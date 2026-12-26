@@ -339,7 +339,6 @@ theorem exists_equivariant_contMDiff_mfderiv_eq [CompleteSpace E'] [I'.Boundaryl
     ∃ ι : EZ → M, ContMDiff 𝓘(ℝ, EZ) I' ∞ ι ∧ ι 0 = p ∧ mfderiv 𝓘(ℝ, EZ) I' ι 0 = L ∧
       ∀ (k : K) (z : EZ), ι (k • z) = k • ι z := by
   have : IsTopologicalGroup K := topologicalGroup_of_lieGroup IK ∞
-  have : T2Space K := ModelWithCorners.t2Space_of_lieGroup (I := IK) ∞
   -- A Bochner chart `e` at `p`, in which `K` acts by `k ↦ dk_p`.
   obtain ⟨σ, e, -, hpe, hep, -, hes, hequiv, hσ, hderiv⟩ :=
     exists_equivariant_contMDiff_chart_of_compactSpace (I := I') (n := ⊤) IK le_top hp

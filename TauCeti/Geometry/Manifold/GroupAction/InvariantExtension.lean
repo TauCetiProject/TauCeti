@@ -9,18 +9,19 @@ public import TauCeti.Geometry.Manifold.SmoothEmbedding.Extension.Basic
 public import Mathlib.Geometry.Manifold.Algebra.SMul
 public import Mathlib.Topology.Algebra.ProperAction.Basic
 import Mathlib.MeasureTheory.Measure.Haar.Basic
-import TauCeti.Geometry.Manifold.ContMDiff.ParametricIntegral.Basic
+import TauCeti.Geometry.Manifold.GroupAction.InvariantCutoff
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Cutoff
 import TauCeti.Topology.Algebra.ProperAction.Orbit
+import TauCeti.Topology.Maps.Proper.LocallyCompact
 
 /-!
 # Invariant extension of invariant functions for proper group actions
 
-Let a Hausdorff group `G`, itself a smooth manifold modelled on a finite-dimensional space, act
-smoothly and properly on a σ-compact manifold `M` modelled on a finite-dimensional space (so `M`
-is Hausdorff), and let `i : S → M` be a smooth embedding of a boundaryless manifold with closed
-`G`-invariant image. A vector-valued `C^k` map `f` on `S` which is invariant in the sense that
-`f s' = f s` whenever `i s' = a • i s` extends to a `G`-invariant `C^k` map on `M`
+Let a topological group `G`, itself a smooth manifold, act smoothly and properly on a σ-compact
+manifold `M` modelled on a finite-dimensional space (so `M` is Hausdorff), and let `i : S → M` be a
+smooth embedding of a boundaryless manifold with closed `G`-invariant image. A vector-valued `C^k`
+map `f` on `S` which is invariant in the sense that `f s' = f s` whenever `i s' = a • i s` extends
+to a `G`-invariant `C^k` map on `M`
 (`Manifold.IsSmoothEmbedding.exists_contMDiff_smul_invariant_comp_eq`). The group need not be
 compact; a continuous action of a compact group on a Hausdorff space is proper
 (`TauCeti.properSMul_of_compactSpace`).
@@ -31,21 +32,27 @@ weighted by a *Bruhat function* of the action:
 
 `F x = (∫ β (a • x) • F₀ (a • x) da) / ∫ β (a • x) da`,
 
-integrated against a right Haar measure of `G`. Here `β ≥ 0` is a smooth function which is
-nonzero somewhere on every orbit and whose support meets the preimage of each compact set of
-orbits in a compact set (`TauCeti.exists_contMDiff_nonneg_isCompact_tsupport_inter_preimage`;
-the orbit space is Hausdorff because the action is proper). Properness then makes
-`a ↦ β (a • x)` vanish outside a fixed compact set of `G` for all `x` near a given point
+integrated against a right Haar measure of `G`. Here `β ≥ 0` is a smooth function which is nonzero
+somewhere on every orbit and whose support meets the preimage of each compact set of orbits in a
+compact set (`TauCeti.exists_contMDiff_nonneg_isCompact_tsupport_inter_preimage`; the orbit space is
+Hausdorff because the action is proper). Properness then makes `a ↦ β (a • x)` vanish outside a
+fixed compact set of `G` for all `x` near a given point
 (`ProperSMul.exists_isCompact_eventually_forall_notMem_eq_zero`), so both integrals are `C^k` by
-differentiation under the integral sign (`TauCeti.contMDiff_integral_smul_smul`, through
-`IsCompact.contMDiffAt_parametric_integral`), and the denominator is positive. Both are
-invariant by right invariance of the measure. On the image of `i`, every translate `a • i s` is a
-point `i s'` at which `F₀` takes the value `f s`, so the numerator is `f s` times the
-denominator.
+differentiation under the integral sign (`TauCeti.contMDiff_integral_smul_smul`), and the
+denominator is positive. Both are invariant by right invariance of the measure. On the image of `i`,
+every translate `a • i s` is a point `i s'` at which `F₀` takes the value `f s`, so the numerator is
+`f s` times the denominator.
 
-This is the step that identifies the smooth functions on a quotient of an invariant closed
-submanifold, such as the reduced space of a regular level of a moment map, with restrictions of
-invariant smooth functions on the ambient manifold.
+Invariant maps also extend from invariant open sets, near compact subsets: a map which is `C^k` and
+invariant on an invariant open set agrees near any compact subset with an invariant `C^k` map on
+all of `M` (`ContMDiffOn.exists_contMDiff_smul_invariant_eventuallyEq`). Here `M` need not be
+σ-compact. This uses the invariant smooth cutoffs of
+`TauCeti.Geometry.Manifold.GroupAction.InvariantCutoff`
+(`IsCompact.exists_contMDiff_one_nhds_tsupport_subset_of_properSMul`).
+
+The extension from closed submanifolds is the step that identifies the smooth functions on a
+quotient of an invariant closed submanifold, such as the reduced space of a regular level of a
+momentum map, with restrictions of invariant smooth functions on the ambient manifold.
 
 ## References
 
@@ -69,31 +76,30 @@ variable {E' EG V H' HG M G : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] 
   {J : ModelWithCorners ℝ E' H'} {IG : ModelWithCorners ℝ EG HG}
   [TopologicalSpace M] [ChartedSpace H' M] [IsManifold J ∞ M]
   [Group G] [TopologicalSpace G] [ChartedSpace HG G] [IsManifold IG ∞ G] [MulAction G M]
-  [ContMDiffSMul IG J ∞ G M] [ProperSMul G M]
-  [T2Space G] [MeasurableSpace G] [OpensMeasurableSpace G] (ν : Measure G)
-  [IsFiniteMeasureOnCompacts ν]
+  [ContMDiffSMul IG J ∞ G M] [ProperSMul G M] [IsTopologicalGroup G]
 
+variable (IG) in
 include IG in
-/-- **Bruhat-weighted orbit averages are smooth.** For a smooth proper action, an average
-`x ↦ ∫ β (a • x) • φ (a • x) da` of a `C^k` map `φ` along the orbits, weighted by a smooth `β` whose
-support meets the preimage of every compact set of orbits in a compact set, is `C^k`. -/
-theorem contMDiff_integral_smul_smul {β : M → ℝ} (hβs : ContMDiff J 𝓘(ℝ) ∞ β)
-    (hβ : ∀ ⦃L : Set (orbitRel.Quotient G M)⦄, IsCompact L →
-      IsCompact (tsupport β ∩ Quotient.mk (orbitRel G M) ⁻¹' L))
-    {φ : M → V} (hφ : ContMDiff J 𝓘(ℝ, V) k φ) :
-    ContMDiff J 𝓘(ℝ, V) k fun x ↦ ∫ a, β (a • x) • φ (a • x) ∂ν := by
-  have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional J
-  have hk : (k : WithTop ℕ∞) ≤ ∞ := mod_cast le_top
-  have : IsManifold J k M := .of_le hk
-  have : IsManifold IG k G := .of_le hk
-  have hsmul : ContMDiff (J.prod IG) J ∞ fun p : M × G ↦ p.2 • p.1 :=
-    (contMDiff_smul (I := IG) (I' := J)).comp (contMDiff_snd.prodMk contMDiff_fst)
-  intro x₀
-  obtain ⟨K, hK, hKx⟩ := ProperSMul.exists_isCompact_eventually_forall_notMem_eq_zero hβ x₀
-  refine hK.contMDiffAt_parametric_integral hK.measure_lt_top.ne
-    (fun a _ ↦ (((hβs.comp hsmul).of_le hk).smul (hφ.comp (hsmul.of_le hk))).contMDiffAt) ?_
-  filter_upwards [hKx] with x hx a ha
-  simp [hx a ha]
+/-- **Invariant functions on invariant open sets extend from neighbourhoods of compact sets.** Let a
+topological group, itself a smooth manifold, act smoothly and properly on a finite-dimensional
+manifold `M`, let `C` be a compact subset of an invariant open set `U`, and let `f` be `C^k` and
+invariant on `U`. Then some invariant `C^k` map on all of `M` agrees with `f` on a neighbourhood of
+`C`. -/
+theorem _root_.ContMDiffOn.exists_contMDiff_smul_invariant_eventuallyEq {C U : Set M}
+    {f : M → V} (hf : ContMDiffOn J 𝓘(ℝ, V) k f U) (hC : IsCompact C) (hU : IsOpen U)
+    (hCU : C ⊆ U) (hUG : ∀ (a : G), ∀ x ∈ U, a • x ∈ U)
+    (hfG : ∀ (a : G), ∀ x ∈ U, f (a • x) = f x) :
+    ∃ F : M → V, ContMDiff J 𝓘(ℝ, V) k F ∧ (∀ (a : G) x, F (a • x) = F x) ∧ F =ᶠ[𝓝ˢ C] f := by
+  obtain ⟨χ, hχ, hχ1, hχU, -, hχG⟩ :=
+    hC.exists_contMDiff_one_nhds_tsupport_subset_of_properSMul J IG hU hCU hUG
+  refine ⟨fun x ↦ χ x • f x, contMDiff_of_tsupport fun x hx ↦ ?_, fun a x ↦ ?_,
+    hχ1.mono fun x hx ↦ by simp [hx]⟩
+  · exact (hχ.of_le (mod_cast le_top)).contMDiffAt.smul
+      (hf.contMDiffAt (hU.mem_nhds (hχU (tsupport_smul_subset_left _ _ hx))))
+  · by_cases hx : x ∈ U
+    · simp only [hχG, hfG a x hx]
+    · have hx0 : χ x = 0 := image_eq_zero_of_notMem_tsupport fun h ↦ hx (hχU h)
+      simp only [hχG, hx0, zero_smul]
 
 end TauCeti
 
@@ -110,24 +116,28 @@ variable {E E' EG V H H' HG S M G : Type*} [NormedAddCommGroup V] [NormedSpace �
   [Group G] [TopologicalSpace G] [ChartedSpace HG G] [IsManifold IG ∞ G] [MulAction G M]
   [ContMDiffSMul IG J ∞ G M] [ProperSMul G M]
 
-variable [CompleteSpace V] [FiniteDimensional ℝ EG] [SigmaCompactSpace M] [IsTopologicalGroup G]
-  [T2Space G]
+variable [CompleteSpace V] [SigmaCompactSpace M] [IsTopologicalGroup G]
 
 variable (IG) in
 include IG in
-/-- **Invariant functions on an invariant closed submanifold extend invariantly.** Let a Hausdorff
-group, itself a manifold modelled on a finite-dimensional space, act smoothly and properly on a
-σ-compact manifold, and let `i` be a smooth embedding whose image is closed and invariant: every
-translate `a • i s` is a point `i s'` of the image. A `C^k` map `f` on the source with
-`f s' = f s` whenever `i s' = a • i s` is the restriction `F ∘ i` of a `C^k` map `F` on the
-ambient manifold with `F (a • x) = F x` for every `a` and `x`. -/
+/-- **Invariant functions on an invariant closed submanifold extend invariantly.** Let a topological
+group, itself a smooth manifold, act smoothly and properly on a σ-compact finite-dimensional
+manifold, and let `i` be a smooth embedding whose image is closed and invariant: every translate `a
+• i s` is a point `i s'` of the image. A `C^k` map `f` on the source with `f s' = f s` whenever `i
+s' = a • i s` is the restriction `F ∘ i` of a `C^k` map `F` on the ambient manifold with `F (a • x)
+= F x` for every `a` and `x`. -/
 theorem exists_contMDiff_smul_invariant_comp_eq {i : S → M} (hi : IsSmoothEmbedding I J k i)
     (hclosed : IsClosed (range i)) (hiG : ∀ (a : G) (s : S), a • i s ∈ range i) {f : S → V}
     (hf : ContMDiff I 𝓘(ℝ, V) k f) (hfG : ∀ (a : G) (s s' : S), i s' = a • i s → f s' = f s) :
     ∃ F : M → V, ContMDiff J 𝓘(ℝ, V) k F ∧ (∀ (a : G) x, F (a • x) = F x) ∧ F ∘ i = f := by
+  obtain _ | ⟨⟨x₀⟩⟩ := isEmpty_or_nonempty M
+  · exact ⟨0, contMDiff_const, by simp, funext fun s ↦ isEmptyElim (i s)⟩
+  have : T1Space G := IG.t1Space G
   have : T2Space M := t2Space_of_properSMul_of_t1Group (G := G)
   have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional J
-  have : LocallyCompactSpace G := Manifold.locallyCompact_of_finiteDimensional IG
+  -- The orbit map of a point is proper, so `G` is locally compact.
+  have : WeaklyLocallyCompactSpace G :=
+    (ProperSMul.isProperMap_smul_const (G := G) x₀).weaklyLocallyCompactSpace
   borelize G
   obtain ⟨F₀, hF₀, hF₀i⟩ := hi.exists_contMDiff_extension_of_isClosed_range hclosed hf
   -- A Bruhat function `β` of the action: nonnegative, nonzero somewhere on every orbit, with
@@ -138,25 +148,19 @@ theorem exists_contMDiff_smul_invariant_comp_eq {i : S → M} (hi : IsSmoothEmbe
   -- Average against a right Haar measure `ν`.
   set ν : Measure G := (Measure.haar : Measure G).inv
   set D : M → ℝ := fun x ↦ ∫ a, β (a • x) ∂ν
-  have hD : ContMDiff J 𝓘(ℝ) k D := by
-    simpa [D] using TauCeti.contMDiff_integral_smul_smul (IG := IG) ν hβs hβK
-      (contMDiff_const (c := (1 : ℝ)))
+  have hD : ContMDiff J 𝓘(ℝ) k D :=
+    (TauCeti.contMDiff_integral_smul (IG := IG) ν hβs hβK).of_le (mod_cast le_top)
   have hDpos (x : M) : 0 < D x := by
     obtain ⟨z, hz, hβz⟩ := hβpos x
     obtain ⟨a, rfl⟩ : z ∈ orbit G x := Quotient.exact hz
-    obtain ⟨K, hK, hKx⟩ := ProperSMul.exists_isCompact_eventually_forall_notMem_eq_zero hβK x
-    exact (hβs.continuous.comp (continuous_id.smul continuous_const))
-      |>.integral_pos_of_hasCompactSupport_nonneg_ne_zero
-        (HasCompactSupport.intro hK hKx.self_of_nhds) (fun a ↦ hβ0 _) hβz
+    exact TauCeti.integral_smul_pos ν hβs.continuous hβ0 hβK hβz
   refine ⟨fun x ↦ (D x)⁻¹ • ∫ a, β (a • x) • F₀ (a • x) ∂ν,
     (hD.inv₀ fun x ↦ (hDpos x).ne').smul
       (TauCeti.contMDiff_integral_smul_smul (IG := IG) ν hβs hβK hF₀),
     fun b x ↦ ?_, funext fun s ↦ ?_⟩
   · -- Right invariance of the Haar measure `ν`.
-    have hDb : D (b • x) = D x := by
-      simpa only [D, smul_smul] using integral_mul_right_eq_self (μ := ν) (fun a ↦ β (a • x)) b
-    simp only [hDb, smul_smul]
-    rw [integral_mul_right_eq_self (μ := ν) (fun a ↦ β (a • x) • F₀ (a • x)) b]
+    simp only [D, TauCeti.integral_smul_smul_eq ν β b x,
+      TauCeti.integral_smul_smul_eq ν (fun y ↦ β y • F₀ y) b x]
   · -- Every translate of `i s` is a point `i s'` of the image, where `F₀` takes the value `f s`.
     have hconst : ∀ a : G, F₀ (a • i s) = f s := fun a ↦ by
       obtain ⟨s', hs'⟩ := hiG a s
