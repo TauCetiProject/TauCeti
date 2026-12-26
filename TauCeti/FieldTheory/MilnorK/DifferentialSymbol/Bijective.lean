@@ -8,10 +8,8 @@ module
 public import TauCeti.FieldTheory.FunctionField.Basic
 public import TauCeti.RingTheory.MilnorK.DifferentialSymbol
 import TauCeti.FieldTheory.FunctionField.Frobenius
+import TauCeti.FieldTheory.MilnorK.DifferentialSymbol.Surjective
 import TauCeti.FieldTheory.MilnorK.PDivisible
-import TauCeti.LinearAlgebra.ExteriorPower.Basic
-import TauCeti.RingTheory.Kaehler.DeRham.LogarithmicForms
-import TauCeti.RingTheory.Kaehler.PBasis
 
 /-!
 # The differential symbol modulo `p` of a field
@@ -21,16 +19,16 @@ instance `A = ℤ`. The theorem of Bloch, Kato and Gabber says that the differen
 
 `dlog : K_nᴹ(k)/p → ν(n)`, `{u₁, …, uₙ} ↦ u₁⁻¹ du₁ ∧ ⋯ ∧ uₙ⁻¹ duₙ`
 
-(`TauCeti.MilnorK.dlogModP`) is an isomorphism onto the logarithmic `n`-forms for every `n`. This
-file proves it in two cases:
+(`TauCeti.MilnorK.dlogModP`) is an isomorphism onto the logarithmic `n`-forms for every `n`. It is
+surjective for every `k` and `n` (`TauCeti.MilnorK.surjective_dlogModP`). This file proves that it
+is also injective, and hence an isomorphism, in two cases:
 
 * in degree `n = 1`, for every field `k`. This says that `kˣ/kˣᵖ` is the group of logarithmic
-  `1`-forms: injectivity holds since `du = 0` only for `p`-th powers `u`, and surjectivity is
-  Cartier's theorem (`TauCeti.KaehlerDeRham.mem_logarithmicForms_one_iff`). Degree zero, where `k`
+  `1`-forms: injectivity holds since `du = 0` only for `p`-th powers `u`. Degree zero, where `k`
   may be any domain, is `TauCeti.MilnorK.bijective_dlogModP_zero`;
 * in every degree `n`, for fields `k` with `[k : k ^ p] ≤ p`, such as one-variable function fields
-  over a perfect field. Here both sides vanish for `n ≥ 2`: the space `Ω[k⁄A]` has dimension at most
-  one, and `K_nᴹ(k)` is `p`-divisible by the norm argument of Bass and Tate
+  over a perfect field. Here both sides vanish for `n ≥ 2`, as `K_nᴹ(k)` is `p`-divisible by the
+  norm argument of Bass and Tate
   (`TauCeti.MilnorK.surjective_nsmul_degree_of_rank_le`).
 
 ## Main results
@@ -64,11 +62,9 @@ include hA
 /-- **The differential symbol modulo `p` in degree one**: for a field `k` of characteristic `p`,
 `u ↦ u⁻¹ du` identifies `K_1ᴹ(k)/p = kˣ/kˣᵖ` with the logarithmic `1`-forms of `k`, over any base
 ring `A` whose image lies in `k ^ p`. -/
-theorem bijective_dlogModP_one : Function.Bijective (dlogModP p A (R := k) 1) := by
-  refine ⟨(injective_dlogModP_iff p A).mpr fun x hx ↦ (dlog_eq_zero_iff_exists_nsmul_eq hA hx).mp,
-    (surjective_dlogModP_iff p A).mpr fun ω hω ↦ ?_⟩
-  obtain ⟨u, rfl⟩ := (KaehlerDeRham.mem_logarithmicForms_one_iff p).mp hω
-  exact ⟨ofUnit u, ofUnit_mem_degree_one u, dlog_ofUnit u⟩
+theorem bijective_dlogModP_one : Function.Bijective (dlogModP p A (R := k) 1) :=
+  ⟨(injective_dlogModP_iff p A).mpr fun _ hx ↦ (dlog_eq_zero_iff_exists_nsmul_eq hA hx).mp,
+    surjective_dlogModP p A 1⟩
 
 /-- **The Bloch–Kato–Gabber theorem for fields of imperfection degree at most one**: if `k` has
 characteristic `p` and `[k : k ^ p] ≤ p`, the differential symbol `K_nᴹ(k)/p → ν(n)` is an
@@ -80,17 +76,9 @@ theorem bijective_dlogModP_of_rank_le (hrank : Module.rank (frobenius k p).field
   | 0 => exact bijective_dlogModP_zero p A
   | 1 => exact bijective_dlogModP_one p hA
   | n + 2 =>
-    have hdim : Module.finrank k Ω[k⁄A] ≤ 1 :=
-      finrank_kaehlerDifferential_le_of_rank_le_pow p A (by simpa using hrank)
-    have : FiniteDimensional k Ω[k⁄A] := (finiteDimensional_kaehlerDifferential_iff p A k hA).mpr
-      (Module.rank_lt_aleph0_iff.mp (hrank.trans_lt Cardinal.natCast_lt_aleph0))
-    refine ⟨(injective_dlogModP_iff p A).mpr fun x hx _ ↦ ?_,
-      (surjective_dlogModP_iff p A).mpr fun ω hω ↦ ⟨0, zero_mem _, ?_⟩⟩
-    · obtain ⟨y, hy⟩ := surjective_nsmul_degree_of_rank_le p hrank (Nat.le_add_left 2 n) ⟨x, hx⟩
-      exact ⟨y, y.property, congr(Subtype.val $hy)⟩
-    · rw [map_zero]
-      exact congr(Subtype.val $(exteriorPower.eq_zero_of_finrank_lt (n + 2) (by omega)
-        ⟨ω, ((KaehlerDeRham.mem_logarithmicForms_iff p A k).mp hω).1⟩)).symm
+    refine ⟨(injective_dlogModP_iff p A).mpr fun x hx _ ↦ ?_, surjective_dlogModP p A _⟩
+    obtain ⟨y, hy⟩ := surjective_nsmul_degree_of_rank_le p hrank (Nat.le_add_left 2 n) ⟨x, hx⟩
+    exact ⟨y, y.property, congr(Subtype.val $hy)⟩
 
 end MilnorK
 
