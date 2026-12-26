@@ -13,19 +13,21 @@ import TauCeti.Combinatorics.SimpleGraph.Measurable.Basic
 # First arrival times of graph properties
 
 Let the pairs of vertices carry clocks in `[0, 1]`, and let `atTime U t` be the graph of the pairs
-whose clocks have rung by time `t`. For a graph property `P`, this file studies the first time
-`TauCeti.RandomGraph.arrival P U` at which the graph has `P`, with value `1` if it never does. It
-is the hitting time `Function.hittingBtwn` of `P` by the graph process.
+whose clocks have rung by time `t`. For a graph property `P`, this file studies the arrival time
+`TauCeti.RandomGraph.arrival P U`, the infimum of the times at which the graph has `P`, with value
+`1` if it never does. It is the hitting time `Function.hittingBtwn` of `P` by the graph process.
 
 On a finite vertex type the graph process is right-continuous, so a property which holds at some
-time holds at its arrival time (`TauCeti.RandomGraph.atTime_arrival`). If the property is
-increasing and holds for the complete graph, then it has arrived by time `t` exactly when the graph
-at time `t` has it (`TauCeti.RandomGraph.arrival_le_iff`). Arrival times are random variables
-(`TauCeti.RandomGraph.measurable_arrival`), and for independent uniform clocks the distribution
-function of the arrival time of an increasing property is the probability of that property in the
-binomial random graph (`TauCeti.RandomGraph.clocks_real_setOf_arrival_le`).
+time holds at its arrival time (`TauCeti.RandomGraph.atTime_arrival`), which is then the first such
+time. If the property is increasing and holds for the complete graph, then it has arrived by time
+`t` exactly when the graph at time `t` has it (`TauCeti.RandomGraph.arrival_le_iff`). Arrival times
+are random variables (`TauCeti.RandomGraph.measurable_arrival`), and for independent uniform clocks
+the distribution function of the arrival time of an increasing property of the complete graph is
+the probability of that property in the binomial random graph
+(`TauCeti.RandomGraph.clocks_real_setOf_arrival_le`).
 
-Two increasing properties arrive simultaneously exactly when the process never tells them apart
+On a finite vertex type, two increasing properties of the complete graph arrive simultaneously
+exactly when the process never tells them apart
 (`TauCeti.RandomGraph.arrival_eq_arrival_iff`), and it suffices to compare them at time `0` and
 when each clock rings (`TauCeti.RandomGraph.arrival_eq_arrival_iff_forall_apply`). Consequently
 the probability that they arrive at different times bounds the difference of their probabilities
@@ -43,8 +45,9 @@ namespace TauCeti.RandomGraph
 
 variable {V : Type*} {P Q : SimpleGraph V → Prop} {U : Sym2 V → I} {t : I}
 
-/-- The first time at which the graph of the clocks that have rung has the property `P`. It is `1`
-if there is no such time. This is the hitting time of `P` by the graph process on `[0, 1]`. -/
+/-- The arrival time of the property `P`: the infimum of the times at which the graph of the clocks
+that have rung has `P`, or `1` if there is no such time. If `V` is finite and there is such a time,
+then this is the first one. It is the hitting time of `P` by the graph process on `[0, 1]`. -/
 noncomputable def arrival (P : SimpleGraph V → Prop) (U : Sym2 V → I) : I :=
   Function.hittingBtwn (atTime U) {G | P G} 0 1
 
