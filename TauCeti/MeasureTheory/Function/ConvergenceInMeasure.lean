@@ -152,6 +152,7 @@ with families converging in measure
   when the domain and measure are fixed.
 * `MeasureTheory.TendstoInMeasure.prodMk`: convergence in measure of paired functions,
   for arbitrary measures and filters, without measurability assumptions.
+* `MeasureTheory.TendstoInMeasure.pi`: the same for finite families of functions.
 * `MeasureTheory.TendstoInMeasure.continuous_comp`: continuous unary transformations on
   finite measure spaces along arbitrary filters.
 * `MeasureTheory.TendstoInMeasure.continuous_comp₂`: the corresponding binary transformation
@@ -381,6 +382,19 @@ theorem prodMk {α ι E₁ E₂ : Type*} [MeasurableSpace α] {μ : Measure α}
     (fun _ ↦ zero_le) fun i ↦ ?_
   simpa only [Prod.edist_eq, le_max_iff, Set.ofPred_or] using
     measure_union_le {x | ε ≤ edist (f₁ i x) (g₁ x)} {x | ε ≤ edist (f₂ i x) (g₂ x)}
+
+/-- Finite families converge in measure as soon as each component does, without measurability or
+finiteness assumptions on the measure, and along an arbitrary filter. -/
+theorem pi {α ι κ : Type*} [Fintype κ] {E : κ → Type*} [MeasurableSpace α] {μ : Measure α}
+    [∀ k, PseudoEMetricSpace (E k)] {l : Filter ι} {f : ι → ∀ k, α → E k} {g : ∀ k, α → E k}
+    (h : ∀ k, TendstoInMeasure μ (fun i ↦ f i k) l (g k)) :
+    TendstoInMeasure μ (fun i x k ↦ f i k x) l (fun x k ↦ g k x) := by
+  intro ε hε
+  have hsum := tendsto_finsetSum Finset.univ fun k _ ↦ h k ε hε
+  rw [Finset.sum_const_zero] at hsum
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hsum
+    (fun _ ↦ zero_le) fun i ↦ (measure_mono fun x hx ↦ ?_).trans (measure_biUnion_finset_le _ _)
+  simpa [edist_pi_def, Finset.le_sup_iff hε] using hx
 
 /-- A continuous transformation preserves convergence in measure on a finite measure space
 along an arbitrary filter, provided the transformed functions are eventually almost everywhere
