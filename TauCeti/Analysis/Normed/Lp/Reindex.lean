@@ -57,6 +57,9 @@ sequences in `ℓᵖ` of norm at most `(1 - r)⁻¹ ‖f‖` and `r (1 - r)⁻¹
 arising when each dyadic piece interacts with all pieces of higher or lower index with
 geometrically decaying weights.
 
+At exponent `∞`, precomposition by any map preserves boundedness and cannot increase the norm
+(`lp.compInfty`, `lp.norm_compInfty_le`).
+
 When `g : ι' → ι` is injective, precomposing a (possibly dependent) family on `ι` with `g`
 preserves `ℓᵖ` membership without increasing the norm (`Memℓp.comp_injective`,
 `lp.norm_le_of_forall_norm_eq_comp`, `lp.norm_le_of_forall_eq_comp`); for `1 ≤ p < ∞` the sum
@@ -456,6 +459,36 @@ theorem lp.norm_le_of_forall_eq_comp {α : Type*} {β : Type*} {H : Type*}
   lp.norm_le_of_forall_norm_eq_comp he fun i ↦ congrArg norm (h i)
 
 namespace lp
+
+section CompInfty
+
+variable {F : ι → Type*} [∀ i, NormedAddCommGroup (F i)]
+
+/-- Pull back a bounded family along an arbitrary map of index types. -/
+def compInfty (v : lp F ∞) (f : ι' → ι) : lp (fun i ↦ F (f i)) ∞ :=
+  ⟨fun i ↦ v (f i), memℓp_infty_iff.2 ⟨‖v‖, by
+    rintro _ ⟨i, rfl⟩
+    exact norm_apply_le_norm ENNReal.top_ne_zero v (f i)⟩⟩
+
+/-- The underlying function of a pulled-back bounded family. -/
+@[simp]
+theorem coeFn_compInfty (v : lp F ∞) (f : ι' → ι) :
+    ⇑(v.compInfty f) = fun i ↦ v (f i) :=
+  (rfl)
+
+/-- Evaluate a pulled-back bounded family. -/
+@[simp]
+theorem compInfty_apply (v : lp F ∞) (f : ι' → ι) (i : ι') :
+    v.compInfty f i = v (f i) :=
+  (rfl)
+
+/-- Precomposition cannot increase the supremum norm. -/
+theorem norm_compInfty_le (v : lp F ∞) (f : ι' → ι) :
+    ‖v.compInfty f‖ ≤ ‖v‖ :=
+  norm_le_of_forall_le (norm_nonneg v) fun i ↦
+    norm_apply_le_norm ENNReal.top_ne_zero v (f i)
+
+end CompInfty
 
 variable {α β E : Type*} [NormedAddCommGroup E] {p : ℝ≥0∞}
 
