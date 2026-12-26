@@ -7,6 +7,7 @@ module
 
 public import Mathlib.FieldTheory.IsPerfectClosure
 public import Mathlib.RingTheory.Spectrum.Prime.Homeomorph
+import TauCeti.RingTheory.Perfect.Basic
 
 /-!
 # Spectra of `p`-radical ring maps and maps into perfect rings
@@ -36,6 +37,8 @@ The converse, that integral radicial maps bijective on spectra are `p`-radical, 
   with a `p`-radical map `i : K →+* L` is a bijection `(L →+* M) → (K →+* M)`.
 * `IsPRadical.liftEquiv`: the inverse of this bijection, the extension along `i`, as an
   equivalence `(K →+* M) ≃ (L →+* M)`.
+* `IsPRadical.bijective_of_perfectRing`: a `p`-radical map from a perfect ring in which `p = 0` to a
+  reduced ring is bijective.
 
 ## References
 
@@ -137,5 +140,24 @@ theorem liftEquiv_comp [Fact p.Prime] (hK : (p : K) = 0) [PerfectRing M p] (j : 
 theorem liftEquiv_comp_self [Fact p.Prime] (hK : (p : K) = 0) [PerfectRing M p] (f : L →+* M) :
     liftEquiv i p hK (f.comp i) = f := by
   simpa only [liftEquiv_symm_apply] using (liftEquiv i p hK).apply_symm_apply f
+
+/-- A `p`-radical map from a perfect ring in which `p = 0` to a reduced ring is bijective: a perfect
+ring has no proper `p`-radical extension which is reduced. -/
+theorem bijective_of_perfectRing [Fact p.Prime] (hK : (p : K) = 0) [PerfectRing K p] [IsReduced L] :
+    Function.Bijective i := by
+  have : IsReduced K := TauCeti.isReduced_of_perfectRing K p
+  refine ⟨(injective_iff_map_eq_zero i).2 fun x hx ↦ ?_, fun y ↦ ?_⟩
+  · obtain ⟨n, hn⟩ := mem_pNilradical.1 (IsPRadical.ker_le i p hx)
+    exact eq_zero_of_pow_eq_zero hn
+  · -- `y ^ p ^ n` is the image of some `x ^ p ^ n`, and `p ^ n`-th roots are unique in `L`.
+    obtain ⟨n, z, hz⟩ := IsPRadical.pow_mem i p y
+    obtain ⟨x, rfl⟩ := (PerfectRing.bijective_frobenius (R := K) (p := p ^ n)).2 z
+    refine ⟨x, ?_⟩
+    rcases subsingleton_or_nontrivial L with _ | _
+    · exact Subsingleton.elim _ _
+    have : CharP L p := (CharP.charP_iff_prime_eq_zero Fact.out).2
+      (by rw [← map_natCast i, hK, map_zero])
+    refine sub_eq_zero.1 (eq_zero_of_pow_eq_zero (n := p ^ n) ?_)
+    rw [sub_pow_char_pow, ← map_pow, hz, sub_self]
 
 end IsPRadical
