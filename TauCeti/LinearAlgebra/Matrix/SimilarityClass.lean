@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Conj
-public import Mathlib.Algebra.Polynomial.Module.AEval
 public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
@@ -17,7 +16,6 @@ import Mathlib.Algebra.Module.PID
 import Mathlib.Algebra.Polynomial.Module.FiniteDimensional
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import TauCeti.Algebra.Group.Semiconj
-import TauCeti.Algebra.Polynomial.Module.AEval
 import TauCeti.LinearAlgebra.BilinearForm.PolynomialQuotient
 import TauCeti.LinearAlgebra.Matrix.Dual.Basic
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
@@ -74,8 +72,6 @@ These classes index the class functions on all square matrices of the Hall algeb
   class of the corresponding block map `Module.End.blockTriangular`.
 * `TauCeti.SimilarityClass.isConj_of_ofEnd_toLin'_eq`: invertible matrices of the same class are
   conjugate in `GL n k`.
-* `TauCeti.isConj_matrix_iff_nonempty_linearEquiv`: over a commutative semiring `R`, two
-  matrices are conjugate exactly when their `R[X]`-modules are isomorphic.
 * `Matrix.isConj_transpose`: every square matrix over a field is conjugate to its transpose;
   `Matrix.GeneralLinearGroup.isConj_transpose` is the same statement in the general linear group.
 * `TauCeti.SimilarityClass.ofEnd_blockTriangular_of_isSemisimple`: a semisimple block triangular
@@ -805,21 +801,6 @@ theorem isUnit_of_isUnit_rep_ofEnd_fromBlocks_zero₂₁ {k n₁ n₂ : Type*} [
   exact Matrix.isUnit_fromBlocks_zero₂₁.mp hmat
 
 end TauCeti.SimilarityClass
-
-/-- Two square matrices over a commutative semiring `R` are conjugate if and only if the
-`R[X]`-modules on which `X` acts by these matrices are isomorphic. -/
-theorem TauCeti.isConj_matrix_iff_nonempty_linearEquiv {R ι : Type*} [CommSemiring R] [Fintype ι]
-    [DecidableEq ι] {A B : Matrix ι ι R} :
-    IsConj A B ↔ Nonempty (AEval' (Matrix.toLin' A) ≃ₗ[R[X]] AEval' (Matrix.toLin' B)) := by
-  rw [AEval'.nonempty_linearEquiv_iff]
-  constructor
-  · intro h
-    obtain ⟨u, hu⟩ := (Matrix.toLinAlgEquiv' : Matrix ι ι R ≃ₐ[R] _).toMonoidHom.map_isConj h
-    exact ⟨LinearMap.GeneralLinearGroup.toLinearEquiv u, LinearMap.congr_fun hu.eq⟩
-  · rintro ⟨e, he⟩
-    have hu : IsConj (Matrix.toLinAlgEquiv' A) (Matrix.toLinAlgEquiv' B) :=
-      ⟨LinearMap.GeneralLinearGroup.ofLinearEquiv e, LinearMap.ext he⟩
-    simpa using (Matrix.toLinAlgEquiv' : Matrix ι ι R ≃ₐ[R] _).symm.toMonoidHom.map_isConj hu
 
 namespace Matrix
 

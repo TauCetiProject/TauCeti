@@ -12,7 +12,7 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.RingTheory.AdjoinRoot
 import Mathlib.RingTheory.Ideal.MonicSpan
 import TauCeti.Algebra.Module.InvariantFactors
-import TauCeti.LinearAlgebra.Matrix.SimilarityClass
+import TauCeti.LinearAlgebra.Matrix.AEvalBaseChange
 import TauCeti.RingTheory.Polynomial.QuotientSpan
 
 /-!
