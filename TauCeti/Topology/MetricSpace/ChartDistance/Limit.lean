@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.MetricSpace.Lipschitz.Basic
 public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
+import TauCeti.Topology.MetricSpace.ChartDistance.Coverage
 import Mathlib.Topology.MetricSpace.UniformConvergence
 import TauCeti.Topology.ContinuousMap.Ascoli
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
@@ -21,6 +22,8 @@ cross distance converges locally uniformly. The extraction follows the compact p
 
 Along any nontrivial filter, the pointwise limits of the cross distances give a pseudometric on
 the disjoint union of the parameter spaces. Its separation quotient realizes the limit distances.
+When the source charts are open embeddings, have positive lower distance bounds and their source
+balls are preconnected, the realized charts are also open embeddings.
 
 ## References
 
@@ -30,7 +33,7 @@ the disjoint union of the parameter spaces. Its separation quotient realizes the
 
 public section
 
-open Filter Set
+open Filter Metric Set
 open scoped NNReal Topology
 
 namespace TauCeti
@@ -127,5 +130,40 @@ theorem exists_strictMono_tendstoLocallyUniformly_distances_metricSpace [Countab
     exact ge_of_tendsto (hpoint i i x y) (Eventually.of_forall fun n ↦ hl (σ n) i x y)
 
 end Extraction
+
+section OpenCharts
+
+variable {ι : Type u} {X : ι → Type v} [∀ i, MetricSpace (X i)]
+    {Y : ℕ → Type*} [∀ n, MetricSpace (Y n)]
+
+/-- For uniformly Lipschitz source charts with bounded cross distances, extract a common
+subsequence and realize its limiting distances by open embeddings covering the limit space.
+The source charts must eventually be open embeddings with positive lower distance bounds,
+and each source ball about a chart point's image must eventually be preconnected. -/
+theorem exists_strictMono_tendstoLocallyUniformly_distances_openCharts [Countable ι]
+    [∀ i, LocallyCompactSpace (X i)] [∀ i, SigmaCompactSpace (X i)]
+    (e : ∀ n i, X i → Y n) (L : ι → ℝ≥0) (he : ∀ n i, LipschitzWith (L i) (e n i))
+    (hb : ∀ i j (x : X i) (y : X j), ∃ B, ∀ n, dist (e n i x) (e n j y) ≤ B)
+    (a : ι → ℝ) (ha : ∀ i, 0 < a i)
+    (hlower : ∀ i, ∀ᶠ n in atTop, ∀ x y, a i * dist x y ≤ dist (e n i x) (e n i y))
+    (hopen : ∀ i, ∀ᶠ n in atTop, Topology.IsOpenEmbedding (e n i))
+    (hconn : ∀ i (x : X i) r, ∀ᶠ n in atTop, IsPreconnected (ball (e n i x) r)) :
+    ∃ (σ : ℕ → ℕ) (_ : StrictMono σ) (Z : Type (max u v)) (_ : MetricSpace Z)
+      (c : ∀ i, X i → Z),
+      (∀ i j, TendstoLocallyUniformly
+        (fun n (p : X i × X j) ↦ dist (e (σ n) i p.1) (e (σ n) j p.2))
+        (fun p ↦ dist (c i p.1) (c j p.2)) atTop) ∧
+      (⋃ i, range (c i)) = univ ∧ (∀ i, LipschitzWith (L i) (c i)) ∧
+      ∀ i, Topology.IsOpenEmbedding (c i) := by
+  obtain ⟨σ, hσ, Z, inst, c, hdist, hcover, hlip, _⟩ :=
+    exists_strictMono_tendstoLocallyUniformly_distances_metricSpace e L he hb
+  let := inst
+  refine ⟨σ, hσ, Z, inst, c, hdist, hcover, hlip, ?_⟩
+  have hσ' := hσ.tendsto_atTop
+  exact fun i ↦ isOpenEmbedding_of_tendstoLocallyUniformly_distances (fun j ↦ hdist j i) hcover
+    (hlip i).continuous (ha i) (hσ'.eventually ((hopen i).and (hlower i)))
+    (fun x r ↦ hσ'.eventually (hconn i x r))
+
+end OpenCharts
 
 end TauCeti

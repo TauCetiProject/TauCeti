@@ -13,6 +13,7 @@ public import TauCeti.Topology.ContinuousMap.Ascoli
 public import TauCeti.Analysis.Calculus.Equicontinuity
 import TauCeti.Order.Filter.AtTopBot
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
+import TauCeti.Analysis.Calculus.IteratedFDeriv.PointwiseConvergence
 
 /-!
 # Smooth subsequences from local derivative bounds
@@ -44,6 +45,8 @@ limits are the derivatives of one smooth map
   extraction of a subsequence converging in every order from subsequences converging in each.
 * `TauCeti.exists_subseq_tendstoUniformlyOn_iteratedFDeriv`: the ball specialization, with
   bounds and convergence on every smaller closed ball.
+* `TauCeti.contDiffAt_and_tendsto_fderiv_of_iteratedFDeriv_bound`: smoothness of a pointwise
+  limit and convergence of its first derivative.
 
 ## References
 
@@ -247,5 +250,49 @@ theorem exists_subseq_tendstoUniformlyOn_iteratedFDeriv {f : ℕ → E → F} {p
       exact ⟨C, Eventually.of_forall fun i x hx ↦ hC i x (ball_subset_closedBall (hKr hx))⟩)
   exact ⟨φ, hφ, g, hg, fun k r hr ↦
     hlim k (closedBall p r) (isCompact_closedBall p r) (closedBall_subset_ball hr)⟩
+
+/-- A pointwise limit of locally eventually smooth maps with eventual derivative bounds
+on compact subsets is smooth at each point of the domain. At each such point, the first
+derivatives converge pointwise to the derivative of the limit. -/
+theorem contDiffAt_and_tendsto_fderiv_of_iteratedFDeriv_bound {E F : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+    {Ω : Set E} {f : ℕ → E → F} {g : E → F}
+    (hlim : ∀ x ∈ Ω, Tendsto (fun k ↦ f k x) atTop (𝓝 (g x)))
+    (hsmooth : ∀ x ∈ Ω, ∃ U ⊆ Ω, IsOpen U ∧ x ∈ U ∧
+      ∀ᶠ k in atTop, ContDiffOn ℝ ∞ (f k) U)
+    (hbound : ∀ K : Set E, IsCompact K → K ⊆ Ω → ∀ m : ℕ,
+      ∃ B : ℝ, ∀ᶠ k in atTop, ∀ x ∈ K, ‖iteratedFDeriv ℝ m (f k) x‖ ≤ B) :
+    ∀ x ∈ Ω, ContDiffAt ℝ ∞ g x ∧
+      ∀ v, Tendsto (fun k ↦ fderiv ℝ (f k) x v) atTop (𝓝 (fderiv ℝ g x v)) := by
+  intro x hx
+  obtain ⟨U, hUΩ, hU, hxU, hevent⟩ := hsmooth x hx
+  have hextract (u : ℕ → ℕ) (hu : Tendsto u atTop atTop) :
+      ContDiffAt ℝ ∞ g x ∧ ∃ σ : ℕ → ℕ, ∀ w,
+        Tendsto (fun k ↦ fderiv ℝ (f (u (σ k))) x w) atTop (𝓝 (fderiv ℝ g x w)) := by
+    obtain ⟨N, hN⟩ := eventually_atTop.mp (hu.eventually hevent)
+    have huN := hu.comp (tendsto_add_atTop_nat N)
+    obtain ⟨σ, hσ, v, hv, hjets⟩ := hU.exists_strictMono_tendstoUniformlyOn_iteratedFDeriv
+      (f := fun k ↦ f (u (k + N))) (fun k ↦ hN _ (Nat.le_add_left _ _)) (fun K hK hKU m ↦ by
+        obtain ⟨B, hB⟩ := hbound K hK (hKU.trans hUΩ) m
+        exact ⟨B, huN.eventually hB⟩)
+    have hv_eq : EqOn g v U := by
+      intro y hy
+      have h₀ := (hjets 0 {y} isCompact_singleton (singleton_subset_iff.mpr hy)).tendsto_at
+        (mem_singleton y)
+      exact tendsto_nhds_unique ((hlim y (hUΩ hy)).comp (huN.comp hσ.tendsto_atTop))
+        h₀.of_iteratedFDeriv_zero
+    have hEq : g =ᶠ[𝓝 x] v := by
+      filter_upwards [hU.mem_nhds hxU] with _ hy using hv_eq hy
+    refine ⟨((hv x hxU).contDiffAt (hU.mem_nhds hxU)).congr_of_eventuallyEq hEq,
+      fun k ↦ σ k + N, fun w ↦ ?_⟩
+    have h₁ := (hjets 1 {x} isCompact_singleton (singleton_subset_iff.mpr hxU)).tendsto_at
+      (mem_singleton x)
+    have h_eval : Continuous (fun A : E [×1]→L[ℝ] F ↦ A (fun _ ↦ w)) := continuous_eval_const _
+    have h_w := h_eval.continuousAt.tendsto.comp h₁
+    simpa only [Function.comp_def, iteratedFDeriv_one_apply, hEq.fderiv_eq] using h_w
+  refine ⟨(hextract id tendsto_id).1, fun w ↦ tendsto_of_subseq_tendsto fun u hu ↦ ?_⟩
+  obtain ⟨σ, hσ⟩ := (hextract u hu).2
+  exact ⟨σ, hσ w⟩
 
 end TauCeti

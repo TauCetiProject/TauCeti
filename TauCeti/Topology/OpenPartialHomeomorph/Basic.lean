@@ -184,6 +184,14 @@ namespace Topology.IsOpenEmbedding
 
 variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
 
+/-- A local lift through an open embedding agrees near the given point with the canonical
+partial inverse composed with the original map. -/
+theorem toOpenPartialHomeomorph_symm_comp_eventuallyEq {Z : Type*} [TopologicalSpace Z]
+    [Nonempty Y] {f : X → Z} {g : Y → Z} (hg : IsOpenEmbedding g) {x : X} {T : X → Y}
+    (hT : g ∘ T =ᶠ[𝓝 x] f) : (hg.toOpenPartialHomeomorph g).symm ∘ f =ᶠ[𝓝 x] T := by
+  filter_upwards [hT] with z hz
+  rw [Function.comp_apply, ← hz, Function.comp_apply, hg.toOpenPartialHomeomorph_left_inv]
+
 /-- A continuous map `f : X → Y` is an open embedding if it maps into an open set `W` on which a
 map `g` is continuous and inverse to `f`: `g ∘ f = id` and `f ∘ g = id` on `W`. Then `f` is an
 open partial homeomorphism with source `X` and target `W`. -/
