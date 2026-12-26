@@ -66,6 +66,8 @@ A basis or a cup product computed with unit coefficients can thus be read in int
 * `TauCeti.integralCoeffIso`: the isomorphism `ULift ℤ ≅ ℤ` of chain coefficients, through which
   the diagonal and the multiplication are the inverse left unitor and the left unitor of `ℤ`
   (`TauCeti.integralCoeffComul_comp_tensorHom`, `TauCeti.integralCoeffMul_eq_leftUnitor_hom`).
+  On homology it undoes the coefficient change `TauCeti.uliftIntIso`
+  (`TauCeti.singularHomologyFunctor_map_integralCoeffIso_inv_uliftIntIso_hom_apply`).
 
 ## Main results
 
@@ -183,6 +185,22 @@ theorem integralCoeffIso_inv_apply (n : 𝟙_ (ModuleCat.{0} ℤ)) :
 theorem uliftIntIso_hom_eq_integralCoeffIso_hom : uliftIntIso.hom = integralCoeffIso.hom := by
   ext n
   rw [uliftIntIso_hom_apply, integralCoeffIso_hom_apply]
+
+/-- On singular homology, the coefficient change `TauCeti.integralCoeffIso` back to `ULift ℤ` undoes
+the coefficient change `TauCeti.uliftIntIso` from `ULift ℤ` to `ℤ`. -/
+@[simp]
+theorem singularHomologyFunctor_map_integralCoeffIso_inv_uliftIntIso_hom_apply
+    (X : TopCat.{0}) (n : ℕ)
+    (z : ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj
+      (ModuleCat.of ℤ (ULift.{0} ℤ))).obj X) :
+    (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) n).map
+      integralCoeffIso.inv).app X).hom
+        ((((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) n).map
+          uliftIntIso.hom).app X).hom z) = z := by
+  rw [uliftIntIso_hom_eq_integralCoeffIso_hom]
+  exact Iso.hom_inv_id_apply
+    (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) n).mapIso integralCoeffIso).app
+      X) z
 
 /-- Through `integralCoeffIso`, the diagonal `n ↦ n (1 ⊗ 1)` of `ULift ℤ` is the inverse of the left
 unitor of `ℤ`. -/

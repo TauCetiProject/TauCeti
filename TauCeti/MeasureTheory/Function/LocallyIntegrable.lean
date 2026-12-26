@@ -102,7 +102,9 @@ In particular, the squared norm of a continuous compactly supported function is 
 is the product of a continuous function whose compact support lies in a set `U` with a
 function continuous on `U`, as are the coordinatewise pairing `∑ₖ gₖ fₖ` and the weighted squared
 length `h ∑ₖ fₖ²` of a continuous family of coordinate vectors `f` compactly supported in `U`, for
-`g` and `h` continuous on `U`.
+`g` and `h` continuous on `U`. For continuous `K` on `Y × X` and `u` on `X`, one of them compactly
+supported, the pairing integrand `x ↦ K(y, x) u(x)` is integrable
+(`Continuous.integrable_kernel_mul`).
 
 For a locally finite measure, the indicator of a constant on a set that is null-measurable for
 the restriction of the measure to `s` is locally integrable on `s`.
@@ -946,6 +948,16 @@ theorem Continuous.integrable_mul_of_continuousOn {R : Type*} [NormedRing R] {f 
   rw [← integrableOn_iff_integrable_of_support_subset (s := tsupport f)
     ((Function.support_mul_subset_left f g).trans (subset_tsupport f))]
   exact hK.integrableOn_compact' hcf.isCompact (isClosed_tsupport f).measurableSet
+
+/-- **Pairing a kernel with a function.** For continuous functions `K` on `Y × X` and `u` on `X`,
+one of which has compact support, the function `x ↦ K(y, x) u(x)` is integrable for every `y`, for
+any measure finite on compact sets. -/
+theorem Continuous.integrable_kernel_mul {Y R : Type*} [TopologicalSpace Y] [NormedRing R]
+    {K : Y × X → R} (hK : Continuous K) {u : X → R} (hu : Continuous u)
+    (h : HasCompactSupport K ∨ HasCompactSupport u) (y : Y) :
+    Integrable (fun x ↦ K (y, x) * u x) μ :=
+  ((hK.comp (continuous_const.prodMk continuous_id)).mul hu).integrable_of_hasCompactSupport
+    (h.elim (fun hK ↦ (hK.comp_prodMk_right y).mul_right) (·.mul_left))
 
 /-- The scalar multiple of a continuous compactly supported function `b`, whose support lies in a
 set `U`, by a function `a` continuous on `U` is integrable, for any measure finite on compact

@@ -8,8 +8,7 @@ module
 public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Ideal
 public import TauCeti.FieldTheory.FunctionField.HolomorphyRing.Basic
 public import TauCeti.FieldTheory.FunctionField.RiemannRoch.Principal
-public import TauCeti.RingTheory.GradedAlgebra.CoeffSubalgebra.Basic
-public import TauCeti.RingTheory.GradedAlgebra.HomogeneousLocalization.Basic
+public import TauCeti.RingTheory.GradedAlgebra.CoeffSubalgebra.Away
 import TauCeti.RingTheory.GradedAlgebra.Veronese.Basic
 
 /-!
@@ -382,63 +381,37 @@ theorem isUnit_evalOne : IsUnit (evalOne D f) := by
   rw [evalOne_of_mem hf]
   exact isUnit_iff_ne_zero.mpr ((coeffSubalgebra.coeff_eq_zero_iff_of_mem_grade hf).not.mpr hf0)
 
-/-- The ring homomorphism from the homogeneous localization at `f Xⁿ` to `F` sending
-`g Xⁿʳ / (f Xⁿ)ʳ` to `g / fʳ`. -/
-private noncomputable def awayLift : Away (sectionRingGrade D) f →ₐ[k] F where
-  __ := Away.lift (sectionRingGrade D) (evalOne D).toRingHom (isUnit_evalOne hf hf0)
-  commutes' c := by
-    rw [RingHom.toFun_eq_coe, algebraMap_eq_comp, RingHom.comp_apply,
-      ← HomogeneousLocalization.algebraMap_eq,
-      Away.lift_algebraMap, SetLike.GradeZero.coe_algebraMap, AlgHom.toRingHom_eq_coe,
-      RingHom.coe_coe, AlgHom.commutes]
-
-private theorem awayLift_apply (w : Away (sectionRingGrade D) f) :
-    awayLift hf hf0 w =
-      Away.lift (sectionRingGrade D) (evalOne D).toRingHom (isUnit_evalOne hf hf0) w := by
-  rw [awayLift, AlgHom.coe_mk]
+include hf hf0 in
+private theorem isUnit_coeff : IsUnit (algebraMap F F ((f : F[X]).coeff n)) :=
+  (isUnit_iff_ne_zero.mpr ((coeffSubalgebra.coeff_eq_zero_iff_of_mem_grade hf).not.mpr hf0)).map _
 
 private theorem awayLift_mk (r : ℕ) (g : sectionRing D) (hg : g ∈ sectionRingGrade D (r • n)) :
-    awayLift hf hf0 (Away.mk _ hf r g hg) =
+    coeffSubalgebra.awayLift hf (isUnit_coeff hf hf0) (Away.mk _ hf r g hg) =
       (g : F[X]).coeff (r • n) * ((f : F[X]).coeff n ^ r)⁻¹ := by
-  rw [awayLift_apply, Away.lift_mk, Units.val_inv_eq_inv_val, Units.val_pow_eq_pow_val,
-    IsUnit.unit_spec, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, evalOne_of_mem hg,
-    evalOne_of_mem hf]
+  have hu := isUnit_coeff hf hf0
+  rw [coeffSubalgebra.awayLift_mk_eq_iff]
+  rw [Algebra.algebraMap_self, RingHom.id_apply] at hu ⊢
+  exact inv_mul_cancel_right₀ (pow_ne_zero r hu.ne_zero) _
 
 include hF in
 private theorem range_awayLift :
-    (awayLift hf hf0).range =
+    (coeffSubalgebra.awayLift hf (isUnit_coeff hf hf0)).range =
       holomorphyRing {P : Place k F | P.valuation ((f : F[X]).coeff n) =
         WithZero.exp (n * D.coeff P)} := by
   have hfn : (f : F[X]).coeff n ∈ riemannRochSpace (n • D) := mem_coeffSubalgebra_iff.mp f.property
       n
-  have ha0 := (coeffSubalgebra.coeff_eq_zero_iff_of_mem_grade hf).not.mpr hf0
   ext z
-  rw [AlgHom.mem_range, mem_holomorphyRing_iff_exists_mul_pow_mem_riemannRochSpace hF hfn]
-  constructor
-  · rintro ⟨w, rfl⟩
-    obtain ⟨r, g, hg, rfl⟩ := Away.mk_surjective _ hf w
-    refine ⟨r, ?_⟩
-    rw [awayLift_mk, inv_mul_cancel_right₀ (pow_ne_zero r ha0)]
-    have hg' : (g : F[X]).coeff (r • n) ∈ riemannRochSpace ((r • n) • D) :=
-      mem_coeffSubalgebra_iff.mp g.property (r • n)
-    rw [smul_eq_mul, mul_comm r n] at hg' ⊢
-    exact hg'
-  · rintro ⟨r, hr⟩
-    have hr' : (z * (f : F[X]).coeff n ^ r) ∈ riemannRochSpace ((r • n) • D) := by
-      rwa [smul_eq_mul, mul_comm r n]
-    refine ⟨Away.mk _ hf r (coeffSubalgebra.monomial _ (r • n) _ hr')
-      (coeffSubalgebra.monomial_mem_grade _ _ _), ?_⟩
-    rw [awayLift_mk, coeffSubalgebra.coe_monomial, coeff_monomial_same,
-      mul_inv_cancel_right₀ (pow_ne_zero r ha0)]
+  rw [coeffSubalgebra.mem_range_awayLift_iff,
+    mem_holomorphyRing_iff_exists_mul_pow_mem_riemannRochSpace hF hfn]
+  refine exists_congr fun r ↦ ?_
+  simp only [Algebra.algebraMap_self, RingHom.id_apply, exists_eq_right', smul_eq_mul,
+    Nat.mul_comm r n]
 
-private theorem awayLift_injective : Function.Injective (awayLift hf hf0) := by
-  refine (injective_iff_map_eq_zero _).mpr fun w hw ↦ ?_
-  obtain ⟨r, g, hg, rfl⟩ := Away.mk_surjective _ hf w
-  rw [awayLift_mk, mul_eq_zero, inv_eq_zero, or_iff_left (pow_ne_zero r
-    ((coeffSubalgebra.coeff_eq_zero_iff_of_mem_grade hf).not.mpr hf0))] at hw
-  have hg0 : g = 0 := (coeffSubalgebra.coeff_eq_zero_iff_of_mem_grade hg).mp hw
-  apply val_injective
-  simp [hg0, Localization.mk_zero]
+private theorem awayLift_injective :
+    Function.Injective (coeffSubalgebra.awayLift hf (isUnit_coeff hf hf0)) :=
+  have := IsLocalization.away_of_isUnit_of_bijective F (isUnit_coeff hf hf0)
+    (by simpa only [Algebra.algebraMap_self, RingHom.coe_id] using Function.bijective_id)
+  coeffSubalgebra.awayLift_injective hf _
 
 /-- **The homogeneous localization of the section ring at a nonzero homogeneous element.** Let
 `f Xⁿ` be a nonzero homogeneous element of degree `n` of the section ring of `D`, so
@@ -462,8 +435,11 @@ noncomputable def sectionRingAwayEquiv :
 theorem coe_sectionRingAwayEquiv_apply (w : Away (sectionRingGrade D) f) :
     (sectionRingAwayEquiv hF hf hf0 w : F) =
       Away.lift (sectionRingGrade D) (evalOne D).toRingHom (isUnit_evalOne hf hf0) w := by
+  obtain ⟨r, g, hg, rfl⟩ := Away.mk_surjective _ hf w
   rw [sectionRingAwayEquiv, AlgEquiv.trans_apply, Subalgebra.equivOfEq_apply,
-    AlgEquiv.ofInjective_apply, awayLift_apply]
+    AlgEquiv.ofInjective_apply, awayLift_mk hf hf0, Away.lift_mk, Units.val_inv_eq_inv_val,
+    Units.val_pow_eq_pow_val, IsUnit.unit_spec, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+    evalOne_of_mem hg, evalOne_of_mem hf]
 
 /-- The isomorphism `TauCeti.Divisor.sectionRingAwayEquiv` sends the fraction
 `g Xⁿʳ / (f Xⁿ)ʳ` to `g / fʳ`. -/
@@ -473,7 +449,7 @@ theorem sectionRingAwayEquiv_mk (r : ℕ) (g : sectionRing D)
     (sectionRingAwayEquiv hF hf hf0 (Away.mk _ hf r g hg) : F) =
       (g : F[X]).coeff (r • n) * ((f : F[X]).coeff n ^ r)⁻¹ := by
   rw [sectionRingAwayEquiv, AlgEquiv.trans_apply, Subalgebra.equivOfEq_apply,
-    AlgEquiv.ofInjective_apply, awayLift_mk]
+    AlgEquiv.ofInjective_apply, awayLift_mk hf hf0]
 
 /-- The isomorphism `TauCeti.Divisor.sectionRingAwayEquiv` is the identity on constants. -/
 theorem coe_sectionRingAwayEquiv_algebraMap (c : k) :
@@ -483,7 +459,7 @@ theorem coe_sectionRingAwayEquiv_algebraMap (c : k) :
       algebraMap k F c := by
   rw [sectionRingAwayEquiv, AlgEquiv.trans_apply, Subalgebra.equivOfEq_apply,
     AlgEquiv.ofInjective_apply]
-  exact (awayLift hf hf0).commutes c
+  exact AlgHom.commutes _ c
 
 /-- **The identification of homogeneous localizations is compatible with further localization.**
 For nonzero homogeneous elements `f Xᵈ` and `x = f g` of the section ring, the canonical map

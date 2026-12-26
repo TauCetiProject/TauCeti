@@ -22,6 +22,7 @@ public import Mathlib.Topology.Algebra.InfiniteSum.GroupCompletion
 public import TauCeti.Algebra.Order.Antidiag.Prod
 public import TauCeti.Topology.MetricSpace.Ultra.Completion
 import TauCeti.Data.Int.MulPred
+import TauCeti.Topology.Algebra.InfiniteSum.Sigma
 
 /-!
 # Bounded bilinear maps and infinite sums in normed and ultrametric modules
@@ -424,11 +425,8 @@ theorem _root_.HasSum.sum_smul_Iic_of_summable_norm {Γ : Type*} [AddCommSemigro
     [LocallyFiniteOrderBot Γ] {f : Γ → R} {g : Γ → M} {a : R} {b : M}
     (hf : HasSum f a) (hg : HasSum g b)
     (hf_norm : Summable fun k ↦ ‖f k‖) (hg_norm : Summable fun l ↦ ‖g l‖) :
-    HasSum (fun n ↦ ∑ k ∈ Finset.Iic n, f k • g (n - k)) (a • b) := by
-  have hsigma := (Finset.sigmaIicEquivProd (α := Γ)).hasSum_iff.mpr
-    (hf.smul_of_summable_norm hg hf_norm hg_norm)
-  exact hsigma.sigma fun n ↦ by
-    simpa [Function.comp_def] using Finset.hasSum (Finset.Iic n) fun k ↦ f k • g (n - k)
+    HasSum (fun n ↦ ∑ k ∈ Finset.Iic n, f k • g (n - k)) (a • b) :=
+  (hf.smul_of_summable_norm hg hf_norm hg_norm).sum_Iic
 
 /-- Scalar multiplication distributes over two infinite sums in an ultrametric normed module. -/
 theorem _root_.HasSum.smul_of_nonarchimedean {α β : Type*} {f : α → R} {g : β → M} {a : R}

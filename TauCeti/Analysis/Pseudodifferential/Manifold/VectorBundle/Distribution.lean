@@ -345,6 +345,14 @@ theorem sectionPseudodifferentialCLM_apply (hP : P ∈ sectionClassicalPseudodif
   exact congrArg (fun s ↦ s x)
     (val_symm_testLinearMap (mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).1 Φ)
 
+/-- The action of `P` on bundle tests does not depend on the order assigned to `P`. -/
+theorem sectionPseudodifferentialCLM_eq_of_mem {m' : ℝ}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hP' : P ∈ sectionClassicalPseudodifferentialOperators m') :
+    sectionPseudodifferentialCLM P hP = sectionPseudodifferentialCLM P hP' :=
+  ContinuousLinearMap.ext fun _ ↦ BundleTest.ext fun _ ↦ by
+    rw [sectionPseudodifferentialCLM_apply, sectionPseudodifferentialCLM_apply]
+
 /-- On a compact manifold, a pseudodifferential operator acts on the bundle test of a smooth
 section as it acts on the section. -/
 @[simp]
