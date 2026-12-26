@@ -44,7 +44,9 @@ below unbounded lengths force `Φ` to be the limit of the approximations, provid
 commitments are made at each stage; without that proviso the conclusion fails.
 
 These are the permanence arguments of the Sacks jump theorem, in which the true stages of an
-enumeration of `∅′` let the construction decide the jump of the set it builds.
+enumeration of `∅′` let the construction decide the jump of the set it builds. The persistence of
+commitments, and of agreements with a `Δ⁰₂` approximation, follows Miller's proof of the Sacks
+splitting theorem.
 
 ## Main definitions
 
@@ -58,7 +60,8 @@ enumeration of `∅′` let the construction decide the jump of the set it build
 ## Main results
 
 * `TauCeti.TrueStages.exists_isTrueStage_ge`,
-  `TauCeti.TrueStages.stageLimit_infinite_iff_exists_isTrueStage`: an enumeration has true stages
+  `TauCeti.TrueStages.stageLimit_infinite_iff_forall_exists_isTrueStage_ge`: an enumeration has
+  true stages
   beyond every stage exactly when it enumerates an infinite set.
 * `TauCeti.TrueStages.IsTrueStage.lt_of_lt`: the witnesses of true stages strictly increase.
 * `TauCeti.TrueStages.permanent_iff_limit_agrees`: a commitment is permanent exactly when its
@@ -80,7 +83,8 @@ enumeration of `∅′` let the construction decide the jump of the set it build
 * J. C. E. Dekker, *A theorem on hypersimple sets*, Proc. Amer. Math. Soc. 5 (1954), 791–796
   (nondeficiency stages).
 * A. W. Miller, *Lecture notes in computability theory*, University of Wisconsin, Proposition 17.1
-  (pp. 37–38).
+  (pp. 37–38; true stages) and Theorem 31.1 (pp. 62–66; Sacks splitting, persistence of
+  commitments); <https://people.math.wisc.edu/~awmille1/old/m773-07/cmpthy.pdf>.
 -/
 
 public section
@@ -153,14 +157,13 @@ theorem exists_isTrueStage_ge (hA : Monotone A) (hinf : (stageLimit A).Infinite)
 
 /-- An enumeration has true stages beyond every stage exactly when it enumerates an infinite
 set. -/
-theorem stageLimit_infinite_iff_exists_isTrueStage (hA : Monotone A) :
+theorem stageLimit_infinite_iff_forall_exists_isTrueStage_ge (hA : Monotone A) :
     (stageLimit A).Infinite ↔ ∀ t, ∃ s, t ≤ s ∧ ∃ a, IsTrueStage A s a := by
   refine ⟨exists_isTrueStage_ge hA, fun h hfin => ?_⟩
   -- a finite enumerated set lies in one stage, after which no witness can enter
-  obtain ⟨s₀, hs₀⟩ := exists_subset_stage_of_subset_stageLimit hA.directed_le
-    (D := hfin.toFinset) (by simp)
+  obtain ⟨s₀, hs₀⟩ := exists_stageLimit_subset_of_finite hA.directed_le hfin
   obtain ⟨s, hs, a, ha⟩ := h s₀
-  exact (mem_fresh.1 ha.1).2 (hA hs (hs₀ (hfin.mem_toFinset.2 ha.mem_stageLimit)))
+  exact (mem_fresh.1 ha.1).2 (hA hs (hs₀ ha.mem_stageLimit))
 
 /-- An infinite enumerated set has infinitely many true stages. -/
 theorem infinite_setOf_isTrueStage (hA : Monotone A) (hinf : (stageLimit A).Infinite) :
@@ -270,6 +273,10 @@ theorem mem_current :
     c ∈ Current A K s ↔ c ∈ K ∧ c.stage ≤ s ∧ Survives A c.stage c.use (s + 1) :=
   Iff.rfl
 
+/-- The current commitments of a subfamily are current commitments of the family. -/
+theorem current_mono {K' : Set Commitment} (h : K' ⊆ K) : Current A K' s ⊆ Current A K s :=
+  fun _ hc => ⟨h hc.1, hc.2⟩
+
 /-- The family `K` obeys the **hat convention** when every commitment made at a stage has use at
 most `a + 1` for each number `a` entering at that stage. -/
 def HatConvention (A : ℕ → Finset ℕ) (K : Set Commitment) : Prop :=
@@ -277,6 +284,11 @@ def HatConvention (A : ℕ → Finset ℕ) (K : Set Commitment) : Prop :=
 
 theorem hatConvention_iff : HatConvention A K ↔ ∀ c ∈ K, ∀ a ∈ fresh A c.stage, c.use ≤ a + 1 :=
   Iff.rfl
+
+/-- A subfamily of a family obeying the hat convention obeys it. -/
+theorem HatConvention.mono {K' : Set Commitment} (hK : HatConvention A K) (h : K' ⊆ K) :
+    HatConvention A K' :=
+  fun c hc => hK c (h hc)
 
 namespace IsTrueStage
 
@@ -308,11 +320,10 @@ theorem exists_ge_forall_mem_current_permanent (hA : Monotone A) (hK : HatConven
     exact ⟨s, hts, fun c hc => h.permanent_of_mem_current hA hK hc⟩
   · -- the finite enumerated set lies in one stage, after which surviving means permanent
     have hfin := Set.not_infinite.1 hinf
-    obtain ⟨s₀, hs₀⟩ := exists_subset_stage_of_subset_stageLimit hA.directed_le
-      (D := hfin.toFinset) (by simp)
+    obtain ⟨s₀, hs₀⟩ := exists_stageLimit_subset_of_finite hA.directed_le hfin
     refine ⟨max t s₀, le_max_left _ _, fun c hc => (permanent_iff_limit_agrees hA).2 fun b hb =>
-      ⟨fun hl => (hc.2.2 b hb).1 (hA ((le_max_right t s₀).trans (Nat.le_succ _))
-        (hs₀ (hfin.mem_toFinset.2 hl))), fun h' => subset_stageLimit A _ h'⟩⟩
+      ⟨fun hl => (hc.2.2 b hb).1 (hA ((le_max_right t s₀).trans (Nat.le_succ _)) (hs₀ hl)),
+        fun h' => subset_stageLimit A _ h'⟩⟩
 
 /-- **The column lemma.** Let `B` be enumerated monotonically, and suppose that each number of
 `B s` enters `A` as soon as no commitment of a family obeying the hat convention that is current at
@@ -345,9 +356,7 @@ theorem eq_of_unbounded_agreements {ι α : Type*} {stage len : ι → ℕ}
     obtain ⟨i, hi⟩ := hunb (max M y)
     exact (hM ⟨i, lt_of_le_of_lt (le_max_right M y) hi, rfl⟩).not_gt
       (lt_of_le_of_lt (le_max_left M y) hi)
-  have hlow : {i | stage i < S}.Finite :=
-    (Set.Finite.biUnion (Set.finite_Iio S) fun t _ => hfin t).subset fun i hi =>
-      Set.mem_biUnion (x := stage i) hi rfl
+  have hlow : {i | stage i < S}.Finite := (Set.finite_Iio S).preimage' fun t _ => hfin t
   obtain ⟨i, hyi, hiS⟩ := (hQ.sdiff hlow).nonempty
   rw [hΦ i y hyi, hS _ (not_lt.1 hiS)]
 
