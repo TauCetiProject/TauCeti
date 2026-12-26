@@ -148,7 +148,8 @@ private theorem complexComponent_pseudodifferentialDualCLM_apply
     (contMDiffOn_of_mem_maximalAtlas he) (by simp) T
   -- The component of `T ∘ Q` along `v` is `Re (v (S₁ - i Sᵢ)(T) (φ · Op(a) (ψ χ)))`.
   have hC (v : ℂ) : C v χ = ((v * D.complexPairing f).re : ℂ) := by
-    simp only [C, S, Trivialization.chartComponent_apply, pseudodifferentialDualCLM_apply]
+    simp only [C, S, Trivialization.chartComponent_apply, Complex.coe_algebraMap,
+      pseudodifferentialDualCLM_apply]
     rw [pseudodifferentialCLM_chartTest he φ ψ a (w := v • w) (f := v • f) (fun y ↦ ?_)
       (fun y ↦ ?_), ← Trivialization.re_complexPairing_complexChartComponent, map_smul,
       smul_eq_mul]
