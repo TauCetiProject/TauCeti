@@ -17,6 +17,7 @@ import TauCeti.AlgebraicGeometry.GroupAction.LocallyClosed
 import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Extremal
 import TauCeti.AlgebraicGeometry.Morphisms.OverTensorUnit
 import TauCeti.AlgebraicGeometry.Quotient.ClosedOrbit
+import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 /-!
@@ -88,11 +89,7 @@ theorem toSection_smul_toSection (g : WithConv (H →ₐ[R] R)) (q : A →ₐ[R]
     (show 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ 𝐆[R, H] from g.ofConv.toSection) •
       q.toSection = (q.pointAct g⁻¹).toSection := by
   refine (cancel_epi (toUnit 𝐗[R, R])).1 ?_
-  have h (y : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ 𝐆[R, H]) :
-      toUnit 𝐗[R, R] ≫ (y • q.toSection) =
-        (toUnit 𝐗[R, R] ≫ y) • (toUnit 𝐗[R, R] ≫ q.toSection) := by
-    rw [Hom.smul_def, Hom.smul_def, comp_lift_assoc]
-  refine (h _).trans ?_
+  refine (ModObj.comp_smul _ _ _).trans ?_
   rw [AlgHom.toUnit_comp_toSection, AlgHom.toUnit_comp_toSection, AlgHom.pointAct_def]
   -- The scheme of `𝐆[R, H]` is `𝐗[R, H]` by definition.
   have hg : toUnit 𝐗[R, R] ≫
@@ -162,12 +159,10 @@ theorem exists_hasClosedOrbit_comp_val_eq [Algebra.FiniteType k A]
     ∃ q : A →ₐ[k] k, HasClosedOrbit H q ∧ q.comp (coinvariants k H A).val = ψ := by
   let a : Spec (CommRingCat.of k) := IsLocalRing.closedPoint k
   let p : AffineQuotient.quotient k H A := Spec.map (CommRingCat.ofHom (ψ : _ →+* k)) a
-  have hψ : Function.Surjective (ψ : coinvariants k H A →+* k) := fun c ↦
-    ⟨algebraMap k _ c, by simp⟩
-  have hp : IsClosed {p} := by
-    have : a.asIdeal.IsMaximal := IsLocalRing.maximalIdeal.isMaximal k
-    exact (PrimeSpectrum.isClosed_singleton_iff_isMaximal _).2
-      (Ideal.comap_isMaximal_of_surjective _ hψ (K := a.asIdeal))
+  have hs : Spec.map (CommRingCat.ofHom (ψ : _ →+* k)) ≫ 𝐗[k, coinvariants k H A].hom = 𝟙 _ := by
+    rw [← AlgHom.toSection_left]
+    exact Over.w ψ.toSection
+  have hp : IsClosed {p} := isClosed_singleton_of_section hs
   obtain ⟨_, ⟨hc, hsub, x, rfl⟩, -⟩ :=
     AffineQuotient.existsUnique_isClosed_orbit_subset_preimage_projection_of_isLinearlyReductive
       hH hp
