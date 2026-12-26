@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.GroupTheory.QuotientGroup.Defs
-import Mathlib.LinearAlgebra.LinearIndependent.Basic
 import TauCeti.Algebra.MonoidAlgebra.MapDomain.Lift
+import TauCeti.LinearAlgebra.LinearIndependent.MonoidHom
 
 /-!
 # Evaluating a group algebra through a pairing
@@ -58,21 +58,23 @@ separates the elements of the support of `f`, and `f` vanishes under every chara
 theorem eq_zero_of_forall_lift_pairingChar_eq_zero {f : AddMonoidAlgebra k A}
     (hB : Set.InjOn (fun a ↦ B (ofAdd a)) f.coeff.support)
     (h : ∀ g, lift k S A (B.pairingChar r g) f = 0) : f = 0 := by
-  have hinj : Function.Injective fun a : f.coeff.support ↦
-      (Units.coeHom S).comp (B (ofAdd (a : A))) := fun a b hab ↦
-    Subtype.ext <| hB a.property b.property <| MonoidHom.ext fun g ↦
-      Units.ext (DFunLike.congr_fun hab g)
-  have hli := (linearIndependent_monoidHom G S).comp _ hinj
-  rw [Fintype.linearIndependent_iff] at hli
-  refine AddMonoidAlgebra.ext (Finsupp.ext fun a ↦ ?_)
-  by_contra ha
-  have h0 := hli (fun a ↦ algebraMap k S (f.coeff a) * r (ofAdd (a : A))) (funext fun g ↦ ?_)
-    ⟨a, Finsupp.mem_support_iff.mpr ha⟩
-  · exact ha ((FaithfulSMul.algebraMap_eq_zero_iff k S).mp
-      ((mul_eq_zero_iff_right (r (ofAdd a)).ne_zero).mp h0))
-  · have hg := h g
-    rw [lift_apply', Finsupp.sum, ← Finset.sum_coe_sort] at hg
-    simpa [mul_assoc] using hg
+  let P : Multiplicative A →* G →* S := (MonoidHom.compHom (Units.coeHom S)).comp B
+  have hlift (χ : Multiplicative A →* S) (f : AddMonoidAlgebra k A) :
+      MonoidAlgebra.lift k S _ χ (toMultiplicative k A f) = lift k S A χ f := by
+    simp [MonoidAlgebra.lift_apply', lift_apply', Finsupp.sum_mapDomain_index, add_mul]
+  refine (toMultiplicative k A).injective (MonoidAlgebra.eq_of_forall_lift_mul_flip_eq (P := P)
+    (r := (Units.coeHom S).comp r) (fun a ↦ (r a).ne_zero) ?_ fun g ↦ ?_)
+  · have hsupp {a : Multiplicative A} (ha : a ∈ (toMultiplicative k A f).coeff.support) :
+        a.toAdd ∈ f.coeff.support := by
+      obtain ⟨a, rfl⟩ := ofAdd.surjective a
+      simpa [Finsupp.mapDomain_apply_of_injective ofAdd.injective] using ha
+    intro a ha a' ha' haa'
+    simp only [map_zero, MonoidAlgebra.coeff_zero, Finsupp.support_zero, Finset.coe_empty,
+      Set.union_empty, Finset.mem_coe] at ha ha'
+    exact toAdd.injective (hB (hsupp ha) (hsupp ha')
+      (MonoidHom.ext fun g ↦ Units.ext (DFunLike.congr_fun haa' g)))
+  · rw [map_zero, map_zero, hlift]
+    exact h g
 
 end Monoid
 

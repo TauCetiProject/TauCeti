@@ -71,8 +71,9 @@ difference in a domain is replaced by cancellation of a regular difference.
   `TauCeti.bijective_of_injective_to_monoidHom`: a finite monoid `G` has finitely many
   homomorphisms into a domain `M`, at most `#G` of them, and any injective map from `G` into
   `G →* N` for a monoid `N` embedding multiplicatively into `M` is bijective.
-* `MonoidAlgebra.eq_of_forall_lift_flip_eq`: for a pairing `P : G →* X →* A` into a domain with
-  `P` injective, an element `∑ a_g g` of `R[G]` is determined by the sums `∑ a_g P(g, x)`.
+* `MonoidAlgebra.eq_of_forall_lift_mul_flip_eq`: for a pairing `P : G →* X →* A` into a domain that
+  is a faithful `R`-algebra, an element `∑ a_g g` of `R[G]` is determined by the sums
+  `∑ a_g r(g) P(g, x)`, if `P` separates the elements of the supports and `r` has no zero value.
 * `MonoidHom.index_ker_le_index`: for a pairing `A →* (B →* Mˣ)` into the units of a domain whose
   characters are all trivial on a normal subgroup `K` of the finite group `B`, the kernel has index
   at most `[B : K]`.
@@ -187,19 +188,37 @@ theorem bijective_of_injective_to_monoidHom {G N M : Type*} [MulOneClass G] [Fin
 
 end TauCeti
 
-/-- **A separating pairing determines the elements of a monoid algebra.** Let `P : G →* X →* A` be
-a pairing with values in a domain `A`, such that distinct elements of `G` give distinct
-homomorphisms `X →* A`. An element `∑ a_g g` of `R[G]` is determined by the sums `∑ a_g P(g, x)`
-for `x` in `X`. -/
-theorem MonoidAlgebra.eq_of_forall_lift_flip_eq {R A G X : Type*} [CommRing R] [CommRing A]
+/-- **A separating pairing determines the elements of a monoid algebra.** Let `A` be a domain that
+is a faithful algebra over a commutative semiring `R`, let `P : G →* X →* A` be a pairing, and let
+`r : G →* A` have no zero value. If `P` separates the elements of the supports of `a = ∑ a_g g` and
+`b = ∑ b_g g` in `R[G]`, and `∑ a_g r(g) P(g, x) = ∑ b_g r(g) P(g, x)` for every `x` in `X`, then
+`a = b`. -/
+theorem MonoidAlgebra.eq_of_forall_lift_mul_flip_eq {R A G X : Type*} [CommSemiring R] [CommRing A]
     [IsDomain A] [Algebra R A] [FaithfulSMul R A] [Monoid G] [MulOneClass X] {P : G →* X →* A}
-    (hP : Function.Injective P) {a b : MonoidAlgebra R G}
-    (h : ∀ x, MonoidAlgebra.lift R A G (P.flip x) a = MonoidAlgebra.lift R A G (P.flip x) b) :
-    a = b := by
-  have hli : LinearIndependent R fun g ↦ (P g : X → A) :=
-    ((linearIndependent_monoidHom X A).comp P hP).restrict_scalars' R
-  refine MonoidAlgebra.coeff_injective (hli (funext fun x ↦ ?_))
-  simpa [MonoidAlgebra.lift_apply, Finsupp.linearCombination_apply, Finsupp.sum] using h x
+    {r : G →* A} (hr : ∀ g, r g ≠ 0) {a b : MonoidAlgebra R G}
+    (hP : Set.InjOn P (a.coeff.support ∪ b.coeff.support))
+    (h : ∀ x, MonoidAlgebra.lift R A G (r * P.flip x) a =
+      MonoidAlgebra.lift R A G (r * P.flip x) b) : a = b := by
+  classical
+  have hli : LinearIndependent A fun g : ↥(a.coeff.support ∪ b.coeff.support) ↦ (P g : X → A) :=
+    (linearIndependent_monoidHom X A).comp (fun g : ↥(a.coeff.support ∪ b.coeff.support) ↦ P g)
+      fun g g' hg ↦ Subtype.ext (hP (by rw [← Finset.coe_union]; exact g.property)
+        (by rw [← Finset.coe_union]; exact g'.property) hg)
+  refine MonoidAlgebra.ext (Finsupp.ext fun g ↦ ?_)
+  by_cases hg : g ∈ a.coeff.support ∪ b.coeff.support
+  · have h0 := Fintype.linearIndependent_iff.1 hli
+      (fun g ↦ (algebraMap R A (a.coeff g) - algebraMap R A (b.coeff g)) * r g)
+      (funext fun x ↦ ?_) ⟨g, hg⟩
+    · exact FaithfulSMul.algebraMap_injective R A
+        (sub_eq_zero.1 ((mul_eq_zero_iff_right (hr g)).1 h0))
+    · have hx := h x
+      rw [MonoidAlgebra.lift_apply', MonoidAlgebra.lift_apply',
+        Finsupp.sum_of_support_subset _ Finset.subset_union_left _ (by simp),
+        Finsupp.sum_of_support_subset _ Finset.subset_union_right _ (by simp), ← sub_eq_zero,
+        ← Finset.sum_sub_distrib, ← Finset.sum_coe_sort] at hx
+      simpa [sub_mul, mul_assoc] using hx
+  · simp only [Finset.mem_union, Finsupp.mem_support_iff, not_or, not_not] at hg
+    rw [hg.1, hg.2]
 
 namespace MonoidHom
 

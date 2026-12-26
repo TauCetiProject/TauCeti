@@ -53,8 +53,9 @@ theorem eq_zero_of_forall_complexPoint_eq_zero {x : S}
         (liftEquiv_splittingBialgEquiv_symm_single g pq).symm) (by ext)
   refine splittingPoint_injective ?_
   rw [map_zero, ← splittingBialgEquiv_one_tmul]
-  refine MonoidAlgebra.eq_of_forall_lift_flip_eq hP fun g ↦ ?_
-  rw [hlift, map_zero]
+  refine MonoidAlgebra.eq_of_forall_lift_mul_flip_eq (r := 1) (fun _ ↦ one_ne_zero) hP.injOn
+    fun g ↦ ?_
+  rw [one_mul, hlift, map_zero]
   simpa [-splittingBialgEquiv_one_tmul] using h g
 
 /-- Two elements of `O(S)` with the same value at every complex point are equal. -/

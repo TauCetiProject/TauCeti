@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.FiniteAbelian.Duality
-public import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 public import Mathlib.RingTheory.IntegralDomain
 public import TauCeti.Algebra.MonoidAlgebra.CharEval.Basic
 import TauCeti.Algebra.Algebra.Pi
@@ -315,7 +314,8 @@ theorem TauCeti.eq_of_forall_charEval_eq {x y : MonoidAlgebra O G}
     (CommGroup.forall_apply_eq_apply_iff G).mp fun ψ ↦ Units.ext (DFunLike.congr_fun hgg' ψ)
   have hlift (ψ : G →* Oˣ) : MonoidAlgebra.lift O O G (P.flip ψ) = ψ.charEval :=
     MonoidAlgebra.algHom_ext (fun g ↦ by simp [P]) (by ext)
-  exact MonoidAlgebra.eq_of_forall_lift_flip_eq hP fun ψ ↦ by simpa only [hlift] using h ψ
+  exact MonoidAlgebra.eq_of_forall_lift_mul_flip_eq (r := 1) (fun _ ↦ one_ne_zero) hP.injOn
+    fun ψ ↦ by simpa only [one_mul, hlift] using h ψ
 
 /-- **The joint evaluation at all characters is injective**: for a finite commutative group `G`
 and a domain `O` with enough roots of unity, `ev_Ψ : O[G] → ∏_{ψ ∈ Ψ} O` with `Ψ = univ` is
