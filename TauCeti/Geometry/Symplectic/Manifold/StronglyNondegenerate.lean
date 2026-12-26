@@ -110,6 +110,7 @@ theorem isNondegenerate_of_surjective_flat (h : ∀ x, Function.Surjective (σ.f
       ext v
       rw [flat_apply, hw, map_zero, zero_apply]
 
+variable (σ) in
 /-- If the flat map at one point is invertible, the model space is complete because it is
 continuously linearly equivalent to its continuous dual. -/
 theorem completeSpace_of_isInvertible_flat (hf : (σ.flat x).IsInvertible) :

@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Geometry.Manifold.Submersion
 public import TauCeti.Geometry.Manifold.Flow.Complete
-import Mathlib.Topology.LocallyConstant.Basic
 import TauCeti.Geometry.Manifold.IntegralCurve.Interval
+import TauCeti.Topology.LocallyConstant.Preconnected
 
 /-!
 # Vertical integral curves of a submersion
@@ -26,7 +26,7 @@ soon as each nonstationary point lies in a compact fibre component
 
 public section
 
-open Set Filter
+open Set
 open scoped Manifold
 
 variable {E H M F H' B : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
@@ -45,23 +45,19 @@ theorem IsMIntegralCurveOn.apply_eq_of_isSubmersionAt
     (ht₀ : t₀ ∈ s) (ht : t ∈ s) : π (γ t) = π (γ t₀) := by
   have hπγ : IsMIntegralCurveOn (π ∘ γ) (fun y ↦ (0 : TangentSpace J y)) s :=
     hγ.map_of_mfderiv_eq (fun u hu ↦ (hπ u hu).contMDiffAt.mdifferentiableAt one_ne_zero) hv
-  let : PreconnectedSpace s := isPreconnected_iff_preconnectedSpace.mp hs
-  suffices hc : IsLocallyConstant (fun u : s ↦ π (γ u)) from
-    hc.apply_eq_of_preconnectedSpace ⟨t, ht⟩ ⟨t₀, ht₀⟩
-  refine (IsLocallyConstant.iff_eventually_eq _).mpr fun u ↦ ?_
-  have hu := hπ u u.property
+  refine hs.apply_eq_of_eventually_eq (f := π ∘ γ) (fun u hu ↦ ?_) ht ht₀
+  have hp := hπ u hu
   -- Restrict to the part of a small interval lying in the given time set.
   obtain ⟨ε, hε, hsub⟩ := Metric.mem_nhdsWithin_iff.mp
-    ((hπγ.continuousOn u u.property).preimage_mem_nhdsWithin
-      (hu.codChart.open_source.mem_nhds hu.mem_codChart_source))
-  filter_upwards [(continuous_subtypeVal.tendsto u) (Metric.ball_mem_nhds (u : ℝ) hε)] with w hw
-  have hw' : (w : ℝ) ∈ Metric.ball (u : ℝ) ε ∩ s := ⟨hw, w.property⟩
-  apply (hu.codChart.extend J).injOn (by simpa using hsub hw')
-    (by simpa using hu.mem_codChart_source)
+    ((hπγ.continuousOn u hu).preimage_mem_nhdsWithin
+      (hp.codChart.open_source.mem_nhds hp.mem_codChart_source))
+  refine Metric.mem_nhdsWithin_iff.mpr ⟨ε, hε, fun w hw ↦ ?_⟩
+  apply (hp.codChart.extend J).injOn (by simpa using hsub hw)
+    (by simpa using hp.mem_codChart_source)
   refine (hπγ.mono inter_subset_right).apply_eq_of_mfderiv_apply_eq_zero (J := 𝓘(ℝ, F))
-    ((convex_ball (u : ℝ) ε).ordConnected.inter hs.ordConnected).isPreconnected ?_
-    (fun _ _ ↦ map_zero _) ⟨Metric.mem_ball_self hε, u.property⟩ hw'
-  exact fun _ hz ↦ (hu.codChart.contMDiffAt_extend hu.codChart_mem_maximalAtlas
+    ((convex_ball u ε).ordConnected.inter hs.ordConnected).isPreconnected ?_
+    (fun _ _ ↦ map_zero _) ⟨Metric.mem_ball_self hε, hu⟩ hw
+  exact fun _ hz ↦ (hp.codChart.contMDiffAt_extend hp.codChart_mem_maximalAtlas
     (hsub hz)).mdifferentiableAt one_ne_zero
 
 /-- On a preconnected set of times, an integral curve through `x` stays in the connected

@@ -23,9 +23,9 @@ Let `π : M → B` be a C¹ submersion with coisotropic kernels on a Hausdorff m
 `π` is C² at every point of the initial fibre component and the flat map is invertible there.
 Two functions differentiable at `π x` with the same differential yield the same flow through
 `x` (`flowOf_hamiltonianVectorField_comp_eq_of_isCoisotropic_of_isInvertible`).
-The proof transfers solutions in both directions and obtains uniqueness from a representative
-of the differential that is smooth near `π x`. In finite dimensions nondegeneracy gives
-invertibility automatically.
+The proof transfers solutions in both directions. For uniqueness it realizes the common
+differential by a function that is C² at `π x` in the preferred chart. The base needs only
+a charted space structure. In finite dimensions nondegeneracy gives invertibility automatically.
 -/
 
 public section
@@ -100,7 +100,7 @@ private theorem flowOf_comp_eq_of_contMDiffAt [T2Space M]
     flowOf (σ.hamiltonianVectorField (g ∘ π)) t x =
       flowOf (σ.hamiltonianVectorField (k ∘ π)) t x := by
   have : CompleteSpace E :=
-    completeSpace_of_isInvertible_flat (hflat x (mem_connectedComponentIn rfl))
+    σ.completeSpace_of_isInvertible_flat (hflat x (mem_connectedComponentIn rfl))
   -- Every solution through x transfers in either direction, even on a bounded interval.
   have transfer {f f' : B → ℝ}
       (heq : ∀ y, π y = π x →
