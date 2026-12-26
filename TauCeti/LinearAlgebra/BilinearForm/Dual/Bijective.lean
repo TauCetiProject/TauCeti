@@ -6,19 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.BilinearForm.DualLattice
-public import Mathlib.Basic.Real.Basic
 import TauCeti.Algebra.CharZero.IntCast
 import TauCeti.LinearAlgebra.BilinearForm.Dual.Integral
 
 /-!
-# A linear map is bijective if it does not shrink the dual lattice
+# A linear map is bijective if it does not enlarge the dual lattice
 
-Let `B` be a nondegenerate bilinear form on a real vector space `W`, `L'` a subgroup spanning `W`,
-and `F : V → W` a linear map from a finite-dimensional space along which `B` pulls back to a
-nondegenerate form. If every vector of `W` that pairs integrally with the image `F L` of a subgroup
-`L` of `V` also pairs integrally with `L'`, then `F` is bijective: the map `b ↦ B b (F ·)` is
-injective, as its kernel pairs integrally, hence trivially, with `L'`, and its composite with `F`
-is the dual map of the pulled-back form.
+Let `B` be a nondegenerate bilinear form on a vector space `W` over a field `K` of characteristic
+zero, `L'` a subgroup spanning `W` over `K`, and `F : V → W` a linear map from a finite-dimensional
+space along which `B` pulls back to a nondegenerate form. If every vector of `W` that pairs
+integrally with the image `F L` of a subgroup `L` of `V` also pairs integrally with `L'`, then `F`
+is bijective: the map `b ↦ B b (F ·)` is injective, as its kernel pairs integrally, hence trivially,
+with `L'`, and its composite with `F` is the dual map of the pulled-back form.
 
 ## Main results
 
@@ -29,7 +28,7 @@ is the dual map of the pulled-back form.
 * Adapted from the private lemma `New.bijective_of_riemannPhase_eq_one` in
   `src/Lib/Shimura/Uniformisation/TorusModel.lean` of
   https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
-  Copyright 2026 Anthropic, PBC), stated there for Riemann phases of lattice forms.
+  Copyright 2026 Anthropic, PBC), stated there over `ℝ` for Riemann phases of lattice forms.
 -/
 
 public section
@@ -39,20 +38,21 @@ open LinearMap (BilinForm)
 
 namespace LinearMap.BilinForm
 
-variable {V W : Type*} [AddCommGroup V] [Module ℝ V] [FiniteDimensional ℝ V] [AddCommGroup W]
-  [Module ℝ W]
+variable {K V W : Type*} [Field K] [CharZero K] [AddCommGroup V] [Module K V]
+  [FiniteDimensional K V] [AddCommGroup W] [Module K W]
 
-/-- Let `B` be a nondegenerate bilinear form on a real space `W`, `L'` a
-subgroup of `W` that spans it over `ℝ`, and `F : V → W` a linear map such that the pulled-back
-form `B (F ·) (F ·)` is nondegenerate. If every vector that pairs integrally (on the left) with
-the image `F L` of a subgroup `L` of `V` also pairs integrally with `L'`, then `F` is bijective. -/
-theorem Nondegenerate.bijective_of_dualSubmodule_le {B : BilinForm ℝ W} (hB : B.Nondegenerate)
-    {L' : Submodule ℤ W} (hL' : Submodule.span ℝ (L' : Set W) = ⊤) {F : V →ₗ[ℝ] W}
+/-- Let `B` be a nondegenerate bilinear form on a vector space `W` over a field `K` of
+characteristic zero, `L'` a subgroup of `W` that spans it over `K`, and `F : V → W` a linear map
+from a finite-dimensional space such that the pulled-back form `B (F ·) (F ·)` is nondegenerate.
+If every vector that pairs integrally (on the left) with the image `F L` of a subgroup `L` of `V`
+also pairs integrally with `L'`, then `F` is bijective. -/
+theorem Nondegenerate.bijective_of_dualSubmodule_le {B : BilinForm K W} (hB : B.Nondegenerate)
+    {L' : Submodule ℤ W} (hL' : Submodule.span K (L' : Set W) = ⊤) {F : V →ₗ[K] W}
     (hBF : (B.compl₁₂ F F).Nondegenerate) {L : Submodule ℤ V}
     (h : B.dualSubmodule (L.map (F.restrictScalars ℤ)) ≤ B.dualSubmodule L') :
     Function.Bijective F := by
   -- `T b = B b (F ·)`; `T ∘ F` is the dual map of the pulled-back form, and `T` is injective
-  let T : W →ₗ[ℝ] V →ₗ[ℝ] ℝ := B.compl₂ F
+  let T : W →ₗ[K] V →ₗ[K] K := B.compl₂ F
   have hTF : Function.Bijective (T ∘ F) := by
     convert (BilinForm.toDual (B.compl₁₂ F F) hBF).bijective using 1
     ext w v
@@ -63,8 +63,8 @@ theorem Nondegenerate.bijective_of_dualSubmodule_le {B : BilinForm ℝ W} (hB : 
   intro b hb
   have hb' (v : V) : B b (F v) = 0 := by
     simpa [T] using LinearMap.congr_fun (LinearMap.mem_ker.1 hb) v
-  -- every real multiple of `b` pairs integrally with `L'`, so `B b l = 0` on `L'`
-  have hint (t : ℝ) (l : W) (hl : l ∈ L') : ∃ k : ℤ, t * B b l = k := by
+  -- every multiple of `b` pairs integrally with `L'`, so `B b l = 0` on `L'`
+  have hint (t : K) (l : W) (hl : l ∈ L') : ∃ k : ℤ, t * B b l = k := by
     have ht : t • b ∈ B.dualSubmodule (L.map (F.restrictScalars ℤ)) := by
       rintro _ ⟨v, -, rfl⟩
       simp [hb']

@@ -25,21 +25,21 @@ dense in `X`, along which the `s t` have theta coordinates `θ` of a type `D` fo
 If `b ∈ W` pairs integrally with `F L` for the Riemann form of `D'`, the translated coordinates
 `θ' (F z + b)` are, after normalisation, theta functions of type `D`, hence combinations of the
 `θ' (F z)`; the combinations `σ` of the sections with these coefficients have, at the dense points
-`u (F z)`, coordinates proportional to those of the sections at `u (F z + b)`. Pulling the sections
-back along the translation, the cross products of the two coordinate vectors are the coordinates of
-sections of a tensor product, which vanish at the dense points and hence at every point
-(`TauCeti.AlgebraicGeometry.sum_mul_mul_eq_of_dense`). So the `σ` have the translated coordinates
-along all of `u`, and comparing the two theta coordinates of `σ` shows that `b` pairs integrally
-with all of `L'`, with no hypothesis on the Riemann forms. As the Riemann forms of `D` and `D'`
-agree along `F`, it follows that `F` is bijective when both Riemann forms are nondegenerate, and
-that `F⁻¹ L' = L` when the Riemann form of `D` is nondegenerate.
+`u (F z)`, coordinates proportional, with nonzero factors, to those of the sections at
+`u (F z + b)`. Pulling the sections back along the translation, the cross products of the two
+coordinate vectors are the coordinates of sections of a tensor product, which vanish at the dense
+points and hence at every point (`TauCeti.AlgebraicGeometry.sum_mul_mul_eq_of_dense`). So the
+`σ` have the translated coordinates along all of `u`, and comparing the two theta coordinates of `σ`
+shows that `b` pairs integrally with all of `L'`, with no hypothesis on the Riemann forms. As the
+Riemann forms of `D` and `D'` agree along `F`, it follows that `F` is bijective when both Riemann
+forms are nondegenerate, and that `F⁻¹ L' = L` when the Riemann form of `D` is nondegenerate.
 
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.mem_dualSubmodule_of_forall_sum_mul_eq`: a translation that is linear
   in the theta coordinates pairs integrally with the lattice.
-* `TauCeti.AlgebraicGeometry.dualSubmodule_map_le_of_hasThetaCoordinates`: `F` does not shrink
-  the dual lattice.
+* `TauCeti.AlgebraicGeometry.dualSubmodule_map_le_of_hasThetaCoordinates`: every vector that
+  pairs integrally with `F L` pairs integrally with `L'`.
 * `TauCeti.AlgebraicGeometry.bijective_of_hasThetaCoordinates`: `F` is bijective when the Riemann
   forms of `D` and `D'` are nondegenerate.
 * `TauCeti.AlgebraicGeometry.mem_of_apply_mem_of_hasThetaCoordinates`: `F⁻¹ L' = L` when the
@@ -71,8 +71,8 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] {L : Submodule �
 and `φ` a family of complex points of `X`, along which the `s t` have theta coordinates `θ` of
 type `D`. Let `T` be an endomorphism of `X` that moves `φ w` to `φ (w + b)`, and `C` a complex
 matrix such that, at the points `φ (x j)` of a dense family, the coordinates
-`∑ t, C a t * θ (x j) t` are proportional to `θ (x j + b) a`. Then `b` lies in the dual of `L` for
-the Riemann form of `D`. -/
+`∑ t, C a t * θ (x j) t` are a nonzero multiple of `θ (x j + b) a`, with a factor independent of
+`a`. Then `b` lies in the dual of `L` for the Riemann form of `D`. -/
 theorem mem_dualSubmodule_of_forall_sum_mul_eq [FiniteDimensional ℂ V] [DiscreteTopology L]
     [IsZLattice ℝ L] {N : InvertibleSheaf X} {s : I → Γ(N.obj, ⊤)}
     (hs : ⨆ i, N.obj.nonvanishingLocus (s i) = ⊤)

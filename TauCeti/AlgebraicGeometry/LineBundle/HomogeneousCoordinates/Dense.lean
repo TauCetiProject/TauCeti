@@ -46,8 +46,9 @@ coordinates of sections of a tensor product. No reducedness of the scheme is nee
 * `TauCeti.AlgebraicGeometry.sum_mul_mul_eq_of_dense`: proportionality of two coordinate vectors
   at a dense family, the second pulled back along an endomorphism, holds at every point.
 * `TauCeti.AlgebraicGeometry.exists_matrix_of_dense`: over a field, if the coordinates
-  `∑ t, C a t * θ (x j) t` are proportional to the coordinates at a second family `y j` that is
-  dense, then each `θ (x j) t` is a combination of them with coefficients independent of `j`.
+  `∑ t, C a t * θ (x j) t` are proportional, with nonzero factors, to the coordinates at a second
+  family `y j` that is dense, then each `θ (x j) t` is a combination of them with coefficients
+  independent of `j`.
 
 ## References
 
@@ -175,10 +176,7 @@ theorem iSup_nonvanishingLocus_sum_smul_eq_top {κ : Type*} [Fintype κ]
     ⨆ a, M.nonvanishingLocus
       (∑ t, ((Scheme.ΓSpecIso (.of R)).inv ≫ p.appTop).hom (C a t) • s t) = ⊤ := by
   classical
-  let _ : X.Over (Spec (.of R)) := ⟨p⟩
-  have e (z : R) (u : Γ(M, ⊤)) : ((Scheme.ΓSpecIso (.of R)).inv ≫ p.appTop).hom z • u = z • u := by
-    rw [Scheme.Modules.base_smul_globalSections, Scheme.Modules.baseRingToGlobalSections_apply]
-    rfl
+  set c := ((Scheme.ΓSpecIso (.of R)).inv ≫ p.appTop).hom
   obtain ⟨C', hC'⟩ := hC
   refine top_unique (hs.symm.le.trans (iSup_le fun t ↦ ?_))
   -- `μ` expresses `s t` minus its combination of the `∑ t', C a t' • s t'`
@@ -189,18 +187,20 @@ theorem iSup_nonvanishingLocus_sum_smul_eq_top {κ : Type*} [Fintype κ]
         sub_eq_zero]
       simpa only [Fintype.linearCombination_apply, smul_eq_mul] using hC' j t
     simpa only [Fintype.linearCombination_apply, smul_eq_mul] using key
-  have hs' : Fintype.linearCombination R s μ =
-      s t - ∑ a, C' t a • Fintype.linearCombination R s fun t' ↦ C a t' := by
-    simp only [μ, map_sub, map_sum, map_smul, Fintype.linearCombination_apply_single, one_smul]
-  simp only [Fintype.linearCombination_apply] at hs'
-  simp only [e] at h0 ⊢
+  have hμ : (fun t' ↦ c (μ t')) = Pi.single t 1 - ∑ a, c (C' t a) • fun t' ↦ c (C a t') := by
+    ext t'
+    simp [μ, Pi.single_apply, apply_ite c]
+  have hs' : ∑ t', c (μ t') • s t' = s t - ∑ a, c (C' t a) • ∑ t', c (C a t') • s t' := by
+    have := congrArg (Fintype.linearCombination Γ(X, ⊤) s) hμ
+    simp only [map_sub, map_sum, map_smul, Fintype.linearCombination_apply_single, one_smul] at this
+    simpa only [Fintype.linearCombination_apply] using this
   rw [hs'] at h0
   calc M.nonvanishingLocus (s t)
-      ≤ M.nonvanishingLocus (s t - ∑ a, C' t a • ∑ t', C a t' • s t') ⊔
-          M.nonvanishingLocus (∑ a, C' t a • ∑ t', C a t' • s t') := by
-        simpa using M.nonvanishingLocus_add_le (s t - ∑ a, C' t a • ∑ t', C a t' • s t')
-          (∑ a, C' t a • ∑ t', C a t' • s t')
-    _ ≤ ⨆ a, M.nonvanishingLocus (∑ t', C a t' • s t') := by
+      ≤ M.nonvanishingLocus (s t - ∑ a, c (C' t a) • ∑ t', c (C a t') • s t') ⊔
+          M.nonvanishingLocus (∑ a, c (C' t a) • ∑ t', c (C a t') • s t') := by
+        simpa using M.nonvanishingLocus_add_le (s t - ∑ a, c (C' t a) • ∑ t', c (C a t') • s t')
+          (∑ a, c (C' t a) • ∑ t', c (C a t') • s t')
+    _ ≤ ⨆ a, M.nonvanishingLocus (∑ t', c (C a t') • s t') := by
         rw [h0, bot_sup_eq]
         exact Scheme.Modules.nonvanishingLocus_le_iSup_of_mem_span _ _
           (Submodule.sum_mem _ fun a _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨a, rfl⟩))
