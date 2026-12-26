@@ -17,11 +17,14 @@ their functoriality for isomorphisms, and the coherence isomorphism `X^m ⊗ X^n
 exponents `m` and `n` which do not have opposite signs. For exponents of opposite signs there is no
 such isomorphism in general.
 
+The integer tensor powers `TauCeti.tensorZPow` of a module of rank one, in
+`TauCeti/LinearAlgebra/TensorPower/ZPow/Basic.lean`, are a different construction.
+
 ## Main declarations
 
-* `TauCeti.tensorZPow`: the integer tensor powers;
-* `TauCeti.tensorZPowMapIso`: the integer tensor powers of an isomorphism;
-* `TauCeti.tensorZPowAddCommIso`: re-bracketing `X^m ⊗ X^n` as `X^n ⊗ X^m` if `0 ≤ m * n`.
+* `TauCeti.tensorPowInt`: the integer tensor powers;
+* `TauCeti.tensorPowIntMapIso`: the integer tensor powers of an isomorphism;
+* `TauCeti.tensorPowIntAddCommIso`: re-bracketing `X^m ⊗ X^n` as `X^n ⊗ X^m` if `0 ≤ m * n`.
 
 ## References
 
@@ -48,28 +51,28 @@ variable (X : C) [HasRightDual X]
 /-- The integer tensor powers of an object with a right dual: `tensorPow X m` for `m ≥ 0`, and
 `tensorPow Xᘁ (-m)` for `m < 0`. -/
 @[expose, reducible]
-def tensorZPow : ℤ → C
+def tensorPowInt : ℤ → C
   | (n : ℕ) => tensorPow X n
   | Int.negSucc n => tensorPow Xᘁ (n + 1)
 
 /-- An integer tensor power with a natural exponent is a tensor power. -/
-theorem tensorZPow_natCast (n : ℕ) : tensorZPow X n = tensorPow X n := (rfl)
+theorem tensorPowInt_natCast (n : ℕ) : tensorPowInt X n = tensorPow X n := (rfl)
 
 /-- An integer tensor power with exponent `-(n + 1)` is a tensor power of the right dual. -/
-theorem tensorZPow_negSucc (n : ℕ) :
-    tensorZPow X (Int.negSucc n) = tensorPow Xᘁ (n + 1) := (rfl)
+theorem tensorPowInt_negSucc (n : ℕ) :
+    tensorPowInt X (Int.negSucc n) = tensorPow Xᘁ (n + 1) := (rfl)
 
 /-- The integer tensor power with exponent zero is the unit. -/
-theorem tensorZPow_zero : tensorZPow X 0 = 𝟙_ C := (rfl)
+theorem tensorPowInt_zero : tensorPowInt X 0 = 𝟙_ C := (rfl)
 
 /-- An integer tensor power with exponent `-n` is a tensor power of the right dual. -/
-theorem tensorZPow_neg_natCast (n : ℕ) : tensorZPow X (-n) = tensorPow Xᘁ n := by
+theorem tensorPowInt_neg_natCast (n : ℕ) : tensorPowInt X (-n) = tensorPow Xᘁ n := by
   cases n <;> rfl
 
 /-- The isomorphism `X^m ⊗ X^n ≅ X^n ⊗ X^m` between the two bracketings of the power with exponent
 `m + n`, for exponents which do not have opposite signs. -/
-def tensorZPowAddCommIso : (m n : ℤ) → 0 ≤ m * n →
-    (tensorZPow X m ⊗ tensorZPow X n ≅ tensorZPow X n ⊗ tensorZPow X m)
+def tensorPowIntAddCommIso : (m n : ℤ) → 0 ≤ m * n →
+    (tensorPowInt X m ⊗ tensorPowInt X n ≅ tensorPowInt X n ⊗ tensorPowInt X m)
   | (m : ℕ), (n : ℕ), _ => tensorPowAddCommIso X m n
   | Int.negSucc m, Int.negSucc n, _ => tensorPowAddCommIso Xᘁ (m + 1) (n + 1)
   | (0 : ℕ), Int.negSucc n, _ => λ_ (tensorPow Xᘁ (n + 1)) ≪≫ (ρ_ (tensorPow Xᘁ (n + 1))).symm
@@ -79,30 +82,30 @@ def tensorZPowAddCommIso : (m n : ℤ) → 0 ≤ m * n →
   | Int.negSucc m, (n + 1 : ℕ), h => (Int.not_le.2 (Int.mul_neg_of_neg_of_pos
       (Int.negSucc_lt_zero m) (by omega)) h).elim
 
-/-- For natural exponents, `tensorZPowAddCommIso` is `tensorPowAddCommIso`. -/
+/-- For natural exponents, `tensorPowIntAddCommIso` is `tensorPowAddCommIso`. -/
 @[simp]
-theorem tensorZPowAddCommIso_natCast_natCast (m n : ℕ) (h : (0 : ℤ) ≤ m * n) :
-    tensorZPowAddCommIso X m n h = tensorPowAddCommIso X m n := by
+theorem tensorPowIntAddCommIso_natCast_natCast (m n : ℕ) (h : (0 : ℤ) ≤ m * n) :
+    tensorPowIntAddCommIso X m n h = tensorPowAddCommIso X m n := by
   cases m <;> cases n <;> rfl
 
-/-- For negative exponents, `tensorZPowAddCommIso` is `tensorPowAddCommIso` for the dual. -/
+/-- For negative exponents, `tensorPowIntAddCommIso` is `tensorPowAddCommIso` for the dual. -/
 @[simp]
-theorem tensorZPowAddCommIso_negSucc_negSucc (m n : ℕ) (h : 0 ≤ Int.negSucc m * Int.negSucc n) :
-    tensorZPowAddCommIso X (Int.negSucc m) (Int.negSucc n) h =
+theorem tensorPowIntAddCommIso_negSucc_negSucc (m n : ℕ) (h : 0 ≤ Int.negSucc m * Int.negSucc n) :
+    tensorPowIntAddCommIso X (Int.negSucc m) (Int.negSucc n) h =
       tensorPowAddCommIso Xᘁ (m + 1) (n + 1) := (rfl)
 
-/-- With first exponent zero, `tensorZPowAddCommIso` consists of unitors. -/
-theorem tensorZPowAddCommIso_zero_left_hom (n : ℤ) (h : 0 ≤ 0 * n) :
-    (tensorZPowAddCommIso X 0 n h).hom =
-      (λ_ (tensorZPow X n)).hom ≫ (ρ_ (tensorZPow X n)).inv := by
+/-- With first exponent zero, `tensorPowIntAddCommIso` consists of unitors. -/
+theorem tensorPowIntAddCommIso_zero_left_hom (n : ℤ) (h : 0 ≤ 0 * n) :
+    (tensorPowIntAddCommIso X 0 n h).hom =
+      (λ_ (tensorPowInt X n)).hom ≫ (ρ_ (tensorPowInt X n)).inv := by
   match n with
   | (n : ℕ) => exact tensorPowAddCommIso_zero_left_hom X n
   | Int.negSucc n => rfl
 
-/-- With second exponent zero, `tensorZPowAddCommIso` consists of unitors. -/
-theorem tensorZPowAddCommIso_zero_right_hom (m : ℤ) (h : 0 ≤ m * 0) :
-    (tensorZPowAddCommIso X m 0 h).hom =
-      (ρ_ (tensorZPow X m)).hom ≫ (λ_ (tensorZPow X m)).inv := by
+/-- With second exponent zero, `tensorPowIntAddCommIso` consists of unitors. -/
+theorem tensorPowIntAddCommIso_zero_right_hom (m : ℤ) (h : 0 ≤ m * 0) :
+    (tensorPowIntAddCommIso X m 0 h).hom =
+      (ρ_ (tensorPowInt X m)).hom ≫ (λ_ (tensorPowInt X m)).inv := by
   match m with
   | (m : ℕ) => exact tensorPowAddCommIso_zero_right_hom X m
   | Int.negSucc m => rfl
@@ -115,31 +118,31 @@ variable {X Y Z : C} [HasRightDual X] [HasRightDual Y] [HasRightDual Z]
 
 /-- The integer tensor powers of an isomorphism. For a negative exponent they are the tensor powers
 of the inverse of its dual. -/
-def tensorZPowMapIso (e : X ≅ Y) : (n : ℤ) → tensorZPow X n ≅ tensorZPow Y n
+def tensorPowIntMapIso (e : X ≅ Y) : (n : ℤ) → tensorPowInt X n ≅ tensorPowInt Y n
   | (n : ℕ) => tensorPowMapIso e n
   | Int.negSucc n => tensorPowMapIso e.rightAdjointMate.symm (n + 1)
 
-/-- For a natural exponent, `tensorZPowMapIso` is `tensorPowMapIso`. -/
+/-- For a natural exponent, `tensorPowIntMapIso` is `tensorPowMapIso`. -/
 @[simp]
-theorem tensorZPowMapIso_natCast (e : X ≅ Y) (n : ℕ) :
-    tensorZPowMapIso e n = tensorPowMapIso e n := (rfl)
+theorem tensorPowIntMapIso_natCast (e : X ≅ Y) (n : ℕ) :
+    tensorPowIntMapIso e n = tensorPowMapIso e n := (rfl)
 
-/-- For a negative exponent, `tensorZPowMapIso` is `tensorPowMapIso` for the inverse of the dual
+/-- For a negative exponent, `tensorPowIntMapIso` is `tensorPowMapIso` for the inverse of the dual
 isomorphism. -/
 @[simp]
-theorem tensorZPowMapIso_negSucc (e : X ≅ Y) (n : ℕ) :
-    tensorZPowMapIso e (Int.negSucc n) = tensorPowMapIso e.rightAdjointMate.symm (n + 1) := (rfl)
+theorem tensorPowIntMapIso_negSucc (e : X ≅ Y) (n : ℕ) :
+    tensorPowIntMapIso e (Int.negSucc n) = tensorPowMapIso e.rightAdjointMate.symm (n + 1) := (rfl)
 
 /-- The integer tensor powers of an identity isomorphism are identity isomorphisms. -/
 @[simp]
-theorem tensorZPowMapIso_refl (X : C) [HasRightDual X] (n : ℤ) :
-    tensorZPowMapIso (Iso.refl X) n = Iso.refl (tensorZPow X n) := by
+theorem tensorPowIntMapIso_refl (X : C) [HasRightDual X] (n : ℤ) :
+    tensorPowIntMapIso (Iso.refl X) n = Iso.refl (tensorPowInt X n) := by
   cases n <;> ext <;> simp
 
 /-- The integer tensor powers of a composite are the composites of the integer tensor powers. -/
 @[simp]
-theorem tensorZPowMapIso_trans (e : X ≅ Y) (e' : Y ≅ Z) (n : ℤ) :
-    tensorZPowMapIso (e ≪≫ e') n = tensorZPowMapIso e n ≪≫ tensorZPowMapIso e' n := by
+theorem tensorPowIntMapIso_trans (e : X ≅ Y) (e' : Y ≅ Z) (n : ℤ) :
+    tensorPowIntMapIso (e ≪≫ e') n = tensorPowIntMapIso e n ≪≫ tensorPowIntMapIso e' n := by
   cases n <;> ext <;> simp [comp_rightAdjointMate]
 
 end Map

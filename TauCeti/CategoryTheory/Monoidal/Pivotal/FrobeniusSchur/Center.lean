@@ -47,7 +47,7 @@ both signs of `l`. Ng and Schauenburg close it instead with the tensor power `(V
 dual. The operator does not depend on this choice: by
 `CategoryTheory.Center.encircle_eq_of_exactPairing` and
 `CategoryTheory.Center.coencircle_eq_of_exactPairing` the strand may be closed with any dual, and
-`TauCeti.tensorZPowExactPairing` is the duality with the tensor power of the dual.
+`TauCeti.tensorPowIntExactPairing` is the duality with the tensor power of the dual.
 
 ## Main declarations
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.FrobeniusSchur.Center
-public import TauCeti.CategoryTheory.Monoidal.Pivotal.TensorZPow
+public import TauCeti.CategoryTheory.Monoidal.Pivotal.TensorPowInt
 
 /-!
 # Generalized Frobenius–Schur indicators for all integers
@@ -22,7 +22,7 @@ Here this is a theorem: if `0 ≤ m l`, the operator leads `V^l` around `X` from
 from the right to the left (`CategoryTheory.Center.frobeniusSchurZRotate_eq_coencircle`). The strand
 is opened and closed with an arbitrary dual in `CategoryTheory.Center.encircle_eq_of_exactPairing`
 and `CategoryTheory.Center.coencircle_eq_of_exactPairing`; the source uses the duality
-`TauCeti.tensorZPowExactPairing` between `V^l` and `V^(-l)`.
+`TauCeti.tensorPowIntExactPairing` between `V^l` and `V^(-l)`.
 
 The laws for `m ≥ 0` extend to all integers: `E^{(m,k+l)} = E^{(m,k)} E^{(m,l)}` if `k l ≥ 0` or
 `m ≠ 0`, `E^{(m,mN+l)}(f) = E^{(m,l)}(f) ∘ θ_X⁻ᴺ`, and the period divides `|m| N` if `θ_X^N = id`.
@@ -87,7 +87,7 @@ the operator `frobeniusSchurRotate X V m l` for `m ≥ 0`, and the operator
 `frobeniusSchurRotate X Vᘁ (-m) (-l)` for `m < 0`. By `frobeniusSchurZRotate_eq_encircle` and
 `frobeniusSchurZRotate_eq_coencircle` it leads a strand `V^l` around `X`. -/
 noncomputable def frobeniusSchurZRotate :
-    (m l : ℤ) → (X.1 ⟶ tensorZPow V m) → (X.1 ⟶ tensorZPow V m)
+    (m l : ℤ) → (X.1 ⟶ tensorPowInt V m) → (X.1 ⟶ tensorPowInt V m)
   | (m : ℕ), l, f => frobeniusSchurRotate X V m l f
   | Int.negSucc m, l, f => frobeniusSchurRotate X Vᘁ (m + 1) (-l) f
 
@@ -117,30 +117,30 @@ theorem frobeniusSchurZRotate_neg_negSucc (n : ℕ) (l : ℤ) (f : X.1 ⟶ tenso
 
 /-- **`E^{(m,l)}` leads the strand `V^l` around `X`** from the left to the right, if
 `0 ≤ m l`. -/
-theorem frobeniusSchurZRotate_eq_encircle (m l : ℤ) (h : 0 ≤ m * l) (f : X.1 ⟶ tensorZPow V m) :
+theorem frobeniusSchurZRotate_eq_encircle (m l : ℤ) (h : 0 ≤ m * l) (f : X.1 ⟶ tensorPowInt V m) :
     frobeniusSchurZRotate X V m l f =
-      encircle X (f ▷ tensorZPow V l ≫ (tensorZPowAddCommIso V m l h).hom) := by
+      encircle X (f ▷ tensorPowInt V l ≫ (tensorPowIntAddCommIso V m l h).hom) := by
   match m, l with
   | (m : ℕ), (l : ℕ) =>
     rw [frobeniusSchurZRotate_natCast, frobeniusSchurRotate_index_natCast,
-      tensorZPowAddCommIso_natCast_natCast]
+      tensorPowIntAddCommIso_natCast_natCast]
   | Int.negSucc m, Int.negSucc l =>
     rw [frobeniusSchurZRotate_negSucc, Int.neg_negSucc, frobeniusSchurRotate_index_natCast,
-      tensorZPowAddCommIso_negSucc_negSucc]
+      tensorPowIntAddCommIso_negSucc_negSucc]
   | (0 : ℕ), Int.negSucc l =>
     have h' := frobeniusSchurRotate_zero_rightDual X V (l + 1 : ℕ) f
     rw [Int.neg_ofNat_succ] at h'
     refine Eq.trans h'.symm ?_
     rw [frobeniusSchurRotate_index_natCast, tensorPowAddCommIso_zero_left_hom]
     exact congrArg (fun g ↦ encircle X (f ▷ tensorPow Vᘁ (l + 1) ≫ g))
-      (tensorZPowAddCommIso_zero_left_hom V (Int.negSucc l) h).symm
+      (tensorPowIntAddCommIso_zero_left_hom V (Int.negSucc l) h).symm
   | Int.negSucc m, (0 : ℕ) =>
     have h' := encircle_unit X
       (f ▷ 𝟙_ C ≫ (ρ_ (tensorPow Vᘁ (m + 1))).hom ≫ (λ_ (tensorPow Vᘁ (m + 1))).inv)
     refine Eq.trans ?_ (Eq.trans h'.symm ?_)
     · simp
     · exact congrArg (fun g ↦ encircle X (f ▷ 𝟙_ C ≫ g))
-        (tensorZPowAddCommIso_zero_right_hom V (Int.negSucc m) h).symm
+        (tensorPowIntAddCommIso_zero_right_hom V (Int.negSucc m) h).symm
   | (m + 1 : ℕ), Int.negSucc l =>
     exact absurd h (Int.not_le.2 (Int.mul_neg_of_pos_of_neg (by omega) (Int.negSucc_lt_zero l)))
   | Int.negSucc m, (l + 1 : ℕ) =>
@@ -148,9 +148,10 @@ theorem frobeniusSchurZRotate_eq_encircle (m l : ℤ) (h : 0 ≤ m * l) (f : X.1
 
 /-- **`E^{(m,l)}` leads the strand `V^(-l)` around `X`** from the right to the left, if
 `m l ≤ 0`. For `m l = 0` both descriptions hold. -/
-theorem frobeniusSchurZRotate_eq_coencircle (m l : ℤ) (h : 0 ≤ -l * m) (f : X.1 ⟶ tensorZPow V m) :
+theorem frobeniusSchurZRotate_eq_coencircle (m l : ℤ) (h : 0 ≤ -l * m)
+    (f : X.1 ⟶ tensorPowInt V m) :
     frobeniusSchurZRotate X V m l f =
-      coencircle X (tensorZPow V (-l) ◁ f ≫ (tensorZPowAddCommIso V (-l) m h).hom) := by
+      coencircle X (tensorPowInt V (-l) ◁ f ≫ (tensorPowIntAddCommIso V (-l) m h).hom) := by
   -- Replace `l` by `-l`, so that the exponent of the strand is a variable.
   obtain ⟨l, rfl⟩ : ∃ l', l = -l' := ⟨-l, (neg_neg l).symm⟩
   revert h
@@ -159,11 +160,11 @@ theorem frobeniusSchurZRotate_eq_coencircle (m l : ℤ) (h : 0 ≤ -l * m) (f : 
   match m, l with
   | (m : ℕ), (l : ℕ) =>
     rw [frobeniusSchurZRotate_natCast, frobeniusSchurRotate_index_neg_natCast,
-      tensorZPowAddCommIso_natCast_natCast]
+      tensorPowIntAddCommIso_natCast_natCast]
   | Int.negSucc m, Int.negSucc l =>
     have h' := frobeniusSchurRotate_index_neg_natCast X Vᘁ (m + 1) (l + 1) f
     rw [Int.neg_ofNat_succ] at h'
-    rw [frobeniusSchurZRotate_negSucc, neg_neg, tensorZPowAddCommIso_negSucc_negSucc]
+    rw [frobeniusSchurZRotate_negSucc, neg_neg, tensorPowIntAddCommIso_negSucc_negSucc]
     exact h'
   | (0 : ℕ), Int.negSucc l =>
     have h' := frobeniusSchurRotate_zero_rightDual X V (-(l + 1 : ℕ)) f
@@ -171,14 +172,14 @@ theorem frobeniusSchurZRotate_eq_coencircle (m l : ℤ) (h : 0 ≤ -l * m) (f : 
     refine Eq.trans h'.symm ?_
     rw [frobeniusSchurRotate_index_neg_natCast, tensorPowAddCommIso_zero_right_hom]
     exact congrArg (fun g ↦ coencircle X (tensorPow Vᘁ (l + 1) ◁ f ≫ g))
-      (tensorZPowAddCommIso_zero_right_hom V (Int.negSucc l) h).symm
+      (tensorPowIntAddCommIso_zero_right_hom V (Int.negSucc l) h).symm
   | Int.negSucc m, (0 : ℕ) =>
     have h' := coencircle_unit X
       (𝟙_ C ◁ f ≫ (λ_ (tensorPow Vᘁ (m + 1))).hom ≫ (ρ_ (tensorPow Vᘁ (m + 1))).inv)
     refine Eq.trans ?_ (Eq.trans h'.symm ?_)
     · simp
     · exact congrArg (fun g ↦ coencircle X (𝟙_ C ◁ f ≫ g))
-        (tensorZPowAddCommIso_zero_left_hom V (Int.negSucc m) h).symm
+        (tensorPowIntAddCommIso_zero_left_hom V (Int.negSucc m) h).symm
   | (m + 1 : ℕ), Int.negSucc l =>
     exact absurd h (Int.not_le.2 (Int.mul_neg_of_neg_of_pos (Int.negSucc_lt_zero l) (by omega)))
   | Int.negSucc m, (l + 1 : ℕ) =>
@@ -186,57 +187,58 @@ theorem frobeniusSchurZRotate_eq_coencircle (m l : ℤ) (h : 0 ≤ -l * m) (f : 
 
 /-- **Comparison for the dual object**: `E_{X,Vᘁ}^{(m,l)} = E_{X,V}^{(-m,-l)}` for all integers `m`
 and `l`, after the identification `(Vᘁ)^m ≅ V^(-m)`. -/
-theorem frobeniusSchurZRotate_rightDual (m l : ℤ) (f : X.1 ⟶ tensorZPow Vᘁ m) :
-    frobeniusSchurZRotate X V (-m) (-l) (f ≫ (rightDualTensorZPowIso V m).hom) =
-      frobeniusSchurZRotate X Vᘁ m l f ≫ (rightDualTensorZPowIso V m).hom := by
+theorem frobeniusSchurZRotate_rightDual (m l : ℤ) (f : X.1 ⟶ tensorPowInt Vᘁ m) :
+    frobeniusSchurZRotate X V (-m) (-l) (f ≫ (rightDualTensorPowIntIso V m).hom) =
+      frobeniusSchurZRotate X Vᘁ m l f ≫ (rightDualTensorPowIntIso V m).hom := by
   match m with
   | (0 : ℕ) =>
     -- The type of `f` depends on the exponent, so the casts of `0` cannot be rewritten to `0`.
     -- The two steps below hold because `((0 : ℕ) : ℤ)` and its negative both reduce to `0`.
-    have hi : rightDualTensorZPowIso V (0 : ℕ) = Iso.refl (𝟙_ C) := rightDualTensorZPowIso_zero V
+    have hi : rightDualTensorPowIntIso V (0 : ℕ) = Iso.refl (𝟙_ C) :=
+      rightDualTensorPowIntIso_zero V
     have hz (g : X.1 ⟶ 𝟙_ C) : frobeniusSchurZRotate X V (-(0 : ℕ)) (-l) g =
         frobeniusSchurRotate X V 0 (-l) g := frobeniusSchurZRotate_natCast X V 0 (-l) g
     rw [hi, hz, frobeniusSchurZRotate_natCast, frobeniusSchurRotate_zero_rightDual, Iso.refl_hom,
       Category.comp_id, Category.comp_id]
   | (n + 1 : ℕ) =>
-    rw [rightDualTensorZPowIso_natCast_succ, frobeniusSchurZRotate_neg_natCast_succ,
+    rw [rightDualTensorPowIntIso_natCast_succ, frobeniusSchurZRotate_neg_natCast_succ,
       frobeniusSchurZRotate_natCast, neg_neg, Iso.refl_hom, Category.comp_id, Category.comp_id]
   | Int.negSucc n =>
-    rw [rightDualTensorZPowIso_negSucc, frobeniusSchurZRotate_neg_negSucc,
+    rw [rightDualTensorPowIntIso_negSucc, frobeniusSchurZRotate_neg_negSucc,
       frobeniusSchurZRotate_negSucc, frobeniusSchurRotate_comp_tensorPowMapIso_hom]
 
 /-- The operator `E^{(m,0)}` is the identity. -/
 @[simp]
-theorem frobeniusSchurZRotate_index_zero (m : ℤ) (f : X.1 ⟶ tensorZPow V m) :
+theorem frobeniusSchurZRotate_index_zero (m : ℤ) (f : X.1 ⟶ tensorPowInt V m) :
     frobeniusSchurZRotate X V m 0 f = f := by
   cases m <;> simp
 
 variable {X} in
 /-- `E_{X,V}^{(m,l)}` is natural in `X`. -/
 theorem frobeniusSchurZRotate_f_comp {Z : Center C} (a : Z ⟶ X) (m l : ℤ)
-    (f : X.1 ⟶ tensorZPow V m) :
+    (f : X.1 ⟶ tensorPowInt V m) :
     frobeniusSchurZRotate Z V m l (a.f ≫ f) = a.f ≫ frobeniusSchurZRotate X V m l f := by
   cases m with
   | ofNat m => exact frobeniusSchurRotate_f_comp V a m l f
   | negSucc m => exact frobeniusSchurRotate_f_comp Vᘁ a (m + 1) (-l) f
 
 /-- `E_{X,V}^{(m,l)}` is natural in `V` for isomorphisms. -/
-theorem frobeniusSchurZRotate_comp_tensorZPowMapIso_hom {V W : C} (e : V ≅ W) (m l : ℤ)
-    (f : X.1 ⟶ tensorZPow V m) :
-    frobeniusSchurZRotate X W m l (f ≫ (tensorZPowMapIso e m).hom) =
-      frobeniusSchurZRotate X V m l f ≫ (tensorZPowMapIso e m).hom := by
+theorem frobeniusSchurZRotate_comp_tensorPowIntMapIso_hom {V W : C} (e : V ≅ W) (m l : ℤ)
+    (f : X.1 ⟶ tensorPowInt V m) :
+    frobeniusSchurZRotate X W m l (f ≫ (tensorPowIntMapIso e m).hom) =
+      frobeniusSchurZRotate X V m l f ≫ (tensorPowIntMapIso e m).hom := by
   match m with
   | (m : ℕ) =>
-    rw [tensorZPowMapIso_natCast]
+    rw [tensorPowIntMapIso_natCast]
     exact frobeniusSchurRotate_comp_tensorPowMapIso_hom X e m l f
   | Int.negSucc m =>
-    rw [tensorZPowMapIso_negSucc]
+    rw [tensorPowIntMapIso_negSucc]
     exact frobeniusSchurRotate_comp_tensorPowMapIso_hom X e.rightAdjointMate.symm (m + 1) (-l) f
 
 /-- **Additivity in `l`**, for `k` and `l` of the same sign: `E^{(m,k+l)} = E^{(m,k)} E^{(m,l)}`.
 This includes the case `m = 0`. -/
 theorem frobeniusSchurZRotate_index_add_of_mul_nonneg (m : ℤ) {k l : ℤ} (h : 0 ≤ k * l)
-    (f : X.1 ⟶ tensorZPow V m) :
+    (f : X.1 ⟶ tensorPowInt V m) :
     frobeniusSchurZRotate X V m (k + l) f =
       frobeniusSchurZRotate X V m k (frobeniusSchurZRotate X V m l f) := by
   cases m with
@@ -251,7 +253,7 @@ variable (m : ℤ) [NeZero m]
 
 /-- **Additivity in `l`**, for `m ≠ 0`: `E^{(m,k+l)} = E^{(m,k)} E^{(m,l)}` for all integers `k`
 and `l`. -/
-theorem frobeniusSchurZRotate_index_add (k l : ℤ) (f : X.1 ⟶ tensorZPow V m) :
+theorem frobeniusSchurZRotate_index_add (k l : ℤ) (f : X.1 ⟶ tensorPowInt V m) :
     frobeniusSchurZRotate X V m (k + l) f =
       frobeniusSchurZRotate X V m k (frobeniusSchurZRotate X V m l f) := by
   cases m with
@@ -264,13 +266,13 @@ theorem frobeniusSchurZRotate_index_add (k l : ℤ) (f : X.1 ⟶ tensorZPow V m)
 
 /-- For `m ≠ 0`, `E^{(m,-l)}` is a left inverse of `E^{(m,l)}`. -/
 @[simp]
-theorem frobeniusSchurZRotate_neg_frobeniusSchurZRotate (l : ℤ) (f : X.1 ⟶ tensorZPow V m) :
+theorem frobeniusSchurZRotate_neg_frobeniusSchurZRotate (l : ℤ) (f : X.1 ⟶ tensorPowInt V m) :
     frobeniusSchurZRotate X V m (-l) (frobeniusSchurZRotate X V m l f) = f := by
   rw [← frobeniusSchurZRotate_index_add, neg_add_cancel, frobeniusSchurZRotate_index_zero]
 
 /-- For `m ≠ 0`, `E^{(m,-l)}` is a right inverse of `E^{(m,l)}`. -/
 @[simp]
-theorem frobeniusSchurZRotate_frobeniusSchurZRotate_neg (l : ℤ) (f : X.1 ⟶ tensorZPow V m) :
+theorem frobeniusSchurZRotate_frobeniusSchurZRotate_neg (l : ℤ) (f : X.1 ⟶ tensorPowInt V m) :
     frobeniusSchurZRotate X V m l (frobeniusSchurZRotate X V m (-l) f) = f := by
   rw [← frobeniusSchurZRotate_index_add, add_neg_cancel, frobeniusSchurZRotate_index_zero]
 
@@ -284,7 +286,7 @@ theorem frobeniusSchurZRotate_bijective (l : ℤ) :
 end NeZero
 
 /-- **Ng–Schauenburg**: `E^{(m,m+l)}(f) = E^{(m,l)}(f) ∘ θ_X⁻¹`. -/
-theorem frobeniusSchurZRotate_self_add (m l : ℤ) (f : X.1 ⟶ tensorZPow V m) :
+theorem frobeniusSchurZRotate_self_add (m l : ℤ) (f : X.1 ⟶ tensorPowInt V m) :
     frobeniusSchurZRotate X V m (m + l) f =
       ((balancedOfBraidedPivotal (Center C)).twist.inv.app X).f ≫
         frobeniusSchurZRotate X V m l f := by
@@ -295,13 +297,13 @@ theorem frobeniusSchurZRotate_self_add (m l : ℤ) (f : X.1 ⟶ tensorZPow V m) 
     rw [neg_add, Int.neg_negSucc, frobeniusSchurRotate_self_add]
 
 /-- The rotation with `l = m` is the inverse twist: `E^{(m,m)}(f) = f ∘ θ_X⁻¹`. -/
-theorem frobeniusSchurZRotate_self (m : ℤ) (f : X.1 ⟶ tensorZPow V m) :
+theorem frobeniusSchurZRotate_self (m : ℤ) (f : X.1 ⟶ tensorPowInt V m) :
     frobeniusSchurZRotate X V m m f =
       ((balancedOfBraidedPivotal (Center C)).twist.inv.app X).f ≫ f := by
   simpa using frobeniusSchurZRotate_self_add X V m 0 f
 
 /-- The rotation with `l = -m` is the twist: `E^{(m,-m)}(f) = f ∘ θ_X`. -/
-theorem frobeniusSchurZRotate_neg_self (m : ℤ) (f : X.1 ⟶ tensorZPow V m) :
+theorem frobeniusSchurZRotate_neg_self (m : ℤ) (f : X.1 ⟶ tensorPowInt V m) :
     frobeniusSchurZRotate X V m (-m) f =
       ((balancedOfBraidedPivotal (Center C)).twist.hom.app X).f ≫ f := by
   cases m with
@@ -311,7 +313,7 @@ theorem frobeniusSchurZRotate_neg_self (m : ℤ) (f : X.1 ⟶ tensorZPow V m) :
 
 /-- `E^{(m,mN+l)}(f) = E^{(m,l)}(f) ∘ θ_X⁻ᴺ`, for every integer `m`. The exponent of the twist has
 the same sign for `m < 0`, because both indices change sign in the passage to `Vᘁ`. -/
-theorem frobeniusSchurZRotate_mul_add (m : ℤ) (N : ℕ) (l : ℤ) (f : X.1 ⟶ tensorZPow V m) :
+theorem frobeniusSchurZRotate_mul_add (m : ℤ) (N : ℕ) (l : ℤ) (f : X.1 ⟶ tensorPowInt V m) :
     frobeniusSchurZRotate X V m (m * N + l) f =
       ((Aut.of ((balancedOfBraidedPivotal (Center C)).twist.app X) : Aut X) ^ N).asIso.inv.f ≫
         frobeniusSchurZRotate X V m l f := by
@@ -324,7 +326,7 @@ theorem frobeniusSchurZRotate_mul_add (m : ℤ) (N : ℕ) (l : ℤ) (f : X.1 ⟶
 /-- If `θ_X^N = id`, then `E^{(m,l)}` depends only on `l` modulo `m N`. -/
 theorem frobeniusSchurZRotate_mul_add_of_pow_eq_one (m : ℤ) {N : ℕ}
     (h : (Aut.of ((balancedOfBraidedPivotal (Center C)).twist.app X) : Aut X) ^ N = 1) (l : ℤ)
-    (f : X.1 ⟶ tensorZPow V m) :
+    (f : X.1 ⟶ tensorPowInt V m) :
     frobeniusSchurZRotate X V m (m * N + l) f = frobeniusSchurZRotate X V m l f := by
   rw [frobeniusSchurZRotate_mul_add, h]
   exact Category.id_comp _
@@ -332,7 +334,7 @@ theorem frobeniusSchurZRotate_mul_add_of_pow_eq_one (m : ℤ) {N : ℕ}
 /-- **The period of the rotation**: if `θ_X^N = id`, then `E^{(m,|m| N)} = id`. -/
 theorem frobeniusSchurZRotate_natAbs_mul_eq_self_of_pow_eq_one (m : ℤ) {N : ℕ}
     (h : (Aut.of ((balancedOfBraidedPivotal (Center C)).twist.app X) : Aut X) ^ N = 1)
-    (f : X.1 ⟶ tensorZPow V m) : frobeniusSchurZRotate X V m (m.natAbs * N) f = f := by
+    (f : X.1 ⟶ tensorPowInt V m) : frobeniusSchurZRotate X V m (m.natAbs * N) f = f := by
   rcases Int.natAbs_eq m with hm | hm
   · rw [← hm]
     simpa using frobeniusSchurZRotate_mul_add_of_pow_eq_one X V m h 0 f
@@ -346,7 +348,7 @@ variable [Preadditive C] [MonoidalPreadditive C]
 
 /-- `E_{X,V}^{(m,l)}` is additive. -/
 @[simp]
-theorem frobeniusSchurZRotate_add (m l : ℤ) (f g : X.1 ⟶ tensorZPow V m) :
+theorem frobeniusSchurZRotate_add (m l : ℤ) (f g : X.1 ⟶ tensorPowInt V m) :
     frobeniusSchurZRotate X V m l (f + g) =
       frobeniusSchurZRotate X V m l f + frobeniusSchurZRotate X V m l g := by
   cases m with
@@ -356,7 +358,7 @@ theorem frobeniusSchurZRotate_add (m l : ℤ) (f g : X.1 ⟶ tensorZPow V m) :
 /-- `E_{X,V}^{(m,l)}` is `k`-linear. -/
 @[simp]
 theorem frobeniusSchurZRotate_smul {k : Type*} [Semiring k] [Linear k C] [MonoidalLinear k C]
-    (m l : ℤ) (c : k) (f : X.1 ⟶ tensorZPow V m) :
+    (m l : ℤ) (c : k) (f : X.1 ⟶ tensorPowInt V m) :
     frobeniusSchurZRotate X V m l (c • f) = c • frobeniusSchurZRotate X V m l f := by
   cases m with
   | ofNat m => exact frobeniusSchurRotate_smul X V m l c f
@@ -369,14 +371,14 @@ section Semiring
 variable [Semiring k] [Linear k C] [MonoidalLinear k C]
 
 /-- The operator `E_{X,V}^{(m,l)}` as a `k`-linear endomorphism of `X.1 ⟶ V^m`. -/
-noncomputable def frobeniusSchurZEnd (m l : ℤ) : Module.End k (X.1 ⟶ tensorZPow V m) where
+noncomputable def frobeniusSchurZEnd (m l : ℤ) : Module.End k (X.1 ⟶ tensorPowInt V m) where
   toFun := frobeniusSchurZRotate X V m l
   map_add' := frobeniusSchurZRotate_add X V m l
   map_smul' := frobeniusSchurZRotate_smul X V m l
 
 /-- The linear operator `frobeniusSchurZEnd X V k m l` is `frobeniusSchurZRotate X V m l`. -/
 @[simp]
-theorem frobeniusSchurZEnd_apply (m l : ℤ) (f : X.1 ⟶ tensorZPow V m) :
+theorem frobeniusSchurZEnd_apply (m l : ℤ) (f : X.1 ⟶ tensorPowInt V m) :
     frobeniusSchurZEnd X V k m l f = frobeniusSchurZRotate X V m l f :=
   (rfl)
 
@@ -471,7 +473,7 @@ theorem frobeniusSchurZIndicator_mul_add_of_pow_eq_one (m : ℤ) {N : ℕ}
 
 /-- Indicators agree if an isomorphism of the targets intertwines the operators. -/
 private theorem frobeniusSchurZIndicator_eq_of_comp {V W : C} {m l m' l' : ℤ}
-    (e : tensorZPow V m ≅ tensorZPow W m') (h : ∀ f : X.1 ⟶ tensorZPow V m,
+    (e : tensorPowInt V m ≅ tensorPowInt W m') (h : ∀ f : X.1 ⟶ tensorPowInt V m,
       frobeniusSchurZRotate X W m' l' (f ≫ e.hom) = frobeniusSchurZRotate X V m l f ≫ e.hom) :
     frobeniusSchurZIndicator X V k m l = frobeniusSchurZIndicator X W k m' l' := by
   let L := Linear.homCongr k (Iso.refl X.1) e
@@ -484,13 +486,13 @@ private theorem frobeniusSchurZIndicator_eq_of_comp {V W : C} {m l m' l' : ℤ}
 /-- The generalized indicators of isomorphic objects `V` and `W` agree. -/
 theorem frobeniusSchurZIndicator_congr {V W : C} (e : V ≅ W) (m l : ℤ) :
     frobeniusSchurZIndicator X V k m l = frobeniusSchurZIndicator X W k m l :=
-  frobeniusSchurZIndicator_eq_of_comp X k (tensorZPowMapIso e m)
-    (frobeniusSchurZRotate_comp_tensorZPowMapIso_hom X e m l)
+  frobeniusSchurZIndicator_eq_of_comp X k (tensorPowIntMapIso e m)
+    (frobeniusSchurZRotate_comp_tensorPowIntMapIso_hom X e m l)
 
 /-- **Indicators of the dual object**: `ν_{m,l}^X(Vᘁ) = ν_{-m,-l}^X(V)`. -/
 theorem frobeniusSchurZIndicator_rightDual (m l : ℤ) :
     frobeniusSchurZIndicator X Vᘁ k m l = frobeniusSchurZIndicator X V k (-m) (-l) :=
-  frobeniusSchurZIndicator_eq_of_comp X k (rightDualTensorZPowIso V m)
+  frobeniusSchurZIndicator_eq_of_comp X k (rightDualTensorPowIntIso V m)
     (frobeniusSchurZRotate_rightDual X V m l)
 
 variable {X} in

@@ -21,11 +21,11 @@ reversed with the pivotal structure.
 
 ## Main declarations
 
-* `TauCeti.tensorZPowExactPairing`: the exact pairing of `V^m` and `V^(-m)`;
-* `TauCeti.tensorZPowNegIso`: the comparison `t_m : V^(-m) ≅ (V^m)ᘁ`, with
-  `TauCeti.tensorZPowNegIso_negSucc_hom`: for `m = -n < 0` it is the pivotal isomorphism of `V^n`
+* `TauCeti.tensorPowIntExactPairing`: the exact pairing of `V^m` and `V^(-m)`;
+* `TauCeti.tensorPowIntNegIso`: the comparison `t_m : V^(-m) ≅ (V^m)ᘁ`, with
+  `TauCeti.tensorPowIntNegIso_negSucc_hom`: for `m = -n < 0` it is the pivotal isomorphism of `V^n`
   followed by the dual of `t_n`;
-* `TauCeti.rightDualTensorZPowIso`: the comparison `(Vᘁ)^m ≅ V^(-m)`.
+* `TauCeti.rightDualTensorPowIntIso`: the comparison `(Vᘁ)^m ≅ V^(-m)`.
 
 ## References
 
@@ -50,9 +50,9 @@ variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [RigidCategory C] [P
 /-- The exact pairing of `V^m` and `V^(-m)`: nested copies of the pairing of `V` and `Vᘁ` for
 `m ≥ 0`, and the reversed pairing for `m < 0`. -/
 @[instance_reducible]
-def tensorZPowExactPairing : (m : ℤ) → ExactPairing (tensorZPow V m) (tensorZPow V (-m))
+def tensorPowIntExactPairing : (m : ℤ) → ExactPairing (tensorPowInt V m) (tensorPowInt V (-m))
   -- The cases `0` and `n + 1` are separate, although their bodies agree, so that the exponent `-m`
-  -- reduces to a constructor of `ℤ` and `tensorZPow V (-m)` to a tensor power.
+  -- reduces to a constructor of `ℤ` and `tensorPowInt V (-m)` to a tensor power.
   | (0 : ℕ) => tensorPowExactPairing (HasRightDual.exact : ExactPairing V Vᘁ) 0
   | (n + 1 : ℕ) => tensorPowExactPairing (HasRightDual.exact : ExactPairing V Vᘁ) (n + 1)
   | Int.negSucc n =>
@@ -60,68 +60,68 @@ def tensorZPowExactPairing : (m : ℤ) → ExactPairing (tensorZPow V m) (tensor
 
 /-- For exponent zero, the pairing is the pairing of the unit with itself. -/
 @[simp]
-theorem tensorZPowExactPairing_zero : tensorZPowExactPairing V 0 = exactPairingUnit :=
+theorem tensorPowIntExactPairing_zero : tensorPowIntExactPairing V 0 = exactPairingUnit :=
   tensorPowExactPairing_zero _
 
 /-- For a positive exponent, the pairing consists of nested copies of the pairing of `V` and
 `Vᘁ`. -/
-theorem tensorZPowExactPairing_natCast_succ (n : ℕ) :
-    tensorZPowExactPairing V (n + 1 : ℕ) =
+theorem tensorPowIntExactPairing_natCast_succ (n : ℕ) :
+    tensorPowIntExactPairing V (n + 1 : ℕ) =
       tensorPowExactPairing (HasRightDual.exact : ExactPairing V Vᘁ) (n + 1) := (rfl)
 
 /-- For the exponent `-(n + 1)`, the pairing is the reversed pairing of `V^(n+1)` and
 `V^(-(n+1))`. -/
-theorem tensorZPowExactPairing_negSucc (n : ℕ) :
-    tensorZPowExactPairing V (Int.negSucc n) =
-      pivotalFlip (tensorZPowExactPairing V (n + 1 : ℕ)) := (rfl)
+theorem tensorPowIntExactPairing_negSucc (n : ℕ) :
+    tensorPowIntExactPairing V (Int.negSucc n) =
+      pivotalFlip (tensorPowIntExactPairing V (n + 1 : ℕ)) := (rfl)
 
 /-- The comparison `V^(-m) ≅ (V^m)ᘁ` of right duals of `V^m`. -/
-def tensorZPowNegIso (m : ℤ) : tensorZPow V (-m) ≅ (tensorZPow V m)ᘁ :=
-  rightDualIso (tensorZPowExactPairing V m) HasRightDual.exact
+def tensorPowIntNegIso (m : ℤ) : tensorPowInt V (-m) ≅ (tensorPowInt V m)ᘁ :=
+  rightDualIso (tensorPowIntExactPairing V m) HasRightDual.exact
 
 /-- The comparison `V^(-m) ≅ (V^m)ᘁ` carries the evaluation of `(V^m)ᘁ` to that of `V^(-m)`. -/
-theorem tensorZPowNegIso_hom_whiskerRight_evaluation (m : ℤ) :
-    (tensorZPowNegIso V m).hom ▷ tensorZPow V m ≫ ε_ (tensorZPow V m) (tensorZPow V m)ᘁ =
-      @evaluation C _ _ _ _ (tensorZPowExactPairing V m) :=
+theorem tensorPowIntNegIso_hom_whiskerRight_evaluation (m : ℤ) :
+    (tensorPowIntNegIso V m).hom ▷ tensorPowInt V m ≫ ε_ (tensorPowInt V m) (tensorPowInt V m)ᘁ =
+      @evaluation C _ _ _ _ (tensorPowIntExactPairing V m) :=
   rightDualIso_hom_whiskerRight_evaluation _ _
 
 /-- The comparison `V^(-m) ≅ (V^m)ᘁ` carries the coevaluation of `V^(-m)` to that of `(V^m)ᘁ`. -/
-theorem coevaluation_comp_whiskerLeft_tensorZPowNegIso_hom (m : ℤ) :
-    @coevaluation C _ _ _ _ (tensorZPowExactPairing V m) ≫
-        tensorZPow V m ◁ (tensorZPowNegIso V m).hom =
-      η_ (tensorZPow V m) (tensorZPow V m)ᘁ :=
+theorem coevaluation_comp_whiskerLeft_tensorPowIntNegIso_hom (m : ℤ) :
+    @coevaluation C _ _ _ _ (tensorPowIntExactPairing V m) ≫
+        tensorPowInt V m ◁ (tensorPowIntNegIso V m).hom =
+      η_ (tensorPowInt V m) (tensorPowInt V m)ᘁ :=
   coevaluation_comp_whiskerLeft_rightDualIso_hom _ _
 
 /-- For a negative exponent `-(n+1)`, the comparison `V^(n+1) ≅ (V^(-(n+1)))ᘁ` is the pivotal
 isomorphism of `V^(n+1)`, followed by the dual of the comparison `V^(-(n+1)) ≅ (V^(n+1))ᘁ`. -/
-theorem tensorZPowNegIso_negSucc_hom (n : ℕ) :
-    (tensorZPowNegIso V (Int.negSucc n)).hom =
-      (pivotalIsoApp (tensorPow V (n + 1))).hom ≫ ((tensorZPowNegIso V (n + 1 : ℕ)).hom)ᘁ :=
+theorem tensorPowIntNegIso_negSucc_hom (n : ℕ) :
+    (tensorPowIntNegIso V (Int.negSucc n)).hom =
+      (pivotalIsoApp (tensorPow V (n + 1))).hom ≫ ((tensorPowIntNegIso V (n + 1 : ℕ)).hom)ᘁ :=
   rightDualIso_pivotalFlip_hom _
 
 /-- The comparison `(Vᘁ)^m ≅ V^(-m)`. For `m ≥ 0` the two objects are equal, and for `m < 0` it is a
 tensor power of the inverse of the pivotal isomorphism of `V`. -/
-def rightDualTensorZPowIso : (m : ℤ) → tensorZPow Vᘁ m ≅ tensorZPow V (-m)
-  -- As in `tensorZPowExactPairing`, the cases `0` and `n + 1` are separate so that `-m` reduces to
-  -- a constructor of `ℤ`. Only then are the two sides the same tensor power.
+def rightDualTensorPowIntIso : (m : ℤ) → tensorPowInt Vᘁ m ≅ tensorPowInt V (-m)
+  -- As in `tensorPowIntExactPairing`, the cases `0` and `n + 1` are separate so that `-m` reduces
+  -- to a constructor of `ℤ`. Only then are the two sides the same tensor power.
   | (0 : ℕ) => Iso.refl (𝟙_ C)
   | (n + 1 : ℕ) => Iso.refl (tensorPow Vᘁ (n + 1))
   | Int.negSucc n => tensorPowMapIso (pivotalIsoApp V).symm (n + 1)
 
-/-- For exponent zero, `rightDualTensorZPowIso` is the identity of the unit. -/
+/-- For exponent zero, `rightDualTensorPowIntIso` is the identity of the unit. -/
 @[simp]
-theorem rightDualTensorZPowIso_zero : rightDualTensorZPowIso V 0 = Iso.refl (𝟙_ C) := (rfl)
+theorem rightDualTensorPowIntIso_zero : rightDualTensorPowIntIso V 0 = Iso.refl (𝟙_ C) := (rfl)
 
-/-- For a positive exponent, `rightDualTensorZPowIso` is the identity. -/
+/-- For a positive exponent, `rightDualTensorPowIntIso` is the identity. -/
 -- Not a simp lemma: `simp` first rewrites the exponent `((n + 1 : ℕ) : ℤ)` to `(n : ℤ) + 1`.
-theorem rightDualTensorZPowIso_natCast_succ (n : ℕ) :
-    rightDualTensorZPowIso V (n + 1 : ℕ) = Iso.refl (tensorPow Vᘁ (n + 1)) := (rfl)
+theorem rightDualTensorPowIntIso_natCast_succ (n : ℕ) :
+    rightDualTensorPowIntIso V (n + 1 : ℕ) = Iso.refl (tensorPow Vᘁ (n + 1)) := (rfl)
 
-/-- For a negative exponent, `rightDualTensorZPowIso` is a tensor power of the inverse of the
+/-- For a negative exponent, `rightDualTensorPowIntIso` is a tensor power of the inverse of the
 pivotal isomorphism. -/
 @[simp]
-theorem rightDualTensorZPowIso_negSucc (n : ℕ) :
-    rightDualTensorZPowIso V (Int.negSucc n) =
+theorem rightDualTensorPowIntIso_negSucc (n : ℕ) :
+    rightDualTensorPowIntIso V (Int.negSucc n) =
       tensorPowMapIso (pivotalIsoApp V).symm (n + 1) := (rfl)
 
 end TauCeti
