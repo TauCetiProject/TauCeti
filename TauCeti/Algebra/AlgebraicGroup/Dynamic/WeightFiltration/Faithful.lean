@@ -74,8 +74,8 @@ separates points.
   determines the dynamic parabolic.
 * `BialgHom.eq_of_forall_weightFiltration_cocharacter_eq`: in a faithful representation, the weight
   filtration determines a cocharacter of a closed diagonalizable subgroup.
-* `BialgHom.mem_unipotent_iff_endOfPoint_sub_mem_baseChange_weightFiltration_of_sup_antipode_eq_top`:
-  the criterion for the unipotent subgroup, for a representation as in the first item.
+* `mem_unipotent_iff_endOfPoint_sub_mem_baseChange_weightFiltration_of_sup_antipode_eq_top`, in
+  `BialgHom`: the criterion for the unipotent subgroup, for a representation as in the first item.
 * `TauCeti.Comodule.IsFaithful.mem_unipotent_iff_endOfPoint_sub_mem_baseChange_weightFiltration`:
   the same for a faithful representation.
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.Derived.Affine.BasicOpen
 public import TauCeti.AlgebraicGeometry.Modules.Derived.DQCoh.DirectImage
+public import TauCeti.AlgebraicGeometry.Modules.Perfect.Basic
 import TauCeti.AlgebraicGeometry.Modules.Derived.DQCoh.Affine
 import TauCeti.AlgebraicGeometry.Modules.Derived.DQCoh.Generator
 import TauCeti.AlgebraicGeometry.Modules.Derived.Locality
@@ -31,6 +32,11 @@ among complexes with quasi-coherent cohomology supported on that complement.
 Consequently the unit of the adjunction between derived restriction to the union and total
 direct image is an isomorphism at a complex with quasi-coherent cohomology precisely when
 all maps from the integer shifts of the Koszul object to the complex vanish.
+
+Every quasi-compact open `W` of `Spec A` is such a union
+(`AlgebraicGeometry.Scheme.Opens.exists_fin_iSup_basicOpen_eq_of_isCompact`), so some perfect
+object vanishes on `W` and detects zero among the objects of `D_QCoh(𝒪_{Spec A})` vanishing on `W`
+(`TauCeti.AlgebraicGeometry.Coherent.exists_isPerfect_isZero_derivedRestrict_of_isCompact`).
 
 ## References
 
@@ -141,5 +147,21 @@ theorem isZero_iff_forall_shift_hom_eq_zero_singleFunctor_unit
   let e := (shiftFunctor _ n).mapIso (tildeKoszulDerivedIsoSingle f)
   rw [← cancel_epi e.inv, comp_zero]
   exact h n _
+
+omit [HasDerivedCategory (ModuleCat.{u} A)] in
+/-- **Koszul objects of quasi-compact opens** (affine case of Stacks, Lemma 36.15.2, Tag 09IR). For
+a quasi-compact open `W` of `Spec A`, some perfect object `K` of `D(𝒪_{Spec A})` vanishes on `W`
+and detects zero among the objects of `D_QCoh(𝒪_{Spec A})` vanishing on `W`: such an object
+receiving no nonzero morphism from a shift of `K` is zero. -/
+theorem exists_isPerfect_isZero_derivedRestrict_of_isCompact (W : (Spec A).Opens)
+    (hW : IsCompact (W : Set (Spec A))) [HasDerivedCategory.{w''} W.toScheme.Modules] :
+    ∃ K, Scheme.Modules.isPerfect (Spec A) K ∧ IsZero (W.ι.derivedRestrict.obj K) ∧
+      ∀ N, DQCoh (Spec A) N → IsZero (W.ι.derivedRestrict.obj N) →
+        (∀ (n : ℤ) (a : K⟦n⟧ ⟶ N), a = 0) → IsZero N := by
+  obtain ⟨r, f, rfl⟩ := W.exists_fin_iSup_basicOpen_eq_of_isCompact hW
+  let := HasDerivedCategory.standard (ModuleCat.{u} A)
+  exact ⟨_, Scheme.Modules.isPerfect_mapDerivedCategory_tilde_obj (koszulDerived.isPerfect f),
+    isZero_derivedRestrict_tilde_koszulDerived f,
+    fun _ hN hNW h ↦ isZero_of_forall_shift_hom_eq_zero_tilde_koszulDerived f hN hNW h⟩
 
 end TauCeti.AlgebraicGeometry.Coherent

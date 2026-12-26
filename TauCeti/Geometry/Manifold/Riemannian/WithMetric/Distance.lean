@@ -59,7 +59,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 section TwoMetrics
 
 variable {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
-  {g g' : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x)}
+  {n' : ℕ∞ω} {g : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x)}
+  {g' : ContMDiffRiemannianMetric I n' E (fun x : M ↦ TangentSpace I x)}
 
 private theorem norm_mfderiv_diffeomorphWithMetric_le_mul {C : ℝ≥0}
     (z : WithMetric g) (v : TangentSpace I z)
@@ -82,6 +83,49 @@ theorem riemannianEDist_toWithMetric_le_mul_toWithMetric {C : ℝ≥0} (hC0 : C 
     Manifold.riemannianEDist_le_mul (diffeomorphWithMetric g g' 1).contMDiff hC0
       (fun z v ↦ norm_mfderiv_diffeomorphWithMetric_le_mul z v (hgg' z.ofWithMetric v))
       (toWithMetric g x) (toWithMetric g y)
+
+/-- A metric uniformly dominating a complete metric is complete, even when the metrics
+have different differentiability orders. -/
+theorem completeSpace_withMetric_of_inner_le [RegularSpace M] {D : ℝ≥0}
+    (h : ∀ x (v : TangentSpace I x), g.inner x v v ≤ (D : ℝ) ^ 2 * g'.inner x v v) :
+    letI : PseudoEMetricSpace (WithMetric g) := .ofRiemannianMetric I _
+    letI : PseudoEMetricSpace (WithMetric g') := .ofRiemannianMetric I _
+    CompleteSpace (WithMetric g) → CompleteSpace (WithMetric g') := by
+  let : PseudoEMetricSpace (WithMetric g) := .ofRiemannianMetric I _
+  let : PseudoEMetricSpace (WithMetric g') := .ofRiemannianMetric I _
+  intro hg
+  have hD : (D : ℝ) ≤ (↑(D + 1) : ℝ) := by
+    rw [NNReal.coe_add, NNReal.coe_one]
+    exact le_add_of_nonneg_right zero_le_one
+  have hpos : D + 1 ≠ 0 := by positivity
+  have hbound (x : M) (v : TangentSpace I x) :
+      g.inner x v v ≤ (↑(D + 1) : ℝ) ^ 2 * g'.inner x v v := by
+    let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g'.toRiemannianMetric⟩
+    have hinner : 0 ≤ g'.inner x v v := by
+      rw [← g'.inner_riemannianBundle]
+      exact real_inner_self_nonneg
+    exact (h x v).trans (mul_le_mul_of_nonneg_right (pow_le_pow_left₀ D.coe_nonneg hD 2) hinner)
+  have hLip : LipschitzWith (D + 1) (fun x : WithMetric g' ↦ toWithMetric g x.ofWithMetric) :=
+    fun x y ↦ by
+      simpa only [IsRiemannianManifold.out (I := I), toWithMetric_ofWithMetric] using
+        riemannianEDist_toWithMetric_le_mul_toWithMetric hpos hbound x.ofWithMetric y.ofWithMetric
+  exact CompleteSpace.of_comp_eq_id (fun x : WithMetric g ↦ toWithMetric g' x.ofWithMetric)
+    (fun x : WithMetric g' ↦ toWithMetric g x.ofWithMetric) (funext fun x ↦
+      (congrArg (toWithMetric g') (ofWithMetric_toWithMetric g x.ofWithMetric)).trans
+        (toWithMetric_ofWithMetric g' x))
+    (continuous_toWithMetric.comp continuous_ofWithMetric) hLip.uniformContinuous
+
+/-- Two metrics with uniform quadratic-form bounds in both directions have equivalent
+completeness properties for their intrinsic extended distances. -/
+theorem completeSpace_withMetric_iff_of_inner_le [RegularSpace M] {C D : ℝ≥0}
+    (h₁ : ∀ x (v : TangentSpace I x), g'.inner x v v ≤ (C : ℝ) ^ 2 * g.inner x v v)
+    (h₂ : ∀ x (v : TangentSpace I x), g.inner x v v ≤ (D : ℝ) ^ 2 * g'.inner x v v) :
+    letI : PseudoEMetricSpace (WithMetric g) := .ofRiemannianMetric I _
+    letI : PseudoEMetricSpace (WithMetric g') := .ofRiemannianMetric I _
+    CompleteSpace (WithMetric g') ↔ CompleteSpace (WithMetric g) := by
+  let : PseudoEMetricSpace (WithMetric g) := .ofRiemannianMetric I _
+  let : PseudoEMetricSpace (WithMetric g') := .ofRiemannianMetric I _
+  exact ⟨completeSpace_withMetric_of_inner_le h₁, completeSpace_withMetric_of_inner_le h₂⟩
 
 /-- A quadratic-form comparison on an intrinsic ball of the source metric bounds
 the distance between endpoints whose almost minimizing paths stay in that ball. -/
@@ -396,6 +440,28 @@ theorem riemannianEDist_rescale_const_sq
   rw [riemannianEDist_toWithMetric_eq g, hnew]
   dsimp only [C]
   rw [ENNReal.ofReal_eq_coe_nnreal hc.le]
+
+/-- Multiplying a bundled Riemannian metric by a positive constant preserves and reflects
+completeness for its intrinsic extended distance. -/
+@[simp] theorem completeSpace_rescale_const_iff
+    {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M] [RegularSpace M]
+    (g : ContMDiffRiemannianMetric I n E (TangentSpace I : M → Type _))
+    {c : ℝ} (hc : 0 < c) :
+    letI : PseudoEMetricSpace (WithMetric g) := .ofRiemannianMetric I _
+    letI : PseudoEMetricSpace (WithMetric (g.rescale (fun _ ↦ c) contMDiff_const
+      (fun _ ↦ hc))) := .ofRiemannianMetric I _
+    CompleteSpace (WithMetric (g.rescale (fun _ ↦ c) contMDiff_const (fun _ ↦ hc))) ↔
+      CompleteSpace (WithMetric g) := by
+  let g' := g.rescale (fun _ ↦ c) contMDiff_const (fun _ ↦ hc)
+  let C : ℝ≥0 := NNReal.mk (Real.sqrt c) (Real.sqrt_nonneg c)
+  let D : ℝ≥0 := NNReal.mk (Real.sqrt (c⁻¹)) (Real.sqrt_nonneg _)
+  apply WithMetric.completeSpace_withMetric_iff_of_inner_le (g := g) (g' := g') (C := C) (D := D)
+  · intro x v
+    dsimp only [g', C, NNReal.coe_mk]
+    rw [rescale_inner, Real.sq_sqrt hc.le]
+  · intro x v
+    dsimp only [g', D, NNReal.coe_mk]
+    rw [rescale_inner, Real.sq_sqrt (inv_pos.2 hc).le, inv_mul_cancel_left₀ hc.ne']
 
 end Bundle.ContMDiffRiemannianMetric
 

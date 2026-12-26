@@ -14,6 +14,10 @@ public import Mathlib.CategoryTheory.Adjunction.Mates
 Transposing the unit of one adjunction through the other gives a morphism of monads.
 If both comparison functors are equivalences and the monad morphism is pointwise
 invertible, the functor between the two source categories is an equivalence.
+
+Monadicity is also invariant under an equivalence of the base category: the composite of an
+equivalence with a monadic adjunction is monadic
+(`CategoryTheory.Adjunction.isEquivalence_comparison_equivalence_comp`).
 -/
 
 public section
@@ -120,6 +124,105 @@ theorem isEquivalence_of_isIso_liftedMonadHom_app [(Monad.comparison adj).IsEqui
     (Monad.algebraEquivOfIsoMonads e.symm).isEquivalence_functor
   have := Functor.isEquivalence_of_iso (adj.liftedComparisonIso b).symm
   exact Functor.isEquivalence_of_comp_right U (Monad.comparison b)
+
+end
+
+section
+
+variable {B C D : Type*} [Category.{v₁} B] [Category.{v₂} C] [Category.{v₃} D]
+  {F : C ⥤ D} {U : D ⥤ C}
+
+/-- The counit of the composite adjunction, after applying the composite right adjoint. -/
+private theorem comp_counit_map (e : B ≌ C) (adj : F ⊣ U) (Y : D) :
+    e.inverse.map (U.map ((e.toAdjunction.comp adj).counit.app Y)) =
+      e.inverse.map (U.map (F.map (e.counit.app (U.obj Y)))) ≫
+        e.inverse.map (U.map (adj.counit.app Y)) := by
+  simp
+
+/-- Fullness of the comparison functor is preserved by an equivalence of the base category. -/
+private theorem full_comparison_equivalence_comp (e : B ≌ C) (adj : F ⊣ U)
+    [(Monad.comparison adj).Full] : (Monad.comparison (e.toAdjunction.comp adj)).Full where
+  map_surjective {X Y} g := by
+    -- Name the algebra morphism and its equivariance by their underlying morphisms.
+    let g' : e.inverse.obj (U.obj X) ⟶ e.inverse.obj (U.obj Y) := g.f
+    obtain ⟨k, hk⟩ : ∃ k, e.inverse.map k = g' := e.inverse.map_surjective g'
+    have hg : e.inverse.map (U.map (F.map (e.functor.map g'))) ≫
+        e.inverse.map (U.map ((e.toAdjunction.comp adj).counit.app Y)) =
+          e.inverse.map (U.map ((e.toAdjunction.comp adj).counit.app X)) ≫ g' := g.h
+    have hn : e.functor.map (e.inverse.map k) ≫ e.counit.app (U.obj Y) =
+        e.counit.app (U.obj X) ≫ k := e.counit.naturality k
+    have h : U.map (F.map k) ≫ U.map (adj.counit.app Y) = U.map (adj.counit.app X) ≫ k := by
+      apply e.inverse.map_injective
+      rw [comp_counit_map, comp_counit_map, ← hk, ← Functor.map_comp_assoc, ← U.map_comp,
+        ← F.map_comp, hn] at hg
+      rw [← cancel_epi (e.inverse.map (U.map (F.map (e.counit.app (U.obj X)))))]
+      simpa only [Functor.map_comp, Category.assoc] using hg
+    obtain ⟨f, hf⟩ := (Monad.comparison adj).map_surjective (X := X) (Y := Y) ⟨k, h⟩
+    refine ⟨f, Monad.Algebra.Hom.ext ?_⟩
+    exact (congrArg e.inverse.map (congrArg Monad.Algebra.Hom.f hf)).trans hk
+
+/-- Essential surjectivity of the comparison functor is preserved by an equivalence of the base
+category: an algebra `X` over the composite is transported to an algebra on `e.functor.obj X.A`. -/
+private theorem essSurj_comparison_equivalence_comp (e : B ≌ C) (adj : F ⊣ U)
+    [(Monad.comparison adj).EssSurj] : (Monad.comparison (e.toAdjunction.comp adj)).EssSurj where
+  mem_essImage X := by
+    -- Name the algebra structure and its laws by their underlying morphisms.
+    let a : e.inverse.obj (U.obj (F.obj (e.functor.obj X.A))) ⟶ X.A := X.a
+    have ha : e.unit.app X.A ≫ e.inverse.map (adj.unit.app (e.functor.obj X.A)) ≫ a = 𝟙 X.A := by
+      have h : (e.toAdjunction.comp adj).unit.app X.A ≫ a = 𝟙 X.A := X.unit
+      rw [Adjunction.comp_unit_app] at h
+      exact (Category.assoc _ _ _).symm.trans h
+    have ha' : e.inverse.map (U.map (adj.counit.app (F.obj (e.functor.obj X.A)))) ≫ a =
+        e.inverse.map (U.map (F.map (e.counitInv.app _ ≫ e.functor.map a))) ≫ a := by
+      have h : e.inverse.map (U.map ((e.toAdjunction.comp adj).counit.app
+        (F.obj (e.functor.obj X.A)))) ≫ a =
+          e.inverse.map (U.map (F.map (e.functor.map a))) ≫ a := X.assoc
+      rw [comp_counit_map, Category.assoc] at h
+      have hc : e.inverse.map (U.map (F.map (e.counit.app _))) ≫
+          e.inverse.map (U.map (F.map (e.counitInv.app _ ≫ e.functor.map a))) =
+            e.inverse.map (U.map (F.map (e.functor.map a))) := by
+        rw [← e.inverse.map_comp, ← U.map_comp, ← F.map_comp, Iso.hom_inv_id_app_assoc]
+      rw [← cancel_epi (e.inverse.map (U.map (F.map (e.counit.app _)))), h, reassoc_of% hc]
+    let b : U.obj (F.obj (e.functor.obj X.A)) ⟶ e.functor.obj X.A :=
+      e.counitInv.app _ ≫ e.functor.map a
+    have hb {W : C} (g : W ⟶ U.obj (F.obj (e.functor.obj X.A))) :
+        g ≫ b = e.counitInv.app W ≫ e.functor.map (e.inverse.map g ≫ a) := by
+      simp [b]
+    let Z : adj.toMonad.Algebra :=
+      { A := e.functor.obj X.A
+        a := b
+        unit := by
+          refine (hb _).trans ?_
+          have h := congrArg e.functor.map ha
+          simpa using h
+        assoc := (hb _).trans <| (congrArg (fun g => _ ≫ e.functor.map g) ha').trans (hb _).symm }
+    let i := (Monad.comparison adj).objObjPreimageIso Z
+    let Y := (Monad.comparison adj).objPreimage Z
+    let j : U.obj Y ≅ e.functor.obj X.A := adj.toMonad.forget.mapIso i
+    have hj : U.map (F.map j.hom) ≫ b = U.map (adj.counit.app Y) ≫ j.hom := i.hom.h
+    have hj' : e.inverse.map (U.map (F.map j.hom)) ≫ a =
+        e.inverse.map (U.map (adj.counit.app Y)) ≫ e.inverse.map j.hom ≫ e.unitInv.app X.A := by
+      rw [← Functor.map_comp_assoc, ← hj, hb]
+      simp
+    refine ⟨Y, ⟨Monad.Algebra.isoMk (e.inverse.mapIso j ≪≫ e.unitIso.symm.app X.A) ?_⟩⟩
+    -- Write the equivariance of the isomorphism in terms of `a` and `j`.
+    change e.inverse.map (U.map (F.map (e.functor.map
+      (e.inverse.map j.hom ≫ e.unitInv.app X.A)))) ≫ a =
+        e.inverse.map (U.map ((e.toAdjunction.comp adj).counit.app Y)) ≫
+          e.inverse.map j.hom ≫ e.unitInv.app X.A
+    rw [comp_counit_map, Category.assoc, ← hj', ← Functor.map_comp_assoc, ← U.map_comp,
+      ← F.map_comp]
+    simp
+
+/-- If the adjunction `F ⊣ U` is monadic, so is its composite with an equivalence of the base
+category of `F`. -/
+theorem isEquivalence_comparison_equivalence_comp (e : B ≌ C) (adj : F ⊣ U)
+    [(Monad.comparison adj).IsEquivalence] :
+    (Monad.comparison (e.toAdjunction.comp adj)).IsEquivalence :=
+  have : U.Faithful := Functor.Faithful.of_iso (Monad.comparisonForget adj)
+  have := full_comparison_equivalence_comp e adj
+  have := essSurj_comparison_equivalence_comp e adj
+  { }
 
 end
 

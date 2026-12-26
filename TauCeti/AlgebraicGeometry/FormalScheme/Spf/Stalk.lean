@@ -320,13 +320,9 @@ theorem exists_germAway_eq (s : (Spf A).presheaf.stalk p) :
 `A → A_𝔭 → O_{Spf A, p}`. -/
 theorem germ_topSectionsIso_inv (a : A) :
     (Spf A).presheaf.germ ⊤ p trivial ((topSectionsIso A).inv a) =
-      localizationToStalk p (algebraMap A _ a) := by
-  let f : BasicNeighbourhood p := ⊥
-  have hres := ConcreteCategory.congr_hom (algebraMap_comp_basicOpenSectionsIso_inv f.elem) a
-  have hgerm := TopCat.Presheaf.germ_res_apply (Spf A).presheaf
-    (homOfLE (le_top : basicOpen f.elem ≤ ⊤)) p (mem_basicOpen.mpr f.notMem)
-    ((topSectionsIso A).inv a)
-  exact ((localizationToStalk_algebraMap p f a).trans ((congrArg _ hres).trans hgerm)).symm
+      localizationToStalk p (algebraMap A _ a) :=
+  ((localizationToStalk_algebraMap p ⊥ a).trans
+    (germ_basicOpenSectionsIso_inv_algebraMap ⊥ a)).symm
 
 /-- The stalks of the formal spectrum of a noetherian adic ring are noetherian (EGA I, Ch. 0,
 7.6.17; Ch. I, 10.1.6). -/
@@ -338,6 +334,20 @@ instance isNoetherianRing_stalk [IsNoetherianRing A] :
 theorem flat_localizationToStalk [IsNoetherianRing A] : (localizationToStalk p).Flat :=
   (flat_fromLocalization p).comp
     (RingHom.Flat.of_bijective (colimitIso p).commRingCatIsoToRingEquiv.bijective)
+
+/-- For a noetherian adic ring `A`, the map `Γ(Spf A, O) → O_{Spf A, p}` taking germs of global
+sections is flat. -/
+theorem flat_germ_top [IsNoetherianRing A] :
+    ((Spf A).presheaf.germ ⊤ p trivial).hom.Flat := by
+  have h : ((Spf A).presheaf.germ ⊤ p trivial).hom = ((localizationToStalk p).comp
+      (algebraMap A _)).comp (topSectionsIso A).commRingCatIsoToRingEquiv.toRingHom :=
+    RingHom.ext fun s ↦ .symm <| (germ_topSectionsIso_inv p _).symm.trans
+      (congrArg _ (Iso.hom_inv_id_apply (topSectionsIso A) s))
+  rw [h]
+  exact (RingHom.Flat.of_bijective (topSectionsIso A).commRingCatIsoToRingEquiv.bijective).comp
+    (.comp ((RingHom.flat_algebraMap_iff).mpr
+      (IsLocalization.flat _ (p : PrimeSpectrum A).asIdeal.primeCompl))
+        (flat_localizationToStalk p))
 
 /-- The maximal ideal of `A_𝔭` generates the maximal ideal of the stalk `O_{Spf A, p}`: the closed
 fibre of `A_𝔭 → O_{Spf A, p}` is the residue field of the stalk. -/
