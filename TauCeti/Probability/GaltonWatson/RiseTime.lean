@@ -97,9 +97,9 @@ theorem measure_inter_forestRiseTime_succ_lt_add {m j : ℕ} {A : Set (ℕ → �
   have hA' : MeasurableSet A' :=
     (hτ.measurableSpace_le _ hA).inter hτ.measurableSet_eq_top.compl
   have hlaw := hτ.hasLaw_restrict_restartedForestHeight (ν := ν) hA
-  rw [hevent, ← Measure.restrict_apply' hA', ← Measure.map_apply_of_aemeasurable
-    hlaw.aemeasurable hS, hlaw.map_eq, smul_apply, smul_eq_mul,
-    Measure.map_apply measurable_forestHeight hS]
+  rw [hevent, ← Measure.restrict_apply' hA']
+  refine (hlaw.measure_eq (p := (· ∈ S)) hS).trans ?_
+  rw [ofPred_mem_eq, smul_apply, smul_eq_mul, Measure.map_apply measurable_forestHeight hS]
   congr 2
   ext x
   exact forestRiseTime_one_lt_iff.symm
