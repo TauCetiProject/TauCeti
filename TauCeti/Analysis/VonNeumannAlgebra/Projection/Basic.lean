@@ -33,7 +33,9 @@ Loewner order — equivalently by inclusion of ranges:
 * the join `p ⊔ q` (and `⨆ i, p i`) is the orthogonal projection onto the closed linear span of
   ranges;
 * the join of two projections with orthogonal ranges is their sum
-  (`VonNeumannAlgebra.Projection.coe_sup_of_mul_eq_zero`), and if every member of one family has
+  (`VonNeumannAlgebra.Projection.coe_sup_of_mul_eq_zero`), and so is the join of finitely many
+  pairwise orthogonal ones (`VonNeumannAlgebra.Projection.coe_finset_sup_of_pairwise`); if every
+  member of one family has
   range orthogonal to every member of another, their joins have orthogonal ranges
   (`VonNeumannAlgebra.Projection.iSup_mul_iSup_eq_zero`);
 * the orthocomplement `pᶜ` is `1 - p`, projecting onto `(range p)ᗮ`, satisfying De Morgan's laws via
@@ -649,6 +651,16 @@ theorem mul_eq_zero_comm {p q : M.Projection} :
       q.isStarProjection.isSelfAdjoint h).eq).symm.trans h
   exact ⟨key, key⟩
 
+/-- A family of pairwise orthogonal projections is injective on the indices of its nonzero
+members, since a projection orthogonal to itself is zero. -/
+theorem injOn_of_pairwise_mul_eq_zero {ι : Type*} {p : ι → M.Projection}
+    (hp : Pairwise fun i j ↦ (p i : H →L[ℂ] H) * p j = 0) : Set.InjOn p {i | p i ≠ ⊥} :=
+  fun i hi j _ hij ↦ by
+    by_contra hne
+    have h : (p i : H →L[ℂ] H) * p j = 0 := hp hne
+    rw [← hij, mul_self] at h
+    exact hi (coe_injective (h.trans coe_bot.symm))
+
 /-- The join of two projections with orthogonal ranges (`p * q = 0`) is their sum. -/
 theorem coe_sup_of_mul_eq_zero {p q : M.Projection} (h : (p : H →L[ℂ] H) * q = 0) :
     ((p ⊔ q : M.Projection) : H →L[ℂ] H) = p + q := by
@@ -668,6 +680,30 @@ elements of `M`. -/
 theorem toNonneg_sup_of_mul_eq_zero {p q : M.Projection} (h : (p : H →L[ℂ] H) * q = 0) :
     (p ⊔ q).toNonneg = p.toNonneg + q.toNonneg :=
   Nonneg.ext (Subtype.ext (coe_sup_of_mul_eq_zero h))
+
+/-- The join of finitely many pairwise orthogonal projections is their sum. -/
+theorem coe_finset_sup_of_pairwise {ι : Type*} {p : ι → M.Projection} {t : Finset ι}
+    (hp : (t : Set ι).Pairwise fun i j ↦ (p i : H →L[ℂ] H) * p j = 0) :
+    ((t.sup p : M.Projection) : H →L[ℂ] H) = ∑ i ∈ t, (p i : H →L[ℂ] H) := by
+  classical
+  induction t using Finset.induction_on with
+  | empty => simp
+  | insert a t ha ih =>
+    have hle : t.sup p ≤ (p a)ᶜ := Finset.sup_le fun i hi ↦ le_compl_iff_mul_eq_zero.2 <|
+      hp (by simp [hi]) (by simp) (ne_of_mem_of_not_mem hi ha)
+    rw [Finset.sup_insert, Finset.sum_insert ha,
+      coe_sup_of_mul_eq_zero (mul_eq_zero_comm.1 (le_compl_iff_mul_eq_zero.1 hle)),
+      ih (hp.mono (by simp))]
+
+/-- The join of finitely many pairwise orthogonal projections is their sum, as elements of `M`. So
+every linear functional is additive on finite orthogonal families of projections. -/
+theorem mk_finset_sup_of_pairwise {ι : Type*} {p : ι → M.Projection} {t : Finset ι}
+    (hp : (t : Set ι).Pairwise fun i j ↦ (p i : H →L[ℂ] H) * p j = 0) :
+    (⟨(t.sup p : M.Projection), (t.sup p).coe_mem⟩ : M.toStarSubalgebra) =
+      ∑ i ∈ t, ⟨p i, (p i).coe_mem⟩ :=
+  Subtype.ext <| by
+    rw [AddSubmonoidClass.coe_finsetSum]
+    exact coe_finset_sup_of_pairwise hp
 
 @[simp]
 theorem compl_bot : (⊥ : M.Projection)ᶜ = ⊤ :=

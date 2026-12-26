@@ -96,11 +96,8 @@ theorem mem_markoffHurwitzSet_three_iff_norm_eq {c k a : R} {i : Fin 3} {x : Fin
     x ∈ markoffHurwitzSet 3 c k ↔
       norm (⟨x (i + 1), -x (i + 2)⟩ : QuadraticAlgebra R (-1) (c * a)) = k - a ^ 2 := by
   subst hx
-  rw [mem_markoffHurwitzSet, norm_def]
-  fin_cases i <;>
-    simp only [Fin.sum_univ_three, Fin.prod_univ_three, Fin.zero_eta, Fin.mk_one,
-      Fin.reduceFinMk, Fin.isValue, Fin.reduceAdd] <;>
-    exact ⟨fun h ↦ by linear_combination h, fun h ↦ by linear_combination h⟩
+  rw [mem_markoffHurwitzSet_three_iff i, norm_def]
+  exact ⟨fun h ↦ by linear_combination h, fun h ↦ by linear_combination h⟩
 
 /-- **The conic section as a norm level set.** The nonzero points of the Markoff–Hurwitz surface
 of coefficient `c` and level `k` with `x i = a` correspond to the elements of norm `k - a²` of

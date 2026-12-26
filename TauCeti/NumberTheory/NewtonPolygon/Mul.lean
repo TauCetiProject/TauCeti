@@ -67,6 +67,8 @@ order of vanishing.
   factor has the empty polygon, so does the product.
 * `Polynomial.supportingValue_addValuation_coeff_mul`: supporting values of coefficient heights
   add under multiplication of polynomials, at every slope.
+* `Polynomial.isSupportingLine_addValuation_coeff_mul`: supporting lines of the coefficient
+  heights of two polynomials add to a supporting line of those of their product.
 * `Polynomial.newtonSlopes_mul`, `Polynomial.newtonSlopes_multiset_prod`,
   `Polynomial.newtonSlopes_prod` and `Polynomial.newtonSlopes_finprod`: when the factors have
   nonempty Newton polygons, the finite slope multiset of a product of polynomials is the sum of
@@ -379,6 +381,16 @@ theorem supportingValue_addValuation_coeff_mul (σ : ℝ) :
   rw [← supportingValue_newtonPolygon (f * g), ← supportingValue_newtonPolygon f,
     ← supportingValue_newtonPolygon g, newtonPolygon_mul,
     supportingValue_minkowskiSum_of_ne_bot (hB f) (hB g)]
+
+variable {f g v} in
+/-- Supporting lines of a common slope of the coefficient heights of two polynomials add to a
+supporting line of the coefficient heights of their product. -/
+theorem isSupportingLine_addValuation_coeff_mul {σ c d : ℝ}
+    (hf : IsSupportingLine (fun n => v (f.coeff n)) σ c)
+    (hg : IsSupportingLine (fun n => v (g.coeff n)) σ d) :
+    IsSupportingLine (fun n => v ((f * g).coeff n)) σ (c + d) := by
+  rw [isSupportingLine_iff, supportingValue_addValuation_coeff_mul, EReal.coe_add]
+  exact add_le_add (isSupportingLine_iff.mp hf) (isSupportingLine_iff.mp hg)
 
 /-- If both factors have nonempty Newton polygons, the finite slope multiset of a product of
 polynomials is the sum of the finite slope multisets of the factors. The hypotheses exclude

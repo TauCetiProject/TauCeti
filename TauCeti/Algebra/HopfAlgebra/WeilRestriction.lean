@@ -88,6 +88,8 @@ compatible with `B → S`, compatibly with rational diagonals, morphisms, value 
 * `TauCeti.Algebra.WeilRestriction.pointsMulEquivOfBaseChange`: the monoid (or group) isomorphism
   `(Res_{B/A} G)(T) ≃* G(S)` induced by a scalar-extension equivalence `T ⊗[A] B ≃ₐ[T] S`, with
   diagonal, morphism, value-map, and tower compatibilities.
+* `TauCeti.Algebra.WeilRestriction.evalPoints`: the homomorphism `(Res_{B/A} G)(T) →* G(S)` induced
+  by any homomorphism `T → S` over `A` to a `B`-algebra, natural in `T`, in `S` and in `G`.
 
 ## References
 
@@ -945,5 +947,63 @@ theorem pointsMulEquivOfBaseChange_mapDomain_compBialgEquiv {A B C H T S₁ S₂
           simp [pointsMulEquivOfBaseChange, ψ₁₃]
 
 end BaseChange
+
+section Evaluation
+
+variable {A B H T S : Type*} [CommRing A] [CommRing B] [CommRing H] [CommRing T] [CommRing S]
+  [Algebra A B] [Module.Finite A B] [Module.Projective A B] [Bialgebra B H]
+  [Algebra A T] [Algebra A S] [Algebra B S] [IsScalarTower A B S]
+
+variable (H) in
+/-- **Evaluation of the points of a Weil restriction.** Let `ψ : T → S` be a homomorphism over `A`
+from an `A`-algebra to a `B`-algebra. A point of `Res_{B/A} G` over `T` is a point of `G` over
+`B ⊗[A] T`, and `evalPoints H ψ` sends it to its image under `B ⊗[A] T → S`, `b ⊗ t ↦ b * ψ t`. -/
+noncomputable def evalPoints (ψ : T →ₐ[A] S) :
+    WithConv (WeilRestriction A B H →ₐ[A] T) →* WithConv (H →ₐ[B] S) :=
+  (AlgHom.mapValue (Algebra.TensorProduct.productLeftAlgHom (Algebra.ofId B S) ψ)).comp
+    (pointsMulEquiv A B H T : _ →* _)
+
+/-- The evaluation is the map on points along `b ⊗ t ↦ b * ψ t`, after the universal bijection of
+the Weil restriction. -/
+theorem evalPoints_apply (ψ : T →ₐ[A] S) (f : WithConv (WeilRestriction A B H →ₐ[A] T)) :
+    evalPoints H ψ f = AlgHom.mapValue
+      (Algebra.TensorProduct.productLeftAlgHom (Algebra.ofId B S) ψ) (pointsMulEquiv A B H T f) :=
+  (rfl)
+
+/-- The evaluation is natural in the source of `ψ`. -/
+theorem evalPoints_mapValue {T' : Type*} [CommRing T'] [Algebra A T'] (ψ : T' →ₐ[A] S)
+    (φ : T →ₐ[A] T') (f : WithConv (WeilRestriction A B H →ₐ[A] T)) :
+    evalPoints H ψ (AlgHom.mapValue φ f) = evalPoints H (ψ.comp φ) f := by
+  rw [evalPoints_apply, evalPoints_apply, mapValue_pointsMulEquiv_comm φ
+    (Algebra.TensorProduct.productLeftAlgHom (Algebra.ofId B S) (ψ.comp φ)) _ (.id B S)
+    (by ext; simp), AlgHom.mapValue_id, MonoidHom.id_apply]
+
+/-- The evaluation is natural in the target of `ψ`. -/
+theorem mapValue_evalPoints {S' : Type*} [CommRing S'] [Algebra A S'] [Algebra B S']
+    [IsScalarTower A B S'] (φ : S →ₐ[B] S') (ψ : T →ₐ[A] S)
+    (f : WithConv (WeilRestriction A B H →ₐ[A] T)) :
+    AlgHom.mapValue φ (evalPoints H ψ f) = evalPoints H ((φ.restrictScalars A).comp ψ) f := by
+  rw [evalPoints_apply, evalPoints_apply, AlgHom.mapValue_mapValue]
+  congr 2
+  ext; simp
+
+/-- The evaluation is natural in the group `G`. -/
+theorem evalPoints_mapDomain_mapBialgHom {H' : Type*} [CommRing H'] [Bialgebra B H']
+    (φ : H →ₐc[B] H') (ψ : T →ₐ[A] S) (f : WithConv (WeilRestriction A B H' →ₐ[A] T)) :
+    evalPoints H ψ (BialgHom.mapDomain (mapBialgHom A B φ) f) =
+      BialgHom.mapDomain φ (evalPoints H' ψ f) := by
+  rw [evalPoints_apply, evalPoints_apply, pointsMulEquiv_mapDomain_mapBialgHom,
+    BialgHom.mapDomain_mapValue_apply]
+
+/-- If `ψ` carries `σ ^ n` to an endomorphism `φ` over `B`, the evaluation intertwines the `n`-th
+iterate of the action of `σ` on points with the action of `φ`. -/
+theorem evalPoints_iterate_mapValue {ψ : T →ₐ[A] S} {σ : T →ₐ[A] T} {φ : S →ₐ[B] S} {n : ℕ}
+    (hφ : ∀ t, φ (ψ t) = ψ ((⇑σ)^[n] t)) (f : WithConv (WeilRestriction A B H →ₐ[A] T)) :
+    evalPoints H ψ ((⇑(AlgHom.mapValue σ))^[n] f) = AlgHom.mapValue φ (evalPoints H ψ f) := by
+  rw [AlgHom.iterate_mapValue, evalPoints_mapValue, mapValue_evalPoints]
+  refine congrArg (evalPoints H · f) (AlgHom.ext fun t ↦ ?_)
+  simpa using (hφ t).symm
+
+end Evaluation
 
 end TauCeti.Algebra.WeilRestriction
