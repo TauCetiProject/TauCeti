@@ -450,8 +450,9 @@ theorem kottwitzClass_map
         (AlgHom.mapValue_comp_mapValue_eq
           (coefficientEquiv_comp_map_comp_coefficientFrobenius π x)) (P.twistedConjClass hP) := by
   obtain ⟨b, hb⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ (P.twistedConjClass hP)
-  -- The family at `x` is the pullback of `P` by `FrobeniusTorsor.pseudofunctor_map_toFunctor`, which
-  -- holds by definition. It cannot be a rewriting step, as the type of `P` depends on the prestack.
+  -- The family at `x` is by definition the pullback of `P`: see
+  -- `FrobeniusTorsor.pseudofunctor_map_toFunctor`. This cannot be a rewriting step, since the type
+  -- of `P` depends on the prestack.
   refine (kottwitzClass_def π _).trans ((congrArg _ (FrobeniusTorsor.twistedConjClass_pullback hP
     ((coefficientFunctor π).map x).hom _)).trans ?_)
   rw [← hb, MonoidHom.TwistedConjClasses.map_mk, MonoidHom.TwistedConjClasses.map_mk,

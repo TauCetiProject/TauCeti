@@ -263,7 +263,8 @@ variable {θ : L →ₐ[k] L'} {θ' : L' →ₐ[k] L''} {θ'' : L →ₐ[k] L''}
 
 -- `pullback`, `toPullback` and `pullbackDesc` are by definition `baseChange`, `toBaseChange` and
 -- `baseChangeDesc` for the algebra structure on `L'` given by `θ`. The proofs of
--- `pullback_induction` and `pullbackDesc_toPullback` unfold this. Later proofs use these lemmas.
+-- `pullback_induction`, `pullbackDesc_toPullback` and `nonempty_algHom_pullback` unfold this. Later
+-- proofs use these lemmas.
 /-- **The pullback of a torsor with a Frobenius** along a map `θ : L → L'` that intertwines `σ` and
 `σ'`. Its coordinate ring is `L' ⊗[L, θ] A`, for `A` that of `P`, with the Frobenius
 `l' ⊗ a ↦ σ' l' ⊗ frob a`. It is characterized by its universal property, which is
@@ -353,6 +354,8 @@ theorem nonempty_algHom_pullback (hP : Nonempty (P.carrier →ₐ[L] L)) (θ : L
   have hs (l : L) : AlgHom.id k L' (algebraMap L L' l) =
       θ.comp (s.restrictScalars k) (algebraMap L P.carrier l) := by
     simp [RingHom.algebraMap_toAlgebra]
+  -- By definition `P.pullback θ h` is the base change of `P` for this algebra structure. The
+  -- lemmas on `pullbackDesc` do not apply, since it only gives maps to coordinate rings of torsors.
   exact ⟨{
     toRingHom := (baseChangeDescAlgHom (DFunLike.congr_fun h) (.id k L')
       (θ.comp (s.restrictScalars k)) hs).toRingHom
