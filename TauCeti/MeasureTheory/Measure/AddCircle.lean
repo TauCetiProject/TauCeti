@@ -13,7 +13,7 @@ public import TauCeti.Topology.Instances.AddCircle.Flow
 import TauCeti.Algebra.Group.ZMultiples
 import TauCeti.Analysis.ODE.PeriodicAveraging.Primitive
 import TauCeti.MeasureTheory.Function.ToIntervalMod
-import TauCeti.MeasureTheory.MeasurableSpace.Analytic
+import TauCeti.MeasureTheory.Integral.Lebesgue.Map
 
 /-!
 # Densities on the additive circle
