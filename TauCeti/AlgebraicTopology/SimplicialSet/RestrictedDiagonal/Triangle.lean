@@ -52,7 +52,8 @@ public lemma δ_one_triangle : (restrictedDiagonal X).δ 1 (triangle e) = e := b
     ext pq x
     apply objEquiv.injective
     apply Subtype.ext
-    rw [NatTrans.comp_app, TypeCat.Fun.toFun_apply, types_comp_apply, triangleMap_app, objEquiv_map_app_coe]
+    rw [NatTrans.comp_app, TypeCat.Fun.toFun_apply, types_comp_apply,
+      triangleMap_app, objEquiv_map_app_coe]
     have h₀ : (δ 1 : ⦋1⦌ ⟶ ⦋2⦌) ≫ σ 0 = 𝟙 _ := δ_comp_σ_succ' rfl
     have h₁ : (δ 1 : ⦋1⦌ ⟶ ⦋2⦌) ≫ σ 1 = 𝟙 _ := δ_comp_σ_self' rfl
     simp [h₀, h₁]
