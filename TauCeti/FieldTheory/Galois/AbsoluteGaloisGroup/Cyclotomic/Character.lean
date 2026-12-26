@@ -14,6 +14,7 @@ public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Instances.ZMod
 public import TauCeti.Algebra.GroupAction.TypeTags
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Map
+public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Prolongation
 public import TauCeti.NumberTheory.Cyclotomic.CyclotomicCharacter
 public import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.Algebra.Algebra.Units.Action
@@ -35,7 +36,8 @@ twisted coefficients `TauCeti.ZModTwist` and the prescription property
 `TauCeti.HasPrescriptionProperty` take. It factors through the topological abelianization as
 `abelianizedLocalCyclotomicCharacter p K`, which is how it is evaluated on Artin symbols.
 The character is natural along field extensions (`localCyclotomicCharacter_mapOfAlgebra`,
-`continuousLocalCyclotomicCharacter_comp_mapOfAlgebra`, `localCyclotomicCharacter_map`), so the
+`continuousLocalCyclotomicCharacter_comp_mapOfAlgebra`,
+`localCyclotomicCharacter_mapOfProlongation`, `localCyclotomicCharacter_map`), so the
 image of `G_L` lies in that of `G_K` for every extension `L/K`
 (`range_localCyclotomicCharacter_le_range`).
 
@@ -130,6 +132,24 @@ theorem continuousLocalCyclotomicCharacter_comp_mapOfAlgebra :
   refine ContinuousMonoidHom.ext fun σ ↦ ?_
   rw [ContinuousMonoidHom.comp_toFun, continuousLocalCyclotomicCharacter_apply,
     continuousLocalCyclotomicCharacter_apply, localCyclotomicCharacter_mapOfAlgebra]
+
+omit [Algebra (AlgebraicClosure K) (AlgebraicClosure L)]
+  [IsScalarTower K (AlgebraicClosure K) (AlgebraicClosure L)] in
+variable {L} in
+/-- **The cyclotomic character along a chosen embedding of algebraic closures.** The cyclotomic
+character of `g ∈ G_L` is that of its restriction `Field.absoluteGaloisGroup.mapOfProlongation e g`
+in `G_K` along a `K`-embedding `e` of algebraic closures. -/
+theorem localCyclotomicCharacter_mapOfProlongation
+    (e : AlgebraicClosure K →ₐ[K] AlgebraicClosure L) (g : Field.absoluteGaloisGroup L) :
+    localCyclotomicCharacter p K (Field.absoluteGaloisGroup.mapOfProlongation e g) =
+      localCyclotomicCharacter p L g := by
+  let : Algebra (AlgebraicClosure K) (AlgebraicClosure L) := e.toAlgebra
+  have : IsScalarTower K (AlgebraicClosure K) (AlgebraicClosure L) :=
+    .of_algebraMap_eq fun a ↦ (e.commutes a).symm
+  have he : IsScalarTower.toAlgHom K (AlgebraicClosure K) (AlgebraicClosure L) = e :=
+    AlgHom.ext fun _ ↦ rfl
+  rw [← localCyclotomicCharacter_mapOfAlgebra p K L g,
+    ← Field.absoluteGaloisGroup.mapOfProlongation_toAlgHom, he]
 
 end Naturality
 

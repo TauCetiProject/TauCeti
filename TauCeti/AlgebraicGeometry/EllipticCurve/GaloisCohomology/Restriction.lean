@@ -7,9 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.Descent
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.BaseChange
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.BaseChange
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Map
--- Proof-only: `Point.cast_some`, the coordinates of a point transported along `AddEquiv.cast`.
-import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Basic
 
 /-!
 # Restriction of the Galois cohomology of an elliptic curve along a field extension
@@ -57,7 +56,8 @@ local Kummer map serve as the local condition at `L` of the `m`-Selmer group.
 
 * `WeierstrassCurve.pointCoeffBaseChange_smul`: `pointCoeffBaseChange τ` is equivariant along
   `absoluteGaloisGroupMap τ`.
-* `WeierstrassCurve.pointCoeffBaseChange_pointCoeffEquiv`: it is Mathlib's point map along `τ`.
+* `WeierstrassCurve.pointCoeffBaseChange_pointCoeffEquiv`: it is the map
+  `WeierstrassCurve.pointBaseChange` on points along `τ`.
 * `WeierstrassCurve.pointCoeffBaseChange_basePointCoeff`: on points of `E(K)` it is base change
   to `L`.
 * `WeierstrassCurve.pointCoeffBaseChange_pointCoeffBaseChange`,
@@ -115,22 +115,13 @@ open scoped Classical in
 applies `τ` to the coordinates of a point. -/
 def pointCoeffBaseChange : W.PointCoeff →+ (W⁄L).PointCoeff :=
   (W⁄L).pointCoeffEquiv.toAddMonoidHom.comp <|
-    (AddEquiv.cast (M := fun V : WeierstrassCurve (SeparableClosure L) => V.toAffine.Point)
-      (show (W⁄L)⁄(SeparableClosure L) = W⁄(SeparableClosure L) from
-        W.map_baseChange
-          (IsScalarTower.toAlgHom K L (SeparableClosure L))).symm).toAddMonoidHom.comp <|
-    (Affine.Point.map (W' := W.toAffine) τ).comp W.pointCoeffEquiv.symm.toAddMonoidHom
+    (W.pointBaseChange L τ).comp W.pointCoeffEquiv.symm.toAddMonoidHom
 
 open scoped Classical in
-/-- `pointCoeffBaseChange τ` is Mathlib's point map along `τ`, read on `W⁄L` through the
-identification of `W⁄Lˢ` with `(W⁄L)⁄Lˢ`. -/
+/-- `pointCoeffBaseChange τ` is the base-change map `pointBaseChange` on points along `τ`. -/
 theorem pointCoeffBaseChange_pointCoeffEquiv (P : (W⁄(SeparableClosure K)).toAffine.Point) :
     W.pointCoeffBaseChange τ (W.pointCoeffEquiv P) =
-      (W⁄L).pointCoeffEquiv
-        (AddEquiv.cast (M := fun V : WeierstrassCurve (SeparableClosure L) => V.toAffine.Point)
-          (show (W⁄L)⁄(SeparableClosure L) = W⁄(SeparableClosure L) from
-            W.map_baseChange (IsScalarTower.toAlgHom K L (SeparableClosure L))).symm
-          (Affine.Point.map τ P)) := by
+      (W⁄L).pointCoeffEquiv (W.pointBaseChange L τ P) := by
   simp only [pointCoeffBaseChange, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
     AddEquiv.symm_apply_apply]
 
@@ -141,10 +132,7 @@ theorem pointCoeffBaseChange_pointCoeffEquiv_some {x y : SeparableClosure K}
     (h : (W⁄(SeparableClosure K)).toAffine.Nonsingular x y) :
     W.pointCoeffBaseChange τ (W.pointCoeffEquiv (.some x y h)) =
       (W⁄L).pointCoeffEquiv (.some _ _ (W.nonsingular_baseChange_separableClosure τ h)) := by
-  simp only [pointCoeffBaseChange, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
-    AddEquiv.symm_apply_apply, Affine.Point.map_some, AddEquiv.cast_apply]
-  rw [Affine.Point.cast_some (show (W⁄L)⁄(SeparableClosure L) = W⁄(SeparableClosure L) from
-    W.map_baseChange (IsScalarTower.toAlgHom K L (SeparableClosure L))).symm]
+  rw [pointCoeffBaseChange_pointCoeffEquiv, pointBaseChange_some]
 
 open scoped Classical in
 /-- **`pointCoeffBaseChange τ` is equivariant** along `absoluteGaloisGroupMap τ : G_L → G_K`. -/
@@ -237,8 +225,8 @@ open scoped Classical in
 /-- **`E(Kˢ) → E(Lˢ)` is injective**, since `τ` is injective on coordinates. -/
 theorem pointCoeffBaseChange_injective : Function.Injective (W.pointCoeffBaseChange τ) := by
   simp only [pointCoeffBaseChange, AddMonoidHom.coe_comp, AddEquiv.coe_toAddMonoidHom]
-  exact (W⁄L).pointCoeffEquiv.injective.comp <| (AddEquiv.cast _).injective.comp <|
-    (Affine.Point.map_injective _).comp W.pointCoeffEquiv.symm.injective
+  exact (W⁄L).pointCoeffEquiv.injective.comp <|
+    (W.pointBaseChange_injective L τ).comp W.pointCoeffEquiv.symm.injective
 
 /-- **`E(Kˢ)[m] → E(Lˢ)[m]` is injective**, as the restriction of the injective
 `pointCoeffBaseChange τ`. -/
@@ -253,18 +241,10 @@ open scoped Classical in
 /-- **Along a bijective embedding of separable closures, `E(Kˢ) → E(Lˢ)` is bijective.** -/
 theorem pointCoeffBaseChange_bijective (hτ : Function.Bijective τ) :
     Function.Bijective (W.pointCoeffBaseChange τ) := by
-  let e : SeparableClosure K ≃ₐ[K] SeparableClosure L := AlgEquiv.ofBijective τ hτ
-  -- The point map along `τ` has right inverse the point map along `e.symm`.
-  have hmap : Function.Surjective (Affine.Point.map (W' := W.toAffine) τ) := by
-    refine fun Q ↦ ⟨Affine.Point.map e.symm.toAlgHom Q, ?_⟩
-    rcases Q with _ | ⟨x, y, h⟩
-    · rfl
-    · simp only [Affine.Point.map_some]
-      congr <;> exact e.apply_symm_apply _
   refine ⟨W.pointCoeffBaseChange_injective τ, ?_⟩
   simp only [pointCoeffBaseChange, AddMonoidHom.coe_comp, AddEquiv.coe_toAddMonoidHom]
-  exact (W⁄L).pointCoeffEquiv.surjective.comp <| (AddEquiv.cast _).surjective.comp <|
-    hmap.comp W.pointCoeffEquiv.symm.surjective
+  exact (W⁄L).pointCoeffEquiv.surjective.comp <|
+    (W.pointBaseChange_surjective L hτ.2).comp W.pointCoeffEquiv.symm.surjective
 
 variable {τ} in
 /-- **Along a bijective embedding of separable closures, `E(Kˢ)[m] → E(Lˢ)[m]` is bijective.** -/

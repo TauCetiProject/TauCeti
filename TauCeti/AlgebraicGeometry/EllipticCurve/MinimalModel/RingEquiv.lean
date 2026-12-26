@@ -30,6 +30,9 @@ numbers.
   `WeierstrassCurve.hasMultiplicativeReduction_map_ringEquiv_iff` and
   `WeierstrassCurve.hasAdditiveReduction_map_ringEquiv_iff`: so do good, multiplicative and
   additive reduction.
+* `WeierstrassCurve.hasMultiplicativeReduction_minimal_congr`: two presentations of the same
+  valuation ring, such as `ℤ_[p]` and `𝒪[ℚ_[p]]`, give the same notion of multiplicative reduction
+  for an elliptic curve.
 * `WeierstrassCurve.reduction_map_ringEquiv`: so does the reduction.
 
 ## References
@@ -114,6 +117,25 @@ theorem reduction_map_ringEquiv (W : WeierstrassCurve K) [IsMinimal R W]
   refine congrArg _ (RingHom.ext fun x ↦ ?_)
   obtain ⟨r, rfl⟩ := residue_surjective x
   simp [RingHom.algebraMap_toAlgebra]
+
+omit hσ in
+/-- **The chosen minimal equations over two presentations of the same valuation ring have
+multiplicative reduction together.** If `R` and `R'` are discrete valuation rings with the same
+fraction field `K` and `e : R ≃+* R'` is compatible with their maps to `K`, then the minimal
+equations over `R` and over `R'` of an elliptic curve over `K` have multiplicative reduction
+together. For instance `R` and `R'` can be `ℤ_[p]` and the valuation ring `𝒪[ℚ_[p]]`. The analogue
+for good reduction is `WeierstrassCurve.hasGoodReduction_minimal_congr`. -/
+theorem hasMultiplicativeReduction_minimal_congr [Algebra R' K] [IsFractionRing R' K]
+    (he : ∀ r, algebraMap R' K (e r) = algebraMap R K r) (W : WeierstrassCurve K) [W.IsElliptic] :
+    (W.minimal R).HasMultiplicativeReduction R ↔ (W.minimal R').HasMultiplicativeReduction R' := by
+  have hσ (r : R) : RingEquiv.refl K (algebraMap R K r) = algebraMap R' K (e r) := (he r).symm
+  have hmap : (W.minimal R).map (RingEquiv.refl K : K →+* K) = W.minimal R := map_id _
+  obtain ⟨C, hC⟩ := W.exists_smul_eq_minimal R
+  obtain ⟨C', hC'⟩ := W.exists_smul_eq_minimal R'
+  have : IsMinimal R' (W.minimal R) := hmap ▸ IsMinimal.map_ringEquiv e hσ (W.minimal R)
+  rw [← hasMultiplicativeReduction_map_ringEquiv_iff e hσ, hmap]
+  exact (hasMultiplicativeReduction_iff_of_isMinimal_smul R' (C' * C⁻¹)
+    (by rw [mul_smul, ← hC, inv_smul_smul, hC'])).symm
 
 end WeierstrassCurve
 
