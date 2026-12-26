@@ -45,6 +45,9 @@ This is the analogue, for complexes of modules over a commutative ring, of
 
 ## Main results
 
+* `HomologicalComplex.homologyπ_moduleCatQuotSMulTop_eq_zero_iff`: the class in the homology of
+  `K / r K` of a cycle that is the reduction of `w` vanishes iff `w` is a boundary plus a multiple
+  of `r`.
 * `HomologicalComplex.moduleCatQuotSMulTopShortComplex_shortExact`: it is short exact when the
   terms of `K` have no `r₂`-torsion.
 * `HomologicalComplex.shortExact_smul_id_extendRestrictScalarsAdj_mk_unit_app`: when `r` acts
@@ -135,6 +138,19 @@ lemma exists_moduleCatToQuotSMulTop_eq_iCycles {n : ι} (m : ι)
     ((K.moduleCatQuotSMulTop r).iCycles n z)
   refine ⟨w, hw, moduleCatToQuotSMulTop_f_apply_eq_zero_iff.1 ?_⟩
   rw [← moduleCatQuotSMulTop_d_moduleCatToQuotSMulTop_f_apply, hw, moduleCat_d_iCycles_apply]
+
+/-- If the cycle `z` of `K / r K` is the reduction of `w`, then the homology class of `z` vanishes
+iff `w` is congruent to a boundary modulo `r`: `r • b = w - d a` for some `a` and `b`. -/
+lemma homologyπ_moduleCatQuotSMulTop_eq_zero_iff {m n : ι} (hm : c.prev n = m) {w : K.X n}
+    {z : (K.moduleCatQuotSMulTop r).cycles n}
+    (hw : (K.moduleCatToQuotSMulTop r).f n w = (K.moduleCatQuotSMulTop r).iCycles n z) :
+    (K.moduleCatQuotSMulTop r).homologyπ n z = 0 ↔
+      ∃ (a : K.X m) (b : K.X n), r • b = w - K.d m n a := by
+  rw [moduleCat_homologyπ_eq_zero_iff_exists_d_eq _ hm,
+    (K.moduleCatToQuotSMulTop_f_surjective r m).exists]
+  refine exists_congr fun a ↦ ?_
+  rw [moduleCatQuotSMulTop_d_moduleCatToQuotSMulTop_f_apply, ← hw, eq_comm,
+    moduleCatToQuotSMulTop_f_apply_eq_iff]
 
 section Desc
 

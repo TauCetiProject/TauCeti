@@ -1,0 +1,81 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Homology.HomotopyCategory.MappingCone
+import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone.Basic
+public import TauCeti.Algebra.Homology.ModuleCat.Basic
+import TauCeti.Algebra.Homology.ModuleCat.HomotopyCofiber
+
+/-!
+# Scalars killing the cohomology of a mapping cone of modules
+
+Let `φ : C ⟶ D` be a map of `ℤ`-graded cochain complexes of `R`-modules. A cocycle of degree `m`
+of the mapping cone of `φ` is a cocycle `z` of `C` of degree `m + 1` together with an element `w`
+of `Dᵐ` such that `φ z = d w`, up to the sign of `z`. This file expresses in terms of such pairs
+that a scalar kills the cohomology of the mapping cone.
+
+This is used in `TauCeti.Algebra.Homology.ModuleCat.Decalage.MappingCone` to show that principal
+décalage turns certain maps with annihilated mapping cone into quasi-isomorphisms (cf.
+K. Česnavičius, T. Koshikawa, *The `A_inf`-cohomology in the semistable case*, Compositio Math.
+155 (2019), arXiv:1710.06145, Lemma 3.18).
+
+## Main results
+
+* `CochainComplex.forall_smul_homology_mappingCone_eq_zero_iff`: a scalar `r` kills
+  `Hᵐ(mappingCone φ)` exactly when for all pairs `(z, w)` with `d z = 0` and `φ z = d w` there are
+  `c` and `v` with `d c = r • z` and `φ c = r • w + d v`.
+-/
+
+public section
+
+open CategoryTheory HomologicalComplex
+
+namespace CochainComplex
+
+universe v u
+
+variable {R : Type u} [CommRing R] {C D : CochainComplex (ModuleCat.{v} R) ℤ}
+
+/-- A scalar `r` kills the degree-`m` cohomology of the mapping cone of `φ : C ⟶ D` exactly when,
+for every cocycle `z` of `C` of degree `m + 1` whose image is the coboundary `d w`, there are `c`
+with `d c = r • z` and `v` with `φ c = r • w + d v`. -/
+lemma forall_smul_homology_mappingCone_eq_zero_iff (φ : C ⟶ D) (r : R) {l m n : ℤ}
+    (hlm : l + 1 = m) (hmn : m + 1 = n) :
+    (∀ x : (mappingCone φ).homology m, r • x = 0) ↔
+      ∀ (z : C.X n) (w : D.X m), C.d n (n + 1) z = 0 → φ.f n z = D.d m n w →
+        ∃ (c : C.X m) (v : D.X l), C.d m n c = r • z ∧ φ.f m c = r • w + D.d l m v := by
+  have hl : (ComplexShape.up ℤ).prev m = l := by simp [← hlm]
+  have hn : (ComplexShape.up ℤ).next m = n := by simp [hmn]
+  rw [forall_smul_homology_eq_zero_iff _ hl hn]
+  refine ⟨fun h z w hz hw ↦ ?_, fun h x hx ↦ ?_⟩
+  · obtain ⟨y, hy⟩ := h ((mappingCone.inl φ).v n m (by lia) (-z) + (mappingCone.inr φ).f m w)
+      (mappingCone.ext_apply φ n _ rfl
+        (by simp [mappingCone.d_fst_v_apply φ _ _ _ hmn rfl, hz])
+        (by simp [mappingCone.d_snd_v_apply φ _ _ hmn, hw]))
+    have h₁ := congrArg ((mappingCone.fst φ).val.v m n hmn) hy
+    have h₂ := congrArg ((mappingCone.snd φ).v m m (add_zero m)) hy
+    simp only [mappingCone.d_fst_v_apply φ _ _ _ hlm hmn, map_smul, map_add,
+      mappingCone.inl_v_fst_v_apply, mappingCone.inr_f_fst_v_apply, ModuleCat.hom_zero,
+      LinearMap.zero_apply, add_zero, smul_neg, neg_inj] at h₁
+    simp only [mappingCone.d_snd_v_apply φ _ _ hlm, map_smul, map_add,
+      mappingCone.inl_v_snd_v_apply, mappingCone.inr_f_snd_v_apply, ModuleCat.hom_zero,
+      LinearMap.zero_apply, zero_add] at h₂
+    exact ⟨(mappingCone.fst φ).val.v l m hlm y, -(mappingCone.snd φ).v l l (add_zero l) y,
+      h₁, by rw [map_neg, eq_add_neg_iff_add_eq, h₂]⟩
+  · have h₁ := congrArg ((mappingCone.fst φ).val.v n (n + 1) rfl) hx
+    have h₂ := congrArg ((mappingCone.snd φ).v n n (add_zero n)) hx
+    rw [mappingCone.d_fst_v_apply φ _ _ _ hmn rfl, map_zero, neg_eq_zero] at h₁
+    rw [mappingCone.d_snd_v_apply φ _ _ hmn, map_zero] at h₂
+    obtain ⟨c, v, hc, hv⟩ := h (-(mappingCone.fst φ).val.v m n hmn x)
+      ((mappingCone.snd φ).v m m (add_zero m) x) (by rw [map_neg, h₁, neg_zero])
+      (by rw [map_neg, neg_eq_iff_add_eq_zero, h₂])
+    exact ⟨(mappingCone.inl φ).v m l (by lia) c + (mappingCone.inr φ).f l (-v),
+      mappingCone.ext_apply φ m n hmn
+        (by simp [mappingCone.d_fst_v_apply φ _ _ _ hlm hmn, hc])
+        (by simp [mappingCone.d_snd_v_apply φ _ _ hlm, hv])⟩
+
+end CochainComplex
