@@ -129,11 +129,11 @@ private theorem divModBasis_repr_smul (hh : IsProfile h) (hp : p ≠ 1) (d : ℕ
     (x : (ℕ →₀ ℕ) × {c : ℕ →₀ ℕ // ∀ s, c s < p ^ h (s + 1)})
     (hx : ¬ ((fun s ↦ p ^ h (s + 1)) • x.1 + x.2.val).degree <
       ((fun s ↦ p ^ h (s + 1)) • d + c.val).degree) :
-    (divModBasis R p h hp).repr (profileSubalgebraBasis R p hh hp c •
+    (divModBasis R p h hp).repr (profileSubalgebraBasis R p hh c •
       gradedDualBasis R p hp ((fun s ↦ p ^ h (s + 1)) • d)) x = Finsupp.single (d, c) 1 x := by
   classical
   rw [divModBasis_repr, Subalgebra.smul_def, smul_eq_mul, MulMemClass.coe_mul,
-    coe_profileSubalgebraBasis, coe_gradedDualBasis, coe_gradedDualBasis,
+    coe_profileSubalgebraBasis, coe_gradedDualBasis,
     ofConv_dualMonomial_mul_dualMonomial_prod (by rw [add_comm]; exact not_lt.mp hx),
     add_comm c.val]
   rcases eq_or_ne x (d, c) with rfl | hxd
@@ -143,9 +143,9 @@ private theorem divModBasis_repr_smul (hh : IsProfile h) (hp : p ≠ 1) (d : ℕ
 
 variable (R p) in
 /-- Milnor's basis of the subalgebra of `h`, as a basis of the opposite subalgebra. -/
-private noncomputable def profileSubalgebraOpBasis (hh : IsProfile h) (hp : p ≠ 1) :
+private noncomputable def profileSubalgebraOpBasis (hh : IsProfile h) :
     Module.Basis {c : ℕ →₀ ℕ // ∀ s, c s < p ^ h (s + 1)} R (profileSubalgebra R p hh).op :=
-  (profileSubalgebraBasis R p hh hp).map (profileSubalgebra R p hh).linearEquivOp
+  (profileSubalgebraBasis R p hh).map (profileSubalgebra R p hh).linearEquivOp
 
 /-- The leading term of `P(q • d) * P(c)`, where `q` is the function `s ↦ p ^ h s` and `cₛ < qₛ`. -/
 private theorem divModBasis_repr_op_smul (hh : IsProfile h) (hp : p ≠ 1) (d : ℕ →₀ ℕ)
@@ -153,15 +153,15 @@ private theorem divModBasis_repr_op_smul (hh : IsProfile h) (hp : p ≠ 1) (d : 
     (x : (ℕ →₀ ℕ) × {c : ℕ →₀ ℕ // ∀ s, c s < p ^ h (s + 1)})
     (hx : ¬ ((fun s ↦ p ^ h (s + 1)) • x.1 + x.2.val).degree <
       ((fun s ↦ p ^ h (s + 1)) • d + c.val).degree) :
-    (divModBasis R p h hp).repr (profileSubalgebraOpBasis R p hh hp c •
+    (divModBasis R p h hp).repr (profileSubalgebraOpBasis R p hh c •
       gradedDualBasis R p hp ((fun s ↦ p ^ h (s + 1)) • d)) x = Finsupp.single (d, c) 1 x := by
   classical
-  have hsmul : profileSubalgebraOpBasis R p hh hp c •
+  have hsmul : profileSubalgebraOpBasis R p hh c •
       gradedDualBasis R p hp ((fun s ↦ p ^ h (s + 1)) • d) =
-        gradedDualBasis R p hp ((fun s ↦ p ^ h (s + 1)) • d) * gradedDualBasis R p hp c := by
+        gradedDualBasis R p hp ((fun s ↦ p ^ h (s + 1)) • d) * profileSubalgebraBasis R p hh c := by
     rw [profileSubalgebraOpBasis, Module.Basis.map_apply, Subalgebra.smul_def,
-      Subalgebra.linearEquivOp_apply_coe, op_smul_eq_mul, coe_profileSubalgebraBasis]
-  rw [divModBasis_repr, hsmul, MulMemClass.coe_mul, coe_gradedDualBasis, coe_gradedDualBasis,
+      Subalgebra.linearEquivOp_apply_coe, op_smul_eq_mul]
+  rw [divModBasis_repr, hsmul, MulMemClass.coe_mul, coe_gradedDualBasis, coe_profileSubalgebraBasis,
     ofConv_dualMonomial_mul_dualMonomial_prod (not_lt.mp hx)]
   rcases eq_or_ne x (d, c) with rfl | hxd
   · rw [ite_eq_left rfl, cast_prod_choose_smul d c.property, Finsupp.single_eq_same]
@@ -174,7 +174,7 @@ divisible by `p ^ h s` form a basis of the graded dual as a left module over the
 `h`. -/
 noncomputable def gradedDualLeftBasis (hh : IsProfile h) (hp : p ≠ 1) :
     Module.Basis (ℕ →₀ ℕ) (profileSubalgebra R p hh) (gradedDual R p) :=
-  (profileSubalgebraBasis R p hh hp).ofSMulTowerOfTriangular (divModBasis R p h hp)
+  (profileSubalgebraBasis R p hh).ofSMulTowerOfTriangular (divModBasis R p h hp)
     (fun d ↦ gradedDualBasis R p hp ((fun s ↦ p ^ h (s + 1)) • d))
     (fun x ↦ ((fun s ↦ p ^ h (s + 1)) • x.1 + x.2.val).degree) (divModBasis_repr_smul hh hp)
 
@@ -191,7 +191,7 @@ divisible by `p ^ h s` form a basis of the graded dual as a right module over th
 `h`. -/
 noncomputable def gradedDualRightBasis (hh : IsProfile h) (hp : p ≠ 1) :
     Module.Basis (ℕ →₀ ℕ) (profileSubalgebra R p hh).op (gradedDual R p) :=
-  (profileSubalgebraOpBasis R p hh hp).ofSMulTowerOfTriangular (divModBasis R p h hp)
+  (profileSubalgebraOpBasis R p hh).ofSMulTowerOfTriangular (divModBasis R p h hp)
     (fun d ↦ gradedDualBasis R p hp ((fun s ↦ p ^ h (s + 1)) • d))
     (fun x ↦ ((fun s ↦ p ^ h (s + 1)) • x.1 + x.2.val).degree) (divModBasis_repr_op_smul hh hp)
 

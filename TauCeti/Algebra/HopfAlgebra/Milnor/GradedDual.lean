@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.HopfAlgebra.Milnor.FiniteChain
-import Mathlib.Algebra.Algebra.Subalgebra.Directed
 import TauCeti.Data.Finsupp.Choose
 import TauCeti.Data.Finsupp.Interval
 import TauCeti.LinearAlgebra.Basis.Basic
@@ -48,6 +47,8 @@ subalgebras, whose union is the graded dual.
   Milnor's product formula.
 * `TauCeti.MilnorHopfAlgebra.mem_profileSubalgebra_iff_forall_prod`: membership in the subalgebra of
   a profile function, in terms of the values on the monomials.
+* `TauCeti.MilnorHopfAlgebra.moduleFree_profileSubalgebra`: the subalgebra of a profile function is a
+  free `R`-module.
 * `TauCeti.MilnorHopfAlgebra.iSup_chainSubalgebra`: the chain is exhaustive.
 * `TauCeti.MilnorHopfAlgebra.finrank_chainSubalgebra`: the member of index `N` has rank
   `p ^ N.choose 2`.
@@ -111,6 +112,19 @@ theorem convolutionDual_ext {φ ψ : ConvolutionDual R (MilnorHopfAlgebra R p)}
   refine ((MvPolynomial.basisMonomials ℕ R).map (mvPolynomialEquiv R p).toLinearEquiv).ext
     fun c ↦ ?_
   simpa [mvPolynomialEquiv_monomial] using h c
+
+/-- The coordinates in a basis which consists of functionals dual to monomials are the values on
+these monomials. -/
+private theorem repr_eq_ofConv {ι M : Type*} [AddCommMonoid M] [Module R M]
+    (b : Module.Basis ι R M) (f : M →ₗ[R] ConvolutionDual R (MilnorHopfAlgebra R p))
+    {e : ι → ℕ →₀ ℕ} (he : Function.Injective e) (hf : ∀ i, f (b i) = dualMonomial R p (e i))
+    (x : M) (i : ι) : b.repr x i = (f x).ofConv ((e i).prod fun s k ↦ xi (s + 1) ^ k) := by
+  classical
+  have h : b.coord i = LinearMap.applyₗ
+      ((e i).prod fun s k ↦ (xi (s + 1) : MilnorHopfAlgebra R p) ^ k) ∘ₗ
+        (WithConv.linearEquiv R _).toLinearMap ∘ₗ f := b.ext fun j ↦ by
+    simp [hf, Finsupp.single_apply, he.eq_iff, eq_comm]
+  exact LinearMap.congr_fun h x
 
 variable [ExpChar R p]
 
@@ -285,9 +299,7 @@ theorem gradedDual_eq_iSup : gradedDual R p =
 /-- The members of the graded dual are the functionals vanishing on some ideal of the chain. -/
 theorem mem_gradedDual_iff {φ : ConvolutionDual R (MilnorHopfAlgebra R p)} :
     φ ∈ gradedDual R p ↔ ∃ N, ∀ x ∈ chainHopfIdeal R p N, φ.ofConv x = 0 := by
-  rw [gradedDual, ← SetLike.mem_coe, Subalgebra.coe_iSup_of_directed
-    (dualAnnihilatorSubalgebra_chainHopfIdeal_monotone R p).directed_le, Set.mem_iUnion]
-  simp
+  rw [gradedDual, mem_iSup_dualAnnihilatorSubalgebra_chainHopfIdeal_iff_exists_forall_mem]
 
 /-- The functionals dual to the monomials lie in the graded dual. -/
 theorem dualMonomial_mem_gradedDual (hp : p ≠ 1) (c : ℕ →₀ ℕ) :
@@ -298,10 +310,11 @@ theorem dualMonomial_mem_gradedDual (hp : p ≠ 1) (c : ℕ →₀ ℕ) :
   rintro rfl
   exact absurd hd (by simp)
 
-/-- A functional which vanishes on the ideal of index `N` is a combination of the functionals dual
-to the finitely many monomials outside the ideal. -/
-private theorem mem_span_range_dualMonomial {φ : ConvolutionDual R (MilnorHopfAlgebra R p)}
-    (hφ : φ ∈ gradedDual R p) : φ ∈ Submodule.span R (Set.range (dualMonomial R p)) := by
+/-- A functional in the graded dual is a combination of the functionals dual to the finitely many
+monomials on which it does not vanish. -/
+private theorem mem_span_image_dualMonomial {φ : ConvolutionDual R (MilnorHopfAlgebra R p)}
+    (hφ : φ ∈ gradedDual R p) : φ ∈ Submodule.span R
+      (dualMonomial R p '' {c | φ.ofConv (c.prod fun s k ↦ xi (s + 1) ^ k) ≠ 0}) := by
   obtain ⟨N, hN⟩ := mem_gradedDual_iff.mp hφ
   have hbox (c : ℕ →₀ ℕ) := Finsupp.forall_lt_iff_mem_finsupp_range (s := range N)
     (n := fun s ↦ p ^ (N - (s + 1))) (fun s hs ↦ by
@@ -317,37 +330,35 @@ private theorem mem_span_range_dualMonomial {φ : ConvolutionDual R (MilnorHopfA
     · rw [← hbox] at hd
       push Not at hd
       exact hN _ (prod_xi_pow_mem_chainHopfIdeal_iff.mpr hd)
-  rw [h]
-  exact sum_mem fun c _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨c, rfl⟩)
+  refine SetLike.mem_coe.mp (Set.mem_of_eq_of_mem h (SetLike.mem_coe.mpr ?_))
+  refine sum_mem fun c _ ↦ ?_
+  by_cases hc : φ.ofConv (c.prod fun s k ↦ xi (s + 1) ^ k) = 0
+  · rw [hc, zero_smul]
+    exact zero_mem _
+  · exact Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_image_of_mem _ hc))
 
 variable (R p) in
 /-- **Milnor's basis of the graded dual**: the functionals dual to the monomials. -/
 noncomputable def gradedDualBasis (hp : p ≠ 1) : Module.Basis (ℕ →₀ ℕ) R (gradedDual R p) :=
-  (Module.Basis.span (linearIndependent_dualMonomial R p)).map <| .ofEq _
-    (Subalgebra.toSubmodule (gradedDual R p)) <| le_antisymm
+  .ofSpanEq (U := Subalgebra.toSubmodule (gradedDual R p)) (linearIndependent_dualMonomial R p) <|
+    le_antisymm
       (Submodule.span_le.mpr <| Set.range_subset_iff.mpr (dualMonomial_mem_gradedDual hp))
-      fun _ ↦ mem_span_range_dualMonomial
+      fun _ hφ ↦ Submodule.span_mono (Set.image_subset_range _ _) (mem_span_image_dualMonomial hφ)
 
 @[simp]
 theorem coe_gradedDualBasis (hp : p ≠ 1) (c : ℕ →₀ ℕ) :
     (gradedDualBasis R p hp c : ConvolutionDual R (MilnorHopfAlgebra R p)) =
-      dualMonomial R p c := by
-  rw [gradedDualBasis, Module.Basis.map_apply, LinearEquiv.coe_ofEq_apply,
-    Module.Basis.coe_span_apply]
+      dualMonomial R p c :=
+  Module.Basis.coe_ofSpanEq ..
 
 /-- The coordinates of a functional in Milnor's basis are its values on the monomials. -/
 @[simp]
 theorem gradedDualBasis_repr (hp : p ≠ 1) (φ : gradedDual R p) (c : ℕ →₀ ℕ) :
     (gradedDualBasis R p hp).repr φ c =
       (φ : ConvolutionDual R (MilnorHopfAlgebra R p)).ofConv
-        (c.prod fun s k ↦ xi (s + 1) ^ k) := by
-  classical
-  let f : gradedDual R p →ₗ[R] R := LinearMap.applyₗ
-    (c.prod fun s k ↦ (xi (s + 1) : MilnorHopfAlgebra R p) ^ k) ∘ₗ
-      (WithConv.linearEquiv R _).toLinearMap ∘ₗ (gradedDual R p).val.toLinearMap
-  have h : (gradedDualBasis R p hp).coord c = f := (gradedDualBasis R p hp).ext fun d ↦ by
-    simp [f, Finsupp.single_apply, eq_comm]
-  exact LinearMap.congr_fun h φ
+        (c.prod fun s k ↦ xi (s + 1) ^ k) :=
+  repr_eq_ofConv _ (gradedDual R p).val.toLinearMap Function.injective_id
+    (fun _ ↦ coe_gradedDualBasis ..) φ c
 
 /-! ### The subalgebras attached to profile functions -/
 
@@ -372,56 +383,69 @@ some `ξₛ` has exponent at least `p ^ h s`. -/
 theorem mem_profileSubalgebra_iff_forall_prod {φ : gradedDual R p} :
     φ ∈ profileSubalgebra R p hh ↔ ∀ c : ℕ →₀ ℕ, (∃ s, p ^ h (s + 1) ≤ c s) →
       (φ : ConvolutionDual R (MilnorHopfAlgebra R p)).ofConv
-        (c.prod fun s k ↦ xi (s + 1) ^ k) = 0 := by
-  rw [mem_profileSubalgebra_iff]
-  refine ⟨fun H c hc ↦ H _ ((prod_xi_pow_mem_profileHopfIdeal_iff hh).mpr hc), fun H x hx ↦ ?_⟩
-  rw [mem_profileHopfIdeal_iff] at hx
-  rw [← (mvPolynomialEquiv R p).apply_symm_apply x,
-    ← MvPolynomial.support_sum_monomial_coeff ((mvPolynomialEquiv R p).symm x), map_sum, map_sum]
-  refine sum_eq_zero fun c hc ↦ ?_
-  rw [mvPolynomialEquiv_monomial, map_smul, H c, smul_zero]
-  by_contra! hbox
-  exact MvPolynomial.mem_support_iff.mp hc (hx c hbox)
+        (c.prod fun s k ↦ xi (s + 1) ^ k) = 0 :=
+  (mem_profileSubalgebra_iff hh).trans (forall_mem_profileHopfIdeal_eq_zero_iff hh _)
 
-private theorem span_range_gradedDualBasis_eq (hp : p ≠ 1) :
+/-- The functionals dual to the monomials in which each `ξₛ` has exponent less than `p ^ h s` lie in
+the graded dual. For `p = 1` the only such monomial is `1`. -/
+private theorem dualMonomial_mem_gradedDual_of_forall_lt {c : ℕ →₀ ℕ}
+    (hc : ∀ s, c s < p ^ h (s + 1)) : dualMonomial R p c ∈ gradedDual R p := by
+  rcases eq_or_ne p 1 with rfl | hp
+  · obtain rfl : c = 0 := Finsupp.ext fun s ↦ by simpa using hc s
+    rw [dualMonomial_zero]
+    exact one_mem _
+  · exact dualMonomial_mem_gradedDual hp c
+
+private theorem span_range_dualMonomial_eq :
     Submodule.span R (Set.range fun c : {c : ℕ →₀ ℕ // ∀ s, c s < p ^ h (s + 1)} ↦
-      gradedDualBasis R p hp c) = Subalgebra.toSubmodule (profileSubalgebra R p hh) := by
-  ext φ
-  rw [Set.range_comp', Subtype.range_coe_subtype,
-    Module.Basis.mem_span_image_iff_repr_eq_zero, Subalgebra.mem_toSubmodule,
-    mem_profileSubalgebra_iff_forall_prod]
-  simp
+      dualMonomial R p c) =
+        Subalgebra.toSubmodule ((profileSubalgebra R p hh).map (gradedDual R p).val) := by
+  refine le_antisymm (Submodule.span_le.mpr (Set.range_subset_iff.mpr fun c ↦ ?_)) ?_
+  · refine ⟨⟨_, dualMonomial_mem_gradedDual_of_forall_lt c.property⟩,
+      (mem_profileSubalgebra_iff_forall_prod hh).mpr fun d ⟨s, hs⟩ ↦ ?_, rfl⟩
+    rw [ofConv_dualMonomial_prod, ite_eq_right]
+    rintro rfl
+    exact (c.property s).not_ge hs
+  · rintro _ ⟨φ, hφ, rfl⟩
+    refine Submodule.span_mono ?_ (mem_span_image_dualMonomial φ.property)
+    rintro _ ⟨c, hc, rfl⟩
+    refine ⟨⟨c, ?_⟩, rfl⟩
+    by_contra! hbox
+    exact hc ((mem_profileSubalgebra_iff_forall_prod hh).mp hφ c hbox)
 
 variable (R p) in
 /-- **Milnor's basis of the subalgebra of a profile function** `h`: the functionals dual to the
 monomials in which each `ξₛ` has exponent less than `p ^ h s`. -/
-noncomputable def profileSubalgebraBasis (hp : p ≠ 1) :
+noncomputable def profileSubalgebraBasis :
     Module.Basis {c : ℕ →₀ ℕ // ∀ s, c s < p ^ h (s + 1)} R (profileSubalgebra R p hh) :=
-  (Module.Basis.span ((gradedDualBasis R p hp).linearIndependent.comp _
-    Subtype.val_injective)).map <| .ofEq _ _ (span_range_gradedDualBasis_eq hh hp)
+  let b : Module.Basis _ R ((profileSubalgebra R p hh).map (gradedDual R p).val) :=
+    .ofSpanEq ((linearIndependent_dualMonomial R p).comp _ Subtype.val_injective)
+      (span_range_dualMonomial_eq hh)
+  b.map ((profileSubalgebra R p hh).equivMapOfInjective _ Subtype.val_injective).symm.toLinearEquiv
 
 @[simp]
-theorem coe_profileSubalgebraBasis (hp : p ≠ 1)
-    (c : {c : ℕ →₀ ℕ // ∀ s, c s < p ^ h (s + 1)}) :
-    (profileSubalgebraBasis R p hh hp c : gradedDual R p) = gradedDualBasis R p hp c := by
-  rw [profileSubalgebraBasis, Module.Basis.map_apply, LinearEquiv.coe_ofEq_apply,
-    Module.Basis.coe_span_apply, Function.comp_apply]
+theorem coe_profileSubalgebraBasis (c : {c : ℕ →₀ ℕ // ∀ s, c s < p ^ h (s + 1)}) :
+    ((profileSubalgebraBasis R p hh c : gradedDual R p) :
+      ConvolutionDual R (MilnorHopfAlgebra R p)) = dualMonomial R p c := by
+  rw [profileSubalgebraBasis, Module.Basis.map_apply, AlgEquiv.toLinearEquiv_apply,
+    ← Subalgebra.coe_val, ← Subalgebra.coe_equivMapOfInjective_apply _ _ Subtype.val_injective,
+    AlgEquiv.apply_symm_apply]
+  exact Module.Basis.coe_ofSpanEq ..
 
 /-- The coordinates of an element of the subalgebra of `h` in Milnor's basis are its values on the
 monomials in which each `ξₛ` has exponent less than `p ^ h s`. -/
 @[simp]
-theorem profileSubalgebraBasis_repr (hp : p ≠ 1) (φ : profileSubalgebra R p hh)
+theorem profileSubalgebraBasis_repr (φ : profileSubalgebra R p hh)
     (c : {c : ℕ →₀ ℕ // ∀ s, c s < p ^ h (s + 1)}) :
-    (profileSubalgebraBasis R p hh hp).repr φ c =
+    (profileSubalgebraBasis R p hh).repr φ c =
       ((φ : gradedDual R p) : ConvolutionDual R (MilnorHopfAlgebra R p)).ofConv
-        (c.val.prod fun s k ↦ xi (s + 1) ^ k) := by
-  classical
-  have H : (profileSubalgebraBasis R p hh hp).coord c =
-      (gradedDualBasis R p hp).coord c ∘ₗ (profileSubalgebra R p hh).val.toLinearMap :=
-    (profileSubalgebraBasis R p hh hp).ext fun d ↦ by
-      simp [Finsupp.single_apply, Subtype.ext_iff, -gradedDualBasis_repr]
-  rw [← gradedDualBasis_repr hp]
-  exact LinearMap.congr_fun H φ
+        (c.val.prod fun s k ↦ xi (s + 1) ^ k) :=
+  repr_eq_ofConv _ ((gradedDual R p).val.comp (profileSubalgebra R p hh).val).toLinearMap
+    Subtype.val_injective (coe_profileSubalgebraBasis hh) φ c
+
+/-- The subalgebra of a profile function is a free `R`-module. -/
+instance moduleFree_profileSubalgebra : Module.Free R (profileSubalgebra R p hh) :=
+  .of_basis (profileSubalgebraBasis R p hh)
 
 /-- If `p = 1`, then the subalgebra of every profile function is the whole graded dual. -/
 theorem profileSubalgebra_one_eq_top [ExpChar R 1] : profileSubalgebra R 1 hh = ⊤ := by
@@ -499,10 +523,7 @@ theorem coe_chainSubalgebraEquiv_symm {N : ℕ}
 /-- The subalgebra `chainSubalgebra R p N` is free over `R`, of rank `p ^ N.choose 2`
 (`TauCeti.MilnorHopfAlgebra.finrank_chainSubalgebra`). -/
 instance moduleFree_chainSubalgebra (N : ℕ) : Module.Free R (chainSubalgebra R p N) :=
-  have := Module.Free.of_equiv (WithConv.linearEquiv R
-    (Module.Dual R (MilnorHopfAlgebra R p ⧸ (chainHopfIdeal R p N).toIdeal))).symm
-  .of_equiv (((chainHopfIdeal R p N).toIdeal.dualQuotEquivDualAnnihilatorSubalgebra R).trans
-    (chainSubalgebraEquiv R p N).symm).toLinearEquiv
+  chainSubalgebra_eq_profileSubalgebra (R := R) (p := p) N ▸ moduleFree_profileSubalgebra _
 
 /-- The subalgebra `chainSubalgebra R p N` is a finite `R`-module. -/
 instance moduleFinite_chainSubalgebra (N : ℕ) : Module.Finite R (chainSubalgebra R p N) :=

@@ -243,6 +243,17 @@ theorem dualAnnihilatorSubalgebra_chainHopfIdeal_eq_bot_of_le_one {N : ℕ} (hN 
   rw [finrank_dualAnnihilatorSubalgebra_chainHopfIdeal, Nat.choose_eq_zero_of_lt (by omega),
     pow_zero]
 
+/-- The members of the union of the dual chain are the functionals vanishing on some ideal of the
+chain. -/
+theorem mem_iSup_dualAnnihilatorSubalgebra_chainHopfIdeal_iff_exists_forall_mem
+    {φ : ConvolutionDual R (MilnorHopfAlgebra R p)} :
+    φ ∈ ⨆ N, ((chainHopfIdeal R p N).toIdeal.restrictScalars R).dualAnnihilatorSubalgebra ↔
+      ∃ N, ∀ x ∈ chainHopfIdeal R p N, φ.ofConv x = 0 := by
+  rw [← SetLike.mem_coe, Subalgebra.coe_iSup_of_directed
+    (dualAnnihilatorSubalgebra_chainHopfIdeal_monotone R p).directed_le, Set.mem_iUnion]
+  simp only [SetLike.mem_coe, Submodule.mem_dualAnnihilatorSubalgebra,
+    Submodule.restrictScalars_mem, HopfIdeal.mem_toIdeal]
+
 /-- **The union of the dual chain is the graded dual**: for `p ≠ 1`, a functional on the Milnor Hopf
 algebra vanishes on some ideal of the chain exactly when it vanishes on all monomials in the `ξₙ` of
 large degree, where `ξₙ` has degree `p ^ n - 1`. -/
@@ -252,10 +263,7 @@ theorem mem_iSup_dualAnnihilatorSubalgebra_chainHopfIdeal_iff (hp : p ≠ 1)
       ∃ d, ∀ c : ℕ →₀ ℕ, d ≤ c.weight (fun s ↦ p ^ (s + 1) - 1) →
         φ.ofConv (c.prod fun s k ↦ xi (s + 1) ^ k) = 0 := by
   have hp : 1 < p := lt_of_le_of_ne (expChar_pos R p) hp.symm
-  rw [← SetLike.mem_coe, Subalgebra.coe_iSup_of_directed
-    (dualAnnihilatorSubalgebra_chainHopfIdeal_monotone R p).directed_le, Set.mem_iUnion]
-  simp only [SetLike.mem_coe, Submodule.mem_dualAnnihilatorSubalgebra,
-    Submodule.restrictScalars_mem, HopfIdeal.mem_toIdeal]
+  rw [mem_iSup_dualAnnihilatorSubalgebra_chainHopfIdeal_iff_exists_forall_mem]
   constructor
   · rintro ⟨N, hN⟩
     -- Only finitely many monomials lie in the box of index `N`; the others are in the ideal.
@@ -268,14 +276,10 @@ theorem mem_iSup_dualAnnihilatorSubalgebra_chainHopfIdeal_iff (hp : p ≠ 1)
     by_contra! hbox
     exact absurd (hd (Set.mem_image_of_mem _ hbox)) (by omega)
   · rintro ⟨d, hd⟩
-    refine ⟨d, fun x hx ↦ ?_⟩
-    rw [mem_chainHopfIdeal_iff] at hx
-    -- Expand `x` in monomials: those which occur lie outside the box of index `d`.
-    rw [← (mvPolynomialEquiv R p).apply_symm_apply x,
-      ← MvPolynomial.support_sum_monomial_coeff ((mvPolynomialEquiv R p).symm x), map_sum, map_sum]
-    refine sum_eq_zero fun c hc ↦ ?_
-    rw [mvPolynomialEquiv_monomial, map_smul, hd c (le_weight_of_not_forall_lt hp fun hbox ↦
-      MvPolynomial.mem_support_iff.mp hc (hx c hbox)), smul_zero]
+    refine ⟨d, ?_⟩
+    rw [chainHopfIdeal_eq_profileHopfIdeal, forall_mem_profileHopfIdeal_eq_zero_iff]
+    -- The monomials in the ideal lie outside the box of index `d`.
+    exact fun c hc ↦ hd c (le_weight_of_not_forall_lt hp (by simpa using hc))
 
 end MilnorHopfAlgebra
 

@@ -135,7 +135,7 @@ theorem exists_pointwise_smul_add_eq (hs : ∀ i, s i ≠ 0) (α : σ →₀ ℕ
     ∃ μ ν : σ →₀ ℕ, (∀ i, ν i < s i) ∧ s • μ + ν = α :=
   ⟨((pointwiseSMulAddEquiv hs).symm α).1, ((pointwiseSMulAddEquiv hs).symm α).2,
     ((pointwiseSMulAddEquiv hs).symm α).2.property,
-    by rw [← pointwiseSMulAddEquiv_apply, Equiv.apply_symm_apply]⟩
+    by rw [← pointwiseSMulAddEquiv_apply hs, Equiv.apply_symm_apply]⟩
 
 end PointwiseSMul
 
