@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.Finiteness
 public import Mathlib.GroupTheory.IndexNormal
+import Mathlib.GroupTheory.GroupAction.Blocks
 import Mathlib.GroupTheory.GroupAction.Quotient
 import TauCeti.Algebra.GroupAction.PermutationRepresentation
 import TauCeti.GroupTheory.Finiteness
@@ -21,7 +22,8 @@ set of positive integers, such as those of index at most `n` (`Subgroup.finite_s
 A subgroup `H` of index `n ≠ 0` is the stabilizer of the coset `H` for the action of `G` on the
 `n` cosets of `H`, so it is the preimage of a point stabilizer of `Equiv.Perm (Fin n)` under a
 homomorphism `G →* Equiv.Perm (Fin n)`; a finitely generated group has only finitely many such
-homomorphisms (`IsMulFG.finite_monoidHom`).
+homomorphisms (`IsMulFG.finite_monoidHom`). In any group, only finitely many subgroups
+contain a given subgroup of finite index (`Subgroup.finite_Ici`).
 
 The second half bounds the index of a normal core read through a homomorphism. If `H ≤ K` has
 finite index `d`, its normal core `C` is the kernel of the action of `K` on the `d` cosets of `H`,
@@ -40,6 +42,7 @@ subgroups whose regular finite covers carry the overgroups' extra symmetries.
 
 ## Main results
 
+* `Subgroup.finite_Ici`: only finitely many subgroups contain a given subgroup of finite index.
 * `Subgroup.finite_setOf_index_eq`: a finitely generated group has finitely many subgroups of each
   index `n ≠ 0`.
 * `Subgroup.finite_setOf_index_mem`: a finitely generated group has finitely many subgroups whose
@@ -61,6 +64,18 @@ public section
 open Nat
 
 namespace Subgroup
+
+/-- Only finitely many subgroups contain a given subgroup of finite index. -/
+@[to_additive /-- Only finitely many additive subgroups contain a given additive subgroup of finite
+index. -/]
+theorem finite_Ici {G : Type*} [Group G] (H : Subgroup G) [H.FiniteIndex] :
+    (Set.Ici H).Finite := by
+  -- The subgroups that contain `H` correspond to the blocks of the finite set `G ⧸ H` that contain
+  -- the coset `H`.
+  have : Finite (Set.Ici (MulAction.stabilizer G ((1 : G) : G ⧸ H))) :=
+    .of_equiv _ (MulAction.block_stabilizerOrderIso G ((1 : G) : G ⧸ H)).toEquiv
+  rw [MulAction.stabilizer_quotient] at this
+  exact Set.toFinite _
 
 section Finiteness
 

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicTopology.FundamentalGroupoid.FundamentalGroup
 public import TauCeti.Topology.Homotopy.HomotopyGroup.BasepointChange
+public import TauCeti.Topology.Homotopy.HomotopyGroup.LoopSpace
 import TauCeti.AlgebraicTopology.FundamentalGroup.BasepointChange
 import TauCeti.Topology.Homotopy.HomotopyGroup.Basic
 
@@ -59,6 +60,8 @@ monodromy action `IsCoveringMap.fundamentalGroupMulAction` a left action.
   representation**.
 * `TauCeti.map_fundamentalGroup_smul`: a based continuous map is equivariant for the actions on
   source and target, along the homomorphism it induces on fundamental groups.
+* `TauCeti.homotopyGroupTransport_congrEquiv`, `HomotopyGroup.congrEquiv_smul`: transport and the
+  action commute with reindexing the cube directions.
 * `ContinuousMap.mapOfEq_smul_map_eq_self`: for a map out of a product, loop classes through the
   first factor act trivially on homotopy classes through the second.
 * `Path.homotopyGroupEquivOfPath_smul`: change of base point along a path is equivariant for
@@ -315,6 +318,35 @@ theorem map_fundamentalGroup_smul (F : C(X, Y)) (γ : FundamentalGroup X x)
   rw [fundamentalGroup_smul_def, fundamentalGroup_smul_def,
     map_homotopyGroupTransportQuotient]
   rfl
+
+/-- Transport of homotopy classes along a path commutes with reindexing the cube directions. -/
+@[simp]
+theorem homotopyGroupTransport_congrEquiv {M : Type*} [Fintype M] (e : M ≃ N) (γ : Path x x')
+    (a : HomotopyGroup M X x) :
+    homotopyGroupTransport γ (HomotopyGroup.congrEquiv e a) =
+      HomotopyGroup.congrEquiv e (homotopyGroupTransport γ a) := by
+  induction a using Quotient.inductionOn with | _ f =>
+  rw [HomotopyGroup.congrEquiv_mk, homotopyGroupTransport_mk, homotopyGroupTransport_mk,
+    HomotopyGroup.congrEquiv_mk]
+  -- Reindexing the collar homotopy of `f` gives a homotopy along `γ` from the reindexed loop.
+  let H := GenLoop.collarHomotopyAlong γ f
+  refine (Quotient.sound (GenLoop.HomotopyAlong.homotopic_transport
+    { toFun q := H.toHomotopy (q.1, fun i ↦ q.2 (e i))
+      continuous_toFun := by fun_prop
+      map_zero_left z := H.map_zero_left _
+      map_one_left z := H.map_one_left _
+      map_boundary t z hz := H.map_boundary t _ ?_ })).symm
+  obtain ⟨i, hi⟩ := hz
+  exact ⟨e.symm i, by simpa using hi⟩
+
+/-- The action of the fundamental group commutes with reindexing the cube directions. -/
+@[simp]
+theorem _root_.HomotopyGroup.congrEquiv_smul {M : Type*} [Fintype M] (e : M ≃ N)
+    (γ : FundamentalGroup X x) (a : HomotopyGroup M X x) :
+    HomotopyGroup.congrEquiv e (γ • a) = γ • HomotopyGroup.congrEquiv e a := by
+  obtain ⟨p, hp⟩ := Path.Homotopic.Quotient.mk_surjective γ.toPath
+  rw [fundamentalGroup_smul_eq_transport hp.symm, fundamentalGroup_smul_eq_transport hp.symm,
+    homotopyGroupTransport_congrEquiv]
 
 /-- **Loops through one factor act trivially on spheres through the other.** Let
 `F : X × Y → Z` be continuous, with restrictions `f = F(·, y)` and `g = F(x, ·)`, and let

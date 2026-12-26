@@ -10,6 +10,7 @@ import Mathlib.Topology.Algebra.Polynomial
 import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Analysis.OrthogonalPolynomials.ChristoffelDarboux
 import TauCeti.Analysis.OrthogonalPolynomials.System
+import TauCeti.Order.Interval.Set.Subdivision
 
 /-!
 # Interlacing of the zeros of consecutive orthogonal polynomials
@@ -89,9 +90,8 @@ theorem zeros_interlace (n : ℕ) (i : Fin n) :
     · exact intermediate_value_Ioo hlt.le hcont ⟨by linarith, by linarith⟩
     · exact intermediate_value_Ioo' hlt.le hcont ⟨by linarith, by linarith⟩
   choose r hr hr0 using hroot
-  have hr_mono : StrictMono r := fun a b hab => (hr a).2.trans_le
-    ((hy.monotone (Fin.le_def.2 (by simp only [Fin.val_succ, Fin.val_castSucc]; omega))).trans
-      (hr b).1.le)
+  have hr_mono : StrictMono r := fun a b hab =>
+    hy.monotone.lt_of_lt_succ_of_castSucc_lt hab (hr a).2 (hr b).1
   -- the `r i` are `n` distinct zeros of `p_n`, so they are its zeros in increasing order
   have hrange : Set.range r = Set.range (zeros μ n) := by
     refine Set.eq_of_subset_of_ncard_le (fun x ⟨i, hi⟩ => ?_) ?_ (Set.finite_range _)

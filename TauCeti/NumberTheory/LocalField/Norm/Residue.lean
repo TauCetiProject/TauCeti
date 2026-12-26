@@ -32,7 +32,6 @@ open ValuativeRel IsLocalRing TauCeti
 variable {K L : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K] [Field L] [ValuativeRel L] [TopologicalSpace L]
   [IsNonarchimedeanLocalField L] [Algebra K L] [ValuativeExtension K L]
-  [FiniteDimensional K L]
 
 namespace TauCeti
 
@@ -62,11 +61,8 @@ theorem exists_norm_eq_of_norm_sub_mem_of_unitFiltration_le {n : ℕ} (hn : 0 < 
       linear_combination hcancel
     rw [heq]
     exact neg_mem (Ideal.mul_mem_right _ _ hw)
-  have hcN : Units.map (Subring.subtype 𝒪[K]) c ∈ normGroup K L := by
-    apply mem_normGroup_iff.mpr
-    have hwunit : IsUnit w := isUnit_norm_integerRing_iff.mp hc
-    refine ⟨Units.map (Subring.subtype 𝒪[L]) hwunit.unit, ?_⟩
-    simp [c]
+  have hcN : Units.map (Subring.subtype 𝒪[K]) c ∈ normGroup K L :=
+    mem_normGroup_of_norm_eq (x := (w : L)) (by simp [c])
   have hbN := (normGroup K L).mul_mem (hU hr) hcN
   have hrc : r * c = b := by simp [r]
   rw [← map_mul, hrc] at hbN

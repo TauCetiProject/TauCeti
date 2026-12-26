@@ -253,18 +253,18 @@ theorem IsTwoUniformlyConvex.isTwoUniformlySmooth_strongDual (h : IsTwoUniformly
     linarith
   have hsub (x : E) : ‖f - g‖ ^ 2 / 1 ≤
       2 * ‖f‖ ^ 2 + 2 * (‖g‖ ^ 2 / c) - (2 * re ((f + g) x) - 1 * ‖x‖ ^ 2) :=
-    StrongDual.sq_norm_div_le_of_forall one_pos fun y ↦ by linarith [core x y]
+    StrongDual.sq_norm_div_le_of_forall fun y ↦ by linarith [core x y]
   have hadd : ‖f + g‖ ^ 2 / 1 ≤ 2 * ‖f‖ ^ 2 + 2 * (‖g‖ ^ 2 / c) - ‖f - g‖ ^ 2 / 1 :=
-    StrongDual.sq_norm_div_le_of_forall one_pos fun x ↦ by linarith [hsub x]
+    StrongDual.sq_norm_div_le_of_forall fun x ↦ by linarith [hsub x]
   rw [div_one, div_one] at hadd
   rw [inv_mul_eq_div]
   linarith
 
 variable (𝕜) in
-/-- The dual of a two-uniformly smooth space with constant `0 < c` is two-uniformly convex with
+/-- The dual of a two-uniformly smooth space with constant `c` is two-uniformly convex with
 constant `c⁻¹`. -/
-theorem IsTwoUniformlySmooth.isTwoUniformlyConvex_strongDual (h : IsTwoUniformlySmooth E c)
-    (hc : 0 < c) : IsTwoUniformlyConvex (StrongDual 𝕜 E) c⁻¹ := by
+theorem IsTwoUniformlySmooth.isTwoUniformlyConvex_strongDual (h : IsTwoUniformlySmooth E c) :
+    IsTwoUniformlyConvex (StrongDual 𝕜 E) c⁻¹ := by
   intro f g
   -- The inequality between the two suprema defining `‖f‖ ^ 2` and `‖g‖ ^ 2 / c`.
   have core (x y : E) : 2 * re (f x) - 1 * ‖x‖ ^ 2 + (2 * re (g y) - c * ‖y‖ ^ 2) ≤
@@ -275,9 +275,9 @@ theorem IsTwoUniformlySmooth.isTwoUniformlyConvex_strongDual (h : IsTwoUniformly
     rw [div_one] at h₁ h₂
     linarith [h x y]
   have hf (y : E) : ‖f‖ ^ 2 / 1 ≤ (‖f + g‖ ^ 2 + ‖f - g‖ ^ 2) / 2 - (2 * re (g y) - c * ‖y‖ ^ 2) :=
-    StrongDual.sq_norm_div_le_of_forall one_pos fun x ↦ by linarith [core x y]
+    StrongDual.sq_norm_div_le_of_forall fun x ↦ by linarith [core x y]
   have hg : ‖g‖ ^ 2 / c ≤ (‖f + g‖ ^ 2 + ‖f - g‖ ^ 2) / 2 - ‖f‖ ^ 2 / 1 :=
-    StrongDual.sq_norm_div_le_of_forall hc fun y ↦ by linarith [hf y]
+    StrongDual.sq_norm_div_le_of_forall fun y ↦ by linarith [hf y]
   rw [div_one] at hg
   rw [inv_mul_eq_div]
   linarith
@@ -288,8 +288,8 @@ constant `c`. -/
 theorem isTwoUniformlySmooth_strongDual_iff (hc : 0 < c) :
     IsTwoUniformlySmooth (StrongDual 𝕜 E) c⁻¹ ↔ IsTwoUniformlyConvex E c := by
   refine ⟨fun h x y ↦ ?_, fun h ↦ h.isTwoUniformlySmooth_strongDual 𝕜 hc⟩
-  obtain ⟨f, hf⟩ := exists_le_two_mul_re_apply_sub (𝕜 := 𝕜) x one_pos
-  obtain ⟨g, hg⟩ := exists_le_two_mul_re_apply_sub (𝕜 := 𝕜) y hc
+  obtain ⟨f, hf⟩ := exists_le_two_mul_re_apply_sub (𝕜 := 𝕜) x 1
+  obtain ⟨g, hg⟩ := exists_le_two_mul_re_apply_sub (𝕜 := 𝕜) y c
   have h₁ := StrongDual.two_mul_re_apply_le (f + g) (x + y) one_pos
   have h₂ := StrongDual.two_mul_re_apply_le (f - g) (x - y) one_pos
   have hre := re_apply_add_add_re_apply_sub f g x y
@@ -303,9 +303,9 @@ two-uniformly convex with constant `c⁻¹` exactly when `E` is two-uniformly sm
 constant `c`. -/
 theorem isTwoUniformlyConvex_strongDual_iff (hc : 0 < c) :
     IsTwoUniformlyConvex (StrongDual 𝕜 E) c⁻¹ ↔ IsTwoUniformlySmooth E c := by
-  refine ⟨fun h x y ↦ ?_, fun h ↦ h.isTwoUniformlyConvex_strongDual 𝕜 hc⟩
-  obtain ⟨F, hF⟩ := exists_le_two_mul_re_apply_sub (𝕜 := 𝕜) (x + y) one_pos
-  obtain ⟨G, hG⟩ := exists_le_two_mul_re_apply_sub (𝕜 := 𝕜) (x - y) one_pos
+  refine ⟨fun h x y ↦ ?_, fun h ↦ h.isTwoUniformlyConvex_strongDual 𝕜⟩
+  obtain ⟨F, hF⟩ := exists_le_two_mul_re_apply_sub (𝕜 := 𝕜) (x + y) 1
+  obtain ⟨G, hG⟩ := exists_le_two_mul_re_apply_sub (𝕜 := 𝕜) (x - y) 1
   -- Write `F = f + g` and `G = f - g`.
   have hfg := h ((2⁻¹ : 𝕜) • (F + G)) ((2⁻¹ : 𝕜) • (F - G))
   have h₁ := StrongDual.two_mul_re_apply_le ((2⁻¹ : 𝕜) • (F + G)) x one_pos

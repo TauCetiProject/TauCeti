@@ -169,6 +169,26 @@ theorem pointsMulEquiv_apply (f : WithConv (MonoidAlgebra R G →ₐ[R] A)) :
     pointsMulEquiv (R := R) (A := A) (G := G) f = charOfPoint f.ofConv :=
   rfl
 
+/-- The character read off from the unit of the convolution group of points is trivial. -/
+@[simp]
+theorem charOfPoint_convOne :
+    charOfPoint (1 : WithConv (MonoidAlgebra R G →ₐ[R] A)).ofConv = 1 := by
+  rw [← pointsMulEquiv_apply, map_one]
+
+/-- Reading off characters turns the convolution inverse of a point into the pointwise inverse of
+its character. -/
+@[simp]
+theorem charOfPoint_convInv (f : WithConv (MonoidAlgebra R G →ₐ[R] A)) :
+    charOfPoint f⁻¹.ofConv = (charOfPoint f.ofConv)⁻¹ := by
+  simp only [← pointsMulEquiv_apply, map_inv]
+
+/-- Reading off characters turns the convolution powers of a point into the pointwise powers of its
+character. -/
+@[simp]
+theorem charOfPoint_convPow (f : WithConv (MonoidAlgebra R G →ₐ[R] A)) (n : ℕ) :
+    charOfPoint (f ^ n).ofConv = charOfPoint f.ofConv ^ n := by
+  simp only [← pointsMulEquiv_apply, map_pow]
+
 /-- The multiplicative point equivalence is natural in the value algebra. -/
 theorem pointsMulEquiv_mapValue (φ : A →ₐ[R] B)
     (f : WithConv (MonoidAlgebra R G →ₐ[R] A)) :

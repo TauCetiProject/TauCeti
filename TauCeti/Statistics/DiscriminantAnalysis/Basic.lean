@@ -16,7 +16,7 @@ public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 `p` on `true` and class-conditional measures `Q`. When the class measures are probabilities,
 `map_fst_classModel` gives the feature marginal against which to integrate a posterior
 probability of `true`, and `classModel_prod_true` gives the mass that integral must match on
-each measurable feature set.
+each measurable feature set; `classModel_prod_false` gives the mass labelled `false`.
 
 The construction uses `MeasureTheory.Measure.map` to attach labels before mixing the measures.
 -/
@@ -92,5 +92,17 @@ theorem classModel_prod_true (p : unitInterval) (Q : Bool → Measure X) (A : Se
   rw [classModel_apply]
   simp only [Set.mk_preimage_prod_left htrue,
     Set.mk_preimage_prod_left_eq_empty hfalse, measure_empty, mul_zero, add_zero]
+
+/-- In `classModel p Q`, the mass of the features in `A` labelled `false` is `1 - p` times
+the mass of `A` under `Q false`, even when `A` is not measurable. -/
+@[simp]
+theorem classModel_prod_false (p : unitInterval) (Q : Bool → Measure X) (A : Set X) :
+    classModel p Q (A ×ˢ ({false} : Set Bool)) =
+      (unitInterval.toNNReal (unitInterval.symm p) : ℝ≥0∞) * Q false A := by
+  have htrue : true ∉ ({false} : Set Bool) := by simp
+  have hfalse : false ∈ ({false} : Set Bool) := Set.mem_singleton _
+  rw [classModel_apply]
+  simp only [Set.mk_preimage_prod_left hfalse,
+    Set.mk_preimage_prod_left_eq_empty htrue, measure_empty, mul_zero, zero_add]
 
 end TauCeti.Statistics.DiscriminantAnalysis

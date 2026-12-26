@@ -8,6 +8,7 @@ module
 public import TauCeti.SecondOrderArithmetic.Syntax.Semantics
 import TauCeti.ModelTheory.Semantics
 import TauCeti.Data.Fin.VecNotation
+import Mathlib.Data.Fin.Tuple.Reflection
 
 /-!
 # The language `L₂` of second-order arithmetic
@@ -24,9 +25,13 @@ linking `L2.Structure` to standard arithmetic operations (paralleling Mathlib's
   `TauCeti.SecondOrderArithmetic.L2`: the signature `{0, 1, +, ·, <}` of arithmetic.
 * `TauCeti.SecondOrderArithmetic.L2.ltFormula`, `L2.leFormula`, `L2.allLtN`, `L2.exLtN`: order
   formulas and bounded number quantifiers in second-order `L₂`-formulas.
-* `TauCeti.SecondOrderArithmetic.L2.CompatibleArith` and
-  `TauCeti.SecondOrderArithmetic.L2.instCompatibleArithNat`: compatibility between `L2.Structure`
-  and standard algebraic/order typeclasses, with the `ℕ`-instance scoped to `L2`.
+* `TauCeti.SecondOrderArithmetic.L2.CompatibleArith`,
+  `TauCeti.SecondOrderArithmetic.L2.compatibleArithOfArith`,
+  `TauCeti.SecondOrderArithmetic.L2.compatibleArithOfStructure` (with
+  `L2.compatibleArithOfStructure_toStructure`),
+  and `TauCeti.SecondOrderArithmetic.L2.instCompatibleArithNat`: compatibility between
+  `L2.Structure` and standard algebraic/order typeclasses in both directions, with the
+  `ℕ`-instance scoped to `L2`.
 
 ## References
 
@@ -422,6 +427,39 @@ def compatibleArithOfArith (M : Type w) [Zero M] [One M] [Add M] [Mul M] [LT M] 
   funMap_add _ := rfl
   funMap_mul _ := rfl
   relMap_lt _ := Iff.rfl
+
+/-- Compatibility between an `L2.Structure N` and its induced `Zero`, `One`, `Add`, `Mul`, and `LT`
+operations (`L2.zero`, `L2.one`, `L2.add`, `L2.mul`, `L2.lt`). Not registered as a global instance
+so it cannot create diamonds on `ℕ`; marked `@[expose, instance_reducible]` so downstream modules
+can install it locally and unify it with algebraic/order structures and the ambient
+`L2.Structure N`. -/
+@[expose, instance_reducible]
+def compatibleArithOfStructure {N : Type w} [L2.Structure N] :
+    letI : Zero N := ⟨L2.zero⟩
+    letI : One N := ⟨L2.one⟩
+    letI : Add N := ⟨L2.add⟩
+    letI : Mul N := ⟨L2.mul⟩
+    letI : LT N := ⟨L2.lt⟩
+    CompatibleArith N :=
+  letI : Zero N := ⟨L2.zero⟩
+  letI : One N := ⟨L2.one⟩
+  letI : Add N := ⟨L2.add⟩
+  letI : Mul N := ⟨L2.mul⟩
+  letI : LT N := ⟨L2.lt⟩
+  have eta (x : Fin 2 → N) : x = ![x 0, x 1] := by exact (FinVec.etaExpand_eq x).symm
+  -- The fields hold by definition of the five local `L2` operation instances above.
+  { toStructure := inferInstance
+    funMap_zero := fun x => by rw [Subsingleton.elim x Fin.elim0]; exact L2.zero_def.symm
+    funMap_one := fun x => by rw [Subsingleton.elim x Fin.elim0]; exact L2.one_def.symm
+    funMap_add := fun x => by rw [eta x]; exact (L2.add_def (x 0) (x 1)).symm
+    funMap_mul := fun x => by rw [eta x]; exact (L2.mul_def (x 0) (x 1)).symm
+    relMap_lt := fun x => by rw [eta x]; exact (L2.lt_def (x 0) (x 1)).symm }
+
+/-- The underlying `L2.Structure` of `compatibleArithOfStructure` is the ambient
+`L2.Structure N`. -/
+@[simp] theorem compatibleArithOfStructure_toStructure {N : Type w} [inst : L2.Structure N] :
+    (compatibleArithOfStructure (N := N)).toStructure = inst :=
+  rfl
 
 /-- Canonical `L2.CompatibleArith ℕ` (and `L2.Structure ℕ`) for standard arithmetic on `ℕ`, scoped
 to `L2` so downstream models can attach nonstandard structures on `ℕ` without diamonds. -/

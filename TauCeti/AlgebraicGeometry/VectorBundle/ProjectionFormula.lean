@@ -19,8 +19,9 @@ projection formula identifies, naturally in the sheaf of modules `N` on `X`,
 `E ⊗ f_* N ≅ f_* (f^* E ⊗ N)`.
 
 No hypothesis on `f` is needed. It is the tensor identity
-`CategoryTheory.Adjunction.tensorIdentity` for the adjunction between pullback and direct image and
-the exact pairing of `E` with its dual, and its forward map is the canonical projection morphism.
+`CategoryTheory.Adjunction.tensorIdentityIso` for the adjunction between pullback and direct image
+and the exact pairing of `E` with its dual, and its forward map is the canonical projection
+morphism.
 
 For the closed subscheme `ι : Z ⟶ X` cut out by an ideal sheaf, the case `N = 𝒪_Z` identifies
 `E ⊗ ι_* 𝒪_Z`, the restriction of `E` to `Z` seen on `X`, with the direct image of the pullback
@@ -61,7 +62,7 @@ def pushforwardTensorLeftIso :
     pushforward f ⋙ tensorLeft E.obj ≅
       tensorLeft ((pullback f).obj E).obj ⋙ pushforward f :=
   letI := exactPairingObjDual E
-  (pullbackPushforwardAdjunction f).tensorIdentity E.obj (dual E).obj ≪≫
+  (pullbackPushforwardAdjunction f).tensorIdentityIso E.obj (dual E).obj ≪≫
     eqToIso (congrArg (fun M ↦ tensorLeft M ⋙ pushforward f) (pullback_obj_obj f E).symm)
 
 /-- The finite locally free projection isomorphism has the canonical projection morphism
@@ -74,9 +75,9 @@ theorem pushforwardTensorLeftIso_hom_app (N : X.Modules) :
   let := exactPairingObjDual E
   let adj := pullbackPushforwardAdjunction f
   -- Both maps have the same transpose.
-  have h : (adj.tensorIdentity E.obj (dual E).obj).hom.app N = f.tensorPushforwardHom E.obj N :=
+  have h : (adj.tensorIdentityIso E.obj (dual E).obj).hom.app N = f.tensorPushforwardHom E.obj N :=
     (adj.homEquiv _ _).symm.injective
-      ((adj.homEquiv_symm_tensorIdentity_hom_app E.obj (dual E).obj N).trans
+      ((adj.homEquiv_symm_tensorIdentityIso_hom_app E.obj (dual E).obj N).trans
         (f.homEquiv_symm_tensorPushforwardHom E.obj N).symm)
   rw [pushforwardTensorLeftIso, Iso.trans_hom, NatTrans.comp_app, h, eqToIso.hom, eqToHom_app]
 

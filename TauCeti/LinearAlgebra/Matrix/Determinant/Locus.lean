@@ -42,14 +42,19 @@ vanish, so the truncation cannot see the leading unit of the determinant.
 ## Main definitions
 
 * `Matrix.detLocus n π N`: the `n × n` matrices whose determinant is associated to `π ^ N`.
+* `Matrix.detLocusZeroEquiv n π`: the determinant locus for `N = 0` is `GL n B`.
 * `Matrix.detLocusStabilizer n π N`: the pairs `(A, γ)` with `A` in the determinant locus and
   `γ ∈ GL n B` fixing `A` under right multiplication.
+* `Matrix.detLocusStabilizerEquiv n π N`: such pairs as pairs of matrices, the second of which has
+  invertible determinant.
 
 ## Main results
 
 * `Matrix.mem_detLocus_iff`: `A ∈ detLocus n π N` exactly when `A.det = u * π ^ N` for a unit `u`.
 * `Matrix.mul_mem_detLocus`, `Matrix.mul_mem_detLocus_iff_of_isUnit_det`: the locus is
   multiplicative in `N`, and stable under multiplication by invertible matrices on either side.
+* `Matrix.isUnit_det_of_mul_mem_detLocus`: if `π` is a nonzerodivisor and `A` and `A * G` lie in
+  the locus for the same `N`, then `G` has invertible determinant.
 * `Matrix.isUnit_map_of_mem_detLocus`: a matrix in the locus becomes invertible where `π` does.
 * `Matrix.map_mem_detLocus`: a ring homomorphism maps the locus for `π` into the locus for its
   image.
@@ -60,6 +65,8 @@ vanish, so the truncation cannot see the leading unit of the determinant.
   `1` modulo `π ^ (h - N)`.
 * `Matrix.map_mem_detLocus_iff`, `Matrix.image_map_detLocus`: membership in the locus is
   detected modulo `π ^ h`, and the locus surjects onto the locus modulo `π ^ h`.
+* `Matrix.exists_mul_eq_iff_exists_map_mul_eq`: divisibility on the left by a matrix in the locus
+  is detected modulo `π ^ h`, already for `h ≥ N`.
 * `Matrix.range_mulVecLin_eq_of_map_eq`: the column span of a matrix in the locus depends only
   on the matrix modulo `π ^ h`.
 
@@ -101,6 +108,26 @@ theorem detLocus_zero : detLocus n π 0 = {A | IsUnit A.det} := by
   ext A
   simp [mem_detLocus_iff_associated, Associated.comm, associated_one_iff_isUnit]
 
+variable (n π) in
+/-- The determinant locus for `N = 0` is the general linear group. -/
+noncomputable def detLocusZeroEquiv : detLocus n π 0 ≃ GL n B where
+  toFun A := GeneralLinearGroup.mk'' A.val (by simpa using A.property)
+  invFun g := ⟨g.val, by simp⟩
+  left_inv A := by ext; simp
+  right_inv g := by ext; simp
+
+/-- `detLocusZeroEquiv` does not change the matrix. -/
+@[simp]
+theorem coe_detLocusZeroEquiv_apply (A : detLocus n π 0) :
+    (detLocusZeroEquiv n π A : Matrix n n B) = A.val :=
+  (rfl)
+
+/-- The inverse of `detLocusZeroEquiv` does not change the matrix. -/
+@[simp]
+theorem coe_detLocusZeroEquiv_symm_apply (g : GL n B) :
+    ((detLocusZeroEquiv n π).symm g).val = g :=
+  (rfl)
+
 /-- The determinant locus is multiplicative: a product of matrices in the loci for `N` and `M`
 lies in the locus for `N + M`. -/
 theorem mul_mem_detLocus (hA : A ∈ detLocus n π N) (hA' : A' ∈ detLocus n π M) :
@@ -132,6 +159,16 @@ theorem coe_mul_mem_detLocus_iff (g : GL n B) :
     (g : Matrix n n B) * A ∈ detLocus n π N ↔ A ∈ detLocus n π N :=
   mul_mem_detLocus_iff_of_isUnit_det_left (isUnit_det_of_invertible _)
 
+/-- If `π` is a nonzerodivisor and `A` and `A * G` lie in the same determinant locus, then `G` has
+invertible determinant. -/
+theorem isUnit_det_of_mul_mem_detLocus {G : Matrix n n B} (hπ : π ∈ nonZeroDivisors B)
+    (hA : A ∈ detLocus n π N) (hAG : A * G ∈ detLocus n π N) : IsUnit G.det := by
+  obtain ⟨u, hu⟩ := mem_detLocus_iff.mp hA
+  obtain ⟨v, hv⟩ := mem_detLocus_iff.mp hAG
+  have h : u * G.det = v := (mul_cancel_left_mem_nonZeroDivisors (pow_mem hπ N)).mp <| by
+    rw [← mul_assoc, mul_comm _ (u : B), ← hu, ← det_mul, hv, mul_comm]
+  exact isUnit_of_mul_isUnit_right (h ▸ v.isUnit)
+
 /-- A ring homomorphism maps the determinant locus for `π` into the determinant locus for the
 image of `π`. -/
 theorem map_mem_detLocus (f : B →+* C) (hA : A ∈ detLocus n π N) :
@@ -159,6 +196,34 @@ theorem mem_detLocusStabilizer_iff {q : Matrix n n B × GL n B} :
     q ∈ detLocusStabilizer n π N ↔
       q.1 ∈ detLocus n π N ∧ q.1 * (q.2 : Matrix n n B) = q.1 :=
   Iff.rfl
+
+variable (n) in
+/-- The elements `(A, γ)` of the stabilizer over the determinant locus are the pairs of matrices
+with `A` in the determinant locus, `A * γ = A` and `γ` of invertible determinant. -/
+noncomputable def detLocusStabilizerEquiv (π : B) (N : ℕ) :
+    detLocusStabilizer n π N ≃ {q : Matrix n n B × Matrix n n B //
+      q.1 ∈ detLocus n π N ∧ q.1 * q.2 = q.1 ∧ IsUnit q.2.det} where
+  toFun q := ⟨(q.val.1, q.val.2), (mem_detLocusStabilizer_iff.mp q.property).1,
+    (mem_detLocusStabilizer_iff.mp q.property).2, isUnit_det_of_invertible _⟩
+  invFun q := ⟨(q.val.1, GeneralLinearGroup.mk'' q.val.2 q.property.2.2),
+    mem_detLocusStabilizer_iff.mpr ⟨q.property.1, by simpa using q.property.2.1⟩⟩
+  left_inv q := by ext <;> simp
+  right_inv q := by ext <;> simp
+
+/-- `detLocusStabilizerEquiv` sends `(A, γ)` to the matrix `A` and the matrix of `γ`. -/
+@[simp]
+theorem coe_detLocusStabilizerEquiv_apply (q : detLocusStabilizer n π N) :
+    (detLocusStabilizerEquiv n π N q).val = (q.val.1, (q.val.2 : Matrix n n B)) :=
+  (rfl)
+
+/-- The inverse of `detLocusStabilizerEquiv` turns the second matrix of a pair into an element of
+`GL n B`. -/
+@[simp]
+theorem coe_detLocusStabilizerEquiv_symm_apply (q : {q : Matrix n n B × Matrix n n B //
+      q.1 ∈ detLocus n π N ∧ q.1 * q.2 = q.1 ∧ IsUnit q.2.det}) :
+    ((detLocusStabilizerEquiv n π N).symm q).val =
+      (q.val.1, GeneralLinearGroup.mk'' q.val.2 q.property.2.2) :=
+  (rfl)
 
 /-- A ring homomorphism maps the stabilizer over the determinant locus for `π` into the one for the
 image of `π`. -/
@@ -205,6 +270,23 @@ theorem exists_add_pow_smul_eq_mul (hπ : π ∈ Ring.jacobson B) (hNh : N < h)
   have hAD : A * D = π ^ N • C := by rw [← mul_assoc, mul_smul_adjugate_eq hu, smul_one_mul]
   simp [mul_add, hAD, smul_smul, pow_sub_mul_pow π hNh.le]
 
+/-- **Left divisibility by a matrix of the determinant locus is detected modulo `π ^ h`.** If
+`A ∈ detLocus n π N` with `N ≤ h`, and `f : B → C` is surjective with kernel inside `(π ^ h)`, then
+`A` divides `X` on the left exactly when this holds after applying `f`. -/
+theorem exists_mul_eq_iff_exists_map_mul_eq {m : Type*} {f : B →+* C}
+    (hf : Function.Surjective f) (hker : RingHom.ker f ≤ span {π ^ h}) (hNh : N ≤ h)
+    (hA : A ∈ detLocus n π N) {X : Matrix n m B} :
+    (∃ G, A * G = X) ↔ ∃ G, A.map f * G = X.map f := by
+  refine ⟨fun ⟨G, hG⟩ ↦ ⟨G.map f, by rw [← Matrix.map_mul, hG]⟩, fun ⟨G, hG⟩ ↦ ?_⟩
+  obtain ⟨G, rfl⟩ := map_surjective hf G
+  obtain ⟨u, hu⟩ := mem_detLocus_iff.mp hA
+  rw [← Matrix.map_mul] at hG
+  -- `X` is `A * G + π ^ h • C`, and `A` divides `π ^ N`.
+  obtain ⟨C, rfl⟩ := exists_eq_add_smul_of_map_eq hker hG.symm
+  refine ⟨G + (↑u⁻¹ : B) • A.adjugate * (π ^ (h - N) • C), ?_⟩
+  rw [Matrix.mul_add, ← Matrix.mul_assoc, mul_smul_adjugate_eq hu, smul_mul, Matrix.one_mul,
+    smul_smul, ← pow_add, Nat.add_sub_cancel' hNh]
+
 /-- For `π` in the Jacobson radical and `N < h`, a matrix congruent modulo `π ^ h` to a matrix of
 the determinant locus `V_N` lies in `V_N`. -/
 theorem add_pow_smul_mem_detLocus (hπ : π ∈ Ring.jacobson B) (hNh : N < h)
@@ -248,8 +330,7 @@ theorem range_mulVecLin_eq_of_map_eq {f : B →+* C} (hker : RingHom.ker f ≤ s
     (hπ : π ∈ Ring.jacobson B) (hNh : N < h) (hA : A ∈ detLocus n π N)
     (hAA' : A'.map f = A.map f) :
     LinearMap.range A'.mulVecLin = LinearMap.range A.mulVecLin := by
-  obtain ⟨C, rfl⟩ := map_mk_eq_map_mk_iff.mp <| ext fun i j ↦ Ideal.Quotient.eq.mpr <|
-    hker <| (RingHom.sub_mem_ker_iff f).mpr (congr_fun₂ hAA' i j)
+  obtain ⟨C, rfl⟩ := exists_eq_add_smul_of_map_eq hker hAA'
   exact range_mulVecLin_add_pow_smul hπ hNh hA C
 
 end Matrix

@@ -22,9 +22,9 @@ For comodules `M` and `N` over a Hopf algebra, with `M` finite projective,
 On algebra-valued points its action is `f ↦ g_N ∘ f ∘ g_M⁻¹`. In particular, taking
 `N = M` gives the conjugation representation on endomorphisms, used to construct
 representations with prescribed normal kernels. For a commutative Hopf algebra, the fixed
-vectors are exactly the comodule morphisms. Postcomposition by a comodule morphism
-is colinear on these Hom spaces. Surjectivity on its invariant vectors lifts the identity
-to an equivariant section, connecting exactness of invariants with splitting.
+vectors are exactly the comodule morphisms. Postcomposition and precomposition by a comodule
+morphism are colinear on these Hom spaces. Surjectivity of postcomposition on invariant vectors
+lifts the identity to an equivariant section, connecting exactness of invariants with splitting.
 
 The order `M* ⊗ N` is part of this construction. Over a noncommutative Hopf algebra,
 swapping it to `N ⊗ M*` need not be colinear, and the identity endomorphism need not be
@@ -230,6 +230,51 @@ theorem Hom.linearHomPostcomp_comp (f : Hom R H N P) (g : Hom R H P P') :
   simp only [Hom.linearHomPostcomp_apply, Hom.comp_apply, Hom.comp_toLinearMap,
     LinearMap.comp_assoc]
 
+section Precomp
+
+variable {M' : Type*} [AddCommMonoid M'] [Module R M'] [Comodule R H M']
+  [Module.Finite R M'] [Module.Projective R M']
+
+/-- Precomposition with a morphism `i : M → M'` of finite projective comodules is a morphism of
+linear Hom comodules `Hom_R(M', N) → Hom_R(M, N)`. -/
+def Hom.linearHomPrecomp (i : Hom R H M M') : Hom R H (M' →ₗ[R] N) (M →ₗ[R] N) :=
+  transportHom (dualTensorHomEquiv R M' N) (dualTensorHomEquiv R M N)
+    (Hom.tensorMap i.dualMap (Hom.id R H N))
+
+/-- The underlying map on linear Hom spaces is ordinary precomposition. -/
+@[simp]
+theorem Hom.linearHomPrecomp_toLinearMap (i : Hom R H M M') :
+    (i.linearHomPrecomp (N := N)).toLinearMap = LinearMap.lcomp R N i.toLinearMap := by
+  rw [Hom.linearHomPrecomp, transportHom_toLinearMap, ← LinearMap.comp_assoc,
+    LinearEquiv.comp_toLinearMap_symm_eq]
+  simpa [LinearMap.rTensor_def] using dualTensorHom_comp_rTensor_dualMap (P := N) i.toLinearMap
+
+/-- The precomposition morphism acts by ordinary composition. -/
+@[simp]
+theorem Hom.linearHomPrecomp_apply (i : Hom R H M M') (q : M' →ₗ[R] N) :
+    i.linearHomPrecomp q = q ∘ₗ i.toLinearMap := by
+  rw [← Hom.coe_toLinearMap, Hom.linearHomPrecomp_toLinearMap, LinearMap.lcomp_apply']
+
+/-- Precomposition with the identity is the identity on the linear Hom comodule. -/
+-- The rule applies before the subterms are simplified: categorical simplification rewrites the
+-- inner `Hom.id`.
+@[simp↓]
+theorem Hom.linearHomPrecomp_id :
+    (Hom.id R H M).linearHomPrecomp (N := N) = Hom.id R H (M →ₗ[R] N) := by
+  ext q m
+  simp only [Hom.linearHomPrecomp_apply, Hom.id_toLinearMap, LinearMap.comp_id, Hom.id_apply]
+
+/-- Precomposition on linear Hom comodules reverses composition. -/
+@[simp]
+theorem Hom.linearHomPrecomp_comp {M'' : Type*} [AddCommMonoid M''] [Module R M'']
+    [Comodule R H M''] [Module.Finite R M''] [Module.Projective R M'']
+    (j : Hom R H M' M'') (i : Hom R H M M') :
+    (j.comp i).linearHomPrecomp (N := N) = i.linearHomPrecomp.comp j.linearHomPrecomp := by
+  ext q m
+  simp only [Hom.linearHomPrecomp_apply, Hom.comp_apply, Hom.comp_toLinearMap,
+    LinearMap.comp_assoc]
+
+end Precomp
 end Hom
 
 section Fixed
