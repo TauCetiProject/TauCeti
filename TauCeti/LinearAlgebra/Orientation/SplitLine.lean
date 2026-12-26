@@ -23,7 +23,7 @@ signs `Orientation.linearMapSign` of isomorphisms onto a product `K × Q` with a
   comes out in front, `(v, w) ↦ (e₁ v, (e₂ v, w))`, with the sign of `e`
   (`Orientation.linearMapSign_fst_comp_prod_prodMap_id`). On `F × E` it has to move past `F`:
   `(w, v) ↦ (e₁ v, (w, e₂ v))` has `(-1) ^ dim F` times the sign of `e`
-  (`Orientation.linearMapSign_snd_comp_prod_id_prodMap`).
+  (`Orientation.linearMapSign_fst_comp_prod_id_prodMap`).
 * **A line split off before a second isomorphism.** For isomorphisms `A = (A₁, A₂) : P → K × R` and
   `B : K × R → Q`, the map `(μ, v) ↦ (A₁ v, B (μ, A₂ v))` has minus the product of the signs of `A`
   and `B`, since the two lines `K` are exchanged
@@ -66,21 +66,6 @@ theorem basis_orientation_eq_shortExactLeft_ker_iff_linearMapSign_mul_pos {l : E
     (fun _ ↦ rfl) hG hk hc oE oF hmap b, hu]
   simp
 
-omit [FiniteDimensional K E] [FiniteDimensional K F] [FiniteDimensional K Q] in
-/-- **The sign of a composite, with recast index types.** The sign is multiplicative under
-composition (`Orientation.linearMapSign_comp`) also when the three orientations are indexed by
-`Fin m`, `Fin n` and `Fin c` with `m = n = c` only propositionally, and are recast to match. -/
-theorem linearMapSign_reindex_finCongr_comp (o : Orientation K E (Fin m))
-    (o' : Orientation K F (Fin n)) (o'' : Orientation K Q (Fin c)) (hF : finrank K F = n)
-    (hm : m = c) (hn : n = m) (hc : c = n) {L : E →ₗ[K] F} {L' : F →ₗ[K] Q}
-    (hL' : Bijective L') :
-    (reindex K _ (finCongr hm) o).linearMapSign o'' (L' ∘ₗ L) =
-      o.linearMapSign (reindex K _ (finCongr hn) o') L *
-        o'.linearMapSign (reindex K _ (finCongr hc) o'') L' := by
-  subst hm hn
-  simp only [finCongr_refl, reindex_refl, Equiv.refl_apply]
-  exact linearMapSign_comp ((Fintype.card_fin _).trans hF.symm) hL'
-
 /-- **A line split off the first factor of a product.** For `e = (e₁, e₂) : E → K × Q`, the map
 `(v, w) ↦ (e₁ v, (e₂ v, w))` from `E × F` to `K × (Q × F)` has the sign of `e`, for the product
 orientations. -/
@@ -106,7 +91,7 @@ theorem linearMapSign_fst_comp_prod_prodMap_id (o : Orientation K E (Fin m))
 /-- **A line split off the second factor of a product.** For `e = (e₁, e₂) : E → K × Q`, the map
 `(w, v) ↦ (e₁ v, (w, e₂ v))` from `F × E` to `K × (F × Q)` has `(-1) ^ dim F` times the sign of
 `e`, for the product orientations: the line `K` moves past `F`. -/
-theorem linearMapSign_snd_comp_prod_id_prodMap (o : Orientation K E (Fin m))
+theorem linearMapSign_fst_comp_prod_id_prodMap (o : Orientation K E (Fin m))
     (q : Orientation K Q (Fin c)) (p : Orientation K F (Fin n)) (hE : finrank K E = m)
     (hQ : finrank K Q = c) (hF : finrank K F = n) (hm : 1 + c = m) (e : E →ₗ[K] K × Q) :
     (p.prod o hF hE).linearMapSign (reindex K _ (finCongr (by omega : 1 + (n + c) = n + m))
@@ -156,7 +141,7 @@ theorem linearMapSign_fst_comp_prod_comp_prodMap_snd_comp (op : Orientation K P 
         ((Basis.singleton (Fin 1) K).orientation.prod or (finrank_self K) hR).linearMapSign
           (reindex K _ (finCongr hn) oq) B) := by
   subst hm hn
-  have hA := linearMapSign_snd_comp_prod_id_prodMap op or (Basis.singleton (Fin 1) K).orientation hP
+  have hA := linearMapSign_fst_comp_prod_id_prodMap op or (Basis.singleton (Fin 1) K).orientation hP
     hR (finrank_self K) rfl A
   simp only [finCongr_refl, reindex_refl, Equiv.refl_apply, pow_one, neg_one_mul] at hA ⊢
   have h := linearMapSign_comp

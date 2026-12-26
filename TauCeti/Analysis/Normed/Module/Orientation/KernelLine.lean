@@ -9,8 +9,8 @@ public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import TauCeti.LinearAlgebra.Orientation.LinearMapSign
 public import TauCeti.LinearAlgebra.Orientation.ShortExact
 import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
-import Mathlib.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Normed.Module.Orientation.LinearMapSign
+import TauCeti.Analysis.Normed.Operator.BoundedLinearMaps
 import TauCeti.LinearAlgebra.Orientation.SplitLine
 import TauCeti.LinearAlgebra.Prod
 
@@ -126,8 +126,7 @@ theorem Orientation.eventually_basis_orientation_eq_shortExactLeft_iff_pos {X : 
       (f := ((l x₀).prod (L x₀)).toLinearMap) hdim).1 hinj⟩
   have hlim : Tendsto (fun x ↦ ((1 : ℝ) • l x).prod (L x)) (𝓝 x₀) (𝓝 ((l x₀).prod (L x₀))) := by
     simp only [one_smul]
-    exact ((ContinuousLinearMap.prodₗᵢ ℝ).continuous.tendsto (l x₀, L x₀)).comp
-      (hl.tendsto.prodMk_nhds hL.tendsto)
+    exact hl.tendsto.clm_prod hL.tendsto
   have h := Orientation.eventually_basis_orientation_eq_shortExactLeft_iff_of_tendsto_smul hD
     (fun _ ↦ one_pos) hlim hc oE oF
   -- Its sign is positive, since `b₀ 0` is a positive vector on which `l x₀` is positive.

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.Orientation
 import TauCeti.Analysis.Normed.Module.Orientation.KernelLine
+import TauCeti.Analysis.Normed.Operator.BoundedLinearMaps
 import TauCeti.Geometry.Manifold.Morse.Boundary.ParametrizedPair.SourceBroken
 import TauCeti.Geometry.Manifold.Morse.Boundary.ParametrizedPair.TargetBroken
 import TauCeti.LinearAlgebra.Orientation.SplitLine
@@ -106,14 +107,6 @@ open scoped ContDiff Manifold
 
 namespace TauCeti
 
-/-- Continuous linear maps to a product converge when their components do. -/
-private theorem tendsto_clm_prod {V W W' : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-    [NormedAddCommGroup W] [NormedSpace ℝ W] [NormedAddCommGroup W'] [NormedSpace ℝ W']
-    {ι : Type*} {l : Filter ι} {A : ι → V →L[ℝ] W} {B : ι → V →L[ℝ] W'} {A₀ : V →L[ℝ] W}
-    {B₀ : V →L[ℝ] W'} (hA : Tendsto A l (𝓝 A₀)) (hB : Tendsto B l (𝓝 B₀)) :
-    Tendsto (fun n ↦ (A n).prod (B n)) l (𝓝 (A₀.prod B₀)) :=
-  ((ContinuousLinearMap.prodₗᵢ ℝ).continuous.tendsto (A₀, B₀)).comp (hA.prodMk_nhds hB)
-
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
   [CompactSpace M] [T2Space M]
@@ -128,21 +121,6 @@ section Families
 variable (hX₀ : IsAdaptedPseudoGradient f₀ X₀) (hX₁ : IsAdaptedPseudoGradient f₁ X₁)
   (hX₂ : IsAdaptedPseudoGradient f₂ X₂) (hX₃ : IsAdaptedPseudoGradient f₃ X₃)
   (hY : IsAdaptedPseudoGradient g Y) (hY' : IsAdaptedPseudoGradient g' Y')
-
-/-- The comparison map of a pair of pseudo-gradients, on the unstable directions of `ℝ × Vp`, is the
-comparison map of the constant family `(t, v) ↦ v`. -/
-private theorem pairComparison_comp_snd_eq {p q : M} (φp : MorseChart E f₀ p)
-    (φq : MorseChart E f₁ q) (x : ℝ × M) :
-    (hX₀.pairComparison hX₁ φp φq x.2).comp
-        (ContinuousLinearMap.snd ℝ ℝ ({i // φp.weight i < 0} → ℝ)) =
-      hX₀.parametrizedPairComparison hX₁ φp φq (fun _ v ↦ v) x := by
-  refine ContinuousLinearMap.ext fun z ↦ ?_
-  -- The constant family is uncurried to `Prod.snd` by definition.
-  have h : mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry fun (_ : ℝ) (v : M) ↦ v) x =
-      ContinuousLinearMap.snd ℝ (TangentSpace 𝓘(ℝ) x.1) (TangentSpace 𝓘(ℝ, E) x.2) := mfderiv_snd
-  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_snd', pairComparison_apply,
-    parametrizedPairComparison_apply, h]
-  rfl
 
 /-- **The comparison map of a tree through its leaves.** Near a tree `x₀` of nonzero length the
 three leaves of a tree `x` start at the images `Φⱼ x.1 x.2` of its root vertex under three `C¹`
@@ -241,7 +219,7 @@ private theorem eventually_basis_orientation_eq_iff_of_tendsto {ι : Type*} {l :
   have hD : Bijective (L₀.prod G₀) :=
     not_imp_comm.1 Orientation.linearMapSign_of_not_bijective (hsign.trans_ne hε)
   filter_upwards [Orientation.eventually_basis_orientation_eq_shortExactLeft_iff_of_tendsto_smul hD
-    ha (tendsto_clm_prod hL hG) (φq.finrank_negativeWeight_fun_prod_prod φr φs) _ _]
+    ha (hL.clm_prod hG) (φq.finrank_negativeWeight_fun_prod_prod φr φs) _ _]
     with n hn hC e
   rw [morseTreeSliceOrientation_def, hn hC (finrank_ker_prod_of_surjective_prod_prod hC hk) e,
     hsign]
@@ -286,27 +264,7 @@ private theorem eventually_basis_orientation_eq_iff_of_tendsto_comp {W : Type*}
   refine eventually_basis_orientation_eq_iff_of_tendsto ha hL hG o₀ o₁ o₂ o₃ hk
     (mul_ne_zero hε₀ hδ₀) ?_
   rw [← hε, ← hδ]
-  exact Orientation.linearMapSign_reindex_finCongr_comp _ o _ hW hk hd (hd.trans hk).symm
-    (L := C₀.toLinearMap) hΔ
-
-/-- Comparison maps of a parametrized pair converge at a point of the parametrized intersection. -/
-private theorem tendsto_parametrizedPairComparison_of_mem {Φ : ℝ → M → M}
-    (hφp : ∀ y ∈ φp.toChart.source,
-      φp.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φp.toChart y (X₀ y)) =
-        fun i ↦ -(φp.weight i * φp.coord (φp.toChart y) i))
-    (hφq : ∀ y ∈ φq.toChart.source,
-      φq.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φq.toChart y (X₁ y)) =
-        fun i ↦ -(φq.weight i * φq.coord (φq.toChart y) i))
-    (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hΦ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) 1 (uncurry Φ))
-    {x₀ : ℝ × M} (hp : x₀.2 ∈ hX₀.flow.unstableSet p) (hq : Φ x₀.1 x₀.2 ∈ hX₁.flow.stableSet q)
-    {ι : Type*} {l : Filter ι} {w : ι → ℝ × M} (hw : Tendsto w l (𝓝 x₀))
-    (hwp : ∀ᶠ n in l, (w n).2 ∈ hX₀.flow.unstableSet p)
-    (hwq : ∀ᶠ n in l, Φ (w n).1 (w n).2 ∈ hX₁.flow.stableSet q) :
-    Tendsto (fun n ↦ hX₀.parametrizedPairComparison hX₁ φp φq Φ (w n)) l
-      (𝓝 (hX₀.parametrizedPairComparison hX₁ φp φq Φ x₀)) :=
-  (continuousWithinAt_parametrizedPairComparison hφp hφq hf₀ hΦ
-    ⟨⟨mem_univ _, hp⟩, hq⟩).tendsto.comp (tendsto_nhdsWithin_iff.2
-      ⟨hw, hwp.mp (hwq.mono fun _ h h' ↦ ⟨⟨mem_univ _, h'⟩, h⟩)⟩)
+  exact Orientation.linearMapSign_reindex_finCongr_comp _ o _ hW hk hd (L := C₀.toLinearMap) hΔ
 
 /-- **The derivatives at a broken leaf.** Let the vertex `S x` at which a leaf of a tree `x` starts
 be `Φ x.1 x.2` near `x₀`, on the stable manifold of `b` at `x₀`. For `wₙ → x₀` with root vertices on
@@ -393,10 +351,10 @@ theorem tendsto_morseTreeComparison_of_rootBroken (hf₀ : IsMorse 𝓘(ℝ, E) 
   rw [hC.self_of_nhds]
   -- The three components converge as comparison maps of parametrized pairs broken at the source.
   refine Tendsto.congr' ((hw.eventually hC).mono fun _ hn ↦ (hn _ _ _ _).symm) ?_
-  exact tendsto_clm_prod
+  exact Tendsto.clm_prod
     (tendsto_parametrizedPairComparison_of_sourceBroken hφp hφa hφq hf₀ hΦ₁ hy₀
       ⟨⟨mem_univ _, ha⟩, hq⟩ hw (hmem.mono fun _ hn ↦ ⟨⟨mem_univ _, hn.1⟩, hn.2.1⟩) hT hy)
-    (tendsto_clm_prod
+    (Tendsto.clm_prod
       (tendsto_parametrizedPairComparison_of_sourceBroken hφp hφa hφr hf₀ hΦ₂ hy₀
         ⟨⟨mem_univ _, ha⟩, hr⟩ hw (hmem.mono fun _ hn ↦ ⟨⟨mem_univ _, hn.1⟩, hn.2.2.1⟩) hT hy)
       (tendsto_parametrizedPairComparison_of_sourceBroken hφp hφa hφs hf₀ hΦ₃ hy₀
@@ -462,10 +420,9 @@ theorem eventually_basis_orientation_eq_morseTreeSliceOrientation_iff_of_rootBro
     o₀ o₁ o₂ o₃ (by omega) (ε := -(hX₀.trajectorySign φp φa o₀ oa hpa y₀ *
       hX₀.morseTreeSign hX₁ hX₂ hX₃ hY hY' φa φq φr φs oa o₁ o₂ o₃ hind x₀)) ?_ ?_).mono
     fun n hn hC e ↦ by simpa using hn hC e
-  · rcases trajectorySign_eq_one_or_eq_neg_one hφp hφa h₀ hf₀ (op := o₀) (oq := oa) (hpq := hpa) hy₀
-      with h1 | h1 <;>
-    rcases morseTreeSign_eq_one_or_eq_neg_one_of_bijective (o₀ := oa) (o₁ := o₁) (o₂ := o₂)
-      (o₃ := o₃) (hind := hind) hB with h2 | h2 <;> simp [h1, h2]
+  · exact neg_ne_zero.2 (mul_ne_zero
+      (trajectorySign_ne_zero_of_bijective (bijective_trajectoryComparison hφp hφa h₀ hf₀ hpa hy₀))
+      (morseTreeSign_ne_zero_of_bijective hB))
   · rw [trajectorySign_def, morseTreeSign_def, MorseChart.trajectoryTargetOrientation_def]
     exact Orientation.linearMapSign_fst_comp_prod_comp_prodMap_snd_comp o₀ oa _
       φp.finrank_negativeWeight_fun φa.finrank_negativeWeight_fun
@@ -522,10 +479,10 @@ theorem tendsto_morseTreeComparison_of_firstLeafBroken (hf₀ : IsMorse 𝓘(ℝ
   rw [hC.self_of_nhds]
   -- The broken leaf converges by the dual λ-lemma, the other two by continuity.
   refine Tendsto.congr' ((hw.eventually hC).mono fun _ hn ↦ (hn _ _ _ _).symm) ?_
-  exact tendsto_clm_prod
+  exact Tendsto.clm_prod
     (tendsto_parametrizedPairComparison_of_targetBroken hφp hφb hφq hf₀ hf₁ hΦ₁
       ⟨⟨mem_univ _, hp⟩, hx1⟩ hz₀ hw (hmem.mono fun _ hn ↦ ⟨⟨mem_univ _, hn.1⟩, hn.2.1⟩) hT hz')
-    (tendsto_clm_prod
+    (Tendsto.clm_prod
       (tendsto_parametrizedPairComparison_of_mem hφp hφr hf₀ hΦ₂ hp hx2 hw hwp
         (hmem.mono fun _ hn ↦ hn.2.2.1))
       (tendsto_parametrizedPairComparison_of_mem hφp hφs hf₀ hΦ₃ hp hx3 hw hwp
@@ -582,15 +539,12 @@ theorem eventually_basis_orientation_eq_morseTreeSliceOrientation_iff_of_firstLe
       (mem_unstableSet_and_mem_stableSet_of_mem_morseTreeSlice hY hY' hn).1) hT hz
   have hcomp : hX₀.parametrizedPairComparison hX₁ φp φb Φ₁ x₀ = (ContinuousLinearMap.fst ℝ _ _).comp
       (hX₀.morseTreeComparison hX₁ hX₂ hX₃ hY hY' φp φb φr φs x₀) := by
-    rw [hC.self_of_nhds]
-    rfl
+    rw [hC.self_of_nhds, ContinuousLinearMap.fst_comp_prod]
   rw [hcomp] at hL
-  have hε : hX₀.morseTreeSign hX₁ hX₂ hX₃ hY hY' φp φb φr φs o₀ ob o₂ o₃ hind x₀ ≠ 0 := by
-    rcases morseTreeSign_eq_one_or_eq_neg_one_of_bijective (hind := hind) (o₀ := o₀)
-      (o₁ := ob) (o₂ := o₂) (o₃ := o₃) hA with h | h <;> simp [h]
-  have hs : hX₁.trajectorySign φb φq ob o₁ hb z₀ ≠ 0 := by
-    rcases trajectorySign_eq_one_or_eq_neg_one_of_bijective (op := ob) (oq := o₁) (hpq := hb) hB
-      with h | h <;> simp [h]
+  have hε : hX₀.morseTreeSign hX₁ hX₂ hX₃ hY hY' φp φb φr φs o₀ ob o₂ o₃ hind x₀ ≠ 0 :=
+    morseTreeSign_ne_zero_of_bijective hA
+  have hs : hX₁.trajectorySign φb φq ob o₁ hb z₀ ≠ 0 :=
+    trajectorySign_ne_zero_of_bijective hB
   have hdef := hX₁.trajectorySign_def φb φq ob o₁ hb z₀
   rw [MorseChart.trajectoryTargetOrientation_def] at hdef
   -- The limit is `C(x₀)` followed by a map splitting off the direction of the trajectory.
@@ -606,6 +560,9 @@ theorem eventually_basis_orientation_eq_morseTreeSliceOrientation_iff_of_firstLe
     (morseTreeSign_def _ _ _ _ _ _ _ _ _ _ _ _ _ _ hind x₀).symm
     ((Orientation.linearMapSign_fst_comp_prod_prodMap_id ob o₁ _ _ _ _ (by omega)
       (hX₁.trajectoryComparison φb φq z₀).toLinearMap).trans hdef.symm)
+  -- `L n (e 0)` is the derivative on `((e 0).1, F_p (e 0).2)` by `ContinuousLinearMap.comp_apply`
+  -- and `ContinuousLinearMap.coe_prodMap'`, which hold by `rfl`. They cannot be rewritten with:
+  -- `L n` reads the unstable frame, valued in `TangentSpace 𝓘(ℝ, E) (w n).2`, as valued in `E`.
   exact key.mono fun n hn hC e ↦ (hn hC e).trans (Iff.of_eq
     (congrArg (0 < · * _) (Int.cast_mul _ _)))
 
@@ -660,10 +617,10 @@ theorem tendsto_morseTreeComparison_of_secondLeafBroken (hf₀ : IsMorse 𝓘(�
   rw [hC.self_of_nhds]
   -- The broken leaf converges by the dual λ-lemma, the other two by continuity.
   refine Tendsto.congr' ((hw.eventually hC).mono fun _ hn ↦ (hn _ _ _ _).symm) ?_
-  exact tendsto_clm_prod
+  exact Tendsto.clm_prod
     (tendsto_parametrizedPairComparison_of_mem hφp hφq hf₀ hΦ₁ hp hx1 hw hwp
       (hmem.mono fun _ hn ↦ hn.2.1))
-    (tendsto_clm_prod
+    (Tendsto.clm_prod
       (tendsto_parametrizedPairComparison_of_targetBroken hφp hφb hφr hf₀ hf₂ hΦ₂
         ⟨⟨mem_univ _, hp⟩, hx2⟩ hz₀ hw (hmem.mono fun _ hn ↦ ⟨⟨mem_univ _, hn.1⟩, hn.2.2.1⟩) hT hz')
       (tendsto_parametrizedPairComparison_of_mem hφp hφs hf₀ hΦ₃ hp hx3 hw hwp
@@ -723,15 +680,13 @@ theorem eventually_basis_orientation_eq_morseTreeSliceOrientation_iff_of_secondL
   have hcomp : hX₀.parametrizedPairComparison hX₂ φp φb Φ₂ x₀ =
       ((ContinuousLinearMap.fst ℝ _ _).comp (ContinuousLinearMap.snd ℝ _ _)).comp
         (hX₀.morseTreeComparison hX₁ hX₂ hX₃ hY hY' φp φq φb φs x₀) := by
-    rw [hC.self_of_nhds]
-    rfl
+    rw [hC.self_of_nhds, ContinuousLinearMap.comp_assoc, ContinuousLinearMap.snd_comp_prod,
+      ContinuousLinearMap.fst_comp_prod]
   rw [hcomp] at hL
-  have hε : hX₀.morseTreeSign hX₁ hX₂ hX₃ hY hY' φp φq φb φs o₀ o₁ ob o₃ hind x₀ ≠ 0 := by
-    rcases morseTreeSign_eq_one_or_eq_neg_one_of_bijective (hind := hind) (o₀ := o₀)
-      (o₁ := o₁) (o₂ := ob) (o₃ := o₃) hA with h | h <;> simp [h]
-  have hs : hX₂.trajectorySign φb φr ob o₂ hb z₀ ≠ 0 := by
-    rcases trajectorySign_eq_one_or_eq_neg_one_of_bijective (op := ob) (oq := o₂) (hpq := hb) hB
-      with h | h <;> simp [h]
+  have hε : hX₀.morseTreeSign hX₁ hX₂ hX₃ hY hY' φp φq φb φs o₀ o₁ ob o₃ hind x₀ ≠ 0 :=
+    morseTreeSign_ne_zero_of_bijective hA
+  have hs : hX₂.trajectorySign φb φr ob o₂ hb z₀ ≠ 0 :=
+    trajectorySign_ne_zero_of_bijective hB
   have hdef := hX₂.trajectorySign_def φb φr ob o₂ hb z₀
   rw [MorseChart.trajectoryTargetOrientation_def] at hdef
   -- The limit is `C(x₀)` followed by a map splitting off the direction of the trajectory.
@@ -746,9 +701,12 @@ theorem eventually_basis_orientation_eq_morseTreeSliceOrientation_iff_of_secondL
       hX₂.trajectorySign φb φr ob o₂ hb z₀)
     hε (mul_ne_zero (pow_ne_zero _ (by decide)) hs)
     (morseTreeSign_def _ _ _ _ _ _ _ _ _ _ _ _ _ _ hind x₀).symm
-    ((Orientation.linearMapSign_snd_comp_prod_id_prodMap _ _ o₁ _ _ _ (by omega) _).trans
+    ((Orientation.linearMapSign_fst_comp_prod_id_prodMap _ _ o₁ _ _ _ (by omega) _).trans
       (congrArg _ ((Orientation.linearMapSign_fst_comp_prod_prodMap_id ob o₂ o₃ _ _ _ (by omega)
         (hX₂.trajectoryComparison φb φr z₀).toLinearMap).trans hdef.symm)))
+  -- `L n (e 0)` is the derivative on `((e 0).1, F_p (e 0).2)` by `ContinuousLinearMap.comp_apply`
+  -- and `ContinuousLinearMap.coe_prodMap'`, which hold by `rfl`. They cannot be rewritten with:
+  -- `L n` reads the unstable frame, valued in `TangentSpace 𝓘(ℝ, E) (w n).2`, as valued in `E`.
   exact key.mono fun n hn hC e ↦ (hn hC e).trans (Iff.of_eq
     (congrArg (0 < · * _) (by push_cast; ring)))
 
@@ -803,10 +761,10 @@ theorem tendsto_morseTreeComparison_of_thirdLeafBroken (hf₀ : IsMorse 𝓘(ℝ
   rw [hC.self_of_nhds]
   -- The broken leaf converges by the dual λ-lemma, the other two by continuity.
   refine Tendsto.congr' ((hw.eventually hC).mono fun _ hn ↦ (hn _ _ _ _).symm) ?_
-  exact tendsto_clm_prod
+  exact Tendsto.clm_prod
     (tendsto_parametrizedPairComparison_of_mem hφp hφq hf₀ hΦ₁ hp hx1 hw hwp
       (hmem.mono fun _ hn ↦ hn.2.1))
-    (tendsto_clm_prod
+    (Tendsto.clm_prod
       (tendsto_parametrizedPairComparison_of_mem hφp hφr hf₀ hΦ₂ hp hx2 hw hwp
         (hmem.mono fun _ hn ↦ hn.2.2.1))
       (tendsto_parametrizedPairComparison_of_targetBroken hφp hφb hφs hf₀ hf₃ hΦ₃
@@ -867,15 +825,13 @@ theorem eventually_basis_orientation_eq_morseTreeSliceOrientation_iff_of_thirdLe
   have hcomp : hX₀.parametrizedPairComparison hX₃ φp φb Φ₃ x₀ =
       ((ContinuousLinearMap.snd ℝ _ _).comp (ContinuousLinearMap.snd ℝ _ _)).comp
         (hX₀.morseTreeComparison hX₁ hX₂ hX₃ hY hY' φp φq φr φb x₀) := by
-    rw [hC.self_of_nhds]
-    rfl
+    rw [hC.self_of_nhds, ContinuousLinearMap.comp_assoc, ContinuousLinearMap.snd_comp_prod,
+      ContinuousLinearMap.snd_comp_prod]
   rw [hcomp] at hL
-  have hε : hX₀.morseTreeSign hX₁ hX₂ hX₃ hY hY' φp φq φr φb o₀ o₁ o₂ ob hind x₀ ≠ 0 := by
-    rcases morseTreeSign_eq_one_or_eq_neg_one_of_bijective (hind := hind) (o₀ := o₀)
-      (o₁ := o₁) (o₂ := o₂) (o₃ := ob) hA with h | h <;> simp [h]
-  have hs : hX₃.trajectorySign φb φs ob o₃ hb z₀ ≠ 0 := by
-    rcases trajectorySign_eq_one_or_eq_neg_one_of_bijective (op := ob) (oq := o₃) (hpq := hb) hB
-      with h | h <;> simp [h]
+  have hε : hX₀.morseTreeSign hX₁ hX₂ hX₃ hY hY' φp φq φr φb o₀ o₁ o₂ ob hind x₀ ≠ 0 :=
+    morseTreeSign_ne_zero_of_bijective hA
+  have hs : hX₃.trajectorySign φb φs ob o₃ hb z₀ ≠ 0 :=
+    trajectorySign_ne_zero_of_bijective hB
   have hdef := hX₃.trajectorySign_def φb φs ob o₃ hb z₀
   rw [MorseChart.trajectoryTargetOrientation_def] at hdef
   -- The limit is `C(x₀)` followed by a map splitting off the direction of the trajectory.
@@ -891,9 +847,12 @@ theorem eventually_basis_orientation_eq_morseTreeSliceOrientation_iff_of_thirdLe
     hε (mul_ne_zero (pow_ne_zero _ (by decide))
       (mul_ne_zero (pow_ne_zero _ (by decide)) hs))
     (morseTreeSign_def _ _ _ _ _ _ _ _ _ _ _ _ _ _ hind x₀).symm
-    ((Orientation.linearMapSign_snd_comp_prod_id_prodMap _ _ o₁ _ _ _ (by omega) _).trans
-      (congrArg _ ((Orientation.linearMapSign_snd_comp_prod_id_prodMap ob o₃ o₂ _ _ _ (by omega)
+    ((Orientation.linearMapSign_fst_comp_prod_id_prodMap _ _ o₁ _ _ _ (by omega) _).trans
+      (congrArg _ ((Orientation.linearMapSign_fst_comp_prod_id_prodMap ob o₃ o₂ _ _ _ (by omega)
         (hX₃.trajectoryComparison φb φs z₀).toLinearMap).trans (congrArg _ hdef.symm))))
+  -- `L n (e 0)` is the derivative on `((e 0).1, F_p (e 0).2)` by `ContinuousLinearMap.comp_apply`
+  -- and `ContinuousLinearMap.coe_prodMap'`, which hold by `rfl`. They cannot be rewritten with:
+  -- `L n` reads the unstable frame, valued in `TangentSpace 𝓘(ℝ, E) (w n).2`, as valued in `E`.
   exact key.mono fun n hn hC e ↦ (hn hC e).trans (Iff.of_eq
     (congrArg (0 < · * _) (by push_cast; ring)))
 
