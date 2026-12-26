@@ -52,9 +52,8 @@ theorem exists_forall_completionEmbedding_eq_mul_map (b : ι → ℤ) :
     have hu (i : ι) := (P i).completionPlace.exists_eq_mul_map_of_sub_mem_filtration (g i)
       (A := B.map (P i).completionEmbedding) (m := m i)
       (fun j l ↦ by
-        by_cases hz : ((g i)⁻¹).val j l = 0
-        · simp [hz]
-        apply ((P i).completionPlace.mem_filtration_iff_le_ord hz).mpr
+        refine (P i).completionPlace.filtration_antitone ?_
+          ((P i).completionPlace.mem_filtration_ord _)
         have hbound : -(P i).completionPlace.ord (((g i)⁻¹).val j l) ≤ d i :=
           hd i (Set.mem_range_self (j, l))
         unfold m

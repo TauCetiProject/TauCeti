@@ -33,19 +33,16 @@ theorem exists_eq_mul_map_of_sub_mem_filtration (P : Place k F) (g : GL n F)
       A = (g * GeneralLinearGroup.map (algebraMap P.integers F) u).val := by
   obtain ⟨t, ht⟩ := P.exists_isUniformizer
   obtain ⟨ϖ, hϖ, hπ⟩ := P.exists_irreducible_algebraMap_eq_mk0_of_isUniformizer ht
+  have ht1 := P.isUniformizer_iff_ord_eq_one.mp ht
   have hc (i j : n) : (A i j - g.val i j) / t ^ m ∈ P.integers := by
-    rw [← P.mul_mem_filtration_ord_iff (zpow_ne_zero m ht.ne_zero),
-      mul_div_cancel₀ _ (zpow_ne_zero m ht.ne_zero), P.ord_zpow,
-      P.isUniformizer_iff_ord_eq_one.mp ht, mul_one]
-    exact (P.filtration m).neg_mem_iff.mp (by simpa using h i j)
+    rw [div_eq_inv_mul, ← zpow_neg]
+    exact P.mul_mem_integers_of_mem_filtration (by rw [P.ord_zpow, ht1, mul_one])
+      ((P.filtration m).neg_mem_iff.mp (by simpa using h i j))
   let C := Matrix.of fun i j ↦ (⟨_, hc i j⟩ : P.integers)
   have hJ := TauCeti.IsLocalRing.mem_jacobson_iff_not_isUnit.mpr hϖ.not_isUnit
   have he (i j : n) : t ^ (m - 1) * (g⁻¹).val i j ∈ Set.range (algebraMap P.integers F) := by
-    have hmem : t ^ (m - 1) * (g⁻¹).val i j ∈ P.integers := by
-      have hmul := (P.mul_mem_filtration_add_ord_iff
-        (zpow_ne_zero (m - 1) ht.ne_zero)).mpr (hm i j)
-      rwa [P.ord_zpow, P.isUniformizer_iff_ord_eq_one.mp ht, mul_one, sub_add_sub_cancel,
-        sub_self, P.mem_filtration_zero_iff] at hmul
+    have hmem : t ^ (m - 1) * (g⁻¹).val i j ∈ P.integers :=
+      P.mul_mem_integers_of_mem_filtration (by rw [P.ord_zpow, ht1, mul_one, neg_sub]) (hm i j)
     exact ⟨⟨_, hmem⟩, ValuationSubring.algebraMap_apply _ _⟩
   obtain ⟨u, hu⟩ := g.exists_add_zpow_smul_eq_mul_map_of_inv_mem_range hJ hπ (m := m)
     (by simpa only [Units.val_zpow_eq_zpow_val, Units.val_mk0] using he) C
