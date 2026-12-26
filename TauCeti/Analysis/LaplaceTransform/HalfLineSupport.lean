@@ -19,29 +19,31 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 /-!
 # Functions vanishing on a half-line and their Laplace transforms
 
-Let `f` be a locally integrable function on `[0, ∞)` with values in a complex Banach space, whose
-Laplace integral `∫₀^∞ e^{-s₀t} f(t) dt` converges as the limit of the truncated integrals `∫₀^T`,
-possibly only conditionally. For `h ≥ 0`, this file shows that `f` vanishes almost everywhere on
-`(h, ∞)` if and only if its Laplace transform extends to an entire function `G` with
+Let `f` be a locally integrable function on `[0, ∞)` with values in a complex Banach space, and let
+`σ` be real. For `h ≥ 0`, this file shows that `f` vanishes almost everywhere on `(h, ∞)` if and
+only if there is an entire function `G` that is the Laplace transform of `f` for `Re s > σ`, with
 `‖G(s)‖ ≤ C` for `Re s ≥ 0` and `‖G(s)‖ ≤ C e^{h |Re s|}` for `Re s ≤ 0` (Doetsch, Theorem 27.3).
+Here the Laplace integral `∫₀^∞ e^{-st} f(t) dt` is the limit of the truncated integrals `∫₀^T`, so
+it may converge only conditionally. Doetsch assumes that it converges at some point; this need not
+be assumed, because either side of the equivalence implies it.
 The two bounds are written together as `‖G(s)‖ ≤ C e^{h max(0, -Re s)}`. So the extent of the
 support of `f` can be read off from the growth of the transform on the left half-plane.
 
-The proof does not use an inversion formula. After replacing `f` by `e^{-s₀t} f(t)` we may assume
-`s₀ = 0`. Then `K(z) = e^{hz} (G(z) - ∫₀^h e^{-zt} f(t) dt)` is entire, it is bounded for
-`Re z ≤ 1`, and for `Re z > 0` it equals `z ∫₀^∞ e^{-zt} Q(t) dt` with the bounded function
-`Q(t) = ∫_h^{h+t} f`, by integration by parts. Hence `K` is constant by Liouville's theorem, so `Q`
-has the transform of a constant and is constant by Lerch's theorem. As `Q(0) = 0`, the integrals of
-`f` over all intervals `[h, h + t]` vanish.
+The proof does not use an inversion formula. The truncated integrals are bounded at every `s₀` with
+`Re s₀ > σ`, as they converge there. After replacing `f` by `e^{-s₀t} f(t)` we may assume `s₀ = 0`.
+Then `K(z) = e^{hz} (G(z) - ∫₀^h e^{-zt} f(t) dt)` is entire, it is bounded for `Re z ≤ 1`, and for
+`Re z > 0` it equals `z ∫₀^∞ e^{-zt} Q(t) dt` with the bounded function `Q(t) = ∫_h^{h+t} f`, by
+integration by parts. Hence `K` is constant by Liouville's theorem, so `Q` has the transform of a
+constant and is constant by Lerch's theorem. As `Q(0) = 0`, the integrals of `f` over all intervals
+`[h, h + t]` vanish.
 
 ## Main results
 
 * `TauCeti.ae_eq_zero_Ioi_of_norm_le_mul_exp`: the growth bound implies that `f` vanishes almost
-  everywhere on `(h, ∞)`. Instead of convergence at `s₀` it is enough that the truncated integrals
-  at `s₀` are bounded.
-* `TauCeti.ae_eq_zero_Ioi_iff_exists_entire`: the characterization, for a conditionally convergent
-  Laplace integral.
-* `TauCeti.HasLaplace.ae_eq_zero_Ioi_iff_exists_entire`: the characterization, for an absolutely
+  everywhere on `(h, ∞)`.
+* `TauCeti.ae_eq_zero_Ioi_iff_exists_entire`: the characterization, with the Laplace transform as
+  the limit of the truncated integrals.
+* `TauCeti.ae_eq_zero_Ioi_iff_exists_entire_hasLaplace`: the characterization, with an absolutely
   convergent Laplace integral.
 
 ## References
@@ -52,7 +54,7 @@ has the transform of a constant and is constant by Lerch's theorem. As `Q(0) = 0
 
 public section
 
-open Filter MeasureTheory Set
+open Asymptotics Bornology Filter MeasureTheory Set
 open scoped Complex Interval Topology
 
 namespace TauCeti
@@ -144,7 +146,8 @@ private theorem eq_zero_of_forall_smul_integral_eq {Q : ℝ → E} {B : ℝ} {k 
   · exact hQ0
   · exact (heq ht).trans hk0
 
-/-- The case `s₀ = 0` of `TauCeti.ae_eq_zero_Ioi_of_norm_le_mul_exp`. -/
+/-- The main step of `TauCeti.ae_eq_zero_Ioi_of_norm_le_mul_exp`: the case that the integrals
+`∫₀^T f` are bounded and `G` is the Laplace transform of `f` for `Re z > 0`. -/
 private theorem ae_eq_zero_Ioi_of_norm_le_mul_exp_aux {B C : ℝ} (hh : 0 ≤ h)
     (hf : LocallyIntegrableOn f (Ici 0)) (hB : ∀ T, 0 ≤ T → ‖∫ t in (0 : ℝ)..T, f t‖ ≤ B)
     (hG : Differentiable ℂ G)
@@ -171,8 +174,9 @@ private theorem ae_eq_zero_Ioi_of_norm_le_mul_exp_aux {B C : ℝ} (hh : 0 ≤ h)
     (hG.sub differentiable_intervalIntegral_cexp_neg_mul_smul)
   have hB0 : 0 ≤ B + B := (norm_nonneg _).trans (hQB 0 le_rfl)
   -- `K` is bounded for `Re z ≤ 1`, by the growth bound on `G`.
-  have hleft (z : ℂ) (hz : z.re ≤ 1) : ‖K z‖ ≤ Real.exp h * (C + ∫ t in (0 : ℝ)..h, ‖f t‖) :=
-    norm_cexp_smul_sub_le hh hz (hC z)
+  have hleft : K =O[cobounded ℂ ⊓ 𝓟 {z | z.re ≤ 1}] (fun _ ↦ (1 : ℝ)) :=
+    .of_bound (Real.exp h * (C + ∫ t in (0 : ℝ)..h, ‖f t‖)) (eventually_inf_principal.2
+      (.of_forall fun z hz ↦ (norm_cexp_smul_sub_le hh hz (hC z)).trans_eq (by simp)))
   -- `K z = O(z)` for `Re z ≥ 1`, by the bound on `Q`.
   have hright (z : ℂ) (hz : 1 ≤ z.re) : ‖K z‖ ≤ (B + B) * ‖z‖ := by
     have hbound := norm_integral_cexp_neg_mul_smul_le_of_norm_le_mul_exp (f := Q) (s := z) (σ := 0)
@@ -182,37 +186,44 @@ private theorem ae_eq_zero_Ioi_of_norm_le_mul_exp_aux {B C : ℝ} (hh : 0 ≤ h)
     gcongr
     refine hbound.trans ?_
     simpa using div_le_self hB0 hz
+  have hKc : ∀ z w, K z = K w := hK.apply_eq_apply_of_isLittleO_id_of_re_le
+    (hleft.trans_isLittleO (isLittleO_const_left.2
+      (.inr (tendsto_norm_cobounded_atTop.mono_left inf_le_left))))
+    (.of_bound (B + B) (eventually_inf_principal.2 (.of_forall hright)))
   have hQ0 (T : ℝ) (hT : 0 ≤ T) : Q T = 0 :=
     eq_zero_of_forall_smul_integral_eq (k := K 0) (by simp [Q]) hQc hQB
-      (fun x hx ↦ (hKQ x (by simpa using hx)).symm.trans
-        (hK.apply_eq_apply_of_norm_le_of_re_le hleft hright x 0)) hT
+      (fun x hx ↦ (hKQ x (by simpa using hx)).symm.trans (hKc x 0)) hT
   refine ae_eq_zero_Ioi_of_forall_intervalIntegral_eq_zero
     (fun T hT ↦ hfi hh (hh.trans hT)) fun T hT ↦ ?_
   simpa [Q] using hQ0 (T - h) (sub_nonneg.2 hT)
 
 /-- **A growth bound on the Laplace transform bounds the support.** Let `h ≥ 0`, let `f` be
-locally integrable on `[0, ∞)` with bounded truncated integrals `∫₀^T e^{-s₀t} f(t) dt`, and let `G`
-be an entire function that equals the Laplace transform of `f`, as a limit of truncated integrals,
-for `Re s > Re s₀`. If `‖G(s)‖ ≤ C e^{h max(0, -Re s)}` for all `s`, then `f` vanishes almost
-everywhere on `(h, ∞)`. -/
-theorem ae_eq_zero_Ioi_of_norm_le_mul_exp {s₀ : ℂ} {B C : ℝ} (hh : 0 ≤ h)
-    (hf : LocallyIntegrableOn f (Ici 0))
-    (hB : ∀ T : ℝ, 0 ≤ T → ‖∫ t in (0 : ℝ)..T, cexp (-s₀ * t) • f t‖ ≤ B)
-    (hG : Differentiable ℂ G)
-    (hGf : ∀ s : ℂ, s₀.re < s.re →
+locally integrable on `[0, ∞)` with values in a complex Banach space, and let `G` be an entire
+function that equals the Laplace transform of `f`, as a limit of truncated integrals, for
+`Re s > σ`. If `‖G(s)‖ ≤ C e^{h max(0, -Re s)}` for all `s`, then `f` vanishes almost everywhere on
+`(h, ∞)`. -/
+theorem ae_eq_zero_Ioi_of_norm_le_mul_exp {σ C : ℝ} (hh : 0 ≤ h)
+    (hf : LocallyIntegrableOn f (Ici 0)) (hG : Differentiable ℂ G)
+    (hGf : ∀ s : ℂ, σ < s.re →
       Tendsto (fun T : ℝ ↦ ∫ t in (0 : ℝ)..T, cexp (-s * t) • f t) atTop (𝓝 (G s)))
     (hC : ∀ s, ‖G s‖ ≤ C * Real.exp (h * max 0 (-s.re))) :
     ∀ᵐ t ∂volume.restrict (Ioi h), f t = 0 := by
   have hC0 : 0 ≤ C := by simpa using (norm_nonneg _).trans (hC 0)
+  obtain ⟨s₀, hs₀⟩ : ∃ s₀ : ℂ, σ < s₀.re := ⟨(σ + 1 : ℝ), by simp⟩
+  have hf₀ : LocallyIntegrableOn (fun t : ℝ ↦ cexp (-s₀ * t) • f t) (Ici 0) :=
+    hf.continuousOn_smul isClosed_Ici.isLocallyClosed (by fun_prop)
+  -- The truncated integrals at `s₀` are continuous and converge, so they are bounded.
+  have hc := hf₀.continuousOn_primitive_of_ordConnected ordConnected_Ici 0
+  obtain ⟨B, hB⟩ := hc.exists_forall_ge_norm_le_of_tendsto (hGf s₀ hs₀)
   have hshift (z : ℂ) (t : ℝ) :
       cexp (-z * t) • cexp (-s₀ * t) • f t = cexp (-(s₀ + z) * t) • f t := by
     rw [smul_smul, ← Complex.exp_add]
     ring_nf
   have key := ae_eq_zero_Ioi_of_norm_le_mul_exp_aux (f := fun t : ℝ ↦ cexp (-s₀ * t) • f t)
-    (G := fun z ↦ G (s₀ + z)) (C := C * Real.exp (h * max 0 (-s₀.re))) hh
-    (hf.continuousOn_smul isClosed_Ici.isLocallyClosed (by fun_prop)) hB
+    (G := fun z ↦ G (s₀ + z)) (C := C * Real.exp (h * max 0 (-s₀.re))) hh hf₀ hB
     (hG.comp (differentiable_id.const_add s₀))
-    (fun z hz ↦ by simpa only [hshift] using hGf (s₀ + z) (by simpa using hz)) fun z ↦ ?_
+    (fun z hz ↦ by simpa only [hshift] using hGf (s₀ + z) (hs₀.trans (by simpa using hz)))
+    fun z ↦ ?_
   · exact key.mono fun t ht ↦ (smul_eq_zero.1 ht).resolve_left (Complex.exp_ne_zero _)
   · refine (hC (s₀ + z)).trans ?_
     rw [mul_assoc, ← Real.exp_add, ← mul_add]
@@ -222,17 +233,16 @@ theorem ae_eq_zero_Ioi_of_norm_le_mul_exp {s₀ : ℂ} {B C : ℝ} (hh : 0 ≤ h
     linarith [le_max_right 0 (-s₀.re), le_max_right 0 (-z.re)]
 
 /-- **Functions vanishing on a half-line** (Doetsch, Theorem 27.3). Let `f` be locally integrable on
-`[0, ∞)` with values in a complex Banach space, let `∫₀^T e^{-s₀t} f(t) dt` converge as `T → ∞`, and
-let `h ≥ 0`. Then `f` vanishes almost everywhere on `(h, ∞)` if and only if there is an entire
-function `G` that equals the Laplace transform of `f`, as a limit of truncated integrals, for
-`Re s > Re s₀`, and satisfies `‖G(s)‖ ≤ C` for `Re s ≥ 0` and `‖G(s)‖ ≤ C e^{h |Re s|}` for
-`Re s ≤ 0`. -/
-theorem ae_eq_zero_Ioi_iff_exists_entire {s₀ : ℂ} {F₀ : E} (hh : 0 ≤ h)
-    (hf : LocallyIntegrableOn f (Ici 0))
-    (hF₀ : Tendsto (fun T : ℝ ↦ ∫ t in (0 : ℝ)..T, cexp (-s₀ * t) • f t) atTop (𝓝 F₀)) :
+`[0, ∞)` with values in a complex Banach space, let `h ≥ 0` and let `σ` be real. Then `f` vanishes
+almost everywhere on `(h, ∞)` if and only if there is an entire function `G` that equals the Laplace
+transform of `f`, as a limit of truncated integrals, for `Re s > σ`, and satisfies `‖G(s)‖ ≤ C` for
+`Re s ≥ 0` and `‖G(s)‖ ≤ C e^{h |Re s|}` for `Re s ≤ 0`. Convergence of the Laplace integral at some
+point is not assumed, because either side implies it. -/
+theorem ae_eq_zero_Ioi_iff_exists_entire (σ : ℝ) (hh : 0 ≤ h)
+    (hf : LocallyIntegrableOn f (Ici 0)) :
     (∀ᵐ t ∂volume.restrict (Ioi h), f t = 0) ↔
       ∃ G : ℂ → E, Differentiable ℂ G ∧
-        (∀ s : ℂ, s₀.re < s.re →
+        (∀ s : ℂ, σ < s.re →
           Tendsto (fun T : ℝ ↦ ∫ t in (0 : ℝ)..T, cexp (-s * t) • f t) atTop (𝓝 (G s))) ∧
         ∃ C : ℝ, ∀ s, ‖G s‖ ≤ C * Real.exp (h * max 0 (-s.re)) := by
   have hfi {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :=
@@ -240,47 +250,41 @@ theorem ae_eq_zero_Ioi_iff_exists_entire {s₀ : ℂ} {F₀ : E} (hh : 0 ≤ h)
   refine ⟨fun h0 ↦ ⟨fun s ↦ ∫ t in (0 : ℝ)..h, cexp (-s * t) • f t,
     differentiable_intervalIntegral_cexp_neg_mul_smul, fun s _ ↦ ?_, ∫ t in (0 : ℝ)..h, ‖f t‖,
     fun s ↦ (norm_intervalIntegral_cexp_neg_mul_smul_le hh s).trans_eq
-      (mul_comm _ _)⟩, ?_⟩
-  · -- The truncated integrals are constant for `T ≥ h`.
-    refine tendsto_const_nhds.congr' ((eventually_ge_atTop h).mono fun T hT ↦ ?_)
-    have hsi {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :=
-      (intervalIntegrable_cexp_neg_mul_smul_iff s).2 (hfi ha hb)
-    beta_reduce
-    rw [← intervalIntegral.integral_add_adjacent_intervals (hsi le_rfl hh)
-      (hsi hh (hh.trans hT)), left_eq_add, intervalIntegral.integral_of_le hT]
-    refine integral_eq_zero_of_ae ?_
-    filter_upwards [ae_restrict_of_ae_restrict_of_subset Ioc_subset_Ioi_self h0] with t ht
-    simp [ht]
-  · rintro ⟨G, hG, hGf, C, hC⟩
-    -- A continuous function on `[0, ∞)` with a limit at infinity is bounded.
-    have hc : ContinuousOn (fun T : ℝ ↦ ∫ t in (0 : ℝ)..T, cexp (-s₀ * t) • f t) (Ici 0) :=
-      (hf.continuousOn_smul isClosed_Ici.isLocallyClosed
-        (by fun_prop)).continuousOn_primitive_of_ordConnected ordConnected_Ici 0
-    obtain ⟨B, hB⟩ := hc.exists_forall_ge_norm_le_of_tendsto hF₀
-    exact ae_eq_zero_Ioi_of_norm_le_mul_exp hh hf hB hG hGf hC
+      (mul_comm _ _)⟩, fun ⟨_, hG, hGf, _, hC⟩ ↦ ae_eq_zero_Ioi_of_norm_le_mul_exp hh hf hG hGf hC⟩
+  -- The truncated integrals are constant for `T ≥ h`.
+  refine tendsto_const_nhds.congr' ((eventually_ge_atTop h).mono fun T hT ↦ ?_)
+  have hsi {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :=
+    (intervalIntegrable_cexp_neg_mul_smul_iff s).2 (hfi ha hb)
+  beta_reduce
+  rw [← intervalIntegral.integral_add_adjacent_intervals (hsi le_rfl hh)
+    (hsi hh (hh.trans hT)), left_eq_add, intervalIntegral.integral_of_le hT]
+  refine integral_eq_zero_of_ae ?_
+  filter_upwards [ae_restrict_of_ae_restrict_of_subset Ioc_subset_Ioi_self h0] with t ht
+  simp [ht]
 
-/-- **Functions vanishing on a half-line**, for an absolutely convergent Laplace integral. If the
-Laplace integral of `f` converges absolutely at `s₀` and `h ≥ 0`, then `f` vanishes almost
-everywhere on `(h, ∞)` if and only if there is an entire function `G` that equals the Laplace
-transform of `f` for `Re s > Re s₀` and satisfies `‖G(s)‖ ≤ C` for `Re s ≥ 0` and
-`‖G(s)‖ ≤ C e^{h |Re s|}` for `Re s ≤ 0`. -/
-theorem HasLaplace.ae_eq_zero_Ioi_iff_exists_entire {s₀ : ℂ} {F₀ : E} (hf : HasLaplace f s₀ F₀)
-    (hh : 0 ≤ h) :
+/-- **Functions vanishing on a half-line**, with an absolutely convergent Laplace integral. Let `f`
+be locally integrable on `[0, ∞)` with values in a complex Banach space, let `h ≥ 0` and let `σ` be
+real. Then `f` vanishes almost everywhere on `(h, ∞)` if and only if there is an entire function `G`
+such that for `Re s > σ` the Laplace integral of `f` converges absolutely to `G(s)`, with
+`‖G(s)‖ ≤ C` for `Re s ≥ 0` and `‖G(s)‖ ≤ C e^{h |Re s|}` for `Re s ≤ 0`. -/
+theorem ae_eq_zero_Ioi_iff_exists_entire_hasLaplace (σ : ℝ) (hh : 0 ≤ h)
+    (hf : LocallyIntegrableOn f (Ici 0)) :
     (∀ᵐ t ∂volume.restrict (Ioi h), f t = 0) ↔
-      ∃ G : ℂ → E, Differentiable ℂ G ∧ (∀ s : ℂ, s₀.re < s.re → HasLaplace f s (G s)) ∧
+      ∃ G : ℂ → E, Differentiable ℂ G ∧ (∀ s : ℂ, σ < s.re → HasLaplace f s (G s)) ∧
         ∃ C : ℝ, ∀ s, ‖G s‖ ≤ C * Real.exp (h * max 0 (-s.re)) := by
-  have hloc : LocallyIntegrableOn f (Ici 0) := by
-    have h1 := ((integrableOn_Ici_iff_integrableOn_Ioi).2 hf.integrable).locallyIntegrableOn
-    refine (h1.continuousOn_smul (g := fun t : ℝ ↦ cexp (s₀ * t))
-      isClosed_Ici.isLocallyClosed (by fun_prop)).congr (.of_forall fun t ↦ ?_)
-    simp [smul_smul, ← Complex.exp_add]
   have hlim {s : ℂ} {F : E} (hs : HasLaplace f s F) :
       Tendsto (fun T : ℝ ↦ ∫ t in (0 : ℝ)..T, cexp (-s * t) • f t) atTop (𝓝 F) :=
     hs.integral_eq ▸ intervalIntegral_tendsto_integral_Ioi 0 hs.integrable tendsto_id
-  rw [TauCeti.ae_eq_zero_Ioi_iff_exists_entire hh hloc (hlim hf)]
-  refine exists_congr fun G ↦ and_congr_right fun _ ↦ and_congr_left fun _ ↦
-    forall₂_congr fun s hs ↦ ⟨fun hG ↦ ?_, hlim⟩
-  have hFs := MeasureTheory.Integrable.hasLaplace (hf.integrableOn_of_re_le hs.le)
-  rwa [tendsto_nhds_unique hG (hlim hFs)]
+  refine ⟨fun h0 ↦ ?_, fun ⟨_, hG, hGf, _, hC⟩ ↦
+    ae_eq_zero_Ioi_of_norm_le_mul_exp hh hf hG (fun s hs ↦ hlim (hGf s hs)) hC⟩
+  obtain ⟨G, hG, hGf, hC⟩ := (ae_eq_zero_Ioi_iff_exists_entire σ hh hf).1 h0
+  refine ⟨G, hG, fun s hs ↦ ?_, hC⟩
+  have hi : IntegrableOn (fun t : ℝ ↦ cexp (-s * t) • f t) (Ioi 0) := by
+    rw [← Ioc_union_Ioi_eq_Ioi hh]
+    exact ((intervalIntegrable_cexp_neg_mul_smul_iff s).2
+      (hf.intervalIntegrable (ordConnected_Ici.uIcc_subset self_mem_Ici hh))).1.union
+      (integrableOn_zero.congr_fun_ae (h0.mono fun t ht ↦ by simp [ht]))
+  have hFs := MeasureTheory.Integrable.hasLaplace hi
+  rwa [tendsto_nhds_unique (hGf s hs) (hlim hFs)]
 
 end TauCeti
