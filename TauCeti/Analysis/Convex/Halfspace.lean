@@ -6,7 +6,9 @@ Authors: Codex
 module
 
 public import Mathlib.Analysis.Convex.Topology
+public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Topology.Algebra.ContinuousAffineMap
+import Mathlib.LinearAlgebra.Matrix.ToLin
 
 /-!
 # Affine half-space cuts of convex sets
@@ -14,7 +16,8 @@ public import Mathlib.Topology.Algebra.ContinuousAffineMap
 A nonempty cut of a closed convex set by continuous strict affine inequalities
 has closure equal to the corresponding weak cut. The inequalities may form an
 infinite family. This computes closures of locally closed polyhedra. The coordinate half-space
-`Σ_i s_i < c` of `β^ι` is convex (`convex_setOf_sum_lt`).
+`Σ_i s_i < c` of `β^ι` is convex (`convex_setOf_sum_lt`), and so is the solution set of a system
+`A *ᵥ x ≤ b`, `E *ᵥ x = d` (`Matrix.convex_setOf_mulVec_le_and_mulVec_eq`).
 
 A weak affine half-space cut that contains a strictly feasible point of a convex set retains the
 affine span of the set (`AffineMap.affineSpan_inter_le_eq`), without any topological or continuity
@@ -62,6 +65,15 @@ theorem convex_setOf_sum_lt {𝕜 β ι : Type*} [Semiring 𝕜] [PartialOrder �
     [Fintype ι] (c : β) : Convex 𝕜 {s : ι → β | ∑ i, s i < c} :=
   convex_halfSpace_lt ⟨fun a b ↦ by simp [Finset.sum_add_distrib],
     fun a s ↦ by simp [Finset.smul_sum]⟩ c
+
+open Matrix in
+/-- The solution set of a system `A *ᵥ x ≤ b`, `E *ᵥ x = d` of linear inequalities and equations is
+convex. -/
+theorem Matrix.convex_setOf_mulVec_le_and_mulVec_eq {𝕜 ι I J : Type*} [CommSemiring 𝕜]
+    [PartialOrder 𝕜] [IsOrderedRing 𝕜] [Fintype ι] (A : Matrix I ι 𝕜) (b : I → 𝕜)
+    (E : Matrix J ι 𝕜) (d : J → 𝕜) : Convex 𝕜 {x | A *ᵥ x ≤ b ∧ E *ᵥ x = d} :=
+  ((convex_Iic b).linear_preimage A.mulVecLin).inter
+    ((convex_singleton d).linear_preimage E.mulVecLin)
 
 namespace AffineMap
 
