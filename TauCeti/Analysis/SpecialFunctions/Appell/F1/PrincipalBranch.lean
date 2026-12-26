@@ -161,20 +161,18 @@ theorem regularizedAppellF1_swap (a b b' c x y : ℂ) :
     regularizedAppellF1 a b b' c x y = regularizedAppellF1 a b' b c y x := by
   -- Both sides are continuations of the same series to `appellDomain1`, which the exchange
   -- preserves, and both vanish off it.
-  have hmem {p : ℂ × ℂ} : p.swap ∈ appellDomain1 ↔ p ∈ appellDomain1 := by
-    simp only [mem_appellDomain1, Prod.fst_swap, Prod.snd_swap, and_comm]
   have hg : IsAppellContinuation appellDomain1
       (fun p => regularizedAppellF1Series a b b' c p.1 p.2)
       (fun p => regularizedAppellF1 a b' b c p.2 p.1) := by
     refine ⟨fun p hp => ?_, fun p hp => ?_⟩
     · exact ((isAppellContinuation_regularizedAppellF1 a b' b c).analyticOnNhd p.swap
-        (hmem.2 hp)).comp (analyticAt_snd.prod analyticAt_fst)
+        (mem_appellDomain1_swap hp)).comp (analyticAt_snd.prod analyticAt_fst)
     · have hp' : (p.2, p.1) ∈ appellBidisc :=
         mem_appellBidisc_swap (appellSimplex_subset_appellBidisc hp)
       exact (regularizedAppellF1_eq_series _ _ _ _ hp').trans
         (regularizedAppellF1Series_swap _ _ _ _ _ _).symm
   exact hg.regularizedAppellF1_eq_of_eq_zero
-    (fun p hp => regularizedAppellF1_of_notMem_appellDomain1 (mt hmem.1 hp)) (x, y)
+    (fun p hp => regularizedAppellF1_of_notMem_appellDomain1 (mt mem_appellDomain1_swap hp)) (x, y)
 
 /-- Exchanging the variables of `F₁`, for all parameters and all `(x, y)`:
 `F₁(α; β, β′; γ; x, y) = F₁(α; β′, β; γ; y, x)`. -/

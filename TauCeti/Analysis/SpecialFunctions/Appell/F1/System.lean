@@ -52,6 +52,11 @@ series on the bidisc, are also formalized in B. Braams, `lean-DLMF`
   `Complex.regularizedAppellF1_pde_mixed`: the system of `𝐅₁` on `appellDomain1`.
 * `Complex.appellF1_pde_fst`, `Complex.appellF1_pde_snd`, `Complex.appellF1_pde_mixed`: the system
   of `F₁` on `appellDomain1`.
+* `Complex.deriv_deriv_regularizedAppellF1_comm` and `Complex.deriv_deriv_appellF1_comm`
+  give equality of the mixed partial derivatives.
+
+Outside `appellDomain1` the functions are zero by convention. Their first and second partial
+derivatives vanish there as well, so the equations hold for all arguments.
 
 ## References
 
@@ -104,10 +109,28 @@ private theorem hasDerivAt_deriv_left_right (a b b' c : ℂ) {x y : ℂ}
     (by fun_prop : Continuous fun t : ℂ => (x, t))).mem_nhds h] with t ht
   exact deriv_regularizedAppellF1_left a b b' c ht
 
-/-- The two mixed second derivatives of `𝐅₁` agree on `appellDomain1`. -/
-private theorem deriv_deriv_left_right (a b b' c : ℂ) {x y : ℂ} (h : (x, y) ∈ appellDomain1) :
-    deriv (fun t => deriv (fun s => regularizedAppellF1 a b b' c s t) x) y =
-      deriv (fun s => deriv (fun t => regularizedAppellF1 a b b' c s t) y) x := by
+/-- Off `appellDomain1`, `∂ₓ𝐅₁ = 0`. -/
+private theorem deriv_left_eq_zero_of_notMem (a b b' c s t : ℂ) (h : (s, t) ∉ appellDomain1) :
+    deriv (fun s' => regularizedAppellF1 a b b' c s' t) s = 0 :=
+  deriv_fst_eq_zero_of_notMem_appellDomain1
+    (fun _ _ => regularizedAppellF1_of_notMem_appellDomain1) s t h
+
+/-- Off `appellDomain1`, `∂ᵧ𝐅₁ = 0`. -/
+private theorem deriv_right_eq_zero_of_notMem (a b b' c s t : ℂ) (h : (s, t) ∉ appellDomain1) :
+    deriv (fun t' => regularizedAppellF1 a b b' c s t') t = 0 :=
+  deriv_snd_eq_zero_of_notMem_appellDomain1
+    (fun _ _ => regularizedAppellF1_of_notMem_appellDomain1) s t h
+
+/-- The mixed second derivatives of the principal branch agree: `∂ₓ∂ᵧ𝐅₁ = ∂ᵧ∂ₓ𝐅₁`, for all
+parameters and all `x` and `y`. Off `appellDomain1` both are `0`, because `𝐅₁` is `0` there by
+convention. -/
+theorem deriv_deriv_regularizedAppellF1_comm (a b b' c x y : ℂ) :
+    deriv (fun s => deriv (fun t => regularizedAppellF1 a b b' c s t) y) x =
+      deriv (fun t => deriv (fun s => regularizedAppellF1 a b b' c s t) x) y := by
+  by_cases h : (x, y) ∈ appellDomain1
+  swap
+  · rw [deriv_fst_eq_zero_of_notMem_appellDomain1 (deriv_right_eq_zero_of_notMem a b b' c) x y h,
+      deriv_snd_eq_zero_of_notMem_appellDomain1 (deriv_left_eq_zero_of_notMem a b b' c) x y h]
   rw [(hasDerivAt_deriv_left_right a b b' c h).deriv,
     (hasDerivAt_deriv_right_left a b b' c h).deriv]
   ring
@@ -186,10 +209,8 @@ private theorem regularizedAppellF1_euler_mixed (a b b' c : ℂ) {x y : ℂ}
   simp only [one_mul, zero_mul, add_zero] at h₁ h₂
   rw [h₁, h₂]
   refine tsum_congr fun p => ?_
-  -- The coefficients of `∂ₓF`, and those of `∂ᵧF` by exchanging the variables.
   have hl := add_one_mul_appellF1Coeff_add_one_left a b b' c p.1 p.2
-  have hr := add_one_mul_appellF1Coeff_add_one_left a b' b c p.2 p.1
-  rw [appellF1Coeff_swap a b' b, appellF1Coeff_swap (a + 1) (b' + 1) b] at hr
+  have hr := add_one_mul_appellF1Coeff_add_one_right a b b' c p.1 p.2
   linear_combination x ^ p.1 * y ^ p.2 * (appellF1Coeff_recurrence_mixed a b b' c p.1 p.2 -
     (b + p.1) * hr + (b' + p.2) * hl)
 
@@ -205,16 +226,23 @@ attribute [local fun_prop] analyticAt_fst analyticAt_snd
 
 /-! ### The system -/
 
-/-- The first equation of the system of `𝐅₁` (DLMF 16.14.1), on `appellDomain1` and for all
-parameters:
-`x(1 − x) ∂ₓ²F + y(1 − x) ∂ₓ∂ᵧF + (γ − (α + β + 1)x) ∂ₓF − β y ∂ᵧF − α β F = 0`. -/
-theorem regularizedAppellF1_pde_fst (a b b' c : ℂ) {x y : ℂ} (h : (x, y) ∈ appellDomain1) :
+/-- The first equation of the system of `𝐅₁` (DLMF 16.14.1), for all parameters:
+`x(1 − x) ∂ₓ²F + y(1 − x) ∂ₓ∂ᵧF + (γ − (α + β + 1)x) ∂ₓF − β y ∂ᵧF − α β F = 0`.
+Off `appellDomain1` every term is `0` by convention. -/
+theorem regularizedAppellF1_pde_fst (a b b' c x y : ℂ) :
     let F := regularizedAppellF1 a b b' c
     x * (1 - x) * deriv (fun s => deriv (fun s' => F s' y) s) x +
         y * (1 - x) * deriv (fun s => deriv (fun t => F s t) y) x +
         (c - (a + b + 1) * x) * deriv (fun s => F s y) x -
         b * y * deriv (fun t => F x t) y - a * b * F x y = 0 := by
   intro F
+  by_cases h : (x, y) ∈ appellDomain1
+  swap
+  · simp only [F,
+      deriv_fst_eq_zero_of_notMem_appellDomain1 (deriv_left_eq_zero_of_notMem a b b' c) x y h,
+      deriv_fst_eq_zero_of_notMem_appellDomain1 (deriv_right_eq_zero_of_notMem a b b' c) x y h,
+      deriv_left_eq_zero_of_notMem a b b' c x y h, deriv_right_eq_zero_of_notMem a b b' c x y h,
+      regularizedAppellF1_of_notMem_appellDomain1 h, mul_zero, sub_zero, add_zero]
   -- The left side, with the derivatives written as shifted copies of `F`.
   let P : ℂ × ℂ → ℂ := fun q =>
     q.1 * (1 - q.1) * (a * b * ((a + 1) * (b + 1) *
@@ -248,18 +276,23 @@ theorem regularizedAppellF1_pde_fst (a b b' c : ℂ) {x y : ℂ} (h : (x, y) ∈
   have hLy := (hy.const_mul b).fun_add (hyx.const_mul q.1)
   have key := regularizedAppellF1_euler_fst a b b' c hq'
   dsimp only at key
-  rw [hLx.deriv, hLy.deriv, deriv_deriv_left_right a b b' c hq] at key
+  rw [hLx.deriv, hLy.deriv, ← deriv_deriv_regularizedAppellF1_comm a b b' c q.1 q.2] at key
   simp only [Pi.zero_apply]
   linear_combination key
 
-/-- The third equation of the system of `𝐅₁` (Matsumoto, Def. 3.5.1 and Table 3.1), on
-`appellDomain1` and for all parameters: `(x − y) ∂ₓ∂ᵧF − β′ ∂ₓF + β ∂ᵧF = 0`. It does not follow
-from the first two equations in general (Matsumoto, Remark 3.5.5(1)). -/
-theorem regularizedAppellF1_pde_mixed (a b b' c : ℂ) {x y : ℂ} (h : (x, y) ∈ appellDomain1) :
+/-- The third equation of the system of `𝐅₁`, for all parameters:
+`(x − y) ∂ₓ∂ᵧF − β′ ∂ₓF + β ∂ᵧF = 0`. Off `appellDomain1` every term is `0` by convention. -/
+theorem regularizedAppellF1_pde_mixed (a b b' c x y : ℂ) :
     let F := regularizedAppellF1 a b b' c
     (x - y) * deriv (fun s => deriv (fun t => F s t) y) x - b' * deriv (fun s => F s y) x +
         b * deriv (fun t => F x t) y = 0 := by
   intro F
+  by_cases h : (x, y) ∈ appellDomain1
+  swap
+  · simp only [F,
+      deriv_fst_eq_zero_of_notMem_appellDomain1 (deriv_right_eq_zero_of_notMem a b b' c) x y h,
+      deriv_left_eq_zero_of_notMem a b b' c x y h, deriv_right_eq_zero_of_notMem a b b' c x y h,
+      mul_zero, sub_zero, add_zero]
   -- The left side, with the derivatives written as shifted copies of `F`.
   let P : ℂ × ℂ → ℂ := fun q =>
     (q.1 - q.2) * (a * b' * ((a + 1) * b *
@@ -282,62 +315,62 @@ theorem regularizedAppellF1_pde_mixed (a b b' c : ℂ) {x y : ℂ} (h : (x, y) �
   rw [← hP q hq]
   have key := regularizedAppellF1_euler_mixed a b b' c hq'
   dsimp only at key
-  rw [deriv_deriv_left_right a b b' c hq] at key
+  rw [← deriv_deriv_regularizedAppellF1_comm a b b' c q.1 q.2] at key
   simp only [Pi.zero_apply]
   linear_combination key
 
-/-- The second equation of the system of `𝐅₁` (DLMF 16.14.1), on `appellDomain1` and for all
-parameters:
-`y(1 − y) ∂ᵧ²F + x(1 − y) ∂ₓ∂ᵧF + (γ − (α + β′ + 1)y) ∂ᵧF − β′ x ∂ₓF − α β′ F = 0`. -/
-theorem regularizedAppellF1_pde_snd (a b b' c : ℂ) {x y : ℂ} (h : (x, y) ∈ appellDomain1) :
+/-- The second equation of the system of `𝐅₁` (DLMF 16.14.1), for all parameters:
+`y(1 − y) ∂ᵧ²F + x(1 − y) ∂ₓ∂ᵧF + (γ − (α + β′ + 1)y) ∂ᵧF − β′ x ∂ₓF − α β′ F = 0`.
+Off `appellDomain1` every term is `0` by convention. -/
+theorem regularizedAppellF1_pde_snd (a b b' c x y : ℂ) :
     let F := regularizedAppellF1 a b b' c
     y * (1 - y) * deriv (fun t => deriv (fun t' => F x t') t) y +
         x * (1 - y) * deriv (fun s => deriv (fun t => F s t) y) x +
         (c - (a + b' + 1) * y) * deriv (fun t => F x t) y -
         b' * x * deriv (fun s => F s y) x - a * b' * F x y = 0 := by
-  intro F
-  have h' : (y, x) ∈ appellDomain1 := mem_appellDomain1.2 (mem_appellDomain1.1 h).symm
-  have key := regularizedAppellF1_pde_fst a b' b c h'
+  intro _
+  have key := regularizedAppellF1_pde_fst a b' b c y x
   simp only [regularizedAppellF1_swap a b' b c] at key
-  rw [← deriv_deriv_left_right a b b' c h]
-  linear_combination key
+  rwa [← deriv_deriv_regularizedAppellF1_comm a b b' c x y] at key
 
-/-! ### The classical form -/
+/-! ### The classical `F₁` -/
 
-/-- The first equation of the system of `F₁` (DLMF 16.14.1), on `appellDomain1` and for all
-parameters:
-`x(1 − x) ∂ₓ²F + y(1 − x) ∂ₓ∂ᵧF + (γ − (α + β + 1)x) ∂ₓF − β y ∂ᵧF − α β F = 0`. -/
-theorem appellF1_pde_fst (a b b' c : ℂ) {x y : ℂ} (h : (x, y) ∈ appellDomain1) :
+/-- The mixed second derivatives of the classical `F₁` agree for all parameters and arguments. -/
+theorem deriv_deriv_appellF1_comm (a b b' c x y : ℂ) :
+    deriv (fun s => deriv (fun t => appellF1 a b b' c s t) y) x =
+      deriv (fun t => deriv (fun s => appellF1 a b b' c s t) x) y := by
+  simp only [appellF1_def, deriv_const_mul_field, deriv_deriv_regularizedAppellF1_comm]
+
+/-- The first equation of the system of the classical `F₁` (DLMF 16.14.1). It is trivial off
+`appellDomain1` and for `γ ∈ {0, −1, −2, …}`, since there `appellF1` is `0` by convention. -/
+theorem appellF1_pde_fst (a b b' c x y : ℂ) :
     let F := appellF1 a b b' c
     x * (1 - x) * deriv (fun s => deriv (fun s' => F s' y) s) x +
         y * (1 - x) * deriv (fun s => deriv (fun t => F s t) y) x +
         (c - (a + b + 1) * x) * deriv (fun s => F s y) x -
         b * y * deriv (fun t => F x t) y - a * b * F x y = 0 := by
-  have key := regularizedAppellF1_pde_fst a b b' c h
-  simp only [appellF1_def, deriv_const_mul_field'] at key ⊢
-  linear_combination Gamma c * key
+  simp only [appellF1_def, deriv_const_mul_field]
+  linear_combination Gamma c * regularizedAppellF1_pde_fst a b b' c x y
 
-/-- The second equation of the system of `F₁` (DLMF 16.14.1), on `appellDomain1` and for all
-parameters:
-`y(1 − y) ∂ᵧ²F + x(1 − y) ∂ₓ∂ᵧF + (γ − (α + β′ + 1)y) ∂ᵧF − β′ x ∂ₓF − α β′ F = 0`. -/
-theorem appellF1_pde_snd (a b b' c : ℂ) {x y : ℂ} (h : (x, y) ∈ appellDomain1) :
+/-- The second equation of the system of the classical `F₁` (DLMF 16.14.1). It is trivial off
+`appellDomain1` and for `γ ∈ {0, −1, −2, …}`, since there `appellF1` is `0` by convention. -/
+theorem appellF1_pde_snd (a b b' c x y : ℂ) :
     let F := appellF1 a b b' c
     y * (1 - y) * deriv (fun t => deriv (fun t' => F x t') t) y +
         x * (1 - y) * deriv (fun s => deriv (fun t => F s t) y) x +
         (c - (a + b' + 1) * y) * deriv (fun t => F x t) y -
         b' * x * deriv (fun s => F s y) x - a * b' * F x y = 0 := by
-  have key := regularizedAppellF1_pde_snd a b b' c h
-  simp only [appellF1_def, deriv_const_mul_field'] at key ⊢
-  linear_combination Gamma c * key
+  simp only [appellF1_def, deriv_const_mul_field]
+  linear_combination Gamma c * regularizedAppellF1_pde_snd a b b' c x y
 
-/-- The third equation of the system of `F₁` (Matsumoto, Def. 3.5.1 and Table 3.1), on
-`appellDomain1` and for all parameters: `(x − y) ∂ₓ∂ᵧF − β′ ∂ₓF + β ∂ᵧF = 0`. -/
-theorem appellF1_pde_mixed (a b b' c : ℂ) {x y : ℂ} (h : (x, y) ∈ appellDomain1) :
+/-- The third equation of the system of the classical `F₁`:
+`(x − y) ∂ₓ∂ᵧF₁ − β′ ∂ₓF₁ + β ∂ᵧF₁ = 0`. It is trivial off `appellDomain1` and for
+`γ ∈ {0, −1, −2, …}`, since there `appellF1` is `0` by convention. -/
+theorem appellF1_pde_mixed (a b b' c x y : ℂ) :
     let F := appellF1 a b b' c
     (x - y) * deriv (fun s => deriv (fun t => F s t) y) x - b' * deriv (fun s => F s y) x +
         b * deriv (fun t => F x t) y = 0 := by
-  have key := regularizedAppellF1_pde_mixed a b b' c h
-  simp only [appellF1_def, deriv_const_mul_field'] at key ⊢
-  linear_combination Gamma c * key
+  simp only [appellF1_def, deriv_const_mul_field]
+  linear_combination Gamma c * regularizedAppellF1_pde_mixed a b b' c x y
 
 end Complex
