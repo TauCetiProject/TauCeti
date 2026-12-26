@@ -162,7 +162,10 @@ variable {C D : Type*} [Category* C] [Category* D] [Preadditive C] [Preadditive 
   [E.functor.Additive] (B : Type*) [Semiring B]
 
 /-- **An additive equivalence transports ring actions.** The equivalence of the categories of
-objects with an action of a semiring `B`. Its inverse is given by the inverse of `E`. -/
+objects with an action of a semiring `B`. Its inverse is given by the inverse of `E`, and its
+unit and counit are the ones of `E` on the underlying objects. -/
+-- Exposed: the statements about the unit and the counit need the functor and the inverse.
+@[expose]
 def mapRingAction : (isAdditive C B).FullSubcategory ≌ (isAdditive D B).FullSubcategory :=
   let e := (E.mapAction B).congrFullSubcategory (P := isAdditive C B) (Q := isAdditive D B) <| by
     ext X
@@ -171,12 +174,36 @@ def mapRingAction : (isAdditive C B).FullSubcategory ≌ (isAdditive D B).FullSu
     inverse := E.inverse.mapRingAction B
     unitIso := e.unitIso
     counitIso := e.counitIso
-    functor_unitIso_comp := e.functor_unitIso_comp }
+    functor_unitIso_comp := by exact e.functor_unitIso_comp }
 
 @[simp]
 theorem mapRingAction_functor : (E.mapRingAction B).functor = E.functor.mapRingAction B := (rfl)
 
 @[simp]
 theorem mapRingAction_inverse : (E.mapRingAction B).inverse = E.inverse.mapRingAction B := (rfl)
+
+@[simp]
+theorem mapRingAction_unitIso_hom_app (X : (isAdditive C B).FullSubcategory) :
+    ((E.mapRingAction B).unitIso.hom.app X).hom.hom = E.unitIso.hom.app X.obj.V := by
+  simp [mapRingAction]
+  simp [CategoryTheory.Equivalence.mapAction]
+
+@[simp]
+theorem mapRingAction_unitIso_inv_app (X : (isAdditive C B).FullSubcategory) :
+    ((E.mapRingAction B).unitIso.inv.app X).hom.hom = E.unitIso.inv.app X.obj.V := by
+  simp [mapRingAction]
+  simp [CategoryTheory.Equivalence.mapAction]
+
+@[simp]
+theorem mapRingAction_counitIso_hom_app (Y : (isAdditive D B).FullSubcategory) :
+    ((E.mapRingAction B).counitIso.hom.app Y).hom.hom = E.counitIso.hom.app Y.obj.V := by
+  simp [mapRingAction]
+  simp [CategoryTheory.Equivalence.mapAction]
+
+@[simp]
+theorem mapRingAction_counitIso_inv_app (Y : (isAdditive D B).FullSubcategory) :
+    ((E.mapRingAction B).counitIso.inv.app Y).hom.hom = E.counitIso.inv.app Y.obj.V := by
+  simp [mapRingAction]
+  simp [CategoryTheory.Equivalence.mapAction]
 
 end CategoryTheory.Equivalence

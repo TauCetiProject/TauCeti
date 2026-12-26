@@ -17,6 +17,7 @@ import TauCeti.CategoryTheory.Sites.SheafCohomology.FreeYoneda
 import TauCeti.CategoryTheory.Sites.SheafCohomology.LongExactSequence
 import TauCeti.CategoryTheory.Sites.SheafCohomology.Terminal
 import TauCeti.Topology.Sets.Opens
+import TauCeti.Topology.Sheaves.Cohomology.Restriction
 import TauCeti.Topology.Sheaves.DisjointGluing
 import TauCeti.Topology.Sheaves.Exact
 import TauCeti.Topology.Sheaves.LocallyConstant.Basic
@@ -66,6 +67,8 @@ the surjectivity of global sections by the long exact cohomology sequence.
   sets and of abelian groups.
 * `TauCeti.OpenCoversSplit.subsingleton_H_succ`: if the open covers of `X` split, every sheaf of
   abelian groups on `X` has vanishing cohomology in positive degrees.
+* `TauCeti.OpenCoversSplit.subsingleton_H'_succ_of_isClosed`: if the open covers of `X` split,
+  the same vanishing holds on every open subset of `X` which is also closed.
 * `TauCeti.openCoversSplit_tfae`: Fargues' characterisation.
 * `TauCeti.openCoversSplit_tfae_of_spectralSpace`: Fargues' characterisation on a spectral space,
   adding that every connected component has a unique closed point.
@@ -344,6 +347,16 @@ theorem OpenCoversSplit.subsingleton_H_succ (hX : OpenCoversSplit X)
   | succ n ih =>
     exact Sheaf.H'.subsingleton_X₁ (injectiveCokernelSequence_shortExact F) ⊤ (n + 1) (ih _)
       (hI F (n + 1))
+
+/-- If the open covers of `X` split, every sheaf of abelian groups on `X` has vanishing cohomology
+in every positive degree on each open subset of `X` which is also closed. -/
+theorem OpenCoversSplit.subsingleton_H'_succ_of_isClosed (hX : OpenCoversSplit X)
+    (F : TopCat.Sheaf AddCommGrpCat.{u} X) {U : Opens X} (hU : IsClosed (U : Set X)) (n : ℕ) :
+    Subsingleton (F.H'.{u} (n + 1) U) :=
+  have := OpenCoversSplit.subsingleton_H_succ (X := TopCat.of U) (hU.openCoversSplit hX)
+    (U.sheafRestrict.obj F) n
+  (U.cohomologyPresheafObjIsoSheafRestrictH F
+    (n + 1)).addCommGroupIsoToAddEquiv.toEquiv.subsingleton
 
 /-- **Fargues' characterisation** of the topological spaces whose open covers split: the
 following are equivalent for a topological space `X`.

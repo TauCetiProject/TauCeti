@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fintype.Basic
+public import Mathlib.Data.Nat.Choose.Basic
 public import Mathlib.Data.Sym.Sym2
+public import Mathlib.SetTheory.Cardinal.NatCard
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Data.Sym.NatCard
 
 /-!
 # Unordered-pair infrastructure
@@ -21,7 +24,9 @@ disjoint ranges (`Sym2.disjoint_range_map`). The number of entries of a pair equ
 depends on the unordered pair (`Sym2.card_filter_eq_of_mk_eq`). The pairs `s(a, b)` with a fixed
 entry `a` are not diagonal when `b ≠ a` (`Sym2.coe_image_mk_right_subset_compl_diagSet`), and
 the pairs joining `a` to a finite set `s` and `b` to a finite set `t` are disjoint when `a ≠ b`
-and `b ∉ s` (`Sym2.disjoint_image_mk_image_mk`). Finally, `Set.pairPartner P a` chooses a
+and `b ∉ s` (`Sym2.disjoint_image_mk_image_mk`). A family of distinct pairs of distinct points of
+a type with `n` elements has at most `n.choose 2` members
+(`Sym2.natCard_le_choose_two_of_forall_not_isDiag`). Finally, `Set.pairPartner P a` chooses a
 partner of `a` for a set `P` of unordered pairs: some `b` with `s(a, b) ∈ P`, or `a` itself if
 there is none.
 -/
@@ -121,6 +126,14 @@ theorem disjoint_image_mk_image_mk [DecidableEq α] {a b : α} (hab : a ≠ b) {
   rcases Sym2.eq_iff.1 hxy with ⟨h, -⟩ | ⟨h, -⟩
   · exact hab h.symm
   · exact hb (h.symm ▸ hx)
+
+/-- A family of distinct pairs of distinct points of a finite type has at most as many members as
+there are such pairs. -/
+theorem natCard_le_choose_two_of_forall_not_isDiag {ι : Type*} [Finite α] {f : ι → Sym2 α}
+    (hf : Function.Injective f) (hd : ∀ i, ¬ (f i).IsDiag) :
+    Nat.card ι ≤ (Nat.card α).choose 2 := by
+  rw [← natCard_subtype_not_diag]
+  exact Nat.card_le_card_of_injective (fun i ↦ ⟨f i, hd i⟩) fun _ _ h ↦ hf (Subtype.mk.inj h)
 
 end Sym2
 

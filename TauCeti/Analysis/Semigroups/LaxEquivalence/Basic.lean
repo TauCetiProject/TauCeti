@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import TauCeti.Analysis.Semigroups.Generator.Basic
 public import TauCeti.Analysis.Semigroups.GrowthBound
 import TauCeti.Analysis.LocallyConvex.StrongOperatorTopology.Basic
 import TauCeti.Analysis.Normed.Operator.Dense
+import TauCeti.Analysis.Semigroups.Generator.Approximation
+import TauCeti.Analysis.Semigroups.Orbit.Continuity
 import TauCeti.Analysis.Semigroups.SchemeBounds
 
 /-!
@@ -22,8 +25,21 @@ semigroup's finite-horizon operator norm bound and continuity of its orbits.
 The estimate `norm_pow_apply_sub_le` combines the semigroup law with a scheme power bound
 and a local error bound along the exact orbit.
 
+Consistency is stated with the semigroup, as in the texts of Trefethen and Chern, so that no
+generator enters the definition. Lax and Richtmyer state it with the generator `A` of `S`, as
+`(C τ - 1) u / τ → A u` along the exact solutions `u = S t x`, uniformly in the time. On a Banach
+space the two forms agree for initial values `x` in the domain of `A`. If `(C τ - 1) x / τ → A x`
+for every such `x`, the uniformity in the time is automatic.
+
 ## Main results
 
+* `Semigroups.StronglyContinuousSemigroup.tendstoUniformlyOn_inv_smul_sub_iff_generator`: along the
+  orbit of a vector in the domain of the generator, the consistency condition with the semigroup and
+  the one with the generator are equivalent.
+* `isConsistentScheme_of_tendstoUniformlyOn_generator`: a scheme satisfying the condition with the
+  generator on a dense subset of its domain is consistent.
+* `isConsistentScheme_of_tendsto_generator`: if `(C τ - 1) x / τ → A x` for every `x` in the domain
+  of the generator `A`, then the scheme `C` is consistent at every horizon.
 * `IsStableScheme.add_of_isBigO`: stability survives perturbations of size `O(τ)`, with the
   explicit power bound of `Semigroups.norm_add_pow_le`.
 * `IsConvergentScheme.isStableScheme`: on a Banach space, a convergent scheme is stable. Otherwise
@@ -46,7 +62,11 @@ and a local error bound along the exact orbit.
   Theorem 4.1, p. 157, for the Lax equivalence theorem (stated there without proof), and
   Theorem 4.2, p. 157, for the global error bound.
 * P. D. Lax and R. D. Richtmyer, *Survey of the stability of linear finite difference equations*,
-  Comm. Pure Appl. Math. 9 (1956), 267–293.
+  Comm. Pure Appl. Math. 9 (1956), 267–293, whose §5, equation (6), p. 272, is the consistency
+  condition with the generator.
+* A. Bátkai, P. Csomós, B. Farkas and A. Ostermann, *Operator Semigroups for Numerical Analysis*,
+  lecture notes of the 15th Internet Seminar, 2011/12, Proposition 4.5, pp. 40–41, for consistency
+  from pointwise convergence to the generator.
 -/
 
 public section
@@ -182,6 +202,71 @@ theorem IsConsistentScheme.mono {S : StronglyContinuousSemigroup X}
   obtain ⟨δ, hδ₀, hbound⟩ := hδ x hx ε hε
   exact ⟨δ, hδ₀, fun τ hτ hτδ t ht => hbound τ hτ hτδ t (ht.trans hT)⟩
 
+/-- Consistency of `C` with `S` up to `T` as uniform convergence: on a dense set of initial values
+`x`, the one-step error along the exact orbit `S t x`, divided by the step size `τ`, tends to zero
+as `τ → 0⁺`, uniformly for `t ≤ T`. -/
+theorem isConsistentScheme_iff_tendstoUniformlyOn {S : StronglyContinuousSemigroup X}
+    {C : ℝ≥0 → X →L[ℝ] X} {T : ℝ≥0} :
+    IsConsistentScheme S C T ↔ ∃ D : Set X, Dense D ∧ ∀ x ∈ D,
+      TendstoUniformlyOn (fun (τ t : ℝ≥0) ↦ (τ : ℝ)⁻¹ • (C τ (S t x) - S τ (S t x))) 0
+        (𝓝[>] 0) (Set.Iic T) := by
+  rw [isConsistentScheme_iff]
+  refine exists_congr fun D ↦ and_congr_right fun _ ↦ forall₂_congr fun x _ ↦ ?_
+  simp only [SeminormedAddGroup.tendstoUniformlyOn_zero, (nhdsGT_basis (0 : ℝ≥0)).eventually_iff,
+    norm_smul, norm_inv, NNReal.norm_eq, Set.mem_Ioo, Set.mem_Iic, and_imp]
+  constructor <;> intro h ε hε
+  · obtain ⟨δ, hδ, h⟩ := h (ε / 2) (half_pos hε)
+    refine ⟨δ, hδ, fun τ hτ hτδ t ht ↦ (inv_mul_lt_iff₀ (NNReal.coe_pos.2 hτ)).2 ?_⟩
+    rw [mul_comm]
+    exact (h τ hτ hτδ t ht).trans_lt
+      (mul_lt_mul_of_pos_right (half_lt_self hε) (NNReal.coe_pos.2 hτ))
+  · obtain ⟨δ, hδ, h⟩ := h ε hε
+    refine ⟨δ, hδ, fun τ hτ hτδ t ht ↦ ?_⟩
+    rw [mul_comm]
+    exact ((inv_mul_lt_iff₀ (NNReal.coe_pos.2 hτ)).1 (h hτ hτδ t ht)).le
+
+/-- **The two forms of the consistency condition agree.** Let `x` lie in the domain of the generator
+`A` of a strongly continuous semigroup `S` on a Banach space. For a family `C` of bounded step
+operators, the one-step error `C τ (S t x) - S τ (S t x)` divided by `τ` tends to zero as `τ → 0⁺`,
+uniformly for `t` in a bounded set of times, if and only if `(C τ - 1) (S t x) / τ` tends to
+`S t (A x) = A (S t x)` uniformly on that set. -/
+theorem Semigroups.StronglyContinuousSemigroup.tendstoUniformlyOn_inv_smul_sub_iff_generator
+    [CompleteSpace X] (S : StronglyContinuousSemigroup X) (C : ℝ≥0 → X →L[ℝ] X)
+    (x : S.generator.domain) {K : Set ℝ≥0} (hK : BddAbove K) :
+    TendstoUniformlyOn (fun (τ t : ℝ≥0) ↦ (τ : ℝ)⁻¹ • (C τ (S t x) - S τ (S t x))) 0 (𝓝[>] 0) K ↔
+      TendstoUniformlyOn (fun (τ t : ℝ≥0) ↦ (τ : ℝ)⁻¹ • (C τ (S t x) - S t x))
+        (fun t ↦ S t (S.generator x)) (𝓝[>] 0) K := by
+  -- The two quotients differ by the difference quotient `(S τ - 1) (S t x) / τ` of the orbit.
+  have hS := S.generator_tendstoUniformlyOn x hK
+  constructor <;> intro h
+  · simpa only [Pi.add_def, ← smul_add, sub_add_sub_cancel, Pi.zero_apply, zero_add] using h.add hS
+  · simpa only [Pi.sub_def, ← smul_sub, sub_sub_sub_cancel_right, sub_self] using h.sub hS
+
+/-- **Consistency from the generator.** If, on a dense set of initial values `x` in the domain of
+the generator `A` of `S`, the quotients `(C τ - 1) (S t x) / τ` tend to `S t (A x) = A (S t x)` as
+`τ → 0⁺`, uniformly for `t ≤ T`, then the scheme `C` is consistent with `S` up to time `T`. -/
+theorem isConsistentScheme_of_tendstoUniformlyOn_generator [CompleteSpace X]
+    {S : StronglyContinuousSemigroup X} {C : ℝ≥0 → X →L[ℝ] X} {T : ℝ≥0} {D : Set X}
+    (hD : Dense D) (hDS : D ⊆ S.generator.domain)
+    (h : ∀ x (hx : x ∈ D), TendstoUniformlyOn
+      (fun (τ t : ℝ≥0) ↦ (τ : ℝ)⁻¹ • (C τ (S t x) - S t x))
+      (fun t ↦ S t (S.generator ⟨x, hDS hx⟩)) (𝓝[>] 0) (Set.Iic T)) :
+    IsConsistentScheme S C T :=
+  isConsistentScheme_iff_tendstoUniformlyOn.2 ⟨D, hD, fun x hx ↦
+    (S.tendstoUniformlyOn_inv_smul_sub_iff_generator C ⟨x, hDS hx⟩ bddAbove_Iic).2 (h x hx)⟩
+
+/-- **Consistency from pointwise convergence to the generator.** If `(C τ - 1) x / τ → A x` as
+`τ → 0⁺` for every `x` in the domain of the generator `A` of `S`, then the scheme `C` is consistent
+with `S` at every horizon `T`. No uniformity in the time has to be checked. -/
+theorem isConsistentScheme_of_tendsto_generator [CompleteSpace X]
+    {S : StronglyContinuousSemigroup X} {C : ℝ≥0 → X →L[ℝ] X}
+    (h : ∀ x : S.generator.domain,
+      Tendsto (fun τ : ℝ≥0 ↦ (τ : ℝ)⁻¹ • (C τ x - x)) (𝓝[>] 0) (𝓝 (S.generator x))) (T : ℝ≥0) :
+    IsConsistentScheme S C T :=
+  isConsistentScheme_of_tendstoUniformlyOn_generator S.dense_domain S.generator_domain.ge
+    fun x hx ↦ S.tendstoUniformlyOn_inv_smul_sub_of_tendsto_generator h
+      ⟨x, S.generator_domain.ge hx⟩ bddAbove_Iic
+
 /-- A scheme `C` converges to `S` up to time `T` if, for each initial value `x`, its iterates
 `(C (τ j) ^ n j) x` tend to `S t x` along positive steps `τ j` tending to zero whenever the
 discrete times `n j * τ j` are bounded by `T` and tend to `t`. -/
@@ -238,10 +323,8 @@ theorem Semigroups.StronglyContinuousSemigroup.isConvergentScheme [CompleteSpace
     (S : StronglyContinuousSemigroup X) (T : ℝ≥0) : IsConvergentScheme S S T := by
   apply isConvergentScheme_iff.mpr
   intro x τ n t _ _ _ ht
-  have horbit : Continuous (fun t : ℝ≥0 => S t x) := by
-    simpa only [Function.comp_def, S.realOperator_coe] using
-      (S.continuous_realOperator_apply x).comp NNReal.continuous_coe
-  simpa only [Function.comp_def, S.map_natCast_mul] using (horbit.tendsto t).comp ht
+  simpa only [Function.comp_def, S.map_natCast_mul] using
+    ((S.continuous_orbit x).tendsto t).comp ht
 
 /-- Every scheme `C` converges to `S` at horizon zero: neither evolution advances time. -/
 @[simp]
