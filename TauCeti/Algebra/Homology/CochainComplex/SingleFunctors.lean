@@ -20,7 +20,6 @@ the commutation of `F` with the shift.
 
 * `CochainComplex.singleMapHomologicalComplex_inv_app_comp_shiftIso`: the comparison of single
   complexes commutes with the shift identifications.
-
 -/
 
 public section
