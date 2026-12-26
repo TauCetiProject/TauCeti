@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Determinant
 public import TauCeti.LinearAlgebra.RootSystem.LongestElement
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.Basic
+import TauCeti.LinearAlgebra.Reflection
 
 /-!
 # The sign character of a Weyl group
@@ -45,6 +47,7 @@ the same character.
 * `TauCeti.eq_weylSign_of_forall_ofIdx`: **the sign character is the unique homomorphism to `ℤˣ`
   sending every reflection to `-1`**, whence `TauCeti.weylSign_eq_weylSign`: **it does not depend
   on the base**.
+* `TauCeti.det_coweightEquiv`: **the sign is the determinant** of the action on the coweight space.
 * `TauCeti.weylSign_longestElement`: the longest element has sign `(-1) ^ |Φ⁺|`.
 
 ## Implementation notes
@@ -213,6 +216,22 @@ elements have different lengths in general. -/
 theorem even_ncard_inversions_iff (b₁ b₂ : P.Base) (w : P.weylGroup) :
     Even (inversions P b₁ w).ncard ↔ Even (inversions P b₂ w).ncard := by
   rw [← weylSign_eq_one_iff, ← weylSign_eq_one_iff, weylSign_eq_weylSign P b₁ b₂]
+
+/-! ### The sign character as a determinant -/
+
+/-- **The sign is the determinant of the action on the coweight space.** The action by
+`RootPairing.Equiv.coweightEquiv` is contravariant; that does not change the determinant. -/
+theorem det_coweightEquiv [Module.Free R N] [Module.Finite R N] (w : P.weylGroup) :
+    LinearMap.det ((w : P.Aut).coweightEquiv : N →ₗ[R] N) = ((weylSign P b w : ℤ) : R) := by
+  obtain ⟨l, rfl, -⟩ := exists_wordProd_eq_and_length_eq_ncard_inversions P b w
+  induction l with
+  | nil => simp
+  | cons i l ih =>
+    rw [wordProd_cons, map_mul, weylSign_ofIdx, Subgroup.coe_mul, RootPairing.Equiv.mul_eq_comp,
+      RootPairing.Equiv.coweightEquiv_comp_toLin, LinearEquiv.coe_trans, LinearMap.det_comp, ih,
+      RootPairing.weylGroup.coe_ofIdx, RootPairing.Equiv.reflection_coweightEquiv,
+      RootPairing.coreflection, ← LinearEquiv.coe_det, Module.det_reflection]
+    simp
 
 /-! ### The longest element -/
 
