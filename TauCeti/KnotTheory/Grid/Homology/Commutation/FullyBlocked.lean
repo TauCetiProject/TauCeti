@@ -85,6 +85,36 @@ theorem fullyBlockedCommutationMap_reverse_mem_cycles {z : GridChain (ZMod 2) n}
     (G.fullyBlockedCommutationMap_reverse_comp_fullyBlockedDifferential C) z
   simpa only [LinearMap.comp_apply, hz, map_zero] using h.symm
 
+/-- A fully blocked cycle of `G` is a cycle of the doubly commuted diagram `G'.swapColumns a b`,
+which is `G`. -/
+theorem mem_fullyBlockedCycles_swapColumns_reverse {z : GridChain (ZMod 2) n}
+    (hz : z ∈ G.fullyBlockedCycles) :
+    z ∈ ((G').swapColumns C.reverse.column (finRotate n C.reverse.column)).fullyBlockedCycles := by
+  simpa only [ColumnCommutationData.reverse_column, swapColumns_swapColumns] using hz
+
+/-- On a fully blocked cycle `z` of `G`, the round trip `Ψ~ ∘ Φ~` through the commuted diagram is
+the identity up to the boundary of `H~ z`. -/
+theorem fullyBlockedCommutationMap_reverse_fullyBlockedCommutationMap_of_mem_cycles
+    {z : GridChain (ZMod 2) n} (hz : z ∈ G.fullyBlockedCycles) :
+    (G').fullyBlockedCommutationMap (ZMod 2) C.reverse
+        (G.fullyBlockedCommutationMap (ZMod 2) C z) =
+      z + G.fullyBlockedDifferential (G.fullyBlockedCommutationHomotopy (ZMod 2) C z) := by
+  have h := G.fullyBlockedDifferential_fullyBlockedCommutationHomotopy_add_eq C z
+  rw [(mem_fullyBlockedCycles _ _).mp hz, map_zero, add_zero] at h
+  rw [h, ← add_assoc, add_self_eq_zero_of_charTwo (ZMod 2) z, zero_add]
+
+/-- On a fully blocked cycle `z` of the commuted diagram, the round trip `Φ~ ∘ Ψ~` through `G` is
+the identity up to the boundary of `H~' z`. -/
+theorem fullyBlockedCommutationMap_fullyBlockedCommutationMap_reverse_of_mem_cycles
+    {z : GridChain (ZMod 2) n} (hz : z ∈ (G').fullyBlockedCycles) :
+    G.fullyBlockedCommutationMap (ZMod 2) C
+        ((G').fullyBlockedCommutationMap (ZMod 2) C.reverse z) =
+      z + (G').fullyBlockedDifferential
+        ((G').fullyBlockedCommutationHomotopy (ZMod 2) C.reverse z) := by
+  have h := G.fullyBlockedDifferential_fullyBlockedCommutationHomotopy_reverse_add_eq C z
+  rw [(mem_fullyBlockedCycles _ _).mp hz, map_zero, add_zero] at h
+  rw [h, ← add_assoc, add_self_eq_zero_of_charTwo (ZMod 2) z, zero_add]
+
 /-- The specified map on fully blocked homology induced by counting empty pentagons avoiding
 all markings. -/
 noncomputable def fullyBlockedHomologyCommutationMap :
@@ -121,11 +151,8 @@ theorem fullyBlockedHomologyCommutationMap_mk_fullyBlockedCommutationMap_reverse
     mem_fullyBlockedBoundaries]
   -- `Φ~ Ψ~ z - z = ∂~' H~' z` for the fully blocked hexagon map `H~'` of the reverse commutation.
   refine ⟨(G').fullyBlockedCommutationHomotopy (ZMod 2) C.reverse z, ?_⟩
-  have hH := G.fullyBlockedDifferential_fullyBlockedCommutationHomotopy_reverse_add_eq C z
-  rw [(mem_fullyBlockedCycles _ _).mp z.property, map_zero, add_zero] at hH
-  rw [hH, sub_eq_add_neg, neg_eq_of_add_eq_zero_left
-    (add_self_eq_zero_of_charTwo (ZMod 2) (z : GridChain (ZMod 2) n))]
-  exact add_comm _ _
+  simp only [G.fullyBlockedCommutationMap_fullyBlockedCommutationMap_reverse_of_mem_cycles C
+    z.property, add_sub_cancel_left]
 
 /-- **Commutation invariance of `GH~`.** The map induced on fully blocked grid homology by the
 fully blocked pentagon map of a validated column commutation is bijective. -/
@@ -143,10 +170,10 @@ theorem fullyBlockedHomologyCommutationMap_bijective :
         G.fullyBlockedCommutationHomotopy (ZMod 2) C z, ?_⟩
       have hΨ := LinearMap.congr_fun
         (G.fullyBlockedCommutationMap_reverse_comp_fullyBlockedDifferential C) w
-      have hH := G.fullyBlockedDifferential_fullyBlockedCommutationHomotopy_add_eq C z
-      rw [(mem_fullyBlockedCycles _ _).mp z.property, map_zero, add_zero] at hH
       simp only [LinearMap.comp_apply, hw] at hΨ
-      rw [map_add, ← hΨ, hH, add_left_comm, add_self_eq_zero_of_charTwo (ZMod 2), add_zero]
+      rw [map_add, ← hΨ,
+        G.fullyBlockedCommutationMap_reverse_fullyBlockedCommutationMap_of_mem_cycles C z.property,
+        add_assoc, add_self_eq_zero_of_charTwo (ZMod 2), add_zero]
   · -- The class of a cycle `z` of `GC~(G')` is the image of the class of `Ψ~ z`.
     induction y using Submodule.Quotient.induction_on with
     | H z =>
@@ -167,6 +194,7 @@ theorem coe_fullyBlockedHomologyCommutationEquiv :
 /-- **The inverse of the commutation isomorphism of `GH~` is induced by the reverse
 commutation.** It sends the class of a cycle `z` of `GC~(G')` to the class in `GH~(G)` of its
 image `Ψ~ z` under the fully blocked pentagon map of the reverse commutation. -/
+@[simp]
 theorem fullyBlockedHomologyCommutationEquiv_symm_mk (z : (G').fullyBlockedCycles) :
     (G.fullyBlockedHomologyCommutationEquiv C).symm (Submodule.Quotient.mk z) =
       Submodule.Quotient.mk
@@ -180,22 +208,17 @@ theorem fullyBlockedHomologyCommutationEquiv_symm_mk (z : (G').fullyBlockedCycle
 `G' → G'.swapColumns a b`, sends the class of every cycle `z` of `GC~(G)` to the class of the same
 chain `z`, a cycle of the doubly commuted diagram `G'.swapColumns a b = G`. -/
 theorem fullyBlockedHomologyCommutationMap_reverse_fullyBlockedHomologyCommutationMap
-    (z : G.fullyBlockedCycles)
-    (hz : (z : GridChain (ZMod 2) n) ∈
-      ((G').swapColumns C.reverse.column (finRotate n C.reverse.column)).fullyBlockedCycles) :
+    (z : G.fullyBlockedCycles) :
     (G').fullyBlockedHomologyCommutationMap C.reverse
         (G.fullyBlockedHomologyCommutationMap C (Submodule.Quotient.mk z)) =
-      Submodule.Quotient.mk ⟨z, hz⟩ := by
+      Submodule.Quotient.mk ⟨z, G.mem_fullyBlockedCycles_swapColumns_reverse C z.property⟩ := by
   rw [fullyBlockedHomologyCommutationMap_mk, fullyBlockedHomologyCommutationMap_mk,
     fullyBlockedHomology_mk_eq_iff, mem_fullyBlockedBoundaries]
   -- `Ψ~ Φ~ z - z = ∂~ H~ z` for the fully blocked hexagon map `H~` of the commutation.
   refine ⟨G.fullyBlockedCommutationHomotopy (ZMod 2) C z, ?_⟩
-  have hH := G.fullyBlockedDifferential_fullyBlockedCommutationHomotopy_add_eq C z
-  rw [(mem_fullyBlockedCycles _ _).mp z.property, map_zero, add_zero] at hH
-  simp only [ColumnCommutationData.reverse_column, swapColumns_swapColumns]
-  rw [hH, sub_eq_add_neg, neg_eq_of_add_eq_zero_left
-    (add_self_eq_zero_of_charTwo (ZMod 2) (z : GridChain (ZMod 2) n))]
-  exact add_comm _ _
+  simp only [ColumnCommutationData.reverse_column, swapColumns_swapColumns,
+    G.fullyBlockedCommutationMap_reverse_fullyBlockedCommutationMap_of_mem_cycles C z.property,
+    add_sub_cancel_left]
 
 end TauCeti.GridDiagram
 

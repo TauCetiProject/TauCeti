@@ -82,6 +82,14 @@ theorem commutationMap_reverse_mem_ker_unblockedDifferential [CommSemiring R] [C
   have h := (G').commutationMap_mem_ker_unblockedDifferential R C.reverse hz
   simpa only [ColumnCommutationData.reverse_column, swapColumns_swapColumns] using h
 
+/-- A cycle of `GC⁻(G)` is a cycle of the doubly commuted diagram `G'.swapColumns a b`, which is
+`G`. -/
+theorem mem_ker_unblockedDifferential_swapColumns_reverse [CommSemiring R]
+    {z : GridChainMinus R n} (hz : z ∈ LinearMap.ker (G.unblockedDifferential R)) :
+    z ∈ LinearMap.ker (((G').swapColumns C.reverse.column
+      (finRotate n C.reverse.column)).unblockedDifferential R) := by
+  simpa only [ColumnCommutationData.reverse_column, swapColumns_swapColumns] using hz
+
 variable [CommRing R] [CharP R 2]
 
 /-- The commutation map on `GH⁻` sends the class in `GH⁻(G)` of the reverse pentagon image `Ψ z` of
@@ -138,6 +146,7 @@ theorem coe_unblockedHomologyCommutationEquiv :
 /-- **The inverse of the commutation isomorphism of `GH⁻` is induced by the reverse commutation.**
 It sends the class of a cycle `z` of `GC⁻(G')` to the class in `GH⁻(G)` of its image `Ψ z` under
 the pentagon map of the reverse commutation. -/
+@[simp]
 theorem unblockedHomologyCommutationEquiv_symm_unblockedHomologyClass
     (z : LinearMap.ker ((G').unblockedDifferential R)) :
     (G.unblockedHomologyCommutationEquiv C R).symm ((G').unblockedHomologyClass R z) =
@@ -152,13 +161,11 @@ theorem unblockedHomologyCommutationEquiv_symm_unblockedHomologyClass
 `G' → G'.swapColumns a b`, sends the class of every cycle `z` of `GC⁻(G)` to the class of the same
 chain `z`, a cycle of the doubly commuted diagram `G'.swapColumns a b = G`. -/
 theorem unblockedHomologyCommutationMap_reverse_unblockedHomologyCommutationMap
-    (z : LinearMap.ker (G.unblockedDifferential R))
-    (hz : (z : GridChainMinus R n) ∈ LinearMap.ker (((G').swapColumns C.reverse.column
-      (finRotate n C.reverse.column)).unblockedDifferential R)) :
+    (z : LinearMap.ker (G.unblockedDifferential R)) :
     (G').unblockedHomologyCommutationMap R C.reverse
         (G.unblockedHomologyCommutationMap R C (G.unblockedHomologyClass R z)) =
       ((G').swapColumns C.reverse.column (finRotate n C.reverse.column)).unblockedHomologyClass R
-        ⟨z, hz⟩ := by
+        ⟨z, G.mem_ker_unblockedDifferential_swapColumns_reverse C R z.property⟩ := by
   rw [unblockedHomologyCommutationMap_unblockedHomologyClass,
     unblockedHomologyCommutationMap_unblockedHomologyClass, ← sub_eq_zero, ← map_sub,
     unblockedHomologyClass_eq_zero_iff]
