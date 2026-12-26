@@ -78,6 +78,15 @@ private lemma rationalFunction_apply (M : X.Modules) {U : X.Opens}
   rw [trivializationCoordinate_apply]
   rfl
 
+/-- The rational coordinate of the chosen basis section is one. -/
+@[simp] theorem rationalFunction_trivializationGenerator (M : X.Modules) {U : X.Opens}
+    (e : SheafOfModules.free (R := X.ringCatSheaf.over U) PUnit ≅ M.over U)
+    (hU : Dense (U : Set X)) [Nonempty U] :
+    rationalFunction M e hU U (trivializationGenerator M e) = 1 := by
+  have : Nonempty (U ⊓ U : X.Opens) := by rw [inf_idem]; infer_instance
+  rw [rationalFunction_apply, Subsingleton.elim (homOfLE (inf_le_left : U ⊓ U ≤ U))
+    (homOfLE inf_le_right), trivializationCoordinate_map_trivializationGenerator, map_one]
+
 /-- Multiplying a module section by a regular function multiplies its rational function by the
 image of that regular function in the function field. -/
 @[simp]
