@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.RingTheory.Ideal.Prime
 
 import Mathlib.LinearAlgebra.Dual.Lemmas
+import TauCeti.RingTheory.Ideal.Operations
 
 /-!
 # Vanishing of elements of projective modules
@@ -83,9 +84,8 @@ theorem Module.Projective.eq_zero_of_forall_mem_smul_top {R M : Type*} [CommSemi
     {x : M} (hx : ∀ I ∈ S, x ∈ I • (⊤ : Submodule R M)) : x = 0 := by
   by_contra hne
   obtain ⟨φ, hφ⟩ := Module.Projective.exists_dual_ne_zero R hne
-  have hmem : φ x ∈ sInf S := Submodule.mem_sInf.mpr fun I hI ↦ by
-    have h := Submodule.smul_top_le_comap_smul_top I φ (hx I hI)
-    rwa [Submodule.mem_comap, smul_eq_mul, Ideal.mul_top] at h
+  have hmem : φ x ∈ sInf S :=
+    Submodule.mem_sInf.mpr fun I hI ↦ φ.apply_mem_of_mem_smul_top (hx I hI)
   rw [hS, Submodule.mem_bot] at hmem
   exact hφ hmem
 
