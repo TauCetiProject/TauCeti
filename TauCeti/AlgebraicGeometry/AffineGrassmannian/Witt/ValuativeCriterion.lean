@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Localization.FractionRing
 public import Mathlib.RingTheory.Valuation.ValuationRing
-public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Demazure.Resolution
+public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Demazure.Resolution.Basic
 import TauCeti.Algebra.Module.ProjectiveLattice.ValuationRing
 import TauCeti.CategoryTheory.Subfunctor.Basic
 import TauCeti.RingTheory.Perfect.Localization
