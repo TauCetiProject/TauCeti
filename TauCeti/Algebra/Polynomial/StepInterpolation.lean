@@ -11,7 +11,7 @@ import TauCeti.Data.Fin.Basic
 import TauCeti.FieldTheory.RealClosure.AbstractRolle
 import TauCeti.FieldTheory.RealClosure.Basic
 import TauCeti.LinearAlgebra.HermiteInterpolation
-import TauCeti.Order.Interval.Set.Fin
+import TauCeti.Order.Interval.Set.Subdivision
 import TauCeti.RingTheory.Polynomial.DegreeLT
 
 /-!
@@ -102,7 +102,7 @@ private theorem pair_pos_of_other_gap {n : ℕ} {x : Fin (n + 1) → R} (hx : Mo
     (hc : c ∈ Ioo (x k.castSucc) (x k.succ)) (hki : k ≠ i) :
     0 < (t - x k.castSucc) * (t - c) := by
   rcases lt_or_gt_of_ne hki with hk | hk
-  · have hct := TauCeti.lt_of_mem_Ioo_castSucc_succ hx hk hc ht
+  · have hct := hx.lt_of_lt_succ_of_castSucc_lt hk hc.2 ht.1
     exact mul_pos (sub_pos.mpr (hc.1.trans hct)) (sub_pos.mpr hct)
   · have htx : t < x k.castSucc :=
       ht.2.trans_le (hx (Fin.succ_le_castSucc_iff.mpr hk))
@@ -141,7 +141,7 @@ private theorem derivative_eval_eq_prod {n : ℕ} {x : Fin (n + 1) → R} (hx : 
     (hc i (Finset.mem_erase.mp hi).1).1
   have hB : Set.InjOn c I :=
     StrictMonoOn.injOn fun i hi k hk hik =>
-      TauCeti.lt_of_mem_Ioo_castSucc_succ hx.monotone hik (hm i hi) (hm k hk)
+      hx.monotone.lt_of_lt_succ_of_castSucc_lt hik (hm i hi).2 (hm k hk).1
   have hAB : Disjoint A B := Finset.disjoint_left.mpr fun z hzA hzB => by
     obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hzA
     obtain ⟨k, hk, hcz⟩ := Finset.mem_image.mp hzB
