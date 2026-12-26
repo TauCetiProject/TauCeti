@@ -127,11 +127,12 @@ theorem IsPoissonRandomMeasure.ae_isCadlag_setIntegral_Ioc_prod
   filter_upwards [hN.ae_forall_integrableOn_Ioc_prod hf.aestronglyMeasurable hB hν] with ω hω
   exact isCadlag_setIntegral_Ioc_prod hB hω
 
-/-- The sum of `f` over the marks in `B` of a Poisson random measure of intensity `ds ⊗ ν` has
-independent increments, when `ν B < ∞`. -/
-theorem IsPoissonRandomMeasure.hasIndepIncrements_setIntegral_Ioc_prod
-    (hN : IsPoissonRandomMeasure P N (nnvolume.prod ν)) (hf : Measurable f) (hB : MeasurableSet B)
-    (hν : ν B < ∞) :
+/-- The sum of a vector-valued function `f` over the marks in `B` of a Poisson random measure of
+intensity `ds ⊗ ν` has independent increments, when `ν B < ∞`. -/
+theorem IsPoissonRandomMeasure.hasIndepIncrements_setIntegral_Ioc_prod {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [SecondCountableTopology E] [MeasurableSpace E]
+    [BorelSpace E] {f : M → E} (hN : IsPoissonRandomMeasure P N (nnvolume.prod ν))
+    (hf : Measurable f) (hB : MeasurableSet B) (hν : ν B < ∞) :
     HasIndepIncrements (fun t ω ↦ ∫ p in Ioc 0 t ×ˢ B, f p.2 ∂N ω) P := by
   intro n t ht
   -- The increments are almost surely integrals against `N` restricted to disjoint strips.
