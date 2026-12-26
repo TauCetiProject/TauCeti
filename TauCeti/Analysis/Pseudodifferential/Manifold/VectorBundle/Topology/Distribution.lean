@@ -138,26 +138,6 @@ theorem continuous_sectionPseudodifferentialCLM :
     sectionPseudodifferentialCLM_add P.property Q.property (P + Q).property
     ).continuous_of_barrelledSpace continuous_sectionPseudodifferentialCLM_apply
 
-/-- Postcomposition by a fixed `T` carries continuity for bounded convergence to continuity for
-compact convergence: if `A x` depends continuously on `x`, uniformly on bounded sets, then so does
-`T ∘ A x`, uniformly on compact sets. -/
-private theorem continuous_postcomp_compactConvergence {X D K H : Type*} [TopologicalSpace X]
-    [AddCommGroup D] [Module ℝ D] [TopologicalSpace D] [IsTopologicalAddGroup D]
-    [ContinuousSMul ℝ D]
-    [AddCommGroup K] [Module ℝ K] [TopologicalSpace K] [IsTopologicalAddGroup K]
-    [ContinuousConstSMul ℝ K] [AddCommGroup H] [Module ℝ H] [TopologicalSpace H]
-    [IsTopologicalAddGroup H] [ContinuousConstSMul ℝ H]
-    {A : X → D →L[ℝ] K} (hA : Continuous A) (T : K →L_c[ℝ] H) {f : X → D →L_c[ℝ] H}
-    (hf : ∀ x d, f x d = T (A x d)) : Continuous f :=
-  ((((ContinuousLinearMap.toUniformConvergenceCLM _ H {S | IsCompact S}).symm
-    T).postcompCompactConvergenceCLM D).continuous.comp
-      ((ContinuousLinearMap.toUniformConvergenceCLM_continuous _ _ {S | IsCompact S}
-        fun _ hS ↦ hS.isVonNBounded ℝ).comp hA)).congr fun x ↦ by
-      ext d
-      rw [Function.comp_apply, ContinuousLinearMap.postcompCompactConvergenceCLM_apply_apply,
-        ContinuousLinearMap.toUniformConvergenceCLM_symm_apply, Function.comp_apply,
-        ContinuousLinearMap.toUniformConvergenceCLM_apply, hf]
-
 /-- **The transpose depends continuously on the operator.** Over a compact manifold modelled on
 `ℝⁿ`, `n ≠ 0`, for a continuous linear map `T` on the bundle tests of `F`, for instance a
 functional, the transpose `T ∘ P` depends continuously on the classical pseudodifferential operator
@@ -167,8 +147,8 @@ theorem continuous_sectionPseudodifferentialDualCLM_apply {G : Type*} [AddCommGr
     (T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] G) :
     Continuous fun P : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E)
         (W := W) (F := F) m ↦ sectionPseudodifferentialDualCLM P.val P.property T :=
-  continuous_postcomp_compactConvergence continuous_sectionPseudodifferentialCLM T fun P Φ ↦
-    sectionPseudodifferentialDualCLM_apply P.property T Φ
+  ContinuousLinearMap.continuous_postcomp_compactConvergence continuous_sectionPseudodifferentialCLM
+    T fun P Φ ↦ sectionPseudodifferentialDualCLM_apply P.property T Φ
 
 /-! ### Dual-density tests and distributional sections -/
 
@@ -234,8 +214,9 @@ theorem continuous_extendBundleDistributionCLM_sectionPseudodifferentialCLM_appl
     Continuous fun P : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E)
         (W := W) (F := F) m ↦
       (sectionPseudodifferentialCLM P.val P.property).extendBundleDistributionCLM u :=
-  continuous_postcomp_compactConvergence continuous_densityTranspose_sectionPseudodifferentialCLM u
-    fun _ φ ↦ ContinuousLinearMap.extendBundleDistributionCLM_apply u φ
+  ContinuousLinearMap.continuous_postcomp_compactConvergence
+    continuous_densityTranspose_sectionPseudodifferentialCLM u fun _ φ ↦
+      ContinuousLinearMap.extendBundleDistributionCLM_apply u φ
 
 end Real
 
