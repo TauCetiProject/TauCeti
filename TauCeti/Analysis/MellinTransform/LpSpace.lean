@@ -18,12 +18,13 @@ import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 
 The Mellin transform on the imaginary axis, `f ↦ (s ↦ (2π)^{-1/2} 𝓜f(is))`, extends from
 `L¹(dt / t) ∩ L²(dt / t)` to a unitary map from `L²((0, ∞), dt / t)` onto `L²(ℝ)`
-(`TauCeti.mellinTransformₗᵢ`, `TauCeti.coeFn_mellinTransformₗᵢ_toLp`). This includes every
-function continuous on `(0, ∞)` with compact support there (`ContinuousOn.memLp_multHaar`). The
-unitary map diagonalizes the dilations: it carries `f ↦ f (a ·)`, `a > 0`, to multiplication by
-`a^{-is}` (`TauCeti.coeFn_mellinTransformₗᵢ_of_ae_eq_comp_mul_left`). These dilations are the
-operators `R_0(a, 0)` of the `ax + b` group, so in these coordinates `R_0` acts at the frequency
-`s` by the character `a ↦ a^{-is}`.
+(`TauCeti.mellinTransformₗᵢ`, `MeasureTheory.Integrable.coeFn_mellinTransformₗᵢ_toLp`). This
+includes every function continuous on `(0, ∞)` with compact support there
+(`ContinuousOn.memLp_multHaar`). The unitary map diagonalizes the dilations: it carries
+`f ↦ f (a ·)`, `a > 0`, to multiplication by `a^{-is}`
+(`TauCeti.coeFn_mellinTransformₗᵢ_of_ae_eq_comp_mul_left`). These dilations are the operators
+`R_0(a, 0)` of the `ax + b` group, so in these coordinates `R_0` acts at the frequency `s` by the
+character `a ↦ a^{-is}`.
 
 The construction substitutes `t = e^{-u}`, which carries `dt / t` to Lebesgue measure
 (`TauCeti.measurePreserving_exp_neg`) and the Mellin transform on the imaginary axis to the
@@ -36,7 +37,7 @@ isometry `MeasureTheory.Lp.fourierTransformₗᵢ`, and rescales the frequency b
 
 * `TauCeti.mellinTransformₗᵢ`: the Mellin transform on `L²(dt / t)`, a linear isometric
   equivalence onto `L²(ℝ)`.
-* `TauCeti.coeFn_mellinTransformₗᵢ_toLp`: on `L¹(dt / t) ∩ L²(dt / t)` it is
+* `MeasureTheory.Integrable.coeFn_mellinTransformₗᵢ_toLp`: on `L¹(dt / t) ∩ L²(dt / t)` it is
   `s ↦ (2π)^{-1/2} 𝓜f(is)`.
 * `TauCeti.coeFn_mellinTransformₗᵢ_of_ae_eq_comp_mul_left`: it turns the dilation `f ↦ f (a ·)`
   into multiplication by `a^{-is}`.
@@ -60,9 +61,9 @@ variable (F : Type*) [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteS
 
 /-- **The Mellin transform on `L²(dt / t)`**, a linear isometric equivalence from
 `L²((0, ∞), dt / t)` onto `L²(ℝ)`. On `L¹(dt / t) ∩ L²(dt / t)` it is
-`s ↦ (2π)^{-1/2} 𝓜f(is)` (`TauCeti.coeFn_mellinTransformₗᵢ_toLp`). It is the composite of the
-substitution `t = e^{-u}`, the Fourier transform on `L²(ℝ)` and the normalized dilation by `2π`
-(`TauCeti.mellinTransformₗᵢ_apply`). -/
+`s ↦ (2π)^{-1/2} 𝓜f(is)` (`MeasureTheory.Integrable.coeFn_mellinTransformₗᵢ_toLp`). It is the
+composite of the substitution `t = e^{-u}`, the Fourier transform on `L²(ℝ)` and the normalized
+dilation by `2π` (`TauCeti.mellinTransformₗᵢ_apply`). -/
 def mellinTransformₗᵢ : Lp F 2 multHaar ≃ₗᵢ[ℂ] Lp F 2 (volume : Measure ℝ) :=
   (Lp.compMeasurePreservingₗᵢEquiv ℂ measurePreserving_exp_neg measurePreserving_neg_log
       (show (fun u ↦ Real.exp (-u)) ∘ (fun t ↦ -Real.log t) =ᵐ[multHaar] id from
@@ -90,10 +91,10 @@ private theorem coeFn_dilateLp_two_pi_of_ae_eq {f : Lp F 2 (volume : Measure ℝ
 
 /-- **The Mellin–Plancherel theorem.** On `L¹(dt / t) ∩ L²(dt / t)` the Mellin transform on
 `L²(dt / t)` is the Mellin transform on the imaginary axis, `s ↦ (2π)^{-1/2} 𝓜f(is)`. In
-particular `TauCeti.mellinTransformₗᵢ` is the unitary extension of this map from the functions
-continuous on `(0, ∞)` with compact support there (`ContinuousOn.memLp_multHaar`). -/
-theorem coeFn_mellinTransformₗᵢ_toLp {f : ℝ → F} (hf₁ : Integrable f multHaar)
-    (hf₂ : MemLp f 2 multHaar) :
+particular it agrees with this map on the functions continuous on `(0, ∞)` with compact support
+there (`ContinuousOn.memLp_multHaar` with `p = 1, 2`). -/
+theorem _root_.MeasureTheory.Integrable.coeFn_mellinTransformₗᵢ_toLp {f : ℝ → F}
+    (hf₁ : Integrable f multHaar) (hf₂ : MemLp f 2 multHaar) :
     ⇑(mellinTransformₗᵢ F (hf₂.toLp f)) =ᵐ[volume]
       fun s : ℝ ↦ (2 * π) ^ (-(1 / 2 : ℝ)) • mellin f (s * I) := by
   have hg₁ : Integrable (f ∘ fun u ↦ Real.exp (-u)) :=
