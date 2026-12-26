@@ -11,7 +11,8 @@ public import Mathlib.LinearAlgebra.Dimension.Torsion.Finite
 public import TauCeti.Algebra.Category.FGModuleCat.Finrank
 public import TauCeti.Algebra.Category.FGModuleCat.Quotient
 public import TauCeti.CategoryTheory.Abelian.WeakStabilityFunction.Basic
-import TauCeti.Algebra.Category.FGModuleCat.Exact
+import TauCeti.Algebra.Category.FGModuleCat.Basic
+import TauCeti.Algebra.Category.FGModuleCat.Zero
 import TauCeti.Algebra.Module.Torsion.Basic
 
 /-!
