@@ -1,0 +1,48 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.MeasureTheory.Group.OrbitLift.Finite
+public import Mathlib.MeasureTheory.Measure.Haar.Unique
+/-!
+# Haar measure from an orbit lift
+
+For a discrete stabilizer, a nonzero invariant measure finite on compact sets lifts to
+a Haar measure.
+
+## References
+
+For the orbit measure argument see G. A. Margulis and G. M. Tomanov,
+*Invariant measures for actions of unipotent groups over local fields on homogeneous spaces*,
+Invent. Math. 116 (1994), §10, pp. 386–387.
+-/
+
+public section
+
+open Set MeasureTheory MulAction
+open scoped NNReal ENNReal
+
+namespace MulAction
+
+variable {G X : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+  [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G]
+  [TopologicalSpace X] [T2Space X] [MeasurableSpace X] [OpensMeasurableSpace X]
+  [MulAction G X] [ContinuousSMul G X] {μ : Measure X} {y : X}
+  [SMulInvariantMeasure G X μ] [DiscreteTopology (stabilizer G y)]
+
+/-- If the stabilizer of `y` is discrete, the lift of a nonzero invariant measure
+that is finite on compact sets is a Haar measure on `G`. -/
+theorem OrbitLift.isHaarMeasure_measure [MeasurableSpace G] [BorelSpace G] [MeasurableSMul G X]
+    [IsFiniteMeasureOnCompacts μ] [NeZero μ] (a : OrbitLift G y μ) : a.measure.IsHaarMeasure := by
+  have : Countable (stabilizer G y) :=
+    TopologicalSpace.separableSpace_iff_countable.mp inferInstance
+  have := a.isLocallyFiniteMeasure_measure
+  have := a.neZero_measure
+  have : a.measure.IsMulLeftInvariant :=
+    ⟨fun g ↦ a.map_mul_left_eq_self (measurePreserving_smul g μ)⟩
+  exact {}
+
+end MulAction
