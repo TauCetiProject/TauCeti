@@ -32,8 +32,10 @@ the rows of several diagrams sums to one between their sizes
 lengths are the lengths of the rows `i < μ.colLen 0` (`YoungDiagram.coe_rowLens`), so sums and
 counts over them are sums and counts over rows (`YoungDiagram.sum_map_coe_rowLens`,
 `YoungDiagram.card_filter_coe_rowLens`).  Since
-the rows exhaust the cells, the row lengths also determine the diagram
-(`YoungDiagram.rowLen_injective`).  Cutting the same count column by column,
+the rows exhaust the cells, the row lengths — and even their multiset — determine the diagram
+(`YoungDiagram.rowLen_injective`, `YoungDiagram.coe_rowLens_injective`), and the entries of
+`YoungDiagram.rowLens` are the positive row lengths (`YoungDiagram.mem_rowLens`).  Cutting the same
+count column by column,
 `YoungDiagram.card_filter_fst_lt_filter_snd_eq` counts the cells of the first `k` rows
 lying in a fixed column; summing that count over the columns gives the counting core
 `YoungDiagram.card_filter_le_sum_take_rowLens`, which bounds the elements of row less than `k` in
@@ -164,6 +166,29 @@ theorem sort_coe_rowLens (μ : YoungDiagram) :
     (↑μ.rowLens : Multiset ℕ).sort (· ≥ ·) = μ.rowLens := by
   rw [Multiset.coe_sort]
   exact mergeSort_rowLens μ
+
+/-- A natural number belongs to `μ.rowLens` iff it is a positive row length of `μ`. -/
+theorem mem_rowLens {μ : YoungDiagram} {d : ℕ} :
+    d ∈ μ.rowLens ↔ 0 < d ∧ ∃ i, μ.rowLen i = d := by
+  simp only [rowLens, List.mem_map, List.mem_range]
+  exact ⟨fun ⟨i, hi, hd⟩ ↦ ⟨hd ▸ rowLen_pos_iff.mpr hi, i, hd⟩,
+    fun ⟨hpos, i, hd⟩ ↦ ⟨i, rowLen_pos_iff.mp (hd.symm ▸ hpos), hd⟩⟩
+
+/-- The length of row `i` belongs to `μ.rowLens` iff it is positive. -/
+theorem rowLen_mem_rowLens_iff {μ : YoungDiagram} {i : ℕ} :
+    μ.rowLen i ∈ μ.rowLens ↔ 0 < μ.rowLen i :=
+  ⟨μ.pos_of_mem_rowLens _, fun h ↦ mem_rowLens.mpr ⟨h, i, rfl⟩⟩
+
+/-- Zero is never an entry of `μ.rowLens`. -/
+@[simp]
+theorem zero_notMem_rowLens (μ : YoungDiagram) : 0 ∉ μ.rowLens :=
+  fun h ↦ (μ.pos_of_mem_rowLens 0 h).false
+
+/-- A Young diagram is determined by its multiset of row lengths. -/
+theorem coe_rowLens_injective :
+    Function.Injective fun μ : YoungDiagram ↦ (μ.rowLens : Multiset ℕ) :=
+  fun _ _ h ↦ equivListRowLens.injective <| Subtype.ext <| by
+    simpa only [equivListRowLens_apply_coe, sort_coe_rowLens] using congrArg (·.sort (· ≥ ·)) h
 
 /-- The row lengths of a Young diagram, as a multiset, are the lengths of the rows above the
 end of its first column. -/

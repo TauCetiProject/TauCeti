@@ -43,8 +43,12 @@ corner, and only at a cell of `μ` that is a corner, nothing but `c` itself is r
   recursions are not vacuous.
 * `YoungDiagram.exists_isCorner_erase_eq_of_le`: a subdiagram with one cell fewer is the
   erasure of a corner.
-* `YoungDiagram.IsCorner.eq_of_fst_eq`: the corners of a diagram sit in distinct rows, and
-  `YoungDiagram.IsCorner.fst_lt_colLen_zero`: those rows are rows of the diagram.
+* `YoungDiagram.IsCorner.eq_of_fst_eq` and `YoungDiagram.IsCorner.eq_of_rowLen_eq`: the corners of
+  a diagram sit in rows of distinct lengths, and `YoungDiagram.IsCorner.fst_lt_colLen_zero`: those
+  rows are rows of the diagram.
+* `YoungDiagram.isCorner_iff_rowLen`: a cell `(i, j)` is a corner iff `j + 1 = μ.rowLen i` and
+  `μ.rowLen (i + 1) < μ.rowLen i`.
+* `YoungDiagram.card_corners`: a Young diagram has as many corners as distinct row lengths.
 * `YoungDiagram.corners_transpose` and `YoungDiagram.erase_transpose`: corners and
   deletion commute with transposition.
 
@@ -307,11 +311,55 @@ theorem eq_of_fst_eq (hc : IsCorner μ c) (hd : IsCorner μ d) (h : c.1 = d.1) :
   rw [h] at hcr
   exact Prod.ext h (by omega)
 
+/-- Distinct corners of a diagram lie in rows of distinct lengths. -/
+theorem eq_of_rowLen_eq (hc : IsCorner μ c) (hd : IsCorner μ d)
+    (h : μ.rowLen c.1 = μ.rowLen d.1) : c = d := by
+  have h2 : c.2 = d.2 := Nat.succ_injective <|
+    hc.rowLen_eq_snd_add_one.symm.trans (h.trans hd.rowLen_eq_snd_add_one)
+  have h1 : c.1 = d.1 := Nat.succ_injective <|
+    hc.colLen_eq_fst_add_one.symm.trans ((congrArg μ.colLen h2).trans hd.colLen_eq_fst_add_one)
+  exact hc.eq_of_fst_eq hd h1
+
 /-- The row of a corner is one of the rows of the diagram. -/
 theorem fst_lt_colLen_zero (h : IsCorner μ c) : c.1 < μ.colLen 0 :=
   _root_.YoungDiagram.mem_iff_lt_colLen.mp (μ.up_left_mem le_rfl (Nat.zero_le c.2) h.mem)
 
 end IsCorner
+
+/-- **Corners by row lengths.** A cell `c` is a corner of `μ` iff `c.2 + 1 = μ.rowLen c.1` and
+`μ.rowLen (c.1 + 1) < μ.rowLen c.1`. -/
+theorem isCorner_iff_rowLen :
+    IsCorner μ c ↔ c.2 + 1 = μ.rowLen c.1 ∧ μ.rowLen (c.1 + 1) < μ.rowLen c.1 := by
+  refine ⟨fun h ↦ ⟨h.rowLen_eq_snd_add_one.symm, ?_⟩, fun ⟨h1, h2⟩ ↦ ?_⟩
+  · rw [h.rowLen_eq_snd_add_one]
+    exact Nat.lt_succ_of_le (not_lt.mp (mt mem_iff_lt_rowLen.mpr h.below_notMem))
+  · refine ⟨mem_iff_lt_rowLen.mpr (h1 ▸ Nat.lt_succ_self c.2),
+      fun h ↦ (h1 ▸ mem_iff_lt_rowLen.mp h).false,
+      fun h ↦ (Nat.lt_of_lt_of_le (mem_iff_lt_rowLen.mp h)
+        (Nat.lt_add_one_iff.mp (h1 ▸ h2))).false⟩
+
+/-- A Young diagram has as many corners as it has distinct row lengths. -/
+theorem card_corners (μ : YoungDiagram) :
+    μ.corners.card = μ.rowLens.toFinset.card := by
+  refine Finset.card_nbij (fun c ↦ μ.rowLen c.1) (fun c hc ↦ ?_) (fun a ha b hb heq ↦ ?_)
+    (fun d hd ↦ ?_)
+  · have hcor := mem_corners.mp (Finset.mem_coe.mp hc)
+    exact Finset.mem_coe.mpr (List.mem_toFinset.mpr
+      (rowLen_mem_rowLens_iff.mpr (hcor.rowLen_eq_snd_add_one ▸ Nat.succ_pos _)))
+  · exact (mem_corners.mp (Finset.mem_coe.mp ha)).eq_of_rowLen_eq
+      (mem_corners.mp (Finset.mem_coe.mp hb)) heq
+  · obtain ⟨hpos, i₀, hi₀⟩ := mem_rowLens.mp (List.mem_toFinset.mp (Finset.mem_coe.mp hd))
+    have hne : ((Finset.range (μ.colLen 0)).filter fun i ↦ μ.rowLen i = d).Nonempty :=
+      ⟨i₀, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (rowLen_pos_iff.mp (hi₀ ▸ hpos)), hi₀⟩⟩
+    obtain ⟨i, hi, hmax⟩ := Finset.exists_max_image _ id hne
+    have hrow : μ.rowLen i = d := (Finset.mem_filter.mp hi).2
+    have hnext : μ.rowLen (i + 1) < d := by
+      refine lt_of_le_of_ne (hrow ▸ μ.rowLen_anti i (i + 1) (Nat.le_succ i)) fun heq ↦ ?_
+      have hle' : i + 1 ≤ i := hmax (i + 1) <| Finset.mem_filter.mpr
+        ⟨Finset.mem_range.mpr (rowLen_pos_iff.mp (heq ▸ hpos)), heq⟩
+      omega
+    refine ⟨(i, d - 1), Finset.mem_coe.mpr (mem_corners.mpr (isCorner_iff_rowLen.mpr ?_)), hrow⟩
+    exact ⟨(Nat.sub_add_cancel hpos).trans hrow.symm, hrow.symm ▸ hnext⟩
 
 /-- A Young diagram contained in `μ` with exactly one cell fewer is obtained from `μ` by erasing
 a corner: the one cell of `μ` it misses. -/
