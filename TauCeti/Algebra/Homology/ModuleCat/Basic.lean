@@ -13,6 +13,7 @@ public import Mathlib.Algebra.Homology.ConcreteCategory
 public import Mathlib.RingTheory.Finiteness.Defs
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 public import TauCeti.LinearAlgebra.End.LocallyNilpotent
+import TauCeti.Algebra.Category.ModuleCat.End
 import TauCeti.Algebra.Homology.ShortComplex.ModuleCat
 import TauCeti.LinearAlgebra.Quotient.Basic
 
@@ -423,9 +424,7 @@ variable {K} in
 modules is the power of the map it induces. -/
 lemma moduleCat_homologyMap_pow (φ : K ⟶ K) (k : ℕ) :
     (homologyMap (End.of φ ^ k).asHom n).hom = (homologyMap φ n).hom ^ k :=
-  -- `φ ↦ (homologyMap φ n).hom` is a monoid homomorphism on endomorphisms.
-  map_pow ((ModuleCat.endRingEquiv _).toMonoidHom.comp ((homologyFunctor _ c n).mapEnd K))
-    (End.of φ) k
+  (homologyFunctor _ c n).hom_map_asHom_pow (End.of φ) k
 
 /-- The degree-`n` cycles of a complex of modules whose degree-`n` term is finite form a finite
 set. -/

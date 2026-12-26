@@ -11,6 +11,8 @@ public import TauCeti.Algebra.Category.ModuleCat.Subobject
 public import TauCeti.CategoryTheory.Abelian.Subobject.ExactFunctor
 public import TauCeti.LinearAlgebra.End.MonodromyFiltration.Basic
 import Mathlib.CategoryTheory.Abelian.FreydMitchell
+import Mathlib.CategoryTheory.Functor.ReflectsIso.Balanced
+import TauCeti.Algebra.Category.ModuleCat.End
 import TauCeti.LinearAlgebra.End.MonodromyFiltration.Primitive
 
 /-!
@@ -32,6 +34,8 @@ the identities of subobjects in question.
 
 * `CategoryTheory.End.IsMonodromyFiltration`: monodromy filtrations of an endomorphism.
 * `CategoryTheory.End.monodromyFiltration`: the kernel-image formula.
+* `CategoryTheory.End.monodromyFiltration_le_iff`: for a nilpotent endomorphism, a step is the
+  smallest subobject containing the terms `ker N ^ (i + 1) ⊓ im N ^ j` of its degree.
 * `CategoryTheory.End.isMonodromyFiltration_iff`: for a nilpotent endomorphism, the monodromy
   filtration centred at `c` exists and is unique, and is given by the kernel-image formula.
 * `CategoryTheory.End.IsMonodromyFiltration.exists_obj_add_two`: strictness.
@@ -91,27 +95,17 @@ section Module
 variable {R : Type u'} [Ring R] (F : C ⥤ ModuleCat.{v'} R) [PreservesFiniteLimits F]
   [PreservesFiniteColimits F]
 
-omit [Abelian C] [PreservesFiniteLimits F] [PreservesFiniteColimits F] in
-private theorem hom_map_pow (r : ℕ) :
-    (F.map (N ^ r).asHom).hom = (F.map N.asHom).hom ^ r :=
-  map_pow ((ModuleCat.endRingEquiv (F.obj X)).toMonoidHom.comp (F.mapEnd X)) N r
-
-omit [Abelian C] [PreservesFiniteLimits F] [PreservesFiniteColimits F] in
-private theorem hom_map_zero [HasZeroMorphisms C] [F.PreservesZeroMorphisms] :
-    (F.map (0 : X ⟶ X)).hom = 0 :=
-  congrArg ModuleCat.Hom.hom (F.map_zero X X)
-
 /-- An exact functor to modules sends the monodromy filtration of a nilpotent endomorphism to the
 monodromy filtration of the induced linear map. -/
 theorem subobjectModule_mapSubobject_monodromyFiltration (hN : IsNilpotent N) (a : ℤ) :
     (F.obj X).subobjectModule (F.mapSubobject X (N.monodromyFiltration a)) =
       Module.End.monodromyFiltration (F.map N.asHom).hom a := by
   have h : (F.map N.asHom).hom ^ nilpotencyClass N = 0 := by
-    rw [← hom_map_pow, pow_nilpotencyClass hN]
-    exact hom_map_zero F
+    rw [← F.hom_map_asHom_pow, pow_nilpotencyClass hN]
+    simp
   rw [Module.End.monodromyFiltration_eq_finset_sup _ h, monodromyFiltration_def,
     F.mapSubobject_finset_sup, map_finset_sup]
-  simp [Function.comp_def, hom_map_pow]
+  simp [Function.comp_def, F.mapSubobject_inf]
 
 /-- Monodromy filtrations can be recognized after a faithful exact functor to modules. -/
 theorem isMonodromyFiltration_iff_module [F.Faithful] {c : ℤ} {M : ℤ → Subobject X} :
@@ -127,43 +121,72 @@ theorem isMonodromyFiltration_iff_module [F.Faithful] {c : ℤ} {M : ℤ → Sub
   · rw [← ModuleCat.subobjectModule_exists, ← F.mapSubobject_exists, OrderIso.le_iff_le,
       F.mapSubobject_le_iff_le]
     exact h.exists_le i
-  · simpa [hom_map_pow] using
+  · simpa using
       congrArg (fun B ↦ (F.obj X).subobjectModule (F.mapSubobject X B)) (h.exists_pow_sup r)
-  · simpa [hom_map_pow] using
+  · simpa [F.mapSubobject_inf, F.mapSubobject_pullback] using
       congrArg (fun B ↦ (F.obj X).subobjectModule (F.mapSubobject X B)) (h.inf_pullback_pow r)
   · exact h.exists_eq_bot.imp fun a ha ↦ hinj (by simpa using ha)
   · exact h.exists_eq_top.imp fun a ha ↦ hinj (by simpa using ha)
   · rw [← F.mapSubobject_le_iff_le, ← OrderIso.le_iff_le (F.obj X).subobjectModule,
       F.mapSubobject_exists, ModuleCat.subobjectModule_exists]
     exact h.map_le i
-  · simpa [hom_map_pow] using h.map_pow_sup r
-  · simpa [hom_map_pow] using h.inf_comap_pow r
+  · simpa using h.map_pow_sup r
+  · simpa [F.mapSubobject_inf, F.mapSubobject_pullback] using h.inf_comap_pow r
 
 end Module
 
 variable {N} {c : ℤ} {M : ℤ → Subobject X}
+
+/-- If `N ^ d = 0`, the step `a` of the monodromy filtration is the finite supremum of
+`ker N ^ (j + a + 1) ⊓ im N ^ j` over `j < d`. The terms with `j + a < 0` vanish. -/
+theorem monodromyFiltration_eq_finset_sup {d : ℕ} (hd : N ^ d = 0) (a : ℤ) :
+    N.monodromyFiltration a = (Finset.range d).sup fun j ↦
+      kernelSubobject (N ^ (j + a + 1).toNat).asHom ⊓ imageSubobject (N ^ j).asHom := by
+  obtain ⟨R, _, F, _, _, _, _⟩ := Abelian.freyd_mitchell C
+  have h : (F.map N.asHom).hom ^ d = 0 := by
+    rw [← F.hom_map_asHom_pow, hd]
+    simp
+  refine F.mapSubobject_injective ((F.obj X).subobjectModule.injective ?_)
+  rw [subobjectModule_mapSubobject_monodromyFiltration N F ⟨d, hd⟩,
+    Module.End.monodromyFiltration_eq_finset_sup _ h, F.mapSubobject_finset_sup, map_finset_sup]
+  simp [Function.comp_def]
+
+/-- For `N` nilpotent, the step `a` of the monodromy filtration is the smallest subobject containing
+each `ker N ^ (i + 1) ⊓ im N ^ j` with `i - j = a`. -/
+theorem monodromyFiltration_le_iff (hN : IsNilpotent N) {a : ℤ} {B : Subobject X} :
+    N.monodromyFiltration a ≤ B ↔ ∀ i j : ℕ, (i : ℤ) - j = a →
+      kernelSubobject (N ^ (i + 1)).asHom ⊓ imageSubobject (N ^ j).asHom ≤ B := by
+  obtain ⟨R, _, F, _, _, _, _⟩ := Abelian.freyd_mitchell C
+  have key (A : Subobject X) : A ≤ B ↔ (F.obj X).subobjectModule (F.mapSubobject X A) ≤
+      (F.obj X).subobjectModule (F.mapSubobject X B) := by simp
+  simp only [key, subobjectModule_mapSubobject_monodromyFiltration N F hN,
+    Module.End.monodromyFiltration_le_iff]
+  simp
+
+/-- For `N` nilpotent, each term `ker N ^ (i + 1) ⊓ im N ^ j` lies in the step `i - j` of the
+monodromy filtration. -/
+theorem kernelSubobject_pow_inf_imageSubobject_pow_le_monodromyFiltration (hN : IsNilpotent N)
+    {i j : ℕ} {a : ℤ} (h : (i : ℤ) - j = a) :
+    kernelSubobject (N ^ (i + 1)).asHom ⊓ imageSubobject (N ^ j).asHom ≤ N.monodromyFiltration a :=
+  (monodromyFiltration_le_iff hN).1 le_rfl i j h
 
 /-- For a nilpotent endomorphism, the kernel-image filtration shifted to `c` is a monodromy
 filtration centred at `c`. -/
 theorem isMonodromyFiltration_monodromyFiltration (hN : IsNilpotent N) (c : ℤ) :
     N.IsMonodromyFiltration c fun i ↦ N.monodromyFiltration (i - c) := by
   obtain ⟨R, _, F, _, _, _, _⟩ := Abelian.freyd_mitchell C
-  have hF : IsNilpotent (F.map N.asHom).hom := by
-    obtain ⟨n, hn⟩ := hN
-    exact ⟨n, by rw [← hom_map_pow, hn]; exact hom_map_zero F⟩
+  have := F.additive_of_preserves_binary_products
   rw [isMonodromyFiltration_iff_module N F]
   simpa only [subobjectModule_mapSubobject_monodromyFiltration N F hN] using
-    Module.End.isMonodromyFiltration_monodromyFiltration hF c
+    Module.End.isMonodromyFiltration_monodromyFiltration (F.isNilpotent_hom_map_asHom_iff.2 hN) c
 
 namespace IsMonodromyFiltration
 
 /-- An endomorphism with a monodromy filtration is nilpotent. -/
 theorem isNilpotent (hM : N.IsMonodromyFiltration c M) : IsNilpotent N := by
   obtain ⟨R, _, F, _, _, _, _⟩ := Abelian.freyd_mitchell C
-  obtain ⟨n, hn⟩ := ((isMonodromyFiltration_iff_module N F).1 hM).isNilpotent
-  refine ⟨n, End.ext (F.map_injective (ModuleCat.hom_ext ?_))⟩
-  rw [hom_map_pow, hn]
-  exact (hom_map_zero F).symm
+  have := F.additive_of_preserves_binary_products
+  exact F.isNilpotent_hom_map_asHom_iff.1 ((isMonodromyFiltration_iff_module N F).1 hM).isNilpotent
 
 /-- A monodromy filtration of `N` centred at `c` is unique. -/
 theorem unique {M' : ℤ → Subobject X} (hM : N.IsMonodromyFiltration c M)
@@ -173,6 +196,13 @@ theorem unique {M' : ℤ → Subobject X} (hM : N.IsMonodromyFiltration c M)
     ((isMonodromyFiltration_iff_module N F).1 hM')
   exact funext fun i ↦
     F.mapSubobject_injective ((F.obj X).subobjectModule.injective (congrFun h i))
+
+/-- **The kernel-image formula for a monodromy filtration.** A monodromy filtration of `N` centred
+at `c` is the kernel-image filtration of `N` shifted to `c`. -/
+theorem monodromyFiltration_eq (hM : N.IsMonodromyFiltration c M) (a : ℤ) :
+    N.monodromyFiltration a = M (c + a) := by
+  simpa using (congrFun (hM.unique
+    (isMonodromyFiltration_monodromyFiltration hM.isNilpotent c)) (c + a)).symm
 
 /-- **Strictness of `N`** for its monodromy filtration: `N (M (i + 2)) = im N ⊓ M i`. -/
 theorem exists_obj_add_two (hM : N.IsMonodromyFiltration c M) (i : ℤ) :

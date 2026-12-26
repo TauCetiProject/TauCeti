@@ -12,6 +12,7 @@ public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.Algebra.Module.LinearMap.End
 public import TauCeti.CategoryTheory.Functor.RingEquivEnd
+import TauCeti.CategoryTheory.Preadditive.Endomorphism
 
 /-!
 # Endomorphisms in `ModuleCat`
@@ -39,6 +40,10 @@ Morita equivalence, identifies the endomorphism algebras:
 `Module.End A M ≃ₐ[R] Module.End B (F M)`
 (`CategoryTheory.Functor.FullyFaithful.moduleEndAlgEquiv`, with `moduleEndAlgEquiv_apply` and
 `moduleEndAlgEquiv_symm_apply`).
+
+A functor `F` to modules sends a power of an endomorphism to the power of the induced linear map
+(`CategoryTheory.Functor.hom_map_asHom_pow`). If `F` is additive and faithful, this linear map is
+nilpotent exactly when the endomorphism is (`CategoryTheory.Functor.isNilpotent_hom_map_asHom_iff`).
 -/
 
 public noncomputable section
@@ -202,3 +207,25 @@ theorem moduleEndAlgEquiv_symm_apply (M : ModuleCat.{v} A) (g : Module.End B (F.
 
 end CategoryTheory.Functor.FullyFaithful
 
+namespace CategoryTheory.Functor
+
+variable {R : Type*} [Ring R] {C : Type*} [Category* C] (F : C ⥤ ModuleCat R) {X : C}
+
+/-- A functor to modules sends a power of an endomorphism to the power of the induced linear map. -/
+@[simp]
+theorem hom_map_asHom_pow (N : End X) (r : ℕ) :
+    (F.map (N ^ r).asHom).hom = (F.map N.asHom).hom ^ r :=
+  -- `N ↦ (F.map N.asHom).hom` is a monoid homomorphism on endomorphisms.
+  map_pow ((ModuleCat.endRingEquiv (F.obj X)).toMonoidHom.comp (F.mapEnd X)) N r
+
+/-- For a faithful additive functor to modules, the linear map induced by an endomorphism is
+nilpotent exactly when the endomorphism is. -/
+@[simp]
+theorem isNilpotent_hom_map_asHom_iff [Preadditive C] [F.Additive] [F.Faithful] {N : End X} :
+    IsNilpotent (F.map N.asHom).hom ↔ IsNilpotent N := by
+  have hinj : Function.Injective
+      ((ModuleCat.endRingEquiv (F.obj X)).toRingHom.comp (F.mapEndRingHom X)) := fun f g h ↦
+    End.ext (F.map_injective (ModuleCat.hom_ext (by simpa using h)))
+  simpa using IsNilpotent.map_iff (r := N) hinj
+
+end CategoryTheory.Functor

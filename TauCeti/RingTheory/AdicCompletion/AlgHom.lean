@@ -112,13 +112,15 @@ theorem toQuotient_of {K : Ideal R} (hK : ∃ n : ℕ, I ^ n ≤ K) (r : R) :
     toQuotient I hK (of I R r) = Ideal.Quotient.mk K r := by
   simp [toQuotient]
 
-/-- Projection onto open ideal quotients commutes with reduction. -/
+/-- Projection onto open ideal quotients commutes with reduction. The larger ideal
+contains the same power as the smaller one. -/
 @[simp]
 theorem factor_toQuotient {K L : Ideal R} (hK : ∃ n : ℕ, I ^ n ≤ K)
-    (hL : ∃ n : ℕ, I ^ n ≤ L) (hKL : K ≤ L) (x : AdicCompletion I R) :
-    Ideal.Quotient.factor hKL (toQuotient I hK x) = toQuotient I hL x := by
+    (hKL : K ≤ L) (x : AdicCompletion I R) :
+    Ideal.Quotient.factor hKL (toQuotient I hK x) =
+      toQuotient I ⟨hK.choose, hK.choose_spec.trans hKL⟩ x := by
   rw [toQuotient_eq I hK hK.choose_spec,
-    toQuotient_eq I hL (hK.choose_spec.trans hKL)]
+    toQuotient_eq I _ (hK.choose_spec.trans hKL)]
   simp only [RingHom.comp_apply, Ideal.Quotient.factor_comp_apply]
 
 /-- The projection onto a power quotient is the usual evaluation map. -/
