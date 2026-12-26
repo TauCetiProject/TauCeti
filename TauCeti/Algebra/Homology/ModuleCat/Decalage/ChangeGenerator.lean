@@ -83,13 +83,15 @@ noncomputable def principalDecalageChangeGeneratorIso :
   inv := principalDecalageChangeGenerator hg hf u⁻¹ (by rw [← h, mul_assoc, u.mul_inv, mul_one])
   hom_inv_id := by
     refine HomologicalComplex.hom_ext _ _ fun n ↦ ConcreteCategory.ext_apply fun x ↦ Subtype.ext ?_
-    simp (config := { index := false }) only [HomologicalComplex.comp_f, ConcreteCategory.comp_apply,
+    simp (config := { index := false }) only
+      [HomologicalComplex.comp_f, ConcreteCategory.comp_apply,
       principalDecalageChangeGenerator_f_apply, HomologicalComplex.id_f, ConcreteCategory.id_apply]
     rw [← mul_smul, ← Units.val_mul, ← mul_zpow]
     simp
   inv_hom_id := by
     refine HomologicalComplex.hom_ext _ _ fun n ↦ ConcreteCategory.ext_apply fun x ↦ Subtype.ext ?_
-    simp (config := { index := false }) only [HomologicalComplex.comp_f, ConcreteCategory.comp_apply,
+    simp (config := { index := false }) only
+      [HomologicalComplex.comp_f, ConcreteCategory.comp_apply,
       principalDecalageChangeGenerator_f_apply, HomologicalComplex.id_f, ConcreteCategory.id_apply]
     rw [← mul_smul, ← Units.val_mul, ← mul_zpow]
     simp
