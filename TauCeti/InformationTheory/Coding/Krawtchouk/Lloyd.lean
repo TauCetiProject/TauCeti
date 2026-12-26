@@ -220,12 +220,13 @@ private theorem exists_sum_aeval_adjOne_apply_pos_and_eq_zero [DecidableEq ι] [
     {C : Finset (ι → α)} {t : ℕ} (hC : IsPerfectSet hammingRel {i | (i : ℕ) ≤ t} C) {P : ℤ[X]}
     (hPm : P.Monic) (hPt : P.natDegree < t) (ht : t ≤ Fintype.card ι) :
     ∃ x y : ι → α, 0 < ∑ c ∈ C, aeval adjOne P x c ∧ ∑ c ∈ C, aeval adjOne P y c = 0 := by
-  obtain ⟨c₀, ⟨hc₀, -⟩, -⟩ := isPerfectSet_hammingRel_iff.1 hC fun _ ↦ Classical.arbitrary α
+  have hperfect : (C : Set (ι → α)).IsPerfect t := isPerfectSet_hammingRel_iff.1 hC
+  obtain ⟨c₀, hc₀set, -⟩ := hperfect.exists_mem_hammingDist_le fun _ ↦ Classical.arbitrary α
+  have hc₀ : c₀ ∈ C := Finset.mem_coe.mp hc₀set
   have hfar (x : ι → α) (hx : hammingDist x c₀ ≤ t) (c : ι → α) (hc : c ∈ C) (hne : c ≠ c₀) :
       t < hammingDist x c := by
-    obtain ⟨c', -, huniq⟩ := isPerfectSet_hammingRel_iff.1 hC x
     by_contra hle
-    exact hne ((huniq c ⟨hc, not_lt.1 hle⟩).trans (huniq c₀ ⟨hc₀, hx⟩).symm)
+    exact hne (hperfect.eq_of_hammingDist_le (Finset.mem_coe.mpr hc) hc₀set (not_lt.1 hle) hx)
   obtain ⟨x₀, hx₀⟩ := exists_hammingDist_eq c₀ (m := P.natDegree) (by omega)
   obtain ⟨y₀, hy₀⟩ := exists_hammingDist_eq c₀ (m := P.natDegree + 1) (by omega)
   rw [hammingDist_comm] at hx₀ hy₀
