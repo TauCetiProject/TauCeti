@@ -7,6 +7,11 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Schatten
 public import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Invariance
+public import TauCeti.Analysis.InnerProductSpace.SingularValues
+import TauCeti.Analysis.InnerProductSpace.KyFan
+import TauCeti.Analysis.InnerProductSpace.SingularValues.RightSingularDiagonal
+import TauCeti.Analysis.Normed.Lp.PiLp.Basic
+import TauCeti.Analysis.Normed.Lp.PiLp.Holder
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
 
 /-!
@@ -17,6 +22,18 @@ singular values, so the extended Schatten gauge `TauCeti.schattenGauge` of the s
 ideals is the Schatten seminorm `TauCeti.UnitarilyInvariantSeminorm.schatten` of the singular
 values (`TauCeti.schattenGauge_eq_ofReal_schatten`), for every exponent `1 ≤ p ≤ ∞`.
 
+This identification makes the gauges computable on operators given in singular coordinates. If
+`(vᵢ)` is the right singular basis of `A` and `D` is the diagonal operator with entries `cᵢ` in
+it, then `A D` has the singular values `‖cᵢ‖ σᵢ(A)` up to a rearrangement
+(`LinearMap.exists_equiv_singularValues_comp_toLin_diagonal_rightSingularBasis`), so its gauge is
+the `ℓᵖ` norm of these numbers
+(`TauCeti.schattenGauge_toContinuousLinearMap_comp_toLin_diagonal_rightSingularBasis`). From
+von Neumann's trace inequality and Hölder's inequality for finite sums we get Hölder's inequality
+`‖tr (Y X)‖ ≤ ‖X‖_p ‖Y‖_q` for Hölder conjugate exponents, including `1` and `∞`
+(`TauCeti.norm_trace_comp_le_schattenGauge_mul_schattenGauge`), and it is attained: some `Y` with
+`‖Y‖_q ≤ 1` has `tr (Y X) = ‖X‖_p` (`TauCeti.exists_schattenGauge_le_one_and_trace_comp_eq`).
+These are the finite-dimensional trace duality of the Schatten classes.
+
 ## References
 
 * B. Simon, *Trace Ideals and Their Applications*, second edition, AMS, 2005, Chapter 2.
@@ -24,9 +41,12 @@ values (`TauCeti.schattenGauge_eq_ofReal_schatten`), for every exponent `1 ≤ p
 
 public section
 
-open scoped ENNReal
+open Module
+open scoped ENNReal InnerProductSpace
 
 namespace TauCeti
+
+section Gauge
 
 variable {𝕜 E F : Type*} [RCLike 𝕜] (p : ℝ≥0∞) [Fact (1 ≤ p)]
   [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
@@ -51,5 +71,149 @@ theorem schattenGauge_eq_ofReal_schatten [FiniteDimensional 𝕜 E] [FiniteDimen
   rw [schattenGauge_eq_ofReal_tsum p hp (summable_of_ne_finset_zero hzero),
     UnitarilyInvariantSeminorm.schatten_apply_of_ne_top p hp, tsum_eq_sum hzero, Finsupp.sum]
   simp only [X.singularValue_eq_linearMap_singularValues]
+
+/-- In finite dimension the extended Schatten gauge is the `ℓᵖ` norm of the singular values,
+indexed by the source dimension. -/
+theorem toReal_schattenGauge_eq_norm_toLp [FiniteDimensional 𝕜 E] [FiniteDimensional 𝕜 F]
+    (X : E →L[𝕜] F) :
+    (schattenGauge p X).toReal =
+      ‖WithLp.toLp p fun i : Fin (finrank 𝕜 E) ↦ (X : E →ₗ[𝕜] F).singularValues i‖ := by
+  rw [schattenGauge_eq_ofReal_schatten, UnitarilyInvariantSeminorm.schatten_apply,
+    ENNReal.toReal_ofReal (norm_nonneg _)]
+
+end Gauge
+
+/-! ### Diagonal operators in the right singular basis -/
+
+section RightSingularDiagonal
+
+variable {𝕜 E F : Type*} [RCLike 𝕜]
+  [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [FiniteDimensional 𝕜 E]
+  [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [FiniteDimensional 𝕜 F]
+  [CompleteSpace E] [CompleteSpace F] (p : ℝ≥0∞) [Fact (1 ≤ p)]
+
+/-- **The Schatten gauge of a diagonal modification.** Let `(vᵢ)` be the right singular basis of
+`X` and `D` the diagonal operator with entries `cᵢ` in it. Then `‖X D‖_p` is the `ℓᵖ` norm of the
+numbers `‖cᵢ‖ σᵢ(X)`. -/
+theorem schattenGauge_toContinuousLinearMap_comp_toLin_diagonal_rightSingularBasis
+    (X : E →L[𝕜] F) (c : Fin (finrank 𝕜 E) → 𝕜) :
+    schattenGauge p (LinearMap.toContinuousLinearMap ((X : E →ₗ[𝕜] F) ∘ₗ
+      Matrix.toLin (X : E →ₗ[𝕜] F).rightSingularBasis.toBasis
+        (X : E →ₗ[𝕜] F).rightSingularBasis.toBasis (Matrix.diagonal c))) =
+      ENNReal.ofReal ‖WithLp.toLp p fun i ↦ ‖c i‖ * (X : E →ₗ[𝕜] F).singularValues i‖ := by
+  obtain ⟨π, hπ⟩ :=
+    (X : E →ₗ[𝕜] F).exists_equiv_singularValues_comp_toLin_diagonal_rightSingularBasis c
+  rw [schattenGauge_eq_ofReal_schatten, UnitarilyInvariantSeminorm.schatten_apply,
+    LinearMap.coe_toContinuousLinearMap]
+  congr 1
+  simp_rw [hπ]
+  exact PiLp.norm_toLp_comp_equiv π (fun i ↦ ‖c i‖ * (X : E →ₗ[𝕜] F).singularValues i)
+
+end RightSingularDiagonal
+
+/-! ### Trace duality -/
+
+section TraceDuality
+
+variable {𝕜 E F : Type*} [RCLike 𝕜]
+  [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [FiniteDimensional 𝕜 E] [CompleteSpace E]
+  [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [FiniteDimensional 𝕜 F] [CompleteSpace F]
+  {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
+
+/-- **Hölder's inequality for the trace** in finite dimension: for Hölder conjugate exponents
+`p` and `q`, including `1` and `∞`, `‖tr (Y X)‖ ≤ ‖X‖_p ‖Y‖_q`. -/
+theorem norm_trace_comp_le_schattenGauge_mul_schattenGauge (hpq : p.HolderConjugate q)
+    (X : E →L[𝕜] F) (Y : F →L[𝕜] E) :
+    ‖LinearMap.trace 𝕜 E ((Y : F →ₗ[𝕜] E) ∘ₗ (X : E →ₗ[𝕜] F))‖ ≤
+      (schattenGauge p X).toReal * (schattenGauge q Y).toReal := by
+  set t := LinearMap.trace 𝕜 E ((Y : F →ₗ[𝕜] E) ∘ₗ (X : E →ₗ[𝕜] F))
+  -- Rotate `Y` by a unimodular scalar `ζ` with `ζ t = ‖t‖`.
+  obtain ⟨ζ, hζ, hζt⟩ := RCLike.exists_norm_eq_mul_self t
+  have hvN := (ζ • (Y : F →ₗ[𝕜] E)).re_trace_comp_le_sum_singularValues_mul_singularValues
+    (X : E →ₗ[𝕜] F)
+  rw [LinearMap.smul_comp, map_smul, smul_eq_mul, ← hζt, RCLike.ofReal_re,
+    LinearMap.singularValues_smul, hζ, one_smul,
+    ← LinearMap.singularValues_adjoint (Y : F →ₗ[𝕜] E)] at hvN
+  have : p.HolderConjugate q := hpq
+  have hH := PiLp.norm_sum_mul_le (p := p) (q := q) (𝕜 := ℝ)
+    (WithLp.toLp p fun i : Fin (finrank 𝕜 E) ↦ (X : E →ₗ[𝕜] F).singularValues i)
+    (WithLp.toLp q fun i : Fin (finrank 𝕜 E) ↦
+      (LinearMap.adjoint (Y : F →ₗ[𝕜] E)).singularValues i)
+  rw [toReal_schattenGauge_eq_norm_toLp, ← schattenGauge_adjoint, toReal_schattenGauge_eq_norm_toLp,
+    ← ContinuousLinearMap.adjoint_toLinearMap]
+  refine hvN.trans ((le_abs_self _).trans ?_)
+  simp only [Real.norm_eq_abs] at hH
+  simpa only [mul_comm ((LinearMap.adjoint (Y : F →ₗ[𝕜] E)).singularValues _)] using hH
+
+/-- **The Schatten gauge of a diagonal modification of the adjoint.** Let `(vᵢ)` be the right
+singular basis of `X` and `D` the diagonal operator with entries `dᵢ` in it. Then `‖D X†‖_p` is the
+`ℓᵖ` norm of the numbers `‖dᵢ‖ σᵢ(X)`. -/
+theorem schattenGauge_toContinuousLinearMap_toLin_diagonal_comp_adjoint (p : ℝ≥0∞) [Fact (1 ≤ p)]
+    (X : E →L[𝕜] F) (d : Fin (finrank 𝕜 E) → 𝕜) :
+    schattenGauge p (LinearMap.toContinuousLinearMap
+      (Matrix.toLin (X : E →ₗ[𝕜] F).rightSingularBasis.toBasis
+        (X : E →ₗ[𝕜] F).rightSingularBasis.toBasis (Matrix.diagonal d)) ∘L
+          ContinuousLinearMap.adjoint X) =
+      ENNReal.ofReal ‖WithLp.toLp p fun i ↦ ‖d i‖ * (X : E →ₗ[𝕜] F).singularValues i‖ := by
+  set v := (X : E →ₗ[𝕜] F).rightSingularBasis
+  -- `(D X†)† = X D†`, and `D†` is diagonal with entries `conj dᵢ`
+  have hadj : ContinuousLinearMap.adjoint (LinearMap.toContinuousLinearMap
+      (Matrix.toLin v.toBasis v.toBasis (Matrix.diagonal d)) ∘L ContinuousLinearMap.adjoint X) =
+      LinearMap.toContinuousLinearMap ((X : E →ₗ[𝕜] F) ∘ₗ
+        Matrix.toLin v.toBasis v.toBasis (Matrix.diagonal (star d))) := by
+    rw [ContinuousLinearMap.adjoint_comp, ContinuousLinearMap.adjoint_adjoint,
+      ← LinearMap.adjoint_toContinuousLinearMap, ← Matrix.toLin_conjTranspose,
+      Matrix.diagonal_conjTranspose]
+    ext x
+    simp
+  rw [← schattenGauge_adjoint, hadj,
+    schattenGauge_toContinuousLinearMap_comp_toLin_diagonal_rightSingularBasis]
+  simp only [Pi.star_apply, norm_star]
+
+/-- **Hölder's inequality for the trace is attained**: for Hölder conjugate exponents `p` and
+`q`, including `1` and `∞`, every `X` has some `Y` with `‖Y‖_q ≤ 1` and `tr (Y X) = ‖X‖_p`. -/
+theorem exists_schattenGauge_le_one_and_trace_comp_eq (hpq : p.HolderConjugate q)
+    (X : E →L[𝕜] F) :
+    ∃ Y : F →L[𝕜] E, schattenGauge q Y ≤ 1 ∧
+      LinearMap.trace 𝕜 E ((Y : F →ₗ[𝕜] E) ∘ₗ (X : E →ₗ[𝕜] F)) = (schattenGauge p X).toReal := by
+  have : p.HolderConjugate q := hpq
+  set σ : Fin (finrank 𝕜 E) → ℝ := fun i ↦ (X : E →ₗ[𝕜] F).singularValues i
+  -- a norming vector `y` for the singular values in `ℓ^q`; take `D` diagonal with entries `yᵢ / σᵢ`
+  obtain ⟨y, hy, hxy⟩ := PiLp.exists_sum_mul_eq_norm (q := q)
+    (WithLp.toLp p fun i ↦ (σ i : 𝕜))
+  set d : Fin (finrank 𝕜 E) → 𝕜 := fun i ↦ y i * ((σ i : ℝ) : 𝕜)⁻¹
+  -- `tr (D X† X) = ∑ᵢ dᵢ σᵢ²`, read through the coercions of `D X†` and `X†` to linear maps
+  have htr : ((LinearMap.toContinuousLinearMap
+      (Matrix.toLin (X : E →ₗ[𝕜] F).rightSingularBasis.toBasis
+        (X : E →ₗ[𝕜] F).rightSingularBasis.toBasis (Matrix.diagonal d)) ∘L
+          ContinuousLinearMap.adjoint X : F →L[𝕜] E) : F →ₗ[𝕜] E) ∘ₗ (X : E →ₗ[𝕜] F) =
+      Matrix.toLin (X : E →ₗ[𝕜] F).rightSingularBasis.toBasis
+        (X : E →ₗ[𝕜] F).rightSingularBasis.toBasis (Matrix.diagonal d) ∘ₗ
+          LinearMap.adjoint (X : E →ₗ[𝕜] F) ∘ₗ (X : E →ₗ[𝕜] F) := by
+    ext x
+    simp [← ContinuousLinearMap.adjoint_toLinearMap]
+  refine ⟨_, ?_, (congrArg (LinearMap.trace 𝕜 E) htr).trans
+    (LinearMap.trace_toLin_diagonal_rightSingularBasis_comp_adjoint_comp _ d) |>.trans ?_⟩
+  · rw [schattenGauge_toContinuousLinearMap_toLin_diagonal_comp_adjoint, ENNReal.ofReal_le_one]
+    refine (PiLp.norm_mono fun i ↦ ?_).trans hy
+    rcases eq_or_ne (σ i) 0 with hσ | hσ
+    · simp [σ] at hσ ⊢
+      simp [hσ]
+    · simp only [d, norm_mul, norm_inv, RCLike.norm_ofReal, norm_norm]
+      rw [abs_of_nonneg (LinearMap.singularValues_nonneg _ _), mul_assoc,
+        inv_mul_cancel₀ (by simpa [σ] using hσ), mul_one]
+  · have hn : ‖WithLp.toLp p fun i ↦ (σ i : 𝕜)‖ = ‖WithLp.toLp p σ‖ :=
+      PiLp.norm_eq_of_forall_norm_eq fun i ↦ by simp
+    rw [toReal_schattenGauge_eq_norm_toLp, ← hn, ← hxy]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    simp only [d]
+    rcases eq_or_ne (σ i) 0 with hσ | hσ
+    · simp [hσ]
+    · have : ((σ i : ℝ) : 𝕜) ≠ 0 := RCLike.ofReal_ne_zero.mpr hσ
+      field_simp
+      push_cast
+      ring
+
+end TraceDuality
 
 end TauCeti

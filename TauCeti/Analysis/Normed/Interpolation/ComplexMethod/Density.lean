@@ -12,6 +12,7 @@ import Mathlib.Analysis.Normed.Group.Submodule
 import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 import TauCeti.Topology.Algebra.InfiniteSum.Real
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Bounded boundary traces and Calderón's density lemma in the complex method
@@ -21,7 +22,9 @@ This file proves Bergh–Löfström §4.2 (Lemmas 4.2.1 and 4.2.3, Theorem 4.2.2
   (`CompatibleCouple.IsBoundedStripFunction`) leaves `[X₀, X₁]_θ` and its quotient norm unchanged.
 * **Calderón's density lemma:** for a Banach couple `(X₀, X₁)`, `elementaryStripTraces` (the span
   of `z ↦ exp (δ z² + ω z) x`, `δ > 0`, `ω : ℝ`, `x ∈ X₀ ∩ X₁`) is dense in `stripTraces`, so
-  `X₀ ∩ X₁` is dense in `[X₀, X₁]_θ`, feeding endpoint identifications and regularization.
+  `X₀ ∩ X₁` is dense in `[X₀, X₁]_θ`, feeding endpoint identifications and regularization. When
+  `X₀ ∩ X₁` is finite-dimensional it is all of `[X₀, X₁]_θ`
+  (`TauCeti.CompatibleCouple.ComplexMethodSpace.ofInter_surjective`).
 * **Maps from elementary traces:** a continuous linear map `L` of the ambient spaces restricts to
   a map `[X₀, X₁]_θ → [Y₀, Y₁]_θ` of norm at most `K` as soon as every elementary admissible
   function `G` is matched by a bounded-boundary strip function with value `L (G θ)` at `θ` and
@@ -446,6 +449,14 @@ theorem denseRange_ofInter [CompleteSpace X₀] [CompleteSpace X₁] (θ : ℝ) 
     C.dense_elementaryStripTraces).mono ?_
   rintro _ ⟨g, hg, rfl⟩
   exact Set.mem_range.2 (by simpa [ContinuousLinearMap.coe_coe] using hle hg)
+
+/-- If `X₀ ∩ X₁` is finite-dimensional and `X₀`, `X₁` are Banach spaces, every element of
+`[X₀, X₁]_θ` comes from the intersection: the range of `ofInter θ` is dense and
+finite-dimensional, hence everything. -/
+theorem ofInter_surjective [CompleteSpace X₀] [CompleteSpace X₁] [FiniteDimensional ℂ C.inter]
+    (θ : ℝ) : Function.Surjective (ofInter (C := C) θ) :=
+  LinearMap.surjective_of_denseRange (f := (ofInter (C := C) θ).toLinearMap)
+    (denseRange_ofInter θ)
 
 /-- Continuous linear maps out of `[X₀, X₁]_θ` that agree on the dense subspace `X₀ ∩ X₁` are
 equal. -/
