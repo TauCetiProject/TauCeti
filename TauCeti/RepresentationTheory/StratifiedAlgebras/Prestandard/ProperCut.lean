@@ -12,6 +12,10 @@ import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Standard
 /-!
 # Detecting lower sets by proper costandards
 
+A set supports its standards and proper costandards exactly when Hom and first
+extensions from its proper costandards to the others vanish. Only standards and
+proper costandards indexed by the set are assumed to have finite length.
+
 Write C for the proper costandards. When Hom and first extensions from the
 C's in a set to the other C's vanish, we transfer the same vanishing to the
 simple socles. The obstruction lies in degree two on the quotient by the
@@ -50,14 +54,13 @@ private theorem simple_ext_one (h : IsPrestandardlyStratified D)
   rw [hy', Ext.comp_zero] at hy
   exact hy.symm
 
-variable [∀ k, IsNoetherian R (standardQuotient D.P k)]
-  [∀ k, IsArtinian R (standardQuotient D.P k)]
-
 private theorem simple_ext_two (h : IsPrestandardlyStratified D)
+    (hlen : IsFiniteLength R (standardQuotient D.P j))
     (hι : ∀ i, IsEssentialMono (ι i))
     (hΔ : D.supportedOn s (standardQuotient D.P j))
     (he : ∀ k ∈ s, k ≤ j → ∀ y : Ext.{t} (D.L k) (properCostandard ι i) 1, y = 0)
     (x : Ext.{t} (D.L j) (properCostandard ι i) 2) : x = 0 := by
+  obtain ⟨_, _⟩ := isFiniteLength_iff_isNoetherian_isArtinian.mp hlen
   let p := standardHead D j le_rfl
   have hs := ShortComplex.ShortExact.mk' (ShortComplex.exact_kernel p)
     inferInstance inferInstance
@@ -74,12 +77,8 @@ private theorem simple_ext_two (h : IsPrestandardlyStratified D)
   rw [hy0, Ext.comp_zero] at hy
   exact hy.symm
 
-variable [∀ k, IsNoetherian R (properCostandard ι k)]
-  [∀ k, IsArtinian R (properCostandard ι k)]
-
-omit [∀ k, IsNoetherian R (standardQuotient D.P k)]
-  [∀ k, IsArtinian R (standardQuotient D.P k)] in
-private theorem simple_ext_of_lower (hι : ∀ i, IsEssentialMono (ι i))
+private theorem simple_ext_of_lower (hlen : IsFiniteLength R (properCostandard ι j))
+    (hι : ∀ i, IsEssentialMono (ι i))
     (hh : ∀ i ∉ s, ∀ f : properCostandard ι j ⟶ properCostandard ι i, f = 0)
     (he : ∀ i ∉ s, ∀ x : Ext.{t} (properCostandard ι j) (properCostandard ι i) 1, x = 0)
     (ih : ∀ k < j, k ∈ s → ∀ i ∉ s,
@@ -87,6 +86,7 @@ private theorem simple_ext_of_lower (hι : ∀ i, IsEssentialMono (ι i))
       ∀ x : Ext.{t} (D.L k) (properCostandard ι i) 2, x = 0)
     (hi : i ∉ s) (x : Ext.{t} (D.L j) (properCostandard ι i) 1) : x = 0 := by
   have : ∀ k, Mono (ι k) := fun k ↦ (hι k).mono
+  obtain ⟨_, _⟩ := isFiniteLength_iff_isNoetherian_isArtinian.mp hlen
   let a := properCostandardSocle ι j
   have hs := ShortComplex.ShortExact.mk' (ShortComplex.exact_cokernel a)
     inferInstance inferInstance
@@ -109,6 +109,8 @@ private theorem simple_ext_of_lower (hι : ∀ i, IsEssentialMono (ι i))
   exact hy.symm
 
 private theorem simple_ext_pair (h : IsPrestandardlyStratified D)
+    (hlen : ∀ k ∈ s, IsFiniteLength R (standardQuotient D.P k) ∧
+      IsFiniteLength R (properCostandard ι k))
     (hι : ∀ i, IsEssentialMono (ι i))
     (hv : ∀ i ∉ s, ∀ j ∈ s,
       (∀ f : properCostandard ι j ⟶ properCostandard ι i, f = 0) ∧
@@ -120,9 +122,11 @@ private theorem simple_ext_pair (h : IsPrestandardlyStratified D)
   have : Finite I := D.finite
   induction j using WellFoundedLT.induction generalizing i with
   | ind j ih =>
+    obtain ⟨_, _⟩ := isFiniteLength_iff_isNoetherian_isArtinian.mp (hlen j hj).1
     have he (k : I) (hk : k ∈ s) (hkj : k ≤ j) (l : I) (hl : l ∉ s) :
         ∀ x : Ext.{t} (D.L k) (properCostandard ι l) 1, x = 0 :=
-      simple_ext_of_lower hι (fun a ha ↦ (hv a ha k hk).1) (fun a ha ↦ (hv a ha k hk).2)
+      simple_ext_of_lower (hlen k hk).2 hι (fun a ha ↦ (hv a ha k hk).1)
+        (fun a ha ↦ (hv a ha k hk).2)
         (fun b hb ↦ ih b (lt_of_lt_of_le hb hkj)) hl
     have hΔ : D.supportedOn s (standardQuotient D.P j) := by
       refine D.supportedOn_of_hom_eq_zero (properCostandardSocle ι)
@@ -130,13 +134,16 @@ private theorem simple_ext_pair (h : IsPrestandardlyStratified D)
           (fun e : j = l ↦ hl (e ▸ hj))) ?_
       rintro k hk ⟨f, hf⟩
       exact he k hk (D.mem_of_supportedOn_of_ne_zero (supportedOn_standardQuotient D j) f hf)
-    exact ⟨he j hj le_rfl i hi, h.simple_ext_two hι hΔ (fun k hk hkj ↦ he k hk hkj i hi)⟩
+    exact ⟨he j hj le_rfl i hi,
+      h.simple_ext_two (hlen j hj).1 hι hΔ (fun k hk hkj ↦ he k hk hkj i hi)⟩
 
 /-- A set supports its standards and proper costandards exactly when all maps and
 first extensions from its proper costandards to those outside the set vanish.
-Only the two testing families need to have finite length. -/
+Only the standards and proper costandards inside the set need have finite length. -/
 theorem supportedOn_iff_properCostandard_vanishing (h : IsPrestandardlyStratified D)
-    (hι : ∀ i, IsEssentialMono (ι i)) (s : Set I) :
+    (hι : ∀ i, IsEssentialMono (ι i)) (s : Set I)
+    (hlen : ∀ k ∈ s, IsFiniteLength R (standardQuotient D.P k) ∧
+      IsFiniteLength R (properCostandard ι k)) :
     (∀ j ∈ s, D.supportedOn s (standardQuotient D.P j) ∧
       D.supportedOn s (properCostandard ι j)) ↔
     ∀ i ∉ s, ∀ j ∈ s,
@@ -145,12 +152,15 @@ theorem supportedOn_iff_properCostandard_vanishing (h : IsPrestandardlyStratifie
   have : ∀ k, Mono (ι k) := fun k ↦ (hι k).mono
   constructor
   · intro hs i hi j hj
+    obtain ⟨_, _⟩ := isFiniteLength_iff_isNoetherian_isArtinian.mp (hlen j hj).2
     exact ⟨D.hom_eq_zero_of_supportedOn (isEssentialMono_properCostandardSocle ι i (hι i))
       (hs j hj).2 hi, D.ext_eq_zero_of_supportedOn (hs j hj).2
         (fun k hk ↦ h.simple_ext_one hι hi (hs k hk).1)⟩
   · intro hv j hj
+    obtain ⟨_, _⟩ := isFiniteLength_iff_isNoetherian_isArtinian.mp (hlen j hj).1
+    obtain ⟨_, _⟩ := isFiniteLength_iff_isNoetherian_isArtinian.mp (hlen j hj).2
     have he (k : I) (hk : k ∈ s) (i : I) (hi : i ∉ s) :=
-      (h.simple_ext_pair hι hv k hk i hi).1
+      (h.simple_ext_pair hlen hι hv k hk i hi).1
     exact ⟨D.supportedOn_of_hom_eq_zero (properCostandardSocle ι)
       (fun i hi ↦ hom_standardQuotient_properCostandard_eq_zero hι
         (fun e : j = i ↦ hi (e ▸ hj))) (fun k hk _ ↦ he k hk),

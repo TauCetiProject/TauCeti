@@ -7,8 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Prestandard.Orthogonality
 import TauCeti.CategoryTheory.Filtration.FiniteFlag.Restriction
-import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.Head
-import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.ProjectiveFlag
 import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Standard.Hom
 import TauCeti.CategoryTheory.Filtration.FiniteFlag.Orthogonal
 
