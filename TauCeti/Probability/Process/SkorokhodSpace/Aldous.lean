@@ -10,7 +10,7 @@ public import Mathlib.Probability.Process.Stopping
 public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 public import TauCeti.Probability.Process.SkorokhodSpace.Topology
 public import TauCeti.Topology.Order.Cadlag.Modulus
-import TauCeti.MeasureTheory.Measure.Prokhorov
+import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.Probability.Process.Aldous
 import TauCeti.Probability.Process.SkorokhodSpace.AsymptoticEquicontinuity
 import TauCeti.Probability.Process.SkorokhodSpace.FiniteDimensional
@@ -150,8 +150,7 @@ theorem tendstoInDistribution_of_aldous (hX : ∀ n, Adapted (F n) fun t ω ↦ 
   -- The laws of the values at a time `t ∈ D` converge, hence are tight.
   have hlim := (hfdd {t} (by simpa using ht)).continuous_comp
     (g := fun x : ({t} : Finset ℝ≥0) → E ↦ x ⟨t, Finset.mem_singleton_self t⟩) (continuous_apply _)
-  have htight := isTightMeasureSet_range_of_tendsto hlim.tendsto
-  simpa only [Measure.coe_toProbabilityMeasure, Function.comp_def] using htight
+  exact hlim.isTightMeasureSet_range_map
 
 /-- **Aldous's criterion for a continuous limit** (Aldous, Corollary 1). Let `E` be a complete
 separable metric space, let `X n` be random càdlàg paths in `E` adapted to filtrations `F n`, and
