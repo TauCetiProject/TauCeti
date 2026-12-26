@@ -39,10 +39,10 @@ A pair `(m, n)` in `ℕ∞` is the pair of cardinalities of a set and of its com
 `m + n = ENat.card α` (`Set.exists_encard_eq_and_encard_compl_eq_iff`).
 
 Adding a fresh element to a set removes one element from its complement
-(`Set.encard_compl_insert_add_one`), and removing two distinct elements of a finite set lowers its
-`Set.ncard` by two (`Set.ncard_sdiff_pair_add_two`). A set of naturals containing `0` has one more
-element, in `ℕ∞`, than the set of indices whose successor lies in it
-(`Set.encard_preimage_succ_add_one`).
+(`Set.encard_compl_insert_add_one`, `Set.ncard_compl_insert_add_one`), and removing two distinct
+elements of a finite set lowers its `Set.ncard` by two (`Set.ncard_sdiff_pair_add_two`). A set of
+naturals containing `0` has one more element, in `ℕ∞`, than the set of indices whose successor lies
+in it (`Set.encard_preimage_succ_add_one`).
 
 The points of the range of a map `φ` into a sigma type that lie in the fibre over `i` are counted
 by the arguments that `φ` maps into that fibre, provided `φ` is injective on those arguments
@@ -194,6 +194,13 @@ theorem encard_range_le {ι α : Type*} (f : ι → α) : (range f).encard ≤ E
 theorem encard_compl_insert_add_one {α : Type*} {s : Set α} {x : α} (hx : x ∉ s) :
     (insert x s)ᶜ.encard + 1 = sᶜ.encard := by
   rw [← encard_sdiff_singleton_add_one (mem_compl hx), insert_eq, compl_union, sdiff_eq,
+    inter_comm]
+
+/-- Adding a fresh element to a set with finite complement removes one element from the complement:
+the `Set.ncard` form of `Set.encard_compl_insert_add_one`. -/
+theorem ncard_compl_insert_add_one {α : Type*} {s : Set α} {x : α} (hx : x ∉ s)
+    (hs : sᶜ.Finite := by toFinite_tac) : (insert x s)ᶜ.ncard + 1 = sᶜ.ncard := by
+  rw [← ncard_sdiff_singleton_add_one (mem_compl hx) hs, insert_eq, compl_union, sdiff_eq,
     inter_comm]
 
 /-- **Cardinalities of a set and of its complement.** A pair `(m, n)` of extended natural numbers

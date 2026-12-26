@@ -110,15 +110,19 @@ theorem mk0_map_ringOfIntegersQuadraticConj_eq_inv (hmin : minpoly ℤ θ = X ^ 
   simpa using isTotallyPositive_intCast (K := K) hpos
 
 /-- **The Hilbert 90 twist is narrowly principal.** If `x * ε = y * σε` with `x * y` totally
-positive, then `ε / σε = y / x` is totally positive, so `±ε` is totally positive and the ideal `(ε)`
-is trivial in the narrow class group. -/
+positive, then `ε / σε = y / x` is totally positive, so `±ε` is totally positive and the nonzero
+ideal `I = (ε)` is trivial in the narrow class group. If `x = 0`, then `K` has no real place and
+every element is totally positive. -/
 private theorem mk0_span_eq_one_of_mul_eq_mul_ringOfIntegersQuadraticConj
     (hmin : minpoly ℤ θ = X ^ 2 - C d) (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤)
-    {x y ε : 𝓞 K} (hε0 : ε ≠ 0) (hxK : (x : K) ≠ 0)
-    (hpos : IsTotallyPositive ((x : K) * (y : K)))
-    (hε : x * ε = y * ringOfIntegersQuadraticConj hmin hgen ε)
-    (h : Ideal.span ({ε} : Set (𝓞 K)) ∈ (Ideal (𝓞 K))⁰) :
-    mk0 (⟨Ideal.span {ε}, h⟩ : (Ideal (𝓞 K))⁰) = 1 := by
+    {x y ε : 𝓞 K} (hpos : IsTotallyPositive ((x : K) * (y : K)))
+    (hε : x * ε = y * ringOfIntegersQuadraticConj hmin hgen ε) {I : (Ideal (𝓞 K))⁰}
+    (hcoe : (I : Ideal (𝓞 K)) = Ideal.span {ε}) : mk0 I = 1 := by
+  have hε0 : ε ≠ 0 :=
+    nonZeroDivisors.ne_zero (Ideal.span_singleton_nonZeroDivisors.mp (hcoe ▸ I.property))
+  rcases eq_or_ne (x : K) 0 with hx | hxK
+  · refine mk0_eq_one_of_isTotallyPositive hε0 (isTotallyPositive_iff.mpr fun w hw ↦ ?_) hcoe
+    exact absurd (isTotallyPositive_iff.mp hpos w hw) (by simp [hx])
   have hεK : (ε : K) ≠ 0 := RingOfIntegers.coe_ne_zero_iff.mpr hε0
   have hσεK : quadraticConj hmin hgen (ε : K) ≠ 0 := by
     simpa using (map_ne_zero_iff _ (quadraticConj hmin hgen).injective).mpr hεK
@@ -134,11 +138,11 @@ private theorem mk0_span_eq_one_of_mul_eq_mul_ringOfIntegersQuadraticConj
     exact hpos.mul (isTotallyPositive_sq hxK).inv
   rcases isTotallyPositive_or_isTotallyPositive_neg_of_isTotallyPositive_div_quadraticConj
     hmin hgen hposε with hcase | hcase
-  · exact mk0_eq_one_of_isTotallyPositive hε0 hcase rfl
+  · exact mk0_eq_one_of_isTotallyPositive hε0 hcase hcoe
   · refine mk0_eq_one_of_isTotallyPositive (a := -ε) (neg_ne_zero.mpr hε0) ?_ ?_
     · push_cast
       exact hcase
-    · rw [Ideal.span_singleton_neg]
+    · rw [Ideal.span_singleton_neg, hcoe]
 
 /-- **Every `2`-torsion narrow class of a quadratic field is the narrow class of an ambiguous
 ideal.** This is the Hilbert-90 descent step of the narrow ambiguous class number formula, and
@@ -183,8 +187,7 @@ theorem exists_map_ringOfIntegersQuadraticConj_eq_self_of_sq_eq_one
         ⟨Ideal.span {ε}, mem_nonZeroDivisors_iff_ne_zero.mpr hspanε⟩ * J := rfl
     have hone : mk0 (⟨Ideal.span {ε}, mem_nonZeroDivisors_iff_ne_zero.mpr hspanε⟩ :
         (Ideal (𝓞 K))⁰) = 1 :=
-      mk0_span_eq_one_of_mul_eq_mul_ringOfIntegersQuadraticConj hmin hgen hε0 hxK hpos hε
-        (mem_nonZeroDivisors_iff_ne_zero.mpr hspanε)
+      mk0_span_eq_one_of_mul_eq_mul_ringOfIntegersQuadraticConj hmin hgen hpos hε rfl
     rw [hprod, map_mul, hone, one_mul]
   refine ⟨⟨Ideal.span {ε} * (J : Ideal (𝓞 K)), mem_nonZeroDivisors_iff_ne_zero.mpr hI0⟩,
     ?_, hεpos⟩
@@ -280,25 +283,12 @@ nonzero ideal `I`, then its narrow class is trivial: `γ / σγ` is totally posi
 is. -/
 theorem mk0_eq_one_of_eq_span
     (hmin : minpoly ℤ θ = X ^ 2 - C d) (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤)
-    {ε : 𝓞 K} (hpos : IsTotallyPositive (ε : K)) {γ : 𝓞 K} (hγ0 : γ ≠ 0)
+    {ε : 𝓞 K} (hpos : IsTotallyPositive (ε : K)) {γ : 𝓞 K}
     (hσγ : ringOfIntegersQuadraticConj hmin hgen γ = ε * γ) {I : (Ideal (𝓞 K))⁰}
     (hcoe : (I : Ideal (𝓞 K)) = Ideal.span {γ}) :
     NarrowClassGroup.mk0 I = 1 := by
-  have hσγK : quadraticConj hmin hgen (γ : K) = (ε : K) * (γ : K) := by
-    rw [← coe_ringOfIntegersQuadraticConj hmin hgen γ, hσγ]
-    push_cast
-    ring
-  have hγK : (γ : K) ≠ 0 := RingOfIntegers.coe_ne_zero_iff.mpr hγ0
-  have hposratio : IsTotallyPositive ((γ : K) / quadraticConj hmin hgen (γ : K)) := by
-    rw [hσγK, div_mul_eq_div_div_swap, div_self hγK]
-    simpa using hpos.inv
-  rcases isTotallyPositive_or_isTotallyPositive_neg_of_isTotallyPositive_div_quadraticConj
-    hmin hgen hposratio with h | h
-  · exact NarrowClassGroup.mk0_eq_one_of_isTotallyPositive hγ0 h hcoe
-  · refine NarrowClassGroup.mk0_eq_one_of_isTotallyPositive (a := -γ) (neg_ne_zero.mpr hγ0)
-      (by push_cast; exact h) ?_
-    rw [Ideal.span_singleton_neg]
-    exact hcoe
+  exact mk0_span_eq_one_of_mul_eq_mul_ringOfIntegersQuadraticConj hmin hgen (x := ε) (y := 1)
+    (by simpa using hpos) (by rw [one_mul, hσγ]) hcoe
 
 variable {Q : ℕ → (Ideal (𝓞 K))⁰}
 

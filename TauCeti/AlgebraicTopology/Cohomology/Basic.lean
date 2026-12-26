@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicTopology.SingularHomology.Basic
 public import TauCeti.Algebra.Category.ModuleCat.RatAddCircle
 public import TauCeti.Algebra.Homology.LinearYoneda
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
+public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Basic
 
 /-!
 # Singular cochains and singular cohomology
@@ -51,10 +52,10 @@ take `C := ModuleCat k` and `R := k`: then `Cₙ(X; k)` is the free `k`-module o
   (`TopCat.singularCohomologyValueMap_naturality`). Along `TauCeti.uliftIntIso : ULift ℤ ≅ ℤ` it
   carries classes with values in `ULift ℤ`, such as Euler and Chern classes, to integral cohomology
   `TopCat.integralCohomology`.
-* `SSet.constCochain`: the constant `0`-cochain with value `e : R ⟶ M` on every
-  vertex of a simplicial set. `TopCat.constSingularCocycle` is the cocycle it defines
-  for a space `X`. For `e` the unit of a ring of coefficients, its class is the unit of the
-  cup product. Its class is preserved by pull-back along continuous maps
+* `TopCat.constSingularCocycle`: the cocycle of a space `X` given by the constant `0`-cochain
+  `SSet.constCochain` with value `e : R ⟶ M` on every vertex. For `e` the unit of a ring of
+  coefficients, its class is the unit of the cup product. Its class is preserved by
+  pull-back along continuous maps
   (`TopCat.singularCohomologyMap_homologyπ_constSingularCocycle`).
 
 ## References
@@ -426,57 +427,6 @@ lemma singularCohomologyValueIso_inv (X : TopCat.{w}) (k : Type*) [Ring k] [Line
 end ValueCoefficients
 
 end TopCat
-
-namespace SSet
-
-section ConstCochain
-
-variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Preadditive C] {R M : C}
-
-/-- The `0`-cochain of a simplicial set `K` which takes the value `e : R ⟶ M` on every vertex. -/
-def constCochain (K : SSet.{w}) (e : R ⟶ M) :
-    (K.chainComplex R).X 0 ⟶ M :=
-  Cofan.IsColimit.desc (K.isColimitChainComplexXCofan R 0) fun _ ↦ e
-
-/-- The constant `0`-cochain with value `e` takes the value `e` on every vertex. -/
-@[reassoc (attr := simp)]
-lemma ιChainComplex_constCochain (K : SSet.{w}) (e : R ⟶ M)
-    (x : K _⦋0⦌) :
-    K.ιChainComplex x ≫ K.constCochain e = e :=
-  Cofan.IsColimit.fac _ _ x
-
-/-- Constant zero-cochains are additive in their value. -/
-@[simp]
-lemma constCochain_add (K : SSet.{w}) (e f : R ⟶ M) :
-    K.constCochain (e + f) = K.constCochain e + K.constCochain f := by
-  ext x
-  simp
-
-/-- Constant zero-cochains respect scalar multiplication of their value. -/
-@[simp]
-lemma constCochain_smul (K : SSet.{w}) {k : Type*} [Semiring k] [Linear k C]
-    (a : k) (e : R ⟶ M) :
-    K.constCochain (a • e) = a • K.constCochain e := by
-  ext x
-  simp
-
-/-- Pullback along a simplicial map preserves a constant zero-cochain. -/
-@[reassoc (attr := simp)]
-lemma chainComplexMap_f_comp_constCochain {K L : SSet.{w}} (f : K ⟶ L) (e : R ⟶ M) :
-    (chainComplexMap f R).f 0 ≫ L.constCochain e = K.constCochain e := by
-  ext x
-  simp [ι_chainComplexMap_f_assoc]
-
-/-- The constant `0`-cochain is a cocycle: it takes the same value at both ends of an edge. -/
-@[reassoc (attr := simp)]
-lemma d_comp_constCochain (K : SSet.{w}) (e : R ⟶ M) :
-    (K.chainComplex R).d 1 0 ≫ K.constCochain e = 0 := by
-  ext σ
-  simp [Fin.sum_univ_two]
-
-end ConstCochain
-
-end SSet
 
 namespace TopCat
 

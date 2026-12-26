@@ -290,7 +290,8 @@ def normalizationIsoBlowupSingularLocus :
   have hU : Set.range U.ι ⊆ f.isoLocus := X.range_smoothLocus_ι_subset_isoLocus_blowupToBase
   let j := f.liftOfRangeSubsetIsoLocus U.ι hU
   have hj : U.ι = j ≫ f := (f.liftOfRangeSubsetIsoLocus_comp U.ι hU).symm
-  haveI := j.isIso_normalizationDesc_of_isOpenImmersion f U.ι hj
+  haveI := j.isIso_normalizationDesc_of_isOpenImmersion
+    (fun t _ ↦ isNormalScheme_iff_forall_stalk.mp inferInstance t) f U.ι hj
   asIso (U.ι.normalizationDesc j f hj)
 
 /-- The normalization comparison lies over the curve. -/
