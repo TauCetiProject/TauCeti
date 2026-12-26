@@ -45,7 +45,7 @@ Friedrichs extension is self-adjoint and nonnegative, this forces `Δ₀†` to 
 
 * A. Grigor'yan, *Heat Kernel and Analysis on Manifolds*, AMS/IP Studies in Advanced
   Mathematics 47 (2009), Chapter 11.
-* M. Braverman, O. Milatovic, M. Shubin, *Essential self-adjointness of Schrödinger-type
+* M. Braverman, O. Milatovic, M. Shubin, *Essential self-adjointness of Schrödinger type
   operators on manifolds*, Russian Math. Surveys 57 (2002), arXiv:math/0201231, Corollary 2.10.
 -/
 
