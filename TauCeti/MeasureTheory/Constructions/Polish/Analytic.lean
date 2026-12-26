@@ -73,9 +73,9 @@ Borel, hence analytic.
   saturation of an analytic set is analytic.
 * `MeasureTheory.analyticSet_setOf_orbitRel`: the orbit relation of a continuous action of a Polish
   group on a Polish space is analytic.
-* `MeasureTheory.AnalyticSet.mk_le_continuum`: an analytic set has at most `𝔠` points.
 * `MeasureTheory.AnalyticSet.exists_nat_nat_continuous_range_eq`: a nonempty analytic set is the
   range of a continuous map on Baire space.
+* `MeasureTheory.AnalyticSet.mk_le_continuum`: an analytic set has at most `𝔠` points.
 * `MeasureTheory.AnalyticSet.exists_nat_nat_continuous_surjective_of_univ` and
   `MeasureTheory.exists_nat_nat_continuous_surjective_of_analyticSet`: a nonempty space that is
   analytic in itself, for instance one carrying a reflexive relation with analytic graph, is a
@@ -252,15 +252,6 @@ theorem analyticSet_setOf_orbitRel {G : Type*} [Group G] [TopologicalSpace G] [P
   rw [h]
   exact analyticSet_range_of_polishSpace (continuous_smul.prodMk continuous_snd)
 
-/-- An analytic set has at most continuum many points. -/
-theorem AnalyticSet.mk_le_continuum {s : Set α} (hs : AnalyticSet s) : #s ≤ 𝔠 := by
-  obtain ⟨γ, _, _, f, -, rfl⟩ := analyticSet_iff_exists_polishSpace_range.1 hs
-  rcases isEmpty_or_nonempty γ with _ | _
-  · simp [range_eq_empty f]
-  · obtain ⟨g, -, hg⟩ := PolishSpace.exists_nat_nat_continuous_surjective γ
-    rw [← hg.range_comp f]
-    simpa [mk_arrow, aleph0_power_aleph0] using mk_range_le_lift (f := f ∘ g)
-
 /-! ### Continuous images of Baire space -/
 
 /-- A nonempty analytic set is the range of a continuous map on Baire space. -/
@@ -271,6 +262,13 @@ theorem AnalyticSet.exists_nat_nat_continuous_range_eq {s : Set α} (hs : Analyt
   have : Nonempty β := range_nonempty_iff_nonempty.1 hne
   obtain ⟨k, hk, hks⟩ := PolishSpace.exists_nat_nat_continuous_surjective β
   exact ⟨g ∘ k, hg.comp hk, hks.range_comp g⟩
+
+/-- An analytic set has at most continuum many points. -/
+theorem AnalyticSet.mk_le_continuum {s : Set α} (hs : AnalyticSet s) : #s ≤ 𝔠 := by
+  rcases s.eq_empty_or_nonempty with rfl | hne
+  · simp
+  · obtain ⟨f, -, rfl⟩ := hs.exists_nat_nat_continuous_range_eq hne
+    simpa [mk_arrow, aleph0_power_aleph0] using mk_range_le_lift (f := f)
 
 /-- A nonempty space that is analytic in itself is a continuous image of Baire space. -/
 theorem AnalyticSet.exists_nat_nat_continuous_surjective_of_univ [Nonempty α]
@@ -297,8 +295,8 @@ theorem _root_.MeasurableSet.analyticSet_of_continuous_surjective {P : Type*}
   have h := (hfm hs).analyticSet.image_of_continuous hf
   rwa [image_preimage_eq s hfs] at h
 
-/-- If `α` and `β` are continuous images of Polish spaces, every set in the product σ-algebra of
-`α × β` is analytic. The product σ-algebra can be smaller than the Borel σ-algebra of the product
+/-- If `α` and `β` are continuous images of Polish spaces, every set in the product of their Borel
+σ-algebras is analytic. The product σ-algebra can be smaller than the Borel σ-algebra of the product
 topology. -/
 theorem _root_.MeasurableSet.analyticSet_of_continuous_surjective_prod {P Q : Type*}
     [TopologicalSpace P] [PolishSpace P] [TopologicalSpace Q] [PolishSpace Q]

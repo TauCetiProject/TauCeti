@@ -543,7 +543,8 @@ private theorem exists_glue_fst_eq (s' : List.Vector Bool (n + 1)) :
   ⟨⟨s'.toList.dropLast, by simp⟩, _, glue_fst_of_toList_eq
     (List.dropLast_append_getLast (List.ne_nil_of_length_eq_add_one s'.toList_length)).symm⟩
 
-/-- The glued approximation is compatible with a one-step extension of `p`. -/
+/-- If `l₀` and `l₁` are compatible with `p`, `F` and `Y`, the initial segments of the glued
+approximation form a one-step extension of `p`. -/
 private theorem truncate_glue_extends (h₀ : l₀ ∈ S.localApproximations p F Y)
     (h₁ : l₁ ∈ S.localApproximations p F Y) :
     (GlobalApproximation.truncate (glue l₀ l₁ z).1 (glue l₀ l₁ z).2).Extends p := by
@@ -576,7 +577,9 @@ private theorem truncate_glue_extends (h₀ : l₀ ∈ S.localApproximations p F
       List.ofFn_succ']
     simp
 
-/-- The glued approximation is a local approximation. -/
+/-- If `l₀` and `l₁` are local approximations compatible with `p`, `F` and `Y`, and `z` parametrizes
+through `S.edge n` the pair of the point of `l₀` at the first word of index `n` and the point of
+`l₁` at the second, then the glued approximation is a local approximation. -/
 private theorem isLocalApproximation_glue (h₀ : l₀ ∈ S.localApproximations p F Y)
     (h₁ : l₁ ∈ S.localApproximations p F Y)
     (hz : S.edge n z = (S.point (l₀.1 (S.word n).1), S.point (l₁.1 (S.word n).2))) :

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.SetTheory.Descriptive.BorelReducibility
 public import TauCeti.SetTheory.Descriptive.LocalGZero.Approximation
 import Mathlib.Data.Fintype.Vector
 import TauCeti.Data.List.OfFn
@@ -75,8 +74,8 @@ section Analytic
 variable [TopologicalSpace X] [T2Space X] [MeasurableSpace X] [BorelSpace X]
   {p : GlobalApproximation n} {F : Setoid X} {Y : Set X}
 
-/-- For continuous parametrizations, a Borel equivalence relation `F` and a Borel set `Y`, the local
-approximations compatible with `p`, `F` and `Y` form a Borel set. -/
+/-- In a Hausdorff space, for continuous parametrizations, a Borel equivalence relation `F` and a
+Borel set `Y`, the local approximations compatible with `p`, `F` and `Y` form a Borel set. -/
 theorem measurableSet_localApproximations (hpoint : Continuous S.point)
     (hedge : ∀ k, Continuous (S.edge k)) (hF : MeasurableSet {q : X × X | F q.1 q.2})
     (hY : MeasurableSet Y) : MeasurableSet (S.localApproximations p F Y) := by
@@ -121,16 +120,16 @@ private theorem analyticSet_image_localApproximations (hpoint : Continuous S.poi
   exact (measurableSet_localApproximations hpoint hedge hF hY).analyticSet.image_of_continuous
     (by fun_prop)
 
-/-- For continuous parametrizations and Borel `F` and `Y`, the points at the first word of index
-`n` of the compatible local approximations form an analytic set. -/
+/-- In a Hausdorff space, for continuous parametrizations and Borel `F` and `Y`, the points at the
+first word of index `n` of the compatible local approximations form an analytic set. -/
 theorem analyticSet_fstPoints (hpoint : Continuous S.point) (hedge : ∀ k, Continuous (S.edge k))
     (hF : MeasurableSet {q : X × X | F q.1 q.2}) (hY : MeasurableSet Y) :
     AnalyticSet (S.fstPoints p F Y) := by
   convert analyticSet_image_localApproximations hpoint hedge hF hY (S.word n).1
   exact Set.ext fun _ => mem_fstPoints_iff
 
-/-- For continuous parametrizations and Borel `F` and `Y`, the points at the second word of index
-`n` of the compatible local approximations form an analytic set. -/
+/-- In a Hausdorff space, for continuous parametrizations and Borel `F` and `Y`, the points at the
+second word of index `n` of the compatible local approximations form an analytic set. -/
 theorem analyticSet_sndPoints (hpoint : Continuous S.point) (hedge : ∀ k, Continuous (S.edge k))
     (hF : MeasurableSet {q : X × X | F q.1 q.2}) (hY : MeasurableSet Y) :
     AnalyticSet (S.sndPoints p F Y) := by
@@ -143,8 +142,10 @@ end Analytic
 
 section Fusion
 
-/-- In a coherent sequence of local approximations, the streams at the words of the first letters
-of a point `x` converge, to a limit depending continuously on `x`. -/
+/-- For each `n` let `l n` consist of streams at the words of length `n` and at the edge positions
+of level `n`, such that the initial segments of `l (n + 1)` extend those of `l n`. Then the streams
+at the words of the first letters of a point `x` converge, to a limit depending continuously on
+`x`. -/
 private theorem exists_continuous_tendsto_point
     {l : ∀ n, (List.Vector Bool n → ℕ → ℕ) × (EdgeIndex n → ℕ → ℕ)}
     (hext : ∀ n, (GlobalApproximation.truncate (l (n + 1)).1 (l (n + 1)).2).Extends
@@ -175,7 +176,8 @@ private theorem exists_continuous_tendsto_point
   exact tendsto_pi_nhds.2 fun j => tendsto_const_nhds.congr' <|
     (eventually_gt_atTop j).mono fun n hn => (ha x hn).symm
 
-/-- **The limit of a coherent sequence of local approximations** (Miller, pp. 5–6). Let `l n` be a
+/-- **The limit of a coherent sequence of local approximations** (Miller, pp. 5–6). Let `X` be a
+Hausdorff space and let the parametrizations `S.point` and `S.edge k` be continuous. Let `l n` be a
 local `n`-approximation for each `n`, such that the initial segments of `l (n + 1)` extend those of
 `l n`. Then some continuous map of Cantor space sends the ends of every edge built along the words
 of index `k` to a pair parametrized by `S.edge k`. -/
@@ -231,9 +233,9 @@ section Refutable
 
 variable [MeasurableSpace X] {E F : Setoid X} {G : SetRel X X} {Y : Set X}
 
-/-- The pairs `(F, Y)` of Miller's recursion: `F` is a smooth equivalence relation above `E`, and
-`Y` is a Borel set whose complement is covered by countably many Borel sets independent for
-`F ∩ G`. -/
+/-- The pairs `(F, Y)` of Miller's recursion, called *stages* here: `F` is a smooth equivalence
+relation above `E`, and `Y` is a Borel set whose complement is covered by countably many Borel sets
+independent for `F ∩ G`. -/
 private structure IsStage (E : Setoid X) (G : SetRel X X) (F : Setoid X) (Y : Set X) : Prop where
   le : E ≤ F
   isSmooth : F.IsSmooth
@@ -249,7 +251,7 @@ private theorem sep_subset_sep {F' : Setoid X} (hF : F' ≤ F) :
     {q ∈ G | F' q.1 q.2} ⊆ {q ∈ G | F q.1 q.2} :=
   fun _ hq => ⟨hq.1, hF hq.2⟩
 
-/-- Shrinking `F` keeps a stage. -/
+/-- Shrinking `F` to a smooth equivalence relation above `E` keeps a stage. -/
 private theorem IsStage.mono_left {F' : Setoid X} (h : IsStage E G F Y) (hE : E ≤ F')
     (hF : F' ≤ F) (hs : F'.IsSmooth) : IsStage E G F' Y := by
   obtain ⟨𝓑, hc, hB, hcov⟩ := h.exists_cover
@@ -267,7 +269,7 @@ private theorem isStage_iInf {ι : Type*} [Countable ι] {F : ι → Setoid X} {
   · rw [compl_iInter, sUnion_iUnion]
     exact iUnion_mono hcov
 
-/-- Removing a Borel independent set from `Y` keeps a stage. -/
+/-- Removing from `Y` a Borel set independent for `F ∩ G` keeps a stage. -/
 private theorem IsStage.diff (h : IsStage E G F Y) {B : Set X} (hB : MeasurableSet B)
     (hBi : SetRel.IsIndependent {q ∈ G | F q.1 q.2} B) : IsStage E G F (Y \ B) := by
   obtain ⟨𝓑, hc, h𝓑, hcov⟩ := h.exists_cover
@@ -292,8 +294,9 @@ private def IsRefutable (S : Data X) (E : Setoid X) (G : SetRel X X)
 
 variable [TopologicalSpace X] [T2Space X] [BorelSpace X] {p : GlobalApproximation n}
 
-/-- One derivative step at an index whose two words agree and whose edges cover `G`: an
-approximation that is terminal for some stage is refutable. -/
+/-- Let `X` be a Hausdorff space, `S.point` continuous and surjective, every `S.edge k` continuous,
+and `G` analytic. At an index whose two words agree and whose edges cover `G`, an approximation
+that is terminal for some stage is refutable. -/
 private theorem IsStage.isRefutable_of_word_eq (h : IsStage E G F Y) (hpoint : Continuous S.point)
     (hsurj : Function.Surjective S.point) (hedge : ∀ k, Continuous (S.edge k))
     (hG : AnalyticSet G) (hp : S.IsTerminal p F Y) (hw : (S.word n).2 = (S.word n).1)
@@ -306,8 +309,9 @@ private theorem IsStage.isRefutable_of_word_eq (h : IsStage E G F Y) (hpoint : C
   exact ((mem_localApproximations_iff.1 hl).2.2.2 _).2 (hAB (mem_fstPoints_iff.2
     ⟨l, localApproximations_mono le_rfl sdiff_subset hl, rfl⟩))
 
-/-- One derivative step at an index whose edges cover the graph of `E`: an approximation that is
-terminal for some stage is refutable. -/
+/-- Let `X` be a Hausdorff space, `S.point` and every `S.edge k` continuous, and `E` analytic. At an
+index whose edges cover the graph of `E`, an approximation that is terminal for some stage is
+refutable. -/
 private theorem IsStage.isRefutable_of_subset_range (h : IsStage E G F Y)
     (hpoint : Continuous S.point) (hedge : ∀ k, Continuous (S.edge k))
     (hE : AnalyticSet {q : X × X | E q.1 q.2}) (hp : S.IsTerminal p F Y)
@@ -327,8 +331,10 @@ private theorem IsStage.isRefutable_of_subset_range (h : IsStage E G F Y)
   exact disjoint_left.1 hBC (hiff ▸ hAC (mem_fstPoints_iff.2 ⟨l, hl', rfl⟩))
     (mem_sndPoints_iff.2 ⟨l, hl', rfl⟩)
 
-/-- **The derivative argument.** An approximation all of whose one-step extensions are refutable
-is refutable. -/
+/-- Let `X` be a Hausdorff space, `S.point` continuous and surjective, every `S.edge k` continuous,
+and `E` and `G` analytic. Suppose that at every index either the two words agree and the edges cover
+`G`, or the edges cover the graph of `E`. Then an approximation all of whose one-step extensions are
+refutable is refutable. -/
 private theorem isRefutable_of_forall_extends (hpoint : Continuous S.point)
     (hsurj : Function.Surjective S.point) (hedge : ∀ k, Continuous (S.edge k))
     (hE : AnalyticSet {q : X × X | E q.1 q.2}) (hG : AnalyticSet G)

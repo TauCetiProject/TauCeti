@@ -256,7 +256,8 @@ theorem wordCylinder_subset_wordCylinder_iff [Nontrivial α] :
     have := mem_wordCylinder_iff.1 (h (prependWord_mem_wordCylinder w fun _ => a)) w.length hwv
     simp [ha] at this
 
-/-- Two word cylinders are disjoint iff neither word is a prefix of the other. -/
+/-- Over a nonempty alphabet, two word cylinders are disjoint iff neither word is a prefix of the
+other. -/
 theorem disjoint_wordCylinder_iff [Nonempty α] :
     Disjoint (wordCylinder v) (wordCylinder w) ↔ ¬ (v <+: w ∨ w <+: v) := by
   refine ⟨fun hd h => ?_, fun h => disjoint_left.2 fun y hv hw =>
