@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.DG.Twisted.Map
+public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.ContinuationChainSystem
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Twist
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.TwistingChainSystem
 
@@ -34,9 +35,17 @@ evaluation maps `q x y : M x y → G`, then the twisting cocycle of the twist is
 of `S` pushed forward along the twist by `χ` of the chain algebra of `G`
 (`TauCeti.TwistingChainSystem.twistingCocycle_twist`).
 
+The same holds for a continuation chain system `T` from `S` to `S'`
+(`TauCeti.ContinuationChainSystem`), on spaces `N x y` with composition maps
+`κ x z y : M x z × N z y → N x y` and `κ' x z y : N x z × M' z y → N x y`. If the weights `w` of `S`
+and `w'` of `S'` extend to path-constant weights `v` of the spaces `N x y` which are multiplicative
+along `κ` and `κ'`, scaling the cubes of `T` by `v` gives a continuation chain system from the twist
+of `S` by `w` to that of `S'` by `w'` (`TauCeti.ContinuationChainSystem.twist`).
+
 ## Main definitions
 
 * `TauCeti.TwistingChainSystem.twist`: the twist of a twisting chain system by weights.
+* `TauCeti.ContinuationChainSystem.twist`: the twist of a continuation chain system by weights.
 
 ## Main results
 
@@ -171,5 +180,46 @@ theorem twistingCocycle_twist (S : TwistingChainSystem ind ι R) (χ : G →* R)
       cubicalChainSumMap_cubicalChainSumTwist, cubicalChainTwist_eq_cubicalChainSumTwist]
 
 end TwistingChainSystem
+
+/-! ### The twist of a continuation chain system -/
+
+namespace ContinuationChainSystem
+
+variable {P : Type*} [Fintype P] {ind : P → ℤ} {M : P → P → Type*}
+  [∀ x y, TopologicalSpace (M x y)] {ι : ∀ x y z, C(M x y × M y z, M x z)}
+  {Q : Type*} [Fintype Q] {indQ : Q → ℤ} {M' : Q → Q → Type*} [∀ x y, TopologicalSpace (M' x y)]
+  {ι' : ∀ x y z, C(M' x y × M' y z, M' x z)} {N : P → Q → Type*}
+  [∀ x y, TopologicalSpace (N x y)] {κ : ∀ x y z, C(M x y × N y z, N x z)}
+  {κ' : ∀ x y z, C(N x y × M' y z, N x z)} {R : Type*} [CommRing R]
+  {S S₂ : TwistingChainSystem ind ι R} {S' S₂' : TwistingChainSystem indQ ι' R}
+  (T : ContinuationChainSystem κ κ' S S') {w : ∀ x y, M x y → R} {w' : ∀ x y, M' x y → R}
+  (hS : ∀ x y, S₂.chain x y = cubicalChainSumTwist (w x y) (S.chain x y))
+  (hS' : ∀ x y, S₂'.chain x y = cubicalChainSumTwist (w' x y) (S'.chain x y))
+  (v : ∀ x y, N x y → R) (hv : ∀ x y ⦃a b : N x y⦄, Joined a b → v x y a = v x y b)
+  (hvκ : ∀ x z y (a : M x z) (b : N z y), v x y (κ x z y (a, b)) = w x z a * v z y b)
+  (hvκ' : ∀ x z y (a : N x z) (b : M' z y), v x y (κ' x z y (a, b)) = v x z a * w' z y b)
+
+/-- **The twist of a continuation chain system** from `S` to `S'` by weights `v x y : N x y → R`
+which are constant along paths and multiplicative along the composition maps, for weights `w` of the
+spaces of `S` and `w'` of those of `S'`: every cube of the chain of `(x, y)` is scaled by the weight
+of its origin. It runs between any twisting chain systems `S₂` and `S₂'` whose chains are the twists
+of those of `S` by `w` and of those of `S'` by `w'`, such as `TwistingChainSystem.twist`. -/
+def twist : ContinuationChainSystem κ κ' S₂ S₂' where
+  chain x y := cubicalChainSumTwist (v x y) (T.chain x y)
+  mem_graded x y := cubicalChainSumTwist_mem _ (T.mem_graded x y)
+  continuation x y := by
+    rw [cubicalChainDifferential_cubicalChainSumTwist (hv x y), T.continuation,
+      continuationChainSum_def, continuationChainSum_def, map_add, map_sum, map_sum]
+    refine congrArg₂ (· + ·) (Finset.sum_congr rfl fun z _ ↦ ?_) (Finset.sum_congr rfl fun z _ ↦ ?_)
+    · rw [cubicalChainSumTwist_cubicalChainSumPairing _ (hvκ x z y), hS]
+    · rw [map_zsmul_unit, cubicalChainSumTwist_cubicalChainSumPairing _ (hvκ' x z y), hS']
+
+/-- The chains of the twist by `v` are the twists of the chains by the weights `v x y`. -/
+@[simp]
+theorem twist_chain (x : P) (y : Q) :
+    (T.twist hS hS' v hv hvκ hvκ').chain x y = cubicalChainSumTwist (v x y) (T.chain x y) :=
+  (rfl)
+
+end ContinuationChainSystem
 
 end TauCeti
