@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Character
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Topology
+import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Extension
 import TauCeti.NumberTheory.LocalField.Unramified.Inertia.Cyclotomic
 
 /-!
@@ -99,15 +100,13 @@ theorem eq_weilUnramifiedHom (α : G) (χ : WeilGroup K →* G)
     (hχ : ∀ w, weilToAbsolute K w ∈ inertiaSubgroup K → χ w = 1) {w₀ : WeilGroup K}
     (hw₀ : IsArithFrobeniusLift K (weilToAbsolute K w₀)) (hχw₀ : χ w₀ = α) :
     χ = weilUnramifiedHom K α := by
-  ext w
-  set n := (weilDegree K w).toAdd
-  have hdeg : weilDegree K (w₀ ^ n) = weilDegree K w := by
-    simp [n, map_zpow, weilDegree_eq_ofAdd_one_iff.2 hw₀, ← ofAdd_zsmul]
-  have hker : (w₀ ^ n)⁻¹ * w ∈ (weilDegree K).ker := by
-    simp [MonoidHom.mem_ker, hdeg]
-  have h := hχ _ (Subgroup.mem_comap.1 ((ker_weilDegree K).le hker))
-  rw [map_mul, map_inv, inv_mul_eq_one] at h
-  simp [← h, n, map_zpow, hχw₀]
+  refine weilGroup_monoidHom_ext hw₀ (MonoidHom.ext fun σ ↦ ?_) ?_
+  · have h : weilToAbsolute K (inertiaToWeil K σ) ∈ inertiaSubgroup K := by
+      rw [weilToAbsolute_inertiaToWeil]
+      exact σ.property
+    simp only [MonoidHom.comp_apply, hχ _ h,
+      weilUnramifiedHom_apply_of_mem_inertiaSubgroup α h]
+  · simp only [hχw₀, weilUnramifiedHom_apply_of_isArithFrobeniusLift α hw₀]
 
 /-- **The cyclotomic character on the Weil group**: `χ(w) = q ^ deg w` in `ℚ_ℓ`, for `ℓ` different
 from the residue characteristic and `q` the cardinality of the residue field. -/

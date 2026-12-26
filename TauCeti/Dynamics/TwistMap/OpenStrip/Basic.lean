@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Prod
 public import Mathlib.Order.Interval.Set.OrdConnected
 public import Mathlib.Topology.OpenPartialHomeomorph.Defs
 public import Mathlib.Topology.OpenPartialHomeomorph.IsImage
+import TauCeti.Analysis.Calculus.FDeriv.Equiv
 
 /-!
 # Twist maps of an open strip
@@ -119,6 +120,73 @@ theorem IsOpenStripTwistLift.mapsTo_symm {ℓ : ℝ} {J : Set ℝ}
     {F : OpenPartialHomeomorph (ℝ × ℝ) (ℝ × ℝ)} (hF : IsOpenStripTwistLift ℓ J F) :
     MapsTo F.symm (univ ×ˢ J) (univ ×ˢ J) :=
   by simpa only [hF.source_eq, hF.target_eq] using F.mapsTo_symm
+
+section Basic
+
+variable {ℓ : ℝ} {J : Set ℝ} {F : OpenPartialHomeomorph (ℝ × ℝ) (ℝ × ℝ)}
+
+namespace IsOpenStripTwistLift
+
+variable (hF : IsOpenStripTwistLift ℓ J F)
+include hF
+
+/-- The inverse of a twist lift on the open strip commutes with the deck translation. -/
+theorem symm_apply_add_period (x : ℝ) {y : ℝ} (hy : y ∈ J) :
+    F.symm (x + ℓ, y) = F.symm (x, y) + (ℓ, 0) := by
+  have hq := hF.mapsTo_symm (mk_mem_prod (mem_univ x) hy)
+  have hs (z : ℝ) : (z, y) ∈ F.target := hF.target_eq ▸ mk_mem_prod (mem_univ z) hy
+  have hq' : F.symm (x, y) + (ℓ, 0) ∈ F.source := by
+    rw [hF.source_eq]
+    exact ⟨mem_univ _, by simpa using hq.2⟩
+  refine F.injOn (F.map_target (hs _)) hq' ?_
+  have h := hF.apply_add_period (F.symm (x, y)).1 _ hq.2
+  rw [Prod.mk.eta, F.right_inv (hs x)] at h
+  rw [F.right_inv (hs _), show F.symm (x, y) + (ℓ, 0) = ((F.symm (x, y)).1 + ℓ, (F.symm (x, y)).2)
+    from Prod.ext rfl (add_zero _), h]
+  simp
+
+/-- `F` is continuous on the strip. -/
+theorem continuousOn : ContinuousOn F (univ ×ˢ J) := hF.source_eq ▸ F.continuousOn
+
+/-- A twist lift on the open strip is injective on the strip. -/
+theorem injOn : InjOn F (univ ×ˢ J) := hF.source_eq ▸ F.injOn
+
+end IsOpenStripTwistLift
+
+namespace IsMonotoneTwistMap
+
+variable (hF : IsMonotoneTwistMap ℓ J F)
+include hF
+
+/-- A monotone twist map is differentiable at the points of the strip. -/
+theorem differentiableAt {p : ℝ × ℝ} (hp : p ∈ (univ ×ˢ J : Set (ℝ × ℝ))) :
+    DifferentiableAt ℝ F p :=
+  (hF.contDiffOn.differentiableOn one_ne_zero).differentiableAt (hF.isOpen_strip.mem_nhds hp)
+
+/-- The inverse of a monotone twist map is differentiable at the points of the strip. -/
+theorem differentiableAt_symm {p : ℝ × ℝ} (hp : p ∈ (univ ×ˢ J : Set (ℝ × ℝ))) :
+    DifferentiableAt ℝ F.symm p :=
+  (hF.contDiffOn_symm.differentiableOn one_ne_zero).differentiableAt (hF.isOpen_strip.mem_nhds hp)
+
+/-- The images of the verticals under the inverse of a monotone twist map are nowhere vertical. -/
+theorem fderiv_symm_fst_ne_zero {p : ℝ × ℝ} (hp : p ∈ (univ ×ˢ J : Set (ℝ × ℝ))) :
+    (fderiv ℝ F.symm p (0, 1)).1 ≠ 0 := by
+  intro h0
+  have hq := hF.mapsTo_symm hp
+  have h1 := F.fderiv_apply_fderiv_symm_apply (hF.target_eq ▸ hp) (hF.differentiableAt hq)
+    (hF.differentiableAt_symm hp) (0, 1)
+  set v := fderiv ℝ F.symm p (0, 1)
+  have hv : v = v.2 • ((0, 1) : ℝ × ℝ) := Prod.ext (by simp [h0]) (by simp)
+  rw [hv, map_smul] at h1
+  have h2 : v.2 * (fderiv ℝ F (F.symm p) (0, 1)).1 = 0 := congrArg Prod.fst h1
+  have h3 : v.2 * (fderiv ℝ F (F.symm p) (0, 1)).2 = 1 := congrArg Prod.snd h1
+  rcases mul_eq_zero.1 h2 with h2 | h2
+  · simp [h2] at h3
+  · exact (hF.fderiv_fst_pos _ hq).ne' h2
+
+end IsMonotoneTwistMap
+
+end Basic
 
 section Congr
 

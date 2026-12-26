@@ -20,9 +20,9 @@ derivation of the holomorphic stalk at `p`
 (`TauCeti.holomorphicStructureSheaf.toFilterGerm_stalkDerivative`).
 
 Composed with the quotient map by an ideal, such a derivation descends to the quotient once the
-composite kills that ideal (`Derivation.liftQuotient`, in `TauCeti.RingTheory.Derivation.Quotient`).
-This is how derivations of the local rings of analytic hypersurfaces are produced from vector
-fields tangent to them.
+composite kills that ideal (`Derivation.liftQuotient`, in
+`TauCeti.RingTheory.Derivation.Quotient.Basic`). This is how derivations of the local rings of
+analytic hypersurfaces are produced from vector fields tangent to them.
 -/
 
 public noncomputable section

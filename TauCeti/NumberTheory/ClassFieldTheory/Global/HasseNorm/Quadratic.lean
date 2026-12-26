@@ -27,7 +27,7 @@ This is the cyclic Hasse norm theorem for `K(√d)/K`, expressed in coordinates.
 The local algebras are the scalar extensions `K_v ⊗[K] K(√d)`. In particular a split place
 still uses the two-dimensional split algebra, rather than a field incorrectly assumed to have
 degree two. The norm calculation in these algebras is
-`TauCeti.Algebra.mem_range_normUnits_baseChange_iff_exists_sq_sub_mul_sq`. For `K : Type` this
+`TauCeti.mem_normGroup_baseChange_iff_exists_sq_sub_mul_sq`. For `K : Type` this
 reads the coordinate norm equation directly off `isGlobalNorm_iff_isLocalNormEverywhere`, and
 `Shrink.ringEquiv K : Shrink.{0} K ≃+* K` transports both the global equation and solvability in
 every finite and infinite completion to number fields in any universe.
@@ -74,7 +74,7 @@ private theorem exists_sq_sub_mul_sq_iff_forall_completion_zero
     isGlobalNorm_iff_isLocalNormEverywhere K₀ _, GlobalNumberFields.isLocalNormEverywhere_def]
   simp only [GlobalNumberFields.isFiniteLocalNorm_def,
     GlobalNumberFields.isInfiniteLocalNorm_def,
-    Algebra.mem_range_normUnits_baseChange_iff_exists_sq_sub_mul_sq _ hθ hθ2,
+    mem_normGroup_baseChange_iff_exists_sq_sub_mul_sq _ hθ hθ2,
     Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
 
 variable {K : Type*} [Field K] [NumberField K]

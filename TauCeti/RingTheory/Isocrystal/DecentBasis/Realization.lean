@@ -11,7 +11,8 @@ import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.LinearAlgebra.StdBasis
-import TauCeti.Data.Rat.NumDenDvd
+import Mathlib.RingTheory.TensorProduct.IsBaseChangeFree
+import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Semilinear
 import TauCeti.RingTheory.Isocrystal.SlopeSpace.Basic
 
@@ -51,7 +52,8 @@ contains each rational `q` as often as the total rank of the blocks of slope `q`
 * `TauCeti.exists_bijective_hasNewtonSlopes`: every tuple with `m λ ∈ ℤ` for each slope `λ` of
   multiplicity `m` is the tuple of Newton slopes of a bijective `σ`-semilinear map on `L ^ ι`.
 * `TauCeti.exists_hasNewtonSlopes_mulVecSemilinear`: every such tuple, in particular every Newton
-  vector, is a tuple of Newton slopes of `x ↦ b σ(x)` for an invertible matrix `b`.
+  vector, is a tuple of Newton slopes of `x ↦ b σ(x)` for an invertible matrix `b`. Here `σ` may be
+  any endomorphism of `L` which fixes `π`.
 * `TauCeti.exists_bijective_hasNewtonSlopes_iff`: for a uniformizer `π` of a discrete valuation
   preserved by `σ`, this condition is also necessary.
 * `TauCeti.isNewtonVector_iff_antitone_and_exists_bijective_hasNewtonSlopes`: the Newton vectors
@@ -110,57 +112,70 @@ theorem exists_bijective_hasNewtonSlopes {σ : L ≃+* L} {π : L} (hπ : π ≠
     {s : ι → ℚ} (hs : ∀ i, ∃ z : ℤ, (#{j | s j = s i} : ℚ) * s i = z) :
     ∃ Φ : (ι → L) →ₛₗ[(σ : L →+* L)] (ι → L), Bijective Φ ∧ Φ.HasNewtonSlopes π s := by
   classical
-  -- Group the coordinates by their slope: the slope `q` occurs `m q` times.
-  let f := Set.rangeFactorization s
-  let m (q : Set.range s) : ℕ := Fintype.card {i // f i = q}
-  have hm (q : Set.range s) : m q = #{i | s i = q} := by
-    simp only [m, Fintype.card_subtype, f, Subtype.ext_iff, Set.subtypeVal_rangeFactorization]
-  have hm0 (q : Set.range s) : (m q : ℚ) ≠ 0 := by
-    obtain ⟨i, hi⟩ := q.property
-    have : Nonempty {i // f i = q} := ⟨⟨i, Subtype.ext hi⟩⟩
-    exact Nat.cast_ne_zero.2 Fintype.card_ne_zero
-  have hs' (q : ℚ) : ∃ z : ℤ, (#{j | s j = q} : ℚ) * q = z := by
-    simpa [mul_comm] using (Rat.den_dvd_iff_exists_mul_intCast_eq q _).1
-      (Int.natCast_dvd_natCast.2 (forall_exists_int_card_mul_eq_iff_forall_den_dvd.1 hs q))
-  choose z hz using hs'
+  -- Group the coordinates by their slope: the slope `q = z q / m q` occurs `m q` times.
+  obtain ⟨m, z, ε, -, hz, hε⟩ := exists_equiv_sigma_fin_and_eq_div hs
   -- The block of slope `q` is the standard block `D(m q * q, m q)`.
   let Φ (q : Set.range s) := standardBlockFrobenius σ π (z q) (m q)
-  have hΦ (q : Set.range s) : (Φ q).HasNewtonSlopes π fun _ : Fin (m q) => (q : ℚ) := by
-    have h := hasNewtonSlopes_standardBlockFrobenius hσπ (z q) (m q)
-    rwa [← hz, ← hm, mul_div_cancel_left₀ _ (hm0 q)] at h
+  have hΦ (q : Set.range s) : (Φ q).HasNewtonSlopes π fun _ : Fin (m q) => (q : ℚ) :=
+    hz q ▸ hasNewtonSlopes_standardBlockFrobenius hσπ (z q) (m q)
   let Ψ : (∀ q, Fin (m q) → L) →ₛₗ[(σ : L →+* L)] (∀ q, Fin (m q) → L) :=
     { toFun x q := Φ q (x q)
       map_add' x y := funext fun q => map_add _ _ _
       map_smul' c x := funext fun q => map_smulₛₗ (Φ q) c (x q) }
   have hΨ : Bijective Ψ := Bijective.piMap fun q => standardBlockFrobenius_bijective hπ
   -- Transport `Ψ` to `L ^ ι` along an enumeration of the coordinates of each slope.
-  let ε : ι ≃ Σ q, Fin (m q) :=
-    (Equiv.sigmaFiberEquiv f).symm.trans (Equiv.sigmaCongrRight fun q => Fintype.equivFin _)
   let g : (∀ q, Fin (m q) → L) ≃ₗ[L] (ι → L) :=
     (LinearEquiv.piCurry L fun _ _ => L).symm.trans (LinearEquiv.funCongrLeft L L ε)
   refine ⟨g.toLinearMap ∘ₛₗ Ψ ∘ₛₗ g.symm.toLinearMap,
     g.bijective.comp (hΨ.comp g.symm.bijective), ?_⟩
-  have hsε : (fun x : Σ q, Fin (m q) => (x.1 : ℚ)) ∘ ε = s := by
-    ext i
-    simp [ε, f]
+  have hsε : (fun x : Σ q, Fin (m q) => (x.1 : ℚ)) ∘ ε = s := funext hε
   have h := ((LinearMap.HasNewtonSlopes.piMap (Ψ := Ψ) hσπ (fun _ _ => rfl) hΦ).comp_equiv
     ε).of_linearEquiv (Ψ := g.toLinearMap ∘ₛₗ Ψ ∘ₛₗ g.symm.toLinearMap) g fun x => by
       simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
   rwa [hsε] at h
 
-/-- **Realization by matrices.** If the automorphism `σ` fixes `π ≠ 0`, then every tuple `s` of
+/-- **Realization by matrices.** If the endomorphism `σ` fixes `π ≠ 0`, then every tuple `s` of
 rationals in which each slope `λ`, occurring with multiplicity `m`, has `m λ ∈ ℤ`, for instance a
 Newton vector, is a tuple of Newton slopes of `x ↦ b σ(x)` for some invertible matrix `b`. -/
-theorem exists_hasNewtonSlopes_mulVecSemilinear [DecidableEq ι] {σ : L ≃+* L} {π : L} (hπ : π ≠ 0)
+theorem exists_hasNewtonSlopes_mulVecSemilinear [DecidableEq ι] {σ : L →+* L} {π : L} (hπ : π ≠ 0)
     (hσπ : σ π = π) {s : ι → ℚ} (hs : ∀ i, ∃ z : ℤ, (#{j | s j = s i} : ℚ) * s i = z) :
-    ∃ b : GL ι L, ((b : Matrix ι ι L).mulVecSemilinear (σ : L →+* L)).HasNewtonSlopes π s := by
-  have := RingHomInvPair.of_ringEquiv σ
-  have := RingHomInvPair.of_ringEquiv_symm σ
-  obtain ⟨Φ, hΦ, h⟩ := exists_bijective_hasNewtonSlopes hπ hσπ hs
-  refine ⟨(LinearEquiv.ofBijective Φ hΦ).toMatrixGLₛₗ (Pi.basisFun L ι), ?_⟩
-  have hΦ' : ⇑(LinearEquiv.ofBijective Φ hΦ) = Φ := funext (LinearEquiv.ofBijective_apply Φ)
-  rw [LinearEquiv.coe_toMatrixGLₛₗ, hΦ']
-  exact (Φ.hasNewtonSlopes_mulVecSemilinear_toMatrix_iff _).2 h
+    ∃ b : GL ι L, ((b : Matrix ι ι L).mulVecSemilinear σ).HasNewtonSlopes π s := by
+  -- Over the fixed field `F` of `σ` there is a linear automorphism `Φ` with these slopes. Its
+  -- matrix has the same slopes over `L`, since `σ` fixes the vectors with coordinates in `F`.
+  let F := σ.eqLocusField (RingHom.id L)
+  let ϖ : F := ⟨π, hσπ⟩
+  obtain ⟨Φ, hΦ, h⟩ := exists_bijective_hasNewtonSlopes
+    (σ := RingEquiv.refl F) (π := ϖ) (Subtype.coe_ne_coe.1 hπ) rfl hs
+  obtain ⟨e, r, a, hr, ha, he⟩ := LinearMap.hasNewtonSlopes_iff.1 h
+  have := RingHomInvPair.of_ringEquiv (RingEquiv.refl F)
+  have := RingHomInvPair.of_ringEquiv_symm (RingEquiv.refl F)
+  let Φ' := LinearEquiv.ofBijective Φ hΦ
+  let b := Φ'.toMatrixGLₛₗ (Pi.basisFun F ι)
+  have hbase := IsBaseChange.finitePow ι (IsBaseChange.linearMap F L)
+  refine ⟨Matrix.GeneralLinearGroup.map (algebraMap F L) b, LinearMap.hasNewtonSlopes_iff.2
+    ⟨hbase.basis e, r, a, hr, ha, fun i ↦ ?_⟩⟩
+  have hcoe (y : ι → F) : (Algebra.linearMap F L).compLeft ι y = algebraMap F L ∘ y := by
+    ext i
+    rw [LinearMap.compLeft_apply, Algebra.coe_linearMap]
+  -- `σ` fixes the image of `F`, which is its equalizer with the identity
+  have hσF (y : ι → F) : σ ∘ algebraMap F L ∘ y = algebraMap F L ∘ y :=
+    funext fun i ↦ RingHom.mem_eqLocusField.1 (y i).property
+  have hΦb (y : ι → F) : Φ y = (b : Matrix ι ι F).mulVec y := by
+    have hb := LinearEquiv.congr_fun
+      (Matrix.GeneralLinearGroup.mulVecSemilinearEquiv_toMatrixGLₛₗ _ Φ') y
+    have hid : (RingEquiv.refl F : F →+* F) ∘ y = y := by
+      rw [RingEquiv.toRingHom_refl, RingHom.coe_id, id_comp]
+    rw [Matrix.GeneralLinearGroup.mulVecSemilinearEquiv_apply, LinearEquiv.ofBijective_apply,
+      hid] at hb
+    exact hb.symm
+  have hsemi : Semiconj ((Algebra.linearMap F L).compLeft ι) Φ
+      ((Matrix.GeneralLinearGroup.map (algebraMap F L) b : Matrix ι ι L).mulVecSemilinear σ) := by
+    intro x
+    rw [Matrix.mulVecSemilinear_apply, hcoe, hcoe, hσF, hΦb,
+      Matrix.GeneralLinearGroup.val_map_apply]
+    exact funext fun i ↦ RingHom.map_mulVec _ _ _ i
+  have hϖ : algebraMap F L ϖ = π := Algebra.algebraMap_ofSubsemiring_apply F ϖ
+  rw [hbase.basis_apply, ← hsemi.iterate_right r, he, map_smul, ← algebraMap_smul L, map_zpow₀, hϖ]
 
 /-- **Slope counts of a sum of standard blocks.** Let `σ` fix `π ≠ 0` and preserve a valuation `v`
 with `v π ≠ 1`. Let `Ψ` act coordinatewise on `∏ i, L ^ (r i)` by the standard blocks `D(s i, r i)`.
