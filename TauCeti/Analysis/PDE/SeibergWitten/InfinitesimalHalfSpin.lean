@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Lie.CliffordAlgebra.SpinC.Orthogonal
 public import TauCeti.Geometry.Lie.FundamentalVectorField.Orthogonal
 public import TauCeti.Topology.VectorBundle.SpinStructure.Spinor
 public import TauCeti.Topology.VectorBundle.SpinStructure.Vector
-import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.QuadraticTwoForm
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SmoothCliffordMul
 import TauCeti.Analysis.PDE.SeibergWitten.QuadraticTwoForm
@@ -47,10 +46,11 @@ multiplication, and on `S⁺` it is a complex endomorphism commuting with the Cl
 every two-form. When `S⁺` has complex dimension two it is a homothety by Schur's lemma
 (`TauCeti.SeibergWitten.exists_eq_smul_one_of_forall_commute_cliffordRestriction`, proved with the
 operators `C(i q(ψ)) = ψψ* - (‖ψ‖² / 2) Id` of `TauCeti.SeibergWitten.quadraticTwoForm`). It is
-also trace free: `y` is a two-form, and by Jacobi's formula the trace of `ξ` is the derivative of
-the determinant of the half-spin representation, which is the determinant character, whose
-differential is the second component of `e` and so vanishes on `e⁻¹(ξ, 0)`. Hence `ξ = ρ(y)` on
-`S⁺`, and also on `S⁻`, which Clifford multiplication by a unit vector carries onto `S⁺`.
+also trace free: `y` is a two-form, and `ξ` acts on `S⁺` with trace `i Im (ι_* (d det ξ))`
+(`TauCeti.SpinCStructure.trace_fundamentalEnd_halfSpinModel`), where the differential of the
+determinant character is the second component of `e` and so vanishes on `e⁻¹(ξ, 0)`. Hence
+`ξ = ρ(y)` on `S⁺`, and also on `S⁻`, which Clifford multiplication by a unit vector carries onto
+`S⁺`.
 
 ## Main results
 
@@ -149,43 +149,6 @@ theorem fundamentalLinearMap_cliffordMul (hε : ε' = -ε) (ξ : GroupLieAlgebra
     ((VectorModel.toVector (hQ := hQ) (b := b)).symm v) ψ
   rwa [cliffordMulL_apply_apply, cliffordMulL_apply_apply, cliffordMulL_apply_apply,
     VectorModel.toVector_fundamentalLinearMap, LinearIsometryEquiv.apply_symm_apply] at h
-
-/-- **Jacobi's formula for the half-spin representation.** The infinitesimal action on `W⁺` of an
-element `X` of `spinᶜ(4)` whose determinant component in `o(4) × u(1)` vanishes is trace free: the
-half-spin representation has determinant the determinant character. -/
-private theorem trace_mvfderiv_realSpinCHalfSpinSmoothHom
-    (h₂ : finrank ℂ (SPos) = 2) (X : GroupLieAlgebra IC SpinC)
-    (hX : (eO X).2 = 0) :
-    LinearMap.trace ℂ (SPos)
-      (mvfderiv IC (realSpinCHalfSpinSmoothHom o hQ b ρ 1) 1 X :
-        SPos →ₗ[ℂ] SPos) = 0 := by
-  set R := realSpinCHalfSpinSmoothHom o hQ b ρ 1
-  have hR : MDifferentiableAt IC 𝓘(ℝ, SPos →L[ℂ] SPos) R 1 :=
-    R.contMDiff_toFun.mdifferentiableAt (by simp)
-  have hdetR : HasFDerivAt
-      (fun f : SPos →L[ℂ] SPos ↦
-        LinearMap.det (f : SPos →ₗ[ℂ] SPos))
-      ((TauCeti.traceCLM ℂ (SPos)).restrictScalars ℝ) (R 1) := by
-    rw [map_one]
-    exact (ContinuousLinearMap.hasFDerivAt_det_one (𝕜 := ℂ)
-      (E := SPos)).restrictScalars ℝ
-  have h₁ := mvfderiv_comp_apply_of_differentiableAt hdetR.differentiableAt hR X
-  rw [hdetR.fderiv] at h₁
-  -- The determinant of the half-spin representation is the determinant character.
-  have hcomp : (fun f : SPos →L[ℂ] SPos ↦
-      LinearMap.det (f : SPos →ₗ[ℂ] SPos)) ∘ R =
-        (fun z : Circle ↦ (z : ℂ)) ∘ spinCGroup.det (realCliffordForm 4 0) hpos :=
-    funext fun g ↦ det_realSpinCHalfSpinSmoothHom o hQ b ρ 1 h₂ g
-  have hcoe : MDifferentiableAt (𝓡 1) 𝓘(ℝ, ℂ) (fun z : Circle ↦ (z : ℂ))
-      (spinCGroup.det (realCliffordForm 4 0) hpos 1) :=
-    (contMDiff_coe_sphere (m := 1)).mdifferentiableAt one_ne_zero
-  have hd : mfderiv IC (𝓡 1) (spinCGroup.det (realCliffordForm 4 0) hpos) 1 X = 0 := by
-    rw [← MonoidHom.groupLieAlgebraMap_apply, groupLieAlgebraMap_det_apply]
-    exact hX
-  rw [hcomp, mvfderiv_comp_apply 1 hcoe ((contMDiff_realDet 4 hpos).mdifferentiableAt (by simp)) X,
-    hd, map_zero,
-    ContinuousLinearMap.coe_restrictScalars', TauCeti.traceCLM_apply] at h₁
-  exact h₁.symm
 
 /-! ### The spin lift of an infinitesimal rotation -/
 
@@ -298,22 +261,28 @@ private theorem defect_eq_zero_of_eq_one (h₂ : finrank ℂ (positiveHalfSpinor
     exact h₂
   obtain ⟨x, hx⟩ : ∃ x, spinLift Q b ξ = bivectorExterior Q x :=
     ⟨_, spinLift_eq_bivectorExterior ξ⟩
-  let e : SPos ≃ₗ[ℂ] positiveHalfSpinors o ρ :=
-    (toEigenspace.symm.trans (toPositiveHalfSpinors o hQ b ρ hρ)).toLinearEquiv
+  let e : o.HalfSpinModel hQ b ρ hρ 1 ≃ₗ[ℂ] positiveHalfSpinors o ρ :=
+    (toPositiveHalfSpinors o hQ b ρ hρ).toLinearEquiv
   -- The Clifford action `ρ(y)` of the two-form `x` is `-i C(ix)`.
   let T : Module.End ℂ (positiveHalfSpinors o ρ) :=
-    e.conj (mvfderiv IC (realSpinCHalfSpinSmoothHom o hQ b ρ 1) 1 ((eO).symm (ξ, 0)) :
-      SPos →ₗ[ℂ] SPos) + Complex.I • (cliffordRestriction o ρ x : Module.End ℂ _)
+    e.conj (fundamentalEnd IC SpinC (o.HalfSpinModel hQ b ρ hρ 1) ℂ ((eO).symm (ξ, 0))) +
+      Complex.I • (cliffordRestriction o ρ x : Module.End ℂ _)
   have hT (ψ : o.HalfSpinModel hQ b ρ hρ 1) :
       (T (toPositiveHalfSpinors o hQ b ρ hρ ψ) : W) = defect ξ ψ := by
-    rw [defect_def, toEigenspace_fundamentalLinearMap, hx]
+    rw [defect_def, hx]
     simp [T, e, LinearEquiv.conj_apply, smul_smul, sub_eq_add_neg]
   obtain ⟨c, hc⟩ := exists_eq_smul_one_of_forall_commute_cliffordRestriction o hQ hρ h₂
     (commute_cliffordRestriction ξ hT)
+  -- `ξ` acts with trace `i Im (ι_* (d det ξ))`, and `d det` vanishes on `e⁻¹(ξ, 0)`.
+  have hw : ContinuousMonoidHom.groupLieAlgebraWeight IC
+      (spinCGroup.detContinuousMonoidHom (realCliffordForm 4 0) hpos) ((eO).symm (ξ, 0)) = 0 := by
+    rw [groupLieAlgebraWeight_detContinuousMonoidHom_apply,
+      congrArg Prod.snd ((eO).apply_symm_apply (ξ, 0))]
+    exact map_zero imCircleLieAlgebra
   have htrace : LinearMap.trace ℂ _ T = 0 := by
-    rw [map_add, LinearMap.trace_conj', trace_mvfderiv_realSpinCHalfSpinSmoothHom hS _
-      (congrArg Prod.snd ((eO).apply_symm_apply _)), map_smul,
-      trace_cliffordRestriction o ρ hQ x, smul_zero, add_zero]
+    rw [map_add, LinearMap.trace_conj', trace_fundamentalEnd_halfSpinModel hS, hw,
+      Complex.ofReal_zero, zero_mul, map_smul, trace_cliffordRestriction o ρ hQ x, smul_zero,
+      add_zero]
   rw [hc, map_smul, LinearMap.trace_one, h₂, smul_eq_mul, mul_eq_zero] at htrace
   have hT0 : T = 0 := by
     rw [hc, htrace.resolve_right (by norm_num), zero_smul]

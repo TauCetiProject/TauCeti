@@ -61,6 +61,9 @@ A product over the indices `l` with `p l` and `l < j + 1` splits off its factor 
 holds (`Fin.prod_filter_and_val_lt_add_one`, additively `Fin.sum_filter_and_val_lt_add_one`).
 A partial product `∏_{l < j} f l` over `Fin n` gains the factor `f j` at the next step
 (`Fin.prod_filter_val_lt_succ`, additively `Fin.sum_filter_val_lt_succ`).
+In particular a product over `Fin (n + 1)` is the product over the indices below `n` times the last
+factor (`Fin.prod_univ_eq_prod_filter_val_lt_mul_last`, additively
+`Fin.sum_univ_eq_sum_filter_val_lt_add_last`).
 A product over `Fin i` through `Fin.castLE` is the product over the indices below `i : Fin n`
 (`Fin.prod_castLE_eq_prod_Iio`, additively `Fin.sum_castLE_eq_sum_Iio`).
 
@@ -481,6 +484,16 @@ theorem prod_filter_val_lt_succ {M : Type*} [CommMonoid M] {n : ℕ} (f : Fin n 
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff]
     omega
   rw [hfilter, Finset.prod_insert (by simp), mul_comm]
+
+/-- A product over `Fin (n + 1)` is the product over the indices below `n` times the last factor.
+Compare `Fin.prod_univ_castSucc`, where the first product is over `Fin n`. -/
+@[to_additive /-- A sum over `Fin (n + 1)` is the sum over the indices below `n` plus the last
+term. Compare `Fin.sum_univ_castSucc`, where the first sum is over `Fin n`. -/]
+theorem prod_univ_eq_prod_filter_val_lt_mul_last {M : Type*} [CommMonoid M] {n : ℕ}
+    (f : Fin (n + 1) → M) :
+    ∏ i, f i = (∏ i with i.val < n, f i) * f (last n) := by
+  have h := prod_filter_val_lt_succ f n.lt_succ_self
+  rwa [Finset.filter_true_of_mem fun i _ ↦ i.isLt] at h
 
 /-- If two filtered products over `Fin (n + 1)` agree, and their first factors are nonzero and
 equal whenever the first index is selected, then the filtered products over the remaining indices

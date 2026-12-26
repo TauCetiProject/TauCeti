@@ -85,4 +85,13 @@ theorem restartedForestHeight_eq (x : ℕ → ℕ) (i : ℕ) :
     restartedForestHeight x i 0 = 0 := by
   simp [restartedForestHeight_eq]
 
+/-- After a cut at time `i`, the height exceeds its value at any intermediate time `i + j` by at
+most the height restarted at `i`. -/
+theorem forestHeight_add_le_add_restartedForestHeight (x : ℕ → ℕ) (i : ℕ) {j k : ℕ} (hjk : j ≤ k) :
+    forestHeight x (i + k) ≤ forestHeight x (i + j) + restartedForestHeight x i k := by
+  have h : (Icc i (i + k)).inf' (nonempty_Icc.mpr (Nat.le_add_right i k)) (forestHeight x) ≤
+      forestHeight x (i + j) := inf'_le _ (mem_Icc.mpr ⟨by omega, by omega⟩)
+  rw [restartedForestHeight_def]
+  omega
+
 end TauCeti

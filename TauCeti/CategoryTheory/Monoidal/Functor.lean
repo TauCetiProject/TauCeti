@@ -89,6 +89,11 @@ unit is a monoidal natural transformation
 equivalence once its unit is monoidal, and its counit is then monoidal too; this is how an
 equivalence built from given monoidal functors and a monoidal unit is shown to be monoidal.
 
+For a monoidal equivalence `e`, the oplax comparisons of `e.inverse` have closed forms in terms of
+the lax comparisons of `e.functor` (`CategoryTheory.Equivalence.η_inverse_eq` and
+`CategoryTheory.Equivalence.δ_inverse_eq`). Mathlib states these only after applying
+`e.functor.map`.
+
 Precomposition by a monoidal equivalence also identifies the categories of lax monoidal
 functors and therefore their tensor-automorphism groups. The construction
 `CategoryTheory.Equivalence.precomposeLaxMonoidalEquivalence` refines Mathlib’s
@@ -664,6 +669,33 @@ theorem Equivalence.isMonoidal_of_isMonoidal_unit (e : C ≌ D) [e.functor.Monoi
   e.toAdjunction.isMonoidal_of_isMonoidal_unit
 
 end MonoidalUnit
+
+section InverseComparisons
+
+open MonoidalCategory Functor.LaxMonoidal Functor.OplaxMonoidal
+
+variable (e : C ≌ D) [e.functor.Monoidal] [e.inverse.Monoidal] [e.IsMonoidal]
+
+/-- The inverse of the unit comparison of the inverse of a monoidal equivalence, in terms of the
+unit comparison of its functor. -/
+theorem Equivalence.η_inverse_eq :
+    η e.inverse = e.inverse.map (ε e.functor) ≫ e.unitInv.app (𝟙_ C) := by
+  simp [← cancel_epi (ε e.inverse)]
+
+/-- The inverse of the tensorator of the inverse of a monoidal equivalence, in terms of the
+tensorator of its functor. -/
+theorem Equivalence.δ_inverse_eq (X Y : D) :
+    δ e.inverse X Y =
+      e.inverse.map ((e.counitInv.app X ⊗ₘ e.counitInv.app Y) ≫ μ e.functor _ _) ≫
+        e.unitInv.app (e.inverse.obj X ⊗ e.inverse.obj Y) := by
+  have h : e.counitInv.app (X ⊗ Y) ≫ e.functor.map (δ e.inverse X Y) =
+      (e.counitInv.app X ⊗ₘ e.counitInv.app Y) ≫ μ e.functor _ _ := by
+    rw [← cancel_epi (e.counit.app (X ⊗ Y)), ← cancel_epi (e.functor.map (μ e.inverse X Y))]
+    simp [e.functor_map_μ_inverse_comp_counit_app_tensor_assoc]
+  rw [← h]
+  simp
+
+end InverseComparisons
 
 /-- Precomposition by a lax monoidal functor, on bundled lax monoidal functors and
 monoidal natural transformations. -/

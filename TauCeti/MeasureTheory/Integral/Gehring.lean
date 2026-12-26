@@ -429,7 +429,7 @@ the reverse Hölder inequality on every ball `B(y, ρ)` with `B(y, 2ρ) ⊆ B(x�
 of `g` and `h ^ q` above `ε t`. -/
 private theorem setLIntegral_indicator_rpow_le {q : ℝ} (hq : 1 < q) {b ε : ℝ≥0∞}
     (hε : b * ε + ε ^ q ≤ 2⁻¹) {g h : E → ℝ≥0∞} (hg : Measurable g) {x₀ : E} {R r s : ℝ}
-    (hrs : r < s) (hsR : s ≤ R) (hfin : ∫⁻ x in ball x₀ R, g x ^ q ∂μ ≠ ∞)
+    (hrs : r < s) (hsR : s ≤ R)
     (hRH : ∀ y ρ, 0 < ρ → ball y (2 * ρ) ⊆ ball x₀ R →
       ⨍⁻ x in ball y ρ, g x ^ q ∂μ ≤
         b * (⨍⁻ x in ball y (2 * ρ), g x ∂μ) ^ q + ⨍⁻ x in ball y (2 * ρ), h x ^ q ∂μ)
@@ -472,26 +472,12 @@ private theorem setLIntegral_indicator_rpow_le {q : ℝ} (hq : 1 < q) {b ε : �
       ⨍⁻ y in ball x ρ', G y ∂μ ≤ t ^ q :=
     fun x hx hne => Real.exists_lt_and_forall_mul_le one_lt_two hne (hlarge x hx)
   -- Lebesgue's differentiation theorem: almost every point where `g > t` has a radius in `S x`.
-  have hleb : ∀ᵐ x ∂μ, x ∈ ball x₀ r → t < g x → (S x).Nonempty := by
-    have hF : AEMeasurable ((ball x₀ R).indicator G) μ :=
-      ((hg.pow_const q).indicator measurableSet_ball).aemeasurable
-    have hFfin : ∫⁻ x, (ball x₀ R).indicator G x ∂μ ≠ ∞ := by
-      rwa [lintegral_indicator measurableSet_ball]
-    have := isFiniteMeasure_withDensity hFfin
-    filter_upwards [IsUnifLocDoublingMeasure.ae_tendsto_setLAverage_ball μ hF] with x hx hxr htg
-    have hxR : x ∈ ball x₀ R := hsubR (ball_subset_ball hrs.le hxr)
-    have hev : ∀ᶠ ρ in 𝓝[>] (0 : ℝ), t ^ q < ⨍⁻ y in ball x ρ, (ball x₀ R).indicator G y ∂μ :=
-      hx (Ioi_mem_nhds (by rw [indicator_of_mem hxR]; exact ENNReal.rpow_lt_rpow htg hq0))
-    have hpos : 0 < min ρm (R - dist x x₀) := lt_min hρm0 (sub_pos.2 (mem_ball.1 hxR))
-    have hev2 : ∀ᶠ ρ in 𝓝[>] (0 : ℝ), ρ < min ρm (R - dist x x₀) :=
-      nhdsWithin_le_nhds (Iio_mem_nhds hpos)
-    obtain ⟨ρ, h1, h2, h3⟩ := (hev.and (hev2.and self_mem_nhdsWithin)).exists
-    refine ⟨ρ, h3, (h2.trans_le (min_le_left _ _)).le, ?_⟩
-    -- On `B(x, ρ) ⊆ B(x₀, R)` the indicator agrees with `G`.
-    have hsub' : ball x ρ ⊆ ball x₀ R :=
-      ball_subset_ball' (by linarith [h2.trans_le (min_le_right _ _)])
-    rwa [setLAverage_eq, setLIntegral_congr_fun measurableSet_ball
-      (fun y hy => indicator_of_mem (hsub' hy) G), ← setLAverage_eq] at h1
+  have hleb : ∀ᵐ x ∂μ, t < g x → (S x).Nonempty := by
+    filter_upwards [IsUnifLocDoublingMeasure.ae_forall_lt_eventually_lt_setLAverage_ball μ
+      (hg.pow_const q).aemeasurable] with x hx htg
+    obtain ⟨ρ, h1, h2⟩ :=
+      ((hx _ (ENNReal.rpow_lt_rpow htg hq0)).and (Ioc_mem_nhdsGT hρm0)).exists
+    exact ⟨ρ, h2.1, h2.2, h1⟩
   -- Choose the stopping radii; on each stopping ball the estimate on a stopping set applies.
   choose! ρ hρS hρbig using hstop
   set X := {x | x ∈ ball x₀ r ∧ (S x).Nonempty}
@@ -538,7 +524,7 @@ private theorem setLIntegral_indicator_rpow_le {q : ℝ} (hq : 1 < q) {b ε : �
         refine lintegral_mono_ae ?_
         filter_upwards [ae_restrict_of_ae hleb, ae_restrict_mem measurableSet_ball] with x hx hxr
         by_cases htg : t < g x
-        · rw [indicator_of_mem htg, indicator_of_mem (hXU ⟨hxr, hx hxr htg⟩)]
+        · rw [indicator_of_mem htg, indicator_of_mem (hXU ⟨hxr, hx htg⟩)]
         · rw [indicator_of_notMem htg]
           exact zero_le
     _ ≤ ∫⁻ x, U.indicator G x ∂μ := setLIntegral_le_lintegral _ _
@@ -550,7 +536,6 @@ private theorem setLIntegral_indicator_rpow_le {q : ℝ} (hq : 1 < q) {b ε : �
 private theorem setLIntegral_mul_min_rpow_le {q : ℝ} (hq : 1 < q) {b ε : ℝ≥0∞}
     (hε : b * ε + ε ^ q ≤ 2⁻¹) (hε0 : ε ≠ 0) (hε1 : ε ≤ 1) {g h : E → ℝ≥0∞} (hg : Measurable g)
     (hh : Measurable h) {x₀ : E} {R r s : ℝ} (hrs : r < s) (hsR : s ≤ R)
-    (hfin : ∫⁻ x in ball x₀ R, g x ^ q ∂μ ≠ ∞)
     (hRH : ∀ y ρ, 0 < ρ → ball y (2 * ρ) ⊆ ball x₀ R →
       ⨍⁻ x in ball y ρ, g x ^ q ∂μ ≤
         b * (⨍⁻ x in ball y (2 * ρ), g x ∂μ) ^ q + ⨍⁻ x in ball y (2 * ρ), h x ^ q ∂μ)
@@ -594,7 +579,7 @@ private theorem setLIntegral_mul_min_rpow_le {q : ℝ} (hq : 1 < q) {b ε : ℝ�
             exact measure_mono (subset_univ _)
         _ ≤ _ := le_self_add
     · refine le_add_left ?_
-      have hlev := setLIntegral_indicator_rpow_le hq hε hg (μ := μ) (h := h) hrs hsR hfin hRH
+      have hlev := setLIntegral_indicator_rpow_le hq hε hg (μ := μ) (h := h) hrs hsR hRH
         ENNReal.ofReal_ne_top (hT.trans (ENNReal.rpow_le_rpow
           (ENNReal.ofReal_le_ofReal htt) hq0.le))
       have hg' := measurableSet_lt (measurable_const (a := ENNReal.ofReal t)) hg
@@ -685,7 +670,7 @@ private theorem setLIntegral_mul_min_rpow_le_add {q : ℝ} (hq : 1 < q) {b ε : 
   have ht₀ : ENNReal.ofReal (X ^ q⁻¹).toReal = X ^ q⁻¹ := ENNReal.ofReal_toReal
     (ENNReal.rpow_ne_top_of_nonneg (by positivity)
       (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (setLAverage_lt_top hIg).ne))
-  have h3 := setLIntegral_mul_min_rpow_le hq hε hε0 hε1 hg hh hrs hsR hIg hRH
+  have h3 := setLIntegral_mul_min_rpow_le hq hε hε0 hε1 hg hh hrs hsR hRH
     ENNReal.toReal_nonneg (by rw [ht₀, ENNReal.rpow_inv_rpow hq0.ne']) k hδ
   rw [← ENNReal.ofReal_rpow_of_nonneg ENNReal.toReal_nonneg hδ.le, ht₀, hX,
     rpow_inv_rpow_eq hq0 hδ hR.le (sub_pos.2 hrs)] at h3

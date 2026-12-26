@@ -49,6 +49,8 @@ a homomorphism, see `CategoryTheory.Precoverage.ZeroHypercover.grp_hom_ext` and
 * `TauCeti.GroupScheme.baseChangePointMulEquiv_grpMk_apply_left` and
   `TauCeti.GroupScheme.pullback_one_left_fst`: the first projection of a point, and of the unit
   point, of the base change `(Over.pullback s).obj G` of a group object `G` of `Over X`.
+* `TauCeti.GroupScheme.pullback_mul_left_fst`: the multiplication of the base change of a group
+  object `G` of `Over X` projects to the multiplication of `G`.
 * `TauCeti.GroupScheme.baseChangePointMulEquiv_naturality_left` and
   `TauCeti.GroupScheme.baseChangePointMulEquiv_naturality_right`: naturality of the
   identification in the test scheme and in the group scheme.
@@ -238,6 +240,23 @@ theorem pullback_one_left_fst :
       (1 : Over.mk (t ≫ s) ⟶ G).left :=
   (baseChangePointMulEquiv_grpMk_apply_left s 1).symm.trans
     (congrArg Over.Hom.left (map_one (baseChangePointMulEquiv s (Grp.mk G) (Over.mk t))))
+
+/-- The multiplication of the base change of `G` along `s` projects to the multiplication of `G`:
+on `(G ×_X Y) ×_Y (G ×_X Y)`, it is the product in `G` of the projections of the two factors. -/
+theorem pullback_mul_left_fst :
+    μ[((Over.pullback s).mapGrp.obj (Grp.mk G)).X].left ≫ Limits.pullback.fst G.hom s =
+      Limits.pullback.map _ _ _ _ (Limits.pullback.fst G.hom s) (Limits.pullback.fst G.hom s) s
+        Limits.pullback.condition.symm Limits.pullback.condition.symm ≫ μ[G].left := by
+  have h := pullback_mapGrp_mul_left_fst s (Grp.mk G) _
+    (CartesianMonoidalCategory.fst _ _) (CartesianMonoidalCategory.snd _ _)
+  rw [Hom.mul_def, CartesianMonoidalCategory.lift_fst_snd, Category.id_comp] at h
+  refine h.trans (congrArg (· ≫ μ[G].left) (Limits.pullback.hom_ext ?_ ?_))
+  -- `simp only [Over.fst_left, Limits.pullback.map, Limits.pullback.lift_fst]` does not apply:
+  -- the left side projects from the pullback of `((Over.pullback s).mapGrp.obj (Grp.mk G)).X.hom`,
+  -- which is `Limits.pullback.snd G.hom s` only after unfolding `mapGrp.obj`. The terms below rely
+  -- on that unfolding, and on `Limits.pullback.map` unfolding to `Limits.pullback.lift`.
+  · exact (Limits.pullback.lift_fst _ _ _).trans (Limits.pullback.lift_fst _ _ _).symm
+  · exact (Limits.pullback.lift_snd _ _ _).trans (Limits.pullback.lift_snd _ _ _).symm
 
 end GrpObj
 

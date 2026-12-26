@@ -22,7 +22,8 @@ public import TauCeti.AlgebraicGeometry.Cohomology.Biproduct
 Let `X` be a scheme over a field `k` and `I ⊆ 𝒪_X` an ideal sheaf whose closed subscheme
 `D = V(I)` is finite over `k`, of rank `dim_k Γ(D, 𝒪_D)`. The exact sequence
 `0 ⟶ I ⟶ 𝒪_X ⟶ ι_* 𝒪_D ⟶ 0` and the vanishing of higher cohomology on the affine Noetherian
-scheme `D` give
+scheme `D`, by which `χ(ι_* 𝒪_D) = dim_k Γ(D, 𝒪_D)`
+(`Scheme.IdealSheafData.eulerCharBelow_pushforwardSubscheme`), give
 
   `χ(I) = χ(𝒪_X) - dim_k Γ(D, 𝒪_D)`
 
@@ -153,15 +154,15 @@ private lemma finiteDimensional_cohomology_zero_pushforward :
   refine (Scheme.Hom.moduleFinite_cohomology_pushforward_iff I.subschemeι k M 0).mpr ?_
   exact Module.Finite.equiv (cohomologyZeroBaseLinearEquiv k I.subscheme M).symm
 
-/-- The truncated Euler characteristic of the direct image `ι_* 𝒪_{V(I)}` is the rank of the
-closed subscheme `V(I)` over `k`. -/
-private lemma eulerCharBelow_pushforward (s : Spec (.of k)) :
-    eulerCharBelow k X ((Scheme.Modules.pushforward I.subschemeι).obj
-      (SheafOfModules.unit I.subscheme.ringCatSheaf)) 2 =
+/-- The Euler characteristic of the direct image `ι_* 𝒪_{V(I)}` of the structure sheaf of a closed
+subscheme finite over `k` is the rank of `V(I)` over `k`. It may be truncated at any positive degree
+`n + 1`, since the positive cohomology of `V(I)` vanishes. -/
+theorem eulerCharBelow_pushforwardSubscheme (s : Spec (.of k)) (n : ℕ) :
+    eulerCharBelow k X I.pushforwardSubscheme (n + 1) =
       (I.subschemeι ≫ X ↘ Spec (.of k)).finrank s := by
   let _ : IsFinite (I.subscheme ↘ Spec (.of k)) :=
     inferInstanceAs (IsFinite (I.subschemeι ≫ X ↘ Spec (.of k)))
-  rw [Scheme.Hom.eulerCharBelow_pushforward_structureSheaf I.subschemeι k s 1,
+  rw [Scheme.Hom.eulerCharBelow_pushforward_structureSheaf I.subschemeι k s n,
     comp_over I.subschemeι (Spec (.of k))]
 
 section Tensor
@@ -227,7 +228,7 @@ private lemma eulerCharBelow_freePushforward (s : Spec (.of k)) :
     eulerCharBelow k X (freePushforward I r) 2 =
       r * (I.subschemeι ≫ X ↘ Spec (.of k)).finrank s := by
   let M : I.subscheme.Modules := SheafOfModules.unit I.subscheme.ringCatSheaf
-  rw [← eulerCharBelow_pushforward k I s, Scheme.Hom.eulerCharBelow_pushforward,
+  rw [← eulerCharBelow_pushforwardSubscheme k I s 1, Scheme.Hom.eulerCharBelow_pushforward,
     Scheme.Hom.eulerCharBelow_pushforward I.subschemeι k M,
     FiniteLocallyFreeSheaf.FixedRank.free_obj, FiniteLocallyFreeSheaf.free_obj,
     eulerCharBelow_free, Fintype.card_ulift, Fintype.card_fin]

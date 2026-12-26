@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Homological.ContCohomology.Coinduced.TraceShortExact
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.Coinduced.Trace.ShortExact
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Duality.FourLemma
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.H2ZMod
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Coeffaceable

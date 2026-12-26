@@ -110,6 +110,8 @@ inequality on the cross term.
 * `Matrix.dotProduct_eq_zero_of_mem_span`, `Matrix.dotProduct_mulVec_eq_zero_of_mem_span`,
   `Matrix.star_dotProduct_eq_zero_of_mem_span`, `Matrix.star_dotProduct_eq_of_sub_mem_span`:
   orthogonality to a set extends to its span.
+* `Matrix.star_dotProduct_eq_zero_of_mem_sup_span`: orthogonality to a submodule `K` and to a set
+  `s` extends to `K ⊔ span R s`.
 * `RingHom.star_dotProduct_map_mulVec_eq_zero_of_mem_span`: if the pairing of `J` vanishes on
   `s × t`, the pairing of `J.map f` vanishes on the spans of their images under a ring
   homomorphism `f` commuting with `star`.
@@ -452,6 +454,15 @@ theorem Matrix.star_dotProduct_eq_zero_of_mem_span {n R : Type*} [Fintype n] [Co
   | zero => simp
   | add x y _ _ hx hy => simp [add_dotProduct, hx, hy]
   | smul c x _ hx => simp [star_smul, smul_dotProduct, hx]
+
+/-- If `star v ⬝ᵥ w = 0` for every `v` in a submodule `K` and for every `v` in a set `s`, then
+`star u ⬝ᵥ w = 0` for every `u` in the sum of `K` and the span of `s`. -/
+theorem Matrix.star_dotProduct_eq_zero_of_mem_sup_span {n R : Type*} [Fintype n] [CommSemiring R]
+    [StarRing R] {K : Submodule R (n → R)} {s : Set (n → R)} {w u : n → R}
+    (hK : ∀ v ∈ K, star v ⬝ᵥ w = 0) (hs : ∀ v ∈ s, star v ⬝ᵥ w = 0)
+    (hu : u ∈ K ⊔ Submodule.span R s) : star u ⬝ᵥ w = 0 := by
+  rw [← Submodule.span_eq K, ← Submodule.span_union] at hu
+  exact star_dotProduct_eq_zero_of_mem_span (Set.forall_mem_union.2 ⟨hK, hs⟩) hu
 
 /-- If `w` is orthogonal to every element of `s`, then `star u ⬝ᵥ w` takes the same value at any
 two vectors `u` and `u'` that differ by an element of the span of `s`. -/

@@ -31,6 +31,11 @@ normalized by giving uniformizers the value `1`.
   `AddValuation R (WithTop ℝ)`.
 * `Valuation.normalizedValuation`: the normalized valuation on units, as a homomorphism
   `Rˣ →* Multiplicative ℤ`.
+* `Valuation.integerEquivDiscreteNormalization`,
+  `Valuation.residueFieldDiscreteNormalizationEquiv` and
+  `Valuation.unitsIntegerEquivDiscreteNormalization`: on a field, the comparison of the ring of
+  integers `v.integer`, its residue field and its unit group with those of the valuation ring of
+  `v.discreteNormalization`.
 
 ## Main results
 
@@ -55,6 +60,9 @@ normalized by giving uniformizers the value `1`.
   `Valuation.natCard_residueField_discreteNormalization` and
   `Valuation.natCast_residueField_discreteNormalization_ne_zero_iff`: transfer of properties of the
   valuation ring and the residue field from `v` to `v.discreteNormalization`.
+* `Valuation.residueFieldDiscreteNormalizationEquiv_residue` and
+  `Valuation.unitsMap_residueFieldDiscreteNormalizationEquiv`: the comparisons of the rings, their
+  residue fields and their unit groups commute with reduction.
 * `Valuation.Integers.intAddVal_algebraMap_eq_map_addVal` and
   `Valuation.intAddVal_coe_valuationSubring`: compatibility with `IsDiscreteValuationRing.addVal`.
 * `AddValuation.exists_int_of_algebraMap_eq_map_addVal`: a real additive valuation on the fraction
@@ -521,6 +529,87 @@ theorem natCast_residueField_discreteNormalization_ne_zero_iff {m : ℕ} :
     (m : IsLocalRing.ResidueField v.discreteNormalization.valuationSubring) ≠ 0 ↔
       (m : IsLocalRing.ResidueField v.valuationSubring) ≠ 0 := by
   rw [valuationSubring_discreteNormalization]
+
+/-- The ring of integers of `v` and the valuation ring of `v.discreteNormalization` have the same
+elements, so they are isomorphic. -/
+noncomputable def integerEquivDiscreteNormalization :
+    v.integer ≃+* v.discreteNormalization.valuationSubring :=
+  (RingEquiv.refl K).restrict v.integer v.discreteNormalization.valuationSubring fun x ↦ by
+    rw [valuationSubring_discreteNormalization, mem_valuationSubring_iff, RingEquiv.refl_apply,
+      mem_integer_iff]
+
+/-- `v.integerEquivDiscreteNormalization` does not change the underlying element of `K`. -/
+@[simp]
+theorem coe_integerEquivDiscreteNormalization (x : v.integer) :
+    (v.integerEquivDiscreteNormalization x : K) = x :=
+  (rfl)
+
+/-- The inverse of `v.integerEquivDiscreteNormalization` does not change the underlying element of
+`K`. -/
+@[simp]
+theorem coe_integerEquivDiscreteNormalization_symm
+    (x : v.discreteNormalization.valuationSubring) :
+    (v.integerEquivDiscreteNormalization.symm x : K) = x := by
+  rw [← coe_integerEquivDiscreteNormalization, RingEquiv.apply_symm_apply]
+
+/-- The residue field of the valuation ring of `v.discreteNormalization` is that of the ring of
+integers of `v`. -/
+noncomputable def residueFieldDiscreteNormalizationEquiv :
+    IsLocalRing.ResidueField v.discreteNormalization.valuationSubring ≃+*
+      IsLocalRing.ResidueField v.integer :=
+  IsLocalRing.ResidueField.mapEquiv v.integerEquivDiscreteNormalization.symm
+
+/-- `v.residueFieldDiscreteNormalizationEquiv` is compatible with reduction. -/
+@[simp]
+theorem residueFieldDiscreteNormalizationEquiv_residue
+    (x : v.discreteNormalization.valuationSubring) :
+    v.residueFieldDiscreteNormalizationEquiv (IsLocalRing.residue _ x) =
+      IsLocalRing.residue v.integer (v.integerEquivDiscreteNormalization.symm x) := by
+  rw [residueFieldDiscreteNormalizationEquiv, IsLocalRing.ResidueField.mapEquiv_apply,
+    IsLocalRing.ResidueField.map_residue, RingHom.coe_coe]
+
+/-- The inverse of `v.residueFieldDiscreteNormalizationEquiv` is compatible with reduction. -/
+@[simp]
+theorem residueFieldDiscreteNormalizationEquiv_symm_residue (x : v.integer) :
+    v.residueFieldDiscreteNormalizationEquiv.symm (IsLocalRing.residue _ x) =
+      IsLocalRing.residue _ (v.integerEquivDiscreteNormalization x) := by
+  rw [RingEquiv.symm_apply_eq, residueFieldDiscreteNormalizationEquiv_residue,
+    RingEquiv.symm_apply_apply]
+
+/-- The units of the ring of integers of `v` are the unit group of the valuation ring of
+`v.discreteNormalization`. -/
+noncomputable def unitsIntegerEquivDiscreteNormalization :
+    v.integerˣ ≃* v.discreteNormalization.valuationSubring.unitGroup :=
+  (Units.mapEquiv v.integerEquivDiscreteNormalization.toMulEquiv).trans
+    v.discreteNormalization.valuationSubring.unitGroupMulEquiv.symm
+
+/-- `v.unitsIntegerEquivDiscreteNormalization` does not change the underlying unit of `K`. -/
+@[simp]
+theorem coe_unitsIntegerEquivDiscreteNormalization (u : v.integerˣ) :
+    (v.unitsIntegerEquivDiscreteNormalization u : Kˣ) =
+      Units.map (algebraMap v.integer K : v.integer →* K) u := by
+  ext
+  simp [unitsIntegerEquivDiscreteNormalization, Algebra.algebraMap_ofSubsemiring_apply]
+
+/-- The inverse of `v.unitsIntegerEquivDiscreteNormalization` does not change the underlying unit of
+`K`. -/
+@[simp]
+theorem unitsMap_unitsIntegerEquivDiscreteNormalization_symm
+    (u : v.discreteNormalization.valuationSubring.unitGroup) :
+    Units.map (algebraMap v.integer K : v.integer →* K)
+      (v.unitsIntegerEquivDiscreteNormalization.symm u) = u := by
+  rw [← coe_unitsIntegerEquivDiscreteNormalization, MulEquiv.apply_symm_apply]
+
+/-- The residue of a unit of the ring of integers of `v` may be computed in the valuation ring of
+`v.discreteNormalization`. -/
+@[simp]
+theorem unitsMap_residueFieldDiscreteNormalizationEquiv (u : v.integerˣ) :
+    Units.map (v.residueFieldDiscreteNormalizationEquiv : _ →* IsLocalRing.ResidueField v.integer)
+        (v.discreteNormalization.valuationSubring.unitGroupToResidueFieldUnits
+          (v.unitsIntegerEquivDiscreteNormalization u)) =
+      Units.map (IsLocalRing.residue v.integer : v.integer →* _) u := by
+  ext
+  simp [unitsIntegerEquivDiscreteNormalization, ← IsLocalRing.residue_def]
 
 /-- Some unit of `K` has order one for `v.discreteNormalization`: a uniformizer of `v`. -/
 theorem exists_ord_discreteNormalization_eq_one :
