@@ -238,9 +238,11 @@ variable [FiniteDimensional F B] [IsSemisimpleRing B] {B' : Type*} [Ring B'] [Al
 /-- **Isomorphisms preserve the discriminant ideal.** -/
 theorem discrIdeal_map (Λ : Subalgebra R B) :
     discrIdeal F (Λ.map (e.restrictScalars R : B →ₐ[R] B')) = discrIdeal F Λ := by
-  rw [discrIdeal_def, discrIdeal_def, Subalgebra.toSubmodule_map_restrictScalars_algEquiv,
+  rw [discrIdeal_def, discrIdeal_def, Subalgebra.map_toSubmodule,
     ← LinearMap.BilinForm.discrIdeal_map (Algebra.semisimpleReducedTraceFormIsometryEquiv e),
     Algebra.semisimpleReducedTraceFormIsometryEquiv_toLinearEquiv]
+  -- `e`, restricted to `R` as an algebra or as a linear equivalence, is the same linear map.
+  congr 2
 
 /-- **Isomorphisms preserve the inverse different.** The image of `x` lies in the inverse different
 of the image of `Λ` exactly when `x` lies in the inverse different of `Λ`. -/
@@ -477,8 +479,10 @@ theorem discr_map {B' : Type*} [Ring B'] [Algebra ℚ B'] [FiniteDimensional ℚ
         simpa only [toIntegralLattice_form] using
           (Algebra.semisimpleReducedTraceFormIsometryEquiv e).map_app'
       map_carrier := by
-        simp only [toIntegralLattice_carrier, Subalgebra.toSubmodule_map_restrictScalars_algEquiv,
-          Algebra.semisimpleReducedTraceFormIsometryEquiv_toLinearEquiv] }
+        simp only [toIntegralLattice_carrier, Subalgebra.map_toSubmodule,
+          Algebra.semisimpleReducedTraceFormIsometryEquiv_toLinearEquiv]
+        -- `e`, restricted to `ℤ` as a linear or as an algebra equivalence, is the same linear map.
+        congr 1 }
   exact E.determinant_eq.symm
 
 /-- The reduced trace discriminant of an order is nonzero. -/

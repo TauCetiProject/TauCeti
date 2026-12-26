@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Algebra.Bilinear
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
-public import Mathlib.Algebra.Algebra.Tower
 public import Mathlib.Algebra.Module.Equiv.Defs
 public import Mathlib.LinearAlgebra.Basis.Basic
 public import TauCeti.Algebra.Module.Equiv.Basic
@@ -53,8 +52,6 @@ Right translates of a basis of a subalgebra `O` span the right translate of `O`.
 * `Subalgebra.coe_toSubmoduleEquiv_apply` and `Subalgebra.coe_toSubmoduleEquiv_symm_apply`:
   Mathlib's identification of a subalgebra with its underlying submodule, and its inverse, commute
   with the inclusions into `A`.
-* `Subalgebra.toSubmodule_map_restrictScalars_algEquiv`: the submodule underlying the image of a
-  subalgebra under an algebra equivalence over a larger base ring.
 * `Subalgebra.inclusion_comp_inclusion`: successive subalgebra inclusions compose to the
   inclusion given by transitivity.
 * `Subalgebra.natCast_mul_mem_iff`: if `(m : K)` is a unit, a `K`-subalgebra contains `m * t`
@@ -267,16 +264,6 @@ theorem comp_codRestrictOfInjective (A₀ : Subalgebra R B) (f : A →ₐ[R] A')
     codRestrictOfInjective_comp_apply A₀ (ι.comp f) (hι.comp hf) h x
 
 end CodRestrictOfInjective
-
-/-- The underlying submodule of the image of an `R`-subalgebra under an equivalence of `S`-algebras
-is the image of its underlying submodule under the equivalence of `S`-modules, restricted to `R`. -/
-theorem toSubmodule_map_restrictScalars_algEquiv {R S A B : Type*} [CommSemiring R] [CommSemiring S]
-    [Semiring A] [Semiring B] [Algebra R S] [Algebra S A] [Algebra S B] [Algebra R A] [Algebra R B]
-    [IsScalarTower R S A] [IsScalarTower R S B] (e : A ≃ₐ[S] B) (O : Subalgebra R A) :
-    toSubmodule (O.map (e.restrictScalars R : A →ₐ[R] B)) =
-      (toSubmodule O).map (e.toLinearEquiv.restrictScalars R).toLinearMap := by
-  ext
-  simp
 
 end Subalgebra
 
