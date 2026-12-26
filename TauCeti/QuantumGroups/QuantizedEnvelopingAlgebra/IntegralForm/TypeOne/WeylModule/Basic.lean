@@ -11,6 +11,7 @@ import TauCeti.Algebra.Module.GradedModule.BaseChange
 import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Constructions
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.Graded
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.WeylLattice.Rank
+import TauCeti.RingTheory.TensorProduct.CentralBaseChange.Cyclic
 
 /-!
 # The Weyl modules `Δ(λ) = k ⊗_A V_A(λ)`
@@ -108,21 +109,14 @@ theorem weylModuleHighestVector_def : weylModuleHighestVector D k lam =
   (rfl)
 
 /-- **`1 ⊗ v_λ` generates `Δ(λ)`** as a `U_k`-module. -/
+@[simp]
 theorem span_weylModuleHighestVector :
     Submodule.span (IntegralFormBaseChange D k) {weylModuleHighestVector D k lam} = ⊤ := by
-  rw [eq_top_iff]
-  rintro m -
-  induction m using TensorProduct.inductionOn with
-  | add m₁ m₂ h₁ h₂ => exact add_mem h₁ h₂
-  | tmul s w =>
-    obtain ⟨x, hx, hxw⟩ := mem_weylLattice_iff.mp w.property
-    have h : (s ⊗ₜ ⟨x, hx⟩ : IntegralFormBaseChange D k) • weylModuleHighestVector D k lam =
-        s ⊗ₜ w := by
-      rw [weylModuleHighestVector, CentralBaseChange.tmul_smul_tmul, mul_one]
-      refine congrArg _ (Subtype.ext ?_)
-      rw [Submodule.coe_smul, coe_weylLatticeHighestVector]
-      exact hxw
-    exact h ▸ Submodule.smul_mem _ _ (Submodule.subset_span rfl)
+  refine eq_top_iff.mpr fun w _ => Submodule.mem_span_singleton.mpr ?_
+  rw [weylModuleHighestVector_def]
+  refine CentralBaseChange.exists_smul_one_tmul_eq (fun w => ?_) w
+  rw [← Submodule.mem_span_singleton, span_weylLatticeHighestVector]
+  exact Submodule.mem_top
 
 /-- **`1 ⊗ v_λ` is primitive**: `Eᵢ^(r) (1 ⊗ v_λ) = 0` for `r > 0`. -/
 @[simp]
@@ -154,12 +148,13 @@ theorem weylModuleGrading_piece (mu : X) :
     (weylModuleGrading D k lam).piece mu =
       ((weylLatticeGrading D lam
         (isGenericQuantumParameter_laurentParameter
-          (FractionRing ℤ[T;T⁻¹]))).piece mu).baseChange k :=
-  InternalGrading.baseChange_piece _ _ mu
+          (FractionRing ℤ[T;T⁻¹]))).piece mu).baseChange k := by
+  rw [weylModuleGrading, InternalGrading.baseChange_piece]
 
+@[simp]
 theorem weylModuleHighestVector_mem_weylModuleGrading_piece :
     weylModuleHighestVector D k lam ∈ (weylModuleGrading D k lam).piece lam := by
-  rw [weylModuleGrading_piece]
+  rw [weylModuleGrading_piece, weylModuleHighestVector_def]
   exact one_tmul_weylLatticeHighestVector_mem_baseChange_weylLatticeGrading_piece k _
 
 /-- **The highest weight space is a line**: `Δ(λ)_λ = k (1 ⊗ v_λ)`. -/
@@ -198,8 +193,9 @@ end Grading
 
 /-- **`1 ⊗ v_λ ≠ 0`** in `Δ(λ)`, for `λ` dominant, over every field `k` and every `q`. -/
 theorem weylModuleHighestVector_ne_zero (hlam : D.IsDominant lam) :
-    weylModuleHighestVector D k lam ≠ 0 :=
-  one_tmul_weylLatticeHighestVector_ne_zero k hlam
+    weylModuleHighestVector D k lam ≠ 0 := by
+  rw [weylModuleHighestVector_def]
+  exact one_tmul_weylLatticeHighestVector_ne_zero k hlam
 
 /-- `Δ(λ) ≠ 0` for `λ` dominant. -/
 theorem nontrivial_weylModule (hlam : D.IsDominant lam) : Nontrivial (weylModule D k lam) :=
@@ -251,6 +247,7 @@ instance [FiniteDimensional (FractionRing ℤ[T;T⁻¹])
 /-! ### Maps out of `Δ(λ)` -/
 
 /-- A `U_k`-linear map out of `Δ(λ)` is determined by the image of `1 ⊗ v_λ`. -/
+@[ext high]
 theorem weylModule_hom_ext {M : Type*} [AddCommGroup M] [Module (IntegralFormBaseChange D k) M]
     {f g : weylModule D k lam →ₗ[IntegralFormBaseChange D k] M}
     (h : f (weylModuleHighestVector D k lam) = g (weylModuleHighestVector D k lam)) : f = g :=
@@ -291,7 +288,8 @@ theorem coe_weylModuleHomPrimitive (hG : SatisfiesWeightLaws D M G.piece)
 primitive vectors of `M_λ`, for every type-1 module `M`. -/
 theorem weylModuleHomPrimitive_injective (hG : SatisfiesWeightLaws D M G.piece) :
     Function.Injective (weylModuleHomPrimitive lam hG) :=
-  fun _ _ h => weylModule_hom_ext (congrArg Subtype.val h)
+  fun f g h => weylModule_hom_ext <| by
+    rw [← coe_weylModuleHomPrimitive hG f, h, coe_weylModuleHomPrimitive]
 
 end Primitive
 

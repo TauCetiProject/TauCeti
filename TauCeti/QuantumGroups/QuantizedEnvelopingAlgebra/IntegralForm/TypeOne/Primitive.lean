@@ -53,6 +53,8 @@ def primitiveVectors (μ : X) : Submodule k M where
   smul_mem' a m hm := ⟨Submodule.smul_mem _ a hm.1, fun i r => by
     rw [smul_algebra_smul_comm, hm.2, smul_zero]⟩
 
+/-- Membership in the primitive vectors of weight `μ`. -/
+@[simp]
 theorem mem_primitiveVectors {μ : X} {m : M} : m ∈ primitiveVectors D G μ ↔
     m ∈ G.piece μ ∧ ∀ i r, specializedDividedE D k i (r + 1) • m = 0 :=
   Iff.rfl
