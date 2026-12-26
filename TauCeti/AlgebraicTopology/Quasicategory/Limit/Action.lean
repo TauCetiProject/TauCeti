@@ -192,7 +192,9 @@ theorem slice.isLimit_iff_evalAt (s : S _⦋0⦌) (h : ∃ c, IsLimit (p ≫ eva
       ((map (𝟙 K) (evalAt s C) (Category.id_comp _)).app _ c) := by
   obtain ⟨f, hf, hs⟩ := exists_essSurj_constant s
   rw [isLimit_iff_forall_evalAt_of_essSurj f (fun t ↦ by rwa [hs t]) c]
-  exact ⟨fun hc ↦ by simpa only [hs s] using hc s, fun hc t ↦ by rwa [hs t]⟩
+  refine ⟨fun hc ↦ ?_, fun hc t ↦ by rwa [hs t]⟩
+  specialize hc s
+  rwa [hs s] at hc
 
 /-- For a connected Kan complex, evaluation at one vertex preserves and reflects colimits
 of diagrams admitting a pointwise colimit at that vertex. -/
@@ -202,6 +204,8 @@ theorem coslice.isColimit_iff_evalAt (s : S _⦋0⦌) (h : ∃ c, IsColimit (p �
       ((map (𝟙 K) (evalAt s C) (Category.id_comp _)).app _ c) := by
   obtain ⟨f, hf, hs⟩ := exists_essSurj_constant s
   rw [isColimit_iff_forall_evalAt_of_essSurj f (fun t ↦ by rwa [hs t]) c]
-  exact ⟨fun hc ↦ by simpa only [hs s] using hc s, fun hc t ↦ by rwa [hs t]⟩
+  refine ⟨fun hc ↦ ?_, fun hc t ↦ by rwa [hs t]⟩
+  specialize hc s
+  rwa [hs s] at hc
 
 end SSet
