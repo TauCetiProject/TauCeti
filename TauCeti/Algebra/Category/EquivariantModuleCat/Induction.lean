@@ -96,10 +96,11 @@ theorem restrictAddEquiv_map_hom {X Y : EquivariantModuleCat.{v} A H} (f : X ⟶
   (rfl)
 
 /-- An element `f` of `A{G}` acts on the restriction along `φ` as its image in `A{H}`. -/
+@[simp]
 theorem restrictAddEquiv_skewMonoidAlgebra_smul (X : EquivariantModuleCat.{v} A H)
     (f : SkewMonoidAlgebra A G) (x : (restrict hφ).obj X) :
     restrictAddEquiv hφ X (f • x) =
-      SkewMonoidAlgebra.mapDomainRingHom hφ f • restrictAddEquiv hφ X x := by
+      SkewMonoidAlgebra.mapDomain φ f • restrictAddEquiv hφ X x := by
   induction f using SkewMonoidAlgebra.induction_on with
   | zero => simp
   | single g a => simp [SkewMonoidAlgebra.mapDomain_single]
@@ -112,7 +113,7 @@ private noncomputable def restrictObjIso (X : EquivariantModuleCat.{v} A H) :
   (RingHom.restrictScalarsIsoOfAddEquiv (Z := .of _ X) (W := .of _ ((restrict hφ).obj X)) _
     (restrictAddEquiv hφ X).symm fun f x ↦ (restrictAddEquiv hφ X).injective <| by
       rw [restrictAddEquiv_skewMonoidAlgebra_smul, AddEquiv.apply_symm_apply,
-        AddEquiv.apply_symm_apply]).symm
+        AddEquiv.apply_symm_apply, SkewMonoidAlgebra.mapDomainRingHom_apply]).symm
 
 private theorem restrictObjIso_hom_apply (X : EquivariantModuleCat.{v} A H)
     (x : (restrict hφ).obj X) : (restrictObjIso hφ X).hom.hom x = restrictAddEquiv hφ X x :=
@@ -130,9 +131,15 @@ noncomputable def restrictCompIso :
     restrict.{v} hφ ⋙ toModuleSkewMonoidAlgebra A G ≅
       toModuleSkewMonoidAlgebra A H ⋙
         ModuleCat.restrictScalars (SkewMonoidAlgebra.mapDomainRingHom hφ) :=
-  NatIso.ofComponents (restrictObjIso hφ) fun f ↦ ModuleCat.hom_ext <| LinearMap.ext fun x ↦
-    (restrictObjIso_hom_apply hφ _ _).trans
-      (congrArg f.hom (restrictObjIso_hom_apply hφ _ x)).symm
+  NatIso.ofComponents (restrictObjIso hφ) fun {X Y} f ↦
+    ModuleCat.hom_ext <| LinearMap.ext fun x ↦
+      -- both composites send `x` to `f x`, by the lemmas on the maps of the three functors
+      (congrArg (restrictObjIso hφ Y).hom.hom
+        (toModuleSkewMonoidAlgebra_map_hom_apply ((restrict hφ).map f) x)).trans <|
+      (restrictObjIso_hom_apply hφ Y _).trans <| (restrictAddEquiv_map_hom hφ f x).trans <|
+      (congrArg f.hom (restrictObjIso_hom_apply hφ X x)).symm.trans <|
+      (toModuleSkewMonoidAlgebra_map_hom_apply f _).symm.trans
+        (ModuleCat.restrictScalars.map_apply _ ((toModuleSkewMonoidAlgebra A H).map f) _).symm
 
 /-- The isomorphism `restrictCompIso` is the identity on elements. Not `@[simp]`: its left-hand side
 mentions composite functors, which `simp` unfolds. -/
@@ -191,6 +198,20 @@ theorem induceAddEquiv_smul (X : EquivariantModuleCat.{v} A G) (f : SkewMonoidAl
     (.of _ (BalancedExtension (SkewMonoidAlgebra.mapDomainRingHom hφ) X))
   exact (h _).symm.trans ((map_smul _ f x).trans (congrArg (f • ·) (h x)))
 
+/-- On the induction, `a : A` acts as `single 1 a` on the tensor product. -/
+@[simp]
+theorem induceAddEquiv_base_smul (X : EquivariantModuleCat.{v} A G) (a : A)
+    (x : (induce hφ).obj X) :
+    induceAddEquiv hφ X (a • x) = SkewMonoidAlgebra.single (1 : H) a • induceAddEquiv hφ X x := by
+  rw [← induceAddEquiv_smul, single_smul, one_smul]
+
+/-- On the induction, `h : H` acts as `single h 1` on the tensor product. -/
+@[simp]
+theorem induceAddEquiv_monoid_smul (X : EquivariantModuleCat.{v} A G) (h : H)
+    (x : (induce hφ).obj X) :
+    induceAddEquiv hφ X (h • x) = SkewMonoidAlgebra.single h (1 : A) • induceAddEquiv hφ X x := by
+  rw [← induceAddEquiv_smul, single_smul, one_smul]
+
 private theorem induceAddEquiv_symm_one_tmul_smul (X : EquivariantModuleCat.{v} A G)
     (f : SkewMonoidAlgebra A G) (x : X) :
     (induceAddEquiv hφ X).symm (BalancedExtension.tmul _ 1 (f • x)) =
@@ -226,7 +247,8 @@ theorem induceAddEquiv_map_hom {X Y : EquivariantModuleCat.{v} A G} (f : X ⟶ Y
     induceAddEquiv hφ Y (((induce hφ).map f).hom x) =
       BalancedExtension.map (SkewMonoidAlgebra.mapDomainRingHom hφ)
         ((toModuleSkewMonoidAlgebra A G).map f).hom (induceAddEquiv hφ X x) :=
-  ofModuleSkewMonoidAlgebra_map_hom_apply ..
+  (ofModuleSkewMonoidAlgebra_map_hom_apply _ x).trans
+    (LinearMap.congr_fun (BalancedExtension.functor_map_hom _ _) _)
 
 /-- The induction of `f` sends `1 ⊗ x` to `1 ⊗ f x`. -/
 @[simp]
@@ -234,7 +256,8 @@ theorem induce_map_hom_induceMk {X Y : EquivariantModuleCat.{v} A G} (f : X ⟶ 
     ((induce hφ).map f).hom (induceMk hφ X x) = induceMk hφ Y (f.hom x) := by
   refine (induceAddEquiv hφ Y).injective ?_
   rw [induceAddEquiv_map_hom, induceAddEquiv_induceMk, induceAddEquiv_induceMk]
-  exact BalancedExtension.map_tmul _ _ _
+  exact (BalancedExtension.map_tmul _ _ _).trans
+    (congrArg _ (toModuleSkewMonoidAlgebra_map_hom_apply f x))
 
 /-- Induction along `φ` is the extension of scalars along the map `A{G} → A{H}` of the skew monoid
 algebras. -/
@@ -293,8 +316,8 @@ theorem restrictAddEquiv_induceAdjunction_unit (X : EquivariantModuleCat.{max v 
     (induceAdjunction_unit_app.{v} hφ X)).trans ?_
   refine (congrArg (induceAddEquiv hφ X) ((restrictAddEquiv_restrictIso hφ _ _).trans
     ((ofModuleSkewMonoidAlgebra_map_hom_apply ((ModuleCat.restrictScalars φ').map w)
-      (((ofModuleSkewMonoidAlgebra A G).map u).hom (v.hom x))).trans
-        (congrArg (fun z ↦ w.hom z)
+      (((ofModuleSkewMonoidAlgebra A G).map u).hom (v.hom x))).trans <|
+        (ModuleCat.restrictScalars.map_apply φ' w _).trans (congrArg (fun z ↦ w.hom z)
           (ofModuleSkewMonoidAlgebra_map_hom_apply u (v.hom x)))))).trans ?_
   refine (congrArg (fun z : X ↦ induceAddEquiv hφ X (w.hom (u.hom z))) hv).trans ?_
   refine (congrArg (fun k : M ⟶ .of _ (ofModule A H M) ↦ induceAddEquiv hφ X (k.hom (u.hom x)))
@@ -302,17 +325,23 @@ theorem restrictAddEquiv_induceAdjunction_unit (X : EquivariantModuleCat.{max v 
   exact (counitIso_inv_hom_apply M (u.hom x)).trans
     (BalancedExtension.adjunction_unit_app_apply φ' (.of _ X) x)
 
+/-- The map to the restriction of `Y` that corresponds to `f` is `x ↦ f (1 ⊗ x)`. -/
+@[simp]
+theorem restrictAddEquiv_induceAdjunction_homEquiv (X : EquivariantModuleCat.{max v u w₂} A G)
+    (Y : EquivariantModuleCat.{max v u w₂} A H) (f : (induce hφ).obj X ⟶ Y) (x : X) :
+    restrictAddEquiv hφ Y (((induceAdjunction.{v} hφ).homEquiv X Y f).hom x) =
+      f.hom (induceMk hφ X x) := by
+  rw [← restrictAddEquiv_induceAdjunction_unit.{v}, ← restrictAddEquiv_map_hom]
+  exact congrArg (fun k ↦ restrictAddEquiv hφ Y (Hom.hom k x))
+    ((induceAdjunction.{v} hφ).homEquiv_unit X Y f)
+
 /-- The map from the induction of `X` that corresponds to `f` extends `f`. -/
 @[simp]
 theorem induceAdjunction_homEquiv_symm_induceMk (X : EquivariantModuleCat.{max v u w₂} A G)
     (Y : EquivariantModuleCat.{max v u w₂} A H) (f : X ⟶ (restrict hφ).obj Y) (x : X) :
     (((induceAdjunction.{v} hφ).homEquiv X Y).symm f).hom (induceMk hφ X x) =
       restrictAddEquiv hφ Y (f.hom x) := by
-  have h := (induceAdjunction.{v} hφ).homEquiv_unit X Y
-    (((induceAdjunction.{v} hφ).homEquiv X Y).symm f)
-  rw [Equiv.apply_symm_apply] at h
-  rw [← restrictAddEquiv_induceAdjunction_unit.{v}, ← restrictAddEquiv_map_hom]
-  exact congrArg (fun k ↦ restrictAddEquiv hφ Y (Hom.hom k x)) h.symm
+  rw [← restrictAddEquiv_induceAdjunction_homEquiv.{v}, Equiv.apply_symm_apply]
 
 /-- The counit of Frobenius reciprocity sends `1 ⊗ y` to `y`. -/
 @[simp]
@@ -330,11 +359,9 @@ theorem span_image2_smul_induceMk_eq_top (X : EquivariantModuleCat.{v} A G) {s :
     Submodule.span A (Set.image2 (fun (t : H) x ↦ t • induceMk hφ X x) s S) = ⊤ := by
   set T := Set.image2 (fun (t : H) x ↦ t • induceMk hφ X x) s S
   have hT (t : H) (ht : t ∈ s) (x : X) : t • induceMk hφ X x ∈ Submodule.span A T := by
-    have h : Submodule.span A S ≤ (Submodule.span A T).comap
-        ((TauCeti.DistribMulAction.toSemilinearMap A _ t).comp (induceMk hφ X)) :=
-      Submodule.span_le.2 fun x hx ↦ by
-        simpa using Submodule.subset_span (Set.mem_image2_of_mem ht hx)
-    simpa using h (hS ▸ Submodule.mem_top : x ∈ Submodule.span A S)
+    have h : Set.MapsTo ((TauCeti.DistribMulAction.toSemilinearMap A _ t).comp (induceMk hφ X))
+        S T := fun x hx ↦ by simpa [T] using Set.mem_image2_of_mem ht hx
+    simpa using Submodule.mapsTo_span h (hS ▸ Submodule.mem_top : x ∈ Submodule.span A S)
   refine (Submodule.eq_top_iff').2 fun z ↦ ?_
   obtain ⟨z, rfl⟩ := (induceAddEquiv hφ X).symm.surjective z
   induction z using BalancedExtension.induction_on with
