@@ -25,9 +25,9 @@ the zero map can preserve a zero form but is not an embedding of a nonzero modul
 
 The counts use `Nat.card`, which returns zero for an infinite solution set. The solution sets are
 finite for finite index types over a finite coefficient semiring.
-These counts are unchanged by invertible source and target coordinate changes or by transposing
-both Gram matrices. When `B.mulVecLin` is injective, every representation is injective, so the
-two counts agree. Empty sources have count one.
+These counts are unchanged by invertible source and target coordinate changes, by relabelling the
+indices of either Gram matrix, or by transposing both Gram matrices. When `B.mulVecLin` is
+injective, every representation is injective, so the two counts agree. Empty sources have count one.
 Over a semiring with the strong rank condition, embeddings into a smaller dimensional target
 have count zero. A source of rank one is a single vector: for a singleton index type,
 `Matrix.hermitianRepresentationEquivOfUnique` identifies the representations with the vectors `v`
@@ -292,6 +292,39 @@ theorem hermitianEmbeddingCount_conjTranspose_mul_mul_left [DecidableEq m]
     (G : Matrix m m R) (B : Matrix n n R) (P : (Matrix m m R)ˣ) :
     hermitianEmbeddingCount (P.valᴴ * G * P.val) B = hermitianEmbeddingCount G B :=
   (Nat.card_congr (hermitianEmbeddingEquivTarget G B P)).symm
+
+omit [Fintype n] in
+/-- Relabelling the rows and columns of `X` relabels the bases of the target and of the source in
+the Gram equation `Xᴴ * G * X = B`. -/
+private theorem conjTranspose_submatrix_mul_mul_submatrix_eq_iff {m' n' : Type*} [Fintype m']
+    (G : Matrix m m R) (B : Matrix n n R) (e : m' ≃ m) (f : n' ≃ n) (X : Matrix m n R) :
+    (X.submatrix e f)ᴴ * G.submatrix e e * X.submatrix e f = B.submatrix f f ↔
+      Xᴴ * G * X = B := by
+  rw [conjTranspose_submatrix, submatrix_mul_equiv, submatrix_mul_equiv,
+    (submatrix_injective f.surjective f.surjective).eq_iff]
+
+omit [Fintype n] in
+/-- The representation count is unchanged by relabelling the bases of the target and of the
+source. -/
+@[simp]
+theorem hermitianRepresentationCount_submatrix_equiv {m' n' : Type*} [Fintype m']
+    (G : Matrix m m R) (B : Matrix n n R) (e : m' ≃ m) (f : n' ≃ n) :
+    hermitianRepresentationCount (G.submatrix e e) (B.submatrix f f) =
+      hermitianRepresentationCount G B := by
+  rw [hermitianRepresentationCount_def, hermitianRepresentationCount_def]
+  exact (Nat.card_congr ((reindex e.symm f.symm).subtypeEquiv fun X ↦
+    (conjTranspose_submatrix_mul_mul_submatrix_eq_iff G B e f X).symm)).symm
+
+/-- The embedding count is unchanged by relabelling the bases of the target and of the source. -/
+@[simp]
+theorem hermitianEmbeddingCount_submatrix_equiv {m' n' : Type*} [Fintype m'] [Fintype n']
+    (G : Matrix m m R) (B : Matrix n n R) (e : m' ≃ m) (f : n' ≃ n) :
+    hermitianEmbeddingCount (G.submatrix e e) (B.submatrix f f) = hermitianEmbeddingCount G B := by
+  rw [hermitianEmbeddingCount_def, hermitianEmbeddingCount_def]
+  refine (Nat.card_congr ((reindex e.symm f.symm).subtypeEquiv fun X ↦ ?_)).symm
+  refine and_congr (conjTranspose_submatrix_mul_mul_submatrix_eq_iff G B e f X).symm ?_
+  rw [mulVecLin_reindex, LinearMap.coe_comp, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.coe_toLinearMap, EquivLike.comp_injective, EquivLike.injective_comp]
 
 end Coordinates
 
