@@ -296,7 +296,7 @@ private theorem integral_pow_eq (h : IsSimpleRandomWalk P ξ) {ν : Measure ℕ}
   rw [integral_smul_measure, integral_add_measure (hint _) (hint _), integral_dirac,
     integral_map (by fun_prop) (by fun_prop)]
   simp only [fun k : ℕ ↦ pow_succ z k, integral_mul_const,
-    Measure.integral_pow_convolutionPower ν 2 hz, ENNReal.toReal_inv, ENNReal.toReal_ofNat,
+    Measure.integral_pow_convolutionPower ν 2 z, ENNReal.toReal_inv, ENNReal.toReal_ofNat,
     RCLike.real_smul_eq_coe_mul, pow_zero]
   push_cast
   ring

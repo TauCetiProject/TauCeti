@@ -43,6 +43,8 @@ rationals.
   `TauCeti.norm_eq_rpow_neg_padicRealValuation`, and `TauCeti.exists_int_padicRealValuation`:
   comparison with `Padic.addValuation`, normalisation at `p`, norm recovery, and integrality on
   nonzero elements.
+* `TauCeti.pow_dvd_iff_le_padicRealValuation_intCast`: divisibility of an integer by `p ^ n` in
+  terms of `padicRealValuation p`.
 * `TauCeti.one_le_padicRealValuation_natCast`: a natural number divisible by `p` has valuation at
   least one, as used to read off Eisenstein Newton polygons over `ℚ_[p]`.
 * `TauCeti.NormedRing.PseudoUniformizer.isCommensurable_padic`: the norm of `ℚ_[p]` is
@@ -152,17 +154,19 @@ theorem exists_int_padicRealValuation {x : ℚ_[p]} (hx : x ≠ 0) :
   ⟨Padic.valuation x, by rw [padicRealValuation_eq_map, Padic.addValuation.apply hx,
     WithTop.map_coe]⟩
 
+/-- `p ^ n` divides an integer `x` exactly when `x` has `padicRealValuation p` at least `n`. -/
+theorem pow_dvd_iff_le_padicRealValuation_intCast (n : ℕ) (x : ℤ) :
+    (p : ℤ) ^ n ∣ x ↔ ((n : ℝ) : WithTop ℝ) ≤ padicRealValuation p (x : ℚ_[p]) := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp
+  rw [padicRealValuation_eq_map, Padic.addValuation.apply (Int.cast_ne_zero.mpr hx),
+    Padic.valuation_intCast, WithTop.map_coe, WithTop.coe_le_coe, padicValInt_dvd_iff]
+  simp [hx]
+
 /-- On `ℚ_[p]`, a natural number divisible by `p` has `padicRealValuation p` at least one. -/
 theorem one_le_padicRealValuation_natCast {n : ℕ} (hn : p ∣ n) :
     1 ≤ padicRealValuation p (n : ℚ_[p]) := by
-  obtain ⟨k, rfl⟩ := hn
-  have hk : 0 ≤ padicRealValuation p (k : ℚ_[p]) := by
-    rcases eq_or_ne (k : ℚ_[p]) 0 with h | h
-    · simp [h]
-    rw [padicRealValuation_eq_map, Padic.addValuation.apply h, WithTop.map_coe,
-      Padic.valuation_natCast, ← WithTop.coe_zero, WithTop.coe_le_coe]
-    positivity
-  rw [Nat.cast_mul, AddValuation.map_mul, padicRealValuation_p]
-  exact le_add_of_nonneg_right hk
+  simpa using (pow_dvd_iff_le_padicRealValuation_intCast (p := p) 1 (n : ℤ)).mp
+    (by simpa using Int.natCast_dvd_natCast.mpr hn)
 
 end TauCeti

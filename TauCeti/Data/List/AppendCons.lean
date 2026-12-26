@@ -19,6 +19,9 @@ The first occurrence of `a` splits a list uniquely as `x ++ a :: z` with `a ∉ 
 (`List.append_cons_inj_of_notMem_of_notMem`). So the lists `g x` can be read off from their
 concatenation when each of them is followed by an entry `a` that none of them contains
 (`List.eq_of_flatMap_append_singleton_eq`).
+
+A list with entries `a` and `b` only that starts with `a` and contains `b` later has an `a` followed
+immediately by a `b` (`List.exists_cons_eq_append_cons_cons_of_mem`).
 -/
 
 public section
@@ -85,5 +88,15 @@ theorem eq_of_flatMap_append_singleton_eq {β : Type*} {g : β → List α} {a :
         (append_cons_inj_of_notMem_of_notMem (ha x (by simp)) (ha y (by simp))).1 h
       rw [hg x mem_cons_self y mem_cons_self h₁, ih (fun z hz ↦ ha z (by grind))
         (fun z hz w hw ↦ hg z (mem_cons_of_mem _ hz) w (mem_cons_of_mem _ hw)) h₂]
+
+/-- If all entries of `l` are `a` or `b`, and `b` is one of them, then `a :: l` has an entry `a`
+followed immediately by an entry `b`. -/
+theorem exists_cons_eq_append_cons_cons_of_mem {a b : α} {l : List α}
+    (hl : ∀ x ∈ l, x = a ∨ x = b) (hb : b ∈ l) : ∃ u v, a :: l = u ++ a :: b :: v := by
+  obtain ⟨u, v, rfl, hu⟩ := eq_append_cons_of_mem hb
+  have h : u = replicate u.length a := eq_replicate_of_mem fun x hx ↦
+    (hl x (mem_append_left _ hx)).resolve_right fun h ↦ hu (h ▸ hx)
+  refine ⟨u, v, ?_⟩
+  rw [h, ← cons_append, ← replicate_succ, replicate_succ', append_assoc, singleton_append]
 
 end List

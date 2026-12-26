@@ -50,6 +50,8 @@ carries that description over to the weight spaces defined by `π`.
 * `TauCeti.DiagonalizableGroup.mem_weightSpace_dual_iff`: when `X` is a group, a functional has
   weight `x` in the dual if and only if it vanishes on the weight spaces of all weights other
   than `x⁻¹`.
+* `Module.Basis.dualBasis_mem_diagonalizableGroupWeightSpace`: the dual of a basis of weight
+  vectors consists of weight vectors, with the inverse weights.
 * `TauCeti.DiagonalizableGroup.convolutionAction_convPrecomp_monoidCoeff_dual`: when `X`
   is a group, the projection of the dual onto its `x`-weight space is the transpose of the
   projection of `V` onto its `x⁻¹`-weight space.
@@ -231,6 +233,17 @@ theorem mem_weightSpace_dual_iff {x : X} {φ : Module.Dual R V} :
   simp_rw [weightSpace_eq_comoduleWeightSpace]
   rw [Comodule.corestrict_dual]
   exact Comodule.mem_weightSpace_dual_iff
+
+/-- **The dual of a basis of weight vectors is a basis of weight vectors**, with the inverse
+weights. -/
+theorem _root_.Module.Basis.dualBasis_mem_diagonalizableGroupWeightSpace {ι : Type*} [Finite ι]
+    [DecidableEq ι] (b : Module.Basis ι R V) {wt : ι → X}
+    (hb : ∀ i, b i ∈ weightSpace V π.toCoalgHom (wt i)) (i : ι) :
+    b.dualBasis i ∈ weightSpace (Module.Dual R V) π.toCoalgHom (wt i)⁻¹ := by
+  let _ : Comodule R (MonoidAlgebra R X) V := Comodule.Corestrict π.toCoalgHom
+  simp_rw [weightSpace_eq_comoduleWeightSpace] at hb ⊢
+  rw [Comodule.corestrict_dual]
+  exact b.dualBasis_mem_comoduleWeightSpace wt hb i
 
 variable (V) in
 /-- **Weight projections of the dual are transposes.** For a finite projective comodule `V` over a

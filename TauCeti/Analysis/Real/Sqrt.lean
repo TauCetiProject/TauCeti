@@ -175,7 +175,8 @@ original number; this builds unit parameters from positive reals.
   `c √u → 0⁺` as `u → 0⁺`.
 * `Real.tendsto_div_mul_add_sqrt_sq_add_atTop`: for `β ≠ -1`,
   `α / (β y + √(y² + c)) → 0` as `y → +∞`.
-* `Real.tendsto_sqrt_mul_sqrt_add_one_sub_sqrt`: `√x (√(x + 1) - √x) → 1/2` as `x → ∞`.
+* `Real.tendsto_sqrt_mul_sqrt_add_one_sub_sqrt`, `Real.tendsto_sqrt_add_one_sub_sqrt`:
+  `√x (√(x + 1) - √x) → 1/2` and `√(x + 1) - √x → 0` as `x → ∞`.
 * `Real.sq_sqrt_sub_sqrt`: `(√a - √b)² = a + b - 2√(ab)` for `0 ≤ a` and `0 ≤ b`.
 * `Real.sqrt_bounds_of_abs_sub_le`: `√y / r ≤ √x ≤ r √y` when `|x - y| ≤ (1 - r⁻²) y`
   and `1 ≤ r`.
@@ -973,6 +974,18 @@ theorem tendsto_sqrt_mul_sqrt_add_one_sub_sqrt :
   rw [hq, div_add_one ha.ne', inv_div, eq_comm, eq_div_iff (by positivity)]
   linear_combination √x * (sq_sqrt (by positivity : 0 ≤ x + 1) - sq_sqrt hx.le)
 
+/-- The forward difference of the square root tends to zero: `√(x + 1) - √x → 0` as `x → ∞`. -/
+theorem tendsto_sqrt_add_one_sub_sqrt :
+    Tendsto (fun x : ℝ => √(x + 1) - √x) atTop (𝓝 0) := by
+  have h := tendsto_sqrt_mul_sqrt_add_one_sub_sqrt.mul
+    (tendsto_inv_atTop_zero.comp tendsto_sqrt_atTop)
+  rw [mul_zero] at h
+  refine h.congr' ?_
+  filter_upwards [eventually_gt_atTop 0] with x hx
+  have := (sqrt_pos.2 hx).ne'
+  rw [Function.comp_apply]
+  field_simp
+
 /-- An eventually nonnegative real function tends to `0` exactly when its square root does. -/
 theorem tendsto_sqrt_nhds_zero_iff {α : Type*} {l : Filter α} {f : α → ℝ}
     (hf : ∀ᶠ x in l, 0 ≤ f x) :
@@ -1264,6 +1277,31 @@ theorem sq_sqrtUnit {Q : ℝ} (hQ : 0 < Q) : (sqrtUnit hQ : ℝ) ^ 2 = Q :=
 theorem sqrtUnit_sq {q : ℝˣ} (hq : 0 < (q : ℝ)) :
     sqrtUnit (sq_pos_of_pos hq) = q :=
   Units.ext ((val_sqrtUnit _).trans (Real.sqrt_sq hq.le))
+
+/-- For a nonzero weight, the weighted modulus of two numbers is positive if their unweighted
+modulus is. -/
+theorem sqrt_weighted_pos {a p q : ℝ} (ha : a ≠ 0) (h : 0 < √(p ^ 2 + q ^ 2)) :
+    0 < √(a ^ 2 * p ^ 2 + q ^ 2 / a ^ 2) := by
+  refine Real.sqrt_pos.mpr ?_
+  rcases eq_or_ne p 0 with rfl | hp
+  · have hq : 0 < q ^ 2 := by simpa using h
+    positivity
+  · positivity
+
+/-- Each of two numbers is at most their weighted modulus, up to the weight. -/
+theorem abs_le_sqrt_weighted {a : ℝ} (ha : 0 < a) (p q : ℝ) :
+    |p| ≤ √(a ^ 2 * p ^ 2 + q ^ 2 / a ^ 2) / a ∧ |q| ≤ a * √(a ^ 2 * p ^ 2 + q ^ 2 / a ^ 2) := by
+  constructor
+  · rw [le_div_iff₀' ha]
+    have h : (a * p) ^ 2 ≤ a ^ 2 * p ^ 2 + q ^ 2 / a ^ 2 := by
+      rw [mul_pow]
+      exact le_add_of_nonneg_right (by positivity)
+    simpa only [abs_mul, abs_of_pos ha] using Real.abs_le_sqrt h
+  · rw [← div_le_iff₀' ha]
+    have h : (q / a) ^ 2 ≤ a ^ 2 * p ^ 2 + q ^ 2 / a ^ 2 := by
+      rw [div_pow]
+      exact le_add_of_nonneg_left (by positivity)
+    simpa only [abs_div, abs_of_pos ha] using Real.abs_le_sqrt h
 
 end Real
 

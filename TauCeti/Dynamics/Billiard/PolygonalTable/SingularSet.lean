@@ -35,7 +35,9 @@ of its trajectory is a vertex.
 
 * `TauCeti.PolygonalTable.mk_notMem_singularSet_iff`: an inward state is regular exactly when it
   and its reversal are forward regular (`TauCeti.PolygonalTable.IsForwardRegular`), so its
-  trajectory is defined for all times `t ≥ 0` in both directions.
+  trajectory is defined for all times `t ≥ 0` in both directions. In terms of the inward
+  representative of a state of the phase space, this is
+  `TauCeti.PolygonalTable.notMem_singularSet_iff`.
 * `TauCeti.PolygonalTable.measurableSet_singularSet`: the singular set is Borel.
 * `TauCeti.PolygonalTable.liouville_singularSet_eq_zero`: **the singular set is `μ_P`-null.** A
   state with interior position whose trajectory reaches a vertex lies on the line in its own
@@ -165,6 +167,15 @@ theorem mk_notMem_singularSet_iff {p : T.carrier × Circle} (hp : T.PointsInward
       T.IsForwardRegular (T.inwardFlip ((p.1 : ℂ), p.2)) := by
   rw [mk_notMem_singularSet_iff', PointsInward.inwardRep_eq (q := ((p.1 : ℂ), p.2)) hp,
     inwardFlip_def]
+
+/-- **A state is regular exactly when its inward representative and the reversal of it are forward
+regular.** -/
+theorem notMem_singularSet_iff {z : T.PhaseSpace} :
+    z ∉ T.singularSet ↔ T.IsForwardRegular z.inwardRep ∧
+      T.IsForwardRegular (T.inwardFlip z.inwardRep) := by
+  induction z using PhaseSpace.ind with | h p
+  rw [mk_notMem_singularSet_iff', ← PhaseSpace.inwardRep_flip, PhaseSpace.flip_mk,
+    PhaseSpace.inwardRep_mk, PhaseSpace.inwardRep_mk]
 
 /-- **The complement of the singular set is invariant under trajectories.** If an inward state
 represents a state outside the singular set, then so do all states of its trajectory at times

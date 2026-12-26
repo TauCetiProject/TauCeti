@@ -42,8 +42,13 @@ This file proves the following facts about submodules and localized modules:
   (`Submodule.FG.exists_smul_mem_span_range_basis`).
 * `Submodule.span_eq_top_iff_forall_exists_smul_mem`: over the localization of `R` at `S`, an
   `R`-submodule spans exactly when every vector has a multiple by an element of `S` in it.
+* `Submodule.span_comap_eq_top_of_isLocalization`: the preimage of a spanning submodule along a
+  linear map over the localization also spans.
 * `Submodule.span_inf_restrictScalars_of_isLocalization`: over a localization `F` of `R`, taking
   `F`-spans of `R`-submodules commutes with intersecting with an `F`-submodule.
+* `Submodule.localized'_comap_of_commutes`: localization commutes with preimages in a
+  commuting square of linear maps. The case of a submodule inclusion is
+  `Submodule.localized'_comap_subtype`.
 * `Submodule.localized'_fg_iff`: the localization of a submodule `N` is finitely generated exactly
   when it is the localization of a finitely generated submodule of `N`.
 * `IsLocalizedModule.finite_iff_exists_fg_isTorsion'_quotient`: a localization of `M` at `S` is
@@ -132,6 +137,17 @@ theorem span_eq_top_iff_forall_exists_smul_mem :
     exact ⟨r, hr, hx x (mem_span_singleton_self x)⟩
   · obtain ⟨r, hr, hx⟩ := h x
     exact (IsLocalization.smul_mem_iff (s := (⟨r, hr⟩ : S))).mp (subset_span hx)
+
+/-- Over a localization `F` of `R`, the preimage along an `F`-linear map of an `R`-submodule
+spanning its ambient `F`-module also spans. -/
+theorem span_comap_eq_top_of_isLocalization {D : Type*} [AddCommMonoid D]
+    [Module F D] [Module R D] [IsScalarTower R F D]
+    (S : Submonoid R) [IsLocalization S F] (f : D →ₗ[F] E) (hM : span F (M : Set E) = ⊤) :
+    span F (M.comap (f.restrictScalars R) : Set D) = ⊤ := by
+  refine (span_eq_top_iff_forall_exists_smul_mem S).mpr fun x ↦ ?_
+  obtain ⟨r, hr, hx⟩ := (span_eq_top_iff_forall_exists_smul_mem S).mp hM (f x)
+  exact ⟨r, hr, by simpa only [mem_comap, LinearMap.restrictScalars_apply,
+    LinearMap.map_smul_of_tower] using hx⟩
 
 /-- **Clearing denominators against a basis.** If `F` is the localization of `R` at `S` and `b` is
 an `F`-basis of `E`, a single element of `S` carries a finitely generated `R`-submodule `N` into the
@@ -283,6 +299,35 @@ theorem map_mem_localized'_iff (N : Submodule R M) (p : Submonoid R)
     [IsLocalization p S] (f : M →ₗ[R] M') [IsLocalizedModule p f] (m : M) :
     f m ∈ N.localized' S p f ↔ ∃ t : p, (t : R) • m ∈ N := by
   rw [← IsLocalizedModule.mk'_one p f m, mk'_mem_localized'_iff S]
+
+section Comap
+
+variable {R : Type*} (A : Type*) [CommSemiring R] [CommSemiring A] [Algebra R A]
+  {M M' N N' : Type*} [AddCommMonoid M] [AddCommMonoid M'] [AddCommMonoid N]
+  [AddCommMonoid N'] [Module R M] [Module R M'] [Module R N] [Module R N']
+  [Module A M'] [Module A N'] [IsScalarTower R A M'] [IsScalarTower R A N']
+  (S : Submonoid R) [IsLocalization S A]
+  (f : M →ₗ[R] M') [IsLocalizedModule S f] (g : N →ₗ[R] N') [IsLocalizedModule S g]
+
+/-- Pulling a submodule back along a linear map commutes with localization, for any
+commuting square whose vertical arrows are localization maps. -/
+theorem localized'_comap_of_commutes (u : M →ₗ[R] N) (v : M' →ₗ[A] N')
+    (h : ∀ x, v (f x) = g (u x)) (Q : Submodule R N) :
+    (Q.comap u).localized' A S f = (Q.localized' A S g).comap v := by
+  ext x
+  obtain ⟨⟨m, s⟩, rfl⟩ := IsLocalizedModule.mk'_surjective S f x
+  rw [Function.uncurry_apply_pair, IsLocalizedModule.mk'_mem_iff,
+    IsLocalizedModule.mk'_mem_iff, mem_comap, h, map_mem_localized'_iff, map_mem_localized'_iff]
+  simp only [mem_comap, map_smul]
+
+/-- Localizing the intersection inside `P` gives the intersection of the localized
+submodules inside the localization of `P`. -/
+theorem localized'_comap_subtype (P Q : Submodule R M) :
+    (Q.comap P.subtype).localized' A S (P.toLocalized' A S f) =
+      (Q.localized' A S f).comap (P.localized' A S f).subtype :=
+  localized'_comap_of_commutes A S _ f _ _ (fun _ ↦ rfl) Q
+
+end Comap
 
 /-- Localization commutes with the colon ideal of a submodule by a single element. -/
 theorem map_colon_singleton_localized' (N : Submodule R M) (p : Submonoid R)
