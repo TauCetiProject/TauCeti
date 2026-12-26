@@ -23,19 +23,20 @@ are free over `O`, then `M_θ` is a `Γ`-stable lattice in `V_χ`, so the residu
 `V_χ` is the semisimplification of `κ ⊗[O] M_θ`, where `κ` is the residue field of `PadicAlgCl ℓ`.
 This holds also when `ℓ` divides the order of `A`.
 
-Consequently, characters with the same reduction have eigenspaces with isomorphic residual
-representations. In particular, multiplying `χ` by a character of `ℓ`-power order does not change
-the residual representation of the eigenspace.
+Consequently, if `θ` and `θ₂` have the same reduction and `M_θ` and `M_θ₂` are both free over `O`,
+then the corresponding eigenspaces have isomorphic residual representations. In particular, this
+applies to `θ * ψ` and `θ` when `ψ` has `ℓ`-power order.
 
 ## Main results
 
 * `TauCeti.ContinuousRep.nonempty_iso_residual_baseChangeCharEigenspace`: the residual
-  representation of `V_χ` is the semisimplification of `κ ⊗[O] M_θ`.
+  representation of `V_χ` is the semisimplification of `κ ⊗[O] M_θ` when `M_θ` is free over `O`.
 * `TauCeti.ContinuousRep.nonempty_iso_residual_baseChangeCharEigenspace_of_residue_eq`:
-  characters with the same reduction have eigenspaces with isomorphic residual representations.
+  characters with the same reduction have eigenspaces with isomorphic residual representations when
+  both modules of coinvariants are free over `O`.
 * `TauCeti.ContinuousRep.nonempty_iso_residual_baseChangeCharEigenspace_mul_of_pow_eq_one`:
   twisting the character by a character of `ℓ`-power order does not change the residual
-  representation of the eigenspace.
+  representation of the eigenspace when both modules of coinvariants are free over `O`.
 
 ## References
 

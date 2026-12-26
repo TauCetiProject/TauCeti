@@ -189,15 +189,6 @@ theorem span_range_mk : Submodule.span O (Set.range (mk δ θ)) = ⊤ := by
     refine Submodule.smul_mem _ c (Submodule.subset_span ⟨δ.asModuleEquiv x, ?_⟩)
     rw [mk_eq_tmul, LinearEquiv.symm_apply_apply]
 
-/-- The images of a family spanning `M` over `R` span the `θ`-coinvariants over `O`. -/
-theorem span_image_mk {s : Set M} (hs : Submodule.span R s = ⊤) :
-    Submodule.span O (mk δ θ '' s) = ⊤ := by
-  rw [eq_top_iff, ← span_range_mk, Submodule.span_le]
-  rintro _ ⟨m, rfl⟩
-  refine Submodule.span_le_restrictScalars R O _ ?_
-  rw [← Submodule.map_span]
-  exact Submodule.mem_map_of_mem (hs ▸ Submodule.mem_top)
-
 variable {δ θ}
 
 /-- Two `O`-linear maps out of the `θ`-coinvariants that agree on the image of `M` are equal. -/
@@ -617,22 +608,30 @@ theorem natCard_smul_baseChangeCharCoinvariantsRepEquivCharEigenspaceRep_tmul_mk
     charEigenspaceRepEquivCharCoinvariantsRep, Equiv.mk_symm, Equiv.mk_apply,
     natCard_smul_charEigenspaceEquivCharCoinvariants_symm_mk]
 
-/-- The inverse of `Representation.baseChangeCharCoinvariantsRepEquivCharEigenspaceRep` sends a pure
-tensor `c ⊗ m` of the `χ`-eigensubmodule to `c ⊗ mk m`. -/
+/-- The inverse of `Representation.baseChangeCharCoinvariantsRepEquivCharEigenspaceRep` is the
+restriction to the `χ`-eigensubmodule of the `O`-linear map `O ⊗[R] M → O ⊗[S] M_θ`,
+`c ⊗ m ↦ c ⊗ mk m`. -/
 @[simp]
-theorem baseChangeCharCoinvariantsRepEquivCharEigenspaceRep_symm_apply_tmul
-    (hA : IsUnit (Nat.card A : O)) (c : O) (m : M)
-    (hm : c ⊗ₜ[R] m ∈ (δ.baseChange O).charEigenspace χ) :
-    (baseChangeCharCoinvariantsRepEquivCharEigenspaceRep δ χ ρ hρδ θ h hA).symm ⟨c ⊗ₜ m, hm⟩ =
-      c ⊗ₜ mk δ θ m := by
-  have h₁ : charEigenspaceRepEquivCharCoinvariantsRep δ χ ρ hρδ hA ⟨c ⊗ₜ m, hm⟩ =
-      c • mk δ _ m := by
-    simp
-  have h₂ : baseChangeCharCoinvariantsRepEquivCharEigenspaceRep δ χ ρ hρδ θ h hA (c ⊗ₜ mk δ θ m) =
-      ⟨c ⊗ₜ m, hm⟩ := by
-    rw [baseChangeCharCoinvariantsRepEquivCharEigenspaceRep, Equiv.trans_apply,
-      charCoinvariantsBaseChangeEquiv_tmul_mk, ← h₁, Equiv.symm_apply_apply]
-  rw [← h₂, Equiv.symm_apply_apply]
+theorem baseChangeCharCoinvariantsRepEquivCharEigenspaceRep_symm_apply
+    (hA : IsUnit (Nat.card A : O)) (v : (δ.baseChange O).charEigenspace χ) :
+    (baseChangeCharCoinvariantsRepEquivCharEigenspaceRep δ χ ρ hρδ θ h hA).symm v =
+      ((TensorProduct.mk S O _ 1).restrictScalars R ∘ₗ mk δ θ).liftBaseChange O
+        (v : O ⊗[R] M) := by
+  have hχ (a : A) : algebraMap S O (θ a) = (Units.coeHom O).comp χ a := by
+    rw [h, MonoidHom.comp_apply, Units.coeHom_apply]
+  have h₁ (w : O ⊗[R] M) : charCoinvariantsBaseChangeEquiv ρ δ hρδ θ ((Units.coeHom O).comp χ) hχ
+      (((TensorProduct.mk S O _ 1).restrictScalars R ∘ₗ mk δ θ).liftBaseChange O w) =
+      (mk δ ((Units.coeHom O).comp χ)).liftBaseChange O w := by
+    induction w using TensorProduct.inductionOn with
+    | add v w hv hw => simp only [map_add, hv, hw]
+    | tmul c m => simp
+  have h₂ : baseChangeCharCoinvariantsRepEquivCharEigenspaceRep δ χ ρ hρδ θ h hA
+      (((TensorProduct.mk S O _ 1).restrictScalars R ∘ₗ mk δ θ).liftBaseChange O
+        (v : O ⊗[R] M)) = v := by
+    rw [baseChangeCharCoinvariantsRepEquivCharEigenspaceRep, Equiv.trans_apply, h₁,
+      ← charEigenspaceRepEquivCharCoinvariantsRep_apply δ χ ρ hρδ hA, Equiv.symm_apply_apply]
+  simpa only [Equiv.symm_apply_apply] using
+    (congrArg (baseChangeCharCoinvariantsRepEquivCharEigenspaceRep δ χ ρ hρδ θ h hA).symm h₂).symm
 
 end Rational
 
