@@ -100,7 +100,7 @@ theorem shift_eq_iff (j : ι) {s : ℂ} (h₀ : 0 ≤ s.re) (h₁ : s.re < 1) :
     (D.shift_eq_iff (s := 0) j (by simp) (by simp)).symm
 
 /-- A coordinate unit vector transported back to `V` is a monodromy eigenvector. -/
-theorem monodromy_eigenbasis_symm_single (j : ι) :
+theorem monodromy_eigenbasis_symm_single [DecidableEq ι] (j : ι) :
     D.monodromy (D.eigenbasis.symm (Pi.single j 1)) =
       Complex.exp (2 * Real.pi * Complex.I * D.shift j) •
         D.eigenbasis.symm (Pi.single j 1) := by

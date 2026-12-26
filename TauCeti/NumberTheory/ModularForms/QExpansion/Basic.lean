@@ -709,7 +709,6 @@ theorem hasDerivAt_cuspFunction_of_mem_slitPlane {h : ℝ} {F : ℍ → ℂ} {q 
 
 
 
-
 end UpperHalfPlane
 
 end TauCeti
