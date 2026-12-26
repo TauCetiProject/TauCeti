@@ -36,9 +36,10 @@ metric. In particular, the first-coordinate function has nonzero gradient, whose
 gives the inward unit normal of a linear boundary chart. These nonvanishing results are ported
 from Riccardo Brasca's original `ForTauCeti` formalization.
 
-The standard metric is analytic (`IsContMDiffRiemannianBundle.vectorSpace`), so the manifold
-results on gradient flows apply to it, and a classical solution of `γ' = -∇ f (γ)` on an open
-interval around `0` is the maximal integral curve of `-grad f` there
+The standard metric is analytic (`IsContMDiffRiemannianBundle.vectorSpace`). On a finite-dimensional
+real inner product space, suppose `γ` solves `γ' = -∇ f (γ)` on an open interval around `0`.
+If `f` is `C²` at every point of `γ` on that interval, then `γ` agrees there with the maximal
+integral curve of `-grad f` through `γ 0`
 (`TauCeti.Manifold.eqOn_maximalIntegralCurve_neg_mgradient_of_hasDerivAt`).
 -/
 

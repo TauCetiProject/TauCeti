@@ -22,11 +22,15 @@ as time followed by initial point.  The domain and value are adapters for
 domain-aware group law records both the value equation and the condition that the composite time
 remains in the interval of existence.
 
-The comparison of trajectories and the group law apply on Hausdorff C¹ manifolds with or without
-boundary. On boundaryless manifolds modelled on a complete normed space, smooth dependence gives
-joint openness of the domain and joint smoothness of the flow, so flowing a `C^n`
-family of points for a `C^n` family of times is again `C^n`.  At time zero, the derivative of the
-flow is the field in the time direction and the identity in the space directions, so flowing for a
+On a Hausdorff `C¹` manifold with or without boundary, a prescribed global integral curve agrees
+with the maximal flow through its initial point if the field is `C¹` at each point of that curve
+(`IsMIntegralCurve.flowOf_eq`). The group law assumes a globally `C¹` field.
+
+On a boundaryless Hausdorff manifold with complete model space, a globally `C¹` field has open
+flow domain. For `n ≥ 1`, a `C^n` field on a `C^n` manifold has a jointly `C^n` flow on that
+domain. Thus flowing a `C^n` family of points for a `C^n` family of times in the domain gives a
+`C^n` family. At time zero, the derivative of the flow is the field in the time direction and
+the identity in the space directions, so flowing for a
 time `τ` vanishing at `x` has derivative `w ↦ w + dτ_x(w) • v x` at `x`.  Along a trajectory, a
 function changes at the rate of its derivative in the direction of the vector field.  The escape
 theorem says that a maximal trajectory approaching a finite right endpoint eventually leaves every
@@ -47,8 +51,8 @@ compact set.
 * `TauCeti.hasDerivAt_comp_flowOf`: the time derivative of a function along a trajectory.
 * `TauCeti.lt_apply_flowOf_of_le_apply`, `TauCeti.apply_flowOf_lt_of_apply_le`: a trajectory
   crosses a level transverse to the field only in the direction of the field.
-* `TauCeti.flowOf_add`: the domain-aware group law, and `TauCeti.mem_flowDomain_flowOf_iff`, the
-  times of the flow through a point of a trajectory.
+* `TauCeti.flowOf_add` and `TauCeti.mem_flowDomain_flowOf_iff`: for a globally `C¹` field, the
+  domain-aware group law and the times of the flow through a point of a trajectory.
 * `TauCeti.mem_flowDomain_flowOf_and_flowOf_eq_add`: splitting a trajectory at an intermediate
   time. More generally, one can restart at any time in the flow domain.
 * `TauCeti.flowOf_neg_flowOf`: flowing backwards undoes flowing forwards.
@@ -60,8 +64,9 @@ compact set.
   period `T₀` are the positive multiples of `T₀`.
 * `TauCeti.flowOf_ne_flowOf_of_lt`: a trajectory that does not return to its base point on
   `(0, T₀)` has no self-intersections on `(0, T₀]`.
-* `TauCeti.isOpen_flowDomain`: openness of the domain for complete model spaces.
-* `TauCeti.contMDiffOn_flowOf`: joint regularity of the flow for complete model spaces.
+* `TauCeti.isOpen_flowDomain`: a `C¹` field on a boundaryless Banach manifold has open flow domain.
+* `TauCeti.contMDiffOn_flowOf`: in this setting, joint `C^n` regularity on the domain for a `C^n`
+  field and atlas, `n ≥ 1`.
 * `TauCeti.contMDiffAt_flowOf_comp`: flowing `C^n` families of points for `C^n` families of times.
 * `TauCeti.mdifferentiableAt_flowOf_prod`, `TauCeti.mdifferentiableAt_flowOf_apply`: joint
   differentiability of the maximal flow and differentiability of its time-`t` maps.
@@ -563,8 +568,8 @@ section CompleteModel
 
 variable [T2Space M] [BoundarylessManifold I M] [CompleteSpace E]
 
-/-- On a complete normed model space, the domain of the maximal flow is jointly open in time
-and initial point. -/
+/-- On a boundaryless Banach manifold the maximal flow of a `C¹` field has domain jointly open
+in time and initial point. -/
 theorem isOpen_flowDomain [IsManifold I 1 M]
     {v : (x : M) → TangentSpace I x}
     (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) :
@@ -572,8 +577,8 @@ theorem isOpen_flowDomain [IsManifold I 1 M]
   simpa only [flowDomain] using
     (isOpen_maximalIntegralCurveFlowDomain hv).preimage continuous_swap
 
-/-- On a complete normed model space, a `C^n` vector field has a jointly `C^n` maximal flow on
-its domain. -/
+/-- On a boundaryless `C^n` Banach manifold with `n ≥ 1`, a `C^n` vector field has a jointly
+`C^n` maximal flow on its domain. -/
 theorem contMDiffOn_flowOf {n : ℕ∞} (hn : 1 ≤ n)
     [IsManifold I 1 M] [IsManifold I n M] {v : (x : M) → TangentSpace I x}
     (hv : CMDiff n (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) :

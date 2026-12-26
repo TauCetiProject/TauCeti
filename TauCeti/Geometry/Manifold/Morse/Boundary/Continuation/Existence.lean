@@ -332,14 +332,16 @@ private theorem exists_timeDependentFlowOf_windowField_eq_flow_left
     continuous_const.sub
       ((contDiff_windowStep _ 0).continuous.comp (continuous_intervalBaseOrbit C))
   -- Below the level `3` the field is the rescaling `(1 - h_0) • X₀`.
-  exact ⟨_, timeDependentFlowOf_eq_of_eq_smul (contMDiff_continuationSpaceField_windowField hVs)
-    (φ := fun t x ↦ hX₀.flow t x) hX₀.isMIntegralCurve_flow (fun x ↦ Flow.map_zero_apply _ x)
+  have h (x : M) := timeDependentFlowOf_eq_of_eq_smul
+    (contMDiff_continuationSpaceField_windowField hVs) (hX₀.isMIntegralCurve_flow x)
     (A := fun u ↦ ∫ w in (0 : ℝ)..u, 1 - windowStep (2 * k + 6) 0 (intervalBaseOrbit C w))
     (a := a - 1) (b := b₀) (fun u _ ↦ (hcont.integral_hasStrictDerivAt 0 u).hasDerivAt)
-    (fun u hu ↦ funext fun x ↦ by
-      rw [continuationSpaceField_apply, Pi.smul_apply, windowField_fst_of_lt _
+    (fun u hu ↦ by
+      rw [continuationSpaceField_apply, windowField_fst_of_lt _
         (by have := (mul_intervalBaseOrbit_mem_Ioo hC hL hu).2; linarith)])
-    ⟨by linarith, has.trans_lt hs⟩ ⟨by linarith, hs⟩⟩
+    ⟨by linarith, has.trans_lt hs⟩ ⟨by linarith, hs⟩
+  simp only [Flow.map_zero_apply] at h
+  exact ⟨_, h⟩
 
 /-- **Across the window of `X₁`**, above the level `2 k + 2` of the slab cut at the scale
 `L = 2 k + 6`, the time-dependent flow of the windowed field is a time map of the flow of `X₁`. -/
@@ -354,14 +356,16 @@ private theorem exists_timeDependentFlowOf_windowField_eq_flow_right
   have hcont : Continuous fun w ↦ windowStep (2 * k + 6) (k + 1) (intervalBaseOrbit C w) :=
     (contDiff_windowStep _ _).continuous.comp (continuous_intervalBaseOrbit C)
   -- Above the level `2 k + 2` the field is the rescaling `h_(k+1) • X₁`.
-  exact ⟨_, timeDependentFlowOf_eq_of_eq_smul (contMDiff_continuationSpaceField_windowField hVs)
-    (φ := fun t x ↦ hX₁.flow t x) hX₁.isMIntegralCurve_flow (fun x ↦ Flow.map_zero_apply _ x)
+  have h (x : M) := timeDependentFlowOf_eq_of_eq_smul
+    (contMDiff_continuationSpaceField_windowField hVs) (hX₁.isMIntegralCurve_flow x)
     (A := fun u ↦ ∫ w in (0 : ℝ)..u, windowStep (2 * k + 6) (k + 1) (intervalBaseOrbit C w))
     (a := a₁) (b := b + 1) (fun u _ ↦ (hcont.integral_hasStrictDerivAt 0 u).hasDerivAt)
-    (fun u hu ↦ funext fun x ↦ by
-      rw [continuationSpaceField_apply, Pi.smul_apply, windowField_fst_of_gt _
+    (fun u hu ↦ by
+      rw [continuationSpaceField_apply, windowField_fst_of_gt _
         (by have := (mul_intervalBaseOrbit_mem_Ioo hC hL hu).1; linarith)])
-    ⟨hs, hsb.trans_lt (by linarith)⟩ ⟨hs.trans_le hsb, by linarith⟩⟩
+    ⟨hs, hsb.trans_lt (by linarith)⟩ ⟨hs.trans_le hsb, by linarith⟩
+  simp only [Flow.map_zero_apply] at h
+  exact ⟨_, h⟩
 
 /-- **Across the windows of the fields `G i`**, from the gap `0` to the gap `k`, the
 time-dependent flow of the windowed field is the ordered flow of the `G i` for the times `τ i`.

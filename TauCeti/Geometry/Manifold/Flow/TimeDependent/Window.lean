@@ -11,18 +11,16 @@ public import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
 /-!
 # Time-dependent flows across windows of rescaled autonomous fields
 
-Let `Y` be a `C¹` time-dependent vector field on a manifold `M`. Suppose that on an open interval
-of times `(a, b)` it is a time-dependent multiple of an autonomous field `G`,
-`Y u = ρ u • G` for `u ∈ (a, b)`, and let `A` be an antiderivative of `ρ` there. Then between two
-times `s` and `t` of the interval, the time-dependent flow of `Y` is the flow of `G` for the time
-`A t - A s` (`TauCeti.timeDependentFlowOf_eq_of_eq_smul`): the curve `u ↦ φ (A u - A s) x` of the
-flow `φ` of `G` has velocity `A' u • G = Y u` there. The flow `φ` only has to consist of
-integral curves of `G` starting at the identity, so this applies both to `TauCeti.flowOf` of a
-complete field and to the flow of an adapted pseudo-gradient.
+Let `Y` be a jointly `C¹` time-dependent vector field on a Hausdorff manifold `M` and `γ` an
+integral curve of an autonomous field `G`. On an open time interval `(a, b)` let `A` be an
+antiderivative of `ρ`. For `s, t ∈ (a, b)`, the time-dependent flow of `Y` from `s` to `t` sends
+`γ 0` to `γ (A t - A s)` if `Y u` agrees with `ρ u • G` at `γ (A u - A s)` throughout this
+interval (`TauCeti.timeDependentFlowOf_eq_of_eq_smul`). Indeed, `u ↦ γ (A u - A s)` solves
+the time-dependent equation. No solution through any other point is needed.
 
-Running through finitely many such windows one after the other composes the flows. If the
-consecutive windows carry the fields `G (k - 1), …, G 0`, in this order of time, the
-time-dependent flow from the start of the first window to the end of the last one is the ordered
+Now assume `Y` has complete suspension and on each of finitely many consecutive windows it is
+a time-dependent multiple of a complete `C¹` field everywhere on `M`. If the windows carry the
+fields `G (k - 1), …, G 0` in this order, the flow across all the windows is the ordered
 flow `ψ^(G 0)_(τ 0) ∘ ⋯ ∘ ψ^(G (k-1))_(τ (k-1))` (`TauCeti.orderedFlowOf`), where `τ i` is the
 increase of the antiderivative across the window of `G i`
 (`TauCeti.timeDependentFlowOf_eq_orderedFlowOf`). This is how a time-dependent field realizes a
@@ -30,10 +28,10 @@ prescribed ordered flow, for instance inside the slab of a continuation field.
 
 ## Main results
 
-* `TauCeti.timeDependentFlowOf_eq_of_eq_smul`: across a window where `Y u = ρ u • G`, the
-  time-dependent flow is the flow of `G` for the time `A t - A s`, `A' = ρ`.
-* `TauCeti.timeDependentFlowOf_eq_orderedFlowOf`: across consecutive windows of the fields `G i`,
-  the time-dependent flow is their ordered flow.
+* `TauCeti.timeDependentFlowOf_eq_of_eq_smul`: rescaling an integral curve of `G` by the
+  antiderivative gives a trajectory of `Y` when the fields agree after rescaling along the curve.
+* `TauCeti.timeDependentFlowOf_eq_orderedFlowOf`: with complete suspension, across consecutive
+  windows of complete `C¹` fields `G i`, the time-dependent flow is their ordered flow.
 -/
 
 public section
@@ -51,26 +49,26 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
     fun p : ℝ × M ↦ (⟨p.2, Y p.1 p.2⟩ : TangentBundle I M))
 include hY
 
-/-- **The time-dependent flow across a window of a rescaled field.** If the `C¹` time-dependent
-field `Y` is `ρ u • G` at the times `u` of an open interval `(a, b)`, on which `A' = ρ`, then for
-times `s` and `t` of the interval the time-dependent flow from `s` to `t` is `φ (A t - A s)`, for
-any family `φ` of integral curves of `G` with `φ 0 = id`, such as the flow of `G`. -/
-theorem timeDependentFlowOf_eq_of_eq_smul {G : (x : M) → TangentSpace I x} {φ : ℝ → M → M}
-    (hφ : ∀ x, IsMIntegralCurve (fun t ↦ φ t x) G) (hφ0 : ∀ x, φ 0 x = x) {A ρ : ℝ → ℝ}
-    {a b s t : ℝ} (hA : ∀ u ∈ Ioo a b, HasDerivAt A (ρ u) u)
-    (hYG : ∀ u ∈ Ioo a b, Y u = ρ u • G) (hs : s ∈ Ioo a b) (ht : t ∈ Ioo a b) (x : M) :
-    timeDependentFlowOf Y s t x = φ (A t - A s) x := by
-  -- The curve `u ↦ φ (A u - A s) x` runs along `G` at the speed `A' = ρ`, so it solves `Y`.
-  have hγ (u : ℝ) (hu : u ∈ Ioo a b) : HasMFDerivAt 𝓘(ℝ, ℝ) I (fun u ↦ φ (A u - A s) x) u
-      ((1 : ℝ →L[ℝ] ℝ).smulRight (Y u (φ (A u - A s) x))) := by
-    have hcomp := (hφ x (A u - A s)).comp u ((hA u hu).sub_const (A s)).hasFDerivAt.hasMFDerivAt
-    have heq : (1 : ℝ →L[ℝ] ℝ).smulRight (Y u (φ (A u - A s) x)) =
-        (1 : ℝ →L[ℝ] ℝ).smulRight (G (φ (A u - A s) x)) ∘L .toSpanSingleton ℝ (ρ u) := by
+/-- **The time-dependent flow across a window of a rescaled field.** Let `γ` be an integral
+curve of `G` and let `A' = ρ` on `(a, b)`, with `s, t ∈ (a, b)`. Suppose `Y` is jointly `C¹`
+and `Y u` agrees with `ρ u • G` at `γ (A u - A s)` throughout the interval. Then the flow of `Y`
+from `s` to `t` sends `γ 0` to `γ (A t - A s)`. -/
+theorem timeDependentFlowOf_eq_of_eq_smul {G : (x : M) → TangentSpace I x} {γ : ℝ → M}
+    (hγ : IsMIntegralCurve γ G) {A ρ : ℝ → ℝ} {a b s t : ℝ}
+    (hA : ∀ u ∈ Ioo a b, HasDerivAt A (ρ u) u)
+    (hYG : ∀ u ∈ Ioo a b, Y u (γ (A u - A s)) = ρ u • G (γ (A u - A s)))
+    (hs : s ∈ Ioo a b) (ht : t ∈ Ioo a b) :
+    timeDependentFlowOf Y s t (γ 0) = γ (A t - A s) := by
+  have h (u : ℝ) (hu : u ∈ Ioo a b) : HasMFDerivAt 𝓘(ℝ, ℝ) I (fun u ↦ γ (A u - A s)) u
+      ((1 : ℝ →L[ℝ] ℝ).smulRight (Y u (γ (A u - A s)))) := by
+    have hcomp := (hγ (A u - A s)).comp u ((hA u hu).sub_const (A s)).hasFDerivAt.hasMFDerivAt
+    have heq : (1 : ℝ →L[ℝ] ℝ).smulRight (Y u (γ (A u - A s))) =
+        (1 : ℝ →L[ℝ] ℝ).smulRight (G (γ (A u - A s))) ∘L .toSpanSingleton ℝ (ρ u) := by
       ext
       simp [hYG u hu]
     rw [heq]
     exact hcomp
-  simpa [hφ0] using timeDependentFlowOf_eq_of_hasMFDerivAt hY hγ hs ht
+  simpa only [sub_self] using timeDependentFlowOf_eq_of_hasMFDerivAt hY h hs ht
 
 /-- **The time-dependent flow across consecutive windows is an ordered flow.** Let the `C¹`
 time-dependent field `Y`, with complete suspension, be `ρ i u • G i` on an open interval of times
@@ -103,7 +101,10 @@ theorem timeDependentFlowOf_eq_orderedFlowOf
     rw [← timeDependentFlowOf_trans hYc hY (u (Fin.last (k + 1))) (u 1), htail, orderedFlowOf_succ,
       comp_apply]
     simp only [Fin.castSucc_zero, Fin.succ_zero_eq_one, Fin.succ_castSucc] at h0 h1 ⊢
-    exact timeDependentFlowOf_eq_of_eq_smul hY ((hGc 0).isMIntegralCurve_flowOf (hG 0))
-      (flowOf_zero (G 0)) (fun w hw ↦ (hab w hw).1) (fun w hw ↦ (hab w hw).2) h1 h0 _
+    have h (p : M) := timeDependentFlowOf_eq_of_eq_smul hY
+      ((hGc 0).isMIntegralCurve_flowOf (hG 0) p) (fun w hw ↦ (hab w hw).1)
+      (fun w hw ↦ congrFun (hab w hw).2 _) h1 h0
+    simp only [flowOf_zero] at h
+    exact h _
 
 end TauCeti

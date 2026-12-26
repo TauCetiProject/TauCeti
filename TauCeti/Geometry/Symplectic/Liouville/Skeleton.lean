@@ -53,8 +53,8 @@ the other.
   there.
 * `TauCeti.mem_liouvilleSkeleton_of_flowOf_eq`: the periodic points of a `C¹` vector field lie in
   its skeleton.
-* `TauCeti.mem_liouvilleSkeleton_of_tendsto`: a point whose forward trajectory converges lies in
-  the skeleton of a complete `C¹` vector field.
+* `TauCeti.mem_liouvilleSkeleton_of_tendsto`: a point lies in the skeleton of a `C¹` vector
+  field if its trajectory exists for all forward time and converges.
 * `TauCeti.mem_flowDomain_of_mem_liouvilleSkeleton`: the forward trajectory of a point of the
   skeleton of a `C¹` vector field, complete or not, is defined for all `t ≥ 0`.
 * `TauCeti.isInvariant_liouvilleSkeleton`, `TauCeti.flowOf_mem_liouvilleSkeleton_iff`,
@@ -147,14 +147,16 @@ theorem mem_liouvilleSkeleton_of_flowOf_eq (hZ : ContMDiff I I.tangent 1 (T% Z))
   ⟨range fun s ↦ flowOf Z s x, (periodic_flowOf_of_flowOf_eq hZ ht hx).compact_of_continuous ht₀
     (continuous_flowOf_of_flowOf_eq hZ ht hx ht₀), fun s _ ↦ mem_range_self s⟩
 
-/-- **A point whose forward trajectory converges lies in the skeleton** of a complete `C¹` vector
-field: the trajectory on `[0, ∞)`, together with its limit, is compact. -/
+/-- **A point whose forward trajectory exists and converges lies in the skeleton.** For a `C¹`
+field the trajectory on `[0, ∞)`, together with its limit, is compact. -/
 theorem mem_liouvilleSkeleton_of_tendsto (hZ : ContMDiff I I.tangent 1 (T% Z))
-    (hc : IsCompleteVectorField Z) {p : M} (hx : Tendsto (fun t ↦ flowOf Z t x) atTop (𝓝 p)) :
-    x ∈ liouvilleSkeleton Z := by
-  refine ⟨insert p (range fun t : ℝ≥0 ↦ flowOf Z t x), Tendsto.isCompact_insert_range_of_cocompact
-    ?_ ((hc.isMIntegralCurve_flowOf hZ x).continuous.comp NNReal.continuous_coe),
-    fun t ht ↦ .inr ⟨⟨t, ht⟩, rfl⟩⟩
+    (hdom : ∀ t ≥ 0, (t, x) ∈ flowDomain Z) {p : M}
+    (hx : Tendsto (fun t ↦ flowOf Z t x) atTop (𝓝 p)) : x ∈ liouvilleSkeleton Z := by
+  have hcont : Continuous fun t : ℝ≥0 ↦ flowOf Z t x :=
+    (isMIntegralCurveOn_flowOf hZ x).continuousOn.comp_continuous NNReal.continuous_coe
+      fun t ↦ hdom t t.coe_nonneg
+  refine ⟨insert p (range fun t : ℝ≥0 ↦ flowOf Z t x),
+    Tendsto.isCompact_insert_range_of_cocompact ?_ hcont, fun t ht ↦ .inr ⟨⟨t, ht⟩, rfl⟩⟩
   rw [cocompact_eq_atTop]
   exact hx.comp (NNReal.tendsto_coe_atTop.2 tendsto_id)
 

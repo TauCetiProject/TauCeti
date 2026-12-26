@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Flow
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
+import TauCeti.Geometry.Manifold.Flow.NormedSpace
 
 /-!
 # Hamiltonian flows of a symplectic vector space as manifold flows
@@ -23,7 +24,8 @@ Hamiltonian vector field of the manifold theory
 * the Hamiltonian vector field of `ω.constSmooth` is complete as soon as `X_H` is globally
   Lipschitz (`TauCeti.SymplecticForm.isCompleteVectorField_hamiltonianVectorField_constSmooth`);
 * under the same Lipschitz assumption its flow is `φ_t`
-  (`TauCeti.SymplecticForm.flowOf_hamiltonianVectorField_constSmooth`).
+  (`TauCeti.SymplecticForm.flowOf_hamiltonianVectorField_constSmooth`), by the general comparison
+  `LipschitzWith.flowOf_eq_flowOfLipschitz` on Banach spaces.
 
 ## References
 
@@ -67,12 +69,7 @@ the Hamiltonian flow of the linear theory. -/
 theorem flowOf_hamiltonianVectorField_constSmooth
     (hX : LipschitzWith L (ω.hamiltonianVectorField H)) (t : ℝ) :
     flowOf (ω.constSmooth.hamiltonianVectorField H) t = ω.hamiltonianFlow H hX t := by
-  funext x
-  have hc := ω.isCompleteVectorField_hamiltonianVectorField_constSmooth hX
-  obtain ⟨γ, a, b, hγ, hx, h0, ht, heq⟩ :=
-    exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.mp (hc.mem_flowDomain t x))
-  rw [isMIntegralCurveOn_iff_isIntegralCurveOn, hamiltonianVectorField_constSmooth] at hγ
-  rw [flowOf_apply, heq, hamiltonianFlow_eq, ← hx]
-  exact eq_flowOfLipschitz_of_isIntegralCurveOn hX hγ (ordConnected_Ioo.uIcc_subset h0 ht)
+  rw [hamiltonianVectorField_constSmooth, hamiltonianFlow_eq]
+  exact hX.flowOf_eq_flowOfLipschitz t
 
 end TauCeti.SymplecticForm
