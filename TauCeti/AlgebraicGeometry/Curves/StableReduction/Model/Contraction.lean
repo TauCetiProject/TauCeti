@@ -27,8 +27,8 @@ of the target needs to be checked only at the centre.
 
 Combined with Castelnuovo's contraction
 (`IsExceptionalCurveOfFirstKind.exists_contraction_of_isAmple`),
-this contracts an exceptional curve of the first kind in the special fibre of an integral, regular,
-proper model carrying an ample line bundle, to a regular proper model
+this contracts an exceptional curve of the first kind in the special fibre of a regular proper
+model carrying an ample line bundle, to a regular proper model
 (`TauCeti.Model.exists_hom_isContraction_of_isExceptionalCurveOfFirstKind`).
 
 ## References
@@ -144,15 +144,14 @@ theorem isRegular_total_ofContraction [IsRegular M.total]
   exact f.isRegular_of_isRegularLocalRing_of_mem_centre h
 
 omit f g [IsContraction f] [LocallyOfFiniteType g] in
-/-- **Castelnuovo's contraction of models.** Let `M` be an integral, regular, proper model over a
-discrete valuation ring whose total space carries an ample line bundle, and let `E` be an
-exceptional curve of the first kind lying in the special fibre. Then there is a morphism of models
+/-- **Castelnuovo's contraction of models.** Let `M` be a regular proper model over a discrete
+valuation ring whose total space carries an ample line bundle, and let `E` be an exceptional curve
+of the first kind lying in the special fibre. Then there is a morphism of models
 `φ : M ⟶ M'` to a regular proper model `M'` which is a contraction, with centre a single closed
 point `q` whose scheme-theoretic fibre is `E`; in particular `φ` is an isomorphism away from
 `E`. -/
 theorem exists_hom_isContraction_of_isExceptionalCurveOfFirstKind [M.IsProper]
-    [IsIntegral M.total] [IsRegular M.total] {E : M.total.IdealSheafData}
-    (hE : E.IsExceptionalCurveOfFirstKind)
+    [IsRegular M.total] {E : M.total.IdealSheafData} (hE : E.IsExceptionalCurveOfFirstKind)
     (hEs : (E.support : Set M.total) ⊆ M.toBase ⁻¹' {IsLocalRing.closedPoint R})
     {a : LineBundleClass M.total} (ha : a.IsAmple) :
     ∃ (M' : Model R K C toK) (φ : M ⟶ M') (q : M'.total),
