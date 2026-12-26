@@ -282,6 +282,27 @@ namespace LaurentCoordinateAlgebra
 
 variable {ι k}
 
+/-! In files with more imports, the search for the action of the coordinate algebra on one of its
+ideals goes through the algebra structures of the product of the stages and exceeds the default
+limit. The following instances are shortcuts to the standard structures. -/
+
+/-- A shortcut for the multiplication of the elements of an ideal by functions. -/
+instance (I : Ideal (LaurentCoordinateAlgebra ι k)) : SMul (LaurentCoordinateAlgebra ι k) I :=
+  Submodule.smul I
+
+/-- A shortcut for the module structure of an ideal. -/
+instance (I : Ideal (LaurentCoordinateAlgebra ι k)) : Module (LaurentCoordinateAlgebra ι k) I :=
+  Submodule.module I
+
+/-- A shortcut for the multiplicative action on an ideal, used by `mul_smul` and `one_smul`. -/
+instance (I : Ideal (LaurentCoordinateAlgebra ι k)) : MulAction (LaurentCoordinateAlgebra ι k) I :=
+  Module.toDistribMulAction.toMulAction
+
+/-- A shortcut used by `smul_zero` for the elements of an ideal. -/
+instance (I : Ideal (LaurentCoordinateAlgebra ι k)) :
+    SMulZeroClass (LaurentCoordinateAlgebra ι k) I :=
+  DistribSMul.toSMulZeroClass
+
 /-- The projection `lim_N A_N → A_N` to the stage `N`. -/
 def proj (N : ℕ) : LaurentCoordinateAlgebra ι k →ₐ[k] Stage ι k N :=
   (Pi.evalAlgHom k (fun N ↦ Stage ι k N) N).comp (compatibleSubalgebra ι k).val

@@ -299,11 +299,6 @@ abbrev RegularOperConormal : Type _ :=
   (completedOperPoisson R).Conormal (I := regularOperIdeal R) fun _ hf _ hg ↦
     completedOperPoisson_mem_regularOperIdeal hf hg
 
-/-- A shortcut: the search for this instance through the algebra structures of the inverse limit
-exceeds the default limit. -/
-noncomputable local instance : Module (LaurentCoordinateAlgebra Unit R) (regularOperIdeal R) :=
-  Submodule.module _
-
 variable (R) in
 /-- The conormal vector `[H_a]` of the vector field `a ∂_X`, for a polynomial `a`. -/
 noncomputable def conormalVectorField : R[X] →ₗ[R] RegularOperConormal R :=
