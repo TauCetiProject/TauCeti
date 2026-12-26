@@ -490,6 +490,111 @@ section BaseChange
 
 variable {Z X Y S : AdicSpace.{u}}
 
+/-- **Affinoid fibre product over a chart of `f`**: with `g` adic, let `(U, V)` be a chart of `f`
+with complete Hausdorff rings on which `f` is induced by a topologically finite type
+`φ : (A, A⁺) → (C, C⁺)`, and let `W ⊆ g⁻¹(V)` be a stably sheafy affinoid open of `Y`, identified
+with `Spa(B, B⁺)` by `eW₀`. Then `Spa((C, C⁺) ⊗̂_A (B, B⁺))` is a pullback of `U ⟶ S` and
+`W ⟶ S`, with second projection induced by `Pair.completedTensor.inr`, and points of `U` and `W`
+with a common image in `S` lift to it (Huber 1994, Lemma 3.9(i)). -/
+private theorem exists_completedTensor_isPullback_of_chart {f : X ⟶ S} {g : Y ⟶ S}
+    {U : Opens X.obj} {V : Opens S.obj} {A : Type u} [CommRing A] [UniformSpace A]
+    [IsUniformAddGroup A] [IsTopologicalRing A] [CompleteSpace A] [T2Space A] [IsHuberRing A]
+    {SA : Pair A} {PA : PairOfDefinition A} {hPA : PA.ringOfDefinition ≤ SA.plus}
+    {C : Type u} [CommRing C] [UniformSpace C] [IsUniformAddGroup C] [IsTopologicalRing C]
+    [CompleteSpace C] [T2Space C] [IsHuberRing C]
+    {UC : Pair C} {PC : PairOfDefinition C} {hPC : PC.ringOfDefinition ≤ UC.plus}
+    {φ : Pair.Hom SA UC} (hφ : IsTopologicallyFiniteType φ.toRingHom)
+    {hsheafC : Presheaf.IsSheaf (Opens.grothendieckTopology ↥(spa UC.plus))
+      (presentationLimitPresheaf PC UC.plus)}
+    (eU₀ : X.obj.restrict U.isOpenEmbedding ≅
+      presentationLimitPreAdicSpace PC UC.plus UC.isRingOfIntegralElements.isPowerBounded_of_mem
+        hPC)
+    (eV₀ : S.obj.restrict V.isOpenEmbedding ≅
+      presentationLimitPreAdicSpace PA SA.plus SA.isRingOfIntegralElements.isPowerBounded_of_mem
+        hPA)
+    (hfac_f : X.obj.ofRestrict U.isOpenEmbedding ≫ f.hom =
+      eU₀.hom ≫ presentationLimitPreAdicSpaceComap φ.toRingHom φ.continuous_toRingHom
+        φ.map_mem_plus SA.isRingOfIntegralElements.isPowerBounded_of_mem
+        UC.isRingOfIntegralElements.isPowerBounded_of_mem hPA hPC hsheafC ≫
+        eV₀.inv ≫ S.obj.ofRestrict V.isOpenEmbedding)
+    (hg : IsAdic g) {W : Opens Y.obj} (hWss : W ∈ Y.obj.stablySheafyAffinoidOpens)
+    (hWV : W ≤ (Opens.map g.hom.base).obj V) :
+    ∃ (B : Type u) (_ : CommRing B) (_ : UniformSpace B) (_ : IsUniformAddGroup B)
+      (_ : IsTopologicalRing B) (_ : CompleteSpace B) (_ : T2Space B) (_ : IsHuberRing B)
+      (TB : Pair B) (PB : PairOfDefinition B) (hPB : PB.ringOfDefinition ≤ TB.plus)
+      (hsheafB : Presheaf.IsSheaf (Opens.grothendieckTopology ↥(spa TB.plus))
+        (presentationLimitPresheaf PB TB.plus))
+      (eW₀ : Y.obj.restrict W.isOpenEmbedding ≅
+        presentationLimitPreAdicSpace PB TB.plus TB.isRingOfIntegralElements.isPowerBounded_of_mem
+          hPB)
+      (_ : Algebra A C) (_ : Algebra A B)
+      (_ : IsAdicHom (algebraMap A C)) (_ : IsAdicHom (algebraMap A B))
+      (_ : SA.plus ≤ TB.plus.comap (algebraMap A B)) (_ : φ.toRingHom = algebraMap A C)
+      (PE : PairOfDefinition (CompletedTensor A C B))
+      (hPE : PE.ringOfDefinition ≤ (UC.completedTensor A TB).plus)
+      (hsheafE : Presheaf.IsSheaf
+        (Opens.grothendieckTopology ↥(spa (UC.completedTensor A TB).plus))
+        (presentationLimitPresheaf PE (UC.completedTensor A TB).plus))
+      (l : ofPresentation (UC.completedTensor A TB) PE hPE hsheafE ⟶ X.restrict U)
+      (r : ofPresentation (UC.completedTensor A TB) PE hPE hsheafE ⟶ Y.restrict W),
+      r = comapOfPresentation TB PB hPB hsheafB (UC.completedTensor A TB) PE hPE hsheafE
+          (Pair.completedTensor.inr A UC TB) ≫
+        (ObjectProperty.isoMk PreAdicSpace.isAdic eW₀ :
+          Y.restrict W ≅ ofPresentation TB PB hPB hsheafB).inv ∧
+      IsPullback l r (X.ofRestrict U ≫ f) (Y.ofRestrict W ≫ g) ∧
+      ∀ (x : (X.restrict U).obj) (y : (Y.restrict W).obj),
+        f.hom.base ((X.ofRestrict U).hom.base x) = g.hom.base ((Y.ofRestrict W).hom.base y) →
+        ∃ z, l.hom.base z = x ∧ r.hom.base z = y := by
+  have hsheafA := isSheaf_of_restrict_iso PA hPA eV₀
+  obtain ⟨B, _, _, _, _, _, _, _, hB, TB, PB, hPB, ⟨eW₀⟩⟩ :=
+    (isStablySheafyAffinoid_iff _).mp ((mem_propOpens_iff _).mp hWss)
+  have hsheafB :=
+    isSheaf_presentationLimitPresheaf_of_isSheafyRing PB TB.isRingOfIntegralElements hPB
+      hB.isSheafyRing
+  let eU : X.restrict U ≅ ofPresentation UC PC hPC hsheafC :=
+    ObjectProperty.isoMk PreAdicSpace.isAdic eU₀
+  let eV : S.restrict V ≅ ofPresentation SA PA hPA hsheafA :=
+    ObjectProperty.isoMk PreAdicSpace.isAdic eV₀
+  let eW : Y.restrict W ≅ ofPresentation TB PB hPB hsheafB :=
+    ObjectProperty.isoMk PreAdicSpace.isAdic eW₀
+  -- 1. On these affinoids, `f` is `Spa(φ)` and `g` is an adic morphism `g₀`.
+  let f₀ := comapOfPresentation SA PA hPA hsheafA UC PC hPC hsheafC φ
+  let g₀ : ofPresentation TB PB hPB hsheafB ⟶ ofPresentation SA PA hPA hsheafA :=
+    eW.inv ≫ liftRestrict g hWV ≫ eV.hom
+  have hfac_f' : eU.hom ≫ f₀ ≫ eV.inv ≫ S.ofRestrict V = X.ofRestrict U ≫ f :=
+    (ofRestrict_comp_eq_comapOfPresentation PA PC hPA hPC hsheafA hsheafC φ eU₀ eV₀ hfac_f).symm
+  have hfac_g' : eW.hom ≫ g₀ ≫ eV.inv ≫ S.ofRestrict V = Y.ofRestrict W ≫ g :=
+    (isAdic_liftRestrict_conj hg hWV eW eV).2
+  -- 2. Form the completed tensor product `(C, C⁺) ⊗̂_A (B, B⁺)` over `(U, W, V)`.
+  obtain ⟨_, _, _, _, hplus, hφA, PE, hPE, hsheafE, hpull₀, hpts⟩ :=
+    exists_completedTensor_isPullback_of_isStablySheafyRing PA PB PC hPA hPB hPC
+      hsheafA hsheafB hsheafC hB φ hφ g₀ (isAdic_liftRestrict_conj hg hWV eW eV).1
+  let WE := UC.completedTensor A TB
+  let πC :=
+    comapOfPresentation UC PC hPC hsheafC WE PE hPE hsheafE (Pair.completedTensor.inl A UC TB)
+  let πB :=
+    comapOfPresentation TB PB hPB hsheafB WE PE hPE hsheafE (Pair.completedTensor.inr A UC TB)
+  have hpull₁ : IsPullback (πC ≫ eU.inv) (πB ≫ eW.inv)
+      (eU.hom ≫ f₀ ≫ eV.inv) (eW.hom ≫ g₀ ≫ eV.inv) :=
+    hpull₀.of_iso' (Iso.refl _) eU eW eV
+      (by simp [πC, WE]) (by simp [πB, WE]) (by simp [f₀]) (by simp)
+  refine ⟨B, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
+    inferInstance, inferInstance, TB, PB, hPB, hsheafB, eW₀, inferInstance, inferInstance,
+    inferInstance, inferInstance, hplus, hφA, PE, hPE, hsheafE, πC ≫ eU.inv, πB ≫ eW.inv, rfl,
+    by simpa only [Category.assoc, hfac_f', hfac_g'] using hpull₁.comp_mono (S.ofRestrict V),
+    fun x' y' hxy ↦ ?_⟩
+  -- 3. Points of `U` and `W` over a common point of `Spa(A, A⁺)` lift to the tensor product.
+  have hab : f₀.hom.base (eU.hom.hom.base x') = g₀.hom.base (eW.hom.hom.base y') := by
+    refine (show Function.Injective (eV.inv ≫ S.ofRestrict V).hom.base by
+      rw [comp_hom_base, ofRestrict_base]
+      exact Subtype.val_injective.comp (isHomeomorph_hom_base_of_isIso eV.inv).injective) ?_
+    rw [← comp_hom_base_apply f₀, ← comp_hom_base_apply eU.hom, ← comp_hom_base_apply g₀,
+      ← comp_hom_base_apply eW.hom, hfac_f', hfac_g', comp_hom_base_apply, comp_hom_base_apply,
+      hxy]
+  obtain ⟨z₀, hz₀C, hz₀B⟩ := hpts _ _ hab
+  exact ⟨z₀, by rw [comp_hom_base_apply, hz₀C, ← comp_hom_base_apply, Iso.hom_inv_id]; rfl,
+    by rw [comp_hom_base_apply, hz₀B, ← comp_hom_base_apply, Iso.hom_inv_id]; rfl⟩
+
 /-- **Affinoid charts of a fibre product over a chart of `f`**: in a pullback square
 `IsPullback p q f g` with `g` adic, let `(U, V)` be a chart of `f` with complete Hausdorff rings on
 which `f` is induced by `φ : (A, A⁺) → (C, C⁺)` satisfying `Q`, and let `W ⊆ g⁻¹(V)` be a stably
@@ -562,55 +667,21 @@ private theorem exists_chart_restrict_inf_of_isPullback
           ψ.map_mem_plus TB.isRingOfIntegralElements.isPowerBounded_of_mem
           WE.isRingOfIntegralElements.isPowerBounded_of_mem hPB hPE hsheafE ≫
           eW.inv ≫ Y.obj.ofRestrict W.isOpenEmbedding := by
-  have hsheafA := isSheaf_of_restrict_iso PA hPA eV₀
-  obtain ⟨B, _, _, _, _, _, _, _, hB, TB, PB, hPB, ⟨eW₀⟩⟩ :=
-    (isStablySheafyAffinoid_iff _).mp ((mem_propOpens_iff _).mp hWss)
-  have hsheafB :=
-    isSheaf_presentationLimitPresheaf_of_isSheafyRing PB TB.isRingOfIntegralElements hPB
-      hB.isSheafyRing
-  let eU : X.restrict U ≅ ofPresentation UC PC hPC hsheafC :=
-    ObjectProperty.isoMk PreAdicSpace.isAdic eU₀
-  let eV : S.restrict V ≅ ofPresentation SA PA hPA hsheafA :=
-    ObjectProperty.isoMk PreAdicSpace.isAdic eV₀
-  let eW : Y.restrict W ≅ ofPresentation TB PB hPB hsheafB :=
-    ObjectProperty.isoMk PreAdicSpace.isAdic eW₀
-  -- 1. Form the completed tensor product `(C, C⁺) ⊗̂_A (B, B⁺)` over `(U, W, V)`.
-  let g₀ : ofPresentation TB PB hPB hsheafB ⟶ ofPresentation SA PA hPA hsheafA :=
-    eW.inv ≫ liftRestrict g hWV ≫ eV.hom
-  have hfac_g' : eW.hom ≫ g₀ ≫ eV.inv ≫ S.ofRestrict V = Y.ofRestrict W ≫ g :=
-    (isAdic_liftRestrict_conj hg hWV eW eV).2
-  obtain ⟨_, _, _, _, hplus, hφA, PE, hPE, hsheafE, hpull₀, -⟩ :=
-    exists_completedTensor_isPullback_of_isStablySheafyRing PA PB PC hPA hPB hPC
-      hsheafA hsheafB hsheafC hB φ (hQtft hφQ) g₀ (isAdic_liftRestrict_conj hg hWV eW eV).1
-  let WE := UC.completedTensor A TB
-  let πC :=
-    comapOfPresentation UC PC hPC hsheafC WE PE hPE hsheafE (Pair.completedTensor.inl A UC TB)
-  let πB :=
-    comapOfPresentation TB PB hPB hsheafB WE PE hPE hsheafE (Pair.completedTensor.inr A UC TB)
-  let f₀ := comapOfPresentation SA PA hPA hsheafA UC PC hPC hsheafC φ
-  have hpull₁ : IsPullback (πC ≫ eU.inv) (πB ≫ eW.inv)
-      (eU.hom ≫ f₀ ≫ eV.inv) (eW.hom ≫ g₀ ≫ eV.inv) :=
-    hpull₀.of_iso' (Iso.refl _) eU eW eV
-      (by simp [πC, WE]) (by simp [πB, WE]) (by simp [f₀]) (by simp)
-  have hfac_f' : eU.hom ≫ f₀ ≫ eV.inv ≫ S.ofRestrict V = X.ofRestrict U ≫ f :=
-    (ofRestrict_comp_eq_comapOfPresentation PA PC hPA hPC hsheafA hsheafC φ eU₀ eV₀ hfac_f).symm
-  have hpull_aff : IsPullback (πC ≫ eU.inv) (πB ≫ eW.inv)
-      (X.ofRestrict U ≫ f) (Y.ofRestrict W ≫ g) := by
-    simpa only [Category.assoc, hfac_f', hfac_g'] using hpull₁.comp_mono (S.ofRestrict V)
-  -- 2. Identify `Z.restrict O` (`O = p⁻¹(U) ∩ q⁻¹(W)`) with `Spa(WE)` via `isoIsPullback`.
-  let O : Opens Z.obj := (Opens.map p.hom.base).obj U ⊓ (Opens.map q.hom.base).obj W
+  obtain ⟨B, _, _, _, _, _, _, _, TB, PB, hPB, hsheafB, eW₀, _, _, _, _, hplus, hφA, PE, hPE,
+    hsheafE, l, r, rfl, hpull_aff, -⟩ :=
+    exists_completedTensor_isPullback_of_chart (hQtft hφQ) eU₀ eV₀ hfac_f hg hWss hWV
+  -- Identify `Z.restrict O` (`O = p⁻¹(U) ∩ q⁻¹(W)`) with `Spa(WE)` via `isoIsPullback`.
   have hpull_Z := isPullback_restrict_inf_of_isPullback hs U W
-  let eO : Z.restrict O ≅ ofPresentation WE PE hPE hsheafE :=
-    hpull_Z.isoIsPullback _ _ hpull_aff
-  have heO_q : Z.ofRestrict O ≫ q = eO.hom ≫ πB ≫ eW.inv ≫ Y.ofRestrict W := by
-    have hcomp := congrArg (· ≫ Y.ofRestrict W) (hpull_Z.isoIsPullback_hom_snd _ _ hpull_aff)
-    simpa only [Category.assoc, liftRestrict_ofRestrict] using hcomp.symm
+  let eO := hpull_Z.isoIsPullback _ _ hpull_aff
+  have heO_q := congrArg (· ≫ Y.ofRestrict W) (hpull_Z.isoIsPullback_hom_snd _ _ hpull_aff)
+  simp only [Category.assoc, liftRestrict_ofRestrict] at heO_q
   exact ⟨B, inferInstance, inferInstance, inferInstance, inferInstance,
     TB, PB, hPB, CompletedTensor A C B, inferInstance, inferInstance, inferInstance,
-    inferInstance, inferInstance, inferInstance, inferInstance, WE, PE, hPE,
+    inferInstance, inferInstance, inferInstance, inferInstance, UC.completedTensor A TB, PE, hPE,
     Pair.completedTensor.inr A UC TB, hQbc hplus hφQ hφA, hsheafE,
     (ObjectProperty.ι PreAdicSpace.isAdic).mapIso eO, eW₀,
-    ofRestrict_comp_hom_of_comapOfPresentation PB PE hPB hPE hsheafB hsheafE _ eO eW₀ heO_q⟩
+    ofRestrict_comp_hom_of_comapOfPresentation PB PE hPB hPE hsheafB hsheafE _ eO eW₀
+      heO_q.symm⟩
 
 /-- Parametric base-change stability of `chartLocally Q` along adic morphisms out of locally stably
 sheafy adic spaces whenever `Q` implies topological finite type on rings, cancels on the right, and
@@ -1087,85 +1158,6 @@ section Points
 
 variable {Z X Y S : AdicSpace.{u}}
 
-/-- **Points of a fibre product over a chart**: in a pullback square `IsPullback p q f g` with `g`
-adic, let `(U, V)` be a complete Hausdorff chart of `f` induced by a topologically finite type
-`φ : (A, A⁺) → (C, C⁺)`, and let `W ⊆ g⁻¹(V)` be a stably sheafy affinoid open of `Y`. Then points
-`x ∈ U` and `y ∈ W` with `f(x) = g(y)` are the images of a point of `Z`, obtained from a point of
-`Spa((C, C⁺) ⊗̂_A (B, B⁺))` over them. -/
-private theorem exists_pullback_point_of_chart {p : Z ⟶ X} {q : Z ⟶ Y} {f : X ⟶ S} {g : Y ⟶ S}
-    (hs : IsPullback p q f g)
-    {U : Opens X.obj} {V : Opens S.obj} {A : Type u} [CommRing A] [UniformSpace A]
-    [IsUniformAddGroup A] [IsTopologicalRing A] [CompleteSpace A] [T2Space A] [IsHuberRing A]
-    {SA : Pair A} {PA : PairOfDefinition A} {hPA : PA.ringOfDefinition ≤ SA.plus}
-    {C : Type u} [CommRing C] [UniformSpace C] [IsUniformAddGroup C] [IsTopologicalRing C]
-    [CompleteSpace C] [T2Space C] [IsHuberRing C]
-    {UC : Pair C} {PC : PairOfDefinition C} {hPC : PC.ringOfDefinition ≤ UC.plus}
-    {φ : Pair.Hom SA UC} (hφ : IsTopologicallyFiniteType φ.toRingHom)
-    {hsheafC : Presheaf.IsSheaf (Opens.grothendieckTopology ↥(spa UC.plus))
-      (presentationLimitPresheaf PC UC.plus)}
-    (eU₀ : X.obj.restrict U.isOpenEmbedding ≅
-      presentationLimitPreAdicSpace PC UC.plus UC.isRingOfIntegralElements.isPowerBounded_of_mem
-        hPC)
-    (eV₀ : S.obj.restrict V.isOpenEmbedding ≅
-      presentationLimitPreAdicSpace PA SA.plus SA.isRingOfIntegralElements.isPowerBounded_of_mem
-        hPA)
-    (hfac_f : X.obj.ofRestrict U.isOpenEmbedding ≫ f.hom =
-      eU₀.hom ≫ presentationLimitPreAdicSpaceComap φ.toRingHom φ.continuous_toRingHom
-        φ.map_mem_plus SA.isRingOfIntegralElements.isPowerBounded_of_mem
-        UC.isRingOfIntegralElements.isPowerBounded_of_mem hPA hPC hsheafC ≫
-        eV₀.inv ≫ S.obj.ofRestrict V.isOpenEmbedding)
-    (hg : IsAdic g) {W : Opens Y.obj} (hWss : W ∈ Y.obj.stablySheafyAffinoidOpens)
-    (hWV : W ≤ (Opens.map g.hom.base).obj V) (x' : (X.restrict U).obj) (y' : (Y.restrict W).obj)
-    (hxy : f.hom.base ((X.ofRestrict U).hom.base x') = g.hom.base ((Y.ofRestrict W).hom.base y')) :
-    ∃ z, p.hom.base z = (X.ofRestrict U).hom.base x' ∧
-      q.hom.base z = (Y.ofRestrict W).hom.base y' := by
-  have hsheafA := isSheaf_of_restrict_iso PA hPA eV₀
-  obtain ⟨B, _, _, _, _, _, _, _, hB, TB, PB, hPB, ⟨eW₀⟩⟩ :=
-    (isStablySheafyAffinoid_iff _).mp ((mem_propOpens_iff _).mp hWss)
-  have hsheafB :=
-    isSheaf_presentationLimitPresheaf_of_isSheafyRing PB TB.isRingOfIntegralElements hPB
-      hB.isSheafyRing
-  let eU : X.restrict U ≅ ofPresentation UC PC hPC hsheafC :=
-    ObjectProperty.isoMk PreAdicSpace.isAdic eU₀
-  let eV : S.restrict V ≅ ofPresentation SA PA hPA hsheafA :=
-    ObjectProperty.isoMk PreAdicSpace.isAdic eV₀
-  let eW : Y.restrict W ≅ ofPresentation TB PB hPB hsheafB :=
-    ObjectProperty.isoMk PreAdicSpace.isAdic eW₀
-  -- 1. On these affinoids, `f` is `Spa(φ)` and `g` is an adic morphism `g₀`.
-  let f₀ := comapOfPresentation SA PA hPA hsheafA UC PC hPC hsheafC φ
-  let g₀ : ofPresentation TB PB hPB hsheafB ⟶ ofPresentation SA PA hPA hsheafA :=
-    eW.inv ≫ liftRestrict g hWV ≫ eV.hom
-  have hfac_f' : eU.hom ≫ f₀ ≫ eV.inv ≫ S.ofRestrict V = X.ofRestrict U ≫ f :=
-    (ofRestrict_comp_eq_comapOfPresentation PA PC hPA hPC hsheafA hsheafC φ eU₀ eV₀ hfac_f).symm
-  have hfac_g' : eW.hom ≫ g₀ ≫ eV.inv ≫ S.ofRestrict V = Y.ofRestrict W ≫ g :=
-    (isAdic_liftRestrict_conj hg hWV eW eV).2
-  obtain ⟨_, _, _, _, _, _, PE, hPE, hsheafE, hpull₀, hpts⟩ :=
-    exists_completedTensor_isPullback_of_isStablySheafyRing PA PB PC hPA hPB hPC
-      hsheafA hsheafB hsheafC hB φ hφ g₀ (isAdic_liftRestrict_conj hg hWV eW eV).1
-  -- 2. The images of `x'` and `y'` lie over a common point of `Spa(A, A⁺)`, so they lift to a
-  -- point `z₀` of `Spa((C, C⁺) ⊗̂_A (B, B⁺))`.
-  have hab : f₀.hom.base (eU.hom.hom.base x') = g₀.hom.base (eW.hom.hom.base y') := by
-    refine (show Function.Injective (eV.inv ≫ S.ofRestrict V).hom.base by
-      rw [comp_hom_base, ofRestrict_base]
-      exact Subtype.val_injective.comp (isHomeomorph_hom_base_of_isIso eV.inv).injective) ?_
-    rw [← comp_hom_base_apply f₀, ← comp_hom_base_apply eU.hom, ← comp_hom_base_apply g₀,
-      ← comp_hom_base_apply eW.hom, hfac_f', hfac_g', comp_hom_base_apply, comp_hom_base_apply,
-      hxy]
-  obtain ⟨z₀, hz₀C, hz₀B⟩ := hpts _ _ hab
-  -- 3. The image of `z₀` under the induced morphism to `Z` lies over `x'` and `y'`.
-  let πC := comapOfPresentation UC PC hPC hsheafC (UC.completedTensor A TB) PE hPE hsheafE
-    (Pair.completedTensor.inl A UC TB)
-  let πB := comapOfPresentation TB PB hPB hsheafB (UC.completedTensor A TB) PE hPE hsheafE
-    (Pair.completedTensor.inr A UC TB)
-  have hw : (πC ≫ eU.inv ≫ X.ofRestrict U) ≫ f = (πB ≫ eW.inv ≫ Y.ofRestrict W) ≫ g := by
-    simp only [Category.assoc, ← hfac_f', ← hfac_g', Iso.inv_hom_id_assoc]
-    rw [← Category.assoc, hpull₀.w, Category.assoc]
-  refine ⟨(hs.lift _ _ hw).hom.base z₀, ?_, ?_⟩
-  · rw [← comp_hom_base_apply, hs.lift_fst, comp_hom_base_apply, hz₀C, ← comp_hom_base_apply,
-      Iso.hom_inv_id_assoc]
-  · rw [← comp_hom_base_apply, hs.lift_snd, comp_hom_base_apply, hz₀B, ← comp_hom_base_apply,
-      Iso.hom_inv_id_assoc]
-
 /-- **Points of a fibre product surject onto compatible pairs** (Huber 1994, Lemma 3.9(i);
 Huber 1996, Corollary 1.2.3(iii)(d)): in a pullback square `IsPullback p q f g` in `AdicSpace` with
 `f : X ⟶ S` locally of weakly finite type, `g : Y ⟶ S` adic and `Y` locally stably sheafy, every
@@ -1177,7 +1169,7 @@ theorem exists_pullback_point {p : Z ⟶ X} {q : Z ⟶ Y} {f : X ⟶ S} {g : Y �
     (hxy : f.hom.base x = g.hom.base y) :
     ∃ z, p.hom.base z = x ∧ q.hom.base z = y := by
   -- Choose a complete chart `(U, V)` of `f` at `x` and a stably sheafy affinoid `W ⊆ g⁻¹(V)`
-  -- at `y`, and lift over the chart.
+  -- at `y`; then `x` and `y` lift to the affinoid fibre product over `(U, W)`.
   obtain ⟨U, hxU, V, hUV, A, _, _, _, _, _, _, _, SA, PA, hPA,
     C, _, _, _, _, _, _, _, UC, PC, hPC, φ, hφ, hsheafC, eU₀, eV₀, hfac_f⟩ :=
     hf.exists_complete_chart x
@@ -1187,7 +1179,15 @@ theorem exists_pullback_point {p : Z ⟶ X} {q : Z ⟶ Y} {f : X ⟶ S} {g : Y �
     ⟨⟨x, hxU⟩, ofRestrict_base_apply X U _⟩
   obtain ⟨y', rfl⟩ : ∃ y' : (Y.restrict W).obj, (Y.ofRestrict W).hom.base y' = y :=
     ⟨⟨y, hyW⟩, ofRestrict_base_apply Y W _⟩
-  exact exists_pullback_point_of_chart hs hφ eU₀ eV₀ hfac_f hg hWss hWV x' y' hxy
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, l, r, -, hpull, hpts⟩ :=
+    exists_completedTensor_isPullback_of_chart hφ eU₀ eV₀ hfac_f hg hWss hWV
+  obtain ⟨z₀, hz₀x, hz₀y⟩ := hpts x' y' hxy
+  have hw : (l ≫ X.ofRestrict U) ≫ f = (r ≫ Y.ofRestrict W) ≫ g := by
+    simpa only [Category.assoc] using hpull.w
+  refine ⟨(hs.lift _ _ hw).hom.base z₀, ?_, ?_⟩
+  · rw [← comp_hom_base_apply, hs.lift_fst, comp_hom_base_apply, hz₀x]
+  · rw [← comp_hom_base_apply, hs.lift_snd, comp_hom_base_apply, hz₀y]
+
 
 end Points
 

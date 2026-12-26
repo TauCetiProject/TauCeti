@@ -17,8 +17,10 @@ valuation is continuous. Moreover, restricting to the characteristic subgroup of
 preserves a continuous pullback along `f : R → S` as soon as every neighbourhood of zero of `R`
 contains a set whose image generates an ideal with `I` in its radical: for instance, a
 topologically nilpotent unit of `R`, or `R → S` an adic homomorphism of Huber rings and `I` an
-ideal of definition of `S`. Thus an algebraic amalgam of continuous valuations on two Huber
-rings over a common base can be made continuous without changing either factor valuation.
+ideal of definition of `S`. This is the step used to make an algebraic amalgam of continuous
+valuations on Huber rings `B` and `C`, along adic structure maps `A → B` and `A → C`,
+continuous without changing either factor valuation; see
+`TauCeti.ValuationSpectrum.exists_spaPoint_completedTensor` for the full statement.
 
 ## References
 
