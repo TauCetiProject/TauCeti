@@ -75,9 +75,8 @@ theorem reflect_sum_rPolynomial_mul_eq_neg {u v : W} (P : W → ℤ[X])
   classical
   calc
     _ = ∑ a ∈ (cs.interval_finite u v).toFinset.erase u,
-        reflect (cs.length v - cs.length u) (cs.rPolynomial u a * P a) := by
-      ext k
-      simp only [coeff_reflect, finsetSum_coeff]
+        reflect (cs.length v - cs.length u) (cs.rPolynomial u a * P a) :=
+      reflect_sum _ _ _
     _ = ∑ a ∈ (cs.interval_finite u v).toFinset.erase u,
         ∑ b ∈ (cs.interval_finite a v).toFinset,
           (-1 : ℤ[X]) ^ (cs.length a - cs.length u) *

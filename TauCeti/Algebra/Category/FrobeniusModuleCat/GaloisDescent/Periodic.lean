@@ -8,6 +8,9 @@ module
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.GaloisDescent.Equivalence
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
 import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Exact
+import TauCeti.Algebra.Module.LinearMap.CompHom
+import TauCeti.Algebra.Module.LinearMap.Iterate
+import TauCeti.GroupTheory.GroupAction.Hom
 
 /-!
 # Frobenius modules with a scalar power of Frobenius, and change of the period
@@ -64,13 +67,6 @@ theorem isPeriodic_iff {a : S} {d : ℕ} {M : FrobeniusModuleCat σ} :
 
 variable (M : FrobeniusModuleCat σ)
 
-/-- The iterates of the Frobenius are semilinear for the iterates of `σ`. -/
-theorem iterate_frobenius_smul (n : ℕ) (s : S) (m : M.carrier) :
-    M.frobenius^[n] (s • m) = σ^[n] s • M.frobenius^[n] m := by
-  induction n with
-  | zero => rfl
-  | succ n ih => simp only [Function.iterate_succ_apply', ih, map_smulₛₗ]
-
 variable {a : S} (ha : σ a = a)
 include ha
 
@@ -80,15 +76,16 @@ private theorem commute_smul_iterate_frobenius (d : ℕ) :
   simp only [map_smulₛₗ, ha, (Function.Commute.iterate_self M.frobenius d) m]
 
 /-- The iterates of the operator `a F ^ d` if `σ a = a`. -/
-theorem iterate_smul_iterate_frobenius (d e : ℕ) (m : M.carrier) :
+private theorem iterate_smul_iterate_frobenius (d e : ℕ) (m : M.carrier) :
     (fun m : M.carrier ↦ a • M.frobenius^[d] m)^[e] m = a ^ e • M.frobenius^[d * e] m := by
-  induction e with
-  | zero => simp
-  | succ e ih =>
-    have hpow : σ^[d] (a ^ e) = a ^ e :=
-      Function.IsFixedPt.iterate (f := σ) (by rw [Function.IsFixedPt, map_pow, ha]) d
-    rw [Function.iterate_succ_apply', ih, iterate_frobenius_smul, hpow, smul_smul, ← pow_succ',
-      ← Function.iterate_add_apply, Nat.mul_succ, Nat.add_comm d]
+  have ha' : ((σ ^ d : S →+* S) : S →* S) a = a := by
+    simpa only [MonoidHom.coe_ofClass, RingHom.coe_pow] using Function.iterate_fixed ha d
+  have hF (s : S) (m : M.carrier) :
+      M.frobenius^[d] (s • m) = ((σ ^ d : S →+* S) : S →* S) s • M.frobenius^[d] m := by
+    simpa only [MonoidHom.coe_ofClass, RingHom.coe_pow] using
+      iterate_map_smulₛₗ M.frobenius d s m
+  rw [Function.iterate_mul, ← MonoidHom.twistedNorm_eq_pow_of_apply_eq_self _ ha' e]
+  exact MonoidHom.iterate_smul_apply_eq_twistedNorm_smul _ hF a e m
 
 /-- If `a F ^ d = 1` and `σ a = a`, then `a ^ e F ^ (d e) = 1`. -/
 theorem isPeriodic_le_isPeriodic_pow (d e : ℕ) : isPeriodic σ a d ≤ isPeriodic σ (a ^ e) (d * e) :=
@@ -116,18 +113,15 @@ variable {K L : Type u} [Field K] [Field L] [Algebra K L]
 include hg in
 omit [IsGaloisGroup G K L] [MulSemiringAction G L] in
 private theorem exists_pow_eq (g : G) : ∃ n : ℕ, g₀ ^ n = g :=
-  (isOfFinOrder_of_finite g₀).mem_powers_iff_mem_zpowers.2 (hg g)
+  mem_powers_iff_mem_zpowers.2 (hg g)
 
 include hg hd in
 omit [IsGaloisGroup G K L] in
 private theorem smul_apply_eq (g : G) (a : L) : MulEquiv.refl G g • τ a = τ (g • a) := by
   obtain ⟨n, rfl⟩ := exists_pow_eq hg g
-  rw [MulEquiv.refl_apply]
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [pow_succ', mul_smul, mul_smul, ih, hd, hd]
-    exact Function.Commute.iterate_self τ d _
+  have hτ : Function.Commute (g₀ • · : L → L) τ := fun a ↦ by
+    simp only [hd, (Function.Commute.iterate_self τ d) a]
+  simpa only [MulEquiv.refl_apply, smul_iterate_apply] using hτ.iterate_left n a
 
 include h hc in
 private theorem apply_algebraMap_eq : (τ : L →+* L) (algebraMap K L c) = algebraMap K L c :=
@@ -135,20 +129,42 @@ private theorem apply_algebraMap_eq : (τ : L →+* L) (algebraMap K L c) = alge
 
 variable (M : FrobeniusModuleCat (τ : L →+* L))
 
+/-- The operator `c F ^ d`, semilinear for the action of the generator `g₀`. -/
+private noncomputable def periodicSemilinearMap (c : K) :
+    M.carrier →ₛₗ[MulSemiringAction.toRingHom G L g₀] M.carrier :=
+  algebraMap K L c • M.frobenius.semilinearIterate (n := d)
+    (τ := MulSemiringAction.toRingHom G L g₀) (funext fun a ↦ (hd a).symm)
+
+omit [Finite G] [IsGaloisGroup G K L] in
+private theorem coe_periodicSemilinearMap (c : K) :
+    ⇑(periodicSemilinearMap hd M c) = fun m ↦ algebraMap K L c • M.frobenius^[d] m := by
+  rw [periodicSemilinearMap, LinearMap.coe_smul, LinearMap.coe_semilinearIterate]
+  rfl
+
+include hd in
+omit [Finite G] [IsGaloisGroup G K L] in
+/-- The iterates of `c F ^ d` are semilinear for the powers of `g₀`. -/
+private theorem iterate_smul_iterate_frobenius_smul (c : K) (n : ℕ) (a : L) (m : M.carrier) :
+    (fun m : M.carrier ↦ algebraMap K L c • M.frobenius^[d] m)^[n] (a • m) =
+      (g₀ ^ n • a) • (fun m : M.carrier ↦ algebraMap K L c • M.frobenius^[d] m)^[n] m := by
+  rw [← coe_periodicSemilinearMap hd M c, ← smul_iterate_apply]
+  exact iterate_map_smulₛₗ (periodicSemilinearMap hd M c) n a m
+
 /-- The operator `c F ^ d` as a linear map over `K`. -/
 private noncomputable def periodicOperator (c : K) :
-    Module.End K ((ModuleCat.restrictScalars (algebraMap K L)).obj M.carrier) where
-  toFun v := (algebraMap K L c • M.frobenius^[d] (v : M.carrier) : M.carrier)
-  map_add' v w := (congrArg (algebraMap K L c • ·)
-    (Function.Semiconj₂.iterate (f := M.frobenius) (map_add M.frobenius) d v w)).trans
-      (smul_add _ _ _)
-  map_smul' k v := by
-    have hk : (τ : L →+* L)^[d] (algebraMap K L k) = algebraMap K L k :=
-      (hd _).symm.trans (smul_algebraMap g₀ k)
-    refine (congrArg (algebraMap K L c • ·)
-      (M.iterate_frobenius_smul d (algebraMap K L k) v)).trans ?_
-    rw [hk]
-    exact smul_comm (algebraMap K L c) (algebraMap K L k) (M.frobenius^[d] (v : M.carrier))
+    Module.End K ((ModuleCat.restrictScalars (algebraMap K L)).obj M.carrier) :=
+  letI := Module.restrictScalars K L M.carrier
+  haveI := IsScalarTower.restrictScalars K L M.carrier
+  (periodicSemilinearMap hd M c).toLinearMapOfMapAlgebraMap (F := K) (smul_algebraMap g₀)
+
+omit [Finite G] in
+private theorem coe_periodicOperator (c : K) :
+    (periodicOperator hd M c : M.carrier → M.carrier) =
+      fun m ↦ algebraMap K L c • M.frobenius^[d] m := by
+  let := Module.restrictScalars K L M.carrier
+  have := IsScalarTower.restrictScalars K L M.carrier
+  exact (LinearMap.coe_toLinearMapOfMapAlgebraMap (F := K) (periodicSemilinearMap hd M c)
+    (smul_algebraMap g₀)).trans (coe_periodicSemilinearMap hd M c)
 
 variable {M} (hM : isPeriodic (τ : L →+* L) (algebraMap K L c ^ Nat.card G) (d * Nat.card G) M)
 
@@ -156,6 +172,7 @@ include h hc hM in
 omit [Finite G] in
 private theorem periodicOperator_pow_card : periodicOperator hd M c ^ Nat.card G = 1 :=
   LinearMap.ext fun v ↦ (pow_apply_eq_iterate _ _ v).trans <|
+    (congrArg (·^[Nat.card G] (v : M.carrier)) (coe_periodicOperator hd M c)).trans <|
     (M.iterate_smul_iterate_frobenius (apply_algebraMap_eq h hc) d (Nat.card G) v).trans (hM v)
 
 /-- The representation in which the generator `g₀` acts by `c F ^ d`. -/
@@ -174,7 +191,7 @@ private theorem periodicRepresentation_pow (n : ℕ)
     rw [periodicRepresentation, MonoidHom.comp_apply, monoidHomOfForallMemZpowers_apply_gen]
     rfl
   rw [map_pow, h₀, pow_apply_eq_iterate]
-  rfl
+  exact congrArg (·^[n] (v : M.carrier)) (coe_periodicOperator hd M c)
 
 /-- Galois descent data on a module over `L` with `c ^ e F ^ (d e) = 1`: the generator acts by
 `c F ^ d`. -/
@@ -182,17 +199,9 @@ private noncomputable def periodicDescentData : GaloisDescentData G K (MulEquiv.
   representation := periodicRepresentation h hg hd hc hM
   map_smul g a v := by
     obtain ⟨n, rfl⟩ := exists_pow_eq hg g
-    have key (v : M.carrier) :
-        (fun m : M.carrier ↦ algebraMap K L c • M.frobenius^[d] m)^[n] (a • v) =
-          (g₀ ^ n • a) • (fun m : M.carrier ↦ algebraMap K L c • M.frobenius^[d] m)^[n] v := by
-      induction n with
-      | zero => rw [pow_zero, one_smul]; rfl
-      | succ n ih =>
-        rw [Function.iterate_succ_apply', Function.iterate_succ_apply', ih, iterate_frobenius_smul,
-          smul_comm, pow_succ', mul_smul, hd (g₀ ^ n • a)]
-        rfl
-    exact (periodicRepresentation_pow h hg hd hc hM n _).trans ((key v).trans
-      (congrArg _ (periodicRepresentation_pow h hg hd hc hM n v).symm))
+    exact (periodicRepresentation_pow h hg hd hc hM n _).trans
+      ((iterate_smul_iterate_frobenius_smul hd M c n a v).trans
+        (congrArg _ (periodicRepresentation_pow h hg hd hc hM n v).symm))
   representation_frobenius g v := by
     obtain ⟨n, rfl⟩ := exists_pow_eq hg g
     exact (periodicRepresentation_pow h hg hd hc hM n _).trans
@@ -222,21 +231,16 @@ private theorem smul_iterate_frobenius_extendScalars
       (GaloisDescentData.ofExtendScalars G (MulEquiv.refl G) h V hτ).representation g₀ v := by
   let E := (extendScalars (algebraMap K L) h).obj V
   let ρ := (GaloisDescentData.ofExtendScalars G (MulEquiv.refl G) h V hτ).representation g₀
-  have hF (n : ℕ) (s : L) (m : V.carrier) : E.frobenius^[n] (s ⊗ₜ[K,algebraMap K L] m) =
-      τ^[n] s ⊗ₜ[K,algebraMap K L] V.frobenius^[n] m := by
-    induction n with
-    | zero => rfl
-    | succ n ih =>
-      exact (Function.iterate_succ_apply' E.frobenius n _).trans <|
-        (congrArg E.frobenius ih).trans <|
-        (extendScalars_frobenius_tmul (algebraMap K L) h V _ _).trans <|
-          congrArg₂ (fun (s : L) (m : V.carrier) ↦ s ⊗ₜ[K,algebraMap K L] m)
-            (Function.iterate_succ_apply' τ n s).symm
-            (Function.iterate_succ_apply' V.frobenius n m).symm
+  have hF (s : L) (m : V.carrier) : E.frobenius^[d] (s ⊗ₜ[K,algebraMap K L] m) =
+      τ^[d] s ⊗ₜ[K,algebraMap K L] V.frobenius^[d] m :=
+    (congrArg E.frobenius^[d] (ModuleCat.ExtendScalars.smul_one_tmul _ s m).symm).trans <|
+      (iterate_map_smulₛₗ E.frobenius d s _).trans <|
+      (congrArg (τ^[d] s • ·) (extendScalars_frobenius_iterate_tmul_one _ h V d m)).trans
+        (ModuleCat.ExtendScalars.smul_one_tmul _ _ _)
   refine TensorProduct.inductionOn
     (motive := fun v ↦ algebraMap K L c • E.frobenius^[d] v = ρ v) v (fun s m ↦ ?_)
     fun x y hx hy ↦ ?_
-  · refine (congrArg (algebraMap K L c • ·) (hF d s m)).trans ?_
+  · refine (congrArg (algebraMap K L c • ·) (hF s m)).trans ?_
     refine Eq.trans ?_
       (GaloisDescentData.ofExtendScalars_representation_tmul G _ h V hτ g₀ s m).symm
     refine Eq.trans ?_ (congrArg₂ (fun (s : L) (m : V.carrier) ↦ s ⊗ₜ[K,algebraMap K L] m)
@@ -244,8 +248,8 @@ private theorem smul_iterate_frobenius_extendScalars
     exact TensorProduct.smul_tmul (R := K) (R' := K)
       (M := (ModuleCat.restrictScalars (algebraMap K L)).obj (ModuleCat.of L L)) (N := V.carrier)
       c (τ^[d] s) (V.frobenius^[d] m)
-  · refine ((congrArg (algebraMap K L c • ·) (Function.Semiconj₂.iterate (f := E.frobenius)
-      (map_add E.frobenius) d x y)).trans (smul_add _ _ _)).trans ?_
+  · refine ((congrArg (algebraMap K L c • ·) (iterate_map_add E.frobenius d x y)).trans
+      (smul_add _ _ _)).trans ?_
     exact (congrArg₂ (· + ·) hx hy).trans (map_add ρ x y).symm
 
 include hg hd hc in

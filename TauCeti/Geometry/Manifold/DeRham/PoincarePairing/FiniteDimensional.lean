@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.DeRham.ExtendByZero
 public import TauCeti.Geometry.Manifold.DeRham.OrientationCover
 public import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.Duality
 
+import Mathlib.LinearAlgebra.Dimension.Constructions
 import TauCeti.Geometry.Manifold.Orientation.OpenSubset
 import TauCeti.Geometry.Manifold.SmoothGoodCover.DeRham
 
@@ -20,7 +21,7 @@ nonorientable and not second countable. Its compactly supported de Rham cohomolo
 be infinite-dimensional, for instance in degree one for a surface of infinite genus. This file
 shows that the classes of the compactly supported closed `l`-forms supported in a fixed compact set
 `K` nevertheless span a finite-dimensional subspace of `H^l_c(M)`
-(`TauCeti.compactlySupportedDeRhamCohomology.exists_finiteDimensional_mk_mem`).
+(`TauCeti.compactlySupportedDeRhamCohomology.finiteDimensional_spanSupportedIn`).
 
 * **Duality.** On an oriented `σ`-compact manifold of dimension `k + l`, Poincaré duality
   identifies `H^k_dR(M)` with the dual of `H^l_c(M)` (`TauCeti.bijective_poincarePairing`), so
@@ -48,8 +49,15 @@ supported symplectic isotopy.
 
 * `TauCeti.finiteDimensional_compactlySupportedDeRhamCohomology_of_orientation`: on an oriented
   manifold, `H^l_c(M)` is finite-dimensional when `H^k_dR(M)` is, for `k + l = dim M`.
-* `TauCeti.compactlySupportedDeRhamCohomology.exists_finiteDimensional_mk_mem`: the classes of the
-  compactly supported closed forms supported in a compact set lie in a finite-dimensional subspace.
+* `TauCeti.compactlySupportedDeRhamCohomology.spanSupportedIn`: the span of the classes of the
+  compactly supported closed forms supported in a set `K`, the smallest subspace containing them
+  (`TauCeti.compactlySupportedDeRhamCohomology.spanSupportedIn_le_iff`).
+* `TauCeti.compactlySupportedDeRhamCohomology.finiteDimensional_spanSupportedIn`: this span is
+  finite-dimensional for compact `K`.
+* `TauCeti.compactlySupportedDeRhamCohomology.iSup_spanSupportedIn`: these spans exhaust
+  `H^l_c(M)` along a compact exhaustion.
+* `TauCeti.compactlySupportedDeRhamCohomology.rank_le_aleph0`: on a `σ`-compact manifold, the
+  dimension of `H^l_c(M)` is countable.
 
 ## References
 
@@ -103,11 +111,10 @@ private theorem exists_finiteDimensional_mk_mem_of_orientation
   exact ⟨LinearMap.range (extendByZeroTop W l), LinearMap.finiteDimensional_range _,
     fun φ hφ ↦ mk_mem_range_extendByZeroTop W φ (hφ.trans hKW)⟩
 
-/-- **Classes supported in a compact set span a finite-dimensional subspace.** On a boundaryless
-Hausdorff manifold, orientable or not, the classes in `H^l_c(M)` of the compactly supported closed
-`l`-forms supported in a compact set `K` lie in a finite-dimensional subspace, although `H^l_c(M)`
-itself need not be finite-dimensional. -/
-theorem exists_finiteDimensional_mk_mem {K : Set M} (hK : IsCompact K) (l : ℕ) :
+/-- On a boundaryless Hausdorff manifold, orientable or not, the classes in `H^l_c(M)` of the
+compactly supported closed `l`-forms supported in a compact set `K` lie in a finite-dimensional
+subspace. This is the main step of `finiteDimensional_spanSupportedIn`. -/
+private theorem exists_finiteDimensional_mk_mem {K : Set M} (hK : IsCompact K) (l : ℕ) :
     ∃ V : Submodule ℝ (compactlySupportedDeRhamCohomology I M l), FiniteDimensional ℝ V ∧
       ∀ φ : compactlySupportedClosedForms I M l,
         _root_.tsupport (α := E [⋀^Fin l]→L[ℝ] ℝ) φ.val.val ⊆ K → mk I l φ ∈ V := by
@@ -134,6 +141,85 @@ theorem exists_finiteDimensional_mk_mem {K : Set M} (hK : IsCompact K) (l : ℕ)
   refine hV'K _ ?_
   rw [compactlySupportedClosedForms.coe_coe_mpullback]
   exact (RoughForm.tsupport_mpullback_subset_preimage hπ.continuous _).trans (preimage_mono hφ)
+
+variable (I) in
+/-- The subspace of `H^l_c(M)` spanned by the classes of the compactly supported closed `l`-forms
+supported in `K`. For a compact exhaustion `K n` of `M`, these subspaces form an exhaustive
+increasing filtration of `H^l_c(M)` by finite-dimensional subspaces. -/
+def spanSupportedIn (l : ℕ) (K : Set M) :
+    Submodule ℝ (compactlySupportedDeRhamCohomology I M l) :=
+  Submodule.span ℝ (mk I l '' {φ | _root_.tsupport (α := E [⋀^Fin l]→L[ℝ] ℝ) φ.val.val ⊆ K})
+
+omit [I.Boundaryless] [FiniteDimensional ℝ E] [T2Space M] in
+/-- `spanSupportedIn I l K` is the span of the classes of the compactly supported closed `l`-forms
+supported in `K`. -/
+theorem spanSupportedIn_def (K : Set M) :
+    spanSupportedIn I l K = Submodule.span ℝ
+      (mk I l '' {φ | _root_.tsupport (α := E [⋀^Fin l]→L[ℝ] ℝ) φ.val.val ⊆ K}) :=
+  (rfl)
+
+omit [I.Boundaryless] [FiniteDimensional ℝ E] [T2Space M] in
+/-- **Universal property of `spanSupportedIn`.** A subspace of `H^l_c(M)` contains
+`spanSupportedIn I l K` exactly when it contains the class of every compactly supported closed
+`l`-form supported in `K`. -/
+theorem spanSupportedIn_le_iff {K : Set M}
+    {V : Submodule ℝ (compactlySupportedDeRhamCohomology I M l)} :
+    spanSupportedIn I l K ≤ V ↔ ∀ φ : compactlySupportedClosedForms I M l,
+      _root_.tsupport (α := E [⋀^Fin l]→L[ℝ] ℝ) φ.val.val ⊆ K → mk I l φ ∈ V := by
+  rw [spanSupportedIn_def, Submodule.span_le, image_subset_iff]
+  exact Iff.rfl
+
+omit [I.Boundaryless] [FiniteDimensional ℝ E] [T2Space M] in
+/-- The class of a compactly supported closed form supported in `K` lies in
+`spanSupportedIn I l K`. -/
+theorem mk_mem_spanSupportedIn {K : Set M} {φ : compactlySupportedClosedForms I M l}
+    (hφ : _root_.tsupport (α := E [⋀^Fin l]→L[ℝ] ℝ) φ.val.val ⊆ K) :
+    mk I l φ ∈ spanSupportedIn I l K :=
+  Submodule.subset_span ⟨φ, hφ, rfl⟩
+
+omit [I.Boundaryless] [FiniteDimensional ℝ E] [T2Space M] in
+/-- The span of the classes supported in `K` grows with `K`. -/
+theorem spanSupportedIn_mono : Monotone (spanSupportedIn I l : Set M → _) := fun _ _ hKK' ↦
+  Submodule.span_mono (image_mono fun _ hφ ↦ hφ.trans hKK')
+
+/-- **The classes supported in a compact set span a finite-dimensional subspace.** On a boundaryless
+Hausdorff manifold, orientable or not, the classes in `H^l_c(M)` of the compactly supported closed
+`l`-forms supported in a compact set `K` span a finite-dimensional subspace, although `H^l_c(M)`
+itself need not be finite-dimensional. -/
+theorem finiteDimensional_spanSupportedIn {K : Set M} (hK : IsCompact K) :
+    FiniteDimensional ℝ (spanSupportedIn I l K) := by
+  obtain ⟨V, hV, hVK⟩ := exists_finiteDimensional_mk_mem (I := I) hK l
+  exact Submodule.finiteDimensional_of_le (spanSupportedIn_le_iff.2 hVK)
+
+omit [I.Boundaryless] [FiniteDimensional ℝ E] [T2Space M] in
+/-- Every class of `H^l_c(M)` is supported in some member of a compact exhaustion. -/
+theorem iSup_spanSupportedIn (K : CompactExhaustion M) :
+    ⨆ n, spanSupportedIn I l (K n) = ⊤ := top_unique fun c _ ↦ by
+  obtain ⟨φ, rfl⟩ := mk_surjective I l c
+  obtain ⟨n, hn⟩ := K.exists_superset_of_isCompact
+    ((mem_compactlySupportedForms I).1 ((mem_compactlySupportedClosedForms I).1 φ.property).1)
+  exact Submodule.mem_iSup_of_mem n (mk_mem_spanSupportedIn hn)
+
+variable (I M) in
+/-- **Compactly supported cohomology has countable dimension.** On a boundaryless Hausdorff
+`σ`-compact manifold, orientable or not, `H^l_c(M)` is the union of the finite-dimensional subspaces
+of the classes supported in the members of a compact exhaustion. -/
+theorem rank_le_aleph0 [SigmaCompactSpace M] (l : ℕ) :
+    Module.rank ℝ (compactlySupportedDeRhamCohomology I M l) ≤ Cardinal.aleph0 := by
+  have : LocallyCompactSpace H := I.locallyCompactSpace
+  have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
+  let K := CompactExhaustion.choice M
+  choose S hS using fun n ↦
+    Module.Finite.iff_fg.1 (finiteDimensional_spanSupportedIn (I := I) (l := l) (K.isCompact n))
+  -- The union of finite spanning sets of the `spanSupportedIn I l (K n)` is countable and spans
+  -- `H^l_c(M)`.
+  have htop : Submodule.span ℝ (⋃ n, (S n : Set (compactlySupportedDeRhamCohomology I M l))) =
+      ⊤ := by
+    rw [Submodule.span_iUnion, ← iSup_spanSupportedIn K]
+    exact iSup_congr hS
+  rw [← rank_top, ← htop]
+  exact (rank_span_le _).trans
+    (Cardinal.mk_le_aleph0_iff.2 (countable_iUnion fun n ↦ (S n).countable_toSet).to_subtype)
 
 end compactlySupportedDeRhamCohomology
 

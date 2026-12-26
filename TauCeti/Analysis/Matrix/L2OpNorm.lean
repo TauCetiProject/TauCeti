@@ -15,6 +15,7 @@ import TauCeti.Analysis.InnerProductSpace.QuadraticForm.OpNorm
 import TauCeti.Analysis.InnerProductSpace.Trace.OpNorm
 import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
+import TauCeti.Analysis.RCLike.Basic
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.PosSemidef.LDL
 
@@ -75,6 +76,10 @@ rather than restricting scalars, so that no algebra diamond arises.
 * `Matrix.l2_opNorm_submatrix_equiv`: reindexing rows and columns along equivalences keeps the
   operator norm.
 * `Matrix.l2_opNorm_submatrix_sub_one_le`: a principal submatrix is as close to `1` as the matrix.
+* `Matrix.apply_diagonal_mul_mul_diagonal_eq_of_mul_mul_le` and
+  `Matrix.apply_submatrix_equiv_eq_of_mul_mul_le`: a function of matrices that does not increase
+  under multiplication by contractions on both sides is invariant under unimodular diagonal
+  matrices on both sides and under permutations of the rows and of the columns.
 * `Matrix.l2_opNorm_fromBlocks_zero₁₁_zero₂₂_le`: a block matrix with zero diagonal blocks has
   operator norm at most the sum of the norms of its off-diagonal blocks;
   `Matrix.l2_opNorm_fromBlocks_zero₁₂_zero₂₁_zero₂₂`: zero-padding into the top-left block keeps
@@ -379,6 +384,53 @@ theorem l2_opNorm_submatrix_sub_one_le {l : Type*} [Fintype l] [DecidableEq l] (
     simp only [submatrix_sub, Pi.sub_apply, submatrix_one _ he]
   rw [heq]
   exact l2_opNorm_submatrix_le (M - 1) he he
+
+section Contraction
+
+variable {α : Type*} [PartialOrder α] {f : Matrix n n 𝕜 → α}
+
+/-- A function of matrices that does not increase under multiplication by `ℓ²` contractions on
+both sides is invariant under multiplication by unimodular diagonal matrices on both sides. -/
+theorem apply_diagonal_mul_mul_diagonal_eq_of_mul_mul_le
+    (hf : ∀ B A C : Matrix n n 𝕜, ‖B‖ ≤ 1 → ‖C‖ ≤ 1 → f (B * A * C) ≤ f A)
+    {u v : n → 𝕜} (hu : ∀ i, ‖u i‖ = 1) (hv : ∀ j, ‖v j‖ = 1) (A : Matrix n n 𝕜) :
+    f (diagonal u * A * diagonal v) = f A := by
+  have hU {w : n → 𝕜} (hw : ∀ i, ‖w i‖ = 1) : diagonal w ∈ unitary (Matrix n n 𝕜) :=
+    diagonal_mem_unitary.2 (Pi.mem_unitary_iff.2 fun i ↦
+      TauCeti.RCLike.mem_unitary_iff_norm_eq_one.2 (hw i))
+  have hd {w : n → 𝕜} (hw : ∀ i, ‖w i‖ = 1) : ‖diagonal w‖ ≤ 1 :=
+    l2_opNorm_diagonal_le zero_le_one fun i ↦ (hw i).le
+  have hstar {w : n → 𝕜} (hw : ∀ i, ‖w i‖ = 1) : ∀ i, ‖star w i‖ = 1 := by
+    simpa using hw
+  refine le_antisymm (hf _ _ _ (hd hu) (hd hv)) ?_
+  have h₁ := Unitary.star_mul_self_of_mem (hU hu)
+  have h₂ := Unitary.mul_star_self_of_mem (hU hv)
+  rw [star_eq_conjTranspose, diagonal_conjTranspose] at h₁ h₂
+  have hA : A = diagonal (star u) * (diagonal u * A * diagonal v) * diagonal (star v) := by
+    simp only [← Matrix.mul_assoc, h₁, Matrix.one_mul]
+    rw [Matrix.mul_assoc, h₂, Matrix.mul_one]
+  conv_lhs => rw [hA]
+  exact hf _ _ _ (hd (hstar hu)) (hd (hstar hv))
+
+/-- A function of matrices that does not increase under multiplication by `ℓ²` contractions on
+both sides is invariant under permutations of the rows and of the columns. -/
+theorem apply_submatrix_equiv_eq_of_mul_mul_le
+    (hf : ∀ B A C : Matrix n n 𝕜, ‖B‖ ≤ 1 → ‖C‖ ≤ 1 → f (B * A * C) ≤ f A)
+    (e₁ e₂ : n ≃ n) (A : Matrix n n 𝕜) : f (A.submatrix e₁ e₂) = f A := by
+  have hP (e : n ≃ n) : ‖(1 : Matrix n n 𝕜).submatrix e id‖ ≤ 1 :=
+    l2_opNorm_submatrix_one_le e.injective Function.injective_id
+  have hle (e₁ e₂ : n ≃ n) (A : Matrix n n 𝕜) : f (A.submatrix e₁ e₂) ≤ f A := by
+    -- The permuted matrix is `A` between a permutation matrix and the adjoint of another.
+    have hA : A.submatrix e₁ e₂ =
+        (1 : Matrix n n 𝕜).submatrix e₁ id * A * ((1 : Matrix n n 𝕜).submatrix e₂ id)ᴴ := by
+      ext i j
+      simp [Matrix.mul_apply, Matrix.one_apply]
+    rw [hA]
+    exact hf _ _ _ (hP e₁) (by rw [l2_opNorm_conjTranspose]; exact hP e₂)
+  refine le_antisymm (hle e₁ e₂ A) ?_
+  simpa using hle e₁.symm e₂.symm (A.submatrix e₁ e₂)
+
+end Contraction
 
 /-- A square block matrix with zero diagonal blocks has operator norm at most the sum of the
 norms of its off-diagonal blocks: it is the sum of the two blocks, each placed by partial
