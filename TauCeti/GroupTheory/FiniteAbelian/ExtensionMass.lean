@@ -14,6 +14,8 @@ import Mathlib.Algebra.BigOperators.Pi
 import Mathlib.Algebra.Module.Projective
 import Mathlib.Data.FunLike.Fintype
 import Mathlib.Data.Int.Cast.Lemmas
+import TauCeti.Algebra.Group.Hom.Lift
+import TauCeti.GroupTheory.Finiteness
 import TauCeti.GroupTheory.Index.Exact
 
 /-!
@@ -73,18 +75,6 @@ section Presentation
 
 variable {F G K B : Type*} [AddCommGroup F] [AddCommGroup G] [AddCommGroup K] [AddCommGroup B]
 
-/-- The homomorphism `ι⁻¹ ∘ g`, for `g` with values in the range of an injective `ι`. -/
-private noncomputable def preimageHom (ι : K →+ B) (hι : Injective ι) (g : F →+ B)
-    (hg : ∀ x, g x ∈ ι.range) : F →+ K :=
-  (AddMonoidHom.ofInjective hι).symm.toAddMonoidHom.comp (g.codRestrict ι.range hg)
-
-private theorem apply_preimageHom (ι : K →+ B) (hι : Injective ι) (g : F →+ B)
-    (hg : ∀ x, g x ∈ ι.range) (x : F) : ι (preimageHom ι hι g hg x) = g x := by
-  have h := AddMonoidHom.ofInjective_apply hι
-    (x := (AddMonoidHom.ofInjective hι).symm (g.codRestrict ι.range hg x))
-  rw [AddEquiv.apply_symm_apply] at h
-  exact h.symm
-
 /-- The subgroups of `F × K` that are graphs `{(D x, ψ x)}` over the image of `D`. -/
 private def graphFamily (D : F →+ F) : Set (AddSubgroup (F × K)) :=
   Set.range fun ψ : F →+ K ↦ (D.prod ψ).range
@@ -103,23 +93,23 @@ private theorem coprod_mem_graphFamily (hπ : Surjective π) (hDπ : Exact D π)
   · obtain ⟨x, hx⟩ := hπ (f b)
     obtain ⟨k, hk⟩ := (hιf (b - φ x)).1 (by rw [map_sub, hφx, hx, sub_self])
     exact ⟨(x, k), by simp [hk]⟩
-  · have hg (y : F) : φ (D y) ∈ ι.range := by
+  · have hg (y : F) : φ (D y) ∈ Set.range ι := by
       obtain ⟨k, hk⟩ := (hιf (φ (D y))).1 (by rw [hφx]; exact hDπ.apply_apply_eq_zero y)
       exact ⟨k, hk⟩
-    refine ⟨-preimageHom ι hι (φ.comp D) hg, ?_⟩
+    refine ⟨-(φ.comp D).codLift ι hι hg, ?_⟩
     ext ⟨x, k⟩
     simp only [AddMonoidHom.mem_range, AddMonoidHom.prod_apply, neg_apply,
       Prod.mk.injEq, AddMonoidHom.mem_ker, AddMonoidHom.coprod_apply]
     constructor
     · rintro ⟨y, rfl, rfl⟩
-      rw [map_neg, apply_preimageHom, AddMonoidHom.comp_apply, add_neg_cancel]
+      rw [map_neg, AddMonoidHom.comp_codLift_apply, AddMonoidHom.comp_apply, add_neg_cancel]
     · intro h
       have hx : π x = 0 := by
         have := congrArg f h
         rwa [map_add, map_zero, hιf.apply_apply_eq_zero, add_zero, hφx] at this
       obtain ⟨y, rfl⟩ := (hDπ x).1 hx
       refine ⟨y, rfl, hι ?_⟩
-      rw [map_neg, apply_preimageHom, AddMonoidHom.comp_apply]
+      rw [map_neg, AddMonoidHom.comp_codLift_apply, AddMonoidHom.comp_apply]
       exact neg_eq_of_add_eq_zero_right h
 
 /-- A surjection `Φ : F × K →+ B` whose kernel is a graph over the image of `D` restricts to an
@@ -188,14 +178,14 @@ private theorem exists_coprod_eq {Φ : F × K →+ B} {f : B →+ G}
       (Φ.comp (AddMonoidHom.inr F K)) = Φ := by
   have hfx (z : F × K) : f (Φ z) = π z.1 := DFunLike.congr_fun hf z
   have hg (x : F) : (Φ.comp (AddMonoidHom.inl F K) - φ) x ∈
-      (Φ.comp (AddMonoidHom.inr F K)).range := by
+      Set.range (Φ.comp (AddMonoidHom.inr F K)) := by
     obtain ⟨k, hk⟩ := (hιf ((Φ.comp (AddMonoidHom.inl F K) - φ) x)).1 (by
       rw [sub_apply, map_sub, AddMonoidHom.comp_apply, hfx, ← AddMonoidHom.comp_apply f φ x, hφ]
       simp)
     exact ⟨k, hk⟩
-  refine ⟨preimageHom _ hι _ hg, ?_⟩
+  refine ⟨AddMonoidHom.codLift _ _ hι hg, ?_⟩
   ext ⟨x, k⟩
-  have h1 := apply_preimageHom _ hι _ hg x
+  have h1 := AddMonoidHom.comp_codLift_apply _ _ hι hg x
   simp only [AddMonoidHom.comp_apply, AddMonoidHom.inr_apply, AddMonoidHom.inl_apply,
     sub_apply] at h1
   simp only [AddMonoidHom.coprod_apply, add_apply, AddMonoidHom.comp_apply,
@@ -361,13 +351,6 @@ private theorem exists_presentation (hp : p.Prime) (G : Type*) [AddCommGroup G] 
     exact ⟨fun h ↦ ⟨fun i ↦ (h i).choose, fun i ↦ (h i).choose_spec.symm⟩,
       fun ⟨y, hy⟩ i ↦ ⟨y i, (hy i).symm⟩⟩
 
-/-- Homomorphisms from `ℤʳ` to a finite group form a finite set. -/
-private theorem finite_addMonoidHom_pi_int (r : ℕ) (K : Type*) [AddCommGroup K] [Finite K] :
-    Finite ((Fin r → ℤ) →+ K) := by
-  have : Finite (ℤ →+ K) := Finite.of_injective (fun f : ℤ →+ K ↦ f 1)
-    fun _ _ h ↦ AddMonoidHom.ext_int h
-  exact Finite.of_equiv _ (Pi.addMonoidHomAddEquiv (fun _ ↦ ℤ) K).toEquiv.symm
-
 namespace FinAbPGroupClass
 
 /-- **The mass of the extensions of two finite abelian `p`-groups.** Let `G` and `K` be groups
@@ -385,7 +368,6 @@ theorem sum_natCard_exact_div_natCard_addEquiv (hp : p.Prime) (K G : Type*) [Add
   have : Finite K := Nat.finite_of_card_ne_zero (right_ne_zero_of_mul hGK)
   obtain ⟨r, π, D, hπ, hD, hDπ⟩ :=
     exists_presentation hp G (IsAddPGroup.of_card_dvd_pow (Dvd.intro _ hn))
-  have := finite_addMonoidHom_pi_int r K
   exact sum_natCard_exact_div_of_presentation hp hπ hD hDπ hn
 
 /-- **The surjections with a given kernel.** Let `G` and `K` be groups with `|G| |K| = p ^ n`.
