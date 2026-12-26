@@ -179,31 +179,6 @@ private theorem exists_isProper_pullback_snd_of_isLimit_affine_noetherian
   rw [D.map_comp]
   exact MorphismProperty.pullback_snd_comp_of_iterated_pullback (P := @IsProper) p t (D.map b) hp
 
-/-- Descend the finitely presented family first, then refine its stage to one where it is proper. -/
-private theorem exists_properModel_of_stageProperness
-    {I : Type u} [SmallCategory I] [IsCofiltered I] {D : I ⥤ Scheme.{u}}
-    [∀ {i j} (a : i ⟶ j), IsAffineHom (D.map a)] {c : Cone D} (hc : IsLimit c)
-    (i₀ : I) [CompactSpace (D.obj i₀)] [QuasiSeparatedSpace (D.obj i₀)]
-    (hstage : ∀ (i : I) [CompactSpace (D.obj i)] {Z : Scheme.{u}} (p : Z ⟶ D.obj i), ∀
-      [LocallyOfFinitePresentation p] [QuasiCompact p] [QuasiSeparated p]
-      [IsProper (pullback.snd p (c.π.app i))],
-      ∃ (j : I) (t : j ⟶ i), IsProper (pullback.snd p (D.map t)))
-    {X : Scheme.{u}} (f : X ⟶ c.pt) [IsProper f] [LocallyOfFinitePresentation f] :
-    ∃ (i : I) (X₀ : Scheme.{u}) (f₀ : X₀ ⟶ D.obj i)
-      (_ : IsProper f₀) (_ : LocallyOfFinitePresentation f₀) (a : X ⟶ X₀),
-      IsPullback a f f₀ (c.π.app i) := by
-  obtain ⟨i, ii₀, Z, p, hfp, hqc, hqs, a, H⟩ := hc.exists_isPullback_of_finitePresentation i₀ f
-  have : CompactSpace (D.obj i) := QuasiCompact.compactSpace_of_compactSpace (D.map ii₀)
-  let := hfp
-  let := hqc
-  let := hqs
-  have : IsProper (pullback.snd p (c.π.app i)) := by
-    rw [← H.isoPullback_inv_snd]
-    infer_instance
-  obtain ⟨j, t, hp⟩ := hstage i p
-  have hbase : IsPullback a f p (c.π.app j ≫ D.map t) := by rwa [c.w t]
-  exact ⟨j, _, _, hp, inferInstance, _, hbase.of_right' (IsPullback.of_hasPullback p (D.map t))⟩
-
 /-- A proper finitely presented family over an affine scheme is the Cartesian base change of
 a proper finitely presented family of Noetherian schemes over an affine base finitely presented
 over `Spec ℤ`. -/
@@ -222,11 +197,10 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.exists_isPullback_over_finitePresent
   have (j : J) : IsAffine (A.obj j) := (hmodel j).1
   have (j : J) : IsNoetherian (A.obj j) := (hmodel j).2.1
   obtain ⟨j₀⟩ : Nonempty J := IsCofiltered.nonempty
-  obtain ⟨k, Z, p, hp, hfp, a, H⟩ := exists_properModel_of_stageProperness hc j₀
-    (by
-      intro j _ Z p hfp hqc _hqs hproper
+  obtain ⟨k, Z, p, hfp, -, -, hp, a, H⟩ := hc.exists_isPullback_of_property j₀ @IsProper
+    (fun {j} _ _ {Z} p hfp hqc _ hproper ↦ by
       have : CompactSpace Z := QuasiCompact.compactSpace_of_compactSpace p
-      exact exists_isProper_pullback_snd_of_isLimit_affine_noetherian A _ hc j p) f
+      exact exists_isProper_pullback_snd_of_isLimit_affine_noetherian A _ hc j p) f ‹_›
   have := hfp
   have := hp
   exact ⟨A.obj k, (hmodel k).1, (hmodel k).2.2, (hmodel k).2.1, Z,
@@ -317,8 +291,9 @@ theorem exists_isPullback_of_isProper
     ∃ (i : I) (X₀ : Scheme.{u}) (f₀ : X₀ ⟶ D.obj i)
       (_ : IsProper f₀) (_ : LocallyOfFinitePresentation f₀) (a : X ⟶ X₀),
       IsPullback a f f₀ (c.π.app i) := by
-  exact Functor.exists_properModel_of_stageProperness hc i₀
-    (fun _ _ {_} q ↦ hc.exists_isProper_pullback_snd q) f
+  obtain ⟨i, X₀, f₀, hfp, -, -, hp, a, H⟩ := hc.exists_isPullback_of_property i₀ @IsProper
+    (fun {_} _ _ {_} q _ _ _ _ ↦ hc.exists_isProper_pullback_snd q) f ‹_›
+  exact ⟨i, X₀, f₀, hp, hfp, a, H⟩
 
 end CategoryTheory.Limits.IsLimit
 

@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.Neron.Model
 public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Defs
 import TauCeti.AlgebraicGeometry.Birational.RationalMap.ValuationRing
 import TauCeti.AlgebraicGeometry.Fibers.GenericExtension
-import TauCeti.AlgebraicGeometry.Limits.SpreadingOut
+import TauCeti.AlgebraicGeometry.Limits.SpreadingOut.Basic
 import TauCeti.AlgebraicGeometry.Neron.BaseChange
 import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
 import TauCeti.CategoryTheory.Comma.Over.Pullback

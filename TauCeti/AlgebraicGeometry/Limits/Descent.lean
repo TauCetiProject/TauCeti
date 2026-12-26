@@ -12,6 +12,8 @@ public import TauCeti.AlgebraicGeometry.Gluing.Separated
 public import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiCompact
 import TauCeti.AlgebraicGeometry.Scheme.Opens
+import TauCeti.CategoryTheory.Filtered.Basic
+import TauCeti.CategoryTheory.MorphismProperty.Limits
 
 /-!
 # Descent of finitely presented schemes
@@ -462,5 +464,52 @@ theorem exists_isPullback_of_finitePresentation (i₀ : I)
   obtain ⟨i, Y, p, hfp, hqc, hqs, a, hsq⟩ :=
     exists_isPullback_of_finitePresentation_allStages hc' f
   exact ⟨i.left, i.hom, Y, p, hfp, hqc, hqs, a, hsq⟩
+
+include hc in
+/-- A finitely presented scheme over a cofiltered affine-transition limit whose structure morphism
+has a property `P` descending to a finite stage is the base change of a finitely presented model
+over a stage whose structure morphism has `P`. -/
+theorem exists_isPullback_of_property (i₀ : I)
+    [CompactSpace (D.obj i₀)] [QuasiSeparatedSpace (D.obj i₀)]
+    (P : MorphismProperty Scheme.{u}) [P.RespectsIso]
+    (hstage : ∀ {i : I} [CompactSpace (D.obj i)] [QuasiSeparatedSpace (D.obj i)]
+      {Z : Scheme.{u}} (p : Z ⟶ D.obj i)
+      [LocallyOfFinitePresentation p] [QuasiCompact p] [QuasiSeparated p],
+      P (pullback.snd p (c.π.app i)) →
+        ∃ (j : I) (t : j ⟶ i), P (pullback.snd p (D.map t)))
+    {X : Scheme.{u}} (f : X ⟶ c.pt)
+    [LocallyOfFinitePresentation f] [QuasiCompact f] [QuasiSeparated f] (hf : P f) :
+    ∃ (i : I) (Y : Scheme.{u}) (p : Y ⟶ D.obj i)
+      (_ : LocallyOfFinitePresentation p) (_ : QuasiCompact p) (_ : QuasiSeparated p)
+      (_ : P p) (a : X ⟶ Y),
+      IsPullback a f p (c.π.app i) := by
+  obtain ⟨i, ii₀, Z, p, hfp, hqc, hqs, a, H⟩ := hc.exists_isPullback_of_finitePresentation i₀ f
+  have : CompactSpace (D.obj i) := QuasiCompact.compactSpace_of_compactSpace (D.map ii₀)
+  have : QuasiSeparatedSpace (D.obj i) := quasiSeparatedSpace_of_quasiSeparated (D.map ii₀)
+  let := hfp
+  let := hqc
+  let := hqs
+  obtain ⟨j, t, hp⟩ := hstage p (by
+    rw [← H.isoPullback_inv_snd]
+    exact (P.cancel_left_of_respectsIso _ _).mpr hf)
+  have hbase : IsPullback a f p (c.π.app j ≫ D.map t) := by rwa [c.w t]
+  exact ⟨j, _, _, inferInstance, inferInstance, inferInstance, hp, _,
+    hbase.of_right' (IsPullback.of_hasPullback p (D.map t))⟩
+
+/-- If two base-change-stable properties each hold for the base change of `q` to some later stage
+of a cofiltered diagram, then their conjunction holds at a common later stage. -/
+theorem exists_inf_pullback_snd_of_cofiltered {I : Type u} [Category.{u} I] [IsCofiltered I]
+    {D : I ⥤ Scheme.{u}} {i : I} {Y : Scheme.{u}} (q : Y ⟶ D.obj i)
+    {P Q : MorphismProperty Scheme.{u}} [P.IsStableUnderBaseChange]
+    [Q.IsStableUnderBaseChange]
+    (hP : ∃ (j : I) (a : j ⟶ i), P (pullback.snd q (D.map a)))
+    (hQ : ∃ (j : I) (a : j ⟶ i), Q (pullback.snd q (D.map a))) :
+    ∃ (j : I) (a : j ⟶ i), (P ⊓ Q) (pullback.snd q (D.map a)) := by
+  have hstage (R : MorphismProperty Scheme.{u}) [R.IsStableUnderBaseChange]
+      {j k : I} {a : j ⟶ i} (b : k ⟶ j) (hR : R (pullback.snd q (D.map a))) :
+      R (pullback.snd q (D.map (b ≫ a))) := by
+    rw [D.map_comp]
+    exact MorphismProperty.pullback_snd_comp (P := R) q _ _ hR
+  exact IsCofiltered.exists_and_of_stable (hstage P) (hstage Q) hP hQ
 
 end CategoryTheory.Limits.IsLimit
