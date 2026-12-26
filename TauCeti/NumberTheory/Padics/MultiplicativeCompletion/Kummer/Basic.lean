@@ -228,10 +228,9 @@ theorem padicKummerMap_padicCompletionUnitsOf_val_eq_zero_iff (hp : IsUnit (p : 
     (m : ℕ) :
     (padicKummerMap p K hp (Additive.ofMul (padicCompletionUnitsOf p K a))).val m = 0 ↔
       ∃ y : K, y ^ p ^ m = a := by
-  have h := padicKummerMap_apply_eq_iff hp (Additive.ofMul (padicCompletionUnitsOf p K a)) 0 m
-  rwa [map_zero, ZeroMemClass.coe_zero, Pi.zero_apply, toMul_zero, OneMemClass.coe_one,
-    Pi.one_apply, toMul_ofMul, padicCompletionUnitsOf_apply, QuotientGroup.mk'_apply,
-    powMonoidHom_range_mk_eq_one_iff_exists_pow] at h
+  rw [← powMonoidHom_range_mk_eq_one_iff_exists_pow]
+  simpa using
+    padicKummerMap_apply_eq_iff hp (Additive.ofMul (padicCompletionUnitsOf p K a)) 0 m
 
 /-- **The limit Kummer map is injective.** -/
 theorem padicKummerMap_injective (hp : IsUnit (p : K)) :
