@@ -243,8 +243,8 @@ theorem isIntegral_of_mem_tateSeriesPlus (P : StandardEtalePresentation Aplus ϖ
     c.restrict _ _ fun _ ha ↦ algebraMap_mem_tateSeriesPlus_iff.mpr ha
   have hC : ∀ a ∈ Cplus.plus,
       weightedC (fun _ : Fin M ↦ ({1} : Set C)) isWeightFamily_one_weight a ∈ R := fun a ha ↦ by
-    have hc : IsIntegral (tateSeriesPlus M C S) (c a) :=
-      ((P.mem_plus_iff _).mp ha).map_of_comp_eq d c (by ext; rfl)
+    have ha' : IsIntegral S a := (P.mem_plus_iff _).mp ha
+    have hc : IsIntegral (tateSeriesPlus M C S) (c a) := ha'.map_of_comp_eq d c (by ext; rfl)
     simpa only [c, algebraMap_weightedRestrictedSubring] using hc
   rw [← Pair.weighted_plus_one_weight] at hg
   exact Cplus.weighted_plus_le isWeightFamily_one_weight hR hC
