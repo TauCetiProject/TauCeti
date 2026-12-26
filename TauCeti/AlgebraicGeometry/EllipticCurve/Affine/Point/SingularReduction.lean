@@ -58,8 +58,9 @@ are the affine points `(x, y)` with `x, y ∈ 𝔪`, since the singular point of
 
 * `WeierstrassCurve.Δ_mem_maximalIdeal_sq_of_isSingular`: over a local ring, a solution
   reducing to a singular point forces `Δ ∈ 𝔪²`.
-* `WeierstrassCurve.exists_associated_sq_Δ_of_isSingular`: over a valuation ring, a solution
-  reducing to a nonsplit node forces `Δ` to be a unit times a square.
+* `WeierstrassCurve.exists_associated_sq_Δ_of_isSingular`: over a nontrivial pre-valuation ring,
+  for instance a valuation ring, a solution reducing to a nonsplit node forces `Δ` to be a unit
+  times a square.
 * `WeierstrassCurve.mem_maximalIdeal_of_isSingular`: over a local ring, if the reduction is
   singular at the origin, a point reducing to a singular point has coordinates in `𝔪`.
 * `WeierstrassCurve.a₆_mem_maximalIdeal_sq_of_isSingular`: over a local ring, if the
@@ -152,7 +153,7 @@ theorem a₆_mem_maximalIdeal_sq_of_isSingular (W : WeierstrassCurve R)
 
 section ValuationRing
 
-variable {R : Type*} [CommRing R] [IsDomain R] [ValuationRing R]
+variable {R : Type*} [CommRing R] [Nontrivial R] [PreValuationRing R]
 
 /-- On an equation through the origin whose reduction is a node at the origin with no rational
 tangent direction, the discriminant is a unit times the square of `a₃` or of `a₄`. -/
@@ -195,16 +196,19 @@ private theorem exists_associated_sq_Δ_of_a₆_eq_zero (W : WeierstrassCurve R)
     exact ⟨hu.unit, by rw [IsUnit.unit_spec, hΔ]⟩
 
 /-- **A solution reducing to a nonsplit node forces `Δ` to be a unit times a square.** Over a
-valuation ring, suppose that `c₄` is a unit and that the node polynomial
-(`WeierstrassCurve.nodePolynomial`) does not split over the residue field, so that a singular point
-of the reduced curve is a node whose tangent directions are not rational. If an integral solution
-`(x, y)` reduces to a singular point, then `Δ` is associated to the square of an element; for a
-discrete valuation with normalized additive valuation `ord`, `ord(Δ)` is even. -/
+nontrivial pre-valuation ring, that is, one in which any two elements are comparable under
+divisibility (for instance a valuation ring), suppose that the node polynomial
+(`WeierstrassCurve.nodePolynomial`) does not split over the residue field. Then `c₄` is a unit
+(`WeierstrassCurve.map_c₄_ne_zero_of_not_splits`), so a singular point of the reduced curve is a
+node, and its tangent directions are not rational. If an integral solution `(x, y)` reduces to a
+singular point, then `Δ` is associated to the square of an element; for a discrete valuation with
+normalized additive valuation `ord`, `ord(Δ)` is even. -/
 theorem exists_associated_sq_Δ_of_isSingular (W : WeierstrassCurve R) {x y : R}
     (h : W.toAffine.Equation x y)
     (hs : (W.map (residue R)).toAffine.IsSingular (residue R x) (residue R y))
-    (hc₄ : residue R W.c₄ ≠ 0) (hn : ¬ (W.nodePolynomial.map (residue R)).Splits) :
+    (hn : ¬ (W.nodePolynomial.map (residue R)).Splits) :
     ∃ m : R, Associated (m ^ 2) W.Δ := by
+  have hc₄ := W.map_c₄_ne_zero_of_not_splits (residue R) hn
   set W' := VariableChange.mk 1 x 0 y • W
   have hX := hs.evalEval_polynomialX_mem_maximalIdeal
   have hY := hs.evalEval_polynomialY_mem_maximalIdeal
@@ -304,12 +308,8 @@ theorem nonsingularReduction_eq_top_of_not_splits
     (hn : ¬ ((integralModel v.valuationSubring W).nodePolynomial.map (residue _)).Splits)
     (hΔ : ∀ m : v.valuationSubring, ¬ Associated (m ^ 2) (integralModel v.valuationSubring W).Δ) :
     W.nonsingularReduction v = ⊤ :=
-  have hc₄ : residue _ (integralModel v.valuationSubring W).c₄ ≠ 0 := fun h ↦ hn <| by
-    rw [nodePolynomial_map_eq_quadratic, map_mul, h]
-    simp only [map_zero, mul_zero, zero_mul, zero_add]
-    exact Splits.C _
   nonsingularReduction_eq_top_of_forall_not_isSingular v fun _ _ hE hs ↦
-    have ⟨m, hm⟩ := exists_associated_sq_Δ_of_isSingular _ hE hs hc₄ hn
+    have ⟨m, hm⟩ := exists_associated_sq_Δ_of_isSingular _ hE hs hn
     hΔ m hm
 
 /-- **If the reduction is singular at the origin and `a₆ ∉ 𝔪²`, every point has nonsingular

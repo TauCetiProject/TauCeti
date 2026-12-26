@@ -187,7 +187,7 @@ theorem majoranaVector_injective {m : ℕ} :
   intro v w h
   rw [majoranaVector_eq_ι, majoranaVector_eq_ι] at h
   funext l
-  exact_mod_cast congrFun (CliffordAlgebra.ι_injective_of_free _ h) l
+  exact_mod_cast congrFun (CliffordAlgebra.ι_injective_of_projective _ h) l
 
 /-- `c(v) = c(w)` exactly when `v = w`. -/
 @[simp]

@@ -13,11 +13,15 @@ public import Mathlib.RingTheory.WittVector.Basic
 A ring isomorphism `e : R ≃+* S` induces a ring isomorphism `WittVector p R ≃+* WittVector p S`,
 acting on Witt coordinates by `e`, with inverse induced by `e.symm`. It upgrades Mathlib's
 `WittVector.map` to ring isomorphisms. Alongside Mathlib's `WittVector.map_id`, it records that
-`WittVector.map` respects composition and commutes with the ghost components.
+`WittVector.map` respects composition and commutes with the ghost components, and that every Witt
+vector is a specialisation of the universal Witt vector over `ℤ[X₀, X₁, …]`.
 
 ## Main definitions
 
 * `WittVector.mapEquiv`: the ring isomorphism of Witt vectors induced by a ring isomorphism.
+* `WittVector.mapAlgebra`: for an `R`-algebra `S`, the action of `WittVector p R` on
+  `WittVector p S` through `WittVector.map`; not a global instance. It is compatible with towers
+  (`WittVector.isScalarTower_mapAlgebra`).
 * `RingHom.wittVectorMapAlgHom`, `RingHom.wittVectorMapAlgHom_apply`: promote `WittVector.map f`
   to an `R`-algebra homomorphism when it commutes with the `R`-algebra structure maps.
 
@@ -26,7 +30,11 @@ acting on Witt coordinates by `e`, with inverse induced by `e.symm`. It upgrades
 * `WittVector.map_comp`: `W(g ∘ f) = W(g) ∘ W(f)`.
 * `WittVector.map_map_algebraMap`: an `R`-algebra map `S → T` carries the Witt vectors coming
   from `R` over `S` to the same Witt vectors over `T`.
+* `WittVector.map_map_subtype_eq`: an endomorphism of `R` fixing a subring `T` pointwise fixes the
+  Witt vectors coming from `T`.
 * `WittVector.ghostComponent_map`: `W(f)` commutes with the ghost components.
+* `WittVector.map_eval₂Hom_mk_X`: the universal Witt vector `(X₀, X₁, …)` over `ℤ[X₀, X₁, …]`
+  specialises to every Witt vector `x` under the coefficient map `Xₙ ↦ xₙ`.
 * `WittVector.toRingHom_mapEquiv`: the underlying ring homomorphism of `mapEquiv e` is `map e`.
 -/
 
@@ -50,6 +58,40 @@ theorem map_map_algebraMap {T F : Type*} [CommRing T] [Algebra R S] [Algebra R T
   ext n
   simp [AlgHomClass.commutes]
 
+variable (p R S) in
+/-- For an `R`-algebra `S`, the action of `W(R)` on `W(S)` through `W(R) → W(S)`. This is not an
+instance, since for `S = R` it is not the action of `W(R)` on itself by definition. -/
+@[expose, instance_reducible]
+noncomputable def mapAlgebra [Algebra R S] : Algebra (WittVector p R) (WittVector p S) :=
+  (map (algebraMap R S)).toAlgebra
+
+/-- The structure map of `mapAlgebra p R S` is the map of Witt vectors induced by `R → S`. -/
+theorem algebraMap_mapAlgebra [Algebra R S] :
+    letI := mapAlgebra p R S
+    algebraMap (WittVector p R) (WittVector p S) = map (algebraMap R S) :=
+  (rfl)
+
+/-- For a tower of rings `R → S → T`, the actions `mapAlgebra` of `W(R)` and `W(S)` on `W(T)` and of
+`W(R)` on `W(S)` form a tower. -/
+theorem isScalarTower_mapAlgebra {T : Type*} [CommRing T] [Algebra R S] [Algebra S T] [Algebra R T]
+    [IsScalarTower R S T] :
+    letI := mapAlgebra p R S
+    letI := mapAlgebra p S T
+    letI := mapAlgebra p R T
+    IsScalarTower (WittVector p R) (WittVector p S) (WittVector p T) :=
+  letI := mapAlgebra p R S
+  letI := mapAlgebra p S T
+  letI := mapAlgebra p R T
+  .of_algebraMap_eq fun r ↦ by
+    simp only [algebraMap_mapAlgebra]
+    exact (map_map_algebraMap (IsScalarTower.toAlgHom R S T) r).symm
+
+/-- If a ring endomorphism `g` of `R` fixes a subring `T` pointwise, then `WittVector.map g` fixes
+the Witt vectors coming from `T`. -/
+theorem map_map_subtype_eq (T : Subring R) (g : R →+* R) (h : ∀ x : T, g x = x)
+    (a : WittVector p T) : map g (map T.subtype a) = map T.subtype a := by
+  rw [← RingHom.comp_apply, ← map_comp, show g.comp T.subtype = T.subtype from RingHom.ext h]
+
 /-- `WittVector.map` commutes with the ghost components: `w_n(W(f) x) = f (w_n(x))`. -/
 @[simp]
 theorem ghostComponent_map (f : R →+* S) (n : ℕ) (x : WittVector p R) :
@@ -57,6 +99,13 @@ theorem ghostComponent_map (f : R →+* S) (n : ℕ) (x : WittVector p R) :
   simp only [ghostComponent_apply, funext (map_coeff f x)]
   simpa only [RingHom.toIntAlgHom_apply] using
     (MvPolynomial.comp_aeval_apply x.coeff f.toIntAlgHom (wittPolynomial p ℤ n)).symm
+
+/-- The universal Witt vector `(X₀, X₁, …)` over `ℤ[X₀, X₁, …]` specialises to every Witt vector
+`x` under the coefficient map `Xₙ ↦ xₙ`. -/
+theorem map_eval₂Hom_mk_X (x : WittVector p R) :
+    map (MvPolynomial.eval₂Hom (Int.castRingHom R) x.coeff)
+      (mk p (MvPolynomial.X : ℕ → MvPolynomial ℕ ℤ)) = x :=
+  ext fun n ↦ by simp
 
 /-- The ring isomorphism `WittVector p R ≃+* WittVector p S` induced by a ring isomorphism
 `e : R ≃+* S`, acting on Witt coordinates by `e`. -/

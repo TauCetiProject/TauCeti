@@ -12,6 +12,7 @@ public import TauCeti.Algebra.TensorProduct.BaseChange
 public import Mathlib.RingTheory.Bialgebra.TensorProduct
 
 import Mathlib.RingTheory.Flat.Equalizer
+import TauCeti.Algebra.Coalgebra.Comodule.Fixed.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Kernel
 import TauCeti.RingTheory.Flat.Extensions
 import TauCeti.RingTheory.TensorProduct.Maps
@@ -167,13 +168,8 @@ theorem mem_coinvariants_scalarExtension_iff (z : S ⊗[R] A) :
     z ∈ coinvariants S (S ⊗[R] H) (S ⊗[R] A) ↔
       (coactSubTmulOne R H A).baseChange S z = 0 := by
   let := scalarExtension (R := R) (H := H) (A := A) S
-  have hi : (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H).toLinearMap =
-      (TensorProduct.mk R A H).flip 1 := by
-    rw [Algebra.TensorProduct.toLinearMap_includeLeft, TensorProduct.AlgebraTensorModule.mk_eq]
-  rw [coinvariants_scalarExtension_eq_equalizer, AlgHom.mem_equalizer, coactSubTmulOne_def,
-    ← toLinearMap_coactAlgHom R H A, ← hi,
-    LinearMap.baseChange_sub, LinearMap.sub_apply, sub_eq_zero]
-  simp only [AlgHom.coe_tensorProduct_map_id]
+  rw [mem_coinvariants_iff_mem_fixedSubcomodule, ← LinearMap.mem_ker,
+    ← fixedSubcomodule_baseChange_eq_ker, Subcomodule.mem_toSubmodule]
 
 /-- **Surjectivity onto the invariants of a scalar extension.** If the cokernel of
 `a ↦ coact a - a ⊗ 1` is flat, then for every coefficient algebra `S` the invariants of `S ⊗ A` are

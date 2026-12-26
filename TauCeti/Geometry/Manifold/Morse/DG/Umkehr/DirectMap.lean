@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.DG.DirectMap.TotalSpace
 public import TauCeti.Geometry.Manifold.Morse.DG.Umkehr
 import TauCeti.Geometry.Manifold.Morse.DG.Cochain.Augmentation
+import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Rigid
 
 /-!
 # The direct map after the Umkehr map in equal dimensions
@@ -20,9 +21,9 @@ chain systems `S₀` and `S₁`. The Umkehr map `φ_! : H_*(M'; 𝓕) → H_*(M;
 system `T'` along `φ` between the backward readings of `S₀` and `S₁` gives the direct map
 `φ_* : H_*(M; g^* 𝓕) → H_*(M'; 𝓕)` between the same complexes
 (`TauCeti.IsAdaptedPseudoGradient.dgMorseComplexDirectHom`). Barraud, Damian, Humilière and Oancea
-prove `φ_* φ_! = d · Id` for a map `φ` of degree `d` (their Proposition 10.6.1). This file reduces
-that identity to the chains of `T`, `T'` and of the Latour cells of `-f₁` at the critical points of
-index `0` of `-f₁`, the maxima of `f₁`.
+prove `φ_* φ_! = d · Id` for a map `φ` of degree `d` to a connected manifold, under transversality
+hypotheses (their Proposition 10.6.1). This file reduces that identity to the chains of `T`, `T'`
+and of the Latour cells of `-f₁` at the critical points of index `0` of `-f₁`, the maxima of `f₁`.
 
 * **The Umkehr map is a continuation map.** In equal dimensions the signs of the two Poincaré
   dualities cancel, and the gradings of `-f₀` and `-f₁` are those of the Barraud–Cornea cochain
@@ -57,12 +58,17 @@ index `0` of `-f₁`, the maxima of `f₁`.
   and `homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_eq_smul_of_augment_eq`).
 
 Only the critical points `x` of index `0` of `-f₀`, the maxima of `f₀`, contribute to that
-condition, since the other `0`-chains vanish. Over a ring whose only unit is `1`, such as `ZMod 2`,
-when the DG Morse complex of `-f₁` is a Brown model, the condition holds with `r` the mod 2 degree
-of `φ` for chains of fundamental classes, which gives `φ_* φ_! = deg₂(φ) · Id`
+condition, since the other `0`-chains vanish (in the namespace
+`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`,
+`sum_augment_mul_augment_mul_augment_chain_eq_sum`). Suppose now that `M'` is connected, that `φ`
+is Morse–Smale both for `(X₀, X₁)` and for `(-X₀, -X₁)`, and that the DG Morse complex of `-f₁`
+with coefficients in the loop chains is a Brown model. Over a ring whose only unit is `1`, such as
+`ZMod 2`, and for `φ` of class `C¹`, the condition holds with `r` the mod 2 degree of `φ` for
+chains of fundamental classes, which gives `φ_* φ_! = deg₂(φ) · Id`
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap.homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_eq_smul`).
-Identifying `r` with the integral degree of `φ` from the signed counts of the configurations
-between the maxima is not done here.
+Over any commutative ring, for `M` and `M'` oriented, it holds with `r` the integral degree of `φ`
+for chain systems signed by these orientations at the extrema
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap.homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_eq_continuousDegree_smul`).
 
 ## Main definitions
 
@@ -86,6 +92,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   under the condition on augmentations, `φ_* φ_!` is chain homotopic to `r · Id`.
 * `homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_eq_smul_of_augment_eq`: under
   the condition on augmentations, `φ_* φ_! = r · Id` in DG Morse homology.
+* `IsMorseSmaleMap.sum_augment_mul_augment_mul_augment_chain_eq_sum`: only the maxima of `f₀`
+  contribute to the condition on augmentations.
 
 ## References
 
@@ -582,6 +590,79 @@ theorem homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_eq_smul
   rw [h.homologyMap_eq, homologyMap_smul, homologyMap_id]
 
 end Scalar
+
+/-! ### Only the maxima contribute -/
+
+section Maxima
+
+variable {ι : Type*} {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {φ : C(M, M')}
+  {hX₁ : IsAdaptedPseudoGradient f₁ X₁} (h : IsMorseSmaleMap hX₀ hX₁ φ)
+  (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale) (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
+  (hf₁ : IsMorse 𝓘(ℝ, E') f₁) {c₀ c₁ : ι → ℝ}
+  (hc₀ : ∀ i (x : criticalPoints 𝓘(ℝ, E) f₀), c₀ i ≠ f₀ x)
+  (hc₁ : ∀ i (x : criticalPoints 𝓘(ℝ, E') f₁), c₁ i ≠ f₁ x)
+  {R : Type v} [CommRing R] [Fintype (criticalPoints 𝓘(ℝ, E) f₀)]
+  [Fintype (criticalPoints 𝓘(ℝ, E') f₁)] [Fintype (criticalPoints 𝓘(ℝ, E) (-f₀))]
+  [Fintype (criticalPoints 𝓘(ℝ, E') (-f₁))]
+  {S₀ : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f₀ ↦
+    (manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ)) (hX₀.morseBrokenTrajectorySpaceComp hc₀) R}
+  {S₁ : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E') f₁ ↦
+    (manifoldMorseIndex 𝓘(ℝ, E') f₁ x : ℤ)) (hX₁.morseBrokenTrajectorySpaceComp hc₁) R}
+  (T : ContinuationChainSystem
+    (fun (x y : criticalPoints 𝓘(ℝ, E) f₀) (z : criticalPoints 𝓘(ℝ, E') f₁) ↦
+      hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x y z)
+    (fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y z : criticalPoints 𝓘(ℝ, E') f₁) ↦
+      hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x y z) S₀ S₁)
+  (T' : ContinuationChainSystem
+    (fun (x y : criticalPoints 𝓘(ℝ, E) (-f₀)) (z : criticalPoints 𝓘(ℝ, E') (-f₁)) ↦
+      (hX₀.neg hf₀).morseContinuationSpaceSourceComp φ (hX₁.neg hf₁) hf₁.neg
+        (neg_apply_ne_of_forall_criticalPoints_ne hc₀) x y z)
+    (fun (x : criticalPoints 𝓘(ℝ, E) (-f₀)) (y z : criticalPoints 𝓘(ℝ, E') (-f₁)) ↦
+      (hX₀.neg hf₀).morseContinuationSpaceTargetComp φ (hX₁.neg hf₁) hf₁.neg
+        (neg_apply_ne_of_forall_criticalPoints_ne hc₁) x y z)
+    (hX₀.negMorseTwistingChainSystem hf₀ hc₀ S₀) (hX₁.negMorseTwistingChainSystem hf₁ hc₁ S₁))
+  (Γ : CellChainSystem ((hX₁.neg hf₁).morseLatourCellComp
+    (neg_apply_ne_of_forall_criticalPoints_ne hc₁)) (hX₁.negMorseTwistingChainSystem hf₁ hc₁ S₁))
+
+include h h₀ h₁ hf₀ in
+/-- **Only the maxima contribute to the condition on augmentations.** Let `M` and `M'` have the same
+dimension, and suppose that at every critical point `x` of index `0` of `-f₀`, a maximum of `f₀`,
+the chains of `T'` followed by those of `Γ` have augmentation `∑ w, ε(T'(x, w)) ε(Γ(w)) = s x`. Then
+at every critical point `z` of index `0` of `-f₁`, a maximum of `f₁`, the sum
+`∑ w, (∑ x, ε(T(x, z)) ε(T'(x, w))) ε(Γ(w))` of the condition of
+`homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_eq_smul_of_augment_eq` is
+`∑ x, ε(T(x, z)) s x`: from the other critical points of `f₀` no configuration reaches `z`. -/
+theorem IsMorseSmaleMap.sum_augment_mul_augment_mul_augment_chain_eq_sum
+    (hdim : Module.finrank ℝ E = Module.finrank ℝ E') {s : criticalPoints 𝓘(ℝ, E) (-f₀) → R}
+    (hs : ∀ x : criticalPoints 𝓘(ℝ, E) (-f₀), manifoldMorseIndex 𝓘(ℝ, E) (-f₀) x = 0 →
+      ∑ w, NormalizedCubicalChain.augment _ R (T'.chain x w 0) *
+        NormalizedCubicalChain.augment _ R (Γ.chain w 0) = s x)
+    {z : criticalPoints 𝓘(ℝ, E') (-f₁)} (hz : manifoldMorseIndex 𝓘(ℝ, E') (-f₁) z = 0) :
+    ∑ w, (∑ x, NormalizedCubicalChain.augment _ R
+        (T.chain (Set.equivOfEq criticalPoints_neg x) (Set.equivOfEq criticalPoints_neg z) 0) *
+          NormalizedCubicalChain.augment _ R (T'.chain x w 0)) *
+        NormalizedCubicalChain.augment _ R (Γ.chain w 0) =
+      ∑ x, NormalizedCubicalChain.augment _ R
+        (T.chain (Set.equivOfEq criticalPoints_neg x) (Set.equivOfEq criticalPoints_neg z) 0) *
+          s x := by
+  simp_rw [Finset.sum_mul, mul_assoc]
+  rw [Finset.sum_comm]
+  simp_rw [← Finset.mul_sum]
+  refine Finset.sum_congr rfl fun x _ ↦ ?_
+  by_cases hx₀ : manifoldMorseIndex 𝓘(ℝ, E) (-f₀) x = 0
+  · rw [hs x hx₀]
+  · -- The critical point `x` is not a maximum of `f₀`, so its index is too small to reach `z`.
+    have hlt : manifoldMorseIndex 𝓘(ℝ, E) f₀ (Set.equivOfEq criticalPoints_neg x) <
+        manifoldMorseIndex 𝓘(ℝ, E') f₁ (Set.equivOfEq criticalPoints_neg z) := by
+      have := hf₀.natCast_manifoldMorseIndex_neg_eq_neg_add_finrank x
+      have := hf₁.natCast_manifoldMorseIndex_neg_eq_neg_add_finrank z
+      omega
+    have := h.isEmpty_morseContinuationSpace h₀ h₁ hf₀ (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁) hlt
+    rw [Subsingleton.elim (T.chain (Set.equivOfEq criticalPoints_neg x)
+      (Set.equivOfEq criticalPoints_neg z)) 0]
+    simp
+
+end Maxima
 
 end Umkehr
 

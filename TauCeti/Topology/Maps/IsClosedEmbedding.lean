@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Maps.Basic
+public import Mathlib.Topology.Separation.Basic
 
 /-!
-# Open thickenings along a closed embedding
+# Closed embeddings: slices of a product and open thickenings
+
+The slices `x ↦ (x, y)` and `y ↦ (x, y)` of a product are closed embeddings when points of the fixed
+factor are closed (`TauCeti.isClosedEmbedding_prodMkLeft`, `TauCeti.isClosedEmbedding_prodMkRight`).
 
 Let `φ : A → Z` be a closed embedding such that a subset `X` of `Z` together with the image of `φ`
 is all of `Z`, and let `O` be an open subset of `A` containing every point which `φ` sends into
@@ -20,6 +23,24 @@ along the points sent into `X`, this thickens `X` to an open neighbourhood.
 public section
 
 open Set
+
+namespace TauCeti
+
+open Topology
+
+variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+
+/-- The slice `x ↦ (x, y)` of a product is a closed embedding if points of `Y` are closed. -/
+theorem isClosedEmbedding_prodMkLeft [T1Space Y] (y : Y) :
+    IsClosedEmbedding (fun x : X ↦ (x, y)) :=
+  .of_isEmbedding_isClosedMap (isEmbedding_prodMkLeft y) (isClosedMap_prodMk_right y)
+
+/-- The slice `y ↦ (x, y)` of a product is a closed embedding if points of `X` are closed. -/
+theorem isClosedEmbedding_prodMkRight [T1Space X] (x : X) :
+    IsClosedEmbedding (Prod.mk x : Y → X × Y) :=
+  .of_isEmbedding_isClosedMap (isEmbedding_prodMkRight x) (isClosedMap_prodMk_left x)
+
+end TauCeti
 
 namespace Topology.IsClosedEmbedding
 

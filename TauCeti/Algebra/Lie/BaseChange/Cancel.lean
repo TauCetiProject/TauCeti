@@ -45,6 +45,12 @@ def cancelBaseChange : A ⊗[S] (S ⊗[R] L) ≃ₗ⁅A⁆ A ⊗[R] L where
           | add u v hu hv => simp_all [TensorProduct.tmul_add, lie_add]
           | tmul t y => simp [Algebra.smul_def, mul_mul_mul_comm]
 
+/-- The underlying map of `cancelBaseChange` is the linear equivalence
+`TensorProduct.AlgebraTensorModule.cancelBaseChange`. -/
+theorem cancelBaseChange_apply (z : A ⊗[S] (S ⊗[R] L)) :
+    cancelBaseChange R S A L z = TensorProduct.AlgebraTensorModule.cancelBaseChange R S A A L z :=
+  (rfl)
+
 /-- `cancelBaseChange` sends `a ⊗ (s ⊗ x)` to `(s • a) ⊗ x`. -/
 @[simp]
 theorem cancelBaseChange_tmul (a : A) (s : S) (x : L) :
