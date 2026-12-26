@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.Sub
+public import TauCeti.MeasureTheory.Measure.FactorialMeasure
+import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 public import TauCeti.MeasureTheory.Measure.IntegerValued.Atomic
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
@@ -27,6 +28,8 @@ increasing sequences in `f`.
 ## Main results
 
 * `TauCeti.pairSum_sum_dirac`: for `∑ᵢ δ_{xᵢ}`, the pair sum is `∑_{i ≠ j} f(xᵢ, xⱼ)`.
+* `MeasureTheory.Measure.IsIntegerValued.pairSum_eq_lintegral_factorialMeasure`: the pair sum
+  integrates against the second factorial power.
 * `MeasureTheory.Measure.IsIntegerValued.pairSum_add_lintegral_diag`: adding the diagonal
   `∫ f(x, x) dμ` to the pair sum gives the iterated integral `∫ ∫ f(x, y) μ(dy) μ(dx)`.
 * `MeasureTheory.Measure.IsIntegerValued.pairSum_indicator_mul`: on a rectangle `A × B` with
@@ -142,6 +145,51 @@ theorem pairSum_add_lintegral_diag (hμ : μ.IsIntegerValued) (f : X → X → �
   obtain ⟨ι, x, hx⟩ := exists_eq_sum_dirac' hμ
   simp only [hx, lintegral_sum_measure, lintegral_dirac]
   exact pairSum_sum_dirac_add_tsum x f
+
+open TauCeti.MeasureTheory in
+/-- The pair sum is integration against the second factorial power. -/
+theorem pairSum_eq_lintegral_factorialMeasure (hμ : μ.IsIntegerValued) (f : X → X → ℝ≥0∞) :
+    pairSum μ f = ∫⁻ p, f (p 0) (p 1) ∂μ.factorialMeasure 2 := by
+  let t (x y : X) : Fin 2 → X := Fin.snoc (α := fun _ ↦ X) (fun _ : Fin 1 ↦ x) y
+  have ht : Measurable (uncurry t) :=
+    (measurable_finSnoc 1).comp ((Measurable.of_eval fun _ ↦ measurable_fst).prodMk measurable_snd)
+  obtain ⟨ι, x, hx⟩ := exists_eq_sum_dirac' hμ
+  let ν := Measure.sum fun i ↦ (μ - dirac (x i)).map (t (x i))
+  have hint (g : (Fin 2 → X) → ℝ≥0∞) :
+      ∫⁻ p, g p ∂ν = pairSum μ (fun a b ↦ g (t a b)) := by
+    unfold ν
+    rw [pairSum_def, lintegral_sum_measure]
+    simp only [hx, lintegral_sum_measure, lintegral_dirac]
+    refine tsum_congr fun i ↦ ?_
+    have he : MeasurableEmbedding (t (x i)) :=
+      (show Measurable (t (x i)) from ht.comp measurable_prodMk_left).measurableEmbedding
+        fun a b h ↦ congrFun h 1
+    exact he.lintegral_map g
+  let d (a : X) := t a a
+  have hd : Measurable d := ht.comp (measurable_id.prodMk measurable_id)
+  have hc : Measurable fun (x : X) (_ : Fin 1) ↦ x := Measurable.of_eval fun _ ↦ measurable_id
+  have he : ((μ.factorialMeasure 1).prod μ).map
+      (fun p ↦ Fin.snoc (α := fun _ ↦ X) p.1 p.2) = ν + μ.map d := by
+    refine Measure.ext_of_lintegral _ fun g hg ↦ ?_
+    have hm : Measurable fun p : (Fin 1 → X) × X ↦ g (Fin.snoc p.1 p.2) :=
+      hg.comp (measurable_finSnoc 1 (α := X))
+    rw [lintegral_add_measure, hint g, lintegral_map hg hd,
+      hμ.pairSum_add_lintegral_diag, factorialMeasure_one, lintegral_map hg (measurable_finSnoc _),
+      lintegral_prod _ hm.aemeasurable, lintegral_map hm.lintegral_prod_right' hc]
+  -- Cancel the diagonal locally, where its mass is finite.
+  have : SigmaFinite (μ.map d) :=
+    (hd.measurableEmbedding fun a b h ↦ congrFun h 1).sigmaFinite_map
+  have heq : μ.factorialMeasure 2 = ν := by
+    rw [factorialMeasure_succ, he, Fintype.sum_unique, factorialMeasure_one,
+      map_map (measurable_finSnoc_apply_self _) hc]
+    refine Measure.ext_of_iUnion_eq_univ (iUnion_spanningSets (μ.map d)) fun n ↦ ?_
+    have : IsFiniteMeasure ((μ.map d).restrict (spanningSets (μ.map d) n)) :=
+      ⟨by rw [restrict_apply_univ]; exact measure_spanningSets_lt_top _ _⟩
+    change ((ν + μ.map d) - μ.map d).restrict _ = _
+    rw [restrict_sub_eq_restrict_sub_restrict (measurableSet_spanningSets _ _),
+      restrict_add, Measure.add_sub_cancel]
+  rw [heq, hint]
+  rfl
 
 /-- **Pair sums over rectangles**: for measurable `A`, `B` with `μ(A ∩ B)` finite, the number of
 ordered pairs of distinct occurrences in `A × B` is `μ(A) μ(B) - μ(A ∩ B)`. -/

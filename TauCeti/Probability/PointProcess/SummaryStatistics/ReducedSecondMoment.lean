@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.PointMeasure.PairSum
-import Mathlib.MeasureTheory.Measure.Prod
+import Mathlib.MeasureTheory.Measure.WithDensity
+import TauCeti.MeasureTheory.Measure.PointMeasure.Factorial
+import TauCeti.Probability.RandomMeasure.FactorialMoment
 import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 
 /-!
@@ -118,74 +120,40 @@ theorem isReweightedStationary_iff {N : Ω → PointMeasure G} {μ : Measure G} 
 
 section Disintegration
 
-variable [T2Space G] [SigmaCompactSpace G] [OpensMeasurableSpace G] [StandardBorelSpace G]
+variable [R1Space G] [SigmaCompactSpace G] [OpensMeasurableSpace G] [StandardBorelSpace G]
   [MeasurableSub₂ G] {N : Ω → PointMeasure G} {ρ : G → ℝ≥0}
 
-/-- The mean reweighted pair sum of a measurable function of the first point and the offset is a
-measurable function of the point process. -/
-private theorem measurable_pairSum_offset (hN : Measurable N) (hρ : Measurable ρ)
-    {F : G × G → ℝ≥0∞} (hF : Measurable F) :
-    Measurable fun ω ↦ pairSum (N ω : Measure G) fun x y ↦ F (x, y - x) * pairWeight ρ x y :=
-  (PointMeasure.measurable_pairSum ((hF.comp (measurable_fst.prodMk
-    (measurable_snd.sub measurable_fst))).mul (measurable_pairWeight hρ))).comp hN
-
-/-- The mean reweighted pair sum of the indicator of `1_C(x, y - x)` is countably additive in
-the set `C`. -/
-private theorem lintegral_pairSum_indicator_iUnion (hN : Measurable N) (hρ : Measurable ρ)
-    {C : ℕ → Set (G × G)} (hC : ∀ i, MeasurableSet (C i)) (hd : Pairwise (Disjoint on C)) :
-    ∫⁻ ω, pairSum (N ω : Measure G)
-        (fun x y ↦ (⋃ i, C i).indicator 1 (x, y - x) * pairWeight ρ x y) ∂P =
-      ∑' i, ∫⁻ ω, pairSum (N ω : Measure G)
-        (fun x y ↦ (C i).indicator 1 (x, y - x) * pairWeight ρ x y) ∂P := by
-  refine (lintegral_congr fun ω ↦ ?_).trans (lintegral_tsum fun i ↦
-    (measurable_pairSum_offset hN hρ (measurable_one.indicator (hC i))).aemeasurable)
-  rw [← (N ω).isIntegerValued.pairSum_tsum]
-  congr 1
-  funext x y
-  rw [indicator_iUnion_of_pairwise_disjoint C hd, ENNReal.tsum_mul_right]
-
-/-- The measure `C ↦ 𝔼 ∑^{≠} 1_C(x, y - x) / (ρ(x) ρ(y))` on `G × G`. -/
-private def reweightedPairMeasure (hN : Measurable N) (hρ : Measurable ρ) : Measure (G × G) :=
-  Measure.ofMeasurable
-    (fun C _ ↦ ∫⁻ ω, pairSum (N ω : Measure G)
-      (fun x y ↦ C.indicator 1 (x, y - x) * pairWeight ρ x y) ∂P)
-    (by simp) fun _ hC hd ↦ lintegral_pairSum_indicator_iUnion hN hρ hC hd
-
-/-- The value of `reweightedPairMeasure` on a measurable set. -/
-private theorem reweightedPairMeasure_apply (hN : Measurable N) (hρ : Measurable ρ)
-    {C : Set (G × G)} (hC : MeasurableSet C) :
-    reweightedPairMeasure (P := P) hN hρ C = ∫⁻ ω, pairSum (N ω : Measure G)
-      (fun x y ↦ C.indicator 1 (x, y - x) * pairWeight ρ x y) ∂P :=
-  Measure.ofMeasurable_apply C hC
+/-- The second factorial moment measure weighted by the reciprocal intensities and
+pushed forward to the first point and the offset. -/
+private def reweightedPairMeasure (P : Measure Ω) (N : Ω → PointMeasure G) (ρ : G → ℝ≥0) :
+    Measure (G × G) :=
+  ((P.factorialMomentMeasure (fun ω ↦ (N ω : Measure G)) 2).withDensity
+    fun x ↦ pairWeight ρ (x 0) (x 1)).map fun x ↦ (x 0, x 1 - x 0)
 
 /-- Integrals against `reweightedPairMeasure` are mean reweighted pair sums. -/
 private theorem lintegral_reweightedPairMeasure (hN : Measurable N) (hρ : Measurable ρ)
     {F : G × G → ℝ≥0∞} (hF : Measurable F) :
-    ∫⁻ p, F p ∂reweightedPairMeasure (P := P) hN hρ = ∫⁻ ω, pairSum (N ω : Measure G)
+    ∫⁻ p, F p ∂reweightedPairMeasure P N ρ = ∫⁻ ω, pairSum (N ω : Measure G)
       (fun x y ↦ F (x, y - x) * pairWeight ρ x y) ∂P := by
-  refine Measurable.ennreal_induction (motive := fun F ↦ ∫⁻ p, F p ∂reweightedPairMeasure hN hρ =
-    ∫⁻ ω, pairSum (N ω : Measure G) (fun x y ↦ F (x, y - x) * pairWeight ρ x y) ∂P)
-    (fun c s hs ↦ ?_) (fun f g _ hf _ ihf ihg ↦ ?_) (fun f hf hmono ih ↦ ?_) hF
-  · rw [lintegral_indicator_const hs, reweightedPairMeasure_apply hN hρ hs,
-      ← lintegral_const_mul _ (measurable_pairSum_offset hN hρ (measurable_one.indicator hs))]
-    refine lintegral_congr fun ω ↦ ?_
-    rw [← (N ω).isIntegerValued.pairSum_const_mul]
-    congr 1
-    funext x y
-    by_cases h : (x, y - x) ∈ s <;> simp [h]
-  · simp only [Pi.add_apply, add_mul]
-    rw [lintegral_add_left hf, ihf, ihg,
-      ← lintegral_add_left (measurable_pairSum_offset hN hρ hf)]
-    exact lintegral_congr fun ω ↦ ((N ω).isIntegerValued.pairSum_add _ _).symm
-  · have hmono' (x y : G) : Monotone fun n ↦ f n (x, y - x) * pairWeight ρ x y :=
-      fun _ _ hmn ↦ mul_le_mul_left (hmono hmn _) _
-    rw [lintegral_iSup hf hmono]
-    simp_rw [ih]
-    rw [← lintegral_iSup (fun n ↦ measurable_pairSum_offset hN hρ (hf n))
-      fun _ _ hmn ω ↦ pairSum_mono _ fun x y ↦ hmono' x y hmn]
-    refine lintegral_congr fun ω ↦ ?_
-    rw [← (N ω).isIntegerValued.pairSum_iSup fun _ _ hmn x y ↦ hmono' x y hmn]
-    simp_rw [ENNReal.iSup_mul]
+  have ho : Measurable fun x : Fin 2 → G ↦ (x 0, x 1 - x 0) := by fun_prop
+  have hw : Measurable fun x : Fin 2 → G ↦ pairWeight ρ (x 0) (x 1) :=
+    (measurable_pairWeight hρ).comp (show Measurable fun x : Fin 2 → G ↦ (x 0, x 1) by fun_prop)
+  have hg : Measurable fun x : Fin 2 → G ↦ F (x 0, x 1 - x 0) := hF.comp ho
+  rw [reweightedPairMeasure, lintegral_map hF ho, lintegral_withDensity_eq_lintegral_mul _ hw hg,
+    mul_comm, Measure.lintegral_factorialMomentMeasure (N := fun ω ↦ (N ω : Measure G))
+      ((PointMeasure.measurable_factorialMeasure 2).comp hN).aemeasurable
+      (hg.mul hw).aemeasurable]
+  refine lintegral_congr fun ω ↦ ?_
+  rw [(N ω).isIntegerValued.pairSum_eq_lintegral_factorialMeasure]
+  rfl
+
+/-- The value of `reweightedPairMeasure` on a measurable set. -/
+private theorem reweightedPairMeasure_apply (hN : Measurable N) (hρ : Measurable ρ)
+    {C : Set (G × G)} (hC : MeasurableSet C) :
+    reweightedPairMeasure P N ρ C = ∫⁻ ω, pairSum (N ω : Measure G)
+      (fun x y ↦ C.indicator 1 (x, y - x) * pairWeight ρ x y) ∂P := by
+  rw [← lintegral_reweightedPairMeasure hN hρ (measurable_one.indicator hC),
+    lintegral_indicator_one hC]
 
 variable {μ 𝒦 : Measure G}
 
@@ -194,7 +162,7 @@ private theorem reweightedPairMeasure_prod_of_pos (hN : Measurable N) (hρ : Mea
     (h𝒦 : ∀ A, MeasurableSet A → 0 < μ A → μ A < ∞ →
       ∀ B, MeasurableSet B → reducedSecondMoment P N μ ρ A B = 𝒦 B)
     {A B : Set G} (hA : MeasurableSet A) (hA0 : 0 < μ A) (hAf : μ A < ∞) (hB : MeasurableSet B) :
-    reweightedPairMeasure (P := P) hN hρ (A ×ˢ B) = μ A * 𝒦 B := by
+    reweightedPairMeasure P N ρ (A ×ˢ B) = μ A * 𝒦 B := by
   rw [reweightedPairMeasure_apply hN hρ (hA.prod hB), ← h𝒦 A hA hA0 hAf B hB,
     reducedSecondMoment_def, ← mul_assoc, ENNReal.mul_inv_cancel hA0.ne' hAf.ne, one_mul]
   simp_rw [indicator_prod_one]
@@ -206,14 +174,14 @@ private theorem reweightedPairMeasure_prod_of_eq_zero (hN : Measurable N) (hρ :
       ∀ B, MeasurableSet B → reducedSecondMoment P N μ ρ A B = 𝒦 B)
     {A₀ : Set G} (hA₀ : MeasurableSet A₀) (hA₀0 : 0 < μ A₀) (hA₀f : μ A₀ < ∞)
     {A B : Set G} (hA : MeasurableSet A) (hA0 : μ A = 0) (hB : MeasurableSet B) (hBf : 𝒦 B < ∞) :
-    reweightedPairMeasure (P := P) hN hρ (A ×ˢ B) = 0 := by
+    reweightedPairMeasure P N ρ (A ×ˢ B) = 0 := by
   -- `A` and `A₀ \ A` are disjoint, and both `A₀ \ A` and `A ∪ (A₀ \ A)` have the mass of `A₀`.
   have hA' : μ (A₀ \ A) = μ A₀ := measure_sdiff_null hA0
   have hAA' : μ (A ∪ A₀ \ A) = μ A₀ := by
     rw [union_sdiff_self]
     exact le_antisymm ((measure_union_le A A₀).trans (by rw [hA0, zero_add]))
       (measure_mono subset_union_right)
-  have hsplit := measure_union (μ := reweightedPairMeasure (P := P) hN hρ)
+  have hsplit := measure_union (μ := reweightedPairMeasure P N ρ)
     (disjoint_sdiff_right.set_prod_left B B) ((hA₀.diff hA).prod hB)
   rw [← union_prod, reweightedPairMeasure_prod_of_pos hN hρ h𝒦 (hA.union (hA₀.diff hA))
       (hAA' ▸ hA₀0) (hAA' ▸ hA₀f) hB, reweightedPairMeasure_prod_of_pos hN hρ h𝒦 (hA₀.diff hA)
@@ -225,12 +193,9 @@ private theorem prod_eq_reweightedPairMeasure [SigmaFinite μ] [SigmaFinite 𝒦
     (hN : Measurable N) (hρ : Measurable ρ)
     (h𝒦 : ∀ A, MeasurableSet A → 0 < μ A → μ A < ∞ →
       ∀ B, MeasurableSet B → reducedSecondMoment P N μ ρ A B = 𝒦 B) :
-    μ.prod 𝒦 = reweightedPairMeasure (P := P) hN hρ := by
-  obtain ⟨n, hn⟩ : ∃ n, μ (spanningSets μ n) ≠ 0 := by
-    by_contra! h
-    exact hμ (Measure.measure_univ_eq_zero.1 (by
-      rw [← iUnion_spanningSets μ]
-      exact measure_iUnion_null h))
+    μ.prod 𝒦 = reweightedPairMeasure P N ρ := by
+  obtain ⟨A₀, hA₀, -, hA₀0, hA₀f⟩ :=
+    Measure.exists_subset_measure_lt_top .univ (Measure.measure_univ_pos.2 hμ)
   -- The sets of finite measure form a generating π-system containing the spanning sets.
   refine Measure.prod_eq_generateFrom μ.generateFrom_measurableSet_lt_top
     𝒦.generateFrom_measurableSet_lt_top μ.isPiSystem_measurableSet_lt_top
@@ -238,8 +203,8 @@ private theorem prod_eq_reweightedPairMeasure [SigmaFinite μ] [SigmaFinite 𝒦
     (𝒦.toFiniteSpanningSetsIn.mono' fun _ hs ↦ hs) fun A hA B hB ↦ ?_
   rcases eq_or_ne (μ A) 0 with hA0 | hA0
   · rw [hA0, zero_mul]
-    exact reweightedPairMeasure_prod_of_eq_zero hN hρ h𝒦 (measurableSet_spanningSets μ n)
-      (pos_iff_ne_zero.2 hn) (measure_spanningSets_lt_top μ n) hA.1 hA0 hB.1 hB.2
+    exact reweightedPairMeasure_prod_of_eq_zero hN hρ h𝒦 hA₀ hA₀0 hA₀f
+      hA.1 hA0 hB.1 hB.2
   · exact reweightedPairMeasure_prod_of_pos hN hρ h𝒦 hA.1 (pos_iff_ne_zero.2 hA0) hA.2 hB.1
 
 /-- **The mean reweighted pair sum as an integral against `μ ⊗ 𝒦`.** Let `𝒦` be a σ-finite
