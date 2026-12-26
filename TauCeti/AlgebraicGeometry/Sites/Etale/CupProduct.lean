@@ -8,10 +8,8 @@ module
 public import Mathlib.AlgebraicGeometry.Sites.AffineEtale
 public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.EnoughInjectives
 public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.HasExt
-public import TauCeti.Algebra.Group.Hom.Congr
-public import TauCeti.Algebra.Homology.Monoidal.KFlat.ExtCup
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Derived.Tensor
-public import TauCeti.CategoryTheory.Sites.Monoidal.Exact
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.Module.CupProduct
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Module.Pullback
 
 /-!
@@ -20,25 +18,23 @@ public import TauCeti.CategoryTheory.Sites.SheafCohomology.Module.Pullback
 Let `X` be a scheme and `Λ` a commutative ring. For étale sheaves of `Λ`-modules `F` and `G` on `X`
 this file defines the cup product
 `Hⁱ(X, F) × Hʲ(X, G) → Hⁱ⁺ʲ(X, F ⊗ G)`, where `F ⊗ G` is the tensor product of sheaves of
-`Λ`-modules, and proves that it is bilinear and natural in `F`, `G` and `X`. No condition is imposed
-on `X` or `Λ`.
+`Λ`-modules, and proves that it is natural in `X`. No condition is imposed on `X` or `Λ`. The cup
+product is the case of the small étale site of `CategoryTheory.Sheaf.H.cup`, which is defined on
+sites with sheafification compatible with tensor products and enough injective sheaves of modules.
+Its bilinearity and its naturality in `F` and `G` are proved there.
 
 The étale cohomology `Hⁿ(X, F)` has two descriptions: as `Extⁿ(Λ, F)` in étale sheaves of
 `Λ`-modules, where `Λ` is the constant sheaf, which is the unit of the tensor product; and as
 Mathlib's `CategoryTheory.Sheaf.H`, the group `Extⁿ(ℤ, F)` for the underlying abelian sheaf of `F`.
 They are identified by `AlgebraicGeometry.Scheme.extUnitEquivEtaleH`, which is
 `CategoryTheory.Sheaf.extUnitEquivH` for the étale site. In the first description the
-cup product is `CategoryTheory.Abelian.Ext.cup`, the cup product with values in the derived tensor
-product followed by the map to the tensor product; it is transported to the second.
+cup product is `CategoryTheory.Abelian.Ext.cup`, by `CategoryTheory.Sheaf.extUnitEquivH_cup`.
 
 ## Main declarations
 
 * `AlgebraicGeometry.Scheme.EtaleH F n`: the étale cohomology of a sheaf of `Λ`-modules.
 * `AlgebraicGeometry.Scheme.extUnitEquivEtaleH`: the isomorphism `Extⁿ(Λ, F) ≃+ Hⁿ(X, F)`.
 * `AlgebraicGeometry.Scheme.EtaleH.cup`: the cup product, a biadditive map.
-* `AlgebraicGeometry.Scheme.EtaleH.map_cup_map`: naturality in `F` and `G`.
-* `AlgebraicGeometry.Scheme.EtaleH.map_smul_cup`, `AlgebraicGeometry.Scheme.EtaleH.cup_map_smul`:
-  linearity over `Λ`.
 * `AlgebraicGeometry.Scheme.Hom.etaleHPullback`: the map `Hⁿ(Y, F) → Hⁿ(X, f^* F)` for `f : X ⟶ Y`.
 * `AlgebraicGeometry.Scheme.Hom.etaleHPullback_cup`: compatibility of cup products with it.
 
@@ -91,67 +87,13 @@ abbrev extUnitEquivEtaleH [HasExt.{w} (Sheaf (smallEtaleTopology X) (ModuleCat.{
   Sheaf.extUnitEquivH F n
 
 /-- **The cup product on étale cohomology.** For étale sheaves of `Λ`-modules `F` and `G` on a
-scheme `X`, the biadditive map `Hⁱ(X, F) × Hʲ(X, G) → Hⁿ(X, F ⊗ G)` for `i + j = n`. Under the
-isomorphisms `Extⁿ(Λ, F) ≃+ Hⁿ(X, F)` it is `CategoryTheory.Abelian.Ext.cup`, by
-`AlgebraicGeometry.Scheme.extUnitEquivEtaleH_cup`. -/
-def EtaleH.cup (F G : Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ)) {i j n : ℕ} (h : i + j = n) :
-    EtaleH.{t} F i →+ EtaleH.{t} G j →+ EtaleH.{t} (F ⊗ G) n :=
-  AddEquiv.addMonoidHomCongr₂ (extUnitEquivEtaleH.{u} F i) (extUnitEquivEtaleH.{u} G j)
-    (extUnitEquivEtaleH.{u} (F ⊗ G) n) (Ext.cupAddMonoidHom F G i j n h)
-
-/-- The isomorphisms `Extⁿ(Λ, F) ≃+ Hⁿ(X, F)` are compatible with cup products. -/
-theorem extUnitEquivEtaleH_cup {F G : Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ)} {i j n : ℕ}
-    (x : Ext.{u} (𝟙_ _) F i) (y : Ext.{u} (𝟙_ _) G j) (h : i + j = n) :
-    (extUnitEquivEtaleH (F ⊗ G) n (x.cup y h) : EtaleH.{t} (F ⊗ G) n) =
-      EtaleH.cup F G h (extUnitEquivEtaleH F i x) (extUnitEquivEtaleH G j y) :=
-  (congrArg (extUnitEquivEtaleH.{u} (F ⊗ G) n) (Ext.cupAddMonoidHom_apply x y h)).symm.trans
-    (AddEquiv.addMonoidHomCongr₂_apply_apply (extUnitEquivEtaleH.{u} F i)
-      (extUnitEquivEtaleH.{u} G j) (extUnitEquivEtaleH.{u} (F ⊗ G) n)
-      (Ext.cupAddMonoidHom F G i j n h) x y).symm
-
-namespace EtaleH
-
-variable {F F' G G' : Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ)} {i j n : ℕ}
-
-/-- **Naturality of the cup product in the coefficients.** For morphisms `f : F ⟶ F'` and
-`g : G ⟶ G'` of étale sheaves of `Λ`-modules, `f_* x ∪ g_* y = (f ⊗ g)_* (x ∪ y)`. -/
-theorem map_cup_map (f : F ⟶ F') (g : G ⟶ G') (h : i + j = n) (x : EtaleH.{t} F i)
-    (y : EtaleH.{t} G j) :
-    cup F' G' h
-        (Sheaf.H.map ((sheafCompose _ (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u})).map f) i x)
-        (Sheaf.H.map ((sheafCompose _ (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u})).map g) j y) =
-      Sheaf.H.map ((sheafCompose _ (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u})).map (f ⊗ₘ g)) n
-        (cup F G h x y) := by
-  obtain ⟨x, rfl⟩ := (extUnitEquivEtaleH.{u} F i).surjective x
-  obtain ⟨y, rfl⟩ := (extUnitEquivEtaleH.{u} G j).surjective y
-  rw [← Sheaf.extUnitEquivH_comp_mk₀, ← Sheaf.extUnitEquivH_comp_mk₀, ← extUnitEquivEtaleH_cup,
-    ← extUnitEquivEtaleH_cup, ← Sheaf.extUnitEquivH_comp_mk₀, Ext.cup_naturality]
-
-/-- The cup product is `Λ`-linear in the first class: multiplication by `r : Λ` on `F` corresponds
-to multiplication by `r` on `F ⊗ G`. -/
-theorem map_smul_cup (r : Λ) (h : i + j = n) (x : EtaleH.{t} F i) (y : EtaleH.{t} G j) :
-    cup F G h (Sheaf.H.map
-        ((sheafCompose _ (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u})).map (r • 𝟙 F)) i x) y =
-      Sheaf.H.map ((sheafCompose _ (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u})).map
-        (r • 𝟙 (F ⊗ G))) n (cup F G h x y) := by
-  obtain ⟨x, rfl⟩ := (extUnitEquivEtaleH.{u} F i).surjective x
-  obtain ⟨y, rfl⟩ := (extUnitEquivEtaleH.{u} G j).surjective y
-  rw [← Sheaf.extUnitEquivH_smul, ← extUnitEquivEtaleH_cup, ← extUnitEquivEtaleH_cup,
-    ← Sheaf.extUnitEquivH_smul, Ext.smul_cup]
-
-/-- The cup product is `Λ`-linear in the second class: multiplication by `r : Λ` on `G` corresponds
-to multiplication by `r` on `F ⊗ G`. -/
-theorem cup_map_smul (r : Λ) (h : i + j = n) (x : EtaleH.{t} F i) (y : EtaleH.{t} G j) :
-    cup F G h x (Sheaf.H.map
-        ((sheafCompose _ (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u})).map (r • 𝟙 G)) j y) =
-      Sheaf.H.map ((sheafCompose _ (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u})).map
-        (r • 𝟙 (F ⊗ G))) n (cup F G h x y) := by
-  obtain ⟨x, rfl⟩ := (extUnitEquivEtaleH.{u} F i).surjective x
-  obtain ⟨y, rfl⟩ := (extUnitEquivEtaleH.{u} G j).surjective y
-  rw [← Sheaf.extUnitEquivH_smul, ← extUnitEquivEtaleH_cup, ← extUnitEquivEtaleH_cup,
-    ← Sheaf.extUnitEquivH_smul, Ext.cup_smul]
-
-end EtaleH
+scheme `X`, the biadditive map `Hⁱ(X, F) × Hʲ(X, G) → Hⁿ(X, F ⊗ G)` for `i + j = n`. This
+abbreviates `CategoryTheory.Sheaf.H.cup` for the small étale site, whose lemmas apply to it: it is
+natural in `F` and `G` by `CategoryTheory.Sheaf.H.map_cup_map`, and `Λ`-linear in each class by
+`CategoryTheory.Sheaf.H.map_smul_cup` and `CategoryTheory.Sheaf.H.cup_map_smul`. -/
+abbrev EtaleH.cup (F G : Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ)) {i j n : ℕ}
+    (h : i + j = n) : EtaleH.{t} F i →+ EtaleH.{t} G j →+ EtaleH.{t} (F ⊗ G) n :=
+  Sheaf.H.cup.{u, t} F G h
 
 namespace Hom
 
@@ -230,9 +172,9 @@ theorem etaleHPullback_cup {F G : Sheaf (smallEtaleTopology Y) (ModuleCat.{u} Λ
       f.etaleHPullback (F ⊗ G) n (EtaleH.cup F G h x y) := by
   obtain ⟨x, rfl⟩ := (extUnitEquivEtaleH.{u} F i).surjective x
   obtain ⟨y, rfl⟩ := (extUnitEquivEtaleH.{u} G j).surjective y
-  rw [← extUnitEquivEtaleH_cup, ← extUnitEquivEtaleH_mapExtUnit.{u, u},
+  rw [← Sheaf.extUnitEquivH_cup, ← extUnitEquivEtaleH_mapExtUnit.{u, u},
     ← extUnitEquivEtaleH_mapExtUnit.{u, u}, ← extUnitEquivEtaleH_mapExtUnit.{u, u},
-    ← extUnitEquivEtaleH_cup, ← Sheaf.extUnitEquivH_comp_mk₀, Functor.mapExtUnit_cup]
+    ← Sheaf.extUnitEquivH_cup, ← Sheaf.extUnitEquivH_comp_mk₀, Functor.mapExtUnit_cup]
 
 end Hom
 

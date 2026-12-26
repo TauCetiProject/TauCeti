@@ -70,9 +70,6 @@ sectionwise composition and sheafification then preserve the required finite lim
   `CategoryTheory.preservesFiniteColimits_sheafCompose_forget₂_of_hasWeakSheafify`: on any site,
   sheaves of `R`-modules have underlying abelian sheaves, and if sheaves of modules and of abelian
   groups can be sheafified, then forgetting the module structures is right exact.
-* `CategoryTheory.preservesColimitsOfShape_sheafCompose_of_preservesSheafification`,
-  `CategoryTheory.preservesFiniteColimits_sheafCompose_of_preservesSheafification`: composition of
-  sheaves with a functor `F` which preserves sheafification preserves the colimits that `F` does.
 * `RingHom.preservesFiniteLimits_composeAndSheafify_extendScalars_of_flat` and
   `RingHom.shortExact_map_composeAndSheafify_extendScalars_of_flat`: sheafifying sectionwise
   scalar extension preserves finite limits and short exact sequences when the coefficient
@@ -91,8 +88,11 @@ For sheaves with values in `ModuleCat R`, forgetting the module structure sectio
 kernels and monomorphisms, and it preserves epimorphisms because a morphism of sheaves is an
 epimorphism exactly when it is locally surjective, a condition on underlying sets of sections.
 This argument is for small sites. On a site over a large category, such as the small étale site of a
-scheme, `forget₂ (ModuleCat R) AddCommGrpCat` is not known to preserve the limits that the sheaf
-condition involves. There right exactness holds because this functor is a left adjoint
+scheme, Mathlib's `CategoryTheory.hasSheafCompose_of_preservesLimitsOfSize` does not apply for
+universe reasons. There `CategoryTheory.GrothendieckTopology.hasSheafCompose_forget₂_moduleCat`
+shows directly that `forget₂ (ModuleCat R) AddCommGrpCat` preserves the limits that the sheaf
+condition involves, because their underlying sections form small types. Right exactness holds
+because `forget₂ (ModuleCat R) AddCommGrpCat` is a left adjoint
 (`CategoryTheory.isLeftAdjoint_forget₂_moduleCat`), so it preserves sheafification, and
 `sheafCompose` is computed by sheafifying.
 
@@ -168,9 +168,10 @@ end TauCeti
 end SheafOfModules
 
 /-- Sheaves of `R`-modules are sheaves of abelian groups, on any site. This includes sites on large
-categories, on which `forget₂ (ModuleCat R) AddCommGrpCat` is not known to preserve the limits that
-the sheaf condition involves. The priority is high because on such sites the search through
-`CategoryTheory.hasSheafCompose_of_preservesLimitsOfSize` stops with a universe error. -/
+categories, to which `CategoryTheory.hasSheafCompose_of_preservesLimitsOfSize` does not apply
+because the universes do not match: `forget₂ (ModuleCat R) AddCommGrpCat` preserves the limit cones
+of the sheaf condition because their underlying sections form small types. The priority is high
+because on such sites the search through that lemma stops with a universe error. -/
 instance (priority := high) CategoryTheory.GrothendieckTopology.hasSheafCompose_forget₂_moduleCat
     {C : Type*} [Category* C] (J : GrothendieckTopology C) (R : Type w) [Ring R] :
     J.HasSheafCompose (forget₂ (ModuleCat.{w} R) AddCommGrpCat.{w}) where
@@ -248,24 +249,7 @@ namespace CategoryTheory
 
 section
 
-variable {C : Type*} [Category* C] (J : GrothendieckTopology C) {A B : Type*} [Category* A]
-  [Category* B] (F : A ⥤ B) [J.HasSheafCompose F] [J.PreservesSheafification F]
-  [HasWeakSheafify J A] [HasWeakSheafify J B]
-
-/-- If `F` preserves sheafification and colimits of shape `K`, then composition of sheaves with `F`
-preserves colimits of shape `K`. -/
-lemma preservesColimitsOfShape_sheafCompose_of_preservesSheafification (K : Type*) [Category* K]
-    [HasColimitsOfShape K A] [PreservesColimitsOfShape K F] :
-    PreservesColimitsOfShape K (sheafCompose J F) :=
-  ((sheafificationAdjunction J A).preservesColimitsOfShape_iff _ K).2 <|
-    preservesColimitsOfShape_of_natIso (sheafComposeNatIso J F (sheafificationAdjunction J A)
-      (sheafificationAdjunction J B))
-
-/-- If `F` preserves sheafification and finite colimits, then composition of sheaves with `F`
-preserves finite colimits. -/
-lemma preservesFiniteColimits_sheafCompose_of_preservesSheafification [HasFiniteColimits A]
-    [PreservesFiniteColimits F] : PreservesFiniteColimits (sheafCompose J F) :=
-  ⟨fun K _ _ ↦ preservesColimitsOfShape_sheafCompose_of_preservesSheafification J F K⟩
+variable {C : Type*} [Category* C] (J : GrothendieckTopology C)
 
 /-- Forgetting the module structure of sheaves of `R`-modules preserves finite colimits, on any site
 on which sheaves of modules and abelian groups can be sheafified. This includes sites on large
@@ -277,7 +261,7 @@ instance (priority := low) preservesFiniteColimits_sheafCompose_forget₂_of_has
     PreservesFiniteColimits (sheafCompose J (forget₂ (ModuleCat.{w} R) AddCommGrpCat.{w})) :=
   have := Sheaf.preservesSheafification_of_adjunction J
     (Adjunction.ofIsLeftAdjoint (forget₂ (ModuleCat.{w} R) AddCommGrpCat.{w}))
-  preservesFiniteColimits_sheafCompose_of_preservesSheafification J _
+  Sheaf.preservesFiniteColimits_sheafCompose_of_preservesSheafification J _
 
 end
 

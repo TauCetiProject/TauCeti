@@ -15,6 +15,7 @@ public import Mathlib.CategoryTheory.Sites.Limits
 public import Mathlib.CategoryTheory.Sites.LocallyBijective
 public import Mathlib.CategoryTheory.Sites.PreservesSheafification
 public import Mathlib.CategoryTheory.Sites.Whiskering
+import Mathlib.CategoryTheory.Adjunction.FullyFaithfulLimits
 import TauCeti.CategoryTheory.Limits.Preserves.NatTrans
 
 /-!
@@ -25,7 +26,9 @@ If a functor `F : A ⥤ B` preserves limits of shape `K`, then so does the induc
 (`CategoryTheory.Sheaf.preservesLimitsOfShape_sheafCompose`), since limits of sheaves are computed
 on the underlying presheaves (Mathlib's `CategoryTheory.Sites.Limits`).
 Dually, `sheafCompose J F` preserves those colimits of shape `K` that are computed sectionwise
-and that `F` preserves (`CategoryTheory.Sheaf.preservesColimitsOfShape_sheafCompose`).
+and that `F` preserves (`CategoryTheory.Sheaf.preservesColimitsOfShape_sheafCompose`). If `F`
+preserves sheafification, then `sheafCompose J F` preserves all the colimits that `F` does
+(`CategoryTheory.Sheaf.preservesColimitsOfShape_sheafCompose_of_preservesSheafification`).
 
 Sheafifying sectionwise composition also preserves finite limits when the coefficient functor
 does (`CategoryTheory.Sheaf.preservesFiniteLimits_composeAndSheafify`), and so does the constant
@@ -99,6 +102,25 @@ theorem preservesColimitsOfShape_sheafCompose {A B : Type*} [Category* A] [Categ
   have : PreservesColimitsOfShape K (sheafCompose J F ⋙ sheafToPresheaf J B) :=
     preservesColimitsOfShape_of_evaluation _ _ this
   exact preservesColimitsOfShape_of_reflects_of_preserves _ (sheafToPresheaf J B)
+
+/-- If `F` preserves sheafification and colimits of shape `K`, then composition of sheaves with `F`
+preserves colimits of shape `K`. -/
+lemma preservesColimitsOfShape_sheafCompose_of_preservesSheafification {A B : Type*} [Category* A]
+    [Category* B] (F : A ⥤ B) [J.HasSheafCompose F] [J.PreservesSheafification F]
+    [HasWeakSheafify J A] [HasWeakSheafify J B] (K : Type*) [Category* K]
+    [HasColimitsOfShape K A] [PreservesColimitsOfShape K F] :
+    PreservesColimitsOfShape K (sheafCompose J F) :=
+  ((sheafificationAdjunction J A).preservesColimitsOfShape_iff _ K).2 <|
+    preservesColimitsOfShape_of_natIso (sheafComposeNatIso J F (sheafificationAdjunction J A)
+      (sheafificationAdjunction J B))
+
+/-- If `F` preserves sheafification and finite colimits, then composition of sheaves with `F`
+preserves finite colimits. -/
+lemma preservesFiniteColimits_sheafCompose_of_preservesSheafification {A B : Type*} [Category* A]
+    [Category* B] (F : A ⥤ B) [J.HasSheafCompose F] [J.PreservesSheafification F]
+    [HasWeakSheafify J A] [HasWeakSheafify J B] [HasFiniteColimits A]
+    [PreservesFiniteColimits F] : PreservesFiniteColimits (sheafCompose J F) :=
+  ⟨fun K _ _ ↦ preservesColimitsOfShape_sheafCompose_of_preservesSheafification J F K⟩
 
 /-- Applying a left exact functor `F` sectionwise to sheaves is left exact. -/
 instance preservesFiniteLimits_sheafCompose {A B : Type*} [Category* A] [Category* B]
