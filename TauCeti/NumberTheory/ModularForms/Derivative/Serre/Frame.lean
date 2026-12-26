@@ -13,14 +13,13 @@ import TauCeti.NumberTheory.ModularForms.Derivative.Serre.NormalizedJet
 /-!
 # Weak frames from a single vector-valued modular form
 
-Let the components of a full-group form be linearly independent and of at most exponential
-growth at infinity. Their successive Serre derivatives give columns of different weights.
-The slash law propagates the growth bound to all cusp representatives with one exponential
-rate for all orders. This lets us apply `exists_weakFrameColumn_of_det_ne_zero` to the
-columns of the modular Wronskian.
+Let `F` be a full-group form for `ρ` with linearly independent holomorphic components of
+at most exponential growth at infinity. For any weight compatible with the central action,
+`exists_weakFrame_of_linearIndependent` gives a weak frame for `ρ` of that weight.
+Its columns are the successive Serre iterates of `F` scaled by the factors
+`E₄^(a j) E₆^(b j) Δ^(-m)` of `exists_weakFrameColumn_of_det_ne_zero`. Its determinant
+is the product of these factors times the modular Wronskian of `F`.
 
-At any weight compatible with the central action, `exists_weakFrame_of_linearIndependent`
-gives a frame with determinant nonzero as a function. Individual fibres may be singular.
 The result uses the Wronskian criterion of T. Gannon, *The theory of vector-valued modular
 forms for the modular group*, arXiv:1310.4458v1, §2.4, Lemma 2.2(a), as formalized in
 `modularWronskian_ne_zero`. It starts with a given form and requires no spectral condition
@@ -36,11 +35,15 @@ namespace TauCeti
 
 variable {d : ℕ} {F : Fin d → ℍ → ℂ} {k w : ℤ} {ρ : SL(2, ℤ) →* GL (Fin d) ℂ}
 
-/-- A single vector-valued form with independent components yields a weak frame at every
-weight `w` compatible with the central action. Column `j` is the `j`-th Serre iterate
-scaled by `E₄^(a j) E₆^(b j) Δ^(-m)`. Its scalar entries are weak forms on the trivial
-subgroup, recording holomorphy and exponential growth after every slash. The whole frame
-transforms by `ρ`, and its determinant has weight `d * w` and multiplier `det ρ`. -/
+/-- Suppose `F` transforms by `ρ` at weight `k` and its components are holomorphic, linearly
+independent over `ℂ` and of at most exponential growth at infinity. Then `F` yields a weak
+frame at every weight `w` compatible with the central action. Column `j` is the `j`-th Serre
+iterate scaled by `E₄^(a j) E₆^(b j) Δ^(-m)`. Its scalar entries are weak forms on the
+trivial subgroup, recording holomorphy and exponential growth after every slash.
+
+The frame transforms by `ρ`, and its determinant has weight `d * w` and multiplier `det ρ`.
+It equals `Δ^(-m*d) * (∏ j, E₄^(a j) * E₆^(b j)) * modularWronskian k F` and is not
+identically zero, though it may vanish at individual points. -/
 theorem exists_weakFrame_of_linearIndependent
     (hneg : (ρ (-1)).val = (-1 : ℂ) ^ w • (1 : Matrix (Fin d) (Fin d) ℂ))
     (hF : ∀ i, MDiff (F i))
