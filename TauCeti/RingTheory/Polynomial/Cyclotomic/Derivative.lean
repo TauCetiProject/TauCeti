@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
+public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
+import TauCeti.Algebra.GroupWithZero.Pi
 import TauCeti.Algebra.Polynomial.Derivative
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Reflect
 
@@ -17,6 +19,10 @@ import TauCeti.RingTheory.Polynomial.Cyclotomic.Reflect
 Palindromicity determines how the derivative of a cyclotomic polynomial changes when the
 primitive root at which it is evaluated is inverted
 (`IsPrimitiveRoot.eval_derivative_cyclotomic_inv_mul_pow`).
+
+In a domain, `Φₙ′(ζ)` at a primitive `n`-th root of unity `ζ` is the product of the differences
+`ζ - η` over the other primitive `n`-th roots of unity `η`
+(`IsPrimitiveRoot.eval_derivative_cyclotomic_eq_prod`).
 
 At any root `ζ` of `Φₙ` in a commutative ring `R`, differentiating
 `X ^ n - 1 = Φₙ * ∏_{d ∣ n, d < n} Φ_d` shows that `Φₙ′(ζ)` divides `n` in `R` with explicit
@@ -30,6 +36,12 @@ or different-ideal hypotheses. For a prime-power order `p ^ (k + 1)` the cofacto
 
 * `IsPrimitiveRoot.eval_derivative_cyclotomic_inv_mul_pow`: relation between `Φₙ′(ζ⁻¹)` and
   `Φₙ′(ζ)` for a primitive `n`-th root of unity (`n > 2`).
+* `IsPrimitiveRoot.eval_derivative_cyclotomic_eq_prod`: `Φₙ′(ζ)` is the product of the `ζ - η`
+  over the other primitive `n`-th roots of unity `η`.
+* `Polynomial.aeval_primitiveRoots_val_derivative_cyclotomic_mem_nonZeroDivisors`,
+  `Polynomial.isUnit_aeval_primitiveRoots_val_derivative_cyclotomic`: the primitive `n`-th roots of
+  unity `ξ` of a domain `A` form together a root of `Φₙ` in `∏_ξ A`; the value of `Φₙ′` there is a
+  non-zero-divisor, and it is a unit if the `ξ - η`, `ξ ≠ η`, are units.
 * `Polynomial.IsRoot.eval_derivative_cyclotomic_mul_prod`: at a root `ζ` of `Φₙ`,
   `Φₙ′(ζ) * (ζ * ∏ d ∈ n.properDivisors, Φ_d(ζ)) = n`.
 * `Polynomial.IsRoot.eval_derivative_cyclotomic_dvd`: at a root `ζ` of `Φₙ`, `Φₙ′(ζ) ∣ n`.
@@ -72,7 +84,52 @@ theorem eval_derivative_cyclotomic_inv_mul_pow {R : Type*} [CommRing R] [IsDomai
   apply ζ.isUnit.mul_left_cancel
   simpa only [pow_succ, neg_mul, mul_neg, mul_assoc, mul_comm, mul_left_comm] using h
 
+/-- The derivative of `Φₙ` at a primitive `n`-th root of unity `ζ` in a domain is the product of
+the differences `ζ - η` over the other primitive `n`-th roots of unity `η`. -/
+theorem eval_derivative_cyclotomic_eq_prod {R : Type*} [CommRing R] [IsDomain R] [DecidableEq R]
+    {n : ℕ} [NeZero n] {ζ : R} (hζ : IsPrimitiveRoot ζ n) :
+    (cyclotomic n R).derivative.eval ζ = ∏ η ∈ (primitiveRoots n R).erase ζ, (ζ - η) := by
+  rw [cyclotomic_eq_prod_X_sub_primitiveRoots hζ, Finset.prod_eq_multiset_prod,
+    eval_multiset_prod_X_sub_C_derivative ((mem_primitiveRoots (NeZero.pos n)).2 hζ),
+    Finset.prod_eq_multiset_prod, Finset.erase_val]
+
 end IsPrimitiveRoot
+
+namespace Polynomial
+
+variable {n : ℕ} [NeZero n] {R A : Type*} [CommRing R] [CommRing A] [IsDomain A] [Algebra R A]
+
+/-- The value of `Φₙ′` at the root of `Φₙ` in `∏_ξ A` formed by the primitive `n`-th roots of unity
+`ξ` of a domain `A` has at `ξ` the product of the `ξ - η` over the `η ≠ ξ`. -/
+theorem aeval_primitiveRoots_val_derivative_cyclotomic [DecidableEq A] (ξ : primitiveRoots n A) :
+    aeval (fun ξ : primitiveRoots n A ↦ (ξ : A)) (derivative (cyclotomic n R)) ξ =
+      ∏ η ∈ (primitiveRoots n A).erase ξ, (ξ - η : A) := by
+  rw [aeval_pi_apply₂, ← eval_map_algebraMap, ← derivative_map, map_cyclotomic,
+    (isPrimitiveRoot_of_mem_primitiveRoots ξ.property).eval_derivative_cyclotomic_eq_prod]
+
+/-- The value of `Φₙ′` at the root of `Φₙ` in `∏_ξ A` formed by the primitive `n`-th roots of unity
+`ξ` of a domain `A` is a non-zero-divisor, as `Φₙ` has only simple roots among the `ξ`. -/
+theorem aeval_primitiveRoots_val_derivative_cyclotomic_mem_nonZeroDivisors :
+    aeval (fun ξ : primitiveRoots n A ↦ (ξ : A)) (derivative (cyclotomic n R)) ∈
+      nonZeroDivisors (primitiveRoots n A → A) := by
+  classical
+  refine Pi.mem_nonZeroDivisors_iff.2 fun ξ ↦ ?_
+  rw [aeval_primitiveRoots_val_derivative_cyclotomic, mem_nonZeroDivisors_iff_ne_zero,
+    Finset.prod_ne_zero_iff]
+  exact fun η hη ↦ sub_ne_zero.2 (Finset.ne_of_mem_erase hη).symm
+
+/-- If the pairwise differences of the primitive `n`-th roots of unity `ξ` of a domain `A` are
+units, the value of `Φₙ′` at the root of `Φₙ` in `∏_ξ A` formed by the `ξ` is a unit. -/
+theorem isUnit_aeval_primitiveRoots_val_derivative_cyclotomic
+    (h : Pairwise fun ξ η : primitiveRoots n A ↦ IsUnit (ξ - η : A)) :
+    IsUnit (aeval (fun ξ : primitiveRoots n A ↦ (ξ : A)) (derivative (cyclotomic n R))) := by
+  classical
+  refine Pi.isUnit_iff.2 fun ξ ↦ ?_
+  rw [aeval_primitiveRoots_val_derivative_cyclotomic, IsUnit.prod_iff]
+  exact fun η hη ↦ h (i := ξ) (j := ⟨η, Finset.mem_of_mem_erase hη⟩)
+    (Subtype.coe_ne_coe.1 (Finset.ne_of_mem_erase hη).symm)
+
+end Polynomial
 
 namespace Polynomial.IsRoot
 

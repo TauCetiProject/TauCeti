@@ -55,6 +55,8 @@ form in which mean increments of statistics of the growing tree are evaluated.
   the product of the chances along it.
 * `TauCeti.RandomRecursiveTree.History.FollowsGrowth.measureReal_stem_eq_inv_factorial`: under
   uniform attachment every stem of length `n` has mass `1 / n!`.
+* `TauCeti.RandomRecursiveTree.History.dependsOn_sum_chance_mul`: averaging the last of the first
+  `n + 1` entries over its chances gives a function of the first `n` entries.
 * `TauCeti.RandomRecursiveTree.History.FollowsGrowth.integral_eq_integral_sum_chance_mul`: the
   integral of a function of the first `n + 1` entries is the integral of its average over the
   possible entries at position `n`, weighted by their chances.
@@ -466,6 +468,21 @@ private theorem preimage_restrict_range_prod_singleton (y : (k : range n) → Fi
   simp only [Set.mem_preimage, Set.mem_singleton_iff, Prod.ext_iff, this, stem_succ, stem_update,
     Set.mem_inter_iff, Set.mem_ofPred_eq, update_self]
 
+/-- The average over the possible parents of the vertex `n + 1` depends only on the first `n`
+entries of the history. -/
+theorem dependsOn_sum_chance_mul (α θ : ℝ) {f : History → ℝ}
+    (hf : DependsOn f (Set.Iio (n + 1))) :
+    DependsOn (fun g : History ↦ ∑ i : Fin (n + 1), g.chance α θ n i * f (update g n i))
+      (Set.Iio n) := by
+  intro g h hgh
+  refine sum_congr rfl fun i _ ↦ ?_
+  rw [show chance α θ g n i = chance α θ h n i from dependsOn_chance α θ n i hgh]
+  congr 1
+  refine hf fun k hk ↦ ?_
+  rcases eq_or_ne k n with rfl | hkn
+  · simp
+  · rw [update_of_ne hkn, update_of_ne hkn, hgh k (by grind)]
+
 /-- **One step of the growth law.** For a finite measure following the growth law, the integral
 of a function of the first `n + 1` entries of the history is the integral of its conditional
 mean given the first `n` entries: the average of its values at the possible entries `i` at
@@ -480,15 +497,8 @@ theorem FollowsGrowth.integral_eq_integral_sum_chance_mul {μ : Measure History}
   -- the integrand on the right only depends on the first `n` entries
   have hG (g : History) : ∑ i : Fin (n + 1), g.chance α θ n i * f (update g n i) =
       ∑ i : Fin (n + 1), (e ((range n).restrict g)).chance α θ n i *
-        f (update (e ((range n).restrict g)) n i) := by
-    refine sum_congr rfl fun i _ ↦ ?_
-    rw [show chance α θ g n i = chance α θ (e ((range n).restrict g)) n i from
-      dependsOn_chance α θ n i fun k hk ↦ (he hk).symm]
-    congr 1
-    refine hf fun k hk ↦ ?_
-    rcases eq_or_ne k n with rfl | hkn
-    · simp
-    · rw [update_of_ne hkn, update_of_ne hkn, he (by grind)]
+        f (update (e ((range n).restrict g)) n i) :=
+    dependsOn_sum_chance_mul α θ hf fun k hk ↦ (he hk).symm
   have hf' (g : History) : f g = f (update (e ((range n).restrict g)) n (g n)) :=
     hf fun k hk ↦ by
       rcases eq_or_ne k n with rfl | hkn
@@ -520,6 +530,23 @@ theorem FollowsGrowth.natCast_add_ne_zero {μ : Measure History} [IsProbabilityM
   have := hμ.integral_eq_integral_sum_chance_mul (n := n) (f := fun _ ↦ (1 : ℝ))
     fun _ _ _ ↦ rfl
   simp [chance_of_ne_zero _ _ _ hn, h0] at this
+
+/-- For `α < 1`, a probability measure can only follow the growth law if `θ ≥ -α`: otherwise one of
+the two possible parents of the vertex `2` would have negative chance. -/
+theorem FollowsGrowth.neg_le_of_lt_one {μ : Measure History} [IsProbabilityMeasure μ]
+    (hμ : FollowsGrowth μ α θ) (hα : α < 1) : -α ≤ θ := by
+  have hchance (h : History) : 0 ≤ h.chance α θ 1 (h 1) := by
+    simpa using (hμ 1 h).symm.trans_ge measureReal_nonneg
+  have h1 : 0 ≤ (1 - α) / (1 + θ) := by
+    simpa [chance_of_ne_zero _ _ _ one_ne_zero, weight_of_ne_zero _ _ _ _ one_ne_zero,
+      children_eq_zero_of_le] using hchance (update 0 1 1)
+  have h0 : 0 ≤ (θ + α) / (1 + θ) := by
+    simpa [chance_one_root] using hchance (update 0 1 0)
+  have hθ : 1 + θ ≠ 0 := by simpa using hμ.natCast_add_ne_zero one_ne_zero
+  have hpos : 0 < 1 + θ := by
+    refine lt_of_le_of_ne (not_lt.mp fun hneg ↦ ?_) hθ.symm
+    exact h1.not_gt (div_neg_of_pos_of_neg (by linarith) hneg)
+  linarith [(le_div_iff₀ hpos).mp h0]
 
 end History
 

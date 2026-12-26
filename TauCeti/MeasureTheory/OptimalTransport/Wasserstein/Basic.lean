@@ -86,6 +86,9 @@ gluing lemma consumes.
 * `TauCeti.wassersteinEDist_dirac_left`, `TauCeti.wassersteinEDist_dirac_right` and
   `TauCeti.wassersteinEDist_dirac_dirac` — the unique-coupling identity
   `W_p (δ_x, ν) = ‖edist x ·‖_{L^p (ν)}`, its mirror image, and the two-Dirac value `edist x y`;
+* `TauCeti.eLpNorm_edist_le_wassersteinEDist_dirac_left` and
+  `TauCeti.eLpNorm_edist_le_wassersteinEDist_dirac_right` — the lower bounds in that identity and
+  its mirror image, for every measure and with no measurability assumption;
 * `TauCeti.wassersteinEDist_dirac_left_le_add` and `TauCeti.wassersteinEDist_dirac_left_ne_top` —
   bounds for changing the basepoint, inside a fixed finite-distance component;
 * `TauCeti.memLp_edist_iff_wassersteinEDist_dirac_ne_top` and
@@ -500,6 +503,32 @@ theorem HasFiniteMoment.smul_measure {ν : Measure X} (h : HasFiniteMoment p ν)
   let ⟨x, hx⟩ := h
   ⟨x, hx.smul_measure hc⟩
 
+/-- The `L^p`-seminorm of the distance to `x` is at most the Wasserstein distance from `δ x`, for
+every measure `ν`: a coupling for which the ground distance is not almost everywhere strongly
+measurable has infinite cost. -/
+theorem eLpNorm_edist_le_wassersteinEDist_dirac_left (p : ℝ≥0∞) (x : X) (ν : Measure X) :
+    eLpNorm (fun y ↦ edist x y) p ν ≤ wassersteinEDist p (Measure.dirac x) ν := by
+  refine le_wassersteinEDist fun π hπ ↦ ?_
+  by_cases hm : AEStronglyMeasurable (fun z : X × X ↦ edist z.1 z.2) π
+  · exact (hπ.eLpNorm_dirac_left hm p).ge
+  · rw [eLpNorm_of_not_aestronglyMeasurable hm]
+    exact le_top
+
+/-- The mirror image of `TauCeti.eLpNorm_edist_le_wassersteinEDist_dirac_left`: the
+`L^p`-seminorm of the distance to `y` is at most the Wasserstein distance to `δ y`, for every
+measure `μ`. -/
+theorem eLpNorm_edist_le_wassersteinEDist_dirac_right (p : ℝ≥0∞) (μ : Measure X) (y : X) :
+    eLpNorm (fun x ↦ edist x y) p μ ≤ wassersteinEDist p μ (Measure.dirac y) := by
+  refine le_wassersteinEDist fun π hπ ↦ ?_
+  by_cases hm : AEStronglyMeasurable (fun z : X × X ↦ edist z.1 z.2) π
+  · have hswap : MeasurePreserving Prod.swap (π.map Prod.swap) π :=
+      MeasurableEquiv.prodComm.measurePreserving_symm π
+    rw [← eLpNorm_comp_measurePreserving hm hswap]
+    exact ((isCoupling_map_swap_iff.2 hπ).eLpNorm_dirac_left
+      (hm.comp_measurePreserving hswap) p).ge
+  · rw [eLpNorm_of_not_aestronglyMeasurable hm]
+    exact le_top
+
 /-- **The unique-coupling identity.** A Dirac source has exactly one coupling with each
 probability target, so the Wasserstein distance from `δ x` is the `L^p (ν)` seminorm of the ground
 distance to `x`. This is the identity that later identifies the finite-moment space `P_p (X)` with
@@ -511,7 +540,7 @@ theorem wassersteinEDist_dirac_left (hd : Measurable fun z : X × X ↦ edist z.
   have hπ := isCoupling_map_prodMk x ν
   refine le_antisymm ((wassersteinEDist_le hπ p).trans_eq
     (hπ.eLpNorm_dirac_left hd.aestronglyMeasurable p)) ?_
-  exact le_wassersteinEDist fun π hπ ↦ (hπ.eLpNorm_dirac_left hd.aestronglyMeasurable p).ge
+  exact eLpNorm_edist_le_wassersteinEDist_dirac_left p x ν
 
 /-- The finite-moment condition about a specified basepoint is exactly finite Wasserstein distance
 from its Dirac measure. -/
@@ -567,12 +596,16 @@ theorem wassersteinEDist_dirac_right (hd : Measurable fun z : X × X ↦ edist z
   exact eLpNorm_congr_ae (.of_forall fun x ↦ edist_comm y x)
 
 /-- Moving the basepoint of the Dirac source costs at most the ground distance between the
-basepoints. See `TauCeti.memLp_edist_iff_of_edist_ne_top` for basepoint independence of the
+basepoints. The target is any measure: if it is not a probability measure, both distances are
+infinite. See `TauCeti.memLp_edist_iff_of_edist_ne_top` for basepoint independence of the
 finite-moment condition. -/
 theorem wassersteinEDist_dirac_left_le_add (hd : Measurable fun z : X × X ↦ edist z.1 z.2)
-    (hp : 1 ≤ p) (x₀ x₁ : X) (ν : Measure X) [IsProbabilityMeasure ν] :
+    (hp : 1 ≤ p) (x₀ x₁ : X) (ν : Measure X) :
     wassersteinEDist p (Measure.dirac x₁) ν
       ≤ edist x₁ x₀ + wassersteinEDist p (Measure.dirac x₀) ν := by
+  rcases eq_or_ne (wassersteinEDist p (Measure.dirac x₀) ν) ⊤ with htop | hne
+  · simp [htop]
+  have := isProbabilityMeasure_right_of_wassersteinEDist_ne_top hne
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
   have hconst : eLpNorm (fun _ : X ↦ edist x₁ x₀) p ν = edist x₁ x₀ := by
     rw [eLpNorm_const _ hp0 (IsProbabilityMeasure.ne_zero ν)]
@@ -586,15 +619,22 @@ theorem wassersteinEDist_dirac_left_le_add (hd : Measurable fun z : X × X ↦ e
     _ ≤ eLpNorm (fun _ : X ↦ edist x₁ x₀) p ν + eLpNorm (fun y ↦ edist x₀ y) p ν :=
         eLpNorm_add_le hp
 
-/-- **The triangle inequality through a Dirac law.** For probability measures, the Wasserstein
-distance to a Dirac law is at most the distance to any intermediate probability measure plus the
-distance from it to the Dirac law. A Dirac law has a single coupling with each probability measure,
-so no gluing, and hence no standard Borel hypothesis, is needed; compare
-`TauCeti.wassersteinEDist_triangle`. -/
+/-- **The triangle inequality through a Dirac law.** The Wasserstein distance of a measure to a
+Dirac law is at most the distance to any intermediate measure plus the distance from it to the Dirac
+law. If one of the two measures is not a probability measure, the right-hand side is infinite.
+A Dirac law has a single coupling with each probability measure, so no gluing, and hence no standard
+Borel hypothesis, is needed; compare `TauCeti.wassersteinEDist_triangle`. -/
 theorem wassersteinEDist_triangle_dirac (hd : Measurable fun z : X × X ↦ edist z.1 z.2)
-    (hp : 1 ≤ p) (μ ν : Measure X) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] (y : X) :
+    (hp : 1 ≤ p) (μ ν : Measure X) (y : X) :
     wassersteinEDist p μ (Measure.dirac y) ≤
       wassersteinEDist p μ ν + wassersteinEDist p ν (Measure.dirac y) := by
+  rcases eq_or_ne (wassersteinEDist p ν (Measure.dirac y)) ⊤ with htop | hν
+  · simp [htop]
+  rcases eq_or_ne (wassersteinEDist p μ ν) ⊤ with htop | hμ
+  · simp [htop]
+  rw [wassersteinEDist_comm hd] at hν hμ
+  have := isProbabilityMeasure_right_of_wassersteinEDist_ne_top hν
+  have := isProbabilityMeasure_right_of_wassersteinEDist_ne_top hμ
   have hy : Measurable fun x : X ↦ edist x y := hd.comp (measurable_id.prodMk measurable_const)
   rw [wassersteinEDist_dirac_right hd, wassersteinEDist_dirac_right hd, wassersteinEDist]
   simp only [ENNReal.iInf_add]
@@ -923,41 +963,45 @@ theorem hasFiniteMoment_of_sum_mul_wassersteinEDist_rpow_ne_top
 
 end Anchor
 
-/-- **A point near two Dirac laws.** If a probability measure `ν` is within `W₂`-distance `R` of
+/-- **A point near two Dirac laws.** If a measure `ν` is within `W₂`-distance `R` of
 both `δ_{x₀}` and `δ_{x₁}`, then outside any `ν`-null set `s` there is a point `z` with
 `d(x₀, z)² + d(z, x₁)² ≤ 2 R²`: the two second moments of `ν` add up to at most `2 R²`, and some
-point off `s` lies below their mean. -/
+point off `s` lies below their mean. Such a `ν` is a probability measure, and the distances to `x₀`
+and `x₁` are `ν`-almost everywhere measurable, since both `W₂`-distances are finite. -/
 theorem exists_notMem_dist_sq_add_dist_sq_le_of_wassersteinEDist_le
-    (hd : Measurable fun z : X × X ↦ edist z.1 z.2) (ν : Measure X) [IsProbabilityMeasure ν]
-    {s : Set X} (hs : ν s = 0) {x₀ x₁ : X} {R : ℝ} (hR : 0 ≤ R)
+    (ν : Measure X) {s : Set X} (hs : ν s = 0) {x₀ x₁ : X} {R : ℝ}
     (h₀ : wassersteinEDist 2 (Measure.dirac x₀) ν ≤ ENNReal.ofReal R)
     (h₁ : wassersteinEDist 2 (Measure.dirac x₁) ν ≤ ENNReal.ofReal R) :
     ∃ z ∉ s, dist x₀ z ^ 2 + dist z x₁ ^ 2 ≤ 2 * R ^ 2 := by
-  -- The second moment of `ν` about `x` is `W₂(δ_x, ν)²`.
-  have hsec (x : X) : Measurable fun y ↦ edist x y :=
-    hd.comp (measurable_const.prodMk measurable_id)
-  have hmom (x : X) : ∫⁻ z, ENNReal.ofReal (dist x z ^ 2) ∂ν =
-      wassersteinEDist 2 (Measure.dirac x) ν ^ ((2 : ℝ≥0) : ℝ) := by
-    rw [wassersteinEDist_dirac_left hd, ← ENNReal.coe_ofNat,
-      eLpNorm_nnreal_pow_eq_lintegral (f := fun y ↦ edist x y) two_ne_zero
-        (hsec x).aestronglyMeasurable]
-    refine lintegral_congr fun z ↦ ?_
-    rw [eNorm_eq_self, edist_dist, NNReal.coe_ofNat, ENNReal.ofReal_rpow_of_nonneg dist_nonneg
-      zero_le_two, Real.rpow_two]
+  have : IsProbabilityMeasure ν := isProbabilityMeasure_right_of_wassersteinEDist_ne_top
+    (ne_top_of_le_ne_top ENNReal.ofReal_ne_top h₀)
+  have hsec (x : X) (hx : wassersteinEDist 2 (Measure.dirac x) ν ≤ ENNReal.ofReal R) :
+      AEStronglyMeasurable (fun y ↦ edist x y) ν :=
+    aestronglyMeasurable_of_eLpNorm_ne_top (ne_top_of_le_ne_top ENNReal.ofReal_ne_top
+      ((eLpNorm_edist_le_wassersteinEDist_dirac_left 2 x ν).trans hx))
+  -- So the second moment of `ν` about `x` is at most `R²`.
   have hbound (x : X) (hx : wassersteinEDist 2 (Measure.dirac x) ν ≤ ENNReal.ofReal R) :
       ∫⁻ z, ENNReal.ofReal (dist x z ^ 2) ∂ν ≤ ENNReal.ofReal (R ^ 2) := by
-    rw [hmom, NNReal.coe_ofNat, ← Real.rpow_two, ← ENNReal.ofReal_rpow_of_nonneg hR zero_le_two]
-    gcongr
+    have hmom : ∫⁻ z, ENNReal.ofReal (dist x z ^ 2) ∂ν =
+        eLpNorm (fun y ↦ edist x y) 2 ν ^ 2 := by
+      rw [eLpNorm_two_sq_eq_lintegral (hsec x hx)]
+      simp only [eNorm_eq_self, edist_dist, ENNReal.ofReal_pow dist_nonneg]
+    rw [hmom]
+    refine (pow_le_pow_left (((eLpNorm_edist_le_wassersteinEDist_dirac_left 2 x ν).trans hx).trans
+      (ENNReal.ofReal_le_ofReal (le_abs_self R))) 2).trans_eq ?_
+    rw [← ENNReal.ofReal_pow (abs_nonneg R), sq_abs]
   -- Some `z` outside the `ν`-null set `s` lies below the mean of the two moments.
-  have hmeas (x : X) : Measurable fun z ↦ ENNReal.ofReal (dist x z ^ 2) := by
-    have : Measurable fun z ↦ dist x z := by
-      simpa only [edist_dist, ENNReal.toReal_ofReal dist_nonneg] using (hsec x).ennreal_toReal
+  have hmeas (x : X) (hx : wassersteinEDist 2 (Measure.dirac x) ν ≤ ENNReal.ofReal R) :
+      AEMeasurable (fun z ↦ ENNReal.ofReal (dist x z ^ 2)) ν := by
+    have : AEMeasurable (fun z ↦ dist x z) ν := by
+      simpa only [edist_dist, ENNReal.toReal_ofReal dist_nonneg] using
+        (hsec x hx).aemeasurable.ennreal_toReal
     fun_prop
   obtain ⟨z, hz, hle⟩ := exists_notMem_null_le_lintegral (μ := ν)
     (f := fun z ↦ ENNReal.ofReal (dist x₀ z ^ 2) + ENNReal.ofReal (dist x₁ z ^ 2))
-    ((hmeas x₀).add (hmeas x₁)).aemeasurable hs
+    ((hmeas x₀ h₀).add (hmeas x₁ h₁)) hs
   refine ⟨z, hz, ?_⟩
-  rw [lintegral_add_left (hmeas x₀)] at hle
+  rw [lintegral_add_left' (hmeas x₀ h₀)] at hle
   have := hle.trans (add_le_add (hbound x₀ h₀) (hbound x₁ h₁))
   rw [← ENNReal.ofReal_add (by positivity) (by positivity),
     ← ENNReal.ofReal_add (by positivity) (by positivity),
