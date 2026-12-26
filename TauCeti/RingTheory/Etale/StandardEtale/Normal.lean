@@ -16,9 +16,10 @@ import TauCeti.RingTheory.Etale.StandardEtale.Quotient
 # Quotients of standard étale algebras over a normal domain
 
 Let `S` be a quotient of a standard étale algebra over an integrally closed domain `A`, with a map
-to a torsion-free `A`-algebra `V`. The image in `V` of the generator is integral over `A`, so by
-normality its minimal polynomial divides every polynomial vanishing at it. Hence `S` becomes étale
-over `A` after inverting an element whose image in `V` is a unit
+of `A`-algebras, with central image, to a torsion-free `A`-algebra `V`, not necessarily commutative.
+The image in `V` of the generator is integral over `A`, so by normality its minimal polynomial
+divides every polynomial over `A` vanishing at it. Hence `S` becomes étale over `A` after inverting
+an element whose image in `V` is a unit
 (`Algebra.exists_etale_away_of_isTorsionFree`), by
 `StandardEtalePresentation.exists_etale_away_of_surjective`.
 
@@ -36,8 +37,8 @@ open Localization
 namespace Algebra
 
 /-- Let `S` be a quotient of a standard étale algebra over an integrally closed domain `A`, with a
-map of `A`-algebras to a torsion-free `A`-algebra `V`, not necessarily commutative. Then `S` is
-étale over `A` after inverting some `g` whose image in `V` is a unit. -/
+map of `A`-algebras, with central image, to a torsion-free `A`-algebra `V`, not necessarily
+commutative. Then `S` is étale over `A` after inverting some `g` whose image in `V` is a unit. -/
 theorem exists_etale_away_of_isTorsionFree {A S V : Type*} [CommRing A] [IsDomain A]
     [IsIntegrallyClosed A] [CommRing S] [Ring V] [Algebra A S] [Algebra A V] [Algebra S V]
     [IsScalarTower A S V] [Module.IsTorsionFree A V] (C : StandardEtalePair A)

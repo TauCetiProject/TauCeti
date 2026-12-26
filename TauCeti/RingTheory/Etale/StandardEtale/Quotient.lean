@@ -27,9 +27,10 @@ monic, lift `f` to a monic polynomial `F` and `g` to a polynomial `G` over `S`, 
 identifies its conormal module as `I C/(I C)² ≃ B ⊗[A] I/I²`.
 
 Let `P` be a standard étale presentation of an `A`-algebra `R`, and let `S` be a quotient of `R`
-with a map of `A`-algebras to `V`. If the minimal polynomial over `A` of the image `y` in `V` of the
-generator of `P` divides every polynomial over `A` vanishing at `y`, then `S` becomes étale over `A`
-after inverting some element whose image in `V` is a unit
+with a map of `A`-algebras, with central image, to an `A`-algebra `V`, not necessarily commutative.
+If the minimal polynomial over `A` of the image `y` in `V` of the generator of `P` divides every
+polynomial over `A` vanishing at `y`, then `S` becomes étale over `A` after inverting some element
+whose image in `V` is a unit
 (`StandardEtalePresentation.exists_etale_away_of_surjective`).
 
 ## References
@@ -139,9 +140,10 @@ namespace StandardEtalePresentation
 open Polynomial
 
 /-- Let `P` be a standard étale presentation of an `A`-algebra `R`, let `S` be a quotient of `R`,
-and let `S → V` be a map of `A`-algebras. Suppose that the minimal polynomial over `A` of the image
-`y` in `V` of the generator `P.x` divides every polynomial over `A` vanishing at `y`. Then `S`
-becomes étale over `A` after inverting some `g : S` whose image in `V` is a unit.
+let `V` be an `A`-algebra, not necessarily commutative, and let `S → V` be a map of `A`-algebras
+with central image. Suppose that the minimal polynomial over `A` of the image `y` in `V` of the
+generator `P.x` divides every polynomial over `A` vanishing at `y`. Then `S` becomes étale over `A`
+after inverting some `g : S` whose image in `V` is a unit.
 
 The divisibility hypothesis holds automatically if `A` is an integrally closed domain and `V` is
 torsion-free over `A`, by `TauCeti.minpoly.isIntegrallyClosed_dvd_iff_of_isTorsionFree`.
