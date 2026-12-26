@@ -33,10 +33,10 @@ Otherwise `p` is a nonzerodivisor of `A` and of `W_r(A)`, and the criterion
 `TauCeti.IsCoherentRing.of_isArtinRees` applies to `p ∈ W_r(A)`:
 
 * the generic fibre `W_r(A)[1/p]` is `Frac(A) ^ r`, through the ghost components
-  (`TruncatedWittVector.isLocalization_away_of_algebraMap_eq_ghostComponent`), hence noetherian;
+  (`TruncatedWittVector.isLocalization_away_ghostComponent`), hence noetherian;
 * the special fibre `W_r(A) ⧸ p` is the quotient of the tilt `A♭`, a valuation ring, by a principal
   ideal, through the finite Fontaine map `θ_r`
-  (`TauCeti.Perfectoid.IsIntegralPerfectoid.isCoherentRing_truncatedWittVector_quotient_span_natCast`);
+  (`TauCeti.Perfectoid.IsIntegralPerfectoid.isCoherentRing_truncatedWittVector_quotient_natCast`);
 * `(p)` has the Artin–Rees property, since the bounded `p`-power torsion of finitely generated
   modules passes from `A` to `W_r(A)` (`TruncatedWittVector.hasBoundedPowTorsion_natCast`).
 
@@ -93,13 +93,13 @@ theorem IsIntegralPerfectoid.isCoherentRing_truncatedWittVector (A : Type*) [Com
     have : PerfectRing A p := perfectRing
     infer_instance
   have : Fact ¬IsUnit (p : A) := ⟨not_isUnit_natCast⟩
-  have := isCoherentRing_truncatedWittVector_quotient_span_natCast p A r
+  have := isCoherentRing_truncatedWittVector_quotient_natCast p A r
   have : IsLocalization.Away (p : A) (FractionRing A) :=
     PreValuationRing.isLocalization_away_of_isFractionRing h₀ _
   let := (RingHom.pi fun i : Fin r ↦ (algebraMap A (FractionRing A)).comp
     (TruncatedWittVector.ghostComponent (p := p) i)).toAlgebra
   have : IsLocalization.Away (p : TruncatedWittVector p r A) (Fin r → FractionRing A) :=
-    TruncatedWittVector.isLocalization_away_of_algebraMap_eq_ghostComponent _ fun _ _ ↦ rfl
+    TruncatedWittVector.isLocalization_away_ghostComponent _ fun _ _ ↦ rfl
   exact .of_isArtinRees (Fin r → FractionRing A)
     (TruncatedWittVector.natCast_mem_nonZeroDivisors (mem_nonZeroDivisors_of_ne_zero h₀))
     (TruncatedWittVector.hasBoundedPowTorsion_natCast

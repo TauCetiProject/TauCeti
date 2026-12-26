@@ -37,7 +37,7 @@ valuation ring `A`.
 
 * `TruncatedWittVector.pow_mul_eq_zero_of_ghostHom_eq_zero`: `p ^ n` kills the ghost kernel.
 * `TruncatedWittVector.exists_ghostHom_eq_pow_smul`: the ghost image contains `p ^ n • A ^ n`.
-* `TruncatedWittVector.isLocalization_away_of_algebraMap_eq_ghostComponent`: if `B = A[1/p]`, the ghost map makes
+* `TruncatedWittVector.isLocalization_away_ghostComponent`: if `B = A[1/p]`, the ghost map makes
   `B ^ n` the localization of `W_n(A)` away from `p`.
 * `TruncatedWittVector.natCast_mem_nonZeroDivisors`: `p` is a nonzerodivisor of `W_n(A)` if it is
   one of `A`.
@@ -91,7 +91,8 @@ theorem exists_ghostHom_eq_pow_smul (s : Fin n → A) :
   | succ n ih =>
     -- Match the zeroth component with `p ^ (n + 1) [s₀]`, and the others with a Verschiebung.
     obtain ⟨y, hy⟩ := ih fun i ↦ s i.succ - s 0 ^ p ^ (i.val + 1)
-    refine ⟨(p : TruncatedWittVector p (n + 1) A) ^ (n + 1) * teichmuller p (n + 1) (s 0) + verschiebung n y, funext fun i ↦ ?_⟩
+    refine ⟨(p : TruncatedWittVector p (n + 1) A) ^ (n + 1) * teichmuller p (n + 1) (s 0) +
+      verschiebung n y, funext fun i ↦ ?_⟩
     have hT (i : Fin (n + 1)) :
         ghostComponent i (teichmuller p (n + 1) (s 0)) = s 0 ^ p ^ i.val := by
       rw [← wittVector_truncate_teichmuller, ghostComponent_wittVector_truncate,
@@ -108,7 +109,7 @@ theorem exists_ghostHom_eq_pow_smul (s : Fin n → A) :
 /-- **The ghost map is an isomorphism after inverting `p`.** Let `B = A[1/p]`. If `B ^ n` is an
 algebra over `W_n(A)` through the ghost components, then it is the localization of `W_n(A)` away
 from `p`. -/
-theorem isLocalization_away_of_algebraMap_eq_ghostComponent (B : Type*) [CommRing B] [Algebra A B]
+theorem isLocalization_away_ghostComponent (B : Type*) [CommRing B] [Algebra A B]
     [IsLocalization.Away (p : A) B] [Algebra (TruncatedWittVector p n A) (Fin n → B)]
     (h : ∀ (x : TruncatedWittVector p n A) (i : Fin n),
       algebraMap _ (Fin n → B) x i = algebraMap A B (ghostComponent i x)) :
