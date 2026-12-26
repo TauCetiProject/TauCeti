@@ -19,22 +19,22 @@ condition at the cusps.
 
 The multiplicative level problem over `Ell/R'` is the restriction of the one over `Ell/R` along
 every ring homomorphism `φ : R →+* R'`, so a form over `R` gives a form over `R'` by the same rule
-(`weaklyHolomorphicForms.multiplicativeBaseChange`). If fine modular curves `Y_μ(N)` represent the
-problems over `R` and over `R'`, the identification of forms with sections of `ω^{⊗k}` over these
-curves (`weaklyHolomorphicForms.universalEquiv`) turns extension of scalars of forms into pullback
-of sections along the classifying morphism from the curve over `R'` to the curve over `R`. For
-`N ≥ 4` and a primitive section of `μ_N` over `R` the curve is constructed in
+(`weaklyHolomorphicForms.multiplicativeLevelBaseChange`). If fine modular curves `Y_μ(N)` represent
+the problems over `R` and over `R'`, the identification of forms with sections of `ω^{⊗k}` over
+these curves (`weaklyHolomorphicForms.universalEquiv`) turns extension of scalars of forms into
+pullback of sections along the classifying morphism from the curve over `R'` to the curve over `R`.
+For `N ≥ 4` and a primitive section of `μ_N` over `R` the curve is constructed in
 `ModuliProblem.multiplicativeLevelRepresentableBy`.
 
 ## Main definitions
 
-* `TauCeti.AlgebraicGeometry.ModuliProblem.weaklyHolomorphicForms.multiplicativeBaseChange φ`:
+* `TauCeti.AlgebraicGeometry.ModuliProblem.weaklyHolomorphicForms.multiplicativeLevelBaseChange φ`:
   extension of scalars of forms on the multiplicative level problem.
 
 ## Main results
 
-* `ModuliProblem.weaklyHolomorphicForms.universalEquiv_multiplicativeBaseChange`: on a fine modular
-  curve, extension of scalars is pullback of sections.
+* `ModuliProblem.weaklyHolomorphicForms.universalEquiv_multiplicativeLevelBaseChange`: on a fine
+  modular curve, extension of scalars is pullback of sections.
 
 ## References
 
@@ -59,7 +59,7 @@ variable {R R' : Type u} [CommRing R] [CommRing R'] (φ : R →+* R') {N : ℕ} 
 /-- **Extension of scalars of weakly holomorphic forms on the multiplicative level problem** along
 `φ : R →+* R'`: the same rule, on elliptic curves over `R'`-schemes with a closed immersion
 `μ_N ↪ E[N]`. -/
-def multiplicativeBaseChange :
+def multiplicativeLevelBaseChange :
     (multiplicativeLevel (Spec (.of R)) N).weaklyHolomorphicForms k →ₛₗ[φ]
       (multiplicativeLevel (Spec (.of R')) N).weaklyHolomorphicForms k :=
   (congr (multiplicativeLevelRestrictIso (Spec.map (CommRingCat.ofHom φ)))).toLinearMap.comp
@@ -67,10 +67,10 @@ def multiplicativeBaseChange :
 
 /-- The extension of scalars of `F` takes at `(E/S, α)` the value of `F` at `(E/S, α)`, with `S`
 regarded as an `R`-scheme. -/
-theorem multiplicativeBaseChange_apply
+theorem multiplicativeLevelBaseChange_apply
     (F : (multiplicativeLevel (Spec (.of R)) N).weaklyHolomorphicForms k)
     (X : EllObj (Spec (.of R'))) (α : (multiplicativeLevel (Spec (.of R')) N).obj (op X)) :
-    multiplicativeBaseChange φ F X α =
+    multiplicativeLevelBaseChange φ F X α =
       EllObj.mapDifferentialPowerSections φ X k
         (F ((EllObj.map (Spec.map (CommRingCat.ofHom φ))).obj X)
           ((multiplicativeLevelEquiv ((EllObj.map _).obj X)).symm
@@ -78,23 +78,24 @@ theorem multiplicativeBaseChange_apply
   have h := multiplicativeLevelEquiv_multiplicativeLevelRestrictIso_inv_app
     (Spec.map (CommRingCat.ofHom φ)) X α
   rw [← h]
-  simp [multiplicativeBaseChange]
+  simp [multiplicativeLevelBaseChange]
 
 /-- **Extension of scalars is pullback of sections.** Let `U` and `U'` represent the multiplicative
 level problems over `R` and over `R'`. The section attached to the extension of scalars of a form
 `F` is the pullback of the section attached to `F` along the arrow `U' ⟶ U` of `Ell/R` which
 classifies the universal embedding of `μ_N` on `U'`. -/
-theorem universalEquiv_multiplicativeBaseChange {U : EllObj (Spec (.of R))}
+theorem universalEquiv_multiplicativeLevelBaseChange {U : EllObj (Spec (.of R))}
     {U' : EllObj (Spec (.of R'))}
     (h : (multiplicativeLevel (Spec (.of R)) N).RepresentableBy U)
     (h' : (multiplicativeLevel (Spec (.of R')) N).RepresentableBy U')
     (F : (multiplicativeLevel (Spec (.of R)) N).weaklyHolomorphicForms k) :
-    universalEquiv k h' (multiplicativeBaseChange φ F) =
+    universalEquiv k h' (multiplicativeLevelBaseChange φ F) =
       EllObj.mapDifferentialPowerSections φ U' k
         ((h.homEquiv.symm ((multiplicativeLevelEquiv ((EllObj.map _).obj U')).symm
             (multiplicativeLevelEquiv U' (h'.homEquiv (𝟙 U'))))).pullbackDifferentialPower k
           (universalEquiv k h F)) := by
-  rw [universalEquiv_apply, multiplicativeBaseChange_apply, apply_eq_pullbackDifferentialPower h F]
+  rw [universalEquiv_apply, multiplicativeLevelBaseChange_apply,
+    apply_eq_pullbackDifferentialPower h F]
 
 end
 
