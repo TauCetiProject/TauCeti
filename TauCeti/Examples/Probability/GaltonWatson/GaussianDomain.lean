@@ -11,7 +11,7 @@ public import TauCeti.Probability.GaltonWatson.Kernel
 public import TauCeti.Probability.GaltonWatson.Tree
 import TauCeti.Probability.Distributions.YuleSimon.Moments
 import TauCeti.Probability.GaltonWatson.GaussianDomain
-import TauCeti.Probability.GaltonWatson.LocalLimit
+import TauCeti.Probability.GaltonWatson.LocalLimit.Basic
 
 /-!
 # Example: a critical BGW tree with offspring probabilities of order `k⁻³`
@@ -50,7 +50,7 @@ theorem halfYuleSimon_real_singleton {k : ℕ} (hk : k ≠ 0) :
     halfYuleSimon.real {k} = 2 / (k * (k + 1) * (k + 2)) := by
   have := isProbabilityMeasure_yuleSimonMeasure two_pos
   rw [halfYuleSimon_def, atomMixture_real_singleton_of_ne _ hk.symm,
-    yuleSimonMeasure_real_singleton two_pos, yuleSimonWeightReal_two, unitInterval.coe_half]
+    yuleSimonMeasure_real_singleton two_pos, yuleSimonWeightReal_two_left, unitInterval.coe_half]
   ring
 
 /-- `ν {0} = 1 / 2`. -/

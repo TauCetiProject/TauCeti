@@ -8,7 +8,6 @@ module
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Analysis.Asymptotics.RegularVariation.TruncatedMoment
 public import TauCeti.Probability.LocalLimit.MaximalSpan.Basic
-import TauCeti.Analysis.SpecialFunctions.Log.Asymptotics
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.Probability.CentralLimitTheorem.SlowVariation
 import TauCeti.Probability.Distributions.Gaussian.CharFun
@@ -121,25 +120,12 @@ theorem _root_.ProbabilityTheory.iIndepFun.localLimit_lattice_of_tendsto_sq_mul_
   have := hindep.isProbabilityMeasure
   have hX0 : AEMeasurable (fun ω ↦ (X 0 ω : ℝ)) P :=
     (measurable_of_countable (Int.cast : ℤ → ℝ)).comp_aemeasurable (hident 0).aemeasurable_fst
-  have hlog := (Tendsto.truncSecondMoment_div_log (by
+  have hcentred : Tendsto (fun x : ℝ ↦ x ^ 2 *
+      (P.map fun ω ↦ (X 0 ω : ℝ) - ∫ ω, (X 0 ω : ℝ) ∂P).real {y | x < |y|}) atTop (𝓝 v) := by
     simpa using hX0.tendsto_rpow_mul_measureReal_map_sub_const two_pos (by simpa using htail)
-      (∫ ω, (X 0 ω : ℝ) ∂P)) :
-    Tendsto (fun x ↦ truncSecondMoment (P.map fun ω ↦ (X 0 ω : ℝ) - ∫ ω, (X 0 ω : ℝ) ∂P) x /
-      Real.log x) atTop (𝓝 (2 * v)))
-  have : (0 : ℝ) < v := NNReal.coe_pos.2 (pos_iff_ne_zero.2 hv)
-  have ha : Tendsto (fun n : ℕ ↦ √(n * Real.log n)) atTop atTop :=
-    Real.tendsto_sqrt_mul_log_atTop.comp tendsto_natCast_atTop_atTop
-  refine hindep.localLimit_lattice_of_truncSecondMoment hident hspan
-    (isRegularlyVarying_log.of_tendsto_div hlog (by positivity)) hv ?_
-  -- For `a n = √(n log n)`,
-  -- `n L₀(a n) / a n² = (L₀(a n) / log (a n)) (log (a n) / log n) → 2 v / 2`.
-  have hlim := (hlog.comp ha).mul
-    (Real.tendsto_log_sqrt_mul_log_div_log.comp tendsto_natCast_atTop_atTop)
-  rw [show 2 * (v : ℝ) * (1 / 2) = v by ring] at hlim
-  refine hlim.congr' ?_
-  filter_upwards [eventually_gt_atTop 0, ha.eventually_gt_atTop 1] with n hn han
-  simp only [Function.comp_apply]
-  rw [Real.sq_sqrt (mul_nonneg n.cast_nonneg (Real.log_natCast_nonneg n)),
-    div_mul_div_cancel₀ (Real.log_pos han).ne', mul_div_mul_left _ _ (Nat.cast_ne_zero.2 hn.ne')]
+      (∫ ω, (X 0 ω : ℝ) ∂P)
+  exact hindep.localLimit_lattice_of_truncSecondMoment hident hspan
+    (hcentred.isRegularlyVarying_truncSecondMoment (NNReal.coe_ne_zero.2 hv)) hv
+    hcentred.natCast_mul_truncSecondMoment_sqrt_mul_log_div_sq
 
 end TauCeti.Probability

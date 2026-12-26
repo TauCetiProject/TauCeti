@@ -8,10 +8,10 @@ module
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Analysis.Asymptotics.RegularVariation.TruncatedMoment
 public import TauCeti.Probability.LocalLimit.MaximalSpan.Basic
-import TauCeti.Analysis.SpecialFunctions.Log.Asymptotics
 import TauCeti.Probability.Distributions.Gaussian.Smooth
 import TauCeti.Probability.LocalLimit.FirstHit
 import TauCeti.Probability.LocalLimit.Stable.SlowVariation
+import TauCeti.Probability.Moments.Tail.Basic
 
 /-!
 # First passage of left-continuous walks in the Gaussian domain of attraction
@@ -132,9 +132,17 @@ theorem localLimit_firstHit_of_tendsto_sq_mul_tail (hindep : iIndepFun Y P)
       |√(n * Real.log n) / d * n *
           P.real {ω | (∀ s < n, 0 < (k : ℤ) + ∑ i ∈ range s, Y i ω) ∧
             (k : ℤ) + ∑ i ∈ range n, Y i ω = 0} -
-        k * gaussianPDFReal 0 v ((-k - n * ∫ ω, (Y 0 ω : ℝ) ∂P) / √(n * Real.log n))| ≤ ε * k :=
-  hindep.localLimit_firstHit_of_localLimit hident hstep
-    (hindep.localLimit_lattice_of_tendsto_sq_mul_tail hident hspan hv htail)
+        k * gaussianPDFReal 0 v ((-k - n * ∫ ω, (Y 0 ω : ℝ) ∂P) / √(n * Real.log n))| ≤ ε * k := by
+  have := hindep.isProbabilityMeasure
+  have hY0 : AEMeasurable (fun ω ↦ (Y 0 ω : ℝ)) P :=
+    (measurable_of_countable (Int.cast : ℤ → ℝ)).comp_aemeasurable (hident 0).aemeasurable_fst
+  have hcentred : Tendsto (fun x : ℝ ↦ x ^ 2 *
+      (P.map fun ω ↦ (Y 0 ω : ℝ) - ∫ ω, (Y 0 ω : ℝ) ∂P).real {y | x < |y|}) atTop (𝓝 v) := by
+    simpa using hY0.tendsto_rpow_mul_measureReal_map_sub_const two_pos (by simpa using htail)
+      (∫ ω, (Y 0 ω : ℝ) ∂P)
+  exact hindep.localLimit_firstHit_of_truncSecondMoment hident hstep hspan
+    (hcentred.isRegularlyVarying_truncSecondMoment (NNReal.coe_ne_zero.2 hv)) hv
+    hcentred.natCast_mul_truncSecondMoment_sqrt_mul_log_div_sq
 
 /-- **First passage times of a centred left-continuous walk with tails of order `x⁻²`.** Let `Y i`
 be independent identically distributed integer random variables with mean `0` and `Y 0 ≥ -1` almost
@@ -150,10 +158,14 @@ theorem tendsto_mul_measureReal_firstHit_of_tendsto_sq_mul_tail (hindep : iIndep
         P.real {ω | (∀ s < n, 0 < (k : ℤ) + ∑ i ∈ range s, Y i ω) ∧
           (k : ℤ) + ∑ i ∈ range n, Y i ω = 0})
       (atTop ⊓ 𝓟 {n | (d : ℤ) ∣ k + n * c}) (𝓝 (d * k * gaussianPDFReal 0 v 0)) := by
-  have hloc := hindep.localLimit_lattice_of_tendsto_sq_mul_tail hident hspan hv htail
-  simp only [hmean, mul_zero] at hloc
-  simpa using hindep.tendsto_mul_measureReal_firstHit_of_localLimit hident hstep
-    (Real.tendsto_sqrt_mul_log_atTop.comp tendsto_natCast_atTop_atTop) (b := 0) (y := 0) (by simp)
-    (contDiff_gaussianPDFReal 0 v (n := 0)).continuous.continuousAt hloc k
+  have := hindep.isProbabilityMeasure
+  have hY0 : AEMeasurable (fun ω ↦ (Y 0 ω : ℝ)) P :=
+    (measurable_of_countable (Int.cast : ℤ → ℝ)).comp_aemeasurable (hident 0).aemeasurable_fst
+  have hlaw : Tendsto (fun x : ℝ ↦ x ^ 2 * (P.map fun ω ↦ (Y 0 ω : ℝ)).real {y | x < |y|}) atTop
+      (𝓝 v) := by
+    simpa using hY0.tendsto_rpow_mul_measureReal_map_sub_const two_pos (by simpa using htail) 0
+  exact hindep.tendsto_mul_measureReal_firstHit_of_truncSecondMoment hident hstep hspan hmean
+    (hlaw.isRegularlyVarying_truncSecondMoment (NNReal.coe_ne_zero.2 hv)) hv
+    hlaw.natCast_mul_truncSecondMoment_sqrt_mul_log_div_sq k
 
 end ProbabilityTheory.iIndepFun

@@ -12,6 +12,7 @@ import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Analysis.Asymptotics.Integration
+import TauCeti.Analysis.SpecialFunctions.Log.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
@@ -50,7 +51,9 @@ uses. The first and the third are Kallenberg's Lemma 6.19.
 * `TauCeti.tendsto_rpow_mul_setIntegral_Icc_div_truncSecondMoment`: if `L₀` is slowly varying, then
   `x^{2-p} ∫_{[-x, x]} |y|^p dμ / L₀ x → 0` for every `p > 2`.
 * `Filter.Tendsto.truncSecondMoment_div_log`: if `μ` is finite and `x² μ {|y| > x} → c`, then
-  `L₀ x / log x → 2 c`.
+  `L₀ x / log x → 2 c`. Hence `L₀` is slowly varying if `c ≠ 0`
+  (`Filter.Tendsto.isRegularlyVarying_truncSecondMoment`), and `n L₀(a n) / a n² → c` for
+  `a n = √(n log n)` (`Filter.Tendsto.natCast_mul_truncSecondMoment_sqrt_mul_log_div_sq`).
 * `Filter.Tendsto.atTop_of_mul_truncSecondMoment_div_sq`: for a measure on `ℤ`, the relation
   `n L₀(a n) / a n² → v ≠ 0` forces `a n → ∞`.
 * `TauCeti.isRegularlyVarying_truncSecondMoment_map_sub`: if `μ` is a nondegenerate law with
@@ -377,6 +380,32 @@ theorem _root_.Filter.Tendsto.truncSecondMoment_div_log [IsFiniteMeasure μ] {c 
   rw [hsub]
   field_simp
   linarith
+
+/-- If `x² μ {|y| > x} → c ≠ 0` for a finite measure `μ`, then `L₀` is slowly varying. For `c = 0`
+this can fail: the zero measure has `L₀ = 0`, which is not eventually positive. -/
+theorem _root_.Filter.Tendsto.isRegularlyVarying_truncSecondMoment [IsFiniteMeasure μ] {c : ℝ}
+    (h : Tendsto (fun x ↦ x ^ 2 * μ.real {y | x < |y|}) atTop (𝓝 c)) (hc : c ≠ 0) :
+    IsRegularlyVarying 0 (truncSecondMoment μ) := by
+  have hc0 : 0 < c := hc.lt_of_le' (ge_of_tendsto' h fun x ↦ by positivity)
+  exact isRegularlyVarying_log.of_tendsto_div h.truncSecondMoment_div_log (by positivity)
+
+/-- **Norming constants for tails of order `x⁻²`.** If `x² μ {|y| > x} → c` for a finite measure
+`μ`, then `a n = √(n log n)` satisfies `n L₀(a n) / a n² → c`. The constant `c` may be `0`. -/
+theorem _root_.Filter.Tendsto.natCast_mul_truncSecondMoment_sqrt_mul_log_div_sq [IsFiniteMeasure μ]
+    {c : ℝ} (h : Tendsto (fun x ↦ x ^ 2 * μ.real {y | x < |y|}) atTop (𝓝 c)) :
+    Tendsto (fun n : ℕ ↦ n * truncSecondMoment μ √(n * Real.log n) / √(n * Real.log n) ^ 2) atTop
+      (𝓝 c) := by
+  have ha : Tendsto (fun n : ℕ ↦ √(n * Real.log n)) atTop atTop :=
+    Real.tendsto_sqrt_mul_log_atTop.comp tendsto_natCast_atTop_atTop
+  -- `n L₀(a n) / a n² = (L₀(a n) / log (a n)) (log (a n) / log n) → 2 c / 2`.
+  have hlim := (h.truncSecondMoment_div_log.comp ha).mul
+    (Real.tendsto_log_sqrt_mul_log_div_log.comp tendsto_natCast_atTop_atTop)
+  rw [show 2 * c * (1 / 2) = c by ring] at hlim
+  refine hlim.congr' ?_
+  filter_upwards [eventually_gt_atTop 0, ha.eventually_gt_atTop 1] with n hn han
+  simp only [Function.comp_apply]
+  rw [Real.sq_sqrt (mul_nonneg n.cast_nonneg (Real.log_natCast_nonneg n)),
+    div_mul_div_cancel₀ (Real.log_pos han).ne', mul_div_mul_left _ _ (Nat.cast_ne_zero.2 hn.ne')]
 
 /-! ### Norming constants of integer laws -/
 

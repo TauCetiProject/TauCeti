@@ -123,7 +123,7 @@ theorem yuleSimonWeightReal_add_one {k : ℕ} (hk : k ≠ 0) :
 
 /-- The Yule–Simon masses of shape `2` are `4 / (k (k + 1) (k + 2))`. For `k = 0` both sides are
 `0`. -/
-theorem yuleSimonWeightReal_two (k : ℕ) :
+theorem yuleSimonWeightReal_two_left (k : ℕ) :
     yuleSimonWeightReal 2 k = 4 / (k * (k + 1) * (k + 2)) := by
   rcases Nat.eq_zero_or_pos k with rfl | hk
   · simp

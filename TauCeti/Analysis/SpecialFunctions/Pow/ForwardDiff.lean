@@ -39,6 +39,8 @@ the second-order remainder at `α = 1` in summation by parts.
 * `Real.abs_rpow_sub_add_one_rpow_le` and `Real.abs_rpow_sub_add_one_rpow_add_mul_le`:
   unit-step specializations for `1 ≤ x`.
 * `Real.isBigO_rpow_sub_add_one_rpow_atTop`: `x ^ α - (x + 1) ^ α = O(α * x ^ (α - 1))`.
+* `Real.tendsto_rpow_add_one_mul_rpow_neg_sub`: the exact order of the decrements of `x ^ (-p)`,
+  `x ^ (p + 1) * (x ^ (-p) - (x + 1) ^ (-p)) → p`.
 * `Real.isBigO_rpow_sub_add_one_rpow_add_mul_principal_Ici`,
   `Real.isBigO_rpow_sub_add_one_rpow_add_mul_atTop`, and
   `Real.isBigO_natCast_rpow_sub_add_one_rpow_add_mul_atTop`: uniform and asymptotic forms of
@@ -53,6 +55,7 @@ the second-order remainder at `α = 1` in summation by parts.
 public section
 
 open Asymptotics Filter Set
+open scoped Topology
 
 namespace Real
 
@@ -160,6 +163,25 @@ theorem isBigO_rpow_sub_add_one_rpow_atTop (α : ℝ) :
   rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_mul, abs_of_pos (Real.rpow_pos_of_pos hx₀ _),
     ← mul_assoc]
   exact abs_rpow_sub_add_one_rpow_le α hx
+
+/-- The decrements of `x ^ (-p)` are of order `p x ^ (-(p + 1))`: for every real `p`,
+`x ^ (p + 1) (x ^ (-p) - (x + 1) ^ (-p)) → p` as `x → ∞`. -/
+theorem tendsto_rpow_add_one_mul_rpow_neg_sub (p : ℝ) :
+    Tendsto (fun x : ℝ ↦ x ^ (p + 1) * (x ^ (-p) - (x + 1) ^ (-p))) atTop (𝓝 p) := by
+  have hd : HasDerivAt (fun y : ℝ ↦ (1 + y) ^ (-p)) (-p) 0 := by
+    simpa using ((hasDerivAt_id (0 : ℝ)).const_add 1).rpow_const (p := -p) (by simp)
+  have h := (hd.tendsto_slope_zero_right.comp tendsto_inv_atTop_nhdsGT_zero).neg
+  rw [neg_neg] at h
+  refine h.congr' ?_
+  filter_upwards [eventually_gt_atTop 0] with x hx
+  have hprod : x ^ (-p) * (1 + x⁻¹) ^ (-p) = (x + 1) ^ (-p) := by
+    rw [← Real.mul_rpow hx.le (by positivity), mul_add, mul_one, mul_inv_cancel₀ hx.ne']
+  have hx1 : x ^ (p + 1) * x ^ (-p) = x := by
+    rw [← Real.rpow_add hx]
+    simp
+  simp only [Function.comp_apply, zero_add, inv_inv, add_zero, Real.one_rpow, smul_eq_mul]
+  rw [← hprod]
+  linear_combination (1 - (1 + x⁻¹) ^ (-p)) * -hx1
 
 /-- Uniformly on `[1, ∞)`, `(x ^ α - (x + 1) ^ α) + α * x ^ (α - 1) = O(α * (α - 1) * x ^ (α - 2))`
 for every real `α`. -/

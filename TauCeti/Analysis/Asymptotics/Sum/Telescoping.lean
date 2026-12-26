@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
-import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import TauCeti.Analysis.SpecialFunctions.Pow.ForwardDiff
 
 /-!
 # Partial sums asymptotic to a telescoping model
@@ -171,25 +171,6 @@ theorem _root_.Asymptotics.IsLittleO.of_succ_sub {E : Type*} [SeminormedAddCommG
       ((tendsto_const_nhds.sub hl).const_mul ε)
       (eventually_atTop.2 ⟨n, fun M hM ↦ htel hn hM⟩)
   exact hlim.trans (by gcongr; exact Real.le_norm_self _)
-
-/-- The decrements of `x ^ (-p)` are of order `p x ^ (-(p + 1))`: for every real `p`,
-`x ^ (p + 1) (x ^ (-p) - (x + 1) ^ (-p)) → p` as `x → ∞`. -/
-theorem _root_.Real.tendsto_rpow_add_one_mul_rpow_neg_sub (p : ℝ) :
-    Tendsto (fun x : ℝ ↦ x ^ (p + 1) * (x ^ (-p) - (x + 1) ^ (-p))) atTop (𝓝 p) := by
-  have hd : HasDerivAt (fun y : ℝ ↦ (1 + y) ^ (-p)) (-p) 0 := by
-    simpa using ((hasDerivAt_id (0 : ℝ)).const_add 1).rpow_const (p := -p) (by simp)
-  have h := (hd.tendsto_slope_zero_right.comp tendsto_inv_atTop_nhdsGT_zero).neg
-  rw [neg_neg] at h
-  refine h.congr' ?_
-  filter_upwards [eventually_gt_atTop 0] with x hx
-  have hprod : x ^ (-p) * (1 + x⁻¹) ^ (-p) = (x + 1) ^ (-p) := by
-    rw [← Real.mul_rpow hx.le (by positivity), mul_add, mul_one, mul_inv_cancel₀ hx.ne']
-  have hx1 : x ^ (p + 1) * x ^ (-p) = x := by
-    rw [← Real.rpow_add hx]
-    simp
-  simp only [Function.comp_apply, zero_add, inv_inv, add_zero, Real.one_rpow, smul_eq_mul]
-  rw [← hprod]
-  linear_combination (1 - (1 + x⁻¹) ^ (-p)) * -hx1
 
 /-- If `n ^ (p + 1) (v n - v (n + 1)) → C` with `p ≠ 0`, then the increments of
 `v n - (C / p) n ^ (-p)` are `o` of those of `n ^ (-p)`. -/

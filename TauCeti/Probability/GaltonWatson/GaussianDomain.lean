@@ -8,14 +8,14 @@ module
 public import TauCeti.Analysis.Asymptotics.RegularVariation.TruncatedMoment
 public import TauCeti.Probability.GaltonWatson.Kernel
 public import TauCeti.Probability.GaltonWatson.Tree
+import TauCeti.Combinatorics.Tree.Plane.FirstPassage
 import TauCeti.Probability.Distributions.Gaussian.Basic
-import TauCeti.Probability.GaltonWatson.LocalLimit
-import TauCeti.Probability.GaltonWatson.VertexCount
+import TauCeti.Probability.GaltonWatson.Forest
+import TauCeti.Probability.GaltonWatson.LocalLimit.Basic
 import TauCeti.Probability.Independence.IdenticallyDistributed
 import TauCeti.Probability.LocalLimit.Stable.FirstHit
 import TauCeti.Probability.Moments.Tail.Basic
 import TauCeti.Probability.Moments.Tail.Nat
-import TauCeti.Probability.RandomWalk.HittingTime
 
 /-!
 # The size of a critical Bienaymé–Galton–Watson tree in the Gaussian domain of attraction
@@ -92,12 +92,9 @@ variable {ν} in
 /-- For a critical law the steps `x i - 1` have mean `0`. -/
 private theorem integral_step (hcrit : ν.offspringMean = 1) :
     ∫ x : ℕ → ℕ, (((x 0 : ℤ) - 1 : ℤ) : ℝ) ∂infinitePi (fun _ : ℕ ↦ ν) = 0 := by
-  have hint : Integrable (fun k : ℕ ↦ (k : ℝ)) ν :=
-    offspringMean_lt_top_iff.1 (by simp [hcrit])
-  have hmean : ∫ k, (k : ℝ) ∂ν = 1 := by
-    rw [integral_natCast_eq_toReal_lintegral, ← offspringMean_def, hcrit, ENNReal.toReal_one]
   have hlaw := (ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)).hasLaw 0
-  simpa [integral_sub hint (integrable_const _), hmean] using
+  simpa [integral_sub (integrable_natCast_of_offspringMean_eq_one hcrit) (integrable_const _),
+    integral_natCast_eq_one_of_offspringMean_eq_one hcrit] using
     hlaw.integral_comp (f := fun k : ℕ ↦ (k : ℝ) - 1) .of_discrete
 
 /-! ### The number of vertices of the tree -/
@@ -114,8 +111,6 @@ private theorem tendsto_bgwLaw_vertexCount_of_firstHit (hm : ν.offspringMean �
     Tendsto (fun j : ℕ ↦ ((ν.offspringSpan * j + 1 : ℕ) : ℝ) * a (ν.offspringSpan * j + 1) *
         (bgwLaw ν).real {T : LocallyFiniteTree | T.vertexCount = (ν.offspringSpan * j + 1 : ℕ)})
       atTop (𝓝 (ν.offspringSpan / √(2 * Real.pi * v))) := by
-  have hiid := (ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)).comp
-    (f := fun k : ℕ ↦ (k : ℤ) - 1) .of_discrete
   have hn : Tendsto (fun j : ℕ ↦ ν.offspringSpan * j + 1) atTop
       (atTop ⊓ 𝓟 {n : ℕ | (ν.offspringSpan : ℤ) ∣ (1 : ℕ) + n * (-1)}) :=
     tendsto_inf.2 ⟨tendsto_offspringSpan_mul_add_one hm,
@@ -123,26 +118,15 @@ private theorem tendsto_bgwLaw_vertexCount_of_firstHit (hm : ν.offspringMean �
   have hlim := h.comp hn
   rw [Nat.cast_one (R := ℝ), mul_one, gaussianPDFReal_self, ← div_eq_mul_inv] at hlim
   refine hlim.congr fun j ↦ ?_
-  set n := ν.offspringSpan * j + 1 with hnj
-  -- Both `n · P(τ = n)` and `n · P(|T| = n)` are `P(ξ₁ + ⋯ + ξₙ = n - 1)`.
-  have hsum : {x : ℕ → ℕ | ∑ i ∈ Finset.range n, ((x i : ℤ) - 1) = -(1 : ℕ)} =
-      {x | ∑ i ∈ Finset.range n, (x i : ℤ) = (ν.offspringSpan * j : ℕ)} := by
-    ext x
-    rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, Finset.sum_sub_distrib, Finset.sum_const,
-      Finset.card_range, nsmul_one, hnj]
-    push_cast
-    omega
-  have hhit := hiid.iIndepFun.natCast_mul_measureReal_firstHit_eq (fun i ↦ hiid.identDistrib i 0)
-    (ae_of_all _ fun x ↦ by simp only [Function.comp_apply]; omega) 1 n
-  simp only [Function.comp_apply] at hhit
-  rw [hsum, infinitePi_real_setOf_sum_natCast_eq, Finset.card_range, Nat.cast_one (R := ℝ),
-    one_mul] at hhit
-  have htree := congrArg ENNReal.toReal
-    (natCast_mul_bgwLaw_vertexCount ν (Nat.le_add_left 1 (ν.offspringSpan * j)))
-  rw [ENNReal.toReal_mul, ENNReal.toReal_natCast, Nat.add_sub_cancel, ← hnj, ← measureReal_def,
-    ← measureReal_def] at htree
-  have hprob := hhit.trans htree.symm
-  rw [Function.comp_apply, mul_right_comm, hprob, mul_right_comm]
+  -- `P(|T| = n) = P(τ = n)`, by the depth-first exploration of the tree.
+  rw [Function.comp_apply, measureReal_def (bgwLaw ν), bgwLaw_vertexCount_eq_hittingAfter,
+    ← measureReal_def]
+  congr 3 with x
+  have h := hittingAfter_forestWalk_eq_natCast_iff_forestWalk (x := x) (r := 1)
+    (n := ν.offspringSpan * j + 1)
+  simp only [forestWalk_eq_sum, Nat.cast_one] at h
+  rw [h, Nat.cast_one]
+  exact and_congr (forall₂_congr fun _ _ ↦ by omega) (by omega)
 
 /-- **The size of a critical BGW tree in the Gaussian domain of attraction.** Let `ν` be a critical
 offspring law of span `d`, and suppose that the truncated second moment `L₀` of the law of `ξ - 1`,
@@ -185,30 +169,15 @@ theorem tendsto_bgwLaw_vertexCount_of_tendsto_sq_mul_tail (hcrit : ν.offspringM
         √((ν.offspringSpan * j + 1 : ℕ) * Real.log (ν.offspringSpan * j + 1 : ℕ)) *
         (bgwLaw ν).real {T : LocallyFiniteTree | T.vertexCount = (ν.offspringSpan * j + 1 : ℕ)})
       atTop (𝓝 (ν.offspringSpan / √(2 * Real.pi * v))) := by
-  have hm : ν.offspringMean ≠ 0 := by simp [hcrit]
-  -- A critical law not charging `0` is `δ₁`, whose tail vanishes.
-  have h0 : ν {0} ≠ 0 := fun h0 ↦ by
-    refine hv (NNReal.coe_eq_zero.1 (tendsto_nhds_unique htail ?_))
-    rw [eq_dirac_one_of_offspringMean_le_one hcrit.le h0]
-    refine tendsto_const_nhds.congr' ?_
-    filter_upwards [eventually_gt_atTop 0] with k hk
-    simp [measureReal_def, Set.indicator_of_notMem (Set.notMem_Ioi.2 (Nat.succ_le_of_lt hk))]
   -- The tail of `|ξ - 1|` at real thresholds.
   have hreal : Tendsto (fun x : ℝ ↦ x ^ (2 : ℝ) * ν.real {k : ℕ | x < |(k : ℝ)|}) atTop (𝓝 v) := by
     simpa only [Nat.abs_cast] using
       (tendsto_rpow_mul_measureReal_natCast_gt_iff ν).2 (by simpa only [Real.rpow_two] using htail)
   have hstep := AEMeasurable.of_discrete.tendsto_rpow_mul_measureReal_map_sub_const two_pos hreal 1
-  rw [← map_step] at hstep
-  have hiid := (ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)).comp
-    (f := fun k : ℕ ↦ (k : ℤ) - 1) .of_discrete
-  refine tendsto_bgwLaw_vertexCount_of_firstHit hm (a := fun n ↦ √(n * Real.log n))
-    (hiid.iIndepFun.tendsto_mul_measureReal_firstHit_of_tendsto_sq_mul_tail
-      (fun i ↦ hiid.identDistrib i 0)
-      (ae_of_all _ fun x ↦ by simp only [Function.comp_apply]; omega)
-      (hasMaximalSpan_step h0 hm) (integral_step hcrit) hv (hstep.congr fun x ↦ ?_) 1)
-  rw [map_measureReal_apply (by fun_prop) (measurableSet_lt (by fun_prop) (by fun_prop)),
-    Real.rpow_two, Set.preimage_ofPred_eq]
-  simp only [Function.comp_apply]
+  simp only [Real.rpow_two] at hstep
+  exact tendsto_bgwLaw_vertexCount_of_truncSecondMoment ν hcrit
+    (hstep.isRegularlyVarying_truncSecondMoment (NNReal.coe_ne_zero.2 hv)) hv
+    hstep.natCast_mul_truncSecondMoment_sqrt_mul_log_div_sq
 
 /-- **The size of a critical BGW tree, for offspring probabilities of order `k⁻³`.** Let `ν` be a
 critical offspring law with `k³ ν {k} → C > 0`. Then the number of vertices `|T|` of the BGW tree
