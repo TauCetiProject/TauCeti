@@ -13,11 +13,12 @@ public import Mathlib.Probability.Moments.Variance
 import Mathlib.MeasureTheory.Measure.LevyConvergence
 import Mathlib.Probability.Independence.CharacteristicFunction
 import TauCeti.Analysis.Normed.Ring.ProdSubProd
-import TauCeti.Analysis.SpecialFunctions.Exp.ImaginaryTaylor
 import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
+
+import TauCeti.Probability.CentralLimitTheorem.CharacteristicExponent
 
 /-!
 # The Lindeberg–Feller central limit theorem
@@ -99,8 +100,6 @@ theorem MemLp.norm_charFun_sub_one_sub_le (hX : MemLp X 2 P) (h0 : P[X] = 0) (t 
       |t| ^ 3 * ε / 6 * ∫ ω, X ω ^ 2 ∂P +
         t ^ 2 * ∫ ω, ({ω | ε ≤ |X ω|}.indicator fun ω ↦ X ω ^ 2) ω ∂P := by
   have hm : AEMeasurable X P := hX.aestronglyMeasurable.aemeasurable
-  have hint2 : Integrable (fun ω ↦ X ω ^ 2) P := hX.integrable_sq
-  have hind := hX.integrable_indicator_sq ε
   have h0map : ∫ x, x ∂P.map X = 0 := by
     rw [integral_map hm (by fun_prop)]
     exact h0
@@ -108,28 +107,21 @@ theorem MemLp.norm_charFun_sub_one_sub_le (hX : MemLp X 2 P) (h0 : P[X] = 0) (t 
     rw [integral_map hm (by fun_prop)]
   have hrem := hX.id_map.charFun_sub_one_sub_eq_integral h0map t
   rw [h2map, integral_map hm (by fun_prop)] at hrem
-  have hbd : Integrable (fun ω ↦ |t| ^ 3 * ε / 6 * X ω ^ 2 +
-      t ^ 2 * ({ω | ε ≤ |X ω|}.indicator fun ω ↦ X ω ^ 2) ω) P :=
-    (hint2.const_mul _).add (hind.const_mul _)
-  rw [hrem, ← integral_const_mul, ← integral_const_mul,
-    ← integral_add (hint2.const_mul _) (hind.const_mul _)]
-  refine norm_integral_le_of_norm_le hbd (ae_of_all _ fun ω ↦ ?_)
-  -- pointwise: the cubic bound where `|X| < ε`, the quadratic bound where `ε ≤ |X|`
-  have h3 : 0 ≤ |t| ^ 3 * ε / 6 * X ω ^ 2 := by positivity
-  by_cases hω : ε ≤ |X ω|
-  · rw [Set.indicator_of_mem (s := {ω | ε ≤ |X ω|}) hω]
-    have := TauCeti.norm_exp_ofReal_mul_I_sub_le_sq (t * X ω)
-    rw [mul_pow] at this
-    linarith
-  · rw [Set.indicator_of_notMem (s := {ω | ε ≤ |X ω|}) hω, mul_zero, add_zero]
-    refine (TauCeti.norm_exp_ofReal_mul_I_sub_le_cube (t * X ω)).trans ?_
-    have hX3 : |X ω| ^ 3 ≤ ε * X ω ^ 2 := by
-      rw [← sq_abs (X ω), pow_succ, mul_comm]
-      gcongr
-      exact (not_le.mp hω).le
-    rw [abs_mul, mul_pow]
-    have ht3 : 0 ≤ |t| ^ 3 := by positivity
-    nlinarith [mul_le_mul_of_nonneg_left hX3 ht3]
+  rw [hrem]
+  refine ((hX.const_mul t).norm_integral_cexp_sub_taylor_le
+    (ε := |t| * ε) (by positivity)).trans ?_
+  simp only [mul_pow, integral_const_mul]
+  refine add_le_add (le_of_eq ?_) (mul_le_mul_of_nonneg_left ?_ (sq_nonneg t))
+  · rw [pow_succ |t| 2, sq_abs]
+    ring
+  · have hs : NullMeasurableSet {ω | ε ≤ |X ω|} P :=
+      nullMeasurableSet_le aemeasurable_const (by fun_prop)
+    rw [integral_indicator₀ hs]
+    refine setIntegral_mono_set hX.integrable_sq.integrableOn
+      (ae_of_all _ fun ω ↦ sq_nonneg _) (ae_of_all _ fun ω hω ↦ ?_)
+    change |t| * ε < |t * X ω| at hω
+    rw [abs_mul] at hω
+    exact (lt_of_mul_lt_mul_left hω (abs_nonneg t)).le
 
 end MeasureTheory
 

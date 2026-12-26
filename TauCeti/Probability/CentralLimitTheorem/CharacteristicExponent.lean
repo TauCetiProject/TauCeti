@@ -17,8 +17,8 @@ Let `θ i : S i → ℝ` be square integrable for a measure `ν i`, which need n
 `i` run along a filter `l`. The characteristic exponent `∫ (e^{iθ} - 1 - iθ) dν` is the logarithm
 of the characteristic function of a centred Poisson integral, and more generally of a centred
 infinitely divisible law without Gaussian part. The **Lindeberg condition** is
-`∫_{ε < |θ i|} |θ i|² dν i → 0` for every `ε > 0`. Under this condition the exponent is
-asymptotic to `-½ ∫ (θ i)² dν i`, which is the exponent of a Gaussian law. The proof uses
+`∫_{ε < |θ i|} |θ i|² dν i → 0` for every `ε > 0`. Under this condition and with bounded second
+moments, the difference between the exponent and `-½ ∫ (θ i)² dν i` tends to zero. The proof uses
 `|e^{iθ} - 1 - iθ + θ²/2| ≤ min(|θ|³/6, θ²)` below and above the level `ε`.
 
 ## Main results

@@ -30,9 +30,6 @@ surely, so the product over its configuration is the product over the tuple, who
 
 ## Main results
 
-* `TauCeti.prod_ae_eq_poissonConfigLaw`, `TauCeti.sum_ae_eq_poissonConfigLaw`: functions that
-  agree `μ|W`-almost everywhere have almost surely equal products and sums over Poisson
-  configurations.
 * `TauCeti.integrable_prod_poissonConfigLaw`: the product of an integrable function over the
   points of a configuration is integrable.
 * `TauCeti.integral_prod_poissonConfigLaw`: the characteristic functional formula.
@@ -51,15 +48,6 @@ open scoped ENNReal NNReal TauCeti.FiniteConfiguration
 namespace TauCeti
 
 variable {S : Type*} [MeasurableSpace S] {μ : Measure S} {W : Set S}
-
-/-- Functions that agree at `μ|W`-almost every point have almost surely equal products over the
-points of a configuration of the Poisson law. -/
-@[to_additive /-- Functions that agree at `μ|W`-almost every point have almost surely equal sums
-over the points of a configuration of the Poisson law. -/]
-theorem prod_ae_eq_poissonConfigLaw {M : Type*} [CommMonoid M] {h h' : S → M}
-    (hh : h =ᵐ[μ.restrict W] h') :
-    (fun x : Finset S ↦ ∏ u ∈ x, h u) =ᵐ[poissonConfigLaw μ W] fun x ↦ ∏ u ∈ x, h' u :=
-  (ae_forall_mem_poissonConfigLaw μ W hh).mono fun _ hx ↦ prod_congr rfl hx
 
 variable [MeasurableEq S] [NullSingletonClass (μ.restrict W)]
 
