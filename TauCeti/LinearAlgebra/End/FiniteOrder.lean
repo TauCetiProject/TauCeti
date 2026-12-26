@@ -15,8 +15,7 @@ public import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 public import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
-import Mathlib.LinearAlgebra.Charpoly.BaseChange
-import Mathlib.RingTheory.TensorProduct.Finite
+import Mathlib.RingTheory.Flat.Basic
 import TauCeti.Analysis.RCLike.Sum
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.Data.Nat.Factorization.Basic
@@ -411,18 +410,14 @@ theorem eq_one_of_trace_eq_finrank {f : End k V} {n : ℕ} (hn : n ≠ 0) (hf : 
       (fun μ hμ => pow_eq_one_of_isRoot_charpoly hg (isRoot_of_mem_roots hμ)) ?_
     rw [← trace_eq_sum_roots_charpoly_of_splits hsplit, LinearMap.trace_baseChange, h, map_natCast,
       hcard]
-  have hchar : f.charpoly = (X - 1) ^ finrank k V := by
-    refine Polynomial.map_injective (algebraMap k K) (algebraMap k K).injective ?_
-    rw [← LinearMap.charpoly_baseChange, hsplit.eq_prod_roots_of_monic (LinearMap.charpoly_monic _),
-      Multiset.eq_replicate_of_mem hroots, hcard]
-    simp
-  have hnil : IsNilpotent (f - 1) := ⟨finrank k V, by
-    simpa [hchar] using f.aeval_self_charpoly⟩
-  have hss : (f - 1).IsSemisimple := by
-    rw [← map_one (algebraMap k (End k V))]
-    exact (End.isSemisimple_sub_algebraMap_iff (μ := 1)).2
-      (isSemisimple_of_pow_eq_one (Nat.cast_ne_zero.2 hn) hf)
-  exact sub_eq_zero.1 (eq_zero_of_isNilpotent_isSemisimple hnil hss)
+  -- so `f` is the identity after base change to `K`, which reflects equality
+  have hone : f.baseChange K ^ 1 = 1 :=
+    pow_eq_one_of_forall_hasEigenvalue (Nat.cast_ne_zero.2 hn) hg fun μ hμ => by
+      rw [pow_one]
+      exact hroots μ ((mem_roots (LinearMap.charpoly_monic _).ne_zero).2
+        ((End.hasEigenvalue_iff_isRoot_charpoly _ _).1 hμ))
+  rw [pow_one, ← LinearMap.baseChange_one] at hone
+  exact (LinearMap.baseChange_inj k V K).1 hone
 
 /-- **An endomorphism of finite order has trace the dimension exactly when it is the identity**,
 over any field of characteristic zero. The forward direction is

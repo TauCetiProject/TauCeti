@@ -9,9 +9,7 @@ public import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
 public import Mathlib.RingTheory.RootsOfUnity.Complex
 public import Mathlib.RingTheory.RootsOfUnity.Minpoly
 public import TauCeti.RingTheory.RootsOfUnity.Adjoin
-import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
-import Mathlib.FieldTheory.IsAlgClosed.Basic
-import TauCeti.Analysis.RCLike.Sum
+import TauCeti.Analysis.Complex.Basic
 
 /-!
 # The average of a multiset of complex roots of unity
@@ -161,13 +159,13 @@ theorem Multiset.eq_one_of_sum_eq_card_of_pow_eq_one {K : Type*} [Field K] [Char
   have htsum : t.sum = t.card := (algebraMap L K).injective <| by
     rw [map_multiset_sum, map_natCast, ht, h, ← ht, Multiset.card_map]
   have hσ : ∀ z ∈ t.map σ, z = 1 := by
-    refine Multiset.eq_one_of_sum_eq_card_of_norm_eq_one (fun z hz => ?_) ?_
+    refine Multiset.eq_one_of_re_sum_eq_card_of_norm_le_one _ ?_ fun z hz => ?_
+    · simp only [← map_multiset_sum, htsum, map_natCast, Complex.natCast_re, Multiset.card_map]
     · obtain ⟨y, hy, rfl⟩ := Multiset.mem_map.1 hz
       have hyn : y ^ n = 1 := (algebraMap L K).injective <| by
         rw [map_pow, map_one]
         exact hs _ (ht ▸ Multiset.mem_map_of_mem _ hy)
-      exact Complex.norm_eq_one_of_pow_eq_one (by rw [← map_pow, hyn, map_one]) hn
-    · simp only [← map_multiset_sum, htsum, map_natCast, Multiset.card_map]
+      exact (Complex.norm_eq_one_of_pow_eq_one (by rw [← map_pow, hyn, map_one]) hn).le
   intro x hx
   rw [← ht] at hx
   obtain ⟨y, hy, rfl⟩ := Multiset.mem_map.1 hx

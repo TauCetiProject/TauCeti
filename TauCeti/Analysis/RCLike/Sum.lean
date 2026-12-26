@@ -22,8 +22,6 @@ the maximal absolute value all equal the common phase.
   to its norm.
 * `Complex.eq_of_sum_mul_eq_of_norm_eq_one`: positively weighted unit complex numbers whose
   weighted sum has the maximal absolute value all equal the common phase.
-* `Multiset.eq_one_of_sum_eq_card_of_norm_eq_one`: complex numbers of modulus one whose sum is
-  their number are all `1`.
 -/
 
 public section
@@ -81,16 +79,3 @@ theorem eq_of_sum_mul_eq_of_norm_eq_one {ι : Type*} {s : Finset ι} {z : ι →
     _ = μ₀ := by rw [h1, mul_one]
 
 end Complex
-
-/-- Complex numbers of modulus one whose sum is their number are all `1`. -/
-theorem Multiset.eq_one_of_sum_eq_card_of_norm_eq_one {s : Multiset ℂ} (hs : ∀ z ∈ s, ‖z‖ = 1)
-    (h : s.sum = s.card) : ∀ z ∈ s, z = 1 := by
-  classical
-  intro z hz
-  refine Complex.eq_of_sum_mul_eq_of_norm_eq_one (s := s.toFinset) (z := id)
-    (d := fun w => (s.count w : ℝ)) (μ₀ := 1) norm_one
-    (fun w hw => Nat.cast_pos.2 (Multiset.count_pos.2 (Multiset.mem_toFinset.1 hw)))
-    (fun w hw => hs w (Multiset.mem_toFinset.1 hw)) ?_ z (Multiset.mem_toFinset.2 hz)
-  simp only [id_eq, Complex.ofReal_natCast, one_mul, ← Nat.cast_sum,
-    Multiset.toFinset_sum_count_eq, ← h]
-  simpa only [nsmul_eq_mul, id_eq] using (Finset.sum_multiset_count s).symm
