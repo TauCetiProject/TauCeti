@@ -106,13 +106,8 @@ private theorem coe_conj_upperRightHom (σ : GL (Fin 2) K) (b : K) :
 
 omit [IsDomain A] [Algebra A K] [IsFractionRing A K] in
 private theorem nilp_ne_zero (σ : GL (Fin 2) K) : nilp σ ≠ 0 := by
-  intro h
-  have h' : ((σ⁻¹ : GL (Fin 2) K) : Matrix (Fin 2) (Fin 2) K) * nilp σ * (σ : Matrix _ _ K) =
-      single 0 1 1 := by
-    simp only [nilp, ← Matrix.mul_assoc, Units.inv_mul, Matrix.one_mul]
-    rw [Matrix.mul_assoc, Units.inv_mul, Matrix.mul_one]
-  rw [h, Matrix.mul_zero, Matrix.zero_mul] at h'
-  simpa using congrFun (congrFun h' 0) 1
+  rw [nilp, Ne, Units.mul_left_eq_zero, Units.mul_right_eq_zero]
+  exact fun h ↦ by simpa using congrFun (congrFun h 0) 1
 
 /-- A conjugated translation `σ !![1, b; 0, 1] σ⁻¹ = 1 + b N` lies in `Γ₀(𝔫, 𝔞)` iff each entry
 `b N i j` lies in the corresponding fractional ideal; its determinant is `1`. -/
@@ -121,8 +116,7 @@ private theorem conj_upperRightHom_mem_iff {𝔫 : Ideal A} {𝔞 : FractionalId
     σ * upperRightHom b * σ⁻¹ ∈ Gamma0Component 𝔫 𝔞 ↔
       ∀ i j, b * nilp σ i j ∈ entryIdeal 𝔫 𝔞 i j := by
   have hdet : ((σ * upperRightHom b * σ⁻¹ : GL (Fin 2) K) : Matrix (Fin 2) (Fin 2) K).det = 1 := by
-    rw [Units.val_mul, Units.val_mul, det_mul, det_mul, mul_right_comm, ← det_mul, Units.mul_inv,
-      det_one, one_mul]
+    rw [Units.val_mul, Units.val_mul, det_units_conj]
     simp [det_fin_two]
   have h1 : (1 : K) ∈ (1 : FractionalIdeal A⁰ K) := one_mem_one _
   rw [mem_iff, hdet, coe_conj_upperRightHom]
@@ -235,12 +229,13 @@ theorem translationIdeal_ne_zero (h𝔫 : 𝔫 ≠ ⊥) (h𝔞 : 𝔞 ≠ 0) : t
     exact ⟨⟨h1, mul_mem_of_mem_one_right hs₁' (coe_mem_one _ _)⟩,
       mul_mem_of_mem_one_left (coe_mem_one _ _) hs₂', h1⟩
   -- A common denominator `r` of the entries of `N`.
-  obtain ⟨r, hr⟩ := IsLocalization.exist_integer_multiples A⁰ Finset.univ
+  obtain ⟨r, hr⟩ := IsLocalization.exist_integer_multiples_of_finite A⁰
     (fun p : Fin 2 × Fin 2 ↦ nilp σ p.1 p.2)
   refine coeToSubmodule_ne_bot.mp <| (Submodule.ne_bot_iff _).mpr
     ⟨algebraMap A K (r * (s₁ * s₂)), ?_, ?_⟩
-  · refine mem_translationSubmodule_iff_entries.mpr fun i j ↦ ?_
-    obtain ⟨t, ht⟩ := hr (i, j) (Finset.mem_univ _)
+  · rw [mem_coeToSubmodule, mem_translationIdeal_iff, conj_upperRightHom_mem_iff]
+    intro i j
+    obtain ⟨t, ht⟩ := hr (i, j)
     have h : algebraMap A K (r * (s₁ * s₂)) * nilp σ i j =
         algebraMap A K t * algebraMap A K (s₁ * s₂) := by
       rw [ht, Algebra.smul_def, map_mul]
