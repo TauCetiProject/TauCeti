@@ -90,6 +90,9 @@ described by `YoungDiagram.mem_dropRows`, `YoungDiagram.mem_dropRows_sub`,
 `YoungDiagram.rowLen_dropRows`, and `YoungDiagram.colLen_dropRows` (adapted from
 `New.flatColumns` in `src/Lib/GLn/SchurModule/LeadingRows.lean` of `grh-lean`,
 https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC, revision `72fead1`).
+The cells of `μ` are those of its first `q` rows and those of `μ.dropRows q`
+(`YoungDiagram.card_eq_sum_range_rowLen_add_card_dropRows`), and `μ` is determined by its first row
+and the diagram below it (`YoungDiagram.eq_of_rowLen_zero_eq_of_dropRows_one_eq`).
 -/
 
 public section
@@ -693,6 +696,23 @@ theorem colLen_dropRows (μ : YoungDiagram) (q j : ℕ) :
 theorem colLen_dropRows_le {μ : YoungDiagram} {q j n : ℕ} (h : μ.colLen j ≤ q + n) :
     (μ.dropRows q).colLen j ≤ n := by
   rw [colLen_dropRows]; omega
+
+/-- The cells of a Young diagram are those of its first `q` rows and those of the diagram below
+them. -/
+theorem card_eq_sum_range_rowLen_add_card_dropRows (μ : YoungDiagram) (q : ℕ) :
+    μ.card = ∑ i ∈ Finset.range q, μ.rowLen i + (μ.dropRows q).card := by
+  rw [μ.card_eq_sum_range_rowLen (Nat.le_add_left _ q),
+    (μ.dropRows q).card_eq_sum_range_rowLen (colLen_dropRows_le (Nat.le_add_left _ q)),
+    Finset.sum_range_add]
+  simp only [rowLen_dropRows]
+
+/-- Two Young diagrams with the same first row and the same diagram below it are equal. -/
+theorem eq_of_rowLen_zero_eq_of_dropRows_one_eq {μ ν : YoungDiagram}
+    (h₀ : μ.rowLen 0 = ν.rowLen 0) (h : μ.dropRows 1 = ν.dropRows 1) : μ = ν := by
+  refine rowLen_injective (funext fun i ↦ ?_)
+  cases i with
+  | zero => exact h₀
+  | succ i => simpa [Nat.add_comm] using congrArg (rowLen · i) h
 
 /-- The skew cells of `outer / inner` are convex for the product order: if a cell `c₁` outside
 `inner` lies weakly above and to the left of a cell `c₂` of `outer`, then both are skew cells. -/
