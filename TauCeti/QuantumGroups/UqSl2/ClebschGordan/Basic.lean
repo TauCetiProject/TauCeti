@@ -6,13 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.UqSl2.Casimir.Basic
-public import TauCeti.QuantumGroups.UqSl2.LadderModule.Basic
+public import TauCeti.QuantumGroups.UqSl2.LadderModule.HighestWeight
 public import TauCeti.QuantumGroups.UqSl2.TensorProduct
 
 import Mathlib.LinearAlgebra.TensorProduct.Basis
 import Mathlib.Tactic
 import TauCeti.Algebra.BigOperators.Finset.Range
-import TauCeti.QuantumGroups.UqSl2.HighestWeight
 
 /-!
 # The quantum Clebsch–Gordan decomposition
@@ -293,6 +292,33 @@ def clebschGordanInclusion (hq : IsGenericQuantumParameter q) (j : Fin (min m n 
   LadderModule.lift hq (clebschGordanVector_mem_weightSpace_natCast (by omega))
     (e_smul_clebschGordanVector hq (val_le_left j))
     (f_pow_smul_clebschGordanVector hq (val_le_left j))
+
+/-- The Clebsch–Gordan highest vector, packaged in the multiplicity space of maps from its signed
+ladder summand. -/
+def clebschGordanHighestWeight (hq : IsGenericQuantumParameter q)
+    (j : Fin (min m n + 1)) :
+    ↥(weightSpace q
+        (Tensor ℂ (UqSl2 q) (LadderModule q m ε) (LadderModule q n δ))
+        ((ε * δ : ℤˣ) * q ^ (m + n - 2 * j)) ⊓
+      (Algebra.lsmul ℂ ℂ
+        (Tensor ℂ (UqSl2 q) (LadderModule q m ε) (LadderModule q n δ)) (e q)).ker) := by
+  have hjm := val_le_left j
+  have hjn := val_le_right j
+  exact ⟨clebschGordanVector q m ε n δ j,
+    clebschGordanVector_mem_weightSpace_natCast (q := q) (m := m) (ε := ε)
+      (n := n) (δ := δ) (by omega),
+    LinearMap.mem_ker.mpr (by
+      simpa only [Algebra.lsmul_coe] using e_smul_clebschGordanVector hq hjm)⟩
+
+/-- The Clebsch–Gordan inclusion is obtained by applying the inverse highest-weight evaluation to
+its packaged highest vector. -/
+theorem highestWeightEquiv_symm_clebschGordanHighestWeight
+    (hq : IsGenericQuantumParameter q) (j : Fin (min m n + 1)) :
+    (LadderModule.highestWeightEquiv (m := m + n - 2 * j) (ε := ε * δ) hq).symm
+        (clebschGordanHighestWeight (q := q) (m := m) (ε := ε) (n := n) (δ := δ) hq j) =
+      clebschGordanInclusion (ε := ε) (δ := δ) hq j := by
+  rw [LadderModule.highestWeightEquiv_symm_apply]
+  rfl
 
 /-- The Clebsch–Gordan inclusion sends `v₀` to the highest vector `w_j`. -/
 @[simp]
