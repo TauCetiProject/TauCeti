@@ -31,9 +31,9 @@ scaling hypothesis also bounds `f` by a multiple of `1 + y²`, so all averages a
 
 ## Main results
 
-* `TauCeti.Probability.integral_gaussianReal_comp_mul_mul_add_lt`: if `f (c y) < K f(y)` for
-  `y ≠ 0` and `f(w z + h)` is integrable, then `E f(c w z + h) < K E f(w z + h)`, unless
-  `w = h = 0`.
+* `TauCeti.Probability.integral_gaussianReal_comp_mul_mul_add_lt`: if `|c| ≥ 1`,
+  `f (c y) < K f(y)` for `y ≠ 0`, and `f(w z + h)` is integrable, then
+  `E f(c w z + h) < K E f(w z + h)`, unless `w = h = 0`.
 * `TauCeti.Probability.strictAntiOn_integral_gaussianReal_comp_sqrt_mul_add_div`: the
   **Latała–Guerra lemma**.
 

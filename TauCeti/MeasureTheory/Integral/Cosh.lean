@@ -27,9 +27,10 @@ So `(cosh x)⁻¹` is square integrable (`TauCeti.memLp_inv_cosh`), which makes 
 solution of `v' = -tanh(s) v`. This scalar equation describes both the kernel of `d/ds + tanh` and
 the cokernel (the kernel of the formal adjoint) of `d/ds - tanh`.
 
-Since `|tanh| ≤ 1`, every power of `tanh ∘ f` is integrable for a finite measure
-(`AEMeasurable.integrable_tanh_pow`). The integral of `tanh² ∘ f` vanishes only if `f` vanishes
-almost everywhere (`TauCeti.integral_tanh_sq_eq_zero_iff`).
+Let `f` be almost everywhere measurable for a finite measure. Since `|tanh| ≤ 1`, every power of
+`tanh ∘ f` is integrable (`AEMeasurable.integrable_tanh_pow`). The integral of
+`tanh² ∘ f` vanishes only if `f` vanishes almost everywhere
+(`TauCeti.integral_tanh_sq_eq_zero_iff`).
 
 For `b > 0` and `a > -b`, `(a + b * cosh u)⁻¹` is integrable on `(0, ∞)`
 (`TauCeti.integrableOn_Ioi_inv_add_mul_cosh`). Its integral is evaluated for `0 ≤ b < a` by

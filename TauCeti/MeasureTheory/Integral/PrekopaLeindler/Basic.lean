@@ -82,8 +82,9 @@ largest. This is the form in which Vaaler's cube-slicing theorem uses the inequa
   log-concave.
 * `Convex.measure_preimage_prodMk_le_measure_preimage_prodMk_zero`: the central slice of a
   symmetric convex set is the largest.
-* `Convex.measure_preimage_smul_add_le`: the measure of a translate of a symmetric convex set
-  decreases as the translation grows along a ray (Anderson's inequality).
+* `Convex.measure_preimage_smul_add_le`: for a negation-invariant measure with the
+  Prékopa–Leindler property at every weight, the measure of a translate of a measurable symmetric
+  convex set decreases as the translation grows along a ray (Anderson's inequality).
 * `Convex.measure_preimage_add_le`: a symmetric convex set has at least the measure of each
   of its translates (Anderson's inequality).
 

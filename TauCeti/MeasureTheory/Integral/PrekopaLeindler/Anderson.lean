@@ -21,10 +21,10 @@ values in `ℝ≥0∞`. Then `∫⁻ y, ℓ (a • v + y) ∂ν` increases with 
 of any translate of `ℓ` (`QuasiconvexOn.lintegral_le_lintegral_add`).
 
 The same holds for measurable real functions `f`, if the larger integrand is integrable
-(`QuasiconvexOn.integral_smul_add_le`). If moreover `f (c • y) < K * f y` for all `y ≠ 0` and some
-`c` with `|c| ≥ 1`, `f (v + ·)` is integrable, and `v + c • y` is almost surely nonzero, then
-`∫ y, f (v + c • y) ∂ν < K * ∫ y, f (v + y) ∂ν` (`QuasiconvexOn.integral_add_smul_lt`): dilating
-the measure while the shift `v` stays fixed costs less than the factor `K`.
+(`QuasiconvexOn.integral_smul_add_le`). If moreover `ν ≠ 0`, `f (c • y) < K * f y` for all `y ≠ 0`
+and some `c` with `|c| ≥ 1`, `f (v + ·)` is integrable, and `v + c • y` is almost surely nonzero,
+then `∫ y, f (v + c • y) ∂ν < K * ∫ y, f (v + y) ∂ν` (`QuasiconvexOn.integral_add_smul_lt`):
+dilating the measure while the shift `v` stays fixed costs less than the factor `K`.
 
 The proof applies Anderson's inequality for sets, `Convex.measure_preimage_smul_add_le`, to the
 strict sublevel sets of `ℓ` and passes to `ℓ` by the layer-cake formula.
