@@ -175,19 +175,15 @@ private theorem amalgamEndpoint_edgeRep (b : Bool) (i : PUnit.{u + 1}) :
 
 private theorem vertexRep_bijective : Function.Bijective fun b ↦
     (Quotient.mk'' (vertexRep j b) : orbitRel.Quotient G (Σ b, G ⧸ (j b).range)) := by
-  constructor
-  · intro b b' hb
-    obtain ⟨g, hg⟩ := Quotient.exact' hb
-    have hg : g • vertexRep j b' = vertexRep j b := hg
-    rw [vertexRep, vertexRep, Sigma.smul_mk] at hg
-    exact ULift.ext (congrArg Sigma.fst hg).symm
-  · intro q
-    induction q using Quotient.inductionOn with | h v => ?_
-    obtain ⟨b, x⟩ := v
-    induction x using QuotientGroup.induction_on with | H g => ?_
-    have hg : g⁻¹ • (⟨b, g⟩ : Σ b, G ⧸ (j b).range) = vertexRep j ⟨b⟩ := by
-      rw [vertexRep, Sigma.smul_mk, MulAction.Quotient.smul_coe, smul_eq_mul, inv_mul_cancel]
-    exact ⟨⟨b⟩, Quotient.sound' ⟨g⁻¹, hg⟩⟩
+  -- The orbits on the disjoint union are those on the two summands, and each summand is one orbit.
+  let (b : Bool) : Unique (orbitRel.Quotient G (G ⧸ (j b).range)) :=
+    ⟨⟨Quotient.mk'' ((1 : G) : G ⧸ (j b).range)⟩, fun _ ↦ Subsingleton.elim _ _⟩
+  let e := TauCeti.MulAction.orbitRelQuotientSigmaEquiv (G := G) (Y := fun b ↦ G ⧸ (j b).range)
+  have he : e.symm ∘ (Equiv.sigmaUnique Bool _).symm ∘ Equiv.ulift =
+      fun b ↦ Quotient.mk'' (vertexRep j b) :=
+    funext fun b ↦ TauCeti.MulAction.orbitRelQuotientSigmaEquiv_symm_mk b.down _
+  exact he ▸
+    e.symm.bijective.comp ((Equiv.sigmaUnique Bool _).symm.bijective.comp Equiv.ulift.bijective)
 
 private theorem edgeRep_bijective : Function.Bijective fun i ↦
     (Quotient.mk'' (edgeRep c i) : orbitRel.Quotient G (G ⧸ c.range)) :=
@@ -218,7 +214,13 @@ definitionally equal: both are the module `M` on which `s` acts as `f s`, as res
 the action with the homomorphism and `toStab f hx s` has the value `f s`. In the same way
 `res ((j false).comp (φ false)) M`, the target of `stabRes` for the base edge, is definitionally
 `res (φ false) (res (j false) M)`, the coefficients of `Rep.amalgamDiff`; `edgeMap` and the lemmas
-about it use this. -/
+about it use this.
+
+Restriction does not change the underlying linear map of a morphism, and the composite of morphisms
+has the composite linear map. So a composite of the restriction of an identity with a morphism `ψ`
+has, definitionally, the linear map of `ψ`; `map_subtype_comp_stabRes` and
+`map_inclusion_comp_stabRes` use this. (`simp` does not apply, as the identities are between
+representations that are only definitionally equal.) -/
 private def stabRes {S X : Type u} [Group S] [MulAction G X] (f : S →* G) {x : X}
     (hx : stabilizer G x = f.range) :
     groupCohomology (res (stabilizer G x).subtype M) n ⟶ groupCohomology (res f M) n :=
