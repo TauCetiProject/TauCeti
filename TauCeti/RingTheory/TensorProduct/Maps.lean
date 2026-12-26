@@ -12,6 +12,7 @@ public import TauCeti.Algebra.GroupAction.AlgHom
 
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import TauCeti.Algebra.Algebra.Subalgebra.Basic
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.RingTheory.TensorProduct.LiftEquiv
 
@@ -53,6 +54,7 @@ ones, so the public `LinearMap.baseChange` API applies.
 * `Subalgebra.toSubmodule_comap_includeRight`: the underlying submodule of the inverse image of a
   subalgebra under `s ↦ 1 ⊗ s`.
 * `Subalgebra.baseChange_bot`: the base change of the bottom subalgebra is the bottom subalgebra.
+* `Subalgebra.baseChange_adjoin`: base change commutes with `Algebra.adjoin`.
 * `AlgHom.lTensor_toLinearMap_apply`: `f.toLinearMap.lTensor S` is
   `Algebra.TensorProduct.map (AlgHom.id R S) f`.
 * `AlgHom.rTensor_toLinearMap_apply`: `f.toLinearMap.rTensor S` is
@@ -240,6 +242,19 @@ theorem Subalgebra.baseChange_bot {R S : Type*} [CommSemiring R] [Semiring S] [A
         Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self_apply]
     simpa [this] using (⊥ : Subalgebra T (T ⊗[R] S)).algebraMap_mem (r • t)
   | add x y hx hy => simpa using add_mem hx hy
+
+/-- Base change commutes with `Algebra.adjoin`. -/
+@[simp]
+theorem Subalgebra.baseChange_adjoin {R S : Type*} [CommSemiring R] [Semiring S] [Algebra R S]
+    (T : Type*) [CommSemiring T] [Algebra R T] (s : Set S) :
+    (Algebra.adjoin R s).baseChange T =
+      Algebra.adjoin T (Algebra.TensorProduct.includeRight '' s) := by
+  have htop := Algebra.TensorProduct.adjoin_one_tmul_image_eq_top (R := R) (A := T)
+    _ (Algebra.adjoin_adjoin_coe_preimage (R := R) (s := s))
+  rw [Subalgebra.baseChange, ← Algebra.adjoin_image_eq_range _ htop, Set.image_image]
+  simp only [Algebra.TensorProduct.map_tmul, AlgHom.id_apply, Subalgebra.coe_val]
+  simp only [← Algebra.TensorProduct.includeRight_apply, ← Set.image_image (f := Subtype.val)]
+  rw [Set.image_preimage_eq_of_subset (by simp)]
 
 /-- Base change of the underlying linear map of an algebra map is the base change of the
 algebra map. -/
