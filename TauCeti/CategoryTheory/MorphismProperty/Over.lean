@@ -7,7 +7,6 @@ module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.Equalizers
 public import Mathlib.CategoryTheory.MorphismProperty.OverAdjunction
-public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 import TauCeti.CategoryTheory.Comma.Over
 
 /-!
@@ -28,10 +27,7 @@ in `P`, and conversely any `W : P.Over ⊤ U.left` composes with `U.hom` to an o
 
 On underlying objects, the base change functor `CategoryTheory.MorphismProperty.Over.pullback`
 acts on morphisms by `CategoryTheory.Limits.pullback.map`
-(`CategoryTheory.MorphismProperty.Over.pullback_map_left_eq_pullback_map`). The square of a
-morphism and its base change is a pullback square
-(`CategoryTheory.MorphismProperty.Over.isPullback_pullback_map_left`). Base change preserves the
-limits of a nonempty shape, if the functor from `P.Over ⊤ Y` to `C` preserves them.
+(`CategoryTheory.MorphismProperty.Over.pullback_map_left_eq_pullback_map`).
 
 The equalizer in `C` of two morphisms of `P.Over ⊤ X` is also their equalizer in `P.Over ⊤ X`, when
 its structure morphism has `P` (`CategoryTheory.MorphismProperty.Over.isLimitForkEqualizer`). So two
@@ -215,83 +211,6 @@ lemma pullback_map_left_eq_pullback_map {V W : P.Over Q Y} (g : V ⟶ W) :
   apply pullback.hom_ext
   · exact (pullback.lift_fst _ _ _).trans (by simp)
   · exact (pullback.lift_snd _ _ _).trans (by simp)
-
-/-- The square formed by a morphism `g` of `P.Over Q Y`, its base change along `f : X ⟶ Y`, and the
-projections from the base changes is a pullback square. -/
-theorem isPullback_pullback_map_left {V W : P.Over Q Y} (g : V ⟶ W) :
-    IsPullback ((Over.pullback P Q f).map g).left (pullback.fst V.hom f) (pullback.fst W.hom f)
-      g.left := by
-  rw [pullback_map_left_eq_pullback_map]
-  exact .pullback_map_fst (by simp) .of_id_snd
-
-/-- Let `c` be a cone in `P.Over ⊤ Y` over a diagram `K` of nonempty shape, which is a limit cone in
-`C`. A cone `s` over the base changes of `K` along `f : X ⟶ Y` gives a morphism over `Y` from the
-point of `s` to the point of `c`, through the first projections of the base changes. -/
-private theorem exists_lift_of_cone_pullback {J : Type*} [Category* J] [Nonempty J]
-    {K : J ⥤ P.Over ⊤ Y} {c : Cone K}
-    (hc : IsLimit ((Over.forget P ⊤ Y ⋙ CategoryTheory.Over.forget Y).mapCone c))
-    (s : Cone (K ⋙ Over.pullback P ⊤ f)) :
-    ∃ l : s.pt.left ⟶ c.pt.left, l ≫ c.pt.hom = s.pt.hom ≫ f ∧
-      ∀ j, l ≫ (c.π.app j).left = (s.π.app j).left ≫ pullback.fst (K.obj j).hom f := by
-  -- The first projections of the base changes form a morphism of diagrams in `C`.
-  let α : (K ⋙ Over.pullback P ⊤ f) ⋙ Over.forget P ⊤ X ⋙ CategoryTheory.Over.forget X ⟶
-      K ⋙ Over.forget P ⊤ Y ⋙ CategoryTheory.Over.forget Y :=
-    { app := fun j ↦ pullback.fst (K.obj j).hom f
-      naturality := fun _ _ g ↦ (isPullback_pullback_map_left P ⊤ f (K.map g)).w }
-  let t := (Over.forget P ⊤ X ⋙ CategoryTheory.Over.forget X).mapCone s
-  have hl (j : J) : hc.map t α ≫ (c.π.app j).left =
-      (s.π.app j).left ≫ pullback.fst (K.obj j).hom f := hc.map_π t α j
-  -- `hc.map t α` is a morphism over `Y`, because the shape has an object `j`.
-  obtain ⟨j⟩ := ‹Nonempty J›
-  refine ⟨hc.map t α, ?_, hl⟩
-  calc hc.map t α ≫ c.pt.hom = hc.map t α ≫ (c.π.app j).left ≫ (K.obj j).hom :=
-        hc.map t α ≫= (Over.w (c.π.app j)).symm
-    _ = ((s.π.app j).left ≫ pullback.fst (K.obj j).hom f) ≫ (K.obj j).hom :=
-        (Category.assoc _ _ _).symm.trans (hl j =≫ (K.obj j).hom)
-    _ = (s.π.app j).left ≫ pullback.snd (K.obj j).hom f ≫ f :=
-        (Category.assoc _ _ _).trans ((s.π.app j).left ≫= pullback.condition)
-    _ = s.pt.hom ≫ f := (Category.assoc _ _ _).symm.trans (Over.w (s.π.app j) =≫ f)
-
-/-- Let pullbacks of morphisms of `P` along `f : X ⟶ Y` exist and be in `P`. If the functor from
-`P.Over ⊤ Y` to `C` preserves the limits of a nonempty shape, for example pullbacks, then base
-change along `f` preserves them. -/
-instance preservesLimitsOfShape_pullback {J : Type*} [Category* J] [Nonempty J]
-    [PreservesLimitsOfShape J (Over.forget P ⊤ Y ⋙ CategoryTheory.Over.forget Y)] :
-    PreservesLimitsOfShape J (Over.pullback P ⊤ f) where
-  preservesLimit {K} := ⟨fun {c} hc ↦ ⟨by
-    have hG := isLimitOfPreserves (Over.forget P ⊤ Y ⋙ CategoryTheory.Over.forget Y) hc
-    choose l hY hl using exists_lift_of_cone_pullback P f hG
-    -- `β j` is the base change of the leg of `c` at `j`, as a morphism between pullbacks in `C`.
-    let β (j : J) : Limits.pullback c.pt.hom f ⟶ Limits.pullback (K.obj j).hom f :=
-      ((Over.pullback P ⊤ f).map (c.π.app j)).left
-    have hβ (j : J) : β j ≫ pullback.fst (K.obj j).hom f =
-        pullback.fst c.pt.hom f ≫ (c.π.app j).left :=
-      (isPullback_pullback_map_left P ⊤ f (c.π.app j)).w
-    have hβ' (j : J) : β j ≫ pullback.snd (K.obj j).hom f = pullback.snd c.pt.hom f :=
-      Over.w ((Over.pullback P ⊤ f).map (c.π.app j))
-    exact
-      { lift := fun s ↦ Over.homMk (pullback.lift (l s) s.pt.hom (hY s)) (pullback.lift_snd _ _ _)
-        fac := fun s j ↦ by
-          have h : pullback.lift (l s) s.pt.hom (hY s) ≫ β j = (s.π.app j).left :=
-            pullback.hom_ext
-              (by
-                rw [Category.assoc, hβ, pullback.lift_fst_assoc]
-                exact hl s j)
-              (by
-                rw [Category.assoc, hβ', pullback.lift_snd]
-                exact (Over.w (s.π.app j)).symm)
-          apply Over.Hom.ext
-          rw [Comma.comp_left, Functor.mapCone_π_app]
-          exact h
-        uniq := fun s m hm ↦ by
-          let m' : s.pt.left ⟶ Limits.pullback c.pt.hom f := m.left
-          have hm' (j : J) : m' ≫ β j = (s.π.app j).left := congr($(hm j).left)
-          have h : m' ≫ pullback.fst c.pt.hom f = l s := hG.hom_ext fun j ↦ by
-            rw [Functor.mapCone_π_app, Over.forget_comp_forget_map, Category.assoc, ← hβ,
-              ← Category.assoc, hm']
-            exact (hl s j).symm
-          exact Over.Hom.ext (pullback.hom_ext (h.trans (pullback.lift_fst _ _ _).symm)
-            ((Over.w m).trans (pullback.lift_snd _ _ _).symm)) }⟩⟩
 
 end Pullback
 
