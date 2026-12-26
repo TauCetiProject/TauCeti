@@ -14,7 +14,7 @@ public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.PathClassQuotient
 Adding zero relations to a string presentation preserves monomiality and can only
 remove continuations. It may kill vertices and arrows. Deleting these restores
 admissibility and presents the quotient by the classes of the prescribed paths.
-The comparison uses the third isomorphism theorem for noncommutative algebras.
+The algebra equivalence is `TauCeti.PathAlgebra.SurvivingQuiver.quotQuotEquiv`.
 -/
 
 public section
@@ -28,7 +28,7 @@ variable {k : Type w} {Q : Type u} [Quiver.{v} Q] [Finite Q]
 variable [CommRing k] {I : Ideal (pathAlgebra k Q)} [I.IsTwoSided] (S : Set (Quiver.TotalPath Q))
 
 /-- Quotienting a string algebra by any set of path classes gives a string algebra.
-The equivalence pathQuotientEquiv identifies the algebras. -/
+The equivalence `SurvivingQuiver.quotQuotEquiv` identifies the algebras. -/
 theorem IsStringPresentation.pathQuotient (h : IsStringPresentation I) :
     IsStringPresentation
       (SurvivingQuiver.ideal ((pathClassIdeal I S).comap (Ideal.Quotient.mk I))) := by

@@ -22,7 +22,10 @@ namespace TauCeti.PathAlgebra
 
 universe u v w
 
-variable {k : Type w} [CommRing k] {Q : Type u} [Quiver.{v} Q] [Finite Q]
+variable {k : Type w} {Q : Type u} [Quiver.{v} Q] [Finite Q]
+
+section
+variable [Semiring k]
 
 /-- The subquiver consisting of the vertices and arrows outside the ideal of relations. -/
 @[expose] def SurvivingQuiver (I : Ideal (pathAlgebra k Q)) :=
@@ -60,55 +63,30 @@ theorem ofArrow_notMem {i j : SurvivingQuiver I} (a : i ⟶ j) :
     ofArrow ((inclusion I).map a) ∉ I := Subtype.property a
 
 /-- The inclusion is injective on outgoing arrows, including their targets. -/
-theorem star_injective (i : SurvivingQuiver I) : Function.Injective ((inclusion I).star i) :=
+theorem inclusion_star_injective (i : SurvivingQuiver I) :
+    Function.Injective ((inclusion I).star i) :=
   Function.Injective.sigma_map (β₁ := fun j : SurvivingQuiver I => i ⟶ j)
     (β₂ := fun j : Q => Subtype.val i ⟶ j) (f₁ := Subtype.val) (f₂ := fun _ => Subtype.val)
     Subtype.val_injective fun _ => Subtype.val_injective
 
 /-- The inclusion is injective on incoming arrows, including their sources. -/
-theorem costar_injective (i : SurvivingQuiver I) : Function.Injective ((inclusion I).costar i) :=
+theorem inclusion_costar_injective (i : SurvivingQuiver I) :
+    Function.Injective ((inclusion I).costar i) :=
   Function.Injective.sigma_map (β₁ := fun j : SurvivingQuiver I => j ⟶ i)
     (β₂ := fun j : Q => j ⟶ Subtype.val i) (f₁ := Subtype.val) (f₂ := fun _ => Subtype.val)
     Subtype.val_injective fun _ => Subtype.val_injective
 
-/-- The multiplicative inclusion on path bases. -/
-noncomputable def push : pathAlgebra k (SurvivingQuiver I) →ₙₐ[k] pathAlgebra k Q :=
-  mapNonUnitalAlgHom k (inclusion I) Subtype.val_injective
-
-@[simp]
-theorem push_ofPath (p : Quiver.TotalPath (SurvivingQuiver I)) :
-    push I (ofPath p) = ofPath ((inclusion I).mapTotalPath p) :=
-  mapNonUnitalAlgHom_ofPath k _ _ p
-
-@[simp]
-theorem push_vertexIdempotent (i : SurvivingQuiver I) :
-    push I (vertexIdempotent k i) = vertexIdempotent k (Subtype.val i) := by
-  rw [vertexIdempotent_eq_ofPath, push_ofPath, Prefunctor.mapTotalPath_mk,
-    Prefunctor.mapPath_nil, inclusion_obj, vertexIdempotent_eq_ofPath]
-
-theorem push_ofArrow {i j : SurvivingQuiver I} (a : i ⟶ j) :
-    push I (ofArrow a) = ofArrow (Subtype.val a) := by
-  rw [ofArrow_eq_ofPath, push_ofPath, Prefunctor.mapTotalPath_mk, Prefunctor.mapPath_toPath,
-    inclusion_map, ofArrow_eq_ofPath]
-  rfl
-
-/-- The coefficient of an included path is unchanged. -/
-theorem repr_push (x : pathAlgebra k (SurvivingQuiver I))
-    (p : Quiver.TotalPath (SurvivingQuiver I)) :
-    (pathAlgebraBasis k Q).repr (push I x) ((inclusion I).mapTotalPath p) =
-      (pathAlgebraBasis k (SurvivingQuiver I)).repr x p :=
-  repr_mapNonUnitalAlgHom k (inclusion I) Subtype.val_injective
-    ((inclusion I).mapTotalPath_injective Subtype.val_injective (star_injective I)) x p
-
 variable [I.IsTwoSided]
 
-private theorem lift_path {i j : Q} (p : _root_.Quiver.Path i j)
-    (hp : (ofPath ⟨i, j, p⟩ : pathAlgebra k Q) ∉ I) :
-    ∃ q, (inclusion I).mapTotalPath q = ⟨i, j, p⟩ := by
+/-- Every path outside the ideal lifts to the surviving quiver. -/
+theorem exists_mapTotalPath_eq_of_ofPath_notMem {p : Quiver.TotalPath Q} (hp : ofPath p ∉ I) :
+    ∃ q, (inclusion I).mapTotalPath q = p := by
+  obtain ⟨i, j, p⟩ := p
   induction p with
   | nil =>
     rw [← vertexIdempotent_eq_ofPath] at hp
     refine ⟨⟨⟨i, hp⟩, ⟨i, hp⟩, .nil⟩, ?_⟩
+    -- `erw` reduces the included endpoints to i in the dependent type of the trivial path.
     erw [Prefunctor.mapTotalPath_mk, Prefunctor.mapPath_nil, inclusion_obj]
   | @cons j l p a ih =>
     rw [← ofArrow_mul_ofPath] at hp
@@ -123,15 +101,62 @@ private theorem lift_path {i j : Q} (p : _root_.Quiver.Path i j)
     change (⟨s, t, (inclusion I).mapPath q⟩ : Quiver.TotalPath Q) = _ at he
     cases he
     refine ⟨⟨⟨i, hs⟩, ⟨l, hl⟩, q.cons ⟨a, ha⟩⟩, ?_⟩
+    -- The mapped arrow has endpoints indexed by inclusion.obj. Both the rewrite and
+    -- the final equality reduce those endpoints to the underlying vertices i and l.
     erw [Prefunctor.mapTotalPath_mk, Prefunctor.mapPath_cons, inclusion_map]
     rfl
+
+end SurvivingQuiver
+
+end
+
+namespace SurvivingQuiver
+
+section
+variable [CommSemiring k] (I : Ideal (pathAlgebra k Q))
+
+/-- The multiplicative inclusion on path bases. -/
+noncomputable def push : pathAlgebra k (SurvivingQuiver I) →ₙₐ[k] pathAlgebra k Q :=
+  mapNonUnitalAlgHom k (inclusion I) Subtype.val_injective
+
+@[simp]
+theorem push_ofPath (p : Quiver.TotalPath (SurvivingQuiver I)) :
+    push I (ofPath p) = ofPath ((inclusion I).mapTotalPath p) :=
+  mapNonUnitalAlgHom_ofPath k _ _ p
+
+@[simp]
+theorem push_vertexIdempotent (i : SurvivingQuiver I) :
+    push I (vertexIdempotent k i) = vertexIdempotent k (Subtype.val i) :=
+  mapNonUnitalAlgHom_vertexIdempotent k (inclusion I) Subtype.val_injective i
+
+theorem push_ofArrow {i j : SurvivingQuiver I} (a : i ⟶ j) :
+    push I (ofArrow a) = ofArrow ((inclusion I).map a) :=
+  mapNonUnitalAlgHom_ofArrow k (inclusion I) Subtype.val_injective a
+
+/-- The coefficient of an included path is unchanged. -/
+theorem repr_push (x : pathAlgebra k (SurvivingQuiver I))
+    (p : Quiver.TotalPath (SurvivingQuiver I)) :
+    (pathAlgebraBasis k Q).repr (push I x) ((inclusion I).mapTotalPath p) =
+      (pathAlgebraBasis k (SurvivingQuiver I)).repr x p :=
+  repr_mapNonUnitalAlgHom k (inclusion I) Subtype.val_injective
+    ((inclusion I).mapTotalPath_injective Subtype.val_injective (inclusion_star_injective I)) x p
+
+end
+
+variable [CommRing k] (I : Ideal (pathAlgebra k Q)) [I.IsTwoSided]
+
+private theorem mk_comp_push_apply (x : pathAlgebra k (SurvivingQuiver I)) :
+    ((Ideal.Quotient.mkₐ k I).toLinearMap.comp (push I).toLinearMap) x =
+      Ideal.Quotient.mk I (push I x) := by
+  rw [LinearMap.comp_apply, AlgHom.coe_toLinearMap, NonUnitalAlgHom.coe_toLinearMap,
+    Ideal.Quotient.mkₐ_eq_mk]
 
 private theorem surjective_push :
     Function.Surjective ((Ideal.Quotient.mkₐ k I).toLinearMap.comp (push I).toLinearMap) := by
   intro z
   obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective z
   -- Use the ring quotient map for the pathwise induction.
-  change ∃ y, Ideal.Quotient.mk I (push I y) = Ideal.Quotient.mk I x
+  simp only [mk_comp_push_apply]
   induction x using PathAlgebra.induction_linear with
   | zero => exact ⟨0, by rw [map_zero]⟩
   | add x y hx hy =>
@@ -143,7 +168,7 @@ private theorem surjective_push :
     by_cases h : (ofPath p : pathAlgebra k Q) ∈ I
     · exact ⟨0, by rw [map_zero, map_zero, Ideal.Quotient.eq_zero_iff_mem.mpr
         (Submodule.smul_of_tower_mem I c h)]⟩
-    obtain ⟨q, hq⟩ := lift_path I p.2.2 h
+    obtain ⟨q, hq⟩ := exists_mapTotalPath_eq_of_ofPath_notMem I h
     exact ⟨c • ofPath q, by rw [map_smul, push_ofPath, hq]⟩
 
 /-- The algebra homomorphism from the surviving path algebra to the original
@@ -153,17 +178,14 @@ noncomputable def presentation :
   AlgHom.ofLinearMap ((Ideal.Quotient.mkₐ k I).toLinearMap.comp (push I).toLinearMap) (by
     obtain ⟨x, hx⟩ := surjective_push I 1
     -- A surjective multiplicative map preserves one, even if the inclusion does not.
-    change Ideal.Quotient.mk I (push I x) = 1 at hx
-    change Ideal.Quotient.mk I (push I 1) = 1
+    rw [mk_comp_push_apply] at hx ⊢
     calc
       _ = Ideal.Quotient.mk I (push I 1) * Ideal.Quotient.mk I (push I x) := by
         rw [hx, mul_one]
       _ = 1 := by rw [← map_mul, ← map_mul, one_mul, hx]) (by
     intro x y
     -- Expand the linear composite to use multiplicativity of the quotient map.
-    change Ideal.Quotient.mk I (push I (x * y)) = _
-    rw [map_mul, map_mul]
-    rfl)
+    simp only [mk_comp_push_apply, map_mul])
 
 /-- Every quotient class has a representative supported on the smaller quiver. -/
 theorem presentation_surjective : Function.Surjective (presentation I) :=
@@ -227,7 +249,8 @@ theorem isMonomialIdeal_ideal (h : IsMonomialIdeal I) : IsMonomialIdeal (ideal I
 
 /-- The two-arrow relations are exactly the original ones on surviving arrows. -/
 theorem ofArrow_mul_ofArrow_mem_ideal {i j l : SurvivingQuiver I} (a : i ⟶ j) (b : j ⟶ l) :
-    ofArrow b * ofArrow a ∈ ideal I ↔ ofArrow (Subtype.val b) * ofArrow (Subtype.val a) ∈ I := by
+    ofArrow b * ofArrow a ∈ ideal I ↔
+      ofArrow ((inclusion I).map b) * ofArrow ((inclusion I).map a) ∈ I := by
   rw [mem_ideal, map_mul, push_ofArrow, push_ofArrow]
 
 /-- No vertex or arrow in the smaller quiver is a relation. -/

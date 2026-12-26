@@ -22,37 +22,38 @@ namespace TauCeti.PathAlgebra.SurvivingQuiver
 
 universe u v w
 
-variable {k : Type w} [CommRing k] {Q : Type u} [Quiver.{v} Q] [Finite Q]
-  {I : Ideal (pathAlgebra k Q)}
+variable {k : Type w} {Q : Type u} [Quiver.{v} Q] [Finite Q]
 
 /-- Deletion preserves both incidence bounds, counting parallel arrows separately. -/
-theorem hasTwoBranches (I : Ideal (pathAlgebra k Q)) (h : HasTwoBranches Q) :
+theorem hasTwoBranches [Semiring k] (I : Ideal (pathAlgebra k Q)) (h : HasTwoBranches Q) :
     HasTwoBranches (SurvivingQuiver I) where
   outgoing i :=
-    (ENat.card_le_card_of_injective (star_injective I i)).trans (h.outgoing (Subtype.val i))
+    (ENat.card_le_card_of_injective (inclusion_star_injective I i)).trans
+      (h.outgoing (Subtype.val i))
   incoming i :=
-    (ENat.card_le_card_of_injective (costar_injective I i)).trans (h.incoming (Subtype.val i))
+    (ENat.card_le_card_of_injective (inclusion_costar_injective I i)).trans
+      (h.incoming (Subtype.val i))
 
-variable [I.IsTwoSided]
+variable [CommRing k] {I : Ideal (pathAlgebra k Q)} [I.IsTwoSided]
 
 /-- If the original ideal has unique continuation, so does the induced ideal. -/
 theorem hasUniqueContinuation_ideal (h : HasUniqueContinuation I) :
     HasUniqueContinuation (ideal I) where
   successor := by
     intro i j a
-    refine ⟨fun b c => Subtype.ext (star_injective I j ?_)⟩
+    refine ⟨fun b c => Subtype.ext (inclusion_star_injective I j ?_)⟩
     exact congrArg Subtype.val ((h.successor (Subtype.val a)).allEq
-      ⟨⟨Subtype.val b.val.1, Subtype.val b.val.2⟩, fun hb =>
+      ⟨(inclusion I).star j b.val, fun hb =>
         b.property ((ofArrow_mul_ofArrow_mem_ideal a b.val.2).mpr hb)⟩
-      ⟨⟨Subtype.val c.val.1, Subtype.val c.val.2⟩, fun hc =>
+      ⟨(inclusion I).star j c.val, fun hc =>
         c.property ((ofArrow_mul_ofArrow_mem_ideal a c.val.2).mpr hc)⟩)
   predecessor := by
     intro i j a
-    refine ⟨fun b c => Subtype.ext (costar_injective I i ?_)⟩
+    refine ⟨fun b c => Subtype.ext (inclusion_costar_injective I i ?_)⟩
     exact congrArg Subtype.val ((h.predecessor (Subtype.val a)).allEq
-      ⟨⟨Subtype.val b.val.1, Subtype.val b.val.2⟩, fun hb =>
+      ⟨(inclusion I).costar i b.val, fun hb =>
         b.property ((ofArrow_mul_ofArrow_mem_ideal b.val.2 a).mpr hb)⟩
-      ⟨⟨Subtype.val c.val.1, Subtype.val c.val.2⟩, fun hc =>
+      ⟨(inclusion I).costar i c.val, fun hc =>
         c.property ((ofArrow_mul_ofArrow_mem_ideal c.val.2 a).mpr hc)⟩)
 
 /-- A bounded monomial presentation with the two special biserial bounds becomes

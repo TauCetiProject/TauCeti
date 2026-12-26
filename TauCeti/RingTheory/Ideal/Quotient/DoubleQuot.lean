@@ -26,7 +26,8 @@ private theorem ker_mkₐ_comp_mkₐ :
     RingHom.ker ((Ideal.Quotient.mkₐ k K).comp (Ideal.Quotient.mkₐ k I) :
       A →+* (A ⧸ I) ⧸ K) = K.comap (Ideal.Quotient.mk I) := by
   ext x
-  exact Ideal.Quotient.eq_zero_iff_mem
+  rw [RingHom.mem_ker, Ideal.mem_comap, AlgHom.coe_toRingHom, AlgHom.comp_apply,
+    Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem]
 
 /-- The third isomorphism theorem for algebras with the second ideal given downstairs. -/
 noncomputable def quotQuotEquivQuotComapₐ :

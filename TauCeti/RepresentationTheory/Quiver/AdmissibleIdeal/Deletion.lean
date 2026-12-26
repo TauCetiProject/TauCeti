@@ -10,6 +10,10 @@ public import TauCeti.RepresentationTheory.Quiver.AdmissibleIdeal.Basic
 
 /-!
 # Admissibility after deleting zero vertices and arrows
+
+Relations of length zero or one obstruct admissibility. For a monomial ideal containing
+a power of the arrow ideal, deleting the vertices and arrows in the ideal removes these
+relations and gives an admissible ideal on the surviving quiver.
 -/
 
 public section
