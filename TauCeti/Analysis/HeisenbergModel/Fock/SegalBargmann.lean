@@ -46,6 +46,8 @@ with the unitary isomorphism `U : ℋ ≃ ℬ` that extends the Bargmann map `�
   `TauCeti.Fock.hilbertHeisenbergRep_schroedingerEquiv`: `ℐ φ_e = j e` and
   `ϱ_ℋ(y) ℐ = ℐ ϱ(y)`.
 * `TauCeti.Fock.inner_schroedingerRep_schroedingerEquiv_symm`: `⟪ϱ(x) φ_e, ℐ⁻¹ (j v)⟫ = v(x)`.
+* `TauCeti.Fock.inner_schroedingerRep_schroedingerRep_schroedingerVacuum`:
+  `⟪ϱ(x) φ_e, ϱ(y) φ_e⟫ = (ϱ(y) e)(x)`.
 * `TauCeti.Fock.bargmannTransform_toLp_schroedingerVacuum`,
   `TauCeti.Fock.bargmannHeisenbergRep_bargmannTransform`: `B φ_e = 𝔟 e` and
   `ϱ_ℬ(y) B = B ϱ(y)`.
@@ -135,6 +137,15 @@ theorem inner_schroedingerRep_schroedingerEquiv_symm (v : FockSpace ε) (x : ι 
         (schroedingerEquiv ε).symm (toHilbertCompletion v)⟫_ℂ = v x := by
   rw [schroedingerEquiv_symm_apply, vacuumIsometry_toHilbertCompletion,
     inner_apply_integrated _ (inner_toLp_schroedingerVacuum_schroedingerRep ε)]
+
+/-- The coefficients of the translates of the vacuum vector of the Schrödinger model are the
+translates of the vacuum vector of the Fock space: `⟪ϱ(x) φ_e, ϱ(y) φ_e⟫ = (ϱ(y) e)(x)`. -/
+theorem inner_schroedingerRep_schroedingerRep_schroedingerVacuum (x y : ι → ℂ) :
+    ⟪schroedingerRep ε x ((schroedingerVacuum ι).toLp 2),
+        schroedingerRep ε y ((schroedingerVacuum ι).toLp 2)⟫_ℂ =
+      heisenbergRep y (vacuum : FockSpace ε) x := by
+  rw [← inner_schroedingerRep_schroedingerEquiv_symm, ← hilbertHeisenbergRep_toHilbertCompletion,
+    schroedingerEquiv_symm_hilbertHeisenbergRep, schroedingerEquiv_symm_toHilbertCompletion_vacuum]
 
 /-! ### The Segal–Bargmann transform -/
 

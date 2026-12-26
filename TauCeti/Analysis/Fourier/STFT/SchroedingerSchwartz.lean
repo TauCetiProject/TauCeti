@@ -7,8 +7,11 @@ module
 
 public import TauCeti.Analysis.Fourier.STFT.Basic
 public import TauCeti.RepresentationTheory.Heisenberg.Schroedinger.Comparison
+import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
+import TauCeti.Analysis.Fourier.FourierCharDeriv
 import TauCeti.Analysis.Fourier.LpSpace.Modulation
+import TauCeti.Analysis.PositiveDefinite.FourierAtom
 
 /-!
 # Centered shifts of Schwartz functions
@@ -19,6 +22,10 @@ the point `⟨1, ofAdd (-z.1, z.2)⟩` of its Heisenberg group
 (`TauCeti.TimeFrequencyAnalysis.centeredShift_eq_schroedingerLp`). Taking `L²` classes commutes
 with the Schrödinger operators of the Schwartz model (`LinearMap.toLp_schroedingerSchwartz`), so
 the centered shift of the class of a Schwartz function is the class of a Schwartz function.
+
+That Schwartz function is `u ↦ 𝐞 (-⟪z.1, z.2⟫ / 2) 𝐞 ⟪u, z.2⟫ f (u - z.1)`. By Leibniz's rule, the
+`k`-th weight and the `n`-th derivative of it cost at most `2 ^ k (1 + ‖z.1‖) ^ k` and
+`(1 + 2π ‖z.2‖) ^ n`, so its Schwartz seminorms grow at most polynomially in `z`.
 
 The centered shifts `centeredShift (0, y)` are the modulations by `𝐞 ⟪·, y⟫`, so their
 derivative in `L²` is that of
@@ -31,6 +38,10 @@ function `2πi ⟪·, h⟫ f`.
 * `TauCeti.TimeFrequencyAnalysis.centeredShift_toLp`: the centered shift of the class of a
   Schwartz function is the class of a Schwartz function, its image under the Schwartz model of the
   Schrödinger representation.
+* `TauCeti.TimeFrequencyAnalysis.schroedingerSchwartz_innerₗ_apply`: the formula for that
+  Schwartz function.
+* `TauCeti.TimeFrequencyAnalysis.seminorm_schroedingerSchwartz_le`: its seminorms grow at most
+  polynomially in the point of the shift.
 * `TauCeti.TimeFrequencyAnalysis.hasDerivAt_centeredShift_toLp`: the centered shifts
   `τ ↦ centeredShift (0, τ • h)` of the class of a Schwartz function `f` have derivative
   `2πi ⟪·, h⟫ f` at `0` in `L²`.
@@ -43,6 +54,8 @@ function `2πi ⟪·, h⟫ f`.
   `TauCeti.RepresentationTheory.Heisenberg.Schroedinger.Comparison`.
 * The derivative of the modulations in `L²` is that of
   `TauCeti.Analysis.Fourier.LpSpace.Modulation`.
+* The bound for the derivatives of the plane waves `𝐞 ⟪·, η⟫` is that of
+  `TauCeti.Analysis.PositiveDefinite.FourierAtom`.
 -/
 
 public section
@@ -71,6 +84,91 @@ theorem centeredShift_toLp (z : E × E) (f : 𝓢(E, ℂ)) :
         (fun _ ↦ continuous_id.inner continuous_const)
         ⟨1, Multiplicative.ofAdd (-z.1, z.2)⟩ f).toLp 2 volume :=
   (centeredShift_eq_schroedingerLp z _).trans (LinearMap.toLp_schroedingerSchwartz _ _ _ _ _).symm
+
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- The Schwartz function whose class is `centeredShift z f`
+(`TauCeti.TimeFrequencyAnalysis.centeredShift_toLp`) is
+`u ↦ 𝐞 (-⟪z.1, z.2⟫ / 2) 𝐞 ⟪u, z.2⟫ f (u - z.1)`: a phase times the modulation by `𝐞 ⟪·, z.2⟫`
+of the translate of `f` by `z.1`. -/
+theorem schroedingerSchwartz_innerₗ_apply (z : E × E) (f : 𝓢(E, ℂ)) (u : E) :
+    (innerₗ E).schroedingerSchwartz (Circle.coeHom.compAddChar Real.fourierChar) ℂ
+        (continuous_subtypeVal.comp Real.continuous_fourierChar)
+        (fun s ↦ Circle.norm_coe (Real.fourierChar s))
+        (fun _ ↦ continuous_id.inner continuous_const)
+        ⟨1, Multiplicative.ofAdd (-z.1, z.2)⟩ f u =
+      (Real.fourierChar (-(⟪z.1, z.2⟫_ℝ / 2)) : ℂ) *
+        ((Real.fourierChar ⟪u, z.2⟫_ℝ : ℂ) * f (u - z.1)) := by
+  -- The character `Circle.coeHom.compAddChar 𝐞` is `𝐞` followed by the coercion `Circle → ℂ`.
+  have hψ (s : ℝ) : Circle.coeHom.compAddChar Real.fourierChar s = (Real.fourierChar s : ℂ) :=
+    rfl
+  refine (congrFun (LinearMap.schroedingerSchwartz_apply _ _ _ _ _) u).trans ?_
+  rw [LinearMap.schroedinger_apply, hψ]
+  simp [AddChar.map_add_eq_mul, sub_eq_add_neg, div_eq_mul_inv, mul_comm, mul_left_comm]
+
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- **Seminorms of centered shifts of a Schwartz function.** The Schwartz function whose class is
+`centeredShift z f` (`TauCeti.TimeFrequencyAnalysis.centeredShift_toLp`), the modulation by
+`𝐞 ⟪·, z.2⟫` of the translate `f (· - z.1)` up to a phase, satisfies
+`p_{k,n} ≤ 2 ^ k (1 + ‖z.1‖) ^ k (1 + 2π ‖z.2‖) ^ n sup_{(j, m) ≤ (k, n)} p_{j,m}(f)`; so its
+seminorms grow at most polynomially in `z`. -/
+theorem seminorm_schroedingerSchwartz_le (z : E × E) (f : 𝓢(E, ℂ)) (k n : ℕ) :
+    SchwartzMap.seminorm ℂ k n
+        ((innerₗ E).schroedingerSchwartz (Circle.coeHom.compAddChar Real.fourierChar) ℂ
+          (continuous_subtypeVal.comp Real.continuous_fourierChar)
+          (fun s ↦ Circle.norm_coe (Real.fourierChar s))
+          (fun _ ↦ continuous_id.inner continuous_const)
+          ⟨1, Multiplicative.ofAdd (-z.1, z.2)⟩ f) ≤
+      2 ^ k * (1 + ‖z.1‖) ^ k * (1 + 2 * π * ‖z.2‖) ^ n *
+        (Finset.Iic (k, n)).sup (fun m ↦ SchwartzMap.seminorm ℂ m.1 m.2) f := by
+  set A := (Finset.Iic (k, n)).sup (fun m ↦ SchwartzMap.seminorm ℂ m.1 m.2) f
+  refine SchwartzMap.seminorm_le_bound ℂ k n _ (by positivity) fun u ↦ ?_
+  have hcoe : ⇑((innerₗ E).schroedingerSchwartz (Circle.coeHom.compAddChar Real.fourierChar) ℂ
+      (continuous_subtypeVal.comp Real.continuous_fourierChar)
+      (fun s ↦ Circle.norm_coe (Real.fourierChar s)) (fun _ ↦ continuous_id.inner continuous_const)
+      ⟨1, Multiplicative.ofAdd (-z.1, z.2)⟩ f) =
+      (Real.fourierChar (-(⟪z.1, z.2⟫_ℝ / 2)) : ℂ) •
+        fun u ↦ (Real.fourierChar ⟪u, z.2⟫_ℝ : ℂ) • f (u - z.1) :=
+    funext fun u ↦ schroedingerSchwartz_innerₗ_apply z f u
+  -- The translate obeys `‖u‖ ^ k ‖D^m f (u - z.1)‖ ≤ 2 ^ k (1 + ‖z.1‖) ^ k A` for `m ≤ n`, as
+  -- `‖u‖ ≤ (1 + ‖z.1‖) (1 + ‖u - z.1‖)`.
+  have htr (m : ℕ) (hm : m ≤ n) : ‖u‖ ^ k * ‖iteratedFDeriv ℝ m (fun u ↦ f (u - z.1)) u‖ ≤
+      2 ^ k * (1 + ‖z.1‖) ^ k * A := by
+    have hu : ‖u‖ ≤ (1 + ‖z.1‖) * (1 + ‖u - z.1‖) := by
+      nlinarith [norm_le_norm_add_norm_sub' u z.1, norm_nonneg z.1, norm_nonneg (u - z.1)]
+    have hf : (1 + ‖u - z.1‖) ^ k * ‖iteratedFDeriv ℝ m f (u - z.1)‖ ≤ 2 ^ k * A :=
+      (f.one_add_le_sup_seminorm_apply (m := (k, m)) le_rfl le_rfl _).trans
+        (mul_le_mul_of_nonneg_left (Seminorm.finset_sup_apply_le (apply_nonneg _ _)
+          fun j hj ↦ Finset.le_sup (f := fun m : ℕ × ℕ ↦ SchwartzMap.seminorm ℂ m.1 m.2)
+            ((Finset.Iic_subset_Iic.2 (Prod.mk_le_mk.2 ⟨le_rfl, hm⟩)) hj) f) (by positivity))
+    rw [iteratedFDeriv_comp_sub]
+    calc ‖u‖ ^ k * ‖iteratedFDeriv ℝ m f (u - z.1)‖
+        ≤ (1 + ‖z.1‖) ^ k * ((1 + ‖u - z.1‖) ^ k * ‖iteratedFDeriv ℝ m f (u - z.1)‖) := by
+          rw [← mul_assoc, ← mul_pow]; gcongr
+      _ ≤ (1 + ‖z.1‖) ^ k * (2 ^ k * A) := mul_le_mul_of_nonneg_left hf (by positivity)
+      _ = 2 ^ k * (1 + ‖z.1‖) ^ k * A := by ring
+  -- Leibniz's rule, with `‖D^j 𝐞 ⟪·, z.2⟫‖ ≤ (2π ‖z.2‖) ^ j`, and the binomial theorem.
+  have hm := Real.contDiff_fourierChar_inner (E := E) (n := ((⊤ : ℕ∞) : WithTop ℕ∞)) z.2
+  have hg : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) fun u ↦ f (u - z.1) :=
+    (f.smooth ⊤).comp (contDiff_id.sub contDiff_const)
+  have hmg : ContDiffAt ℝ n (fun u ↦ (Real.fourierChar ⟪u, z.2⟫_ℝ : ℂ) • f (u - z.1)) u :=
+    (hm.smul hg).contDiffAt.of_le (by exact_mod_cast le_top)
+  rw [hcoe, iteratedFDeriv_const_smul_apply hmg, norm_smul, Circle.norm_coe, one_mul]
+  calc ‖u‖ ^ k * ‖iteratedFDeriv ℝ n (fun u ↦ (Real.fourierChar ⟪u, z.2⟫_ℝ : ℂ) • f (u - z.1)) u‖
+      ≤ ∑ i ∈ Finset.range (n + 1), (n.choose i : ℝ) *
+          ‖iteratedFDeriv ℝ i (fun u : E ↦ (Real.fourierChar ⟪u, z.2⟫_ℝ : ℂ)) u‖ *
+          (‖u‖ ^ k * ‖iteratedFDeriv ℝ (n - i) (fun u ↦ f (u - z.1)) u‖) := by
+        refine (mul_le_mul_of_nonneg_left (norm_iteratedFDeriv_smul_le hm hg u
+          (by exact_mod_cast le_top)) (by positivity)).trans_eq ?_
+        rw [Finset.mul_sum]
+        exact Finset.sum_congr rfl fun i _ ↦ by ring
+    _ ≤ ∑ i ∈ Finset.range (n + 1), (n.choose i : ℝ) * (2 * π * ‖z.2‖) ^ i *
+          (2 ^ k * (1 + ‖z.1‖) ^ k * A) :=
+        Finset.sum_le_sum fun i _ ↦ mul_le_mul (mul_le_mul_of_nonneg_left
+          (Real.norm_iteratedFDeriv_fourierChar_inner_le z.2 i u) (by positivity))
+          (htr _ (Nat.sub_le n i)) (by positivity) (by positivity)
+    _ = 2 ^ k * (1 + ‖z.1‖) ^ k * (1 + 2 * π * ‖z.2‖) ^ n * A := by
+        rw [add_comm 1 (2 * π * ‖z.2‖), add_pow _ 1 n, Finset.mul_sum, Finset.sum_mul]
+        exact Finset.sum_congr rfl fun i _ ↦ by ring
 
 /-- **The derivative of the modulations of a Schwartz function.** For a Schwartz function `f`
 and a direction `h`, the centered shifts `τ ↦ centeredShift (0, τ • h)` of `f`, which modulate

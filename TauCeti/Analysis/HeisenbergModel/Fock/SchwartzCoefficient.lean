@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Fourier.STFT.Schwartz
 public import TauCeti.Analysis.HeisenbergModel.Fock.SegalBargmann
+import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.Fourier.FourierCharDeriv
 import TauCeti.Analysis.Fourier.STFT.SchroedingerSchwartz
 
 /-!
@@ -39,6 +41,10 @@ function `(ℐ φ)(z) = ⟪ϱ(z) φ_e, φ⟫` on `ℂ^ι`.
   (`TauCeti.TimeFrequencyAnalysis.centeredShift_toLp`), and its coefficient is `ϱ(y) e`. A
   submodule of `𝓕(ε)` whose closure contains these translates of the vacuum is dense
   (`TauCeti.ReproducingModel.dense_of_heisenbergRep_vacuum_mem_topologicalClosure`).
+* *Orbits.* More generally `ϱ(y) φ` is the class of a Schwartz function `G y` for every Schwartz
+  function `φ`. The derivatives of `G y` are jointly continuous in `y` and the point, and its
+  seminorms grow at most polynomially in `y`
+  (`TauCeti.TimeFrequencyAnalysis.seminorm_schroedingerSchwartz_le`).
 
 ## Main definitions
 
@@ -48,6 +54,8 @@ function `(ℐ φ)(z) = ⟪ϱ(z) φ_e, φ⟫` on `ℂ^ι`.
 ## Main results
 
 * `TauCeti.Fock.schwartzCoefficient_apply`: `(ℐ φ)(z) = ⟪ϱ(z) φ_e, φ⟫`.
+* `TauCeti.Fock.exists_toLp_eq_schroedingerRep`: `ϱ(y) φ` is the class of a Schwartz function
+  `G y`, with jointly continuous derivatives and seminorms `≤ C (1 + ‖y‖) ^ (k + n)`.
 * `TauCeti.Fock.schwartzCoefficient_schroedingerVacuum_apply`,
   `TauCeti.Fock.schwartzToFockSpace_schroedingerVacuum`: the coefficient of `φ_e` is the
   vacuum `e`.
@@ -130,6 +138,55 @@ theorem schwartzCoefficient_apply (φ : 𝓢(EuclideanSpace ℝ ι, ℂ)) (z : �
   -- point `p` of `z`.
   rw [schroedingerRep_eq_centeredShift, ← ambiguity_apply, ← ambiguitySchwartz_apply]
   simp [schwartzCoefficient, compCLMOfContinuousLinearEquiv_apply]
+
+/-- **The orbit of a Schwartz function.** For a Schwartz function `φ` on `E` there are Schwartz
+functions `G y`, `y ∈ ℂ^ι`, whose classes are `ϱ(y) φ`, whose derivatives `D^n (G y) u` are jointly
+continuous in `(y, u)`, and whose seminorms grow at most polynomially:
+`p_{k,n}(G y) ≤ C (1 + ‖y‖) ^ (k + n)`. -/
+theorem exists_toLp_eq_schroedingerRep (φ : 𝓢(EuclideanSpace ℝ ι, ℂ)) :
+    ∃ G : (ι → ℂ) → 𝓢(EuclideanSpace ℝ ι, ℂ),
+      (∀ y, (G y).toLp 2 = schroedingerRep ε y (φ.toLp 2)) ∧
+      (∀ n, Continuous fun p : (ι → ℂ) × EuclideanSpace ℝ ι ↦ iteratedFDeriv ℝ n (G p.1) p.2) ∧
+      ∀ k n, ∃ C, ∀ y, SchwartzMap.seminorm ℂ k n (G y) ≤ C * (1 + ‖y‖) ^ (k + n) := by
+  -- `G y` is the Schwartz function of `centeredShift_toLp` at the phase point `(x, ω)` of `y`:
+  -- `u ↦ 𝐞 (-⟪x, ω⟫ / 2) 𝐞 ⟪u, ω⟫ φ (u - x)`.
+  refine ⟨_, fun y ↦ ((schroedingerRep_eq_centeredShift ε y _).trans (centeredShift_toLp _ _)).symm,
+    fun n ↦ ?_, fun k n ↦ ?_⟩
+  · -- `(y, u) ↦ G y u` is smooth.
+    have hK : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) fun p : (ι → ℂ) × EuclideanSpace ℝ ι ↦
+        (Real.fourierChar (-(⟪(phasePoint ε p.1).1, (phasePoint ε p.1).2⟫_ℝ / 2)) : ℂ) *
+          ((Real.fourierChar ⟪p.2, (phasePoint ε p.1).2⟫_ℝ : ℂ) *
+            φ (p.2 - (phasePoint ε p.1).1)) := by
+      have hP := (phasePoint ε).contDiff (n := ((⊤ : ℕ∞) : WithTop ℕ∞))
+      have hx := contDiff_fst.comp (hP.comp (contDiff_fst (E := ι → ℂ)
+        (F := EuclideanSpace ℝ ι)))
+      have hω := contDiff_snd.comp (hP.comp (contDiff_fst (E := ι → ℂ)
+        (F := EuclideanSpace ℝ ι)))
+      have h₁ := ContDiff.inner ℝ hx hω
+      have h₂ := ContDiff.inner ℝ contDiff_snd hω
+      have hφ := (φ.smooth ⊤).comp (contDiff_snd.sub hx)
+      simp only [Function.comp_def] at h₁ h₂ hφ
+      fun_prop
+    refine (hK.continuous_iteratedFDeriv_prod_right n (by exact_mod_cast le_top)).congr
+      fun p ↦ ?_
+    exact congrArg (fun F ↦ iteratedFDeriv ℝ n F p.2)
+      (funext fun u ↦ (schroedingerSchwartz_innerₗ_apply _ φ u).symm)
+  · -- The seminorm bound of `seminorm_schroedingerSchwartz_le`, with `‖(x, ω)‖ ≤ c ‖y‖`.
+    set c := ‖(phasePoint ε : (ι → ℂ) →L[ℝ] EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)‖
+    refine ⟨2 ^ k * (1 + 2 * π * c) ^ (k + n) *
+      (Finset.Iic (k, n)).sup (fun m ↦ SchwartzMap.seminorm ℂ m.1 m.2) φ, fun y ↦ ?_⟩
+    have hP : ‖phasePoint ε y‖ ≤ c * ‖y‖ :=
+      (phasePoint ε : (ι → ℂ) →L[ℝ] EuclideanSpace ℝ ι × EuclideanSpace ℝ ι).le_opNorm y
+    have hc : 0 ≤ c := norm_nonneg _
+    have hcy : 0 ≤ c * ‖y‖ := mul_nonneg hc (norm_nonneg y)
+    have h₁ : 1 + ‖(phasePoint ε y).1‖ ≤ (1 + 2 * π * c) * (1 + ‖y‖) := by
+      nlinarith [norm_fst_le (phasePoint ε y), Real.two_le_pi, norm_nonneg y]
+    have h₂ : 1 + 2 * π * ‖(phasePoint ε y).2‖ ≤ (1 + 2 * π * c) * (1 + ‖y‖) := by
+      nlinarith [norm_snd_le (phasePoint ε y), Real.two_le_pi, norm_nonneg y]
+    refine (seminorm_schroedingerSchwartz_le _ φ k n).trans ?_
+    calc _ ≤ 2 ^ k * ((1 + 2 * π * c) * (1 + ‖y‖)) ^ k * ((1 + 2 * π * c) * (1 + ‖y‖)) ^ n *
+          (Finset.Iic (k, n)).sup (fun m ↦ SchwartzMap.seminorm ℂ m.1 m.2) φ := by gcongr
+      _ = _ := by rw [mul_pow, mul_pow, pow_add, pow_add]; ring
 
 end DecidableEq
 
