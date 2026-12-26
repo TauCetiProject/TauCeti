@@ -180,6 +180,12 @@ theorem finrank_span_image (b : HilbertBasis ι 𝕜 E) (s : Set ι) :
     Module.finrank 𝕜 (Submodule.span 𝕜 (b '' s)) = s.ncard :=
   b.orthonormal.linearIndependent.finrank_span_image s
 
+/-- The span of the basis vectors `b i` with `i` in a finite set `s` has rank `s.ncard`. -/
+theorem rank_span_image (b : HilbertBasis ι 𝕜 E) {s : Set ι} (hs : s.Finite) :
+    Module.rank 𝕜 (Submodule.span 𝕜 (b '' s)) = s.ncard := by
+  have : FiniteDimensional 𝕜 (Submodule.span 𝕜 (b '' s)) := .span_of_finite 𝕜 (hs.image b)
+  rw [← Module.finrank_eq_rank, b.finrank_span_image]
+
 /-- A subspace containing the basis vectors `b i` for all `i` in an infinite set `s` is
 infinite-dimensional, so its `Module.finrank` is `0`. -/
 theorem finrank_eq_zero_of_image_subset (b : HilbertBasis ι 𝕜 E) {s : Set ι} (hs : s.Infinite)
