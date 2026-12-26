@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Cohomology.Kronecker
 public import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.Basic
 public import TauCeti.AlgebraicTopology.Singular.Pontryagin.HSpace
 import Mathlib.RingTheory.Flat.TorsionFree
+import TauCeti.AlgebraicTopology.Cohomology.HomotopyInvariance
 
 /-!
 # Integral indecomposables of the homology of an H-space
@@ -40,7 +41,8 @@ The sum defining `D` runs over all `s ≥ 0`; the term `s = 0` is zero, because 
   `TauCeti.HSpace.toIntegralIndecomposables`. It is zero for `n = 0`.
 * `TauCeti.HSpace.mapIntegralIndecomposables`: the map `Qₙ(X) → Qₙ(Y)` induced by an H-map.
 * `TauCeti.HSpace.primitiveCohomology`: the primitive cohomology classes, and
-  `TauCeti.HSpace.integralIndecomposablesPairing`, their pairing with `Qₙ(X)`.
+  `TauCeti.HSpace.integralIndecomposablesPairing`, their pairing with `Qₙ(X)`, both natural in
+  H-maps.
 * `TauCeti.HSpace.hurewiczIntegralIndecomposables`: the Hurewicz map
   `πₙ₊₁(X, x) → Qₙ₊₁(X)`, with `k`-linear extensions
   `TauCeti.HSpace.hurewiczIntegralIndecomposablesBaseChange` in degrees at least two and
@@ -444,6 +446,20 @@ theorem mem_primitiveCohomology_iff :
         TopCat.singularCohomologyMap (snd (TopCat.of X) (TopCat.of X)) n c := by
   rw [primitiveCohomology, LinearMap.mem_ker, LinearMap.sub_apply, sub_eq_zero, LinearMap.add_apply]
 
+/-- An H-map pulls primitive cohomology classes back to primitive cohomology classes. -/
+theorem singularCohomologyMap_mem_primitiveCohomology {Y : Type w} [TopologicalSpace Y] [HSpace Y]
+    {f : C(X, Y)} (hf : f.IsHMap)
+    {c : (TopCat.of Y).singularCohomology (ModuleCat.of k k) k M n}
+    (hc : c ∈ primitiveCohomology Y M n) :
+    TopCat.singularCohomologyMap (TopCat.ofHom f) n c ∈ primitiveCohomology X M n := by
+  have hμ := TopCat.Homotopy.congr_singularCohomologyMap (homotopic_hmulHom hf).some
+    (ModuleCat.of k k) k M n
+  rw [mem_primitiveCohomology_iff] at hc ⊢
+  simp only [← CategoryTheory.comp_apply, ← TopCat.singularCohomologyMap_comp] at hc ⊢
+  rw [hμ, TopCat.singularCohomologyMap_comp, CategoryTheory.comp_apply, hc, map_add]
+  simp only [← CategoryTheory.comp_apply, ← TopCat.singularCohomologyMap_comp,
+    CartesianMonoidalCategory.tensorHom_fst, CartesianMonoidalCategory.tensorHom_snd]
+
 /-- **A primitive class pairs to zero with products** of two classes of positive degree. -/
 theorem singularKronecker_pontryaginMul_eq_zero (hc : c ∈ primitiveCohomology X M n) {p q : ℕ}
     (h : p + q = n) (hp : p ≠ 0) (hq : q ≠ 0)
@@ -488,6 +504,19 @@ theorem integralIndecomposablesPairing_toIntegralIndecomposables (hM : IsSMulReg
     integralIndecomposablesPairing hϖ hM hn c (toIntegralIndecomposables hϖ X n x) =
       (TopCat.of X).singularKronecker k n c.val x :=
   (rfl)
+
+/-- **Naturality of the pairing** in H-maps: `⟨f^* c, y⟩ = ⟨c, f_* y⟩` for a primitive class `c`. -/
+theorem integralIndecomposablesPairing_mapIntegralIndecomposables {Y : Type w} [TopologicalSpace Y]
+    [HSpace Y] {f : C(X, Y)} (hf : f.IsHMap) (hM : IsSMulRegular M ϖ) (hn : n ≠ 0)
+    (c : primitiveCohomology Y M n) (y : IntegralIndecomposables hϖ X n) :
+    integralIndecomposablesPairing hϖ hM hn c (mapIntegralIndecomposables hϖ hf n y) =
+      integralIndecomposablesPairing hϖ hM hn
+        ⟨_, singularCohomologyMap_mem_primitiveCohomology hf c.property⟩ y := by
+  obtain ⟨x, rfl⟩ := toIntegralIndecomposables_surjective hϖ X n y
+  rw [mapIntegralIndecomposables_toIntegralIndecomposables,
+    integralIndecomposablesPairing_toIntegralIndecomposables,
+    integralIndecomposablesPairing_toIntegralIndecomposables,
+    TopCat.singularKronecker_naturality, CategoryTheory.comp_apply]
 
 end Primitive
 
