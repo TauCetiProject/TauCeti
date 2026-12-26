@@ -185,14 +185,6 @@ theorem weilLift_sub (q : R) (g : ℕ) (h₁ h₂ : R[X]) :
     weilLift q g (h₁ - h₂) = weilLift q g h₁ - weilLift q g h₂ := by
   simp only [sub_eq_add_neg, weilLift_add, weilLift_neg]
 
-/-- **The Weil lift of a linear factor**: the Weil lift of `T - u` at `g = 1` is the quadratic
-`X ^ 2 - u X + q`. -/
-theorem weilLift_X_sub_C (q u : R) : weilLift q 1 (X - C u) = X ^ 2 - C u * X + C q := by
-  simp only [weilLift_def, sum_range_succ, range_zero, sum_empty, coeff_sub, coeff_X_zero,
-    coeff_C_zero, coeff_X_one, coeff_C_succ]
-  simp only [C_sub, C_0, C_1]
-  ring
-
 /-- **The Weil lift of a split polynomial**: the Weil lift of `∏_{u ∈ s} (T - u)` at
 `g = card s` is `∏_{u ∈ s} (X ^ 2 - u X + q)`. -/
 theorem weilLift_multiset_prod_X_sub_C (q : R) (s : Multiset R) :
@@ -204,6 +196,11 @@ theorem weilLift_multiset_prod_X_sub_C (q : R) (s : Multiset R) :
   simp only [Function.comp_apply, map_sub, map_mul, MvPolynomial.aeval_X, MvPolynomial.aeval_C,
     Matrix.cons_val_zero, Matrix.cons_val_one, algebraMap_eq]
   ring
+
+/-- **The Weil lift of a linear factor**: the Weil lift of `T - u` at `g = 1` is the quadratic
+`X ^ 2 - u X + q`. -/
+theorem weilLift_X_sub_C (q u : R) : weilLift q 1 (X - C u) = X ^ 2 - C u * X + C q := by
+  simpa using weilLift_multiset_prod_X_sub_C q {u}
 
 /-- **Square roots of `q` among the roots of the Weil lift.** Over a domain, for `deg h ≤ g`,
 `s * s = q` and `s ≠ 0`, the multiplicity of `s` as a root of the Weil lift of `h` is twice the
