@@ -52,7 +52,7 @@ theorem mem_fixingSubgroup_reflexField_ofTorus_iff (σ : Gal(ℂ/ℚ)) :
 
 /-- An automorphism of `ℂ` that fixes the inclusion of the reflex field `E(T, h)` in `ℂ` fixes the
 cocharacter `μ_h`. -/
-theorem scalarConjCocharacter_hom_cocharacter_ofTorus_of_smul_val_eq (σ : ℂ ≃ₐ[ℚ] ℂ)
+theorem scalarConjCocharacter_hom_cocharacter_ofTorus_eq_self_of_smul_val_eq (σ : ℂ ≃ₐ[ℚ] ℂ)
     (hσ : σ • (ofTorus T h).reflexField.val = (ofTorus T h).reflexField.val) :
     BialgHom.scalarConjCocharacter σ (cocharacter (ofTorus.point T h)).hom =
       (cocharacter (ofTorus.point T h)).hom := by

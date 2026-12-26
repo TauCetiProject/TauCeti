@@ -7,10 +7,10 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
+public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Character
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.WeilRestriction.CharacterLattice
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.ScalarConjugation
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
-import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Character
 import TauCeti.Algebra.Bialgebra.Hom.Convolution
 
 /-!
@@ -42,6 +42,8 @@ bialgebra map out of `C`.
 ## Main results
 
 * `TauCeti.Algebra.WeilRestriction.mapDomain_cocharacterProd`: the product formula on points.
+* `TauCeti.Algebra.WeilRestriction.multiplicativeGroupCocharacter_comp_groupLikeMulEquivBialgHom`:
+  the cocharacters `λ_τ` are dual to the characters `χ_τ`.
 * `TauCeti.Algebra.WeilRestriction.bialgHom_ext_multiplicativeGroupCocharacter`: a homomorphism from
   `Res_{B/K} 𝔾ₘ` over `L` is determined by its composites with the `λ_τ`.
 * `TauCeti.Algebra.WeilRestriction.scalarConj_cocharacterProd` and
@@ -181,6 +183,18 @@ theorem multiplicativeGroupCocharacter_apply_multiplicativeGroupCharacter
   have h := multiplicativeGroupCocharacter_apply_prod_multiplicativeGroupCharacter τ (.single ρ 1)
   rwa [Finsupp.prod_single_index (zpow_zero _), zpow_one, Finsupp.single_apply] at h
 
+/-- **Duality of the characters `χ_ρ` and the cocharacters `λ_τ`.** The composite `χ_ρ ∘ λ_τ` is the
+identity of `𝔾ₘ` if `τ = ρ` and is trivial otherwise. -/
+theorem multiplicativeGroupCocharacter_comp_groupLikeMulEquivBialgHom
+    [DecidableEq (B →ₐ[K] L)] (τ ρ : B →ₐ[K] L) :
+    (multiplicativeGroupCocharacter τ).comp
+        (MultiplicativeGroup.groupLikeMulEquivBialgHom (multiplicativeGroupCharacter ρ)).ofConv =
+      if τ = ρ then BialgHom.id L L[T;T⁻¹]
+        else (1 : WithConv (L[T;T⁻¹] →ₐc[L] L[T;T⁻¹])).ofConv := by
+  apply BialgHom.coe_toAlgHom_injective
+  apply LaurentPolynomial.algHom_ext
+  split_ifs with h <;> simp [h]
+
 variable {C : Type*} [Semiring C] [Bialgebra L C] [Coalgebra.IsCocomm L C]
 
 /-- The product `∏ τ, μ τ` restricts along `λ_τ` to `μ τ`. -/
@@ -196,21 +210,10 @@ theorem multiplicativeGroupCocharacter_comp_cocharacterProd
   · simp
   rw [cocharacterProd, toConv_ofConv, finprod_eq_prod_of_fintype, map_prod,
     Finset.prod_eq_single τ]
-  · have : (multiplicativeGroupCocharacter τ).comp
-      (MultiplicativeGroup.groupLikeMulEquivBialgHom (multiplicativeGroupCharacter τ)).ofConv =
-        BialgHom.id L _ := by
-      apply BialgHom.coe_toAlgHom_injective
-      apply LaurentPolynomial.algHom_ext
-      simp
-    simp [← BialgHom.comp_assoc, this]
+  · simp [← BialgHom.comp_assoc, multiplicativeGroupCocharacter_comp_groupLikeMulEquivBialgHom]
   · intro ρ _ hρ
-    have : (multiplicativeGroupCocharacter τ).comp
-      (MultiplicativeGroup.groupLikeMulEquivBialgHom (multiplicativeGroupCharacter ρ)).ofConv =
-        (1 : WithConv (L[T;T⁻¹] →ₐc[L] L[T;T⁻¹])).ofConv := by
-      apply BialgHom.coe_toAlgHom_injective
-      apply LaurentPolynomial.algHom_ext
-      simp [hρ.symm]
-    rw [BialgHom.convPostcomp_apply, ofConv_toConv, ← BialgHom.comp_assoc, this]
+    rw [BialgHom.convPostcomp_apply, ofConv_toConv, ← BialgHom.comp_assoc,
+      multiplicativeGroupCocharacter_comp_groupLikeMulEquivBialgHom, ite_eq_right hρ.symm]
     simpa using map_one (BialgHom.convPrecomp L[T;T⁻¹] (μ ρ))
   · simp
 

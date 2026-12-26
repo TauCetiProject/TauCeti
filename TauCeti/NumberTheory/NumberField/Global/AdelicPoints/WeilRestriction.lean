@@ -40,6 +40,8 @@ compatibly with the place projections from the finite, infinite, and full adele 
   `G = 𝔾ₘ`, the topological group isomorphism `(Res_{E/F} 𝔾ₘ)(𝔸_F) ≃ₜ* IdeleGroup (𝓞 E) E`, and
   `TauCeti.Algebra.WeilRestriction.multiplicativeGroupFiniteAdelicPointsContinuousMulEquiv`, its
   counterpart for finite adeles.
+* `TauCeti.Algebra.WeilRestriction.finiteIdelePointsHom`: the continuous homomorphism from the
+  finite ideles of `E` to `G(𝔸_F^f)` induced by a homomorphism `Res_{E/F} 𝔾ₘ → G`.
 
 ## Main results
 
@@ -55,6 +57,8 @@ compatibly with the place projections from the finite, infinite, and full adele 
 * `TauCeti.Algebra.WeilRestriction.localPointsContinuousMulEquiv_finiteLocalProjection`
   and `infiniteLocalPointsContinuousMulEquiv_infiniteLocalProjection`: compatibility of the
   adelic comparisons with projections to completions at single places.
+* `TauCeti.Algebra.WeilRestriction.finiteIdelePointsHom_algebraMap`: `finiteIdelePointsHom` sends
+  principal finite ideles to rational points.
 
 ## References
 
@@ -628,6 +632,46 @@ theorem multiplicativeGroupFiniteAdelicPointsContinuousMulEquiv_finiteDiagonal
     finiteAdelicPointsContinuousMulEquiv_finiteDiagonal, AdelicPoints.finiteDiagonal_def,
     MultiplicativeGroup.pointsContinuousMulEquiv_apply, MultiplicativeGroup.pointsMulEquiv_mapValue]
   exact Units.ext (by simp)
+
+section FiniteIdelePointsHom
+
+variable {F E}
+variable {H : Type*} [CommRing H] [Bialgebra F H]
+
+/-- **A homomorphism out of `Res_{E/F} 𝔾ₘ` on finite ideles.** A homomorphism
+`f : Res_{E/F} 𝔾ₘ → G` over `F`, given on coordinate algebras, induces a continuous homomorphism
+from the finite ideles of `E` to the finite adelic points of `G`. -/
+def finiteIdelePointsHom (f : H →ₐc[F] WeilRestriction F E E[T;T⁻¹]) :
+    (FiniteAdeleRing (𝓞 E) E)ˣ →ₜ* AdelicPoints.FiniteAdelicPoints (𝓞 F) F H where
+  toMonoidHom := (BialgHom.mapDomain f).comp
+    (multiplicativeGroupFiniteAdelicPointsContinuousMulEquiv F E).symm.toMonoidHom
+  continuous_toFun := (BialgHom.continuous_mapDomain _).comp
+    (multiplicativeGroupFiniteAdelicPointsContinuousMulEquiv F E).symm.continuous
+
+/-- The value of `finiteIdelePointsHom f` at `a` is the value of `f` at the finite adelic point of
+`Res_{E/F} 𝔾ₘ` corresponding to `a`. -/
+theorem finiteIdelePointsHom_apply (f : H →ₐc[F] WeilRestriction F E E[T;T⁻¹])
+    (a : (FiniteAdeleRing (𝓞 E) E)ˣ) :
+    finiteIdelePointsHom f a = BialgHom.mapDomain f
+      ((multiplicativeGroupFiniteAdelicPointsContinuousMulEquiv F E).symm a) :=
+  (rfl)
+
+/-- **Principal finite ideles go to rational points.** For `b ∈ Eˣ`, `finiteIdelePointsHom f` sends
+the principal finite idele of `b` to the diagonal image of the rational point `unitsPointsHom f b`.
+-/
+@[simp]
+theorem finiteIdelePointsHom_algebraMap (f : H →ₐc[F] WeilRestriction F E E[T;T⁻¹]) (b : Eˣ) :
+    finiteIdelePointsHom f
+        (Units.map (algebraMap E (FiniteAdeleRing (𝓞 E) E) : E →* FiniteAdeleRing (𝓞 E) E) b) =
+      AdelicPoints.finiteDiagonal (𝓞 F) F H (unitsPointsHom f b) := by
+  rw [finiteIdelePointsHom_apply, unitsPointsHom_apply, AdelicPoints.finiteDiagonal_def,
+    ← BialgHom.mapDomain_mapValue_apply, ← AdelicPoints.finiteDiagonal_def]
+  congr 1
+  rw [ContinuousMulEquiv.symm_apply_eq,
+    multiplicativeGroupFiniteAdelicPointsContinuousMulEquiv_finiteDiagonal]
+  simp
+
+end FiniteIdelePointsHom
 
 variable {F E} in
 /-- The idele attached to an `𝔸_F`-point of `Res_{E/F} 𝔾ₘ` has underlying adele obtained by

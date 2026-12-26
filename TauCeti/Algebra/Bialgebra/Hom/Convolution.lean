@@ -7,7 +7,8 @@ module
 
 public import Mathlib.RingTheory.Bialgebra.Convolution
 public import Mathlib.RingTheory.Bialgebra.TensorProduct
-import TauCeti.Algebra.Coalgebra.Convolution.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
+import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 
 /-!
 # Composition and the convolution product of bialgebra morphisms
@@ -57,10 +58,10 @@ monoids. -/
 def convPostcomp (g : A →ₐc[R] B) : WithConv (C →ₐc[R] A) →* WithConv (C →ₐc[R] B) where
   toFun f := toConv (g.comp f.ofConv)
   map_one' := by ext; simpa using AlgHomClass.commutes g _
-  map_mul' f₁ f₂ := convToAlgHom_injective <| WithConv.ofConv_injective <| by
-    rw [map_mul, convToAlgHom_apply, ofConv_toConv, ofConv_toConv, comp_toAlgHom,
-      ← ofConv_toConv (f₁ * f₂).ofConv.toAlgHom, toAlgHom_convMul, AlgHom.comp_convMul_distrib]
-    simp [comp_toAlgHom]
+  map_mul' f₁ f₂ := convToAlgHom_injective <| by
+    have h (f : WithConv (C →ₐc[R] A)) : convToAlgHom R B C (toConv (g.comp f.ofConv)) =
+        (AlgHom.mapValue g.toAlgHom).comp (convToAlgHom R A C) f := by simp [comp_toAlgHom]
+    rw [map_mul, h, h, h, map_mul]
 
 @[simp]
 theorem convPostcomp_apply (g : A →ₐc[R] B) (f : WithConv (C →ₐc[R] A)) :
@@ -72,16 +73,10 @@ monoids. -/
 def convPrecomp (g : D →ₐc[R] C) : WithConv (C →ₐc[R] A) →* WithConv (D →ₐc[R] A) where
   toFun f := toConv (f.ofConv.comp g)
   map_one' := by ext; simp
-  map_mul' f₁ f₂ := by
-    have h (f : WithConv (C →ₐc[R] A)) : (f.ofConv.comp g).toAlgHom.toLinearMap =
-        f.ofConv.toAlgHom.toLinearMap.comp g.toCoalgHom.toLinearMap := by ext; simp
-    refine convToAlgHom_injective <| WithConv.ofConv_injective <|
-      AlgHom.toLinearMap_injective <| WithConv.toConv_injective ?_
-    rw [map_mul, AlgHom.toLinearMap_convMul]
-    simp only [convToAlgHom_apply, ofConv_toConv, h]
-    rw [← ofConv_toConv (f₁ * f₂).ofConv.toAlgHom, toAlgHom_convMul,
-      ← ofConv_toConv (AlgHom.toLinearMap _), AlgHom.toLinearMap_convMul,
-      LinearMap.convMul_comp_coalgHom_distrib]
+  map_mul' f₁ f₂ := convToAlgHom_injective <| by
+    have h (f : WithConv (C →ₐc[R] A)) : convToAlgHom R A D (toConv (f.ofConv.comp g)) =
+        (mapDomain g).comp (convToAlgHom R A C) f := by simp [comp_toAlgHom]
+    rw [map_mul, h, h, h, map_mul]
 
 @[simp]
 theorem convPrecomp_apply (g : D →ₐc[R] C) (f : WithConv (C →ₐc[R] A)) :
@@ -95,17 +90,12 @@ noncomputable def convBaseChange (S : Type*) [CommSemiring S] [Algebra R S] :
   map_one' := convToAlgHom_injective <| WithConv.ofConv_injective <|
     Algebra.TensorProduct.ext_ring <| AlgHom.ext fun c ↦ by
       simp [Algebra.algebraMap_eq_smul_one, Algebra.TensorProduct.one_def]
-  map_mul' f g := by
-    have h (f : WithConv (C →ₐc[R] A)) :
-        (Bialgebra.TensorProduct.map (BialgHom.id S S) f.ofConv).toAlgHom.toLinearMap =
-          f.ofConv.toAlgHom.toLinearMap.baseChange S := by ext; simp
-    refine convToAlgHom_injective <| WithConv.ofConv_injective <|
-      AlgHom.toLinearMap_injective <| WithConv.toConv_injective ?_
-    rw [map_mul, AlgHom.toLinearMap_convMul]
-    simp only [convToAlgHom_apply, ofConv_toConv, h]
-    rw [← ofConv_toConv (f * g).ofConv.toAlgHom, toAlgHom_convMul,
-      ← ofConv_toConv (AlgHom.toLinearMap _), AlgHom.toLinearMap_convMul,
-      LinearMap.toConv_baseChange_convMul]
+  map_mul' f₁ f₂ := convToAlgHom_injective <| by
+    have h (f : WithConv (C →ₐc[R] A)) : convToAlgHom S (S ⊗[R] A) (S ⊗[R] C)
+        (toConv (Bialgebra.TensorProduct.map (BialgHom.id S S) f.ofConv)) =
+          (TauCeti.AlgHom.pointsLTensor S).comp (convToAlgHom R A C) f := by
+      ext; simp
+    rw [map_mul, h, h, h, map_mul]
 
 @[simp]
 theorem convBaseChange_apply (S : Type*) [CommSemiring S] [Algebra R S]

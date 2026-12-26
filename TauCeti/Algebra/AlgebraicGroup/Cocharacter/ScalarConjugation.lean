@@ -10,7 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Points
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Conjugation
 import TauCeti.Algebra.Algebra.Tower
-import TauCeti.Algebra.Coalgebra.Convolution.BaseChange
 import TauCeti.Algebra.MonoidAlgebra.MapDomain
 import TauCeti.Algebra.Polynomial.Laurent.Coeff
 
@@ -101,11 +100,10 @@ theorem mapValue_baseChangePointsMulEquiv_symm_genericPoint (σ : S ≃ₐ[R] S)
 theorem scalarConjCocharacter_convOne (σ : S ≃ₐ[R] S) :
     (1 : WithConv (S ⊗[R] H →ₐc[S] LaurentPolynomial S)).ofConv.scalarConjCocharacter σ =
       (1 : WithConv (S ⊗[R] H →ₐc[S] LaurentPolynomial S)).ofConv := by
-  refine coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun h ↦ ?_))
-  simp only [AlgHom.comp_apply, AlgHom.restrictScalars_apply,
-    Algebra.TensorProduct.includeRight_apply, coe_toAlgHom, scalarConjCocharacter_one_tmul,
-    convOne_apply]
-  simp [Algebra.smul_def, -LaurentPolynomial.single_eq_C_mul_T]
+  apply genericPoint_injective
+  apply (AlgHom.baseChangePointsMulEquiv (k := R)).symm.injective
+  rw [← mapValue_baseChangePointsMulEquiv_symm_genericPoint]
+  simp only [genericPoint_self, toAlgHom_convOne, map_one]
 
 /-- The action of `σ` on cocharacters commutes with taking powers. -/
 theorem scalarConjCocharacter_powCocharacter (σ : S ≃ₐ[R] S)
@@ -128,24 +126,13 @@ theorem scalarConjCocharacter_convMul [Coalgebra.IsCocomm R H] (σ : S ≃ₐ[R]
     (l * l').ofConv.scalarConjCocharacter σ =
       (toConv (l.ofConv.scalarConjCocharacter σ) *
         toConv (l'.ofConv.scalarConjCocharacter σ)).ofConv := by
-  have hmul (f g : WithConv (S ⊗[R] H →ₐc[S] LaurentPolynomial S)) (x : S ⊗[R] H) :
-      (f * g).ofConv x = (toConv f.ofConv.toLinearMap * toConv g.ofConv.toLinearMap) x :=
-    congr($(toLinearMap_convMul f g) x)
-  let G (m : S ⊗[R] H →ₐc[S] LaurentPolynomial S) : WithConv (H →ₗ[R] LaurentPolynomial S) :=
-    toConv (((m.scalarConjCocharacter σ).toLinearMap.restrictScalars R).comp
-      (TensorProduct.mk R S H 1))
-  have hG (m : S ⊗[R] H →ₐc[S] LaurentPolynomial S) (c : H) :
-      G m c = m.scalarConjCocharacter σ (1 ⊗ₜ c) := by simp [G]
-  refine coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun h ↦ ?_))
-  simp only [AlgHom.comp_apply, AlgHom.restrictScalars_apply,
-    Algebra.TensorProduct.includeRight_apply, coe_toAlgHom, scalarConjCocharacter_one_tmul, hmul]
-  -- both sides are the convolution over `H` of the restrictions of `σ l` and `σ l'`
-  trans (G l.ofConv * G l'.ofConv) h
-  · exact LinearMap.map_convMul_apply_one_tmul
-      (AddMonoidAlgebra.mapRingEquiv ℤ σ.toRingEquiv : LaurentPolynomial S →+* LaurentPolynomial S)
-      _ _ _ _ (fun c ↦ by simp [hG]) (fun c ↦ by simp [hG]) h
-  · exact (LinearMap.map_convMul_apply_one_tmul (RingHom.id _) _ _ _ _
-      (fun c ↦ by simp [hG]) (fun c ↦ by simp [hG]) h).symm
+  have h (m m' : WithConv (S ⊗[R] H →ₐc[S] LaurentPolynomial S)) :
+      genericPoint S (m * m').ofConv = genericPoint S m.ofConv * genericPoint S m'.ofConv := by
+    simp only [genericPoint_self, toAlgHom_convMul]
+  apply genericPoint_injective
+  apply (AlgHom.baseChangePointsMulEquiv (k := R)).symm.injective
+  rw [← mapValue_baseChangePointsMulEquiv_symm_genericPoint, h, h]
+  simp only [map_mul, mapValue_baseChangePointsMulEquiv_symm_genericPoint]
 
 /-- If a cocharacter `l` is fixed by the stabilizer of a point `x`, its conjugate `σ l` depends only
 on `σ • x`. -/

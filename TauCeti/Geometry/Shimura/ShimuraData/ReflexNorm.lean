@@ -32,7 +32,7 @@ special points of a Shimura variety is stated in terms of this homomorphism.
 ## Main definitions
 
 * `TauCeti.Shimura.reflexNorm`: the reflex norm of `(T, h)`, given on coordinate algebras.
-* `TauCeti.Shimura.reflexNormRational`: the reflex norm `Eˣ → T(ℚ)`.
+* `TauCeti.Shimura.rationalReflexNorm`: the reflex norm `Eˣ → T(ℚ)`.
 * `TauCeti.Shimura.finiteIdelicReflexNorm`: the reflex norm on finite ideles.
 * `TauCeti.Shimura.PureDatum.SpecialPair.reflexNorm`: the reflex norm of a special pair.
 
@@ -76,12 +76,12 @@ and a homomorphism `h` from the Deligne torus to `T_ℝ`, where `E` is the refle
 by its map of coordinate algebras. -/
 def reflexNorm : T.obj.obj →ₐc[ℚ] WeilRestriction ℚ E (E)[T;T⁻¹] :=
   cocharacterNorm (E).val μ
-    (PureDatum.scalarConjCocharacter_hom_cocharacter_ofTorus_of_smul_val_eq T h)
+    (PureDatum.scalarConjCocharacter_hom_cocharacter_ofTorus_eq_self_of_smul_val_eq T h)
 
 /-- The reflex norm is the norm of the cocharacter `μ_h` from the reflex field. -/
 theorem reflexNorm_eq_cocharacterNorm :
     reflexNorm T h = cocharacterNorm (H := T.obj.obj) (E).val μ
-      (PureDatum.scalarConjCocharacter_hom_cocharacter_ofTorus_of_smul_val_eq T h) := (rfl)
+      (PureDatum.scalarConjCocharacter_hom_cocharacter_ofTorus_eq_self_of_smul_val_eq T h) := (rfl)
 
 /-- The reflex norm restricts to `μ_h` along the cocharacter of `Res_{E/ℚ} 𝔾ₘ` over `ℂ` attached to
 the inclusion `E ⊆ ℂ`. -/
@@ -136,34 +136,30 @@ theorem reflexNorm_eq_one
 /-! ### Rational points and finite ideles -/
 
 /-- The reflex norm on rational points, `Eˣ → T(ℚ)`. -/
-def reflexNormRational : (E)ˣ →* WithConv (T.obj.obj →ₐ[ℚ] ℚ) :=
-  (BialgHom.mapDomain (reflexNorm T h)).comp
-    ((basePointsMulEquiv ℚ E (E)[T;T⁻¹]).trans MultiplicativeGroup.pointsMulEquiv).symm.toMonoidHom
+def rationalReflexNorm : (E)ˣ →* WithConv (T.obj.obj →ₐ[ℚ] ℚ) :=
+  unitsPointsHom (reflexNorm T h)
 
 /-- **The reflex norm on finite ideles**, a continuous homomorphism from the finite ideles of the
 reflex field `E` to `T(𝔸_f)`. -/
 def finiteIdelicReflexNorm :
-    (FiniteAdeleRing (𝓞 E) E)ˣ →ₜ* AdelicPoints.FiniteAdelicPoints (𝓞 ℚ) ℚ T.obj.obj where
-  toMonoidHom := (BialgHom.mapDomain (reflexNorm T h)).comp
-    (multiplicativeGroupFiniteAdelicPointsContinuousMulEquiv ℚ E).symm.toMonoidHom
-  continuous_toFun := (BialgHom.continuous_mapDomain _).comp
-    (multiplicativeGroupFiniteAdelicPointsContinuousMulEquiv ℚ E).symm.continuous
+    (FiniteAdeleRing (𝓞 E) E)ˣ →ₜ* AdelicPoints.FiniteAdelicPoints (𝓞 ℚ) ℚ T.obj.obj :=
+  finiteIdelePointsHom (reflexNorm T h)
 
 variable {T h}
 
 /-- On rational points, the reflex norm evaluates `reflexNorm` at the point of `Res_{E/ℚ} 𝔾ₘ`
 classifying `b`. -/
-theorem reflexNormRational_apply (b : (E)ˣ) :
-    reflexNormRational T h b = BialgHom.mapDomain (reflexNorm T h)
+theorem rationalReflexNorm_apply (b : (E)ˣ) :
+    rationalReflexNorm T h b = BialgHom.mapDomain (reflexNorm T h)
       ((basePointsMulEquiv ℚ E (E)[T;T⁻¹]).symm (MultiplicativeGroup.pointsMulEquiv.symm b)) :=
-  (rfl)
+  unitsPointsHom_apply ..
 
 /-- On finite ideles, the reflex norm evaluates `reflexNorm` at the finite adelic point of
 `Res_{E/ℚ} 𝔾ₘ` corresponding to `a`. -/
 theorem finiteIdelicReflexNorm_apply (a : (FiniteAdeleRing (𝓞 E) E)ˣ) :
     finiteIdelicReflexNorm T h a = BialgHom.mapDomain (reflexNorm T h)
       ((multiplicativeGroupFiniteAdelicPointsContinuousMulEquiv ℚ E).symm a) :=
-  (rfl)
+  finiteIdelePointsHom_apply ..
 
 /-- **The reflex norm of a principal finite idele is rational.** For `b ∈ Eˣ`, the reflex norm of
 the principal finite idele of `b` is the diagonal image of the rational point `r_h(b) ∈ T(ℚ)`. -/
@@ -171,13 +167,8 @@ the principal finite idele of `b` is the diagonal image of the rational point `r
 theorem finiteIdelicReflexNorm_algebraMap (b : (E)ˣ) :
     finiteIdelicReflexNorm T h
         (Units.map (algebraMap E (FiniteAdeleRing (𝓞 E) E) : E →* FiniteAdeleRing (𝓞 E) E) b) =
-      AdelicPoints.finiteDiagonal (𝓞 ℚ) ℚ T.obj.obj (reflexNormRational T h b) := by
-  rw [finiteIdelicReflexNorm_apply, reflexNormRational_apply, AdelicPoints.finiteDiagonal_def,
-    ← BialgHom.mapDomain_mapValue_apply, ← AdelicPoints.finiteDiagonal_def]
-  congr 1
-  rw [ContinuousMulEquiv.symm_apply_eq,
-    multiplicativeGroupFiniteAdelicPointsContinuousMulEquiv_finiteDiagonal]
-  simp
+      AdelicPoints.finiteDiagonal (𝓞 ℚ) ℚ T.obj.obj (rationalReflexNorm T h b) :=
+  finiteIdelePointsHom_algebraMap ..
 
 /-- **The reflex norm of a special pair** `(T, h)` of a pure Shimura datum. -/
 abbrev PureDatum.SpecialPair.reflexNorm {D : PureDatum} (P : D.SpecialPair) :

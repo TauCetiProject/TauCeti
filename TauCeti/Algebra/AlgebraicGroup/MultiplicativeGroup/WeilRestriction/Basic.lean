@@ -42,6 +42,8 @@ these two properties is proved in this file.
   to a unit classifies evaluation at that unit.
 * `TauCeti.Algebra.WeilRestriction.multiplicativeGroupPoints_naturality`: the isomorphism is
   natural in `T`.
+* `TauCeti.Algebra.WeilRestriction.unitsPointsHom`: the homomorphism `Bˣ → G(A)` induced on rational
+  points by a homomorphism `Res_{B/A} 𝔾ₘ → G`.
 * `TauCeti.Algebra.WeilRestriction.isGroupLikeElem_multiplicativeGroupPoints_toConv`: the unit of
   `B ⊗[A] U` classifying a bialgebra map `WeilRestriction A B B[T;T⁻¹] →ₐc[A] U` is group-like
   over `B`.
@@ -122,6 +124,26 @@ theorem multiplicativeGroupPoints_basePointsMulEquiv_symm (b : Bˣ) :
     MultiplicativeGroup.pointsMulEquiv_mapValue, MulEquiv.apply_symm_apply]
   ext
   simp
+
+section UnitsPointsHom
+
+variable {H : Type*} [Semiring H] [Bialgebra A H]
+
+/-- **A homomorphism out of `Res_{B/A} 𝔾ₘ` on rational points.** A homomorphism
+`f : Res_{B/A} 𝔾ₘ → Spec H` over `A` induces a homomorphism `Bˣ → (Spec H)(A)`. -/
+noncomputable def unitsPointsHom (f : H →ₐc[A] WeilRestriction A B B[T;T⁻¹]) :
+    Bˣ →* WithConv (H →ₐ[A] A) :=
+  (BialgHom.mapDomain f).comp
+    ((basePointsMulEquiv A B B[T;T⁻¹]).trans MultiplicativeGroup.pointsMulEquiv).symm.toMonoidHom
+
+/-- The value of `unitsPointsHom f` at `b` is the value of `f` at the point of `Res_{B/A} 𝔾ₘ` that
+classifies `b`. -/
+theorem unitsPointsHom_apply (f : H →ₐc[A] WeilRestriction A B B[T;T⁻¹]) (b : Bˣ) :
+    unitsPointsHom f b = BialgHom.mapDomain f
+      ((basePointsMulEquiv A B B[T;T⁻¹]).symm (MultiplicativeGroup.pointsMulEquiv.symm b)) :=
+  (rfl)
+
+end UnitsPointsHom
 
 variable (A B) in
 /-- **The coordinates of the universal point.** The universal point of `Res_{B/A} 𝔾ₘ`, a unit of
