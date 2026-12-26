@@ -24,7 +24,7 @@ symmetric relation `Relation.SymmGen (· ≤ ·)`.
 
 ## Main results
 
-* `TauCeti.card_linearExtension_eq_of_symmGen_iff`: two finite partial orders with the same
+* `TauCeti.card_subtype_monotone_eq_of_symmGen_iff`: two finite partial orders with the same
   comparability graph have equally many linear extensions.
 
 ## References
@@ -41,7 +41,7 @@ namespace TauCeti
 /-- **The number of linear extensions is a comparability invariant**: two finite partial orders
 with the same comparability graph, up to a bijection of their elements, have equally many linear
 extensions. -/
-theorem card_linearExtension_eq_of_symmGen_iff {P Q : Type*} [PartialOrder P] [Fintype P]
+theorem card_subtype_monotone_eq_of_symmGen_iff {P Q : Type*} [PartialOrder P] [Fintype P]
     [PartialOrder Q] [Fintype Q] (σ : P ≃ Q)
     (hσ : ∀ x y, Relation.SymmGen (· ≤ ·) (σ x) (σ y) ↔ Relation.SymmGen (· ≤ ·) x y) :
     Nat.card {e : P ≃ Fin (Fintype.card P) // Monotone e} =

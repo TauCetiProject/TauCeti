@@ -78,9 +78,11 @@ theorem comp_mem_chainPolytope_iff {Q : Type*} [LE P] [LE Q] (σ : P ≃ Q)
     {g : Q → ℝ} : g ∘ σ ∈ chainPolytope P ↔ g ∈ chainPolytope Q := by
   simp only [mem_chainPolytope, Function.comp_apply, σ.forall_congr_left, σ.apply_symm_apply]
   refine and_congr_right fun _ ↦ (Equiv.finsetCongr σ).forall_congr fun {s} ↦ imp_congr ?_ ?_
-  · rw [Equiv.finsetCongr_apply, Finset.coe_map]
-    exact (σ.injective.injOn.pairwise_image.trans <| forall₂_congr fun x _ ↦
-      forall₂_congr fun y _ ↦ forall_congr' fun _ ↦ hσ x y).symm
+  · have hσ' (x y : P) : σ x ≤ σ y ∨ σ y ≤ σ x ↔ x ≤ y ∨ y ≤ x := by
+      simpa only [Relation.SymmGen] using hσ x y
+    rw [Equiv.finsetCongr_apply, Finset.coe_map, Equiv.coe_toEmbedding, IsChain, IsChain,
+      σ.injective.injOn.pairwise_image]
+    simp only [Function.onFun, hσ']
   · simp
 
 end TauCeti
