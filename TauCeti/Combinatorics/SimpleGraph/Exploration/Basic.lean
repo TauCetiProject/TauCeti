@@ -44,6 +44,8 @@ vertex would be an extra edge of its component.
 
 * `SimpleGraph.card_processed_explorationState`: up to the final step, `k` vertices are processed
   after `k` steps.
+* `SimpleGraph.mem_processed_union_waiting_explorationState_of_adj`: the neighbours of a processed
+  vertex are processed or waiting.
 * `SimpleGraph.existsUnique_current_explorationState_eq_singleton`: every vertex is current at
   exactly one step.
 * `SimpleGraph.explorationState_of_le`: the exploration is constant after `Fintype.card V`
@@ -362,6 +364,18 @@ theorem monotone_processed_union_waiting_explorationState :
   · by_cases hc : v ∈ (G.explorationState k).current
     · exact Or.inl (Or.inr hc)
     · exact Or.inr (Or.inl ⟨hv, hc⟩)
+
+/-- The neighbours of a processed vertex have been discovered: they are processed or waiting. -/
+theorem mem_processed_union_waiting_explorationState_of_adj {k : ℕ} {u v : V}
+    (hu : u ∈ (G.explorationState k).processed) (huv : G.Adj u v) :
+    v ∈ (G.explorationState k).processed ∪ (G.explorationState k).waiting := by
+  obtain ⟨i, hi, hui⟩ := G.mem_processed_explorationState_iff.1 hu
+  refine G.monotone_processed_union_waiting_explorationState (Nat.succ_le_of_lt hi) ?_
+  simp only [Nat.succ_eq_add_one, explorationState_succ, ExplorationState.step_processed,
+    ExplorationState.step_waiting, mem_union, mem_sdiff]
+  by_cases hd : v ∈ (G.explorationState i).unseen
+  · exact Or.inr (Or.inr (ExplorationState.mem_discoveries.2 ⟨hd, u, hui, huv⟩))
+  · grind [ExplorationState.mem_unseen]
 
 /-- The current vertex is not yet processed. -/
 theorem disjoint_current_processed_explorationState (k : ℕ) :
