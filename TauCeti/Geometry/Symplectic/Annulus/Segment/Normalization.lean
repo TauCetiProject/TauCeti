@@ -108,9 +108,8 @@ private structure IsSegmentStripMap (δ : ℝ) (f : ℝ × ℝ → ℝ × ℝ) :
   collar : ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, p.2 ≤ δ ∨ 1 - δ ≤ p.2 → f p = p
 
 private theorem IsSegmentStripMap.comp {δ : ℝ} {f g : ℝ × ℝ → ℝ × ℝ} (hf : IsSegmentStripMap δ f)
-    (hg : IsSegmentStripMap δ g) (hfd : Differentiable ℝ f) (hgd : Differentiable ℝ g) :
-    IsSegmentStripMap δ (f ∘ g) where
-  toIsStripImmersion := hf.toIsStripImmersion.comp hg.toIsStripImmersion hfd hgd
+    (hg : IsSegmentStripMap δ g) : IsSegmentStripMap δ (f ∘ g) where
+  toIsStripImmersion := hf.toIsStripImmersion.comp hg.toIsStripImmersion
   mk_seg y hy := by simp only [comp_apply, hg.mk_seg y hy, hf.mk_seg y hy]
   collar p hp hp' := by simp only [comp_apply, hg.collar p hp hp', hf.collar p hp hp']
 
@@ -221,14 +220,12 @@ theorem exists_isotopy_eq_self_near_strip_segments_of_eq_self_on_collars {n : �
         ∀ p : ℝ × ℝ, η ≤ |p.1 - round p.1| → H t p = h p) ∧
       ∀ p ∈ (univ ×ˢ Icc 0 1 : Set (ℝ × ℝ)), |p.1 - round p.1| ≤ δ' → H 1 p = p := by
   have hn1 : (1 : WithTop ℕ∞) ≤ n := by exact_mod_cast hn
-  have hn0 : (n : WithTop ℕ∞) ≠ 0 := (zero_lt_one.trans_le hn1).ne'
-  have hhd : Differentiable ℝ h := hh.differentiable (by simp)
   have hh' : ContDiff ℝ n h := hh.of_le le_self_add
   have hhs : IsSegmentStripMap δ h := ⟨⟨hper, hmaps, hinj, hinv⟩, hseg, hcollar⟩
   -- First remove the jet of `h` along the segment, then straighten `h ∘ K_1` near the segments.
   obtain ⟨K, hKc, hK0, hK, hjet⟩ := exists_isSegmentStripMap_jetCorrection hn hh hδ hhs hη
   have hG (s : ℝ) (hs : s ∈ Icc (0 : ℝ) 1) : IsSegmentStripMap δ (h ∘ K s) :=
-    hhs.comp (hK s hs).1 hhd ((hKc.uncurry_left s).differentiable hn0)
+    hhs.comp (hK s hs).1
   have hGc : ContDiff ℝ n fun q : ℝ × ℝ × ℝ ↦ (h ∘ K q.1) q.2 := hh'.comp hKc
   obtain ⟨ε, hε, hεη, hε8, hT⟩ := exists_pos_forall_isSegmentStripMap_stripSegmentStraightening
     ((hGc.uncurry_left (f := fun s ↦ h ∘ K s) 1).of_le hn1) (hG 1 ⟨zero_le_one, le_rfl⟩) hjet hη

@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Pi
 public import Mathlib.MeasureTheory.Integral.Prod
 public import TauCeti.MeasureTheory.Constructions.Pi
 import Mathlib.MeasureTheory.Integral.Marginal
+import TauCeti.Data.List.Rotate
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
@@ -46,6 +47,10 @@ summing these bounds controls the difference of the product integrals.
 
 * `TauCeti.lintegral_fintype_prod_eq_prod`: the product formula, for measurable factors.
 * `TauCeti.lintegral_fintype_prod_eq_prod₀`: the same for almost everywhere measurable factors.
+* `TauCeti.lintegral_pi_comp_equiv`: relabelling the coordinates along a bijection of the index
+  types preserves lower integrals.
+* `MeasureTheory.Measure.lintegral_pi_ofFn_rotate`: for a product of `n` copies of a measure,
+  rotating the word of the coordinates preserves lower integrals.
 * `TauCeti.lintegral_eval_removeNth`: singling out one coordinate of a `Fin (n + 1)`-indexed
   product measure.
 * `TauCeti.sum_lintegral_eval_removeNth`: the leave-one-out identity, singling out each of
@@ -355,17 +360,34 @@ theorem sum_lintegral_eval_removeNth {β : Type*} [MeasurableSpace β] (μ : Mea
       (n + 1) * ∫⁻ z, f z ∂μ.prod (Measure.pi fun _ : Fin n ↦ μ) := by
   simp [lintegral_eval_removeNth (fun _ : Fin (n + 1) ↦ μ) _ f]
 
-/-- Reindex a product integrand along an equivalence of finite index types. -/
+/-- Relabelling the coordinates of a finite product measure along a bijection `e` of index types
+does not change lower integrals. The factors and the function are arbitrary. -/
+theorem lintegral_pi_comp_equiv {ι κ : Type*} [Fintype ι] [Fintype κ] {α : κ → Type*}
+    [∀ k, MeasurableSpace (α k)] (μ : ∀ k, Measure (α k)) (e : ι ≃ κ)
+    (f : (∀ i, α (e i)) → ℝ≥0∞) :
+    ∫⁻ x, f (fun i ↦ x (e i)) ∂Measure.pi μ = ∫⁻ x, f x ∂Measure.pi fun i ↦ μ (e i) :=
+  (measurePreserving_pi_comp_equiv μ e).lintegral_comp_emb
+    (MeasurableEquiv.piCongrLeft α e).symm.measurableEmbedding f
+
+/-- Rotating the word `x 0, …, x (n - 1)` of the coordinates of a product of `n` copies of a measure
+does not change the lower integral of a function of this word. The measure and the function are
+arbitrary. -/
+theorem _root_.MeasureTheory.Measure.lintegral_pi_ofFn_rotate {β : Type*} [MeasurableSpace β]
+    (μ : Measure β) (n i : ℕ) (f : List β → ℝ≥0∞) :
+    ∫⁻ x, f ((List.ofFn x).rotate i) ∂Measure.pi (fun _ : Fin n ↦ μ) =
+      ∫⁻ x, f (List.ofFn x) ∂Measure.pi fun _ : Fin n ↦ μ := by
+  simp only [← List.ofFn_comp_finRotate_pow]
+  exact lintegral_pi_comp_equiv (fun _ ↦ μ) (finRotate n ^ i) fun x ↦ f (List.ofFn x)
+
+/-- Reindex a product integrand along an equivalence of finite index types. The factors of the
+measure and of the integrand are arbitrary. -/
 theorem lintegral_pi_prod_reindex {ι κ : Type*} [Fintype ι] [Fintype κ]
-    {α : ι → Type*} {mα : ∀ i, MeasurableSpace (α i)} (μ : ∀ i, Measure (α i))
-    [∀ i, SigmaFinite (μ i)] (e : κ ≃ ι) {f : ∀ i, α i → ℝ≥0∞} :
+    {α : ι → Type*} [∀ i, MeasurableSpace (α i)] (μ : ∀ i, Measure (α i))
+    (e : κ ≃ ι) {f : ∀ i, α i → ℝ≥0∞} :
     ∫⁻ y, ∏ j, f (e j) (y j) ∂Measure.pi (fun j => μ (e j)) =
-      ∫⁻ x, ∏ i, f i (x i) ∂Measure.pi μ := by
-  rw [(measurePreserving_piCongrLeft μ e).lintegral_map_equiv _
-    (MeasurableEquiv.piCongrLeft α e)]
-  refine lintegral_congr fun y => ?_
-  rw [← e.prod_comp fun i => f i (MeasurableEquiv.piCongrLeft α e y i)]
-  exact Finset.prod_congr rfl fun j _ => by simp [MeasurableEquiv.piCongrLeft_apply_apply]
+      ∫⁻ x, ∏ i, f i (x i) ∂Measure.pi μ :=
+  (lintegral_pi_comp_equiv μ e fun y ↦ ∏ j, f (e j) (y j)).symm.trans <|
+    lintegral_congr fun x ↦ e.prod_comp fun i ↦ f i (x i)
 
 /-- The product formula for a `Fin n`-indexed product measure, by induction on `n`. -/
 private theorem lintegral_fin_nat_prod_eq_prod {n : ℕ} {α : Fin n → Type*}

@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.NumberTheory.Cyclotomic.CyclotomicCharacter
 public import TauCeti.NumberTheory.Padics.Complex.GaloisAction
 public import TauCeti.RepresentationTheory.Continuous.BanachRep.Basic
+public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Surjectivity
@@ -57,6 +58,10 @@ then `x = 0`.
 
 * `TauCeti.padicAlgClContinuousCyclotomicCharacter`: the continuous cyclotomic character on
   the native Galois group `Gal(PadicAlgCl p / K)`.
+* `TauCeti.GaloisRep.cyclotomicCharacterComp`: the cyclotomic character `χ ∘ j` of a group `Γ`
+  with a homomorphism `j` to `Gal(PadicAlgCl p / ℚ_[p])`.
+* `TauCeti.GaloisRep.cyclotomicRep`: `O(1)`, the action of such a `Γ` on a `ℤ_[p]`-algebra `O` by
+  the cyclotomic character.
 * `TauCeti.padicComplexTateTwistContinuousRep`: the twist on the fixed carrier `ℂ_p`.
 * `TauCeti.padicComplexTateTwist`: the associated bundled Banach representation.
 * `PadicComplex.twist i σ`: the scalar `χ(σ) ^ i ∈ ℂ_p` by which `σ` is twisted in `ℂ_p(i)`.
@@ -613,6 +618,39 @@ theorem padicAlgClContinuousCyclotomicCharacter_apply
   simp [padicAlgClContinuousCyclotomicCharacter]
 
 end CyclotomicCharacter
+
+namespace GaloisRep
+
+variable {p : ℕ} [Fact p.Prime] {O : Type*} [CommRing O] [Algebra ℤ_[p] O] {Γ : Type*} [Group Γ]
+
+/-- The cyclotomic character `χ ∘ j` of `Γ`. -/
+noncomputable def cyclotomicCharacterComp (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) :
+    Γ →* ℤ_[p]ˣ :=
+  (padicAlgClContinuousCyclotomicCharacter p ℚ_[p]).toMonoidHom.comp j
+
+/-- The cyclotomic character of `Γ` at `γ` is that of `j γ`. -/
+theorem cyclotomicCharacterComp_apply (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) (γ : Γ) :
+    cyclotomicCharacterComp j γ =
+      _root_.cyclotomicCharacter (PadicAlgCl p) p (j γ).toRingEquiv := by
+  rw [cyclotomicCharacterComp, MonoidHom.comp_apply]
+  -- the monoid hom underlying a continuous monoid hom has the same values
+  exact padicAlgClContinuousCyclotomicCharacter_apply (p := p) (K := ℚ_[p]) (j γ)
+
+variable (O) in
+/-- `O(1)`: the action of `Γ` on `O` by the cyclotomic character. -/
+noncomputable def cyclotomicRep (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) :
+    Representation O Γ O :=
+  Representation.ofLinearCharacter
+    ((Units.map (algebraMap ℤ_[p] O).toMonoidHom).comp (cyclotomicCharacterComp j))
+
+/-- `γ` acts on `O(1)` by multiplication by `χ(j γ)`. -/
+@[simp]
+theorem cyclotomicRep_apply (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) (γ : Γ) (x : O) :
+    GaloisRep.cyclotomicRep O j γ x = (cyclotomicCharacterComp j γ : ℤ_[p]) • x := by
+  rw [cyclotomicRep, Representation.ofLinearCharacter_apply, Algebra.smul_def, MonoidHom.comp_apply,
+    Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
+
+end GaloisRep
 
 variable (p : ℕ) [Fact p.Prime] (K : IntermediateField ℚ_[p] (PadicAlgCl p))
 
