@@ -18,6 +18,8 @@ composite of the functional and the defining derivation.
 
 public section
 
+open scoped TensorProduct
+
 namespace TauCeti.ModuleConnection
 
 variable {R A Ω M N : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
@@ -52,13 +54,56 @@ theorem contract_moduleConnection [IsScalarTower R A Ω] (φ : Ω →ₗ[A] A) :
   ext a
   simp [contract_apply]
 
+section Semilinear
+
+variable {S B Ω' Q : Type*} [CommSemiring S] [CommSemiring B] [Algebra S B] [AddCommMonoid Ω']
+  [Module B Ω'] [Module S Ω'] {d' : Derivation S B Ω'} {g : A →+* B} [AddCommMonoid Q] [Module B Q]
+  [Module S Q] [IsScalarTower S B Q] {c : ModuleConnection d M} {c' : ModuleConnection d' Q}
+  {φ : Ω →ₛₗ[g] Ω'} {f : M →ₛₗ[g] Q} {ψ : Ω →ₗ[A] A} {u : B}
+
+omit [Module R Ω] [Module S Ω'] [Module R M] [IsScalarTower R A M] [Module S Q]
+  [IsScalarTower S B Q] in
+private theorem tensorComponent_map_of_eq_mul {ψ' : Ω' →ₗ[B] B}
+    (hψ : ∀ ω, ψ' (φ ω) = u * g (ψ ω)) (f : M →ₛₗ[g] Q) (z : M ⊗[A] Ω) :
+    LinearMap.tensorComponent ψ' (TensorProduct.map f φ z) =
+      u • f (LinearMap.tensorComponent ψ z) := by
+  induction z using TensorProduct.inductionOn with
+  | tmul m ω => simp [hψ, mul_smul]
+  | add x y hx hy => simp only [map_add, hx, hy, smul_add]
+
+/-- Let `f : M → Q` be horizontal along `φ : Ω → Ω'`, and let the linear forms `ψ` on `Ω` and `ψ'`
+on `Ω'` satisfy `ψ' (φ ω) = u * g (ψ ω)`. Then the contracted connections satisfy
+`∇'_ψ' (f m) = u • f (∇_ψ m)`. For `ψ` and `ψ'` dual to `dt` this is the chain rule, with `u` the
+derivative of `g t`. -/
+theorem IsSemilinearHorizontal.contract (hf : c.IsSemilinearHorizontal c' φ f) {ψ' : Ω' →ₗ[B] B}
+    (hψ : ∀ ω, ψ' (φ ω) = u * g (ψ ω)) (m : M) :
+    c'.contract ψ' (f m) = u • f (c.contract ψ m) := by
+  rw [contract_apply, contract_apply, (isSemilinearHorizontal_iff c c' φ f).mp hf m,
+    tensorComponent_map_of_eq_mul hψ]
+
+/-- **Horizontality in rank one.** Let `ψ' : Ω' ≃ B` be an isomorphism, and let `ψ` be a linear form
+on `Ω` with `ψ' (φ ω) = u * g (ψ ω)`. Then `f : M → Q` is horizontal along `φ` if and only if the
+contracted connections satisfy `∇'_ψ' (f m) = u • f (∇_ψ m)`. -/
+theorem isSemilinearHorizontal_iff_contract (ψ' : Ω' ≃ₗ[B] B)
+    (hψ : ∀ ω, ψ' (φ ω) = u * g (ψ ω)) :
+    c.IsSemilinearHorizontal c' φ f ↔
+      ∀ m, c'.contract ψ'.toLinearMap (f m) = u • f (c.contract ψ m) := by
+  refine ⟨fun hf ↦ hf.contract hψ, fun h ↦ (isSemilinearHorizontal_iff c c' φ f).mpr fun m ↦ ?_⟩
+  have hinj : Function.Injective (LinearMap.tensorComponent (M := Q) ψ'.toLinearMap) := by
+    rw [LinearMap.tensorComponent_def, LinearMap.coe_comp]
+    exact (TensorProduct.rid B Q).injective.comp (ψ'.lTensor Q).injective
+  apply hinj
+  rw [← contract_apply, h, contract_apply, tensorComponent_map_of_eq_mul (ψ' := ψ'.toLinearMap) hψ]
+
+end Semilinear
+
 variable [AddCommMonoid N] [Module A N] [Module R N] [IsScalarTower R A N]
 
 /-- A horizontal linear map intertwines contraction by every functional. -/
 theorem IsHorizontal.contract {c : ModuleConnection d M} {c' : ModuleConnection d N}
     {f : M →ₗ[A] N} (hf : c.IsHorizontal c' f) (φ : Ω →ₗ[A] A) (m : M) :
     c'.contract φ (f m) = f (c.contract φ m) := by
-  rw [contract_apply, contract_apply, (isHorizontal_iff c c' f).mp hf m,
-    LinearMap.tensorComponent_rTensor]
+  simpa using ((isSemilinearHorizontal_id_iff c c' f).mpr hf).contract (ψ := φ) (ψ' := φ) (u := 1)
+    (by simp) m
 
 end TauCeti.ModuleConnection
