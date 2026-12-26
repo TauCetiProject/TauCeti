@@ -66,6 +66,8 @@ equal weights both nonzero maps and nonsplit extensions occur.
   root has weight `n`.
 * `TauCeti.le_weightPart_of_isPure`: the weight-`n` part contains every `F`-stable subspace on
   which `F` is pure of weight `n`.
+* `TauCeti.isPure_iff_forall_isPure_restrict`: purity is tested on a spanning family of stable
+  subspaces.
 * `TauCeti.isInternal_weightPart`: if every characteristic root is a Weil number, `V` is the
   internal direct sum of the weight parts of `F`.
 * `LinearMap.map_weightPart_le`: equivariant maps preserve weight parts.
@@ -393,6 +395,15 @@ theorem isPure_of_iSup_range_eq_top {ι : Type*} {V : ι → Type*} [∀ i, AddC
   refine iSup_le fun i ↦ ?_
   rw [LinearMap.range_eq_map, ← weightPart_eq_top_iff.2 (hF i)]
   exact (u i).map_weightPart_le (hu i)
+
+/-- An endomorphism is pure of weight `n` exactly when its restrictions to the members of a spanning
+family of stable subspaces are. The family may be infinite, and its sum need not be direct. -/
+theorem isPure_iff_forall_isPure_restrict {ι : Type*} {U : ι → Submodule K V}
+    (hU : ∀ i, U i ≤ (U i).comap F) (htop : ⨆ i, U i = ⊤) :
+    IsPure q n F ↔ ∀ i, IsPure q n (F.restrict (hU i)) :=
+  ⟨fun h i ↦ h.of_injective (U i).injective_subtype (LinearMap.ext fun _ ↦ rfl),
+    fun h ↦ isPure_of_iSup_range_eq_top h (fun i ↦ (U i).subtype)
+      (fun _ ↦ LinearMap.ext fun _ ↦ rfl) (by simpa using htop)⟩
 
 /-- There is no nonzero linear map intertwining an endomorphism pure of weight `n` with one pure
 of a different weight `m`. -/

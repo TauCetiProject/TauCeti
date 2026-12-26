@@ -82,6 +82,7 @@ the weight parts of `φ` to be such a grading.
   summands, by filtered maps.
 * `TauCeti.isGradedPure_biSup_le`: an endomorphism pure of weight `k` on each piece `Vₖ` of a
   grading is pure of weight `w` on the graded pieces of `a ↦ ⨆_{k ≤ w + a} Vₖ`.
+* `TauCeti.isGradedPure_biSup_le_iff`: for independent pieces `Vₖ` the converse holds too.
 * `TauCeti.isGradedPure_monodromyFiltration_of_iSup_eq_top`: purity on the graded pieces of the
   monodromy filtration from a decomposition by weights on which `N ^ j : V_{w + j} → V_{w - j}` is
   an isomorphism.
@@ -604,6 +605,26 @@ theorem isGradedPure_biSup_le (hφ : ∀ k, G k ≤ (G k).comap φ)
   simp only [ι, LinearMap.coe_comp, Function.comp_apply, Submodule.mkQ_apply,
     Submodule.Subquotient.map_mk, GradedPiece.map_mk, LinearMap.restrict_apply, LinearMap.id_coe,
     id_eq]
+
+/-- **Purity of the filtration of a grading, as an equivalence.** Let `φ` preserve every piece of an
+independent family `G : ℤ → Submodule K V`. Then `φ` is pure of weight `w` on the graded pieces of
+the filtration `a ↦ ⨆_{k ≤ w + a} G k` exactly when it is pure of weight `k` on `G k` for
+every `k`. -/
+theorem isGradedPure_biSup_le_iff (hG : iSupIndep G) (hφ : ∀ k, G k ≤ (G k).comap φ) :
+    IsGradedPure q w (fun a ↦ ⨆ k ≤ w + a, G k) φ ↔ ∀ k, IsPure q k (φ.restrict (hφ k)) := by
+  refine ⟨fun h k ↦ ?_, isGradedPure_biSup_le hφ⟩
+  obtain ⟨a, rfl⟩ : ∃ a, k = w + a := ⟨k - w, by ring⟩
+  -- The piece `G (w + a)` embeds into the graded piece of degree `a`, compatibly with `φ`.
+  have hmem : G (w + a) ≤ ⨆ k ≤ w + a, G k :=
+    le_iSup₂ (f := fun k (_ : k ≤ w + a) ↦ G k) (w + a) le_rfl
+  have hdisj : Disjoint (G (w + a)) (⨆ k ≤ w + (a - 1), G k) :=
+    hG.disjoint_biSup (y := Set.Iic (w + (a - 1))) (by simp)
+  refine (h.isPure a).of_injective (i := Submodule.mkQ _ ∘ₗ Submodule.inclusion hmem)
+    ((injective_iff_map_eq_zero _).2 fun x hx ↦ ?_) (LinearMap.ext fun x ↦ ?_)
+  · exact Subtype.ext (Submodule.disjoint_def.1 hdisj x x.property
+      ((Submodule.Subquotient.mk_eq_zero_iff (Submodule.inclusion hmem x)).1 hx))
+  · simp only [LinearMap.comp_apply, Submodule.mkQ_apply, GradedPiece.map_mk]
+    exact congrArg _ (Subtype.ext (by simp))
 
 /-- **Purity from a grading by weights.** Let `N` be an endomorphism and `(Vₖ)_{k ∈ ℤ}` subspaces
 spanning `V`, such that `N (Vₖ) ⊆ Vₖ₋₂` and, for every `j ≥ 0`, `N ^ j` maps `V_{w + j}`

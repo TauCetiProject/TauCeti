@@ -7,14 +7,15 @@ module
 
 public import Mathlib.FieldTheory.Minpoly.Field
 import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
+import Mathlib.Algebra.Ring.Action.ConjAct
 
 /-!
 # Minimal polynomials of pure elements, nilpotent translates, quadratics and non-zero-divisors
 
 This file collects reusable facts about minimal polynomials of elements with a power in the base
 ring, of elements differing from a base field element by a nilpotent, of quadratic elements, and
-of non-zero-divisors, and the fact that a minimal polynomial over a field has a non-root in the
-field.
+of non-zero-divisors, the fact that a minimal polynomial over a field has a non-root in the
+field, and the nilpotence of an element that a unit conjugates to a multiple of itself.
 
 ## Main results
 
@@ -34,6 +35,8 @@ field.
   base field, then the minimal polynomial of `x` is `(X - a) ^ n`.
 * `minpoly.exists_eval_ne_zero`: the minimal polynomial of an integral element of a domain over a
   field does not vanish at every point of the field.
+* `IsIntegral.isNilpotent_of_mul_eq_smul_mul`: an integral element `u` with `x * u = c • (u * x)`,
+  for a unit `x` and a scalar `c` that is not a root of unity, is nilpotent.
 -/
 
 public section
@@ -136,3 +139,45 @@ theorem minpoly.exists_eval_ne_zero {K B : Type*} [Field K] [Ring B] [IsDomain B
   by_contra! h
   have hr (c : K) : algebraMap K B c = x := minpoly.root hx (h c)
   simpa using (hr 0).trans (hr 1).symm
+
+/-- Let `x * u = c • (u * x)` in an algebra over a field, with `x` a unit, `u` integral and `c` not
+a root of unity. Then `u` is nilpotent: its minimal polynomial `p` satisfies
+`p (c X) = c ^ deg p • p`, hence is a power of `X`. The field may have any characteristic. -/
+theorem IsIntegral.isNilpotent_of_mul_eq_smul_mul {K A : Type*} [Field K] [Ring A] [Algebra K A]
+    {x u : A} {c : K} (hu : IsIntegral K u) (hx : IsUnit x) (hc : ¬IsOfFinOrder c)
+    (h : x * u = c • (u * x)) : IsNilpotent u := by
+  obtain rfl | hc0 := eq_or_ne c 0
+  · exact hx.mul_right_eq_zero.1 (h.trans (zero_smul K _)) ▸ IsNilpotent.zero
+  obtain ⟨x, rfl⟩ := hx
+  let σ := MulSemiringAction.toAlgEquiv K A (ConjAct.toConjAct x)
+  have hσ : σ u = c • u := by
+    rw [MulSemiringAction.toAlgEquiv_apply, ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct, h,
+      smul_mul_assoc, Units.mul_inv_cancel_right]
+  have hmonic := minpoly.monic hu
+  have hroot := minpoly.aeval K u
+  have hdvd (r : K[X]) (hr : aeval u r = 0) := minpoly.dvd K u hr
+  generalize minpoly K u = p at hmonic hroot hdvd
+  -- Conjugation by `x` shows that `p(c X)` kills `u`, so it is `c ^ deg p • p`.
+  have hscale : p.comp (C c * X) - C (c ^ p.natDegree) * p = 0 := by
+    refine eq_zero_of_dvd_of_degree_lt (hdvd _ ?_) ?_
+    · rw [map_sub, map_mul, hroot, mul_zero, sub_zero, aeval_comp, map_mul, aeval_C, aeval_X,
+        ← Algebra.smul_def, ← hσ, aeval_algHom_apply, hroot, map_zero]
+    · rw [degree_eq_natDegree hmonic.ne_zero, degree_lt_iff_coeff_zero]
+      intro m hm
+      rw [coeff_sub, comp_C_mul_X_coeff, coeff_C_mul]
+      obtain rfl | hm := hm.eq_or_lt
+      · rw [mul_comm, sub_self]
+      · rw [coeff_eq_zero_of_natDegree_lt hm, zero_mul, mul_zero, sub_zero]
+  -- Compare coefficients: `c ^ i ≠ c ^ deg p` for `i < deg p`, so `p` is a power of `X`.
+  have hpX : p = X ^ p.natDegree := by
+    refine hmonic.as_sum.trans ?_
+    rw [Finset.sum_eq_zero fun i hi ↦ ?_, add_zero]
+    have hi := Finset.mem_range.1 hi
+    by_contra hne
+    have h1 := congrArg (fun r : K[X] ↦ r.coeff i) hscale
+    simp only [coeff_sub, comp_C_mul_X_coeff, coeff_C_mul, coeff_zero, sub_eq_zero,
+      mul_comm (p.coeff i)] at h1
+    have h2 := mul_right_cancel₀ (fun h0 ↦ hne (by rw [h0, C_0, zero_mul])) h1
+    exact hc (isOfFinOrder_iff_pow_eq_one.2 ⟨_, Nat.sub_pos_of_lt hi, by
+      rw [pow_sub₀ c hc0 hi.le, h2, mul_inv_cancel₀ (pow_ne_zero _ hc0)]⟩)
+  exact ⟨p.natDegree, by rwa [hpX, aeval_X_pow] at hroot⟩

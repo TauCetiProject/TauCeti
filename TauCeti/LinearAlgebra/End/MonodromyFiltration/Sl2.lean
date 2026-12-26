@@ -8,10 +8,11 @@ module
 public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.WeightFiltration
 public import TauCeti.LinearAlgebra.End.MonodromyFiltration.AssociatedGraded
 public import TauCeti.LinearAlgebra.End.MonodromyFiltration.Decomposition
+public import TauCeti.LinearAlgebra.End.MonodromyFiltration.Grading
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.Algebra.DirectSum.Shift
 import TauCeti.Algebra.Lie.Sl2.TripleOrZero.EigenspaceMap
-import TauCeti.LinearAlgebra.End.MonodromyFiltration.Grading
+import TauCeti.Algebra.Lie.Sl2.Morozov
 
 /-!
 # Monodromy filtrations and `𝔰𝔩₂`
@@ -78,6 +79,9 @@ the eigenvalues of `h`, `TauCeti.weightFiltration`.
   only one with lowering operator `Y` and weight operator `H`.
 * `TauCeti.IsSl2TripleOrZero.monodromyFiltration_toEnd_f`: the monodromy filtration of the lowering
   operator of a triple is the weight filtration of its neutral element.
+* `TauCeti.exists_isSl2Triple_of_isMonodromyGrading_ad`: a monodromy grading of `ad f` centred at
+  `0` with `f` in degree `-2` comes with an `sl₂` triple `(h, e, f)` whose neutral element is fixed
+  by the endomorphisms that respect the grading and scale `f`.
 
 ## Implementation notes
 
@@ -500,3 +504,44 @@ theorem monodromyFiltration_toEnd_f (t : IsSl2TripleOrZero h e f) :
   rw [hgr.monodromyFiltration_eq_biSup_le, zero_add, weightFiltration_def]
 
 end TauCeti.IsSl2TripleOrZero
+
+namespace TauCeti
+
+open _root_.LieAlgebra
+
+variable {K L : Type*} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L]
+  {f : L} {G : ℤ → Submodule K L}
+
+/-- **An `sl₂` triple from a monodromy grading of `ad f`.** Let `f ≠ 0` have degree `-2` for a
+monodromy grading `G` of `ad f` centred at `0`. Then `f` is the lowering element of an `sl₂` triple
+`(h, e, f)` such that every Lie algebra endomorphism that preserves `G 2` and scales `f` by a
+nonzero scalar fixes `h`. Here `h = 2 ⁅f, e₀⁆` for the unique `e₀` of degree `2` with
+`⁅f, ⁅f, e₀⁆⁆ = f`, and `G` is not assumed to be compatible with the bracket. -/
+theorem exists_isSl2Triple_of_isMonodromyGrading_ad [Module.Finite K L]
+    (hG : (ad K L f).IsMonodromyGrading 0 G) (hf : f ∈ G (-2)) (hf0 : f ≠ 0) :
+    ∃ h e : L, IsSl2Triple h e f ∧ ∀ (σ : L →ₗ⁅K⁆ L) (c : K), c ≠ 0 → σ f = c • f →
+      (∀ x ∈ G 2, σ x ∈ G 2) → σ h = h := by
+  -- `(ad f)²` maps `G 2` isomorphically onto `G (-2)`.
+  obtain ⟨e₀, he₀, hfe⟩ := hG.le_map_pow 2 (by simpa using hf)
+  have hinj {x : L} (hx : x ∈ G 2) (h : ⁅f, ⁅f, x⁆⁆ = 0) : x = 0 :=
+    hG.eq_zero_of_pow_apply_eq_zero (r := 2) le_rfl (by simpa using hx) (by simpa [pow_two] using h)
+  replace he₀ : e₀ ∈ G 2 := by simpa using he₀
+  replace hfe : ⁅f, ⁅f, e₀⁆⁆ = f := by simpa [pow_two] using hfe
+  have hh : ⁅(2 : ℕ) • ⁅f, e₀⁆, f⁆ = -(2 • f) := by
+    rw [nsmul_lie, ← lie_skew, hfe, smul_neg]
+  have hh0 : -(2 • ⁅f, e₀⁆) ≠ 0 := fun h0 ↦ hf0 <| by
+    rw [neg_eq_zero.1 h0, zero_lie, zero_eq_neg, ← ofNat_smul_eq_nsmul K] at hh
+    exact (smul_eq_zero.1 hh).resolve_left two_ne_zero
+  -- Morozov's lemma completes `f` and `-2 ⁅f, e₀⁆` to a triple.
+  obtain ⟨e, t, -⟩ := existsUnique_isSl2Triple_of_isNilpotent_ad (K := K)
+    hG.isMonodromyFiltration.isNilpotent (by rw [neg_lie, hh, neg_neg]) ⟨-(2 • e₀), by simp⟩ hh0
+  refine ⟨_, e, by simpa using t.symm, fun σ c hc hσf hσ ↦ ?_⟩
+  -- `c • σ e₀` and `e₀` lie in `G 2` and have the same image under `(ad f)²`.
+  have key : c • σ e₀ - e₀ = 0 := hinj (sub_mem (Submodule.smul_mem _ _ (hσ _ he₀)) he₀) <| by
+    have h := congrArg σ hfe
+    rw [LieHom.map_lie, LieHom.map_lie, hσf, smul_lie, smul_lie, lie_smul] at h
+    simp only [lie_sub, lie_smul, hfe]
+    exact sub_eq_zero.2 (smul_right_injective _ hc (by simpa using h))
+  rw [map_nsmul, LieHom.map_lie, hσf, smul_lie, ← lie_smul, sub_eq_zero.1 key]
+
+end TauCeti

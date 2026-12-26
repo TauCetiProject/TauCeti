@@ -53,6 +53,8 @@ the character `diag(t, t⁻¹) ↦ t` of `B` has weight `-1`.
 
 ## Main results
 
+* `TauCeti.GroupWeilDeligneParameter.IsPure.one_lt`: a pure parameter with a geometric Frobenius
+  lift has `q > 1`.
 * `TauCeti.GroupWeilDeligneParameter.isPure_conj_iff`: invariance under conjugation.
 * `TauCeti.GroupWeilDeligneParameter.IsPure.map`: morphisms of affine groups preserve purity.
 * `TauCeti.GroupWeilDeligneParameter.isPure_iff_of_isFaithful`: for a linearly reductive group
@@ -121,6 +123,12 @@ theorem IsPure.isPure_algebraicComp (h : D.IsPure) (M : Type*) [AddCommGroup M] 
   let _ : Comodule E H (Fin (Module.finrank E M) → E) := Transport e
   exact (isPure_algebraicComp_iff_of_bijective (transportToHom e)
     (by simpa only [funext (transportToHom_apply e)] using e.bijective)).2 (h _)
+
+/-- A pure parameter with values in an affine group and with a geometric Frobenius lift can only
+exist for `q > 1`: the trivial representation is nonzero. -/
+theorem IsPure.one_lt (h : D.IsPure) {Φ : W} (hΦ : deg Φ = Multiplicative.ofAdd (-1)) : 1 < q :=
+  let _ : Comodule E H E := Comodule.trivial (R := E) (C := H) (M := E)
+  (h E).one_lt hΦ
 
 /-- **Purity is invariant under conjugation.** -/
 @[simp]

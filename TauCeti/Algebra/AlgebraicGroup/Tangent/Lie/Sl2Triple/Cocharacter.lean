@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Weights
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Representability
+public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.Coroot
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
@@ -16,6 +17,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Differential
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Sl2Triple.Basic
 public import TauCeti.Algebra.Lie.AdjointAction.GradingAut
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Centralizer
+import TauCeti.Algebra.AlgebraicGroup.Isogeny.Etale
+import TauCeti.Algebra.AlgebraicGroup.Isogeny.Tangent
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Connected
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Rigidity
 import TauCeti.Algebra.Lie.Sl2.Spectrum
@@ -36,6 +39,9 @@ its adjoint action on `Lie(G)` is `TauCeti.gradingAut`
 `0 < n`, and `n = 0`; `Z_G(t.cocharacter)` lies in `C_G(h)` with the same Lie algebra;
 `t.symm.cocharacter = t.cocharacter.oppositeCocharacter`; and adjoint conjugation by a rational
 point `g` corresponds to `BialgHom.conjCocharacter g`.
+
+Finally, `sl₂` triples and their cocharacters lift through isogenies in characteristic zero, which
+are isomorphisms on Lie algebras (`TauCeti.CommHopfAlgCat.IsIsogeny.exists_isSl2Triple`).
 
 ## References
 
@@ -249,3 +255,33 @@ theorem centralizerHopfIdeal_le_leviDefiningHopfIdeal_cocharacter (t : IsSl2Trip
     t.cocharacter.centralizerHopfIdeal_le_leviDefiningHopfIdeal
 
 end IsSl2Triple
+
+namespace TauCeti.CommHopfAlgCat.IsIsogeny
+
+universe u
+
+variable {k : Type u} [Field k] [CharZero k] {H₁ H₂ : _root_.CommHopfAlgCat.{u} k} {f : H₁ ⟶ H₂}
+  {N : Derivation k H₂ (Bialgebra.CounitAlgebra k H₂ k)}
+
+/-- **`sl₂` triples lift through isogenies.** Let `f : G₂ → G₁` be an isogeny in characteristic
+zero, and let the image of a tangent vector `N` of `G₂` be the lowering element of an `sl₂` triple
+of `G₁`. Then `N` is the lowering element of an `sl₂` triple of `G₂` that maps to the given one, and
+`f` maps its cocharacter to the given one. -/
+theorem exists_isSl2Triple [Algebra.FiniteType k H₁] [Algebra.FiniteType k H₂] (hf : IsIsogeny f)
+    {h e : Derivation k H₁ (Bialgebra.CounitAlgebra k H₁ k)}
+    (t : IsSl2Triple h e (derivationComp f.hom N)) :
+    ∃ (h' e' : Derivation k H₂ (Bialgebra.CounitAlgebra k H₂ k)) (t' : IsSl2Triple h' e' N),
+      derivationComp f.hom h' = h ∧ derivationComp f.hom e' = e ∧
+        t'.cocharacter.comp f.hom = t.cocharacter := by
+  let T := hf.lieEquivOfEtaleKernel (B := k) hf.algebraEtale_quotient_kernelHopfIdeal_of_charZero
+  have hT (d) : T d = derivationComp f.hom d := hf.lieEquivOfEtaleKernel_apply _ d
+  have t' := t.mapLieEquiv T.symm
+  rw [← hT, T.symm_apply_apply] at t'
+  have hh : derivationComp f.hom (T.symm h) = h := by rw [← hT, T.apply_symm_apply]
+  have he : derivationComp f.hom (T.symm e) = e := by rw [← hT, T.apply_symm_apply]
+  refine ⟨T.symm h, T.symm e, t', hh, he, ?_⟩
+  have hmap := t'.cocharacter_map f (by rw [derivationCompLieHom_apply, hh]; exact t.h_ne_zero)
+  simp only [derivationCompLieHom_apply, hh, he] at hmap
+  exact hmap.symm
+
+end TauCeti.CommHopfAlgCat.IsIsogeny
