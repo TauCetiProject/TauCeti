@@ -28,8 +28,9 @@ vertex of `c` along the edge of `η.app c`.
 
 A constant functor induces the trivial homomorphism, and a left adjoint, in particular an
 equivalence of categories, induces bijections. If the functor `(F, G) : E ⥤ C × D` with components
-`F : E ⥤ C` and `G : E ⥤ D` is a left adjoint, then `F` and `G` together identify the homotopy
-groups of `BE` with the products of those of `BC` and of `BD`.
+`F : E ⥤ C` and `G : E ⥤ D` induces a weak homotopy equivalence of classifying spaces, for example
+if it is a left adjoint, then `F` and `G` together identify the homotopy groups of `BE` with the
+products of those of `BC` and of `BD`.
 
 ## Main definitions
 

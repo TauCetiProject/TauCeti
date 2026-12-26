@@ -73,6 +73,10 @@ zero, the category of conflations is not balanced, so it is not abelian.
 * `TauCeti.ExactStructure.isConflationExact_X₂_of_X₁_of_X₃` and
   `TauCeti.ExactStructure.isConflationExact_X₁_of_X₂_of_X₃`: exactness of the middle term, and of
   the subobject, in a pointwise conflation of functors.
+* `TauCeti.ExactStructure.isConflationExact_of_filtration` and
+  `TauCeti.ExactStructure.isConflationExact_of_resolution`: exactness of the functors of a finite
+  admissible filtration with exact quotients, and of the kernels of a bounded resolution by exact
+  functors.
 * `TauCeti.ExactStructure.existsUnique_comp_eq_of_isIso_τ₁` and
   `TauCeti.ExactStructure.existsUnique_comp_eq_of_isIso_τ₃`: unique liftings along a morphism of
   conflations which is an isomorphism on subobjects, and unique extensions along one which is an
@@ -329,11 +333,11 @@ so is `F₂`. -/
 theorem isConflationExact_X₂_of_X₁_of_X₃ (S : ShortComplex (B ⥤ C))
     (hS : ∀ X, E.Conflation (S.map ((evaluation B C).obj X))) [S.X₁.Additive] [S.X₂.Additive]
     [S.X₃.Additive] (h₁ : E'.IsConflationExact E S.X₁) (h₃ : E'.IsConflationExact E S.X₃) :
-    E'.IsConflationExact E S.X₂ where
-  -- The `3 × 3` diagram with rows `D.map S.Xᵢ` has the values of `S` as its columns.
-  map_conflation {D} hD := E.conflation_X₂_of_conflation_X₁_of_conflation_X₃
-    (D := .mk (D.mapNatTrans S.f) (D.mapNatTrans S.g) (by ext <;> simp [← NatTrans.comp_app]))
-    (hS D.X₁) (hS D.X₂) (hS D.X₃) (h₁.map_conflation hD) (h₃.map_conflation hD)
+    E'.IsConflationExact E S.X₂ :=
+  -- The three components of `lift S hS` are the `S.Xᵢ` by definition (`lift_comp_π₁`,
+  -- `lift_comp_π₂`, `lift_comp_π₃`).
+  ((isConflationExact_conflationCategory_iff (lift S hS)).2 ⟨h₁, h₃⟩).comp
+    (isConflationExact_π₂_conflationCategory E)
 
 /-- In a pointwise conflation `F₁ ⟶ F₂ ⟶ F₃` of additive functors, if `F₂` and `F₃` are exact, then
 so is `F₁`. -/
@@ -341,9 +345,35 @@ theorem isConflationExact_X₁_of_X₂_of_X₃ (S : ShortComplex (B ⥤ C))
     (hS : ∀ X, E.Conflation (S.map ((evaluation B C).obj X))) [S.X₁.Additive] [S.X₂.Additive]
     [S.X₃.Additive] (h₂ : E'.IsConflationExact E S.X₂) (h₃ : E'.IsConflationExact E S.X₃) :
     E'.IsConflationExact E S.X₁ where
+  -- The `3 × 3` diagram with rows `D.map S.Xᵢ` has the values of `S` as its columns.
   map_conflation {D} hD := E.conflation_X₁_of_conflation_X₃
     (D := .mk (D.mapNatTrans S.f) (D.mapNatTrans S.g) (by ext <;> simp [← NatTrans.comp_app]))
     (hS D.X₁) (hS D.X₂) (hS D.X₃) (h₃.map_conflation hD) (h₂.map_conflation hD)
+
+/-- The functors `F i` of an admissible filtration of additive functors which starts at zero are
+exact, if the quotients `G i` of `F i ⟶ F (i + 1)` are. -/
+theorem isConflationExact_of_filtration {m : ℕ} (F : Fin (m + 1) → B ⥤ C) (G : Fin m → B ⥤ C)
+    [∀ i, (F i).Additive] [∀ i, (G i).Additive] (ι : ∀ i, F i.castSucc ⟶ F i.succ)
+    (π : ∀ i, F i.succ ⟶ G i) (w : ∀ i, ι i ≫ π i = 0)
+    (hS : ∀ i X, E.Conflation ((ShortComplex.mk (ι i) (π i) (w i)).map ((evaluation B C).obj X)))
+    (h₀ : ∀ X, IsZero ((F 0).obj X)) (hG : ∀ i, E'.IsConflationExact E (G i))
+    (i : Fin (m + 1)) : E'.IsConflationExact E (F i) := by
+  induction i using Fin.induction with
+  | zero => exact isConflationExact_of_isZero h₀
+  | succ i ih => exact isConflationExact_X₂_of_X₁_of_X₃ (.mk (ι i) (π i) (w i)) (hS i) ih (hG i)
+
+/-- Let `Z 0 ⟶ F 0 ⟶ F 1 ⟶ ⋯ ⟶ F (m - 1) ⟶ 0` be an admissibly exact sequence of additive functors:
+it is spliced from pointwise conflations `Z i ⟶ F i ⟶ Z (i + 1)`, and `Z m = 0`. If the `F i` are
+exact, then so are the `Z i`. -/
+theorem isConflationExact_of_resolution {m : ℕ} (Z : Fin (m + 1) → B ⥤ C) (F : Fin m → B ⥤ C)
+    [∀ i, (Z i).Additive] [∀ i, (F i).Additive] (ι : ∀ i, Z i.castSucc ⟶ F i)
+    (π : ∀ i, F i ⟶ Z i.succ) (w : ∀ i, ι i ≫ π i = 0)
+    (hS : ∀ i X, E.Conflation ((ShortComplex.mk (ι i) (π i) (w i)).map ((evaluation B C).obj X)))
+    (hm : ∀ X, IsZero ((Z (Fin.last m)).obj X)) (hF : ∀ i, E'.IsConflationExact E (F i))
+    (i : Fin (m + 1)) : E'.IsConflationExact E (Z i) := by
+  induction i using Fin.reverseInduction with
+  | last => exact isConflationExact_of_isZero hm
+  | cast i ih => exact isConflationExact_X₁_of_X₂_of_X₃ (.mk (ι i) (π i) (w i)) (hS i) (hF i) ih
 
 namespace ConflationCategory
 

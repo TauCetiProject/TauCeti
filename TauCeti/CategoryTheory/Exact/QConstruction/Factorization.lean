@@ -22,7 +22,10 @@ factorization is the first one for the opposite exact category, by `QConstructio
 
 The cancellation lemmas `QConstruction.ofDeflation_comp_eq_homMk_iff` and
 `QConstruction.ofInflation_comp_eq_iff`, with their mirror images, describe the morphisms through
-which a given span or cospan factors.
+which a given span or cospan factors. In particular a span which composes with a reversed
+deflation to a reversed deflation is itself a reversed deflation, and its inflation leg is an
+isomorphism (`QConstruction.isIso_right_of_homMk_comp_ofDeflation_eq`), and dually
+(`QConstruction.isIso_left_of_homMk_comp_ofInflation_eq`).
 
 ## Main definitions
 
@@ -183,6 +186,28 @@ theorem comp_ofDeflation_eq_ofDeflation_iff {X Y' Y : C} {q : Y ⟶ Y'} {hq : E.
     χ ≫ ofDeflation q hq = ofDeflation p hp ↔
       ∃ (c : Y' ⟶ X) (hc : E.IsDeflation c), q ≫ c = p ∧ ofDeflation c hc = χ := by
   simpa using comp_ofDeflation_eq_iff (hq := hq) (χ := χ) (hi := E.isInflation_id X) (hp := hp)
+
+/-- If a span followed by a reversed deflation is a reversed deflation, then its inflation leg is an
+isomorphism. -/
+theorem isIso_right_of_homMk_comp_ofDeflation_eq {X Y Z M : C} {p : M ⟶ X}
+    {hp : E.IsDeflation p} {i : M ⟶ Y} {hi : E.IsInflation i} {q : Z ⟶ Y} (hq : E.IsDeflation q)
+    {r : Z ⟶ X} {hr : E.IsDeflation r} (h : homMk p hp i hi ≫ ofDeflation q hq = ofDeflation r hr) :
+    IsIso i := by
+  obtain ⟨c, hc, -, h⟩ := comp_ofDeflation_eq_ofDeflation_iff.1 h
+  obtain ⟨e, -, he⟩ := homMk_eq_homMk_iff.1 ((homMk_id_right c hc (E.isInflation_id _)).trans h)
+  have : IsIso (e.hom ≫ i) := he ▸ inferInstance
+  exact IsIso.of_isIso_comp_left e.hom i
+
+/-- If a span followed by an inflation is an inflation, then its deflation leg is an
+isomorphism. -/
+theorem isIso_left_of_homMk_comp_ofInflation_eq {X Y Z M : C} {p : M ⟶ X}
+    {hp : E.IsDeflation p} {i : M ⟶ Y} {hi : E.IsInflation i} {j : Y ⟶ Z} (hj : E.IsInflation j)
+    {k : X ⟶ Z} {hk : E.IsInflation k} (h : homMk p hp i hi ≫ ofInflation j hj = ofInflation k hk) :
+    IsIso p := by
+  obtain ⟨c, hc, -, h⟩ := comp_ofInflation_eq_ofInflation_iff.1 h
+  obtain ⟨e, he, -⟩ := homMk_eq_homMk_iff.1 ((homMk_id_left (E.isDeflation_id _) c hc).trans h)
+  have : IsIso (e.hom ≫ p) := he ▸ inferInstance
+  exact IsIso.of_isIso_comp_left e.hom p
 
 /-- Two spans with the same middle object and the same inflation leg give the same Q-morphism only
 if their deflation legs agree. -/

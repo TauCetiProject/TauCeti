@@ -76,6 +76,9 @@ variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C] [HasBin
 
 /-- The functor `Q(E.conflationCategory) ⥤ Q(E) × Q(E)` which sends a conflation to its subobject
 and its quotient. -/
+-- Exposed, like `TauCeti.ExactStructure.QConstruction.prodFunctor`, so that
+-- `(outerFunctor E).obj (mk _ S)` reduces to `(mk E S.obj.X₁, mk E S.obj.X₃)`: the statements below
+-- about its values on morphisms need this to elaborate.
 @[expose] noncomputable def outerFunctor :
     E.conflationCategory.QConstruction ⥤ E.QConstruction × E.QConstruction :=
   (map (isConflationExact_π₁_conflationCategory E)).prod'
@@ -233,28 +236,6 @@ theorem exists_isStronglyCocartesian_comp_eq (S : E.ConflationCategory) {M N : C
     infer_instance
   · rw [h]
     exact Prod.ext h₁ ((ofDeflation_comp_ofInflation hq hj).trans h₃)
-
-/-- If a span followed by a reversed deflation is a reversed deflation, then its inflation leg is an
-isomorphism. -/
-private theorem isIso_right_of_homMk_comp_ofDeflation_eq {X Y Z M : C} {p : M ⟶ X}
-    {hp : E.IsDeflation p} {i : M ⟶ Y} {hi : E.IsInflation i} {q : Z ⟶ Y} (hq : E.IsDeflation q)
-    {r : Z ⟶ X} {hr : E.IsDeflation r} (h : homMk p hp i hi ≫ ofDeflation q hq = ofDeflation r hr) :
-    IsIso i := by
-  obtain ⟨c, hc, -, h⟩ := comp_ofDeflation_eq_ofDeflation_iff.1 h
-  obtain ⟨e, -, he⟩ := homMk_eq_homMk_iff.1 ((homMk_id_right c hc (E.isInflation_id _)).trans h)
-  have : IsIso (e.hom ≫ i) := he ▸ inferInstance
-  exact IsIso.of_isIso_comp_left e.hom i
-
-/-- If a span followed by an inflation is an inflation, then its deflation leg is an
-isomorphism. -/
-private theorem isIso_left_of_homMk_comp_ofInflation_eq {X Y Z M : C} {p : M ⟶ X}
-    {hp : E.IsDeflation p} {i : M ⟶ Y} {hi : E.IsInflation i} {j : Y ⟶ Z} (hj : E.IsInflation j)
-    {k : X ⟶ Z} {hk : E.IsInflation k} (h : homMk p hp i hi ≫ ofInflation j hj = ofInflation k hk) :
-    IsIso p := by
-  obtain ⟨c, hc, -, h⟩ := comp_ofInflation_eq_ofInflation_iff.1 h
-  obtain ⟨e, he, -⟩ := homMk_eq_homMk_iff.1 ((homMk_id_left (E.isDeflation_id _) c hc).trans h)
-  have : IsIso (e.hom ≫ p) := he ▸ inferInstance
-  exact IsIso.of_isIso_comp_left e.hom p
 
 /-- For a conflation `S`, a deflation `p : M ↠ X₁` onto its subobject and an inflation
 `j : X₃ ↣ N` of its quotient, there is a unique Q-morphism from the zero conflation to `S` over the
