@@ -8,7 +8,6 @@ public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Dot.Action
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.IrreducibleIntegrable
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Verma.Symmetry
 
-import Mathlib.Algebra.Group.Submonoid.Finsupp
 import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Dot.Alternating.Basic
 import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Dot.Alternating.Sum
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.BraidOperator.Basic
@@ -104,7 +103,7 @@ theorem finrank_weightSpace_eq_finsum_weylGroup {M : Type*} [AddCommGroup M] [Mo
   have halt (i : ι) (mu : X) : c (D.dotReflection i mu) = -c mu := by
     rw [D.dotReflection_apply_eq_reflection_sub]
     refine D.apply_reflection_sub_root_eq_neg (P := fun ξ => (vermaMultiplicity D q ξ : ℤ))
-      (fun ξ hξ => exists_linearCombination_eq_of_vermaMultiplicity_ne_zero hq
+      (fun ξ hξ => exists_degreeWeight_eq_of_vermaMultiplicity_ne_zero hq
         (Nat.cast_ne_zero.mp hξ)) (by simp [hq]) (fun ξ => ?_) hcone hsum (fun ν => ?_) mu
     · have := vermaMultiplicity_reflection_add (D := D) hq i ξ
       omega
@@ -115,8 +114,7 @@ theorem finrank_weightSpace_eq_finsum_weylGroup {M : Type*} [AddCommGroup M] [Mo
     obtain ⟨γ, hγ⟩ := hcone mu hmu
     by_contra hne
     refine (hφ.lt_of_isDominant hlam hd ?_ (Ne.symm hne)).ne (hcas φ hφ mu hmu)
-    exact AddSubmonoid.mem_closure_range_iff.mpr
-      ⟨γ, by rw [← hγ, add_sub_cancel_left, Finsupp.linearCombination_apply]⟩
+    exact D.mem_closure_range_root_iff.mpr ⟨γ, by rw [← hγ, add_sub_cancel_left]⟩
   simpa only [smul_eq_mul, hc1, mul_one,
     VermaModule.finrank_weightSpace_eq_vermaMultiplicity hq.ne_zero] using (hsum nu).trans
       (D.finsum_smul_eq_finsum_weylGroup halt hcone hdom

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.DegreeWeight
 public import TauCeti.QuantumGroups.HalfAlgebra.Grading
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
 
@@ -120,10 +121,10 @@ theorem negativeHalfSmul_apply (m : M) (x : H) :
 /-- The component of degree `γ` of the negative half maps `M_μ` into `M_(μ - γ)`. -/
 theorem negativeHalf_smul_mem_weightSpace {mu nu : X} {m : M} (hm : m ∈ weightSpace D q M mu)
     {γ : ι →₀ ℕ} {x : H} (hx : x ∈ halfGradedPiece (cartanBraiding D q) (cartanBraiding_symm D q) γ)
-    (h : nu + Finsupp.linearCombination ℕ D.root γ = mu) :
+    (h : nu + D.degreeWeight γ = mu) :
     negativeHalf D q x • m ∈ weightSpace D q M nu := by
   refine smul_mem_of_forall_words (fun w hw => ?_) hx
-  have hsum : Finsupp.linearCombination ℕ D.root γ = (w.map D.root).sum := by
+  have hsum : D.degreeWeight γ = (w.map D.root).sum := by
     simp [← hw, map_list_sum, Function.comp_def]
   have hprod : negativeHalf D q (w.map (halfGenerator (cartanBraiding D q)
       (cartanBraiding_symm D q))).prod = (w.map (f D q)).prod := by
@@ -146,10 +147,10 @@ theorem positiveHalf_smul_mem_of_forall_words {m : M} {S : Submodule K M} {γ : 
 /-- The component of degree `γ` of the positive half maps `M_μ` into `M_(μ + γ)`. -/
 theorem positiveHalf_smul_mem_weightSpace {mu nu : X} {m : M} (hm : m ∈ weightSpace D q M mu)
     {γ : ι →₀ ℕ} {x : H} (hx : x ∈ halfGradedPiece (cartanBraiding D q) (cartanBraiding_symm D q) γ)
-    (h : mu + Finsupp.linearCombination ℕ D.root γ = nu) :
+    (h : mu + D.degreeWeight γ = nu) :
     positiveHalf D q x • m ∈ weightSpace D q M nu := by
   refine positiveHalf_smul_mem_of_forall_words (fun w hw => ?_) hx
-  have hsum : Finsupp.linearCombination ℕ D.root γ = (w.map D.root).sum := by
+  have hsum : D.degreeWeight γ = (w.map D.root).sum := by
     simp [← hw, map_list_sum, Function.comp_def]
   rw [← h, hsum]
   exact list_prod_e_smul_mem_weightSpace hm w
@@ -181,7 +182,7 @@ theorem isPositiveLocallyFinite_of_span_eq_top {S : Set M} (hS : Submodule.span 
 then the positive half acts locally finitely. -/
 theorem IsTypeOneWeightModule.isPositiveLocallyFinite (hM : IsTypeOneWeightModule D q M)
     (h : ∀ mu : X, {γ : ι →₀ ℕ |
-      weightSpace D q M (mu + Finsupp.linearCombination ℕ D.root γ) ≠ ⊥}.Finite) :
+      weightSpace D q M (mu + D.degreeWeight γ) ≠ ⊥}.Finite) :
     IsPositiveLocallyFinite D q M := by
   refine isPositiveLocallyFinite_of_span_eq_top (S := ⋃ mu, weightSpace D q M mu)
     ((Submodule.iSup_eq_span _).symm.trans (isTypeOneWeightModule_iff.mp hM)) fun m hm => ?_
@@ -193,14 +194,14 @@ theorem IsTypeOneWeightModule.isPositiveLocallyFinite (hM : IsTypeOneWeightModul
 finitely. -/
 theorem IsTypeOneWeightModule.isPositiveLocallyFinite_of_forall_exists_add_eq {lam : X}
     (hM : IsTypeOneWeightModule D q M) (h : ∀ mu, weightSpace D q M mu ≠ ⊥ →
-      ∃ δ : ι →₀ ℕ, mu + Finsupp.linearCombination ℕ D.root δ = lam) :
+      ∃ δ : ι →₀ ℕ, mu + D.degreeWeight δ = lam) :
     IsPositiveLocallyFinite D q M := by
   refine hM.isPositiveLocallyFinite fun mu => ?_
-  by_cases hmu : ∃ β : ι →₀ ℕ, mu + Finsupp.linearCombination ℕ D.root β = lam
+  by_cases hmu : ∃ β : ι →₀ ℕ, mu + D.degreeWeight β = lam
   · obtain ⟨β, hβ⟩ := hmu
     refine (Set.finite_Iic β).subset fun γ hγ => ?_
     obtain ⟨δ, hδ⟩ := h _ hγ
-    have : γ + δ = β := (D.linearIndependent_root.restrict_scalars' ℕ) <| by
+    have : γ + δ = β := D.degreeWeight_injective <| by
       rw [map_add]
       exact add_left_cancel (a := mu) (by rw [← add_assoc, hδ, hβ])
     exact Set.mem_Iic.mpr (this ▸ le_self_add)
