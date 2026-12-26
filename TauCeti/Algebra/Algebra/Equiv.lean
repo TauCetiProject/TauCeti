@@ -33,9 +33,10 @@ automorphism and of its inverse cancel (`AlgEquiv.iterate_apply_iterate_symm_app
 `AlgEquiv.iterate_symm_apply_iterate_apply`): these restate `Equiv.iterate_apply_iterate_symm_apply`
 and `Equiv.iterate_symm_apply_iterate_apply` with the coercions of `A ≃ₐ[R] A`, which `simp` and
 `rw` do not identify with those of `A ≃ A`. An automorphism that is an involution as a function
-squares to the identity (`AlgEquiv.mul_self_eq_one_of_involutive`). If an automorphism of an
-algebra `B` over `A` extends one of `A`, then so do their powers
-(`AlgEquiv.pow_apply_algebraMap_of_apply_algebraMap`).
+squares to the identity (`AlgEquiv.mul_self_eq_one_of_involutive`). An isomorphism intertwines two
+endomorphisms exactly when its inverse intertwines them the other way
+(`AlgEquiv.symm_comp_eq_comp_symm_iff`). If an automorphism of an algebra `B` over `A` extends one
+of `A`, then so do their powers (`AlgEquiv.pow_apply_algebraMap_of_apply_algebraMap`).
 
 The remaining lemmas relate the action of an algebra automorphism on one factor to its action
 on a product or quotient with a fixed cancellable factor. An automorphism negating a nonzero
@@ -151,6 +152,18 @@ theorem subsingleton_of_subsingleton_aut {B : Type*} [Semiring B] [Algebra R B]
     [Subsingleton (B ≃ₐ[R] B)] : Subsingleton (A ≃ₐ[R] B) :=
   ⟨fun e₁ e₂ ↦ AlgEquiv.ext fun x ↦ by
     simpa using congr($(Subsingleton.elim (e₁.symm.trans e₂) AlgEquiv.refl) (e₁ x)).symm⟩
+
+/-- An isomorphism of algebras intertwines two endomorphisms exactly when its inverse intertwines
+them the other way. -/
+@[simp]
+theorem symm_comp_eq_comp_symm_iff {A' : Type*} [Semiring A'] [Algebra R A'] {F : A →ₐ[R] A}
+    {F' : A' →ₐ[R] A'} (ψ : A ≃ₐ[R] A') :
+    (ψ.symm : A' →ₐ[R] A).comp F' = F.comp (ψ.symm : A' →ₐ[R] A) ↔
+      (ψ : A →ₐ[R] A').comp F = F'.comp (ψ : A →ₐ[R] A') :=
+  ⟨fun h ↦ AlgHom.ext <| Function.Semiconj.inverse_left (f := ψ.symm) (DFunLike.congr_fun h)
+      ψ.apply_symm_apply ψ.symm_apply_apply,
+    fun h ↦ AlgHom.ext <| Function.Semiconj.inverse_left (f := ψ) (DFunLike.congr_fun h)
+      ψ.symm_apply_apply ψ.apply_symm_apply⟩
 
 /-- An automorphism fixing a left-regular factor `x` fixes `x * y` exactly when it fixes `y`. -/
 theorem apply_mul_eq_mul_iff (σ : A ≃ₐ[R] A) {x y : A} (hx : IsLeftRegular x)
