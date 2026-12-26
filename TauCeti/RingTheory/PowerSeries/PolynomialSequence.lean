@@ -9,8 +9,10 @@ public import Mathlib.Algebra.Group.ForwardDiff
 public import Mathlib.RingTheory.PowerSeries.Basic
 import Mathlib.Data.Nat.Factorial.NatCast
 import Mathlib.RingTheory.PowerSeries.WellKnown
+import Mathlib.Tactic.ComputeDegree
 import TauCeti.Algebra.Group.ForwardDiff.Basic
-import TauCeti.RingTheory.PowerSeries.Trunc
+import TauCeti.RingTheory.PowerSeries.Basic
+import TauCeti.RingTheory.PowerSeries.LinearRecurrence
 
 /-!
 # Generating functions of polynomial sequences
@@ -30,8 +32,14 @@ The numerator `P = (1 - X) ^ (d + 1) * ∑ p(n) Xⁿ` of a polynomial `p` of deg
 
 * `PowerSeries.coeff_add_one_sub_X_pow_mul_mk`: the coefficients of `(1 - X) ^ N * ∑ f(n) Xⁿ` from
   `X ^ N` on are the `N`-th forward differences of `f`.
+* `TauCeti.sum_coeff_one_sub_X_pow_mul_eq_fwdDiff_iter` and
+  `TauCeti.sum_coeff_one_sub_X_pow_mul_eq_fwdDiff_iter_int`: for functions on `ℕ` and on `ℤ`, the
+  left side of the linear recurrence with the coefficients of `(1 - X) ^ N` is the `N`-th forward
+  difference.
 * `PowerSeries.exists_one_sub_X_pow_mul_mk_eq_iff`: the numerator is a polynomial of degree at most
   `d` if and only if `Δ^(d + 1) f = 0`.
+* `PowerSeries.natDegree_le_iff_of_one_sub_X_pow_mul_mk_eq`: a numerator that is a polynomial has
+  degree at most `d` if and only if `Δ^(d + 1) f = 0`.
 * `PowerSeries.exists_eq_eval_iff`: the three descriptions of polynomial sequences.
 * `PowerSeries.eval_one_eq_factorial_mul_coeff` and
   `PowerSeries.eval_one_eq_factorial_mul_leadingCoeff`: the value of the numerator at `1`.
@@ -66,18 +74,50 @@ theorem coeff_add_one_sub_X_pow_mul_mk (f : ℕ → R) (N n : ℕ) :
     simp only [one_mul, map_sub, ← add_assoc, coeff_succ_X_mul, ih]
     simp [add_right_comm n N 1, ih, Function.iterate_succ_apply', fwdDiff]
 
+/-- The left side of the recurrence with the coefficients of `(1 - X) ^ N`, for a sequence `f` on
+`ℕ`, is the forward difference of order `N` of `f`. -/
+theorem _root_.TauCeti.sum_coeff_one_sub_X_pow_mul_eq_fwdDiff_iter (f : ℕ → R) (N n : ℕ) :
+    ∑ i ∈ range (N + 1), ((1 - Polynomial.X : R[X]) ^ N).coeff i * f (n + N - i) =
+      Δ_[1]^[N] f n := by
+  rw [← coeff_add_coe_mul_mk (by compute_degree), Polynomial.coe_one_sub_X_pow,
+    coeff_add_one_sub_X_pow_mul_mk]
+
+/-- The left side of the recurrence with the coefficients of `(1 - X) ^ N`, for a function `f` on
+`ℤ`, is the forward difference of order `N` of `f`. -/
+theorem _root_.TauCeti.sum_coeff_one_sub_X_pow_mul_eq_fwdDiff_iter_int (f : ℤ → R) (N : ℕ)
+    (n : ℤ) : ∑ i ∈ range (N + 1), ((1 - Polynomial.X : R[X]) ^ N).coeff i * f (n + N - i) =
+      Δ_[1]^[N] f n := by
+  have h := TauCeti.fwdDiff_iter_comp_addMonoidHom (Nat.castAddMonoidHom ℤ) (fun m ↦ f (m + n))
+    1 N 0
+  simp only [Nat.coe_castAddMonoidHom, Nat.cast_one, fwdDiff_iter_comp_add, Nat.cast_zero,
+    zero_add] at h
+  rw [← h, ← TauCeti.sum_coeff_one_sub_X_pow_mul_eq_fwdDiff_iter]
+  refine sum_congr rfl fun i hi ↦ ?_
+  congr 2
+  grind
+
+/-- If `(1 - X) ^ (d + 1) * ∑ f(n) Xⁿ` is a polynomial `P`, then `P` has degree at most `d` if and
+only if the forward difference of order `d + 1` of `f` vanishes. -/
+theorem natDegree_le_iff_of_one_sub_X_pow_mul_mk_eq {f : ℕ → R} {d : ℕ} {P : R[X]}
+    (h : (1 - X : R⟦X⟧) ^ (d + 1) * mk f = P) :
+    P.natDegree ≤ d ↔ ∀ n, Δ_[1]^[d + 1] f n = 0 := by
+  have hP : P.natDegree ≤ d ↔ P.degree < (d + 1 : ℕ) := by
+    simp_rw [natDegree_le_iff_coeff_eq_zero, Polynomial.degree_lt_iff_coeff_zero, Nat.succ_le_iff]
+  rw [← Polynomial.coe_one_sub_X_pow] at h
+  rw [hP, degree_lt_iff_of_coe_mul_mk_eq (by compute_degree) h]
+  simp_rw [TauCeti.sum_coeff_one_sub_X_pow_mul_eq_fwdDiff_iter]
+
 /-- `(1 - X) ^ (d + 1) * ∑ f(n) Xⁿ` is a polynomial of degree at most `d` if and only if the forward
 difference of order `d + 1` of `f` vanishes. -/
 theorem exists_one_sub_X_pow_mul_mk_eq_iff (f : ℕ → R) (d : ℕ) :
     (∃ P : R[X], P.natDegree ≤ d ∧ (1 - X : R⟦X⟧) ^ (d + 1) * mk f = P) ↔
       ∀ n, Δ_[1]^[d + 1] f n = 0 := by
-  simp_rw [← coeff_add_one_sub_X_pow_mul_mk]
-  refine ⟨?_, fun h ↦ ⟨trunc (d + 1) ((1 - X : R⟦X⟧) ^ (d + 1) * mk f),
-    Nat.lt_succ_iff.1 (natDegree_trunc_lt _ d), ?_⟩⟩
-  · rintro ⟨P, hP, h⟩ n
-    rw [h, Polynomial.coeff_coe, coeff_eq_zero_of_natDegree_lt (by omega)]
-  · exact (coe_trunc_eq_self_of_coeff_eq_zero fun m hm ↦ by
-      simpa [Nat.sub_add_cancel hm] using h (m - (d + 1))).symm
+  refine ⟨fun ⟨P, hP, h⟩ ↦ (natDegree_le_iff_of_one_sub_X_pow_mul_mk_eq h).1 hP, fun h ↦ ?_⟩
+  obtain ⟨P, -, hP⟩ := (exists_coe_mul_mk_eq_iff
+    (Q := (1 - Polynomial.X) ^ (d + 1)) (d := d + 1) (by compute_degree) f).2 fun n ↦ by
+      rw [TauCeti.sum_coeff_one_sub_X_pow_mul_eq_fwdDiff_iter, h]
+  rw [Polynomial.coe_one_sub_X_pow] at hP
+  exact ⟨P, (natDegree_le_iff_of_one_sub_X_pow_mul_mk_eq hP).2 h, hP⟩
 
 /-- If `(1 - X) ^ (d + 1) * ∑ f(n) Xⁿ` is a polynomial `P` of degree at most `d`, then `P(1)` is the
 `d`-th forward difference of `f` at `0`. -/
@@ -96,10 +136,8 @@ theorem eval_one_eq_fwdDiff_iter {f : ℕ → R} {d : ℕ} {P : R[X]} (hP : P.na
 theorem eval_one_eq_factorial_mul_coeff {p P : R[X]} {d : ℕ} (hp : p.natDegree ≤ d)
     (h : (1 - X : R⟦X⟧) ^ (d + 1) * mk (fun n ↦ p.eval (n : R)) = P) :
     P.eval 1 = d.factorial * p.coeff d := by
-  have hP : P.natDegree ≤ d := by
-    obtain ⟨Q, hQ, hQP⟩ := (exists_one_sub_X_pow_mul_mk_eq_iff (fun n ↦ p.eval (n : R)) d).2 <|
-      congrFun (fwdDiff_iter_eval_natCast_eq_zero_of_natDegree_lt (Nat.lt_succ_iff.2 hp))
-    rwa [← Polynomial.coe_injective R (hQP.symm.trans h)]
+  have hP : P.natDegree ≤ d := (natDegree_le_iff_of_one_sub_X_pow_mul_mk_eq h).2 <|
+    congrFun (fwdDiff_iter_eval_natCast_eq_zero_of_natDegree_lt (Nat.lt_succ_iff.2 hp))
   rw [eval_one_eq_fwdDiff_iter hP h, fwdDiff_iter_eval_natCast_of_natDegree_le hp]
 
 /-- If `(1 - X) ^ (d + 1) * ∑ p(n) Xⁿ = P` for a polynomial `p` of degree `d`, then
