@@ -116,6 +116,9 @@ and, with alternating signs, the descending ones in the ascending ones, over eve
 * `TauCeti.ascPochhammer_eval_ne_zero`: over a domain, the rising factorial `(c)ₖ` does not
   vanish when `c` is not a nonpositive integer, and
   `TauCeti.ascPochhammer_eval_one_sub_ne_zero`: `(1 − x)ₖ` does not vanish when `x ∉ {1, …, k}`.
+* `TauCeti.linearIndependent_descPochhammer`: the polynomials `descPochhammer R n` are linearly
+  independent over any ring, and `TauCeti.sum_C_mul_descPochhammer_sub_eq_iff`: the coefficients
+  `r k` of an expansion `∑_{k ≤ m} r k (x)_{m-k}` in falling factorials are unique.
 * `TauCeti.linearIndependent_ascPochhammer`: the polynomials `ascPochhammer R n` are linearly
   independent, and `TauCeti.eventually_sum_mul_ascPochhammer_eval_ne_zero_cofinite`: over a
   commutative ring without zero divisors, a nontrivial combination `∑ᵢ βᵢ (x)ᵢ` is nonzero for all
@@ -511,6 +514,33 @@ theorem linearIndependent_ascPochhammer (R : Type*) [Semiring R] [IsRightCancelA
       ascPochhammer_natDegree] at h
   exact Polynomial.Sequence.linearIndependent_of_isRightRegular_leadingCoeff
     ⟨ascPochhammer R, hdeg⟩ fun n ↦ (hmonic n).symm ▸ isRegular_one.right
+
+/-- The falling factorial polynomials `1, X, X (X - 1), …` are linearly independent. -/
+theorem linearIndependent_descPochhammer (R : Type*) [Ring R] :
+    LinearIndependent R (descPochhammer R) := by
+  nontriviality R
+  exact Polynomial.Sequence.linearIndependent_of_isRightRegular_leadingCoeff
+    ⟨descPochhammer R, descPochhammer_degree (R := R)⟩
+    fun n ↦ (monic_descPochhammer (R := R) n).symm ▸ isRegular_one.right
+
+/-- The coefficients of an expansion `∑_{k ≤ m} r k (x)_{m-k}` in falling factorials are unique. -/
+theorem sum_C_mul_descPochhammer_sub_eq_iff {R : Type*} [Ring R] {m : ℕ} {r r' : ℕ → R} :
+    ∑ k ∈ Finset.range (m + 1), C (r k) * descPochhammer R (m - k) =
+        ∑ k ∈ Finset.range (m + 1), C (r' k) * descPochhammer R (m - k) ↔
+      ∀ k ≤ m, r k = r' k := by
+  refine ⟨fun h k hk ↦ ?_, fun h ↦ Finset.sum_congr rfl fun k hk ↦ by
+    rw [h k (Nat.lt_succ_iff.1 (Finset.mem_range.1 hk))]⟩
+  -- Reindex by the degree of the falling factorial, and compare coefficients.
+  have hreflect (s : ℕ → R) : ∑ k ∈ Finset.range (m + 1), C (s k) * descPochhammer R (m - k) =
+      ∑ i ∈ Finset.range (m + 1), s (m - i) • descPochhammer R i := by
+    rw [← Finset.sum_range_reflect]
+    refine Finset.sum_congr rfl fun i hi ↦ ?_
+    rw [Nat.add_sub_cancel, Nat.sub_sub_self (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)),
+      smul_eq_C_mul]
+  rw [hreflect, hreflect] at h
+  simpa only [Nat.sub_sub_self hk] using linearIndependent_iff'ₛ.1
+    (linearIndependent_descPochhammer R) _ _ _ h (m - k)
+    (Finset.mem_range.2 (Nat.lt_succ_of_le (Nat.sub_le m k)))
 
 /-- A combination `∑ᵢ βᵢ (x)ᵢ` of rising factorials in which not all `βᵢ` vanish is nonzero for all
 but finitely many `x`, over a commutative ring without zero divisors. -/

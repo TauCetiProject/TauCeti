@@ -71,6 +71,8 @@ surjective `φ` with finitely generated kernel, `map φ S` identifies the quotie
   `TauCeti.CycloCompletion.universalValues_restrict`: the universal value at an order `n` is the
   residue modulo `Φ_n` of the restriction to `{n}`, and taking universal values commutes with
   restriction.
+* `TauCeti.CycloCompletion.map_algHom_map_algebraMap`: `A`-algebra maps between coefficient rings
+  preserve the images of `A[q]^S`; in particular `A`-algebra automorphisms fix them.
 * `TauCeti.CycloCompletion.restrict_map`: commuting square between `restrict` and `map`.
 * `TauCeti.CycloCompletion.map_injective`: `map φ S` is injective when `φ` is injective.
 * `TauCeti.CycloCompletion.map_surjective`: `map φ S` is surjective when `φ` is surjective.
@@ -300,6 +302,13 @@ theorem map_comp (ψ : R' →+* R'') (φ : R →+* R') (S : Set ℕ) :
 theorem map_map (ψ : R' →+* R'') (φ : R →+* R') {S : Set ℕ} (x : CycloCompletion R S) :
     map ψ S (map φ S x) = map (ψ.comp φ) S x :=
   RingHom.congr_fun (map_comp ψ φ S) x
+
+/-- An `A`-algebra map `g : R →ₐ[A] R'` carries the image of `x ∈ A[q]^S` in `R[q]^S` to its image
+in `R'[q]^S`. In particular an `A`-algebra automorphism of `R` fixes the image of `A[q]^S`. -/
+theorem map_algHom_map_algebraMap {A : Type*} [CommRing A] [Algebra A R] [Algebra A R']
+    (g : R →ₐ[A] R') {S : Set ℕ} (x : CycloCompletion A S) :
+    map (g : R →+* R') S (map (algebraMap A R) S x) = map (algebraMap A R') S x := by
+  rw [map_map, AlgHom.comp_algebraMap]
 
 /-- Root-order restriction and coefficient functoriality commute as ring homomorphisms. -/
 theorem restrict_comp_map (φ : R →+* R') {S T : Set ℕ} (hTS : T ⊆ S) :

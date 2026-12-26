@@ -89,6 +89,8 @@ representations.
   `ProbabilityTheory.HasLaw.ae_exists_nat_eq_of_map_natCast` — real random variables whose law is
   pushed forward from `ℕ` along `Nat.cast` recover that `ℕ`-law under `Nat.floor` and are almost
   surely natural-valued;
+* `ProbabilityTheory.HasLaw.ae_one_le_of_apply_zero` — a random variable whose law is a measure on
+  `ℕ` not charging `0` is almost surely at least `1`;
 * `ProbabilityTheory.IndepFun.hasLaw_apply_bind` — applying an indexed family to an independent
   selector and noise variable gives a measure bind;
 * `ProbabilityTheory.HasLaw.eval_bind` — evaluating a countable family at an independent selector
@@ -311,6 +313,13 @@ theorem _root_.ProbabilityTheory.HasLaw.ae_exists_nat_eq_of_map_natCast
     exact ae_map_mem_range (Set.countable_range _).measurableSet hc.aemeasurable
   filter_upwards [ae_of_ae_map hX.aemeasurable hmem] with ω ⟨n, hn⟩
   exact ⟨n, hn.symm⟩
+
+/-- If a measure `μ` on `ℕ` does not charge `0`, then a random variable with law `μ` is almost
+surely at least `1`. -/
+theorem _root_.ProbabilityTheory.HasLaw.ae_one_le_of_apply_zero {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {X : Ω → ℕ} {μ : Measure ℕ} (hX : HasLaw X μ P) (h0 : μ {0} = 0) :
+    ∀ᵐ ω ∂P, 1 ≤ X ω :=
+  (hX.ae_iff .of_discrete).2 (by simpa [ae_iff] using h0)
 
 /-- Completing the source measure does not change a random variable's law. -/
 theorem _root_.ProbabilityTheory.HasLaw.completion (hT : HasLaw T ν μ) :

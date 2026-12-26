@@ -925,6 +925,11 @@ instance : MulAction (adelicUnitaryGroup E s)ᵐᵒᵖ (FramedHermitianSpace E s
 theorem gram_smul (g : (adelicUnitaryGroup E s)ᵐᵒᵖ) : (g • V).gram = V.gram :=
   (rfl)
 
+/-- Moving a space does not change its Gram pairing. -/
+@[simp]
+theorem gramForm_smul (g : (adelicUnitaryGroup E s)ᵐᵒᵖ) : (g • V).gramForm = V.gramForm :=
+  LinearMap.ext₂ fun v w ↦ by rw [gramForm_apply, gramForm_apply, gram_smul]
+
 /-- The frame of the moved space `V · g` is `x g`. -/
 @[simp]
 theorem frame_smul (g : (adelicUnitaryGroup E s)ᵐᵒᵖ) :

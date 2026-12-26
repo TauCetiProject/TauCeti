@@ -11,7 +11,7 @@ public import TauCeti.Analysis.PDE.GreenFunction.Representation.PlanarL1
 public import TauCeti.Analysis.PDE.PoissonIntegral.Rescaled
 import TauCeti.Analysis.InnerProductSpace.Harmonic.SemicontinuousSubharmonic.Integrability
 import TauCeti.Analysis.InnerProductSpace.Harmonic.SemicontinuousSubharmonic.RadialMollification
-import TauCeti.Analysis.Normed.Module.Ball.Rescale
+import TauCeti.Analysis.Normed.Module.Ball.Rescale.Basic
 import TauCeti.Analysis.PDE.GreenFunction.Representation.Ball.Laplacian
 import TauCeti.Analysis.PDE.GreenFunction.Representation.Disk
 import TauCeti.Analysis.PDE.PoissonIntegral.Subharmonic
@@ -43,9 +43,10 @@ The proof passes to the limit in Green's representation formula
 `uₖ(x) = P_{c,R}[uₖ](x) - ∫_B G(x, y) Δuₖ(y) dy` for the smooth radial mollifications
 `uₖ = ρₖ ⋆ u`
 (`TauCeti.eq_rescaledBallPoissonIntegral_sub_setIntegral_rescaledBallGreenKernel_mul_laplacian`,
-and `TauCeti.eq_ballPoissonIntegral_sub_setIntegral_planarGreenKernel_mul_laplacian` in the plane),
-which holds on `B` itself since `uₖ` is smooth on a neighbourhood of the closed ball. Radial
-kernels mollify a subharmonic function from above and converge to it at every point
+and in the plane
+`TauCeti.eq_rescaledBallPoissonIntegral_sub_setIntegral_planarGreenKernelDisk_mul_laplacian`), which
+holds on `B` itself since `uₖ` is smooth on a neighbourhood of the closed ball. Radial kernels
+mollify a subharmonic function from above and converge to it at every point
 (`TauCeti.ESubharmonicOn.exists_contDiff_radial_tendsto_convolution_lsmul_toReal`). So `uₖ(x)`
 tends to `u(x)` everywhere in `B`, and on the sphere `u ≤ uₖ ≤ sup u` gives the domination under
 which the Poisson integrals converge
@@ -213,7 +214,8 @@ theorem ESubharmonicOn.ae_eq_ballPoissonIntegral_sub_setIntegral_planarGreenKern
   simpa using hu.ae_eq_rescaledBallPoissonIntegral_sub_of_forall hfin hΩ
     (fun x t ↦ planarGreenKernel (e x) (e t))
     (fun _ hv _ hx ↦ by
-      simpa using eq_ballPoissonIntegral_sub_setIntegral_planarGreenKernel_mul_laplacian e hv hx)
+      simpa using
+        eq_rescaledBallPoissonIntegral_sub_setIntegral_planarGreenKernelDisk_mul_laplacian e hv hx)
     fun _ hρd hρ0 hρ1 hρs ↦
       exists_seq_tendsto_ae_setIntegral_planarGreenKernel_mul_laplacian_convolution e
         (hu.locallyIntegrableOn Ω.isOpen) huν hΩ (.of_forall hρd) (.of_forall hρ0)

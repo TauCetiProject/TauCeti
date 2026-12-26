@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Valuation.Extension
 import TauCeti.Algebra.GroupWithZero.Range
 import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 import TauCeti.Algebra.Ring.Units
+import TauCeti.RingTheory.Valuation.FractionalIdeal
 
 /-!
 # Additive orders of discrete valuations
@@ -498,6 +499,21 @@ theorem exists_eq_neg_mul_of_add_eq_one (v : _root_.Valuation F ℤᵐ⁰) {r s 
   have h' := Units.val_inv_add_val_neg_mul_inv_eq_one h
   exact ⟨_, v.mem_principalUnitGroup_of_add_eq_one h'
     (by rw [Units.val_inv_eq_inv_val, ord_inv]; omega), h', by ext; simp⟩
+
+/-- A nonzero scalar belongs to a principal lattice exactly when its order is at
+least that of the generator. -/
+theorem mem_span_singleton_iff_ord_le (v : _root_.Valuation F ℤᵐ⁰) (a b : Fˣ) :
+    (a : F) ∈ Submodule.span v.valuationSubring.toSubring {(b : F)} ↔ ord v b ≤ ord v a := by
+  rw [v.mem_span_singleton_iff_valuation_le, ← not_lt, ← not_lt,
+    ord_lt_ord_iff_valuation_gt v (v.ne_zero_iff.mpr a.ne_zero) (v.ne_zero_iff.mpr b.ne_zero)]
+
+/-- Two nonzero generators give the same lattice precisely when their orders agree. -/
+theorem span_singleton_eq_iff_ord_eq (v : _root_.Valuation F ℤᵐ⁰) (a b : Fˣ) :
+    Submodule.span v.valuationSubring.toSubring {(a : F)} =
+      Submodule.span v.valuationSubring.toSubring {(b : F)} ↔ ord v a = ord v b := by
+  rw [v.span_singleton_eq_iff_valuation_eq,
+    ord_eq_iff_valuation_eq_exp_neg v (v.ne_zero_iff.mpr a.ne_zero),
+    ← valuation_eq_exp_neg_ord v (v.ne_zero_iff.mpr b.ne_zero)]
 
 end Field
 
