@@ -58,6 +58,9 @@ these classes are closed under quotients and direct sums, and under submodules.
   `IsIntegrable.exists_pow_e_smul_eq_zero` and `InOint.exists_list_prod_e_smul_eq_zero`.
 * `TauCeti.QuantizedEnvelopingAlgebra.mem_weightSpace_of_repr_ne_zero`: the vectors of a basis of
   weight vectors that occur in a vector of weight `μ` have weight `μ`, for every `q`.
+* `TauCeti.QuantizedEnvelopingAlgebra.zpow_pairing_ne_zero_of_mem_weightSpace`,
+  `TauCeti.QuantizedEnvelopingAlgebra.zpow_pairing_add_of_mem_weightSpace`: if `M_λ ≠ 0`, then
+  `q^⟨λ, y⟩ ≠ 0` and `q^⟨λ + μ, y⟩ = q^⟨λ, y⟩ q^⟨μ, y⟩`, for every `q`.
 * `TauCeti.QuantizedEnvelopingAlgebra.e_smul_mem_weightSpace`,
   `TauCeti.QuantizedEnvelopingAlgebra.f_smul_mem_weightSpace`: `Eᵢ M_λ ⊆ M_(λ+αᵢ)` and
   `Fᵢ M_λ ⊆ M_(λ-αᵢ)`, with the powers `e_pow_smul_mem_weightSpace`, `f_pow_smul_mem_weightSpace`
@@ -289,6 +292,26 @@ theorem mem_weightSpace_of_repr_ne_zero {I : Type*} {b : Basis I K M}
       (a := fun j y => q ^ D.pairing (ν j) y) (fun j y => mem_weightSpace.mp (hν j) y)
       (fun y => mem_weightSpace.mp hm y) hne
   exact mem_weightSpace.mpr fun y => by rw [mem_weightSpace.mp (hν j) y, congrFun h y]
+
+/-- If `M_λ` contains a nonzero vector, then `q^⟨λ, y⟩ ≠ 0` for every `y`, since `K_y` is
+invertible. This holds for every `q`, also for `q = 0`. -/
+theorem zpow_pairing_ne_zero_of_mem_weightSpace {lam : X} {m : M} (hm : m ∈ weightSpace D q M lam)
+    (hm0 : m ≠ 0) (y : Y) : q ^ D.pairing lam y ≠ 0 := fun h =>
+  hm0 ((isUnit_k D q y).smul_eq_zero.mp (by rw [mem_weightSpace.mp hm y, h, zero_smul]))
+
+/-- If `M_λ` contains a nonzero vector, then `q^⟨λ + μ, y⟩ = q^⟨λ, y⟩ q^⟨μ, y⟩` for every `μ` and
+`y`. This holds for every `q`, also for `q = 0`. -/
+theorem zpow_pairing_add_of_mem_weightSpace {lam : X} {m : M} (hm : m ∈ weightSpace D q M lam)
+    (hm0 : m ≠ 0) (mu : X) (y : Y) :
+    q ^ D.pairing (lam + mu) y = q ^ D.pairing lam y * q ^ D.pairing mu y := by
+  have h := zpow_pairing_ne_zero_of_mem_weightSpace hm hm0 y
+  rw [map_add, LinearMap.add_apply]
+  rcases eq_or_ne q 0 with rfl | hq
+  · have h0 : D.pairing lam y = 0 := by
+      by_contra h0
+      exact h (zero_zpow _ h0)
+    simp [h0]
+  · exact zpow_add₀ hq _ _
 
 /-- `Eᵢ` raises weights by `αᵢ`: `Eᵢ M_λ ⊆ M_(λ+αᵢ)`. -/
 theorem e_smul_mem_weightSpace {lam : X} {m : M} (hm : m ∈ weightSpace D q M lam) (i : ι) :
