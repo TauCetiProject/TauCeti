@@ -8,8 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.GeneralizedPower
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
-import Mathlib.Analysis.Calculus.FDeriv.Add
-import Mathlib.Analysis.Calculus.FDeriv.Bilinear
+import TauCeti.Analysis.Calculus.Bilinear
 
 /-!
 # The derivative of the triangular Gram map
@@ -100,12 +99,7 @@ theorem lowerGramPolar_self (A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin 
 triangular matrix `T` to `T * Tᴴ`, has the derivative `lowerGramPolar A`. -/
 theorem hasFDerivAt_lowerGram (A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :
     HasFDerivAt lowerGram (lowerGramPolar A) A := by
-  have h := lowerGramPolar.hasFDerivAt_of_bilinear (hasFDerivAt_id A) (hasFDerivAt_id A)
-  convert! h.const_smul (2⁻¹ : ℝ) using 1
-  · ext1 B
-    simp [lowerGramPolar_self]
-  · ext1 B
-    simp [lowerGramPolar_comm B A, ← two_smul ℝ]
+  simpa using lowerGramPolar.hasFDerivAt_inv_two_smul_apply_self_of_symm lowerGramPolar_comm A
 
 /-- The Fréchet derivative of `lowerGram` at `A` is `lowerGramPolar A`. -/
 @[simp]
