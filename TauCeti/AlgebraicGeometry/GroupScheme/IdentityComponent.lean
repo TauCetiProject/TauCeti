@@ -18,6 +18,7 @@ import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 import TauCeti.AlgebraicGeometry.Morphisms.OverTensorUnit
 import TauCeti.AlgebraicGeometry.Noetherian
+import TauCeti.AlgebraicGeometry.GroupScheme.Translation.Basic
 import TauCeti.AlgebraicGeometry.Scheme.Connected.Component
 import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
 
@@ -58,6 +59,8 @@ form a subgroup of finite index in the rational points
 * `CategoryTheory.Grp.normal_identityComponentι`: the identity component is normal.
 * `CategoryTheory.Grp.identityComponentBaseChangeIso`: the base change of the identity component
   to an extension field is the identity component of the base change.
+* `TauCeti.GroupScheme.subsingleton_connectedComponent_pointValue`: if the connected component of
+  the identity is a point, so is the connected component of every rational point.
 
 ## References
 
@@ -527,3 +530,28 @@ instance isProper_identityComponent [IsProper G.X.hom] : IsProper G.identityComp
 end
 
 end CategoryTheory.Grp
+
+namespace TauCeti.GroupScheme
+
+universe u
+
+variable {K : Type u} [Field K] {G : Over (Spec (.of K))} [GrpObj G]
+
+/-- The connected component of a rational point of a group scheme over a field is a point as soon
+as the connected component of the identity is. -/
+theorem subsingleton_connectedComponent_pointValue
+    (he : (connectedComponent (Over.pointValue η[G])).Subsingleton)
+    (q : 𝟙_ (Over (Spec (.of K))) ⟶ G) :
+    (connectedComponent (Over.pointValue q)).Subsingleton := by
+  let τ := (MonObj.mulLeft q⁻¹).left
+  have hτ : Function.Injective τ := (isHomeomorph_mulLeft_left q⁻¹).injective
+  have hq : τ (Over.pointValue q) = Over.pointValue η[G] := by
+    rw [← Over.pointValue_comp]
+    simp only [MonObj.comp_mulLeft, toUnit_unit, Category.id_comp, inv_mul_cancel,
+      CategoryTheory.Hom.one_def]
+  intro y hy z hz
+  have hsub := τ.continuous.image_connectedComponent_subset (Over.pointValue q)
+  rw [hq] at hsub
+  exact hτ (he (hsub ⟨y, hy, rfl⟩) (hsub ⟨z, hz, rfl⟩))
+
+end TauCeti.GroupScheme
