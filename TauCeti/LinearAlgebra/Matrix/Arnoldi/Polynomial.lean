@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import TauCeti.Analysis.Matrix.EnergyNorm
 public import TauCeti.LinearAlgebra.Matrix.Arnoldi
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+import TauCeti.Algebra.Polynomial.Degree.IsMonicOfDegree
 
 /-!
 # The Arnoldi polynomial
@@ -71,18 +72,6 @@ theorem star_dotProduct_aeval_charpoly_lanczosMatrix_mulVec_of_mem_krylov (A : M
 
 variable {A : Matrix ι ι 𝕜} {b : ι → 𝕜} {m : ℕ} {p : 𝕜[X]}
 
-/-- A monic polynomial of degree `m` differs from the characteristic polynomial of `H_m` by a
-polynomial of degree less than `m`. -/
-private theorem degree_sub_charpoly_lanczosMatrix_lt (hp : p.Monic) (hpm : p.natDegree = m) :
-    (p - (lanczosMatrix A b m).charpoly).degree < m := by
-  have hχ := charpoly_monic (lanczosMatrix A b m)
-  have hχm : (lanczosMatrix A b m).charpoly.natDegree = m := by simp
-  calc (p - (lanczosMatrix A b m).charpoly).degree < p.degree :=
-        degree_sub_lt_left
-          (by rw [degree_eq_natDegree hp.ne_zero, degree_eq_natDegree hχ.ne_zero, hpm, hχm])
-          hp.ne_zero (by rw [hp.leadingCoeff, hχ.leadingCoeff])
-    _ = m := by rw [degree_eq_natDegree hp.ne_zero, hpm]
-
 /-- **Pythagoras for the Arnoldi polynomial.** For a monic `p` of degree `m`,
 `‖p(A) b‖² = ‖χ(A) b‖² + ‖(p − χ)(A) b‖²`, with `χ` the characteristic polynomial of `H_m`. -/
 private theorem energyNorm_aeval_mulVec_sq (hp : p.Monic) (hpm : p.natDegree = m) :
@@ -93,7 +82,8 @@ private theorem energyNorm_aeval_mulVec_sq (hp : p.Monic) (hpm : p.natDegree = m
     (x := aeval A (lanczosMatrix A b m).charpoly *ᵥ b) (y := aeval A p *ᵥ b) (e := 0) (by
       rw [one_mulVec, sub_zero, ← sub_mulVec, ← map_sub]
       exact star_dotProduct_aeval_charpoly_lanczosMatrix_mulVec_of_mem_krylov A b
-        (aeval_mulVec_mem_krylov (degree_sub_charpoly_lanczosMatrix_lt hp hpm)))
+        (aeval_mulVec_mem_krylov
+          (IsMonicOfDegree.degree_sub_lt ⟨hpm, hp⟩ ⟨by simp, charpoly_monic _⟩)))
   simpa [map_sub, sub_mulVec] using h
 
 /-- **Least residual.** The characteristic polynomial `χ` of `H_m` minimises `‖p(A) b‖` over the
@@ -117,7 +107,7 @@ theorem eq_charpoly_lanczosMatrix_of_energyNorm_aeval_mulVec_eq
     have := finrank_krylov A b m
     omega
   exact sub_eq_zero.1 (eq_zero_of_aeval_mulVec_eq_zero hle
-    (degree_sub_charpoly_lanczosMatrix_lt hp hpm) hsq)
+    (IsMonicOfDegree.degree_sub_lt ⟨hpm, hp⟩ ⟨by simp, charpoly_monic _⟩) hsq)
 
 /-- **The Arnoldi polynomial.** If `dim K_m(A, b) = m`, the characteristic polynomial `χ` of
 `H_m` satisfies the Galerkin condition `χ(A) b ⊥ K_m(A, b)`, and it is the unique monic

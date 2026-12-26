@@ -38,9 +38,10 @@ The matrix `H⁺_m = arnoldiMatrix A b m = (q_i* A q_j)` of size `(m + 1) × m` 
 `H_m = lanczosMatrix A b m` is upper Hessenberg, with real nonnegative subdiagonal entries that
 are positive when `dim K_m(A, b) = m`. When the Krylov space `K_m(A, b)` is invariant under `A`
 the relation closes up, `A Q_m = Q_m H_m`; if moreover `dim K_m(A, b) = m`, every eigenvalue of
-`H_m` is an eigenvalue of `A`. In general `H_m` represents `A` on `K_m(A, b)` in the coordinates
-of the Arnoldi vectors as long as the result stays in `K_m(A, b)`, so that
-`Q_mᴴ p(A) b = ‖b‖ p(H_m) e₀` for every polynomial `p` of degree at most `m`.
+`H_m` is an eigenvalue of `A`. In general `H_m` is the compression of `A` to `K_m(A, b)` in
+the coordinates of the Arnoldi vectors: `Q_mᴴ A v = H_m Q_mᴴ v` for every `v ∈ K_m(A, b)`, even
+when `A v` leaves `K_m(A, b)`. Hence, for `m ≥ 1`, `Q_mᴴ p(A) b = ‖b‖ p(H_m) e₀` for every
+polynomial `p` of degree at most `m`.
 These are the foundations of the Arnoldi method for eigenvalues and of the GMRES method, whose
 iterates are computed from the small Hessenberg matrix `H⁺_m`.
 
@@ -526,16 +527,9 @@ theorem conjTranspose_arnoldiBasis_mulVec_self (A : Matrix ι ι 𝕜) (b : ι �
   ext i
   rw [conjTranspose_arnoldiBasis_mulVec_apply]
   rcases Fin.eq_zero_or_eq_succ i with rfl | ⟨k, rfl⟩
-  · -- `q₀ = ‖b‖⁻¹ b`, so `q₀* b = ‖b‖⁻¹ ‖b‖² = ‖b‖`, also when `‖b‖ = 0`.
-    set c : 𝕜 := (‖(WithLp.toLp 2 b : EuclideanSpace 𝕜 ι)‖ : 𝕜)
-    have hb : star b ⬝ᵥ b = c ^ 2 := by
-      rw [dotProduct_comm, ← EuclideanSpace.inner_toLp_toLp, inner_self_eq_norm_sq_to_K]
-    have hc : star c = c := RCLike.conj_ofReal _
-    rw [Fin.val_zero, lanczosVec_zero, star_smul, smul_dotProduct, hb, star_inv₀, hc,
-      Pi.smul_apply, Pi.single_eq_same, smul_eq_mul, smul_eq_mul, mul_one]
-    rcases eq_or_ne c 0 with h | h
-    · simp [h]
-    · field_simp
+  · have h := star_lanczosVec_dotProduct_pow_mulVec (A := A) (b := b) 0
+    rw [gramSchmidt_def] at h
+    simpa [-lanczosVec_zero, krylovSeq] using h
   · rw [Fin.val_succ, star_lanczosVec_dotProduct_of_mem_krylov_of_le (Nat.le_add_left 1 k)
       (self_mem_krylov one_pos)]
     simp
