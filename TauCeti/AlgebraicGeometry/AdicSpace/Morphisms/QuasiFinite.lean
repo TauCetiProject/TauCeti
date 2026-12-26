@@ -117,7 +117,7 @@ theorem LocallyQuasiFinite.isAdic {f : X ⟶ Y} (hf : LocallyQuasiFinite f) : Is
 theorem LocallyQuasiFinite.comp {f : X ⟶ Y} {g : Y ⟶ Z} (hf : LocallyQuasiFinite f)
     (hg : LocallyQuasiFinite g) : LocallyQuasiFinite (f ≫ g) :=
   ⟨hf.locallyOfWeaklyFiniteType.comp hg.locallyOfWeaklyFiniteType, fun z ↦ by
-    rw [comp_hom_base, TopCat.coe_comp, Set.preimage_comp]
+    rw [comp_hom_base, Set.preimage_comp]
     exact hf.isDiscrete_preimage (hg.isDiscrete_preimage_singleton z)⟩
 
 /-- **Open immersions are locally quasi-finite**: they are locally of weakly finite type, and
@@ -196,14 +196,14 @@ instance QuasiFinite.isStableUnderComposition :
     QuasiFinite.{u}.IsStableUnderComposition where
   comp_mem _ _ hf hg := hf.comp hg
 
-/-- Quasi-finiteness is multiplicative: it contains identities and is stable under
-composition. -/
-instance QuasiFinite.isMultiplicative : QuasiFinite.{u}.IsMultiplicative where
-
 /-- **Identities are quasi-finite**, including the identity of an adic space that is not
 quasi-compact. -/
 instance QuasiFinite.containsIdentities : QuasiFinite.{u}.ContainsIdentities where
   id_mem X := ⟨LocallyQuasiFinite.of_isOpenImmersion (𝟙 X), QuasiCompact.id_mem X⟩
+
+/-- Quasi-finiteness is multiplicative: it contains identities and is stable under
+composition. -/
+instance QuasiFinite.isMultiplicative : QuasiFinite.{u}.IsMultiplicative where
 
 /-- **Being quasi-finite is invariant under isomorphisms** of the source and of the target. -/
 instance QuasiFinite.respectsIso : QuasiFinite.{u}.RespectsIso :=
