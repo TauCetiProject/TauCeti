@@ -17,6 +17,7 @@ import Mathlib.Order.WellFounded
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import TauCeti.Data.List.TakeDrop
 import TauCeti.NumberTheory.Harmonic.Basic
 
 /-!
@@ -147,19 +148,9 @@ theorem isGreedy_nil : IsGreedy c S [] := by
 /-- `l ++ [i]` is greedy exactly when `l` is greedy and `i` covers an element that the entries
 of `l` do not, at the least cost per newly covered element. -/
 theorem isGreedy_append_singleton_iff : IsGreedy c S (l ++ [i]) ↔
-    IsGreedy c S l ∧ 0 < gain S l i ∧ ∀ j, c i * gain S l j ≤ c j * gain S l i := by
-  constructor
-  · intro h
-    refine ⟨fun k hk ↦ ?_, ?_⟩
-    · have := h k (by simp only [List.length_append, List.length_singleton]; omega)
-      rwa [List.take_append_of_le_length hk.le, List.getElem_append_left hk] at this
-    · simpa using h l.length (by simp)
-  · rintro ⟨hl, hi⟩ k hk
-    simp only [List.length_append, List.length_singleton] at hk
-    rcases Nat.lt_succ_iff_lt_or_eq.1 hk with hk | rfl
-    · rw [List.take_append_of_le_length hk.le, List.getElem_append_left hk]
-      exact hl k hk
-    · simpa using hi
+    IsGreedy c S l ∧ 0 < gain S l i ∧ ∀ j, c i * gain S l j ≤ c j * gain S l i :=
+  List.forall_take_getElem_append_singleton_iff
+    (P := fun l i ↦ 0 < gain S l i ∧ ∀ j, c i * gain S l j ≤ c j * gain S l i)
 
 /-- An initial segment of a greedy list is greedy. -/
 theorem IsGreedy.take (hl : IsGreedy c S l) (n : ℕ) : IsGreedy c S (l.take n) := by
