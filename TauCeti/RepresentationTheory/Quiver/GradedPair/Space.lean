@@ -10,7 +10,7 @@ public import Mathlib.Basic.Complex.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import TauCeti.Algebra.DirectSum.Internal
-import TauCeti.Data.Fintype.Fiber
+import TauCeti.Data.Fintype.Fiber.Basic
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.LinearAlgebra.Dimension.Free

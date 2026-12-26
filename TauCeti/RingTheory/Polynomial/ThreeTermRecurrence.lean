@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.RingTheory.Polynomial.Chebyshev
 public import TauCeti.RingTheory.Polynomial.Hermite.Derivative
 import TauCeti.LinearAlgebra.Matrix.CornerMinor
+import TauCeti.LinearAlgebra.Matrix.Hessenberg.Basic
 
 /-!
 # Polynomials of a three-term recurrence
@@ -42,6 +43,8 @@ theory of orthogonal polynomials, of Jacobi matrices and of J-fractions.
   `β₁, …, β_{n-1}`.
 * `Polynomial.eval_monicThreeTerm_add_two`, `Polynomial.aeval_monicThreeTerm_add_two`: the scalar
   recurrence satisfied by the values `p_n(x)`.
+* `Polynomial.X_mul_monicThreeTerm_zero`, `Polynomial.X_mul_monicThreeTerm_succ`: the recurrence
+  in the form `x p_{n+1} = p_{n+2} + α_{n+1} p_{n+1} + β_{n+1} p_n`.
 * `Polynomial.corecursive_succ_eq_monicThreeTerm`: the corecursive polynomials are the shifted
   *first associated polynomials*, `p_{n+1}^{(0)} = p_n^{(1)}`, where `p^{(1)}` is the recurrence
   with coefficients `α_{k+1}`, `β_{k+1}`.
@@ -132,6 +135,18 @@ theorem monicThreeTerm_add_two (n : ℕ) :
 theorem monicThreeTerm_two :
     monicThreeTerm α β 2 = (X - C (α 1)) * (X - C (α 0)) - C (β 1) := by
   simp
+
+/-- The recurrence at `n = 0` in the form `x p₀ = p₁ + α₀ p₀`. -/
+theorem X_mul_monicThreeTerm_zero :
+    X * monicThreeTerm α β 0 = monicThreeTerm α β 1 + C (α 0) * monicThreeTerm α β 0 := by
+  simp
+
+/-- The recurrence in the form `x p_{n+1} = p_{n+2} + α_{n+1} p_{n+1} + β_{n+1} p_n`. -/
+theorem X_mul_monicThreeTerm_succ (n : ℕ) :
+    X * monicThreeTerm α β (n + 1) = monicThreeTerm α β (n + 2) +
+      C (α (n + 1)) * monicThreeTerm α β (n + 1) + C (β (n + 1)) * monicThreeTerm α β n := by
+  rw [monicThreeTerm_add_two]
+  ring
 
 private theorem monic_monicThreeTerm_and_natDegree [Nontrivial R] (n : ℕ) :
     (monicThreeTerm α β n).Monic ∧ (monicThreeTerm α β n).natDegree = n := by
@@ -556,11 +571,9 @@ theorem det_jacobiMatrix_add_two (n : ℕ) :
     jacobiMatrix_apply_eq_zero _ _ _ (Or.inr (by simp only [Fin.val_castSucc, Fin.val_last]; omega))
   -- Expand along the last row: only the entries `c_{n+1}` and `b_{n+1}` survive, with the minors
   -- computed by `det_submatrix_jacobiMatrix` and `submatrix_castSucc_jacobiMatrix`.
-  rw [Matrix.det_succ_row _ (Fin.last (n + 1)), Fin.sum_univ_castSucc, Fin.sum_univ_castSucc]
-  simp only [hrow, mul_zero, zero_mul, sum_const_zero, zero_add]
-  rw [jacobiMatrix_apply_subdiag _ _ _ (by simp), jacobiMatrix_apply_self, Fin.succAbove_last,
-    det_submatrix_jacobiMatrix, submatrix_castSucc_jacobiMatrix, Fin.val_last, Fin.val_castSucc,
-    Fin.val_last, Odd.neg_one_pow ⟨n, by ring⟩, Even.neg_one_pow ⟨n + 1, rfl⟩]
+  rw [Matrix.det_eq_mul_det_submatrix_sub_of_row _ hrow, jacobiMatrix_apply_self,
+    jacobiMatrix_apply_subdiag _ _ _ (by simp), det_submatrix_jacobiMatrix,
+    submatrix_castSucc_jacobiMatrix, Fin.val_last]
   ring
 
 /-- The characteristic matrix of a Jacobi matrix is the Jacobi matrix over `R[X]` with diagonal
@@ -664,12 +677,13 @@ theorem jacobiMatrix_mulVec_apply_succ {n i : ℕ} {w : ℕ → R} (hw : w n = 0
 
 /-- **The truncated eigenvector relation of a three-term recurrence** (compare Gautschi,
 (1.3.18)). If `w : ℕ → R` satisfies the recurrence `x w₀ = a₀ w₁ + b₀ w₀` and
-`x wₘ₊₁ = aₘ₊₁ wₘ₊₂ + bₘ₊₁ wₘ₊₁ + cₘ₊₁ wₘ` at `x`, then the vector `v = (w₀, …, wₙ)` satisfies
-`J_{n+1} v = x v - aₙ wₙ₊₁ eₙ`, `eₙ` being the last vector of the standard basis. -/
-theorem jacobiMatrix_mulVec_eq_smul_sub_single {w : ℕ → R} {x : R}
+`x wₘ₊₁ = aₘ₊₁ wₘ₊₂ + bₘ₊₁ wₘ₊₁ + cₘ₊₁ wₘ` at `x` for `m < n`, then the vector
+`v = (w₀, …, wₙ)` satisfies `J_{n+1} v = x v - aₙ wₙ₊₁ eₙ`, `eₙ` being the last vector of the
+standard basis. -/
+theorem jacobiMatrix_mulVec_eq_smul_sub_single {w : ℕ → R} {x : R} {n : ℕ}
     (h₀ : x * w 0 = a 0 * w 1 + b 0 * w 0)
-    (h₁ : ∀ m, x * w (m + 1) = a (m + 1) * w (m + 2) + b (m + 1) * w (m + 1) + c (m + 1) * w m)
-    (n : ℕ) :
+    (h₁ : ∀ m < n,
+      x * w (m + 1) = a (m + 1) * w (m + 2) + b (m + 1) * w (m + 1) + c (m + 1) * w m) :
     jacobiMatrix a b c (n + 1) *ᵥ (fun i ↦ w i) =
       x • (fun i : Fin (n + 1) ↦ w i) - Pi.single (Fin.last n) (a n * w (n + 1)) := by
   -- extend `v` by zero beyond the index `n`, as the `jacobiMatrix_mulVec_apply` lemmas ask
@@ -694,10 +708,10 @@ theorem jacobiMatrix_mulVec_eq_smul_sub_single {w : ℕ → R} {x : R}
     rcases (show i + 1 < n ∨ i + 1 = n by omega) with h | rfl
     · simp only [hw', show i ≤ n by omega, h.le, show i + 2 ≤ n by omega, ↓reduceIte, h.ne,
         sub_zero]
-      linear_combination -h₁ i
+      linear_combination -h₁ i (by omega)
     · simp only [hw', show i ≤ i + 1 by omega, le_refl, show ¬i + 2 ≤ i + 1 by omega,
         ↓reduceIte, mul_zero, add_zero]
-      linear_combination -h₁ i
+      linear_combination -h₁ i (by omega)
 
 variable [IsDomain R]
 
@@ -707,29 +721,14 @@ variable [IsDomain R]
 `a_k v_{k+1}` through `v_k` and `v_{k-1}`. -/
 theorem eq_zero_of_jacobiMatrix_mulVec_eq_zero {n : ℕ} (ha : ∀ i < n, a i ≠ 0)
     {v : Fin (n + 1) → R} (hv : jacobiMatrix a b c (n + 1) *ᵥ v = 0) (h₀ : v 0 = 0) : v = 0 := by
-  -- Extend `v` by zero to `w : ℕ → R`, so that the rows of `J_{n+1} v` are given by the
-  -- `jacobiMatrix_mulVec_apply` lemmas.
-  set w : ℕ → R := fun k ↦ if h : k < n + 1 then v ⟨k, h⟩ else 0 with hw
-  have hvw : v = fun j : Fin (n + 1) ↦ w j :=
-    funext fun j ↦ by simp only [hw, dite_eq_left j.isLt]
-  have hw₀ : w 0 = 0 := by simp [hw, h₀]
-  have hwn : w (n + 1) = 0 := by simp [hw]
-  rw [hvw] at hv ⊢
-  -- Row `k < n` of `J_{n+1} v = 0` determines `w (k + 1)` from `w k` and `w (k - 1)`.
-  have key (k : ℕ) (hk : k ≤ n) : w k = 0 := by
-    induction k using Nat.twoStepInduction with
-    | zero => exact hw₀
-    | one =>
-      have := congrFun hv ⟨0, by omega⟩
-      rw [jacobiMatrix_mulVec_apply_zero _ _ _ hwn, hw₀, mul_zero, zero_add,
-        Pi.zero_apply] at this
-      exact (mul_eq_zero.1 this).resolve_left (ha 0 (by omega))
-    | more k ih₀ ih₁ =>
-      have := congrFun hv ⟨k + 1, by omega⟩
-      rw [jacobiMatrix_mulVec_apply_succ _ _ _ hwn, ih₀ (by omega), ih₁ (by omega), mul_zero,
-        mul_zero, zero_add, zero_add, Pi.zero_apply] at this
-      exact (mul_eq_zero.1 this).resolve_left (ha (k + 1) (by omega))
-  exact funext fun j ↦ key j (by omega)
+  have hJ : (jacobiMatrix a b c (n + 1))ᵀ.IsUpperHessenberg := by
+    rw [Matrix.isUpperHessenberg_fin_iff]
+    exact fun _ _ h ↦ jacobiMatrix_apply_eq_zero _ _ _ (Or.inl h)
+  refine hJ.eq_zero_of_vecMul_eq_smul (θ := 0) ?_ ?_ h₀
+  · intro j
+    rw [Matrix.transpose_apply, jacobiMatrix_apply_superdiag _ _ _ rfl]
+    exact (IsRegular.of_ne_zero (ha j j.isLt)).right
+  · rw [Matrix.vecMul_transpose, hv, zero_smul]
 
 end Eigenvector
 

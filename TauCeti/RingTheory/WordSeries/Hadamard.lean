@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.WordSeries.Recognizable
 public import TauCeti.RingTheory.WordSeries.Support
 public import Mathlib.LinearAlgebra.BilinearMap
+import Mathlib.LinearAlgebra.Matrix.Kronecker
 
 /-!
 # Hadamard products of word series
@@ -14,7 +16,8 @@ public import Mathlib.LinearAlgebra.BilinearMap
 The *Hadamard product* of two series in noncommuting letters is their coefficientwise product. It is
 associative, with identity the sum `mk 1` of all words rather than `1`, and over a commutative
 semiring it is commutative and bilinear. The Hadamard product of the characteristic series of two
-languages is the characteristic series of their intersection.
+languages is the characteristic series of their intersection. Over a commutative semiring, the
+Hadamard product of two recognizable series is recognizable.
 
 ## Main definitions
 
@@ -30,11 +33,15 @@ languages is the characteristic series of their intersection.
   characteristic series of the intersection.
 * `TauCeti.WordSeries.support_hadamard`: without zero divisors, the support of a Hadamard product is
   the intersection of the supports.
+* `TauCeti.WordSeries.IsRecognizable.hadamard`: over a commutative semiring, Hadamard products of
+  recognizable series are recognizable.
 
 ## References
 
 * R. P. Stanley, *Enumerative Combinatorics, Volume 2*, Cambridge University Press, 1999, §6.6,
   p. 207.
+* J. Berstel, C. Reutenauer, *Noncommutative Rational Series with Applications*, Cambridge
+  University Press, 2011, Chapter 1, for Hadamard products of recognizable series.
 * The definition is adapted from `NCPowerSeries.hadamard` in
   `EnumerativeCombinatorics/Definitions.lean` of the Axiom formalization of Stanley's book,
   https://github.com/AxiomMath/EnumerativeCombinatorics, commit
@@ -199,5 +206,21 @@ def hadamardBilin [CommSemiring R] : WordSeries ι R →ₗ[R] WordSeries ι R �
 
 @[simp] theorem hadamardBilin_apply [CommSemiring R] (f g : WordSeries ι R) :
     hadamardBilin f g = hadamard f g := LinearMap.mk₂_apply ..
+
+open scoped Kronecker in
+/-- Over a commutative semiring, Hadamard products of recognizable series are recognizable. -/
+theorem IsRecognizable.hadamard [CommSemiring R] {f g : WordSeries ι R} (hf : IsRecognizable f)
+    (hg : IsRecognizable g) : IsRecognizable (hadamard f g) := by
+  obtain ⟨σ, _, _, L, rfl⟩ := isRecognizable_def.mp hf
+  obtain ⟨τ, _, _, L', rfl⟩ := isRecognizable_def.mp hg
+  -- The states are the pairs of states, and the matrices are the Kronecker products.
+  refine isRecognizable_of_forall_coeff_of_mul
+    (fun p : σ × τ => WordSeries.hadamard (L.stateSeries p.1) (L'.stateSeries p.2))
+    (fun i => L.μ (.of i) ⊗ₖ L'.μ (.of i)) (fun i w ⟨s, t⟩ => ?_) (fun p => L.row p.1 * L'.row p.2)
+    (fun w => ?_)
+  · simp only [coeff_hadamard, L.coeff_mul_stateSeries, L'.coeff_mul_stateSeries,
+      Fintype.sum_mul_sum, Fintype.sum_prod_type, Matrix.kronecker_apply, mul_mul_mul_comm]
+  · simp only [coeff_hadamard, L.coeff_toSeries_eq_sum, L'.coeff_toSeries_eq_sum,
+      Fintype.sum_mul_sum, Fintype.sum_prod_type, mul_mul_mul_comm]
 
 end TauCeti.WordSeries

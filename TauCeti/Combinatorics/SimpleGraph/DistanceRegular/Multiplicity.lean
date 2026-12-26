@@ -23,15 +23,16 @@ on intersection arrays, such as those behind the Feit–Higman theorem.
 
 The proof works with the matrix `M = ∑_j u_j A_j`, which satisfies `A M = θ M`:
 
-* `T` is a Jacobi matrix (`SimpleGraph.intersectionMatrix_eq_jacobiMatrix`) whose entries
-  `c_1, …, c_d` below the diagonal are positive, so a left eigenvector of `T` is determined by its
-  entry at `0`;
-* `j ↦ k_j u_j` is a left eigenvector of `T`, because `k_i T_(ij) = k_j T_(ji)`; so is
-  `j ↦ (A_j w)_x` for every `θ`-eigenvector `w` of `A` and every vertex `x`. Comparing the two
-  gives `A_j w = k_j u_j w`: each distance matrix acts on the `θ`-eigenspace by a scalar;
-* hence `M` acts on the `θ`-eigenspace as the scalar `s = ∑_j k_j u_j²`, which is at least
+* `T` is upper Hessenberg with positive subdiagonal entries `c_1, …, c_d`. Thus two left
+  eigenvectors for the same eigenvalue that agree at `0` coincide, by applying
+  `SimpleGraph.eq_zero_of_vecMul_intersectionMatrix_eq_smul` to their difference.
+* The identity `k_i T_(ij) = k_j T_(ji)` makes `j ↦ k_j u_j` a left eigenvector of `T`
+  (`SimpleGraph.IsDistanceRegular.sphereCount_mul_vecMul_intersectionMatrix_eq_smul`).
+  Comparing it with `j ↦ (A_j w)_x` for each `θ`-eigenvector `w` of `A` and vertex `x` gives
+  `A_j w = k_j u_j w` (`SimpleGraph.IsDistanceRegular.distAdjMatrix_mulVec_eq_smul`).
+* Hence `M` acts on the `θ`-eigenspace as the scalar `s = ∑_j k_j u_j²`, which is at least
   `k_0 u_0² = 1`. Since the columns of `M` lie in that eigenspace, `M` maps onto it and
-  `M² = s M`, so `tr M = s · m(θ)`; and `tr M = n u_0 = n`.
+  `M² = s M`, so `tr M = s · m(θ)`. By `SimpleGraph.trace_distAdjMatrix`, `tr M = n u_0 = n`.
 
 ## Main results
 
@@ -118,8 +119,7 @@ theorem count_adjSpectrum {θ : ℝ} {u : Fin (G.diam + 1) → ℝ}
       hG.sum_smul_distAdjMatrix_mulVec_eq_smul hu hu0 (hAM v)]
   -- The diagonal entries of `M` are `u_0 = 1`.
   have htr : M.trace = Fintype.card V := by
-    simp only [M, trace_sum, trace_smul, trace_distAdjMatrix, Fin.val_eq_zero_iff, smul_ite,
-      smul_zero, Finset.sum_ite_eq', mem_univ, ite_true, hu0, one_smul]
+    simp [M, hu0]
   have h := TauCeti.LinearMap.trace_eq_mul_finrank_range hMM
   rw [trace_mulVecLin_eq, htr, hrange, ← G.count_adjSpectrum θ] at h
   rw [h, mul_div_cancel_left₀ _ hs.ne']

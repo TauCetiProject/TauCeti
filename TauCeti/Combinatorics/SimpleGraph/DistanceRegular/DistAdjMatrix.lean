@@ -36,6 +36,8 @@ spectrum of a distance-regular graph to the tridiagonal intersection matrix with
 * `SimpleGraph.distAdjMatrix_eq_zero`: `A_i = 0` for `i > diam` on a graph of finite diameter.
 * `SimpleGraph.sum_distAdjMatrix`: `A_0 + ⋯ + A_d = J` on a graph of finite diameter `d`.
 * `SimpleGraph.trace_distAdjMatrix`: `A_0` has trace `|V|` and `A_i` has trace `0` for `i ≠ 0`.
+* `SimpleGraph.adjMatrix_mul_distAdjMatrix_apply_eq_card`: the entry of `A A_j` at `(x, y)` counts
+  the neighbours of `x` at distance `j` from `y`.
 * `SimpleGraph.IsDistanceRegular.adjMatrix_mul_distAdjMatrix_apply`: on a distance-regular graph
   the entry of `A A_j` at `(x, y)` is the intersection number `intersectionCount (dist x y) j`.
 * `SimpleGraph.IsDistanceRegular.adjMatrix_mul_distAdjMatrix`: **the distance recurrence**.
@@ -108,11 +110,18 @@ theorem sum_distAdjMatrix [AddCommMonoidWithOne R] (hG : G.ediam ≠ ⊤) :
 
 /-- The trace of the distance-`i` matrix is the number of vertices for `i = 0` and `0`
 otherwise, since every vertex is at distance `0` from itself. -/
-theorem trace_distAdjMatrix [Fintype V] [AddCommMonoidWithOne R] (i : ℕ) :
+@[simp] theorem trace_distAdjMatrix [Fintype V] [AddCommMonoidWithOne R] (i : ℕ) :
     (G.distAdjMatrix R i).trace = if i = 0 then (Fintype.card V : R) else 0 := by
   split_ifs with h
   · simp [Matrix.trace, h]
   · simp [Matrix.trace, Ne.symm h]
+
+/-- The entry of `A A_j` at `(x, y)` is the number of neighbours of `x` at distance `j` from `y`. -/
+theorem adjMatrix_mul_distAdjMatrix_apply_eq_card [Fintype V] [DecidableRel G.Adj]
+    [NonAssocSemiring R] (j : ℕ) (x y : V) :
+    (G.adjMatrix R * G.distAdjMatrix R j) x y = #{z | G.Adj x z ∧ G.dist y z = j} := by
+  rw [adjMatrix_mul_apply]
+  simp [sum_boole, neighborFinset_eq_filter, filter_filter, dist_comm]
 
 namespace IsDistanceRegular
 
@@ -123,8 +132,7 @@ include hG
 at distance `j` from `y`, is the intersection number `intersectionCount (dist x y) j`. -/
 theorem adjMatrix_mul_distAdjMatrix_apply [NonAssocSemiring R] (j : ℕ) (x y : V) :
     (G.adjMatrix R * G.distAdjMatrix R j) x y = G.intersectionCount (G.dist x y) j := by
-  rw [adjMatrix_mul_apply, dist_comm, ← hG.card_adj_dist_eq_intersectionCount y x j]
-  simp [sum_boole, neighborFinset_eq_filter, filter_filter, dist_comm]
+  rw [adjMatrix_mul_distAdjMatrix_apply_eq_card, hG.card_adj_dist_eq_intersectionCount, dist_comm]
 
 /-- **The distance recurrence.** On a distance-regular graph with intersection numbers `b_i`,
 `a_i`, `c_i`, the distance matrices satisfy

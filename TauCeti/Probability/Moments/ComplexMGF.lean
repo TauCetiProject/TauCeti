@@ -13,6 +13,7 @@ import Mathlib.Probability.Independence.Integration
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import Mathlib.Analysis.Analytic.IsolatedZeros
 import TauCeti.Analysis.Complex.GrowthOrder.Exponential
+import TauCeti.Analysis.Polynomial.ComplexGrowth
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Probability.Moments.IntegrableExpMul
 
@@ -46,15 +47,20 @@ chi-squared variables with weights `lam j`.  On the imaginary axis the answer mu
 an exponential of a *sum* of principal logarithms rather than as a single complex power of the
 product: multiplying the factors before taking the logarithm can cross the branch cut.
 
-Three general facts complete the file. The complex moment-generating function of a sum of
+Four general facts complete the file. The complex moment-generating function of a sum of
 independent random variables factors, at every point and with no integrability assumption. A
 random variable whose complex moment-generating function is nonzero at a point off the imaginary
 axis is a.e.-measurable, so such a nonvanishing hypothesis supplies measurability for free. And
 under a square-exponential moment the complex moment-generating function is entire of order at
 most two, so when it has no zeros it is the exponential of a polynomial of degree at most two.
+Finally, with no moment assumption, a polynomial `p` such that the complex moment-generating
+function is `exp ∘ p` on all of `ℂ` has degree at most two.
 
 ## Main results
 
+* `TauCeti.complexMGF_id_neg`: the complex moment-generating function of an even measure is even.
+* `TauCeti.differentiable_complexMGF_of_integrableExpSet_eq_univ`: if all exponential moments are
+  finite, the complex moment-generating function is entire.
 * `TauCeti.eqOn_complexMGF_of_eqOn_mgf`: an analytic function agreeing with `mgf X μ` on an open
   convex set of reals inside the exponential-integrability domain agrees with `complexMGF X μ` on
   the vertical strip above that set.
@@ -73,6 +79,8 @@ most two, so when it has no zeros it is the exponential of a polynomial of degre
 * `TauCeti.exists_complexMGF_eq_cexp_eval_of_integrable_exp_mul_sq`: if `exp (a X²)` is
   integrable for some `a > 0` and `complexMGF X μ` has no zeros, then it is `exp ∘ p` for a
   complex polynomial `p` of degree at most two.
+* `TauCeti.natDegree_le_two_of_complexMGF_eq_cexp_eval`: if `complexMGF X μ = exp ∘ p` on `ℂ` for
+  a complex polynomial `p`, then `p` has degree at most two.
 
 ## References
 
@@ -102,6 +110,13 @@ theorem continuousOn_complexMGF_of_nonneg {Ω : Type*} [MeasurableSpace Ω] {μ 
   filter_upwards [hpos] with ω hω
   simpa [Complex.norm_exp] using mul_nonpos_of_nonpos_of_nonneg hz hω
 
+/-- The complex moment-generating function of an even measure is even. -/
+@[simp]
+theorem complexMGF_id_neg {μ : Measure ℝ} [μ.IsNegInvariant] (z : ℂ) :
+    complexMGF id μ (-z) = complexMGF id μ z := by
+  rw [complexMGF, ← integral_neg_eq_self]
+  simp [complexMGF]
+
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {X : Ω → ℝ}
 
 /-- A real random variable whose complex moment-generating function does not vanish at a point
@@ -112,6 +127,12 @@ theorem aemeasurable_of_complexMGF_ne_zero {z : ℂ} (hz : z.re ≠ 0) (h : comp
   have hint : Integrable (fun ω ↦ cexp (z * X ω)) μ := Integrable.of_integral_ne_zero h
   refine Real.aemeasurable_of_aemeasurable_exp_mul hz ?_
   simpa [Complex.norm_exp] using hint.aestronglyMeasurable.norm.aemeasurable
+
+/-- If the exponential moments of `X` of every order are finite, then the complex moment-generating
+function of `X` is entire. -/
+theorem differentiable_complexMGF_of_integrableExpSet_eq_univ
+    (h : integrableExpSet X μ = Set.univ) : Differentiable ℂ (complexMGF X μ) := by
+  simpa [h, differentiableOn_univ] using differentiableOn_complexMGF (X := X) (μ := μ)
 
 /-! ### Continuation from a real interval to a vertical strip -/
 
@@ -256,10 +277,9 @@ theorem exists_complexMGF_eq_cexp_eval_of_integrable_exp_mul_sq {a : ℝ} (ha : 
     (hint : Integrable (fun ω ↦ Real.exp (a * X ω ^ 2)) μ) (hne : ∀ z, complexMGF X μ z ≠ 0) :
     ∃ p : Polynomial ℂ, p.natDegree ≤ 2 ∧ ∀ z, complexMGF X μ z = cexp (p.eval z) := by
   have hX : AEMeasurable X μ := aemeasurable_of_complexMGF_ne_zero (z := 1) one_ne_zero (hne 1)
-  have hdiff : Differentiable ℂ (complexMGF X μ) := by
-    have := differentiableOn_complexMGF (X := X) (μ := μ)
-    rw [integrableExpSet_eq_univ_of_integrable_exp_mul_sq ha hX hint] at this
-    exact differentiableOn_univ.1 (by simpa using this)
+  have hdiff : Differentiable ℂ (complexMGF X μ) :=
+    differentiable_complexMGF_of_integrableExpSet_eq_univ
+      (integrableExpSet_eq_univ_of_integrable_exp_mul_sq ha hX hint)
   -- `‖complexMGF X μ z‖ ≤ K exp (‖z‖² / (4 a))`, with `K = ∫ exp (a X²)`: order at most two.
   set K := ∫ ω, Real.exp (a * X ω ^ 2) ∂μ
   have hbound (z : ℂ) : ‖complexMGF X μ z‖ ≤ K * ‖Real.exp (1 / (4 * a) * ‖z‖ ^ (2 : ℝ))‖ := by
@@ -275,5 +295,15 @@ theorem exists_complexMGF_eq_cexp_eval_of_integrable_exp_mul_sq {a : ℝ} (ha : 
     (Asymptotics.IsBigO.of_bound K (.of_forall hbound)).trans (isBigO_exp_mul_norm_rpow _ hA')
   obtain ⟨p, hp, hpX⟩ := horder.exists_eq_cexp_polynomial_eval_of_forall_ne_zero hdiff hne
   exact ⟨p, by simpa using hp, hpX⟩
+
+/-- If the complex moment-generating function of `X` is `exp ∘ p` on all of `ℂ` for a complex
+polynomial `p`, then `p` has degree at most two. No moment or finiteness assumption is needed. -/
+theorem natDegree_le_two_of_complexMGF_eq_cexp_eval {p : Polynomial ℂ}
+    (h : ∀ z, complexMGF X μ z = cexp (p.eval z)) : p.natDegree ≤ 2 := by
+  refine Polynomial.natDegree_le_two_of_eventually_re_eval_le (.of_forall fun z ↦ ?_)
+  -- This is `‖complexMGF X μ z‖ ≤ mgf X μ (Re z) = ‖complexMGF X μ (Re z)‖`.
+  rw [← Real.exp_le_exp, ← norm_exp, ← norm_exp, ← h, ← h, complexMGF_ofReal, norm_real,
+    Real.norm_of_nonneg mgf_nonneg]
+  exact norm_complexMGF_le_mgf
 
 end TauCeti

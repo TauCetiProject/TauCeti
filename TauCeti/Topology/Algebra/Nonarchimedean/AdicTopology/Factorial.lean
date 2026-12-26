@@ -45,6 +45,13 @@ theorem summable_natCast_factorial_mul [UniformSpace R] [IsUniformAddGroup R]
   exact NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero
     (Nat.cofinite_eq_atTop ▸ hI.tendsto_natCast_factorial_mul hq hqI a)
 
+/-- Factorial multiples remain summable when the factorial index is shifted by `j`. -/
+theorem summable_natCast_factorial_add_mul [UniformSpace R] [IsUniformAddGroup R]
+    [CompleteSpace R] (hI : IsAdic I) {q : ℕ} (hq : q ≠ 0) (hqI : (q : R) ∈ I)
+    (j : ℕ) (a : ℕ → R) : Summable (fun i ↦ ((i + j).factorial : R) * a i) := by
+  simpa using (summable_nat_add_iff j).mpr
+    (hI.summable_natCast_factorial_mul hq hqI (fun n ↦ a (n - j)))
+
 /-- A summable factorial-weighted series is represented modulo `I^k` by any partial sum
 containing at least `q^k` terms, when the nonzero natural number `q` belongs to `I`. -/
 theorem tsum_natCast_factorial_mul_sub_sum_mem [TopologicalSpace R] [T2Space R]

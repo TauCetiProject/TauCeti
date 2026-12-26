@@ -63,6 +63,8 @@ translates overlap only within the translates of a fixed null set.
 * `MeasureTheory.IsFundamentalDomain.setLIntegral_le_of_pairwise_aedisjoint`: the integral of an
   invariant weight over a set with pairwise a.e. disjoint translates is at most its integral over
   a fundamental domain.
+* `MeasureTheory.IsFundamentalDomain.measure_iUnion_smul_inter_le`: the part of a fundamental domain
+  covered by the translates of a set has measure at most that of the set.
 * `MeasureTheory.IsFundamentalDomain.measure_le_of_subset_iUnion_smul`: a fundamental domain has
   measure at most that of any set whose translates cover it.
 * `MeasureTheory.covolume_pos`, `MeasureTheory.covolume_conjAct_smul`,
@@ -429,6 +431,17 @@ theorem IsFundamentalDomain.setLIntegral_le_of_pairwise_aedisjoint {G α : Type*
     (hd.mono fun _ _ h ↦ h.mono inter_subset_left inter_subset_left)]
   exact lintegral_mono_set (iUnion_subset fun _ ↦ inter_subset_right)
 
+/-- The part of a fundamental domain covered by the translates of a set `t` has measure at most
+that of `t`. -/
+@[to_additive /-- The part of a fundamental domain covered by the translates of a set `t` has
+measure at most that of `t`. -/]
+theorem IsFundamentalDomain.measure_iUnion_smul_inter_le {G α : Type*} [Group G]
+    [MulAction G α] [MeasurableSpace α] [Countable G] [MeasurableConstSMul G α] {μ : Measure α}
+    [SMulInvariantMeasure G α μ] {s : Set α} (hs : IsFundamentalDomain G s μ) (t : Set α) :
+    μ ((⋃ g : G, g • t) ∩ s) ≤ μ t := by
+  rw [iUnion_inter, hs.measure_eq_tsum t]
+  exact measure_iUnion_le _
+
 /-- **A fundamental domain is no larger than a set whose translates cover it.** If the translates
 of `t` cover a fundamental domain `s`, for instance because they cover the whole space, then
 `μ s ≤ μ t`. -/
@@ -438,10 +451,7 @@ theorem IsFundamentalDomain.measure_le_of_subset_iUnion_smul {G α : Type*} [Gro
     [MulAction G α] [MeasurableSpace α] [Countable G] [MeasurableConstSMul G α] {μ : Measure α}
     [SMulInvariantMeasure G α μ] {s t : Set α} (hs : IsFundamentalDomain G s μ)
     (hst : s ⊆ ⋃ g : G, g • t) : μ s ≤ μ t :=
-  calc μ s ≤ μ (⋃ g : G, g • t ∩ s) := measure_mono <| by
-        rw [← iUnion_inter]; exact subset_inter hst subset_rfl
-    _ ≤ ∑' g : G, μ (g • t ∩ s) := measure_iUnion_le _
-    _ = μ t := (hs.measure_eq_tsum t).symm
+  (measure_mono (subset_inter hst subset_rfl)).trans (hs.measure_iUnion_smul_inter_le t)
 
 /-- **Covolume is positive**: a countable group acting with a fundamental domain for a nonzero
 invariant measure has positive covolume. -/

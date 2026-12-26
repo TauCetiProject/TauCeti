@@ -34,6 +34,8 @@ a basis of neighbourhoods of the identity in `GLₙ(𝔸_{K,f})`.
 * `TauCeti.IntegralModel.SIntegerModel.mem_globalPoints_specialLinear_iff`,
   `TauCeti.IntegralModel.SIntegerModel.map_globalPoints_specialLinear_empty`: its global integral
   points.
+* `TauCeti.AdelicPoints.pointsMulEquiv_rationalToReal`: on `SLₙ(K)`, the inclusion of the rational
+  points in the real points is the entrywise map.
 * `TauCeti.AdelicPoints.exists_ne_bot_forall_mem_levelArithmetic_specialLinear`: for an open
   level `U` of `SLₙ`, the group `Γ_{x,U}` contains the image of a principal congruence subgroup.
 -/
@@ -120,6 +122,18 @@ theorem map_globalPoints_specialLinear_empty :
 end IntegralModel.SIntegerModel
 
 namespace AdelicPoints
+
+/-- On rational points of `SLₙ`, the inclusion of the rational points in the real points is the
+entrywise map `SLₙ(K) → SLₙ(ℝ)`. -/
+@[simp]
+theorem pointsMulEquiv_rationalToReal [Algebra K ℝ]
+    (g : WithConv (SpecialLinear.coordinateHopfAlgebra K n →ₐ[K] K)) :
+    SpecialLinear.pointsMulEquiv (A := ℝ) K n (rationalToReal K _ g) =
+      Matrix.SpecialLinearGroup.map (algebraMap K ℝ)
+        (SpecialLinear.pointsMulEquiv (A := K) K n g) := by
+  rw [rationalToReal_def]
+  simpa only [AlgHom.toRingHom_eq_coe, Algebra.toRingHom_ofId] using
+    SpecialLinear.pointsMulEquiv_mapValue K n (Algebra.ofId K ℝ) g
 
 variable {K n}
 
