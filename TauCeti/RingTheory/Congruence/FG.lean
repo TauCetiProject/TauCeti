@@ -10,6 +10,8 @@ public import Mathlib.RingTheory.Finiteness.Defs
 public import TauCeti.RingTheory.Congruence.Hom
 public import TauCeti.RingTheory.Congruence.Ring
 
+import TauCeti.Algebra.Algebra.Hom
+
 /-!
 # Finitely generated congruences
 
@@ -144,10 +146,13 @@ theorem FG.ker_of_comp_of_finiteType {R P A B : Type*} [CommSemiring R] [Semirin
   suffices ker f.toRingHom = c from this ▸ hc
   refine le_antisymm ?_ (sup_le ((mapGen_le_iff_le_comap _).mpr fun a b hab ↦ hab)
     (ringConGen_le.mpr ?_))
-  · obtain ⟨k, hk⟩ := AlgHom.exists_comp_eq_of_ker_le hf ((c.mkₐ R).comp h) fun a b hab ↦
+  · have hφ (a b : P) (hab : f.comp h a = f.comp h b) :
+        (c.mkₐ R).comp h a = (c.mkₐ R).comp h b :=
       c.eq.mpr ((le_sup_left : _ ≤ c) (mapGen_apply_apply_of_rel (h : P →+* A) hab))
+    let k := (f.comp h).descend hf ((c.mkₐ R).comp h) hφ
     refine ker_le_of_comp_eq_mkₐ k (AlgHom.ext_of_adjoin_eq_top ht fun a ha ↦ ?_)
-    have : k (f a) = c.mkₐ R (h (p a)) := by rw [← hp a]; exact DFunLike.congr_fun hk (p a)
+    have : k (f a) = c.mkₐ R (h (p a)) := by
+      rw [← hp a]; exact AlgHom.descend_apply _ hf _ hφ (p a)
     exact this.trans <| c.eq.mpr <| c.symm <|
       (le_sup_right : _ ≤ c) (le_ringConGen _ _ ⟨ha, rfl⟩)
   · rintro a _ ⟨-, rfl⟩

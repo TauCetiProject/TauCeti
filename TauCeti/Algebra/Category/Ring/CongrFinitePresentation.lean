@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Limits.Preserves.Over
 public import Mathlib.CategoryTheory.Presentable.Finite
 public import TauCeti.RingTheory.FinitePresentation.Congruence
 
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.Category.Ring.Colimits
 import TauCeti.CategoryTheory.Limits.ConcreteCategory.Basic
 
@@ -76,15 +77,14 @@ theorem exists_comp_map_eq_of_isColimit (α : (Functor.const J).obj R ⟶ F) {f 
     (x := fun s : t ↦ a' s) (y := fun s ↦ b' s) fun s ↦ ConcreteCategory.congr_hom hab' s
   suffices a' ≫ F.map g = b' ≫ F.map g from
     ⟨k, IsFiltered.leftToMax i j ≫ g, IsFiltered.rightToMax i j ≫ g, by simpa [a', b'] using this⟩
-  refine hom_ext <| RingHom.ext fun s ↦ ?_
-  have hs : s ∈ Algebra.adjoin R (t : Set S) := ht ▸ Algebra.mem_top
-  induction hs using Algebra.adjoin_induction with
-  | mem s hs => exact hg ⟨s, hs⟩
-  | algebraMap r =>
-    exact ConcreteCategory.congr_hom ((reassoc_of% ha') (F.map g) |>.trans
-      ((reassoc_of% hb') (F.map g)).symm) r
-  | add x y _ _ hx hy => rw [map_add, map_add, hx, hy]
-  | mul x y _ _ hx hy => rw [map_mul, map_mul, hx, hy]
+  -- Both composites are maps of `R`-algebras, so it suffices to compare them on generators.
+  let : Algebra R (F.obj k) := (α.app m ≫ F.map g).hom.toAlgebra
+  let φ : S →ₐ[R] F.obj k :=
+    { (a' ≫ F.map g).hom with commutes' := ConcreteCategory.congr_hom ((reassoc_of% ha') _) }
+  let ψ : S →ₐ[R] F.obj k :=
+    { (b' ≫ F.map g).hom with commutes' := ConcreteCategory.congr_hom ((reassoc_of% hb') _) }
+  have h : φ = ψ := AlgHom.ext_of_adjoin_eq_top ht fun s hs ↦ hg ⟨s, hs⟩
+  exact hom_ext congr(($h).toRingHom)
 
 /-- A map from a congruence-finitely presented `R`-algebra to a filtered colimit of `R`-algebras
 factors through a stage. -/
@@ -115,12 +115,13 @@ theorem exists_eq_comp_ι_app_of_isColimit (α : (Functor.const J).obj R ⟶ F) 
     { (F.map l).hom.comp φ.toRingHom with
       commutes' r := (congrArg (F.map l) (φ.commutes r)).trans
         (ConcreteCategory.congr_hom (α.naturality l) r).symm }
-  obtain ⟨k, hk⟩ := AlgHom.exists_comp_eq_of_ker_le hπ ψ
-    (hs.symm.le.trans (RingCon.ringConGen_le.mpr fun a b h ↦ hl ⟨(a, b), h⟩))
+  have hψ : RingCon.ker π.toRingHom ≤ RingCon.ker ψ.toRingHom :=
+    hs.symm.le.trans (RingCon.ringConGen_le.mpr fun a b h ↦ hl ⟨(a, b), h⟩)
+  let k := π.descend hπ ψ fun _ _ h ↦ hψ h
   refine ⟨j, ofHom k.toRingHom, hom_ext k.comp_algebraMap, Eq.symm <| hom_ext <|
     (RingHom.cancel_right hπ).mp ?_⟩
   refine Eq.trans (RingHom.ext fun p ↦ ?_) hφ
-  exact (congrArg (c.ι.app j) (DFunLike.congr_fun hk p)).trans
+  exact (congrArg (c.ι.app j) (π.descend_apply hπ ψ _ p)).trans
     (ConcreteCategory.congr_hom (c.w l) (φ p))
 
 end FilteredColimit

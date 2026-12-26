@@ -8,6 +8,8 @@ module
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.RingTheory.Congruence.Hom
 
+import TauCeti.Algebra.Algebra.Hom
+
 /-!
 # Kernel congruences of base changes
 
@@ -35,10 +37,12 @@ theorem Algebra.TensorProduct.ringConKer_map_id {f : A →ₐ[R] B} (hf : Functi
     (Algebra.TensorProduct.includeRight : A →ₐ[R] C ⊗[R] A).toRingHom
   refine le_antisymm ?_ ((RingCon.mapGen_le_iff_le_comap _).mpr fun a b h ↦ ?_)
   · -- `B` maps to the quotient by `c`, and hence so does `C ⊗[R] B`.
-    obtain ⟨k, hk⟩ := AlgHom.exists_comp_eq_of_ker_le hf
-      (((c.mkₐ S).restrictScalars R).comp Algebra.TensorProduct.includeRight) fun a b h ↦
-        c.eq.mpr (RingCon.mapGen_apply_apply_of_rel _ h)
-    have hk (a : A) : k (f a) = c.mkₐ S (1 ⊗ₜ a) := DFunLike.congr_fun hk a
+    let φ : A →ₐ[R] c.Quotient :=
+      ((c.mkₐ S).restrictScalars R).comp Algebra.TensorProduct.includeRight
+    have hφ (a b : A) (h : f a = f b) : φ a = φ b :=
+      c.eq.mpr (RingCon.mapGen_apply_apply_of_rel _ h)
+    let k := f.descend hf φ hφ
+    have hk (a : A) : k (f a) = c.mkₐ S (1 ⊗ₜ a) := f.descend_apply hf φ hφ a
     have hcomm (x : C) (b : B) :
         Commute ((c.mkₐ S).comp Algebra.TensorProduct.includeLeft x) (k b) := by
       obtain ⟨a, rfl⟩ := hf b

@@ -14,6 +14,7 @@ import Mathlib.Basic.Finite.Sum
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import Mathlib.RingTheory.TensorProduct.MvPolynomial
 import TauCeti.Algebra.MvPolynomial.Eval
+import TauCeti.Algebra.MvPolynomial.Lift
 import TauCeti.RingTheory.Congruence.Int
 import TauCeti.RingTheory.Congruence.Localization
 import TauCeti.RingTheory.Congruence.MvPolynomial
@@ -122,8 +123,7 @@ theorem ker_fg_of_surjective [FiniteType R A] [CongrFinitePresentation R B] {f :
     (hf : Surjective f) : (RingCon.ker f.toRingHom).FG := by
   obtain ⟨n, g, hg, hg'⟩ := out (R := R) (A := B)
   -- Lift the presentation `g` along `f`.
-  choose y hy using fun i ↦ hf (g (.X i))
-  obtain rfl : f.comp (MvPolynomial.aeval y) = g := MvPolynomial.algHom_ext (by simp [hy])
+  obtain ⟨h, rfl⟩ := MvPolynomial.exists_comp_eq_of_surjective hf g
   exact hg'.ker_of_comp_of_finiteType hg
 
 /-- For a surjection from a congruence-finitely presented algebra, the target is
