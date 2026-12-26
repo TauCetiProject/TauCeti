@@ -56,6 +56,9 @@ over `K` of the intersection as the sum of the local intersection multiplicities
 
 ## Main results
 
+* `AlgebraicGeometry.Scheme.Hom.bijective_of_finrank_le_natCard`: over a bijectively
+  labelled base, distinct labelled points in each fibre of a finite flat morphism
+  enumerate the source when their number bounds the local rank from above.
 * `TauCeti.finrank_eq_of_nonempty_iso_over`: isomorphic schemes over `S` have the same rank.
 * `TauCeti.finiteLocallyFree_iff_of_iso`: being finite locally free of constant rank `k` over `S`
   is invariant under isomorphism over `S`.

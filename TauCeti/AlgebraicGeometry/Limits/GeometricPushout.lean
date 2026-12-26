@@ -113,15 +113,9 @@ theorem of_isos_over (h : IsGeometricPushout i j f g)
     IsGeometricPushout i' j' (a ≫ f) (b ≫ g) where
   toCommSq := ⟨by rw [← Category.assoc, hi, Category.assoc, h.w, ← Category.assoc, ← hj,
     Category.assoc]⟩
-  isPushout_base := by
-    refine h.isPushout_base.of_iso (asIso e.base).symm (asIso a.base).symm
-      (asIso b.base).symm (Iso.refl _) ?_ ?_ (by simp) (by simp)
-    · simp only [Iso.symm_hom, asIso_inv]
-      rw [IsIso.eq_inv_comp, ← Category.assoc, IsIso.comp_inv_eq]
-      exact Scheme.Hom.base_comp_base_eq_base_comp_base hi.symm
-    · simp only [Iso.symm_hom, asIso_inv]
-      rw [IsIso.eq_inv_comp, ← Category.assoc, IsIso.comp_inv_eq]
-      exact Scheme.Hom.base_comp_base_eq_base_comp_base hj.symm
+  isPushout_base := h.isPushout_base.of_iso' (asIso e.base) (asIso a.base) (asIso b.base)
+    (Iso.refl _) (Scheme.Hom.base_comp_base_eq_base_comp_base hi.symm)
+    (Scheme.Hom.base_comp_base_eq_base_comp_base hj.symm) (by simp) (by simp)
   isPullback_app U := by
     let A := asIso (a.app (f ⁻¹ᵁ U))
     let B := asIso (b.app (g ⁻¹ᵁ U))
