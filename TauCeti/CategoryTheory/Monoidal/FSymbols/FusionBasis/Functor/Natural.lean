@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.Linear.NatIsoSplitSimple
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.FusionBasis.Functor.Basic
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Gauge.Extraction
 public import TauCeti.CategoryTheory.Monoidal.NatIsoSplitSimple
+import TauCeti.CategoryTheory.Preadditive.IdentityDecomposition
 
 /-!
 # Fusion bases and monoidal natural isomorphisms
@@ -52,6 +53,7 @@ section Functor
 variable (F : C ⥤ D) [F.Additive] [F.Linear R] [F.Full] [F.Faithful] [F.Monoidal]
 
 /-- Transport along a functor commutes with gauge transformations. -/
+@[simp]
 theorem map_smul (g : N.gaugeGroup R) : (g • φ).map F = g • φ.map F := by
   refine FusionBasis.ext (Iso.ext ?_) (funext fun a ↦ funext fun b ↦ funext fun c ↦
     Module.Basis.eq_of_apply_eq fun i ↦ ?_)
@@ -109,9 +111,7 @@ theorem isMonoidal_of_congrIso_map (hS : IsSplitSimpleFamily R S) (τ : F ≅ G)
     rw [← (φ.basis a b c).sum_repr p]
     simp only [G.map_sum, G.map_smul, Preadditive.comp_sum, Linear.comp_smul, hb]
   obtain ⟨K, _, f, p, q, hpq⟩ := hS.exists_sum_comp_eq_id (S a ⊗ S b)
-  rw [← cancel_mono (𝟙 (G.obj (S a ⊗ S b))), ← G.map_id, ← hpq]
-  simp only [G.map_sum, G.map_comp, Preadditive.comp_sum]
-  exact Finset.sum_congr rfl fun k _ ↦ by rw [← Category.assoc, hp, Category.assoc]
+  exact G.hom_ext_of_sum_comp_eq_id' hpq fun k ↦ hp _ (p k)
 
 /-- **Criterion for monoidal isomorphism.** Let `S` be a split simple family with a fusion basis
 `φ`, and let `F` and `G` be fully faithful linear monoidal functors. There is a monoidal natural

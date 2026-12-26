@@ -74,8 +74,8 @@ theorem map_unitIso_inv :
 theorem map_id : φ.map (𝟭 C) = φ := by
   refine FusionBasis.ext (Iso.ext ?_) (funext fun a ↦ funext fun b ↦ funext fun c ↦
     Module.Basis.eq_of_apply_eq fun i ↦ ?_)
-  · exact (φ.map_unitIso_hom _).trans (Category.id_comp _)
-  · exact (φ.map_basis _ a b c i).trans (Category.id_comp _)
+  · rw [map_unitIso_hom, Functor.LaxMonoidal.id_ε, Functor.id_map, Category.id_comp]
+  · rw [map_basis, Functor.LaxMonoidal.id_μ, Functor.id_map, Category.id_comp]
 
 /-- Transport along `F` and then along `G` is transport along `F ⋙ G`. -/
 theorem map_map {E : Type u''} [Category.{v''} E] [Preadditive E] [Linear R E]

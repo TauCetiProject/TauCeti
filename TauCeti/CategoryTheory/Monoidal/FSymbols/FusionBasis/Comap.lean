@@ -132,10 +132,8 @@ theorem comap_congrIso {T : ι' → C} (e : ∀ a, S a ≅ T a) :
     (φ.congrIso e).comap σ = (φ.comap σ).congrIso fun a ↦ e (σ a) := by
   refine FusionBasis.ext (Iso.ext ?_) (funext fun a ↦ funext fun b ↦ funext fun c ↦
     Module.Basis.eq_of_apply_eq fun i ↦ ?_)
-  · have h {x y : ι'} (hxy : x = y) : (e x).hom ≫ eqToHom (congrArg T hxy) =
-        eqToHom (congrArg S hxy) ≫ (e y).hom := by subst hxy; simp
-    simp only [congrIso_unitIso, comap_unitIso, Iso.trans_hom, Category.assoc, eqToIso.hom,
-      h σ.map_unit.symm]
+  · simp only [congrIso_unitIso, comap_unitIso, Iso.trans_hom, Category.assoc, eqToIso.hom,
+      eqToHom_iso_hom_naturality e σ.map_unit.symm]
   · simp only [congrIso_basis, comap_basis]
 
 /-- The left family of a relabeled fusion basis. -/

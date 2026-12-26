@@ -129,7 +129,8 @@ theorem congrIso_smul {T : ι → C} (e : ∀ a, S a ≅ T a) :
     Linear.smul_comp, Linear.comp_smul]
 
 /-- Relabeling a fusion basis changed by a gauge: the gauge is transported along `σ⁻¹`. -/
-theorem comap_smul {ι' : Type u'} {N' : FusionRules ι'} (σ : N'.Equiv N) (g : N.gaugeGroup R) :
+@[simp]
+theorem comap_smul {ι' : Type u''} {N' : FusionRules ι'} (σ : N'.Equiv N) (g : N.gaugeGroup R) :
     (g • φ).comap σ = FusionRules.gaugeGroup.reindex σ.symm g • φ.comap σ := by
   refine FusionBasis.ext (by simp only [comap_unitIso, smul_unitIso])
     (funext fun a ↦ funext fun b ↦ funext fun c ↦ Module.Basis.eq_of_apply_eq fun i ↦ ?_)
