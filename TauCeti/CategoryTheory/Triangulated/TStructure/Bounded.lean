@@ -34,6 +34,8 @@ also gives a generation criterion for individual bounded objects.
 
 * `CategoryTheory.Triangulated.TStructure.ext`: t-structures with the same aisles and coaisles
   are equal.
+* `CategoryTheory.Triangulated.TStructure.le_le_le_iff_ge_le_ge`: an inclusion of aisles of two
+  t-structures is the opposite inclusion of coaisles.
 * `CategoryTheory.Triangulated.TStructure.eq_of_le_le_of_ge_le`: two t-structures are equal if, for
   one integer `n`, the aisle `≤ n` and the coaisle `≥ n + 1` of the first are contained in those of
   the second.
@@ -75,6 +77,13 @@ lemma ext {t t' : TStructure C} (hle : t.le = t'.le) (hge : t.ge = t'.ge) : t = 
   cases hle
   cases hge
   rfl
+
+/-- For two t-structures `t` and `t'`, the aisle `t.le m` is contained in the aisle `t'.le n` if and
+only if the coaisle `t'.ge (n + 1)` is contained in the coaisle `t.ge (m + 1)`. -/
+lemma le_le_le_iff_ge_le_ge {t t' : TStructure C} {m m' n n' : ℤ} (hm : m + 1 = m')
+    (hn : n + 1 = n') : t.le m ≤ t'.le n ↔ t'.ge n' ≤ t.ge m' := by
+  simpa [ObjectProperty.le_def] using
+    Adjunction.id.forall_isLE_obj_iff_forall_isGE_obj t t' hm hn
 
 /-- Two t-structures are equal if, for one integer `n`, the aisle `≤ n` and the coaisle `≥ n + 1` of
 the first are contained in those of the second. -/

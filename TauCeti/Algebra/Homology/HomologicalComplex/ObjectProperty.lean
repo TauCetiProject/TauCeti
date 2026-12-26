@@ -17,6 +17,7 @@ public import TauCeti.CategoryTheory.ObjectProperty.Kernels
 import TauCeti.Algebra.Homology.HomotopyCategory.ShortExact
 import TauCeti.Algebra.Homology.ShortComplex.Splitting
 import TauCeti.CategoryTheory.ObjectProperty.ContainsZero
+import TauCeti.CategoryTheory.ObjectProperty.Shift
 
 /-!
 # Complexes with terms, or with homology, in a class of objects
@@ -253,8 +254,7 @@ variable [Preadditive C] [CategoryWithHomology C] (P : ObjectProperty C)
 
 instance [P.IsClosedUnderIsomorphisms] : (homologyIn P (.up ℤ)).IsStableUnderShift ℤ where
   isStableUnderShiftBy n := ⟨fun K hK i ↦
-    P.prop_of_iso (((homologyFunctor C (.up ℤ) 0).shiftIso n i (n + i) rfl).app K).symm
-      (hK (n + i))⟩
+    ((homologyFunctor C (.up ℤ) 0).prop_shift_obj_shift_iff P rfl K).2 (hK (n + i))⟩
 
 end HomologyPreadditive
 

@@ -23,6 +23,8 @@ the convention of Mathlib's `CategoryTheory.ObjectProperty.shift`: the heart of 
 
 ## Main results
 
+* `CategoryTheory.Triangulated.TStructure.shift_le_eq` and
+  `CategoryTheory.Triangulated.TStructure.shift_ge_eq`: the aisles and the coaisles of `t.shift a`.
 * `CategoryTheory.Triangulated.TStructure.shift_isLE_iff` and
   `CategoryTheory.Triangulated.TStructure.shift_isGE_iff`: the bounds for `t.shift a`.
 * `CategoryTheory.Triangulated.TStructure.heart_shift`: the heart of `t.shift a`.
@@ -51,17 +53,25 @@ def shift (a : ℤ) : TStructure C where
   ge_one_le := t.ge_antitone (by lia)
   exists_triangle_zero_one A := t.exists_triangle A (a + 0) (a + 1) (by lia)
 
+/-- The aisle `≤ n` of `t.shift a` is the aisle `≤ a + n` of `t`. -/
+@[simp]
+lemma shift_le_eq (a n : ℤ) : (t.shift a).le n = t.le (a + n) :=
+  (rfl)
+
+/-- The coaisle `≥ n` of `t.shift a` is the coaisle `≥ a + n` of `t`. -/
+@[simp]
+lemma shift_ge_eq (a n : ℤ) : (t.shift a).ge n = t.ge (a + n) :=
+  (rfl)
+
 /-- An object is `≤ n` for `t.shift a` if and only if it is `≤ a + n` for `t`. -/
 @[simp]
-lemma shift_isLE_iff (a : ℤ) (X : C) (n : ℤ) : (t.shift a).IsLE X n ↔ t.IsLE X (a + n) :=
-  -- `(t.shift a).le n` is `t.le (a + n)` by definition.
-  ⟨fun h ↦ ⟨h.le⟩, fun h ↦ ⟨h.le⟩⟩
+lemma shift_isLE_iff (a : ℤ) (X : C) (n : ℤ) : (t.shift a).IsLE X n ↔ t.IsLE X (a + n) := by
+  simp [← le_iff_isLE]
 
 /-- An object is `≥ n` for `t.shift a` if and only if it is `≥ a + n` for `t`. -/
 @[simp]
-lemma shift_isGE_iff (a : ℤ) (X : C) (n : ℤ) : (t.shift a).IsGE X n ↔ t.IsGE X (a + n) :=
-  -- `(t.shift a).ge n` is `t.ge (a + n)` by definition.
-  ⟨fun h ↦ ⟨h.ge⟩, fun h ↦ ⟨h.ge⟩⟩
+lemma shift_isGE_iff (a : ℤ) (X : C) (n : ℤ) : (t.shift a).IsGE X n ↔ t.IsGE X (a + n) := by
+  simp [← ge_iff_isGE]
 
 /-- The heart of `t.shift a` consists of the objects `X` for which `X⟦a⟧` is in the heart of `t`. -/
 @[simp]

@@ -35,8 +35,6 @@ triangulated functors: `L` is right t-exact if and only if `R` is left t-exact.
 * `CategoryTheory.Adjunction.rightTExact_iff_leftTExact`: the criterion for an adjunction.
 * `CategoryTheory.Adjunction.exists_triangle_isLE_isGE`: for a reflection `L ⊣ R`, each object `X`
   is in a distinguished triangle `A ⟶ X ⟶ R V` with `L A ≤ n` and `V ≥ n + 1`.
-* `CategoryTheory.Triangulated.TStructure.le_le_le_iff_ge_le_ge`: for two t-structures of one
-  category, an inclusion of aisles is the opposite inclusion of coaisles.
 * `CategoryTheory.Triangulated.TStructure.rightTExact_shiftFunctor`,
   `CategoryTheory.Triangulated.TStructure.leftTExact_shiftFunctor`: the shift `⟦n⟧` is
   right t-exact for `0 ≤ n` and left t-exact for `n ≤ 0`.
@@ -275,13 +273,6 @@ open TauCeti
 
 variable {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C] [HasShift C ℤ]
   [∀ (n : ℤ), (shiftFunctor C n).Additive] [Pretriangulated C] (t : TStructure C) {n : ℤ}
-
-/-- For two t-structures `t` and `t'`, the aisle `t.le m` is contained in the aisle `t'.le n` if and
-only if the coaisle `t'.ge (n + 1)` is contained in the coaisle `t.ge (m + 1)`. -/
-lemma le_le_le_iff_ge_le_ge {t t' : TStructure C} {m m' n n' : ℤ} (hm : m + 1 = m')
-    (hn : n + 1 = n') : t.le m ≤ t'.le n ↔ t'.ge n' ≤ t.ge m' := by
-  simpa [ObjectProperty.le_def] using
-    Adjunction.id.forall_isLE_obj_iff_forall_isGE_obj t t' hm hn
 
 /-- The shift functor `⟦n⟧` is right t-exact if `0 ≤ n`. -/
 lemma rightTExact_shiftFunctor (hn : 0 ≤ n) :

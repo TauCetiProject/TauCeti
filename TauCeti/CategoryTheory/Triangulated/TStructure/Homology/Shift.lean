@@ -36,8 +36,8 @@ No nondegeneracy assumption on the t-structure is required.
 * `CategoryTheory.Triangulated.TStructure.le_le_inverseImage_homologyZero_shift` and
   `CategoryTheory.Triangulated.TStructure.ge_le_inverseImage_homologyZero_shift`: hence, in those
   degrees, it is in every class of objects of the heart which contains the zero objects.
-* `CategoryTheory.Triangulated.TStructure.homologyZero_shift_map_injective`: for `X ≤ n` and
-  `Y ≥ n`, the functor `Hⁿ` is injective on the morphisms `X ⟶ Y`.
+* `CategoryTheory.Triangulated.TStructure.homologyZero_shift_map_bijective`: for `X ≤ n` and
+  `Y ≥ n`, the functor `Hⁿ` is a bijection from the morphisms `X ⟶ Y` to those of `Hⁿ X ⟶ Hⁿ Y`.
 
 ## References
 
@@ -65,30 +65,18 @@ lemma isZero_homologyZero_shift_obj_iff (X : C) (n : ℤ) :
     IsZero ((t.homologyZero.shift n).obj X) ↔ IsZero ((t.truncGELE 0 0).obj (X⟦n⟧)) :=
   ((t.homologyZero.isoShift n).app X).isZero_iff.symm.trans (t.isZero_homologyZero_obj_iff _)
 
-/-- Let `P` be a class of objects of the heart of `t`, closed under isomorphisms. The cohomology of
-`X⟦a⟧` in degree `n'` is in `P` if and only if the cohomology of `X` in degree `a + n'` is. -/
-lemma prop_homologyZero_shift_obj_shift_iff (P : ObjectProperty t.heart.FullSubcategory)
-    [P.IsClosedUnderIsomorphisms] {n a n' : ℤ} (h : a + n' = n) (X : C) :
-    P ((t.homologyZero.shift n').obj (X⟦a⟧)) ↔ P ((t.homologyZero.shift n).obj X) :=
-  -- `(shiftFunctor C a ⋙ G).obj X` is `G.obj (X⟦a⟧)` by definition.
-  P.prop_iff_of_iso ((t.homologyZero.shiftIso a n' n h).app X)
-
-/-- Let `P` be a class of objects of the heart of `t`, closed under isomorphisms. The cohomology of
-`X` in degree `0`, for the shift sequence, is in `P` if and only if `H⁰ X` is. -/
-lemma prop_homologyZero_shift_zero_obj_iff (P : ObjectProperty t.heart.FullSubcategory)
-    [P.IsClosedUnderIsomorphisms] (X : C) :
-    P ((t.homologyZero.shift (0 : ℤ)).obj X) ↔ P (t.homologyZero.obj X) :=
-  P.prop_iff_of_iso ((t.homologyZero.isoShiftZero ℤ).app X)
-
-/-- For `X ≤ n` and `Y ≥ n`, the functor `Hⁿ` is injective on the morphisms `X ⟶ Y`. -/
-lemma homologyZero_shift_map_injective (X Y : C) (n : ℤ) [t.IsLE X n] [t.IsGE Y n] :
-    Function.Injective ((t.homologyZero.shift n).map : (X ⟶ Y) → _) := by
+/-- For `X ≤ n` and `Y ≥ n`, the functor `Hⁿ` is a bijection from the morphisms `X ⟶ Y` to the
+morphisms `Hⁿ X ⟶ Hⁿ Y`. -/
+lemma homologyZero_shift_map_bijective (X Y : C) (n : ℤ) [t.IsLE X n] [t.IsGE Y n] :
+    Function.Bijective ((t.homologyZero.shift n).map : (X ⟶ Y) → _) := by
   have : t.IsLE (X⟦n⟧) 0 := t.isLE_shift X n n 0
   have : t.IsGE (Y⟦n⟧) 0 := t.isGE_shift Y n n 0
-  intro f g h
-  refine (shiftFunctor C n).map_injective (t.homologyZero_map_injective (X⟦n⟧) (Y⟦n⟧) ?_)
-  rw [← cancel_mono ((t.homologyZero.isoShift n).hom.app Y), Functor.isoShift_hom_naturality,
-    Functor.isoShift_hom_naturality, h]
+  let e := t.homologyZero.isoShift n
+  convert ((e.app X).homCongr (e.app Y)).bijective.comp
+    ((t.homologyZero_map_bijective (X⟦n⟧) (Y⟦n⟧)).comp
+      ((Functor.FullyFaithful.ofFullyFaithful (shiftFunctor C n)).map_bijective X Y)) using 1
+  ext f
+  simp [e, Functor.isoShift_hom_naturality]
 
 /-- Above an upper t-bound, cohomology vanishes. -/
 lemma isZero_homologyZero_shift_obj_of_isLE (X : C) (a n : ℤ) [t.IsLE X a]

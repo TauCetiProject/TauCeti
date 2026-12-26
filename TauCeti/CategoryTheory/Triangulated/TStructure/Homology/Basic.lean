@@ -51,8 +51,8 @@ general case to these two. Along the way, `H⁰` inverts the truncation morphism
 
 * `CategoryTheory.Triangulated.TStructure.heartιCompHomologyZeroIso`: on the heart,
   `t.homologyZero` is naturally isomorphic to the identity functor.
-* `CategoryTheory.Triangulated.TStructure.homologyZero_map_injective`: for `X ≤ 0` and `Y ≥ 0`, the
-  functor `t.homologyZero` is injective on the morphisms `X ⟶ Y`.
+* `CategoryTheory.Triangulated.TStructure.homologyZero_map_bijective`: for `X ≤ 0` and `Y ≥ 0`, the
+  functor `t.homologyZero` is a bijection from the morphisms `X ⟶ Y` to those of `H⁰ X ⟶ H⁰ Y`.
 * `CategoryTheory.Triangulated.TStructure.map_heart_ι_iff`: for a class `P` of objects of the heart,
   closed under isomorphisms, an object of `C` is isomorphic to one of `P` if and only if it is in
   the heart and its `H⁰` is in `P`.
@@ -362,11 +362,21 @@ lemma toHomologyZero_homologyZero_map_hom_fromHomologyZero {X Y : C} (f : X ⟶ 
   simp [-homologyZero_map_hom, t.fromHomologyZero_naturality i,
     ← t.toHomologyZero_naturality_assoc g]
 
-/-- For `X ≤ 0` and `Y ≥ 0`, the functor `H⁰` is injective on the morphisms `X ⟶ Y`. -/
-lemma homologyZero_map_injective (X Y : C) [t.IsLE X 0] [t.IsGE Y 0] :
-    Function.Injective (t.homologyZero.map : (X ⟶ Y) → _) := fun f g h ↦ by
-  rw [← t.toHomologyZero_homologyZero_map_hom_fromHomologyZero f, h,
-    t.toHomologyZero_homologyZero_map_hom_fromHomologyZero]
+/-- For `X ≤ 0` and `Y ≥ 0`, the functor `H⁰` is a bijection from the morphisms `X ⟶ Y` to the
+morphisms `H⁰ X ⟶ H⁰ Y`. -/
+lemma homologyZero_map_bijective (X Y : C) [t.IsLE X 0] [t.IsGE Y 0] :
+    Function.Bijective (t.homologyZero.map : (X ⟶ Y) → _) := by
+  refine ⟨fun f g h ↦ ?_, fun g ↦ ⟨t.toHomologyZero X ≫ g.hom ≫ t.fromHomologyZero Y, ?_⟩⟩
+  · rw [← t.toHomologyZero_homologyZero_map_hom_fromHomologyZero f, h,
+      t.toHomologyZero_homologyZero_map_hom_fromHomologyZero]
+  · -- `H⁰` sends `X ⟶ H⁰ X` to the canonical morphism `H⁰ X ⟶ H⁰ (H⁰ X)`.
+    have h : t.homologyZero.map (t.toHomologyZero X) =
+        ObjectProperty.homMk (t.toHomologyZero (t.homologyZero.obj X).obj) :=
+      (t.homologyZeroHomEquivOfIsLE X _).injective
+        (by simpa [-homologyZero_map_hom] using (t.toHomologyZero_naturality _).symm)
+    refine (t.homologyZeroHomEquivOfIsGE _ Y).injective ?_
+    simp [-homologyZero_map_hom, h, t.fromHomologyZero_naturality,
+      t.toHomologyZero_homologyZero_map_hom_fromHomologyZero_assoc]
 
 end IsGE
 

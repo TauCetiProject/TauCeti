@@ -8,8 +8,8 @@ module
 public import TauCeti.CategoryTheory.Triangulated.TStructure.Heart.TorsionPair
 public import TauCeti.CategoryTheory.Triangulated.TStructure.Homology.Shift
 public import TauCeti.CategoryTheory.Triangulated.TStructure.Shift
+import TauCeti.CategoryTheory.ObjectProperty.Shift
 import TauCeti.CategoryTheory.Triangulated.TStructure.Bounded
-import TauCeti.CategoryTheory.Triangulated.TStructure.TExact
 
 /-!
 # The tilt of a t-structure along a torsion pair of its heart
@@ -126,15 +126,16 @@ def tilt (h : TorsionPair T F) : TStructure C where
   le_shift n a n' hn X hX :=
     have := h.isTorsionClass
     ⟨t.le_shift (n + 1) a (n' + 1) (by lia) X hX.1,
-      (t.prop_homologyZero_shift_obj_shift_iff T (by lia) X).2 hX.2⟩
+      (t.homologyZero.prop_shift_obj_shift_iff T (by lia) X).2 hX.2⟩
   ge_shift n a n' hn X hX :=
     have := h.isTorsionFreeClass
-    ⟨t.ge_shift n a n' hn X hX.1, (t.prop_homologyZero_shift_obj_shift_iff F hn X).2 hX.2⟩
+    ⟨t.ge_shift n a n' hn X hX.1, (t.homologyZero.prop_shift_obj_shift_iff F hn X).2 hX.2⟩
   zero' X Y f hX hY := by
+    simp only [zero_add] at hX
     have : t.IsLE X 1 := ⟨hX.1⟩
     have : t.IsGE Y 1 := ⟨hY.1⟩
     -- `H¹ f` is a morphism from an object of `T` to an object of `F`.
-    refine t.homologyZero_shift_map_injective X Y 1 ?_
+    refine (t.homologyZero_shift_map_bijective X Y 1).1 ?_
     rw [Functor.map_zero]
     exact (h.torsionFree_iff _).1 hY.2 _ hX.2
   le_zero_le :=
@@ -151,10 +152,10 @@ def tilt (h : TorsionPair T F) : TStructure C where
     obtain ⟨X, Y, f, g, δ, hT, ⟨hX, hX'⟩, hY, hY'⟩ :=
       t.exists_triangle_of_torsionPair h (A⟦(1 : ℤ)⟧)
     exact ⟨X⟦(-1 : ℤ)⟧, Y⟦(-1 : ℤ)⟧,
-      ⟨(t.isLE_shift X 0 (-1) (0 + 1)).le, (t.prop_homologyZero_shift_obj_shift_iff T (by lia) X).2
-        ((t.prop_homologyZero_shift_zero_obj_iff T X).2 hX')⟩,
-      ⟨(t.isGE_shift Y 0 (-1) 1).ge, (t.prop_homologyZero_shift_obj_shift_iff F (by lia) Y).2
-        ((t.prop_homologyZero_shift_zero_obj_iff F Y).2 hY')⟩, _, _, _,
+      ⟨(t.isLE_shift X 0 (-1) (0 + 1)).le, (t.homologyZero.prop_shift_obj_shift_iff T (by lia) X).2
+        ((t.homologyZero.prop_shift_zero_obj_iff T X).2 hX')⟩,
+      ⟨(t.isGE_shift Y 0 (-1) 1).ge, (t.homologyZero.prop_shift_obj_shift_iff F (by lia) Y).2
+        ((t.homologyZero.prop_shift_zero_obj_iff F Y).2 hY')⟩, _, _, _,
       distinguished_mk_of_iso (Triangle.shift_distinguished _ hT (-1)) (Iso.refl _)
         ((shiftFunctorCompIsoId C (1 : ℤ) (-1) (by lia)).app A) (Iso.refl _)⟩
 
@@ -226,25 +227,25 @@ theorem tilt_eq_shift_one {t s : TStructure C} {T F : ObjectProperty s.heart.Ful
     have : s.IsLE X 0 := ⟨hle X (t.le_of_isLE X 0)⟩
     refine ((s.tilt_isLE_iff h X (-1)).2 ?_).le
     rw [neg_add_cancel]
-    exact ⟨‹_›, (s.prop_homologyZero_shift_zero_obj_iff T X).2
+    exact ⟨‹_›, (s.homologyZero.prop_shift_zero_obj_iff T X).2
       (hT _ (s.isLE_homologyZero_obj hle' X).le)⟩
   · have : t.IsGE X 1 := by simpa using (⟨hX⟩ : (t.shift 1).IsGE X (-1 + 1))
     have : s.IsGE X 0 := ⟨hge X (t.ge_of_isGE X 1)⟩
-    exact ((s.tilt_isGE_iff h X 0).2 ⟨‹_›, (s.prop_homologyZero_shift_zero_obj_iff F X).2
+    exact ((s.tilt_isGE_iff h X 0).2 ⟨‹_›, (s.homologyZero.prop_shift_zero_obj_iff F X).2
       (hF _ (s.isGE_homologyZero_obj hge' X).ge)⟩).ge
 
 /-- An object `X` of the heart of the tilt is isomorphic to an object of the torsion-free class `F`
 if and only if it is `≤ 0` for `t`. -/
-lemma map_heart_ι_torsionFree_iff_isLE {X : C} (hX : (t.tilt h).heart X) :
+lemma map_heart_ι_torsionFree_iff_isLE_of_heart_tilt {X : C} (hX : (t.tilt h).heart X) :
     F.map t.heart.ι X ↔ t.IsLE X 0 := by
   have := h.isTorsionFreeClass
   obtain ⟨hX₀, hX₁⟩ := (t.tilt_isGE_iff h X 0).1 ((mem_heart_iff _ X).1 hX).2
   rw [map_heart_ι_iff, mem_heart_iff]
-  exact ⟨fun H ↦ H.1.1, fun H ↦ ⟨⟨H, hX₀⟩, (t.prop_homologyZero_shift_zero_obj_iff F X).1 hX₁⟩⟩
+  exact ⟨fun H ↦ H.1.1, fun H ↦ ⟨⟨H, hX₀⟩, (t.homologyZero.prop_shift_zero_obj_iff F X).1 hX₁⟩⟩
 
 /-- An object `X` of the heart of the tilt is isomorphic to an object of `T[-1]`, for the torsion
 class `T`, if and only if it is `≥ 1` for `t`. -/
-lemma shift_map_heart_ι_torsion_iff_isGE {X : C} (hX : (t.tilt h).heart X) :
+lemma shift_map_heart_ι_torsion_iff_isGE_of_heart_tilt {X : C} (hX : (t.tilt h).heart X) :
     (T.map t.heart.ι).shift (1 : ℤ) X ↔ t.IsGE X 1 := by
   have := h.isTorsionClass
   obtain ⟨hX₀, hX₁⟩ : t.IsLE X 1 ∧ T ((t.homologyZero.shift (1 : ℤ)).obj X) := by
@@ -252,26 +253,31 @@ lemma shift_map_heart_ι_torsion_iff_isGE {X : C} (hX : (t.tilt h).heart X) :
   rw [ObjectProperty.prop_shift_iff, map_heart_ι_iff, mem_heart_iff, t.isLE_shift_iff X 1 1 0,
     t.isGE_shift_iff X 1 1 0]
   exact ⟨fun H ↦ H.1.2, fun H ↦ ⟨⟨hX₀, H⟩,
-    (t.prop_homologyZero_shift_zero_obj_iff T _).1
-      ((t.prop_homologyZero_shift_obj_shift_iff T (by lia) X).2 hX₁)⟩⟩
+    (t.homologyZero.prop_shift_zero_obj_iff T _).1
+      ((t.homologyZero.prop_shift_obj_shift_iff T (by lia) X).2 hX₁)⟩⟩
 
 /-- **The torsion pair `(F, T[-1])` of the tilted heart.** -/
 theorem torsionPair_tilt :
     TorsionPair ((F.map t.heart.ι).inverseImage (t.tilt h).heart.ι)
       (((T.map t.heart.ι).shift (1 : ℤ)).inverseImage (t.tilt h).heart.ι) := by
-  convert torsionPair_inverseImage_heart_ι (t.le_le_tilt_le h 0) (t.ge_le_tilt_ge h 0) using 1
+  convert torsionPair_inverseImage_heart_ι (t.le_le_tilt_le h 0)
+    (by simpa only [zero_add] using t.ge_le_tilt_ge h 0) using 1
   · ext X
-    exact (t.map_heart_ι_torsionFree_iff_isLE h X.property).trans (t.le_iff_isLE _ _).symm
+    exact (t.map_heart_ι_torsionFree_iff_isLE_of_heart_tilt h X.property).trans
+      (t.le_iff_isLE _ _).symm
   · ext X
-    exact (t.shift_map_heart_ι_torsion_iff_isGE h X.property).trans (t.ge_iff_isGE _ _).symm
+    exact (t.shift_map_heart_ι_torsion_iff_isGE_of_heart_tilt h X.property).trans
+      (t.ge_iff_isGE _ _).symm
 
 /-- Tilting the tilt of `t` along the torsion pair `(F, T[-1])` of its heart gives `t` shifted by
 one. -/
 @[simp]
 theorem tilt_tilt : (t.tilt h).tilt (t.torsionPair_tilt h) = t.shift 1 :=
   tilt_eq_shift_one _ (t.le_le_tilt_le h 0) (by simpa only [zero_add] using t.ge_le_tilt_ge h 0)
-    (fun X hX ↦ (t.map_heart_ι_torsionFree_iff_isLE h (ObjectProperty.prop_ι_obj _ X)).2 ⟨hX⟩)
-    fun X hX ↦ (t.shift_map_heart_ι_torsion_iff_isGE h (ObjectProperty.prop_ι_obj _ X)).2 ⟨hX⟩
+    (fun X hX ↦ (t.map_heart_ι_torsionFree_iff_isLE_of_heart_tilt h
+      (ObjectProperty.prop_ι_obj _ X)).2 ⟨hX⟩)
+    fun X hX ↦ (t.shift_map_heart_ι_torsion_iff_isGE_of_heart_tilt h
+      (ObjectProperty.prop_ι_obj _ X)).2 ⟨hX⟩
 
 /-- If the torsion-free class is zero, then the tilt of `t` is `t` shifted by one. -/
 theorem tilt_eq_shift_one_of_torsionFree_le_isZero (hF : F ≤ IsZero) : t.tilt h = t.shift 1 :=
