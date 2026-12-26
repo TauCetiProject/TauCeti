@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Functoriality
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Shapiro
 public import TauCeti.RepresentationTheory.Homological.Resolution
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Resolution
 
 public import TauCeti.RepresentationTheory.Coinduced
@@ -267,10 +268,7 @@ theorem map_id_eq_zero_iff_of_comp_eq_resCoindToHom {Γ : Type u} [Group Γ] {X 
     (coindIso (res f B) n).toLinearEquiv.injective
   have he : Function.Injective (map (MonoidHom.id G) e.hom n) :=
     ((functor k G n).mapIso e).toLinearEquiv.injective
-  -- the map along the bijection `f` is the `hom` of Mathlib's `mapIso` for the inverse of `f`
-  have hd : Function.Injective (map f (𝟙 (res f B)) n) :=
-    (mapIso (MulEquiv.ofBijective f hf).symm (LinearEquiv.refl k B.V)
-      (fun _ ↦ LinearMap.ext fun _ ↦ by simp) n (A := res f B)).toLinearEquiv.injective
+  have hd := (map_bijective hf (φ := 𝟙 (res f B)) Function.bijective_id n).injective
   refine (map_eq_zero_iff _ he).symm.trans <| (map_eq_zero_iff _ hc).symm.trans ?_
   rw [← hS, hD]
   exact map_eq_zero_iff _ hd
