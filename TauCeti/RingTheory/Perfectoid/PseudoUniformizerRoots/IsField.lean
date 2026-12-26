@@ -117,18 +117,11 @@ private theorem gauge_aeval_le_one {x : R} (hx : ϖ.gauge x ≤ 1) (f : (ZMod p)
 
 /-- The gauge is one on the image of `𝔽_pˣ`, whose elements are roots of unity. -/
 private theorem gauge_algebraMap [T1Space R] [Fact p.Prime] {c : ZMod p} (hc : c ≠ 0) :
-    ϖ.gauge (algebraMap (ZMod p) R c) = 1 := by
-  refine (pow_eq_one_iff_of_nonneg (apply_nonneg _ _)
-    (Nat.sub_ne_zero_of_lt (Fact.out : p.Prime).one_lt)).mp ?_
-  rw [← gauge_pow, ← map_pow, ZMod.pow_card_sub_one_eq_one hc, map_one, gauge_one]
+    ϖ.gauge (algebraMap (ZMod p) R c) = 1 :=
+  ϖ.gauge_eq_one_of_pow_eq_one (Nat.sub_ne_zero_of_lt (Fact.out : p.Prime).one_lt) <| by
+    rw [← map_pow, ZMod.pow_card_sub_one_eq_one hc, map_one]
 
 end Algebra
-
-/-- The roots `ϖ ^ (1 / p ^ n)` have gauge less than one. -/
-private theorem gauge_root_lt_one [T1Space R] [NeZero p] (n : ℕ) : ϖ.gauge (ϖ.root n) < 1 := by
-  have hp : (0 : ℝ) < p := by exact_mod_cast NeZero.pos p
-  rw [gauge_root]
-  exact Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (neg_neg_of_pos (by positivity))
 
 end Field
 
@@ -281,14 +274,11 @@ theorem exists_absoluteValue_of_isField_of_charP (p : ℕ) [Fact p.Prime] {R : T
   have := IsPerfectoidTateRing.isUniform p (R := R)
   obtain ⟨ϖ⟩ := PseudoUniformizerRoots.nonempty (p := p) (R := R)
   let := hR.toField
-  have hpos : 0 < ϖ.gauge (ϖ.root 0) := by
-    rw [ϖ.gauge_root]
-    positivity
   exact ⟨{ toFun := ϖ.gauge
            map_mul' := ϖ.gauge_mul
            nonneg' := apply_nonneg _
            eq_zero' := fun _ ↦ ϖ.gauge_eq_zero_iff
            add_le' := map_add_le_add _ }, ϖ.isNonarchimedean_gauge,
-    ⟨ϖ.root 0, hpos, ϖ.gauge_root_lt_one 0⟩, ϖ.gauge_hasBasis_nhds_zero⟩
+    ⟨ϖ.root 0, ϖ.gauge_root_pos 0, ϖ.gauge_root_lt_one 0⟩, ϖ.gauge_hasBasis_nhds_zero⟩
 
 end TauCeti.Perfectoid

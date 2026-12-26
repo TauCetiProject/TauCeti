@@ -63,6 +63,9 @@ with which the tilt and its sharp map are compared to the ring.
   Hausdorff ring.
 * `TauCeti.Perfectoid.PseudoUniformizerRoots.gauge_pow`: in a nonzero Hausdorff ring,
   `|x ^ n|_ϖ = |x|_ϖ ^ n` for every `n`.
+* `TauCeti.Perfectoid.PseudoUniformizerRoots.gauge_root_lt_one`,
+  `TauCeti.Perfectoid.PseudoUniformizerRoots.gauge_root_pos`: `0 < |ϖ ^ (1 / p ^ n)|_ϖ < 1`, the
+  first inequality in a nonzero Hausdorff ring.
 
 ## References
 
@@ -219,6 +222,20 @@ before `gauge_root`, which would leave `2 ^ (-1)`. -/
 @[simp high]
 theorem gauge_root_zero [T1Space R] [Nontrivial R] : ϖ.gauge (ϖ.root 0) = 1 / 2 := by
   simpa using ϖ.gauge_root_zero_mul 1
+
+/-- In a nonzero Hausdorff ring the spectral gauge is one on roots of unity. -/
+theorem gauge_eq_one_of_pow_eq_one [T1Space R] [Nontrivial R] {x : R} {k : ℕ} (hk : k ≠ 0)
+    (hx : x ^ k = 1) : ϖ.gauge x = 1 :=
+  (pow_eq_one_iff_of_nonneg (apply_nonneg _ _) hk).mp (by rw [← gauge_pow, hx, gauge_one])
+
+/-- The roots `ϖ ^ (1 / p ^ n)` have gauge less than one, being topologically nilpotent. -/
+theorem gauge_root_lt_one (n : ℕ) : ϖ.gauge (ϖ.root n) < 1 :=
+  ϖ.gauge_lt_one_iff.mpr (ϖ.isPseudoUniformizer_root n).isTopologicallyNilpotent
+
+/-- In a nonzero Hausdorff ring the roots `ϖ ^ (1 / p ^ n)` have positive gauge, being units. -/
+theorem gauge_root_pos [T1Space R] [Nontrivial R] (n : ℕ) : 0 < ϖ.gauge (ϖ.root n) :=
+  (apply_nonneg _ _).lt_of_ne' <|
+    ϖ.gauge_eq_zero_iff.not.mpr (ϖ.isPseudoUniformizer_root n).isUnit.ne_zero
 
 variable [NeZero p]
 
