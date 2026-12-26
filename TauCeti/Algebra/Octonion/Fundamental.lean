@@ -50,7 +50,7 @@ Some hypothesis on `2` is necessary for irreducibility: where `2` vanishes so do
 `1` is imaginary, and a derivation kills `1`, so the line through `1` is a Lie submodule of `Im 𝕆`
 different from `0` and from `Im 𝕆`. That is
 `TauCeti.Octonion.not_isIrreducible_imaginaryLieSubmodule_of_two_eq_zero`, proved below over every
-nontrivial base ring in which `2` vanishes, so the hypothesis is not an artefact of the argument.
+commutative base ring in which `2` vanishes, so the hypothesis is not an artefact of the argument.
 Faithfulness, however, holds over every commutative ring by
 `TauCeti.Octonion.isFaithful_imaginaryLieSubmodule`.
 
@@ -349,7 +349,7 @@ end Field
 
 section CharTwo
 
-variable {R : Type*} [CommRing R] [Nontrivial R]
+variable {R : Type*} [CommRing R]
 
 /-- **In characteristic `2` the imaginary octonions are reducible**, so the hypothesis `2 ≠ 0` of
 `TauCeti.Octonion.isIrreducible_imaginaryLieSubmodule` cannot be dropped. Where `2` vanishes so does
@@ -357,11 +357,15 @@ variable {R : Type*} [CommRing R] [Nontrivial R]
 (`TauCeti.derivationLieAlgebra.apply_one_eq_zero`), so `1` lies in the largest submodule
 `LieModule.maxTrivSubmodule` on which `Der 𝕆` acts trivially, which therefore meets `Im 𝕆` in more
 than `0`. It does not contain all of `Im 𝕆`: a lower vector derivation moves the imaginary octonion
-`⟨0, 0, e₀, 0⟩` onto `-ε`, which is nonzero. -/
+`⟨0, 0, e₀, 0⟩` onto `-ε`, which is nonzero. Over the zero ring `Im 𝕆` is zero, hence not
+irreducible. -/
 theorem not_isIrreducible_imaginaryLieSubmodule_of_two_eq_zero (h2 : (2 : R) = 0) :
     ¬ LieModule.IsIrreducible R (derivationLieAlgebra R (Octonion R))
       (imaginaryLieSubmodule R) := by
   intro h
+  have : Nontrivial (imaginaryLieSubmodule R) :=
+    (LieSubmodule.nontrivial_iff R (derivationLieAlgebra R (Octonion R)) _).mp h.toNontrivial
+  have : Nontrivial R := Module.nontrivial R (imaginaryLieSubmodule R)
   have h1 : (1 : Octonion R) ∈ imaginaryLieSubmodule R :=
     mem_imaginaryLieSubmodule.mpr (by rw [trace_one, h2])
   have h1triv : (1 : Octonion R) ∈
