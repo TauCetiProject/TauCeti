@@ -12,7 +12,8 @@ public import TauCeti.Geometry.Manifold.Riemannian.Restriction.NormedSpace
 
 For the restriction of the standard Euclidean metric to any open subset of `ℝ`,
 the Laplace–Beltrami operator is the second derivative and the squared gradient
-norm is the square of the first derivative. Only pointwise regularity is needed.
+norm is the square of the first derivative. The first needs only pointwise regularity and the
+second none.
 These identities supply the radial terms in warped-product curvature formulas.
 -/
 
@@ -58,13 +59,16 @@ theorem laplaceBeltrami_restrictOpenTangentSpace_real_eq_deriv_deriv
 /-- The squared gradient norm for the restricted Euclidean metric on an open
 subset of `ℝ` is the square of the ordinary derivative. -/
 theorem sq_norm_mgradient_restrictOpenTangentSpace_real_eq_sq_deriv
-    (U : Opens ℝ) {f : ℝ → ℝ} {x : U} (hf : DifferentiableAt ℝ f (x : ℝ)) :
+    (U : Opens ℝ) (f : ℝ → ℝ) (x : U) :
     let g := (riemannianMetricVectorSpace ℝ).ofLE (m := ∞) le_top
     let : RiemannianBundle (fun r : U ↦ TangentSpace 𝓘(ℝ) r) :=
       ⟨(g.restrictOpenTangentSpace U).toRiemannianMetric⟩
     ‖mgradient 𝓘(ℝ) (fun r : U ↦ f r) x‖ ^ 2 = deriv f x ^ 2 := by
   dsimp only
-  rw [norm_mgradient_restrictOpenTangentSpace_eq_norm_gradient U hf,
-    gradient_eq_deriv', Real.norm_eq_abs, sq_abs]
+  rw [← ((riemannianMetricVectorSpace ℝ).ofLE (m := ∞) le_top
+    ).riemannianBundle_restrictOpenTangentSpace_eq U,
+    ContMDiffRiemannianMetric.toRiemannianMetric_ofLE]
+  refine (congrArg (· ^ 2) (norm_mgradient_comp_subtypeVal_eq_norm_fderiv U f x)).trans ?_
+  rw [← norm_deriv_eq_norm_fderiv, Real.norm_eq_abs, sq_abs]
 
 end TauCeti.Manifold

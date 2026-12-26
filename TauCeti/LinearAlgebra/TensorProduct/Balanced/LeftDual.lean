@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Dual.BimoduleBidual
+public import TauCeti.LinearAlgebra.Dual.Bimodule.Bidual
 import TauCeti.Algebra.TensorProduct.Module
 
 /-!

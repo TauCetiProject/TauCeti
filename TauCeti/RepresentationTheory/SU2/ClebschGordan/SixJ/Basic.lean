@@ -43,7 +43,10 @@ symbol `TauCeti.SU2.sixJ a b c d e f` has the doubled spins
 * `TauCeti.SU2.racahSummand`, `TauCeti.SU2.ite_sixJTerm_eq_racahSummand`: a summand of Racah's
   form with seven bounds, of which the summand of the 6-j symbol is an instance, and its symmetries
   `TauCeti.SU2.racahSummand_swap`, `TauCeti.SU2.racahSummand_cycle` and
-  `TauCeti.SU2.racahSummand_reverse` in the bounds.
+  `TauCeti.SU2.racahSummand_reverse` in the bounds, and `TauCeti.SU2.racahSummand_swap_lower` and
+  `TauCeti.SU2.racahSummand_cycle_lower`, which move lower bounds only.
+* `TauCeti.SU2.sum_sixJTerm_eq_sum_racahSummand`: Racah's sum for the 6-j symbol as a sum of
+  `TauCeti.SU2.racahSummand`.
 
 ## Implementation notes
 
@@ -215,6 +218,20 @@ theorem racahSummand_reverse (α₁ α₂ α₃ α₄ β₁ β₂ β₃ z : ℕ)
   push_cast
   ring
 
+/-- `racahSummand` is invariant under the exchange of its last two lower bounds. -/
+theorem racahSummand_swap_lower (α₁ α₂ α₃ α₄ β₁ β₂ β₃ z : ℕ) :
+    racahSummand α₁ α₂ α₄ α₃ β₁ β₂ β₃ z = racahSummand α₁ α₂ α₃ α₄ β₁ β₂ β₃ z := by
+  unfold racahSummand
+  refine if_congr ⟨fun ⟨h₁, h₂, h₄, h₃, h₅, h₆, h₇⟩ ↦ ⟨h₁, h₂, h₃, h₄, h₅, h₆, h₇⟩,
+    fun ⟨h₁, h₂, h₃, h₄, h₅, h₆, h₇⟩ ↦ ⟨h₁, h₂, h₄, h₃, h₅, h₆, h₇⟩⟩ ?_ rfl
+  push_cast
+  ring
+
+/-- `racahSummand` is invariant under a cyclic permutation of its last three lower bounds. -/
+theorem racahSummand_cycle_lower (α₁ α₂ α₃ α₄ β₁ β₂ β₃ z : ℕ) :
+    racahSummand α₁ α₃ α₄ α₂ β₁ β₂ β₃ z = racahSummand α₁ α₂ α₃ α₄ β₁ β₂ β₃ z := by
+  rw [racahSummand_swap, racahSummand_swap_lower, racahSummand_swap, racahSummand_swap_lower]
+
 /-- Two sums of `racahSummand` over ranges agree when their lengths and their seven bounds agree;
 used to identify bounds that are equal only up to reordering the entries of their sums. -/
 private theorem sum_racahSummand_congr {n n' α₁ α₂ α₃ α₄ β₁ β₂ β₃ α₁' α₂' α₃' α₄' β₁' β₂' β₃' : ℕ}
@@ -237,7 +254,7 @@ theorem ite_sixJTerm_eq_racahSummand (a b c d e f z : ℕ) :
 
 /-- Racah's sum for the 6-j symbol as a sum of `racahSummand` over the range
 `z ≤ a + b + c + d + e + f`, which is symmetric in the six entries. -/
-private theorem sum_sixJTerm_eq_sum_racahSummand (a b c d e f : ℕ) :
+theorem sum_sixJTerm_eq_sum_racahSummand (a b c d e f : ℕ) :
     ∑ z ∈ range ((a + b + d + e) / 2 + 1), sixJTerm a b c d e f z =
       ∑ z ∈ range (a + b + c + d + e + f + 1),
         racahSummand ((a + b + c) / 2) ((a + e + f) / 2) ((d + b + f) / 2) ((d + e + c) / 2)

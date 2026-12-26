@@ -34,6 +34,8 @@ surjective as soon as it attains a generator of the units of its codomain.
   membership in `f.valueGroup` is equivalent to being attained by `f`.
 * `MonoidWithZeroHom.valueGroup_eq_range_unitsMap`: for a homomorphism between groups with zero,
   `f.valueGroup` is the range of `Units.map f.toMonoidHom`.
+* `MonoidWithZeroHom.unitsToValueGroup`: the homomorphism `Aˣ →* f.valueGroup` that `f` induces.
+  By `MonoidWithZeroHom.unitsToValueGroup_surjective` it is surjective between groups with zero.
 * `MonoidWithZeroHom.valueGroup_eq_top_of_surjective`: a surjective monoid-with-zero homomorphism
   has full value group.
 * `MonoidWithZeroHom.valueGroup_eq_top_iff_surjective`: between groups with zero, the converse
@@ -49,6 +51,21 @@ surjective as soon as it attains a generator of the units of its codomain.
 public section
 
 namespace MonoidWithZeroHom
+
+section UnitsToValueGroup
+
+variable {A B : Type*} [MonoidWithZero A] [MonoidWithZero B]
+
+/-- The homomorphism from the units of `A` to the value group of `f : A →*₀ B` that sends `x` to
+`f x`. -/
+def unitsToValueGroup (f : A →*₀ B) : Aˣ →* f.valueGroup :=
+  (Units.map f.toMonoidHom).codRestrict _ fun x ↦ mem_valueGroup f ⟨x, rfl⟩
+
+@[simp]
+theorem coe_unitsToValueGroup (f : A →*₀ B) (x : Aˣ) : ((f.unitsToValueGroup x : Bˣ) : B) = f x :=
+  (rfl)
+
+end UnitsToValueGroup
 
 section GroupWithZero
 
@@ -70,6 +87,13 @@ theorem valueGroup_eq_range_unitsMap (f : A →*₀ B) :
   refine ⟨fun ⟨a, ha⟩ ↦ ?_, fun ⟨a, ha⟩ ↦ ⟨a, congrArg Units.val ha⟩⟩
   have ha0 : a ≠ 0 := fun h0 ↦ Units.ne_zero γ (by simpa [h0] using ha.symm)
   exact ⟨Units.mk0 a ha0, Units.ext (by simpa using ha)⟩
+
+/-- For a homomorphism `f : A →*₀ B` between groups with zero, each element of `f.valueGroup` is
+the value of a unit of `A`. -/
+theorem unitsToValueGroup_surjective (f : A →*₀ B) : Function.Surjective f.unitsToValueGroup := by
+  rintro ⟨γ, hγ⟩
+  obtain ⟨x, rfl⟩ := (valueGroup_eq_range_unitsMap f).le hγ
+  exact ⟨x, Subtype.ext (Units.ext (coe_unitsToValueGroup f x))⟩
 
 end GroupWithZero
 

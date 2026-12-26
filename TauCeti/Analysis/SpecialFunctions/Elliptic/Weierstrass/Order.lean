@@ -26,6 +26,7 @@ the lattice. So the elliptic function `p(℘)` has order `2 deg p`.
 
 ## Main results
 
+* `PeriodPair.tendsto_sub_sq_mul_weierstrassP`: `(z - l₀)² ℘(z) → 1` at every lattice point `l₀`.
 * `PeriodPair.meromorphicOrderAt_derivWeierstrassP`: `℘'` has order `-3` at every lattice point.
 * `PeriodPair.eventually_derivWeierstrassP_ne_zero`: `℘'` has no zeros on a punctured
   neighbourhood of any point.
@@ -42,6 +43,20 @@ open scoped Topology
 namespace PeriodPair
 
 variable (L : PeriodPair) {l₀ : ℂ}
+
+/-- At every lattice point `l₀`, `℘` has a double pole with leading coefficient `1`. The product
+`(z - l₀)² ℘(z)` tends to `1` as `z → l₀`, `z ≠ l₀`. -/
+theorem tendsto_sub_sq_mul_weierstrassP (hl₀ : l₀ ∈ L.lattice) :
+    Tendsto (fun z ↦ (z - l₀) ^ 2 * L.weierstrassP z) (𝓝[≠] l₀) (𝓝 1) := by
+  have hc : ContinuousAt
+      (fun z ↦ (z - l₀) ^ 2 * L.weierstrassPExcept l₀ z + 1 - (z - l₀) ^ 2 / l₀ ^ 2) l₀ := by
+    have := (L.analyticAt_weierstrassPExcept l₀).continuousAt
+    fun_prop
+  have h := hc.tendsto.mono_left (nhdsWithin_le_nhds (s := {l₀}ᶜ))
+  simp only [sub_self, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_mul, zero_add,
+    zero_div, sub_zero] at h
+  refine h.congr' (eventually_nhdsWithin_of_forall fun z hz ↦ ?_)
+  exact (L.ite_eq_one_sub_sq_mul_weierstrassP l₀ hl₀ z).symm.trans (ite_eq_right hz)
 
 /-- The derivative `℘'` of the Weierstrass function has a pole of order `3` at every lattice
 point. -/

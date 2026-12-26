@@ -110,7 +110,11 @@ Applying this in every chart gives continuity over the whole set
 (`TauCeti.SmoothTwoForm.continuousOn_hamiltonianVectorField_of_continuousOn_inChartAt`). For a
 `C¹` map on an open set this gives continuity of its Floer energy density
 (`TauCeti.SmoothTwoForm.continuousOn_floerEnergyDensity_of_continuousOn_inChartAt`). These
-statements allow manifolds with boundary.
+statements allow manifolds with boundary. Likewise, a `C¹` map which solves the Floer equation off
+one point, with `J` and the Hamiltonian vector fields continuous in the chart at the image of that
+point, solves it at that point as well, since both sides of the equation in the chart are
+continuous (`TauCeti.SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_of_forall_ne`). So a
+solution filled at a removable puncture is a solution there.
 
 Compactness of solutions with values in one chart, of either kind, is
 `TauCeti.Geometry.Symplectic.Floer.Compactness.Manifold`, and the mean-value inequality in a chart
@@ -854,6 +858,57 @@ theorem contDiffOn_extChartAt_comp_and_fderiv_stdComplexLineImag_sub (ω : Smoot
     (ω.isComplexLinearMap_perturbedMFDeriv_iff_fderiv_extChartAt_comp_stdComplexLineImag_sub
       ((hu.mdifferentiableOn hn).mdifferentiableAt (hU.mem_nhds hz)) (hus hz)).1
       (hfl z hz)
+
+/-- **The Floer equation extends across a point.** Let `u` be `C¹` on an open set `U` of `ℝ × ℝ`,
+with values in a manifold `M`, and solve the Floer equation `(du - X_K)^{0,1} = 0` for the
+perturbation `K = K_s ds + K_t dt` and the structures `J(z, u)` at every point of `U` except
+possibly `z₀ ∈ U`. If `J` and the Hamiltonian vector fields of `K_s` and `K_t`, read in the chart at
+`u z₀`, are continuous on `U` times the chart target, then `u` solves the equation at `z₀` too: both
+sides of the equation in the chart are continuous. -/
+theorem isComplexLinearMap_perturbedMFDeriv_of_forall_ne (ω : SmoothTwoForm I M)
+    {Ks Kt : ℝ × ℝ → M → ℝ} {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    {U : Set (ℝ × ℝ)} {u : ℝ × ℝ → M} {z₀ : ℝ × ℝ} (hU : IsOpen U)
+    (hJ : ContinuousOn (Floer.almostComplexInChartAt I (u z₀) J)
+      (U ×ˢ (extChartAt I (u z₀)).target))
+    (hXs : ContinuousOn (ω.hamiltonianVectorFieldInChartAt (u z₀) Ks)
+      (U ×ˢ (extChartAt I (u z₀)).target))
+    (hXt : ContinuousOn (ω.hamiltonianVectorFieldInChartAt (u z₀) Kt)
+      (U ×ˢ (extChartAt I (u z₀)).target))
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u U) (hz₀ : z₀ ∈ U)
+    (hfl : ∀ z ∈ U, z ≠ z₀ → IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+      (ω.perturbedMFDeriv Ks Kt u z).toLinearMap) :
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z₀ (u z₀))
+      (ω.perturbedMFDeriv Ks Kt u z₀).toLinearMap := by
+  set α := u z₀
+  set φ := extChartAt I α
+  set U' : Set (ℝ × ℝ) := U ∩ u ⁻¹' φ.source
+  have hU' : IsOpen U' := hu.continuousOn.isOpen_inter_preimage hU (isOpen_extChartAt_source α)
+  have hz₀U : z₀ ∈ U' := ⟨hz₀, mem_extChartAt_source α⟩
+  have hv : ContDiffOn ℝ 1 (φ ∘ u) U' :=
+    (hu.mono inter_subset_left).contDiffOn_extChartAt_comp fun _ hy ↦ hy.2
+  have hdv : ContinuousOn (fderiv ℝ (φ ∘ u)) U' := hv.continuousOn_fderiv_of_isOpen hU' le_rfl
+  -- The graph of the coordinate expression lies where the data are continuous.
+  have hgr : ContinuousOn (fun z ↦ (z, φ (u z))) U' := continuousOn_id.prodMk hv.continuousOn
+  have hmaps : MapsTo (fun z ↦ (z, φ (u z))) U' (U ×ˢ φ.target) :=
+    fun z hz ↦ ⟨hz.1, φ.map_source hz.2⟩
+  have hiff (z : ℝ × ℝ) (hz : z ∈ U') :=
+    ω.isComplexLinearMap_perturbedMFDeriv_iff_fderiv_extChartAt_comp_stdComplexLineImag_sub
+      (Ks := Ks) (Kt := Kt) (J := J) (((hu.mono inter_subset_left).mdifferentiableOn
+        one_ne_zero).mdifferentiableAt (hU'.mem_nhds hz)) hz.2
+  -- Both sides of the equation in the chart are continuous on `U'` and agree off `z₀`.
+  have hcont₁ := ((hdv.clm_apply continuousOn_const).sub (hXt.comp hgr hmaps)).continuousAt
+    (f := fun z ↦ fderiv ℝ (φ ∘ u) z stdComplexLineImag -
+      ω.hamiltonianVectorFieldInChartAt α Kt (z, φ (u z))) (hU'.mem_nhds hz₀U)
+  have hcont₂ := ((hJ.comp hgr hmaps).clm_apply
+    ((hdv.clm_apply continuousOn_const).sub (hXs.comp hgr hmaps))).continuousAt
+    (f := fun z ↦ Floer.almostComplexInChartAt I α J (z, φ (u z)) (fderiv ℝ (φ ∘ u) z
+      stdComplexLineReal - ω.hamiltonianVectorFieldInChartAt α Ks (z, φ (u z))))
+    (hU'.mem_nhds hz₀U)
+  refine (hiff z₀ hz₀U).2 (tendsto_nhds_unique (l := 𝓝[≠] z₀)
+    (hcont₁.tendsto.mono_left nhdsWithin_le_nhds)
+    ((hcont₂.tendsto.mono_left nhdsWithin_le_nhds).congr' ?_))
+  filter_upwards [nhdsWithin_le_nhds (hU'.mem_nhds hz₀U), self_mem_nhdsWithin] with z hz hne
+  exact ((hiff z hz).1 (hfl z hz.1 hne)).symm
 
 end FloerEquation
 

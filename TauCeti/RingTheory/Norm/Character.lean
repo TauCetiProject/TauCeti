@@ -9,14 +9,14 @@ public import Mathlib.Topology.Algebra.Group.Units
 public import Mathlib.Topology.Instances.Int
 public import TauCeti.GroupTheory.Index.Indicator
 public import TauCeti.RingTheory.Norm.Equiv
-import TauCeti.RingTheory.NormTrace.Prod
+import TauCeti.Algebra.Ring.Int.Units.MonoidHom
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # The norm character of an algebra
 
-Let `L` be an algebra over a commutative ring `K`, and write `N_{L/K}(Lˣ)` for the image of
-`Lˣ` under the norm `Algebra.normUnits K : Lˣ →* Kˣ`. When this subgroup has index dividing two,
+Let `L` be an algebra over a commutative ring `K`, and write `N_{L/K}(Lˣ)` for the norm group
+`TauCeti.normGroup K L`. When this subgroup has index dividing two,
 its sign indicator is a homomorphism `Kˣ →* ℤˣ`, equal to `1` on the norms and to `-1` off them.
 This is the **norm character** `η_{L/K}` (`TauCeti.normCharacter K L`). Its main case is a
 quadratic étale algebra over a local field: a separable quadratic field extension, whose norm
@@ -31,11 +31,14 @@ index condition, or derive it. This keeps the character a total function of `L`,
 family of local norm characters, one at each place of a global field, needs no accompanying
 family of proofs.
 
-The characteristic facts are that its kernel is `N_{L/K}(Lˣ)` (`TauCeti.ker_normCharacter`), that
-it is onto when this subgroup has index two (`TauCeti.normCharacter_surjective_of_index_eq_two`),
-that it depends on `L` only up to `K`-isomorphism (`AlgEquiv.normCharacter_eq`), and that it is
-continuous as soon as the norm group is open (`TauCeti.continuous_normCharacter`). The split case
-is computed here: for `K × K` the norm `(x, y) ↦ x y` is onto, so `η_{K × K / K} = 1`
+When the index divides two, the kernel is `N_{L/K}(Lˣ)` (`TauCeti.ker_normCharacter`), and
+conversely any homomorphism `Kˣ →* ℤˣ` with kernel `N_{L/K}(Lˣ)` is the norm character
+(`TauCeti.normCharacter_eq_of_ker_eq`): this is how the norm character is identified with a
+local Artin map followed by a sign.
+At index two the character is onto (`TauCeti.normCharacter_surjective_of_index_eq_two`).
+It depends on `L` only up to `K`-isomorphism (`AlgEquiv.normCharacter_eq`). When translations
+on `Kˣ` are continuous, an open norm group gives a continuous character
+(`TauCeti.continuous_normCharacter_of_isOpen`). The split algebra has trivial character
 (`TauCeti.normCharacter_prod_self`).
 
 ## Main definitions
@@ -59,126 +62,113 @@ variable (K L : Type*) [CommRing K] [Ring L] [Algebra K L]
 
 open Classical in
 /-- **The norm character** `η_{L/K} : Kˣ →* ℤˣ` of a `K`-algebra `L`: the sign indicator
-`Subgroup.signIndicatorHom` of the norm group `N_{L/K}(Lˣ)`, the range of
+`Subgroup.signIndicatorHom` of the norm group `normGroup K L`, the range of
 `Algebra.normUnits K : Lˣ →* Kˣ`, when that subgroup has index dividing two, so that `η_{L/K}` is
 `1` on norms and `-1` off them; when the index does not divide two it is the trivial character.
 
 For a quadratic étale algebra over a local field the index divides two, and this is the
 character whose kernel is the norm group. -/
 def normCharacter : Kˣ →* ℤˣ :=
-  if h : (Algebra.normUnits K : Lˣ →* Kˣ).range.index ∣ 2 then
-    (Algebra.normUnits K : Lˣ →* Kˣ).range.signIndicatorHom h
-  else 1
+  if h : (normGroup K L).index ∣ 2 then (normGroup K L).signIndicatorHom h else 1
 
 variable {K L}
 
 /-- When the norm group has index dividing two, the norm character is its sign indicator. -/
 theorem normCharacter_of_index_dvd_two
-    (h : (Algebra.normUnits K : Lˣ →* Kˣ).range.index ∣ 2) :
-    normCharacter K L = (Algebra.normUnits K : Lˣ →* Kˣ).range.signIndicatorHom h := by
+    (h : (normGroup K L).index ∣ 2) :
+    normCharacter K L = (normGroup K L).signIndicatorHom h := by
   simp [normCharacter, h]
 
 /-- When the norm group has index not dividing two, the norm character is trivial. -/
 theorem normCharacter_of_not_index_dvd_two
-    (h : ¬(Algebra.normUnits K : Lˣ →* Kˣ).range.index ∣ 2) :
+    (h : ¬ (normGroup K L).index ∣ 2) :
     normCharacter K L = 1 := by
   simp [normCharacter, h]
 
 /-- When the norm group has index dividing two, the norm character takes the value of the sign
 indicator of the norm group. -/
 theorem normCharacter_apply_of_index_dvd_two
-    (h : (Algebra.normUnits K : Lˣ →* Kˣ).range.index ∣ 2) (a : Kˣ) :
-    normCharacter K L a = (Algebra.normUnits K : Lˣ →* Kˣ).range.signIndicator a := by
+    (h : (normGroup K L).index ∣ 2) (a : Kˣ) :
+    normCharacter K L a = (normGroup K L).signIndicator a := by
   rw [normCharacter_of_index_dvd_two h, Subgroup.signIndicatorHom_apply]
 
 /-- **The norm character is trivial on norms**, whatever the index of the norm group. -/
 @[simp]
 theorem normCharacter_normUnits (y : Lˣ) : normCharacter K L (Algebra.normUnits K y) = 1 := by
-  by_cases h : (Algebra.normUnits K : Lˣ →* Kˣ).range.index ∣ 2
+  by_cases h : (normGroup K L).index ∣ 2
   · rw [normCharacter_apply_of_index_dvd_two h,
-      Subgroup.signIndicator_of_mem _ (MonoidHom.mem_range.2 ⟨y, rfl⟩)]
+      Subgroup.signIndicator_of_mem _ (normUnits_mem_normGroup K L y)]
   · rw [normCharacter_of_not_index_dvd_two h, one_apply]
 
 /-- When the norm group has index dividing two, the norm character takes the value `1` exactly
 on the norms. -/
-theorem normCharacter_eq_one_iff (h : (Algebra.normUnits K : Lˣ →* Kˣ).range.index ∣ 2)
-    {a : Kˣ} : normCharacter K L a = 1 ↔ a ∈ (Algebra.normUnits K : Lˣ →* Kˣ).range := by
+theorem normCharacter_eq_one_iff (h : (normGroup K L).index ∣ 2)
+    {a : Kˣ} : normCharacter K L a = 1 ↔ a ∈ normGroup K L := by
   rw [normCharacter_apply_of_index_dvd_two h, Subgroup.signIndicator_eq_one_iff]
 
 /-- When the norm group has index dividing two, the norm character takes the value `-1` exactly
 off the norms. -/
-theorem normCharacter_eq_neg_one_iff (h : (Algebra.normUnits K : Lˣ →* Kˣ).range.index ∣ 2)
-    {a : Kˣ} : normCharacter K L a = -1 ↔ a ∉ (Algebra.normUnits K : Lˣ →* Kˣ).range := by
+theorem normCharacter_eq_neg_one_iff (h : (normGroup K L).index ∣ 2)
+    {a : Kˣ} : normCharacter K L a = -1 ↔ a ∉ normGroup K L := by
   rw [normCharacter_apply_of_index_dvd_two h, Subgroup.signIndicator_eq_neg_one_iff]
 
 /-- **The kernel of the norm character is the norm group**, when the latter has index dividing
 two. -/
-theorem ker_normCharacter (h : (Algebra.normUnits K : Lˣ →* Kˣ).range.index ∣ 2) :
-    (normCharacter K L).ker = (Algebra.normUnits K : Lˣ →* Kˣ).range := by
+theorem ker_normCharacter (h : (normGroup K L).index ∣ 2) :
+    (normCharacter K L).ker = normGroup K L := by
   rw [normCharacter_of_index_dvd_two h, Subgroup.ker_signIndicatorHom]
-
-/-- If every unit of `K` is a norm, the norm character is trivial. -/
-theorem normCharacter_eq_one_of_range_eq_top
-    (h : (Algebra.normUnits K : Lˣ →* Kˣ).range = ⊤) : normCharacter K L = 1 :=
-  MonoidHom.ext fun a ↦ by
-    obtain ⟨y, rfl⟩ : a ∈ (Algebra.normUnits K : Lˣ →* Kˣ).range := h ▸ Subgroup.mem_top a
-    exact normCharacter_normUnits y
 
 /-- **The norm character is onto when the norm group has index two**: it then takes the value
 `-1`, on any non-norm. -/
 theorem normCharacter_surjective_of_index_eq_two
-    (h : (Algebra.normUnits K : Lˣ →* Kˣ).range.index = 2) :
+    (h : (normGroup K L).index = 2) :
     Function.Surjective (normCharacter K L) := by
-  rw [normCharacter_of_index_dvd_two (h ▸ dvd_rfl)]
+  rw [normCharacter_of_index_dvd_two h.dvd]
   exact (Subgroup.signIndicatorHom_surjective_iff_index_eq_two _ _).2 h
 
 /-- When the norm group has index dividing two, the norm character is trivial exactly when every
 unit of `K` is a norm. -/
-theorem normCharacter_eq_one_iff_range_eq_top
-    (h : (Algebra.normUnits K : Lˣ →* Kˣ).range.index ∣ 2) :
-    normCharacter K L = 1 ↔ (Algebra.normUnits K : Lˣ →* Kˣ).range = ⊤ := by
-  refine ⟨fun h1 ↦ ?_, normCharacter_eq_one_of_range_eq_top⟩
-  rw [← ker_normCharacter h, h1, MonoidHom.ker_one]
+theorem normCharacter_eq_one_iff_normGroup_eq_top
+    (h : (normGroup K L).index ∣ 2) :
+    normCharacter K L = 1 ↔ normGroup K L = ⊤ := by
+  rw [← MonoidHom.ker_eq_top_iff, ker_normCharacter h]
+
+/-- If every unit of `K` is a norm, the norm character is trivial. -/
+theorem normCharacter_eq_one_of_normGroup_eq_top (h : normGroup K L = ⊤) :
+    normCharacter K L = 1 :=
+  (normCharacter_eq_one_iff_normGroup_eq_top (by simp [h])).2 h
+
+/-- **A sign character whose kernel is the norm group is the norm character.** If the kernel of
+`χ : Kˣ →* ℤˣ` is the norm group, then the norm group has index dividing two, the order of `ℤˣ`,
+and `χ` is the norm character. -/
+theorem normCharacter_eq_of_ker_eq {χ : Kˣ →* ℤˣ} (h : χ.ker = normGroup K L) :
+    normCharacter K L = χ := by
+  have hidx : (normGroup K L).index ∣ 2 := by
+    rw [← h, Subgroup.index_ker]
+    simpa [Nat.card_eq_fintype_card] using Subgroup.card_subgroup_dvd_card χ.range
+  exact MonoidHom.intUnits_eq_of_mker_eq
+    (congrArg Subgroup.toSubmonoid ((ker_normCharacter hidx).trans h.symm))
 
 /-- **The norm character depends on `L` only up to `K`-isomorphism.** -/
 theorem _root_.AlgEquiv.normCharacter_eq {L' : Type*} [Ring L'] [Algebra K L'] (e : L ≃ₐ[K] L') :
     normCharacter K L = normCharacter K L' := by
-  by_cases h : (Algebra.normUnits K : Lˣ →* Kˣ).range.index ∣ 2
-  · have h' : (Algebra.normUnits K : L'ˣ →* Kˣ).range.index ∣ 2 := e.range_normUnits_eq ▸ h
-    ext a
-    rw [normCharacter_apply_of_index_dvd_two h, normCharacter_apply_of_index_dvd_two h',
-      e.range_normUnits_eq]
-  · have h' : ¬(Algebra.normUnits K : L'ˣ →* Kˣ).range.index ∣ 2 := e.range_normUnits_eq ▸ h
-    rw [normCharacter_of_not_index_dvd_two h, normCharacter_of_not_index_dvd_two h']
+  simp only [normCharacter, e.normGroup_eq]
 
-/-- **The norm character is continuous when the norm group is open.** The values lie in the
-discrete group `ℤˣ`, and the kernel is either the norm group or, when the index does not divide
-two, everything. -/
-theorem continuous_normCharacter [TopologicalSpace K] [ContinuousMul K]
-    (h : IsOpen ((Algebra.normUnits K : Lˣ →* Kˣ).range : Set Kˣ)) :
+/-- If translations on `Kˣ` are continuous and the norm group is open, the norm character
+is continuous. -/
+theorem continuous_normCharacter_of_isOpen [TopologicalSpace Kˣ] [ContinuousConstSMul Kˣ Kˣ]
+    (ho : IsOpen (normGroup K L : Set Kˣ)) :
     Continuous (normCharacter K L) := by
-  by_cases h2 : (Algebra.normUnits K : Lˣ →* Kˣ).range.index ∣ 2
+  by_cases h2 : (normGroup K L).index ∣ 2
   · exact (normCharacter K L).continuous_of_isOpen_ker (by rwa [ker_normCharacter h2])
   · rw [normCharacter_of_not_index_dvd_two h2]
     exact continuous_const
 
 end Defs
 
-section Split
-
-variable (K : Type*) [CommRing K]
-
-/-- **The norm of the split algebra `K × K` is onto**: `(a, 1)` has norm `a`. -/
-theorem range_normUnits_prod_self : (Algebra.normUnits K : (K × K)ˣ →* Kˣ).range = ⊤ := by
-  refine eq_top_iff.2 fun a _ ↦ ?_
-  have ha : IsUnit ((a : K), (1 : K)) := Prod.isUnit_iff.2 ⟨a.isUnit, isUnit_one⟩
-  exact ⟨ha.unit, Units.ext (by simp [Algebra.norm_prod])⟩
-
 /-- **The norm character of the split quadratic algebra is trivial.** -/
 @[simp]
-theorem normCharacter_prod_self : normCharacter K (K × K) = 1 :=
-  normCharacter_eq_one_of_range_eq_top (range_normUnits_prod_self K)
-
-end Split
+theorem normCharacter_prod_self (K : Type*) [CommRing K] : normCharacter K (K × K) = 1 :=
+  normCharacter_eq_one_of_normGroup_eq_top (normGroup_prod_self K)
 
 end TauCeti
