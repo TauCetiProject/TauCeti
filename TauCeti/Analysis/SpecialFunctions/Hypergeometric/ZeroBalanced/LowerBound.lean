@@ -116,9 +116,7 @@ private theorem cos_mul_pi_le_re_tsum_zeroBalancedTerm_of_mem_slitPlane {a : ℝ
     (Real.one_le_rpow_of_pos_of_le_one_of_nonpos hs (by linarith [ht.1]) (by linarith))
   have hcast : (t : ℂ) ^ ((a : ℂ) - 1) * (1 - (t : ℂ)) ^ ((a : ℂ) - 1) =
       ((t ^ (a - 1) * (1 - t) ^ (a - 1) : ℝ) : ℂ) := by
-    rw [ofReal_mul, ofReal_cpow ht.1.le, ofReal_cpow hs.le]
-    push_cast
-    rfl
+    simp [ofReal_cpow ht.1.le, ofReal_cpow hs.le]
   rw [reCLM_apply, hcast, re_ofReal_mul]
   exact hwa.trans (le_mul_of_one_le_left (hcos.trans hwa) hT)
 

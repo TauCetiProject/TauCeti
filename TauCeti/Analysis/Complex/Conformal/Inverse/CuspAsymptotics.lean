@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.Conformal.GammaRadius
 public import TauCeti.Analysis.Complex.Conformal.Inverse.RootsCover
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.ZeroBalanced.Basic
+import TauCeti.Analysis.Normed.Field.DivMul
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.NearZero
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
@@ -67,11 +68,11 @@ namespace TauCeti
 
 /-- The parameter `a₊ = (N + 1) / (2N)` as the coercion of a real number. -/
 private theorem ofReal_plus (N : ℕ) :
-    (((N : ℝ) + 1) / (2 * N) : ℝ) = ((N : ℂ) + 1) / (2 * N) := by push_cast; rfl
+    (((N : ℝ) + 1) / (2 * N) : ℝ) = ((N : ℂ) + 1) / (2 * N) := by simp
 
 /-- The parameter `a₋ = (N - 1) / (2N)` as the coercion of a real number. -/
 private theorem ofReal_minus (N : ℕ) :
-    (((N : ℝ) - 1) / (2 * N) : ℝ) = ((N : ℂ) - 1) / (2 * N) := by push_cast; rfl
+    (((N : ℝ) - 1) / (2 * N) : ℝ) = ((N : ℂ) - 1) / (2 * N) := by simp
 
 /-- The Gamma prefactors of the two zero-balanced series have quotient `γ_N`. -/
 private theorem Gamma_prefactor_plus_eq {N : ℕ} (hN : 2 ≤ N) :
@@ -87,12 +88,15 @@ private theorem Gamma_prefactor_plus_eq {N : ℕ} (hN : 2 ≤ N) :
     (Real.Gamma_pos_of_pos (div_pos (by linarith) (by linarith))).ne'
   have hΓ₃ : Real.Gamma (((N : ℝ) + 1) / (2 * N)) ≠ 0 :=
     (Real.Gamma_pos_of_pos (div_pos (by linarith) (by linarith))).ne'
-  rw [← ofReal_plus, ← ofReal_minus, ← ofReal_ofNat, ← ofReal_mul, ← ofReal_mul, hp, hm,
-    Gamma_ofReal, Gamma_ofReal, Gamma_ofReal, Gamma_ofReal, gammaRadius_eq_div (by omega),
-    ← ofReal_pow, ← ofReal_pow, ← ofReal_div, ← ofReal_div, ← ofReal_mul, ofReal_inj]
-  generalize Real.Gamma (1 - 1 / N) = g₁, Real.Gamma (((N : ℝ) - 1) / (2 * N)) = g₂,
-    Real.Gamma (((N : ℝ) + 1) / (2 * N)) = g₃ at *
-  field_simp
+  have hreal : Real.Gamma (2 * (((N : ℝ) + 1) / (2 * N))) /
+        Real.Gamma (((N : ℝ) + 1) / (2 * N)) ^ 2 =
+      gammaRadius N * (Real.Gamma (2 * (((N : ℝ) - 1) / (2 * N))) /
+        Real.Gamma (((N : ℝ) - 1) / (2 * N)) ^ 2) := by
+    rw [hp, hm, gammaRadius_eq_div (by omega)]
+    generalize Real.Gamma (1 - 1 / N) = g₁, Real.Gamma (((N : ℝ) - 1) / (2 * N)) = g₂,
+      Real.Gamma (((N : ℝ) + 1) / (2 * N)) = g₃ at *
+    field_simp
+  simpa [← Gamma_ofReal] using congrArg ofReal hreal
 
 /-- The Gamma prefactor of the zero-balanced series at `a₋` does not vanish. -/
 private theorem Gamma_prefactor_minus_ne_zero {N : ℕ} (hN : 2 ≤ N) :
@@ -281,23 +285,14 @@ at most `2 ψ′(1/4) |a - b|`. -/
 private theorem norm_zeroBalancedTerm_zero_sub_le {a b : ℝ} (ha : 1 / 4 ≤ a) (hb : 1 / 4 ≤ b)
     (x : ℂ) : ‖zeroBalancedTerm a x 0 - zeroBalancedTerm b x 0‖ ≤
       2 * (deriv Real.digamma (1 / 4) * |a - b|) := by
-  rw [zeroBalancedTerm_zero, zeroBalancedTerm_zero, sub_sub_sub_cancel_left, digamma_ofReal,
-    digamma_ofReal, ← mul_sub, ← ofReal_sub, norm_mul, norm_real, Complex.norm_two,
-    Real.norm_eq_abs, abs_sub_comm]
+  have h : zeroBalancedTerm a x 0 - zeroBalancedTerm b x 0 =
+      ((2 * (Real.digamma b - Real.digamma a) : ℝ) : ℂ) := by
+    simp only [zeroBalancedTerm_zero, digamma_ofReal]
+    push_cast
+    ring
+  rw [h, norm_real, Real.norm_eq_abs, abs_mul, abs_two, abs_sub_comm]
   gcongr
   exact Real.abs_digamma_sub_digamma_le (by norm_num) ha hb
-
-/-- The change of a quotient `A₁ / A₂` when `T₁` and `T₂` are added to numerator and denominator is
-controlled by the differences `T₁ - T₂` and `A₁ - A₂`. -/
-private theorem norm_add_div_add_sub_div_le {A₁ A₂ T₁ T₂ : ℂ} (hA : A₂ ≠ 0) (hS : A₂ + T₂ ≠ 0) :
-    ‖(A₁ + T₁) / (A₂ + T₂) - A₁ / A₂‖ ≤
-      ‖T₁ - T₂‖ / ‖A₂ + T₂‖ + ‖T₂‖ * ‖A₁ - A₂‖ / (‖A₂‖ * ‖A₂ + T₂‖) := by
-  have h : (A₁ + T₁) / (A₂ + T₂) - A₁ / A₂ =
-      (T₁ - T₂) / (A₂ + T₂) - T₂ * (A₁ - A₂) / (A₂ * (A₂ + T₂)) := by
-    field_simp
-    ring
-  rw [h, ← norm_mul, ← norm_mul, ← norm_div, ← norm_div]
-  exact norm_sub_le _ _
 
 /-- The uniform estimate for the quotient of the two sums, before the factor `(1 - x) ^ (1 / N)`. -/
 private theorem exists_norm_tsum_div_tsum_sub_le {M₀ : ℝ} (hM₀ : 0 < M₀) :
@@ -366,7 +361,7 @@ left-hand side vanishes. -/
 theorem exists_norm_cpow_mul_zeroBalancedSeries_div_sub_le {M₀ : ℝ} (hM₀ : 0 < M₀) :
     ∃ C : ℝ, 0 < C ∧ ∀ N : ℕ, 2 ≤ N → ∀ M : ℝ, M₀ ≤ M →
       ∀ x : ℂ, ‖x‖ < Real.exp (-(M * N)) →
-        ‖(1 - x) ^ ((N : ℂ)⁻¹) *
+        ‖(1 - x) ^ (1 / (N : ℂ)) *
             (zeroBalancedSeries (((N : ℂ) + 1) / (2 * N)) x /
                 (gammaRadius N * zeroBalancedSeries (((N : ℂ) - 1) / (2 * N)) x) -
               (-Complex.log x - 2 * Real.eulerMascheroniConstant -
@@ -385,8 +380,8 @@ theorem exists_norm_cpow_mul_zeroBalancedSeries_div_sub_le {M₀ : ℝ} (hM₀ :
         ∑' k : ℕ, zeroBalancedTerm (((N : ℂ) - 1) / (2 * N)) x k := by
     rw [zeroBalancedSeries_def, zeroBalancedSeries_def, Gamma_prefactor_plus_eq hN, ← mul_assoc,
       mul_div_mul_left _ _ (mul_ne_zero hγ (Gamma_prefactor_minus_ne_zero hN))]
-  have hroot : ‖(1 - x) ^ ((N : ℂ)⁻¹)‖ ≤ 2 := by
-    rw [norm_cpow_inv_nat]
+  have hroot : ‖(1 - x) ^ (1 / (N : ℂ))‖ ≤ 2 := by
+    rw [one_div, norm_cpow_inv_nat]
     have h2 : ‖1 - x‖ ≤ 2 := (norm_sub_le _ _).trans (by rw [norm_one]; linarith)
     calc ‖1 - x‖ ^ ((N : ℝ)⁻¹) ≤ 2 ^ ((N : ℝ)⁻¹) := by gcongr
       _ ≤ 2 ^ (1 : ℝ) := Real.rpow_le_rpow_of_exponent_le one_le_two
