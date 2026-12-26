@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Cellular.Basic
 public import Mathlib.LinearAlgebra.Matrix.Action
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
+public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.RingTheory.SimpleModule.Basic
 
 /-!
@@ -40,6 +41,7 @@ modules of a cellular algebra are classified.
 
 The module uses the existing matrix representation `CellularBasis.cellRep`; its underlying
 scalar module is identified with the functions on the cell's index set by `cellModuleEquiv`.
+The trace of the action on a cell module is the cell character `cellCharacter`.
 No finiteness of the set of cells is required.
 
 ## References
@@ -123,6 +125,35 @@ omit [∀ μ, DecidableEq (M μ)] in
 theorem cellBasis_repr_apply (μ : Λ) (x : c.CellModule μ) (s : M μ) :
     (c.cellBasis μ).repr x s = c.cellModuleEquiv μ x s := by
   simp [cellBasis]
+
+/-- The character of the cell module at `μ`: the linear form on the algebra taking the trace of
+the matrices of `cellRep μ`. -/
+noncomputable def cellCharacter (μ : Λ) : A →ₗ[R] R :=
+  Matrix.traceLinearMap (M μ) R R ∘ₗ (c.cellRep μ).toLinearMap
+
+/-- The cell character is the trace of the matrix of the action in the standard cell basis. -/
+theorem cellCharacter_apply (μ : Λ) (a : A) : c.cellCharacter μ a = (c.cellRep μ a).trace :=
+  (rfl)
+
+/-- The trace of the action of an algebra element on the cell module is its cell character. -/
+@[simp]
+theorem trace_lsmul_cellModule (μ : Λ) (a : A) :
+    LinearMap.trace R (c.CellModule μ) (Algebra.lsmul R R (c.CellModule μ) a) =
+      c.cellCharacter μ a := by
+  rw [LinearMap.trace_eq_matrix_trace R (c.cellBasis μ), cellCharacter_apply]
+  congr 1
+  ext u s
+  simp [LinearMap.toMatrix_apply]
+
+/-- Cell characters are trace forms. -/
+theorem cellCharacter_mul_comm (μ : Λ) (a b : A) :
+    c.cellCharacter μ (a * b) = c.cellCharacter μ (b * a) := by
+  rw [cellCharacter_apply, cellCharacter_apply, map_mul, map_mul, Matrix.trace_mul_comm]
+
+/-- The degree of the cell character at `μ` is the cardinality of the index set `M μ`. -/
+@[simp]
+theorem cellCharacter_one (μ : Λ) : c.cellCharacter μ 1 = Fintype.card (M μ) := by
+  rw [cellCharacter_apply, map_one, Matrix.trace_one]
 
 /-- The canonical bilinear form of the cell module, whose matrix is `gramMatrix`. -/
 noncomputable def cellForm (μ : Λ) : LinearMap.BilinForm R (c.CellModule μ) :=

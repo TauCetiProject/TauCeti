@@ -39,6 +39,8 @@ and its reduced form. No quantum integer is inverted.
   `TauCeti.TypeAHeckeAlgebra.gramMatrix_murphyCellularBasis_eq_map`,
   `TauCeti.TypeAHeckeAlgebra.det_gramMatrix_murphyCellularBasis_eq_algebraMap`: the cell
   representations, Gram matrices and Gram determinants specialize along `algebraMap R S`.
+* `TauCeti.TypeAHeckeAlgebra.murphyCharacter_map`: the characters of the Specht modules are
+  compatible with coefficient change.
 * `TauCeti.TypeAHeckeAlgebra.murphyCellModuleBaseChangeEquiv`: the `S`-linear equivalence
   `S ⊗[R] S^p ≃ S^p` from the extended integral Specht module to the Specht module over `S`, with
   `TauCeti.TypeAHeckeAlgebra.map_smul_murphyCellModuleBaseChangeEquiv_tmul` (it intertwines the
@@ -95,6 +97,13 @@ theorem cellRep_murphyCellularBasis_map (p : (n.Partition)ᵒᵈ) (a : TypeAHeck
       ((murphyCellularBasis q n).cellRep p a).map (algebraMap R S) := by
   rw [← map_baseChange_murphyCellularBasis h, CellularBasis.cellRep_map,
     algebraTensorAlgEquiv_symm_map, CellularBasis.cellRep_baseChange_tmul, one_smul]
+
+/-- **The characters of the Specht modules are compatible with coefficient change.** -/
+@[simp]
+theorem murphyCharacter_map (μ : n.Partition) (x : TypeAHeckeAlgebra R q n) :
+    murphyCharacter q' μ (map n h x) = algebraMap R S (murphyCharacter q μ x) := by
+  rw [murphyCharacter_apply, murphyCharacter_apply, cellRep_murphyCellularBasis_map,
+    AddMonoidHom.map_trace (algebraMap R S)]
 
 include h in
 /-- The Gram matrices of Murphy's cellular basis specialize: the Gram matrix of the Specht module

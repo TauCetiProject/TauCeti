@@ -13,6 +13,7 @@ import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
+import TauCeti.LinearAlgebra.End.Adjoin
 
 /-!
 # Atomic tensor models of Markov traces on the type-A Hecke algebra
@@ -60,6 +61,8 @@ Positivity is not considered: everything here is algebraic, over any commutative
 
 * `TauCeti.TypeAHeckeAlgebra.commute_productDensity_signedChecked`: the density commutes with
   the representation.
+* `TauCeti.TypeAHeckeAlgebra.signedChecked_single_apply_eq_zero`: the representation preserves
+  the content of words.
 * `TauCeti.TypeAHeckeAlgebra.smul_signedChecked_single_eq_zero_of_apply_eq` and
   `TauCeti.TypeAHeckeAlgebra.signedChecked_eq_zero_of_card_le`: an element absorbing the
   generators into a scalar kills the words with a repeated letter, hence acts by zero on short
@@ -161,6 +164,39 @@ theorem signedChecked_T_single_of_ne {i : Fin (n - 1)} {w : Fin n → ι}
     congr 2
     linear_combination (q : R) * hq
   · rw [smul_neg, smul_smul, hq, one_smul, zero_smul, zero_sub]
+
+/-- **The signed checked representation preserves contents**: the coefficient of a word `u` in the
+image of a word `w` vanishes unless `u` and `w` have the same letters with the same
+multiplicities. -/
+theorem signedChecked_single_apply_eq_zero (x : TypeAHeckeAlgebra R q n) {u w : Fin n → ι}
+    (h : Finset.univ.val.map u ≠ Finset.univ.val.map w) :
+    signedChecked pos q x (single w 1) u = 0 := by
+  -- The words with the content of `w` span an invariant submodule.
+  let S : Set (Fin n → ι) := {v | Finset.univ.val.map v = Finset.univ.val.map w}
+  have hx : signedChecked pos q x ∈
+      Algebra.adjoin R (Set.range (signedChecked pos q ∘ T (n := n) q)) := by
+    rw [Set.range_comp, Algebra.adjoin_image_eq_range _ adjoin_range_T]
+    exact AlgHom.mem_range_self _ x
+  have hN : Finsupp.supported R R S ∈ (signedChecked pos q x).invtSubmodule := by
+    refine mem_invtSubmodule_of_mem_adjoin ?_ hx
+    rintro _ ⟨i, rfl⟩
+    rw [Module.End.mem_invtSubmodule, Finsupp.supported_eq_span_single, Submodule.span_le]
+    rintro _ ⟨v, hv, rfl⟩
+    have hswap : v ∘ Equiv.swap (BraidGroup.strand i) (BraidGroup.strandSucc i) ∈ S := by
+      rw [Set.mem_ofPred_eq, ← Multiset.map_map, Multiset.map_univ_val_equiv]
+      exact hv.out
+    have h₁ := Submodule.subset_span (R := R) (Set.mem_image_of_mem (fun v ↦ single v (1 : R)) hv)
+    have h₂ := Submodule.subset_span (R := R)
+      (Set.mem_image_of_mem (fun v ↦ single v (1 : R)) hswap)
+    simp only [SetLike.mem_coe, Submodule.mem_comap, Function.comp_apply]
+    by_cases hv' : v (BraidGroup.strand i) = v (BraidGroup.strandSucc i)
+    · rw [signedChecked_T_single_of_eq pos hv']
+      exact Submodule.smul_mem _ _ h₁
+    · rw [signedChecked_T_single_of_ne pos hv']
+      exact sub_mem (Submodule.smul_mem _ _ h₁) h₂
+  have hwS : w ∈ S := by rw [Set.mem_ofPred_eq]
+  have hw : single w (1 : R) ∈ Finsupp.supported R R S := Finsupp.single_mem_supported R 1 hwS
+  exact (Finsupp.mem_supported' R _).1 (Module.End.mem_invtSubmodule _ |>.1 hN hw) u h
 
 /-- An element absorbing a generator into the scalar `a` acts on a word with equal letters `b`
 at the two strands of the generator by a multiple killed by `a - q` or `a + q⁻¹`. -/
