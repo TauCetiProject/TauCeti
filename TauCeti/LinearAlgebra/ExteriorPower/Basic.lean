@@ -1216,14 +1216,3 @@ theorem span_singleton_ιMulti_eq_top_iff [Module.Finite K V] {n : ℕ}
 end exteriorPower
 
 end TauCeti
-
-/-- Deleting a non-initial factor from a wedge product `v₀ ∧ ⋯ ∧ vₙ₊₁` leaves `v₀` wedged with
-the corresponding deletion from the tail. -/
-theorem ExteriorAlgebra.ιMulti_succ_removeNth_succ {R M : Type*} [CommRing R] [AddCommGroup M]
-    [Module R M] {n : ℕ} (v : Fin (n + 2) → M) (i : Fin (n + 1)) :
-    ExteriorAlgebra.ιMulti R (n + 1) (i.succ.removeNth v) =
-      ExteriorAlgebra.ι R (v 0) * ExteriorAlgebra.ιMulti R n (i.removeNth (Matrix.vecTail v)) := by
-  rw [ExteriorAlgebra.ιMulti_succ_apply]
-  congr 2
-  ext j
-  simp [Matrix.vecTail, Fin.removeNth_apply, Fin.succ_succAbove_succ]

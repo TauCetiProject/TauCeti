@@ -12,6 +12,7 @@ import Mathlib.Order.Fin.Tuple
 import TauCeti.Data.Finset.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.Contraction
 import TauCeti.LinearAlgebra.CliffordAlgebra.VolumeElement.Reverse
+import TauCeti.LinearAlgebra.ExteriorAlgebra.IotaMulti
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.Order.Hom.PowersetCard
 

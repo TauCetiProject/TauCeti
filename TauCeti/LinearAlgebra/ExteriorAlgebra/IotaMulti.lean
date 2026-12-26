@@ -65,6 +65,16 @@ theorem ι_mul_ιMulti_comp_succAbove_of_ne {n : ℕ} (v : Fin (n + 1) → M) {i
   rw [ι_mul_ιMulti]
   exact ιMulti_eq_zero_of_not_inj fun hinj ↦ Fin.succ_ne_zero k (hinj (by simp)).symm
 
+/-- Deleting a non-initial factor from a wedge product `v₀ ∧ ⋯ ∧ vₙ₊₁` leaves `v₀` wedged with
+the corresponding deletion from the tail. -/
+theorem ιMulti_succ_removeNth_succ {n : ℕ} (v : Fin (n + 2) → M) (i : Fin (n + 1)) :
+    ιMulti R (n + 1) (i.succ.removeNth v) =
+      ι R (v 0) * ιMulti R n (i.removeNth (Matrix.vecTail v)) := by
+  rw [ιMulti_succ_apply]
+  congr 2
+  ext j
+  simp [Matrix.vecTail, Fin.removeNth_apply, Fin.succ_succAbove_succ]
+
 /-- The wedge product of `v_1, …, v_n, y` is the wedge product of `v_1, …, v_n` times `y`. -/
 theorem ιMulti_snoc {n : ℕ} (v : Fin n → M) (y : M) :
     ιMulti R (n + 1) (Fin.snoc v y) = ιMulti R n v * ι R y := by
