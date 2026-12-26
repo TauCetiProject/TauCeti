@@ -389,13 +389,17 @@ private def coordRestrictₗ (h : HasContinuousRepresentatives A μ p k) (i : Fi
       hL).domRestrict⟩
   map_add' w v := by
     ext y
-    simp only [toSection_add h, add_apply, ContinuousMap.coe_mk, A.coord_def, Pi.add_apply,
-      ← (A.triv i).continuousLinearMapAt_apply_of_mem (R := ℝ) (hL y.property).2, map_add]
+    have hy : A.coord i (toSection (w + v)) y =
+        A.coord i (toSection w) y + A.coord i (toSection v) y := by
+      simp only [toSection_add h, A.coord_eq_continuousLinearMapAt (hL y.property).2, Pi.add_apply,
+        map_add]
+    exact hy
   map_smul' c w := by
     ext y
-    simp only [toSection_smul h, smul_apply, ContinuousMap.coe_mk, A.coord_def, Pi.smul_apply,
-      ← (A.triv i).continuousLinearMapAt_apply_of_mem (R := ℝ) (hL y.property).2, map_smul,
-      RingHom.id_apply]
+    have hy : A.coord i (toSection (c • w)) y = c • A.coord i (toSection w) y := by
+      simp only [toSection_smul h, A.coord_eq_continuousLinearMapAt (hL y.property).2,
+        Pi.smul_apply, map_smul]
+    exact hy
 
 private theorem coordRestrictₗ_apply (h : HasContinuousRepresentatives A μ p k) (i : Fin A.n)
     {L : Set E} (hL : L ⊆ (A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.triv i).baseSet)
@@ -477,8 +481,8 @@ def coordRestrictL (h : HasContinuousRepresentatives A μ p k) (i : Fin A.n) {L 
     let T : SobolevSection A μ p k →L[ℝ] F :=
       ((A.triv i).continuousLinearMapAt ℝ ((A.chart i).symm y)).comp (evalL h ((A.chart i).symm y))
     have hT (v : SobolevSection A μ p k) : T v = coordRestrictₗ h i hL v y := by
-      simp only [T, ContinuousLinearMap.comp_apply, evalL_apply, coordRestrictₗ_apply, A.coord_def,
-        (A.triv i).continuousLinearMapAt_apply_of_mem (R := ℝ) (hL y.property).2]
+      simp only [T, ContinuousLinearMap.comp_apply, evalL_apply, coordRestrictₗ_apply,
+        A.coord_eq_continuousLinearMapAt (hL y.property).2]
     have h₁ : Tendsto (fun n ↦ T (w n)) atTop (𝓝 (g y)) := by
       simpa only [Function.comp_def, hT] using ((continuous_eval_const y).tendsto g).comp hg
     exact (tendsto_nhds_unique h₁ ((T.continuous.tendsto w₀).comp hw)).trans (hT w₀)
