@@ -21,9 +21,13 @@ Consequently `f ↦ c(σ)^n σ(f)` preserves `L(nW)` and defines a representatio
 In genus at least two the `n`-canonical space has dimension `(2n - 1)(g - 1)` for
 `n ≥ 2`; in particular, the tricanonical space has dimension `5g - 5`.
 
-This linear action is the input for the action by projective transformations on a
-pluricanonical model. It uses Weil differentials, so it requires neither perfect constants
-nor a separating element. The construction follows Rosenlicht, *Automorphisms of function
+For `D = nW + div s`, the unit `pluricanonicalTwistUnit` is `c(σ)^n σ(s)/s`, with principal
+divisor `σ D - D`. It defines `pluricanonicalTwist`, the linear action on `L(D)` used for
+projective transformations of a pluricanonical model. Multiplication by `s` intertwines this
+action with the action on `L(nW)` (`mul_coe_pluricanonicalTwist_apply`).
+
+These constructions use Weil differentials, so they require neither perfect constants
+nor a separating element. They follow Rosenlicht, *Automorphisms of function
 fields* (1955), §2, first lemma, and Stichtenoth, *Algebraic Function Fields and Codes*,
 §§1.5 and 1.7, for the one-dimensional space of Weil differentials and its divisor.
 -/

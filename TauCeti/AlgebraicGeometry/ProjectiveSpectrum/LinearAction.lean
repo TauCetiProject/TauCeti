@@ -195,6 +195,14 @@ noncomputable def symmetricAlgebraAut :
 theorem symmetricAlgebraAut_apply (e : M ≃ₗ[R] M) :
     (symmetricAlgebraAut R e).asIso = symmetricAlgebraMapIso R e.symm := (rfl)
 
+/-- For a linear representation, the scheme automorphism of `g` is projective pullback by
+the representation of `g⁻¹`. -/
+theorem symmetricAlgebraAut_apply_representation {G : Type v} [Group G]
+    (ρ : G →* (M ≃ₗ[R] M)) (g : G) :
+    (symmetricAlgebraAut R (ρ g)).asIso = symmetricAlgebraMapIso R (ρ g⁻¹) := by
+  rw [symmetricAlgebraAut_apply, map_inv]
+  exact congrArg _ (DFunLike.ext _ _ fun m ↦ by rw [LinearEquiv.coe_inv])
+
 /-- The automorphism attached to a linear automorphism lies over the coefficient ring: it commutes
 with the structure morphism `TauCeti.SymmetricAlgebra.projToSpec`. -/
 -- Preserve this square before simplifying the automorphism to `Proj.map`.

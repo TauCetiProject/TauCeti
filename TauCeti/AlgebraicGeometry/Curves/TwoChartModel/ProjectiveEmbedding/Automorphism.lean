@@ -44,11 +44,17 @@ models by projective transformations.
 
 ## Main results
 
+All in the namespace `TauCeti.AlgebraicGeometry.twoChartModel`:
+
 * `TauCeti.AlgebraicGeometry.twoChartModel.homOfAlgHom_eq_sectionRingProjIso_inv_comp`: the
   automorphism of the two-chart model induced by `σ` is the twist on `Proj` of the section ring of
   the pole divisor.
 * `TauCeti.AlgebraicGeometry.twoChartModel.homOfAlgHom_comp_toProjSymmetricAlgebra`: the
   embedding by the sections of the pole divisor intertwines `σ` with a projective transformation.
+* `symmetricAlgebraMapIso_image_range_toProjSymmetricAlgebra`:
+  this projective transformation maps the embedded model onto itself.
+* `toProjSymmetricAlgebra_comp_symmetricAlgebraMapIso_hom_eq_self_iff`:
+  it restricts to the identity on the embedded model exactly when `σ = 1`.
 
 ## References
 
@@ -173,9 +179,8 @@ theorem toProjSymmetricAlgebra_comp_symmetricAlgebraMapIso_hom_eq_self_iff :
     toProjSymmetricAlgebra hF z hgen ≫
         (Proj.symmetricAlgebraMapIso k (riemannRochSpaceTwistEquiv σ hF u hD)).hom =
       toProjSymmetricAlgebra hF z hgen ↔ σ = 1 := by
-  rw [← homOfAlgHom_comp_toProjSymmetricAlgebra hF hzt σ u hD hgen]
-  conv_lhs => rhs; rw [← Category.id_comp (toProjSymmetricAlgebra hF z hgen)]
-  rw [cancel_mono, homOfAlgHom_eq_id_iff, AlgHom.ext_iff, AlgEquiv.ext_iff]
+  rw [← homOfAlgHom_comp_toProjSymmetricAlgebra hF hzt σ u hD hgen, cancel_mono_id,
+    homOfAlgHom_eq_id_iff, AlgHom.ext_iff, AlgEquiv.ext_iff]
   simp
 
 end twoChartModel

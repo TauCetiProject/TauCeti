@@ -52,6 +52,9 @@ regular projective curves.
   pullback of rational functions along `homOfAlgHom φ` is `φ`.
 * `TauCeti.AlgebraicGeometry.twoChartModel.eq_homOfAlgHom_iff`: a dominant morphism is
   `homOfAlgHom φ` exactly when its pullback of rational functions is `φ`.
+* `TauCeti.AlgebraicGeometry.twoChartModel.homOfAlgHom_injective` and
+  `TauCeti.AlgebraicGeometry.twoChartModel.homOfAlgHom_eq_id_iff`: distinct embeddings induce
+  distinct morphisms, and only the identity induces the identity.
 * `TauCeti.AlgebraicGeometry.twoChartModel.homOfAlgHom_id` and
   `TauCeti.AlgebraicGeometry.twoChartModel.homOfAlgHom_comp`: functoriality.
 * `TauCeti.AlgebraicGeometry.twoChartModel.map_eq_homOfAlgHom`: the morphism glued from the chart
@@ -144,9 +147,13 @@ theorem eq_homOfAlgHom_iff (f : twoChartModel hF' hx' ⟶ twoChartModel hF hx)
 /-- **Distinct `k`-embeddings induce distinct morphisms of two-chart models**: `φ` is recovered
 from `homOfAlgHom φ` as its pullback of rational functions. -/
 theorem homOfAlgHom_injective :
-    Function.Injective (homOfAlgHom hF hF' hx hx' hxt hx't) := fun φ ψ h ↦ AlgHom.ext fun z ↦ by
-  rw [← functionFieldEquiv_functionFieldMap_homOfAlgHom hF hF' hx hx' φ z]
-  exact (eq_homOfAlgHom_iff hF hF' hx hx' ψ _).mp h z
+    Function.Injective (homOfAlgHom hF hF' hx hx' hxt hx't) := by
+  intro φ ψ h
+  rw [homOfAlgHom, homOfAlgHom] at h
+  have h' := Scheme.homOfFunctionFieldAlgHom_injective valuationRing_stalk h
+  ext z
+  simpa [functionFieldAlgHom] using congrArg (functionFieldEquiv hx't)
+    (DFunLike.congr_fun h' ((functionFieldEquiv hxt).symm z))
 
 /-! ### Functoriality -/
 
