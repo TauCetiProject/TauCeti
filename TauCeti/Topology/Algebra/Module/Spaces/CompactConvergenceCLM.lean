@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Module.Spaces.CompactConvergenceCLM
-public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 public import TauCeti.Topology.Algebra.Module.Spaces.UniformConvergenceCLM
-import Mathlib.Analysis.LocallyConvex.Bounded
 import Mathlib.Topology.Algebra.Module.UniformConvergence
 
 /-!
@@ -18,8 +16,8 @@ The native pre/postcomposition operators preserve the topology of uniform conver
 sets. Their generated application rules return a continuous semilinear map through a native type
 copy; the pointwise rules here evaluate that map without unfolding those copies at call sites.
 They are intended for explicit rewriting: the generated map-valued rules fire first under `simp`.
-If continuous semilinear maps `L a` depend continuously on a parameter `a`, uniformly on bounded
-sets, then so does `T ∘ L a`, uniformly on compact sets, for a fixed `T`
+If continuous semilinear maps `L a` depend continuously on a parameter `a`, uniformly on compact
+sets, then so does `T ∘ L a` for a fixed `T`
 (`ContinuousLinearMap.continuous_precompCompactConvergenceCLM_apply`).
 
 Mathlib makes `E →SL_c[σ] F` a topological vector space over the field `𝕜₂` of `F` for which the
@@ -35,8 +33,6 @@ public section
 open scoped CompactConvergenceCLM
 
 namespace ContinuousLinearMap
-
-section
 
 variable {𝕜₁ 𝕜₂ 𝕜₃ : Type*} [NormedField 𝕜₁] [NormedField 𝕜₂] [NormedField 𝕜₃]
   {σ : 𝕜₁ →+* 𝕜₂} {τ : 𝕜₂ →+* 𝕜₃} {ρ : 𝕜₁ →+* 𝕜₃} [RingHomCompTriple σ τ ρ]
@@ -62,30 +58,20 @@ theorem postcompCompactConvergenceCLM_apply_apply
   rfl
 
 /-- **Precomposition is continuous in the operator.** If the continuous semilinear maps
-`L a : E → F` depend continuously on a parameter `a`, uniformly on bounded sets, then so does
-`T ∘ L a`, uniformly on compact sets, for a fixed continuous semilinear map `T : F → G`. -/
+`L a : E → F` depend continuously on a parameter `a`, uniformly on compact sets, then so does
+`T ∘ L a`, for a fixed continuous semilinear map `T : F → G`. -/
 theorem continuous_precompCompactConvergenceCLM_apply {A : Type*} [TopologicalSpace A]
-    [IsTopologicalAddGroup E] [ContinuousSMul 𝕜₁ E] [IsTopologicalAddGroup F]
-    {L : A → E →SL[σ] F} (hL : Continuous L) (T : F →SL_c[τ] G) :
+    [IsTopologicalAddGroup F] {L : A → E →SL_c[σ] F} (hL : Continuous L) (T : F →SL_c[τ] G) :
     Continuous fun a ↦ (L a).precompCompactConvergenceCLM G T := by
   let : UniformSpace F := IsTopologicalAddGroup.rightUniformSpace F
   have : IsUniformAddGroup F := isUniformAddGroup_of_addCommGroup
   let : UniformSpace G := IsTopologicalAddGroup.rightUniformSpace G
   have : IsUniformAddGroup G := isUniformAddGroup_of_addCommGroup
-  -- Composition with `T` is uniformly continuous for uniform convergence on bounded sets.
-  have h : Continuous fun a ↦ (T : F →SL[τ] G).comp (L a) := by
-    refine (UniformConvergenceCLM.isEmbedding_coeFn ρ G
-      {S : Set E | Bornology.IsVonNBounded 𝕜₁ S}).continuous_iff.2 ?_
-    exact (UniformOnFun.postcomp_uniformContinuous
-      (T : F →SL[τ] G).uniformContinuous).continuous.comp
-        ((UniformConvergenceCLM.isEmbedding_coeFn σ F
-          {S : Set E | Bornology.IsVonNBounded 𝕜₁ S}).continuous.comp hL)
-  -- Compact sets are bounded, so bounded convergence is finer than compact convergence.
-  exact continuous_le_rng (UniformConvergenceCLM.topologicalSpace_mono ρ G
-    (𝔖₁ := {S | Bornology.IsVonNBounded 𝕜₁ S}) (𝔖₂ := {S | IsCompact S})
-    fun _ hs ↦ hs.isVonNBounded 𝕜₁) h
-
-end
+  -- Composition with the uniformly continuous `T` is uniformly continuous on `UniformOnFun`.
+  refine (UniformConvergenceCLM.isEmbedding_coeFn ρ G {S : Set E | IsCompact S}).continuous_iff.2 ?_
+  exact (UniformOnFun.postcomp_uniformContinuous
+    (T : F →SL[τ] G).uniformContinuous).continuous.comp
+      ((UniformConvergenceCLM.isEmbedding_coeFn σ F {S : Set E | IsCompact S}).continuous.comp hL)
 
 end ContinuousLinearMap
 

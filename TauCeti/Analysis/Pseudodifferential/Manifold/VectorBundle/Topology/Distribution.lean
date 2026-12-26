@@ -148,7 +148,10 @@ theorem continuous_sectionPseudodifferentialDualCLM_apply {G : Type*} [AddCommGr
     Continuous fun P : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E)
         (W := W) (F := F) m ↦ sectionPseudodifferentialDualCLM P.val P.property T :=
   (ContinuousLinearMap.continuous_precompCompactConvergenceCLM_apply
-    continuous_sectionPseudodifferentialCLM T).congr fun P ↦ by
+    (L := fun P ↦ sectionPseudodifferentialCLM P.val P.property)
+    ((ContinuousLinearMap.toUniformConvergenceCLM_continuous _ _ {S | IsCompact S}
+      fun _ hS ↦ hS.isVonNBounded ℝ).comp
+        continuous_sectionPseudodifferentialCLM) T).congr fun P ↦ by
       ext Φ
       rw [ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply,
         sectionPseudodifferentialDualCLM_apply]
@@ -229,7 +232,10 @@ theorem continuous_extendBundleDistributionCLM_sectionPseudodifferentialCLM_appl
         (W := W) (F := F) m ↦
       (sectionPseudodifferentialCLM P.val P.property).extendBundleDistributionCLM u :=
   (ContinuousLinearMap.continuous_precompCompactConvergenceCLM_apply
-    continuous_densityTranspose_sectionPseudodifferentialCLM u).congr fun P ↦ by
+    (L := fun P ↦ (sectionPseudodifferentialCLM P.val P.property).densityTranspose)
+    ((ContinuousLinearMap.toUniformConvergenceCLM_continuous _ _ {S | IsCompact S}
+      fun _ hS ↦ hS.isVonNBounded ℝ).comp
+        continuous_densityTranspose_sectionPseudodifferentialCLM) u).congr fun P ↦ by
       ext φ
       rw [ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply,
         ContinuousLinearMap.extendBundleDistributionCLM_apply]
