@@ -21,6 +21,8 @@ evaluates to one at the identity and is nonzero over any nontrivial base ring.
 
 * `TauCeti.UnitGroup.pointsEquiv` identifies the `S`-points with `(A ⊗[R] S)ˣ`.
 * `TauCeti.UnitGroup.pointsEquiv_comp` proves naturality in `S`.
+* `TauCeti.UnitGroup.algEquivOfUniversalUnit` identifies the coordinate ring with any algebra
+  carrying a universal unit.
 * `TauCeti.UnitGroup.basePointsEquiv` specializes this identification to `Aˣ`.
 
 For the commutative case see `TauCeti.Algebra.WeilRestriction.multiplicativeGroupAlgEquiv`.
@@ -107,6 +109,54 @@ theorem pointsEquiv_comp {T : Type*} [CommRing T] [Algebra R T]
   let := Fintype.ofFinite ι
   apply Units.ext
   simp
+
+section UniversalUnit
+
+variable {H : Type*} [CommRing H] [Algebra R H]
+
+omit [Finite ι] in
+private theorem unitsMap_comp {T : Type*} [CommRing T] [Algebra R T] (g : S →ₐ[R] T)
+    (f : H →ₐ[R] S) (u : (A ⊗[R] H)ˣ) :
+    Units.map (Algebra.TensorProduct.map (AlgHom.id R A) (g.comp f) : A ⊗[R] H →* A ⊗[R] T) u =
+      Units.map (Algebra.TensorProduct.map (AlgHom.id R A) g : A ⊗[R] S →* A ⊗[R] T)
+        (Units.map (Algebra.TensorProduct.map (AlgHom.id R A) f : A ⊗[R] H →* A ⊗[R] S) u) := by
+  ext
+  simp [← AlgHom.comp_apply, ← Algebra.TensorProduct.map_id_comp]
+
+variable (u : (A ⊗[R] H)ˣ)
+  (hinj : Function.Injective fun f : H →ₐ[R] H ↦
+    Units.map (Algebra.TensorProduct.map (AlgHom.id R A) f : A ⊗[R] H →* A ⊗[R] H) u)
+  (hsurj : Function.Surjective fun f : H →ₐ[R] CoordinateRing b ↦
+    Units.map (Algebra.TensorProduct.map (AlgHom.id R A) f :
+      A ⊗[R] H →* A ⊗[R] CoordinateRing b) u)
+
+/-- **The coordinate ring of the unit group is characterized by its points.** Let `u` be a unit of
+`A ⊗[R] H` such that sending an algebra map `f : H → S` to the image of `u` in `A ⊗[R] S` is
+injective for `S = H` and surjective for `S = CoordinateRing b`. Then `H` is isomorphic to
+`CoordinateRing b`, by an isomorphism carrying `u` to the universal unit
+(`TauCeti.UnitGroup.map_comp_algEquivOfUniversalUnit`). -/
+def algEquivOfUniversalUnit : H ≃ₐ[R] CoordinateRing b :=
+  have h := (hsurj (pointsEquiv b _ (.id R _))).choose_spec
+  .ofAlgHom (hsurj (pointsEquiv b _ (.id R _))).choose ((pointsEquiv b H).symm u)
+    ((pointsEquiv b _).injective <| by rw [pointsEquiv_comp, Equiv.apply_symm_apply]; exact h)
+    (hinj <| by
+      dsimp only at h ⊢
+      rw [unitsMap_comp, h, ← pointsEquiv_comp, AlgHom.comp_id, Equiv.apply_symm_apply]
+      ext
+      simp)
+
+/-- For an algebra map `f` out of `CoordinateRing b`, the image of the universal unit `u` under the
+composite of `f` and `algEquivOfUniversalUnit` is the unit classified by `f`. -/
+theorem map_comp_algEquivOfUniversalUnit (f : CoordinateRing b →ₐ[R] S) :
+    Units.map (Algebra.TensorProduct.map (AlgHom.id R A)
+        (f.comp (algEquivOfUniversalUnit b u hinj hsurj).toAlgHom) : A ⊗[R] H →* A ⊗[R] S) u =
+      pointsEquiv b S f := by
+  have h := (hsurj (pointsEquiv b _ (.id R _))).choose_spec
+  dsimp only at h
+  rw [unitsMap_comp, algEquivOfUniversalUnit, AlgEquiv.toAlgHom_ofAlgHom, h, ← pointsEquiv_comp,
+    AlgHom.comp_id]
+
+end UniversalUnit
 
 /-- Over the base ring, the principal open recovers the group of units of `A`. -/
 def basePointsEquiv : (CoordinateRing b →ₐ[R] R) ≃ Aˣ :=

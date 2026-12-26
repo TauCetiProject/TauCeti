@@ -40,7 +40,7 @@ of `G`.
 * `TauCeti.Comodule.grassmannianOrbitClosure`: the orbit closure, with its closed immersion
   `grassmannianOrbitClosureι` into the Grassmannian and its structure morphism
   `grassmannianOrbitClosureToSpec`.
-* `TauCeti.Comodule.isProjectiveOver_grassmannianOrbitClosure`: the orbit closure is projective.
+* `TauCeti.Comodule.isProjectiveOver_overMk_grassmannianOrbitClosure`: the orbit closure is projective.
 * `TauCeti.Comodule.flat_grassmannianOrbitClosureToSpec`: flatness over a domain whose local rings
   are valuation rings, for a flat group.
 * `TauCeti.Comodule.grassmannianOrbitClosureMap`: the morphism from the orbit closure over `R'` to
@@ -95,7 +95,7 @@ theorem ker_grassmannianOrbitClosureι (W : G(k, M; R)) :
   Scheme.IdealSheafData.ker_subschemeι _
 
 /-- The orbit closure in the Grassmannian of a finitely generated module is projective over `R`. -/
-theorem isProjectiveOver_grassmannianOrbitClosure [Module.Finite R M] (W : G(k, M; R)) :
+theorem isProjectiveOver_overMk_grassmannianOrbitClosure [Module.Finite R M] (W : G(k, M; R)) :
     (Over.mk (grassmannianOrbitClosureToSpec H W)).left.IsProjectiveOver R := by
   let i : (Over.mk (grassmannianOrbitClosureToSpec H W)).left ⟶ scheme R M k :=
     grassmannianOrbitClosureι H W

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.WeilRestriction.GrassmannianOrbit
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Polynomial.LatticeChart
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.WeilRestriction.UnitGroup
 import TauCeti.Algebra.AlgebraicGroup.Representation.GrassmannianOrbit.WeilRestriction
 import TauCeti.Algebra.Polynomial.BigOperators
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
@@ -56,15 +57,15 @@ from `N`.
 * `TauCeti.AffineGrassmannian.splitPole`, `TauCeti.AffineGrassmannian.splitDivisor`: the monic
   polynomials `∏ i, (X - a i) ^ N` and `∏ i, (X - a i) ^ (N + ν i j)`.
 * `TauCeti.AffineGrassmannian.splitWindowPoint`: the submodule of the window given by `Λ_ν`, with
-  its membership criterion `mk_mem_splitWindowPoint_iff`.
+  its membership criterion `mem_splitWindowPoint_iff`.
 * `TauCeti.AffineGrassmannian.polynomialSchubertClosure`: the closure, with
-  `isProjectiveOver_polynomialSchubertClosure`, `isIntegral_polynomialSchubertClosure` and
+  `isProjectiveOver_overMk_polynomialSchubertClosure`, `isIntegral_polynomialSchubertClosure` and
   `flat_polynomialSchubertClosureToSpec`.
 * `TauCeti.AffineGrassmannian.polynomialSchubertClosureToStableLocus`: the closed immersion into the
   scheme of submodules of the window that are stable under `X`.
 * `TauCeti.AffineGrassmannian.polynomialSchubertClosureToChart`: the closed immersion into the
   chart of lattices with poles bounded by `S`, which is the previous one followed by the inclusion
-  of a component (`polynomialSchubertClosureToChart_eq`).
+  of a component (`polynomialSchubertClosureToChart_def`).
 * `TauCeti.AffineGrassmannian.isPullback_polynomialSchubertClosureBaseChange`: compatibility with
   flat base change, in particular the description of the generic fibre.
 * `TauCeti.AffineGrassmannian.isSchemeTheoreticallyDominant_polynomialSchubertClosureBaseChange` and
@@ -218,10 +219,12 @@ private noncomputable def splitWindowSummand (j : Fin n) :
     (by rw [AlgHom.coe_toLinearMap]; exact AdjoinRoot.algHomOfDvd_surjective R _)
     (rankAtStalk_adjoinRoot_splitDivisor a j)
 
-private theorem mk_mem_splitWindowSummand_iff (j : Fin n) (p : R[X]) :
-    AdjoinRoot.mk _ p ∈ (splitWindowSummand a hν j).toSubmodule ↔ splitDivisor a N ν j ∣ p := by
+private theorem mem_splitWindowSummand_iff (j : Fin n) (x : SplitWindowRing a N) :
+    x ∈ (splitWindowSummand a hν j).toSubmodule ↔ AdjoinRoot.mk _ (splitDivisor a N ν j) ∣ x := by
   rw [splitWindowSummand, toSubmodule_ofSurjective, LinearMap.mem_ker, AlgHom.toLinearMap_apply,
-    AdjoinRoot.algHomOfDvd_mk, AdjoinRoot.mk_eq_zero]
+    ← Ideal.mem_span_singleton,
+    ← AdjoinRoot.ker_algHomOfDvd (R := R) (splitDivisor_dvd_of_abs_le a hν j), RingHom.mem_ker,
+    RingHom.coe_coe]
 
 /-- The point of the Grassmannian of the window `(R[X] ⧸ S²)ⁿ` given by the diagonal lattice of the
 coweights `ν`: the submodule `⨁ j, (∏ i, (X - a i) ^ (N + ν i j))`. -/
@@ -230,36 +233,22 @@ noncomputable def splitWindowPoint :
   -- `splitRank N ν` is by definition the sum of the ranks of the summands
   Module.Grassmannian.pi (splitWindowSummand a hν)
 
-/-- The classes of polynomials `x j` form a vector of `splitWindowPoint a hν` exactly when each
-`x j` is a multiple of `∏ i, (X - a i) ^ (N + ν i j)`. -/
+/-- The submodule `splitWindowPoint a hν` consists of the vectors whose `j`-th coordinate is a
+multiple of the class of `∏ i, (X - a i) ^ (N + ν i j)`. -/
 @[simp]
-theorem mk_mem_splitWindowPoint_iff (x : Fin n → R[X]) :
-    (fun j ↦ AdjoinRoot.mk _ (x j)) ∈ (splitWindowPoint a hν).toSubmodule ↔
-      ∀ j, splitDivisor a N ν j ∣ x j := by
+theorem mem_splitWindowPoint_iff (m : Fin n → SplitWindowRing a N) :
+    m ∈ (splitWindowPoint a hν).toSubmodule ↔
+      ∀ j, AdjoinRoot.mk _ (splitDivisor a N ν j) ∣ m j := by
   have h : (splitWindowPoint a hν).toSubmodule =
       Submodule.pi Set.univ fun j ↦ (splitWindowSummand a hν j).toSubmodule := toSubmodule_pi _
-  simp only [h, Submodule.mem_pi, Set.mem_univ, true_imp_iff, mk_mem_splitWindowSummand_iff]
-
-/-- Every vector of the window lifts to a vector of polynomials. -/
-private theorem exists_mk_eq (m : Fin n → SplitWindowRing a N) :
-    ∃ x : Fin n → R[X], (fun j ↦ AdjoinRoot.mk _ (x j)) = m :=
-  AdjoinRoot.mk_surjective.comp_left m
-
-variable (N) in
-/-- Multiplication by the class of a polynomial on the window. -/
-private theorem mk_smul_mk (b : R[X]) (x : Fin n → R[X]) :
-    (AdjoinRoot.mk (splitPole a N * splitPole a N) b • fun j ↦ AdjoinRoot.mk _ (x j)) =
-      fun j ↦ AdjoinRoot.mk (splitPole a N * splitPole a N) (b * x j) :=
-  funext fun _ ↦ (map_mul _ _ _).symm
+  simp only [h, Submodule.mem_pi, Set.mem_univ, true_imp_iff, mem_splitWindowSummand_iff]
 
 /-- The submodule `splitWindowPoint a hν` is stable under `R[X]`. -/
 theorem smul_mem_splitWindowPoint (b : SplitWindowRing a N) {m : Fin n → SplitWindowRing a N}
     (hm : m ∈ (splitWindowPoint a hν).toSubmodule) :
     b • m ∈ (splitWindowPoint a hν).toSubmodule := by
-  obtain ⟨b, rfl⟩ := AdjoinRoot.mk_surjective b
-  obtain ⟨x, rfl⟩ := exists_mk_eq a m
-  rw [mk_smul_mk, mk_mem_splitWindowPoint_iff]
-  exact fun j ↦ ((mk_mem_splitWindowPoint_iff a hν x).1 hm j).mul_left b
+  rw [mem_splitWindowPoint_iff] at hm ⊢
+  exact fun j ↦ (hm j).mul_left b
 
 end Point
 
@@ -293,14 +282,15 @@ noncomputable abbrev polynomialSchubertClosureToSpec :
   Comodule.grassmannianOrbitClosureToSpec (SplitJetAlgebra n a N) (splitWindowPoint a hν)
 
 /-- The polynomial Schubert closure is projective over `R`. -/
-theorem isProjectiveOver_polynomialSchubertClosure :
+theorem isProjectiveOver_overMk_polynomialSchubertClosure :
     (Over.mk (polynomialSchubertClosureToSpec a hν)).left.IsProjectiveOver R :=
-  Comodule.isProjectiveOver_grassmannianOrbitClosure _
+  Comodule.isProjectiveOver_overMk_grassmannianOrbitClosure _
 
 /-- Over a domain, the polynomial Schubert closure is integral. -/
 instance isIntegral_polynomialSchubertClosure [IsDomain R] :
     IsIntegral (polynomialSchubertClosure a hν) :=
-  Algebra.WeilRestriction.isIntegral_generalLinearGrassmannianOrbitClosure _
+  -- the coordinate ring of the group of jets is a domain (`isDomain_generalLinear`)
+  inferInstance
 
 /-- The polynomial Schubert closure is flat over a domain whose local rings are valuation rings, for
 instance a discrete valuation ring. -/
@@ -318,15 +308,9 @@ theorem isIso_polynomialSchubertClosureToSpec {c : ι → ℤ} (hc : ∀ i j, ν
   let := GeneralLinear.standardComodule (SplitWindowRing a N) n
   refine Algebra.WeilRestriction.isIso_grassmannianOrbitClosureToSpec_of_eq_range _ _
     (AdjoinRoot.mk _ D) (Submodule.ext fun m ↦ ?_)
-  simp only [LinearMap.mem_range, Algebra.lsmul_coe]
-  refine ⟨fun hm ↦ ?_, ?_⟩
-  · obtain ⟨x, rfl⟩ := exists_mk_eq a m
-    choose y hy using fun j ↦ hD j ▸ (mk_mem_splitWindowPoint_iff a hν x).1 hm j
-    exact ⟨fun j ↦ AdjoinRoot.mk _ (y j), (mk_smul_mk a N D y).trans (by simp only [← hy])⟩
-  · rintro ⟨m, rfl⟩
-    obtain ⟨y, rfl⟩ := exists_mk_eq a m
-    rw [mk_smul_mk, mk_mem_splitWindowPoint_iff]
-    exact fun j ↦ hD j ▸ dvd_mul_right D (y j)
+  -- both sides say that every coordinate of `m` is a multiple of the class of `D`
+  simp only [mem_splitWindowPoint_iff, hD, LinearMap.mem_range, Algebra.lsmul_coe, funext_iff,
+    Pi.smul_apply, smul_eq_mul, dvd_def, eq_comm, Classical.skolem]
 
 /-- The polynomial Schubert closure is contained in the closed subscheme of submodules of the window
 that are stable under `X`. -/
@@ -379,7 +363,7 @@ noncomputable def polynomialSchubertClosureToChart [Nontrivial R] :
 
 /-- The morphism to the chart is `polynomialSchubertClosureToStableLocus`, followed by the inclusion
 of the component of submodules with quotient of rank `splitRank N ν`. -/
-theorem polynomialSchubertClosureToChart_eq [Nontrivial R] :
+theorem polynomialSchubertClosureToChart_def [Nontrivial R] :
     polynomialSchubertClosureToChart a hν = polynomialSchubertClosureToStableLocus a hν ≫
       Sigma.ι (fun r : Fin ((splitPole a N * splitPole a N).natDegree * n + 1) ↦
         (schemeStableLocus (r : ℕ)
@@ -424,6 +408,13 @@ noncomputable def splitWindowAlgebra :
 
 attribute [local instance] splitWindowAlgebra
 
+/-- The map `R[X] ⧸ S² → R'[X] ⧸ S²` sends the class of a polynomial to the class of its image. -/
+@[simp]
+theorem algebraMap_splitWindowRing_mk (p : R[X]) :
+    algebraMap (SplitWindowRing a N) (SplitWindowRing (algebraMap R R' ∘ a) N)
+      (AdjoinRoot.mk _ p) = AdjoinRoot.mk _ (p.map (algebraMap R R')) :=
+  AdjoinRoot.algebraMap_mk_of_map_eq (map_splitPole_mul a R') p
+
 /-- The map `R[X] ⧸ S² → R'[X] ⧸ S²` is `R`-linear. -/
 theorem isScalarTower_splitWindowRing : IsScalarTower R (SplitWindowRing a N)
     (SplitWindowRing (algebraMap R R' ∘ a) N) :=
@@ -444,14 +435,10 @@ theorem algebraMap_comp_mem_splitWindowPoint (m : Fin n → SplitWindowRing a N)
     (hm : m ∈ (splitWindowPoint a hν).toSubmodule) :
     algebraMap (SplitWindowRing a N) (SplitWindowRing (algebraMap R R' ∘ a) N) ∘ m ∈
       (splitWindowPoint (algebraMap R R' ∘ a) hν).toSubmodule := by
-  obtain ⟨x, rfl⟩ := exists_mk_eq a m
-  have h : algebraMap (SplitWindowRing a N) (SplitWindowRing (algebraMap R R' ∘ a) N) ∘
-      (fun j ↦ AdjoinRoot.mk _ (x j)) =
-        fun j ↦ AdjoinRoot.mk _ ((x j).map (algebraMap R R')) :=
-    funext fun j ↦ AdjoinRoot.algebraMap_mk_of_map_eq (map_splitPole_mul a R') (x j)
-  rw [h, mk_mem_splitWindowPoint_iff]
-  rw [mk_mem_splitWindowPoint_iff] at hm
-  exact fun j ↦ map_splitDivisor a N ν (algebraMap R R') j ▸ Polynomial.map_dvd _ (hm j)
+  rw [mem_splitWindowPoint_iff] at hm ⊢
+  intro j
+  simpa using map_dvd (algebraMap (SplitWindowRing a N) (SplitWindowRing (algebraMap R R' ∘ a) N))
+    (hm j)
 
 end WindowBaseChange
 
@@ -468,7 +455,7 @@ of the points `a` in `R'` to the polynomial Schubert closure of `ν` at the poin
 noncomputable def polynomialSchubertClosureBaseChange :
     polynomialSchubertClosure (algebraMap R R' ∘ a) hν ⟶ polynomialSchubertClosure a hν :=
   Comodule.grassmannianOrbitClosureMap _
-    (Algebra.WeilRestriction.generalLinearGrassmannianOrbitMap_comp_grassmannianSchemeHom
+    (Algebra.WeilRestriction.grassmannianOrbitMap_generalLinear_comp_grassmannianSchemeHom
       (algebraMap_comp_mem_splitWindowPoint a hν R'))
 
 /-- The morphism between polynomial Schubert closures is compatible with the morphism between the
