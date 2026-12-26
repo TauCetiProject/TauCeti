@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.ODE.Basic
 public import TauCeti.Analysis.ODE.LinearMultistep.Basic
@@ -42,7 +43,9 @@ function `y`, the defect for the field `y'` is bounded by `C h^(p+1)` uniformly 
 fit in any given bounded interval. This holds exactly when the order conditions hold up to `p`
 (`LinearMultistepMethod.hasOrder_iff_orderConditions`): sufficiency is the defect bound, and
 necessity comes from `y (t) = t^q`, whose defect at `0` is the single monomial `h^q c_q`
-(`LinearMultistepMethod.defect_pow`), with `c_q = ∑ j, α j j^q - q ∑ j, β j j^(q-1)`.
+(`LinearMultistepMethod.defect_pow`), with `c_q = ∑ j, α j j^q - q ∑ j, β j j^(q-1)`. In terms of
+the characteristic polynomials, the order conditions up to `p` give `ρ(e^h) - h σ(e^h) = O(h^(p+1))`
+(`LinearMultistepMethod.OrderConditions.isBigO_rho_exp_sub_mul_sigma_exp`).
 
 ## References
 
@@ -454,6 +457,57 @@ theorem hasOrder_iff_orderConditions {p : ℕ} : m.HasOrder p ↔ m.OrderConditi
   ⟨HasOrder.orderConditions, OrderConditions.hasOrder⟩
 
 variable {m}
+
+/-- **The order conditions in terms of `ρ` and `σ`.** If `m` satisfies the order conditions up to
+`p`, then `ρ(e ^ h) - h σ(e ^ h) = O(h ^ (p + 1))` as `h → 0`. -/
+theorem OrderConditions.isBigO_rho_exp_sub_mul_sigma_exp {p : ℕ} (hord : m.OrderConditions p) :
+    (fun h : ℝ ↦ m.rho.eval (Real.exp h) - h * m.sigma.eval (Real.exp h)) =O[𝓝 0]
+      (fun h ↦ h ^ (p + 1)) := by
+  -- the remainder of the exponential series of `e ^ (j h)` after `n` terms
+  have hrem (n : ℕ) (j : Fin (k + 1)) :
+      (fun h : ℝ ↦ Real.exp h ^ (j : ℕ) -
+        ∑ q ∈ Finset.range n, (((j : ℕ) : ℝ) * h) ^ q / q !) =O[𝓝 0] (fun h ↦ h ^ n) := by
+    have h₀ : Tendsto (fun h : ℝ ↦ ((j : ℕ) : ℝ) * h) (𝓝 0) (𝓝 0) :=
+      Continuous.tendsto' (by fun_prop) _ _ (mul_zero _)
+    have h₁ := (Real.exp_sub_sum_range_isBigO_pow n).comp_tendsto h₀
+    simp only [Function.comp_def, Real.exp_natCast_mul] at h₁
+    refine h₁.trans (IsBigO.of_bound (((j : ℕ) : ℝ) ^ n) (.of_forall fun h ↦ ?_))
+    rw [mul_pow, norm_mul, Real.norm_of_nonneg (by positivity)]
+  have hα : (fun h : ℝ ↦ ∑ j, m.α j * (Real.exp h ^ (j : ℕ) -
+      ∑ q ∈ Finset.range (p + 1), (((j : ℕ) : ℝ) * h) ^ q / q !)) =O[𝓝 0]
+        (fun h ↦ h ^ (p + 1)) :=
+    IsBigO.fun_sum fun j _ ↦ (hrem (p + 1) j).const_mul_left _
+  have hβ : (fun h : ℝ ↦ h * ∑ j, m.β j * (Real.exp h ^ (j : ℕ) -
+      ∑ q ∈ Finset.range p, (((j : ℕ) : ℝ) * h) ^ q / q !)) =O[𝓝 0] (fun h ↦ h ^ (p + 1)) := by
+    simp only [pow_succ']
+    exact (isBigO_refl _ _).mul (IsBigO.fun_sum fun j _ ↦ (hrem p j).const_mul_left _)
+  refine (hα.sub hβ).congr_left fun h ↦ ?_
+  -- the partial sums cancel by the order conditions
+  have hcancel : ∑ j, m.α j * ∑ q ∈ Finset.range (p + 1), (((j : ℕ) : ℝ) * h) ^ q / q ! =
+      h * ∑ j, m.β j * ∑ q ∈ Finset.range p, (((j : ℕ) : ℝ) * h) ^ q / q ! := by
+    simp only [Finset.mul_sum]
+    rw [Finset.sum_comm, Finset.sum_comm (s := Finset.univ), Finset.sum_range_succ']
+    have h₀ : ∑ j : Fin (k + 1), m.α j * ((((j : ℕ) : ℝ) * h) ^ 0 / 0 !) = 0 := by
+      simpa using hord.rho_eval_one
+    rw [h₀, add_zero]
+    refine Finset.sum_congr rfl fun q hq ↦ ?_
+    have hq' := hord (q + 1) (Finset.mem_range.1 hq)
+    have hf : ((q + 1)! : ℝ) = (q + 1) * q ! := by rw [Nat.factorial_succ]; push_cast; ring
+    have hq₀ : (q ! : ℝ) ≠ 0 := Nat.cast_ne_zero.2 q.factorial_ne_zero
+    have hq₁ : (q + 1 : ℝ) ≠ 0 := by positivity
+    calc ∑ j, m.α j * ((((j : ℕ) : ℝ) * h) ^ (q + 1) / (q + 1)!)
+        = h ^ (q + 1) / (q + 1)! * ∑ j, m.α j * ((j : ℕ) : ℝ) ^ (q + 1) := by
+          rw [Finset.mul_sum]
+          exact Finset.sum_congr rfl fun j _ ↦ by rw [mul_pow]; ring
+      _ = h ^ (q + 1) / q ! * ∑ j, m.β j * ((j : ℕ) : ℝ) ^ q := by
+          rw [hq', hf, Nat.add_sub_cancel, Nat.cast_succ]
+          field_simp
+      _ = ∑ j, h * (m.β j * ((((j : ℕ) : ℝ) * h) ^ q / q !)) := by
+          rw [Finset.mul_sum]
+          exact Finset.sum_congr rfl fun j _ ↦ by rw [mul_pow]; ring
+  simp only [rho_eval, sigma_eval, mul_sub, Finset.sum_sub_distrib]
+  rw [hcancel]
+  ring
 
 /-- A method of order at least `p` has order at least any `q ≤ p`. -/
 theorem HasOrder.mono {p q : ℕ} (h : m.HasOrder p) (hqp : q ≤ p) : m.HasOrder q :=

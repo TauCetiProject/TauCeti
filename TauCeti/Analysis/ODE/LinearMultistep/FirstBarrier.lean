@@ -12,6 +12,7 @@ import TauCeti.Algebra.Polynomial.RealClosed.Complex
 import TauCeti.Analysis.Asymptotics.TruncatedPowerSeries
 import TauCeti.Analysis.SpecialFunctions.Artanh
 import TauCeti.Analysis.SpecialFunctions.Artanh.Series
+import TauCeti.RingTheory.PowerSeries.Trunc
 
 /-!
 # Dahlquist's first barrier
@@ -61,18 +62,6 @@ variable {k : ℕ} {m : LinearMultistepMethod k}
 -- The matrix of the Möbius transformation `z ↦ (1 + z) / (1 - z)`.
 private def cayley : Matrix (Fin 2) (Fin 2) ℝ := !![1, 1; -1, 1]
 
--- Order `p`, along the exponential function with step `h ≥ 0`.
-private theorem OrderConditions.isBigO_rho_exp_sub {p : ℕ} (h : m.OrderConditions p) :
-    (fun x : ℝ ↦ m.rho.eval (Real.exp x) - x * m.sigma.eval (Real.exp x)) =O[𝓝[≥] 0]
-      fun x ↦ x ^ (p + 1) := by
-  obtain ⟨C, hC⟩ := (hasOrder_iff m).1 h.hasOrder Real.exp Real.contDiff_exp 0 k
-  refine IsBigO.of_bound C ?_
-  filter_upwards [Icc_mem_nhdsGE (zero_lt_one' ℝ)] with x hx
-  have hk : 0 + k * x ≤ k := by nlinarith [hx.1, hx.2, (Nat.cast_nonneg k : (0 : ℝ) ≤ k)]
-  have := hC 0 x le_rfl hx.1 hk
-  simp only [Real.deriv_exp, zero_add, Real.exp_natCast_mul] at this
-  rwa [rho_eval, sigma_eval, Real.norm_eq_abs, Real.norm_of_nonneg (pow_nonneg hx.1 _)]
-
 -- Order `p` for the transforms, as `z → 0` from the right.
 private theorem OrderConditions.isBigO_homogSubst_sub {p : ℕ} (h : m.OrderConditions p) :
     (fun z : ℝ ↦ (m.rho.homogSubst k cayley).eval z -
@@ -81,14 +70,12 @@ private theorem OrderConditions.isBigO_homogSubst_sub {p : ℕ} (h : m.OrderCond
   have hart : (fun z : ℝ ↦ 2 * Real.artanh z) =O[𝓝[>] 0] fun z ↦ z := by
     have := (Real.isBigO_artanh_sub_sum_range 0).mono (nhdsWithin_le_nhds (s := Set.Ioi 0))
     simpa using this.const_mul_left 2
-  have hlim : Tendsto (fun z : ℝ ↦ 2 * Real.artanh z) (𝓝[>] 0) (𝓝[≥] 0) := by
-    refine tendsto_nhdsWithin_iff.2 ⟨hart.trans_tendsto nhdsWithin_le_nhds, ?_⟩
-    filter_upwards [Ioo_mem_nhdsGT (zero_lt_one' ℝ)] with z hz
-    exact mul_nonneg zero_le_two (hz.1.le.trans (Real.self_le_artanh hz.1.le hz.2))
+  have hlim : Tendsto (fun z : ℝ ↦ 2 * Real.artanh z) (𝓝[>] 0) (𝓝 0) :=
+    hart.trans_tendsto nhdsWithin_le_nhds
   have hpow : (fun z : ℝ ↦ (1 - z) ^ k) =O[𝓝[>] 0] fun _ ↦ (1 : ℝ) :=
     (((by fun_prop : Continuous fun z : ℝ ↦ (1 - z) ^ k).tendsto 0).mono_left
       nhdsWithin_le_nhds).isBigO_one ℝ
-  refine (hpow.mul ((h.isBigO_rho_exp_sub.comp_tendsto hlim).trans
+  refine (hpow.mul ((h.isBigO_rho_exp_sub_mul_sigma_exp.comp_tendsto hlim).trans
     (hart.pow (p + 1)))).congr' ?_ (.of_forall fun z ↦ one_mul _)
   filter_upwards [Ioo_mem_nhdsGT (zero_lt_one' ℝ)] with z hz
   have hz₁ : 1 - z ≠ 0 := (sub_pos.2 hz.2).ne'
@@ -106,10 +93,10 @@ private theorem OrderConditions.isBigO_homogSubst_sub {p : ℕ} (h : m.OrderCond
 -- the transform of `ρ`.
 private theorem OrderConditions.X_pow_dvd {p : ℕ} (h : m.OrderConditions p) {q : ℝ[X]}
     (hq : m.rho.homogSubst k cayley = C 2 * X * q) :
-    PowerSeries.X ^ p ∣ divArtanhSeries * (q : ℝ⟦X⟧) -
+    PowerSeries.X ^ p ∣ divArtanhSeries ℝ * (q : ℝ⟦X⟧) -
       (m.sigma.homogSubst k cayley : ℝ⟦X⟧) := by
   set s := m.sigma.homogSubst k cayley
-  set T := PowerSeries.trunc (p + 1) artanhSeries
+  set T := PowerSeries.trunc (p + 1) (artanhSeries ℝ)
   -- Replace `artanh` by its Taylor polynomial.
   have h₁ : X ^ (p + 1) ∣ C 2 * X * q - C 2 * T * s := by
     refine X_pow_dvd_of_isBigO_eval (l := 𝓝[>] (0 : ℝ)) (w := id) nhdsWithin_le_nhds
@@ -122,24 +109,23 @@ private theorem OrderConditions.X_pow_dvd {p : ℕ} (h : m.OrderConditions p) {q
       fun z ↦ mul_one _)).congr_left fun z ↦ ?_
     simp only [hq, eval_sub, eval_mul, eval_C, eval_X, id]
     ring
-  have h₂ : (PowerSeries.X : ℝ⟦X⟧) ^ (p + 1) ∣ (T : ℝ⟦X⟧) - artanhSeries := by
-    refine PowerSeries.X_pow_dvd_iff.2 fun j hj ↦ ?_
-    rw [map_sub, Polynomial.coeff_coe, PowerSeries.coeff_trunc, ite_eq_left hj, sub_self]
+  have h₂ : (PowerSeries.X : ℝ⟦X⟧) ^ (p + 1) ∣ (T : ℝ⟦X⟧) - artanhSeries ℝ :=
+    dvd_sub_comm.1 (PowerSeries.X_pow_dvd_sub_trunc (p + 1) (artanhSeries ℝ))
   -- Multiply by the series of `z / artanh z` and divide by `2 z`.
   have h₃ : (PowerSeries.X : ℝ⟦X⟧) ^ (p + 1) ∣
       ((C 2 * X * q - C 2 * T * s : ℝ[X]) : ℝ⟦X⟧) := by
     obtain ⟨u, hu⟩ := h₁
     exact ⟨u, by rw [hu]; simp⟩
   have h₄ := (h₃.add (h₂.mul_right (PowerSeries.C 2 * (s : ℝ⟦X⟧)))).mul_left
-    (PowerSeries.C (1 / 2 : ℝ) * divArtanhSeries)
+    (PowerSeries.C (1 / 2 : ℝ) * divArtanhSeries ℝ)
   have h₅ : PowerSeries.C (1 / 2 : ℝ) * PowerSeries.C 2 = 1 := by
     rw [← map_mul, one_div, inv_mul_cancel₀ two_ne_zero, map_one]
   rw [pow_succ'] at h₄
   refine (mul_dvd_mul_iff_left (PowerSeries.X_ne_zero (R := ℝ))).1 (h₄.trans (dvd_of_eq ?_))
   push_cast
-  linear_combination (PowerSeries.X * divArtanhSeries * (q : ℝ⟦X⟧) -
-    artanhSeries * divArtanhSeries * (s : ℝ⟦X⟧)) * h₅ -
-      (s : ℝ⟦X⟧) * artanhSeries_mul_divArtanhSeries
+  linear_combination (PowerSeries.X * divArtanhSeries ℝ * (q : ℝ⟦X⟧) -
+    artanhSeries ℝ * divArtanhSeries ℝ * (s : ℝ⟦X⟧)) * h₅ -
+      (s : ℝ⟦X⟧) * artanhSeries_mul_divArtanhSeries ℝ
 
 /-! ### The barrier -/
 
@@ -196,7 +182,7 @@ theorem OrderConditions.le_of_forall_norm_le_one {p n : ℕ} (h : m.OrderConditi
   -- Its product with the leading coefficient of `q` is negative.
   have hsign := leadingCoeff_mul_coeff_nonneg_of_forall_aeval_eq_zero_re_nonpos hre
   have hlc : q.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.2 fun h ↦ hq₀ (by simp [h])
-  have hneg : ∑ ij ∈ antidiagonal n, PowerSeries.coeff ij.1 divArtanhSeries *
+  have hneg : ∑ ij ∈ antidiagonal n, PowerSeries.coeff ij.1 (divArtanhSeries ℝ) *
       (q.leadingCoeff * q.coeff ij.2) < 0 := by
     refine Finset.sum_neg' (fun ij hij ↦ ?_) ⟨(n, 0), by simp, ?_⟩
     · rcases eq_or_ne ij.1 0 with hi | hi

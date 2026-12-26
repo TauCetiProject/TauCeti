@@ -85,14 +85,6 @@ private theorem coeff_mul_coeff_succ_lt (hf : ∀ n, 0 < coeff n f)
   have h₂ := mul_lt_mul_of_pos_right (hlog n) (hf i)
   linarith
 
-private theorem coeff_zero_ne_zero_of_mul_eq_one (h : f * g = 1) :
-    coeff 0 f ≠ 0 := by
-  intro h₀
-  have := congrArg (coeff 0) h
-  rw [coeff_zero_eq_constantCoeff_apply] at h₀ this
-  rw [map_mul, h₀, zero_mul, coeff_zero_one] at this
-  exact zero_ne_one this
-
 -- If one coefficient of `f` vanishes, then `f` is constant.
 private theorem forall_coeff_pos_or_forall_coeff_succ_eq_zero (hf : ∀ n, 0 ≤ coeff n f)
     (hlog : ∀ n, coeff (n + 1) f ^ 2 ≤ coeff n f * coeff (n + 2) f) (h : f * g = 1) :
@@ -106,7 +98,9 @@ private theorem forall_coeff_pos_or_forall_coeff_succ_eq_zero (hf : ∀ n, 0 ≤
     | succ n ih => exact hsq (by rw [ih, zero_mul])
   · have H (n : ℕ) : coeff n f ≠ 0 ∧ coeff (n + 1) f ≠ 0 := by
       induction n with
-      | zero => exact ⟨coeff_zero_ne_zero_of_mul_eq_one h, h₁⟩
+      | zero =>
+        rw [coeff_zero_eq_constantCoeff_apply]
+        exact ⟨(isUnit_constantCoeff f (.of_mul_eq_one g h)).ne_zero, h₁⟩
       | succ n ih => exact ⟨ih.2, fun h₂ ↦ ih.2 (hsq (by rw [h₂, mul_zero]))⟩
     exact Or.inl fun n ↦ (hf n).lt_of_ne' (H n).1
 
@@ -135,8 +129,10 @@ theorem coeff_nonpos_of_mul_eq_one_of_sq_le (hf : ∀ n, 0 ≤ coeff n f)
       · simp
       · rw [hzero, coeff_C, ite_eq_right n.succ_ne_zero]
     have hg := congrArg (coeff (n + 1)) h
-    rw [hf₀, coeff_C_mul, coeff_one, ite_eq_right n.succ_ne_zero] at hg
-    exact ((mul_eq_zero.1 hg).resolve_left (coeff_zero_ne_zero_of_mul_eq_one h)).le
+    rw [hf₀, coeff_C_mul, coeff_one, ite_eq_right n.succ_ne_zero, coeff_zero_eq_constantCoeff_apply]
+      at hg
+    exact ((mul_eq_zero.1 hg).resolve_left
+      (isUnit_constantCoeff f (.of_mul_eq_one g h)).ne_zero).le
 
 /-- **Kaluza's lemma, strict form.** If `f` has nonnegative strictly log-convex coefficients, then
 the coefficients of its inverse `g`, except the constant one, are negative. -/
