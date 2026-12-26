@@ -55,11 +55,11 @@ theorem rademacherSecondMoment_piLp_single {ι : Type*} [Fintype ι] [DecidableE
     rademacherSecondMoment (fun i ↦ PiLp.single r i (x i)) = ‖WithLp.toLp r x‖ := by
   simpa only [rademacherMoment_two] using rademacherMoment_piLp_single two_ne_zero x
 
-variable {𝕜 : Type*} [NormedField 𝕜]
+variable {𝕜 : Type*} [SeminormedAddCommGroup 𝕜] [One 𝕜] [NormOneClass 𝕜]
 variable {p q r : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] [Fact (1 ≤ r)] {C : ℝ≥0}
 
-/-- A dimension-independent type constant for finite ℓʳ spaces over a normed field forces the type
-exponent to be at most r. Infinite exponents are included. -/
+/-- If `𝕜` has a distinguished element of norm one, a common type constant for all finite
+ℓʳ sums of `𝕜` forces the type exponent to be at most r. Infinite exponents are included. -/
 theorem le_of_forall_hasType_piLp
     (h : ∀ n : ℕ, HasType (PiLp r (fun _ : Fin n ↦ 𝕜)) p C) : p ≤ r := by
   have key : (r⁻¹).toReal ≤ (p⁻¹).toReal :=
@@ -73,8 +73,8 @@ theorem le_of_forall_hasType_piLp
     (ENNReal.toReal_inv_lt_toReal_inv (zero_lt_one.trans_le Fact.out).ne' h).not_ge
       (by simpa using key)
 
-/-- A dimension-independent cotype constant for finite ℓʳ spaces over a normed field forces the
-cotype exponent to be at least r. Infinite exponents are included. -/
+/-- If `𝕜` has a distinguished element of norm one, a common cotype constant for all finite
+ℓʳ sums of `𝕜` forces the cotype exponent to be at least r. Infinite exponents are included. -/
 theorem le_of_forall_hasCotype_piLp
     (h : ∀ n : ℕ, HasCotype (PiLp r (fun _ : Fin n ↦ 𝕜)) q C) : r ≤ q := by
   have key : (q⁻¹).toReal ≤ (r⁻¹).toReal :=
@@ -90,9 +90,9 @@ theorem le_of_forall_hasCotype_piLp
 
 variable {E : Type*} [SeminormedAddCommGroup E] {K M : ℝ≥0}
 
-/-- If finite ℓʳ spaces over a normed field embed additively with common upper and lower norm
-bounds, every type exponent of the ambient space is at most r. Neither completeness nor closed
-ranges are needed. -/
+/-- Suppose `𝕜` has a distinguished element of norm one and its finite ℓʳ sums embed additively
+with common upper and lower norm bounds. Then every type exponent of the ambient space is at
+most r. Neither completeness nor closed ranges are needed. -/
 theorem HasType.le_of_uniform_piLp_embeddings (h : HasType E p C)
     (hblocks : ∀ n : ℕ, ∃ f : PiLp r (fun _ : Fin n ↦ 𝕜) →+ E,
       (∀ x, ‖x‖ ≤ K * ‖f x‖) ∧ (∀ x, ‖f x‖ ≤ M * ‖x‖)) : p ≤ r := by
@@ -101,9 +101,9 @@ theorem HasType.le_of_uniform_piLp_embeddings (h : HasType E p C)
   obtain ⟨f, hK, hM⟩ := hblocks n
   exact h.of_map f hK hM
 
-/-- If finite ℓʳ spaces over a normed field embed additively with common upper and lower norm
-bounds, every cotype exponent of the ambient space is at least r. Neither completeness nor closed
-ranges are needed. -/
+/-- Suppose `𝕜` has a distinguished element of norm one and its finite ℓʳ sums embed additively
+with common upper and lower norm bounds. Then every cotype exponent of the ambient space is at
+least r. Neither completeness nor closed ranges are needed. -/
 theorem HasCotype.le_of_uniform_piLp_embeddings (h : HasCotype E q C)
     (hblocks : ∀ n : ℕ, ∃ f : PiLp r (fun _ : Fin n ↦ 𝕜) →+ E,
       (∀ x, ‖x‖ ≤ K * ‖f x‖) ∧ (∀ x, ‖f x‖ ≤ M * ‖x‖)) : r ≤ q := by
