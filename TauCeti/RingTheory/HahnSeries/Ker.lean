@@ -13,7 +13,7 @@ public import Mathlib.RingTheory.Ideal.Maps
 
 A ring homomorphism `f : R → S` induces the ring homomorphism `HahnSeries.mapRingHom f` from Hahn
 series over `R` to Hahn series over `S`. Its kernel consists of the series with coefficients in
-`ker f`, and it is surjective when `f` is.
+`ker f`.
 
 The coefficients of an element of the `n`th power of this kernel lie in `(ker f) ^ n`, because each
 coefficient of a product is a finite sum of products of coefficients. So the kernel is a nilpotent
@@ -23,8 +23,6 @@ elements of this ideal.
 
 ## Main results
 
-* `HahnSeries.mapRingHom_surjective`, `HahnSeries.mapAlgHom_surjective`: surjectivity of the
-  change of coefficients.
 * `HahnSeries.coeff_mem_ker_pow`: the coefficients of the elements of the powers of the kernel.
 * `HahnSeries.isNilpotent_ker_mapRingHom`, `HahnSeries.isNilpotent_ker_mapAlgHom`: the kernel is
   nilpotent when `ker f` is.
@@ -35,12 +33,6 @@ public section
 namespace HahnSeries
 
 variable {Γ R S : Type*} [AddCommMonoid Γ] [PartialOrder Γ] [IsOrderedCancelAddMonoid Γ]
-
-/-- A surjective homomorphism of coefficient rings is surjective on Hahn series. -/
-theorem mapRingHom_surjective [NonAssocSemiring R] [NonAssocSemiring S] {f : R →+* S}
-    (hf : Function.Surjective f) :
-    Function.Surjective (mapRingHom f : R⟦Γ⟧ →+* S⟦Γ⟧) :=
-  fun x ↦ by simpa only [mapRingHom_apply] using exists_map_eq_iff.mpr fun g ↦ hf (x.coeff g)
 
 section Semiring
 
@@ -85,13 +77,6 @@ theorem isNilpotent_ker_mapRingHom (hf : IsNilpotent (RingHom.ker f)) :
 variable {A : Type*} [CommSemiring A] [Algebra A R] [Algebra A S] {φ : R →ₐ[A] S}
 
 attribute [local instance] HahnSeries.instAlgebra
-
-variable (Γ) in
-/-- A surjective homomorphism of coefficient algebras is surjective on Hahn series. -/
-theorem mapAlgHom_surjective (hφ : Function.Surjective φ) :
-    Function.Surjective (mapAlgHom φ : R⟦Γ⟧ →ₐ[A] S⟦Γ⟧) := by
-  rw [← AlgHom.coe_toRingHom, coe_mapAlgHom]
-  exact mapRingHom_surjective hφ
 
 variable (Γ) in
 /-- If the kernel of a homomorphism of coefficient algebras is nilpotent, then so is the kernel of

@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Logarithm
 public import TauCeti.Algebra.Lie.Derivation.Gauge.Slice
 import TauCeti.Algebra.Coalgebra.Convolution.BaseChange
 import TauCeti.Algebra.Coalgebra.Convolution.Ideal
+import TauCeti.Algebra.WithConv
 import TauCeti.RingTheory.Derivation.Logarithmic
 
 /-!
@@ -232,6 +233,27 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 variable {R H B : Type*} [CommRing R] [Algebra ℚ R] [CommRing H] [HopfAlgebra R H]
   [CommRing B] [Algebra R B] (D : Derivation R B B)
 
+omit [Algebra ℚ R] in
+/-- The Leibniz rule for the action of connections on the convolution algebra. Let `c D + E` send
+`y` to `E ⋆ y + c • (D ∘ y)`. The commutator of convolution by `d` with this operator is convolution
+by `⁅d, E⁆ - c • d′`. -/
+private theorem toConvLieHom_mul_connection (d E : Derivation R H (Bialgebra.CounitAlgebra R H B))
+    (c : R) (y : WithConv (H →ₗ[R] B)) :
+    toConvLieHom d * (toConvLieHom E * y + c • toConv (D.toLinearMap ∘ₗ y.ofConv)) =
+      toConvLieHom E * (toConvLieHom d * y) +
+          c • toConv (D.toLinearMap ∘ₗ (toConvLieHom d * y).ofConv) +
+        toConvLieHom (⁅d, E⁆ - c • D.tangentDeriv d) * y := by
+  have hD : toConv (D.toLinearMap ∘ₗ (toConvLieHom d).ofConv) =
+      toConvLieHom (D.tangentDeriv d) := by
+    rw [toConvLieHom_apply, toConvLieHom_apply, toConv_algEquivSelf_comp_tangentDeriv,
+      ofConv_toConv]
+  have hc : toConvLieHom (c • D.tangentDeriv d) = c • toConvLieHom (D.tangentDeriv d) :=
+    (toConvLieHom.toLinearMap.restrictScalars R).map_smul c _
+  simp only [Derivation.toConv_comp_convMul, hD, map_sub, hc, LieHom.map_lie,
+    LieRing.of_associative_ring_bracket, mul_add, sub_mul, mul_assoc, smul_mul_assoc,
+    mul_smul_comm, smul_add]
+  abel
+
 /-- **The gauge action of the exponential of a tangent vector with values in a nilpotent ideal.**
 Let `d` in `Lie(G)(B)` have values in the nilpotent ideal `I`. The point `exp d` of the congruence
 subgroup of level `I` carries the connection `D + A` to
@@ -251,17 +273,15 @@ theorem pointGauge_congruenceExpEquiv [Algebra ℚ B] {I : Ideal B} (hI : IsNilp
   let cD : WithConv (H →ₗ[R] B) →ₗ[R] WithConv (H →ₗ[R] B) :=
     (WithConv.linearEquiv R (H →ₗ[R] B)).symm.toLinearMap ∘ₗ D.toLinearMap.compRight R ∘ₗ
       (WithConv.linearEquiv R (H →ₗ[R] B)).toLinearMap
-  let ℓ : Derivation R H (Bialgebra.CounitAlgebra R H B) →ₗ[R] WithConv (H →ₗ[R] B) :=
-    { toConvLieHom (R := R) (A := H) (B := B) with
-      map_smul' c E := ofConv_injective (LinearMap.ext fun h ↦ by simp) }
-  have hℓ (E) : ℓ E = toConvLieHom E := (rfl)
   let P : (Derivation R H (Bialgebra.CounitAlgebra R H B)) × R →ₗ[R]
       WithConv (H →ₗ[R] B) →ₗ[R] WithConv (H →ₗ[R] B) :=
-    (LinearMap.mul R _ ∘ₗ ℓ).coprod (LinearMap.toSpanSingleton R _ cD)
+    (LinearMap.mul R _ ∘ₗ toConvLieHom.toLinearMap.restrictScalars R).coprod
+      (LinearMap.toSpanSingleton R _ cD)
   have hP (E c y) : P (E, c) y = toConvLieHom E * y + c • toConv (D.toLinearMap ∘ₗ y.ofConv) := by
-    simp only [P, LinearMap.coprod_apply, LinearMap.comp_apply, hℓ,
-      LinearMap.toSpanSingleton_apply, LinearMap.add_apply, LinearMap.smul_apply,
-      show cD y = toConv (D.toLinearMap ∘ₗ y.ofConv) from (rfl), LinearMap.mul_apply']
+    simp only [P, LinearMap.coprod_apply, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+      LieHom.coe_toLinearMap, LinearMap.toSpanSingleton_apply, LinearMap.add_apply,
+      LinearMap.smul_apply, show cD y = toConv (D.toLinearMap ∘ₗ y.ofConv) from (rfl),
+      LinearMap.mul_apply']
   have hX := hδn.map (Algebra.lmul R (WithConv (H →ₗ[R] B)))
   have hmul (a y : WithConv (H →ₗ[R] B)) : Algebra.lmul R _ a y = a * y := by
     rw [Algebra.coe_lmul_eq_mul, LinearMap.mul_apply']
@@ -276,19 +296,13 @@ theorem pointGauge_congruenceExpEquiv [Algebra ℚ B] {I : Ideal B} (hI : IsNilp
         Algebra.lmul R _ (IsNilpotent.exp δ) := (hδn.map_exp _).symm
     have hg := HopfAlgebra.toConv_congruenceExpEquiv_apply hI d
     rw [← toConvLieHom_apply, ← hδ] at hg
-    rw [D.tangentLieDerivation.exp_gaugeRepresentation_apply hd A, hP, hP, mul_one, h1, smul_zero,
-      add_zero, one_smul, hexp, hmul, hmul, mul_one] at key
+    simp only [D.tangentLieDerivation.exp_gaugeRepresentation_apply hd A, hP, hexp, hmul, mul_one,
+      h1, smul_zero, add_zero, one_smul] at key
     rw [pointGauge_eq_iff, ← toConvLieHom_apply, ← toConvLieHom_apply, hg, eq_sub_iff_add_eq, key,
       add_comm, ← ofConv_toConv (AlgHom.toLinearMap _), hg]
-  · -- The Leibniz rule: `[δ, c D + E] = ⁅d, E⁆ - c d′`.
-    rintro ⟨E, c⟩ y
-    rw [LieDerivation.gaugeRepresentation_apply_apply, hP, hP, hP, zero_smul, add_zero, hmul, hmul,
-      Derivation.toConv_comp_convMul, tangentLieDerivation_apply, map_sub, LieHom.map_lie,
-      LieRing.of_associative_ring_bracket, ← hℓ (c • _), _root_.map_smul, hℓ,
-      toConvLieHom_apply (D.tangentDeriv _), toConv_algEquivSelf_comp_tangentDeriv, ← hδ, hδ,
-      toConvLieHom_apply, ofConv_toConv]
-    simp only [mul_add, sub_mul, mul_assoc, smul_mul_assoc, mul_smul_comm, smul_add]
-    abel
+  · rintro ⟨E, c⟩ y
+    simpa only [LieDerivation.gaugeRepresentation_apply_apply, hP, hmul, zero_smul, add_zero,
+      tangentLieDerivation_apply] using D.toConvLieHom_mul_connection d.val E c y
 
 /-- The exponential gauge transformation by a tangent vector `d` with values in a nilpotent ideal
 `J` stable under `D` is `A ↦ A + ⁅d, A⁆ - d′` modulo `J * J`. -/
@@ -418,9 +432,9 @@ theorem exists_mem_congruenceSubgroup_pointGauge_sub_mem_baseChange_layer_zero
         intro i hi x hx
         obtain ⟨y, hy, hxy⟩ := hsurj i hi x hx
         refine ⟨y, hy, ?_⟩
+        rw [map_sub] at hA₁
         rw [← F.baseChange_layer B] at hy hxy hA₁ ⊢
-        have h := add_mem hxy (add_zero (i + 1) ▸ (F.baseChange B).lie_mem hy hA₁)
-        rwa [map_sub, lie_sub, add_assoc, add_sub_cancel] at h
+        exact ((F.baseChange B).add_lie_mem_layer_iff_of_sub_mem le_rfl hy hA₁).2 hxy
       obtain ⟨h, hh, A₂, hA₂, hhA⟩ := exists_pointGauge_sub_mem_congruenceTangent_mul hM D
         (hI.pow_succ n) hDJ hsurj₁ hgA
       refine ⟨h * g, mul_mem (HopfAlgebra.congruenceSubgroup_mono R H B

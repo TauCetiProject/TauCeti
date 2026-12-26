@@ -60,9 +60,10 @@ conclusion holds for `B ⊗ 𝔤`, with the derivation `δ ⊗ 1`, for every fla
   extension of scalars to a differential algebra.
 * `TauCeti.exists_mem_baseChange_iSup_add_lie_sum_tmul_mem`: transversality to a sum of homogeneous
   elements `gⱼ` gives transversality to `∑ⱼ ψⱼ gⱼ` for suitable units `ψⱼ` of `B`.
-* `TauCeti.exists_mem_smul_top_add_lie_sub_mem_baseChange_layer_zero`: under a transversality
-  condition of this kind, infinitesimal gauge transformations with coefficients in an ideal of `B`
-  stable under `δ` move all perturbations with coefficients in this ideal into layer `0`.
+* `TauCeti.exists_mem_smul_top_add_lie_sub_mem_baseChange_layer_zero`: for a filtration with a full
+  layer and under a transversality condition of this kind, infinitesimal gauge transformations with
+  coefficients in an ideal of `B` stable under `δ` move all perturbations with coefficients in this
+  ideal into layer `0`.
 * `TauCeti.map_expGauge_of_mem_baseChange`: naturality in the differential algebra.
 
 ## References
@@ -408,12 +409,13 @@ theorem expGauge_sub_mem_baseChange_layer_zero_iff (hd : 0 ≤ d) (hf : f ∈ F.
     exact Submodule.tmul_mem_baseChange_of_mem _ hf
 
 omit [Algebra ℚ K] in
-/-- **Infinitesimal gauge transformations move small perturbations into layer `0`.** Let `δ` be a
-derivation of a commutative `K`-algebra `B` which preserves the ideal `J`. Suppose that `a` in
-`B ⊗ 𝔤` is such that, for `i < 0`, every `x` in the extension of layer `i` is moved into the
-extension of layer `i + 1` by adding `⁅y, a⁆` for some `y` in the extension of layer `i + 1`. Then
-every `u` in `J • (B ⊗ 𝔤)` is moved into the extension of layer `0` by adding `⁅y, a⁆ - y′` for some
-`y` in `J • (B ⊗ 𝔤)`, where `y′` is the derivative of `y` along `δ`. -/
+/-- **Infinitesimal gauge transformations move small perturbations into layer `0`.** Let `F` be a
+filtration of `𝔤` with a full layer, and let `δ` be a derivation of a commutative `K`-algebra `B`
+which preserves the ideal `J`. Suppose that `a` in `B ⊗ 𝔤` is such that, for `i < 0`, every `x` in
+the extension of layer `i` is moved into the extension of layer `i + 1` by adding `⁅y, a⁆` for some
+`y` in the extension of layer `i + 1`. Then every `u` in `J • (B ⊗ 𝔤)` is moved into the extension
+of layer `0` by adding `⁅y, a⁆ - y′` for some `y` in `J • (B ⊗ 𝔤)`, where `y′` is the derivative of
+`y` along `δ`. -/
 theorem exists_mem_smul_top_add_lie_sub_mem_baseChange_layer_zero {M : ℤ} (hM : F.layer M = ⊤)
     {B : Type*} [CommRing B] [Algebra K B] (δ : Derivation K B B) {J : Ideal B}
     (hJ : ∀ b ∈ J, δ b ∈ J) {a : B ⊗[K] 𝔤}

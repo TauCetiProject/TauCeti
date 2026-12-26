@@ -9,7 +9,10 @@ public import TauCeti.Algebra.AlgebraicGroup.Oper.Isomonodromy
 import TauCeti.Algebra.AlgebraicGroup.Smooth.Points
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Exponential
 import TauCeti.Algebra.Lie.Sl2.DrinfeldSokolov
+import TauCeti.LinearAlgebra.RootSystem.Base.SpanInt
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Submodule
 import TauCeti.RingTheory.HahnSeries.Ker
+import TauCeti.RingTheory.Ideal.Radical
 import TauCeti.RingTheory.LocalRing.RingHom.Basic
 
 /-!
@@ -24,8 +27,8 @@ isomorphisms between their connections from `C` to `B`.
   `v ∈ 𝔟 ⊗ C`, and units and elements of `𝔟 ⊗ C` lift.
 * Let `D + A` be any connection over `B`, and let `g ∈ G(C)` take its base change to an oper. Then
   `g` lifts to `g' ∈ G(B)` taking `D + A` itself to an oper
-  (`IsSl2Triple.exists_isOper_pointGauge_of_mapValue`). This is the infinitesimal lifting property
-  of the map from opers to connections modulo gauge transformations.
+  (`IsSl2Triple.exists_mapValue_eq_and_isOper_pointGauge`). This is the infinitesimal lifting
+  property of the map from opers to connections modulo gauge transformations.
 
 For the second statement, first lift `g` to `G(B)` by smoothness of `G`. The transformed connection
 is then an oper modulo the kernel of `φ`, and it is corrected by a point of `G(B)` that is trivial
@@ -37,15 +40,15 @@ all units `ψᵢ` of `B`: multiply each weight space of the torus by a unit that
 weight, chosen so that the bracket with `f` becomes the bracket with `∑ᵢ ψᵢ fᵢ`. This does not need
 a point of the torus with `αᵢ(t) = ψᵢ`, which exists in general only for adjoint root data.
 
-On the punctured disc this says that the source map `Isom_Op → Op(D^×)`, which sends a pair of opers
-with an isomorphism of their connections to the first oper, is formally smooth: its infinitesimal
-lifting property is that base change of the isomonodromy groupoids along a surjection `S' → S` with
-nilpotent kernel is an isofibration
+On the punctured disc this is the trivial-torsor version, before opers are identified along oper
+isomorphisms, of the statement that the source map `Isom_Op → Op(D^×)` is formally smooth. This map
+sends a pair of opers with an isomorphism of their connections to the first oper. Its infinitesimal
+lifting property, for opers on the trivial torsor, is that base change of the isomonodromy
+groupoids along a surjection `S' → S` with nilpotent kernel is an isofibration
 (`TauCeti.HopfAlgebra.isIsofibration_operIsomonodromyGroupoidFunctor_map`). Isofibrations lift
 isomorphisms with either endpoint prescribed, so this is also the statement for the target map.
-
-Everything is stated for opers on the trivial torsor, before opers are identified along oper
-isomorphisms.
+Formal smoothness of the maps to `Op(D^×)` itself, where opers are identified along oper
+isomorphisms, is not proved here.
 
 ## Main results
 
@@ -55,9 +58,9 @@ isomorphisms.
 * `IsSl2Triple.exists_mem_layer_add_lie_mem_of_isOper`: transversality of opers.
 * `IsSl2Triple.exists_mapValue_eq_one_and_isOper_pointGauge`: a connection that is an oper modulo a
   nilpotent differential ideal becomes one after a gauge transformation trivial modulo that ideal.
-* `IsSl2Triple.exists_isOper_pointGauge_of_mapValue`: gauge transformations to opers lift.
-* `TauCeti.HopfAlgebra.operFunctor_map_surjective`: opers on the punctured disc lift along
-  surjections with nilpotent kernel.
+* `IsSl2Triple.exists_mapValue_eq_and_isOper_pointGauge`: gauge transformations to opers lift.
+* `TauCeti.HopfAlgebra.operFunctor_map_surjective`: opers on the trivial torsor over the punctured
+  disc lift along surjections with nilpotent kernel.
 * `TauCeti.HopfAlgebra.isIsofibration_operIsomonodromyGroupoidFunctor_map`: so do isomorphisms of
   their connections, with either endpoint prescribed.
 
@@ -76,36 +79,6 @@ open TauCeti RootPairing WithConv TensorProduct
 
 universe u v w x
 
-/-- The elements of a nilpotent kernel are nilpotent. -/
-private theorem isNilpotent_of_isNilpotent_ker {R B C : Type*} [CommRing R] [CommRing B]
-    [Algebra R B] [CommRing C] [Algebra R C] {φ : B →ₐ[R] C}
-    (hφ : IsNilpotent (RingHom.ker (φ : B →+* C))) (x : B) (hx : φ x = 0) : IsNilpotent x := by
-  obtain ⟨n, hn⟩ := hφ
-  exact ⟨n, by simpa [hn] using Ideal.pow_mem_pow (I := RingHom.ker (φ : B →+* C)) hx n⟩
-
-/-- For units `ψᵢ` indexed by the simple roots `αᵢ` there is a function `s` on the character
-lattice, not a homomorphism in general, with `s (μ - αᵢ) = s μ * ψᵢ` for all `μ` and `i`. The root
-datum need not be adjoint: choose `s` on each coset of the root lattice. -/
-private theorem RootPairing.Base.exists_forall_sub_root_eq_mul {ι M N G : Type*} [AddCommGroup M]
-    [AddCommGroup N] [CommGroup G] {P : RootDatum ι M N} (b : P.Base) (ψ : b.support → G) :
-    ∃ s : M → G, ∀ μ (i : b.support), s (μ - P.root i) = s μ * ψ i := by
-  have hv : LinearIndependent ℤ fun i : b.support ↦ P.root i := b.linearIndepOn_root
-  let Λ := Submodule.span ℤ (Set.range fun i : b.support ↦ P.root i)
-  let χ : Λ →ₗ[ℤ] Additive G := (Module.Basis.span hv).constr ℤ fun i ↦ .ofMul (ψ i)⁻¹
-  have hmem (μ : M) : μ - (Submodule.Quotient.mk (p := Λ) μ).out ∈ Λ :=
-    (Submodule.Quotient.eq Λ).1 (Quotient.out_eq _).symm
-  refine ⟨fun μ ↦ (χ ⟨_, hmem μ⟩).toMul, fun μ i ↦ ?_⟩
-  have hi : P.root i ∈ Λ := Submodule.subset_span ⟨i, rfl⟩
-  have hχ : χ ⟨P.root i, hi⟩ = .ofMul (ψ i)⁻¹ := by
-    rw [← (Module.Basis.span hv).constr_basis ℤ (fun i ↦ Additive.ofMul (ψ i)⁻¹) i]
-    exact congrArg χ (Module.Basis.span_apply hv i).symm
-  have hout : Submodule.Quotient.mk (p := Λ) (μ - P.root i) = Submodule.Quotient.mk μ :=
-    (Submodule.Quotient.eq Λ).2 (by simpa using hi)
-  have h : (⟨_, hmem (μ - P.root i)⟩ : Λ) = ⟨_, hmem μ⟩ - ⟨P.root i, hi⟩ :=
-    Subtype.ext (by simp only [hout, Submodule.coe_sub]; abel)
-  dsimp only
-  rw [h, map_sub, hχ, toMul_sub, toMul_ofMul, div_inv_eq_mul]
-
 namespace Derivation
 
 section Lift
@@ -121,17 +94,6 @@ variable {R H : Type u} {ι : Type v} {M : Type w} {N : Type x} [CommRing R]
   {B C : Type*} [CommRing B] [Algebra R B] [CommRing C] [Algebra R C]
   {φ : B →ₐ[R] C}
 
-/-- Lifting tensors along a surjection of coefficient algebras inside a base-changed submodule. -/
-private theorem exists_mem_baseChange_rTensor_eq {V : Type*} [AddCommGroup V] [Module R V]
-    (hφ : Function.Surjective φ) {p : Submodule R V} {y : C ⊗[R] V} (hy : y ∈ p.baseChange C) :
-    ∃ x ∈ p.baseChange B, φ.toLinearMap.rTensor V x = y := by
-  obtain ⟨z, rfl⟩ := hy
-  obtain ⟨z, rfl⟩ := φ.toLinearMap.rTensor_surjective p hφ z
-  refine ⟨_, ⟨z, rfl⟩, ?_⟩
-  induction z with
-  | add y z hy hz => simp only [map_add, hy, hz]
-  | tmul b v => simp
-
 /-- **Connections with an oper symbol lift** along a surjection `φ` of coefficient algebras, and the
 symbol of the lift can be any lift `ψ` of the given symbol. -/
 theorem HasOperSymbol.exists_mapValue_eq (hφ : Function.Surjective φ)
@@ -142,7 +104,7 @@ theorem HasOperSymbol.exists_mapValue_eq (hφ : Function.Surjective φ)
   obtain ⟨v, hv, rfl⟩ := (hasOperSymbol_iff_exists_add e).1 h
   obtain ⟨y, rfl⟩ := (tangentScalarExtensionEquiv (R := R) (A := H) (B := C)).surjective v
   rw [BialgHom.tangentScalarExtensionEquiv_mem_lieSubalgebra_parabolicDefiningHopfIdeal_iff] at hv
-  obtain ⟨x, hx, rfl⟩ := exists_mem_baseChange_rTensor_eq hφ hv
+  obtain ⟨x, hx, rfl⟩ := Submodule.exists_mem_baseChange_rTensor_eq hφ hv
   refine ⟨negSimpleTangent e ψ + tangentScalarExtensionEquiv x, ?_, ?_⟩
   · rw [map_add, mapValue_negSimpleTangent, mapValue_tangentScalarExtensionEquiv]
   · rwa [hasOperSymbol_negSimpleTangent_add_iff,
@@ -202,14 +164,9 @@ private theorem exists_mem_layer_add_lie_mem_aux
     rw [hF, ← BialgHom.tangentScalarExtensionEquiv_mem_lieSubalgebra_parabolicDefiningHopfIdeal_iff,
       map_sub, LinearEquiv.apply_symm_apply, ← negSimpleTangent_apply]
     exact (hasOperSymbol_iff e).1 hψ
-  have hyv : ⁅y, tangentScalarExtensionEquiv.symm A -
-      ∑ j, (ψ j : B) ⊗ₜ[R] (e j 1 : Module.Dual R (Bialgebra.CotangentSpace R H))⁆ ∈
-        (F.layer (i + 2)).baseChange B := by
-    rw [← F.baseChange_layer B] at hy hv ⊢
-    exact add_zero (i + 2) ▸ (F.baseChange B).lie_mem hy hv
-  have := add_mem (Submodule.baseChange_mono B (F.antitone (by omega : i + 1 ≤ 0)) hxy)
-    (Submodule.baseChange_mono B (F.antitone (by omega : i + 1 ≤ i + 2)) hyv)
-  rwa [lie_sub, add_assoc, add_sub_cancel] at this
+  rw [← F.baseChange_layer B] at hy hxy hv ⊢
+  exact ((F.baseChange B).add_lie_mem_layer_iff_of_sub_mem (by omega) hy hv).2
+    ((F.baseChange B).antitone (by omega : i + 1 ≤ 0) hxy)
 
 end Lift
 
@@ -267,7 +224,8 @@ theorem _root_.IsSl2Triple.exists_mapValue_eq_one_and_isOper_pointGauge
     (hD : ∀ x, φ x = 0 → φ (D x) = 0) {A : Derivation k H (Bialgebra.CounitAlgebra k H B)}
     (hA : IsOper e (Derivation.mapValue φ A)) :
     ∃ g : WithConv (H →ₐ[k] B), AlgHom.mapValue φ g = 1 ∧ IsOper e (D.pointGauge g A) := by
-  obtain ⟨A₀, hA₀, h₀⟩ := hA.exists_mapValue_eq hφ (isNilpotent_of_isNilpotent_ker hker)
+  obtain ⟨A₀, hA₀, h₀⟩ := hA.exists_mapValue_eq hφ fun x hx ↦
+    mem_nilradical.1 (Ideal.le_nilradical_of_isNilpotent hker hx)
   obtain ⟨M, -, hM, -⟩ := t.exists_ofEigenspaceAd_layer_eq_top_and_eq_bot (K := k)
   have hAA₀ : A - A₀ ∈ Bialgebra.congruenceTangent k H (RingHom.ker (φ : B →+* C)) :=
     Bialgebra.mem_congruenceTangent_iff.2 fun h ↦ by
@@ -293,7 +251,7 @@ smooth, and let `f = ∑ᵢ fᵢ` belong to an `sl₂`-triple whose neutral elem
 `2ρ^∨`. Let `φ : B → C` be a surjection of differential algebras with nilpotent kernel and `D + A` a
 connection over `B`. Every `g ∈ G(C)` that takes the base change of `D + A` to an oper lifts to a
 `g' ∈ G(B)` that takes `D + A` to an oper. -/
-theorem _root_.IsSl2Triple.exists_isOper_pointGauge_of_mapValue [Algebra.FormallySmooth k H]
+theorem _root_.IsSl2Triple.exists_mapValue_eq_and_isOper_pointGauge [Algebra.FormallySmooth k H]
     (hφ : Function.Surjective φ) (hker : IsNilpotent (RingHom.ker (φ : B →+* C)))
     (hD : ∀ x, E (φ x) = φ (D x)) {A : Derivation k H (Bialgebra.CounitAlgebra k H B)}
     {g : WithConv (H →ₐ[k] C)} (hA : IsOper e (E.pointGauge g (Derivation.mapValue φ A))) :
@@ -330,14 +288,15 @@ variable {R H : Type u} {ι : Type v} {M : Type w} {N : Type x} [CommRing R]
     R ≃ₗ[R] Derivation.adjointWeightSpace π (Multiplicative.ofAdd (-(P.root i))))
   {S S' : CommAlgCat.{y} R} (f : S' ⟶ S)
 
-/-- **Opers on the punctured formal disc lift** along a surjection `S' → S` of coefficient algebras
-with nilpotent kernel. -/
+/-- **Opers on the trivial torsor over the punctured formal disc lift** along a surjection `S' → S`
+of coefficient algebras with nilpotent kernel. -/
 theorem operFunctor_map_surjective (hf : Function.Surjective f.hom)
     (hker : IsNilpotent (RingHom.ker (f.hom : S' →+* S))) :
     Function.Surjective ((operFunctor e).map f) := fun A ↦ by
-  have hφ := HahnSeries.mapAlgHom_surjective ℤ hf
+  have hφ := HahnSeries.mapAlgHom_surjective (Γ := ℤ) hf
   have hφker := HahnSeries.isNilpotent_ker_mapAlgHom ℤ hker
-  obtain ⟨A', hA', h⟩ := A.property.exists_mapValue_eq hφ (isNilpotent_of_isNilpotent_ker hφker)
+  obtain ⟨A', hA', h⟩ := A.property.exists_mapValue_eq hφ fun x hx ↦
+    mem_nilradical.1 (Ideal.le_nilradical_of_isNilpotent hφker hx)
   exact ⟨⟨A', h⟩, Subtype.ext hA'⟩
 
 end Oper
@@ -359,12 +318,13 @@ variable {k H : Type u} {ι : Type v} {M : Type w} {N : Type x} [Field k] [CharZ
   {S S' : CommAlgCat.{y} k}
 include t
 
-/-- **The isomonodromy groupoid of opers is formally smooth over the opers.** Let `S' → S` be a
-surjection of `k`-algebras with nilpotent kernel. Suppose that `G` is smooth and that `f = ∑ᵢ fᵢ`
-belongs to an `sl₂`-triple whose neutral element is the differential of `2ρ^∨`. Then base change of
-the isomonodromy groupoids of opers on the punctured disc is an isofibration: an isomorphism over
-`S⸨t⸩` between the connections of two opers lifts to `S'⸨t⸩` as soon as a lift of one of the two
-opers is given. -/
+/-- **Isomorphisms between the connections of opers lift infinitesimally.** This is the lifting
+property of the source and target maps of the isomonodromy groupoid of opers on the trivial torsor,
+before opers are identified along oper isomorphisms. Let `S' → S` be a surjection of `k`-algebras
+with nilpotent kernel. Suppose that `G` is smooth and that `f = ∑ᵢ fᵢ` belongs to an `sl₂`-triple
+whose neutral element is the differential of `2ρ^∨`. Then base change of the isomonodromy groupoids
+of these opers on the punctured disc is an isofibration: an isomorphism over `S⸨t⸩` between the
+connections of two opers lifts to `S'⸨t⸩` as soon as a lift of one of the two opers is given. -/
 theorem isIsofibration_operIsomonodromyGroupoidFunctor_map (f : S' ⟶ S)
     (hf : Function.Surjective f.hom)
     (hker : IsNilpotent (RingHom.ker (f.hom : S' →+* S))) :
@@ -372,8 +332,8 @@ theorem isIsofibration_operIsomonodromyGroupoidFunctor_map (f : S' ⟶ S)
   refine (isIsofibration_isomonodromyGroupoidFunctor_map_iff (F := operFunctor e) _
     (fun f A ↦ (coe_operFunctor_map_apply e f A).symm) f).2 fun A A' g hg ↦ ?_
   have hD := relativeLaurentSeriesDerivation_mapAlgHom f.hom
-  obtain ⟨g', rfl, hgA⟩ := t.exists_isOper_pointGauge_of_mapValue
-    (HahnSeries.mapAlgHom_surjective ℤ hf) (HahnSeries.isNilpotent_ker_mapAlgHom ℤ hker) hD
+  obtain ⟨g', rfl, hgA⟩ := t.exists_mapValue_eq_and_isOper_pointGauge
+    (HahnSeries.mapAlgHom_surjective (Γ := ℤ) hf) (HahnSeries.isNilpotent_ker_mapAlgHom ℤ hker) hD
     (hg ▸ A'.property)
   exact ⟨⟨_, hgA⟩, g', rfl, Subtype.ext <| (coe_operFunctor_map_apply e f _).trans <|
     (Derivation.mapValue_pointGauge _ _ _ hD _ _).trans hg, rfl⟩
