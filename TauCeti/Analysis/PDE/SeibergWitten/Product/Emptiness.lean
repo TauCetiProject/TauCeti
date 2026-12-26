@@ -39,8 +39,8 @@ No assumption is made on the curvature of the spinor bundle.
 direction followed by the orientation of `Y`. The equations are the Seiberg–Witten equations of `s`
 when `s` induces the product orientation from the orientation `o` of the model space that defines
 `W⁺` and `q`, read on `ℝ⁴` through the orthonormal basis `b`
-(`TauCeti.SpinCStructure.selfDualPart_eq_alternatingFormEquiv_iff`). The theorems hold without this
-condition.
+(`TauCeti.SpinCStructure.selfDualProjCLM_twoFormBundleEquivAlternatingForm`). The theorems hold
+without this condition.
 
 **The proof.** Since `d(e) ≥ 0`, Chern–Weil theory gives `∫_X F ∧ F = 16 π² d(e) ≥ 0`
 (`TauCeti.SeibergWitten.integralTopForm_wedge_self_curvaturePairing_nonneg_addCircle_prod`), so the

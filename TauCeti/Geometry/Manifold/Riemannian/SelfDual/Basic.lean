@@ -107,7 +107,6 @@ The integrated energy identities and their applications to closed and exact form
   no anti-self-dual part.
 * `TauCeti.SmoothForm.selfDualPart_wedge_zero_right`,
   `TauCeti.SmoothForm.alternatingFormEquiv_symm_selfDualPart`,
-  `TauCeti.SmoothForm.selfDualPart_eq_alternatingFormEquiv_iff`,
   `TauCeti.SmoothForm.hodgeStar_alternatingFormEquiv_symm_of_mem_selfDualForms`: right
   `C^∞(M)`-linearity and fibrewise `k`-vector characterization of smooth self-dual forms.
 
@@ -1192,19 +1191,6 @@ theorem alternatingFormEquiv_symm_selfDualPart (η : SmoothForm I M ℝ k) (x : 
     ← (o.orientationAt x).formHodgeStar_alternatingFormEquiv, LinearEquiv.apply_symm_apply,
     coe_selfDualPart, RoughForm.selfDualPart_apply, Pi.smul_apply, Pi.add_apply,
     RoughForm.hodgeStar_apply]
-
-/-- **The self-dual part of a form as an equation of `k`-vectors.** The self-dual part of `η` at `x`
-is the form of the `k`-vector `α` exactly when `(y + ⋆y) / 2 = α` for the `k`-vector `y` of `η`. -/
-theorem selfDualPart_eq_alternatingFormEquiv_iff (η : SmoothForm I M ℝ k) {x : M}
-    (α : ⋀[ℝ]^k (TangentSpace I x)) :
-    (letI := o.fact_finrank_tangentSpace x
-     (selfDualPart o η).val x = alternatingFormEquiv (TangentSpace I x) k α) ↔
-      (letI := o.fact_finrank_tangentSpace x
-       (2⁻¹ : ℝ) • ((alternatingFormEquiv (TangentSpace I x) k).symm (η.val x) +
-         (o.orientationAt x).hodgeStar (o.fact_finrank_tangentSpace x).out.symm
-           ((alternatingFormEquiv (TangentSpace I x) k).symm (η.val x))) = α) := by
-  let _ := o.fact_finrank_tangentSpace x
-  rw [← LinearEquiv.symm_apply_eq, alternatingFormEquiv_symm_selfDualPart]
 
 /-- Every smooth self-dual `k`-form `η ∈ selfDualForms o` corresponds at `x` to a self-dual
 `k`-vector under `alternatingFormEquiv`. -/

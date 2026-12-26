@@ -48,7 +48,8 @@ The self-dual part `F⁺` is taken for any orientation `oX` of `X`. The bundle `
 form `q` depend on an orientation `o` of the four-dimensional model space `V` of the Clifford
 module, which is read on `ℝ⁴` through the orthonormal basis `b` of `V`. The equations above are the
 Seiberg–Witten equations of `s` when `oX` is the orientation which `s` induces on `X` from this
-orientation of `ℝ⁴` (`TauCeti.SpinCStructure.selfDualPart_eq_alternatingFormEquiv_iff`). For the
+orientation of `ℝ⁴`: then the self-dual parts for the two orientations agree
+(`TauCeti.SpinCStructure.selfDualProjCLM_twoFormBundleEquivAlternatingForm`). For the
 opposite orientation `F⁺` is the anti-self-dual part for `s`. The results do not need the two
 orientations to agree.
 

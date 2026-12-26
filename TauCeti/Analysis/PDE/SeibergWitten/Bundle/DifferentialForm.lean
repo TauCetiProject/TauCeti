@@ -42,10 +42,10 @@ four-manifold `M` and `s` induces the orientation of `M`, the fibres of `Λ²_s`
 is the self-dual part `(1 + ⋆) / 2` of two-forms
 (`TauCeti.SpinCStructure.selfDualProjCLM_twoFormBundleEquivAlternatingForm`), and a family of
 two-vectors has the self-dual part of the corresponding rough two-form
-(`TauCeti.SpinCStructure.selfDualPart_twoFormBundleEquivAlternatingForm`). So for a two-form `η` of
-`M` and a two-vector `α` at `x`, the equation `η⁺ = α` for the orientation of `M` is the equation
-`(η♯ + ⋆η♯) / 2 = α` for the orientation induced by `s`
-(`TauCeti.SpinCStructure.selfDualPart_eq_alternatingFormEquiv_iff`). The quadratic two-form
+(`TauCeti.SpinCStructure.selfDualPart_twoFormBundleEquivAlternatingForm`). Since `η⁺` is
+`(η♯ + ⋆η♯) / 2` at each point (`TauCeti.SmoothForm.alternatingFormEquiv_symm_selfDualPart`), for a
+two-form `η` of `M` the equation `η⁺ = α` for the orientation of `M` is the same equation for the
+orientation induced by `s`. The quadratic two-form
 `q_x(ψ)`, read as a two-form of `M`, lies in the self-dual forms `Λ⁺_x` of `M`
 (`TauCeti.SpinCStructure.alternatingFormEquiv_quadraticTwoForm_mem_selfDualSubspace`), so the
 curvature equation `F_A⁺ = q(ψ) + η` is an equation between self-dual two-forms of `M`. These are
@@ -72,8 +72,6 @@ pointwise statements: they involve neither the smoothness of the frames of `s` n
 * `TauCeti.SpinCStructure.hodgeStar_twoFormBundleEquivAlternatingForm`,
   `TauCeti.SpinCStructure.selfDualPart_twoFormBundleEquivAlternatingForm`: the same for families
   of two-vectors and rough two-forms.
-* `TauCeti.SpinCStructure.selfDualPart_eq_alternatingFormEquiv_iff`: the equation `η⁺ = α` in
-  terms of the orientation induced by `s`.
 * `TauCeti.SpinCStructure.alternatingFormEquiv_quadraticTwoForm_mem_selfDualSubspace`: the
   quadratic two-form is a self-dual two-form of the manifold.
 
@@ -281,27 +279,6 @@ theorem selfDualPart_twoFormBundleEquivAlternatingForm
   rw [RoughForm.selfDualPart_apply, hodgeStar_twoFormBundleEquivAlternatingForm hs]
   funext x
   simp [selfDualPartTwoFormBundle_apply]
-
-open scoped ContDiff in
-omit [Fact (finrank ℝ V = 4)] in
-/-- **The curvature equation for the orientation of a `Spinᶜ` structure.** When `s` induces the
-orientation of `M` at `x` from the model orientation `o`, read on `ℝ⁴` through `b`, the equation
-`η⁺ = α` between the self-dual part of a two-form `η` of `M` and a two-vector `α` at `x` is
-`(η♯ + ⋆η♯) / 2 = α`, for the Hodge star of the orientation induced by `s`. This is the orientation
-that defines `W⁺` and `q`, so with `α = q(ψ)` this is the Seiberg–Witten curvature equation of
-`s`. -/
-theorem selfDualPart_eq_alternatingFormEquiv_iff [IsManifold I ∞ M]
-    [IsContMDiffRiemannianBundle I ∞ EM (fun x : M ↦ TangentSpace I x)] {x : M}
-    [Fact (finrank ℝ (TangentSpace I x) = 4)] (hs : o[s, x] = om.orientationAt x)
-    (η : SmoothForm I M ℝ 2) (α : ⋀[ℝ]^2 (TangentSpace I x)) :
-    (SmoothForm.selfDualPart om η).val x = alternatingFormEquiv (TangentSpace I x) 2 α ↔
-      (2 : ℝ)⁻¹ • ((alternatingFormEquiv (TangentSpace I x) 2).symm (η.val x) +
-        (o[s, x]).hodgeStar
-          (Eq.symm (Fact.out : finrank ℝ (TangentSpace I x) = 4) :
-            2 + 2 = finrank ℝ (TangentSpace I x))
-          ((alternatingFormEquiv (TangentSpace I x) 2).symm (η.val x))) = α := by
-  rw [hs]
-  exact SmoothForm.selfDualPart_eq_alternatingFormEquiv_iff om η α
 
 end Manifold
 
