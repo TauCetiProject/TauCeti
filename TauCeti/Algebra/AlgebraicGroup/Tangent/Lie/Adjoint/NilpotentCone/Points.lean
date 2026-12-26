@@ -137,12 +137,7 @@ theorem _root_.AlgHom.rTensor_mem_nilpotentConePoints {B : Type*} [CommRing B] [
     f.toLinearMap.rTensor 𝔤 z ∈ nilpotentConePoints k H B := by
   rw [mem_nilpotentConePoints] at hz ⊢
   intro p hp hp₀
-  have h : SymmetricAlgebra.lift ((Module.Dual.baseChange B).flip (f.toLinearMap.rTensor 𝔤 z)) =
-      f.comp (SymmetricAlgebra.lift ((Module.Dual.baseChange A).flip z)) := by
-    ext φ
-    simpa [Module.Dual.baseChangeEvaluation_one_tmul] using
-      f.baseChangeEvaluation_rTensor (1 ⊗ₜ[k] φ) z
-  rw [h, AlgHom.comp_apply, hz p hp hp₀, map_zero]
+  rw [f.lift_flip_baseChange_rTensor, AlgHom.comp_apply, hz p hp hp₀, map_zero]
 
 /-- **The nilpotent cone is stable under the adjoint action of `G(A)`.** A vector lies on the cone
 if and only if its translate by an `A`-valued point of the group does. -/

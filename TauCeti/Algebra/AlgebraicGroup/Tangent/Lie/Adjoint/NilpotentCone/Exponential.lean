@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Semidirect
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.LinearAlgebra.Matrix.Charpoly.LinearMap
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Basic
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.NilpotentCone.TangentPolynomial
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Convolution
 import TauCeti.Algebra.Polynomial.Degree.Map
 import TauCeti.LinearAlgebra.Charpoly.Nilpotent
@@ -88,24 +89,14 @@ private noncomputable def tangentActionMatrix (b : Module.Basis ι k M) (z : A �
 /-- The matrix of polynomial functions on `𝔤` whose value at `z` is `tangentActionMatrix b z`. -/
 private noncomputable def genericTangentMatrix (b : Module.Basis ι k M) :
     Matrix ι ι (SymmetricAlgebra k (Module.Dual k 𝔤)) :=
-  (Comodule.coefficientMatrix (C := H) b).map fun h ↦ SymmetricAlgebra.ι k (Module.Dual k 𝔤)
-    (Module.Dual.eval k _ (Bialgebra.cotangentMap k H h))
+  (Comodule.coefficientMatrix (C := H) b).map (tangentPolynomial k H).ofConv
 
 omit [Fintype ι] [DecidableEq ι] in
 private theorem map_lift_genericTangentMatrix (b : Module.Basis ι k M) (z : A ⊗[k] 𝔤) :
     (genericTangentMatrix b).map
         (SymmetricAlgebra.lift ((Module.Dual.baseChange A).flip z)) = tangentActionMatrix b z := by
   ext p q
-  simp only [genericTangentMatrix, tangentActionMatrix, Matrix.map_apply,
-    SymmetricAlgebra.lift_ι_apply, LinearMap.comp_apply, AlgEquiv.toLinearMap_apply,
-    Derivation.coeFn_coe]
-  generalize Comodule.coefficientMatrix (C := H) b p q = h
-  induction z using TensorProduct.inductionOn with
-  | add x y hx hy =>
-    rw [map_add, map_add, LinearMap.add_apply, hx, hy, _root_.add_apply, map_add]
-  | tmul a x =>
-    rw [Derivation.algEquivSelf_tangentScalarExtensionEquiv_tmul_apply]
-    simp [Algebra.smul_def, mul_comm]
+  exact LinearMap.congr_fun (congrArg ofConv (convPostcomp_lift_tangentPolynomial z)) _
 
 /-- A point `g` conjugates the matrix of `z` to the matrix of `Ad(g) z`. -/
 private theorem charpoly_tangentActionMatrix_endOfPoint (b : Module.Basis ι k M) (g : H →ₐ[k] A)
@@ -144,7 +135,7 @@ private theorem tangentActionMatrix_pow_card_eq_zero (b : Module.Basis ι k M) {
   have hentry (p q : ι) : genericTangentMatrix (H := H) b p q ∈
       RingHom.ker ((SymmetricAlgebra.algebraMapInv :
         SymmetricAlgebra k (Module.Dual k 𝔤) →ₐ[k] k) : _ →+* k) := by
-    rw [genericTangentMatrix, Matrix.map_apply, RingHom.mem_ker]
+    rw [genericTangentMatrix, Matrix.map_apply, tangentPolynomial_apply, RingHom.mem_ker]
     exact SymmetricAlgebra.algebraMapInv_ι _
   apply Matrix.pow_eq_zero_of_charpoly_eq_X_pow
   rw [← map_lift_genericTangentMatrix, ← AlgHom.coe_toRingHom, Matrix.charpoly_map,
