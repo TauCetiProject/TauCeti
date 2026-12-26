@@ -92,6 +92,11 @@ greatest element, so they cover `ℕ`, `ℝ≥0`, closed intervals and finite ch
   principles `ProbabilityTheory.IsStable.locally_induction'` and
   `ProbabilityTheory.IsStable.locally_induction₂'`.
 
+On a complete filtration indexed by a linear order with a bottom element, the localizing sequence of
+a stable property which holds locally can also be chosen nondecreasing at every sample point
+(`ProbabilityTheory.IsStable.exists_monotone_localSeq_of_isComplete`). Neither right-continuity of
+the filtration nor conditional completeness of the order is needed there.
+
 If two properties are stable, then so is that of being indistinguishable from a sum of processes
 satisfying them (`ProbabilityTheory.IsStable.exists_indist_add`).
 
@@ -294,6 +299,30 @@ theorem Locally.exists_stronglyAdapted_ae_eq [TopologicalSpace E]
       tendsto_const_nhds.congr' heq.symm
     have hex : ∃ c, Tendsto (fun n ↦ Z n t ω) atTop (𝓝 c) := ⟨_, hlim⟩
     simp only [Y, ite_eq_left hex, hlim.limUnder_eq]
+
+/-- On a complete filtration, a stable property which holds locally holds along a localizing
+sequence which is nondecreasing at every sample point, not only almost surely. Unlike in
+`ProbabilityTheory.IsStable.exists_monotone_localSeq`, the filtration need not be right-continuous:
+the localizing sequence is set to `⊥` on the null event where it is not nondecreasing. -/
+theorem IsStable.exists_monotone_localSeq_of_isComplete [ℱ.IsComplete P]
+    {p : (ι → Ω → E) → Prop} (hp : IsStable ℱ p) (hX : Locally p ℱ X P) :
+    ∃ τ : ℕ → Ω → WithTop ι, IsLocalizingSequence ℱ τ P ∧ (∀ ω, Monotone (τ · ω)) ∧
+      ∀ n, p (stopIndicator (τ n) X) := by
+  classical
+  have hτ := hX.isLocalizingSequence_localSeq
+  let G : Set Ω := {ω | Monotone (hX.localSeq · ω)}
+  have hG : MeasurableSet[ℱ ⊥] G :=
+    Filtration.IsComplete.measurableSet_of_ae_eq MeasurableSet.univ
+      (eventuallyEqSet_univ.2 hτ.mono)
+  have hσ := hτ.piecewise_bot (A := fun _ ↦ G) (fun _ ↦ hG) monotone_const
+    (hτ.mono.mono fun _ hω ↦ .of_forall fun _ ↦ hω)
+  refine ⟨_, hσ, fun ω ↦ ?_, fun n ↦ hp.stopIndicator_of_le (hσ.isStoppingTime n) (fun ω ↦ ?_)
+    (hX.stopIndicator_localSeq n)⟩
+  · by_cases hω : ω ∈ G
+    · have hmono : Monotone (hX.localSeq · ω) := hω
+      simpa only [G.piecewise_eq_of_mem _ _ hω] using hmono
+    · simpa only [G.piecewise_eq_of_notMem _ _ hω] using monotone_const
+  · by_cases hω : ω ∈ G <;> simp [hω]
 
 end ProbabilityTheory
 

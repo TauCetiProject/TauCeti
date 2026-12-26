@@ -26,9 +26,14 @@ value of `A (k + 1)` is added as well. For a nondecreasing sequence `τ`:
   `n` (`MeasureTheory.stopIndicator_pasteStop_apply_of_le`, and
   `MeasureTheory.stopIndicator_pasteStop_indist` for almost surely nondecreasing times);
 * pasting is additive in `A` (`MeasureTheory.pasteStop_add`), and pasting the stopped versions of
-  one process gives them back (`MeasureTheory.pasteStop_stopIndicator_apply`);
+  one process gives them back (`MeasureTheory.pasteStop_stopIndicator_apply`), so decompositions of
+  the stopped versions of one process are pasted to decompositions of the same stopped versions
+  (`MeasureTheory.pasteStop_add_pasteStop_apply`);
 * if every `τ n` is a stopping time, pasting preserves stable properties which are closed under
-  differences (`ProbabilityTheory.IsStable.pasteStop`).
+  differences (`ProbabilityTheory.IsStable.pasteStop`). More generally a property closed under
+  differences passes from the processes `1_{τ k > ⊥} (A j)^{τ k}` to the pasted ones
+  (`MeasureTheory.pasteStop_induction`). Pasting also preserves nondecreasing paths, a property
+  which is not closed under differences (`Monotone.pasteStop`).
 
 Hence a process which is locally a sum of a process satisfying `p` and one satisfying `q` has, along
 a localizing sequence, compatible decompositions of this kind
@@ -55,7 +60,7 @@ are allowed.
 
 public section
 
-open Filter MeasureTheory
+open Filter MeasureTheory Set
 open scoped ENNReal ProbabilityTheory
 
 namespace MeasureTheory
@@ -115,11 +120,26 @@ theorem pasteStop_const (τ : ℕ → Ω → WithTop ι) (X : ι → Ω → E) (
   | zero => simp
   | succ n ih => rw [pasteStop_succ, ih, add_sub_cancel]
 
-/-- If all the processes `A k` vanish at the initial time, then so do the pasted ones. -/
-theorem pasteStop_bot (hA : ∀ k, A k ⊥ = 0) (n : ℕ) : pasteStop τ A n ⊥ = 0 := by
+/-- At a sample point where all the processes `A k` vanish at the initial time, so do the pasted
+ones. -/
+theorem pasteStop_apply_bot (hA : ∀ k, A k ⊥ ω = 0) (n : ℕ) : pasteStop τ A n ⊥ ω = 0 := by
   induction n with
-  | zero => simp [hA]
-  | succ n ih => simp [pasteStop_succ, ih, hA]
+  | zero => simp [indicator_apply, hA]
+  | succ n ih => simp [pasteStop_succ, ih, indicator_apply, hA]
+
+/-- If all the processes `A k` vanish at the initial time, then so do the pasted ones. -/
+theorem pasteStop_bot (hA : ∀ k, A k ⊥ = 0) (n : ℕ) : pasteStop τ A n ⊥ = 0 :=
+  funext fun ω ↦ pasteStop_apply_bot (fun k ↦ congrFun (hA k) ω) n
+
+/-- A property of processes which is closed under differences and holds for all the processes
+`1_{τ k > ⊥} (A j)^{τ k}` holds for the pasted processes. -/
+theorem pasteStop_induction {p : (ι → Ω → E) → Prop} (hsub : ∀ Y Z, p Y → p Z → p (Y - Z))
+    (h : ∀ k j, p (stopIndicator (τ k) (A j))) (n : ℕ) : p (pasteStop τ A n) := by
+  induction n with
+  | zero => simpa using h 0 0
+  | succ n ih =>
+    rw [pasteStop_succ, ← neg_sub, ← sub_eq_add_neg]
+    exact hsub _ _ ih (hsub _ _ (h _ _) (h _ _))
 
 /-- At a sample point where the times `τ` are nondecreasing, `pasteStop τ A n` is already stopped at
 `τ n`, so stopping it at a later time `τ m` does not change it. -/
@@ -179,6 +199,15 @@ theorem pasteStop_succ_sub_pasteStop_succ (hτ : Monotone (τ · ω)) (A : ℕ �
     stopIndicator_apply_of_le hpos ht, stopIndicator_apply_of_le hpos hs']
   abel
 
+/-- **Decompositions of the stages are pasted.** At a sample point where the times `τ` are
+nondecreasing, if `1_{τ k > ⊥} X^{τ k} = A k + B k` for all `k`, then the pasted processes give
+decompositions of the same stopped processes. -/
+theorem pasteStop_add_pasteStop_apply (hτ : Monotone (τ · ω)) {X : ι → Ω → E}
+    (h : ∀ k t, stopIndicator (τ k) X t ω = A k t ω + B k t ω) (n : ℕ) (t : ι) :
+    pasteStop τ A n t ω + pasteStop τ B n t ω = stopIndicator (τ n) X t ω := by
+  rw [← pasteStop_stopIndicator_apply hτ X n t, ← Pi.add_apply, ← Pi.add_apply, ← pasteStop_add]
+  exact pasteStop_apply_congr fun k _ s _ ↦ (h k s).symm
+
 variable {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 
 /-- **Compatibility of the pasted stages**: for almost surely nondecreasing times `τ`, stopping
@@ -189,6 +218,33 @@ theorem stopIndicator_pasteStop_indist (hτ : ∀ᵐ ω ∂P, Monotone (τ · ω
 
 end MeasureTheory
 
+/-- At a sample point where the times `τ` are nondecreasing, pasting processes with nondecreasing
+paths gives processes with nondecreasing paths. -/
+protected theorem Monotone.pasteStop {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι] [AddCommGroup E]
+    [PartialOrder E] [IsOrderedAddMonoid E] {τ : ℕ → Ω → WithTop ι} {A : ℕ → ι → Ω → E} {ω : Ω}
+    (hA : ∀ k, Monotone (A k · ω)) (hτ : Monotone (τ · ω)) (n : ℕ) :
+    Monotone (MeasureTheory.pasteStop τ A n · ω) := by
+  induction n with
+  | zero => simpa using (hA 0).stopIndicator
+  | succ n ih =>
+    intro s t hst
+    simp only [pasteStop_succ, Pi.add_apply, Pi.sub_apply]
+    refine add_le_add (ih hst) ?_
+    rcases le_total (τ n ω) s with hs | hs
+    · -- From `τ n` on, only the process stopped at `τ (n + 1)` moves.
+      rw [stopIndicator_apply_eq_of_le hs hst]
+      exact sub_le_sub_right ((hA (n + 1)).stopIndicator hst) _
+    · rcases eq_bot_or_bot_lt (τ n ω) with hbot | hpos
+      · rw [stopIndicator_apply_of_eq_bot hbot, stopIndicator_apply_of_eq_bot hbot, sub_zero,
+          sub_zero]
+        exact (hA (n + 1)).stopIndicator hst
+      · -- Up to `τ n` the difference vanishes, and afterwards it is nonnegative.
+        have hle := hτ n.le_succ
+        rw [stopIndicator_apply_of_le (hpos.trans_le hle) (hs.trans hle),
+          stopIndicator_apply_of_le hpos hs, sub_self, sub_nonneg,
+          ← stopIndicator_stopIndicator_apply_of_le hle, stopIndicator_apply, ite_eq_left hpos]
+        exact (hA (n + 1)).stopIndicator (WithTop.untopA_le (min_le_left _ _))
+
 namespace ProbabilityTheory
 
 variable {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι] [AddCommGroup E] {mΩ : MeasurableSpace Ω}
@@ -197,14 +253,9 @@ variable {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι] [AddCommGroup E] {mΩ 
 /-- Pasting along stopping times preserves a stable property which is closed under differences. -/
 theorem IsStable.pasteStop (hp : IsStable ℱ p) (hp_sub : ∀ Y Z, p Y → p Z → p (Y - Z))
     {τ : ℕ → Ω → WithTop ι} (hτ : ∀ n, IsStoppingTime ℱ (τ n)) {A : ℕ → ι → Ω → E}
-    (hA : ∀ n, p (A n)) (n : ℕ) : p (pasteStop τ A n) := by
-  have hstop (k j : ℕ) : p (stopIndicator (τ k) (A j)) :=
-    isStable_iff_stopIndicator.1 hp _ (hA j) _ (hτ k)
-  induction n with
-  | zero => simpa using hstop 0 0
-  | succ n ih =>
-    rw [pasteStop_succ, ← neg_sub, ← sub_eq_add_neg]
-    exact hp_sub _ _ ih (hp_sub _ _ (hstop _ _) (hstop _ _))
+    (hA : ∀ n, p (A n)) (n : ℕ) : p (pasteStop τ A n) :=
+  pasteStop_induction hp_sub
+    (fun k j ↦ isStable_iff_stopIndicator.1 hp _ (hA j) _ (hτ k)) n
 
 /-- **Compatible decompositions along a localizing sequence.** Let `p` and `q` be stable properties
 closed under differences. If `X` is locally the sum of a process satisfying `p` and a process
@@ -227,8 +278,7 @@ theorem Locally.exists_compatible_add [TopologicalSpace ι] [OrderTopology ι] {
     fun _ _ hnm ↦ stopIndicator_pasteStop_indist hτ.mono M hnm,
     fun _ _ hnm ↦ stopIndicator_pasteStop_indist hτ.mono A hnm⟩
   filter_upwards [hτ.mono, ae_all_iff.2 hMA] with ω hmono hω t
-  rw [← pasteStop_add, ← pasteStop_stopIndicator_apply hmono X n t]
-  exact pasteStop_apply_congr fun k _ s _ ↦ hω k s
+  exact (pasteStop_add_pasteStop_apply hmono hω n t).symm
 
 /-- **Compatible decompositions from stopping times of small probability.** Let `p` and `q` be
 stable properties closed under differences, for a right-continuous filtration indexed by a time

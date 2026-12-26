@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.WithTop
 public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import Mathlib.Probability.Process.LocalProperty
 import TauCeti.Algebra.Notation.Indicator
+import TauCeti.Probability.Process.LocalProperty
 import TauCeti.Probability.Process.StopIndicator
 import TauCeti.Probability.Process.Stopping
 
@@ -35,6 +36,8 @@ increasing process of the Doob–Meyer decomposition of a local submartingale.
   `τ` is the running supremum of the process at time `min t τ`.
 * `TauCeti.HasIntegrableSup.of_monotone`: a jointly measurable nonnegative real process with
   nondecreasing paths and integrable values has integrable supremum.
+* `TauCeti.hasLocallyIntegrableSup_iff_locally_integrable_of_monotone`: such a process has locally
+  integrable supremum iff it is locally integrable at every time.
 * `TauCeti.HasIntegrableSup.integrable`: a process with integrable supremum and almost everywhere
   strongly measurable values is integrable at each time.
 * `TauCeti.HasIntegrableSup.neg`, `TauCeti.HasIntegrableSup.const_smul`, and the same for the two
@@ -270,6 +273,23 @@ protected theorem const_smul (hX : HasLocallyIntegrableSup X ℱ P) (c : 𝕜) :
   simpa only [stopIndicator_const_smul] using (h n).const_smul c
 
 end HasLocallyIntegrableSup
+
+/-- A jointly strongly measurable nonnegative real process with nondecreasing paths has locally
+integrable supremum iff it is locally integrable at every time. -/
+theorem hasLocallyIntegrableSup_iff_locally_integrable_of_monotone [OrderBot ι]
+    [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι] [BorelSpace ι]
+    {ℱ : Filtration ι mΩ} {A : ι → Ω → ℝ} (hA : StronglyMeasurable (Function.uncurry A))
+    (hA_mono : ∀ ω, Monotone (A · ω)) (hA_nonneg : 0 ≤ A) :
+    HasLocallyIntegrableSup A ℱ P ↔ Locally (fun B ↦ ∀ t, Integrable (B t) P) ℱ A P := by
+  rw [hasLocallyIntegrableSup_iff, locally_iff_stopIndicator, locally_iff_stopIndicator]
+  refine exists_congr fun τ ↦ and_congr_right fun hτ ↦ forall_congr' fun n ↦ ?_
+  have hm : StronglyMeasurable (Function.uncurry (stopIndicator (τ n) A)) :=
+    isStable_iff_stopIndicator.1 ℱ.isStable_stronglyMeasurable_uncurry A hA _ (hτ.isStoppingTime n)
+  refine ⟨fun h t ↦ h.integrable (hm.comp_measurable measurable_prodMk_left).aestronglyMeasurable,
+    fun h ↦ .of_monotone hm (fun ω ↦ (hA_mono ω).stopIndicator) (fun t ω ↦ ?_) h⟩
+  rw [stopIndicator_apply, Pi.zero_apply, Pi.zero_apply]
+  split_ifs
+  exacts [hA_nonneg _ ω, le_rfl]
 
 end TauCeti
 
