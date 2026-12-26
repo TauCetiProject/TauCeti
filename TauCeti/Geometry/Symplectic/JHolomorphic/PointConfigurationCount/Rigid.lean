@@ -18,8 +18,8 @@ pseudoholomorphic curve `S` in a four-manifold, positivity of intersections make
 number with `S` such a functional as soon as there are more than `[S] · [S]` points, since the
 points on another curve are among its intersections with `S`. If the candidates moreover have
 positive area, then the only point configuration in the class `[S]` is `S` itself, with multiplicity
-one (`TauCeti.pointConfigurations_eq_singleton`), so the weighted count in this class through the
-points is the weight `w S 1` (`TauCeti.pointConfigurationCount_eq_of_lt_card`).
+one (`TauCeti.pointConfigurations_eq_singleton_of_lt_card`), so the weighted count in this class
+through the points is the weight `w S 1` (`TauCeti.pointConfigurationCount_eq_of_lt_card`).
 
 Indeed, the components of a configuration `l` in the class `[S]` cover the points. If `S` were not
 among them, there would be at most `∑ l c f [c] = f [S]` points. So `S` is a component, and it
@@ -46,7 +46,7 @@ candidates have positive area, that the candidate `S` contains all the points, a
 functional `f` is at least the number of points on every other candidate, but smaller on the class
 of `S` than the total number of points. Then the only point configuration in the class of `S` is `S`
 with multiplicity one. -/
-theorem pointConfigurations_eq_singleton (hpos : ∀ c ∈ s, 0 < ω (cls c)) (hS : S ∈ s)
+theorem pointConfigurations_eq_singleton_of_lt_card (hpos : ∀ c ∈ s, 0 < ω (cls c)) (hS : S ∈ s)
     (hSpts : ∀ p, p ∈ pts S) (hfS : f (cls S) < Fintype.card P)
     (hf : ∀ c ∈ s, c ≠ S → ((pts c).card : ℤ) ≤ f (cls c)) :
     pointConfigurations r cls pts s (cls S) = {Finsupp.single S 1} := by
@@ -71,14 +71,14 @@ theorem pointConfigurations_eq_singleton (hpos : ∀ c ∈ s, 0 < ω (cls c)) (h
         simp only [map_nsmul]
 
 /-- **The count in the class of a candidate through all the points.** Under the hypotheses of
-`TauCeti.pointConfigurations_eq_singleton`, the weighted count through the points in the class of
-`S` is the weight `w S 1` of `S` with multiplicity one. -/
+`TauCeti.pointConfigurations_eq_singleton_of_lt_card`, the weighted count through the points in the
+class of `S` is the weight `w S 1` of `S` with multiplicity one. -/
 theorem pointConfigurationCount_eq_of_lt_card [CommSemiring R] {w : ι → ℕ → R}
     (hpos : ∀ c ∈ s, 0 < ω (cls c)) (hS : S ∈ s) (hSpts : ∀ p, p ∈ pts S)
     (hfS : f (cls S) < Fintype.card P)
     (hf : ∀ c ∈ s, c ≠ S → ((pts c).card : ℤ) ≤ f (cls c)) :
     pointConfigurationCount r cls pts w s (cls S) = w S 1 :=
   pointConfigurationCount_eq_of_pointConfigurations_eq_singleton
-    (pointConfigurations_eq_singleton hpos hS hSpts hfS hf) one_ne_zero
+    (pointConfigurations_eq_singleton_of_lt_card hpos hS hSpts hfS hf) one_ne_zero
 
 end TauCeti

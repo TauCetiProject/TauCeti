@@ -127,8 +127,8 @@ theorem pointConfigurations_embeddedCurveClass_eq_singleton (hσ : SmoothTwoForm
   refine (pointConfigurations_eq_of_surjective
     (pts' := fun T ↦ (toFinite {p : range y | p.val ∈ T}).toFinset)
     rangeFactorization_surjective (by simp)).trans ?_
-  exact pointConfigurations_eq_singleton (f := (BJ (embeddedCurveClass J S)).toAddMonoidHom)
-    hpos hS (by simpa using hyS)
+  exact pointConfigurations_eq_singleton_of_lt_card
+    (f := (BJ (embeddedCurveClass J S)).toAddMonoidHom) hpos hS (by simpa using hyS)
     (by rwa [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq])
     fun T hT hTS ↦ card_toFinset_le_intersectionForm hS Subtype.val_injective
       (fun p ↦ range_subset_iff.2 hyS p.property) hT hTS
