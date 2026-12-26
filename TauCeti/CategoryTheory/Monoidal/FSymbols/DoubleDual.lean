@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Duality
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Rotation
+import TauCeti.CategoryTheory.Monoidal.Rigid.SplitSimpleFamily
 
 /-!
 # The matrix of the double dual on the fusion spaces
@@ -31,6 +32,12 @@ Write `a'`, `b'` and `c'` for the duals of `a`, `b` and `c`. With
 
 * `TauCeti.FSymbols.IsDuality.rightMate_rightMate_basis`: `D^{ab}_c` is the matrix of the double
   right adjoint mate.
+
+## References
+
+* A. Kitaev, *Anyons in an exactly solved model and beyond*, Ann. Physics 321 (2006),
+  Appendix E, §E.2, eq. (186), p. 74, for the scalar `s_a`, and §E.2.3, eq. (197), p. 77, for the
+  maps that raise or lower one index of a fusion space, both over `ℂ`.
 -/
 
 public section
@@ -94,14 +101,6 @@ variable {S : ι → C} (φ : FusionBasis R S N) [HasFiniteBiproducts C]
 variable (hS : IsSplitSimpleFamily R S) [MonoidalPreadditive C] [MonoidalLinear R C]
 variable (hP : φ.fSymbols hS = P)
 
-omit [Fintype ι] [DecidableEq ι] [HasFiniteBiproducts C] h in
-private theorem rotate_sum_smul {X X' Y Z Z' : C} (pX : ExactPairing X' X)
-    (pZ : ExactPairing Z' Z) {κ : Type*} [Fintype κ] (r : κ → R) (f : κ → (X ⊗ Y ⟶ Z)) :
-    rotate pX pZ (∑ k, r k • f k) = ∑ k, r k • rotate pX pZ (f k) := by
-  simp only [rotate_eq, sum_whiskerRight, MonoidalLinear.smul_whiskerRight, Preadditive.sum_comp,
-    Preadditive.comp_sum, Linear.smul_comp, Linear.comp_smul, whiskerLeft_sum,
-    MonoidalLinear.whiskerLeft_smul]
-
 /-- The rotation of `φ^{ab→c}_i` for the standard pairings is given by row `i` of `Ρ^{abc}`. -/
 theorem rotate_basis {a a' c c' : ι} (ha : bar a = a') (ha' : bar a' = a) (hc : bar c = c')
     (hc' : bar c' = c) (b : ι) (i : Fin (N.N a b c)) :
@@ -125,7 +124,7 @@ theorem rightMate_rightMate_basis {a a' b b' c c' : ι} (ha : bar a = a') (ha' :
           (h.pairing φ hS hP hc) (φ.basis a b c i)) =
       ∑ k, h.doubleDual a b c i k • φ.basis a b c k := by
   subst ha hb hc
-  refine (φ.rightMate_rightMate_eq_smul_rotate hS (h.pairing φ hS hP rfl)
+  refine (hS.rightMate_rightMate_eq_smul_rotate (h.pairing φ hS hP rfl)
     (h.pairing φ hS hP (h.involutive a)) (h.pairing φ hS hP rfl)
     (h.pairing φ hS hP (h.involutive b)) (h.pairing φ hS hP rfl)
     (h.pairing φ hS hP (h.involutive c))
@@ -135,14 +134,14 @@ theorem rightMate_rightMate_basis {a a' b b' c c' : ι} (ha : bar a = a') (ha' :
     (h.pairing_coevaluation_comp_evaluation φ hS hP _ _)
     (h.pairing_coevaluation_comp_evaluation φ hS hP _ _)
     (h.pairing_coevaluation_comp_evaluation φ hS hP _ _) _).trans ?_
-  rw [h.rotate_basis φ hS hP rfl (h.involutive a) rfl (h.involutive c), rotate_sum_smul]
-  simp only [h.rotate_basis φ hS hP rfl (h.involutive b) (h.involutive a) rfl, Finset.smul_sum,
-    smul_smul]
+  rw [h.rotate_basis φ hS hP rfl (h.involutive a) rfl (h.involutive c), rotate_sum]
+  simp only [h.rotate_basis φ hS hP rfl (h.involutive b) (h.involutive a) rfl, rotate_smul,
+    Finset.smul_sum, smul_smul]
   rw [Finset.sum_comm]
   simp only [← Finset.sum_smul, ← Matrix.mul_apply]
-  rw [rotate_sum_smul]
-  simp only [h.rotate_basis φ hS hP (h.involutive c) rfl (h.involutive b) rfl, Finset.smul_sum,
-    smul_smul]
+  rw [rotate_sum]
+  simp only [h.rotate_basis φ hS hP (h.involutive c) rfl (h.involutive b) rfl, rotate_smul,
+    Finset.smul_sum, smul_smul]
   rw [Finset.sum_comm]
   simp only [← Finset.sum_smul, doubleDual_eq, Matrix.smul_apply, smul_eq_mul, Matrix.mul_apply,
     Finset.mul_sum, mul_assoc]
