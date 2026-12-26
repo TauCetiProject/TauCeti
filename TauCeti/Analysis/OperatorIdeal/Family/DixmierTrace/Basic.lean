@@ -326,8 +326,7 @@ theorem tendsto_kyFanLogMean_iff_tendsto_sub_one_mul_tsum_rpow {T : E →L[𝕜]
       rw [← div_le_iff₀ (Real.log_natCast_add_pos one_lt_two N), ← congrFun hmean N]
       exact kyFanLogMean_le_toReal_gauge_logarithmic hT N) hs
   rw [hmean]
-  exact (tendsto_sub_one_mul_tsum_rpow_iff_tendsto_sum_div_log
-    (fun j ↦ NNReal.coe_nonneg _) hanti hsum).symm
+  exact (tendsto_sub_one_mul_tsum_rpow_iff_tendsto_sum_div_log hanti hsum).symm
 
 /-- **Dixmier traces as zeta residues.** If `T ∈ L^(1,∞)` and `(s - 1) ∑ⱼ aⱼ(T) ^ s` tends to `L`
 as `s ↓ 1`, then `Tr_ω(T) = L` for every generalized limit `ω`. -/
