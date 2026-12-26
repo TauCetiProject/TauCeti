@@ -118,10 +118,7 @@ theorem iciSubtype_symm_apply_coe (x : Subtype p) (h : ∀ y, x.val ≤ y → p 
 /-- The elements below `y` in the upper set `Set.Ici x` form the interval `[x, y]` of the ambient
 order. -/
 def iicSubtypeIci {x : γ} (y : Set.Ici x) : Set.Iic y ≃o Set.Icc x y.val where
-  toFun z := ⟨z.val.val, z.val.property, z.property⟩
-  invFun z := ⟨⟨z.val, z.property.1⟩, z.property.2⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
+  toEquiv := Equiv.subtypeSubtypeEquivSubtypeInter (x ≤ ·) (· ≤ y.val)
   map_rel_iff' := Iff.rfl
 
 @[simp]
@@ -137,10 +134,8 @@ theorem iicSubtypeIci_symm_apply_coe {x : γ} (y : Set.Ici x) (z : Set.Icc x y.v
 /-- The elements above `x` in the lower set `Set.Iic y` form the interval `[x, y]` of the ambient
 order. -/
 def iciSubtypeIic {y : γ} (x : Set.Iic y) : Set.Ici x ≃o Set.Icc x.val y where
-  toFun z := ⟨z.val.val, z.property, z.val.property⟩
-  invFun z := ⟨⟨z.val, z.property.2⟩, z.property.1⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
+  toEquiv := (Equiv.subtypeSubtypeEquivSubtypeInter (· ≤ y) (x.val ≤ ·)).trans
+    (Equiv.subtypeEquivRight fun _ => and_comm)
   map_rel_iff' := Iff.rfl
 
 @[simp]

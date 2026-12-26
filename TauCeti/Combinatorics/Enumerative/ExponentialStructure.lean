@@ -10,8 +10,8 @@ public import Mathlib.Data.Set.Card
 public import Mathlib.Order.Preorder.Chain
 public import TauCeti.Order.Partition.Finpartition
 
-import TauCeti.Order.Chain.Maximal
 import TauCeti.Order.Hom.Set
+import TauCeti.Order.Interval.Set.OrdConnected
 import TauCeti.Order.Interval.Set.Pi
 import TauCeti.Order.Partition.Fin
 import TauCeti.Order.Partition.MaxChain
@@ -91,39 +91,17 @@ structure IsExponentialStructure (Q : ℕ → Type*) [∀ n, PartialOrder (Q n)]
       Nonempty (Set.Icc ρ π ≃o ((j : Fin m) → Finpartition (univ : Finset (Fin (b j))))) ∧
       Nonempty (Set.Iic π ≃o ((j : Fin m) → Q (b j)))
 
-/-- The *denominator* `M(n)` of a sequence `Q` of posets: the number of minimal elements of
-`Q n`. -/
-noncomputable def ExponentialStructure.denom (Q : ℕ → Type*) [∀ n, PartialOrder (Q n)] (n : ℕ) :
-    ℕ :=
+/-- The *denominator* `M(n)` of a sequence `Q` of ordered sets: the number of minimal elements of
+`Q n`, as a `Nat.card`. So it is `0` when `Q n` has infinitely many minimal elements, which does not
+happen in an exponential structure. -/
+noncomputable def ExponentialStructure.denom (Q : ℕ → Type*) [∀ n, LE (Q n)] (n : ℕ) : ℕ :=
   Nat.card {ρ : Q n // IsMin ρ}
 
-/-- If all maximal chains of a poset `P` have `n` elements, and the elements above a minimal
-element `ρ` form some partition lattice, then they form the lattice of partitions of `Fin n`. -/
-private theorem nonempty_orderIso_Ici_of_ncard_eq {P : Type*} [PartialOrder P] {n k : ℕ}
-    (hP : ∀ C : Set P, IsMaxChain (· ≤ ·) C → C.ncard = n) {ρ : P} (hρ : IsMin ρ)
-    (e : Set.Ici ρ ≃o Finpartition (univ : Finset (Fin k))) :
-    Nonempty (Set.Ici ρ ≃o Finpartition (univ : Finset (Fin n))) := by
-  obtain ⟨C, hC, -⟩ := (IsChain.empty (α := Set.Iic ρ) (r := (· ≤ ·))).exists_maxChain
-  obtain ⟨D, hD, -⟩ := (IsChain.empty (α := Set.Ici ρ) (r := (· ≤ ·))).exists_maxChain
-  -- as `ρ` is minimal, a maximal chain `D` above `ρ` is a maximal chain of `P`
-  have hCD : Subtype.val '' C ⊆ Subtype.val '' D := by
-    rintro _ ⟨x, -, rfl⟩
-    exact ⟨⟨ρ, le_rfl⟩, hD.bot_mem, (hρ.eq_of_le x.property).symm⟩
-  have hcard := hP _ (hC.image_val_union_image_val hD)
-  rw [Set.union_eq_self_of_subset_left hCD,
-    Set.ncard_image_of_injective _ Subtype.val_injective] at hcard
-  rw [← Set.ncard_image_of_injective D e.injective] at hcard
-  rcases eq_or_ne k 0 with rfl | hk
-  · -- `Π_0` is a point, like `Π_1`
-    have := Finpartition.subsingleton_of_card_le_one (s := (univ : Finset (Fin 0))) (by simp)
-    have hn1 : n ≤ 1 := hcard ▸ Set.ncard_le_one_of_subsingleton _
-    have := Finpartition.subsingleton_of_card_le_one (s := (univ : Finset (Fin n))) (by simpa)
-    have := uniqueOfSubsingleton (⊥ : Finpartition (univ : Finset (Fin 0)))
-    have := uniqueOfSubsingleton (⊥ : Finpartition (univ : Finset (Fin n)))
-    exact ⟨e.trans (.ofUnique _ _)⟩
-  · have : NeZero k := ⟨hk⟩
-    rw [(hD.image e).ncard_eq_card_of_finpartition univ_nonempty, card_fin] at hcard
-    exact hcard ▸ ⟨e⟩
+/-- The denominator `M(n)` is the number of minimal elements of `Q n` if there are finitely many,
+and `0` otherwise, by the convention of `Nat.card`. -/
+theorem ExponentialStructure.denom_def (Q : ℕ → Type*) [∀ n, LE (Q n)] (n : ℕ) :
+    denom Q n = Nat.card {ρ : Q n // IsMin ρ} :=
+  (rfl)
 
 variable {Q : ℕ → Type*} [∀ n, PartialOrder (Q n)]
 
@@ -148,10 +126,10 @@ theorem nonempty_orderIso_Ici_of_isMin (hQ : IsExponentialStructure Q) (hρ : Is
   · have := (Nat.card_eq_one_iff_unique.1 hQ.card_zero).1
     have := Finpartition.subsingleton_of_card_le_one (s := (univ : Finset (Fin 0))) (by simp)
     have := uniqueOfSubsingleton (⊥ : Finpartition (univ : Finset (Fin 0)))
-    have : Unique (Set.Ici ρ) := ⟨⟨⟨ρ, le_rfl⟩⟩, fun _ => Subsingleton.elim _ _⟩
+    have := uniqueOfSubsingleton (⟨ρ, le_rfl⟩ : Set.Ici ρ)
     exact ⟨.ofUnique _ _⟩
   · obtain ⟨k, ⟨e⟩⟩ := hQ.exists_orderIso_Ici ρ
-    exact nonempty_orderIso_Ici_of_ncard_eq (fun _ hC => hQ.ncard_of_isMaxChain hn hC) hρ e
+    exact e.nonempty_orderIso_Ici_of_ncard_eq hρ fun _ hC => hQ.ncard_of_isMaxChain hn hC
 
 end IsExponentialStructure
 
@@ -171,7 +149,7 @@ theorem isExponentialStructure_iff :
     have := hQ.finite n
     obtain ⟨ρ, hρπ, hρ⟩ := Finite.exists_le_minimal (p := fun _ : Q n => True) (a := π) trivial
     obtain ⟨m, b, hb, hsum, -, he⟩ :=
-      hQ.exists_orderIso_pi (fun x hx => hρ.2 trivial hx) hρπ
+      hQ.exists_orderIso_pi (minimal_true.1 hρ) hρπ
     exact ⟨m, b, hb, hsum, he⟩
   · rintro ⟨hfin, h0, htop, hchain, hupper, hlower⟩
     refine ⟨hfin, h0, htop, fun n hn C hC => hchain n hn C hC, fun n π => hupper n π,
@@ -179,11 +157,11 @@ theorem isExponentialStructure_iff :
     obtain ⟨m, b, hb, hsum, ⟨f⟩⟩ := hlower n π
     let ρ' : Set.Iic π := ⟨ρ, hρπ⟩
     -- the image of `ρ` in the product has minimal coordinates, above which each factor is known
-    have hfρ : IsMin (f ρ') := (OrderIso.isMin_apply f).2 fun x hx => hρ hx
+    have hfρ : IsMin (f ρ') := (OrderIso.isMin_apply f).2 (Set.Iic.isMin_coe.1 hρ)
     have key (j : Fin m) :
         Nonempty (Set.Ici (f ρ' j) ≃o Finpartition (univ : Finset (Fin (b j)))) := by
       obtain ⟨k, ⟨e⟩⟩ := hupper (b j) (f ρ' j)
-      exact nonempty_orderIso_Ici_of_ncard_eq (hchain (b j) (hb j).ne') (hfρ.apply j) e
+      exact e.nonempty_orderIso_Ici_of_ncard_eq (hfρ.apply j) (hchain (b j) (hb j).ne')
     let i : Set.Icc ρ π ≃o Set.Ici (f ρ') :=
       (OrderIso.iciSubtypeIic ρ').symm.trans (f.subtypeEquiv fun _ => f.le_iff_le.symm)
     exact ⟨m, b, hb, hsum,
@@ -208,29 +186,30 @@ theorem isExponentialStructure_finpartition :
 
 namespace ExponentialStructure
 
-variable (Q) in
-/-- The denominator `M(n)` counts the minimal elements of `Q n`. -/
-theorem denom_def (n : ℕ) : denom Q n = Nat.card {ρ : Q n // IsMin ρ} :=
-  (rfl)
-
 /-- The denominators of an exponential structure are positive. -/
 theorem denom_pos (hQ : IsExponentialStructure Q) (n : ℕ) : 0 < denom Q n := by
   have := hQ.finite n
   obtain ⟨t, -⟩ := hQ.exists_isTop n
   obtain ⟨ρ, -, hρ⟩ := Finite.exists_le_minimal (p := fun _ : Q n => True) (a := t) trivial
-  have : Nonempty {ρ : Q n // IsMin ρ} := ⟨ρ, fun x hx => hρ.2 trivial hx⟩
+  have : Nonempty {ρ : Q n // IsMin ρ} := ⟨ρ, minimal_true.1 hρ⟩
   exact Nat.card_pos
+
+/-- A denominator is `1` when the poset has a least element. -/
+theorem denom_eq_one_of_isBot {n : ℕ} {x : Q n} (hx : IsBot x) : denom Q n = 1 := by
+  simp [denom_def, hx.isMin_iff]
 
 /-- A denominator is `1` when the poset is a single point. -/
 private theorem denom_eq_one_of_card_eq_one {n : ℕ} (h : Nat.card (Q n) = 1) : denom Q n = 1 := by
   obtain ⟨hsub, ⟨x⟩⟩ := Nat.card_eq_one_iff_unique.1 h
-  exact Nat.card_eq_one_iff_unique.2 ⟨inferInstance, ⟨x, fun y _ => (Subsingleton.elim x y).le⟩⟩
+  exact denom_eq_one_of_isBot (Subsingleton.isBot x)
 
 /-- The denominator of index zero of an exponential structure is `1`. -/
+@[simp]
 theorem denom_zero (hQ : IsExponentialStructure Q) : denom Q 0 = 1 :=
   denom_eq_one_of_card_eq_one hQ.card_zero
 
 /-- The denominator of index one of an exponential structure is `1`. -/
+@[simp]
 theorem denom_one (hQ : IsExponentialStructure Q) : denom Q 1 = 1 :=
   denom_eq_one_of_card_eq_one hQ.card_one
 
@@ -238,9 +217,7 @@ theorem denom_one (hQ : IsExponentialStructure Q) : denom Q 1 = 1 :=
 @[simp]
 theorem denom_finpartition (n : ℕ) :
     denom (fun n => Finpartition (univ : Finset (Fin n))) n = 1 :=
-  Nat.card_eq_one_iff_unique.2 ⟨⟨fun ρ σ => Subtype.ext <|
-    (isMin_iff_eq_bot.1 ρ.property).trans (isMin_iff_eq_bot.1 σ.property).symm⟩,
-    ⟨⊥, isMin_bot⟩⟩
+  denom_eq_one_of_isBot isBot_bot
 
 end ExponentialStructure
 

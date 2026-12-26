@@ -11,10 +11,10 @@ import TauCeti.Combinatorics.Enumerative.ExponentialStructure
 # Chains are not an exponential structure
 
 Let `Q_n` be a chain with `n` elements for `n ≠ 0`, and let `Q_0` be a point. Each `Q_n` has a
-greatest element and its only maximal chain has `n` elements, as in an exponential structure. But
-the elements of `Q_3` above its least element form a chain with three elements, while the lattice of
-partitions of `Fin 3` is not a chain. So the condition on upper intervals in the definition of an
-exponential structure does not follow from the conditions on maximal chains.
+greatest element and, for `n ≠ 0`, its only maximal chain has `n` elements, as in an exponential
+structure. But the elements of `Q_3` above its least element form a chain with three elements, while
+the lattice of partitions of `Fin 3` is not a chain. So the condition on upper intervals in the
+definition of an exponential structure does not follow from the conditions on maximal chains.
 -/
 
 open Finset TauCeti
