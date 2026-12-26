@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Positive
 public import TauCeti.Algebra.Order.Group.PositivePartHom
 import Mathlib.Topology.Instances.RealVectorSpace
+import TauCeti.Algebra.Order.Group.Lattice
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -25,6 +26,9 @@ is a difference of two positive ones.
 
 * `StrongDual.posPartOn`: the positive part relative to a hereditary additive submonoid.
 * `StrongDual.exists_eq_sub_positive`: positive decomposition of a real continuous functional.
+* `PositiveContinuousLinearMap.exists_le_apply_eq_zero_and_forall_apply_eq`: a positive functional
+  dominates a positive functional that vanishes at `x` and agrees with it on every `y` such that
+  `y ⊓ x = 0`.
 
 ## References
 
@@ -245,3 +249,32 @@ theorem exists_eq_sub_positive (φ : StrongDual ℝ E) :
   ⟨φ.posPart, φ.negPart, φ.posPart_sub_negPart.symm⟩
 
 end StrongDual
+
+/-- For a positive functional `f` and a vector `x` there is a positive functional `g ≤ f` that
+vanishes at `x` and agrees with `f` on every `y` with `y ⊓ x = 0`. -/
+theorem PositiveContinuousLinearMap.exists_le_apply_eq_zero_and_forall_apply_eq
+    {E : Type*} [NormedAddCommGroup E] [Lattice E] [IsOrderedAddMonoid E] [HasSolidNorm E]
+    [NormedSpace ℝ E] (f : E →P[ℝ] ℝ) (x : E) :
+    ∃ g : E →P[ℝ] ℝ, (∀ y, 0 ≤ y → g y ≤ f y) ∧ g x = 0 ∧ ∀ y, y ⊓ x = 0 → g y = f y := by
+  by_cases hx : 0 ≤ x
+  swap
+  -- If `x` is not nonnegative, then no `y` satisfies `y ⊓ x = 0`.
+  · exact ⟨0, fun y hy ↦ f.map_nonneg hy, rfl, fun y hy ↦ (hx (hy.ge.trans inf_le_right)).elim⟩
+  -- Otherwise take the positive part of `f` relative to the vectors disjoint from `x`.
+  let D : AddSubmonoid E :=
+    { carrier := {y | 0 ≤ y ∧ y ⊓ x = 0}
+      zero_mem' := ⟨le_rfl, inf_of_le_left hx⟩
+      add_mem' := fun {a b} ha hb ↦ ⟨add_nonneg ha.1 hb.1, le_antisymm
+        ((TauCeti.add_inf_le_inf_add_inf_of_nonneg ha.1 hb.1 hx).trans_eq
+          (by rw [ha.2, hb.2, add_zero])) (le_inf (add_nonneg ha.1 hb.1) hx)⟩ }
+  have hD : TauCeti.IsHereditary D := TauCeti.isHereditary_def.2 fun a b ha hab hb ↦
+    ⟨ha, le_antisymm ((inf_le_inf_right x hab).trans_eq hb.2) (le_inf ha hx)⟩
+  let φ : StrongDual ℝ E := f.toContinuousLinearMap
+  have hle (y : E) (hy : 0 ≤ y) : φ.posPartOn hD y ≤ f y :=
+    φ.posPartOn_apply_le_of_le hD f (fun _ _ _ ↦ le_rfl) hy
+  refine ⟨φ.posPartOn hD, hle, le_antisymm ?_ ((φ.posPartOn hD).map_nonneg hx), fun y hy ↦ ?_⟩
+  · rw [φ.posPartOn_apply_of_nonneg hD hx]
+    refine AddMonoidHom.posPartSupOn_le hx fun y _ hyx hyD ↦ ?_
+    rw [← inf_of_le_left hyx, hyD.2, map_zero]
+  · have hy₀ : 0 ≤ y := hy.ge.trans inf_le_left
+    exact le_antisymm (hle y hy₀) (φ.le_posPartOn_apply hD hy₀ ⟨hy₀, hy⟩)

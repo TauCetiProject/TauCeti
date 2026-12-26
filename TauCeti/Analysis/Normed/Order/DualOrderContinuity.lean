@@ -5,30 +5,56 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.Module.Spaces.WeakDual
 public import TauCeti.Analysis.Normed.Order.Lattice.Basic
 import TauCeti.Algebra.Order.Module.Disjoint
+import TauCeti.Analysis.Normed.Order.PositiveDual
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 import TauCeti.Topology.Order.PointwiseLimit
 import TauCeti.Topology.Order.Squeeze
 import Mathlib.Topology.Order.MonotoneConvergence
 import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.Analysis.Normed.Operator.NNNorm
 import Mathlib.Analysis.Normed.Operator.Bilinear
+import Mathlib.Analysis.Normed.Operator.NormedSpace
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 
 /-!
 # Order continuity of the dual norm
 
-If bounded disjoint positive sequences in a Banach lattice are weakly null,
-then decreasing weak-star null sequences of positive functionals are norm null. This implies
-norm convergence to zero for any decreasing net of positive functionals with infimum zero.
-The sequence-to-net argument applies to incomplete domain lattices. The disjoint sequence
-argument uses completeness for the sum of a norm-summable sequence in the domain.
+A Banach lattice has an order continuous dual norm if and only if its norm-bounded pairwise
+disjoint sequences are weakly null. Order continuity of the dual norm can be tested on decreasing
+sequences of positive functionals that tend to zero pointwise on the positive cone, or on
+decreasing nets of positive functionals with infimum zero. Weak nullity can be tested on positive
+sequences in the unit ball. Completeness is used only to deduce order continuity from weak nullity,
+where it provides the sum of a norm-summable sequence in the domain.
+
+Conversely, let the dual norm be order continuous along sequences, let `f` be a positive functional
+and let `u` be a disjoint positive sequence. Cutting `f` down to the disjoint complements of
+`u 0`, `u 1`, … in turn gives a decreasing sequence of positive functionals. Its successive
+differences tend to zero in norm, and the `n`-th difference agrees with `f` at `u n`.
+
+## Main results
+
+* `TauCeti.hasSequentiallyOrderContinuousDualNorm_iff_hasOrderContinuousDualNorm`: sequences
+  suffice to test order continuity of the dual norm.
+* `TauCeti.hasSequentiallyOrderContinuousDualNorm_iff_hasWeaklyNullBoundedDisjointPositiveSequences`
+  and `TauCeti.hasOrderContinuousDualNorm_iff_hasWeaklyNullBoundedDisjointPositiveSequences`:
+  in a Banach lattice, order continuity of the dual norm is equivalent to weak nullity of
+  disjoint positive sequences in the unit ball.
+* `TauCeti.HasWeaklyNullBoundedDisjointPositiveSequences.tendsto_toWeakSpace_zero`: weak nullity
+  for positive sequences in the unit ball implies weak nullity of every norm-bounded disjoint
+  sequence.
+* `TauCeti.hasOrderContinuousDualNorm_iff_tendsto_toWeakSpace_zero_of_disjoint`: the equivalent
+  criterion using all norm-bounded disjoint sequences in a Banach lattice.
 
 ## References
 
 * P. van den Bosch, *The Grothendieck property of Weak Lp spaces and Marcinkiewicz spaces*,
   TU Delft master's thesis, 2019, Theorem 2.7.
+  <https://resolver.tudelft.nl/uuid:fbb37593-56dd-46ce-af07-92689af74d77>
+* P. Meyer-Nieberg, *Banach Lattices*, Springer, 1991, Theorem 2.4.14.
 * P. van den Bosch, the corresponding Apache-2.0 Lean formalization.
   <https://github.com/pascalvdbosch/GrothendieckMarcinkiewicz/blob/d21e468561467f1c8944006c718fea52ce016e4b/GrothendieckMarcinkiewicz/Lattice/Theorem27.lean>
 -/
@@ -295,6 +321,27 @@ theorem hasOrderContinuousDualNorm_of_hasSequentiallyOrderContinuousDualNorm
   have hlim : Tendsto f atTop (𝓝 g) := hg
   simpa [hinf g hgpos hgle] using hlim.norm
 
+omit [PosSMulMono ℝ E] in
+/-- Order continuity of the dual norm along decreasing nets with infimum zero implies order
+continuity along decreasing sequences tending to zero on nonnegative vectors. -/
+theorem hasSequentiallyOrderContinuousDualNorm_of_hasOrderContinuousDualNorm
+    (h : HasOrderContinuousDualNorm.{v} E) : HasSequentiallyOrderContinuousDualNorm E := by
+  intro f hpos hdec hlim
+  have hanti (x : E) (hx : 0 ≤ x) : Antitone fun n ↦ f n x :=
+    antitone_nat_of_succ_le fun n ↦ hdec n x hx
+  have hnull := h (fun i : ULift.{v} ℕ ↦ f i.down) (fun i ↦ hpos i.down)
+    (fun x hx _ _ hij ↦ hanti x hx hij) fun g hg hgf ↦ norm_le_zero_iff.1 <|
+      (g.opNorm_le_opNorm_of_monotone_of_le_of_nonneg (g := 0) hg fun x hx ↦
+        ge_of_tendsto' (hlim x hx) fun n ↦ hgf ⟨n⟩ x hx).trans_eq norm_zero
+  exact hnull.comp (ULift.orderIso.{v, 0} (α := ℕ)).symm.tendsto_atTop
+
+omit [PosSMulMono ℝ E] in
+/-- Order continuity of the dual norm along sequences is equivalent to order continuity along
+nets. -/
+theorem hasSequentiallyOrderContinuousDualNorm_iff_hasOrderContinuousDualNorm :
+    HasSequentiallyOrderContinuousDualNorm E ↔ HasOrderContinuousDualNorm.{v} E :=
+  ⟨hasOrderContinuousDualNorm_of_hasSequentiallyOrderContinuousDualNorm,
+    hasSequentiallyOrderContinuousDualNorm_of_hasOrderContinuousDualNorm⟩
 
 /-- Weak nullity of norm-bounded disjoint positive sequences implies order continuity of the
 dual norm for decreasing nets. -/
@@ -303,5 +350,112 @@ theorem hasOrderContinuousDualNorm_of_hasWeaklyNullBoundedDisjointPositiveSequen
     HasOrderContinuousDualNorm.{v} E :=
   hasOrderContinuousDualNorm_of_hasSequentiallyOrderContinuousDualNorm
     (hasSequentiallyOrderContinuousDualNorm_of_hasWeaklyNullBoundedDisjointPositiveSequences hW)
+
+omit [PosSMulMono ℝ E] in
+private theorem tendsto_apply_zero_of_hasSequentiallyOrderContinuousDualNorm
+    (hseq : HasSequentiallyOrderContinuousDualNorm E) (f : E →P[ℝ] ℝ) {u : ℕ → E}
+    (hu₀ : ∀ n, 0 ≤ u n) (hu₁ : ∀ n, ‖u n‖ ≤ 1) (hu : Pairwise fun i j ↦ u i ⊓ u j = 0) :
+    Tendsto (fun n ↦ f (u n)) atTop (𝓝 0) := by
+  -- `cut n g` lies below `g`, vanishes at `u n` and agrees with `g` on vectors disjoint from `u n`.
+  choose cut hcut_le hcut_zero hcut_eq using fun (n : ℕ) (g : E →P[ℝ] ℝ) ↦
+    g.exists_le_apply_eq_zero_and_forall_apply_eq (u n)
+  let F (n : ℕ) : E →P[ℝ] ℝ := Nat.rec f cut n
+  have hF_succ (n : ℕ) : F (n + 1) = cut n (F n) := rfl
+  have hF (n k : ℕ) (hnk : n ≤ k) : F n (u k) = f (u k) := by
+    induction n with
+    | zero => rfl
+    | succ n ih => rw [hF_succ, hcut_eq n _ _ (hu (by omega)), ih (by omega)]
+  have hdiff := tendsto_sub_succ_norm_of_hasSequentiallyOrderContinuousDualNorm hseq
+    (fun n ↦ (F n).toContinuousLinearMap) (fun n ↦ (F n).monotone)
+    fun x hx ↦ antitone_nat_of_succ_le fun n ↦ hcut_le n (F n) x hx
+  refine squeeze_zero (fun n ↦ f.map_nonneg (hu₀ n)) (fun n ↦ ?_) hdiff
+  calc f (u n) = ((F n).toContinuousLinearMap - (F (n + 1)).toContinuousLinearMap) (u n) := by
+        simp [hF_succ, hcut_zero, hF n n le_rfl]
+    _ ≤ ‖(F n).toContinuousLinearMap - (F (n + 1)).toContinuousLinearMap‖ :=
+        (Real.le_norm_self _).trans (ContinuousLinearMap.unit_le_opNorm _ _ (hu₁ n))
+
+omit [PosSMulMono ℝ E] in
+/-- If the dual norm is order continuous along sequences, then every pairwise disjoint sequence of
+nonnegative vectors in the unit ball is weakly null. -/
+theorem hasWeaklyNullBoundedDisjointPositiveSequences_of_hasSequentiallyOrderContinuousDualNorm
+    (hseq : HasSequentiallyOrderContinuousDualNorm E) :
+    HasWeaklyNullBoundedDisjointPositiveSequences E := by
+  intro u hu₀ hu₁ hu φ
+  obtain ⟨g, h, rfl⟩ := StrongDual.exists_eq_sub_positive φ
+  simpa using
+    (tendsto_apply_zero_of_hasSequentiallyOrderContinuousDualNorm hseq g hu₀ hu₁ hu).sub
+      (tendsto_apply_zero_of_hasSequentiallyOrderContinuousDualNorm hseq h hu₀ hu₁ hu)
+
+/-- The dual norm of a Banach lattice is order continuous along sequences if and only if every
+pairwise disjoint sequence of nonnegative vectors in the unit ball is weakly null. -/
+theorem hasSequentiallyOrderContinuousDualNorm_iff_hasWeaklyNullBoundedDisjointPositiveSequences
+    [CompleteSpace E] :
+    HasSequentiallyOrderContinuousDualNorm E ↔ HasWeaklyNullBoundedDisjointPositiveSequences E :=
+  ⟨hasWeaklyNullBoundedDisjointPositiveSequences_of_hasSequentiallyOrderContinuousDualNorm,
+    hasSequentiallyOrderContinuousDualNorm_of_hasWeaklyNullBoundedDisjointPositiveSequences⟩
+
+/-- The dual norm of a Banach lattice is order continuous along nets if and only if every pairwise
+disjoint sequence of nonnegative vectors in the unit ball is weakly null. -/
+theorem hasOrderContinuousDualNorm_iff_hasWeaklyNullBoundedDisjointPositiveSequences
+    [CompleteSpace E] :
+    HasOrderContinuousDualNorm.{v} E ↔ HasWeaklyNullBoundedDisjointPositiveSequences E :=
+  hasSequentiallyOrderContinuousDualNorm_iff_hasOrderContinuousDualNorm.symm.trans
+    hasSequentiallyOrderContinuousDualNorm_iff_hasWeaklyNullBoundedDisjointPositiveSequences
+
+/-- If disjoint positive sequences in the unit ball are weakly null, then so is every norm-bounded
+sequence whose terms are pairwise disjoint in absolute value. -/
+theorem HasWeaklyNullBoundedDisjointPositiveSequences.tendsto_toWeakSpace_zero
+    (hW : HasWeaklyNullBoundedDisjointPositiveSequences E) {u : ℕ → E}
+    (hu : Bornology.IsBounded (range u)) (hdis : Pairwise fun i j ↦ |u i| ⊓ |u j| = 0) :
+    Tendsto (fun n ↦ toWeakSpace ℝ E (u n)) atTop (𝓝 0) := by
+  obtain ⟨C, hC, hbound⟩ := hu.exists_pos_norm_le
+  -- A positive sequence dominated by `|u|` rescales to a disjoint sequence in the unit ball.
+  have key (v : ℕ → E) (hv₀ : ∀ n, 0 ≤ v n) (hv : ∀ n, v n ≤ |u n|) (φ : StrongDual ℝ E) :
+      Tendsto (fun n ↦ φ (v n)) atTop (𝓝 0) := by
+    have hnorm (n : ℕ) : ‖C⁻¹ • v n‖ ≤ 1 := by
+      rw [norm_smul, norm_inv, Real.norm_of_nonneg hC.le, inv_mul_le_one₀ hC]
+      exact ((norm_le_norm_of_le_of_nonneg (hv n) (hv₀ n)).trans_eq (norm_abs_eq_norm _)).trans
+        (hbound _ (mem_range_self n))
+    have hvdis : Pairwise fun i j ↦ C⁻¹ • v i ⊓ C⁻¹ • v j = 0 := fun i j hij ↦ by
+      have h := (OrderIso.smulRight (β := E) (inv_pos.2 hC)).map_inf (v i) (v j)
+      simp only [OrderIso.smulRight_apply] at h
+      have hv0 : v i ⊓ v j = 0 := le_antisymm
+        ((inf_le_inf (hv i) (hv j)).trans_eq (hdis hij)) (le_inf (hv₀ i) (hv₀ j))
+      exact h.symm.trans (by rw [hv0, smul_zero])
+    simpa [hC.ne'] using
+      (hW _ (fun n ↦ smul_nonneg (by positivity) (hv₀ n)) hnorm hvdis φ).const_mul C
+  rw [← map_zero (toWeakSpace ℝ E), tendsto_toWeakSpace_iff_forall_eval_tendsto]
+  intro φ
+  have hpos := key (fun n ↦ (u n)⁺) (fun n ↦ posPart_nonneg _)
+    (fun n ↦ posPart_add_negPart (u n) ▸ le_add_of_nonneg_right (negPart_nonneg _)) φ
+  have hneg := key (fun n ↦ (u n)⁻) (fun n ↦ negPart_nonneg _)
+    (fun n ↦ posPart_add_negPart (u n) ▸ le_add_of_nonneg_left (posPart_nonneg _)) φ
+  simpa only [← map_sub, posPart_sub_negPart, sub_zero, map_zero] using hpos.sub hneg
+
+/-- Testing positive disjoint sequences in the unit ball suffices to characterize weak
+nullity of all norm-bounded disjoint sequences. -/
+theorem hasWeaklyNullBoundedDisjointPositiveSequences_iff_tendsto_toWeakSpace_zero :
+    HasWeaklyNullBoundedDisjointPositiveSequences E ↔
+      ∀ u : ℕ → E, Bornology.IsBounded (range u) → Pairwise (fun i j ↦ |u i| ⊓ |u j| = 0) →
+        Tendsto (fun n ↦ toWeakSpace ℝ E (u n)) atTop (𝓝 0) := by
+  refine ⟨fun h _ ↦ h.tendsto_toWeakSpace_zero, ?_⟩
+  intro h u hu hn hd φ
+  have hb : Bornology.IsBounded (range u) :=
+    isBounded_iff_forall_norm_le.2 ⟨1, forall_mem_range.2 hn⟩
+  have hw := h u hb fun i j hij ↦ by
+    change |u i| ⊓ |u j| = 0
+    rw [abs_of_nonneg (hu i), abs_of_nonneg (hu j)]
+    exact hd hij
+  rw [← map_zero (toWeakSpace ℝ E), tendsto_toWeakSpace_iff_forall_eval_tendsto] at hw
+  simpa only [map_zero] using hw φ
+
+/-- A Banach lattice has order-continuous dual norm iff every norm-bounded disjoint
+sequence is weakly null. -/
+theorem hasOrderContinuousDualNorm_iff_tendsto_toWeakSpace_zero_of_disjoint [CompleteSpace E] :
+    HasOrderContinuousDualNorm.{v} E ↔
+      ∀ u : ℕ → E, Bornology.IsBounded (range u) → Pairwise (fun i j ↦ |u i| ⊓ |u j| = 0) →
+        Tendsto (fun n ↦ toWeakSpace ℝ E (u n)) atTop (𝓝 0) :=
+  hasOrderContinuousDualNorm_iff_hasWeaklyNullBoundedDisjointPositiveSequences.trans
+    hasWeaklyNullBoundedDisjointPositiveSequences_iff_tendsto_toWeakSpace_zero
 
 end TauCeti
