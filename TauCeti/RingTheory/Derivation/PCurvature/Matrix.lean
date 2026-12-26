@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Derivation.LogDeriv
 public import TauCeti.RingTheory.Derivation.Matrix.Basic
 public import TauCeti.RingTheory.Derivation.PCurvature.Basic
 public import TauCeti.RingTheory.Derivation.PCurvature.RankOne
@@ -41,8 +40,6 @@ In rank one, the connection on `A` acts along `D` as `D + ω(D)` with `ω(D) = �
   Katz 1972, (7.1.2.3)).
 * `TauCeti.ModuleConnection.pCurvature_rankOneConnection_apply`: the specialization to
   `Derivation.rankOneConnection`.
-* `TauCeti.ModuleConnection.pCurvature_rankOneConnection_neg_logDeriv`: a global logarithmic form
-  `-logDeriv u` has vanishing `p`-curvature (the easy direction of Katz 1972, Corollary 7.1.3).
 
 ## References
 
@@ -162,19 +159,6 @@ theorem pCurvature_rankOneConnection_apply (p : ℕ) [Fact p.Prime] [CharP A p]
   rw [pCurvature_eq_mulLeft]
   simp only [evalDerivation_rankOneConnection, LinearMap.mulLeft_apply, LinearMap.add_apply,
     Derivation.coeFn_coe, Derivation.map_one_eq_zero, zero_add, mul_one]
-
-/-- For a unit `u : Aˣ`, the logarithmic rank-one connection
-`(KaehlerDifferential.D R A).rankOneConnection (-(KaehlerDifferential.D R A).logDeriv (.ofMul u))`
-(with one-form `-du/u`) annihilates `u` and therefore has vanishing `p`-curvature along every
-derivation `D` (the global logarithmic-form direction of Katz 1972, Corollary 7.1.3). -/
-theorem pCurvature_rankOneConnection_neg_logDeriv (p : ℕ) [ExpChar A p] (u : Aˣ)
-    (D : Derivation R A A) :
-    ((KaehlerDifferential.D R A).rankOneConnection
-      (-(KaehlerDifferential.D R A).logDeriv (.ofMul u))).pCurvature p D = 0 := by
-  refine pCurvature_eq_zero_of_mem_nonZeroDivisors_of_apply_eq_zero _ p
-    u.isUnit.mem_nonZeroDivisors ?_ D
-  rw [Derivation.rankOneConnection_apply, TensorProduct.tmul_neg, Derivation.logDeriv_apply,
-    ← TensorProduct.smul_tmul, smul_eq_mul, Units.inv_mul, add_neg_cancel]
 
 end RankOne
 
