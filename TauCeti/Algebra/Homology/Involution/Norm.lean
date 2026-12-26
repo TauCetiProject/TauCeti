@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.Involution.HomotopyFixedPoints
 public import TauCeti.Algebra.Homology.Involution.HomotopyOrbits
 import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 

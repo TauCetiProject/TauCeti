@@ -55,9 +55,6 @@ coefficients, its functoriality in equivariant chain maps, the chain map `X^{hC�
 
 ## Main results
 
-* `ChainComplex.id_add_zsmul_f_comp_d`, `ChainComplex.id_add_neg_one_pow_smul_f_comp_eq_zero`: the
-  endomorphisms `1 + (-1)^k T` commute with the differential of `X`, and two of them with exponents
-  of different parity compose to zero.
 * `ChainComplex.homotopyFixedPoints_d_coeff_zero`,
   `ChainComplex.homotopyFixedPoints_d_coeff_succ`: the coefficients of the differential.
 * `ChainComplex.comp_homotopyFixedPoints_d_eq_zero_iff`: a family `φ` is a cycle exactly when
@@ -89,34 +86,6 @@ namespace ChainComplex
 variable {C : Type u} [Category.{v} C] [Preadditive C] [HasProductsOfShape ℕ C]
 
 variable (X : ChainComplex C ℤ) (T : X ⟶ X)
-
-/-! ### The factors `1 + (-1)^k T`
-
-The endomorphism `1 + (-1)^k T` of `X_p` is the differential `W_k → W_{k - 1}` of the standard
-resolution `W`, acting on `X`. -/
-
-omit [HasProductsOfShape ℕ C] in
-/-- For a chain map `T : X ⟶ X` and an integer `a`, the endomorphisms `1 + a T` commute with the
-differential of `X`. -/
-@[reassoc]
-lemma id_add_zsmul_f_comp_d (a : ℤ) (p q : ℤ) :
-    (𝟙 _ + a • T.f p) ≫ X.d p q = X.d p q ≫ (𝟙 _ + a • T.f q) := by
-  simp [Preadditive.add_comp, Preadditive.comp_add]
-
-variable {T} in
-omit [HasProductsOfShape ℕ C] in
-/-- For an involution `T` and exponents `k` and `l` of different parity, `1 + (-1)^k T` and
-`1 + (-1)^l T` compose to `1 - T² = 0`. For `k` and `l` consecutive this says that the standard
-resolution `W` is a complex. -/
-@[reassoc]
-lemma id_add_neg_one_pow_smul_f_comp_eq_zero (hT : T ≫ T = 𝟙 X) {k l : ℕ} (h : Odd (k + l))
-    (p : ℤ) : (𝟙 _ + (-1 : ℤ) ^ k • T.f p) ≫ (𝟙 _ + (-1 : ℤ) ^ l • T.f p) = 0 := by
-  have hkl : (-1 : ℤ) ^ k * (-1) ^ l = -1 := by rw [← pow_add, h.neg_one_pow]
-  simp only [Preadditive.add_comp, Preadditive.comp_add, Category.comp_id, Category.id_comp,
-    Linear.smul_comp, Linear.comp_smul, HomologicalComplex.f_comp_f_of_comp_eq_id hT p]
-  match_scalars <;> rcases neg_one_pow_eq_or ℤ k with h | h <;> simp_all
-
-/-! ### The construction -/
 
 /-- The endomorphism `1 + (-1)^k T` of `X_p`. It has a name so that `simp` does not expand the sum
 in the proof that the differential of `X^{hC₂}` squares to zero. -/
@@ -162,20 +131,20 @@ private lemma pi_lift_homotopyFixedPointsDCoeff_eq_zero {n m : ℤ} (h : m + 1 �
       X.shape (n + ((s : ℤ) + 1)) (m + ((s : ℤ) + 1)) (by simp; omega)]
 
 omit [HasProductsOfShape ℕ C] in
-/-- `id_add_zsmul_f_comp_d` for `resolutionD`. -/
+/-- `HomologicalComplex.id_add_zsmul_f_comp_d` for `resolutionD`. -/
 private lemma resolutionD_comp_d (k : ℕ) (p q : ℤ) :
     resolutionD X T k p ≫ X.d p q = X.d p q ≫ resolutionD X T k q :=
-  id_add_zsmul_f_comp_d X T _ p q
+  HomologicalComplex.id_add_zsmul_f_comp_d T _ p q
 
 omit [HasProductsOfShape ℕ C] in
-/-- `id_add_neg_one_pow_smul_f_comp_eq_zero` for `resolutionD`, with a transport between equal
-degrees. -/
+/-- `HomologicalComplex.id_add_neg_one_pow_smul_f_comp_eq_zero` for `resolutionD`, with a transport
+between equal degrees. -/
 private lemma resolutionD_comp_resolutionD_succ_eq_zero (hT : T ≫ T = 𝟙 X) (k : ℕ) {p q : ℤ}
     (h : p = q) :
     resolutionD X T k p ≫ (X.XIsoOfEq h).hom ≫ resolutionD X T (k + 1) q = 0 := by
   subst h
   rw [HomologicalComplex.XIsoOfEq_rfl, Iso.refl_hom, Category.id_comp]
-  exact id_add_neg_one_pow_smul_f_comp_eq_zero X hT ⟨k, by ring⟩ p
+  exact HomologicalComplex.id_add_neg_one_pow_smul_f_comp_eq_zero hT ⟨k, by ring⟩ p
 
 /-- The differential of `X^{hC₂}` squares to zero: in `d (d φ)` the terms in `d (d φ_s)` cancel by
 `d² = 0`, those in `d φ_{s - 1}` because the sign `(-1)^(n + s)` changes with `n`, and those in

@@ -5,7 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.Involution.HomotopyFixedPoints
+public import Mathlib.Algebra.Homology.HomologicalComplex
+public import Mathlib.Algebra.Ring.NegOnePow
+public import Mathlib.CategoryTheory.Limits.Shapes.Products
+import Mathlib.CategoryTheory.Linear.Basic
+import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 
 /-!
 # Homotopy orbits of a chain complex with an involution
@@ -150,13 +154,15 @@ private lemma orbitsDesc_dCoeff_comp (hT : T ≫ T = 𝟙 X) (l : ℤ) :
     rcases s with _ | s
     · rw [orbitsIncl_zero_d X T _ (q := p - 1) (by omega)]
       simp only [hsign, Preadditive.comp_add, Linear.comp_units_smul, X.d_comp_d_assoc,
-        zero_comp, zero_add, id_add_zsmul_f_comp_d_assoc, Units.neg_smul, Preadditive.comp_neg,
-        neg_add_cancel]
+        zero_comp, zero_add, HomologicalComplex.id_add_zsmul_f_comp_d_assoc, Units.neg_smul,
+        Preadditive.comp_neg, neg_add_cancel]
     · have hodd : Odd (s + 1 + 1 + (s + 1)) := ⟨s + 1, by omega⟩
       rw [orbitsIncl_succ_d X T s _ (q := p - 1) (by omega) (by push_cast at hp; omega)]
       simp only [hsign, Preadditive.comp_add, Linear.comp_units_smul, X.d_comp_d_assoc,
-        zero_comp, zero_add, id_add_zsmul_f_comp_d_assoc, Units.neg_smul, Preadditive.comp_neg,
-        id_add_neg_one_pow_smul_f_comp_eq_zero_assoc X hT hodd, smul_zero, add_zero, neg_add_cancel]
+        zero_comp, zero_add, HomologicalComplex.id_add_zsmul_f_comp_d_assoc, Units.neg_smul,
+        Preadditive.comp_neg,
+        HomologicalComplex.id_add_neg_one_pow_smul_f_comp_eq_zero_assoc hT hodd, smul_zero,
+        add_zero, neg_add_cancel]
 
 /-- The **homotopy orbits** `X_{hC₂} = X ⊗_{ℤ[C₂]} W` of a chain complex `X` with an involution `T`,
 for the standard free resolution `W` of `ℤ` over `ℤ[C₂]`: the term in degree `n` is
