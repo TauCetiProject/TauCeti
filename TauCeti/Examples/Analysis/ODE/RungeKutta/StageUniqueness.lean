@@ -62,7 +62,7 @@ theorem isUnit_implicitEuler_A_det : IsUnit implicitEuler.A.det :=
 
 /-- For the implicit Euler tableau with weight `d = 1`, the lower bound on the quadratic form of
 `A⁻¹` holds exactly for `α ≤ 1`. -/
-theorem implicitEuler_inv_quadratic_lower_bound_one_iff {α : ℝ} :
+theorem implicitEuler_inv_quadratic_lower_bound_iff {α : ℝ} :
     (∀ ξ : Fin 1 → ℝ, α * ∑ i, ξ i ^ 2 ≤
       ∑ i, ∑ j, implicitEuler.A⁻¹ i j * ξ i * ξ j) ↔ α ≤ 1 := by
   simp only [implicitEuler_A_inv, Fin.sum_univ_one, Matrix.of_apply, Matrix.cons_val',
@@ -78,7 +78,7 @@ theorem implicitEuler_isStage_unique {f : ℝ → F → F} {μ t h : ℝ} {y : F
     (hk : implicitEuler.IsStage f t y h k) (hk' : implicitEuler.IsStage f t y h k') : k = k' :=
   isStage_unique _ isUnit_implicitEuler_A_det (d := fun _ ↦ 1) (fun _ ↦ one_pos)
     (fun ξ ↦ by
-      simpa only [one_mul] using implicitEuler_inv_quadratic_lower_bound_one_iff.mpr le_rfl ξ)
+      simpa only [one_mul] using implicitEuler_inv_quadratic_lower_bound_iff.mpr le_rfl ξ)
     (fun _ ↦ hf _ _ _) hh hμ hk hk'
 
 /-- The inverse of the implicit midpoint matrix is `(2)`. -/
@@ -91,7 +91,7 @@ theorem isUnit_implicitMidpoint_A_det : IsUnit implicitMidpoint.A.det :=
 
 /-- For the implicit midpoint tableau with weight `d = 1`, the lower bound on the quadratic form
 of `A⁻¹` holds exactly for `α ≤ 2`. -/
-theorem implicitMidpoint_inv_quadratic_lower_bound_one_iff {α : ℝ} :
+theorem implicitMidpoint_inv_quadratic_lower_bound_iff {α : ℝ} :
     (∀ ξ : Fin 1 → ℝ, α * ∑ i, ξ i ^ 2 ≤
       ∑ i, ∑ j, implicitMidpoint.A⁻¹ i j * ξ i * ξ j) ↔ α ≤ 2 := by
   simp only [implicitMidpoint_A_inv, Fin.sum_univ_one, Matrix.of_apply, Matrix.cons_val',
@@ -108,7 +108,7 @@ theorem implicitMidpoint_isStage_unique {f : ℝ → F → F} {μ t h : ℝ} {y 
     k = k' :=
   isStage_unique _ isUnit_implicitMidpoint_A_det (d := fun _ ↦ 1) (fun _ ↦ one_pos)
     (fun ξ ↦ by
-      simpa only [one_mul] using implicitMidpoint_inv_quadratic_lower_bound_one_iff.mpr le_rfl ξ)
+      simpa only [one_mul] using implicitMidpoint_inv_quadratic_lower_bound_iff.mpr le_rfl ξ)
     (fun _ ↦ hf _ _ _) hh hμ hk hk'
 
 /-! ### The gap `h μ < α` is needed -/
@@ -146,7 +146,7 @@ theorem isUnit_radauIIA_A_det : IsUnit radauIIA.A.det :=
 /-- For the two-stage Radau IIA tableau with the weights `d = b = (3/4, 1/4)`, the lower bound
 on the quadratic form of `A⁻¹` holds exactly for `α ≤ 1`. At `α = 1` the difference of the two
 sides is `(3/8) (ξ 0 - ξ 1)²`. -/
-theorem radauIIA_inv_quadratic_lower_bound_weights_iff {α : ℝ} :
+theorem radauIIA_b_weighted_inv_quadratic_lower_bound_iff {α : ℝ} :
     (∀ ξ : Fin 2 → ℝ, α * ∑ i, radauIIA.b i * ξ i ^ 2 ≤
       ∑ i, ∑ j, (radauIIA.b i * radauIIA.A⁻¹ i j) * ξ i * ξ j) ↔ α ≤ 1 := by
   simp only [radauIIA_A_inv, radauIIA_b, Fin.sum_univ_two, Matrix.of_apply, Matrix.cons_val',
@@ -164,7 +164,7 @@ quadratic form of `A⁻¹` holds exactly for `α ≤ 2 - √17 / 2`, the smalles
 `(3/2, -2; -2, 5/2)`. This constant is negative (`radauIIA_exists_inv_quadratic_neg`), so with
 this weight dissipativity alone (`μ = 0`) gives no uniqueness, unlike the weight `d = b`; the
 theorem still applies to fields with `h μ < 2 - √17 / 2`. -/
-theorem radauIIA_inv_quadratic_lower_bound_one_iff {α : ℝ} :
+theorem radauIIA_inv_quadratic_lower_bound_iff {α : ℝ} :
     (∀ ξ : Fin 2 → ℝ, α * ∑ i, ξ i ^ 2 ≤
       ∑ i, ∑ j, radauIIA.A⁻¹ i j * ξ i * ξ j) ↔
       α ≤ 2 - √17 / 2 := by
@@ -197,28 +197,9 @@ theorem radauIIA_isStage_unique {f : ℝ → F → F} {μ t h : ℝ} {y : F} {k 
     (hf : ∀ r u v, ⟪f r u - f r v, u - v⟫_ℝ ≤ μ * ‖u - v‖ ^ 2) (hh : 0 ≤ h) (hμ : h * μ < 1)
     (hk : radauIIA.IsStage f t y h k) (hk' : radauIIA.IsStage f t y h k') : k = k' :=
   isStage_unique _ isUnit_radauIIA_A_det (fun i ↦ by fin_cases i <;> norm_num)
-    (radauIIA_inv_quadratic_lower_bound_weights_iff.mpr le_rfl) (fun _ ↦ hf _ _ _) hh hμ hk hk'
+    (radauIIA_b_weighted_inv_quadratic_lower_bound_iff.mpr le_rfl) (fun _ ↦ hf _ _ _) hh hμ hk hk'
 
 /-! ### The two-stage Gauss tableau -/
-
-/-- The two-stage Gauss tableau `A = (1/4, 1/4 - √3/6; 1/4 + √3/6, 1/4)`, `b = (1/2, 1/2)`,
-`c = (1/2 - √3/6, 1/2 + √3/6)`. -/
-noncomputable def gaussLegendre : ButcherTableau 2 :=
-  ⟨!![1 / 4, 1 / 4 - √3 / 6; 1 / 4 + √3 / 6, 1 / 4], ![1 / 2, 1 / 2],
-    ![1 / 2 - √3 / 6, 1 / 2 + √3 / 6]⟩
-
-/-- The stage matrix of the two-stage Gauss tableau. -/
-@[simp]
-theorem gaussLegendre_A : gaussLegendre.A = !![1 / 4, 1 / 4 - √3 / 6; 1 / 4 + √3 / 6, 1 / 4] :=
-  (rfl)
-
-/-- The weights of the two-stage Gauss tableau. -/
-@[simp]
-theorem gaussLegendre_b : gaussLegendre.b = ![1 / 2, 1 / 2] := (rfl)
-
-/-- The nodes of the two-stage Gauss tableau. -/
-@[simp]
-theorem gaussLegendre_c : gaussLegendre.c = ![1 / 2 - √3 / 6, 1 / 2 + √3 / 6] := (rfl)
 
 /-- The left inverse `(3, -3 + 2√3; -3 - 2√3, 3)` of the two-stage Gauss matrix. -/
 private theorem gaussLegendre_left_inv :
@@ -239,7 +220,7 @@ theorem isUnit_gaussLegendre_A_det : IsUnit gaussLegendre.A.det :=
 
 /-- For the two-stage Gauss tableau with the weight `d = (1, 1)`, the quadratic form of `A⁻¹`
 is `3 (ξ 0 - ξ 1)²`, and the lower bound holds exactly for `α ≤ 0`. -/
-theorem gaussLegendre_inv_quadratic_lower_bound_one_iff {α : ℝ} :
+theorem gaussLegendre_inv_quadratic_lower_bound_iff {α : ℝ} :
     (∀ ξ : Fin 2 → ℝ, α * ∑ i, ξ i ^ 2 ≤
       ∑ i, ∑ j, gaussLegendre.A⁻¹ i j * ξ i * ξ j) ↔ α ≤ 0 := by
   simp only [gaussLegendre_A_inv, Fin.sum_univ_two, Matrix.of_apply, Matrix.cons_val',
@@ -260,7 +241,7 @@ theorem gaussLegendre_isStage_unique {f : ℝ → F → F} {μ t h : ℝ} {y : F
     (hk : gaussLegendre.IsStage f t y h k) (hk' : gaussLegendre.IsStage f t y h k') : k = k' :=
   isStage_unique _ isUnit_gaussLegendre_A_det (d := fun _ ↦ 1) (fun _ ↦ one_pos)
     (fun ξ ↦ by
-      simpa only [one_mul] using gaussLegendre_inv_quadratic_lower_bound_one_iff.mpr le_rfl ξ)
+      simpa only [one_mul] using gaussLegendre_inv_quadratic_lower_bound_iff.mpr le_rfl ξ)
     (fun _ ↦ hf _ _ _) hh hμ hk hk'
 
 end TauCeti.Examples.ButcherTableau
