@@ -12,11 +12,14 @@ import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Basic
+import TauCeti.Analysis.Contour.WorkedExamples.HalfDisc.SineIntegral
 import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Annular.Limits
 import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Pointwise.DoubleTruncation
 import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Trigonometric
+import TauCeti.Analysis.SpecialFunctions.Integrability.Inv
 import TauCeti.Analysis.SpecialFunctions.Integrals.SincSq
 import TauCeti.Analysis.SpecialFunctions.SineIntegral
+import TauCeti.Basic.Complex.OfRealSub
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 import TauCeti.MeasureTheory.Integral.SymmetricAnnulus
 
@@ -64,17 +67,9 @@ variable {ε x : ℝ}
 /-! ### The indicator of an interval -/
 
 private theorem intervalIntegrable_indicator_inv (hε : 0 < ε) (a b : ℝ) :
-    IntervalIntegrable ({t : ℝ | ε < |t|}.indicator (·⁻¹)) volume a b := by
-  refine (intervalIntegrable_const (c := ε⁻¹)).mono_fun
-    ((measurable_inv.indicator (measurableSet_lt measurable_const
-      (by fun_prop))).aestronglyMeasurable) (.of_forall fun t ↦ ?_)
-  rw [Real.norm_of_nonneg (inv_nonneg.2 hε.le)]
-  dsimp only
-  by_cases ht : t ∈ {t : ℝ | ε < |t|}
-  · rw [indicator_of_mem ht, norm_inv, Real.norm_eq_abs]
-    exact inv_anti₀ hε (le_of_lt ht)
-  · rw [indicator_of_notMem ht, norm_zero]
-    exact inv_nonneg.2 hε.le
+    IntervalIntegrable ({t : ℝ | ε < |t|}.indicator (·⁻¹)) volume a b :=
+  (((memLp_indicator_inv_of_one_lt hε ENNReal.one_lt_two).locallyIntegrable
+    one_le_two).integrableOn_isCompact isCompact_uIcc).intervalIntegrable
 
 /-- The integral from `0` of the truncated reciprocal. -/
 private theorem integral_indicator_inv {u : ℝ} (hε : 0 < ε) (hu : ε ≤ |u|) :
@@ -190,7 +185,8 @@ private theorem tendsto_integral_sinc_mul_sub (ha : 0 < a) (x : ℝ) :
   have hbot : Tendsto (fun R : ℝ ↦ a * (x - R)) atTop atBot :=
     (tendsto_atBot_add_const_left _ x tendsto_neg_atTop_atBot).const_mul_atBot ha
   have hSi : Tendsto Real.sineIntegral atTop (𝓝 (Real.pi / 2)) := by
-    simpa using Real.tendsto_sineIntegral_mul_atTop 1
+    simpa only [Real.integral_sinc_eq_sub, Real.sineIntegral_zero, sub_zero] using
+      Contour.tendsto_integral_sinc_atTop
   simp only [hint]
   have h := ((hSi.comp htop).sub
     (Real.tendsto_sineIntegral_atBot.comp hbot)).const_mul Real.pi⁻¹
@@ -240,16 +236,13 @@ section CauchyKernel
 
 open Complex
 
-private theorem ofReal_sub_ne_zero {z : ℂ} (hz : z.im ≠ 0) (s : ℝ) : (s : ℂ) - z ≠ 0 := fun h ↦
-  hz (by simpa using congrArg Complex.im h)
-
 /-- Taking the factor `R` out of the logarithms in the symmetric integral of the Cauchy kernel over
 `[-R, R]` leaves logarithms near the points `1` and `-1`. -/
 private theorem integral_inv_ofReal_sub_eq_log_sub_log {z : ℂ} (hz : z.im ≠ 0) (x : ℝ) {R : ℝ}
     (hR : 0 < R) : ∫ t in (-R)..R, (((x - t : ℝ) : ℂ) - z)⁻¹ =
       log (1 + (x - z) / R) - log (-1 + (x - z) / R) := by
   have hcont : Continuous fun s : ℝ ↦ ((s : ℂ) - z)⁻¹ :=
-    (by fun_prop : Continuous fun s : ℝ ↦ (s : ℂ) - z).inv₀ (ofReal_sub_ne_zero hz)
+    (by fun_prop : Continuous fun s : ℝ ↦ (s : ℂ) - z).inv₀ (ofReal_sub_ne_zero_of_im_ne_zero hz)
   have hderiv (s : ℝ) : HasDerivAt (fun s : ℝ ↦ log ((s : ℂ) - z)) ((s : ℂ) - z)⁻¹ s := by
     have h : HasDerivAt (fun w : ℂ ↦ w - z) 1 (s : ℂ) := (hasDerivAt_id _).sub_const z
     simpa using (h.clog (mem_slitPlane_iff.2 (.inr (by simpa using hz)))).comp_ofReal
@@ -316,10 +309,11 @@ theorem hasHilbertTransformAt_inv_ofReal_sub {z : ℂ} (hz : z.im ≠ 0) (x : �
   refine hasHilbertTransformAt_of_partialFraction (p := fun _ ↦ 1)
     (q := fun t ↦ (Real.pi : ℂ)⁻¹ * (((x - t : ℝ) : ℂ) - z)⁻¹) (memLp_inv_ofReal_sub hz)
     continuous_const (continuous_const.mul ((by fun_prop :
-      Continuous fun t : ℝ ↦ ((x - t : ℝ) : ℂ) - z).inv₀ fun t ↦ ofReal_sub_ne_zero hz _))
+      Continuous fun t : ℝ ↦ ((x - t : ℝ) : ℂ) - z).inv₀
+        fun t ↦ ofReal_sub_ne_zero_of_im_ne_zero hz _))
     (fun t ht ↦ ?_) ?_ ?_
-  · have h₁ := ofReal_sub_ne_zero hz x
-    have h₂ := ofReal_sub_ne_zero hz (x - t)
+  · have h₁ := ofReal_sub_ne_zero_of_im_ne_zero hz x
+    have h₂ := ofReal_sub_ne_zero_of_im_ne_zero hz (x - t)
     have ht' : (t : ℂ) ≠ 0 := ofReal_ne_zero.2 ht
     simp only [real_smul, ofReal_inv, ofReal_mul]
     push_cast at h₂ ⊢
