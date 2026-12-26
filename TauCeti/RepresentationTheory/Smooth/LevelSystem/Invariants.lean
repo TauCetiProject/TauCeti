@@ -1,0 +1,325 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RepresentationTheory.Smooth.LevelSystem.Trace
+import TauCeti.RepresentationTheory.Coset
+import TauCeti.RepresentationTheory.OfMulAction.Coset.Translation
+
+/-!
+# The level system of invariants of a representation
+
+A representation `V` of a topological group `G` defines a level system `K ↦ V^K`, for `K` a compact
+open subgroup, in which `g` acts as on `V`. For smooth representations this construction is right
+adjoint to `F ↦ F_∞`, and it loses no information: the canonical map `colim_K V^K → V` is an
+isomorphism for `V` smooth. The relative norms `V^K → V^L`, `v ↦ ∑_{γ ∈ L / K} γ v`, are a trace
+on it.
+
+## Main definitions
+
+* `TauCeti.LevelSystem.invariantsFunctor A G`: the functor sending `V` to the level system
+  `K ↦ V^K`.
+* `TauCeti.LevelSystem.invariantsTrace V`: the trace on `K ↦ V^K` given by the relative norms.
+* `TauCeti.LevelSystem.colimitInvariantsAdjunction`: the functor `F ↦ F_∞` is left adjoint to
+  `V ↦ (K ↦ V^K)`.
+
+## Main results
+
+* `TauCeti.LevelSystem.isIso_colimitInvariantsAdjunction_counit`: for a locally profinite group, the
+  canonical map `colim_K V^K → V` is an isomorphism for every smooth representation `V`.
+
+## References
+
+* L. Fargues, P. Scholze, *Geometrization of the local Langlands correspondence*, §IX.3,
+  pp. 324–326.
+-/
+
+public noncomputable section
+
+open CategoryTheory Opposite Representation
+open scoped Pointwise
+
+universe w u v
+
+namespace TauCeti
+
+namespace LevelSystem
+
+variable {A : Type u} [CommRing A] {G : Type v} [Group G] [TopologicalSpace G]
+
+/-- The level system `K ↦ V^K` of a representation `V` of `G`. The morphism `x K ↦ x g L` of coset
+spaces acts by `v ↦ g v`. -/
+def ofRep (V : Rep.{w} A G) : LevelSystem.{w} A G where
+  obj K := ModuleCat.of A (invariants (V.ρ.comp K.unop.level.toSubgroup.subtype))
+  map {L K} f := ModuleCat.ofHom <| (V.ρ (CosetSpaceCat.rep f.unop)).restrict fun v hv k ↦ by
+    have := congr(V.ρ (CosetSpaceCat.rep f.unop)
+      $(hv ⟨_, CosetSpaceCat.rep_conj_mem f.unop k k.property⟩))
+    simpa [← mul_apply_eq_comp, ← map_mul, mul_assoc] using this
+  map_id K := by
+    ext v
+    simpa using V.ρ.apply_eq_apply_of_quotientGroup_mk_eq v.property
+      (CosetSpaceCat.mk_rep_id K.unop)
+  map_comp f f' := by
+    ext v
+    have := V.ρ.apply_eq_apply_of_quotientGroup_mk_eq v.property
+      (CosetSpaceCat.mk_rep_comp f'.unop f.unop)
+    rwa [map_mul, mul_apply_eq_comp] at this
+
+/-- The value at the level `K` of the level system of a representation `V` is `V^K`. -/
+def ofRepEquiv (V : Rep.{w} A G) (K : CompactOpenSubgroup G) :
+    (ofRep V).level K ≃ₗ[A] invariants (V.ρ.comp K.toSubgroup.subtype) :=
+  .refl A _
+
+/-- On the level system `K ↦ V^K`, the element `g` acts as on `V`. -/
+@[simp]
+theorem coe_ofRepEquiv_res (V : Rep.{w} A G) {K L : CompactOpenSubgroup G} (g : G)
+    (h : ∀ k ∈ K, g⁻¹ * k * g ∈ L) (v : (ofRep V).level L) :
+    (ofRepEquiv V K ((ofRep V).res g h v) : V) = V.ρ g (ofRepEquiv V L v) := by
+  rw [← map_homMk_op]
+  -- By definition, the morphism given by `g` acts by the representative of the coset `g L`.
+  exact V.ρ.apply_eq_apply_of_quotientGroup_mk_eq (ofRepEquiv V L v).property
+    (CosetSpaceCat.mk_rep_homMk (K := ⟨K⟩) (L := ⟨L⟩) h)
+
+/-- Two elements of the level `K` of `K ↦ V^K` agree if the underlying vectors of `V` do. -/
+theorem ofRep_ext {V : Rep.{w} A G} {K : CompactOpenSubgroup G} {v w : (ofRep V).level K}
+    (h : (ofRepEquiv V K v : V) = ofRepEquiv V K w) : v = w :=
+  (ofRepEquiv V K).injective (Subtype.ext h)
+
+/-- An intertwining map `V → W` maps `V^K` to `W^K`. -/
+def ofRepMap {V W : Rep.{w} A G} (φ : V ⟶ W) : ofRep V ⟶ ofRep W :=
+  homMk (fun K ↦
+    { toFun v := (ofRepEquiv W K).symm ⟨φ.hom (ofRepEquiv V K v), fun k ↦ by
+        simpa [Rep.hom_comm_apply] using congr(φ.hom $((ofRepEquiv V K v).property k))⟩
+      map_add' v w := ofRep_ext <| by simp
+      map_smul' a v := ofRep_ext <| by simp })
+    fun K L g h v ↦ ofRep_ext <| by simp [Rep.hom_comm_apply]
+
+@[simp]
+theorem coe_ofRepEquiv_ofRepMap {V W : Rep.{w} A G} (φ : V ⟶ W) (K : CompactOpenSubgroup G)
+    (v : (ofRep V).level K) :
+    (ofRepEquiv W K (((ofRepMap φ).app (op ⟨K⟩)).hom v) : W) = φ.hom (ofRepEquiv V K v) := by
+  simp [ofRepMap]
+
+variable (A G) in
+/-- The functor sending a representation `V` of `G` to the level system `K ↦ V^K`. -/
+@[expose, simps]
+def invariantsFunctor : Rep.{w} A G ⥤ LevelSystem.{w} A G where
+  obj V := ofRep V
+  map φ := ofRepMap φ
+  map_id V := hom_ext _ _ fun K v ↦ ofRep_ext <| by simp
+  map_comp φ ψ := hom_ext _ _ fun K v ↦ ofRep_ext <| by simp
+
+section Trace
+
+variable [SeparatelyContinuousMul G] (V : Rep.{w} A G)
+
+/-- The relative norm `V^K → V^L`, `v ↦ ∑_{γ ∈ L / K} γ v`. -/
+private def invariantsTr {K L : CompactOpenSubgroup G} :
+    (ofRep V).level K →ₗ[A] (ofRep V).level L :=
+  letI := Fintype.ofFinite (L.toSubgroup ⧸ K.toSubgroup.subgroupOf L.toSubgroup)
+  { toFun v := (ofRepEquiv V L).symm
+      ⟨relNorm (V.ρ.comp L.toSubgroup.subtype) (K.toSubgroup.subgroupOf L.toSubgroup)
+        (ofRepEquiv V K v), relNorm_apply_eq_self _ fun k ↦
+          (ofRepEquiv V K v).property ⟨_, k.property⟩⟩
+    map_add' v w := ofRep_ext <| by simp
+    map_smul' a v := ofRep_ext <| by simp }
+
+private theorem coe_invariantsTr {K L : CompactOpenSubgroup G}
+    [hK : Fintype (L.toSubgroup ⧸ K.toSubgroup.subgroupOf L.toSubgroup)] (v : (ofRep V).level K) :
+    (ofRepEquiv V L (invariantsTr V v) : V) = relNorm (V.ρ.comp L.toSubgroup.subtype)
+      (K.toSubgroup.subgroupOf L.toSubgroup) (ofRepEquiv V K v) := by
+  rw [Subsingleton.elim hK (Fintype.ofFinite _)]
+  simp [invariantsTr]
+
+/-- The **trace on the invariants**: on the level system `K ↦ V^K`, the relative norms
+`V^K → V^L`, `v ↦ ∑_{γ ∈ L / K} γ v`, are a trace. -/
+def invariantsTrace : (ofRep V).Trace where
+  tr _ := invariantsTr V
+  tr_tr {K L M} h h' v := by
+    have := Fintype.ofFinite (L.toSubgroup ⧸ K.toSubgroup.subgroupOf L.toSubgroup)
+    have := Fintype.ofFinite (M.toSubgroup ⧸ K.toSubgroup.subgroupOf M.toSubgroup)
+    have := Fintype.ofFinite (M.toSubgroup ⧸ L.toSubgroup.subgroupOf M.toSubgroup)
+    refine ofRep_ext ?_
+    simp only [coe_invariantsTr]
+    exact V.ρ.relNorm_relNorm_apply h h' fun k hk ↦
+      mem_stabilizer.2 ((ofRepEquiv V K v).property ⟨k, hk⟩)
+  tr_res {K L K' L'} _ _ g hK hL v := by
+    have := Fintype.ofFinite (L.toSubgroup ⧸ K.toSubgroup.subgroupOf L.toSubgroup)
+    have := Fintype.ofFinite (L'.toSubgroup ⧸ K'.toSubgroup.subgroupOf L'.toSubgroup)
+    have hconj {N N' : CompactOpenSubgroup G} (hN : ∀ k, k ∈ N' ↔ g⁻¹ * k * g ∈ N) :
+        ConjAct.toConjAct g • N.toSubgroup = N'.toSubgroup := by
+      ext k
+      simp [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ConjAct.smul_def, hN]
+    refine ofRep_ext ?_
+    simp only [coe_invariantsTr, coe_ofRepEquiv_res]
+    exact V.ρ.relNorm_apply_conj (hconj hK) (hconj hL) fun k hk ↦
+      mem_stabilizer.2 ((ofRepEquiv V K v).property ⟨k, hk⟩)
+  tr_pull {K L} h v := by
+    have := Fintype.ofFinite (L.toSubgroup ⧸ K.toSubgroup.subgroupOf L.toSubgroup)
+    refine ofRep_ext ?_
+    simpa [coe_invariantsTr, Subgroup.relIndex] using
+      relNorm_apply_of_forall_apply_eq _ (ofRepEquiv V L v).property
+  pull_tr {K L} h hn _ v := by
+    refine ofRep_ext ?_
+    have hsum (w : L.toSubgroup ⧸ K.toSubgroup.subgroupOf L.toSubgroup → (ofRep V).level K) :
+        (ofRepEquiv V K (∑ q, w q) : V) = ∑ q, (ofRepEquiv V K (w q) : V) := by simp
+    simp only [coe_ofRepEquiv_res, coe_invariantsTr, relNorm_apply, hsum, MonoidHom.comp_apply,
+      normalizerRep_apply]
+    simp
+
+/-- The trace on the level system `K ↦ V^K` is the relative norm. -/
+@[simp]
+theorem coe_ofRepEquiv_invariantsTrace_tr {K L : CompactOpenSubgroup G} (h : K ≤ L)
+    [Fintype (L.toSubgroup ⧸ K.toSubgroup.subgroupOf L.toSubgroup)] (v : (ofRep V).level K) :
+    (ofRepEquiv V L ((invariantsTrace V).tr h v) : V) = relNorm (V.ρ.comp L.toSubgroup.subtype)
+      (K.toSubgroup.subgroupOf L.toSubgroup) (ofRepEquiv V K v) :=
+  coe_invariantsTr V v
+
+end Trace
+
+section Adjunction
+
+variable [SeparatelyContinuousMul G]
+
+/-- The linear map underlying `colimitOfRepHom`. -/
+private def colimitOfRepMap (V : Rep.{max v w} A G) : (ofRep V).Colimit →ₗ[A] V :=
+  (ofRep V).colimitDesc
+    (fun K ↦ (invariants (V.ρ.comp K.toSubgroup.subtype)).subtype ∘ₗ (ofRepEquiv V K).toLinearMap)
+    fun _ _ _ x ↦ (coe_ofRepEquiv_res V 1 _ x).trans (by simp)
+
+omit [SeparatelyContinuousMul G] in
+private theorem colimitOfRepMap_toColimit (V : Rep.{max v w} A G) {K : CompactOpenSubgroup G}
+    (x : (ofRep V).level K) :
+    colimitOfRepMap.{w} V ((ofRep V).toColimit K x) = ofRepEquiv V K x :=
+  colimitDesc_toColimit _ _ _ x
+
+/-- The canonical map `colim_K V^K → V`. -/
+def colimitOfRepHom (V : Rep.{max v w} A G) : (ofRep V).colimitRep.IntertwiningMap V.ρ where
+  toLinearMap := colimitOfRepMap.{w} V
+  isIntertwining' g := colimit_hom_ext fun K ↦ by
+    have hK : ∀ k ∈ ContinuousAut.conj g • K, g⁻¹ * k * g ∈ K := fun _ hk ↦
+      ContinuousAut.mem_conj_smul_compactOpenSubgroup_iff.1 hk
+    ext x
+    simp [colimitRep_toColimit _ g hK, colimitOfRepMap_toColimit]
+
+@[simp]
+theorem colimitOfRepHom_toColimit (V : Rep.{max v w} A G) {K : CompactOpenSubgroup G}
+    (x : (ofRep V).level K) :
+    colimitOfRepHom.{w} V ((ofRep V).toColimit K x) = ofRepEquiv V K x :=
+  colimitOfRepMap_toColimit V x
+
+/-- The canonical map `colim_K V^K → V` is injective. -/
+theorem colimitOfRepHom_injective (V : Rep.{max v w} A G) :
+    Function.Injective (colimitOfRepHom.{w} V) := by
+  cases isEmpty_or_nonempty (CompactOpenSubgroup G)
+  · exact Function.injective_of_subsingleton _
+  refine (injective_iff_map_eq_zero _).2 fun z hz ↦ ?_
+  obtain ⟨K, x, rfl⟩ := exists_toColimit_eq _ z
+  rw [colimitOfRepHom_toColimit] at hz
+  rw [(ofRepEquiv V K).map_eq_zero_iff.1 (Subtype.ext hz), map_zero]
+
+/-- For a locally profinite group, the canonical map `colim_K V^K → V` is bijective when `V` is
+smooth. -/
+theorem colimitOfRepHom_bijective {G : Type v} [Group G] [TopologicalSpace G]
+    [NonarchimedeanGroup G] [WeaklyLocallyCompactSpace G] (V : Rep.{max v w} A G) [V.ρ.IsSmooth] :
+    Function.Bijective (colimitOfRepHom.{w} V) := by
+  refine ⟨colimitOfRepHom_injective V, fun v ↦ ?_⟩
+  obtain ⟨U, hU, hv⟩ := mem_smoothVectors_iff_exists_isCompact_openSubgroup_mem_invariants.1
+    (IsSmooth.mem_smoothVectors (ρ := V.ρ) v)
+  exact ⟨(ofRep V).toColimit ⟨U, hU⟩ ((ofRepEquiv V ⟨U, hU⟩).symm ⟨v, hv⟩), by simp⟩
+
+/-- The canonical maps `F(K) → (F_∞)^K` as a morphism of level systems. -/
+def toOfRepColimit (F : LevelSystem.{max v w} A G) :
+    F ⟶ ofRep (Rep.of F.colimitRep) :=
+  homMk (fun K ↦ (ofRepEquiv (Rep.of F.colimitRep) K).symm.toLinearMap ∘ₗ F.toColimitInvariants K)
+    fun K L g h x ↦ ofRep_ext <| by
+      rw [coe_ofRepEquiv_res]
+      simp [F.colimitRep_toColimit g h]
+
+@[simp]
+theorem coe_ofRepEquiv_toOfRepColimit (F : LevelSystem.{max v w} A G) {K : CompactOpenSubgroup G}
+    (x : F.level K) :
+    (ofRepEquiv _ K (((toOfRepColimit.{w} F).app (op ⟨K⟩)).hom x) : F.Colimit) =
+      F.toColimit K x := by
+  simp [toOfRepColimit]
+
+/-- The canonical map `colim_K V^K → V` is natural in `V`. -/
+theorem colimitOfRepHom_colimitMap_ofRepMap {V W : Rep.{max v w} A G} (φ : V ⟶ W) {K}
+    (x : (ofRep V).level K) :
+    colimitOfRepHom.{w} W (colimitMap (ofRepMap φ) ((ofRep V).toColimit K x)) =
+      φ.hom (colimitOfRepHom.{w} V ((ofRep V).toColimit K x)) := by
+  simp
+
+/-- On `F_∞`, the composite `F_∞ → colim_K (F_∞)^K → F_∞` is the identity. -/
+theorem colimitOfRepHom_colimitMap_toOfRepColimit (F : LevelSystem.{max v w} A G) {K}
+    (x : F.level K) :
+    colimitOfRepHom.{w} (Rep.of F.colimitRep)
+      (colimitMap (toOfRepColimit.{w} F) (F.toColimit K x)) = F.toColimit K x := by
+  rw [colimitMap_toColimit]
+  exact (colimitOfRepHom_toColimit _ _).trans (coe_ofRepEquiv_toOfRepColimit F x)
+
+variable (A G) in
+/-- **Level systems and smooth representations.** The functor `F ↦ F_∞` is left adjoint to
+`V ↦ (K ↦ V^K)`. The unit is the canonical map `F(K) → (F_∞)^K`, and the counit is the canonical map
+`colim_K V^K → V`. -/
+def colimitInvariantsAdjunction :
+    colimitFunctor.{max v w} A G ⊣ SmoothRep.ι.{max v w} A G ⋙ invariantsFunctor A G :=
+  Adjunction.mkOfUnitCounit
+    { unit :=
+        { app F := toOfRepColimit.{w} F
+          naturality F F' η := hom_ext _ _ fun K x ↦ ofRep_ext <|
+            calc _ = F'.toColimit K ((η.app (op ⟨K⟩)).hom x) := coe_ofRepEquiv_toOfRepColimit F' _
+              _ = colimitMap η (F.toColimit K x) := (colimitMap_toColimit η x).symm
+              _ = colimitMap η (ofRepEquiv _ K (((toOfRepColimit.{w} F).app (op ⟨K⟩)).hom x)) := by
+                rw [coe_ofRepEquiv_toOfRepColimit]
+              _ = _ := (coe_ofRepEquiv_ofRepMap _ K _).symm }
+      counit :=
+        { app V := ObjectProperty.homMk <| Rep.ofHom (colimitOfRepHom.{w} V.obj)
+          naturality V W φ := by
+            ext : 2
+            refine colimitRep_hom_ext fun K x ↦ ?_
+            exact colimitOfRepHom_colimitMap_ofRepMap φ.hom _ }
+      left_triangle := by
+        ext F : 4
+        refine colimitRep_hom_ext fun K x ↦ ?_
+        exact colimitOfRepHom_colimitMap_toOfRepColimit F x
+      right_triangle := by
+        ext V : 2
+        refine hom_ext _ _ fun K v ↦ ofRep_ext ?_
+        calc _ = colimitOfRepHom.{w} V.obj (ofRepEquiv _ K
+                  (((toOfRepColimit.{w} (ofRep V.obj)).app (op ⟨K⟩)).hom v)) :=
+              coe_ofRepEquiv_ofRepMap _ K _
+          _ = colimitOfRepHom.{w} V.obj ((ofRep V.obj).toColimit K v) :=
+              congrArg _ (coe_ofRepEquiv_toOfRepColimit _ v)
+          _ = ofRepEquiv V.obj K v := colimitOfRepHom_toColimit _ v }
+
+@[simp]
+theorem colimitInvariantsAdjunction_unit_app (F : LevelSystem.{max v w} A G) :
+    (colimitInvariantsAdjunction.{w} A G).unit.app F = toOfRepColimit.{w} F :=
+  (rfl)
+
+@[simp]
+theorem colimitInvariantsAdjunction_counit_app (V : SmoothRep.{max v w} A G) :
+    (colimitInvariantsAdjunction.{w} A G).counit.app V =
+      ObjectProperty.homMk (Rep.ofHom (colimitOfRepHom.{w} V.obj)) :=
+  (rfl)
+
+/-- For a locally profinite group, the canonical map `colim_K V^K → V` is an isomorphism for every
+smooth representation `V`. -/
+instance isIso_colimitInvariantsAdjunction_counit {G : Type v} [Group G] [TopologicalSpace G]
+    [NonarchimedeanGroup G] [WeaklyLocallyCompactSpace G] :
+    IsIso (colimitInvariantsAdjunction.{w} A G).counit := by
+  refine (NatTrans.isIso_iff_isIso_app _).2 fun V ↦ ?_
+  have h := colimitOfRepHom_bijective.{w} V.obj
+  exact (SmoothRep.mkIso (V := SmoothRep.of (ofRep V.obj).colimitRep) (W := V)
+    (LinearEquiv.ofBijective (colimitOfRepHom.{w} V.obj).toLinearMap h)
+    (colimitOfRepHom.{w} V.obj).isIntertwining').isIso_hom
+
+end Adjunction
+
+end LevelSystem
+
+end TauCeti

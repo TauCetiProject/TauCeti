@@ -47,6 +47,7 @@ The condition `g U g⁻¹ ≤ V` is written with Mathlib's pointwise conjugation
 * `Representation.cosetTransfer_comp_cosetTranslation`: the transfers commute with translation.
 * `Representation.cosetTransfer_comp_cosetProjection`: for `U'` normal in `U`, the transfer after
   the projection is `∑_{u ∈ U ⧸ U'}` of the translations by `u`.
+* `Representation.relNorm_apply_conj`: the traces commute with translation.
 -/
 
 public section
@@ -209,5 +210,38 @@ theorem cosetTransfer_comp_cosetProjection (hU : U' ≤ U) [(U'.subgroupOf U).No
   simp
 
 end Transfer
+
+section RelNorm
+
+variable {X : Type*} [AddCommMonoid X] [Module A X] (ρ : Representation A G X)
+
+/-- **The trace commutes with translation**: for the conjugates `V' = g U' g⁻¹` and `V = g U g⁻¹`,
+`tr_{V/V'} (g x) = g tr_{U/U'} x` for a vector `x` fixed by `U'`. -/
+theorem relNorm_apply_conj [Fintype (U ⧸ U'.subgroupOf U)] [Fintype (V ⧸ V'.subgroupOf V)] {g : G}
+    (h' : ConjAct.toConjAct g • U' = V') (h : ConjAct.toConjAct g • U = V) {x : X}
+    (hx : U' ≤ ρ.stabilizer x) :
+    relNorm (ρ.comp V.subtype) (V'.subgroupOf V) (ρ g x) =
+      ρ g (relNorm (ρ.comp U.subtype) (U'.subgroupOf U) x) := by
+  have mem {W W' : Subgroup G} (hW : ConjAct.toConjAct g • W = W') (y : G) :
+      y ∈ W' ↔ g⁻¹ * y * g ∈ W := by
+    simp [← hW, Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ConjAct.smul_def]
+  -- Conjugation by `g` carries the transversal of `U'` in `U` to one of `V'` in `V`.
+  let f (q : U ⧸ U'.subgroupOf U) : V := ⟨g * q.out * g⁻¹, (mem h _).2 (by simp [mul_assoc])⟩
+  have hf : Function.Bijective fun q ↦ (f q : V ⧸ V'.subgroupOf V) := by
+    refine ⟨fun q q' hq ↦ ?_, fun y ↦ ?_⟩
+    · rw [← QuotientGroup.out_eq' q, ← QuotientGroup.out_eq' q', QuotientGroup.eq]
+      simpa [f, QuotientGroup.eq, Subgroup.mem_subgroupOf, mem h', mul_assoc] using hq
+    · obtain ⟨y, rfl⟩ := QuotientGroup.mk_surjective y
+      let u : U := ⟨g⁻¹ * y * g, (mem h _).1 y.property⟩
+      refine ⟨QuotientGroup.mk u, ?_⟩
+      have := QuotientGroup.eq.1 (QuotientGroup.out_eq' (QuotientGroup.mk u : U ⧸ U'.subgroupOf U))
+      simpa [f, u, QuotientGroup.eq, Subgroup.mem_subgroupOf, mem h', mul_assoc] using this
+  have hfix (v : V'.subgroupOf V) : ρ.comp V.subtype v (ρ g x) = ρ g x := by
+    have := mem_stabilizer.1 (hx ((mem h' _).1 v.property))
+    simpa [← mul_apply_eq_comp, ← map_mul, mul_assoc] using congr(ρ g $this)
+  rw [relNorm_apply_eq_sum_of_bijective _ f hf hfix, relNorm_apply, map_sum]
+  exact Finset.sum_congr rfl fun q _ ↦ by simp [f, ← mul_apply_eq_comp, ← map_mul]
+
+end RelNorm
 
 end Representation

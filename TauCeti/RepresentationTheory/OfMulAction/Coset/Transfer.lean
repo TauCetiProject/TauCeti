@@ -60,6 +60,7 @@ therefore a section of the projection, and compressing along this retraction giv
   along `G ⧸ U' → G ⧸ U`; so it is injective (`Representation.cosetTransfer_injective`). The
   projection is summation along the fibres (`Representation.coeff_cosetProjection`).
 * `Representation.cosetTransfer_comp_cosetTransfer`: the transfers compose along a tower.
+* `Representation.relNorm_relNorm_apply`: the traces compose along a tower.
 * `Representation.cosetProjection_comp_cosetTransfer`: projection after transfer is `[U : U']`.
 * `Representation.cosetProjection_comp_smul_cosetTransfer`: the normalized transfer is a section
   of the projection; `Representation.isProj_smul_cosetTransfer_comp_cosetProjection` is the
@@ -245,6 +246,25 @@ theorem cosetTransfer_comp_cosetTransfer [Fintype (U' ⧸ U''.subgroupOf U')]
   obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
   rw [IntertwiningMap.comp_apply, coeff_cosetTransfer h', coeff_cosetTransfer h,
     coeff_cosetTransfer (h'.trans h)]
+
+/-- **The trace is transitive**: `tr_{U/U'} (tr_{U'/U''} x) = tr_{U/U''} x` for a vector `x` fixed
+by `U''`, for `U'' ≤ U' ≤ U`. -/
+theorem relNorm_relNorm_apply {V : Type*} [AddCommMonoid V] [Module A V]
+    (ρ : Representation A G V) [Fintype (U' ⧸ U''.subgroupOf U')] [Fintype (U ⧸ U''.subgroupOf U)]
+    (h' : U'' ≤ U') (h : U' ≤ U) {x : V}
+    (hx : U'' ≤ ρ.stabilizer x) :
+    relNorm (ρ.comp U.subtype) (U'.subgroupOf U)
+        (relNorm (ρ.comp U'.subtype) (U''.subgroupOf U') x) =
+      relNorm (ρ.comp U.subtype) (U''.subgroupOf U) x := by
+  let f := ρ.cosetLift U'' x hx
+  have hf : f (MonoidAlgebra.single ((1 : G) : G ⧸ U'') 1) = x := by simp [f]
+  have key (W : Subgroup G) [Fintype (W ⧸ U''.subgroupOf W)] :
+      relNorm (ρ.comp W.subtype) (U''.subgroupOf W) x =
+        f (cosetTransfer A U'' (U := W) (MonoidAlgebra.single ((1 : G) : G ⧸ W) 1)) := by
+    rw [cosetTransfer_single_one_eq_cosetSum, cosetSum, IntertwiningMap.map_relNorm_comp, hf]
+  rw [key U', key U, ← cosetTransfer_comp_cosetTransfer h' h, IntertwiningMap.comp_apply,
+    cosetTransfer_single_one_eq_cosetSum (U' := U'), cosetSum, IntertwiningMap.map_relNorm_comp,
+    IntertwiningMap.map_relNorm_comp]
 
 end Semiring
 
