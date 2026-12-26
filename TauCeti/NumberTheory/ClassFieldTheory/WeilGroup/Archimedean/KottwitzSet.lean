@@ -52,13 +52,30 @@ the classes of algebraic 1-cocycles of the Weil group of `ℝ` in `G(ℂ)`. -/
 abbrev KottwitzSet (H : _root_.CommHopfAlgCat.{0} ℝ) : Type :=
   AlgebraicH1 extension H
 
+/-- The relation `x(z) = ν(z)` for `z ∈ ℂˣ`. -/
+@[simp]
+theorem baseChangeEquiv_cocycle_includeComplex {H : _root_.CommHopfAlgCat.{0} ℝ}
+    (b : AlgebraicCocycle extension H) (z : ℂˣ) :
+    baseChangeEquiv ℝ ℂ H (b.cocycle (includeComplex z)) =
+      Cocharacter.pointsHom ℂ b.cocharacter.hom z := by
+  rw [← extension_inl, b.baseChangeEquiv_cocycle_inl]
+
+/-- The relation `Ad(x(w)) ∘ σ(ν) = ν` for `w ∈ W_ℝ` over `σ`. -/
+@[simp]
+theorem conjIso_cocycle_comp {H : _root_.CommHopfAlgCat.{0} ℝ}
+    (b : AlgebraicCocycle extension H) (w : WeilGroupReal) :
+    (conjIso (b.cocycle w)).hom ≫
+        CocharacterClass.scalarConjCocharacter (toGalois w) b.cocharacter =
+      b.cocharacter := by
+  rw [← extension_rightHom, b.conjIso_cocycle_comp]
+
 /-- The value `x(j)` of an algebraic 1-cocycle `(ν, x)` of `W_ℝ` satisfies
 `x(j) · conj(x(j)) = ν(-1)`. -/
 theorem baseChangeEquiv_cocycle_j_mul_smul {H : _root_.CommHopfAlgCat.{0} ℝ}
     (b : AlgebraicCocycle extension H) :
     baseChangeEquiv ℝ ℂ H (b.cocycle j * Complex.conjAe • b.cocycle j) =
       Cocharacter.pointsHom ℂ b.cocharacter.hom (-1) := by
-  rw [← b.baseChangeEquiv_cocycle_inl, extension_inl, ← j_mul_j, b.cocycle_mul, extension_rightHom,
+  rw [← baseChangeEquiv_cocycle_includeComplex, ← j_mul_j, b.cocycle_mul, extension_rightHom,
     toGalois_j]
 
 end WeilGroupReal
@@ -70,6 +87,21 @@ the classes of algebraic 1-cocycles of the Weil group of `ℂ` in `G(ℂ)`. -/
 abbrev KottwitzSet (H : _root_.CommHopfAlgCat.{0} ℂ) : Type :=
   AlgebraicH1 extension H
 
+/-- The relation `x(z) = ν(z)` for `z ∈ ℂˣ`. -/
+@[simp]
+theorem baseChangeEquiv_cocycle {H : _root_.CommHopfAlgCat.{0} ℂ}
+    (b : AlgebraicCocycle extension H) (z : WeilGroupComplex) :
+    baseChangeEquiv ℂ ℂ H (b.cocycle z) = Cocharacter.pointsHom ℂ b.cocharacter.hom z := by
+  rw [← b.baseChangeEquiv_cocycle_inl, extension_inl]
+
+/-- The values of an algebraic 1-cocycle `(ν, x)` of `W_ℂ` centralize `ν`. -/
+@[simp]
+theorem conjIso_cocycle_comp {H : _root_.CommHopfAlgCat.{0} ℂ}
+    (b : AlgebraicCocycle extension H) (z : WeilGroupComplex) :
+    (conjIso (b.cocycle z)).hom ≫ b.cocharacter = b.cocharacter := by
+  simpa only [extension_rightHom, CocharacterClass.scalarConjCocharacter_one] using
+    b.conjIso_cocycle_comp z
+
 /-- The Newton map identifies `B(ℂ, G)` with the conjugacy classes of cocharacters of `G`. -/
 noncomputable def kottwitzSetEquiv (H : _root_.CommHopfAlgCat.{0} ℂ) :
     KottwitzSet H ≃ CocharacterClass (baseChange (K := ℂ) H) :=
@@ -79,6 +111,14 @@ noncomputable def kottwitzSetEquiv (H : _root_.CommHopfAlgCat.{0} ℂ) :
 theorem kottwitzSetEquiv_apply {H : _root_.CommHopfAlgCat.{0} ℂ} (c : KottwitzSet H) :
     kottwitzSetEquiv H c = AlgebraicH1.newton c :=
   (rfl)
+
+@[simp]
+theorem kottwitzSetEquiv_symm_ofHom {H : _root_.CommHopfAlgCat.{0} ℂ}
+    (ν : baseChange (K := ℂ) H ⟶ _root_.CommHopfAlgCat.of ℂ (LaurentPolynomial ℂ)) :
+    (kottwitzSetEquiv H).symm (CocharacterClass.ofHom ν) =
+      AlgebraicH1.mk (AlgebraicCocycle.ofCocharacter ν) := by
+  rw [Equiv.symm_apply_eq, kottwitzSetEquiv_apply, AlgebraicH1.newton_mk,
+    AlgebraicCocycle.ofCocharacter_cocharacter]
 
 end WeilGroupComplex
 

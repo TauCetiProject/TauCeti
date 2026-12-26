@@ -69,6 +69,8 @@ measures given only through a domination bound, such as the variation of a sum o
   finite measure transfers to `Additive α` for Borel spaces.
 * `MeasureTheory.NullMeasurableSet.exists_isSigmaCompact_subset_ae_eq`: a null measurable set
   contains a σ-compact subset of full measure.
+* `IsSigmaCompact.exists_isCompact_subset_measure_ne_zero`: a σ-compact set of nonzero measure
+  contains a compact set of nonzero measure, for every measure.
 * `MeasureTheory.Measure.MutuallySingular.exists_isCompact_subset_isOpen`: mutually singular
   measures are separated by a compact set and an open set containing it.
 * `MeasureTheory.Measure.dirac.innerRegular`: a Dirac measure is inner regular.
@@ -356,6 +358,15 @@ theorem NullMeasurableSet.exists_isSigmaCompact_subset_ae_eq [OpensMeasurableSpa
   exact (ae_eq_set.2 ⟨by simp [sdiff_eq_empty.2 htu], hnull⟩).trans hsu
 
 end MeasureTheory
+
+/-- A σ-compact set of nonzero measure contains a compact set of nonzero measure. The measure is
+arbitrary: no regularity is needed. -/
+theorem IsSigmaCompact.exists_isCompact_subset_measure_ne_zero {α : Type*} [MeasurableSpace α]
+    [TopologicalSpace α] {μ : Measure α} {s : Set α} (hs : IsSigmaCompact s) (h : μ s ≠ 0) :
+    ∃ K ⊆ s, IsCompact K ∧ μ K ≠ 0 := by
+  obtain ⟨K, hK, rfl⟩ := hs
+  obtain ⟨n, hn⟩ := exists_measure_pos_of_not_measure_iUnion_null h
+  exact ⟨K n, subset_iUnion K n, hK n, hn.ne'⟩
 
 namespace Measurable
 

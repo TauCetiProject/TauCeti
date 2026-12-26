@@ -323,6 +323,20 @@ theorem f_mul_simpleKInv (i j : ι) : f D q j * simpleKInv D q i =
     (q ^ D.symmetrizer i) ^ (-D.cartan i j) • (simpleKInv D q i * f D q j) := by
   rw [simpleKInv_def, f_mul_k, map_neg, zpow_neg_pairing_simpleTorus]
 
+variable {D q} in
+/-- If `w` has weight `a` for `Kᵢ`, then `w` has weight `-a` for `Kᵢ⁻¹`. -/
+theorem simpleKInv_mul_of_simpleK_mul {i : ι} {a : ℤ} {w : QuantizedEnvelopingAlgebra D q}
+    (hK : simpleK D q i * w = (q ^ D.symmetrizer i) ^ a • (w * simpleK D q i)) :
+    simpleKInv D q i * w = (q ^ D.symmetrizer i) ^ (-a) • (w * simpleKInv D q i) := by
+  have h := congrArg (simpleKInv D q i * · * simpleKInv D q i) hK
+  simp only [mul_smul_comm, smul_mul_assoc, mul_assoc, simpleKInv_mul_simpleK_assoc,
+    simpleK_mul_simpleKInv, mul_one] at h
+  by_cases h0 : (q ^ D.symmetrizer i) ^ a = 0
+  · have hw : w = 0 := by
+      rw [← mul_one w, ← simpleKInv_mul_simpleK D q i, ← mul_assoc, h, h0, zero_smul, zero_mul]
+    rw [hw, mul_zero, zero_mul, smul_zero]
+  · rw [h, smul_smul, zpow_neg, inv_mul_cancel₀ h0, one_smul]
+
 theorem k_mul_quantumDividedPower_e (q' : K) (y : Y) (i : ι) (n : ℕ) :
     k D q y * quantumDividedPower q' (e D q i) n =
       (q ^ D.pairing (D.root i) y) ^ n • (quantumDividedPower q' (e D q i) n * k D q y) :=

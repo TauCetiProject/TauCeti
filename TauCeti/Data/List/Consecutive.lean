@@ -32,7 +32,7 @@ public section
 
 namespace List
 
-variable {α β : Type*} {L A B : List (α × α)} {u v w : α}
+variable {α β : Type*} {L A B : List (α × α)} {u v u' v' w : α}
 
 /-- A list `L` of pairs `(a, b)`, read as the intervals `[a, b]`, is *consecutive from `u` to `v`*
 when `[a₀, …, aₖ, v] = [u, b₀, …, bₖ]` for `L = [(a₀, b₀), …, (aₖ, bₖ)]`: the first interval starts
@@ -98,6 +98,11 @@ theorem snd_getLast (h : L.IsConsecutive u v) (hL : L ≠ []) : (L.getLast hL).2
     cases L with
     | nil => simpa using isConsecutive_nil.1 h.2
     | cons J L => simpa using ih h.2 (List.cons_ne_nil J L)
+
+/-- A nonempty list of consecutive intervals determines the points `u` and `v` that it joins. -/
+theorem eq_and_eq (h : L.IsConsecutive u v) (h' : L.IsConsecutive u' v') (hL : L ≠ []) :
+    u = u' ∧ v = v' :=
+  ⟨(h.fst_head hL).symm.trans (h'.fst_head hL), (h.snd_getLast hL).symm.trans (h'.snd_getLast hL)⟩
 
 /-- Consecutive intervals `[a, b]` with `a ≤ b` from `u` to `v` lie in `[u, v]`. -/
 theorem le_fst_and_snd_le [Preorder α] (hle : ∀ I ∈ L, I.1 ≤ I.2) (h : L.IsConsecutive u v) :

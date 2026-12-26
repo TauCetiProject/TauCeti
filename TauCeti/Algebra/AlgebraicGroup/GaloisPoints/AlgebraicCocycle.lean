@@ -36,11 +36,14 @@ coordinate map `O(G_L) → L[T;T⁻¹]`.
 
 * `TauCeti.AlgebraicCocycle S H`: the algebraic 1-cocycles of the extension `S` in the affine group
   with coordinate Hopf algebra `H`, with the action of `G(L)`.
+* `TauCeti.AlgebraicCocycle.ofCocharacter`: for `Gal(L/k) = 1`, the algebraic 1-cocycle of a
+  cocharacter.
 * `TauCeti.AlgebraicH1 S H`: the classes of algebraic 1-cocycles.
 * `TauCeti.AlgebraicH1.newton`: the Newton map to the conjugacy classes of cocharacters.
 
 ## Main results
 
+* `TauCeti.AlgebraicH1.smul_newton`: the values of the Newton map are Galois-invariant.
 * `TauCeti.AlgebraicH1.newton_bijective`: for `Gal(L/k) = 1` the Newton map is bijective.
 
 ## References
@@ -142,6 +145,53 @@ noncomputable instance : MulAction (GaloisPoints k H L) (AlgebraicCocycle S H) w
   one_smul b := ext (by simp) (by simp)
   mul_smul g h b := ext (by simp) (by simp [mul_smul])
 
+section OfCocharacter
+
+variable [Subsingleton (L ≃ₐ[k] L)]
+
+private theorem inl_surjective (S : GroupExtension Lˣ E (L ≃ₐ[k] L)) :
+    Function.Surjective S.inl := fun w ↦ by
+  rw [← MonoidHom.mem_range, S.range_inl_eq_ker_rightHom, MonoidHom.mem_ker]
+  exact Subsingleton.elim _ _
+
+/-- For trivial `Gal(L/k)`, the algebraic 1-cocycle `(ν, x)` with `x(z) = ν(z)` of a cocharacter
+`ν`. -/
+noncomputable def ofCocharacter
+    (ν : baseChange (K := L) H ⟶ _root_.CommHopfAlgCat.of L (LaurentPolynomial L)) :
+    AlgebraicCocycle S H :=
+  let e : Lˣ ≃* E := MulEquiv.ofBijective S.inl ⟨S.inl_injective, inl_surjective S⟩
+  let x : E →* GaloisPoints k H L := (baseChangeEquiv k L H).symm.toMonoidHom.comp
+    ((pointsHom L ν.hom).comp e.symm.toMonoidHom)
+  have hx (z : Lˣ) : x (S.inl z) = (baseChangeEquiv k L H).symm (pointsHom L ν.hom z) := by
+    have he : e.symm (S.inl z) = z :=
+      e.symm_apply_eq.mpr (MulEquiv.ofBijective_apply S.inl _ z).symm
+    simp only [x, MonoidHom.comp_apply, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, he]
+  { cocharacter := ν
+    cocycle := CrossedCocycle.ofMonoidHom x fun v w ↦ by
+      rw [MonoidHom.comp_apply, Subsingleton.elim (S.rightHom v) 1, map_one, MulAut.one_apply]
+    baseChangeEquiv_cocycle_inl := fun z ↦ by
+      rw [CrossedCocycle.ofMonoidHom_apply, hx, MulEquiv.apply_symm_apply]
+    conjIso_cocycle_comp := fun w ↦ by
+      obtain ⟨z, rfl⟩ := inl_surjective S w
+      rw [CrossedCocycle.ofMonoidHom_apply, hx, S.rightHom_inl, scalarConjCocharacter_one,
+        conjIso_def, MulEquiv.apply_symm_apply, innerConjugationIso_pointsHom_comp] }
+
+@[simp]
+theorem ofCocharacter_cocharacter
+    (ν : baseChange (K := L) H ⟶ _root_.CommHopfAlgCat.of L (LaurentPolynomial L)) :
+    (ofCocharacter ν : AlgebraicCocycle S H).cocharacter = ν :=
+  (rfl)
+
+/-- If `Gal(L/k)` is trivial, the cocharacter determines the algebraic 1-cocycle. -/
+theorem cocharacter_injective :
+    Function.Injective (cocharacter : AlgebraicCocycle S H → _) := fun b b' hν ↦ by
+  refine ext hν (CrossedCocycle.ext fun w ↦ ?_)
+  obtain ⟨z, rfl⟩ := inl_surjective S w
+  apply (baseChangeEquiv k L H).injective
+  rw [baseChangeEquiv_cocycle_inl, baseChangeEquiv_cocycle_inl, hν]
+
+end OfCocharacter
+
 end AlgebraicCocycle
 
 /-- **The algebraic cohomology set** `H¹_alg(E, G(L))`: the algebraic 1-cocycles of the extension
@@ -203,47 +253,30 @@ noncomputable def newton : AlgebraicH1 S H → CocharacterClass (baseChange (K :
 theorem newton_mk (b : AlgebraicCocycle S H) : newton (mk b) = ofHom b.cocharacter :=
   lift_mk _ _ b
 
-/-- If `Gal(L/k)` is trivial, an algebraic 1-cocycle is the same as a cocharacter, and the
-**Newton map is bijective**. -/
+/-- **The Newton point is Galois-invariant**: this is the relation `Ad(x(w)) ∘ σ(ν) = ν` on
+conjugacy classes. -/
+@[simp]
+theorem smul_newton (σ : L ≃ₐ[k] L) (c : AlgebraicH1 S H) : σ • newton c = newton c := by
+  induction c using induction_on with | h b =>
+  obtain ⟨w, rfl⟩ := S.rightHom_surjective σ
+  have h := congrArg ofHom (b.conjIso_cocycle_comp w)
+  rwa [conjIso_def, ofHom_innerConjugation, ← smul_ofHom, ← newton_mk] at h
+
+/-- If `Gal(L/k)` is trivial, an algebraic 1-cocycle is the same as a cocharacter, by
+`TauCeti.AlgebraicCocycle.ofCocharacter`, and the **Newton map is bijective**. -/
 theorem newton_bijective [Subsingleton (L ≃ₐ[k] L)] :
     Function.Bijective (newton : AlgebraicH1 S H → CocharacterClass (baseChange (K := L) H)) := by
-  have hinl (w : E) : ∃ z, S.inl z = w := by
-    rw [← MonoidHom.mem_range, S.range_inl_eq_ker_rightHom, MonoidHom.mem_ker]
-    exact Subsingleton.elim _ _
   constructor
   · intro c c' h
     obtain ⟨b, rfl⟩ := mk_surjective c
     obtain ⟨b', rfl⟩ := mk_surjective c'
     obtain ⟨g, hg⟩ := ofHom_eq_ofHom_iff.mp h
     obtain ⟨g, rfl⟩ := (baseChangeEquiv k L H).surjective g
-    have hν : (g • b).cocharacter = b'.cocharacter := by
-      rw [AlgebraicCocycle.smul_cocharacter, conjIso_def, ← _root_.CommHopfAlgCat.smul_hom_def, hg]
-    refine mk_eq_mk_iff.mpr ⟨g, AlgebraicCocycle.ext hν (CrossedCocycle.ext fun w ↦ ?_)⟩
-    obtain ⟨z, rfl⟩ := hinl w
-    apply (baseChangeEquiv k L H).injective
-    rw [AlgebraicCocycle.baseChangeEquiv_cocycle_inl, AlgebraicCocycle.baseChangeEquiv_cocycle_inl,
-      hν]
+    refine mk_eq_mk_iff.mpr ⟨g, AlgebraicCocycle.cocharacter_injective ?_⟩
+    rw [AlgebraicCocycle.smul_cocharacter, conjIso_def, ← _root_.CommHopfAlgCat.smul_hom_def, hg]
   · intro C
-    refine CocharacterClass.induction_on C fun ν ↦ ?_
-    let e : Lˣ ≃* E := MulEquiv.ofBijective S.inl ⟨S.inl_injective, hinl⟩
-    let x : E →* GaloisPoints k H L := (baseChangeEquiv k L H).symm.toMonoidHom.comp
-      ((pointsHom L ν.hom).comp e.symm.toMonoidHom)
-    have hx (z : Lˣ) : x (S.inl z) = (baseChangeEquiv k L H).symm (pointsHom L ν.hom z) := by
-      have he : e.symm (S.inl z) = z :=
-        e.symm_apply_eq.mpr (MulEquiv.ofBijective_apply S.inl _ z).symm
-      simp only [x, MonoidHom.comp_apply, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, he]
-    have hfix (v w : E) : (MulDistribMulAction.toMulAut (L ≃ₐ[k] L) (GaloisPoints k H L)).comp
-        S.rightHom v (x w) = x w := by
-      rw [MonoidHom.comp_apply, Subsingleton.elim (S.rightHom v) 1, map_one, MulAut.one_apply]
-    refine ⟨mk
-      { cocharacter := ν
-        cocycle := CrossedCocycle.ofMonoidHom x hfix
-        baseChangeEquiv_cocycle_inl := fun z ↦ ?_
-        conjIso_cocycle_comp := fun w ↦ ?_ }, newton_mk _⟩
-    · rw [CrossedCocycle.ofMonoidHom_apply, hx, MulEquiv.apply_symm_apply]
-    · obtain ⟨z, rfl⟩ := hinl w
-      rw [CrossedCocycle.ofMonoidHom_apply, hx, S.rightHom_inl, scalarConjCocharacter_one,
-        conjIso_def, MulEquiv.apply_symm_apply, innerConjugationIso_pointsHom_comp]
+    refine CocharacterClass.induction_on C fun ν ↦ ⟨mk (.ofCocharacter ν), ?_⟩
+    rw [newton_mk, AlgebraicCocycle.ofCocharacter_cocharacter]
 
 end AlgebraicH1
 
