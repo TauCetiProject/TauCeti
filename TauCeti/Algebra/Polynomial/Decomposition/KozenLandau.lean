@@ -13,11 +13,16 @@ public import TauCeti.Algebra.Polynomial.XPow.PowRoot
 # The Kozen–Landau decomposition procedure
 
 Let `f` be a polynomial over a commutative ring and let `r` be a natural number that is a unit in
-the ring. The Kozen–Landau procedure decides whether `f = g ∘ h` for monic `g` and `h` with
-`deg g = r` and `h(0) = 0`, and finds `g` and `h`. No factorization is involved: with
-`s = deg f / r`, the candidate for `h` is the reversal of the `r`-th root of the reversal of `f`
-modulo `X ^ s`, computed by Newton iteration, and the candidate for `g` collects the constant
-coefficients of the digits of `f` with respect to `h`. A final test compares `g ∘ h` with `f`.
+the ring. The Kozen–Landau procedure looks for monic `g` and `h` with `f = g ∘ h`, `deg g = r` and
+`h(0) = 0`. No factorization is involved: with `s = deg f / r`, the candidate for `h` is the
+reflection in degree `s` of the `r`-th root of the reversal of `f` modulo `X ^ s`, obtained by
+Newton iteration, and the candidate for `g` collects the constant coefficients of the digits of `f`
+with respect to `h`. The answer is `some (g, h)` exactly when these candidates satisfy
+`IsNormalDecomposition f r g h`, that is, when they have all the properties required above.
+
+The definition `kozenLandau` specifies this procedure; it is noncomputable, and its final test is a
+classical case distinction. That the answer is correct, and is `none` only if there is no such
+decomposition, is the content of `kozenLandau_eq_some_iff` and `kozenLandau_eq_none_iff`.
 
 ## Main definitions
 
