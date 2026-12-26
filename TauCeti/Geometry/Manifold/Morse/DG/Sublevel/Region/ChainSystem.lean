@@ -24,9 +24,9 @@ that the homology does not depend on them.
   (`TauCeti.IsAdaptedPseudoGradient.dgMorseRegionComplexFunctorIsoOfHomotopy`). The zero homotopy
   gives the identity and a composite of homotopies gives the composite isomorphism
   (`TauCeti.IsAdaptedPseudoGradient.dgMorseRegionComplexFunctorIsoOfHomotopy_refl`,
-  `TauCeti.IsAdaptedPseudoGradient.dgMorseRegionComplexFunctorIsoOfHomotopy_trans`). With coefficients
-  in a ring whose only unit is `1`, such as `ZMod 2`, two chain systems representing the fundamental
-  classes of the trajectory spaces
+  `TauCeti.IsAdaptedPseudoGradient.dgMorseRegionComplexFunctorIsoOfHomotopy_trans`). With
+  coefficients in a ring whose only unit is `1`, such as `ZMod 2`, two chain systems representing
+  the fundamental classes of the trajectory spaces
   (`TauCeti.IsAdaptedPseudoGradient.RepresentsFundamentalClasses`, in
   `TauCeti.Geometry.Manifold.Morse.Stable.Broken.Representing`) are homotopic, so they give
   isomorphic complexes.
