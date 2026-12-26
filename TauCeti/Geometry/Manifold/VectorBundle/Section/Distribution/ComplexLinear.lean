@@ -102,8 +102,7 @@ theorem constSMulCLM_zero : constSMulCLM (0 : ℂ) = (0 : BundleDistribution I M
   ext u τ
   have h : precompCLM (contMDiff_fiberSMulCLM F V (0 : ℂ)) τ = 0 :=
     BundleTest.ext fun x ↦ ContinuousLinearMap.ext fun v ↦ by simp
-  rw [constSMulCLM_apply, h, map_zero]
-  rfl
+  rw [constSMulCLM_apply, h, map_zero, _root_.zero_apply, _root_.zero_apply]
 
 /-- Multiplying a distributional section by `1` does nothing. -/
 @[simp]
@@ -112,8 +111,7 @@ theorem constSMulCLM_one :
   ext u τ
   have h : precompCLM (contMDiff_fiberSMulCLM F V (1 : ℂ)) τ = τ :=
     BundleTest.ext fun x ↦ ContinuousLinearMap.ext fun v ↦ by simp
-  rw [constSMulCLM_apply, h]
-  rfl
+  rw [constSMulCLM_apply, h, ContinuousLinearMap.id_apply]
 
 /-- Complex multiples of distributional sections are additive in the scalar. -/
 theorem constSMulCLM_add (a b : ℂ) :
@@ -123,8 +121,8 @@ theorem constSMulCLM_add (a b : ℂ) :
   have h : precompCLM (contMDiff_fiberSMulCLM F V (a + b)) τ =
       precompCLM (contMDiff_fiberSMulCLM F V a) τ + precompCLM (contMDiff_fiberSMulCLM F V b) τ :=
     BundleTest.ext fun x ↦ ContinuousLinearMap.ext fun v ↦ by simp [add_smul]
-  rw [constSMulCLM_apply, h, map_add]
-  rfl
+  rw [constSMulCLM_apply, h, map_add, _root_.add_apply, _root_.add_apply,
+    constSMulCLM_apply, constSMulCLM_apply]
 
 /-- Complex multiples of distributional sections compose as the scalars multiply. -/
 theorem constSMulCLM_mul (a b : ℂ) :
@@ -134,8 +132,7 @@ theorem constSMulCLM_mul (a b : ℂ) :
   have h : precompCLM (contMDiff_fiberSMulCLM F V (a * b)) τ =
       precompCLM (contMDiff_fiberSMulCLM F V b) (precompCLM (contMDiff_fiberSMulCLM F V a) τ) :=
     BundleTest.ext fun x ↦ ContinuousLinearMap.ext fun v ↦ by simp [mul_smul]
-  rw [constSMulCLM_apply, h]
-  rfl
+  rw [constSMulCLM_apply, h, ContinuousLinearMap.comp_apply, constSMulCLM_apply, constSMulCLM_apply]
 
 /-- A real multiple of a distributional section is the multiple by the real scalar. -/
 theorem constSMulCLM_ofReal (r : ℝ) :
@@ -144,10 +141,10 @@ theorem constSMulCLM_ofReal (r : ℝ) :
   have h : precompCLM (contMDiff_fiberSMulCLM F V (r : ℂ)) τ = r • τ :=
     BundleTest.ext fun x ↦ ContinuousLinearMap.ext fun v ↦ by
       rw [precompCLM_apply, ContinuousLinearMap.comp_apply, fiberSMulCLM_apply,
-        show (r : ℂ) • v = r • v from algebraMap_smul ℂ r v, map_smul]
-      rfl
-  rw [constSMulCLM_apply, h, map_smul]
-  rfl
+        ← Complex.coe_algebraMap, algebraMap_smul, map_smul, BundleTest.smul_apply,
+        _root_.smul_apply]
+  rw [constSMulCLM_apply, h, map_smul, _root_.smul_apply,
+    ContinuousLinearMap.id_apply, _root_.smul_apply]
 
 /-- Precomposing a test twice with multiplication by `i` changes its sign. -/
 @[simp]
@@ -173,8 +170,8 @@ theorem extendComplexCLM_apply (u : BundleDistribution I M F V) (τ : DualDensit
       u τ - Complex.I * u (precompCLM (contMDiff_fiberSMulCLM F V Complex.I) τ) := by
   rw [extendComplexCLM, _root_.sub_apply, _root_.sub_apply, _root_.smul_apply, _root_.smul_apply,
     ContinuousLinearMap.comp_apply, postcompCompactConvergenceCLM_apply_apply,
-    postcompCompactConvergenceCLM_apply_apply, constSMulCLM_apply, smul_eq_mul]
-  rfl
+    postcompCompactConvergenceCLM_apply_apply, constSMulCLM_apply, smul_eq_mul,
+    Complex.ofRealCLM_apply, Complex.ofRealCLM_apply]
 
 /-- The functional `u_ℂ` is complex-linear: `u_ℂ (τ ∘ i) = i u_ℂ τ`. -/
 theorem extendComplexCLM_precompCLM_I (u : BundleDistribution I M F V)
@@ -225,7 +222,8 @@ theorem extendComplexCLM_constSMulCLM (c : ℂ) (u : BundleDistribution I M F V)
   have hc : constSMulCLM c u = c.re • u + c.im • constSMulCLM Complex.I u := by
     conv_lhs => rw [← Complex.re_add_im c, constSMulCLM_add, constSMulCLM_mul,
       constSMulCLM_ofReal, constSMulCLM_ofReal]
-    rfl
+    simp only [_root_.add_apply, ContinuousLinearMap.comp_apply,
+      _root_.smul_apply, ContinuousLinearMap.id_apply]
   rw [hc, map_add, map_smul, map_smul, hI]
   conv_rhs => rw [← Complex.re_add_im c]
   ext τ

@@ -26,7 +26,7 @@ of the bundle (Hörmander III, §18.1):
   a section `u` of `F`, then `WF(T) ⊆ WF(T ∘ P) ∪ Char(P)`
   (`waveFrontSet_subset_union_sectionClassicalCharacteristicSet_of_conjLinear`);
 * if `T` is complex-linear, `T (i s) = i T s`, then `WF(T) ⊆ WF(T ∘ P) ∪ -Char(P)`
-  (`waveFrontSet_subset_union_sectionClassicalCharacteristicSet_of_complexLinear`),
+  (`waveFrontSet_subset_union_neg_sectionClassicalCharacteristicSet_of_complexLinear`),
 
 and the same with a gain of `m` derivatives on the `H^s` scale. All are in the namespace
 `TauCeti.BundleTest`. The two cases are exchanged by complex conjugation, which reflects wave front
@@ -143,12 +143,6 @@ private theorem isMicrolocallyAt_smulLeftDualCLM_of_conjLinear [SigmaCompactSpac
       -(I * sectionPseudodifferentialDualCLM P hP (smulLeftDualCLM ρ T) s) := by
     rw [sectionPseudodifferentialDualCLM_apply, sectionPseudodifferentialDualCLM_apply,
       sectionPseudodifferentialCLM_smul, hρT]
-  have hreP : sectionPseudodifferentialDualCLM P hP (smulLeftDualCLM ρ
-      (reCLM.postcompCompactConvergenceCLM _ T)) = reCLM.postcompCompactConvergenceCLM _
-        (sectionPseudodifferentialDualCLM P hP (smulLeftDualCLM ρ T)) := by
-    ext s
-    simp only [sectionPseudodifferentialDualCLM_apply, smulLeftDualCLM_apply,
-      ContinuousLinearMap.postcompCompactConvergenceCLM_apply_apply]
   have hre : smulLeftDualCLM ρ (reCLM.postcompCompactConvergenceCLM _ T) =
       reCLM.postcompCompactConvergenceCLM _ (smulLeftDualCLM ρ T) := by
     ext s
@@ -156,7 +150,7 @@ private theorem isMicrolocallyAt_smulLeftDualCLM_of_conjLinear [SigmaCompactSpac
       ContinuousLinearMap.postcompCompactConvergenceCLM_apply_apply]
   -- So the components of `U` and `Op(b) U` are the chart components of `ρ T` and its transpose.
   have hY' := restrictCLM_inner_eq_of_re_eq (B := B) (S := Symbol.quantizeDistribution hb U) eV
-    hcd hcE hρP fun v ↦ by rw [hY v, hreP]
+    hcd hcE hρP fun v ↦ by rw [hY v, hre, sectionPseudodifferentialDualCLM_postcomp]
   have hU' := restrictCLM_inner_eq_of_re_eq (B := ⟨c.target, c.open_target⟩) (S := U) eW hcd hcF
     hρT fun w ↦ by
       rw [hU w, hre]
@@ -308,7 +302,7 @@ classical pseudodifferential operator `P : Γ(E) → Γ(F)` and a functional `T`
 `F` with `T (i s) = i T s`, `WF(T) ⊆ WF(T ∘ P) ∪ -Char(P)`, where `-Char(P)` consists of the
 covectors `ξ` with `-ξ ∈ Char(P)`. The transpose of `P` for a complex-bilinear pairing has the
 principal symbol of `P` at `-ξ`, transposed, which is why the reflected set appears. -/
-theorem waveFrontSet_subset_union_sectionClassicalCharacteristicSet_of_complexLinear
+theorem waveFrontSet_subset_union_neg_sectionClassicalCharacteristicSet_of_complexLinear
     [SigmaCompactSpace M] (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     (hT : ∀ s, T (I • s) = I * T s) :
     waveFrontSet 𝓘(ℝ, CoordinateSpace n) T ⊆
@@ -326,7 +320,7 @@ theorem waveFrontSet_subset_union_sectionClassicalCharacteristicSet_of_complexLi
 on the bundle tests of `F` with `T (i s) = i T s` and every real `s`,
 `WF_{s + m}(T) ⊆ WF_s(T ∘ P) ∪ -Char(P)`, where `-Char(P)` consists of the covectors `ξ` with
 `-ξ ∈ Char(P)`. -/
-theorem sobolevWaveFrontSet_subset_union_sectionClassicalCharacteristicSet_of_complexLinear
+theorem sobolevWaveFrontSet_subset_union_neg_sectionClassicalCharacteristicSet_of_complexLinear
     [SigmaCompactSpace M] (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (s : ℝ)
     (hT : ∀ s, T (I • s) = I * T s) :
     sobolevWaveFrontSet 𝓘(ℝ, CoordinateSpace n) (s + m) T ⊆
