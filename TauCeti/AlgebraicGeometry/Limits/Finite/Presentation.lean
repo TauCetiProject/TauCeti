@@ -70,7 +70,7 @@ property hold for the same lift.
 
 * The Stacks Project, [Tag 01ZM](https://stacks.math.columbia.edu/tag/01ZM).
 * The Stacks Project, [Tag 081E](https://stacks.math.columbia.edu/tag/081E).
-* The Stacks Project, [Tag 01ZP](https://stacks.math.columbia.edu/tag/01ZP).
+* The Stacks Project, [Tag 07RQ](https://stacks.math.columbia.edu/tag/07RQ).
 * The Stacks Project, [Tag 01ZC](https://stacks.math.columbia.edu/tag/01ZC).
 -/
 
@@ -133,12 +133,6 @@ theorem exists_π_app_comp_eq_of_locallyOfFinitePresentation {i : I} [CompactSpa
     [QuasiSeparatedSpace (D.obj i)] {Y : Scheme.{u}} (f : Y ⟶ D.obj i)
     [LocallyOfFinitePresentation f] (a : c.pt ⟶ Y) (ha : a ≫ f = c.π.app i) :
     ∃ (j : I) (g : j ⟶ i) (b : D.obj j ⟶ Y), c.π.app j ≫ b = a ∧ b ≫ f = D.map g := by
-  have {j k : Over i} (f : j ⟶ k) : IsAffineHom ((Over.forget i ⋙ D).map f) :=
-    inferInstanceAs (IsAffineHom (D.map f.left))
-  have (j : Over i) : CompactSpace ((Over.forget i ⋙ D).obj j) :=
-    QuasiCompact.compactSpace_of_compactSpace (D.map j.hom)
-  have (j : Over i) : QuasiSeparatedSpace ((Over.forget i ⋙ D).obj j) :=
-    quasiSeparatedSpace_of_quasiSeparated (D.map j.hom)
   let q : Over.forget i ⋙ D ⟶ (Functor.const _).obj (D.obj i) :=
     { app j := D.map j.hom
       naturality j k f := by simp [← D.map_comp] }
@@ -533,7 +527,7 @@ private theorem exists_mono_pullback_snd {i : I}
 include hc in
 /-- For a cofiltered diagram with affine transition maps, a quasi-compact locally finite type
 stage morphism with quasi-compact quasi-separated source becomes a monomorphism at a finite stage
-if it is one over the limit. Stacks, Tag 01ZP. -/
+if it is one over the limit. Stacks, Lemma 32.8.14 (07RQ). -/
 theorem exists_mono_pullbackMap
     {i : I} {X Y : Scheme.{u}} {p : X ⟶ D.obj i} {q : Y ⟶ D.obj i}
     [CompactSpace X] [QuasiSeparatedSpace X]

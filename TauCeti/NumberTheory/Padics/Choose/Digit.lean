@@ -34,9 +34,8 @@ integers.
 * `PadicInt.toZMod_choose_pow`: `binom(x, p ^ k) ≡ ⌊n / p ^ k⌋` modulo `p` if `x ≡ n` modulo
   `p ^ (k + 1)`.
 * `TauCeti.Ring.intCast_choose_pow_of_modEq`: the same congruence for an integer `x`.
-* `TauCeti.Ring.intCast_choose_pow_mul_sub_one`, `TauCeti.Ring.odd_choose_two_pow_mul_sub_one`:
-  `binom(p ^ n * c - 1, p ^ n) ≡ c - 1` modulo `p` for every integer `c`, and so
-  `binom(2 ^ (n + 1) * k - 1, 2 ^ n)` is odd.
+* `TauCeti.Ring.intCast_choose_pow_mul_sub_one`: `binom(p ^ n * c - 1, p ^ n) ≡ c - 1` modulo `p`
+  for every integer `c`.
 * `PadicInt.forall_toZMod_choose_pow_eq_iff`: `x` is determined by the residues modulo `p` of the
   numbers `binom(x, p ^ k)`.
 * `PadicInt.toZMod_comp_evalChooseRing_injective`: distinct `p`-adic integers give distinct
@@ -160,12 +159,3 @@ theorem TauCeti.Ring.intCast_choose_pow_mul_sub_one {p : ℕ} [Fact p.Prime] (n 
   rw [TauCeti.Ring.intCast_choose_pow_of_modEq h, hdiv, ← Int.cast_natCast, hd, ZMod.intCast_mod]
   push_cast
   ring
-
-/-- The binomial coefficient `binom(2 ^ (n + 1) * k - 1, 2 ^ n)` is odd for every integer `k`. -/
-theorem TauCeti.Ring.odd_choose_two_pow_mul_sub_one (n : ℕ) (k : ℤ) :
-    Odd (Ring.choose (2 ^ (n + 1) * k - 1) (2 ^ n)) := by
-  have h := TauCeti.Ring.intCast_choose_pow_mul_sub_one (p := 2) n (2 * k)
-  rw [← ZMod.intCast_eq_one_iff_odd, show (2 : ℤ) ^ (n + 1) * k = 2 ^ n * (2 * k) by ring]
-  push_cast at h ⊢
-  rw [h, show (2 : ZMod 2) = 0 by decide, zero_mul, zero_sub]
-  decide

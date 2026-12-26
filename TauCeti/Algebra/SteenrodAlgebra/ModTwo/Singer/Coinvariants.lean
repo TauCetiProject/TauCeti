@@ -6,12 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.SteenrodAlgebra.ModTwo.Augmentation
+public import TauCeti.Algebra.SteenrodAlgebra.ModTwo.FiniteSubalgebra
 public import TauCeti.Algebra.SteenrodAlgebra.ModTwo.Singer.Basic
 import TauCeti.Algebra.Group.Pow
-import TauCeti.Data.Int.Factorization.Basic
 import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.LinearAlgebra.Quotient.Lift
-import TauCeti.NumberTheory.Padics.Choose.Digit
+import TauCeti.RingTheory.Binomial.Periodic
 import TauCeti.RingTheory.Flat.Balanced.Closure
 import TauCeti.RingTheory.Flat.Balanced.Projective
 
@@ -27,10 +27,17 @@ through `ε`.
 
 The reason is that the kernel of `ε` satisfies `ker ε = I • ker ε`, so that it has no nonzero map to
 a module which is bounded below, by Nakayama's lemma. In terms of `Tor`, this says that `ε` induces
-an isomorphism on `𝔽₂ ⊗_A -` and a surjection on `Tor₁^A(𝔽₂, -)`.
+an isomorphism on `𝔽₂ ⊗_A -` and a surjection on `Tor₁^A(𝔽₂, -)`. In fact `ε` induces isomorphisms
+on `Tor_n^A(𝔽₂, -)` for all `n`, which is proved in
+`TauCeti.Algebra.SteenrodAlgebra.ModTwo.Singer.Tor`.
 
 ## Main results
 
+* `TauCeti.SingerModule.ModTwo.single_mem_of_steenrodSq_smul_single_mem`,
+  `TauCeti.SingerModule.ModTwo.single_steenrodSq_smul_mem_of_steenrodSq_smul_single_mem`: a subgroup
+  of `R₊(M)` which contains the elements `Sq^i (x^r ⊗ a)` with `0 < i < 2^(n + 1)`, for all `r` and
+  suitable `a`, also contains `x^r ⊗ a` if `2^(n + 1) ∤ r + 1`, and `x^r ⊗ Sq^i a` with
+  `0 < i < 2^n` if `2^(n + 1) ∣ r + 1`.
 * `TauCeti.SingerModule.ModTwo.augmentation_mem_augmentationIdeal_smul_top_iff`: an element `v`
   of `R₊(M)` is decomposable, that is, lies in `I • R₊(M)`, if and only if `ε v` is decomposable.
 * `TauCeti.SingerModule.ModTwo.coinvariantsEquiv`: `ε` induces an isomorphism on coinvariants.
@@ -40,9 +47,10 @@ an isomorphism on `𝔽₂ ⊗_A -` and a surjection on `Tor₁^A(𝔽₂, -)`.
 
 ## The proof
 
-The elements `x^r ⊗ a` with `r ≠ -1` are decomposable. Indeed, write `r + 1 = 2^n m` with `m` odd.
-In Singer's formula for `Sq^(2^n) (x^(r - 2^n) ⊗ a)`, the coefficient of `x^r ⊗ a` is odd, and the
-exponents `t` of the other terms are such that `t + 1` is less divisible by `2`. In the formula for
+The elements `x^r ⊗ a` with `r ≠ -1` are decomposable. Indeed, choose `n` such that `2^n` does not
+divide `r + 1`, and write `r = 2^n m - 1 + s` with `0 < s < 2^n`. In Singer's formula for
+`Sq^s (x^(2^n m - 1) ⊗ a)`, the coefficient of `x^r ⊗ a` is odd, and the exponents of the other
+terms lie strictly between `2^n m - 1` and `r`, so that induction on `s` applies. In the formula for
 `Sq^(2 i) (x^(-1 - i) ⊗ a)`, the only term with exponent `-1` is `x⁻¹ ⊗ Sq^i a`, which is therefore
 decomposable for `i > 0`. This gives the isomorphism on coinvariants.
 
@@ -71,57 +79,90 @@ variable {M N : Type*} [AddCommGroup M] [Module ModTwoSteenrodAlgebra M] [AddCom
 
 /-! ### Decomposable elements -/
 
-/-- If `r + 1` is `2^n` times an odd number, then `x^r ⊗ a` is decomposable. -/
-private theorem single_mem_of_add_one_eq (n : ℕ) (m r : ℤ) (hr : r + 1 = 2 ^ n * (2 * m + 1))
-    (a : M) :
-    single r a ∈ augmentationIdeal • (⊤ : Submodule ModTwoSteenrodAlgebra (SingerModule M)) := by
-  induction n using Nat.strong_induction_on generalizing m r a with
-  | _ n ih =>
-    have hsq : steenrodSq (2 ^ n) • single (r - 2 ^ n) a ∈
-        augmentationIdeal • (⊤ : Submodule ModTwoSteenrodAlgebra (SingerModule M)) :=
-      Submodule.smul_mem_smul (steenrodSq_mem_augmentationIdeal (by positivity)) trivial
-    rw [steenrodSq_smul_single, sum_range_succ'] at hsq
-    -- The term of index `0` is an odd multiple of `x^r ⊗ a`.
-    have h₀ : Ring.choose (r - 2 ^ n - (0 : ℕ)) (2 ^ n - 2 * 0) •
-        single (r - 2 ^ n + (2 ^ n : ℕ) - (0 : ℕ)) (steenrodSq 0 • a) = single r a := by
-      rw [show r - 2 ^ n - (0 : ℕ) = 2 ^ (n + 1) * m - 1 by push_cast; rw [pow_succ]; linarith,
-        show r - 2 ^ n + (2 ^ n : ℕ) - (0 : ℕ) = r by push_cast; ring, mul_zero, Nat.sub_zero,
-        zsmul_eq_self_of_two_nsmul_eq_zero_of_odd (ModTwoSteenrodAlgebra.two_nsmul_eq_zero _)
-          (TauCeti.Ring.odd_choose_two_pow_mul_sub_one n m), steenrodSq_zero, one_smul]
-    rw [h₀] at hsq
-    refine (add_mem_cancel_left (sum_mem fun j hj ↦ zsmul_mem ?_ _)).1 hsq
-    -- In the term of index `j + 1`, the exponent plus one is less divisible by `2`.
+/-- For `s < 2^n`, the term of index `0` in Singer's formula for `Sq^s (x^(2^n m - 1) ⊗ a)` has
+coefficient `1`: it is `x^(2^n m - 1 + s) ⊗ a`, and the exponents of the other terms are smaller. -/
+theorem steenrodSq_smul_single_two_pow_mul_sub_one {n s : ℕ} (hs : s < 2 ^ n) (m : ℤ) (a : M) :
+    steenrodSq s • single (2 ^ n * m - 1) a = single (2 ^ n * m - 1 + s) a +
+      ∑ j ∈ range (s / 2), Ring.choose (2 ^ n * m - 1 - (j + 1 : ℕ)) (s - 2 * (j + 1)) •
+        single (2 ^ n * m - 1 + s - (j + 1 : ℕ)) (steenrodSq (j + 1) • a) := by
+  rw [steenrodSq_smul_single, sum_range_succ', add_comm]
+  simp only [Nat.cast_zero, sub_zero, mul_zero, Nat.sub_zero, steenrodSq_zero, one_smul]
+  rw [zsmul_eq_self_of_two_nsmul_eq_zero_of_odd (ModTwoSteenrodAlgebra.two_nsmul_eq_zero _)
+    (TauCeti.Ring.odd_choose_two_pow_mul_sub_one hs m)]
+
+/-- Let `W ⊆ M` be a submodule over the subalgebra generated by the `Sq^i` with `i < 2^n`, and let
+`U ⊆ R₊(M)` contain the elements `Sq^i (x^r ⊗ a)` with `0 < i < 2^(n + 1)` and `a ∈ W`. Then `U`
+contains `x^r ⊗ a` for all `a ∈ W` and all `r` for which `r + 1` is not divisible by `2^(n + 1)`. -/
+theorem single_mem_of_steenrodSq_smul_single_mem {n : ℕ} {W : Submodule (finiteSubalgebra n) M}
+    {U : AddSubgroup (SingerModule M)}
+    (hU : ∀ i < 2 ^ (n + 1), i ≠ 0 → ∀ (r : ℤ), ∀ a ∈ W, steenrodSq i • single r a ∈ U)
+    {r : ℤ} (hr : ¬ 2 ^ (n + 1) ∣ r + 1) {a : M} (ha : a ∈ W) : single r a ∈ U := by
+  obtain ⟨m, s, hs, rfl⟩ : ∃ (m : ℤ) (s : ℕ), s < 2 ^ (n + 1) ∧ r = 2 ^ (n + 1) * m - 1 + s :=
+    ⟨(r + 1) / 2 ^ (n + 1), ((r + 1) % 2 ^ (n + 1)).toNat, by
+      zify; rw [Int.toNat_of_nonneg (Int.emod_nonneg _ (by positivity))]
+      exact Int.emod_lt_of_pos _ (by positivity), by
+      rw [Int.toNat_of_nonneg (Int.emod_nonneg _ (by positivity))]
+      linarith [Int.mul_ediv_add_emod (r + 1) (2 ^ (n + 1))]⟩
+  have hs₀ : s ≠ 0 := by rintro rfl; simp at hr
+  clear hr
+  induction s using Nat.strong_induction_on generalizing a with
+  | _ s ih =>
+    have h := hU s hs hs₀ (2 ^ (n + 1) * m - 1) a ha
+    rw [steenrodSq_smul_single_two_pow_mul_sub_one hs] at h
+    refine (add_mem_cancel_right (sum_mem fun j hj ↦ zsmul_mem ?_ _)).1 h
     rw [mem_range] at hj
-    obtain ⟨k, l, hl, hjk⟩ := Nat.exists_eq_two_pow_mul_odd (n := j + 1) (by lia)
-    obtain ⟨l, rfl⟩ := hl
-    have hkn : k < n := (Nat.pow_lt_pow_iff_right Nat.one_lt_two).1 <|
-      (Nat.le_mul_of_pos_right _ (by lia)).trans_lt (hjk ▸ by lia : 2 ^ k * (2 * l + 1) < 2 ^ n)
-    obtain ⟨t, rfl⟩ := Nat.exists_eq_add_of_lt hkn
-    refine ih k hkn (2 ^ t * (2 * m + 1) - l - 1) _ ?_ _
-    have hj' : ((j + 1 : ℕ) : ℤ) = 2 ^ k * (2 * l + 1) := by exact_mod_cast hjk
-    rw [hj', show r - 2 ^ (k + t + 1) + ((2 ^ (k + t + 1) : ℕ) : ℤ) - 2 ^ k * (2 * l + 1) + 1 =
-      r + 1 - 2 ^ k * (2 * l + 1) by push_cast; ring, hr]
+    have := ih (s - (j + 1)) (by lia)
+      (W.smul_mem ⟨_, steenrodSq_mem_finiteSubalgebra (i := j + 1) (by lia)⟩ ha) (by lia) (by lia)
+    rwa [Nat.cast_sub (by lia), ← add_sub_assoc] at this
+
+/-- Let `W ⊆ M` be a submodule over the subalgebra generated by the `Sq^i` with `i < 2^n`, and let
+`U ⊆ R₊(M)` contain the elements `Sq^i (x^r ⊗ a)` with `0 < i < 2^(n + 1)` and `a ∈ W`. Then `U`
+contains `x^r ⊗ Sq^i a` for all `a ∈ W`, all `i` with `0 < i < 2^n` and all `r` for which `r + 1` is
+divisible by `2^(n + 1)`. -/
+theorem single_steenrodSq_smul_mem_of_steenrodSq_smul_single_mem {n : ℕ}
+    {W : Submodule (finiteSubalgebra n) M} {U : AddSubgroup (SingerModule M)}
+    (hU : ∀ i < 2 ^ (n + 1), i ≠ 0 → ∀ (r : ℤ), ∀ a ∈ W, steenrodSq i • single r a ∈ U)
+    {r : ℤ} (hr : 2 ^ (n + 1) ∣ r + 1) {i : ℕ} (hi : i < 2 ^ n) (hi₀ : i ≠ 0) {a : M}
+    (ha : a ∈ W) : single r (steenrodSq i • a) ∈ U := by
+  have h := hU (2 * i) (by lia) (by lia) (r - i) a ha
+  rw [steenrodSq_smul_single, Nat.mul_div_cancel_left i two_pos, sum_range_succ, Nat.sub_self,
+    Ring.choose_zero_right, one_smul, show r - i + (2 * i : ℕ) - i = r by push_cast; ring] at h
+  refine (add_mem_cancel_left (sum_mem fun j hj ↦ zsmul_mem ?_ _)).1 h
+  rw [mem_range] at hj
+  refine single_mem_of_steenrodSq_smul_single_mem hU (fun h' ↦ ?_)
+    (W.smul_mem ⟨_, steenrodSq_mem_finiteSubalgebra (by lia)⟩ ha)
+  -- The exponents of the other terms differ from `r` by less than `2 ^ n`.
+  have h₂ : (2 : ℤ) ^ (n + 1) ∣ i - j := by
+    convert dvd_sub h' hr using 1
+    push_cast
     ring
+  have h₃ := Int.le_of_dvd (by lia) h₂
+  have : (i : ℤ) < 2 ^ n := by exact_mod_cast hi
+  lia
 
 /-- The elements `x^r ⊗ a` with `r ≠ -1` of the Singer construction are decomposable. -/
 theorem single_mem_augmentationIdeal_smul_top {r : ℤ} (hr : r ≠ -1) (a : M) :
     single r a ∈ augmentationIdeal • (⊤ : Submodule ModTwoSteenrodAlgebra (SingerModule M)) := by
-  obtain ⟨n, _, ⟨k, rfl⟩, h⟩ := Int.exists_eq_two_pow_mul_odd (n := r + 1) (by lia)
-  exact single_mem_of_add_one_eq n k r h a
+  refine single_mem_of_steenrodSq_smul_single_mem (n := (r + 1).natAbs) (W := ⊤)
+    (U := (augmentationIdeal •
+      (⊤ : Submodule ModTwoSteenrodAlgebra (SingerModule M))).toAddSubgroup)
+    (fun i _ hi r a _ ↦ Submodule.smul_mem_smul (steenrodSq_mem_augmentationIdeal hi)
+      trivial) (fun h ↦ ?_) Submodule.mem_top
+  have h₁ : 2 ^ ((r + 1).natAbs + 1) ≤ (r + 1).natAbs :=
+    Nat.le_of_dvd (by lia) (Int.natCast_dvd.1 (by exact_mod_cast h))
+  have h₂ := (r + 1).natAbs.lt_two_pow_self
+  rw [pow_succ] at h₁
+  lia
 
 /-- The elements `x⁻¹ ⊗ Sq^i a` with `i > 0` of the Singer construction are decomposable. -/
 private theorem single_neg_one_steenrodSq_smul_mem {i : ℕ} (hi : i ≠ 0) (a : M) :
     single (-1) (steenrodSq i • a) ∈
-      augmentationIdeal • (⊤ : Submodule ModTwoSteenrodAlgebra (SingerModule M)) := by
-  have hsq : steenrodSq (2 * i) • single (-1 - i : ℤ) a ∈
       augmentationIdeal • (⊤ : Submodule ModTwoSteenrodAlgebra (SingerModule M)) :=
-    Submodule.smul_mem_smul (steenrodSq_mem_augmentationIdeal (by lia)) trivial
-  rw [steenrodSq_smul_single, Nat.mul_div_cancel_left i two_pos, sum_range_succ, Nat.sub_self,
-    Ring.choose_zero_right, one_smul,
-    show (-1 - i + (2 * i : ℕ) - i : ℤ) = -1 by push_cast; ring] at hsq
-  refine (add_mem_cancel_left (sum_mem fun j hj ↦ zsmul_mem ?_ _)).1 hsq
-  rw [mem_range] at hj
-  exact single_mem_augmentationIdeal_smul_top (by push_cast; lia) _
+  single_steenrodSq_smul_mem_of_steenrodSq_smul_single_mem (n := i) (W := ⊤)
+    (U := (augmentationIdeal •
+      (⊤ : Submodule ModTwoSteenrodAlgebra (SingerModule M))).toAddSubgroup)
+    (fun i _ hi r a _ ↦ Submodule.smul_mem_smul (steenrodSq_mem_augmentationIdeal hi)
+      trivial) (by simp) i.lt_two_pow_self hi Submodule.mem_top
 
 /-- An element `v` of the Singer construction is decomposable if and only if `ε v` is. -/
 @[simp]
@@ -186,13 +227,10 @@ theorem augmentationIdeal_smul_ker_augmentation :
   have hp : Function.Surjective p := Finsupp.linearCombination_id_surjective _ M
   refine LinearMap.smul_ker_eq_of_map_ker_eq (q := map p) augmentation_surjective
     (fun w hw ↦ augmentation_mem_augmentationIdeal_smul_top_iff.1
-      (by simp [LinearMap.mem_ker.1 hw])) (le_antisymm ?_ fun v hv ↦ ?_)
-  · rintro _ ⟨w, hw, rfl⟩
-    rw [LinearMap.mem_ker, augmentation_map, LinearMap.mem_ker.1 hw, map_zero]
-  -- Lift `v` to an element `u`, and correct `u` to an element of the kernel.
-  obtain ⟨u, rfl⟩ := map_surjective hp v
-  rw [LinearMap.mem_ker, augmentation_map] at hv
-  exact ⟨u - single (-1) (augmentation u), by simp, by simp [hv]⟩
+      (by simp [LinearMap.mem_ker.1 hw]))
+    (le_antisymm ?_ fun v hv ↦ exists_mem_ker_augmentation_map_eq hp hv)
+  rintro _ ⟨w, hw, rfl⟩
+  rw [LinearMap.mem_ker, augmentation_map, LinearMap.mem_ker.1 hw, map_zero]
 
 /-! ### Maps to modules which are bounded below -/
 
