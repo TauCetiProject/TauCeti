@@ -29,6 +29,9 @@ trace, then `‖A‖` is at least a multiple of `‖L‖²`.
 * `ContinuousLinearMap.IsPositive.det_mul_norm_sq_le_of_continuousLinearEquiv`:
   `det A * ‖L‖² ≤ (det L)² * (‖A‖ * (∑ i, ⟪A (L⁻¹ eᵢ), L⁻¹ eᵢ⟫) ^ (n - 1))` for an orthonormal
   basis `e`.
+* `ContinuousLinearMap.IsPositive.mul_norm_sq_le_of_sum_inner_le`: the resulting lower bound for
+  `‖A‖` by a multiple of `‖L‖²`, from bounds on `det A`, on `det L` and on the trace in the
+  coordinates `L`.
 
 ## References
 
@@ -118,12 +121,41 @@ theorem ContinuousLinearMap.IsPositive.det_mul_norm_sq_le_of_continuousLinearEqu
       _ = R * ‖x‖ ^ 2 := by ring
   rcases hAdet.eq_or_lt with h0 | h0
   · rwa [← h0, zero_mul]
-  have hnorm : ‖(L : E →L[ℝ] E)‖ ≤ Real.sqrt (R / A.det) :=
-    ContinuousLinearMap.opNorm_le_bound _ (Real.sqrt_nonneg _) fun x => by
-      rw [ContinuousLinearEquiv.coe_coe, ← Real.sqrt_sq (norm_nonneg x),
-        ← Real.sqrt_mul (by positivity)]
-      refine Real.le_sqrt_of_sq_le ?_
-      rw [div_mul_eq_mul_div, le_div_iff₀ h0, mul_comm]
-      exact hpoint x
-  calc A.det * ‖(L : E →L[ℝ] E)‖ ^ 2 ≤ A.det * (Real.sqrt (R / A.det)) ^ 2 := by gcongr
-    _ = R := by rw [Real.sq_sqrt (by positivity), mul_div_cancel₀ _ h0.ne']
+  refine (le_div_iff₀' h0).1 ((Real.le_sqrt (norm_nonneg _) (by positivity)).1 ?_)
+  refine ContinuousLinearMap.opNorm_le_bound _ (Real.sqrt_nonneg _) fun x => ?_
+  refine (sq_le_sq₀ (norm_nonneg _) (by positivity)).1 ?_
+  rw [mul_pow, Real.sq_sqrt (by positivity), div_mul_eq_mul_div, le_div_iff₀' h0]
+  exact hpoint x
+
+/-- **A positive operator with large determinant and small trace in other coordinates is large.**
+Let `A` be a positive operator on a real inner product space of finite dimension `n` with
+`lam ≤ det A`, where `0 < lam`, let `L` be an invertible linear map and `b` an orthonormal basis. If
+`(det L)² * H ^ n ≤ Q * lam` with `0 < H`, and the trace `∑ i, ⟪A (L⁻¹ bᵢ), L⁻¹ bᵢ⟫` of `A` in the
+coordinates `L` is at most `Z * H`, then `H * ‖L‖² ≤ Q * Z ^ (n - 1) * ‖A‖`. -/
+theorem ContinuousLinearMap.IsPositive.mul_norm_sq_le_of_sum_inner_le {E ι : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [Fintype ι]
+    {A : E →L[ℝ] E} (hA : A.IsPositive) (L : E ≃L[ℝ] E) (b : OrthonormalBasis ι ℝ E)
+    {lam Q H Z : ℝ} (hlam : 0 < lam) (hH : 0 < H) (hdet : lam ≤ A.det)
+    (hL : (L : E →L[ℝ] E).det ^ 2 * H ^ finrank ℝ E ≤ Q * lam)
+    (hsum : ∑ i, ⟪A (L.symm (b i)), L.symm (b i)⟫_ℝ ≤ Z * H) :
+    H * ‖(L : E →L[ℝ] E)‖ ^ 2 ≤ Q * Z ^ (finrank ℝ E - 1) * ‖A‖ := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · have h0 (B : E →L[ℝ] E) : ‖B‖ = 0 := by rw [Subsingleton.elim B 0, norm_zero]
+    simp [h0]
+  set n := finrank ℝ E
+  have hHn : H ^ n = H * H ^ (n - 1) := by
+    rw [← pow_succ', Nat.sub_add_cancel finrank_pos]
+  set N := ‖(L : E →L[ℝ] E)‖
+  have hsum0 : 0 ≤ ∑ i, ⟪A (L.symm (b i)), L.symm (b i)⟫_ℝ :=
+    Finset.sum_nonneg fun i _ => hA.inner_nonneg_left _
+  have hP : 0 ≤ ‖A‖ * (Z * H) ^ (n - 1) :=
+    mul_nonneg (norm_nonneg _) (pow_nonneg (hsum0.trans hsum) _)
+  refine le_of_mul_le_mul_left (a := lam * H ^ (n - 1)) ?_ (by positivity)
+  calc lam * H ^ (n - 1) * (H * N ^ 2) = lam * N ^ 2 * H ^ n := by rw [hHn]; ring
+    _ ≤ A.det * N ^ 2 * H ^ n := by gcongr
+    _ ≤ (L : E →L[ℝ] E).det ^ 2 * (‖A‖ * (Z * H) ^ (n - 1)) * H ^ n := by
+        gcongr ?_ * H ^ n
+        exact (hA.det_mul_norm_sq_le_of_continuousLinearEquiv L b).trans (by gcongr)
+    _ = (L : E →L[ℝ] E).det ^ 2 * H ^ n * (‖A‖ * (Z * H) ^ (n - 1)) := by ring
+    _ ≤ Q * lam * (‖A‖ * (Z * H) ^ (n - 1)) := by gcongr
+    _ = _ := by rw [mul_pow]; ring

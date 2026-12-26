@@ -12,10 +12,10 @@ public import TauCeti.Analysis.Convex.Section.Basic
 # Dilating sections of convex functions
 
 Write `S(x, h)` for the section of a convex function at `x` with a fixed slope and height `h`.
-Convexity alone gives `S(x, h) ⊆ x + (h / k) (S(x, k) - x)` in one direction only: contracting a
-section contracts the height at least as fast. This file records what follows from a quantitative
-converse, that the dilation by a factor `1 + t > 1` maps `S(x, k / 2)` into `S(x, k)`. Such a
-statement holds for solutions of the Monge–Ampère equation, by the localization theorem.
+For `0 < h ≤ k` and `x ∈ Ω`, convexity alone gives `x + (h / k) (S(x, k) - x) ⊆ S(x, h)`:
+contracting a section contracts the height at least as fast. This file records what follows from a
+quantitative converse, that the dilation by a factor `1 + t > 1` maps `S(x, k / 2)` into `S(x, k)`.
+Such a statement holds for solutions of the Monge–Ampère equation, by the localization theorem.
 
 * Iterating the hypothesis, the dilation by `(1 + t) ^ j` maps `S(x, H / 2 ^ j)` into `S(x, H)`,
   so sections shrink to their centre at a geometric rate.
@@ -25,7 +25,7 @@ statement holds for solutions of the Monge–Ampère equation, by the localizati
 ## Main statements
 
 * `TauCeti.add_pow_smul_sub_mem_convexSection`: the iterated dilation;
-* `TauCeti.convexSection_subset_convexSection_of_add_smul_sub_mem`: nesting of sections with
+* `ConvexOn.convexSection_subset_convexSection_of_add_smul_sub_mem`: nesting of sections with
   different centres;
 * `TauCeti.eventually_convexSection_subset_ball`: sections shrink to their centre.
 -/
@@ -58,7 +58,7 @@ theorem add_pow_smul_sub_mem_convexSection {H t : 𝕜} (hH : 0 ≤ H)
 `y ∈ S(x, r)`, `0 ≤ r`. If the dilation with centre `y` and factor `a ≥ 1` maps the section at `y`
 with slope `m` and height `k` into `S(x, K)`, then that section lies in `S(x, s)` for every
 `s ≥ r + K / a`. The slopes need not be supporting. -/
-theorem convexSection_subset_convexSection_of_add_smul_sub_mem (hu : ConvexOn 𝕜 Ω u)
+theorem _root_.ConvexOn.convexSection_subset_convexSection_of_add_smul_sub_mem (hu : ConvexOn 𝕜 Ω u)
     {r a k K s : 𝕜} (hy : y ∈ convexSection Ω u x ℓ r) (hr : 0 ≤ r) (ha : 1 ≤ a)
     (h : ∀ z ∈ convexSection Ω u y m k, y + a • (z - y) ∈ convexSection Ω u x ℓ K)
     (hs : r + K / a ≤ s) : convexSection Ω u y m k ⊆ convexSection Ω u x ℓ s := by

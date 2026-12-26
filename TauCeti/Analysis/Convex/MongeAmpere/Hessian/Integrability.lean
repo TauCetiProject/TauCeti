@@ -19,6 +19,7 @@ import TauCeti.Analysis.Convex.MongeAmpere.Hessian.WeakDeriv
 import TauCeti.Analysis.Convex.Section.Dilation
 import TauCeti.Analysis.Convex.Section.Stopping
 import TauCeti.MeasureTheory.Integral.SelfImprovement
+import TauCeti.MeasureTheory.Measure.Tail
 
 /-!
 # The interior `W^{2,1+ε}` estimate on sections
@@ -27,25 +28,29 @@ Let `u` be convex on an open set `Ω` with `λ μ ≤ MA_u ≤ Λ μ`. This file
 of De Philippis, Figalli and Savin on a section `S(x, h)`: for some `ε > 0` the average of
 `‖D(∇ u)‖ ^ (1 + ε)` over `S(x, h)` is at most a constant times `(h ‖T.linear‖²) ^ (1 + ε)`, where
 `T` is an affine map that expands `S(x, h)` over the unit ball. The number `h ‖T.linear‖²` is the
-size of the second derivatives that the shape of the section predicts; if the section is comparable
-with a ball of radius `ρ`, it is comparable with `h / ρ ^ 2`. Both `ε` and the constant depend only
-on the space, the Haar measure and an upper bound for `Λ / λ`.
+size of the second derivatives that the shape of the section predicts. For example, if `S(x, h)` is
+comparable with a ball of radius `ρ` and `T` is chosen to map it onto a set lying between two balls
+of fixed radii, then `‖T.linear‖` is comparable with `1 / ρ`, so that `h ‖T.linear‖²` is comparable
+with `h / ρ ^ 2`; for a general `T` as above it can be much larger. Both `ε` and the constant
+depend only on the space, the Haar measure and an upper bound for `Λ / λ`.
 
 The integral of `‖D(∇ u)‖` itself over `S(x, 2h)` is bounded by the estimate
-`TauCeti.exists_forall_lintegral_enorm_hessian_le_and_totalVariationOn_le`. The gain of the power
-`ε` comes from a level-set estimate and the self-improvement lemma
+`MeasureTheory.Measure.exists_forall_lintegral_enorm_hessian_le_and_totalVariationOn_le`. The gain
+of the power `ε` comes from a level-set estimate and the self-improvement lemma
 `TauCeti.exists_lintegral_rpow_le_of_setLIntegral_lt_le_mul_measure_lt`. To prove the level-set
 estimate, the set `{‖D(∇ u)‖ > M}` is covered by sections `S(y, k)` on which the second derivatives
 have size comparable with `M`; they are found by a stopping argument in the height
-(`TauCeti.exists_stopping_height`). Engulfing compares sections at `x` and at `y`, which gives the
+(`ConvexOn.exists_stopping_height`). Engulfing compares sections at `x` and at `y`, which gives the
 threshold for `M`, and small sections at `y` shrink geometrically, which keeps the covering inside a
 slightly larger section at `x`. The local estimates are added up by
-`TauCeti.exists_forall_measure_le_mul_of_forall_convexSection`.
+`MeasureTheory.Measure.exists_forall_measure_le_mul_of_forall_convexSection`.
 
 ## Main statements
 
-* `TauCeti.exists_forall_setLIntegral_hessian_lt_le`: the level-set estimate for the Hessian;
-* `TauCeti.exists_forall_lintegral_hessian_rpow_le`: the `W^{2,1+ε}` estimate on sections.
+* `MeasureTheory.Measure.exists_forall_setLIntegral_hessian_lt_le`: the level-set estimate for the
+  Hessian;
+* `MeasureTheory.Measure.exists_forall_lintegral_hessian_rpow_le`: the `W^{2,1+ε}` estimate on
+  sections.
 
 ## References
 
@@ -85,11 +90,9 @@ private theorem exists_forall_convexSection_subset_and_subset (κ : ℝ≥0) :
     hℓ hm hSx hSy hlam hκ hlo hhi hy => ?_⟩
   set θ : ℝ := 1 + C * κ
   have hθ : 1 + C * Lam / lam ≤ θ := by
-    have hκ' : (Lam : ℝ) ≤ κ * lam := by exact_mod_cast hκ
-    have : C * Lam / lam ≤ C * (κ : ℝ) := by
-      rw [div_le_iff₀ (by exact_mod_cast hlam), mul_assoc]
-      gcongr
-    linarith
+    simp only [θ, mul_div_assoc]
+    gcongr
+    exact_mod_cast (div_le_iff₀ hlam).2 hκ
   have h4 : 2 * (2 * h) = 4 * h := by ring
   have h5 : 2 * (2 * θ * h) = 4 * θ * h := by ring
   have h1 : convexSection Ω u x ℓ (2 * h) ⊆ convexSection Ω u y m (2 * θ * h) :=
@@ -118,7 +121,7 @@ private theorem exists_forall_convexSection_center (κ : ℝ≥0) :
       (∀ η > 0, ∀ᶠ k in 𝓝[>] 0, convexSection Ω u y m k ⊆ ball y η) ∧
       ∀ k, 0 < k → k ≤ H → ∃ T : E ≃ᵃ[ℝ] E, ball 0 r ⊆ T '' convexSection Ω u y m k ∧
         T '' convexSection Ω u y m k ⊆ ball 0 1 := by
-  obtain ⟨t, ht, -, hchord⟩ := exists_forall_add_smul_sub_mem_convexSection_two_mul μ (E := E) κ
+  obtain ⟨t, ht, -, hchord⟩ := μ.exists_forall_add_smul_sub_mem_convexSection_two_mul κ
   obtain ⟨r, hr, hT⟩ := exists_affineEquiv_ball_subset_image_subset_ball E
   refine ⟨t, r, ht, hr, fun Ω _ u y m H lam Lam hH hΩ hu hy hm hSy hlam hκ hlo hhi => ?_⟩
   have hyk (k : ℝ) (hk : k ≤ H) := isBounded_convexSection_and_closure_subset_of_le hk hSy
@@ -137,8 +140,7 @@ private theorem exists_forall_convexSection_center (κ : ℝ≥0) :
   · exact nhdsWithin_le_nhds (eventually_convexSection_subset_ball_of_mongeAmpereMeasure_bounds hΩ
       hu hy hm hH hSy.1 hSy.2 hlam hlo hhi hη)
   · refine hT _ (convex_convexSection hu) (hyk k hkH).1 ?_
-    rw [(isOpen_convexSection hΩ (hu.continuousOn hΩ)
-      m.continuous_of_finiteDimensional).interior_eq]
+    rw [(hu.isOpen_convexSection hΩ).interior_eq]
     exact ⟨y, hmem k hk⟩
 
 /-- **The stopping section at a point.** At a point `y` of `S(x, ρ h)` where `u` has a second order
@@ -192,13 +194,13 @@ private theorem exists_forall_stopping_section (κ : ℝ≥0) :
     refine le_trans (le_of_eq ?_) (mul_le_mul_of_nonneg_left hM hc.le)
     rw [Real.div_rpow (by positivity) hd.le, Real.rpow_neg hd.le]
     field_simp
-  obtain ⟨j, T, hj, hrT, hT1, hlow, hupp⟩ := exists_stopping_height hu hyΩ hh hr hθ ht hγ htγ hd hd1
-    hθ2 hnorm' (exists_lt_mul_norm_sq_of_isLittleO hu hh hr hA hexp hshrink ht hdeep hnorm' hM0 hMA)
+  obtain ⟨j, T, hj, hrT, hT1, hlow, hupp⟩ := hu.exists_stopping_height hyΩ hh hr hθ ht hγ htγ hd hd1
+    hθ2 hnorm' (hu.exists_lt_mul_norm_sq_of_isLittleO hh hr hA hexp hshrink ht hdeep hnorm' hM0 hMA)
     ((convexSection_mono_height (by linarith)).trans hxy) hT₀ hM'
   rw [mul_div_assoc] at hrT hT1
   refine ⟨j, T, ?_, hrT, hT1, hlow, hupp⟩
   -- The dilation by `(1 + t) ^ j` maps the section into a multiple of the original one.
-  refine convexSection_subset_convexSection_of_add_smul_sub_mem hu hy (by positivity)
+  refine hu.convexSection_subset_convexSection_of_add_smul_sub_mem hy (by positivity)
     (one_le_pow₀ h1t.le (n := j)) (K := 2 * θ ^ 2 * h) (fun z hz => hyx ?_) ?_
   · rw [← mul_div_assoc] at hz
     exact convexSection_mono_height (by nlinarith) (add_pow_smul_sub_mem_convexSection
@@ -207,29 +209,6 @@ private theorem exists_forall_stopping_section (κ : ℝ≥0) :
       rw [div_le_iff₀ (by positivity)]
       nlinarith
     linarith
-
-omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E]
-  [μ.IsAddHaarMeasure] in
-/-- If the size `a` of the second derivatives on a section is comparable with `M`, then bounds in
-terms of `a` are bounds in terms of `M`. -/
-private theorem mul_measure_inter_le {F : Type*} [NormedAddCommGroup F] {S : Set E} {f : E → F}
-    {a R : ℝ} {B c c' M : ℝ≥0} (hc' : 0 < c') (hR : 0 ≤ R) (hlow : c * M < a)
-    (hupp : a ≤ R * (c * M)) :
-    B * ENNReal.ofReal a * μ (S ∩ {z | c' * a ≤ ‖f z‖}) ≤ (B * (R.toNNReal * c) : ℝ≥0) * M *
-      μ (S ∩ {z | ((c' * c : ℝ≥0) * M : ℝ≥0∞) < ‖f z‖ₑ}) := by
-  gcongr ?_ * μ (_ ∩ ?_)
-  · rw [ENNReal.coe_mul, ENNReal.coe_mul, mul_assoc, mul_assoc]
-    refine mul_le_mul_right ((ENNReal.ofReal_le_ofReal hupp).trans_eq ?_) _
-    rw [ENNReal.ofReal_mul hR, ENNReal.ofReal_mul c.coe_nonneg, ENNReal.ofReal_coe_nnreal,
-      ENNReal.ofReal_coe_nnreal]
-    rfl
-  · intro z hz
-    have h2 : ((c' * c : ℝ≥0) : ℝ) * M < ‖f z‖ := by
-      rw [NNReal.coe_mul, mul_assoc]
-      exact (mul_lt_mul_of_pos_left hlow (NNReal.coe_pos.2 hc')).trans_le hz
-    rw [mem_ofPred_eq, ← ofReal_norm, ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_coe_nnreal,
-      ← ENNReal.ofReal_mul (NNReal.coe_nonneg _)]
-    exact (ENNReal.ofReal_lt_ofReal_iff ((by positivity : (0 : ℝ) ≤ _).trans_lt h2)).2 h2
 
 /-- At almost every point of `S(x, ρh)` where the Hessian is larger than `M` there is a section that
 satisfies the hypothesis of the covering argument. -/
@@ -252,7 +231,7 @@ private theorem exists_forall_ae_exists_convexSection (κ : ℝ≥0) {q : ℝ≥
           ∫⁻ z in convexSection Ω u y m k, ‖fderiv ℝ (∇ u) z‖ₑ ∂μ ≤ B * M *
             μ (convexSection Ω u y m (k / q) ∩ {z | (c * M : ℝ≥0∞) < ‖fderiv ℝ (∇ u) z‖ₑ}) := by
   obtain ⟨Θ, γ, C, c, r, hΘ, hC, hc, hr, hstop⟩ := exists_forall_stopping_section μ (E := E) κ
-  obtain ⟨B, c', hc', hB⟩ := exists_forall_lintegral_enorm_hessian_le_and_totalVariationOn_le μ κ hr
+  obtain ⟨B, c', hc', hB⟩ := μ.exists_forall_lintegral_enorm_hessian_le_and_totalVariationOn_le κ hr
     (K := 2 * q) (le_mul_of_one_le_right zero_le hq)
   lift C to ℝ≥0 using hC
   lift c to ℝ≥0 using hc.le
@@ -260,13 +239,11 @@ private theorem exists_forall_ae_exists_convexSection (κ : ℝ≥0) {q : ℝ≥
   rw [NNReal.coe_pos] at hc hc'
   refine ⟨Θ, γ, C, B * ((8 / r ^ 2).toNNReal * c), c' * c, hΘ, mul_pos hc' hc, fun Ω _ u x ℓ h lam
     Lam T hh hΩ hu hx hℓ hloc hlam hκ hlo hhi hT ρ s M hρ hρs hs hM0 hM => ?_⟩
-  have hopen (y : E) (m : E →ₗ[ℝ] ℝ) (a : ℝ) : IsOpen (convexSection Ω u y m a) :=
-    isOpen_convexSection hΩ (hu.continuousOn hΩ) m.continuous_of_finiteDimensional
-  have hd := differentiableOn_of_forall_isBounded_convexSection hΩ hu (hopen x ℓ (4 * h))
+  have hd := differentiableOn_of_forall_isBounded_convexSection hΩ hu (hu.isOpen_convexSection hΩ)
     convexSection_subset (by positivity : 0 < Θ * h) hloc hlam hlo hhi
   have hSx := isBounded_convexSection_and_closure_subset_of_le (h := 4 * h) (by gcongr)
     (hloc x (mem_convexSection_iff.2 ⟨hx, by simpa using hh⟩) ℓ hℓ)
-  filter_upwards [ae_isPositive_fderiv_gradient_and_le_det hΩ hu (hopen x ℓ (4 * h))
+  filter_upwards [ae_isPositive_fderiv_gradient_and_le_det hΩ hu (hu.isOpen_convexSection hΩ)
     convexSection_subset hd hlo] with y hy hyρ hyM
   have hy4 : y ∈ convexSection Ω u x ℓ (4 * h) :=
     convexSection_mono_height (by gcongr; linarith) hyρ
@@ -275,7 +252,8 @@ private theorem exists_forall_ae_exists_convexSection (κ : ℝ≥0) {q : ℝ≥
   have hm : ∀ w ∈ Ω, u y + (m w - m y) ≤ u w := fun w hw => by
     rw [← map_sub]
     exact hu.add_le_of_hasFDerivWithinAt (convexSection_subset hyρ) hw
-      (hd.differentiableAt ((hopen _ _ _).mem_nhds hy4)).hasFDerivAt.hasFDerivWithinAt
+      (hd.differentiableAt
+        ((hu.isOpen_convexSection hΩ).mem_nhds hy4)).hasFDerivAt.hasFDerivWithinAt
   obtain ⟨j, T', hsub, hrT, hT1, hlow, hupp⟩ := hstop Ω u x y ℓ m h lam Lam T (fderiv ℝ (∇ u) y) ρ
     (s - ρ) M hh hΩ hu hx hℓ hm hSx (hloc y hy4 _ hm) hlam hκ hlo hhi hT hA
     (by simpa [m] using hexp) (by linarith) (by linarith) (by linarith) (by linarith) hyρ
@@ -286,13 +264,21 @@ private theorem exists_forall_ae_exists_convexSection (κ : ℝ≥0) {q : ℝ≥
   set k := h / 2 ^ j
   have h2k := isBounded_convexSection_and_closure_subset_of_le (show 2 * k ≤ Θ * h by nlinarith)
     (hloc y hy4 _ hm)
-  have hest := (hB Ω u y m k lam Lam T' ⟨_, hopen y m k⟩ hk hΩ hu (convexSection_subset hyρ) hm
-    h2k.1 h2k.2 hlam hκ hlo hhi (hd.mono (hsub.trans (convexSection_mono_height (by nlinarith))))
+  have hest := (hB Ω u y m k lam Lam T' ⟨_, hu.isOpen_convexSection hΩ⟩ hk hΩ hu
+    (convexSection_subset hyρ) hm h2k.1 h2k.2 hlam hκ hlo hhi (hd.mono (hsub.trans
+      (convexSection_mono_height (by nlinarith))))
     hrT hT1 rfl _ rfl).1
   rw [NNReal.coe_mul, NNReal.coe_ofNat, mul_div_mul_left k (q : ℝ) two_ne_zero] at hest
   have hqk : k / q ≤ 2 * k := (div_le_self hk.le (by exact_mod_cast hq)).trans (by linarith)
-  exact ⟨m, k, hm, hk, hkh, (convexSection_mono_height hqk).trans hsub,
-    hest.trans (mul_measure_inter_le μ hc' (by positivity) hlow hupp)⟩
+  refine ⟨m, k, hm, hk, hkh, (convexSection_mono_height hqk).trans hsub, hest.trans ?_⟩
+  -- The size of the second derivatives on the section is comparable with `M`.
+  have hlev := ofReal_mul_measure_inter_le_norm_le (μ := μ) (s := convexSection Ω u y m (k / q))
+    (f := fderiv ℝ (∇ u)) (NNReal.coe_pos.2 hc') hlow hupp
+  rw [ENNReal.ofReal_mul (by positivity : 0 ≤ 8 / r ^ 2)] at hlev
+  simp only [← NNReal.coe_mul, ENNReal.ofReal_coe_nnreal, ← mul_assoc c'] at hlev
+  rw [mul_assoc]
+  exact (mul_le_mul_right hlev _).trans_eq
+    (by push_cast [ENNReal.ofNNReal_toNNReal]; ring)
 
 /-- **Level-set estimate for the Hessian.** For every `κ` there are constants `Θ ≥ 4`, `γ`, `C`, `B`
 and `c > 0`, depending only on `E`, `μ` and `κ`, with the following property. Let `u` be convex on
@@ -304,7 +290,7 @@ slope, is bounded with closure inside `Ω`. Let the affine equivalence `T` satis
 `C (h ‖T.linear‖²) (s - ρ) ^ (-γ) ≤ M`, then the integral of `‖D(∇ u)‖` over the part of `S(x, ρ h)`
 where it exceeds `M` is at most `B M` times the measure of the part of `S(x, s h)` where `‖D(∇ u)‖`
 exceeds `c M`. -/
-theorem exists_forall_setLIntegral_hessian_lt_le (κ : ℝ≥0) :
+theorem _root_.MeasureTheory.Measure.exists_forall_setLIntegral_hessian_lt_le (κ : ℝ≥0) :
     ∃ (Θ γ : ℝ) (C B c : ℝ≥0), 4 ≤ Θ ∧ 0 < c ∧ ∀ (Ω : Set E) [DecidablePred (· ∈ Ω)]
       (u : E → ℝ) (x : E) (ℓ : E →ₗ[ℝ] ℝ) (h : ℝ) (lam Lam : ℝ≥0) (T : E ≃ᵃ[ℝ] E), 0 < h →
       IsOpen Ω → ConvexOn ℝ Ω u → x ∈ Ω → (∀ w ∈ Ω, u x + (ℓ w - ℓ x) ≤ u w) →
@@ -320,39 +306,33 @@ theorem exists_forall_setLIntegral_hessian_lt_le (κ : ℝ≥0) :
       ∫⁻ z in convexSection Ω u x ℓ (ρ * h) ∩ {z | (M : ℝ≥0∞) < ‖fderiv ℝ (∇ u) z‖ₑ},
           ‖fderiv ℝ (∇ u) z‖ₑ ∂μ ≤ B * M *
         μ (convexSection Ω u x ℓ (s * h) ∩ {z | (c * M : ℝ≥0∞) < ‖fderiv ℝ (∇ u) z‖ₑ}) := by
-  obtain ⟨q, hq, hcover⟩ := exists_forall_measure_le_mul_of_forall_convexSection μ (E := E) κ
+  obtain ⟨q, hq, hcover⟩ := μ.exists_forall_measure_le_mul_of_forall_convexSection κ
   obtain ⟨Θ, γ, C, B, c, hΘ, hc, hpt⟩ := exists_forall_ae_exists_convexSection μ (E := E) κ hq
   refine ⟨Θ, γ, C, B, c, hΘ, hc, fun Ω _ u x ℓ h lam Lam T hh hΩ hu hx hℓ hloc hlam hκ hlo hhi hT
     ρ s M hρ hρs hs hM0 hM => ?_⟩
   have hpt' := hpt Ω u x ℓ h lam Lam T hh hΩ hu hx hℓ hloc hlam hκ hlo hhi hT ρ s M hρ hρs hs hM0 hM
-  have hopen (y : E) (m : E →ₗ[ℝ] ℝ) (a : ℝ) : IsOpen (convexSection Ω u y m a) :=
-    isOpen_convexSection hΩ (hu.continuousOn hΩ) m.continuous_of_finiteDimensional
   have hw : Measurable fun z => ‖fderiv ℝ (∇ u) z‖ₑ := (measurable_fderiv ℝ (∇ u)).eNorm
   set P := convexSection Ω u x ℓ (ρ * h) ∩ {z | (M : ℝ≥0∞) < ‖fderiv ℝ (∇ u) z‖ₑ}
   set N := {z | (c * M : ℝ≥0∞) < ‖fderiv ℝ (∇ u) z‖ₑ}
   set ν := μ.withDensity fun z => ‖fderiv ℝ (∇ u) z‖ₑ
   have hPm : MeasurableSet P :=
-    (hopen _ _ _).measurableSet.inter (measurableSet_lt measurable_const hw)
+    (hu.isOpen_convexSection hΩ).measurableSet.inter (measurableSet_lt measurable_const hw)
   -- The points of `P` without a section as above form a null set `Gᶜ`.
-  set G := {y | y ∈ convexSection Ω u x ℓ (ρ * h) → (M : ℝ≥0∞) < ‖fderiv ℝ (∇ u) y‖ₑ →
-    ∃ (m : E →ₗ[ℝ] ℝ) (k : ℝ), (∀ w ∈ Ω, u y + (m w - m y) ≤ u w) ∧ 0 < k ∧ k ≤ h ∧
-      convexSection Ω u y m (k / q) ⊆ convexSection Ω u x ℓ (s * h) ∧
-      ∫⁻ z in convexSection Ω u y m k, ‖fderiv ℝ (∇ u) z‖ₑ ∂μ ≤
-        B * M * μ (convexSection Ω u y m (k / q) ∩ N)}
+  obtain ⟨G, hG, hGP⟩ := hpt'.exists_mem
   have hPG : ν P ≤ ν (P ∩ G) := measure_mono_ae ((withDensity_absolutelyContinuous μ _).ae_le
-    (hpt'.mono fun y hy hyP => ⟨hyP, hy⟩))
+    (mem_of_superset hG fun y hy hyP => ⟨hyP, hy⟩))
   have hmain : ν (P ∩ G) ≤ B * M * μ.restrict N (convexSection Ω u x ℓ (s * h)) := by
     refine hcover Ω u h lam Lam (P ∩ G) _ ν _ _ hΩ hu convexSection_subset (fun z hz n hn =>
       isBounded_convexSection_and_closure_subset_of_le (by nlinarith) (hloc z
         (convexSection_mono_height (by nlinarith) hz) n hn)) hlam hκ hlo hhi
       (fun y hy => convexSection_mono_height (by gcongr) hy.1.1) fun y hy => ?_
-    obtain ⟨m, k, hm, hk, hkh, hks, hint⟩ := hy.2 hy.1.1 hy.1.2
+    obtain ⟨m, k, hm, hk, hkh, hks, hint⟩ := hGP y hy.2 hy.1.1 hy.1.2
     refine ⟨m, k, hm, hk, hkh, hks, ?_⟩
-    rwa [withDensity_apply _ (hopen _ _ _).measurableSet,
-      Measure.restrict_apply (hopen _ _ _).measurableSet]
+    rwa [withDensity_apply _ (hu.isOpen_convexSection hΩ).measurableSet,
+      Measure.restrict_apply (hu.isOpen_convexSection hΩ).measurableSet]
   rw [← withDensity_apply _ hPm]
   refine hPG.trans (hmain.trans_eq ?_)
-  rw [Measure.restrict_apply (hopen _ _ _).measurableSet]
+  rw [Measure.restrict_apply (hu.isOpen_convexSection hΩ).measurableSet]
 
 /-- The integral of the Hessian over `S(x, 2h)` is at most a multiple of `h ‖T.linear‖² μ(S(x, h))`,
 where `T` maps `S(x, h)` onto a set containing the unit ball. -/
@@ -371,27 +351,25 @@ private theorem exists_forall_lintegral_convexSection_two_mul_le (κ : ℝ≥0) 
         B * ENNReal.ofReal (h * ‖(T.linear.toContinuousLinearEquiv : E →L[ℝ] E)‖ ^ 2) *
           μ (convexSection Ω u x ℓ h) := by
   obtain ⟨r, hr, hnorm⟩ := exists_affineEquiv_ball_subset_image_subset_ball E
-  obtain ⟨B, c, -, hB⟩ := exists_forall_lintegral_enorm_hessian_le_and_totalVariationOn_le μ κ hr
+  obtain ⟨B, c, -, hB⟩ := μ.exists_forall_lintegral_enorm_hessian_le_and_totalVariationOn_le κ hr
     (K := 4) (by norm_num)
   refine ⟨B * 8, fun Ω _ u x ℓ h lam Lam T hh hΩ hu hx hℓ hloc hlam hκ hlo hhi hT => ?_⟩
-  have hopen (a : ℝ) : IsOpen (convexSection Ω u x ℓ a) :=
-    isOpen_convexSection hΩ (hu.continuousOn hΩ) ℓ.continuous_of_finiteDimensional
   have hx4 : x ∈ convexSection Ω u x ℓ (4 * h) :=
     mem_convexSection_iff.2 ⟨hx, by simpa using hh⟩
-  have hd := differentiableOn_of_forall_isBounded_convexSection hΩ hu (hopen (4 * h))
+  have hd := differentiableOn_of_forall_isBounded_convexSection hΩ hu (hu.isOpen_convexSection hΩ)
     convexSection_subset (by positivity) hloc hlam hlo hhi
   have hS := hloc x hx4 ℓ hℓ
   have h4 : 4 * h = 2 * (2 * h) := by ring
   obtain ⟨T', hrT', hT1'⟩ := hnorm _ (convex_convexSection hu) hS.1
-    ((hopen (4 * h)).interior_eq.symm ▸ ⟨x, hx4⟩)
+    ((hu.isOpen_convexSection hΩ).interior_eq.symm ▸ ⟨x, hx4⟩)
   rw [h4] at hS hd hrT' hT1'
-  have hest := (hB Ω u x ℓ (2 * h) lam Lam T' ⟨_, hopen (2 * h)⟩ (by positivity) hΩ hu hx hℓ hS.1
-    hS.2 hlam hκ hlo hhi hd hrT' hT1' rfl _ rfl).1
+  have hest := (hB Ω u x ℓ (2 * h) lam Lam T' ⟨_, hu.isOpen_convexSection hΩ⟩
+    (by positivity) hΩ hu hx hℓ hS.1 hS.2 hlam hκ hlo hhi hd hrT' hT1' rfl _ rfl).1
   set L := (T.linear.toContinuousLinearEquiv : E →L[ℝ] E)
   set L' := (T'.linear.toContinuousLinearEquiv : E →L[ℝ] E)
   have hL : ‖L'‖ ≤ 2 * ‖L‖ := ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun w => by
-    have := AffineEquiv.mul_norm_linear_apply_le_of_forall_add_smul_sub_mem (x := x) one_pos
-      zero_le_one hT hT1' (fun z hz => by
+    have := AffineEquiv.mul_norm_linear_apply_le_of_forall_add_smul_sub_mem (x := x)
+      (T₂ := T'.toAffineMap) one_pos zero_le_one hT hT1' (fun z hz => by
         rw [one_smul, add_sub_cancel]
         exact convexSection_mono_height (by linarith) hz) w
     rw [one_mul, one_mul, mul_one] at this
@@ -419,7 +397,7 @@ of `u` at `x ∈ Ω` and `h > 0`, and suppose that every section of height `Θ h
 equivalence `T` satisfy `B(0, 1) ⊆ T '' S(x, h)`. Then the pointwise derivative `D(∇ u)` of the
 gradient is its weak derivative on `S(x, h)`, and
 `∫_{S(x, h)} ‖D(∇ u)‖ ^ (1 + ε) dμ ≤ K (h ‖T.linear‖²) ^ (1 + ε) μ(S(x, h))`. -/
-theorem exists_forall_lintegral_hessian_rpow_le (κ : ℝ≥0) :
+theorem _root_.MeasureTheory.Measure.exists_forall_lintegral_hessian_rpow_le (κ : ℝ≥0) :
     ∃ (Θ ε : ℝ) (K : ℝ≥0), 4 ≤ Θ ∧ 0 < ε ∧ ∀ (Ω : Set E) [DecidablePred (· ∈ Ω)]
       (u : E → ℝ) (x : E) (ℓ : E →ₗ[ℝ] ℝ) (h : ℝ) (lam Lam : ℝ≥0) (T : E ≃ᵃ[ℝ] E), 0 < h →
       IsOpen Ω → ConvexOn ℝ Ω u → x ∈ Ω → (∀ w ∈ Ω, u x + (ℓ w - ℓ x) ≤ u w) →
@@ -436,7 +414,7 @@ theorem exists_forall_lintegral_hessian_rpow_le (κ : ℝ≥0) :
         ENNReal.ofReal (h * ‖(T.linear.toContinuousLinearEquiv : E →L[ℝ] E)‖ ^ 2) ^ (1 + ε) *
           μ (convexSection Ω u x ℓ h) := by
   obtain ⟨B, hB⟩ := exists_forall_lintegral_convexSection_two_mul_le μ (E := E) κ
-  obtain ⟨Θ, γ, C, A, c, hΘ, hc, hlevel⟩ := exists_forall_setLIntegral_hessian_lt_le μ (E := E) κ
+  obtain ⟨Θ, γ, C, A, c, hΘ, hc, hlevel⟩ := μ.exists_forall_setLIntegral_hessian_lt_le κ
   obtain ⟨ε, hε, K, hK⟩ := exists_lintegral_rpow_le_of_setLIntegral_lt_le_mul_measure_lt
     (A := A) (c := c) ENNReal.coe_ne_top (ENNReal.coe_ne_zero.2 hc.ne') γ
   refine ⟨Θ, ε, K * C ^ ε * B, hΘ, hε, fun Ω _ u x ℓ h lam Lam T hh hΩ hu hx hℓ hloc hlam hκ hlo hhi
@@ -444,8 +422,6 @@ theorem exists_forall_lintegral_hessian_rpow_le (κ : ℝ≥0) :
   refine ⟨fun W hW => hasWeakFDerivOn_gradient_of_mongeAmpereMeasure_bounds hΩ hu
     (hW ▸ convexSection_subset) (by positivity : 0 < Θ * h) (fun z hz => hloc z
       (convexSection_mono_height (by linarith) (hW.subset hz))) hlam hlo hhi, ?_⟩
-  have hopen (a : ℝ) : IsOpen (convexSection Ω u x ℓ a) :=
-    isOpen_convexSection hΩ (hu.continuousOn hΩ) ℓ.continuous_of_finiteDimensional
   have hw : Measurable fun z => ‖fderiv ℝ (∇ u) z‖ₑ := (measurable_fderiv ℝ (∇ u)).eNorm
   have hint := hB Ω u x ℓ h lam Lam T hh hΩ hu hx hℓ (fun z hz n hn =>
     isBounded_convexSection_and_closure_subset_of_le (by gcongr) (hloc z hz n hn)) hlam hκ hlo hhi
@@ -459,16 +435,20 @@ theorem exists_forall_lintegral_hessian_rpow_le (κ : ℝ≥0) :
       have := hρ.2; gcongr))) hw.aemeasurable
     (hint.trans_lt (ENNReal.mul_lt_top (ENNReal.mul_lt_top ENNReal.coe_lt_top ENNReal.ofReal_lt_top)
       hSb.measure_lt_top)).ne ?_
-  · rw [one_mul] at key
+  · have hgap : ENNReal.ofReal ((2 - 1 : ℝ) ^ (-γ)) = 1 := by norm_num
+    have hC : (C * ENNReal.ofReal a₀) ^ ε = (C ^ ε : ℝ≥0) * ENNReal.ofReal a₀ ^ ε := by
+      rw [ENNReal.mul_rpow_of_nonneg _ _ hε.le, ENNReal.coe_rpow_of_nonneg _ hε.le]
+    have ha₀ : ENNReal.ofReal a₀ ^ (1 + ε) = ENNReal.ofReal a₀ * ENNReal.ofReal a₀ ^ ε := by
+      rw [ENNReal.rpow_add_of_nonneg _ _ zero_le_one hε.le, ENNReal.rpow_one]
+    simp only [one_mul, hgap, mul_one, hC] at key
     refine key.trans ((mul_le_mul_right hint _).trans_eq ?_)
-    rw [show (2 : ℝ) - 1 = 1 by norm_num, Real.one_rpow, ENNReal.ofReal_one, mul_one,
-      ENNReal.mul_rpow_of_nonneg _ _ hε.le, ENNReal.rpow_add_of_nonneg _ _ zero_le_one hε.le,
-      ENNReal.rpow_one, ENNReal.coe_mul, ENNReal.coe_mul, ENNReal.coe_rpow_of_nonneg _ hε.le]
+    rw [ha₀]
+    push_cast
     ring
   · intro ρ s hρ hρs hs t ht hat
     have := hlevel Ω u x ℓ h lam Lam T hh hΩ hu hx hℓ hloc hlam hκ hlo hhi hT ρ s t hρ hρs hs ht ?_
     · rwa [Measure.restrict_restrict (measurableSet_lt measurable_const hw), inter_comm,
-        Measure.restrict_apply' (hopen _).measurableSet,
+        Measure.restrict_apply' (hu.isOpen_convexSection hΩ).measurableSet,
         inter_comm _ (convexSection Ω u x ℓ (s * h))]
     · rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul C.coe_nonneg,
         ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_coe_nnreal] at hat

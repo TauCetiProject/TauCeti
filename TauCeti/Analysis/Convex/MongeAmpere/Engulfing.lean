@@ -59,8 +59,8 @@ For the engulfing property apply this to `v = u - u x - ℓ (· - x) - 2h` on `G
 * `TauCeti.exists_add_smul_sub_mem_convexSection` — the same estimate on a section of `u`, with a
   slope that need not be supporting;
 * `TauCeti.exists_convexSection_subset_convexSection` — **the engulfing property** of sections;
-* `TauCeti.exists_forall_add_smul_sub_mem_convexSection_two_mul` — a chord of `S(x, 2h)` that ends
-  in `S(x, h)` extends beyond that end by a fixed proportion of its length;
+* `MeasureTheory.Measure.exists_forall_add_smul_sub_mem_convexSection_two_mul` — a chord of
+  `S(x, 2h)` that ends in `S(x, h)` extends beyond that end by a fixed proportion of its length;
 * `TauCeti.eventually_convexSection_subset_ball_of_mongeAmpereMeasure_bounds` — the sections at a
   point shrink to that point.
 
@@ -327,7 +327,8 @@ an open set `Ω`, with `λ μ ≤ MA_u ≤ Λ μ` on `Ω` for the Monge–Ampèr
 off `Ω`, where `0 < λ` and `Λ ≤ κ λ`. Let `ℓ` be a supporting slope of `u` at `x`, and let the
 section `S(x, 2h)` be bounded with closure inside `Ω`. Then `y + t (y - z) ∈ S(x, 2h)` for all
 `y ∈ S(x, h)` and `z ∈ S(x, 2h)`. -/
-theorem exists_forall_add_smul_sub_mem_convexSection_two_mul (κ : ℝ≥0) :
+theorem _root_.MeasureTheory.Measure.exists_forall_add_smul_sub_mem_convexSection_two_mul
+    (κ : ℝ≥0) :
     ∃ t : ℝ, 0 < t ∧ t ≤ 1 ∧ ∀ (Ω : Set E) [DecidablePred (· ∈ Ω)] (u : E → ℝ) (x : E)
       (ℓ : E →ₗ[ℝ] ℝ) (h : ℝ) (lam Lam : ℝ≥0), IsOpen Ω → ConvexOn ℝ Ω u →
       (∀ y ∈ Ω, u x + (ℓ y - ℓ x) ≤ u y) →
@@ -377,7 +378,7 @@ theorem eventually_convexSection_subset_ball_of_mongeAmpereMeasure_bounds {Ω : 
       (Lam : ℝ≥0∞) • μ.restrict Ω) {η : ℝ} (hη : 0 < η) :
     ∀ᶠ k in 𝓝 0, convexSection Ω u x ℓ k ⊆ Metric.ball x η := by
   obtain ⟨t, ht, -, hchord⟩ :=
-    exists_forall_add_smul_sub_mem_convexSection_two_mul μ (E := E) (Lam / lam)
+    μ.exists_forall_add_smul_sub_mem_convexSection_two_mul (Lam / lam)
   refine eventually_convexSection_subset_ball hH ht hη hSb fun k hk z hz => ?_
   have h := isBounded_convexSection_and_closure_subset_of_le
     (show 2 * (k / 2) ≤ H by linarith) ⟨hSb, hSΩ⟩

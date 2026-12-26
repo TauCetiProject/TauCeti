@@ -10,9 +10,11 @@ public import TauCeti.Analysis.Convex.MongeAmpere.Comparison
 public import TauCeti.Analysis.Convex.Section.Basic
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Convex.AffineNormalization
+import TauCeti.Analysis.Convex.Function.Basic
 import TauCeti.Analysis.Convex.Measure
 import TauCeti.Analysis.Convex.Segment.Basic
 import TauCeti.Analysis.Convex.StrictConvexSpace
+import TauCeti.Analysis.Convex.Subgradient.Image
 import TauCeti.Analysis.Normed.Module.Convex
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.MeasureTheory.Measure.Smul
@@ -79,6 +81,9 @@ bounded.
   upper volume estimates `hⁿ ≤ C μ(S) MA_u(S)` and `λ μ(S)² ≤ C hⁿ` for sections;
 * `MeasureTheory.Measure.isBounded_convexSection_of_smul_restrict_le_mongeAmpereMeasure` — sections
   are bounded where the Monge–Ampère measure has a positive lower bound;
+* `MeasureTheory.Measure.exists_ball_forall_isBounded_convexSection_of_strictConvexOn` — near a
+  point of strict convexity, the sections of a small common height relative to a ball are compactly
+  contained in it, and the Monge–Ampère bounds pass to the restriction of `u` to that ball;
 * `TauCeti.abs_sub_le_on_convexSection_of_smul_le_mongeAmpereMeasure_le_smul` — a quantitative
   comparison on a section with a given zero-boundary reference.
 
@@ -646,3 +651,74 @@ theorem _root_.MeasureTheory.Measure.isBounded_convexSection_of_smul_restrict_le
       by simp [AffineMap.homothety_apply]⟩
 
 end TauCeti
+
+namespace MeasureTheory.Measure
+
+open TauCeti Set Metric
+open scoped ENNReal NNReal Topology
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+
+/-- **Localization near a point of strict convexity.** Let `u` be strictly convex on a neighbourhood
+of a point `x₀` of the open set `X`, and let `λ μ ≤ MA_u` on `X` and `MA_u ≤ Λ μ` on `X`, with
+`0 < λ`, for the Monge–Ampère measure of `u` extended by `⊤` off a set `Ω`. Then there are
+concentric balls `B(x₀, r) ⊆ B(x₀, δ) ⊆ X` and a height `H > 0` such that `u` is convex on
+`B(x₀, δ)`, every section of `u` relative to `B(x₀, δ)` with height `H`, centre in `B(x₀, r)` and a
+supporting slope is bounded with closure inside `B(x₀, δ)`, and the bounds `λ μ ≤ MA ≤ Λ μ` hold on
+`B(x₀, δ)` for the Monge–Ampère measure of `u` extended by `⊤` off `B(x₀, δ)`. -/
+theorem exists_ball_forall_isBounded_convexSection_of_strictConvexOn (μ : Measure E)
+    [μ.IsAddHaarMeasure] {Ω X U : Set E} [DecidablePred (· ∈ Ω)] {u : E → ℝ} {x₀ : E}
+    {lam Lam : ℝ≥0} (hlam : 0 < lam) (hX : IsOpen X) (hx₀ : x₀ ∈ X) (hU : U ∈ 𝓝 x₀)
+    (hUsc : StrictConvexOn ℝ U u)
+    (hlo : (lam : ℝ≥0∞) • μ.restrict X ≤
+      mongeAmpereMeasure μ (fun y ↦ if y ∈ Ω then (u y : EReal) else ⊤))
+    (hhi : (mongeAmpereMeasure μ (fun y ↦ if y ∈ Ω then (u y : EReal) else ⊤)).restrict X ≤
+      (Lam : ℝ≥0∞) • μ) :
+    ∃ δ r H : ℝ, 0 < r ∧ r ≤ δ ∧ 0 < H ∧ ball x₀ δ ⊆ X ∧ ConvexOn ℝ (ball x₀ δ) u ∧
+      (∀ x ∈ ball x₀ r, ∀ n : E →ₗ[ℝ] ℝ, (∀ y ∈ ball x₀ δ, u x + (n y - n x) ≤ u y) →
+        Bornology.IsBounded (convexSection (ball x₀ δ) u x n H) ∧
+          closure (convexSection (ball x₀ δ) u x n H) ⊆ ball x₀ δ) ∧
+      ∀ [DecidablePred (· ∈ ball x₀ δ)],
+        (lam : ℝ≥0∞) • μ.restrict (ball x₀ δ) ≤
+          mongeAmpereMeasure μ (fun y ↦ if y ∈ ball x₀ δ then (u y : EReal) else ⊤) ∧
+        mongeAmpereMeasure μ (fun y ↦ if y ∈ ball x₀ δ then (u y : EReal) else ⊤) ≤
+          (Lam : ℝ≥0∞) • μ.restrict (ball x₀ δ) := by
+  have hlam' : (0 : ℝ≥0∞) < lam := ENNReal.coe_pos.2 hlam
+  obtain ⟨δ, hδ, hδXU⟩ := Metric.mem_nhds_iff.1 (Filter.inter_mem (hX.mem_nhds hx₀) hU)
+  have hδX : ball x₀ δ ⊆ X := hδXU.trans inter_subset_left
+  have hB := hUsc.subset (hδXU.trans inter_subset_right) (convex_ball x₀ δ)
+  have hball : closedBall x₀ (δ / 2) ⊆ ball x₀ δ := closedBall_subset_ball (half_lt_self hδ)
+  obtain ⟨δ₁, hδ₁, H, hH, hsec⟩ := hB.convexOn.exists_forall_mem_ball_of_lt_add_inner isOpen_ball
+    (half_pos hδ) hball fun p hp y hy => by
+      simpa only [innerₗ_apply_apply, real_inner_comm] using
+        hB.add_lt_of_forall_add_le (ℓ := innerₗ E p) (mem_ball_self hδ)
+          (by simpa only [innerₗ_apply_apply, real_inner_comm] using hp)
+          (hball (sphere_subset_closedBall hy)) (ne_of_mem_sphere hy (half_pos hδ).ne')
+  refine ⟨δ, min δ₁ (δ / 2), H, lt_min hδ₁ (half_pos hδ),
+    (min_le_right _ _).trans (half_le_self hδ.le), hH, hδX, hB.convexOn, fun x hx n hn => ?_, ?_⟩
+  · -- The slope `n` is the inner product with a vector `p`.
+    set p := (InnerProductSpace.toDual ℝ E).symm n.toContinuousLinearMap
+    have hp (y z : E) : inner ℝ (y - z) p = n y - n z := by
+      rw [real_inner_comm, InnerProductSpace.toDual_symm_apply, map_sub]
+      rfl
+    have hS : convexSection (ball x₀ δ) u x n H ⊆ ball x₀ (δ / 2) := fun y hy =>
+      hsec x (ball_subset_ball (min_le_left _ _) hx) p (fun z hz => by rw [hp]; exact hn z hz) y
+        (convexSection_subset hy) (by
+          rw [hp, ← map_sub]
+          exact (mem_convexSection_iff.1 hy).2)
+    exact ⟨isBounded_ball.subset hS,
+      (closure_mono hS).trans (closure_ball_subset_closedBall.trans hball)⟩
+  · intro _
+    have hΩMA : mongeAmpereMeasure μ (fun y => if y ∈ ball x₀ δ then (u y : EReal) else ⊤) =
+        (mongeAmpereMeasure μ (fun y => if y ∈ Ω then (u y : EReal) else ⊤)).restrict
+          (ball x₀ δ) :=
+      mongeAmpereMeasure_ite_eq_restrict μ isOpen_ball (convex_ball x₀ δ)
+        (hδX.trans (μ.subset_of_smul_restrict_le_mongeAmpereMeasure_ite hX hlam' hlo))
+        (μ.convexOn_of_mongeAmpereMeasure_ne_zero
+          (μ.mongeAmpereMeasure_ne_zero_of_smul_restrict_le hlam' (hX.measure_pos μ ⟨x₀, hx₀⟩) hlo))
+    constructor <;>
+      rw [hΩMA, ← Measure.restrict_restrict_of_subset hδX, ← Measure.restrict_smul]
+    exacts [Measure.restrict_mono_measure hlo _, Measure.restrict_mono_measure hhi _]
+
+end MeasureTheory.Measure

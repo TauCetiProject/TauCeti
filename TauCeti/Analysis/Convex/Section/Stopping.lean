@@ -33,10 +33,10 @@ the level-set estimate for the Hessian of a solution of the Monge–Ampère equa
 
 ## Main statements
 
-* `TauCeti.eventually_mul_sq_le_mul_norm_sq_of_isLittleO`: the lower bound by `‖A‖` for the affine
-  maps that normalize small sections;
-* `TauCeti.exists_lt_mul_norm_sq_of_isLittleO`: small sections at a point see the Hessian there;
-* `TauCeti.exists_stopping_height`: the stopping height.
+* `ContinuousLinearMap.IsPositive.eventually_mul_sq_le_mul_norm_sq_of_isLittleO`: the lower bound by
+  `‖A‖` for the affine maps that normalize small sections;
+* `ConvexOn.exists_lt_mul_norm_sq_of_isLittleO`: small sections at a point see the Hessian there;
+* `ConvexOn.exists_stopping_height`: the stopping height.
 
 ## References
 
@@ -62,7 +62,8 @@ positive operator, and that the sections `S(y, k)` with slope `ℓ` shrink to `y
 `M < ‖A‖` and `δ > 0`, then for all small heights `k > 0` every affine equivalence `T` such that
 `T '' S(y, k)` contains the ball of radius `δ` about `T y` satisfies
 `M δ² / 16 ≤ k ‖T.linear‖²`. -/
-theorem eventually_mul_sq_le_mul_norm_sq_of_isLittleO {A : E →L[ℝ] E} (hA : A.IsPositive)
+theorem _root_.ContinuousLinearMap.IsPositive.eventually_mul_sq_le_mul_norm_sq_of_isLittleO
+    {A : E →L[ℝ] E} (hA : A.IsPositive)
     (hexp : (fun z => u z - u y - ℓ (z - y) - inner ℝ (A (z - y)) (z - y) / 2)
       =o[𝓝 y] fun z => ‖z - y‖ ^ 2)
     (hshrink : ∀ η > 0, ∀ᶠ k in 𝓝[>] 0, convexSection Ω u y ℓ k ⊆ ball y η)
@@ -121,8 +122,8 @@ private theorem mul_norm_linear_le_of_subset_convexSection (hu : ConvexOn ℝ Ω
     H / K * r * ‖(T₂.linear.toContinuousLinearEquiv : E →L[ℝ] E)‖ ≤
       2 * ‖(T₁.linear.toContinuousLinearEquiv : E →L[ℝ] E)‖ := by
   have hK : 0 < K := hH.trans_le hHK
-  have key (w : E) := AffineEquiv.mul_norm_linear_apply_le_of_forall_add_smul_sub_mem (x := y) hr
-    (div_pos hH hK).le h₁ h₂ (fun z hz => by
+  have key (w : E) := AffineEquiv.mul_norm_linear_apply_le_of_forall_add_smul_sub_mem
+    (T₂ := T₂.toAffineMap) (x := y) hr (div_pos hH hK).le h₁ h₂ (fun z hz => by
       have := smul_sub_add_mem_convexSection hu hy (hS hz) (div_pos hH hK) ((div_le_one hK).2 hHK)
       rwa [div_mul_cancel₀ _ hK.ne', add_comm] at this) w
   have hc : 0 < H / K * r := by positivity
@@ -163,8 +164,8 @@ operator. Suppose that the sections `S(y, k)` with slope `m` shrink to `y` as `k
 `j` let some affine equivalence `T` satisfy `B(0, r) ⊆ T '' S(y, 2 h / 2 ^ j) ⊆ B(0, 1)`, with
 `r > 0` fixed. If `0 < M < ‖A‖`, then for some `j` there is such a `T` with
 `(t r / (1 + t))² / 64 * M < (h / 2 ^ j) ‖T.linear‖²`. -/
-theorem exists_lt_mul_norm_sq_of_isLittleO (hu : ConvexOn ℝ Ω u) (hh : 0 < h) (hr : 0 < r)
-    {A : E →L[ℝ] E} (hA : A.IsPositive)
+theorem _root_.ConvexOn.exists_lt_mul_norm_sq_of_isLittleO (hu : ConvexOn ℝ Ω u) (hh : 0 < h)
+    (hr : 0 < r) {A : E →L[ℝ] E} (hA : A.IsPositive)
     (hexp : (fun z => u z - u y - m (z - y) - inner ℝ (A (z - y)) (z - y) / 2)
       =o[𝓝 y] fun z => ‖z - y‖ ^ 2)
     (hshrink : ∀ η > 0, ∀ᶠ k in 𝓝[>] 0, convexSection Ω u y m k ⊆ ball y η) {t : ℝ} (ht : 0 < t)
@@ -181,11 +182,11 @@ theorem exists_lt_mul_norm_sq_of_isLittleO (hu : ConvexOn ℝ Ω u) (hh : 0 < h)
     tendsto_nhdsWithin_iff.2 ⟨tendsto_const_nhds.div_atTop (tendsto_pow_atTop_atTop_of_one_lt
       one_lt_two), Eventually.of_forall fun j => mem_Ioi.2 (by positivity)⟩
   obtain ⟨j, hj⟩ :=
-    (hlim.eventually (eventually_mul_sq_le_mul_norm_sq_of_isLittleO hA hexp hshrink hM hδ)).exists
+    (hlim.eventually (hA.eventually_mul_sq_le_mul_norm_sq_of_isLittleO hexp hshrink hM hδ)).exists
   obtain ⟨T, hrT, hT1⟩ := hnorm j
   refine ⟨j, T, hrT, hT1, ?_⟩
-  have h1 := hj T (Convex.ball_subset_image_affineEquiv_of_forall_add_smul_sub_mem
-    (convex_convexSection hu) hr ht.le hrT (hdeep _ (by positivity)
+  have h1 := hj T ((convex_convexSection hu).ball_subset_image_affineMap_of_forall_add_smul_sub_mem
+    (T := T.toAffineMap) hr ht.le hrT (hdeep _ (by positivity)
       (div_le_self (by positivity) (one_le_pow₀ one_le_two))))
   rw [mul_div_assoc 2 h, mul_assoc 2] at h1
   nlinarith [mul_pos hM0 (sq_pos_of_pos hδ)]
@@ -196,9 +197,9 @@ equivalence `T` satisfy `B(0, r) ⊆ T '' S(y, 2 h / 2 ^ j) ⊆ B(0, 1)`, and fo
 `B(0, 1) ⊆ T₀ '' S`, and that `4 θ² (N / d) ^ γ h ‖T₀.linear‖² ≤ c M`, where `(1 + t) ^ γ = 2`,
 `N > 1 ≥ d > 0` and `θ ≥ 1`. Then at the first `j` for which such a `T` exists, the number
 `(h / 2 ^ j) ‖T.linear‖²` is comparable with `M`, and `N ≤ d (1 + t) ^ j`. -/
-theorem exists_stopping_height (hu : ConvexOn ℝ Ω u) (hy : y ∈ Ω) (hh : 0 < h) (hr : 0 < r)
-    {θ t γ d N c M : ℝ} (hθ : 1 ≤ θ) (ht : 0 < t) (hγ : 0 ≤ γ) (htγ : (1 + t) ^ γ = 2) (hd : 0 < d)
-    (hd1 : d ≤ 1) (hN : 1 < N)
+theorem _root_.ConvexOn.exists_stopping_height (hu : ConvexOn ℝ Ω u) (hy : y ∈ Ω) (hh : 0 < h)
+    (hr : 0 < r) {θ t γ d N c M : ℝ} (hθ : 1 ≤ θ) (ht : 0 < t) (hγ : 0 ≤ γ) (htγ : (1 + t) ^ γ = 2)
+    (hd : 0 < d) (hd1 : d ≤ 1) (hN : 1 < N)
     (hnorm : ∀ j : ℕ, ∃ T : E ≃ᵃ[ℝ] E, ball 0 r ⊆ T '' convexSection Ω u y m (2 * h / 2 ^ j) ∧
       T '' convexSection Ω u y m (2 * h / 2 ^ j) ⊆ ball 0 1)
     (hex : ∃ (j : ℕ) (T : E ≃ᵃ[ℝ] E), ball 0 r ⊆ T '' convexSection Ω u y m (2 * h / 2 ^ j) ∧

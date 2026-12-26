@@ -12,7 +12,8 @@ public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 public import TauCeti.MeasureTheory.Function.MemLpLoc
 import TauCeti.Analysis.Convex.MongeAmpere.Hessian.Integrability
 import TauCeti.Analysis.Convex.MongeAmpere.Hessian.WeakDeriv
-import TauCeti.Analysis.Convex.MongeAmpere.GradientHolder
+import TauCeti.Analysis.Convex.MongeAmpere.Section
+import TauCeti.Analysis.Convex.MongeAmpere.StrictConvexity
 import TauCeti.Analysis.Convex.AffineNormalization
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
 
@@ -28,10 +29,10 @@ depends only on the space `E`, on the Haar measure `μ` and on an upper bound `�
 avoided.
 
 The quantitative statement is the estimate on sections,
-`TauCeti.exists_forall_lintegral_hessian_rpow_le`; here it is applied near each point to a small
-section. Strict convexity provides the compactly contained sections
-(`Measure.exists_ball_forall_isBounded_convexSection_of_strictConvexOn`), and it holds for global
-solutions, by Caffarelli's theorem.
+`MeasureTheory.Measure.exists_forall_lintegral_hessian_rpow_le`; here it is applied near each point
+to a small section. Strict convexity provides the compactly contained sections
+(`MeasureTheory.Measure.exists_ball_forall_isBounded_convexSection_of_strictConvexOn`), and it holds
+for global solutions, by Caffarelli's theorem.
 
 ## Main statements
 
@@ -84,7 +85,7 @@ theorem exists_hasWeakFDerivOn_and_memLpLoc_of_mongeAmpereMeasure_bounds
       mongeAmpereMeasure μ (fun y => if y ∈ Ω then u y else ⊤) ≤ (Lam : ℝ≥0∞) • μ.restrict Ω →
       HasWeakFDerivOn μ V (∇ u) (fderiv ℝ (∇ u)) ∧
         MemLpLoc (ENNReal.ofReal (1 + ε)) V (fderiv ℝ (∇ u)) μ := by
-  obtain ⟨Θ, ε, K, hΘ, hε, hK⟩ := exists_forall_lintegral_hessian_rpow_le μ (E := E) κ
+  obtain ⟨Θ, ε, K, hΘ, hε, hK⟩ := μ.exists_forall_lintegral_hessian_rpow_le κ
   refine ⟨ε, hε, fun lam Lam hlam hκ Ω _ V u H hΩ hu hVΩ hH hV hlo hhi =>
     ⟨hasWeakFDerivOn_gradient_of_mongeAmpereMeasure_bounds hΩ hu hVΩ hH hV hlam hlo hhi,
       memLpLoc_iff_locally.2 fun x hx => ?_⟩⟩
@@ -98,9 +99,8 @@ theorem exists_hasWeakFDerivOn_and_memLpLoc_of_mongeAmpereMeasure_bounds
   have hΘh : Θ * h = 2 * k := mul_div_cancel₀ _ hΘ0.ne'
   have h4 : convexSection Ω u x m (4 * h) ⊆ V :=
     (convexSection_mono_height (by rw [← hΘh]; gcongr)).trans hkV
-  have hSm : convexSection Ω u x m h ∈ 𝓝 x := (isOpen_convexSection hΩ (hu.continuousOn hΩ)
-    m.continuous_of_finiteDimensional).mem_nhds
-      (mem_convexSection_iff.2 ⟨hVΩ hx, by simpa using hh⟩)
+  have hSm : convexSection Ω u x m h ∈ 𝓝 x := (hu.isOpen_convexSection hΩ).mem_nhds
+    (mem_convexSection_iff.2 ⟨hVΩ hx, by simpa using hh⟩)
   obtain ⟨T, hT⟩ := exists_affineEquiv_ball_subset_image_of_mem_nhds hSm
   have hest := (hK Ω u x m h lam Lam T hh hΩ hu (hVΩ hx) hm (fun z hz n hn =>
     isBounded_convexSection_and_closure_subset_of_le (hΘh.trans_le hkH) (hV z (h4 hz) n hn))

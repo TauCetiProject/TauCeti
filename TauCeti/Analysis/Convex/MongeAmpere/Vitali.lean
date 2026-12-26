@@ -50,9 +50,10 @@ the union of the disjoint subfamily.
 * `TauCeti.exists_countable_pairwiseDisjoint_convexSection` — the Vitali covering lemma for
   sections;
 * `TauCeti.exists_countable_pairwiseDisjoint_convexSection_measure_le` — its measure form;
-* `TauCeti.exists_forall_measure_le_mul_of_forall_convexSection` — if every point `y` of a set `F`
-  is the centre of a section with `V (S(y, k)) ≤ b ν(S(y, k / q))`, then `V F ≤ b ν(O)` for an open
-  set `O` around the smaller sections; no doubling is needed for the measures `V` and `ν`.
+* `MeasureTheory.Measure.exists_forall_measure_le_mul_of_forall_convexSection` — if every
+  point `y` of a set `F` is the centre of a section with `V (S(y, k)) ≤ b ν(S(y, k / q))`, then
+  `V F ≤ b ν(O)` for an open set `O` around the smaller sections; no doubling is needed for the
+  measures `V` and `ν`.
 
 ## References
 
@@ -347,7 +348,8 @@ theorem exists_countable_pairwiseDisjoint_convexSection_measure_le :
 `F ⊆ O`, and suppose that for every `y ∈ F` there are a supporting slope `m` of `u` at `y` and a
 height `0 < k ≤ H` with `S(y, k / q) ⊆ O` and `V (S(y, k)) ≤ b ν(S(y, k / q))`. Then
 `V F ≤ b ν(O)`. -/
-theorem exists_forall_measure_le_mul_of_forall_convexSection (κ : ℝ≥0) :
+theorem _root_.MeasureTheory.Measure.exists_forall_measure_le_mul_of_forall_convexSection
+    (κ : ℝ≥0) :
     ∃ q : ℝ≥0, 1 ≤ q ∧ ∀ (Ω : Set E) [DecidablePred (· ∈ Ω)] (u : E → ℝ) (H : ℝ) (lam Lam : ℝ≥0)
       (F O : Set E) (V ν : Measure E) (b : ℝ≥0∞), IsOpen Ω → ConvexOn ℝ Ω u → O ⊆ Ω →
       (∀ z ∈ O, ∀ n : E →ₗ[ℝ] ℝ, (∀ w ∈ Ω, u z + (n w - n z) ≤ u w) →
@@ -363,25 +365,19 @@ theorem exists_forall_measure_le_mul_of_forall_convexSection (κ : ℝ≥0) :
   obtain ⟨C, hC⟩ := exists_countable_pairwiseDisjoint_convexSection μ (E := E)
   refine ⟨4 * (1 + C * κ) ^ 2, ?_, fun Ω _ u H lam Lam F O V ν b hΩ hu hOΩ hO hlam hκ hlo hhi hFO
     hF => ?_⟩
-  · have h1 : (1 : ℝ≥0) ≤ (1 + C * κ) ^ 2 := one_le_pow₀ (le_add_of_nonneg_right zero_le)
-    calc (1 : ℝ≥0) ≤ 4 * 1 := by norm_num
-      _ ≤ _ := by gcongr
+  · exact one_le_mul (by norm_num) (one_le_pow₀ (le_add_of_nonneg_right zero_le))
   choose! m k hm hk hkH hkO hV using hF
   set θ : ℝ := 1 + C * Lam / lam
   have hθ : 1 ≤ θ := le_add_of_nonneg_right (by positivity)
   have hθκ : θ ≤ 1 + C * κ := by
-    have hκ' : (Lam : ℝ) ≤ κ * lam := by exact_mod_cast hκ
-    have : C * Lam / lam ≤ C * (κ : ℝ) := by
-      rw [div_le_iff₀ (by exact_mod_cast hlam), mul_assoc]
-      gcongr
-    linarith
+    simp only [θ, mul_div_assoc]
+    gcongr
+    exact_mod_cast (div_le_iff₀ hlam).2 hκ
   set q : ℝ := 4 * (1 + C * κ) ^ 2
   have hθq : 4 * θ ^ 2 ≤ q := by simp only [q]; gcongr
   have hq : ((4 * (1 + C * κ) ^ 2 : ℝ≥0) : ℝ) = q := by push_cast; rfl
   simp only [hq] at hkO hV
   have hq0 : 0 < q := lt_of_lt_of_le (by positivity) hθq
-  have hopen (y : E) (a : ℝ) : IsOpen (convexSection Ω u y (m y) a) :=
-    isOpen_convexSection hΩ (hu.continuousOn hΩ) (m y).continuous_of_finiteDimensional
   obtain ⟨s, hsF, hsc, hdisj, hcov⟩ := hC Ω u O H lam Lam F id m (fun y => k y / q) hΩ hu hO hlam
     hlo hhi (fun y hy => hOΩ (hFO hy)) hm hkO (fun y hy => div_pos (hk y hy) hq0) fun y hy => by
       rw [mul_div_assoc', div_le_iff₀ hq0]
@@ -402,7 +398,8 @@ theorem exists_forall_measure_le_mul_of_forall_convexSection (κ : ℝ≥0) :
         tsum_le_tsum fun y => hV y (hsF y.property)
     _ = b * ν (⋃ y ∈ s, convexSection Ω u y (m y) (k y / q)) := by
         rw [ENNReal.tsum_mul_left]
-        exact congrArg (b * ·) (measure_biUnion hsc hdisj fun y _ => (hopen y _).measurableSet).symm
+        exact congrArg (b * ·) (measure_biUnion hsc hdisj fun y _ =>
+          (hu.isOpen_convexSection hΩ).measurableSet).symm
     _ ≤ b * ν O := by
         gcongr
         exact iUnion₂_subset fun y hy => hkO y (hsF hy)

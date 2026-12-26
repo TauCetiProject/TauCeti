@@ -11,12 +11,12 @@ public import TauCeti.Analysis.Convex.Section.Basic
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 import TauCeti.Analysis.BoundedVariation.WeakDerivative
 import TauCeti.Analysis.Convex.AffineNormalization
-import TauCeti.Analysis.Convex.ContinuousFDeriv
 import TauCeti.Analysis.Convex.MongeAmpere.GradientHolder
 import TauCeti.Analysis.Convex.MongeAmpere.Hessian.LowerBound
 import TauCeti.Analysis.Convex.MongeAmpere.Vitali
 import TauCeti.Analysis.Sobolev.WeakDeriv.Coordinates
 import TauCeti.Analysis.Sobolev.WeakDeriv.DifferentiableAt
+import TauCeti.Analysis.Sobolev.WeakDeriv.Lipschitz
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
 
 /-!
@@ -28,12 +28,12 @@ contained sections there is none: the pointwise Hessian `D(∇ u)`, which exists
 by Aleksandrov's theorem, is the weak derivative of `∇ u`.
 
 The reason is the estimate
-`TauCeti.exists_forall_lintegral_enorm_hessian_le_and_totalVariationOn_le`: the total variation of
-`∇ u` on a section `S(y, k)` is controlled by the integral of the pointwise Hessian over the smaller
-section `S(y, k / q)`. By the covering argument
-`TauCeti.exists_forall_measure_le_mul_of_forall_convexSection`, the variation of a null set `N` is
-at most a multiple of the integral of the Hessian over any open set that contains `N`, so it is
-zero.
+`MeasureTheory.Measure.exists_forall_lintegral_enorm_hessian_le_and_totalVariationOn_le`: the total
+variation of `∇ u` on a section `S(y, k)` is controlled by the integral of the pointwise Hessian
+over the smaller section `S(y, k / q)`. By the covering argument
+`MeasureTheory.Measure.exists_forall_measure_le_mul_of_forall_convexSection`, the variation of a
+null set `N` is at most a multiple of the integral of the Hessian over any open set that contains
+`N`, so it is zero.
 
 ## Main statements
 
@@ -103,14 +103,13 @@ private theorem exists_forall_totalVariationOn_le_lintegral (μ : Measure E) [μ
         totalVariationOn μ V (fun z => fderiv ℝ u z e) ≤
           b * ∫⁻ z in convexSection Ω u y m (k / q), ‖fderiv ℝ (∇ u) z‖ₑ ∂μ := by
   obtain ⟨r, hr, hT⟩ := exists_affineEquiv_ball_subset_image_subset_ball E
-  obtain ⟨B, c, hc, hB⟩ := exists_forall_lintegral_enorm_hessian_le_and_totalVariationOn_le μ κ hr
+  obtain ⟨B, c, hc, hB⟩ := μ.exists_forall_lintegral_enorm_hessian_le_and_totalVariationOn_le κ hr
     (K := 2 * q) (le_mul_of_one_le_right zero_le hq)
   refine ⟨B * (c⁻¹).toNNReal, fun Ω _ u y m k lam Lam V hk hΩ hu hy hm hSb hSΩ hlam hκ hlo hhi hd
     hV => ?_⟩
-  have hopen (a : ℝ) : IsOpen (convexSection Ω u y m a) :=
-    isOpen_convexSection hΩ (hu.continuousOn hΩ) m.continuous_of_finiteDimensional
   obtain ⟨T, hrT, hT1⟩ := hT _ (convex_convexSection hu) hSb
-    (((hopen (2 * k)).interior_eq).symm ▸ (convexSection_nonempty_iff hy hm).2 (by linarith))
+    ((hu.isOpen_convexSection hΩ).interior_eq.symm ▸
+      (convexSection_nonempty_iff hy hm).2 (by linarith))
   obtain ⟨h1, h2⟩ := hB Ω u y m k lam Lam T V hk hΩ hu hy hm hSb hSΩ hlam hκ hlo hhi hd hrT hT1 hV
     _ rfl
   have hKq : 2 * k / ((2 * q : ℝ≥0) : ℝ) = k / q := by
@@ -127,14 +126,10 @@ private theorem exists_forall_totalVariationOn_le_lintegral (μ : Measure E) [μ
   -- Chebyshev's inequality on the smaller section.
   have hP : ENNReal.ofReal (c * a) * μ P ≤
       ∫⁻ z in convexSection Ω u y m (k / q), ‖fderiv ℝ (∇ u) z‖ₑ ∂μ := by
-    refine le_trans ?_ (mul_meas_ge_le_lintegral (μ := μ.restrict (convexSection Ω u y m (k / q)))
-      (f := fun z => ‖fderiv ℝ (∇ u) z‖ₑ) (measurable_fderiv ℝ (∇ u)).eNorm
-      (ENNReal.ofReal (c * a)))
-    rw [Measure.restrict_apply' (hopen _).measurableSet, inter_comm]
-    have hsub : {z | c * a ≤ ‖fderiv ℝ (∇ u) z‖} ⊆
-        {z | ENNReal.ofReal (c * a) ≤ ‖fderiv ℝ (∇ u) z‖ₑ} := fun z hz =>
-      (ENNReal.ofReal_le_ofReal hz).trans_eq (ofReal_norm _)
-    exact mul_le_mul_right (measure_mono (inter_subset_inter_right _ hsub)) _
+    rw [← setLIntegral_const]
+    exact (setLIntegral_mono (measurable_fderiv ℝ (∇ u)).eNorm fun z (hz : z ∈ P) =>
+      (ENNReal.ofReal_le_ofReal hz.2).trans_eq (ofReal_norm _)).trans
+        (lintegral_mono_set inter_subset_left)
   refine ⟨hV ▸ (h1.trans_lt hfin.lt_top).ne, fun e he =>
     ⟨((h2 e he).trans_lt hfin.lt_top).ne, (h2 e he).trans ?_⟩⟩
   calc B * ENNReal.ofReal a * μ P
@@ -197,7 +192,7 @@ private theorem exists_forall_map_variationMeasure_le {e : E} (he : ‖e‖ ≤ 
     differentiableOn_of_forall_isBounded_convexSection hΩ hu V.isOpen hVΩ hH hV hlam hlo hhi
   have hκ : Lam ≤ Lam / lam * lam := (div_mul_cancel₀ _ hlam.ne').ge
   obtain ⟨q, hq, hcover⟩ :=
-    exists_forall_measure_le_mul_of_forall_convexSection μ (E := E) (Lam / lam)
+    μ.exists_forall_measure_le_mul_of_forall_convexSection (Lam / lam)
   obtain ⟨b, hb⟩ := exists_forall_totalVariationOn_le_lintegral μ (Lam / lam) hq
   refine ⟨b, fun O F hO hOV hFO => hcover Ω u H lam Lam F O _ _ b hΩ hu (hOV.trans hVΩ)
     (fun z hz => hV z (hOV hz)) hlam hκ hlo hhi hFO fun y hy => ?_⟩
@@ -205,19 +200,17 @@ private theorem exists_forall_map_variationMeasure_le {e : E} (he : ‖e‖ ≤ 
   obtain ⟨hm, k, hk, hkH, hkO⟩ :=
     exists_pos_convexSection_fderiv_subset hΩ hu hVΩ hH hV hlam hlo hhi hO hOV hyO
   set m := (fderiv ℝ u y).toLinearMap
-  have hopen (a : ℝ) : IsOpen (convexSection Ω u y m a) :=
-    isOpen_convexSection hΩ (hu.continuousOn hΩ) m.continuous_of_finiteDimensional
   have h2 := isBounded_convexSection_and_closure_subset_of_le hkH (hV y (hOV hyO) m hm)
   have hsub (a : ℝ) (ha : a ≤ 2 * k) : convexSection Ω u y m a ⊆ O :=
     (convexSection_mono_height ha).trans hkO
   have hqk : k / q ≤ 2 * k := (div_le_self hk.le (by exact_mod_cast hq)).trans (by linarith)
   refine ⟨m, k, hm, hk, by linarith, hsub _ hqk, ?_⟩
-  have hest := ((hb Ω u y m k lam Lam ⟨_, hopen k⟩ hk hΩ hu (hVΩ (hOV hyO)) hm h2.1 h2.2 hlam hκ hlo
-    hhi (hd.mono (hkO.trans hOV)) rfl).2 e he).2
+  have hest := ((hb Ω u y m k lam Lam ⟨_, hu.isOpen_convexSection hΩ⟩ hk hΩ hu (hVΩ (hOV hyO))
+    hm h2.1 h2.2 hlam hκ hlo hhi (hd.mono (hkO.trans hOV)) rfl).2 e he).2
   have hemb : MeasurableEmbedding ((↑) : V → E) := .subtypeVal V.isOpen.measurableSet
-  rw [hemb.map_apply, withDensity_apply _ (hopen _).measurableSet]
+  rw [hemb.map_apply, withDensity_apply _ (hu.isOpen_convexSection hΩ).measurableSet]
   exact (variationMeasure_preimage_coe hloc (forall_isCompact_exists_totalVariationOn_ne_top hfin)
-    (U := ⟨_, hopen k⟩) ((hsub k (by linarith)).trans hOV)).trans_le hest
+    (U := ⟨_, hu.isOpen_convexSection hΩ⟩) ((hsub k (by linarith)).trans hOV)).trans_le hest
 
 /-- On an open set where the Hessian is integrable and the gradient has finite variation, the
 variation of the gradient vanishes on null sets. -/
@@ -240,10 +233,9 @@ private theorem variationMeasure_absolutelyContinuous
   have hAV : ((↑) : V → E) '' A ⊆ V := by rintro _ ⟨z, -, rfl⟩; exact z.property
   have hν0 : (ν.restrict V) ((↑) '' A) = 0 :=
     Measure.restrict_le_self.absolutelyContinuous (withDensity_absolutelyContinuous μ _ hA0)
-  have hlim : Tendsto (fun ε : ℝ≥0∞ => (b : ℝ≥0∞) * ε) (𝓝[>] 0) (𝓝 0) := by
-    simpa using (ENNReal.Tendsto.const_mul tendsto_id (.inr ENNReal.coe_ne_top)).mono_left
-      (nhdsWithin_le_nhds (a := (0 : ℝ≥0∞)) (s := Ioi 0))
-  refine nonpos_iff_eq_zero.1 (ge_of_tendsto hlim ?_)
+  have hlim :=
+    (ENNReal.continuous_const_mul (ENNReal.coe_ne_top (r := b))).tendsto' 0 0 (mul_zero _)
+  refine nonpos_iff_eq_zero.1 (ge_of_tendsto (hlim.mono_left (nhdsWithin_le_nhds (s := Ioi 0))) ?_)
   filter_upwards [self_mem_nhdsWithin] with ε hε
   obtain ⟨O, hAO, hO, hOε⟩ := Set.exists_isOpen_lt_of_lt _ ε (hν0.trans_lt hε)
   refine (hb (O ∩ V) _ (hO.inter V.isOpen) inter_subset_right (subset_inter hAO hAV)).trans ?_
@@ -258,12 +250,9 @@ private theorem hasWeakFDerivOn_inner_gradient
     HasWeakFDerivOn μ V (fun z => ⟪e, ∇ u z⟫_ℝ) fun z => (innerSL ℝ e).comp (fderiv ℝ (∇ u) z) := by
   have hd :=
     differentiableOn_of_forall_isBounded_convexSection hΩ hu V.isOpen hVΩ hH hV hlam hlo hhi
-  have hloc : LocallyIntegrableOn (fun z => fderiv ℝ u z e) V μ := by
-    refine ContinuousOn.locallyIntegrableOn ?_ V.isOpen.measurableSet
-    refine (hu.continuousOn_fderiv_interior_inter.mono fun z hz => ⟨?_, ?_⟩).clm_apply
-      continuousOn_const
-    · exact hΩ.interior_eq.symm ▸ hVΩ hz
-    · exact hd.differentiableAt (V.isOpen.mem_nhds hz)
+  have hloc : LocallyIntegrableOn (fun z => fderiv ℝ u z e) V μ :=
+    ((((hu.locallyLipschitzOn hΩ).mono hVΩ).hasWeakFDerivOn_fderiv).hasWeakLineDerivOn
+      e).locallyIntegrableOn_deriv
   have hw := hasWeakFDerivOn_of_absolutelyContinuous hloc
     (forall_isCompact_exists_totalVariationOn_ne_top hfin)
     (variationMeasure_absolutelyContinuous hΩ hu hVΩ hH hV hlam hlo hhi hint he hloc hfin)
@@ -293,8 +282,7 @@ theorem hasWeakFDerivOn_gradient_of_mongeAmpereMeasure_bounds :
     exists_pos_convexSection_fderiv_subset hΩ hu hVΩ hH hV hlam hlo hhi V.isOpen subset_rfl hy
   set m := (fderiv ℝ u y).toLinearMap
   have h2 := isBounded_convexSection_and_closure_subset_of_le hkH (hV y hy m hm)
-  let S : Opens E := ⟨convexSection Ω u y m k,
-    isOpen_convexSection hΩ (hu.continuousOn hΩ) m.continuous_of_finiteDimensional⟩
+  let S : Opens E := ⟨convexSection Ω u y m k, hu.isOpen_convexSection hΩ⟩
   have hSV : S ≤ V := (convexSection_mono_height (by linarith)).trans hkV
   have hd :=
     differentiableOn_of_forall_isBounded_convexSection hΩ hu V.isOpen hVΩ hH hV hlam hlo hhi

@@ -60,7 +60,7 @@ normalization, a ratio depending only on the dimension suffices.
 * `AffineEquiv.mul_norm_linear_apply_le_of_forall_add_smul_sub_mem`: if a contracted copy of `S₁`
   lies in `S₂`, then the linear part of a map normalizing `S₂` is bounded by that of a map
   normalizing `S₁`;
-* `Convex.ball_subset_image_affineEquiv_of_forall_add_smul_sub_mem`: points of a convex set that are
+* `Convex.ball_subset_image_affineMap_of_forall_add_smul_sub_mem`: points of a convex set that are
   deep along chords are centres of balls in a normalized position;
 * `TauCeti.exists_affineEquiv_ball_subset_image_of_mem_nhds`: a neighbourhood of a point can be
   expanded over the unit ball.
@@ -295,15 +295,15 @@ section NormalizingMap
 
 open scoped Topology
 
-variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
-  [NormedSpace ℝ F]
+variable {E F G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
+  [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
 
 /-- **Comparison of normalizing maps.** Let `T₁` map a set `S₁` onto a set containing the ball of
-radius `r > 0` about `0`, and let `T₂` map a set `S₂` into the ball of radius `R` about `0`. If `S₂`
-contains the copy `x + s (S₁ - x)` of `S₁`, with `s ≥ 0`, then
-`s r ‖T₂.linear w‖ ≤ 2 R ‖T₁.linear w‖` for every vector `w`. -/
+radius `r > 0` about `0`, and let the affine map `T₂`, which need not be invertible, map a set `S₂`
+into the ball of radius `R` about `0`. If `S₂` contains the copy `x + s (S₁ - x)` of `S₁`, with
+`s ≥ 0`, then `s r ‖T₂.linear w‖ ≤ 2 R ‖T₁.linear w‖` for every vector `w`. -/
 theorem AffineEquiv.mul_norm_linear_apply_le_of_forall_add_smul_sub_mem {T₁ : E ≃ᵃ[ℝ] F}
-    {T₂ : E ≃ᵃ[ℝ] F} {S₁ S₂ : Set E} {r R s : ℝ} {x : E} (hr : 0 < r) (hs : 0 ≤ s)
+    {T₂ : E →ᵃ[ℝ] G} {S₁ S₂ : Set E} {r R s : ℝ} {x : E} (hr : 0 < r) (hs : 0 ≤ s)
     (h₁ : ball 0 r ⊆ T₁ '' S₁) (h₂ : T₂ '' S₂ ⊆ ball 0 R)
     (h : ∀ z ∈ S₁, x + s • (z - x) ∈ S₂) (w : E) :
     s * r * ‖T₂.linear w‖ ≤ 2 * R * ‖T₁.linear w‖ := by
@@ -320,13 +320,12 @@ theorem AffineEquiv.mul_norm_linear_apply_le_of_forall_add_smul_sub_mem {T₁ : 
     linarith
   obtain ⟨p, hp, hTp⟩ := h₁ (hmem 1 (by simp))
   obtain ⟨q, hq, hTq⟩ := h₁ (hmem (-1) (by simp))
-  have key (T : E ≃ᵃ[ℝ] F) (a b : E) : T.linear (a - b) = T a - T b :=
-    T.toAffineMap.linear_apply_vsub a b
   have hpq : p - q = (2 * c) • w := T₁.linear.injective <| by
-    rw [key, hTp, hTq, map_smul]
+    rw [show T₁.linear (p - q) = T₁ p - T₁ q from T₁.toAffineMap.linear_apply_vsub p q, hTp, hTq,
+      map_smul]
     module
   have hdiff : T₂ (x + s • (p - x)) - T₂ (x + s • (q - x)) = (s * (2 * c)) • T₂.linear w := by
-    rw [← key, ← map_smul]
+    rw [← vsub_eq_sub, ← T₂.linear_apply_vsub, ← map_smul, vsub_eq_sub]
     congr 1
     rw [mul_smul, ← hpq]
     module
@@ -341,30 +340,27 @@ theorem AffineEquiv.mul_norm_linear_apply_le_of_forall_add_smul_sub_mem {T₁ : 
     _ ≤ 2 * R * ‖T₁.linear w‖ := by gcongr
 
 /-- **Points that are deep along chords are centres of balls.** Let `S` be convex and let the affine
-equivalence `T` map `S` onto a set containing the ball of radius `r > 0` about `0`. If the point `y`
+map `T` map `S` onto a set containing the ball of radius `r > 0` about `0`. If the point `y`
 is such that `y + t (y - z) ∈ S` for every `z ∈ S`, with `t ≥ 0`, then the ball of radius
 `t r / (1 + t)` about `T y` lies in `T '' S`. -/
-theorem Convex.ball_subset_image_affineEquiv_of_forall_add_smul_sub_mem {S : Set E}
-    (hS : Convex ℝ S) {T : E ≃ᵃ[ℝ] F} {r t : ℝ} {y : E} (hr : 0 < r) (ht : 0 ≤ t)
+theorem Convex.ball_subset_image_affineMap_of_forall_add_smul_sub_mem {S : Set E}
+    (hS : Convex ℝ S) {T : E →ᵃ[ℝ] F} {r t : ℝ} {y : E} (hr : 0 < r) (ht : 0 ≤ t)
     (hT : ball 0 r ⊆ T '' S) (hy : ∀ z ∈ S, y + t • (y - z) ∈ S) :
     ball (T y) (t * r / (1 + t)) ⊆ T '' S := by
   obtain ⟨z, hz, hTz⟩ := hT (mem_ball_self hr)
   have hend : T (y + t • (y - z)) = (1 + t) • T y := by
     have : y + t • (y - z) = AffineMap.lineMap z y (1 + t) := by
       rw [AffineMap.lineMap_apply_module']; module
-    rw [this, ← AffineEquiv.coe_toAffineMap, AffineMap.apply_lineMap,
-      AffineMap.lineMap_apply_module', AffineEquiv.coe_toAffineMap, hTz]
+    rw [this, AffineMap.apply_lineMap, AffineMap.lineMap_apply_module', hTz]
     simp
   have h1t : 0 < 1 + t := by linarith
-  have h := (hS.affine_image T.toAffineMap).ball_add_smul_sub_subset (x := 0) (r := r)
+  have h := (hS.affine_image T).ball_add_smul_sub_subset (x := 0) (r := r)
     (y := (1 + t) • T y) (t := (1 + t)⁻¹) hT ⟨_, hy z hz, hend⟩ (by positivity)
     (inv_le_one_of_one_le₀ (by linarith))
   rw [sub_zero, zero_add, inv_smul_smul₀ h1t.ne'] at h
-  have hrad : t * r / (1 + t) = (1 - (1 + t)⁻¹) * r := by
-    field_simp
-    ring
-  rw [hrad]
-  exact h
+  convert h using 2
+  field_simp
+  ring
 
 /-- Every neighbourhood of a point is mapped onto a set containing the unit ball about `0` by some
 affine equivalence, for instance by a homothety. -/
