@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Finite
-public import TauCeti.RingTheory.MvPolynomial.Demazure.Laurent
+public import TauCeti.RingTheory.MvPolynomial.Demazure.Laurent.Basic
 public import TauCeti.GroupTheory.SpecificGroups.Braid.Basic
 import TauCeti.Algebra.Algebra.Basic
 
@@ -158,5 +158,26 @@ theorem laurentRepresentation_one_T (r : Fin (n - 1)) :
     laurentRepresentation R 1 n (T 1 r) =
       (LaurentRing.rename (R := R) (transposition r)).toLinearMap := by
   simp [transposition_eq_swap, LaurentRing.demazureLusztig_one_eq_rename]
+
+variable (R q n)
+
+/-- The operators of the finite Hecke algebra and the multiplications by Laurent polynomials
+together generate the algebra of operators of the affine Hecke action at `t = q ^ 2`. -/
+theorem range_laurentRepresentation_sup_range_lmul :
+    (laurentRepresentation R q n).range ⊔ (Algebra.lmul R (LaurentRing R (Fin n))).range =
+      LaurentRing.demazureLusztigSubalgebra ((q : R) ^ 2) n := by
+  have hT (i : Fin (n - 1)) : laurentRepresentation R q n (T q i) =
+      (↑q⁻¹ : R) • LaurentRing.adjDemazureLusztig ((q : R) ^ 2) n i := by
+    rw [laurentRepresentation, lift_T]
+  refine le_antisymm (sup_le ?_ ?_) (LaurentRing.demazureLusztigSubalgebra_le_iff.mpr
+    ⟨fun i ↦ Algebra.mem_sup_left ⟨(q : R) • T q i, ?_⟩, fun p ↦ Algebra.mem_sup_right ⟨p, rfl⟩⟩)
+  · rw [← Algebra.adjoin_image_eq_range _ adjoin_range_T, Algebra.adjoin_le_iff]
+    rintro _ ⟨_, ⟨i, rfl⟩, rfl⟩
+    rw [SetLike.mem_coe, hT]
+    exact Subalgebra.smul_mem _ (by simp) _
+  · rintro _ ⟨p, rfl⟩
+    exact LaurentRing.mulLeft_mem_demazureLusztigSubalgebra _ p
+  · simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, map_smul, hT, smul_smul, Units.mul_inv,
+      one_smul]
 
 end TauCeti.TypeAHeckeAlgebra

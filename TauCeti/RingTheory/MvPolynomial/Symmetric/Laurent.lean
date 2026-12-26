@@ -14,6 +14,8 @@ public import TauCeti.RingTheory.MvPolynomial.Localization.Rename
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.FundamentalTheorem
 
+import TauCeti.GroupTheory.Perm.AdjacentSwap.Closure
+
 /-!
 # Symmetric Laurent polynomials
 
@@ -51,6 +53,8 @@ theorem these invariants form the centre of the affine Hecke algebra of `GL_N` (
 
 * `TauCeti.mem_symmetricLaurentSubalgebra_iff_exists`: a Laurent polynomial is symmetric exactly
   when its numerator over a power of `∏ i, X i` is a symmetric polynomial.
+* `TauCeti.mem_symmetricLaurentSubalgebra_iff_rename_adjacent_swap_eq`: symmetry of Laurent
+  polynomials in `n` numbered variables can be checked on exchanges of adjacent variables.
 * `TauCeti.isLocalization_symmetricLaurentSubalgebra`: the symmetric Laurent polynomials are the
   localization of the symmetric polynomials away from `e_N`.
 
@@ -115,6 +119,24 @@ def symmetricLaurentSubalgebra : Subalgebra R S where
 theorem mem_symmetricLaurentSubalgebra {x : S} :
     x ∈ symmetricLaurentSubalgebra σ R S ↔ ∀ e : Equiv.Perm σ, laurentRenameEquiv R S e x = x :=
   Iff.rfl
+
+/-- In the Laurent ring `TauCeti.LaurentRing R (Fin n)`, a Laurent polynomial is symmetric if and
+only if exchanging any two adjacent variables fixes it. -/
+theorem mem_symmetricLaurentSubalgebra_iff_rename_adjacent_swap_eq {n : ℕ}
+    {p : LaurentRing R (Fin n)} :
+    p ∈ symmetricLaurentSubalgebra (Fin n) R (LaurentRing R (Fin n)) ↔
+      ∀ i : Fin (n - 1),
+        LaurentRing.rename (Equiv.swap (⟨i, by omega⟩ : Fin n) ⟨i + 1, by omega⟩) p = p := by
+  simp only [mem_symmetricLaurentSubalgebra, laurentRenameEquiv_laurentRing,
+    LaurentRing.renameEquiv_apply]
+  refine ⟨fun hp i ↦ hp _, fun hp w ↦ ?_⟩
+  have hw := (Equiv.Perm.mclosure_swap_adjacent n).ge (Submonoid.mem_top w)
+  induction hw using Submonoid.closure_induction with
+  | mem w hw =>
+    obtain ⟨i, rfl⟩ := hw
+    exact hp i
+  | one => simp
+  | mul a b _ _ ha hb => rw [Equiv.Perm.coe_mul, ← LaurentRing.rename_rename, hb, ha]
 
 /-- A polynomial is a symmetric Laurent polynomial exactly when it is a symmetric polynomial. -/
 @[simp]
