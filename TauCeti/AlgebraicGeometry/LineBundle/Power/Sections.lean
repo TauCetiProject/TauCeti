@@ -5,10 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
 public import TauCeti.AlgebraicGeometry.LineBundle.SectionLift
+public import TauCeti.AlgebraicGeometry.Modules.Tensor.Sections
 
 /-!
-# Pullback of sections of tensor powers of line bundles
+# Sections of tensor powers of line bundles: products and pullback
+
+The product of sections of tensor powers of a line bundle
+(`AlgebraicGeometry.Scheme.Modules.mulTensorPowSections`) vanishes nowhere exactly where both
+factors vanish nowhere, and on a reduced irreducible scheme a product of nonzero sections is
+nonzero.
 
 Let `f : X ⟶ Y` be a morphism of schemes over `Spec R`, and let `e : f^* L ≅ M` identify the
 pullback of a line bundle `L` on `Y` with a line bundle `M` on `X`. A global section of `L^{⊗m}`
@@ -24,6 +31,10 @@ a morphism with invertible cotangent map, and their restriction to a smooth fibe
 
 ## Main declarations
 
+* `AlgebraicGeometry.Scheme.Modules.nonvanishingLocus_mulTensorPowSections`: the nonvanishing
+  locus of a product is the intersection of those of the factors.
+* `AlgebraicGeometry.Scheme.Modules.mulTensorPowSections_ne_zero`: a product of nonzero sections
+  on a reduced irreducible scheme is nonzero.
 * `TauCeti.AlgebraicGeometry.pullbackTensorPowSectionsOfIso`: pullback of sections of tensor
   powers along an identification `f^* L ≅ M` of line bundles.
 * `TauCeti.AlgebraicGeometry.nonvanishingLocus_pullbackTensorPowSectionsOfIso`: its nonvanishing
@@ -34,9 +45,35 @@ public section
 
 open CategoryTheory AlgebraicGeometry
 
-namespace TauCeti.AlgebraicGeometry
-
 universe u
+
+namespace AlgebraicGeometry.Scheme.Modules
+
+variable {X : Scheme.{u}} {M : X.Modules}
+  [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X M]
+
+/-- **A product of sections of tensor powers vanishes nowhere exactly where both factors vanish
+nowhere.** -/
+@[simp]
+theorem nonvanishingLocus_mulTensorPowSections {U : X.Opens} {m n : ℕ}
+    (s : Γ(TauCeti.tensorPow M m, U)) (t : Γ(TauCeti.tensorPow M n, U)) :
+    (TauCeti.tensorPow M (n + m)).nonvanishingLocus (mulTensorPowSections s t) =
+      (TauCeti.tensorPow M m).nonvanishingLocus s ⊓
+        (TauCeti.tensorPow M n).nonvanishingLocus t := by
+  rw [mulTensorPowSections_def, nonvanishingLocus_hom_app, nonvanishingLocus_tmulRight]
+
+/-- **Sections of tensor powers on a reduced irreducible scheme have no zero divisors**: the
+product of nonzero sections is nonzero (`tmulRight_ne_zero`). -/
+theorem mulTensorPowSections_ne_zero [IsReduced X] [IrreducibleSpace X] {U : X.Opens} {m n : ℕ}
+    {s : Γ(TauCeti.tensorPow M m, U)} {t : Γ(TauCeti.tensorPow M n, U)} (hs : s ≠ 0)
+    (ht : t ≠ 0) : mulTensorPowSections s t ≠ 0 := by
+  rw [mulTensorPowSections_def, Ne, ← nonvanishingLocus_eq_bot_iff, nonvanishingLocus_hom_app,
+    nonvanishingLocus_eq_bot_iff]
+  exact tmulRight_ne_zero hs ht
+
+end AlgebraicGeometry.Scheme.Modules
+
+namespace TauCeti.AlgebraicGeometry
 
 noncomputable section
 

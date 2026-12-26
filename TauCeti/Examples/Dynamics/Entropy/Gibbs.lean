@@ -9,10 +9,14 @@ public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.Dynamics.SymbolicDynamics.Basic
 public import Mathlib.Probability.ProductMeasure
 public import Mathlib.Topology.MetricSpace.PiNat
+public import TauCeti.Dynamics.Entropy.Pressure.Equilibrium.Basic
 public import TauCeti.Dynamics.Entropy.Pressure.Gibbs
 import TauCeti.Dynamics.Entropy.Pressure.FullShift
+import TauCeti.Dynamics.Entropy.Pressure.Gibbs.Specification
 import TauCeti.Dynamics.SymbolicDynamics.BowenBall
+import TauCeti.Dynamics.SymbolicDynamics.Expansive
 import TauCeti.Dynamics.SymbolicDynamics.Shift
+import TauCeti.Examples.Dynamics.Specification.FullShift
 
 /-!
 # Gibbs measures on the one-sided full shift
@@ -30,6 +34,8 @@ fixing the coordinates `0, …, n + m - 1` (`TauCeti.ball_dynEntourage_shift_piN
   measure for the potential `0`.
 * `TauCeti.Examples.not_isGibbsMeasure_dirac`: if the alphabet has two letters, a Dirac mass is not
   a Gibbs measure for any potential.
+* `TauCeti.Examples.exists_isGibbsMeasure_isEquilibriumState_shift`: every continuous potential with
+  the Bowen property has an equilibrium state that is a Gibbs measure.
 -/
 
 public section
@@ -106,5 +112,20 @@ theorem not_isGibbsMeasure_dirac [Nontrivial α] (φ : (ℕ → α) → ℝ) (x 
   refine IsOpen.measure_ne_zero (Measure.dirac x) hopen ⟨fun _ ↦ a, rfl⟩ ?_
   rw [Measure.dirac_apply' _ ((measurable_pi_apply 0) (measurableSet_singleton a))]
   simp [ha.symm]
+
+omit [MeasurableSpace α] [MeasurableSingletonClass α] in
+/-- **Check: existence of Gibbs equilibrium states on the one-sided full shift.** Over a finite
+nonempty alphabet the full shift is positively expansive and has specification, so every continuous
+potential with the Bowen property has an equilibrium state that is a Gibbs measure. -/
+theorem exists_isGibbsMeasure_isEquilibriumState_shift [Finite α] [Nonempty α]
+    [MeasurableSpace (ℕ → α)] [BorelSpace (ℕ → α)] :
+    letI := PiNat.metricSpace (E := fun _ : ℕ ↦ α)
+    ∀ φ : C(ℕ → α, ℝ), HasBowenProperty (shift (1 : ℕ)) φ →
+      ∃ ν : ProbabilityMeasure (ℕ → α),
+        IsGibbsMeasure (shift (1 : ℕ)) φ ν ∧ IsEquilibriumState (shift (1 : ℕ)) φ ν := by
+  let := PiNat.metricSpace (E := fun _ : ℕ ↦ α)
+  intro φ hφ
+  exact isPositivelyExpansive_shift_piNat.exists_isGibbsMeasure_isEquilibriumState (by norm_num)
+    (continuous_shift _) hasStrongSpecification_shift_piNat.hasWeakSpecification φ hφ
 
 end TauCeti.Examples

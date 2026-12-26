@@ -58,22 +58,19 @@ fixed.
 The bubbles are planes. They extend to spheres of `M` by the removal of their singularity at
 infinity (in the namespace `TauCeti.SmoothTwoForm`,
 `IsNondegenerate.exists_tendsto_cocompact_and_contMDiffOn_update_comp_inv`, in
-`TauCeti.Geometry.Symplectic.Floer.Compactness.Infinity`) under three conditions: `M` is closed,
-the frozen structure is tamed by `ω` at every point of `M`, and it is uniformly tame with respect
-to an injective differentiable map `e` on all of `M`. When moreover `ω` is closed and `M`
-Hausdorff, the symplectic area of the class in `π₂(M)` of the sphere extending a bubble is the
+`TauCeti.Geometry.Symplectic.Floer.Compactness.Infinity`) when `M` is closed and Hausdorff and
+the frozen structure is smooth and tamed by `ω` at every point of `M`. When moreover `ω` is closed,
+the symplectic area of the class in `π₂(M)` of the sphere extending a bubble is the
 area of the bubble (in the namespace `TauCeti.SmoothTwoForm`,
 `IsNondegenerate.exists_ofReal_sphereIntegral_eq_lintegral_eval₂`, in
 `TauCeti.Geometry.Symplectic.Floer.Compactness.Sphere`); for a frozen structure equal to a
 smooth one, the class area thus inherits the bounds on the area of the bubble
 (`IsNondegenerate.exists_tendstoLocallyUniformly_sphereIntegral_mem_Icc_of_forall_eq`, in the
-same file). So every bubbling point carries a
-pseudoholomorphic sphere for the frozen structure whose class has area between the quantum
-`κ(p₀, z)` and the mass `m z`
+same file). So every bubbling point carries a pseudoholomorphic sphere for the frozen structure
+whose class has area between the quantum `κ(p₀, z)` and the mass `m z`
 (`exists_pos_forall_exists_sphereIntegral_mem_Icc_subseq_off_finset_of_recentered`, in the
-namespace `TauCeti.SmoothTwoForm.IsNondegenerate`, in this file); the frozen structures are
-uniformly tame on `M` because `M` is compact. The iteration of bubbling to sphere trees and the
-breaking of Floer cylinders off the ends are not proved here.
+namespace `TauCeti.SmoothTwoForm.IsNondegenerate`, in this file). The iteration of bubbling to
+sphere trees and the breaking of Floer cylinders off the ends are not proved here.
 
 ## References
 
@@ -343,12 +340,12 @@ theorem exists_pos_forall_exists_sphereIntegral_mem_Icc_subseq_off_finset_of_rec
         (∫ y in thricePuncturedSphereReal \ ↑Z,
           ω.floerEnergyDensity (fun z x ↦ K p₀ (equivRealProdCLM.symm z) x 1)
             (fun z x ↦ K p₀ (equivRealProdCLM.symm z) x Complex.I) v y) + ∑ z ∈ Z, m z ≤ E ∧
-        ∀ z ∈ Z, ∃ (ψ : ℕ → ℕ) (c' : ℕ → ℝ × ℝ) (ε : ℕ → ℝ) (b : OnePoint ℂ → M)
-          (J₀ : SmoothAlmostComplexStructure I M), StrictMono ψ ∧
+        ∀ z ∈ Z, ∃ J₀ : SmoothAlmostComplexStructure I M, (∀ x v, J p₀ z x v = J₀ x v) ∧
+          ∃ (ψ : ℕ → ℕ) (c' : ℕ → ℝ × ℝ) (ε : ℕ → ℝ) (b : OnePoint ℂ → M), StrictMono ψ ∧
           (∀ n, 0 < ε n) ∧ Tendsto c' atTop (𝓝 z) ∧ Tendsto ε atTop (𝓝 0) ∧
           TendstoLocallyUniformly (fun n y ↦ e (u (φ (ψ n)) (c' n + ε n • y)))
             (fun y ↦ e (b (equivRealProdCLM.symm y : ℂ))) atTop ∧
-          (∀ x v, J p₀ z x v = J₀ x v) ∧ ∃ hb : ContMDiff 𝓘(ℝ, ℂ) I (⊤ : ℕ∞) b,
+          ∃ hb : ContMDiff 𝓘(ℝ, ℂ) I (⊤ : ℕ∞) b,
           IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)) J₀ b ∧
           sphereIntegral ω.val (b OnePoint.infty)
             (HomotopyGroup.map ⟨b, hb.continuous⟩ rfl ⟦riemannSphereSquare⟧) ∈
@@ -362,10 +359,10 @@ theorem exists_pos_forall_exists_sphereIntegral_mem_Icc_subseq_off_finset_of_rec
   -- The bubble is holomorphic for the frozen structure `J_{p₀}(z, ·)`, a smooth structure tamed
   -- by `ω`.
   exact ⟨φ, hφ, p₀, hp₀, hpφ, Z, v, m, hZ, hcard, hconc, hbd, hv, hconv, hpt, hdconv, hvfl,
-    hint_v, hδm, hm, hmE, fun z hz ↦
-      hω.exists_rescale_sphereIntegral_mem_Icc_of_exists_rescale_lintegral_eval₂_le hωc
-        (hJt (p₀, z) (hCW ⟨hp₀, hZ hz⟩)) (hJ₀ p₀ hp₀ z (hZ hz)) he he_inj
-        (hκ p₀ hp₀ z (hZ hz)) (u := fun n ↦ u (φ n)) (by simp) (hbub z hz)⟩
+    hint_v, hδm, hm, hmE, fun z hz ↦ (hJ₀ p₀ hp₀ z (hZ hz)).imp fun _ hJ₀z ↦
+      ⟨hJ₀z, hω.exists_rescale_sphereIntegral_mem_Icc_of_forall_eq hωc
+        (hJt (p₀, z) (hCW ⟨hp₀, hZ hz⟩)) hJ₀z
+        (hκ p₀ hp₀ z (hZ hz)) (u := fun n ↦ u (φ n)) (by simp) (hbub z hz)⟩⟩
 
 /-- **Gromov–Floer compactness for families of Floer pairs of pants cylindrical in the fixed end
 charts, with a bubble at every bubbling point.** The case of an output end that is not recentred

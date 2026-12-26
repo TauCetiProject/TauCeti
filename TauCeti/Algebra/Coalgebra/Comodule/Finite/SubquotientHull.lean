@@ -20,7 +20,9 @@ import TauCeti.Algebra.Coalgebra.Subcoalgebra.Lattice
 
 Let `H` be a bialgebra over a field `K` and `X` a finite-dimensional comodule. Its finite-sum and
 subquotient hull `⟨X⟩ = TauCeti.subquotientHull X` consists exactly of the finite comodules whose
-matrix coefficients lie in the coefficient space `C(X) ⊆ H` of `X`. As the coefficients of a
+matrix coefficients lie in the coefficient space `C(X) ⊆ H` of `X`. In particular, a coalgebra
+over `K` is finite-dimensional exactly when some finite comodule has every finite comodule in its
+hull. As the coefficients of a
 tensor product are the products of the coefficients of the factors, tensor-closedness of `⟨X⟩` is
 a property of the subspace `C(X)`:
 
@@ -43,6 +45,9 @@ Tannakian categories.
 
 * `TauCeti.FGComoduleCat.subquotientHull_iff_matrixCoefficientSubmodule_le`: `M ∈ ⟨W⟩` exactly
   when `C(M) ≤ C(W)`.
+* `TauCeti.FGComoduleCat.moduleFinite_iff_exists_forall_subquotientHull`: a coalgebra is
+  finite-dimensional exactly when some finite comodule generates all finite comodules under finite
+  sums and subquotients.
 * `TauCeti.FGComoduleCat.tensorLE_subquotientHull_iff`: `⟨X⟩` is closed under tensor products
   exactly when `C(X) * C(X) ≤ C(X)`.
 * `TauCeti.FGComoduleCat.containsUnit_subquotientHull_iff`,
@@ -83,6 +88,25 @@ theorem subquotientHull_iff_matrixCoefficientSubmodule_le {W M : FGComoduleCat.{
       Comodule.matrixCoefficientSubmodule (R := K) (C := C) (M := M) ≤
         Comodule.matrixCoefficientSubmodule (R := K) (C := C) (M := W) :=
   subquotientHull_iff.trans matrixCoefficientSubmodule_le_iff_exists_mono_epi.symm
+
+/-- **Finite coalgebras.** A coalgebra `C` over a field is finite-dimensional exactly when some
+finite comodule `X` has every finite comodule in its finite-sum and subquotient hull. -/
+theorem moduleFinite_iff_exists_forall_subquotientHull {C : Type v} [AddCommGroup C] [Module K C]
+    [Coalgebra K C] :
+    Module.Finite K C ↔ ∃ X : FGComoduleCat.{u, v, v} K C, ∀ Y, subquotientHull X Y := by
+  constructor
+  · intro _
+    refine ⟨FGComoduleCat.regular K C, fun Y ↦ ?_⟩
+    rw [subquotientHull_iff_matrixCoefficientSubmodule_le]
+    exact le_top.trans_eq Comodule.regular_matrixCoefficientSubmodule_eq_top.symm
+  · rintro ⟨X, hX⟩
+    have htop : Comodule.matrixCoefficientSubmodule (R := K) (C := C) (M := X) = ⊤ := by
+      refine eq_top_iff.2 fun c _ ↦ ?_
+      obtain ⟨M, φ, m, rfl⟩ := exists_matrixCoefficient_eq (K := K) c
+      exact subquotientHull_iff_matrixCoefficientSubmodule_le.1 (hX M)
+        (Comodule.matrixCoefficient_mem_submodule (R := K) (C := C) φ m)
+    have : Module.Finite K (⊤ : Submodule K C) := htop ▸ inferInstance
+    exact .equiv Submodule.topEquiv
 
 end Coalgebra
 

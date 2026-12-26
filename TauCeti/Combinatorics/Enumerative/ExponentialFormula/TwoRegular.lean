@@ -5,28 +5,35 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.SimpleGraph.Basic
+public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 public import TauCeti.Combinatorics.Enumerative.ExponentialFormula
+import TauCeti.Combinatorics.SimpleGraph.CycleGraph.Enumeration
 import TauCeti.Combinatorics.SimpleGraph.TwoRegular
 import TauCeti.RingTheory.PowerSeries.Derivative
-import TauCeti.RingTheory.PowerSeries.Substitution
+import TauCeti.RingTheory.PowerSeries.Exp.Subst
 
 /-!
-# The exponential generating function of the two-regular labelled graphs
+# The exponential generating functions of the two-regular labelled graphs
 
-Let `r n` be the number of simple graphs on `n` labelled vertices in which every vertex has exactly
-two neighbours; the first values are `1, 0, 0, 1, 3, 12, 70`. Then
-`∑ₙ r n Xⁿ / n! = exp (∑_{m ≥ 3} Xᵐ / (2 * m))`. The exponent is the exponential generating function
-of the cycles through all of `m ≥ 3` labelled vertices, which are the connected graphs of this kind.
+The connected graphs on `m` labelled vertices in which every vertex has exactly two neighbours are
+the cycles through all the vertices, and there are `(m - 1)! / 2` of them for `m ≥ 3`. So their
+exponential generating function is `∑_{m ≥ 3} Xᵐ / (2 * m)`. These graphs are the components of the
+graphs in which every vertex has exactly two neighbours, and the exponential generating function of
+the latter is the exponential `exp (∑_{m ≥ 3} Xᵐ / (2 * m))` of this series.
 
-The recurrence `r (n + 1) = n * r n + (n choose 2) * r (n - 2)` of
-`TauCeti.natCard_ncard_neighborSet_eq_two_succ` says that the generating function `F` solves
-`(1 - X) F' = (X² / 2) F`. So does the right-hand side, since `(1 - X) ∑_{m ≥ 3} Xᵐ⁻¹ / 2 = X² / 2`,
+The second series is found here from a recurrence. Let `r n` be the number of graphs on `n` labelled
+vertices in which every vertex has exactly two neighbours; the first values are
+`1, 0, 0, 1, 3, 12, 70`. The recurrence `r (n + 1) = n * r n + (n choose 2) * r (n - 2)` of
+`TauCeti.natCard_ncard_neighborSet_eq_two_succ` says that the generating function `F` of `r` solves
+`(1 - X) F' = (X² / 2) F`. So does the exponential, since `(1 - X) ∑_{m ≥ 3} Xᵐ⁻¹ / 2 = X² / 2`,
 and a solution is determined by its constant coefficient.
 
 ## Main results
 
-* `TauCeti.egf_natCard_ncard_neighborSet_eq_two`: the displayed identity, over every commutative
+* `TauCeti.egf_natCard_connected_ncard_neighborSet_eq_two`: the exponential generating function of
+  the numbers of connected graphs on `Fin m` in which every vertex has exactly two neighbours.
+* `TauCeti.egf_natCard_ncard_neighborSet_eq_two`: the exponential generating function of the numbers
+  of all graphs on `Fin n` in which every vertex has exactly two neighbours, over every commutative
   `ℚ`-algebra.
 
 ## References
@@ -39,9 +46,32 @@ and a solution is determined by its constant coefficient.
 
 public section
 
+open scoped Nat
+
 namespace TauCeti
 
 open PowerSeries
+
+/-- The exponential generating function of the numbers of connected graphs on `Fin m` in which every
+vertex has exactly two neighbours is `∑_{m ≥ 3} Xᵐ / (2 * m)`. -/
+theorem egf_natCard_connected_ncard_neighborSet_eq_two (R : Type*) [Semiring R] [Algebra ℚ R] :
+    egf (fun m ↦ (Nat.card {G : SimpleGraph (Fin m) //
+        G.Connected ∧ ∀ v, (G.neighborSet v).ncard = 2} : R)) =
+      PowerSeries.mk fun m ↦ if 3 ≤ m then algebraMap ℚ R (1 / (2 * m)) else 0 := by
+  ext m
+  rw [coeff_egf, PowerSeries.coeff_mk]
+  split_ifs with hm
+  · have h := SimpleGraph.two_mul_natCard_connected_ncard_neighborSet_eq_two (V := Fin m) (by simpa)
+    rw [Nat.card_fin] at h
+    rw [← map_natCast (algebraMap ℚ R), ← map_mul]
+    congr 1
+    have hm0 : (m : ℚ) ≠ 0 := by positivity
+    have hc := Nat.cast_ne_zero (R := ℚ).2 <|
+      right_ne_zero_of_mul (h.trans_ne (m - 1).factorial_ne_zero)
+    rw [← Nat.mul_factorial_pred (by omega : m ≠ 0), ← h]
+    push_cast
+    field_simp
+  · simp [SimpleGraph.natCard_connected_ncard_neighborSet_eq_two, hm]
 
 variable (R : Type*) [CommRing R] [Algebra ℚ R]
 
@@ -104,10 +134,10 @@ theorem egf_natCard_ncard_neighborSet_eq_two :
     simp [← coeff_zero_eq_constantCoeff_apply]
   refine eq_of_mul_derivative_eq_mul (u := 1 - X) (by simp) ?_
     (one_sub_X_mul_derivative_egf fun n ↦ ?_) ?_
-  · rw [constantCoeff_egf, constantCoeff_subst_of_constantCoeff_zero' hc, constantCoeff_exp]
+  · rw [constantCoeff_egf, constantCoeff_subst_exp hc]
     simp
   · exact_mod_cast congrArg (Nat.cast (R := R)) (natCard_ncard_neighborSet_eq_two_succ n)
-  · rw [derivative_subst (HasSubst.of_constantCoeff_zero' hc), derivative_exp, mul_left_comm,
-      one_sub_X_mul_derivative_mk, mul_comm]
+  · rw [derivative_subst_exp (HasSubst.of_constantCoeff_zero' hc), ← mul_assoc,
+      one_sub_X_mul_derivative_mk]
 
 end TauCeti

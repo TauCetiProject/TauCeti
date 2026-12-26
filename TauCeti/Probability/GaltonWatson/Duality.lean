@@ -10,6 +10,7 @@ public import TauCeti.Probability.GaltonWatson.Extinction
 import TauCeti.MeasureTheory.Group.Convolution.Nat
 import TauCeti.MeasureTheory.Measure.Tilted
 import TauCeti.Probability.Distributions.Tilted
+import TauCeti.Probability.GaltonWatson.PoissonExtinction
 import TauCeti.Probability.HasLaw
 import TauCeti.Probability.MarkovChain.StrongMarkov.Basic
 import TauCeti.Probability.MarkovChain.Reachability
@@ -197,11 +198,8 @@ theorem IsGaltonWatson.cond_extinct_poissonMeasure {c : ℝ≥0}
     IsGaltonWatson (poissonMeasure (c * (poissonMeasure c).extinctionProb.toNNReal)) Z
       μ[|{ω | ∃ n, Z n ω = 0}] := by
   set q := (poissonMeasure c).extinctionProb
-  -- `q` is a fixed point of the generating function `s ↦ exp (c (s - 1))`
-  have hfix : Real.exp (c * (q - 1)) = q := by
-    rw [← pgf_poissonMeasure]
-    exact pgf_extinctionProb
-  have hq : 0 < q := hfix ▸ Real.exp_pos _
+  have hfix : Real.exp (c * (q - 1)) = q := exp_mul_extinctionProb_poissonMeasure_sub_one c
+  have hq : 0 < q := extinctionProb_poissonMeasure_pos c
   -- the dual law is the tilt of the Poisson law by `exp (t k) = q ^ k`, where `t = c (q - 1)`
   set t : ℝ := c * (q - 1)
   have hexp (k : ℕ) : Real.exp (t * k) = q ^ k := by rw [Real.exp_mul_natCast, hfix]

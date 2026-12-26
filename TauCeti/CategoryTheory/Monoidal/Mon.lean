@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Monoidal.CommMon_
 public import Mathlib.CategoryTheory.Monoidal.Grp
 public import Mathlib.CategoryTheory.Monoidal.Mon
+public import Mathlib.CategoryTheory.Monoidal.Preadditive
 public import TauCeti.CategoryTheory.Monoidal.Functor
 
 /-!
@@ -38,6 +39,13 @@ commutativity.
   is the product of its restrictions along `m ↦ m ⊗ 1` and `n ↦ 1 ⊗ n`.
 * `CategoryTheory.MonObj.braiding_inv_whiskerRight_mul`: in a commutative monoid object, a
   scalar `f a` may multiply on either side.
+* `CategoryTheory.MonObj.mul_assoc_of_tensorHom_comp_eq`: a multiplication descended from a
+  monoid object along a morphism with epimorphic tensor cube is associative.
+* `CategoryTheory.MonObj.eq_whiskerRight_comp_mul_of_whiskerRight_comp_mul`,
+  `CategoryTheory.MonObj.eq_whiskerLeft_comp_mul_of_whiskerLeft_comp_mul`: an endomorphism commuting
+  with right, or left, multiplication is determined by its composite with the unit.
+* `CategoryTheory.MonObj.one_eq_zero_iff`, `CategoryTheory.MonObj.mul_eq_zero_iff`: the unit, or the
+  multiplication, of a monoid object is zero exactly when the object is.
 * `CategoryTheory.Adjunction.isMonHom_homEquiv_iff`: along a monoidal adjunction `F ⊣ G`, the
   transpose `M ⟶ G N` of a morphism `F M ⟶ N` is a monoid homomorphism exactly when the
   morphism is compatible with the unit and multiplication of `M` transported by the oplax
@@ -205,7 +213,61 @@ theorem braiding_inv_whiskerRight_mul [BraidedCategory C] {A B : C} [MonObj B] [
     (f : A ⟶ B) : (β_ A B).inv ≫ f ▷ B ≫ μ = B ◁ f ≫ μ := by
   rw [← BraidedCategory.braiding_inv_naturality_right_assoc, IsCommMonObj.mul_comm']
 
+/-- A multiplication `m` on `Q` that is compatible with the multiplication of a monoid object `G`
+along `p : G ⟶ Q`, in the sense that `(p ⊗ₘ p) ≫ m = μ ≫ p`, is associative when `(p ⊗ₘ p) ⊗ₘ p`
+is an epimorphism. -/
+theorem mul_assoc_of_tensorHom_comp_eq {G Q : C} [MonObj G] (p : G ⟶ Q) [Epi ((p ⊗ₘ p) ⊗ₘ p)]
+    {m : Q ⊗ Q ⟶ Q} (hm : (p ⊗ₘ p) ≫ m = μ[G] ≫ p) :
+    m ▷ Q ≫ m = (α_ Q Q Q).hom ≫ Q ◁ m ≫ m := by
+  apply (cancel_epi ((p ⊗ₘ p) ⊗ₘ p)).mp
+  -- both sides descend the corresponding side of the associativity law of `G`
+  have hl : ((p ⊗ₘ p) ⊗ₘ p) ≫ m ▷ Q ≫ m = μ[G] ▷ G ≫ μ[G] ≫ p := by
+    rw [tensorHom_comp_whiskerRight_assoc, hm, ← whiskerRight_comp_tensorHom_assoc, hm]
+  have hr : ((p ⊗ₘ p) ⊗ₘ p) ≫ (α_ Q Q Q).hom ≫ Q ◁ m ≫ m =
+      (α_ G G G).hom ≫ G ◁ μ[G] ≫ μ[G] ≫ p := by
+    rw [associator_naturality_assoc, tensorHom_comp_whiskerLeft_assoc, hm,
+      ← whiskerLeft_comp_tensorHom_assoc, hm]
+  rw [hl, hr, MonObj.mul_assoc_assoc]
+
 end TensorHom
+
+section Endomorphism
+
+variable {Q : C} [MonObj Q]
+
+/-- An endomorphism of a monoid object commuting with right multiplication is left multiplication
+by its composite with the unit. -/
+theorem eq_whiskerRight_comp_mul_of_whiskerRight_comp_mul {g : Q ⟶ Q}
+    (hg : g ▷ Q ≫ μ[Q] = μ[Q] ≫ g) : g = (λ_ Q).inv ≫ (η[Q] ≫ g) ▷ Q ≫ μ[Q] := by
+  rw [comp_whiskerRight, Category.assoc, hg, MonObj.one_mul_assoc, Iso.inv_hom_id_assoc]
+
+/-- An endomorphism of a monoid object commuting with left multiplication is right multiplication
+by its composite with the unit. -/
+theorem eq_whiskerLeft_comp_mul_of_whiskerLeft_comp_mul {g : Q ⟶ Q}
+    (hg : Q ◁ g ≫ μ[Q] = μ[Q] ≫ g) : g = (ρ_ Q).inv ≫ Q ◁ (η[Q] ≫ g) ≫ μ[Q] := by
+  rw [MonoidalCategory.whiskerLeft_comp, Category.assoc, hg, MonObj.mul_one_assoc,
+    Iso.inv_hom_id_assoc]
+
+end Endomorphism
+
+section Zero
+
+variable {Q : C} [MonObj Q] [Preadditive C] [MonoidalPreadditive C]
+
+/-- The unit of a monoid object is zero exactly when the object is zero. -/
+theorem one_eq_zero_iff : η[Q] = 0 ↔ Limits.IsZero Q := by
+  refine ⟨fun h0 => (Limits.IsZero.iff_id_eq_zero Q).2 ?_, fun hQ => hQ.eq_of_tgt _ _⟩
+  rw [← Iso.inv_hom_id (λ_ Q), ← MonObj.one_mul, h0]
+  simp
+
+omit [MonoidalPreadditive C] in
+/-- The multiplication of a monoid object is zero exactly when the object is zero. -/
+theorem mul_eq_zero_iff : μ[Q] = 0 ↔ Limits.IsZero Q := by
+  refine ⟨fun h0 => (Limits.IsZero.iff_id_eq_zero Q).2 ?_, fun hQ => hQ.eq_of_tgt _ _⟩
+  rw [← Iso.inv_hom_id (λ_ Q), ← MonObj.one_mul, h0]
+  simp
+
+end Zero
 
 end CategoryTheory.MonObj
 

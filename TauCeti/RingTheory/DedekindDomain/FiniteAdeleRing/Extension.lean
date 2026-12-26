@@ -28,6 +28,7 @@ instance under base change and norm.
 * `IsDedekindDomain.continuous_finiteAdeleExtension`: it is continuous.
 * `IsDedekindDomain.finiteAdeleExtension_mem_integralAdeles_iff`: it preserves and reflects
   integrality.
+* `IsDedekindDomain.finiteAdeleExtension_injective`: it is injective.
 * `IsDedekindDomain.finiteAdeleExtension_algebraMap`: it extends `K → L` along the diagonal
   embeddings.
 * `IsDedekindDomain.eq_finiteAdeleExtension_of_continuous`: it is the only continuous ring
@@ -115,6 +116,15 @@ theorem finiteAdeleExtension_algebraMap (x : K) :
   ext w
   rw [finiteAdeleExtension_apply, FiniteAdeleRing.algebraMap_apply,
     FiniteAdeleRing.algebraMap_apply, HeightOneSpectrum.adicCompletionExtension_coe]
+
+/-- The extension map of finite adele rings is injective. -/
+theorem finiteAdeleExtension_injective : Function.Injective (finiteAdeleExtension R K B L) := by
+  -- the image of a finite adele `a` is zero only if all the multiples `x a`, `x ∈ K`, are
+  -- integral, which forces `a = 0`
+  refine (injective_iff_map_eq_zero _).2 fun a ha ↦
+    FiniteAdeleRing.eq_zero_of_forall_algebraMap_mul_mem_integralAdeles fun x ↦ ?_
+  rw [← finiteAdeleExtension_mem_integralAdeles_iff (B := B) (L := L), map_mul, ha, mul_zero]
+  exact zero_mem _
 
 /-- `finiteAdeleExtension` is the only continuous ring homomorphism of finite adele rings extending
 `K → L` along the diagonal embeddings: by strong approximation `K` is dense in its finite adeles,

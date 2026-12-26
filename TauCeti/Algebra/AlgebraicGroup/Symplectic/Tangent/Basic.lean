@@ -104,9 +104,8 @@ private theorem tangentMatrix_surjective :
   intro X
   let Y := X.val.submatrix finSumFinEquiv.symm finSumFinEquiv.symm
   let d := (GeneralLinear.tangentLieEquivMatrix (R := R) (B := B) (m + m)).symm Y
-  have hd : GeneralLinear.tangentMatrix (m + m) d = Y := by
-    rw [← GeneralLinear.tangentLieEquivMatrix_apply]
-    exact (GeneralLinear.tangentLieEquivMatrix (R := R) (B := B) (m + m)).apply_symm_apply Y
+  have hd : GeneralLinear.tangentMatrix (m + m) d = Y :=
+    GeneralLinear.tangentMatrix_tangentLieEquivMatrix_symm (m + m) Y
   have hmem : d ∈ HopfIdeal.lieSubalgebra (B := B) (definingHopfIdeal R m) := by
     rw [mem_lieSubalgebra_definingHopfIdeal_iff, hd]
     simpa only [Y, Matrix.submatrix_submatrix, Equiv.symm_comp_self,
@@ -115,10 +114,8 @@ private theorem tangentMatrix_surjective :
       (Bialgebra.CounitAlgebra R (coordinateHopfAlgebra R m) B) :=
     (HopfIdeal.quotientLieEquiv (B := B) (definingHopfIdeal R m)).symm ⟨d, hmem⟩
   refine ⟨e, Subtype.ext ?_⟩
-  have he : HopfIdeal.quotientLieHom (B := B) (definingHopfIdeal R m) e = d := by
-    rw [← HopfIdeal.quotientLieEquiv_apply_coe]
-    exact congrArg Subtype.val
-      ((HopfIdeal.quotientLieEquiv (B := B) (definingHopfIdeal R m)).apply_symm_apply ⟨d, hmem⟩)
+  have he : HopfIdeal.quotientLieHom (B := B) (definingHopfIdeal R m) e = d :=
+    HopfIdeal.quotientLieHom_quotientLieEquiv_symm _ ⟨d, hmem⟩
   simp only [tangentMatrix_apply_coe (R := R) (B := B), he, hd, Y, Matrix.submatrix_submatrix,
     Equiv.symm_comp_self, Matrix.submatrix_id_id]
 

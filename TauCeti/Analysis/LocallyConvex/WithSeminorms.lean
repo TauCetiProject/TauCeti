@@ -13,7 +13,9 @@ public import Mathlib.Analysis.Normed.Group.InfiniteSum
 
 Semilinear maps bounded with respect to families of seminorms are closed under composition.
 This supplies composite bounds without requiring topologies on the modules or directedness of
-the seminorm families.
+the seminorm families. On a compact set, finitely many continuous seminorms weighted by
+continuous functions are dominated by one continuous seminorm
+(`Seminorm.exists_continuous_sum_mul_le`).
 
 If every `𝕜`-seminorm on a topological additive group whose composites with a family of maps are
 continuous is itself continuous, then the same holds for every `σ`-semilinear map into a
@@ -32,7 +34,10 @@ countably generated, so the space is complete if and only if every sequence that
 each seminorm converges (`WithSeminorms.completeSpace_iff`). Likewise, convergence is convergence
 to `0` of every seminorm of the difference (`WithSeminorms.tendsto_nhds_iff_tendsto_zero`), so a
 family of points is continuous as soon as its seminorm differences are dominated by those of a
-continuous family (`WithSeminorms.continuous_of_seminorm_sub_le`).
+continuous family (`WithSeminorms.continuous_of_seminorm_sub_le`). Similarly, a family in a
+seminormed group is continuous as soon as the norms of its differences are dominated by a
+continuous seminorm of the differences of a continuous family
+(`TauCeti.continuous_of_norm_sub_le_seminorm`).
 -/
 
 public section
@@ -63,6 +68,23 @@ theorem IsBounded.comp {p : ι → Seminorm 𝕜 E} {q : ι' → Seminorm 𝕜�
     _ = C • (s.sup q).comp f := smul_comp _ _ _
     _ ≤ C • (D • t.sup p) := IsOrderedSMul.smul_le_smul_left _ _ ht C
     _ = _ := (mul_smul C D (t.sup p)).symm
+
+/-- On a compact set `K`, finitely many continuous seminorms `p i`, weighted by functions `w i`
+continuous on `K`, are dominated by a single continuous seminorm `q`:
+`∑ i, p i a * w i x ≤ q a` for every vector `a` and every `x ∈ K`. -/
+theorem exists_continuous_sum_mul_le {𝕜 E X ι : Type*} [SeminormedRing 𝕜] [AddCommGroup E]
+    [Module 𝕜 E] [TopologicalSpace E] [TopologicalSpace X] [Fintype ι] {p : ι → Seminorm 𝕜 E}
+    (hp : ∀ i, Continuous (p i)) {w : ι → X → ℝ} {K : Set X} (hK : IsCompact K)
+    (hw : ∀ i, ContinuousOn (w i) K) :
+    ∃ q : Seminorm 𝕜 E, Continuous q ∧ ∀ a, ∀ x ∈ K, ∑ i, p i a * w i x ≤ q a := by
+  choose B hB using fun i ↦ hK.exists_bound_of_continuousOn (hw i)
+  refine ⟨∑ i, (B i).toNNReal • p i,
+    continuous_finsetSum fun i _ ↦ (hp i).const_smul (B i).toNNReal, fun a x hx ↦ ?_⟩
+  rw [sum_apply]
+  refine Finset.sum_le_sum fun i _ ↦ ?_
+  rw [smul_apply, NNReal.smul_def, smul_eq_mul, mul_comm]
+  exact mul_le_mul_of_nonneg_right
+    ((le_abs_self _).trans ((hB i x hx).trans (Real.le_coe_toNNReal _))) (apply_nonneg (p i) a)
 
 end Seminorm
 
@@ -182,5 +204,17 @@ theorem continuous_of_continuous_comp_seminorm {𝕜 𝕜₂ ι L F : Type*} [Se
   -- continuous.
   have hq := hsem (q.val.comp ψ) fun i ↦ q.property.comp (hψ i)
   exact hq.continuousAt.eventually (gt_mem_nhds (by simpa using hε))
+
+/-- **Continuity by domination by a continuous seminorm.** A family `f : X → E` in a seminormed
+group is continuous if every `‖f t - f t₀‖` is at most `ρ (a t - a t₀)`, for a continuous seminorm
+`ρ` on an additive group `S` with continuous subtraction and a continuous family `a : X → S`. -/
+theorem continuous_of_norm_sub_le_seminorm {𝕜 S E X : Type*} [SeminormedRing 𝕜] [AddGroup S]
+    [SMul 𝕜 S] [TopologicalSpace S] [ContinuousSub S] [SeminormedAddCommGroup E]
+    [TopologicalSpace X] {a : X → S} (ha : Continuous a) {ρ : Seminorm 𝕜 S} (hρ : Continuous ρ)
+    {f : X → E} (h : ∀ t t₀, ‖f t - f t₀‖ ≤ ρ (a t - a t₀)) : Continuous f := by
+  refine continuous_iff_continuousAt.2 fun t₀ ↦ tendsto_iff_norm_sub_tendsto_zero.2 ?_
+  refine squeeze_zero (fun _ ↦ norm_nonneg _) (h · t₀) ?_
+  simpa [Function.comp_def] using
+    (hρ.comp (ha.sub (continuous_const (y := a t₀)))).tendsto t₀
 
 end TauCeti

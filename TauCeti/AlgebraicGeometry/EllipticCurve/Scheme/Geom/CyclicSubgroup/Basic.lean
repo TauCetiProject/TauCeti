@@ -177,10 +177,8 @@ noncomputable instance IsCyclicSubgroup.mono_toTorsion (h : E.IsCyclicSubgroup I
 /-- A cyclic subgroup of order `N` is contained in `E[N]` as a closed subscheme. The order on
 ideal sheaves reverses containment of the associated closed subschemes. -/
 theorem IsCyclicSubgroup.ker_torsionι_le (h : E.IsCyclicSubgroup I N) :
-    (E.torsionι N).left.ker ≤ I := by
-  have hker := h.toTorsion.left.le_ker_comp (E.torsionι N).left
-  simpa only [← Over.comp_left, h.toTorsion_torsionι, Over.homMk_left,
-    Scheme.IdealSheafData.ker_subschemeι] using hker
+    (E.torsionι N).left.ker ≤ I :=
+  ker_torsionι_le_of_subschemeι_comp_mulBy h.subschemeι_comp_mulBy
 
 /-- The zero section is the unique cyclic subgroup scheme of order one. -/
 @[simp]

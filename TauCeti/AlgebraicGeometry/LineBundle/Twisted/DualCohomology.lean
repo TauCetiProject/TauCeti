@@ -5,7 +5,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Cohomology.Basic
+public import TauCeti.AlgebraicGeometry.Cohomology.LongExactSequence
 public import TauCeti.AlgebraicGeometry.LineBundle.Dual
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Sections
 
@@ -14,7 +14,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Tensor.Sections
 
 For a line bundle `L` and a sheaf of modules `N`, the degree-zero cohomology of `N ⊗ L⁻¹`
 is additively equivalent to the morphisms `L ⟶ N`. A class acts by evaluating its global
-section on `L`.
+section on `L`. The equivalence is natural in `N`.
 -/
 
 public section
@@ -77,6 +77,18 @@ theorem cohomologyZeroTensorDualEquivHom_apply (L : InvertibleSheaf X) (N : X.Mo
       tensorWithSection L.obj (cohomologyZeroEquiv _ s) ≫
         L.tensorDualEvaluation N :=
   tensorDualHomEquiv_apply L N s
+
+/-- The comparison of degree-zero classes with morphisms from the line bundle is natural in the
+coefficient sheaf. -/
+@[simp]
+theorem cohomologyZeroTensorDualEquivHom_cohomologyMap (L : InvertibleSheaf X) {M N : X.Modules}
+    (g : M ⟶ N) (s : Cohomology (M ⊗ L.dual.obj) 0) :
+    L.cohomologyZeroTensorDualEquivHom N (cohomologyMap (g ▷ L.dual.obj) 0 s) =
+      L.cohomologyZeroTensorDualEquivHom M s ≫ g := by
+  rw [cohomologyZeroTensorDualEquivHom_eq_homEquivUnitHom_symm,
+    cohomologyZeroTensorDualEquivHom_eq_homEquivUnitHom_symm, cohomologyZeroEquiv_cohomologyMap,
+    ← unitHomEquivTop_symm_comp]
+  exact L.homEquivUnitHom_symm_comp _ g
 
 end
 

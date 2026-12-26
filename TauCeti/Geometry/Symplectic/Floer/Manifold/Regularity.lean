@@ -45,6 +45,9 @@ bootstrapping in the complex coordinate of the domain
 * `TauCeti.Floer.contDiffOn_of_fderiv_stdComplexLineImag_sub`: a `C¹` solution of the coordinate
   Floer equation on an open subset of `ℝ × ℝ`, with values in a finite-dimensional vector space and
   `C^ℓ` data, is `C^ℓ`.
+* `TauCeti.SymplecticForm.contDiffOn_of_isComplexLinearMap_perturbedFDeriv`: a `C¹` solution of the
+  Floer equation in a symplectic vector space, with `C^ℓ` structures and `C^{ℓ + 1}` Hamiltonians,
+  is `C^ℓ`.
 * `TauCeti.SmoothTwoForm.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv`: a `C¹` solution of
   the Floer equation in a manifold without boundary, with data that are `C^ℓ` in every chart, is
   `C^ℓ`.
@@ -107,6 +110,31 @@ theorem contDiffOn_of_fderiv_stdComplexLineImag_sub {ℓ : ℕ∞} {U : Set (ℝ
     fun y _ ↦ by simp
 
 end Floer
+
+/-- **Elliptic regularity of Floer solutions in a vector space.** Let the almost complex structures
+`J(z, x)` be of class `C^ℓ` and the Hamiltonians `K_s(z, x)` and `K_t(z, x)` of class `C^{ℓ + 1}`,
+`ℓ ≤ ∞`, on an open set `W ⊆ (ℝ × ℝ) × V` containing the graph of `u` over an open set `U`. If `u`
+is of class `C¹` on `U` and solves the Floer equation `(du - X_K)^{0,1} = 0` there, for the
+perturbation `K = K_s ds + K_t dt`, then `u` is of class `C^ℓ` on `U`. -/
+theorem SymplecticForm.contDiffOn_of_isComplexLinearMap_perturbedFDeriv {V : Type*}
+    [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V] (ω : SymplecticForm V)
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ℝ × ℝ → V → ℝ} {ℓ : ℕ∞} {U : Set (ℝ × ℝ)}
+    {W : Set ((ℝ × ℝ) × V)} {u : ℝ × ℝ → V} (hU : IsOpen U) (hW : IsOpen W)
+    (hJ : ContDiffOn ℝ ℓ
+      (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) W)
+    (hKs : ContDiffOn ℝ (ℓ + 1) (Function.uncurry Ks) W)
+    (hKt : ContDiffOn ℝ (ℓ + 1) (Function.uncurry Kt) W) (huW : ∀ z ∈ U, (z, u z) ∈ W)
+    (hu : ContDiffOn ℝ 1 u U)
+    (hfl : ∀ z ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+      (ω.perturbedFDeriv Ks Kt u z : ℝ × ℝ →ₗ[ℝ] V)) :
+    ContDiffOn ℝ ℓ u U := by
+  refine Floer.contDiffOn_of_fderiv_stdComplexLineImag_sub hU hW hJ
+    (ω.contDiffOn_uncurry_hamiltonianOneForm hW hKs hKt) huW
+    (fun z _ w ↦ AlmostComplexStructure.apply_apply _ w) hu fun z hz ↦ ?_
+  have h := hfl z hz
+  rw [isComplexLinearMap_stdComplexLine_iff] at h
+  simpa only [ω.perturbedFDeriv_eq_sub, sub_apply, ContinuousLinearMap.coe_coe,
+    Function.uncurry_apply_pair, LinearMap.coe_toContinuousLinearMap'] using h
 
 namespace SmoothTwoForm
 

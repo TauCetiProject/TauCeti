@@ -30,8 +30,8 @@ Over a compact window of neck positions it is
 
 The compactness theorem in a closed manifold,
 `IsNondegenerate.exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset` in the
-namespace `TauCeti.SmoothTwoForm` (`TauCeti.Geometry.Symplectic.Floer.Compactness.Closed`), is for
-data over a compact window of parameters, while the neck positions `L_q` are unbounded. On each
+namespace `TauCeti.SmoothTwoForm` (`TauCeti.Geometry.Symplectic.Floer.Compactness.CompactSet`), is
+for data over a compact window of parameters, while the neck positions `L_q` are unbounded. On each
 piece the solutions are read so that the data no longer depend on `L`, and its form for the
 structures of the family with fixed neck positions,
 `exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_pantsContinuation_of_integral_le` in
@@ -72,7 +72,7 @@ If `|G_q|, |H_q| ≤ B_q` and `|H_q - G_q| ≤ Δ_q`, the Floer energy of a solu
 is at most its topological energy plus `∑ q, (B_q + Δ_q)`, whatever the neck positions
 (`IsNondegenerate.setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le` in the
 namespace `TauCeti.SmoothTwoForm`), so the energy of each piece is bounded uniformly in `L`. As in
-`TauCeti.Geometry.Symplectic.Floer.Compactness.Closed`, sizes in `M` are measured through an
+`TauCeti.Geometry.Symplectic.Floer.Compactness.CompactSet`, sizes in `M` are measured through an
 injective differentiable map `e : M → F` into a normed space, such as the Whitney embedding, with
 the limit structures uniformly tame with respect to `e` and the pushforwards through `e` of the
 Hamiltonian vector fields of the limit data bounded.

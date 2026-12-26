@@ -10,9 +10,8 @@ public import Mathlib.RingTheory.DedekindDomain.Basic
 public import Mathlib.RingTheory.FinitePresentation
 public import Mathlib.RingTheory.Flat.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.BaseChange
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.SchematicClosure
 import TauCeti.Algebra.AlgebraicGroup.Representation.Embedding
-import TauCeti.Algebra.HopfAlgebra.HopfIdeal.SchematicClosure
 
 /-!
 # Flat models of affine algebraic groups over a Dedekind domain
@@ -42,7 +41,6 @@ beyond flatness: the closure need not be smooth, even when `G` is.
 public section
 
 open CategoryTheory TensorProduct
-open scoped nonZeroDivisors
 
 namespace TauCeti.CommHopfAlgCat
 
@@ -67,12 +65,7 @@ theorem exists_flat_bialgEquiv_baseChange (O K H : Type u) [CommRing O] [IsDedek
     HopfIdeal.kerOfSurjective φ hφ
   let J : HopfIdeal O (GeneralLinear.coordinateHopfAlgebra O n) := HopfIdeal.schematicClosure I
   -- The closure ideal generates the ideal of `Spec H` in the generic fibre.
-  have hJ : baseChangeHopfIdeal (K := K) J = I := by
-    ext x
-    rw [← HopfIdeal.mem_toIdeal, ← HopfIdeal.mem_toIdeal, baseChangeHopfIdeal_toIdeal,
-      HopfIdeal.schematicClosure_toIdeal]
-    refine SetLike.ext_iff.mp ?_ x
-    exact SchematicClosure.map_closureIdeal O⁰ I.toIdeal
+  have hJ : baseChangeHopfIdeal (K := K) J = I := baseChangeHopfIdeal_schematicClosure I
   have hflat : Module.Flat O (GeneralLinear.coordinateHopfAlgebra O n ⧸ J.toIdeal) := by
     rw [HopfIdeal.schematicClosure_toIdeal]
     exact SchematicClosure.flat_closure I.toIdeal

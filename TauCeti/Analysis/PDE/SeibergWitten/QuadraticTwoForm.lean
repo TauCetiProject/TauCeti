@@ -44,6 +44,8 @@ rank.
 * `cliffordRestriction_quadraticTwoForm`, `quadraticTwoForm_eq_symm_cliffordRestrictionEquiv`:
   `C(i q(ψ)) = Q₀(ψ)`, that is `q = C⁻¹ ∘ Q₀`.
 * `cliffordRestriction_quadraticTwoForm_apply_self`: `C(i q(ψ)) ψ = (‖ψ‖² / 2) ψ`.
+* `exists_eq_smul_one_of_forall_commute_cliffordRestriction`: Schur's lemma, an endomorphism of a
+  two-dimensional `W⁺` commuting with every `C(iα)` is a homothety.
 * `quadraticTwoForm_smul`, `quadraticTwoForm_smul_of_norm_eq_one`: `q(c ψ) = |c|² q(ψ)`; in
   particular `q` is invariant under unit phases.
 * `quadraticTwoForm_sqrt_smul`: `q(√r ψ) = r q(ψ)` for `0 ≤ r`.
@@ -148,6 +150,24 @@ theorem cliffordRestriction_quadraticTwoForm_apply_self
     (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2) (ψ : positiveHalfSpinors o ρ) :
     cliffordRestriction o ρ (quadraticTwoForm o ρ hkl ψ) ψ = ((‖ψ‖ : ℂ) ^ 2 / 2) • ψ := by
   rw [cliffordRestriction_quadraticTwoForm o hQ hkl hρ h₂, quadraticEnd_apply_self]
+
+include hQ in
+variable {ρ} in
+/-- **Schur's lemma for the positive half-spinors.** If `W⁺` has complex dimension two, an
+endomorphism of `W⁺` commuting with the Clifford action `C(iα)` of every two-form is a
+homothety. -/
+theorem exists_eq_smul_one_of_forall_commute_cliffordRestriction
+    (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v))
+    (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2)
+    {T : Module.End ℂ (positiveHalfSpinors o ρ)}
+    (hT : ∀ x, Commute T (cliffordRestriction o ρ x : Module.End ℂ (positiveHalfSpinors o ρ))) :
+    ∃ c : ℂ, T = c • 1 := by
+  have hkl : 2 + 2 = finrank ℝ V := (Fact.out : finrank ℝ V = 4).symm
+  -- `T` commutes with the operators `C(i q(ψ)) = Q₀(ψ)`.
+  refine exists_eq_smul_one_of_forall_apply_quadraticEnd fun ψ ↦ ?_
+  have h := LinearMap.congr_fun (hT (quadraticTwoForm o ρ hkl ψ)).eq ψ
+  rwa [cliffordRestriction_quadraticTwoForm o hQ hkl hρ h₂ ψ, mul_apply_eq_comp,
+    mul_apply_eq_comp, ContinuousLinearMap.coe_coe] at h
 
 /-- `q` is homogeneous of degree two for the real structure: `q(c ψ) = |c|² q(ψ)`. -/
 theorem quadraticTwoForm_smul (c : ℂ) (ψ : positiveHalfSpinors o ρ) :

@@ -8,10 +8,14 @@ module
 public import Mathlib.NumberTheory.Cyclotomic.Gal
 public import Mathlib.RingTheory.ZMod.UnitsCyclic
 import Mathlib.Algebra.Algebra.ZMod
+import Mathlib.FieldTheory.Galois.Infinite
 import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
+import TauCeti.NumberTheory.Cyclotomic.Basic
+import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Roots
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 import TauCeti.RingTheory.ZMod.UnitsTwoPow
 
@@ -23,7 +27,9 @@ For an `n`-th cyclotomic extension `L / K` whose cyclotomic polynomial `Φ_n` is
 group `(ZMod n)ˣ` through the action on a primitive `n`-th root of unity, so it is cyclic whenever
 `(ZMod n)ˣ` is — for instance whenever `n` is a power of an odd prime. When `Φ_n` is irreducible, a
 primitive `n`-th root of unity in `L` is sent to any primitive `n`-th root of unity in a domain
-containing `K` by exactly one `K`-algebra map.
+containing `K` by exactly one `K`-algebra map. This and the resulting conjugacy of the primitive
+`n`-th roots of unity need only a base ring `R` such that `Φ_n` is irreducible over an integrally
+closed domain containing `R`, for example any subring `R` of `ℚ`, such as `ℤ[1/3]`.
 
 At a two-power level `2 ^ ν` the image of the Galois group in `(ZMod (2 ^ ν))ˣ` is noncyclic
 exactly when it contains `-1`, the class of the automorphisms inverting the roots of unity, and
@@ -42,8 +48,11 @@ primitive `n`-th root of unity is conjugate over `F` to its inverse.
 * `IsCyclotomicExtension.algebraMap_autEquivPow_symm_unitsMap_apply`: for `F ⊆ K ⊆ L` of levels
   `m ∣ n`, the automorphism of `L` given by `t ∈ (ZMod n)ˣ` restricts to the one of `K` given by
   `t` modulo `m`.
-* `IsPrimitiveRoot.existsUnique_algHom_apply_eq`: exactly one `K`-algebra map sends a given
+* `IsPrimitiveRoot.existsUnique_algHom_apply_eq`: exactly one algebra map sends a given
   primitive root to any other when `Φ_n` is irreducible.
+* `IsPrimitiveRoot.existsUnique_algEquiv_apply_eq`: between two `n`-th cyclotomic extensions,
+  that map is an isomorphism. In particular the automorphisms act simply transitively on the
+  primitive `n`-th roots of unity.
 * `IsCyclotomicExtension.not_isCyclic_aut_two_pow_iff`: at level `2 ^ ν` the Galois group is
   noncyclic exactly when it inverts the roots of unity and has more than two elements.
 * `IsCyclotomicExtension.isCyclic_aut_of_dvd`,
@@ -60,6 +69,14 @@ primitive `n`-th root of unity is conjugate over `F` to its inverse.
 * `IsPrimitiveRoot.autToPow_surjective`: when `Φ_n` is irreducible over `K`, the cyclotomic
   character of any normal extension of `K` containing a primitive `n`-th root of unity is
   surjective.
+* `IsPrimitiveRoot.nontrivial_aut_of_not_exists_isPrimitiveRoot`: a Galois extension that acquires
+  a primitive `n`-th root of unity has a nontrivial Galois group.
+* `IsCyclotomicExtension.nontrivial_aut_iff_not_exists_isPrimitiveRoot`: an `n`-th cyclotomic
+  extension has a nontrivial Galois group exactly when the base has no primitive `n`-th root of
+  unity.
+* `IsPrimitiveRoot.inv_autToPow_eq_autToPow_iff`: for an `n`-th cyclotomic extension whose base has
+  no primitive `n`-th root of unity, with `(ZMod n)ˣ` cyclic, the cyclotomic character is its own
+  inverse exactly when the extension is quadratic.
 
 ## Implementation notes
 
@@ -175,19 +192,46 @@ end IsCyclotomicExtension
 
 namespace IsPrimitiveRoot
 
-variable {n : ℕ} {K : Type*} [Field K] {L : Type*} [CommRing L] [IsDomain L]
-  [Algebra K L] [IsCyclotomicExtension {n} K L] {ζ : L}
+section Conjugate
 
-/-- If `Φ_n` is irreducible over `K`, a primitive `n`-th root of unity in an `n`-th cyclotomic
-extension of `K` is sent to any given primitive `n`-th root of unity in a domain containing `K` by
-exactly one `K`-algebra map. -/
+variable {n : ℕ} {R F L : Type*} [CommRing R] [CommRing F] [IsDomain F] [IsIntegrallyClosed F]
+  [Algebra R F] [FaithfulSMul R F] [CommRing L] [IsDomain L] [Algebra R L] [FaithfulSMul R L]
+  [IsCyclotomicExtension {n} R L] {ζ : L}
+
+variable (R) in
+/-- Let `Φ_n` be irreducible over an integrally closed domain `F` containing `R`, for example over
+`R` itself if it is a field. Then a primitive `n`-th root of unity in an `n`-th cyclotomic extension
+`L` of `R`, a domain containing `R`, is sent to any given primitive `n`-th root of unity in an
+`R`-algebra that is a domain by exactly one `R`-algebra map. -/
 theorem existsUnique_algHom_apply_eq (hζ : IsPrimitiveRoot ζ n)
-    (hirr : Irreducible (cyclotomic n K)) {C : Type*} [CommRing C] [IsDomain C] [Algebra K C]
-    {ω : C} (hω : IsPrimitiveRoot ω n) : ∃! ι : L →ₐ[K] C, ι ζ = ω := by
+    (hirr : Irreducible (cyclotomic n F)) {C : Type*} [CommRing C] [IsDomain C] [Algebra R C]
+    {ω : C} (hω : IsPrimitiveRoot ω n) : ∃! ι : L →ₐ[R] C, ι ζ = ω := by
   have : NeZero n := ⟨ne_zero_of_irreducible_cyclotomic hirr⟩
-  simpa only [Subtype.ext_iff, embeddingsEquivPrimitiveRoots_apply_coe] using
-    (hζ.embeddingsEquivPrimitiveRoots C hirr).bijective.existsUnique
-      ⟨ω, (mem_primitiveRoots (NeZero.pos n)).mpr hω⟩
+  refine ⟨((AdjoinRoot.algHomEquiv C (cyclotomic n R)).symm ⟨ω, hω.aeval_cyclotomic⟩).comp
+    (hζ.adjoinRootCyclotomicEquiv R hirr).symm.toAlgHom, by simp, fun ι hι ↦ ?_⟩
+  refine AlgHom.ext_of_adjoin_eq_top
+    (IsCyclotomicExtension.adjoin_primitive_root_eq_top (A := R) hζ) ?_
+  simp [hι]
+
+variable (R) in
+/-- **The primitive `n`-th roots of unity are conjugate.** Let `Φ_n` be irreducible over an
+integrally closed domain containing `R`, and let `L` and `L'` be `n`-th cyclotomic extensions of
+`R`, domains containing `R`. For primitive `n`-th roots of unity `ζ ∈ L` and `ω ∈ L'`, exactly one
+`R`-algebra isomorphism `L ≃ₐ[R] L'` sends `ζ` to `ω`. For `L = L'`, the `R`-algebra automorphisms
+of `L` act simply transitively on the primitive `n`-th roots of unity. -/
+theorem existsUnique_algEquiv_apply_eq (hζ : IsPrimitiveRoot ζ n)
+    (hirr : Irreducible (cyclotomic n F)) {L' : Type*} [CommRing L'] [IsDomain L'] [Algebra R L']
+    [FaithfulSMul R L'] [IsCyclotomicExtension {n} R L'] {ω : L'} (hω : IsPrimitiveRoot ω n) :
+    ∃! σ : L ≃ₐ[R] L', σ ζ = ω := by
+  let e := (hζ.adjoinRootCyclotomicEquiv R hirr).symm.trans
+    (hω.adjoinRootCyclotomicEquiv R hirr)
+  have he : e ζ = ω := by simp [e]
+  exact ⟨e, he, fun σ hσ ↦ AlgEquiv.coe_toAlgHom_injective <|
+    (hζ.existsUnique_algHom_apply_eq R hirr hω).unique hσ he⟩
+
+end Conjugate
+
+variable {n : ℕ} {K : Type*} [Field K]
 
 open IntermediateField in
 /-- **The cyclotomic character of a normal extension is surjective.** Let `M / K` be a normal
@@ -380,5 +424,53 @@ theorem exists_apply_eq_inv_iff_aeval_inv [NeZero n] (hζ : IsPrimitiveRoot ζ n
     ← (IsPrimitiveRoot.coe_submonoidClass_iff.1 hζ).exists_apply_eq_inv_iff_aeval_inv_of_normal]
   exact ⟨IsCyclotomicExtension.exists_apply_eq_inv_of_dvd F dvd_rfl L M,
     IsCyclotomicExtension.exists_apply_eq_inv_of_dvd F dvd_rfl M L⟩
+
+/-- A Galois extension `E / F` with a primitive `n`-th root of unity in `E` but none in `F` has a
+nontrivial Galois group. -/
+theorem nontrivial_aut_of_not_exists_isPrimitiveRoot [IsGalois F E] (hζ : IsPrimitiveRoot ζ n)
+    (hF : ¬ ∃ x : F, IsPrimitiveRoot x n) : Nontrivial Gal(E/F) := by
+  refine not_subsingleton_iff_nontrivial.1 fun _ ↦ hF ?_
+  obtain ⟨x, hx⟩ := (InfiniteGalois.mem_range_algebraMap_iff_fixed (k := F) ζ).2 fun σ ↦ by
+    rw [Subsingleton.elim σ 1, AlgEquiv.one_apply]
+  exact ⟨x, .of_map_of_injective (hx ▸ hζ) (algebraMap F E).injective⟩
+
+variable (n F E) in
+/-- An `n`-th cyclotomic extension has a nontrivial Galois group exactly when the base has no
+primitive `n`-th root of unity. -/
+theorem _root_.IsCyclotomicExtension.nontrivial_aut_iff_not_exists_isPrimitiveRoot
+    [IsCyclotomicExtension {n} F E] : Nontrivial Gal(E/F) ↔ ¬ ∃ x : F, IsPrimitiveRoot x n := by
+  have : IsGalois F E := IsCyclotomicExtension.isGalois {n} F E
+  rcases eq_or_ne n 0 with rfl | hn
+  · -- a `0`-th cyclotomic extension is trivial, and `0` is a primitive `0`-th root of unity
+    exact iff_of_false (fun _ ↦ (IsCyclotomicExtension.neZero_of_nontrivial_aut (n := 0) F E).out
+      rfl) (not_not_intro ⟨0, .zero⟩)
+  have : NeZero n := ⟨hn⟩
+  have hζ := IsCyclotomicExtension.zeta_spec n F E
+  refine ⟨fun h ⟨x, hx⟩ ↦ not_subsingleton Gal(E/F) ?_,
+    hζ.nontrivial_aut_of_not_exists_isPrimitiveRoot⟩
+  obtain ⟨i, -, hi⟩ := (hx.map_of_injective (algebraMap F E).injective).eq_pow_of_pow_eq_one
+    hζ.pow_eq_one
+  refine subsingleton_of_forall_eq 1 fun g ↦ (map_eq_one_iff _ (hζ.autToPow_injective F)).1 <|
+    (hζ.autToPow_eq_one_iff g).2 <| by rw [← hi, map_pow, g.commutes]
+
+/-- **When the cyclotomic character is its own inverse.** Let `E / F` be an `n`-th cyclotomic
+extension, where `(ZMod n)ˣ` is cyclic, for instance `n` prime, and `F` has no primitive `n`-th root
+of unity. The cyclotomic character of `E / F` is its own inverse exactly when `E / F` is
+quadratic. -/
+theorem inv_autToPow_eq_autToPow_iff [NeZero n] [IsCyclic (ZMod n)ˣ] [IsCyclotomicExtension {n} F E]
+    (hζ : IsPrimitiveRoot ζ n) (hF : ¬ ∃ x : F, IsPrimitiveRoot x n) :
+    (hζ.autToPow F)⁻¹ = hζ.autToPow F ↔ Module.finrank F E = 2 := by
+  have : IsGalois F E := IsCyclotomicExtension.isGalois {n} F E
+  have : FiniteDimensional F E := IsCyclotomicExtension.finiteDimensional {n} F E
+  have : IsCyclic Gal(E/F) := IsCyclotomicExtension.isCyclic_aut (n := n) F E
+  have : Nontrivial Gal(E/F) := hζ.nontrivial_aut_of_not_exists_isPrimitiveRoot hF
+  have hiff : (hζ.autToPow F)⁻¹ = hζ.autToPow F ↔ ∀ g : Gal(E/F), g ^ 2 = 1 := by
+    rw [MonoidHom.ext_iff]
+    refine forall_congr' fun g ↦ ?_
+    rw [inv_apply, inv_eq_iff_mul_eq_one, ← map_mul, ← sq,
+      map_eq_one_iff _ (hζ.autToPow_injective F)]
+  rw [hiff, ← Monoid.exponent_dvd_iff_forall_pow_eq_one, IsCyclic.exponent_eq_card,
+    Nat.dvd_prime Nat.prime_two, ← IsGalois.card_aut_eq_finrank]
+  exact or_iff_right Finite.one_lt_card.ne'
 
 end IsPrimitiveRoot

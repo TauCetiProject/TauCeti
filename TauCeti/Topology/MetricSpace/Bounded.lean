@@ -14,7 +14,9 @@ public import TauCeti.Topology.EMetricSpace.Bounded
 
 Any two points of a bounded set are within its diameter (`Metric.edist_le_diam_of_mem`), and in
 a bounded space any two points are within the diameter of the whole space
-(`Metric.edist_le_diam_univ`), in the extended form used by Mathlib's Hölder bounds.
+(`Metric.edist_le_diam_univ`), in the extended form used by Mathlib's Hölder bounds. If the fibres
+of a map on a bounded space have diameter less than `ε`, then two points with the same image are at
+distance less than `ε` (`Metric.dist_lt_of_forall_diam_preimage_singleton_lt`).
 
 Closed balls of a fixed radius `r` leave every bounded set as their centre does: as `x` tends to
 infinity in the cobounded filter, `closedBall x r` is eventually contained in every set whose
@@ -39,7 +41,9 @@ The distances from a point to the points of a bounded set `S` are bounded above
 
 In a proper pseudometric space, closed balls are compact and hence totally bounded, so any
 function whose distance from a base point is uniformly bounded has totally bounded range
-(`Metric.totallyBounded_range_of_dist_le`).
+(`Metric.totallyBounded_range_of_dist_le`). In any pseudometric space, the range of a family is
+totally bounded exactly when, at every scale, finitely many of its members approximate all of them
+(`Metric.totallyBounded_range_iff`).
 
 Finitely many points converging to a common limit have diameter tending to `0`
 (`Metric.tendsto_diam_image_finset_of_tendsto`).
@@ -64,6 +68,13 @@ theorem edist_le_diam_univ [BoundedSpace X] (x y : X) :
     edist x y ≤ ((diam (Set.univ : Set X)).toNNReal : ENNReal) :=
   edist_le_diam_of_mem (Bornology.isBounded_univ.2 inferInstance) (Set.mem_univ x)
     (Set.mem_univ y)
+
+/-- If every fibre of a map `a` on a bounded space has diameter less than `ε`, then two points with
+the same image under `a` are at distance less than `ε`. -/
+theorem dist_lt_of_forall_diam_preimage_singleton_lt [BoundedSpace X] {ι : Type*} {a : X → ι}
+    {ε : ℝ} (ha : ∀ i, diam (a ⁻¹' {i}) < ε) {x y : X} (hxy : a x = a y) : dist x y < ε :=
+  (dist_le_diam_of_mem (Bornology.IsBounded.all _) (Set.mem_preimage.2 hxy)
+    (Set.mem_preimage.2 (Set.mem_singleton _))).trans_lt (ha (a y))
 
 /-- Closed balls of a fixed radius tend to infinity with their centres: as `x` tends to infinity
 in the cobounded filter, `closedBall x r` is eventually contained in each set whose complement is
@@ -94,6 +105,19 @@ theorem totallyBounded_range_of_dist_le [ProperSpace X] {ι : Type*} {f : ι →
     (hM : ∀ i, dist (f i) c ≤ M) : TotallyBounded (Set.range f) :=
   (isCompact_closedBall c M).totallyBounded.subset
     (Set.range_subset_iff.2 fun i ↦ mem_closedBall.2 (hM i))
+
+/-- The range of a family in a pseudometric space is totally bounded exactly when, for every
+`ε > 0`, finitely many members of the family are such that every member is at distance less than `ε`
+from one of them. This is the real form of `EMetric.totallyBounded_range_iff`. -/
+theorem totallyBounded_range_iff {ι : Type*} {f : ι → X} :
+    TotallyBounded (Set.range f) ↔
+      ∀ ε > 0, ∃ t : Set ι, t.Finite ∧ ∀ i, ∃ j ∈ t, dist (f i) (f j) < ε := by
+  refine ⟨fun h ε hε ↦ ?_, fun h ↦ EMetric.totallyBounded_range_iff.2 fun ε hε ↦ ?_⟩
+  · simpa only [edist_lt_ofReal] using
+      EMetric.totallyBounded_range_iff.1 h (.ofReal ε) (ENNReal.ofReal_pos.2 hε)
+  · obtain ⟨δ, hδ, hδε⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 hε
+    obtain ⟨t, ht, H⟩ := h δ (by exact_mod_cast hδ)
+    exact ⟨t, ht, fun i ↦ (H i).imp fun j hj ↦ ⟨hj.1, (edist_lt_coe.2 hj.2).trans hδε⟩⟩
 
 /-- Finitely many points converging to a common limit have diameter tending to `0`. -/
 theorem tendsto_diam_image_finset_of_tendsto {ι β : Type*} {l : Filter β} {z : ι → β → X}

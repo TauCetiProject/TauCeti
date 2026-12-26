@@ -5,16 +5,25 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.MeasureTheory.Measure.Prokhorov
+import TauCeti.Examples.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.TotallyBounded
+import TauCeti.MeasureTheory.Measure.Tight.Basic
 import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Compactness
-import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Separation
+import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Continuity
+import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.TotallyBounded
 
 /-!
-# Measures on one compact carrier
+# Compactness, completeness and tightness for compact metric probability spaces
 
 On one compact carrier every sequence of probability measures has a convergent subsequence for the
 Gromov–Hausdorff–Prokhorov distance, with a limit on the same carrier. On two points at distance
 one, measures of full support converge to a point mass, so the class of spaces whose measure
 has full support is not complete for this distance.
+
+In the space of classes, those with a given carrier form a compact set. For laws on this space,
+tightness depends on the carriers only: the Dirac masses at all classes with one carrier are tight,
+and those at the spaces of `n + 1` points at mutual distances `1` are not. Laws whose carriers have
+tight laws have compact closure for weak convergence.
 -/
 
 open Filter GromovHausdorff MeasureTheory Set TauCeti
@@ -65,3 +74,53 @@ example :
       exact mem_univ _
     rw [Measure.mem_support_iff_measure_singleton_pos (isOpen_discrete _)] at hi
     simp [hio] at hi
+
+section Classes
+
+variable {X : Type*} [MetricSpace X] [CompactSpace X] [Nonempty X]
+
+-- The classes with carrier isometric to `X` form a compact set.
+example : IsCompact {p : GHPSpace | p.toGHSpace = toGHSpace X} :=
+  (isCompact_singleton (x := toGHSpace X)).preimage_toGHSpace
+
+-- The Dirac masses at the classes of all probability measures on `X` are tight: the images of all
+-- of them on the Gromov–Hausdorff space are one Dirac mass.
+example [MeasurableSpace X] [BorelSpace X] :
+    IsTightMeasureSet (range fun μ : ProbabilityMeasure X ↦ Measure.dirac (toGHPSpace X μ)) := by
+  borelize GHSpace
+  rw [GHPSpace.isTightMeasureSet_iff, ← range_comp]
+  refine (isTightMeasureSet_singleton (μ := Measure.dirac (toGHSpace X))).subset ?_
+  rintro _ ⟨μ, rfl⟩
+  simp [Measure.map_dirac' GHPSpace.continuous_toGHSpace.measurable]
+
+-- The Dirac masses at the spaces of `n + 1` points at mutual distances `1` are not tight, whatever
+-- the probability measures: the classes are at mutual distances at least `1 / 2`.
+open Examples.GromovHausdorffProkhorov in
+example (μ : ∀ n, ProbabilityMeasure (Vertices (n + 1))) :
+    ¬ IsTightMeasureSet (range fun n ↦ Measure.dirac (toGHPSpace (Vertices (n + 1)) (μ n))) := by
+  have : Std.Symm fun m n ↦ (1 / 2 : ℝ) ≤
+      dist (toGHPSpace (Vertices (m + 1)) (μ m)) (toGHPSpace (Vertices (n + 1)) (μ n)) :=
+    ⟨fun m n h ↦ h.trans_eq (dist_comm _ _)⟩
+  refine not_isTightMeasureSet_range_dirac_of_pairwise_le_dist one_half_pos
+    (pairwise_iff_lt.2 fun m n hmn ↦ ?_)
+  by_contra! h
+  have hlt : ghpEDist (μ n : Measure (Vertices (n + 1))) (μ m : Measure (Vertices (m + 1))) <
+      1 / 2 := by
+    rw [dist_comm, ← edist_lt_ofReal, ProbabilityMeasure.edist_toGHPSpace] at h
+    simpa using h
+  have hle := (Pairwise.finite_and_natCard_le_of_ghpEDist_lt
+    (fun x y hne ↦ by simp [edist_dist, pairwise_dist_vertices hne]) hlt).2
+  rw [natCard_vertices, natCard_vertices] at hle
+  lia
+
+-- If the laws of the carriers of random compact metric probability spaces are tight, then the laws
+-- of these spaces have compact closure for weak convergence.
+example {_ : MeasurableSpace GHSpace} [BorelSpace GHSpace] {ι : Type*}
+    {P : ι → ProbabilityMeasure GHPSpace}
+    (h : IsTightMeasureSet (range fun i ↦ (P i : Measure GHPSpace).map GHPSpace.toGHSpace)) :
+    IsCompact (closure (range P)) := by
+  refine isCompact_closure_of_isTightMeasureSet (GHPSpace.isTightMeasureSet_iff.2 (h.subset ?_))
+  rintro _ ⟨_, ⟨_, ⟨i, rfl⟩, rfl⟩, rfl⟩
+  exact mem_range_self i
+
+end Classes

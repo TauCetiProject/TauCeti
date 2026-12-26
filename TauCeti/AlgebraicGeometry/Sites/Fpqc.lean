@@ -34,6 +34,8 @@ therefore also continuous for the fpqc topology on `Over S`, so a sheaf on the b
 
 * `AlgebraicGeometry.Scheme.Hom.ofArrows_mem_fpqcTopology`: a single flat, surjective and
   quasi-compact morphism generates an fpqc covering sieve.
+* `TauCeti.AlgebraicGeometry.Scheme.exists_flat_mem_range_of_mem_fpqcTopology`: the flat arrows of
+  an fpqc covering sieve are jointly surjective on points.
 * `TauCeti.AlgebraicGeometry.Scheme.exists_mem_range_of_mem_fpqcTopology` and
   `TauCeti.AlgebraicGeometry.Scheme.jointlySurjective_of_mem_fpqcTopology`: fpqc covering sieves
   and families are jointly surjective on points.
@@ -79,19 +81,28 @@ instance fpqcPrecoverage_small : Precoverage.Small.{u} fpqcPrecoverage.{u} := by
   change Precoverage.Small.{u} (propQCPrecoverage (show MorphismProperty Scheme.{u} from @Flat))
   infer_instance
 
--- The two point-lifting results adapt `Scheme.exists_mem_range_of_mem_hTopology`
+-- The point-lifting results adapt `Scheme.exists_mem_range_of_mem_hTopology`
 -- and `Scheme.jointlySurjective_of_mem_hTopology` from `Sites/Big/H.lean`.
-/-- Every point of a scheme lifts along some arrow of any fpqc covering sieve. -/
-theorem _root_.TauCeti.AlgebraicGeometry.Scheme.exists_mem_range_of_mem_fpqcTopology
+/-- Every point of a scheme lifts along some flat arrow of any fpqc covering sieve. The other arrows
+of the sieve need not be flat. -/
+theorem _root_.TauCeti.AlgebraicGeometry.Scheme.exists_flat_mem_range_of_mem_fpqcTopology
     {X : Scheme.{u}} {S : Sieve X} (hS : S ∈ fpqcTopology X) (x : X) :
-    ∃ (Y : Scheme.{u}) (g : Y ⟶ X), S g ∧ x ∈ Set.range g := by
+    ∃ (Y : Scheme.{u}) (g : Y ⟶ X), Flat g ∧ S g ∧ x ∈ Set.range g := by
   rw [Precoverage.mem_toGrothendieck_iff_of_isStableUnderComposition] at hS
   obtain ⟨Q, hQ, hle⟩ := hS
   rw [fpqcPrecoverage] at hQ
   let P : MorphismProperty Scheme.{u} := @Flat
   have hflat : Q ∈ precoverage P X := propQCPrecoverage_le_precoverage _ hQ
   obtain ⟨Y, g, hg, y, hy⟩ := JointlySurjective.exists_eq Q hflat x
-  exact ⟨Y, g, hle _ _ hg, y, hy⟩
+  exact ⟨Y, g, hflat.2 hg, hle _ _ hg, y, hy⟩
+
+/-- Every point of a scheme lifts along some arrow of any fpqc covering sieve. -/
+theorem _root_.TauCeti.AlgebraicGeometry.Scheme.exists_mem_range_of_mem_fpqcTopology
+    {X : Scheme.{u}} {S : Sieve X} (hS : S ∈ fpqcTopology X) (x : X) :
+    ∃ (Y : Scheme.{u}) (g : Y ⟶ X), S g ∧ x ∈ Set.range g :=
+  have ⟨Y, g, _, hg, hx⟩ :=
+    TauCeti.AlgebraicGeometry.Scheme.exists_flat_mem_range_of_mem_fpqcTopology hS x
+  ⟨Y, g, hg, hx⟩
 
 /-- Every family generating an fpqc covering sieve is jointly surjective on scheme points. -/
 theorem _root_.TauCeti.AlgebraicGeometry.Scheme.jointlySurjective_of_mem_fpqcTopology

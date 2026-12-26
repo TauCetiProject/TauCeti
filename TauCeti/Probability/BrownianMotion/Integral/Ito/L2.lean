@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Isometry
+import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.LpSeminorm.SquaredNorm
@@ -30,6 +31,8 @@ horizon `T` with the terminal `L²` integral `hW.l2Integral T`. Extending
   `TauCeti.Probability.IsItoIntegral.tendsto_eLpNorm_sub`: `L²(P)` time continuity of the integral
   process.
 * `TauCeti.Probability.IsItoIntegral.integral_eq_zero`: zero expectation at every horizon.
+* `TauCeti.Probability.IsItoIntegral.covariance_eq`: the covariance of two Itô integrals at two
+  times.
 * `TauCeti.Probability.IsFilteredPreBrownianReal.tendsto_measure_exists_le_simpleGains_sub_lt`:
   Doob uniform approximation on `[0, T]` by elementary gains.
 * `TauCeti.Probability.IsItoIntegral.martingale_sq_sub`,
@@ -116,6 +119,32 @@ theorem integral_eq_zero (hW : IsFilteredPreBrownianReal ℱ W P)
     (hH : BrownianIntegrable ℱ P H) (hI : IsItoIntegral ℱ P W H I) (T : ℝ≥0) :
     ∫ ω, I T ω ∂P = 0 :=
   (integral_congr_ae (hI.ae_eq_l2Integral hW hH T)).trans (hW.integral_l2Integral T _)
+
+/-- **Covariance of Itô integrals.** For `BrownianIntegrable` integrands `H` and `K` with Itô
+integrals `I` and `J`, the covariance of `I s` and `J t` is `E[∫_{(0, s ∧ t]} H K]`, without
+assuming path continuity of `W`. -/
+theorem covariance_eq {K J : ℝ≥0 → Ω → ℝ} (hW : IsFilteredPreBrownianReal ℱ W P)
+    (hH : BrownianIntegrable ℱ P H) (hK : BrownianIntegrable ℱ P K)
+    (hI : IsItoIntegral ℱ P W H I) (hJ : IsItoIntegral ℱ P W K J) (s t : ℝ≥0) :
+    cov[I s, J t; P] = ∫ p, H p.1 p.2 * K p.1 p.2 ∂(timeMeasure (min s t)).prod P := by
+  wlog hst : s ≤ t generalizing H K I J s t
+  · rw [covariance_comm, this hK hH hJ hI t s (le_of_not_ge hst), min_comm]
+    simp only [mul_comm]
+  have := (hW.hasLaw_eval 0).isProbabilityMeasure
+  have hIm : AEStronglyMeasurable[ℱ s] (I s) P :=
+    (hW.aestronglyMeasurable_l2Integral s _).congr (hI.ae_eq_l2Integral hW hH s).symm
+  have hi (r : ℝ≥0) : Integrable (fun ω ↦ I s ω * J r ω) P :=
+    (hI.memLp hW hH s).integrable_mul (hJ.memLp hW hK r)
+  -- The increment of `J` after `s` is orthogonal to `I s`, because `E[J t | ℱ s] = J s`.
+  have h : ∫ ω, I s ω * J t ω - I s ω * J s ω ∂P = 0 := by
+    refine (integral_congr_ae ?_).trans (MeasureTheory.integral_mul_sub_condExp (ℱ.le s) hIm
+      ((hJ.memLp hW hK t).integrable one_le_two))
+    filter_upwards [hJ.condExp_ae_eq hW hK hst] with ω hω
+    rw [hω, mul_sub]
+  rw [integral_sub (hi t) (hi s), sub_eq_zero] at h
+  rw [covariance_eq_sub (hI.memLp hW hH s) (hJ.memLp hW hK t), hI.integral_eq_zero hW hH, zero_mul,
+    sub_zero, min_eq_left hst]
+  exact h.trans (integral_mul hW hH hK hI hJ s)
 
 end IsItoIntegral
 

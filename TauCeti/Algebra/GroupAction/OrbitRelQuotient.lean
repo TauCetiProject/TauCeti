@@ -48,6 +48,8 @@ equivariant maps and invariant subsets live in
   an action with exactly one orbit is a pretransitive action on a nonempty type.
 * `TauCeti.MulAction.card_orbitRelQuotient_anti`: if there are finitely many `H`-orbits,
   enlarging the acting subgroup `H` can only decrease the number of orbits.
+* `TauCeti.MulAction.natCard_le_natCard_orbitRelQuotient_mul_natCard`: for finite `G`, there are at
+  most `|G|` times as many points as orbits.
 * `TauCeti.MulAction.orbitRelQuotientMapOfLE_bot_eq_iff`: equality after the bottom-to-`H`
   quotient map is membership in an `H`-orbit.
 * `TauCeti.MulAction.orbitRelQuotient_smul_eq_smul_iff_mul_inv_mem`: in a cancellative
@@ -76,6 +78,8 @@ equivariant maps and invariant subsets live in
   pullback (`TauCeti.MulAction.orbitRelQuotientRec_apply_mk`).
 * `TauCeti.MulAction.stabilizer_smul_le_iff_of_normal`: whether a point stabilizer lies in a
   normal subgroup depends only on the orbit of the point.
+* `TauCeti.MulAction.stabilizer_le_normalCore_iff`: the normal core of a subgroup contains the
+  stabilizer of a point exactly when the subgroup contains the stabilizers along its orbit.
 * `TauCeti.MulAction.stabilizer_sigma_mk`: the stabilizer of a sigma point is its fibre
   stabilizer.
 * `TauCeti.MulAction.orbitRelQuotientSigmaEquiv`: the orbit space of a componentwise sigma
@@ -290,6 +294,18 @@ theorem MulAction.card_orbitRelQuotient_anti {H K : Subgroup G} (hHK : H ≤ K)
       Nat.card (MulAction.orbitRel.Quotient H X) := by
   let f := Setoid.map_of_le (MulAction.orbitRel_le_of_subgroup_le (G := G) (X := X) hHK)
   exact Nat.card_le_card_of_surjective f (Setoid.map_of_le_surjective _)
+
+variable (G X) in
+/-- For a finite group `G` acting on `X`, the number of points of `X` is at most the number of
+orbits times the order of `G`. If `X` is infinite, its `Nat.card` is `0`. -/
+theorem MulAction.natCard_le_natCard_orbitRelQuotient_mul_natCard [Finite G] :
+    Nat.card X ≤ Nat.card (MulAction.orbitRel.Quotient G X) * Nat.card G := by
+  rcases finite_or_infinite X with hX | hX
+  · rw [← Nat.card_prod]
+    exact Nat.card_le_card_of_surjective (fun q ↦ q.2 • q.1.out) fun x ↦
+      have ⟨g, hg⟩ := MulAction.exists_smul_out_eq (G := G) (y := x) rfl
+      ⟨(_, g), hg⟩
+  · simp
 
 /-- The map from the bottom-subgroup quotient to the `H`-quotient is the `H`-orbit class map
 under the bottom quotient equivalence. -/
@@ -523,6 +539,20 @@ theorem MulAction.stabilizer_smul_le_iff_of_normal {N : Subgroup G} [N.Normal] {
   conv_lhs => rw [_root_.MulAction.stabilizer_smul_eq_stabilizer_map_conj,
     ← Subgroup.Normal.map_conj_eq N g]
   exact Subgroup.map_le_map_iff_of_injective (MulAut.conj g).injective
+
+/-- **Containment of a stabilizer in the normal core.** The stabilizer of `g • x` is the conjugate
+by `g` of that of `x`, so the normal core of `H` contains the stabilizer of `x` exactly when `H`
+contains the stabilizers of all points in the orbit of `x`. -/
+@[to_additive AddAction.stabilizer_le_normalCore_iff
+/-- **Containment of a stabilizer in the normal core.** The stabilizer of `g +ᵥ x` is the conjugate
+by `g` of that of `x`, so the normal core of `H` contains the stabilizer of `x` exactly when `H`
+contains the stabilizers of all points in the orbit of `x`. -/]
+theorem MulAction.stabilizer_le_normalCore_iff {H : Subgroup G} {x : X} :
+    _root_.MulAction.stabilizer G x ≤ H.normalCore ↔
+      ∀ g : G, _root_.MulAction.stabilizer G (g • x) ≤ H :=
+  ⟨fun h _ ↦ (MulAction.stabilizer_smul_le_iff_of_normal.2 h).trans H.normalCore_le,
+    fun h s hs g ↦ h g <| by
+      simpa [_root_.MulAction.mem_stabilizer_iff, mul_smul] using hs⟩
 
 section Sum
 
