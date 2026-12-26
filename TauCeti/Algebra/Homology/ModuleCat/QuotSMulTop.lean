@@ -117,6 +117,15 @@ lemma smul_moduleCatToQuotSMulTop_f_apply {i : ι} (x : K.X i) :
   rw [← map_smul, moduleCatToQuotSMulTop_f_apply_eq_zero_iff]
   exact ⟨x, rfl⟩
 
+/-- If `s` acts injectively on `K.X i / r K.X i`, then an element of `K.X i` that `s` carries to a
+multiple of `r` is a multiple of `r`. -/
+lemma exists_smul_eq_of_smul_eq_smul {i : ι} {s : R}
+    (h : IsSMulRegular ((K.moduleCatQuotSMulTop r).X i) s) {x y : K.X i} (hxy : s • x = r • y) :
+    ∃ z, r • z = x :=
+  moduleCatToQuotSMulTop_f_apply_eq_zero_iff.1 <| h <| by
+    simp only [← map_smul, hxy, smul_zero]
+    rw [map_smul, smul_moduleCatToQuotSMulTop_f_apply]
+
 /-- Chain maps out of `K / r K` are determined by their composites with the projection. -/
 lemma moduleCatQuotSMulTop_hom_ext {L : HomologicalComplex (ModuleCat.{v} R) c}
     {φ ψ : K.moduleCatQuotSMulTop r ⟶ L}
