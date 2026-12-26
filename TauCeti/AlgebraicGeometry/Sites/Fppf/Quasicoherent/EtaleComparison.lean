@@ -132,7 +132,11 @@ lemma equivH_etaleLiftCohomologyEquivFppf (F : S.Modules) [F.IsQuasicoherent] (n
       Sheaf.H.lerayEdge (aXAdjunction S AddCommGrpCat.{u + 1})
         (aXPullbackConstantSheafIso S AddCommGrpCat.{u + 1}
           (AddCommGrpCat.of (ULift ℤ))).inv (fppfSheaf F) n
-          (Sheaf.H.map (aXPushforwardObjFppfSheafIso F).inv n x) := by
-  exact (fppfCohomology.equivH (fppfSheaf F) n).apply_symm_apply _
+          (Sheaf.H.map (aXPushforwardObjFppfSheafIso F).inv n x) :=
+  -- `functorH.mapIso` bundles `H.map` via `AddCommGrpCat.ofHom`;
+  -- `addCommGroupIsoToAddEquiv` and `AddEquiv.ofBijective` preserve these functions.
+  -- Reducing this packaging, including its coefficient instances, leaves cancellation
+  -- of `equivH.symm`. The definition of `H.map` itself is not unfolded.
+  (fppfCohomology.equivH (fppfSheaf F) n).apply_symm_apply _
 
 end AlgebraicGeometry.Scheme.Modules

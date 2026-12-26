@@ -192,13 +192,10 @@ theorem resolutionClass_succ_eq_zero_iff {n : ℕ} (s : (K.X (n + 1)).obj.obj (o
     (hs : (K.d (n + 1) (n + 1 + 1)).hom.app (op V) s = 0) :
     resolutionClass ι hι hι' hK V s hs = 0 ↔
       ∃ t : (K.X n).obj.obj (op V), (K.d n (n + 1)).hom.app (op V) t = s := by
-  rw [resolutionClass_def, map_eq_zero_iff _ (F.H'AddEquivExt (n + 1) V).symm.injective,
-    K.extMk_succ_eq_zero_iff ι hι hι' hK
-    (by simpa only [sheafH'_eq] using hKV)]
-  refine ⟨fun ⟨g, hg⟩ ↦ ⟨freeYonedaSheafSectionsEquiv J V (K.X n) g, ?_⟩,
-    fun ⟨t, ht⟩ ↦ ⟨(freeYonedaSheafSectionsEquiv J V (K.X n)).symm t, ?_⟩⟩
-  · rw [← freeYonedaSheafSectionsEquiv_naturality_right, hg, AddEquiv.apply_symm_apply]
-  · rw [freeYonedaSheafSectionsEquiv_symm_naturality_right, ht]
+  rw [resolutionClass_def, map_eq_zero_iff _ (F.H'AddEquivExt (n + 1) V).symm.injective]
+  simpa only [freeYonedaSheafSections_equiv] using
+    (freeYonedaSheafSections J).extMk_succ_eq_zero_iff ι hι hι' hK V
+      (by simpa only [sheafH'_eq] using hKV) s hs
 
 /-- **Sheaf cohomology from an acyclic resolution.** Let `0 ⟶ F ⟶ K⁰ ⟶ K¹ ⟶ ⋯` be a resolution of
 a sheaf of abelian groups `F` whose terms have no cohomology in positive degrees over an object `V`
@@ -268,9 +265,7 @@ of a section of `Kⁿ` over `V`: the complex of sections `K(V)` is exact in degr
 theorem exists_d_hom_app_eq_of_resolution (n : ℕ) (hF : Subsingleton (F.H' (n + 1) V))
     (s : (K.X (n + 1)).obj.obj (op V)) (hs : (K.d (n + 1) (n + 2)).hom.app (op V) s = 0) :
     ∃ t : (K.X n).obj.obj (op V), (K.d n (n + 1)).hom.app (op V) t = s :=
-  FreeSheafSections.exists_d_hom_app_eq_of_resolution (freeYonedaSheafSections J)
-    ι hι hι' hK V (by simpa only [sheafH'_eq] using hKV) n
-    (by simpa only [sheafH'_eq] using hF) s hs
+  (resolutionClass_succ_eq_zero_iff ι hι hι' hK V hKV s hs).1 (hF.elim _ _)
 
 /-- **Classes of sections are compatible with restriction**: restricting the class of a section
 `s` of `Kⁿ` over `V` along `i : U ⟶ V` gives the class of the restricted section. -/
