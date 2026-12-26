@@ -88,6 +88,11 @@ vanishes.
 `Finset.prod_ne_one_iff_eq_neg_one`: when `-1 ≠ 1`, such a product differs from `1` exactly when
 it equals `-1`.
 
+## Scaling a sum of powers
+
+`Finset.sum_smul_pow` gives `∑ i ∈ s, (c • v) i ^ k = c ^ k * ∑ i ∈ s, v i ^ k`
+over a commutative semiring.
+
 ## Extracting exponents from products of powers
 
 `Finset.eq_of_prod_pow_mul_eq`: over an additively torsion-free commutative ring, if

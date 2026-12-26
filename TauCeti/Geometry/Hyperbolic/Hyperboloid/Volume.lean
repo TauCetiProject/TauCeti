@@ -10,11 +10,11 @@ public import TauCeti.Geometry.Hyperbolic.Hyperboloid.Coordinates
 import Mathlib.Analysis.SpecialFunctions.Arsinh
 import TauCeti.Algebra.BigOperators.Ring.Finset
 import TauCeti.Analysis.Real.Sqrt
-import TauCeti.Analysis.SpecialFunctions.Arcosh
 import TauCeti.Analysis.SpecialFunctions.Integrals.Sqrt.SqAdd
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
+import TauCeti.MeasureTheory.Function.SpecialFunctions.Arcosh
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
@@ -82,7 +82,7 @@ theorem hyperbolicMeasure_def (n : ℕ) :
       ENNReal.ofReal (√(1 + ∑ i, y i ^ 2))⁻¹).map (hyperboloidChart n) :=
   (rfl)
 
-/-- The continuous chart density and proper chart give finite volume on compact sets. -/
+/-- The hyperbolic volume of `ℍⁿ` is finite on compact subsets of `ℝⁿ⁺¹`. -/
 instance (n : ℕ) : IsFiniteMeasureOnCompacts (hyperbolicMeasure n) := by
   rw [hyperbolicMeasure_def]
   have := IsLocallyFiniteMeasure.withDensity_ofReal (μ := (volume : Measure (Fin n → ℝ)))

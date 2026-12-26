@@ -245,14 +245,15 @@ theorem hyperboloidChart_mem_hyperboloid (y : Fin n → ℝ) :
 
 /-- A point of `ℍⁿ` is the value of the chart at its spatial coordinates. -/
 @[simp]
-theorem hyperboloidChart_comp_succ {x : Fin (n + 1) → ℝ} (hx : x ∈ hyperboloid n) :
-    hyperboloidChart n (fun i ↦ x i.succ) = x := by
+theorem hyperboloidChart_tail {x : Fin (n + 1) → ℝ} (hx : x ∈ hyperboloid n) :
+    hyperboloidChart n (Fin.tail x) = x := by
   let p : TauCeti.hyperboloid (EuclideanSpace ℝ (Fin n)) :=
     ⟨coordEquiv n x, mem_hyperboloid_iff_coordEquiv_mem.mp hx⟩
   rw [hyperboloidChart_eq_parametrization]
-  have hp : Hyperboloid.parametrization.symm p = WithLp.toLp 2 (fun i ↦ x i.succ) := by
+  have hp : Hyperboloid.parametrization.symm p = WithLp.toLp 2 (Fin.tail x) := by
     rw [Hyperboloid.parametrization_symm_apply, show p.val = coordEquiv n x from rfl,
       coordEquiv_apply]
+    rfl
   rw [← hp, Homeomorph.apply_symm_apply]
   exact (coordEquiv n).symm_apply_apply x
 
@@ -260,7 +261,7 @@ theorem hyperboloidChart_comp_succ {x : Fin (n + 1) → ℝ} (hx : x ∈ hyperbo
 @[simp]
 theorem range_hyperboloidChart (n : ℕ) : range (hyperboloidChart n) = hyperboloid n :=
   Subset.antisymm (range_subset_iff.2 hyperboloidChart_mem_hyperboloid)
-    fun _ hx ↦ ⟨_, hyperboloidChart_comp_succ hx⟩
+    fun _ hx ↦ ⟨_, hyperboloidChart_tail hx⟩
 
 /-- The chart is continuous. -/
 @[fun_prop]
