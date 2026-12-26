@@ -28,6 +28,10 @@ quadratic Pfister form.
 * `TauCeti.presentedForm_pfisterForm_smul_equivalent_of_represents`: every unit represented by a
   Pfister form is a similarity factor of it.
 * `TauCeti.presentedForm_pfisterForm_smul_equivalent_iff`: **Pfister forms are round**.
+* `Units.pfisterFormClass_cons_mul_of_represents`: if `2` is invertible, a slot may be multiplied by
+  a unit that the Pfister form of the other slots represents.
+* `TauCeti.not_anisotropic_pfisterFormClass_cons_iff`: if `2` is invertible, `⟨⟨c, a₁, …, aₙ⟩⟩` is
+  isotropic exactly when `⟨⟨a₁, …, aₙ⟩⟩` represents the unit `c`.
 
 ## References
 
@@ -36,7 +40,7 @@ quadratic Pfister form.
 * R. Elman, N. Karpenko, and A. Merkurjev, *The Algebraic and Geometric Theory of Quadratic Forms*,
   American Mathematical Society Colloquium Publications 56 (2008), Chapter II, §9: Proposition 9.8
   (p. 54) for the inductive step, and Corollary 9.9 (p. 54), the same theorem for quadratic Pfister
-  forms.
+  forms. Proposition 9.8 also contains the isotropy criterion.
 -/
 
 public section
@@ -97,5 +101,39 @@ example (a : Fin 0 → Kˣ) (r : Kˣ) :
   presentedForm_pfisterForm_smul_equivalent_of_represents a
     ((represents_iff _ _).mpr (Set.mem_range.mpr
       ⟨fun _ ↦ r, by rw [presentedForm_apply]; simp [pow_two]⟩))
+
+variable [Invertible (2 : K)]
+
+/-- If a Pfister form `ρ` over a field in which `2` is invertible represents the unit `y`, then
+`⟨y⟩ ⊗ ρ ≅ ρ`. -/
+theorem mk_rankOne_mul_pfisterFormClass_of_represents (a : Fin n → Kˣ) {y : Kˣ}
+    (hy : (presentedForm ⟨2 ^ n, pfisterForm a⟩).Represents (y : K)) :
+    Quotient.mk (regularFormSetoid K) ⟨1, fun _ ↦ y⟩ * pfisterFormClass a = pfisterFormClass a := by
+  have h := formClass_smul y _ (nondegenerate_presentedForm ⟨2 ^ n, pfisterForm a⟩)
+  rw [formClass_mk _ _ _ (presentedForm_pfisterForm_smul_equivalent_of_represents a hy),
+    formClass_presentedForm, ← pfisterFormClass_eq_mk] at h
+  exact h.symm
+
+/-- If the Pfister form `⟨⟨a₁, …, aₙ⟩⟩` over a field in which `2` is invertible represents the unit
+`y`, then `⟨⟨b y, a₁, …, aₙ⟩⟩ ≅ ⟨⟨b, a₁, …, aₙ⟩⟩` for every unit `b`. -/
+theorem _root_.Units.pfisterFormClass_cons_mul_of_represents (b : Kˣ) {a : Fin n → Kˣ} {y : Kˣ}
+    (hy : (presentedForm ⟨2 ^ n, pfisterForm a⟩).Represents (y : K)) :
+    pfisterFormClass (Fin.cons (b * y) a) = pfisterFormClass (Fin.cons b a) := by
+  rw [pfisterFormClass_cons, pfisterFormClass_cons, add_mul, add_mul, ← neg_mul,
+    ← RegularFormClass.mk_rankOne_mul_mk_rankOne, mul_assoc,
+    mk_rankOne_mul_pfisterFormClass_of_represents a hy]
+
+/-- Over a field in which `2` is invertible, the Pfister form `⟨⟨c, a₁, …, aₙ⟩⟩` is isotropic
+exactly when `⟨⟨a₁, …, aₙ⟩⟩` represents the unit `c`. -/
+theorem not_anisotropic_pfisterFormClass_cons_iff (a : Fin n → Kˣ) (c : Kˣ) :
+    ¬ (pfisterFormClass (Fin.cons c a)).Anisotropic ↔
+      (presentedForm ⟨2 ^ n, pfisterForm a⟩).Represents (c : K) := by
+  have e := c.pi_pfisterForm_cons_smul_equivalent_prod a sq
+  rw [← presentedForm_eq_pi ⟨2 ^ (n + 1), pfisterForm (Fin.cons c a)⟩,
+    ← presentedForm_eq_pi ⟨2 ^ n, pfisterForm a⟩] at e
+  rw [pfisterFormClass_eq_mk, RegularFormClass.anisotropic_mk, e.anisotropic_iff]
+  exact (prod_neg_smul_tfae
+    (fun d hd ↦ presentedForm_pfisterForm_smul_equivalent_of_represents a hd)
+    (nondegenerate_polar_iff.mpr (nondegenerate_presentedForm _)) c).out 1 3
 
 end TauCeti
