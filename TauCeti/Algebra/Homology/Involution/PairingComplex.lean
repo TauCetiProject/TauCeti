@@ -838,7 +838,7 @@ private lemma pairingSquareHom_apply (h : Homotopy φ₁ φ₂) (J : ModuleWithI
 between degrees which do not differ by `2`. -/
 private def pairingSquare (h : Homotopy φ₁ φ₂) (J : ModuleWithInvolution R M) (i j : ℤ) :
     (J.pairingComplex K K).X i ⟶ (J.pairingComplex K' K').X j :=
-  AddCommGrpCat.ofHom (if hij : i + 2 = j then h.pairingSquareHom J hij else 0)
+  if hij : i + 2 = j then AddCommGrpCat.ofHom (h.pairingSquareHom J hij) else 0
 
 private lemma pairingSquare_apply (h : Homotopy φ₁ φ₂) (J : ModuleWithInvolution R M) {i j : ℤ}
     (hij : i + 2 = j) (f : (J.pairingComplex K K).X i) (p q : ℤ) (hpq : p + q + j = 0)
@@ -847,13 +847,20 @@ private lemma pairingSquare_apply (h : Homotopy φ₁ φ₂) (J : ModuleWithInvo
       (p + 1).negOnePow • f (p + 1) (q + 1) ⟨by omega⟩ ((h.hom p (p + 1)).hom x)
         ((h.hom q (q + 1)).hom y) := by
   rw [show h.pairingSquare J i j = AddCommGrpCat.ofHom (h.pairingSquareHom J hij) from
-    congrArg _ (dite_eq_left hij)]
+    dite_eq_left hij]
   exact h.pairingSquareHom_apply J hij f p q hpq x y
 
+private lemma pairingSquare_eq_zero (h : Homotopy φ₁ φ₂) (J : ModuleWithInvolution R M) {i j : ℤ}
+    (hij : i + 2 ≠ j) : h.pairingSquare J i j = 0 :=
+  dite_eq_right hij
+
 private lemma transpose_pairingSquare (h : Homotopy φ₁ φ₂) (J : ModuleWithInvolution R M)
-    {i j : ℤ} (hij : i + 2 = j) :
+    (i j : ℤ) :
     (J.pairingTranspose K K).f i ≫ h.pairingSquare J i j ≫ (J.pairingTranspose K' K').f j =
       -h.pairingSquare J i j := by
+  by_cases hij : i + 2 = j
+  swap
+  · simp [h.pairingSquare_eq_zero J hij]
   ext f p q hpq x y
   simp only [AddCommGrpCat.hom_comp, AddMonoidHom.comp_apply, AddCommGrpCat.hom_neg,
     _root_.neg_apply, pairingComplex_X_neg_apply, LinearMap.neg_apply,
@@ -867,11 +874,16 @@ private lemma transpose_pairingSquare (h : Homotopy φ₁ φ₂) (J : ModuleWith
 /-- The two homotopies between the pullbacks along `φ₁` and `φ₂` given by `h` and by the
 transposes differ by the boundary of `pairingSquare`. -/
 private lemma transpose_pairingComplexMap_hom (h : Homotopy φ₁ φ₂) (J : ModuleWithInvolution R M)
-    {i j k l : ℤ} (hki : k + 1 = i) (hij : i + 1 = j) (hjl : j + 1 = l) :
+    {i j k l : ℤ} (hki : k + 1 = i) (hjl : j + 1 = l) :
     (J.pairingTranspose K K).f i ≫ (h.pairingComplexMap h J).hom i j ≫
         (J.pairingTranspose K' K').f j - (h.pairingComplexMap h J).hom i j =
       h.pairingSquare J i l ≫ (J.pairingComplex K' K').d l j -
         (J.pairingComplex K K).d i k ≫ h.pairingSquare J k j := by
+  by_cases hij : i + 1 = j
+  swap
+  · rw [Homotopy.zero _ i j (by simpa using hij), h.pairingSquare_eq_zero J (by omega),
+      h.pairingSquare_eq_zero J (by omega)]
+    simp
   ext f p q hpq x y
   simp only [AddCommGrpCat.hom_comp, AddMonoidHom.comp_apply, AddCommGrpCat.hom_sub,
     _root_.sub_apply, pairingComplex_X_sub_apply, LinearMap.sub_apply,
@@ -913,7 +925,8 @@ transposition. -/
 def symmetricPairingComplexMap (h : Homotopy φ₁ φ₂) (J : ModuleWithInvolution R M) :
     Homotopy (J.symmetricPairingComplexMap φ₁) (J.symmetricPairingComplexMap φ₂) :=
   (h.pairingComplexMap h J).homotopyFixedPointsMap _ _ (h.pairingSquare J)
-    (fun _ _ _ _ ↦ h.transpose_pairingComplexMap_hom J) fun _ _ ↦ h.transpose_pairingSquare J
+    (fun _ _ _ _ hki _ ↦ h.transpose_pairingComplexMap_hom J hki)
+    fun i j _ ↦ h.transpose_pairingSquare J i j
 
 /-- **The homotopy between pullbacks of symmetric structures, in position `0`.** From degree `n` to
 degree `m = n + 1`, for `x` of degree `p`, it is

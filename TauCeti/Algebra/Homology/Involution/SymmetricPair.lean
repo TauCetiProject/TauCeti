@@ -61,8 +61,9 @@ for even complexes to have a cobordism relation of their own.
 * `TauCeti.ModuleWithInvolution.exists_relativeWuClass_eq_wuClass_homologyδ`: every value of the
   Wu class of the boundary is a value of the relative Wu class, at a class which does not depend on
   the relative structure.
-* `TauCeti.ModuleWithInvolution.relativeWuClass_homologyMap_relativeSymmetricPairingComplexMap`:
-  naturality in the pair.
+* `TauCeti.ModuleWithInvolution.homologyMap_relativeSymmetricPairingComplexMap_comp_homologyδ`,
+  `TauCeti.ModuleWithInvolution.relativeWuClass_homologyMap_relativeSymmetricPairingComplexMap`:
+  naturality of the boundary and of the relative Wu class in the pair.
 
 ## References
 
@@ -436,6 +437,19 @@ theorem relativeSymmetricPairingComplexMap_f_fstX {m n : ℤ} (hnm : (down ℤ).
       homotopyCofiber.fstX (J.symmetricPairingComplexMap (J.formDualComplexMap f)) n m hnm ≫
         (J.symmetricPairingComplexMap (J.formDualComplexMap α.left)).f m :=
   homotopyCofiber.mapArrowHom_f_fstX _ _ _ _ _ _ _
+
+/-- **Naturality of the boundary.** The boundary of the image of a relative structure under the map
+of relative complexes induced by `α` is the pullback of its boundary along the dual of `C ⟶ B`. -/
+@[reassoc]
+theorem homologyMap_relativeSymmetricPairingComplexMap_comp_homologyδ {l m : ℤ}
+    (hlm : (down ℤ).Rel m l) :
+    homologyMap (J.relativeSymmetricPairingComplexMap α) m ≫
+        homotopyCofiber.homologyδ (J.symmetricPairingComplexMap (J.formDualComplexMap f₁))
+          (fun j ↦ ⟨j + 1, rfl⟩) m l hlm =
+      homotopyCofiber.homologyδ (J.symmetricPairingComplexMap (J.formDualComplexMap f))
+          (fun j ↦ ⟨j + 1, rfl⟩) m l hlm ≫
+        homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap α.left)) l :=
+  homotopyCofiber.homologyMap_mapArrowHom_comp_homologyδ _ _ _ _ _ _ _
 
 end
 
