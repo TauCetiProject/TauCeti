@@ -56,6 +56,8 @@ All declarations are in the `TauCeti.PDE` namespace.
 * `eq_heatCauchyPotential_sub_of_nonneg`: a nonnegative solution is the heat flow of each of its
   earlier slices.
 * `existsUnique_eq_gaussWeierstrass_of_nonneg`: **Widder's representation theorem**.
+* `existsUnique_eq_gaussWeierstrass_Ioi_of_nonneg`: the representation theorem on `(0, ∞) × ℝ`.
+* `contDiffOn_uncurry_of_hasDerivAt_iteratedDeriv_two_of_nonneg`: nonnegative solutions are smooth.
 
 ## References
 
@@ -72,6 +74,7 @@ noncomputable section
 namespace TauCeti.PDE
 
 open Filter _root_.MeasureTheory Real Set Topology
+open scoped ContDiff
 
 variable {u : ℝ → ℝ → ℝ} {c s t T : ℝ}
 
@@ -406,6 +409,14 @@ private theorem eq_of_forall_eq_gaussWeierstrass {c' : ℝ} {ν ν' : Measure �
     (hmono (le_max_right c c') hν')
     (Eventually.of_forall fun x ↦ (h ht hct x).symm.trans (h' ht hc't x))
 
+/-- For `0 < t < T` there is a Gaussian rate `c` with `4cT > 1` and `4ct < 1`. -/
+private theorem exists_one_lt_and_lt_one (ht : t ∈ Ioo 0 T) :
+    ∃ c, 1 < 4 * c * T ∧ 4 * c * t < 1 := by
+  obtain ⟨r, htr, hrT⟩ := exists_between ht.2
+  have hr : 0 < r := ht.1.trans htr
+  have h (q : ℝ) : 4 * (1 / (4 * r)) * q = q / r := by field_simp
+  exact ⟨1 / (4 * r), by rwa [h, one_lt_div hr], by rwa [h, div_lt_one hr]⟩
+
 /-- **Widder's representation theorem.** Let `T > 0` and let `u` be a nonnegative solution of
 `∂ₜu = ∂ₓ²u` on `(0, T) × ℝ` which is `C²` in space with `∂ₓ²u` jointly continuous. Then there
 is exactly one measure `ν` on `ℝ` such that `y ↦ exp(-c y²)` is `ν`-integrable for every
@@ -438,19 +449,76 @@ theorem existsUnique_eq_gaussWeierstrass_of_nonneg
     obtain rfl := eq_of_forall_eq_gaussWeierstrass hν'i hνi hν'r hνr
     exact ⟨hν'i, hν'r⟩
   refine ⟨ν, ⟨fun c hc ↦ (hkey c hc).1, fun t ht x ↦ ?_⟩, ?_⟩
-  · -- A rate `c` with `4cT > 1` and `4ct < 1`.
-    set c := (1 / t + 1 / T) / 8 with hc_def
-    have ht₀ : t ≠ 0 := ht.1.ne'
-    have hcT : 4 * c * T = (T / t + 1) / 2 := by rw [hc_def]; field_simp; ring
-    have hct : 4 * c * t = (1 + t / T) / 2 := by rw [hc_def]; field_simp; ring
-    have h1 : 1 < T / t := (one_lt_div ht.1).2 ht.2
-    have h2 : t / T < 1 := (div_lt_one hT).2 ht.2
-    exact (hkey c (by rw [hcT]; linarith)).2 ht.1 (by rw [hct]; linarith) x
+  · obtain ⟨c, hcT, hct⟩ := exists_one_lt_and_lt_one ht
+    exact (hkey c hcT).2 ht.1 hct x
   · rintro ν' ⟨hν'i, hν'r⟩
     refine eq_of_forall_eq_gaussWeierstrass (hν'i _ hc₀) hνi (fun t ht hct x ↦ hν'r t ⟨ht, ?_⟩ x)
       hνr
     have : 4 * (1 / (2 * T)) * t = 2 * t / T := by field_simp; ring
     rw [this, div_lt_one hT] at hct
     linarith
+
+/-- **Widder's representation theorem on `(0, ∞)`.** Let `u` be a nonnegative solution of
+`∂ₜu = ∂ₓ²u` on `(0, ∞) × ℝ` which is `C²` in space with `∂ₓ²u` jointly continuous. Then there is
+exactly one measure `ν` on `ℝ` such that `y ↦ exp(-c y²)` is `ν`-integrable for every `c > 0` and
+`u(t, x) = ∫ K_t(x - y) dν(y)` for all `t > 0`. -/
+theorem existsUnique_eq_gaussWeierstrass_Ioi_of_nonneg
+    (hcd : ∀ ⦃r⦄, r ∈ Ioi 0 → ∀ y, ContDiffAt ℝ 2 (u r) y)
+    (hheat : ∀ ⦃r⦄, r ∈ Ioi 0 → ∀ y,
+      HasDerivAt (fun q ↦ u q y) (iteratedDeriv 2 (u r) y) r)
+    (hreg : ContinuousOn (fun p : ℝ × ℝ ↦ iteratedDeriv 2 (u p.1) p.2) (Ioi 0 ×ˢ univ))
+    (hnn : ∀ ⦃r⦄, r ∈ Ioi 0 → ∀ y, 0 ≤ u r y) :
+    ∃! ν : Measure ℝ, (∀ c > 0, Integrable (fun y ↦ exp (-c * y ^ 2)) ν) ∧
+      ∀ t > 0, ∀ x, u t x = gaussWeierstrass ν t x := by
+  have hW {T : ℝ} (hT : 0 < T) := existsUnique_eq_gaussWeierstrass_of_nonneg (u := u) (T := T)
+    (fun _ hr ↦ hcd hr.1) (fun _ hr ↦ hheat hr.1)
+    (hreg.mono (prod_mono_left Ioo_subset_Ioi_self)) (fun _ hr ↦ hnn hr.1) hT
+  obtain ⟨ν, ⟨-, -⟩, huniq⟩ := hW one_pos
+  -- By uniqueness on `(0, 1)`, the measure representing `u` on `(0, T)` does not depend on `T ≥ 1`.
+  have hkey {T : ℝ} (hT : 1 ≤ T) : (∀ c, 1 < 4 * c * T → Integrable (fun y ↦ exp (-c * y ^ 2)) ν) ∧
+      ∀ t ∈ Ioo 0 T, ∀ x, u t x = gaussWeierstrass ν t x := by
+    obtain ⟨ν', hν', -⟩ := hW (one_pos.trans_le hT)
+    obtain rfl := huniq ν' ⟨fun c hc ↦ hν'.1 c (by nlinarith),
+      fun t ht ↦ hν'.2 t ⟨ht.1, ht.2.trans_le hT⟩⟩
+    exact hν'
+  refine ⟨ν, ⟨fun c hc ↦ ?_, fun t ht ↦ ?_⟩, fun ν' hν' ↦ huniq ν'
+    ⟨fun c hc ↦ hν'.1 c (by linarith), fun t ht ↦ hν'.2 t ht.1⟩⟩
+  · refine (hkey (le_max_left 1 (1 / c))).1 c ?_
+    have h : 1 ≤ c * max 1 (1 / c) := by
+      rw [← div_le_iff₀' hc]
+      exact le_max_right _ _
+    linarith
+  · exact (hkey (le_add_of_nonneg_left (le_of_lt ht))).2 t ⟨ht, lt_add_one t⟩
+
+/-- **Nonnegative solutions of the heat equation are smooth.** Let `J` be an open set of times and
+let `u` be a nonnegative solution of `∂ₜu = ∂ₓ²u` on `J × ℝ` which is `C²` in space with `∂ₓ²u`
+jointly continuous. Then `u` is jointly smooth on `J × ℝ`. -/
+theorem contDiffOn_uncurry_of_hasDerivAt_iteratedDeriv_two_of_nonneg {J : Set ℝ} (hJ : IsOpen J)
+    (hcd : ∀ ⦃r⦄, r ∈ J → ∀ y, ContDiffAt ℝ 2 (u r) y)
+    (hheat : ∀ ⦃r⦄, r ∈ J → ∀ y,
+      HasDerivAt (fun q ↦ u q y) (iteratedDeriv 2 (u r) y) r)
+    (hreg : ContinuousOn (fun p : ℝ × ℝ ↦ iteratedDeriv 2 (u p.1) p.2) (J ×ˢ univ))
+    (hnn : ∀ ⦃r⦄, r ∈ J → ∀ y, 0 ≤ u r y) :
+    ContDiffOn ℝ ∞ (Function.uncurry u) (J ×ˢ univ) := by
+  rintro ⟨t, x⟩ ⟨htJ, -⟩
+  obtain ⟨a, b, ⟨hat, htb⟩, hab⟩ := mem_nhds_iff_exists_Ioo_subset.1 (hJ.mem_nhds htJ)
+  -- Start the clock at time `a`, and represent the solution on `(0, b - a)`.
+  have hmem {r : ℝ} (hr : r ∈ Ioo 0 (b - a)) : a + r ∈ J :=
+    hab ⟨by linarith [hr.1], by linarith [hr.2]⟩
+  obtain ⟨ν, ⟨hνi, hνr⟩, -⟩ := existsUnique_eq_gaussWeierstrass_of_nonneg
+    (u := fun r ↦ u (a + r)) (T := b - a) (fun _ hr ↦ hcd (hmem hr))
+    (fun _ hr y ↦ (hheat (hmem hr) y).comp_const_add a _)
+    (hreg.comp (f := fun p : ℝ × ℝ ↦ (a + p.1, p.2)) (by fun_prop)
+      fun _ hp ↦ ⟨hmem hp.1, mem_univ _⟩)
+    (fun _ hr ↦ hnn (hmem hr)) (by linarith)
+  have hta : t - a ∈ Ioo 0 (b - a) := ⟨by linarith, by linarith⟩
+  obtain ⟨c, hcT, hct⟩ := exists_one_lt_and_lt_one hta
+  have hsm : ContDiffAt ℝ ∞ (Function.uncurry (gaussWeierstrass ν)) (t - a, x) :=
+    (contDiffOn_gaussWeierstrass (hνi c hcT)).contDiffAt
+      (isOpen_setOf_fst_pos_and_mul_fst_lt_one.mem_nhds ⟨hta.1, hct⟩)
+  have hshift : ContDiffAt ℝ ∞ (fun p : ℝ × ℝ ↦ (p.1 - a, p.2)) (t, x) := by fun_prop
+  refine ((hsm.comp (t, x) hshift).congr_of_eventuallyEq ?_).contDiffWithinAt
+  filter_upwards [prod_mem_nhds (Ioo_mem_nhds hat htb) univ_mem] with ⟨r, y⟩ hr
+  simpa using hνr (r - a) ⟨by linarith [hr.1.1], by linarith [hr.1.2]⟩ y
 
 end TauCeti.PDE

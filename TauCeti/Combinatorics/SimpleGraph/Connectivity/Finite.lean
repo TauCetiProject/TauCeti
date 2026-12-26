@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.SimpleGraph.Clique
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Finite
+public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Represents
 
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 
@@ -26,6 +28,11 @@ those left when one of the deleted vertices is put back without its edges.
 The component of a vertex has at least two vertices exactly when the vertex is not isolated, so the
 components of a finite graph are the nontrivial ones together with the isolated vertices.
 
+Vertices in different components are not adjacent, so one vertex from each component, chosen
+through any given vertex, forms an independent set. A bound on the size of independent sets, or a
+description of the largest ones, therefore controls the number of components, for instance of the
+graph left by deleting a set of vertices.
+
 ## Main results
 
 * `SimpleGraph.Iso.ncard_oddComponents_eq`: isomorphic graphs have the same number of odd
@@ -34,6 +41,8 @@ components of a finite graph are the nontrivial ones together with the isolated 
   component.
 * `SimpleGraph.natCard_connectedComponent_add_ncard_support`: the components number the nontrivial
   ones plus the vertices outside the support.
+* `SimpleGraph.exists_isIndepSet_mem_represents`: every vertex lies in an independent set with
+  exactly one vertex in each component.
 -/
 
 public section
@@ -144,5 +153,28 @@ theorem natCard_connectedComponent_add_ncard_support [Finite V] (G : SimpleGraph
   classical
   rw [← Nat.card_congr (Equiv.sumCompl fun C : G.ConnectedComponent ↦ C.supp.Nontrivial),
     Nat.card_sum, hiso, add_assoc, add_comm G.supportᶜ.ncard, ncard_add_ncard_compl]
+
+/-! ### Independent sets of component representatives -/
+
+/-- Every vertex `v` lies in an independent set with exactly one vertex in each connected
+component. -/
+theorem exists_isIndepSet_mem_represents (v : V) : ∃ s : Set V, v ∈ s ∧ G.IsIndepSet s ∧
+    ConnectedComponent.Represents s (Set.univ : Set G.ConnectedComponent) := by
+  classical
+  -- represent the component of `v` by `v` and every other component by a chosen vertex
+  let f (C : G.ConnectedComponent) : V := if C = G.connectedComponentMk v then v else C.out
+  have hf (C : G.ConnectedComponent) : G.connectedComponentMk (f C) = C := by
+    simp only [f]
+    split_ifs with h
+    · exact h.symm
+    · exact C.out_eq
+  refine ⟨Set.range f, ⟨G.connectedComponentMk v, by simp [f]⟩, ?_,
+    fun _ _ ↦ Set.mem_univ _, ?_, fun C _ ↦ ⟨f C, Set.mem_range_self C, hf C⟩⟩
+  · rintro _ ⟨C, rfl⟩ _ ⟨D, rfl⟩ hne hadj
+    exact hne (congrArg f ((hf C).symm.trans
+      ((ConnectedComponent.connectedComponentMk_eq_of_adj hadj).trans (hf D))))
+  · rintro _ ⟨C, rfl⟩ _ ⟨D, rfl⟩ h
+    rw [hf, hf] at h
+    rw [h]
 
 end SimpleGraph
