@@ -26,13 +26,13 @@ open scoped Pointwise
 
 namespace DoubleCoset
 
-variable {G G' : Type*} [Group G] [Group G']
-
 /-- **A double coset in a product is the product of the double cosets of the coordinates**:
 `(S × S') (g, g') (T × T') = S g T × S' g' T'`. The sets are arbitrary, so this covers the double
-cosets of a product of two subgroups, through `Subgroup.coe_prod`. -/
+cosets of a product of two subgroups, through `Subgroup.coe_prod`. Only a multiplication is
+needed on each factor. -/
 @[simp]
-theorem doubleCoset_prod (g : G × G') (S T : Set G) (S' T' : Set G') :
+theorem doubleCoset_prod {α β : Type*} [Mul α] [Mul β] (g : α × β) (S T : Set α)
+    (S' T' : Set β) :
     doubleCoset g (S ×ˢ S') (T ×ˢ T') = doubleCoset g.1 S T ×ˢ doubleCoset g.2 S' T' := by
   rw [doubleCoset, doubleCoset, doubleCoset, ← Set.singleton_prod_singleton,
     Set.prod_mul_prod_comm, Set.prod_mul_prod_comm]

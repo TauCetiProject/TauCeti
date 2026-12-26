@@ -41,6 +41,8 @@ algebra: the double coset of `g` corresponds to `T ^ v(g)`. The example to keep 
   commutative when `G ⧸ N` is.
 * `HeckeCosetModule.mul_comm_of_commGroup`: the Hecke ring of a subgroup of a commutative group is
   commutative.
+* `HeckeCosetModule.coeff_quotientAlgEquiv_apply`, `HeckeCosetModule.coeff_laurentAlgEquiv_apply`:
+  the coefficients of the two presentations are the values of functions on `G`.
 
 ## References
 
@@ -149,12 +151,11 @@ theorem quotientAlgEquiv_single_mk (g : (⊤ : Submonoid G)) (a : R) :
       MonoidAlgebra.single ((g : G) : G ⧸ N) a :=
   quotientLinearEquiv_single_mk N R g a
 
+open scoped IsMulCommutative in
 /-- **The Hecke ring of a normal subgroup `N` in the whole group `G` is commutative when `G ⧸ N`
 is**, in particular when `G` is commutative. -/
 theorem mul_comm_of_isMulCommutative_quotient [IsMulCommutative (G ⧸ N)]
     (f g : 𝕋 (⊤ : Submonoid G) N R) : f * g = g * f := by
-  let : CommGroup (G ⧸ N) :=
-    { QuotientGroup.Quotient.group N with mul_comm := IsMulCommutative.is_comm.comm }
   refine (quotientAlgEquiv N R).injective ?_
   rw [map_mul, map_mul]
   exact _root_.mul_comm (G := MonoidAlgebra R (G ⧸ N)) _ _
@@ -209,6 +210,27 @@ theorem laurentAlgEquiv_single_mk (hv : Function.Surjective v) (hN : v.ker = N)
     AddMonoidAlgebra.toMultiplicativeAlgEquiv_single, MonoidAlgebra.domCongr_single,
     MulEquiv.trans_apply, QuotientGroup.quotientMulEquivOfEq_mk,
     TauCeti.QuotientGroup.quotientKerEquivOfSurjective_apply_mk, ofAdd_toAdd]
+
+/-- The coefficient of `T ^ v(g)` in the image of `f` under `laurentAlgEquiv` is the value of `f` at
+the double coset of `g`. -/
+@[simp]
+theorem coeff_laurentAlgEquiv_apply (hv : Function.Surjective v) (hN : v.ker = N)
+    (f : 𝕋 (⊤ : Submonoid G) N R) (g : (⊤ : Submonoid G)) :
+    (laurentAlgEquiv R hv hN f).coeff (v g).toAdd = f (HeckeCoset.mk N N g) := by
+  classical
+  have : N.Normal := hN ▸ inferInstance
+  induction f using HeckeCosetModule.induction_linear with
+  | h0 => rw [map_zero, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply, zero_apply]
+  | hadd _ _ ih₁ ih₂ =>
+    rw [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, ih₁, ih₂, add_apply]
+  | hsingle D a =>
+  induction D using HeckeCoset.induction with | h x =>
+  rw [laurentAlgEquiv_single_mk, ← LaurentPolynomial.single_eq_C_mul_T,
+    AddMonoidAlgebra.coeff_single, Finsupp.single_apply, single_apply]
+  refine if_congr ?_ rfl rfl
+  rw [Multiplicative.toAdd.apply_eq_iff_eq, ← (HeckeCoset.quotientEquiv N).apply_eq_iff_eq,
+    HeckeCoset.quotientEquiv_mk, HeckeCoset.quotientEquiv_mk, QuotientGroup.eq, ← hN,
+    MonoidHom.mem_ker, map_mul, map_inv, inv_mul_eq_one]
 
 end Laurent
 

@@ -39,13 +39,14 @@ public section
 
 namespace DoubleCoset
 
-variable {ι : Type*} {G : ι → Type*} [∀ i, Group (G i)]
+variable {ι : Type*}
 
 /-- **A double coset in a product is the product of the double cosets of the coordinates**:
 `(∏ S i) g (∏ T i) = ∏ S i g_i T i`. The sets `S i` and `T i` are arbitrary, so this covers the
-double cosets of the product subgroups, through `Subgroup.coe_pi`. -/
+double cosets of the product subgroups, through `Subgroup.coe_pi`. Only a multiplication is needed
+on each factor. -/
 @[simp]
-theorem doubleCoset_pi (g : ∀ i, G i) (S T : ∀ i, Set (G i)) :
+theorem doubleCoset_pi {α : ι → Type*} [∀ i, Mul (α i)] (g : ∀ i, α i) (S T : ∀ i, Set (α i)) :
     doubleCoset g (Set.pi Set.univ S) (Set.pi Set.univ T) =
       Set.pi Set.univ fun i ↦ doubleCoset (g i) (S i) (T i) := by
   ext x
@@ -56,6 +57,8 @@ theorem doubleCoset_pi (g : ∀ i, G i) (S T : ∀ i, Set (G i)) :
   · intro h
     choose a ha b hb hab using h
     exact ⟨a, ha, b, hb, funext hab⟩
+
+variable {G : ι → Type*} [∀ i, Group (G i)]
 
 /-- Two tuples lie in one double coset of the product subgroups `∏ Γ i` and `∏ K i` exactly when,
 for every `i`, their coordinates lie in one double coset of `Γ i` and `K i`. -/

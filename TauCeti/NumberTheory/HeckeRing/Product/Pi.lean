@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.HeckeRing.Map.Submonoid.Congr
 import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 import Mathlib.LinearAlgebra.Multilinear.Basis
 import Mathlib.LinearAlgebra.PiTensorProduct.Finsupp
+import TauCeti.Algebra.Group.Subgroup.Conjugates
 import TauCeti.GroupTheory.Commensurable
 import TauCeti.GroupTheory.DoubleCoset.Pi
 import TauCeti.GroupTheory.Index.Pi
@@ -129,8 +130,11 @@ theorem piEquiv_mk (g : ∀ i, Δ i) :
 
 /-- `piEquiv` sends the tuple of identity double cosets to the identity double coset. -/
 @[simp]
-theorem piEquiv_one : piEquiv (1 : ∀ i, HeckeCoset (Δ i) (H i) (H i)) = 1 :=
-  piEquiv_mk fun _ ↦ 1
+theorem piEquiv_one : piEquiv (1 : ∀ i, HeckeCoset (Δ i) (H i) (H i)) = 1 := by
+  have h : (1 : ∀ i, HeckeCoset (Δ i) (H i) (H i)) =
+      fun i ↦ mk (H i) (H i) ⟨1, (Δ i).one_mem⟩ := funext fun _ ↦ HeckeCoset.one_def _
+  rw [h, piEquiv_mk, HeckeCoset.one_def]
+  exact mk_congr_val (funext fun _ ↦ (Pi.one_apply _).symm)
 
 /-- **The underlying set of `piEquiv D`** is the product of those of the `D i`. -/
 @[simp]
@@ -156,12 +160,9 @@ theorem rep_piEquiv_mem_doubleCoset (D : ∀ i, HeckeCoset (Δ i) (H₁ i) (H₂
 theorem degree_piEquiv [Fintype ι] (D : ∀ i, HeckeCoset (Δ i) (H₁ i) (H₂ i)) :
     (piEquiv D).degree = ∏ i, (D i).degree := by
   have hD : D = fun i ↦ mk (H₁ i) (H₂ i) (D i).rep := funext fun i ↦ (mk_rep (D i)).symm
-  have hconj : ConjAct.toConjAct (fun i ↦ ((D i).rep : G i)) • Subgroup.pi Set.univ H₂ =
-      Subgroup.pi Set.univ fun i ↦ ConjAct.toConjAct ((D i).rep : G i) • H₂ i := by
-    ext x
-    simp [mem_pointwise_smul_iff_inv_smul_mem, mem_pi, ConjAct.smul_def]
-  rw [hD, piEquiv_mk, degree_mk, hconj, TauCeti.subgroup_relIndex_pi_univ]
-  simp only [degree_mk]
+  rw [hD, piEquiv_mk]
+  simp only [degree_mk, toConjAct_smul_eq_mulAut_conj_smul, conj_smul_pi,
+    TauCeti.subgroup_relIndex_pi_univ]
 
 end HeckeCoset
 
@@ -230,6 +231,7 @@ theorem piTensorLinearEquiv_tprod_mul (f g : ∀ i, 𝕋 (Δ i) (H i) R) :
     piTensorLinearEquiv R (⨂ₜ[R] i, f i * g i) =
       piTensorLinearEquiv R (⨂ₜ[R] i, f i) * piTensorLinearEquiv R (⨂ₜ[R] i, g i) := by
   -- both sides are multilinear in `f` and in `g`, so basis elements suffice
+  -- `HeckeCosetModule` is a type synonym of `Finsupp`, so `Finsupp.basisSingleOne` is a basis of it
   let b (i : ι) : Module.Basis (HeckeCoset (Δ i) (H i) (H i)) R (𝕋 (Δ i) (H i) R) :=
     Finsupp.basisSingleOne
   have hb (i : ι) (D : HeckeCoset (Δ i) (H i) (H i)) : b i D = single R D 1 := by
@@ -314,6 +316,23 @@ theorem piTensorTopAlgEquiv_tprod_single_mk (g : ∀ i, (⊤ : Submonoid (G i)))
   rw [piTensorTopAlgEquiv, AlgEquiv.trans_apply, piTensorAlgEquiv_tprod_single,
     submonoidCongr_single, HeckeCoset.piEquiv_mk, HeckeCoset.map_mk]
   exact congrArg (single R · _) (HeckeCoset.mk_congr_val (Submonoid.coe_inclusion _ _))
+
+/-- The coefficient of the double coset of `g` in the image of `⨂ f i` is the product of the
+coefficients of the `H i g_i H i` in the `f i`. -/
+@[simp]
+theorem piTensorTopAlgEquiv_tprod_apply_mk (f : ∀ i, 𝕋 (⊤ : Submonoid (G i)) (H i) R)
+    (g : (⊤ : Submonoid (∀ i, G i))) :
+    piTensorTopAlgEquiv R (⨂ₜ[R] i, f i)
+        (HeckeCoset.mk (Subgroup.pi Set.univ H) (Subgroup.pi Set.univ H) g) =
+      ∏ i, f i (HeckeCoset.mk (H i) (H i) ⟨g.val i, Submonoid.mem_top _⟩) := by
+  have hg : HeckeCoset.mk (Subgroup.pi Set.univ H) (Subgroup.pi Set.univ H) g =
+      (HeckeCoset.piEquiv fun i ↦ HeckeCoset.mk (H i) (H i)
+        (⟨g.val i, Submonoid.mem_top _⟩ : (⊤ : Submonoid (G i)))).map
+          (Submonoid.pi_top (M := G) Set.univ).le le_rfl le_rfl := by
+    rw [HeckeCoset.piEquiv_mk, HeckeCoset.map_mk]
+    exact HeckeCoset.mk_congr_val (Submonoid.coe_inclusion _ _).symm
+  rw [hg, piTensorTopAlgEquiv, AlgEquiv.trans_apply, submonoidCongr_apply_map,
+    piTensorAlgEquiv_tprod_apply]
 
 end Top
 

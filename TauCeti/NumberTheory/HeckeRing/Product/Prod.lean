@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.DirectSum.Finsupp
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.NumberTheory.HeckeRing.Map.Submonoid.Congr
 
+import TauCeti.Algebra.Group.Subgroup.Conjugates
 import TauCeti.GroupTheory.Commensurable
 import TauCeti.GroupTheory.DoubleCoset.Prod
 import TauCeti.GroupTheory.Index.Pi
@@ -122,8 +123,9 @@ theorem prodEquiv_symm_mk (g : Δ.prod Δ') :
 
 /-- `prodEquiv` sends the pair of identity double cosets to the identity double coset. -/
 @[simp]
-theorem prodEquiv_one : prodEquiv (1 : HeckeCoset Δ H H × HeckeCoset Δ' H' H') = 1 :=
-  prodEquiv_mk_mk 1 1
+theorem prodEquiv_one : prodEquiv (1 : HeckeCoset Δ H H × HeckeCoset Δ' H' H') = 1 := by
+  rw [Prod.one_eq_mk]
+  simp only [HeckeCoset.one_def, prodEquiv_mk_mk, Prod.mk_one_one]
 
 /-- **The underlying set of `prodEquiv (D, D')`** is the product of those of `D` and `D'`. -/
 @[simp]
@@ -163,11 +165,8 @@ theorem degree_prodEquiv (D : HeckeCoset Δ H₁ H₂ × HeckeCoset Δ' H₁' H�
   obtain ⟨D, D'⟩ := D
   induction D using HeckeCoset.induction with | h g =>
   induction D' using HeckeCoset.induction with | h g' =>
-  have hconj : ConjAct.toConjAct ((g : G), (g' : G')) • H₂.prod H₂' =
-      (ConjAct.toConjAct (g : G) • H₂).prod (ConjAct.toConjAct (g' : G') • H₂') := by
-    ext x
-    simp [mem_pointwise_smul_iff_inv_smul_mem, mem_prod, ConjAct.smul_def]
-  rw [prodEquiv_mk_mk, degree_mk, degree_mk, degree_mk, hconj, relIndex_prod]
+  simp only [prodEquiv_mk_mk, degree_mk, toConjAct_smul_eq_mulAut_conj_smul, conj_smul_prod,
+    relIndex_prod]
 
 end HeckeCoset
 
@@ -260,8 +259,8 @@ noncomputable def tensorAlgEquiv :
     𝕋 Δ H R ⊗[R] 𝕋 Δ' H' R ≃ₐ[R] 𝕋 (Δ.prod Δ') (H.prod H') R :=
   Algebra.TensorProduct.algEquivOfLinearEquivTensorProduct (tensorLinearEquiv R)
     (tensorLinearEquiv_mul_tmul_mul R) (by
-      rw [one_def, one_def, tensorLinearEquiv_single_tmul_single, _root_.mul_one, one_def]
-      exact congrArg (single R · 1) HeckeCoset.prodEquiv_one)
+      rw [one_def, one_def, tensorLinearEquiv_single_tmul_single, _root_.mul_one,
+        ← Prod.one_eq_mk, HeckeCoset.prodEquiv_one, one_def])
 
 /-- `tensorAlgEquiv` acts as `tensorLinearEquiv`. -/
 -- Not `@[simp]`: the ring-homomorphism lemmas apply to `tensorAlgEquiv` only.

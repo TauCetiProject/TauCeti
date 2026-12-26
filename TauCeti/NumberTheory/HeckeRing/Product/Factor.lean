@@ -47,6 +47,8 @@ This is the structure of the spherical Hecke ring of a similitude group `G × �
   `(g, g')` lies in the image exactly when `g' ∈ H'`.
 * `HeckeCosetModule.single_mk_apply_mk_of_notMem_of_mem`: the double coset of `(x, x')` with
   `x' ∉ H'` vanishes on `G × H'`; in particular it restricts to `0`.
+* `HeckeCosetModule.coeff_prodLaurentAlgEquiv_apply_mk`: the coefficients of the Laurent
+  presentation.
 * `HeckeCosetModule.heckeLinearEquiv_inv_inlAlgHom`,
   `HeckeCosetModule.heckeLinearEquiv_inv_mem_leftFactor_iff`,
   `HeckeCosetModule.leftFactorAlgEquiv_heckeLinearEquiv_inv`: the involution induced by
@@ -75,10 +77,10 @@ omit [IsHeckeTriple (⊤ : Submonoid G) H H] [IsHeckeTriple (⊤ : Submonoid G')
 `x' ∉ H'` normalizes `H'`, then restriction of functions is not multiplicative on the whole Hecke
 ring of the product: the double cosets of `(1, x')` and `(1, x'⁻¹)` restrict to `0`, while their
 product `1` restricts to `1`. -/
-theorem single_mk_apply_mk_of_notMem_of_mem {x g : (⊤ : Submonoid (G × G'))} (hx : x.val.2 ∉ H')
-    (hg : g.val.2 ∈ H') (a : R) :
-    single R (HeckeCoset.mk (H.prod H') (H.prod H') x) a
-      (HeckeCoset.mk (H.prod H') (H.prod H') g) = 0 := by
+theorem single_mk_apply_mk_of_notMem_of_mem {Δ : Submonoid (G × G')} {H₁ H₂ : Subgroup G}
+    {x g : Δ} (hx : x.val.2 ∉ H') (hg : g.val.2 ∈ H') (a : R) :
+    single R (HeckeCoset.mk (H₁.prod H') (H₂.prod H') x) a
+      (HeckeCoset.mk (H₁.prod H') (H₂.prod H') g) = 0 := by
   classical
   rw [single_apply, ite_eq_right fun h ↦ hx ((HeckeCoset.snd_mem_iff_of_mk_eq_mk h).mpr hg)]
 
@@ -104,20 +106,20 @@ theorem inlAlgHom_single_mk (g : (⊤ : Submonoid G)) (a : R) :
     tensorTopAlgEquiv_single_mk_tmul_single_mk, _root_.mul_one]
 
 /-- The value of `inlAlgHom H' R f` at `(g, g')` with `g' ∈ H'` is the value of `f` at `g`. -/
+@[simp]
 theorem inlAlgHom_apply_mk_of_mem (f : 𝕋 (⊤ : Submonoid G) H R) {g : (⊤ : Submonoid (G × G'))}
     (hg : g.val.2 ∈ H') :
     inlAlgHom H' R f (HeckeCoset.mk (H.prod H') (H.prod H') g) =
       f (HeckeCoset.mk H H ⟨g.val.1, Submonoid.mem_top _⟩) := by
   classical
   have h1 : (1 : HeckeCoset (⊤ : Submonoid G') H' H') =
-      HeckeCoset.mk H' H' ⟨g.val.2, Submonoid.mem_top _⟩ := by
-    rw [HeckeCoset.one_def]
-    exact HeckeCoset.mk_eq_mk_of_mem
-      (mem_doubleCoset.mpr ⟨(g.val.2)⁻¹, inv_mem hg, 1, one_mem _, by simp⟩)
+      HeckeCoset.mk H' H' ⟨g.val.2, Submonoid.mem_top _⟩ :=
+    (HeckeCoset.mem_toSet_iff.mp (by rwa [HeckeCoset.toSet_one])).symm
   rw [inlAlgHom_eq_tensorTopAlgEquiv, tensorTopAlgEquiv_tmul_apply_mk, one_def, single_apply,
     ite_eq_left h1, _root_.mul_one]
 
 /-- The value of `inlAlgHom H' R f` at `(g, g')` with `g' ∉ H'` is zero. -/
+@[simp]
 theorem inlAlgHom_apply_mk_of_notMem (f : 𝕋 (⊤ : Submonoid G) H R)
     {g : (⊤ : Submonoid (G × G'))} (hg : g.val.2 ∉ H') :
     inlAlgHom H' R f (HeckeCoset.mk (H.prod H') (H.prod H') g) = 0 := by
@@ -289,13 +291,37 @@ theorem prodLaurentAlgEquiv_single_mk (hv : Function.Surjective v) (hH' : v.ker 
       AddMonoidAlgebra.toMultiplicativeAlgEquiv_single, ofAdd_toAdd]
   rw [prodLaurentAlgEquiv, AlgEquiv.trans_apply, ← h, AlgEquiv.symm_apply_apply,
     AlgEquiv.trans_apply, AlgEquiv.trans_apply, Algebra.TensorProduct.congr_apply,
-    Algebra.TensorProduct.map_tmul]
-  rw [AlgEquiv.symm_apply_eq, ← LaurentPolynomial.single_eq_C_mul_T,
-    AddMonoidAlgebra.toMultiplicativeAlgEquiv_single]
-  refine (congrArg (fun x ↦ MonoidAlgebra.tensorCommAlgEquiv R _ (Multiplicative ℤ)
-    (single R (HeckeCoset.mk H H ⟨g.val.1, Submonoid.mem_top _⟩) a ⊗ₜ x)) hv').trans ?_
-  rw [MonoidAlgebra.tensorCommAlgEquiv_tmul, MonoidAlgebra.mapAlgHom_single, map_one,
-    MonoidAlgebra.smul_single, smul_eq_mul, _root_.mul_one, ofAdd_toAdd]
+    Algebra.TensorProduct.map_tmul, AlgEquiv.toAlgHom_apply, AlgEquiv.toAlgHom_apply,
+    AlgEquiv.refl_apply, hv', AlgEquiv.symm_apply_eq, ← LaurentPolynomial.single_eq_C_mul_T,
+    AddMonoidAlgebra.toMultiplicativeAlgEquiv_single, MonoidAlgebra.tensorCommAlgEquiv_tmul,
+    MonoidAlgebra.mapAlgHom_single, map_one, MonoidAlgebra.smul_single, smul_eq_mul, _root_.mul_one, ofAdd_toAdd]
+
+/-- **The coefficients of the Laurent presentation**: the coefficient of `[H g H] T ^ v(g')` in the
+image of `F` is the value of `F` at `(g, g')`. -/
+@[simp]
+theorem coeff_prodLaurentAlgEquiv_apply_mk (hv : Function.Surjective v) (hH' : v.ker = H')
+    (F : 𝕋 (⊤ : Submonoid (G × G')) (H.prod H') R) (g : (⊤ : Submonoid (G × G'))) :
+    (prodLaurentAlgEquiv R hv hH' F).coeff (v g.val.2).toAdd
+        (HeckeCoset.mk H H ⟨g.val.1, Submonoid.mem_top _⟩) =
+      F (HeckeCoset.mk (H.prod H') (H.prod H') g) := by
+  classical
+  induction F using HeckeCosetModule.induction_linear with
+  | h0 => rw [map_zero, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply, zero_apply, zero_apply]
+  | hadd _ _ ih₁ ih₂ =>
+    rw [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, add_apply, ih₁, ih₂, add_apply]
+  | hsingle D a =>
+  induction D using HeckeCoset.induction with | h x =>
+  -- the basis element of `(x, x')` is the tensor of those of `x` and `x'`
+  have h := tensorTopAlgEquiv_single_mk_tmul_single_mk (H := H) (H' := H') R
+    ⟨x.val.1, Submonoid.mem_top _⟩ ⟨x.val.2, Submonoid.mem_top _⟩ a 1
+  rw [_root_.mul_one] at h
+  rw [prodLaurentAlgEquiv_single_mk, ← LaurentPolynomial.single_eq_C_mul_T,
+    AddMonoidAlgebra.coeff_single, Finsupp.single_apply, ← h, tensorTopAlgEquiv_tmul_apply_mk,
+    ← coeff_laurentAlgEquiv_apply R hv hH', laurentAlgEquiv_single_mk,
+    ← LaurentPolynomial.single_eq_C_mul_T, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
+  split_ifs
+  · rw [_root_.mul_one]
+  · rw [zero_apply, MulZeroClass.mul_zero]
 
 /-- `prodLaurentAlgEquiv` sends the Hecke ring of the first factor to the constants. -/
 @[simp]

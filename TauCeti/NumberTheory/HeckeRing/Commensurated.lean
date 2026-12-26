@@ -17,9 +17,9 @@ import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 A subgroup `U` of a group `G` commensurated by every element of `G` is the same as a Hecke triple
 `IsHeckeTriple (⊤ : Submonoid G) U U`. The basic sources of such subgroups are the compact
 open subgroups of a topological group (`IsHeckeTriple.top_of_isCompact_of_isOpen`) and the normal
-subgroups (`IsHeckeTriple.top_of_normal`). For such `U` the
-point stabilizers of `G ⧸ U` have finite orbits (`TauCeti.FiniteStabilizerOrbits.of_isHeckeTriple`),
-so the Hecke algebra of level `U` (`TauCeti.HeckeAlgebraLevel`) is an algebra.
+subgroups (`IsHeckeTriple.top_of_normal`). For such `U` the point stabilizers of `G ⧸ U` have finite
+orbits (`TauCeti.FiniteStabilizerOrbits.of_isHeckeTriple`), so the Hecke algebra of level
+`U` (`TauCeti.HeckeAlgebraLevel`) is an algebra.
 
 ## Main results
 

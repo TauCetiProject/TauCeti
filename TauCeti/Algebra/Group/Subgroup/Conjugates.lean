@@ -32,6 +32,8 @@ that multiplicity.
 ## Main results
 
 * `TauCeti.mem_orbit_conjAct_iff`: orbit membership is subgroup conjugation.
+* `Subgroup.toConjAct_smul_eq_mulAut_conj_smul`: the two ways to write a conjugate of a subgroup,
+  through `ConjAct` and through `MulAut.conj`, agree.
 * `Subgroup.index_normalizer_eq_ncard_orbit`: the number of conjugates is the index of the
   normalizer.
 * `Subgroup.ncard_orbit_mul_relIndex_normalizer`: multiplying the number of conjugates by
@@ -71,6 +73,13 @@ end TauCeti
 open scoped Pointwise
 
 namespace Subgroup
+
+/-- **The conjugate `g H g⁻¹` written through `ConjAct` and through `MulAut.conj`**: the two
+pointwise actions on subgroups agree. -/
+theorem toConjAct_smul_eq_mulAut_conj_smul {G : Type*} [Group G] (g : G) (H : Subgroup G) :
+    ConjAct.toConjAct g • H = MulAut.conj g • H := by
+  ext x
+  simp [mem_pointwise_smul_iff_inv_smul_mem, ConjAct.smul_def, MulAut.inv_def]
 
 /-- The number of conjugates of a subgroup is the index of its normalizer. -/
 theorem index_normalizer_eq_ncard_orbit {G : Type*} [Group G] (H : Subgroup G) :
