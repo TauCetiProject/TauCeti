@@ -169,10 +169,7 @@ theorem exists_isRectDiag_smith_normal_form_of_preValuationRing [PreValuationRin
           = cornerBlockSucc 1 L' * (L₁ * A' * Q₁) * cornerBlockSucc 1 Q' := by
             simp only [Matrix.mul_assoc]
         _ = _ := by
-            rw [h₁, cornerBlockSucc_eq_fromBlocksFinSucc, cornerBlockSucc_eq_fromBlocksFinSucc,
-              fromBlocksFinSucc_zero_mul_fromBlocksFinSucc_zero,
-              fromBlocksFinSucc_zero_mul_fromBlocksFinSucc_zero, Matrix.mul_smul,
-              Matrix.smul_mul, h', one_mul, mul_one]
+            simp [-smul_of, h₁, cornerBlockSucc_eq_fromBlocksFinSucc, h']
     · induction a using Fin.cases with
       | zero => induction b using Fin.cases <;> simp
       | succ a =>

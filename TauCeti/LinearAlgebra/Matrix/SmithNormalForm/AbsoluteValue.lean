@@ -73,6 +73,17 @@ variable {K S : Type*} [Field K] [Semifield S] [LinearOrder S] [IsStrictOrderedR
 
 variable (hv : IsNonarchimedean v)
 
+/-- Clearing denominators: some nonzero multiple `c • M` of a matrix over `K`, with `c` in the
+valuation ring, is the image of a matrix over the valuation ring. -/
+private theorem exists_map_subtype_eq_smul {ι κ : Type*} [Finite ι] [Finite κ] (M : Matrix ι κ K) :
+    ∃ (c : v.valuationSubring hv) (A : Matrix ι κ (v.valuationSubring hv)),
+      (c : K) ≠ 0 ∧ A.map (v.valuationSubring hv).subtype = (c : K) • M := by
+  set O := v.valuationSubring hv
+  obtain ⟨c, A, hA⟩ := TauCeti.IsLocalization.exists_matrix_map_eq_smul (nonZeroDivisors O) M
+  rw [← algebraMap_smul K, show algebraMap O K = O.subtype from RingHom.ext O.algebraMap_apply,
+    O.subtype_apply] at hA
+  exact ⟨c, A, by simp, hA⟩
+
 /-- **Elementary divisors over the valuation ring of an absolute value.** For a nonarchimedean
 absolute value `v` on `K`, every `m × n` matrix `M` over `K` is `U * D * V` with `U`, `V`
 invertible over the valuation ring `O_v` and `D` rectangular diagonal with diagonal entries of
@@ -84,14 +95,11 @@ theorem exists_isRectDiag_eq_mul_mul_of_isNonarchimedean (M : Matrix (Fin m) (Fi
       M = (GeneralLinearGroup.map (v.valuationSubring hv).subtype U).val * D *
         (GeneralLinearGroup.map (v.valuationSubring hv).subtype V).val := by
   set O := v.valuationSubring hv
-  obtain ⟨c, A, hA⟩ := TauCeti.IsLocalization.exists_matrix_map_eq_smul (nonZeroDivisors O) M
-  rw [← algebraMap_smul K, show algebraMap O K = O.subtype from RingHom.ext O.algebraMap_apply,
-    O.subtype_apply] at hA
-  have hc : ((c : O) : K) ≠ 0 := by simp
+  obtain ⟨c, A, hc, hA⟩ := exists_map_subtype_eq_smul hv M
   obtain ⟨L, Q, D₀, hL, hQ, hD₀, hs, h⟩ := exists_isRectDiag_smith_normal_form_of_preValuationRing A
   set L' : GL (Fin m) O := GeneralLinearGroup.mk'' L hL
   set Q' : GL (Fin n) O := GeneralLinearGroup.mk'' Q hQ
-  refine ⟨L'⁻¹, ((c : O) : K)⁻¹ • D₀.map O.subtype, Q'⁻¹, (hD₀.map (map_zero _)).smul _,
+  refine ⟨L'⁻¹, (c : K)⁻¹ • D₀.map O.subtype, Q'⁻¹, (hD₀.map (map_zero _)).smul _,
     fun i j hij ↦ ?_, ?_⟩
   · -- the divisibility chain orders the absolute values
     simp only [rectDiag_smul, rectDiag_map _ (map_zero _), Pi.smul_apply, Function.comp_apply,
@@ -99,9 +107,10 @@ theorem exists_isRectDiag_eq_mul_mul_of_isNonarchimedean (M : Matrix (Fin m) (Fi
     exact mul_le_mul_of_nonneg_left ((v.dvd_valuationSubring_iff hv).1 (hs hij)) (v.nonneg _)
   · have hA' : L'⁻¹.val * D₀ * Q'⁻¹.val = A :=
       (GeneralLinearGroup.inv_mul_mul_inv_eq_iff_mul_mul_eq L' Q').2 h
-    rw [GeneralLinearGroup.val_map_apply, GeneralLinearGroup.val_map_apply, Matrix.mul_smul,
-      Matrix.smul_mul, ← Matrix.map_mul, ← Matrix.map_mul, hA', hA, smul_smul, inv_mul_cancel₀ hc,
-      one_smul]
+    have hM : L'⁻¹.val.map O.subtype * D₀.map O.subtype * Q'⁻¹.val.map O.subtype = (c : K) • M := by
+      rw [← Matrix.map_mul, ← Matrix.map_mul, hA', hA]
+    simp only [GeneralLinearGroup.val_map_apply, Matrix.mul_smul, Matrix.smul_mul, hM,
+      inv_smul_smul₀ hc]
 
 variable {D : Matrix (Fin m) (Fin n) K}
 
@@ -118,14 +127,12 @@ private theorem exists_smith_normal_form_of_eq_mul_mul {ι κ : Type*}
       (∀ i, (D'.rectDiag i : K) = c * D.rectDiag i) ∧
       (U * D' * V).map (v.valuationSubring hv).subtype = (c : K) • M := by
   set O := v.valuationSubring hv
-  obtain ⟨c, D', hD'⟩ := TauCeti.IsLocalization.exists_matrix_map_eq_smul (nonZeroDivisors O) D
-  rw [← algebraMap_smul K, show algebraMap O K = O.subtype from RingHom.ext O.algebraMap_apply,
-    O.subtype_apply] at hD'
-  have hdiag (i : Fin m) : (D'.rectDiag i : K) = (c : O) * D.rectDiag i := by
+  obtain ⟨c, D', hc, hD'⟩ := exists_map_subtype_eq_smul hv D
+  have hdiag (i : Fin m) : (D'.rectDiag i : K) = c * D.rectDiag i := by
     have h := congrFun (rectDiag_map D' (f := O.subtype) (map_zero _)) i
     rw [hD', rectDiag_smul, Pi.smul_apply, smul_eq_mul] at h
     exact h.symm
-  refine ⟨c, D', by simp, fun i j hij ↦ ?_,
+  refine ⟨c, D', hc, fun i j hij ↦ ?_,
     fun i j hij ↦ (v.dvd_valuationSubring_iff hv).2 ?_, hdiag, ?_⟩
   · have := congrFun (congrFun hD' i) j
     rw [map_apply, Matrix.smul_apply, hD hij, smul_zero] at this
