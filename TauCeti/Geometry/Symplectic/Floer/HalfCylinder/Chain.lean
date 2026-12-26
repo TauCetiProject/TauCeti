@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.MFDeriv.FixedPoint
 public import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Asymptotic
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.TimeDependent
+import Mathlib.Data.Finset.DenselyOrdered
 import TauCeti.Geometry.Symplectic.Floer.Compactness.NoBubbling.Subsequence
 import TauCeti.Geometry.Symplectic.Floer.Pregluing.ThinNeck
 import TauCeti.MeasureTheory.Integral.Lebesgue.ReProdIm
@@ -146,26 +147,24 @@ private theorem exists_subseq_tendstoLocallyUniformlyOn_fderiv {w : ℕ → ℝ 
   have hJz : ContDiff ℝ (⊤ : ℕ∞) fun p : (ℝ × ℝ) × V ↦
       (J p.1.2 p.2).toLinearMap.toContinuousLinearMap :=
     hJ.comp ((contDiff_snd.comp contDiff_fst).prodMk contDiff_snd)
-  have hsub (n : ℕ) : Ioi b ×ˢ (univ : Set ℝ) ⊆ Ioi (α n) ×ˢ univ :=
-    prod_mono (Ioi_subset_Ioi (hα n)) subset_rfl
+  have hw' (n : ℕ) := (hw n).mono subset_rfl le_rfl (hα n)
   obtain ⟨θ, v, hθ, hv, -, hvfl, hvE, hconv, hdconv⟩ :=
     ω.exists_subseq_tendstoLocallyUniformlyOn_fderiv_of_setLIntegral_floerEnergyDensity_le
       (Ks := fun _ _ ↦ 0) (Kt := fun z ↦ H z.2) (J := fun z ↦ J z.2)
       (isOpen_Ioi.prod isOpen_univ) hK contDiffOn_const hHz.contDiffOn hJz.contDiffOn
-      (fun z _ x hx ↦ hJt z.2 x hx) (u := w) (fun n ↦ ((hw n).contDiffOn_nat 1).mono (hsub n))
-      (fun n z hz ↦ (hw n).mem z.1 (hsub n hz).1 z.2)
-      (fun n z hz ↦ (hw n).isComplexLinearMap z (hsub n hz)) fun C hCU hC ↦ by
+      (fun z _ x hx ↦ hJt z.2 x hx) (u := w) (fun n ↦ (hw' n).contDiffOn_nat 1)
+      (fun n z hz ↦ (hw' n).mem z.1 hz.1 z.2)
+      (fun n z hz ↦ (hw' n).isComplexLinearMap z hz) fun C hCU hC ↦ by
         obtain ⟨r, hr⟩ := hC.isBounded.subset_closedBall (0 : ℝ × ℝ)
         obtain ⟨k, hk⟩ := exists_nat_gt r
         refine ⟨(2 * k : ℕ) * E, fun n ↦ (lintegral_mono_set fun z hz ↦ ?_).trans
-          ((hw n).setLIntegral_le_mul hHper k)⟩
+          ((hw' n).setLIntegral_le_mul hHper k)⟩
         have hz2 := abs_le.1 ((norm_snd_le z).trans (mem_closedBall_zero_iff.1 (hr hz)))
-        exact ⟨(hsub n (hCU hz)).1, by linarith [hz2.1], by linarith [hz2.2]⟩
+        exact ⟨(hCU hz).1, by linarith [hz2.1], by linarith [hz2.2]⟩
   refine ⟨θ, hθ, v, hv, hvfl, (hvE _ (prod_mono subset_rfl (subset_univ _))
     (measurableSet_Ioi.prod measurableSet_Icc)).trans
-    (liminf_le_of_frequently_le' (.of_forall fun n ↦ ?_)), hconv, hdconv⟩
-  exact (lintegral_mono_set (prod_mono (Ioi_subset_Ioi (hα _)) subset_rfl)).trans
-    (hw _).setLIntegral_floerEnergyDensity_le
+    (liminf_le_of_frequently_le' (.of_forall fun n ↦
+      (hw' (θ n)).setLIntegral_floerEnergyDensity_le)), hconv, hdconv⟩
 
 /-- **Convergence on all half-cylinders at once.** If half-cylinders with energy at most `E` in a
 compact set are eventually defined on `(-j, ∞) × ℝ` for every `j`, one subsequence converges in
@@ -345,12 +344,9 @@ private theorem exists_lt_forall_lt_hamiltonianAction (y : ℝ → V) :
       ω.hamiltonianAction H y < ω.hamiltonianAction H z → c < ω.hamiltonianAction H z := by
   have hfin := (ω.finite_setOf_periodic_hasDerivAt_of_isNondegenerateFixedPt hL hK hnd).image
     (ω.hamiltonianAction H)
-  obtain ⟨c, hc, hyc⟩ := (((eventually_all_finite hfin).2 fun b _ ↦ (show
-    ∀ᶠ c in 𝓝[>] ω.hamiltonianAction H y, ω.hamiltonianAction H y < b → c < b from by
-      by_cases hb : ω.hamiltonianAction H y < b
-      · exact (eventually_nhdsWithin_of_eventually_nhds (gt_mem_nhds hb)).mono fun _ h _ ↦ h
-      · exact .of_forall fun _ h ↦ (hb h).elim)).and self_mem_nhdsWithin).exists
-  exact ⟨c, hyc, fun z hzper hz hzK h ↦ hc _ ⟨z, ⟨hzper, hz, hzK⟩, rfl⟩ h⟩
+  obtain ⟨c, hyc, hc⟩ := (Set.finite_singleton (ω.hamiltonianAction H y)).exists_between'
+    (hfin.inter_of_left (Ioi _)) (by rintro _ rfl b hb; exact hb.2)
+  exact ⟨c, hyc _ rfl, fun z hzper hz hzK h ↦ hc _ ⟨⟨z, ⟨hzper, hz, hzK⟩, rfl⟩, h⟩⟩
 
 omit hnd hL in
 /-- **Heights of a given action.** If the half-cylinders `u_n` with end `x` have actions near `A` in

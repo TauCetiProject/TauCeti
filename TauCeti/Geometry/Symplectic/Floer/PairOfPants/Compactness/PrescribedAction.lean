@@ -180,6 +180,7 @@ theorem floerPairsOfPants_mono {B' : Set V} {E E' : ℝ} {a : Puncture → ℝ} 
 
 /-- A negative energy bound for Floer pairs of pants amounts to the bound zero, as the energy is
 measured in `ℝ≥0∞`. -/
+@[simp]
 theorem floerPairsOfPants_max_zero {E : ℝ} {a : Puncture → ℝ} :
     ω.floerPairsOfPants K J H B (max E 0) a = ω.floerPairsOfPants K J H B E a := by
   ext u

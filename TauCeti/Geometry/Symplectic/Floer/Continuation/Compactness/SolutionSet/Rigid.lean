@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Continuation.AlmostComplex
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 import TauCeti.Algebra.Order.Floor.Ring
+import TauCeti.Data.Set.Infinite
 import TauCeti.Geometry.Symplectic.Floer.Continuation.SemiFredholm
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Ends
 import TauCeti.Geometry.Symplectic.Floer.LocalUniqueness
@@ -246,10 +247,9 @@ theorem finite_setOf_mem_floerCylinderSet_and_tendsto
     {u ∈ ω.floerCylinderSet J Ks Kt B E | Tendsto (fun s ↦ u (s, 0)) atBot (𝓝 (xm 0)) ∧
       Tendsto (fun s ↦ u (s, 0)) atTop (𝓝 (xp 0))}.Finite := by
   have hJt (z : ℝ × ℝ) (x : V) (hx : x ∈ B) : ω.Tames (J z x) := (hJc z x hx).tames
-  by_contra hinf
-  -- An infinite set contains a sequence of distinct cylinders, of which a subsequence converges.
-  set f := Set.Infinite.natEmbedding _ hinf
-  have hf (n : ℕ) := (f n).property
+  rw [← image_id {u ∈ ω.floerCylinderSet J Ks Kt B E | _}]
+  refine finite_image_of_forall_exists_strictMono_eventually_eq fun f hf ↦ ?_
+  -- A subsequence of any sequence of such cylinders converges.
   obtain ⟨φ, hφ, v, hv, hlim, hdlim⟩ := exists_subseq_tendstoLocallyUniformly_floerCylinderSet hKs
     hKt hJ hKsper hKtper hB hJt fun n ↦ (hf n).1
   have hwm (n : ℕ) := tendstoUniformly_atBot_of_mem_floerCylinderSet hcyl hKs hKt hJ hKsper hKtper
@@ -277,14 +277,11 @@ theorem finite_setOf_mem_floerCylinderSet_and_tendsto
     (exists_forall_setIntegral_le_mul_setIntegral_floerLinearization_of_mem_floerCylinderSet hcyl
       hKs hKt hJ hKsper hKtper hB hJc hLm hLp hxm hxp (hndm ym hymper hxm hymB)
       (hndp yp hypper hxp hypB) hv hvm hvp (hinj v hv (hvm.tendsto_at 0) (hvp.tendsto_at 0)))
-  obtain ⟨N, hN⟩ := eventually_atTop.1 (Metric.tendstoUniformly_iff.1 hunif ε hε)
-  have heq (n : ℕ) (hn : N ≤ n) : (f (φ n) : ℝ × ℝ → V) = v := hiso _ (hf (φ n)).1
-    (fun z ↦ by rw [← dist_eq_norm, dist_comm]; exact (hN n hn z).le)
+  refine ⟨φ, hφ, v, (Metric.tendstoUniformly_iff.1 hunif ε hε).mono fun n hn ↦ hiso _ (hf (φ n)).1
+    (fun z ↦ by rw [← dist_eq_norm, dist_comm]; exact (hn z).le)
     (integrableOn_norm_sub_sq_of_mem_floerCylinderSet hcyl hKt hJ hJper hB hJt hLm hLp
       hxm (hndm ym hymper hxm hymB) hxp (hndp yp hypper hxp hypB) (hf (φ n)).1 hv
-      (hwm n) (hwp n) hvm hvp)
-  exact (hφ N.lt_succ_self).ne (f.injective (Subtype.ext
-    ((heq N le_rfl).trans (heq (N + 1) N.le_succ).symm)))
+      (hwm n) (hwp n) hvm hvp)⟩
 
 /-- **Finiteness of rigid continuation cylinders below the action gap.** In the situation of
 `TauCeti.SymplecticForm.finite_setOf_mem_floerCylinderSet_and_tendsto`, breaking is excluded when

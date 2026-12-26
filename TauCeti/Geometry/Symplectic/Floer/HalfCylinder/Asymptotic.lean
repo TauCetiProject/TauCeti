@@ -32,6 +32,9 @@ its action. This is the input of the breaking analysis of
 
 ## Main results
 
+* `TauCeti.SymplecticForm.IsFloerHalfCylinder.mono` and
+  `TauCeti.SymplecticForm.IsFloerHalfCylinder.congr`: half-cylinders restrict to shorter ones, and
+  only depend on their values on the half-cylinder.
 * `TauCeti.SymplecticForm.IsFloerHalfCylinder.comp_add_right`: translates of half-cylinders are
   half-cylinders.
 * `TauCeti.SymplecticForm.IsFloerHalfCylinder.end_periodic` and
@@ -101,6 +104,37 @@ theorem end_periodic (h : ω.IsFloerHalfCylinder H J K E a x u) : Periodic x 1 :
   tendsto_nhds_unique (h.tendstoUniformly.tendsto_at (t + 1))
     ((h.tendstoUniformly.tendsto_at t).congr' ((eventually_gt_atTop a).mono
       fun s hs ↦ (h.periodic s hs t).symm))
+
+/-- A half-cylinder restricts to a shorter half-cylinder, in a larger set, with a larger energy
+bound. -/
+theorem mono (h : ω.IsFloerHalfCylinder H J K E a x u) {K' : Set V} {E' a' : ℝ} (hK : K ⊆ K')
+    (hE : E ≤ E') (ha : a ≤ a') : ω.IsFloerHalfCylinder H J K' E' a' x u where
+  contDiffOn := h.contDiffOn.mono (prod_mono (Ioi_subset_Ioi ha) subset_rfl)
+  periodic s hs := h.periodic s (ha.trans_lt hs)
+  mem s hs t := hK (h.mem s (ha.trans_lt hs) t)
+  isComplexLinearMap z hz := h.isComplexLinearMap z ⟨ha.trans_lt hz.1, mem_univ _⟩
+  setLIntegral_floerEnergyDensity_le :=
+    (lintegral_mono_set (prod_mono (Ioi_subset_Ioi ha) subset_rfl)).trans
+      (h.setLIntegral_floerEnergyDensity_le.trans (ENNReal.ofReal_le_ofReal hE))
+  tendstoUniformly := h.tendstoUniformly
+
+/-- Being a half-cylinder over `(a, ∞) × ℝ` only depends on the values there. -/
+theorem congr (h : ω.IsFloerHalfCylinder H J K E a x u) {v : ℝ × ℝ → V}
+    (huv : EqOn u v (Ioi a ×ˢ univ)) : ω.IsFloerHalfCylinder H J K E a x v := by
+  have ho : IsOpen (Ioi a ×ˢ (univ : Set ℝ)) := isOpen_Ioi.prod isOpen_univ
+  have hgerm (z : ℝ × ℝ) (hz : z ∈ Ioi a ×ˢ (univ : Set ℝ)) : u =ᶠ[𝓝 z] v :=
+    eventuallyEq_of_mem (ho.mem_nhds hz) huv
+  have hs (s : ℝ) (hs : a < s) (t : ℝ) : u (s, t) = v (s, t) := huv ⟨hs, mem_univ t⟩
+  refine ⟨h.contDiffOn.congr huv.symm, fun s hs' t ↦ ?_, fun s hs' t ↦ hs s hs' t ▸ h.mem s hs' t,
+    fun z hz ↦ ?_, ?_, ?_⟩
+  · simpa [hs s hs'] using h.periodic s hs' t
+  · rw [← huv hz, ← ω.perturbedFDeriv_congr_of_eventuallyEq _ _ (hgerm z hz)]
+    exact h.isComplexLinearMap z hz
+  · refine (setLIntegral_congr_fun (measurableSet_Ioi.prod measurableSet_Icc)
+      fun z hz ↦ ?_).trans_le h.setLIntegral_floerEnergyDensity_le
+    rw [ω.floerEnergyDensity_congr_of_eventuallyEq _ _ (hgerm z ⟨hz.1, mem_univ _⟩)]
+  · exact tendstoUniformlyOn_univ.1 ((tendstoUniformlyOn_univ.2 h.tendstoUniformly).congr
+      ((eventually_gt_atTop a).mono fun s hs' t _ ↦ hs s hs' t))
 
 /-- **Translates of half-cylinders are half-cylinders**, with the same end. -/
 theorem comp_add_right (h : ω.IsFloerHalfCylinder H J K E a x u) (c : ℝ) :
