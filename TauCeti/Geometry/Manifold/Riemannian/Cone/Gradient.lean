@@ -51,13 +51,11 @@ theorem norm_sq_mgradient_cone
   have h_prod : MDifferentiableAt (𝓘(ℝ).prod I) (𝓘(ℝ).prod I)
       (fun p : radiusDomain × M ↦ ((p.1 : ℝ), p.2)) (r, x) :=
     (h_val.comp (r, x) mdifferentiableAt_fst).prodMk mdifferentiableAt_snd
-  have h_slice : DifferentiableAt ℝ (fun s ↦ f (s, x)) (r : ℝ) :=
-    (hf.comp (r : ℝ) (mdifferentiableAt_id.prodMk
-      (mdifferentiableAt_const (c := x)))).differentiableAt
   have hf_restrict : MDifferentiableAt (𝓘(ℝ).prod I) 𝓘(ℝ)
       (fun p : radiusDomain × M ↦ f (p.1, p.2)) (r, x) := hf.comp (r, x) h_prod
   rw [g.isWarpedProduct_cone.norm_sq_mgradient hf_restrict]
-  have h_radial := sq_norm_mgradient_restrictOpenTangentSpace_real_eq_sq_deriv radiusDomain h_slice
+  have h_radial := sq_norm_mgradient_restrictOpenTangentSpace_real_eq_sq_deriv radiusDomain
+    (fun s ↦ f (s, x)) r
   dsimp only at h_radial
   have h_bundle := ((riemannianMetricVectorSpace ℝ).ofLE (m := ∞) le_top
     ).riemannianBundle_restrictOpenTangentSpace_eq radiusDomain
