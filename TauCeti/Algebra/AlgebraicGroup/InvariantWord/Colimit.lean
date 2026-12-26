@@ -35,8 +35,6 @@ components in `Q`.
 
 * `TauCeti.InvariantWordAlgebra.cocycleInvariants`: the natural invariant functions on crossed
   cocycles.
-* `TauCeti.InvariantWordAlgebra.restrictCrossedCocycle`: the restriction of crossed cocycles along
-  a homomorphism over `Q`.
 * `TauCeti.InvariantWordAlgebra.cocycleInvariantsMap`: the pullback of invariant functions along
   the restriction of crossed cocycles to a homomorphism over `Q`.
 * `TauCeti.InvariantWordAlgebra.cocycleInvariantsCongr`: the isomorphism of the algebras of
@@ -107,51 +105,19 @@ theorem mem_cocycleInvariants {η : Δ →* Q}
 
 variable {η : Δ →* Q} {η' : Δ' →* Q} {η'' : Δ'' →* Q}
 
-/-- The restriction of a crossed cocycle along a homomorphism `f` over `Q`. The actions of `Δ` for
-`η` and for `η'.comp f` are equal only by `h`, so this is `CrossedCocycle.comap` with the change of
-coefficients along the identity. -/
-def restrictCrossedCocycle {R : CommAlgCat.{a} k} (f : Δ →* Δ') (h : η'.comp f = η)
-    (c : CrossedCocycle ((φ R).comp η')) : CrossedCocycle ((φ R).comp η) :=
-  (c.comap f).map (MonoidHom.id _) fun δ n ↦ by simp [← h]
-
-/-- The restriction of a crossed cocycle along `f` takes at `δ` the value at `f δ`. -/
-@[simp]
-theorem restrictCrossedCocycle_apply {R : CommAlgCat.{a} k} (f : Δ →* Δ') (h : η'.comp f = η)
-    (c : CrossedCocycle ((φ R).comp η')) (δ : Δ) : restrictCrossedCocycle N φ f h c δ = c (f δ) :=
-    by
-  simp [restrictCrossedCocycle]
-
-/-- Restriction along `f` with the action `η'.comp f` is the restriction `c.comap f`. -/
-theorem restrictCrossedCocycle_rfl {R : CommAlgCat.{a} k} (f : Δ →* Δ')
-    (c : CrossedCocycle ((φ R).comp η')) : restrictCrossedCocycle N φ f rfl c = c.comap f :=
-  CrossedCocycle.map_id _
-
-/-- Restriction of crossed cocycles commutes with the change of coefficients. -/
-theorem restrictCrossedCocycle_map {R S : CommAlgCat.{a} k} (a : R ⟶ S) (f : Δ →* Δ')
-    (h : η'.comp f = η) (c : CrossedCocycle ((φ R).comp η')) :
-    restrictCrossedCocycle N φ f h (c.map (N.map a).hom fun δ n ↦ hφ a (η' δ) n) =
-      (restrictCrossedCocycle N φ f h c).map (N.map a).hom fun δ n ↦ hφ a (η δ) n := by
-  subst h
-  rw [restrictCrossedCocycle_rfl, restrictCrossedCocycle_rfl]
-  exact c.comap_map f _ _
-
-/-- Restriction of crossed cocycles commutes with gauge transformations. -/
-@[simp]
-theorem restrictCrossedCocycle_smul {R : CommAlgCat.{a} k} (f : Δ →* Δ') (h : η'.comp f = η)
-    (g : N.obj R) (c : CrossedCocycle ((φ R).comp η')) :
-    restrictCrossedCocycle N φ f h (g • c) = g • restrictCrossedCocycle N φ f h c := by
-  subst h
-  rw [restrictCrossedCocycle_rfl, restrictCrossedCocycle_rfl]
-  exact c.comap_smul f g
+/-- For a homomorphism `f` over `Q`, the actions of `Δ` for `η` and for `η'.comp f` agree. -/
+private theorem comp_action {R : CommAlgCat.{a} k} {f : Δ →* Δ'} (h : η'.comp f = η) :
+    ((φ R).comp η').comp f = (φ R).comp η := by
+  rw [MonoidHom.comp_assoc, h]
 
 /-- The pullback of invariant functions along the restriction of crossed cocycles to a homomorphism
 `f : Δ →* Δ'` over `Q`. -/
 def cocycleInvariantsMap (f : Δ →* Δ') (h : η'.comp f = η) :
     cocycleInvariants N φ hφ η →ₐ[k] cocycleInvariants N φ hφ η' where
-  toFun F := ⟨fun R c ↦ F.val R (restrictCrossedCocycle N φ f h c), mem_cocycleInvariants.mpr ⟨
+  toFun F := ⟨fun R c ↦ F.val R (c.comapOfEq f (comp_action N φ h)), mem_cocycleInvariants.mpr ⟨
     fun a c ↦ ((mem_cocycleInvariants.mp F.property).1 a _).trans <|
-      congrArg (F.val _) (restrictCrossedCocycle_map N φ hφ a f h c).symm,
-    fun R g c ↦ (congrArg (F.val R) (restrictCrossedCocycle_smul N φ f h g c)).trans <|
+      congrArg (F.val _) (c.comapOfEq_map f _ _ (N.map a).hom _).symm,
+    fun R g c ↦ (congrArg (F.val R) (c.comapOfEq_smul f _ g)).trans <|
       (mem_cocycleInvariants.mp F.property).2 R g _⟩⟩
   map_one' := rfl
   map_mul' _ _ := rfl
@@ -160,14 +126,13 @@ def cocycleInvariantsMap (f : Δ →* Δ') (h : η'.comp f = η) :
   commutes' _ := rfl
 
 /-- The value of `cocycleInvariantsMap f h F` at `c` is the value of `F` at the restriction of `c`
-along `f`. The change of coefficients along the identity only replaces the action through
-`η'.comp f` by the equal action through `η`. -/
+along `f`, as a crossed cocycle for the action through `η`. -/
 @[simp]
 theorem cocycleInvariantsMap_apply (f : Δ →* Δ') (h : η'.comp f = η)
     (F : cocycleInvariants N φ hφ η) (R : CommAlgCat.{a} k)
     (c : CrossedCocycle ((φ R).comp η')) :
     (cocycleInvariantsMap N φ hφ f h F).val R c =
-      F.val R ((c.comap f).map (MonoidHom.id _) fun δ n ↦ by simp [← h]) :=
+      F.val R (c.comapOfEq f (by rw [MonoidHom.comp_assoc, h])) :=
   (rfl)
 
 /-- The value of `cocycleInvariantsMap f h F` at `c` is the value of `F` at each crossed cocycle
@@ -176,7 +141,7 @@ theorem cocycleInvariantsMap_apply_eq (f : Δ →* Δ') (h : η'.comp f = η)
     (F : cocycleInvariants N φ hφ η) {R : CommAlgCat.{a} k} (c : CrossedCocycle ((φ R).comp η'))
     (c' : CrossedCocycle ((φ R).comp η)) (hc : ∀ δ, c' δ = c (f δ)) :
     (cocycleInvariantsMap N φ hφ f h F).val R c = F.val R c' :=
-  congrArg (F.val R) (CrossedCocycle.ext fun δ ↦ by rw [restrictCrossedCocycle_apply, hc])
+  congrArg (F.val R) (CrossedCocycle.ext fun δ ↦ by rw [CrossedCocycle.comapOfEq_apply, hc])
 
 /-- The pullback along the identity is the identity. -/
 @[simp]

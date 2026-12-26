@@ -5,35 +5,41 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.IdentityLocus
 public import TauCeti.Algebra.AlgebraicGroup.PointsFunctor
+public import TauCeti.Algebra.Category.CommAlgCat.Quotient
 public import TauCeti.GroupTheory.CrossedCocycle.Functor
+public import TauCeti.GroupTheory.CrossedCocycle.TrivialOn
 import TauCeti.GroupTheory.CrossedCocycle.Inflation
 
 /-!
-# Crossed cocycles of a quotient group
+# Crossed cocycles trivial on a subgroup, and crossed cocycles of a quotient group
 
-Let `G` be an affine group with coordinate ring `H` over a commutative ring `k`, let a group `Γ` act
-on `G`, and let `μ : Δ →* Γ` be a surjective homomorphism. Suppose that `D` corepresents the crossed
-cocycles of `Δ` with values in `G`, for the actions pulled back along `μ`. A crossed cocycle of `Δ`
-comes from `Γ` if and only if it is trivial on the kernel of `μ`. So the crossed cocycles of `Γ` are
-corepresented by the quotient of `D` by the ideal of the relations of `μ`: it identifies the
-coordinates of the universal crossed cocycle at each element of the kernel with the coordinates of
-the unit. For a free group `Δ` this gives the scheme of crossed cocycles of a group given by
-generators and relations.
+Let `G` be an affine group with coordinate ring `H` over a commutative ring `k`, and let a group act
+on `G`. The crossed cocycles with values in `G` that are trivial on a subgroup `N` form a closed
+subfunctor: it is cut out by the sum of the ideals of the loci where the values of the universal
+crossed cocycle at the elements of `N` are the identity.
+
+Let `μ : Δ →* Γ` be a surjective homomorphism, let `Γ` act on `G`, and suppose that `D` corepresents
+the crossed cocycles of `Δ`, for the actions pulled back along `μ`. A crossed cocycle of `Δ` comes
+from `Γ` if and only if it is trivial on the kernel of `μ`. So the crossed cocycles of `Γ` are
+corepresented by the quotient of `D` by the ideal for this kernel. For a free group `Δ` this gives
+the scheme of crossed cocycles of a group given by generators and relations.
 
 ## Main definitions
 
-* `TauCeti.crossedCocycleFunctor.relationIdeal`: the ideal of the relations of `μ` in `D`.
-* `TauCeti.crossedCocycleFunctor.corepresentableByQuotient`: the quotient of `D` by this ideal
-  corepresents the crossed cocycles of `Γ`.
+* `TauCeti.crossedCocycleFunctor.relationIdeal`: the ideal of `D` for a subgroup `N`.
+* `TauCeti.crossedCocycleFunctor.corepresentableByTrivialOn`: the quotient of `D` by this ideal
+  corepresents the crossed cocycles that are trivial on `N`.
+* `TauCeti.crossedCocycleFunctor.corepresentableByQuotient`: the quotient of `D` by the ideal for
+  the kernel of `μ` corepresents the crossed cocycles of `Γ`.
 
 ## Main results
 
-* `TauCeti.crossedCocycleFunctor.ofConv_homEquiv_apply`: if `D` corepresents the crossed cocycles,
-  the coordinates of the crossed cocycle that `g` classifies are the images under `g` of the
-  coordinates of the universal one.
-* `TauCeti.crossedCocycleFunctor.relationIdeal_le_ker_iff`: a homomorphism out of `D` kills the
-  relations if and only if the crossed cocycle that it classifies is trivial on the kernel of `μ`.
+* `TauCeti.crossedCocycleFunctor.ofConv_homEquiv_apply`: the coordinates of the crossed cocycle
+  that `g` classifies are the images under `g` of the coordinates of the universal one.
+* `CategoryTheory.Functor.CorepresentableBy.coe_homEquiv_mem_trivialOn_iff`: the classified crossed
+  cocycle of a subfunctor is trivial on `N` if and only if `g` kills the sum of the identity ideals.
 * `TauCeti.crossedCocycleFunctor.comap_corepresentableByQuotient_homEquiv` and
   `TauCeti.crossedCocycleFunctor.mk_comp_corepresentableByQuotient_homEquiv_symm`: restriction of
   crossed cocycles along `μ` is classified by the quotient map.
@@ -45,26 +51,28 @@ generators and relations.
 
 public section
 
-open CategoryTheory
+open CategoryTheory WithConv
 
-universe u v w a
+universe u v w a b
 
 namespace TauCeti.crossedCocycleFunctor
 
+section Coordinates
+
 variable {k : Type u} [CommRing k] {H : Type a} [CommRing H] [HopfAlgebra k H]
-  {Γ : Type v} [Group Γ] {Δ : Type w} [Group Δ]
+  {Γ : Type v} [Monoid Γ]
   (φ : ∀ R, Γ →* MulAut ((HopfAlgebra.pointsFunctor (R := k) (H := H)).obj R))
-  (hφ : ∀ ⦃R T : CommAlgCat.{a} k⦄ (b : R ⟶ T) (x : Γ)
+  (hφ : ∀ ⦃R T : CommAlgCat.{b} k⦄ (f : R ⟶ T) (x : Γ)
     (g : (HopfAlgebra.pointsFunctor (R := k) (H := H)).obj R),
-    (HopfAlgebra.pointsFunctor (R := k) (H := H)).map b (φ R x g) =
-      φ T x ((HopfAlgebra.pointsFunctor (R := k) (H := H)).map b g))
-  {D : CommAlgCat.{a} k}
+    (HopfAlgebra.pointsFunctor (R := k) (H := H)).map f (φ R x g) =
+      φ T x ((HopfAlgebra.pointsFunctor (R := k) (H := H)).map f g))
+  {D : CommAlgCat.{b} k}
 
 /-- The coordinates of the crossed cocycle that a homomorphism `g` out of `D` classifies are the
 images under `g` of the coordinates of the universal crossed cocycle. -/
 theorem ofConv_homEquiv_apply
     (E : (crossedCocycleFunctor (HopfAlgebra.pointsFunctor (R := k) (H := H)) φ
-      hφ).CorepresentableBy D) {R : CommAlgCat.{a} k} (g : D ⟶ R) (x : Γ) (h : H) :
+      hφ).CorepresentableBy D) {R : CommAlgCat.{b} k} (g : D ⟶ R) (x : Γ) (h : H) :
     WithConv.ofConv (DFunLike.coe (F := CrossedCocycle (φ R)) (E.homEquiv g) x) h =
       g.hom (WithConv.ofConv
         (DFunLike.coe (F := CrossedCocycle (φ D)) (E.homEquiv (𝟙 D)) x) h) := by
@@ -76,124 +84,206 @@ theorem ofConv_homEquiv_apply
   rw [e]
   exact HopfAlgebra.pointsFunctor_map_apply_apply _ _ h
 
-variable (μ : Δ →* Γ)
-  (E : (crossedCocycleFunctor (HopfAlgebra.pointsFunctor (R := k) (H := H))
-    (fun R ↦ (φ R).comp μ) fun ⦃_ _⦄ b δ g ↦ hφ b (μ δ) g).CorepresentableBy D)
+end Coordinates
 
-/-- The ideal of the relations of `μ` in the ring `D` that represents the crossed cocycles of `Δ`:
-it identifies the coordinates of the universal crossed cocycle at each element of the kernel of `μ`
-with the coordinates of the unit. -/
-def relationIdeal : Ideal D :=
-  Ideal.span {d | ∃ δ ∈ μ.ker, ∃ h : H,
-    WithConv.ofConv (DFunLike.coe (F := CrossedCocycle ((φ D).comp μ)) (E.homEquiv (𝟙 D)) δ) h -
-      algebraMap k D (Coalgebra.counit h) = d}
+end TauCeti.crossedCocycleFunctor
 
-/-- The generators of the ideal of the relations. -/
-theorem relationIdeal_eq_span :
-    relationIdeal φ hφ μ E = Ideal.span {d | ∃ δ ∈ μ.ker, ∃ h : H,
-      WithConv.ofConv (DFunLike.coe (F := CrossedCocycle ((φ D).comp μ)) (E.homEquiv (𝟙 D)) δ) h -
-      algebraMap k D (Coalgebra.counit h) = d} :=
+namespace CategoryTheory.Functor.CorepresentableBy
+
+open TauCeti
+
+variable {k : Type u} [CommRing k] {H : Type a} [CommRing H] [HopfAlgebra k H]
+  {Γ : Type v} [Group Γ]
+  {φ : ∀ R, Γ →* MulAut ((HopfAlgebra.pointsFunctor (R := k) (H := H)).obj R)}
+  {hφ : ∀ ⦃R T : CommAlgCat.{b} k⦄ (f : R ⟶ T) (x : Γ)
+    (g : (HopfAlgebra.pointsFunctor (R := k) (H := H)).obj R),
+    (HopfAlgebra.pointsFunctor (R := k) (H := H)).map f (φ R x g) =
+      φ T x ((HopfAlgebra.pointsFunctor (R := k) (H := H)).map f g)}
+  {T : Subfunctor (crossedCocycleFunctor (HopfAlgebra.pointsFunctor (R := k) (H := H)) φ hφ)}
+  {A : CommAlgCat.{b} k}
+
+/-- Let `A` corepresent a subfunctor `T` of the crossed cocycles. The crossed cocycle that `g`
+classifies is trivial on `N` if and only if `g` kills the sum of the ideals of the loci where the
+values of the universal crossed cocycle at the elements of `N` are the identity. -/
+theorem coe_homEquiv_mem_trivialOn_iff (e : T.toFunctor.CorepresentableBy A) (N : Subgroup Γ)
+    {B : CommAlgCat.{b} k} (g : A ⟶ B) :
+    (e.homEquiv g).val ∈
+        (crossedCocycleFunctor.trivialOn (HopfAlgebra.pointsFunctor (R := k) (H := H)) φ hφ N).obj
+          B ↔
+      ⨆ n : N, WithConv.identityIdeal
+          (DFunLike.coe (F := CrossedCocycle (φ A)) (e.homEquiv (𝟙 A)).val (n : Γ) :
+            WithConv (H →ₐ[k] A)) ≤ RingHom.ker (g.hom : A →+* B) := by
+  have h : (e.homEquiv g).val =
+      CrossedCocycle.map ((HopfAlgebra.pointsFunctor (R := k) (H := H)).map g).hom (hφ g)
+        (e.homEquiv (𝟙 A)).val := by
+    conv_lhs => rw [← Category.id_comp g, e.homEquiv_comp]
+    exact crossedCocycleFunctor_map_eq_map _ _ _ g _
+  rw [h]
+  simp only [iSup_le_iff, Subtype.forall]
+  exact crossedCocycleFunctor.mem_trivialOn_iff.trans <| forall₂_congr fun n _ ↦
+    (Eq.congr_left ((CrossedCocycle.map_apply _ _ _ n).trans
+      (HopfAlgebra.pointsFunctor_map_eq_mapValue g _))).trans
+        WithConv.identityIdeal_le_ker_iff.symm
+
+end CategoryTheory.Functor.CorepresentableBy
+
+namespace TauCeti.crossedCocycleFunctor
+
+section Subgroup
+
+variable {k : Type u} [CommRing k] {H : Type a} [CommRing H] [HopfAlgebra k H]
+  {Δ : Type w} [Group Δ]
+  (φ : ∀ R, Δ →* MulAut ((HopfAlgebra.pointsFunctor (R := k) (H := H)).obj R))
+  (hφ : ∀ ⦃R T : CommAlgCat.{b} k⦄ (f : R ⟶ T) (x : Δ)
+    (g : (HopfAlgebra.pointsFunctor (R := k) (H := H)).obj R),
+    (HopfAlgebra.pointsFunctor (R := k) (H := H)).map f (φ R x g) =
+      φ T x ((HopfAlgebra.pointsFunctor (R := k) (H := H)).map f g))
+  {D : CommAlgCat.{b} k}
+  (E : (crossedCocycleFunctor (HopfAlgebra.pointsFunctor (R := k) (H := H)) φ
+    hφ).CorepresentableBy D)
+
+/-- The ideal of the ring `D` that represents the crossed cocycles for the locus where the universal
+crossed cocycle is trivial on `N`. -/
+noncomputable def relationIdeal (N : Subgroup Δ) : Ideal D :=
+  ⨆ n : N, WithConv.identityIdeal
+    (DFunLike.coe (F := CrossedCocycle (φ D)) (E.homEquiv (𝟙 D)) (n : Δ) : WithConv (H →ₐ[k] D))
+
+/-- The ideal is the sum of the identity ideals of the values of the universal crossed cocycle. -/
+theorem relationIdeal_def (N : Subgroup Δ) :
+    relationIdeal φ hφ E N = ⨆ n : N, WithConv.identityIdeal
+      (DFunLike.coe (F := CrossedCocycle (φ D)) (E.homEquiv (𝟙 D)) (n : Δ) :
+        WithConv (H →ₐ[k] D)) :=
   (rfl)
 
-/-- A homomorphism out of `D` kills the ideal of the relations if and only if the crossed cocycle
-that it classifies is trivial on the kernel of `μ`. -/
-theorem relationIdeal_le_ker_iff {R : CommAlgCat.{a} k} (g : D ⟶ R) :
-    relationIdeal φ hφ μ E ≤ RingHom.ker g.hom.toRingHom ↔
-      ∀ δ ∈ μ.ker, DFunLike.coe (F := CrossedCocycle ((φ R).comp μ)) (E.homEquiv g) δ = 1 := by
-  have key (δ : Δ) (h : H) :
-      WithConv.ofConv (DFunLike.coe (F := CrossedCocycle ((φ R).comp μ)) (E.homEquiv g) δ) h =
-        g.hom (WithConv.ofConv
-          (DFunLike.coe (F := CrossedCocycle ((φ D).comp μ)) (E.homEquiv (𝟙 D)) δ) h) :=
-    ofConv_homEquiv_apply (fun R ↦ (φ R).comp μ) (fun ⦃_ _⦄ b δ x ↦ hφ b (μ δ) x) E g δ h
-  rw [relationIdeal_eq_span, Ideal.span_le]
-  constructor
-  · intro hg δ hδ
-    refine WithConv.ofConv_injective (AlgHom.ext fun h ↦ ?_)
-    have hx := hg ⟨δ, hδ, h, rfl⟩
-    rw [key, HopfAlgebra.pointsFunctor_one_apply]
-    simpa [sub_eq_zero] using hx
-  · rintro hg _ ⟨δ, hδ, h, rfl⟩
-    simp [← key, hg δ hδ]
+/-- The corepresentation of all crossed cocycles, as the largest subfunctor. -/
+private noncomputable def corepresentableByTop :
+    (⊤ : Subfunctor (crossedCocycleFunctor (HopfAlgebra.pointsFunctor (R := k) (H := H)) φ
+      hφ)).toFunctor.CorepresentableBy D :=
+  E.ofIso (asIso (Subfunctor.ι ⊤)).symm
 
-variable {μ} (hμ : Function.Surjective μ)
+private theorem coe_corepresentableByTop_homEquiv {R : CommAlgCat.{b} k} (g : D ⟶ R) :
+    ((corepresentableByTop φ hφ E).homEquiv g).val = E.homEquiv g :=
+  -- The inclusion `Subfunctor.ι` is by definition the map `Subtype.val`.
+  ((asIso (Subfunctor.ι (⊤ : Subfunctor (crossedCocycleFunctor
+    (HopfAlgebra.pointsFunctor (R := k) (H := H)) φ hφ)))).app R).toEquiv.apply_symm_apply
+      (E.homEquiv g)
 
-include hμ in
-/-- The crossed cocycle that a homomorphism out of the quotient classifies on `Δ` comes from `Γ`. -/
-private theorem exists_comap_eq_homEquiv {R : CommAlgCat.{a} k}
-    (g : CommAlgCat.of k (D ⧸ relationIdeal φ hφ μ E) ⟶ R) :
-    ∃ c : CrossedCocycle (φ R), c.comap μ =
-      E.homEquiv (CommAlgCat.ofHom (Ideal.Quotient.mkₐ k (relationIdeal φ hφ μ E)) ≫ g) := by
-  refine CrossedCocycle.exists_comap_eq_of_surjective hμ
-    ((relationIdeal_le_ker_iff φ hφ μ E _).mp fun x hx ↦ ?_)
-  simp [Ideal.Quotient.eq_zero_iff_mem.mpr hx]
+/-- A homomorphism out of `D` kills the ideal for `N` if and only if the crossed cocycle that it
+classifies is trivial on `N`. -/
+theorem relationIdeal_le_ker_iff (N : Subgroup Δ) {R : CommAlgCat.{b} k} (g : D ⟶ R) :
+    relationIdeal φ hφ E N ≤ RingHom.ker (g.hom : D →+* R) ↔
+      ∀ n ∈ N, DFunLike.coe (F := CrossedCocycle (φ R)) (E.homEquiv g) n = 1 := by
+  have h := (corepresentableByTop φ hφ E).coe_homEquiv_mem_trivialOn_iff N g
+  simp only [coe_corepresentableByTop_homEquiv] at h
+  exact h.symm.trans mem_trivialOn_iff
 
-/-- The homomorphism out of the quotient that classifies a crossed cocycle of `Γ`. -/
-private noncomputable def classifyQuotient {R : CommAlgCat.{a} k} (c : CrossedCocycle (φ R)) :
-    CommAlgCat.of k (D ⧸ relationIdeal φ hφ μ E) ⟶ R :=
-  CommAlgCat.ofHom (Ideal.Quotient.liftₐ _ (E.homEquiv.symm (c.comap μ)).hom fun x hx ↦ by
-    refine RingHom.mem_ker.mp ((relationIdeal_le_ker_iff φ hφ μ E _).mpr (fun δ hδ ↦ ?_) hx)
-    refine (congrArg (fun c' : CrossedCocycle ((φ R).comp μ) ↦ c' δ)
-      (E.homEquiv.apply_symm_apply (c.comap μ))).trans ?_
-    exact (CrossedCocycle.comap_apply c μ δ).trans
-      (by rw [MonoidHom.mem_ker.mp hδ, CrossedCocycle.apply_one]))
+/-- **The crossed cocycles trivial on a subgroup form a closed subscheme.** If `D` corepresents the
+crossed cocycles, then the quotient of `D` by the ideal for `N` corepresents those that are trivial
+on `N`. -/
+noncomputable def corepresentableByTrivialOn (N : Subgroup Δ) :
+    (trivialOn (HopfAlgebra.pointsFunctor (R := k) (H := H)) φ
+      hφ N).toFunctor.CorepresentableBy (.of k (D ⧸ relationIdeal φ hφ E N)) :=
+  (corepresentableByTop φ hφ E).quotientOfLE le_top fun R g ↦ by
+    rw [coe_corepresentableByTop_homEquiv]
+    exact mem_trivialOn_iff.trans (relationIdeal_le_ker_iff φ hφ E N g).symm
 
-private theorem mk_classifyQuotient {R : CommAlgCat.{a} k} (c : CrossedCocycle (φ R)) :
-    CommAlgCat.ofHom (Ideal.Quotient.mkₐ k (relationIdeal φ hφ μ E)) ≫
-      classifyQuotient φ hφ E c = E.homEquiv.symm (c.comap μ) := by
-  refine CommAlgCat.hom_ext ?_
-  rw [classifyQuotient, CommAlgCat.hom_comp, CommAlgCat.hom_ofHom, CommAlgCat.hom_ofHom,
-    Ideal.Quotient.liftₐ_comp]
+/-- A homomorphism out of the quotient classifies the same crossed cocycle as its composite with
+the quotient map. -/
+theorem coe_corepresentableByTrivialOn_homEquiv (N : Subgroup Δ) {R : CommAlgCat.{b} k}
+    (g : CommAlgCat.of k (D ⧸ relationIdeal φ hφ E N) ⟶ R) :
+    ((corepresentableByTrivialOn φ hφ E N).homEquiv g).val =
+      E.homEquiv (CommAlgCat.quotientMk _ ≫ g) :=
+  ((corepresentableByTop φ hφ E).coe_quotientOfLE_homEquiv _ _ g).trans
+    (coe_corepresentableByTop_homEquiv φ hφ E _)
+
+end Subgroup
+
+section Surjection
+
+variable {k : Type u} [CommRing k] {H : Type a} [CommRing H] [HopfAlgebra k H]
+  {Γ : Type v} [Group Γ] {Δ : Type w} [Group Δ]
+  (φ : ∀ R, Γ →* MulAut ((HopfAlgebra.pointsFunctor (R := k) (H := H)).obj R))
+  (hφ : ∀ ⦃R T : CommAlgCat.{b} k⦄ (f : R ⟶ T) (x : Γ)
+    (g : (HopfAlgebra.pointsFunctor (R := k) (H := H)).obj R),
+    (HopfAlgebra.pointsFunctor (R := k) (H := H)).map f (φ R x g) =
+      φ T x ((HopfAlgebra.pointsFunctor (R := k) (H := H)).map f g))
+  {D : CommAlgCat.{b} k} {μ : Δ →* Γ}
+  (E : (crossedCocycleFunctor (HopfAlgebra.pointsFunctor (R := k) (H := H))
+    (fun R ↦ (φ R).comp μ) fun ⦃_ _⦄ f δ g ↦ hφ f (μ δ) g).CorepresentableBy D)
+  (hμ : Function.Surjective μ)
+
+/-- The crossed cocycles of `Γ` are those of `Δ` that are trivial on the kernel of `μ`. -/
+private noncomputable def equivTrivialOn (R : CommAlgCat.{b} k) :
+    CrossedCocycle (φ R) ≃
+      (trivialOn (HopfAlgebra.pointsFunctor (R := k) (H := H)) (fun R ↦ (φ R).comp μ)
+        (fun ⦃_ _⦄ f δ g ↦ hφ f (μ δ) g) μ.ker).obj R :=
+  Equiv.ofBijective (fun c ↦ ⟨c.comap μ, mem_trivialOn_iff.mpr fun δ hδ ↦ by
+      rw [CrossedCocycle.comap_apply, MonoidHom.mem_ker.mp hδ, CrossedCocycle.apply_one]⟩)
+    ⟨fun _ _ h ↦ CrossedCocycle.comap_injective hμ (congrArg Subtype.val h), fun x ↦
+      (CrossedCocycle.exists_comap_eq_of_surjective hμ (mem_trivialOn_iff.mp x.property)).imp
+        fun _ h ↦ Subtype.ext h⟩
+
+private theorem comap_equivTrivialOn_symm {R : CommAlgCat.{b} k}
+    (x : (trivialOn (HopfAlgebra.pointsFunctor (R := k) (H := H)) (fun R ↦ (φ R).comp μ)
+      (fun ⦃_ _⦄ f δ g ↦ hφ f (μ δ) g) μ.ker).obj R) :
+    ((equivTrivialOn φ hφ hμ R).symm x).comap μ = x.val :=
+  congrArg Subtype.val ((equivTrivialOn φ hφ hμ R).apply_symm_apply x)
 
 /-- **The crossed cocycles of a quotient group.** If `D` corepresents the crossed cocycles of `Δ`
-and `μ : Δ →* Γ` is surjective, then the quotient of `D` by the ideal of the relations of `μ`
+and `μ : Δ →* Γ` is surjective, then the quotient of `D` by the ideal for the kernel of `μ`
 corepresents the crossed cocycles of `Γ`. -/
 noncomputable def corepresentableByQuotient :
     (crossedCocycleFunctor (HopfAlgebra.pointsFunctor (R := k) (H := H)) φ hφ).CorepresentableBy
-      (.of k (D ⧸ relationIdeal φ hφ μ E)) where
-  homEquiv {R} :=
-    { toFun g := (exists_comap_eq_homEquiv φ hφ E hμ g).choose
-      invFun c := classifyQuotient φ hφ E c
-      left_inv g := by
-        have h : CommAlgCat.ofHom (Ideal.Quotient.mkₐ k (relationIdeal φ hφ μ E)) ≫
-            classifyQuotient φ hφ E (exists_comap_eq_homEquiv φ hφ E hμ g).choose =
-              CommAlgCat.ofHom (Ideal.Quotient.mkₐ k (relationIdeal φ hφ μ E)) ≫ g := by
-          rw [mk_classifyQuotient, (exists_comap_eq_homEquiv φ hφ E hμ g).choose_spec,
-            Equiv.symm_apply_apply]
-        refine CommAlgCat.hom_ext (Ideal.Quotient.algHom_ext k ?_)
-        exact congrArg CommAlgCat.Hom.hom h
-      right_inv c := by
-        refine CrossedCocycle.comap_injective hμ ?_
-        refine (exists_comap_eq_homEquiv φ hφ E hμ _).choose_spec.trans ?_
-        exact (congrArg E.homEquiv (mk_classifyQuotient φ hφ E c)).trans
-          (E.homEquiv.apply_symm_apply _) }
-  homEquiv_comp {R S} b g := by
+      (.of k (D ⧸ relationIdeal (fun R ↦ (φ R).comp μ) (fun ⦃_ _⦄ f δ g ↦ hφ f (μ δ) g) E
+        μ.ker)) where
+  -- The groups `Γ` and `Δ` can be in different universes. Then the two functors have different
+  -- codomains, and `CorepresentableBy.ofIso` does not apply.
+  homEquiv {R} := (corepresentableByTrivialOn _ _ E μ.ker).homEquiv.trans
+    (equivTrivialOn φ hφ hμ R).symm
+  homEquiv_comp {R S} f g := by
+    have key {T : CommAlgCat.{b} k}
+        (g : CommAlgCat.of k (D ⧸ relationIdeal (fun R ↦ (φ R).comp μ)
+          (fun ⦃_ _⦄ f δ g ↦ hφ f (μ δ) g) E μ.ker) ⟶ T) :
+        ((equivTrivialOn φ hφ hμ T).symm
+          ((corepresentableByTrivialOn _ _ E μ.ker).homEquiv g)).comap μ =
+          E.homEquiv (CommAlgCat.quotientMk _ ≫ g) :=
+      (comap_equivTrivialOn_symm φ hφ hμ _).trans
+        (coe_corepresentableByTrivialOn_homEquiv _ _ E _ g)
     refine CrossedCocycle.comap_injective hμ ?_
-    refine (exists_comap_eq_homEquiv φ hφ E hμ _).choose_spec.trans ?_
+    refine (key (g ≫ f)).trans ?_
     rw [← Category.assoc]
     refine (E.homEquiv_comp _ _).trans ?_
-    refine (crossedCocycleFunctor_map_eq_map _ _ _ b _).trans ?_
+    refine (crossedCocycleFunctor_map_eq_map _ _ _ f _).trans ?_
     refine (congrArg (fun c : CrossedCocycle ((φ R).comp μ) ↦
-      c.map ((HopfAlgebra.pointsFunctor (R := k) (H := H)).map b).hom fun δ x ↦ hφ b (μ δ) x)
-        (exists_comap_eq_homEquiv φ hφ E hμ g).choose_spec.symm).trans ?_
-    exact (CrossedCocycle.comap_map _ μ _ _).symm.trans (congrArg (CrossedCocycle.comap · μ)
-      (crossedCocycleFunctor_map_eq_map _ φ hφ b _).symm)
+      c.map ((HopfAlgebra.pointsFunctor (R := k) (H := H)).map f).hom fun δ n ↦ hφ f (μ δ) n)
+      (key g).symm).trans ?_
+    refine (CrossedCocycle.comap_map _ μ _ _).symm.trans ?_
+    exact congrArg (CrossedCocycle.comap · μ) (crossedCocycleFunctor_map_eq_map _ _ _ f _).symm
 
 /-- Restriction along `μ` of the crossed cocycle that `g` classifies on `Γ` is the crossed cocycle
 that the composite of `g` with the quotient map classifies on `Δ`. -/
 @[simp]
-theorem comap_corepresentableByQuotient_homEquiv {R : CommAlgCat.{a} k}
-    (g : CommAlgCat.of k (D ⧸ relationIdeal φ hφ μ E) ⟶ R) :
-    CrossedCocycle.comap ((corepresentableByQuotient φ hφ E hμ).homEquiv g) μ =
-      E.homEquiv (CommAlgCat.ofHom (Ideal.Quotient.mkₐ k (relationIdeal φ hφ μ E)) ≫ g) :=
-  (exists_comap_eq_homEquiv φ hφ E hμ g).choose_spec
+theorem comap_corepresentableByQuotient_homEquiv {R : CommAlgCat.{b} k}
+    (g : CommAlgCat.of k (D ⧸ relationIdeal (fun R ↦ (φ R).comp μ)
+      (fun ⦃_ _⦄ f δ g ↦ hφ f (μ δ) g) E μ.ker) ⟶ R) :
+    ((corepresentableByQuotient φ hφ E hμ).homEquiv g).comap μ =
+      E.homEquiv (CommAlgCat.quotientMk _ ≫ g) :=
+  (comap_equivTrivialOn_symm φ hφ hμ _).trans
+    (coe_corepresentableByTrivialOn_homEquiv _ _ E _ g)
 
 /-- The restriction of a crossed cocycle `c` of `Γ` along `μ` is classified by the composite of the
 quotient map with the homomorphism that classifies `c`. -/
 @[reassoc (attr := simp)]
-theorem mk_comp_corepresentableByQuotient_homEquiv_symm {R : CommAlgCat.{a} k}
+theorem mk_comp_corepresentableByQuotient_homEquiv_symm {R : CommAlgCat.{b} k}
     (c : CrossedCocycle (φ R)) :
-    CommAlgCat.ofHom (Ideal.Quotient.mkₐ k (relationIdeal φ hφ μ E)) ≫
-      (corepresentableByQuotient φ hφ E hμ).homEquiv.symm c = E.homEquiv.symm (c.comap μ) :=
-  mk_classifyQuotient φ hφ E c
+    CommAlgCat.quotientMk (relationIdeal (fun R ↦ (φ R).comp μ)
+        (fun ⦃_ _⦄ f δ g ↦ hφ f (μ δ) g) E μ.ker) ≫
+        (corepresentableByQuotient φ hφ E hμ).homEquiv.symm c =
+      E.homEquiv.symm (c.comap μ) := by
+  refine (Equiv.eq_symm_apply E.homEquiv).mpr
+    ((comap_corepresentableByQuotient_homEquiv φ hφ E hμ _).symm.trans ?_)
+  exact congrArg (fun c : CrossedCocycle (φ R) ↦ c.comap μ) (Equiv.apply_symm_apply _ c)
+
+end Surjection
 
 end TauCeti.crossedCocycleFunctor

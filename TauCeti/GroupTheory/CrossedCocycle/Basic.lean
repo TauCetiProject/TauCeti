@@ -46,6 +46,8 @@ Related files:
 * `TauCeti.CrossedCocycle.instMulAction`: the gauge action of `H`.
 * `TauCeti.CrossedCocycle.GaugeClass`: gauge orbits of crossed cocycles.
 * `TauCeti.CrossedCocycle.comap`: restriction along a monoid homomorphism.
+* `TauCeti.CrossedCocycle.comapOfEq`: restriction along `f`, for an action that is equal to the
+  pulled-back action `α.comp f`.
 * `TauCeti.CrossedCocycle.map`: change of coefficients along an equivariant homomorphism.
 * `TauCeti.CrossedCocycle.instCommGroup`: the pointwise commutative group structure, for values in a
   commutative group.
@@ -365,6 +367,36 @@ theorem comap_injective {f : Δ →* Γ} (hf : Function.Surjective f) :
 theorem comap_map {K : Type*} [Group K] {β : Γ →* MulAut K} (c : CrossedCocycle α)
     (f : Δ →* Γ) (u : H →* K) (hu : ∀ γ x, u (α γ x) = β γ (u x)) :
     (c.map u hu).comap f = (c.comap f).map u (fun δ x ↦ hu (f δ) x) :=
+  ext fun δ ↦ by simp
+
+/-- Restriction along `f`, as a crossed cocycle for an action `β` that is equal to the pulled-back
+action `α.comp f`. -/
+def comapOfEq (c : CrossedCocycle α) (f : Δ →* Γ) {β : Δ →* MulAut H} (h : α.comp f = β) :
+    CrossedCocycle β :=
+  (c.comap f).map (MonoidHom.id H) fun δ x ↦ by simp [← h]
+
+@[simp]
+theorem comapOfEq_apply (c : CrossedCocycle α) (f : Δ →* Γ) {β : Δ →* MulAut H}
+    (h : α.comp f = β) (δ : Δ) : c.comapOfEq f h δ = c (f δ) := by
+  simp [comapOfEq]
+
+/-- For the action `α.comp f` itself, `comapOfEq` is `comap`. -/
+@[simp]
+theorem comapOfEq_rfl (c : CrossedCocycle α) (f : Δ →* Γ) : c.comapOfEq f rfl = c.comap f :=
+  ext fun δ ↦ by simp
+
+/-- Restriction for an equal action commutes with gauge. -/
+@[simp]
+theorem comapOfEq_smul (c : CrossedCocycle α) (f : Δ →* Γ) {β : Δ →* MulAut H}
+    (h : α.comp f = β) (x : H) : (x • c).comapOfEq f h = x • c.comapOfEq f h :=
+  ext fun δ ↦ by simp [← h]
+
+/-- Restriction for equal actions commutes with equivariant change of coefficients. -/
+theorem comapOfEq_map {K : Type*} [Group K] {α' : Γ →* MulAut K} (c : CrossedCocycle α)
+    (f : Δ →* Γ) {β : Δ →* MulAut H} {β' : Δ →* MulAut K} (h : α.comp f = β)
+    (h' : α'.comp f = β') (u : H →* K) (hu : ∀ γ x, u (α γ x) = α' γ (u x)) :
+    (c.map u hu).comapOfEq f h' =
+      (c.comapOfEq f h).map u (fun δ x ↦ by simp [← h, ← h', hu]) :=
   ext fun δ ↦ by simp
 
 end Restriction
