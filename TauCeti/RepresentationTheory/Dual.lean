@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.SpecialLinearGroup
 public import Mathlib.RepresentationTheory.Coinvariants
 public import Mathlib.RepresentationTheory.Intertwining
 public import TauCeti.RepresentationTheory.Intertwining
@@ -14,6 +15,7 @@ public import TauCeti.RepresentationTheory.Invariants
 public import TauCeti.RingTheory.PicardGroup.Contraction
 import TauCeti.Algebra.Module.Torsion.Free.Quotient
 import TauCeti.LinearAlgebra.Projection
+import TauCeti.LinearAlgebra.SpecialLinearGroup
 import TauCeti.RepresentationTheory.Coinvariants
 import TauCeti.RepresentationTheory.LinHom.Basic
 
@@ -93,6 +95,8 @@ the tensor product of the duals is the dual of the tensor product, through
 * `Representation.dual_apply_eq_one_iff`: over a field, `g` acts trivially on the dual exactly
   when it acts trivially on the space, so `Representation.dual_injective_iff`: the dual is
   faithful exactly when the representation is.
+* `Representation.range_toGeneralLinearGroup_le_range_asGroupHom_dual_iff`: on a finite free module
+  `V`, the image of the dual contains `SL(V*)` exactly when the image of `ρ` contains `SL(V)`.
 * `Representation.mem_invariants_dual_tprod_iff`: when `dualTensorHom` is injective, a tensor in
   `Dual V ⊗ W` is invariant exactly when its linear map `V → W` is equivariant.
 * `Representation.dualTprodEquivDualDualTprod`: `Dual W ⊗ V` is the dual of `Dual V ⊗ W` as
@@ -142,6 +146,30 @@ theorem ker_le_ker_dual {R G V : Type*} [CommSemiring R] [Group G] [AddCommMonoi
   have hinv := MonoidHom.mem_ker.mp (ρ.ker.inv_mem hg)
   ext ℓ x
   simp [dual_apply, hinv, Module.End.one_eq_id, Module.Dual.transpose_apply]
+
+/-- **Containing the special linear group is invariant under duality.** For a representation `ρ` of
+a group on a finite free module `V`, the image of the dual representation contains `SL(V*)` exactly
+when the image of `ρ` contains `SL(V)`. -/
+theorem range_toGeneralLinearGroup_le_range_asGroupHom_dual_iff {R G V : Type*} [CommRing R]
+    [Group G] [AddCommGroup V] [Module R V] [Module.Free R V] [Module.Finite R V]
+    (ρ : Representation R G V) :
+    (SpecialLinearGroup.toGeneralLinearGroup (R := R) (V := Module.Dual R V)).range ≤
+        ρ.dual.asGroupHom.range ↔
+      (SpecialLinearGroup.toGeneralLinearGroup (R := R) (V := V)).range ≤ ρ.asGroupHom.range := by
+  -- `g` acts on the dual by the transpose of `A` exactly when `g⁻¹` acts on `V` by `A`.
+  have key (A : SpecialLinearGroup R V) (g : G) :
+      ρ.dual.asGroupHom g = SpecialLinearGroup.toGeneralLinearGroup A.dualMap ↔
+        ρ.asGroupHom g⁻¹ = SpecialLinearGroup.toGeneralLinearGroup A := by
+    simp only [Units.ext_iff, LinearMap.ext_iff, SpecialLinearGroup.coe_toGeneralLinearGroup_apply,
+      asGroupHom_apply]
+    rw [forall_comm]
+    refine forall_congr' fun v ↦ ?_
+    rw [← (Module.eval_apply_injective (V := V) R).eq_iff, LinearMap.ext_iff]
+    simp [Module.Dual.transpose_apply]
+  simp only [IsMemLE.le_iff_mem_imp_mem, MonoidHom.mem_range, forall_exists_index,
+    forall_apply_eq_imp_iff, SpecialLinearGroup.dualMap_surjective.forall, key]
+  exact forall_congr' fun A ↦
+    (inv_surjective.exists (p := (ρ.asGroupHom · = SpecialLinearGroup.toGeneralLinearGroup A))).symm
 
 /-- The dual action sends a linear form `f` to `f ∘ ρ g⁻¹`. -/
 theorem dual_apply_apply {R G V : Type*} [CommSemiring R] [Group G] [AddCommMonoid V]

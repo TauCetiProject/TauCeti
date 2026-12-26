@@ -47,10 +47,11 @@ dimension. In dimension two, two anticommuting values already suffice away from 
 * `Representation.isAbsolutelyIrreducible_ofGL_iff_isIrreducible_map`: `ρ` is absolutely
   irreducible exactly when its extension of scalars to an algebraically closed field is
   irreducible.
+* `Representation.isAbsolutelyIrreducible_of_forall_specialLinearGroup_exists`: a representation on
+  a nonzero finite-dimensional space `V` is absolutely irreducible if every element of `SL(V)` is
+  the action of some element.
 * `MonoidHom.isAbsolutelyIrreducible_ofGL_of_mrange_toGL_le` gives absolute irreducibility
   when the image contains the special linear group.
-* `Representation.isAbsolutelyIrreducible_of_range_toGeneralLinearGroup_le`: the same for a
-  representation on a nonzero finite-dimensional space, without a choice of basis.
 * `MonoidHom.HasInvariantLine.not_isIrreducible_ofGL`: an invariant line rules out irreducibility
   in dimension at least two.
 * `MonoidHom.hasInvariantLine_iff_not_isIrreducible_ofGL`: in dimension two, an invariant line
@@ -114,13 +115,11 @@ theorem isAbsolutelyIrreducible_ofGL_iff_isIrreducible_map {K : Type*} [Field K]
   rw [← isAbsolutelyIrreducible_ofGL_map_iff (K := K)]
   exact ⟨IsAbsolutelyIrreducible.isIrreducible, IsIrreducible.isAbsolutelyIrreducible⟩
 
-/-- A representation of a group on a nonzero finite-dimensional space `V` whose image contains
-`SL(V)` is absolutely irreducible. This is
-`MonoidHom.isAbsolutelyIrreducible_ofGL_of_mrange_toGL_le` without a choice of basis. -/
-theorem isAbsolutelyIrreducible_of_range_toGeneralLinearGroup_le {G V : Type*} [Group G]
+/-- A representation of a monoid on a nonzero finite-dimensional space `V` is absolutely irreducible
+if every automorphism of `V` of determinant one is the action of some element. -/
+theorem isAbsolutelyIrreducible_of_forall_specialLinearGroup_exists {G V : Type*} [Monoid G]
     [AddCommGroup V] [Module k V] [FiniteDimensional k V] [Nontrivial V] {ρ : Representation k G V}
-    (h : (_root_.SpecialLinearGroup.toGeneralLinearGroup (R := k) (V := V)).range ≤
-      ρ.asGroupHom.range) :
+    (h : ∀ A : _root_.SpecialLinearGroup k V, ∃ g, ρ g = (A : V ≃ₗ[k] V)) :
     ρ.IsAbsolutelyIrreducible := by
   -- Read in a basis, the operators `ρ g` include the matrices of determinant one.
   let b := finBasis k V
@@ -130,12 +129,8 @@ theorem isAbsolutelyIrreducible_of_range_toGeneralLinearGroup_le {G V : Type*} [
     ← Set.range_comp]
   refine Submodule.span_mono ?_
   rintro _ ⟨A, rfl⟩
-  obtain ⟨g, hg⟩ := h ⟨SpecialLinearGroup.toLin_equiv b A, rfl⟩
-  refine ⟨g, ?_⟩
-  have hρ := congrArg Units.val hg
-  rw [asGroupHom_apply] at hρ
-  simp [hρ, _root_.SpecialLinearGroup.coe_toGeneralLinearGroup_apply,
-    SpecialLinearGroup.toLin_equiv.toLinearMap_eq]
+  obtain ⟨g, hg⟩ := h (SpecialLinearGroup.toLin_equiv b A)
+  exact ⟨g, by simp [hg, SpecialLinearGroup.toLin_equiv.toLinearMap_eq]⟩
 
 end Representation
 
@@ -151,12 +146,12 @@ group is absolutely irreducible. -/
 theorem isAbsolutelyIrreducible_ofGL_of_mrange_toGL_le [Nonempty n]
     (h : MonoidHom.mrange SpecialLinearGroup.toGL ≤ MonoidHom.mrange ρ) :
     (Representation.ofGL ρ).IsAbsolutelyIrreducible := by
-  refine Representation.isAbsolutelyIrreducible_ofGL_iff.mpr ⟨inferInstance, top_unique ?_⟩
-  rw [← SpecialLinearGroup.span_range_coe_eq_top n K]
-  apply Submodule.span_mono
-  rintro _ ⟨A, rfl⟩
-  obtain ⟨g, hg⟩ := MonoidHom.mem_mrange.mp <| h (MonoidHom.mem_mrange.mpr ⟨A, rfl⟩)
-  exact ⟨g, (congrArg Units.val hg).trans (SpecialLinearGroup.coe_GL_coe_matrix A)⟩
+  refine Representation.isAbsolutelyIrreducible_of_forall_specialLinearGroup_exists fun A ↦ ?_
+  obtain ⟨B, rfl⟩ := (SpecialLinearGroup.toLin_equiv (Pi.basisFun K n)).surjective A
+  obtain ⟨g, hg⟩ := MonoidHom.mem_mrange.mp <| h (MonoidHom.mem_mrange.mpr ⟨B, rfl⟩)
+  refine ⟨g, ?_⟩
+  rw [Representation.ofGL_apply, hg, SpecialLinearGroup.coe_GL_coe_matrix,
+    SpecialLinearGroup.toLin_equiv.toLinearMap_eq, Matrix.toLin_eq_toLin']
 
 /-- An invariant line of `ρ` as a subrepresentation of `ofGL ρ`. -/
 private theorem hasInvariantLine_iff_exists_subrepresentation :

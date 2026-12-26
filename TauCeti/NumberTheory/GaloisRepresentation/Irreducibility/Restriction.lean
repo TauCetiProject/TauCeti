@@ -75,16 +75,11 @@ theorem isAbsolutelyIrreducible_comp_restrictScalarsHom_of_range_toGeneralLinear
     IsAbsolutelyIrreducible
       (ρ.comp (AlgEquiv.restrictScalarsHom K : Gal(L/F) →* Gal(L/K))) := by
   have := Group.IsPerfect.range (SpecialLinearGroup.toGeneralLinearGroup (R := k) (V := V))
-  -- The commutator subgroup of `Gal(L/K)` fixes `F`, and its image already contains `SL(V)`.
-  have hF : (SpecialLinearGroup.toGeneralLinearGroup (R := k) (V := V)).range ≤
-      (ρ.asGroupHom.comp (AlgEquiv.restrictScalarsHom K : Gal(L/F) →* Gal(L/K))).range := by
-    rw [MonoidHom.range_comp, AlgEquiv.range_restrictScalarsHom_eq_ker_restrictNormalHom]
-    exact (Group.IsPerfect.le_map_commutator h).trans
-      (Subgroup.map_mono (Group.Abelianization.commutator_le_ker _))
-  refine isAbsolutelyIrreducible_of_range_toGeneralLinearGroup_le fun x hx ↦ ?_
-  obtain ⟨σ, hσ⟩ := hF hx
-  exact ⟨σ, Units.ext ((asGroupHom_apply _ σ).trans <|
-    (asGroupHom_apply ρ _).symm.trans (congrArg Units.val hσ))⟩
+  refine isAbsolutelyIrreducible_of_forall_specialLinearGroup_exists fun A ↦ ?_
+  obtain ⟨σ, hσ⟩ := MonoidHom.le_range_comp_restrictScalarsHom (F := F) h ⟨A, rfl⟩
+  exact ⟨σ, by simpa only [MonoidHom.comp_apply, asGroupHom_apply,
+    SpecialLinearGroup.coe_toGeneralLinearGroup_apply,
+    SpecialLinearGroup.toLinearEquiv_eq_coe] using congrArg Units.val hσ⟩
 
 end Representation
 

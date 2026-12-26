@@ -66,8 +66,6 @@ of `k`, and let `Γ` be the commutator subgroup of `Gal(N/K)`.
   (in `MonoidHom`): infinitely many decomposed generic primes for `r` split completely in a given
   finite abelian extension `F / K`.
 * `MonoidHom.isDecomposedGeneric_of_range_toGL_le`: `r` is decomposed generic.
-* `MonoidHom.isDecomposedGeneric_comp_restrictScalarsHom_of_range_toGL_le`: the restriction of `r`
-  to a finite abelian extension `F / K` contained in `L` is decomposed generic.
 * `MonoidHom.isDecomposedGeneric_comp_restrictNormalHom_comp_restrictScalarsHom_of_range_toGL_le`:
   the restriction of `r` to a finite abelian extension `F / K`, read on `Gal(M/F)`, is decomposed
   generic.
@@ -257,24 +255,10 @@ theorem isDecomposedGeneric_of_range_toGL_le (ho : IsOpen (r.ker : Set Gal(L/K))
   isDecomposedGeneric_iff.mpr ⟨p, hp⟩
 
 /-- **Decomposed genericity on an abelian extension.** Let `K` be a number field Galois over `ℚ`,
-and let `r : Gal(L/K) →* GL₂(k)`, with `L / K` Galois, possibly infinite, have open kernel and
-image containing `SL₂(k)`, where `k` has `q ≥ 4` elements and `2 [K : ℚ] < q`. For a finite abelian
-extension `F / K` contained in `L`, the restriction of `r` to `Gal(L/F)` is decomposed generic. -/
-theorem isDecomposedGeneric_comp_restrictScalarsHom_of_range_toGL_le {F : Type*} [Field F]
-    [NumberField F] [Algebra K F] [IsAbelianGalois K F] [Algebra F L] [IsScalarTower K F L]
-    (ho : IsOpen (r.ker : Set Gal(L/K))) (hr : SpecialLinearGroup.toGL.range ≤ r.range)
-    (hk4 : 4 ≤ Nat.card k) (hk : 2 * finrank ℚ K < Nat.card k) :
-    (r.comp (AlgEquiv.restrictScalarsHom K : Gal(L/F) →* Gal(L/K))).IsDecomposedGeneric :=
-  have ⟨p, hp, hsplit⟩ :=
-    (infinite_setOf_isDecomposedGenericPrime_and_ncard_primesOver_eq_finrank_of_range_toGL_le F ho
-      hr hk4 hk).nonempty
-  isDecomposedGeneric_iff.mpr ⟨p, hp.comp_restrictScalarsHom hsplit⟩
-
-/-- **Decomposed genericity on an abelian extension, by inflation.** Let `K` be a number field
-Galois over `ℚ`, and let `r : Gal(L/K) →* GL₂(k)` have open kernel and image containing `SL₂(k)`,
-where `k` has `q ≥ 4` elements and `2 [K : ℚ] < q`. For a finite abelian extension `F / K` and a
-Galois extension `M / K`, possibly infinite, containing `L` and `F`, the restriction of `r` to `F`,
-read on `Gal(M/F)`, is decomposed generic. -/
+and let `r : Gal(L/K) →* GL₂(k)` have open kernel and image containing `SL₂(k)`, where `k` has
+`q ≥ 4` elements and `2 [K : ℚ] < q`. For a finite abelian extension `F / K` and a Galois extension
+`M / K`, possibly infinite, containing `L` and `F`, the restriction of `r` to `F`, read on
+`Gal(M/F)`, is decomposed generic. -/
 theorem isDecomposedGeneric_comp_restrictNormalHom_comp_restrictScalarsHom_of_range_toGL_le
     {F M : Type*} [Field F] [NumberField F] [Algebra K F] [IsAbelianGalois K F] [Field M]
     [Algebra K M] [Algebra L M] [Algebra F M] [IsScalarTower K L M] [IsScalarTower K F M]
@@ -301,10 +285,12 @@ theorem isDecomposedGeneric_unitsMap_toMatrixAlgEquiv_comp_of_range_toGeneralLin
     (hk4 : 4 ≤ Nat.card k) (hk : 2 * finrank ℚ K < Nat.card k) :
     ((Units.map (LinearMap.toMatrixAlgEquiv b).toMonoidHom).comp
       (ρ.comp (AlgEquiv.restrictScalarsHom K : Gal(L/F) →* Gal(L/K)))).IsDecomposedGeneric := by
-  refine isDecomposedGeneric_comp_restrictScalarsHom_of_range_toGL_le
-    (r := (Units.map (LinearMap.toMatrixAlgEquiv b).toMonoidHom).comp ρ) ?_
+  have h := isDecomposedGeneric_comp_restrictNormalHom_comp_restrictScalarsHom_of_range_toGL_le
+    (r := (Units.map (LinearMap.toMatrixAlgEquiv b).toMonoidHom).comp ρ) (F := F) (M := L)
+    (by rwa [ker_comp_of_injective _ _
+      (Units.map_injective (LinearMap.toMatrixAlgEquiv b).injective)])
     ((SpecialLinearGroup.range_toGL_le_range_unitsMap_toMatrixAlgEquiv_comp_iff b ρ).2 hρ) hk4 hk
-  rwa [ker_comp_of_injective _ _ (Units.map_injective (LinearMap.toMatrixAlgEquiv b).injective)]
+  rwa [AlgEquiv.restrictNormalHom_id, comp_id, comp_assoc] at h
 
 end DecomposedGeneric
 
