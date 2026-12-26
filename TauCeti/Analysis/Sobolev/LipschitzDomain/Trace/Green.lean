@@ -95,6 +95,24 @@ private theorem setIntegral_trace_fderiv_mul_eq_sum_facetTrace_sub_restrictL_ofT
       dsimp only
       rw [← inner_gradient_left, real_inner_comm])
 
+/-- The normal component `⟪w, νᵢ⟫` of a vector field `w` continuous on the closed simplex lies in
+every `Lᵠ` space on each closed facet, since the facet has finite surface measure. -/
+private theorem memLp_inner_facetNormal (K : Simplex ℝ F (n + 1)) (hF : finrank ℝ F = n + 1)
+    {w : F → F} (hwc : ContinuousOn w K.closedInterior) (i : Fin (n + 2)) (q : ℝ≥0∞) :
+    MemLp (fun x ↦ ⟪w x, K.facetNormal i⟫) q
+      ((μHE[n] : Measure F).restrict (K.faceOpposite i).closedInterior) := by
+  let _ := nontrivial_of_finrank_eq_succ hF
+  -- A closed facet lies in the frontier of the convex cell, of finite surface measure.
+  have : IsFiniteMeasure ((μHE[n] : Measure F).restrict (K.faceOpposite i).closedInterior) :=
+    ⟨(Measure.le_iff'.1 (K.restrict_euclideanHausdorffMeasure_faceOpposite_le_frontier hF i)
+      univ).trans_lt <| by
+        rw [Measure.restrict_apply_univ, coe_cellOpen]
+        exact K.convex_closedInterior.interior.euclideanHausdorffMeasure_frontier_lt_top
+          K.isBounded_interior_closedInterior⟩
+  exact ((hwc.inner continuousOn_const).memLp_top_restrict_of_subset_isCompact
+    K.isCompact_closedInterior (K.faceOpposite i).isClosed_closedInterior.measurableSet
+    (K.closedInterior_faceOpposite_subset_closedInterior i)).mono_exponent le_top
+
 /-- **Green's formula on a simplex for Sobolev functions.** Let `K` be a simplex of dimension
 `n + 1` in a real inner product space `F` of dimension `n + 1`, with outward unit facet normals
 `νᵢ = K.facetNormal i`, and let `1 ≤ p < ∞`. For a vector field `w` that is `C¹` at every point of
@@ -127,18 +145,6 @@ theorem setIntegral_trace_fderiv_mul_eq_sum_facetTrace_sub (K : Simplex ℝ F (n
     (continuousOn_trace_fderiv hw).memLp_restrict_of_subset_isCompact hK hmeas hsub _
   have hW : MemLp w p.conjExponent (volume.restrict K.cellOpen) :=
     hwc.memLp_restrict_of_subset_isCompact hK hmeas hsub _
-  have hN (i : Fin (n + 2)) : MemLp (fun x ↦ ⟪w x, K.facetNormal i⟫) p.conjExponent
-      ((μHE[n] : Measure F).restrict (K.faceOpposite i).closedInterior) := by
-    -- A closed facet lies in the frontier of the convex cell, of finite surface measure.
-    have : IsFiniteMeasure ((μHE[n] : Measure F).restrict (K.faceOpposite i).closedInterior) :=
-      ⟨(Measure.le_iff'.1 (K.restrict_euclideanHausdorffMeasure_faceOpposite_le_frontier hF i)
-        univ).trans_lt <| by
-          rw [Measure.restrict_apply_univ, coe_cellOpen]
-          exact K.convex_closedInterior.interior.euclideanHausdorffMeasure_frontier_lt_top
-            K.isBounded_interior_closedInterior⟩
-    exact ((hwc.inner continuousOn_const).memLp_top_restrict_of_subset_isCompact hK
-      (K.faceOpposite i).isClosed_closedInterior.measurableSet
-      (K.closedInterior_faceOpposite_subset_closedInterior i)).mono_exponent le_top
   -- Both sides are continuous in `v`.
   have hcL : Continuous fun v : W1p volume K.cellOpen p ↦
       ∫ x in K.closedInterior, LinearMap.trace ℝ F (fderiv ℝ w x : F →ₗ[ℝ] F) * W1p.value v x := by
@@ -159,7 +165,8 @@ theorem setIntegral_trace_fderiv_mul_eq_sum_facetTrace_sub (K : Simplex ℝ F (n
         ∫ x in K.closedInterior, ⟪w x, W1p.gradient v x⟫ := by
     refine (continuous_finsetSum _ fun i _ ↦ ?_).sub hcG
     simp_rw [mul_comm ⟪w _, K.facetNormal i⟫]
-    exact (K.facetTrace hF hp i).continuous_integral_apply_mul (hN i)
+    exact (K.facetTrace hF hp i).continuous_integral_apply_mul
+      (K.memLp_inner_facetNormal hF hwc i _)
   -- Restrictions of test functions on the whole space are dense.
   exact (W1p.denseRange_restrictL_ofTestFunctionₗ_top_of_isLipschitzDomain
     (E := EuclideanSpace ℝ (Fin n)) (mu := volume) hp

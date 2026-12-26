@@ -23,8 +23,9 @@ evaluation of the formal divergence `polyDivergence v = ∑ₗ ∂ₗ vₗ`.
 
 * `TauCeti.trace_fderiv_toLp_polynomialEvalₗ`: the trace of the derivative of the evaluated
   field is the evaluation of `polyDivergence v`.
-* `TauCeti.toEuclideanCLM_gradient_polynomialEvalₗ`: the flux `B ∇q` of a polynomial `q` under a
-  constant matrix `B` is the evaluation of the polynomial field `(B.map C) *ᵥ polyGradient q`.
+* `MvPolynomial.toEuclideanCLM_gradient_polynomialEvalₗ`: the flux `B ∇q` of a polynomial `q`
+  under a constant matrix `B` is the evaluation of the polynomial field
+  `(B.map C) *ᵥ polyGradient q`.
 -/
 
 public section
@@ -51,8 +52,8 @@ theorem trace_fderiv_toLp_polynomialEvalₗ (v : ι → MvPolynomial ι ℝ) (x 
 
 /-- The flux `B ∇q` of a real polynomial `q` under a constant matrix `B` is the evaluation of the
 polynomial field `(B.map C) *ᵥ polyGradient q`. -/
-theorem toEuclideanCLM_gradient_polynomialEvalₗ [DecidableEq ι] (B : Matrix ι ι ℝ)
-    (q : MvPolynomial ι ℝ) :
+theorem _root_.MvPolynomial.toEuclideanCLM_gradient_polynomialEvalₗ [DecidableEq ι]
+    (q : MvPolynomial ι ℝ) (B : Matrix ι ι ℝ) :
     (fun y ↦ Matrix.toEuclideanCLM (𝕜 := ℝ) B (∇ (polynomialEvalₗ ι q) y)) =
       fun y ↦ WithLp.toLp 2 fun l ↦ polynomialEvalₗ ι ((B.map C *ᵥ polyGradient q) l) y := by
   ext y l
