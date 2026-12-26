@@ -30,7 +30,8 @@ Borel space, with a constant uniform in `μ` and `w`, together with its converse
   a bound for `[w]_{A_p}`.
 * `MeasureTheory.Measure.isMuckenhouptAp_iff_exists_lintegral_rpow_uncenteredMaximalFunction_le`:
   if `μ` is finite on every ball, `1 < p`, and `w` is a.e. measurable with `0 < w < ∞` a.e., then
-  this inequality for some finite `C` and all `f : X → ℝ≥0` is equivalent to `w ∈ A_p`.
+  this inequality for some finite `C` and all a.e. strongly measurable `f : X → ℂ` is equivalent
+  to `w ∈ A_p`.
 
 ## Proof
 
@@ -166,16 +167,22 @@ namespace MeasureTheory.Measure
 /-- **Muckenhoupt's theorem as an equivalence.** Let `μ` be a doubling measure on a pseudometric
 Borel space that is finite on every ball, let `1 < p`, and let `w` be an a.e. measurable weight with
 `0 < w < ∞` almost everywhere. Then `w ∈ A_p` if and only if there is a finite constant `C` with
-`∫ (M_u f)^p w dμ ≤ C * ∫ f^p w dμ` for every `f : X → ℝ≥0`. -/
+`∫ (M_u f)^p w dμ ≤ C * ∫ ‖f‖^p w dμ` for every a.e. strongly measurable `f : X → ℂ`. For
+`w ∈ A_p` the bound holds without the measurability of `f`, by
+`TauCeti.exists_lintegral_rpow_uncenteredMaximalFunction_le`. -/
 theorem isMuckenhouptAp_iff_exists_lintegral_rpow_uncenteredMaximalFunction_le [BorelSpace X]
     (hD : IsDoubling μ D) (hμ : ∀ (x : X) (r : ℝ), μ (ball x r) < ∞) (hp : 1 < p)
     (hw : AEMeasurable w μ) (hw0 : ∀ᵐ x ∂μ, 0 < w x) (hwtop : ∀ᵐ x ∂μ, w x < ∞) :
-    μ.IsMuckenhouptAp p w ↔ ∃ C : ℝ≥0, ∀ f : X → ℝ≥0,
+    μ.IsMuckenhouptAp p w ↔ ∃ C : ℝ≥0, ∀ f : X → ℂ, AEStronglyMeasurable f μ →
       ∫⁻ x, uncenteredMaximalFunction μ f x ^ p * w x ∂μ ≤ C * ∫⁻ x, ‖f x‖ₑ ^ p * w x ∂μ := by
   refine ⟨fun h ↦ ?_, fun ⟨C, hC⟩ ↦ ⟨hp, hw, hw0, hwtop, hμ,
-    (muckenhouptApConst_le_of_strongType hp fun f ↦ hC f).trans_lt ENNReal.coe_lt_top⟩⟩
-  obtain ⟨C, hC⟩ :=
-    exists_lintegral_rpow_uncenteredMaximalFunction_le D p (μ.muckenhouptApConst p w).toNNReal
-  exact ⟨C, hC hD h (ENNReal.coe_toNNReal h.const_lt_top.ne).ge⟩
+    (muckenhouptApConst_le_of_strongType (C := C) hp fun f ↦ ?_).trans_lt ENNReal.coe_lt_top⟩⟩
+  · obtain ⟨C, hC⟩ :=
+      exists_lintegral_rpow_uncenteredMaximalFunction_le D p (μ.muckenhouptApConst p w).toNNReal
+    exact ⟨C, fun f _ ↦ hC hD h (ENNReal.coe_toNNReal h.const_lt_top.ne).ge f⟩
+  · have hf (x : X) : ‖((f x : ℝ) : ℂ)‖ₑ = ‖f x‖ₑ := by simp [eNorm_eq_nnNorm]
+    simpa only [uncenteredMaximalFunction_def, hf] using hC (fun x ↦ ((f x : ℝ) : ℂ))
+      ((Complex.continuous_ofReal.comp NNReal.continuous_coe).comp_aestronglyMeasurable
+        f.aestronglyMeasurable)
 
 end MeasureTheory.Measure
