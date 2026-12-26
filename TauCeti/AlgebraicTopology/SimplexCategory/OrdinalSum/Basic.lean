@@ -492,3 +492,22 @@ lemma tensorLeft_tensor (X Y : AugmentedSimplexCategory) :
     cases X <;> cases Y <;> cases Z <;> rfl
 
 end AugmentedSimplexCategory
+
+namespace SimplexCategory
+
+/-- Concatenate two nonempty ordinals by restricting the right ordinal sum. -/
+@[expose]
+noncomputable def ordinalSum : SimplexCategory × SimplexCategory ⥤ SimplexCategory :=
+  (𝟭 SimplexCategory).prod inclusion ⋙ TauCeti.SimplexCategory.ordinalSumRight
+
+@[simp]
+lemma ordinalSum_obj (X : SimplexCategory × SimplexCategory) :
+    ordinalSum.obj X = tensorObjOf X.1 X.2 :=
+  ordinalSumRightObj_of X.1 X.2
+
+@[simp]
+lemma ordinalSum_map {X Y : SimplexCategory × SimplexCategory} (f : X ⟶ Y) :
+    ordinalSum.map f = tensorHomOf f.1 f.2 :=
+  TauCeti.SimplexCategory.ordinalSumRight_map_of f.1 (inclusion.map f.2)
+
+end SimplexCategory

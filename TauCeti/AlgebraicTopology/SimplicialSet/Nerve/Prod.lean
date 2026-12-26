@@ -64,4 +64,21 @@ lemma nerveMap_diag_comp_prodIso_hom :
   · rw [Category.assoc, prodIso_hom_snd, lift_snd, ← Functor.nerveMap_comp,
       show Functor.diag C ⋙ CategoryTheory.Prod.snd C C = 𝟭 C from rfl, TauCeti.nerveMap_id]
 
+/-- The product comparison intertwines the product of a functor and an identity
+with the product of the nerve map and the identity of a nerve. -/
+@[reassoc]
+lemma prodIso_hom_whiskerRight {A B : Type u} [Category.{u} A] [Category.{u} B]
+    (F : A ⥤ B) :
+    (prodIso A D).hom ≫ nerveMap F ▷ nerve D =
+      nerveMap (F.prod (𝟭 D)) ≫ (prodIso B D).hom := by
+  ext : 1
+  · rw [Category.assoc, Category.assoc, prodIso_hom_fst, whiskerRight_fst,
+      prodIso_hom_fst_assoc, ← Functor.nerveMap_comp, ← Functor.nerveMap_comp]
+    -- Both composites apply F to the first coordinate.
+    rfl
+  · rw [Category.assoc, Category.assoc, prodIso_hom_snd, whiskerRight_snd,
+      prodIso_hom_snd, ← Functor.nerveMap_comp]
+    -- Both composites project to the second coordinate.
+    rfl
+
 end CategoryTheory.nerve
