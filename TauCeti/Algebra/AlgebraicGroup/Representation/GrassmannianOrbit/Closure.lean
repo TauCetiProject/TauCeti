@@ -197,7 +197,7 @@ theorem isSchemeTheoreticallyDominant_grassmannianOrbitClosureMap [FaithfulSMul 
 end BaseChange
 
 /-- The orbit closure of `W` is flat over a domain `R` whose local rings are valuation rings, for
-instance a Dedekind domain, when the group is flat over `R`. -/
+instance a Bezout domain, when the group is flat over `R`. -/
 theorem flat_grassmannianOrbitClosureToSpec [IsDomain R]
     (hR : ∀ s : Spec (.of R), ValuationRing ((Spec (.of R)).presheaf.stalk s))
     [Module.Flat R H] (W : G(k, M; R)) : Flat (grassmannianOrbitClosureToSpec H W) := by

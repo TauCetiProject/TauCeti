@@ -409,7 +409,6 @@ noncomputable def splitWindowAlgebra :
 attribute [local instance] splitWindowAlgebra
 
 /-- The map `R[X] ⧸ S² → R'[X] ⧸ S²` sends the class of a polynomial to the class of its image. -/
-@[simp]
 theorem algebraMap_splitWindowRing_mk (p : R[X]) :
     algebraMap (SplitWindowRing a N) (SplitWindowRing (algebraMap R R' ∘ a) N)
       (AdjoinRoot.mk _ p) = AdjoinRoot.mk _ (p.map (algebraMap R R')) :=
@@ -437,8 +436,8 @@ theorem algebraMap_comp_mem_splitWindowPoint (m : Fin n → SplitWindowRing a N)
       (splitWindowPoint (algebraMap R R' ∘ a) hν).toSubmodule := by
   rw [mem_splitWindowPoint_iff] at hm ⊢
   intro j
-  simpa using map_dvd (algebraMap (SplitWindowRing a N) (SplitWindowRing (algebraMap R R' ∘ a) N))
-    (hm j)
+  have h := map_dvd (algebraMap _ (SplitWindowRing (algebraMap R R' ∘ a) N)) (hm j)
+  rwa [algebraMap_splitWindowRing_mk, map_splitDivisor] at h
 
 end WindowBaseChange
 
