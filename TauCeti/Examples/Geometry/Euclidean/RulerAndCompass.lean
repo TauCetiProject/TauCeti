@@ -27,9 +27,6 @@ open Complex TauCeti
 
 namespace TauCeti.Examples.RulerAndCompass
 
-private theorem ofReal_mem_line (x : ℝ) : (x : ℂ) ∈ line[ℝ, (0 : ℂ), 1] := by
-  simpa [AffineMap.lineMap_apply] using AffineMap.lineMap_mem_affineSpan_pair x (0 : ℂ) 1
-
 /-- **Check.** `-1` is on the line through `0` and `1` and on the circle of radius `1` around
 `0`. -/
 theorem isRulerCompassConstructible_neg_one : IsRulerCompassConstructible (-1) :=
@@ -39,7 +36,7 @@ theorem isRulerCompassConstructible_neg_one : IsRulerCompassConstructible (-1) :
 `1`. -/
 theorem isRulerCompassConstructible_two : IsRulerCompassConstructible 2 :=
   .lineCircle .zero .one .one .zero .one zero_ne_one zero_ne_one
-    (by simpa using ofReal_mem_line 2) (by rw [mem_sphere_iff_norm]; norm_num)
+    (mem_affineSpan_pair_iff.2 ⟨2, by simp⟩) (by rw [mem_sphere_iff_norm]; norm_num)
 
 /-- **Check.** The apexes `(1 ± √3 * I) / 2` of the equilateral triangles on `0` and `1` are the
 intersection points of the circles of radius `1` around `0` and `1`. -/
@@ -100,6 +97,7 @@ theorem not_isRulerCompassConstructible_liouvilleNumber :
 /-- **Check.** The two lines of a construction step have to be distinct: the line through `0` and
 `1` contains points that are not constructible. -/
 example : ∃ z ∈ line[ℝ, (0 : ℂ), 1], ¬ IsRulerCompassConstructible z :=
-  ⟨_, ofReal_mem_line _, not_isRulerCompassConstructible_liouvilleNumber⟩
+  ⟨_, mem_affineSpan_pair_iff.2 ⟨liouvilleNumber 2, by simp⟩,
+    not_isRulerCompassConstructible_liouvilleNumber⟩
 
 end TauCeti.Examples.RulerAndCompass

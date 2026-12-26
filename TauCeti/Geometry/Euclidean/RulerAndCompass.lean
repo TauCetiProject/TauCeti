@@ -83,21 +83,6 @@ section Algebra
 
 variable {a b c d e c' d' e' z : ℂ}
 
-/-- A point of a line, in complex coordinates. -/
-private theorem exists_eq_add_mul_of_mem_line (h : z ∈ line[ℝ, a, b]) :
-    ∃ r : ℝ, z = a + r * (b - a) := by
-  obtain ⟨r, rfl⟩ := mem_affineSpan_pair_iff_exists_lineMap_eq.1 h
-  exact ⟨r, by simp [AffineMap.lineMap_apply, add_comm]⟩
-
-private theorem add_mul_mem_line (a b : ℂ) (r : ℝ) : a + r * (b - a) ∈ line[ℝ, a, b] := by
-  simpa [AffineMap.lineMap_apply, add_comm] using AffineMap.lineMap_mem_affineSpan_pair r a b
-
-/-- The equation of a circle, in complex coordinates. -/
-private theorem sub_mul_conj_sub_of_mem_sphere (h : z ∈ Metric.sphere c (dist d e)) :
-    (z - c) * (conj z - conj c) = (d - e) * (conj d - conj e) := by
-  rw [mem_sphere_iff_norm, dist_eq_norm] at h
-  rw [← map_sub, ← map_sub, mul_conj', mul_conj', h]
-
 private theorem conj_sub_conj_mem (ha : a ∈ constructibleField) (hb : b ∈ constructibleField) :
     conj a - conj b ∈ constructibleField :=
   sub_mem (conj_mem_constructibleField_iff.2 ha) (conj_mem_constructibleField_iff.2 hb)
@@ -106,8 +91,8 @@ private theorem mem_constructibleField_of_mem_line_of_mem_line (ha : a ∈ const
     (hb : b ∈ constructibleField) (hc : c ∈ constructibleField) (hd : d ∈ constructibleField)
     (hab : a ≠ b) (hcd : c ≠ d) (hne : line[ℝ, a, b] ≠ line[ℝ, c, d]) (hz : z ∈ line[ℝ, a, b])
     (hz' : z ∈ line[ℝ, c, d]) : z ∈ constructibleField := by
-  obtain ⟨r, hr⟩ := exists_eq_add_mul_of_mem_line hz
-  obtain ⟨s, hs⟩ := exists_eq_add_mul_of_mem_line hz'
+  obtain ⟨r, hr⟩ := mem_affineSpan_pair_iff.1 hz
+  obtain ⟨s, hs⟩ := mem_affineSpan_pair_iff.1 hz'
   -- The determinant of the two directions vanishes only if the lines are parallel.
   have hD : (b - a) * (conj d - conj c) - (conj b - conj a) * (d - c) ≠ 0 := by
     intro hD
@@ -119,10 +104,10 @@ private theorem mem_constructibleField_of_mem_line_of_mem_line (ha : a ∈ const
       · rwa [← map_sub, map_ne_zero]
     have hba : b - a = t * (d - c) := by rw [← ht, div_mul_cancel₀ _ hdc]
     refine hne (affineSpan_pair_eq_of_mem_of_mem_of_ne ?_ ?_ hab)
-    · convert add_mul_mem_line c d (s - r * t) using 1
+    · refine mem_affineSpan_pair_iff.2 ⟨s - r * t, ?_⟩
       push_cast
       linear_combination hs - hr - r * hba
-    · convert add_mul_mem_line c d (s - r * t + t) using 1
+    · refine mem_affineSpan_pair_iff.2 ⟨s - r * t + t, ?_⟩
       push_cast
       linear_combination hs - hr + (1 - r) * hba
   have hr' : (r : ℂ) = ((c - a) * (conj d - conj c) - (conj c - conj a) * (d - c)) /
@@ -144,16 +129,15 @@ private theorem mem_constructibleField_of_mem_line_of_mem_sphere (ha : a ∈ con
     (hb : b ∈ constructibleField) (hc : c ∈ constructibleField) (hd : d ∈ constructibleField)
     (he : e ∈ constructibleField) (hab : a ≠ b) (hz : z ∈ line[ℝ, a, b])
     (hz' : z ∈ Metric.sphere c (dist d e)) : z ∈ constructibleField := by
-  obtain ⟨r, hr⟩ := exists_eq_add_mul_of_mem_line hz
+  obtain ⟨r, hr⟩ := mem_affineSpan_pair_iff.1 hz
   have hba0 : b - a ≠ 0 := sub_ne_zero.2 hab.symm
   have hba := sub_mem hb ha
   have hba' := conj_sub_conj_mem hb ha
   suffices (r : ℂ) ∈ constructibleField by
     rw [hr]
     exact add_mem ha (mul_mem this hba)
-  have h := sub_mul_conj_sub_of_mem_sphere hz'
-  rw [hr] at h
-  simp only [map_add, map_mul, map_sub, conj_ofReal] at h
+  rw [mem_sphere_iff_mul_conj dist_nonneg, dist_eq, ← mul_conj', hr] at hz'
+  simp only [map_add, map_mul, map_sub, conj_ofReal] at hz'
   refine mem_constructibleField_of_quadratic_eq_zero
     (a := (b - a) * (conj b - conj a))
     (b := (b - a) * (conj a - conj c) + (a - c) * (conj b - conj a))
@@ -164,7 +148,7 @@ private theorem mem_constructibleField_of_mem_line_of_mem_sphere (ha : a ∈ con
       (mul_mem (sub_mem hd he) (conj_sub_conj_mem hd he)))
     (mul_ne_zero hba0 ?_) ?_
   · rwa [← map_sub, map_ne_zero]
-  · linear_combination h
+  · linear_combination hz'
 
 private theorem mem_constructibleField_of_mem_sphere_of_mem_sphere (hc : c ∈ constructibleField)
     (hd : d ∈ constructibleField) (he : e ∈ constructibleField) (hc' : c' ∈ constructibleField)
@@ -179,8 +163,7 @@ private theorem mem_constructibleField_of_mem_sphere_of_mem_sphere (hc : c ∈ c
   have hcm := conj_mem_constructibleField_iff.2 hc
   have hR := mul_mem (sub_mem hd he) (conj_sub_conj_mem hd he)
   have hR' := mul_mem (sub_mem hd' he') (conj_sub_conj_mem hd' he')
-  have h := sub_mul_conj_sub_of_mem_sphere hz
-  have h' := sub_mul_conj_sub_of_mem_sphere hz'
+  rw [mem_sphere_iff_mul_conj dist_nonneg, dist_eq, ← mul_conj', map_sub, map_sub] at hz hz'
   -- The difference of the two equations is the equation `z * (conj c' - conj c) + conj z * (c' - c)
   -- = S` of the radical axis, which determines `conj z`.
   obtain ⟨S, hS⟩ : ∃ S, S = (d - e) * (conj d - conj e) - (d' - e') * (conj d' - conj e')
@@ -190,7 +173,7 @@ private theorem mem_constructibleField_of_mem_sphere_of_mem_sphere (hc : c ∈ c
     exact sub_mem (add_mem (sub_mem hR hR') (mul_mem hc' (conj_mem_constructibleField_iff.2 hc')))
       (mul_mem hc hcm)
   have hrad : z * (conj c' - conj c) + conj z * (c' - c) = S := by
-    linear_combination h - h' - hS
+    linear_combination hz - hz' - hS
   refine mem_constructibleField_of_quadratic_eq_zero
     (a := conj c' - conj c)
     (b := conj c * (c' - c) - S - c * (conj c' - conj c))
@@ -200,7 +183,7 @@ private theorem mem_constructibleField_of_mem_sphere_of_mem_sphere (hc : c ∈ c
       (mul_mem hc (conj_sub_conj_mem hc' hc)))
     (add_mem (mul_mem hc hSmem) (mul_mem (sub_mem hR (mul_mem hc hcm)) (sub_mem hc' hc)))
     hcc' ?_
-  linear_combination (z - c) * hrad - (c' - c) * h
+  linear_combination (z - c) * hrad - (c' - c) * hz
 
 private theorem IsRulerCompassConstructible.mem_constructibleField
     (h : IsRulerCompassConstructible z) : z ∈ constructibleField := by
@@ -228,7 +211,7 @@ private theorem two_mul_sub (hz : IsRulerCompassConstructible z)
   rcases eq_or_ne z w with rfl | hne
   · rwa [two_mul, add_sub_cancel_right]
   · refine lineCircle hz hw hz hz hw hne hne ?_ ?_
-    · convert add_mul_mem_line z w (-1) using 1
+    · refine mem_affineSpan_pair_iff.2 ⟨-1, ?_⟩
       push_cast
       ring
     · rw [mem_sphere_iff_norm, dist_eq_norm]
@@ -274,7 +257,7 @@ private theorem I : IsRulerCompassConstructible I := by
       norm_num
   refine lineCircle zero hI zero one zero ?_ one_ne_zero ?_ (by simp)
   · simp
-  · convert add_mul_mem_line 0 (√3 * Complex.I) (√3)⁻¹ using 1
+  · refine mem_affineSpan_pair_iff.2 ⟨(√3)⁻¹, ?_⟩
     push_cast
     have : (√3 : ℂ) ≠ 0 := by exact_mod_cast h3.ne'
     field_simp
@@ -286,7 +269,7 @@ private theorem of_mul_I (h : IsRulerCompassConstructible (x * Complex.I)) :
   rcases eq_or_ne x 0 with rfl | hx
   · simpa using zero
   · refine lineCircle zero one zero h zero zero_ne_one (by simpa using hx) ?_ (by simp)
-    simpa using add_mul_mem_line 0 1 x
+    exact mem_affineSpan_pair_iff.2 ⟨x, by simp⟩
 
 /-- The parallel through `y` to the line through `x` and `t * I` meets the imaginary axis in
 `y * t / x * I`. -/
@@ -300,24 +283,24 @@ private theorem mul_div_ofReal (hx0 : x ≠ 0) (hy : IsRulerCompassConstructible
     simpa [hx0] using congrArg re h
   · intro h
     have key {v : ℂ} (hv : v ∈ line[ℝ, 0, Complex.I]) : v.re = 0 := by
-      obtain ⟨r, rfl⟩ := exists_eq_add_mul_of_mem_line hv
+      obtain ⟨r, rfl⟩ := mem_affineSpan_pair_iff.1 hv
       simp
     have h₁ := key (h ▸ left_mem_affineSpan_pair ℝ (y : ℂ) _)
     have h₂ := key (h ▸ right_mem_affineSpan_pair ℝ (y : ℂ) _)
     simp only [ofReal_re, add_re, mul_re, neg_re, I_re, ofReal_im, I_im] at h₁ h₂
     exact hx0 (by linarith)
-  · convert add_mul_mem_line (y : ℂ) (y + (t * Complex.I + -x)) (y / x) using 1
+  · refine mem_affineSpan_pair_iff.2 ⟨y / x, ?_⟩
     push_cast
     field_simp
     ring
-  · simpa using add_mul_mem_line 0 Complex.I (y * t / x)
+  · exact mem_affineSpan_pair_iff.2 ⟨y * t / x, by simp⟩
 
 private theorem mul_I (hx : IsRulerCompassConstructible x) :
     IsRulerCompassConstructible (x * Complex.I) := by
   rcases eq_or_ne x 0 with rfl | hx0
   · simpa using zero
   · refine lineCircle zero I zero hx zero I_ne_zero.symm (by simpa using hx0) ?_ (by simp)
-    simpa using add_mul_mem_line 0 Complex.I x
+    exact mem_affineSpan_pair_iff.2 ⟨x, by simp⟩
 
 private theorem mul_ofReal (hx : IsRulerCompassConstructible x)
     (hy : IsRulerCompassConstructible y) : IsRulerCompassConstructible ((x * y : ℝ) : ℂ) := by
@@ -381,7 +364,7 @@ private theorem of_sq_ofReal (h : IsRulerCompassConstructible ((x ^ 2 : ℝ) : �
   have hr := (h.add_ofReal hone).div_ofReal two
   have hpos : 0 < (x ^ 2 + 1) / 2 := by positivity
   refine of_mul_I (lineCircle zero I hc hr zero I_ne_zero.symm (by exact_mod_cast hpos.ne') ?_ ?_)
-  · simpa using add_mul_mem_line 0 Complex.I x
+  · exact mem_affineSpan_pair_iff.2 ⟨x, by simp⟩
   · rw [mem_sphere_iff_re_im dist_nonneg, dist_zero_right, norm_real, Real.norm_of_nonneg hpos.le]
     simp only [mul_re, mul_im, Complex.ofReal_re, Complex.ofReal_im, I_re, I_im]
     ring
