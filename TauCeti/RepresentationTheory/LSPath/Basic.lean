@@ -577,7 +577,7 @@ private theorem exists_den_le_natAbs_reflectionBond (hlam : lam ∈ dominantCham
 directions strictly decrease in the finite parabolic quotient `W / W_λ`, and the times are
 rationals in `[0, 1]` whose denominators are bounded by the bonds `b_λ(x, y)`. -/
 theorem finite (hlam : lam ∈ dominantChamber P b) : Finite (LSPath P b lam) := by
-  have := P.finite_weylGroup_of_base b
+  have := P.finite_weylGroup_of_isCrystallographic
   -- The bonds `b_λ(x, y)` take finitely many values, so they are bounded by some `B`.
   obtain ⟨B, hB⟩ := (Set.finite_range fun xy : P.weylGroup × P.weylGroup ↦
     (P.reflectionBond b (xy.1 • lam) (xy.2 • lam)).natAbs).bddAbove
@@ -618,7 +618,7 @@ theorem finite (hlam : lam ∈ dominantChamber P b) : Finite (LSPath P b lam) :=
 
 /-- For any weight `λ` (not necessarily dominant), `LSPath P b lam` is countable. -/
 instance instCountable : Countable (LSPath P b lam) := by
-  have := P.finite_weylGroup_of_base b
+  have := P.finite_weylGroup_of_isCrystallographic
   exact Function.Injective.countable
     (f := fun π : LSPath P b lam ↦ (List.ofFn π.dir, List.ofFn π.time))
     (fun π₁ π₂ h ↦ ext (Prod.ext_iff.mp h).1 (Prod.ext_iff.mp h).2)

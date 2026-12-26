@@ -98,7 +98,7 @@ variable [Invertible (2 : R)] [P.IsCrystallographic] [P.IsReduced] [P.IsRootSyst
 
 /-- Macdonald's product formula, written with the multiset of the heights of the positive roots. -/
 private lemma poincarePolynomial_mul_prod_posRootHeights :
-    letI := P.finite_weylGroup_of_base b
+    letI := P.finite_weylGroup_of_isCrystallographic
     poincarePolynomial (weylCoxeterSystem P b) *
         ((posRootHeights P b).map fun a ↦ (1 - X ^ a : ℤ[X])).prod =
       (((posRootHeights P b).map (· + 1)).map fun a ↦ (1 - X ^ a : ℤ[X])).prod := by
@@ -112,12 +112,12 @@ private lemma poincarePolynomial_mul_prod_posRootHeights :
 have height `j`, that is, as many as there are `k` with `dₖ - 1 ≥ j`. -/
 theorem poincarePolynomial_weylCoxeterSystem_eq_prod_iff {κ : Type*} [Fintype κ] (d : κ → ℕ)
     (hd : ∀ k, 0 < d k) :
-    letI := P.finite_weylGroup_of_base b
+    letI := P.finite_weylGroup_of_isCrystallographic
     poincarePolynomial (weylCoxeterSystem P b) = ∏ k, ∑ i ∈ Finset.range (d k), (X : ℤ[X]) ^ i ↔
       ∀ j : ℕ, 1 ≤ j →
         Nat.card {i : ι // b.height i = j} = (Finset.univ.filter fun k ↦ j < d k).card := by
   classical
-  have := P.finite_weylGroup_of_base b
+  have := P.finite_weylGroup_of_isCrystallographic
   -- The multisets of the heights of the positive roots and of the `dₖ`, and the products
   -- `Q s = ∏_{a ∈ s} (1 - X ^ a)`.
   set H := posRootHeights P b
@@ -173,11 +173,11 @@ the Weyl group is `∏ₖ (1 + t + ⋯ + t^{dₖ - 1})` for some natural numbers
 `dₖ` of a system of basic invariants of the Weyl group this is Kostant's theorem. -/
 theorem card_height_eq_card_of_poincarePolynomial_weylCoxeterSystem_eq_prod {κ : Type*}
     [Fintype κ] (d : κ → ℕ)
-    (h : letI := P.finite_weylGroup_of_base b
+    (h : letI := P.finite_weylGroup_of_isCrystallographic
       poincarePolynomial (weylCoxeterSystem P b) = ∏ k, ∑ i ∈ Finset.range (d k), (X : ℤ[X]) ^ i)
     (j : ℕ) (hj : 1 ≤ j) :
     Nat.card {i : ι // b.height i = j} = (Finset.univ.filter fun k ↦ j < d k).card := by
-  have := P.finite_weylGroup_of_base b
+  have := P.finite_weylGroup_of_isCrystallographic
   have hd (k : κ) : 0 < d k := Nat.pos_of_ne_zero fun hk ↦ poincarePolynomial_ne_zero
     (weylCoxeterSystem P b) (h.trans (Finset.prod_eq_zero (Finset.mem_univ k) (by simp [hk])))
   exact (poincarePolynomial_weylCoxeterSystem_eq_prod_iff P b d hd).mp h j hj

@@ -368,8 +368,7 @@ theorem mem_plusCompatibleStrata_iff_of_forall_coroot'_pos
 positive on `κ + ρ`, as it is for an `M`-dominant `κ`. -/
 theorem minusCompatibleStrata_nonempty (hκ : ∀ j ∈ J, 0 < P.coroot' j (κ + weylVector P b)) :
     (minusCompatibleStrata P b J κ).Nonempty := by
-  have := P.finite_weylGroup_of_base b
-  obtain ⟨u, hu⟩ := exists_mem_dominantChamber_of_finite_weylGroup P b (κ + weylVector P b)
+  obtain ⟨u, hu⟩ := exists_mem_dominantChamber P b (κ + weylVector P b)
   exact ⟨u⁻¹, (mem_minusCompatibleStrata_iff_of_forall_coroot'_pos hκ).mpr (by rwa [inv_inv])⟩
 
 include hw₀ hmax in

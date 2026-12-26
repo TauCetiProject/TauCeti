@@ -203,8 +203,6 @@ variable {P b} {f g : AddMonoidAlgebra ℤ M}
 
 section Determination
 
-variable [P.IsRootSystem]
-
 /-- **An alternating element vanishing on the open chamber of the dot action vanishes
 identically.**
 
@@ -248,7 +246,7 @@ end Determination
 
 section Basis
 
-variable [P.IsRootSystem] [Fintype P.weylGroup]
+variable [Fintype P.weylGroup]
 
 open scoped Classical in
 /-- **An alternating element is the combination of the Weyl numerators of the weights of the open
@@ -279,7 +277,6 @@ theorem IsDotAlternating.eq_sum_weylNumerator (hf : IsDotAlternating P b f) :
     rw [coeff_weylNumerator_eq_zero_of_mem_openDotDominantChamber P b
       (Finset.mem_filter.mp hmu).2 hnu fun hc ↦ hmem (hc ▸ hmu), mul_zero]
 
-omit [P.IsRootSystem] in
 /-- **The Weyl numerators of the weights of the open dot chamber are linearly independent over
 `ℤ`**: a vanishing combination has vanishing multipliers, since the coefficient of the combination
 at `ν` is exactly the multiplier of `N(ν)`. -/

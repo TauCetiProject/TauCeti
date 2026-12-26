@@ -242,7 +242,7 @@ theorem finrank_quotient_fixedSubmodule_weylGroupRootRep_eq_one_iff (b : P.Base)
         fun i ↦ not_le_iff_exists_mem_notMem.mp (hnot i)
       exact hw1 (P.eq_one_of_isRegularWeight_of_smul_eq b
         ((P.isRegularWeight_iff x).mpr hxreg) (LinearMap.mem_fixedSubmodule_iff.mp hxH))
-    let _ : Finite P.weylGroup := P.finite_weylGroup_of_base b
+    let _ : Finite P.weylGroup := P.finite_weylGroup_of_isCrystallographic
     have hHeq : LinearMap.ker (P.coroot' i) = H := by
       rw [← P.fixedSubmodule_weylGroupRootRep_ofIdx i]
       exact P.weylGroupRootRep.fixedSubmodule_eq_of_mem_reflectingHyperplanes
@@ -298,10 +298,10 @@ theorem natCard_pseudoreflections_weylGroupRootRep (b : P.Base) :
 /-- **Explicit description of the reflecting hyperplanes of `P.weylGroupRootRep`:** they are the
 coroot hyperplanes `ker (P.coroot' α)` of the positive roots `α ∈ posRootsFinset P b`. -/
 theorem reflectingHyperplanes_weylGroupRootRep (b : P.Base) [DecidableEq (Submodule K M)] :
-    letI := P.finite_weylGroup_of_base b
+    letI := P.finite_weylGroup_of_isCrystallographic
     P.weylGroupRootRep.reflectingHyperplanes =
       (posRootsFinset P b).image fun α ↦ LinearMap.ker (P.coroot' α) := by
-  let _ := P.finite_weylGroup_of_base b
+  let _ := P.finite_weylGroup_of_isCrystallographic
   ext H
   rw [Representation.mem_reflectingHyperplanes, Finset.mem_image]
   refine ⟨?_, ?_⟩
@@ -315,9 +315,9 @@ theorem reflectingHyperplanes_weylGroupRootRep (b : P.Base) [DecidableEq (Submod
 /-- **Bijection between the positive roots and the reflecting hyperplanes of
 `P.weylGroupRootRep`.** -/
 noncomputable def posRootsEquivReflectingHyperplanes (b : P.Base) :
-    letI := P.finite_weylGroup_of_base b
+    letI := P.finite_weylGroup_of_isCrystallographic
     posRoots P b ≃ P.weylGroupRootRep.reflectingHyperplanes :=
-  letI := P.finite_weylGroup_of_base b
+  letI := P.finite_weylGroup_of_isCrystallographic
   Equiv.ofBijective
     (fun α ↦ ⟨LinearMap.ker (P.coroot' α.val),
       P.weylGroupRootRep.mem_reflectingHyperplanes.2
@@ -333,7 +333,7 @@ noncomputable def posRootsEquivReflectingHyperplanes (b : P.Base) :
 /-- `posRootsEquivReflectingHyperplanes` sends a positive root `α` to `ker (P.coroot' α.1)`. -/
 @[simp]
 theorem coe_posRootsEquivReflectingHyperplanes (b : P.Base) (α : posRoots P b) :
-    letI := P.finite_weylGroup_of_base b
+    letI := P.finite_weylGroup_of_isCrystallographic
     ((P.posRootsEquivReflectingHyperplanes b α).val : Submodule K M) =
       LinearMap.ker (P.coroot' α.val) :=
   (rfl)
@@ -343,26 +343,27 @@ hyperplane. -/
 @[simp]
 theorem posRootsEquivReflectingHyperplanes_symm_ker_coroot' (b : P.Base) (α : posRoots P b)
     (hH : LinearMap.ker (P.coroot' α.val) ∈
-      (letI := P.finite_weylGroup_of_base b; P.weylGroupRootRep.reflectingHyperplanes)) :
-    letI := P.finite_weylGroup_of_base b
+      (letI := P.finite_weylGroup_of_isCrystallographic
+       P.weylGroupRootRep.reflectingHyperplanes)) :
+    letI := P.finite_weylGroup_of_isCrystallographic
     (P.posRootsEquivReflectingHyperplanes b).symm ⟨LinearMap.ker (P.coroot' α.val), hH⟩ = α :=
-  letI := P.finite_weylGroup_of_base b
+  letI := P.finite_weylGroup_of_isCrystallographic
   (P.posRootsEquivReflectingHyperplanes b).symm_apply_apply α
 
 /-- **The number of reflecting hyperplanes of `P.weylGroupRootRep` equals the number of positive
 roots.** -/
 theorem card_reflectingHyperplanes_weylGroupRootRep (b : P.Base) :
-    letI := P.finite_weylGroup_of_base b
+    letI := P.finite_weylGroup_of_isCrystallographic
     P.weylGroupRootRep.reflectingHyperplanes.card = (posRoots P b).ncard := by
-  let _ := P.finite_weylGroup_of_base b
+  let _ := P.finite_weylGroup_of_isCrystallographic
   rw [← Fintype.card_coe, ← Nat.card_eq_fintype_card,
     ← Nat.card_congr (P.posRootsEquivReflectingHyperplanes b), Nat.card_coe_set_eq]
 
 /-- **A weight lies on a reflecting hyperplane if and only if it is not regular.** -/
 theorem exists_mem_reflectingHyperplanes_weylGroupRootRep_iff (b : P.Base) (x : M) :
-    letI := P.finite_weylGroup_of_base b
+    letI := P.finite_weylGroup_of_isCrystallographic
     (∃ H ∈ P.weylGroupRootRep.reflectingHyperplanes, x ∈ H) ↔ ¬ P.IsRegularWeight x := by
-  let _ := P.finite_weylGroup_of_base b
+  let _ := P.finite_weylGroup_of_isCrystallographic
   classical
   rw [P.reflectingHyperplanes_weylGroupRootRep b, isRegularWeight_iff]
   simp only [Finset.mem_image, not_forall, not_not]

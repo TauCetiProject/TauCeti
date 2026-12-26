@@ -198,9 +198,9 @@ theorem two_mul_natCard_pseudoreflections_weylGroupRootRep_of_base (b : P.Base) 
 /-- A subspace of `M` is a reflecting hyperplane of `P.weylGroupRootRep` if and only if it is the
 kernel of some coroot functional `P.coroot' i`. -/
 theorem mem_reflectingHyperplanes_weylGroupRootRep_iff_of_base (b : P.Base) {H : Submodule K M} :
-    letI := P.finite_weylGroup_of_base b
+    letI := P.finite_weylGroup_of_isCrystallographic
     H ∈ P.weylGroupRootRep.reflectingHyperplanes ↔ ∃ i : ι, LinearMap.ker (P.coroot' i) = H := by
-  let := P.finite_weylGroup_of_base b
+  let := P.finite_weylGroup_of_isCrystallographic
   rw [Representation.mem_reflectingHyperplanes]
   constructor
   · rintro ⟨w, hw, rfl⟩
@@ -215,10 +215,10 @@ theorem mem_reflectingHyperplanes_weylGroupRootRep_iff_of_base (b : P.Base) {H :
 kernel of `P.coroot' i` for a positive root `i ∈ posRoots P b`. -/
 theorem mem_reflectingHyperplanes_weylGroupRootRep_iff_exists_mem_posRoots (b : P.Base)
     {H : Submodule K M} :
-    letI := P.finite_weylGroup_of_base b
+    letI := P.finite_weylGroup_of_isCrystallographic
     H ∈ P.weylGroupRootRep.reflectingHyperplanes ↔
       ∃ i ∈ posRoots P b, LinearMap.ker (P.coroot' i) = H := by
-  let := P.finite_weylGroup_of_base b
+  let := P.finite_weylGroup_of_isCrystallographic
   rw [P.mem_reflectingHyperplanes_weylGroupRootRep_iff_of_base b]
   refine ⟨?_, fun ⟨i, _, hi⟩ ↦ ⟨i, hi⟩⟩
   rintro ⟨i, rfl⟩
@@ -230,7 +230,7 @@ theorem mem_reflectingHyperplanes_weylGroupRootRep_iff_exists_mem_posRoots (b : 
 
 /-- Every coroot hyperplane belongs to the reflecting arrangement of `P.weylGroupRootRep`. -/
 theorem ker_coroot'_mem_reflectingHyperplanes_weylGroupRootRep (b : P.Base) (i : ι) :
-    letI := P.finite_weylGroup_of_base b
+    letI := P.finite_weylGroup_of_isCrystallographic
     LinearMap.ker (P.coroot' i) ∈ P.weylGroupRootRep.reflectingHyperplanes :=
   (P.mem_reflectingHyperplanes_weylGroupRootRep_iff_of_base b).mpr ⟨i, rfl⟩
 

@@ -316,7 +316,7 @@ theorem baseChange_hodgeSharp_twistedConjClassesNewtonPoint (hp : ∀ g, g ∈ p
     (P.hodgeSharp μ).baseChange ℚ (b.twistedConjClassesNewtonPoint hp c) =
       1 ⊗ₜ twistedConjClassesToCoinvariants hσ c := by
   have : P.IsReduced := P.flip.flip_isReduced
-  have := P.finite_weylGroup_of_base b
+  have := P.finite_weylGroup_of_isCrystallographic
   obtain ⟨w, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective σ c
   rw [twistedConjClassesNewtonPoint_mk, twistedConjClassesToCoinvariants_mk,
     b.baseChange_hodgeSharp_dominantNewtonPoint hσ (exists_isNormTranslation (hp w))]

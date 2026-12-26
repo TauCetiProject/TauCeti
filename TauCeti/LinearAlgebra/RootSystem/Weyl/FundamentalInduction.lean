@@ -60,7 +60,7 @@ natural numbers. -/
 theorem card_nsmul_mem_posRootCone_of_dominantIntegral (hP : P.corootKer = ⊥) {x : M}
     (hx : ∀ i ∈ b.support, ∃ n : ℕ, P.coroot' i x = (n : R)) :
     Nat.card P.weylGroup • x ∈ posRootCone P b := by
-  have := P.finite_weylGroup_of_base b
+  have := P.finite_weylGroup_of_isCrystallographic
   have := Fintype.ofFinite P.weylGroup
   have h0 := P.sum_weylGroup_smul_mem_corootKer x
   rw [hP, Submodule.mem_bot] at h0
@@ -75,7 +75,7 @@ variable {P} in
 values on the simple coroots are natural numbers. -/
 theorem Base.ratLE_add_of_dominantIntegral (hP : P.corootKer = ⊥) (x : M) {y : M}
     (hy : ∀ i ∈ b.support, ∃ n : ℕ, P.coroot' i y = (n : R)) : b.RatLE x (x + y) := by
-  have := P.finite_weylGroup_of_base b
+  have := P.finite_weylGroup_of_isCrystallographic
   refine b.ratLE_iff.mpr ⟨Nat.card P.weylGroup, Nat.card_pos, ?_⟩
   rw [add_sub_cancel_left]
   exact P.card_nsmul_mem_posRootCone_of_dominantIntegral b hP hy

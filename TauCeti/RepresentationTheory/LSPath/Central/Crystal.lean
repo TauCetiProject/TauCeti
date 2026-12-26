@@ -65,7 +65,7 @@ theorem crystal_f_centralTransport (i : b.support) (π : LSPath P b lam) :
   -- In the canonical rational realization `ℚ ⊗[ℤ] X`, central transport is the central shift of
   -- realized paths, which commutes with lowering.
   have := P.flip_isReduced
-  have := P.finite_weylGroup_of_base b
+  have := P.finite_weylGroup_of_isCrystallographic
   let f₀ : X →+ (ℚ ⊗[ℤ] X) := (TensorProduct.mk ℤ ℚ X 1).toAddMonoidHom
   let F₀ : Module.Dual ℚ (ℚ ⊗[ℤ] X) := Module.Dual.baseChange ℚ (P.coroot' i)
   have hF₀ (x : X) : F₀ (f₀ x) = (P.coroot' i x : ℚ) :=

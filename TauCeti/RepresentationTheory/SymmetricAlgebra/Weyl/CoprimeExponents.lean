@@ -93,7 +93,7 @@ private lemma pos_or_finrank_eq_zero (b : P.Base) {w : P.weylGroup} {x : M} {ζ 
     rw [← finrank_top, ← IsRootSystem.span_root_eq_top (P := P), Set.range_eq_empty,
       Submodule.span_empty, finrank_bot]
   refine Or.inl (Nat.pos_of_ne_zero fun h0 ↦ ?_)
-  have : Finite P.weylGroup := P.finite_weylGroup_of_base b
+  have : Finite P.weylGroup := P.finite_weylGroup_of_isCrystallographic
   -- The eigenvalue is a root of unity of order dividing the order of `w`.
   have hv := P.hasEigenvector_of_isRegularWeight hx hw
   have hpow := hv.pow_apply (orderOf w)
@@ -110,7 +110,7 @@ private lemma charpoly_eq_prod_of_finrank_eq_zero (b : P.Base)
     (hbij : Function.Bijective (MvPolynomial.aeval (R := K) f))
     (hM : Module.finrank K M = 0) (w : P.weylGroup) (g : κ → K[X]) :
     (P.weylGroupRootRep w).charpoly = ∏ k, g k := by
-  have : Finite P.weylGroup := P.finite_weylGroup_of_base b
+  have : Finite P.weylGroup := P.finite_weylGroup_of_isCrystallographic
   have hκ := P.natCard_eq_finrank_of_bijective_aeval_weylGroupRootRep_dual hbij
   rw [hM, Nat.card_eq_fintype_card, Fintype.card_eq_zero_iff] at hκ
   rw [Finset.univ_eq_empty, Finset.prod_empty]

@@ -175,7 +175,7 @@ theorem exists_bijective_aeval_weylGroupRootRep_dual_of_base
         (f i : SymmetricAlgebra K (Module.Dual K M)) ∈
           homogeneousSubmodule K (Module.Dual K M) d) ∧
         Function.Bijective (MvPolynomial.aeval (R := K) f) := by
-  let _ : Finite P.weylGroup := P.finite_weylGroup_of_base b
+  let _ : Finite P.weylGroup := P.finite_weylGroup_of_isCrystallographic
   exact P.exists_bijective_aeval_weylGroupRootRep_dual
     (Nat.cast_ne_zero.mpr Nat.card_pos.ne')
 
@@ -242,7 +242,7 @@ theorem sum_sub_one_eq_ncard_posRoots_of_bijective_aeval_weylGroupRootRep_dual
       homogeneousSubmodule K (Module.Dual K M) (d k))
     (hbij : Function.Bijective (MvPolynomial.aeval (R := K) f)) :
     ∑ k, (d k - 1) = (posRoots P b).ncard := by
-  let _ : Finite P.weylGroup := P.finite_weylGroup_of_base b
+  let _ : Finite P.weylGroup := P.finite_weylGroup_of_isCrystallographic
   let _ : Fintype P.weylGroup := Fintype.ofFinite P.weylGroup
   rw [P.weylGroupRootRep.sum_sub_one_eq_card_of_bijective_aeval_symmetricAlgebraInvariants_dual
       P.weylGroupRootRep_injective hf hbij,
@@ -259,7 +259,7 @@ theorem sum_eq_finrank_add_ncard_posRoots_of_bijective_aeval_weylGroupRootRep_du
       homogeneousSubmodule K (Module.Dual K M) (d k))
     (hbij : Function.Bijective (MvPolynomial.aeval (R := K) f)) :
     ∑ k, d k = Module.finrank K M + (posRoots P b).ncard := by
-  let _ : Finite P.weylGroup := P.finite_weylGroup_of_base b
+  let _ : Finite P.weylGroup := P.finite_weylGroup_of_isCrystallographic
   let _ : Fintype P.weylGroup := Fintype.ofFinite P.weylGroup
   rw [P.weylGroupRootRep.sum_eq_finrank_add_card_of_bijective_aeval_symmetricAlgebraInvariants_dual
       P.weylGroupRootRep_injective hf hbij,
@@ -281,7 +281,7 @@ theorem exists_jacobian_eq_algebraMap_mul_prod_posRootsFinset
         algebraMap K _ c *
           ∏ α ∈ posRootsFinset P b, SymmetricAlgebra.ι K (Module.Dual K M) (P.coroot' α) := by
   classical
-  let _ : Finite P.weylGroup := P.finite_weylGroup_of_base b
+  let _ : Finite P.weylGroup := P.finite_weylGroup_of_isCrystallographic
   let _ := P.weylGroupRootRep.dual.symmetricAlgebraMulSemiringAction
   let e := P.posRootsEquivReflectingHyperplanes b
   let ℓ (H : P.weylGroupRootRep.reflectingHyperplanes) : Module.Dual K M := P.coroot' (e.symm H).val
@@ -320,7 +320,7 @@ theorem lift_jacobian_eq_zero_iff_not_isRegularWeight
     lift (Module.Dual.eval K M x)
         (jacobian B (fun k ↦ (f k : SymmetricAlgebra K (Module.Dual K M)))) = 0 ↔
       ¬ P.IsRegularWeight x := by
-  let _ : Finite P.weylGroup := P.finite_weylGroup_of_base b
+  let _ : Finite P.weylGroup := P.finite_weylGroup_of_isCrystallographic
   exact (P.weylGroupRootRep.lift_jacobian_eq_zero_iff_exists_mem_reflectingHyperplanes
     P.weylGroupRootRep_injective B hf hbij x).trans
     (P.exists_mem_reflectingHyperplanes_weylGroupRootRep_iff b x)
@@ -355,7 +355,7 @@ theorem charpoly_weylGroupRootRep_of_isRegularWeight_of_smul_eq
     (P.weylGroupRootRep w).charpoly =
       ∏ k, (Polynomial.X - Polynomial.C ((↑(c⁻¹) : K) ^ (d k - 1))) := by
   classical
-  let _ : Finite P.weylGroup := P.finite_weylGroup_of_base b
+  let _ : Finite P.weylGroup := P.finite_weylGroup_of_isCrystallographic
   have hcard : Fintype.card κ = Module.finrank K (Module.Dual K M) := by
     rw [← Nat.card_eq_fintype_card,
       P.natCard_eq_finrank_of_bijective_aeval_weylGroupRootRep_dual hbij, Subspace.dual_finrank_eq]

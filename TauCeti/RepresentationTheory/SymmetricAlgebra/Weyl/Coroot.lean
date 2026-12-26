@@ -198,7 +198,7 @@ theorem exists_bijective_aeval_weylGroupCorootRep_of_base [CharZero K] [Finite �
     ∃ f : Fin (finrank K N) → P.weylGroupCorootRep.symmetricAlgebraInvariants,
       (∀ i, ∃ d, 0 < d ∧ (f i : SymmetricAlgebra K N) ∈ homogeneousSubmodule K N d) ∧
         Function.Bijective (MvPolynomial.aeval (R := K) f) := by
-  let _ : Finite P.weylGroup := P.finite_weylGroup_of_base b
+  let _ : Finite P.weylGroup := P.finite_weylGroup_of_isCrystallographic
   exact P.exists_bijective_aeval_weylGroupCorootRep (Nat.cast_ne_zero.mpr Nat.card_pos.ne')
 
 end Field

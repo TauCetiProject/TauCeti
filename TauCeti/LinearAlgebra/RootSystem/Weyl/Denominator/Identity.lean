@@ -113,7 +113,7 @@ end Cone
 section Identity
 
 variable [LinearOrder R] [IsStrictOrderedRing R] [Invertible (2 : R)] [P.IsCrystallographic]
-  [P.IsReduced] [P.IsRootSystem] [Fintype P.weylGroup]
+  [P.IsReduced] [Fintype P.weylGroup]
 
 /-- **The Weyl denominator identity**: the Weyl denominator is the Weyl numerator of the weight
 `0`,

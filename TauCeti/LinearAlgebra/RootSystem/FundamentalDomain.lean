@@ -61,11 +61,12 @@ that `⟨αᵢ^∨, x⟩ • αᵢ` vanishes.
 All the statements hold for a crystallographic reduced pairing with finitely many roots and no
 further hypothesis: the coroots are then reduced as well (`RootPairing.flip_isReduced`), which
 the comparison with a negative coroot uses, and the Weyl group, over which existence maximizes, is
-finite (`RootPairing.finite_weylGroup_of_base`), whether or not the roots span. The halves differ in
-their order assumptions: generation and uniqueness need only a partial order compatible with
-addition on a domain of characteristic zero, while existence needs that order to be linear, which
-on a domain already forces characteristic zero. The strict maximum property is a second induction
-along ascents and needs an ordered domain, in which a product of positive elements is positive.
+finite (`RootPairing.finite_weylGroup_of_isCrystallographic`), whether or not the roots span. The
+halves differ in their order assumptions: generation and uniqueness need only a partial order
+compatible with addition on a domain of characteristic zero, while existence needs that order to be
+linear, which on a domain already forces characteristic zero. The strict maximum property is a
+second induction along ascents and needs an ordered domain, in which a product of positive elements
+is positive.
 
 ## References
 
@@ -228,10 +229,9 @@ has exactly one dominant weight in its Weyl orbit. -/
 theorem existsUnique_mem_orbit_inter_dominantChamber (x : M) :
     ∃! y, y ∈ MulAction.orbit P.weylGroup x ∩ dominantChamber P b := by
   -- A nontrivial linearly ordered additive group is torsion free, so the ring has characteristic
-  -- zero, and then the Weyl group of the base is finite.
+  -- zero.
   have : CharZero R := CharZero.of_hasUniqueDiv R R
-  have := P.finite_weylGroup_of_base b
-  obtain ⟨w, hw⟩ := exists_mem_dominantChamber_of_finite_weylGroup P b x
+  obtain ⟨w, hw⟩ := exists_mem_dominantChamber P b x
   exact ⟨w • x, ⟨MulAction.mem_orbit x w, hw⟩, fun _ hy ↦
     subsingleton_orbit_inter_dominantChamber P b x hy ⟨MulAction.mem_orbit x w, hw⟩⟩
 

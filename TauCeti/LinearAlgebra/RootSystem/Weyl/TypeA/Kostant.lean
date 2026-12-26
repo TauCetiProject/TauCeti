@@ -256,7 +256,7 @@ theorem setOf_isMinimalCosetRep_inv_typeATwo :
       Fin.succ_zero_eq_one]
     exact Iff.rfl
   have hne {x y : P.weylGroup} (h : σ x ≠ σ y) : x ≠ y := fun hxy ↦ h (congrArg σ hxy)
-  have := P.finite_weylGroup_of_base b
+  have := P.finite_weylGroup_of_isCrystallographic
   refine (Set.eq_of_subset_of_ncard_le ?_ ?_ (Set.toFinite _)).symm
   · rintro w (rfl | rfl | rfl)
     · exact (hmem 1).mpr (by rw [map_one]; decide)

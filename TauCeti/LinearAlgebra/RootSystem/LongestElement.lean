@@ -66,7 +66,7 @@ spelled throughout as `(inversions P b w).ncard`.
 
 ## Implementation notes
 
-`RootPairing.finite_weylGroup_of_base` supplies finiteness of the Weyl group without a
+`RootPairing.finite_weylGroup_of_isCrystallographic` supplies finiteness of the Weyl group without a
 spanning assumption. In particular, the construction and chamber comparisons apply to reductive
 root data with a nontrivial central lattice, as well as to empty root systems. The existence
 theorem behind the definition takes finiteness of the Weyl group explicitly.
@@ -197,13 +197,13 @@ end FiniteWeylGroup
 root to a negative root. Its inversion set is all of the positive roots, so among all Weyl-group
 elements it has the most inversions, that is, the greatest Coxeter length. -/
 noncomputable def longestElement : P.weylGroup :=
-  letI := P.finite_weylGroup_of_base b
+  letI := P.finite_weylGroup_of_isCrystallographic
   (exists_inversions_eq_posRoots_of_finite_weylGroup P b).choose
 
 /-- **The longest element inverts every positive root.** -/
 @[simp]
 theorem inversions_longestElement : inversions P b (longestElement P b) = posRoots P b :=
-  letI := P.finite_weylGroup_of_base b
+  letI := P.finite_weylGroup_of_isCrystallographic
   (exists_inversions_eq_posRoots_of_finite_weylGroup P b).choose_spec
 
 /-- **The longest element sends every positive root to a negative root.** -/

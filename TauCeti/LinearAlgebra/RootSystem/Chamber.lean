@@ -62,8 +62,7 @@ Weyl-invariant.
   does not kill is positive on some simple coroot.
 * `RootPairing.posCorootSum_reflection`: a simple reflection shifts `posCorootSum` by minus twice
   its simple coroot functional.
-* `RootPairing.exists_mem_dominantChamber_of_finite_weylGroup` and
-  `RootPairing.exists_mem_dominantChamber`: every weight is Weyl-conjugate into the closed dominant
+* `RootPairing.exists_mem_dominantChamber`: every weight is Weyl-conjugate into the closed dominant
   chamber.
 * `RootPairing.iUnion_smul_dominantChamber_eq_univ`: the Weyl translates of the closed dominant
   chamber cover the weight space.
@@ -105,11 +104,9 @@ positive on the simple roots is dominant also cancels a positive factor (`MulPos
 orbit-maximization argument needs a linear order compatible with addition on an integral domain,
 which is then of characteristic zero, but no compatibility of the order with multiplication.
 
-The maximization argument is proved as `exists_mem_dominantChamber_of_finite_weylGroup`, which
-does not require the roots to span: it assumes `Finite P.weylGroup` directly, together with
-`Finite ι`, `P.IsCrystallographic` and `P.IsReduced` for the positive-root permutation step.
-The theorem `exists_mem_dominantChamber` is the root-system case,
-where that finiteness comes from `RootPairing.finite_weylGroup`.
+The maximization argument, `exists_mem_dominantChamber`, does not require the roots to span: the
+Weyl group is finite by `RootPairing.finite_weylGroup_of_isCrystallographic`. `P.IsReduced` is used
+in the positive-root permutation step.
 
 Regularity quantifies over *all* root indices, not just the positive ones. The two are equivalent,
 since the coroot functional of a negated root is the negative of the original, and quantifying
@@ -497,19 +494,21 @@ theorem posCorootSum_reflection {i : ι} (hi : i ∈ b.support) (x : M) :
   rw [hreindex, ← Finset.add_sum_erase _ _ his, hpunctured, hself, hexpand]
   ring
 
-section FiniteWeylGroup
+section LinearOrder
 
-variable [LinearOrder R] [IsOrderedAddMonoid R] [Finite P.weylGroup]
+variable [LinearOrder R] [IsOrderedAddMonoid R]
 
 omit [CharZero R] in
 /-- **Every weight is Weyl-conjugate into the closed dominant chamber**, for a crystallographic
-reduced pairing with finitely many roots whose Weyl group is finite. Maximizing `posCorootSum`
-along the orbit produces the dominant representative. -/
-theorem exists_mem_dominantChamber_of_finite_weylGroup (x : M) :
+reduced pairing with finitely many roots, whether or not the roots span. Maximizing `posCorootSum`
+along the orbit produces the dominant representative. Together with the uniqueness of that
+representative this says the closed dominant chamber is a fundamental domain for the Weyl group. -/
+theorem exists_mem_dominantChamber (x : M) :
     ∃ w : P.weylGroup, w • x ∈ dominantChamber P b := by
   -- A nontrivial linearly ordered additive group is torsion free, so the ring has characteristic
   -- zero.
   have : CharZero R := CharZero.of_hasUniqueDiv R R
+  have := P.finite_weylGroup_of_isCrystallographic
   obtain ⟨w, hw⟩ := Finite.exists_max fun w : P.weylGroup ↦ posCorootSum P b (w • x)
   refine ⟨w, fun i hi ↦ ?_⟩
   have hsmul : (RootPairing.weylGroup.ofIdx P i * w) • x = P.reflection i (w • x) := by
@@ -523,7 +522,7 @@ omit [CharZero R] in
 /-- Every Weyl orbit meets the closed dominant chamber. -/
 theorem orbit_inter_dominantChamber_nonempty (x : M) :
     (MulAction.orbit P.weylGroup x ∩ dominantChamber P b).Nonempty := by
-  obtain ⟨w, hw⟩ := exists_mem_dominantChamber_of_finite_weylGroup P b x
+  obtain ⟨w, hw⟩ := exists_mem_dominantChamber P b x
   exact ⟨w • x, ⟨w, rfl⟩, hw⟩
 
 omit [CharZero R] in
@@ -531,21 +530,11 @@ omit [CharZero R] in
 theorem iUnion_smul_dominantChamber_eq_univ :
     ⋃ w : P.weylGroup, w • dominantChamber P b = (univ : Set M) := by
   refine Set.eq_univ_of_forall fun x ↦ ?_
-  obtain ⟨w, hw⟩ := exists_mem_dominantChamber_of_finite_weylGroup P b x
+  obtain ⟨w, hw⟩ := exists_mem_dominantChamber P b x
   refine Set.mem_iUnion.mpr ⟨w⁻¹, ?_⟩
   exact ⟨w • x, hw, inv_smul_smul w x⟩
 
-end FiniteWeylGroup
-
-omit [CharZero R] in
-/-- **Every weight is Weyl-conjugate into the closed dominant chamber.** Together with the
-uniqueness of that representative this says the closed dominant chamber is a fundamental domain
-for the Weyl group. -/
-theorem exists_mem_dominantChamber [LinearOrder R] [IsOrderedAddMonoid R] [P.IsRootSystem]
-    (x : M) :
-    ∃ w : P.weylGroup, w • x ∈ dominantChamber P b :=
-  letI := RootPairing.finite_weylGroup P
-  exists_mem_dominantChamber_of_finite_weylGroup P b x
+end LinearOrder
 
 end Finite
 

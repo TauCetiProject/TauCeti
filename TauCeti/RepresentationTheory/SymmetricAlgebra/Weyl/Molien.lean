@@ -122,8 +122,8 @@ theorem finrank_symmetricAlgebraInvariants_inf_homogeneousSubmodule_eq_of_cartan
         ↥(Subalgebra.toSubmodule P₂.weylGroupRootRep.dual.symmetricAlgebraInvariants ⊓
           homogeneousSubmodule K₂ (Module.Dual K₂ M₂) n) := by
   classical
-  have := P.finite_weylGroup_of_base b
-  have := P₂.finite_weylGroup_of_base b₂
+  have := P.finite_weylGroup_of_isCrystallographic
+  have := P₂.finite_weylGroup_of_isCrystallographic
   let := Fintype.ofFinite P.weylGroup
   let := Fintype.ofFinite P₂.weylGroup
   -- After relabelling along `e`, the two Weyl groups act by the same set of integer matrices.

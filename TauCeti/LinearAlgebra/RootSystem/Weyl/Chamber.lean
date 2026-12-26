@@ -77,10 +77,7 @@ indexing is injective. The sign-pattern description is recovered as
 labelling bijection `TauCeti.weylGroupEquivOpenWeylChambers`, and the transitive free action on
 the type `TauCeti.openWeylChambers P b`.
 
-The covering statements are proved as `..._of_finite_weylGroup`, which asks only that the Weyl
-group be finite, and the root-system forms are read off from those using
-`RootPairing.finite_weylGroup`; this follows the shape of
-`RootPairing.exists_mem_dominantChamber_of_finite_weylGroup`, which is what they consume.
+The covering statements do not require the roots to span.
 
 Existence of a dominant representative is `RootPairing.exists_mem_dominantChamber`; for an
 interior dominant weight, `TauCeti.eq_one_of_smul_mem_dominantChamber` gives uniqueness and a
@@ -346,45 +343,26 @@ section Covering
 variable [IsStrictOrderedRing R] [Finite ι] [P.IsCrystallographic] [P.IsReduced]
   [P.flip.IsReduced]
 
-section FiniteWeylGroup
-
-variable [Finite P.weylGroup]
-
-/-- **The open Weyl chambers cover exactly the regular weights**, for a pairing whose Weyl group is
-finite. A regular weight is Weyl-conjugate into the closed dominant chamber, and regularity
+/-- **The open Weyl chambers cover exactly the regular weights**, whether or not the roots span. A
+regular weight is Weyl-conjugate into the closed dominant chamber, and regularity
 upgrades that to the open one; conversely every weight in an open chamber is regular. -/
-theorem iUnion_openWeylChamber_eq_setOf_isRegularWeight_of_finite_weylGroup :
+theorem iUnion_openWeylChamber_eq_setOf_isRegularWeight :
     ⋃ w : P.weylGroup, openWeylChamber P b w = {x : M | IsRegularWeight P x} := by
   refine Set.eq_of_subset_of_subset (Set.iUnion_subset fun w x hx ↦ ?_) fun x hx ↦ ?_
   · exact isRegularWeight_of_mem_openWeylChamber P b hx
-  · obtain ⟨w, hw⟩ := exists_mem_dominantChamber_of_finite_weylGroup P b x
+  · obtain ⟨w, hw⟩ := exists_mem_dominantChamber P b x
     refine Set.mem_iUnion.mpr ⟨w⁻¹, ?_⟩
     rw [mem_openWeylChamber, inv_inv]
     exact mem_openDominantChamber_of_isRegularWeight P b hw ((isRegularWeight_smul P w x).mpr hx)
 
-/-- **Every regular weight lies in exactly one open Weyl chamber**, for a pairing whose Weyl group
-is finite. -/
-theorem existsUnique_mem_openWeylChamber_of_finite_weylGroup {x : M} (hx : IsRegularWeight P x) :
+/-- **Every regular weight lies in exactly one open Weyl chamber.** -/
+theorem existsUnique_mem_openWeylChamber {x : M} (hx : IsRegularWeight P x) :
     ∃! w : P.weylGroup, x ∈ openWeylChamber P b w := by
   have hmem : x ∈ ⋃ w : P.weylGroup, openWeylChamber P b w := by
-    rw [iUnion_openWeylChamber_eq_setOf_isRegularWeight_of_finite_weylGroup]
+    rw [iUnion_openWeylChamber_eq_setOf_isRegularWeight]
     exact hx
   obtain ⟨w, hw⟩ := Set.mem_iUnion.mp hmem
   exact ⟨w, hw, fun v hv ↦ eq_of_mem_openWeylChamber P b hv hw⟩
-
-end FiniteWeylGroup
-
-/-- **The open Weyl chambers cover exactly the regular weights.** -/
-theorem iUnion_openWeylChamber_eq_setOf_isRegularWeight [P.IsRootSystem] :
-    ⋃ w : P.weylGroup, openWeylChamber P b w = {x : M | IsRegularWeight P x} :=
-  letI := RootPairing.finite_weylGroup P
-  iUnion_openWeylChamber_eq_setOf_isRegularWeight_of_finite_weylGroup P b
-
-/-- **Every regular weight lies in exactly one open Weyl chamber.** -/
-theorem existsUnique_mem_openWeylChamber [P.IsRootSystem] {x : M} (hx : IsRegularWeight P x) :
-    ∃! w : P.weylGroup, x ∈ openWeylChamber P b w :=
-  letI := RootPairing.finite_weylGroup P
-  existsUnique_mem_openWeylChamber_of_finite_weylGroup P b hx
 
 end Covering
 
@@ -406,7 +384,7 @@ private theorem exists_weylGroup_forall_mem_posRoots_pos (b : P.Base) {x : M}
     (hx : P.IsRegularWeight x) :
     ∃ (φ : K →ₗ[ℚ] ℚ) (v : P.weylGroup), ∀ k ∈ posRoots P b, 0 < φ (P.coroot' k (v • x)) := by
   classical
-  have : Finite P.weylGroup := P.finite_weylGroup_of_base b
+  have : Finite P.weylGroup := P.finite_weylGroup_of_isCrystallographic
   obtain ⟨φ, hφ⟩ := Module.exists_dual_forall_apply_ne_zero (K := ℚ)
     (fun i ↦ P.coroot' i x) ((P.isRegularWeight_iff x).mp hx)
   have hφ_orb (v : P.weylGroup) (i : ι) : φ (P.coroot' i (v • x)) ≠ 0 := by

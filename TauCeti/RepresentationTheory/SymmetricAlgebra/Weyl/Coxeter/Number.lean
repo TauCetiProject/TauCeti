@@ -119,7 +119,7 @@ private theorem natCard_eq_and_degree_sub_one_lt_orderOf_bipartiteCoxeterElement
   classical
   have := Fintype.ofFinite κ
   set g := (weylCoxeterSystem P b).bipartiteCoxeterElement c
-  have := P.finite_weylGroup_of_base b
+  have := P.finite_weylGroup_of_isCrystallographic
   have : NeZero (orderOf g) := ⟨(orderOf_pos g).ne'⟩
   -- Springer's formula holds for every primitive `h`-th root of unity, so the eigenvalues
   -- `ζ ^ eᵢ` of `c` are stable under inversion.
@@ -187,7 +187,7 @@ private theorem map_sub_one_eq_exponents_classifiedDynkinType_of_isAlgClosed [Fi
   classical
   have := P.finite_weight_of_isRootSystem
   obtain ⟨c⟩ := nonempty_coloring_graph_coxeterMatrixOfBase P b
-  have := P.finite_weylGroup_of_base b
+  have := P.finite_weylGroup_of_isCrystallographic
   obtain ⟨ζ, hζ, hchar⟩ :=
     P.exists_isPrimitiveRoot_charpoly_bipartiteCoxeterElement_eq_prod b c hf hbij
   obtain ⟨l₁, l₂, -, -, hnd, hall, hw⟩ :=

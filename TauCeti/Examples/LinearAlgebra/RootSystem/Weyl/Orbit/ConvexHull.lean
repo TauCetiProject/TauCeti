@@ -134,7 +134,7 @@ example : (![0, 1] : Fin 2 → ℝ) ∈ MulAction.orbit a1.weylGroup ![1, 0] :=
 /-- The weight `(1, 0)` of the orbit is an extreme point of its convex hull. -/
 example : (![1, 0] : Fin 2 → ℝ) ∈
     (convexHull ℝ (MulAction.orbit a1.weylGroup ![1, 0])).extremePoints ℝ := by
-  have := a1.finite_weylGroup_of_base base
+  have := a1.finite_weylGroup_of_isCrystallographic
   rw [MulAction.extremePoints_convexHull_orbit (Finite.finite_mulAction_orbit _)]
   exact MulAction.mem_orbit_self _
 

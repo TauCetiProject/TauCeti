@@ -483,8 +483,7 @@ theorem isIntegralPath_straight (f : M →+ V) (F : b.support → Module.Dual �
     (hF : ∀ (i : b.support) (x : M), F i (f x) = (P.coroot' i x : 𝕜)) :
     IsIntegralPath b f F (straight 𝕜 (f lam)) := by
   have := P.flip_isReduced
-  have := P.finite_weylGroup_of_base b
-  obtain ⟨w, hw⟩ := P.exists_mem_dominantChamber_of_finite_weylGroup b lam
+  obtain ⟨w, hw⟩ := P.exists_mem_dominantChamber b lam
   obtain ⟨τ, ⟨hτmin, hτ⟩, -⟩ := existsUnique_isMinimalCosetRep_smul_eq hw w⁻¹
   have hsingle : (LSPath.single ⟨τ, hτmin⟩ : LSPath P b (w • lam)).toPLPath 𝕜 f =
       straight 𝕜 (f lam) := by

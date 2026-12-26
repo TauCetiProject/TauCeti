@@ -378,7 +378,7 @@ private theorem exists_basis_lift_jacobian_ne_zero_of_isRegularWeight
     ∃ basis : Module.Basis κ K (Module.Dual K M),
       lift (Module.Dual.eval K M v)
         (jacobian basis (fun k ↦ (f k : SymmetricAlgebra K (Module.Dual K M)))) ≠ 0 := by
-  have := P.finite_weylGroup_of_base b
+  have := P.finite_weylGroup_of_isCrystallographic
   have hcard : Fintype.card κ = finrank K (Module.Dual K M) := by
     rw [← Nat.card_eq_fintype_card,
       P.weylGroupRootRep.dual.card_eq_finrank_of_bijective_aeval_symmetricAlgebraInvariants hbij]

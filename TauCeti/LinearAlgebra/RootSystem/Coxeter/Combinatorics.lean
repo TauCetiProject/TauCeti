@@ -57,7 +57,7 @@ variable {ι : Type u} {R : Type v} {M : Type w} {N : Type x}
 /-- The coefficient of degree `k` in the Poincaré polynomial of the Weyl Coxeter system counts
 Weyl elements that send exactly `k` positive roots to negative roots. -/
 theorem coeff_poincarePolynomial_weylCoxeterSystem (k : ℕ) :
-    letI := P.finite_weylGroup_of_base b
+    letI := P.finite_weylGroup_of_isCrystallographic
     (poincarePolynomial (weylCoxeterSystem P b)).coeff k =
       (Nat.card {w : P.weylGroup // (inversions P b w).ncard = k} : ℤ) := by
   simp only [coeff_poincarePolynomial, length_weylCoxeterSystem_eq]
