@@ -33,6 +33,12 @@ For test functions on an open subset of a normed space, the first statement is
 * `TauCeti.exists_integrable_forall_eq_integral_mul`: a linear functional `ℓ` on smooth functions
   with `|ℓ g| ≤ ∫ |g| v dμ`, for a bounded measurable `v` vanishing off a compact set, is
   `g ↦ ∫ g u dμ` for an integrable function `u` with `|u| ≤ v` almost everywhere.
+
+## Implementation notes
+
+The approximation of the integral over a compact set by integrals against smooth cutoffs follows the
+first part of the proof of Mathlib's `ae_eq_zero_of_integral_contMDiff_smul_eq_zero`, by Sébastien
+Gouëzel, in `Mathlib/Analysis/Distribution/AEEqOfIntegralContDiff.lean`.
 -/
 
 public section

@@ -19,9 +19,10 @@ a constant `c j`, such that `∑ μ(V j) c j` is at most the integral of `g` ove
 arbitrarily small error. The sets `V j` are neighbourhoods of the level sets
 `{x ∈ K | ⌊g x / ε⌋ = j}`.
 
-This is the level-set argument in the proof of the Riesz representation theorem. A functional whose
-value is bounded by `∑ μ(V j) c j` for every such cover is bounded by the integral of `g`; the
-domination of a current by its mass measure is proved in this way, on an open set of a normed space
+This is the level-set argument in the proof of the Riesz representation theorem. A quantity which is
+at most `∑ μ(V j) c j` for every such cover is at most the integral of `g` over `K`
+(`MeasureTheory.Measure.le_setLIntegral_of_forall_isOpen_cover`); the domination of a current by its
+mass measure is proved in this way, on an open set of a normed space
 (`Distribution.enorm_apply_le_lintegral_massMeasure`) and on a manifold
 (`TauCeti.Current.enorm_apply_le_lintegral_massMeasure`).
 
@@ -29,6 +30,8 @@ domination of a current by its mass measure is proved in this way, on an open se
 
 * `MeasureTheory.Measure.sum_measure_floor_eq_mul_le`: the estimate for the level sets.
 * `MeasureTheory.Measure.exists_isOpen_cover_sum_measure_mul_le`: the open cover.
+* `MeasureTheory.Measure.le_setLIntegral_of_forall_isOpen_cover`: a quantity bounded by
+  `∑ μ(V j) c j` for every such cover is bounded by the integral.
 
 ## References
 
@@ -120,5 +123,19 @@ theorem exists_isOpen_cover_sum_measure_mul_le {X : Type*} [TopologicalSpace X] 
         exact (sum_measure_floor_eq_mul_le μ hg.measurable hK.measurableSet hε N).trans
           (by gcongr)
     _ = ∫⁻ x in K, g x ∂μ + η := by rw [add_assoc, ENNReal.add_halves]
+
+/-- Let `g ≥ 0` be continuous and `K` compact. If `a ≤ ∑ μ(V j) c j` for every finite cover of `K`
+by open sets `V j` on which `g` is at most `c j`, then `a` is at most the integral of `g` over
+`K`. -/
+theorem le_setLIntegral_of_forall_isOpen_cover {X : Type*} [TopologicalSpace X] [T2Space X]
+    [MeasurableSpace X] [BorelSpace X] (μ : Measure X) [μ.OuterRegular]
+    [IsFiniteMeasureOnCompacts μ] {g : X → ℝ≥0} (hg : Continuous g) {K : Set X} (hK : IsCompact K)
+    {a : ℝ≥0∞} (h : ∀ (N : ℕ) (V : Fin N → Set X) (c : Fin N → ℝ≥0), (∀ j, IsOpen (V j)) →
+      K ⊆ ⋃ j, V j → (∀ j, ∀ x ∈ V j, g x ≤ c j) → a ≤ ∑ j, μ (V j) * c j) :
+    a ≤ ∫⁻ x in K, g x ∂μ := by
+  refine ENNReal.le_of_forall_pos_le_add fun η hη _ ↦ ?_
+  obtain ⟨N, V, c, hV, hKV, hc, hsum⟩ :=
+    μ.exists_isOpen_cover_sum_measure_mul_le hg hK (ENNReal.coe_pos.2 hη)
+  exact (h N V c hV hKV hc).trans hsum
 
 end MeasureTheory.Measure

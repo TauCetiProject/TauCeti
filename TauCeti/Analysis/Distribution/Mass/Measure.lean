@@ -266,27 +266,22 @@ theorem enorm_apply_le_lintegral_massMeasure (hT : HasLocallyFiniteMass T) (φ :
   have hK : IsCompact ((↑) ⁻¹' tsupport φ : Set Ω) := Subtype.isCompact_iff.2 <| by
     rw [hφΩ]
     exact φ.hasCompactSupport.isCompact
-  refine ENNReal.le_of_forall_pos_le_add fun η hη _ => ?_
-  -- Cover the support by open sets `V j` of `Ω`, on which `‖φ‖ ≤ c j`.
-  obtain ⟨N, V, c, hV, hφV, hc, hsum⟩ :=
-    (massMeasure T).exists_isOpen_cover_sum_measure_mul_le (g := fun x : Ω => ‖φ x‖₊)
-      (φ.continuous.comp continuous_subtypeVal).nnNorm hK (ENNReal.coe_pos.2 hη)
+  simp only [eNorm_eq_nnNorm (φ _)]
+  -- It suffices to bound `T φ` for each cover of the support by open sets `V j` of `Ω`, on which
+  -- `‖φ‖ ≤ c j`.
+  refine ((massMeasure T).le_setLIntegral_of_forall_isOpen_cover (g := fun x : Ω => ‖φ x‖₊)
+    (φ.continuous.comp continuous_subtypeVal).nnNorm hK fun N V c hV hφV hc => ?_).trans
+    (setLIntegral_le_lintegral _ _)
   have hVo (j : Fin N) : IsOpen ((↑) '' V j : Set E) := Ω.isOpen.isOpenMap_subtypeVal _ (hV j)
-  calc ‖T φ‖ₑ ≤ ∑ j, localMass T ((↑) '' V j) * c j := by
-        refine enorm_apply_le_sum_localMass_mul T hVo (fun x hx => ?_) ?_
-        · obtain ⟨j, hj⟩ := mem_iUnion.1 (@hφV ⟨x, φ.tsupport_subset hx⟩ hx)
-          exact mem_iUnion.2 ⟨j, _, hj, rfl⟩
-        · rintro j _ ⟨x, hx, rfl⟩
-          rw [eNorm_eq_nnNorm]
-          exact ENNReal.coe_le_coe.2 (hc j x hx)
-    _ = ∑ j, massMeasure T (V j) * c j := by
-        simp only [← massMeasure_preimage_coe hT (hVo _),
-          preimage_image_eq _ Subtype.val_injective]
-    _ ≤ ∫⁻ x in (↑) ⁻¹' tsupport φ, ‖φ x‖₊ ∂massMeasure T + η := hsum
-    _ ≤ ∫⁻ x, ‖φ x‖ₑ ∂massMeasure T + η := by
-        simp only [eNorm_eq_nnNorm]
-        gcongr
-        exact Measure.restrict_le_self
+  have hmass (j : Fin N) : massMeasure T (V j) = localMass T ((↑) '' V j) := by
+    rw [← massMeasure_preimage_coe hT (hVo j), preimage_image_eq _ Subtype.val_injective]
+  simp only [hmass]
+  refine enorm_apply_le_sum_localMass_mul T hVo (fun x hx => ?_) ?_
+  · obtain ⟨j, hj⟩ := mem_iUnion.1 (@hφV ⟨x, φ.tsupport_subset hx⟩ hx)
+    exact mem_iUnion.2 ⟨j, _, hj, rfl⟩
+  · rintro j _ ⟨x, hx, rfl⟩
+    rw [eNorm_eq_nnNorm]
+    exact ENNReal.coe_le_coe.2 (hc j x hx)
 
 /-- **Minimality of the mass measure.** Every outer regular measure `ν` on `Ω` dominating
 evaluation, `‖T φ‖ ≤ ∫ ‖φ‖ dν` for every test `φ`, is at least the mass measure. -/

@@ -103,21 +103,13 @@ Hausdorff manifold with a continuous Riemannian metric, `|T s| ≤ ∫ ‖s x‖
 every test form `s`. -/
 theorem enorm_apply_le_lintegral_massMeasure (hT : T.HasLocallyFiniteMass) (s : TestForm I M k) :
     ‖T s‖ₑ ≤ ∫⁻ x, ‖TestForm.formEquiv s x‖ₑ ∂T.massMeasure := by
-  let g (x : M) : ℝ≥0 := ‖TestForm.formEquiv s x‖₊
-  have hg : Continuous g := NNReal.isEmbedding_coe.continuous_iff.2 s.continuous_norm_formEquiv
-  refine ENNReal.le_of_forall_pos_le_add fun η hη _ ↦ ?_
-  obtain ⟨N, V, c, hV, hsV, hc, hsum⟩ :=
-    T.massMeasure.exists_isOpen_cover_sum_measure_mul_le hg s.isCompact_tsupport
-      (ENNReal.coe_pos.2 hη)
-  calc ‖T s‖ₑ ≤ ∑ j, T.localMass (V j) * c j :=
-        enorm_apply_le_sum_localMass_mul s hV hsV fun j x hx ↦ NNReal.coe_le_coe.2 (hc j x hx)
-    _ = ∑ j, T.massMeasure (V j) * c j := by simp only [T.massMeasure_apply_of_isOpen hT (hV _)]
-    _ ≤ ∫⁻ x in closure {x | s x ≠ 0}, g x ∂T.massMeasure + η := hsum
-    _ ≤ ∫⁻ x, g x ∂T.massMeasure + η := by
-        gcongr
-        exact Measure.restrict_le_self
-    _ = ∫⁻ x, ‖TestForm.formEquiv s x‖ₑ ∂T.massMeasure + η := by
-        simp only [g, eNorm_eq_nnNorm]
+  have hg : Continuous fun x ↦ ‖TestForm.formEquiv s x‖₊ :=
+    NNReal.isEmbedding_coe.continuous_iff.2 s.continuous_norm_formEquiv
+  simp only [eNorm_eq_nnNorm (TestForm.formEquiv s _)]
+  refine (T.massMeasure.le_setLIntegral_of_forall_isOpen_cover hg s.isCompact_tsupport
+    fun N V c hV hsV hc ↦ ?_).trans (setLIntegral_le_lintegral _ _)
+  simp only [T.massMeasure_apply_of_isOpen hT (hV _)]
+  exact enorm_apply_le_sum_localMass_mul s hV hsV fun j x hx ↦ NNReal.coe_le_coe.2 (hc j x hx)
 
 /-- **Domination by the mass measure**, with a Bochner integral. -/
 theorem abs_apply_le_integral_massMeasure (hT : T.HasLocallyFiniteMass) (s : TestForm I M k) :
