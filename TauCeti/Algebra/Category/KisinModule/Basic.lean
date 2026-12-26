@@ -243,6 +243,10 @@ def linearization (M : KisinModule σ E) :
     (ModuleCat.extendScalars σ).obj M.toModuleCat ⟶ M.toModuleCat :=
   (ModuleCat.extendScalarsHomEquivSemilinearMap σ _ _).symm M.frobenius
 
+/-- The linearized Frobenius is the linearization of the semilinear map `M.frobenius`. -/
+theorem linearization_eq (M : KisinModule σ E) :
+    M.linearization = (ModuleCat.extendScalarsHomEquivSemilinearMap σ _ _).symm M.frobenius := (rfl)
+
 @[simp]
 theorem linearization_tmul (M : KisinModule σ E) (s : S) (m : M) :
     M.linearization.hom (s ⊗ₜ m) = s • M.frobenius m := by
