@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Symmetric
 public import Mathlib.CategoryTheory.Monoidal.Internal.Module
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
-public import TauCeti.CategoryTheory.Monoidal.Internal.Opposite
+public import TauCeti.CategoryTheory.Monoidal.Mon.Opposite
 import TauCeti.Algebra.Category.ModuleCat.Monoidal.ChangeOfRings
 
 /-!

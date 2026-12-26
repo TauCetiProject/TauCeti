@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.Algebra.SheafAlgebra.Spec
-public import TauCeti.CategoryTheory.Monoidal.Internal.Opposite
+public import TauCeti.CategoryTheory.Monoidal.Mon.Opposite
 public import Mathlib.CategoryTheory.Monoidal.Subcategory
 import TauCeti.CategoryTheory.Monoidal.EqToHom
-import TauCeti.CategoryTheory.Monoidal.Internal.MapMon
+import TauCeti.CategoryTheory.Monoidal.Mon.MapMon
 
 /-!
 # Tensor products and opposites of sheaves of algebras

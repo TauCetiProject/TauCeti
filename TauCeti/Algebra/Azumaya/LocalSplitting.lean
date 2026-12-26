@@ -13,7 +13,7 @@ public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 import Mathlib.Algebra.Azumaya.Basic
 import Mathlib.RingTheory.Smooth.Flat
 import TauCeti.Algebra.Azumaya.BaseChange
-import TauCeti.Algebra.Azumaya.EtaleSplitting
+import TauCeti.Algebra.Azumaya.Etale.Splitting
 import TauCeti.Algebra.Azumaya.Hom
 import TauCeti.Algebra.CentralSimple.Splitting
 import TauCeti.RingTheory.Flat.FaithfullyFlat.FiniteCover

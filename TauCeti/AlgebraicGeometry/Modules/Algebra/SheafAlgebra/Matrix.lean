@@ -11,7 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.Unique
 public import Mathlib.RingTheory.MatrixAlgebra
 public import TauCeti.Algebra.Matrix.BaseChange
 public import TauCeti.AlgebraicGeometry.Modules.Algebra.SheafAlgebra.Tensor
-public import TauCeti.CategoryTheory.Monoidal.Mon.EqToHom
+public import TauCeti.CategoryTheory.Monoidal.Mon
 
 /-!
 # Matrix algebras over the structure sheaf

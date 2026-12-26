@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Azumaya.Defs
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import TauCeti.AlgebraicGeometry.Modules.Algebra.SheafAlgebra.Matrix
 import Mathlib.AlgebraicGeometry.PullbackCarrier
-import TauCeti.Algebra.Azumaya.EtaleLocal
+import TauCeti.Algebra.Azumaya.Etale.Local
 
 /-!
 # Azumaya sheaves of algebras on a scheme
