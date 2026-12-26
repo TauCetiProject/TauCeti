@@ -23,6 +23,7 @@ The nerve of `AsSmall.{w} C` is canonically isomorphic to the universe lift
   `0`-simplices.
 * `CategoryTheory.nerve.asSmallZeroIso`: the isomorphism `nerve (AsSmall.{0} C) ≅ nerve C`, for the
   universe lift that does not change the universe of the nerve.
+* `CategoryTheory.nerve.asSmallIso_hom_naturality`: the isomorphism is natural in functors.
 -/
 
 public section
@@ -99,6 +100,16 @@ lemma objEquiv_asSmallZeroIso_inv_app {C : Type u} [Category.{v} C] {n : ℕ}
   rw [Iso.toEquiv_fun, Iso.app_hom, ← NatTrans.comp_app_apply, Iso.hom_inv_id,
     objEquiv_asSmallZeroIso_hom_app]
   -- `AsSmall.down ⋙ AsSmall.up` is the identity functor, by definition.
+  rfl
+
+/-- The isomorphism `nerve (AsSmall C) ≅ uliftFunctor.obj (nerve C)` is natural in `C`: it
+intertwines the nerve of the functor `AsSmall C ⥤ AsSmall D` given by `F : C ⥤ D` with the universe
+lift of the nerve of `F`. -/
+@[reassoc]
+lemma asSmallIso_hom_naturality {C D : Type u} [Category.{v} C] [Category.{v} D] (F : C ⥤ D) :
+    nerveMap (AsSmall.down.{v, u, w} ⋙ F ⋙ AsSmall.up.{v, u, w}) ≫ (asSmallIso.{w} D).hom =
+      (asSmallIso.{w} C).hom ≫ SSet.uliftFunctor.{w}.map (nerveMap F) := by
+  -- Both sides send a string `s` to the string `s ⋙ AsSmall.down ⋙ F`, wrapped in `ULift`.
   rfl
 
 end CategoryTheory.nerve

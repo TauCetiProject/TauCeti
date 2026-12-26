@@ -14,7 +14,7 @@ For a commutative ring `R` and any type with scalar multiplication by `VariableC
 a rule of weight `k` transforms by the factor `C.u ^ (-k)` under a change of variables `C`.
 The integer power is taken in the group of units of `R`. Rules of a fixed weight are closed
 under addition and scalar multiplication. Weights add under multiplication, so the `n`-th
-power of a rule of weight `k` has weight `k * n`.
+power of a rule of weight `k` has weight `k * n`, also for negative `n` over a field.
 
 Precomposition with an equivariant map preserves weight. With
 `TauCeti.PointedWeierstrassCurve` open, a weight law `h` on Weierstrass curves gives
@@ -102,5 +102,10 @@ theorem HasWeight.pow (hs : HasWeight k s) (n : ℕ) : HasWeight (k * n) (s ^ n)
 theorem HasWeight.comp {β : Type*} [SMul (VariableChange R) β] (hs : HasWeight k s)
     (f : β →[VariableChange R] α) : HasWeight k (s ∘ f) :=
   fun C X ↦ by simp only [Function.comp_apply, map_smul, hs.apply_smul]
+
+/-- Over a field, taking the `n`-th power multiplies the weight by `n`, for every integer `n`. -/
+theorem HasWeight.zpow {F : Type*} [Field F] [SMul (VariableChange F) α] {s : α → F}
+    (hs : HasWeight k s) (n : ℤ) : HasWeight (k * n) (s ^ n) :=
+  fun C X ↦ by simp [hs.apply_smul, mul_zpow, ← neg_mul, zpow_mul]
 
 end TauCeti.WeierstrassCurve

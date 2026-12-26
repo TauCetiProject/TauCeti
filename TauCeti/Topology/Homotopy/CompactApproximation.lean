@@ -14,6 +14,8 @@ public import TauCeti.Topology.Category.TopCat.Compact
 public import TauCeti.Topology.Category.TopCat.Fiber
 public import TauCeti.Topology.Homotopy.Homotopic.PathComponent
 public import TauCeti.Topology.PathComponent
+import Mathlib.AlgebraicTopology.FundamentalGroupoid.InducedMaps
+import TauCeti.Topology.Homotopy.Path
 
 /-!
 # Homotopy classes of maps into a space approximated on compact sets
@@ -69,6 +71,11 @@ leave path components, so the map `e` and its two homotopies restrict to the par
 homotopic in the apex are homotopic in `S`. For the free loop space this gives the approximation
 of the contractible loops, and of the loops in one free homotopy class.
 
+A coherent approximation also passes to a subdiagram into which the diagram deforms, by a
+deformation which keeps the subdiagram in itself
+(`CategoryTheory.Limits.Cocone.IsCoherentCompactApprox.precompose`). So the closed broken geodesics
+below an energy bound approximate the free loop space as those with short edges do.
+
 ## Main results
 
 * `TauCeti.exists_ι_app_comp_homotopic`: every map of a compact space into the apex factors
@@ -89,6 +96,8 @@ of the contractible loops, and of the loops in one free homotopy class.
   homotopies of the approximation restricts to a union of path components of the apex.
 * `CategoryTheory.Limits.Cocone.IsCoherentCompactApprox.restrictPreimage`: a coherent
   approximation restricts to a coherent approximation of a union of path components of the apex.
+* `CategoryTheory.Limits.Cocone.IsCoherentCompactApprox.precompose`: a coherent approximation passes
+  to a subdiagram into which the diagram deforms.
 
 ## References
 
@@ -408,5 +417,55 @@ theorem IsCoherentCompactApprox.restrictPreimage (hc : c.IsCoherentCompactApprox
   -- restricted cocone are those of `c` on the underlying points.
   · exact congrArg (c.ι.app i) (hH (t, x))
   · exact hG (t, _)
+
+/-- **A coherent approximation passes to a subdiagram into which the diagram deforms.** Let the
+cocone `c` over `F` approximate its apex coherently on compact sets, and let `ι : F' ⟶ F` be a
+morphism of diagrams of spaces, such as the inclusion of a subdiagram. Suppose that for every `j`
+some map `F.map f : F j → F k` of the diagram deforms into `F' k`: there are a map
+`s : F j → F' k`, a homotopy `S` from `ι ∘ s` to `F.map f`, and a homotopy `S'` from `s ∘ ι` to
+`F'.map f` which is `S` read in `F'`. Then the cocone over `F'` with the same apex and the legs
+`c.ι.app j ∘ ι.app j` approximates the apex coherently on compact sets. -/
+theorem IsCoherentCompactApprox.precompose {F' : J ⥤ TopCat.{w}} (hc : c.IsCoherentCompactApprox)
+    (ι : F' ⟶ F)
+    (h : ∀ j, ∃ (k : J) (f : j ⟶ k) (s : C(F.obj j, F'.obj k))
+      (S : ((ι.app k).hom.comp s).Homotopy (F.map f).hom)
+      (S' : (s.comp (ι.app j).hom).Homotopy (F'.map f).hom),
+      ∀ p : unitInterval × F'.obj j, ι.app k (S' p) = S (p.1, ι.app j p.2)) :
+    ((Cocone.precompose ι).obj c).IsCoherentCompactApprox := by
+  refine ⟨fun j K K' hK hK' hKK' ↦ ?_⟩
+  -- Approximate `K'` along `c`, starting from the image of `K`, and deform the result into `F'`.
+  have hKK₀ : MapsTo (c.ι.app j) (ι.app j '' K) K' := by
+    rintro _ ⟨x, hx, rfl⟩
+    exact hKK' hx
+  obtain ⟨i, f, e, G, H, hGH⟩ :=
+    hc.exists_homotopies j _ K' (hK.image (ι.app j).hom.continuous) hK' hKK₀
+  obtain ⟨k, g, s, S, S', hS⟩ := h i
+  let ρ : C(K, ι.app j '' K) :=
+    ⟨(mapsTo_image (ι.app j) K).restrict, (ι.app j).hom.continuous.restrict _⟩
+  -- `S` read in the apex runs from `c.ι.app k ∘ ι ∘ s` to `c.ι.app i`.
+  have hw : (c.ι.app k).hom.comp (F.map g).hom = (c.ι.app i).hom := by
+    rw [← TopCat.hom_comp, c.w]
+  let T : ((c.ι.app k).hom.comp ((ι.app k).hom.comp s)).Homotopy (c.ι.app i).hom :=
+    ((ContinuousMap.Homotopy.refl _).comp S).cast rfl hw
+  let G' : (((c.ι.app k).hom.comp ((ι.app k).hom.comp s)).comp e).Homotopy
+    (ContinuousMap.subtypeVal K') := (T.compContinuousMap e).trans G
+  -- `H` followed by `s`, and then `S'`, which starts where it ends since `ι` is natural.
+  have hι (x : K) : (F.map f).hom (ι.app j x) = ι.app i (F'.map f x) :=
+    (ConcreteCategory.congr_hom (ι.naturality f) x.val).symm
+  let H₁ := ((ContinuousMap.Homotopy.refl s).comp H).compContinuousMap ρ
+  let H₂ := S'.compContinuousMap ((F'.map f).hom.comp (ContinuousMap.subtypeVal K))
+  refine ⟨k, f ≫ g, s.comp e, G', H₁.trans (H₂.cast
+    (ContinuousMap.ext fun x ↦ congrArg s (hι x).symm) (by rw [F'.map_comp]; rfl)), fun x ↦ ?_⟩
+  -- Both paths are sides of the square of `T` along the path traced by `H` at `x`.
+  refine Path.Homotopic.of_coe_eq ?_ ?_
+    ((Path.Homotopic.map_trans_evalAt T (H.evalAt (ρ x))).trans
+      ((Path.Homotopic.refl _).hcomp (hGH (ρ x))))
+  -- The legs of the new cocone are `c.ι.app k ∘ ι.app k` by definition. The trace of `H₁` is that
+  -- of `H`, and the trace of `H₂` is that of `T` since `ι` is natural.
+  · exact (congrArg DFunLike.coe ((congrArg (Path.map · _) (H₁.evalAt_trans _ x)).trans
+      (Path.map_trans _ _ _))).trans (Path.coe_trans_congr rfl (funext fun t ↦
+        congrArg (c.ι.app k) ((hS _).trans (congrArg (fun y ↦ S (_, y)) (hι x).symm))))
+  · exact (Path.cast_coe _ _ _).trans
+      (congrArg DFunLike.coe ((T.compContinuousMap e).evalAt_trans G _))
 
 end CategoryTheory.Limits.Cocone

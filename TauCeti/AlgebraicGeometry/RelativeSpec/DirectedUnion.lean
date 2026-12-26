@@ -121,7 +121,8 @@ private noncomputable def chartι (U : X.AffineZariskiSite) :
     chartDiagram S U ⟶ relativeSpecDiagram S where
   app i := (S i.unop).relativeSpecCover.f U
   naturality i j f := by
-    -- Rebind the charts at their explicit sources, as in `relativeSpecMapOfLE_comp`.
+    -- Rebind the charts at their explicit sources, the spectra of the sections, which are the
+    -- objects of the covers only after unfolding `relativeSpecCover` (`relativeSpecCover_X`).
     let ιi : Spec (CommRingCat.of ((S i.unop).sections U.val)) ⟶ (S i.unop).relativeSpec :=
       (S i.unop).relativeSpecCover.f U
     let ιj : Spec (CommRingCat.of ((S j.unop).sections U.val)) ⟶ (S j.unop).relativeSpec :=

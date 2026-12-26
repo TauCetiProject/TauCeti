@@ -106,11 +106,11 @@ theorem exists_map_aeval_le_and_map_c_app_eq (Θ : MvPolynomial (Fin n) ℂ →+
       rw [hI p hpI, map_zero, map_zero] at hz
       exact Ideal.mem_comap.mpr (Ideal.mem_comap.mpr (Ideal.Quotient.eq_zero_iff_mem.mp hz.symm)))
   -- Restriction to `V`, viewed on the manifold `V`, commutes with substitution into polynomials.
-  let r := (restrictTop 𝓜 X V).comp (restrictAlgHom 𝓜 hVS)
-  have hr : ((restrictTop 𝓜 X V).toRingHom.comp ((𝒪).map (homOfLE hVS).op).hom).comp
-      (MvPolynomial.aeval (R := ℂ) g).toRingHom =
+  let r := (openTopSectionsAlgEquiv 𝓜 V).toAlgHom.comp (restrictAlgHom 𝓜 hVS)
+  have hr : ((openTopSectionsAlgEquiv 𝓜 V).toAlgHom.toRingHom.comp
+      ((𝒪).map (homOfLE hVS).op).hom).comp (MvPolynomial.aeval (R := ℂ) g).toRingHom =
       (MvPolynomial.aeval (R := ℂ) fun i ↦ r (g i)).toRingHom :=
-    RingHom.ext fun p ↦ (congrArg (restrictTop 𝓜 X V)
+    RingHom.ext fun p ↦ (congrArg (openTopSectionsAlgEquiv 𝓜 V)
       (DFunLike.congr_fun (coe_restrictAlgHom_ringHom 𝓜 hVS) _)).symm.trans
         (MvPolynomial.comp_aeval_apply g r p)
   refine ⟨V, hzV, fun i ↦ r (g i), ?_, fun p ↦ ?_⟩
@@ -118,7 +118,7 @@ theorem exists_map_aeval_le_and_map_c_app_eq (Θ : MvPolynomial (Fin n) ℂ →+
     refine (Ideal.map_mono hV).trans ?_
     rw [Ideal.map_map]
     exact Ideal.map_le_iff_le_comap.mpr fun j hj ↦ Ideal.mem_comap.mpr
-      ((congrArg (· ∈ _) (restrictTop_map 𝓜 X V j)).mpr (Ideal.mem_map_of_mem _ hj))
+      ((congrArg (· ∈ _) (openTopSectionsAlgEquiv_map 𝓜 V j)).mpr (Ideal.mem_map_of_mem _ hj))
   · let m := map (J := J) (K := J.map (precompTop 𝓜 V Subtype.val contMDiff_subtypeVal))
       contMDiff_subtypeVal le_rfl
     -- Compare both sides at the stalk of each point `w` of `V(J) ∩ V`.
@@ -142,7 +142,7 @@ theorem exists_map_aeval_le_and_map_c_app_eq (Θ : MvPolynomial (Fin n) ℂ →+
     -- Pass from germs on `S` to germs on `V`, then to germs on the manifold `V`, and use `hr`.
     refine (congrArg (stalkPrecomp 𝓜 V Subtype.val contMDiff_subtypeVal w.val.val)
       ((𝒪).germ_res_apply (homOfLE hVS) w.val.val.val w.val.val.property _).symm).trans ?_
-    refine (stalkPrecomp_subtypeVal_germ 𝓜 X V w.val.val _).trans ?_
+    refine (stalkPrecomp_subtypeVal_germ 𝓜 V w.val.val _).trans ?_
     exact congrArg ((holomorphicStructureSheaf 𝓜 V).presheaf.germ ⊤ w.val.val trivial)
       (DFunLike.congr_fun hr p)
 

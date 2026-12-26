@@ -62,10 +62,14 @@ the identity of `B` induces the natural map `Rep.coinvariantsCoresNatTrans f : (
   the augmentation ideal times `ρ.asModule`, transported along `ρ.asModuleEquiv`.
 * `Representation.coinvariantsKer_map_le`: an action-compatible linear map carries the
   augmentation submodule into that of its target.
+* `Representation.Coinvariants.ker_mk`: the kernel of the projection `V → V_G` is the augmentation
+  submodule.
 * `Representation.coinvariantsKer_comp_le`: precomposition with a monoid homomorphism shrinks
   the augmentation submodule.
 * `Representation.coinvariantsKer_comp_of_surjective`: surjective precomposition preserves
   the augmentation submodule.
+* `Representation.IntertwiningMap.coinvariantsMap_surjective` and
+  `Representation.IntertwiningMap.exact_coinvariantsMap`: taking coinvariants is right exact.
 * `Representation.apply_mem_coinvariantsKer` and `Representation.coinvariantsKerSubrepresentation`:
   the coinvariant kernel is stable under the action, so it is a subrepresentation.
 * `Representation.coinvariantsKer_ofMulAction_eq_ker`: the coinvariant kernel of the permutation
@@ -96,6 +100,9 @@ the identity of `B` induces the natural map `Rep.coinvariantsCoresNatTrans f : (
   by such an element.
 * `Representation.mem_range_ofMulAction_sub_id_iff`: an element of `k[X]` lies in the range of
   `ρ g - 1` if and only if its coefficient sums along the orbits of `⟨g⟩` vanish.
+* `Representation.mem_range_ofMulAction_sub_id_of_sum_pow_eq_zero`: if multiplication by `n` is
+  injective on `k` and `∑ i < n, g ^ i • v = 0` in `k[X]`, then `v` lies in the range of
+  `ρ g - 1`.
 * `MonoidAlgebra.coeff_mapDomainLinearMap_orbitRel_sum_single`: the orbit sums of
   `∑ x ∈ s, single x r` are all equal to `r` when the finset `s` is a set of orbit representatives.
 * `Rep.quotientToCoinvariantsFunctor_map_hom_mk`: the functor of `S`-coinvariants sends `f` to
@@ -241,7 +248,32 @@ theorem ker_coinvariantsMap_of_surjective (f : IntertwiningMap ρ σ) (hf : Func
     Submodule.mkQ_map_self, bot_sup_eq]
   rfl
 
+/-- A surjective map of representations is surjective on coinvariants. -/
+theorem coinvariantsMap_surjective {f : IntertwiningMap ρ σ} (hf : Function.Surjective f) :
+    Function.Surjective (Coinvariants.map ρ σ f) := fun c ↦ by
+  obtain ⟨w, rfl⟩ := Coinvariants.mk_surjective _ c
+  obtain ⟨v, rfl⟩ := hf w
+  exact ⟨Coinvariants.mk _ v, Coinvariants.map_mk ..⟩
+
+/-- **Taking coinvariants is right exact**: if `U → V → W → 0` is exact, then so is
+`U_G → V_G → W_G`. The last map is surjective by
+`Representation.IntertwiningMap.coinvariantsMap_surjective`. -/
+theorem exact_coinvariantsMap {U : Type*} [AddCommGroup U] [Module k U] {τ : Representation k G U}
+    {i : IntertwiningMap τ ρ} {f : IntertwiningMap ρ σ} (hif : Function.Exact i f)
+    (hf : Function.Surjective f) :
+    Function.Exact (Coinvariants.map τ ρ i) (Coinvariants.map ρ σ f) := by
+  have hker : LinearMap.ker f.toLinearMap = LinearMap.range i.toLinearMap :=
+    LinearMap.exact_iff.mp hif
+  rw [LinearMap.exact_iff, ker_coinvariantsMap_of_surjective _ hf, hker, ← LinearMap.range_comp,
+    ← ofClass_eq_toLinearMap, ← Coinvariants.map_comp_mk, LinearMap.range_comp_of_range_eq_top _
+      (LinearMap.range_eq_top.mpr (Coinvariants.mk_surjective _))]
+
 end IntertwiningMap
+
+/-- The kernel of the projection onto the coinvariants is the augmentation submodule. -/
+@[simp]
+theorem Coinvariants.ker_mk : LinearMap.ker (Coinvariants.mk ρ) = Coinvariants.ker ρ :=
+  Submodule.ker_mkQ _
 
 /-- Restricting a representation along a monoid homomorphism shrinks its augmentation submodule. -/
 theorem coinvariantsKer_comp_le {G' : Type*} [Monoid G'] (ψ : G' →* G) :
@@ -558,6 +590,23 @@ theorem mem_range_ofMulAction_sub_id_iff [CommRing k] [Group G] [MulAction G X] 
   rw [← ofMulAction_subgroup (Subgroup.zpowers g) ⟨g, Subgroup.mem_zpowers g⟩,
     ← coinvariantsKer_eq_range_of_forall_mem_zpowers _ _ hg, coinvariantsKer_ofMulAction_eq_ker,
     LinearMap.mem_ker]
+
+/-- If multiplication by `n` is injective on the coefficient ring and the sum of the first `n`
+translates `g ^ i • v` of `v : k[X]` vanishes, then `v` lies in the range of `ρ g - 1`. Neither the
+group nor the order of `g` needs to be finite. -/
+theorem mem_range_ofMulAction_sub_id_of_sum_pow_eq_zero [CommRing k] [Group G] [MulAction G X]
+    (g : G) {n : ℕ} (hn : IsSMulRegular k n) {v : k[X]}
+    (h : ∑ i ∈ Finset.range n, ofMulAction k G X (g ^ i) v = 0) :
+    v ∈ LinearMap.range (ofMulAction k G X g - LinearMap.id) := by
+  rw [mem_range_ofMulAction_sub_id_iff]
+  -- the sum of `n` translates of `v` has the orbit sums of `n • v`
+  have hsum := sum_apply_sub_card_nsmul_mem_coinvariantsKer (ofMulAction k (Subgroup.zpowers g) X)
+    (Finset.range n) (fun i ↦ ⟨g ^ i, Subgroup.npow_mem_zpowers g i⟩) v
+  simp only [ofMulAction_subgroup, h, Finset.card_range, zero_sub, neg_mem_iff,
+    coinvariantsKer_ofMulAction_eq_ker, LinearMap.mem_ker, map_nsmul] at hsum
+  refine MonoidAlgebra.coeff_injective (hn.finsupp ?_)
+  simpa only [MonoidAlgebra.coeff_smul] using
+    congrArg MonoidAlgebra.coeff (hsum.trans (smul_zero n).symm)
 
 end OrbitSum
 

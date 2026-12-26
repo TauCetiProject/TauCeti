@@ -26,6 +26,8 @@ converge to `x`.
 
 ## Main declarations
 
+* `TauCeti.IsAdaptedPseudoGradient.flow_eq_of_linearFlow_eq`: two points of a Morse box on one
+  orbit of the linear flow lie on one orbit of the flow.
 * `TauCeti.IsAdaptedPseudoGradient.flow_toChart_symm_of_forall_mem_uIcc`: the flow of an adapted
   pseudo-gradient is the linear flow at time `t`, when the linear orbit stays in the chart on the
   closed interval between `0` and `t`.
@@ -96,6 +98,24 @@ theorem flow_toChart_symm_of_forall_mem_uIcc (hX : IsAdaptedPseudoGradient f X)
       φ.toChart.symm (φ.coord.symm (φ.linearFlow t z)) := by
   rw [← hX.isBottAdaptedPseudoGradient_flow]
   exact hX.isBottAdaptedPseudoGradient.flow_toChart_symm_of_forall_mem_uIcc φ.toMorseBottChart hφ hz
+
+/-- **Two points of a Morse box on one orbit of the linear flow lie on one orbit of the flow.** Let
+`X` be the linear field `z ↦ (-wᵢ zᵢ)ᵢ` in the Morse chart `φ`, and let the box of radius `ρ` lie in
+the chart. If `y` and `y'` lie in the box and the linear flow for time `T` carries the coordinates
+of `y` to those of `y'`, then the flow of `X` for time `T` carries `y` to `y'`. -/
+theorem flow_eq_of_linearFlow_eq (hX : IsAdaptedPseudoGradient f X) (φ : MorseChart E f x)
+    (hφ : ∀ y ∈ φ.toChart.source, φ.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart y (X y)) =
+      fun i ↦ -(φ.weight i * φ.coord (φ.toChart y) i))
+    {ρ : ℝ} (hρ : ∀ z, ‖z‖ < ρ → φ.coord.symm z ∈ φ.toChart.target) {y y' : M} {T : ℝ}
+    (hy : y ∈ φ.toChart.source) (hyρ : ‖φ.coord (φ.toChart y)‖ < ρ)
+    (hy' : y' ∈ φ.toChart.source) (hyρ' : ‖φ.coord (φ.toChart y')‖ < ρ)
+    (h : φ.linearFlow T (φ.coord (φ.toChart y)) = φ.coord (φ.toChart y')) :
+    hX.flow T y = y' := by
+  have hs : ∀ s ∈ uIcc 0 T, φ.coord.symm (φ.linearFlow s (φ.coord (φ.toChart y))) ∈
+      φ.toChart.target := fun s hs ↦ hρ _
+    ((φ.norm_linearFlow_le_max hs).trans_lt (max_lt hyρ (h ▸ hyρ')))
+  have := hX.flow_toChart_symm_of_forall_mem_uIcc φ hφ hs
+  rwa [φ.toChart_symm_coord_symm_coord hy, h, φ.toChart_symm_coord_symm_coord hy'] at this
 
 /-- **On the stable subspace the flow contracts.** Let `X` be the linear field `z ↦ (-wᵢ zᵢ)ᵢ` in
 the Morse chart `φ`, and let `z` be small coordinates vanishing in every direction of negative

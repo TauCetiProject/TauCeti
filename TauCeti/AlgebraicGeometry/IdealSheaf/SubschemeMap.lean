@@ -63,6 +63,22 @@ theorem existsUnique_lift_iff_le_ker {A B : Scheme.{u}} (D : B.IdealSheafData) (
       IsClosedImmersion.lift_fac _ _ _, fun t ht ↦ ?_⟩
     rw [← cancel_mono D.subschemeι, ht, IsClosedImmersion.lift_fac]
 
+/-- Closed subschemes covering the support of a larger closed subscheme also cover it
+via the induced inclusions. -/
+theorem exists_mem_range_inclusion_of_support_cover {X : Scheme} {ι : Type*}
+    {D : X.IdealSheafData} {J : ι → X.IdealSheafData} (h : ∀ i, D ≤ J i)
+    (hs : ∀ x ∈ D.support, ∃ i, x ∈ (J i).support) (x : D.subscheme) :
+    ∃ i, x ∈ Set.range (inclusion (h i)) := by
+  have hx : D.subschemeι x ∈ (D.support : Set X) := by
+    rw [← range_subschemeι]
+    exact Set.mem_range_self x
+  obtain ⟨i, hi⟩ := hs _ hx
+  rw [← SetLike.mem_coe, ← range_subschemeι] at hi
+  obtain ⟨y, hy⟩ := hi
+  refine ⟨i, y, D.subschemeι.isEmbedding.injective ?_⟩
+  rw [← Scheme.Hom.comp_apply, inclusion_subschemeι]
+  exact hy
+
 /-- The range of the inclusion of the closed subscheme cut out by `I` followed by `f`
 is the image of the support of `I` under `f`. -/
 theorem range_subschemeι_comp {X Y : Scheme.{u}} (I : X.IdealSheafData) (f : X ⟶ Y) :
