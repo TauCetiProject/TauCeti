@@ -89,6 +89,15 @@ open SymmetricAlgebra TauCeti TauCeti.AdditiveGroup
 
 namespace BialgHom
 
+/-- A homomorphism from the additive group is natural in the ring of values: a homomorphism `f` of
+rings of values takes the point with parameter `a` to the point with parameter `f a`. -/
+theorem mapValue_mapDomain_gaPointsMulEquiv_symm {R H A B : Type*} [CommSemiring R] [Semiring H]
+    [Bialgebra R H] [CommSemiring A] [Algebra R A] [CommSemiring B] [Algebra R B]
+    (φ : H →ₐc[R] SymmetricAlgebra R R) (f : A →ₐ[R] B) (a : A) :
+    AlgHom.mapValue f (mapDomain φ ((gaPointsMulEquiv (R := R)).symm (.ofAdd a))) =
+      mapDomain φ ((gaPointsMulEquiv (R := R)).symm (.ofAdd (f a))) := by
+  rw [← mapDomain_mapValue_apply, mapValue_gaPointsMulEquiv_symm_apply, toAdd_ofAdd]
+
 /-- A homomorphism from the additive group takes at a natural number `n` the `n`-th power of its
 value at `1`. -/
 theorem mapDomain_gaPointsMulEquiv_symm_natCast {R H A : Type*} [CommSemiring R] [Semiring H]

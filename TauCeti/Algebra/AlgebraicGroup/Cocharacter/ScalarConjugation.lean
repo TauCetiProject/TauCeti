@@ -287,10 +287,9 @@ theorem mapValue_eq_self_of_mul_mapValue_eq (hv : ∀ x, v (σ x) = v x) (hu : v
       AlgHom.baseChangePointsMulEquiv g * pointsHom L l u) :
     AlgHom.mapValue (σ : L →ₐ[E] L) g = g := by
   -- Evaluate `g l(T) = l'(T) g` at `T = u`.
-  have h := congrArg (AlgHom.mapValue ((laurentEval (R := L) u).restrictScalars L))
-    (constPoint_mul_genericPoint_eq_of_mul_mapValue_eq hv hu hl hl' hg)
-  rw [map_mul, map_mul, BialgHom.mapValue_laurentEval_genericPoint,
-    BialgHom.mapValue_laurentEval_genericPoint, mapValue_laurentEval_constPoint, ← hg] at h
+  have h := BialgHom.mapValue_mul_pointsHom_of_constPoint_mul_genericPoint
+    (constPoint_mul_genericPoint_eq_of_mul_mapValue_eq hv hu hl hl' hg) (AlgHom.id L L) u
+  rw [AlgHom.mapValue_id, MonoidHom.id_apply, ← hg] at h
   exact AlgHom.baseChangePointsMulEquiv.injective
     (((Group.isUnit u).map (pointsHom L l')).mul_left_cancel h)
 

@@ -45,6 +45,8 @@ The antipode gives inverses of points and hence conjugation by the generic point
   infinite order (`BialgHom.eq_of_pointsHom_eq`). The value of the generic point at a unit `u` is
   `BialgHom.mapValue_laurentEval_genericPoint`, and rescaling its variable by `u` multiplies it
   by `l(u)` (`BialgHom.mapValue_rescale_genericPoint`).
+* `BialgHom.mapValue_mul_pointsHom_of_constPoint_mul_genericPoint`: if `n l(T) = l'(T) n` for the
+  generic point `T` of `𝔾ₘ`, then `n l(u) = l'(u) n` for every unit `u`.
 * `BialgHom.oppositeCocharacter`: the opposite cocharacter, with its point formulas
   `TauCeti.Cocharacter.pointsHom_oppositeCocharacter` and
   `TauCeti.Cocharacter.genericPoint_oppositeCocharacter`. For a bialgebra, its generic
@@ -468,6 +470,20 @@ theorem mapValue_evalZeroPoint (F : WithConv (H →ₐ[R] Polynomial A)) :
   simp [evalZeroPoint_apply]
 
 end Naturality
+
+/-- If a point `n` satisfies `n l(T) = l'(T) n` for the generic point `T` of `𝔾ₘ`, then it satisfies
+`n l(u) = l'(u) n` for every unit `u`, also after a change `φ` of the ring of values. For
+`l' = l.oppositeCocharacter` the hypothesis says that `n` inverts `l`. -/
+theorem _root_.BialgHom.mapValue_mul_pointsHom_of_constPoint_mul_genericPoint
+    {l l' : H →ₐc[R] LaurentPolynomial R} {n : WithConv (H →ₐ[R] A)}
+    (hn : constPoint A n * genericPoint A l = genericPoint A l' * constPoint A n)
+    (φ : A →ₐ[R] B) (u : Bˣ) :
+    _root_.AlgHom.mapValue φ n * pointsHom B l u =
+      pointsHom B l' u * _root_.AlgHom.mapValue φ n := by
+  have h := congrArg (_root_.AlgHom.mapValue ((laurentEval (R := B) u).restrictScalars R))
+    (congrArg (_root_.AlgHom.mapValue (AddMonoidAlgebra.mapAlgHom ℤ φ)) hn)
+  simpa only [map_mul, mapValue_constPoint, mapValue_genericPoint, mapValue_laurentEval_constPoint,
+    BialgHom.mapValue_laurentEval_genericPoint] using h
 
 /-- The generic point of the opposite cocharacter is a left inverse of the generic point. -/
 @[simp]
