@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Huber.TateGauge.Spectral.Seminorm
 public import TauCeti.RingTheory.Huber.Uniform
 public import TauCeti.RingTheory.Perfectoid.PseudoUniformizerRoots.Basic
 
+import TauCeti.Analysis.SpecialFunctions.Log.Base
 import TauCeti.RingTheory.Subsemiring.SpanSingleton
 
 /-!
@@ -338,25 +339,14 @@ theorem gauge_eq_sInf (hp : 1 < p) (x : R) :
   · exact ϖ.gauge_radius_set_nonempty x
   · rintro _ ⟨q, hq, rfl⟩
     exact (ϖ.gauge_le_rpow_iff q.1 q.2).mpr hq
-  -- Choose `q = m / p ^ n` with `|x|_ϖ < 2 ^ (-q) < c`, i.e. `-log₂ c < q < b` for the bound `b`
-  -- below, using the density of the `m / p ^ n`.
-  have hc0 : 0 < c := (apply_nonneg _ _).trans_lt hc
-  obtain ⟨b, hb, hbx⟩ : ∃ b, -Real.logb 2 c < b ∧ ∀ q : ℝ, q < b → ϖ.gauge x < 2 ^ (-q) := by
-    rcases (apply_nonneg ϖ.gauge x).eq_or_lt with h0 | h0
-    · exact ⟨-Real.logb 2 c + 1, lt_add_one _, fun q _ ↦ by rw [← h0]; positivity⟩
-    · exact ⟨-Real.logb 2 (ϖ.gauge x), neg_lt_neg (Real.logb_lt_logb one_lt_two h0 hc),
-        fun q hq ↦ (Real.logb_lt_iff_lt_rpow one_lt_two h0).mp (by linarith)⟩
-  obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt (b - -Real.logb 2 c)⁻¹
-    (by exact_mod_cast hp : (1 : ℝ) < p)
-  obtain ⟨m, hlt, hgt⟩ := exists_div_btwn hb (n := p ^ n) (by exact_mod_cast hn)
-  push_cast at hlt hgt
-  replace hgt := hbx _ hgt
-  have hq := (ϖ.gauge_le_rpow_iff m n).mp hgt.le
-  refine (csInf_lt_iff ?_ ?_).2 ⟨_, ⟨(m, n), hq, rfl⟩, ?_⟩
+  -- Choose `m / p ^ n` with `|x|_ϖ < 2 ^ (-(m / p ^ n)) < c`.
+  obtain ⟨k, n, hlt, hgt⟩ := Real.exists_rpow_div_pow_btwn one_lt_two hp (apply_nonneg ϖ.gauge x) hc
+  obtain ⟨m, rfl⟩ : ∃ m, k = -m := ⟨-k, (neg_neg k).symm⟩
+  rw [Int.cast_neg, neg_div] at hlt hgt
+  have hq := (ϖ.gauge_le_rpow_iff m n).mp hlt.le
+  refine (csInf_lt_iff ?_ ?_).2 ⟨_, ⟨(m, n), hq, rfl⟩, hgt⟩
   · exact ⟨0, by rintro _ ⟨q, -, rfl⟩; positivity⟩
   · exact ⟨_, (m, n), hq, rfl⟩
-  · rw [← Real.lt_logb_iff_rpow_lt one_lt_two hc0]
-    linarith
 
 omit [NeZero p] in
 /-- For `p > 1`, any strict upper bound `d` on `|x|_ϖ` admits a root-system radius

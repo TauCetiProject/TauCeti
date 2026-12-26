@@ -6,13 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Group.Basic
+public import Mathlib.Topology.Algebra.IsUniformGroup.Defs
 import Mathlib.Topology.MetricSpace.Lipschitz
 
 /-!
 # Compatible additive group norms
 
 Two additive group norms bounded by constant multiples of one another induce the same
-uniformity. `AddGroupNorm.toNormedAddCommGroupOfUniformity` installs a new norm while retaining
+uniformity. More generally, an additive group norm on a uniform additive group whose open balls
+about zero form a neighbourhood basis of zero induces the given uniformity.
+`AddGroupNorm.toNormedAddCommGroupOfUniformity` installs a new norm while retaining
 the original uniformity and topology definitionally. In particular, existing completeness
 and continuity proofs remain usable. This construction is shared by adapted and rounded norms.
 `AddGroupSeminorm.toSeminormedAddCommGroupOfUniformity` is the analogous construction for an
@@ -21,7 +24,7 @@ additive group seminorm whose uniformity agrees with a given uniform structure.
 
 public section
 
-open scoped NNReal Uniformity
+open scoped NNReal Topology Uniformity
 
 namespace AddGroupNorm
 
@@ -63,6 +66,22 @@ noncomputable abbrev toNormedAddCommGroupOfUniformity (N : AddGroupNorm M)
 theorem norm_toNormedAddCommGroupOfUniformity (N : AddGroupNorm M)
     (h : 𝓤 M = @uniformity M N.toNormedAddCommGroup.toUniformSpace) (x : M) :
     @norm M (N.toNormedAddCommGroupOfUniformity h).toNorm x = N x := (rfl)
+
+/-- An additive group norm on a uniform additive group whose open balls about zero form a
+neighbourhood basis of zero induces the given uniformity. -/
+theorem uniformity_eq_of_hasBasis_nhds_zero {G : Type*} [AddCommGroup G] [UniformSpace G]
+    [IsUniformAddGroup G] (N : AddGroupNorm G)
+    (h : (𝓝 (0 : G)).HasBasis (fun ε : ℝ ↦ 0 < ε) fun ε ↦ {x | N x < ε}) :
+    𝓤 G = @uniformity G N.toNormedAddCommGroup.toUniformSpace := by
+  let n := N.toNormedAddCommGroup
+  -- The metric of `toNormedAddCommGroup` is defined by the norm of the difference. Use its
+  -- explicit instance here, so the original and the new uniformities can be compared.
+  have hd (x y : G) : @dist G n.toDist x y = N (-x + y) := rfl
+  refine h.uniformity_of_nhds_zero.eq_of_same_basis
+    ((@Metric.uniformity_basis_dist G n.toPseudoMetricSpace).congr (fun _ ↦ Iff.rfl) ?_)
+  intro ε _
+  ext q
+  simp only [Set.mem_ofPred_eq, hd, sub_eq_neg_add]
 
 end AddGroupNorm
 
