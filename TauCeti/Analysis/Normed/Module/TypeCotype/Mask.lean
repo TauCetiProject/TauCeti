@@ -7,10 +7,12 @@ module
 
 public import TauCeti.Analysis.Normed.Module.TypeCotype.ProductRandomization
 public import TauCeti.Probability.RandomSums.CoefficientLaw
+public import TauCeti.Probability.RandomSums.MomentBound.Double
 import TauCeti.Data.ENNReal.Mul
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.Probability.RandomSums.Bochner
+import TauCeti.Probability.RandomSums.MomentBound.Complex
 import TauCeti.Probability.RandomSums.Norm.Index
 import TauCeti.Probability.RandomSums.UnitRandomization
 
@@ -62,16 +64,28 @@ is finite, the pointwise norms are finite almost everywhere and the finite test 
 The lower bound `TauCeti.TypeCotype.maskConst_le_maskConst_Lp` embeds `E` by the indicator of a
 set of finite positive measure, which multiplies all norms by the same factor.
 
+Changing positive finite moments costs the square of the product of the single-sum moment
+multipliers, for both mask classes:
+
+* `TauCeti.TypeCotype.maskConst_le_sq_mul_of_momentBounds`: for a unimodular probability law,
+  single-sum moment multipliers `K` and `L` in the two directions give the factor `(K * L)²`;
+* `TauCeti.TypeCotype.maskConst_lt_top_iff_of_momentBounds`: for every probability law with such
+  multipliers, finiteness of either mask constant is the same at both moments.
+
+Real signs use Kahane's multipliers; uniform complex phases use the complex Kahane estimate
+through moment one. Moments below one are included, and no completeness assumption is needed.
+
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces II*,
-  Springer, 2017, §7.5.a, Definitions 7.5.1–7.5.2 and Proposition 7.5.4, pp. 130–132, and
+  Springer, 2017, §7.5.a, Definitions 7.5.1–7.5.2 and Propositions 7.5.3–7.5.4, pp. 130–132, and
   Definition 7.5.7, p. 136, and Proposition 7.5.8, p. 136.
 -/
 
 public noncomputable section
 
 open MeasureTheory MeasureTheory.Measure
+open TauCeti.Probability
 open scoped ENNReal NNReal
 
 namespace TauCeti.TypeCotype
@@ -435,5 +449,122 @@ theorem maskConst_Lp_eq [SigmaFinite ν] [Fact (1 ≤ s)] (hs : s ≠ ∞)
   le_antisymm (maskConst_Lp_le hs) (maskConst_le_maskConst_Lp hA hA₀ hA₁)
 
 end Bochner
+
+section MomentChange
+
+variable {𝕜 E : Type*} [NormedField 𝕜] [MeasurableSpace 𝕜] [SeminormedAddCommGroup E]
+  [NormedSpace 𝕜 E] {μ ν : Measure 𝕜} {M : Mask} {p q A B : ℝ≥0∞}
+
+/-- For any two coefficient laws `μ` and `ν`, each with its own moment, comparisons of double
+random norms in both directions transport either mask constant with the product of the two
+comparison multipliers. The multiplier `A` may be infinite. The multiplier `B` may not, since the
+double norms of `ν` at `p` can be infinite while those of `μ` at `q` are finite. -/
+theorem maskConst_le_mul_of_doubleNorm_le (hB : B ≠ ∞)
+    (hpq : ∀ (n : ℕ) (x : Fin n × Fin n → E), doubleNorm μ q x ≤ A * doubleNorm ν p x)
+    (hqp : ∀ (n : ℕ) (x : Fin n × Fin n → E), doubleNorm ν p x ≤ B * doubleNorm μ q x) :
+    maskConst E M μ q ≤ A * B * maskConst E M ν p := by
+  rw [maskConst_def]
+  refine iSup_le fun n ↦ iSup_le fun x ↦ iSup_le fun a ↦ iSup_le fun ha ↦ ?_
+  rcases eq_or_ne B 0 with rfl | hB₀
+  · -- With `B = 0` all double norms vanish.
+    have hp : doubleNorm ν p (a • x) = 0 := by simpa using hqp n (a • x)
+    have hq : doubleNorm μ q (a • x) = 0 := by simpa [hp] using hpq n (a • x)
+    simp [hq]
+  calc doubleNorm μ q (a • x) / doubleNorm μ q x
+      ≤ A * doubleNorm ν p (a • x) / doubleNorm μ q x := ENNReal.div_le_div_right (hpq n _) _
+    _ = A * B * (doubleNorm ν p (a • x) / (B * doubleNorm μ q x)) := by
+        rw [mul_div_assoc, ← ENNReal.mul_div_mul_left _ _ hB₀ hB, mul_div_assoc, mul_assoc]
+    _ ≤ A * B * (doubleNorm ν p (a • x) / doubleNorm ν p x) := by
+        gcongr
+        exact hqp n x
+    _ ≤ A * B * maskConst E M ν p := by
+        gcongr
+        exact div_le_maskConst x ha
+
+end MomentChange
+
+section MomentBound
+
+variable {𝕜 E : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜] [SeminormedAddCommGroup E]
+  [NormedSpace 𝕜 E] {ν : Measure 𝕜} [IsProbabilityMeasure ν] {M : Mask} {p q : ℝ≥0∞} {K L : ℝ≥0}
+
+/-- **Change of moments for mask constants.** For a unimodular probability law, single-sum moment
+multipliers in both directions transport the full or triangular mask constant with the square of
+their product. The moments need not be ordered. -/
+theorem maskConst_le_sq_mul_of_momentBounds (hν : ∀ᵐ z ∂ν, ‖z‖ = 1)
+    (hpq : MomentBound ν E q p K) (hqp : MomentBound ν E p q L) :
+    maskConst E M ν q ≤ ((K : ℝ≥0∞) * L) ^ 2 * maskConst E M ν p := by
+  simpa only [mul_pow] using maskConst_le_mul_of_doubleNorm_le (by finiteness)
+    (fun _ x ↦ hpq.doubleNorm_le_of_ae_norm_eq_one hν x)
+    (fun _ x ↦ hqp.doubleNorm_le_of_ae_norm_eq_one hν x)
+
+/-- For a probability law with single-sum moment multipliers in both directions, the full or
+triangular mask constant is finite at one moment exactly when it is at the other. The law need not
+be unimodular. -/
+theorem maskConst_lt_top_iff_of_momentBounds
+    (hpq : MomentBound ν E q p K) (hqp : MomentBound ν E p q L) :
+    maskConst E M ν p < ∞ ↔ maskConst E M ν q < ∞ := by
+  -- Multipliers at least one compare the double norms in both directions.
+  have hq (n : ℕ) (x : Fin n × Fin n → E) :=
+    (hpq.mono (le_max_left K 1)).doubleNorm_le_of_one_le (le_max_right K 1) x
+  have hp (n : ℕ) (x : Fin n × Fin n → E) :=
+    (hqp.mono (le_max_left L 1)).doubleNorm_le_of_one_le (le_max_right L 1) x
+  exact ⟨fun h ↦ (maskConst_le_mul_of_doubleNorm_le (by finiteness) hq hp).trans_lt
+      (ENNReal.mul_lt_top (by finiteness) h),
+    fun h ↦ (maskConst_le_mul_of_doubleNorm_le (by finiteness) hp hq).trans_lt
+      (ENNReal.mul_lt_top (by finiteness) h)⟩
+
+end MomentBound
+
+section Rademacher
+
+variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+  {M : Mask} {p q : ℝ}
+
+/-- Changing a positive finite moment of either real-sign mask constant costs at most
+`(kahaneConst p q * kahaneConst q p)²`. This also covers moments below one. -/
+theorem maskConst_rademacherMeasure_le_kahaneConst_sq_mul (hp : 0 < p) (hq : 0 < q) :
+    maskConst E M Probability.rademacherMeasure (.ofReal q) ≤
+      ((kahaneConst p q : ℝ≥0∞) * kahaneConst q p) ^ 2 *
+        maskConst E M Probability.rademacherMeasure (.ofReal p) :=
+  maskConst_le_sq_mul_of_momentBounds isUnitLaw_rademacherMeasure.ae_norm_eq_one
+    (momentBound_rademacherMeasure hp hq) (momentBound_rademacherMeasure hq hp)
+
+/-- Finiteness of the full or triangular real-sign mask constant is independent of the
+positive finite random moment. -/
+theorem maskConst_rademacherMeasure_lt_top_iff (hp : 0 < p) (hq : 0 < q) :
+    maskConst E M Probability.rademacherMeasure (.ofReal p) < ∞ ↔
+      maskConst E M Probability.rademacherMeasure (.ofReal q) < ∞ :=
+  maskConst_lt_top_iff_of_momentBounds
+    (momentBound_rademacherMeasure hp hq) (momentBound_rademacherMeasure hq hp)
+
+end Rademacher
+
+section Phase
+
+variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℂ E]
+  {M : Mask} {p q : ℝ}
+
+/-- Changing positive finite moments of either phase mask constant costs the squared
+product of the two complex Kahane multipliers, here taken through moment one. -/
+theorem maskConst_phaseLaw_le_kahaneConst_sq_mul (hp : 0 < p) (hq : 0 < q) :
+    maskConst E M (phaseLaw : Measure ℂ) (.ofReal q) ≤
+      (((4 * kahaneConst 1 q * kahaneConst p 1 : ℝ≥0) : ℝ≥0∞) *
+        (4 * kahaneConst 1 p * kahaneConst q 1 : ℝ≥0)) ^ 2 *
+          maskConst E M (phaseLaw : Measure ℂ) (.ofReal p) :=
+  maskConst_le_sq_mul_of_momentBounds isUnitLaw_phaseLaw.ae_norm_eq_one
+    (momentBound_of_isUnitLaw_or_isStandardGaussianLaw (.inl isUnitLaw_phaseLaw) hp le_rfl)
+    (momentBound_of_isUnitLaw_or_isStandardGaussianLaw (.inl isUnitLaw_phaseLaw) hq le_rfl)
+
+/-- Finiteness of the full or triangular phase mask constant is independent of the
+positive finite random moment. -/
+theorem maskConst_phaseLaw_lt_top_iff (hp : 0 < p) (hq : 0 < q) :
+    maskConst E M (phaseLaw : Measure ℂ) (.ofReal p) < ∞ ↔
+      maskConst E M (phaseLaw : Measure ℂ) (.ofReal q) < ∞ :=
+  maskConst_lt_top_iff_of_momentBounds
+    (momentBound_of_isUnitLaw_or_isStandardGaussianLaw (.inl isUnitLaw_phaseLaw) hp le_rfl)
+    (momentBound_of_isUnitLaw_or_isStandardGaussianLaw (.inl isUnitLaw_phaseLaw) hq le_rfl)
+
+end Phase
 
 end TauCeti.TypeCotype
