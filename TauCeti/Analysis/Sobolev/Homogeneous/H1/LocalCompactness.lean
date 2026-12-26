@@ -11,7 +11,8 @@ import TauCeti.Analysis.Normed.Operator.Compact.Complexification
 import TauCeti.Analysis.Convex.Uniform.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
 import TauCeti.Analysis.Normed.Operator.DunfordPettis.Basic
-import TauCeti.MeasureTheory.Function.LpSeminorm.LocalConvergence
+import TauCeti.MeasureTheory.Function.Lp.Subsequence
+import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 
 /-!
 # Local compactness in the complex homogeneous Sobolev space
@@ -21,8 +22,9 @@ bounded set. We complexify the local Rellich operator on the real homogeneous sp
 the fact that compact operators take weakly convergent sequences to norm convergent ones.
 
 For a bounded sequence, weak sequential compactness supplies a limit in `\dot H^1`. A diagonal
-extraction on balls gives almost everywhere convergence to the same Sobolev representative
-(`TauCeti.HomogeneousH1.exists_subseq_tendsto_localL2_ae`).
+extraction on a compact exhaustion gives almost everywhere convergence to the same
+Sobolev representative
+(`TauCeti.HomogeneousH1.exists_subseq_tendsto_toWeakSpace_and_eLpNorm_restrict_and_ae`).
 -/
 
 public section
@@ -67,13 +69,13 @@ theorem isCompactOperator_restrictL2 (hV : IsBounded (V : Set E)) :
       isFiniteMeasure_restrict.mpr hV.measure_lt_top.ne
     IsCompactOperator (restrictL2 hq hexp V) := by
   have h := D1p0.isCompactOperator_value_restrictW1pL (μ := volume) (Ω := ⊤)
-    hq hexp hV.isCompact_closure (by simp)
+    hq hexp le_top hV
   rw [restrictL2]
   exact h.complexifyL2.clm_comp _
 
 include hq in
 /-- Weak convergence in `\dot H^1` implies strong convergence in `L²` on every bounded set. -/
-theorem tendsto_eLpNorm_sub_of_tendsto_toWeakSpace {u : ℕ → HomogeneousH1 E}
+theorem tendsto_eLpNorm_restrict_sub_of_tendsto_toWeakSpace {u : ℕ → HomogeneousH1 E}
     {f : HomogeneousH1 E}
     (hu : Tendsto (fun n ↦ toWeakSpace ℂ _ (u n)) atTop (𝓝 (toWeakSpace ℂ _ f)))
     {s : Set E} (hs : IsBounded s) :
@@ -96,7 +98,8 @@ include hq in
 /-- **Local compactness in `\dot H^1`.** A bounded sequence admits a single subsequence converging
 weakly in `\dot H^1`, strongly in `L²` on every bounded set (in particular, every ball), and almost
 everywhere. All three limits represent the same element of `\dot H^1`. -/
-theorem exists_subseq_tendsto_localL2_ae {u : ℕ → HomogeneousH1 E}
+theorem exists_subseq_tendsto_toWeakSpace_and_eLpNorm_restrict_and_ae
+    {u : ℕ → HomogeneousH1 E}
     (hu : IsBounded (Set.range u)) :
     ∃ f : HomogeneousH1 E, ∃ φ : ℕ → ℕ, StrictMono φ ∧
       Tendsto (fun n ↦ toWeakSpace ℂ _ (u (φ n))) atTop (𝓝 (toWeakSpace ℂ _ f)) ∧
@@ -108,13 +111,16 @@ theorem exists_subseq_tendsto_localL2_ae {u : ℕ → HomogeneousH1 E}
   obtain ⟨f, φ, hφ, hw⟩ := tendsto_subseq_toWeakSpace_of_isBounded (𝕜 := ℂ)
     surjective_inclusionInDoubleDual_of_innerProductSpace hu
   have hlocal {s : Set E} (hs : IsBounded s) :=
-    tendsto_eLpNorm_sub_of_tendsto_toWeakSpace hq hexp hw hs
-  obtain ⟨ψ, hψ, hae⟩ := exists_subseq_tendsto_ae_of_tendsto_eLpNorm_restrict
-    (μ := volume) (s := fun n : ℕ ↦ Metric.ball (0 : E) n) (p := 2) (by norm_num)
-    (fun _ ↦ Metric.isOpen_ball.measurableSet.nullMeasurableSet)
-    (fun _ _ h ↦ Metric.ball_subset_ball (Nat.cast_le.mpr h))
-    (ae_of_all _ fun x ↦ Set.mem_iUnion.mp (by simp [Metric.iUnion_ball_nat]))
-    (fun _ ↦ hlocal Metric.isBounded_ball)
+    tendsto_eLpNorm_restrict_sub_of_tendsto_toWeakSpace hq hexp hw hs
+  obtain ⟨ψ, hψ, hae⟩ := exists_subseq_ae_tendsto_of_tendsto_setLIntegral_enorm_sub
+    (μ := volume) (u := fun n ↦ sobolevEmbeddingL hexp (u (φ n))) (v := sobolevEmbeddingL hexp f)
+    (fun _ ↦ Lp.aestronglyMeasurable _) (Lp.aestronglyMeasurable _) (fun K hK ↦ by
+      let _ : IsFiniteMeasure (volume.restrict K) :=
+        isFiniteMeasure_restrict.mpr hK.measure_lt_top.ne
+      refine (MeasureTheory.tendsto_eLpNorm_one_of_tendsto_eLpNorm one_le_two
+        (hlocal hK.isBounded)).congr fun n ↦ ?_
+      exact eLpNorm_one_eq_lintegral_eNorm
+        (((Lp.aestronglyMeasurable _).sub (Lp.aestronglyMeasurable _)).restrict))
   exact ⟨f, φ ∘ ψ, hφ.comp hψ, hw.comp hψ.tendsto_atTop,
     fun _ hs ↦ (hlocal hs).comp hψ.tendsto_atTop, hae⟩
 

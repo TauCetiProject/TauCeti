@@ -11,8 +11,9 @@ import TauCeti.Analysis.Normed.Lp.ProdLp
 /-!
 # Compactness of complexified operators
 
-With the `L²` product norm on the complexifications, a complexified operator acts on real
-and imaginary parts by the block sum of two copies of the original operator.
+The `L²` complexification of a compact real operator is compact
+(`IsCompactOperator.complexifyL2`). This transfers compactness results such as local Rellich
+compactness from real function spaces to their complex counterparts.
 -/
 
 public section
