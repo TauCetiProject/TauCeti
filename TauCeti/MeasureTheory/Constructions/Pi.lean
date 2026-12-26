@@ -290,11 +290,12 @@ theorem _root_.MeasureTheory.Measure.ae_pi_of_ae {ι : Type*} [Fintype ι] {α :
   exact hi
 
 /-- A finite product measure gives a point the product of the masses of its coordinates, for
-arbitrary factors: Mathlib's `MeasureTheory.Measure.pi_singleton` without σ-finiteness. Every box
-containing the point has at least this product as the product of the measures of its sides. -/
+arbitrary factors: Mathlib's `MeasureTheory.Measure.pi_singleton` without σ-finiteness. -/
 theorem pi_singleton {ι : Type*} [Fintype ι] {α : ι → Type*} [∀ i, MeasurableSpace (α i)]
     (μ : ∀ i, Measure (α i)) (f : ∀ i, α i) : Measure.pi μ {f} = ∏ i, μ i {f i} := by
   refine le_antisymm (by simpa [univ_pi_singleton] using Measure.pi_pi_le μ fun i ↦ {f i}) ?_
+  -- Every box containing the point has at least this product as the product of the measures of
+  -- its sides.
   have h : (∏ i, μ i {f i}) • OuterMeasure.dirac f ≤
       OuterMeasure.pi fun i ↦ (μ i).toOuterMeasure := by
     refine OuterMeasure.le_pi.2 fun s _ ↦ ?_
