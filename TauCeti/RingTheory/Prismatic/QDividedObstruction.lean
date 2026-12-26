@@ -40,12 +40,13 @@ private theorem AdicBasis.apply_mem_of_coord_mem (f : B →ₗ[A] A) {x : B}
   · exact L.mul_mem_left _ (hf i hi)
 
 include hI in
-/-- To detect a basis vector outside `J²`, it suffices to control the coefficients on
-`P` of elements of `J` and one structure constant for products outside `P`. -/
-theorem AdicBasis.notMem_sq_of_coord {J : Ideal B} {k : ι} (hn : L ≠ ⊤)
+/-- To detect a basis vector outside `J² + J'`, it suffices to control the coefficients on
+`P` of elements of `J`, one structure constant outside `P`, and the target coordinate on `J'`. -/
+theorem AdicBasis.notMem_sq_sup_of_coord {J J' : Ideal B} {k : ι} (hn : L ≠ ⊤)
     (hJ : ∀ x ∈ J, ∀ i, P i → c.coord i x ∈ L)
-    (hm : ∀ i j, ¬P i → ¬P j → c.coord k (c.b i * c.b j) ∈ L) :
-    c.b k ∉ J ^ 2 := by
+    (hm : ∀ i j, ¬P i → ¬P j → c.coord k (c.b i * c.b j) ∈ L)
+    (hJ' : ∀ x ∈ J', c.coord k x ∈ L) :
+    c.b k ∉ J ^ 2 ⊔ J' := by
   have h (z : B) (hz : z ∈ J ^ 2) : c.coord k z ∈ L := by
     rw [Submodule.pow_succ, Submodule.pow_one] at hz
     refine Submodule.mul_induction_on hz ?_ (fun x y hx hy ↦ by
@@ -60,7 +61,10 @@ theorem AdicBasis.notMem_sq_of_coord {J : Ideal B} {k : ι} (hn : L ≠ ⊤)
       (hJ x hx) fun i hi ↦ hm j i hj hi
   intro hk
   apply hn
-  exact (eq_top_iff_one _).mpr (by simpa using h _ hk)
+  obtain ⟨x, hx, y, hy, he⟩ := Submodule.mem_sup.mp hk
+  have hs := L.add_mem (h x hx) (hJ' y hy)
+  rw [← map_add, he, AdicBasis.coord_b_self] at hs
+  exact (eq_top_iff_one _).mpr hs
 
 namespace Prismatic.QDividedAlgebra
 
@@ -99,9 +103,11 @@ private theorem coord_mul_mem_jacobson {k i j : rootExponents p} (hk : weight k 
 
 include hdiv in
 /-- In the completed root algebra the normalized monomial of weight `p` lies outside
-the square of the first Nygaard step. No stability of the principal ideal is assumed. -/
-theorem generator_notMem_fil_one_sq_completed {k : rootExponents p} (hk : weight k = p) :
-    algebraMap R C (generator K q weight k) ∉ fil Ψ (span {D}) 1 ^ 2 := by
+the square of the first Nygaard step even modulo the next step. In particular its
+graded class cannot be a sum of products of positive-degree classes. -/
+theorem generator_notMem_fil_one_sq_sup_completed {k : rootExponents p} (hk : weight k = p) :
+    algebraMap R C (generator K q weight k) ∉
+      fil Ψ (span {D}) 1 ^ 2 ⊔ fil Ψ (span {D}) (p + 1) := by
   have := (algebraMap A K).domain_nontrivial
   have hI := IsAdicComplete.le_jacobson (span {(p : A), δ})
   have hδ : φ.symm δ ∈ Ring.jacobson A := by
@@ -110,14 +116,25 @@ theorem generator_notMem_fil_one_sq_completed {k : rootExponents p} (hk : weight
     rwa [← Ideal.jacobson_bot, Ideal.map_jacobson_of_bijective (f := φ.symm.toRingHom)
       φ.symm.bijective, Ideal.map_bot, Ideal.jacobson_bot] at h
   rw [← completedBasis_b hp hq hd]
-  refine (c₀).notMem_sq_of_coord (P := fun i ↦ weight i = 0) hI ?_ ?_
-    (fun i j ↦ coord_mul_mem_jacobson hp hq hd hk)
+  refine (c₀).notMem_sq_sup_of_coord (P := fun i ↦ weight i = 0) hI ?_ ?_
+    (fun i j ↦ coord_mul_mem_jacobson hp hq hd hk) ?_
   · rw [← Ideal.jacobson_bot, Ne, Ideal.jacobson_eq_top_iff]
     exact bot_ne_top
-  intro x hx i hi
+  · intro x hx i hi
+    obtain ⟨z, hz, -⟩ := (mem_fil_completed_iff hp hq hd hf hdiv).mp hx
+    rw [hz, hi, Nat.sub_zero, pow_one, ← map_qInteger]
+    exact Ideal.mul_mem_right _ _ hδ
+  intro x hx
   obtain ⟨z, hz, -⟩ := (mem_fil_completed_iff hp hq hd hf hdiv).mp hx
-  rw [hz, hi, Nat.sub_zero, pow_one, ← map_qInteger]
+  rw [hz, hk, Nat.add_sub_cancel_left, pow_one, ← map_qInteger]
   exact Ideal.mul_mem_right _ _ hδ
+
+include hdiv in
+/-- No monomial of weight `p` belongs to the square of the first step. -/
+theorem generator_notMem_fil_one_sq_completed {k : rootExponents p} (hk : weight k = p) :
+    algebraMap R C (generator K q weight k) ∉ fil Ψ (span {D}) 1 ^ 2 :=
+  fun h ↦ generator_notMem_fil_one_sq_sup_completed hp hq hd hf hdiv hk
+    (Submodule.mem_sup_left h)
 
 include hdiv in
 /-- The witness `Y^p / [p]_q!` separates the true Nygaard step from the ordinary
