@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.Chow.Cubical.Degeneracy
 public import TauCeti.AlgebraicTopology.CubicalModule.Normalized
-import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
 
 /-!
 # The cubical cycle complex
@@ -151,7 +150,7 @@ theorem coe_cubicalCycleModulePullback_f_apply (f : Y ⟶ X) [Flat f] [f.IsOver 
   (rfl)
 
 /-- Along an open immersion the pullback is the restriction of cubical cycles. -/
-theorem cubicalCycleModulePullback_f_apply_of_isOpenImmersion (f : Y ⟶ X) [IsOpenImmersion f]
+theorem cubicalCycleModulePullback_f_apply_eq_cubicalCyclesRestrict (f : Y ⟶ X) [IsOpenImmersion f]
     [f.IsOver (Spec (.of k))] (α : cubicalCycles X j n) :
     (cubicalCycleModulePullback k f 0 (j' := j) (by simp)).f n α =
       cubicalCyclesRestrict k f j n α :=
@@ -188,11 +187,7 @@ def cubicalCycleModuleMap (f : X ⟶ Y) [IsProper f] (j : ℤ) :
   haveI := LocallyOfFiniteType.isLocallyNoetherian (Y ↘ Spec (.of k))
   { f n := (cubicalCyclesMap f j n).toIntLinearMap
     face_comp_f i ε := LinearMap.ext fun α ↦ (cubicalCyclesMap_cubicalFace k f i ε α).symm
-    degen_comp_f i := LinearMap.ext fun α ↦ by
-      -- The degeneracies do not depend on the structure over `k`; use the one induced by `f`.
-      refine f.induced_over (Spec (.of k)) ?_
-      intro _ _ _
-      exact (cubicalCyclesMap_cubicalCyclesDegen k f i α).symm }
+    degen_comp_f i := LinearMap.ext fun α ↦ (cubicalCyclesMap_cubicalCyclesDegen k f i α).symm }
 
 /-- In each degree the pushforward is the pushforward of cubical cycles. -/
 @[simp]

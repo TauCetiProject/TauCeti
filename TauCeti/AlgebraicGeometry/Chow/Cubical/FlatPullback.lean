@@ -177,8 +177,8 @@ locally of finite type over a field `k`, with `f' : Y' ⟶ Z` the base change of
 relative dimension `e`, along a universally closed `g : Z ⟶ X` locally of finite type, and
 `g' : Y' ⟶ Y`, the cubical cycles `g'_* (f'^* α)` and `f^* (g_* α)` agree. The morphisms `g` and
 `g'` need not be over `k`, as the pushforward does not refer to `k`. Universal closedness of `g'`
-and the relative dimension of `f'` follow from the conditions on `g` and `f`; they are assumed because
-the two operations are defined for morphisms with these properties. -/
+and the relative dimension of `f'` follow from the conditions on `g` and `f`; they are assumed
+because the two operations are defined for morphisms with these properties. -/
 theorem cubicalCyclesMap_cubicalCyclesPullback_of_isPullback {Y' : Scheme.{u}}
     [Z.Over (Spec (.of k))] [Y'.Over (Spec (.of k))] [LocallyOfFiniteType (Z ↘ Spec (.of k))]
     [LocallyOfFiniteType (Y' ↘ Spec (.of k))] {g' : Y' ⟶ Y} {f' : Y' ⟶ Z} {f : Y ⟶ X} {g : Z ⟶ X}

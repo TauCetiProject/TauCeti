@@ -101,6 +101,23 @@ private noncomputable def restrictDivisor (f : Γ(X, ⊤)) (v : X) :
       ((vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subschemeι.appTop f) = 0 then 0
   else Scheme.principalCartierDivisor _ (Units.mk0 _ h)
 
+omit [IsLocallyNoetherian X] in
+/-- If the restriction of `f` to the closure of `v` vanishes, `restrictDivisor f v` is zero. -/
+private lemma restrictDivisor_of_eq_zero {f : Γ(X, ⊤)} {v : X}
+    (h : Scheme.germToFunctionField _ ⊤
+      ((vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subschemeι.appTop f) = 0) :
+    restrictDivisor f v = 0 := by
+  rw [restrictDivisor, dite_eq_left h]
+
+omit [IsLocallyNoetherian X] in
+/-- If the restriction of `f` to the closure of `v` does not vanish, `restrictDivisor f v` is its
+principal divisor. -/
+private lemma restrictDivisor_of_ne_zero {f : Γ(X, ⊤)} {v : X}
+    (h : Scheme.germToFunctionField _ ⊤
+      ((vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subschemeι.appTop f) ≠ 0) :
+    restrictDivisor f v = Scheme.principalCartierDivisor _ (Units.mk0 _ h) := by
+  rw [restrictDivisor, dite_eq_right h]
+
 /-- The coefficients of `restrictDivisor f v` are orders of vanishing, also when `f` vanishes on the
 closure of `v`, since `Scheme.ord 0 = 0`. -/
 private lemma toAlgebraicCycle_restrictDivisor (f : Γ(X, ⊤)) (v : X)
@@ -272,7 +289,8 @@ theorem principalIntersection_eq_zero {f : Γ(X, ⊤)} {α : AlgebraicCycle X �
   have hD (v : X) (hv : v ∈ α.support) :
       restrictDivisor f v = (0 : ∀ v : X, Scheme.CartierDivisor
         (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subscheme) v :=
-    dite_eq_left (germToFunctionField_vanishingIdeal_closure_singleton_eq_zero_iff.mpr (h v hv))
+    restrictDivisor_of_eq_zero
+      (germToFunctionField_vanishingIdeal_closure_singleton_eq_zero_iff.mpr (h v hv))
   rw [principalIntersection, cartierIntersection_congr hD, cartierIntersection_zero, zero_apply]
 
 /-- `(f g) · α = f · α + g · α` if neither `f` nor `g` vanishes at a point of `α`. -/
@@ -287,8 +305,8 @@ theorem principalIntersection_mul {f g : Γ(X, ⊤)} {α : AlgebraicCycle X ℤ}
     have hfg : v ∈ X.basicOpen (f * g) := by
       rw [Scheme.basicOpen_mul]
       exact ⟨hf v hv, hg v hv⟩
-    rw [Pi.add_apply, restrictDivisor, restrictDivisor, restrictDivisor, dite_eq_right (hne hfg),
-      dite_eq_right (hne (hf v hv)), dite_eq_right (hne (hg v hv)),
+    rw [Pi.add_apply, restrictDivisor_of_ne_zero (hne hfg),
+      restrictDivisor_of_ne_zero (hne (hf v hv)), restrictDivisor_of_ne_zero (hne (hg v hv)),
       ← Scheme.principalCartierDivisor_mul]
     congr 1
     exact Units.ext (by simp only [Units.val_mk0, Units.val_mul, map_mul])
@@ -371,15 +389,13 @@ private lemma restrictDivisor_appTop (f : Γ(X, ⊤)) :
     rfl
   rw [pullbackCartierFamily_apply]
   by_cases h : Scheme.germToFunctionField _ ⊤ (j.appTop f) = 0
-  · have hf : restrictDivisor f (p v) = 0 := dite_eq_left h
-    simp only [hf, Scheme.CartierDivisor.pullback_zero]
-    exact dite_eq_left (hg.trans (by rw [h, map_zero]))
-  · have hf : restrictDivisor f (p v) = Scheme.principalCartierDivisor _ (Units.mk0 _ h) :=
-      dite_eq_right h
-    simp only [hf, Scheme.CartierDivisor.pullback_principalCartierDivisor_of_isDominant]
+  · rw [restrictDivisor_of_eq_zero h, Scheme.CartierDivisor.pullback_zero]
+    exact restrictDivisor_of_eq_zero (hg.trans (by rw [h, map_zero]))
+  · rw [restrictDivisor_of_ne_zero h,
+      Scheme.CartierDivisor.pullback_principalCartierDivisor_of_isDominant]
     have h' : Scheme.germToFunctionField _ ⊤ (i.appTop (p.appTop f)) ≠ 0 := by
       rwa [hg, ne_eq, map_eq_zero_iff _ (RingHom.injective _)]
-    exact (dite_eq_right h').trans (congrArg _ (Units.ext hg))
+    exact (restrictDivisor_of_ne_zero h').trans (congrArg _ (Units.ext hg))
 
 /-- **Projection formula for a proper morphism.** Let `p : Y ⟶ X` be a proper morphism to a scheme
 locally of finite type over a field `κ`, and `f` a function on `X`. Then

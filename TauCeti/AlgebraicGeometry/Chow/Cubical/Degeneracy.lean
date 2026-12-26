@@ -10,6 +10,7 @@ import TauCeti.AlgebraicGeometry.AlgebraicCycle.BaseChange
 import TauCeti.AlgebraicGeometry.AlgebraicCycle.PreimmersionBaseChange
 import TauCeti.AlgebraicGeometry.Fibers.Basic
 import TauCeti.AlgebraicGeometry.Fibers.Dimension.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
 import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.PureRelativeDimension
 import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.Smooth
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
@@ -334,10 +335,12 @@ theorem cubicalCyclesPullback_cubicalCyclesDegen (f : Y ⟶ X) [f.IsOver (Spec (
     coe_cubicalCyclesPullback]
   exact AlgebraicCycle.pullback_pullback_of_isPullback (isPullback_map_cubeForget i f) _
 
-/-- The degeneracies commute with pushforward of cubical cycles along universally closed
-morphisms. -/
+include k in
+omit [Y.Over (Spec (.of k))] [LocallyOfFiniteType (Y ↘ Spec (.of k))] in
+/-- The degeneracies commute with pushforward of cubical cycles along universally closed morphisms
+locally of finite type to a scheme locally of finite type over a field `k`. -/
 theorem cubicalCyclesMap_cubicalCyclesDegen (f : Y ⟶ X) [UniversallyClosed f]
-    [f.IsOver (Spec (.of k))] (i : Fin (n + 1)) (α : cubicalCycles Y j n) :
+    [LocallyOfFiniteType f] (i : Fin (n + 1)) (α : cubicalCycles Y j n) :
     cubicalCyclesMap f j (n + 1) (cubicalCyclesDegen j i α) =
       cubicalCyclesDegen j i (cubicalCyclesMap f j n α) := by
   have hN (S : Scheme.{u}) [IsLocallyNoetherian S] (m : ℕ) :
@@ -348,6 +351,8 @@ theorem cubicalCyclesMap_cubicalCyclesDegen (f : Y ⟶ X) [UniversallyClosed f]
     inferInstanceAs (LocallyOfFiniteType ((𝔸(ULift.{u} (Fin m); S) ↘ S) ≫ S ↘ Spec (.of k)))
   apply Subtype.ext
   rw [coe_cubicalCyclesMap, coe_cubicalCyclesDegen, coe_cubicalCyclesDegen, coe_cubicalCyclesMap]
+  refine f.induced_over (Spec (.of k)) ?_
+  intro _ _ _
   exact AlgebraicCycle.map_height_pullback_of_isPullback k (isPullback_map_cubeForget i f) 1 _
 
 /-- **Faces of degenerate cycles in the other coordinates.** A face in a coordinate other than the
