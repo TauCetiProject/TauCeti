@@ -44,15 +44,17 @@ noncomputable def timeCutoff (a : ℝ) (e : X × ℝ → X × ℝ → EReal) (p 
     timeCutoff a e p q = ⊥ := by
   simp [timeCutoff, h.not_ge, hne]
 
+/-- The cutoff can only decrease the cost of a step. -/
+theorem timeCutoff_le (a : ℝ) (e : X × ℝ → X × ℝ → EReal) (p q : X × ℝ) :
+    timeCutoff a e p q ≤ e p q := by
+  unfold timeCutoff
+  split <;> simp
+
 /-- Cutting off early steps preserves negative directed metrics. -/
 theorem IsNegativeDirectedMetric.timeCutoff (he : IsNegativeDirectedMetric e) (a : ℝ) :
     IsNegativeDirectedMetric (TauCeti.timeCutoff a e) where
   self p := by rw [timeCutoff_self, he.self]
-  ne_top p q := by
-    unfold TauCeti.timeCutoff
-    split
-    · exact he.ne_top p q
-    · exact bot_ne_top
+  ne_top p q := ne_top_of_le_ne_top (he.ne_top p q) (timeCutoff_le a e p q)
   triangle p q r := by
     by_cases hpq : p = q
     · subst q
@@ -60,12 +62,9 @@ theorem IsNegativeDirectedMetric.timeCutoff (he : IsNegativeDirectedMetric e) (a
     rcases lt_or_ge p.2 a with hp | hp
     · simp [timeCutoff_of_lt hp hpq]
     rw [timeCutoff_of_le hp, timeCutoff_of_le hp]
-    refine le_trans (add_le_add le_rfl ?_) (he.triangle p q r)
-    unfold TauCeti.timeCutoff
-    split <;> simp
+    exact (add_le_add le_rfl (timeCutoff_le a e q r)).trans (he.triangle p q r)
 
-/-- Every path on a forward interval starting before the cutoff is a geodesic.
-Its length and its endpoint cost both equal negative infinity. -/
+/-- Every path on a forward interval starting before the cutoff is a geodesic. -/
 theorem isDirectedGeodesic_timeCutoff_of_lt (γ : ℝ → X) {a s t : ℝ}
     (hs : s < a) (hst : s < t) : IsDirectedGeodesic (timeCutoff a e) γ s t := by
   rw [isDirectedGeodesic_iff]
