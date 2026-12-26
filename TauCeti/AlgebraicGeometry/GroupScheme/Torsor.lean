@@ -14,6 +14,8 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Flat.Descent
 public import TauCeti.CategoryTheory.Monoidal.Mod.Faithful
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.GrpObj
 public import TauCeti.CategoryTheory.Sites.Over.Basic
+import TauCeti.AlgebraicGeometry.Descent.QuasiCompact
+import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.PureRelativeDimension
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 
@@ -55,7 +57,8 @@ and no flatness of `G` is needed.
 * `CategoryTheory.MorphismProperty.of_isTorsor`: a property of the structure morphism of `G`
   which is stable under base change and descends along fppf coverings passes to every `G`-torsor;
   in particular `flat_of_isTorsor`, `surjective_of_isTorsor`,
-  `locallyOfFinitePresentation_of_isTorsor`, `isProper_of_isTorsor`, `smooth_of_isTorsor` and
+  `locallyOfFinitePresentation_of_isTorsor`, `quasiCompact_of_isTorsor`,
+  `quasiSeparated_of_isTorsor`, `isProper_of_isTorsor`, `smooth_of_isTorsor` and
   `smoothOfRelativeDimension_of_isTorsor`.
 * `TauCeti.GroupScheme.isTorsor_iff`: for `G` flat and locally of finite presentation, the
   torsors are the flat, surjective pseudo-torsors locally of finite presentation over `S`.
@@ -223,6 +226,21 @@ theorem locallyOfFinitePresentation_of_isTorsor
   have := MorphismProperty.descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresentation
     @LocallyOfFinitePresentation.{u}
   exact MorphismProperty.of_isTorsor @LocallyOfFinitePresentation ‹_› h
+
+/-- A torsor under a group scheme quasi-compact over the base is quasi-compact over the base. -/
+theorem quasiCompact_of_isTorsor [QuasiCompact G.X.hom]
+    (h : (Scheme.fppfTopology.over S).IsTorsor G X) : QuasiCompact X.hom := by
+  have := MorphismProperty.descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresentation
+    @QuasiCompact.{u}
+  exact MorphismProperty.of_isTorsor @QuasiCompact ‹_› h
+
+/-- A torsor under a group scheme quasi-separated over the base is quasi-separated over the
+base. -/
+theorem quasiSeparated_of_isTorsor [QuasiSeparated G.X.hom]
+    (h : (Scheme.fppfTopology.over S).IsTorsor G X) : QuasiSeparated X.hom := by
+  have := MorphismProperty.descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresentation
+    @QuasiSeparated.{u}
+  exact MorphismProperty.of_isTorsor @QuasiSeparated ‹_› h
 
 /-- A torsor under a proper group scheme is proper over the base. -/
 theorem isProper_of_isTorsor [IsProper G.X.hom] (h : (Scheme.fppfTopology.over S).IsTorsor G X) :

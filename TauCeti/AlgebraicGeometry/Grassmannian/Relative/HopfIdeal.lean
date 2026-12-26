@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Grassmannian.HopfIdeal
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.IdealLocus
+public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.IdealLocus.BaseChange
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Properties
 public import TauCeti.AlgebraicGeometry.Modules.Tilde.Pullback.Sections
 public import TauCeti.Algebra.Bialgebra.BaseChange
@@ -46,6 +47,20 @@ relative Grassmannian, which is proper
 If `E` is of finite presentation, the Hopf-ideal locus is of finite presentation over `X`
 (`AlgebraicGeometry.Scheme.Modules.locallyOfFinitePresentation_subschemeι_grassmannianHopfIdealLocus_toBase`).
 
+The Hopf-ideal locus commutes with arbitrary base change `f : Y ⟶ X`, provided the Hopf algebra
+structures on the sections of `E` and of `f^* E` are compatible: for affine opens `V ≤ f⁻¹ U`, the
+pullback of sections `Γ(E, U) → Γ(f^* E, V)`, read through the identifications with `H U` and
+`H' V`, extends to an isomorphism of bialgebras `ψ h : Γ(Y, V) ⊗[Γ(X, U)] H U ≃ H' V`. Then the
+Hopf-ideal locus of `G(k, f^* E)` is the inverse image of that of `G(k, E)` along the base change
+comparison `G(k, f^* E) ⟶ G(k, E)`, hence its fibre product with `Y` over `X`. This is the base
+change theorem for closed loci of the relative Grassmannian
+(`AlgebraicGeometry.Scheme.Hom.comap_pullbackGrassmannianHom_grassmannianIdealLocus`), applied
+with `IsBaseChange.hopfIdealLocus_grassmannianCongr_grassmannianEquiv` for `ψ h`. The motivating
+example is the base change `G ×_X Y` of an affine group scheme `π : G ⟶ X`, whose function algebra
+is `f^* π_* 𝒪_G` because direct image along an affine morphism commutes with base change
+(`CategoryTheory.IsPullback.pullbackPushforwardUnitIso`); the isomorphisms `ψ h` for that example
+are not constructed in this file.
+
 ## Main definitions
 
 * `AlgebraicGeometry.Scheme.Modules.grassmannianHopfIdealLocus E k H e φ hφ`: the closed
@@ -64,6 +79,10 @@ If `E` is of finite presentation, the Hopf-ideal locus is of finite presentation
   **the universal property on points**; the morphism from `Spec A` classifying a point `N` over
   an affine open `U` factors through the closed subscheme exactly when the image of `N` in
   `A ⊗[Γ(X, U)] H U` underlies a two-sided Hopf ideal.
+* `AlgebraicGeometry.Scheme.Hom.comap_pullbackGrassmannianHom_grassmannianHopfIdealLocus` and
+  `AlgebraicGeometry.Scheme.Hom.isPullback_pullbackGrassmannianHom_grassmannianHopfIdealLocus`:
+  **base change of the Hopf-ideal locus** along `f : Y ⟶ X`, for compatible Hopf algebra
+  structures on the sections of `E` and of `f^* E`.
 * `AlgebraicGeometry.Scheme.Hom.baseChangeTowerBialgEquiv_one_tmul_pullbackTildeSectionsEquiv_symm`:
   the sections `Γ(X, U) ⊗[R] H` of `f^* H~` are compatible with restriction;
   `AlgebraicGeometry.Scheme.Hom.pullbackTildeGrassmannianHopfIdealLocus_le_ker_toSchemeHom_comp_iff`
@@ -73,8 +92,8 @@ If `E` is of finite presentation, the Hopf-ideal locus is of finite presentation
 
 * N. M. Katz and B. Mazur, *Arithmetic Moduli of Elliptic Curves*, §1.1 and §6.5, for finite
   locally free subgroup schemes and their parameter scheme.
-* A. Grothendieck, J. Dieudonné, *Éléments de géométrie algébrique I* (Springer, 1971), 9.7, for
-  closed conditions on the Grassmannian.
+* A. Grothendieck, J. Dieudonné, *Éléments de géométrie algébrique I* (Springer, 1971), 9.7 and
+  (9.9.4.1), for closed conditions on the Grassmannian and its base change.
 -/
 
 public section
@@ -129,20 +148,9 @@ private theorem hopfPointIdeal_restrict {U V : X.affineOpens} (h : V.val ≤ U.v
   let := restrictionModule E h
   have := isScalarTower_restriction E h
   intro A _ _ _ _ N
-  -- `H V` is a `Γ(X, U)`-module through restriction of functions, and `f = φ h (1 ⊗ₜ -)` exhibits
-  -- it as the base change of `H U`
-  let _ : Module Γ(X, U.val) (H V) := Module.compHom _ (algebraMap Γ(X, U.val) Γ(X, V.val))
-  have _ : IsScalarTower Γ(X, U.val) Γ(X, V.val) (H V) := .of_algebraMap_smul fun _ _ ↦ rfl
-  let f : H U →ₗ[Γ(X, U.val)] H V :=
-    ((φ h).toLinearMap.restrictScalars Γ(X, U.val)) ∘ₗ TensorProduct.mk _ _ _ 1
-  have hf : IsBaseChange Γ(X, V.val) f := IsBaseChange.of_equiv (φ h).toLinearEquiv fun _ ↦ rfl
-  have hbc := E.isBaseChange_sectionsRestrictionLinearMap U.property V.property h fun _ ↦ rfl
-  -- reading a point through `e V` and then cancelling the base change of `H U` is cancelling the
-  -- base change of `Γ(E, U)` and then reading it through `e U`
-  have hpt : ((e U).baseChange Γ(X, U.val) A _ _).grassmannianCongr (hbc.grassmannianEquiv A N) =
-      hf.grassmannianEquiv A (((e V).baseChange Γ(X, V.val) A _ _).grassmannianCongr N) :=
-    hbc.grassmannianCongr_grassmannianEquiv hf (e U) (e V) (fun s ↦ by simp [f, hφ]) N
-  rw [hopfPointIdeal, hpt, hf.hopfIdealLocus_grassmannianEquiv (φ h) fun _ ↦ rfl, hopfPointIdeal]
+  exact (E.isBaseChange_sectionsRestrictionLinearMap U.property V.property h
+    fun _ ↦ rfl).hopfIdealLocus_grassmannianCongr_grassmannianEquiv (e U) (e V) (φ h)
+    (fun s ↦ by simpa using hφ h s) N
 
 /-- The **closed subscheme of Hopf ideals in the relative Grassmannian** `G(k, E)` of a
 quasi-coherent sheaf `E` whose sections over the affine opens `U` are identified with Hopf
@@ -235,6 +243,101 @@ instance locallyOfFinitePresentation_subschemeι_grassmannianHopfIdealLocus_toBa
   exact hopfIdealLocus_fg (((e U).baseChange Γ(X, U.val) A _ _).grassmannianCongr N)
 
 end AlgebraicGeometry.Scheme.Modules
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+open Modules
+
+/-! ### Arbitrary base change -/
+
+section BaseChange
+
+variable {X Y : Scheme.{u}} (f : Y ⟶ X) (E : X.Modules) [E.IsQuasicoherent] (k : ℕ)
+  (H : X.affineOpens → Type u) [∀ U, Ring (H U)] [∀ U, HopfAlgebra Γ(X, U.val) (H U)]
+  (e : ∀ U : X.affineOpens, Γ(E, U.val) ≃ₗ[Γ(X, U.val)] H U)
+  (φ : ∀ {U V : X.affineOpens} (h : V.val ≤ U.val),
+    letI := restrictionAlgebra h
+    Γ(X, V.val) ⊗[Γ(X, U.val)] H U ≃ₐc[Γ(X, V.val)] H V)
+  (hφ : ∀ {U V : X.affineOpens} (h : V.val ≤ U.val) (s : Γ(E, U.val)),
+    letI := restrictionAlgebra h
+    φ h (1 ⊗ₜ e U s) = e V (E.presheaf.map (homOfLE h).op s))
+  (H' : Y.affineOpens → Type u) [∀ V, Ring (H' V)] [∀ V, HopfAlgebra Γ(Y, V.val) (H' V)]
+  (e' : ∀ V : Y.affineOpens, Γ((Modules.pullback f).obj E, V.val) ≃ₗ[Γ(Y, V.val)] H' V)
+  (φ' : ∀ {V W : Y.affineOpens} (h : W.val ≤ V.val),
+    letI := restrictionAlgebra h
+    Γ(Y, W.val) ⊗[Γ(Y, V.val)] H' V ≃ₐc[Γ(Y, W.val)] H' W)
+  (hφ' : ∀ {V W : Y.affineOpens} (h : W.val ≤ V.val) (s : Γ((Modules.pullback f).obj E, V.val)),
+    letI := restrictionAlgebra h
+    φ' h (1 ⊗ₜ e' V s) = e' W (((Modules.pullback f).obj E).presheaf.map (homOfLE h).op s))
+  (ψ : ∀ {U : X.affineOpens} {V : Y.affineOpens} (h : V.val ≤ f ⁻¹ᵁ U.val),
+    letI := (f.appLE U.val V.val h).hom.toAlgebra
+    Γ(Y, V.val) ⊗[Γ(X, U.val)] H U ≃ₐc[Γ(Y, V.val)] H' V)
+  (hψ : ∀ {U : X.affineOpens} {V : Y.affineOpens} (h : V.val ≤ f ⁻¹ᵁ U.val) (s : Γ(E, U.val)),
+    letI := (f.appLE U.val V.val h).hom.toAlgebra
+    ψ h (1 ⊗ₜ e U s) = e' V (f.pullbackSectionsLE E U.val V.val h s))
+
+include hψ in
+/-- The closed conditions of Hopf ideals over affine opens `V ≤ f⁻¹ U` are compatible: the
+pullback of sections `Γ(E, U) → Γ(f^* E, V)`, read through `e U` and `e' V`, extends to the
+bialgebra isomorphism `ψ h`, so it preserves the locus of Hopf ideals. -/
+private theorem hopfPointIdeal_pullback {U : X.affineOpens} {V : Y.affineOpens}
+    (h : V.val ≤ f ⁻¹ᵁ U.val) :
+    letI := (f.appLE U.val V.val h).hom.toAlgebra
+    letI := Module.compHom Γ((Modules.pullback f).obj E, V.val) (f.appLE U.val V.val h).hom
+    haveI := IsScalarTower.of_compHom Γ(X, U.val) Γ(Y, V.val) Γ((Modules.pullback f).obj E, V.val)
+    ∀ {A : Type u} [CommRing A] [Algebra Γ(Y, V.val) A] [Algebra Γ(X, U.val) A]
+      [IsScalarTower Γ(X, U.val) Γ(Y, V.val) A]
+      (N : G(k, A ⊗[Γ(Y, V.val)] Γ((Modules.pullback f).obj E, V.val); A)),
+      hopfPointIdeal E k H e U ((f.isBaseChange_pullbackSectionsLE_appLE E U.property V.property
+        h).grassmannianEquiv A N) = hopfPointIdeal _ k H' e' V N := by
+  let := (f.appLE U.val V.val h).hom.toAlgebra
+  let := Module.compHom Γ((Modules.pullback f).obj E, V.val) (f.appLE U.val V.val h).hom
+  have := IsScalarTower.of_compHom Γ(X, U.val) Γ(Y, V.val) Γ((Modules.pullback f).obj E, V.val)
+  intro A _ _ _ _ N
+  exact (f.isBaseChange_pullbackSectionsLE_appLE E U.property V.property
+    h).hopfIdealLocus_grassmannianCongr_grassmannianEquiv (e U) (e' V) (ψ h)
+    (fun s ↦ by simpa [LinearMap.coe_toLinearMapOfCompHom] using hψ h s) N
+
+include hψ in
+/-- **The inverse image of the Hopf-ideal locus along base change.** If the Hopf algebra
+structures on the sections of `E` and of `f^* E` are compatible, in that for affine opens
+`V ≤ f⁻¹ U` the pullback of sections extends to a bialgebra isomorphism
+`ψ h : Γ(Y, V) ⊗[Γ(X, U)] H U ≃ H' V`, then the inverse image along `G(k, f^* E) ⟶ G(k, E)` of the
+closed subscheme of Hopf ideals of `G(k, E)` is the closed subscheme of Hopf ideals of
+`G(k, f^* E)`. -/
+theorem comap_pullbackGrassmannianHom_grassmannianHopfIdealLocus :
+    (grassmannianHopfIdealLocus E k H e φ hφ).comap (f.pullbackGrassmannianHom E k) =
+      grassmannianHopfIdealLocus ((Modules.pullback f).obj E) k H' e' φ' hφ' :=
+  f.comap_pullbackGrassmannianHom_grassmannianIdealLocus E _
+    (fun U _ _ _ _ _ _ g N ↦ hopfPointIdeal_map E k H e U g N)
+    (fun h ↦ hopfPointIdeal_restrict E k H e φ hφ h) _
+    (fun V _ _ _ _ _ _ g N ↦ hopfPointIdeal_map _ k H' e' V g N)
+    (fun h ↦ hopfPointIdeal_restrict _ k H' e' φ' hφ' h)
+    (fun h ↦ hopfPointIdeal_pullback f E k H e H' e' ψ hψ h)
+
+include hψ in
+/-- **Base change of the relative Hopf-ideal locus.** Under the compatibility of
+`AlgebraicGeometry.Scheme.Hom.comap_pullbackGrassmannianHom_grassmannianHopfIdealLocus`, the closed
+subscheme of Hopf ideals of `G(k, f^* E)`, as a scheme over `Y`, is the base change along `f` of
+the closed subscheme of Hopf ideals of `G(k, E)`, as a scheme over `X`. -/
+theorem isPullback_pullbackGrassmannianHom_grassmannianHopfIdealLocus :
+    IsPullback
+      (subschemeMap (grassmannianHopfIdealLocus ((Modules.pullback f).obj E) k H' e' φ' hφ')
+        (grassmannianHopfIdealLocus E k H e φ hφ) (f.pullbackGrassmannianHom E k)
+        (le_map_iff_comap_le.2
+          (f.comap_pullbackGrassmannianHom_grassmannianHopfIdealLocus E k H e φ hφ H' e' φ' hφ'
+            ψ hψ).le))
+      ((grassmannianHopfIdealLocus ((Modules.pullback f).obj E) k H' e' φ' hφ').subschemeι ≫
+        grassmannianToBase ((Modules.pullback f).obj E) k)
+      ((grassmannianHopfIdealLocus E k H e φ hφ).subschemeι ≫ grassmannianToBase E k) f :=
+  isPullback_subschemeMap_of_eq
+    (f.comap_pullbackGrassmannianHom_grassmannianHopfIdealLocus E k H e φ hφ H' e' φ' hφ' ψ
+      hψ).symm
+    (f.isPullback_pullbackGrassmannianHom E k).flip
+
+end BaseChange
+
+end AlgebraicGeometry.Scheme.Hom
 
 namespace AlgebraicGeometry.Scheme.Hom
 
