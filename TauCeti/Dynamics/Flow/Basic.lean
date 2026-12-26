@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Archimedean.Basic
 public import Mathlib.Dynamics.Flow
 public import Mathlib.Topology.Homotopy.Basic
 public import Mathlib.Topology.UniformSpace.UniformConvergence
+import Mathlib.Dynamics.FixedPoints.Basic
 import Mathlib.Topology.Compactness.Compact
 import Mathlib.Topology.Maps.Proper.Basic
 import Mathlib.Topology.UniformSpace.CompactConvergence
@@ -46,6 +48,16 @@ This file supplements Mathlib's `IsInvariant` predicate and `Flow` API from
   nonempty open set.
 * `Flow.continuousVAdd`: the action `ϕ.toAddAction` of a flow is jointly continuous.
 * `Flow.map_nsmul`: the time-`(k • t)` map is the `k`-th iterate of the time-`t` map.
+* `Flow.nsmul_apply_eq_self`: a point fixed at time `L` is fixed at every multiple of `L`.
+* `Flow.orbit_eq_of_apply_eq_self`: if a point returns to itself at a positive time of an
+  Archimedean ordered time monoid, every point of its orbit has the same orbit. For a semiflow the
+  orbit is the forward orbit.
+* `Flow.exists_mem_Ico_apply_eq_of_apply_eq_self`: if a point returns to itself at a time `L > 0`,
+  every time can be reduced to one in `[0, L)` without changing the point of the orbit.
+* `Flow.exists_mem_Ico_apply_eq_of_apply_eq_self_of_lt`: if a point returns to itself at two times
+  `a < b`, every time can be reduced to one in `[a, b)` in the same sense.
+* `Flow.apply_eq_self_of_forall_le`: a point fixed at all small nonnegative times is fixed at every
+  time.
 * `Flow.coe_toHomeomorph`, `Flow.coe_toHomeomorph_symm`: the homeomorphism `ϕ.toHomeomorph t` is
   the time-`t` map, with inverse the time-`(-t)` map.
 * `Flow.timeChange`: the time change `t ↦ ϕ (c * t)` of a flow by a factor `c`.
@@ -228,6 +240,84 @@ theorem map_nsmul [AddMonoid τ] (ϕ : Flow τ α) (k : ℕ) (t : τ) : ϕ (k �
   | succ k ih =>
     funext x
     rw [succ_nsmul', ϕ.map_add, ih, Function.iterate_succ_apply']
+
+/-- A point fixed at time `L` is fixed at every multiple of `L`. -/
+theorem nsmul_apply_eq_self [AddMonoid τ] {ϕ : Flow τ α} {x : α} {L : τ} (hx : ϕ L x = x) (n : ℕ) :
+    ϕ (n • L) x = x := by
+  rw [map_nsmul]
+  exact Function.IsFixedPt.iterate hx n
+
+/-- If `ϕ L x = x` for a positive time `L`, every point of the orbit of `x` has the same orbit as
+`x`. The times form an Archimedean ordered monoid; for a semiflow, whose times are the nonnegative
+reals, the orbit is the forward orbit. -/
+theorem orbit_eq_of_apply_eq_self [AddCommMonoid τ] [PartialOrder τ] [Archimedean τ]
+    [ExistsAddOfLE τ] {ϕ : Flow τ α} {x y : α} {L : τ} (hL : 0 < L) (hx : ϕ L x = x)
+    (hy : y ∈ orbit ϕ x) : orbit ϕ y = orbit ϕ x := by
+  obtain ⟨s, rfl⟩ := ϕ.mem_orbit_iff.1 hy
+  -- A multiple of `L` exceeds `s`, so `x` is on the orbit of `ϕ s x`.
+  obtain ⟨n, hn⟩ := Archimedean.arch s hL
+  obtain ⟨r, hr⟩ := exists_add_of_le hn
+  have hrx : ϕ r (ϕ s x) = x := by
+    rw [← map_add, add_comm, ← hr, nsmul_apply_eq_self hx]
+  refine Set.Subset.antisymm ?_ ?_ <;> rintro z hz <;> obtain ⟨t, rfl⟩ := ϕ.mem_orbit_iff.1 hz
+  · exact ϕ.mem_orbit_iff.2 ⟨t + s, map_add _ _ _ _⟩
+  · exact ϕ.mem_orbit_iff.2 ⟨t + r, by rw [map_add, hrx]⟩
+
+section LinearOrder
+
+variable [AddCommMonoid τ] [LinearOrder τ] [IsOrderedAddMonoid τ] [Archimedean τ] [ExistsAddOfLE τ]
+  {ϕ : Flow τ α} {x : α}
+
+/-- If `ϕ L x = x` for a positive time `L`, every point of the orbit of `x` is `ϕ r x` for some
+time `r ∈ [0, L)`. -/
+theorem exists_mem_Ico_apply_eq_of_apply_eq_self {L : τ} (hL : 0 < L) (hx : ϕ L x = x) (t : τ) :
+    ∃ r ∈ Set.Ico 0 L, ϕ t x = ϕ r x := by
+  wlog ht : 0 ≤ t generalizing t
+  · -- Adding a multiple of `L` makes a negative time nonnegative.
+    obtain ⟨s, hs⟩ := exists_add_of_le (le_of_not_ge ht)
+    obtain ⟨n, hn⟩ := Archimedean.arch s hL
+    obtain ⟨r, hr, h⟩ := this (t + n • L) (hs.trans_le (by gcongr))
+    exact ⟨r, hr, by rwa [map_add, nsmul_apply_eq_self hx] at h⟩
+  -- Let `n` be the least number with `t ≤ n • L`.
+  classical
+  have hex := Archimedean.arch t hL
+  obtain ⟨n, hn, hmin⟩ : ∃ n : ℕ, t ≤ n • L ∧ ∀ m < n, ¬ t ≤ m • L :=
+    ⟨Nat.find hex, Nat.find_spec hex, fun _ ↦ Nat.find_min hex⟩
+  -- If `t` is this multiple of `L`, then `ϕ t x = x`; otherwise subtract `(n - 1) • L`.
+  rcases hn.eq_or_lt with rfl | hlt
+  · exact ⟨0, ⟨le_rfl, hL⟩, by rw [nsmul_apply_eq_self hx, map_zero_apply]⟩
+  cases n with
+  | zero => exact absurd ht (by simpa using hlt)
+  | succ m =>
+    have hm : m • L < t := not_le.1 (hmin m m.lt_succ_self)
+    obtain ⟨r, rfl⟩ := exists_add_of_le hm.le
+    refine ⟨r, ⟨le_of_not_gt fun hr ↦ ?_, lt_of_not_ge fun hr ↦ ?_⟩, ?_⟩
+    · exact hm.not_ge (add_le_of_nonpos_right hr.le)
+    · exact hlt.not_ge (by rw [succ_nsmul]; gcongr)
+    · rw [add_comm, map_add, nsmul_apply_eq_self hx]
+
+/-- If `ϕ a x = x` and `ϕ b x = x` for two times `a < b`, every point of the orbit of `x` is
+`ϕ r x` for some time `r ∈ [a, b)`. -/
+theorem exists_mem_Ico_apply_eq_of_apply_eq_self_of_lt {a b : τ} (hab : a < b) (ha : ϕ a x = x)
+    (hb : ϕ b x = x) (t : τ) : ∃ r ∈ Set.Ico a b, ϕ t x = ϕ r x := by
+  obtain ⟨L, rfl⟩ := exists_add_of_le hab.le
+  have hL : ϕ L x = x := by rwa [add_comm, map_add, ha] at hb
+  obtain ⟨r, hr, htr⟩ := exists_mem_Ico_apply_eq_of_apply_eq_self (pos_of_lt_add_right hab) hL t
+  have har : ϕ (a + r) x = ϕ r x := by rw [add_comm, map_add, ha]
+  have hle : a + r ≤ a + L := by gcongr; exact hr.2.le
+  -- Addition need not be strictly monotone: if `a + r = a + L`, the time `a` takes its place.
+  rcases hle.eq_or_lt with h | h
+  · exact ⟨a, ⟨le_rfl, hab⟩, by rw [htr, ← har, h, hb, ha]⟩
+  · exact ⟨a + r, ⟨le_add_of_nonneg_right hr.1, h⟩, htr.trans har.symm⟩
+
+/-- A point fixed by a flow at all times in an interval `[0, δ]` with `δ > 0` is fixed at every
+time. -/
+theorem apply_eq_self_of_forall_le {δ : τ} (hδ : 0 < δ) (h : ∀ r, 0 ≤ r → r ≤ δ → ϕ r x = x)
+    (t : τ) : ϕ t x = x := by
+  obtain ⟨r, hr, ht⟩ := exists_mem_Ico_apply_eq_of_apply_eq_self hδ (h δ hδ.le le_rfl) t
+  rw [ht, h r hr.1 hr.2.le]
+
+end LinearOrder
 
 /-- The homeomorphism `ϕ.toHomeomorph t` is the time-`t` map. -/
 @[simp]
