@@ -54,6 +54,8 @@ The global smooth statement, every adapted pseudo-gradient is a negative gradien
   `(g b).withGradient (α b) (v b)`.
 * `Bundle.ContMDiffRiemannianMetric.withGradientOn_inner_of_notMem`: outside `K` it is `g`.
 * `Bundle.ContMDiffRiemannianMetric.withGradientOn_inner_apply_left_self`: `g' (v, ·) = α` over `U`.
+* `Bundle.ContMDiffRiemannianMetric.contMDiff_withGradientOn_family`: if `v` depends `C^n` on a
+  parameter, so does the metric.
 * `Bundle.ContMDiffRiemannianMetric.exists_inner_apply_eq_neg_mvfderiv_and_inner_eq_of_notMem`: a
   vector field along which `f` decreases on `U`, and which is the negative gradient of `f` outside
   `K`, is the negative gradient of `f` on `U` for a `C^n` metric equal to `g` outside `K`.
@@ -163,6 +165,40 @@ theorem withGradientOn_inner_apply_left_self {b : B} (hb : b ∈ U) (w : V b) :
     (g.withGradientOn α v hU hK hKU hα hv hαv hgv).inner b (v b) w = α b w := by
   rw [withGradientOn_inner_of_mem hb,
     ContinuousLinearMap.withGradient_apply_left_self (hαv b hb).ne']
+
+/-- **Metrics with a varying prescribed gradient form a jointly `C^n` family.** Let the sections
+`v p` depend on a parameter `p` so that `(p, b) ↦ v p b` is `C^n` on `P × U`, and let the closed set
+`K` be the same for all of them. Then `(p, b) ↦ (g.withGradientOn α (v p) ...).inner b` is `C^n`
+on `P × B`. -/
+theorem contMDiff_withGradientOn_family
+    {EP HP P : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP] [TopologicalSpace HP]
+    {IP : ModelWithCorners ℝ EP HP} [TopologicalSpace P] [ChartedSpace HP P]
+    {v : P → ∀ b, V b}
+    (hvP : ContMDiffOn (IP.prod IB) (IB.prod 𝓘(ℝ, F)) n
+      (fun z : P × B ↦ TotalSpace.mk' F (E := V) z.2 (v z.1 z.2)) (Prod.snd ⁻¹' U))
+    (hv : ∀ p, ContMDiffOn IB (IB.prod 𝓘(ℝ, F)) n
+      (fun b ↦ TotalSpace.mk' F (E := V) b (v p b)) U)
+    (hαv : ∀ p, ∀ b ∈ U, 0 < α b (v p b))
+    (hgv : ∀ p, ∀ b ∈ U \ K, ∀ w, g.inner b (v p b) w = α b w) :
+    ContMDiff (IP.prod IB) (IB.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ)) n
+      fun z : P × B ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ)
+        (E := fun b ↦ V b →L[ℝ] V b →L[ℝ] ℝ) z.2
+        ((g.withGradientOn α (v z.1) hU hK hKU hα (hv z.1) (hαv z.1) (hgv z.1)).inner z.2) := by
+  have hUo : IsOpen (Prod.snd ⁻¹' U : Set (P × B)) := hU.preimage continuous_snd
+  refine contMDiff_of_contMDiffOn_union_of_isOpen (s := Prod.snd ⁻¹' U) (t := Prod.snd ⁻¹' Kᶜ)
+    ?_ ?_ (eq_univ_of_forall fun z ↦ (Classical.em (z.2 ∈ K)).imp (fun h ↦ hKU h) id) hUo
+    (hK.isOpen_compl.preimage continuous_snd)
+  · intro z hz
+    refine ((ContMDiffAt.clm_bundle_withGradient (b := Prod.snd)
+      ((g.contMDiff z.2).comp z contMDiffAt_snd)
+      (((hα z.2 hz).contMDiffAt (hU.mem_nhds hz)).comp z contMDiffAt_snd)
+      ((hvP z hz).contMDiffAt (hUo.mem_nhds hz)) (hαv z.1 z.2 hz).ne').congr_of_eventuallyEq
+        ?_).contMDiffWithinAt
+    filter_upwards [hUo.mem_nhds hz] with y hy
+    rw [withGradientOn_inner_of_mem (b := y.2) hy]
+  · refine (g.contMDiff.comp contMDiff_snd).contMDiffOn.congr fun z hz ↦ ?_
+    rw [withGradientOn_inner_of_notMem (b := z.2) hz]
+    rfl
 
 end VectorBundle
 
