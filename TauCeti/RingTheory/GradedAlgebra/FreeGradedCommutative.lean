@@ -7,10 +7,8 @@ module
 
 public import Mathlib.Algebra.Ring.NegOnePow
 public import Mathlib.Data.Finsupp.Multiset
-public import Mathlib.Data.Finset.Sort
 public import Mathlib.Data.Finsupp.Weight
 public import Mathlib.Data.Multiset.Sort
-public import Mathlib.Order.Sum.Order
 public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
