@@ -7,12 +7,15 @@ module
 
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.Probability.Distributions.Bernoulli
-public import TauCeti.Probability.Kernel.Lazy
 public import TauCeti.Probability.Kernel.Posterior
 public import TauCeti.Probability.MarkovChain.Coupling.Coalescing
 public import TauCeti.Probability.MarkovChain.Coupling.Mixing
+public import TauCeti.Probability.MarkovChain.MeanHittingTime.Basic
 public import TauCeti.Probability.MarkovChain.Mixing
-import TauCeti.Probability.Kernel.Invariance
+import TauCeti.Algebra.BigOperators.Field
+import TauCeti.Data.ZMod.FinEquiv
+import TauCeti.Probability.Distributions.Bernoulli.Basic
+import TauCeti.Probability.MarkovChain.MeanHittingTime.LinearSystem
 
 /-!
 # The lazy walk on the cycle
@@ -57,6 +60,12 @@ the initial potential, which is at most `n² / 4`.
 * `TauCeti.Probability.mixingTime_cycleWalk_le`: `t_mix(1/4) ≤ n²`.
 * `TauCeti.Probability.tvToStationary_cycleWalk_eq_zero_of_le_two`: for `n ≤ 2`, `d(t) = 0` for
   every `t ≥ 1`.
+* `TauCeti.Probability.cycleStep_reaches`: the non-lazy walk reaches every state from every state,
+  for every `p`.
+* `TauCeti.Probability.meanHittingTime_dirac_cycleStep`: with uniform steps, the non-lazy walk has
+  `E_x τ_y = k (n - k)`, where `k = (x - y).val`.
+* `TauCeti.Probability.meanHittingTime_uniformOn_cycleWalk`: with uniform steps, the lazy walk has
+  `E_π τ_y = (n² - 1) / 3` from the uniform law `π`.
 
 ## References
 
@@ -412,5 +421,70 @@ theorem tvToStationary_cycleWalk_eq_zero_of_le_two (hn : n ≤ 2) (p : I) {t : �
     (isMarkovCoupling_cycleWalkCoupling p) fun x y ↦ ?_) Kernel.tvToStationary_nonneg
   rw [pow_succ', Kernel.mul_def, measureReal_def, Kernel.comp_apply' _ _ _ hD]
   simp [hstep]
+
+/-- The nearest-neighbour walk on the cycle reaches every state from every state, whatever the
+probability `p` of a step to `x + 1`; for `p = 0` and `p = 1` it is a rotation. -/
+theorem cycleStep_reaches (p : I) (x y : ZMod n) : (cycleStep n p).Reaches x y := by
+  -- A step `s` that has positive probability at every state can be repeated.
+  have key {s : ZMod n} (hs : ∀ z, cycleStep n p z {z + s} ≠ 0) (k : ℕ) :
+      (cycleStep n p).Reaches x (x + k • s) := by
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      rw [succ_nsmul, ← add_assoc]
+      exact ih.trans (Kernel.reaches_of_pos (pos_iff_ne_zero.2 (hs _)))
+  rcases eq_or_ne p 0 with rfl | hp
+  · have h (z : ZMod n) : cycleStep n 0 z {z + -1} ≠ 0 := by
+      rw [cycleStep_apply, ← sub_eq_add_neg]
+      exact bernoulliMeasure_singleton_right_ne_zero (by simp)
+    simpa using key h (x - y).val
+  · have h (z : ZMod n) : cycleStep n p z {z + 1} ≠ 0 := by
+      rw [cycleStep_apply]
+      exact bernoulliMeasure_singleton_left_ne_zero (unitInterval.pos_iff_ne_zero.2 hp)
+    simpa using key h (y - x).val
+
+/-- **Hitting times on the cycle.** The mean hitting time from `x` to `y` of the nearest-neighbour
+walk on the cycle with uniform steps is `k (n - k)`, where `k` is the residue of `x - y`. -/
+theorem meanHittingTime_dirac_cycleStep {p : I} (hp : (p : ℝ) = 1 / 2) (x y : ZMod n) :
+    (cycleStep n p).meanHittingTime (Measure.dirac x) {y} =
+      ((x - y).val * (n - (x - y).val) : ℕ) := by
+  have hA (z : ZMod n) : ∃ k : ℕ, 0 < (cycleStep n p ^ k) z {y} :=
+    (Kernel.reaches_def z y).1 (cycleStep_reaches p z y)
+  have hsum (h : ZMod n → ℝ) (z : ZMod n) :
+      ∑ w, (cycleStep n p z).real {w} * h w = 1 / 2 * h (z + 1) + 1 / 2 * h (z - 1) := by
+    have hi := integral_bernoulliMeasure (z + 1) (z - 1) p h
+    rw [← cycleStep_apply, integral_fintype Integrable.of_finite] at hi
+    simpa [hp, show (1 : ℝ) - 2⁻¹ = 2⁻¹ by norm_num] using hi
+  have hsol := congrFun ((Kernel.eq_toReal_meanHittingTime_iff hA
+    (h := fun z ↦ (gapPotential (y, z) : ℝ))).2 ⟨by simp, fun z hz ↦ ?_⟩) x
+  · rw [← ENNReal.ofReal_toReal (Kernel.meanHittingTime_dirac_ne_top hA x), ← hsol,
+      ENNReal.ofReal_natCast, gapPotential]
+  · have h := congrArg (Nat.cast (R := ℝ))
+      (gapPotential_add_one_add_gapPotential_sub_one (Ne.symm hz : y ≠ z))
+    rw [hsum]
+    push_cast at h
+    linarith
+
+/-- From the uniform law, the lazy walk on the cycle with uniform steps has mean hitting time
+`(n² - 1) / 3` to every state. -/
+theorem meanHittingTime_uniformOn_cycleWalk {p : I} (hp : (p : ℝ) = 1 / 2) (y : ZMod n) :
+    (cycleWalk n p).meanHittingTime (uniformOn Set.univ) {y} =
+      ENNReal.ofReal (((n : ℝ) ^ 2 - 1) / 3) := by
+  have hn : (0 : ℝ) < n := Nat.cast_pos.2 (NeZero.pos n)
+  have hsum : ((n : ℝ) ^ 2 - 1) / 3 =
+      2 * (((∑ x : ZMod n, (x - y).val * (n - (x - y).val) : ℕ) : ℝ) / n) := by
+    rw [ZMod.sum_val_sub_eq_sum_range (fun k ↦ k * (n - k)), Nat.cast_sum,
+      Finset.sum_congr rfl fun k hk ↦ by
+        rw [Nat.cast_mul, Nat.cast_sub (Finset.mem_range.1 hk).le]]
+    simp only [mul_sub, ← sq, Finset.sum_sub_distrib, ← Finset.sum_mul]
+    rw [Finset.sum_range_natCast, Finset.sum_range_natCast_sq, ← mul_div_assoc,
+      eq_div_iff hn.ne']
+    ring
+  simp only [cycleWalk_eq_lazyKernel]
+  rw [Kernel.meanHittingTime_lazyKernel _ (measurableSet_singleton y),
+    Kernel.meanHittingTime_uniformOn_univ, hsum, ENNReal.ofReal_mul zero_le_two,
+    ENNReal.ofReal_ofNat, ENNReal.ofReal_div_of_pos hn, ENNReal.ofReal_natCast,
+    ENNReal.ofReal_natCast, ENNReal.div_eq_inv_mul, Nat.cast_sum, ZMod.card]
+  simp only [meanHittingTime_dirac_cycleStep hp]
 
 end TauCeti.Probability

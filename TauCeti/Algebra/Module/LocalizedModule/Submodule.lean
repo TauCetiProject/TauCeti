@@ -42,6 +42,8 @@ This file proves the following facts about submodules and localized modules:
   (`Submodule.FG.exists_smul_mem_span_range_basis`).
 * `Submodule.span_eq_top_iff_forall_exists_smul_mem`: over the localization of `R` at `S`, an
   `R`-submodule spans exactly when every vector has a multiple by an element of `S` in it.
+* `Submodule.span_comap_eq_top_of_isLocalization`: the preimage of a spanning submodule along a
+  linear map over the localization also spans.
 * `Submodule.span_inf_restrictScalars_of_isLocalization`: over a localization `F` of `R`, taking
   `F`-spans of `R`-submodules commutes with intersecting with an `F`-submodule.
 * `Submodule.localized'_fg_iff`: the localization of a submodule `N` is finitely generated exactly
@@ -132,6 +134,17 @@ theorem span_eq_top_iff_forall_exists_smul_mem :
     exact ⟨r, hr, hx x (mem_span_singleton_self x)⟩
   · obtain ⟨r, hr, hx⟩ := h x
     exact (IsLocalization.smul_mem_iff (s := (⟨r, hr⟩ : S))).mp (subset_span hx)
+
+/-- Over a localization `F` of `R`, the preimage along an `F`-linear map of an `R`-submodule
+spanning its ambient `F`-module also spans. -/
+theorem span_comap_eq_top_of_isLocalization {D : Type*} [AddCommMonoid D]
+    [Module F D] [Module R D] [IsScalarTower R F D]
+    (S : Submonoid R) [IsLocalization S F] (f : D →ₗ[F] E) (hM : span F (M : Set E) = ⊤) :
+    span F (M.comap (f.restrictScalars R) : Set D) = ⊤ := by
+  refine (span_eq_top_iff_forall_exists_smul_mem S).mpr fun x ↦ ?_
+  obtain ⟨r, hr, hx⟩ := (span_eq_top_iff_forall_exists_smul_mem S).mp hM (f x)
+  exact ⟨r, hr, by simpa only [mem_comap, LinearMap.restrictScalars_apply,
+    LinearMap.map_smul_of_tower] using hx⟩
 
 /-- **Clearing denominators against a basis.** If `F` is the localization of `R` at `S` and `b` is
 an `F`-basis of `E`, a single element of `S` carries a finitely generated `R`-submodule `N` into the

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Lie.Derivation.BaseChange
 public import TauCeti.Algebra.Lie.Derivation.Gauge.Basic
 public import TauCeti.Algebra.Lie.Filtration.Operations
 import TauCeti.Algebra.Lie.BCHGroup.Abelianization
+import TauCeti.Algebra.Lie.BaseChange.Basic
 import TauCeti.Algebra.Lie.BaseChange.Hom
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.Derivation.BaseChange
@@ -305,23 +306,6 @@ variable {K 𝔤 : Type*} [CommRing K] [Algebra ℚ K] [LieRing 𝔤] [LieAlgebr
   {F : LieFiltration ℤ K 𝔤} {d : ℤ} {f : 𝔤}
 
 omit [Algebra ℚ K] in
-/-- If every `b ∈ p` can be moved into `V` by adding `⁅y, f⁆` for some `y ∈ q`, then the same holds
-after extension of scalars. -/
-private theorem exists_mem_baseChange_add_lie_mem {p q V : Submodule K 𝔤}
-    (h : ∀ b ∈ p, ∃ y ∈ q, b + ⁅y, f⁆ ∈ V) {B : Type*} [CommRing B] [Algebra K B]
-    {b : B ⊗[K] 𝔤} (hb : b ∈ p.baseChange B) :
-    ∃ y ∈ q.baseChange B, b + ⁅y, (1 : B) ⊗ₜ[K] f⁆ ∈ V.baseChange B := by
-  have hle : p ≤ q.map (LieModule.toEnd K 𝔤 𝔤 f) ⊔ V := fun b hb ↦ by
-    obtain ⟨y, hy, hyV⟩ := h b hb
-    refine Submodule.mem_sup.2 ⟨_, ⟨y, hy, rfl⟩, _, hyV, ?_⟩
-    rw [LieModule.toEnd_apply_apply, ← lie_skew, add_left_comm, neg_add_cancel, add_zero]
-  have hb' := Submodule.baseChange_mono B hle hb
-  rw [Submodule.baseChange_sup, Submodule.baseChange_map, ← LieModule.toEnd_baseChange] at hb'
-  obtain ⟨_, ⟨y, hy, rfl⟩, v, hv, rfl⟩ := Submodule.mem_sup.1 hb'
-  refine ⟨y, hy, ?_⟩
-  rwa [LieModule.toEnd_apply_apply, ← lie_skew, add_right_comm, neg_add_cancel, zero_add]
-
-omit [Algebra ℚ K] in
 /-- If `z ↦ ⁅z, f⁆` is injective from `p` to `𝔤 ⧸ V`, then it stays so after extension of scalars to
 a flat algebra. -/
 private theorem eq_zero_of_mem_baseChange_of_lie_mem {p V : Submodule K 𝔤}
@@ -369,7 +353,7 @@ private theorem slice_hypotheses_baseChange (hf : f ∈ F.layer (-d)) {V : Submo
   simp only [LieFiltration.baseChange_layer]
   exact ⟨fun _ _ hx ↦ Lie.Derivation.ofDerivation_mem_baseChange δ hx,
     Submodule.tmul_mem_baseChange_of_mem _ hf,
-    fun i hi _ hb ↦ exists_mem_baseChange_add_lie_mem (hsurj i hi) hb,
+    fun i hi _ hb ↦ Submodule.exists_mem_baseChange_add_lie_mem (hsurj i hi) hb,
     fun _ hy hyV ↦ eq_zero_of_mem_baseChange_of_lie_mem hinj hy hyV⟩
 
 /-- **Gauge transforms that agree modulo the slice, after extension of scalars.** Let `F`, `f` and

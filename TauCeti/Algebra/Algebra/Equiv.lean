@@ -17,7 +17,8 @@ import TauCeti.Logic.Function.Iterate
 The underlying ring automorphism of an algebra automorphism turns the identity and product of
 `A ≃ₐ[R] A` into the identity and composition of ring equivalences
 (`AlgEquiv.toRingEquiv_one`, `AlgEquiv.toRingEquiv_mul`, `AlgEquiv.toRingEquiv_pow`,
-`AlgEquiv.toRingEquiv_pow_eq_one`, `AlgEquiv.orderOf_toRingEquiv`). For inverses, Mathlib's
+`AlgEquiv.toRingEquiv_pow_eq_one`, `AlgEquiv.orderOf_toRingEquiv`), and a power into the power of
+ring endomorphisms (`AlgEquiv.toRingHom_pow`). For inverses, Mathlib's
 `AlgEquiv.aut_inv` and `AlgEquiv.symm_toRingEquiv` already apply.
 `AlgEquiv.toRingHom_commutatorElement` computes the ring map of a commutator.
 An algebra with no nontrivial
@@ -102,6 +103,13 @@ theorem toRingEquiv_pow (σ : A ≃ₐ[R] A) (n : ℕ) :
     ((σ ^ n : A ≃ₐ[R] A) : A ≃+* A) = (σ : A ≃+* A) ^ n := by
   simpa only [MulSemiringAction.toRingEquiv_algEquiv] using
     map_pow (MulSemiringAction.toRingEquiv (A ≃ₐ[R] A) A) σ n
+
+/-- A power of an algebra automorphism has underlying ring endomorphism equal to the same power of
+its underlying ring endomorphism. -/
+@[simp]
+theorem toRingHom_pow (σ : A ≃ₐ[R] A) (n : ℕ) :
+    ((σ ^ n : A ≃ₐ[R] A) : A →+* A) = (σ : A →+* A) ^ n :=
+  RingHom.ext fun a => by simp only [RingHom.coe_pow, RingHom.coe_coe, coe_pow]
 
 /-- The underlying ring automorphism of an algebra automorphism `σ` with `σ ^ n = 1` also has
 `n`-th power `1`. -/

@@ -541,8 +541,10 @@ variable {G H : SimpleGraph V}
 
 /-- A graph whose only edge is `s(a, b)` is isomorphic to a graph on the same vertex type whose
 only edge is `s(c, d)`: some permutation of the vertices carries `a, b` to `c, d`. -/
-theorem nonempty_iso_of_edgeSet_eq_singleton {a b c d : V} (hab : a ≠ b) (hcd : c ≠ d)
-    (hG : G.edgeSet = {s(a, b)}) (hH : H.edgeSet = {s(c, d)}) : Nonempty (G ≃g H) := by
+theorem nonempty_iso_of_edgeSet_eq_singleton {a b c d : V} (hG : G.edgeSet = {s(a, b)})
+    (hH : H.edgeSet = {s(c, d)}) : Nonempty (G ≃g H) := by
+  have hab : a ≠ b := (G.mem_edgeSet.1 (by simp [hG])).ne
+  have hcd : c ≠ d := (H.mem_edgeSet.1 (by simp [hH])).ne
   -- The symmetric group acts `2`-transitively, so some `σ` carries `a, b` to `c, d`.
   obtain ⟨σ, rfl, rfl⟩ : ∃ σ : Equiv.Perm V, σ a = c ∧ σ b = d := by
     simpa only [Equiv.Perm.smul_def] using
@@ -558,9 +560,7 @@ theorem nonempty_iso_of_ncard_edgeSet_eq_one (hG : G.edgeSet.ncard = 1)
   obtain ⟨e', he'⟩ := Set.ncard_eq_one.1 hH
   induction e with | _ a b => ?_
   induction e' with | _ c d => ?_
-  have hab : G.Adj a b := by rw [← mem_edgeSet, he]; exact Set.mem_singleton _
-  have hcd : H.Adj c d := by rw [← mem_edgeSet, he']; exact Set.mem_singleton _
-  exact nonempty_iso_of_edgeSet_eq_singleton hab.ne hcd.ne he he'
+  exact nonempty_iso_of_edgeSet_eq_singleton he he'
 
 /-- A graph whose only edges are `s(a, b)` and `s(a, c)`, two distinct edges at the vertex `a`, is
 isomorphic to a graph on the same vertex type whose only edges are `s(a', b')` and `s(a', c')`,

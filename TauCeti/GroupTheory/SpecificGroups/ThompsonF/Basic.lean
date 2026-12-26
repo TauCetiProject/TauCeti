@@ -24,6 +24,7 @@ import TauCeti.Order.Fin.Basic
 import TauCeti.Order.Hom.Set
 import TauCeti.Order.Interval.Finite
 import TauCeti.Order.Interval.Set.Subdivision
+import TauCeti.Topology.Order.NeighborhoodBasis
 
 /-!
 # Thompson's group `F`
@@ -64,6 +65,9 @@ Multiplication is composition, `(f * g) t = f (g t)`.
 * `TauCeti.ThompsonF.apply_zero`, `TauCeti.ThompsonF.apply_one`, `TauCeti.ThompsonF.image_Icc`,
   `TauCeti.ThompsonF.isDyadic_apply_iff`: every element of `F` fixes `0` and `1`, maps `[0, 1]`
   onto itself, and maps dyadic numbers exactly to dyadic numbers.
+* `TauCeti.ThompsonF.exists_eventually_nhdsGE_apply_eq`,
+  `TauCeti.ThompsonF.exists_eventually_nhdsLE_apply_eq`: near every point, an element of `F` is
+  affine with slope a power of `2` to the right of the point, and also to the left of it.
 * `TauCeti.ThompsonF.ext`: elements of `F` agreeing on `[0, 1]` are equal.
 * `TauCeti.ThompsonF.restrictUnitInterval_injective`,
   `TauCeti.ThompsonF.mem_range_restrictUnitInterval_iff`: restriction to `[0, 1]` is injective,
@@ -82,7 +86,7 @@ public section
 
 noncomputable section
 
-open Set
+open Filter Set Topology
 
 namespace TauCeti
 
@@ -374,6 +378,49 @@ theorem apply_of_one_le {t : ℝ} (ht : 1 ≤ t) : (f : ℝ ≃o ℝ) t = t := b
   rcases ht.lt_or_eq with ht | rfl
   · exact apply_of_notMem f fun h ↦ ht.not_ge h.2
   · exact apply_one f
+
+/-- Near every point `x`, an element of `F` is affine with slope a power of `2` to the right
+of `x`. -/
+theorem exists_eventually_nhdsGE_apply_eq (x : ℝ) :
+    ∃ k : ℤ, ∀ᶠ t in 𝓝[≥] x, (f : ℝ ≃o ℝ) t = (f : ℝ ≃o ℝ) x + (2 : ℝ) ^ k * (t - x) := by
+  rcases lt_or_ge x 0 with h0 | h0
+  · refine ⟨0, ?_⟩
+    filter_upwards [mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds h0)] with t ht
+    simp [apply_of_nonpos f (le_of_lt ht), apply_of_nonpos f h0.le]
+  rcases le_or_gt 1 x with h1 | h1
+  · refine ⟨0, ?_⟩
+    filter_upwards [self_mem_nhdsWithin] with t ht
+    simp [apply_of_one_le f (h1.trans ht), apply_of_one_le f h1]
+  obtain ⟨n, p, k, hf⟩ := isDyadicPL_iff.1 (isDyadicPL f)
+  -- Some open interval around `x` contains no subdivision point other than `x`.
+  obtain ⟨N, hN, -, hNp⟩ := (finite_range p).exists_ordConnected_mem_nhds x
+  obtain ⟨a, b, ⟨hax, hxb⟩, hab⟩ := mem_nhds_iff_exists_Ioo_subset.1 hN
+  obtain ⟨k, hk⟩ := hf.exists_zpow_affine h0 (lt_min hxb h1) (min_le_right _ _) fun i hi ↦
+    hi.1.ne' (hNp ⟨hab ⟨hax.trans hi.1, hi.2.trans_le (min_le_left _ _)⟩, mem_range_self i⟩)
+  exact ⟨k, mem_of_superset (Icc_mem_nhdsGE (lt_min hxb h1)) hk⟩
+
+/-- Near every point `x`, an element of `F` is affine with slope a power of `2` to the left
+of `x`. -/
+theorem exists_eventually_nhdsLE_apply_eq (x : ℝ) :
+    ∃ k : ℤ, ∀ᶠ t in 𝓝[≤] x, (f : ℝ ≃o ℝ) t = (f : ℝ ≃o ℝ) x + (2 : ℝ) ^ k * (t - x) := by
+  rcases le_or_gt x 0 with h0 | h0
+  · refine ⟨0, ?_⟩
+    filter_upwards [self_mem_nhdsWithin] with t ht
+    simp [apply_of_nonpos f (le_trans ht h0), apply_of_nonpos f h0]
+  rcases lt_or_ge 1 x with h1 | h1
+  · refine ⟨0, ?_⟩
+    filter_upwards [mem_nhdsWithin_of_mem_nhds (Ioi_mem_nhds h1)] with t ht
+    simp [apply_of_one_le f (le_of_lt ht), apply_of_one_le f h1.le]
+  obtain ⟨n, p, k, hf⟩ := isDyadicPL_iff.1 (isDyadicPL f)
+  -- Some open interval around `x` contains no subdivision point other than `x`.
+  obtain ⟨N, hN, -, hNp⟩ := (finite_range p).exists_ordConnected_mem_nhds x
+  obtain ⟨a, b, ⟨hax, hxb⟩, hab⟩ := mem_nhds_iff_exists_Ioo_subset.1 hN
+  have hlt := max_lt hax h0
+  obtain ⟨k, hk⟩ := hf.exists_zpow_affine (le_max_right a 0) hlt h1 fun i hi ↦
+    hi.2.ne (hNp ⟨hab ⟨(le_max_left _ _).trans_lt hi.1, hi.2.trans hxb⟩, mem_range_self i⟩)
+  refine ⟨k, mem_of_superset (Icc_mem_nhdsLE hlt) fun t ht ↦ ?_⟩
+  rw [mem_ofPred_eq, hk t ht, hk x (right_mem_Icc.2 hlt.le)]
+  ring
 
 @[simp]
 theorem zero_le_apply_iff {t : ℝ} : 0 ≤ (f : ℝ ≃o ℝ) t ↔ 0 ≤ t := by

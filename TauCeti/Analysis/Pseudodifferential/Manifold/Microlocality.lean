@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet
 import TauCeti.Analysis.Distribution.WaveFrontSet.Localization
 import TauCeti.Analysis.Pseudodifferential.ProperSupport.Transpose
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Dual
 
 /-!
 # Pseudodifferential operators on a compact manifold do not enlarge wave front sets
@@ -236,12 +237,8 @@ theorem IsMicrolocallySmoothAt.pseudodifferentialDualCLM
     IsMicrolocallySmoothAt (pseudodifferentialDualCLM hP T) x ξ := by
   have : MemTrivializationAtlas (Trivial.trivialization M ℂ) := ⟨mem_singleton _⟩
   -- In dimension zero every covector vanishes.
-  have hn : n ≠ 0 := by
-    rintro rfl
-    refine hξ (ContinuousLinearMap.ext fun v ↦ ?_)
-    have hv : v = 0 := Subsingleton.elim (α := CoordinateSpace 0) v 0
-    rw [hv, map_zero, _root_.zero_apply]
-  have : NeZero n := ⟨hn⟩
+  have : Nontrivial (CoordinateSpace n) := nontrivial_of_covector_ne_zero hξ
+  have : NeZero n := ⟨by simpa using (Module.finrank_pos (R := ℝ) (M := CoordinateSpace n)).ne'⟩
   -- `P` is a finite sum of chart quantizations `Qᵢ`, and `T ∘ P = ∑ᵢ T ∘ Qᵢ`.
   obtain ⟨k, e, he, φ, ψ, a, rfl⟩ := exists_eq_sum_chartQuantization hP
   obtain ⟨_, hQ⟩ : ∃ hQ : ∑ i, (e i).chartQuantization (he i) (φ i) (ψ i) (a i) ∈

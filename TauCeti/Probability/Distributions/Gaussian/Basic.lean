@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Distributions.Gaussian.Real
 import Mathlib.Analysis.SpecialFunctions.Gaussian.PoissonSummation
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 
 /-!
 # Closed forms for the real Gaussian density
@@ -42,8 +43,11 @@ needs nothing beyond the definition of `gaussianReal`.
 * `TauCeti.Probability.gaussianPDFReal_mk_sq_mul` — scaling: `gaussianPDFReal m (c² v) x` is
   `gaussianPDFReal 0 v ((x - m) / c) / |c|`; `gaussianPDFReal_zero_toNNReal_sq_mul_mul` is
   its centred form at `c x`, with a real parameter `v`. At `v = 0` both sides are `0`.
+  `gaussianPDFReal_toNNReal_mul` rescales the mean and the argument by the standard deviation, and
+  `gaussianPDFReal_toNNReal_mul_div` is its form for ratios of densities.
 * `TauCeti.Probability.gaussianPDFReal_neg` and `TauCeti.Probability.gaussianPDFReal_zero_neg` —
   reflection `gaussianPDFReal m v (-x) = gaussianPDFReal (-m) v x` and evenness at zero mean.
+* `TauCeti.Probability.gaussianPDFReal_comm` — symmetry in the mean and the argument.
 * `TauCeti.Probability.antitoneOn_gaussianPDFReal` — the density decreases to the right of the
   mean; `TauCeti.Probability.gaussianPDFReal_le_of_sq_le` — it decreases in the squared distance
   to the mean.
@@ -60,7 +64,9 @@ needs nothing beyond the definition of `gaussianReal`.
   `TauCeti.Probability.tendsto_mul_gaussianPDFReal_cocompact` — its consequences `g(x) → 0` and
   `x g(x) → 0` as `|x| → ∞`.
 * `TauCeti.Probability.hasDerivAt_gaussianPDFReal` — the derivative of the Gaussian density in
-  its real argument is `-(x - μ) / v` times the density, for every variance.
+  its real argument is `-(x - μ) / v` times the density, for every variance; and
+  `TauCeti.Probability.lipschitzWith_gaussianPDFReal` — the density is Lipschitz with constant
+  `(√(2πe) v)⁻¹`.
 * `TauCeti.Probability.integrable_gaussianReal_iff_integrable_gaussianPDFReal_smul` — at positive
   variance, integrability against `gaussianReal μ v` is equivalent to Lebesgue integrability of
   the function weighted by the density, and
@@ -119,6 +125,11 @@ theorem exp_sq_div_two_mul_sqrt_eq_inv_gaussianPDFReal (x : ℝ) :
     exp (x ^ 2 / 2) * √(2 * π) = (gaussianPDFReal 0 1 x)⁻¹ := by
   simp [gaussianPDFReal_zero_one, exp_neg, mul_comm]
 
+/-- The Gaussian density is symmetric in its mean and its argument. -/
+theorem gaussianPDFReal_comm (m : ℝ) (v : ℝ≥0) (x : ℝ) :
+    gaussianPDFReal m v x = gaussianPDFReal x v m := by
+  rw [gaussianPDFReal, gaussianPDFReal, sub_sq_comm]
+
 /-- Standardization of the Gaussian density: the density of `N(m, v)` at `x` is
 `φ ((x - m) / √v) / √v`, where `φ = gaussianPDFReal 0 1` is the standard Gaussian density. At zero
 variance both sides vanish. -/
@@ -148,6 +159,29 @@ theorem gaussianPDFReal_zero_toNNReal_sq_mul_mul {c : ℝ} (hc : 0 < c) (v x : �
     rw [Real.toNNReal_mul (sq_nonneg c), Real.toNNReal_of_nonneg (sq_nonneg c)]
   rw [hv, gaussianPDFReal_mk_sq_mul hc.ne']
   simp [abs_of_pos hc, hc.ne', div_eq_inv_mul]
+
+/-- Dividing the mean and the argument by the standard deviation `√v` of a factor `v ≥ 0` of the
+variance: `gaussianPDFReal m (u v) x` is `(√v)⁻¹` times the density of mean `m / √v` and variance
+`u` at `x / √v`. For `u ≤ 0` or `v = 0` both sides are `0`. -/
+theorem gaussianPDFReal_toNNReal_mul {v : ℝ} (hv : 0 ≤ v) (u m x : ℝ) :
+    gaussianPDFReal m (u * v).toNNReal x =
+      (√v)⁻¹ * gaussianPDFReal (m / √v) u.toNNReal (x / √v) := by
+  rcases hv.eq_or_lt with rfl | hv0
+  · simp [gaussianPDFReal_zero_var]
+  have hx : √v * (x / √v - m / √v) = x - m := by
+    rw [← sub_div, mul_div_cancel₀ _ (sqrt_pos.2 hv0).ne']
+  have h := gaussianPDFReal_zero_toNNReal_sq_mul_mul (sqrt_pos.2 hv0) u (x / √v - m / √v)
+  rwa [hx, sq_sqrt hv, mul_comm v, gaussianPDFReal_sub, gaussianPDFReal_sub, zero_add,
+    zero_add] at h
+
+/-- A ratio of Gaussian densities whose variances have a common factor `v > 0` does not change when
+the variances are divided by `v` and the means and arguments by `√v`. -/
+theorem gaussianPDFReal_toNNReal_mul_div {v : ℝ} (hv : 0 < v) (u u' m m' x x' : ℝ) :
+    gaussianPDFReal m (u * v).toNNReal x / gaussianPDFReal m' (u' * v).toNNReal x' =
+      gaussianPDFReal (m / √v) u.toNNReal (x / √v) /
+        gaussianPDFReal (m' / √v) u'.toNNReal (x' / √v) := by
+  rw [gaussianPDFReal_toNNReal_mul hv.le, gaussianPDFReal_toNNReal_mul hv.le,
+    mul_div_mul_left _ _ (inv_ne_zero (sqrt_pos.2 hv).ne')]
 
 /-- Negating the argument of `gaussianPDFReal` negates the mean parameter. -/
 theorem gaussianPDFReal_neg (m : ℝ) (v : ℝ≥0) (x : ℝ) :
@@ -253,6 +287,34 @@ theorem hasDerivAt_gaussianPDFReal (μ : ℝ) (v : ℝ≥0) (x : ℝ) :
   convert hq.exp.const_mul (√(2 * π * (v : ℝ)))⁻¹ using 1
   field_simp
   ring
+
+/-- The Gaussian density of variance `v` is Lipschitz with constant `(√(2πe) v)⁻¹`, the slope at
+distance `√v` from the mean. For `v = 0` the density and the constant are `0`. -/
+theorem lipschitzWith_gaussianPDFReal (m : ℝ) (v : ℝ≥0) :
+    LipschitzWith (√(2 * π * rexp 1) * v)⁻¹.toNNReal (gaussianPDFReal m v) := by
+  rcases eq_or_ne v 0 with rfl | hv
+  · simp [gaussianPDFReal_zero_var]
+  have hv' : (0 : ℝ) < v := NNReal.coe_pos.2 (pos_iff_ne_zero.2 hv)
+  refine lipschitzWith_of_nnNorm_deriv_le
+    (fun x ↦ (hasDerivAt_gaussianPDFReal m v x).differentiableAt) fun x ↦ ?_
+  rw [← NNReal.coe_le_coe, coe_nnNorm, Real.coe_toNNReal _ (by positivity),
+    (hasDerivAt_gaussianPDFReal m v x).deriv, norm_mul, norm_div, norm_neg,
+    norm_of_nonneg (gaussianPDFReal_nonneg m v x), norm_of_nonneg v.coe_nonneg, norm_eq_abs]
+  -- With `t = |x - m| / √v`, the claim is `t exp (-t ^ 2 / 2) ≤ exp (-1 / 2)`.
+  set t := |x - m| / √(v : ℝ)
+  have hx : |x - m| = t * √(v : ℝ) := (div_mul_cancel₀ _ (sqrt_pos.2 hv').ne').symm
+  have hexp : -(x - m) ^ 2 / (2 * v) = -(t ^ 2 / 2) := by
+    rw [← sq_abs, hx, mul_pow, sq_sqrt hv'.le]
+    field_simp
+  calc |x - m| / v * gaussianPDFReal m v x
+      = (√(2 * π) * v)⁻¹ * (t * rexp (-(t ^ 2 / 2))) := by
+        rw [gaussianPDFReal, hexp, hx, sqrt_mul (by positivity) (v : ℝ)]
+        field_simp
+    _ ≤ (√(2 * π) * v)⁻¹ * rexp (-(1 / 2)) :=
+        mul_le_mul_of_nonneg_left (mul_exp_neg_sq_div_two_le t) (by positivity)
+    _ = (√(2 * π * rexp 1) * v)⁻¹ := by
+        rw [sqrt_mul (by positivity) (rexp 1), ← Real.exp_half, Real.exp_neg]
+        field_simp
 
 /-- At positive variance, a function is integrable against `gaussianReal μ v` if and only if its
 product with the Gaussian density is Lebesgue integrable. -/

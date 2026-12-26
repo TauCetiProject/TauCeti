@@ -366,8 +366,8 @@ private theorem compatible_and_isComplexLinearMap_preglueEnd_orbit {H : Puncture
       (contDiff_uncurry_positiveEndHamiltonian (hHs q)) (hy q)).of_le (by norm_num)
     have hw := contDiffOn_preglueEnd (q := q) hyq (hyp q) hu (hyq.comp contDiff_snd)
       (fun _ ↦ hyp q) (by linarith : (1 : ℝ) ≤ R)
-    exact isComplexLinearMap_perturbedFDeriv_of_comp_positiveEndChart_eq hH
-      (fun p t ↦ (((hHs p).of_le (by norm_num : (2 : WithTop ℕ∞) ≤ 3)).differentiable
+    exact isComplexLinearMap_perturbedFDeriv_of_comp_positiveEndChart_eq (hH q)
+      (fun t ↦ (((hHs q).of_le (by norm_num : (2 : WithTop ℕ∞) ≤ 3)).differentiable
         two_ne_zero).comp ((differentiable_const t).prodMk differentiable_id))
       (T := R + 1) (by linarith) (fun ζ hζ ↦ hJr q ζ (by linarith))
       (fun z hz hzT ↦ hK q z hz (by linarith)) (hy q)

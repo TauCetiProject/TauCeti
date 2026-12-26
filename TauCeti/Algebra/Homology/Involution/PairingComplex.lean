@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.Grp.AB
 public import TauCeti.Algebra.Homology.Involution.DualComplex
-public import TauCeti.Algebra.Homology.Involution.QuasiIso
+public import TauCeti.Algebra.Homology.Involution.HomotopyFixedPoints
 import TauCeti.Algebra.Homology.AddCommGrpCat.Basic
 import TauCeti.Algebra.Homology.Homotopy
 import TauCeti.Algebra.Homology.ModuleCat.Basic
@@ -53,13 +53,13 @@ of the symmetric structure, here at `X = DC`.
 **Homotopy invariance.** Pulling back pairings along chain maps
 (`TauCeti.ModuleWithInvolution.pairingComplexMap`) commutes with transposition, and takes
 homotopic maps to homotopic maps (`Homotopy.pairingComplexMap`); so homotopy equivalences induce
-homotopy equivalences of complexes of pairings (`HomotopyEquiv.pairingComplex`). The pullback along
-a homotopy inverse commutes with transposition too, but the homotopies witnessing the equivalence
-need not, so this is not an equivalence of complexes with involution. Homotopy fixed points do
-preserve quasi-isomorphisms commuting with the involutions
-(`ChainComplex.quasiIso_homotopyFixedPointsMap`). Hence a homotopy
-equivalence `K' ≃ K` induces a quasi-isomorphism between the homotopy fixed points
-(`TauCeti.ModuleWithInvolution.quasiIso_symmetricPairingComplexMap`). Applied to the dual
+homotopy equivalences of complexes of pairings (`HomotopyEquiv.pairingComplex`). The homotopy
+induced by a homotopy `h` does not commute with transposition, but its failure to do so is the
+boundary of the anti-invariant family `f ↦ ((x, y) ↦ (-1)^(p + 1) f (h x, h y))`. Hence `h` induces
+a homotopy between the maps of homotopy fixed points as well
+(`Homotopy.symmetricPairingComplexMap`), whose coefficients involve both `φ_{s + 1}` and the
+transpose of `φ_s`. In particular a homotopy equivalence `K' ≃ K` induces a homotopy equivalence
+between the homotopy fixed points (`HomotopyEquiv.symmetricPairingComplex`). Applied to the dual
 `DC ≃ DC'` of a homotopy equivalence `C' ≃ C` (`HomotopyEquiv.formDualComplex`), this says that
 the homology of `Hom_R(DC, DDC)^{hC₂}` depends only on the homotopy type of `C`
 (`TauCeti.ModuleWithInvolution.quasiIso_symmetricPairingComplexMap_formDualComplexMap`).
@@ -79,6 +79,8 @@ the homology of `Hom_R(DC, DDC)^{hC₂}` depends only on the homotopy type of `C
   of degree `0`.
 * `Homotopy.pairingComplexMap`, `HomotopyEquiv.pairingComplex`: the pullback of pairings along
   homotopies and homotopy equivalences.
+* `Homotopy.symmetricPairingComplexMap`, `HomotopyEquiv.symmetricPairingComplex`: the pullback of
+  elements of `Hom_R(K, DK)^{hC₂}` along homotopies and homotopy equivalences.
 
 ## Main results
 
@@ -89,6 +91,9 @@ the homology of `Hom_R(DC, DDC)^{hC₂}` depends only on the homotopy type of `C
 * `TauCeti.ModuleWithInvolution.symmetricPairingComplex_d_coeff_zero_apply`,
   `TauCeti.ModuleWithInvolution.symmetricPairingComplex_d_coeff_succ_apply`: the differential of
   `Hom_R(K, DK)^{hC₂}` on elements.
+* `Homotopy.symmetricPairingComplexMap_hom_coeff_zero_apply`,
+  `Homotopy.symmetricPairingComplexMap_hom_coeff_succ_apply`: the homotopy of maps of homotopy
+  fixed points on elements.
 * `TauCeti.ModuleWithInvolution.quasiIso_symmetricPairingComplexMap`: a homotopy equivalence
   induces a quasi-isomorphism of homotopy fixed points, and
   `TauCeti.ModuleWithInvolution.quasiIso_symmetricPairingComplexMap_formDualComplexMap` its
@@ -350,6 +355,24 @@ variable (J K L) in
 /-- Pulling back along identities is the identity. -/
 @[simp]
 theorem pairingComplexMap_id : J.pairingComplexMap (𝟙 K) (𝟙 L) = 𝟙 _ := by
+  ext n : 1
+  exact AddCommGrpCat.hom_ext (AddMonoidHom.ext fun f ↦ pairingComplex_X_ext
+    fun p q h x y ↦ by simp)
+
+variable (J) in
+/-- Pulling back along the zero map in the first variable is zero. -/
+@[simp]
+theorem pairingComplexMap_zero_left (ψ : L' ⟶ L) :
+    J.pairingComplexMap (0 : K' ⟶ K) ψ = 0 := by
+  ext n : 1
+  exact AddCommGrpCat.hom_ext (AddMonoidHom.ext fun f ↦ pairingComplex_X_ext
+    fun p q h x y ↦ by simp)
+
+variable (J) in
+/-- Pulling back along the zero map in the second variable is zero. -/
+@[simp]
+theorem pairingComplexMap_zero_right (φ : K' ⟶ K) :
+    J.pairingComplexMap φ (0 : L' ⟶ L) = 0 := by
   ext n : 1
   exact AddCommGrpCat.hom_ext (AddMonoidHom.ext fun f ↦ pairingComplex_X_ext
     fun p q h x y ↦ by simp)
@@ -759,6 +782,13 @@ theorem symmetricPairingComplexMap_id : J.symmetricPairingComplexMap (𝟙 K) = 
   simp only [symmetricPairingComplexMap, pairingComplexMap_id]
   exact ChainComplex.homotopyFixedPointsMap_id _
 
+variable (K' K) in
+/-- Pulling back elements of `Hom_R(K, DK)^{hC₂}` along the zero map is zero. -/
+@[simp]
+theorem symmetricPairingComplexMap_zero : J.symmetricPairingComplexMap (0 : K' ⟶ K) = 0 := by
+  simp only [symmetricPairingComplexMap, pairingComplexMap_zero_left]
+  exact ChainComplex.homotopyFixedPointsMap_zero _
+
 /-- Pulling back elements of `Hom_R(K, DK)^{hC₂}` along a composite is the composite of the
 pullbacks, in the opposite order. -/
 @[reassoc]
@@ -839,14 +869,278 @@ theorem symmetricPairingComplexMap_f_coeff (φ : K' ⟶ K) (n : ℤ) (s : ℕ) :
         (J.pairingComplexMap φ φ).f (n + s) :=
   ChainComplex.homotopyFixedPointsMap_f_coeff _ _ n s
 
-/-- **Homotopy invariance of the homotopy fixed points of the transposition.** A homotopy
-equivalence `K' ≃ K` induces a quasi-isomorphism `Hom_R(K, DK)^{hC₂} ⟶ Hom_R(K', DK')^{hC₂}`,
-although the homotopies witnessing the equivalence of complexes of pairings need not commute with
+/-- The coefficients of the pullback of an element `φ` of `Hom_R(K, DK)^{hC₂}` along `f` are
+`(x, y) ↦ φ_s (f x, f y)`. -/
+@[simp]
+theorem symmetricPairingComplexMap_f_coeff_apply (f : K' ⟶ K) {n : ℤ} (s : ℕ)
+    (φ : (J.symmetricPairingComplex K).X n) (p q : ℤ) (h : p + q + (n + s) = 0) (x : K'.X p)
+    (y : K'.X q) :
+    (J.symmetricPairingCoeff K' n s).hom (((J.symmetricPairingComplexMap f).f n).hom φ)
+        p q ⟨h⟩ x y =
+      (J.symmetricPairingCoeff K n s).hom φ p q ⟨h⟩ ((f.f p).hom x) ((f.f q).hom y) := by
+  rw [← AddCommGrpCat.comp_apply, symmetricPairingComplexMap_f_coeff, AddCommGrpCat.comp_apply,
+    pairingComplexMap_f_apply]
+
+end TauCeti.ModuleWithInvolution
+
+namespace Homotopy
+
+open TauCeti TauCeti.ModuleWithInvolution
+
+variable {R : Type u} [Ring R] {M : Type v} [AddCommGroup M] [Module R M]
+  {K K' : ChainComplex (ModuleCat.{v} R) ℤ} {φ₁ φ₂ : K' ⟶ K}
+
+/-- The map `f ↦ ((x, y) ↦ (-1)^(p + 1) f (h x, h y))` raising the degree of pairings by `2`. -/
+private def pairingSquareHom (h : Homotopy φ₁ φ₂) (J : ModuleWithInvolution R M) {i j : ℤ}
+    (hij : i + 2 = j) : J.Pairings K K i →+ J.Pairings K' K' j where
+  toFun f p q hpq := (p + 1).negOnePow •
+    (J.formDualMap (h.hom q (q + 1)).hom ∘ₗ f (p + 1) (q + 1) ⟨by have := hpq.down; omega⟩ ∘ₗ
+      (h.hom p (p + 1)).hom)
+  map_zero' := by ext; simp
+  map_add' _ _ := by ext; simp [smul_add]
+
+private lemma pairingSquareHom_apply (h : Homotopy φ₁ φ₂) (J : ModuleWithInvolution R M) {i j : ℤ}
+    (hij : i + 2 = j) (f : J.Pairings K K i) (p q : ℤ) (hpq : p + q + j = 0) (x : K'.X p)
+    (y : K'.X q) : h.pairingSquareHom J hij f p q ⟨hpq⟩ x y =
+      (p + 1).negOnePow • f (p + 1) (q + 1) ⟨by omega⟩ ((h.hom p (p + 1)).hom x)
+        ((h.hom q (q + 1)).hom y) := by
+  simp [pairingSquareHom, Units.smul_def]
+
+/-- `pairingSquareHom` as a family of morphisms between the terms of the complexes of pairings, zero
+between degrees which do not differ by `2`. -/
+private def pairingSquare (h : Homotopy φ₁ φ₂) (J : ModuleWithInvolution R M) (i j : ℤ) :
+    (J.pairingComplex K K).X i ⟶ (J.pairingComplex K' K').X j :=
+  if hij : i + 2 = j then AddCommGrpCat.ofHom (h.pairingSquareHom J hij) else 0
+
+private lemma pairingSquare_apply (h : Homotopy φ₁ φ₂) (J : ModuleWithInvolution R M) {i j : ℤ}
+    (hij : i + 2 = j) (f : (J.pairingComplex K K).X i) (p q : ℤ) (hpq : p + q + j = 0)
+    (x : K'.X p) (y : K'.X q) :
+    (h.pairingSquare J i j).hom f p q ⟨hpq⟩ x y =
+      (p + 1).negOnePow • f (p + 1) (q + 1) ⟨by omega⟩ ((h.hom p (p + 1)).hom x)
+        ((h.hom q (q + 1)).hom y) := by
+  rw [show h.pairingSquare J i j = AddCommGrpCat.ofHom (h.pairingSquareHom J hij) from
+    dite_eq_left hij]
+  exact h.pairingSquareHom_apply J hij f p q hpq x y
+
+private lemma pairingSquare_eq_zero (h : Homotopy φ₁ φ₂) (J : ModuleWithInvolution R M) {i j : ℤ}
+    (hij : i + 2 ≠ j) : h.pairingSquare J i j = 0 :=
+  dite_eq_right hij
+
+private lemma transpose_pairingSquare (h : Homotopy φ₁ φ₂) (J : ModuleWithInvolution R M)
+    (i j : ℤ) :
+    (J.pairingTranspose K K).f i ≫ h.pairingSquare J i j ≫ (J.pairingTranspose K' K').f j =
+      -h.pairingSquare J i j := by
+  by_cases hij : i + 2 = j
+  swap
+  · simp [h.pairingSquare_eq_zero J hij]
+  ext f p q hpq x y
+  simp only [AddCommGrpCat.hom_comp, AddMonoidHom.comp_apply, AddCommGrpCat.hom_neg,
+    _root_.neg_apply, pairingComplex_X_neg_apply, LinearMap.neg_apply,
+    pairingTranspose_f_apply, pairingSquare_apply h J hij, map_zsmul_unit, apply_apply, smul_smul,
+    ← Int.negOnePow_add]
+  rw [← Units.neg_smul, ← Int.negOnePow_succ]
+  congr 1
+  rw [Int.negOnePow_eq_iff]
+  exact ⟨p * q + q, by ring⟩
+
+/-- The two homotopies between the pullbacks along `φ₁` and `φ₂` given by `h` and by the
+transposes differ by the boundary of `pairingSquare`. -/
+private lemma transpose_pairingComplexMap_hom (h : Homotopy φ₁ φ₂) (J : ModuleWithInvolution R M)
+    {i j k l : ℤ} (hki : k + 1 = i) (hjl : j + 1 = l) :
+    (J.pairingTranspose K K).f i ≫ (h.pairingComplexMap h J).hom i j ≫
+        (J.pairingTranspose K' K').f j - (h.pairingComplexMap h J).hom i j =
+      h.pairingSquare J i l ≫ (J.pairingComplex K' K').d l j -
+        (J.pairingComplex K K).d i k ≫ h.pairingSquare J k j := by
+  by_cases hij : i + 1 = j
+  swap
+  · rw [Homotopy.zero _ i j (by simpa using hij), h.pairingSquare_eq_zero J (by omega),
+      h.pairingSquare_eq_zero J (by omega)]
+    simp
+  ext f p q hpq x y
+  simp only [AddCommGrpCat.hom_comp, AddMonoidHom.comp_apply, AddCommGrpCat.hom_sub,
+    _root_.sub_apply, pairingComplex_X_sub_apply, LinearMap.sub_apply,
+    pairingTranspose_f_apply, pairingComplexMap_hom_apply h h J hij, pairingComplex_d_apply,
+    pairingSquare_apply h J (show i + 2 = l by omega),
+    pairingSquare_apply h J (show k + 2 = j by omega), map_add, map_zsmul_unit, apply_apply,
+    smul_smul, smul_add, ← Int.negOnePow_add]
+  rw [pairing_congr_right f (fun b z ↦ (h.hom (-p - l) b).hom ((K'.d q (-p - l)).hom z))
+      (show -p - l + 1 = q by omega) _ (by omega),
+    pairing_congr_left f (fun a z ↦ (h.hom (-q - l) a).hom ((K'.d p (-q - l)).hom z))
+      (show -q - l + 1 = p by omega) _ (by omega),
+    pairing_congr_right f (fun b z ↦ (K.d (q + 1) b).hom ((h.hom q (q + 1)).hom z))
+      (show -(p + 1) - i = q by omega) _ (by omega),
+    pairing_congr_left f (fun a z ↦ (K.d (p + 1) a).hom ((h.hom p (p + 1)).hom z))
+      (show -(q + 1) - i = p by omega) _ (by omega),
+    h.comm_apply_of_rel (down_mk q (-p - l) (by omega)) (down_mk (q + 1) q rfl) y,
+    h.comm_apply_of_rel (down_mk p (-q - l) (by omega)) (down_mk (p + 1) p rfl) x]
+  -- All signs are `(-1)^i` or `(-1)^(i + p)`, up to a global sign.
+  have s₁ : (p * q + (i + q + q * (p + 1))).negOnePow = i.negOnePow := by
+    rw [Int.negOnePow_eq_iff]; exact ⟨p * q + q, by ring⟩
+  have s₂ : (p * q + (i + (q + 1) * p)).negOnePow = (i + p).negOnePow := by
+    rw [Int.negOnePow_eq_iff]; exact ⟨p * q, by ring⟩
+  have s₃ : (q + (p + 1)).negOnePow = i.negOnePow := by
+    rw [Int.negOnePow_eq_iff]; exact ⟨-i, by omega⟩
+  have s₄ : (p + q + (-q - l + 1)).negOnePow = -(i + p).negOnePow := by
+    rw [← Int.negOnePow_succ, Int.negOnePow_eq_iff]; exact ⟨-i - 1, by omega⟩
+  have s₅ : (p + 1 + (q + 1)).negOnePow = -i.negOnePow := by
+    rw [← Int.negOnePow_succ, Int.negOnePow_eq_iff]; exact ⟨-i, by omega⟩
+  have s₆ : (p + 1 + (p + 1 + (q + 1))).negOnePow = (i + p).negOnePow := by
+    rw [Int.negOnePow_eq_iff]; exact ⟨1 - i, by omega⟩
+  simp only [s₁, s₂, s₃, s₄, s₅, s₆, map_add, add_apply, smul_add,
+    Units.neg_smul]
+  abel
+
+/-- **Homotopic chain maps induce homotopic maps on symmetric structures.** A homotopy from `φ₁` to
+`φ₂` gives a homotopy between the pullbacks `Hom_R(K, DK)^{hC₂} ⟶ Hom_R(K', DK')^{hC₂}` along `φ₁`
+and `φ₂`, although the homotopy between the pullbacks of pairings does not commute with
 transposition. -/
+def symmetricPairingComplexMap (h : Homotopy φ₁ φ₂) (J : ModuleWithInvolution R M) :
+    Homotopy (J.symmetricPairingComplexMap φ₁) (J.symmetricPairingComplexMap φ₂) :=
+  (h.pairingComplexMap h J).homotopyFixedPointsMap _ _ (h.pairingSquare J)
+    (fun _ _ _ _ hki _ ↦ h.transpose_pairingComplexMap_hom J hki)
+    fun i j _ ↦ h.transpose_pairingSquare J i j
+
+/-- **The homotopy between pullbacks of symmetric structures, in position `0`.** From degree `n` to
+degree `m = n + 1`, for `x` of degree `p`, it is
+`(-1)^(n + p) φ₀(φ₁ x, h y) + (-1)^n φ₀(h x, φ₂ y)`. -/
+theorem symmetricPairingComplexMap_hom_coeff_zero_apply (h : Homotopy φ₁ φ₂)
+    (J : ModuleWithInvolution R M) {n m : ℤ} (hnm : n + 1 = m)
+    (φ : (J.symmetricPairingComplex K).X n) {p q : ℤ} (hpq : p + q + (m + (0 : ℕ)) = 0)
+    (x : K'.X p) (y : K'.X q) :
+    (J.symmetricPairingCoeff K' m 0).hom
+        (((h.symmetricPairingComplexMap J).hom n m).hom φ) p q ⟨hpq⟩ x y =
+      (n + p).negOnePow • (J.symmetricPairingCoeff K n 0).hom φ p (q + 1) ⟨by omega⟩
+          ((φ₁.f p).hom x) ((h.hom q (q + 1)).hom y) +
+        n.negOnePow • (J.symmetricPairingCoeff K n 0).hom φ (p + 1) q ⟨by omega⟩
+          ((h.hom p (p + 1)).hom x) ((φ₂.f q).hom y) := by
+  rw [← AddCommGrpCat.comp_apply, symmetricPairingComplexMap,
+    homotopyFixedPointsMap_hom_coeff_zero, AddCommGrpCat.comp_apply,
+    pairingComplexMap_hom_apply h h J (by push_cast; omega)]
+  simp
+
+/-- **The homotopy between pullbacks of symmetric structures, in position `s + 1`.** From degree `n`
+to degree `m = n + 1`, for `x` of degree `p` and `y` of degree `q`, it is
+`(-1)^(n + s + 1 + p) φ_{s + 1}(φ₁ x, h y) + (-1)^(n + s + 1) φ_{s + 1}(h x, φ₂ y) +
+(-1)^(n + p + (p + 1) (q + 1)) J (φ_s(h y, h x))`. -/
+theorem symmetricPairingComplexMap_hom_coeff_succ_apply (h : Homotopy φ₁ φ₂)
+    (J : ModuleWithInvolution R M) {n m : ℤ} (hnm : n + 1 = m) (s : ℕ)
+    (φ : (J.symmetricPairingComplex K).X n) {p q : ℤ} (hpq : p + q + (m + (s + 1 : ℕ)) = 0)
+    (x : K'.X p) (y : K'.X q) :
+    (J.symmetricPairingCoeff K' m (s + 1)).hom
+        (((h.symmetricPairingComplexMap J).hom n m).hom φ) p q ⟨hpq⟩ x y =
+      (n + (s + 1 : ℕ) + p).negOnePow •
+          (J.symmetricPairingCoeff K n (s + 1)).hom φ p (q + 1) ⟨by omega⟩
+            ((φ₁.f p).hom x) ((h.hom q (q + 1)).hom y) +
+        (n + (s + 1 : ℕ)).negOnePow •
+          (J.symmetricPairingCoeff K n (s + 1)).hom φ (p + 1) q ⟨by omega⟩
+            ((h.hom p (p + 1)).hom x) ((φ₂.f q).hom y) +
+        (n + p + (p + 1) * (q + 1)).negOnePow •
+          J ((J.symmetricPairingCoeff K n s).hom φ (q + 1) (p + 1) ⟨by push_cast at hpq; omega⟩
+            ((h.hom q (q + 1)).hom y) ((h.hom p (p + 1)).hom x)) := by
+  rw [← AddCommGrpCat.comp_apply, symmetricPairingComplexMap,
+    homotopyFixedPointsMap_hom_coeff_succ _ _ _ _ _ _ hnm]
+  simp only [AddCommGrpCat.hom_add, _root_.add_apply]
+  simp only [Units.smul_def, AddCommGrpCat.hom_zsmul, AddCommGrpCat.hom_comp,
+    AddMonoidHom.comp_apply, pairingComplex_X_add_apply, pairingComplex_X_zsmul_apply,
+    LinearMap.add_apply, LinearMap.smul_apply, _root_.add_apply, _root_.smul_apply]
+  simp only [← Units.smul_def]
+  rw [pairingComplexMap_hom_apply h h J (by omega), pairingSquare_apply h J (by push_cast; omega),
+    pairingTranspose_f_apply, smul_smul, smul_smul, ← Int.negOnePow_add, ← Int.negOnePow_add]
+  congr 2
+  rw [Int.negOnePow_eq_iff, ← hnm]
+  exact ⟨1, by ring⟩
+
+/-- **Naturality of the homotopy between maps of symmetric structures.** Let `h` be a homotopy
+between `φ₁` and `φ₂` and `k` one between `ψ₁` and `ψ₂`, and let `a` and `b` be chain maps which
+commute with `φ₁` and `ψ₁` and with the homotopies, hence also with `φ₂` and `ψ₂`. Then the
+homotopies induced on `Hom_R(K, DK)^{hC₂}` commute with the pullbacks along `a` and `b`. -/
+@[reassoc]
+theorem symmetricPairingComplexMap_hom_comp_f {L L' : ChainComplex (ModuleCat.{v} R) ℤ}
+    {ψ₁ ψ₂ : L' ⟶ L} (h : Homotopy φ₁ φ₂) (k : Homotopy ψ₁ ψ₂)
+    (J : ModuleWithInvolution R M) {a : L' ⟶ K'} {b : L ⟶ K} (h₁ : ψ₁ ≫ b = a ≫ φ₁)
+    (hk : ∀ p, k.hom p (p + 1) ≫ b.f (p + 1) = a.f p ≫ h.hom p (p + 1)) (n m : ℤ) :
+    (h.symmetricPairingComplexMap J).hom n m ≫ (J.symmetricPairingComplexMap a).f m =
+      (J.symmetricPairingComplexMap b).f n ≫ (k.symmetricPairingComplexMap J).hom n m := by
+  by_cases hnm : n + 1 = m
+  swap
+  · rw [Homotopy.zero _ n m (by simpa using hnm), Homotopy.zero _ n m (by simpa using hnm),
+      zero_comp, comp_zero]
+  have h₂ : ψ₂ ≫ b = a ≫ φ₂ := by
+    ext p : 1
+    obtain ⟨r, rfl⟩ : ∃ r, p = r + 1 := ⟨p - 1, by ring⟩
+    have hd (j : ℤ) : (down ℤ).Rel (j + 1) j := rfl
+    have h₁' := congr(($h₁).f (r + 1))
+    rw [comp_f, comp_f, k.comm, h.comm, dNext_eq _ (hd r), dNext_eq _ (hd r),
+      prevD_eq _ (hd (r + 1)), prevD_eq _ (hd (r + 1))] at h₁'
+    simpa only [comp_f, Preadditive.add_comp, Preadditive.comp_add, Category.assoc, hk, ← b.comm,
+      a.comm_assoc, reassoc_of% hk, add_right_inj] using h₁'
+  have e₁ (p : ℤ) (x : L'.X p) : (b.f p).hom ((ψ₁.f p).hom x) = (φ₁.f p).hom ((a.f p).hom x) :=
+    congr(($h₁).f p x)
+  have e₂ (p : ℤ) (x : L'.X p) : (b.f p).hom ((ψ₂.f p).hom x) = (φ₂.f p).hom ((a.f p).hom x) :=
+    congr(($h₂).f p x)
+  have e₃ (p : ℤ) (x : L'.X p) : (b.f (p + 1)).hom ((k.hom p (p + 1)).hom x) =
+      (h.hom p (p + 1)).hom ((a.f p).hom x) := congr($(hk p) x)
+  refine ChainComplex.homotopyFixedPoints_hom_ext fun s ↦ ?_
+  rw [Category.assoc, symmetricPairingComplexMap_f_coeff]
+  ext φ p q hpq x y
+  simp only [AddCommGrpCat.hom_comp, AddMonoidHom.comp_apply]
+  rw [pairingComplexMap_f_apply]
+  rcases s with _ | s
+  · rw [h.symmetricPairingComplexMap_hom_coeff_zero_apply J hnm,
+      k.symmetricPairingComplexMap_hom_coeff_zero_apply J hnm]
+    simp only [symmetricPairingComplexMap_f_coeff_apply, e₁, e₂, e₃]
+  · rw [h.symmetricPairingComplexMap_hom_coeff_succ_apply J hnm,
+      k.symmetricPairingComplexMap_hom_coeff_succ_apply J hnm]
+    simp only [symmetricPairingComplexMap_f_coeff_apply, e₁, e₂, e₃]
+
+end Homotopy
+
+namespace HomotopyEquiv
+
+open TauCeti.ModuleWithInvolution
+
+variable {R : Type u} [Ring R] {M : Type v} [AddCommGroup M] [Module R M]
+  {K K' : ChainComplex (ModuleCat.{v} R) ℤ}
+
+/-- **Homotopy invariance of the homotopy fixed points of the transposition.** A homotopy
+equivalence `K' ≃ K` induces a homotopy equivalence `Hom_R(K, DK)^{hC₂} ≃ Hom_R(K', DK')^{hC₂}`. -/
+def symmetricPairingComplex (e : HomotopyEquiv K' K) (J : TauCeti.ModuleWithInvolution R M) :
+    HomotopyEquiv (J.symmetricPairingComplex K) (J.symmetricPairingComplex K') where
+  hom := J.symmetricPairingComplexMap e.hom
+  inv := J.symmetricPairingComplexMap e.inv
+  homotopyHomInvId := (Homotopy.ofEq (symmetricPairingComplexMap_comp J _ _).symm).trans <|
+    (e.homotopyInvHomId.symmetricPairingComplexMap J).trans
+      (.ofEq (symmetricPairingComplexMap_id J K))
+  homotopyInvHomId := (Homotopy.ofEq (symmetricPairingComplexMap_comp J _ _).symm).trans <|
+    (e.homotopyHomInvId.symmetricPairingComplexMap J).trans
+      (.ofEq (symmetricPairingComplexMap_id J K'))
+
+/-- The homotopy equivalence of homotopy fixed points is the pullback along the forward map. -/
+@[simp]
+theorem symmetricPairingComplex_hom (e : HomotopyEquiv K' K)
+    (J : TauCeti.ModuleWithInvolution R M) :
+    (e.symmetricPairingComplex J).hom = J.symmetricPairingComplexMap e.hom :=
+  (rfl)
+
+/-- Its inverse is the pullback along the inverse map. -/
+@[simp]
+theorem symmetricPairingComplex_inv (e : HomotopyEquiv K' K)
+    (J : TauCeti.ModuleWithInvolution R M) :
+    (e.symmetricPairingComplex J).inv = J.symmetricPairingComplexMap e.inv :=
+  (rfl)
+
+end HomotopyEquiv
+
+namespace TauCeti.ModuleWithInvolution
+
+variable {R : Type u} [Ring R] {M : Type v} [AddCommGroup M] [Module R M]
+  (J : ModuleWithInvolution R M) {K K' : ChainComplex (ModuleCat.{v} R) ℤ}
+
+/-- A homotopy equivalence `K' ≃ K` induces a quasi-isomorphism
+`Hom_R(K, DK)^{hC₂} ⟶ Hom_R(K', DK')^{hC₂}`. -/
 theorem quasiIso_symmetricPairingComplexMap (e : HomotopyEquiv K' K) :
     QuasiIso (J.symmetricPairingComplexMap e.hom) :=
-  have : QuasiIso (J.pairingComplexMap e.hom e.hom) := (e.pairingComplex e J).quasiIso_hom
-  ChainComplex.quasiIso_homotopyFixedPointsMap _ _ _ _
+  (e.symmetricPairingComplex J).quasiIso_hom
 
 /-- **The homology of `Hom_R(DC, DDC)^{hC₂}` depends only on the homotopy type of `C`.**
 A homotopy equivalence `C' ≃ C` induces a quasi-isomorphism
