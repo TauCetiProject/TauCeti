@@ -630,8 +630,8 @@ theorem eq_weakSolutionDirichlet
     rw [energyFormH1L0_apply hcoeff]; exact hu v
 
 /-- **Existence and uniqueness of the weak solution of the Dirichlet problem.** For a
-divergence-form operator whose energy form is bounded and coercive on `H¹₀(Ω)`, and for every
-`f ∈ L²(Ω)`, there is exactly one `u ∈ H¹₀(Ω)` with
+divergence-form operator whose energy density is essentially bounded and whose energy form is
+coercive on `H¹₀(Ω)`, and for every `f ∈ L²(Ω)`, there is exactly one `u ∈ H¹₀(Ω)` with
 
 `a(u, v) = ∫_Ω f v` for all `v ∈ H¹₀(Ω)`.
 
@@ -725,9 +725,9 @@ theorem existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_iff_existsUniq
     rw [← this, Submodule.coe_mk, add_sub_cancel]
 
 /-- **The Dirichlet problem with boundary values in `H¹(Ω)` and forcing in `H⁻¹(Ω)`.** For a
-divergence-form operator whose energy form is bounded and coercive on `H¹₀(Ω)`, every
-`g ∈ H¹(Ω)` and every `ℓ ∈ H⁻¹(Ω) = (H¹₀(Ω))*`, there is exactly one `u ∈ H¹(Ω)` with
-`u - g ∈ H¹₀(Ω)` and
+divergence-form operator whose energy density is essentially bounded and whose energy form is
+coercive on `H¹₀(Ω)`, every `g ∈ H¹(Ω)` and every `ℓ ∈ H⁻¹(Ω) = (H¹₀(Ω))*`, there is exactly one
+`u ∈ H¹(Ω)` with `u - g ∈ H¹₀(Ω)` and
 
 `a(u, v) = ℓ v` for all `v ∈ H¹₀(Ω)`.
 

@@ -96,10 +96,11 @@ private theorem exists_norm_oseenConvolutionL_tensorLpL_le
     (mul_le_mul_of_nonneg_left (norm_tensorLpL_le x y) (by positivity))
 
 variable (E p r) in
-/-- **The bilinear estimate in the Prodi–Serrin class.** Let `2 < q < ∞` and `2/q + d/r = 1`, where
-`d` is the dimension of `E`. There is a constant `C`, independent of `ν`, `T`, `u` and `v`, such
-that the Duhamel term `∫₀ᵗ e^{ν(t-s)Δ} ℙ div (u ⊗ v)(s) ds` has norm at most
-`C ν^(-(1 - 1/q)) ‖u‖ ‖v‖` in `L^q(0, T; Lʳ)`. -/
+/-- **The bilinear estimate in the Prodi–Serrin class.** Let `2 < q < ∞` and `2/q + d/r = 1` with
+`r ≥ 2` (automatic for `d ≥ 2`), where `d` is the dimension of `E`. There is a constant `C`,
+independent of `ν`, `T`, `u` and `v`, such that the Duhamel term
+`∫₀ᵗ e^{ν(t-s)Δ} ℙ div (u ⊗ v)(s) ds` has norm at most `C ν^(-(1 - 1/q)) ‖u‖ ‖v‖` in
+`L^q(0, T; Lʳ)`. -/
 theorem exists_eLpNorm_oseenDuhamel_le (hq : 2 < q)
     (hqr : 2 / (q : ℝ) + finrank ℝ E / r.toReal = 1) :
     ∃ C, 0 ≤ C ∧ ∀ ⦃ν T : ℝ⦄, 0 < ν → ∀ ⦃u v : ℝ → Lp E r (volume : Measure E)⦄,
@@ -122,7 +123,8 @@ theorem exists_eLpNorm_oseenDuhamel_le (hq : 2 < q)
   exact h
 
 /-- **The Duhamel integral converges in the Prodi–Serrin class.** Let `2 < q < ∞` and
-`2/q + d/r = 1`, where `d` is the dimension of `E`, and let `ν > 0`. For `u, v ∈ L^q(0, T; Lʳ)`,
+`2/q + d/r = 1` with `r ≥ 2` (automatic for `d ≥ 2`), where `d` is the dimension of `E`, and let
+`ν > 0`. For `u, v ∈ L^q(0, T; Lʳ)`,
 the integral `∫₀ᵗ e^{ν(t-s)Δ} ℙ div (u ⊗ v)(s) ds` defining `TauCeti.oseenDuhamel` converges in
 `Lʳ` at almost every time `t ∈ (0, T)`. -/
 theorem ae_intervalIntegrable_oseenConvolutionL (hq : 2 < q)
@@ -189,10 +191,10 @@ theorem ae_intervalIntegrable_oseenConvolutionL_tensorLpL_four (hν : 0 < ν) {s
     (B := tensorLpL 2) (S := fun τ ↦ oseenConvolutionL hs (ν * τ)) (P₁ := .id ℝ _)
     (P₂ := .id ℝ _) (by norm_num) (continuousOn_oseenConvolutionL_mul_apply hs hs' hν) hK hU' hV'
 
-/-- **Uniqueness in the Prodi–Serrin class.** Let `2 < q < ∞` and `2/q + d/r = 1`, where `d` is the
-dimension of `E`, and let `ν > 0`. Two mild solutions at almost every time in `(0, T)` that have the
-same initial datum and belong to `L^q(0, T; Lʳ)` agree at almost every time. The datum may be in any
-`L^p₀`, `p₀ < ∞`, and no smallness is assumed. -/
+/-- **Uniqueness in the Prodi–Serrin class.** Let `2 < q < ∞` and `2/q + d/r = 1` with `r ≥ 2`
+(automatic for `d ≥ 2`), where `d` is the dimension of `E`, and let `ν > 0`. Two mild solutions at
+almost every time in `(0, T)` that have the same initial datum and belong to `L^q(0, T; Lʳ)` agree
+at almost every time. The datum may be in any `L^p₀`, `p₀ < ∞`, and no smallness is assumed. -/
 theorem IsNavierStokesMildSolutionAE.ae_eq {p₀ : ℝ≥0∞} [Fact (1 ≤ p₀)] {hp₀ : p₀ ≠ ∞}
     {u₀ : Lp E p₀ (volume : Measure E)} {u v : ℝ → Lp E r (volume : Measure E)}
     (hu : IsNavierStokesMildSolutionAE p hp₀ ν T u₀ u)
