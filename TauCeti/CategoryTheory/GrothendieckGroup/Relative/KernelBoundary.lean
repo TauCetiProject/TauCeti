@@ -206,8 +206,8 @@ variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C] [HasBinaryBiproducts
 identifications `T (X ⊞ S) ≅ T X ⊞ T S`. -/
 theorem of_eq_zero_iff_exists_bassK1_mem_range {P Q : C} (α : T.obj P ≅ T.obj Q) :
     (of ⟨P, Q, α⟩ : RelativeK0.{w} T) = 0 ↔ ∃ (S : C) (g : Q ⊞ S ≅ P ⊞ S),
-      BassK1.of (T.mapBiprod P S ≪≫ biprod.mapIso α (Iso.refl _) ≪≫ (T.mapBiprod Q S).symm ≪≫
-        T.mapIso g) ∈ (BassK1.map T).range := by
+      BassK1.of (Functor.mapBiprodIso α (Iso.refl (T.obj S)) ≪≫ T.mapIso g) ∈
+        (BassK1.map T).range := by
   refine ⟨fun h ↦ ?_, fun ⟨S, g, z, hz⟩ ↦ ?_⟩
   · rw [← of_refl (T := T) P] at h
     obtain ⟨S, S', u, v, hd⟩ := (defectTripleCongruence T).exists_r_of_of_eq h
@@ -216,21 +216,21 @@ theorem of_eq_zero_iff_exists_bassK1_mem_range {P Q : C} (α : T.obj P ≅ T.obj
     let v' : Q ⊞ S ≅ P ⊞ S' := v
     refine ⟨S, v' ≪≫ u'.symm, ?_⟩
     -- The defect of `(u, v)` is `(α ⊞ 1_S)`, followed by `T v` and the return along `T u⁻¹`.
-    have he : BassK1.of (T.mapBiprod P S ≪≫ biprod.mapIso α (Iso.refl _) ≪≫
-        (T.mapBiprod Q S).symm ≪≫ T.mapIso (v' ≪≫ u'.symm)) = BassK1.of (defect u v) := by
+    have he : BassK1.of (Functor.mapBiprodIso α (Iso.refl (T.obj S)) ≪≫
+        T.mapIso (v' ≪≫ u'.symm)) = BassK1.of (defect u v) := by
       refine congrArg BassK1.of ?_
       rw [Functor.mapIso_trans, defect, tripleBiprod_refl_iso]
       ext
-      simp only [tripleBiprod, Functor.mapBiprodIso_def]
-      simp only [Iso.trans_hom, Iso.symm_hom, Iso.refl_inv, Category.id_comp, Category.assoc]
+      simp only [tripleBiprod]
+      simp only [Iso.trans_hom, Iso.symm_hom, Iso.refl_inv, Category.id_comp]
       -- The two sides differ only in writing `u` and `v` as `u'` and `v'`.
       rfl
     rw [he]
     exact hd
   · -- After adding `(S, 1, S)`, the isomorphism `T g` turns `(P, α, Q)` into the triple of an
     -- automorphism, whose class is the boundary of a class coming from `K₁ᴮ(C)`.
-    rw [← of_biprod_refl_trans_mapIso α S g, ← boundary_of_obj, Functor.mapBiprodIso_def,
-      Iso.trans_assoc, Iso.trans_assoc, ← hz, boundary_bassK1Map_eq_zero]
+    rw [← of_biprod_refl_trans_mapIso α S g, ← boundary_of_obj, ← hz,
+      boundary_bassK1Map_eq_zero]
 
 variable (T) in
 /-- **Exactness of `K₁ᴮ(C) → K₁ᴮ(D) → K₀(T)` at `K₁ᴮ(D)`** for a summand-dense functor `T`, which
@@ -252,8 +252,7 @@ theorem exact_bassK1Map_boundary : Function.Exact (BassK1.map T) (boundary.{w} T
   have hc := BassK1.of_conjugate (T.mapBiprod P S).symm
     (biprod.mapIso (e.symm ≪≫ biprod.mapIso α (Iso.refl Y) ≪≫ e) (Iso.refl _))
   rw [Iso.symm_symm_eq] at hc
-  rw [map_sub, hy, BassK1.map_of, ← Iso.trans_assoc, ← Iso.trans_assoc, BassK1.of_trans,
-    Iso.trans_assoc, hc]
+  rw [map_sub, hy, BassK1.map_of, BassK1.of_trans, Functor.mapBiprodIso_def, hc]
   simp
 
 end Criterion

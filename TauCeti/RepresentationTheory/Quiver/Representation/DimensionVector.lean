@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Quiver.Representation.Basic
-public import Mathlib.Algebra.Category.ModuleCat.Biproducts
+public import TauCeti.Algebra.Category.ModuleCat.Biproducts
 public import Mathlib.Algebra.Category.ModuleCat.Free
 public import Mathlib.CategoryTheory.Limits.FunctorCategory.BinaryBiproducts
 public import Mathlib.CategoryTheory.Limits.FunctorCategory.Finite
@@ -83,12 +83,9 @@ theorem dimVector_biprod (M N : QuiverRep k Q)
   let E := (evaluation (Paths Q) (ModuleCat k)).obj ((Paths.of Q).obj i)
   let : PreservesBinaryBiproduct M N E :=
     preservesBinaryBiproduct_of_preservesBiproduct E M N
-  let e : (M ⊞ N).obj ((Paths.of Q).obj i) ≅
-      ModuleCat.of k (M.obj ((Paths.of Q).obj i) × N.obj ((Paths.of Q).obj i)) :=
-    E.mapBiprod M N ≪≫
-      ModuleCat.biprodIsoProd
-        (M.obj ((Paths.of Q).obj i)) (N.obj ((Paths.of Q).obj i))
-  rw [e.toLinearEquiv.finrank_eq, Module.finrank_prod]
+  refine (E.mapBiprodLinearEquiv M N).finrank_eq.trans ?_
+  change Module.finrank k (M.obj ((Paths.of Q).obj i) × N.obj ((Paths.of Q).obj i)) = _
+  rw [Module.finrank_prod]
 
 /-- In a short exact sequence of pointwise finite-dimensional quiver representations, the middle
 dimension vector is the sum of the outer dimension vectors. -/
