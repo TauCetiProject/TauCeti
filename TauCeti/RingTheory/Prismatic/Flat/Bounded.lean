@@ -141,7 +141,7 @@ theorem IsFlat.isAdicComplete_module {f : Hom P Q} (hf : f.IsFlat) (hP : P.IsBou
 of prisms with bounded source is bounded. -/
 theorem IsFlat.isBounded {f : Hom P Q} (hf : f.IsFlat) (hP : P.IsBounded) : Q.IsBounded := by
   let := f.toRingHom.toAlgebra
-  let e := ModuleCat.restrictScalarsAlgebraMapIso (R := A) (S := B) B
+  let e := f.moduleIso (RingHom.algebraMap_toAlgebra f.toRingHom).symm
   obtain ⟨k, hk⟩ := hP.exists_forall_pow_smul_mem_pow_smul_top ((f.isFlat_iff.1 hf).of_iso e)
     (f.isDerivedComplete_module.of_linearEquiv e.toLinearEquiv)
   refine Q.isBounded_iff_exists_forall_pow_mul_mem.2 ⟨k, fun m b hb ↦ ?_⟩

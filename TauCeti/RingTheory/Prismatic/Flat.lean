@@ -63,6 +63,31 @@ variable {p : ℕ} [Fact p.Prime] {A B : Type u} [CommRing A] [CommRing B] [Delt
 noncomputable abbrev module (f : Hom P Q) : ModuleCat.{u} A :=
   (ModuleCat.restrictScalars f.toRingHom).obj (ModuleCat.of B B)
 
+section Algebra
+
+variable [Algebra A B]
+
+/-- If a map of prisms `f` has the structure map of the `A`-algebra `B` as its underlying ring
+homomorphism, the target of `f` as a module over the source is the `A`-module `B`. -/
+noncomputable def moduleIso (f : Hom P Q) (h : f.toRingHom = algebraMap A B) :
+    f.module ≅ .of A B :=
+  (ModuleCat.restrictScalarsCongr h).app (.of B B) ≪≫
+    ModuleCat.restrictScalarsAlgebraMapIso (R := A) (S := B) B
+
+/-- `moduleIso` is the identity on elements. -/
+@[simp]
+theorem moduleIso_hom_apply (f : Hom P Q) (h : f.toRingHom = algebraMap A B) (b : B) :
+    (f.moduleIso h).hom b = b :=
+  ModuleCat.restrictScalarsAlgebraMapIso_hom_apply (R := A) (S := B) B b
+
+/-- The inverse of `moduleIso` is the identity on elements. -/
+@[simp]
+theorem moduleIso_inv_apply (f : Hom P Q) (h : f.toRingHom = algebraMap A B) (b : B) :
+    (f.moduleIso h).inv b = b :=
+  ModuleCat.restrictScalarsAlgebraMapIso_inv_apply (R := A) (S := B) B b
+
+end Algebra
+
 /-- The target of a map of prisms `(A, I) → (B, J)` is derived `(p, I)`-complete as an
 `A`-module. -/
 theorem isDerivedComplete_module (f : Hom P Q) :
@@ -72,7 +97,7 @@ theorem isDerivedComplete_module (f : Hom P Q) :
     rw [RingHom.algebraMap_toAlgebra, f.map_ideal_eq]
     exact Q.isDerivedComplete
   exact ((isDerivedComplete_span_natCast_sup_map_iff p).1 h).of_linearEquiv
-    (ModuleCat.restrictScalarsAlgebraMapIso (R := A) (S := B) B).toLinearEquiv.symm
+    (f.moduleIso (RingHom.algebraMap_toAlgebra f.toRingHom).symm).toLinearEquiv.symm
 
 /-- A map of prisms `f : (A, I) → (B, J)` is **flat** (Bhatt and Scholze, Definition 3.2 (3)) when
 `B` is a `(p, I)`-completely flat `A`-module through `f`. -/
@@ -96,25 +121,6 @@ theorem isFaithfullyFlat_iff (f : Hom P Q) :
 section Algebra
 
 variable [Algebra A B]
-
-/-- If a map of prisms `f` has the structure map of the `A`-algebra `B` as its underlying ring
-homomorphism, the target of `f` as a module over the source is the `A`-module `B`. -/
-noncomputable def moduleIso (f : Hom P Q) (h : f.toRingHom = algebraMap A B) :
-    f.module ≅ .of A B :=
-  (ModuleCat.restrictScalarsCongr h).app (.of B B) ≪≫
-    ModuleCat.restrictScalarsAlgebraMapIso (R := A) (S := B) B
-
-/-- `moduleIso` is the identity on elements. -/
-@[simp]
-theorem moduleIso_hom_apply (f : Hom P Q) (h : f.toRingHom = algebraMap A B) (b : B) :
-    (f.moduleIso h).hom b = b :=
-  ModuleCat.restrictScalarsAlgebraMapIso_hom_apply (R := A) (S := B) B b
-
-/-- The inverse of `moduleIso` is the identity on elements. -/
-@[simp]
-theorem moduleIso_inv_apply (f : Hom P Q) (h : f.toRingHom = algebraMap A B) (b : B) :
-    (f.moduleIso h).inv b = b :=
-  ModuleCat.restrictScalarsAlgebraMapIso_inv_apply (R := A) (S := B) B b
 
 /-- A map of prisms whose underlying ring homomorphism is the structure map of an `A`-algebra `B` is
 flat exactly when `B` is `(p, I)`-completely flat over `A`. -/
