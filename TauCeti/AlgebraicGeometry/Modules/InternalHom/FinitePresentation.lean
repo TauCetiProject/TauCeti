@@ -30,7 +30,10 @@ equivalent to `Module.Dual 𝒪_{X,x} M_x` (`AlgebraicGeometry.Scheme.Modules.du
 and under these equivalences the stalk of the dual `φ^∨ : 𝓗om(N, 𝒪_X) ⟶ 𝓗om(M, 𝒪_X)` of a
 morphism `φ : M ⟶ N` is the transpose of the stalk of `φ`
 (`AlgebraicGeometry.Scheme.Modules.dualStalkLinearEquiv_comp_stalkₗ_pre`, pointwise
-`AlgebraicGeometry.Scheme.Modules.dualStalkLinearEquiv_stalkₗ_pre_apply`).
+`AlgebraicGeometry.Scheme.Modules.dualStalkLinearEquiv_stalkₗ_pre_apply`). More generally, the stalk
+of `𝓗om(φ, P) : 𝓗om(N, P) ⟶ 𝓗om(M, P)` is composition with the stalk of `φ`
+(`AlgebraicGeometry.Scheme.Modules.ihomStalkEquiv_stalkₗ_pre_apply`), so it is surjective when the
+stalk of `φ` has a retraction (`AlgebraicGeometry.Scheme.Modules.stalkₗ_pre_app_surjective`).
 
 Consequently, a depth bound `n ≤ 2` on `N_x` (or on `𝒪_{X,x}` for the dual) passes to
 `𝓗om(M, N)_x` (`AlgebraicGeometry.Scheme.Modules.le_stalkDepth_ihom` and
@@ -134,6 +137,24 @@ theorem dualStalkLinearEquiv_germ_apply (M : X.Modules) [M.IsFinitePresentation]
       M (𝟙_ X.Modules) x U hx s U (𝟙 U) hx m)
   exact (congrArg (unitStalkLinearEquiv x).symm h).trans (unitStalkLinearEquiv_symm_germ x U hx _)
 
+/-- **The stalk of a restriction map is composition with the stalk.** For a morphism `φ : M ⟶ N` of
+finitely presented `𝒪_X`-modules and an `𝒪_X`-module `P`, let `s` be a germ at `x` of `𝓗om(N, P)`,
+seen as a linear map `N_x → P_x`. The stalk of `𝓗om(φ, P) : 𝓗om(N, P) ⟶ 𝓗om(M, P)` sends `s` to
+`s ∘ φ_x`. -/
+theorem ihomStalkEquiv_stalkₗ_pre_apply {M N : X.Modules} [M.IsFinitePresentation]
+    [N.IsFinitePresentation] (φ : M ⟶ N) (P : X.Modules) (x : X)
+    (s : ((ihom N).obj P).presheaf.stalk x) (m : M.presheaf.stalk x) :
+    SheafOfModules.ihomStalkEquiv (X := X.toTopCat) (R := X.sheaf) M P x
+        (((pre φ).app P).stalkₗ x s) m =
+      SheafOfModules.ihomStalkEquiv (X := X.toTopCat) (R := X.sheaf) N P x s (φ.stalkₗ x m) := by
+  -- Both sides evaluate the stalk comparison of internal Hom, which is contravariant in the
+  -- source (`SheafOfModules.ihomStalkComparison_pre`).
+  refine (congrArg (· m) (SheafOfModules.ihomStalkEquiv_apply (X := X.toTopCat) (R := X.sheaf)
+    M P x _)).trans (.trans ?_ (congrArg (· (φ.stalkₗ x m)) (SheafOfModules.ihomStalkEquiv_apply
+      (X := X.toTopCat) (R := X.sheaf) N P x s)).symm)
+  rw [Hom.coe_stalkₗ, Hom.coe_stalkₗ]
+  exact SheafOfModules.ihomStalkComparison_pre (X := X.toTopCat) (R := X.sheaf) N P x φ s m
+
 /-- **The stalk of a dual morphism is the transpose of the stalk**, pointwise. For a morphism
 `φ : M ⟶ N` of finitely presented `𝒪_X`-modules, evaluating under `dualStalkLinearEquiv` the stalk
 at `x` of its dual `φ^∨ : 𝓗om(N, 𝒪_X) ⟶ 𝓗om(M, 𝒪_X)` at a germ `s` on `m ∈ M_x` is evaluating
@@ -144,19 +165,8 @@ theorem dualStalkLinearEquiv_stalkₗ_pre_apply {M N : X.Modules} [M.IsFinitePre
     (s : ((ihom N).obj (𝟙_ X.Modules)).presheaf.stalk x) (m : M.presheaf.stalk x) :
     dualStalkLinearEquiv M x (((pre φ).app (𝟙_ X.Modules)).stalkₗ x s) m =
       dualStalkLinearEquiv N x s (φ.stalkₗ x m) := by
-  -- Both sides evaluate the stalk comparison of internal Hom, which is contravariant in the
-  -- source (`SheafOfModules.ihomStalkComparison_pre`).
-  have h₁ := congrArg (fun ψ ↦ ψ m) (SheafOfModules.ihomStalkEquiv_apply (X := X.toTopCat)
-    (R := X.sheaf) M (𝟙_ X.Modules) x (((pre φ).app (𝟙_ X.Modules)).stalkₗ x s))
-  have h₂ := congrArg (fun ψ ↦ ψ (φ.stalkₗ x m)) (SheafOfModules.ihomStalkEquiv_apply
-    (X := X.toTopCat) (R := X.sheaf) N (𝟙_ X.Modules) x s)
-  have h' : SheafOfModules.ihomStalkComparison M (𝟙_ X.Modules) x
-      (((pre φ).app (𝟙_ X.Modules)).stalkₗ x s) m =
-        SheafOfModules.ihomStalkComparison N (𝟙_ X.Modules) x s (φ.stalkₗ x m) := by
-    rw [Hom.coe_stalkₗ, Hom.coe_stalkₗ]
-    exact SheafOfModules.ihomStalkComparison_pre (X := X.toTopCat) (R := X.sheaf) N
-      (𝟙_ X.Modules) x φ s m
-  exact congrArg (unitStalkLinearEquiv x).symm (h₁.trans (h'.trans h₂.symm))
+  exact congrArg (unitStalkLinearEquiv x).symm
+    (ihomStalkEquiv_stalkₗ_pre_apply φ (𝟙_ X.Modules) x s m)
 
 /-- **The stalk of a dual morphism is the transpose of the stalk.** For a morphism `φ : M ⟶ N` of
 finitely presented `𝒪_X`-modules, the stalk at `x` of its dual
@@ -168,6 +178,24 @@ theorem dualStalkLinearEquiv_comp_stalkₗ_pre {M N : X.Modules} [M.IsFinitePres
       (φ.stalkₗ x).dualMap ∘ₗ (dualStalkLinearEquiv N x).toLinearMap := by
   ext s m
   exact dualStalkLinearEquiv_stalkₗ_pre_apply φ x s m
+
+/-- **Restriction of local homomorphisms along a map split on stalks.** Let `φ : M ⟶ N` be a
+morphism of finitely presented `𝒪_X`-modules whose stalk map at `x` has a retraction, for instance a
+monomorphism when `𝒪_{X,x}` is a field. Then `𝓗om(N, P) ⟶ 𝓗om(M, P)` is surjective on the stalks at
+`x`, for every `𝒪_X`-module `P`. -/
+theorem stalkₗ_pre_app_surjective {M N : X.Modules} [M.IsFinitePresentation]
+    [N.IsFinitePresentation] (φ : M ⟶ N) (P : X.Modules) (x : X)
+    (r : N.presheaf.stalk x →ₗ[X.presheaf.stalk x] M.presheaf.stalk x)
+    (hr : r ∘ₗ φ.stalkₗ x = LinearMap.id) :
+    Function.Surjective (((pre φ).app P).stalkₗ x) := by
+  let eM := SheafOfModules.ihomStalkEquiv (X := X.toTopCat) (R := X.sheaf) M P x
+  let eN := SheafOfModules.ihomStalkEquiv (X := X.toTopCat) (R := X.sheaf) N P x
+  intro t
+  let s := eN.symm (eM t ∘ₗ r)
+  have hs : eN s = eM t ∘ₗ r := eN.apply_symm_apply _
+  refine ⟨s, eM.injective (LinearMap.ext fun m ↦ ?_)⟩
+  refine (ihomStalkEquiv_stalkₗ_pre_apply φ P x s m).trans ?_
+  exact (LinearMap.congr_fun hs _).trans (congrArg (eM t) (LinearMap.congr_fun hr m))
 
 /-- On a locally Noetherian scheme, a depth bound `n ≤ 2` on the stalk `N_x` of a coherent module
 passes to `𝓗om(M, N)_x` for any coherent module `M`. -/

@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.UniversalCover.Circle.FreeLoop.Basic
 public import TauCeti.Examples.Geometry.Manifold.DeRham.MappingTorus.PeriodCharacter
 public import TauCeti.Geometry.Manifold.DifferentialForm.Interior
-public import TauCeti.Topology.MappingSpace.FreeLoop
+public import TauCeti.Topology.MappingSpace.FreeLoop.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.AddCircle
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Homotopy
 

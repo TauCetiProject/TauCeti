@@ -44,7 +44,8 @@ an isomorphism exactly when `τ` is an isomorphism at every homology object of `
 The induced functor restricts to the bounded below derived categories because it is
 `t`-exact (`CategoryTheory.Functor.mapDerivedCategoryPlus`). Its inclusion into the original
 derived category commutes with the original derived functor, and it is induced by the map of
-the bounded below homotopy categories after localization.
+the bounded below homotopy categories after localization. Taking homology commutes with it as well
+(`CategoryTheory.Functor.mapDerivedCategoryPlusCompHomologyFunctorIso`).
 
 The bounded below construction is adapted from Paul-Lez/HodgeConjecture, PR 184, commit
 8e2c6e031559b77a70734c30de60f6df95fc7eba,
@@ -189,6 +190,32 @@ lemma mapDerivedCategoryPlusFactorsh_inv_app_hom (K : HomotopyCategory.Plus C₁
 instance : F.mapDerivedCategoryPlus.Additive := by
   unfold mapDerivedCategoryPlus
   infer_instance
+
+/-- The homology of the functor induced by an exact functor `F` on bounded below derived
+categories is `F` applied to homology. -/
+noncomputable def mapDerivedCategoryPlusCompHomologyFunctorIso (n : ℤ) :
+    F.mapDerivedCategoryPlus ⋙ DerivedCategory.Plus.homologyFunctor C₂ n ≅
+      DerivedCategory.Plus.homologyFunctor C₁ n ⋙ F :=
+  (associator _ _ _).symm ≪≫ isoWhiskerRight F.mapDerivedCategoryPlusCompι _ ≪≫
+    associator _ _ _ ≪≫ isoWhiskerLeft _ (F.mapDerivedCategoryCompHomologyFunctorIso n) ≪≫
+    (associator _ _ _).symm
+
+/-- The bounded below homology comparison is the unbounded one at the underlying object. -/
+@[simp]
+lemma mapDerivedCategoryPlusCompHomologyFunctorIso_hom_app (n : ℤ)
+    (K : DerivedCategory.Plus C₁) :
+    (F.mapDerivedCategoryPlusCompHomologyFunctorIso n).hom.app K =
+      (F.mapDerivedCategoryCompHomologyFunctorIso n).hom.app (DerivedCategory.Plus.ι.obj K) := by
+  simp [mapDerivedCategoryPlusCompHomologyFunctorIso, DerivedCategory.Plus.homologyFunctor]
+
+/-- The inverse bounded below homology comparison is the unbounded one at the underlying
+object. -/
+@[simp]
+lemma mapDerivedCategoryPlusCompHomologyFunctorIso_inv_app (n : ℤ)
+    (K : DerivedCategory.Plus C₁) :
+    (F.mapDerivedCategoryPlusCompHomologyFunctorIso n).inv.app K =
+      (F.mapDerivedCategoryCompHomologyFunctorIso n).inv.app (DerivedCategory.Plus.ι.obj K) := by
+  simp [mapDerivedCategoryPlusCompHomologyFunctorIso, DerivedCategory.Plus.homologyFunctor]
 
 /-- The homology of `F.mapDerivedCategory.obj K` vanishes exactly where that of `K` does, for a
 faithful exact functor `F`. -/

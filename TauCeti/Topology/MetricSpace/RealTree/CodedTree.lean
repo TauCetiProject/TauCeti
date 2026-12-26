@@ -25,10 +25,16 @@ rooted at `p_g(0)` is read from `g`: `p_g(s)` is an ancestor of `p_g(t)` exactly
 go below `g s` between `s` and `t`, and the most recent common ancestor of `p_g(s)` and `p_g(t)` is
 `p_g(r)` for any time `r` between `s` and `t` at which `g` attains its minimum there.
 
+Conversely, a continuous path `P` in a real tree is described by its distance `h` to a point `ρ`, in
+the sense that `d_h(s, t) = d(P s, P t)`, exactly when between the times `s` and `t` it comes no
+closer to `ρ` than the segment from `P s` to `P t` does.
+
 ## Main statements
 
 * `TauCeti.CodedTree.fourPointCondition`: `T_g` satisfies the four-point condition.
 * `TauCeti.isRealTree_codedTree`: `T_g` is a real tree, for every continuous `g`.
+* `TauCeti.IsRealTree.codingDist_eq_dist_iff`: the criterion above for a path in a real tree to be
+  coded by its distance to a point.
 * `TauCeti.CodedTree.isAncestor_proj_iff`: when `g` is smallest at `0`, `p_g(s)` is an ancestor of
   `p_g(t)` exactly when `m_g(s, t) = g s`.
 * `TauCeti.CodedTree.treeSegment_inter_treeSegment`: when `g` is smallest at `0`,
@@ -78,6 +84,38 @@ end CodedTree
 For every continuous `g` on `[0, 1]`, the tree `T_g` coded by `g` is a real tree. -/
 theorem isRealTree_codedTree (g : C(I, ℝ)) : IsRealTree (CodedTree g) :=
   (CodedTree.fourPointCondition g).isRealTree
+
+/-- **Paths coded by their distance to a point.** Let `P` be a path in a real tree, continuous
+between the times `s` and `t`, and `h` its distance to a point `ρ`. Then `d_h(s, t) = d(P s, P t)`
+exactly when, between the times `s` and `t`, the path is nowhere closer to `ρ` than the Gromov
+product of `P s` and `P t` at `ρ`, which is the distance from `ρ` to the segment
+`[[P s, P t]]`. -/
+theorem IsRealTree.codingDist_eq_dist_iff {T : Type*} [MetricSpace T] (hT : IsRealTree T) {ρ : T}
+    {P : I → T} {h : C(I, ℝ)} {s t : I} (hP : ContinuousOn P (uIcc s t))
+    (hh : ∀ r ∈ uIcc s t, h r = dist ρ (P r)) :
+    codingDist h s t = dist (P s) (P t) ↔
+      ∀ r ∈ uIcc s t, Metric.gromovProduct ρ (P s) (P t) ≤ dist ρ (P r) := by
+  rw [codingDist_def, hh s left_mem_uIcc, hh t right_mem_uIcc]
+  refine ⟨fun hd r hr ↦ ?_, fun hle ↦ ?_⟩
+  · rw [Metric.gromovProduct_eq, ← hd, ← hh r hr]
+    linarith [codingMin_le h hr]
+  obtain ⟨c, hc, -⟩ := hT.existsUnique_treeSegment_inter ρ (P s) (P t)
+  have hd := hT.dist_eq_of_treeSegment_inter_eq hc
+  -- the point `c` of the segment from `P s` to `P t` that is closest to `ρ` is on the path
+  have hc' : c ∈ treeSegment ρ (P s) ∩ treeSegment ρ (P t) := hc ▸ right_mem_treeSegment ρ c
+  have hcs := mem_treeSegment.1 hc'.1
+  have hct := mem_treeSegment.1 hc'.2
+  have hcst : c ∈ treeSegment (P s) (P t) := by
+    rw [mem_treeSegment, dist_comm (P s) c]
+    linarith
+  obtain ⟨r, hr, rfl⟩ := hT.fourPointCondition.treeSegment_subset_of_isPreconnected
+    (isPreconnected_uIcc.image P hP) (mem_image_of_mem P left_mem_uIcc)
+    (mem_image_of_mem P right_mem_uIcc) hcst
+  have hmin : codingMin h s t = dist ρ (P r) := by
+    refine le_antisymm (hh r hr ▸ codingMin_le h hr) ((le_codingMin_iff h).2 fun q hq ↦ ?_)
+    rw [hh q hq]
+    linarith [hle q hq, Metric.gromovProduct_eq ρ (P s) (P t)]
+  rw [hmin, hd]
 
 namespace CodedTree
 

@@ -87,7 +87,7 @@ theorem exists_finset_cover_ball_of_curvature_bounds
       ((cthickening_cthickening_subset hεr.le hR.le {p}).trans ?_)
     rw [cthickening_singleton p (add_nonneg hεr.le hR.le), add_comm]
     exact Metric.closedBall_subset_ball hmargin
-  have ha : 0 < a := mul_pos (Nat.cast_pos.mpr hdim) (modelBallVolume_pos dim hεr hcap)
+  have ha : 0 < a := mul_pos (Nat.cast_pos.mpr hdim) (modelBallVolume_pos dim hεr (fun _ ↦ hcap))
   have hω : 0 < unitVolume := Metric.measure_ball_pos volume _ zero_lt_one
   have hωfin : unitVolume ≠ ⊤ := measure_ball_lt_top.ne
   have hμ : μ (cthickening ((ε : ℝ) / 2) (Metric.ball p R)) ≤ ENNReal.ofReal b * unitVolume :=

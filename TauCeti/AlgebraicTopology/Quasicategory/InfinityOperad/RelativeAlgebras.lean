@@ -253,6 +253,16 @@ lemma map_comp {U : SSet.{u}} {p''' : U ⟶ O} (F : HomOver q p' p'') (G : HomOv
   apply Subtype.ext
   simp only [Category.assoc, homEquiv_comp_map_ι, homEquiv_map_ι, HomOver.comp_hom]
 
+/-- Postcomposition with a map of `∞`-operads over `O^⊗` whose underlying map is a monomorphism is a
+monomorphism. -/
+instance mono_map (F : HomOver q p' p'') [Mono F.hom] : Mono (map (p := p) F) where
+  right_cancellation f g h := by
+    apply (cancel_mono (functorsOver q p p').ι).1
+    apply ihomOver.homEquiv.injective
+    apply Subtype.ext
+    apply (cancel_mono F.hom).1
+    rw [← homEquiv_comp_map_ι, ← homEquiv_comp_map_ι, reassoc_of% h]
+
 /-! ### The identity -/
 
 variable (q p) in

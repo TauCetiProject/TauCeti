@@ -10,12 +10,13 @@ public import Mathlib.RingTheory.Kaehler.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.Smooth.Basic
 import Mathlib.LinearAlgebra.TensorProduct.Quotient
-import Mathlib.RingTheory.LocalRing.Module
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.RingTheory.Henselian.Section
 import TauCeti.RingTheory.Kaehler.Conormal
 import TauCeti.RingTheory.Kaehler.FormallyEtale
 import TauCeti.RingTheory.Kaehler.Localization
+import TauCeti.RingTheory.Smooth.FreeDifferentials
+import TauCeti.RingTheory.TensorProduct.LiftEquiv
 
 /-!
 # Sections of smooth algebras over a Henselian pair
@@ -23,36 +24,42 @@ import TauCeti.RingTheory.Kaehler.Localization
 Let `(R, I)` be a Henselian pair and `A` a smooth `R`-algebra. An `R`-algebra map
 `σ : A → R ⧸ I` is a section of `Spec A → Spec R` over the closed subscheme `V(I)`. Elkik's
 theorem says that every such section extends to a section `A → R` over all of `Spec R`. This file
-proves it when the differentials of `A` restricted to the section, the `A ⧸ ker σ`-module
-`Ω[A⁄R] ⧸ (ker σ) • Ω[A⁄R]`, are free (`TauCeti.HenselianRing.exists_comp_eq_of_free`). This
-holds when `R ⧸ I` is local (`TauCeti.HenselianRing.comp_surjective_of_isLocalRing`), and in
-particular for a Henselian local ring and its residue field
-(`TauCeti.HenselianLocalRing.comp_surjective_of_smooth`). The general case reduces to the free
-one after adjoining the symmetric algebra of a finite projective complement of that module.
+proves it (`TauCeti.HenselianRing.comp_surjective`). More generally, for a smooth algebra `A` over
+an arbitrary base `R` and a Henselian pair `(S, J)` under `R`, every `R`-algebra map `A → S ⧸ J`
+lifts to an `R`-algebra map `A → S` (`TauCeti.HenselianRing.comp_surjective_of_algebra`).
 
-The proof follows the Stacks Project. Lift a basis of `Ω[A⁄R] ⧸ J Ω[A⁄R]`, with `J = ker σ`, to
-differentials `D xᵢ` of elements `xᵢ ∈ J`. By Nakayama's lemma, after inverting some
-`g ≡ 1 (mod J)` the `D xᵢ` form a basis of `Ω[A[1/g]⁄R]`, so `A[1/g] ⧸ (xᵢ)` is étale over `R`.
-The section `σ` factors through it, and sections of étale algebras lift over a Henselian pair
-(`TauCeti.HenselianRing.comp_bijective`).
+The proof follows the Stacks Project. Assume first that the differentials of `A` restricted to the
+section, the `A ⧸ ker σ`-module `Ω[A⁄R] ⧸ (ker σ) • Ω[A⁄R]`, are free. Lift a basis of
+`Ω[A⁄R] ⧸ J Ω[A⁄R]`, with `J = ker σ`, to differentials `D xᵢ` of elements `xᵢ ∈ J`. By
+Nakayama's lemma, after inverting some `g ≡ 1 (mod J)` the `D xᵢ` form a basis of `Ω[A[1/g]⁄R]`, so
+`A[1/g] ⧸ (xᵢ)` is étale over `R`. The section `σ` factors through it, and sections of étale
+algebras lift over a Henselian pair (`TauCeti.HenselianRing.comp_bijective`). In general, `A` is a
+retract of a smooth `R`-algebra with free differentials
+(`Algebra.Smooth.exists_retract_free_kaehlerDifferential`), and lifts pass to retracts.
 
 ## Main results
 
 * `TauCeti.HenselianRing.exists_comp_eq_of_free`: over a Henselian pair `(R, I)`, a section
   `σ : A →ₐ[R] R ⧸ I` of a smooth `R`-algebra lifts to `A →ₐ[R] R` when the differentials of `A`
   restricted to the section are free.
-* `TauCeti.HenselianRing.comp_surjective_of_isLocalRing`: the same for every section, when
-  `R ⧸ I` is local.
+* `TauCeti.HenselianRing.comp_surjective`: over a Henselian pair `(R, I)`, every section
+  `A →ₐ[R] R ⧸ I` of every smooth `R`-algebra `A` lifts to `A →ₐ[R] R`.
+* `TauCeti.HenselianRing.comp_surjective_of_algebra`: the same for a smooth algebra over an
+  arbitrary base `R` and a Henselian pair `(S, J)` under `R`.
 * `TauCeti.HenselianLocalRing.comp_surjective_of_smooth`: over a Henselian local ring, every
   residue-field point of a smooth algebra lifts to an `R`-point.
+* `TauCeti.HenselianLocalRing.comp_surjective_of_smooth_of_algebra`: the relative form, for a smooth
+  algebra over an arbitrary base `R` and a Henselian local `R`-algebra `S`.
 
 ## References
 
 * [Stacks Project, Lemma 15.13.3](https://stacks.math.columbia.edu/tag/0H74), via Lemma 15.9.14
-  ([Tag 07M7](https://stacks.math.columbia.edu/tag/07M7)), whose proof in the free case is
-  followed here.
+  ([Tag 07M7](https://stacks.math.columbia.edu/tag/07M7)), whose proof is followed here.
 * R. Elkik, *Solutions d'équations à coefficients dans un anneau hensélien*, Ann. Sci. École
   Norm. Sup. (4) 6 (1973), 553–603.
+* The general case (`TauCeti.HenselianRing.comp_surjective`) follows the reduction in Moritz
+  Firsching's closed Tau Ceti PR
+  [#43140](https://github.com/TauCetiProject/TauCeti/pull/43140).
 -/
 
 public section
@@ -136,31 +143,39 @@ theorem exists_comp_eq_of_free [Algebra.Smooth R A] (σ : A →ₐ[R] R ⧸ I)
   rw [← hτ]
   exact AlgHom.congr_fun hρ (Ideal.Quotient.mk _ (algebraMap A W a))
 
-/-- Over a Henselian pair `(R, I)` with `R ⧸ I` local, for instance a Henselian pair with `R`
-local, every `R`-algebra map from a smooth `R`-algebra to `R ⧸ I` lifts to `R`. -/
-theorem comp_surjective_of_isLocalRing [Algebra.Smooth R A] [IsLocalRing (R ⧸ I)] :
+/-- **Elkik's lifting theorem.** Over a Henselian pair `(R, I)`, every `R`-algebra map from a smooth
+`R`-algebra `A` to `R ⧸ I` lifts to an `R`-algebra map `A →ₐ[R] R`. -/
+@[stacks 0H74]
+theorem comp_surjective [Algebra.Smooth R A] :
     Function.Surjective ((Ideal.Quotient.mkₐ R I).comp : (A →ₐ[R] R) → A →ₐ[R] R ⧸ I) := by
   intro σ
-  have hσ : Function.Surjective σ := fun y ↦ by
-    obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective y
-    exact ⟨algebraMap R A r, by simp⟩
-  -- `A ⧸ ker σ ≅ R ⧸ I` is local, and `Ω ⧸ (ker σ) Ω` is finite and flat over it, hence free.
-  let e := Ideal.quotientKerAlgEquivOfSurjective hσ
-  have := e.toEquiv.nontrivial
-  have := IsLocalRing.of_surjective' e.symm.toRingHom e.symm.surjective
-  have : Module.Flat (A ⧸ RingHom.ker (σ : A →+* R ⧸ I))
-      (Ω[A⁄R] ⧸ RingHom.ker (σ : A →+* R ⧸ I) • (⊤ : Submodule A Ω[A⁄R])) :=
-    .of_linearEquiv ((TensorProduct.quotTensorEquivQuotSMul _ _).extendScalarsOfSurjective
-      Ideal.Quotient.mk_surjective).symm
-  have := Module.free_of_flat_of_isLocalRing (R := A ⧸ RingHom.ker (σ : A →+* R ⧸ I))
-    (P := Ω[A⁄R] ⧸ RingHom.ker (σ : A →+* R ⧸ I) • (⊤ : Submodule A Ω[A⁄R]))
-  exact exists_comp_eq_of_free I σ
+  -- Lift the section of a smooth algebra `B` with free differentials that retracts onto `A`.
+  obtain ⟨B, _, _, _, α, β, hβα, _⟩ := Algebra.Smooth.exists_retract_free_kaehlerDifferential R A
+  have : Module.Free (B ⧸ RingHom.ker (σ.comp β : B →+* R ⧸ I))
+      (Ω[B⁄R] ⧸ RingHom.ker (σ.comp β : B →+* R ⧸ I) • (⊤ : Submodule B Ω[B⁄R])) :=
+    .of_equiv ((TensorProduct.quotTensorEquivQuotSMul _ _).extendScalarsOfSurjective
+      Ideal.Quotient.mk_surjective)
+  obtain ⟨φ, hφ⟩ := exists_comp_eq_of_free I (σ.comp β)
+  exact ⟨φ.comp α, by rw [← AlgHom.comp_assoc, hφ, AlgHom.comp_assoc, hβα, AlgHom.comp_id]⟩
+
+/-- The relative form of `comp_surjective`: for a Henselian pair `(S, J)` with `S` an `R`-algebra
+and a smooth `R`-algebra `A`, every `R`-algebra map `A → S ⧸ J` lifts to an `R`-algebra map
+`A → S`. The base is arbitrary; `comp_surjective` is the case `R = S`. -/
+@[stacks 0H74 "relative form over an arbitrary base"]
+theorem comp_surjective_of_algebra {R S A : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    (J : Ideal S) [HenselianRing S J] [CommRing A] [Algebra R A] [Algebra.Smooth R A] :
+    Function.Surjective ((Ideal.Quotient.mkₐ R J).comp : (A →ₐ[R] S) → A →ₐ[R] S ⧸ J) :=
+  -- Base change `A` to the smooth `S`-algebra `S ⊗[R] A` and apply `comp_surjective` over `S`.
+  (AlgHom.restrictScalars_comp_surjective_iff R A (Ideal.Quotient.mkₐ S J)).mpr
+    (comp_surjective J)
 
 end TauCeti.HenselianRing
 
 namespace TauCeti.HenselianLocalRing
 
-open IsLocalRing
+open IsLocalRing TensorProduct
+
+section Henselian
 
 variable {R : Type u} [CommRing R] [HenselianLocalRing R]
   {A : Type v} [CommRing A] [Algebra R A] [Algebra.Smooth R A]
@@ -175,13 +190,28 @@ theorem comp_surjective_of_smooth :
   let e : ResidueField R ≃ₐ[R] R ⧸ maximalIdeal R :=
     (Ideal.quotientKerAlgEquivOfSurjective (f := Algebra.ofId R (ResidueField R))
       residue_surjective).symm.trans (Ideal.quotientEquivAlgOfEq R ker_residue)
-  have : IsLocalRing (R ⧸ maximalIdeal R) := .of_surjective' (Ideal.Quotient.mk _)
-    Ideal.Quotient.mk_surjective
-  obtain ⟨φ, hφ⟩ := HenselianRing.comp_surjective_of_isLocalRing (maximalIdeal R)
-    (e.toAlgHom.comp ψ)
+  obtain ⟨φ, hφ⟩ := HenselianRing.comp_surjective (maximalIdeal R) (e.toAlgHom.comp ψ)
   refine ⟨φ, AlgHom.ext fun a ↦ e.injective ?_⟩
   rw [AlgHom.comp_apply, Algebra.ofId_apply, AlgEquiv.commutes, Ideal.Quotient.algebraMap_eq]
   simpa using AlgHom.congr_fun hφ a
+
+end Henselian
+
+/-- The relative form of `comp_surjective_of_smooth`: for a Henselian local `R`-algebra `S` and a
+smooth `R`-algebra `A`, every `R`-algebra map from `A` to the residue field of `S` lifts to an
+`R`-algebra map to `S`. The base is arbitrary; `comp_surjective_of_smooth` is the case `S = R`. -/
+theorem comp_surjective_of_smooth_of_algebra {R : Type*} {S : Type u} {A : Type v} [CommRing R]
+    [CommRing S] [HenselianLocalRing S] [Algebra R S] [CommRing A] [Algebra R A]
+    [Algebra.Smooth R A] :
+    Function.Surjective
+      ((IsScalarTower.toAlgHom R S (ResidueField S)).comp :
+        (A →ₐ[R] S) → A →ₐ[R] ResidueField S) := by
+  intro ψ
+  -- Lift the `S`-algebra map `S ⊗[R] A → κ(S)` induced by `ψ`, and restrict the lift to `A`.
+  obtain ⟨φ, hφ⟩ := comp_surjective_of_smooth (R := S) (A := S ⊗[R] A)
+    (Algebra.TensorProduct.lift (Algebra.ofId S (ResidueField S)) ψ fun _ _ ↦ .all _ _)
+  refine ⟨(φ.restrictScalars R).comp Algebra.TensorProduct.includeRight, AlgHom.ext fun a ↦ ?_⟩
+  simpa using AlgHom.congr_fun hφ (1 ⊗ₜ[R] a)
 
 end TauCeti.HenselianLocalRing
 

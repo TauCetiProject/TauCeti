@@ -57,7 +57,7 @@ theorem quotientSheaf.π_restrictIso_hom [IsEquivalenceRelation t s] [Flat g]
     [LocallyOfFinitePresentation g] [Surjective g] :
     TauCeti.CategoryTheory.quotientSheaf.π Scheme.fppfTopology (restrictRel.snd g t s)
         (restrictRel.fst g t s) ≫ (quotientSheaf.restrictIso s t g).hom =
-      Scheme.fppfTopology.uliftYoneda.{u + 1}.map g ≫
+      Scheme.fppfTopology.uliftYoneda.{0}.map g ≫
         TauCeti.CategoryTheory.quotientSheaf.π Scheme.fppfTopology s t :=
   TauCeti.CategoryTheory.quotientSheaf.π_restrictIso_hom _ _ _
 
@@ -66,7 +66,7 @@ of `U'/R' ≅ U/R`, is the projection onto `U'/R'`. -/
 @[reassoc (attr := simp)]
 theorem quotientSheaf.uliftYoneda_map_π_restrictIso_inv [IsEquivalenceRelation t s] [Flat g]
     [LocallyOfFinitePresentation g] [Surjective g] :
-    Scheme.fppfTopology.uliftYoneda.{u + 1}.map g ≫
+    Scheme.fppfTopology.uliftYoneda.{0}.map g ≫
         TauCeti.CategoryTheory.quotientSheaf.π Scheme.fppfTopology s t ≫
           (quotientSheaf.restrictIso s t g).inv =
       TauCeti.CategoryTheory.quotientSheaf.π Scheme.fppfTopology (restrictRel.snd g t s)

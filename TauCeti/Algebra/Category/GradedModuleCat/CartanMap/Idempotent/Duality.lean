@@ -75,7 +75,7 @@ theorem gradedProjectiveExtEuler_nondegenerate_of_isPrimitiveIdempotent :
     (pairwise_smulGradedDimension_gradedPositiveMulQuotient_eq_zero hneg he₀ hprim hnoniso) _
     (fun i => by
       rw [gradedIdempotentProjective_eq _ _ (hI i)]
-      exact gradedIdempotentProjectiveBasisOfPrimitive_apply he hI hprim hnoniso i)
+      exact gradedIdempotentProjectiveBasisOfPrimitive_apply he hI hprim hnoniso hneg i)
     (isExhaustiveGradedSimpleFamily_gradedPositiveMulQuotient_of_isPrimitiveIdempotent hneg he he₀
       hprim)
 
@@ -93,7 +93,7 @@ theorem gradedProjectiveExtEuler_bijective_iff_finrank_end_eq_one :
     (pairwise_smulGradedDimension_gradedPositiveMulQuotient_eq_zero hneg he₀ hprim hnoniso) _
     (fun i => by
       rw [gradedIdempotentProjective_eq _ _ (hI i)]
-      exact gradedIdempotentProjectiveBasisOfPrimitive_apply he hI hprim hnoniso i)
+      exact gradedIdempotentProjectiveBasisOfPrimitive_apply he hI hprim hnoniso hneg i)
     (isExhaustiveGradedSimpleFamily_gradedPositiveMulQuotient_of_isPrimitiveIdempotent hneg he he₀
       hprim)]
   exact forall_congr' fun i =>
@@ -113,7 +113,7 @@ theorem gradedProjectiveExtEuler_flip_bijective_iff_finrank_end_eq_one :
     (pairwise_smulGradedDimension_gradedPositiveMulQuotient_eq_zero hneg he₀ hprim hnoniso) _
     (fun i => by
       rw [gradedIdempotentProjective_eq _ _ (hI i)]
-      exact gradedIdempotentProjectiveBasisOfPrimitive_apply he hI hprim hnoniso i)
+      exact gradedIdempotentProjectiveBasisOfPrimitive_apply he hI hprim hnoniso hneg i)
     (isExhaustiveGradedSimpleFamily_gradedPositiveMulQuotient_of_isPrimitiveIdempotent hneg he he₀
       hprim)]
   exact forall_congr' fun i =>

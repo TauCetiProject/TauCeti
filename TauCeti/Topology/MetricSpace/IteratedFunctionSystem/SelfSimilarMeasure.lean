@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Probability.ProbabilityMassFunction.Constructions
+import TauCeti.MeasureTheory.Integral.Bochner.SMulMeasure
 import TauCeti.MeasureTheory.Measure.FiniteMeasure.Ext
 import TauCeti.Probability.ProbabilityMassFunction.Finite
 import TauCeti.Probability.ProductMeasure
@@ -258,18 +259,12 @@ private theorem integral_transfer [IsProbabilityMeasure μ] (hμ : F.IsSelfSimil
       Integrable (fun x ↦ g (f x)) ν :=
     Integrable.of_bound (hgc.comp hf).aestronglyMeasurable 1
       (ae_of_all _ fun x ↦ by simpa [Real.norm_eq_abs] using hg (f x))
-  have hint' (i : ι) : Integrable g (p i • μ.map (F i)) := by
-    refine (integrable_finsetSum_measure (s := Finset.univ)
-      (μ := fun i ↦ p i • μ.map (F i))).1 ?_ i (Finset.mem_univ i)
-    rw [hμ.sum_smul_map_eq]
-    exact hint μ continuous_id (f := id)
   conv_rhs => rw [← hμ.sum_smul_map_eq]
   unfold transfer
-  rw [integral_finsetSum_measure fun i _ ↦ hint' i, integral_finsetSum _ fun i _ ↦
-    (hint μ (F.continuous i)).const_mul _]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [integral_smul_measure, integral_map (F.continuous i).aemeasurable
-    hgc.aestronglyMeasurable, integral_const_mul, smul_eq_mul]
+  rw [integral_sum_smul_map (fun i ↦ (F.continuous i).aemeasurable)
+      (by rw [hμ.sum_smul_map_eq]; exact hint μ continuous_id (f := id)),
+    integral_finsetSum _ fun i _ ↦ (hint μ (F.continuous i)).const_mul _]
+  simp_rw [integral_const_mul, smul_eq_mul]
 
 /-- Against a self-similar probability measure, the integral of a bounded `1`-Lipschitz function
 differs from its `n`-th transfer at a point `x₀` by an amount tending to `0` with `n`. -/

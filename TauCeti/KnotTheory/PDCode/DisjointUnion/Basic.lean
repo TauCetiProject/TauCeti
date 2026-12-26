@@ -79,9 +79,7 @@ theorem disjointUnionHalfEdgeEquiv_symm_crossingSlot_natAdd (i : Fin m) (slot : 
 concatenated, and the arc matching never joins the two blocks. -/
 def disjointUnion (D : PDCode n) (E : PDCode m) : PDCode (n + m) where
   halfEdge := (disjointUnionHalfEdgeEquiv n m).permCongr (Perm.sumCongr D.halfEdge E.halfEdge)
-  edgePair := (PerfectMatching.mk (Perm.sumCongr D.edgePair.val E.edgePair.val)
-    (by rintro (x | x) <;> simp)
-    (by rintro (x | x) <;> simp)).congr (disjointUnionHalfEdgeEquiv n m)
+  edgePair := (D.edgePair.sumCongr E.edgePair).congr (disjointUnionHalfEdgeEquiv n m)
   overPair := Fin.addCases D.overPair E.overPair
   crossinglessComponentCount := D.crossinglessComponentCount + E.crossinglessComponentCount
 

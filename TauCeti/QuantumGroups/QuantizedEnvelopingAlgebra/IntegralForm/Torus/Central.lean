@@ -145,18 +145,14 @@ with `Y = ℤ²`, `h = e₁ − e₂` and `α = e₁* − e₂*`, the central bi
 simple-coroot binomials `[K_h; 0 choose m]`. On a vector of weight `λ` it acts by
 `[⟨λ, c⟩ choose 1]_v` (`toralBinomial_smul_of_k_smul_zpow`). -/
 example {K : Type*} [Field K] [Algebra ℤ[T;T⁻¹] K] [FaithfulSMul ℤ[T;T⁻¹] K] :
-    let D := CartanDatum.rankOne
-      (LinearMap.proj (R := ℤ) (φ := fun _ : Fin 2 ↦ ℤ) 0 - LinearMap.proj 1 :
-        Module.Dual ℤ (Fin 2 → ℤ))
-      (Pi.single 0 1 - Pi.single 1 1) (by simp)
-    toralBinomial D (laurentParameter K) (laurentParameter K) (fun _ ↦ 1) 0 1 ∉
-      Algebra.adjoin ℤ[T;T⁻¹] (Set.range (k D (laurentParameter K)) ∪
-        Set.range fun p : Unit × ℕ => simpleToralBinomial D (laurentParameter K) p.1 p.2) := by
-  intro D
-  refine toralBinomial_one_notMem_adjoin_simpleToralBinomial D
+    toralBinomial .glTwo (laurentParameter K) (laurentParameter K) (fun _ ↦ 1) 0 1 ∉
+      Algebra.adjoin ℤ[T;T⁻¹] (Set.range (k .glTwo (laurentParameter K)) ∪
+        Set.range fun p : Unit × ℕ =>
+          simpleToralBinomial .glTwo (laurentParameter K) p.1 p.2) := by
+  refine toralBinomial_one_notMem_adjoin_simpleToralBinomial .glTwo
     (LinearMap.proj (R := ℤ) (φ := fun _ : Fin 2 ↦ ℤ) 0 + LinearMap.proj 1).toAddMonoidHom
     (fun i => ?_) (by simp)
-  simp [D, CartanDatum.simpleTorus_def]
+  simp [CartanDatum.simpleTorus_def]
 
 end QuantizedEnvelopingAlgebra
 

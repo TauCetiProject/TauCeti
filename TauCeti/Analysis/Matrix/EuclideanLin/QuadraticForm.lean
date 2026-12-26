@@ -9,6 +9,9 @@ public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 import TauCeti.Analysis.InnerProductSpace.Coercive
+import TauCeti.Analysis.Matrix.EntrywiseOpNorm
+import TauCeti.Analysis.Matrix.L2OpNorm
+import TauCeti.LinearAlgebra.Matrix.ToQuadraticForm
 
 /-!
 # Quadratic forms of real matrices on Euclidean space
@@ -24,6 +27,9 @@ centering identities for finite samples and Gaussian likelihood calculations. It
 `Matrix.variance A x = ⟪x, A² x⟫ - ⟪x, A x⟫²` (`Matrix.variance_def`), the variance of the
 observable `A` in the state `x`: a purely algebraic expression, which reads as a quantum variance
 when `x` is a unit vector and `A` is Hermitian.
+
+For a symmetric real matrix, `Matrix.IsSymm.abs_dotProduct_mulVec_le` turns an absolute
+bound on the quadratic form into a bound on the associated bilinear form.
 
 ## References
 
@@ -157,5 +163,23 @@ theorem mul_norm_le_norm_toEuclideanLin_of_le_dotProduct_mulVec {A : Matrix d d 
   refine (toEuclideanCLM (𝕜 := ℝ) A).mul_norm_le_norm_apply_of_coercive (fun z ↦ ?_) v
   simpa [EuclideanSpace.inner_eq_star_dotProduct, EuclideanSpace.norm_sq_eq, dotProduct, mul_comm,
     ← pow_two] using h z.ofLp
+
+open scoped Matrix.Norms.L2Operator in
+/-- For a symmetric real matrix, an absolute quadratic bound yields the corresponding
+bilinear bound. -/
+theorem IsSymm.abs_dotProduct_mulVec_le {A : Matrix d d ℝ} {Λ : ℝ} (hA : A.IsSymm)
+    (h : ∀ ξ : EuclideanSpace ℝ d, |A.toQuadraticForm' ξ| ≤ Λ * ‖ξ‖ ^ 2)
+    (η ξ : EuclideanSpace ℝ d) : |η ⬝ᵥ (A *ᵥ ξ)| ≤ Λ * ‖η‖ * ‖ξ‖ := by
+  rcases eq_or_ne ξ 0 with rfl | hξ
+  · simp
+  have hΛ : 0 ≤ Λ :=
+    nonneg_of_mul_nonneg_left ((abs_nonneg _).trans (h ξ)) (by positivity)
+  have hn : ‖A‖ ≤ Λ := (isHermitian_iff_isSymm.mpr hA).l2_opNorm_le_of_forall_abs_re_inner_le hΛ
+    fun x ↦ by
+      rw [re_inner_toEuclideanLin_self_eq_re_star_dotProduct_mulVec]
+      simpa only [RCLike.re_to_real, star_trivial, toQuadraticForm'_apply] using h x
+  have hbil : |η ⬝ᵥ (A *ᵥ ξ)| ≤ ‖η‖ * ‖A‖ * ‖ξ‖ := by
+    simpa [Real.norm_eq_abs] using norm_star_dotProduct_mulVec_le_l2_opNorm A η.ofLp ξ.ofLp
+  exact hbil.trans (by rw [mul_comm Λ]; gcongr)
 
 end Matrix

@@ -36,6 +36,8 @@ cancels altogether.
 ## Main definitions and results
 
 * `TauCeti.modelBallVolume`: the radial integral `∫ t in 0..r, curvatureSine κ t ^ (n - 1)`.
+* `TauCeti.curvatureSine_pow_pos`: positivity of the model density before the first model zero.
+* `TauCeti.div_ofReal_modelBallVolume_zero_curvature`: flat normalization of a volume ratio.
 * `TauCeti.modelBallVolume_zero_dim`, `TauCeti.modelBallVolume_one_dim`,
   `TauCeti.modelBallVolume_zero_curvature`, `TauCeti.mul_modelBallVolume_two_dim`,
   `TauCeti.modelBallVolume_two_dim`, `TauCeti.modelBallVolume_two_dim_of_pos`,
@@ -209,27 +211,33 @@ theorem strictMonoOn_modelBallVolume_Ici {κ : ℝ} (hκ : κ ≤ 0) (n : ℕ) :
   rw [deriv_modelBallVolume]
   exact pow_pos (curvatureSine_pos ht fun hpos ↦ absurd hpos hκ.not_gt) _
 
-/-- The model ball volume is strictly positive for `0 < r`, up to and including `π / √κ` when
-`κ > 0`. -/
+/-- The model ball volume is strictly positive for `0 < r`, up to and including `π / √κ`
+when the curvature is positive and the dimension is at least two. -/
 theorem modelBallVolume_pos {κ r : ℝ} (n : ℕ) (hr : 0 < r)
-    (hbound : 0 < κ → r ≤ π / √κ) : 0 < modelBallVolume κ n r := by
+    (hbound : 1 < n → 0 < κ → r ≤ π / √κ) : 0 < modelBallVolume κ n r := by
+  by_cases hn : 1 < n
+  swap
+  · simpa [modelBallVolume_def, Nat.sub_eq_zero_of_le (Nat.le_of_not_gt hn)] using hr
   rcases lt_or_ge 0 κ with hκ | hκ
   · simpa [modelBallVolume_zero_right] using
-      strictMonoOn_modelBallVolume_Icc κ n ⟨le_rfl, (hr.trans_le (hbound hκ)).le⟩
-        ⟨hr.le, hbound hκ⟩ hr
+      strictMonoOn_modelBallVolume_Icc κ n ⟨le_rfl, (hr.trans_le (hbound hn hκ)).le⟩
+        ⟨hr.le, hbound hn hκ⟩ hr
   · simpa [modelBallVolume_zero_right] using
       strictMonoOn_modelBallVolume_Ici hκ n self_mem_Ici (mem_Ici.2 hr.le) hr
 
-/-- On the positivity range `0 ≤ r` (with `r ≤ π / √κ` when `κ > 0`), `ENNReal.ofReal` of the
-model ball volume equals the Lebesgue lower integral of `curvatureSine κ t ^ (n - 1)` over
-`Ioo 0 r`. -/
+/-- For `0 ≤ r`, `ENNReal.ofReal` of the model ball volume equals the Lebesgue lower integral
+of `curvatureSine κ t ^ (n - 1)` over `Ioo 0 r`. The bound `r ≤ π / √κ` is needed only in
+positive curvature and dimension at least two. -/
 theorem ofReal_modelBallVolume_eq_lintegral_Ioo {κ r : ℝ} (n : ℕ) (hr : 0 ≤ r)
-    (hbound : 0 < κ → r ≤ π / √κ) :
+    (hbound : 1 < n → 0 < κ → r ≤ π / √κ) :
     ENNReal.ofReal (modelBallVolume κ n r) =
       ∫⁻ t in Ioo 0 r, ENNReal.ofReal (curvatureSine κ t ^ (n - 1)) := by
   have hc := continuous_curvatureSine_pow κ (n - 1)
-  have hnonneg : ∀ t ∈ Ioo 0 r, 0 ≤ curvatureSine κ t ^ (n - 1) := fun t ht ↦
-    pow_nonneg (curvatureSine_nonneg ht.1.le fun hκ ↦ ht.2.le.trans (hbound hκ)) _
+  have hnonneg : ∀ t ∈ Ioo 0 r, 0 ≤ curvatureSine κ t ^ (n - 1) := by
+    intro t ht
+    by_cases hn : 1 < n
+    · exact pow_nonneg (curvatureSine_nonneg ht.1.le fun hκ ↦ ht.2.le.trans (hbound hn hκ)) _
+    · simp [Nat.sub_eq_zero_of_le (Nat.le_of_not_gt hn)]
   rw [modelBallVolume_def, intervalIntegral.integral_of_le hr,
     ← Measure.restrict_congr_set Ioo_ae_eq_Ioc]
   exact ofReal_integral_eq_lintegral_ofReal
@@ -281,20 +289,43 @@ theorem modelBallVolume_le_pow_div_of_nonneg {κ r : ℝ} {n : ℕ} (hκ : 0 ≤
   rw [← modelBallVolume_zero_curvature hn]
   exact modelBallVolume_le_modelBallVolume_of_ge n hκ hr hbound
 
-/-- In nonpositive curvature `κ ≤ 0` and dimension `n ≠ 0`, the model ball volume is bounded below
-by the Euclidean value `r ^ n / n` for all `r ≥ 0`. -/
-theorem pow_div_le_modelBallVolume_of_nonpos {κ r : ℝ} {n : ℕ} (hκ : κ ≤ 0) (hn : n ≠ 0)
-    (hr : 0 ≤ r) :
+/-- In nonpositive curvature `κ ≤ 0`, the model ball volume is bounded below by the Euclidean value
+`r ^ n / n` for all `r ≥ 0`. In dimension `n = 0` that value is `0`, by the convention `1 / 0 = 0`,
+and `modelBallVolume κ 0 r = r`. -/
+theorem pow_div_le_modelBallVolume_of_nonpos {κ r : ℝ} {n : ℕ} (hκ : κ ≤ 0) (hr : 0 ≤ r) :
     r ^ n / n ≤ modelBallVolume κ n r := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simpa using hr
   rw [← modelBallVolume_zero_curvature hn]
   exact modelBallVolume_le_modelBallVolume_of_ge n hκ hr fun hpos ↦ absurd hpos (lt_irrefl 0)
 
+/-- The model density is positive before the first zero of the model sine. In dimensions
+zero and one the density is constant, so no curvature restriction is needed. -/
+theorem curvatureSine_pow_pos {κ r : ℝ} (n : ℕ) (hr : 0 < r)
+    (hb : 1 < n → 0 < κ → r < π / √κ) : 0 < curvatureSine κ r ^ (n - 1) := by
+  by_cases hn : 1 < n
+  · exact pow_pos (curvatureSine_pos hr (hb hn)) _
+  · simp only [Nat.sub_eq_zero_of_le (Nat.le_of_not_gt hn), pow_zero, zero_lt_one]
+
+/-- Dividing by the flat model volume rescales the power ratio by the dimension. -/
+theorem div_ofReal_modelBallVolume_zero_curvature {n : ℕ} (hn : 0 < n) (v : ℝ≥0∞) (r : ℝ) :
+    v / ENNReal.ofReal (modelBallVolume 0 n r) =
+      ENNReal.ofReal n * (v / ENNReal.ofReal (r ^ n)) := by
+  have hn' : (0 : ℝ) < n := Nat.cast_pos.mpr hn
+  rw [modelBallVolume_zero_curvature hn.ne', ENNReal.ofReal_div_of_pos hn', ENNReal.div_eq_inv_mul,
+    ENNReal.inv_div (.inl (ENNReal.ofReal_ne_top (r := n))) (.inl (ENNReal.ofReal_pos.mpr hn').ne')]
+  simp only [ENNReal.div_eq_inv_mul, mul_assoc, mul_left_comm]
+
 /-! ### Small-radius asymptotics -/
 
-/-- **Euclidean small-radius asymptotic** of `modelBallVolume`: for `n ≠ 0` and any curvature `κ`,
-`modelBallVolume κ n r / r ^ n → 1 / n` as `r → 0` (`r ≠ 0`). -/
-theorem tendsto_modelBallVolume_div_pow_zero (κ : ℝ) {n : ℕ} (hn : n ≠ 0) :
+/-- **Euclidean small-radius asymptotic** of `modelBallVolume`: for any curvature `κ` and dimension
+`n`, `modelBallVolume κ n r / r ^ n → 1 / n` as `r → 0` (`r ≠ 0`). In dimension `n = 0` the limit is
+`0`, in agreement with the convention `1 / 0 = 0`. -/
+theorem tendsto_modelBallVolume_div_pow_zero (κ : ℝ) (n : ℕ) :
     Tendsto (fun r ↦ modelBallVolume κ n r / r ^ n) (𝓝[≠] 0) (𝓝 (1 / (n : ℝ))) := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · have h : Tendsto (fun r : ℝ ↦ r) (𝓝[≠] 0) (𝓝 0) := tendsto_id.mono_left nhdsWithin_le_nhds
+    simpa using h
   refine HasDerivAt.lhopital_zero_nhdsNE
     (Eventually.of_forall (hasDerivAt_modelBallVolume κ n))
     (Eventually.of_forall fun r ↦ by simpa using hasDerivAt_pow n r) ?_ ?_ ?_ ?_
@@ -318,7 +349,7 @@ theorem tendsto_modelBallVolume_div_zero_curvature (κ : ℝ) (n : ℕ) :
     filter_upwards [self_mem_nhdsWithin] with r (hr : r ≠ 0)
     simp [hr]
   · have hnR : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn
-    have h := (tendsto_modelBallVolume_div_pow_zero κ hn).const_mul (n : ℝ)
+    have h := (tendsto_modelBallVolume_div_pow_zero κ n).const_mul (n : ℝ)
     rw [mul_one_div_cancel hnR] at h
     refine h.congr' ?_
     filter_upwards [self_mem_nhdsWithin] with r (hr : r ≠ 0)
@@ -364,7 +395,7 @@ theorem setLIntegral_ball_curvatureSine_pow {F : Type*} [NormedAddCommGroup F]
       ∫⁻ t in Ioo (0 : ℝ) r, ENNReal.ofReal (t ^ (n - 1)) *
           ENNReal.ofReal (curvatureSine (κ * ‖t • (u : F)‖ ^ 2) 1 ^ (n - 1)) =
         ENNReal.ofReal (modelBallVolume κ n r) := by
-    rw [ofReal_modelBallVolume_eq_lintegral_Ioo n hr hbound]
+    rw [ofReal_modelBallVolume_eq_lintegral_Ioo n hr (fun _ ↦ hbound)]
     apply setLIntegral_congr_fun measurableSet_Ioo
     intro t ht
     dsimp only

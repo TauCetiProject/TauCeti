@@ -6,7 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Action
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Composition
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Orthogonal
 public import TauCeti.LinearAlgebra.Matrix.Lagrangian
+import TauCeti.LinearAlgebra.Matrix.ColumnRowPartitioned
 import TauCeti.LinearAlgebra.Matrix.SkewHermitian
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Existence
 import TauCeti.LinearAlgebra.Matrix.MulVec.Bijective
@@ -34,6 +38,12 @@ exactly the Lagrangians that meet the span of `k` only in `0`. For a splitting a
 hyperbolic plane, every isotropic line is therefore the line of `k` or the line of `l + k s` for a
 skew-hermitian scalar `s`.
 
+An element `g` of the unitary group of `A` moves a complete splitting `P` to `g • P`
+(`TauCeti.IsotropicSplitting.smul_def`), whose Lagrangian is `g • P.lagrangian`. For a splitting `D`
+of `A` over a core `A₀`, with isotropic frame `k` and core embedding `ι`, the Lagrangians of `A`
+containing the span of `k` correspond to the Lagrangians of the core: `L₀` goes to the span of `k`
+and `ι L₀`, and `L` goes back to its preimage under `ι`.
+
 The hypothesis on `2` is needed: over `𝔽₂` with the trivial involution the line spanned by `(1, 1)`
 is a Lagrangian of the identity matrix on `𝔽₂²`, but no isotropic vector is dual to `(1, 1)`.
 
@@ -42,6 +52,8 @@ is a Lagrangian of the identity matrix on `𝔽₂²`, but no isotropic vector i
 * `Matrix.CompleteSplitting.lagrangian`: the Lagrangian of a complete splitting, the span of `k`.
 * `Matrix.IsLagrangian.chosenSplitting`: for an invertible hermitian `A` over a field in which `2`
   is invertible, a complete splitting whose Lagrangian is a given Lagrangian.
+* `TauCeti.IsotropicSplitting.lagrangianEquiv`: Lagrangians of the core correspond to Lagrangians
+  of `A` containing the span of `k`.
 
 ## Main results
 
@@ -72,6 +84,11 @@ is a Lagrangian of the identity matrix on `𝔽₂²`, but no isotropic vector i
 * `Matrix.CompleteSplitting.eq_lagrangian_or_exists_range_l_add_smul_k_eq`: for a splitting along
   one line and a nonzero skew `j`, every Lagrangian is the line of `k` or the line of
   `l + j⁻¹ β k` for a self-adjoint `β`.
+* `Matrix.CompleteSplitting.lagrangian_smul`: the Lagrangian of `g • P` is `g • P.lagrangian`.
+* `TauCeti.IsotropicSplitting.isLagrangian_comap` and
+  `TauCeti.IsotropicSplitting.isLagrangian_sup_map`: the two directions of the correspondence.
+* `TauCeti.IsotropicSplitting.lagrangian_comp`: the Lagrangian of the composite of `D` with a
+  complete splitting of the core.
 
 ## Provenance
 
@@ -96,6 +113,12 @@ and its injectivity are stated for complete splittings of any rank over a commut
 involution, and the characterisation over a field in which `2` is invertible, with a
 skew-hermitian `X` in place of `j⁻¹ a`; along one line, the lines of `l + j⁻¹ β k` for a
 self-adjoint `β` are those of `eq_lagrangian_of_notMem_range_shear`.
+
+The Lagrangians under isometries and through the frame `k` are adapted from
+`New.SiegelWeil.isometrySplitting`, `New.SiegelWeil.mem_comap_iff_forall_dot_eq_zero` and
+`New.SiegelWeil.exists_lagrangian_equiv_containing` in the same file
+`grh/src/Lib/SiegelWeil/Formula/LagrangianZeroTerms.lean`. There Lagrangians and splittings are
+bundled over a hermitian space; here they are stated for a matrix `A` and any core `A₀`.
 -/
 
 public section
@@ -390,3 +413,114 @@ theorem eq_lagrangian_or_exists_range_l_add_smul_k_eq [Unique p] {j : K} (hj : s
 end Field
 
 end Matrix.CompleteSplitting
+
+/-! ### Lagrangians under isometries -/
+
+namespace Matrix.CompleteSplitting
+
+open Pointwise
+
+variable [DecidableEq n] (g : unitaryGroupOf A)
+
+/-- The Lagrangian of the moved complete splitting `g • P` is the image under `g` of the Lagrangian
+of `P`. -/
+@[simp]
+theorem lagrangian_smul (P : CompleteSplitting A p) :
+    CompleteSplitting.lagrangian (g • P) = g • P.lagrangian := by
+  rw [CompleteSplitting.lagrangian_def, CompleteSplitting.lagrangian_def,
+    TauCeti.IsotropicSplitting.smul_k, Subgroup.smul_def, GeneralLinearGroup.smul_range_mulVecLin]
+
+end Matrix.CompleteSplitting
+
+/-! ### Lagrangians through the frame `k` -/
+
+namespace TauCeti.IsotropicSplitting
+
+variable {n₀ q : Type*} [Fintype n₀] [DecidableEq n₀] [Fintype q] [DecidableEq q]
+  {A₀ : Matrix n₀ n₀ R}
+
+variable {D : IsotropicSplitting A A₀ p}
+
+variable {L : Submodule R (n → R)} {L₀ : Submodule R (n₀ → R)}
+
+/-- **The trace of a Lagrangian on the core.** If a Lagrangian `L` of `A` contains the span of
+`k`, its preimage under `ι` is a Lagrangian of the core `A₀`. -/
+theorem isLagrangian_comap (hL : A.IsLagrangian L) (hk : LinearMap.range D.k.mulVecLin ≤ L) :
+    A₀.IsLagrangian (L.comap D.ι.mulVecLin) := by
+  refine isLagrangian_iff.2 fun y ↦ ⟨fun hy x hx ↦ ?_, fun h ↦ ?_⟩
+  · rw [← D.star_ι_mulVec_dotProduct_mulVec_ι_mulVec]
+    exact hL.dotProduct_eq_zero hx hy
+  -- A vector `v` of `L` is `k a + ι w` with `ι w` in `L`.
+  rw [Submodule.mem_comap, mulVecLin_apply]
+  refine hL.mem_iff.2 fun v hv ↦ ?_
+  have hv' := D.k_mulVec_kCoord_mulVec_add_ι_mulVec_ιCoord_mulVec_of_orthogonal fun a ↦
+    hL.dotProduct_eq_zero (hk ⟨a, rfl⟩) hv
+  have hw : D.ι *ᵥ (D.ιCoord *ᵥ v) ∈ L := by
+    rw [← add_mem_cancel_left (hk ⟨D.kCoord *ᵥ v, rfl⟩), mulVecLin_apply, hv']
+    exact hv
+  rw [← hv', star_add, add_dotProduct, star_k_mulVec_dotProduct_mulVec_ι_mulVec, zero_add,
+    star_ι_mulVec_dotProduct_mulVec_ι_mulVec]
+  exact h _ hw
+
+/-- **The Lagrangian through `k` of a Lagrangian of the core.** For a Lagrangian `L₀` of the core
+`A₀`, the span of `k` and `ι L₀` is a Lagrangian of `A`. -/
+theorem isLagrangian_sup_map (hL₀ : A₀.IsLagrangian L₀) :
+    A.IsLagrangian (LinearMap.range D.k.mulVecLin ⊔ L₀.map D.ι.mulVecLin) := by
+  have mem (y : n → R) : y ∈ LinearMap.range D.k.mulVecLin ⊔ L₀.map D.ι.mulVecLin ↔
+      ∃ a, ∃ w ∈ L₀, D.k *ᵥ a + D.ι *ᵥ w = y := by
+    simp [Submodule.mem_sup]
+  refine isLagrangian_iff.2 fun y ↦ ⟨fun hy x hx ↦ ?_, fun h ↦ ?_⟩
+  · obtain ⟨a, w, hw, rfl⟩ := (mem y).1 hy
+    obtain ⟨a', w', hw', rfl⟩ := (mem x).1 hx
+    simp only [star_add, add_dotProduct, mulVec_add, dotProduct_add,
+      star_k_mulVec_dotProduct_mulVec_k_mulVec, star_k_mulVec_dotProduct_mulVec_ι_mulVec,
+      star_ι_mulVec_dotProduct_mulVec_k_mulVec, star_ι_mulVec_dotProduct_mulVec_ι_mulVec,
+      hL₀.dotProduct_eq_zero hw' hw, add_zero]
+  -- `y` is orthogonal to `k`, so `y = k a + ι w`, and `w` is orthogonal to `L₀`.
+  have hy := D.k_mulVec_kCoord_mulVec_add_ι_mulVec_ιCoord_mulVec_of_orthogonal fun a ↦
+    h (D.k *ᵥ a) ((mem _).2 ⟨a, 0, zero_mem _, by simp⟩)
+  refine (mem y).2 ⟨_, _, hL₀.mem_iff.2 fun w hw ↦ ?_, hy⟩
+  have h' := h (D.ι *ᵥ w) ((mem _).2 ⟨0, w, hw, by simp⟩)
+  rw [← hy, mulVec_add, dotProduct_add, star_ι_mulVec_dotProduct_mulVec_k_mulVec, zero_add,
+    star_ι_mulVec_dotProduct_mulVec_ι_mulVec] at h'
+  exact h'
+
+variable (D) in
+/-- **Lagrangians through the frame `k`.** For a splitting `D` of `A` over the core `A₀`, the
+Lagrangians of `A₀` correspond to the Lagrangians of `A` that contain the span of `k`: `L₀` goes to
+the span of `k` and `ι L₀`, and `L` goes back to its preimage under `ι`. -/
+def lagrangianEquiv : {L₀ : Submodule R (n₀ → R) // A₀.IsLagrangian L₀} ≃
+    {L : Submodule R (n → R) // A.IsLagrangian L ∧ LinearMap.range D.k.mulVecLin ≤ L} where
+  toFun L₀ := ⟨LinearMap.range D.k.mulVecLin ⊔ L₀.val.map D.ι.mulVecLin,
+    isLagrangian_sup_map L₀.property, le_sup_left⟩
+  invFun L := ⟨L.val.comap D.ι.mulVecLin, isLagrangian_comap L.property.1 L.property.2⟩
+  left_inv L₀ := Subtype.ext <| (L₀.property.eq_of_le
+    (isLagrangian_comap (isLagrangian_sup_map L₀.property) le_sup_left)
+      fun _ hw ↦ Submodule.mem_sup_right (Submodule.mem_map_of_mem hw)).symm
+  right_inv L := Subtype.ext <|
+    (isLagrangian_sup_map (isLagrangian_comap L.property.1 L.property.2)).eq_of_le
+      L.property.1 (sup_le L.property.2 (Submodule.map_comap_le _ _))
+
+variable (D)
+
+@[simp]
+theorem coe_lagrangianEquiv_apply (L₀ : {L₀ : Submodule R (n₀ → R) // A₀.IsLagrangian L₀}) :
+    (D.lagrangianEquiv L₀ : Submodule R (n → R)) =
+      LinearMap.range D.k.mulVecLin ⊔ L₀.val.map D.ι.mulVecLin :=
+  (rfl)
+
+@[simp]
+theorem coe_lagrangianEquiv_symm_apply
+    (L : {L : Submodule R (n → R) // A.IsLagrangian L ∧ LinearMap.range D.k.mulVecLin ≤ L}) :
+    (D.lagrangianEquiv.symm L : Submodule R (n₀ → R)) = L.val.comap D.ι.mulVecLin :=
+  (rfl)
+
+/-- The Lagrangian of the composite of `D` with a complete splitting `P₀` of the core is the span
+of `k` and the image under `ι` of the Lagrangian of `P₀`. -/
+theorem lagrangian_comp (P₀ : CompleteSplitting A₀ q) :
+    CompleteSplitting.lagrangian (D.comp P₀) =
+      LinearMap.range D.k.mulVecLin ⊔ P₀.lagrangian.map D.ι.mulVecLin := by
+  rw [CompleteSplitting.lagrangian_def, CompleteSplitting.lagrangian_def, comp_k,
+    range_mulVecLin_fromCols, mulVecLin_mul, LinearMap.range_comp]
+
+end TauCeti.IsotropicSplitting

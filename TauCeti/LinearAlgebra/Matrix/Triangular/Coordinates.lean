@@ -10,6 +10,8 @@ public import Mathlib.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.LinearAlgebra.Pi
 
+public import TauCeti.Data.Matrix.Basic
+
 /-!
 # Triangular matrix coordinates
 
@@ -53,8 +55,7 @@ def schurLowerIndexEquiv (ι : Type*) [LinearOrder ι] :
 
 /-- Assemble a matrix from the two parts of its Schur coordinates. -/
 def schurMatrixEquiv : SchurCoordinates ι R ≃ₗ[R] Matrix ι ι R :=
-  ((Matrix.ofLinearEquiv R).symm.trans <|
-    (LinearEquiv.curry R R ι ι).symm.trans <|
+  ((TauCeti.curryMatrixLinearEquiv R ι ι).symm.trans <|
       (LinearEquiv.piEquivPiSubtypeProd R (fun ij : ι × ι ↦ ij.1 ≤ ij.2)
         (fun _ ↦ R)).trans <|
         (LinearEquiv.refl R _).prodCongr

@@ -38,6 +38,7 @@ commutes with complex conjugation.
 * `TauCeti.GlobalNumberFields.adeleNorm_adeleBaseChangeAlgEquiv`: the same for the adeles.
 * `TauCeti.GlobalNumberFields.adeleNorm_eq_algebraNorm`: the adele norm is the algebra norm of
   `𝔸_L` over `𝔸_K`.
+* `TauCeti.GlobalNumberFields.finiteAdeleNorm_eq_algebraNorm`: the same for the finite adeles.
 * `TauCeti.GlobalNumberFields.adeleNorm_adeleEquiv`: `N_{L/K}(f a) = e (N_{L/K} a)` for ring
   automorphisms `e` of `K` and `f` of `L` compatible with `K → L`.
 * `TauCeti.GlobalNumberFields.finiteAdeleNorm_finiteAdeleEquiv`: the same for the finite adeles.
@@ -128,6 +129,14 @@ theorem adeleNorm_eq_algebraNorm (a : AdeleRing (𝓞 L) L) :
     adeleNorm K L a = Algebra.norm (AdeleRing (𝓞 K) K) a := by
   rw [← Algebra.norm_eq_of_algEquiv (adeleBaseChangeAlgEquiv K L).symm,
     ← adeleNorm_adeleBaseChangeAlgEquiv, AlgEquiv.apply_symm_apply]
+
+/-- **The finite adele norm is an algebra norm.** The finite adele norm `𝔸_{L,f} → 𝔸_{K,f}` is the
+algebra norm of `𝔸_{L,f}` over `𝔸_{K,f}` for the algebra structure given by the extension of finite
+adeles. -/
+theorem finiteAdeleNorm_eq_algebraNorm (a : FiniteAdeleRing (𝓞 L) L) :
+    finiteAdeleNorm K L a = Algebra.norm (FiniteAdeleRing (𝓞 K) K) a := by
+  rw [← Algebra.norm_eq_of_algEquiv (finiteAdeleBaseChangeAlgEquiv K L).symm,
+    ← finiteAdeleNorm_finiteAdeleBaseChangeAlgEquiv, AlgEquiv.apply_symm_apply]
 
 /-- **The adele norm commutes with compatible automorphisms.** If ring automorphisms `e` of `K` and
 `f` of `L` are compatible with `K → L`, then `N_{L/K}(f a) = e (N_{L/K} a)` for every adele `a` of

@@ -53,7 +53,8 @@ is the scalar matrix `p`: the diagonal of `(a b; 0 d)` is `(1, p²)`, `(p, p)` o
 * `FixedDetMatrices.pos_val_one_one_of_mem_reps`: a representative `(a b; 0 d)` of positive
   determinant has `0 < d`.
 * `FixedDetMatrices.repsEquiv`: the representatives are parametrized by positive factor pairs
-  `(a, d)` of `|n|` and residues `0 ≤ b < d`.
+  `(a, d)` of `|n|` and residues `0 ≤ b < d`; `FixedDetMatrices.prod_toFinset_reps` and
+  `FixedDetMatrices.sum_toFinset_reps` reindex products and sums over the representatives by it.
 * `FixedDetMatrices.ncard_reps`: `FixedDetMatrices.reps n` has `σ₁(|n|)` elements.
 * `FixedDetMatrices.sum_reps_pow`: for even `w`, the sum of `dʷ` over the representatives
   `(a b; 0 d)` is `σ_{w+1}(|n|)`.
@@ -289,6 +290,35 @@ theorem coe_repsEquiv_symm_apply (hn : n ≠ 0)
     ((repsEquiv hn).symm x : FixedDetMatrix (Fin 2) ℤ n).val =
       !![(x.1.val.1 : ℤ), (x.2 : ℕ); 0, n.sign * x.1.val.2] := (rfl)
 
+/-- The upper-left entry of the representative of a factor pair `(a, d)` and a residue `b` is
+`a`. -/
+theorem coe_repsEquiv_symm_apply_zero_zero (hn : n ≠ 0)
+    (x : Σ p : ↥n.natAbs.divisorsAntidiagonal, Fin p.val.2) :
+    ((repsEquiv hn).symm x : FixedDetMatrix (Fin 2) ℤ n).val 0 0 = x.1.val.1 := (rfl)
+
+/-- The upper-right entry of the representative of a factor pair `(a, d)` and a residue `b` is
+`b`. -/
+theorem coe_repsEquiv_symm_apply_zero_one (hn : n ≠ 0)
+    (x : Σ p : ↥n.natAbs.divisorsAntidiagonal, Fin p.val.2) :
+    ((repsEquiv hn).symm x : FixedDetMatrix (Fin 2) ℤ n).val 0 1 = (x.2 : ℕ) := (rfl)
+
+/-- The lower-right entry of the representative of a factor pair `(a, d)` and a residue `b` is
+`sign(n) d`. -/
+theorem coe_repsEquiv_symm_apply_one_one (hn : n ≠ 0)
+    (x : Σ p : ↥n.natAbs.divisorsAntidiagonal, Fin p.val.2) :
+    ((repsEquiv hn).symm x : FixedDetMatrix (Fin 2) ℤ n).val 1 1 = n.sign * x.1.val.2 := (rfl)
+
+/-- **A product over the representatives**, as a product over the factor pairs `(a, d)` of `|n|`
+and the residues `0 ≤ b < d`, through `FixedDetMatrices.repsEquiv`. -/
+@[to_additive /-- **A sum over the representatives**, as a sum over the factor pairs `(a, d)` of
+`|n|` and the residues `0 ≤ b < d`, through `FixedDetMatrices.repsEquiv`. -/]
+theorem prod_toFinset_reps {M : Type*} [CommMonoid M] (hn : n ≠ 0)
+    (f : FixedDetMatrix (Fin 2) ℤ n → M) :
+    ∏ A ∈ (reps n).toFinset, f A =
+      ∏ x : Σ p : ↥n.natAbs.divisorsAntidiagonal, Fin p.val.2, f ((repsEquiv hn).symm x) := by
+  rw [Finset.prod_subtype (reps n).toFinset (fun _ ↦ Set.mem_toFinset) f]
+  exact ((repsEquiv hn).symm.prod_comp (fun A : reps n ↦ f A)).symm
+
 /-- **The number of upper-triangular representatives**: the set `reps n` has `σ₁(|n|)`
 elements, one for each divisor `d` of `|n|` and each `0 ≤ b < d`. -/
 @[simp]
@@ -393,6 +423,12 @@ theorem toGLReal_apply (hn : n ≠ 0) (A : FixedDetMatrix m ℤ n) (i j : m) :
 theorem det_toGLReal (hn : n ≠ 0) (A : FixedDetMatrix m ℤ n) :
     ((toGLReal hn A).det : ℝ) = n := by
   rw [GeneralLinearGroup.val_det_apply, coe_toGLReal, ← Int.cast_det, A.property]
+
+/-- For `0 < n`, the determinant of `toGLReal hn.ne' A` is positive. -/
+theorem det_toGLReal_pos (hn : 0 < n) (A : FixedDetMatrix m ℤ n) :
+    0 < ((toGLReal hn.ne' A).det : ℝ) := by
+  rw [det_toGLReal]
+  exact_mod_cast hn
 
 /-- Left multiplication by `g ∈ SL(m, ℤ)` becomes multiplication by its image in `GL(m, ℝ)`. -/
 theorem toGLReal_smul (hn : n ≠ 0) (g : SpecialLinearGroup m ℤ) (A : FixedDetMatrix m ℤ n) :

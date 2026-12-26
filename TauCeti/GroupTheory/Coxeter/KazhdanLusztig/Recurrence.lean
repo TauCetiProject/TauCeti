@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.Coxeter.KazhdanLusztig.Basis.Polynomial
+public import TauCeti.GroupTheory.Coxeter.KazhdanLusztig.QPolynomial
 import TauCeti.Algebra.Polynomial.Laurent.Coeff
 import TauCeti.Algebra.Polynomial.Laurent.Polynomial
 
@@ -259,5 +260,72 @@ theorem pPolynomial_eq_of_isRightDescent {v : W} {i : B} (hv : cs.IsRightDescent
       ← T_add]
     rw [add_comm]
     congr 3 <;> omega
+
+/-- The Kazhdan–Lusztig polynomial from the identity to an element of length at most three
+is one. -/
+private theorem pPolynomial_one_eq_one_of_length_le_three {w : W} (hw : cs.length w ≤ 3) :
+    cs.pPolynomial 1 w = 1 := by
+  classical
+  by_cases hsmall : cs.length w ≤ 2
+  · exact (cs.one_bruhatLE w).pPolynomial_eq_one_of_length_sub_le_two (by simpa using hsmall)
+  have hw₃ : cs.length w = 3 := by omega
+  obtain ⟨ω, hω, rfl⟩ := cs.exists_isReduced w
+  obtain ⟨i, j, k, rfl⟩ := List.length_eq_three.mp (hω.eq.symm.trans hw₃)
+  let v := cs.wordProd [i, j]
+  have hk : cs.IsRightDescent (v * cs.simple k) k := by
+    simpa only [v, cs.wordProd_append, cs.wordProd_singleton] using
+      hω.isRightDescent_wordProd_concat (ω := [i, j]) (a := k)
+  have hword : cs.wordProd [i, j, k] = v * cs.simple k := by
+    simpa [v] using cs.wordProd_append [i, j] [k]
+  have hv : cs.length v = 2 := (hω.take 2).eq
+  rw [hword] at hw₃ ⊢
+  have hP := (cs.one_bruhatLE v).pPolynomial_eq_one_of_length_sub_le_two (by simp [hv])
+  have hfilter : ((cs.interval_finite 1 v).toFinset.filter (cs.IsRightDescent · k)) =
+      if cs.BruhatLE (cs.simple k) v then {cs.simple k} else ∅ := by
+    ext z
+    simp only [Finset.mem_filter, Set.Finite.mem_toFinset, Set.mem_ofPred_eq,
+      cs.one_bruhatLE, true_and]
+    -- Any descent in the prefix interval must occur at length one.
+    have hz : cs.BruhatLE z v → cs.IsRightDescent z k → z = cs.simple k := by
+      intro hz hd
+      have hlt : cs.length z < 2 := by
+        by_contra! h
+        have heq := hz.eq_of_length_le (by omega)
+        have := cs.isRightDescent_iff.mp (heq ▸ hd)
+        omega
+      have hdlen := cs.isRightDescent_iff.mp hd
+      have hmul : z * cs.simple k = 1 := cs.length_eq_zero_iff.mp (by omega)
+      exact mul_right_cancel (hmul.trans (cs.simple_mul_simple_self k).symm)
+    split_ifs with h
+    · exact ⟨fun ⟨hle, hd⟩ => Finset.mem_singleton.mpr (hz hle hd), fun hz => by
+        rw [Finset.mem_singleton.mp hz]
+        simp [h, IsRightDescent]⟩
+    · simp only [Finset.notMem_empty, iff_false]
+      exact fun ⟨hle, hd⟩ => h (hz hle hd ▸ hle)
+  rw [cs.pPolynomial_eq_of_isRightDescent hk, ite_eq_right (cs.not_isRightDescent_one k),
+    one_mul, simple_mul_simple_cancel_right, hfilter, hP]
+  split_ifs with h
+  · rw [Finset.sum_singleton, h.pPolynomial_eq_one_of_length_sub_le_two (by simp [hv]),
+      cs.kazhdanLusztigMu_eq_one h (by simp [hv]),
+      (cs.one_bruhatLE (cs.simple k)).pPolynomial_eq_one_of_length_sub_le_two (by simp)]
+    simp [hw₃]
+  · simp [cs.pPolynomial_eq_zero_iff.mpr h]
+
+/-- The Kazhdan–Lusztig polynomial on a Bruhat interval with upper endpoint of length
+at most three is one. -/
+theorem BruhatLE.pPolynomial_eq_one_of_length_le_three {u v : W} (huv : cs.BruhatLE u v)
+    (hv : cs.length v ≤ 3) : cs.pPolynomial u v = 1 := by
+  by_cases hlen : cs.length v - cs.length u ≤ 2
+  · exact huv.pPolynomial_eq_one_of_length_sub_le_two hlen
+  have hu : u = 1 := cs.length_eq_zero_iff.mp (by omega)
+  rw [hu]
+  exact pPolynomial_one_eq_one_of_length_le_three hv
+
+/-- The inverse Kazhdan–Lusztig polynomial on a Bruhat interval with upper endpoint of
+length at most three is one. -/
+theorem BruhatLE.qPolynomial_eq_one_of_length_le_three [DecidableEq W] {u v : W}
+    (huv : cs.BruhatLE u v) (hv : cs.length v ≤ 3) : cs.qPolynomial u v = 1 :=
+  cs.qPolynomial_eq_one_of_forall_pPolynomial_eq_one huv
+    (fun _ _ _ hab hbv => hab.pPolynomial_eq_one_of_length_le_three (hbv.length_le.trans hv))
 
 end CoxeterSystem

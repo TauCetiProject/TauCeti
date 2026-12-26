@@ -13,6 +13,7 @@ import TauCeti.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.Topology.OpenPartialHomeomorph.Composition
 import TauCeti.Geometry.Manifold.PullbackGroupoid
 import TauCeti.Geometry.Manifold.ContMDiff.Atlas
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Comp
 import TauCeti.Geometry.Manifold.MFDeriv.OfCompLeft
 
 /-!
@@ -66,7 +67,15 @@ both sides, in order to apply the rule to `e.symm` as well.
   lowering the regularity order preserves immersions.
 * `Manifold.IsImmersionAtOfComplement.mem_codChart_source_and_extend_eq`: in the charts of
   immersion data, a point `b` of the source chart is sent by `f` to the point read as
-  `h.equiv (b, 0)` in the target chart.
+  `h.equiv (b, 0)` in the target chart. `Manifold.IsImmersionAtOfComplement.codChart_extend_apply`
+  is the same formula at a point `y` of the source of the source chart, and
+  `Manifold.IsImmersionAtOfComplement.fst_equiv_symm_codChart_extend_apply` projects it back to
+  the source chart.
+* `Manifold.IsImmersionAtOfComplement.exists_mfderiv_apply_eq`: the derivative of an immersion of
+  positive order is `v ↦ (v, 0)` followed by a continuous linear equivalence `E × F ≃L[𝕜] E'`.
+* `Manifold.IsImmersionAtOfComplement.exists_isTopCompl_range_mfderiv`: the complement of an
+  immersion of positive order is isomorphic to a topological complement of the range of the
+  derivative.
 * `Manifold.IsImmersionAt.exists_chart_eq_linearMap`: a continuous immersion of a manifold
   modelled on `E` into a manifold with boundaryless model reads as an injective continuous linear
   map in a chart of its source and a chart of its target of class `C^n` with inverse of class
@@ -82,6 +91,15 @@ both sides, in order to apply the rule to `e.symm` as well.
   with an immersion, given continuity in the same sense.
 * `Manifold.IsImmersion.tangentMap_injective_iff`: for a `C^n` immersion (`n ≠ 0`),
   `tangentMap I J f` is injective if and only if `f` is injective.
+* `Manifold.IsImmersionAtOfComplement.completeSpace`, `Manifold.IsImmersionAt.completeSpace`,
+  `Manifold.IsImmersion.completeSpace`: completeness of the target model space transfers to the
+  source model space of an immersion.
+* `Manifold.IsImmersionAtOfComplement.exists_contMDiffOn_leftInverse_domChart`: a `C^n` immersion at
+  `x` (possibly with boundary) admits a `C^n` left inverse on a subset of the target containing
+  `f '' h.domChart.source`, open whenever `(h.domChart.extend I).target` is open.
+* `Manifold.IsImmersionAtOfComplement.exists_contMDiffOn_leftInverse`,
+  `Manifold.IsImmersionAt.exists_contMDiffOn_leftInverse`: a `C^n` immersion at `x` from a
+  boundaryless manifold admits a `C^n` left inverse on an open neighbourhood of `f x`.
 
 `Manifold.IsImmersion` asks for one complement serving every point, so it is not obviously a
 local property; Mathlib's docstring of `Manifold.IsImmersion.isImmersionAt` explains that the
@@ -470,6 +488,69 @@ theorem _root_.Manifold.IsImmersionAtOfComplement.mem_codChart_source_and_extend
   refine ⟨hy, hw, ?_, h.target_subset_preimage_target hb⟩
   rw [← hw, (h.codChart.extend J).left_inv (by simpa using hy)]
 
+/-- On the source of its domain chart `φ`, an immersion reads as `y ↦ h.equiv (φ y, 0)` through its
+codomain chart, where both charts are taken extended. -/
+theorem _root_.Manifold.IsImmersionAtOfComplement.codChart_extend_apply {x y : M}
+    (h : IsImmersionAtOfComplement F I J n f x) (hy : y ∈ h.domChart.source) :
+    h.codChart.extend J (f y) = h.equiv (h.domChart.extend I y, 0) := by
+  have hy' : y ∈ (h.domChart.extend I).source := by rwa [OpenPartialHomeomorph.extend_source]
+  simpa only [(h.domChart.extend I).left_inv hy'] using
+    (h.mem_codChart_source_and_extend_eq ((h.domChart.extend I).map_source hy')).2.1
+
+/-- On the source of its domain chart `φ`, applying `h.equiv.symm` to the target-chart expression
+of an immersion and projecting to the first factor recovers `φ`. -/
+theorem _root_.Manifold.IsImmersionAtOfComplement.fst_equiv_symm_codChart_extend_apply {x y : M}
+    (h : IsImmersionAtOfComplement F I J n f x) (hy : y ∈ h.domChart.source) :
+    (h.equiv.symm (h.codChart.extend J (f y))).1 = h.domChart.extend I y := by
+  rw [h.codChart_extend_apply hy]
+  simp
+
+/-! ### The complement and the range of the derivative -/
+
+/-- **The derivative of an immersion is an inclusion.** If `f` is a `C^n` immersion at `x`,
+`n ≠ 0`, with complement `F`, then `mfderiv I J f x` is the inclusion `v ↦ (v, 0)` followed by a
+continuous linear equivalence `E × F ≃L[𝕜] E'`. -/
+theorem _root_.Manifold.IsImmersionAtOfComplement.exists_mfderiv_apply_eq {x : M}
+    (h : IsImmersionAtOfComplement F I J n f x) (hn : n ≠ 0) :
+    ∃ e : (E × F) ≃L[𝕜] E', ∀ v : E, mfderiv I J f x v = e (v, 0) := by
+  have hn' : 1 ≤ n := ENat.one_le_iff_ne_zero_withTop.mpr hn
+  have hφ := IsManifold.maximalAtlas_subset_of_le hn' h.domChart_mem_maximalAtlas
+  have hψ := IsManifold.maximalAtlas_subset_of_le hn' h.codChart_mem_maximalAtlas
+  -- In the immersion charts, `f` is the linear map `L : u ↦ h.equiv (u, 0)`, so `b ∘ df = L ∘ a`.
+  let L : E →L[𝕜] E' := (h.equiv : E × F →L[𝕜] E') ∘L .inl 𝕜 E F
+  obtain ⟨b, a, hd⟩ : ∃ (b : E' ≃L[𝕜] E') (a : E ≃L[𝕜] E),
+      (b : E' →L[𝕜] E') ∘L mfderiv I J f x = L ∘L (a : E →L[𝕜] E) :=
+    exists_equiv_comp_mfderiv_eq_of_eqOn_extend hφ hψ h.mapsto_domChart_source_codChart_source
+      h.writtenInCharts h.mem_domChart_source
+  -- The tangent spaces are identified with the model spaces, which they are by definition.
+  refine ⟨(a.prodCongr (.refl 𝕜 F)).trans (h.equiv.trans b.symm), fun v ↦ ?_⟩
+  exact b.eq_symm_apply.2 (DFunLike.congr_fun hd v)
+
+/-- **The complement of an immersion is a complement of the range of the derivative.** If `f` is a
+`C^n` immersion at `x`, `n ≠ 0`, with complement `F`, then the range of `mfderiv I J f x` has a
+topological complement that is continuously linearly isomorphic to `F`. -/
+theorem _root_.Manifold.IsImmersionAtOfComplement.exists_isTopCompl_range_mfderiv {x : M}
+    (h : IsImmersionAtOfComplement F I J n f x) (hn : n ≠ 0) :
+    ∃ Q : Submodule 𝕜 E', Q.IsTopCompl (mfderiv I J f x).range ∧ Nonempty (F ≃L[𝕜] Q) := by
+  obtain ⟨e, he⟩ := h.exists_mfderiv_apply_eq hn
+  let D : E →L[𝕜] E' := (e : E × F →L[𝕜] E') ∘L .inl 𝕜 E F
+  -- This is the one step that uses that `TangentSpace I x` and `TangentSpace J (f x)` are `E` and
+  -- `E'` by definition; from here on, everything takes place on the model spaces.
+  have hrange : (mfderiv I J f x).range = D.range :=
+    congrArg (fun T : E →L[𝕜] E' ↦ T.range) (ContinuousLinearMap.ext he)
+  -- `R` embeds `F` as the complement, and its left inverse `P` has kernel the range of `D`.
+  let R : F →L[𝕜] E' := (e : E × F →L[𝕜] E') ∘L .inr 𝕜 E F
+  let P : E' →L[𝕜] F := .snd 𝕜 E F ∘L (e.symm : E' →L[𝕜] E × F)
+  have hPR : Function.LeftInverse P R := fun y ↦ by simp [P, R]
+  have hker : P.ker = D.range := by
+    ext v
+    simp [P, D, ← e.eq_symm_apply, Prod.ext_iff, eq_comm]
+  refine ⟨R.range, hrange ▸ hker ▸ R.isTopCompl_range_ker_of_leftInverse P hPR,
+    ⟨.ofContinuousLinearMap R.rangeRestrict (P ∘L R.range.subtypeL) ?_
+      (ContinuousLinearMap.ext hPR)⟩⟩
+  ext ⟨_, y, rfl⟩
+  exact congrArg R (hPR y)
+
 /-! ### Injectivity of `tangentMap` -/
 
 /-- For a `C^n` immersion (`n ≠ 0`), the induced map `tangentMap I J f` on tangent bundles is
@@ -506,32 +587,30 @@ theorem _root_.Manifold.IsImmersionAt.exists_chart_eq_linearMap {x : M₀}
       (φ : OpenPartialHomeomorph M₀ E) (L : E →L[𝕜] E'), g x ∈ c.source ∧
       φ ∈ IsManifold.maximalAtlas 𝓘(𝕜, E) n M₀ ∧ x ∈ φ.source ∧ Injective L ∧
       MapsTo g φ.source c.source ∧ ∀ y ∈ φ.source, c (g y) = L (φ y) := by
-  set ψ := h.codChart
+  have h₀ := h.isImmersionAtOfComplement_complement
+  set ψ := h₀.codChart
   set c := (ψ.restr U).extendTrans J (Homeomorph.refl E')
   have hψ : ψ.restr U ∈ IsManifold.maximalAtlas J n N :=
-    restr_mem_maximalAtlas _ h.codChart_mem_maximalAtlas hU
+    restr_mem_maximalAtlas _ h₀.codChart_mem_maximalAtlas hU
   have hcs : c.source = ψ.source ∩ U := by
     rw [OpenPartialHomeomorph.extendTrans_source, OpenPartialHomeomorph.restr_source' _ _ hU]
-  set φ := h.domChart.restr (g ⁻¹' U)
-  have hφs : φ.source = h.domChart.source ∩ g ⁻¹' U :=
+  set φ := h₀.domChart.restr (g ⁻¹' U)
+  have hφs : φ.source = h₀.domChart.source ∩ g ⁻¹' U :=
     OpenPartialHomeomorph.restr_source' _ _ (hU.preimage hg)
   refine ⟨c, (ψ.restr U).contMDiffOn_extendTrans hψ contDiff_id.contDiffOn,
     (ψ.restr U).contMDiffOn_extendTrans_symm hψ contDiff_id.contDiffOn, hcs ▸ inter_subset_right, φ,
-    (h.equiv : (E × h.complement) →L[𝕜] E') ∘L ContinuousLinearMap.inl 𝕜 E h.complement,
-    hcs ▸ ⟨h.mem_codChart_source, hxU⟩,
-    restr_mem_maximalAtlas _ h.domChart_mem_maximalAtlas (hU.preimage hg),
-    hφs ▸ ⟨h.mem_domChart_source, hxU⟩,
-    h.equiv.injective.comp fun u v h ↦ (Prod.ext_iff.1 h).1, fun y hy ↦ ?_, fun y hy ↦ ?_⟩
+    (h₀.equiv : (E × h.complement) →L[𝕜] E') ∘L ContinuousLinearMap.inl 𝕜 E h.complement,
+    hcs ▸ ⟨h₀.mem_codChart_source, hxU⟩,
+    restr_mem_maximalAtlas _ h₀.domChart_mem_maximalAtlas (hU.preimage hg),
+    hφs ▸ ⟨h₀.mem_domChart_source, hxU⟩,
+    h₀.equiv.injective.comp fun u v h ↦ (Prod.ext_iff.1 h).1, fun y hy ↦ ?_, fun y hy ↦ ?_⟩
   · rw [hφs] at hy
     rw [hcs]
-    exact ⟨h.source_subset_preimage_source hy.1, hy.2⟩
+    exact ⟨h₀.source_subset_preimage_source hy.1, hy.2⟩
   · rw [hφs] at hy
     -- In the charts of the immersion, `g` reads `u ↦ A (u, 0)`.
-    have h' := h.writtenInCharts (show h.domChart y ∈ (h.domChart.extend 𝓘(𝕜, E)).target by
-      rw [OpenPartialHomeomorph.extend_target']
-      exact ⟨_, h.domChart.map_source hy.1, rfl⟩)
-    simp only [comp_apply, OpenPartialHomeomorph.extend_coe, OpenPartialHomeomorph.extend_coe_symm,
-      modelWithCornersSelf_coe_symm, id_eq, h.domChart.left_inv hy.1] at h'
+    have h' := h₀.codChart_extend_apply hy.1
+    simp only [comp_apply, OpenPartialHomeomorph.extend_coe, modelWithCornersSelf_coe, id_eq] at h'
     simp only [c, φ, OpenPartialHomeomorph.extendTrans_apply, Homeomorph.refl_apply, id_eq,
       OpenPartialHomeomorph.restr_apply, ContinuousLinearMap.coe_comp, comp_apply,
       ContinuousLinearMap.inl_apply, ContinuousLinearEquiv.coe_coe, ← h', ψ]
@@ -630,19 +709,10 @@ theorem _root_.ContMDiffWithinAt.iff_comp_isImmersionAtOfComplement {φ : N → 
   let proj : E'' →L[𝕜] E' :=
     (ContinuousLinearMap.fst 𝕜 E' F).comp hφ.equiv.symm.toContinuousLinearMap
   have hproj := proj.contDiff.contDiffWithinAt.comp (extChartAt I x x) h'u.2 (Set.mapsTo_univ _ _)
-  have key {z : M} (hz : f z ∈ hφ.domChart.source) :
-      proj (hφ.codChart.extend J' (φ (f z))) = hφ.domChart.extend J (f z) := by
-    have hb : hφ.domChart.extend J (f z) ∈ (hφ.domChart.extend J).target :=
-      (hφ.domChart.extend J).map_source (by simpa using hz)
-    have hinv : (hφ.domChart.extend J).symm (hφ.domChart.extend J (f z)) = f z :=
-      (hφ.domChart.extend J).left_inv (by simpa using hz)
-    have hw := hφ.writtenInCharts hb
-    simp only [Function.comp_apply, hinv] at hw
-    rw [hw]
-    simp [proj]
-  refine hproj.congr (fun y hy ↦ (key hy.1.2).symm) ?_
-  simpa [(extChartAt I x).left_inv (mem_extChartAt_source x)] using
-    (key hφ.mem_domChart_source).symm
+  refine hproj.congr
+    (fun y hy ↦ by simpa [proj] using (hφ.fst_equiv_symm_codChart_extend_apply hy.1.2).symm) ?_
+  simpa [proj, (extChartAt I x).left_inv (mem_extChartAt_source x)] using
+    (hφ.fst_equiv_symm_codChart_extend_apply hφ.mem_domChart_source).symm
 
 /-- A function `f : M → N` is `C^n` within `s` at `x` if and only if it is continuous within `s` at
 `x` and its composite `φ ∘ f` with a `C^n` immersion `φ : N → N'` at `f x` is `C^n` within `s` at
@@ -672,5 +742,87 @@ theorem _root_.ContMDiffOn.iff_comp_isImmersion {φ : N → N'} {s : Set M}
       (ContMDiffWithinAt.iff_comp_isImmersionAt (hφ.isImmersionAt (f x))).2 ⟨hf x hx, h' x hx⟩⟩
 
 end CompIsImmersion
+
+section LocalLeftInverse
+
+/-- If the target model space of an immersion at `x` is complete, then so is the source model
+space, as a topological direct summand. -/
+theorem _root_.Manifold.IsImmersionAtOfComplement.completeSpace [CompleteSpace E'] {x : M}
+    (h : IsImmersionAtOfComplement F I J n f x) : CompleteSpace E := by
+  have : CompleteSpace (E × F) :=
+    (completeSpace_congr (e := h.equiv.toEquiv) h.equiv.isUniformEmbedding).2 inferInstance
+  exact .fst_of_prod (X := F)
+
+/-- If the target model space of an immersion at `x` is complete, then so is the source model
+space. -/
+theorem _root_.Manifold.IsImmersionAt.completeSpace [CompleteSpace E'] {x : M}
+    (h : IsImmersionAt I J n f x) : CompleteSpace E :=
+  h.isImmersionAtOfComplement_complement.completeSpace
+
+/-- If the target model space of an immersion is complete and the source is nonempty, then the
+source model space is complete. -/
+theorem _root_.Manifold.IsImmersion.completeSpace [CompleteSpace E']
+    (h : IsImmersion I J n f) (x : M) : CompleteSpace E :=
+  (h.isImmersionAt x).completeSpace
+
+/-- **Local left inverse of an immersion on its domain chart.** A `C^n` immersion `f : M → N` at
+`x` (with source possibly having boundary) admits a `C^n` left inverse `r : N → M` defined on a
+set `W ⊆ N` into which `f` maps `h.domChart.source`, satisfying `r (f z) = z` for all
+`z ∈ h.domChart.source`. Moreover, `W` is open whenever `(h.domChart.extend I).target` is open
+(in particular when `I` is boundaryless). -/
+theorem _root_.Manifold.IsImmersionAtOfComplement.exists_contMDiffOn_leftInverse_domChart
+    {x : M} (h : IsImmersionAtOfComplement F I J n f x) :
+    ∃ (W : Set N) (r : N → M), (IsOpen (h.domChart.extend I).target → IsOpen W) ∧
+      Set.MapsTo f h.domChart.source W ∧ ContMDiffOn J I n r W ∧
+      Set.EqOn (r ∘ f) id h.domChart.source := by
+  let proj : E' →L[𝕜] E :=
+    (ContinuousLinearMap.fst 𝕜 E F).comp h.equiv.symm.toContinuousLinearMap
+  let W : Set N :=
+    h.codChart.source ∩ (h.codChart.extend J) ⁻¹' (proj ⁻¹' (h.domChart.extend I).target)
+  let r : N → M := (h.domChart.extend I).symm ∘ proj ∘ h.codChart.extend J
+  have hkey {z : M} (hz : z ∈ h.domChart.source) :
+      proj (h.codChart.extend J (f z)) = h.domChart.extend I z := by
+    simpa [proj] using h.fst_equiv_symm_codChart_extend_apply hz
+  have hsrc {z : M} (hz : z ∈ h.domChart.source) : z ∈ (h.domChart.extend I).source := by
+    rwa [OpenPartialHomeomorph.extend_source]
+  refine ⟨W, r, fun hT ↦
+    (h.codChart.contMDiffOn_extend h.codChart_mem_maximalAtlas).continuousOn.isOpen_inter_preimage
+      h.codChart.open_source (hT.preimage proj.continuous),
+    fun z hz ↦ ⟨h.source_subset_preimage_source hz, by
+      rw [Set.mem_preimage, Set.mem_preimage, hkey hz]
+      exact (h.domChart.extend I).map_source (hsrc hz)⟩,
+    (h.domChart.extend_target' (I := I) ▸
+      contMDiffOn_extend_symm h.domChart_mem_maximalAtlas).comp
+      (proj.contDiff.contMDiff.comp_contMDiffOn
+        ((h.codChart.contMDiffOn_extend h.codChart_mem_maximalAtlas).mono Set.inter_subset_left))
+      fun _ hw ↦ hw.2,
+    fun z hz ↦ by
+      dsimp only [r, Function.comp_apply, id_eq]
+      rw [hkey hz]
+      exact (h.domChart.extend I).left_inv (hsrc hz)⟩
+
+/-- **Local left inverse of an immersion.** A `C^n` immersion `f : M → N` at `x` from a
+boundaryless manifold admits a `C^n` left inverse `r : N → M` defined on an open neighbourhood
+`W` of `f x` and satisfying `r (f z) = z` for all `z` in an open neighbourhood `U` of `x` with
+`f '' U ⊆ W`. -/
+theorem _root_.Manifold.IsImmersionAtOfComplement.exists_contMDiffOn_leftInverse
+    [I.Boundaryless] {x : M} (h : IsImmersionAtOfComplement F I J n f x) :
+    ∃ (U : Set M) (W : Set N) (r : N → M), IsOpen U ∧ x ∈ U ∧ IsOpen W ∧ Set.MapsTo f U W ∧
+      ContMDiffOn J I n r W ∧ Set.EqOn (r ∘ f) id U := by
+  obtain ⟨W, r, hWo, hUW, hr, hrι⟩ := h.exists_contMDiffOn_leftInverse_domChart
+  exact ⟨h.domChart.source, W, r, h.domChart.open_source, h.mem_domChart_source,
+    hWo h.domChart.isOpen_extend_target, hUW, hr, hrι⟩
+
+/-- **Local left inverse of an immersion.** A `C^n` immersion `f : M → N` at `x` from a
+boundaryless manifold admits a `C^n` left inverse `r : N → M` defined on an open neighbourhood
+`W` of `f x` and satisfying `r (f z) = z` for all `z` in an open neighbourhood `U` of `x` with
+`f '' U ⊆ W`. -/
+theorem _root_.Manifold.IsImmersionAt.exists_contMDiffOn_leftInverse
+    [I.Boundaryless] {x : M} (h : IsImmersionAt I J n f x) :
+    ∃ (U : Set M) (W : Set N) (r : N → M), IsOpen U ∧ x ∈ U ∧ IsOpen W ∧ Set.MapsTo f U W ∧
+      ContMDiffOn J I n r W ∧ Set.EqOn (r ∘ f) id U :=
+  h.isImmersionAtOfComplement_complement.exists_contMDiffOn_leftInverse
+
+end LocalLeftInverse
 
 end TauCeti

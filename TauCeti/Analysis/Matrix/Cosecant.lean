@@ -15,6 +15,8 @@ The squared norm of a row applied to a vector usually contains a sum over two co
 For vectors satisfying the purely imaginary row equations of the weighted cosecant matrix,
 the mixed terms reduce to a single sum involving the product of a cosecant and a cotangent.
 The resulting symmetric weighted bound is an input to the spectral proof of Hilbert's inequality.
+Its symmetric weight `δ r + δ i` amounts to twice the weight of the first index
+(`TauCeti.sum_sum_add_mul_inv_sin_sq_mul_eq`).
 
 ## References
 
@@ -124,6 +126,19 @@ theorem norm_sum_inv_sin_mul_sq_eq_of_sum_inv_sin_mul_eq_I_mul [Fintype ι] {x :
   rw [norm_sum_inv_sin_mul_sq_eq hx u r]
   simp only [him, mul_zero, Finset.sum_const_zero, add_zero]
 
+/-- The ordered mixed sum with the symmetric weight `δ r + δ i` is twice the sum with the
+weight `δ r` of the first index, because the squared cosecant of `x r - x i` is symmetric in
+`r` and `i`. -/
+theorem sum_sum_add_mul_inv_sin_sq_mul_eq [Fintype ι] (x δ w : ι → ℝ) :
+    ∑ r, ∑ i, (δ r + δ i) * ((sin (x r - x i))⁻¹ ^ 2 * (w i * w r)) =
+      2 * ∑ r, ∑ i, δ r * ((sin (x r - x i))⁻¹ ^ 2 * (w i * w r)) := by
+  have hsymm (r i : ι) : (sin (x i - x r))⁻¹ ^ 2 = (sin (x r - x i))⁻¹ ^ 2 := by
+    rw [Real.inv_sin_sub_eq_neg_inv_sin_sub, neg_sq]
+  simp only [add_mul, Finset.sum_add_distrib]
+  rw [Finset.sum_comm (f := fun r i ↦ δ i * ((sin (x r - x i))⁻¹ ^ 2 * (w i * w r)))]
+  simp only [hsymm, mul_comm (w _) (w _)]
+  ring
+
 /-- The diagonal and mixed term bound for the weighted cosecant eigenvector calculation.
 The mixed term is bounded by an ordered double sum with the symmetric weight `δ r + δ i`.
 No positivity is needed beyond nonnegativity of the weights multiplying the squared rows. -/
@@ -142,11 +157,6 @@ theorem sum_mul_norm_sum_inv_sin_mul_sq_le [Fintype ι] {x : ι → ℝ}
     exact (le_abs_self _).trans (by
       rw [abs_mul]
       exact mul_le_mul (Real.abs_cot_mul_inv_sin_le_inv_sin_sq _) hp (abs_nonneg _) (sq_nonneg _))
-  have hsymm (r i : ι) : t i r = t r i := by
-    simp only [t, Real.inv_sin_sub_eq_neg_inv_sin_sub (x r) (x i), neg_sq, mul_comm ‖u r‖]
-  have hswap : ∑ r, ∑ i, δ i * t r i = ∑ r, ∑ i, δ r * t r i := by
-    rw [Finset.sum_comm]
-    exact Finset.sum_congr rfl fun r _ ↦ Finset.sum_congr rfl fun i _ ↦ by rw [hsymm]
   calc
     _ ≤ ∑ r, δ r * ((∑ i, (sin (x r - x i))⁻¹ ^ 2 * ‖u i‖ ^ 2) + 2 * ∑ i, t r i) := by
       refine Finset.sum_le_sum fun r _ ↦ mul_le_mul_of_nonneg_left ?_ (hδ r)
@@ -157,8 +167,9 @@ theorem sum_mul_norm_sum_inv_sin_mul_sq_le [Fintype ι] {x : ι → ℝ}
           ∑ r, ∑ i, (δ r + δ i) * t r i := by
       have hpull (r : ι) : δ r * (2 * ∑ i, t r i) = 2 * ∑ i, δ r * t r i := by
         rw [← Finset.mul_sum, mul_left_comm]
-      simp only [mul_add, Finset.sum_add_distrib, add_mul, hpull, ← Finset.mul_sum, hswap]
-      ring
+      rw [show ∑ r, ∑ i, (δ r + δ i) * t r i = 2 * ∑ r, ∑ i, δ r * t r i from
+        sum_sum_add_mul_inv_sin_sq_mul_eq x δ fun i ↦ ‖u i‖]
+      simp only [mul_add, Finset.sum_add_distrib, hpull, ← Finset.mul_sum]
     _ = _ := rfl
 
 end TauCeti

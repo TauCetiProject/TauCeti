@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.LieRinehartAlgebra.Defs
 public import TauCeti.Algebra.Lie.Derivation.Center
 public import TauCeti.Algebra.Lie.Derivation.Continuous
 public import TauCeti.Algebra.Lie.Quotient
@@ -24,7 +25,8 @@ its quotient topology. No separation assumption on the quotient is needed: the c
 uses the actual image of inner derivations, not its closure.
 
 This anchor is linear over the center and satisfies the Lie–Rinehart coefficient identity
-`⁅D, z • E⁆ = z • ⁅D, E⁆ + restrictCenter R A D z • E`.
+`⁅D, z • E⁆ = z • ⁅D, E⁆ + restrictCenter R A D z • E`, so the continuous outer derivations form a
+Lie–Rinehart algebra over the center (`ContinuousOuterDerivation.instLieRinehartAlgebraCenter`).
 These identities allow central coefficients in infinitesimal module deformations; they do
 not assert that derivations are linear over the center.
 
@@ -143,6 +145,50 @@ theorem lie_center_smul (D E : ContinuousOuterDerivation R A) (z : Subalgebra.ce
     congrArg (LieIdeal.mkQ (continuousInnerDerivation R :
       A →ₗ⁅R⁆ continuousDerivationLieAlgebra R A).idealRange)
       (continuousDerivationLieAlgebra.lie_center_smul D E z)
+
+-- The additive group of the center is spelled out through its commutative ring structure, as in
+-- the statement of `LieRinehartRing`; instance search would find the one of a subalgebra.
+/-- Continuous outer derivations act on the center through `restrictCenter`. -/
+instance instLieRingModuleCenter :
+    @LieRingModule (ContinuousOuterDerivation R A) (Subalgebra.center R A) _
+      CommRing.toRing.toAddCommGroup :=
+  LieRingModule.compLieHom _ (restrictCenter R A)
+
+/-- The action of an outer derivation on the center is given by `restrictCenter`. -/
+@[simp]
+theorem lie_center_apply (D : ContinuousOuterDerivation R A) (z : Subalgebra.center R A) :
+    ⁅D, z⁆ = restrictCenter R A D z :=
+  (rfl)
+
+/-- The brackets and scalar multiplications of the center and the continuous outer derivations
+satisfy the Lie–Rinehart identities. -/
+instance instLieRinehartRingCenter :
+    LieRinehartRing (Subalgebra.center R A) (ContinuousOuterDerivation R A) where
+  lie_smul_eq_mul' z w D := by simp
+  leibniz_mul_right' D z w := by simp [mul_comm w]
+  leibniz_smul_right' D E z := by rw [lie_center_smul, lie_center_apply]
+
+/-- **Continuous outer derivations form a Lie–Rinehart algebra over the center**, with anchor the
+restriction to the center. -/
+instance instLieRinehartAlgebraCenter :
+    LieRinehartAlgebra R (Subalgebra.center R A) (ContinuousOuterDerivation R A) where
+  smul_assoc r z D := by
+    obtain ⟨D, rfl⟩ := LieIdeal.surjective_mkQ _ D
+    rw [← mkQ_center_smul, ← mkQ_center_smul, ← map_smul]
+    congr 1
+    ext a
+    simp
+  smul_lie r D z := by simp
+  lie_smul r D z := by simp
+
+/-- The anchor of the Lie–Rinehart algebra of continuous outer derivations is the restriction to
+the center. -/
+@[simp]
+theorem anchor_apply_eq_restrictCenter (D : ContinuousOuterDerivation R A) :
+    LieRinehartAlgebra.anchor R (Subalgebra.center R A) (ContinuousOuterDerivation R A) D =
+      restrictCenter R A D := by
+  ext z
+  simp
 
 end ContinuousOuterDerivation
 

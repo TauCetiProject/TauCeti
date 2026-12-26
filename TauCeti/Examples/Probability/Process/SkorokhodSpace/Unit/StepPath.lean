@@ -40,7 +40,7 @@ example (t : I) : unitStepPath 1 (fun j ↦ (j : ℝ)) t = if t = 1 then 1 else 
 /-- At speed `0`, the step path and the polygonal path are the same constant path. -/
 example (w : ℕ → ℝ) : unitStepPath 0 w = ofContinuous (interpolate 0 w) := by
   ext t
-  simp [interpolate_apply_of_mul_eq (n := 0) (k := 0) w (s := t) (by simp)]
+  simp
 
 /-- The hypothesis `0 ≤ M` of `dist_unitStepPath_ofContinuous_interpolate_le` cannot be dropped: at
 speed `0` there are no increments. -/

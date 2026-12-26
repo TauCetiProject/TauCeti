@@ -31,10 +31,17 @@ valued in that subtype. The set need not be measurable.
 An almost everywhere reciprocal `w'` of a function `w` (that is, `w' w = 1` almost everywhere)
 inherits a.e. measurability and a.e. positivity from `w`.
 
+Almost everywhere measurability of a map into a space whose σ-algebra is pulled back along `f` can
+be tested after composing with `f`.
+
 ## Main results
 
+* `TauCeti.aemeasurable_comp_iff_of_eq_comap` — if the σ-algebra of `α` is pulled back along `f`,
+  then `g` is a.e. measurable exactly when `f ∘ g` is, for `f` not necessarily injective.
 * `MeasureTheory.Measure.aemeasurable_of_map_eq_self` — a self-map `f` with `μ.map f = μ` on a
   `MeasurableSingletonClass` is `μ`-almost everywhere measurable.
+* `MeasureTheory.Measure.aemeasurable_of_forall_map_ne_dirac` — a map `f` for which `μ.map f` is
+  not a Dirac mass is `μ`-almost everywhere measurable.
 * `MeasureTheory.Measure.map_restrict_le_map` — `(μ.restrict s).map f ≤ μ.map f` for an
   almost everywhere measurable `f`, with no hypothesis on `s`.
 * `MeasurableEmbedding.map_map_measure` — `(μ.map f).map g = μ.map (g ∘ f)` for a measurable
@@ -53,6 +60,38 @@ inherits a.e. measurability and a.e. positivity from `w`.
 -/
 
 public section
+
+namespace TauCeti
+
+open MeasureTheory
+
+/-- If the σ-algebra of `α` is the pullback of that of `β` along `f`, then a map `g` into `α` is
+almost everywhere measurable exactly when `f ∘ g` is. The map `f` need not be injective, unlike in
+Mathlib's `aemeasurable_comap_iff`. -/
+theorem aemeasurable_comp_iff_of_eq_comap {α β γ : Type*} [mα : MeasurableSpace α]
+    [mβ : MeasurableSpace β] [MeasurableSpace γ] {μ : Measure γ} {f : α → β}
+    (hf : mα = mβ.comap f) {g : γ → α} : AEMeasurable (f ∘ g) μ ↔ AEMeasurable g μ := by
+  have key (k : γ → α) : Measurable k ↔ Measurable (f ∘ k) := by
+    subst hf
+    exact measurable_comap_iff
+  refine ⟨fun h ↦ ?_, (measurable_iff_comap_le.2 hf.ge).comp_aemeasurable⟩
+  rcases isEmpty_or_nonempty γ with _ | ⟨⟨c⟩⟩
+  · exact (measurable_of_empty g).aemeasurable
+  classical
+  -- On a measurable conull set `t`, the map `f ∘ g` agrees with a measurable map.
+  obtain ⟨t, htμ, htm, ht⟩ := h.ae_eq_mk.exists_measurable_mem
+  refine ⟨t.piecewise g fun _ ↦ g c, (key _).2 ?_, ?_⟩
+  · have : f ∘ t.piecewise g (fun _ ↦ g c) = t.piecewise (h.mk _) fun _ ↦ f (g c) := by
+      ext a
+      by_cases ha : a ∈ t
+      · simpa [ha] using ht a ha
+      · simp [ha]
+    rw [this]
+    exact h.measurable_mk.piecewise htm measurable_const
+  · filter_upwards [htμ] with a ha
+    simp [ha]
+
+end TauCeti
 
 namespace AEMeasurable
 
@@ -203,6 +242,16 @@ theorem aemeasurable_of_map_eq_self [MeasurableSingletonClass α] {f : α → α
     exact h (hdirac ▸ aemeasurable_dirac)
   · have : IsEmpty α := not_nonempty_iff.mp hα
     exact Subsingleton.elim μ 0 ▸ aemeasurable_zero_measure
+
+/-- A map `f` whose pushforward `μ.map f` is not a Dirac mass is `μ`-almost everywhere
+measurable. -/
+theorem aemeasurable_of_forall_map_ne_dirac (hf : ∀ b, μ.map f ≠ dirac b) : AEMeasurable f μ := by
+  -- Mathlib pushes a nonzero measure forward along a map that is not almost everywhere measurable
+  -- to a Dirac mass, and every map is almost everywhere measurable for the zero measure.
+  by_contra h
+  have hμ : μ ≠ 0 := fun hμ ↦ h (hμ ▸ aemeasurable_zero_measure)
+  have := nonempty_of_not_aemeasurable h
+  exact hf _ (map_of_not_aemeasurable_of_ne_zero h hμ)
 
 end MeasureTheory.Measure
 

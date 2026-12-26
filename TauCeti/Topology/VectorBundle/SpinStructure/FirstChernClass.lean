@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Topology.FiberBundle.Principal.Extension
 public import TauCeti.Topology.VectorBundle.Orientation.Complex.FirstChernClass
+public import TauCeti.Topology.VectorBundle.SpinStructure.IsoClass
 public import TauCeti.Topology.VectorBundle.SpinStructure.Spinor
 import TauCeti.Topology.VectorBundle.Associated.Equiv
+import TauCeti.Topology.VectorBundle.Associated.Extension
 import TauCeti.Topology.VectorBundle.Associated.Pullback
 import TauCeti.Topology.VectorBundle.Orientation.Complex.FiberwiseEquiv
 
@@ -28,6 +31,7 @@ It depends only on the equivalence class of `𝔰`
 (`TauCeti.OrthonormalFrameLift.Equiv.firstChernClass_eq`): an equivalence `φ : 𝔰 ≃ 𝔱` of
 principal `Spinᶜ(n)`-bundles induces the continuous complex linear isomorphism `[p, v] ↦ [φ p, v]`
 of their determinant lines (`TauCeti.PrincipalBundle.Equiv.associatedContinuousLinearEquiv`).
+So it is a function of isomorphism classes (`TauCeti.SpinCStructure.IsoClass.firstChernClass`).
 
 The determinant model is `ℂ`, a type in the lowest universe, and the first Chern class of a line
 bundle is defined for a base in the universe of the model fibre, so the base `X` is a type in the
@@ -36,9 +40,13 @@ lowest universe.
 ## Main definitions
 
 * `TauCeti.SpinCStructure.firstChernClass`: the first Chern class `c₁(𝔰)` of a `Spinᶜ` structure.
+* `TauCeti.SpinCStructure.IsoClass.firstChernClass`: the first Chern class of an isomorphism class
+  of `Spinᶜ` structures.
 
 ## Main results
 
+* `TauCeti.SpinCStructure.firstChernClass_eq_lineFirstChernClass_extend`: `c₁(𝔰)` is the first
+  Chern class of the determinant circle bundle `P ×_det U(1)`.
 * `TauCeti.SpinCStructure.firstChernClass_pullback`: `c₁(f^* 𝔰) = f^* c₁(𝔰)`.
 * `TauCeti.OrthonormalFrameLift.Equiv.firstChernClass_eq`: equivalent `Spinᶜ` structures have the
   same first Chern class.
@@ -83,6 +91,22 @@ theorem firstChernClass_def (s : SpinCStructure F E n) :
       lineFirstChernClass (DeterminantModel n) s.determinantLine
         (DeterminantModel.finrank_eq_one n) :=
   (rfl)
+
+/-- **`c₁(𝔰)` is the class of the determinant circle bundle**: the determinant line `P ×_det ℂ` of
+`𝔰` is the line of the principal circle bundle `P ×_det U(1)`, by `[p, w] ↦ [[p, 1], w]`, so
+`c₁(𝔰) = c₁((P ×_det U(1)) ×_{U(1)} ℂ)`. -/
+theorem firstChernClass_eq_lineFirstChernClass_extend (s : SpinCStructure F E n) :
+    s.firstChernClass =
+      lineFirstChernClass ℂ
+        (AssociatedBundle Circle (PrincipalBundle.Extend s.P
+          (spinCGroup.detContinuousMonoidHom (realCliffordForm n 0) hQn).toMonoidHom
+          (spinCGroup.detContinuousMonoidHom (realCliffordForm n 0) hQn).continuous_toFun) ℂ)
+        (finrank_self ℂ) := by
+  rw [firstChernClass_def, lineFirstChernClass_def, lineFirstChernClass_def]
+  exact complexEulerClass_eq_of_fiberwise (finrank_self ℂ) (DeterminantModel.finrank_eq_one n)
+    (PrincipalBundle.Extend.continuous_associatedEquivOfEquivariant (P := s.P) _ _
+      DeterminantModel.toComplex.toContinuousLinearEquiv fun g w ↦ by
+        simp [Circle.smul_def])
 
 variable {Y : Type} [TopologicalSpace Y] (s : SpinCStructure F E n) (f : C(Y, X))
 
@@ -130,5 +154,27 @@ theorem Equiv.firstChernClass_eq {s t : SpinCStructure F E n} (φ : s.Equiv t) :
       (F := SpinCStructure.DeterminantModel n))
 
 end OrthonormalFrameLift
+
+namespace SpinCStructure.IsoClass
+
+variable {n : ℕ} [NeZero n] {X : Type} [TopologicalSpace X] {F : Type*} {E : X → Type*}
+  [TopologicalSpace (TotalSpace F E)] [∀ x, NormedAddCommGroup (E x)]
+  [∀ x, InnerProductSpace ℝ (E x)]
+
+/-- The **first Chern class of an isomorphism class** of `Spinᶜ` structures: that of every structure
+in the class. -/
+def firstChernClass (c : IsoClass F E n) :
+    (TopCat.of X).singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) 2 :=
+  OrthonormalFrameLift.IsoClass.lift (fun s ↦ SpinCStructure.firstChernClass s)
+    (fun _ _ ⟨φ⟩ ↦ φ.firstChernClass_eq) c
+
+/-- The first Chern class of the class of `s` is that of `s`. -/
+@[simp]
+theorem firstChernClass_mk (s : SpinCStructure F E n) :
+    firstChernClass (.mk s) = s.firstChernClass :=
+  OrthonormalFrameLift.IsoClass.lift_mk _ _ s
+
+end SpinCStructure.IsoClass
 
 end TauCeti

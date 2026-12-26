@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Field.Basic
+public import Mathlib.LinearAlgebra.Eigenspace.Zero
 public import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
+public import TauCeti.LinearAlgebra.Eigenspace.Weight.Filtration
+import TauCeti.LinearAlgebra.Eigenspace.Decomposition
 import TauCeti.LinearAlgebra.Eigenspace.Range
 
 /-!
@@ -48,6 +51,9 @@ subdominant subspace is `0`. The two subspaces are in general not orthogonal: fo
   finite dimension, they are complementary.
 * `Module.End.isUnit_restrict_dominantSubspace`: for `α > 0`, the restriction of `T` to its
   dominant subspace is invertible.
+* `Module.End.finrank_dominantSubspace`, `Module.End.finrank_subdominantSubspace`: in finite
+  dimension, their dimensions count the eigenvalues of modulus at least `α`, respectively less than
+  `α`, with algebraic multiplicity.
 
 ## References
 
@@ -64,9 +70,10 @@ namespace Module.End
 variable {K V : Type*} [NormedField K] [AddCommGroup V] [Module K V]
 
 /-- The dominant subspace of `T` at level `α`: the sum of the generalized eigenspaces of `T` for
-the eigenvalues of modulus at least `α`. -/
+the eigenvalues of modulus at least `α`. It is a step of the weight filtration of `T` for the
+modulus with the opposite order. -/
 def dominantSubspace (T : End K V) (α : ℝ) : Submodule K V :=
-  ⨆ (μ : K) (_ : α ≤ ‖μ‖), T.maxGenEigenspace μ
+  T.weightFiltration (fun μ ↦ OrderDual.toDual ‖μ‖) (OrderDual.toDual α)
 
 /-- The subdominant subspace of `T` at level `α`: the sum of the generalized eigenspaces of `T`
 for the eigenvalues of modulus less than `α`. -/
@@ -75,8 +82,8 @@ def subdominantSubspace (T : End K V) (α : ℝ) : Submodule K V :=
 
 /-- The dominant subspace at level `α` as a supremum of generalized eigenspaces. -/
 theorem dominantSubspace_eq_iSup (T : End K V) (α : ℝ) :
-    T.dominantSubspace α = ⨆ (μ : K) (_ : α ≤ ‖μ‖), T.maxGenEigenspace μ :=
-  (rfl)
+    T.dominantSubspace α = ⨆ (μ : K) (_ : α ≤ ‖μ‖), T.maxGenEigenspace μ := by
+  simp only [dominantSubspace, weightFiltration_def, OrderDual.toDual_le_toDual]
 
 /-- The subdominant subspace at level `α` as a supremum of generalized eigenspaces. -/
 theorem subdominantSubspace_eq_iSup (T : End K V) (α : ℝ) :
@@ -87,7 +94,7 @@ theorem subdominantSubspace_eq_iSup (T : End K V) (α : ℝ) :
 subspace at level `α`. -/
 theorem maxGenEigenspace_le_dominantSubspace (T : End K V) {α : ℝ} {μ : K} (hμ : α ≤ ‖μ‖) :
     T.maxGenEigenspace μ ≤ T.dominantSubspace α :=
-  le_iSup₂ (f := fun μ (_ : α ≤ ‖μ‖) ↦ T.maxGenEigenspace μ) μ hμ
+  maxGenEigenspace_le_weightFiltration (OrderDual.toDual_le_toDual.mpr hμ)
 
 /-- The generalized eigenspace of an eigenvalue of modulus less than `α` lies in the subdominant
 subspace at level `α`. -/
@@ -98,8 +105,8 @@ theorem maxGenEigenspace_le_subdominantSubspace (T : End K V) {α : ℝ} {μ : K
 /-- The dominant subspace at level `α` lies in `p` exactly when every generalized eigenspace of an
 eigenvalue of modulus at least `α` does. -/
 theorem dominantSubspace_le_iff {T : End K V} {α : ℝ} {p : Submodule K V} :
-    T.dominantSubspace α ≤ p ↔ ∀ μ : K, α ≤ ‖μ‖ → T.maxGenEigenspace μ ≤ p :=
-  iSup₂_le_iff
+    T.dominantSubspace α ≤ p ↔ ∀ μ : K, α ≤ ‖μ‖ → T.maxGenEigenspace μ ≤ p := by
+  simp only [dominantSubspace, weightFiltration_le_iff, OrderDual.toDual_le_toDual]
 
 /-- The subdominant subspace at level `α` lies in `p` exactly when every generalized eigenspace of
 an eigenvalue of modulus less than `α` does. -/
@@ -110,11 +117,8 @@ theorem subdominantSubspace_le_iff {T : End K V} {α : ℝ} {p : Submodule K V} 
 /-- The dominant subspace of `T` is invariant under every endomorphism commuting with `T`; for
 `T` itself, take `Commute.refl T`. -/
 theorem mapsTo_dominantSubspace_of_comm {T g : End K V} (h : Commute T g) (α : ℝ) :
-    MapsTo g (T.dominantSubspace α) (T.dominantSubspace α) := by
-  have : T.dominantSubspace α ≤ (T.dominantSubspace α).comap g :=
-    dominantSubspace_le_iff.2 fun μ hμ _ hx ↦
-      T.maxGenEigenspace_le_dominantSubspace hμ (mapsTo_maxGenEigenspace_of_comm h μ hx)
-  exact fun _ hx ↦ this hx
+    MapsTo g (T.dominantSubspace α) (T.dominantSubspace α) :=
+  mapsTo_weightFiltration_of_comm h _
 
 /-- The subdominant subspace of `T` is invariant under every endomorphism commuting with `T`; for
 `T` itself, take `Commute.refl T`. -/
@@ -127,8 +131,10 @@ theorem mapsTo_subdominantSubspace_of_comm {T g : End K V} (h : Commute T g) (α
 
 /-- The dominant and subdominant subspaces meet only in `0`. -/
 theorem disjoint_dominantSubspace_subdominantSubspace (T : End K V) (α : ℝ) :
-    Disjoint (T.dominantSubspace α) (T.subdominantSubspace α) :=
-  T.independent_maxGenEigenspace.disjoint_biSup_biSup (s := {μ | α ≤ ‖μ‖}) (t := {μ | ‖μ‖ < α})
+    Disjoint (T.dominantSubspace α) (T.subdominantSubspace α) := by
+  rw [dominantSubspace_eq_iSup]
+  exact T.independent_maxGenEigenspace.disjoint_biSup_biSup (s := {μ | α ≤ ‖μ‖})
+    (t := {μ | ‖μ‖ < α})
     (disjoint_left.2 fun _ h₁ h₂ ↦ lt_irrefl α (lt_of_le_of_lt h₁ h₂))
 
 private theorem dominantSubspace_and_subdominantSubspace_eq_span_image {ι : Type*}
@@ -170,8 +176,8 @@ theorem subdominantSubspace_eq_span_image {ι : Type*} (T : End K V) {b : ι →
 of `T`. -/
 theorem dominantSubspace_sup_subdominantSubspace (T : End K V) (α : ℝ) :
     T.dominantSubspace α ⊔ T.subdominantSubspace α = ⨆ μ, T.maxGenEigenspace μ := by
-  refine le_antisymm (sup_le (iSup₂_le fun μ _ ↦ le_iSup _ μ) (iSup₂_le fun μ _ ↦ le_iSup _ μ))
-    (iSup_le fun μ ↦ ?_)
+  refine le_antisymm (sup_le (dominantSubspace_le_iff.2 fun μ _ ↦ le_iSup _ μ)
+    (subdominantSubspace_le_iff.2 fun μ _ ↦ le_iSup _ μ)) (iSup_le fun μ ↦ ?_)
   rcases le_or_gt α ‖μ‖ with hμ | hμ
   · exact le_sup_of_le_left (T.maxGenEigenspace_le_dominantSubspace hμ)
   · exact le_sup_of_le_right (T.maxGenEigenspace_le_subdominantSubspace hμ)
@@ -198,11 +204,28 @@ theorem isUnit_restrict_dominantSubspace (T : End K V) {α : ℝ} (hα : 0 < α)
   refine ⟨(LinearMap.injective_restrict_iff _).2 ?_, LinearMap.range_eq_top.1 ?_⟩
   · have hdisj := T.independent_maxGenEigenspace.disjoint_biSup (y := {μ | α ≤ ‖μ‖}) (x := 0)
       (by simpa using hα)
+    rw [dominantSubspace_eq_iSup]
     exact hdisj.symm.mono_right ((eigenspace_zero T).symm.le.trans eigenspace_le_maxGenEigenspace)
   · rw [LinearMap.range_restrict, Submodule.comap_subtype_eq_top]
     refine dominantSubspace_le_iff.2 fun μ hμ z hz ↦ ?_
     have hμ' : IsUnit μ := isUnit_iff_ne_zero.2 (norm_pos_iff.1 (hα.trans_le hμ))
     obtain ⟨u, hu, rfl⟩ := surjOn_pow_genEigenspace_of_isUnit hμ' ⊤ 1 hz
     exact ⟨u, T.maxGenEigenspace_le_dominantSubspace hμ hu, by simp⟩
+
+/-- In finite dimension, the dimension of the dominant subspace of `T` at level `α` is the number
+of eigenvalues of `T` of modulus at least `α`, counted with algebraic multiplicity: the number of
+roots of the characteristic polynomial of `T` of modulus at least `α`. -/
+theorem finrank_dominantSubspace [FiniteDimensional K V] (T : End K V) (α : ℝ) :
+    Module.finrank K (T.dominantSubspace α) =
+      Multiset.card (T.charpoly.roots.filter fun μ ↦ α ≤ ‖μ‖) := by
+  rw [dominantSubspace_eq_iSup, finrank_iSup_maxGenEigenspace]
+
+/-- In finite dimension, the dimension of the subdominant subspace of `T` at level `α` is the
+number of eigenvalues of `T` of modulus less than `α`, counted with algebraic multiplicity: the
+number of roots of the characteristic polynomial of `T` of modulus less than `α`. -/
+theorem finrank_subdominantSubspace [FiniteDimensional K V] (T : End K V) (α : ℝ) :
+    Module.finrank K (T.subdominantSubspace α) =
+      Multiset.card (T.charpoly.roots.filter fun μ ↦ ‖μ‖ < α) :=
+  T.finrank_iSup_maxGenEigenspace _
 
 end Module.End

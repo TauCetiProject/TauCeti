@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
-public import TauCeti.InformationTheory.Hellinger.Integral
+public import TauCeti.InformationTheory.Hellinger.Basic
 import Mathlib.Analysis.Convex.SpecificFunctions.Pow
 import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
 import Mathlib.Probability.Kernel.Composition.RadonNikodym
@@ -42,6 +42,8 @@ skew symmetry.
 * `TauCeti.hellingerIntegral_map_le_of_nonpos`: the same for `α ≤ 0`.
 * `TauCeti.hellingerIntegral_le_hellingerIntegral_map`: `H_α(P, Q) ≤ H_α(P.map g, Q.map g)` for
   `0 ≤ α ≤ 1`.
+* `TauCeti.hellingerAffinity_le_hellingerAffinity_map`: the case `α = 1/2` for the Hellinger
+  affinity.
 * `TauCeti.hellingerIntegral_compProd_left`: `H_α(P ⊗ₘ κ, Q ⊗ₘ κ) = H_α(P, Q)` for a Markov
   kernel `κ`.
 
@@ -169,5 +171,14 @@ theorem hellingerIntegral_le_hellingerIntegral_map (hα0 : 0 ≤ α) (hα1 : α 
           (withDensity_absolutelyContinuous Q _) hg
     _ ≤ hellingerIntegral α (P.map g') (Q.map g') :=
         hellingerIntegral_mono_left hα0 (Measure.map_mono (Measure.withDensity_rnDeriv_le P Q) hg)
+
+/-- **Data processing** for the Hellinger affinity: a map that is almost everywhere measurable for
+finite measures `P` and `Q` does not decrease their affinity. -/
+theorem hellingerAffinity_le_hellingerAffinity_map
+    (hgP : AEMeasurable g P) (hgQ : AEMeasurable g Q) :
+    hellingerAffinity P Q ≤ hellingerAffinity (P.map g) (Q.map g) := by
+  rw [hellingerAffinity_eq_toReal_hellingerIntegral, hellingerAffinity_eq_toReal_hellingerIntegral]
+  exact ENNReal.toReal_mono (hellingerIntegral_lt_top (by norm_num) (by norm_num)).ne
+    (hellingerIntegral_le_hellingerIntegral_map (by norm_num) (by norm_num) hgP hgQ)
 
 end TauCeti
