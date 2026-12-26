@@ -241,15 +241,6 @@ section Frames
 
 variable {ι κ : Type*} [DecidableEq ι] [DecidableEq κ] {b : Y → X} {y₀ : Y}
 
-omit [DecidableEq ι] in
-/-- A coordinate space isomorphic to a fibre of a bundle is finite-dimensional. -/
-private theorem finite_of_isInvertible {x : X} {φ : (ι → 𝕜) →L[𝕜] A.Fiber x}
-    (h : φ.IsInvertible) : Finite ι := by
-  classical
-  obtain ⟨e, -⟩ := h
-  have : Module.Finite 𝕜 (ι → 𝕜) := .equiv e.symm.toLinearEquiv
-  exact (Pi.linearIndependent_single_one ι 𝕜).finite
-
 /-- Let `b : Y → X` be continuous at `y₀`. A family of operators from a finite-dimensional
 coordinate space to the fibres of `A` over `b y` is continuous at `y₀` in the chart of `A` centred
 at `b y₀` exactly when it sends the basis vectors to maps into the total space that are continuous
@@ -278,7 +269,7 @@ theorem continuousAt_inverse_comp [Finite ι]
   have hb : ContinuousAt b y₀ := (continuousAt_mk_iff.1 (hψ j)).1
   have hU : A.chartBaseSet (b y₀) ∈ 𝓝 (b y₀) :=
     (A.isOpen_chartBaseSet _).mem_nhds (A.mem_chartBaseSet_self _)
-  have := finite_of_isInvertible h₀
+  have := h₀.finite_of_pi
   have hψ₀ := (isInvertible_chartCLM (A.mem_chartBaseSet_self (b y₀))).comp h₀
   have hψ' := ((continuousAt_chartCLM_comp_iff hb).2 hψ).pi_clm_inverse hψ₀.bijective
   have := Fintype.ofFinite ι
@@ -294,7 +285,7 @@ theorem isOpen_setOf_isInvertible {φ : ∀ x, (ι → 𝕜) →L[𝕜] A.Fiber 
     (hφ : ∀ i, Continuous (fun x ↦ (⟨x, φ x (Pi.single i 1)⟩ : TotalSpace Unit A.Fiber))) :
     IsOpen {x | (φ x).IsInvertible} := by
   refine isOpen_iff_mem_nhds.2 fun x₀ h₀ ↦ ?_
-  have := finite_of_isInvertible h₀
+  have := h₀.finite_of_pi
   have := Fintype.ofFinite ι
   -- Read `φ` in the chart at `x₀`, as a family `T` of operators between coordinate spaces.
   let T (x : X) := (A.chartCLM x₀ x).comp (φ x)

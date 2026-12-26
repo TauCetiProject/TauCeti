@@ -340,7 +340,8 @@ variable (𝕜) in
 assigns to a clutching datum `(E, F, φ)` has pullbacks to the two sides that are isomorphic to `E`
 and `F`, compatibly with `φ` over the attaching space and naturally in the datum. This is the counit
 of `clutchingEquivalence`. -/
-noncomputable def clutchingInverseCompPatchingIso [NormalSpace A] [ParacompactSpace A]
+-- Expose the body, which relates this isomorphism to the counit in other modules.
+@[expose] noncomputable def clutchingInverseCompPatchingIso [NormalSpace A] [ParacompactSpace A]
     [RegularSpace B] (sq : IsPushout m g i j) (hm : IsClosedEmbedding m) :
     (clutchingEquivalence 𝕜 sq hm).inverse ⋙ CategoricalPullback.patchingFunctor
       (pullbackFunctorCompIsoOfCommSq 𝕜 sq.toCommSq.hom_comp_eq) ≅ 𝟭 _ :=
