@@ -358,12 +358,15 @@ theorem comap_surjective_of_injective {f : BoundedLatticeHom L M} (hf : Function
     (Order.Ideal.IsPrime.compl_filter (I := p.asIdeal)).toPFilter.map f
   let I : Order.Ideal M :=
     ((⟨p.asIdeal⟩ : Order.PFilter Lᵒᵈ).map (BoundedLatticeHom.dual f)).dual
+  -- Only these two proofs unfold the membership in the complement filter and in the order duals.
+  have hF : ∀ m, m ∈ F ↔ ∃ a, a ∉ p.asIdeal ∧ f a ≤ m := fun _ ↦ Order.PFilter.mem_map _
+  have hI : ∀ m, m ∈ I ↔ ∃ b ∈ p.asIdeal, m ≤ f b := fun m ↦
+    Order.PFilter.mem_map (G := (⟨p.asIdeal⟩ : Order.PFilter Lᵒᵈ)) (q := OrderDual.toDual m)
+      (BoundedLatticeHom.dual f)
   have hFI : Disjoint (F : Set M) (I : Set M) := by
     refine Set.disjoint_left.2 fun m hmF hmI ↦ ?_
-    obtain ⟨a, ha, ham⟩ := (Order.PFilter.mem_map _).1 hmF
-    obtain ⟨b, hb, hmb⟩ := (Order.PFilter.mem_map _).1
-      (show OrderDual.toDual m ∈ (⟨p.asIdeal⟩ : Order.PFilter Lᵒᵈ).map
-        (BoundedLatticeHom.dual f) from hmI)
+    obtain ⟨a, ha, ham⟩ := (hF m).1 hmF
+    obtain ⟨b, hb, hmb⟩ := (hI m).1 hmI
     exact ha (p.asIdeal.lower
       ((orderEmbeddingOfInjective f hf).le_iff_le.1 (ham.trans hmb)) hb)
   obtain ⟨J, hJ, hIJ, hFJ⟩ := DistribLattice.prime_ideal_of_disjoint_filter_ideal hFI
@@ -371,13 +374,9 @@ theorem comap_surjective_of_injective {f : BoundedLatticeHom L M} (hf : Function
   ext a
   rw [toHom_comap, BoundedLatticeHom.comp_apply, Bool.eq_iff_iff, ofIsPrime_toHom_eq_true_iff]
   refine ⟨fun h ↦ ?_, fun ha hJa ↦ Set.disjoint_left.1 hFJ
-    (Order.PFilter.apply_mem_map f
-      (show a ∈ (Order.Ideal.IsPrime.compl_filter (I := p.asIdeal)).toPFilter from
-        show a ∉ p.asIdeal by simp [ha])) hJa⟩
+    ((hF _).2 ⟨a, by simp [ha], le_rfl⟩) hJa⟩
   by_contra hpa
-  have ha : a ∈ p.asIdeal := by simpa using hpa
-  exact h (hIJ (Order.PFilter.apply_mem_map (BoundedLatticeHom.dual f)
-    (show OrderDual.toDual a ∈ (⟨p.asIdeal⟩ : Order.PFilter Lᵒᵈ) from ha)))
+  exact h (hIJ ((hI _).2 ⟨a, by simpa using hpa, le_rfl⟩))
 
 end LatticeSpectrum
 
