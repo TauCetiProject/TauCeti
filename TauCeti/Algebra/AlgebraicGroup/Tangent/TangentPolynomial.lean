@@ -22,14 +22,16 @@ tangent vector: its value at a vector `z ∈ A ⊗ 𝔤` is `z`, as a linear map
 
 Let `uⁿ` be the `n`-th power of `u` for the convolution product. The function `uⁿ h` on `𝔤` is `n!`
 times the degree `n` term of the Taylor expansion of `h (exp z)`. Its value at `z` is the value at
-`h` of the `n`-th convolution power of `z`. If `k` contains `ℚ`, then every homogeneous polynomial
-of degree `n` on `𝔤` is `uⁿ h` for some `h ∈ H`.
+`h` of the `n`-th convolution power of `z`. The polynomial `uⁿ h` is homogeneous of degree `n`. If
+`k` contains `ℚ`, then every homogeneous polynomial of degree `n` on `𝔤` is `uⁿ h` for some `h ∈ H`.
 
 ## Main declarations
 
 * `TauCeti.tangentPolynomial`: the generic tangent vector.
 * `TauCeti.convPostcomp_lift_tangentPolynomial`: it specializes to every tangent vector.
 * `TauCeti.lift_convPow_tangentPolynomial_apply`: the value of `uⁿ h` at a vector `z`.
+* `TauCeti.convPow_tangentPolynomial_apply_mem_homogeneousSubmodule`: the Taylor polynomials are
+  homogeneous.
 * `TauCeti.exists_convPow_tangentPolynomial_apply_eq`: each homogeneous polynomial is a Taylor
   polynomial.
 -/
@@ -68,6 +70,19 @@ theorem toConv_tangentPolynomial_comp_mul' :
     Bialgebra.cotangentMap_mul, ofConv_add, LinearMap.add_apply, mulTensor_apply_tmul,
     LinearMap.convOne_apply, map_add, map_smul, Algebra.smul_def]
   ring
+
+/-- **The Taylor polynomials are homogeneous**: `uⁿ h` has degree `n`. -/
+theorem convPow_tangentPolynomial_apply_mem_homogeneousSubmodule (n : ℕ) (h : H) :
+    (tangentPolynomial k H ^ n).ofConv h ∈
+      SymmetricAlgebra.homogeneousSubmodule k (Module.Dual k 𝔤) n := by
+  induction n generalizing h with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ, (Coalgebra.Repr.arbitrary k h).convMul_apply, SymmetricAlgebra.homogeneousSubmodule,
+      pow_succ]
+    refine Submodule.sum_mem _ fun i _ ↦ Submodule.mul_mem_mul (ih _) ?_
+    rw [tangentPolynomial_apply]
+    exact LinearMap.mem_range_self _ _
 
 /-- The Taylor polynomials of positive degree vanish at the origin. -/
 theorem algebraMapInv_convPow_tangentPolynomial_apply {n : ℕ} (hn : n ≠ 0) (h : H) :

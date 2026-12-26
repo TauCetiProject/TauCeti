@@ -165,6 +165,15 @@ theorem nilpotentConeExp_nilpotentConeExpEquiv_symm
     nilpotentConeExp _ ((nilpotentConeExpEquiv A hH).symm g).property = g := by
   rw [← coe_nilpotentConeExpEquiv_apply hH, Equiv.apply_symm_apply]
 
+/-- The logarithm of the exponential of a point `z` of the nilpotent cone is `z`. -/
+@[simp]
+theorem nilpotentConeExpEquiv_symm_nilpotentConeExp
+    (hH : Coalgebra.IsLinearlyReductive.{u, u, u} k H) {z : A ⊗[k] 𝔤}
+    (hz : z ∈ nilpotentConePoints k H A) :
+    (nilpotentConeExpEquiv A hH).symm
+        ⟨nilpotentConeExp z hz, nilpotentConeExp_mem_unipotentConePoints hz⟩ = ⟨z, hz⟩ :=
+  (Equiv.symm_apply_eq _).mpr (Subtype.ext (coe_nilpotentConeExpEquiv_apply hH ⟨z, hz⟩).symm)
+
 /-- **The logarithm on the unipotent cone is natural in the group.** Let `f : G → G'` be a
 homomorphism of linearly reductive groups, for instance a closed embedding in `GL_n`. For a point
 `g` of the unipotent cone of `G`, the differential of `f` sends `log g` to `log (f g)`. -/
