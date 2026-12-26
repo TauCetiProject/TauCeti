@@ -268,7 +268,7 @@ lemma restrict_restrict {T'' : Over S} (g : T'' ⟶ T') {Z'' : Closeds T''.left}
     (h' : g.left ⁻¹' Z' ⊆ Z'') {n : ℕ} (x : fppfCohomologyWithSupport F T Z n) :
     restrict F g h' n (restrict F f h n x) =
       restrict F (g ≫ f) (by intro x hx; exact h' (h (by simpa using hx))) n x := by
-  simp only [restrict, RelativeExt.map_map, overComplMap_comp]
+  simp only [restrict, RelativeExt.map_map, overComplMap_comp_overComplMap]
 
 /-! ### The empty and the whole support -/
 

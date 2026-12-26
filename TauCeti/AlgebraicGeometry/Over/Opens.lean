@@ -117,7 +117,7 @@ lemma overComplMap_id (h : Over.Hom.left (𝟙 T) ⁻¹' Z ⊆ Z) : overComplMap
     Category.comp_id]
 
 @[reassoc (attr := simp)]
-lemma overComplMap_comp {T'' : Over S} (g : T'' ⟶ T') {Z'' : Closeds T''.left}
+lemma overComplMap_comp_overComplMap {T'' : Over S} (g : T'' ⟶ T') {Z'' : Closeds T''.left}
     (h' : g.left ⁻¹' Z' ⊆ Z'') :
     overComplMap g h' ≫ overComplMap f h =
       overComplMap (g ≫ f) (by intro x hx; exact h' (h (by simpa using hx))) := by
