@@ -166,6 +166,17 @@ theorem laurentRepresentation_mul_of_rename_eq (a : TypeAHeckeAlgebra R q n)
     exact (LinearMap.ext fun g ↦ (laurentRepresentation_T_mul_of_rename_eq i (hp i) g).symm)
   simpa only [mul_apply_eq_comp, LinearMap.mulLeft_apply] using LinearMap.congr_fun hc.symm.eq f
 
+/-- The whole Hecke algebra acts linearly over polynomials fixed by every adjacent
+transposition. -/
+theorem polynomialRepresentation_mul_of_rename_eq (a : TypeAHeckeAlgebra R q n)
+    {p : MvPolynomial (Fin n) R} (hp : ∀ i : Fin (n - 1), rename (transposition i) p = p)
+    (f : MvPolynomial (Fin n) R) :
+    polynomialRepresentation R q n a (p * f) = p * polynomialRepresentation R q n a f := by
+  apply toLaurent_injective
+  simp only [← laurentRepresentation_toLaurent, map_mul]
+  exact laurentRepresentation_mul_of_rename_eq a
+    (fun i ↦ by rw [LaurentRing.rename_toLaurent, hp]) _
+
 /-- At `q = 1` the generator `T i` acts on Laurent polynomials by exchanging the variables `X i`
 and `X (i + 1)`. -/
 theorem laurentRepresentation_one_T (r : Fin (n - 1)) :

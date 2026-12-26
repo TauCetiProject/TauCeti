@@ -54,14 +54,12 @@ private theorem mul_demazureLusztig_mem_span_laurentRepresentation
     (i : Fin (n - 1)) :
     A * LaurentRing.demazureLusztig ((q : R) ^ 2) (strand_ne_strandSucc i) ∈
       Submodule.span (LaurentRing R (Fin n)) (Set.range (laurentRepresentation R q n)) := by
-  induction hA using Submodule.span_induction with
-  | mem x hx =>
-    obtain ⟨a, rfl⟩ := hx
-    refine Submodule.subset_span ⟨a * ((q : R) • T q i), ?_⟩
-    rw [map_mul, map_smul, laurentRepresentation_T, smul_smul, Units.mul_inv, one_smul]
-  | zero => rw [zero_mul]; exact Submodule.zero_mem _
-  | add _ _ _ _ hx hy => rw [add_mul]; exact Submodule.add_mem _ hx hy
-  | smul r _ _ hx => rw [smul_mul_assoc]; exact Submodule.smul_mem _ r hx
+  refine (Submodule.map_span_le (LinearMap.mulRight (LaurentRing R (Fin n)) _) _ _).2 ?_
+    (Submodule.mem_map_of_mem hA)
+  rintro _ ⟨a, rfl⟩
+  refine Submodule.subset_span ⟨a * ((q : R) • T q i), ?_⟩
+  simp only [LinearMap.mulRight_apply, map_mul, map_smul, laurentRepresentation_T, smul_smul,
+    Units.mul_inv, one_smul]
 
 variable (q) in
 /-- A regular Laurent multiple of each permutation operator belongs to the Laurent span of
@@ -113,11 +111,8 @@ theorem linearIndependent_laurentRepresentation_Tw :
   | inr h =>
     choose d hd hmem using exists_isRegular_smul_rename_mem_span_laurentRepresentation
       (n := n) q
-    have hli : LinearIndependent (LaurentRing R (Fin n))
-        (fun w : Equiv.Perm (Fin n) ↦ (rename (R := R) w).toLinearMap) :=
-      .of_comp (LinearMap.ltoFun R (LaurentRing R (Fin n)) _ _)
-        ((LaurentRing.linearIndependent_rename R (Fin n) (Fin n)).comp
-          (fun w : Equiv.Perm (Fin n) ↦ (w : Fin n → Fin n)) Equiv.coe_fn_injective)
+    have hli := (LaurentRing.linearIndependent_rename_toLinearMap R (Fin n) (Fin n)).comp
+      (fun w : Equiv.Perm (Fin n) ↦ (w : Fin n → Fin n)) Equiv.coe_fn_injective
     rw [linearIndependent_iff_card_le_finrank_span]
     have := Module.Finite.span_of_finite (LaurentRing R (Fin n))
       (Set.finite_range (laurentRepresentation R q n ∘ Tw q (permCoxeterSystem n)))
