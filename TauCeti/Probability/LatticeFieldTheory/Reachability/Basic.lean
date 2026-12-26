@@ -256,8 +256,9 @@ variable [Countable ι] [Countable κ] {f} {ν ν' : ProbabilityMeasure (ι → 
 
 variable (f ν) in
 /-- The probability measure `ν` is the double limit of a reachability scheme along the family `f` of
-test functions, which is finite in the applications: for each `n` the joint laws of the rescaled fields `(T_{f i})_i` at the
-stages `(n, k)` converge weakly as `k → ∞`, and their limits converge weakly to `ν` as `n → ∞`. -/
+test functions, which is finite in the applications: for each `n` the joint laws of the rescaled
+fields `(T_{f i})_i` at the stages `(n, k)` converge weakly as `k → ∞`, and their limits converge
+weakly to `ν` as `n → ∞`. -/
 def HasLimitLaw : Prop :=
   ∃ νs : ℕ → ProbabilityMeasure (ι → ℝ),
     (∀ n, Tendsto (fun k ↦ S.fieldLaw n k f) atTop (𝓝 (νs n))) ∧ Tendsto νs atTop (𝓝 ν)

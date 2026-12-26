@@ -177,8 +177,8 @@ theorem integral_mul_gibbsMeasure_phi4Measure_zero_left (hb : b < 0) {J : Sym2 V
   · exact (EuclideanSpace.proj (𝕜 := ℝ) x).comp_memLp' IsGaussian.memLp_two_id
   · exact (EuclideanSpace.proj (𝕜 := ℝ) y).comp_memLp' IsGaussian.memLp_two_id
 
-/-- The spins of a Gaussian lattice field have moments of all orders. This needs no stability: for an
-unstable coupling, and for `b ≥ 0`, the Gibbs measure is zero. -/
+/-- The spins of a Gaussian lattice field have moments of all orders. This needs no stability: for
+an unstable coupling, and for `b ≥ 0`, the Gibbs measure is zero. -/
 theorem memLp_eval_gibbsMeasure_phi4Measure_zero_left (b : ℝ) (J : Sym2 V → ℝ) (x : V) {p : ℝ≥0∞}
     (hp : p ≠ ∞) : MemLp (fun φ : V → ℝ ↦ φ x) p (gibbsMeasure J (phi4Measure 0 b)) := by
   by_cases hZ : partitionFunction J (phi4Measure 0 b) = ∞
