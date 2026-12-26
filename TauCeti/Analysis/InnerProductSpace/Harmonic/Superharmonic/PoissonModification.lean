@@ -50,7 +50,8 @@ ball.
 * `TauCeti.IsSuperharmonicOn.poissonModification`: it is superharmonic on `Ω`.
 * `TauCeti.IsSuperharmonicOn.poissonModification_mono`: it is monotone in `s`.
 * `TauCeti.poissonModification_neg`: it commutes with negation. Hence the subharmonic versions
-  `TauCeti.ESubharmonicOn.le_poissonModification` and `TauCeti.ESubharmonicOn.poissonModification`.
+  `TauCeti.ESubharmonicOn.le_poissonModification`, `TauCeti.ESubharmonicOn.poissonModification`
+  and `TauCeti.ESubharmonicOn.poissonModification_mono`.
 * `TauCeti.ESubharmonicOn.poissonModification_le_poissonModification`: it preserves `u ≤ s` for
   `u` subharmonic and `s` superharmonic.
 
@@ -300,6 +301,24 @@ theorem ESubharmonicOn.poissonModification (hn : n ≠ 0) (hu : ESubharmonicOn u
   have h := (hu.isSuperharmonicOn_neg hfin).poissonModification hn hΩ hsub
   rw [poissonModification_neg] at h
   exact (isSuperharmonicOn_neg_iff.1 h).1
+
+/-- **Poisson modification is monotone on subharmonic functions.** If `u ≤ v` on an open set `Ω`
+of `ℝⁿ` containing `closedBall c R`, where both are subharmonic, and `u` is finite somewhere on
+each connected component of `Ω`, then their Poisson modifications on `ball c R` satisfy the same
+inequality on `Ω`. The finiteness hypothesis excludes `u = ⊥`, whose modification is `0` in the
+ball. -/
+theorem ESubharmonicOn.poissonModification_mono {v : EuclideanSpace ℝ (Fin n) → EReal}
+    (hu : ESubharmonicOn u Ω) (hfin : ∀ x ∈ Ω, ∃ y ∈ connectedComponentIn Ω x, u y ≠ ⊥)
+    (hv : ESubharmonicOn v Ω) (hΩ : IsOpen Ω) (hsub : closedBall c R ⊆ Ω)
+    (huv : ∀ x ∈ Ω, u x ≤ v x) :
+    ∀ x ∈ Ω, TauCeti.poissonModification u c R x ≤ TauCeti.poissonModification v c R x := by
+  have hvfin : ∀ x ∈ Ω, ∃ y ∈ connectedComponentIn Ω x, v y ≠ ⊥ := fun x hx ↦
+    let ⟨y, hy, hne⟩ := hfin x hx
+    ⟨y, hy, ne_bot_of_le_ne_bot hne (huv y (connectedComponentIn_subset Ω x hy))⟩
+  intro x hx
+  simpa [EReal.neg_le_neg_iff] using
+    (hv.isSuperharmonicOn_neg hvfin).poissonModification_mono (hu.isSuperharmonicOn_neg hfin) hΩ
+      hsub (fun y hy ↦ EReal.neg_le_neg_iff.2 (huv y hy)) x hx
 
 /-- **Poisson modification preserves comparison of a subharmonic and a superharmonic function.**
 If `u` is subharmonic and `s` superharmonic on an open set `Ω` of `ℝⁿ` containing
