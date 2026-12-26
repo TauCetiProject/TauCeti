@@ -195,15 +195,11 @@ theorem eventually_ne_zero_of_zeroDet_ne_zero
     (hdet : zeroDet I V p ≠ 0) : ∀ᶠ q in 𝓝[≠] p, V q ≠ 0 := by
   set φ := extChartAt I p
   set U := mpullback 𝓘(𝕜, E) I φ.symm V
-  have hr (q : M) : range I ∈ 𝓝 (φ q) := by rw [I.range_eq_univ]; exact univ_mem
-  -- At a point `q` of the chart, the coordinate field is the image of `V q` under `dφ_q`.
-  have hUq {q : M} (hq : q ∈ φ.source) : U (φ q) = mfderiv I 𝓘(𝕜, E) φ q (V q) :=
-    mpullback_extChartAt_symm_apply_eq_mfderiv V hq (hr q)
   -- The derivative `D` of the coordinate field at `φ p` has nonzero determinant, so it is
   -- injective and bounded below; hence `U z ≠ 0` for `z ≠ φ p` close to `φ p`.
-  have hU : DifferentiableAt 𝕜 U (φ p) := by
-    have h := hV.differentiableAt_mpullbackWithin_extChartAt_symm
-    rwa [I.range_eq_univ, mpullbackWithin_univ] at h
+  have hU : DifferentiableAt 𝕜 U (φ p) :=
+    (hasFDerivAt_mpullback_extChartAt_symm_of_coe_eq hV
+      (vectorFieldChartDerivative_def V p).symm).differentiableAt
   set D := fderiv 𝕜 U (φ p)
   have hinj : Injective (D : E →ₗ[𝕜] E) := by
     rw [zeroDet_eq_det_vectorFieldChartDerivative, vectorFieldChartDerivative_def] at hdet
@@ -214,8 +210,7 @@ theorem eventually_ne_zero_of_zeroDet_ne_zero
   -- The chart sends points `q ≠ p` near `p` to points `≠ φ p` near `φ p`.
   have hsource : φ.source ∈ 𝓝[≠] p := mem_nhdsWithin_of_mem_nhds (extChartAt_source_mem_nhds p)
   filter_upwards [(I.tendsto_extChartAt_nhdsNE p).eventually hne, hsource] with q hq hqs hVq
-  -- The zero of `TangentSpace I q` and that of `E` agree by definition.
-  exact hq (by rw [hUq hqs, hVq, map_zero]; rfl)
+  exact hq (mpullback_extChartAt_symm_apply_eq_zero hqs hVq)
 
 /-- **Finiteness of compact sets of nondegenerate zeros.** On a boundaryless manifold modelled on
 a finite-dimensional space over a complete field, a compact set of zeros of `V`, at each of which
