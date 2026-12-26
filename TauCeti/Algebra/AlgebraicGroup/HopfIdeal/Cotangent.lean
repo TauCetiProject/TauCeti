@@ -44,8 +44,9 @@ Dualizing recovers the injective differential constructed in
   vanishing means that the defining ideal has no linear term at the identity.
 * `TauCeti.HopfIdeal.finrank_quotientLie_add_finrank_conormal`: the resulting dimension formula.
 * `TauCeti.HopfIdeal.finrank_quotientLie_le`: the resulting closed-subgroup dimension bound.
-* `TauCeti.HopfIdeal.exists_maximal_finrank_quotientLie`: every nonempty family of closed
-  subgroups contains one of maximal Lie dimension.
+* `TauCeti.HopfIdeal.exists_maximal_finrank_quotientLie`: if the ambient cotangent space is
+  finite-dimensional, every nonempty family of closed subgroups contains one of maximal Lie
+  dimension.
 * `TauCeti.HopfIdeal.finrank_quotientLie_antitone`: inclusion of closed subgroups cannot increase
   Lie dimension.
 
@@ -282,7 +283,8 @@ theorem finrank_quotientLie_le (I : HopfIdeal k H)
   have h := finrank_quotientLie_add_finrank_conormal I
   omega
 
-/-- Every nonempty family of closed affine subgroups contains one of maximal Lie dimension.
+/-- If the ambient cotangent space is finite-dimensional, every nonempty family of closed affine
+subgroups contains one of maximal Lie dimension.
 
 The family is specified by a predicate on its defining Hopf ideals. Its attained dimensions lie
 in the finite interval from zero to the Lie dimension of the ambient group, so a maximum exists
