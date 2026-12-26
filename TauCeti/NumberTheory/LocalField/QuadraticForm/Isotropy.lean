@@ -208,6 +208,21 @@ theorem neg_mem_unitValueSet_presentedForm_three_of_not_isSquare (w : Fin 3 → 
   rw [htail] at h4
   simpa using h4
 
+/-- Over a local field, the form `⟨a, b, -ab⟩` represents every scalar that is not a square. -/
+theorem represents_weightedSumSquares_of_not_isSquare (a b : Kˣ) {d : K} (hd : ¬IsSquare d) :
+    Represents (weightedSumSquares K ![(a : K), b, -(a * b)]) d := by
+  have hd0 : d ≠ 0 := fun h ↦ hd (h ▸ IsSquare.zero)
+  have h := neg_mem_unitValueSet_presentedForm_three_of_not_isSquare ![a, b, -(a * b)]
+    (-Units.mk0 d hd0) fun ⟨r, hr⟩ ↦ hd ⟨r / (a * b), by
+      have := congrArg Units.val hr
+      simp only [Matrix.cons_val, Units.val_mul, Units.val_neg, Units.val_mk0] at this
+      field_simp
+      linear_combination this⟩
+  obtain ⟨z, hz⟩ := (represents_iff _ _).1 (mem_unitValueSet.1 h)
+  refine (represents_iff _ _).2 ⟨z, ?_⟩
+  rw [presentedForm_eq_weightedSumSquares_coe] at hz
+  simpa [weightedSumSquares_apply, Fin.sum_univ_three] using hz
+
 /-- **Isotropy in rank five** (Serre IV Thm 6 (iv)). Every diagonal form of rank five over `K`
 is isotropic. -/
 theorem not_anisotropic_presentedForm_five (w : Fin 5 → Kˣ) :
