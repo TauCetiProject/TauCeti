@@ -49,6 +49,9 @@ and the sum along the boundary of a face is the degree of the face modulo `2`.
   `TauCeti.CombinatorialMap.IsQuadrangulation.edgeCount_eq`,
   `TauCeti.CombinatorialMap.IsPlanar.vertexCount_eq_of_isQuadrangulation`: a planar quadrangulation
   with `n` faces is bipartite and has `2 n` edges and `n + 2` vertices.
+* `TauCeti.CombinatorialMap.IsQuadrangulation.facePerm_iterate_four`,
+  `TauCeti.CombinatorialMap.IsQuadrangulation.facePerm_iterate_ne_self`: the face permutation of a
+  quadrangulation has period `4` on every dart.
 * `TauCeti.CombinatorialMap.isBipartite_mirror_iff`,
   `TauCeti.CombinatorialMap.isQuadrangulation_mirror_iff`: the mirror image of a map is bipartite,
   or a quadrangulation, if and only if the map is.
@@ -201,6 +204,24 @@ theorem isQuadrangulation_iff : M.IsQuadrangulation ↔ ∀ d, M.faceDegree d = 
 /-- The faces of a quadrangulation have degree `4`. -/
 theorem IsQuadrangulation.faceDegree_eq (hM : M.IsQuadrangulation) (d : D) :
     M.faceDegree d = 4 := hM d
+
+/-- The face permutation of a quadrangulation returns to its starting dart after four steps. -/
+theorem IsQuadrangulation.facePerm_iterate_four (hM : M.IsQuadrangulation) (d : D) :
+    M.facePerm^[4] d = d := by
+  have hdeg : minimalPeriod M.facePerm d = 4 := by
+    simpa [faceDegree_def] using (M.isQuadrangulation_iff.1 hM d)
+  have h := isPeriodicPt_minimalPeriod M.facePerm d
+  rw [hdeg] at h
+  exact h
+
+/-- The first three iterates of the face permutation of a quadrangulation differ from the
+starting dart. -/
+theorem IsQuadrangulation.facePerm_iterate_ne_self (hM : M.IsQuadrangulation) (d : D) {k : ℕ}
+    (hk1 : 0 < k) (hk4 : k < 4) : M.facePerm^[k] d ≠ d := by
+  have hdeg : minimalPeriod M.facePerm d = 4 := by
+    simpa [faceDegree_def] using (M.isQuadrangulation_iff.1 hM d)
+  exact fun h ↦ Function.not_isPeriodicPt_of_pos_of_lt_minimalPeriod
+    (f := (M.facePerm : D → D)) hk1.ne' (by omega) h
 
 variable (M) in
 /-- The mirror image of a map is a quadrangulation iff the map is. -/

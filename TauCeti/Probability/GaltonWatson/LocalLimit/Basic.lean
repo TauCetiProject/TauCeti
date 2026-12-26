@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.GaltonWatson.Kernel
 public import TauCeti.Probability.GaltonWatson.Tree
-public import TauCeti.Probability.LocalLimit.MaximalSpan.Basic
+public import TauCeti.Probability.LocalLimit.MaximalSpan.One
 public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import Mathlib.Probability.Distributions.Gaussian.Real
 import TauCeti.MeasureTheory.Measure.NatCast
@@ -39,6 +39,8 @@ infinite, the real variance `Var[·; ν]` is `0` by convention, the constant `d 
 * `MeasureTheory.Measure.hasMaximalSpan_map_natCast_offspringSpan`: for a law charging `0`, the
   greatest common divisor of the charged values is the maximal span of the lattice local limit
   theorem.
+* `MeasureTheory.Measure.hasMaximalSpanOne_map_natCast_sub`: for a law charging `0` of span `1`, the
+  steps `k - c` have maximal span one.
 * `MeasureTheory.Measure.hasMaximalSpan_map_natCast_eval_infinitePi`,
   `MeasureTheory.Measure.hasMaximalSpan_map_sub_one_eval_infinitePi`,
   `MeasureTheory.Measure.infinitePi_real_setOf_sum_natCast_eq` and
@@ -142,6 +144,19 @@ theorem integral_natCast_eval_infinitePi (ν : Measure ℕ) [IsProbabilityMeasur
     (i : ι) : ∫ ω : ι → ℕ, (ω i : ℝ) ∂infinitePi (fun _ : ι ↦ ν) = ∫ k, (k : ℝ) ∂ν :=
   ((ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ι)).hasLaw i).integral_comp
     (f := fun k : ℕ ↦ (k : ℝ)) .of_discrete
+
+/-- The steps `k - c` of a walk whose offspring law `ν` charges `0` and has span `1` have maximal
+span one, for every shift `c`. For `c = 1` these are the steps of the Łukasiewicz path. A
+probability law with `ν.offspringMean ≤ 1` other than `δ₁` charges `0`
+(`eq_dirac_one_of_offspringMean_le_one`). The hypothesis `ν {0} ≠ 0` cannot be dropped: the law
+uniform on `{1, 3}` has span `1`, but is carried by `1 + 2ℤ`. -/
+theorem hasMaximalSpanOne_map_natCast_sub (h0 : ν {0} ≠ 0) (hspan : ν.offspringSpan = 1) (c : ℤ) :
+    (ν.map fun k : ℕ ↦ (k : ℤ) - c).HasMaximalSpanOne := by
+  have h := hasMaximalSpan_map_natCast_offspringSpan h0 (by simp [hspan])
+  rw [hspan, hasMaximalSpan_one_iff, ← hasMaximalSpan_one_iff (c := c)] at h
+  have h' := h.hasMaximalSpanOne_map_sub_ediv
+  rw [map_map .of_discrete .of_discrete] at h'
+  simpa [Function.comp_def] using h'
 
 /-- For independent offspring numbers `ω i` of a law of finite mean, the mean of each step `ω i - 1`
 is the mean of the law minus `1`. -/
@@ -261,8 +276,7 @@ theorem tendsto_sqrt_mul_convolutionPower_offspringSpan (ν : Measure ℕ) [IsPr
     simp [hν, convolutionPower_dirac, measureReal_def, variance_dirac, -convolutionPower_succ]
   have hd : ν.offspringSpan ≠ 0 :=
     offspringSpan_eq_zero_iff_offspringMean_eq_zero.not.2 (by simp [hcrit])
-  have hmean : ∫ k, (k : ℝ) ∂ν = 1 := by
-    rw [integral_natCast_eq_toReal_lintegral, ← offspringMean_def, hcrit, ENNReal.toReal_one]
+  have hmean := integral_natCast_eq_one_of_offspringMean_eq_one hcrit
   set v := (Var[fun k : ℕ ↦ (k : ℝ); ν]).toNNReal
   have hcont : Continuous (gaussianPDFReal 0 v) := by
     rw [gaussianPDFReal_def]
@@ -309,7 +323,7 @@ theorem isEquivalent_bgwLaw_vertexCount (ν : Measure ℕ) [IsProbabilityMeasure
     have h0 : ν {0} = 0 := by
       by_contra h0
       have := ae_iff_of_countable.1 hae 0 h0
-      simp [integral_natCast_eq_toReal_lintegral, ← offspringMean_def, hcrit] at this
+      simp [integral_natCast_eq_one_of_offspringMean_eq_one hcrit] at this
     have hzero (j : ℕ) : (bgwLaw ν).real
         {T : LocallyFiniteTree | T.vertexCount = (ν.offspringSpan * j + 1 : ℕ)} = 0 := by
       rw [measureReal_def, bgwLaw_vertexCount_of_forall_two_le ν (fun k hk ↦ ?_)

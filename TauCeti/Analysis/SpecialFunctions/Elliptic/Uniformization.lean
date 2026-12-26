@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Basic
 public import Mathlib.AlgebraicGeometry.EllipticCurve.Projective.Point
 public import TauCeti.Analysis.Complex.ModularForms.LevelOne.JInputs
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Framed
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Pointed.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.NormalForms
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.Deriv
@@ -122,6 +123,8 @@ while it vanishes on `Λ` and nowhere else. A point `(x, y)` of the curve with `
 * `PeriodPair.smul_mk_weierstrassPoint`: the same rescaling as an isomorphism of pointed curves
   (`TauCeti.PointedWeierstrassCurve`), carrying `E_Λ` with the point of `z` to `E_{cΛ}` with the
   point of `c z`.
+* `PeriodPair.smul_mk_weierstrassPoint_weierstrassPoint`: the same for curves with an ordered pair
+  of points (`TauCeti.FramedWeierstrassCurve`).
 
 ## References
 
@@ -702,5 +705,19 @@ theorem smul_mk_weierstrassPoint (h : L'.lattice = (c • L).lattice) (z : ℂ) 
     (weierstrassCurve_eq_smul_of_lattice_eq h).symm ?_
   rw [← pointAddEquivOfLatticeEq_symm_weierstrassPoint h z]
   simp [pointAddEquivOfLatticeEq, TauCeti.PointedWeierstrassCurve.smul_point]
+
+/-- **Rescaling lattices is an isomorphism of framed curves.** If `Λ' = c Λ`, the change of
+variables with `u = c` and `r = s = t = 0` carries `E_Λ` with the points of `z` and `w` to `E_{Λ'}`
+with the points of `c z` and `c w`. -/
+theorem smul_mk_weierstrassPoint_weierstrassPoint (h : L'.lattice = (c • L).lattice) (z w : ℂ) :
+    (⟨c, 0, 0, 0⟩ : VariableChange ℂ) •
+        (⟨L.weierstrassCurve, L.weierstrassPoint z, L.weierstrassPoint w⟩ :
+          TauCeti.FramedWeierstrassCurve ℂ) =
+      ⟨L'.weierstrassCurve, L'.weierstrassPoint (c * z), L'.weierstrassPoint (c * w)⟩ :=
+  TauCeti.FramedWeierstrassCurve.ext_toPointed
+    (by simp only [TauCeti.FramedWeierstrassCurve.toPointedFst_smul,
+      TauCeti.FramedWeierstrassCurve.toPointedFst_mk, smul_mk_weierstrassPoint h])
+    (by simp only [TauCeti.FramedWeierstrassCurve.toPointedSnd_smul,
+      TauCeti.FramedWeierstrassCurve.toPointedSnd_mk, smul_mk_weierstrassPoint h])
 
 end PeriodPair

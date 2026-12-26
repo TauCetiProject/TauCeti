@@ -45,6 +45,8 @@ These are used to count the principal minors of an adjacency matrix.
   vertex are adjacent.
 * `SimpleGraph.IsIndepSet.sum_degree_le_card_edgeFinset`: the degrees of the vertices of an
   independent set sum to at most the number of edges.
+* `SimpleGraph.IsIndepSet.degree_le_card_of_compl`: a vertex outside a finite set `s` whose
+  complement is independent has degree at most `#s`.
 * `SimpleGraph.IsNClique.map_copy`: a copy of a graph, for instance a graph isomorphism, maps
   `n`-cliques to `n`-cliques.
 * `SimpleGraph.Hom.isIndepSet_preimage`: a graph homomorphism pulls cocliques (independent sets)
@@ -317,6 +319,15 @@ theorem IsIndepSet.sum_degree_le_card_edgeFinset [G.LocallyFinite] [Fintype G.ed
     simpa only [Function.onFun, ← Finset.disjoint_coe, coe_incidenceFinset,
       Set.disjoint_iff_inter_eq_empty] using
       G.incidenceSet_inter_incidenceSet_of_not_adj (hs ha hb hab) hab
+
+/-- A vertex outside a finite set `s` whose complement is independent has degree at most `#s`, since
+all its neighbours lie in `s`. -/
+theorem IsIndepSet.degree_le_card_of_compl {s : Finset V} (hs : G.IsIndepSet (s : Set V)ᶜ) {v : V}
+    (hv : v ∉ s) [Fintype (G.neighborSet v)] : G.degree v ≤ #s := by
+  rw [← card_neighborFinset_eq_degree]
+  refine Finset.card_le_card fun w hw ↦ by_contra fun hws ↦ ?_
+  have hvw := (G.mem_neighborFinset v w).1 hw
+  exact hs (by simpa using hv) (by simpa using hws) hvw.ne hvw
 
 /-- A vertex of a finite clique `s` is adjacent to the other vertices of `s`, so its degree is at
 least `#s - 1`. -/

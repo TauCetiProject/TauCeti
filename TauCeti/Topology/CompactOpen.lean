@@ -48,6 +48,11 @@ any small enough perturbation in the compact-open topology
 (`ContinuousMap.eventually_forall_apply_ne`): evaluation on `C(X, X) × K` is continuous and the
 diagonal is closed, so the tube lemma applies.
 
+For an open subset `W` of `X × Y` and a compact subset `K` of a locally compact space `X`, the maps
+whose graph over `K` lies in `W` form an open set
+(`ContinuousMap.isOpen_setOfPred_forall_prodMk_mem`). For compact `X` and `K = univ` these sets are
+the neighbourhoods of maps on which charts of mapping spaces are defined.
+
 Composition `(f, g) ↦ g ∘ f` is jointly continuous when the middle space is locally compact, which
 is Mathlib's `ContinuousMap.continuous_comp'`. When `f` only runs through a continuous family
 `F : A × X → Y` over a locally compact parameter space `A`, for instance a homotopy, no hypothesis
@@ -200,5 +205,13 @@ theorem eventually_forall_apply_ne [T2Space X] {F₀ : C(X, X)} {K : Set X} (hK 
   exact (isCompact_univ.eventually_forall_of_forall_eventually (x₀ := F₀)
     (P := fun F (y : K) ↦ F y ≠ y) fun y _ ↦ hopen.mem_nhds (h y y.property)).mono
       fun F hF x hx ↦ hF ⟨x, hx⟩ (Set.mem_univ _)
+
+/-- The continuous maps whose graph over a compact set `K` lies in an open subset `W` of `X × Y`
+form an open set for the compact-open topology. -/
+theorem isOpen_setOfPred_forall_prodMk_mem [LocallyCompactPair X Y] {K : Set X} (hK : IsCompact K)
+    {W : Set (X × Y)} (hW : IsOpen W) : IsOpen {f : C(X, Y) | ∀ x ∈ K, (x, f x) ∈ W} :=
+  isOpen_iff_eventually.2 fun f hf ↦ hK.eventually_forall_of_forall_eventually fun x hx ↦
+    ((by fun_prop : Continuous fun q : C(X, Y) × X ↦ (q.2, q.1 q.2)).tendsto (f, x)).eventually
+      (hW.mem_nhds (hf x hx))
 
 end ContinuousMap

@@ -13,6 +13,7 @@ import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkh
 import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.LowerBounds
 import TauCeti.Topology.Maps.Proper.CompactClosure
 import TauCeti.Topology.MetricSpace.GromovHausdorff.Compactness
+import TauCeti.Topology.UniformSpace.Complete
 
 /-!
 # Compactness, completeness and tightness for the Gromov–Hausdorff–Prokhorov distance
@@ -227,15 +228,9 @@ theorem isCompact_closure_range_toGHPSpace_of_uniform_finite_cover {ι : Type*} 
     isCompact_closure_range_toGHSpace_of_uniform_finite_cover X hr hdiam hcover
 
 /-- **The Gromov–Hausdorff–Prokhorov space is complete.** -/
-instance : CompleteSpace GHPSpace := by
-  refine EMetric.complete_of_cauchySeq_tendsto fun p hp ↦ ?_
-  obtain ⟨Y, _, _, _, _, ν, h⟩ :=
-    exists_tendsto_ghpEDist_of_cauchy (fun n ↦ ((p n).measure : Measure (p n).Rep)) <| by
-      simpa only [← ProbabilityMeasure.edist_toGHPSpace, GHPSpace.toGHPSpace_rep] using
-        EMetric.cauchySeq_iff.1 hp
-  have : Nonempty Y := ν.nonempty
-  refine ⟨toGHPSpace Y ν, tendsto_iff_edist_tendsto_0.2 ?_⟩
-  simpa only [← ProbabilityMeasure.edist_toGHPSpace, GHPSpace.toGHPSpace_rep] using h
+instance : CompleteSpace GHPSpace :=
+  GHPSpace.isProperMap_toGHSpace.completeSpace_of_uniformContinuous
+    GHPSpace.lipschitzWith_toGHSpace.uniformContinuous
 
 /-- **Tightness is read on the carriers.** Let the Gromov–Hausdorff space carry its Borel σ-algebra.
 A set of measures on the Gromov–Hausdorff–Prokhorov space, for instance of laws of random compact
