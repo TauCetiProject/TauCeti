@@ -31,7 +31,7 @@ field.
 
 ## Main results
 
-* `TauCeti.IsProP.smul_eq_self_of_norm_smul_sub_lt`: a wild action of a profinite pro-`q` group is
+* `TauCeti.IsProP.smul_eq_self_of_norm_smul_sub_lt`: a wild action of a compact pro-`q` group is
   trivial if multiplication by `q` preserves the norm.
 * `TauCeti.isProP_of_norm_smul_sub_lt`: a compact group with a faithful wild action is pro-`p` if
   multiplication by every prime `q ≠ p` preserves the norm.
@@ -56,11 +56,11 @@ variable [TopologicalSpace G]
 
 variable [IsTopologicalGroup G] [CompactSpace G]
 
-/-- Let a profinite pro-`q` group act continuously on an ultrametric normed group on which
+/-- Let a compact pro-`q` group act continuously on an ultrametric normed group on which
 multiplication by `q` preserves the norm. If `‖g • x - x‖ < ‖x‖` for all `g` and all `x ≠ 0`, then
 the action is trivial. -/
-theorem IsProP.smul_eq_self_of_norm_smul_sub_lt [TotallyDisconnectedSpace G] {q : ℕ}
-    [Fact q.Prime] (hG : IsProP q G) (hq : ∀ x : M, ‖q • x‖ = ‖x‖)
+theorem IsProP.smul_eq_self_of_norm_smul_sub_lt {q : ℕ} [Fact q.Prime] (hG : IsProP q G)
+    (hq : ∀ x : M, ‖q • x‖ = ‖x‖)
     (hcont : ∀ x : M, Continuous fun g : G ↦ g • x)
     (hlt : ∀ (g : G) (x : M), x ≠ 0 → ‖g • x - x‖ < ‖x‖) (g : G) (x : M) : g • x = x := by
   by_contra hne
@@ -78,8 +78,14 @@ theorem IsProP.smul_eq_self_of_norm_smul_sub_lt [TotallyDisconnectedSpace G] {q 
   obtain ⟨k, -, hk⟩ := isCompact_univ.exists_isMaxOn Set.univ_nonempty hf.continuousOn
   have hmax (h : G) : ‖h • x - x‖ ≤ ‖k • x - x‖ := hk (Set.mem_univ h)
   have hpos : 0 < ‖k • x - x‖ := (norm_pos_iff.mpr (sub_ne_zero.mpr hne)).trans_le (hmax g)
-  have hopen : IsOpen {h : G | ‖h • x - x‖ < ‖k • x - x‖} := isOpen_lt hf continuous_const
-  obtain ⟨U, hU⟩ := ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one hopen
+  have hclopen : IsClopen {h : G | ‖h • x - x‖ < ‖k • x - x‖} := by
+    have hball : {h : G | ‖h • x - x‖ < ‖k • x - x‖} =
+        (fun h : G ↦ h • x - x) ⁻¹' Metric.ball 0 ‖k • x - x‖ := by
+      ext h
+      simp
+    rw [hball]
+    exact (IsUltrametricDist.isClopen_ball _ _).preimage ((hcont x).sub continuous_const)
+  obtain ⟨U, hU⟩ := IsTopologicalGroup.exist_openNormalSubgroup_sub_clopen_nhds_of_one hclopen
     (by simpa using hpos)
   have : Finite (G ⧸ U.toSubgroup) :=
     U.toSubgroup.quotient_finite_of_isOpen U.toOpenSubgroup.isOpen

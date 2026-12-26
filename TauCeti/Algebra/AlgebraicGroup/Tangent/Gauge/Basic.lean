@@ -454,13 +454,9 @@ theorem derivationComp_pointGauge {H' : Type*} [CommRing H'] [HopfAlgebra R H']
     (A : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
     derivationComp (B := B) φ (D.pointGauge g A) =
       D.pointGauge (BialgHom.mapDomain φ g) (derivationComp (B := B) φ A) := by
-  have hg : (Bialgebra.CounitAlgebra.pointsMulEquiv R H' B).symm (BialgHom.mapDomain φ g) =
-      BialgHom.mapDomain (A := Bialgebra.CounitAlgebra R H' B) φ
-        ((Bialgebra.CounitAlgebra.pointsMulEquiv R H B).symm g) := by
-    rw [MulEquiv.symm_apply_eq, Bialgebra.CounitAlgebra.pointsMulEquiv_mapDomain,
-      MulEquiv.apply_symm_apply]
   rw [pointGauge_def, pointGauge_def, map_sub, derivationComp_adDerivation,
-    derivationComp_pointRightLogDeriv, hg]
+    derivationComp_pointRightLogDeriv,
+    Bialgebra.CounitAlgebra.mapDomain_pointsMulEquiv_symm_apply]
 
 /-- The gauge action of `G(B)` on the connections `D + A`, packaged as a multiplicative action.
 It depends on the derivation `D`, so it is not an instance; install it locally to use the orbit

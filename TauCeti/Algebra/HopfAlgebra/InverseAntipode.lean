@@ -21,7 +21,8 @@ duals. No commutativity or star structure is assumed. In a finite representation
 
 Bijectivity holds in particular when `S²` is an inner automorphism `a ↦ g a g⁻¹`
 (`antipode_bijective_of_antipode_antipode`), as for the group-like element `K⁻¹` of
-`U_q(sl₂)`, and when `S` is involutive, as in a cocommutative Hopf algebra, where
+`U_q(sl₂)`; then `S⁻¹(a) = g⁻¹ S(a) g` (`inverseAntipode_eq_of_antipode_antipode`). It also holds
+when `S` is involutive, as in a cocommutative Hopf algebra, where
 `inverseAntipode` agrees with `antipode` (`inverseAntipode_eq_antipode_of_involutive` and
 `inverseAntipode_eq_antipode_of_isCocomm`).
 
@@ -69,6 +70,16 @@ theorem inverseAntipode_eq_antipode_of_involutive (h : Function.Involutive (anti
     inverseAntipode hS = antipode R := by
   ext a
   exact hS.injective (by simp [h a])
+
+/-- If the square of the antipode is the inner automorphism `a ↦ g a g⁻¹` of a unit `g`, then the
+inverse antipode is `a ↦ g⁻¹ S(a) g`. -/
+theorem inverseAntipode_eq_of_antipode_antipode (hS : Function.Bijective (antipode R : H →ₗ[R] H))
+    {g : Hˣ} (hg : ∀ a : H, antipode R (antipode R a) = g * a * ↑g⁻¹) (a : H) :
+    inverseAntipode hS a = ↑g⁻¹ * antipode R a * g := by
+  have h := hg (inverseAntipode hS a)
+  rw [antipode_inverseAntipode] at h
+  rw [h]
+  simp [mul_assoc]
 
 /-- In a cocommutative Hopf algebra, the inverse of the antipode is the antipode itself. -/
 @[simp]
