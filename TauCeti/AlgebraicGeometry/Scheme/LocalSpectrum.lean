@@ -149,8 +149,7 @@ theorem range_subset_range_of_closedPoint_mem {S U : Scheme.{u}} {R : CommRingCa
     (h : f (IsLocalRing.closedPoint R) ∈ Set.range i) : Set.range f ⊆ Set.range i := by
   rw [← i.coe_opensRange] at h ⊢
   rintro _ ⟨s, rfl⟩
-  have hs : s ∈ f ⁻¹ᵁ i.opensRange := (preimage_eq_top_of_closedPoint_mem f h).ge trivial
-  exact hs
+  exact f.mem_preimage.mp ((preimage_eq_top_of_closedPoint_mem f h).ge trivial)
 
 /-- If the image of `f` consists of generizations of `y`, its base change to `Spec 𝒪_{Y,y}`
 projects isomorphically to the source of `f`. The condition only concerns the image of `f`,

@@ -48,18 +48,20 @@ source of an arc-cover may be refined by an open cover.
 * `TauCeti.AlgebraicGeometry.IsArcCover.isZariskiLocalAtTarget`: being an arc-cover is local on
   the target.
 * `TauCeti.AlgebraicGeometry.IsArcCover.surjective`: arc-covers are surjective.
-* `TauCeti.AlgebraicGeometry.IsArcCover.of_isLocalIso` and
-  `TauCeti.AlgebraicGeometry.IsArcCover.comp_iff_of_isLocalIso`: surjective local isomorphisms are
-  arc-covers, so the source may be refined by an open cover.
-* `TauCeti.AlgebraicGeometry.isArcCover_coprod_desc_Spec_quotientMk`: a Milnor square gives the
+* `TauCeti.AlgebraicGeometry.IsArcCover.comp_iff`: precomposing with an arc-cover does not change
+  whether a morphism is an arc-cover.
+* `TauCeti.AlgebraicGeometry.IsArcCover.of_isLocalIso`: surjective local isomorphisms are
+  arc-covers, so by `TauCeti.AlgebraicGeometry.IsArcCover.comp_iff` the source may be refined by
+  an open cover.
+* `TauCeti.AlgebraicGeometry.isArcCover_coprod_desc_SpecMap_quotientMk`: a Milnor square gives the
   arc-cover `Spec (A ⧸ I) ⨿ Spec B ⟶ Spec A`; the prime-splitting cover
   `Spec (V ⧸ p) ⨿ Spec V_p ⟶ Spec V` of a valuation domain is the case
-  `TauCeti.AlgebraicGeometry.isArcCover_coprod_desc_Spec_quotientMk_algebraMap`.
+  `TauCeti.AlgebraicGeometry.isArcCover_coprod_desc_SpecMap_quotientMk_algebraMap`.
 
 ## References
 
-* B. Bhatt and A. Mathew, *The arc-topology*, Forum Math. Pi 9 (2021), Definition 1.2,
-  Example 1.3, Lemma 2.3, Lemma 2.7 and Corollary 2.9.
+* B. Bhatt and A. Mathew, *The arc-topology*, Duke Math. J. 170 (2021), 1899–1988,
+  arXiv:1807.04725v4, Definition 1.2, Example 1.3, Lemma 2.3, Lemma 2.7 and Corollary 2.9.
 -/
 
 public section
@@ -126,6 +128,9 @@ instance : IsStableUnderComposition @IsArcCover.{u} :=
 
 instance : IsMultiplicative @IsArcCover.{u} where
 
+instance (P : MorphismProperty Scheme.{u}) : HasOfPrecompProperty @IsArcCover.{u} P where
+  of_precomp f g _ _ := of_comp f g
+
 instance respectsIso : RespectsIso @IsArcCover.{u} :=
   respectsIso_of_isStableUnderComposition fun _ _ f (_ : IsIso f) ↦ of_isIso f
 
@@ -170,10 +175,10 @@ instance (priority := 100) surjective (f : Y ⟶ X) [IsArcCover f] : Surjective 
   obtain ⟨W, _, _, _, _, e, b, -, -, hb⟩ :=
     @exists_lift _ _ f _ (X.residueField x) (CommRingCat.commRing _) inferInstance inferInstance
       inferInstance (X.fromSpecResidueField x)
-  refine ⟨b (closedPoint (CommRingCat.of W)), ?_⟩
-  refine (Scheme.Hom.comp_apply b f _).symm.trans ?_
-  rw [hb]
-  exact Scheme.fromSpecResidueField_apply x _
+  -- Any point of `Spec W` works, since the whole of `Spec (X.residueField x)` lies over `x`.
+  obtain ⟨w⟩ : Nonempty (Spec (.of W)) := inferInstanceAs (Nonempty (PrimeSpectrum W))
+  refine ⟨b w, ?_⟩
+  rw [← Scheme.Hom.comp_apply, hb, Scheme.Hom.comp_apply, Scheme.fromSpecResidueField_apply]
 
 /-- Surjective local isomorphisms are arc-covers, and no enlargement of the valuation ring is
 needed. In particular the map from the disjoint union of an open cover is an arc-cover. -/
@@ -188,14 +193,15 @@ instance (priority := 100) of_isLocalIso (f : Y ⟶ X) [IsLocalIso f] [Surjectiv
   exact ⟨IsOpenImmersion.lift (U.ι ≫ f) a ha ≫ U.ι, by
     rw [Category.assoc, IsOpenImmersion.lift_fac]⟩
 
-/-- Refining the source of a morphism by a surjective local isomorphism, such as the map from the
-disjoint union of an open cover, does not change whether it is an arc-cover. -/
-theorem comp_iff_of_isLocalIso (g : Z ⟶ Y) [IsLocalIso g] [Surjective g] (f : Y ⟶ X) :
+/-- Precomposing with an arc-cover, such as a surjective local isomorphism (for instance the map
+from the disjoint union of an open cover), does not change whether a morphism is an arc-cover. -/
+theorem comp_iff (g : Z ⟶ Y) [IsArcCover g] (f : Y ⟶ X) :
     IsArcCover (g ≫ f) ↔ IsArcCover f :=
   ⟨fun _ ↦ of_comp g f, fun _ ↦ inferInstance⟩
 
 /-- On spectra, arc-covers are the arc-covers of rings: `Spec S ⟶ Spec R` is an arc-cover if and
 only if `R ⟶ S` is. -/
+@[simp]
 theorem SpecMap_iff {R S : CommRingCat.{u}} (φ : R ⟶ S) :
     IsArcCover (Spec.map φ) ↔ φ.hom.IsArcCover := by
   constructor
@@ -234,7 +240,7 @@ end IsArcCover
 
 /-- A Milnor square gives an arc-cover of schemes: if `f : A →+* B` carries the ideal `I`
 bijectively onto an ideal of `B`, then `Spec (A ⧸ I) ⨿ Spec B ⟶ Spec A` is an arc-cover. -/
-theorem isArcCover_coprod_desc_Spec_quotientMk {A B : Type u} [CommRing A] [CommRing B]
+theorem isArcCover_coprod_desc_SpecMap_quotientMk {A B : Type u} [CommRing A] [CommRing B]
     (f : A →+* B) {I : Ideal A} (hinj : Set.InjOn f I) (himage : (I.map f : Set B) ⊆ f '' I) :
     IsArcCover (coprod.desc (Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I)))
       (Spec.map (CommRingCat.ofHom f))) :=
@@ -243,7 +249,7 @@ theorem isArcCover_coprod_desc_Spec_quotientMk {A B : Type u} [CommRing A] [Comm
 /-- The prime-splitting arc-cover: for a prime `p` of a valuation domain `V`,
 `Spec (V ⧸ p) ⨿ Spec V_p ⟶ Spec V` is an arc-cover. It is not a v-cover when `p` is neither zero
 nor maximal, as `TauCeti.ValuationRing.not_isVCover_quotientMk_prod_algebraMap` shows on rings. -/
-theorem isArcCover_coprod_desc_Spec_quotientMk_algebraMap {V : Type u} [CommRing V] [IsDomain V]
+theorem isArcCover_coprod_desc_SpecMap_quotientMk_algebraMap {V : Type u} [CommRing V] [IsDomain V]
     [ValuationRing V] (p : Ideal V) [p.IsPrime] :
     IsArcCover (coprod.desc (Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk p)))
       (Spec.map (CommRingCat.ofHom (algebraMap V (Localization.AtPrime p))))) :=
