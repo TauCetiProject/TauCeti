@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Topology.Sets.CompactOpenCovered
 public import TauCeti.Topology.Spectral.LocallySpectral
+import TauCeti.Topology.Sets.CompactOpenCovered
+import TauCeti.Topology.Sets.Opens
 import TauCeti.Topology.Spectral.LocallyProConstructible
 
 /-!
@@ -45,20 +47,15 @@ theorem isQuotientMap_sigma_of_isCompactOpenCovered {X ι : Type*} {Y : ι → T
   -- Each spectral open of `X` is a finite union of images of spectral opens of the `Y i`.
   have hcov' (U : Set X) (hUo : IsOpen U) (hUs : SpectralSpace U) :
       ∃ (n : ℕ) (a : Fin n → ι) (V : ∀ j, Opens (Y (a j))),
-        (∀ j, SpectralSpace (V j)) ∧ ⋃ j, f (a j) '' V j = U :=
-    (hcov U hUo (isCompact_iff_compactSpace.2 hUs.toCompactSpace)).exists_mem_of_isBasis
-      (B := fun i ↦ {V : Opens (Y i) | SpectralSpace V})
-      (fun i ↦ by
-        rw [Opens.IsBasis]
-        convert (hY i).isTopologicalBasis using 1
-        ext V
-        exact ⟨fun ⟨W, hW, hWV⟩ ↦ hWV ▸ ⟨W.isOpen, hW⟩, fun hV ↦ ⟨⟨V, hV.1⟩, hV.2, rfl⟩⟩)
-      fun i V hV ↦ isCompact_iff_compactSpace.2 (SpectralSpace.toCompactSpace (self := hV))
+        (∀ j, SpectralSpace (V j)) ∧ ⋃ j, f (a j) '' V j = U := by
+    obtain ⟨n, a, V, hV, hVU⟩ :=
+      (hcov U hUo (isCompact_iff_compactSpace.2 hUs.toCompactSpace)).exists_mem_of_isBasis
+        (fun i ↦ (hY i).isTopologicalBasis.isBasis_opens)
+        fun i V hV ↦ isCompact_iff_compactSpace.2 hV.2.toCompactSpace
+    exact ⟨n, a, V, fun j ↦ (hV j).2, hVU⟩
   have hsurj (x : X) : ∃ (i : ι) (y : Y i), f i y = x := by
     obtain ⟨U, hUo, hxU, hUs⟩ := isLocallySpectralSpace_iff.1 hX x
-    obtain ⟨n, a, V, -, hVU⟩ := hcov' U hUo hUs
-    obtain ⟨j, y, -, hy⟩ := mem_iUnion.1 (hVU.symm.subset hxU)
-    exact ⟨a j, y, hy⟩
+    exact (hcov U hUo (isCompact_iff_compactSpace.2 hUs.toCompactSpace)).exists_mem_range hxU
   rw [isQuotientMap_iff_isClosed]
   refine ⟨fun x ↦ let ⟨i, y, hy⟩ := hsurj x; ⟨⟨i, y⟩, hy⟩, fun t ↦
     ⟨fun ht ↦ ht.preimage (continuous_sigma fun i ↦ (hf i).continuous), fun ht ↦ ?_⟩⟩
