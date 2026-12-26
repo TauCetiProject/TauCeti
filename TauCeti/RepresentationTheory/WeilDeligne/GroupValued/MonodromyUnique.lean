@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
 public import TauCeti.NumberTheory.WeilNumber.Weight.IotaDecomposition
 public import TauCeti.RepresentationTheory.WeilDeligne.GroupValued.Adjoint
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.PointCentralizer
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.AlgebraicGroup.Representation.Orbit.StableSubspace
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.BasePoints
 import TauCeti.RepresentationTheory.Intertwining.MonodromyGrading
