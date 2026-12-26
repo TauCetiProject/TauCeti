@@ -54,6 +54,10 @@ has class `1`, a product of `n` conjugates of `T` equal to `1` forces `12 ∣ n`
   `9`, `1` and `6` of `S`, `T` and `-1`.
 * `TauCeti.ModularGroup.hom_ext_T`: a homomorphism from `SL(2, ℤ)` to a commutative group
   is determined by its value at `T`.
+* `TauCeti.ModularGroup.apply_eq_apply_T_pow_val`: every value of such a homomorphism is the
+  power of its value at `T` specified by the abelianization character.
+* `TauCeti.ModularGroup.apply_neg_one_eq_apply_T_pow_six`: such a homomorphism sends `-1` to the
+  sixth power of its value at `T`.
 * `TauCeti.ModularGroup.sl2zAbelianization_pow_twelve_eq_one`, `apply_pow_twelve_eq_one`: every
   element of the abelianization of `SL(2, ℤ)`, and so every value of a homomorphism from
   `SL(2, ℤ)` to a commutative group, has order dividing `12`.
@@ -310,6 +314,34 @@ theorem hom_ext_T {G : Type*} [CommGroup G] {f g : SL(2, ℤ) →* G} (h : f T =
   obtain ⟨n, hn⟩ := Subgroup.mem_zpowers_iff.1 (mem_zpowers_of_T (Group.Abelianization.of γ))
   rw [← Group.Abelianization.lift_apply_of f, ← Group.Abelianization.lift_apply_of g, ← hn,
     map_zpow, map_zpow, Group.Abelianization.lift_apply_of, Group.Abelianization.lift_apply_of, h]
+
+/-- **Every character of `SL(2, ℤ)` is a power of its value at `T`.** The exponent is the
+standard representative in `{0, …, 11}` of the image of the argument in the abelianization
+`SL(2, ℤ)ᵃᵇ ≅ ℤ/12`. -/
+theorem apply_eq_apply_T_pow_val {G : Type*} [CommGroup G] (f : SL(2, ℤ) →* G)
+    (γ : SL(2, ℤ)) :
+    f γ = f T ^ (Multiplicative.toAdd
+      (sl2zAbelianizationMulEquiv (Group.Abelianization.of γ))).val := by
+  let n := (Multiplicative.toAdd
+    (sl2zAbelianizationMulEquiv (Group.Abelianization.of γ))).val
+  have h : Group.Abelianization.of γ = Group.Abelianization.of T ^ n := by
+    refine sl2zAbelianizationMulEquiv.injective ?_
+    rw [map_pow, sl2zAbelianizationMulEquiv_of_T, ← ofAdd_nsmul, nsmul_one,
+      ZMod.natCast_zmod_val]
+    exact ofAdd_toAdd _
+  calc
+    f γ = Group.Abelianization.lift f (Group.Abelianization.of γ) :=
+      (Group.Abelianization.lift_apply_of f γ).symm
+    _ = Group.Abelianization.lift f (Group.Abelianization.of T ^ n) := congrArg _ h
+    _ = f T ^ n := by rw [map_pow, Group.Abelianization.lift_apply_of]
+
+/-- **A character of `SL(2, ℤ)` at `-1`.** A homomorphism from `SL(2, ℤ)` to a commutative group
+sends `-1` to the sixth power of its value at `T`, since the classes of `-1` and `T` in the
+abelianization `ℤ/12` are `6` and `1`. -/
+theorem apply_neg_one_eq_apply_T_pow_six {G : Type*} [CommGroup G] (f : SL(2, ℤ) →* G) :
+    f (-1) = f T ^ 6 := by
+  rw [apply_eq_apply_T_pow_val, sl2zAbelianizationMulEquiv_of_neg_one, toAdd_ofAdd,
+    show (6 : ZMod 12).val = 6 by decide]
 
 /-- Every element of the abelianization of `SL(2, ℤ)` has order dividing `12`. -/
 theorem sl2zAbelianization_pow_twelve_eq_one (x : Group.Abelianization SL(2, ℤ)) :

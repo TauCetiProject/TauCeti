@@ -207,7 +207,8 @@ private theorem comb_mem_image (T : Stage X G g S n) {φ₀ φ₁ : List.Vector 
 
 variable [BorelSpace X]
 
-/-- **The combined family.** Combining members of a stage gives an analytic family that is not
+/-- **The combined family.** Let `S` be sparse and let `G` be analytic, with `range g = G`.
+Combining members of a stage gives an analytic family that is not
 small, and whose members send every edge of the next level into the range of `g` along the word of
 its parent edge, or along the empty word for a fresh edge. -/
 private theorem exists_comb_family (hS : SparseWords S) (hG : AnalyticSet G)
@@ -254,9 +255,10 @@ private theorem exists_comb_family (hS : SparseWords S) (hG : AnalyticSet G)
 
 variable [SecondCountableTopology X]
 
-/-- **The one-step extension.** Every stage of level `n` extends to a stage of level `n + 1` whose
-members take, at each vertex `b ::ᵥ u`, the value at `u` of a member of the given stage, and
-whose words properly extend the words of the level edges they come from. -/
+/-- **The one-step extension.** Let `X` be second countable, let `S` be sparse and let `G` be
+analytic, the range of the continuous map `g`. Every stage of level `n` extends to a stage of level
+`n + 1` whose members take, at each vertex `b ::ᵥ u`, the value at `u` of a member of the given
+stage, and whose words properly extend the words of the level edges they come from. -/
 private theorem exists_stage_succ (hS : SparseWords S) (hG : AnalyticSet G) (hg : Continuous g)
     (hgG : range g = G) (T : Stage X G g S n) :
     ∃ T' : Stage X G g S (n + 1),
@@ -292,8 +294,8 @@ private theorem exists_stage_succ (hS : SparseWords S) (hG : AnalyticSet G) (hg 
     exact ⟨hpre', by omega⟩
 
 omit [SecondCountableTopology X] [BorelSpace X] in
-/-- **Edges in the fusion limit.** Let a tower of stages have words cohering as in
-`exists_stage_succ`, and pick a member `ψ n` of each stage. If the values of `ψ n` along every
+/-- **Edges in the fusion limit.** Let `g` be continuous, let a tower of stages have words cohering
+as in `exists_stage_succ`, and pick a member `ψ n` of each stage. If the values of `ψ n` along every
 branch of Cantor space converge to `φ`, then `φ` sends every oriented edge of `orientedGS S` into
 the range of `g`. -/
 private theorem mem_range_of_stages (hg : Continuous g) (T : ∀ n, Stage X G g S n)
@@ -343,9 +345,9 @@ private theorem mem_range_of_stages (hg : Continuous g) (T : ∀ n, Stage X G g 
   exact ⟨β, tendsto_nhds_unique ((hg.tendsto β).comp hγβ) hpair⟩
 
 omit [SecondCountableTopology X] [BorelSpace X] in
-/-- **The fusion limit.** A tower of stages whose members and words cohere as in
-`exists_stage_succ` yields a continuous map of Cantor space sending every oriented edge of
-`orientedGS S` into the range of `g`. -/
+/-- **The fusion limit.** If `X` is complete and `g` is continuous, a tower of stages whose members
+and words cohere as in `exists_stage_succ` yields a continuous map of Cantor space sending every
+oriented edge of `orientedGS S` into the range of `g`. -/
 private theorem exists_continuous_of_stages [CompleteSpace X] (hg : Continuous g)
     (T : ∀ n, Stage X G g S n)
     (hval : ∀ n, ∀ ψ ∈ (T (n + 1)).fam, ∀ b u, ∃ φ ∈ (T n).fam, ψ (b ::ᵥ u) = φ u)
@@ -391,15 +393,10 @@ theorem exists_continuous_orientedGS_hom {G : SetRel X X} (hG : AnalyticSet G)
   let := TopologicalSpace.upgradeIsCompletelyMetrizable X
   -- The empty relation is colored by a constant, so `G` is the range of a continuous map on
   -- Baire space.
-  have hparam : G = ∅ ∨ ∃ g : (ℕ → ℕ) → _, Continuous g ∧ Set.range g = G := by
-    obtain ⟨Z, _, _, f, hf, rfl⟩ := analyticSet_iff_exists_polishSpace_range.mp hG
-    rcases isEmpty_or_nonempty Z with _ | _
-    · exact Or.inl (Set.range_eq_empty f)
-    · obtain ⟨g, hg, hsurj⟩ := PolishSpace.exists_nat_nat_continuous_surjective Z
-      exact Or.inr ⟨f ∘ g, hf.comp hg, hsurj.range_comp f⟩
-  obtain hG₀ | ⟨g, hg, rfl⟩ := hparam
+  obtain hG₀ | hne := G.eq_empty_or_nonempty
   · exact absurd
       (SetRel.hasCountableBorelColoring_iff.2 ⟨fun _ ↦ 0, measurable_const, by simp [hG₀]⟩) hcol
+  obtain ⟨g, hg, rfl⟩ := hG.exists_nat_nat_continuous_range_eq hne
   -- The first stage: all assignments of level `0`, shrunk.
   have : Nonempty (List.Vector Bool 0) := ⟨List.Vector.nil⟩
   obtain ⟨Φ, -, hΦa, hΦ, hΦd⟩ := SetRel.exists_subset_not_isSmallFamily_dist_lt

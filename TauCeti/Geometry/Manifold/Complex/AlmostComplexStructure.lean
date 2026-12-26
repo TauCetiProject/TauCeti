@@ -65,6 +65,8 @@ apply to complex manifolds. Two properties tie it to the complex structure:
   `AlmostComplexStructure.ofComplexModule`.
 * `TauCeti.isPseudoholomorphicAt_ofComplexManifold_iff` and its variants within a set, on a set
   and everywhere: pseudoholomorphic maps between complex manifolds are the holomorphic maps.
+* `TauCeti.IsPseudoholomorphic.contMDiff_ofComplexManifold`: such a map is holomorphic of class
+  `C^n` for every `n`.
 * `TauCeti.isPseudoholomorphic_realContMDiffMap`: the smooth map of underlying real manifolds
   given by a holomorphic map is pseudoholomorphic.
 * `TauCeti.IsPseudoholomorphicOn.differentiableOn_comp`: a composition of pseudoholomorphic maps
@@ -349,6 +351,15 @@ theorem isPseudoholomorphic_ofComplexManifold_iff :
     IsPseudoholomorphic (ofComplexManifold E M) (ofComplexManifold E' N) f ↔
       MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ, E') f :=
   isPseudoholomorphic_iff.trans (forall_congr' fun _ ↦ isPseudoholomorphicAt_ofComplexManifold_iff)
+
+/-- A pseudoholomorphic map between complex manifolds, for their almost complex structures, is
+holomorphic of class `C^n` for every `n`, including `n = ω`. -/
+theorem IsPseudoholomorphic.contMDiff_ofComplexManifold [FiniteDimensional ℂ E] [CompleteSpace E']
+    {n : ℕ∞ω} (hf : IsPseudoholomorphic (ofComplexManifold E M) (ofComplexManifold E' N) f) :
+    ContMDiff 𝓘(ℂ, E) 𝓘(ℂ, E') n f :=
+  have : IsManifold 𝓘(ℂ, E) 1 M := .of_le (n := ∞) (by simp)
+  have : IsManifold 𝓘(ℂ, E') 1 N := .of_le (n := ∞) (by simp)
+  (isPseudoholomorphic_ofComplexManifold_iff.1 hf).contMDiff
 
 /-- A holomorphic map, as a real smooth map, is pseudoholomorphic for the almost complex
 structures of the two complex manifolds. -/
