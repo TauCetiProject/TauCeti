@@ -89,6 +89,8 @@ The connection forms form an affine space over the tensorial one-forms; that is 
   `Ad`-equivariant map is tensorial.
 * `TauCeti.PrincipalBundle.IsAdTensorialForm.isBasic_mapCoeff`: the image of a tensorial form under
   an `Ad`-invariant map is basic for the bundle projection.
+* `TauCeti.PrincipalBundle.descendedPairing_mpullback_proj_mapCoeff`: `⟨L, π^* (ℓ ∘ b)⟩_B = b`
+  when `L ∘ ℓ = id`.
 * `TauCeti.PrincipalBundle.isClosed_descendedPairing`,
   `TauCeti.PrincipalBundle.descendedPairing_eq_mextDerivₗ`: the descended pairing of a tensorial
   form closed on the total space is closed, and that of `db` is `d` of that of `b`.
@@ -470,6 +472,17 @@ theorem mpullback_proj_descendedPairing :
         (descendedPairing hL η) =
       SmoothForm.mapCoeff L (η : SmoothForm _ _ EG k) :=
   eq_descendedPairing_iff.1 rfl
+
+/-- **The descended pairing of a pulled-back form.** If `ℓ` is a right inverse of `L`,
+`L ∘ ℓ = id`, and the pullback `π^* (ℓ ∘ b)` of a form `b` on the base is tensorial, then
+`⟨L, π^* (ℓ ∘ b)⟩_B = b`. -/
+theorem descendedPairing_mpullback_proj_mapCoeff {ℓ : F →L[ℝ] EG}
+    (hℓ : L.comp ℓ = ContinuousLinearMap.id ℝ F) {b : SmoothForm IB B F k}
+    (ha : IsAdTensorialForm (SmoothForm.mpullback (proj G P)
+      (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG) (SmoothForm.mapCoeff ℓ b))) :
+    descendedPairing hL ⟨_, mem_adTensorialForms.2 ha⟩ = b := by
+  rw [eq_comm, eq_descendedPairing_iff, ← SmoothForm.mpullback_mapCoeff,
+    SmoothForm.mapCoeff_mapCoeff, hℓ, SmoothForm.mapCoeff_id, LinearMap.id_apply]
 
 /-- The descended pairing of a tensorial form, evaluated on images of tangent vectors of the total
 space under the derivative of the projection, is `L ∘ η`. -/
