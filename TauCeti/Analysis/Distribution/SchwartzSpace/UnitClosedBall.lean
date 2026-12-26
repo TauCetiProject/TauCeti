@@ -27,6 +27,8 @@ and not the norms of the full derivatives; no comparison with `𝔉_N` itself is
   with membership, antitonicity, and two-sided comparison with the
   `(1 + ‖x‖) ^ N * ‖iteratedFDeriv ℝ m φ x‖` normalization.
 * `TauCeti.schwartzUnitClosedBall_eq_closedBall`: unfolding to `Seminorm.closedBall`.
+* `TauCeti.exists_mem_schwartzUnitClosedBall_smul_eq`: every Schwartz function is the value of the
+  defining seminorm times an element of the ball.
 
 ## References
 
@@ -73,6 +75,26 @@ theorem schwartzUnitClosedBall_anti {M N : ℕ} (hMN : M ≤ N) :
     schwartzUnitClosedBall E G N ⊆ schwartzUnitClosedBall E G M :=
   Seminorm.closedBall_antitone <| Finset.sup_mono fun _ hp =>
     Finset.mem_Iic.2 ((Finset.mem_Iic.1 hp).trans (Prod.mk_le_mk.2 ⟨hMN, hMN⟩))
+
+/-- Every Schwartz function `φ` is `p φ • ψ` for some `ψ ∈ schwartzUnitClosedBall E G N`, where `p`
+is the finite supremum of `schwartzSeminormFamily ℝ E G` over `k, m ≤ N` that defines the ball. -/
+theorem exists_mem_schwartzUnitClosedBall_smul_eq (N : ℕ) (φ : 𝓢(E, G)) :
+    ∃ ψ ∈ schwartzUnitClosedBall E G N,
+      (Finset.Iic (N, N)).sup (schwartzSeminormFamily ℝ E G) φ • ψ = φ := by
+  have h0 : SchwartzMap.seminorm ℝ 0 0 φ ≤
+      (Finset.Iic (N, N)).sup (schwartzSeminormFamily ℝ E G) φ := by
+    rw [← SchwartzMap.schwartzSeminormFamily_apply]
+    exact Seminorm.le_finset_sup_apply
+      (Finset.mem_Iic.2 (Prod.mk_le_mk.2 ⟨Nat.zero_le N, Nat.zero_le N⟩))
+  simp only [schwartzUnitClosedBall_eq_closedBall, Seminorm.mem_closedBall_zero]
+  generalize (Finset.Iic (N, N)).sup (schwartzSeminormFamily ℝ E G) = p at h0 ⊢
+  rcases eq_or_ne (p φ) 0 with h | h
+  · have hφ : φ = 0 := by
+      ext x
+      simpa using (SchwartzMap.norm_le_seminorm ℝ φ x).trans (h0.trans h.le)
+    exact ⟨0, by simp, by rw [smul_zero, hφ]⟩
+  · refine ⟨(p φ)⁻¹ • φ, ?_, smul_inv_smul₀ h φ⟩
+    rw [map_smul_eq_mul, norm_inv, Real.norm_of_nonneg (apply_nonneg p φ), inv_mul_cancel₀ h]
 
 /-- Every `φ ∈ schwartzUnitClosedBall E G N` satisfies the `(1 + ‖x‖) ^ N` derivative bound
 `(1 + ‖x‖) ^ N * ‖iteratedFDeriv ℝ m φ x‖ ≤ 2 ^ N` for all `m ≤ N` and `x : E`. -/
