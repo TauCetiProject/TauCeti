@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
 public import Mathlib.CategoryTheory.Subfunctor.Basic
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.Sheaf
 import TauCeti.CategoryTheory.Functor.OfSequence
+import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
 import Mathlib.CategoryTheory.Limits.Types.Filtered
 
 /-!
@@ -30,7 +31,8 @@ such a colimit (`CategoryTheory.Functor.IsIndSchemeOf.of_isColimit`).
 
 The usual way to recognise an ind-scheme is as an increasing union: if `F` is the union of a
 sequence of subfunctors `F₀ ⊆ F₁ ⊆ ⋯`, each represented by a quasi-compact scheme, and the
-inclusions `F_N ⊆ F_{N+1}` are induced by closed immersions, then `F` is an ind-scheme.
+inclusions `F_N ⊆ F_{N+1}` are induced by closed immersions, then `F` is an ind-scheme. When the
+representing schemes are projective, the condition on the inclusions is automatic.
 
 ## Main declarations
 
@@ -167,15 +169,30 @@ theorem isIndSchemeOf_of_iSup_eq_top [hc : ∀ N, CompactSpace (X N).left] (hP :
 theorem isIndScheme_of_iSup_eq_top [∀ N, CompactSpace (X N).left] : F.IsIndScheme :=
   isIndSchemeOf_of_iSup_eq_top hS hF e f hf fun _ ↦ trivial
 
-/-- The union of an increasing sequence of subfunctors represented by projective schemes over `R`,
-with inclusions induced by closed immersions, is an ind-projective ind-scheme. -/
-theorem isIndProjectiveIndScheme_of_iSup_eq_top [hX : ∀ N, (X N).left.IsProjectiveOver R] :
-    F.IsIndProjectiveIndScheme :=
+end Union
+
+/-- **Increasing unions of projective subfunctors are ind-projective ind-schemes.** The union of an
+increasing sequence of subfunctors represented by projective schemes over `R` is an ind-projective
+ind-scheme. Nothing is assumed about the inclusions: they are induced by monomorphisms between
+projective schemes, which are closed immersions. -/
+theorem isIndProjectiveIndScheme_of_iSup_eq_top {S : ℕ → Subfunctor F}
+    (hS : ∀ N, S N ≤ S (N + 1)) (hF : ⨆ N, S N = ⊤) {X : ℕ → Over (Spec (CommRingCat.of R))}
+    (e : ∀ N, (pointsFunctor R).obj (X N) ≅ (S N).toFunctor)
+    [hX : ∀ N, (X N).left.IsProjectiveOver R] : F.IsIndProjectiveIndScheme := by
   have (N : ℕ) : CompactSpace (X N).left :=
     QuasiCompact.compactSpace_of_compactSpace ((X N).left ↘ Spec (.of R))
-  isIndSchemeOf_of_iSup_eq_top hS hF e f hf hX
-
-end Union
+  have (N : ℕ) : IsProper (X N).hom := Scheme.IsProjectiveOver.isProper (R := R) (X := (X N).left)
+  let f (N : ℕ) : X N ⟶ X (N + 1) := (fullyFaithfulPointsFunctor R).preimage
+    ((e N).hom ≫ Subfunctor.homOfLe (hS N) ≫ (e (N + 1)).inv)
+  have hf (N : ℕ) : (pointsFunctor R).map (f N) =
+      (e N).hom ≫ Subfunctor.homOfLe (hS N) ≫ (e (N + 1)).inv :=
+    (fullyFaithfulPointsFunctor R).map_preimage _
+  have (N : ℕ) : IsClosedImmersion (f N).left := by
+    have : Mono (f N) := (pointsFunctor R).mono_of_mono_map (by rw [hf]; infer_instance)
+    have : IsProper ((f N).left ≫ (X (N + 1)).hom) := by rw [Over.w]; infer_instance
+    exact (IsClosedImmersion.iff_isProper_and_mono _).mpr
+      ⟨.of_comp _ (X (N + 1)).hom, inferInstance⟩
+  exact isIndSchemeOf_of_iSup_eq_top hS hF e f (fun N ↦ by simp [hf]) hX
 
 end CategoryTheory.Functor
 
