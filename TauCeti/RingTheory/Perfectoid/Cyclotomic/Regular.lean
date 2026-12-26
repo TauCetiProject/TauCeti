@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.WittVector.RegularSequence
 
 import Mathlib.RingTheory.WittVector.Complete
 import Mathlib.RingTheory.WittVector.Identities
+import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Regular.PrimePair
 import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
 
@@ -18,7 +19,8 @@ import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
 
 Let `S` be a perfect domain of characteristic `p` and `ε ≠ 1` in `S`. The cyclotomic periods `μ`,
 `ξ`, `xiTilde = φ(ξ)` and their finite Frobenius products `ξ_r` and `xiTilde_r` are
-nonzerodivisors of `W(S)`, and `p` is a nonzerodivisor on `W(S) ⧸ (ξ)`. For a `p`-adically
+nonzerodivisors of `W(S)`, and `p` is a nonzerodivisor on `W(S) ⧸ (ξ)`. For `ξ` and `xiTilde`
+this holds over every perfect ring `S` of characteristic `p` and for every `ε`. For a `p`-adically
 complete domain `A` and `ε ∈ A♭` such that the sharp of `ε ^ (1 / p)` is a primitive `p`-th root
 of unity, the pairs `(p, μ)`, `(p, ξ)`, `(p, xiTilde)`, `(p, ξ_r)` and `(p, xiTilde_r)` for
 `r ≥ 1` are regular sequences of `W(A♭)`.
@@ -30,11 +32,11 @@ it is not a unit.
 
 ## Main results
 
-* `TauCeti.Perfectoid.mu_mem_nonZeroDivisors`, `TauCeti.Perfectoid.xi_mem_nonZeroDivisors`,
-  `TauCeti.Perfectoid.xiLevel_mem_nonZeroDivisors`,
-  `TauCeti.Perfectoid.xiTilde_mem_nonZeroDivisors`,
-  `TauCeti.Perfectoid.xiTildeLevel_mem_nonZeroDivisors`: over a perfect domain the periods are
-  nonzerodivisors.
+* `TauCeti.Perfectoid.xi_mem_nonZeroDivisors`, `TauCeti.Perfectoid.xiTilde_mem_nonZeroDivisors`:
+  `ξ` and `xiTilde` are nonzerodivisors over every perfect ring of characteristic `p`.
+* `TauCeti.Perfectoid.mu_mem_nonZeroDivisors`, `TauCeti.Perfectoid.xiLevel_mem_nonZeroDivisors`,
+  `TauCeti.Perfectoid.xiTildeLevel_mem_nonZeroDivisors`: over a perfect domain these periods
+  are nonzerodivisors.
 * `TauCeti.Perfectoid.mk_natCast_mem_nonZeroDivisors_quotient_span_xi`: `p` is a nonzerodivisor
   on `W(S) ⧸ (ξ)`.
 * `TauCeti.Perfectoid.isWeaklyRegular_natCast_xi`: over any perfect ring `S` of characteristic `p`,
@@ -78,18 +80,10 @@ omit [PerfectRing S p] in
 theorem mu_mem_nonZeroDivisors (hε : ε ≠ 1) : mu p ε ∈ (WittVector p S)⁰ :=
   mem_nonZeroDivisors_of_ne_zero (mu_ne_zero p hε)
 
-/-- Over a perfect domain, `ξ` is a nonzerodivisor of `W(S)` for `ε ≠ 1`. -/
-theorem xi_mem_nonZeroDivisors (hε : ε ≠ 1) : xi p ε ∈ (WittVector p S)⁰ :=
-  mem_nonZeroDivisors_of_ne_zero (xi_ne_zero p hε)
-
 /-- Over a perfect domain, every finite product `ξ_r` is a nonzerodivisor of `W(S)` for
 `ε ≠ 1`. -/
 theorem xiLevel_mem_nonZeroDivisors (hε : ε ≠ 1) (r : ℕ) : xiLevel p ε r ∈ (WittVector p S)⁰ :=
   mem_nonZeroDivisors_of_ne_zero (xiLevel_ne_zero p hε r)
-
-/-- Over a perfect domain, `xiTilde` is a nonzerodivisor of `W(S)` for `ε ≠ 1`. -/
-theorem xiTilde_mem_nonZeroDivisors (hε : ε ≠ 1) : xiTilde p ε ∈ (WittVector p S)⁰ :=
-  mem_nonZeroDivisors_of_ne_zero (xiTilde_ne_zero p hε)
 
 /-- Over a perfect domain, every twisted product `xiTilde_r` is a nonzerodivisor of `W(S)` for
 `ε ≠ 1`. -/
@@ -104,6 +98,45 @@ theorem mk_natCast_mem_nonZeroDivisors_quotient_span_xi (hε : ε ≠ 1) :
   mk_natCast_mem_nonZeroDivisors _ (mem_nonZeroDivisors_of_ne_zero (coeff_zero_xi_ne_zero p hε))
 
 end Domain
+
+section PerfectRing
+
+variable (p : ℕ) [Fact p.Prime] {S : Type*} [CommRing S] [CharP S p] [PerfectRing S p] (ε : S)
+
+/-- Over any perfect ring of characteristic `p`, and for every `ε`, `xiTilde` is a nonzerodivisor of
+`W(S)`. Modulo a prime `q` of `S`, either `ε = 1` and `xiTilde = p`, or `ε ≠ 1` and `xiTilde` is
+nonzero in the domain `W(S ⧸ q)`; and `S` is reduced. -/
+theorem xiTilde_mem_nonZeroDivisors : xiTilde p ε ∈ (WittVector p S)⁰ := by
+  have : IsReduced S := isReduced_of_perfectRing S p
+  refine mem_nonZeroDivisors_iff_right.mpr fun x hx ↦ WittVector.ext fun n ↦ ?_
+  rw [zero_coeff]
+  refine (mem_nilradical.mp ?_ : IsNilpotent (x.coeff n)).eq_zero
+  rw [nilradical_eq_sInf, Ideal.mem_sInf]
+  intro q (hq : q.IsPrime)
+  have : CharP (S ⧸ q) p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr
+    (by rw [← map_natCast (Ideal.Quotient.mk q), CharP.cast_eq_zero, map_zero])
+  have : PerfectRing (S ⧸ q) p := hq.isRadical.perfectRing_quotient p
+  have hmap : WittVector.map (Ideal.Quotient.mk q) (xiTilde p ε) =
+      xiTilde p (Ideal.Quotient.mk q ε) := by
+    simp only [xiTilde_eq_sum, map_sum, map_pow, map_teichmuller]
+  have hne : xiTilde p (Ideal.Quotient.mk q ε) ≠ 0 := by
+    by_cases h : Ideal.Quotient.mk q ε = 1
+    · rw [h, xiTilde_eq_sum]
+      simpa using (WittVector.isRegular_natCast (p := p) (R := S ⧸ q)).ne_zero
+    · exact xiTilde_ne_zero p h
+  have h0 : WittVector.map (Ideal.Quotient.mk q) x = 0 :=
+    (mul_eq_zero.mp (by rw [← map_mul, hx, map_zero])).resolve_right (hmap ▸ hne)
+  exact Ideal.Quotient.eq_zero_iff_mem.mp (by simpa using congrArg (coeff · n) h0)
+
+/-- Over any perfect ring of characteristic `p`, and for every `ε`, `ξ` is a nonzerodivisor of
+`W(S)`. -/
+theorem xi_mem_nonZeroDivisors : xi p ε ∈ (WittVector p S)⁰ := by
+  refine mem_nonZeroDivisors_iff_right.mpr fun x hx ↦ (frobeniusEquiv p S).injective ?_
+  rw [map_zero]
+  refine mem_nonZeroDivisors_iff_right.mp (xiTilde_mem_nonZeroDivisors p ε) _ ?_
+  rw [xiTilde_eq, ← map_mul, hx, map_zero]
+
+end PerfectRing
 
 /-- If `ξ` is regular modulo `p` in `W(S)`, then `[p, ξ]` is a weakly regular sequence on `W(S)`. -/
 theorem isWeaklyRegular_natCast_xi (p : ℕ) [Fact p.Prime] {S : Type*} [CommRing S] [CharP S p]
