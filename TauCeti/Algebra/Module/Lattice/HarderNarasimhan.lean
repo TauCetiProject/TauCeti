@@ -85,7 +85,7 @@ index of the lattices `A j` and `B j`, with weights `w j ≥ 0`. If all elementa
 `(A j, B j)` are at least `-m j`, then the slopes grow by at most `∑ j, w j * m j` along `α`. -/
 theorem slopeGrowthLE_orderIsoMapComap (α : V ≃ₗ[K] V') (hD : ∀ W, D.rank W = finrank K W)
     (hD' : ∀ W, D'.rank W = finrank K W) (hw : ∀ j ∈ s, 0 ≤ w j)
-    (hdeg : ∀ W, D'.degree (orderIsoMapComap α W) = D.degree W - weightedLengthIndex s w A B W)
+    (hdeg : ∀ W, D'.degree (orderIsoMapComap α W) = D.degree W - W.weightedLengthIndex s w A B)
     {m : ι → ℤ} (hm : ∀ j ∈ s, ∀ a ∈ (A j).latticeElementaryDivisors K (B j), -m j ≤ a) :
     D.SlopeGrowthLE D' (orderIsoMapComap α) (∑ j ∈ s, w j * m j) where
   rank_apply W := (rank_orderIsoMapComap α hD' W).trans (hD W).symm
@@ -101,7 +101,7 @@ index of the lattices `A j` and `B j`, with weights `w j ≥ 0`. If all elementa
 of `α`. -/
 theorem slopeGrowthLE_orderIsoMapComap_symm (α : V ≃ₗ[K] V') (hD : ∀ W, D.rank W = finrank K W)
     (hD' : ∀ W, D'.rank W = finrank K W) (hw : ∀ j ∈ s, 0 ≤ w j)
-    (hdeg : ∀ W, D'.degree (orderIsoMapComap α W) = D.degree W - weightedLengthIndex s w A B W)
+    (hdeg : ∀ W, D'.degree (orderIsoMapComap α W) = D.degree W - W.weightedLengthIndex s w A B)
     {n : ι → ℤ} (hn : ∀ j ∈ s, ∀ a ∈ (A j).latticeElementaryDivisors K (B j), a ≤ n j) :
     D'.SlopeGrowthLE D (orderIsoMapComap α).symm (∑ j ∈ s, w j * n j) := by
   have hr := rank_orderIsoMapComap α hD'
@@ -123,7 +123,7 @@ series `p`, and the slopes of the consecutive steps `i` and `k` of `p` differ by
 theorem IsHNSeries.orderIsoMapComap_succ_eq_of_isTypeLE_of_slope_add_lt
     {p : LTSeries (Submodule K V)} (hp : D.IsHNSeries p) (α : V ≃ₗ[K] V)
     (hD : ∀ W, D.rank W = finrank K W) (hw : ∀ j ∈ s, 0 ≤ w j)
-    (hdeg : ∀ W, D.degree (orderIsoMapComap α W) = D.degree W - weightedLengthIndex s w A B W)
+    (hdeg : ∀ W, D.degree (orderIsoMapComap α W) = D.degree W - W.weightedLengthIndex s w A B)
     {κ : ι → Type*} [∀ j, Fintype (κ j)] {μ : ∀ j, κ j → ℤ}
     (hAB : ∀ j ∈ s, (A j).IsTypeLE K (B j) (μ j)) {m : ι → ℤ} (hm : ∀ j ∈ s, ∀ l, -m j ≤ μ j l)
     (hhead : orderIsoMapComap α p.head = p.head) (hlast : orderIsoMapComap α p.last = p.last)
@@ -143,8 +143,8 @@ example {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] [Algeb
     {ϖ : R} (hϖ : Irreducible ϖ) {π : Kˣ} (hπ : (π : K) = algebraMap R K ϖ)
     (hD : ∀ W, D.rank W = finrank K W) (c : 𝕜) (W : Submodule K V) :
     (D.shift (fun _ ↦ -c) antitone_const).degree (orderIsoMapComap (LinearEquiv.refl K V) W) =
-      D.degree W - weightedLengthIndex (Finset.univ : Finset Unit) (fun _ ↦ c) (fun _ ↦ L)
-        (fun _ ↦ π⁻¹ • L) W := by
+      D.degree W - W.weightedLengthIndex (Finset.univ : Finset Unit) (fun _ ↦ c) (fun _ ↦ L)
+        (fun _ ↦ π⁻¹ • L) := by
   rw [weightedLengthIndex_def, ← neg_lengthIndex (π⁻¹ • L ⊓ _), lengthIndex_inv_smul_inf, hπ,
     Ring.ordFrac_irreducible hϖ]
   simp [hD, mul_comm c]

@@ -51,42 +51,42 @@ namespace Submodule
 
 variable [Ring 𝕜]
 
-variable (s w A B) in
 /-- The weighted index of a subspace `W` of `V`: the sum over `j ∈ s` of `w j` times the index of
 the intersections of `A j` and `B j` with `W`. -/
-noncomputable def weightedLengthIndex (W : Submodule K V) : 𝕜 :=
+noncomputable def weightedLengthIndex (W : Submodule K V) (s : Finset ι) (w : ι → 𝕜)
+    (A B : ∀ j, Submodule (O j) V) : 𝕜 :=
   ∑ j ∈ s, w j * lengthIndex (A j ⊓ W.restrictScalars (O j)) (B j ⊓ W.restrictScalars (O j))
 
 /-- The defining formula of the weighted index. -/
 theorem weightedLengthIndex_def (W : Submodule K V) :
-    weightedLengthIndex s w A B W = ∑ j ∈ s, w j *
+    W.weightedLengthIndex s w A B = ∑ j ∈ s, w j *
       lengthIndex (A j ⊓ W.restrictScalars (O j)) (B j ⊓ W.restrictScalars (O j)) :=
   (rfl)
 
 /-- The weighted index of the zero subspace is `0`. -/
 @[simp]
-theorem weightedLengthIndex_bot : weightedLengthIndex s w A B (⊥ : Submodule K V) = 0 := by
+theorem weightedLengthIndex_bot : (⊥ : Submodule K V).weightedLengthIndex s w A B = 0 := by
   simp [weightedLengthIndex_def]
 
 /-- The weighted index of a family of submodules in itself is `0`. -/
 @[simp]
-theorem weightedLengthIndex_self (W : Submodule K V) : weightedLengthIndex s w A A W = 0 := by
+theorem weightedLengthIndex_self (W : Submodule K V) : W.weightedLengthIndex s w A A = 0 := by
   simp [weightedLengthIndex_def]
 
 /-- Exchanging the two families negates the weighted index. -/
 theorem neg_weightedLengthIndex (W : Submodule K V) :
-    -weightedLengthIndex s w A B W = weightedLengthIndex s w B A W := by
+    -W.weightedLengthIndex s w A B = W.weightedLengthIndex s w B A := by
   simp only [weightedLengthIndex_def, ← Finset.sum_neg_distrib, ← mul_neg, ← Int.cast_neg,
     neg_lengthIndex]
 
 /-- The weighted index is additive in the families: that of `(A, B)` and that of `(B, C)` add up to
 that of `(A, C)`, if the submodules at each `j` are commensurable. Full lattices are, by
 `Submodule.IsFullLattice.commensurable`. -/
-theorem weightedLengthIndex_add_weightedLengthIndex {C : ∀ j, Submodule (O j) V}
-    (hAB : ∀ j ∈ s, (A j).Commensurable (B j)) (hBC : ∀ j ∈ s, (B j).Commensurable (C j))
-    (W : Submodule K V) :
-    weightedLengthIndex s w A B W + weightedLengthIndex s w B C W =
-      weightedLengthIndex s w A C W := by
+theorem weightedLengthIndex_add_weightedLengthIndex (W : Submodule K V)
+    {C : ∀ j, Submodule (O j) V} (hAB : ∀ j ∈ s, (A j).Commensurable (B j))
+    (hBC : ∀ j ∈ s, (B j).Commensurable (C j)) :
+    W.weightedLengthIndex s w A B + W.weightedLengthIndex s w B C =
+      W.weightedLengthIndex s w A C := by
   simp only [weightedLengthIndex_def, ← Finset.sum_add_distrib, ← mul_add]
   refine Finset.sum_congr rfl fun j hj ↦ ?_
   rw [← (hAB j hj).lengthIndex_inf_add_lengthIndex_inf (hBC j hj), Int.cast_add]
@@ -94,10 +94,10 @@ theorem weightedLengthIndex_add_weightedLengthIndex {C : ∀ j, Submodule (O j) 
 /-- An injective linear map preserves the weighted index: the weighted index of the image of `W` for
 the images of the two families is that of `W`. -/
 theorem weightedLengthIndex_map [∀ j, Module (O j) V'] [∀ j, IsScalarTower (O j) K V']
-    {f : V →ₗ[K] V'} (hf : Function.Injective f) (W : Submodule K V) :
-    weightedLengthIndex s w (fun j ↦ (A j).map (f.restrictScalars (O j)))
-        (fun j ↦ (B j).map (f.restrictScalars (O j))) (W.map f) =
-      weightedLengthIndex s w A B W := by
+    (W : Submodule K V) {f : V →ₗ[K] V'} (hf : Function.Injective f) :
+    (W.map f).weightedLengthIndex s w (fun j ↦ (A j).map (f.restrictScalars (O j)))
+        (fun j ↦ (B j).map (f.restrictScalars (O j))) =
+      W.weightedLengthIndex s w A B := by
   simp only [weightedLengthIndex_def, restrictScalars_map]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   have hf' : Function.Injective (f.restrictScalars (O j)) := by
@@ -114,7 +114,7 @@ then for subspaces `P ≤ Q` the weighted index of `Q` exceeds that of `P` by at
 theorem weightedLengthIndex_sub_weightedLengthIndex_le (hw : ∀ j ∈ s, 0 ≤ w j) {n : ι → ℤ}
     (hn : ∀ j ∈ s, ∀ a ∈ (A j).latticeElementaryDivisors K (B j), a ≤ n j) {P Q : Submodule K V}
     (hPQ : P ≤ Q) :
-    weightedLengthIndex s w A B Q - weightedLengthIndex s w A B P ≤
+    Q.weightedLengthIndex s w A B - P.weightedLengthIndex s w A B ≤
       (∑ j ∈ s, w j * n j) * (finrank K Q - finrank K P) := by
   simp only [weightedLengthIndex_def, ← Finset.sum_sub_distrib, ← mul_sub, Finset.sum_mul,
     mul_assoc]
@@ -129,7 +129,7 @@ theorem le_weightedLengthIndex_sub_weightedLengthIndex (hw : ∀ j ∈ s, 0 ≤ 
     (hn : ∀ j ∈ s, ∀ a ∈ (A j).latticeElementaryDivisors K (B j), n j ≤ a) {P Q : Submodule K V}
     (hPQ : P ≤ Q) :
     (∑ j ∈ s, w j * n j) * (finrank K Q - finrank K P) ≤
-      weightedLengthIndex s w A B Q - weightedLengthIndex s w A B P := by
+      Q.weightedLengthIndex s w A B - P.weightedLengthIndex s w A B := by
   simp only [weightedLengthIndex_def, ← Finset.sum_sub_distrib, ← mul_sub, Finset.sum_mul,
     mul_assoc]
   refine Finset.sum_le_sum fun j hj ↦ mul_le_mul_of_nonneg_left ?_ (hw j hj)
