@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.DedekindDomain.AdicCompletionExtension
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Transport
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.IntegersExtension
 
 /-!
 # Transport of embeddings of adic completions
@@ -46,11 +47,7 @@ theorem adicCompletionCongr_adicCompletionExtension (i : K ≃+* K') (j : L ≃+
     ((continuous_adicCompletionExtension K' L' v' w').comp (continuous_adicCompletionCongr hi))
     ?_) a
   funext x
-  simp only [Function.comp_apply, adicCompletionCongr_algebraMap]
-  -- Express both maps on the dense subfields via the coercions in the extension formula.
-  simp only [algebraMap_adicCompletion, Function.comp_apply, Algebra.algebraMap_self_apply,
-    adicCompletionExtension_coe]
-  simpa only [algebraMap_adicCompletion, Function.comp_apply, Algebra.algebraMap_self_apply,
-    h] using adicCompletionCongr_algebraMap hj (algebraMap K L x)
+  simp only [Function.comp_apply, ← algebraMap_adicCompletionExtensionAlgebra,
+    algebraMap_adicCompletionExtension_algebraMap, adicCompletionCongr_algebraMap, h]
 
 end IsDedekindDomain.HeightOneSpectrum

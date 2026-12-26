@@ -52,16 +52,12 @@ theorem RingEquiv.map_reflexiveClosure (e : F ≃+* F') (σ : RingAut ℂ)
   rw [reflexiveClosure_def, reflexiveClosure_def, IntermediateField.map_sup,
     ← e.reflexIntersection_eq]
   congr 1
-  · refine le_antisymm ?_ ?_
-    · rintro _ ⟨_, ⟨x, rfl⟩, rfl⟩
-      exact ⟨e x, (h x).symm⟩
-    · rintro _ ⟨y, rfl⟩
-      obtain ⟨x, rfl⟩ := e.surjective y
-      exact ⟨τ x, ⟨x, rfl⟩, h x⟩
-  · refine le_antisymm ?_ fun x hx ↦
-      ⟨σ.symm x, apply_mem_reflexIntersection σ.symm hx, σ.apply_symm_apply x⟩
-    rintro _ ⟨x, hx, rfl⟩
-    exact apply_mem_reflexIntersection σ hx
+  · apply SetLike.coe_injective
+    simp only [IntermediateField.coe_map, AlgHom.coe_fieldRange, ← Set.range_comp]
+    exact (congrArg Set.range (funext h : σ ∘ τ = τ' ∘ e)).trans (e.surjective.range_comp τ')
+  · apply SetLike.coe_injective
+    exact (σ.toEquiv.bijOn' (fun _ hx ↦ apply_mem_reflexIntersection σ hx)
+      (fun _ hx ↦ apply_mem_reflexIntersection σ.symm hx)).image_eq
 
 /-- The lift to reflexive closures determined by an ambient automorphism of ℂ. -/
 noncomputable def RingEquiv.reflexiveClosureCongr (e : F ≃+* F') (σ : RingAut ℂ)
