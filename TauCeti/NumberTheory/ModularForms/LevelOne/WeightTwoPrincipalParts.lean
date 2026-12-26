@@ -590,11 +590,11 @@ noncomputable def weightTwoPrincipalFormLinearMap (N : ℕ) :
   toFun := weightTwoPrincipalForm N
   map_add' c d := by
     funext τ
-    simp [weightTwoPrincipalForm, weightTwoPrincipalParameters, map_add,
+    simp [weightTwoPrincipalForm, weightTwoPrincipalParameters, Matrix.mulVec_add,
       Finset.sum_add_distrib, add_smul]
   map_smul' a c := by
     funext τ
-    simp [weightTwoPrincipalForm, weightTwoPrincipalParameters, map_smul,
+    simp [weightTwoPrincipalForm, weightTwoPrincipalParameters, Matrix.mulVec_smul,
       Finset.mul_sum, mul_assoc]
 
 /-- The bundled construction evaluates to the principal-part construction. -/
