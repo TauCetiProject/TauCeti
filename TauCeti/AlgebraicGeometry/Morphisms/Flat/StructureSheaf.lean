@@ -240,7 +240,7 @@ theorem isIso_app_of_isPullback_of_isIso_appTop {P : Scheme.{u}} {f : X ⟶ Spec
 constants is geometrically connected. -/
 theorem _root_.AlgebraicGeometry.GeometricallyConnected.of_isIso_appTop (f : X ⟶ Spec (.of K))
     [QuasiCompact f] [QuasiSeparated f] [IsIso f.appTop] : GeometricallyConnected f :=
-  .of_forall_isIso_appTop_pullback_snd fun _ _ y ↦
+  .of_forall_isIso_appTop_pullback_snd fun _ _ _ y ↦
     isIso_app_of_isPullback_of_isIso_appTop (IsPullback.of_hasPullback f y) ⊤
 
 /-- **`f_* 𝒪_X = 𝒪` universally for a proper integral scheme with a rational point.** If `X` is

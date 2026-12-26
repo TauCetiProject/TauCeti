@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.RelativeSpec.Basic
 public import TauCeti.AlgebraicGeometry.Sites.SmallAffineZariski
 public import TauCeti.RingTheory.Perfect.Colimit
 
+import TauCeti.AlgebraicGeometry.Geometrically.Descent
 import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 
@@ -108,6 +109,8 @@ homeomorphism.
   quasi-separated, separated, universally closed or a universal homeomorphism exactly when `f^perf`
   is (Bhatt–Scholze 2017, Lemma 3.4 (i), (ii), (iv), (vi), (vii)); likewise for surjectivity and
   universal injectivity.
+* `AlgebraicGeometry.Scheme.Hom.geometricallyConnected_perfection_iff`: `f^perf` is geometrically
+  connected exactly when `f` is.
 * `AlgebraicGeometry.Scheme.Hom.isIso_perfectionToPullback_iff`: the comparison morphism is an
   isomorphism exactly when `X ×_Y Y^perf` is perfect.
 * `AlgebraicGeometry.Scheme.Hom.isPullback_perfection_iff`: the perfection square of `f` is
@@ -938,6 +941,19 @@ theorem isUniversalHomeomorphism_perfection_iff :
     IsUniversalHomeomorphism (f.perfection p hX hY) ↔ IsUniversalHomeomorphism f :=
   f.perfection_mem_iff p hX hY @IsUniversalHomeomorphism @Surjective le_rfl
     fun _ _ _ _ ↦ inferInstance
+
+/-- The perfection of `f` is geometrically connected exactly when `f` is. Geometrically connected
+morphisms do not compose in general, so this is not an instance of `perfection_mem_iff`; instead,
+geometric connectedness descends along the surjective morphism `Y^perf ⟶ Y`. -/
+@[simp]
+theorem geometricallyConnected_perfection_iff :
+    GeometricallyConnected (f.perfection p hX hY) ↔ GeometricallyConnected f := by
+  rw [← perfectionToPullback_snd, geometricallyConnected_comp_iff_of_isUniversalHomeomorphism]
+  exact MorphismProperty.pullback_snd_iff (P := @GeometricallyConnected) (Q := @Surjective)
+    inferInstance
+
+instance [GeometricallyConnected f] : GeometricallyConnected (f.perfection p hX hY) :=
+  (f.geometricallyConnected_perfection_iff p hX hY).mpr ‹_›
 
 end Hom
 

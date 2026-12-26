@@ -5,12 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Geometrically.Connected
 public import Mathlib.AlgebraicGeometry.Morphisms.Integral
 public import Mathlib.FieldTheory.IsPerfectClosure
 public import Mathlib.FieldTheory.PurelyInseparable.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.UniversallyInjective.Basic
 public import TauCeti.Topology.Sheaves.Homeomorph
+import Mathlib.AlgebraicGeometry.Morphisms.Proper
+import TauCeti.AlgebraicGeometry.Geometrically.Connected
+import TauCeti.RingTheory.KrullDimension.Integral
 import TauCeti.RingTheory.Perfect.IsPRadical.Spectrum
+import TauCeti.RingTheory.Spectrum.Prime.Finite
 
 /-!
 # Universal homeomorphisms of schemes
@@ -18,7 +23,12 @@ import TauCeti.RingTheory.Perfect.IsPRadical.Spectrum
 A universal homeomorphism is a scheme morphism whose every base change is a homeomorphism on
 underlying spaces. Such maps are surjective, universally injective and universally closed.
 Conversely, these three properties suffice. Equivalently, a universal homeomorphism is an
-integral, universally injective, surjective morphism.
+integral, universally injective, surjective morphism. It is also the same as an integral morphism
+which is geometrically connected
+(`TauCeti.AlgebraicGeometry.isUniversalHomeomorphism_iff_isIntegralHom_geometricallyConnected`):
+a connected scheme which is integral over a field has only one point. So in the factorization of a
+morphism with geometrically connected fibres through an integral morphism, the second map is a
+universal homeomorphism as soon as the first one is surjective.
 
 This criterion applies to Frobenius without imposing finiteness or reducedness assumptions. It
 also shows that being a universal homeomorphism descends along surjections: if `f ≫ g` is a
@@ -184,6 +194,45 @@ theorem isUniversalHomeomorphism_iff_isIntegralHom_universallyInjective_surjecti
   exact (isUniversalHomeomorphism_iff_universallyClosed_universallyInjective_surjective f).mpr
     ⟨inferInstance, hinj, hsurj⟩
 
+/-- A connected scheme which is integral over a field, or over any ring of Krull dimension zero, has
+only one point. It need not be of finite type over the base. -/
+theorem subsingleton_of_isIntegralHom_of_krullDimLE_zero {R : CommRingCat.{u}}
+    [Ring.KrullDimLE 0 R] [PreconnectedSpace X] (f : X ⟶ Spec R) [IsIntegralHom f] :
+    Subsingleton X := by
+  have : IsAffine X := isAffine_of_isAffineHom f
+  let e := X.isoSpec.hom.homeomorph
+  let _ : Algebra R Γ(X, ⊤) := ((Scheme.ΓSpecIso R).inv ≫ f.appTop).hom.toAlgebra
+  have : Algebra.IsIntegral R Γ(X, ⊤) :=
+    algebraMap_isIntegral_iff.mp <| (RingHom.isIntegral_respectsIso.cancel_left_isIso _ _).mpr
+      (isIntegral_appTop_of_universallyClosed f)
+  have : Ring.KrullDimLE 0 Γ(X, ⊤) := Ring.krullDimLE_iff.mpr <|
+    (ringKrullDim_le_of_isIntegral (R := R)).trans (Ring.krullDimLE_iff.mp inferInstance)
+  have : PreconnectedSpace (PrimeSpectrum Γ(X, ⊤)) :=
+    e.surjective.denseRange.preconnectedSpace e.continuous
+  have := PrimeSpectrum.subsingleton_of_krullDimLE_zero (R := Γ(X, ⊤))
+  -- The points of `Spec Γ(X, ⊤)` are by definition those of the prime spectrum.
+  exact Function.Injective.subsingleton (β := PrimeSpectrum Γ(X, ⊤)) e.injective
+
+/-- **Universal homeomorphisms are the integral morphisms with geometrically connected fibres.** -/
+theorem isUniversalHomeomorphism_iff_isIntegralHom_geometricallyConnected (f : X ⟶ Y) :
+    IsUniversalHomeomorphism f ↔ IsIntegralHom f ∧ GeometricallyConnected f := by
+  constructor
+  · refine fun _ ↦ ⟨inferInstance, ⟨geometrically_iff_of_isClosedUnderIsomorphisms.mpr
+      fun K _ y ↦ ?_⟩⟩
+    exact (IsUniversalHomeomorphism.isHomeomorph
+      (pullback.snd f y)).homeomorph.connectedSpace_iff.mpr inferInstance
+  · rintro ⟨_, _⟩
+    refine (isUniversalHomeomorphism_iff_isIntegralHom_universallyInjective_surjective f).mpr
+      ⟨inferInstance, ⟨fun T Z i₁ i₂ g h ↦ ?_⟩, inferInstance⟩
+    have : IsIntegralHom g := MorphismProperty.of_isPullback h.flip ‹_›
+    have : GeometricallyConnected g := MorphismProperty.of_isPullback h.flip ‹_›
+    -- Two points of `T` with the same image `z` lie in the fibre over `z`, which is one point.
+    intro x x' hx
+    have : IsIntegralHom (g.fiberToSpecResidueField (g x)) :=
+      inferInstanceAs (IsIntegralHom (pullback.snd _ _))
+    have := subsingleton_of_isIntegralHom_of_krullDimLE_zero (g.fiberToSpecResidueField (g x))
+    exact congr($((g.fiberHomeo (g x)).symm.injective.subsingleton.elim ⟨x, rfl⟩ ⟨x', hx.symm⟩).val)
+
 /-- Being a universal homeomorphism is local on the target. -/
 instance isUniversalHomeomorphism_isZariskiLocalAtTarget :
     IsZariskiLocalAtTarget @IsUniversalHomeomorphism.{u} := by
@@ -291,6 +340,18 @@ theorem IsUniversalHomeomorphism.of_comp_surjective (f : X ⟶ Y) (g : Y ⟶ Z)
     [IsUniversalHomeomorphism (f ≫ g)] [Surjective f] : IsUniversalHomeomorphism g :=
   (isUniversalHomeomorphism_iff_universallyClosed_universallyInjective_surjective g).mpr
     ⟨.of_comp_surjective f g, .of_comp_surjective f g, .of_comp f g⟩
+
+/-- Precomposition with a universal homeomorphism does not affect geometric connectedness, although
+geometrically connected morphisms do not compose in general. -/
+theorem geometricallyConnected_comp_iff_of_isUniversalHomeomorphism (f : X ⟶ Y) (g : Y ⟶ Z)
+    [IsUniversalHomeomorphism f] : GeometricallyConnected (f ≫ g) ↔ GeometricallyConnected g := by
+  refine ⟨fun _ ↦ .of_comp_surjective f g, fun _ ↦
+    ⟨geometrically_iff_of_isClosedUnderIsomorphisms.mpr fun K _ y ↦ ?_⟩⟩
+  have : ConnectedSpace (pullback g y : Scheme.{u}) :=
+    GeometricallyConnected.connectedSpace_of_subsingleton (pullback.snd g y)
+  exact ((pullbackRightPullbackFstIso g y f).symm.hom.homeomorph.trans
+    (IsUniversalHomeomorphism.isHomeomorph
+      (pullback.snd f (pullback.fst g y))).homeomorph).connectedSpace_iff.mpr inferInstance
 
 /-- Universal closedness descends along surjections (Mathlib's
 `UniversallyClosed.of_comp_surjective`). -/

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Geometrically.Connected
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
 import Mathlib.AlgebraicGeometry.Morphisms.Integral
 import Mathlib.AlgebraicGeometry.PullbackCarrier
 import Mathlib.AlgebraicGeometry.ResidueField
@@ -65,9 +66,12 @@ geometrically connected, so `X_M` is connected, and it surjects onto `X_K`.
 * `AlgebraicGeometry.GeometricallyConnected.of_comp_surjective`: if `f ≫ g` is geometrically
   connected and `f` is surjective, then `g` is geometrically connected. In particular a retract of
   a geometrically connected scheme over `S` is geometrically connected over `S`.
+* `AlgebraicGeometry.GeometricallyConnected.iff_forall_isAlgClosed`: a morphism is geometrically
+  connected if and only if its fibres over points valued in algebraically closed fields are
+  connected.
 * `AlgebraicGeometry.GeometricallyConnected.of_forall_isIso_appTop_pullback_snd`: a morphism
-  whose base changes along field-valued points are isomorphisms on global functions is
-  geometrically connected.
+  whose base changes along points valued in algebraically closed fields are isomorphisms on global
+  functions is geometrically connected.
 
 ## References
 
@@ -226,14 +230,30 @@ theorem GeometricallyConnected.of_comp_surjective {X Y Z : Scheme.{u}} (f : X �
   exact (pullback.snd f (pullback.fst g y)).surjective.connectedSpace
     (pullback.snd f (pullback.fst g y)).continuous
 
-/-- A morphism `f : X ⟶ S` is geometrically connected if, for every field-valued point
-`y : Spec K ⟶ S`, the base change `X ×_S Spec K ⟶ Spec K` is an isomorphism on global functions:
-then the global functions of `X ×_S Spec K` are `K`, a local ring, so it is connected. -/
+/-- A morphism `f : X ⟶ S` is geometrically connected if and only if its geometric fibres, the base
+changes `X ×_S Spec K` along points `y : Spec K ⟶ S` with `K` algebraically closed, are
+connected. -/
+theorem GeometricallyConnected.iff_forall_isAlgClosed {X S : Scheme.{u}} {f : X ⟶ S} :
+    GeometricallyConnected f ↔ ∀ (K : Type u) [Field K] [IsAlgClosed K] (y : Spec (.of K) ⟶ S),
+      ConnectedSpace (pullback f y : Scheme.{u}) := by
+  refine ⟨fun _ K _ _ y ↦ GeometricallyConnected.connectedSpace_of_subsingleton (pullback.snd f y),
+    fun h ↦ ⟨geometrically_iff_of_isClosedUnderIsomorphisms.mpr fun K _ y ↦ ?_⟩⟩
+  let i := Spec.map (CommRingCat.ofHom (algebraMap K (AlgebraicClosure K)))
+  have := h _ (i ≫ y)
+  have : ConnectedSpace (pullback (pullback.snd f y) i : Scheme.{u}) :=
+    (pullbackLeftPullbackSndIso f y i).hom.homeomorph.connectedSpace_iff.mpr this
+  exact TauCeti.connectedSpace_of_connectedSpace_pullback (pullback.snd f y) i
+
+/-- A morphism `f : X ⟶ S` is geometrically connected if, for every algebraically closed field `K`
+and every point `y : Spec K ⟶ S`, the base change `X ×_S Spec K ⟶ Spec K` is an isomorphism on
+global functions: then the global functions of `X ×_S Spec K` are `K`, a local ring, so it is
+connected. -/
 theorem GeometricallyConnected.of_forall_isIso_appTop_pullback_snd {X S : Scheme.{u}}
     {f : X ⟶ S}
-    (H : ∀ (K : Type u) [Field K] (y : Spec (.of K) ⟶ S), IsIso (pullback.snd f y).appTop) :
+    (H : ∀ (K : Type u) [Field K] [IsAlgClosed K] (y : Spec (.of K) ⟶ S),
+      IsIso (pullback.snd f y).appTop) :
     GeometricallyConnected f := by
-  refine ⟨geometrically_iff_of_isClosedUnderIsomorphisms.mpr fun K _ y ↦ ?_⟩
+  refine GeometricallyConnected.iff_forall_isAlgClosed.mpr fun K _ _ y ↦ ?_
   have := H K y
   let e : CommRingCat.of K ≅ Γ(pullback f y, ⊤) :=
     (Scheme.ΓSpecIso (.of K)).symm ≪≫ asIso (pullback.snd f y).appTop
