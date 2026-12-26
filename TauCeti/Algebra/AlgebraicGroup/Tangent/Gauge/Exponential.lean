@@ -226,14 +226,13 @@ theorem pointRightLogDeriv_expPoint
 
 end Exponential
 
-section Congruence
+section Leibniz
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
-variable {R H B : Type*} [CommRing R] [Algebra ℚ R] [CommRing H] [HopfAlgebra R H]
-  [CommRing B] [Algebra R B] (D : Derivation R B B)
+variable {R H B : Type*} [CommRing R] [CommRing H] [Bialgebra R H] [CommRing B] [Algebra R B]
+  (D : Derivation R B B)
 
-omit [Algebra ℚ R] in
 /-- The Leibniz rule for the action of connections on the convolution algebra. Let `c D + E` send
 `y` to `E ⋆ y + c • (D ∘ y)`. The commutator of convolution by `d` with this operator is convolution
 by `⁅d, E⁆ - c • d′`. -/
@@ -253,6 +252,15 @@ private theorem toConvLieHom_mul_connection (d E : Derivation R H (Bialgebra.Cou
     LieRing.of_associative_ring_bracket, mul_add, sub_mul, mul_assoc, smul_mul_assoc,
     mul_smul_comm, smul_add]
   abel
+
+end Leibniz
+
+section Congruence
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+variable {R H B : Type*} [CommRing R] [Algebra ℚ R] [CommRing H] [HopfAlgebra R H]
+  [CommRing B] [Algebra R B] (D : Derivation R B B)
 
 /-- **The gauge action of the exponential of a tangent vector with values in a nilpotent ideal.**
 Let `d` in `Lie(G)(B)` have values in the nilpotent ideal `I`. The point `exp d` of the congruence
