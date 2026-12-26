@@ -62,7 +62,9 @@ the class. They are the main tool for constructing compensators.
 * `MeasureTheory.ProjectionSetting.IsCompatible.exists_isProjection`: let `ι` be a linear order with
   a second-countable order topology and its Borel σ-algebra. For a finite measure and a compatible
   setting with measurable times, if the indicators of the rectangles `[a, b] × G` have projections,
-  then every bounded strongly measurable process with values in a Banach space has a projection.
+  then every bounded strongly measurable process with values in a Banach space has a projection. By
+  `MeasureTheory.ProjectionSetting.IsCompatible.exists_isProjection_of_integrable`, it is enough
+  that the values of the process at the times of `S` are integrable.
 
 ## Implementation notes
 
@@ -512,6 +514,50 @@ theorem exists_isProjection [CompleteSpace E] (hS : S.IsCompatible)
     (fun n ↦ (hX.approxBounded (max C 0) n).stronglyMeasurable)
     (fun n t ω ↦ hX.norm_approxBounded_le (le_max_right _ _) n (t, ω))
     fun t ω ↦ hX.tendsto_approxBounded_of_norm_le ((hC t ω).trans (le_max_left _ _))⟩
+
+/-- *Existence of the projection, for processes integrable at the times of the setting.* Let `ι` be
+a linear order with a second-countable order topology and its Borel σ-algebra. For a compatible
+setting with measurable times and a finite measure, if the indicators of the rectangles `[a, b] × G`
+have projections, then every strongly measurable process with values in a Banach space has a
+projection, provided that its values at the times of `S`, set to `0` where the time is infinite, are
+integrable. -/
+theorem exists_isProjection_of_integrable [CompleteSpace E] (hS : S.IsCompatible)
+    (hτ : ∀ τ ∈ S.times, Measurable τ)
+    (h_Icc : ∀ (a b : ι) {G : Set Ω}, a ≤ b → MeasurableSet G →
+      ∃ Y, IsProjection S P (curry ((Icc a b ×ˢ G).indicator fun _ ↦ (1 : ℝ))) Y)
+    (hX : StronglyMeasurable (uncurry X))
+    (hXi : ∀ τ ∈ S.times, Integrable ({ω | τ ω ≠ ⊤}.indicator (stoppedValue X τ)) P) :
+    ∃ Y, IsProjection S P X Y := by
+  -- the truncations `X 1_{‖X‖ ≤ n}` are bounded, and dominated by `X` at the times of `S`
+  let B (n : ℕ) : Set (ι × Ω) := {p | ‖uncurry X p‖ ≤ n}
+  have hB (n : ℕ) : MeasurableSet (B n) := measurableSet_le hX.norm.measurable measurable_const
+  let Z (n : ℕ) : ι → Ω → E := curry ((B n).indicator (uncurry X))
+  have hZ_of_le {n : ℕ} {t : ι} {ω : Ω} (h : ‖X t ω‖ ≤ n) : Z n t ω = X t ω :=
+    indicator_of_mem (s := B n) (a := (t, ω)) h _
+  have hZ_of_lt {n : ℕ} {t : ι} {ω : Ω} (h : ¬‖X t ω‖ ≤ n) : Z n t ω = 0 :=
+    indicator_of_notMem (s := B n) (a := (t, ω)) h _
+  have hZ (n : ℕ) : StronglyMeasurable (uncurry (Z n)) := by
+    simpa only [Z, uncurry_curry] using hX.indicator (hB n)
+  have hZn (n : ℕ) (t : ι) (ω : Ω) : ‖Z n t ω‖ ≤ n := by
+    by_cases h : ‖X t ω‖ ≤ n
+    · rwa [hZ_of_le h]
+    · simp [hZ_of_lt h]
+  have hZX (n : ℕ) (t : ι) (ω : Ω) : ‖Z n t ω‖ ≤ ‖X t ω‖ :=
+    norm_indicator_le_norm_self (uncurry X) (t, ω)
+  have hlim (t : ι) (ω : Ω) : Tendsto (Z · t ω) atTop (𝓝 (X t ω)) := by
+    refine tendsto_const_nhds.congr' ?_
+    filter_upwards [eventually_ge_atTop ⌈‖X t ω‖⌉₊] with n hn
+    exact (hZ_of_le (Nat.ceil_le.1 hn)).symm
+  choose Y hY using fun n ↦ hS.exists_isProjection hτ h_Icc (hZ n) (hZn n)
+  refine ⟨_, .limUnder hY (fun n τ h ↦ (integrable_indicator_stoppedValue_of_norm_le (hZ n) (hZn n)
+    (hτ τ h)).aestronglyMeasurable) (fun τ h ↦ ⟨_, (hXi τ h).norm, fun n ↦ ae_of_all _ fun ω ↦ ?_⟩)
+    fun τ _ ↦ ae_of_all _ fun ω ↦ ?_⟩
+  · by_cases hω : τ ω = ⊤
+    · simp [hω]
+    · simpa [hω, stoppedValue] using hZX n _ ω
+  · by_cases hω : τ ω = ⊤
+    · simp [hω]
+    · simpa [hω, stoppedValue] using hlim _ ω
 
 end ProjectionSetting.IsCompatible
 
