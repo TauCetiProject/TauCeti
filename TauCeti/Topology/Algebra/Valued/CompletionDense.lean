@@ -49,21 +49,13 @@ theorem denseRange_withValMap_of_dense (hd : ∀ l r : L, r ≠ 0 → ∃ a, w (
   refine ⟨_, Set.mem_range_self (WithVal.toVal v a), ?_⟩
   simpa only [Set.mem_ofPred_eq, WithVal.ofVal_sub, WithVal.map_apply, WithVal.ofVal_toVal] using ha
 
-private theorem exists_ne_zero_le_of_dense (hd : ∀ l r : L, r ≠ 0 → ∃ a, w (ι a - l) < w r)
-    (r : L) (hr : r ≠ 0) : ∃ a, a ≠ 0 ∧ w (ι a) ≤ w r := by
-  obtain ⟨a, ha⟩ := hd r r hr
-  have hwa : w (ι a) = w r := Valuation.map_eq_of_sub_lt _ ha
-  refine ⟨a, ?_, hwa.le⟩
-  rintro rfl
-  rw [map_zero, map_zero] at hwa
-  exact (w.ne_zero_iff.mpr hr) hwa.symm
-
 /-- **A dense valued subfield has the same completion.** The ring isomorphism of completions
 induced by a map `ι : K →+* L` of valued fields with dense image. -/
 noncomputable def completionRingEquivOfDense (h : (w.comap ι).IsEquiv v)
     (hd : ∀ l r : L, r ≠ 0 → ∃ a, w (ι a - l) < w r) :
     v.Completion ≃+* w.Completion :=
-  (isUniformInducing_withValMap v w ι h (exists_ne_zero_le_of_dense w ι hd)).completionRingEquiv
+  (isUniformInducing_withValMap v w ι h
+    (exists_ne_zero_le_of_dense w ι fun r ↦ hd r r)).completionRingEquiv
     (denseRange_withValMap_of_dense v w ι hd)
 
 variable {v w ι}
@@ -107,7 +99,7 @@ theorem isEquiv_comap_completionRingEquivOfDense (h : (w.comap ι).IsEquiv v)
       (Valued.v : Valuation v.Completion Γ₀) := by
   have hι : Continuous (WithVal.map v w ι) :=
     (isUniformInducing_withValMap v w ι h
-      (exists_ne_zero_le_of_dense w ι hd)).uniformContinuous.continuous
+      (exists_ne_zero_le_of_dense w ι fun r ↦ hd r r)).uniformContinuous.continuous
   have he : (completionRingEquivOfDense v w ι h hd).toRingHom =
       Completion.mapRingHom (WithVal.map v w ι) hι := by
     refine Completion.ringHom_ext_of_continuous (continuous_completionRingEquivOfDense h hd)

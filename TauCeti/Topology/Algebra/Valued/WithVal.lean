@@ -54,6 +54,9 @@ The uniform-continuity and completion-transport arguments are extracted and gene
 * `Valuation.Completion.eq_congr_of_continuous`: it is the only continuous ring homomorphism
   extending `σ`.
 * `Valuation.Completion.valued_congr`: it preserves the completed valuations.
+* `Valuation.exists_ne_zero_le_of_dense`: if `ι : K →+* L` approximates every nonzero `r : L` to
+  precision `w r`, then the values of `ι` at nonzero elements are coinitial among the nonzero
+  values of `w`.
 * `Valuation.isUniformInducing_withValMap`: a map of valued division rings with compatible
   valuations and coinitial values is uniformly inducing.
 * `Valuation.isEquiv_comap_completionMapRingHom`: a continuous map of valued fields with compatible
@@ -148,6 +151,20 @@ section
 open Topology
 
 namespace Valuation
+
+/-- If every nonzero `r : L` is approximated by some `ι a` with `w (ι a - r) < w r`, then every
+nonzero `r` bounds the value of `ι a` from above for some nonzero `a`. This is the coinitiality
+hypothesis of `Valuation.isUniformInducing_withValMap`. -/
+theorem exists_ne_zero_le_of_dense {K L Λ₀ : Type*} [NonAssocSemiring K] [DivisionRing L]
+    [LinearOrderedCommGroupWithZero Λ₀] (w : Valuation L Λ₀) (ι : K →+* L)
+    (hd : ∀ r : L, r ≠ 0 → ∃ a, w (ι a - r) < w r) (r : L) (hr : r ≠ 0) :
+    ∃ a, a ≠ 0 ∧ w (ι a) ≤ w r := by
+  obtain ⟨a, ha⟩ := hd r hr
+  have hwa : w (ι a) = w r := Valuation.map_eq_of_sub_lt _ ha
+  refine ⟨a, ?_, hwa.le⟩
+  rintro rfl
+  rw [map_zero, map_zero] at hwa
+  exact (w.ne_zero_iff.mpr hr) hwa.symm
 
 variable {K Γ₀ : Type*} [DivisionRing K] [LinearOrderedCommGroupWithZero Γ₀]
 
