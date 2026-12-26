@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Ring.Parity
+import Mathlib.Algebra.Group.Subgroup.Ker
 import Mathlib.Data.Set.Image
 import Mathlib.Tactic.Group
 
@@ -15,17 +16,19 @@ import Mathlib.Tactic.Group
 In the theory of splitting characters and Weil representations of unitary groups, characters of a
 rank-`k` space are parametrized by twisting a base-change homomorphism `b : U →* G` by powers of a
 distinguished character `υ : G` whose square lifts to `b u = υ ^ 2`. This file factors out the
-pure group-homomorphism algebra of the rank-`k` twisted image `b ν * υ⁻¹ ^ k`.
+pure group-homomorphism algebra of the rank-`k` twisted image `b ν * υ⁻¹ ^ k`, `k : ℤ`.
 
 When `b` is injective and its range is cut out by `res g = 1` for a homomorphism `res : G →* K`
 with `res υ ^ 2 = 1`, an element `χ : G` admits a unique `ν : U` with `b ν * υ⁻¹ ^ k = χ` if and
-only if `res χ = res υ ^ k` (`MonoidHom.existsUnique_mul_inv_pow_eq_iff_map_eq_map_pow`). When
+only if `res χ = res (υ ^ k)` (`MonoidHom.existsUnique_mul_inv_zpow_eq_iff_map_eq_map_zpow`). When
 `b u = υ ^ 2`, shifting `ν` by `u ^ l` changes the rank by `2 * l`
-(`MonoidHom.map_mul_pow_mul_inv_pow_add_two_mul`), `u ^ m` at rank `n + m` yields
-`υ ^ ((m : ℤ) - n)` (`MonoidHom.map_pow_mul_inv_pow_add`), twisting by `u ^ (n / 2)` reduces rank
-`n` to parity (`MonoidHom.map_mul_pow_div_two_mul_inv_pow_eq_ite`), and in a commutative target `G`
-the twisted images are multiplicative and invert via `ν ↦ ν⁻¹ * u ^ k`
-(`MonoidHom.map_mul_mul_inv_pow_add`, `MonoidHom.map_inv_mul_pow_mul_inv_pow_eq_inv`,
+(`MonoidHom.map_mul_zpow_mul_inv_zpow_add_two_mul`, and
+`MonoidHom.map_mul_pow_mul_inv_pow_add_two_mul` for natural ranks when `U` is only a monoid),
+`u ^ m` at rank `n + m` yields `υ ^ ((m : ℤ) - n)` (`MonoidHom.map_pow_mul_inv_pow_add`), twisting
+by `u ^ (n / 2)` reduces rank `n` to parity (`MonoidHom.map_mul_pow_div_two_mul_inv_pow_eq_ite`),
+and in a commutative target `G` the twisted images are multiplicative and invert via
+`ν ↦ ν⁻¹ * u ^ k` (`MonoidHom.map_mul_mul_inv_zpow_add`,
+`MonoidHom.map_inv_mul_zpow_mul_inv_zpow_eq_inv`,
 `MonoidHom.inv_map_inv_mul_pow_div_two_mul_inv_pow_eq_ite`), and for injective `b` and even
 `k + l` the twisted images of `ν` at rank `k` and `ν'` at rank `l` multiply to `(b μ)⁻¹` exactly
 when `ν * ν' = μ⁻¹ * u ^ ((k + l) / 2)`
@@ -55,28 +58,30 @@ variable {U G : Type*} [MulOneClass U] [Group G] (b : U →* G)
 
 /-- For an injective homomorphism `b : U →* G` into a group, `χ : G` is of the form
 `b ν * υ⁻¹ ^ k` for a unique `ν : U` iff `χ * υ ^ k` lies in `Set.range b`. -/
-theorem existsUnique_mul_inv_pow_eq_iff (hb : Function.Injective b) (υ χ : G) (k : ℕ) :
+theorem existsUnique_mul_inv_zpow_eq_iff (hb : Function.Injective b) (υ χ : G) (k : ℤ) :
     (∃! ν : U, b ν * υ⁻¹ ^ k = χ) ↔ χ * υ ^ k ∈ Set.range b := by
   have hiff (ν : U) : b ν * υ⁻¹ ^ k = χ ↔ b ν = χ * υ ^ k := by
-    rw [inv_pow, mul_inv_eq_iff_eq_mul]
+    rw [inv_zpow, mul_inv_eq_iff_eq_mul]
   simp only [hiff]
   exact hb.mem_range_iff_existsUnique.symm
 
 /-- **Splitting-character criterion.** Let `b : U →* G` be injective with range cut out by
 `res g = 1` for a homomorphism `res : G →* K` such that `res υ ^ 2 = 1`. Then `χ : G` equals
-`b ν * υ⁻¹ ^ k` for a unique `ν : U` iff `res χ = res υ ^ k`. -/
-theorem existsUnique_mul_inv_pow_eq_iff_map_eq_map_pow {K : Type*} [Monoid K]
+`b ν * υ⁻¹ ^ k` for a unique `ν : U` iff `res χ = res (υ ^ k)`. -/
+theorem existsUnique_mul_inv_zpow_eq_iff_map_eq_map_zpow {K : Type*} [Monoid K]
     (hb : Function.Injective b) (res : G →* K) (hrange : ∀ g : G, g ∈ Set.range b ↔ res g = 1)
-    {υ : G} (hυ : res υ ^ 2 = 1) (χ : G) (k : ℕ) :
-    (∃! ν : U, b ν * υ⁻¹ ^ k = χ) ↔ res χ = res υ ^ k := by
-  rw [existsUnique_mul_inv_pow_eq_iff b hb υ χ k, hrange, map_mul, map_pow]
-  have hsq : res υ ^ k * res υ ^ k = 1 := by
-    rw [← pow_add, ← mul_two, pow_mul', hυ, one_pow]
+    {υ : G} (hυ : res υ ^ 2 = 1) (χ : G) (k : ℤ) :
+    (∃! ν : U, b ν * υ⁻¹ ^ k = χ) ↔ res χ = res (υ ^ k) := by
+  rw [existsUnique_mul_inv_zpow_eq_iff b hb υ χ k, hrange, map_mul]
+  have hsq : res (υ ^ k) * res (υ ^ k) = 1 := by
+    have hker : υ ^ 2 ∈ res.ker := by rw [mem_ker, map_pow, hυ]
+    rw [← map_mul, ← zpow_add, ← two_mul, zpow_mul, zpow_ofNat]
+    exact res.ker.zpow_mem hker k
   refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, hsq]⟩
   calc
-    res χ = res χ * (res υ ^ k * res υ ^ k) := by rw [hsq, mul_one]
-    _ = (res χ * res υ ^ k) * res υ ^ k := (mul_assoc _ _ _).symm
-    _ = res υ ^ k := by rw [h, one_mul]
+    res χ = res χ * (res (υ ^ k) * res (υ ^ k)) := by rw [hsq, mul_one]
+    _ = (res χ * res (υ ^ k)) * res (υ ^ k) := (mul_assoc _ _ _).symm
+    _ = res (υ ^ k) := by rw [h, one_mul]
 
 end GroupTarget
 
@@ -112,21 +117,35 @@ theorem map_mul_pow_div_two_mul_inv_pow_eq_ite {u : U} {υ : G} (hu : b u = υ ^
 
 end MonoidSource
 
+section GroupSource
+
+variable {U G : Type*} [Group U] [Group G] (b : U →* G)
+
+/-- For integer ranks, adding `2 * l` to the rank while multiplying `ν` by `u ^ l` leaves
+`b ν * υ⁻¹ ^ k` unchanged whenever `b u = υ ^ 2`. -/
+theorem map_mul_zpow_mul_inv_zpow_add_two_mul {u : U} {υ : G} (hu : b u = υ ^ 2) (ν : U)
+    (k l : ℤ) :
+    b (ν * u ^ l) * υ⁻¹ ^ (k + 2 * l) = b ν * υ⁻¹ ^ k := by
+  simp only [map_mul, map_zpow, hu]
+  group
+
+end GroupSource
+
 section CommGroupTarget
 
 /-- Multiplicativity of rank-twisted images: multiplying `ν, ν'` adds the ranks `k, l`. -/
-theorem map_mul_mul_inv_pow_add {U G : Type*} [MulOneClass U] [CommGroup G] (b : U →* G) (υ : G)
-    (ν ν' : U) (k l : ℕ) :
+theorem map_mul_mul_inv_zpow_add {U G : Type*} [MulOneClass U] [CommGroup G] (b : U →* G) (υ : G)
+    (ν ν' : U) (k l : ℤ) :
     b (ν * ν') * υ⁻¹ ^ (k + l) = (b ν * υ⁻¹ ^ k) * (b ν' * υ⁻¹ ^ l) := by
-  rw [map_mul, pow_add, mul_mul_mul_comm]
+  rw [map_mul, zpow_add, mul_mul_mul_comm]
 
 variable {U G : Type*} [Group U] [CommGroup G] (b : U →* G)
 
 /-- Replacing `ν` by `ν⁻¹ * u ^ k` when `b u = υ ^ 2` inverts the rank-`k` twisted image
 `b ν * υ⁻¹ ^ k`. -/
-theorem map_inv_mul_pow_mul_inv_pow_eq_inv {u : U} {υ : G} (hu : b u = υ ^ 2) (ν : U) (k : ℕ) :
+theorem map_inv_mul_zpow_mul_inv_zpow_eq_inv {u : U} {υ : G} (hu : b u = υ ^ 2) (ν : U) (k : ℤ) :
     b (ν⁻¹ * u ^ k) * υ⁻¹ ^ k = (b ν * υ⁻¹ ^ k)⁻¹ := by
-  simp only [map_mul, map_inv, map_pow, hu, mul_inv]
+  simp only [map_mul, map_inv, map_zpow, hu, mul_inv]
   group
 
 /-- Inverting the parity-twisted image of `ν⁻¹` gives `b ν` when `n` is even and `b ν * υ` when
@@ -147,7 +166,9 @@ theorem map_mul_inv_pow_mul_map_mul_inv_pow_eq_inv_iff (hb : Function.Injective 
     (b ν * υ⁻¹ ^ k) * (b ν' * υ⁻¹ ^ l) = (b μ)⁻¹ ↔ ν * ν' = μ⁻¹ * u ^ ((k + l) / 2) := by
   have h := map_mul_pow_div_two_mul_inv_pow_eq_ite b hu μ⁻¹ (k + l)
   rw [ite_eq_left hkl, map_inv] at h
-  rw [← map_mul_mul_inv_pow_add, ← h, mul_left_inj, hb.eq_iff]
+  have hadd := map_mul_mul_inv_zpow_add b υ ν ν' k l
+  norm_cast at hadd
+  rw [← hadd, ← h, mul_left_inj, hb.eq_iff]
 
 end CommGroupTarget
 
