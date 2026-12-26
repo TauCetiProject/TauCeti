@@ -24,10 +24,10 @@ recover the erasure `WebExpr.eraseZero` with natural labels by transport along
 
 * `WebExpr.toPNat_map_coeAddHom`: erasure is a left inverse of the transport from `ℕ+` to `ℕ`;
   in particular that transport is injective (`WebExpr.map_coeAddHom_injective`).
-* `WebExpr.range_map_coeAddHom`: an expression with natural labels comes from `ℕ+` exactly when
-  it has no `0`-labelled edge. Together with injectivity, such an expression is the transport of
-  a unique expression with positive labels. The same holds for words
-  (`WebBoundary.range_map_coeAddHom`).
+* `WebExpr.range_map_coeAddHom`: an expression with natural labels between words coming from
+  `ℕ+` comes from `ℕ+` exactly when it has no `0`-labelled edge. Together with injectivity, such
+  an expression is the transport of a unique expression with positive labels. The same holds for
+  words (`WebBoundary.range_map_coeAddHom`), with no restriction.
 * `WebExpr.eraseZero_comp`, `WebExpr.eraseZero_tensor`, `WebExpr.eraseZero_flip`: erasure
   commutes with stacking, side-by-side placement and reflection.
 * `WebExpr.eraseZero_eraseZero`: erasure is idempotent, and it fixes expressions without
@@ -374,6 +374,7 @@ theorem eraseZero_heq_map_toPNat (f : WebExpr ℕ s t) :
   refine (eraseZero_heq_map_toPNat _).trans ?_
   rw [toPNat_id, map_id, map_coeAddHom_toPNat]
 
+/-- Erasure commutes with stacking. -/
 @[simp] theorem eraseZero_comp (f : WebExpr ℕ s t) (g : WebExpr ℕ t r) :
     (comp f g).eraseZero = comp f.eraseZero g.eraseZero := by
   rw [← heq_iff_eq]
@@ -381,6 +382,8 @@ theorem eraseZero_heq_map_toPNat (f : WebExpr ℕ s t) :
   rw [toPNat_comp, map_comp]
   congr! 1 <;> first | exact (eraseZero_heq_map_toPNat _).symm | simp
 
+/-- Erasure commutes with side-by-side placement, up to the boundary equalities
+`WebBoundary.eraseZero_append`. -/
 @[simp] theorem eraseZero_tensor {s' t'} (f : WebExpr ℕ s t) (g : WebExpr ℕ s' t') :
     (tensor f g).eraseZero = (tensor f.eraseZero g.eraseZero).cast (eraseZero_append _ _).symm
       (eraseZero_append _ _).symm := by
