@@ -321,10 +321,7 @@ theorem algebraMap_surjective_of_forall_exists_valuation_eq [Algebra.IsAlgebraic
     IntermediateField.adjoin.finiteDimensional (Algebra.IsIntegral.isIntegral x)
   set W' := W.comap (algebraMap M L)
   have hVW' : W'.comap (algebraMap K M) = V := W.comap_comap_algebraMap.trans hVW
-  -- The p-rank of `W'` divides that of `W` and is at least that of `V`.
-  obtain ⟨d', hd', hW'⟩ := hW.exists_dvd_and_isPValuation_comap (algebraMap M L)
-  obtain rfl : d' = d :=
-    le_antisymm (Nat.le_of_dvd hV.rank_pos hd') (hV.rank_le_of_comap_eq hW' hVW')
+  have hW' : IsPValuation p d W' := hV.isPValuation_comap_of_comap_eq hW hVW
   have hval' (y : M) : ∃ c : K, W'.valuation y = W'.valuation (algebraMap K M c) := by
     obtain ⟨c, hc⟩ := hval y
     have hle := ValuationSubring.valuation_algebraMap_le_iff (W := W) (V := W') rfl (y : M)

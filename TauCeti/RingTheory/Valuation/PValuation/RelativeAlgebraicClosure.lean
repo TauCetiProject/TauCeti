@@ -149,10 +149,7 @@ theorem algebraicClosure_eq_bot (hV : IsPadicallyClosed p d V) (hW : IsPValuatio
   let M := algebraicClosure K L
   let U := W.comap (algebraMap M L)
   have hU : U.comap (algebraMap K M) = V := W.comap_comap_algebraMap.trans hVW
-  -- The relative algebraic closure has p-rank between those of the endpoints.
-  obtain ⟨d', hd', hM⟩ := hW.exists_dvd_and_isPValuation_comap (algebraMap M L)
-  obtain rfl : d' = d :=
-    le_antisymm (Nat.le_of_dvd h.rank_pos hd') (h.rank_le_of_comap_eq hM hU)
+  have hM : IsPValuation p d U := h.isPValuation_comap_of_comap_eq hW hVW
   have hsurj := h.algebraMap_surjective_of_forall_exists_valuation_eq hM hU
     fun y ↦ h.exists_valuation_eq_algebraMap_of_isPresburgerGroup hM hU hΓ
       (Algebra.IsAlgebraic.isAlgebraic y)
