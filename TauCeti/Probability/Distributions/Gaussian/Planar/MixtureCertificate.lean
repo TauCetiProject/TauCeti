@@ -43,7 +43,7 @@ tests at `z,Z` for the left profile endpoint `a ≥ 0`, and a rectangular bound 
 `b`, certify the comparison for all heights between `a` and `b` and all `t ≥ 0`. -/
 theorem exp_neg_div_two_le_cdf_gaussianReal_mul_exp_neg_millsRatio_sq_add_one_sub_cdf_of_bounds
     {a b z Z : ℝ}
-    (ha : 0 ≤ a) (hz : 0 < z) (hzZ : z < Z)
+    (ha : 0 ≤ a) (hzZ : z < Z)
     (hdz : exp (-z / 2) / 2 ≤ cdf (gaussianReal 0 1) a * millsRatio a ^ 2 * z *
       exp (-millsRatio a ^ 2 * z ^ 2 / 2))
     (hdZ : cdf (gaussianReal 0 1) a * millsRatio a ^ 2 * Z *
@@ -55,6 +55,9 @@ theorem exp_neg_div_two_le_cdf_gaussianReal_mul_exp_neg_millsRatio_sq_add_one_su
       exp (-millsRatio y ^ 2 * t ^ 2 / 2) + 1 - cdf (gaussianReal 0 1) y := by
   have hma := millsRatio_pos a
   have hmy := millsRatio_pos y
+  have hpa0 := cdf_gaussianReal_pos 0 one_ne_zero a
+  have hz : 0 < z := (mul_pos_iff_of_pos_left (by positivity)).1 <|
+    (mul_pos_iff_of_pos_right (exp_pos _)).1 ((half_pos (exp_pos _)).trans_le hdz)
   have hpy := (cdf_gaussianReal_pos 0 one_ne_zero y).le
   have hpy1 := (cdf_gaussianReal_lt_one 0 one_ne_zero y).le
   by_cases hsmall : millsRatio y ^ 2 * t ≤ 1

@@ -10,6 +10,7 @@ import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.Convex.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import TauCeti.Analysis.Calculus.Deriv.MeanValue
+import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
 
 /-!
 # Certifying quadratic exponential mixture bounds
@@ -49,15 +50,9 @@ private noncomputable def mixtureSlope (p h t : ℝ) : ℝ :=
 
 private theorem hasDerivAt_mixtureGap (p h t : ℝ) :
     HasDerivAt (mixtureGap p h)
-      (-exp (-t / 2) / 2 + p * h * t * exp (-h * t ^ 2 / 2)) t := by
-  unfold mixtureGap
-  convert (((hasDerivAt_id t).neg.div_const 2).exp).sub
-    (((((hasDerivAt_pow 2 t).const_mul (-h)).div_const 2).exp).const_mul p) using 1
-  · ext s
-    simp only [Pi.sub_apply]
-    congr 2
-  · simp only [Pi.neg_apply, id_eq]
-    ring
+      (-exp (-t / 2) / 2 + p * h * t * exp (-h * t ^ 2 / 2)) t :=
+  ((hasDerivAt_exp_neg_div 2 t).fun_sub
+    ((((hasDerivAt_pow 2 t).const_mul (-h)).div_const 2).exp.const_mul p)).congr_deriv (by ring)
 
 private theorem concaveOn_mixtureSlope (p : ℝ) {h : ℝ} (hh : 0 ≤ h) :
     ConcaveOn ℝ (Ioi 0) (mixtureSlope p h) := by
