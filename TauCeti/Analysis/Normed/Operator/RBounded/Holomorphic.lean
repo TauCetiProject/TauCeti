@@ -8,12 +8,11 @@ module
 public import Mathlib.Analysis.Calculus.DiffContOnCl
 public import TauCeti.Analysis.Normed.Operator.RBounded.Basic
 import Mathlib.Analysis.Complex.AbsMax
-import Mathlib.Analysis.Complex.CauchyIntegral
 import TauCeti.Analysis.Normed.Field.Inversion
 import TauCeti.Analysis.Normed.Operator.RBounded.Algebra
 import TauCeti.Analysis.Normed.Operator.RBounded.BoundedWeight
 import TauCeti.Analysis.Normed.Operator.RBounded.Hull
-import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
+import TauCeti.MeasureTheory.Integral.Circle.Haar
 
 /-!
 # Family bounds of holomorphic operator ranges
@@ -105,49 +104,47 @@ theorem familyBound_image_closedBall_le [CompleteSpace Y] (hν : SymmetricLaw �
   have hR : 0 < R := (dist_nonneg.trans (mem_closedBall.1 hw₀)).trans_lt hrR
   have hRr : 0 < R - r := sub_pos.2 hrR
   -- The values of `F` on the circle, scaled so that the Cauchy weights have modulus at most one.
-  set κ : ℝ := R / (R - r) / (2 * π) with hκ
-  set A : ℝ → X →L[ℂ] Y := fun θ ↦ (κ : ℂ) • F (circleMap c R θ) with hA
-  have hcirc (θ : ℝ) : circleMap c R θ ∈ closure (ball c R) := by
-    rw [closure_ball c hR.ne']
-    exact circleMap_mem_closedBall c hR.le θ
-  refine (familyBound_le_lintegral_eNorm_of_forall_eq_integral_smul (μ := volume.restrict
-    (Icc 0 (2 * π))) (A := A) hν hp (fun x ↦ ?_) ?_).trans ?_
+  set A : AddCircle (1 : ℝ) → X →L[ℂ] Y := fun t ↦
+    ((R / (R - r) : ℝ) : ℂ) • F (R * (t.toCircle : ℂ) + c) with hA
+  have hdist (t : AddCircle (1 : ℝ)) : ‖R * (t.toCircle : ℂ) + c - c‖ = R := by
+    simp [abs_of_pos hR]
+  refine (familyBound_le_lintegral_eNorm_of_forall_eq_integral_smul
+    (μ := AddCircle.haarAddCircle) (A := A) hν hp (fun x ↦ ?_) ?_).trans ?_
   · -- The orbits on the circle are continuous.
-    exact (((hF x).continuousOn.comp_continuous (continuous_circleMap c R) hcirc).const_smul
-      (κ : ℂ)).aestronglyMeasurable
+    refine (((hF x).continuousOn.comp_continuous (by fun_prop) fun t ↦ ?_).const_smul
+      ((R / (R - r) : ℝ) : ℂ)).aestronglyMeasurable
+    rw [closure_ball c hR.ne']
+    exact mem_closedBall_iff_norm.2 (hdist t).le
   · rintro _ ⟨w, hw, rfl⟩
-    have hw' : ‖w - c‖ ≤ r := mem_closedBall_iff_norm.1 hw
+    have hcircle : Measurable fun t : AddCircle (1 : ℝ) ↦ R * (t.toCircle : ℂ) :=
+      Continuous.measurable (by fun_prop)
     -- The Cauchy weights at the point `w`, of modulus at most `(R - r) * (R - r)⁻¹ = 1`.
-    refine ⟨fun θ ↦ (((R - r) / R : ℝ) : ℂ) * (circleMap 0 R θ * (circleMap c R θ - w)⁻¹),
-      by fun_prop, ae_of_all _ fun θ ↦ ?_, fun x ↦ ?_⟩
-    · have hdist := norm_circleMap_sub_center c hR.le θ
-      have hinv := norm_inv_sub_le_of_mem_closedBall hw (hrR.trans_eq hdist.symm)
+    refine ⟨fun t ↦ (((R - r) / R : ℝ) : ℂ) *
+      (R * (t.toCircle : ℂ) / (R * (t.toCircle : ℂ) + c - w)),
+      (hcircle.div ((hcircle.add_const c).sub_const w)).const_mul _ |>.aestronglyMeasurable,
+      ae_of_all _ fun t ↦ ?_, fun x ↦ ?_⟩
+    · have hinv := norm_inv_sub_le_of_mem_closedBall hw (hrR.trans_eq (hdist t).symm)
       rw [hdist] at hinv
-      rw [norm_mul, norm_mul, norm_circleMap_zero, abs_of_pos hR, Complex.norm_real,
-        Real.norm_of_nonneg (div_pos hRr hR).le, ← mul_assoc, div_mul_cancel₀ _ hR.ne']
+      have hnum : ‖R * (t.toCircle : ℂ)‖ = R := by simpa using hdist t
+      rw [norm_mul, norm_div, hnum, Complex.norm_real, Real.norm_of_nonneg (div_pos hRr hR).le,
+        div_mul_div_cancel₀ hR.ne', div_eq_mul_inv, ← norm_inv]
       exact (mul_le_mul_of_nonneg_left hinv hRr.le).trans_eq (mul_inv_cancel₀ hRr.ne')
-    -- The Cauchy integral formula, written as an integral mean over the circle.
-    have hcauchy := (hF x).two_pi_i_inv_smul_circleIntegral_sub_inv_smul
-      (mem_ball_iff_norm.2 (hw'.trans_lt hrR))
-    rw [← hcauchy, circleIntegral_def_Icc, ← integral_smul]
-    refine integral_congr_ae (ae_of_all _ fun θ ↦ ?_)
-    simp only [hA, hκ, smul_apply, deriv_circleMap, smul_smul]
-    congr 1
-    have hRr' : (R : ℂ) - r ≠ 0 := by exact_mod_cast hRr.ne'
-    push_cast
-    field_simp
-  · -- The integral of the scaled operator norms over the circle.
-    calc ∫⁻ θ, ‖A θ‖ₑ ∂volume.restrict (Icc 0 (2 * π))
-        ≤ ∫⁻ _, ENNReal.ofReal κ * ⨆ z ∈ sphere c R, ‖F z‖ₑ ∂volume.restrict (Icc 0 (2 * π)) := by
-          refine lintegral_mono fun θ ↦ ?_
-          rw [hA, eNorm_smul, ← ofReal_norm, Complex.norm_real,
-            Real.norm_of_nonneg (by positivity)]
-          exact mul_le_mul_right (le_iSup₂ (f := fun z _ ↦ ‖F z‖ₑ) _
-            (circleMap_mem_sphere c hR.le θ)) _
-      _ = ENNReal.ofReal (R / (R - r)) * ⨆ z ∈ sphere c R, ‖F z‖ₑ := by
-          rw [lintegral_const, Measure.restrict_apply_univ, Real.volume_Icc, sub_zero,
-            mul_right_comm, ← ENNReal.ofReal_mul (by positivity), hκ,
-            div_mul_cancel₀ _ (by positivity)]
+    -- The Cauchy integral formula, as an integral mean over the circle.
+    have hF' := hF x
+    have hwR := closedBall_subset_ball hrR hw
+    rw [← abs_of_pos hR] at hF' hwR
+    rw [← AddCircle.integral_haarAddCircle_comp_toCircle_smul_div_eq_apply (T := 1) hF' hwR]
+    refine integral_congr_ae (ae_of_all _ fun t ↦ ?_)
+    have hcancel : (((R - r) / R : ℝ) : ℂ) * ((R / (R - r) : ℝ) : ℂ) = 1 := by
+      rw [← ofReal_mul, div_mul_div_cancel₀ hR.ne', div_self hRr.ne', ofReal_one]
+    simp only [hA, smul_apply, smul_smul]
+    rw [mul_right_comm, hcancel, one_mul]
+  · -- The scaled operator norms are bounded on the circle, which has total mass one.
+    refine (lintegral_mono (g := fun _ ↦ ENNReal.ofReal (R / (R - r)) * ⨆ z ∈ sphere c R, ‖F z‖ₑ)
+      fun t ↦ ?_).trans_eq (by rw [lintegral_const, measure_univ, mul_one])
+    rw [hA, eNorm_smul, ← ofReal_norm, Complex.norm_real, Real.norm_of_nonneg (by positivity)]
+    exact mul_le_mul_right (le_iSup₂ (f := fun z _ ↦ ‖F z‖ₑ) _
+      (mem_sphere_iff_norm.2 (hdist t))) _
 
 /-- **Holomorphic ranges over compact sets.** Let `Y` be complete and let `F : ℂ → X →L[ℂ] Y` be
 holomorphic on an open set `D`. Then for every field-symmetric probability law and every equal
@@ -157,29 +154,22 @@ theorem familyBound_image_lt_top_of_isCompact [CompleteSpace Y] (hν : Symmetric
     {F : ℂ → X →L[ℂ] Y} (hF : DifferentiableOn ℂ F D) :
     familyBound ν p p (F '' K) < ∞ := by
   have := hν.isNegInvariant
-  -- Around each point of `K`, a closed disc inside `D`.
-  have hrad (z : ℂ) (hz : z ∈ K) : ∃ ε > 0, closedBall z ε ⊆ D :=
-    nhds_basis_closedBall.mem_iff.1 (hD.mem_nhds (hKD hz))
-  choose! ε hε hεD using hrad
-  obtain ⟨t, htK, hKt⟩ := hK.elim_nhds_subcover (fun z ↦ closedBall z (ε z / 2))
-    fun z hz ↦ closedBall_mem_nhds z (half_pos (hε z hz))
-  -- On each disc of half the radius, the Cauchy estimate gives a finite bound.
-  have hball (z : ℂ) (hz : z ∈ t) : familyBound ν p p (F '' closedBall z (ε z / 2)) < ∞ := by
-    have hzK := htK z hz
-    obtain ⟨C, hC⟩ := (isCompact_sphere z (ε z)).exists_bound_of_continuousOn
-      (hF.continuousOn.mono (sphere_subset_closedBall.trans (hεD z hzK)))
-    refine (familyBound_image_closedBall_le hν hp (half_lt_self (hε z hzK)) fun x ↦
-      (hF.clm_apply (differentiableOn_const x)).diffContOnCl_ball (hεD z hzK)).trans_lt
-      (ENNReal.mul_lt_top ENNReal.ofReal_lt_top ?_)
-    refine (iSup₂_le fun w hw ↦ ?_).trans_lt (ENNReal.ofReal_lt_top (r := C))
-    rw [← ofReal_norm]
-    exact ENNReal.ofReal_le_ofReal (hC w hw)
-  calc familyBound ν p p (F '' K)
-      ≤ familyBound ν p p (⋃ z ∈ t, F '' closedBall z (ε z / 2)) := by
-        rw [← image_iUnion₂]
-        exact familyBound_mono (image_mono hKt)
-    _ ≤ ∑ z ∈ t, familyBound ν p p (F '' closedBall z (ε z / 2)) :=
-        Finset.apply_union_le_sum familyBound_empty (familyBound_union_le hp) t
-    _ < ∞ := ENNReal.sum_lt_top.2 hball
+  refine hK.induction_on (p := fun s ↦ familyBound ν p p (F '' s) < ∞) (by simp)
+    (fun _ _ hst ht ↦ (familyBound_mono (image_mono hst)).trans_lt ht)
+    (fun s t hs ht ↦ ?_) fun z hz ↦ ?_
+  · rw [image_union]
+    exact (familyBound_union_le hp).trans_lt (ENNReal.add_lt_top.2 ⟨hs, ht⟩)
+  -- Around `z`, take a closed disc inside `D`, and apply the Cauchy estimate at half its radius.
+  obtain ⟨ε, hε, hεD⟩ := nhds_basis_closedBall.mem_iff.1 (hD.mem_nhds (hKD hz))
+  refine ⟨closedBall z (ε / 2),
+    mem_nhdsWithin_of_mem_nhds (closedBall_mem_nhds z (half_pos hε)), ?_⟩
+  obtain ⟨C, hC⟩ := (isCompact_sphere z ε).exists_bound_of_continuousOn
+    (hF.continuousOn.mono (sphere_subset_closedBall.trans hεD))
+  refine (familyBound_image_closedBall_le hν hp (half_lt_self hε) fun x ↦
+    (hF.clm_apply (differentiableOn_const x)).diffContOnCl_ball hεD).trans_lt
+    (ENNReal.mul_lt_top ENNReal.ofReal_lt_top ?_)
+  refine (iSup₂_le fun w hw ↦ ?_).trans_lt (ENNReal.ofReal_lt_top (r := C))
+  rw [← ofReal_norm]
+  exact ENNReal.ofReal_le_ofReal (hC w hw)
 
 end TauCeti.RBounded
