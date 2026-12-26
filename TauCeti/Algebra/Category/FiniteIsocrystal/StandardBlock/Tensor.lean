@@ -12,6 +12,7 @@ import Mathlib.LinearAlgebra.TensorProduct.Basis
 import TauCeti.Algebra.GroupWithZero.Pi
 import TauCeti.Data.Nat.ModEq
 import TauCeti.GroupTheory.GroupAction.Hom
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
 # Duals and tensor products of the standard blocks
@@ -61,7 +62,7 @@ and the resulting tensor product formula is
 
 * L. Fargues and J.-M. Fontaine, *Courbes et fibrés vectoriels en théorie de Hodge p-adique*,
   Astérisque 406 (2018), §8.2.3, Proposition 8.2.6.
-* K. S. Kedlaya, *A p-adic local monodromy theorem*, Ann. of Math. 160 (2004), Lemma 4.1.2.
+* K. S. Kedlaya, *Slope filtrations revisited*, Doc. Math. 10 (2005), Lemma 4.1.2.
 -/
 
 public section
@@ -120,8 +121,8 @@ private theorem frobenius_iterate_lcm_tmul (j : ℕ) :
         (Pi.single 0 1 ⊗ₜ[L] (standardBlock σ hπ s' r').frobenius^[j] (Pi.single 0 1)) := by
   have hfix : σ (π ^ (s' * (r.lcm r' / r' : ℕ))) = π ^ (s' * (r.lcm r' / r' : ℕ)) := by
     rw [map_zpow₀, hσπ]
-  rw [tensorObj_frobenius_iterate_tmul, ← iterate_add_apply, add_comm, iterate_add_apply,
-    standardBlock_frobenius, standardBlock_frobenius,
+  rw [tensorObj_frobenius, TensorProduct.iterate_map_tmul, ← iterate_add_apply, add_comm,
+    iterate_add_apply, standardBlock_frobenius, standardBlock_frobenius,
     standardBlockFrobenius_iterate_single_of_dvd (σ := σ.toRingEquiv) hσπ
       (Nat.dvd_lcm_left r r'),
     standardBlockFrobenius_iterate_single_of_dvd (σ := σ.toRingEquiv) hσπ
@@ -146,7 +147,8 @@ private theorem tensorHom_hom_single (j : Fin (r.gcd r')) (k : Fin (r.lcm r')) :
   simp only [tensorHom, hom_sum, hom_comp, LinearMap.sum_apply, LinearMap.comp_apply, piπ_hom,
     LinearMap.proj_apply]
   rw [Finset.sum_eq_single j (fun i _ hi => by simp [hi]) (by simp),
-    Pi.single_eq_same, standardBlockLift_hom_single, tensorObj_frobenius_iterate_tmul,
+    Pi.single_eq_same, standardBlockLift_hom_single, tensorObj_frobenius,
+    TensorProduct.iterate_map_tmul,
     ← iterate_add_apply, standardBlock_frobenius, standardBlock_frobenius,
     standardBlockFrobenius_iterate_single_zero_eq_single_natCast (σ := σ.toRingEquiv) hσπ,
     standardBlockFrobenius_iterate_single_zero_eq_single_natCast (σ := σ.toRingEquiv) hσπ]

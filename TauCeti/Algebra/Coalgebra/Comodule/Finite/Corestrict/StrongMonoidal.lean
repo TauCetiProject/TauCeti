@@ -53,8 +53,8 @@ noncomputable instance instMonoidalCorestrict :
     (corestrict.{u, v, w, u} (R := R) f.toCoalgHom).Monoidal :=
   Functor.CoreMonoidal.toMonoidal
     { εIso := isoOfLinearEquiv (LinearEquiv.refl R R) <| by
-        -- Unbundled restatement, as in `tensorLeftUnitor`: both units are `R` with the trivial
-        -- coaction.
+        -- Unbundled restatement, as in `ComoduleCat.tensorLeftUnitor`: both units are `R` with the
+        -- trivial coaction.
         let : Comodule R C R := Comodule.trivial (R := R) (C := C) (M := R)
         let : Comodule R D R := Comodule.trivial (R := R) (C := D) (M := R)
         have h : Comodule.coact (R := R) (C := D) (M := R) =

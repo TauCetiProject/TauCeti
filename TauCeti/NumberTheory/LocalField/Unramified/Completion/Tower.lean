@@ -1,0 +1,165 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.NumberTheory.LocalField.Unramified.Completion
+public import TauCeti.NumberTheory.LocalField.Unramified.Factorization
+import TauCeti.Algebra.Group.Pow
+import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
+
+/-!
+# The completed maximal unramified extension in an unramified tower
+
+Let `E'/E` be an unramified extension of nonarchimedean local fields, of residue degree `d`. The
+maximal unramified extension of `E'` is also that of `E`. As `Breve E` and `Breve E'` are
+constructed in the algebraic closures of `E` and of `E'`, they are not equal, but an isomorphism of
+these algebraic closures over `E` gives an isomorphism `ψ : Breve E ≃ₐ[E] Breve E'`. This file
+constructs one and determines what every such `ψ` does to the Frobenius automorphisms `σ` of
+`Breve E` and `σ'` of `Breve E'`:
+
+* `ψ ∘ σ ^ d = σ' ∘ ψ` if `ψ` is continuous;
+* `ψ ∘ σ ∘ ψ⁻¹` restricts to the arithmetic Frobenius of `E'/E` on `E' ⊆ Breve E'`.
+
+Both follow from the action of the Frobenius automorphisms on the roots of the polynomials
+`X^{q^n} − X`.
+
+## Main definitions
+
+* `TauCeti.MaxUnramifiedCompletion.unramifiedTowerEquiv E E'`: an isomorphism of the maximal
+  unramified extensions of `E` and `E'` over `E`.
+* `TauCeti.MaxUnramifiedCompletion.breveTowerEquiv E E'`: its extension to the completions.
+
+## Main results
+
+* `TauCeti.MaxUnramifiedCompletion.map_frobenius_pow_inertiaDegree`: a continuous `E`-algebra
+  homomorphism `Breve E → Breve E'` intertwines `σ ^ d` with `σ'`.
+* `TauCeti.MaxUnramifiedCompletion.map_frobenius_symm_algebraMap`: under an `E`-algebra isomorphism
+  `Breve E ≃ Breve E'`, the Frobenius `σ` acts on `E'` as the arithmetic Frobenius of `E'/E`.
+
+## References
+
+* [J.-P. Serre, *Corps Locaux*][serre1968], Chapter III, §5.
+-/
+
+public section
+noncomputable section
+
+open ValuativeRel UniformSpace IntermediateField
+
+namespace TauCeti.MaxUnramifiedCompletion
+
+variable (E E' : Type*) [Field E] [ValuativeRel E] [TopologicalSpace E]
+  [IsNonarchimedeanLocalField E] [Field E'] [ValuativeRel E'] [TopologicalSpace E']
+  [IsNonarchimedeanLocalField E'] [Algebra E E'] [ValuativeExtension E E']
+  [IsUnramified E E']
+
+/-- **The maximal unramified extensions in an unramified tower.** For an unramified extension `E'/E`
+of nonarchimedean local fields, an isomorphism over `E` from the maximal unramified extension of `E`
+to that of `E'`. It is the restriction of a chosen isomorphism of the algebraic closures. -/
+def unramifiedTowerEquiv : Unramified E ≃ₐ[E] Unramified E' :=
+  letI := finite_of_valuativeExtension E E'
+  letI := IsAlgClosure.ofAlgebraic E E' (AlgebraicClosure E')
+  let e : AlgebraicClosure E ≃ₐ[E] AlgebraicClosure E' := IsAlgClosure.equiv E _ _
+  (intermediateFieldMap e (Unramified E)).trans <| equivOfEq <|
+    e.map_maximalUnramifiedExtension.trans
+      (IsUnramified.restrictScalars_maximalUnramifiedExtension (AlgebraicClosure E')).symm
+
+/-- **The completed maximal unramified extensions in an unramified tower.** For an unramified
+extension `E'/E` of nonarchimedean local fields, an isomorphism from `Breve E` to `Breve E'` over
+`E`. It is the continuous extension of `unramifiedTowerEquiv E E'`. -/
+def breveTowerEquiv : Breve E ≃ₐ[E] Breve E' :=
+  have := ValuativeExtension.trans E E' (Unramified E')
+  have := (unramifiedTowerEquiv E E').isAlgebraic
+  Completion.mapAlgEquiv (unramifiedTowerEquiv E E')
+    (unramifiedTowerEquiv E E' : Unramified E →ₐ[E] Unramified E').continuous_of_valuativeExtension
+    ((unramifiedTowerEquiv E E').symm :
+      Unramified E' →ₐ[E] Unramified E).continuous_of_valuativeExtension
+
+/-- The isomorphism `breveTowerEquiv E E'` extends `unramifiedTowerEquiv E E'`. -/
+@[simp]
+theorem breveTowerEquiv_coe (x : Unramified E) :
+    breveTowerEquiv E E' (x : Breve E) = (unramifiedTowerEquiv E E' x : Breve E') :=
+  Completion.mapAlgEquiv_coe _ _ _ _
+
+/-- The isomorphism `breveTowerEquiv E E'` is continuous. -/
+@[fun_prop, continuity]
+theorem continuous_breveTowerEquiv : Continuous (breveTowerEquiv E E') :=
+  Completion.continuous_mapAlgEquiv _ _ _
+
+/-- The inverse of `breveTowerEquiv E E'` extends the inverse of `unramifiedTowerEquiv E E'`. -/
+@[simp]
+theorem breveTowerEquiv_symm_coe (y : Unramified E') :
+    (breveTowerEquiv E E').symm (y : Breve E') =
+      ((unramifiedTowerEquiv E E').symm y : Breve E) := by
+  rw [AlgEquiv.symm_apply_eq, breveTowerEquiv_coe, AlgEquiv.apply_symm_apply]
+
+/-- The inverse of the isomorphism `breveTowerEquiv E E'` is continuous. -/
+@[fun_prop, continuity]
+theorem continuous_breveTowerEquiv_symm : Continuous (breveTowerEquiv E E').symm :=
+  Completion.continuous_mapAlgEquiv_symm _ _ _
+
+variable {E E'}
+
+omit [IsUnramified E E'] in
+/-- **The Frobenius automorphisms in a tower.** Let `d` be the residue degree of an extension `E'/E`
+of nonarchimedean local fields. A continuous homomorphism from `Breve E` to `Breve E'` over `E`
+intertwines the `d`-th power of the Frobenius of `Breve E` with the Frobenius of `Breve E'`. -/
+theorem map_frobenius_pow_inertiaDegree {ψ : Breve E →ₐ[E] Breve E'} (hψ : Continuous ψ)
+    (x : Breve E) : ψ ((frobenius E ^ inertiaDegree E E') x) = frobenius E' (ψ x) := by
+  have hσ : Continuous (frobenius E ^ inertiaDegree E E') := by
+    rw [AlgEquiv.coe_pow]
+    exact continuous_frobenius.iterate _
+  refine congrFun (Completion.ext (hψ.comp hσ) (continuous_frobenius.comp hψ) fun y ↦ ?_) x
+  let ι : Unramified E →ₐ[E] Breve E := IsScalarTower.toAlgHom E (Unramified E) (Breve E)
+  have hι (y) : ι y = y := congrFun (coe_toAlgHom E) y
+  let φ₁ : Unramified E →ₐ[E] Breve E' :=
+    (ψ.comp (frobenius E ^ inertiaDegree E E' : Breve E ≃ₐ[E] Breve E).toAlgHom).comp ι
+  let φ₂ : Unramified E →ₐ[E] Breve E' :=
+    ((frobenius E' : Breve E' →ₐ[E'] Breve E').restrictScalars E).comp (ψ.comp ι)
+  suffices h : φ₁ = φ₂ by simpa [φ₁, φ₂, hι] using DFunLike.congr_fun h y
+  refine algHom_ext_of_eq_adjoin E (maximalUnramifiedExtension_eq_adjoin E (AlgebraicClosure E))
+    fun z hz ↦ ?_
+  obtain ⟨f, hf, hz⟩ := hz
+  have hzE : z ∈ Unramified E :=
+    (maximalUnramifiedExtension_eq_adjoin E (AlgebraicClosure E)).ge
+      (subset_adjoin E _ ⟨f, hf, hz⟩)
+  have hx : ι ⟨z, hzE⟩ ^ Nat.card 𝓀[E] ^ f = ι ⟨z, hzE⟩ := by
+    rw [← map_pow]
+    exact congrArg ι (Subtype.ext hz)
+  have hy : ψ (ι ⟨z, hzE⟩) ^ Nat.card 𝓀[E'] ^ f = ψ (ι ⟨z, hzE⟩) := by
+    rw [natCard_residueField E E', ← pow_mul, mul_comm, pow_mul, ← map_pow, pow_pow_eq_self hx]
+  calc ψ ((frobenius E ^ inertiaDegree E E') (ι ⟨z, hzE⟩))
+      = ψ (ι ⟨z, hzE⟩) ^ Nat.card 𝓀[E'] := by
+        rw [frobenius_pow_apply_of_pow_natCard_pow_eq_self hf hx, map_pow,
+          natCard_residueField E E']
+    _ = frobenius E' (ψ (ι ⟨z, hzE⟩)) := (frobenius_apply_of_pow_natCard_pow_eq_self hf hy).symm
+
+attribute [local instance] IsUnramified.isGalois
+
+/-- **Frobenius on the lower field of a tower.** Let `E'/E` be an unramified extension of
+nonarchimedean local fields. Under an isomorphism from `Breve E` to `Breve E'` over `E`, the
+Frobenius of `Breve E` acts on `E'` as the arithmetic Frobenius of `E'/E`. -/
+theorem map_frobenius_symm_algebraMap [Module.Finite E E'] (ψ : Breve E ≃ₐ[E] Breve E') (s : E') :
+    ψ (frobenius E (ψ.symm (algebraMap E' (Breve E') s))) =
+      algebraMap E' (Breve E') (frobeniusAlgEquiv (K := E) s) := by
+  have hE := IsUnramified.unramifiedExtension_inertiaDegree_eq_top E E'
+  let ι : E' →ₐ[E] Breve E' := IsScalarTower.toAlgHom E E' (Breve E')
+  suffices h : ((ψ.autCongr (frobenius E)).toAlgHom.comp ι).comp
+      (unramifiedExtension E E' (inertiaDegree E E')).val =
+      (ι.comp (frobeniusAlgEquiv (K := E) (L := E')).toAlgHom).comp
+      (unramifiedExtension E E' (inertiaDegree E E')).val by
+    simpa [ι, AlgEquiv.autCongr_apply] using DFunLike.congr_fun h ⟨s, hE ▸ mem_top⟩
+  refine algHom_ext_of_eq_adjoin E (unramifiedExtension_def E E' _) fun z hz ↦ ?_
+  rw [Polynomial.mem_rootSet, map_sub, map_pow, Polynomial.aeval_X, sub_eq_zero] at hz
+  have hz' : ψ.symm (ι z) ^ Nat.card 𝓀[E] ^ inertiaDegree E E' = ψ.symm (ι z) := by
+    rw [← map_pow, ← map_pow, hz.2]
+  have hd := (inertiaDegree_pos (K := E) (L := E')).ne'
+  calc ψ (frobenius E (ψ.symm (ι z))) = ι z ^ Nat.card 𝓀[E] := by
+        rw [frobenius_apply_of_pow_natCard_pow_eq_self hd hz', map_pow, AlgEquiv.apply_symm_apply]
+    _ = ι (frobeniusAlgEquiv (K := E) z) := by
+        rw [frobeniusAlgEquiv_apply_of_pow_natCard_pow_eq_self hd hz.2, map_pow]
+
+end TauCeti.MaxUnramifiedCompletion

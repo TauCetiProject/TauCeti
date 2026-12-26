@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.PowerSeries.Substitution
 public import TauCeti.RingTheory.MvPowerSeries.Basic
 -- Proof-only: coefficients of three-variable polynomials, and quotients by an ideal.
 import Mathlib.RingTheory.Ideal.Quotient.Operations
+import Mathlib.RingTheory.Noetherian.Nilpotent
 import TauCeti.Algebra.MvPolynomial.Fin.Three
 
 /-!
@@ -112,6 +113,14 @@ uniformities are shadowed, so the evaluation the statement is about is never re-
   by the coefficients of `f`.
 * `MvPowerSeries.coeff_subst_sub_subst` : the coefficients of `H(a) - H(b)` are those of `H`
   paired with the coefficients of the differences `aᵈ - bᵈ` of monomials.
+* `MvPowerSeries.coeff_prod_pow_sub_prod_pow_mem`, `MvPowerSeries.coeff_subst_sub_subst_mem` : if
+  the coefficients of all `a i - b i` at `e` lie in an ideal `J e` that grows with `e`, then so do
+  those of `aᵈ - bᵈ` and of `H(a) - H(b)`.
+* `MvPowerSeries.coeff_mul_subst_sub_mul_subst_mem_pow` : multiplying `H(a) - H(b)` by a series with
+  constant coefficient in an ideal `N` gains one step in the filtration by powers of `N` and total
+  degree.
+* `MvPowerSeries.HasSubst.isNilpotent_span_range_constantCoeff` : the constant coefficients of a
+  family that can be substituted generate a nilpotent ideal.
 * `MvPowerSeries.subst_eq_subst_of_coeff_mem` : if the coefficients of `f` annihilate an ideal `J`,
   then `f(a) = f(b)` for families `a` and `b` that agree modulo `J`.
 * `MvPowerSeries.subst_X_add_X_add_eq` : if the coefficients of `G` pairwise multiply to zero, then
@@ -677,6 +686,79 @@ theorem coeff_subst_sub_subst {S : Type*} [CommRing S] [Algebra O S] {H : MvPowe
   rw [coeff_subst ha, coeff_subst hb,
     finsum_sub_distrib (coeff_subst_finite ha H e) (coeff_subst_finite hb H e)]
 
+/-- **Monomials preserve coefficientwise congruences.** Let `J e` be ideals that grow with the
+exponent `e`. If the coefficient of `a i - b i` at `e` lies in `J e` for every `i` and `e`, then so
+does that of the difference `aᵈ - bᵈ` of monomials. -/
+theorem coeff_prod_pow_sub_prod_pow_mem {S : Type*} [CommRing S] {a b : σ → MvPowerSeries τ S}
+    {J : (τ →₀ ℕ) → Ideal S} (hJ : Monotone J) (hab : ∀ i e, coeff e (a i - b i) ∈ J e)
+    (d : σ →₀ ℕ) (e : τ →₀ ℕ) :
+    coeff e ((d.prod fun i k ↦ a i ^ k) - d.prod fun i k ↦ b i ^ k) ∈ J e := by
+  classical
+  -- The series whose coefficient at every `e` lies in `J e` form an ideal.
+  let I : Ideal (MvPowerSeries τ S) :=
+    { carrier := {f | ∀ e, coeff e f ∈ J e}
+      add_mem' := fun hf hg e ↦ by rw [map_add]; exact add_mem (hf e) (hg e)
+      zero_mem' := fun e ↦ by simp
+      smul_mem' := fun g f hf e ↦ by
+        rw [smul_eq_mul, coeff_mul]
+        exact sum_mem fun p hp ↦ Ideal.mul_mem_left _ _
+          (hJ (Finset.mem_antidiagonal.1 hp ▸ le_add_self) (hf p.2)) }
+  have mem_I {f : MvPowerSeries τ S} : f ∈ I ↔ ∀ e, coeff e f ∈ J e := Iff.rfl
+  have hI (i : σ) : Ideal.Quotient.mk I (a i) = Ideal.Quotient.mk I (b i) :=
+    Ideal.Quotient.eq.2 (mem_I.2 (hab i))
+  refine mem_I.1 ?_ e
+  rw [← Ideal.Quotient.eq, map_finsuppProd, map_finsuppProd]
+  simp only [map_pow, hI]
+
+/-- **Substitution preserves coefficientwise congruences.** Let `J e` be ideals that grow with the
+exponent `e`. If the coefficient of `a i - b i` at `e` lies in `J e` for every `i` and `e`, then so
+does that of `H(a) - H(b)`. -/
+theorem coeff_subst_sub_subst_mem {S : Type*} [CommRing S] [Algebra O S] (H : MvPowerSeries σ O)
+    {a b : σ → MvPowerSeries τ S} (ha : HasSubst a) (hb : HasSubst b) {J : (τ →₀ ℕ) → Ideal S}
+    (hJ : Monotone J) (hab : ∀ i e, coeff e (a i - b i) ∈ J e) (e : τ →₀ ℕ) :
+    coeff e (H.subst a - H.subst b) ∈ J e := by
+  rw [coeff_subst_sub_subst ha hb]
+  exact finsum_induction (· ∈ J e) (zero_mem _) (fun _ _ ↦ add_mem)
+    fun d ↦ Submodule.smul_of_tower_mem _ _ (coeff_prod_pow_sub_prod_pow_mem hJ hab d e)
+
+/-- **Multiplying a substitution by a series with constant coefficient in `N` gains one step** in
+the filtration by powers of the ideal `N` and total degree. If the coefficient of `a i - b i` at `e`
+lies in `N ^ (n - |e|)` for every `i` and `e`, and the constant coefficient of `s` lies in `N`, then
+the coefficient of `s H(a) - s H(b)` at `e` lies in `N ^ (n + 1 - |e|)`. -/
+theorem coeff_mul_subst_sub_mul_subst_mem_pow {S : Type*} [CommRing S] [Algebra O S]
+    (H : MvPowerSeries σ O) {N : Ideal S} {s : MvPowerSeries τ S} (hs : constantCoeff s ∈ N)
+    {a b : σ → MvPowerSeries τ S} (ha : HasSubst a) (hb : HasSubst b) {n : ℕ}
+    (hab : ∀ i e, coeff e (a i - b i) ∈ N ^ (n - e.degree)) (e : τ →₀ ℕ) :
+    coeff e (s * H.subst a - s * H.subst b) ∈ N ^ (n + 1 - e.degree) := by
+  classical
+  have h := coeff_subst_sub_subst_mem H ha hb (J := fun e ↦ N ^ (n - e.degree))
+    (fun _ _ hle ↦ Ideal.pow_le_pow_right (Nat.sub_le_sub_left (Finsupp.degree_mono hle) n)) hab
+  rw [← mul_sub, coeff_mul]
+  refine sum_mem fun p hp ↦ ?_
+  rw [← Finset.mem_antidiagonal.1 hp, map_add]
+  by_cases hp₁ : p.1 = 0
+  · rw [hp₁, coeff_zero_eq_constantCoeff_apply, map_zero, zero_add]
+    refine Ideal.pow_le_pow_right (by omega : _ ≤ n - p.2.degree + 1) ?_
+    rw [pow_succ']
+    exact Ideal.mul_mem_mul hs (h p.2)
+  · have := (Finsupp.degree_eq_zero_iff p.1).not.2 hp₁
+    exact Ideal.mul_mem_left _ _ (Ideal.pow_le_pow_right (by omega) (h p.2))
+
+/-- The constant coefficients of a family that can be substituted generate a nilpotent ideal: they
+are nilpotent, and only finitely many of them are not zero. -/
+theorem HasSubst.isNilpotent_span_range_constantCoeff {S : Type*} [CommRing S]
+    {a : σ → MvPowerSeries τ S} (ha : HasSubst a) :
+    IsNilpotent (Ideal.span (Set.range fun i ↦ constantCoeff (a i))) := by
+  have hfin : (Set.range fun i ↦ constantCoeff (a i)).Finite := by
+    refine (((ha.coeff_zero 0).image fun i ↦ constantCoeff (a i)).insert 0).subset ?_
+    rintro _ ⟨i, rfl⟩
+    by_cases hi : constantCoeff (a i) = 0
+    · exact Or.inl hi
+    · exact Or.inr ⟨i, by simpa using hi, rfl⟩
+  rw [Ideal.FG.isNilpotent_iff_le_nilradical (Submodule.fg_span hfin), Ideal.span_le]
+  rintro _ ⟨i, rfl⟩
+  exact ha.const_coeff i
+
 /-- Substitution is insensitive to an ideal annihilated by the coefficients of the series: if the
 coefficients of `f` kill the ideal `J` and the families `a` and `b` agree modulo `J`
 coefficientwise, then `f(a) = f(b)`. For instance, `f(a + b') = f(a)` when the coefficients of
@@ -688,17 +770,9 @@ theorem subst_eq_subst_of_coeff_mem {a b : σ → MvPowerSeries τ O} (ha : HasS
   ext e
   rw [coeff_subst ha, coeff_subst hb]
   refine finsum_congr fun d ↦ ?_
+  rw [smul_eq_mul, smul_eq_mul, ← sub_eq_zero, ← mul_sub, ← map_sub]
   -- Modulo `J` the two families agree, hence so do the monomials `aᵈ` and `bᵈ`.
-  have hmap : ∀ s, map (Ideal.Quotient.mk J) (a s) = map (Ideal.Quotient.mk J) (b s) :=
-    fun s ↦ ext fun e ↦ by
-      simpa [coeff_map, Ideal.Quotient.eq] using hab s e
-  have hd : coeff e (d.prod fun s n ↦ a s ^ n) - coeff e (d.prod fun s n ↦ b s ^ n) ∈ J := by
-    rw [← Ideal.Quotient.eq, ← coeff_map, ← coeff_map,
-      map_finsuppProd (MvPowerSeries.map (Ideal.Quotient.mk J)),
-      map_finsuppProd (MvPowerSeries.map (Ideal.Quotient.mk J))]
-    simp only [map_pow, hmap]
-  rw [smul_eq_mul, smul_eq_mul, ← sub_eq_zero, ← mul_sub]
-  exact hf d _ hd
+  exact hf d _ (coeff_prod_pow_sub_prod_pow_mem (J := fun _ ↦ J) monotone_const hab d e)
 
 /-- For `F = X + Y + G` with the coefficients of `G` pairwise multiplying to zero, substituting
 into `F` a pair `(u', v')` that agrees with `(u, v)` modulo the coefficients of `G` gives

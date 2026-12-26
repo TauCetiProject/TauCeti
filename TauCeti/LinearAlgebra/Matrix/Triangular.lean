@@ -116,7 +116,8 @@ business importing Lie-algebra theory.
   homomorphism is upper triangular with unit diagonal has a unit determinant.
 * `Matrix.exists_isUpperUnitriangular_mul_apply` — subtracting a combination of later rows
   from each row is left multiplication by an upper-unitriangular matrix.
-* `Matrix.IsUpperUnitriangular.det_eq_one` — an upper-unitriangular matrix has determinant one.
+* `Matrix.IsUpperUnitriangular.det_eq_one` and `Matrix.IsUpperUnitriangular.isUnit_det` — an
+  upper-unitriangular matrix has determinant one, in particular a unit.
 * `Matrix.isLowerTriangular_iff` — a matrix is lower triangular when its entries above the
   diagonal vanish.
 * `Matrix.IsLowerTriangular.det_eq_one` — a lower-triangular matrix with diagonal one has
@@ -128,8 +129,9 @@ business importing Lie-algebra theory.
   `2^(M−1−i)`.
 * `Matrix.IsUpperUnitriangular.diagonal_mul_mul_diagonal` — conjugation by an invertible diagonal
   matrix preserves upper-unitriangular matrices.
-* `Matrix.IsUpperUnitriangular.mul` and `Matrix.IsUpperUnitriangular.pow` — upper-unitriangular
-  matrices are closed under products and natural powers.
+* `Matrix.IsUpperUnitriangular.mul`, `Matrix.IsUpperUnitriangular.pow` and
+  `Matrix.IsUpperUnitriangular.inv` — upper-unitriangular matrices are closed under products,
+  natural powers and, over a commutative ring, inverses.
 * `Matrix.IsUpperUnitriangular.mul_single_of_isBot`,
   `Matrix.IsUpperUnitriangular.single_mul_of_isTop` — upper-unitriangular factors absorb a matrix
   unit `Eᵢⱼ` whose row is the least index, respectively whose column is the greatest, and
@@ -137,8 +139,16 @@ business importing Lie-algebra theory.
   from the diagonal and one off-diagonal position `(i, j)` is `1 + t Eᵢⱼ`.
 * `Matrix.isNilpotent_of_apply_eq_zero_of_le` — a matrix that is strictly block triangular for a
   ranking of its indices, not necessarily injective, is nilpotent.
-* `Matrix.isNilpotent_of_isUpperTriangular_of_diag_eq_zero` — strict upper triangularity implies
-  nilpotence.
+* `Matrix.StrictBlockTriangular.mul_eq_zero` — the product of two strictly block triangular
+  matrices for the same partition of the indices into two blocks vanishes.
+* `Matrix.isNilpotent_of_isUpperTriangular_of_diag_eq_zero` and
+  `Matrix.pow_card_eq_zero_of_isUpperTriangular_of_diag_eq_zero` — a strictly upper-triangular
+  matrix is nilpotent: its power at the cardinality of the index type vanishes.
+* `Matrix.IsUpperUnitriangular.isNilpotent_sub_one` — subtracting the identity from an
+  upper-unitriangular matrix gives a nilpotent matrix.
+* `Matrix.exists_ne_zero_forall_mulVec_eq_zero_of_invariant_submodule` — a nonzero submodule
+  invariant under a family of strictly upper-triangular matrices contains a nonzero vector
+  annihilated by the whole family.
 * `Matrix.BlockTriangular.isIdempotentElem_blockDiagonalPart` — the block-diagonal part of a
   block triangular idempotent is idempotent. The projection `Matrix.blockDiagonalPart` is defined
   in `TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart`.
@@ -521,6 +531,19 @@ theorem isNilpotent_of_apply_eq_zero_of_le [Fintype m] [DecidableEq m] {α : Typ
     [LinearOrder α] {b : m → α} {M : Matrix m m S} (hM : ∀ i j, b j ≤ b i → M i j = 0) :
     _root_.IsNilpotent M :=
   ⟨Fintype.card m, pow_card_eq_zero_of_apply_eq_zero_of_le hM⟩
+
+/-- The product of two strictly block triangular matrices for the same partition of the indices
+into two blocks, given by a ranking `b : m → Bool`, vanishes. In particular a matrix supported on
+the strictly upper off-diagonal block of a two-block partition squares to zero. -/
+theorem StrictBlockTriangular.mul_eq_zero [Fintype m] {T : Type*} [NonUnitalNonAssocSemiring T]
+    {b : m → Bool} {M N : Matrix m m T} (hM : M.StrictBlockTriangular b)
+    (hN : N.StrictBlockTriangular b) : M * N = 0 := by
+  ext i j
+  rw [Matrix.mul_apply, Matrix.zero_apply]
+  refine Finset.sum_eq_zero fun k _ ↦ ?_
+  cases hk : b k with
+  | false => rw [hM (hk ▸ Bool.false_le _), zero_mul]
+  | true => rw [hN (hk ▸ Bool.le_true _), mul_zero]
 
 /-- A strictly upper-triangular matrix has power equal to zero at the cardinality of its index
 type. -/

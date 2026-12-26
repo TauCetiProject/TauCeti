@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Nat.Prime.Defs
+public import Mathlib.Data.Set.Card
 public import Mathlib.GroupTheory.Index
 public import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.GroupTheory.QuotientGroup.ThirdIso
@@ -24,6 +25,8 @@ the original group. It is the `Nat.card` shadow of the coset-space bijection
   index of `H ⊔ N` in `G`.
 * `Subgroup.index_comap_subtype_eq_card_map`: the index of the preimage of `N` in `H` is the order
   of the image of `H` in `G ⧸ N`.
+* `Subgroup.index_ker_eq_ncard_range`: the index of the kernel of a homomorphism from a group to a
+  monoid is the number of its values.
 * `Subgroup.orderOf_mk_eq_index_of_index_prime_of_notMem`, `Subgroup.quotientPrimeEquiv`: an element
   outside a normal subgroup `H` of prime index generates `G ⧸ H`, of order `H.index`, giving an
   equivalence between `G ⧸ H` and `Fin H.index`.
@@ -50,6 +53,18 @@ theorem index_comap_subtype_eq_card_map (H N : Subgroup G) [N.Normal] :
     (N.comap H.subtype).index = Nat.card (H.map (QuotientGroup.mk' N)) := by
   rw [← Subgroup.relIndex_ker H (QuotientGroup.mk' N), QuotientGroup.ker_mk', Subgroup.relIndex,
     ← Subgroup.comap_subtype]
+
+/-- **The index of a kernel is the number of values.** For a homomorphism `f` from a group to a
+monoid, the induced map `G ⧸ ker f → M` is injective with the range of `f` as image; both sides are
+`0` when that range is infinite. Mathlib's `Subgroup.index_ker` is the case of a group codomain. -/
+@[to_additive /-- The index of the kernel of a homomorphism from an additive group to an additive
+monoid is the number of its values. -/]
+theorem index_ker_eq_ncard_range {M : Type*} [Monoid M] (f : G →* M) :
+    f.ker.index = (Set.range f).ncard := by
+  rw [index, ← Set.ncard_range_of_injective
+    ((QuotientGroup.injective_lift_iff f.ker f le_rfl).2 rfl),
+    ← QuotientGroup.mk_surjective.range_comp, Function.comp_def]
+  simp only [QuotientGroup.lift_mk]
 
 /-- In the quotient `G ⧸ H` by a normal subgroup of prime index `l`, every element `x ∉ H`
 generates the quotient. -/

@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Complex
 public import Mathlib.RingTheory.Norm.Transitivity
 
 import Mathlib.Analysis.InnerProductSpace.TwoDim
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.LinearAlgebra.Complex.Finrank
 
 /-!
@@ -20,7 +21,8 @@ The real determinant of a real-linear endomorphism of the complex plane is the t
 determinant of its values at `1` and `I` in the basis `(1,I)`.
 
 The real determinant of a complex-linear endomorphism of a complex module is the squared modulus
-of its complex determinant (`LinearMap.det_restrictScalars_eq_normSq`). In particular it is
+of its complex determinant (`LinearMap.det_restrictScalars_eq_normSq`, and
+`LinearMap.abs_det_restrictScalars_eq_normSq` for its absolute value). In particular it is
 nonnegative, and positive for complex-linear automorphisms; this is why complex-linear maps
 preserve real orientations. On a finite-dimensional complex vector space it is positive exactly
 for the injective complex-linear endomorphisms
@@ -28,10 +30,12 @@ for the injective complex-linear endomorphisms
 
 Two complex numbers `ω₁`, `ω₂` are linearly independent over `ℝ` exactly when their real
 determinant, the oriented area `Im (conj ω₁ ω₂)` of the parallelogram they span, is nonzero
-(`TauCeti.linearIndependent_pair_iff_im_conj_mul_ne_zero`). Passing to the real combinations
-`a ω₁ + b ω₂`, `c ω₁ + d ω₂` multiplies this oriented area by the determinant `a d - b c`
-(`TauCeti.im_conj_ofReal_mul_add_mul_ofReal_mul_add`), so a change of basis with nonzero
-determinant keeps the pair independent
+(`TauCeti.linearIndependent_pair_iff_im_conj_mul_ne_zero`), equivalently when the complex matrix
+`(ω₁, conj ω₁; ω₂, conj ω₂)` is invertible, its determinant being `-2 i Im (conj ω₁ ω₂)`
+(`TauCeti.linearIndependent_pair_iff_mul_conj_sub_conj_mul_ne_zero`). Passing to the real
+combinations `a ω₁ + b ω₂`, `c ω₁ + d ω₂` multiplies this oriented area by the determinant
+`a d - b c` (`TauCeti.im_conj_ofReal_mul_add_mul_ofReal_mul_add`), so a change of basis with
+nonzero determinant keeps the pair independent
 (`TauCeti.im_conj_ofReal_mul_add_mul_ofReal_mul_add_ne_zero`). Oriented areas also give the
 coordinates of any `x` in the frame `u, v` (`TauCeti.im_mul_conj_mul`).
 
@@ -74,6 +78,12 @@ determinant. -/
 theorem det_restrictScalars_eq_normSq (f : E →ₗ[ℂ] E) :
     (f.restrictScalars ℝ).det = Complex.normSq f.det := by
   rw [det_restrictScalars, Algebra.norm_complex_apply]
+
+/-- The absolute value of the real determinant of a complex-linear endomorphism is the squared
+modulus of its complex determinant. -/
+theorem abs_det_restrictScalars_eq_normSq (f : E →ₗ[ℂ] E) :
+    |(f.restrictScalars ℝ).det| = Complex.normSq f.det := by
+  rw [det_restrictScalars_eq_normSq, abs_of_nonneg (Complex.normSq_nonneg _)]
 
 /-- The real determinant of a complex-linear endomorphism is nonnegative. -/
 theorem det_restrictScalars_nonneg (f : E →ₗ[ℂ] E) : 0 ≤ (f.restrictScalars ℝ).det := by
@@ -131,6 +141,18 @@ theorem linearIndependent_pair_iff_im_conj_mul_ne_zero {ω₁ ω₂ : ℂ} :
       Complex.orientation.volumeForm_robust orthonormalBasisOneI rfl, toBasis_orthonormalBasisOneI]
   rw [← hD, ← isUnit_iff_ne_zero, ← Module.Basis.is_basis_iff_det, and_iff_left_of_imp]
   exact fun h ↦ h.span_eq_top_of_card_eq_finrank (by simp)
+
+/-- Two complex numbers `ω₁`, `ω₂` are linearly independent over `ℝ` exactly when the complex
+matrix `(ω₁, conj ω₁; ω₂, conj ω₂)` is invertible: its determinant `ω₁ conj ω₂ - conj ω₁ ω₂` is
+`-2 i Im (conj ω₁ ω₂)`. -/
+theorem linearIndependent_pair_iff_mul_conj_sub_conj_mul_ne_zero {ω₁ ω₂ : ℂ} :
+    LinearIndependent ℝ ![ω₁, ω₂] ↔ ω₁ * conj ω₂ - conj ω₁ * ω₂ ≠ 0 := by
+  have h : ω₁ * conj ω₂ - conj ω₁ * ω₂ = -(2 * I * (conj ω₁ * ω₂).im) := by
+    rw [two_mul_I_mul_im_conj_mul]
+    ring
+  rw [linearIndependent_pair_iff_im_conj_mul_ne_zero, h, neg_ne_zero, mul_ne_zero_iff,
+    ofReal_ne_zero]
+  simp [I_ne_zero]
 
 /-- Swapping which factor is conjugated negates the imaginary part:
 `Im (u conj v) = -Im (conj u v)`. -/

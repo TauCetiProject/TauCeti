@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.SimplicialSet.Coslice
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence
 import TauCeti.AlgebraicTopology.SimplicialSet.Join.Associator
-import TauCeti.AlgebraicTopology.SimplicialSet.Join.Cylinder
+import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.Join
 
 /-!
 # Vertex slices are weakly contractible
@@ -57,14 +57,7 @@ instance isWeaklyContractible_const (x : C _⦋0⦌) :
       rw [Iso.comp_inv_eq, join.map_inl_id_associator_hom]
     rw [← Category.assoc, ha, ← join.map_comp_assoc, hd, Category.id_comp, join.map_id,
       Category.id_comp]
-  let v := join.inl Δ[0] S ≫ T
-  refine IsWeaklyContractible.of_homotopy (x := yonedaEquiv v)
-    (Homotopy.mk' (join.cylinderToCone S ≫ T) ?_ ?_)
-  · rw [join.ι₀_cylinderToCone_assoc]
-    have hv : v = const (yonedaEquiv v) := by
-      rw [← yonedaEquiv_symm_zero, Equiv.symm_apply_apply]
-    exact (congrArg (stdSimplex.isTerminalObj₀.from S ≫ ·) hv).trans (comp_const _ _)
-  · rw [join.ι₁_cylinderToCone_assoc, hT]
+  exact .of_stdSimplex_zero_join_extension T hT
 
 end coslice
 

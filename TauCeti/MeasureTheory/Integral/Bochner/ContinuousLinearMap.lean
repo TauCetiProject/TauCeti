@@ -7,6 +7,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.Alternating.Basic
+public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 public import Mathlib.MeasureTheory.Function.Holder
 public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
@@ -40,14 +41,18 @@ Applying a continuous linear map `L` to a function multiplies the integral of it
 at most `‖L‖²` (`ContinuousLinearMap.integral_norm_apply_sq_le`), as for the energy of a map
 composed with a linear change of coordinates.
 
-The Bochner integral of an integrable function taking values almost everywhere in a closed
-submodule `K` belongs to `K` (`MeasureTheory.integral_mem_of_isClosed`), proved by passing the
-quotient projection `K.mkQL` under the integral. In particular an integral `∫ a, c a • w (f a)` of
+The Bochner integral of a function taking values almost everywhere in a closed submodule `K`
+belongs to `K` (`MeasureTheory.integral_mem_of_isClosed`), proved by passing the quotient
+projection `K.mkQL` under the integral. In particular an integral `∫ a, c a • w (f a)` of
 multiples of the vectors `w i` lies in their closed span
 (`MeasureTheory.integral_smul_mem_topologicalClosure_span`). Consequently, the Bochner integral of
 any function with finite range taking values almost everywhere in an `R`-submodule `P` belongs to
 `P` (`MeasureTheory.integral_mem_of_finite_range`), for any `[SMul ℝ R]` with
 `[IsScalarTower ℝ R E]`, with no topology, integrability or completeness hypothesis.
+
+The compact operators into a complete space form a closed submodule, so a Bochner integral of
+operators that are compact almost everywhere is compact
+(`ContinuousLinearMap.isCompactOperator_integral`).
 
 For integrable real functions `f` and `g`, the integral of the complex function `f + g i` is
 `∫ f + (∫ g) i` (`TauCeti.integral_ofReal_add_ofReal_mul_I`). Mathlib's `integral_re_add_im`
@@ -200,13 +205,20 @@ end ContinuousAlternatingMap
 
 namespace MeasureTheory
 
-/-- The Bochner integral of an integrable function taking values almost everywhere in a closed
-submodule `K` lies in `K`. -/
+/-- The Bochner integral of a function taking values almost everywhere in a closed submodule `K`
+lies in `K`. If the function is not integrable or `E` is not complete, the integral is `0`. -/
 theorem integral_mem_of_isClosed {E 𝕜 : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedSpace 𝕜 E] [CompleteSpace E] {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    [NormedSpace 𝕜 E] {α : Type*} [MeasurableSpace α] {μ : Measure α}
     {K : Submodule 𝕜 E} (hK : _root_.IsClosed (K : Set E)) {f : α → E}
-    (hf : Integrable f μ) (hmem : ∀ᵐ a ∂μ, f a ∈ K) :
-    ∫ a, f a ∂μ ∈ K := by
+    (hmem : ∀ᵐ a ∂μ, f a ∈ K) : ∫ a, f a ∂μ ∈ K := by
+  by_cases hE : CompleteSpace E
+  swap
+  · rw [integral_of_not_completeSpace hE]
+    exact K.zero_mem
+  by_cases hf : Integrable f μ
+  swap
+  · rw [integral_undef hf]
+    exact K.zero_mem
   -- Bring `hK` into typeclass scope for `Submodule.Quotient.normedAddCommGroup` used by `K.mkQL`.
   have : _root_.IsClosed (K : Set E) := hK
   have hmk_eq_zero (x : E) : K.mkQL x = 0 ↔ x ∈ K := by
@@ -222,17 +234,10 @@ when `E` is not complete or the integrand is not integrable, the integral is `0`
 theorem integral_smul_mem_topologicalClosure_span {E 𝕜 α ι : Type*} [RCLike 𝕜]
     [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E]
     [MeasurableSpace α] {μ : Measure α} (c : α → 𝕜) (w : ι → E) (f : α → ι) :
-    ∫ a, c a • w (f a) ∂μ ∈ (Submodule.span 𝕜 (Set.range w)).topologicalClosure := by
-  by_cases hE : CompleteSpace E
-  swap
-  · rw [integral_of_not_completeSpace hE]
-    exact zero_mem _
-  by_cases hint : Integrable (fun a => c a • w (f a)) μ
-  · exact integral_mem_of_isClosed (Submodule.isClosed_topologicalClosure _) hint
-      (ae_of_all _ fun a => Submodule.le_topologicalClosure _
-        (Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_range_self _))))
-  · rw [integral_undef hint]
-    exact zero_mem _
+    ∫ a, c a • w (f a) ∂μ ∈ (Submodule.span 𝕜 (Set.range w)).topologicalClosure :=
+  integral_mem_of_isClosed (Submodule.isClosed_topologicalClosure _)
+    (ae_of_all _ fun _ => Submodule.le_topologicalClosure _
+      (Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_range_self _))))
 
 /-- The Bochner integral of a function with finite range taking values almost everywhere in an
 `R`-submodule `P` lies in `P`, for any measure `μ` and any `[SMul ℝ R]` with
@@ -242,19 +247,29 @@ theorem integral_mem_of_finite_range {X E R : Type*} [MeasurableSpace X] [Normed
     [NormedSpace ℝ E] {μ : Measure X} [Semiring R] [Module R E] [SMul ℝ R] [IsScalarTower ℝ R E]
     {f : X → E} (hfin : (Set.range f).Finite) {P : Submodule R E} (hP : ∀ᵐ x ∂μ, f x ∈ P) :
     ∫ x, f x ∂μ ∈ P := by
-  by_cases hE : CompleteSpace E
-  · by_cases hint : Integrable f μ
-    · set S := Submodule.span ℝ (Set.range f ∩ P)
-      have : FiniteDimensional ℝ S :=
-        FiniteDimensional.span_of_finite ℝ (hfin.subset Set.inter_subset_left)
-      have hS : ∫ x, f x ∂μ ∈ S := integral_mem_of_isClosed (𝕜 := ℝ)
-        S.isClosed_of_finiteDimensional hint
-        (hP.mono fun x hx ↦ Submodule.subset_span ⟨Set.mem_range_self x, hx⟩)
-      exact (Submodule.span_le (p := P.restrictScalars ℝ)).2 Set.inter_subset_right hS
-    · rw [integral_undef hint]; exact P.zero_mem
-  · rw [integral_of_not_completeSpace hE]; exact P.zero_mem
+  set S := Submodule.span ℝ (Set.range f ∩ P)
+  have : FiniteDimensional ℝ S :=
+    FiniteDimensional.span_of_finite ℝ (hfin.subset Set.inter_subset_left)
+  have hS : ∫ x, f x ∂μ ∈ S := integral_mem_of_isClosed (𝕜 := ℝ) S.isClosed_of_finiteDimensional
+    (hP.mono fun x hx ↦ Submodule.subset_span ⟨Set.mem_range_self x, hx⟩)
+  exact (Submodule.span_le (p := P.restrictScalars ℝ)).2 Set.inter_subset_right hS
 
 end MeasureTheory
+
+namespace ContinuousLinearMap
+
+variable {X 𝕜 E F : Type*} [MeasurableSpace X] {μ : Measure X} [RCLike 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  [NormedSpace ℝ F] [IsScalarTower ℝ 𝕜 F] [CompleteSpace F]
+
+/-- A Bochner integral of almost everywhere compact operators is a compact operator. No
+integrability is needed, since otherwise the integral is `0`. -/
+theorem isCompactOperator_integral {T : X → E →L[𝕜] F} (hT : ∀ᵐ x ∂μ, IsCompactOperator (T x)) :
+    IsCompactOperator (∫ x, T x ∂μ : E →L[𝕜] F) :=
+  integral_mem_of_isClosed (K := compactOperator (RingHom.id 𝕜) E F)
+    isClosed_setOfPred_isCompactOperator hT
+
+end ContinuousLinearMap
 
 namespace TauCeti
 
