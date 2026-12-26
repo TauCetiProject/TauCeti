@@ -29,6 +29,8 @@ coefficients and inverting basis elements represents complex conjugation, provid
   evaluation.
 * `Subring.integralMeasures_anti` and `Subring.mem_integralMeasures_of_eqOn` restrict the
   character set and replace the function by an equal one on that set.
+* `Subring.mem_integralMeasures_iff_exists_sum` characterizes integral measures by finite sums
+  of character evaluations along any surjection onto the monoid.
 * `Subring.star_mem_integralMeasures` and `Subring.norm_sq_mem_integralMeasures` give closure
   under conjugation and squared modulus, when `G` is a group, `R` is closed under complex
   conjugation and the characters in `S` are unitary.
@@ -85,6 +87,26 @@ theorem mem_integralMeasures_of_eqOn {R : Subring ℂ} {G : Type*} [Monoid G]
     (hF : F ∈ R.integralMeasures S) (h : Set.EqOn F F' S) : F' ∈ R.integralMeasures S := by
   obtain ⟨μ, hμ⟩ := mem_integralMeasures.1 hF
   exact mem_integralMeasures.2 ⟨μ, fun ϑ hϑ ↦ (h hϑ).symm.trans (hμ ϑ hϑ)⟩
+
+/-- Given a surjection `q : A → G`, a function is an integral measure on `S` if and only if one
+finite set of points of `A` and one choice of coefficients in `R` represent it throughout `S`. -/
+theorem mem_integralMeasures_iff_exists_sum {R : Subring ℂ} {G : Type*} [Monoid G]
+    {S : Set (G →* ℂˣ)} {F : (G →* ℂˣ) → ℂ} {A : Type*} {q : A → G}
+    (hq : Function.Surjective q) :
+    F ∈ R.integralMeasures S ↔
+      ∃ s : Finset A, ∃ c : A → R, ∀ ϑ ∈ S, F ϑ = ∑ a ∈ s, (c a : ℂ) * (ϑ (q a) : ℂ) := by
+  constructor
+  · intro hF
+    obtain ⟨μ, hμ⟩ := mem_integralMeasures.1 hF
+    refine ⟨μ.coeff.support.map (.ofSurjective q hq), fun a ↦ μ.coeff (q a), fun ϑ hϑ ↦ ?_⟩
+    rw [hμ ϑ hϑ, MonoidAlgebra.lift_apply, Finsupp.sum, Finset.sum_map]
+    simp only [Function.Embedding.ofSurjective, Function.Embedding.coeFn_mk,
+      Function.surjInv_eq, MonoidHom.comp_apply, Units.coeHom_apply, Subring.smul_def, smul_eq_mul]
+  · rintro ⟨s, c, hc⟩
+    refine mem_integralMeasures_of_eqOn
+      (sum_mem fun a (_ : a ∈ s) ↦ single_mem_integralMeasures S (q a) (c a)) ?_
+    intro ϑ hϑ
+    rw [Finset.sum_apply, hc ϑ hϑ]
 
 /-- Conjugation of an integral measure is an integral measure, when `G` is a group, the
 coefficient subring `R` is closed under complex conjugation and the characters in `S` are
