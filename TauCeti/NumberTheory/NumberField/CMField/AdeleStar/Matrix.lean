@@ -49,6 +49,8 @@ place, glued through `TauCeti.infiniteAdeleHomeomorphPi`.
   `one`, `mul`, `fromBlocks`, `submatrix`.
 * `TauCeti.exists_blockTriangular_infiniteAdeleRing_conjTranspose_mul_self_eq_one`: block
   triangular orthonormalization of a left invertible frame over `E_∞`.
+* `TauCeti.infiniteAdeleToComplex_trace_conjTranspose_mul_self`: at an infinite place, the trace
+  of `X* X` is the sum of the squared norms of the entries of `X`.
 
 ## Attribution
 
@@ -56,6 +58,13 @@ place, glued through `TauCeti.infiniteAdeleHomeomorphPi`.
 lemmas in its namespace in `src/Lib/Weil/MixedModel/IsotropicSplitting.lean` of grh-lean
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), where the
 infinite places are evaluated one at a time; the formalization here is independent of that code.
+
+`TauCeti.infiniteAdeleToComplex_trace_conjTranspose_mul_self` is adapted from the Fourier
+coefficient computation of `integral_gaussian_fourierCoeff_eq_mul_normDensity` in
+`src/Lib/SiegelWeil/OneVector/SiegelClassSum.lean` of
+[leanprover-community/riemann-hypothesis](https://github.com/leanprover-community/riemann-hypothesis)
+(commit `bc0e48a9c6`, Apache 2.0, descended from
+[lsernau/grh-lean](https://github.com/lsernau/grh-lean), Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -120,6 +129,24 @@ theorem conjTranspose_mul_self_eq_one_iff_forall_infinitePlace
 end Matrix
 
 namespace TauCeti
+
+section Trace
+
+variable {E : Type*} [Field E] [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E]
+
+/-- At an infinite place, the trace of `X* X` is the sum of the squared norms of the entries of
+`X`. -/
+theorem infiniteAdeleToComplex_trace_conjTranspose_mul_self {n' p : Type*} [Fintype n']
+    [Fintype p] (X : Matrix n' p (InfiniteAdeleRing E)) (v : InfinitePlace E) :
+    infiniteAdeleToComplex E v (Xᴴ * X).trace = ((∑ i, ∑ j, ‖X i j v‖ ^ 2 : ℝ) : ℂ) := by
+  simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply, conjTranspose_apply, map_sum, map_mul,
+    infiniteAdeleToComplex_star]
+  simp only [Complex.star_def, Complex.conj_mul', infiniteAdeleToComplex_apply,
+    InfinitePlace.Completion.norm_extensionEmbedding]
+  push_cast
+  rw [Finset.sum_comm]
+
+end Trace
 
 section Orthonormalization
 

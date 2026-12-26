@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import Mathlib.RepresentationTheory.Rep.Basic
+public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.Intertwining
 
 /-!
@@ -15,11 +16,13 @@ Dualizing an equivariant linear map gives an equivariant map in the reverse dire
 These maps supply contragredient functors on categories of representations. For a representation
 on a reflexive module, evaluation identifies the representation with its double dual, naturally
 in the representation; for example, this applies to representations on finite projective
-modules.
+modules. The contragredient may also be twisted by a character of the group (`Rep.twistedDual`); the
+Tate dual `V^∨(1)` is the twist by the cyclotomic character.
 -/
 
-/- The constructions below use Mathlib's `Representation.dual`, `LinearMap.dualMap`,
-and `Module.evalEquiv` for the contragredient action, transpose, and double-dual evaluation. -/
+/- The constructions below use Mathlib's `Representation.dual` and `LinearMap.dualMap` for the
+contragredient action and the transpose, and `Representation.dualDualEquiv`, built from Mathlib's
+`Module.evalEquiv`, for double-dual evaluation. -/
 
 public section
 
@@ -66,14 +69,13 @@ theorem dualMap_eqToHom {V W : Rep.{w} R G} (h : V = W) :
 /-- Evaluation identifies a representation on a reflexive module with its double dual. -/
 noncomputable def doubleDualIso (V : Rep.{max u w} R G) [Module.IsReflexive R V] :
     V ≅ V.dual.dual :=
-  Rep.mkIso (Representation.Equiv.mk (Module.evalEquiv R V) fun g ↦ by
-    ext x φ
-    simp [Representation.dual_apply, Module.Dual.transpose_apply])
+  Rep.mkIso V.ρ.dualDualEquiv
 
 @[simp]
 theorem doubleDualIso_hom_apply (V : Rep.{max u w} R G) [Module.IsReflexive R V]
     (x : V) (φ : Module.Dual R V) :
-    (doubleDualIso V).hom.hom x φ = φ x := by rfl
+    (doubleDualIso V).hom.hom x φ = φ x := by
+  simp [doubleDualIso]
 
 /-- Evaluation into the double dual is natural on reflexive representations. -/
 @[reassoc]
@@ -82,5 +84,37 @@ theorem doubleDualIso_naturality {V W : Rep.{max u w} R G}
     f ≫ (doubleDualIso W).hom = (doubleDualIso V).hom ≫ dualMap (dualMap f) := by
   ext
   simp [dualMap, doubleDualIso]
+
+/-- The contragredient representation twisted by a character `χ : G →* Rˣ`: the element `g` acts on
+a linear form `n` by `χ g • n ∘ g⁻¹`. -/
+abbrev twistedDual (χ : G →* Rˣ) (V : Rep.{w} R G) : Rep.{max u w} R G :=
+  Rep.of (V.ρ.dual.charTwist χ)
+
+/-- The transpose of an equivariant map, for the contragredient actions twisted by `χ`. -/
+def twistedDualMap (χ : G →* Rˣ) {V W : Rep.{w} R G} (f : V ⟶ W) :
+    twistedDual χ W ⟶ twistedDual χ V :=
+  Rep.ofHom (Representation.IntertwiningMap.charTwistLinearEquiv χ f.hom.dualMap)
+
+@[simp]
+theorem twistedDualMap_hom_apply (χ : G →* Rˣ) {V W : Rep.{w} R G} (f : V ⟶ W)
+    (φ : Module.Dual R W) (x : V) :
+    (twistedDualMap χ f).hom φ x = φ (f.hom x) := by
+  simp [twistedDualMap]
+
+@[simp]
+theorem twistedDualMap_id (χ : G →* Rˣ) (V : Rep.{w} R G) :
+    twistedDualMap χ (𝟙 V) = 𝟙 (twistedDual χ V) := by
+  ext φ x
+  -- A term, since `φ` has the type `twistedDual χ V`, which is `Module.Dual R V` only by unfolding;
+  -- this blocks `rw` and `simp` with `twistedDualMap_hom_apply`. The next proof is a term for the
+  -- same reason.
+  exact twistedDualMap_hom_apply χ (𝟙 V) φ x
+
+@[simp]
+theorem twistedDualMap_comp (χ : G →* Rˣ) {U V W : Rep.{w} R G} (f : U ⟶ V) (g : V ⟶ W) :
+    twistedDualMap χ (f ≫ g) = twistedDualMap χ g ≫ twistedDualMap χ f := by
+  ext φ x
+  exact (twistedDualMap_hom_apply χ (f ≫ g) φ x).trans <|
+    ((twistedDualMap_hom_apply χ f _ x).trans (twistedDualMap_hom_apply χ g φ _)).symm
 
 end Rep

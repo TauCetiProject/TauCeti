@@ -359,7 +359,7 @@ private theorem exists_section_of_ker_eq_span_singleton [FiniteDimensional ℝ E
   have hcrit0 : fderiv ℝ (fun w ↦ φ ((t, 0), w)) 0 = 0 := by
     rw [hslice, fderiv_comp_add_coe (by simpa using hft.differentiableAt two_ne_zero)]
     simp [hc]
-  obtain ⟨h, U, hU, htU, hht, hh, hgraph, hcrit, -⟩ :=
+  obtain ⟨h, U, hU, htU, hht, hh, hgraph, hcrit, -, -⟩ :=
     exists_vertical_critical_section_of_contDiffOn hW' hφ hcrit0
       (by rw [hslice]; exact isInvertible_fderiv_fderiv_comp_add_coe_ker hft hker hℓ)
       (by simp)

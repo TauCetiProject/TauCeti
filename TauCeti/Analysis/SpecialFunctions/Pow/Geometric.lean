@@ -15,7 +15,9 @@ exponent. A power of `c n / k` with exponent `n / k` splits into a geometric fac
 power of `n ^ n`. These estimates compare factorial and Gamma growth with geometric bounds.
 
 Conversely, discrete geometric decay `aⁿ` with `0 < a ≤ 1` gives continuous exponential decay:
-`aⁿ ≤ a⁻¹ e^(s log a)` for every real `s ≤ n + 1`.
+`aⁿ ≤ a⁻¹ e^(s log a)` for every real `s ≤ n + 1`. In particular, decay by a factor `a < 1` every
+`p` steps is geometric decay: `a ^ (n / p) ≤ a⁻¹ ρⁿ` for some `ρ < 1`, where `n / p` is the integer
+quotient.
 -/
 
 public section
@@ -51,5 +53,20 @@ theorem pow_le_inv_mul_exp_log_mul {a s : ℝ} (ha0 : 0 < a) (ha1 : a ≤ 1) {n 
     (hs : s ≤ n + 1) : a ^ n ≤ a⁻¹ * exp (log a * s) := by
   rw [← rpow_def_of_pos ha0, ← div_eq_inv_mul, le_div_iff₀ ha0, ← pow_succ, ← rpow_natCast]
   exact rpow_le_rpow_of_exponent_ge ha0 ha1 (by push_cast; exact hs)
+
+/-- Decay by a factor `a < 1` every `p` steps is geometric decay: there is a `ρ < 1` with
+`a ^ (n / p) ≤ a⁻¹ * ρ ^ n` for all `n`, where `n / p` is the integer quotient. -/
+theorem exists_pow_div_le_inv_mul_pow {a : ℝ} (ha0 : 0 < a) (ha1 : a < 1) {p : ℕ} (hp : p ≠ 0) :
+    ∃ ρ : ℝ, 0 < ρ ∧ ρ < 1 ∧ ∀ n : ℕ, a ^ (n / p) ≤ a⁻¹ * ρ ^ n := by
+  have hp' : (0 : ℝ) < p := by positivity
+  refine ⟨exp (log a / p), exp_pos _,
+    exp_lt_one_iff.2 (div_neg_of_neg_of_pos (log_neg ha0 ha1) hp'), fun n ↦ ?_⟩
+  have hn : (n : ℝ) / p ≤ (n / p : ℕ) + 1 := by
+    rw [div_le_iff₀' hp']
+    exact_mod_cast (Nat.lt_mul_div_succ n hp.bot_lt).le
+  convert pow_le_inv_mul_exp_log_mul ha0 ha1.le hn using 2
+  rw [← exp_natCast_mul]
+  congr 1
+  ring
 
 end Real

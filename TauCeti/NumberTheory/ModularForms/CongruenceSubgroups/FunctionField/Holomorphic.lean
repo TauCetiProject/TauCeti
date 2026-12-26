@@ -150,16 +150,6 @@ theorem compactifiedQuotientComap_jMeromorphicFunction_mem_holomorphicSubalgebra
     ModularGroup.holomorphicSubalgebra_range_ofQuotient_eq_adjoin]
   exact Algebra.self_mem_adjoin_singleton ℂ _
 
-omit [NeZero N] in
-/-- A function on `X(N)` is holomorphic on `Y(N)` exactly when it has no pole at the orbit of any
-point of the upper half-plane. -/
-theorem mem_holomorphicSubalgebra_range_ofQuotient_iff
-    {F : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient} :
-    F ∈ holomorphicSubalgebra (Set.range ofQuotient) ↔
-      ∀ τ : ℍ, F (ofQuotient (Quotient.mk _ τ)) ≠ ∞ := by
-  rw [mem_holomorphicSubalgebra, Set.forall_mem_range]
-  exact ⟨fun h τ ↦ h _, fun h p ↦ Quotient.inductionOn p h⟩
-
 /-- **The modular functions holomorphic on `Y(N)` are the integral closure of `ℂ[j]`.** A
 meromorphic function on `X(N)` is integral over the ring of polynomials in `j` exactly when it
 has no pole on `Y(N)`. -/
