@@ -11,9 +11,9 @@ public import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 /-!
 # Coordinates on `N ⊗ ∏ Mᵢ`
 
-For a finite family of modules, Mathlib's `TensorProduct.piRight` identifies `N ⊗[R] ∏ i, M i` with
-`∏ i, N ⊗[R] M i`. This file gives the version with the factors of the result exchanged, with values
-in `∏ i, M i ⊗[R] N`. For an algebra `B` in place of all the `M i`, it gives a vector of `N ⊗[R] Bᶥ`
+For a finite family of modules, Mathlib's `TensorProduct.piLeft` identifies `(∏ i, M i) ⊗[R] N` with
+`∏ i, M i ⊗[R] N`. This file gives the version with the factors of the source exchanged, defined on
+`N ⊗[R] ∏ i, M i`. For an algebra `B` in place of all the `M i`, it gives a vector of `N ⊗[R] Bᶥ`
 coordinates in the `B`-module `B ⊗[R] N`. When `N` is an algebra, these are the coordinates in which
 matrices over `B ⊗[R] N` act.
 
@@ -36,9 +36,9 @@ variable (R N : Type*) {ι : Type*} (M : ι → Type*) [CommSemiring R] [AddComm
   [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)] [Fintype ι] [DecidableEq ι]
 
 /-- The isomorphism of `N ⊗[R] ∏ i, M i` with `∏ i, M i ⊗[R] N` that sends `n ⊗ m` to the family
-`m i ⊗ n`: Mathlib's `TensorProduct.piRight`, with the tensor factors of the result exchanged. -/
+`m i ⊗ n`: Mathlib's `TensorProduct.piLeft`, with the tensor factors of the source exchanged. -/
 def piRightComm : N ⊗[R] (∀ i, M i) ≃ₗ[R] ∀ i, M i ⊗[R] N :=
-  piRight R R N M ≪≫ₗ .piCongrRight fun i ↦ TensorProduct.comm R N (M i)
+  TensorProduct.comm R N (∀ i, M i) ≪≫ₗ piLeft R N M
 
 variable {R N M}
 

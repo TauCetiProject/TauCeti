@@ -135,9 +135,7 @@ theorem mem_grassmannianOrbitPoint_iff (g : GL (Fin N) A) (x : A ⊗[R] (Fin N �
   have hg (y : A ⊗[R] (Fin N → R)) :
       e (Comodule.endOfPoint (Fin N → R) ((pointsMulEquiv N).symm g).ofConv y) =
         (↑g : Matrix (Fin N) (Fin N) A) *ᵥ e y := by
-    have h := LinearMap.congr_fun (piScalarRight_comp_endOfPoint R N ((pointsMulEquiv N).symm g)) y
-    rwa [← pointsMulEquiv_apply, MulEquiv.apply_symm_apply, LinearMap.comp_apply,
-      LinearMap.comp_apply, Matrix.GeneralLinearGroup.toLin_apply, Matrix.mulVecLin_apply] at h
+    rw [piScalarRight_endOfPoint, ← pointsMulEquiv_apply, MulEquiv.apply_symm_apply]
   rw [grassmannianOrbitPoint, Comodule.toSubmodule_grassmannianOrbitPoint, Submodule.mem_map]
   refine ⟨?_, fun hx ↦ ⟨e.symm ((↑g⁻¹ : Matrix (Fin N) (Fin N) A) *ᵥ e x), ?_, e.injective ?_⟩⟩
   · rintro ⟨y, hy, rfl⟩

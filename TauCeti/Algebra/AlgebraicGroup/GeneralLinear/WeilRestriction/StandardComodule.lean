@@ -63,16 +63,14 @@ theorem piRightComm_endOfPoint
         (TensorProduct.piRightComm R T (fun _ ↦ B) x) := by
   let := GeneralLinear.standardComodule B n
   obtain ⟨y, rfl⟩ := (TensorProduct.cancelBaseChangeLeft R B T (Fin n → B)).surjective x
-  have h := LinearMap.congr_fun (GeneralLinear.piScalarRight_comp_endOfPoint B n
-    (pointsMulEquiv R B (GeneralLinear.coordinateHopfAlgebra B n) T g)) y
+  have h := GeneralLinear.piScalarRight_endOfPoint B n
+    (pointsMulEquiv R B (GeneralLinear.coordinateHopfAlgebra B n) T g) y
   have hg : GeneralLinear.pointToGeneralLinear n
       (pointsMulEquiv R B (GeneralLinear.coordinateHopfAlgebra B n) T g) =
         generalLinearPoints R B n T g := by
     ext i j
     simp [GeneralLinear.pointToGeneralLinear_apply]
   rw [hg, pointsMulEquiv_apply, ofConv_toConv] at h
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    Matrix.GeneralLinearGroup.toLin_apply, Matrix.mulVecLin_apply] at h
   rw [← cancelBaseChangeLeft_endOfPoint, TensorProduct.piRightComm_cancelBaseChangeLeft (B ⊗[R] T),
     TensorProduct.piRightComm_cancelBaseChangeLeft (B ⊗[R] T), h]
 

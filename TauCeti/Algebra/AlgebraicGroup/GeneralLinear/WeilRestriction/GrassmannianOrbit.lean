@@ -33,10 +33,6 @@ closures are integral.
   morphisms are compatible with base change.
 * `TauCeti.Algebra.WeilRestriction.isIntegral_grassmannianOrbitClosure`: over a domain the orbit
   closures are integral.
-* `TauCeti.Algebra.WeilRestriction.schemeStableLocus_lsmul_le_ker_grassmannianOrbitClosureι`: the
-  orbit closure of a submodule stable under `b : B` consists of submodules stable under `b`.
-* `TauCeti.Algebra.WeilRestriction.isIso_grassmannianOrbitClosureToSpec_of_mem_iff`: the orbit
-  closure of `c Bⁿ` is the base.
 
 ## References
 
@@ -114,42 +110,6 @@ theorem isIntegral_grassmannianOrbitClosure [IsDomain R] (W : G(k, Fin n → B; 
   have : IsDomain (WeilRestriction R B (GeneralLinear.coordinateHopfAlgebra B n)) :=
     (isDomain_generalLinear_iff R B n).2 ‹_›
   infer_instance
-
-/-- If `W` is stable under multiplication by `b : B`, then the orbit closure of `W` is contained in
-the closed subscheme of submodules stable under `b`. -/
-theorem schemeStableLocus_lsmul_le_ker_grassmannianOrbitClosureι (W : G(k, Fin n → B; R)) (b : B)
-    (hW : ∀ m ∈ W.toSubmodule, b • m ∈ W.toSubmodule) :
-    schemeStableLocus k (Algebra.lsmul R R (Fin n → B) b) ≤
-      (Comodule.grassmannianOrbitClosureι
-        (WeilRestriction R B (GeneralLinear.coordinateHopfAlgebra B n)) W).ker := by
-  let _ := GeneralLinear.standardComodule B n
-  rw [Comodule.ker_grassmannianOrbitClosureι]
-  have h := Comodule.schemeStableLocus_le_ker_grassmannianOrbitMap W
-    (lsmulHom R (GeneralLinear.coordinateHopfAlgebra B n) (Fin n → B) b)
-  rw [lsmulHom_toLinearMap, Module.End.mem_invtSubmodule_iff_forall_mem_of_mem] at h
-  exact h hW
-
-/-- The orbit closure of a submodule of the form `c Bⁿ` with `c : B` is the base `Spec R`, since
-such a submodule is stable under all matrices over `B`. -/
-theorem isIso_grassmannianOrbitClosureToSpec_of_mem_iff (W : G(k, Fin n → B; R)) (c : B)
-    (hW : ∀ m, m ∈ W.toSubmodule ↔ ∃ m', c • m' = m) :
-    IsIso (Comodule.grassmannianOrbitClosureToSpec
-      (WeilRestriction R B (GeneralLinear.coordinateHopfAlgebra B n)) W) := by
-  let H := WeilRestriction R B (GeneralLinear.coordinateHopfAlgebra B n)
-  refine Comodule.isIso_grassmannianOrbitClosureToSpec W fun m hm ↦ ?_
-  obtain ⟨m, rfl⟩ := (hW m).1 hm
-  let _ := GeneralLinear.standardComodule B n
-  have h := LinearMap.congr_fun (Comodule.baseChange_comp_endOfPoint
-    (lsmulHom R (GeneralLinear.coordinateHopfAlgebra B n) (Fin n → B) c) (AlgHom.id R H)) (1 ⊗ₜ m)
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.baseChange_tmul,
-    lsmulHom_toLinearMap, Algebra.lsmul_coe] at h
-  refine Set.mem_of_eq_of_mem h.symm ?_
-  generalize Comodule.endOfPoint (Fin n → B) (AlgHom.id R H) (1 ⊗ₜ m) = z
-  induction z using TensorProduct.inductionOn with
-  | add x y hx hy => rw [map_add]; exact add_mem hx hy
-  | tmul a x =>
-    rw [LinearMap.baseChange_tmul, Algebra.lsmul_coe]
-    exact Submodule.tmul_mem_baseChange_of_mem a ((hW _).2 ⟨x, rfl⟩)
 
 end OrbitClosure
 

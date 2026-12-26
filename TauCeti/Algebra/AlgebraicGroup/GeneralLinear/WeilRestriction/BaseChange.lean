@@ -86,15 +86,19 @@ theorem generalLinearPoints_comp_generalLinearBaseChangeAlgEquiv {T : Type*} [Co
     ext x
     simp [generalLinearBaseChangeAlgEquiv, e, C]
   ext i j
+  -- `e` maps the generic matrix over `B` to the generic matrix over `B'`
+  have hX : e (algebraMap (GeneralLinear.coordinateHopfAlgebra B n) (B' ⊗[B] C)
+      (GeneralLinear.coordinateHopfAlgebraAlgEquiv B n
+        (GeneralLinear.coordinateRingMap B n (MvPolynomial.X (i, j))))) =
+        GeneralLinear.coordinateHopfAlgebraAlgEquiv B' n
+          (GeneralLinear.coordinateRingMap B' n (MvPolynomial.X (i, j))) := by
+    rw [Algebra.TensorProduct.right_algebraMap_apply]
+    exact GeneralLinear.coordinateHopfAlgebraBaseChangeBialgEquiv_one_tmul_X B B' n i j
   rw [Matrix.GeneralLinearGroup.map_apply, generalLinearPoints_apply, generalLinearPoints_apply,
     ofConv_toConv, ofConv_toConv, he, ← AlgHom.comp_assoc, homEquiv_comp_baseChangeAlgEquiv,
     homEquiv_comp_map]
   simp only [AlgHom.comp_apply, AlgHom.restrictScalars_apply, IsScalarTower.coe_toAlgHom',
-    AlgEquiv.toAlgHom_apply, RingHom.coe_coe]
-  -- The structure map of the `C`-algebra `B' ⊗[B] C` is `c ↦ 1 ⊗ c`, and `e` maps the generic
-  -- matrix over `B` to the generic matrix over `B'`.
-  exact congrArg _ <| congrArg _ <|
-    GeneralLinear.coordinateHopfAlgebraBaseChangeBialgEquiv_one_tmul_X B B' n i j
+    AlgEquiv.toAlgHom_apply, RingHom.coe_coe, hX]
 
 end Ring
 

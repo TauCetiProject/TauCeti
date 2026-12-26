@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.GrassmannianOrbit.Ba
 public import TauCeti.AlgebraicGeometry.Grassmannian.Projective
 public import TauCeti.AlgebraicGeometry.Grassmannian.StableLocus.Basic
 public import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.FlatBaseChange
-import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
+import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Image
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 
@@ -114,10 +114,10 @@ variable {R' H' M' : Type u} [CommRing R'] [Algebra R R'] [CommRing H'] [HopfAlg
 
 include h in
 /-- The orbit closure of `W'` maps into the orbit closure of `W`, on the level of ideal sheaves. -/
-private theorem ker_grassmannianOrbitClosureι_le_ker_comp :
-    (grassmannianOrbitClosureι H W).ker ≤
-      (grassmannianOrbitClosureι H' W' ≫ hf.grassmannianSchemeHom k).ker := by
-  rw [Scheme.Hom.ker_imageι_comp, h, ker_grassmannianOrbitClosureι]
+private theorem ker_grassmannianOrbitMap_le_map :
+    (grassmannianOrbitMap H W).ker ≤
+      (grassmannianOrbitMap H' W').ker.map (hf.grassmannianSchemeHom k) := by
+  rw [Scheme.IdealSheafData.map, Scheme.Hom.ker_imageι_comp, h]
   exact Scheme.Hom.le_ker_comp _ _
 
 /-- **Functoriality of orbit closures in the base.** Let `f : M → M'` exhibit `M'` as the base
@@ -126,16 +126,15 @@ over `R` acting on `M` that is compatible with the orbit morphisms of `W'` and `
 `G(k, M') ⟶ G(k, M)` restricts to a morphism from the orbit closure of `W'` to that of `W`. -/
 noncomputable def grassmannianOrbitClosureMap :
     grassmannianOrbitClosure H' W' ⟶ grassmannianOrbitClosure H W :=
-  IsClosedImmersion.lift (grassmannianOrbitClosureι H W)
-    (grassmannianOrbitClosureι H' W' ≫ hf.grassmannianSchemeHom k)
-    (ker_grassmannianOrbitClosureι_le_ker_comp hf h)
+  Scheme.IdealSheafData.subschemeMap _ _ (hf.grassmannianSchemeHom k)
+    (ker_grassmannianOrbitMap_le_map hf h)
 
 /-- `grassmannianOrbitClosureMap` is the restriction of the morphism of Grassmannian schemes. -/
 @[reassoc (attr := simp)]
 theorem grassmannianOrbitClosureMap_comp_ι :
     grassmannianOrbitClosureMap hf h ≫ grassmannianOrbitClosureι H W =
       grassmannianOrbitClosureι H' W' ≫ hf.grassmannianSchemeHom k :=
-  IsClosedImmersion.lift_fac _ _ _
+  Scheme.IdealSheafData.subschemeMap_subschemeι _ _ _ _
 
 /-- `grassmannianOrbitClosureMap` is compatible with the morphisms from the groups to the orbit
 closures. -/
@@ -170,23 +169,9 @@ theorem isPullback_grassmannianOrbitClosureMap [Module.Flat R R'] :
     Flat.SpecMap_iff.2 (RingHom.flat_algebraMap_iff.2 ‹_›)
   have : Flat (hf.grassmannianSchemeHom k) :=
     MorphismProperty.of_isPullback (hf.isPullback_grassmannianSchemeHom k).flip this
-  -- The two closed immersions into `G(k, M')` have the same ideal sheaf.
-  have hker : ((grassmannianOrbitMap H W).ker.comap (hf.grassmannianSchemeHom k)).subschemeι.ker =
-      (grassmannianOrbitClosureι H' W').ker := by
-    rw [ker_grassmannianOrbitClosureι, Scheme.IdealSheafData.ker_subschemeι]
-    exact ((grassmannianOrbitMap H W).ker_eq_comap_of_isPullback_of_flat
-      (isPullback_grassmannianOrbitMap hf h hp)).symm
-  have := IsClosedImmersion.isIso_lift _ _ hker
-  refine ((grassmannianOrbitMap H W).ker.isPullback_comap_subschemeι
-    (hf.grassmannianSchemeHom k)).flip.of_iso (asIso (IsClosedImmersion.lift _ _ hker.le)).symm
-    (Iso.refl _) (Iso.refl _) (Iso.refl _) ?_ ?_ (by simp) (by simp)
-  · simp only [Iso.refl_hom, Category.comp_id, Iso.symm_hom, asIso_inv, IsIso.eq_inv_comp]
-    rw [← cancel_mono (grassmannianOrbitClosureι H W), Category.assoc,
-      grassmannianOrbitClosureMap_comp_ι]
-    -- `grassmannianOrbitClosureι` is by definition the closed immersion of the kernel subscheme
-    refine (congrArg _ (Scheme.IdealSheafData.subschemeMap_subschemeι _ _ _ _)).trans ?_
-    rw [IsClosedImmersion.lift_fac_assoc]
-  · simp
+  simpa [grassmannianOrbitClosureMap] using Scheme.IdealSheafData.isPullback_subschemeMap_of_eq
+    ((grassmannianOrbitMap H W).ker_eq_comap_of_isPullback_of_flat
+      (isPullback_grassmannianOrbitMap hf h hp)) IsPullback.of_id_snd
 
 include hp in
 /-- **Density of orbit closures.** Suppose that `R → R'` is injective, the group over `R` is flat,

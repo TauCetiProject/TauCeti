@@ -45,11 +45,8 @@ theorem piScalarRight_semilinearEndOfPoint (σ : A →ₐ[R] A)
     TensorProduct.piScalarRight R A A (Fin n) (Comodule.semilinearEndOfPoint (Fin n → R) σ b x) =
       Matrix.mulVecSemilinear (σ : A →+* A) (pointToGeneralLinear n b)
         (TensorProduct.piScalarRight R A A (Fin n) x) := by
-  rw [Comodule.semilinearEndOfPoint_apply]
-  refine (LinearMap.congr_fun (piScalarRight_comp_endOfPoint R n b) _).trans ?_
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    TensorProduct.piScalarRight_rTensor A, Matrix.mulVecSemilinear_apply,
-    Matrix.GeneralLinearGroup.toLin_apply, Matrix.mulVecLin_apply,
-    AlgHom.coe_toLinearMap, RingHom.coe_coe]
+  rw [Comodule.semilinearEndOfPoint_apply, piScalarRight_endOfPoint,
+    TensorProduct.piScalarRight_rTensor A, Matrix.mulVecSemilinear_apply]
+  simp only [AlgHom.coe_toLinearMap, RingHom.coe_coe]
 
 end TauCeti.GeneralLinear

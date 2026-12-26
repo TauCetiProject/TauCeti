@@ -69,10 +69,7 @@ private theorem coe_generalLinearPoints_unitPoints {T : Type*} [CommRing T] [Alg
     (f : WeilRestriction A B (GeneralLinear.coordinateHopfAlgebra B n) →ₐ[A] T) :
     (generalLinearPoints A B n T (toConv f) : Matrix (Fin n) (Fin n) (B ⊗[A] T)) =
       matrixCoeffTensorAlgEquiv A (Fin n) B T (UnitGroup.pointsEquiv b T (unitPoints b T f)) := by
-  rw [unitPoints, Equiv.trans_apply, Equiv.trans_apply, Equiv.trans_apply, Equiv.apply_symm_apply,
-    MulEquiv.toEquiv_eq_coe, MulEquiv.toEquiv_eq_coe, EquivLike.coe_coe, EquivLike.coe_coe,
-    Units.mapEquiv_symm, Units.coe_mapEquiv]
-  exact ((matrixCoeffTensorAlgEquiv A (Fin n) B T).apply_symm_apply _).symm
+  simp [unitPoints]
 
 private theorem unitPoints_comp {T T' : Type*} [CommRing T] [Algebra A T] [CommRing T']
     [Algebra A T'] (g : T →ₐ[A] T')
@@ -121,18 +118,20 @@ end Equiv
 
 variable [Module.Finite A B]
 
-/-- For `B` free over a domain `A`, the coordinate ring of `Res_{B/A} GLₙ` is a localization of a
-polynomial ring over `A`. -/
+/-- For `B` finite free over a domain `A`, the coordinate ring of `Res_{B/A} GLₙ` is a domain. -/
 private theorem isDomain_generalLinear_of_free [Module.Free A B] [IsDomain A] :
     IsDomain (WeilRestriction A B (GeneralLinear.coordinateHopfAlgebra B n)) :=
+  -- it is a localization of a polynomial ring over `A`
   (generalLinearUnitEquiv
     (Module.Free.chooseBasis A (Matrix (Fin n) (Fin n) B))).toMulEquiv.isDomain_iff.2
       ((UnitGroup.isDomain_iff _).2 ‹_›)
 
-/-- The coordinate ring `H` of `Res_{B/A} GLₙ` is flat, so it embeds into its scalar extension to
-the fraction field `K` of `A`, which is the coordinate ring of `Res_{(K ⊗ B)/K} GLₙ`. -/
+/-- For `B` finite projective over a domain `A`, the coordinate ring of `Res_{B/A} GLₙ` is a
+domain. -/
 private theorem isDomain_generalLinear_of_isDomain [Module.Projective A B] [IsDomain A] :
     IsDomain (WeilRestriction A B (GeneralLinear.coordinateHopfAlgebra B n)) := by
+  -- The coordinate ring is flat, so it embeds into its scalar extension to the fraction field `K`
+  -- of `A`, which is the coordinate ring of `Res_{(K ⊗ B)/K} GLₙ`.
   let K := FractionRing A
   let := Algebra.TensorProduct.rightAlgebra (R := A) (A := K) (B := B)
   have : IsDomain (K ⊗[A] WeilRestriction A B (GeneralLinear.coordinateHopfAlgebra B n)) :=
