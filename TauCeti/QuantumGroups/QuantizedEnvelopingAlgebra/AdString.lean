@@ -99,23 +99,32 @@ theorem adStringF_def (i j : ι) (r : ℕ) :
 
 variable {D q}
 
+/-- If `w` has degree `c`, then the term of length `r` of its string under `Eᵢ` has degree
+`c + r αᵢ`. -/
+theorem qCommString_e_mem_gradedPiece {c : ι →₀ ℤ} {w : QuantizedEnvelopingAlgebra D q}
+    (hw : w ∈ gradedPiece D q c) (p : K) (a : ℤ) (i : ι) (r : ℕ) :
+    qCommString p a (e D q i) w r ∈ gradedPiece D q (c + r • Finsupp.single i 1) :=
+  qCommString_mem_graded (e_mem_gradedPiece i) hw p a r
+
+/-- If `w` has degree `c`, then the term of length `r` of its string under `Fᵢ` has degree
+`c - r αᵢ`. -/
+theorem qCommString_f_mem_gradedPiece {c : ι →₀ ℤ} {w : QuantizedEnvelopingAlgebra D q}
+    (hw : w ∈ gradedPiece D q c) (p : K) (a : ℤ) (i : ι) (r : ℕ) :
+    qCommString p a (f D q i) w r ∈ gradedPiece D q (c - r • Finsupp.single i 1) := by
+  rw [sub_eq_add_neg, ← smul_neg]
+  exact qCommString_mem_graded (f_mem_gradedPiece i) hw p a r
+
 theorem adStringE_mem_gradedPiece (i j : ι) (r : ℕ) :
     adStringE D q i j r ∈
       gradedPiece D q ((Finsupp.single j 1 : ι →₀ ℤ) + r • Finsupp.single i 1) := by
-  rw [adStringE_def, qCommString_def]
-  refine Submodule.sum_mem _ fun t ht => Submodule.smul_mem _ _ ?_
-  have ht : t ≤ r := Nat.lt_succ_iff.mp (mem_range.mp ht)
-  have h := SetLike.mul_mem_graded (SetLike.mul_mem_graded
-    (quantumDividedPower_e_mem_gradedPiece (D := D) (q := q) i (r - t)) (e_mem_gradedPiece j))
-    (quantumDividedPower_e_mem_gradedPiece (D := D) (q := q) i t)
-  convert h using 2
-  rw [add_comm (_ • _), add_assoc, ← add_smul, Nat.sub_add_cancel ht]
+  rw [adStringE_def]
+  exact qCommString_e_mem_gradedPiece (e_mem_gradedPiece j) _ _ i r
 
 theorem adStringF_mem_gradedPiece (i j : ι) (r : ℕ) :
     adStringF D q i j r ∈
       gradedPiece D q (-((Finsupp.single j 1 : ι →₀ ℤ) + r • Finsupp.single i 1)) := by
-  rw [← chevalleyInvolution_adStringE]
-  exact chevalleyInvolution_mem_gradedPiece (adStringE_mem_gradedPiece i j r)
+  rw [adStringF_def, neg_add']
+  exact qCommString_f_mem_gradedPiece (f_mem_gradedPiece j) _ _ i r
 
 theorem k_mul_adStringE (y : Y) (i j : ι) (r : ℕ) :
     k D q y * adStringE D q i j r =
@@ -691,24 +700,18 @@ theorem adStringE_mul_adStringF_sub {i j : ι} (hij : i ≠ j) {n : ℕ}
 
 /-! ### The quantum Serre combination of `Fᵢ Kᵢ` with the top raising string -/
 
-/-- Lowering `x_(k+1)` by the twisted commutator with `Fᵢ Kᵢ`, when `n = -aᵢⱼ`. -/
-theorem adStringE_succ_mul_fK_sub {i j : ι} (hij : i ≠ j) {n k : ℕ}
+/-- Lowering `x_(k+1)` by the twisted commutator with `Fᵢ Kᵢ`, when `n = -aᵢⱼ` and
+`[k + 1]ᵢ! ≠ 0`. -/
+theorem adStringE_succ_mul_fK_sub {i j : ι} {n k : ℕ}
     (hn : (n : ℤ) = -D.cartan i j) (hk : quantumFactorial (q ^ D.symmetrizer i) (k + 1) ≠ 0) :
     adStringE D q i j (k + 1) * (f D q i * simpleK D q i) -
         (q ^ D.symmetrizer i) ^ (D.cartan i j + 2 * ((n : ℤ) - k - 1)) •
           ((f D q i * simpleK D q i) * adStringE D q i j (k + 1)) =
       -quantumInteger (q ^ D.symmetrizer i) ((n : ℤ) - k) • adStringE D q i j k := by
-  have hq : q ^ D.symmetrizer i ≠ 0 := ne_zero_of_quantumFactorial_ne_zero (Nat.succ_ne_zero _) hk
-  have hlow := congrArg (· * simpleK D q i) (adStringE_succ_mul_f_sub hij k hk)
-  have hexp : (q ^ D.symmetrizer i) ^ (D.cartan i j + 2 * ((n : ℤ) - k - 1)) *
-      (q ^ D.symmetrizer i) ^ (D.cartan i j + 2 * ((k + 1 : ℕ) : ℤ)) = 1 := by
-    rw [← zpow_add₀ hq, ← zpow_zero (q ^ D.symmetrizer i)]; congr 1; push_cast; omega
-  simp only [sub_mul, smul_mul_assoc, mul_assoc, simpleKInv_mul_simpleK, mul_one] at hlow
-  rw [mul_assoc (f D q i), simpleK_mul_adStringE, mul_smul_comm, hn]
-  rw [hn] at hexp
-  simp only [← mul_assoc] at hlow ⊢
-  linear_combination (norm := module) hlow +
-    (-hexp) • (f D q i * adStringE D q i j (k + 1) * simpleK D q i)
+  have hij : i ≠ j := D.ne_of_cartan_ne_two (by omega)
+  have h := qCommString_succ_mul_fK_sub (commute_e_f D q hij.symm).eq (simpleK_mul_e D q i j) k hk
+  rwa [← adStringE_def, ← adStringE_def, ← hn,
+    show -(D.cartan i j + 2 * ((k : ℤ) + 1)) = D.cartan i j + 2 * ((n : ℤ) - k - 1) by omega] at h
 
 /-- The quantum Serre combination of `Fᵢ Kᵢ` (in the role of `Eᵢ`) with the top raising string
 `xₙ`, `n = -aᵢⱼ` (in the role of `Eⱼ`), vanishes. -/
@@ -741,7 +744,7 @@ theorem sum_fK_adStringE_eq_zero {i j : ι} (hij : i ≠ j) {n : ℕ} (hn : (n :
       refine smul_right_injective _ (hne r (by omega)) ?_
       simp only
       obtain ⟨k, hk⟩ : ∃ k, n - r = k + 1 := ⟨n - r - 1, by omega⟩
-      have hlow := adStringE_succ_mul_fK_sub hij hn
+      have hlow := adStringE_succ_mul_fK_sub hn
         (quantumFactorial_ne_zero_of_le (by omega : k + 1 ≤ n + 1) hfac)
       rw [show D.cartan i j + 2 * ((n : ℤ) - k - 1) = D.cartan i j + 2 * (r : ℤ) by omega,
         show (n : ℤ) - k = r + 1 by omega] at hlow
