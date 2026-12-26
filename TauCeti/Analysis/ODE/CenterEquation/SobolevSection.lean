@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.ODE.CenterEquation.WeightedSpace
 
 import TauCeti.Analysis.Sobolev.Morrey.Line
+import TauCeti.MeasureTheory.Function.Lp.ContinuousRepresentative
 import TauCeti.MeasureTheory.Function.Lp.Integral.IntervalIntegral
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
 
@@ -202,15 +203,12 @@ theorem coeFn_apply_eq_of_forall_toWeightedSobolev
     (T : w.weightedSobolev q →L[ℝ] Lp E q (volume : Measure ℝ)) {S : ℝ → E →L[ℝ] E}
     (hT : ∀ ξ : 𝓓ℝ, T (w.toWeightedSobolev q ξ) =ᵐ[volume] fun s ↦ S s (ξ s))
     (x : w.weightedSobolev q) : T x =ᵐ[volume] fun s ↦ S s (w.evalCLM q s x) := by
-  obtain ⟨ξ, hξ⟩ := w.exists_seq_tendsto_toWeightedSobolev q x
-  obtain ⟨n, hn, hae⟩ :=
-    (tendstoInMeasure_of_tendsto_Lp ((T.continuous.tendsto x).comp hξ)).exists_seq_tendsto_ae
-  filter_upwards [hae, ae_all_iff.2 fun k ↦ hT (ξ k)] with s hs hs'
-  refine tendsto_nhds_unique hs ?_
-  have h := ((S s).continuous.comp (w.evalCLM q s).continuous).tendsto x |>.comp
-    (hξ.comp hn.tendsto_atTop)
-  refine h.congr fun k ↦ ?_
-  simp only [Function.comp_apply, evalCLM_toWeightedSobolev, hs']
+  -- Both sides are continuous in `x`, and they agree on the dense test functions.
+  refine ae_comp_eq_of_denseRange (T := fun y s ↦ S s (w.evalCLM q s y))
+    (w.denseRange_toWeightedSobolev q) T.continuous
+    (fun s ↦ (S s).continuous.comp (w.evalCLM q s).continuous) continuous_id (fun ξ ↦ ?_) x
+  filter_upwards [hT ξ] with s hs
+  rw [id_eq, hs, evalCLM_toWeightedSobolev]
 
 /-- **The first component of an element of `W_u`** is the class of its weighted section
 `σ^{1/2} x`. -/
