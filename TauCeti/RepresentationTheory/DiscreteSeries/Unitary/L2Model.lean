@@ -85,12 +85,8 @@ variable (μ : Measure (Matrix.unitaryGroupOf J)) [μ.IsMulRightInvariant]
 for the inner product, for a right-invariant measure that is finite on compact sets (so that
 right translation is strongly continuous). -/
 theorem isUnitaryRep_rightRegular [IsFiniteMeasureOnCompacts μ] :
-    IsUnitaryRep 0 (μ.rightRegular ℂ ℂ 2).toMonoidHom (innerSL ℂ) where
-  continuous f := continuous_rightRegular_apply μ 2 (by simp) f
-  invariant g x y := (isUnitary_rightRegular μ).inner_map_map g x y
-  conj_symm := by simp
-  pos := by simp [sq]
-  growth := ⟨1, by simp [ContinuousLinearMap.opNorm_le_iff, ContRepresentation.toMonoidHom_apply]⟩
+    IsUnitaryRep 0 (μ.rightRegular ℂ ℂ 2).toMonoidHom (innerSL ℂ) :=
+  isUnitaryRep_of_isUnitary (isUnitary_rightRegular μ) (continuous_rightRegular_apply μ 2 (by simp))
 
 end RightRegular
 

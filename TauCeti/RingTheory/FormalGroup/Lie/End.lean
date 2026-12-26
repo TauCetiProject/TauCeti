@@ -94,4 +94,13 @@ theorem toPowerSeries_neg_one : (-1 : F.End).toPowerSeries = F.addInvX := by
 
 end End
 
+/-- Every homomorphism of formal Lie groups commutes with multiplication by `n`. -/
+theorem Hom.comp_natCast {F G : FormalLieGroup R} (f : Hom F G) (n : ℕ) :
+    f.comp (n : F.End) = (n : G.End).comp f := by
+  induction n with
+  | zero => rw [Nat.cast_zero, Nat.cast_zero, Hom.comp_zero, Hom.zero_comp]
+  | succ n ih =>
+    rw [Nat.cast_succ, Nat.cast_succ, Hom.comp_add, Hom.add_comp, ih, End.one_def, End.one_def,
+      Hom.comp_id, Hom.id_comp]
+
 end TauCeti.FormalLieGroup

@@ -90,7 +90,7 @@ theorem faithfullyFlat_pi_toCompletionLoc (P : PairOfDefinition A) (Aplus : Subr
   refine RingHom.FaithfullyFlat.pi_of_exists_map_ne_top
     (fun i ↦ flat_toCompletionLoc P (T i) (s i) (S i) (hden i)) fun m hm ↦ ?_
   -- `m` is the support of a point of `Spa(A, A⁺)`, which lies in some `R(Tᵢ/sᵢ)`
-  obtain ⟨v, hv, rfl⟩ := exists_mem_spa_supp_eq_of_isMaximal Aplus hplus m
+  obtain ⟨v, hv, rfl⟩ := exists_mem_spa_supp_eq_of_isMaximal Aplus hplus.le_powerBoundedSubring m
   obtain ⟨i, hi⟩ := Set.mem_iUnion.mp (hcov hv)
   exact ⟨i, map_supp_toCompletionLoc_ne_top P Aplus hP (T i) (s i) (S i) (hden i) hi⟩
 

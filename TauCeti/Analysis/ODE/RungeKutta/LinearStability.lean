@@ -14,7 +14,7 @@ import Mathlib.Analysis.Normed.Field.Lemmas
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Topology.Algebra.Polynomial
 import Mathlib.Topology.Bornology.BoundedOperation
-import TauCeti.Analysis.Complex.HalfPlaneUnbounded
+import TauCeti.Analysis.Complex.HalfPlane.Unbounded
 import TauCeti.Analysis.Complex.SlitPlane
 
 /-!
