@@ -87,23 +87,12 @@ variable [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] [Module R M] [Modu
 /-- A nonzero orbit sum pairs positively with the coroot of each root in its orbit. -/
 theorem zero_lt_coroot'_orbitSum_self (h : P.orbitSum σ i ≠ 0) :
     0 < P.coroot' i (P.orbitSum σ i) := by
-  classical
-  let _ : Fintype ι := Fintype.ofFinite ι
-  set x := P.orbitSum σ i
-  have hx : x ∈ LinearMap.fixedSubmodule σ.weightMap := P.orbitSum_mem_fixedSubmodule σ i
-  have hform (k : ι) := P.rootForm_root_self_mul_coroot' k x
-  have hexp := congrArg (fun y ↦ P.RootForm y x) (P.orbitSum_def σ i)
-  simp only [map_sum, LinearMap.sum_apply] at hexp
-  have hsum : 2 * P.RootForm x x =
-      (∑ k ∈ P.orbitIndices σ i, P.RootForm (P.root k) (P.root k)) * P.coroot' i x := by
-    rw [hexp, Finset.mul_sum, Finset.sum_mul]
-    exact Finset.sum_congr rfl fun k hk ↦ by rw [← hform k, coroot'_eq_of_mem_orbitIndices hk hx]
-  have hpos : 0 < P.RootForm x x :=
-    P.rootForm_pos_of_ne_zero (P.orbitSum_mem fun j ↦ Submodule.subset_span ⟨j, rfl⟩) h
-  have hlen : 0 < ∑ k ∈ P.orbitIndices σ i, P.RootForm (P.root k) (P.root k) :=
-    Finset.sum_pos (fun k _ ↦ P.rootForm_pos_of_ne_zero (Submodule.subset_span ⟨k, rfl⟩)
-      (P.ne_zero k)) (orbitIndices_nonempty P σ i)
-  exact pos_of_mul_pos_right (hsum ▸ mul_pos two_pos hpos) hlen.le
+  by_contra! hle
+  have hx : P.orbitSum σ i = ∑ k ∈ P.orbitIndices σ i, (1 : R) • P.root k := by
+    simp only [one_smul, P.orbitSum_def]
+  rw [hx] at h
+  refine h (P.sum_smul_root_eq_zero_of_forall_mul_coroot'_nonpos fun k hk ↦ ?_)
+  rwa [← hx, one_mul, coroot'_eq_of_mem_orbitIndices hk (P.orbitSum_mem_fixedSubmodule σ i)]
 
 end Positivity
 

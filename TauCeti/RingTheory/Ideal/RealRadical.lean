@@ -63,6 +63,8 @@ no element of the form `a ^ (2 * m) + s` is a real prime ideal. No noetherian hy
 
 The definitions and parts of the API are adapted from B. Braams, `lean-POLY`,
 <https://github.com/bjbraams/lean-POLY>, `POLY/Positivity/Positivstellensatz.lean`.
+The prime ideal construction generalizes the argument for powers of one element in
+`POLY/Positivity/PrimeCone.lean` to an arbitrary submonoid.
 -/
 
 public section
@@ -232,10 +234,8 @@ theorem exists_isPrime_of_sq_add_notMem (I : Ideal A) (hT : ∀ x : A, IsSquare 
 private theorem exists_isPrime_isReal_notMem {a : A}
     (ha : ¬ ∃ m : ℕ, ∃ s : A, IsSumSq s ∧ a ^ (2 * m) + s ∈ I) :
     ∃ P : Ideal A, I ≤ P ∧ P.IsPrime ∧ P.IsReal ∧ a ∉ P := by
-  have hT : ∀ x : A, IsSquare x → x ∈ Subsemiring.sumSq A := by
-    rw [← Subsemiring.closure_isSquare]
-    exact fun _ hx ↦ Subsemiring.subset_closure hx
-  obtain ⟨P, hP, hIP, hd, hr⟩ := I.exists_isPrime_of_sq_add_notMem hT (Submonoid.powers a) (by
+  obtain ⟨P, hP, hIP, hd, hr⟩ := I.exists_isPrime_of_sq_add_notMem
+      (fun _ hx ↦ Subsemiring.mem_sumSq.2 hx.isSumSq) (Submonoid.powers a) (by
     rintro _ ⟨m, rfl⟩ s hs h
     exact ha ⟨m, s, Subsemiring.mem_sumSq.mp hs, by rwa [pow_mul']⟩)
   exact ⟨P, hIP, hP, isReal_iff_forall_isSumSq.2 fun b s hs h ↦

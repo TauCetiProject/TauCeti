@@ -10,13 +10,14 @@ public import TauCeti.RingTheory.Etale.JacobianOpen
 import TauCeti.FieldTheory.IntermediateField.Quadratic
 
 /-!
-# Checks for the Jacobian criterion for integrality
+# Checks for the Jacobian criterion
 
 A common zero of a square system of polynomials over a field at which the Jacobian determinant is
-a unit has integral coordinates (`TauCeti.isIntegral_of_isUnit_aeval_jacobian`). For the single
-polynomial `P = X² - 2` at `√2` the Jacobian is `P'(√2) = 2√2`, a unit of `ℝ`, so `√2` is
-integral over `ℚ` and `ℚ(√2)` is a finite extension of `ℚ`. Its degree is two, since `2` is not a
-square in `ℚ`.
+a unit has separable, hence integral, coordinates (`TauCeti.isSeparable_of_isUnit_aeval_jacobian`,
+`TauCeti.isIntegral_of_isUnit_aeval_jacobian`). For the single polynomial `P = X² - 2` at `√2` the
+Jacobian is `P'(√2) = 2√2`, a nonzero real number, so `√2` is separable and integral over `ℚ`
+(`TauCeti.isSeparable_of_aeval_eq_zero_of_det_ne_zero`), and `ℚ(√2)` is a finite extension of `ℚ`.
+Its degree is two, since `2` is not a square in `ℚ`.
 -/
 
 public section
@@ -30,6 +31,13 @@ theorem aeval_sqrt_two_jacobian :
     aeval (fun _ : Fin 1 ↦ √2)
       (jacobian fun _ : Fin 1 ↦ (X 0 ^ 2 - C 2 : MvPolynomial (Fin 1) ℚ)) = 2 * √2 := by
   simp [jacobian_eq_det, Derivation.leibniz_pow]
+
+/-- *test_sqrt_two_separable*: `√2` is separable over `ℚ`, since the determinant of the
+one-by-one matrix of partial derivatives of `X² - 2` at `√2` is `2√2 ≠ 0`. -/
+example : IsSeparable ℚ √2 :=
+  isSeparable_of_aeval_eq_zero_of_det_ne_zero
+    (f := fun _ : Fin 1 ↦ (X 0 ^ 2 - C 2 : MvPolynomial (Fin 1) ℚ)) (a := fun _ ↦ √2)
+    (fun _ ↦ by simp) (by rw [← aeval_jacobian, aeval_sqrt_two_jacobian]; positivity) 0
 
 /-- *test_sqrt_two_finite*: the field `ℚ(√2)` is finite-dimensional over `ℚ`. -/
 example : FiniteDimensional ℚ (IntermediateField.adjoin ℚ {√2}) :=

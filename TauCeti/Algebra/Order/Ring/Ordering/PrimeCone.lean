@@ -46,6 +46,9 @@ This gives a homomorphism to a real closed field with that prime as kernel.
   Lemma 4.3.5 and Theorem 4.3.7, (ii) ⇒ (iii), pp. 89–90.
 * M. Schweighofer, *Real Algebraic Geometry, Positivity and Convexity*, lecture notes,
   arXiv:2205.04211v1, Lemma 3.1.12 and Propositions 3.1.13 and 3.1.16, pp. 62–63.
+
+The residue-field construction is adapted from B. Braams, `lean-POLY`,
+<https://github.com/bjbraams/lean-POLY>, `POLY/Positivity/PrimeCone.lean`.
 -/
 
 public section
@@ -71,118 +74,6 @@ private def TauCeti.coneOfFractions {A K : Type*} [CommSemiring A] [CommSemiring
     refine ⟨c * c', P.mul_mem hc hc', d * d', M.mul_mem hd hd', ?_⟩
     simp only [map_mul, hx, hy]
     ring
-
-namespace Subsemiring
-
-namespace IsOrdering
-
-variable {A : Type*} [CommRing A] {P : Subsemiring A}
-
-section FractionCone
-
-variable (hP : P.IsOrdering) {K : Type*} [Field K] (π : A →+* K)
-
-/-- The cone of the `x : K` with `π d ^ 2 * x ∈ π P` for some `d` outside the support of `P`. When
-`K` consists of the fractions `π a / π b`, this is the set of fractions with `a * b ∈ P`. -/
-private def fractionCone : Subsemiring K := by
-  have := hP.isPrime_supportIdeal
-  exact TauCeti.coneOfFractions hP.isPreordering.pow_two_mem
-    (P.supportIdeal hP.isSpanning).primeCompl π
-
-private theorem mem_fractionCone {x : K} :
-    x ∈ fractionCone hP π ↔ ∃ c ∈ P, ∃ d ∉ P.support, π c = π d ^ 2 * x :=
-  Iff.rfl
-
-variable {hP π}
-
-/-- A fraction `π a / π b` with `b` outside the support lies in the cone when `a * b ∈ P`. -/
-private theorem div_mem_fractionCone (hπ : ∀ a, π a = 0 ↔ a ∈ P.support) {a b : A}
-    (hb : b ∉ P.support) (hab : a * b ∈ P) : π a / π b ∈ fractionCone hP π := by
-  refine (mem_fractionCone hP π).mpr ⟨a * b, hab, b, hb, ?_⟩
-  have : π b ≠ 0 := fun h ↦ hb ((hπ b).mp h)
-  rw [map_mul]
-  field_simp
-
-/-- If the kernel of `π` is the support of `P` and `K` consists of the fractions `π a / π b`, the
-cone is an ordering of `K`. -/
-private theorem isOrdering_fractionCone (hπ : ∀ a, π a = 0 ↔ a ∈ P.support)
-    (hdiv : ∀ x : K, ∃ a b, b ∉ P.support ∧ x = π a / π b) : (fractionCone hP π).IsOrdering := by
-  have hspan : (fractionCone hP π).IsSpanning := isSpanning_def.mpr fun x ↦ by
-    obtain ⟨a, b, hb, rfl⟩ := hdiv x
-    refine (isSpanning_def.mp hP.isSpanning (a * b)).imp (div_mem_fractionCone hπ hb) fun hab ↦ ?_
-    rw [← neg_div, ← map_neg]
-    exact div_mem_fractionCone hπ hb (by rwa [neg_mul])
-  refine (IsPreordering.of_isSpanning hspan fun h ↦ ?_).isOrdering_of_isSpanning hspan
-  obtain ⟨c, hc, d, hd, h⟩ :=
-    (mem_fractionCone hP π).mp (h ▸ mem_top (-1 : K))
-  refine hP.sq_add_notMem_supportIdeal c hc d (mt (mem_supportIdeal _).mp hd)
-    ((mem_supportIdeal _).mpr ((hπ _).mp ?_))
-  rw [map_add, map_pow, h]
-  ring
-
-/-- If the kernel of `π` is the support of `P`, the cone pulls back to `P`. -/
-private theorem comap_fractionCone (hπ : ∀ a, π a = 0 ↔ a ∈ P.support) :
-    (fractionCone hP π).comap π = P := by
-  refine le_antisymm (fun a ha ↦ ?_) fun a ha ↦ mem_comap.mpr
-    ((mem_fractionCone hP π).mpr ⟨a, ha, 1, hP.isPreordering.one_notMem_support, by simp⟩)
-  obtain ⟨c, hc, d, hd, h⟩ := (mem_fractionCone hP π).mp (mem_comap.mp ha)
-  -- `π (c - d ^ 2 * a) = 0`, so `d ^ 2 * a = c + -(c - d ^ 2 * a) ∈ P`.
-  have hcd : c - d ^ 2 * a ∈ P.support :=
-    (hπ _).mp (by rw [map_sub, map_mul, map_pow, h, sub_self])
-  have hda : d ^ 2 * a ∈ P := by
-    simpa using P.add_mem hc (mem_support.mp hcd).2
-  exact (hP.mul_mem_iff_of_mem_of_notMem_support (hP.isPreordering.pow_two_mem d)
-    (sq d ▸ hP.mul_notMem_support hd hd)).mp hda
-
-end FractionCone
-
-/-- An ordering `P` of a commutative ring `A` is the pullback of an ordering of the fraction field
-`K` of `A ⧸ supp P` along the canonical map `A → K`. The ordering of `K` is the one in which `a / b`
-is nonnegative exactly when `a * b ∈ P`. -/
-theorem exists_isOrdering_comap_eq (hP : P.IsOrdering) (K : Type*) [Field K]
-    [Algebra (A ⧸ P.supportIdeal hP.isSpanning) K]
-    [IsFractionRing (A ⧸ P.supportIdeal hP.isSpanning) K] :
-    ∃ Q : Subsemiring K, Q.IsOrdering ∧
-      Q.comap ((algebraMap (A ⧸ P.supportIdeal hP.isSpanning) K).comp
-        (Ideal.Quotient.mk (P.supportIdeal hP.isSpanning))) = P := by
-  have := hP.isPrime_supportIdeal
-  set π := (algebraMap (A ⧸ P.supportIdeal hP.isSpanning) K).comp
-    (Ideal.Quotient.mk (P.supportIdeal hP.isSpanning))
-  have hπ (a : A) : π a = 0 ↔ a ∈ P.support := by simp [π, Ideal.Quotient.eq_zero_iff_mem]
-  refine ⟨fractionCone hP π, isOrdering_fractionCone hπ fun x ↦ ?_, comap_fractionCone hπ⟩
-  obtain ⟨a, b, hb, rfl⟩ :=
-    IsFractionRing.div_surjective (A := A ⧸ P.supportIdeal hP.isSpanning) x
-  obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a
-  obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective b
-  exact ⟨a, b, fun h ↦ nonZeroDivisors.ne_zero hb
-    (Ideal.Quotient.eq_zero_iff_mem.mpr ((mem_supportIdeal _).mpr h)), rfl⟩
-
-end IsOrdering
-
-/-- A subsemiring `P` of a commutative ring `A` is an ordering exactly when there are an ordered
-real closed field `F` and a ring homomorphism `φ : A →+* F` with `P = {a | 0 ≤ φ a}`. The field
-`F` can be taken in the universe of `A`. -/
-theorem isOrdering_iff_exists_ringHom {A : Type u} [CommRing A] (P : Subsemiring A) :
-    P.IsOrdering ↔ ∃ (F : Type u) (_ : Field F) (_ : LinearOrder F)
-      (_ : IsStrictOrderedRing F) (_ : IsRealClosed F) (φ : A →+* F), ∀ a, a ∈ P ↔ 0 ≤ φ a := by
-  refine ⟨fun hP ↦ ?_, fun ⟨F, _, _, _, _, φ, hφ⟩ ↦ ?_⟩
-  · have := hP.isPrime_supportIdeal
-    let K := FractionRing (A ⧸ P.supportIdeal hP.isSpanning)
-    obtain ⟨Q, hQ, hQP⟩ := hP.exists_isOrdering_comap_eq K
-    let O : TauCeti.OrderingSpace K := ⟨Q, hQ⟩
-    let := O.linearOrder
-    have := O.isStrictOrderedRing_linearOrder
-    obtain ⟨R, _, _, _, _, ι, hι, -⟩ := TauCeti.RealClosure.exists_realClosure K
-    refine ⟨R, _, _, ‹_›, ‹_›, ι.comp ((algebraMap (A ⧸ P.supportIdeal hP.isSpanning) K).comp
-      (Ideal.Quotient.mk _)), fun a ↦ ?_⟩
-    rw [RingHom.comp_apply, ← map_zero ι, hι.le_iff_le, O.linearOrder_nonneg_iff]
-    conv_lhs => rw [← hQP, mem_comap]
-  · have hP : P = (TauCeti.OrderingSpace.ofLinearOrder F).cone.comap φ := by
-      ext a
-      simp [hφ]
-    exact hP ▸ (TauCeti.OrderingSpace.ofLinearOrder F).isOrdering.comap φ
-
-end Subsemiring
 
 namespace TauCeti
 
@@ -246,3 +137,59 @@ theorem exists_ringHom_isRealClosed_ker_eq {A : Type u} [CommRing A] {T : Subsem
     simp [RingHom.mem_ker, Ideal.Quotient.eq_zero_iff_mem]
 
 end TauCeti
+
+namespace Subsemiring
+
+namespace IsOrdering
+
+variable {A : Type*} [CommRing A] {P : Subsemiring A}
+
+private theorem mem_iff_nonneg_of_ker (hP : P.IsOrdering) {K : Type*} [Field K]
+    [LinearOrder K] [IsStrictOrderedRing K] (π : A →+* K) (hnn : ∀ a ∈ P, 0 ≤ π a)
+    (hπ : ∀ a, π a = 0 ↔ a ∈ P.support) (a : A) : a ∈ P ↔ 0 ≤ π a := by
+  refine ⟨hnn a, fun ha ↦ ?_⟩
+  rcases isSpanning_def.mp hP.isSpanning a with h | h
+  · exact h
+  have he : π a = 0 := le_antisymm (by simpa using hnn _ h) ha
+  exact (mem_support.mp ((hπ a).mp he)).1
+
+/-- An ordering `P` of a commutative ring `A` is the pullback of an ordering of the fraction field
+`K` of `A ⧸ supp P` along the canonical map `A → K`. The ordering of `K` is the one in which `a / b`
+is nonnegative exactly when `a * b ∈ P`. -/
+theorem exists_isOrdering_comap_eq (hP : P.IsOrdering) (K : Type*) [Field K]
+    [Algebra (A ⧸ P.supportIdeal hP.isSpanning) K]
+    [IsFractionRing (A ⧸ P.supportIdeal hP.isSpanning) K] :
+    ∃ Q : Subsemiring K, Q.IsOrdering ∧
+      Q.comap ((algebraMap (A ⧸ P.supportIdeal hP.isSpanning) K).comp
+        (Ideal.Quotient.mk (P.supportIdeal hP.isSpanning))) = P := by
+  have := hP.isPrime_supportIdeal
+  set π := (algebraMap (A ⧸ P.supportIdeal hP.isSpanning) K).comp
+    (Ideal.Quotient.mk (P.supportIdeal hP.isSpanning))
+  have hπ (a : A) : π a = 0 ↔ a ∈ P.support := by simp [π, Ideal.Quotient.eq_zero_iff_mem]
+  obtain ⟨o, ho, hnn⟩ := TauCeti.exists_linearOrder_fractionRing_quotient
+    (fun _ hx ↦ hP.isPreordering.mem_of_isSquare hx) _ hP.sq_add_notMem_supportIdeal K
+  let := o
+  refine ⟨nonneg K, isOrdering_nonneg K, ?_⟩
+  ext a
+  exact (hP.mem_iff_nonneg_of_ker π hnn hπ a).symm
+
+end IsOrdering
+
+/-- A subsemiring `P` of a commutative ring `A` is an ordering exactly when there are an ordered
+real closed field `F` and a ring homomorphism `φ : A →+* F` with `P = {a | 0 ≤ φ a}`. The field
+`F` can be taken in the universe of `A`. -/
+theorem isOrdering_iff_exists_ringHom {A : Type u} [CommRing A] (P : Subsemiring A) :
+    P.IsOrdering ↔ ∃ (F : Type u) (_ : Field F) (_ : LinearOrder F)
+      (_ : IsStrictOrderedRing F) (_ : IsRealClosed F) (φ : A →+* F), ∀ a, a ∈ P ↔ 0 ≤ φ a := by
+  refine ⟨fun hP ↦ ?_, fun ⟨F, _, _, _, _, φ, hφ⟩ ↦ ?_⟩
+  · have := hP.isPrime_supportIdeal
+    obtain ⟨F, _, _, _, hF, φ, hnn, hker⟩ := TauCeti.exists_ringHom_isRealClosed_ker_eq
+      (fun _ hx ↦ hP.isPreordering.mem_of_isSquare hx) _ hP.sq_add_notMem_supportIdeal
+    refine ⟨F, _, _, ‹_›, hF, φ, hP.mem_iff_nonneg_of_ker φ hnn fun a ↦ ?_⟩
+    rw [← RingHom.mem_ker, hker, mem_supportIdeal]
+  · have hP : P = (TauCeti.OrderingSpace.ofLinearOrder F).cone.comap φ := by
+      ext a
+      simp [hφ]
+    exact hP ▸ (TauCeti.OrderingSpace.ofLinearOrder F).isOrdering.comap φ
+
+end Subsemiring

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.PositivelyStable
 public import TauCeti.Analysis.Matrix.SchurStable
 public import TauCeti.LinearAlgebra.Matrix.Control.Stabilizability
+import TauCeti.LinearAlgebra.Matrix.Control.Pole.Shifting
 
 /-!
 # Hautus tests for stabilizability and detectability
@@ -34,6 +35,13 @@ The test `Matrix.isSchurDetectable_iff_rank` requires full column rank after sta
 below `μI − A` at the same scalars. For the transposed pair,
 `Matrix.isSchurDetectable_transpose` reduces detectability to stabilizability of the original pair.
 
+For real pairs, `Matrix.IsControllable.isSchurStabilizable` gives stabilizability by
+deadbeat feedback. Its dual `Matrix.IsObservable.isSchurDetectable` gives detectability.
+A Schur stable state matrix works with arbitrary input and output matrices
+(`Matrix.IsSchurStable.isSchurStabilizable` and `Matrix.IsSchurStable.isSchurDetectable`).
+With a zero input or output matrix the corresponding condition is equivalent to Schur
+stability (`Matrix.isSchurStabilizable_zero` and `Matrix.isSchurDetectable_zero`).
+
 ## References
 
 * M. L. J. Hautus, *Controllability and observability conditions of linear autonomous systems*,
@@ -42,6 +50,7 @@ below `μI − A` at the same scalars. For the transposed pair,
   second edition, Springer, 1998, Proposition 5.5.6 (3–4), Exercise 5.5.7 (the rank test for
   stabilizability) and Lemma/Exercise 3.3.10. The proof of the proposition treats continuous
   time.
+* Sontag, loc. cit., Exercise 8.4.5, p. 386, for stabilizability of controllable pairs.
 * B. D. O. Anderson and J. B. Moore, *Optimal Filtering*, Appendix C, §§7–8, for detectability
   via the transposed pair.
 -/
@@ -75,6 +84,24 @@ theorem isSchurStabilizable_iff (A : Matrix n n ℝ) (B : Matrix n m ℝ) :
     IsSchurStabilizable A B ↔ ∃ F : Matrix m n ℝ, IsSchurStable (A + B * F) :=
   Iff.rfl
 
+/-- Every controllable real pair admits Schur stabilizing feedback. -/
+theorem IsControllable.isSchurStabilizable {A : Matrix n n ℝ} {B : Matrix n m ℝ}
+    (h : IsControllable A B) : IsSchurStabilizable A B := by
+  obtain ⟨F, hF⟩ := h.exists_add_mul_pow_card_eq_zero
+  have hn : IsNilpotent (A + B * F) := ⟨_, hF⟩
+  exact (isSchurStabilizable_iff A B).mpr
+    ⟨F, isSchurStable_iff_isTopologicallyNilpotent.mpr hn.isTopologicallyNilpotent⟩
+
+/-- A Schur stable system needs no feedback, regardless of its input matrix. -/
+theorem IsSchurStable.isSchurStabilizable {A : Matrix n n ℝ} (h : A.IsSchurStable)
+    (B : Matrix n m ℝ) : IsSchurStabilizable A B :=
+  (isSchurStabilizable_iff A B).mpr ⟨0, by simpa using h⟩
+
+/-- With zero input matrix, Schur stabilizability reduces to Schur stability. -/
+@[simp] theorem isSchurStabilizable_zero (A : Matrix n n ℝ) :
+    IsSchurStabilizable A (0 : Matrix n m ℝ) ↔ A.IsSchurStable := by
+  simp [isSchurStabilizable_iff]
+
 /-- **Discrete-time Hautus test.** A real pair is Schur stabilizable exactly when
 `[μI − A, B]` has full row rank for every complex `μ` on or outside the unit circle. -/
 theorem isSchurStabilizable_iff_rank (A : Matrix n n ℝ) (B : Matrix n m ℝ) :
@@ -97,6 +124,22 @@ def IsSchurDetectable (A : Matrix n n ℝ) (C : Matrix p n ℝ) : Prop :=
 theorem isSchurDetectable_iff (A : Matrix n n ℝ) (C : Matrix p n ℝ) :
     IsSchurDetectable A C ↔ IsSchurStabilizable Aᵀ Cᵀ :=
   Iff.rfl
+
+/-- Every observable real pair is Schur detectable. -/
+theorem IsObservable.isSchurDetectable {A : Matrix n n ℝ} {C : Matrix p n ℝ}
+    (h : IsObservable A C) : IsSchurDetectable A C :=
+  (isSchurDetectable_iff A C).mpr
+    ((isObservable_iff_isControllable_transpose A C).mp h).isSchurStabilizable
+
+/-- A Schur stable system needs no output injection, regardless of its output matrix. -/
+theorem IsSchurStable.isSchurDetectable {A : Matrix n n ℝ} (h : A.IsSchurStable)
+    (C : Matrix p n ℝ) : IsSchurDetectable A C :=
+  (isSchurDetectable_iff A C).mpr ((isSchurStable_transpose.mpr h).isSchurStabilizable Cᵀ)
+
+/-- With zero output matrix, Schur detectability reduces to Schur stability. -/
+@[simp] theorem isSchurDetectable_zero (A : Matrix n n ℝ) :
+    IsSchurDetectable A (0 : Matrix p n ℝ) ↔ A.IsSchurStable := by
+  simp [isSchurDetectable_iff]
 
 /-- The transposed pair is Schur detectable exactly when the original pair is Schur
 stabilizable. -/

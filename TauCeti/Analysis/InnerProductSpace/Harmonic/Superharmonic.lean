@@ -41,7 +41,8 @@ point rules out entire components of poles.
   nonempty family locally uniformly bounded below. This is the operation used in balayage,
   where the raw infimum may fail to be lower semicontinuous.
 * `IsSuperharmonicOn.locallyIntegrableOn` and `IsSuperharmonicOn.ae_ne_top`: on an open set a
-  superharmonic function has locally integrable real part and its poles form a null set.
+  superharmonic function has locally integrable real part and its poles form a null set, so it is
+  finite somewhere in every nonempty open subset (`IsSuperharmonicOn.exists_mem_ne_top_of_isOpen`).
   Consequently its ball means are ordinary Lebesgue averages
   (`IsSuperharmonicOn.ballMean_eq_setAverage_toReal`) and its extended-real integrals over balls
   are Lebesgue integrals of its real part
@@ -411,6 +412,13 @@ theorem IsSuperharmonicOn.ae_ne_top (hs : IsSuperharmonicOn s Ω μ) (hΩ : IsOp
   rintro y ⟨hy, hyB⟩
   exact fun h ↦ hy fun _ ↦ h hyB
 
+/-- A superharmonic function on an open set is finite at some point of every nonempty open
+subset, since its poles form a null set. -/
+theorem IsSuperharmonicOn.exists_mem_ne_top_of_isOpen {U : Set E} (hs : IsSuperharmonicOn s Ω μ)
+    (hΩ : IsOpen Ω) (hU : IsOpen U) (hne : U.Nonempty) (hUΩ : U ⊆ Ω) : ∃ y ∈ U, s y ≠ ⊤ :=
+  Measure.exists_mem_of_measure_ne_zero_of_ae (hU.measure_ne_zero μ hne)
+    (ae_restrict_of_ae_restrict_of_subset hUΩ (hs.ae_ne_top hΩ))
+
 /-- On every closed ball in an open domain, a superharmonic function has integrable real part
 over the open ball and is finite almost everywhere there. -/
 private theorem IsSuperharmonicOn.integrableOn_ball_and_ae_ne_top (hs : IsSuperharmonicOn s Ω μ)
@@ -430,10 +438,8 @@ theorem IsSuperharmonicOn.mono [LocallyConnectedSpace E] {V : Set E}
   ne_bot y hy := hs.ne_bot y (hVΩ hy)
   ballMean_le _ _ hr hsub := hs.ballMean_le hr (hsub.trans hVΩ)
   exists_ne_top y hy :=
-    Measure.exists_mem_of_measure_ne_zero_of_ae
-      (hV.connectedComponentIn.measure_ne_zero μ ⟨y, mem_connectedComponentIn hy⟩)
-      (ae_restrict_of_ae_restrict_of_subset ((connectedComponentIn_subset V y).trans hVΩ)
-        (hs.ae_ne_top hΩ))
+    hs.exists_mem_ne_top_of_isOpen hΩ hV.connectedComponentIn ⟨y, mem_connectedComponentIn hy⟩
+      ((connectedComponentIn_subset V y).trans hVΩ)
 
 /-- On every closed ball in an open domain, the mean of a superharmonic function is the Lebesgue
 average of its real part over the open ball. -/

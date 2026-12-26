@@ -39,6 +39,8 @@ continuous `𝕜`-linear map vanishing on `f (z₀ + t • d)` for `t ∈ I` van
 * `ContDiffOn.iteratedDerivWithin_eq_of_subset`: for a function smooth on a uniquely
   differentiable set `t`, the iterated derivatives within a uniquely differentiable subset `s ⊆ t`
   agree with those within `t` on `s`.
+* `UniqueDiffOn.iteratedDeriv_eq_of_eqOn`: functions that are `C^k` at a point of a uniquely
+  differentiable set and agree on the set have the same `k`-th derivative at that point.
 * `ContDiffOn.hasDerivWithinAt_pow_smul_iteratedDerivWithin_add_smul`: one-step `𝕜`-derivative of
   `t ↦ d ^ k • iteratedDerivWithin k f s (z₀ + t • d)` along a line inside `s`.
 * `ContDiffOn.iteratedDerivWithin_comp_add_smul` and `ContDiffOn.iteratedDeriv_comp_add_smul`:
@@ -49,6 +51,9 @@ continuous `𝕜`-linear map vanishing on `f (z₀ + t • d)` for `t ∈ I` van
   function vanishing near `x` vanish at `x`; `TauCeti.iteratedDerivWithin_eq_zero_of_lt` and
   `TauCeti.derivWithin_eq_zero_of_lt` specialise it to real functions vanishing to the right of
   some `M`.
+* `TauCeti.iteratedDerivWithin_succ_of_not_accPt`: at a point that is not an accumulation point of
+  the set, all derivatives within it of positive order vanish; `TauCeti.derivWithin_singleton` and
+  `TauCeti.iteratedDerivWithin_succ_singleton` are the case of a set with one point.
 * `TauCeti.contDiffOnSubmodule 𝕜 F n s`: the functions `E → F` of class `C^n` on `s`, as a
   submodule, with `TauCeti.mem_contDiffOnSubmodule`.
 * `TauCeti.iteratedDerivWithinₗ`: on a set `s` with unique derivatives, the `k`-th derivative within
@@ -65,7 +70,7 @@ For the plain fundamental-theorem identity on a compact interval use Mathlib's
 public section
 
 open Set
-open scoped ContDiff Topology
+open scoped ContDiff Filter Topology
 
 section Interior
 
@@ -112,6 +117,14 @@ theorem ContDiffOn.iteratedDerivWithin_eq_of_isOpen (hg : ContDiffOn 𝕜 n g s)
     iteratedDerivWithin k g t x = iteratedDerivWithin k g s x := by
   rw [iteratedDerivWithin_eq_iteratedDeriv ht ((hg.contDiffAt (hs.mem_nhds hxs)).of_le hk) hxt,
     iteratedDerivWithin_of_isOpen hs hxs]
+
+/-- Two functions that are `C^k` at a point `x` of a uniquely differentiable set `s` and agree on
+`s` have the same `k`-th derivative at `x`, also if `x` is a boundary point of `s`. -/
+theorem UniqueDiffOn.iteratedDeriv_eq_of_eqOn {f : 𝕜 → E} (hs : UniqueDiffOn 𝕜 s)
+    (hf : ContDiffAt 𝕜 k f x) (hg : ContDiffAt 𝕜 k g x) (h : EqOn f g s) (hx : x ∈ s) :
+    iteratedDeriv k f x = iteratedDeriv k g x := by
+  rw [← iteratedDerivWithin_eq_iteratedDeriv hs hf hx, iteratedDerivWithin_congr h hx,
+    iteratedDerivWithin_eq_iteratedDeriv hs hg hx]
 
 end Interior
 
@@ -246,6 +259,27 @@ right of `M`. -/
 theorem derivWithin_eq_zero_of_lt (hgM : ∀ w, M < w → g w = 0) (s : Set ℝ) (hw : M < w) :
     derivWithin g s w = 0 := by
   simpa using iteratedDerivWithin_eq_zero_of_lt hgM 1 s hw
+
+/-- At a point that is not an accumulation point of `s`, all derivatives within `s` of positive
+order vanish. This extends Mathlib's `derivWithin_zero_of_not_accPt` to higher orders. -/
+theorem iteratedDerivWithin_succ_of_not_accPt {𝕜 F : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] (n : ℕ) (f : 𝕜 → F) {s : Set 𝕜} {x : 𝕜}
+    (h : ¬AccPt x (𝓟 s)) : iteratedDerivWithin (n + 1) f s x = 0 := by
+  rw [iteratedDerivWithin_succ, derivWithin_zero_of_not_accPt h]
+
+/-- Within a point the derivative vanishes. -/
+@[simp]
+theorem derivWithin_singleton {𝕜 F : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] (f : 𝕜 → F) (x : 𝕜) : derivWithin f {x} x = 0 :=
+  derivWithin_zero_of_not_accPt (by
+    simp [accPt_principal_iff_nhdsWithin, -Filter.principal_singleton])
+
+/-- Within a point all derivatives of positive order vanish. -/
+@[simp]
+theorem iteratedDerivWithin_succ_singleton {𝕜 F : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] (n : ℕ) (f : 𝕜 → F) (x : 𝕜) :
+    iteratedDerivWithin (n + 1) f {x} x = 0 := by
+  rw [iteratedDerivWithin_succ, derivWithin_singleton]
 
 end TauCeti
 

@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Probability.Distributions.Hyperexponential.Basic
+import TauCeti.Analysis.Bochner.CharFun.Basic
 
 /-!
 # Transforms of hyperexponential distributions
@@ -90,12 +91,7 @@ theorem charFun_hyperexponentialMeasure
     (hr : ∀ i, 0 < p.weights i → 0 < r i) (t : ℝ) :
     charFun (hyperexponentialMeasure p r) t =
       ∑ i, (p.weights i : ℂ) * r i / (r i - Complex.I * t) := by
-  have hf : Integrable (fun x : ℝ ↦ Complex.exp (t * x * Complex.I))
-      (hyperexponentialMeasure p r) :=
-    (integrable_const (1 : ℂ)).mono (by fun_prop) (by
-      filter_upwards with x
-      simp [← Complex.ofReal_mul])
-  rw [charFun_apply_real, integral_hyperexponentialMeasure hr hf]
+  rw [charFun_apply_real, integral_hyperexponentialMeasure hr (integrable_exp_mul_mul_I t)]
   apply Finset.sum_congr rfl
   intro i _
   by_cases hwi : p.weights i = 0

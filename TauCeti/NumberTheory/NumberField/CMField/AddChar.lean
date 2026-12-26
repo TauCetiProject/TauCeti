@@ -41,6 +41,17 @@ For `β` in the maximal real subfield `E⁺`, the character `z ↦ ψ(zβ/2)` of
   `ψ(tr(T* M))` for a matrix `T` over `E` and an adelic matrix `M`.
 * `TauCeti.selfAdjointAdeleAddChar`: the character `z ↦ ψ(zβ/2)` of the self-adjoint adeles.
 * `TauCeti.selfAdjointAdeleAddChar_selfAdjointAdeleEmbedding`: it is trivial on `E⁺`.
+* `TauCeti.continuous_selfAdjointAdeleAddChar`: it is continuous, and
+  `TauCeti.selfAdjointAdeleAddChar_add_apply`: it is additive in `β`.
+
+## Attribution
+
+`TauCeti.continuous_selfAdjointAdeleAddChar` and `TauCeti.selfAdjointAdeleAddChar_add_apply` are
+steps of the Fourier coefficient computation in
+`src/Lib/SiegelWeil/OneVector/SiegelClassSum.lean` of
+https://github.com/leanprover-community/riemann-hypothesis
+at commit `bc0e48a9c6` (Apache 2.0), which descends from
+https://github.com/lsernau/grh-lean (Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -168,5 +179,23 @@ theorem selfAdjointAdeleAddChar_selfAdjointAdeleEmbedding (β a : E⁺) :
     finiteAdeleAddChar_algebraMap, numberFieldTraceChar_apply]
   simp only [selfAdjointAdeleEmbedding_fst, h_sum, ← AddChar.map_add_eq_mul, neg_add_cancel,
     AddChar.map_zero_eq_one]
+
+/-- The character `z ↦ ψ(zβ/2)` is additive in `β`. -/
+theorem selfAdjointAdeleAddChar_add_apply (β β' : E⁺)
+    (z : (InfinitePlace E → ℝ) × selfAdjoint 𝔸ᶠ[E]) :
+    selfAdjointAdeleAddChar E (β + β') z =
+      selfAdjointAdeleAddChar E β z * selfAdjointAdeleAddChar E β' z := by
+  simp only [selfAdjointAdeleAddChar_apply, Subfield.coe_add, map_add, Complex.add_re, mul_add,
+    Finset.sum_add_distrib, neg_add, AddChar.map_add_eq_mul, add_mul]
+  exact mul_mul_mul_comm _ _ _ _
+
+/-- The character `z ↦ ψ(zβ/2)` of the self-adjoint adeles is continuous. -/
+theorem continuous_selfAdjointAdeleAddChar (β : E⁺) :
+    Continuous fun z ↦ (selfAdjointAdeleAddChar E β z : ℂ) := by
+  simp only [selfAdjointAdeleAddChar_apply, Circle.coe_mul]
+  refine Continuous.mul ?_ ?_
+  · exact continuous_subtypeVal.comp (Real.continuous_fourierChar.comp (by fun_prop))
+  · exact continuous_subtypeVal.comp (continuous_finiteAdeleAddChar.comp
+      (continuous_const.mul (continuous_subtypeVal.comp continuous_snd)))
 
 end TauCeti
