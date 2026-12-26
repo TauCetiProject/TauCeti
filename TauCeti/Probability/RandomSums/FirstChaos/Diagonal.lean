@@ -6,12 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.RandomSums.FirstChaos.Basic
-import Mathlib.Analysis.Normed.Operator.Extend
 
 /-!
 # Diagonal maps between completed coefficient spaces
 
-A family of operators on the vector coefficients induces a bounded operator between
+A family of linear maps on the vector coefficients induces a bounded operator between
 coefficient spaces exactly when it satisfies the corresponding bound on all finite sums.
 The operator is unique and preserves the bound. The scalar coordinates can be dependent,
 can vanish and can live on different measure spaces, with different integrability exponents.
@@ -43,10 +42,10 @@ variable {Ω Ω' ι 𝕜 E F : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω']
 
 /-- A bound on all finite coefficient sums is equivalent to a unique continuous linear
 map on the completed coefficient spaces, with the same operator-norm bound and the
-prescribed action on every elementary tensor. No independence or nondegeneracy of the
-scalar coordinates is required. -/
+prescribed action on every elementary tensor. The coefficient maps need only be linear,
+and the scalar coordinates may be dependent or zero. -/
 theorem firstChaos_diagonal_iff (a : ι → Lp 𝕜 p μ) (b : ι → Lp 𝕜 q ν)
-    (T : ι → E →L[𝕜] F) {K : ℝ} (hK : 0 ≤ K) :
+    (T : ι → E →ₗ[𝕜] F) {K : ℝ} (hK : 0 ≤ K) :
     (∀ (s : Finset ι) (x : ι → E),
       ‖∑ i ∈ s, Lp.elementaryTensor (b i) (T i (x i))‖ ≤
         K * ‖∑ i ∈ s, Lp.elementaryTensor (a i) (x i)‖) ↔
@@ -55,7 +54,7 @@ theorem firstChaos_diagonal_iff (a : ι → Lp 𝕜 p μ) (b : ι → Lp 𝕜 q 
   classical
   let e := firstChaos.synthesis a (E := E)
   let f : (ι →₀ E) →ₗ[𝕜] firstChaos b F :=
-    Finsupp.lsum 𝕜 fun i ↦ ((chaosTerm b i).comp (T i)).toLinearMap
+    Finsupp.lsum 𝕜 fun i ↦ (chaosTerm b i).toLinearMap.comp (T i)
   have hd : DenseRange e := firstChaos.denseRange_synthesis a
   have hf_single (i : ι) (x : E) :
       f (Finsupp.single i x) = chaosTerm b i (T i x) :=
@@ -65,7 +64,7 @@ theorem firstChaos_diagonal_iff (a : ι → Lp 𝕜 p μ) (b : ι → Lp 𝕜 q 
     have hf : ∀ c, ‖f c‖ ≤ K * ‖e c‖ := by
       intro c
       simpa only [f, Finsupp.lsum_apply, Finsupp.sum,
-        ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply, ← Submodule.norm_coe,
+        ContinuousLinearMap.coe_coe, LinearMap.comp_apply, ← Submodule.norm_coe,
         Submodule.coe_sum, coe_chaosTerm, e, firstChaos.coe_synthesis] using
         h c.support (fun i ↦ c i)
     let A := f.extendOfNorm e
@@ -80,7 +79,7 @@ theorem firstChaos_diagonal_iff (a : ι → Lp 𝕜 p μ) (b : ι → Lp 𝕜 q 
     let z := ∑ i ∈ s, chaosTerm a i (x i)
     have hz : A z = ∑ i ∈ s, chaosTerm b i (T i (x i)) := by
       simp [z, hAT]
-    have h := (A.le_opNorm z).trans (mul_le_mul_of_nonneg_right hA (norm_nonneg z))
+    have h := A.le_of_opNorm_le hA z
     simpa only [hz, z, ← Submodule.norm_coe, Submodule.coe_sum,
       coe_chaosTerm] using h
 
