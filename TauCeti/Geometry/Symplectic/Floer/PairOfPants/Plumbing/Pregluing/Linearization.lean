@@ -127,17 +127,6 @@ private theorem abs_fderiv_comp_fst_positiveEndCoord_le (r : Puncture) (hχ : Co
   simp only [smul_eq_mul, one_mul, zero_mul, mul_zero, sub_zero, add_zero]
   exact ⟨key (Φ.abs_fst_fderiv_chart_le ζ), key (Φ.abs_snd_fderiv_chart_le ζ)⟩
 
-/-- Where a function `χ` of the height vanishes for heights off a closed set `S`, the height of a
-point of its support other than the center of the end lies in `S`. -/
-private theorem fst_positiveEndCoord_mem_of_mem_tsupport {S : Set ℝ} (hS : IsClosed S)
-    (hχ : ∀ s ∉ S, χ s = 0) (hz : Complex.equivRealProdCLM.symm z ≠ q.endCenter)
-    (h : z ∈ tsupport fun z ↦ χ (positiveEndCoord q z).1) : (positiveEndCoord q z).1 ∈ S := by
-  by_contra hzS
-  refine notMem_tsupport_iff_eventuallyEq.2 ?_ h
-  filter_upwards [(contDiffAt_fst_positiveEndCoord q (n := 0) hz).continuousAt
-    (hS.isOpen_compl.mem_nhds hzS)] with y hy
-  exact hχ _ hy
-
 /-- A point of the plumbed sphere is not the center of the end `q`. -/
 private theorem ne_endCenter_of_forall_ne (hz : ∀ i, Complex.equivRealProdCLM.symm z ≠
     ![q.endCenter, q.plumbingMap L 1, r.endCenter] i) :
@@ -801,7 +790,6 @@ theorem exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueC
     (A := ![{z | (positiveEndCoord q z).1 < R}, {z | R ≤ (positiveEndCoord q z).1}])
     (Fin.forall_fin_two.2 ⟨isPatch_receiving hq hrq hr hR0 hd, isPatch_inserted hq hrq hr hR0 hd⟩)
     (fun z _ ↦ existsUnique_mem_cons_lt_le q R z) hmeas (M₁ := ![_, _])
-    (Fin.forall_fin_two.2 ⟨hM, hM'⟩)
     (Fin.forall_fin_two.2 ⟨hB.mono fun z hz ↦ hz.trans (le_max_left _ _),
       hB'.mono fun z hz ↦ hz.trans (le_max_right _ _)⟩)
     (Fin.forall_fin_two.2 ⟨hae.mono fun z hz hzβ y ↦ ?_, hae.mono fun z hz hzβ y ↦ ?_⟩)

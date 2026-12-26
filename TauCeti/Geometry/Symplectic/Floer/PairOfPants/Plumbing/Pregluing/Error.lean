@@ -87,10 +87,9 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
   {q : Puncture} {Ha Hb : Puncture → ℝ → V → ℝ} {x : ℝ → V} {u u' : ℝ × ℝ → V}
 
 /-- The output end of the inserted pair of pants is a Floer cylinder up to the height `-max T 2`:
-`u' ∘ φ_∞` solves there the cylindrical Floer equation of `(J_e, H_∞(t) dt)`, and
-`H_∞ = H_b(q)`. -/
+`u' ∘ φ_∞` solves there the cylindrical Floer equation of `(J_e, H_∞(t) dt)`. -/
 theorem floerOperator_comp_endChart_inf_eq_zero_of_le_neg_max (ω : SymplecticForm V)
-    (hab : Hb q = Ha inf) (hHa : Periodic (Ha inf) 1) (hHs : ContDiff ℝ 2 (uncurry (Hb q)))
+    (hHa : Periodic (Ha inf) 1) (hHs : ContDiff ℝ 2 (uncurry (Ha inf)))
     {Ja : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V} {T : ℝ}
     (hJae : ∀ ζ : ℝ × ℝ, ζ.1 ≤ -T → Ja (endChart inf ζ) = Je ζ.2)
     (hu' : ContDiffOn ℝ 1 u' thricePuncturedSphereReal)
@@ -101,12 +100,11 @@ theorem floerOperator_comp_endChart_inf_eq_zero_of_le_neg_max (ω : SymplecticFo
         u' z = 0)
     {ζ : ℝ × ℝ} (hζ : ζ.1 ≤ -max T 2) :
     ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-      (fun p ↦ Hb q p.2) (u' ∘ endChart inf) ζ = 0 := by
+      (fun p ↦ Ha inf p.2) (u' ∘ endChart inf) ζ = 0 := by
   have h2 : 2 ≤ inf.endSign * ζ.1 := by rw [endSign_inf]; linarith [le_max_right T 2]
   have hS : endChart inf ζ ∈ thricePuncturedSphereReal :=
     endChart_mem_thricePuncturedSphereReal (by linarith)
-  rw [hab]
-  exact floerOperator_comp_endChart_eq_zero ω hHa (hab ▸ hHs) h2
+  exact floerOperator_comp_endChart_eq_zero ω hHa hHs h2
     (hJae ζ (by linarith [le_max_left T 2]))
     ((hu'.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds hS)).differentiableAt one_ne_zero)
     (hu'F _ hS)
@@ -361,7 +359,7 @@ theorem exists_eventually_continuousOn_and_norm_scaledEndError_preglueCompositio
         (by rw [endSign_inf]; linarith)))).comp _
           (contDiff_endChart inf 1).contDiffAt).differentiableAt one_ne_zero)
     hu'x hdu'x
-    (fun ζ hζ ↦ floerOperator_comp_endChart_inf_eq_zero_of_le_neg_max ω hab hHa hHs hJae
+    (fun ζ hζ ↦ hab ▸ floerOperator_comp_endChart_inf_eq_zero_of_le_neg_max ω hHa (hab ▸ hHs) hJae
       hu' hu'F hζ.1.le)
   obtain ⟨M, hM⟩ := exists_eventually_norm_le_preglueEnd_comp hJe hx₁.continuous hxp
     (periodic_comp_endChart inf u') hκ hux hu'x

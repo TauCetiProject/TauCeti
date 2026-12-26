@@ -185,36 +185,45 @@ private theorem lintegral_comp_inv_smul_sub_plane (F : ℝ × ℝ → ℝ≥0∞
   rw [Measure.lintegral_comp_inv_smul_sub volume F ha c, Module.finrank_prod, Module.finrank_self,
     one_add_one_eq_two, abs_of_nonneg (sq_nonneg a)]
 
+/-- If the homothety `z ↦ (z - c) / a` maps `U ∩ S` into `U₁`, and there the weight of `U` is at
+most `C` times the transported weight of `U₁`, then it pushes the area of `U` over `S` forward to at
+most `C` times the area of `U₁`. -/
+private theorem map_restrict_areaMeasure_le_of_forall (hU : MeasurableSet U)
+    (hU₁ : MeasurableSet U₁) (hC : 0 ≤ C) (ha : a ≠ 0) (c : ℝ × ℝ) {S : Set (ℝ × ℝ)}
+    (hS : MeasurableSet S) (hmem : ∀ z ∈ U, z ∈ S → a⁻¹ • (z - c) ∈ U₁)
+    (hle : ∀ z ∈ U, z ∈ S → ρ z ≤ C * ((a ^ 2)⁻¹ * ρ₁ (a⁻¹ • (z - c)))) :
+    ((areaMeasure U ρ).restrict S).map (fun z ↦ a⁻¹ • (z - c)) ≤
+      ENNReal.ofReal C • areaMeasure U₁ ρ₁ := by
+  have hθ : Measurable fun z : ℝ × ℝ ↦ a⁻¹ • (z - c) := by fun_prop
+  refine Measure.le_iff.2 fun s hs ↦ ?_
+  rw [Measure.map_apply hθ hs, Measure.restrict_apply (hθ hs), smul_apply, smul_eq_mul,
+    areaMeasure_apply ((hθ hs).inter hS), areaMeasure_apply hs,
+    ← lintegral_indicator (((hθ hs).inter hS).inter hU), ← lintegral_indicator (hs.inter hU₁)]
+  calc _ ≤ ∫⁻ z, ENNReal.ofReal (C * (a ^ 2)⁻¹) *
+        (s ∩ U₁).indicator (fun z ↦ ENNReal.ofReal (ρ₁ z)) (a⁻¹ • (z - c)) := by
+        refine lintegral_mono fun z ↦ ?_
+        by_cases hz : z ∈ (fun z ↦ a⁻¹ • (z - c)) ⁻¹' s ∩ S ∩ U
+        swap
+        · rw [indicator_of_notMem hz]
+          exact zero_le
+        obtain ⟨⟨hzs, hzS⟩, hzU⟩ := id hz
+        rw [indicator_of_mem hz,
+          indicator_of_mem (show a⁻¹ • (z - c) ∈ s ∩ U₁ from ⟨hzs, hmem z hzU hzS⟩),
+          ← ENNReal.ofReal_mul (by positivity), mul_assoc]
+        exact ENNReal.ofReal_le_ofReal (hle z hzU hzS)
+    _ = _ := by
+        rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
+          lintegral_comp_inv_smul_sub_plane _ ha c, ← mul_assoc,
+          ← ENNReal.ofReal_mul (by positivity), mul_assoc, inv_mul_cancel₀ (by positivity), mul_one]
+
 /-- The inverse homothety of a patch pushes the area of `U` over the support of the cutoff forward
 to at most `C` times the area of the piece. -/
 private theorem map_restrict_areaMeasure_le (hρ : IsWeight U ρ) (hρ₁ : IsWeight U₁ ρ₁)
     (hC : 0 ≤ C) (h : IsPatch U ρ U₁ ρ₁ a c β A C δ) :
     ((areaMeasure U ρ).restrict (tsupport β)).map (fun z ↦ a⁻¹ • (z - c)) ≤
-      ENNReal.ofReal C • areaMeasure U₁ ρ₁ := by
-  have ha := h.ne_zero
-  have hθ : Measurable fun z : ℝ × ℝ ↦ a⁻¹ • (z - c) := by fun_prop
-  have hT : MeasurableSet (tsupport β) := (isClosed_tsupport β).measurableSet
-  refine Measure.le_iff.2 fun s hs ↦ ?_
-  rw [Measure.map_apply hθ hs, Measure.restrict_apply (hθ hs), smul_apply, smul_eq_mul,
-    areaMeasure_apply ((hθ hs).inter hT), areaMeasure_apply hs,
-    ← lintegral_indicator (((hθ hs).inter hT).inter hρ.isOpen.measurableSet),
-    ← lintegral_indicator (hs.inter hρ₁.isOpen.measurableSet)]
-  calc _ ≤ ∫⁻ z, ENNReal.ofReal (C * (a ^ 2)⁻¹) *
-        (s ∩ U₁).indicator (fun z ↦ ENNReal.ofReal (ρ₁ z)) (a⁻¹ • (z - c)) := by
-        refine lintegral_mono fun z ↦ ?_
-        by_cases hz : z ∈ (fun z ↦ a⁻¹ • (z - c)) ⁻¹' s ∩ tsupport β ∩ U
-        swap
-        · rw [indicator_of_notMem hz]
-          exact zero_le
-        obtain ⟨⟨hzs, hzT⟩, hzU⟩ := id hz
-        rw [indicator_of_mem hz,
-          indicator_of_mem (show a⁻¹ • (z - c) ∈ s ∩ U₁ from ⟨hzs, h.mem z hzU hzT⟩),
-          ← ENNReal.ofReal_mul (by positivity), mul_assoc]
-        exact ENNReal.ofReal_le_ofReal (h.weight_le z hzU hzT)
-    _ = _ := by
-        rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
-          lintegral_comp_inv_smul_sub_plane _ ha c, ← mul_assoc,
-          ← ENNReal.ofReal_mul (by positivity), mul_assoc, inv_mul_cancel₀ (by positivity), mul_one]
+      ENNReal.ofReal C • areaMeasure U₁ ρ₁ :=
+  map_restrict_areaMeasure_le_of_forall hρ.isOpen.measurableSet hρ₁.isOpen.measurableSet hC
+    h.ne_zero c (isClosed_tsupport β).measurableSet h.mem h.weight_le
 
 /-- The homothety of a patch pushes the area of the piece over the support of the cutoff forward to
 at most `C` times the area of `U`. -/
@@ -226,32 +235,20 @@ private theorem map_restrict_areaMeasure_preimage_le (hρ : IsWeight U ρ) (hρ�
   have he : Measurable fun w : ℝ × ℝ ↦ c + a • w := by fun_prop
   have hθe (w : ℝ × ℝ) : a⁻¹ • (c + a • w - c) = w := by
     rw [add_sub_cancel_left, inv_smul_smul₀ ha]
-  have hT : MeasurableSet (tsupport β) := (isClosed_tsupport β).measurableSet
-  refine Measure.le_iff.2 fun s hs ↦ ?_
-  rw [Measure.map_apply he hs, Measure.restrict_apply (he hs), smul_apply, smul_eq_mul,
-    areaMeasure_apply ((he hs).inter (he hT)), areaMeasure_apply hs,
-    ← lintegral_indicator (((he hs).inter (he hT)).inter hρ₁.isOpen.measurableSet),
-    ← lintegral_indicator (hs.inter hρ.isOpen.measurableSet)]
-  set G := (s ∩ U).indicator fun z ↦ ENNReal.ofReal (ρ z)
-  have hG : ∫⁻ z, G z = ENNReal.ofReal (a ^ 2) * ∫⁻ w, G (c + a • w) := by
-    rw [← lintegral_comp_inv_smul_sub_plane (fun w ↦ G (c + a • w)) ha c]
-    simp only [smul_inv_smul₀ ha, add_sub_cancel]
-  calc _ ≤ ∫⁻ w, ENNReal.ofReal (C * a ^ 2) * G (c + a • w) := by
-        refine lintegral_mono fun w ↦ ?_
-        by_cases hw : w ∈ (fun w ↦ c + a • w) ⁻¹' s ∩ (fun w ↦ c + a • w) ⁻¹' tsupport β ∩ U₁
-        swap
-        · rw [indicator_of_notMem hw]
-          exact zero_le
-        obtain ⟨⟨hws, hwT⟩, hwU⟩ := id hw
-        have hU : c + a • w ∈ U := h.mem_of_mem_tsupport _ hwT (by rwa [hθe])
-        have hle := h.le_weight _ hU hwT
-        rw [hθe, inv_mul_le_iff₀ (by positivity)] at hle
-        rw [indicator_of_mem hw, show G (c + a • w) = ENNReal.ofReal (ρ (c + a • w)) from
-            indicator_of_mem (show c + a • w ∈ s ∩ U from ⟨hws, hU⟩) _,
-          ← ENNReal.ofReal_mul (by positivity)]
-        exact ENNReal.ofReal_le_ofReal (hle.trans_eq (by ring))
-    _ = _ := by
-        rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, hG, ENNReal.ofReal_mul hC, mul_assoc]
+  -- The homothety is the inverse of the one with ratio `a⁻¹` and center `-c / a`.
+  have hinv (w : ℝ × ℝ) : a⁻¹⁻¹ • (w - -(a⁻¹ • c)) = c + a • w := by
+    rw [inv_inv, sub_neg_eq_add, smul_add, smul_inv_smul₀ ha, add_comm]
+  have hmem (w : ℝ × ℝ) (hw : w ∈ U₁) (hwβ : c + a • w ∈ tsupport β) : c + a • w ∈ U :=
+    h.mem_of_mem_tsupport _ hwβ (by rwa [hθe])
+  have key := map_restrict_areaMeasure_le_of_forall (ρ := ρ₁) (ρ₁ := ρ) hρ₁.isOpen.measurableSet
+    hρ.isOpen.measurableSet hC (inv_ne_zero ha) (-(a⁻¹ • c))
+    (he (isClosed_tsupport β).measurableSet) (fun w hw hwβ ↦ by rw [hinv]; exact hmem w hw hwβ)
+    fun w hw hwβ ↦ by
+      have hle := h.le_weight _ (hmem w hw hwβ) hwβ
+      rw [hθe, inv_mul_le_iff₀ (by positivity)] at hle
+      rw [hinv, inv_pow, inv_inv]
+      exact hle.trans_eq (by ring)
+  simpa only [hinv] using key
 
 /-! ### Moving sections of a piece -/
 
@@ -569,7 +566,7 @@ restriction of `g` to `A` gives a section `S g` of `U` with `M (S g) = 1_A g` up
 private theorem exists_local_solution (hρ : IsWeight U ρ) (hρ₁ : IsWeight U₁ ρ₁) (hC : 1 ≤ C)
     (hδ : 0 ≤ δ) (h : IsPatch U ρ U₁ ρ₁ a c β A C δ) {M M₁ : ℝ × ℝ → V × V × V →L[ℝ] W}
     (hM : MemLp M ∞ (areaMeasure U ρ)) {B K : ℝ} (hB : 0 ≤ B)
-    (hMB : ∀ᵐ z ∂areaMeasure U ρ, ‖M z‖ ≤ B) (hM₁ : MemLp M₁ ∞ (areaMeasure U₁ ρ₁))
+    (hMB : ∀ᵐ z ∂areaMeasure U ρ, ‖M z‖ ≤ B)
     (hMM : ∀ᵐ z ∂areaMeasure U ρ, z ∈ tsupport β → ∀ y : V × V × V,
       ‖M z (y.1, patchRatio ρ ρ₁ a c z • y.2.1, patchRatio ρ ρ₁ a c z • y.2.2) -
         patchRatio ρ ρ₁ a c z • M₁ (a⁻¹ • (z - c)) y‖ ≤ δ * ‖y‖)
@@ -581,6 +578,8 @@ private theorem exists_local_solution (hρ : IsWeight U ρ) (hρ₁ : IsWeight U
         Lp.indicatorMultiplication ℝ p h.measurableSet g‖ ≤
           δ * (1 + B) * C * K * (C * C) * ‖g‖ := by
   have hC₀ : 0 ≤ C := by linarith
+  -- An operator with a right inverse has essentially bounded coefficients.
+  have hM₁ := memLp_of_jetOperator_comp_comp_eq_id_of_sigmaFinite hQ
   have hK : 0 ≤ K := Q.opNorm_nonneg.trans hQK
   have hT := (isClosed_tsupport β).measurableSet
   obtain ⟨T, hT', hTn⟩ := h.exists_transplant (V := V) (p := p) hρ hρ₁ hC hδ
@@ -710,7 +709,7 @@ theorem exists_pos_forall_exists_rightInverse_jetOperator_of_isPatch
       (_ : ∀ i, IsPatch U ρ (U₁ i) (ρ₁ i) (a i) (c i) (β i) (A i) C δ)
       (_ : ∀ z ∈ U, ∃! i, z ∈ A i)
       {M : ℝ × ℝ → V × V × V →L[ℝ] W} (_ : AEStronglyMeasurable M (areaMeasure U ρ))
-      {M₁ : ι → ℝ × ℝ → V × V × V →L[ℝ] W} (_ : ∀ i, MemLp (M₁ i) ∞ (areaMeasure (U₁ i) (ρ₁ i)))
+      {M₁ : ι → ℝ × ℝ → V × V × V →L[ℝ] W}
       (_ : ∀ i, ∀ᵐ w ∂areaMeasure (U₁ i) (ρ₁ i), ‖M₁ i w‖ ≤ B)
       (_ : ∀ i, ∀ᵐ z ∂areaMeasure U ρ, z ∈ tsupport (β i) → ∀ y : V × V × V,
         ‖M z (y.1, patchRatio ρ (ρ₁ i) (a i) (c i) z • y.2.1,
@@ -738,12 +737,12 @@ theorem exists_pos_forall_exists_rightInverse_jetOperator_of_isPatch
     calc D * δ ≤ (D + 1) * (2 * (D + 1))⁻¹ :=
           mul_le_mul (by linarith) (min_le_right _ _) hδ₀ (by positivity)
       _ = 1 / 2 := by field_simp
-  intro U ρ hρ U₁ ρ₁ hρ₁ a c β A h hA M hM M₁ hM₁ hM₁B hMM Q hQ hQK
+  intro U ρ hρ U₁ ρ₁ hρ₁ a c β A h hA M hM M₁ hM₁B hMM Q hQ hQK
   have hU := hρ.isOpen.measurableSet
   have hMB := ae_norm_le_of_forall_isPatch hρ hρ₁ hC hδ₁ h hA hM₁B hMM
   have hM' : MemLp M ∞ (areaMeasure U ρ) := memLp_top_of_bound hM B' hMB
   choose S hSn hS using fun i ↦ (h i).exists_local_solution hρ (hρ₁ i) hC hδ₀ hM' hB' hMB
-    (hM₁ i) (hMM i) (hQ i) (hQK i)
+    (hMM i) (hQ i) (hQK i)
   -- The sum of the local solutions is an approximate right inverse.
   have happ : ‖((jetOperator p (areaMeasure U ρ) M).comp (W1p V U ρ p).subtypeL).comp (∑ i, S i) -
       ContinuousLinearMap.id ℝ _‖ ≤ 1 / 2 := by
