@@ -134,7 +134,7 @@ theorem IsRealAnalytic.hasDerivAt_horizontalDerivative {F : ℍ → ι → ℂ}
     HasDerivAt (horizontalDerivative F y) (horizontalSecondDerivative F y x) x := by
   have hinner : HasDerivAt (fun t : ℝ ↦ (t : ℂ) + (y : ℂ) * I) 1 x := by
     simpa using Complex.ofRealCLM.hasDerivAt.const_add ((y : ℂ) * I)
-  rw [show horizontalDerivative F y = fun t ↦
+  rw [show horizontalDerivative F y = fun t : ℝ ↦
       fderiv ℝ (F ∘ UpperHalfPlane.ofComplex) ((t : ℂ) + (y : ℂ) * I) 1 by
     exact funext (horizontalDerivative_def F y)]
   simpa only [horizontalSecondDerivative_def] using
@@ -184,7 +184,7 @@ theorem IsRealAnalytic.hasDerivAt_verticalDerivative {F : ℍ → ι → ℂ}
     HasDerivAt (verticalDerivative F x) (verticalSecondDerivative F x y) y := by
   have hinner : HasDerivAt (fun t : ℝ ↦ (x : ℂ) + (t : ℂ) * I) I y := by
     simpa using (Complex.ofRealCLM.hasDerivAt.mul_const I).const_add (x : ℂ)
-  rw [show verticalDerivative F x = fun t ↦
+  rw [show verticalDerivative F x = fun t : ℝ ↦
       fderiv ℝ (F ∘ UpperHalfPlane.ofComplex) ((x : ℂ) + (t : ℂ) * I) I by
     exact funext (verticalDerivative_def F x)]
   simpa only [verticalSecondDerivative_def] using
