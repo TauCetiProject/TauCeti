@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Similitude.Equivariant
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.FromMatrix
+import TauCeti.Algebra.HopfAlgebra.Adjoin
 import TauCeti.Algebra.Polynomial.Laurent.Adjoin
 
 /-!
@@ -27,8 +28,8 @@ together with their antipodes. The multiplier has to be included: it is not dete
   algebra, with its value on points `TauCeti.EquivariantSimilitude.blockMatrix_map`.
 * `TauCeti.EquivariantSimilitude.comul_blockMatrix`,
   `TauCeti.EquivariantSimilitude.counit_blockMatrix`: it is multiplicative.
-* `TauCeti.EquivariantSimilitude.adjoin_blockMatrix`: its entries and their antipodes generate the
-  coordinate Hopf algebra.
+* `TauCeti.EquivariantSimilitude.adjoin_blockMatrix_union_antipode_blockMatrix`: its entries and
+  their antipodes generate the coordinate Hopf algebra.
 * `TauCeti.EquivariantSimilitude.finiteType_coordinateHopfAlgebra`: the coordinate Hopf algebra is
   of finite type.
 -/
@@ -56,7 +57,8 @@ private theorem ambientBlock_map {T : Type*} [Semiring T] [Algebra R T]
     (ambientBlock R n).map φ =
       fromBlocks ((matrixCoord R n).map φ) 0 0 (Matrix.of fun _ _ ↦ φ (multiplierCoord R n)) := by
   rw [ambientBlock, fromBlocks_map, Matrix.map_zero _ (map_zero φ), Matrix.map_zero _ (map_zero φ)]
-  rfl
+  refine congrArg (fromBlocks _ 0 0) (Matrix.ext fun _ _ ↦ ?_)
+  rw [Matrix.map_apply, Matrix.of_apply, Matrix.of_apply]
 
 private theorem map_comul_ambientBlock :
     (ambientBlock R n).map (Bialgebra.comulAlgHom R (ambientHopfAlgebra R n)) =
@@ -68,7 +70,8 @@ private theorem map_comul_ambientBlock :
 private theorem map_counit_ambientBlock :
     (ambientBlock R n).map (Bialgebra.counitAlgHom R (ambientHopfAlgebra R n)) = 1 := by
   rw [ambientBlock_map, map_counit_matrixCoord, counit_multiplierCoord, ← fromBlocks_one]
-  congr 1
+  refine congrArg (fromBlocks 1 0 0) (Matrix.ext fun _ _ ↦ ?_)
+  rw [Matrix.of_apply, Matrix.one_apply_eq]
 
 variable {R n} in
 /-- A subalgebra containing the entries of the generic matrix and their antipodes contains the
@@ -110,7 +113,7 @@ private theorem range_inr_le {B : Subalgebra R (ambientHopfAlgebra R n)}
 
 /-- The entries of `diag(X, r)` and their antipodes generate the coordinate ring of
 `GLₙ × 𝔾_m`. -/
-private theorem adjoin_ambientBlock :
+private theorem adjoin_ambientBlock_union_antipode_ambientBlock :
     Algebra.adjoin R
       (Set.range (fun q : (Fin n ⊕ Unit) × (Fin n ⊕ Unit) ↦ ambientBlock R n q.1 q.2) ∪
         Set.range (fun q : (Fin n ⊕ Unit) × (Fin n ⊕ Unit) ↦
@@ -162,7 +165,8 @@ theorem blockMatrix_map {A : Type*} [CommRing A] [Algebra R A]
     Matrix.map_zero _ (map_zero f.ofConv), pointsMulEquiv_fst, pointsMulEquiv_snd,
     multiplierCoordinateMap_def, multiplierCoord_def, CommHopfAlgCat.hom_comp,
     BialgHom.comp_apply, Matrix.map_map]
-  rfl
+  refine congrArg (fromBlocks _ 0 0) (Matrix.ext fun _ _ ↦ ?_)
+  rw [Matrix.map_apply, Matrix.of_apply, Matrix.of_apply]
 
 /-- The block matrix is compatible with comultiplication: `Δ(Y i j) = ∑ₖ Y i k ⊗ Y k j`. -/
 theorem comul_blockMatrix (i j : Fin n ⊕ Unit) :
@@ -181,25 +185,20 @@ theorem counit_blockMatrix (i j : Fin n ⊕ Unit) :
 
 /-- **The block matrix generates the coordinate Hopf algebra**: the entries of `diag(X, r)` and
 their antipodes generate it as an algebra. -/
-theorem adjoin_blockMatrix :
+theorem adjoin_blockMatrix_union_antipode_blockMatrix :
     Algebra.adjoin R
       (Set.range (fun q : (Fin n ⊕ Unit) × (Fin n ⊕ Unit) ↦ blockMatrix R n C S q.1 q.2) ∪
         Set.range (fun q : (Fin n ⊕ Unit) × (Fin n ⊕ Unit) ↦
           HopfAlgebra.antipode R (blockMatrix R n C S q.1 q.2))) = ⊤ := by
-  have h := Algebra.adjoin_image_eq_range ((coordinateMap R n C S).hom :
-    ambientHopfAlgebra R n →ₐ[R] coordinateHopfAlgebra R n C S) (adjoin_ambientBlock R n)
-  rw [(AlgHom.range_eq_top _).mpr (coordinateMap_surjective R n C S), Set.image_union,
-    ← Set.range_comp, ← Set.range_comp] at h
-  rw [← h, blockMatrix_eq_map]
-  congr 3
-  funext q
-  exact (BialgHomClass.map_antipode (coordinateMap R n C S).hom _).symm
+  rw [blockMatrix_eq_map]
+  exact BialgHomClass.adjoin_range_union_antipode_eq_top (coordinateMap_surjective R n C S)
+    (adjoin_ambientBlock_union_antipode_ambientBlock R n)
 
 /-- The coordinate Hopf algebra of the equivariant similitude group scheme is of finite type. -/
 instance finiteType_coordinateHopfAlgebra :
     Algebra.FiniteType R (coordinateHopfAlgebra R n C S) :=
   ⟨⟨((Set.finite_range _).union (Set.finite_range _)).toFinset, by
     rw [Set.Finite.coe_toFinset]
-    exact adjoin_blockMatrix R n C S⟩⟩
+    exact adjoin_blockMatrix_union_antipode_blockMatrix R n C S⟩⟩
 
 end TauCeti.EquivariantSimilitude

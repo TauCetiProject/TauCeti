@@ -9,8 +9,8 @@ public import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Points
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.NeatLevel.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
-import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.Topology
+import TauCeti.Algebra.AlgebraicGroup.IntegralModel.GenericFiber
 import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Topology
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.NeatLevel.OnePrime
 
@@ -225,39 +225,6 @@ universe u
 variable {R A : Type*} {K H : Type u} [CommRing R] [Field K] [Algebra R K] [CommRing A]
   [HopfAlgebra R A] [CommRing H] [HopfAlgebra K H] (e : K ⊗[R] A ≃ₐc[K] H)
 
-/-- The entries of a matrix over the coordinate ring of a model, read in the generic fibre, are
-multiplicative when the matrix is. -/
-private theorem comul_entry {ι : Type*} [Fintype ι] {Y : Matrix ι ι A}
-    (hY : ∀ i j, Coalgebra.comul (R := R) (Y i j) = ∑ k, Y i k ⊗ₜ[R] Y k j) (i j : ι) :
-    Coalgebra.comul (R := K) (e (1 ⊗ₜ[R] Y i j)) =
-      ∑ k, e (1 ⊗ₜ[R] Y i k) ⊗ₜ[K] e (1 ⊗ₜ[R] Y k j) := by
-  rw [← CoalgHomClass.map_comp_comul_apply, TensorProduct.comul_tmul, hY]
-  simp [TensorProduct.tmul_sum]
-
-/-- The counit of the generic fibre on the image of the coordinate ring of a model. -/
-private theorem counit_entry (a : A) :
-    Coalgebra.counit (R := K) (e (1 ⊗ₜ[R] a)) = algebraMap R K (Coalgebra.counit a) := by
-  rw [CoalgHomClass.counit_comp_apply, TensorProduct.counit_tmul]
-  simp [Algebra.smul_def]
-
-/-- If the entries of a matrix over the coordinate ring of a model and their antipodes generate it,
-the same holds in the generic fibre. -/
-private theorem adjoin_entry {ι : Type*} {Y : Matrix ι ι A}
-    (hgen : Algebra.adjoin R (Set.range (fun q : ι × ι ↦ Y q.1 q.2) ∪
-      Set.range (fun q : ι × ι ↦ HopfAlgebra.antipode R (Y q.1 q.2))) = ⊤) :
-    Algebra.adjoin K (Set.range (fun q : ι × ι ↦ e (1 ⊗ₜ[R] Y q.1 q.2)) ∪
-      Set.range (fun q : ι × ι ↦ HopfAlgebra.antipode K (e (1 ⊗ₜ[R] Y q.1 q.2)))) = ⊤ := by
-  have h := Algebra.adjoin_image_eq_range (e : K ⊗[R] A →ₐ[K] H)
-    (Algebra.TensorProduct.adjoin_one_tmul_image_eq_top (A := K) _ hgen)
-  rw [(AlgHom.range_eq_top _).mpr e.surjective, Set.image_union, Set.image_union,
-    ← Set.range_comp, ← Set.range_comp, ← Set.range_comp, ← Set.range_comp] at h
-  rw [← h]
-  congr 3
-  funext q
-  -- the antipode of the scalar extension `K ⊗[R] A` is `1 ⊗ S`
-  rw [← BialgHomClass.map_antipode]
-  simp
-
 /-- **Principal levels are neat.** Let `Y` be a multiplicative square matrix over the coordinate
 ring `A` of the model whose entries generate `A` together with their antipodes, so that `Y` defines
 a closed embedding of the model in a general linear group. If `N ⊆ p ^ m R` for a prime number `p`
@@ -283,8 +250,9 @@ theorem isNeatLevel_principalLevel [IsDedekindDomain R] [IsFractionRing R K] (L 
     rw [hN, principalLevel_bot]
     exact isNeatLevel_bot L (Ring.not_isField_iff_exists_prime.2 ⟨v.asIdeal, v.ne_bot, v.isPrime⟩)
   refine isNeatLevel_of_forall_matrix_sub_one L (Matrix.of fun i j ↦ e (1 ⊗ₜ[R] Y i j))
-    (comul_entry e hcomul) (fun i j ↦ ?_) (adjoin_entry e hgen) hp hpv hpK hm fun g hg i j ↦ ?_
-  · refine (counit_entry e (Y i j)).trans ?_
+    (fun i j ↦ comul_apply_one_tmul e (hcomul i j)) (fun i j ↦ ?_)
+    (adjoin_range_apply_one_tmul_union_antipode_eq_top e hgen) hp hpv hpK hm fun g hg i j ↦ ?_
+  · refine (counit_apply_one_tmul e (Y i j)).trans ?_
     rw [hcounit]
     split_ifs <;> simp
   · obtain ⟨y, hy⟩ := exists_sub_counit_eq_mul_of_mem_principalLevel e hN hg v (Y i j)

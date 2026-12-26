@@ -246,7 +246,7 @@ theorem isNeatLevel_principalLevel (F : Type*) [Field F] [Algebra ℚ F] {N : �
   exact IntegralModel.isNeatLevel_principalLevel _ F
     (EquivariantSimilitude.comul_blockMatrix ℤ n (L.gramMatrix b) (L.actionMatrices b))
     (EquivariantSimilitude.counit_blockMatrix ℤ n _ _)
-    (EquivariantSimilitude.adjoin_blockMatrix ℤ n _ _) (v := v) hp
+    (EquivariantSimilitude.adjoin_blockMatrix_union_antipode_blockMatrix ℤ n _ _) (v := v) hp
     (Ideal.mem_span_singleton_self _) hm
     (Ideal.span_singleton_le_span_singleton.mpr (Int.natCast_dvd_natCast.mpr hdvd))
 
