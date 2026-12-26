@@ -28,10 +28,10 @@ For an ideal `I` of a commutative ring `R`, the quotient map `R → R ⧸ I` ide
 dimension of `V(I)` is the Krull dimension of `R ⧸ I`. Likewise, for `g ∈ R` with image `g'`, the
 spectrum of `(R ⧸ I)[1/g']` embeds into `V(I) ∩ D(g)`, which bounds its Krull dimension.
 Quotienting by the nilradical preserves the entire prime spectrum, hence its Krull dimension and
-the height of each prime ideal. Conversely, quotients by nonzero principal ideals bound the Krull
-dimension from above: the second prime of a chain contains a nonzero element, and the rest of the
-chain lies over it. This is the upper-bound step of dimension counts by induction on the number of
-variables.
+the height of each prime ideal; likewise `R ⧸ I` and `R ⧸ √I` have the same Krull dimension.
+Conversely, quotients by nonzero principal ideals bound the Krull dimension from above: the second
+prime of a chain contains a nonzero element, and the rest of the chain lies over it. This is the
+upper-bound step of dimension counts by induction on the number of variables.
 
 Quotienting by an ideal `q` contained in no minimal prime lowers the height of every prime `p`
 containing `q` by at least one: a chain of primes of `R ⧸ q` ending at the image of `p` pulls back
@@ -216,6 +216,12 @@ theorem ringKrullDim_quotient_le_of_le_radical {I J : Ideal R} (h : J ≤ I.radi
   exact Order.krullDim_le_of_strictMono
     (Set.inclusion ((PrimeSpectrum.zeroLocus_subset_zeroLocus_iff I J).mpr h))
       fun _ _ ↦ (Set.inclusion_lt_inclusion _).mpr
+
+/-- Passing from `R ⧸ I` to `R ⧸ √I` preserves Krull dimension. -/
+theorem ringKrullDim_quotient_radical (I : Ideal R) :
+    ringKrullDim (R ⧸ I.radical) = ringKrullDim (R ⧸ I) :=
+  le_antisymm (ringKrullDim_quotient_le_of_le_radical (I.le_radical.trans I.radical.le_radical))
+    (ringKrullDim_quotient_le_of_le_radical le_rfl)
 
 /-- If the quotient of `R` by every nonzero principal ideal has Krull dimension at most `n`, then
 `R` has Krull dimension at most `n + 1`. -/
