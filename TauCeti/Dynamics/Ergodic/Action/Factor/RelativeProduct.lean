@@ -8,6 +8,8 @@ module
 public import TauCeti.Dynamics.Ergodic.Action.Factor.Disintegration
 public import TauCeti.Dynamics.Ergodic.Action.Joining
 public import TauCeti.MeasureTheory.MeasurableSpace.Graph
+import TauCeti.Probability.Kernel.Invariance
+import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 
 /-!
 # The relatively independent product over a common factor
@@ -181,6 +183,27 @@ theorem relativeIndependentJoiningFiber_def (π : X → Z) (q : Y → Z) (μ : M
     relativeIndependentJoiningFiber π q μ ν =
       (relativeIndependentJoining π q μ ν).comap Subtype.val :=
   (rfl)
+
+section
+
+variable [MeasurableEq Z] {a : X → Z}
+
+/-- The relative self-joining first samples a point and then samples its conditional law. -/
+theorem relativeSelfJoining_eq_compProd (ha : Measurable a) :
+    relativeSelfJoining a μ = μ ⊗ₘ (factorDisintegration a μ).comap a ha := by
+  apply Measure.ext_prod
+  intro s t hs ht
+  let κ := factorDisintegration a μ
+  rw [relativeSelfJoining_def, relativeIndependentJoining_def,
+    Measure.bind_apply (hs.prod ht) (κ ×ₖ κ).aemeasurable,
+    lintegral_map ((κ ×ₖ κ).measurable_coe (hs.prod ht)) ha,
+    compProd_apply_prod_eq_lintegral_of_bind_eq (ha.invariant_factorDisintegration_comap μ).def
+      (ha.ae_ae_factorDisintegration_comap_eq μ) hs ht]
+  apply lintegral_congr
+  intro x
+  rw [Kernel.prod_apply_prod, Kernel.comap_apply, mul_comm]
+
+end
 
 variable [MeasurableEq Z]
 

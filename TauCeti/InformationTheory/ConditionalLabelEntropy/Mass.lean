@@ -7,11 +7,14 @@ module
 
 public import TauCeti.InformationTheory.ConditionalLabelEntropy
 public import TauCeti.Dynamics.Ergodic.Action.Factor.Disintegration
+public import TauCeti.Probability.Kernel.Invariance
 
 /-!
 # Conditional measures and masses of labels
 
 * `conditionalMeasure` evaluates the disintegration at the observed label.
+* `MeasurePreserving.conditionalMeasure_equivariant` describes how an invariant partition
+  transports its conditional laws.
 * `conditionalMass` is the probability of the observed atom under this measure.
 * `conditionalLabelEntropy_eq_lintegral_mass` computes conditional entropy as the mean
   information of that mass. It applies to labels with uncountably many values.
@@ -70,6 +73,36 @@ theorem ae_ae_conditionalMeasure_eq [MeasurableEq Y] (ha : Measurable a) (μ : M
   have h : MeasurePreserving a μ (μ.map a) := ⟨ha, rfl⟩
   simp_rw [conditionalMeasure_def]
   exact ae_of_ae_map ha.aemeasurable (ae_ae_factorDisintegration h)
+
+section
+
+variable [MeasurableEq Y] {T : X ≃ᵐ X}
+
+/-- Conditional laws of an invariant partition commute with the dynamics. -/
+theorem _root_.MeasureTheory.MeasurePreserving.conditionalMeasure_equivariant
+    (hT : MeasurePreserving T μ μ) (ha : Measurable a)
+    (hi : ∀ x y, a (T y) = a (T x) ↔ a y = a x) :
+    ∀ᵐ x ∂μ, (conditionalMeasure μ a x).map T = conditionalMeasure μ a (T x) := by
+  have hb := ha.comp T.measurable
+  have hp : MeasurePreserving (a ∘ T) μ (μ.map a) := ⟨hb, by rw [← Measure.map_map ha
+    T.measurable, hT.map_eq]⟩
+  have he := factorDisintegration_map_ae_eq hp T.measurable ha rfl
+  simp only [hT.map_eq] at he
+  have hk := Kernel.Invariant.ae_eq (hb.invariant_factorDisintegration_comap μ)
+    (ha.invariant_factorDisintegration_comap μ)
+    (by
+      filter_upwards [ae_ae_conditionalMeasure_eq ha μ] with x hx
+      exact hx.mono fun y hy ↦ congrArg (factorDisintegration (a ∘ T) μ) ((hi x y).mpr hy))
+    (by
+      filter_upwards [ae_ae_conditionalMeasure_eq hb μ] with x hx
+      exact hx.mono fun y hy ↦ congrArg (factorDisintegration a μ) ((hi x y).mp hy))
+    (hb.ae_ae_factorDisintegration_comap_eq μ)
+  filter_upwards [hp.quasiMeasurePreserving.ae he, hk] with x hx hy
+  simp only [Kernel.comap_apply] at hy
+  simp only [Kernel.map_apply _ T.measurable, hy] at hx
+  exact hx.symm
+
+end
 
 /-- The probability of the observed atom of `b` given `a`. -/
 noncomputable def conditionalMass (μ : Measure X) [IsFiniteMeasure μ] (b : X → Z)

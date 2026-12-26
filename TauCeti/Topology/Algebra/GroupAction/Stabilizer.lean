@@ -49,3 +49,19 @@ instance _root_.Subgroup.discreteTopology_stabilizer_quotient (Γ : Subgroup G) 
   exact discreteTopology_stabilizer_of_isPretransitive (QuotientGroup.mk (1 : G)) y
 
 end TauCeti
+
+open MulAction in
+/-- A continuous injection compatible with two actions transfers discreteness
+of the stabilizer from the target group to the source group. -/
+theorem TauCeti.discreteTopology_stabilizer_of_continuous_injective
+    {X V W : Type*} [Group V] [Group W] [TopologicalSpace V] [TopologicalSpace W]
+    [MulAction V X] [MulAction W X] {ι : V → W} (hc : Continuous ι)
+    (hi : Function.Injective ι) (ha : ∀ (v : V) (x : X), ι v • x = v • x) (x : X)
+    [DiscreteTopology (stabilizer W x)] :
+    DiscreteTopology (stabilizer V x) := by
+  have h : (stabilizer V x : Set V) = ι ⁻¹' (stabilizer W x : Set W) := by
+    ext v
+    simp only [Set.mem_preimage, SetLike.mem_coe, mem_stabilizer_iff, ha]
+  change DiscreteTopology (stabilizer V x : Set V)
+  rw [h]
+  exact DiscreteTopology.preimage_of_continuous_injective (stabilizer W x : Set W) hc hi

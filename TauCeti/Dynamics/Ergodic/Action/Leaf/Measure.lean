@@ -218,8 +218,7 @@ theorem normalizedLeaf_preimage_singleton [MeasurableSingletonClass Z]
 /-- Normalization on a finer atom agrees with restriction and normalization
 of the larger leaf measure, including when the larger atom has zero volume. -/
 theorem normalizedLeaf_apply_eq_div_of_subset [MeasurableSingletonClass Z] (hb : Measurable b)
-    (h : b ⁻¹' {b x} ⊆ a ⁻¹' {a x})
-    (hf : leafVolume m a x ≠ ∞) {s : Set X}
+    (h : b ⁻¹' {b x} ⊆ a ⁻¹' {a x}) (hf : leafVolume m a x ≠ ∞) {s : Set X}
     (hs : MeasurableSet s) :
     normalizedLeaf m b x s =
       normalizedLeaf m a x (s ∩ b ⁻¹' {b x}) / normalizedLeaf m a x (b ⁻¹' {b x}) := by
@@ -254,8 +253,7 @@ theorem measurable_normalizedLeaf_preimage_singleton
 
 /-- The leaf law gives full mass to the atom through its base point. -/
 theorem ae_normalizedLeaf_eq [MeasurableSpace Y] [MeasurableSingletonClass Y]
-    (ha : Measurable a) (x : X) :
-    ∀ᵐ y ∂normalizedLeaf m a x, a y = a x := by
+    (ha : Measurable a) (x : X) : ∀ᵐ y ∂normalizedLeaf m a x, a y = a x := by
   have hs : MeasurableSet {y | ¬a y = a x} := (ha (measurableSet_singleton _)).compl
   rw [ae_iff, normalizedLeaf_apply m a x hs]
   simp
@@ -266,12 +264,10 @@ namespace SubordinatePartition
 
 variable {G X Y : Type*} [Group G] [TopologicalSpace G] [MulAction G X]
   [MeasurableSpace X] [MeasurableSpace Y] [StandardBorelSpace Y] {V : Subgroup G}
-  [MeasurableSpace V] (m : Measure V) {μ : Measure X}
-  (η : SubordinatePartition G μ V Y)
+  [MeasurableSpace V] (m : Measure V) {μ : Measure X} (η : SubordinatePartition G μ V Y)
 
 /-- The leaf volume is positive almost everywhere. -/
-theorem ae_leafVolume_ne_zero [m.IsOpenPosMeasure] :
-    ∀ᵐ x ∂μ, leafVolume m η.label x ≠ 0 := by
+theorem ae_leafVolume_ne_zero [m.IsOpenPosMeasure] : ∀ᵐ x ∂μ, leafVolume m η.label x ≠ 0 := by
   filter_upwards [η.ae_isSubordinateAt] with x hx
   obtain ⟨U, hu, hu1, hU⟩ := (isSubordinateAt_iff.mp hx).2
   refine (m.measure_pos_of_mem_nhds (x := 1) (s := leafSet V η.label x) ?_).ne'

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.Ergodic.Action.LeafMeasure
+public import TauCeti.Dynamics.Ergodic.Action.Leaf.Measure
 public import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Coding
 
 /-!

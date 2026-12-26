@@ -15,6 +15,8 @@ For a continuous automorphism `φ` of a locally compact group, `MeasureTheory.mu
 the factor by which `φ` scales regular Haar measures. This file records how it scales measures of
 preimages and images.
 
+* `MeasureTheory.Measure.measure_preimage_mulEquiv` computes the measure of a preimage
+  by division by the Haar factor.
 * For a regular Haar measure, preimages of any set under the `n`th inverse iterate of `D` scale its
   measure by `(mulEquivHaarChar D)^n` (`MeasureTheory.Measure.measure_preimage_iterate_symm`).
 * For a regular Haar measure, the image of any set under `φ` has measure `mulEquivHaarChar φ` times
@@ -29,6 +31,15 @@ open scoped ENNReal
 variable {V : Type*} [Group V] [TopologicalSpace V] [IsTopologicalGroup V]
   [LocallyCompactSpace V] [MeasurableSpace V] [BorelSpace V]
   (m : Measure V) [m.IsHaarMeasure] [m.Regular]
+
+/-- A continuous automorphism scales preimage measures by the reciprocal Haar character. -/
+theorem MeasureTheory.Measure.measure_preimage_mulEquiv (D : V ≃ₜ* V) (s : Set V) :
+    m (D ⁻¹' s) = m s / (mulEquivHaarChar D : ℝ≥0∞) := by
+  have he := mulEquivHaarChar_smul_preimage m (X := s) D
+  rw [ENNReal.smul_def, smul_eq_mul] at he
+  have hn : (mulEquivHaarChar D : ℝ≥0∞) ≠ 0 := by
+    exact_mod_cast (mulEquivHaarChar_pos D).ne'
+  rw [← he, mul_comm, ENNReal.mul_div_cancel_right hn ENNReal.coe_ne_top]
 
 /-- The inverse iterate scales preimage measures by a power of the Haar factor. -/
 theorem MeasureTheory.Measure.measure_preimage_iterate_symm (D : V ≃ₜ* V) (A : Set V) (n : ℕ) :
