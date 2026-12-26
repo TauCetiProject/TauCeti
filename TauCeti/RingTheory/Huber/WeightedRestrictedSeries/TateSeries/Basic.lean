@@ -122,11 +122,6 @@ theorem tateSeries.coe_algebraMap (a : A) :
     (algebraMap A (tateSeries N A) a : MvPowerSeries (Fin N) A) = MvPowerSeries.C a := by
   rw [algebraMap_weightedRestrictedSubring, coe_weightedC]
 
-/-- The structure map `A → A⟨T₁, …, T_N⟩` is continuous. -/
-theorem tateSeries.continuous_algebraMap : Continuous (algebraMap A (tateSeries N A)) := by
-  rw [algebraMap_weightedRestrictedSubring]
-  exact continuous_weightedC isWeightFamily_one_weight
-
 /-- A pseudouniformiser of `A` remains a pseudouniformiser in `tateSeries N A` via `algebraMap`. -/
 theorem tateSeries.isPseudoUniformizer_algebraMap {ϖ : A} (hϖ : IsPseudoUniformizer ϖ) :
     IsPseudoUniformizer (algebraMap A (tateSeries N A) ϖ) := by

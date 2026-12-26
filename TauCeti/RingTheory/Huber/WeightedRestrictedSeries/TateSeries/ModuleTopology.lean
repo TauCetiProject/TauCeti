@@ -53,8 +53,6 @@ theorem tateSeries.isOpenQuotientMap_of_X_eq_val (P : Algebra.Generators A S (Fi
     (hπ : Continuous π) (hX : ∀ i, π (tateSeries.X N A i) = P.val i) : IsOpenQuotientMap π := by
   have hsurj : Function.Surjective π := fun s ↦
     ⟨aeval (tateSeries.X N A) (P.σ s), by simp only [comp_aeval_apply, hX, P.aeval_val_σ]⟩
-  have : ContinuousSMul A (tateSeries N A) :=
-    continuousSMul_of_algebraMap _ _ tateSeries.continuous_algebraMap
   exact ⟨hsurj, hπ, IsModuleTopology.isOpenMap_of_surjective (φ := π.toLinearMap) hsurj⟩
 
 /-- Let `π : A⟨T₁, …, T_N⟩ → S` be a continuous `A`-algebra map that sends the variables to the
@@ -79,7 +77,7 @@ theorem tateSeries.ker_eq_closure_span_relation [T1Space S] {κ : Type*}
     have hψ : Continuous ψ := IsModuleTopology.continuous_of_ringHom (R := A)
       (ψ : S →+* tateSeries N A ⧸ I) <| by
         rw [AlgHom.comp_algebraMap, ← Ideal.Quotient.mk_comp_algebraMap]
-        exact hmk.comp tateSeries.continuous_algebraMap
+        exact hmk.comp (continuous_algebraMap A _)
     have hψπ : (ψ : S →+* tateSeries N A ⧸ I).comp (π : tateSeries N A →+* S) =
         Ideal.Quotient.mk I := by
       refine weightedRestrictedSubring_ringHom_ext_of_continuous isWeightFamily_one_weight
