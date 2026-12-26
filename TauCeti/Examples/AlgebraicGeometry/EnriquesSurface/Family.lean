@@ -89,8 +89,12 @@ example {X : Scheme.{u}} [X.Over (Spec (.of k))] (h : IsEnriques k X) :
         h.constantFamily (Spec.map (CommRingCat.ofHom (algebraMap k (Polynomial k)))),
       φ.base = Spec.map (CommRingCat.ofHom
         (Ideal.Quotient.mk (Ideal.span {(Polynomial.X ^ 2 : Polynomial k)}))) :=
-  ⟨h.constantFamilyMap _ _ _ (by rw [← Spec.map_comp, ← CommRingCat.ofHom_comp]),
-    h.constantFamilyMap_base _ _ _ _⟩
+  have H : Spec.map (CommRingCat.ofHom
+        (Ideal.Quotient.mk (Ideal.span {(Polynomial.X ^ 2 : Polynomial k)}))) ≫
+      Spec.map (CommRingCat.ofHom (algebraMap k (Polynomial k))) =
+        Spec.map (CommRingCat.ofHom (algebraMap k _)) := by
+    rw [← Spec.map_comp, ← CommRingCat.ofHom_comp, Ideal.Quotient.mk_comp_algebraMap]
+  ⟨h.toEnriquesFamily.baseChangeMap _ _ _ H, h.toEnriquesFamily.baseChangeMap_base _ _ _ _⟩
 
 /-- Restricting a family of Enriques surfaces to a closed subscheme of the base, reduced or not,
 gives a family of Enriques surfaces. Here a family over the affine line `Spec k[t]` is restricted

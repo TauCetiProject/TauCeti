@@ -282,6 +282,9 @@ theorem IsEnriques.isEnriquesFamily {k : Type u} [Field k] {X : Scheme.{u}}
     -- The geometric point `s` is a field extension `Ω / k`.
     obtain ⟨φ, rfl⟩ := Spec.map_surjective s
     let : Algebra k Ω := φ.hom.toAlgebra
+    have hφ : φ = CommRingCat.ofHom (algebraMap k Ω) := by
+      rw [RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom]
+    rw [hφ]
     exact h.of_isPullback (.of_hasPullback _ _)
 
 /-- **Families over a field.** The structure morphism of a scheme over a field `k` is a family of
@@ -338,37 +341,10 @@ noncomputable def toEnriquesFamily : EnriquesFamily.{u} where
 
 /-- The **constant family** `X ×_k T ⟶ T` with fibre an Enriques surface `X` over `k`, over a scheme
 `T` with a morphism `t : T ⟶ Spec k`: the base change of `X` along `t`. Its morphism to `X`, lying
-over `t`, is `MorphismProperty.CartesianArrow.baseChangeHom`. -/
+over `t`, is `MorphismProperty.CartesianArrow.baseChangeHom`, and a morphism of schemes over `k`
+induces a morphism of constant families by `MorphismProperty.CartesianArrow.baseChangeMap`. -/
 noncomputable abbrev constantFamily {T : Scheme.{u}} (t : T ⟶ Spec (.of k)) : EnriquesFamily.{u} :=
   h.toEnriquesFamily.baseChange t
-
-/-- The morphism from the constant family over `T'` to the constant family over `T` attached to a
-morphism `q : T' ⟶ T` of schemes over `k`: it lies over `q` and is compatible with the projections
-to `X` (`constantFamilyMap_comp_baseChangeHom`). -/
-noncomputable def constantFamilyMap {T T' : Scheme.{u}} (t : T ⟶ Spec (.of k))
-    (t' : T' ⟶ Spec (.of k)) (q : T' ⟶ T) (hq : q ≫ t = t') :
-    h.constantFamily t' ⟶ h.constantFamily t :=
-  MorphismProperty.CartesianArrow.lift (h.toEnriquesFamily.baseChangeHom t)
-    (h.toEnriquesFamily.baseChangeHom t') q
-    ((congrArg (q ≫ ·) (h.toEnriquesFamily.baseChangeHom_base t)).trans
-      (hq.trans (h.toEnriquesFamily.baseChangeHom_base t').symm))
-
-section
-
-variable {T T' : Scheme.{u}} (t : T ⟶ Spec (.of k)) (t' : T' ⟶ Spec (.of k)) (q : T' ⟶ T)
-  (hq : q ≫ t = t')
-
-@[simp]
-theorem constantFamilyMap_base : (h.constantFamilyMap t t' q hq).base = q :=
-  MorphismProperty.CartesianArrow.lift_base _ _ _ _
-
-@[reassoc (attr := simp)]
-theorem constantFamilyMap_comp_baseChangeHom :
-    h.constantFamilyMap t t' q hq ≫ h.toEnriquesFamily.baseChangeHom t =
-      h.toEnriquesFamily.baseChangeHom t' :=
-  MorphismProperty.CartesianArrow.lift_comp _ _ _ _
-
-end
 
 end IsEnriques
 
