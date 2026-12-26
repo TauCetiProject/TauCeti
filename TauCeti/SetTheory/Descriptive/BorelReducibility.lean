@@ -10,6 +10,7 @@ public import TauCeti.SetTheory.Descriptive.Antichain
 import TauCeti.Data.Setoid.Basic
 import TauCeti.MeasureTheory.MeasurableSpace.CountablyGenerated
 import TauCeti.MeasureTheory.MeasurableSpace.Quotient
+import TauCeti.MeasureTheory.Measure.BooleanPartition
 
 /-!
 # Borel reducibility and smooth equivalence relations
@@ -438,6 +439,24 @@ keeps it smooth. -/
 theorem IsSmooth.inf_ker [CountablySeparated Y] {F : Setoid X} (hF : F.IsSmooth) {ψ : X → Y}
     (hψ : Measurable ψ) : (F ⊓ ker ψ).IsSmooth :=
   hF.inf (isSmooth_ker hψ)
+
+/-- A smooth relation `F` containing `E` admits a smooth refinement containing `E` in which
+two points are related exactly when they are `F`-related and agree on membership in each
+of a countable family of `E`-invariant measurable sets. -/
+theorem IsSmooth.exists_refinement_of_invariant {F : Setoid X} (hF : F.IsSmooth)
+    (hEF : E ≤ F) {ι : Type*} [Countable ι] {C : ι → Set X} (hC : ∀ i, MeasurableSet (C i))
+    (hinv : ∀ i, Quotient.mk E ⁻¹' (Quotient.mk E '' C i) = C i) :
+    ∃ F' : Setoid X, E ≤ F' ∧ F' ≤ F ∧ F'.IsSmooth ∧
+      ∀ x y, F' x y ↔ F x y ∧ ∀ i, (x ∈ C i ↔ y ∈ C i) := by
+  classical
+  let ψ : X → ι → Bool := fun x i => decide (x ∈ C i)
+  refine ⟨F ⊓ ker ψ, le_inf hEF ?_, inf_le_left,
+    hF.inf_ker (TauCeti.measurable_pi_decide_mem hC), ?_⟩
+  · intro x y hxy
+    refine ker_def.2 (funext fun i => decide_eq_decide.2 ?_)
+    rw [← hinv i, mem_preimage, mem_preimage, Quotient.sound (s := E) hxy]
+  · intro x y
+    simp only [inf_iff_and, ker_def, ψ, funext_iff, decide_eq_decide]
 
 /-! ### Countably many classes -/
 

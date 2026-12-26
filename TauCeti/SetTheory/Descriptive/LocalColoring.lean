@@ -8,7 +8,6 @@ module
 public import TauCeti.SetTheory.Descriptive.BorelReducibility
 public import TauCeti.SetTheory.Descriptive.InvariantSeparation
 import TauCeti.MeasureTheory.Constructions.Polish.Analytic
-import TauCeti.MeasureTheory.Measure.BooleanPartition
 
 /-!
 # Smoothness from a local coloring
@@ -49,7 +48,6 @@ theorem isSmooth_of_hasCountableBorelColoring (E : Setoid X)
     {F : Setoid X} (hEF : E ≤ F) (hF : F.IsSmooth)
     (hc : SetRel.HasCountableBorelColoring {p : X × X | F p.1 p.2 ∧ ¬ E p.1 p.2}) :
     E.IsSmooth := by
-  classical
   rcases isEmpty_or_nonempty X with hX | hX
   · -- on the empty space all relations agree
     rwa [show E = F from Setoid.ext fun x => isEmptyElim x]
@@ -68,25 +66,15 @@ theorem isSmooth_of_hasCountableBorelColoring (E : Setoid X)
     E.exists_invariant_measurableSet_isIndependent_superset F hE hEc hFa hEF
       ((measurableSet_singleton n).preimage hcm |>.analyticSet_of_continuous_surjective hf
         hf.measurable hfs) (hind n)
-  -- `E` is `F` intersected with the kernel of the membership pattern in the sets `B n`
-  let ψ : X → ℕ → Bool := fun x n => decide (x ∈ B n)
-  have hψ : Measurable ψ := TauCeti.measurable_pi_decide_mem hBm
-  have hmem {x y : X} (hxy : E x y) (n : ℕ) : x ∈ B n ↔ y ∈ B n := by
-    constructor <;> intro h
-    · rw [← hBinv n]
-      exact ⟨x, h, Quotient.sound hxy⟩
-    · rw [← hBinv n]
-      exact ⟨y, h, Quotient.sound (E.symm hxy)⟩
-  have hEq : E = F ⊓ Setoid.ker ψ := by
-    refine Setoid.ext fun x y => ⟨fun hxy => ⟨hEF hxy, Setoid.ker_def.2 (funext fun n => ?_)⟩,
-      fun ⟨hFxy, hψxy⟩ => ?_⟩
-    · exact decide_eq_decide.2 (hmem hxy n)
-    · -- `x` and `y` lie in the set of the color of `x`, which is independent for `F ∖ E`
-      have hx : x ∈ B (c x) := hcB (c x) rfl
-      have hy : y ∈ B (c x) := decide_eq_decide.1 (congrFun (Setoid.ker_def.1 hψxy) (c x)) |>.1 hx
-      by_contra hne
-      exact SetRel.isIndependent_iff.1 (hBind (c x)) hx hy ⟨hFxy, hne⟩
-  rw [hEq]
-  exact hF.inf_ker hψ
+  obtain ⟨F', hEF', _, hs, hrel⟩ := hF.exists_refinement_of_invariant hEF hBm hBinv
+  have hEq : E = F' := by
+    refine le_antisymm hEF' ?_
+    intro x y hxy
+    obtain ⟨hFxy, hmem⟩ := (hrel x y).1 hxy
+    -- Both points lie in the independent set for the color of `x`.
+    have hx : x ∈ B (c x) := hcB (c x) rfl
+    by_contra hne
+    exact SetRel.isIndependent_iff.1 (hBind (c x)) hx ((hmem (c x)).1 hx) ⟨hFxy, hne⟩
+  exact hEq.symm ▸ hs
 
 end Setoid

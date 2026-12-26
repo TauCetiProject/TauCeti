@@ -8,6 +8,7 @@ module
 public import TauCeti.ModelTheory.BackAndForth.Equivalence
 public import Mathlib.SetTheory.Cardinal.Regular
 import TauCeti.GroupTheory.Perm.Basic
+import TauCeti.SetTheory.Cardinal.AlephOne
 import Mathlib.SetTheory.Cardinal.EventuallyConst
 
 /-!
@@ -194,24 +195,14 @@ theorem exists_selfStabilizesCompletely :
 may be uncountable. -/
 theorem exists_complete_self_stabilization [Countable M] :
     ∃ α : Ordinal.{w}, α < ω₁ ∧ SelfStabilizesCompletely (L := L) M α := by
-  classical
-  let P (p : Σ n, (Fin n → M) × (Fin n → M)) (β : Ordinal.{w}) :=
-    BFEquiv (L := L) β p.1 p.2.1 p.2.2
-  -- Choose one failure below `ω₁` for every pair that has such a failure.
-  have hw : ∀ p, ∃ β : Ordinal.{w}, β < ω₁ ∧
-      ((∃ γ < ω₁, ¬ P p γ) → ¬ P p β) := by
-    intro p
-    by_cases hp : ∃ γ < ω₁, ¬ P p γ
-    · obtain ⟨γ, hγ, hpγ⟩ := hp
-      exact ⟨γ, hγ, fun _ => hpγ⟩
-    · exact ⟨0, (Cardinal.isSuccLimit_omega 1).pos, fun h => (hp h).elim⟩
-  choose f hf hfail using hw
-  have hα : (⨆ p, f p) < ω₁ := Ordinal.iSup_lt_omega_one hf
-  refine ⟨⨆ p, f p, hα, fun n a b => ⟨fun hab => ?_, fun hab => hab.mono le_self_add⟩⟩
-  by_contra hnext
-  have hp : ∃ γ < ω₁, ¬ P ⟨n, a, b⟩ γ :=
-    ⟨(⨆ p, f p) + 1, (Cardinal.isSuccLimit_omega 1).add_one_lt hα, hnext⟩
-  exact hfail ⟨n, a, b⟩ hp (hab.mono (Ordinal.le_iSup f ⟨n, a, b⟩))
+  let T : Set.Iio (ω₁ : Ordinal.{w}) → Set (Σ n, (Fin n → M) × (Fin n → M)) :=
+    fun β => {p | ¬ BFEquiv (L := L) β.val p.1 p.2.1 p.2.2}
+  have hT : Monotone T := fun _ _ h p hp hab => hp (hab.mono h)
+  obtain ⟨α, hα⟩ := hT.exists_forall_ge_eq_of_Iio_omega_one
+  have hsucc := (Cardinal.isSuccLimit_omega 1).add_one_lt α.property
+  refine ⟨α.val, α.property, fun n a b => ?_⟩
+  have heq := hα ⟨_, hsucc⟩ (le_self_add : α.val ≤ α.val + 1)
+  exact not_iff_not.mp (Set.ext_iff.mp heq ⟨n, a, b⟩)
 
 /-- The least ordinal, in the universe of the structure, at which all its finite tuples
 simultaneously stabilize internally. -/
