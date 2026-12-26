@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Quasicategory.GeometricSetup
+public import TauCeti.AlgebraicTopology.Quasicategory.GeometricSetup.Morphism
 public import TauCeti.AlgebraicTopology.Quasicategory.Correspondence.Interval
 
 /-!
@@ -31,29 +31,6 @@ open CategoryTheory MonoidalCategory Simplicial Opposite
 namespace SSet
 
 variable {C D B : SSet.{u}} {E : Set (C _⦋1⦌)} {F : Set (D _⦋1⦌)} {G : Set (B _⦋1⦌)}
-
-/-- A morphism of geometric setups carries admissible edges to admissible edges and
-preserves pullbacks along admissible edges. -/
-structure IsGeometricSetupHom (E : Set (C _⦋1⦌)) (F : Set (D _⦋1⦌)) (f : C ⟶ D) : Prop where
-  /-- Admissibility is preserved. -/
-  mapsTo : Set.MapsTo (f.app (op ⦋1⦌)) E F
-  /-- Pullbacks of admissible edges are preserved. -/
-  isPullbackSquare {s : Δ[1] ⊗ Δ[1] ⟶ C} (hs : IsPullbackSquare s)
-    (he : (square.edgeFst s 1).edge ∈ E) : IsPullbackSquare (s ≫ f)
-
-lemma IsGeometricSetupHom.id (E : Set (C _⦋1⦌)) : IsGeometricSetupHom E E (𝟙 C) where
-  mapsTo _ h := h
-  isPullbackSquare hs _ := by simpa
-
-lemma IsGeometricSetupHom.comp {f : C ⟶ D} {g : D ⟶ B}
-    (hf : IsGeometricSetupHom E F f) (hg : IsGeometricSetupHom F G g) :
-    IsGeometricSetupHom E G (f ≫ g) where
-  mapsTo := hg.mapsTo.comp hf.mapsTo
-  isPullbackSquare hs he := by
-    rw [← Category.assoc]
-    apply hg.isPullbackSquare (hf.isPullbackSquare hs he)
-    rw [square.edgeFst_edge] at he ⊢
-    exact hf.mapsTo he
 
 namespace corr
 
