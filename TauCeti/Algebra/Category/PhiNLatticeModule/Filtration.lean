@@ -24,10 +24,11 @@ of p-adic analytic spaces, II: The C_st-conjecture*, §5.3.1. The input is the r
 descent. No action on the period rings is needed once the comparison is given.
 
 * `TauCeti.PhiNLatticeModule.ofFiltration` equips the isocrystal with this lattice.
-* `TauCeti.PhiNLatticeModule.ofFiltration_mem_lattice_iff` recovers the steps for a nonunit.
+* `TauCeti.PhiNLatticeModule.zpow_neg_tmul_mem_lattice_ofFiltration_iff`
+  recovers the steps for a nonunit.
 * `TauCeti.PhiNLatticeModule.ofFiltrationHom` lifts compatible maps of
   isocrystals to the geometric pairs.
-* `TauCeti.PhiNLatticeModule.isIso_iff_ofFiltration` detects isomorphisms for a nonunit.
+* `TauCeti.PhiNLatticeModule.isIso_ofFiltration_iff` detects isomorphisms for a nonunit.
 -/
 
 public section
@@ -62,22 +63,35 @@ noncomputable abbrev ofFiltration : PhiNLatticeModule.{u} σ c A B := by
           monodromy_frobenius := hN
           lattice := (filtrationLattice B ϖ F).map (e.toLinearMap.restrictScalars A) }
 
+@[simp]
+theorem toFiniteIsocrystal_ofFiltration :
+    (ofFiltration N hN e hϖ hF hex hsep).toFiniteIsocrystal = M := (rfl)
+
+@[simp]
+theorem frobenius_ofFiltration :
+    (ofFiltration N hN e hϖ hF hex hsep).frobenius = M.frobenius := (rfl)
+
+@[simp]
+theorem monodromy_ofFiltration :
+    (ofFiltration N hN e hϖ hF hex hsep).monodromy = N := (rfl)
+
 /-- The lattice is the image of the convolution lattice under comparison. -/
-theorem ofFiltration_lattice :
+theorem lattice_ofFiltration :
     (ofFiltration N hN e hϖ hF hex hsep).lattice =
       (filtrationLattice B ϖ F).map (e.restrictScalars A).toLinearMap := (rfl)
 
 /-- Comparison identifies membership in the convolution lattice with membership in its image. -/
-theorem ofFiltration_apply_mem_lattice_iff (z : B ⊗[K] D) :
+@[simp↓]
+theorem apply_mem_lattice_ofFiltration_iff (z : B ⊗[K] D) :
     e z ∈ (ofFiltration N hN e hϖ hF hex hsep).lattice ↔ z ∈ filtrationLattice B ϖ F := by
-  rw [ofFiltration_lattice, mem_map_equiv]
+  rw [lattice_ofFiltration, mem_map_equiv]
   simp
 
 /-- Recover each filtration step by testing the corresponding scaled vectors in the lattice. -/
-theorem ofFiltration_mem_lattice_iff (hu : ¬IsUnit ϖ) {i : ℤ} {x : D} :
+theorem zpow_neg_tmul_mem_lattice_ofFiltration_iff (hu : ¬IsUnit ϖ) {i : ℤ} {x : D} :
     e ((algebraMap A B ϖ ^ (-i)) ⊗ₜ[K] x) ∈ (ofFiltration N hN e hϖ hF hex hsep).lattice ↔
       x ∈ F i := by
-  rw [ofFiltration_apply_mem_lattice_iff, zpow_neg_tmul_mem_filtrationLattice_iff hϖ hu hF]
+  rw [apply_mem_lattice_ofFiltration_iff, zpow_neg_tmul_mem_filtrationLattice_iff hϖ hu hF]
 
 variable (N' : Module.End L M') (hN' : ∀ x, N' (M'.frobenius x) = c • M'.frobenius (N' x))
   (e' : B ⊗[K] D' ≃ₗ[B] B ⊗[L] M') {G : ℤ → Submodule K D'}
@@ -91,14 +105,14 @@ noncomputable def ofFiltrationHom (f : M ⟶ M') (g : D →ₗ[K] D')
     (hg : ∀ i, F i ≤ (G i).comap g) : ofFiltration N hN e hϖ hF hex hsep ⟶
       ofFiltration N' hN' e' hϖ hG hex' hsep' := by
   refine ofHom f.hom f.hom_frobenius hn ?_
-  rw [ofFiltration_lattice]
+  rw [lattice_ofFiltration]
   rintro _ ⟨z, hz, rfl⟩
   rw [LinearEquiv.coe_toLinearMap, LinearEquiv.restrictScalars_apply, he,
-    ofFiltration_apply_mem_lattice_iff]
+    apply_mem_lattice_ofFiltration_iff]
   exact baseChange_mem_filtrationLattice g hg hz
 
 @[simp]
-theorem ofFiltrationHom_hom (f : M ⟶ M') (g : D →ₗ[K] D')
+theorem hom_ofFiltrationHom (f : M ⟶ M') (g : D →ₗ[K] D')
     (hn : ∀ x, f.hom (N x) = N' (f.hom x))
     (he : ∀ z, f.hom.baseChange B (e z) = e' (g.baseChange B z))
     (hg : ∀ i, F i ≤ (G i).comap g) :
@@ -109,19 +123,19 @@ variable {N hN e hϖ hF hex hsep N' hN' e' hG hex' hsep'}
 
 /-- Conversely, when the parameter is a nonunit, any descended map compatible with a
 morphism of the geometric pairs preserves every filtration step. -/
-theorem filtered_of_hom_ofFiltration (hu : ¬IsUnit ϖ) (f : ofFiltration N hN e hϖ hF hex hsep ⟶
+theorem le_comap_of_hom_ofFiltration (hu : ¬IsUnit ϖ) (f : ofFiltration N hN e hϖ hF hex hsep ⟶
       ofFiltration N' hN' e' hϖ hG hex' hsep') (g : D →ₗ[K] D')
     (he : ∀ z, f.hom.baseChange B (e z) = e' (g.baseChange B z)) (i : ℤ) :
     F i ≤ (G i).comap g := by
   intro x hx
   have hz := f.baseChange_mem_lattice
-    ((ofFiltration_mem_lattice_iff N hN e hϖ hF hex hsep hu).mpr hx)
+    ((zpow_neg_tmul_mem_lattice_ofFiltration_iff N hN e hϖ hF hex hsep hu).mpr hx)
   rw [he, LinearMap.baseChange_tmul] at hz
-  exact (ofFiltration_mem_lattice_iff N' hN' e' hϖ hG hex' hsep' hu).mp hz
+  exact (zpow_neg_tmul_mem_lattice_ofFiltration_iff N' hN' e' hϖ hG hex' hsep' hu).mp hz
 
 /-- A geometric morphism is an isomorphism exactly when its descended partner is
 bijective and identifies every filtration step. -/
-theorem isIso_iff_ofFiltration (hu : ¬IsUnit ϖ) (f : ofFiltration N hN e hϖ hF hex hsep ⟶
+theorem isIso_ofFiltration_iff (hu : ¬IsUnit ϖ) (f : ofFiltration N hN e hϖ hF hex hsep ⟶
       ofFiltration N' hN' e' hϖ hG hex' hsep') (g : D →ₗ[K] D')
     (he : ∀ z, f.hom.baseChange B (e z) = e' (g.baseChange B z)) :
     IsIso f ↔ Function.Bijective g ∧ ∀ i, F i = (G i).comap g := by
@@ -132,21 +146,23 @@ theorem isIso_iff_ofFiltration (hu : ¬IsUnit ϖ) (f : ofFiltration N hN e hϖ h
       ← EquivLike.bijective_comp e, comm, EquivLike.comp_bijective]
   rw [isIso_iff, hbij]
   refine and_congr_right fun hg ↦ ⟨fun hf i ↦ ?_, fun h z ↦ ?_⟩
-  · refine le_antisymm (filtered_of_hom_ofFiltration hu f g he i) ?_
+  · refine le_antisymm (le_comap_of_hom_ofFiltration hu f g he i) ?_
     intro x hx
-    apply (ofFiltration_mem_lattice_iff N hN e hϖ hF hex hsep hu).mp
+    apply (zpow_neg_tmul_mem_lattice_ofFiltration_iff N hN e hϖ hF hex hsep hu).mp
     apply hf
     rw [he, LinearMap.baseChange_tmul]
-    exact (ofFiltration_mem_lattice_iff N' hN' e' hϖ hG hex' hsep' hu).mpr hx
+    exact (zpow_neg_tmul_mem_lattice_ofFiltration_iff N' hN' e' hϖ hG hex' hsep' hu).mpr hx
   · let d := LinearEquiv.ofBijective g hg
     have hinv (i : ℤ) : G i ≤ (F i).comap d.symm.toLinearMap := by
       intro y hy
       rw [h i, mem_comap, mem_comap, LinearEquiv.coe_toLinearMap]
-      exact (d.apply_symm_apply y).symm ▸ hy
+      have hd : g (d.symm y) = y := LinearEquiv.apply_ofBijective_symm_apply g y
+      rwa [hd]
     obtain ⟨w, rfl⟩ := e.surjective z
-    rw [he, ofFiltration_apply_mem_lattice_iff, ofFiltration_apply_mem_lattice_iff]
+    rw [he, apply_mem_lattice_ofFiltration_iff, apply_mem_lattice_ofFiltration_iff]
     intro hw
-    have hleft : d.symm.toLinearMap ∘ₗ g = LinearMap.id := d.symm_comp
+    have hleft : d.symm.toLinearMap ∘ₗ g = LinearMap.id :=
+      LinearMap.ext fun x ↦ LinearEquiv.ofBijective_symm_apply_apply g (h := hg) x
     have hmem := baseChange_mem_filtrationLattice d.symm.toLinearMap hinv hw
     rwa [LinearMap.baseChange_leftInverse hleft w] at hmem
 
