@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Tree.Plane.Vervaat
 public import TauCeti.Topology.ContinuousMap.Vervaat
+import TauCeti.Topology.UnitInterval
 
 /-!
 # Interpolated Łukasiewicz paths: the Vervaat transform and the reversed word
@@ -36,6 +37,8 @@ backwards from the time `1`.
   grid point given by the Vervaat index modulo `n`.
 * `TauCeti.vervaat_interpolate_lukasiewiczPath`: the identity between the two transforms, if
   `w.sum + 1 = w.length` and `0 ≤ c`.
+* `TauCeti.dist_interpolate_lukasiewiczPath_rotate_vervaatIndex_vervaat`: their uniform distance
+  is then `c⁻¹`.
 * `TauCeti.interpolate_lukasiewiczPath_reverse_apply`: for every word, the interpolated path of the
   reversed word in terms of that of the word.
 
@@ -173,22 +176,31 @@ theorem vervaat_interpolate_lukasiewiczPath (hsum : w.sum + 1 = w.length) (hc : 
     (natCast_mul_firstArgmin_driftCorrected_interpolate_lukasiewiczPath hsum hc)]
   simpa only [List.length_rotate] using driftCorrected_interpolate_lukasiewiczPath hsum'
 
+/-- If `w.sum + 1 = w.length` and `0 ≤ c`, the interpolated Łukasiewicz path of `w` rotated at its
+Vervaat index, divided by `c`, is at uniform distance `c⁻¹` from the continuous Vervaat transform of
+the interpolated path of `w`, divided by `c`. For `c = 0` both paths are zero and `c⁻¹ = 0`. -/
+theorem dist_interpolate_lukasiewiczPath_rotate_vervaatIndex_vervaat
+    (hsum : w.sum + 1 = w.length) (hc : 0 ≤ c) :
+    dist (interpolate w.length fun k ↦ ((w.rotate w.vervaatIndex).lukasiewiczPath k : ℝ) / c)
+      (vervaat (interpolate w.length fun k ↦ (w.lukasiewiczPath k : ℝ) / c)) = c⁻¹ := by
+  have hid : ‖ContinuousMap.subtypeVal I‖ = 1 :=
+    le_antisymm ((ContinuousMap.norm_le _ zero_le_one).2 abs_coe_le_one)
+      (by simpa using (ContinuousMap.subtypeVal I).norm_coe_le_norm 1)
+  rw [vervaat_interpolate_lukasiewiczPath hsum hc, List.rotate_mod, dist_self_add_right, norm_smul,
+    hid, mul_one, Real.norm_of_nonneg (inv_nonneg.2 hc)]
+
 /-- The interpolated path of the reversed word, divided by `c`, at time `s` is the increment of the
 interpolated path of the word, divided by `c`, between the times `1 - s` and `1`. -/
 theorem interpolate_lukasiewiczPath_reverse_apply (w : List ℕ) (c : ℝ) (s : I) :
     interpolate w.length (fun k ↦ (w.reverse.lukasiewiczPath k : ℝ) / c) s =
       interpolate w.length (fun k ↦ (w.lukasiewiczPath k : ℝ) / c) 1 -
         interpolate w.length (fun k ↦ (w.lukasiewiczPath k : ℝ) / c) (σ s) := by
-  -- Interpolation commutes with subtraction from a constant.
-  have hsub (a : ℝ) (f : ℕ → ℝ) : interpolate w.length (fun k ↦ a - f k) s =
-      a - interpolate w.length f s := by
-    simp only [interpolate_apply_eq_linearInterpolate, linearInterpolate_def]
-    ring
   have hrev : interpolate w.length (fun k ↦ (w.lukasiewiczPath (w.length - k) : ℝ) / c) s =
       interpolate w.length (fun k ↦ (w.lukasiewiczPath k : ℝ) / c) (σ s) :=
     (DFunLike.congr_fun (interpolate_comp_symm w.length fun k ↦ (w.lukasiewiczPath k : ℝ) / c)
       s).symm
   simp only [List.lukasiewiczPath_reverse, Int.cast_sub, sub_div]
-  rw [hsub, interpolate_apply_one, hrev]
+  rw [interpolate_sub, interpolate_const, sub_apply, ContinuousMap.const_apply,
+    interpolate_apply_one, hrev]
 
 end TauCeti

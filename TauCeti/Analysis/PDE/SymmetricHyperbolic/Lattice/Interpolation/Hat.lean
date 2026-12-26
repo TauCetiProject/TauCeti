@@ -12,6 +12,7 @@ import Mathlib.Data.Fintype.Pi
 import Mathlib.Order.Interval.Finset.Basic
 import Mathlib.Topology.Algebra.Monoid.Defs
 import Mathlib.Tactic.Linarith
+import TauCeti.Algebra.BigOperators.Finset.ProductWeight
 import TauCeti.Algebra.Order.Floor.Abs
 
 /-!
@@ -56,12 +57,8 @@ theorem prod_hatFunction_interpIndex_add (h : ℝ) (x : EuclideanSpace ℝ (Fin 
     split_ifs
     · rw [Int.cast_one, ← sub_sub, hθ, hatFunction_sub_one (h0 i) (h1 i)]
     · rw [Int.cast_zero, add_zero, hθ, hatFunction_of_mem_Icc (h0 i) (h1 i)]
-  rw [Finset.prod_congr rfl fun i _ ↦ hfac i, Finset.prod_ite, interpWeight_def]
-  congr 2
-  · ext i
-    simp
-  · ext i
-    simp
+  rw [Finset.prod_congr rfl fun i _ ↦ hfac i, interpWeight_def,
+    Finset.prod_mul_prod_compl_eq_prod_ite]
 
 /-- The product of hat functions vanishes at lattice points that are not vertices of the cell of
 `x`. -/

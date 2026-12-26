@@ -16,6 +16,7 @@ import TauCeti.Data.List.OfFn
 import TauCeti.MeasureTheory.Constructions.Pi.Cond
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.StoppedPath
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
+import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 
 /-!
 # Limits of the paths of conditioned offspring numbers from their limits before a time `a < 1`

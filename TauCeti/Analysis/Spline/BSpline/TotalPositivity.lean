@@ -7,11 +7,12 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Determinant.TotallyNonneg
 public import TauCeti.Analysis.Spline.BSpline.Basic
+public import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyNonneg.Inverse
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
-import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import TauCeti.Analysis.Spline.BSpline.KnotInsertion
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.ZeroBlock
+import TauCeti.LinearAlgebra.Matrix.MulVec.Bijective
 
 /-!
 # Total positivity of the B-spline collocation matrix
@@ -24,7 +25,8 @@ For strictly increasing sites and indices the minor is positive exactly when its
 `N_{ν r, k}(τ r)` are (de Boor). With `ν r = r` this is the Schoenberg–Whitney theorem: the
 collocation matrix `(N_{j,k}(τ r))_{r, j < N}` is invertible if and only if `N_{r,k}(τ r) ≠ 0` for
 every `r`, and then all data at the sites are interpolated by exactly one spline
-`∑_j c_j N_{j,k}`.
+`∑_j c_j N_{j,k}`. By Cramer's rule, the inverse of a collocation matrix at nondecreasing sites
+has the checkerboard sign pattern: its entries alternate in sign along every row and column.
 
 Two equal sites or indices give two equal rows or columns. For strictly increasing sites and
 indices the proof is by knot insertion (`TauCeti.insertKnot_induction`). Inserting a knot
@@ -57,13 +59,16 @@ block forces the minor to vanish (`Matrix.det_eq_zero_of_card_lt_card_add_card`)
 * `TauCeti.det_bSpline_collocation_pos_iff`: a collocation minor with strictly increasing sites
   and indices is positive if and only if its diagonal entries are positive.
 * `TauCeti.det_bSpline_collocation_ne_zero_iff`: the Schoenberg–Whitney theorem.
-* `TauCeti.existsUnique_sum_mul_bSpline_eq`: under the Schoenberg–Whitney condition, spline
-  interpolation at the sites is uniquely solvable.
+* `TauCeti.forall_existsUnique_sum_mul_bSpline_eq_iff`: spline interpolation at the sites is
+  uniquely solvable for all data if and only if the Schoenberg–Whitney condition holds.
+* `TauCeti.neg_one_pow_mul_inv_bSpline_collocation_nonneg`: the inverse of a collocation matrix
+  has the checkerboard sign pattern.
 
 ## References
 
 * R. A. DeVore and G. G. Lorentz, *Constructive Approximation*, Springer, 1993, Chapter 5,
-  Theorem 9.1, p. 161, and (11.3)–(11.4) and Theorem 11.1, pp. 165–166.
+  Theorem 9.1, p. 161, and (11.3)–(11.4) and Theorem 11.1, pp. 165–166; the checkerboard
+  inverse is on p. 165.
 * L. L. Schumaker, *Spline Functions: Basic Theory*, 3rd ed., Cambridge University Press, 2007,
   Theorem 4.61 and Corollary 4.62, pp. 165–166, and Theorem 4.65, p. 169.
 * J. Stoer and R. Bulirsch, *Introduction to Numerical Analysis*, 3rd ed., Springer, 2002,
@@ -407,19 +412,32 @@ theorem det_bSpline_collocation_ne_zero_iff (ht : Monotone t) (k N : ℕ) {τ : 
     |>.trans <| (det_bSpline_collocation_pos_iff ht k N hτ Fin.val_strictMono).trans <|
       forall_congr' fun _ ↦ (bSpline_nonneg ht k _ _).lt_iff_ne'
 
-/-- **Spline interpolation** (Schoenberg–Whitney). For a nondecreasing knot sequence and strictly
-increasing sites `τ 0 < ⋯ < τ (N - 1)` with `N_{r,k}(τ r) ≠ 0` for every `r`, and for all data
-`y`, exactly one spline `∑_{j < N} c_j N_{j,k}` takes the value `y r` at `τ r` for every `r`. -/
-theorem existsUnique_sum_mul_bSpline_eq (ht : Monotone t) (k N : ℕ) {τ : Fin N → ℝ}
-    (hτ : StrictMono τ) (h : ∀ r : Fin N, bSpline t k r (τ r) ≠ 0) (y : Fin N → ℝ) :
-    ∃! c : Fin N → ℝ, ∀ r, ∑ j, c j * bSpline t k j (τ r) = y r := by
+/-- **Unique solvability of spline interpolation** (Schoenberg–Whitney). For a nondecreasing knot
+sequence and strictly increasing sites `τ 0 < ⋯ < τ (N - 1)`, the following are equivalent: for all
+data `y` exactly one spline `∑_{j < N} c_j N_{j,k}` takes the value `y r` at `τ r` for every `r`;
+and `N_{r,k}(τ r) ≠ 0` for every `r`. -/
+theorem forall_existsUnique_sum_mul_bSpline_eq_iff (ht : Monotone t) (k N : ℕ) {τ : Fin N → ℝ}
+    (hτ : StrictMono τ) :
+    (∀ y : Fin N → ℝ, ∃! c : Fin N → ℝ, ∀ r, ∑ j, c j * bSpline t k j (τ r) = y r) ↔
+      ∀ r : Fin N, bSpline t k r (τ r) ≠ 0 := by
   set A := Matrix.of fun r j : Fin N ↦ bSpline t k j (τ r)
-  have hA : IsUnit A := (Matrix.isUnit_iff_isUnit_det A).2
-    (isUnit_iff_ne_zero.2 ((det_bSpline_collocation_ne_zero_iff ht k N hτ).2 h))
-  refine (existsUnique_congr fun c ↦ ?_).2 ((Function.bijective_iff_existsUnique A.mulVec).1
-    ⟨Matrix.mulVec_injective_iff_isUnit.2 hA, Matrix.mulVec_surjective_iff_isUnit.2 hA⟩ y)
-  rw [funext_iff]
-  refine forall_congr' fun r ↦ ?_
-  simp [A, Matrix.mulVec, dotProduct, mul_comm]
+  have hA (c y : Fin N → ℝ) : (∀ r, ∑ j, c j * bSpline t k j (τ r) = y r) ↔ A.mulVec c = y := by
+    simp [A, funext_iff, Matrix.mulVec, dotProduct, mul_comm]
+  simp only [hA]
+  rw [← Function.bijective_iff_existsUnique, ← Matrix.mulVec_injective_iff_bijective_of_card_eq rfl,
+    Matrix.mulVec_injective_iff_isUnit, Matrix.isUnit_iff_isUnit_det, isUnit_iff_ne_zero]
+  exact det_bSpline_collocation_ne_zero_iff ht k N hτ
+
+/-- **Checkerboard inverse of the collocation matrix.** For a nondecreasing knot sequence,
+nondecreasing sites `τ 0 ≤ ⋯ ≤ τ (p - 1)` and nondecreasing indices `ν 0 ≤ ⋯ ≤ ν (p - 1)`, the
+inverse of the collocation matrix `A = (N_{ν j, k}(τ r))_{r, j}` satisfies
+`0 ≤ (-1) ^ (i + r) * A⁻¹ i r`: its entries alternate in sign along every row and every column.
+For strictly increasing sites and indices `A` is nonsingular exactly when its diagonal entries
+`N_{ν r, k}(τ r)` are positive (`TauCeti.det_bSpline_collocation_pos_iff`); a singular `A` has
+`A⁻¹ = 0`. -/
+theorem neg_one_pow_mul_inv_bSpline_collocation_nonneg (ht : Monotone t) (k p : ℕ)
+    {τ : Fin p → ℝ} (hτ : Monotone τ) {ν : Fin p → ℕ} (hν : Monotone ν) (i r : Fin p) :
+    0 ≤ (-1) ^ ((i : ℕ) + r) * (Matrix.of fun r j : Fin p ↦ bSpline t k (ν j) (τ r))⁻¹ i r :=
+  (isTotallyNonneg_bSpline_collocation ht k hτ hν).neg_one_pow_mul_inv_nonneg i r
 
 end TauCeti
