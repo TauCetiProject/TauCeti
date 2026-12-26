@@ -17,8 +17,9 @@ import TauCeti.RepresentationTheory.Homological.ContCohomology.DeltaNaturality
 Let `φ : A ⟶ B` be an étale homomorphism of abelian varieties over a field `K`, for example an
 isogeny whose degree is invertible in `K` (`AbelianVariety.etale_of_natCast_deg_ne_zero`); over a
 field of characteristic zero this is every isogeny (`AbelianVariety.IsIsogeny.etale_of_charZero`).
-An étale homomorphism is surjective (`AbelianVariety.surjective_of_flat`). For every extension `L` of `K`,
-`φ` is surjective on points over `Lˢ`, so there is a short exact sequence of discrete `G_L`-modules
+An étale homomorphism is surjective (`AbelianVariety.surjective_of_flat`). For every extension `L`
+of `K`, `φ` is surjective on points over `Lˢ`, so there is a short exact sequence of discrete
+`G_L`-modules
 
 ```text
 0 → A(Lˢ)[φ] → A(Lˢ) → B(Lˢ) → 0.

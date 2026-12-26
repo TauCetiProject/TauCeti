@@ -19,9 +19,9 @@ separable closures. The Selmer group `selmerGroup φ τ` consists of the classes
 vanishes in `H¹(G_{F i}, A((F i)ˢ))`. Equivalently, their image in `H¹(G_L, A(Lˢ))` lies in the
 Tate–Shafarevich group `A.shafarevichTateGroup τ`.
 
-When `φ` is étale, for example an isogeny of degree invertible in `K`, the local
-conditions are the images of the Kummer maps `B(F i) → H¹(G_{F i}, A((F i)ˢ)[φ])`, and there is the
-**descent sequence**
+When `φ` is étale, for example an isogeny of degree invertible in `K`, the local conditions are the
+images of the Kummer maps `B(F i) → H¹(G_{F i}, A((F i)ˢ)[φ])`, and there is the **descent
+sequence**
 
 ```text
 0 → B(L) / φ(A(L)) → Sel_φ → ker (Sha(A) → Sha(B)) → 0.
