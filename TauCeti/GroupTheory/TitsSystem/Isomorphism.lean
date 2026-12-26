@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Group.Subgroup.Map
+public import TauCeti.GroupTheory.TitsSystem.Coxeter
 public import TauCeti.GroupTheory.TitsSystem.FixedPoints.Basic
 public import TauCeti.GroupTheory.TitsSystem.Parabolic.Classification
 import TauCeti.Algebra.Group.Subgroup.ZPowers
@@ -31,6 +32,8 @@ automorphism.
   of its image.
 * `TauCeti.TitsSystem.weylEquiv_mem_simple_iff`: the induced isomorphism preserves and reflects
   simple reflections.
+* `TauCeti.TitsSystem.exists_weylEquiv_coxeterSystem_simple_eq`: the same statement for the simple
+  reflections of the Coxeter systems of the Weyl groups.
 * `TauCeti.TitsSystem.wordLength_weylEquiv`: the induced isomorphism preserves the length.
 
 ## References
@@ -133,6 +136,13 @@ theorem weylEquiv_mem_simple_iff {s : T.WeylGroup} :
   have := T'.weylEquiv_mem_simple T F.symm ((Subgroup.map_symm_eq_iff_map_eq _).mpr hB)
     ((Subgroup.map_symm_eq_iff_map_eq _).mpr hN) h
   rwa [← weylEquiv_symm, MulEquiv.symm_apply_apply] at this
+
+/-- The isomorphism of Weyl groups induced by an isomorphism carrying `B` onto `B'` and `N` onto
+`N'` sends the simple reflections of the Coxeter system of `(B, N)` to those of the Coxeter system
+of `(B', N')`. -/
+theorem exists_weylEquiv_coxeterSystem_simple_eq (s : T.simple) :
+    ∃ t, T.weylEquiv T' F hB hN (T.coxeterSystem.simple s) = T'.coxeterSystem.simple t :=
+  ⟨⟨_, (T.weylEquiv_mem_simple_iff T' F hB hN).mpr s.property⟩, by simp⟩
 
 /-- The isomorphism of Weyl groups induced by an isomorphism carrying `B` onto `B'` and `N` onto
 `N'` preserves the length. -/
