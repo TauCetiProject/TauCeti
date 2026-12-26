@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Data.Fin.VecNotation
-import Mathlib.Tactic.FinCases
 public import TauCeti.Combinatorics.ElectricalNetwork.SpectralGap
 public import TauCeti.Examples.Combinatorics.ElectricalNetwork.Capacity
+import TauCeti.Examples.Combinatorics.ElectricalNetwork.EquilibriumHittingTime
 public import TauCeti.Examples.Combinatorics.ElectricalNetwork.HittingTime
 
 /-!
@@ -32,7 +30,8 @@ namespace TauCeti.Examples.ElectricalNetworkSpectralGap
 
 open TauCeti ElectricalNetwork
 open ElectricalNetworkEscapeProbability (loopEdge loopEdge_cond)
-open ElectricalNetworkCapacity (triangle triangle_cond preconnected_triangle)
+open ElectricalNetworkCapacity (triangle triangle_cond preconnected_triangle
+  weight_triangle)
 
 /-- **Equality in the energy bound**: on the unit edge with a unit loop at `0`, the potential
 `(1, 0)` satisfies `∑ x, c x * f x ^ 2 = E_0 τ_1 * D(f)`. -/
@@ -49,14 +48,15 @@ theorem toReal_meanHittingTime_triangle :
       ![16 / 11, 15 / 11, 0] := by
   have hw : ∀ x, 0 < triangle.weight x := by
     intro x
-    fin_cases x <;> norm_num [weight_eq_sum, triangle_cond, Fin.sum_univ_three]
+    rw [weight_triangle]
+    fin_cases x <;> norm_num
   refine ((Kernel.eq_toReal_meanHittingTime_iff fun x => ?_).2 ⟨by simp, fun x hx => ?_⟩).symm
   · exact (Kernel.reaches_def x 2).1
       (triangle.reaches_walk_of_reachable (preconnected_triangle x 2))
   · simp_rw [measureReal_def, triangle.toReal_walk_apply_singleton (hw x)]
     fin_cases x
-    · norm_num [weight_eq_sum, triangle_cond, Fin.sum_univ_three]
-    · norm_num [weight_eq_sum, triangle_cond, Fin.sum_univ_three]
+    · norm_num [weight_triangle, triangle_cond, Fin.sum_univ_three]
+    · norm_num [weight_triangle, triangle_cond, Fin.sum_univ_three]
     · simp at hx
 
 /-- **The spectral gap of the triangle** is at least `11 / 16 = 1 / max_y E_y τ_2`. -/
