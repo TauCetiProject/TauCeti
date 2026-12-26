@@ -106,6 +106,14 @@ theorem tateSeriesHom_algebraMap (a : A) :
   rw [← AlgHom.commutes (tateSeries.renameAlgHom (Fin.castAddEmb M)) a,
     tateSeriesHom_renameAlgHom_castAddEmb, AlgHom.commutes]
 
+/-- The induced map sends a constant series at `a` to the constant series at the image of `a`. -/
+@[simp]
+theorem tateSeriesHom_weightedC (a : A) :
+    P.tateSeriesHom M (weightedC (fun _ : Fin (P.N + M) ↦ ({1} : Set A))
+        isWeightFamily_one_weight a) =
+      weightedC (fun _ : Fin M ↦ ({1} : Set C)) isWeightFamily_one_weight (algebraMap A C a) := by
+  simpa only [algebraMap_weightedRestrictedSubring] using P.tateSeriesHom_algebraMap M a
+
 /-- The induced map sends a variable `Xᵢ` to the constant series at `π(Xᵢ)`. -/
 @[simp]
 theorem tateSeriesHom_X_castAdd (i : Fin P.N) :
@@ -227,14 +235,20 @@ theorem isIntegral_of_mem_tateSeriesPlus (P : StandardEtalePresentation Aplus ϖ
     R.toAddSubgroup.isClosed_of_isOpen <| AddSubgroup.isOpen_mono
       (H₁ := (tateSeriesPlus M C S).toAddSubgroup) hSR
         (isOpen_weightedSubring _ P.isOpen_map_π_tateSeriesPlus)
-  refine (tateSeries.hasSum_monomials g).mem hR fun ν ↦ mul_mem ?_
-    (prod_mem fun i _ ↦ pow_mem (hSR (tateSeries.X_mem_tateSeriesPlus S i)) _)
+  have : IsIntegrallyClosedIn R (tateSeries M C) :=
+    inferInstanceAs (IsIntegrallyClosedIn
+      (integralClosure (tateSeriesPlus M C S) (tateSeries M C)) (tateSeries M C))
   let c : C →+* tateSeries M C := algebraMap C (tateSeries M C)
   let d : S →+* tateSeriesPlus M C S :=
     c.restrict _ _ fun _ ha ↦ algebraMap_mem_tateSeriesPlus_iff.mpr ha
-  have hν : IsIntegral S (MvPowerSeries.coeff ν (g : MvPowerSeries (Fin M) C)) :=
-    (P.mem_plus_iff _).mp (mem_tateSeriesPlus_iff.mp hg ν)
-  exact hν.map_of_comp_eq d c (by ext; rfl)
+  have hC : ∀ a ∈ Cplus.plus,
+      weightedC (fun _ : Fin M ↦ ({1} : Set C)) isWeightFamily_one_weight a ∈ R := fun a ha ↦ by
+    have hc : IsIntegral (tateSeriesPlus M C S) (c a) :=
+      ((P.mem_plus_iff _).mp ha).map_of_comp_eq d c (by ext; rfl)
+    simpa only [c, algebraMap_weightedRestrictedSubring] using hc
+  rw [← Pair.weighted_plus_one_weight] at hg
+  exact Cplus.weighted_plus_le isWeightFamily_one_weight hR hC
+    (fun _ _ ht ↦ hSR (weightedC_mul_weightedX_mem_weightedSubring ht)) hg
 
 /-- The induced morphism of Huber pairs is a quotient mapping. -/
 theorem isQuotientMapping_tateSeriesPairHom (P : StandardEtalePresentation Aplus ϖ Cplus)

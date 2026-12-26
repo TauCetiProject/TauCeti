@@ -68,6 +68,9 @@ series (`MvPowerSeries.toAdicCompletionAlgEquiv_symm_of`).
   `MvPowerSeries (Fin (N + M)) R ≃ₐ[R] MvPowerSeries (Fin M) (MvPowerSeries (Fin N) R)`, with its
   coefficients `MvPowerSeries.coeff_coeff_finAddAlgEquiv` and
   `MvPowerSeries.coeff_finAddAlgEquiv_symm`.
+  `MvPowerSeries.finAddAlgEquiv_C`, `MvPowerSeries.finAddAlgEquiv_X_castAdd` and
+  `MvPowerSeries.finAddAlgEquiv_X_natAdd` give its action on constants and variables, and the
+  `symm` lemmas give the action of its inverse.
 * `MvPowerSeries.toAdicCompletionAlgEquiv_symm_of`: the inverse of Mathlib's completion
   isomorphism on the image of a polynomial.
 
@@ -369,6 +372,16 @@ theorem coeff_finAddAlgEquiv_symm (g : MvPowerSeries (Fin M) (MvPowerSeries (Fin
     coeff (blockExponent (a, b)) ((finAddAlgEquiv R N M).symm g) = coeff a (coeff b g) := by
   rw [← coeff_coeff_finAddAlgEquiv, AlgEquiv.apply_symm_apply]
 
+/-- `finAddAlgEquiv` sends a constant to the corresponding constant with constant coefficient. -/
+@[simp]
+theorem finAddAlgEquiv_C (r : R) : finAddAlgEquiv R N M (C r) = C (C r) := by
+  simp [finAddAlgEquiv, sumAlgEquiv_C]
+
+/-- The inverse of `finAddAlgEquiv` sends a constant with constant coefficient to the constant. -/
+@[simp]
+theorem finAddAlgEquiv_symm_C (r : R) : (finAddAlgEquiv R N M).symm (C (C r)) = C r := by
+  rw [AlgEquiv.symm_apply_eq, finAddAlgEquiv_C]
+
 /-- `finAddAlgEquiv` sends a variable of the first block to the corresponding variable, viewed as a
 constant coefficient. -/
 @[simp]
@@ -381,6 +394,20 @@ theorem finAddAlgEquiv_X_castAdd (i : Fin N) :
 theorem finAddAlgEquiv_X_natAdd (j : Fin M) :
     finAddAlgEquiv R N M (X (Fin.natAdd N j)) = X j := by
   simp [finAddAlgEquiv]
+
+/-- The inverse of `finAddAlgEquiv` sends a variable over the first block to the corresponding
+variable of the last block. -/
+@[simp]
+theorem finAddAlgEquiv_symm_X (j : Fin M) :
+    (finAddAlgEquiv R N M).symm (X j) = X (Fin.natAdd N j) := by
+  rw [AlgEquiv.symm_apply_eq, finAddAlgEquiv_X_natAdd]
+
+/-- The inverse of `finAddAlgEquiv` sends a variable of the first block, viewed as a constant
+coefficient, to the corresponding variable. -/
+@[simp]
+theorem finAddAlgEquiv_symm_C_X (i : Fin N) :
+    (finAddAlgEquiv R N M).symm (C (X i)) = X (Fin.castAdd M i) := by
+  rw [AlgEquiv.symm_apply_eq, finAddAlgEquiv_X_castAdd]
 
 end FinAdd
 

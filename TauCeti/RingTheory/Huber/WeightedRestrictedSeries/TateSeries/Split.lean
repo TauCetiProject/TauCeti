@@ -133,8 +133,7 @@ private theorem isWeightedRestricted_finAddAlgEquiv_symm (g : tateSeries M (tate
 
 private theorem map_subtype_injective : Function.Injective
     (MvPowerSeries.map (σ := Fin M) (toFormal (N := N) (A := A))) :=
-  fun p q h ↦ MvPowerSeries.ext fun b ↦ Subtype.ext <| by
-    simpa only [MvPowerSeries.coeff_map, toFormal_apply] using congrArg (MvPowerSeries.coeff b) h
+  MvPowerSeries.map_injective toFormal Subtype.val_injective
 
 /-- **Splitting the variables**: `A⟨X₁, …, X_N, Y₁, …, Y_M⟩ ≃+* A⟨X₁, …, X_N⟩⟨Y₁, …, Y_M⟩`. -/
 noncomputable def splitRingEquiv : tateSeries (N + M) A ≃+* tateSeries M (tateSeries N A) where
@@ -241,6 +240,31 @@ theorem splitRingEquiv_symm_algebraMap (f : tateSeries N A) :
         (algebraMap (tateSeries N A) (tateSeries M (tateSeries N A)) f) =
       renameAlgHom (Fin.castAddEmb M) f := by
   rw [← splitRingEquiv_renameAlgHom_castAddEmb, RingEquiv.symm_apply_apply]
+
+/-- The splitting respects the `A`-algebra structures: a constant of `A` splits to the constant
+series at that constant. -/
+theorem splitRingEquiv_algebraMap (a : A) :
+    splitRingEquiv (algebraMap A (tateSeries (N + M) A) a) =
+      algebraMap (tateSeries N A) (tateSeries M (tateSeries N A))
+        (algebraMap A (tateSeries N A) a) := by
+  rw [← AlgHom.commutes (renameAlgHom (Fin.castAddEmb M)) a,
+    splitRingEquiv_renameAlgHom_castAddEmb]
+
+/-- A constant of `A` splits to the constant series at that constant. -/
+@[simp]
+theorem splitRingEquiv_weightedC (a : A) :
+    splitRingEquiv (weightedC (fun _ : Fin (N + M) ↦ ({1} : Set A)) isWeightFamily_one_weight a) =
+      weightedC (fun _ : Fin M ↦ ({1} : Set (tateSeries N A))) isWeightFamily_one_weight
+        (weightedC (fun _ : Fin N ↦ ({1} : Set A)) isWeightFamily_one_weight a) := by
+  simpa only [algebraMap_weightedRestrictedSubring] using splitRingEquiv_algebraMap (M := M) a
+
+/-- Joining a constant series gives the same series in the first block of variables. -/
+@[simp]
+theorem splitRingEquiv_symm_weightedC (f : tateSeries N A) :
+    (splitRingEquiv : tateSeries (N + M) A ≃+* tateSeries M (tateSeries N A)).symm
+        (weightedC (fun _ : Fin M ↦ ({1} : Set (tateSeries N A))) isWeightFamily_one_weight f) =
+      renameAlgHom (Fin.castAddEmb M) f := by
+  simpa only [algebraMap_weightedRestrictedSubring] using splitRingEquiv_symm_algebraMap (M := M) f
 
 /-- A variable of the first block splits to the constant series at that variable. -/
 @[simp]
