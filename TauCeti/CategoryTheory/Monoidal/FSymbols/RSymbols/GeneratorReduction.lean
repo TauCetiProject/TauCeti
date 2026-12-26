@@ -13,11 +13,12 @@ import TauCeti.CategoryTheory.Monoidal.Braided.HexagonTensor
 # Reducing the hexagon equations of R-matrices to generators
 
 Let `X` be pre-R-symbols for F-symbols `P`: invertible R-matrices, for which no hexagon is assumed.
-If the forward hexagon equations hold whenever the third outer index lies in a set `G` of labels,
-then they hold whenever the third outer index is reachable from `G`, that is, occurs in a nonempty
-word in `G` (`TauCeti.FusionRules.reach`). The same is true for the second outer index, and for the
-reverse hexagon equations with the generator in the first or the second slot. So the hexagons can be
-discharged from a small part of the equations when `G` generates.
+Fix the first outer index. If the forward hexagon equations hold whenever the third outer index lies
+in a set `G` of labels, then they hold whenever the third outer index is reachable from `G`, that
+is, occurs in a nonempty word in `G` (`TauCeti.FusionRules.reach`). The same is true for the second
+outer index, and, with the third outer index fixed, for the reverse hexagon equations with the
+generator in the first or the second slot. So the hexagons can be discharged from a small part of
+the equations when `G` generates.
 
 The proof works in the model category `TauCeti.FSymbols.Model P`, where `X` defines a natural
 isomorphism `V ⊗ W ≅ W ⊗ V` (`TauCeti.PreRSymbols.braiding`) whose hexagons at three objects are the
@@ -137,87 +138,87 @@ private theorem braiding_hexagon_reverse_simples {a b c : ι} (h : X.HexagonReve
 
 /-! ### Reductions to generators -/
 
-/-- **Third-slot reduction of the forward hexagon.** If the forward hexagon equations of the
-R-matrices hold whenever the third outer index lies in `G`, then they hold whenever it is reachable
-from `G`. -/
-theorem hexagonForwardAt_of_generators (G : Set ι)
-    (h : ∀ a b, ∀ v ∈ G, X.HexagonForwardAt a b v) {c : ι} (hc : c ∈ N.reach G) :
-    ∀ a b, X.HexagonForwardAt a b c := by
+/-- **Third-slot reduction of the forward hexagon.** Fix the first outer index `a`. If the forward
+hexagon equations of the R-matrices hold whenever the third outer index lies in `G`, then they hold
+whenever it is reachable from `G`. -/
+theorem hexagonForwardAt_of_generators (G : Set ι) {a : ι}
+    (h : ∀ b, ∀ v ∈ G, X.HexagonForwardAt a b v) {c : ι} (hc : c ∈ N.reach G) :
+    ∀ b, X.HexagonForwardAt a b c := by
   induction hc using FusionRules.reach_induction with
-  | of_mem v hv => exact fun a b ↦ h a b v hv
+  | of_mem v hv => exact fun b ↦ h b v hv
   | step s v e _ ih hv he =>
-    intro a b
+    intro b
     -- The hexagon braiding `a` past `(b ⊗ s) ⊗ v` gives the one past `b ⊗ (s ⊗ v)`.
     have key := (hexagon_forward_tensor_iff (fun Y ↦ (X.braiding (simple _ a) Y).hom)
       (X.braiding_naturality_right _) (A := simple _ b) (B := simple _ s) (D := simple _ v)
-      (X.braiding_hexagon_forward_simples (ih a b))
-      (X.braiding_hexagon_forward_simples (h a s v hv))).mp
+      (X.braiding_hexagon_forward_simples (ih b))
+      (X.braiding_hexagon_forward_simples (h s v hv))).mp
       (X.braiding_hexagon_forward_simple fun b' _ _ ⟨z⟩ ↦ by
         rw [eq_of_simple_basis z]
-        exact h a b' v hv)
+        exact h b' v hv)
     exact (X.braiding_hexagon_forward_iff _ _ _).mp key a b e ⟨default⟩ ⟨default⟩
       (nonempty_tensor_basis default default he)
 
-/-- **Second-slot reduction of the forward hexagon.** If the forward hexagon equations of the
-R-matrices hold whenever the second outer index lies in `G`, then they hold whenever it is reachable
-from `G`. -/
-theorem hexagonForwardAt_of_generators_second (G : Set ι)
-    (h : ∀ a c, ∀ v ∈ G, X.HexagonForwardAt a v c) {b : ι} (hb : b ∈ N.reach G) :
-    ∀ a c, X.HexagonForwardAt a b c := by
+/-- **Second-slot reduction of the forward hexagon.** Fix the first outer index `a`. If the forward
+hexagon equations of the R-matrices hold whenever the second outer index lies in `G`, then they hold
+whenever it is reachable from `G`. -/
+theorem hexagonForwardAt_of_generators_second (G : Set ι) {a : ι}
+    (h : ∀ c, ∀ v ∈ G, X.HexagonForwardAt a v c) {b : ι} (hb : b ∈ N.reach G) :
+    ∀ c, X.HexagonForwardAt a b c := by
   induction hb using FusionRules.reach_induction with
-  | of_mem v hv => exact fun a c ↦ h a c v hv
+  | of_mem v hv => exact fun c ↦ h c v hv
   | step s v e _ ih hv he =>
-    intro a c
+    intro c
     -- The hexagon braiding `a` past `s ⊗ (v ⊗ c)` gives the one past `(s ⊗ v) ⊗ c`.
     have key := (hexagon_forward_tensor_iff (fun Y ↦ (X.braiding (simple _ a) Y).hom)
       (X.braiding_naturality_right _) (A := simple _ s) (B := simple _ v) (D := simple _ c)
-      (X.braiding_hexagon_forward_simples (ih a v))
-      (X.braiding_hexagon_forward_simples (h a c v hv))).mpr
+      (X.braiding_hexagon_forward_simples (ih v))
+      (X.braiding_hexagon_forward_simples (h c v hv))).mpr
       (X.braiding_hexagon_forward_simple fun _ c' ⟨y⟩ _ ↦ by
         rw [eq_of_simple_basis y]
-        exact ih a c')
+        exact ih c')
     exact (X.braiding_hexagon_forward_iff _ _ _).mp key a e c ⟨default⟩
       (nonempty_tensor_basis default default he) ⟨default⟩
 
-/-- **First-slot reduction of the reverse hexagon.** If the reverse hexagon equations of the
-R-matrices hold whenever the first outer index lies in `G`, then they hold whenever it is reachable
-from `G`. -/
-theorem hexagonReverseAt_of_generators (G : Set ι)
-    (h : ∀ b c, ∀ v ∈ G, X.HexagonReverseAt v b c) {a : ι} (ha : a ∈ N.reach G) :
-    ∀ b c, X.HexagonReverseAt a b c := by
+/-- **First-slot reduction of the reverse hexagon.** Fix the third outer index `c`. If the reverse
+hexagon equations of the R-matrices hold whenever the first outer index lies in `G`, then they hold
+whenever it is reachable from `G`. -/
+theorem hexagonReverseAt_of_generators (G : Set ι) {c : ι}
+    (h : ∀ b, ∀ v ∈ G, X.HexagonReverseAt v b c) {a : ι} (ha : a ∈ N.reach G) :
+    ∀ b, X.HexagonReverseAt a b c := by
   induction ha using FusionRules.reach_induction with
-  | of_mem v hv => exact fun b c ↦ h b c v hv
+  | of_mem v hv => exact fun b ↦ h b v hv
   | step s v e _ ih hv he =>
-    intro b c
+    intro b
     -- The hexagon braiding `s ⊗ (v ⊗ b)` past `c` gives the one braiding `(s ⊗ v) ⊗ b`.
     have key := (hexagon_reverse_tensor_iff (fun Y ↦ (X.braiding Y (simple _ c)).hom)
       (fun f ↦ X.braiding_naturality_left f _) (A := simple _ s) (B := simple _ v) (D := simple _ b)
-      (X.braiding_hexagon_reverse_simples (ih v c))
-      (X.braiding_hexagon_reverse_simples (h b c v hv))).mpr
+      (X.braiding_hexagon_reverse_simples (ih v))
+      (X.braiding_hexagon_reverse_simples (h b v hv))).mpr
       (X.braiding_hexagon_reverse_simple fun _ b' ⟨x⟩ _ ↦ by
         rw [eq_of_simple_basis x]
-        exact ih b' c)
+        exact ih b')
     exact (X.braiding_hexagon_reverse_iff _ _ _).mp key e b c
       (nonempty_tensor_basis default default he) ⟨default⟩ ⟨default⟩
 
-/-- **Second-slot reduction of the reverse hexagon.** If the reverse hexagon equations of the
-R-matrices hold whenever the second outer index lies in `G`, then they hold whenever it is reachable
-from `G`. -/
-theorem hexagonReverseAt_of_generators_second (G : Set ι)
-    (h : ∀ a c, ∀ v ∈ G, X.HexagonReverseAt a v c) {b : ι} (hb : b ∈ N.reach G) :
-    ∀ a c, X.HexagonReverseAt a b c := by
+/-- **Second-slot reduction of the reverse hexagon.** Fix the third outer index `c`. If the reverse
+hexagon equations of the R-matrices hold whenever the second outer index lies in `G`, then they hold
+whenever it is reachable from `G`. -/
+theorem hexagonReverseAt_of_generators_second (G : Set ι) {c : ι}
+    (h : ∀ a, ∀ v ∈ G, X.HexagonReverseAt a v c) {b : ι} (hb : b ∈ N.reach G) :
+    ∀ a, X.HexagonReverseAt a b c := by
   induction hb using FusionRules.reach_induction with
-  | of_mem v hv => exact fun a c ↦ h a c v hv
+  | of_mem v hv => exact fun a ↦ h a v hv
   | step s v e _ ih hv he =>
-    intro a c
+    intro a
     -- The hexagon braiding `(a ⊗ s) ⊗ v` past `c` gives the one braiding `a ⊗ (s ⊗ v)`.
     have key := (hexagon_reverse_tensor_iff (fun Y ↦ (X.braiding Y (simple _ c)).hom)
       (fun f ↦ X.braiding_naturality_left f _) (A := simple _ a) (B := simple _ s) (D := simple _ v)
-      (X.braiding_hexagon_reverse_simples (ih a c))
-      (X.braiding_hexagon_reverse_simples (h s c v hv))).mp
+      (X.braiding_hexagon_reverse_simples (ih a))
+      (X.braiding_hexagon_reverse_simples (h s v hv))).mp
       (X.braiding_hexagon_reverse_simple fun a' _ _ ⟨y⟩ ↦ by
         rw [eq_of_simple_basis y]
-        exact h a' c v hv)
+        exact h a' v hv)
     exact (X.braiding_hexagon_reverse_iff _ _ _).mp key a e c ⟨default⟩
       (nonempty_tensor_basis default default he) ⟨default⟩
 
@@ -294,12 +295,12 @@ def ofGenerators (X : PreRSymbols P) (G : Set ι) (hG : ∀ d, d ≠ N.unit → 
   toPreRSymbols := X
   hexagon_forward a b c := by
     by_cases hc : c ∈ N.reach G
-    · exact X.hexagonForwardAt_of_generators G hF hc a b
+    · exact X.hexagonForwardAt_of_generators G (hF a) hc b
     · obtain rfl : c = N.unit := by_contra fun hne ↦ hc (hG c hne)
       exact X.hexagonForwardAt_unit_third (hu hc a).1 b
   hexagon_reverse a b c := by
     by_cases ha : a ∈ N.reach G
-    · exact X.hexagonReverseAt_of_generators G hR ha b c
+    · exact X.hexagonReverseAt_of_generators G (fun b ↦ hR b c) ha b
     · obtain rfl : a = N.unit := by_contra fun hne ↦ ha (hG a hne)
       exact X.hexagonReverseAt_unit_first (hu ha c).2 b
 
@@ -320,12 +321,12 @@ def ofGeneratorsSecond (X : PreRSymbols P) (G : Set ι) (hG : ∀ d, d ≠ N.uni
   toPreRSymbols := X
   hexagon_forward a b c := by
     by_cases hb : b ∈ N.reach G
-    · exact X.hexagonForwardAt_of_generators_second G hF hb a c
+    · exact X.hexagonForwardAt_of_generators_second G (hF a) hb c
     · obtain rfl : b = N.unit := by_contra fun hne ↦ hb (hG b hne)
       exact X.hexagonForwardAt_unit_second (hu hb a).1 c
   hexagon_reverse a b c := by
     by_cases hb : b ∈ N.reach G
-    · exact X.hexagonReverseAt_of_generators_second G hR hb a c
+    · exact X.hexagonReverseAt_of_generators_second G (fun a ↦ hR a c) hb a
     · obtain rfl : b = N.unit := by_contra fun hne ↦ hb (hG b hne)
       exact X.hexagonReverseAt_unit_second (hu hb c).2 a
 
