@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Bialgebra.Hom
 public import Mathlib.RingTheory.Bialgebra.Primitive
+import TauCeti.Algebra.Coalgebra.Basic
 
 /-!
 # The reduced coproduct of a bialgebra
@@ -55,32 +56,13 @@ theorem map_sub_counit_comul {B : Type*} [Ring B] [Bialgebra k B] (x : B) :
     TensorProduct.map (.id - Algebra.linearMap k B ∘ₗ Coalgebra.counit)
         (.id - Algebra.linearMap k B ∘ₗ Coalgebra.counit) (Coalgebra.comul (R := k) x) =
       reducedComul k B x := by
-  let e : B →ₗ[k] B := Algebra.linearMap k B ∘ₗ Coalgebra.counit
-  have hl : TensorProduct.map e .id (Coalgebra.comul (R := k) x) = 1 ⊗ₜ[k] x := by
-    have h : TensorProduct.map e .id =
-        TensorProduct.map (Algebra.linearMap k B) .id ∘ₗ Coalgebra.counit.rTensor B := by
-      ext; simp [e]
-    rw [h, LinearMap.comp_apply, Coalgebra.rTensor_counit_comul]
-    simp
-  have hr : TensorProduct.map .id e (Coalgebra.comul (R := k) x) = x ⊗ₜ[k] 1 := by
-    have h : TensorProduct.map .id e =
-        TensorProduct.map .id (Algebra.linearMap k B) ∘ₗ Coalgebra.counit.lTensor B := by
-      ext; simp [e]
-    rw [h, LinearMap.comp_apply, Coalgebra.lTensor_counit_comul]
-    simp
-  have hlr : TensorProduct.map e e (Coalgebra.comul (R := k) x) =
-      algebraMap k (B ⊗[k] B) (Coalgebra.counit (R := k) x) := by
-    have h : TensorProduct.map e e = TensorProduct.map .id e ∘ₗ TensorProduct.map e .id := by
-      ext; simp
-    rw [h, LinearMap.comp_apply, hl, Algebra.TensorProduct.algebraMap_apply']
-    simp [e]
-  have h (t : B ⊗[k] B) : TensorProduct.map (.id - e) (.id - e) t =
-      t - TensorProduct.map .id e t - TensorProduct.map e .id t + TensorProduct.map e e t := by
-    induction t using TensorProduct.inductionOn with
-    | add s t hs ht => simp only [map_add, hs, ht]; abel
-    | tmul a b => simp only [TensorProduct.map_tmul, LinearMap.sub_apply, LinearMap.id_apply,
-        TensorProduct.sub_tmul, TensorProduct.tmul_sub]; abel
-  rw [h, hl, hr, hlr, reducedComul_apply]
+  have h : Algebra.linearMap k B ∘ₗ (Coalgebra.counit : B →ₗ[k] k) =
+      (Coalgebra.counit : B →ₗ[k] k).smulRight (1 : B) := by
+    ext
+    simp [Algebra.algebraMap_eq_smul_one]
+  rw [h, Coalgebra.map_comul_sub_counit, reducedComul_apply, Algebra.algebraMap_eq_smul_one,
+    Algebra.TensorProduct.one_def]
+  abel
 
 /-- The reduced coproduct defect vanishes on scalars. -/
 @[simp]
