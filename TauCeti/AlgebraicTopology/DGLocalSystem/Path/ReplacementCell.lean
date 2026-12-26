@@ -117,13 +117,15 @@ public noncomputable section
 open CategoryTheory HomologicalComplex Limits ContinuousMap
 open scoped unitInterval
 
+universe u
+
 namespace TauCeti.MooreReplacementPullback
 
 open MooreReplacement
 
-variable {E B : Type} [TopologicalSpace E] [TopologicalSpace B] {p : C(E, B)} {b : B} {m : ℕ}
+variable {E B : Type u} [TopologicalSpace E] [TopologicalSpace B] {p : C(E, B)} {b : B} {m : ℕ}
   {f : C(Fin (m + 1) → I, B)} (τ : C(Fin (m + 1) → I, MoorePath B))
-  (h₀ : ∀ d, (τ d).source = b) (h₁ : ∀ d, (τ d).target = f d) (k : Type) [CommRing k]
+  (h₀ : ∀ d, (τ d).source = b) (h₁ : ∀ d, (τ d).target = f d) (k : Type u) [CommRing k]
 
 /-- **Appending the chosen paths to the fibre**: `((e, γ), d) ↦ (d, (e, γ ⋆ τ d))`, the fibre
 homotopy trivialization `TauCeti.MooreReplacementPullback.trivializationMap` with the fibre
@@ -174,20 +176,20 @@ open scoped _root_.DirectSum
 
 section Cells
 
-variable {E B : Type} [TopologicalSpace E] [TopologicalSpace B] (p : C(E, B)) {b : B}
+variable {E B : Type u} [TopologicalSpace E] [TopologicalSpace B] (p : C(E, B)) {b : B}
   {C D : Set B} [RelCWComplex C D]
 
 variable (C) in
 /-- The pullback `P` of the Moore-path replacement `E' → B` of `p` to the disks of the `n`-cells,
 relative to its part `∂P` over their boundary spheres. -/
-abbrev cellReplacementPullbackPair (n : ℕ) : TopPair.{0} :=
+abbrev cellReplacementPullbackPair (n : ℕ) : TopPair.{u} :=
   TopPair.ofSubset (X := TopCat.of (MooreReplacementPullback p (sigmaCellMap C n)))
     (pullbackFst ⇑(sigmaCellMap C n) ⇑(endpoint p) ⁻¹' {q | ‖(q.2 : Fin n → ℝ)‖ = 1})
 
 variable (C) in
 /-- The pullback `Pⱼ` of the Moore-path replacement of `p` to the disk of the `n`-cell `j`, read on
 the cube through `TauCeti.cellCubeMap`, relative to its part `∂Pⱼ` over the boundary of the cube. -/
-abbrev cellCubeReplacementPullbackPair (n : ℕ) (j : cell C n) : TopPair.{0} :=
+abbrev cellCubeReplacementPullbackPair (n : ℕ) (j : cell C n) : TopPair.{u} :=
   TopPair.ofSubset
     (X := TopCat.of (MooreReplacementPullback p ((sigmaCellMap C n).comp (cellCubeMap C n j))))
     (pullbackFst ⇑((sigmaCellMap C n).comp (cellCubeMap C n j)) ⇑(endpoint p) ⁻¹'
@@ -266,7 +268,7 @@ theorem snd_cellAppendSection {n : ℕ}
 section Homology
 
 variable {m : ℕ} (γ : ∀ j : cell C (m + 1), MoorePathBetween B b (map (m + 1) j 0))
-  (k : Type) [CommRing k]
+  (k : Type u) [CommRing k]
 
 /-- The fibre homotopy trivialization of the pullback over the cube of the cell `j` by the radial
 paths of `j`. -/
@@ -348,8 +350,6 @@ end Cells
 
 section SkeletalFiltration
 
-universe u
-
 variable {E B : Type u} [TopologicalSpace E] [TopologicalSpace B] [T2Space B] (p : C(E, B))
   {C D : Set B} [RelCWComplex C D] {R : Type u} [CommRing R] (H : Type*)
 
@@ -399,7 +399,7 @@ theorem MooreReplacement.exists_add_differential_sub_mem_preimageSkeleton {n : �
             cubicalChainModuleDifferential _ H R v - y ∈
           cubicalChainModuleSupportedIn H R (preimageSkeleton C (endpoint p) (n - 1)) :=
   TopCat.exists_add_differential_sub_mem_preimageSkeleton H
-    (isHurewiczFibration_endpoint.{0} p).mem_serreFibrations
+    (isHurewiczFibration_endpoint.{u} p).mem_serreFibrations
     (cellReplacementPullbackHomeomorph p n) (pullbackSnd _ _)
     (fun z ↦ by rw [val_cellReplacementPullbackHomeomorph, coe_pullbackSnd, Function.Pullback.snd])
     (fun z ↦ by

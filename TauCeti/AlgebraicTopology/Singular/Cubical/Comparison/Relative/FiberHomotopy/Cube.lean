@@ -60,12 +60,14 @@ public noncomputable section
 open CategoryTheory HomologicalComplex Limits
 open scoped unitInterval
 
+universe u
+
 namespace TauCeti.FiberHomotopyEquiv
 
-variable {F Y : Type} [TopologicalSpace F] [TopologicalSpace Y] {m : ℕ}
+variable {F Y : Type u} [TopologicalSpace F] [TopologicalSpace Y] {m : ℕ}
   {π : C(Y, Fin (m + 1) → I)}
   (e : FiberHomotopyEquiv (ContinuousMap.fst : C((Fin (m + 1) → I) × F, Fin (m + 1) → I)) π)
-  (k : Type) [CommRing k]
+  (k : Type u) [CommRing k]
 
 /-- `e`, with the fibre factor first. -/
 private def fiberFirst :
@@ -78,7 +80,7 @@ private theorem fiberFirst_toFun :
 
 /-- The map of pairs `F × (Iᵐ⁺¹, ∂Iᵐ⁺¹) ⟶ (Y, π⁻¹ ∂Iᵐ⁺¹)` of `e`. -/
 private def cubeBoundaryPairMap :
-    (cubeBoundaryPair.{0} (m + 1)).prodLeft (TopCat.of F) ⟶
+    (cubeBoundaryPair.{u} (m + 1)).prodLeft (TopCat.of F) ⟶
       TopPair.ofSubset (X := TopCat.of Y) (π ⁻¹' Cube.boundary (Fin (m + 1))) :=
   (cubeBoundaryPairProdLeftIso (TopCat.of F) (m + 1)).hom ≫
     (fiberFirst e).preimagePairMap (Cube.boundary (Fin (m + 1)))
@@ -136,24 +138,24 @@ theorem isZero_cubicalHomology_of_lt {j : ℕ} (hj : j < m + 1) :
 cube of the cube model to `e_*(a × [Iᵐ⁺¹])`. -/
 private theorem map_crossProduct_upCube {q : ℕ} (a : NormalizedCubicalChain F k q) :
     NormalizedCubicalChain.map k (TopPair.Hom.fst (cubeBoundaryPairMap e)).hom (q + (m + 1))
-        (NormalizedCubicalChain.crossProduct F (ULift.{0} (Fin (m + 1) → I)) k
-          q (m + 1) a (NormalizedCubicalChain.ofCube _ k (upCube.{0} (m + 1)))) =
+        (NormalizedCubicalChain.crossProduct F (ULift.{u} (Fin (m + 1) → I)) k
+          q (m + 1) a (NormalizedCubicalChain.ofCube _ k (upCube.{u} (m + 1)))) =
       NormalizedCubicalChain.map k (e.toFun.comp ContinuousMap.prodSwap) (q + (m + 1))
         (NormalizedCubicalChain.crossProduct F (Fin (m + 1) → I) k q (m + 1) a
           (NormalizedCubicalChain.ofCube _ k (ContinuousMap.id _))) := by
   -- lowering the cube coordinate sends the identity cube of the model to the identity cube
   have hc : NormalizedCubicalChain.ofCube (Fin (m + 1) → I) k (ContinuousMap.id _) =
       NormalizedCubicalChain.map k ⟨ULift.down, continuous_uliftDown⟩ (m + 1)
-        (NormalizedCubicalChain.ofCube _ k (upCube.{0} (m + 1))) := by
+        (NormalizedCubicalChain.ofCube _ k (upCube.{u} (m + 1))) := by
     rw [NormalizedCubicalChain.map_ofCube]
     exact congrArg _ (ContinuousMap.ext fun _ ↦ rfl)
   have hx : NormalizedCubicalChain.crossProduct _ _ k q (m + 1) a
       (NormalizedCubicalChain.map k ⟨ULift.down, continuous_uliftDown⟩ (m + 1)
-        (NormalizedCubicalChain.ofCube _ k (upCube.{0} (m + 1)))) =
+        (NormalizedCubicalChain.ofCube _ k (upCube.{u} (m + 1)))) =
       NormalizedCubicalChain.map k
         ((ContinuousMap.id _).prodMap ⟨ULift.down, continuous_uliftDown⟩) (q + (m + 1))
         (NormalizedCubicalChain.crossProduct _ _ k q (m + 1) a
-          (NormalizedCubicalChain.ofCube _ k (upCube.{0} (m + 1)))) := by
+          (NormalizedCubicalChain.ofCube _ k (upCube.{u} (m + 1)))) := by
     rw [NormalizedCubicalChain.map_crossProduct, NormalizedCubicalChain.map_id, LinearMap.id_apply]
   rw [hc, hx, ← LinearMap.comp_apply
     (NormalizedCubicalChain.map k (e.toFun.comp ContinuousMap.prodSwap) _),
@@ -179,9 +181,9 @@ theorem isCubicalRepresentative_cubicalHomologyCubeBoundaryEquiv (q : ℕ)
   -- The representing relative cycle is the image of `z × [Iᵐ⁺¹]` under the map of pairs.
   refine (TopPair.isCubicalRepresentative_iff _ _).2
     ⟨(cyclesMap (TopPair.cubicalChainComplexMap k (cubeBoundaryPairMap e)) _).hom
-    ((cyclesMap (cubicalCrossProductRel k _ (cubeBoundaryPair.{0} (m + 1))) (q + (m + 1))).hom
+    ((cyclesMap (cubicalCrossProductRel k _ (cubeBoundaryPair.{u} (m + 1))) (q + (m + 1))).hom
       ((cyclesCross ((normalizedCubicalChainComplex k).obj (TopCat.of F))
-        ((cubeBoundaryPair.{0} (m + 1)).cubicalChainComplex k) q (m + 1) (q + (m + 1)) rfl).hom
+        ((cubeBoundaryPair.{u} (m + 1)).cubicalChainComplex k) q (m + 1) (q + (m + 1)) rfl).hom
           (z ⊗ₜ cubeBoundaryPairCycle k m))), ?_, ?_⟩
   · -- `z × [Iᵐ⁺¹]` is the class of the cross product of `z` with the identity cube
     rw [moduleCat_iCycles_cyclesMap_apply, iCycles_cyclesMap_cubicalCrossProductRel_cyclesCross

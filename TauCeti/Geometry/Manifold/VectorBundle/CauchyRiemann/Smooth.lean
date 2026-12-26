@@ -12,6 +12,7 @@ public import TauCeti.Topology.Algebra.Module.Equiv.RestrictScalars
 public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import Mathlib.Geometry.Manifold.Notation
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex.Basic
 
 /-!
 # Smoothness of the zeroth-order terms of real Cauchy–Riemann operators
@@ -149,8 +150,8 @@ theorem _root_.ContMDiff.mdifferentiableAt_clm_bundle_symm_apply {n : WithTop �
         ((Φ x).restrictScalars' ℝ : V x →L[ℝ] W x)) (hn : n ≠ 0) {σ : ∀ x, W x} {x : M}
     (hσ : MDifferentiableAt I (I.prod 𝓘(ℝ, G)) (fun y ↦ TotalSpace.mk' G y (σ y)) x) :
     MDifferentiableAt I (I.prod 𝓘(ℝ, F)) (fun y ↦ TotalSpace.mk' F y ((Φ y).symm (σ y))) x := by
-  simpa only [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.coe_restrictScalars'_symm]
-    using ((hΦ.clm_bundle_equiv_symm x).mdifferentiableAt hn).clm_bundle_apply hσ
+  simpa only [ContinuousLinearMap.coe_restrictScalars', ContinuousLinearEquiv.coe_coe] using
+    ((hΦ.clm_bundle_coe_symm_restrictScalars x).mdifferentiableAt hn).clm_bundle_apply hσ
 
 omit [FiniteDimensional ℝ E] [T2Space M] [∀ x, ContinuousSMul ℂ (V x)] in
 /-- **Transport preserves smoothness.** If an operator `D` sends sections of `V` that are
@@ -163,13 +164,11 @@ theorem contMDiffCovariantDerivativeOn_sectionTransport {k : WithTop ℕ∞} {u 
     (hDs : ContMDiffCovariantDerivativeOn F k D u) :
     ContMDiffCovariantDerivativeOn G k (sectionTransport Φ D) u where
   contMDiff {σ} hσ := by
-    have hτ := ContMDiffOn.clm_bundle_apply hΦ.clm_bundle_equiv_symm.contMDiffOn hσ
-    simp only [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.coe_restrictScalars'_symm]
-      at hτ
-    have hDτ := hDs.contMDiff hτ
-    simp only [ContinuousLinearEquiv.toContinuousLinearMap_restrictScalars'] at hΦ
+    have hτ := ContMDiffOn.clm_bundle_apply hΦ.clm_bundle_coe_symm_restrictScalars.contMDiffOn hσ
+    simp only [ContinuousLinearMap.coe_restrictScalars', ContinuousLinearEquiv.coe_coe] at hτ
     simp only [sectionTransport_apply]
-    exact fun x hx ↦ ((hΦ x).of_le le_self_add).contMDiffWithinAt.clm_bundle_comp (hDτ x hx)
+    exact fun x hx ↦ ((hΦ.clm_bundle_coe_restrictScalars x).of_le
+      le_self_add).contMDiffWithinAt.clm_bundle_comp (hDs.contMDiff hτ x hx)
 
 omit [FiniteDimensional ℝ E] [T2Space M] [∀ x, ContinuousSMul ℂ (V x)] in
 /-- The transport of a `Cᵏ` operator along a smooth bundle isomorphism is `Cᵏ`, for every

@@ -8,6 +8,7 @@ module
 public import Mathlib.Order.Setoid.Partition
 public import TauCeti.Geometry.Manifold.Flow.Ordered
 public import TauCeti.Geometry.Manifold.LieAlgebroid.Tangent
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Support
 import Mathlib.Geometry.Manifold.BumpFunction
 import Mathlib.Topology.DiscreteQuotient
 import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Homogeneity
@@ -48,7 +49,9 @@ For a smooth Lie algebroid of finite rank over a finite-dimensional Hausdorff ma
 boundary, the orbit theorem shows that each orbit is an immersed submanifold whose tangent spaces
 are the anchor distribution `ρ(A)`. In that setting the anchor distribution is invariant under the
 flows (`TauCeti.LieAlgebroid.map_mfderiv_flowOf_anchorField`, in
-`TauCeti.Geometry.Manifold.LieAlgebroid.AnchorDistribution`). The orbit charts are not built here.
+`TauCeti.Geometry.Manifold.LieAlgebroid.AnchorDistribution`). Orbit charts, composite flows of
+anchors that are immersions tangent to the anchor distribution, are built in
+`TauCeti.Geometry.Manifold.LieAlgebroid.Orbit.Chart`.
 The two extreme cases of the theorem are proved directly:
 
 * if the anchor vanishes, every point is an orbit
@@ -328,6 +331,14 @@ theorem isPreconnected_orbit (x : M) : IsPreconnected (A.orbit x) := by
 theorem isConnected_orbit (x : M) : IsConnected (A.orbit x) :=
   ⟨⟨x, A.mem_orbit_self x⟩, A.isPreconnected_orbit x⟩
 
+/-- The anchor of a section with compact closed support is a complete vector field. -/
+theorem isCompleteVectorField_anchorField [CompleteSpace E] {a : Cₛ^∞⟮I; F, V⟯}
+    (ha : IsCompact a.tsupport) : IsCompleteVectorField (A.anchorField a) := by
+  have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
+  exact isCompleteVectorField_of_isCompact_of_eq_zero_off
+    ((A.anchorField a).contMDiff.of_le (by simp)) ha fun z hz ↦ by
+      rw [anchorField_apply, a.eq_zero_of_notMem_tsupport hz, map_zero]
+
 /-- **An orbit is a neighbourhood of each point at which the anchors span.** Let the anchors of
 finitely many sections `a i` span the tangent space at `y`, so that the model space is
 finite-dimensional. Multiplying the sections by a smooth bump function at `y` keeps their anchors
@@ -352,9 +363,9 @@ theorem orbit_mem_nhds_of_span_eq_top {k : ℕ} {a : Fin k → Cₛ^∞⟮I; F, 
     simp only [b, anchorField_apply, ContMDiffSection.smul_apply]
     simp [g]
   have hc (i : Fin k) : IsCompleteVectorField (A.anchorField (b i)) :=
-    isCompleteVectorField_of_isCompact_of_eq_zero_off
-      ((A.anchorField (b i)).contMDiff.of_le (by simp)) χ.hasCompactSupport fun z hz ↦ by
-        rw [hb, image_eq_zero_of_notMem_tsupport hz, zero_smul]
+    A.isCompleteVectorField_anchorField (ContMDiffSection.mem_compactlySupported.1
+      (ContMDiffSection.smul_function_mem_compactlySupported_of_hasCompactSupport g
+        χ.hasCompactSupport (a i)))
   obtain ⟨U, hU, hyU, σ, -, -, hσ⟩ := (eventually_isSubmersionAt_orderedFlowOf_comp
     (J := 𝓘(ℝ, ℝ)) le_top (fun i ↦ (A.anchorField (b i)).contMDiff) hc
     (contMDiff_const (c := y)) (z := (0 : ℝ))

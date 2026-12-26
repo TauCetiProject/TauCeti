@@ -1,0 +1,283 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Asymptotics.RegularVariation.Basic
+public import TauCeti.Analysis.Bochner.CharFun.Inversion
+public import TauCeti.Probability.GaltonWatson.Forest
+public import TauCeti.Probability.InfinitelyDivisible.Stable
+import Mathlib.MeasureTheory.Measure.LevyConvergence
+import TauCeti.Analysis.Bochner.CharFun.Support
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.ConvergenceOfTypes
+import TauCeti.Probability.Distributions.Stable.Support
+import TauCeti.Probability.GaltonWatson.LocalLimit.Basic
+import TauCeti.Probability.GaltonWatson.SeveralAncestors
+import TauCeti.Probability.HasLaw
+import TauCeti.Probability.Independence.IdenticallyDistributed
+import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Norming
+import TauCeti.Probability.LocalLimit.FirstHit
+import TauCeti.Probability.LocalLimit.Stable.Lattice
+
+/-!
+# The size of Bienaymé–Galton–Watson trees and forests in a stable domain of attraction
+
+Let `ν` be an offspring law on `ℕ` of span `d`, let `ξ 0, ξ 1, …` be independent of law `ν`, and let
+`Sₙ = ξ 0 + ⋯ + ξ (n - 1)`. Suppose that `(Sₙ - n) / a n` converges in distribution to a law `μ`
+that is not a point mass, where `a n > 0` for large `n`, and let `g = Measure.charFunDensity μ` be
+the continuous density of `μ`. Then the number of vertices `|T|` of the Bienaymé–Galton–Watson (BGW)
+tree with offspring law `ν` satisfies
+
+`n · a n · P(|T| = n) → d g(0)` as `n → ∞` along `n ≡ 1 (mod d)`.
+
+The centering `n` is that of a critical law, but criticality is not assumed. The law `μ` is stable
+of some index `0 < α ≤ 2`, as a consequence of the convergence. If `α ≥ 1` then `g(0) > 0`, and
+with `a n = n ^ (1 / α) L(n)`, where `L` is slowly varying,
+
+`P(|T| = n) ∼ d g(0) / (n ^ (1 + 1 / α) L(n))` along `n ≡ 1 (mod d)`.
+
+The constant depends on the norming through `μ`. For critical offspring laws of finite variance, and
+for those whose generating function has the expansion `w + c (1 - w) ^ α + o(|1 - w| ^ α)`, the
+norming is a power of `n` and the constants are explicit: see
+`MeasureTheory.Measure.tendsto_bgwLaw_vertexCount` and
+`MeasureTheory.Measure.tendsto_bgwLaw_vertexCount_of_isLittleO`.
+
+For the total number of vertices `|F_r|` of `r` independent BGW trees, the estimate is uniform in
+`r`, and allows an arbitrary centering `b n` of `Sₙ`: for every `ε > 0`,
+`|(a n / d) · n · P(|F_r| = n) - r g((n - r - b n) / a n)| ≤ ε r` for large `n` and all
+`r ≡ n (mod d)`.
+
+## Proof
+
+`|F_r|` has the law of the first time at which the walk with steps `ξ i - 1` started at `r` is at
+`0`, and the steps have maximal span `d` on `-1 + dℤ` if `ν` charges `0` and some `k ≠ 0`. So the
+uniform estimate follows from Gnedenko's local limit theorem for the walk. If `ν` does not charge
+`0`, the trees are infinite, and `Sₙ ≥ n`, so for large `n` the density `g` is small to the left of
+`(n - b n) / a n`. The statements for a fixed number of trees are deduced from the uniform one.
+
+## Main results
+
+* `ProbabilityTheory.iIndepFun.localLimit_bgwForestLaw_sum_vertexCount_of_tendstoInDistribution`:
+  the estimate for `|F_r|`, uniform in the number `r` of trees.
+* `ProbabilityTheory.iIndepFun.tendsto_mul_bgwForestLaw_sum_vertexCount_of_tendstoInDistribution`:
+  the limit of `n · a n · P(|F_r| = n)` for fixed `r`, when `(b n - n) / a n` converges.
+* `ProbabilityTheory.iIndepFun.tendsto_mul_bgwLaw_vertexCount_of_tendstoInDistribution`: the limit
+  of `n · a n · P(|T| = n)`.
+* `ProbabilityTheory.iIndepFun.isEquivalent_bgwLaw_vertexCount_of_tendstoInDistribution`: the same
+  limit as an asymptotic equivalence, for the centering `n` and a limit law of index at least one.
+* `ProbabilityTheory.iIndepFun.exists_isRegularlyVarying_zero_isEquivalent_bgwLaw_vertexCount`: the
+  equivalence written with the slowly varying factor of the norming constants.
+
+## References
+
+* I. Kortchemski, *Invariance principles for Galton–Watson trees conditioned on the number of
+  leaves*, Stochastic Process. Appl. 122 (2012), 3126–3172, Lemma 1.11, p. 3135.
+* I. Kortchemski, *A simple proof of Duquesne's theorem on contour processes of conditioned
+  Galton–Watson trees*, Séminaire de Probabilités XLV (2013), Lemma 1 (i), p. 544, for one tree,
+  and Lemma 3 (i), p. 550, for forests; both for critical offspring laws of span one in the domain
+  of attraction of a stable law of index in `(1, 2]`.
+* I. Kortchemski, *random-trees-lean* v1.0.1, github.com/igor-kortchemski/random-trees-lean, module
+  `BGW.StableTrees.Attraction.SizeProbability`: an earlier Lean formalization of the asymptotics of
+  `P(|T| = n)` for offspring laws in a stable domain
+  (`BGW.StableTrees.Attraction.sizeProb_lattice_asymp`); and module
+  `BGW.StableTrees.ForestLocalLimitLocal`, theorem `BGW.StableTrees.forestLocalLimit_uniform`: a
+  local limit theorem for forests, for critical offspring laws in a stable domain of attraction,
+  uniform over `n` of the order of `N` and `r` at most of the order of the norming constant at `N`,
+  as `N → ∞`. The statements and proofs here are not adapted from it.
+-/
+
+public section
+
+open MeasureTheory Measure ProbabilityTheory Filter Asymptotics TauCeti
+open scoped Topology
+
+namespace ProbabilityTheory.iIndepFun
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
+  {ν : Measure ℕ} {ξ : ℕ → Ω → ℕ} {a b : ℕ → ℝ}
+  {μ : Measure ℝ} [IsProbabilityMeasure μ]
+
+/-! ### The steps of the walk -/
+
+/-- If the normalized sums of offspring numbers of law `ν` have a limit law which is not a point
+mass, then `ν` is not `δ₀`, so its span is not `0`. -/
+private theorem offspringSpan_ne_zero_of_tendstoInDistribution
+    (hlaw : ∀ i, HasLaw (ξ i) ν P) (hμ : ¬ IsDegenerate μ)
+    (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, (ξ i ω : ℝ) - b n) / a n)
+      atTop id (fun _ ↦ P) μ) : ν.offspringSpan ≠ 0 := by
+  intro hd
+  have hae : ∀ᵐ k ∂ν, k = 0 := ae_iff_of_countable.2 (offspringSpan_eq_zero_iff.1 hd)
+  have hξ : ∀ᵐ ω ∂P, ∀ i, ξ i ω = 0 :=
+    ae_all_iff.2 fun i ↦ ((hlaw i).ae_iff .of_discrete).2 hae
+  -- The normalized sums are constants, so their characteristic functions have modulus `1`.
+  refine hμ (isDegenerate_of_forall_norm_charFun_eq_one μ fun t ↦ ?_)
+  have h := (hconv.tendsto_charFun t).norm
+  rw [Measure.map_id] at h
+  refine tendsto_nhds_unique h (tendsto_const_nhds.congr fun n ↦ ?_)
+  have hn : (fun ω ↦ (∑ i ∈ Finset.range n, (ξ i ω : ℝ) - b n) / a n) =ᵐ[P]
+      fun _ ↦ -b n / a n := hξ.mono fun ω hω ↦ by simp [hω]
+  rw [Measure.map_congr hn, Measure.map_const, measure_univ, one_smul, charFun_dirac]
+  simp [Complex.norm_exp]
+
+/-- Convergence in distribution of the normalized sums of independent offspring numbers `ξ i` of law
+`ν`, for the coordinates `x i` of `ν^ℕ` and in terms of the steps `x i - 1`. -/
+private theorem tendstoInDistribution_sum_sub_one_infinitePi [IsProbabilityMeasure ν]
+    (hindep : iIndepFun ξ P) (hlaw : ∀ i, HasLaw (ξ i) ν P)
+    (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, (ξ i ω : ℝ) - b n) / a n)
+      atTop id (fun _ ↦ P) μ) :
+    TendstoInDistribution
+      (fun n (x : ℕ → ℕ) ↦ (∑ i ∈ Finset.range n, (((x i : ℤ) - 1 : ℤ) : ℝ) - (b n - n)) / a n)
+      atTop id (fun _ ↦ infinitePi fun _ ↦ ν) μ := by
+  have hcast : Measurable (Nat.cast : ℕ → ℝ) := .of_discrete
+  have hiid := (ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)).comp hcast
+  have h := ((hindep.comp _ fun _ ↦ hcast).tendstoInDistribution_sum_range_sub_div_iff
+    fun i ↦ ((hlaw i).identDistrib (hlaw 0)).comp hcast).1 hconv
+  -- The convergence depends only on the common law of the summands.
+  have hmap : P.map (Nat.cast ∘ ξ 0 : Ω → ℝ) = ν.map Nat.cast := by
+    rw [← AEMeasurable.map_map_of_aemeasurable hcast.aemeasurable (hlaw 0).aemeasurable,
+      (hlaw 0).map_eq]
+  rw [hmap, ← hiid.map_eq 0] at h
+  simpa using (hiid.iIndepFun.tendstoInDistribution_sum_range_sub_div_iff
+    (hiid.identDistrib · 0)).2 h
+
+/-! ### Forests -/
+
+/-- **The local limit theorem for the size of a forest in a stable domain of attraction.** Let `ν`
+be an offspring law of span `d`, let `ξ 0, ξ 1, …` be independent of law `ν`, and let `a n > 0` for
+large `n`. Suppose that `(ξ 0 + ⋯ + ξ (n - 1) - b n) / a n` converges in distribution to a law `μ`
+that is not a point mass, and let `g` be the continuous density `Measure.charFunDensity μ` of the
+stable law `μ`. Let `F_r` be a forest of `r` independent BGW trees. Then for every `ε > 0`, for all
+large `n` and all `r ≡ n (mod d)`,
+`|(a n / d) · n · P(|F_r| = n) - r g((n - r - b n) / a n)| ≤ ε r`. The error is proportional to `r`,
+so the estimate is informative both for fixed `r` and for `r` of the order of `a n`. -/
+theorem localLimit_bgwForestLaw_sum_vertexCount_of_tendstoInDistribution (hindep : iIndepFun ξ P)
+    (hlaw : ∀ i, HasLaw (ξ i) ν P) (ha : ∀ᶠ n in atTop, 0 < a n) (hμ : ¬ IsDegenerate μ)
+    (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, (ξ i ω : ℝ) - b n) / a n)
+      atTop id (fun _ ↦ P) μ) :
+    ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ r : ℕ, n ≡ r [MOD ν.offspringSpan] →
+      |a n / ν.offspringSpan * n *
+          (bgwForestLaw ν r).real {F | ∑ i, (F i).vertexCount = n} -
+        r * μ.charFunDensity ((n - r - b n) / a n)| ≤ ε * r := by
+  have : IsProbabilityMeasure ν := (hlaw 0).isProbabilityMeasure_iff.1 inferInstance
+  intro ε hε
+  by_cases h0 : ν {0} = 0
+  · -- The trees are infinite, and the limit term is small.
+    filter_upwards [hconv.eventually_forall_le_sub_div_charFunDensity_le
+      (fun i ↦ ((hlaw i).ae_one_le_of_apply_zero h0).mono fun _ ↦ Nat.one_le_cast.2) ha hε,
+      ha, eventually_ne_atTop 0] with n hn han hn0 r _
+    exact abs_mul_bgwForestLaw_real_sum_vertexCount_sub_le_of_apply_zero h0 hn0 r _
+      ((abs_of_nonneg (charFunDensity_nonneg _)).trans_le (hn _ (by gcongr; simp)))
+  have hiid := (ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)).comp
+    (f := fun k : ℕ ↦ (k : ℤ) - 1) .of_discrete
+  have hloc := hiid.iIndepFun.localLimit_stable_lattice (fun i ↦ hiid.identDistrib i 0)
+    (hasMaximalSpan_map_sub_one_eval_infinitePi h0
+      (offspringSpan_ne_zero_of_tendstoInDistribution hlaw hμ hconv) 0)
+    ha hμ (hindep.tendstoInDistribution_sum_sub_one_infinitePi hlaw hconv)
+  filter_upwards [localLimit_bgwForestLaw_sum_vertexCount_of_localLimit (ν := ν)
+    (by simpa using hloc) ε hε] with n hn r hr
+  convert hn r hr using 5
+  ring
+
+/-- **The size of a forest in a stable domain of attraction.** Let `ν` be an offspring law of span
+`d`, let `ξ 0, ξ 1, …` be independent of law `ν`, and let `a n > 0` for large `n`. Suppose that
+`(ξ 0 + ⋯ + ξ (n - 1) - b n) / a n` converges in distribution to a law `μ` that is not a point mass,
+with continuous density `g`, and that `(b n - n) / a n → y`. Then the total number of vertices of
+`r` independent BGW trees satisfies `n · a n · P(|F_r| = n) → d r g(-y)` as `n → ∞` along
+`n ≡ r (mod d)`. For the centering `b n = n`, `y = 0`. -/
+theorem tendsto_mul_bgwForestLaw_sum_vertexCount_of_tendstoInDistribution (hindep : iIndepFun ξ P)
+    (hlaw : ∀ i, HasLaw (ξ i) ν P) (ha : ∀ᶠ n in atTop, 0 < a n) (hμ : ¬ IsDegenerate μ)
+    (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, (ξ i ω : ℝ) - b n) / a n)
+      atTop id (fun _ ↦ P) μ) {y : ℝ} (hb : Tendsto (fun n ↦ (b n - n) / a n) atTop (𝓝 y))
+    (r : ℕ) :
+    Tendsto (fun n : ℕ ↦ n * a n * (bgwForestLaw ν r).real {F | ∑ i, (F i).vertexCount = n})
+      (atTop ⊓ 𝓟 {n | n ≡ r [MOD ν.offspringSpan]})
+      (𝓝 (ν.offspringSpan * r * μ.charFunDensity (-y))) := by
+  have hcast : Measurable (Nat.cast : ℕ → ℝ) := .of_discrete
+  have hd := offspringSpan_ne_zero_of_tendstoInDistribution hlaw hμ hconv
+  have haTop : Tendsto a atTop atTop := (hindep.comp _ fun _ ↦ hcast).tendsto_norming_atTop
+    (fun i ↦ ((hlaw i).identDistrib (hlaw 0)).comp hcast) ha hμ hconv
+  have hx : Tendsto (fun n : ℕ ↦ (n - r - b n) / a n) atTop (𝓝 (-y)) := by
+    have := (hb.add (haTop.const_div_atTop (r : ℝ))).neg
+    rw [add_zero] at this
+    exact this.congr fun n ↦ by ring
+  exact (((continuous_charFunDensity.tendsto _).comp hx).mono_left inf_le_left)
+    |>.natCast_mul_mul_of_abs_sub_le (Nat.cast_ne_zero.2 hd) fun ε hε ↦
+      eventually_inf_principal.2 <|
+        (hindep.localLimit_bgwForestLaw_sum_vertexCount_of_tendstoInDistribution hlaw ha hμ hconv
+          ε hε).mono fun _ hn ↦ hn r
+
+/-! ### One tree -/
+
+/-- **The size of a BGW tree in a stable domain of attraction.** Let `ν` be an offspring law of span
+`d`, let `ξ 0, ξ 1, …` be independent of law `ν`, and let `a n > 0` for large `n`. Suppose that
+`(ξ 0 + ⋯ + ξ (n - 1) - b n) / a n` converges in distribution to a law `μ` that is not a point mass,
+with continuous density `g`, and that `(b n - n) / a n → y`. Then the number of vertices of the BGW
+tree satisfies `n · a n · P(|T| = n) → d g(-y)` as `n → ∞` along `n ≡ 1 (mod d)`. For the centering
+`b n = n`, `y = 0`. The variance of `ν` may be infinite, and criticality need not be assumed. -/
+theorem tendsto_mul_bgwLaw_vertexCount_of_tendstoInDistribution (hindep : iIndepFun ξ P)
+    (hlaw : ∀ i, HasLaw (ξ i) ν P) (ha : ∀ᶠ n in atTop, 0 < a n) (hμ : ¬ IsDegenerate μ)
+    (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, (ξ i ω : ℝ) - b n) / a n)
+      atTop id (fun _ ↦ P) μ) {y : ℝ} (hb : Tendsto (fun n ↦ (b n - n) / a n) atTop (𝓝 y)) :
+    Tendsto (fun n : ℕ ↦ n * a n * (bgwLaw ν).real {T : LocallyFiniteTree | T.vertexCount = n})
+      (atTop ⊓ 𝓟 {n | n ≡ 1 [MOD ν.offspringSpan]})
+      (𝓝 (ν.offspringSpan * μ.charFunDensity (-y))) := by
+  have h := hindep.tendsto_mul_bgwForestLaw_sum_vertexCount_of_tendstoInDistribution hlaw ha hμ
+    hconv hb 1
+  rw [Nat.cast_one, mul_one] at h
+  refine h.congr fun n ↦ ?_
+  rw [measureReal_def, measureReal_def, ← bgwForestLaw_one_preimage]
+  simp
+
+/-- **The size of a BGW tree in a stable domain of attraction**, as an asymptotic equivalence. Let
+`ν` be an offspring law of span `d`, let `ξ 0, ξ 1, …` be independent of law `ν`, and let `a n > 0`
+for large `n`. If `(ξ 0 + ⋯ + ξ (n - 1) - n) / a n` converges in distribution to a stable law `μ` of
+index `α ≥ 1`, with continuous density `g`, then `P(|T| = n) ∼ d g(0) / (n · a n)` as `n → ∞` along
+`n ≡ 1 (mod d)`. Here `g(0) > 0`, by `TauCeti.IsStableLawWithIndex.charFunDensity_pos`. For `α < 1`
+the limit law is carried by `[0, ∞)`, so `g(0) = 0`, and the equivalence can fail. -/
+theorem isEquivalent_bgwLaw_vertexCount_of_tendstoInDistribution (hindep : iIndepFun ξ P)
+    (hlaw : ∀ i, HasLaw (ξ i) ν P) (ha : ∀ᶠ n in atTop, 0 < a n) {α : ℝ}
+    (hμ : IsStableLawWithIndex α μ) (hα : 1 ≤ α)
+    (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, (ξ i ω : ℝ) - n) / a n)
+      atTop id (fun _ ↦ P) μ) :
+    (fun n : ℕ ↦ (bgwLaw ν).real {T : LocallyFiniteTree | T.vertexCount = n})
+      ~[atTop ⊓ 𝓟 {n | n ≡ 1 [MOD ν.offspringSpan]}]
+      fun n ↦ ν.offspringSpan * μ.charFunDensity 0 / (n * a n) := by
+  have hd := offspringSpan_ne_zero_of_tendstoInDistribution hlaw hμ.not_isDegenerate hconv
+  have hc : ν.offspringSpan * μ.charFunDensity 0 ≠ 0 :=
+    mul_ne_zero (Nat.cast_ne_zero.2 hd) (hμ.charFunDensity_pos hα 0).ne'
+  have hlim := hindep.tendsto_mul_bgwLaw_vertexCount_of_tendstoInDistribution hlaw ha
+    hμ.not_isDegenerate hconv (y := 0) (by simp)
+  rw [neg_zero] at hlim
+  refine (((isEquivalent_const_iff_tendsto hc).2 hlim).div
+    (.refl (u := fun n : ℕ ↦ n * a n))).congr_left (mem_inf_of_left ?_)
+  filter_upwards [ha, eventually_gt_atTop 0] with n hn hn0
+  exact mul_div_cancel_left₀ _ (by positivity)
+
+/-- **The size of a BGW tree in a stable domain of attraction**, with the order of the norming
+constants. Let `ξ 0, ξ 1, …` be independent of law `ν`, an offspring law of span `d`, and suppose
+that `(ξ 0 + ⋯ + ξ (n - 1) - n) / a n` converges in distribution to a stable law `μ` of index
+`α ≥ 1`, with continuous density `g`, where `a n > 0` for large `n`. Then `a n = n ^ (1 / α) L(n)`
+for `n ≥ 1`, with `L` measurable and slowly varying, and
+`P(|T| = n) ∼ d g(0) / (n ^ (1 + 1 / α) L(n))` as `n → ∞` along `n ≡ 1 (mod d)`. -/
+theorem exists_isRegularlyVarying_zero_isEquivalent_bgwLaw_vertexCount (hindep : iIndepFun ξ P)
+    (hlaw : ∀ i, HasLaw (ξ i) ν P) (ha : ∀ᶠ n in atTop, 0 < a n) {α : ℝ}
+    (hμ : IsStableLawWithIndex α μ) (hα : 1 ≤ α)
+    (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, (ξ i ω : ℝ) - n) / a n)
+      atTop id (fun _ ↦ P) μ) :
+    ∃ L : ℝ → ℝ, Measurable L ∧ IsRegularlyVarying 0 L ∧
+      (∀ n : ℕ, 1 ≤ n → a n = (n : ℝ) ^ α⁻¹ * L n) ∧
+      (fun n : ℕ ↦ (bgwLaw ν).real {T : LocallyFiniteTree | T.vertexCount = n})
+        ~[atTop ⊓ 𝓟 {n | n ≡ 1 [MOD ν.offspringSpan]}]
+        fun n ↦ ν.offspringSpan * μ.charFunDensity 0 / ((n : ℝ) ^ (1 + α⁻¹) * L n) := by
+  have hcast : Measurable (Nat.cast : ℕ → ℝ) := .of_discrete
+  obtain ⟨L, hL, hL0, haL⟩ := (hindep.comp _ fun _ ↦ hcast).exists_isRegularlyVarying_zero_norming
+    (fun i ↦ ((hlaw i).identDistrib (hlaw 0)).comp hcast) ha hμ hconv
+  refine ⟨L, hL, hL0, haL, (hindep.isEquivalent_bgwLaw_vertexCount_of_tendstoInDistribution hlaw ha
+    hμ hα hconv).congr_right (mem_inf_of_left ?_)⟩
+  filter_upwards [eventually_ge_atTop 1] with n hn
+  rw [haL n hn, add_comm 1, Real.rpow_add_one (by positivity)]
+  ring
+
+end ProbabilityTheory.iIndepFun

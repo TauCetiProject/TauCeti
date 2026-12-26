@@ -1,0 +1,221 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.Topology.Path
+public import TauCeti.Topology.CWComplex.Regular.OfCells
+public import TauCeti.Topology.JordanCurve.Basic
+import Mathlib.Topology.Separation.Connected
+import Mathlib.Topology.Subpath
+import TauCeti.Topology.JordanCurve.Path
+import TauCeti.Topology.Path.Arc
+import TauCeti.Topology.Path.Basic
+
+/-!
+# Arcs as sets with two endpoints
+
+An *arc* from `x` to `y` in a space `X` is the range of an injective path from `x` to `y`. When arcs
+are cut and glued, the parametrization is irrelevant and only the set and its two endpoints matter.
+This file records that notion, `TauCeti.IsArcBetween x y σ`, and the operations on it: reversal,
+images and preimages, cutting at an interior point, gluing at a common endpoint, and closing up two
+arcs to a Jordan curve. The proofs translate the corresponding facts about injective paths.
+
+## Main definitions
+
+* `TauCeti.IsArcBetween`: `σ` is the range of an injective path from `x` to `y`.
+
+## Main results
+
+* `TauCeti.IsArcBetween.exists_split`: an interior point cuts an arc into two arcs that meet only
+  there.
+* `TauCeti.IsArcBetween.exists_subset_union`: the union of an arc from `x` to `y` and an arc from
+  `y` to `z ≠ x` contains an arc from `x` to `z`.
+* `TauCeti.IsArcBetween.isJordanCurve_union`: two arcs with the same endpoints and no other common
+  point form a Jordan curve.
+* `TauCeti.IsArcBetween.isClosedCell`: an arc is a closed cell of dimension one.
+* `TauCeti.IsJordanCurve.exists_isArcBetween`: two points of a Jordan curve cut it into two arcs.
+-/
+
+public section
+
+open Function Set Topology
+
+namespace TauCeti
+
+variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] {σ τ : Set X} {x y z : X}
+
+/-- The set `σ` is an **arc** from `x` to `y`: the range of an injective path from `x` to `y`. The
+endpoints are distinct, since an injective path has distinct endpoints. -/
+def IsArcBetween (x y : X) (σ : Set X) : Prop :=
+  ∃ γ : Path x y, Injective γ ∧ range γ = σ
+
+/-- The definition of an arc between two points, as an equivalence. -/
+theorem isArcBetween_iff : IsArcBetween x y σ ↔ ∃ γ : Path x y, Injective γ ∧ range γ = σ :=
+  Iff.rfl
+
+/-- The range of an injective path is an arc. -/
+theorem isArcBetween_range {γ : Path x y} (hγ : Injective γ) : IsArcBetween x y (range γ) :=
+  ⟨γ, hγ, rfl⟩
+
+namespace IsArcBetween
+
+/-- An arc from `x` to `y` is an arc from `y` to `x`. -/
+theorem symm (h : IsArcBetween x y σ) : IsArcBetween y x σ := by
+  obtain ⟨γ, hγ, rfl⟩ := h
+  exact ⟨γ.symm, Path.injective_symm_iff.2 hγ, γ.symm_range⟩
+
+/-- An arc contains its first endpoint. -/
+theorem left_mem (h : IsArcBetween x y σ) : x ∈ σ := by
+  obtain ⟨γ, -, rfl⟩ := h
+  exact γ.source_mem_range
+
+/-- An arc contains its second endpoint. -/
+theorem right_mem (h : IsArcBetween x y σ) : y ∈ σ :=
+  h.symm.left_mem
+
+/-- An arc contains both its endpoints. -/
+theorem pair_subset (h : IsArcBetween x y σ) : {x, y} ⊆ σ :=
+  Set.pair_subset h.left_mem h.right_mem
+
+/-- The endpoints of an arc are distinct. -/
+theorem ne (h : IsArcBetween x y σ) : x ≠ y := by
+  obtain ⟨γ, hγ, -⟩ := h
+  intro hxy
+  exact zero_ne_one (hγ (by rw [γ.source, γ.target, hxy]))
+
+/-- An arc is compact. -/
+theorem isCompact (h : IsArcBetween x y σ) : IsCompact σ := by
+  obtain ⟨γ, -, rfl⟩ := h
+  exact isCompact_range γ.continuous
+
+/-- An arc in a Hausdorff space is closed. -/
+theorem isClosed [T2Space X] (h : IsArcBetween x y σ) : IsClosed σ :=
+  h.isCompact.isClosed
+
+/-- An arc without its endpoints is connected. -/
+theorem isConnected_sdiff (h : IsArcBetween x y σ) : IsConnected (σ \ {x, y}) := by
+  obtain ⟨γ, hγ, rfl⟩ := h
+  rw [← Path.image_Ioo_eq_range_sdiff_endpoints hγ]
+  exact (isConnected_Ioo zero_lt_one).image _ γ.continuous.continuousOn
+
+/-- In a Hausdorff space, an arc is the closure of the arc without its endpoints. -/
+theorem closure_sdiff [T2Space X] (h : IsArcBetween x y σ) : closure (σ \ {x, y}) = σ := by
+  obtain ⟨γ, hγ, rfl⟩ := h
+  rw [← Path.image_Ioo_eq_range_sdiff_endpoints hγ, Path.closure_image_Ioo]
+
+/-- An arc is connected. -/
+theorem isConnected (h : IsArcBetween x y σ) : IsConnected σ := by
+  obtain ⟨γ, -, rfl⟩ := h
+  exact isConnected_range γ.continuous
+
+/-- An arc in a T1 space has infinitely many points. -/
+theorem infinite [T1Space X] (h : IsArcBetween x y σ) : σ.Infinite :=
+  h.isConnected.isPreconnected.infinite_of_nontrivial ⟨x, h.left_mem, y, h.right_mem, h.ne⟩
+
+/-- An arc is a closed cell with boundary its two endpoints, modelled on any one-dimensional real
+normed space. -/
+theorem isClosedCell [T2Space X] {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (h : IsArcBetween x y σ) (hE : Module.finrank ℝ E = 1) : IsClosedCell E σ {x, y} := by
+  obtain ⟨γ, hγ, rfl⟩ := isArcBetween_iff.1 h
+  obtain ⟨e, he⟩ := Path.exists_homeomorph_range_closedBall hγ hE
+  refine isClosedCell_iff.2 ⟨fun v ↦ e.symm v, continuous_subtypeVal.comp e.symm.continuous,
+    Subtype.val_injective.comp e.symm.injective, ?_, ?_⟩
+  · exact (e.symm.surjective.range_comp Subtype.val).trans Subtype.range_val
+  · refine Subset.antisymm ?_ fun p hp ↦ ?_
+    · rintro _ ⟨v, hv, rfl⟩
+      exact (he (e.symm v)).2 (by rwa [e.apply_symm_apply])
+    · have hpγ : p ∈ range γ := (isArcBetween_range hγ).pair_subset hp
+      exact ⟨e ⟨p, hpγ⟩, (he ⟨p, hpγ⟩).1 hp, congrArg Subtype.val (e.symm_apply_apply ⟨p, hpγ⟩)⟩
+
+/-- A map that is continuous and injective on an arc carries it to an arc. -/
+theorem image (h : IsArcBetween x y σ) {f : X → Y} (hf : ContinuousOn f σ) (hfi : InjOn f σ) :
+    IsArcBetween (f x) (f y) (f '' σ) := by
+  obtain ⟨γ, hγ, rfl⟩ := h
+  -- The path `γ.map' hf` is `f ∘ γ` by definition.
+  exact ⟨γ.map' hf, fun s t (hst : f (γ s) = f (γ t)) ↦
+    hγ (hfi (mem_range_self s) (mem_range_self t) hst), range_comp f γ⟩
+
+/-- The preimage under an embedding of an arc in its range is an arc. -/
+theorem preimage {f : X → Y} (hf : IsEmbedding f) {ρ : Set Y} (h : IsArcBetween (f x) (f y) ρ)
+    (hρ : ρ ⊆ range f) : IsArcBetween x y (f ⁻¹' ρ) := by
+  obtain ⟨γ, hγ, rfl⟩ := h
+  choose g hg using fun t ↦ hρ (mem_range_self t)
+  have hfg : f ∘ g = γ := funext hg
+  refine ⟨⟨⟨g, hf.continuous_iff.2 (hfg ▸ γ.continuous)⟩, hf.injective ?_, hf.injective ?_⟩, ?_, ?_⟩
+  · simpa using hg 0
+  · simpa using hg 1
+  · exact Injective.of_comp (f := f) (hfg ▸ hγ : Injective (f ∘ g))
+  · exact (hf.injective.preimage_image (range g)).symm.trans (by rw [← range_comp, hfg])
+
+/-- Two arcs that meet exactly at a common endpoint form an arc. -/
+theorem union (hσ : IsArcBetween x y σ) (hτ : IsArcBetween y z τ) (h : σ ∩ τ = {y}) :
+    IsArcBetween x z (σ ∪ τ) := by
+  obtain ⟨γ, hγ, rfl⟩ := hσ
+  obtain ⟨δ, hδ, rfl⟩ := hτ
+  exact ⟨γ.trans δ, Path.injective_trans hγ hδ h, γ.trans_range δ⟩
+
+/-- Two arcs with the same endpoints and no other common point form a Jordan curve. -/
+theorem isJordanCurve_union [T2Space X] (hσ : IsArcBetween x y σ) (hτ : IsArcBetween x y τ)
+    (h : σ ∩ τ = {x, y}) : IsJordanCurve (σ ∪ τ) := by
+  obtain ⟨γ, hγ, rfl⟩ := hσ
+  obtain ⟨δ, hδ, rfl⟩ := hτ
+  exact isJordanCurve_range_union_range_of_inter_eq_pair hγ hδ h
+
+/-- Two distinct points of an arc are joined by an arc inside it. -/
+theorem exists_subset_of_mem (h : IsArcBetween x y σ) {p q : X} (hp : p ∈ σ) (hq : q ∈ σ)
+    (hpq : p ≠ q) : ∃ τ ⊆ σ, IsArcBetween p q τ := by
+  obtain ⟨γ, hγ, rfl⟩ := h
+  obtain ⟨δ, hδ, hsub⟩ := Path.exists_injective_path_range_subset_of_mem_range hγ hp hq hpq
+  exact ⟨range δ, hsub, isArcBetween_range hδ⟩
+
+/-- **An interior point cuts an arc into two arcs** that meet only at that point. -/
+theorem exists_split (h : IsArcBetween x y σ) (hz : z ∈ σ) (hzx : z ≠ x) (hzy : z ≠ y) :
+    ∃ σ₁ σ₂, IsArcBetween x z σ₁ ∧ IsArcBetween z y σ₂ ∧ σ₁ ∪ σ₂ = σ ∧ σ₁ ∩ σ₂ = {z} := by
+  obtain ⟨γ, hγ, rfl⟩ := h
+  obtain ⟨t, rfl⟩ := hz
+  have h0 : 0 ≠ t := fun h ↦ hzx (h ▸ γ.source)
+  have h1 : t ≠ 1 := fun h ↦ hzy (h ▸ γ.target)
+  have ht0 : (0 : unitInterval) ≤ t := unitInterval.nonneg'
+  have ht1 : t ≤ (1 : unitInterval) := unitInterval.le_one'
+  have e₁ := isArcBetween_range (Path.injective_subpath hγ h0)
+  have e₂ := isArcBetween_range (Path.injective_subpath hγ h1)
+  rw [Path.range_subpath, uIcc_of_le ht0, γ.source] at e₁
+  rw [Path.range_subpath, uIcc_of_le ht1, γ.target] at e₂
+  refine ⟨_, _, e₁, e₂, ?_, ?_⟩
+  · rw [← image_union, Icc_union_Icc_eq_Icc ht0 ht1, ← unitInterval.univ_eq_Icc, image_univ]
+  · rw [← image_inter hγ, Icc_inter_Icc_eq_singleton ht0 ht1, image_singleton]
+
+/-- **Arcs can be concatenated**, after cutting off a superfluous part: in a Hausdorff space the
+union of an arc from `x` to `y` and an arc from `y` to `z ≠ x` contains an arc from `x` to `z`. -/
+theorem exists_subset_union [T2Space X] (hσ : IsArcBetween x y σ) (hτ : IsArcBetween y z τ)
+    (hxz : x ≠ z) : ∃ ρ ⊆ σ ∪ τ, IsArcBetween x z ρ := by
+  by_cases hx : x ∈ τ
+  · obtain ⟨ρ, hρ, h⟩ := hτ.exists_subset_of_mem hx hτ.right_mem hxz
+    exact ⟨ρ, hρ.trans subset_union_right, h⟩
+  obtain ⟨γ, hγ, rfl⟩ := hσ
+  -- Follow the first arc until it hits the second one at `w`, and then the second one.
+  obtain ⟨w, hw, δ, hδ, hsub, hmeet⟩ := Path.exists_injective_path_range_subset_inter_eq_singleton
+    hγ hτ.isClosed hx ⟨y, γ.target_mem_range, hτ.left_mem⟩
+  by_cases hwz : w = z
+  · subst hwz
+    exact ⟨_, hsub.trans subset_union_left, isArcBetween_range hδ⟩
+  obtain ⟨ρ, hρ, h⟩ := hτ.exists_subset_of_mem hw hτ.right_mem hwz
+  refine ⟨_, union_subset_union hsub hρ, (isArcBetween_range hδ).union h ?_⟩
+  exact Subset.antisymm (hmeet ▸ inter_subset_inter_right _ hρ)
+    (singleton_subset_iff.2 ⟨δ.target_mem_range, h.left_mem⟩)
+
+end IsArcBetween
+
+/-- Two distinct points of a Jordan curve cut it into two arcs, which meet only at these points. -/
+theorem IsJordanCurve.exists_isArcBetween {C : Set X} (hC : IsJordanCurve C) (hx : x ∈ C)
+    (hy : y ∈ C) (hxy : x ≠ y) :
+    ∃ σ τ, IsArcBetween x y σ ∧ IsArcBetween x y τ ∧ σ ∪ τ = C ∧ σ ∩ τ = {x, y} := by
+  obtain ⟨α, β, hα, hβ, hu, hi⟩ :=
+    hC.exists_injective_path_range_union_eq_and_inter_eq_pair hx hy hxy
+  exact ⟨_, _, isArcBetween_range hα, isArcBetween_range hβ, hu, hi⟩
+
+end TauCeti
