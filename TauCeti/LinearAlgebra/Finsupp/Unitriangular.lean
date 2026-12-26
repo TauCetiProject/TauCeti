@@ -19,7 +19,9 @@ Let `f : (K →₀ R) →ₗ[R] (L →₀ R)` be a linear map over a ring `R`, c
 finite and in bijection with `L` by `J`, and let `r` be a strict order on `K`. Suppose that `f` is
 *unitriangular* for `r`: the coefficient of `J k` in `f (single k 1)` is a unit for every `k`, and
 the coefficient of `J k'` in `f (single k 1)` vanishes for `k' ≠ k` unless `r k k'`. Then `f` is
-bijective (`Finsupp.bijective_of_isUnit_of_lt`).
+bijective (`Finsupp.bijective_of_isUnit_of_lt`). In particular `f` is bijective when it lowers a
+ranking `v : K → α` with values in a preorder: the coefficient of `J k'` in `f (single k 1)`
+vanishes for `k' ≠ k` unless `v k' < v k` (`Finsupp.bijective_of_isUnit_of_apply_lt`).
 
 The images `f (single k 1)` form a triangular family against the basis `single (J k) 1` of
 `L →₀ R`, ranked by the set `{k' | r k k'}` of points above `k`, so they form a basis
@@ -62,5 +64,18 @@ theorem bijective_of_isUnit_of_lt (J : K ≃ L) (hunit : ∀ k : K, IsUnit (f (s
       simp [B]
   rw [hf]
   exact LinearEquiv.bijective _
+
+/-- **A map between free modules which lowers a ranking, with units on the diagonal, is
+bijective.** Let `K` be finite and in bijection with `L` by `J`, and `v : K → α` a function to a
+preorder. If the coefficient of `J k` in `f (single k 1)` is a unit for every `k`, and the
+coefficient of `J k'` in `f (single k 1)` vanishes for `k' ≠ k` unless `v k' < v k`, then `f` is
+bijective. -/
+theorem bijective_of_isUnit_of_apply_lt {α : Type*} [Preorder α] (v : K → α) (J : K ≃ L)
+    (hunit : ∀ k : K, IsUnit (f (single k 1) (J k)))
+    (hlt : ∀ k k' : K, k ≠ k' → f (single k 1) (J k') ≠ 0 → v k' < v k) :
+    Function.Bijective f :=
+  haveI : IsTrans K (InvImage (· > ·) v) := ⟨fun _ _ _ h h' ↦ lt_trans h' h⟩
+  haveI : Std.Irrefl (InvImage (· > ·) v) := ⟨fun _ h ↦ lt_irrefl _ h⟩
+  bijective_of_isUnit_of_lt (r := InvImage (· > ·) v) J hunit hlt
 
 end Finsupp
