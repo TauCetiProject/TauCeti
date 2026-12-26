@@ -30,8 +30,9 @@ uniformly in `x` and in bounded `h ≥ 0`, where `g` is the Fourier inversion fu
 a density. For `ν = 0` the conclusion is that `a i * ρ i [x, x + h] → 0` uniformly.
 
 This is the analytic half of Stone's local limit theorem. The probabilistic half checks the
-hypothesis on the characteristic functions; see `TauCeti.Probability.localLimit_nonlattice` for
-independent identically distributed summands at the scale `√n`.
+hypothesis on the characteristic functions; see
+`ProbabilityTheory.iIndepFun.localLimit_stable_nonlattice` for independent identically distributed
+summands with a nonlattice law in a stable domain of attraction.
 
 ## Proof
 

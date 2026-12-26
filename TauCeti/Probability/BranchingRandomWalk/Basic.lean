@@ -63,6 +63,8 @@ local finiteness: a generation may contain infinitely many particles in a bounde
   `TauCeti.BranchingRandomWalk.lintegral_population`: integrals against them are sums over
   the generation, and `TauCeti.BranchingRandomWalk.lintegral_lintegral_pathMeasure` computes their
   expectations as sums over addresses.
+* `TauCeti.BranchingRandomWalk.lintegral_pathMeasure_succ`: integrals against the path measure of
+  generation `n + 1` are sums over the children of the members of generation `n`.
 
 ## References
 
@@ -353,6 +355,16 @@ theorem path_apply (n : ℕ) (ω : Environment) (u : Address) (k : Fin (n + 1)) 
   ext k
   simp [path_apply, List.take_take, Nat.min_eq_left (Nat.le_of_lt_succ k.isLt)]
 
+/-- The ancestral path of a child is that of its parent followed by the position of the child. -/
+@[simp] theorem path_append_singleton {n : ℕ} (ω : Environment) {u : Address} (hu : u.length = n)
+    (i : ℕ) :
+    path (n + 1) ω (u ++ [i]) =
+      Fin.snoc (path n ω u) (position ω u + (ω u (i - 1)).getD 0) := by
+  refine funext fun k ↦ Fin.lastCases ?_ (fun k ↦ ?_) k
+  · rw [Fin.snoc_last, path_apply_last ω (by simp [hu]), position_append_singleton]
+  · rw [Fin.snoc_castSucc, path_apply, path_apply, Fin.val_castSucc,
+      List.take_append_of_le_length (by omega)]
+
 /-- The ancestral path of `u` only reads the families at the strict prefixes of `u`. -/
 theorem path_congr {ω ω' : Environment} {u : Address}
     (h : ∀ k < u.length, ω (u.take k) = ω' (u.take k)) (n : ℕ) : path n ω u = path n ω' u := by
@@ -428,6 +440,48 @@ theorem lintegral_population (n : ℕ) (ω : Environment) (g : ℝ → ENNReal) 
   rw [population_eq_sum, lintegral_sum_measure]
   congr 1 with u
   by_cases hu : u ∈ generation n ω <;> simp [hu, lintegral_dirac]
+
+/-- Integration against the population measure is integration of a function of the last position
+against the path measure. No measurability of the integrand is needed. -/
+theorem lintegral_population_eq_lintegral_pathMeasure (n : ℕ) (ω : Environment)
+    (g : ℝ → ENNReal) :
+    ∫⁻ x, g x ∂population n ω = ∫⁻ x, g (x (Fin.last n)) ∂pathMeasure n ω := by
+  rw [lintegral_population, lintegral_pathMeasure]
+  refine tsum_congr fun u ↦ ?_
+  by_cases hu : u ∈ generation n ω
+  · rw [indicator_of_mem hu, indicator_of_mem hu, path_apply_last ω (mem_generation.1 hu).1]
+  · rw [indicator_of_notMem hu, indicator_of_notMem hu]
+
+/-- Integration against the path measure of generation `n + 1` sums over the children of the
+members of generation `n`. No measurability of the integrand is needed. -/
+theorem lintegral_pathMeasure_succ (n : ℕ) (ω : Environment)
+    (F : (Fin (n + 2) → ℝ) → ENNReal) :
+    ∫⁻ x, F x ∂pathMeasure (n + 1) ω =
+      ∑' u : Address, (generation n ω).indicator (fun u ↦ ∑' i, (ω u i).elim 0
+        fun y ↦ F (Fin.snoc (path n ω u) (position ω u + y))) u := by
+  have hinj : Function.Injective fun p : Address × ℕ ↦ p.1 ++ [p.2 + 1] := fun p q h ↦ by
+    obtain ⟨h₁, h₂⟩ := List.append_inj' h rfl
+    exact Prod.ext h₁ (by simpa using h₂)
+  rw [lintegral_pathMeasure, ← hinj.tsum_eq,
+    tsum_prod (f := fun u i ↦ (generation (n + 1) ω).indicator (fun v ↦ F (path (n + 1) ω v))
+      (u ++ [i + 1]))]
+  · refine tsum_congr fun u ↦ ?_
+    by_cases hu : u ∈ generation n ω
+    · obtain ⟨hl, hp⟩ := mem_generation.1 hu
+      rw [indicator_of_mem hu]
+      refine tsum_congr fun i ↦ ?_
+      cases h : ω u i <;> simp [indicator, hl, hp, h]
+    · have hc (i : ℕ) : u ++ [i + 1] ∉ generation (n + 1) ω := fun h ↦ by
+        obtain ⟨hl, hp⟩ := mem_generation.1 h
+        exact hu (mem_generation.2
+          ⟨by simpa using hl, ((present_append_singleton ω u _).1 hp).1⟩)
+      simp only [indicator_of_notMem hu, indicator_of_notMem (hc _), tsum_zero]
+  · -- Every member of generation `n + 1` is a child, with a positive last letter.
+    intro v hv
+    obtain ⟨hl, hp⟩ := mem_generation.1 (mem_of_indicator_ne_zero hv)
+    rcases List.eq_nil_or_concat' v with rfl | ⟨u, i, rfl⟩
+    · simp at hl
+    · exact ⟨(u, i - 1), by simp [Nat.sub_add_cancel ((present_append_singleton ω u i).1 hp).2.1]⟩
 
 /-- The path measure of generation `n` only reads the families at the addresses of length less
 than `n`. -/
