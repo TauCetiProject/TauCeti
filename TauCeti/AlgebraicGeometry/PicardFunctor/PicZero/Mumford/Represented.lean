@@ -113,10 +113,10 @@ of the Mumford family at that test point. -/
 theorem mk_pullback_rigidifiedPicardZeroUniversalBundle_mumfordPicardZeroMorphism
     {T : Over S} (a : T ⟶ G) :
     RigidifiedLineBundleClass.mk (RigidifiedLineBundle.pullback
-      (baseChangeSection_comp_pullback_map G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom)
+      (baseChangeSection_comp_baseChangeMap G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom)
         (a ≫ hP.mumfordPicardZeroMorphism hc)) hP.rigidifiedPicardZeroUniversalBundle) =
     RigidifiedLineBundleClass.mk (RigidifiedLineBundle.pullback
-      (baseChangeSection_comp_pullback_map G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) a)
+      (baseChangeSection_comp_baseChangeMap G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) a)
       (mumfordRigidifiedLineBundle L)) := by
   rw [mk_pullback_rigidifiedPicardZeroUniversalBundle, homEquiv'_comp_mumfordPicardZeroMorphism,
     mumfordPicardZeroHom_apply, rigidifiedPicardZeroFunctorι_app_mumfordPicardZeroMap_app,
@@ -128,13 +128,13 @@ preserved. -/
 theorem
     nonempty_rigidifiedIso_pullback_rigidifiedPicardZeroUniversalBundle_mumfordPicardZeroMorphism :
     Nonempty (RigidifiedIso (RigidifiedLineBundle.pullback
-      (baseChangeSection_comp_pullback_map G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom)
+      (baseChangeSection_comp_baseChangeMap G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom)
         (hP.mumfordPicardZeroMorphism hc)) hP.rigidifiedPicardZeroUniversalBundle)
       (mumfordRigidifiedLineBundle L)) := by
   apply RigidifiedLineBundleClass.mk_eq_mk_iff.mp
   calc
     _ = RigidifiedLineBundleClass.mk (RigidifiedLineBundle.pullback
-        (baseChangeSection_comp_pullback_map G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom)
+        (baseChangeSection_comp_baseChangeMap G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom)
           (𝟙 G)) (mumfordRigidifiedLineBundle L)) := by
       simpa only [Category.id_comp] using
         hP.mk_pullback_rigidifiedPicardZeroUniversalBundle_mumfordPicardZeroMorphism hc (𝟙 G)
@@ -147,7 +147,7 @@ all morphisms to the Picard-zero representative. -/
 theorem eq_mumfordPicardZeroMorphism_iff (d : G ⟶ P) :
     d = hP.mumfordPicardZeroMorphism hc ↔
       Nonempty (RigidifiedIso (RigidifiedLineBundle.pullback
-        (baseChangeSection_comp_pullback_map G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) d)
+        (baseChangeSection_comp_baseChangeMap G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) d)
         hP.rigidifiedPicardZeroUniversalBundle) (mumfordRigidifiedLineBundle L)) := by
   exact hP.eq_iff_nonempty_rigidifiedIso_pullback_rigidifiedPicardZeroUniversalBundle
     (nonempty_rigidifiedIso_pullback_rigidifiedPicardZeroUniversalBundle_mumfordPicardZeroMorphism

@@ -171,9 +171,7 @@ lemma pullbackTop_obj_globalIso {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶
   let I := (⊤ : X.IdealSheafData).comap h
   have hl : (⊤ : X'.IdealSheafData).support.compl ≤ I.support.compl := by
     rw [show I = ⊤ from Scheme.IdealSheafData.comap_top h]
-  let c := (eqToIso (congrArg (fun k ↦ FiniteLocallyFreeSheaf.pullback k)
-    (X'.homOfLE_ι hl))).symm ≪≫
-    (FiniteLocallyFreeSheaf.pullbackComp (X'.homOfLE hl) (Scheme.Opens.ι I.support.compl)).symm
+  let c := FiniteLocallyFreeSheaf.restrictOpenIso hl
   let j := FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι (⊤ : X'.IdealSheafData).support.compl)
   have : j.Faithful := (topComplPullbackFullyFaithful X').faithful
   have hn := NatIso.naturality_2 c ((FiniteLocallyFreeSheaf.pullback h).mapIso E.globalIso ≪≫
@@ -187,8 +185,7 @@ lemma pullbackTop_obj_globalIso {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶
   dsimp only [pullbackTop, Functor.comp_obj]
   rw [enlarge_obj_iso, enlargeIso_hom_eq_restrictOpenHom,
     FiniteLocallyFreeSheaf.restrictOpenHom_def, pullback_top_iso_hom]
-  -- At each sheaf the component of c is the inverse transport along homOfLE_ι followed by
-  -- the inverse pullback composition comparison, exactly the two factors from enlargeIso.
+  -- The comparison c is the one used by enlargeIso.
   convert hn using 2
   rfl
 

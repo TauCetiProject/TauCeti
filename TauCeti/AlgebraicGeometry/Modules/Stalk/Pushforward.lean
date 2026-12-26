@@ -25,7 +25,9 @@ neighbourhoods of `x`.
 For a preimmersion, such as a closed or an open immersion, `f^#` is moreover surjective on
 stalks, so a bijective semilinear map along it identifies the submodule lattices: the stalk of
 `f_* M` at `f x` has the same length over `𝒪_{Y,f x}` as `M_x` has over `𝒪_{X,x}`
-(`AlgebraicGeometry.Scheme.Modules.length_stalk_pushforward`).
+(`AlgebraicGeometry.Scheme.Modules.length_stalk_pushforward`). For the same reason a morphism
+`f_* M ⟶ f_* N` is linear over `𝒪_X`, not only over `𝒪_Y`, so it is the direct image of a morphism
+`M ⟶ N` (`AlgebraicGeometry.Scheme.Hom.full_pushforward_of_isPreimmersion`).
 
 ## Main declarations
 
@@ -37,6 +39,8 @@ stalks, so a bijective semilinear map along it identifies the submodule lattices
   stalks of `f_* M` and `M` have the same length.
 * `AlgebraicGeometry.Scheme.Modules.subsingleton_stalk_pushforward`: the stalks of `f_* M` vanish
   outside the closure of the image of `f`.
+* `AlgebraicGeometry.Scheme.Hom.full_pushforward_of_isPreimmersion`: direct image along a
+  preimmersion is full.
 -/
 
 public section
@@ -114,5 +118,90 @@ theorem subsingleton_stalk_pushforward {y : Y} (hy : y ∉ closure (Set.range f)
   AddCommGrpCat.isZero_iff_subsingleton.1 <|
     TauCeti.Topology.isZero_stalk_pushforward_of_notMem_closure_range f.base
       ((SheafOfModules.toSheaf _).obj M) hy
+
+section Full
+
+variable {f} {M N : X.Modules} (c : (pushforward f).obj M ⟶ (pushforward f).obj N)
+
+/-- The action on sections over `f⁻¹ V` of a morphism `c : f_* M ⟶ f_* N`. -/
+private def preimageApp (V : Y.Opens) : Γ(M, f ⁻¹ᵁ V) ⟶ Γ(N, f ⁻¹ᵁ V) := c.app V
+
+/-- The maps `preimageApp c V` commute with all restrictions between the opens `f⁻¹ V`, also with
+those that do not come from an inclusion of opens of `Y`. -/
+private theorem map_comp_preimageApp {V V' : Y.Opens} (i : f ⁻¹ᵁ V' ⟶ f ⁻¹ᵁ V) :
+    M.presheaf.map i.op ≫ preimageApp c V' = preimageApp c V ≫ N.presheaf.map i.op := by
+  let j : f ⁻¹ᵁ (V ⊓ V') ⟶ f ⁻¹ᵁ V' := (Opens.map f.base).map (homOfLE inf_le_right)
+  let j' : f ⁻¹ᵁ (V ⊓ V') ⟶ f ⁻¹ᵁ V := (Opens.map f.base).map (homOfLE inf_le_left)
+  have hj : j = eqToHom (show f ⁻¹ᵁ (V ⊓ V') = f ⁻¹ᵁ V' from inf_eq_right.mpr i.le) :=
+    Subsingleton.elim _ _
+  have : IsIso j := hj ▸ inferInstance
+  have h₁ : M.presheaf.map j.op ≫ preimageApp c (V ⊓ V') =
+      preimageApp c V' ≫ N.presheaf.map j.op :=
+    c.mapPresheaf.naturality (homOfLE (inf_le_right : V ⊓ V' ≤ V')).op
+  have h₂ : M.presheaf.map j'.op ≫ preimageApp c (V ⊓ V') =
+      preimageApp c V ≫ N.presheaf.map j'.op :=
+    c.mapPresheaf.naturality (homOfLE (inf_le_left : V ⊓ V' ≤ V)).op
+  have hij : i.op ≫ j.op = j'.op := Subsingleton.elim _ _
+  rw [← cancel_mono (N.presheaf.map j.op), Category.assoc, Category.assoc, ← Functor.map_comp,
+    hij, ← h₂, ← hij, Functor.map_comp, Category.assoc, h₁]
+
+/-- Along a preimmersion `f`, the maps `preimageApp c V` are linear over the functions on `f⁻¹ V`,
+not only over those on `V`: this holds on stalks, where `f^#` is surjective. -/
+private theorem preimageApp_smul [IsPreimmersion f] (V : Y.Opens) (r : Γ(X, f ⁻¹ᵁ V))
+    (m : Γ(M, f ⁻¹ᵁ V)) : preimageApp c V (r • m) = r • preimageApp c V m := by
+  refine TopCat.Presheaf.section_ext ⟨N.presheaf, N.isSheaf⟩ _ _ _ fun x hx ↦ ?_
+  -- The germ at `f x` of a section over `f⁻¹ V`, as an element of the stalk of the direct image.
+  let γ (m : Γ(M, f ⁻¹ᵁ V)) : ((pushforward f).obj M).presheaf.stalk (f x) :=
+    ((pushforward f).obj M).presheaf.germ V (f x) hx m
+  have hγ (m : Γ(M, f ⁻¹ᵁ V)) :
+      stalkPushforwardₛₗ f M x (γ m) = M.presheaf.germ (f ⁻¹ᵁ V) x hx m :=
+    stalkPushforwardₛₗ_germ f M x V hx m
+  have hc (m : Γ(M, f ⁻¹ᵁ V)) : stalkPushforwardₛₗ f N x (c.stalkₗ (f x) (γ m)) =
+      N.presheaf.germ (f ⁻¹ᵁ V) x hx (preimageApp c V m) :=
+    (congrArg _ (c.stalkₗ_germ V (f x) hx m)).trans
+      (stalkPushforwardₛₗ_germ f N x V hx (preimageApp c V m))
+  obtain ⟨s, hs⟩ := f.stalkMap_surjective x (X.presheaf.germ (f ⁻¹ᵁ V) x hx r)
+  have hm : γ (r • m) = s • γ m := by
+    apply (stalkPushforwardₛₗ_bijective f M x f.isEmbedding.isInducing).1
+    rw [LinearMap.map_smulₛₗ, hγ, hγ, germ_smul]
+    exact congrArg (· • _) hs.symm
+  refine (hc _).symm.trans (Eq.trans ?_ (N.germ_smul x _ hx r _).symm)
+  rw [hm, LinearMap.map_smul, LinearMap.map_smulₛₗ, hc]
+  exact congrArg (· • _) hs
+
+/-- Direct image of module sheaves along a preimmersion is full. With
+`AlgebraicGeometry.Scheme.Hom.faithful_pushforward_of_isPreimmersion` it is fully faithful. -/
+instance _root_.AlgebraicGeometry.Scheme.Hom.full_pushforward_of_isPreimmersion (f : X ⟶ Y)
+    [IsPreimmersion f] : (pushforward f).Full where
+  map_surjective {M N} c := by
+    let hf := f.isEmbedding.isInducing
+    -- Every open `U` of `X` is `f⁻¹ V` for the open `V = hf.functorObj U` of `Y`.
+    let e (U : X.Opens) : f ⁻¹ᵁ hf.functorObj U ⟶ U := homOfLE (hf.map_functorObj U).le
+    let e' (U : X.Opens) : U ⟶ f ⁻¹ᵁ hf.functorObj U := homOfLE (hf.map_functorObj U).ge
+    let d : M.presheaf ⟶ N.presheaf :=
+      { app U := M.presheaf.map (e U.unop).op ≫ preimageApp c _ ≫ N.presheaf.map (e' U.unop).op
+        naturality U U' i := by
+          let i' := e U'.unop ≫ i.unop ≫ e' U.unop
+          have h₁ : i ≫ (e U'.unop).op = (e U.unop).op ≫ i'.op := Subsingleton.elim _ _
+          have h₂ : i'.op ≫ (e' U'.unop).op = (e' U.unop).op ≫ i := Subsingleton.elim _ _
+          rw [← Functor.map_comp_assoc, h₁, Functor.map_comp_assoc,
+            reassoc_of% map_comp_preimageApp c i', ← Functor.map_comp, h₂, Functor.map_comp,
+            Category.assoc, Category.assoc] }
+    have hd (U : X.Opens) (r : Γ(X, U)) (m : Γ(M, U)) :
+        d.app (.op U) (r • m) = r • d.app (.op U) m := by
+      have hr : X.presheaf.map (e' U).op (X.presheaf.map (e U).op r) = r := by
+        rw [← Functor.map_comp_apply, Subsingleton.elim ((e U).op ≫ (e' U).op) (𝟙 _),
+          Functor.map_id_apply]
+      simp only [d, ConcreteCategory.comp_apply, M.map_smul, preimageApp_smul, N.map_smul, hr]
+    refine ⟨⟨PresheafOfModules.homMk d fun U ↦ hd U.unop⟩, ?_⟩
+    · -- Over `V`, the direct image of `d` is `d` over `f⁻¹ V`, and `c` is `preimageApp c V`.
+      ext V : 1
+      have h : (e (f ⁻¹ᵁ V)).op ≫ (e' (f ⁻¹ᵁ V)).op = 𝟙 _ := Subsingleton.elim _ _
+      change M.presheaf.map (e _).op ≫ preimageApp c _ ≫ N.presheaf.map (e' _).op =
+        preimageApp c V
+      rw [reassoc_of% map_comp_preimageApp c (e (f ⁻¹ᵁ V)), ← Functor.map_comp, h,
+        CategoryTheory.Functor.map_id, Category.comp_id]
+
+end Full
 
 end AlgebraicGeometry.Scheme.Modules
