@@ -30,6 +30,14 @@ def directedGeodesicNetwork (e : X × ℝ → X × ℝ → EReal) (p q : X × �
   {z | z.2 ∈ Icc p.2 q.2 ∧ ∃ γ : ℝ → X, γ p.2 = p.1 ∧ γ q.2 = q.1 ∧
     IsDirectedGeodesic e γ p.2 q.2 ∧ γ z.2 = z.1}
 
+/-- A network point lies on a geodesic joining the prescribed endpoints. -/
+@[simp] theorem mem_directedGeodesicNetwork_iff {e : X × ℝ → X × ℝ → EReal}
+    {p q z : X × ℝ} :
+    z ∈ directedGeodesicNetwork e p q ↔
+      z.2 ∈ Icc p.2 q.2 ∧ ∃ γ : ℝ → X, γ p.2 = p.1 ∧ γ q.2 = q.1 ∧
+        IsDirectedGeodesic e γ p.2 q.2 ∧ γ z.2 = z.1 :=
+  Iff.rfl
+
 /-- A geodesic fills the entire network exactly when every geodesic with the same
 endpoints agrees with it throughout the interval. -/
 theorem IsDirectedGeodesic.network_eq_graph_iff {e : X × ℝ → X × ℝ → EReal}
@@ -40,11 +48,12 @@ theorem IsDirectedGeodesic.network_eq_graph_iff {e : X × ℝ → X × ℝ → E
   constructor
   · intro h δ hs ht hδ r hr
     have hm : (δ r, r) ∈ directedGeodesicNetwork e (γ s, s) (γ t, t) :=
-      ⟨hr, δ, hs, ht, hδ, rfl⟩
+      mem_directedGeodesicNetwork_iff.mpr ⟨hr, δ, hs, ht, hδ, rfl⟩
     rw [h] at hm
     exact hm.2.symm
   · intro h
     ext z
+    rw [mem_directedGeodesicNetwork_iff]
     constructor
     · rintro ⟨hr, δ, hs, ht, hδ, hz⟩
       exact ⟨hr, (h δ hs ht hδ hr).symm.trans hz⟩
@@ -58,7 +67,7 @@ theorem directedGeodesicNetwork_dirichletMetric (x y : ℝ) {s t : ℝ} (hne : s
       {z | z.2 ∈ Icc s t ∧ x + (z.2 - s) / (t - s) * (y - x) = z.1} := by
   obtain hts | hst := hne.symm.lt_or_gt
   · ext z
-    simp [directedGeodesicNetwork, Icc_eq_empty_of_lt hts]
+    simp [Icc_eq_empty_of_lt hts]
   let γ (r : ℝ) := x + (r - s) / (t - s) * (y - x)
   have hs : γ s = x := by simp [γ]
   have ht : γ t = y := by simp [γ, div_self (sub_ne_zero.mpr hst.ne')]
