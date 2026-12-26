@@ -290,7 +290,7 @@ unipotent subgroup into the upper unipotent subgroup, since it sends `x_{ij}(a)`
 theorem map_upperUnipotentSubgroup_le (f : R →+* S) :
     (upperUnipotentSubgroup ι R).map (map f) ≤ upperUnipotentSubgroup ι S := by
   rw [upperUnipotentSubgroup_def, upperUnipotentSubgroup_def]
-  exact map_rootClosure_le f le_top
+  exact map_rootClosure_le f Ideal.comap_top.ge
 
 /-- Reindexing along an order embedding `e : ι ↪o κ`, such as the stabilization
 `Fin m ↪o Fin n`, maps the upper unipotent subgroup into the upper unipotent subgroup, since it
@@ -626,7 +626,7 @@ theorem upperUnipotentSubgroupExcept_le (i j : ι) :
 theorem map_upperUnipotentSubgroupExcept_le (f : R →+* S) (i j : ι) :
     (upperUnipotentSubgroupExcept R i j).map (map f) ≤ upperUnipotentSubgroupExcept S i j := by
   rw [upperUnipotentSubgroupExcept_def, upperUnipotentSubgroupExcept_def]
-  exact map_rootClosure_le f le_top
+  exact map_rootClosure_le f Ideal.comap_top.ge
 
 /-- The upper unipotent subgroup normalizes `T'_{ij}` (Milnor, Lemma 9.14). -/
 theorem upperUnipotentSubgroup_le_normalizer_upperUnipotentSubgroupExcept (i j : ι) :

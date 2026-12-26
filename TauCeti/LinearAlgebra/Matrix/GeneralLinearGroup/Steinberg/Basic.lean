@@ -226,7 +226,6 @@ theorem xHom_apply {i j : ι} (hij : i ≠ j) (a : Multiplicative R) :
   (rfl)
 
 /-- Each generator `x_{ij}(a)` lies in the root subgroup, the range of `xHom hij`. -/
-@[simp]
 theorem x_mem_range_xHom {i j : ι} (hij : i ≠ j) (a : R) : x hij a ∈ (xHom (R := R) hij).range :=
   ⟨Multiplicative.ofAdd a, by rw [xHom_apply, toAdd_ofAdd]⟩
 
