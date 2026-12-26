@@ -58,6 +58,9 @@ a real seminormed space.
 A convex set with at least two points contains a segment, so it is infinite
 (`Convex.infinite_of_nontrivial`).
 
+Reading linear forms in the coordinates of a basis is a linear equivalence, so it maps segments to
+segments (`Module.Basis.apply_mem_segment_of_mem_segment_constr`).
+
 The affine half-open segment result is also recorded here: in an additive commutative group with a
 module structure over a linear ordered field, it identifies the image of a scalar interval under
 an affine parametrization with a segment whose terminal endpoint is removed.
@@ -75,6 +78,8 @@ an affine parametrization with a segment whose terminal endpoint is removed.
   affine point `AffineMap.lineMap a b (x / y)` lies in `segment 𝕜 a b` and `uIcc a b`.
 * `Convex.image_homothety_subset` — a homothety of ratio in `[0, 1]` about a point in a
   convex set maps the set into itself.
+* `Module.Basis.apply_mem_segment_of_mem_segment_constr` — the coordinates in a basis of a linear
+  form on the segment between the forms with coordinates `u` and `v` lie on the segment `[u, v]`.
 * `TauCeti.segment_zero_left_eq_image`: `[0 -[𝕜] y]` is the image of `[0, 1]` under
   `t ↦ t • y`.
 * `TauCeti.mem_segment_zero_left_iff_sameRay_and_norm_le` —
@@ -221,6 +226,15 @@ theorem Convex.infinite_of_nontrivial {𝕜 E : Type*} [Field 𝕜] [LinearOrder
     (AffineMap.lineMap_injective 𝕜 hxy).injOn).mono ?_
   rintro _ ⟨t, ht, rfl⟩
   exact hs.lineMap_mem hx hy ht
+
+/-- The coordinates in a basis `b` of a linear form on the segment between the linear forms with
+coordinates `u` and `v` lie on the segment between `u` and `v`. -/
+theorem Module.Basis.apply_mem_segment_of_mem_segment_constr {𝕜 ι V : Type*} [CommSemiring 𝕜]
+    [PartialOrder 𝕜] [AddCommMonoid V] [Module 𝕜 V] (b : Module.Basis ι 𝕜 V) {u v : ι → 𝕜}
+    {c : V →ₗ[𝕜] 𝕜} (hc : c ∈ segment 𝕜 (b.constr 𝕜 u) (b.constr 𝕜 v)) :
+    (fun i ↦ c (b i)) ∈ segment 𝕜 u v := by
+  obtain ⟨s, t, hs, ht, hst, rfl⟩ := hc
+  exact ⟨s, t, hs, ht, hst, funext fun i ↦ by simp⟩
 
 namespace TauCeti
 

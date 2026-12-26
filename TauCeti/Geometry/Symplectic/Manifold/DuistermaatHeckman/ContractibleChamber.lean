@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.BasicCohomology
 public import Mathlib.Topology.Homotopy.Contractible
+import TauCeti.Analysis.Convex.Segment
 import TauCeti.Analysis.Normed.Module.Connected
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.Geometry.Manifold.Immersion.Differential
@@ -205,19 +206,6 @@ theorem exists_isLevelTrivialization [ContractibleSpace U]
 
 /-! ### Comparison with the transport along segments -/
 
-omit [Fintype ι] in
-/-- The covectors on the segment between the covectors with coordinates `u` and `v` in a basis `b`
-have their coordinates on the segment `[u, v]`. -/
-private theorem apply_basis_mem_of_mem_segment_constr {V : Type*} [AddCommGroup V] [Module ℝ V]
-    (b : Module.Basis ι ℝ V) {S : Set (ι → ℝ)} {u v : ι → ℝ} (huv : segment ℝ u v ⊆ S)
-    {c : Module.Dual ℝ V} (hc : c ∈ segment ℝ (b.constr ℝ u) (b.constr ℝ v)) :
-    (fun i ↦ c (b i)) ∈ S := by
-  have h := mem_image_of_mem ((b.constr ℝ).symm.toLinearMap.toAffineMap) hc
-  rw [image_segment] at h
-  simp only [LinearMap.coe_toAffineMap, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.symm_apply_apply] at h
-  exact funext (b.constr_symm_apply (S := ℝ) c) ▸ huv h
-
 section Transport
 
 variable [CompleteSpace E'] [SigmaCompactSpace M] [ContMDiffSMul I I' ∞ G P]
@@ -277,7 +265,8 @@ theorem gaussManinTransport_trans_equivOfDiffeomorph {Θ : P × U → M}
     LinearEquiv.symm_trans_self, LinearEquiv.trans_refl]
 
 /-- **The Gauss–Manin transport between two slices of a level trivialization is the identity.** -/
-theorem gaussManinTransport_slice {Θ : P × U → M} (hΘ : IsLevelTrivialization J I' μ b U Θ)
+theorem gaussManinTransport_slice_eq_refl {Θ : P × U → M}
+    (hΘ : IsLevelTrivialization J I' μ b U Θ)
     (hreg : ∀ x, μ x ∈ segment ℝ c₁ c₂ → Surjective (h.differential x))
     (hseg : ∀ c ∈ segment ℝ c₁ c₂, (fun i ↦ c (b i)) ∈ U) {u₁ u₂ : U}
     (hu₁ : ∀ i, c₁ (b i) = (u₁ : ι → ℝ) i) (hu₂ : ∀ i, c₂ (b i) = (u₂ : ι → ℝ) i) (k : ℕ) :
@@ -316,14 +305,14 @@ theorem equivOfDiffeomorph_eq_of_isLevelTrivialization [PreconnectedSpace U] {Θ
   have hD (u v : U) (huv' : segment ℝ (u : ι → ℝ) v ⊆ U) : D u = D v := by
     have huv (c) (hc : c ∈ segment ℝ (b.constr ℝ (u : ι → ℝ)) (b.constr ℝ (v : ι → ℝ))) :
         (fun i ↦ c (b i)) ∈ U :=
-      apply_basis_mem_of_mem_segment_constr b huv' hc
+      huv' (b.apply_mem_segment_of_mem_segment_constr hc)
     have hreg' (x : M) (hx : μ x ∈ segment ℝ (b.constr ℝ (u : ι → ℝ)) (b.constr ℝ (v : ι → ℝ))) :=
       hreg x (huv _ hx)
     have hT' := h.gaussManinTransport_trans_equivOfDiffeomorph hμG b hμp hΘ' hreg' huv
       (hΘ.isSmoothEmbedding_slice u) (hΘ.isSmoothEmbedding_slice v)
       (fun g p ↦ hΘ.map_smul g p u) (fun g p ↦ hΘ.map_smul g p v) (hΘ.range_slice (hν u))
       (hΘ.range_slice (hν v)) (hν u) (hν v) (d u) (hdG u) (hd u) (d v) (hdG v) (hd v) k
-    rw [h.gaussManinTransport_slice hμG b hμp hΘ hreg' huv (hν u) (hν v),
+    rw [h.gaussManinTransport_slice_eq_refl hμG b hμp hΘ hreg' huv (hν u) (hν v),
       LinearEquiv.refl_trans] at hT'
     exact hT'
   have hd₀ : d u₀ = Diffeomorph.refl I' P ∞ := Diffeomorph.ext fun p ↦
@@ -372,7 +361,7 @@ theorem basicClass_slice_eq_add [FiniteDimensional ℝ E'] [PreconnectedSpace U]
     (fun u v huv' ↦ by
       have huv (c) (hc : c ∈ segment ℝ (b.constr ℝ (u : ι → ℝ)) (b.constr ℝ (v : ι → ℝ))) :
           (fun i ↦ c (b i)) ∈ U :=
-        apply_basis_mem_of_mem_segment_constr b huv' hc
+        huv' (b.apply_mem_segment_of_mem_segment_constr hc)
       have hreg' (x : M)
           (hx : μ x ∈ segment ℝ (b.constr ℝ (u : ι → ℝ)) (b.constr ℝ (v : ι → ℝ))) :=
         hreg x (huv _ hx)
@@ -380,7 +369,7 @@ theorem basicClass_slice_eq_add [FiniteDimensional ℝ E'] [PreconnectedSpace U]
         (hΘ.isSmoothEmbedding_slice u) (hΘ.isSmoothEmbedding_slice v)
         (fun g p ↦ hΘ.map_smul g p u) (fun g p ↦ hΘ.map_smul g p v) (hΘ.range_slice (hν u))
         (hΘ.range_slice (hν v)) hσ hσinv (fun g ↦ hAd g _) hAinv hA
-      rw [h.gaussManinTransport_slice hμG b hμp hΘ hreg' huv (hν u) (hν v),
+      rw [h.gaussManinTransport_slice_eq_refl hμG b hμp hΘ hreg' huv (hν u) (hν v),
         LinearEquiv.refl_apply, basicCohomology.connectionPairing_sub (fun g ↦ hAd g _)
           (fun g ↦ hAd g _)] at hvar
       rw [hvar]

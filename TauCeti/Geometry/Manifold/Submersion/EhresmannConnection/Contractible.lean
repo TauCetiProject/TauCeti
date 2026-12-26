@@ -339,9 +339,9 @@ theorem _root_.ContMDiff.exists_equivariant_diffeomorph_prod_preimage [Contracti
   let j : P₀ → W := fun p ↦ ⟨i₀ p, hi₀W p⟩
   have hjf : range j = fU ⁻¹' {c₀} := by
     ext x
-    have h : (x : M) ∈ range i₀ ↔ f x = c₀ := by rw [hi₀f, mem_preimage, mem_singleton_iff]
-    exact ((exists_congr fun p ↦ Subtype.ext_iff (a1 := j p) (a2 := x)).trans h).trans
-      (Subtype.ext_iff (a1 := fU x) (a2 := c₀)).symm
+    simp only [mem_range, mem_preimage, mem_singleton_iff, Subtype.ext_iff, j, fU,
+      Set.restrictPreimage_coe]
+    rw [← mem_range, hi₀f, mem_preimage, mem_singleton_iff]
   obtain ⟨Θ, hΘf, hΘ₀, hΘG⟩ := hsub.exists_equivariant_diffeomorph_prod_of_contractibleSpace I' G
     (SmoothEmbedding.ofOpens U) hfp (fun g x ↦ Subtype.ext (hfG g x))
     (hi₀.codRestrict W hi₀W) (fun g p ↦ Subtype.ext (hi₀G g p)) hjf
