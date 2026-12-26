@@ -129,6 +129,4 @@ theorem TauCeti.intrinsicDimension_biproduct (X : ι → C) [HasBiproduct X] [Ha
     (hX : ∀ i, Function.Surjective (algebraMap ℂ (End (X i)))) :
     intrinsicDimension (⨁ X) = ∑ i, intrinsicDimension (X i) :=
   (biproduct.isBilimit X).intrinsicDimension_pt_eq_sum hC fun i ↦
-    let ⟨_, _, hQ⟩ := (HasRightDual.exact : ExactPairing (X i) (X i)ᘁ).exists_pos_isStandard_rescale
-      hC (hX i)
-    ⟨_, _, hQ⟩
+    ExactPairing.exists_isStandard_of_surjective hC (hX i)
