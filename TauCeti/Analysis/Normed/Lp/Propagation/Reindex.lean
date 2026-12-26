@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Group.Int
 public import TauCeti.Analysis.Normed.Lp.Propagation
-public import TauCeti.Analysis.Normed.Lp.Reindex
+public import TauCeti.Analysis.Normed.Lp.LeftTranslation
 
 /-!
 # Propagation of coordinate permutations
@@ -45,26 +45,15 @@ theorem propagation_lpCongrLeft {X : Type*} [EDist X] (e : Equiv.Perm X) :
 
 /-- The integer powers of the bilateral shift have propagation equal to the absolute
 value of the exponent. The power is taken in the group of linear isometries. -/
-theorem propagation_bilateralShift_zpow (k : ℤ) :
+theorem propagation_lpCongrLeft_addLeft_zpow (k : ℤ) :
     propagation ((lpCongrLeft p 𝕜 E (Equiv.addLeft (1 : ℤ))) ^ k :
       lp (fun _ : ℤ ↦ E) p →L[𝕜] _) = k.natAbs := by
-  let shift : Multiplicative ℤ →* (lp (fun _ : ℤ ↦ E) p ≃ₗᵢ[𝕜] lp (fun _ : ℤ ↦ E) p) :=
-    { toFun := fun n ↦ lpCongrLeft p 𝕜 E (Equiv.addLeft n.toAdd)
-      map_one' := by
-        ext f i
-        rw [lpCongrLeft_apply, Equiv.addLeft_symm_apply]
-        simp
-      map_mul' := by
-        intro a b
-        ext f i
-        simp only [LinearIsometryEquiv.coe_mul, Function.comp_apply, lpCongrLeft_apply,
-          Equiv.addLeft_symm_apply, toAdd_mul, neg_add_rev, add_assoc] }
-  rw [show lpCongrLeft p 𝕜 E (Equiv.addLeft (1 : ℤ)) = shift (.ofAdd 1) from rfl,
-    ← map_zpow, show (Multiplicative.ofAdd (1 : ℤ)) ^ k = .ofAdd k by
-      simp [← ofAdd_zsmul]]
-  change propagation (lpCongrLeft p 𝕜 E (Equiv.addLeft k) :
-    lp (fun _ : ℤ ↦ E) p →L[𝕜] _) = _
-  rw [propagation_lpCongrLeft]
+  have h (n : ℤ) : Equiv.addLeft n =
+      MulAction.toPermHom (Multiplicative ℤ) ℤ (.ofAdd n) := by
+    ext
+    rfl
+  rw [← lpCongrLeft_zpow, h, ← map_zpow, ← ofAdd_zsmul, zsmul_eq_mul, mul_one,
+    ← h, propagation_lpCongrLeft]
   simp [eDist_nnDist, nnDist_eq_nnNorm_sub, ← NNReal.natCast_natAbs]
 
 end ContinuousLinearMap

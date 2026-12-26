@@ -216,3 +216,20 @@ theorem leftTranslation_toLpInfty_mulLeft {G E 𝕜 : Type*} [Group G] [Topologi
   leftTranslation_toLpInfty (X := G) g f
 
 end lp
+
+namespace LinearIsometryEquiv
+
+variable (p : ℝ≥0∞) [Fact (1 ≤ p)] (𝕜 E : Type*) [NormedRing 𝕜]
+  [NormedAddCommGroup E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] {X : Type*}
+
+/-- Reindexing by a product of permutations composes the two isometries. -/
+theorem lpCongrLeft_mul (e f : Equiv.Perm X) :
+    lpCongrLeft p 𝕜 E (e * f) = lpCongrLeft p 𝕜 E e * lpCongrLeft p 𝕜 E f :=
+  map_mul (lp.leftTranslation p 𝕜 (X := X) (E := E)) e f
+
+/-- Reindexing by an integer power gives the same power of the isometry. -/
+theorem lpCongrLeft_zpow (e : Equiv.Perm X) (k : ℤ) :
+    lpCongrLeft p 𝕜 E (e ^ k) = lpCongrLeft p 𝕜 E e ^ k :=
+  map_zpow (lp.leftTranslation p 𝕜 (X := X) (E := E)) e k
+
+end LinearIsometryEquiv
