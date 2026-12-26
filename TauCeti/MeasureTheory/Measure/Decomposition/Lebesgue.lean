@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.EReal.Operations
 public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
+import TauCeti.MeasureTheory.Measure.WithDensity.Restrict
 
 /-!
 # The Radon–Nikodym derivative on null sets and at atoms
@@ -24,6 +25,9 @@ exactly when one of `dμ/dξ` and `dν/dξ` vanishes `ξ`-almost everywhere
 measurable set `Z` and reals `ε`, `L`, it follows that `(ε * L)⁺ * μ Z` is the integral over `Z` of
 the positive part of `ε * L * μ.rnDeriv ν`
 (`MeasureTheory.Measure.toENNReal_mul_measure_eq_setLIntegral_ofReal_mul_rnDeriv`).
+
+When `μ ≪ ν` and `μ` admits a Lebesgue decomposition relative to `ν`, the restriction
+of `ν` to the nonzero set of the derivative has the same null sets as `μ`.
 
 For a vector field `η` of norm one `μ`-almost everywhere and σ-finite `μ`, the first fact gives
 `‖(dμ/dν).toReal • η‖ₑ = dμ/dν` `ν`-almost everywhere
@@ -47,6 +51,14 @@ open scoped ENNReal
 namespace MeasureTheory
 
 variable {α : Type*} [MeasurableSpace α] {μ ν : Measure α} {x : α}
+
+/-- With a Lebesgue decomposition, an absolutely continuous measure has the same null sets as
+the reference measure restricted to the nonzero set of its Radon–Nikodym derivative. -/
+theorem Measure.AbsolutelyContinuous.ae_eq_ae_restrict_rnDeriv_ne_zero
+    [μ.HaveLebesgueDecomposition ν] (h : μ ≪ ν) :
+    ae μ = ae (ν.restrict {x | μ.rnDeriv ν x ≠ 0}) := by
+  conv_lhs => rw [← Measure.withDensity_rnDeriv_eq μ ν h]
+  exact ae_withDensity_eq_ae_restrict (Measure.measurable_rnDeriv μ ν).aemeasurable
 
 /-- A measure with a measurable density `f` with respect to `ν` gives a point `x` the mass
 `f x * ν {x}`, whether or not the singleton `{x}` is measurable. -/
