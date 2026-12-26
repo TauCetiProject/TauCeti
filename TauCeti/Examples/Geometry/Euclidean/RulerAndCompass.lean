@@ -8,7 +8,7 @@ module
 public import Mathlib.NumberTheory.Transcendental.Liouville.LiouvilleNumber
 public import TauCeti.Geometry.Euclidean.RulerAndCompass
 import Mathlib.RingTheory.Localization.Integral
-import all TauCeti.Geometry.Euclidean.RulerAndCompass
+import TauCeti.Analysis.Complex.Basic
 
 /-!
 # Tests of ruler-and-compass constructibility

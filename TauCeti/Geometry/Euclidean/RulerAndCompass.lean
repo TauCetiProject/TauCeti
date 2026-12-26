@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Basic
 public import TauCeti.FieldTheory.ConstructibleField
+import TauCeti.Analysis.Complex.Basic
 
 /-!
 # Constructions with ruler and compass
@@ -75,11 +76,6 @@ inductive IsRulerCompassConstructible : ℂ → Prop
       IsRulerCompassConstructible d' → IsRulerCompassConstructible e' → d ≠ e → d' ≠ e' →
       (c, dist d e) ≠ (c', dist d' e') → z ∈ Metric.sphere c (dist d e) →
       z ∈ Metric.sphere c' (dist d' e') → IsRulerCompassConstructible z
-
-/-- The equation of a circle, in real coordinates. -/
-private theorem mem_sphere_iff_re_im {c z : ℂ} {r : ℝ} (hr : 0 ≤ r) :
-    z ∈ Metric.sphere c r ↔ (z.re - c.re) ^ 2 + (z.im - c.im) ^ 2 = r ^ 2 := by
-  rw [Metric.mem_sphere, dist_eq_re_im, Real.sqrt_eq_iff_eq_sq (by positivity) hr]
 
 /-! ### Intersection points are in `constructibleField` -/
 
