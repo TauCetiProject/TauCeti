@@ -5,11 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Localization.FractionRing
 public import TauCeti.Algebra.HopfAlgebra.Form
 public import TauCeti.RingTheory.Pullback
 import TauCeti.Algebra.Algebra.Subalgebra.CodRestrictBase
 import TauCeti.Algebra.Bialgebra.ReducedComul
-import TauCeti.RingTheory.Flat.Extensions
+import TauCeti.RingTheory.Ideal.IsAugmentation
+import TauCeti.LinearAlgebra.TensorProduct.Torsion
+import Mathlib.RingTheory.Flat.Localization
+import Mathlib.RingTheory.Localization.BaseChange
 import TauCeti.RingTheory.Flat.Pi
 
 /-!
@@ -47,6 +51,9 @@ motivic Galois stack of the residue field; see
   spans `H`, so `Subalgebra.IsStableUnderHopfOps.hopfAlgebra` and
   `Subalgebra.IsStableUnderHopfOps.baseChangeBialgEquiv` apply to it.
 * `Subalgebra.algebraMap_tensor_counitPreimage_bijective`: the trivial fibres.
+* `Subalgebra.counitPreimage.instHopfAlgebra` and
+  `Subalgebra.counitPreimage.baseChangeBialgEquiv`: if `K` is the fraction field of `R`, it is a
+  Hopf algebra over `R` with generic fibre `H`.
 
 ## References
 
@@ -56,7 +63,7 @@ motivic Galois stack of the residue field; see
 
 public section
 
-open scoped TensorProduct
+open scoped TensorProduct nonZeroDivisors
 
 namespace Subalgebra
 
@@ -95,33 +102,9 @@ theorem IsStableUnderHopfOps.le_counitPreimage [HopfAlgebra K H] [IsScalarTower 
     {A : Subalgebra R H} (hA : A.IsStableUnderHopfOps K) : A ≤ counitPreimage R K H :=
   fun _ hx ↦ mem_counitPreimage.mpr (hA.counit_mem hx)
 
-end Semiring
-
-variable {R K H : Type*} [CommRing R] [CommRing K] [Algebra R K] [Ring H] [Algebra R H]
-
-section Bialgebra
-
-variable [Bialgebra K H] [IsScalarTower R K H]
-
-/-- The projection `x - ε(x) 1` of `x` to the augmentation ideal has counit in `R`. -/
-theorem sub_algebraMap_counit_mem_counitPreimage (x : H) :
-    x - algebraMap K H (Coalgebra.counit (R := K) x) ∈ counitPreimage R K H :=
-  mem_counitPreimage_of_counit_eq_zero (by simp)
-
-variable (R K H) in
-/-- The elements with counit in `R` span `H` over `K`. -/
-theorem span_counitPreimage : Submodule.span K (counitPreimage R K H : Set H) = ⊤ := by
-  refine Submodule.eq_top_iff'.mpr fun x ↦ ?_
-  rw [← sub_add_cancel x (algebraMap K H (Coalgebra.counit (R := K) x)),
-    Algebra.algebraMap_eq_smul_one]
-  refine add_mem (Submodule.subset_span ?_)
-    (Submodule.smul_mem _ _ (Submodule.subset_span (one_mem (counitPreimage R K H))))
-  rw [← Algebra.algebraMap_eq_smul_one]
-  exact sub_algebraMap_counit_mem_counitPreimage x
-
 section FaithfulSMul
 
-variable [FaithfulSMul R K]
+variable [Bialgebra K H] [IsScalarTower R K H] [FaithfulSMul R K]
 
 variable (R K H) in
 /-- The counit of `counitPreimage R K H`, with values in `R`, if `algebraMap R K` is injective. -/
@@ -172,68 +155,87 @@ theorem coe_counitPreimageAlgEquiv_symm
   obtain ⟨x, rfl⟩ := (counitPreimageAlgEquiv R K H).surjective z
   rw [AlgEquiv.symm_apply_apply, fst_counitPreimageAlgEquiv]
 
+end FaithfulSMul
+
+end Semiring
+
+variable {R K H : Type*} [CommRing R] [CommRing K] [Algebra R K] [Ring H] [Algebra R H]
+
+section Bialgebra
+
+variable [Bialgebra K H] [IsScalarTower R K H]
+
+/-- The projection `x - ε(x) 1` of `x` to the augmentation ideal has counit in `R`. -/
+theorem sub_algebraMap_counit_mem_counitPreimage (x : H) :
+    x - algebraMap K H (Coalgebra.counit (R := K) x) ∈ counitPreimage R K H :=
+  mem_counitPreimage_of_counit_eq_zero (by simp)
+
 variable (R K H) in
-/-- The linear map `(r, y) ↦ r + y` from `R × ker ε` to `counitPreimage R K H`. -/
-private noncomputable def counitPreimageLinearMap :
-    (R × LinearMap.ker (Coalgebra.counit (R := K) (A := H))) →ₗ[R] counitPreimage R K H :=
-  LinearMap.codRestrict (toSubmodule (counitPreimage R K H))
-    ((Algebra.linearMap R H).coprod
-      ((LinearMap.ker (Coalgebra.counit (R := K) (A := H))).subtype.restrictScalars R))
-    fun x ↦ add_mem (Subalgebra.algebraMap_mem (counitPreimage R K H) x.1)
-      (mem_counitPreimage_of_counit_eq_zero (LinearMap.mem_ker.mp x.2.property))
+/-- The elements with counit in `R` span `H` over `K`. -/
+theorem span_counitPreimage : Submodule.span K (counitPreimage R K H : Set H) = ⊤ := by
+  refine Submodule.eq_top_iff'.mpr fun x ↦ ?_
+  rw [← sub_add_cancel x (algebraMap K H (Coalgebra.counit (R := K) x)),
+    Algebra.algebraMap_eq_smul_one]
+  refine add_mem (Submodule.subset_span ?_)
+    (Submodule.smul_mem _ _ (Submodule.subset_span (one_mem (counitPreimage R K H))))
+  rw [← Algebra.algebraMap_eq_smul_one]
+  exact sub_algebraMap_counit_mem_counitPreimage x
 
-omit [FaithfulSMul R K] in
-private theorem coe_counitPreimageLinearMap
-    (x : R × LinearMap.ker (Coalgebra.counit (R := K) (A := H))) :
-    (counitPreimageLinearMap R K H x : H) = algebraMap R H x.1 + x.2 := by
-  rw [counitPreimageLinearMap]
-  exact (LinearMap.codRestrict_apply (toSubmodule (counitPreimage R K H)) _ x).trans
-    (LinearMap.coprod_apply _ _ x)
+section FaithfulSMul
 
-omit [FaithfulSMul R K] in
-private theorem counit_counitPreimageLinearMap
-    (x : R × LinearMap.ker (Coalgebra.counit (R := K) (A := H))) :
-    Coalgebra.counit (R := K) (counitPreimageLinearMap R K H x : H) = algebraMap R K x.1 := by
-  rw [coe_counitPreimageLinearMap, map_add, LinearMap.mem_ker.mp x.2.property, add_zero,
-    IsScalarTower.algebraMap_apply R K H, Bialgebra.counit_algebraMap]
+variable [FaithfulSMul R K]
+
+variable (R K H) in
+/-- The augmentation ideal of `counitPreimage R K H` is the augmentation ideal of `H`. -/
+noncomputable def kerCounitPreimageCounitEquiv :
+    RingHom.ker (counitPreimageCounit R K H : counitPreimage R K H →+* R) ≃ₗ[R]
+      LinearMap.ker (Coalgebra.counit (R := K) (A := H)) where
+  toFun x := ⟨(x : counitPreimage R K H), by
+    rw [LinearMap.mem_ker, ← algebraMap_counitPreimageCounit]
+    exact (congrArg (algebraMap R K) x.property).trans (map_zero _)⟩
+  invFun y := ⟨⟨y, mem_counitPreimage_of_counit_eq_zero y.property⟩,
+    FaithfulSMul.algebraMap_injective R K <|
+      (algebraMap_counitPreimageCounit _).trans (y.property.trans (map_zero _).symm)⟩
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+/-- `kerCounitPreimageCounitEquiv` does not change the element of `H`. -/
+@[simp]
+theorem coe_kerCounitPreimageCounitEquiv
+    (x : RingHom.ker (counitPreimageCounit R K H : counitPreimage R K H →+* R)) :
+    (kerCounitPreimageCounitEquiv R K H x : H) = (x : counitPreimage R K H) :=
+  (rfl)
+
+/-- The inverse of `kerCounitPreimageCounitEquiv` does not change the element of `H`. -/
+@[simp]
+theorem coe_kerCounitPreimageCounitEquiv_symm
+    (y : LinearMap.ker (Coalgebra.counit (R := K) (A := H))) :
+    (((kerCounitPreimageCounitEquiv R K H).symm y : counitPreimage R K H) : H) = y :=
+  (rfl)
 
 variable (R K H) in
 /-- If `algebraMap R K` is injective, the elements with counit in `R` are the sums of an element of
-`R` and an element of the augmentation ideal, in a unique way. -/
+`R` and an element of the augmentation ideal, in a unique way. This is the splitting
+`AlgHom.equivProdKer` of the counit. -/
 noncomputable def counitPreimageLinearEquiv :
     (R × LinearMap.ker (Coalgebra.counit (R := K) (A := H))) ≃ₗ[R] counitPreimage R K H :=
-  LinearEquiv.ofBijective (counitPreimageLinearMap R K H) <| by
-    constructor
-    · rw [injective_iff_map_eq_zero]
-      intro x h
-      have h₁ : x.1 = 0 := by
-        apply FaithfulSMul.algebraMap_injective R K
-        rw [← counit_counitPreimageLinearMap, h, ZeroMemClass.coe_zero, map_zero, map_zero]
-      have h₂ := coe_counitPreimageLinearMap x
-      rw [h, h₁, ZeroMemClass.coe_zero, map_zero, zero_add] at h₂
-      exact Prod.ext h₁ (Subtype.ext h₂.symm)
-    · intro x
-      obtain ⟨r, hr⟩ := Algebra.mem_bot.mp (mem_counitPreimage.mp x.property)
-      refine ⟨(r, ⟨x - algebraMap R H r, ?_⟩), Subtype.ext ?_⟩
-      · rw [LinearMap.mem_ker, map_sub, IsScalarTower.algebraMap_apply R K H,
-          Bialgebra.counit_algebraMap, hr, sub_self]
-      · rw [coe_counitPreimageLinearMap, add_sub_cancel]
+  ((LinearEquiv.refl R R).prodCongr (kerCounitPreimageCounitEquiv R K H).symm).trans
+    (counitPreimageCounit R K H).equivProdKer.symm
 
 /-- The element of `counitPreimage R K H` with components `r` and `y` is `r + y`. -/
 @[simp]
 theorem coe_counitPreimageLinearEquiv
     (x : R × LinearMap.ker (Coalgebra.counit (R := K) (A := H))) :
-    (counitPreimageLinearEquiv R K H x : H) = algebraMap R H x.1 + x.2 :=
-  coe_counitPreimageLinearMap x
+    (counitPreimageLinearEquiv R K H x : H) = algebraMap R H x.1 + x.2 := by
+  simp [counitPreimageLinearEquiv]
 
 /-- The component in `R` of an element of `counitPreimage R K H` is its counit. -/
 @[simp]
 theorem fst_counitPreimageLinearEquiv_symm (x : counitPreimage R K H) :
     ((counitPreimageLinearEquiv R K H).symm x).1 = counitPreimageCounit R K H x := by
-  obtain ⟨y, rfl⟩ := (counitPreimageLinearEquiv R K H).surjective x
-  apply FaithfulSMul.algebraMap_injective R K
-  rw [LinearEquiv.symm_apply_apply, algebraMap_counitPreimageCounit]
-  exact (counit_counitPreimageLinearMap y).symm
+  simp [counitPreimageLinearEquiv]
 
 /-- The component in the augmentation ideal of an element `x` of `counitPreimage R K H` is
 `x - ε(x)`. -/
@@ -252,8 +254,7 @@ elements with counit in `R` form a flat `R`-module. -/
 theorem flat_counitPreimage [Module.Flat R K] [Module.Flat K H] :
     Module.Flat R (counitPreimage R K H) := by
   have : Module.Flat K (LinearMap.ker (Coalgebra.counit (R := K) (A := H))) :=
-    (LinearMap.exact_subtype_ker_map _).flat_left_of_injective_of_surjective
-      (Submodule.injective_subtype _) Bialgebra.counit_surjective
+    AlgHom.instFlatKer (Bialgebra.counitAlgHom K H)
   have : Module.Flat R (LinearMap.ker (Coalgebra.counit (R := K) (A := H))) := .trans R K _
   exact .of_linearEquiv (counitPreimageLinearEquiv R K H).symm
 
@@ -272,15 +273,25 @@ theorem algebraMap_tensor_counitPreimage_bijective (k : Type*) [CommRing k] [Alg
     exact ⟨a + b, map_add _ a b⟩
   | tmul c x =>
     obtain ⟨⟨s, y⟩, rfl⟩ := (counitPreimageLinearEquiv R K H).surjective x
-    obtain ⟨u, hu⟩ := hr
-    -- The component `y` in the augmentation ideal is divisible by `r`.
-    have hy : counitPreimageLinearEquiv R K H (s, y) = algebraMap R _ s +
-        r • counitPreimageLinearEquiv R K H (0, (↑u⁻¹ : K) • y) := by
+    -- `r` vanishes in `k` and acts invertibly on the augmentation ideal, so their tensor product is
+    -- zero.
+    have : Subsingleton (k ⊗[R] LinearMap.ker (Coalgebra.counit (R := K) (A := H))) := by
+      refine TauCeti.subsingleton_tensorProduct_of_isTorsionBySet_left (I := Ideal.span {r})
+        ((Module.isTorsionBySet_span_singleton_iff r).2 fun a ↦ ?_)
+        (eq_top_iff.2 fun z _ ↦ ?_)
+      · rw [← algebraMap_smul k r a, hk, zero_smul]
+      · obtain ⟨u, hu⟩ := hr
+        have hz : z = r • ((↑u⁻¹ : K) • z) := by
+          rw [← algebraMap_smul K r, ← hu, smul_smul, Units.mul_inv, one_smul]
+        rw [hz]
+        exact Submodule.smul_mem_smul (Ideal.mem_span_singleton_self r) Submodule.mem_top
+    have h₀ : c ⊗ₜ[R] counitPreimageLinearEquiv R K H (0, y) = 0 := by
+      simpa using congrArg (((counitPreimageLinearEquiv R K H).toLinearMap ∘ₗ
+        LinearMap.inr R R _).lTensor k) (Subsingleton.elim (c ⊗ₜ[R] y) 0)
+    have hy : counitPreimageLinearEquiv R K H (s, y) =
+        algebraMap R _ s + counitPreimageLinearEquiv R K H (0, y) := by
       ext
-      simp [← algebraMap_smul K r, ← hu, smul_smul]
-    have h₀ (z : counitPreimage R K H) : c ⊗ₜ[R] (r • z) = 0 := by
-      rw [← TensorProduct.smul_tmul, ← algebraMap_smul k r c, hk, zero_smul,
-        TensorProduct.zero_tmul]
+      simp
     have h₁ : c ⊗ₜ[R] algebraMap R (counitPreimage R K H) s =
         algebraMap k (k ⊗[R] counitPreimage R K H) (c * algebraMap R k s) := by
       rw [Algebra.algebraMap_eq_smul_one, ← TensorProduct.smul_tmul, Algebra.smul_def, mul_comm]
@@ -321,5 +332,96 @@ theorem isStableUnderHopfOps_counitPreimage [HopfAlgebra K H] [IsScalarTower R K
   antipode_mem x hx := by
     rw [mem_counitPreimage, HopfAlgebra.counit_antipode]
     exact mem_counitPreimage.mp hx
+
+/-- The restricted counit of `counitPreimage R K H` is `counitPreimageCounit R K H`. -/
+@[simp]
+theorem counitAlgHom_isStableUnderHopfOps_counitPreimage [HopfAlgebra K H] [IsScalarTower R K H]
+    [FaithfulSMul R K] : (isStableUnderHopfOps_counitPreimage R K H).counitAlgHom =
+      counitPreimageCounit R K H :=
+  AlgHom.ext fun x ↦ FaithfulSMul.algebraMap_injective R K <|
+    (IsStableUnderHopfOps.algebraMap_counitAlgHom _ x).trans
+      (algebraMap_counitPreimageCounit x).symm
+
+/-! ### Over the fraction field -/
+
+namespace counitPreimage
+
+variable (R K H : Type*) [CommRing R] [Field K] [Algebra R K] [IsFractionRing R K] [Ring H]
+  [HopfAlgebra K H] [Algebra R H] [IsScalarTower R K H]
+
+/-- For the fraction field `K` of `R`, the elements of `H` with counit in `R` form a flat
+`R`-module. -/
+instance instFlat : Module.Flat R (counitPreimage R K H) :=
+  have : Module.Flat R K := IsLocalization.flat K R⁰
+  flat_counitPreimage R K H
+
+/-- For the fraction field `K` of `R`, the elements of `H` with counit in `R` form a Hopf algebra
+over `R`, with the operations restricted from `H`. -/
+noncomputable instance instHopfAlgebra : HopfAlgebra R (counitPreimage R K H) :=
+  have : IsDomain R := .of_faithfulSMul R K
+  have : TensorProduct.CompatibleSMul R K H H :=
+    IsLocalization.tensorProduct_compatibleSMul R⁰ K _ _
+  (isStableUnderHopfOps_counitPreimage R K H).hopfAlgebra
+
+/-- **The generic fibre** of the Hopf algebra `counitPreimage R K H` is `H`. -/
+noncomputable def baseChangeBialgEquiv : K ⊗[R] counitPreimage R K H ≃ₐc[K] H :=
+  have : IsDomain R := .of_faithfulSMul R K
+  have : TensorProduct.CompatibleSMul R K H H :=
+    IsLocalization.tensorProduct_compatibleSMul R⁰ K _ _
+  (isStableUnderHopfOps_counitPreimage R K H).baseChangeBialgEquiv R⁰ (span_counitPreimage R K H)
+
+variable {R K H}
+
+/-- The isomorphism of the generic fibre with `H` sends `c ⊗ x` to `c • x`. -/
+@[simp]
+theorem baseChangeBialgEquiv_tmul (c : K) (x : counitPreimage R K H) :
+    baseChangeBialgEquiv R K H (c ⊗ₜ x) = c • (x : H) :=
+  have : IsDomain R := .of_faithfulSMul R K
+  have : TensorProduct.CompatibleSMul R K H H :=
+    IsLocalization.tensorProduct_compatibleSMul R⁰ K _ _
+  (isStableUnderHopfOps_counitPreimage R K H).baseChangeBialgEquiv_tmul R⁰
+    (span_counitPreimage R K H) c x
+
+/-- The counit of `counitPreimage R K H` is the restriction of the counit of `H`. -/
+theorem algebraMap_counit (x : counitPreimage R K H) :
+    algebraMap R K (Coalgebra.counit (R := R) x) = Coalgebra.counit (R := K) (x : H) :=
+  have : IsDomain R := .of_faithfulSMul R K
+  have : TensorProduct.CompatibleSMul R K H H :=
+    IsLocalization.tensorProduct_compatibleSMul R⁰ K _ _
+  (isStableUnderHopfOps_counitPreimage R K H).algebraMap_counit x
+
+/-- The counit of the Hopf algebra `counitPreimage R K H` is `counitPreimageCounit R K H`. -/
+theorem counit_eq_counitPreimageCounit (x : counitPreimage R K H) :
+    Coalgebra.counit (R := R) x = counitPreimageCounit R K H x :=
+  FaithfulSMul.algebraMap_injective R K <|
+    (algebraMap_counit x).trans (algebraMap_counitPreimageCounit x).symm
+
+/-- The antipode of `counitPreimage R K H` is the restriction of the antipode of `H`. -/
+theorem coe_antipode (x : counitPreimage R K H) :
+    ((HopfAlgebra.antipode R x : counitPreimage R K H) : H) = HopfAlgebra.antipode K (x : H) :=
+  have : IsDomain R := .of_faithfulSMul R K
+  have : TensorProduct.CompatibleSMul R K H H :=
+    IsLocalization.tensorProduct_compatibleSMul R⁰ K _ _
+  (isStableUnderHopfOps_counitPreimage R K H).coe_antipode_hopfAlgebra x
+
+/-- The comultiplication of `counitPreimage R K H` maps to the comultiplication of `H`. -/
+theorem tensorSquareMap_comul (x : counitPreimage R K H) :
+    tensorSquareMap K (counitPreimage R K H) (Coalgebra.comul (R := R) x) =
+      Coalgebra.comul (R := K) (x : H) :=
+  have : IsDomain R := .of_faithfulSMul R K
+  have : TensorProduct.CompatibleSMul R K H H :=
+    IsLocalization.tensorProduct_compatibleSMul R⁰ K _ _
+  (isStableUnderHopfOps_counitPreimage R K H).tensorSquareMap_comul x
+
+/-- An element of `counitPreimage R K H` is group-like in `H` exactly when it is group-like over
+`R`. -/
+theorem isGroupLikeElem_coe_iff (x : counitPreimage R K H) :
+    IsGroupLikeElem K (x : H) ↔ IsGroupLikeElem R x :=
+  have : IsDomain R := .of_faithfulSMul R K
+  have : TensorProduct.CompatibleSMul R K H H :=
+    IsLocalization.tensorProduct_compatibleSMul R⁰ K _ _
+  (isStableUnderHopfOps_counitPreimage R K H).isGroupLikeElem_coe_iff x
+
+end counitPreimage
 
 end Subalgebra

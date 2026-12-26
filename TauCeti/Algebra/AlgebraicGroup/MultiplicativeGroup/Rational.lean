@@ -11,8 +11,6 @@ public import Mathlib.RingTheory.Localization.FractionRing
 public import TauCeti.Algebra.HopfAlgebra.Form.Counit
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Basic
-import Mathlib.RingTheory.Flat.Localization
-import Mathlib.RingTheory.Localization.BaseChange
 
 /-!
 # The rational multiplicative group
@@ -29,8 +27,8 @@ representation is a rational grading, without a grading modulo `ℓ`.
 ## Main declarations
 
 * `TauCeti.RationalLaurent R K`: the coordinate ring `K[t, t⁻¹] ×_K R`, a flat Hopf algebra over
-  `R`, with `TauCeti.RationalLaurent.mem_iff`: the condition `f(1) ∈ R`.
-* `TauCeti.RationalLaurent.baseChangeBialgEquiv`: the generic fibre is the multiplicative group.
+  `R` whose generic fibre is the multiplicative group, by the general results on
+  `Subalgebra.counitPreimage`. `TauCeti.RationalLaurent.mem_iff` is the condition `f(1) ∈ R`.
 * `TauCeti.RationalLaurent.isGroupLikeElem_iff`: the characters are the powers of `t`.
 * `TauCeti.RationalLaurent.algebraMap_tensor_bijective`: the fibre in positive characteristic is
   trivial.
@@ -42,7 +40,7 @@ representation is a rational grading, without a grading modulo `ℓ`.
 
 public section
 
-open scoped TensorProduct LaurentPolynomial nonZeroDivisors
+open scoped TensorProduct LaurentPolynomial
 open LaurentPolynomial
 
 namespace TauCeti
@@ -50,7 +48,9 @@ namespace TauCeti
 variable (R K : Type*) [CommRing R] [Field K] [Algebra R K] [IsFractionRing R K]
 
 /-- The coordinate ring `K[t, t⁻¹] ×_K R` of the rational multiplicative group over `R`: the Laurent
-polynomials over the fraction field `K` whose value at `1` lies in `R`. -/
+polynomials over the fraction field `K` whose value at `1` lies in `R`. It is a flat Hopf algebra
+over `R` with the operations of `K[t, t⁻¹]` (`Subalgebra.counitPreimage.instHopfAlgebra`), and its
+generic fibre is the multiplicative group (`Subalgebra.counitPreimage.baseChangeBialgEquiv`). -/
 noncomputable abbrev RationalLaurent : Subalgebra R K[T;T⁻¹] :=
   Subalgebra.counitPreimage R K K[T;T⁻¹]
 
@@ -65,76 +65,13 @@ theorem mem_iff {f : K[T;T⁻¹]} :
   rw [Subalgebra.mem_counitPreimage, Algebra.mem_bot, Set.mem_range,
     ← MultiplicativeGroup.counitAlgHom_eq_laurentEval_one, Bialgebra.counitAlgHom_apply]
 
-/-- The coordinate ring of the rational multiplicative group is flat over `R`. -/
-instance flat : Module.Flat R (RationalLaurent R K) :=
-  have : Module.Flat R K := IsLocalization.flat K R⁰
-  Subalgebra.flat_counitPreimage R K K[T;T⁻¹]
-
-/-- The Hopf algebra structure on the coordinate ring of the rational multiplicative group,
-restricted from `K[t, t⁻¹]`. -/
-noncomputable instance hopfAlgebra : HopfAlgebra R (RationalLaurent R K) :=
-  have : IsDomain R := .of_faithfulSMul R K
-  have : TensorProduct.CompatibleSMul R K K[T;T⁻¹] K[T;T⁻¹] :=
-    IsLocalization.tensorProduct_compatibleSMul R⁰ K _ _
-  (Subalgebra.isStableUnderHopfOps_counitPreimage R K K[T;T⁻¹]).hopfAlgebra
-
-/-- **The generic fibre of the rational multiplicative group is the multiplicative group.** -/
-noncomputable def baseChangeBialgEquiv : K ⊗[R] RationalLaurent R K ≃ₐc[K] K[T;T⁻¹] :=
-  have : IsDomain R := .of_faithfulSMul R K
-  have : TensorProduct.CompatibleSMul R K K[T;T⁻¹] K[T;T⁻¹] :=
-    IsLocalization.tensorProduct_compatibleSMul R⁰ K _ _
-  (Subalgebra.isStableUnderHopfOps_counitPreimage R K K[T;T⁻¹]).baseChangeBialgEquiv R⁰
-    (Subalgebra.span_counitPreimage R K K[T;T⁻¹])
-
 variable {R K}
-
-/-- The isomorphism of the generic fibre with the multiplicative group sends `c ⊗ f` to `c • f`. -/
-@[simp]
-theorem baseChangeBialgEquiv_tmul (c : K) (f : RationalLaurent R K) :
-    baseChangeBialgEquiv R K (c ⊗ₜ f) = c • (f : K[T;T⁻¹]) :=
-  have : IsDomain R := .of_faithfulSMul R K
-  have : TensorProduct.CompatibleSMul R K K[T;T⁻¹] K[T;T⁻¹] :=
-    IsLocalization.tensorProduct_compatibleSMul R⁰ K _ _
-  (Subalgebra.isStableUnderHopfOps_counitPreimage R K K[T;T⁻¹]).baseChangeBialgEquiv_tmul R⁰
-    (Subalgebra.span_counitPreimage R K K[T;T⁻¹]) c f
-
-/-- The counit of the rational multiplicative group is the restriction of the counit of the
-multiplicative group over `K`. -/
-theorem algebraMap_counit (f : RationalLaurent R K) :
-    algebraMap R K (Coalgebra.counit (R := R) f) = Coalgebra.counit (R := K) (f : K[T;T⁻¹]) :=
-  have : IsDomain R := .of_faithfulSMul R K
-  have : TensorProduct.CompatibleSMul R K K[T;T⁻¹] K[T;T⁻¹] :=
-    IsLocalization.tensorProduct_compatibleSMul R⁰ K _ _
-  (Subalgebra.isStableUnderHopfOps_counitPreimage R K K[T;T⁻¹]).algebraMap_counit f
-
-/-- The antipode of the rational multiplicative group is the restriction of the antipode of the
-multiplicative group over `K`. -/
-theorem coe_antipode (f : RationalLaurent R K) :
-    ((HopfAlgebra.antipode R f : RationalLaurent R K) : K[T;T⁻¹]) =
-      HopfAlgebra.antipode K (f : K[T;T⁻¹]) :=
-  have : IsDomain R := .of_faithfulSMul R K
-  have : TensorProduct.CompatibleSMul R K K[T;T⁻¹] K[T;T⁻¹] :=
-    IsLocalization.tensorProduct_compatibleSMul R⁰ K _ _
-  (Subalgebra.isStableUnderHopfOps_counitPreimage R K K[T;T⁻¹]).coe_antipode_hopfAlgebra f
-
-/-- The comultiplication of the rational multiplicative group maps to the comultiplication of the
-multiplicative group over `K`. -/
-theorem tensorSquareMap_comul (f : RationalLaurent R K) :
-    Subalgebra.tensorSquareMap K (RationalLaurent R K) (Coalgebra.comul (R := R) f) =
-      Coalgebra.comul (R := K) (f : K[T;T⁻¹]) :=
-  have : IsDomain R := .of_faithfulSMul R K
-  have : TensorProduct.CompatibleSMul R K K[T;T⁻¹] K[T;T⁻¹] :=
-    IsLocalization.tensorProduct_compatibleSMul R⁰ K _ _
-  (Subalgebra.isStableUnderHopfOps_counitPreimage R K K[T;T⁻¹]).tensorSquareMap_comul f
 
 /-- **The characters of the rational multiplicative group are the powers of `t`.** -/
 theorem isGroupLikeElem_iff (f : RationalLaurent R K) :
     IsGroupLikeElem R f ↔ ∃ n : ℤ, (f : K[T;T⁻¹]) = T n := by
-  have : IsDomain R := .of_faithfulSMul R K
-  have : TensorProduct.CompatibleSMul R K K[T;T⁻¹] K[T;T⁻¹] :=
-    IsLocalization.tensorProduct_compatibleSMul R⁰ K _ _
-  refine ((Subalgebra.isStableUnderHopfOps_counitPreimage R K K[T;T⁻¹]).isGroupLikeElem_coe_iff
-    f).symm.trans ((LaurentPolynomial.isGroupLikeElem_iff_mem_range_T).trans ?_)
+  refine (Subalgebra.counitPreimage.isGroupLikeElem_coe_iff f).symm.trans
+    ((LaurentPolynomial.isGroupLikeElem_iff_mem_range_T).trans ?_)
   exact exists_congr fun n ↦ eq_comm
 
 omit [IsFractionRing R K] in
