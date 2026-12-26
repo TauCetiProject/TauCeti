@@ -1211,9 +1211,6 @@ theorem isZero_filteredSpaceSpectralSequence_page_X_of_isEmpty [IsEmpty Y] (r : 
 in every integer degree. -/
 theorem isZero_filteredSpaceSpectralObject_abutment_of_isEmpty [IsEmpty Y] (m : ℤ) :
     IsZero ((filteredSpaceSpectralObject R hX).abutment m) := by
-  have : (TopCat.toSSet.obj Y).HasDimensionLT 0 :=
-    (SSet.notNonempty_iff_hasDimensionLT_zero _).mp fun ⟨σ⟩ ↦
-      isEmptyElim (TopCat.toSSetObj₀Equiv σ)
   refine IsZero.of_iso ?_ (CochainComplex.filtrationAbutmentIso _ _ m)
   exact (HomologicalComplex.homologyFunctor A _ m).map_isZero
     ((ComplexShape.embeddingDownNat.extendFunctor A).map_isZero
