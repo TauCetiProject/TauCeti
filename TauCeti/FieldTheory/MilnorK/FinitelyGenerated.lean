@@ -208,13 +208,13 @@ theorem exists_fg_map_algebraMap_eq {n : ℕ} {x : MilnorK L} (hx : x ∈ degree
   | mem _ h =>
     obtain ⟨l, rfl, rfl⟩ := h
     let E := adjoin F (Units.val '' {u | u ∈ l})
-    let u (v : {v // v ∈ l}) : Eˣ := Units.mk0 ⟨v.val, subset_adjoin F _ ⟨v.val, v.property, rfl⟩⟩
-      fun h ↦ v.val.ne_zero (congrArg Subtype.val h)
+    let u (v : {v // v ∈ l}) : Eˣ :=
+      unitOfMem (E := E) (subset_adjoin F _ ⟨v.val, v.property, rfl⟩)
     refine ⟨E, fg_adjoin_of_finite (l.finite_toSet.image _), symbol (l.attach.map u),
       by simpa using symbol_mem_degree (l.attach.map u), ?_⟩
     rw [map_symbol, List.map_map]
     conv_rhs => rw [← l.attach_map_subtype_val]
-    exact congrArg symbol (List.map_congr_left fun v _ ↦ Units.ext rfl)
+    exact congrArg symbol (List.map_congr_left fun v _ ↦ Units.ext (by simp [u]))
   | zero => exact ⟨⊥, fg_bot, 0, zero_mem _, map_zero _⟩
   | add _ _ _ _ hx hy =>
     obtain ⟨E, hE, a, ha, rfl⟩ := hx

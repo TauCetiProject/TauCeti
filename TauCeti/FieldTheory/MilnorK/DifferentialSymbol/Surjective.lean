@@ -149,9 +149,10 @@ include hB
 
 private theorem coeffOp_dualDerivation_self (i : ι) (x : k) :
     coeffOp p B i (B.dualDerivation i x) = 0 := by
+  have h : (B.dualDerivation i)^[p] x = 0 := by
+    rw [← Derivation.pPow_apply, Derivation.pPow_dualDerivation_eq_zero hB, zero_apply]
   rw [coeffOp_apply, ← Function.iterate_succ_apply, Nat.succ_eq_add_one,
-    Nat.sub_add_cancel hp.out.one_le, ← Derivation.pPow_apply,
-    Derivation.pPow_dualDerivation_eq_zero hB, zero_apply, neg_zero]
+    Nat.sub_add_cancel hp.out.one_le, h, neg_zero]
 
 omit hp [CharP k p] in
 private theorem coeffOp_dualDerivation (i j : ι) (x : k) :
@@ -326,11 +327,13 @@ private theorem exists_units_logDeriv {s : Finset ι} {m : ι} (hs : ∀ i ∈ s
   by_contra hjm
   rw [Set.mem_Iio, not_lt] at hjm
   refine Finsupp.mem_support_iff.1 hj ?_
-  rw [map_sub, map_smul, map_smul, B.repr_self, sub_apply, smul_apply, smul_apply,
-    ← B.dualDerivation_apply, smul_eq_mul, smul_eq_mul]
+  have hrepr : B.repr ((↑u⁻¹ : k) • D A k u - (e⁻¹ * a) • B m) j =
+      ↑u⁻¹ * B.dualDerivation j u - Finsupp.single m (e⁻¹ * a) j := by
+    simp [B.dualDerivation_apply]
+  rw [hrepr]
   rcases hjm.eq_or_lt with rfl | hjm
-  · rw [hmu, Finsupp.single_eq_same, mul_left_comm, u.inv_mul, sub_self]
-  · rw [hu j (by simpa using hjm), Finsupp.single_eq_of_ne hjm.ne', mul_zero, mul_zero, sub_self]
+  · rw [hmu, Finsupp.single_eq_same, mul_left_comm, u.inv_mul, mul_one, sub_self]
+  · rw [hu j (by simpa using hjm), Finsupp.single_eq_of_ne hjm.ne', mul_zero, sub_self]
 
 /-- **The leading-term lemma.** Let `s` be a finite set of indices and `a ∈ k`. If `a` is congruent
 to `(∏_{i ∈ s} bᵢ) ^ (p - 1) a ^ p` modulo the values of the `∂ᵢ`, `i ∈ s`, and `∂ⱼ a` is a sum of
@@ -445,9 +448,7 @@ private theorem exists_dlog_eq_finrank_nsmul_of_isSeparable [FiniteDimensional F
     map_mem_degree _ hx
   have h' : dlog A (map (e.toAlgHom.restrictScalars A : L →+* F⟮a⟯) x) =
       KaehlerDeRham.map (IsScalarTower.toAlgHom A F F⟮a⟯) ω := by
-    have he : (e.toAlgHom.restrictScalars A).comp (IsScalarTower.toAlgHom A F L) =
-        IsScalarTower.toAlgHom A F F⟮a⟯ := by ext; simp
-    rw [← map_dlog, h, ← he, KaehlerDeRham.map_comp, DGAlgHom.comp_apply]
+    rw [← map_dlog, h, KaehlerDeRham.map_restrictScalars_map_toAlgHom]
   refine ⟨simpleTransfer hint n ⟨_, hx'⟩, (simpleTransfer hint n ⟨_, hx'⟩).property, ?_⟩
   -- Compare both sides over a separable closure `M`, where the norm is the sum of the conjugates.
   let M := SeparableClosure F
@@ -457,21 +458,21 @@ private theorem exists_dlog_eq_finrank_nsmul_of_isSeparable [FiniteDimensional F
     IsSepClosed.splits_codomain _ (Algebra.IsSeparable.isSeparable F y)
   have key := congrArg Subtype.val (degreeMap_algebraMap_simpleTransfer_of_splits hint
     (L := M) (IsSepClosed.splits_codomain _ (Algebra.IsSeparable.isSeparable F a)) ⟨_, hx'⟩)
-  rw [Algebra.IsSeparable.finInsepDegree_eq, one_smul, finsum_eq_sum_of_fintype,
+  simp only [Algebra.IsSeparable.finInsepDegree_eq, one_smul, finsum_eq_sum_of_fintype,
     AddSubmonoidClass.coe_finsetSum, coe_degreeMap] at key
-  simp only [coe_degreeMap] at key
   have : Algebra.FormallyEtale F M := .of_isSeparable F M
   apply KaehlerDeRham.map_toAlgHom_injective_of_formallySmooth (R := A) (A := F) (B := M)
   have hσ (σ : F⟮a⟯ →ₐ[F] M) : dlog A (map (σ : F⟮a⟯ →+* M)
       (map (e.toAlgHom.restrictScalars A : L →+* F⟮a⟯) x)) =
       KaehlerDeRham.map (IsScalarTower.toAlgHom A F M) ω := by
-    have hc : (σ.restrictScalars A).comp (IsScalarTower.toAlgHom A F F⟮a⟯) =
-        IsScalarTower.toAlgHom A F M := by ext; simp
-    rw [← hc, KaehlerDeRham.map_comp, DGAlgHom.comp_apply, ← h', map_dlog,
-      AlgHom.coe_restrictScalars A σ]
-  rw [map_dlog, IsScalarTower.coe_toAlgHom, map_nsmul, key, map_sum,
-    Finset.sum_congr rfl fun σ _ ↦ hσ σ, Finset.sum_const, Finset.card_univ,
-    AlgHom.card_of_splits F F⟮a⟯ M hsplits, e.toLinearEquiv.finrank_eq]
+    rw [← AlgHom.coe_restrictScalars A σ, ← map_dlog, h',
+      KaehlerDeRham.map_restrictScalars_map_toAlgHom]
+  have hsum : dlog A (map (algebraMap F M) (simpleTransfer hint n ⟨_, hx'⟩ : MilnorK F)) =
+      Fintype.card (F⟮a⟯ →ₐ[F] M) • KaehlerDeRham.map (IsScalarTower.toAlgHom A F M) ω := by
+    simp only [key, map_sum, hσ, Finset.sum_const, Finset.card_univ]
+  have hcard : Fintype.card (F⟮a⟯ →ₐ[F] M) = finrank F L :=
+    (AlgHom.card_of_splits F F⟮a⟯ M hsplits).trans e.toLinearEquiv.finrank_eq.symm
+  rw [map_dlog, IsScalarTower.coe_toAlgHom, hsum, hcard, map_nsmul]
 
 /-- **The norm argument for differential symbols.** Let `L / F` be a field extension and let `ω` be
 a differential form of `F` over `A`. If the pullback of `ω` to `L` is the differential symbol of a
@@ -520,12 +521,10 @@ private theorem exists_dlog_eq_of_mem_logarithmicForms {n : ℕ} {ω : ExteriorA
     (faithfulSMul_iff_algebraMap_injective E K).2 (algebraMap E K).injective
   have hyω : dlog A y = KaehlerDeRham.map (IsScalarTower.toAlgHom A F E) ω := by
     apply KaehlerDeRham.map_toAlgHom_injective_of_formallySmooth (R := A) (A := E) (B := K)
-    have hc : (IsScalarTower.toAlgHom A E K).comp (IsScalarTower.toAlgHom A F E) =
-        IsScalarTower.toAlgHom A F K := by
-      ext c
-      simp [← IsScalarTower.algebraMap_apply F E K]
-    rw [← DGAlgHom.comp_apply, ← KaehlerDeRham.map_comp, hc, map_dlog, IsScalarTower.coe_toAlgHom,
-      hxω]
+    have hc : IsScalarTower.toAlgHom A E K = (IsScalarTower.toAlgHom F E K).restrictScalars A := by
+      ext; simp
+    rw [map_dlog, IsScalarTower.coe_toAlgHom, hxω, hc,
+      KaehlerDeRham.map_restrictScalars_map_toAlgHom]
   obtain ⟨z, hz, hzω⟩ := exists_dlog_eq_finrank_nsmul hy hyω
   -- The degree `[E : F]` is invertible modulo `p`, and `p` kills all forms.
   obtain ⟨-, hdvd⟩ := (isPNumber_compl_singleton_iff hp.out).1 (hK.prop.isPNumber_finrank E)

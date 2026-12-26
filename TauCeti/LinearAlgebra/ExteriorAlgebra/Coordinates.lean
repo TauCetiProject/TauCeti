@@ -173,8 +173,10 @@ theorem ι_mul_sub_smul_mem_span_exteriorAlgebra_image {s : Finset I} {i : I} (h
     (by rintro _ rfl t ht -; exact Finset.Colex.toColex_insert_lt_toColex_insert hi ht)
     (Submodule.smul_mem _ c (Submodule.subset_span (Set.mem_image_of_mem b rfl))) hx
   convert add_mem h₁ h₂ using 1
-  rw [map_sub, sub_mul, mul_sub, sub_add_sub_cancel, LinearMap.map_smul, smul_mul_smul_comm,
-    TauCeti.ExteriorAlgebra.ι_mul_basis, ite_eq_right hi]
+  have hlead : _root_.ExteriorAlgebra.ι R (c • b i) * d • b.ExteriorAlgebra s =
+      (c * d) • basisEraseSign i (insert i s) • b.ExteriorAlgebra (insert i s) := by
+    simp [TauCeti.ExteriorAlgebra.ι_mul_basis, hi, smul_smul, mul_comm]
+  rw [← hlead, map_sub, sub_mul, mul_sub, sub_add_sub_cancel]
 
 /-- **Existence of leading terms.** A nonzero element of the exterior algebra has a largest index,
 for the colexicographic order, at which its coordinate in `b.ExteriorAlgebra` is nonzero. -/

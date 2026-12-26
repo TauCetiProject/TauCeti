@@ -54,9 +54,8 @@ theorem map_toAlgHom_injective_of_formallySmooth [Algebra.FormallySmooth A B]
     induction x using inductionOn with
     | algebraMap a => simp
     | ι_D a =>
-      rw [map_ι, mapSemilinear_D, ExteriorAlgebra.baseChangeEquiv_apply,
-        ExteriorAlgebra.map_apply_ι, mapBaseChange_tmul, one_smul, map_D,
-        IsScalarTower.toAlgHom_apply]
+      rw [map_ι, mapSemilinear_D]
+      simp [ExteriorAlgebra.baseChangeEquiv_apply]
     | mul x y hx hy =>
       simp only [← Algebra.TensorProduct.includeRight_apply, map_mul] at hx hy ⊢
       rw [hx, hy]
