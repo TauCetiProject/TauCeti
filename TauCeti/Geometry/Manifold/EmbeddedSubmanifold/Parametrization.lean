@@ -14,7 +14,7 @@ import TauCeti.Analysis.Normed.Module.FiniteDimension.LeftInverse
 /-!
 # Local parametrizations of an embedded submanifold with a retraction
 
-Let `A` be a subset of a normed space `E`. `TauCeti.IsLocalParametrization r ψ ρ T O A` says that
+Let `A` be a subset of a normed space `E`. `TauCeti.IsLocalParametrization 𝕜 r ψ ρ T O A` says that
 `ψ : F → E` is a `C^r` parametrization of the part `A ∩ O` of `A` in an open set `O` by an open set
 `T` of a normed space `F`, and that `ρ : E → F` is a `C^r` map on `O` with values in `T` that
 inverts it: `ρ (ψ t) = t` for `t ∈ T`. So `ψ ∘ ρ` retracts `O` onto `A ∩ O`. Near each of its points
@@ -25,7 +25,8 @@ The retraction extends the objects given in the coordinates `t` to an open subse
 `φ` on `T` to `φ ∘ ρ`, and the vector field `Y` on `T`, read as the tangent field `dψ(Y)` of `A`, to
 `y ↦ dψ_{ρ y} (Y (ρ y))`. The function `y ↦ y - ψ (ρ y)` vanishes on `O` exactly at the points of
 `A` (`TauCeti.IsLocalParametrization.mem_iff`), and the kernel of its derivative at a point of `A`
-is the tangent space of `A` (`TauCeti.IsLocalParametrization.ker_one_sub_fderiv_comp_fderiv`).
+is the tangent space of `A`
+(`TauCeti.IsLocalParametrization.ker_one_sub_fderiv_comp_fderiv_eq_range_fderiv`).
 
 ## Main results
 
@@ -35,8 +36,8 @@ is the tangent space of `A` (`TauCeti.IsLocalParametrization.ker_one_sub_fderiv_
   the submanifold, cover an embedded submanifold.
 * `TauCeti.IsLocalParametrization.fderiv_retraction_comp_fderiv`: `dρ ∘ dψ = 1`, so `ψ` is an
   immersion (`TauCeti.IsLocalParametrization.injective_fderiv`).
-* `TauCeti.IsLocalParametrization.coe_range_fderiv`: the range of `dψ_t` is the tangent cone of `A`
-  at `ψ t`.
+* `TauCeti.IsLocalParametrization.coe_range_fderiv_eq_tangentConeAt`: the range of `dψ_t`
+  is the tangent cone of `A` at `ψ t`.
 -/
 
 public section
@@ -135,8 +136,8 @@ theorem hasFDerivAt_sub_comp_retraction (h : IsLocalParametrization 𝕜 r ψ ρ
 
 /-- The kernel of the derivative of the defining function `y ↦ y - ψ (ρ y)` at the point `ψ t` of
 `A` is the range of `dψ_t`. -/
-theorem ker_one_sub_fderiv_comp_fderiv (h : IsLocalParametrization 𝕜 r ψ ρ T O A) (hr : r ≠ 0)
-    (ht : t ∈ T) :
+theorem ker_one_sub_fderiv_comp_fderiv_eq_range_fderiv (h : IsLocalParametrization 𝕜 r ψ ρ T O A)
+    (hr : r ≠ 0) (ht : t ∈ T) :
     (1 - fderiv 𝕜 ψ t ∘L fderiv 𝕜 ρ (ψ t)).ker = (fderiv 𝕜 ψ t).range := by
   have hinv : LeftInverse (fderiv 𝕜 ρ (ψ t)).toLinearMap (fderiv 𝕜 ψ t).toLinearMap := fun u ↦
     congr($(h.fderiv_retraction_comp_fderiv hr ht) u)
@@ -147,7 +148,8 @@ theorem ker_one_sub_fderiv_comp_fderiv (h : IsLocalParametrization 𝕜 r ψ ρ 
 
 /-- **The tangent space in a parametrization.** The range of the derivative of a local
 parametrization is the tangent cone of the parametrized set. -/
-theorem coe_range_fderiv (h : IsLocalParametrization 𝕜 r ψ ρ T O A) (hr : r ≠ 0) (ht : t ∈ T) :
+theorem coe_range_fderiv_eq_tangentConeAt (h : IsLocalParametrization 𝕜 r ψ ρ T O A)
+    (hr : r ≠ 0) (ht : t ∈ T) :
     ((fderiv 𝕜 ψ t).range : Set E) = tangentConeAt 𝕜 A (ψ t) := by
   have h' := (((h.contDiffAt ht).differentiableAt hr).hasFDerivAt.hasFDerivWithinAt
     ).image_tangentConeAt_of_leftInvOn (((h.contDiffAt_retraction (h.apply_mem ht).2

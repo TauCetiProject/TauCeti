@@ -186,7 +186,8 @@ theorem HasLocallyBoundedFirstVariation.ae_range_eq_range_fderiv [IsFiniteMeasur
     (hS.mono fun x hx hxO ↦ sub_eq_zero.2 (h.apply_retraction ⟨hx hxO, hxO⟩).symm)]
     with q hqS hq hqO
   have hq' := hq hqO
-  have hker := h.ker_one_sub_fderiv_comp_fderiv two_ne_zero (h.mapsTo_retraction hqO)
+  have hker := h.ker_one_sub_fderiv_comp_fderiv_eq_range_fderiv two_ne_zero
+    (h.mapsTo_retraction hqO)
   rw [h.apply_retraction ⟨hqS hqO, hqO⟩] at hker
   rw [(h.hasFDerivAt_sub_comp_retraction two_ne_zero hqO).fderiv] at hq'
   refine Submodule.eq_of_le_of_finrank_eq ?_ ?_
@@ -206,6 +207,7 @@ theorem HasLocallyBoundedFirstVariation.ae_coe_range_eq_tangentConeAt [IsFiniteM
     hV.ae_range_eq_range_fderiv (hψ x hx) (hVS.mono fun y hy _ ↦ hy)] with q hqS hq
   obtain ⟨x, hx, hqx⟩ := mem_iUnion₂.1 (hcover hqS)
   have hψq := (hψ x hx).apply_retraction ⟨hqS, hqx⟩
-  rw [hq x hx hqx, (hψ x hx).coe_range_fderiv two_ne_zero ((hψ x hx).mapsTo_retraction hqx), hψq]
+  rw [hq x hx hqx, (hψ x hx).coe_range_fderiv_eq_tangentConeAt two_ne_zero
+    ((hψ x hx).mapsTo_retraction hqx), hψq]
 
 end Euclidean
