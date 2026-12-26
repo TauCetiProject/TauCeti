@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.DividedPowerAlgebra.RankOneFiltration
-public import TauCeti.RingTheory.AdicCompletion.AlgHom
+public import TauCeti.RingTheory.AdicCompletion.BasisPresentation
 
 /-!
 # Completing a divided power map by finite-degree projections
@@ -54,18 +54,8 @@ local notation "I" => span {(p : D)}
 include hi hP hs in
 /-- The completion isomorphism is an algebra map extending the original divided power map. -/
 theorem exists_completionEquiv_of_degree_projections :
-    ∃ e : AdicCompletion I D ≃ₐ[S] R, ∀ x, e (of I D x) = f x := by
-  have h₁ : ∀ y : R, ∃ x, f p ∣ y - f x := by
-    rw [map_natCast]
-    exact hs
-  have h₂ (n : ℕ) (x : D) : f p ^ n ∣ f x → (p : D) ^ n ∣ x := by
-    rw [map_natCast, ← Nat.cast_pow, ← Nat.cast_pow]
-    exact (natCast_dvd_iff_of_projections f hi hP _ x).mp
-  have : IsAdicComplete (span {f p}) R := by
-    rw [map_natCast]
-    infer_instance
-  let g := mapEquivOfSpanSingleton f (rfl : I = span {(p : D)}) h₁ h₂
-  refine ⟨g.trans ((ofAlgEquiv (span {f p})).restrictScalars S).symm, fun x ↦ ?_⟩
-  simp [g]
+    ∃ e : AdicCompletion I D ≃ₐ[S] R, ∀ x, e (of I D x) = f x :=
+  exists_equiv_of_natCast_dvd f p (fun m x ↦
+    (natCast_dvd_iff_of_projections f hi hP m x).mp) hs
 
 end DividedPowerAlgebra
