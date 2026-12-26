@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Positive
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.DiagramAutomorphism
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
+import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.DiagramAutomorphism.Orbit
 
 /-!
 # Diagram automorphisms preserve the positive roots
@@ -27,6 +28,8 @@ well as the torus.
 
 * `TauCeti.DynkinType.rationalDiagramAut_mem_basedAut`: the rational diagram automorphism fixes
   the pinned base.
+* `TauCeti.DynkinType.diagramAut_mem_basedAut`: the diagram automorphism of the simply connected
+  root datum fixes its pinned base.
 * `TauCeti.DynkinType.image_diagramRootPerm_posRoots`: the induced permutation of the roots maps
   the positive roots onto themselves.
 * `TauCeti.DynkinType.diagramRootPerm_mem_posRoots_iff` and
@@ -54,6 +57,15 @@ theorem rationalDiagramAut_mem_basedAut :
   have hk' : k = t.simpleIndex ht i := by rw [← coe_simpleSupportEquiv, hi]
   rw [hk', rationalDiagramAut_indexEquiv, diagramRootPerm_simpleIndex]
   exact simpleIndex_mem_support (σ i)
+
+/-- **A diagram automorphism fixes the pinned base of the integral datum**: the automorphism
+`TauCeti.DynkinType.diagramAut` of the simply connected root datum carries simple roots to simple
+roots, so it is a based automorphism. -/
+theorem diagramAut_mem_basedAut :
+    diagramAut ht hσ ∈ (t.simplyConnectedBase ht).basedAut := by
+  refine RootPairing.Base.mem_basedAut_iff_forall_mem_support.mpr fun k hk => ?_
+  rw [diagramAut_indexEquiv]
+  exact diagramRootPerm_mem_support ht hσ hk
 
 /-- **A diagram automorphism permutes the positive roots**: the induced permutation of the root
 enumeration maps the positive roots of the pinned base onto themselves. -/
