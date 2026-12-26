@@ -11,6 +11,7 @@ public import TauCeti.Combinatorics.SimpleGraph.Exploration.Basic
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Combinatorics.SimpleGraph.Finite
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 
 /-!
 # Blocks of the exploration of a finite graph and connected components
@@ -247,14 +248,10 @@ components already explored to the rest of the graph. -/
 theorem IsExplorationBoundary.mem_processed_of_reachable {k : ℕ}
     (hk : G.IsExplorationBoundary k) {u v : V}
     (hu : u ∈ (G.explorationState k).processed) (huv : G.Reachable u v) :
-    v ∈ (G.explorationState k).processed := by
-  obtain ⟨p⟩ := huv
-  induction p with
-  | nil => exact hu
-  | cons h _ ih =>
-    refine ih ?_
+    v ∈ (G.explorationState k).processed :=
+  huv.imp_of_adj (fun a b hab ha ↦ by
     simpa [(G.waiting_explorationState_eq_empty_iff hk.le_card).2 hk] using
-      G.mem_processed_union_waiting_explorationState_of_adj hu h
+      G.mem_processed_union_waiting_explorationState_of_adj ha hab) hu
 
 /-- A vertex reachable from a vertex of a block belongs to the block. -/
 theorem mem_explorationBlockVertices_of_reachable (hb : b ∈ G.explorationBlocks) {u v : V}
@@ -365,7 +362,8 @@ private theorem card_waiting_add_eq_sum_card_discoveries (hb : b ∈ G.explorati
     rw [sum_Ico_succ_top (by omega), ← ih (by omega)]
     omega
 
-/-- All vertices of a block but the first are discovered during the block, each once. -/
+/-- The numbers of vertices discovered at the steps of a block add up to one less than the length
+of the block. -/
 theorem sum_card_discoveries_of_mem_explorationBlocks (hb : b ∈ G.explorationBlocks) :
     ∑ i ∈ Ico b.1 b.2, #((G.explorationState i).discoveries G) = b.2 - b.1 - 1 := by
   obtain ⟨h, h', -, hr, -⟩ := mem_explorationBlocks.1 hb
