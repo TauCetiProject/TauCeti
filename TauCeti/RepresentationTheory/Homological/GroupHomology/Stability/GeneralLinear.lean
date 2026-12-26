@@ -99,13 +99,6 @@ private abbrev mapTriv (f : G₁ →* H₁) (b : ℕ) :
 
 variable {k}
 
-/-- `mapTriv` takes isomorphisms of groups to isomorphisms. -/
-private theorem isIso_mapTriv (e : G₁ ≃* H₁) (b : ℕ) : IsIso (mapTriv k e.toMonoidHom b) := by
-  have h : mapTriv k e.toMonoidHom b = (mapIso (A := Rep.trivial k G₁ k) (B := Rep.trivial k H₁ k) e
-      (LinearEquiv.refl k k) (fun _ ↦ by ext; simp) b).hom := map_congr rfl (by ext; simp) b
-  rw [h]
-  infer_instance
-
 /-- With trivial coefficients every homomorphism is an isomorphism on `H₀`. -/
 private theorem isIso_mapTriv_zero (f : G₁ →* H₁) : IsIso (mapTriv k f 0) :=
   isIso_map_0_of_bijective f _ (bijective_isIntertwiningMap_trivial_toRes k f)
@@ -234,13 +227,13 @@ private theorem mono_square (P Q : Set ι) (b : ℕ) :
         (columnRowFixingSubgroup_square_le (R := R) (P := P) (Q := Q))) b) := by
   classical
   have h : IsIso (mapTriv k (columnRowFixingSubgroupEquiv R (P ∪ Q)).toMonoidHom b) :=
-    isIso_mapTriv _ b
+    (columnRowFixingSubgroupEquiv R (P ∪ Q)).isIso_groupHomology_map k b
   have hf : mapTriv k (Subgroup.inclusion
       (columnRowFixingSubgroup_square_le (R := R) (P := P) (Q := Q))) b ≫
         mapTriv k (columnRowFixingBlock P Q) b =
       mapTriv k (columnRowFixingSubgroupEquiv R (P ∪ Q)).toMonoidHom b :=
     (map_trivial_comp_map k _ _ b).trans
-      (map_congr (columnRowFixingBlock_comp_inclusion P Q) (by ext; simp) b)
+      (map_trivial_congr k (columnRowFixingBlock_comp_inclusion P Q) b)
   rw [← hf] at h
   exact mono_of_mono _ (mapTriv k (columnRowFixingBlock P Q) b)
 
@@ -423,7 +416,7 @@ private theorem isIso_fixedPointMap_zero (a : ι)
     fun h ↦ hx ⟨h, rfl⟩
   have hf : Function.Bijective f :=
     ⟨fun g h hgh ↦ congrArg Subtype.val hgh, fun g ↦ ⟨g, rfl⟩⟩
-  have hi : IsIso (mapTriv k f b) := isIso_mapTriv (MulEquiv.ofBijective f hf) b
+  have hi : IsIso (mapTriv k f b) := (MulEquiv.ofBijective f hf).isIso_groupHomology_map k b
   have : Epi (fixedPointMap k _ x hx b) := (epi_fixedPointMap_iff _ _ hx b).2 hi.epi_of_iso
   have : Mono (fixedPointMap k _ x hx b) := (mono_fixedPointMap_iff _ _ hx b).2 hi.mono_of_iso
   exact isIso_of_mono_of_epi _
@@ -539,7 +532,7 @@ private theorem IsEpiStep.epi_union (h : IsEpiStep k R e b) (P Q : Set ι) {P' :
   | zero =>
     have hQP : Q ⊆ P := Set.sdiff_eq_empty.1 ((Set.ncard_eq_zero (Set.toFinite _)).1 hn)
     obtain rfl : P' = P := by rw [hP, Set.union_eq_left.2 hQP]
-    exact (isIso_mapTriv (MulEquiv.refl _) b).epi_of_iso
+    exact ((MulEquiv.refl _).isIso_groupHomology_map k b).epi_of_iso
   | succ n ih =>
     obtain ⟨a, ha⟩ := Set.nonempty_of_ncard_ne_zero (by omega : (Q \ P).ncard ≠ 0)
     have hu : insert a P ∪ Q = P ∪ Q := by
@@ -769,7 +762,7 @@ private theorem mapTriv_extendGL_of_isStableAt (h : IsStableAt k R e b) (g : n �
       Function.Embedding.extendGL_toEmbedding (Equiv.ofBijective g hg)
     have : IsIso (mapTriv k (g.extendGL R) b) := by
       rw [he]
-      exact isIso_mapTriv _ b
+      exact MulEquiv.isIso_groupHomology_map _ k b
     exact ⟨fun _ ↦ inferInstance, fun _ ↦ inferInstance⟩
   | succ d ih =>
     obtain ⟨c, hc⟩ : ∃ c, ∀ x, g x ≠ c := by
