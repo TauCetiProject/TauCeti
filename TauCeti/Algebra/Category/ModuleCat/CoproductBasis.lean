@@ -64,9 +64,9 @@ theorem basisOfIsIsoSigmaDesc_apply {κ : ι → Type*} (b : ∀ i, Basis (κ i)
   have hι : (coprodIsoDirectSum Z).inv.hom (DirectSum.lof R ι (fun i ↦ Z i) j.1 (b j.1 j.2)) =
       (Sigma.ι Z j.1).hom (b j.1 j.2) :=
     congr(($(lof_coprodIsoDirectSum_inv (Z := Z) j.1)).hom (b j.1 j.2))
-  rw [basisOfIsIsoSigmaDesc, Basis.map_apply, hb]
-  refine (congrArg (Sigma.desc g).hom hι).trans ?_
-  exact congr(($(Sigma.ι_comp_desc g j.1)).hom (b j.1 j.2))
+  rw [basisOfIsIsoSigmaDesc, Basis.map_apply, hb, Iso.toLinearEquiv_apply, Iso.trans_hom,
+    Iso.symm_hom, asIso_hom, ModuleCat.comp_apply, hι, ← ModuleCat.comp_apply,
+    Sigma.ι_comp_desc]
 
 /-- **Generators of free summands of rank one form a basis.** Let the maps `g i : Z i ⟶ Y` exhibit
 `Y` as the coproduct of modules `Z i` isomorphic to the ring `R`, which satisfies the Orzech

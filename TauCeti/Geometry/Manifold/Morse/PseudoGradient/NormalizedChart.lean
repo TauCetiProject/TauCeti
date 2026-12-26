@@ -73,12 +73,10 @@ theorem exists_pairwise_disjoint_linear_morseCharts (hX : IsAdaptedPseudoGradien
       refine ψ.map_source' ?_
       rw [hψs]
       exact MorseBottChart.mem_source _
-    obtain ⟨r, hr, hrψ⟩ := Metric.nhds_basis_closedBall.mem_iff.1 (ψ.open_target.mem_nhds h0)
     have hlim : Tendsto (fun ε : ℝ ↦ √(2 * ε)) (𝓝[>] 0) (𝓝 0) := by
       have : Continuous fun ε : ℝ ↦ √(2 * ε) := by fun_prop
       simpa using (this.tendsto 0).mono_left nhdsWithin_le_nhds
-    filter_upwards [hlim.eventually_le_const hr] with ε hε
-    exact (closedBall_subset_closedBall hε).trans hrψ
+    exact hlim.eventually (eventually_closedBall_subset (ψ.open_target.mem_nhds h0))
 
 end IsAdaptedPseudoGradient
 

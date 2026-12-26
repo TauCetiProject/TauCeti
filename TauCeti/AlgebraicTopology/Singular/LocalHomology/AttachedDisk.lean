@@ -119,6 +119,10 @@ theorem exists_span_eq_top_and_singularHomologyMap_eq {k : Type w} [Ring k] {n :
     (hom_ext_of_fst (f := χ ≫ ofSubsetMap (𝟙 X) hAo)
       (g := diskBoundaryPairToComplDiskCenter n ≫ ofSubsetMap (Hom.fst χ) hχo) (by
         rw [Hom.fst_comp, Hom.fst_comp, ofSubsetMap_fst, diskBoundaryPairToComplDiskCenter_fst]
+        -- Both sides are `Hom.fst χ`. The identities are those of `X` and of the disk, written as
+        -- the ambient spaces of the pairs `(X, A)` and `(Dⁿ, Dⁿ ∖ {0})`, which are `X` and the disk
+        -- only after unfolding `ofSubset` and `diskBoundaryPair`. So `rw [Category.comp_id]` and
+        -- `rw [Category.id_comp]` do not match, and the unit laws are applied as terms.
         exact (Category.comp_id _).trans ((ofSubsetMap_fst _ hχo).symm.trans
           (Category.id_comp _).symm)))
   simp only [singularHomologyMap_comp] at hfac

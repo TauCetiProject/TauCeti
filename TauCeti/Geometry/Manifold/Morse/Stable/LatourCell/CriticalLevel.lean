@@ -96,25 +96,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 /-! ### The end point map -/
 
-/-- A broken half-trajectory leaving `x` ends at a point of value at most `f x`. -/
-theorem apply_fst_morseLatourCell_le {x : M} (w : hX.morseLatourCell c x) :
-    f w.val.1 ≤ f x :=
-  hX.value_fst_le_of_mem_morseBrokenUnstableRecords (mem_morseLatourCell.1 w.property)
-
-/-- **The boundary of a Latour cell ends below a lower critical value.** A broken half-trajectory
-leaving `x` that breaks ends at a point of value at most `a`, when every critical value below `f x`
-is at most `a`: after its first break, at a critical point `z` with `f z < f x`, the
-half-trajectory descends from `z`. -/
-theorem apply_fst_le_of_mem_morseLatourCellBoundary
-    (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x) {x : criticalPoints 𝓘(ℝ, E) f} {a : ℝ}
-    (ha : ∀ z ∈ criticalPoints 𝓘(ℝ, E) f, f z < f x → f z ≤ a) {w : hX.morseLatourCell c x}
-    (hw : w ∈ hX.morseLatourCellBoundary c x) : f w.val.1 ≤ a := by
-  obtain ⟨z, u, v, -, rfl⟩ :=
-    hX.exists_morseLatourCellComp_eq_of_mem_morseLatourCellBoundary hc hw
-  rw [fst_morseLatourCellComp]
-  exact (apply_fst_morseLatourCell_le v).trans
-    (ha z z.property (value_lt_of_mem_morseBrokenTrajectorySpace u.property))
-
 /-- If `c₀` is the only critical value in `[a, b]`, the boundary of the Latour cell of a critical
 point on the level `c₀` ends in `{f ≤ a}`. -/
 theorem forall_mem_morseLatourCellBoundary_apply_fst_le
@@ -156,8 +137,27 @@ theorem morseLatourCellEndMap_comp_sublevelPairInclusion {x : M} {a b a' b' : �
     hX.morseLatourCellEndMap c hab hb hB ≫ sublevelPairInclusion f hab hab' ha hbb' =
       hX.morseLatourCellEndMap c hab' (hb.trans hbb') fun w hw ↦ (hB w hw).trans ha :=
   TopPair.hom_ext_of_fst _ <| by
-    rw [TopPair.Hom.fst_comp, sublevelPairInclusion_fst]
-    rfl
+    ext w
+    refine Subtype.ext ?_
+    simp only [TopPair.Hom.fst_comp, sublevelPairInclusion_fst, ConcreteCategory.comp_apply,
+      TopCat.hom_ofHom, coe_morseLatourCellEndMap_fst_apply]
+    exact (ContinuousMap.inclusion_apply_coe _ _).trans
+      (coe_morseLatourCellEndMap_fst_apply hab hb hB w)
+
+/-- Shrinking the subset of the Latour cell, the inclusion of pairs is followed by the end point
+map. -/
+@[reassoc (attr := simp)]
+theorem ofSubsetMap_comp_morseLatourCellEndMap {x : M} {a b : ℝ} (hab : a ≤ b) (hb : f x ≤ b)
+    {B B' : Set (hX.morseLatourCell c x)}
+    (h : MapsTo (𝟙 (TopCat.of (hX.morseLatourCell c x))) B B') (hB' : ∀ w ∈ B', f w.val.1 ≤ a) :
+    TopPair.ofSubsetMap (𝟙 _) h ≫ hX.morseLatourCellEndMap c hab hb hB' =
+      hX.morseLatourCellEndMap c hab hb fun w hw ↦ hB' w (h hw) :=
+  TopPair.hom_ext_of_fst _ <| by
+    ext w
+    refine Subtype.ext ?_
+    rw [TopPair.Hom.fst_comp, ConcreteCategory.comp_apply, TopPair.ofSubsetMap_fst_apply,
+      coe_morseLatourCellEndMap_fst_apply, coe_morseLatourCellEndMap_fst_apply,
+      CategoryTheory.id_apply]
 
 /-! ### The disc of a Latour cell above a lower level -/
 
@@ -273,9 +273,7 @@ theorem exists_span_eq_top_and_morseCharacteristicPairMap_eq {k : Type u} [Ring 
       (hχψ w).symm
   have h₂ : hX.morseLatourCellEndMap c (by linarith) (by linarith : f x ≤ f x + ε) hB =
       TopPair.ofSubsetMap (𝟙 (TopCat.of (hX.morseLatourCell c x))) hBA ≫ eA :=
-    TopPair.hom_ext_of_fst _ <| by
-      rw [TopPair.Hom.fst_comp, TopPair.ofSubsetMap_fst]
-      rfl
+    (ofSubsetMap_comp_morseLatourCellEndMap _ _ hBA _).symm
   rw [h₁, h₂, TopPair.singularHomologyMap_comp, TopPair.singularHomologyMap_comp,
     ModuleCat.comp_apply, ModuleCat.comp_apply]
   exact congrArg _ hδν
