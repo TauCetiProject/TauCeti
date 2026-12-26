@@ -8,7 +8,6 @@ module
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Integral.Average
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import TauCeti.MeasureTheory.Constructions.BorelSpace.Real
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.Average
 
@@ -24,9 +23,8 @@ Monotonicity, dominated convergence, and vanishing for averages of real powers `
   integrable then so is `f ^ s`, with an average that is at most as large.
 * `TauCeti.tendsto_average_add_rpow`: dominated convergence for the averages of `(f + δ k) ^ p`,
   for `p ≥ 0`, `f` in `Lᵖ` and `δ k` tending to `0` along any filter.
-* `TauCeti.ae_eq_zero_of_setAverage_rpow_eq_zero`: for `0 < p ≤ q`, a nonnegative `Lᵠ` function
-  whose `p`-th power has vanishing average over a set of finite measure vanishes almost everywhere
-  there.
+* `TauCeti.ae_eq_zero_of_setAverage_rpow_eq_zero`: a nonnegative function whose `p`-th power is
+  integrable over a set of finite measure, with vanishing average, vanishes almost everywhere there.
 * `TauCeti.average_rpow_le_average_add_const_rpow`: for `p ≥ 0`, `δ ≥ 0` and `f ≥ 0`, the average of
   `f ^ p` is at most that of `(f + δ) ^ p`.
 -/
@@ -48,9 +46,9 @@ theorem integrable_and_average_rpow_le {α : Type*} [MeasurableSpace α]
   rcases hs.eq_or_lt with rfl | hs
   · simpa using hint'
   -- Measurability of `f` is recovered from that of `(f + δ) ^ s` by inverting the power.
-  have hf : AEMeasurable f μ := by
-    simpa using (hint'.aemeasurable.of_rpow_const hs.ne'
-      (hf0.mono fun y hy => add_nonneg hy hδ)).sub_const δ
+  have hf : AEMeasurable f μ :=
+    ((hint'.aemeasurable.pow_const s⁻¹).sub_const δ).congr <| hf0.mono fun y hy => by
+      simp only [Real.rpow_rpow_inv (add_nonneg hy hδ) hs.ne', add_sub_cancel_right]
   have hle : ∀ᵐ y ∂μ, f y ^ s ≤ (f y + δ) ^ s :=
     hf0.mono fun y hy => Real.rpow_le_rpow hy (by linarith) hs.le
   have hint : Integrable (fun y => f y ^ s) μ := by
@@ -91,22 +89,19 @@ theorem tendsto_average_add_rpow {α ι : Type*} [MeasurableSpace α]
   simp only [average_eq, smul_eq_mul]
   exact (hlim.comp hδ).const_mul _
 
-/-- If a nonnegative function in `Lᵠ` of a set of finite measure has vanishing average of
-its `p`-th power, for `0 < p ≤ q`, then it vanishes almost everywhere on the set. -/
+/-- If the `p`-th power of a nonnegative function is integrable over a set of finite measure, with
+vanishing average, then the function vanishes almost everywhere on the set. The exponent `p` is any
+real number. -/
 theorem ae_eq_zero_of_setAverage_rpow_eq_zero {α : Type*} [MeasurableSpace α]
-    {μ : Measure α} {s : Set α} {p : ℝ} {q : ℝ≥0∞} {g : α → ℝ} (hp : 0 < p)
-    (hpq : ENNReal.ofReal p ≤ q) (hs : μ s ≠ ⊤)
-    (hg : MemLp g q (μ.restrict s)) (hg0 : ∀ᵐ x ∂μ.restrict s, 0 ≤ g x)
+    {μ : Measure α} {s : Set α} {p : ℝ} {g : α → ℝ} (hs : μ s ≠ ⊤)
+    (hint : IntegrableOn (fun x => g x ^ p) s μ) (hg0 : ∀ᵐ x ∂μ.restrict s, 0 ≤ g x)
     (havg : ⨍ x in s, g x ^ p ∂μ = 0) : ∀ᵐ x ∂μ.restrict s, g x = 0 := by
-  have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hs
-  have hint : IntegrableOn (fun x => g x ^ p) s μ :=
-    (hg.mono_exponent hpq).integrable_rpow hp
   have h0 : ∫ x in s, g x ^ p ∂μ = 0 := by
     rw [← measure_smul_setAverage _ hs, havg, smul_zero]
   have hzero := (integral_eq_zero_iff_of_nonneg_ae
     (hg0.mono fun x hx => Real.rpow_nonneg hx _) hint).1 h0
   filter_upwards [hzero, hg0] with x h1 h2
-  exact (Real.rpow_eq_zero h2 hp.ne').1 h1
+  exact ((Real.rpow_eq_zero_iff_of_nonneg h2).1 h1).1
 
 /-- For `f ≥ 0`, `p ≥ 0` and `δ ≥ 0`, the average of `f ^ p` is at most that of `(f + δ) ^ p`. If
 `(f + δ) ^ p` is not integrable, both averages are `0`. -/
@@ -124,10 +119,11 @@ theorem average_rpow_le_average_add_const_rpow {α : Type*} [MeasurableSpace α]
   refine (average_undef fun hint => hint' ?_).le
   rcases hp.eq_or_lt with rfl | hp
   · simp
-  have hf : MemLp f (ENNReal.ofReal p) m :=
-    (memLp_ofReal_iff_integrable_norm_rpow hp
-      (hint.aemeasurable.of_rpow_const hp.ne' hf0).aestronglyMeasurable).2
-      (hint.congr (hf0.mono fun y hy => by simp only [Real.norm_of_nonneg hy]))
-  exact (hf.add (memLp_const δ)).integrable_rpow hp
+  have hf : AEMeasurable f m :=
+    (hint.aemeasurable.pow_const p⁻¹).congr <| hf0.mono fun _ hy => Real.rpow_rpow_inv hy hp.ne'
+  have hfp : MemLp f (ENNReal.ofReal p) m :=
+    (memLp_ofReal_iff_integrable_norm_rpow hp hf.aestronglyMeasurable).2 <|
+      hint.congr <| hf0.mono fun _ hy => by simp only [Real.norm_of_nonneg hy]
+  exact (hfp.add (memLp_const δ)).integrable_rpow hp
 
 end TauCeti

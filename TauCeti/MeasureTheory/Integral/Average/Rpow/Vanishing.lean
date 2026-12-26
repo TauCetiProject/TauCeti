@@ -5,17 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Integral.Average.Rpow.Basic
 
 /-!
 # Vanishing from a pointwise bound on a power average
 
-Let `s ⊆ t` with `μ t < ∞`, and let `w ≥ 0` be in `Lᵠ` of `t`. Suppose the `p`-th power average
-of `w` over `t` is controlled by `w` pointwise on `s`: `(⨍_t w^p)^{1/p} ≤ C w(x)` for almost every
-`x ∈ s`. If `w` is below every `ε > 0` on subsets of `s` of positive measure, then the average
-vanishes, and so `w = 0` almost everywhere on `s`. This is the step of the strong maximum
+Let `s ⊆ t` with `μ t < ∞`, and let `w ≥ 0` have integrable `p`-th power on `t`. Suppose the `p`-th
+power average of `w` over `t` is controlled by `w` pointwise on `s`: `(⨍_t w^p)^{1/p} ≤ C w(x)` for
+almost every `x ∈ s`. If `w` is below every `ε > 0` on subsets of `s` of positive measure, then the
+average vanishes, and so `w = 0` almost everywhere on `s`. This is the step of the strong maximum
 principle that turns a weak Harnack inequality into vanishing on a ball.
 
 ## Main results
@@ -30,17 +29,15 @@ public section
 namespace TauCeti
 
 open _root_.MeasureTheory Filter
-open scoped ENNReal
 
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
 
-/-- If `w ≥ 0` in `Lᵠ` of a set `t` of finite measure satisfies the bound
-`(⨍_t w^p)^{1/p} ≤ C w(x)` for almost every `x` in a subset `s ⊆ t`, with `0 < p ≤ q`, and `w` is
-below every `ε > 0` on a subset of `s` of positive measure, then `w = 0` almost everywhere on
-`s`. -/
+/-- If `w ≥ 0` has integrable `p`-th power on a set `t` of finite measure and satisfies the bound
+`(⨍_t w^p)^{1/p} ≤ C w(x)` for almost every `x` in a subset `s ⊆ t`, and `w` is below every `ε > 0`
+on a subset of `s` of positive measure, then `w = 0` almost everywhere on `s`. The exponent `p` is
+any real number. -/
 theorem ae_eq_zero_of_frequently_lt_of_ae_setAverage_rpow_le {s t : Set α} {p C : ℝ}
-    {q : ℝ≥0∞} {w : α → ℝ} (hst : s ⊆ t) (ht : μ t ≠ ⊤) (hp : 0 < p)
-    (hpq : ENNReal.ofReal p ≤ q) (hw : MemLp w q (μ.restrict t))
+    {w : α → ℝ} (hst : s ⊆ t) (ht : μ t ≠ ⊤) (hw : IntegrableOn (fun x => w x ^ p) t μ)
     (hw0 : ∀ᵐ x ∂μ.restrict t, 0 ≤ w x)
     (hH : ∀ᵐ x ∂μ.restrict s, (⨍ z in t, w z ^ p ∂μ) ^ p⁻¹ ≤ C * w x)
     (hfreq : ∀ ε > 0, ∃ᵐ x ∂μ.restrict s, w x < ε) :
@@ -58,8 +55,8 @@ theorem ae_eq_zero_of_frequently_lt_of_ae_setAverage_rpow_le {s t : Set α} {p C
       _ ≤ (|C| + 1) * (ε / (|C| + 1)) := by gcongr
       _ = 0 + ε := by field_simp; ring
   have havg : ⨍ x in t, w x ^ p ∂μ = 0 :=
-    (Real.rpow_eq_zero hA0 (inv_ne_zero hp.ne')).1 (hA.antisymm (Real.rpow_nonneg hA0 _))
-  exact ae_restrict_of_ae_restrict_of_subset hst (ae_eq_zero_of_setAverage_rpow_eq_zero hp hpq
-    ht hw hw0 havg)
+    ((Real.rpow_eq_zero_iff_of_nonneg hA0).1 (hA.antisymm (Real.rpow_nonneg hA0 _))).1
+  exact ae_restrict_of_ae_restrict_of_subset hst
+    (ae_eq_zero_of_setAverage_rpow_eq_zero ht hw hw0 havg)
 
 end TauCeti
