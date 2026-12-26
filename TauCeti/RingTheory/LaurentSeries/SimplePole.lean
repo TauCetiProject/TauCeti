@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 public import TauCeti.RingTheory.LaurentSeries.Basic
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Roots
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Separable
 import TauCeti.RingTheory.PowerSeries.Derivative
 
 /-!
@@ -25,6 +28,10 @@ instance by `(ζ + X) ^ a - 1` for an `a`-th root of unity `ζ`.
 * `TauCeti.LaurentSeries.isUnit_ofPowerSeries_C_add_X_pow_sub_one`,
   `TauCeti.LaurentSeries.exists_eq_single_add_of_C_add_X_pow_sub_one_mul_eq`: if `ζ ^ a = 1` and `a`
   is a unit, then `(ζ + X) ^ a - 1` is a unit of the ring of Laurent series, and division by it.
+* `PowerSeries.isUnit_C_add_X_pow_sub_one_of_isRoot_cyclotomic`,
+  `TauCeti.LaurentSeries.isUnit_ofPowerSeries_C_add_X_pow_sub_one_of_isRoot_cyclotomic`: for a root
+  `ζ` of the cyclotomic polynomial `Φ_m`, the first one if `m ∤ a`, and the second one for every
+  unit `a`.
 -/
 
 public section
@@ -79,6 +86,24 @@ theorem isUnit_ofPowerSeries_C_add_X_pow_sub_one {R : Type*} [CommRing R] {ζ : 
   obtain ⟨v, hv, -, h⟩ := exists_C_add_X_pow_sub_one_eq_X_mul ha hζ
   rw [h, map_mul, ofPowerSeries_X, ← val_unitX]
   exact (Units.isUnit _).mul (hv.map _)
+
+/-- Let `ζ` be a root of the cyclotomic polynomial `Φ_m`, where `m` is a unit. If `m` does not
+divide `a`, then `(ζ + X) ^ a - 1` is a unit power series. -/
+theorem _root_.PowerSeries.isUnit_C_add_X_pow_sub_one_of_isRoot_cyclotomic {R : Type*} [CommRing R]
+    {ζ : R} {m a : ℕ} (hm : IsUnit (m : R)) (hζ : (Polynomial.cyclotomic m R).IsRoot ζ)
+    (ha : ¬m ∣ a) : IsUnit ((PowerSeries.C ζ + X) ^ a - 1) :=
+  isUnit_iff_constantCoeff.2 (by
+    simpa using Polynomial.isUnit_pow_sub_one_of_isRoot_cyclotomic hm hζ ha)
+
+/-- If `ζ` is a root of the cyclotomic polynomial `Φ_m` and `m` and `a` are units, then
+`(ζ + X) ^ a - 1` is a unit of the ring of Laurent series, whether or not `ζ ^ a = 1`. -/
+theorem isUnit_ofPowerSeries_C_add_X_pow_sub_one_of_isRoot_cyclotomic {R : Type*} [CommRing R]
+    {ζ : R} {m a : ℕ} (hm : IsUnit (m : R)) (hζ : (Polynomial.cyclotomic m R).IsRoot ζ)
+    (ha : IsUnit (a : R)) : IsUnit (ofPowerSeries ℤ R ((PowerSeries.C ζ + X) ^ a - 1)) := by
+  by_cases h : m ∣ a
+  · exact isUnit_ofPowerSeries_C_add_X_pow_sub_one ha (orderOf_dvd_iff_pow_eq_one.1
+      ((orderOf_dvd_of_pow_eq_one (Polynomial.pow_eq_one_of_isRoot_cyclotomic hζ)).trans h))
+  · exact (isUnit_C_add_X_pow_sub_one_of_isRoot_cyclotomic hm hζ h).map _
 
 /-- **Division by `(ζ + X) ^ a - 1`** for `ζ ^ a = 1` and a unit `a`. If `((ζ + X) ^ a - 1) f` is a
 power series `c`, then `f` has at most a simple pole, with residue `ζ c(0) / a`. -/

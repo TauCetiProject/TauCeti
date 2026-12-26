@@ -14,7 +14,6 @@ import TauCeti.RingTheory.MvPowerSeries.Basic
 import TauCeti.RingTheory.MvPowerSeries.Derivative
 import TauCeti.RingTheory.MvPowerSeries.Expand
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Roots
-import TauCeti.RingTheory.Polynomial.Cyclotomic.Separable
 
 /-!
 # The poles of the logarithm of the formal Nahm series at roots of unity
@@ -95,14 +94,7 @@ private theorem exists_coeff_logOf_formalNahmSeries_eq {A : Matrix ι ι ℤ} (h
           HahnSeries.ofPowerSeries ℤ R g := by
   classical
   have hζm := Polynomial.pow_eq_one_of_isRoot_cyclotomic hζ
-  have hpow {a : ℕ} (h : m ∣ a) : ζ ^ a = 1 :=
-    orderOf_dvd_iff_pow_eq_one.1 ((orderOf_dvd_of_pow_eq_one hζm).trans h)
-  -- For `m ∤ a` the constant term of the power series `(ζ + x) ^ a - 1` is a unit.
-  have hunit {a : ℕ} (h : ¬m ∣ a) :
-      IsUnit ((PowerSeries.C ζ + PowerSeries.X : PowerSeries R) ^ a - 1) :=
-    PowerSeries.isUnit_iff_constantCoeff.2 (by
-      simpa using Polynomial.isUnit_pow_sub_one_of_isRoot_cyclotomic
-        (isUnit_natCast_of_ne_zero ℚ hm) hζ h)
+  have hmu : IsUnit (m : R) := isUnit_natCast_of_ne_zero ℚ hm
   rcases eq_or_ne n 0 with rfl | hn
   · refine ⟨0, ?_⟩
     rw [coeff_zero_eq_constantCoeff_apply, coeff_zero_eq_constantCoeff_apply, constantCoeff_expand,
@@ -120,10 +112,8 @@ private theorem exists_coeff_logOf_formalNahmSeries_eq {A : Matrix ι ι ℤ} (h
   have hq1 (k : ℕ) : IsUnit (1 - (q : R⸨X⸩) ^ (k + 1)) := by
     rw [← neg_sub, IsUnit.neg_iff, hq, ← map_pow, ← map_one (HahnSeries.ofPowerSeries ℤ R),
       ← map_sub]
-    by_cases h : m ∣ k + 1
-    · exact LaurentSeries.isUnit_ofPowerSeries_C_add_X_pow_sub_one
-        (isUnit_natCast_of_ne_zero ℚ k.succ_ne_zero) (hpow h)
-    · exact (hunit h).map _
+    exact LaurentSeries.isUnit_ofPowerSeries_C_add_X_pow_sub_one_of_isRoot_cyclotomic hmu hζ
+      (isUnit_natCast_of_ne_zero ℚ k.succ_ne_zero)
   -- The coefficient of `log R_{e_j}` at `q = ζ + x` is a power series in `x`.
   have h : HahnSeries.ofPowerSeries ℤ R ((PowerSeries.C ζ + PowerSeries.X) ^ n j - 1) *
       coeff n (logOf (formalNahmSeries A q)) =
@@ -134,13 +124,16 @@ private theorem exists_coeff_logOf_formalNahmSeries_eq {A : Matrix ι ι ℤ} (h
     rw [← coeff_map, map_logOf _ (hA.constantCoeff_nahmShiftRatio p _), hA.map_nahmShiftRatio, hpq,
       hF, map_sub, map_pow, ← hq, map_one]
   by_cases hdvd : m ∣ n j
-  · refine LaurentSeries.exists_eq_single_add_of_C_add_X_pow_sub_one_mul_eq
-      (isUnit_natCast_of_ne_zero ℚ hj) (hpow hdvd) h ?_
+  · have hζj : ζ ^ n j = 1 :=
+      orderOf_dvd_iff_pow_eq_one.1 ((orderOf_dvd_of_pow_eq_one hζm).trans hdvd)
+    refine LaurentSeries.exists_eq_single_add_of_C_add_X_pow_sub_one_mul_eq
+      (isUnit_natCast_of_ne_zero ℚ hj) hζj h ?_
     -- Its constant coefficient is the coefficient of `log R_{e_j}` at `q = ζ`.
     rw [← coeff_map, map_logOf _ (hA.constantCoeff_nahmShiftRatio p _), hA.map_nahmShiftRatio, hpζ,
       coeff_logOf_nahmShiftRatio_eq hA hm hζ hdvd]
     simp only [smul_mul_assoc, mul_smul_comm, mul_left_comm]
-  · refine LaurentSeries.exists_eq_single_add_of_X_mul_mul_eq (hunit hdvd)
+  · refine LaurentSeries.exists_eq_single_add_of_X_mul_mul_eq
+      (PowerSeries.isUnit_C_add_X_pow_sub_one_of_isRoot_cyclotomic hmu hζ hdvd)
       (c := PowerSeries.X * coeff n (logOf (hA.nahmShiftRatio p (Pi.single j 1))))
       (by rw [map_mul, map_mul, mul_assoc, h]) ?_
     simp [coeff_expand_of_not_dvd m hm _ hdvd]
