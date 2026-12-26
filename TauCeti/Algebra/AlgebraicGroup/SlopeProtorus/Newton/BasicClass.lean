@@ -150,7 +150,7 @@ theorem IsBasic.mapDomain {E : Type*} {H H' : Type w} [Field E] [ValuativeRel E]
       (Bialgebra.TensorProduct.map (BialgHom.id (Breve E) (Breve E)) f) := by
     rw [BialgHom.coe_tensorProduct_map_id]
     exact Module.Flat.lTensor_preserves_injective_linearMap _ hf
-  have h := HopfAlgebra.IsCentralPoint.mapDomain_of_injective (k := Breve E)
+  have h := HopfAlgebra.IsCentralPoint.mapDomain_of_injective (R := Breve E)
     (K := Breve E ⊗[E] H) (isBasic_mk_iff.mp hx) hfL
   rwa [BialgHom.mapDomain_apply, ofConv_toConv, ← BialgHom.comp_toAlgHom, newtonHom_comp_map,
     ← isBasic_mk_iff, ← AlgHom.TwistedConjClasses.mapDomain_mk] at h

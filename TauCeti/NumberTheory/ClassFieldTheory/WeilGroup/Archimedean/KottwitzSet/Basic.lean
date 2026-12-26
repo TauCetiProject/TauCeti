@@ -83,7 +83,7 @@ point to it. -/
 theorem algebraicCocycle_apply_smul_scalarConjCocharacter (b : AlgebraicCocycle groupExtension H)
     (w : WeilGroupReal) :
     b.toCrossedCocycle w • b.newtonPoint.scalarConjCocharacter (toGalois w) = b.newtonPoint := by
-  rw [← groupExtension_rightHom, b.apply_smul_scalarConjCocharacter]
+  rw [← groupExtension_rightHom_apply, b.apply_smul_scalarConjCocharacter]
 
 /-- An algebraic 1-cocycle of `W_ℝ` is determined by its Newton point and its value at `j`. -/
 theorem algebraicCocycle_ext_j {b b' : AlgebraicCocycle groupExtension H}
@@ -102,8 +102,8 @@ comes from `j² = -1`. -/
 theorem algebraicCocycle_apply_j_mul_conj_smul_apply_j (b : AlgebraicCocycle groupExtension H) :
     b.toCrossedCocycle j * Complex.conjAe • b.toCrossedCocycle j =
       ofCocharacter b.newtonPoint (-1) := by
-  rw [← algebraicCocycle_apply_includeComplex, ← j_mul_j, b.apply_mul, groupExtension_rightHom,
-    toGalois_j]
+  rw [← algebraicCocycle_apply_includeComplex, ← j_mul_j, b.apply_mul,
+    groupExtension_rightHom_apply, toGalois_j]
 
 /-- The relation `J σ(ν) J⁻¹ = ν` for the value `J` at `j` of an algebraic 1-cocycle of `W_ℝ`. -/
 @[simp]

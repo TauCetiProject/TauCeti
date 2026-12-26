@@ -45,13 +45,14 @@ theorem groupExtension_inl : groupExtension.inl = includeComplex :=
   (rfl)
 
 @[simp]
-theorem groupExtension_rightHom (w : WeilGroupReal) : groupExtension.rightHom w = toGalois w :=
+theorem groupExtension_rightHom_apply (w : WeilGroupReal) :
+    groupExtension.rightHom w = toGalois w :=
   (rfl)
 
 /-- `W_ℝ` acts on `ℂˣ` by conjugation as `Gal(ℂ/ℝ)` does. -/
 theorem groupExtension_mul_inl_mul_inv (w : WeilGroupReal) (z : ℂˣ) :
     w * groupExtension.inl z * w⁻¹ = groupExtension.inl (groupExtension.rightHom w • z) := by
-  rw [groupExtension_inl, groupExtension_rightHom, mul_includeComplex_mul_inv]
+  rw [groupExtension_inl, groupExtension_rightHom_apply, mul_includeComplex_mul_inv]
 
 end WeilGroupReal
 
@@ -74,6 +75,11 @@ theorem groupExtension_inl : groupExtension.inl = .id ℂˣ :=
 @[simp]
 theorem groupExtension_rightHom : groupExtension.rightHom = 1 :=
   (rfl)
+
+/-- `W_ℂ` acts on `ℂˣ` by conjugation as `Gal(ℂ/ℂ)` does, that is, trivially. -/
+theorem groupExtension_mul_inl_mul_inv (w : WeilGroupComplex) (z : ℂˣ) :
+    w * groupExtension.inl z * w⁻¹ = groupExtension.inl (groupExtension.rightHom w • z) := by
+  rw [mul_inv_cancel_comm, groupExtension_rightHom, one_apply, one_smul]
 
 end WeilGroupComplex
 

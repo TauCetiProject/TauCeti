@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Cocharacter
 public import TauCeti.GroupTheory.CrossedCocycle.Basic
 public import Mathlib.GroupTheory.GroupExtension.Defs
+import TauCeti.Algebra.Bialgebra.Hom.Convolution
 import TauCeti.Algebra.Bialgebra.TensorProduct
 import TauCeti.GroupTheory.CrossedCocycle.Inflation
 

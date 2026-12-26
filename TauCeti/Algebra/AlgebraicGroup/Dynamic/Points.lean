@@ -176,14 +176,6 @@ theorem trivialCocharacter_apply (h : H) :
   rw [LaurentPolynomial.C_eq_algebraMap]
   exact BialgHom.convOne_apply h
 
-/-- The image of the trivial cocharacter under a homomorphism is trivial. -/
-@[simp]
-theorem _root_.BialgHom.trivialCocharacter_comp {H' : Type*} [Semiring H'] [Bialgebra R H']
-    (f : H' →ₐc[R] H) :
-    (trivialCocharacter R H).comp f = trivialCocharacter R H' := by
-  ext h : 1
-  simp
-
 /-- The power of a cocharacter with exponent `0` is trivial. -/
 @[simp]
 theorem _root_.BialgHom.powCocharacter_zero (l : H →ₐc[R] LaurentPolynomial R) :

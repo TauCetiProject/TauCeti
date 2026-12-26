@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.AlgebraicCocycle.Basic
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Basic
+import TauCeti.Algebra.AlgebraicGroup.Center.Functoriality
 import TauCeti.GroupTheory.CrossedCocycle.NonabelianH1
 
 /-!
@@ -38,6 +39,7 @@ image is the kernel of the Newton map, the set of classes with trivial Newton po
 ## Main results
 
 * `TauCeti.AlgebraicH1.IsBasic.newtonPoint_eq`: the Newton point of a basic class is well defined.
+* `TauCeti.AlgebraicH1.IsBasic.map`: dominant homomorphisms preserve basic classes.
 * `TauCeti.AlgebraicH1.ofNonabelianH1_injective` and
   `TauCeti.AlgebraicH1.mem_range_ofNonabelianH1_iff`: `H¹(Gal(L/k), G(L))` is the kernel of the
   Newton map.
@@ -221,6 +223,21 @@ variable (S H) in
 @[simp]
 theorem isBasic_one : (1 : AlgebraicH1 S H).IsBasic :=
   isBasic_of_newtonPoint_eq_quotientMk_trivialCocharacter newtonPoint_one
+
+/-- **Dominant homomorphisms preserve basic classes.** Let `φ` be the coordinate map of a
+homomorphism `G → G'`. If `φ` is injective and `L` is flat over `k`, for instance if `k` is a field,
+then `H¹_alg(W, G(L)) → H¹_alg(W, G'(L))` sends basic classes to basic classes. -/
+theorem IsBasic.map [Module.Flat k L] {H' : Type*} [CommSemiring H'] [HopfAlgebra k H']
+    {φ : H' →ₐc[k] H} (hφ : Function.Injective φ) {x : AlgebraicH1 S H} (hx : x.IsBasic) :
+    (x.map φ).IsBasic := by
+  obtain ⟨b, rfl⟩ := mk_surjective x
+  have hφL : Function.Injective (Bialgebra.TensorProduct.map (BialgHom.id L L) φ) := by
+    rw [BialgHom.coe_tensorProduct_map_id]
+    exact Module.Flat.lTensor_preserves_injective_linearMap _ hφ
+  have h := HopfAlgebra.IsCentralPoint.mapDomain_of_injective (R := L) (K := L ⊗[k] H)
+    (isBasic_mk_iff.mp hx) hφL
+  rwa [BialgHom.mapDomain_apply, ofConv_toConv, ← BialgHom.comp_toAlgHom,
+    ← AlgebraicCocycle.newtonPoint_map, ← isBasic_mk_iff, ← map_mk] at h
 
 end Basic
 

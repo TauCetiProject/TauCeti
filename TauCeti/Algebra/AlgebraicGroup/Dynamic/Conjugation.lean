@@ -12,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Representability
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
+import TauCeti.Algebra.Bialgebra.Hom.Convolution
 import TauCeti.Algebra.Coalgebra.Comodule.PointSeparation
 import TauCeti.LinearAlgebra.Submodule.EqOn
 
@@ -137,7 +138,7 @@ theorem conjCocharacter_one (l : H →ₐc[R] LaurentPolynomial R) : l.conjCocha
 @[simp]
 theorem conjCocharacter_trivialCocharacter (g : WithConv (H →ₐ[R] R)) :
     (trivialCocharacter R H).conjCocharacter g = trivialCocharacter R H := by
-  rw [conjCocharacter, trivialCocharacter_comp]
+  rw [conjCocharacter, convOne_comp]
 
 /-- Conjugating by `g` and then by `g'` is conjugating by `g' * g`. -/
 @[simp]
