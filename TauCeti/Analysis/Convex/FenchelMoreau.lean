@@ -52,6 +52,9 @@ separation all of its subgradients lie in `K`.
   `E` and continuous on `F`, the conjugate of a closed proper convex function is closed proper
   convex, and `TauCeti.ClosedProperConvex.fenchelConjugate_innerₗ`, the same on a complete real
   inner product space;
+* `TauCeti.mem_subdifferential_fenchelConjugate_innerₗ_iff` — for a lower semicontinuous convex
+  function that is never `⊥` on a complete real inner product space, `x ∈ ∂f⋆(y)` if and only if
+  `y ∈ ∂f(x)`;
 * `ConvexOn.legendreTransformToReal_legendreTransformToReal` — real biconjugation for a convex,
   lower semicontinuous function with everywhere finite conjugate on a complete real inner product
   space;
@@ -288,6 +291,21 @@ theorem ClosedProperConvex.fenchelConjugate_innerₗ {G : Type*} [NormedAddCommG
     [InnerProductSpace ℝ G] [CompleteSpace G] {f : G → EReal} (hf : ClosedProperConvex f) :
     ClosedProperConvex (TauCeti.fenchelConjugate (innerₗ G) f) :=
   hf.fenchelConjugate exists_innerₗ_eq continuous_innerₗ_apply
+
+/-- **Subgradient reciprocity on a complete real inner product space.** For a lower semicontinuous
+function `f` with convex real epigraph that is never `⊥`, the graph of the subdifferential of the
+conjugate is the transpose of the graph of the subdifferential of `f`. -/
+-- High priority: `simp` must use this before `mem_subdifferential_iff` unfolds the left-hand side.
+@[simp high]
+theorem mem_subdifferential_fenchelConjugate_innerₗ_iff {G : Type*} [NormedAddCommGroup G]
+    [InnerProductSpace ℝ G] [CompleteSpace G] {f : G → EReal}
+    (hf : Convex ℝ {p : G × ℝ | f p.1 ≤ p.2}) (hlsc : LowerSemicontinuous f)
+    (hbot : ∀ x, f x ≠ ⊥) {x y : G} :
+    x ∈ subdifferential (innerₗ G) (fenchelConjugate (innerₗ G) f) y ↔
+      y ∈ subdifferential (innerₗ G) f x := by
+  have h := mem_subdifferential_fenchelConjugate_iff (innerₗ G) (f := f) (x := x) (y := y)
+  rw [flip_innerₗ] at h
+  exact h (congrFun (fenchelConjugate_innerₗ_fenchelConjugate_innerₗ hf hlsc hbot) x)
 
 end TauCeti
 
