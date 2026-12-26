@@ -449,6 +449,7 @@ in the slice `P(φ)`. For `φ ∉ (0, 1]` there are none. -/
 theorem isSemistable_and_phase_eq_iff {φ : ℝ} :
     σ.heartWeakStabilityFunction.IsSemistable X ∧ σ.heartWeakStabilityFunction.phase X = φ ↔
       ¬ IsZero X.obj ∧ σ.slicing.P φ X.obj := by
+  -- `(ObjectProperty.ι _).obj X` is `X.obj` by definition (`ObjectProperty.ι_obj`).
   refine ⟨fun ⟨hX, h⟩ ↦ ⟨mt (ObjectProperty.ι _).isZero_of_isZero_obj hX.not_isZero, ?_⟩,
     fun ⟨hX', hX⟩ ↦ ⟨σ.isSemistable_heartWeakStabilityFunction_of_mem hX hX',
       σ.phase_heartWeakStabilityFunction_of_mem hX hX'⟩⟩
