@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Base.Basic
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 
 /-!
 # Sets of weights and the weights killed by every coroot
@@ -16,8 +17,11 @@ weights modulo `P.corootKer`. If membership in `S` depends only on the values of
 `S` is a union of cosets of `P.corootKer`. If the simple coroots of a base take natural number
 values below fixed bounds on `S`, then `S` has a finite image in the quotient by `P.corootKer`.
 
+The automorphisms of `P` preserve `P.corootKer`.
+
 ## Main results
 
+* `RootPairing.smul_mem_corootKer`: automorphisms preserve `P.corootKer`.
 * `RootPairing.add_corootKer_eq_of_forall_mem_iff`: `S + P.corootKer = S` when membership in `S`
   depends only on the values of the coroots.
 * `RootPairing.Base.finite_image_mkQ_corootKer`: the image of `S` modulo `P.corootKer` is finite
@@ -30,6 +34,10 @@ namespace RootPairing
 
 variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N]
   [Module R N] {P : RootPairing ι R M N}
+
+/-- An automorphism of a root pairing preserves the weights killed by every coroot. -/
+theorem smul_mem_corootKer (g : P.Aut) {x : M} (hx : x ∈ P.corootKer) : g • x ∈ P.corootKer :=
+  mem_corootKer.mpr fun i ↦ by rw [coroot'_smul, mem_corootKer.mp hx]
 
 /-- If membership in `S` depends only on the values of the coroots, then adding a weight killed by
 every coroot does not change it. -/

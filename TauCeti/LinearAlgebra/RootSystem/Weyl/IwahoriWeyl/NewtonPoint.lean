@@ -250,7 +250,23 @@ theorem extendedAffineWeylGroupToCoinvariants_conj (γ : Γ) (f : P.extendedAffi
     hodgeSharp_dualGaloisRepresentation, extendedAffineWeylGroupToCoinvariants_apply]
 
 variable {μ} {σ : P.extendedAffineWeylGroup →* P.extendedAffineWeylGroup}
-  (hσ : ∀ f, P.extendedAffineWeylGroupToCoinvariants μ (σ f) =
+
+/-- The Kottwitz homomorphism is invariant under every endomorphism `σ` which acts on the
+translation parts modulo the coroot lattice as an element `γ` of `Γ`, such as the action of
+Frobenius for an inner form
+(`RootPairing.IsInnerFrobenius.map_apply_zero_sub_mem_corootSpan`). -/
+theorem extendedAffineWeylGroupToCoinvariants_map_of_sub_mem {γ : Γ} {f : P.extendedAffineWeylGroup}
+    (hσ : (σ f).val 0 - (μ γ).coweightEquiv.symm (f.val 0) ∈ P.corootSpan ℤ) :
+    P.extendedAffineWeylGroupToCoinvariants μ (σ f) =
+      P.extendedAffineWeylGroupToCoinvariants μ f := by
+  have h : P.hodgeSharp μ ((σ f).val 0 - (μ γ).coweightEquiv.symm (f.val 0)) = 0 := by
+    rw [← LinearMap.mem_ker, ker_hodgeSharp]
+    exact Submodule.mem_sup_left hσ
+  rw [← extendedAffineWeylGroupToCoinvariants_conj μ γ f,
+    extendedAffineWeylGroupToCoinvariants_apply, extendedAffineWeylGroupToCoinvariants_apply,
+    conjExtendedAffineWeylGroup_apply_zero, sub_eq_zero.mp ((map_sub _ _ _).symm.trans h)]
+
+variable (hσ : ∀ f, P.extendedAffineWeylGroupToCoinvariants μ (σ f) =
     P.extendedAffineWeylGroupToCoinvariants μ f)
 
 /-- **The Kottwitz class of a `σ`-conjugacy class** of the Iwahori–Weyl group, for an endomorphism

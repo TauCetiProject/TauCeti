@@ -61,6 +61,9 @@ datum, that is, the action for the quasi-split inner form.
 
 * `RootPairing.ker_hodgeSharp`: `x^♯ = 0` exactly when `x` lies in `ℤΦ^∨` plus the span of the
   differences `σ y - y`.
+* `RootPairing.hodgeSharp_eq_hodgeSharp_iff_of_forall_mem_zpowers`: if `Γ` acts through the powers
+  of `φ`, then `x^♯ = y^♯` exactly when the classes of `x` and `y` in `π₁` differ by some
+  `φ z - z`.
 * `RootPairing.hodgeSharp_weylGroup_smul`, `RootPairing.Base.hodgeDiamond_weylGroup_smul`: both
   invariants depend only on the Weyl orbit.
 * `RootPairing.Base.hodgeDiamond_eq_finsum_orbit`,
@@ -149,6 +152,28 @@ theorem ker_hodgeSharp :
   ext x
   rw [← h, LinearMap.mem_ker, LinearMap.mem_ker, hodgeSharp_apply, LinearMap.comp_apply,
     Submodule.mkQ_apply]
+
+/-- **Equality of integral Hodge invariants for a cyclic action.** If `Γ` acts through the powers of
+`φ`, then `x^♯ = y^♯` exactly when the classes of `x` and `y` in `N ⧸ ℤΦ^∨` differ by `φ z - z` for
+some `z`. -/
+theorem hodgeSharp_eq_hodgeSharp_iff_of_forall_mem_zpowers {φ : Γ}
+    (hφ : ∀ γ, μ γ ∈ Subgroup.zpowers (μ φ)) {x y : N} :
+    P.hodgeSharp μ x = P.hodgeSharp μ y ↔ ∃ z : N ⧸ P.corootSpan ℤ,
+      P.fundamentalGroupRepresentation μ φ z - z =
+        Submodule.Quotient.mk x - Submodule.Quotient.mk y := by
+  let ρ := P.fundamentalGroupRepresentation (Subgroup.zpowers (μ φ)).subtype
+  have hρ (γ : Γ) : P.fundamentalGroupRepresentation μ γ = ρ ⟨μ γ, hφ γ⟩ :=
+    Submodule.linearMap_qext _ <| LinearMap.ext fun z ↦ by simp [ρ]
+  have hker : Coinvariants.ker (P.fundamentalGroupRepresentation μ) ≤
+      LinearMap.range (P.fundamentalGroupRepresentation μ φ - LinearMap.id) := by
+    rw [hρ, ← coinvariantsKer_eq_range_of_forall_mem_zpowers ρ _ (by
+      rintro ⟨_, n, rfl⟩
+      exact ⟨n, Subtype.ext (by simp)⟩)]
+    refine Submodule.span_le.mpr ?_
+    rintro _ ⟨⟨γ, z⟩, rfl⟩
+    exact Coinvariants.mem_ker_of_eq ⟨μ γ, hφ γ⟩ z _ (by simp only [hρ])
+  rw [hodgeSharp_apply, hodgeSharp_apply, Coinvariants.mk_eq_iff]
+  exact ⟨fun h ↦ hker h, fun ⟨z, hz⟩ ↦ Coinvariants.mem_ker_of_eq φ z _ hz⟩
 
 /-- **Restricting the action**: the integral Hodge invariant for `Γ` is the image of the one for a
 subgroup, or more generally for a group mapping to `Γ`, in the smaller coinvariants. -/
