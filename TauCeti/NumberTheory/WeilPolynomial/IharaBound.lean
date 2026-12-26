@@ -21,8 +21,8 @@ over the field with `q` elements is a point over the field with `q ^ 2` elements
 Under this hypothesis the relation becomes a quadratic inequality for `N_1`, and gives Ihara's bound
 `N_1 ≤ q + 1 + (√((8 q + 1) g ^ 2 + 4 (q ^ 2 - q) g) - g) / 2`.
 
-For large `g` it is better than the Weil bound `N_1 ≤ q + 1 + 2 g √q`: the latter can be an equality
-only if `2 g ≤ q - √q`.
+For large `g` it is better than the Weil bound `N_1 ≤ q + 1 + 2 g √q`: under the same hypothesis and
+for `0 < q`, the latter can be an equality only if `2 g ≤ q - √q`.
 
 The hypothesis `N_1 ≤ N_2` fails for some symmetric Weil polynomials, such as `(X ^ 2 - 2) ^ 2` at
 `q = 2`. It holds for the polynomials satisfying `TauCeti.IsJacobianCompatible`. All results are
@@ -33,9 +33,9 @@ stated for `N_r` and `N_{2r}`, that is over the field with `q ^ r` elements.
 * `TauCeti.IsWeilPolynomial.weilPowerSum_sq_le`: the Cauchy–Schwarz inequality
   `s_r ^ 2 ≤ g (s_{2r} + 2 g q ^ r)` for the power sums `s_r` of the roots of `P`.
 * `TauCeti.IsWeilPolynomial.virtualCurveCount_le_of_virtualCurveCount_le`: **Ihara's
-  bound**.
-* `TauCeti.IsWeilPolynomial.two_mul_genus_le_of_virtualCurveCount_eq`: if `N_r` attains the Weil
-  bound, then `2 g ≤ q ^ r - √q ^ r`.
+  bound** for `N_r`, if `N_r ≤ N_{2r}`.
+* `TauCeti.IsWeilPolynomial.two_mul_genus_le_of_virtualCurveCount_eq`: if `0 < q`,
+  `N_r ≤ N_{2r}` and `N_r` attains the Weil bound, then `2 g ≤ q ^ r - √q ^ r`.
 
 ## References
 
