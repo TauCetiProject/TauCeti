@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.CochainComplexOpposite
 public import Mathlib.Algebra.Homology.DerivedCategory.KProjective
 public import TauCeti.Algebra.Homology.LinearYoneda
 
@@ -21,6 +22,9 @@ morphisms using specified projective models.
 
 A complex of projective objects indexed by `ℕ` that is zero in large degrees, extended by zero to a
 complex indexed by `ℤ`, is K-projective (`CochainComplex.isKProjective_extend_embeddingUpNat`).
+
+Bounded below chain complexes of projective objects, graded by `ℤ`, are K-projective after regrading
+to cochain complexes (`ChainComplex.isKProjective_restriction_of_projective`).
 
 A quasi-isomorphism between `ℕ`-graded chain complexes of projective objects is a chain homotopy
 equivalence (Mathlib's `ChainComplex.quasiIso_iff_of_projective`), with forward map the given
@@ -66,6 +70,24 @@ theorem CochainComplex.isKProjective_extend_embeddingUpNat {C : Type*} [Category
 namespace ChainComplex
 
 open HomologicalComplex
+
+/-- A bounded below chain complex of projective objects, regraded to a cochain complex by
+`Kⁱ = K_(-i)`, is K-projective. -/
+theorem isKProjective_restriction_of_projective {C : Type*} [Category* C] [Abelian C]
+    (K : ChainComplex C ℤ) (a : ℤ) (hK : ∀ i < a, Limits.IsZero (K.X i))
+    [∀ i, Projective (K.X i)] :
+    CochainComplex.IsKProjective (K.restriction ComplexShape.embeddingUpIntDownInt) := by
+  -- `embeddingUpIntDownInt.f i` is `-i` by definition.
+  have hX (i : ℤ) : (K.restriction ComplexShape.embeddingUpIntDownInt).X i = K.X (-i) := rfl
+  have : CochainComplex.IsStrictlyLE (K.restriction ComplexShape.embeddingUpIntDownInt) (-a) := by
+    rw [CochainComplex.isStrictlyLE_iff]
+    intro i hi
+    rw [hX]
+    exact hK (-i) (by lia)
+  have (i : ℤ) : Projective ((K.restriction ComplexShape.embeddingUpIntDownInt).X i) := by
+    rw [hX]
+    infer_instance
+  exact CochainComplex.isKProjective_of_projective _ (-a)
 
 variable {C : Type*} [Category* C] [Abelian C] {K L : ChainComplex C ℕ}
   [∀ n, Projective (K.X n)] [∀ n, Projective (L.X n)]

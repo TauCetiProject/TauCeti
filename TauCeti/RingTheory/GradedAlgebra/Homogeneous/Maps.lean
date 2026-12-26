@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.TensorProduct.IsBaseChange
 /-!
 # Graded coefficient inclusion and images of the irrelevant ideal
 
+A graded ring homomorphism `f : 𝒜 →+*ᵍ ℬ` maps the irrelevant ideal `𝒜₊` into `ℬ₊`.
 For a graded ring homomorphism `f : 𝒜 →+*ᵍ ℬ` whose image contains every homogeneous element
 of positive degree, in particular for a surjective one, the irrelevant ideal `ℬ₊` is contained
 in the image `𝒜₊.map f` of the irrelevant ideal `𝒜₊`. This containment is the hypothesis under
@@ -41,6 +42,7 @@ piece `ℬᵢ` as the base change `S ⊗[R] 𝒜ᵢ`.
 ## Main results
 
 * `HomogeneousIdeal.mem_comap`: membership in the preimage of a homogeneous ideal.
+* `HomogeneousIdeal.toIdeal_irrelevant_le_comap`: `𝒜₊` lies in the preimage of `ℬ₊`.
 * `HomogeneousIdeal.irrelevant_le_map_of_grade_subset_range`: `ℬ₊ ≤ 𝒜₊.map f` when the image of
   `f` contains every homogeneous element of positive degree.
 * `HomogeneousIdeal.irrelevant_le_map_of_surjective`: `ℬ₊ ≤ 𝒜₊.map f` for a surjective `f`.
@@ -74,6 +76,12 @@ section GradedRingHom
 variable {ι A B σ τ : Type*} [Semiring A] [Semiring B] [SetLike σ A] [SetLike τ B]
   [AddSubmonoidClass σ A] [AddSubmonoidClass τ B] [DecidableEq ι] [AddCommMonoid ι]
   [PartialOrder ι] [CanonicallyOrderedAdd ι] {𝒜 : ι → σ} {ℬ : ι → τ} [GradedRing 𝒜] [GradedRing ℬ]
+
+/-- A ring homomorphism that preserves degrees maps the irrelevant ideal `𝒜₊` into `ℬ₊`. -/
+theorem toIdeal_irrelevant_le_comap {F : Type*} [FunLike F A B] [RingHomClass F A B] (f : F)
+    (hf : ∀ {i a}, a ∈ 𝒜 i → f a ∈ ℬ i) :
+    (irrelevant 𝒜).toIdeal ≤ (irrelevant ℬ).toIdeal.comap f :=
+  (toIdeal_irrelevant_le _).2 fun _ hi _ ha ↦ mem_irrelevant_of_mem ℬ hi (hf ha)
 
 /-- If the image of a graded ring homomorphism `f : 𝒜 →+*ᵍ ℬ` contains every homogeneous element
 of positive degree, then the irrelevant ideal `ℬ₊` is contained in the image `𝒜₊.map f` of the

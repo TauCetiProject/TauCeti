@@ -81,14 +81,19 @@ theorem add_inv_eq_add_inv_iff {K : Type*} [Field K] {x y : K} (hx : x ≠ 0) (h
     · rfl
     · rw [inv_inv, add_comm]
 
+/-- For `q ≠ 0`, a root of `x ^ 2 - a * x + q` is a nonzero element `x` with `a = x + q / x`. -/
+theorem sq_sub_mul_add_eq_zero_iff {K : Type*} [DivisionRing K] {a q x : K} (hq : q ≠ 0) :
+    x ^ 2 - a * x + q = 0 ↔ x ≠ 0 ∧ a = x + q / x := by
+  by_cases hx : x = 0
+  · simp [hx, hq]
+  rw [and_iff_right hx, ← mul_left_inj' (a := a) hx, add_mul, div_mul_cancel₀ q hx, sq,
+    sub_add_eq_add_sub, sub_eq_zero, eq_comm]
+
 /-- A root of the reciprocal quadratic with coefficient `a` is a nonzero element
 whose sum with its inverse is `a`. -/
 theorem sq_sub_mul_add_one_eq_zero_iff {K : Type*} [DivisionRing K] {a x : K} :
     x ^ 2 - a * x + 1 = 0 ↔ x ≠ 0 ∧ a = x + x⁻¹ := by
-  by_cases hx : x = 0
-  · simp [hx]
-  rw [and_iff_right hx, ← mul_left_inj' (a := a) hx, add_mul, inv_mul_cancel₀ hx, sq,
-    sub_add_eq_add_sub, sub_eq_zero, eq_comm]
+  rw [sq_sub_mul_add_eq_zero_iff one_ne_zero, one_div]
 
 /-- The discriminant of a reciprocal quadratic is the squared difference of a root
 and its inverse. -/

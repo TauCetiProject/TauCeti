@@ -60,12 +60,10 @@ theorem IsStronglyPredictable.measurable_restrict_stieltjesMeasureOfMono_Ioc
       = (stieltjesMeasureOfMono fun s ↦ W (min s p.1) p.2).restrict (Ioi a) := by
     rw [(hW_mono p.2).stieltjesMeasureOfMono_comp_min (hW_rc p.2),
       Measure.restrict_restrict measurableSet_Ioi, Ioi_inter_Iic]
-  have h_min (c : ι) : Monotone fun s ↦ min s c := fun _ _ h ↦ min_le_min_right c h
   have h_meas : Measurable fun p : ι × Ω ↦ stieltjesMeasureOfMono fun s ↦ W (min s p.1) p.2 := by
     refine measurable_stieltjesMeasureOfMono (X := fun s (p : ι × Ω) ↦ W (min s p.1) p.2)
-      (fun s ↦ ?_) (fun p ↦ (hW_mono p.2).comp (h_min p.1))
-      fun p ↦ (hW_rc p.2).comp_monotone (h_min p.1)
-        (continuous_id.min continuous_const).isRightContinuous
+      (fun s ↦ ?_) (fun p ↦ (hW_mono p.2).comp (monotone_id.min monotone_const))
+      fun p ↦ (hW_rc p.2).comp_min_const p.1
     exact hW.stronglyMeasurable_uncurry.measurable.comp
       (𝓕.measurable_min_prodMk_predictable.comp measurable_prodMk_right)
   simp_rw [h_eq]

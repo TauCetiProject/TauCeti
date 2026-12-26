@@ -55,6 +55,9 @@ sum of the terms `eᵢ N_{πᵢ}(resᵢ x)`.
   separable, so that all the multiplicities `eᵢ` are one.
 * `TauCeti.MilnorK.degreeMap_algebraMap_simpleTransfer`: the base change formula
   `res_{F'/F} ∘ N_{a/F} = Σᵢ eᵢ · N_{aᵢ/F'} ∘ resᵢ` for the simple transfer.
+* `TauCeti.MilnorK.degreeMap_algebraMap_simpleTransfer_of_minpoly_eq_map`:
+  `res_{F'/F} ∘ N_{a/F} = N_{a'/F'} ∘ res` when `a'` has the same minimal polynomial over `F'` as
+  `a` over `F`.
 
 ## References
 
@@ -184,5 +187,65 @@ theorem degreeMap_algebraMap_simpleTransfer {E : Type*} [Field E] [Algebra F E] 
                 F⟮a⟯ →+* AdjoinRoot (minpoly F a)) n x)) := by
   rw [simpleTransfer_apply]
   exact degreeMap_algebraMap_ratFuncPlaceTransfer (minpolyPlace h) _
+
+/-- **Base change of the transfer at a place that stays irreducible**, for any homomorphism `ρ`
+`F[t]/(π) → F'[t]/(π')` extending `F → F'` and fixing the class of `t`, where `π'` is the image
+of `π`. -/
+private theorem degreeMap_algebraMap_ratFuncPlaceTransfer_of_eq_map {n : ℕ}
+    (π : {π : F[X] // π.Monic ∧ Irreducible π}) (π' : {π : F'[X] // π.Monic ∧ Irreducible π})
+    (hπ : (π' : F'[X]) = (π : F[X]).map (algebraMap F F'))
+    (ρ : (F[X] ⧸ Ideal.span {(π : F[X])}) →+* (F'[X] ⧸ Ideal.span {(π' : F'[X])}))
+    (hρ : ∀ c : F, ρ (Ideal.Quotient.mk _ (C c)) = Ideal.Quotient.mk _ (C (algebraMap F F' c)))
+    (hρX : ρ (Ideal.Quotient.mk _ X) = Ideal.Quotient.mk _ X)
+    (x : degree (F[X] ⧸ Ideal.span {(π : F[X])}) n) :
+    degreeMap (algebraMap F F') n (ratFuncPlaceTransfer F n π x) =
+      ratFuncPlaceTransfer F' n π' (degreeMap ρ n x) := by
+  obtain ⟨π', hπ'⟩ := π'
+  obtain rfl : π' = (π : F[X]).map (algebraMap F F') := hπ
+  rw [degreeMap_algebraMap_ratFuncPlaceTransfer_of_irreducible π hπ'.2]
+  congr 2
+  refine congrArg (degreeMap · n)
+    (Ideal.Quotient.ringHom_ext (Polynomial.ringHom_ext (fun c ↦ ?_) ?_))
+  · simpa using (hρ c).symm
+  · simpa using hρX.symm
+
+/-- **Base change of the simple transfer when the minimal polynomial stays irreducible.** Let
+`F' / F` be a field extension, `a` integral over `F`, and `a'` an element of an extension of `F'`
+whose minimal polynomial over `F'` is that of `a` over `F`. Let `ψ : F⟮a⟯ → F'⟮a'⟯` be the ring
+homomorphism extending `F → F'` with `ψ a = a'`. Then `res_{F'/F} ∘ N_{a/F} = N_{a'/F'} ∘ ψ_*` on
+`K_nᴹ(F⟮a⟯)`. -/
+theorem degreeMap_algebraMap_simpleTransfer_of_minpoly_eq_map {E E' : Type*} [Field E] [Algebra F E]
+    [Field E'] [Algebra F' E'] {a : E} {a' : E'} (h : IsIntegral F a) (h' : IsIntegral F' a')
+    (hmin : minpoly F' a' = (minpoly F a).map (algebraMap F F')) (ψ : F⟮a⟯ →+* F'⟮a'⟯)
+    (hψ : ψ.comp (algebraMap F F⟮a⟯) = (algebraMap F' F'⟮a'⟯).comp (algebraMap F F'))
+    (hψa : ψ (IntermediateField.AdjoinSimple.gen F a) = IntermediateField.AdjoinSimple.gen F' a')
+    {n : ℕ} (x : degree F⟮a⟯ n) :
+    degreeMap (algebraMap F F') n (simpleTransfer h n x) =
+      simpleTransfer h' n (degreeMap ψ n x) := by
+  -- `ψ` read through `F⟮a⟯ ≅ F[t]/(π)` and `F'⟮a'⟯ ≅ F'[t]/(π')`.
+  let ρ : AdjoinRoot (minpoly F a) →+* AdjoinRoot (minpoly F' a') :=
+    ((IntermediateField.adjoinRootEquivAdjoin F' h').symm : F'⟮a'⟯ →+* _).comp
+      (ψ.comp (IntermediateField.adjoinRootEquivAdjoin F h : AdjoinRoot (minpoly F a) →+* F⟮a⟯))
+  have hρ : degreeMap ((IntermediateField.adjoinRootEquivAdjoin F' h').symm :
+        F'⟮a'⟯ →+* AdjoinRoot (minpoly F' a')) n (degreeMap ψ n x) =
+      degreeMap ρ n (degreeMap ((IntermediateField.adjoinRootEquivAdjoin F h).symm :
+        F⟮a⟯ →+* AdjoinRoot (minpoly F a)) n x) := by
+    rw [degreeMap_degreeMap, degreeMap_degreeMap]
+    congr 2
+    ext y
+    simp [ρ]
+  rw [simpleTransfer_apply, simpleTransfer_apply, hρ]
+  -- `AdjoinRoot π` is by definition `F[t]/(π)`, as in `simpleTransfer` itself.
+  refine degreeMap_algebraMap_ratFuncPlaceTransfer_of_eq_map (minpolyPlace h) (minpolyPlace h')
+    (by simpa using hmin) ρ (fun c ↦ ?_) ?_ _
+  · change ρ (AdjoinRoot.of _ c) = AdjoinRoot.of _ (algebraMap F F' c)
+    have := RingHom.congr_fun hψ c
+    simp only [RingHom.comp_apply] at this
+    simp only [ρ, RingHom.comp_apply, RingHom.coe_coe, ← AdjoinRoot.algebraMap_eq,
+      AlgEquiv.commutes, this]
+  · change ρ (AdjoinRoot.root _) = AdjoinRoot.root _
+    simp only [ρ, RingHom.comp_apply, RingHom.coe_coe]
+    rw [IntermediateField.adjoinRootEquivAdjoin_apply_root, hψa,
+      IntermediateField.adjoinRootEquivAdjoin_symm_apply_gen]
 
 end TauCeti.MilnorK

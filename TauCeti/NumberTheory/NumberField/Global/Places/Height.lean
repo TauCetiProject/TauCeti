@@ -33,6 +33,11 @@ statement holds for `x = 0` as well, where all the terms vanish.
 The multiplicative height of a tuple `x` is likewise the product over all places of its largest
 normalized absolute value, `mulHeight x = ∏ᶠ v, max_i ‖x_i‖_v`.
 
+In the degree normalization `|x|_v = ‖x‖_v ^ (1 / [K : ℚ])`, the logarithms `log |x|_v` are the
+`ℓ_v(x)` divided by `[K : ℚ]`, so they also sum to zero. If they are at most `0` at every finite
+place outside a finite set `S`, as for an algebraic integer, then their sum over `S` is at least
+minus their sum over the infinite places.
+
 ## Main results
 
 * `TauCeti.GlobalNumberFields.mulHeight_eq_finprod_iSup_normalizedAbsValue`:
@@ -55,6 +60,12 @@ normalized absolute value, `mulHeight x = ∏ᶠ v, max_i ‖x_i‖_v`.
 * `TauCeti.GlobalNumberFields.finsum_comp_log_normalizedAbsValue_eq_sum`: for `f` with `f 0 = 0`
   and `x` a unit outside a finite set `S` of finite places, `∑ᶠ v, f (log ‖x‖_v)` is a finite sum
   over `S` and the infinite places.
+* `TauCeti.GlobalNumberFields.finsum_log_normAbs`: the product formula for the degree-normalized
+  absolute values, `∑ᶠ v, log |x|_v = 0`, where `log |x|_v = log ‖x‖_v / [K : ℚ]`
+  (`TauCeti.GlobalNumberFields.log_normAbs`).
+* `TauCeti.GlobalNumberFields.neg_sum_log_normAbs_inr_le_sum_log_normAbs_inl`: if `|x|_v ≤ 1`
+  at every finite place outside a finite set `S`, then
+  `-∑_{w | ∞} log |x|_w ≤ ∑_{v ∈ S} log |x|_v`.
 * `TauCeti.GlobalNumberFields.sum_log_adicAbv_add_sum_mult_mul_log_eq_zero` and
   `TauCeti.GlobalNumberFields.two_mul_logHeight₁_eq_sum_abs_log_adicAbv_add_sum_mult_mul_abs_log`:
   the same identities as finite sums over the infinite places and a finite set `S` of finite
@@ -229,6 +240,33 @@ theorem two_mul_logHeight₁_eq_sum_abs_log_adicAbv_add_sum_mult_mul_abs_log
   simp [abs_mul]
 
 end Finset
+
+/-! ### Degree-normalized logarithms -/
+
+/-- **The product formula** in degree-normalized logarithmic form: the logarithms `log |x|_v` of
+the degree-normalized absolute values of an element of a number field sum to zero over all
+places. -/
+@[simp]
+theorem finsum_log_normAbs (x : K) : ∑ᶠ v : Place K, log (normAbs v x) = 0 := by
+  simp_rw [log_normAbs, div_eq_mul_inv]
+  rw [← finsum_mul, finsum_log_normalizedAbsValue, zero_mul]
+
+/-- If `|x|_v ≤ 1` at every finite place `v` outside a finite set `S`, for instance if `x` is an
+algebraic integer (`TauCeti.GlobalNumberFields.normAbs_inl_le_one_of_isIntegral`), then the
+logarithms `log |x|_v` at the places of `S` sum to at least minus their sum over the infinite
+places. Indeed these logarithms sum to zero over all places, and are at most zero at the remaining
+ones. For `S = ∅` this says that the sum over the infinite places is nonnegative. -/
+theorem neg_sum_log_normAbs_inr_le_sum_log_normAbs_inl {x : K}
+    {S : Finset (HeightOneSpectrum (𝓞 K))} (hx : ∀ v ∉ S, normAbs (.inl v) x ≤ 1) :
+    -∑ w : InfinitePlace K, log (normAbs (.inr w) x) ≤ ∑ v ∈ S, log (normAbs (.inl v) x) := by
+  rcases eq_or_ne x 0 with rfl | h0
+  · simp only [map_zero, log_zero, Finset.sum_const_zero, neg_zero, le_refl]
+  have h := (S.disjSum Finset.univ).finprod_le_prod_of_le_one₀ (hasFiniteMulSupport_normAbs h0)
+    (fun v ↦ normAbs_nonneg v x) (by simpa using hx)
+  rw [finprod_normAbs_eq_one h0] at h
+  have hlog := log_nonneg h
+  rwa [log_prod fun v _ ↦ (normAbs_pos v h0).ne', Finset.sum_disjSum, ← neg_le_iff_add_nonneg]
+    at hlog
 
 end TauCeti.GlobalNumberFields
 

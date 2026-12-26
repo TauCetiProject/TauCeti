@@ -39,6 +39,8 @@ two arcs joining them.
 ## Main results
 
 * `SimpleGraph.connected_cycleGraph`: `C_n` is connected for `n ≥ 1`.
+* `SimpleGraph.Preconnected.nonempty_iso_cycleGraph_of_natCard_le_two`: a preconnected graph on at
+  most two vertices is a cycle graph.
 * `SimpleGraph.isRegularOfDegree_cycleGraph`, `SimpleGraph.maxDegree_cycleGraph`: for `n ≥ 3`,
   `C_n` is `2`-regular and has maximum degree `2`.
 * `SimpleGraph.cycleGraph_dist`: the distance in `C_n` is `min (|u - v|) (n - |u - v|)`.
@@ -221,6 +223,28 @@ variable {n : ℕ}
 theorem connected_cycleGraph [NeZero n] : (cycleGraph n).Connected := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne n)
   exact connected_cycleGraph_add_one
+
+/-- **Small connected graphs are cycle graphs.** A preconnected graph on at most two vertices is
+isomorphic to the cycle graph on as many vertices. -/
+theorem Preconnected.nonempty_iso_cycleGraph_of_natCard_le_two {V : Type*} [Finite V]
+    {G : SimpleGraph V} (hG : G.Preconnected) (hV : Nat.card V ≤ 2) :
+    Nonempty (G ≃g cycleGraph (Nat.card V)) := by
+  classical
+  have := Fintype.ofFinite V
+  have htop : G = ⊤ := by
+    ext x y
+    refine ⟨fun h ↦ h.ne, fun hxy ↦ ?_⟩
+    have : Nontrivial V := ⟨x, y, hxy⟩
+    obtain ⟨z, hz⟩ := hG.exists_adj_of_nontrivial x
+    -- A third vertex would be one too many.
+    obtain rfl | hyz := eq_or_ne y z
+    · exact hz
+    have hcard := Finset.card_le_univ {x, y, z}
+    rw [Finset.card_eq_three.mpr ⟨x, y, z, hxy, hz.ne, hyz, rfl⟩, ← Nat.card_eq_fintype_card]
+      at hcard
+    omega
+  rw [htop, cycleGraph_eq_top_iff.mpr (by omega)]
+  exact ⟨.completeGraph (Finite.equivFin V)⟩
 
 /-- The cycle on at least three vertices is `2`-regular. -/
 theorem isRegularOfDegree_cycleGraph (hn : 3 ≤ n) : (cycleGraph n).IsRegularOfDegree 2 := by

@@ -15,7 +15,9 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Local
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Analysis.Sobolev.Local.SobolevEmbedding
 import TauCeti.Analysis.Sobolev.W1p.PreciseRepresentative
+import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.TotalSpace
 import TauCeti.MeasureTheory.Measure.OpenPos
+import TauCeti.Topology.CompactOpen
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!
@@ -74,9 +76,11 @@ overlap and the Haar measure charging every nonempty open set. Therefore they gl
 section with chart expression `gᵢ` on `A.image i` for every chart `i`
 (`TauCeti.FiniteBundleAtlas.exists_continuous_coord_eqOn_of_ae_eq`). Uniqueness holds because two
 continuous sections whose chart expressions agree almost everywhere agree everywhere
-(`TauCeti.FiniteBundleAtlas.eq_of_continuous_of_coord_ae_eq`). The sup bound is the closed graph
-theorem for the map to continuous functions on a compact neighbourhood of the compact set. The
-uniform Hölder bounds at order one come from the uniform interior bounds for the scalar
+(`TauCeti.FiniteBundleAtlas.eq_of_continuous_of_coord_ae_eq`). Point evaluation is
+continuous by the closed graph theorem for the map to continuous functions on a compact
+neighbourhood of the point. Hence so is, by the closed graph theorem, the restriction of a chart
+expression to a compact set (`TauCeti.SobolevSection.coordRestrictL`), which gives the sup bound.
+The uniform Hölder bounds at order one come from the uniform interior bounds for the scalar
 components, `TauCeti.W1p.exists_forall_holderOnWith_preciseRepresentative_of_isCompact`, since
 every component of `w` has norm at most `‖w‖` (`TauCeti.SectionChartData.norm_component_le`).
 
@@ -105,11 +109,15 @@ over surfaces.
 * `TauCeti.SobolevSection.coordHolderL`: Hölder bounds in a chart give a bounded operator into
   `C^{0,α}(K; F)`, and `TauCeti.SobolevSection.isCompactOperator_inclusionL_comp_coordHolderL`:
   it is compact into `C^{0,β}(K; F)` for `β < α`.
+* `TauCeti.SobolevSection.coordRestrictL`: restriction of the chart expression to a compact set is a
+  continuous linear map to continuous functions.
 * `TauCeti.SobolevSection.exists_norm_coord_toSection_le`: the sup bound of the chart expressions
   on compact subsets of the chart images, `TauCeti.SobolevSection.evalL`: evaluation of the
   continuous representative at a point is a continuous linear map to the fibre, and
   `TauCeti.SobolevSection.toSectionL`: the continuous representative as a continuous linear map to
   sections with the topology of pointwise convergence.
+* `TauCeti.SobolevSection.isOpen_setOfPred_forall_mk_toSection_mem`: the elements whose continuous
+  representative has values in an open subset of the total space form an open set.
 * `TauCeti.SobolevSection.HasContinuousRepresentatives.of_finrank_lt`: continuous representatives
   in `W^{1,p}(V)` for `p` above the dimension.
 * `TauCeti.SobolevSection.repr_coord_toSection`: at order one, in chart `i`, the components of the
@@ -371,23 +379,32 @@ private theorem chartValueL_ae_eq_chartRep (w : SobolevSection A μ p 1) (i : Fi
   exact Finset.sum_congr rfl fun j _ ↦ by rw [Wkp.value_one, hj j]
 
 /-- The chart expression in chart `i` of the continuous representative, restricted to a subset
-`L` of the chart image, as a linear map into the continuous functions on `L`. -/
+`L` of the part of the chart target over which the bundle is trivialized, as a linear map into the
+continuous functions on `L`. -/
 private def coordRestrictₗ (h : HasContinuousRepresentatives A μ p k) (i : Fin A.n) {L : Set E}
-    (hLi : L ⊆ A.image i) : SobolevSection A μ p k →ₗ[ℝ] C(L, F) where
+    (hL : L ⊆ (A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.triv i).baseSet) :
+    SobolevSection A μ p k →ₗ[ℝ] C(L, F) where
   toFun w := ⟨fun y ↦ A.coord i (toSection w) y,
-    ((A.continuousOn_coord (continuous_toSection h w) i).mono hLi).domRestrict⟩
+    ((A.continuousOn_coord_target_inter_preimage_baseSet (continuous_toSection h w) i).mono
+      hL).domRestrict⟩
   map_add' w v := by
     ext y
-    simp only [toSection_add h, add_apply, ContinuousMap.coe_mk]
-    exact A.coord_add i _ _ (hLi y.property)
+    have hy : A.coord i (toSection (w + v)) y =
+        A.coord i (toSection w) y + A.coord i (toSection v) y := by
+      simp only [toSection_add h, A.coord_eq_continuousLinearMapAt (hL y.property).2, Pi.add_apply,
+        map_add]
+    exact hy
   map_smul' c w := by
     ext y
-    simp only [toSection_smul h, smul_apply, ContinuousMap.coe_mk]
-    exact A.coord_smul i _ _ (hLi y.property)
+    have hy : A.coord i (toSection (c • w)) y = c • A.coord i (toSection w) y := by
+      simp only [toSection_smul h, A.coord_eq_continuousLinearMapAt (hL y.property).2,
+        Pi.smul_apply, map_smul]
+    exact hy
 
 private theorem coordRestrictₗ_apply (h : HasContinuousRepresentatives A μ p k) (i : Fin A.n)
-    {L : Set E} (hLi : L ⊆ A.image i) (w : SobolevSection A μ p k) (y : L) :
-    coordRestrictₗ h i hLi w y = A.coord i (toSection w) y :=
+    {L : Set E} (hL : L ⊆ (A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.triv i).baseSet)
+    (w : SobolevSection A μ p k) (y : L) :
+    coordRestrictₗ h i hL w y = A.coord i (toSection w) y :=
   rfl
 
 variable [IsManifold 𝓘(ℝ, E) 1 M]
@@ -398,10 +415,12 @@ expression of the continuous representative depends continuously on the element 
 `Lᵖ`, hence almost everywhere along a subsequence. -/
 private theorem continuous_coordRestrictₗ (h : HasContinuousRepresentatives A μ p k) (i : Fin A.n)
     {U : Opens E} (hUi : closure (U : Set E) ⊆ A.image i) (hUc : IsCompact (closure (U : Set E))) :
-    Continuous (coordRestrictₗ h i hUi) := by
+    Continuous (coordRestrictₗ h i
+      (hUi.trans (A.image_subset_target_inter_preimage_baseSet i))) := by
   set L := closure (U : Set E)
   have : CompactSpace L := isCompact_iff_compactSpace.1 hUc
-  refine (coordRestrictₗ h i hUi).continuous_of_seq_closed_graph fun w w₀ g hw hg ↦ ?_
+  have hL := hUi.trans (A.image_subset_target_inter_preimage_baseSet i)
+  refine (coordRestrictₗ h i hL).continuous_of_seq_closed_graph fun w w₀ g hw hg ↦ ?_
   -- Along a subsequence the chart data converge almost everywhere.
   have hval : Tendsto (fun n ↦ A.sectionChartData.chartValueL μ p k i (w n)) atTop
       (𝓝 (A.sectionChartData.chartValueL μ p k i w₀)) :=
@@ -417,29 +436,10 @@ private theorem continuous_coordRestrictₗ (h : HasContinuousRepresentatives A 
   -- The limit `g` agrees with the chart expression of the representative of the limit almost
   -- everywhere on `U`, hence on its closure.
   refine DFunLike.coe_injective (U.isOpen.ext_closure_of_ae_eq (μ := μ) g.continuous
-    (coordRestrictₗ h i hUi w₀).continuous ?_)
+    (coordRestrictₗ h i hL w₀).continuous ?_)
   filter_upwards [(ae_restrict_iff' (A.image i).isOpen.measurableSet).1 hae] with y hy hyU
   exact tendsto_nhds_unique (((continuous_eval_const (⟨y, subset_closure hyU⟩ : L)).tendsto g).comp
     (hg.comp hns_mono.tendsto_atTop)) (hy (hUi (subset_closure hyU)))
-
-/-- **Morrey's embedding for Sobolev sections: the sup bound.** When every element of
-`W^{k,p}(V)` has a continuous representative, the chart expression of the continuous
-representative is bounded on every compact subset `K` of the chart image by a constant multiple
-of the Sobolev norm, the constant depending on `K` but not on the element. -/
-theorem exists_norm_coord_toSection_le (h : HasContinuousRepresentatives A μ p k) (i : Fin A.n)
-    {K : Set E} (hK : IsCompact K) (hKi : K ⊆ A.image i) :
-    ∃ C : ℝ≥0, ∀ w : SobolevSection A μ p k, ∀ y ∈ K,
-      ‖A.coord i (toSection w) y‖ ≤ C * ‖w‖ := by
-  obtain ⟨U, hKU, hUi, hUc⟩ := Opens.exists_between_and_isCompact_closure hK hKi
-  have : CompactSpace (closure (U : Set E)) := isCompact_iff_compactSpace.1 hUc
-  let Ψ : SobolevSection A μ p k →L[ℝ] C(closure (U : Set E), F) :=
-    ⟨coordRestrictₗ h i hUi, continuous_coordRestrictₗ h i hUi hUc⟩
-  refine ⟨‖Ψ‖₊, fun w y hy ↦ ?_⟩
-  have hyL : y ∈ closure (U : Set E) := subset_closure (hKU hy)
-  calc ‖A.coord i (toSection w) y‖ = ‖Ψ w ⟨y, hyL⟩‖ := by
-        rw [ContinuousLinearMap.coe_mk', coordRestrictₗ_apply]
-    _ ≤ ‖Ψ w‖ := (Ψ w).norm_coe_le_norm _
-    _ ≤ ‖Ψ‖ * ‖w‖ := Ψ.le_opNorm w
 
 /-- **Morrey's embedding for Sobolev sections: point evaluation.** When every element of
 `W^{k,p}(V)` has a continuous representative, evaluating the continuous representative at a point
@@ -466,6 +466,51 @@ theorem evalL_apply (h : HasContinuousRepresentatives A μ p k) (x : M)
     (w : SobolevSection A μ p k) : evalL h x w = toSection w x :=
   (rfl)
 
+/-- **Chart expressions on compact sets.** When every element of `W^{k,p}(V)` has a continuous
+representative, restricting its chart expression in chart `i` to a compact subset `L` of the part of
+the chart target over which the bundle is trivialized is a continuous linear map from `W^{k,p}(V)`
+to `C(L, F)`. The set `L` can be a compact subset of the chart image, or its closure
+(`TauCeti.FiniteBundleAtlas.closure_image_subset_target_inter_preimage_baseSet`). -/
+def coordRestrictL (h : HasContinuousRepresentatives A μ p k) (i : Fin A.n) {L : Set E}
+    [CompactSpace L] (hL : L ⊆ (A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.triv i).baseSet) :
+    SobolevSection A μ p k →L[ℝ] C(L, F) :=
+  -- The closed graph theorem applies, since evaluation of the continuous representative at a point
+  -- is continuous.
+  .ofSeqClosedGraph (g := coordRestrictₗ h i hL) fun w w₀ g hw hg ↦ by
+    ext y
+    let T : SobolevSection A μ p k →L[ℝ] F :=
+      ((A.triv i).continuousLinearMapAt ℝ ((A.chart i).symm y)).comp (evalL h ((A.chart i).symm y))
+    have hT (v : SobolevSection A μ p k) : T v = coordRestrictₗ h i hL v y := by
+      simp only [T, ContinuousLinearMap.comp_apply, evalL_apply, coordRestrictₗ_apply,
+        A.coord_eq_continuousLinearMapAt (hL y.property).2]
+    have h₁ : Tendsto (fun n ↦ T (w n)) atTop (𝓝 (g y)) := by
+      simpa only [Function.comp_def, hT] using ((continuous_eval_const y).tendsto g).comp hg
+    exact (tendsto_nhds_unique h₁ ((T.continuous.tendsto w₀).comp hw)).trans (hT w₀)
+
+/-- The value of `coordRestrictL h i hL w` is the chart expression of the continuous representative
+of `w`. -/
+@[simp]
+theorem coordRestrictL_apply (h : HasContinuousRepresentatives A μ p k) (i : Fin A.n) {L : Set E}
+    [CompactSpace L] (hL : L ⊆ (A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.triv i).baseSet)
+    (w : SobolevSection A μ p k) (y : L) :
+    coordRestrictL h i hL w y = A.coord i (toSection w) y := by
+  rw [coordRestrictL, ContinuousLinearMap.coeFn_ofSeqClosedGraph, coordRestrictₗ_apply]
+
+/-- **Morrey's embedding for Sobolev sections: the sup bound.** When every element of
+`W^{k,p}(V)` has a continuous representative, the chart expression of the continuous
+representative is bounded on every compact subset `K` of the chart image by a constant multiple
+of the Sobolev norm, the constant depending on `K` but not on the element. -/
+theorem exists_norm_coord_toSection_le (h : HasContinuousRepresentatives A μ p k) (i : Fin A.n)
+    {K : Set E} (hK : IsCompact K) (hKi : K ⊆ A.image i) :
+    ∃ C : ℝ≥0, ∀ w : SobolevSection A μ p k, ∀ y ∈ K,
+      ‖A.coord i (toSection w) y‖ ≤ C * ‖w‖ := by
+  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
+  let Ψ := coordRestrictL h i (hKi.trans (A.image_subset_target_inter_preimage_baseSet i))
+  refine ⟨‖Ψ‖₊, fun w y hy ↦ ?_⟩
+  calc ‖A.coord i (toSection w) y‖ = ‖Ψ w ⟨y, hy⟩‖ := by rw [coordRestrictL_apply]
+    _ ≤ ‖Ψ w‖ := (Ψ w).norm_coe_le_norm _
+    _ ≤ ‖Ψ‖ * ‖w‖ := Ψ.le_opNorm w
+
 /-- Taking continuous representatives, as a continuous real-linear map from `W^{k,p}(V)` to
 sections, with the topology of pointwise convergence. -/
 def toSectionL (h : HasContinuousRepresentatives A μ p k) :
@@ -476,6 +521,42 @@ def toSectionL (h : HasContinuousRepresentatives A μ p k) :
 theorem toSectionL_apply (h : HasContinuousRepresentatives A μ p k)
     (w : SobolevSection A μ p k) : toSectionL h w = toSection w :=
   (rfl)
+
+/-- **Sections with values in an open set.** Suppose the elements of `W^{k,p}(V)` have continuous
+representatives. For an open subset `U` of the total space of `V`, the elements whose continuous
+representative takes values in `U` form an open set. -/
+theorem isOpen_setOfPred_forall_mk_toSection_mem (h : HasContinuousRepresentatives A μ p k)
+    {U : Set (TotalSpace F V)} (hU : IsOpen U) :
+    IsOpen {w : SobolevSection A μ p k | ∀ x, TotalSpace.mk' F x (toSection w x) ∈ U} := by
+  -- In chart `i` the condition says that the graph of the reading over the compact space
+  -- `closure (A.image i)` lies in an open subset `O i` of `closure (A.image i) × F`.
+  let O (i : Fin A.n) : Set (closure (A.image i : Set E) × F) :=
+    (fun z ↦ A.totalSpaceChart i (z.1, z.2)) ⁻¹' U
+  have hO (i : Fin A.n) : IsOpen (O i) :=
+    hU.preimage ((A.continuousOn_totalSpaceChart i).comp_continuous (by fun_prop) fun z ↦
+      ⟨A.closure_image_subset_target_inter_preimage_baseSet i z.1.property, mem_univ _⟩)
+  have hc (i : Fin A.n) (s : ∀ x, V x) {y : E} (hy : y ∈ closure (A.image i : Set E)) :
+      A.totalSpaceChart i (y, A.coord i s y) =
+        ⟨(A.chart i).symm y, s ((A.chart i).symm y)⟩ :=
+    A.totalSpaceChart_coord s (A.closure_image_subset_target_inter_preimage_baseSet i hy).2
+  have key : {w : SobolevSection A μ p k | ∀ x, TotalSpace.mk' F x (toSection w x) ∈ U} =
+      ⋂ i, coordRestrictL h i (A.closure_image_subset_target_inter_preimage_baseSet i) ⁻¹'
+        {f | ∀ y ∈ univ, (y, f y) ∈ O i} := by
+    ext w
+    simp only [mem_ofPred_eq, mem_iInter, mem_preimage, coordRestrictL_apply, mem_univ,
+      true_imp_iff, O]
+    refine ⟨fun hw i y ↦ ?_, fun hw x ↦ ?_⟩
+    · rw [hc i _ y.property]
+      exact hw _
+    · obtain ⟨i, hx⟩ := A.exists_mem_dom x
+      have hy : A.chart i x ∈ closure (A.image i : Set E) :=
+        subset_closure (A.mem_image.2 ⟨x, hx, rfl⟩)
+      have := hw i ⟨_, hy⟩
+      rwa [hc i _ hy, (A.chart i).left_inv (A.dom_subset_chart_source i hx)] at this
+  rw [key]
+  exact isOpen_iInter_of_finite fun i ↦
+    (ContinuousMap.isOpen_setOfPred_forall_prodMk_mem isCompact_univ (hO i)).preimage
+      (ContinuousLinearMap.continuous _)
 
 /-- The continuous representative of `0` is the zero section. -/
 @[simp]

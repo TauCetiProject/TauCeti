@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.LambdaRing.Adams
 public import TauCeti.RingTheory.LambdaRing.Binomial
 public import TauCeti.RingTheory.LambdaRing.LocallyConstant
 public import TauCeti.RingTheory.LambdaRing.Pi
+public import TauCeti.RingTheory.LambdaRing.Prod
 public import TauCeti.RingTheory.LambdaRing.UniversalSeries
 
 /-!
@@ -98,7 +99,8 @@ special as well, by Elliott's theorem; that case is not treated here.)
 * `TauCeti.PreLambdaStructure.isSpecial_map_iff`: specialness is invariant under isomorphism.
 * `TauCeti.PreLambdaStructure.IsSpecial.eq_of_closure_lambda`: a special structure is determined by
   its operations on λ-generators.
-* `TauCeti.PreLambdaStructure.isSpecial_pi_iff`: a product is special exactly when every factor is.
+* `TauCeti.PreLambdaStructure.isSpecial_pi_iff`, `TauCeti.PreLambdaStructure.isSpecial_prod_iff`: a
+  product is special exactly when every factor is.
 * `TauCeti.PreLambdaStructure.IsSpecial.locallyConstant`: pointwise structures on locally constant
   functions with values in a special λ-ring are special.
 * `TauCeti.PreLambdaStructure.lambda_multiset_sum_of_isLine`: `λⁿ (l₁ + ⋯ + lₖ) = eₙ(l₁, …, lₖ)`
@@ -349,6 +351,19 @@ theorem isSpecial_pi_iff {ι : Type*} {A : ι → Type*} [∀ i, CommRing (A i)]
     simpa using ((piEval Λ i).map_aeval_lambda_sumElim x y _).symm
   · rw [pi_lambda_apply, pi_lambda_apply, (h i).lambda_lambda]
     simpa using ((piEval Λ i).map_aeval_lambda x _).symm
+
+/-- The componentwise structure on a product of two rings is special exactly when both factors
+are. -/
+@[simp]
+theorem isSpecial_prod_iff : (Λ.prod Λ').IsSpecial ↔ Λ.IsSpecial ∧ Λ'.IsSpecial := by
+  refine ⟨fun h => ⟨h.of_surjective (PreLambdaHom.fst Λ Λ') (by simpa using Prod.fst_surjective),
+    h.of_surjective (PreLambdaHom.snd Λ Λ') (by simpa using Prod.snd_surjective)⟩,
+    fun ⟨h, h'⟩ => ⟨(isLine_prod_iff Λ Λ').2 ⟨h.isLine_one, h'.isLine_one⟩,
+      fun n x y => Prod.ext ?_ ?_, fun n m x => Prod.ext ?_ ?_⟩⟩
+  · simpa [h.lambda_mul] using ((PreLambdaHom.fst Λ Λ').map_aeval_lambda_sumElim x y _).symm
+  · simpa [h'.lambda_mul] using ((PreLambdaHom.snd Λ Λ').map_aeval_lambda_sumElim x y _).symm
+  · simpa [h.lambda_lambda] using ((PreLambdaHom.fst Λ Λ').map_aeval_lambda x _).symm
+  · simpa [h'.lambda_lambda] using ((PreLambdaHom.snd Λ Λ').map_aeval_lambda x _).symm
 
 /-- The pointwise structure on locally constant functions with values in a special λ-ring is
 special. -/

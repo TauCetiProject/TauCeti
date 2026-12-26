@@ -672,9 +672,7 @@ theorem isGradedPure_monodromyFiltration_iff_isMonodromyGrading {N : End K V} (h
         exact add_mem hNx₁ hz)
     exact (sub_eq_zero.1 h0).symm
   · have hx' : x ∈ N.monodromyFiltration (j - 1) := by
-      rw [← Module.End.monodromyFiltration_inf_comap_pow ⟨d, hd⟩ j]
-      refine ⟨hle j hx, ?_⟩
-      rw [SetLike.mem_coe, Submodule.mem_comap, LinearMap.mem_ker.1 hNx]
+      rw [← N.comap_pow_monodromyFiltration, Submodule.mem_comap, LinearMap.mem_ker.1 hNx]
       exact zero_mem _
     exact Submodule.disjoint_def.1 (hdisj (by omega)) x hx hx'
 

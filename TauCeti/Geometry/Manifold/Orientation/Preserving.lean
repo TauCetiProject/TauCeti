@@ -105,6 +105,30 @@ theorem isOrientationPreservingAt_iff [IsManifold I 1 M] [IsManifold I' 1 M']
           _root_.Orientation.map ι e.toLinearEquiv (o.orientationAt x) = o'.orientationAt (f x) :=
   Iff.rfl
 
+/-- A chart `extChartAt I x₀` that preserves orientations at `x`, for the constant orientation `oE`
+of the model, carries the tangent orientation at `x` to `oE` also through the linear equivalence of
+the tangent trivialization at `x₀`. -/
+theorem IsOrientationPreservingAt.map_linearEquivAt_trivializationAt_eq [IsManifold I 1 M]
+    {o : Manifold.Orientation I M ι} {oE : _root_.Orientation ℝ E ι}
+    {hι : Fintype.card ι = Module.finrank ℝ E} {x₀ x : M}
+    (hx : x ∈ (trivializationAt E (TangentSpace I) x₀).baseSet)
+    (h : IsOrientationPreservingAt o (model (I := 𝓘(ℝ, E)) oE hι) (extChartAt I x₀) x) :
+    _root_.Orientation.map ι
+      ((trivializationAt E (TangentSpace I) x₀).linearEquivAt (R := ℝ) x hx)
+      (o.orientationAt x) = oE := by
+  obtain ⟨e, he, hmap⟩ := (isOrientationPreservingAt_iff _ _ _ _).1 h
+  rw [orientationAt_model] at hmap
+  have heq : (trivializationAt E (TangentSpace I) x₀).linearEquivAt (R := ℝ) x hx =
+      e.toLinearEquiv := by
+    ext v
+    have h' := TangentBundle.continuousLinearMapAt_trivializationAt (I := I) (by simpa using hx)
+    rw [← he] at h'
+    replace h' := DFunLike.congr_fun h' v
+    rwa [Bundle.Trivialization.continuousLinearMapAt_apply, Bundle.Trivialization.linearMapAt_apply,
+      ite_eq_left hx] at h'
+  rw [heq]
+  exact hmap
+
 /-- An orientation-preserving map preserves the actual empty-basis sign of a rank-zero tangent
 orientation, even when its source and target use different normed models. -/
 theorem IsOrientationPreservingAt.orientationAt_eq_positiveOrientation_iff
