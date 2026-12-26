@@ -59,6 +59,9 @@ the moments and the extinction of the process.
   zero mass to positive offspring.
 * `MeasureTheory.Measure.offspringMean_add`, `MeasureTheory.Measure.offspringMean_smul`: the mean
   is linear in the law.
+* `MeasureTheory.Measure.integrable_natCast_of_offspringMean_eq_one`,
+  `MeasureTheory.Measure.integral_natCast_eq_one_of_offspringMean_eq_one`: for a critical law the
+  number of offspring is integrable, with real mean `1`.
 * `MeasureTheory.Measure.eq_dirac_zero_of_offspringMean_eq_zero`: a probability offspring law of
   mean zero is the point mass at zero.
 * `MeasureTheory.Measure.eq_dirac_one_of_offspringMean_le_one`: a probability offspring law of
