@@ -9,6 +9,8 @@ public import Mathlib.FieldTheory.IsSepClosed
 -- Proof-only: the quadratic formula, which solves the equation once the discriminant is a square.
 import Mathlib.Algebra.QuadraticDiscriminant
 import Mathlib.FieldTheory.Finite.Basic
+import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
+import TauCeti.RingTheory.RootsOfUnity.NthRoots
 
 /-!
 # Separably closed fields
@@ -65,9 +67,8 @@ its conclusion, so instance search could not find it.
 * `TauCeti.isGalois_of_isSepClosed`: a separably closed algebraic extension of a perfect field is
   Galois.
 * `SeparableClosure.neZero_two`: `2` stays nonzero in `SeparableClosure K`.
-* `IsSepClosed.prod_map_nthRoots_sub`: `∏ (c - x) = c ^ n - a` over the `n`-th roots `x` of `a`,
-  for `n` invertible in a separably closed field; `IsSepClosed.prod_units_pow_eq_sub` is the form
-  indexed by units.
+* `IsSepClosed.prod_units_pow_eq_sub`: `∏ (c - x) = c ^ n - a` over the `n`-th roots `x` of a unit
+  `a`, for `n` invertible in a separably closed field.
 * `IsSepClosed.of_ringEquiv`: separable closedness transfers along ring isomorphisms.
 -/
 
@@ -104,21 +105,8 @@ theorem IsSepClosed.of_ringEquiv {k K : Type*} [Field k] [Field K] [IsSepClosed 
     simpa [Polynomial.map_map] using
       IsSepClosed.splits_domain (f := (e : k →+* K)) _ (hp.map (f := (e.symm : K →+* k)))
 
-/-- **The product over the `n`-th roots of `a`**: if `n` is invertible in a separably closed field,
-then `∏ (c - x) = c ^ n - a`, where `x` runs through the `n`-th roots of `a` with multiplicity. -/
-theorem IsSepClosed.prod_map_nthRoots_sub {K : Type*} [Field K] [IsSepClosed K] {n : ℕ}
-    (hn : (n : K) ≠ 0) (a c : K) :
-    ((Polynomial.nthRoots n a).map fun x ↦ c - x).prod = c ^ n - a := by
-  have hn0 : n ≠ 0 := by rintro rfl; simp at hn
-  have hs : (Polynomial.X ^ n - Polynomial.C a).Splits := by
-    rcases eq_or_ne a 0 with rfl | ha
-    · simp
-    · exact IsSepClosed.splits_of_separable _ (Polynomial.separable_X_pow_sub_C a hn ha)
-  simpa [Polynomial.nthRoots] using
-    (hs.eval_eq_prod_roots_of_monic (Polynomial.monic_X_pow_sub_C a hn0) c).symm
-
-/-- `IsSepClosed.prod_map_nthRoots_sub` for a unit `a`, as a product over the units `x` with
-`x ^ n = a`. -/
+/-- **The product over the `n`-th roots of a unit `a`**: if `n` is invertible in a separably closed
+field, then `∏ (c - x) = c ^ n - a`, where `x` runs through the units with `x ^ n = a`. -/
 theorem IsSepClosed.prod_units_pow_eq_sub {K : Type*} [Field K] [IsSepClosed K] {n : ℕ}
     (hn : (n : K) ≠ 0) (a : Kˣ) [Fintype {x : Kˣ // x ^ n = a}] (c : K) :
     ∏ x : {x : Kˣ // x ^ n = a}, (c - (x : Kˣ)) = c ^ n - a := by
@@ -136,9 +124,19 @@ theorem IsSepClosed.prod_units_pow_eq_sub {K : Type*} [Field K] [IsSepClosed K] 
         Units.ext (by simpa using h)⟩, rfl⟩
     · rintro ⟨⟨x, rfl⟩, rfl⟩
       simp
-  rw [← IsSepClosed.prod_map_nthRoots_sub hn, hroots, Multiset.map_map,
-    Finset.prod_eq_multiset_prod]
-  simp only [Function.comp_def]
+  have : NeZero (n : K) := ⟨hn⟩
+  obtain ⟨α, hα⟩ := IsSepClosed.exists_pow_nat_eq (a : K) n
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot K n
+  have hcard := hζ.card_nthRoots (a : K)
+  have hprod := hζ.prod_nthRoots_add hα hn0 (-c)
+  rw [ite_eq_left ⟨α, hα⟩, hroots, Multiset.card_map, Finset.card_val, Finset.card_univ] at hcard
+  rw [hroots, Multiset.map_map, neg_neg] at hprod
+  refine mul_left_cancel₀ (pow_ne_zero n (neg_ne_zero.2 (one_ne_zero (α := K)))) (.trans ?_ hprod)
+  have hneg : ∏ x : {x : Kˣ // x ^ n = a}, -(c - (x : Kˣ)) =
+      (-1) ^ n * ∏ x : {x : Kˣ // x ^ n = a}, (c - (x : Kˣ)) := by
+    rw [Finset.prod_neg, Finset.card_univ, hcard]
+  rw [← hneg, ← Finset.prod_eq_multiset_prod]
+  exact Finset.prod_congr rfl fun x _ ↦ by simp [sub_eq_add_neg]
 
 /-- **Separable elements come from any separably closed field.** In a field `Ω` over `k`, the
 elements separable over `k` lie in the image of any embedding over `k` of a separably closed
