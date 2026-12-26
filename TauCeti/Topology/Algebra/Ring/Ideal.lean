@@ -79,6 +79,8 @@ a point; it is not a further hypothesis of the theorem but a consequence for its
   structure comes along with it and needs no transport of its own.
 * `IsOpenQuotientMap.isTopologicalRing`: the target of an open quotient ring homomorphism out of a
   topological ring is a topological ring.
+* `Ideal.le_closure`, `Ideal.isClosed_coe_closure` and `Ideal.closure_le_iff`: the topological
+  closure of an ideal is the least closed ideal containing it.
 * `Ideal.closure_le_ker_of_continuous`: the closure of an ideal contained in the kernel of a
   continuous homomorphism into a `T₁` space stays in the kernel.
 * `Ideal.closure_mul_le`, `Ideal.closure_pow_le`, `Ideal.closure_bot`, `Ideal.closure_pow_eq_bot`:
@@ -308,14 +310,34 @@ end OpenQuotient
 
 section Closure
 
+section Basic
+
+variable {R : Type*} [Ring R] [TopologicalSpace R] [IsTopologicalRing R]
+
+/-- An ideal is contained in its topological closure. -/
+theorem Ideal.le_closure (I : Ideal R) : I ≤ I.closure := by
+  rw [← SetLike.coe_subset_coe, Ideal.coe_closure]
+  exact subset_closure
+
+/-- The topological closure of an ideal is closed. -/
+theorem Ideal.isClosed_coe_closure (I : Ideal R) : IsClosed (I.closure : Set R) := by
+  rw [Ideal.coe_closure]
+  exact isClosed_closure
+
+/-- A closed ideal contains the topological closure of `I` exactly when it contains `I`. -/
+theorem Ideal.closure_le_iff {I J : Ideal R} (hJ : IsClosed (J : Set R)) :
+    I.closure ≤ J ↔ I ≤ J := by
+  rw [← SetLike.coe_subset_coe, Ideal.coe_closure, hJ.closure_subset_iff, SetLike.coe_subset_coe]
+
+end Basic
+
 /-- If a continuous ring homomorphism into a `T₁` space vanishes on an ideal `I`, then its kernel
 contains `I.closure`. -/
 theorem Ideal.closure_le_ker_of_continuous {R S : Type*} [Ring R] [TopologicalSpace R]
     [IsTopologicalRing R] [Semiring S] [TopologicalSpace S] [T1Space S]
     {I : Ideal R} {φ : R →+* S} (hφ : Continuous φ) (hI : I ≤ RingHom.ker φ) :
-    I.closure ≤ RingHom.ker φ := by
-  rw [← SetLike.coe_subset_coe, Ideal.coe_closure]
-  exact closure_minimal (SetLike.coe_subset_coe.mpr hI) (RingHom.isClosed_ker hφ)
+    I.closure ≤ RingHom.ker φ :=
+  (Ideal.closure_le_iff (RingHom.isClosed_ker hφ)).2 hI
 
 end Closure
 
@@ -342,8 +364,8 @@ theorem Ideal.closure_bot [T1Space R] : (⊥ : Ideal R).closure = ⊥ :=
 theorem Ideal.closure_pow_le (I : Ideal R) (n : ℕ) : I.closure ^ n ≤ (I ^ n).closure := by
   induction n with
   | zero =>
-    rw [Submodule.pow_zero, Submodule.pow_zero, ← SetLike.coe_subset_coe, Ideal.coe_closure]
-    exact subset_closure
+    rw [Submodule.pow_zero, Submodule.pow_zero]
+    exact Ideal.le_closure _
   | succ m ih =>
     rw [Submodule.pow_succ, Submodule.pow_succ]
     exact (Ideal.mul_mono_left ih).trans (Ideal.closure_mul_le _ _)
