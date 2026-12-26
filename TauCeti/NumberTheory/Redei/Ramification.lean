@@ -34,9 +34,9 @@ possible over `ℚ(√(ab))`, and these are found by twisting: replacing `(x, y,
 
 * If `p` is odd and `v_p(ab)` is odd, then `ℚ(√(ab)) ⊆ F` is unramified over `p` for every point
   (here `a` is not a square).
-* If `p` is odd and `v_p(a)`, `v_p(b)` are even, then `p` is unramified in `F` exactly when `β` has
-  even valuation at a prime of `ℚ(√a)` above `p`. So a twist by `t` changes whether `p` is
-  unramified exactly when `v_p(t)` is odd.
+* If `p` is odd and `v_p(a)`, `v_p(b)` are even, with `a` not a square and `b ≠ 0`, then `p` is
+  unramified in `F` exactly when `β` has even valuation at a prime of `ℚ(√a)` above `p`. So a twist
+  by `t ≠ 0` changes whether `p` is unramified exactly when `v_p(t)` is odd.
 
 ## Main definitions
 
@@ -79,8 +79,8 @@ section Core
 variable {F : Type*} [Field F] [NumberField F] {p : ℕ} [hp : Fact p.Prime]
   {a b x y z : ℚ} {sa sb r : F}
 
-/-- If `v_p(a)` is odd and `v_p(b)` is even, then at a point of `x² = a y² + b z²` with `y, z ≠ 0`
-the term `a y²` has strictly larger valuation than `x²`. -/
+/-- If `v_p(a)` is odd and `v_p(b)` is even, then at a point of `x² = a y² + b z²` with
+`b, y, z ≠ 0` the term `a y²` has strictly larger valuation than `x²`. -/
 private theorem padicValRat_sq_lt (ha : Odd (padicValRat p a)) (hb : Even (padicValRat p b))
     (hb0 : b ≠ 0) (hy : y ≠ 0) (hz : z ≠ 0) (hpt : x ^ 2 - a * y ^ 2 - b * z ^ 2 = 0) :
     x ≠ 0 ∧ padicValRat p (x ^ 2) < padicValRat p (a * y ^ 2) := by
@@ -121,7 +121,8 @@ private theorem apply_eq_self_of_sq_eq (hp2 : p ≠ 2)
     rw [AlgEquiv.smul_def, ← map_pow, hr, map_add, map_mul, σ.commutes, σ.commutes, hσa]
   · rw [← map_pow, hr, hcr]
 
-/-- The valuation of `x + y sa` is that of `x` if `v_p(a)` is odd and `v_p(b)` is even. -/
+/-- At a point of `x² = a y² + b z²` with `b, z ≠ 0`, the valuation of `x + y sa` is that of `x` if
+`v_p(a)` is odd and `v_p(b)` is even. -/
 private theorem valuation_add_mul_eq (hsa : sa ^ 2 = algebraMap ℚ F a)
     (ha : Odd (padicValRat p a)) (hb : Even (padicValRat p b)) (hb0 : b ≠ 0) (hz : z ≠ 0)
     (hpt : x ^ 2 - a * y ^ 2 - b * z ^ 2 = 0) :
@@ -141,8 +142,8 @@ private theorem valuation_add_mul_eq (hsa : sa ^ 2 = algebraMap ℚ F a)
     w.valuation_algebraMap_rat (p := p) (pow_ne_zero 2 hx), exp_lt_exp, neg_lt_neg_iff]
   exact mul_lt_mul_of_pos_left hlt (by exact_mod_cast he)
 
-/-- The ramification index at `p` of a conic field of `(a, b)` is two if `v_p(a)` is odd and
-`v_p(b)` is even. -/
+/-- The ramification index at an odd prime `p` of a conic field of `(a, b)` at a point with `z ≠ 0`
+is two if `v_p(a)` is odd, `v_p(b)` is even and `b ≠ 0`. -/
 private theorem ramificationIdx_eq_two [IsGalois ℚ F] (hp2 : p ≠ 2)
     (hsa : sa ^ 2 = algebraMap ℚ F a) (hsb : sb ^ 2 = algebraMap ℚ F b)
     (hr : r ^ 2 = algebraMap ℚ F x + algebraMap ℚ F y * sa) (htop : adjoin ℚ {sa, sb, r} = ⊤)
@@ -182,8 +183,9 @@ variable {L : Type*} [Field L] [NumberField L] [Algebra L F] {s : L}
   (v : HeightOneSpectrum (𝓞 L)) [v.asIdeal.LiesOver (Ideal.span {(p : ℤ)})]
   [w.asIdeal.LiesOver v.asIdeal]
 
-/-- If `v_p(a)` and `v_p(b)` are even, a conic field of `(a, b)` is unramified at `p` exactly when
-the valuation of `x + y √a` at a prime of `ℚ(√a)` above `p` is even. -/
+/-- If `v_p(a)` and `v_p(b)` are even and `x + y √a ≠ 0`, a conic field of `(a, b)` is unramified at
+an odd prime `p` exactly when the valuation of `x + y √a` at a prime of `ℚ(√a)` above `p` is
+even. -/
 private theorem ramificationIdx_eq_one_iff [IsGalois ℚ F] (hp2 : p ≠ 2)
     (hs : s ^ 2 = algebraMap ℚ L a) (hL : adjoin ℚ {s} = ⊤) (hsb : sb ^ 2 = algebraMap ℚ F b)
     (hr : r ^ 2 = algebraMap ℚ F x + algebraMap ℚ F y * algebraMap L F s)
@@ -278,8 +280,8 @@ namespace IsConicFieldOf
 variable [NumberField F] {a b x y z : ℚ}
 
 /-- **A conic field is ramified at the primes of odd valuation of `a`.** Let `p` be an odd prime
-with `v_p(a)` odd and `v_p(b)` even. Then `p` has ramification index two in every conic field of
-`(a, b)`. -/
+with `v_p(a)` odd and `v_p(b)` even, and let `b ≠ 0`. Then `p` has ramification index two in every
+conic field of `(a, b)`. -/
 theorem ramificationIdxIn_eq_two (h : IsConicFieldOf a b x y z F) (hp2 : p ≠ 2)
     (ha : Odd (padicValRat p a)) (hb : Even (padicValRat p b)) (hb0 : b ≠ 0) :
     (Ideal.span {(p : ℤ)}).ramificationIdxIn (𝓞 F) = 2 := by
@@ -291,9 +293,9 @@ theorem ramificationIdxIn_eq_two (h : IsConicFieldOf a b x y z F) (hp2 : p ≠ 2
   exact ramificationIdx_eq_two ⟨P, hP, hP0⟩ hp2 hsa hsb hr htop ha hb hb0 hz hpt
 
 /-- **Ramification of a conic field away from `a` and `b`.** Let `p` be an odd prime with `v_p(a)`
-and `v_p(b)` even, let `F` be a conic field of `(a, b)` at `(x, y, z)`, and let `L = ℚ(s)` be a
-subfield of `F` with `s ^ 2 = a`. Then `p` is unramified in `F` exactly when `x + y s` has even
-valuation at `v`, for any one prime `v` of `L` above `p`. -/
+and `v_p(b)` even, with `a` not a square and `b ≠ 0`. Let `F` be a conic field of `(a, b)` at
+`(x, y, z)`, and let `L = ℚ(s)` be a subfield of `F` with `s ^ 2 = a`. Then `p` is unramified in `F`
+exactly when `x + y s` has even valuation at `v`, for any one prime `v` of `L` above `p`. -/
 theorem ramificationIdxIn_eq_one_iff_even_log (h : IsConicFieldOf a b x y z F) (hp2 : p ≠ 2)
     (ha : Even (padicValRat p a)) (hb : Even (padicValRat p b)) (ha' : ¬IsSquare a) (hb0 : b ≠ 0)
     {L : Type*} [Field L] [NumberField L] [Algebra L F] {s : L} (hs : s ^ 2 = algebraMap ℚ L a)
@@ -357,9 +359,10 @@ theorem isUnramifiedOverQuadAt_of_odd_padicValRat_mul (h : IsConicFieldOf a b x 
   · exact h.ramificationIdxIn_eq_two hp2 hpa (hab.mp hpa) hb0
 
 /-- **Twisting a conic field at an odd prime.** Let `p` be an odd prime with `v_p(a)` and `v_p(b)`
-even, let `F` be a conic field of `(a, b)` at `(x, y, z)`, and `F'` one at the twisted point
-`(t x, t y, t z)`. If `v_p(t)` is even, then `F` and `F'` are both ramified or both unramified at
-`p`; if `v_p(t)` is odd, then exactly one of them is unramified at `p`. -/
+even, with `a` not a square and `b ≠ 0`. Let `F` be a conic field of `(a, b)` at `(x, y, z)`, and
+`F'` one at the twisted point `(t x, t y, t z)` for a rational number `t ≠ 0`. If `v_p(t)` is even,
+then `F` and `F'` are both ramified or both unramified at `p`; if `v_p(t)` is odd, then exactly one
+of them is unramified at `p`. -/
 theorem ramificationIdxIn_twist_eq_one_iff (h : IsConicFieldOf a b x y z F) (hp2 : p ≠ 2)
     (ha : Even (padicValRat p a)) (hb : Even (padicValRat p b)) (ha' : ¬IsSquare a) (hb0 : b ≠ 0)
     {t : ℚ} (ht : t ≠ 0) {F' : Type*} [Field F'] [NumberField F']
@@ -403,8 +406,8 @@ theorem ramificationIdxIn_twist_eq_one_iff (h : IsConicFieldOf a b x y z F) (hp2
   exact iff_comm
 
 /-- **Twisting a conic field at an odd prime**, for unramifiedness over `ℚ(√(ab))`: if `v_p(a)` and
-`v_p(b)` are even, the twist by `t` changes whether the conic field is unramified over `ℚ(√(ab))`
-at `p` exactly when `v_p(t)` is odd. -/
+`v_p(b)` are even, with `a` not a square and `b ≠ 0`, the twist by `t ≠ 0` changes whether the conic
+field is unramified over `ℚ(√(ab))` at `p` exactly when `v_p(t)` is odd. -/
 theorem isUnramifiedOverQuadAt_twist_iff (h : IsConicFieldOf a b x y z F) (hp2 : p ≠ 2)
     (ha : Even (padicValRat p a)) (hb : Even (padicValRat p b)) (ha' : ¬IsSquare a) (hb0 : b ≠ 0)
     {t : ℚ} (ht : t ≠ 0) {F' : Type*} [Field F'] [NumberField F']
