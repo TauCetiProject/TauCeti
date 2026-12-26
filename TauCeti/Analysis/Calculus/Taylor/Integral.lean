@@ -420,8 +420,9 @@ theorem ContDiffAt.isBigO_sub_sub_sum_iteratedDeriv_of_hasDerivAt {u v : ℝ →
   abel
 
 open Finset Asymptotics Filter in
-/-- **The error of a quadrature formula.** For a curve `u` with `u' = v`, the error of the formula
-`u 0 + h • ∑ j, β j • v (c j * h)` as an approximation of `u (θ * h)` has the Taylor coefficients
+/-- **The error of a quadrature formula.** For a curve `u` with `u' = v` near `0` and `v` of
+class `C^p` at `0`, the error of the formula `u 0 + h • ∑ j, β j • v (c j * h)` as an
+approximation of `u (θ * h)` has the Taylor coefficients
 `θ ^ (m + 1) / (m + 1)! - ∑ j, β j * c j ^ m / m!`. -/
 theorem ContDiffAt.isBigO_quadrature {s : ℕ} {u v : ℝ → F} {p : ℕ}
     (hu : ∀ᶠ t in 𝓝 0, HasDerivAt u (v t) t) (hv : ContDiffAt ℝ p v 0) (β c : Fin s → ℝ) (θ : ℝ) :

@@ -29,8 +29,9 @@ follows by continuity, along steps with the same end `t + h`.
 
 ## Main results
 
-* `TauCeti.exists_norm_oneStepDefect_le_of_isBigO`: a pointwise bound `O(h ^ (p + 1))` of the
-  defect at the interior times is uniform on `[a, b]`.
+* `TauCeti.exists_norm_oneStepDefect_le_of_isBigO`: if the increment function is `C^p` and the
+  curve is `C^(p + 1)` on `[a, b]`, a pointwise bound `O(h ^ (p + 1))` of the defect at the
+  interior times is uniform on `[a, b]`.
 -/
 
 public section
@@ -42,8 +43,10 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- At a time `t < b` where the defect is `O(h ^ (p + 1))` as `h → 0`, `h > 0`, it is bounded for
-all steps inside `[t, b]` by the bounds of the derivatives of the curve and of the increment. -/
+/-- If the increment along the step from `t` is `C^p`, the curve is `C^(p + 1)` on `[t, b]`,
+their top derivatives are bounded by `M₂` and `M₁`, and at a time `t < b` the defect is
+`O(h ^ (p + 1))` as `h → 0`, `h > 0`, then the defect is at most `(M₁ + M₂) h ^ (p + 1)` for
+all steps inside `[t, b]`. -/
 private theorem norm_oneStepDefect_le_of_isBigO {p : ℕ} {Φ : ℝ → E → ℝ → E} {y : ℝ → E}
     {t b M₁ M₂ : ℝ} (htb : t < b) (hΦ : ContDiff ℝ p (Φ t (y t)))
     (hy : ContDiffOn ℝ (p + 1 : ℕ) y (Icc t b))

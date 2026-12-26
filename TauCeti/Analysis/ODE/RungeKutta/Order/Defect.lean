@@ -42,11 +42,14 @@ function of an explicit method is as smooth as the field
 * `TauCeti.ButcherTableau.HasOrder.mono`: the order is antitone in `p`.
 * `TauCeti.ButcherTableau.HasLocalOrder.hasOrder`: for an explicit tableau the local order, which
   is a statement about one time and `h → 0`, implies the uniform one, for every `p`.
-* `TauCeti.ButcherTableau.exists_norm_oneStepDefect_le_of_orderConditions`: the order conditions
-  through `p ≤ 4` bound the defect by `C h ^ (p + 1)`.
-* `TauCeti.ButcherTableau.OrderConditions.hasOrder`: they give order `p`.
-* `TauCeti.ButcherTableau.exists_norm_sub_oneStepSeq_le_of_orderConditions`: the global error of
-  the method is `O(hmax ^ p)` when the field is Lipschitz in the state.
+* `TauCeti.ButcherTableau.exists_norm_oneStepDefect_le_of_orderConditions`: for an explicit
+  tableau with `c = A 𝟙` and a field of class `C^p`, the order conditions through `p ≤ 4` bound
+  the defect by `C h ^ (p + 1)`.
+* `TauCeti.ButcherTableau.OrderConditions.hasOrder`: under `c = A 𝟙`, an explicit tableau that
+  satisfies the order conditions through `p ≤ 4` has order `p`.
+* `TauCeti.ButcherTableau.exists_norm_sub_oneStepSeq_le_of_orderConditions`: for an explicit
+  tableau with `c = A 𝟙` that satisfies the order conditions through `p ≤ 4`, and a field of
+  class `C^p` that is Lipschitz in the state, the global error of the method is `O(hmax ^ p)`.
 
 ## References
 

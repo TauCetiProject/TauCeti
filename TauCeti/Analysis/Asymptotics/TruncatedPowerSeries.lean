@@ -40,8 +40,8 @@ coefficients that is `O(hᵐ)` as `h → 0` has no terms of degree below `m`.
   truncation or function with an expansion is bounded.
 * `PowerSeries.isBigO_sub_eval_trunc_mk_of_isBigO_sub_sum_inv_pow`: an expansion
   `F = ∑_{q < K} f_q x^{-q} + O(x^{-K})` in inverse powers of `x` is an expansion along `w = x⁻¹`.
-* `TauCeti.eq_zero_of_isBigO_sum_pow_smul`: a polynomial `∑_{k < m} hᵏ bₖ` that is `O(hᵐ)` as
-  `h → 0` has zero coefficients.
+* `TauCeti.eq_zero_of_isBigO_sum_pow_smul`: if `l` is nontrivial and `l ≤ 𝓝[≠] 0`, a
+  polynomial `∑_{k < m} hᵏ bₖ` that is `O(hᵐ)` along `l` has zero coefficients.
 * `TauCeti.isBigO_one_add_mul_cpow_sub_eval_trunc`: `(1 + j w)^c` has the binomial series
   `∑ C(c, m) jᵐ Xᵐ` as expansion to every order along `w → 0`.
 -/

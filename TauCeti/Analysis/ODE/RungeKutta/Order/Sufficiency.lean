@@ -46,8 +46,11 @@ annihilate `α`, `β`, `A α` and `c α`.
 
 ## Main results
 
-* `TauCeti.ButcherTableau.OrderConditions.isBigO`: the local error is `O(h ^ (p + 1))`.
-* `TauCeti.ButcherTableau.OrderConditions.hasLocalOrder`: the order conditions give local order `p`.
+* `TauCeti.ButcherTableau.OrderConditions.isBigO`: under `c = A 𝟙` and the order conditions
+  through `p ≤ 4`, for a field that is `C^p` at the point and a stage branch continuous at
+  `h = 0`, the local error is `O(h ^ (p + 1))`.
+* `TauCeti.ButcherTableau.OrderConditions.hasLocalOrder`: under `c = A 𝟙`, the order conditions
+  through `p ≤ 4` give local order `p`.
 * `TauCeti.ButcherTableau.hasLocalOrder_iff_orderConditions`: under `c = A 𝟙` they are equivalent
   to local order `p`, for `p ≤ 4`.
 

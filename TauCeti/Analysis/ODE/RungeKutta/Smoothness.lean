@@ -19,8 +19,9 @@ by the implicit function theorem; see `TauCeti.ButcherTableau.exists_stageBranch
 
 ## Main results
 
-* `TauCeti.ButcherTableau.contDiff_stageMap`: the stage map depends smoothly on `(t, y, h)` and
-  on the stage vector.
+* `TauCeti.ButcherTableau.contDiff_stageMap`: if the field is `C^n` in `(t, y)` and the stage
+  vector is a `C^n` function of `(t, y, h)`, then so is the image of that stage vector under the
+  stage map.
 * `TauCeti.ButcherTableau.contDiff_stages_of_isExplicit`,
   `TauCeti.ButcherTableau.contDiff_increment_of_isExplicit`: for an explicit tableau and a field
   of class `C^n` the stages and the increment function are of class `C^n` in `(t, y, h)`.

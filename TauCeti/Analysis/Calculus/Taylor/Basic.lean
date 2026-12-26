@@ -61,10 +61,14 @@ function divided by its parameter is completely monotone.
   remainder estimate for compact parameter families.
 * `TauCeti.abs_sub_taylorWithinEval_le`: a bound on the Taylor remainder when the next derivative
   is bounded, with the error proportional to `|x - x₀|^(n+1)`.
-* `TauCeti.norm_sub_taylorWithinEval_Icc_le`,
-  `TauCeti.norm_sub_sum_range_iteratedDerivWithin_Icc_le`: the bound in a real normed space, with
-  derivatives within `[a, b]` and the expansion at `a`, for the Taylor polynomial of order `n` and
-  for the sum of the Taylor terms of order below `n`.
+* `TauCeti.norm_sub_taylorWithinEval_Icc_le`: if `f`, with values in a real normed space, is
+  `C^(n+1)` on `[a, b]` and its `(n+1)`st derivative within `[a, b]` has norm at most `C` there,
+  then for `x ∈ [a, b]` the Taylor polynomial of order `n` about `a` approximates `f x` with error
+  at most `C * (x - a)^(n+1) / (n+1)!`.
+* `TauCeti.norm_sub_sum_range_iteratedDerivWithin_Icc_le`: if `f`, with values in a real normed
+  space, is `C^n` on `[a, b]` and its `n`-th derivative within `[a, b]` has norm at most `C`
+  there, then for `x ∈ [a, b]` the Taylor terms of order below `n` at `a` approximate `f x` with
+  error at most `C * (x - a)^n / n!`, including the case `n = 0`.
 * `TauCeti.taylor_isBigO`: for `f` of class `C^(n+1)` within a convex set at `x₀` (not
   necessarily in the set), the Taylor remainder of order `n` is `O((x - x₀)^(n+1))` within the set.
 * `TauCeti.le_taylorWithinEval_of_neg_one_pow_mul_iteratedDerivWithin_nonneg`: if
