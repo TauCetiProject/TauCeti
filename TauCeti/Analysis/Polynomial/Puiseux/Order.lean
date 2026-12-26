@@ -43,26 +43,24 @@ private theorem analyticAt_of_eval_eq_mul_prod (p : MvPolynomial (Fin 2) 𝕜) (
     {N : ℕ} {r : ι → 𝕜 → 𝕜} {u : 𝕜 → 𝕜}
     (hsplit : ∀ᶠ t in 𝓝 (0 : 𝕜), ∀ z : 𝕜,
       eval ![a 0 + t ^ N, z] p = u t * ∏ i, (z - r i t)) : AnalyticAt 𝕜 u 0 := by
-  let P : Polynomial (Polynomial 𝕜) :=
-    aeval ![Polynomial.C (Polynomial.C (a 0) + Polynomial.X ^ N), Polynomial.X] p
-  have hP (t z : 𝕜) : (P.map (Polynomial.evalRingHom t)).eval z = eval ![a 0 + t ^ N, z] p := by
-    clear hsplit
-    induction p using MvPolynomial.induction_on with
-    | C c => simp [P, Polynomial.algebraMap_apply]
-    | add p q hp hq => simp_all [P]
-    | mul_X p i hp => fin_cases i <;> simp_all [P]
-  refine (analyticAt_id.aeval_polynomial (P.coeff (Fintype.card ι))).congr ?_
+  -- `Q t` is the restriction of `p` to the vertical line over `a 0 + t ^ N`.
+  let Q (t : 𝕜) : Polynomial 𝕜 := aeval (fun i ↦ Polynomial.C (![a 0 + t ^ N, 0] i) +
+    Polynomial.C (![0, 1] i) * Polynomial.X) p
+  have hQ (t z : 𝕜) : (Q t).eval z = eval ![a 0 + t ^ N, z] p := by
+    simp [Q, eval_aeval_C_add_C_mul_X]
+  refine (p.analyticAt_coeff_aeval_C_add_C_mul_X (φ := fun t ↦ ![a 0 + t ^ N, 0])
+    (ψ := fun _ ↦ ![0, 1]) (fun i ↦ ?_) (fun _ ↦ analyticAt_const) (Fintype.card ι)).congr ?_
+  · fin_cases i
+    · exact analyticAt_const.add (analyticAt_id.pow N)
+    · exact analyticAt_const
   filter_upwards [hsplit] with t ht
-  have hmap : P.map (Polynomial.evalRingHom t) =
-      Polynomial.C (u t) * ∏ i, (Polynomial.X - Polynomial.C (r i t)) :=
-    Polynomial.funext fun z ↦ by simp [hP, ht, Polynomial.eval_prod]
+  have hmap : Q t = Polynomial.C (u t) * ∏ i, (Polynomial.X - Polynomial.C (r i t)) :=
+    Polynomial.funext fun z ↦ by simp [hQ, ht, Polynomial.eval_prod]
   have hlead : (∏ i, (Polynomial.X - Polynomial.C (r i t))).coeff (Fintype.card ι) = 1 := by
     have h := (Polynomial.monic_prod_X_sub_C (r · t) Finset.univ).coeff_natDegree
-    rwa [Polynomial.natDegree_prod_of_monic _ _ fun i _ ↦ Polynomial.monic_X_sub_C (r i t),
-      Finset.sum_congr rfl fun i _ ↦ Polynomial.natDegree_X_sub_C (r i t), Finset.sum_const,
-      Finset.card_univ, smul_eq_mul, mul_one] at h
-  have hcoeff := congrArg (fun q : Polynomial 𝕜 ↦ q.coeff (Fintype.card ι)) hmap
-  simpa [Polynomial.coeff_C_mul, hlead, Polynomial.aeval_def] using hcoeff
+    rwa [Polynomial.natDegree_finsetProd_X_sub_C_eq_card, Finset.card_univ] at h
+  exact (congrArg (·.coeff (Fintype.card ι)) hmap).trans
+    (by rw [Polynomial.coeff_C_mul, hlead, mul_one])
 
 /-- An analytic Puiseux splitting computes the ambient order of a plane polynomial
 from the contact orders of all root labels with the second coordinate of the point.
