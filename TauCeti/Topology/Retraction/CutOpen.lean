@@ -23,6 +23,9 @@ parametrization of the boundary, and the conditions that `q` is a quotient map, 
 part of `B`, the boundary parametrization agrees with `q` over `boundary`, and it is constant on
 fibres of `q` inside `B`.
 
+The boundary parametrization of any cut-open presentation is automatically surjective
+(`TauCeti.CutOpenData.gamma_surjective`).
+
 If `Y` is normal and `Z` is a Tietze extension space, Tietze extension of `theta` along the
 closed set `B` and descent along the quotient `q` produce a continuous retraction of `X` onto
 `boundary`.
@@ -32,6 +35,9 @@ interface or the theorem and is supplied only in the intended Hausdorff-surface 
 
 ## Main results
 
+* `TauCeti.CutOpenData`: a cut-open presentation with boundary coordinates.
+* `TauCeti.CutOpenData.gamma_surjective`: the boundary parametrization of a cut-open presentation
+  is surjective.
 * `TauCeti.CutOpenData.exists_retraction`: for a normal cut space `Y` and a Tietze extension space
   `Z`, a cut-open presentation gives a continuous retraction of `X` onto `boundary`, fixing
   `boundary` pointwise.
@@ -159,10 +165,7 @@ theorem exists_retraction (P : CutOpenData X Y Z) [NormalSpace Y] [TietzeExtensi
   let r : C(X, P.boundary) := P.isQuotientMap_q.lift R hfac
   have hrq : r.comp P.q = R := P.isQuotientMap_q.lift_comp R hfac
   refine ⟨r, fun x => ?_⟩
-  have hx : (x : X) ∈ (P.q : Y → X) '' (P.B ∩ (P.q : Y → X) ⁻¹' P.boundary) := by
-    rw [P.image_boundary]
-    exact x.property
-  obtain ⟨b, hb, hqb⟩ := hx
+  obtain ⟨b, hb, hqb⟩ := P.image_boundary.ge x.property
   have hval : r (P.q b) = R b := DFunLike.congr_fun hrq b
   have hRb : R b = (⟨(P.q : Y → X) b, hb.2⟩ : P.boundary) :=
     gamma_comp_apply_of_mem_boundary P μ hμ' hb.1 hb.2
@@ -170,6 +173,17 @@ theorem exists_retraction (P : CutOpenData X Y Z) [NormalSpace Y] [TietzeExtensi
   calc r (P.q b) = R b := hval
     _ = (⟨(P.q : Y → X) b, hb.2⟩ : P.boundary) := hRb
     _ = x := Subtype.ext hqb
+
+/-- The boundary parametrization of a cut-open presentation is surjective onto `boundary`. -/
+theorem gamma_surjective (P : CutOpenData X Y Z) : Function.Surjective P.gamma := by
+  -- Every boundary point is hit by the boundary part of the cut space, and `gamma ∘ theta`
+  -- agrees with the gluing map there.
+  intro x
+  obtain ⟨b, hb, hqb⟩ := P.image_boundary.ge x.property
+  refine ⟨P.theta ⟨b, hb.1⟩, ?_⟩
+  apply Subtype.ext
+  rw [P.compatible_boundary ⟨b, hb.1⟩ hb.2]
+  exact hqb
 
 end CutOpenData
 
