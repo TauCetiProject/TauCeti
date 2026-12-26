@@ -125,37 +125,17 @@ theorem hom_ext {f g : ModifiedForm D R →ₗ[IntegralFormBaseChange D R] M}
   rintro _ rfl
   exact h μ
 
-/-- The map given by a family of maps on the summands. -/
-private noncomputable def liftHom
-    (φ : ∀ μ, WeightQuotient D R μ →ₗ[IntegralFormBaseChange D R] M) :
-    ModifiedForm D R →ₗ[IntegralFormBaseChange D R] M :=
-  DirectSum.toModule (IntegralFormBaseChange D R) X M φ
-
-omit [Module R M] [IsScalarTower R (IntegralFormBaseChange D R) M] in
-private theorem liftHom_of (φ : ∀ μ, WeightQuotient D R μ →ₗ[IntegralFormBaseChange D R] M)
-    (μ : X) (x : WeightQuotient D R μ) : liftHom φ (of D R μ x) = φ μ x :=
-  DirectSum.toModule_lof (IntegralFormBaseChange D R) (φ := φ) μ x
-
 variable (M) in
 /-- **The universal property of the direct sum.** The `U_R`-linear maps out of the modified form are
 the families of `U_R`-linear maps out of the `U_R 1_μ`, by restriction to the summands. -/
 noncomputable def lift : (∀ μ, WeightQuotient D R μ →ₗ[IntegralFormBaseChange D R] M) ≃ₗ[R]
-    (ModifiedForm D R →ₗ[IntegralFormBaseChange D R] M) where
-  toFun := liftHom
-  map_add' φ ψ := hom_ext fun μ => by
-    rw [idem_def, LinearMap.add_apply, liftHom_of, liftHom_of, liftHom_of, Pi.add_apply,
-      LinearMap.add_apply]
-  map_smul' r φ := hom_ext fun μ => by
-    rw [idem_def, RingHom.id_apply, LinearMap.smul_apply, liftHom_of, liftHom_of, Pi.smul_apply,
-      LinearMap.smul_apply]
-  invFun g μ := g ∘ₗ of D R μ
-  left_inv φ := funext fun μ => LinearMap.ext fun x => by rw [LinearMap.comp_apply, liftHom_of]
-  right_inv g := hom_ext fun μ => by rw [idem_def, liftHom_of, LinearMap.comp_apply]
+    (ModifiedForm D R →ₗ[IntegralFormBaseChange D R] M) :=
+  DFinsupp.lsum R (M := fun μ : X => WeightQuotient D R μ)
 
 @[simp]
 theorem lift_of (φ : ∀ μ, WeightQuotient D R μ →ₗ[IntegralFormBaseChange D R] M) (μ : X)
     (x : WeightQuotient D R μ) : lift M φ (of D R μ x) = φ μ x :=
-  liftHom_of φ μ x
+  DFinsupp.lsum_single R φ μ x
 
 @[simp]
 theorem lift_symm_apply (g : ModifiedForm D R →ₗ[IntegralFormBaseChange D R] M) (μ : X) :
@@ -213,34 +193,21 @@ namespace IsWeightGrading
 
 variable {G : InternalGrading R M X}
 
-/-- The map `x ↦ x m` on the modified form. -/
-private noncomputable def actHom (hG : IsWeightGrading D G) (m : M) :
-    ModifiedForm D R →ₗ[IntegralFormBaseChange D R] M :=
-  ModifiedForm.lift M fun μ => (weightQuotientHomEquiv M μ).symm
-    ⟨decompose G.piece m μ, hG.piece_le μ (decompose G.piece m μ).property⟩
-
-private theorem actHom_idem (hG : IsWeightGrading D G) (m : M) (μ : X) :
-    hG.actHom m (ModifiedForm.idem D R μ) = decompose G.piece m μ := by
-  rw [actHom, ModifiedForm.idem_def, ModifiedForm.lift_of,
-    weightQuotientHomEquiv_symm_apply_weightGenerator]
-
 /-- The action of the modified form on a module with a weight grading, `(u 1_μ) m = u m_μ`, as a
 function of `m` and then of the element of the modified form. -/
 noncomputable def act (hG : IsWeightGrading D G) :
-    M →ₗ[R] (ModifiedForm D R →ₗ[IntegralFormBaseChange D R] M) where
-  toFun := hG.actHom
-  map_add' m m' := ModifiedForm.hom_ext fun μ => by
-    rw [LinearMap.add_apply, actHom_idem, actHom_idem, actHom_idem, decompose_add,
-      DirectSum.add_apply, Submodule.coe_add]
-  map_smul' r m := ModifiedForm.hom_ext fun μ => by
-    rw [RingHom.id_apply, LinearMap.smul_apply, actHom_idem, actHom_idem, decompose_smul,
-      DirectSum.smul_apply, Submodule.coe_smul]
+    M →ₗ[R] (ModifiedForm D R →ₗ[IntegralFormBaseChange D R] M) :=
+  (ModifiedForm.lift M).toLinearMap ∘ₗ LinearMap.pi fun μ =>
+    (weightQuotientHomEquiv M μ).symm.toLinearMap ∘ₗ Submodule.inclusion (hG.piece_le μ) ∘ₗ
+      DirectSum.component R X (fun ν => G.piece ν) μ ∘ₗ (decomposeLinearEquiv G.piece).toLinearMap
 
 /-- `1_μ` acts by the projection to degree `μ`. -/
 @[simp]
 theorem act_idem (hG : IsWeightGrading D G) (m : M) (μ : X) :
-    hG.act m (ModifiedForm.idem D R μ) = decompose G.piece m μ :=
-  hG.actHom_idem m μ
+    hG.act m (ModifiedForm.idem D R μ) = decompose G.piece m μ := by
+  rw [act, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, ModifiedForm.idem_def,
+    ModifiedForm.lift_of]
+  exact weightQuotientHomEquiv_symm_apply_weightGenerator _
 
 /-- The action of an element of the modified form of left weight `ν` has values in degree `ν`. -/
 theorem act_mem (hG : IsWeightGrading D G) (m : M) {ν : X} {x : ModifiedForm D R}
