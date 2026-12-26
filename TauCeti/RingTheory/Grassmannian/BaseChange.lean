@@ -11,7 +11,7 @@ import Mathlib.RingTheory.Flat.Equalizer
 import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Kernel
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
-import TauCeti.LinearAlgebra.TensorProduct.Submodule
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 
 /-!
 # Extension of scalars of a quotient Grassmannian point

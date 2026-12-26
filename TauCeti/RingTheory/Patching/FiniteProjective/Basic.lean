@@ -15,7 +15,7 @@ import TauCeti.Algebra.Module.Submodule.Finite
 import TauCeti.LinearAlgebra.TensorProduct.Finiteness
 import TauCeti.LinearAlgebra.TensorProduct.Kernel
 import TauCeti.LinearAlgebra.TensorProduct.Range
-import TauCeti.LinearAlgebra.TensorProduct.Submodule
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 import TauCeti.RingTheory.FittingIdeal.Projective.Basic
 
 /-!

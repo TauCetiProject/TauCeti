@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.TensorProduct.Quotient
 public import TauCeti.Algebra.Module.Submodule.LinearMap.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Kernel
-public import TauCeti.LinearAlgebra.TensorProduct.Submodule
+public import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Torsion
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.PicardGroup
