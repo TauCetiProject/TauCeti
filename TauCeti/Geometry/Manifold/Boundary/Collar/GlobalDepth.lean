@@ -213,6 +213,7 @@ theorem depthCutoff_apply_eq_one {p : ↥B × normalIioOpens 1}
   exact collaredSmoothTransitionUnit_eq_one_of_ge (by linarith)
 
 /-- The depth cut-off vanishes outside the part of the collar of depth less than `3 / 8`. -/
+@[simp]
 theorem depthCutoff_eq_zero {x : M}
     (hx : x ∉ c '' {p | (p.2 : EuclideanHalfSpace 1).val 0 < 3 / 8}) : c.depthCutoff x = 0 := by
   rw [depthCutoff_def]
