@@ -13,7 +13,6 @@ public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
-import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Basic
 import TauCeti.AlgebraicGeometry.Modules.Pullback.ClosedImmersion
 import TauCeti.AlgebraicGeometry.Modules.Pushforward.Basic
@@ -50,8 +49,8 @@ of `M` at the generic point vanishes.
 For a closed immersion `i` whose ideal sheaf annihilates `M`, the module on `Z` is the pullback
 `i^* M`: on the stalks at `x` the unit `M ⟶ i_* i^* M` of the pullback-pushforward adjunction is the
 quotient map `M_x → M_x ⧸ I_x M_x`, and `I_x` kills `M_x`. So the unit is an isomorphism. This does
-not use that `M` is quasi-coherent. Conversely, functions in the ideal sheaf of any morphism `f : Z ⟶ X` act by zero on
-every pushforward `f_* G`.
+not use that `M` is quasi-coherent. Conversely, functions in the ideal sheaf of any morphism
+`f : Z ⟶ X` act by zero on every pushforward `f_* G`.
 
 ## Main results
 

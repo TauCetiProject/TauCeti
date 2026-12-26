@@ -18,10 +18,11 @@ import TauCeti.CategoryTheory.Abelian.DiagramLemmas.Four
 /-!
 # Multiplication by the ideal sheaf of a closed immersion
 
-Let `i : X ⟶ S` be a closed immersion with ideal sheaf `J`. An `𝒪_S`-module `M` is a
-pushforward from `X` exactly when the multiplication `M ⊗ J ⟶ M` is zero, and in general
-`M ⊗ J ⟶ M ⟶ i_* i^* M ⟶ 0` is exact. This file deduces the projection formula for `i`, and describes the extensions of `i_* E` by `i_* G` that come from extensions
-of `E` by `G` on `X`. It also shows that `M` is an exact lift of `i_* i^* M`, in the sense of
+Let `i : X ⟶ S` be a closed immersion with ideal sheaf `J`. An `𝒪_S`-module `M` is a pushforward
+from `X` exactly when the multiplication `M ⊗ J ⟶ M` is zero, and in general
+`M ⊗ J ⟶ M ⟶ i_* i^* M ⟶ 0` is exact. This file deduces the projection formula for `i`, and
+describes the extensions of `i_* E` by `i_* G` that come from extensions of `E` by `G` on `X`. It
+also shows that `M` is an exact lift of `i_* i^* M`, in the sense of
 `CategoryTheory.NatTrans.IsExactLift`, when `M ⊗ J ⟶ M` is a monomorphism. No condition is put on
 `J`.
 
@@ -123,8 +124,9 @@ namespace AlgebraicGeometry.Scheme.Modules
 
 variable {X S : Scheme.{u}} {i : X ⟶ S} [IsClosedImmersion i]
 
-/-- **Exact lifts.** Let `u : M ⟶ i_* E` be a morphism whose transpose `i^* M ⟶ E` is an isomorphism. If the multiplication `M ⊗ J ⟶ M` by the ideal sheaf of `i` is a
-monomorphism, then `0 ⟶ M ⊗ J ⟶ M ⟶ i_* E ⟶ 0` is exact. -/
+/-- **Exact lifts.** Let `u : M ⟶ i_* E` be a morphism whose transpose `i^* M ⟶ E` is an
+isomorphism. If the multiplication `M ⊗ J ⟶ M` by the ideal sheaf of `i` is a monomorphism, then
+`0 ⟶ M ⊗ J ⟶ M ⟶ i_* E ⟶ 0` is exact. -/
 theorem isExactLift_of_isIso (M : S.Modules) [Mono (i.ker.tensorSheafι M)]
     {E : X.Modules} (φ : (pullback i).obj M ⟶ E) [IsIso φ] :
     i.ker.tensorSheafιNatTrans.IsExactLift ((pullbackPushforwardAdjunction i).homEquiv M E φ) := by
@@ -156,8 +158,8 @@ theorem _root_.CategoryTheory.NatTrans.IsExactLift.isIso_homEquiv_symm {M : S.Mo
     ShortComplex.isIso_τ₃_of_epi_of_isIso ψ h.shortExact.exact
   exact isIso_of_reflects_iso φ (pushforward i)
 
-/-- **Characterization of exact lifts.** A morphism `u : M ⟶ i_* E` is an exact lift if and only if `M ⊗ J ⟶ M` is a monomorphism and the transpose `i^* M ⟶ E` of `u` is an
-isomorphism. -/
+/-- **Characterization of exact lifts.** A morphism `u : M ⟶ i_* E` is an exact lift if and only if
+`M ⊗ J ⟶ M` is a monomorphism and the transpose `i^* M ⟶ E` of `u` is an isomorphism. -/
 theorem isExactLift_iff {M : S.Modules} {E : X.Modules}
     {u : M ⟶ (pushforward i).obj E} :
     i.ker.tensorSheafιNatTrans.IsExactLift u ↔ Mono (i.ker.tensorSheafι M) ∧

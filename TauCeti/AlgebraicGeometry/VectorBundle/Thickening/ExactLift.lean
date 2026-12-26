@@ -22,11 +22,11 @@ Let `i : X ⟶ S` be a closed immersion with ideal sheaf `J`. An `𝒪_S`-module
 which `M ⊗ J ⟶ M` is a monomorphism is an exact lift of `i_* i^* M`, in the sense of
 `CategoryTheory.NatTrans.IsExactLift`; see `AlgebraicGeometry.Scheme.Modules.isExactLift_iff`.
 
-Let `J ^ 2 = 0`. If `i^* M` is a vector bundle, then `M` is a vector bundle as soon as
-`M ⊗ J ⟶ M` is a monomorphism. Indeed `M` is quasi-coherent, being an extension of `i_* i^* M` by
-`M ⊗ J ≅ i_* i^* M ⊗ J`. On an affine open, `i^* M` has a lift `F` to a
-vector bundle, the isomorphism `i^* F ≅ i^* M` lifts to a morphism `F ⟶ M`, and a morphism of exact
-lifts along a square-zero thickening is an isomorphism.
+Let `J ^ 2 = 0`. If `i^* M` is a vector bundle, then `M` is a vector bundle as soon as `M ⊗ J ⟶ M`
+is a monomorphism. Indeed `M` is quasi-coherent, being an extension of `i_* i^* M` by
+`M ⊗ J ≅ i_* i^* M ⊗ J`. On an affine open, `i^* M` has a lift `F` to a vector bundle, the
+isomorphism `i^* F ≅ i^* M` lifts to a morphism `F ⟶ M`, and a morphism of exact lifts along a
+square-zero thickening is an isomorphism.
 
 ## Main results
 
@@ -70,7 +70,8 @@ private theorem isFiniteLocallyFree_of_mono_tensorSheafι_of_isAffine [IsAffine 
   exact (isFiniteLocallyFree S).prop_of_iso (asIso f) F.property
 
 /-- **Local freeness of exact lifts.** Let `i : X ⟶ S` be a closed immersion whose ideal sheaf `J`
-satisfies `J ^ 2 = ⊥`, and `M` an `𝒪_S`-module for which `M ⊗ J ⟶ M` is a monomorphism. If `i^* M` is finite locally free, then so is `M`. -/
+satisfies `J ^ 2 = ⊥`, and `M` an `𝒪_S`-module for which `M ⊗ J ⟶ M` is a monomorphism. If `i^* M`
+is finite locally free, then so is `M`. -/
 theorem isFiniteLocallyFree_of_mono_tensorSheafι (hi : i.ker ^ 2 = ⊥) (M : S.Modules)
     [Mono (i.ker.tensorSheafι M)]
     (hM : isFiniteLocallyFree X ((pullback i).obj M)) : isFiniteLocallyFree S M := by
