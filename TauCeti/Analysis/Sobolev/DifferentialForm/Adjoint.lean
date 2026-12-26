@@ -117,11 +117,8 @@ theorem mem_domain_adjoint_weakExtDerivPMap₀_iff (hkl : k + 1 + l = n) :
       o.lpFormHodgeStar hkl w ∈ (weakExtDerivPMap volume Ω 2 l).domain := by
   have hk : k + (l + 1) = n := by omega
   have hs : Function.Surjective fun v : LpForm Ω 2 k ↦
-      (-1 : ℝ) ^ (k + 1) • o.lpFormHodgeStar hk v := by
-    intro y
-    refine ⟨(o.lpFormHodgeStar hk).symm (((-1 : ℝ) ^ (k + 1))⁻¹ • y), ?_⟩
-    dsimp only
-    rw [LinearIsometryEquiv.apply_symm_apply, smul_inv_smul₀ (by simp)]
+      (-1 : ℝ) ^ (k + 1) • o.lpFormHodgeStar hk v :=
+    (MulAction.surjective₀ (by simp)).comp (o.lpFormHodgeStar hk).surjective
   rw [LinearPMap.mem_domain_iff, LinearPMap.mem_domain_iff, hs.exists]
   exact exists_congr fun _ ↦ o.mem_graph_adjoint_weakExtDerivPMap₀_iff_mem_graph hkl
 

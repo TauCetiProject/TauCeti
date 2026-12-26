@@ -96,11 +96,10 @@ theorem isClosed_weakExtDerivPMap : (weakExtDerivPMap μ Ω p k).IsClosed := by
 /-- Every weak exterior derivative belongs to the next maximal domain and is closed there. -/
 theorem range_weakExtDerivPMap_le_ker :
     (weakExtDerivPMap μ Ω p k).toFun.range ≤ (weakExtDerivPMap μ Ω p (k + 1)).ker := by
-  intro w hw
-  obtain ⟨f, hf⟩ := LinearPMap.mem_range_iff.mp hw
+  rw [weakExtDerivPMap, LinearMap.range_domainOperator]
+  rintro _ ⟨u, rfl⟩
   rw [LinearPMap.mem_ker_iff_mem_graph, mem_graph_weakExtDerivPMap_iff]
-  exact (mem_graph_weakExtDerivPMap_iff.mp hf).hasWeakExtDerivOn_deriv_zero.congr_ae_deriv
-    (Lp.coeFn_zero _ _ _).symm
+  exact WpForm.hasWeakExtDerivOn_extDeriv_zero u
 
 end Maximal
 
