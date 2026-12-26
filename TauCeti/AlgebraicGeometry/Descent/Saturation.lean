@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Descent.Open
+public import TauCeti.AlgebraicGeometry.Fibers.SubsetOpen
 
 /-!
 # Saturating opens of a descent datum
@@ -16,6 +17,10 @@ the descent action of the inverse image of `U` along the second projection `S' �
 the smallest stable open containing `U`, so `DescentDatum.saturation` is a `ClosureOperator` whose
 closed opens are the stable ones. If `p` is moreover quasi-compact, saturating an affine
 open produces a quasi-compact stable open, as used in [Stacks, Lemma 37.57.1](https://stacks.math.columbia.edu/tag/02W8).
+
+If the source projection is universally closed, the fibre-containment open of the preimage
+under the action is the largest stable open contained in a given open. This is the stable-open
+construction used in SGA 1, Exposé VIII, Corollary 7.6.
 -/
 
 public section
@@ -32,6 +37,25 @@ local notation "A" => pullback p (X.hom ≫ p)
 local notation "a" => D.act
 local notation "r" => pullback.snd p (X.hom ≫ p)
 
+/-- Every point is joined to itself by an arrow of the descent relation. -/
+theorem exists_orbit_arrow_refl (x : X.left) :
+    ∃ z : (A : Scheme.{u}), r z = x ∧ a z = x := by
+  have h₁ := congrArg (fun g : X.left ⟶ X.left ↦ g x) D.isEquivalenceRelation.reflexivity₁
+  have h₂ := congrArg (fun g : X.left ⟶ X.left ↦ g x) D.isEquivalenceRelation.reflexivity₂
+  simp only [Scheme.Hom.comp_apply, Scheme.Hom.id_base, TopCat.hom_id, ContinuousMap.id_apply]
+    at h₁ h₂
+  exact ⟨D.isEquivalenceRelation.refl x, h₂, h₁⟩
+
+/-- Composable arrows of the descent relation join the source of the first to the target
+of the second. -/
+theorem exists_orbit_arrow_trans (z w : (A : Scheme.{u})) (h : r w = a z) :
+    ∃ v : (A : Scheme.{u}), r v = r z ∧ a v = a w := by
+  obtain ⟨t, ht₁, ht₂⟩ := Scheme.Pullback.exists_preimage_pullback w z h
+  have h₁ := congrArg (fun g ↦ g t) D.isEquivalenceRelation.transitivity₁
+  have h₂ := congrArg (fun g ↦ g t) D.isEquivalenceRelation.transitivity₂
+  simp only [Scheme.Hom.comp_apply, ht₁, ht₂] at h₁ h₂
+  exact ⟨D.isEquivalenceRelation.trans t, h₂, h₁⟩
+
 /-- The action map of a descent datum is open if the change of base is universally open. -/
 theorem isOpenMap_act [UniversallyOpen p] : IsOpenMap D.act := by
   rw [← D.isEquivalenceRelation.symmetry₂]
@@ -43,23 +67,16 @@ arrows whose source lies in `U`, and it is the smallest stable open containing `
 noncomputable def saturation (ha : IsOpenMap D.act) : ClosureOperator X.left.Opens :=
   .ofPred (fun U ↦ ha.functor.obj (r ⁻¹ᵁ U)) D.IsStable
     (fun U x hx ↦ by
-      have h₁ := congrArg (fun f : X.left ⟶ X.left ↦ f x) D.isEquivalenceRelation.reflexivity₁
-      have h₂ := congrArg (fun f : X.left ⟶ X.left ↦ f x) D.isEquivalenceRelation.reflexivity₂
-      simp only [Scheme.Hom.comp_apply, Scheme.Hom.id_base, TopCat.hom_id, ContinuousMap.id_apply]
-        at h₁ h₂
+      obtain ⟨z, hz, ha⟩ := D.exists_orbit_arrow_refl x
       rw [← SetLike.mem_coe, IsOpenMap.coe_functor_obj, Scheme.Hom.coe_preimage]
-      exact ⟨D.isEquivalenceRelation.refl x, by simpa [h₂] using hx, h₁⟩)
+      exact ⟨z, by simpa [hz] using hx, ha⟩)
     (fun U ↦ by
       apply isStable_of_forall_mem
       intro z hz
       rw [← SetLike.mem_coe, IsOpenMap.coe_functor_obj, Scheme.Hom.coe_preimage] at hz ⊢
-      rw [← Set.mem_preimage, ← Scheme.image_preimage_eq_of_isPullback
-        (IsPullback.of_hasPullback r a).flip] at hz
-      obtain ⟨w, hw, rfl⟩ := hz
-      have h₁ := congrArg (fun f ↦ f w) D.isEquivalenceRelation.transitivity₁
-      have h₂ := congrArg (fun f ↦ f w) D.isEquivalenceRelation.transitivity₂
-      simp only [Scheme.Hom.comp_apply] at h₁ h₂
-      exact ⟨D.isEquivalenceRelation.trans w, by simpa [Set.mem_preimage, h₂] using hw, h₁⟩)
+      obtain ⟨w, hw, hwz⟩ := hz
+      obtain ⟨v, hv, hav⟩ := D.exists_orbit_arrow_trans w z hwz.symm
+      exact ⟨v, by simpa [Set.mem_preimage, hv] using hw, hav⟩)
     (fun U V h hV ↦ by
       rw [← SetLike.coe_subset_coe, IsOpenMap.coe_functor_obj, Scheme.Hom.coe_preimage]
       exact Set.image_subset_iff.mpr fun z hz ↦ (isStable_iff.mp hV z).mpr (h hz))
@@ -134,5 +151,39 @@ theorem isCompact_saturation (ha : IsOpenMap D.act) [QuasiCompact r] (U : X.left
 theorem iSup_saturation_affineOpens_eq_top (ha : IsOpenMap D.act) :
     (⨆ U : X.left.affineOpens, D.saturation ha U.val) = ⊤ := by
   rw [← saturation_iSup ha, iSup_affineOpens_eq_top, ClosureOperator.closure_top]
+
+variable (D)
+
+/-- The open of points whose entire descent orbit lies in `U` is contained in `U`. -/
+theorem fiberSubsetOpen_le [UniversallyClosed r] (U : X.left.Opens) :
+    (r).fiberSubsetOpen (D.act ⁻¹ᵁ U) ≤ U := by
+  intro x hx
+  obtain ⟨z, hz, ha⟩ := D.exists_orbit_arrow_refl x
+  exact ha ▸ ((r).mem_fiberSubsetOpen _ x).mp hx z hz
+
+/-- The open of points whose entire descent orbit lies in `U` is stable. -/
+@[simp]
+theorem isStable_fiberSubsetOpen [UniversallyClosed r] (U : X.left.Opens) :
+    D.IsStable ((r).fiberSubsetOpen (D.act ⁻¹ᵁ U)) := by
+  refine isStable_of_forall_mem fun z hz ↦ ((r).mem_fiberSubsetOpen _ (D.act z)).mpr ?_
+  intro w hw
+  obtain ⟨v, hv, ha⟩ := D.exists_orbit_arrow_trans z w hw
+  rw [Scheme.Hom.mem_preimage, ← ha]
+  exact ((r).mem_fiberSubsetOpen _ (r z)).mp hz v hv
+
+variable {D} in
+/-- A stable open is contained in the fibre-containment open exactly when it lies in `U`. -/
+theorem IsStable.le_fiberSubsetOpen_iff [UniversallyClosed r] {V U : X.left.Opens}
+    (hV : D.IsStable V) : V ≤ (r).fiberSubsetOpen (D.act ⁻¹ᵁ U) ↔ V ≤ U := by
+  refine ⟨fun h ↦ h.trans (D.fiberSubsetOpen_le U), fun h ↦ ?_⟩
+  rw [Scheme.Hom.le_fiberSubsetOpen_iff]
+  exact fun z hz ↦ h ((isStable_iff.mp hV z).mpr hz)
+
+/-- An open equals its fibre-containment open under the action exactly when it is stable. -/
+@[simp]
+theorem fiberSubsetOpen_eq_self_iff [UniversallyClosed r] {U : X.left.Opens} :
+    (r).fiberSubsetOpen (D.act ⁻¹ᵁ U) = U ↔ D.IsStable U := by
+  refine ⟨fun h ↦ h ▸ D.isStable_fiberSubsetOpen U, fun h ↦ ?_⟩
+  exact le_antisymm (D.fiberSubsetOpen_le U) (h.le_fiberSubsetOpen_iff.mpr le_rfl)
 
 end TauCeti.DescentDatum
