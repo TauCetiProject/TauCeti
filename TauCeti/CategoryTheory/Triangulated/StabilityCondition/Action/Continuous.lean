@@ -33,7 +33,8 @@ generated.
 * Tom Bridgeland, *Stability conditions on triangulated categories*, Ann. of Math. 166 (2007),
   Lemma 8.2.
 * Arend Bayer, *A short proof of the deformation property of Bridgeland stability conditions*,
-  Math. Ann. 375 (2019), Proposition 2.3.
+  Math. Ann. 375 (2019), Proposition 2.3 for the action, and the end of §2, after Corollary 2.10,
+  for its continuity.
 * `derived-alg-geo-lean`, https://github.com/chris-dare-dev/derived-alg-geo-lean, at commit
   `0f72cbc2`, file `GLTilde/Action/JointContinuous.lean` of the folder
   `DerivedAlgGeo/CategoryTheory/Triangulated/StabilityCondition/Symmetry/` (MIT licence), whose
@@ -64,7 +65,7 @@ instance : ContinuousSMul GL2PlusCover (StabilityCondition v) where
     · have hZ : Continuous fun p : GL2PlusCover × StabilityCondition v ↦ p.2.Z x :=
         (PointwiseTopology.continuous_eval_addMonoidHom x).comp (continuous_Z.comp continuous_snd)
       simp only [toPreStabilityCondition_smul, PreStabilityCondition.Z_smul_apply]
-      exact Matrix.GLPos.continuous_toComplexEnd_apply.comp' (.prodMk (by fun_prop) hZ)
+      exact .toComplexEnd_apply (by fun_prop) hZ
     · simp only [ContinuousAt, toPreStabilityCondition_smul, PreStabilityCondition.slicing_smul]
       refine Slicing.tendsto_smul (fun φ ↦ ?_) ((continuous_slicing.comp' continuous_snd).tendsto p)
       simp only [GL2PlusCover.coe_phaseMapHom]

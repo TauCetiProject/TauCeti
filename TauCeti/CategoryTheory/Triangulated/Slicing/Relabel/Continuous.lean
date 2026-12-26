@@ -17,10 +17,8 @@ Bridgeland's generalised metric on slicings (`TauCeti.Slicing.instEMetricSpace`)
 continuously on `f` and `s` together. On the side of the lifts, convergence at every phase is
 enough.
 
-## Main results
+## Main result
 
-* `TauCeti.Slicing.edist_smul_smul_le`: a bound for the distance between `f • s` and `g • t` from
-  the distances `|f a - g b|` at phases `a` and `b` which are no further apart than `s` and `t`.
 * `TauCeti.Slicing.tendsto_smul`: if slicings `s i` converge to `t`, and invertible lifts `f i`
   converge to `g` at every phase, then `f i • s i` converges to `g • t`.
 
@@ -29,10 +27,11 @@ enough.
 * Tom Bridgeland, *Stability conditions on triangulated categories*, Ann. of Math. 166 (2007),
   §6 and Lemma 8.2.
 * `derived-alg-geo-lean`, https://github.com/chris-dare-dev/derived-alg-geo-lean, at commit
-  `0f72cbc2`, files `GLTilde/Action/Continuous.lean` and `GLTilde/Action/JointContinuous.lean` of
-  the folder `DerivedAlgGeo/CategoryTheory/Triangulated/StabilityCondition/Symmetry/` (MIT licence),
-  whose `exists_slicingDist_relabel_control` and `slicingDist_smul_le_of_displacement` are the
-  counterparts of `edist_smul_smul_le` for `f = g` and for `g = 1`.
+  `0f72cbc2` (MIT licence), folder
+  `DerivedAlgGeo/CategoryTheory/Triangulated/StabilityCondition/Symmetry/`. For a fixed lift `f`,
+  `exists_slicingDist_relabel_control` in `GLTilde/Action/Continuous.lean` is the uniform continuity
+  of `s ↦ f • s`; `slicingDist_smul_le_of_displacement` in `GLTilde/Action/JointContinuous.lean`
+  bounds the distance from `s` to `f • t` for `f` near `1`.
 -/
 
 public section
@@ -40,22 +39,9 @@ public section
 namespace TauCeti.Slicing
 
 open CategoryTheory Limits Filter Topology
-open scoped ENNReal
 
 variable {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C] [HasShift C ℤ]
   [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C]
-
-/-- The distance between `f • s` and `g • t` is at most `ε` when `f a` and `g b` are at most `ε`
-apart for all phases `a` and `b` which are no further apart than `s` and `t`. -/
-theorem edist_smul_smul_le {f g : CircleDeg1Liftˣ} {s t : Slicing C} {ε : ℝ≥0∞}
-    (h : ∀ a b, edist a b ≤ edist s t → edist (f a) (g b) ≤ ε) :
-    edist (f • s) (g • t) ≤ ε := by
-  rw [edist_eq_iSup]
-  refine iSup_le fun E ↦ ?_
-  by_cases hE : IsZero E
-  · simp [hE]
-  rw [phiPlus_smul _ _ hE, phiPlus_smul _ _ hE, phiMinus_smul _ _ hE, phiMinus_smul _ _ hE]
-  exact max_le (h _ _ (s.edist_phiPlus_le_edist t)) (h _ _ (s.edist_phiMinus_le_edist t))
 
 /-- **Relabelling phases is continuous** in the lift and the slicing together: if the slicings
 `s i` converge to `t`, and the invertible lifts `f i` converge to `g` at every phase, then the

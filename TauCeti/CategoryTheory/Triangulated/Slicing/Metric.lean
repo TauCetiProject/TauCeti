@@ -31,6 +31,9 @@ metric space, the one from which Bridgeland builds the topology on stability con
 * `TauCeti.Slicing.instEMetricSpace`: the extended metric space of slicings.
 * `TauCeti.Slicing.lipschitzWith_phiPlus`, `TauCeti.Slicing.lipschitzWith_phiMinus`: at every
   object, the extreme phases are `1`-Lipschitz functions of the slicing.
+* `TauCeti.Slicing.edist_smul_smul_le`: a bound for the distance between `f • s` and `g • t`, for
+  invertible lifts `f` and `g` of degree one circle maps, from the distances `|f a - g b|` at phases
+  `a` and `b` which are no further apart than `s` and `t`.
 * `TauCeti.Slicing.interval_le_interval_of_edist_le`: within distance `ε`, an interval subcategory
   of `t` lies in the interval subcategory of `s` widened by `ε`.
 * `TauCeti.Slicing.lipschitzWith_shift`, `TauCeti.Slicing.edist_shift_cancel_right`:
@@ -44,6 +47,11 @@ metric space, the one from which Bridgeland builds the topology on stability con
   §6, the paragraph before Lemma 6.1 and Lemma 6.1.
 * Arend Bayer, *A short proof of the deformation property of Bridgeland stability conditions*,
   Math. Ann. 375 (2019), §2, Lemma 2.8.
+* `derived-alg-geo-lean`, https://github.com/chris-dare-dev/derived-alg-geo-lean, at commit
+  `0f72cbc2`, files `GLTilde/Action/Continuous.lean` and `GLTilde/Action/JointContinuous.lean` of
+  the folder `DerivedAlgGeo/CategoryTheory/Triangulated/StabilityCondition/Symmetry/` (MIT licence),
+  whose `exists_slicingDist_relabel_control` and `slicingDist_smul_le_of_displacement` are the
+  counterparts of `edist_smul_smul_le` for `f = g` and for `g = 1`.
 -/
 
 public section
@@ -246,38 +254,40 @@ theorem lipschitzWith_phiPlus (E : C) : LipschitzWith 1 fun s : Slicing C ↦ s.
 theorem lipschitzWith_phiMinus (E : C) : LipschitzWith 1 fun s : Slicing C ↦ s.phiMinus E :=
   .of_edist_le fun s t ↦ s.edist_phiMinus_le_edist t
 
-/-- At a nonzero object, the extreme phases for `s.shift a` and for `s.shift b` are `edist a b`
-apart. -/
-private theorem max_edist_shift_shift {X : C} (hX : ¬ IsZero X) (a b : ℝ) :
-    max (edist ((s.shift a).phiPlus X) ((s.shift b).phiPlus X))
-      (edist ((s.shift a).phiMinus X) ((s.shift b).phiMinus X)) = edist a b := by
-  simp [s.shift_phiPlus _ hX, s.shift_phiMinus _ hX, edist_dist, Real.dist_eq, abs_sub_comm]
+variable {s t} in
+/-- The distance between `f • s` and `g • t` is at most `ε` when `f a` and `g b` are at most `ε`
+apart for all phases `a` and `b` which are no further apart than `s` and `t`. -/
+theorem edist_smul_smul_le {f g : CircleDeg1Liftˣ} {ε : ℝ≥0∞}
+    (h : ∀ a b, edist a b ≤ edist s t → edist (f a) (g b) ≤ ε) :
+    edist (f • s) (g • t) ≤ ε := by
+  rw [edist_eq_iSup]
+  refine iSup_le fun E ↦ ?_
+  by_cases hE : IsZero E
+  · simp [hE]
+  rw [phiPlus_smul _ _ hE, phiPlus_smul _ _ hE, phiMinus_smul _ _ hE, phiMinus_smul _ _ hE]
+  exact max_le (h _ _ (s.edist_phiPlus_le_edist t)) (h _ _ (s.edist_phiMinus_le_edist t))
 
 /-- `c ↦ s.shift c` is `1`-Lipschitz from `ℝ` to the slicings of `C`. -/
-theorem lipschitzWith_shift : LipschitzWith 1 s.shift := by
-  refine LipschitzWith.of_edist_le fun a b ↦ ?_
-  rw [edist_eq_iSup]
-  refine iSup_le fun X ↦ ?_
-  by_cases hX : IsZero X
-  · simp [hX]
-  exact (s.max_edist_shift_shift hX a b).le
+theorem lipschitzWith_shift : LipschitzWith 1 s.shift := .of_edist_le fun a b ↦ by
+  rw [← translate_inv_smul, ← translate_inv_smul]
+  refine edist_smul_smul_le fun x y hxy ↦ ?_
+  obtain rfl : x = y := by simpa using hxy
+  simp [edist_dist, Real.dist_eq, neg_add_eq_sub, abs_sub_comm]
 
 /-- When `C` has a nonzero object, `c ↦ s.shift c` is an isometry from `ℝ` to the slicings
 of `C`. -/
-theorem isometry_shift (hE : ¬ IsZero E) : Isometry s.shift := by
-  intro a b
-  refine le_antisymm (by simpa using s.lipschitzWith_shift.edist_le_mul a b) ?_
-  rw [edist_eq_iSup]
-  exact le_iSup_of_le E (s.max_edist_shift_shift hE a b).ge
+theorem isometry_shift (hE : ¬ IsZero E) : Isometry s.shift := fun a b ↦
+  le_antisymm (by simpa using s.lipschitzWith_shift.edist_le_mul a b) (by
+    simpa [s.shift_phiPlus _ hE, edist_dist, Real.dist_eq, abs_sub_comm] using
+      (s.shift a).edist_phiPlus_le_edist (s.shift b) (E := E))
 
 /-- Shifting two slicings by the same real number does not change their distance. -/
 @[simp]
 theorem edist_shift_cancel_right (c : ℝ) : edist (s.shift c) (t.shift c) = edist s t := by
-  rw [edist_eq_iSup, edist_eq_iSup]
-  refine iSup_congr fun X ↦ ?_
-  by_cases hX : IsZero X
-  · simp [hX]
-  simp [shift_phiPlus _ _ hX, shift_phiMinus _ _ hX, edist_dist, Real.dist_eq]
+  have h (s t : Slicing C) (c : ℝ) : edist (s.shift c) (t.shift c) ≤ edist s t := by
+    rw [← translate_inv_smul, ← translate_inv_smul]
+    exact edist_smul_smul_le fun a b hab ↦ by simpa [edist_dist, Real.dist_eq] using hab
+  exact (h s t c).antisymm (by simpa using h (s.shift c) (t.shift c) (-c))
 
 /-- When `C` has a nonzero object, shifting a slicing by `c` moves it by `|c|`. -/
 theorem edist_shift_left (hE : ¬ IsZero E) (c : ℝ) : edist (s.shift c) s = ENNReal.ofReal |c| := by

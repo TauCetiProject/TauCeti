@@ -25,8 +25,7 @@ images of `1` and `i` are. Writing the action of `T` as `z ↦ a (z + μ conj z)
 
 ## Main statements
 
-* `Matrix.GLPos.continuous_toComplexEnd_apply`: the image of `z` depends continuously on `T` and
-  `z` together.
+* `Continuous.toComplexEnd_apply`: the image of `z` depends continuously on `T` and `z` together.
 * `Matrix.GLPos.continuous_of_continuous_toComplexEnd_apply`: a map into `GL⁺(2, ℝ)` is continuous
   when the images of `1` and `i` are.
 * `Continuous.complexCoeff_toComplexEnd`, `Continuous.conjCoeff_toComplexEnd`,
@@ -45,11 +44,12 @@ namespace Matrix.GLPos
 /-- The image of `z` under the action of `T ∈ GL⁺(2, ℝ)` on `ℂ` depends continuously on `T` and `z`
 together. -/
 @[continuity, fun_prop]
-theorem continuous_toComplexEnd_apply :
-    Continuous fun p : GLPos (Fin 2) ℝ × ℂ ↦ toComplexEnd p.1 p.2 := by
+theorem _root_.Continuous.toComplexEnd_apply {X : Type*} [TopologicalSpace X]
+    {f : X → GLPos (Fin 2) ℝ} {g : X → ℂ} (hf : Continuous f) (hg : Continuous g) :
+    Continuous fun x ↦ toComplexEnd (f x) (g x) := by
   simp_rw [toComplexEnd_def, toLin_apply]
   refine continuous_finsetSum _ fun i _ ↦ ((continuous_apply i).comp' (.matrix_mulVec
-    (isOpenEmbedding_coe_matrix.continuous.comp' continuous_fst) ?_)).smul continuous_const
+    (isOpenEmbedding_coe_matrix.continuous.comp' hf) ?_)).smul continuous_const
   simp only [Complex.coe_basisOneI_repr]
   fun_prop
 

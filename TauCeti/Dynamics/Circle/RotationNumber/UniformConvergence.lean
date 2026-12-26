@@ -30,7 +30,8 @@ uniformly on `ℝ`, and a continuous lift is uniformly continuous.
   `DerivedAlgGeo/CategoryTheory/Triangulated/StabilityCondition/Symmetry/`, is the case `f = 1` of
   the first result for phase maps of elements of the universal cover of `GL⁺(2, ℝ)`, and whose
   `NormalizedShift.uniformContinuous`, in
-  `DerivedAlgGeo/Algebra/Order/NormalizedShift/UniformContinuity.lean`, is the second.
+  `DerivedAlgGeo/Algebra/Order/NormalizedShift/UniformContinuity.lean`, is the second for
+  invertible lifts.
 -/
 
 public section
@@ -58,14 +59,9 @@ theorem tendstoUniformly_of_forall_tendsto {ι : Type*} {l : Filter ι} {F : ι 
 
 /-- A continuous lift of a degree one circle map is uniformly continuous. -/
 theorem uniformContinuous_of_continuous (hf : Continuous f) : UniformContinuous f := by
-  -- the lifts `x ↦ f (y + x)` converge to `f` at every point as `y → 0`, hence uniformly
-  have h := tendstoUniformly_of_forall_tendsto (l := 𝓝 0)
-    (F := fun y : ℝ ↦ f * translate (Multiplicative.ofAdd y)) hf fun x ↦ by
-      simpa using (hf.comp' (continuous_add_const x)).tendsto 0
-  refine Metric.uniformContinuous_iff.2 fun ε hε ↦ ?_
-  obtain ⟨δ, hδ, hfδ⟩ := Metric.eventually_nhds_iff.1 (Metric.tendstoUniformly_iff.1 h ε hε)
-  refine ⟨δ, hδ, fun a b hab ↦ ?_⟩
-  have := hfδ (y := b - a) (by rwa [Real.dist_0_eq_abs, ← Real.dist_eq, dist_comm]) a
-  rwa [mul_apply, translate_apply, sub_add_cancel] at this
+  -- the displacement `f x - x` is continuous of period `1`
+  have h : Function.Periodic (fun x ↦ f x - x) 1 := fun x ↦ by simp
+  simpa using (h.uniformContinuous_of_continuous one_pos (hf.sub continuous_id)).add
+    uniformContinuous_id
 
 end CircleDeg1Lift
