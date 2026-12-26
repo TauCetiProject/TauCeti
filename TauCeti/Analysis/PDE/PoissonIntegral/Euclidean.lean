@@ -93,6 +93,16 @@ theorem euclideanPoissonKernel_pos {t : ℝ} (ht : 0 < t) (x : EuclideanSpace �
   have _hΓ : 0 < Real.Gamma (((n : ℝ) + 1) / 2) := Real.Gamma_pos_of_pos (by positivity)
   positivity
 
+/-- For `t ≥ 0`, the Euclidean Poisson kernel is radially nonincreasing. -/
+theorem euclideanPoissonKernel_le_of_norm_le {t : ℝ} (ht : 0 ≤ t) {x y : EuclideanSpace ℝ (Fin n)}
+    (h : ‖x‖ ≤ ‖y‖) : euclideanPoissonKernel t y ≤ euclideanPoissonKernel t x := by
+  rcases ht.eq_or_lt with rfl | ht
+  · simp
+  rw [euclideanPoissonKernel_def, euclideanPoissonKernel_def]
+  exact div_le_div_of_nonneg_left (mul_nonneg (div_nonneg
+    (Real.Gamma_nonneg_of_nonneg (by positivity)) (by positivity)) ht.le) (by positivity)
+    (by gcongr)
+
 /-- Dilation scaling of the Euclidean Poisson kernel: for `t > 0`,
 `P_t(x) = (t ^ n)⁻¹ * P_1(t⁻¹ • x)`. -/
 theorem euclideanPoissonKernel_eq_inv_pow_mul_inv_smul {t : ℝ} (ht : 0 < t)

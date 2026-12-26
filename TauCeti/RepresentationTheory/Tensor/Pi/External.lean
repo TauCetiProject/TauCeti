@@ -65,6 +65,12 @@ noncomputable def piExternalTensor (ρ : ∀ i, Representation R (G i) (V i)) :
     Representation R (∀ i, G i) (⨂[R] i, V i) :=
   piTensorProduct fun i ↦ (ρ i).comp (Pi.evalMonoidHom G i)
 
+/-- The external action is the diagonal action of the product monoid after pulling
+each representation back along its coordinate projection. -/
+theorem piExternalTensor_eq_piTensorProduct (ρ : ∀ i, Representation R (G i) (V i)) :
+    piExternalTensor ρ = piTensorProduct (fun i ↦ (ρ i).comp (Pi.evalMonoidHom G i)) := by
+  rfl
+
 /-- The endomorphism associated to a tuple is the tensor of the component endomorphisms. -/
 theorem piExternalTensor_apply (ρ : ∀ i, Representation R (G i) (V i)) (g : ∀ i, G i) :
     piExternalTensor ρ g = PiTensorProduct.map (fun i ↦ ρ i (g i)) := by
