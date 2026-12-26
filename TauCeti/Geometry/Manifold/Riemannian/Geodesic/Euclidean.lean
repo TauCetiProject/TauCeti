@@ -8,8 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.VectorSpace
-import TauCeti.Analysis.InnerProductSpace.Nondegenerate
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Geodesic.ConstantMetric
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Geodesic.Flat.Basic
 
 /-!
 # Geodesics and the exponential map in inner-product spaces
@@ -112,24 +111,22 @@ theorem acceleration_model_space {γ : ℝ → F} {t : ℝ} (hγ : ContDiffAt �
     derivWithin_of_isOpen hs ht, hderiv.deriv_eq]
   rfl
 
-/-- The Levi-Civita connection of an inner-product space is that of the constant nondegenerate
-metric given by the inner product. -/
-private theorem isLeviCivitaConnection_const_innerSL :
-    (ContMDiffNondegenerateMetric.const (innerSL ℝ) (toBilinForm_innerSL (E := F) ▸ isSymm_innerₗ)
-      (toBilinForm_innerSL (E := F) ▸ nondegenerate_inner) :
-        ContMDiffNondegenerateMetric (I := 𝓘(ℝ, F)) (M := F) ∞).IsLeviCivitaConnection
-      (leviCivitaConnection 𝓘(ℝ, F) F) :=
-  (ContMDiffNondegenerateMetric.isLeviCivitaConnection_iff_of_apply_eq_inner fun x v w ↦
-    (ContMDiffNondegenerateMetric.const_apply _ _ _ x v w).trans
-      ((innerSL_apply_apply ℝ v w).trans (inner_tangentSpace_vectorSpace v w).symm)).2
-    (isLeviCivitaConnection_leviCivitaConnection 𝓘(ℝ, F))
+/-- The Levi-Civita connection of an inner-product space is the Fréchet derivative on differentiable
+vector fields. -/
+private theorem leviCivitaConnection_apply_eq_fderiv (V : Π x : F, TangentSpace 𝓘(ℝ, F) x) (x : F)
+    (v : TangentSpace 𝓘(ℝ, F) x) (hV : DifferentiableAt ℝ V x) :
+    leviCivitaConnection 𝓘(ℝ, F) F V x v = fderiv ℝ V x v :=
+  -- `tangentSpaceCastModel` is the identity on a model space.
+  leviCivitaConnection_eq_fderiv_model_space hV v
 
 /-- Every affine line in a finite-dimensional real inner-product space is a geodesic for the
 standard Riemannian metric, with its evident initial point and velocity. -/
 theorem isGeodesicCurveOnFrom_add_smul (p v : F) :
     IsGeodesicCurveOnFrom 𝓘(ℝ, F) (fun t : ℝ ↦ p + t • v) univ p v := by
   refine ⟨isGeodesicCurveOn_iff_isGeodesicOn.2
-    (isLeviCivitaConnection_const_innerSL.isGeodesicOn_const_add_smul p v), mem_univ 0, ?_⟩
+    (CovariantDerivative.isGeodesicOn_add_smul_of_eq_fderiv
+      leviCivitaConnection_apply_eq_fderiv p v),
+    mem_univ 0, ?_⟩
   rw [curveVelocityWithin_univ]
   exact (curveVelocityLift_apply (I := 𝓘(ℝ, F)) _ _).symm.trans
     (curveVelocityLift_add_smul_zero p v)
@@ -146,8 +143,8 @@ theorem isGeodesicCurve_add_smul (p v : F) :
 theorem geodesicInterval_model_space (p v : F) :
     geodesicInterval 𝓘(ℝ, F) F p v = univ :=
   (geodesicInterval_eq_geodesicInterval_leviCivitaConnection p v).trans
-    ((isLeviCivitaConnection_const_innerSL.isGeodesicOn_const_add_smul p v).geodesicInterval_eq_univ
-      (curveVelocityLift_add_smul_zero p v))
+    ((CovariantDerivative.isGeodesicOn_add_smul_of_eq_fderiv leviCivitaConnection_apply_eq_fderiv
+      p v).geodesicInterval_eq_univ (curveVelocityLift_add_smul_zero p v))
 
 /-- The chosen maximal geodesic in an inner-product space is its affine line. -/
 @[simp]

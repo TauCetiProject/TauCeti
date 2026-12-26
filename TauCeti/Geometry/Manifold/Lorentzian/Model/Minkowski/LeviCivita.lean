@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Lorentzian.Model.Minkowski
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Geodesic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Geodesic.ConstantMetric
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Geodesic.Flat.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.ModelSpace
 
 /-!
@@ -58,8 +58,8 @@ theorem leviCivita_minkowskiMetric_eq_fderiv
 /-- **Affine lines are geodesics** of Minkowski space. -/
 theorem isGeodesicOn_add_smul_minkowskiMetric
     (hcov : (minkowskiMetric E k).val.IsLeviCivitaConnection cov) (p v : ℝ × E) :
-    cov.IsGeodesicOn (fun s : ℝ ↦ p + s • v) univ := by
-  rw [val_minkowskiMetric_eq_const] at hcov
-  exact hcov.isGeodesicOn_const_add_smul p v
+    cov.IsGeodesicOn (fun s : ℝ ↦ p + s • v) univ :=
+  isGeodesicOn_add_smul_of_eq_fderiv
+    (fun _ _ v hV ↦ leviCivita_minkowskiMetric_eq_fderiv hcov hV v) p v
 
 end TauCeti.Manifold
