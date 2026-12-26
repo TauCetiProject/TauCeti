@@ -45,9 +45,11 @@ normalized there: `R^{au}_a = 1` for the forward hexagons and `R^{ua}_a = 1` for
 * `TauCeti.PreRSymbols.hexagonReverseAt_of_generators` and
   `TauCeti.PreRSymbols.hexagonReverseAt_of_generators_second`: the reductions of the reverse
   hexagon to a generator in the first, respectively second, slot.
-* `TauCeti.PreRSymbols.hexagonForwardAt_unit_right`,
-  `TauCeti.PreRSymbols.hexagonForwardAt_unit_mid`, `TauCeti.PreRSymbols.hexagonReverseAt_unit_left`
-  and `TauCeti.PreRSymbols.hexagonReverseAt_unit_mid`: the hexagons with the unit in one slot.
+* `TauCeti.PreRSymbols.hexagonForwardAt_unit_third`,
+  `TauCeti.PreRSymbols.hexagonForwardAt_unit_second`,
+  `TauCeti.PreRSymbols.hexagonReverseAt_unit_first` and
+  `TauCeti.PreRSymbols.hexagonReverseAt_unit_second`: the hexagons with the unit in the third or
+  second, respectively first or second, slot.
 
 ## References
 
@@ -240,7 +242,7 @@ private theorem braiding_tensorUnit_simple {c : ι}
     exact h
 
 /-- If `R^{au}_a = 1`, then the forward hexagon equations hold at `(a, b, u)`. -/
-theorem hexagonForwardAt_unit_right {a : ι}
+theorem hexagonForwardAt_unit_third {a : ι}
     (h : X.R a N.unit a (N.unitRight a) (N.unitLeft a) = 1) (b : ι) :
     X.HexagonForwardAt a b N.unit :=
   (X.braiding_hexagon_forward_iff _ _ _).mp
@@ -249,7 +251,7 @@ theorem hexagonForwardAt_unit_right {a : ι}
     a b N.unit ⟨default⟩ ⟨default⟩ nonempty_tensorUnit_basis
 
 /-- If `R^{au}_a = 1`, then the forward hexagon equations hold at `(a, u, c)`. -/
-theorem hexagonForwardAt_unit_mid {a : ι}
+theorem hexagonForwardAt_unit_second {a : ι}
     (h : X.R a N.unit a (N.unitRight a) (N.unitLeft a) = 1) (c : ι) :
     X.HexagonForwardAt a N.unit c :=
   (X.braiding_hexagon_forward_iff _ _ _).mp
@@ -258,7 +260,7 @@ theorem hexagonForwardAt_unit_mid {a : ι}
     a N.unit c ⟨default⟩ nonempty_tensorUnit_basis ⟨default⟩
 
 /-- If `R^{uc}_c = 1`, then the reverse hexagon equations hold at `(u, b, c)`. -/
-theorem hexagonReverseAt_unit_left {c : ι}
+theorem hexagonReverseAt_unit_first {c : ι}
     (h : X.R N.unit c c (N.unitLeft c) (N.unitRight c) = 1) (b : ι) :
     X.HexagonReverseAt N.unit b c :=
   (X.braiding_hexagon_reverse_iff _ _ _).mp
@@ -267,7 +269,7 @@ theorem hexagonReverseAt_unit_left {c : ι}
     N.unit b c nonempty_tensorUnit_basis ⟨default⟩ ⟨default⟩
 
 /-- If `R^{uc}_c = 1`, then the reverse hexagon equations hold at `(a, u, c)`. -/
-theorem hexagonReverseAt_unit_mid {c : ι}
+theorem hexagonReverseAt_unit_second {c : ι}
     (h : X.R N.unit c c (N.unitLeft c) (N.unitRight c) = 1) (a : ι) :
     X.HexagonReverseAt a N.unit c :=
   (X.braiding_hexagon_reverse_iff _ _ _).mp
@@ -294,12 +296,12 @@ def ofGenerators (X : PreRSymbols P) (G : Set ι) (hG : ∀ d, d ≠ N.unit → 
     by_cases hc : c ∈ N.reach G
     · exact X.hexagonForwardAt_of_generators G hF hc a b
     · obtain rfl : c = N.unit := by_contra fun hne ↦ hc (hG c hne)
-      exact X.hexagonForwardAt_unit_right (hu hc a).1 b
+      exact X.hexagonForwardAt_unit_third (hu hc a).1 b
   hexagon_reverse a b c := by
     by_cases ha : a ∈ N.reach G
     · exact X.hexagonReverseAt_of_generators G hR ha b c
     · obtain rfl : a = N.unit := by_contra fun hne ↦ ha (hG a hne)
-      exact X.hexagonReverseAt_unit_left (hu ha c).2 b
+      exact X.hexagonReverseAt_unit_first (hu ha c).2 b
 
 @[simp]
 theorem ofGenerators_toPreRSymbols (X : PreRSymbols P) (G : Set ι) (hG hF hR hu) :
@@ -320,12 +322,12 @@ def ofGeneratorsSecond (X : PreRSymbols P) (G : Set ι) (hG : ∀ d, d ≠ N.uni
     by_cases hb : b ∈ N.reach G
     · exact X.hexagonForwardAt_of_generators_second G hF hb a c
     · obtain rfl : b = N.unit := by_contra fun hne ↦ hb (hG b hne)
-      exact X.hexagonForwardAt_unit_mid (hu hb a).1 c
+      exact X.hexagonForwardAt_unit_second (hu hb a).1 c
   hexagon_reverse a b c := by
     by_cases hb : b ∈ N.reach G
     · exact X.hexagonReverseAt_of_generators_second G hR hb a c
     · obtain rfl : b = N.unit := by_contra fun hne ↦ hb (hG b hne)
-      exact X.hexagonReverseAt_unit_mid (hu hb c).2 a
+      exact X.hexagonReverseAt_unit_second (hu hb c).2 a
 
 @[simp]
 theorem ofGeneratorsSecond_toPreRSymbols (X : PreRSymbols P) (G : Set ι) (hG hF hR hu) :
