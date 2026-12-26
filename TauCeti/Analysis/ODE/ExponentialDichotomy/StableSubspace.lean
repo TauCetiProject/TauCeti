@@ -9,10 +9,8 @@ public import Mathlib.Algebra.Polynomial.Roots
 public import TauCeti.Analysis.InnerProductSpace.LyapunovForm.Inertia
 public import TauCeti.Analysis.ODE.ExponentialDichotomy.Hyperbolic
 public import TauCeti.LinearAlgebra.QuadraticForm.Signature
-import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.FieldTheory.IsAlgClosed.Basic
 import TauCeti.Algebra.Polynomial.Roots
-import TauCeti.Analysis.Normed.Operator.Exponential
 import TauCeti.Analysis.ODE.ExponentialDichotomy
 import TauCeti.LinearAlgebra.Charpoly.CoprimeFactor
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Charpoly
@@ -227,45 +225,12 @@ theorem finrank_pointSpectralSubspace_Ioi_eq_card_filter_aroots
 
 end InnerProduct
 
-section BilinearLyapunov
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {A : E →L[ℝ] E}
-  {B : E →L[ℝ] E →L[ℝ] ℝ} (hB : ∀ v w, B v w = B w v) (hAB : ∀ v, v ≠ 0 → 0 < B (A v) v)
-include hB hAB
-
-/-- **An operator with a bilinear Lyapunov form is hyperbolic.** If `B` is symmetric and
-`B (A v) v > 0` for `v ≠ 0`, then `A` has no purely imaginary eigenvalue, stated over `ℝ`. -/
-theorem eq_zero_of_apply_eq_neg_smul_of_apply_eq_smul_of_forall_pos {θ : ℝ} {v w : E}
-    (hv : A v = -θ • w) (hw : A w = θ • v) : v = 0 ∧ w = 0 := by
-  have hsum : B (A v) v + B (A w) w = 0 := by simp [hv, hw, hB w v]
-  have hnonneg (u : E) : 0 ≤ B (A u) u := by
-    rcases eq_or_ne u 0 with rfl | hu
-    exacts [by simp, (hAB u hu).le]
-  constructor <;> by_contra h
-  · linarith [hAB v h, hnonneg w]
-  · linarith [hAB w h, hnonneg v]
-
-/-- Along a nonzero solution of `w' = A w` the Lyapunov form strictly increases. -/
-private theorem strictMono_exp_smul_apply [CompleteSpace E] {v : E} (hv : v ≠ 0) :
-    StrictMono fun t : ℝ ↦
-      B (NormedSpace.exp (t • A) v) (NormedSpace.exp (t • A) v) := by
-  refine strictMono_of_hasDerivAt_pos (f' := fun t ↦
-    B (A (NormedSpace.exp (t • A) v)) (NormedSpace.exp (t • A) v) +
-      B (NormedSpace.exp (t • A) v) (A (NormedSpace.exp (t • A) v))) (fun t ↦ ?_) fun t ↦ ?_
-  · have h := A.hasDerivAt_exp_smul_apply t v
-    rw [← A.apply_exp_smul_apply] at h
-    exact (B.hasFDerivAt.comp_hasDerivAt t h).clm_apply h
-  · have h0 : NormedSpace.exp (t • A) v ≠ 0 := by
-      rw [← flow_apply]
-      intro h
-      exact hv ((A.flow.toHomeomorph t).injective (h.trans (by simp)))
-    rw [hB (NormedSpace.exp (t • A) v)]
-    linarith [hAB _ h0]
-
 /-- **The inertia theorem for a bilinear Lyapunov form.** Let `A` be an operator on a
 finite-dimensional real normed space and `B` a symmetric bilinear form with `B (A v) v > 0` for
 `v ≠ 0`. The negative index of `B` is the dimension of the stable subspace of `A`. -/
-theorem sigNeg_toQuadraticMap_eq_finrank_stableSubspace [FiniteDimensional ℝ E] :
+theorem sigNeg_toQuadraticMap_eq_finrank_stableSubspace {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] {A : E →L[ℝ] E} {B : E →L[ℝ] E →L[ℝ] ℝ}
+    (hB : ∀ v w, B v w = B w v) (hAB : ∀ v, v ≠ 0 → 0 < B (A v) v) :
     sigNeg B.toBilinForm.toQuadraticMap = finrank ℝ A.stableSubspace := by
   have hlim {l : Filter ℝ} {v : E}
       (hv : Tendsto (fun t : ℝ ↦ NormedSpace.exp (t • A) v) l (𝓝 0)) :
@@ -278,15 +243,13 @@ theorem sigNeg_toQuadraticMap_eq_finrank_stableSubspace [FiniteDimensional ℝ E
         eq_zero_of_apply_eq_neg_smul_of_apply_eq_smul_of_forall_pos hB hAB)
     (fun v hv ↦ ?_) fun v hv ↦ ?_
   · have hv0 : (v : E) ≠ 0 := by simpa using hv
-    have hmono := strictMono_exp_smul_apply hB hAB hv0
+    have hmono := strictMono_apply_exp_smul_apply_of_forall_pos hB hAB hv0
     have h := (hmono zero_lt_one).trans_le
       (hmono.monotone.ge_of_tendsto (hlim (mem_stableSubspace.1 v.property)) 1)
     simpa using h
   · rcases eq_or_ne v 0 with rfl | hv0
     · simp
-    · simpa using (strictMono_exp_smul_apply hB hAB hv0).monotone.le_of_tendsto
+    · simpa using (strictMono_apply_exp_smul_apply_of_forall_pos hB hAB hv0).monotone.le_of_tendsto
         (hlim (mem_unstableSubspace.1 hv)) 0
-
-end BilinearLyapunov
 
 end ContinuousLinearMap

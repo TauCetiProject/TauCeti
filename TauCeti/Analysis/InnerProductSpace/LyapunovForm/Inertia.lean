@@ -92,13 +92,12 @@ variable [CompleteSpace E]
 /-- The Lyapunov function increases along the flow. -/
 private theorem monotone_inner_exp_smul_apply (hS : (S : E →ₗ[ℝ] E).IsSymmetric) (hc : 0 < c)
     (hcS : ∀ v, c * ‖v‖ ^ 2 ≤ ⟪S (A v), v⟫_ℝ) (v : E) :
-    Monotone fun t : ℝ ↦ ⟪S (exp (t • A) v), exp (t • A) v⟫_ℝ :=
-  monotone_of_hasDerivAt_nonneg (fun t ↦ hasDerivAt_inner_exp_smul_apply_of_isSymmetric A hS v t)
-    fun t ↦ by
-      have := hcS (exp (t • A) v)
-      have : 0 ≤ c * ‖exp (t • A) v‖ ^ 2 := by positivity
-      simp only [Pi.zero_apply]
-      linarith
+    Monotone fun t : ℝ ↦ ⟪S (exp (t • A) v), exp (t • A) v⟫_ℝ := by
+  rcases eq_or_ne v 0 with rfl | hv
+  · simpa using monotone_const
+  obtain ⟨hB, hAB⟩ := innerSL_comp_apply_swap_and_forall_pos hS hc hcS
+  simpa only [comp_apply, innerSL_apply_apply] using
+    (strictMono_apply_exp_smul_apply_of_forall_pos hB hAB hv).monotone
 
 /-- **Unit-time increments of the Lyapunov function are coercive.** There is `δ > 0` with
 `δ ‖v‖² ≤ ⟪S w(1), w(1)⟫ - ⟪S v, v⟫` for `w(1) = exp A v`. Up to time `1` the orbit has norm at

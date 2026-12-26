@@ -10,6 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.Spectrum
 public import TauCeti.Analysis.Semigroups.Group.Flow
 public import TauCeti.Analysis.Semigroups.Group.Generator
 public import TauCeti.Dynamics.Flow.Stable
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
@@ -35,6 +36,8 @@ negative-gradient convention used by Morse theory is recovered by applying these
 * `ContinuousLinearMap.stableSubspace`, `ContinuousLinearMap.unstableSubspace`: the stable and
   unstable sets of `0` for this flow, as linear subspaces; negating `A` exchanges them
   (`ContinuousLinearMap.stableSubspace_neg`), and both are invariant under the flow.
+* `ContinuousLinearMap.strictMono_apply_exp_smul_apply_of_forall_pos`: a symmetric bilinear form `B`
+  with `B (A v) v > 0` for `v ≠ 0` strictly increases along the nonzero orbits of the flow.
 * `ContinuousLinearMap.hasDerivAt_inner_exp_smul_apply`: the derivative of a quadratic form
   `⟪S w, w⟫` along an orbit `w(t) = exp (t • A) v` of the flow;
   `ContinuousLinearMap.hasDerivAt_inner_exp_smul_apply_of_isSymmetric` is the form
@@ -166,6 +169,25 @@ theorem exp_smul_apply_mem_unstableSubspace_iff {A : X →L[ℝ] X} {t : ℝ} {v
     exp (t • A) v ∈ A.unstableSubspace ↔ v ∈ A.unstableSubspace := by
   rw [← SetLike.mem_coe, ← SetLike.mem_coe, coe_unstableSubspace, ← flow_apply,
     _root_.Flow.apply_mem_unstableSet_iff]
+
+/-- **A bilinear Lyapunov form increases along the flow.** If `B` is symmetric and `B (A v) v > 0`
+for `v ≠ 0`, then `t ↦ B (w t) (w t)` is strictly increasing along every nonzero orbit
+`w t = exp (t • A) v`. -/
+theorem strictMono_apply_exp_smul_apply_of_forall_pos {A : X →L[ℝ] X} {B : X →L[ℝ] X →L[ℝ] ℝ}
+    (hB : ∀ v w, B v w = B w v) (hAB : ∀ v, v ≠ 0 → 0 < B (A v) v) {v : X} (hv : v ≠ 0) :
+    StrictMono fun t : ℝ ↦ B (exp (t • A) v) (exp (t • A) v) := by
+  refine strictMono_of_hasDerivAt_pos (f' := fun t ↦
+    B (A (exp (t • A) v)) (exp (t • A) v) + B (exp (t • A) v) (A (exp (t • A) v)))
+    (fun t ↦ ?_) fun t ↦ ?_
+  · have h := A.hasDerivAt_exp_smul_apply t v
+    rw [← A.apply_exp_smul_apply] at h
+    exact (B.hasFDerivAt.comp_hasDerivAt t h).clm_apply h
+  · have h0 : exp (t • A) v ≠ 0 := by
+      rw [← flow_apply]
+      intro h
+      exact hv ((A.flow.toHomeomorph t).injective (h.trans (by simp)))
+    rw [hB (exp (t • A) v)]
+    linarith [hAB _ h0]
 
 end ContinuousLinearMap
 

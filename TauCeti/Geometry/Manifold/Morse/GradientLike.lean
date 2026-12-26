@@ -13,11 +13,11 @@ public import TauCeti.Geometry.Manifold.Morse.Hessian
 public import TauCeti.Geometry.Manifold.VectorField.Chart.Derivative
 import TauCeti.Analysis.Calculus.FDeriv.DifferenceQuotient
 import TauCeti.Analysis.ODE.ExponentialDichotomy.StableSubspace
-import TauCeti.Geometry.Manifold.Flow.StableManifold
 import TauCeti.Geometry.Manifold.Immersion.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
+import TauCeti.Geometry.Manifold.VectorField.HyperbolicZero.Immersion
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 /-!
@@ -92,10 +92,12 @@ theorem exists_isImmersion_range_eq_setOf_tendsto_flowOf_of_criticalHessian_pos
   -- Read the critical Hessian as a bilinear form on the model space `E`.
   let B : E →L[ℝ] E →L[ℝ] ℝ := criticalHessian I f p
   have hB : ∀ v w : E, B v w = B w v := criticalHessian_apply_swap hf
-  have hAB : ∀ v : E, v ≠ 0 → 0 < B (A v) v := hpos
+  have hAB : ∀ v : E, v ≠ 0 → 0 < B (A v) v := fun v hv ↦ by
+    rw [LinearMap.coe_toContinuousLinearMap']
+    exact hpos v hv
   have hdim : manifoldMorseIndex I f p = finrank ℝ A.stableSubspace :=
     manifoldMorseIndex_eq_sigNeg_criticalHessian.trans
-      (ContinuousLinearMap.sigNeg_toQuadraticMap_eq_finrank_stableSubspace hB hAB)
+      (ContinuousLinearMap.sigNeg_toQuadraticMap_eq_finrank_stableSubspace (E := E) hB hAB)
   obtain ⟨g, hg, hinj, hg0, hrange, hbound⟩ :=
     exists_isImmersion_range_eq_setOf_tendsto_flowOf hn hV hc hp (A := A) (by simp [A])
       fun _ _ _ ↦
@@ -186,10 +188,8 @@ theorem IsManifoldNondegenerateCriticalPoint.criticalHessian_vectorFieldChartDer
   obtain ⟨κ', hκ', h'⟩ := exists_eventually_mul_norm_sq_fderiv_le (hf2.of_le one_le_two) hκ h
   have hU := (hasFDerivAt_mpullback_extChartAt_symm_of_eq_zero hV hp
     (mem_extChartAt_source p)).differentiableAt.hasFDerivAt
-  have hU0 : mpullback 𝓘(ℝ, E) I (extChartAt I p).symm V (extChartAt I p p) = 0 := by
-    -- The value is a tangent vector of the model space `E`, whose zero is that of `E`.
-    exact (mpullback_extChartAt_symm_apply_eq_mfderiv V (mem_extChartAt_source p)
-      (by simp only [I.range_eq_univ, univ_mem])).trans (by rw [hp, map_zero])
+  have hU0 : mpullback 𝓘(ℝ, E) I (extChartAt I p).symm V (extChartAt I p p) = 0 :=
+    mpullback_extChartAt_symm_apply_eq_zero (mem_extChartAt_source p) hp
   have hG : HasFDerivAt (fderiv ℝ (f ∘ (extChartAt I p).symm)) (criticalHessian I f p)
       (extChartAt I p p) := by
     rw [criticalHessian_def]

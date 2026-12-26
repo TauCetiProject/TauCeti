@@ -138,10 +138,8 @@ theorem hasFDerivAt_mpullback_extChartAt_symm_of_eq_zero
       (extChartAt I x x) := by
     have h := hV.differentiableAt_mpullbackWithin_extChartAt_symm
     rwa [I.range_eq_univ, mpullbackWithin_univ] at h
-  have hU₀ : mpullback 𝓘(𝕜, E) I (extChartAt I x).symm V (extChartAt I x x) = 0 := by
-    rw [mpullback_extChartAt_symm_apply_eq_mfderiv V (mem_extChartAt_source x)
-      (by simp [I.range_eq_univ]), hV₀]
-    exact map_zero _
+  have hU₀ : mpullback 𝓘(𝕜, E) I (extChartAt I x).symm V (extChartAt I x x) = 0 :=
+    mpullback_extChartAt_symm_apply_eq_zero (mem_extChartAt_source x) hV₀
   -- The transition map to the chart at `x'` is `C¹` near the chart image of `x`, so its derivative
   -- is continuous there.
   have hB : ContinuousAt (fderiv 𝕜 (extChartAt I x' ∘ (extChartAt I x).symm))

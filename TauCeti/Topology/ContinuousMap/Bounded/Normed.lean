@@ -46,6 +46,9 @@ range of `f₀`, is continuous at `f₀` (`BoundedContinuousFunction.apply_mem_o
 `g : α → X → Y` whose bundling `F x t = g t x` into bounded continuous functions is uniformly
 continuous on a set is uniformly equicontinuous on it, and
 `BoundedContinuousFunction.uniformEquicontinuous_of_uniformContinuous` is its global form.
+`BoundedContinuousFunction.exists_eventually_forall_ge_mem` says that functions converging in the
+sup metric to a function with limit `b` at infinity are eventually all in a given neighbourhood of
+`b` from a common point on.
 
 `BoundedContinuousFunction.compContinuousₗᵢ` is precomposition with a homeomorphism, as a linear
 isometry equivalence of a submodule of `α →ᵇ β` that it preserves,
@@ -257,6 +260,22 @@ theorem uniformEquicontinuous_of_uniformContinuous {g : α → X → Y} {F : X �
     (hF : ∀ x t, F x t = g t x) (hFu : UniformContinuous F) : UniformEquicontinuous g := by
   rw [← uniformEquicontinuousOn_univ]
   exact uniformEquicontinuousOn_of_uniformContinuousOn hF (uniformContinuousOn_univ.2 hFu)
+
+open Filter Topology in
+/-- Let bounded continuous functions `F i` on a directed preorder converge in the sup metric to `f`,
+and let `f t → b` as `t → ∞`. Then for every neighbourhood `U` of `b` there is one `T` such that,
+eventually in `i`, `F i t ∈ U` for all `t ≥ T`. For a family continuous in a parameter, the point
+from which on it stays in `U` can thus be chosen locally uniformly in the parameter. -/
+theorem exists_eventually_forall_ge_mem {ι : Type*} [Preorder α] [IsDirectedOrder α] [Nonempty α]
+    {l : Filter ι} {F : ι → α →ᵇ X} {f : α →ᵇ X} (hF : Tendsto F l (𝓝 f)) {b : X}
+    (hf : Tendsto f atTop (𝓝 b)) {U : Set X} (hU : U ∈ 𝓝 b) :
+    ∃ T, ∀ᶠ i in l, ∀ t, T ≤ t → F i t ∈ U := by
+  have h : Tendsto (fun q : ι × α ↦ F q.1 q.2) (l ×ˢ atTop) (𝓝 b) :=
+    (hf.comp tendsto_snd).congr_uniformity
+      ((tendsto_iff_tendstoUniformly.1 hF).tendstoUniformlyOnFilter.mono_right le_top)
+  obtain ⟨p, hp, q, hq, hpq⟩ := eventually_prod_iff.1 (h.eventually hU)
+  obtain ⟨T, hT⟩ := eventually_atTop.1 hq
+  exact ⟨T, hp.mono fun i hi t ht ↦ hpq hi (hT t ht)⟩
 
 end PseudoMetricSpace
 

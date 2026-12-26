@@ -16,6 +16,7 @@ import TauCeti.Geometry.Manifold.Immersion.Differential
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Slice
 import TauCeti.Geometry.Manifold.VectorField.Chart.IntegralCurve
 import TauCeti.Geometry.Manifold.VectorField.Regularity
+import TauCeti.Topology.ContinuousMap.Bounded.Normed
 
 /-!
 # The global stable manifold of a hyperbolic zero of a vector field
@@ -27,6 +28,9 @@ injective `Cⁿ` immersion of the stable subspace of `A`
 (`TauCeti.exists_isImmersion_range_eq_setOf_tendsto_flowOf`). It need not be an embedding, since a
 homoclinic orbit lies in the image and accumulates at `p` in backward time. The unstable manifold is
 the stable manifold of `-V`.
+
+`TauCeti.Geometry.Manifold.VectorField.HyperbolicZero.Global` covers the same set by the images of
+one immersed ball under the time maps of the flow. Here a single immersion parametrizes all of it.
 
 In a chart at `p`, the field agrees near `p` with a globally Lipschitz `Cⁿ` field `W`, whose stable
 set is parametrized by the stable subspace of `A` through orbits `S v` of `W`
@@ -153,25 +157,14 @@ variable {n : ℕ∞} (hn : 1 ≤ n) [IsManifold I n M]
   (hF : ∀ v (T : ℝ≥0), (∀ t, T ≤ t → S v t ∈ ball 0 r) →
     flowOf V T (F v) = (extChartAt I p).symm (extChartAt I p p + S v T))
 
-include hr hS0 in
-omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] in
-/-- A family of curves tending to `0` which is continuous in the sup norm enters a ball around `0`
-for good at a time which is locally uniform in the parameter. -/
-private theorem exists_eventually_forall_mem_ball (hSc : Continuous S) (v : E) :
-    ∃ T : ℝ≥0, ∀ᶠ w in 𝓝 v, ∀ t, T ≤ t → S w t ∈ ball 0 r := by
-  obtain ⟨T, hT⟩ := eventually_atTop.1 ((hS0 v).eventually (ball_mem_nhds 0 (half_pos hr)))
-  refine ⟨T, (hSc.continuousAt.eventually (ball_mem_nhds (S v) (half_pos hr))).mono
-    fun w hw t ht ↦ ?_⟩
-  have h1 := mem_ball.1 (hT t ht)
-  have h2 := (BoundedContinuousFunction.dist_coe_le_dist t).trans_lt (mem_ball.1 hw)
-  exact mem_ball.2 (by linarith [dist_triangle (S w t) (S v t) 0])
-
 include hn hV hc hr hrt hS0 hSn hF in
 /-- The points `F v` depend `C^n` on `v`. -/
 private theorem contMDiff_of_flowOf_eq : ContMDiff 𝓘(ℝ, E) I n F := by
   have hV1 := hV.of_le (show (1 : WithTop ℕ∞) ≤ n by exact_mod_cast hn)
   intro v
-  obtain ⟨T, hT⟩ := exists_eventually_forall_mem_ball hr hS0 hSn.continuous v
+  obtain ⟨T, hT⟩ :=
+    BoundedContinuousFunction.exists_eventually_forall_ge_mem (hSn.continuous.tendsto v) (hS0 v)
+      (ball_mem_nhds 0 hr)
   have hST : ContDiffAt ℝ n (fun w ↦ S w T) v :=
     ((BoundedContinuousFunction.evalCLM ℝ T : (ℝ≥0 →ᵇ E) →L[ℝ] E).contDiff.comp hSn).contDiffAt
   have hchart : ContMDiffAt 𝓘(ℝ, E) I n (fun z ↦ (extChartAt I p).symm (extChartAt I p p + z))
@@ -220,7 +213,9 @@ private theorem exists_mdifferentiableAt_eventually_apply_eq (hWn : ContDiff ℝ
     ∃ g : M → E, MDifferentiableAt I 𝓘(ℝ, E) g (F v) ∧ ∀ᶠ w in 𝓝 v, g (F w) = S w 0 := by
   have hn1 : (1 : WithTop ℕ∞) ≤ n := by exact_mod_cast hn
   have hV1 := hV.of_le hn1
-  obtain ⟨T, hT⟩ := exists_eventually_forall_mem_ball hr hS0 hSn.continuous v
+  obtain ⟨T, hT⟩ :=
+    BoundedContinuousFunction.exists_eventually_forall_ge_mem (hSn.continuous.tendsto v) (hS0 v)
+      (ball_mem_nhds 0 hr)
   have hread {w : E} (hw : ∀ t, T ≤ t → S w t ∈ ball 0 r) :
       flowOf V T (F w) ∈ (extChartAt I p).source ∧
         extChartAt I p (flowOf V T (F w)) - extChartAt I p p = S w T := by
@@ -303,7 +298,9 @@ bounded uniformly for large times. -/
 private theorem exists_eventually_hasFDerivAt_flowOf (hn : 1 ≤ n) (v : E) :
     ∃ C, ∀ᶠ t in atTop, flowOf V t (F v) ∈ (extChartAt I p).source ∧ ∃ D : E →L[ℝ] E, ‖D‖ ≤ C ∧
       HasFDerivAt (fun w ↦ extChartAt I p (flowOf V t (F w))) D v := by
-  obtain ⟨T, hT⟩ := exists_eventually_forall_mem_ball hr hS0 hSn.continuous v
+  obtain ⟨T, hT⟩ :=
+    BoundedContinuousFunction.exists_eventually_forall_ge_mem (hSn.continuous.tendsto v) (hS0 v)
+      (ball_mem_nhds 0 hr)
   refine ⟨‖fderiv ℝ S v‖, (eventually_ge_atTop (T : ℝ)).mono fun t ht ↦ ?_⟩
   lift t to ℝ≥0 using T.coe_nonneg.trans ht
   have hflow {w : E} (hw : ∀ t, T ≤ t → S w t ∈ ball 0 r) :
@@ -348,12 +345,8 @@ private theorem exists_stableCurves {n : ℕ∞} (hn : 1 ≤ n) [IsManifold I (n
   have hUn : ContDiffOn ℝ n U (extChartAt I p).target := by
     have h := (hV.contMDiffOn (s := univ)).contDiffOn_mpullback_extChartAt_symm (x := p) le_rfl
     rwa [(isOpen_extChartAt_target p).interior_eq, preimage_univ, inter_univ] at h
-  have hU0 : U (extChartAt I p p) = 0 := by
-    exact (mpullback_extChartAt_symm_apply_eq_mfderiv V (mem_extChartAt_source p)
-      (by simp only [I.range_eq_univ, univ_mem])).trans (by
-        rw [hp, map_zero]
-        -- The zero of the tangent space of `E` at `extChartAt I p p` is the zero of `E`.
-        rfl)
+  have hU0 : U (extChartAt I p p) = 0 :=
+    mpullback_extChartAt_symm_apply_eq_zero (mem_extChartAt_source p) hp
   have hUA : HasFDerivAt U A (extChartAt I p p) := by
     have h := ((hUn.contDiffAt (extChartAt_target_mem_nhds p)).differentiableAt
       (zero_lt_one.trans_le hn1).ne').hasFDerivAt
