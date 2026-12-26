@@ -56,6 +56,9 @@ The proof has three steps.
 * `WeierstrassCurve.Affine.index_range_translationHom` and
   `WeierstrassCurve.Affine.finiteIndex_range_translationHom`: its index is `#Aut(E, O)`, which is
   finite.
+* `WeierstrassCurve.Affine.natCard_range_translationHom` and
+  `WeierstrassCurve.Affine.infinite_range_translationHom_iff`: the translations are as many as the
+  rational points.
 * `WeierstrassCurve.Affine.infinite_algEquiv_iff`: so the automorphism group is infinite exactly
   when the point group is.
 
@@ -241,6 +244,23 @@ automorphism group of an elliptic curve being finite. -/
 instance finiteIndex_range_translationHom : (translationHom W).range.FiniteIndex :=
   ⟨by rw [index_range_translationHom]; exact Nat.card_pos.ne'⟩
 
+/-- The translation subgroup as a copy of the point group, through the faithful translation
+action. -/
+private noncomputable def rangeTranslationHomEquivPoint : (translationHom W).range ≃ W.Point :=
+  ((MonoidHom.ofInjective (translationHom_injective W)).toEquiv.symm.trans
+    Multiplicative.toAdd).trans (Point.equivBaseChangeSelf W).toEquiv.symm
+
+/-- **The translation subgroup has as many elements as the point group**, the translation action
+being faithful. Over a finite field this is the number of rational points of `W`. -/
+theorem natCard_range_translationHom : Nat.card (translationHom W).range = Nat.card W.Point :=
+  Nat.card_congr (rangeTranslationHomEquivPoint W)
+
+/-- **The translation subgroup is infinite exactly when the curve has infinitely many rational
+points.** -/
+theorem infinite_range_translationHom_iff :
+    Infinite (translationHom W).range ↔ Infinite W.Point :=
+  (rangeTranslationHomEquivPoint W).infinite_iff
+
 omit [DecidableEq F] in
 /-- **The function field of an elliptic curve has infinitely many automorphisms exactly when the
 curve has infinitely many rational points.** The translations are a faithful copy of the point
@@ -249,11 +269,9 @@ makes `Aut(F(W) / F)` infinite. -/
 theorem infinite_algEquiv_iff :
     Infinite (W.FunctionField ≃ₐ[F] W.FunctionField) ↔ Infinite W.Point := by
   classical
-  rw [← not_finite_iff_infinite, ← not_finite_iff_infinite, not_iff_not,
-    Subgroup.finite_iff_finite_and_finiteIndex (translationHom W).range,
+  rw [← infinite_range_translationHom_iff, ← not_finite_iff_infinite, ← not_finite_iff_infinite,
+    not_iff_not, Subgroup.finite_iff_finite_and_finiteIndex (translationHom W).range,
     and_iff_left (finiteIndex_range_translationHom W)]
-  exact (((MonoidHom.ofInjective (translationHom_injective W)).toEquiv.symm.trans
-    Multiplicative.toAdd).trans (Point.equivBaseChangeSelf W).toEquiv.symm).finite_iff
 
 /-- **An automorphism of the elliptic curve conjugates a translation to a translation.** -/
 theorem exists_autGroupToAlgEquiv_mul_translation_mul_inv_eq (C : W.autGroup)
