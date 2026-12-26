@@ -166,6 +166,27 @@ theorem LipschitzSmoothWith.of_lipschitzWith_fderiv {K : ℝ≥0} {f : E → G}
     simpa only [Function.comp_apply, ContinuousLinearMap.comp_apply, ← map_sub, hgv,
       RCLike.ofReal_real_eq_id, id_eq, abs_norm] using h
 
+/-- **The derivative bound at a lower bound.** If a real `K`-smooth function on a real normed space
+is bounded below by `m`, then `‖fderiv ℝ f x‖ ^ 2 ≤ 2 * K * (f x - m)`. In particular for `K = 0`
+the derivative vanishes. -/
+theorem LipschitzSmoothWith.norm_fderiv_sq_le {K : ℝ≥0} {f : E → ℝ} {m : ℝ}
+    (hf : LipschitzSmoothWith ℝ K f) (hm : ∀ y, m ≤ f y) (x : E) :
+    ‖fderiv ℝ f x‖ ^ 2 ≤ 2 * K * (f x - m) := by
+  have h0 : 0 ≤ 2 * K * (f x - m) := mul_nonneg (by positivity) (sub_nonneg.2 (hm x))
+  refine (Real.le_sqrt (norm_nonneg _) h0).1 <|
+    (fderiv ℝ f x).opNorm_le_bound (Real.sqrt_nonneg _) fun v ↦ ?_
+  rw [Real.norm_eq_abs, ← Real.sqrt_sq (norm_nonneg v), ← Real.sqrt_mul h0]
+  refine Real.abs_le_sqrt ?_
+  -- Along `v` the quadratic upper bound is a quadratic in `η` that stays nonnegative, so its
+  -- discriminant is nonpositive.
+  have hd := discrim_le_zero (a := K / 2 * ‖v‖ ^ 2) (b := fderiv ℝ f x v) (c := f x - m) fun η ↦ by
+    have h := (le_abs_self _).trans (hf.fderiv_norm_le x (x + η • v))
+    simp only [add_sub_cancel_left, map_smul, smul_eq_mul, dist_self_add_right, norm_smul, mul_pow,
+      Real.norm_eq_abs, sq_abs] at h
+    linear_combination hm (x + η • v) + h
+  rw [discrim] at hd
+  linear_combination hd
+
 end RealNormedSpace
 
 section RealInnerProductSpace
@@ -304,15 +325,8 @@ theorem LipschitzSmoothWith.apply_sub_smul_gradient_le (hf : LipschitzSmoothWith
 then `‖∇ f x‖ ^ 2 ≤ 2 * K * (f x - m)`. In particular for `K = 0` the gradient vanishes. -/
 theorem LipschitzSmoothWith.norm_gradient_sq_le {m : ℝ} (hf : LipschitzSmoothWith ℝ K f)
     (hm : ∀ y, m ≤ f y) (x : E) : ‖∇ f x‖ ^ 2 ≤ 2 * K * (f x - m) := by
-  -- Sufficient decrease and the lower bound give a quadratic in `η` that is nonnegative for
-  -- every `η`, so its discriminant is nonpositive.
-  have hd := discrim_le_zero (a := K / 2 * ‖∇ f x‖ ^ 2) (b := -‖∇ f x‖ ^ 2) (c := f x - m)
-    fun η ↦ by linear_combination hm (x - η • ∇ f x) + hf.apply_sub_smul_gradient_le x η
-  rw [discrim] at hd
-  rcases (sq_nonneg ‖∇ f x‖).eq_or_lt with h0 | hpos
-  · rw [← h0]
-    exact mul_nonneg (by positivity) (sub_nonneg.2 (hm x))
-  · exact le_of_mul_le_mul_left (by linear_combination hd) hpos
+  rw [gradient, LinearIsometryEquiv.norm_map]
+  exact hf.norm_fderiv_sq_le hm x
 
 end InnerProductSpace
 
