@@ -9,8 +9,9 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.ResidueField.Completion
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Basic
 public import TauCeti.RingTheory.Huber.LocalizationTopology.Completion
 public import TauCeti.RingTheory.Huber.TensorProduct.Completion
-import TauCeti.AlgebraicGeometry.AdicSpace.Cont.DominatingUnit
+import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Basis
 import TauCeti.RingTheory.LocalRing.ResidueField.Fiber.Basic
+import TauCeti.RingTheory.Huber.LocalizationTopology.Restriction
 import TauCeti.RingTheory.Huber.PowerBounded
 import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
 
@@ -129,14 +130,43 @@ private theorem exists_mul_eq_sum_tmul_one_of_mem_closure (x : Spv A) (B0 : Subr
 private theorem exists_isPowerBounded_sum_eq_mul {C : Type*} [CommRing C] [TopologicalSpace C]
     [NonarchimedeanRing C] {u : C} (l : Multiset C)
     (h : ∀ y ∈ l, ∃ w, IsPowerBounded w ∧ y = u * w) :
-    ∃ w, IsPowerBounded w ∧ l.sum = u * w := by
-  induction l using Multiset.induction_on with
-  | empty => exact ⟨0, isPowerBounded_zero, by simp⟩
-  | cons y l ih =>
-    obtain ⟨w, hw, e⟩ := h y (Multiset.mem_cons_self _ _)
-    obtain ⟨w', hw', e'⟩ := ih fun z hz ↦ h z (Multiset.mem_cons_of_mem hz)
-    refine ⟨w + w', hw.add hw', ?_⟩
-    rw [Multiset.sum_cons, e, e', mul_add]
+    ∃ w, IsPowerBounded w ∧ l.sum = u * w :=
+  Multiset.sum_induction (fun y ↦ ∃ w, IsPowerBounded w ∧ y = u * w) l
+    (fun _ _ ⟨w, hw, e⟩ ⟨w', hw', e'⟩ ↦ ⟨w + w', hw.add hw', by rw [e, e', mul_add]⟩)
+    ⟨0, isPowerBounded_zero, by simp⟩ h
+
+/-- If every coefficient `q.2` of a list is a power-bounded multiple of `e` in `C`, then so is the
+sum of the products `q.2 * q.1`, when the elements `q.1` are power-bounded in `C`. -/
+private theorem exists_isPowerBounded_map_list_sum_eq_mul {C : Type*} [CommRing C]
+    [TopologicalSpace C] [NonarchimedeanRing C] (ψ : B →+* C) {B0 : Subring B}
+    (hψ0 : ∀ c ∈ B0, IsPowerBounded (ψ c)) {l : List (B × A)} (hl : ∀ q ∈ l, q.1 ∈ B0) {e : C}
+    (h : ∀ q ∈ l, ∃ r : C, IsPowerBounded r ∧ ψ (algebraMap A B q.2) = e * r) :
+    ∃ w, IsPowerBounded w ∧ ψ (l.map fun q ↦ algebraMap A B q.2 * q.1).sum = e * w := by
+  rw [map_list_sum, List.map_map, ← Multiset.sum_coe]
+  refine exists_isPowerBounded_sum_eq_mul _ fun y hy ↦ ?_
+  obtain ⟨q, hq, rfl⟩ := List.mem_map.mp (Multiset.mem_coe.mp hy)
+  obtain ⟨r, hr, hrq⟩ := h q hq
+  refine ⟨r * ψ q.1, hr.mul (hψ0 _ (hl q hq)), ?_⟩
+  rw [Function.comp_apply, map_mul ψ, hrq, mul_assoc]
+
+/-- If each `p i` is a power-bounded multiple of `ϖ^(N+1) t s` in `C` and each `ϖ^N f i` lies in
+`B0`, then `∑ i, f i * p i` is a power-bounded multiple of `ϖ s t`. -/
+private theorem exists_isPowerBounded_map_sum_eq_mul {C : Type*} [CommRing C]
+    [TopologicalSpace C] [NonarchimedeanRing C] (ψ : B →+* C) {B0 : Subring B}
+    (hψ0 : ∀ c ∈ B0, IsPowerBounded (ψ c)) {ϖ s t : A} {N : ℕ}
+    {ι : Type*} [Fintype ι] {f : ι → B} {p : ι → A} (hN : ∀ i, algebraMap A B ϖ ^ N * f i ∈ B0)
+    (hp : ∀ i, ∃ r : C, IsPowerBounded r ∧ ψ (algebraMap A B (p i)) =
+      ψ (algebraMap A B (ϖ ^ (N + 1) * t * s)) * r) :
+    ∃ w, IsPowerBounded w ∧ ψ (∑ i, f i * algebraMap A B (p i)) =
+      ψ (algebraMap A B ϖ) * ψ (algebraMap A B s) * ψ (algebraMap A B t) * w := by
+  rw [map_sum, Finset.sum_eq_multiset_sum]
+  refine exists_isPowerBounded_sum_eq_mul _ fun y hy ↦ ?_
+  obtain ⟨i, -, rfl⟩ := Multiset.mem_map.mp hy
+  obtain ⟨r, hr, hri⟩ := hp i
+  refine ⟨r * ψ (algebraMap A B ϖ ^ N * f i), hr.mul (hψ0 _ (hN i)), ?_⟩
+  rw [map_mul ψ (f i), hri]
+  simp only [map_mul, map_pow]
+  ring
 
 /-- The estimate behind the fibre nilpotence theorem: a relation in `B` between `bⁿ` and elements
 which are small relative to `d = ϖ^(N+1) t s` makes `b` topologically nilpotent once `d` is a
@@ -170,35 +200,18 @@ private theorem isTopologicallyNilpotent_map_of_relation {C : Type*} [CommRing C
   have hut : IsUnit (σ t) := by
     rw [map_mul] at huNt
     exact isUnit_of_mul_isUnit_right huNt
-  -- every term of the two sums is a power-bounded multiple of the same element
-  have hterm : ∀ q ∈ l, ∃ w, IsPowerBounded w ∧
-      ψ (algebraMap A B q.2 * q.1) = σ ϖ * σ s * w := by
-    intro q hq
-    obtain ⟨r, hr, hrq⟩ := hq' q hq
-    have hq2 : σ q.2 = σ ϖ * σ s * r := by
-      refine huNt.mul_left_cancel ?_
-      rw [hσψ, hσψ, map_mul σ (ϖ ^ N * t), hsplit] at hrq
-      rw [hrq]
-      ring
-    refine ⟨r * ψ q.1, hr.mul (hψ0 _ (hl q hq)), ?_⟩
-    rw [map_mul ψ, hσψ, hq2]
-    ring
+  -- both sums are power-bounded multiples of `σ ϖ * σ s`
   obtain ⟨w₁, hw₁, hS₁⟩ : ∃ w, IsPowerBounded w ∧
       ψ (l.map fun q ↦ algebraMap A B q.2 * q.1).sum = σ ϖ * σ s * w := by
-    rw [map_list_sum, List.map_map, ← Multiset.sum_coe]
-    refine exists_isPowerBounded_sum_eq_mul _ fun y hy ↦ ?_
-    obtain ⟨q, hq, rfl⟩ := List.mem_map.mp (Multiset.mem_coe.mp hy)
-    exact hterm q hq
-  obtain ⟨w₂, hw₂, hS₂⟩ : ∃ w, IsPowerBounded w ∧
-      ψ (∑ i, f i * algebraMap A B (p i)) = σ ϖ * σ s * σ t * w := by
-    rw [map_sum, Finset.sum_eq_multiset_sum]
-    refine exists_isPowerBounded_sum_eq_mul _ fun y hy ↦ ?_
-    obtain ⟨i, -, rfl⟩ := Multiset.mem_map.mp hy
-    obtain ⟨r, hr, hri⟩ := hp' i
-    refine ⟨r * ψ (algebraMap A B ϖ ^ N * f i), hr.mul (hψ0 _ (hN i)), ?_⟩
-    rw [hσψ, hσψ, hsplit, map_mul σ (ϖ ^ N), map_pow σ] at hri
-    rw [map_mul ψ (f i), hσψ (p i), hri, map_mul ψ, map_pow ψ, hσψ]
+    refine exists_isPowerBounded_map_list_sum_eq_mul ψ hψ0 hl fun q hq ↦ ?_
+    obtain ⟨r, hr, hrq⟩ := hq' q hq
+    refine ⟨r, hr, huNt.mul_left_cancel ?_⟩
+    rw [hσψ, hσψ, map_mul σ (ϖ ^ N * t), hsplit] at hrq
+    rw [hσψ, hrq]
     ring
+  obtain ⟨w₂, hw₂, hS₂⟩ : ∃ w, IsPowerBounded w ∧
+      ψ (∑ i, f i * algebraMap A B (p i)) = σ ϖ * σ s * σ t * w :=
+    exists_isPowerBounded_map_sum_eq_mul ψ hψ0 hN hp'
   -- together: `ψ b ^ n = σ ϖ * (w₁ + w₂)`
   have hbn : ψ b ^ n = σ ϖ * (w₁ + w₂) := by
     refine (hus.mul hut).mul_left_cancel ?_
@@ -294,16 +307,13 @@ theorem exists_rationalSubset_isTopologicallyNilpotent_map {Aplus : Subring A} {
           ψ (algebraMap A B t) = ψ (algebraMap A B s) * r) →
         IsTopologicallyNilpotent (ψ b) := by
   classical
-  have hv : x.IsContinuous := ((mem_spa_iff _ _).mp hx).1
   set φ := algebraMap A B
   have hφ : Continuous φ := IsAdicHom.continuous inferInstance
   obtain ⟨ϖ, hϖ⟩ := IsTateRing.exists_isPseudoUniformizer (A := A)
-  have hϖu : IsUnit ϖ := (isPseudoUniformizer_iff.mp hϖ).1
-  have hϖn : IsTopologicallyNilpotent ϖ := (isPseudoUniformizer_iff.mp hϖ).2
   have hϖB : IsPseudoUniformizer (φ ϖ) := hϖ.map hφ
   obtain ⟨D⟩ := TensorDatum.nonempty A B (WithVal (residueFieldValuation x))
   set πκ := algebraMap A (WithVal (residueFieldValuation x)) ϖ
-  have hπ0 : πκ ≠ 0 := (hϖu.map (algebraMap A (WithVal (residueFieldValuation x)))).ne_zero
+  have hπ0 : πκ ≠ 0 := (hϖ.isUnit.map (algebraMap A (WithVal (residueFieldValuation x)))).ne_zero
   -- some power `b ^ n ⊗ 1` lies in the subgroup of small elements
   obtain ⟨n, hn, hn0⟩ := exists_pow_tmul_one_mem_closure x D hπ0 h
   obtain ⟨s, hs, l, hl, heq⟩ :=
@@ -316,44 +326,35 @@ theorem exists_rationalSubset_isTopologicallyNilpotent_map {Aplus : Subring A} {
     refine (eventually_all.mpr fun i ↦ ?_ :
       ∀ᶠ N in atTop, ∀ i, φ ϖ ^ N * f i ∈ D.left.ringOfDefinition).exists
     simpa only [mul_comm, SetLike.mem_coe] using eventually_mul_pow_mem_of_isTopologicallyNilpotent
-      (isPseudoUniformizer_iff.mp hϖB).2
+      hϖB.isTopologicallyNilpotent
       (D.left.isOpen_ringOfDefinition.mem_nhds (zero_mem _)) (f i)
   -- the rational neighbourhood
   set d := ϖ ^ (N + 1) * t * s with hd
   have hd0 : x.valuation d ≠ 0 := by
     rw [hd, map_mul, map_mul]
-    exact mul_ne_zero (mul_ne_zero ((hϖu.pow _).map x.valuation).ne_zero
+    exact mul_ne_zero (mul_ne_zero ((hϖ.isUnit.pow _).map x.valuation).ne_zero
       fun h0 ↦ ht ((mem_supp_iff_valuation_eq_zero x t).mpr h0)) hs
-  obtain ⟨M, hM⟩ := hv.exists_pow_vlt_of_isTopologicallyNilpotent hϖn
-    (f := d) (fun h0 ↦ hd0 ((mem_supp_iff_valuation_eq_zero x d).mp h0))
-  set T : Finset A := insert (ϖ ^ M)
-    (Finset.univ.image p ∪ l.toFinset.image fun q ↦ ϖ ^ N * t * q.2) with hT
-  refine ⟨T, d, ?_, ?_, ?_⟩
-  · exact Ideal.eq_top_of_isUnit_mem _
-      (Ideal.subset_span (by rw [hT]; exact Finset.mem_insert_self _ _)) (hϖu.pow M)
-  · refine (mem_rationalSubset_iff _ _ _ _).mpr ⟨hx, fun a ha ↦ ?_, fun h0 ↦ hd0 ?_⟩
-    · rw [hT, Finset.mem_insert, Finset.mem_union, Finset.mem_image, Finset.mem_image] at ha
-      rcases ha with rfl | ⟨i, -, rfl⟩ | ⟨q, hq, rfl⟩
-      · exact (x.toValuativeRel.vle_total _ _).resolve_right hM
-      · rw [← valuation_le_iff, (mem_supp_iff_valuation_eq_zero x _).mp (hp i)]
+  set F : Finset A := Finset.univ.image p ∪ l.toFinset.image fun q ↦ ϖ ^ N * t * q.2 with hF
+  obtain ⟨M, hT, hxT⟩ := exists_span_eq_top_and_mem_rationalSubset_insert_pow hx hϖ hd0 (F := F)
+    fun a ha ↦ by
+      rw [hF, Finset.mem_union, Finset.mem_image, Finset.mem_image] at ha
+      rcases ha with ⟨i, -, rfl⟩ | ⟨q, hq, rfl⟩
+      · rw [(mem_supp_iff_valuation_eq_zero x _).mp (hp i)]
         exact zero_le
-      · rw [← valuation_le_iff, hd,
-          show ϖ ^ (N + 1) * t * s = ϖ ^ N * t * (ϖ * s) by ring,
+      · rw [hd, show ϖ ^ (N + 1) * t * s = ϖ ^ N * t * (ϖ * s) by ring,
           map_mul x.valuation (ϖ ^ N * t), map_mul x.valuation (ϖ ^ N * t)]
         exact mul_le_mul' le_rfl (hl q (List.mem_toFinset.mp hq)).2
-    · rwa [← valuation_le_iff, map_zero, nonpos_iff_eq_zero] at h0
+  refine ⟨insert (ϖ ^ M) F, d, hT, hxT, ?_⟩
   -- the estimate in a `B`-algebra over the rational neighbourhood
   intro C _ _ _ ψ hψ hunit hTC
   refine isTopologicallyNilpotent_map_of_relation ψ (B0 := D.left.ringOfDefinition)
     (fun c hc ↦ IsPowerBounded.map_of_isPseudoUniformizer hϖB hψ.continuousAt
       (mem_powerBoundedSubring.mp (D.left.le_powerBoundedSubring hc)))
-    hn0 ((hϖn.map hφ).map hψ) hunit (fun q hq ↦ (hl q hq).1)
+    hn0 (hϖB.isTopologicallyNilpotent.map hψ) hunit (fun q hq ↦ (hl q hq).1)
     (fun q hq ↦ hTC _ ?_) hN (fun i ↦ hTC _ ?_) hrel
-  · rw [hT]
-    exact Finset.mem_insert_of_mem (Finset.mem_union_right _
+  · exact Finset.mem_insert_of_mem (Finset.mem_union_right _
       (Finset.mem_image_of_mem _ (List.mem_toFinset.mpr hq)))
-  · rw [hT]
-    exact Finset.mem_insert_of_mem (Finset.mem_union_left _
+  · exact Finset.mem_insert_of_mem (Finset.mem_union_left _
       (Finset.mem_image_of_mem _ (Finset.mem_univ i)))
 
 /-- If `b` is topologically nilpotent in `B ⊗̂[A] κ(x)`, there is a rational subset `R(T/s)`
@@ -383,9 +384,7 @@ theorem exists_rationalSubset_isTopologicallyNilpotent_toCompletionLoc (P : Pair
     fun t ht ↦ ⟨((divBy (algebraMap A B t) (algebraMap A B s) : S) : UniformSpace.Completion S),
       isPowerBounded_completion_coe_of_isPowerBounded
         (isPowerBounded_divBy_locUniformSpace P _ _ S hden (Set.mem_image_of_mem _ ht)), ?_⟩
-  · rw [toCompletionLoc_apply]
-    exact (IsLocalization.Away.algebraMap_isUnit _).map UniformSpace.Completion.coeRingHom
-  · rw [toCompletionLoc_apply, toCompletionLoc_apply, ← UniformSpace.Completion.coe_mul,
-      mul_comm, divBy_mul_algebraMap]
+  · exact isUnit_toCompletionLoc_of_dvd P _ _ S hden dvd_rfl
+  · exact (map_divBy_mul_toCompletionLoc P _ _ S hden _ (RingHom.id _)).symm.trans (mul_comm _ _)
 
 end TauCeti.ValuationSpectrum

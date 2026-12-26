@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
 public import TauCeti.Algebra.Coalgebra.Comodule.PointSeparation
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
 # Weights of a coefficient-generating representation separate points
@@ -52,22 +53,16 @@ theorem endOfPoint_comp_eq_of_eqOn_weights
   classical
   apply LinearMap.ext
   intro z
-  induction z using TensorProduct.inductionOn with
+  induction z using TensorProduct.inductionOn_iSup
+    (isInternal_weightSpace V π.toCoalgHom).submodule_iSup_eq_top with
+  | zero => simp
   | add z t hz ht => simp [hz, ht]
-  | tmul a v =>
-      have hv : v ∈ ⨆ x, weightSpace V π.toCoalgHom x := by
-        rw [(isInternal_weightSpace V π.toCoalgHom).submodule_iSup_eq_top]
-        trivial
-      refine Submodule.iSup_induction (weightSpace V π.toCoalgHom)
-        (motive := fun v ↦ Comodule.endOfPoint V (f.comp π.toAlgHom) (a ⊗ₜ[R] v) =
-          Comodule.endOfPoint V (g.comp π.toAlgHom) (a ⊗ₜ[R] v)) hv
-        (fun x v hv ↦ ?_) (by simp) (fun v w hv hw ↦ ?_)
-      · by_cases hx : weightSpace V π.toCoalgHom x = ⊥
-        · have hv0 : v = 0 := by simpa [hx] using hv
-          simp [hv0]
-        · rw [endOfPoint_tmul_of_mem_weightSpace V π f a hv,
-            endOfPoint_tmul_of_mem_weightSpace V π g a hv, hfg x hx]
-      · simp [TensorProduct.tmul_add, hv, hw]
+  | tmul x a v hv =>
+    by_cases hx : weightSpace V π.toCoalgHom x = ⊥
+    · have hv0 : v = 0 := by simpa [hx] using hv
+      simp [hv0]
+    · rw [endOfPoint_tmul_of_mem_weightSpace V π f a hv,
+        endOfPoint_tmul_of_mem_weightSpace V π g a hv, hfg x hx]
 
 /-- For a closed diagonalizable subgroup, the weights of a coefficient-generating ambient
 representation separate its points over every commutative value algebra. -/
