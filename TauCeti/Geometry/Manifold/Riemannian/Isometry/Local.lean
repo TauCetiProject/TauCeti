@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Tangent.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
@@ -41,8 +42,9 @@ from Riccardo Brasca's `ForTauCeti` formalization.
   Riemannian isometry is a local diffeomorphism, by the inverse function theorem.
 * `TauCeti.IsLocalRiemannianIsometry.id` and `TauCeti.IsLocalRiemannianIsometry.comp`: the identity
   and composites.
-* `TauCeti.IsLocalRiemannianIsometry.of_comp_left`: cancel a local Riemannian isometry on the
-  left of a smooth composition.
+* `TauCeti.IsLocalRiemannianIsometry.of_comp_left` and
+  `TauCeti.IsLocalRiemannianIsometry.of_comp_left_of_continuous`: cancel a local Riemannian
+  isometry on the left of a smooth or continuous composition.
 * `TauCeti.RiemannianIsometry.isLocalRiemannianIsometry`: a Riemannian isometry is a local
   Riemannian isometry.
 * `Bundle.ContMDiffRiemannianMetric.isLocalRiemannianIsometry_smul`: with a metric `g` installed,
@@ -263,6 +265,15 @@ theorem of_comp_left {g : N → P} (hgf : IsLocalRiemannianIsometry I K (g ∘ f
       mfderiv_comp_apply x (hg.mdifferentiableAt (f x))
         (hf.mdifferentiableAt (by simp)), hg.inner_mfderiv] at h
     exact h
+
+/-- If both `g ∘ f` and `g` are local Riemannian isometries, a continuous `f` is also one,
+provided `g` is defined on a boundaryless manifold modeled on a Banach space. -/
+theorem of_comp_left_of_continuous [CompleteSpace F] [BoundarylessManifold J N]
+    [IsManifold J ∞ N] [IsManifold K ∞ P] {g : N → P}
+    (hgf : IsLocalRiemannianIsometry I K (g ∘ f)) (hg : IsLocalRiemannianIsometry J K g)
+    (hf : Continuous f) : IsLocalRiemannianIsometry I J f :=
+  hgf.of_comp_left hg
+    (((hg.isLocalDiffeomorph (n := ∞) (by simp) le_rfl).comp_contMDiff_iff hf).mp hgf.contMDiff)
 
 end IsLocalRiemannianIsometry
 

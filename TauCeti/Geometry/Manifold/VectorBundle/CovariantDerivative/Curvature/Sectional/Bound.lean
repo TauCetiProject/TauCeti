@@ -6,6 +6,7 @@ Authors: Giada Franz, The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Metric
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Norm.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Sectional.Basic
 import TauCeti.Analysis.InnerProductSpace.Gram.Pair
 
@@ -26,6 +27,8 @@ Adapted from Giada Franz's formalization in
 
 * `CovariantDerivative.sectionalCurvature_le_of_norm_curvatureTensor_le`: a curvature bound at a
   point bounds the sectional curvatures there.
+* `CovariantDerivative.sectionalCurvature_le_of_riemannCurvatureNorm_le`: the bound likewise
+  follows from a bound on the full Riemann curvature norm.
 -/
 
 public section
@@ -72,6 +75,22 @@ theorem sectionalCurvature_le_of_norm_curvatureTensor_le
         real_inner_le_norm _ _
     _ ≤ Λ * ‖u'‖ * ‖v‖ * ‖v‖ * ‖u'‖ := mul_le_mul_of_nonneg_right (hR u' v v) (norm_nonneg _)
     _ = Λ * (‖u'‖ ^ 2 * ‖v‖ ^ 2) := by ring
+
+/-- A bound on the full Riemann curvature norm of a metric-compatible connection bounds
+its sectional curvature on every plane at the same point. -/
+theorem sectionalCurvature_le_of_riemannCurvatureNorm_le
+    (hcov : CovariantDerivative.IsMetricCompatible (V := fun x : M ↦ TangentSpace I x) cov)
+    {x : M} {K : ℝ} (hK : cov.riemannCurvatureNorm x ≤ K)
+    (u v : TangentSpace I x) (huv : LinearIndependent ℝ ![u, v]) :
+    cov.sectionalCurvature hcov x u v ≤ K := by
+  refine cov.sectionalCurvature_le_of_norm_curvatureTensor_le hcov ?_ u v huv
+  intro a b c
+  have hK₀ : 0 ≤ K := (cov.riemannCurvatureNorm_nonneg x).trans hK
+  rw [← innerSL_apply_norm (𝕜 := ℝ)]
+  apply ContinuousLinearMap.opNorm_le_bound _ (by positivity : 0 ≤ K * ‖a‖ * ‖b‖ * ‖c‖)
+  intro z
+  rw [innerSL_apply_apply, Real.norm_eq_abs, ← CovariantDerivative.riemannCurvatureTensor_apply]
+  exact (cov.abs_riemannCurvatureTensor_le x a b c z).trans (by gcongr)
 
 end Sectional
 

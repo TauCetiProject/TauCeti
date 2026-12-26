@@ -534,6 +534,12 @@ def metric : ContMDiffRiemannianMetric I n E (fun x : WithMetric g ↦ TangentSp
     rw [mfderiv_ofWithMetric]
     exact Function.injective_id
 
+/-- The metric of the copy evaluates the original metric after differentiating `ofWithMetric`. -/
+theorem metric_inner (x : WithMetric g) (v w : TangentSpace I x) :
+    (metric g).inner x v w =
+      g.inner x.ofWithMetric (mfderiv I I ofWithMetric x v) (mfderiv I I ofWithMetric x w) :=
+  ContMDiffRiemannianMetric.pullback_inner _ _ _ _ x v w
+
 /-- The copy of `M` carrying `g` has the metric `g`. -/
 instance : RiemannianBundle (fun x : WithMetric g ↦ TangentSpace I x) :=
   ⟨(metric g).toRiemannianMetric⟩
@@ -551,7 +557,7 @@ the corresponding tangent vectors of `M`. -/
 theorem inner_def (x : WithMetric g) (v w : TangentSpace I x) :
     inner ℝ v w =
       g.inner x.ofWithMetric (mfderiv I I ofWithMetric x v) (mfderiv I I ofWithMetric x w) :=
-  ContMDiffRiemannianMetric.pullback_inner _ _ _ _ x v w
+  metric_inner x v w
 
 /-- The squared norm of a tangent vector of the copy of `M` carrying `g` is `g` evaluated on the
 corresponding tangent vector of `M`. -/

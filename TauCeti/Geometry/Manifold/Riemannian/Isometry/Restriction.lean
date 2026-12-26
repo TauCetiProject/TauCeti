@@ -85,6 +85,32 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
 
+/-- A continuous map between open submanifolds is a local Riemannian isometry if it
+commutes with their local Riemannian isometries to a common manifold. -/
+theorem IsLocalRiemannianIsometry.of_comp_eqOn
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [CompleteSpace E']
+    {H₁ : Type*} [TopologicalSpace H₁] {I' : ModelWithCorners ℝ E' H₁} [I'.Boundaryless]
+    {M' : Type*} [TopologicalSpace M'] [ChartedSpace H₁ M'] [IsManifold I' ∞ M']
+    [RiemannianBundle (fun x : M' ↦ TangentSpace I' x)]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ F H'}
+    {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J ∞ N]
+    [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
+    {U : Opens M} {V : Opens M'} {d : M → M'} {proj : M → N} {proj' : M' → N}
+    (hπU : IsLocalRiemannianIsometry I J (proj ∘ (Subtype.val : U → M)))
+    (hπV : IsLocalRiemannianIsometry I' J (proj' ∘ (Subtype.val : V → M')))
+    (hd : ContinuousOn d U) (hdV : MapsTo d U V) (heq : EqOn (proj' ∘ d) proj U) :
+    IsLocalRiemannianIsometry I I' (d ∘ (Subtype.val : U → M)) := by
+  let dUV : U → V := fun z ↦ ⟨d z.val, hdV z.property⟩
+  have hc : Continuous dUV := (continuousOn_iff_continuous_domRestrict.mp hd).subtype_mk _
+  have hcomp : (proj' ∘ (Subtype.val : V → M')) ∘ dUV = (proj ∘ (Subtype.val : U → M)) :=
+    funext fun z ↦ heq z.property
+  have hh : IsLocalRiemannianIsometry I J ((proj' ∘ (Subtype.val : V → M')) ∘ dUV) :=
+    hcomp.symm ▸ hπU
+  exact (IsLocalRiemannianIsometry.subtype_val (I := I') V).comp
+    (hh.of_comp_left_of_continuous hπV hc)
+
 /-- Reading a smooth Riemannian isometry `Ψ : U → V` between open submanifolds as an ambient
 partial diffeomorphism (`PartialDiffeomorph.liftOpens`) preserves tangent-space inner products at
 every point of `U`. -/

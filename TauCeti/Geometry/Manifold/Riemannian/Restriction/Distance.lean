@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Restriction.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.EVariationComparison
 public import TauCeti.Topology.EMetricSpace.Component
+import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 
 /-!
 # Local distance in open Riemannian submanifolds
@@ -81,13 +82,8 @@ theorem riemannianEDist_open_eq_of_riemannianEDist_lt_subset (U : Opens M) (p q 
     exact ((riemannianEDist_le_pathELength (hγ.mono (Icc_subset_Icc le_rfl ht.2))
       rfl rfl ht.1).trans (pathELength_mono le_rfl ht.2)).trans_lt
         (hlen.trans_le (min_le_right _ _))
-  let η : ℝ → U := fun t ↦ if ht : t ∈ Icc (0 : ℝ) 1 then ⟨γ t, hmap t ht⟩ else p
-  have heq : EqOn ((Subtype.val : U → M) ∘ η) γ (Icc 0 1) := by
-    intro t ht
-    simp only [Function.comp_apply, η, ht, ↓reduceDIte]
-  have hη : ContMDiffOn 𝓘(ℝ, ℝ) I 1 η (Icc 0 1) := fun t ht ↦
-    (ChartedSpace.liftPropWithinAt_subtypeVal_comp_iff ..).mp
-      ((hγ t ht).congr_of_mem heq ht)
+  obtain ⟨η, heq, hη⟩ :=
+    TauCeti.exists_contMDiffOn_subtypeVal_comp_eqOn U ⟨0, by simp⟩ hγ hmap
   have hη0 : η 0 = p := Subtype.ext ((heq (by simp : (0 : ℝ) ∈ Icc 0 1)).trans h0)
   have hη1 : η 1 = q := Subtype.ext ((heq (by simp : (1 : ℝ) ∈ Icc 0 1)).trans h1)
   have hηlen : pathELength I η 0 1 = pathELength I γ 0 1 := by
