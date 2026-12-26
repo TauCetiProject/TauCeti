@@ -212,16 +212,11 @@ theorem continuous_gl2DiscreteSeries_apply (f : gl2DiscreteSeriesSpace n) :
     (GeneralLinearGroup.normDetCpowCharacter (Fin 2) ℝ (μ / 2)).continuous
     (continuous_induced_apply GLPos.isOpen continuous_gl2PosDiscreteSeries_apply) f
 
-/-- The norm of `D_n(μ)(g) f` is `|det g| ^ (re μ / 2) ‖f‖`. -/
-theorem norm_gl2DiscreteSeries_apply (g : GL (Fin 2) ℝ) (f : gl2DiscreteSeriesSpace n) :
-    ‖gl2DiscreteSeries n μ g f‖ = |g.det.val| ^ (μ.re / 2) * ‖f‖ := by
-  rw [gl2DiscreteSeries_apply, norm_smul,
-    (isUnitary_induced isUnitary_gl2PosDiscreteSeries).norm_map,
-    Complex.norm_cpow_eq_rpow_re_of_pos (abs_pos.2 g.det.ne_zero), Complex.div_ofNat_re]
-
 /-- `D_n(μ)` is unitary when `μ` is imaginary, in particular for `μ = 0`. -/
-theorem isUnitary_gl2DiscreteSeries (hμ : μ.re = 0) : (gl2DiscreteSeries n μ).IsUnitary :=
-  (isUnitary_iff_norm_map _).2 fun g f ↦ by simp [norm_gl2DiscreteSeries_apply, hμ]
+theorem isUnitary_gl2DiscreteSeries (hμ : μ.re = 0) : (gl2DiscreteSeries n μ).IsUnitary := by
+  rw [gl2DiscreteSeries_def]
+  exact (isUnitary_induced isUnitary_gl2PosDiscreteSeries).charTwist fun g ↦ by
+    simp [GeneralLinearGroup.norm_coe_normDetCpowCharacter_apply, hμ]
 
 /-- The space of `D_n(μ)` is nonzero for `n ≥ 2`. -/
 theorem nontrivial_gl2DiscreteSeriesSpace (hn : 2 ≤ n) :
@@ -235,15 +230,18 @@ theorem isUnitary_gl2DiscreteSeries_iff (hn : 2 ≤ n) :
     (gl2DiscreteSeries n μ).IsUnitary ↔ μ.re = 0 := by
   refine ⟨fun h ↦ ?_, isUnitary_gl2DiscreteSeries⟩
   have := nontrivial_gl2DiscreteSeriesSpace hn
-  obtain ⟨f, hf⟩ := exists_ne (0 : gl2DiscreteSeriesSpace n)
-  -- compare norms at the scalar matrix `2`, of determinant `4`
-  have h2 := h.norm_map (GeneralLinearGroup.scalar (Fin 2) (Units.mk0 (2 : ℝ) two_ne_zero)) f
-  have h4 : |(GeneralLinearGroup.scalar (Fin 2) (Units.mk0 (2 : ℝ) two_ne_zero)).det.val| = 4 := by
+  have h₀ : (gl2DiscreteSeries n 0).IsUnitary := isUnitary_gl2DiscreteSeries Complex.zero_re
+  rw [gl2DiscreteSeries_def] at h h₀
+  -- compare the two characters at the scalar matrix `2`, of determinant `4`
+  have h2 := norm_eq_of_isUnitary_charTwist h h₀
+    (GeneralLinearGroup.scalar (Fin 2) (Units.mk0 (2 : ℝ) two_ne_zero))
+  have h4 : ‖(GeneralLinearGroup.scalar (Fin 2) (Units.mk0 (2 : ℝ) two_ne_zero)).det.val‖ = 4 := by
     rw [GeneralLinearGroup.det_scalar]
     norm_num
-  rw [norm_gl2DiscreteSeries_apply, h4, mul_eq_right₀ (norm_ne_zero_iff.2 hf)] at h2
-  have h0 : μ.re / 2 = 0 :=
-    (Real.rpow_right_inj (by norm_num) (by norm_num)).1 (h2.trans (Real.rpow_zero 4).symm)
+  simp only [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass,
+    GeneralLinearGroup.norm_coe_normDetCpowCharacter_apply, h4, zero_div, Complex.zero_re,
+    Complex.div_ofNat_re] at h2
+  have := (Real.rpow_right_inj (by norm_num) (by norm_num)).1 h2
   linarith
 
 end TauCeti
