@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.Lattice.ElementaryDivisors.Chain
 public import TauCeti.Algebra.Module.Lattice.LengthIndex
+import TauCeti.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Data.Fintype.Fiber.Basic
 
 /-!
@@ -84,6 +85,37 @@ theorem isTypeLE_single_one_iff_covBy {ι : Type*} [Fintype ι] [DecidableEq ι]
     L.IsTypeLE K M (Pi.single i 1) ↔ M ⋖ L := by
   rw [covBy_iff_le_and_lengthIndex_eq_one]
   exact_mod_cast isTypeLE_single_iff hι i 1
+
+/-- A step of length one has exactly one elementary divisor equal to one, with all others
+zero. Thus the bound in `isTypeLE_single_one_iff_covBy` determines the entire multiset. -/
+theorem latticeElementaryDivisors_eq_single_one_iff_covBy {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (hι : Fintype.card ι = finrank K V) (i : ι) :
+    L.latticeElementaryDivisors K M = Finset.univ.val.map (Pi.single i (1 : ℤ)) ↔ M ⋖ L := by
+  rw [← isTypeLE_single_one_iff_covBy hι i]
+  refine ⟨isTypeLE_of_latticeElementaryDivisors_eq, ?_⟩
+  rw [isTypeLE_iff]
+  rintro ⟨a, ha, h⟩
+  obtain ⟨hn, hs⟩ := (majorizes_single_iff (zero_le_one' ℤ)).mp h
+  have hnat : ∑ k, (a k).toNat = 1 := by
+    apply Nat.cast_injective (R := ℤ)
+    rw [Nat.cast_sum, Nat.cast_one, ← hs]
+    exact Finset.sum_congr rfl fun k _ ↦ Int.toNat_of_nonneg (hn k)
+  obtain ⟨j, hj⟩ := Fintype.exists_eq_ite_of_sum_eq_one hnat
+  have he : a = Pi.single i (1 : ℤ) ∘ Equiv.swap j i := by
+    funext k
+    have hk : Equiv.swap j i k = i ↔ k = j := by rw [← Equiv.eq_symm_apply]; simp
+    rw [← Int.toNat_of_nonneg (show 0 ≤ a k from hn k), hj]
+    simp [Pi.single_apply, hk, apply_ite]
+  rw [ha, he, ← Multiset.map_map, Multiset.map_univ_val_equiv]
+
+/-- Reversing a step of length one gives a single elementary divisor of minus one. -/
+theorem latticeElementaryDivisors_eq_single_neg_one_iff_covBy {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (hι : Fintype.card ι = finrank K V) (i : ι) :
+    L.latticeElementaryDivisors K M = Finset.univ.val.map (Pi.single i (-1 : ℤ)) ↔ L ⋖ M := by
+  rw [← latticeElementaryDivisors_eq_single_one_iff_covBy hι i,
+    ← (Multiset.map_injective (neg_injective (G := ℤ))).eq_iff,
+    ← latticeElementaryDivisors_swap, Multiset.map_map]
+  simp [Pi.single_apply, apply_ite]
 
 /-- If one elementary divisor of `(L, M)` is `2` and all others are `0`, then there is exactly one
 submodule `N` with `M ⋖ N ⋖ L`. It is `M + 𝔪 L`, by

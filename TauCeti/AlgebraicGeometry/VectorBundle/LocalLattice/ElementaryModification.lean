@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice.Basic
+public import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice.Smith
 public import TauCeti.Algebra.Module.Submodule.Modification.CovBy
+import TauCeti.Algebra.Module.Lattice.ElementaryDivisors.Covering
 
 /-!
 # Elementary modifications at a simple zero or pole
@@ -22,6 +23,9 @@ takes `g` to be its connection isomorphism.
   and the lower modification along its kernel is `T`.
 
 Both tests use the stalk subring of the function field. They do not require a DVR.
+At a DVR stalk the two covering relations are equivalent to having a single nonzero Smith
+exponent, respectively `1` or `-1`. For any uniformizer the exceptional diagonal entry may be
+placed at an arbitrary prescribed index.
 
 ## References
 
@@ -127,5 +131,50 @@ theorem lowerModification_ker_of_covBy (ht : t ≠ 0) (hm : ¬IsUnit t)
   rw [modifiedLattice_eq_comap] at h ⊢
   exact Submodule.lowerModification_ker_of_covBy _ t _ f hm' h
     (by rw [LinearMap.ker_lsmul ht]; exact bot_le)
+
+open _root_.Module
+
+variable [IsDiscreteValuationRing (X.presheaf.stalk x)] {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (hι : Fintype.card ι = finrank X.functionField ((genericFiber X).obj E).obj) (i : ι)
+
+include hι in
+/-- A simple zero has Smith exponent `1` in one slot and zero elsewhere. -/
+theorem smithExponents_eq_single_one_iff_covBy :
+    smithExponents g x = Finset.univ.val.map (Pi.single i (1 : ℤ)) ↔
+      E.localLattice x ⋖ modifiedLattice g x := by
+  rw [smithExponents_def]
+  exact Submodule.latticeElementaryDivisors_eq_single_one_iff_covBy hι i
+
+include hι in
+/-- A simple pole has Smith exponent `-1` in one slot and zero elsewhere. -/
+theorem smithExponents_eq_single_neg_one_iff_covBy :
+    smithExponents g x = Finset.univ.val.map (Pi.single i (-1 : ℤ)) ↔
+      modifiedLattice g x ⋖ E.localLattice x := by
+  rw [smithExponents_def]
+  exact Submodule.latticeElementaryDivisors_eq_single_neg_one_iff_covBy hι i
+
+include hι in
+/-- Local diagonal form at a simple zero, with `t` at the chosen index. -/
+theorem covBy_iff_exists_basis_simple_zero (ht : Irreducible t) :
+    E.localLattice x ⋖ modifiedLattice g x ↔
+      ∃ (b : Basis ι (X.stalkSubring x) (E.localLattice x))
+        (c : Basis ι (X.stalkSubring x) (F.localLattice x)),
+        ∀ j, g.hom.hom (b j) = (if j = i then (algebraMap _ X.functionField t) else 1) •
+          (c j : ((genericFiber X).obj F).obj) := by
+  rw [← smithExponents_eq_single_one_iff_covBy g x hι i,
+    smithExponents_eq_iff_exists_basis g x ht]
+  simp [Pi.single_apply, apply_ite]
+
+include hι in
+/-- Local diagonal form at a simple pole, with `t⁻¹` at the chosen index. -/
+theorem covBy_iff_exists_basis_simple_pole (ht : Irreducible t) :
+    modifiedLattice g x ⋖ E.localLattice x ↔
+      ∃ (b : Basis ι (X.stalkSubring x) (E.localLattice x))
+        (c : Basis ι (X.stalkSubring x) (F.localLattice x)),
+        ∀ j, g.hom.hom (b j) = (if j = i then (algebraMap _ X.functionField t)⁻¹ else 1) •
+          (c j : ((genericFiber X).obj F).obj) := by
+  rw [← smithExponents_eq_single_neg_one_iff_covBy g x hι i,
+    smithExponents_eq_iff_exists_basis g x ht]
+  simp [Pi.single_apply, apply_ite]
 
 end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf

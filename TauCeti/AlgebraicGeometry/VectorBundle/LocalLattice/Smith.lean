@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Module.Lattice.ElementaryDivisors
 public import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice.Basic
 import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice.RegularLocus
+import TauCeti.Data.Fintype.Fiber.Basic
 
 /-!
 # Local Smith exponents of rational bundle isomorphisms
@@ -105,6 +106,20 @@ theorem exists_basis_smithExponents {t : X.stalkSubring x} (ht : Irreducible t) 
     (E.localLattice x) ht (K := X.functionField)
   refine ⟨a, b, c.map e.symm, ha, (smithExponents_def g x).trans hD, fun i ↦ ?_⟩
   rw [hbc, map_smul, Basis.map_apply, ← he (e.symm (c i)), e.apply_symm_apply]
+
+/-- Any prescribed ordering of the Smith exponents can be realized in local frames.
+In particular a distinguished exponent can be placed in any chosen coordinate. -/
+theorem smithExponents_eq_iff_exists_basis {ι : Type*} [Fintype ι] {t : X.stalkSubring x}
+    (ht : Irreducible t) (a : ι → ℤ) :
+    smithExponents g x = Finset.univ.val.map a ↔
+      ∃ (b : Basis ι (X.stalkSubring x) (E.localLattice x))
+        (c : Basis ι (X.stalkSubring x) (F.localLattice x)),
+        ∀ i, g.hom.hom (b i) = algebraMap _ X.functionField t ^ a i •
+          (c i : ((genericFiber X).obj F).obj) := by
+  refine ⟨fun h ↦ ?_, fun ⟨b, c, hbc⟩ ↦ smithExponents_eq_of_basis g x ht b c a hbc⟩
+  obtain ⟨a₀, b, c, -, hD, hbc⟩ := exists_basis_smithExponents g x ht
+  obtain ⟨e, he⟩ := Function.exists_equiv_of_map_univ_eq (h.symm.trans hD)
+  exact ⟨b.reindex e.symm, c.reindex e.symm, fun i ↦ by simp [hbc, ← he]⟩
 
 @[simp] theorem card_smithExponents :
     (smithExponents g x).card = finrank X.functionField ((genericFiber X).obj E).obj :=
