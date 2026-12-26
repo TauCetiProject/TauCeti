@@ -165,7 +165,7 @@ theorem horizontalExtension_eq (hA : IsConnectionForm A)
     (hs : γ s = proj G P x₀) (ht : γ t = proj G P y) {k : G}
     (hk : op k • horizontalLift A γ s x₀ t = y) :
     horizontalExtension A x₀ c y = c k := by
-  rw [← hA.horizontalLift_comp_smoothTransition hγ hs.symm] at hk
+  rw [← hA.horizontalLift_comp_smoothTransition hγ] at hk
   exact horizontalExtension_eq_of_rest hA hc (hγ.comp_smoothTransition s t)
     (fun _ hτ ↦ (comp_smoothTransition_of_nonpos γ s t hτ).trans hs)
     (fun _ hτ ↦ (comp_smoothTransition_of_one_le γ s t hτ).trans ht) hk
@@ -244,9 +244,11 @@ private theorem horizontalExtension_horizontalLift_of_rest {y : ManifoldTotalSpa
 /-- **The horizontal extension is invariant under parallel transport** along every `C²` path,
 between any two times. -/
 theorem horizontalExtension_horizontalLift {y : ManifoldTotalSpace G P} {γ : ℝ → B}
-    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) {s : ℝ} (hy : proj G P y = γ s) (t : ℝ) :
+    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) {s : ℝ} (t : ℝ) :
     horizontalExtension A x₀ c (horizontalLift A γ s y t) = horizontalExtension A x₀ c y := by
-  rw [← hA.horizontalLift_comp_smoothTransition hγ hy]
+  by_cases hy : proj G P y = γ s
+  case neg => rw [horizontalLift_of_proj_ne A γ s y hy]
+  rw [← hA.horizontalLift_comp_smoothTransition hγ]
   exact horizontalExtension_horizontalLift_of_rest hA hc (hγ.comp_smoothTransition s t)
     (fun _ hτ ↦ (comp_smoothTransition_of_nonpos γ s t hτ).trans hy.symm)
     (fun _ hτ ↦ comp_smoothTransition_of_one_le γ s t hτ)
@@ -279,8 +281,7 @@ theorem contMDiff_horizontalExtension {n : ℕ∞ω} (hn : n ≤ ∞) (hcn : Con
     refine ⟨by rw [hσb, hA.proj_horizontalLift hγ2 hy₀, h₁ 1 le_rfl], fun h ↦ ?_⟩
     have hlift : horizontalLift A γ 0 (op h • y₀) 1 = op h • horizontalLift A γ 0 y₀ 1 :=
       congrFun (hA.horizontalLift_op_smul h) 1
-    have hy₀h : proj G P (op h • y₀) = γ 0 := by rw [ManifoldTotalSpace.proj_smul, hy₀]
-    rw [hσb, ← hlift, horizontalExtension_horizontalLift hA hc hγ2 hy₀h, hk₀]
+    rw [hσb, ← hlift, horizontalExtension_horizontalLift hA hc hγ2, hk₀]
   have hb₁ : b₁ ∈ (trivializationAt G P b₁).baseSet := mem_baseSet_trivializationAt G P b₁
   have hproj : ContMDiffAt (IB.prod IG) IB ∞ (proj G P) y₀ :=
     ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG y₀
@@ -321,7 +322,7 @@ theorem mfderiv_horizontalExtension_apply_eq_zero (hc₁ : ContMDiff IG IF 1 c)
     hA.mfderiv_horizontalLift_self_apply_one hγ2 hx hv hvel
   -- Along `L` the horizontal extension is constant.
   have hconst : horizontalExtension A x₀ c ∘ L = fun _ ↦ horizontalExtension A x₀ c x :=
-    funext fun t ↦ horizontalExtension_horizontalLift hA hc hγ2 hx t
+    funext fun t ↦ horizontalExtension_horizontalLift hA hc hγ2 t
   have hsd : MDifferentiableAt (IB.prod IG) IF (horizontalExtension A x₀ c) (L 0) :=
     (contMDiff_horizontalExtension hA hc (by norm_cast) hc₁ (L 0)).mdifferentiableAt
       one_ne_zero

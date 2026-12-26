@@ -226,8 +226,7 @@ theorem horizontalLift_eq_op_holonomy_curveConcat_smul (hA : IsConnectionForm A)
     horizontalLift_eq_op_holonomy_smul hδ1
   have h2 : horizontalLift A δ 0 x₀ 1 = horizontalLift A γ' 1 z 0 := by
     rw [hA.horizontalLift_curveConcat hγ hrev h₁ hrev₀ h₀.symm, ← hzdef]
-    have hc := hA.horizontalLift_comp hγ' (φ := fun t ↦ 1 - t) (by fun_prop) (s := 0)
-      (by rw [sub_zero]; exact hz)
+    have hc := hA.horizontalLift_comp hγ' (φ := fun t ↦ 1 - t) (by fun_prop) (s := 0) (p₀ := z)
     have h := congrFun hc 1
     simp only [comp_apply, sub_zero, sub_self] at h
     exact h
@@ -282,16 +281,16 @@ theorem holonomy_symm (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ, ℝ) 
 /-- **Reparametrization.** For a differentiable change of time `φ : ℝ → ℝ`, the holonomy of `γ ∘ φ`
 from `s` to `t` is the holonomy of `γ` from `φ s` to `φ t`. -/
 theorem holonomy_comp (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) {φ : ℝ → ℝ}
-    (hφ : Differentiable ℝ φ) (hp : proj G P p = γ (φ s)) :
+    (hφ : Differentiable ℝ φ) :
     holonomy A (γ ∘ φ) s t p = holonomy A γ (φ s) (φ t) p := by
-  rw [holonomy, holonomy, hA.horizontalLift_comp hγ hφ hp, comp_apply]
+  rw [holonomy, holonomy, hA.horizontalLift_comp hγ hφ, comp_apply]
 
 /-- **Holonomy of a reversed loop.** Running a `C²` loop over `[0, 1]` backwards inverts its
 holonomy. -/
 theorem holonomy_comp_one_sub (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
     (h₀ : γ 0 = proj G P p) (h₁ : γ 1 = proj G P p) :
     holonomy A (γ ∘ fun t ↦ 1 - t) 0 1 p = (holonomy A γ 0 1 p)⁻¹ := by
-  rw [hA.holonomy_comp hγ (by fun_prop) (by simpa using h₁.symm), sub_zero, sub_self,
+  rw [hA.holonomy_comp hγ (by fun_prop), sub_zero, sub_self,
     hA.holonomy_symm hγ h₀.symm (h₁.trans h₀.symm)]
 
 /-- **Holonomy of a concatenation of loops.** Let `γ₁` and `γ₂` be `C²` loops at the base point of
@@ -318,27 +317,21 @@ theorem holonomy_const (hA : IsConnectionForm A) {b : B} :
     holonomy A (fun _ ↦ b) s t p = 1 := by
   exact holonomy_eq_of_horizontalLift_eq (by rw [hA.horizontalLift_const, op_one, one_smul])
 
+omit [CompleteSpace EG] in
 /-- **Lifts of periodic paths.** If `γ` is periodic with period `c`, the horizontal lift of `γ`
 through `p` at time `s` is, one period later, the right translate of itself by the holonomy of
 `γ` from `s` to `s + c`. -/
-theorem horizontalLift_add_period (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
-    {c : ℝ} (hc : Periodic γ c) (hp : proj G P p = γ s) (t : ℝ) :
+theorem horizontalLift_add_period (hA : IsConnectionForm A) {c : ℝ} (hc : Periodic γ c) (t : ℝ) :
     horizontalLift A γ s p (t + c) = op (holonomy A γ s (s + c) p) • horizontalLift A γ s p t := by
-  have hpc : proj G P p = γ (s + c) := hp.trans (hc s).symm
-  have hφ : Differentiable ℝ fun t : ℝ ↦ t + c := by fun_prop
-  -- Transport from `s + c` to `t + c` along `γ` is transport from `s` to `t` along `γ ∘ (· + c)`,
-  -- which is `γ` itself.
-  have hshift : horizontalLift A γ (s + c) p (t + c) = horizontalLift A γ s p t := by
-    have h := congrFun (hA.horizontalLift_comp hγ hφ hpc) t
-    rw [comp_apply, show γ ∘ (fun t : ℝ ↦ t + c) = γ from funext hc] at h
-    exact h.symm
-  calc horizontalLift A γ s p (t + c)
-      = horizontalLift A γ (s + c) (horizontalLift A γ s p (s + c)) (t + c) := by
-        rw [hA.horizontalLift_horizontalLift hγ hp]
-    _ = op (holonomy A γ s (s + c) p) • horizontalLift A γ s p t := by
-        rw [horizontalLift_eq_op_holonomy_smul (hc s), hA.horizontalLift_op_smul]
-        beta_reduce
-        rw [hshift]
+  rcases proj_horizontalLift_or_eq_const A γ s p with h | h
+  · have hshift := hA.horizontalLift_comp_of_proj (φ := fun u ↦ u + c) (by fun_prop)
+      (fun u ↦ h (u + c)) s
+    rw [show γ ∘ (fun u ↦ u + c) = γ from funext hc, horizontalLift_eq_op_holonomy_smul (hc s),
+      hA.horizontalLift_op_smul] at hshift
+    exact congrFun hshift t
+  · have he := horizontalLift_eq_op_holonomy_smul (A := A) (p := p) (hc s)
+    rw [h] at he ⊢
+    exact he
 
 /-- **Moving the base point along a periodic path.** If `γ` is periodic with period `c`, the
 holonomy of `γ` over the period starting at time `t`, based at the parallel transport of `p` to
@@ -347,7 +340,7 @@ theorem holonomy_add_period_horizontalLift (hA : IsConnectionForm A)
     (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) {c : ℝ} (hc : Periodic γ c) (hp : proj G P p = γ s) (t : ℝ) :
     holonomy A γ t (t + c) (horizontalLift A γ s p t) = holonomy A γ s (s + c) p := by
   rw [holonomy_eq_iff (hc t),
-    hA.horizontalLift_horizontalLift hγ hp t, hA.horizontalLift_add_period hγ hc hp t]
+    hA.horizontalLift_horizontalLift hγ hp t, hA.horizontalLift_add_period hc t]
 
 /-! ### Naturality and gauge covariance -/
 

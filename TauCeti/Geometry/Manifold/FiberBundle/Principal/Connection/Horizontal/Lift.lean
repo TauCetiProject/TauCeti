@@ -452,6 +452,13 @@ theorem proj_horizontalLift_or_eq_const :
     exact Or.inl h.choose_spec.2.2.1
   · exact Or.inr rfl
 
+/-- If the initial point is outside the prescribed fibre, the lift is constant. -/
+theorem horizontalLift_of_proj_ne (h : proj G P p₀ ≠ γ s) :
+    horizontalLift A γ s p₀ = fun _ ↦ p₀ := by
+  rcases proj_horizontalLift_or_eq_const A γ s p₀ with hproj | hc
+  · exact (h (by simpa using hproj s)).elim
+  · exact hc
+
 /-- The endpoint of a lift around a loop is in the initial fibre. This also holds for
 the constant fallback, even if the initial point is outside the fibre of the loop. -/
 theorem proj_horizontalLift_eq_of_eq {t : ℝ} (hts : γ t = γ s) :
@@ -627,37 +634,40 @@ theorem horizontalLift_op_smul_eq_op_rightEvolution_smul (hA : IsConnectionForm 
   exact h.symm
 
 omit [CompleteSpace EG] in
-/-- Reparametrizing a lift that projects to the path gives a lift of the reparametrized path
-through its value at any chosen time. -/
-private theorem comp_horizontalLift_eq (hA : IsConnectionForm A)
-    (hproj : ∀ t, proj G P (horizontalLift A γ s p₀ t) = γ t)
-    {φ : ℝ → ℝ} (hφ : Differentiable ℝ φ) (a : ℝ) :
+/-- If the lift projects to the path on the image of a differentiable change of time, its
+reparametrization lifts the reparametrized path through its value at any chosen time. -/
+theorem horizontalLift_comp_of_proj (hA : IsConnectionForm A) {φ : ℝ → ℝ} (hφ : Differentiable ℝ φ)
+    (hproj : ∀ t, proj G P (horizontalLift A γ s p₀ (φ t)) = γ (φ t)) (a : ℝ) :
     horizontalLift A γ s p₀ ∘ φ =
       horizontalLift A (γ ∘ φ) a (horizontalLift A γ s p₀ (φ a)) := by
   have hd := mdifferentiable_horizontalLift A γ s p₀
   have hφd : MDifferentiable 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) φ := hφ.mdifferentiable
   exact hA.eq_horizontalLift (hd.comp hφd)
     ((isHorizontalMap_horizontalLift A γ s p₀).comp hφd fun t ↦ hd (φ t))
-    (fun t ↦ hproj (φ t)) a
+    hproj a
 
 /-- **Reparametrization.** For a differentiable change of time `φ : ℝ → ℝ`, the lift of `γ ∘ φ`
 through `p₀` at time `s` is the horizontal lift of `γ` through `p₀` at time `φ s`, composed with
 `φ`. For `φ t = c - t` this is the horizontal lift of the reversed path. -/
 theorem horizontalLift_comp (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
-    {φ : ℝ → ℝ} (hφ : Differentiable ℝ φ) (hp₀ : proj G P p₀ = γ (φ s)) :
+    {φ : ℝ → ℝ} (hφ : Differentiable ℝ φ) :
     horizontalLift A (γ ∘ φ) s p₀ = horizontalLift A γ (φ s) p₀ ∘ φ := by
-  rw [hA.comp_horizontalLift_eq (hA.proj_horizontalLift hγ hp₀) hφ s, horizontalLift_self]
+  by_cases hp₀ : proj G P p₀ = γ (φ s)
+  · rw [hA.horizontalLift_comp_of_proj hφ (fun t ↦ hA.proj_horizontalLift hγ hp₀ (φ t)) s,
+      horizontalLift_self]
+  · rw [horizontalLift_of_proj_ne A (γ ∘ φ) s p₀ hp₀, horizontalLift_of_proj_ne A γ _ _ hp₀]
+    rfl
 
 /-- **Transport between two times is transport from time `0` to time `1` along a
-reparametrization.** For a `C²` path `γ`, times `s` and `t` and a point `p₀` over `γ s`, transport
+reparametrization.** For a `C²` path `γ`, times `s` and `t` and any point `p₀`, transport
 of `p₀` along `γ ∘ φ` from time `0` to time `1`, where `φ τ = s + smoothTransition τ * (t - s)` is a
 smooth transition from `s` to `t`, is transport of `p₀` along `γ` from time `s` to time `t`. -/
 theorem horizontalLift_comp_smoothTransition (hA : IsConnectionForm A)
-    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (hp₀ : proj G P p₀ = γ s) (t : ℝ) :
+    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (t : ℝ) :
     horizontalLift A (γ ∘ fun τ ↦ s + Real.smoothTransition τ * (t - s)) 0 p₀ 1 =
       horizontalLift A γ s p₀ t := by
   rw [hA.horizontalLift_comp hγ (φ := fun τ ↦ s + Real.smoothTransition τ * (t - s))
-    (by fun_prop) (s := 0) (by simpa using hp₀)]
+    (by fun_prop) (s := 0)]
   simp
 
 section
@@ -667,14 +677,12 @@ omit [CompleteSpace EG]
 /-- The horizontal lift of a constant path is constant. -/
 theorem horizontalLift_const (hA : IsConnectionForm A) {b : B} :
     horizontalLift A (fun _ ↦ b) s p₀ = fun _ ↦ p₀ := by
-  rcases proj_horizontalLift_or_eq_const A (fun _ ↦ b) s p₀ with h | h
-  · have hp₀ := h s
-    rw [horizontalLift_self] at hp₀
-    exact (hA.eq_horizontalLift (γ := fun _ ↦ b) (p := fun _ ↦ p₀)
+  by_cases hp₀ : proj G P p₀ = b
+  · exact (hA.eq_horizontalLift (γ := fun _ ↦ b) (p := fun _ ↦ p₀)
       mdifferentiable_const (isHorizontalMap_iff.2 fun t v ↦ by
         rw [mfderiv_const]
         exact Submodule.zero_mem _) (fun _ ↦ hp₀) s).symm
-  · exact h
+  · exact horizontalLift_of_proj_ne _ _ _ _ hp₀
 
 /-- If `γ` rests at `b` on the image of a differentiable change of time `φ`, then its horizontal
 lift is constant on that image. -/
@@ -682,7 +690,7 @@ private theorem horizontalLift_comp_eq_of_comp_eq_const (hA : IsConnectionForm A
     {b : B} {φ : ℝ → ℝ} (hφ : Differentiable ℝ φ) (hγφ : γ ∘ φ = fun _ ↦ b) (t a : ℝ) :
     horizontalLift A γ s p₀ (φ t) = horizontalLift A γ s p₀ (φ a) := by
   rcases proj_horizontalLift_or_eq_const A γ s p₀ with h | h
-  · have hc := hA.comp_horizontalLift_eq h hφ a
+  · have hc := hA.horizontalLift_comp_of_proj hφ (fun t ↦ h (φ t)) a
     rw [hγφ, hA.horizontalLift_const] at hc
     exact congrFun hc t
   · rw [h]
@@ -748,7 +756,7 @@ theorem horizontalLift_curveConcat (hA : IsConnectionForm A) {γ₁ γ₂ : ℝ 
   have hp₁ : proj G P p₀ = γ₁ ((fun u : ℝ ↦ 3 * u) 0) := by simp [hp₀]
   have hγφ₁ : ContMDiff 𝓘(ℝ, ℝ) IB 2 (γ₁ ∘ fun u ↦ 3 * u) :=
     hγ₁.comp (contMDiff_iff_contDiff.2 hφ₁)
-  have hM₁ := hA.horizontalLift_comp hγ₁ (hφ₁.differentiable (by simp)) hp₁ (s := 0)
+  have hM₁ := hA.horizontalLift_comp hγ₁ (hφ₁.differentiable (by simp)) (s := 0) (p₀ := p₀)
   have hL₁ : EqOn (horizontalLift A δ 0 p₀) (horizontalLift A (γ₁ ∘ fun u ↦ 3 * u) 0 p₀)
       (Iio (2 / 3)) :=
     hA.eqOn_horizontalLift_of_eqOn hδ hγφ₁ isOpen_Iio isPreconnected_Iio
@@ -766,7 +774,7 @@ theorem horizontalLift_curveConcat (hA : IsConnectionForm A) {γ₁ γ₂ : ℝ 
     rw [hA.proj_horizontalLift hγ₁ hp₀, h₁ 1 le_rfl, h₂ _ (by norm_num)]
   have hγφ₂ : ContMDiff 𝓘(ℝ, ℝ) IB 2 (γ₂ ∘ fun u ↦ 3 * u - 2) :=
     hγ₂.comp (contMDiff_iff_contDiff.2 hφ₂)
-  have hM₂ := hA.horizontalLift_comp hγ₂ (hφ₂.differentiable (by simp)) hpz (s := 1 / 2)
+  have hM₂ := hA.horizontalLift_comp hγ₂ (hφ₂.differentiable (by simp)) (s := 1 / 2) (p₀ := z)
   have hL₂ : EqOn (horizontalLift A δ 0 p₀)
       (horizontalLift A (γ₂ ∘ fun u ↦ 3 * u - 2) (1 / 2) z) (Ioi (1 / 3)) :=
     hA.eqOn_horizontalLift_of_eqOn hδ hγφ₂ isOpen_Ioi isPreconnected_Ioi

@@ -220,11 +220,15 @@ private theorem holonomyComparison_horizontalLift_of_rest {y : ManifoldTotalSpac
 /-- **The comparison map carries `A'`-transport to `A`-transport** along every `C²` path, between
 any two times. -/
 private theorem holonomyComparison_horizontalLift {y : ManifoldTotalSpace G P'} {γ : ℝ → B}
-    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) {s : ℝ} (hy : proj G P' y = γ s) (t : ℝ) :
+    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) {s : ℝ} (t : ℝ) :
     holonomyComparison A A' x₀ x₀' g (horizontalLift A' γ s y t) =
       horizontalLift A γ s (holonomyComparison A A' x₀ x₀' g y) t := by
-  rw [← hA'.horizontalLift_comp_smoothTransition hγ hy,
-    ← hA.horizontalLift_comp_smoothTransition hγ ((proj_holonomyComparison hA hA' hx y).trans hy)]
+  by_cases hy : proj G P' y = γ s
+  case neg =>
+    rw [horizontalLift_of_proj_ne A' γ s y hy,
+      horizontalLift_of_proj_ne A γ s _ ((proj_holonomyComparison hA hA' hx y).trans_ne hy)]
+  rw [← hA'.horizontalLift_comp_smoothTransition hγ,
+    ← hA.horizontalLift_comp_smoothTransition hγ]
   exact holonomyComparison_horizontalLift_of_rest hA hA' hx hhol (hγ.comp_smoothTransition s t)
     (fun _ hτ ↦ (comp_smoothTransition_of_nonpos γ s t hτ).trans hy.symm)
     fun _ hτ ↦ comp_smoothTransition_of_one_le γ s t hτ
@@ -313,7 +317,7 @@ private theorem mfderiv_holonomyComparison_mem {x : ManifoldTotalSpace G P'}
     hA'.mfderiv_horizontalLift_self_apply_one hγ2 hx' hv hvel
   have hΦL : holonomyComparison A A' x₀ x₀' g ∘ L =
       horizontalLift A γ 0 (holonomyComparison A A' x₀ x₀' g x) :=
-    funext fun t ↦ holonomyComparison_horizontalLift hA hA' hx hhol hγ2 hx' t
+    funext fun t ↦ holonomyComparison_horizontalLift hA hA' hx hhol hγ2 t
   have hΦd : MDifferentiableAt (IB.prod IG) (IB.prod IG) (holonomyComparison A A' x₀ x₀' g)
       (L 0) :=
     (contMDiff_holonomyComparison hA hA' hx hhol (L 0)).mdifferentiableAt (by simp)

@@ -172,20 +172,20 @@ variable {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} {x₀ : Man
 
 /-- **Normal form of loops.** A `C²` loop `γ` at `b` between the times `s` and `t` may be
 reparametrized to a `C²` loop resting at `b` outside `[0, 1]`, with the same holonomy from time `0`
-to time `1` based at every point over `b`, and the same loop class. -/
+to time `1` based at any point, and the same loop class. -/
 private theorem exists_rest (hA : IsConnectionForm A) {γ : ℝ → B} {s t : ℝ} {b : B}
     (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (hs : γ s = b) (ht : γ t = b) :
     ∃ (σ : ℝ → B) (hσ : ContMDiff 𝓘(ℝ, ℝ) IB 2 σ) (h₀ : ∀ τ ≤ 0, σ τ = b)
       (h₁ : ∀ τ, 1 ≤ τ → σ τ = b),
-      (∀ p, proj G P p = b → holonomy A σ 0 1 p = holonomy A γ s t p) ∧
+      (∀ p, holonomy A σ 0 1 p = holonomy A γ s t p) ∧
       FundamentalGroup.ofCurve hσ.continuous (h₀ 0 le_rfl) (h₁ 1 le_rfl) =
         FundamentalGroup.ofCurve hγ.continuous hs ht := by
   have hφ : ContDiff ℝ 2 fun τ ↦ s + Real.smoothTransition τ * (t - s) :=
     contDiff_const.add (Real.smoothTransition.contDiff.mul contDiff_const)
   refine ⟨_, hγ.comp_smoothTransition s t,
     fun τ hτ ↦ (comp_smoothTransition_of_nonpos γ s t hτ).trans hs,
-    fun τ hτ ↦ (comp_smoothTransition_of_one_le γ s t hτ).trans ht, fun p hp ↦ ?_, ?_⟩
-  · rw [hA.holonomy_comp hγ (hφ.differentiable (by simp)) (by simpa [hs] using hp)]
+    fun τ hτ ↦ (comp_smoothTransition_of_one_le γ s t hτ).trans ht, fun p ↦ ?_, ?_⟩
+  · rw [hA.holonomy_comp hγ (hφ.differentiable (by simp))]
     simp
   · rw [FundamentalGroup.ofCurve_comp hγ.continuous hφ.continuous]
     congr 1 <;> simp
@@ -198,7 +198,7 @@ private theorem exists_rest_of_mem_holonomySet (hA : IsConnectionForm A) {h : G}
       (∀ τ, 1 ≤ τ → σ τ = proj G P x₀) ∧ holonomy A σ 0 1 x₀ = h := by
   obtain ⟨γ, s, t, hγ, hs, hts, rfl⟩ := mem_holonomySet.1 hh
   obtain ⟨σ, hσ, h₀, h₁, hhol, -⟩ := hA.exists_rest hγ hs (hts.trans hs)
-  exact ⟨σ, hσ, h₀, h₁, hhol x₀ rfl⟩
+  exact ⟨σ, hσ, h₀, h₁, hhol x₀⟩
 
 /-- The holonomies along null-homotopic loops at `x₀` are those along null-homotopic loops
 resting at the base point of `x₀` outside `[0, 1]`, from time `0` to time `1`. -/
@@ -210,7 +210,7 @@ private theorem exists_rest_of_mem_restrictedHolonomySet (hA : IsConnectionForm 
         holonomy A σ 0 1 x₀ = h := by
   obtain ⟨γ, s, t, hγ, hs, ht, hcl, rfl⟩ := hh
   obtain ⟨σ, hσ, h₀, h₁, hhol, hσcl⟩ := hA.exists_rest hγ hs ht
-  exact ⟨σ, hσ, h₀, h₁, hσcl.trans hcl, hhol x₀ rfl⟩
+  exact ⟨σ, hσ, h₀, h₁, hσcl.trans hcl, hhol x₀⟩
 
 /-! ### The group laws -/
 
@@ -372,15 +372,16 @@ private theorem holonomySet_horizontalLift_subset_of_rest (hA : IsConnectionForm
     by rw [curveConcat_zero, hε₀],
     by rw [curveConcat_one, curveConcat_zero, sub_self, hε₀, h₀ 0 le_rfl], rfl⟩
 
-/-- **The holonomy group does not change along horizontal lifts**: for a `C²` path `γ` and a point
-`x₀` over `γ s`, the holonomy group at the parallel transport of `x₀` along `γ` from time `s` to
-time `t` is the holonomy group at `x₀`. -/
+/-- **The holonomy group does not change along horizontal lifts.** The holonomy group at the
+parallel transport of `x₀` along a `C²` path is the holonomy group at `x₀`. -/
 theorem holonomyGroup_horizontalLift (hA : IsConnectionForm A) {γ : ℝ → B}
-    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) {s : ℝ} (hx₀ : proj G P x₀ = γ s) (t : ℝ) :
+    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) {s : ℝ} (t : ℝ) :
     holonomyGroup A (horizontalLift A γ s x₀ t) = holonomyGroup A x₀ := by
+  by_cases hx₀ : proj G P x₀ = γ s
+  case neg => rw [horizontalLift_of_proj_ne A γ s _ hx₀]
   have key {p : ManifoldTotalSpace G P} {s : ℝ} (hp : proj G P p = γ s) (t : ℝ) :
       holonomySet A (horizontalLift A γ s p t) ⊆ holonomySet A p := by
-    rw [← hA.horizontalLift_comp_smoothTransition hγ hp t]
+    rw [← hA.horizontalLift_comp_smoothTransition hγ t]
     exact hA.holonomySet_horizontalLift_subset_of_rest (hγ.comp_smoothTransition s t)
       (fun τ hτ ↦ (comp_smoothTransition_of_nonpos γ s t hτ).trans hp.symm)
       fun τ hτ ↦ comp_smoothTransition_of_one_le γ s t hτ
@@ -399,7 +400,7 @@ theorem exists_holonomyGroup_eq_smul [PreconnectedSpace B] (hA : IsConnectionFor
     (hA.proj_horizontalLift hγ (h₀ 0 le_rfl).symm 1).trans (h₁ 1 le_rfl)
   obtain ⟨g, rfl⟩ := exists_op_smul_eq_of_proj_eq hz
   exact ⟨g⁻¹, by
-    rw [hA.holonomyGroup_op_smul, hA.holonomyGroup_horizontalLift hγ (h₀ 0 le_rfl).symm]⟩
+    rw [hA.holonomyGroup_op_smul, hA.holonomyGroup_horizontalLift hγ]⟩
 
 end IsConnectionForm
 
