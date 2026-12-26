@@ -96,14 +96,8 @@ theorem coe_ideleNorm_ofInfiniteIdele (x : (InfiniteAdeleRing E)ˣ) :
     ((ideleNorm (IdeleGroup.ofInfiniteIdele (𝓞 E) E x) : NNReal) : ℝ) =
       ∏ w, ‖Φ.infiniteAdeleToComplex w x‖ ^ 2 := by
   have := nonempty_iff_isTotallyComplex.1 ⟨Φ⟩
-  have hfin (v : IsDedekindDomain.HeightOneSpectrum (𝓞 E)) :
-      ‖(v.ideleFiniteCoord (IdeleGroup.ofInfiniteIdele (𝓞 E) E x) : v.adicCompletion E)‖ = 1 := by
-    rw [IsDedekindDomain.HeightOneSpectrum.coe_ideleFiniteCoord, IdeleGroup.coe_ofInfiniteIdele]
-    simp
-  rw [coe_ideleNorm]
-  simp only [hfin, finprod_one, mul_one, InfinitePlace.completionNormalizedAbsValue_apply,
-    IsTotallyComplex.mult_eq, InfinitePlace.coe_ideleInfiniteCoord, IdeleGroup.coe_ofInfiniteIdele,
-    infiniteAdeleToComplex_apply, norm_completionEmbedding]
+  rw [coe_ideleNorm_ofInfiniteIdele_of_isTotallyComplex]
+  simp only [infiniteAdeleToComplex_apply, norm_completionEmbedding]
 
 end Values
 
