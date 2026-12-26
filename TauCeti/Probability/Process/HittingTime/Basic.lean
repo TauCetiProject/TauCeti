@@ -53,6 +53,8 @@ It is a stopping time once the entrance events after `n` are measurable at their
   visit since the start.
 * `Function.hittingAfter_lt_iff_exists`: a first hit is before a possibly infinite time exactly when
   some hit is.
+* `Function.min_hittingAfter_congr`: functions which are in the target at the same times before `T`
+  have the same hitting time when it is cut at `T`.
 * `Function.hittingAfter_singleton_eq_iff_of_le_succ`: a sequence that starts at or below `y` and
   increases by at most one successor at each step first hits `y` when it is at `y` with all its
   values since the start below `y`.
@@ -136,6 +138,19 @@ theorem Function.hittingAfter_eq_of_le_hittingAfter {ι α : Type*}
   intro t ht htB
   have hnt := h.trans (hittingAfter_le_of_mem ht htB)
   exact hittingAfter_le_of_mem (WithTop.coe_le_coe.mp hnt) htB
+
+/-- If two functions are in a set `A` at the same times between `t₀` and `T`, the time `T`
+excluded, then their first hitting times of `A` after `t₀` agree when cut at `T`. -/
+theorem Function.min_hittingAfter_congr {ι α : Type*} [ConditionallyCompleteLinearOrder ι]
+    {f g : ι → α} {A : Set α} {t₀ : ι} {T : WithTop ι}
+    (h : ∀ t, t₀ ≤ t → (t : WithTop ι) < T → (f t ∈ A ↔ g t ∈ A)) :
+    min T (hittingAfter f A t₀) = min T (hittingAfter g A t₀) := by
+  refine eq_of_forall_le_iff fun c ↦ ?_
+  simp only [le_min_iff, le_hittingAfter_iff]
+  refine and_congr_right fun hc ↦ forall₂_congr fun t ht ↦ ?_
+  rcases lt_or_ge (t : WithTop ι) T with hT | hT
+  · rw [h t ht hT]
+  · simp [hc.trans hT]
 
 /-- In discrete time, the first hit from time `m` on is at most `n` exactly when the path hits the
 target at some time in `[m, n]`, with `n` cast to `WithTop ℕ` as a natural number. -/
