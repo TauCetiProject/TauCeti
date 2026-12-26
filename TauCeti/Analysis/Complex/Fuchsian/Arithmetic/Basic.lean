@@ -38,6 +38,15 @@ open scoped MatrixGroups
 
 namespace Subgroup
 
+/-- Every cusp point of the effective image of a subgroup of `SL(2, ℤ)`, of finite index or not, is
+`γ • ∞` for some `γ ∈ SL(2, ℤ)`. -/
+theorem exists_sl2zToPSL2R_smul_infty_eq_of_isCuspPoint {H : Subgroup SL(2, ℤ)} {c : OnePoint ℝ}
+    (hc : (H.map sl2zToPSL2R).IsCuspPoint c) : ∃ γ : SL(2, ℤ), sl2zToPSL2R γ • ∞ = c := by
+  obtain ⟨⟨_, p, rfl⟩, rfl⟩ := mem_orbit_iff.mp <|
+    TauCeti.ModularGroup.cuspPoint_mem_orbit_infty (hc.mono H.map_sl2zToPSL2R_le_range_psl2zToPSL2R)
+  induction p using QuotientGroup.induction_on with
+  | H γ => exact ⟨γ, by simp⟩
+
 variable (H : Subgroup SL(2, ℤ)) [H.FiniteIndex]
 
 /-- A finite-index subgroup of `SL(2, ℤ)` has cofinite effective image in `PSL(2, ℝ)`.
@@ -114,10 +123,8 @@ theorem cuspOrbitOfSL2Z_val (γ : SL(2, ℤ)) :
 theorem cuspOrbitOfSL2Z_surjective : Function.Surjective H.cuspOrbitOfSL2Z := by
   intro C
   obtain ⟨⟨c, hc⟩, rfl⟩ := cuspOrbitMk_surjective C
-  obtain ⟨⟨_, p, rfl⟩, rfl⟩ := mem_orbit_iff.mp
-    ((isCuspPoint_map_sl2zToPSL2R_iff_orbit_infty H c).mp (mem_cuspPoints.mp hc))
-  induction p using QuotientGroup.induction_on with
-  | H γ => exact ⟨γ, by simp [cuspOrbitOfSL2Z]⟩
+  obtain ⟨γ, rfl⟩ := exists_sl2zToPSL2R_smul_infty_eq_of_isCuspPoint (mem_cuspPoints.mp hc)
+  exact ⟨γ, by rw [cuspOrbitOfSL2Z]⟩
 
 /-- **The cusp orbits of `γ • ∞` and `γ' • ∞` agree** exactly when `γ⁻¹ h γ'` fixes `∞`, that is
 has vanishing lower-left entry, for some `h ∈ H`. -/

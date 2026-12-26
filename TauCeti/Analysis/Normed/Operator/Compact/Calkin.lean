@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 public import Mathlib.Analysis.Normed.Operator.Compact.FiniteDimension
 public import TauCeti.Analysis.CStarAlgebra.Quotient
@@ -57,6 +58,8 @@ has norm exactly `1`.
   `⋆`-algebra homomorphism.
 * `TauCeti.CalkinAlgebra.exact_starAlgHom_mkStarAlgHom`: on a Hilbert space `H`, the sequence
   `K(H) → B(H) → Q(H)` of compact operators, bounded operators and the Calkin algebra is exact.
+* `IsCompactOperator.aeval_sub_aeval`: polynomials preserve compact perturbations, that is, if
+  `S - T` is compact then so is `p(S) - p(T)`.
 
 ## References
 
@@ -345,3 +348,21 @@ end Hilbert
 end CalkinAlgebra
 
 end TauCeti
+
+namespace IsCompactOperator
+
+open Polynomial TauCeti
+
+/-- **Polynomials preserve compact perturbations.** If `S - T` is compact, then so is
+`p(S) - p(T)` for every polynomial `p`. -/
+theorem aeval_sub_aeval {𝕜 E R : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
+    [NormedSpace 𝕜 E] [CommSemiring R] [Algebra R (E →L[𝕜] E)] {S T : E →L[𝕜] E}
+    (h : IsCompactOperator (S - T)) (p : R[X]) :
+    IsCompactOperator (aeval S p - aeval T p : E →L[𝕜] E) := by
+  rw [← CalkinAlgebra.mk_eq_mk_iff] at h ⊢
+  have hp (A : E →L[𝕜] E) := p.hom_eval₂ (algebraMap R (E →L[𝕜] E))
+    (CalkinAlgebra.mk 𝕜 E : (E →L[𝕜] E) →+* CalkinAlgebra 𝕜 E) A
+  simp only [RingHom.coe_coe] at hp
+  rw [aeval_def, aeval_def, hp, hp, h]
+
+end IsCompactOperator

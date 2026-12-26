@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.MvPolynomial.RaviartThomasTrace
+public import TauCeti.Analysis.MvPolynomial.RaviartThomas.Trace
 public import TauCeti.Analysis.Sobolev.Wkp.Seminorm
 public import TauCeti.Geometry.Euclidean.Altitude
 public import TauCeti.NumericalAnalysis.FiniteElement.TraceEstimate

@@ -72,7 +72,9 @@ permutations of the same type.
   `p` times the number of orbits is the number of points plus `p - 1` times the number of fixed
   points.
 * `Equiv.Perm.mul_orbitCount_of_forall_minimalPeriod_eq`: if every point has minimal period `k`,
-  then `k` times the number of orbits is the number of points.
+  then `k` times the number of orbits is the number of points;
+  `Equiv.Perm.minimalPeriod_add_mul_orbitCount` is the version on a finite type in which the points
+  of one orbit can have another minimal period.
 * `TauCeti.orbitCount_add_one_eq_of_semiconj`: if `σ : Equiv.Perm α` is carried by an injection
   `f : α → β` to `τ : Equiv.Perm β`, and `f` misses exactly one point `p` of `β`, then `τ` has one
   orbit more than `σ` — the extra orbit is the fixed point `p`.
@@ -383,6 +385,29 @@ theorem _root_.Equiv.Perm.mul_orbitCount_of_forall_minimalPeriod_eq {σ : Equiv.
       ((σ.ncard_setOf_sameCycle q.out).trans (h q.out))
   rw [Nat.card_congr σ.equivSigmaCycleCarrier, Nat.card_sigma_of_forall_card_eq hcard,
     orbitCount_def]
+
+/-- If all the points of a finite type outside the orbit of `r` have minimal period `k` under `σ`,
+then the minimal period of `r` plus `k` times the number of the other orbits is the number of
+points. The number of the other orbits is `orbitCount σ - 1`; the subtraction is avoided by adding
+`k` to both sides. -/
+theorem _root_.Equiv.Perm.minimalPeriod_add_mul_orbitCount [Finite α] {σ : Equiv.Perm α} {k : ℕ}
+    {r : α} (h : ∀ x, ¬ σ.SameCycle x r → Function.minimalPeriod σ x = k) :
+    Function.minimalPeriod σ r + k * orbitCount σ = Nat.card α + k := by
+  classical
+  have := Fintype.ofFinite α
+  let q : σ.SameCycleQuotient := ⟦r⟧
+  have hother : ∀ p ∈ ({q} : Finset σ.SameCycleQuotient)ᶜ, Function.minimalPeriod σ p.out = k :=
+    fun p hp ↦ h _ fun hpr ↦ by simp [q, ← σ.sameCycle_out_iff.1 hpr] at hp
+  have hroot : Function.minimalPeriod σ q.out = Function.minimalPeriod σ r :=
+    (σ.sameCycle_out_iff.2 rfl).minimalPeriod_eq
+  have hcard : #({q} : Finset σ.SameCycleQuotient)ᶜ + 1 = orbitCount σ := by
+    rw [orbitCount_def, Nat.card_eq_fintype_card, ← Finset.card_compl_add_card {q},
+      Finset.card_singleton]
+  have hsum : ∑ p : σ.SameCycleQuotient, Function.minimalPeriod σ p.out = Nat.card α := by
+    simpa using σ.sum_quotient_sameCycle_sum_range fun _ ↦ (1 : ℕ)
+  rw [Fintype.sum_eq_add_sum_compl q, hroot, Finset.sum_const_nat hother] at hsum
+  rw [← hsum, ← hcard]
+  ring
 
 /-- A permutation of a finite type has at least `Nat.card α / orderOf σ` orbits: every orbit has
 length dividing the order of `σ`, so at most `orderOf σ` points. -/

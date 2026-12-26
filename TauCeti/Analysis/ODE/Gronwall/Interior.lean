@@ -93,16 +93,10 @@ theorem norm_le_exp_of_affine_deriv_bound
       gronwallBound D K C x ≤ max D 1 * exp ((C + K) * x) := by
     have hDC : D ≤ max D 1 := le_max_left _ _
     have h1 : 1 ≤ max D 1 := le_max_right _ _
-    have hdecomp : gronwallBound D K C x = D * exp (K * x) + gronwallBound 0 K C x := by
-      unfold gronwallBound
-      split_ifs with h
-      · simp [h]
-      · ring
-    rw [hdecomp]
     calc
-      D * exp (K * x) + gronwallBound 0 K C x ≤ (D + C * x) * exp (K * x) := by
-        have h := gronwallBound_zero_le_mul_exp hK hC (x := x)
-        nlinarith
+      gronwallBound D K C x ≤ (D + C * x) * exp (K * x) := by
+        rw [add_mul]
+        exact gronwallBound_le_mul_exp_add_mul_exp ((norm_nonneg _).trans hinit) hK hC le_rfl
       _ ≤ max D 1 * exp (C * x) * exp (K * x) := by
         gcongr
         have hcx : 0 ≤ C * x := mul_nonneg hC hx
