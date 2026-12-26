@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 public import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
 public import Mathlib.Geometry.Manifold.Instances.Icc
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
@@ -92,6 +93,8 @@ the unit tangent vector at every time.
   the inner cylinder is needed; when `h_s φ` vanishes over both of them, this is the
   homotopy-rel-ends invariance of the homotopy operator.
 * `TauCeti.homotopyOperatorₗ`: `h` as a linear map on smooth forms.
+* `TauCeti.mextDerivₗ_homotopyOperatorₗ_mpullback`: for a closed smooth form `θ`,
+  `d (h (Φ^* θ)) = Φ (·, 1)^* θ - Φ (·, 0)^* θ` as smooth forms.
 
 ## References
 
@@ -813,5 +816,24 @@ theorem homotopyOperatorₗ_apply [IsManifold I ∞ M]
     (φ : SmoothForm (I.prod (𝓡∂ 1)) (M × Icc (0 : ℝ) 1) F (k + 1)) :
     (homotopyOperatorₗ φ : RoughForm I M F k) = homotopyOperator φ.val :=
   (rfl)
+
+/-- **The homotopy formula for closed smooth forms.** Let `Φ : M × [0, 1] → N` be a smooth map
+between smooth manifolds possibly with boundary or corners. For a closed smooth form `θ` on `N` with
+values in a Banach space, `d (h (Φ^* θ)) = Φ (·, 1)^* θ - Φ (·, 0)^* θ`. This is
+`TauCeti.mextDeriv_homotopyOperator_mpullback` for smooth forms. -/
+theorem mextDerivₗ_homotopyOperatorₗ_mpullback {E' H' N : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N]
+    [ChartedSpace H' N] [IsManifold I ∞ M] [IsManifold I' ∞ N] [CompleteSpace F]
+    {Φ : M × Icc (0 : ℝ) 1 → N} (hΦ : ContMDiff (I.prod (𝓡∂ 1)) I' ∞ Φ)
+    {θ : SmoothForm I' N F (k + 1)} (hclosed : mextDeriv θ.val = 0) :
+    mextDerivₗ I k (homotopyOperatorₗ (SmoothForm.mpullback Φ hΦ θ)) =
+      SmoothForm.mpullback (fun x ↦ Φ (x, 1)) (hΦ.comp (contMDiff_id.prodMk contMDiff_const)) θ -
+        SmoothForm.mpullback (fun x ↦ Φ (x, 0))
+          (hΦ.comp (contMDiff_id.prodMk contMDiff_const)) θ := by
+  refine Subtype.ext ?_
+  rw [mextDerivₗ_apply, homotopyOperatorₗ_apply, SmoothForm.coe_mpullback, Submodule.coe_sub,
+    SmoothForm.coe_mpullback, SmoothForm.coe_mpullback]
+  exact mextDeriv_homotopyOperator_mpullback (hΦ.of_le (by simp))
+    (θ.isSmoothForm.of_le (by simp)) hclosed
 
 end TauCeti
