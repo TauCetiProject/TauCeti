@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Positive
+import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.Reduced
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 
@@ -29,7 +30,7 @@ vector `ρ`, the reduction to positive roots allows a comparison of sizes: a pos
 * `RootPairing.Base.coroot'_add_height_flip_reflectionPerm_self`:
   `⟨x, (-β)^∨⟩ + ht (-β)^∨ = -(⟨x, β^∨⟩ + ht β^∨)`.
 * `RootPairing.Base.IsPos.not_dvd_height_flip_of_lt`: `m ∤ ht β^∨` for a positive root `β` of a
-  reduced crystallographic root pairing over a domain with `ht β^∨ < m`.
+  crystallographic root pairing over a domain with `ht β^∨ < m`.
 -/
 
 public section
@@ -67,8 +68,9 @@ variable {P b} in
 /-- **A positive root whose coroot has height less than `m` satisfies `m ∤ ht β^∨`**, where `ht β^∨`
 is `⟨ρ, β^∨⟩` for the Weyl vector `ρ`. -/
 theorem _root_.RootPairing.Base.IsPos.not_dvd_height_flip_of_lt [IsDomain R] [P.IsCrystallographic]
-    [P.IsReduced] {i : ι} (hi : b.IsPos i) {m : ℕ} (h : b.flip.height i < m) :
+    {i : ι} (hi : b.IsPos i) {m : ℕ} (h : b.flip.height i < m) :
     ¬(m : ℤ) ∣ b.flip.height i := fun hm ↦
+  have := b.isReduced
   have := P.flip_isReduced
   h.not_ge (Int.le_of_dvd ((Base.isPos_flip_iff P b i).mpr hi) hm)
 

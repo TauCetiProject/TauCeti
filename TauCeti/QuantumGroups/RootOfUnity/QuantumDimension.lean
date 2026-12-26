@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.RootSystem.Symmetrizer
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Demazure.LongestElement
 public import TauCeti.QuantumGroups.QuantumInteger.Laurent.Basic
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.Symmetrizer
+import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.InvariantForm.Basic
 
 /-!
@@ -136,8 +137,9 @@ theorem twoRhoPairing_apply (x : M) :
 
 variable {P d} in
 /-- `(2ρ, β) = 2 d_β ht β^∨` for a root `β`. In particular it is even. -/
-theorem IsSymmetrizer.twoRhoPairing_root [P.IsReduced] (hd : P.IsSymmetrizer d) (j : ι) :
+theorem IsSymmetrizer.twoRhoPairing_root (hd : P.IsSymmetrizer d) (j : ι) :
     P.twoRhoPairing b d (P.root j) = 2 * (d j * b.flip.height j) := by
+  have := b.isReduced
   have h := coroot'_twoWeylVector_eq_two_mul_height_flip P b j
   simp only [twoWeylVector_def, map_sum, root_coroot'_eq_pairing] at h
   rw [twoRhoPairing_apply, mul_left_comm, ← Int.cast_id (n := b.flip.height j), ← h, Finset.mul_sum]

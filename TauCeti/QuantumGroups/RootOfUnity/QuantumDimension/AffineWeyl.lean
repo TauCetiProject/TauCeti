@@ -69,7 +69,7 @@ whose values at `u` may vanish, are cancelled first.
 * `RootPairing.IsSymmetrizer.laurentEval_qWeylDimension_eq_zero_iff`: `d_λ(u) = 0` if and only if
   `λ + ρ` lies on a wall of `W_ℓ`.
 * `RootPairing.IsSymmetrizer.laurentEval_qWeylDimension_mul_prod_of_sq_eq_one`,
-  `RootPairing.IsSymmetrizer.laurentEval_one_qWeylDimension_mul_prod` and
+  `RootPairing.laurentEval_one_qWeylDimension_mul_prod` and
   `RootPairing.IsSymmetrizer.laurentEval_neg_one_qWeylDimension`: Weyl's dimension formula for
   `d_λ(1)`, and `d_λ(-1) = (-1) ^ (2ρ, λ) d_λ(1)`.
 * `RootPairing.IsSymmetrizer.laurentEval_qWeylDimension_eq_zero_iff_of_sq_eq_one` and
@@ -97,7 +97,7 @@ variable {ι M N : Type*} [Finite ι] [AddCommGroup M] [AddCommGroup N] {P : Roo
 
 /-- The value at `v = 1` of the quantum Weyl dimension of `λ` is the sum of the coefficients of the
 Weyl character `χ(λ)`, so it is the dimension of every module with character `χ(λ)`. -/
-theorem laurentEval_one_qWeylDimension {A : Type*} [CommRing A] (lam : M) :
+theorem laurentEval_one_qWeylDimension {A : Type*} [Ring A] (lam : M) :
     laurentEval (R := ℤ) (1 : Aˣ) (P.qWeylDimension b d lam) =
       ((weylCharacter P b lam).coeff.sum fun _ c ↦ c : ℤ) := by
   have h : (1 : Aˣ) = Units.map (Int.castRingHom A : ℤ →* A) 1 := (map_one _).symm
@@ -322,14 +322,19 @@ theorem laurentEval_qWeylDimension_mul_prod_of_sq_eq_one (hu : u ^ 2 = 1) (lam :
   refine (∏ i ∈ posRootsFinset P b, (u ^ d i) ^ (1 - b.flip.height i)).isUnit.mul_left_cancel ?_
   linear_combination h
 
+omit hd in
 /-- **Weyl's dimension formula for `d_λ(1)`**:
-`d_λ(1) ∏_{β > 0} ⟨ρ, β^∨⟩ = ∏_{β > 0} ⟨λ + ρ, β^∨⟩` in every commutative ring. -/
-theorem laurentEval_one_qWeylDimension_mul_prod (lam : M) :
+`d_λ(1) ∏_{β > 0} ⟨ρ, β^∨⟩ = ∏_{β > 0} ⟨λ + ρ, β^∨⟩` in every commutative ring. The value `d_λ(1)`
+does not depend on `d`, so `d` need not be a symmetrizer. -/
+theorem _root_.RootPairing.laurentEval_one_qWeylDimension_mul_prod (lam : M) :
     laurentEval (R := ℤ) (1 : Aˣ) (P.qWeylDimension b d lam) *
         ∏ i ∈ posRootsFinset P b, ((b.flip.height i : ℤ) : A) =
       ∏ i ∈ posRootsFinset P b, ((P.coroot' i lam + b.flip.height i : ℤ) : A) := by
-  simpa using hd.laurentEval_qWeylDimension_mul_prod_of_sq_eq_one b (one_pow 2 : (1 : Aˣ) ^ 2 = 1)
-    lam
+  have := Fintype.ofFinite ι
+  rw [laurentEval_one_qWeylDimension,
+    ← laurentEval_one_qWeylDimension b (d := fun i ↦ ((P.posRootForm ℤ).rootLength i).toNat)]
+  simpa using (P.posRootForm ℤ).isSymmetrizer.laurentEval_qWeylDimension_mul_prod_of_sq_eq_one b
+    (one_pow 2 : (1 : Aˣ) ^ 2 = 1) lam
 
 /-- **The value of the quantum Weyl dimension at `-1`**: `d_λ(-1) = (-1) ^ (2ρ, λ) d_λ(1)` in every
 commutative ring. -/
@@ -338,7 +343,7 @@ theorem laurentEval_neg_one_qWeylDimension (lam : M) :
       (((-1) ^ P.twoRhoPairing b d lam : Aˣ) : A) *
         laurentEval (R := ℤ) (1 : Aˣ) (P.qWeylDimension b d lam) := by
   -- first over `ℤ`, where the heights can be cancelled
-  have h1 := hd.laurentEval_one_qWeylDimension_mul_prod (A := ℤ) b lam
+  have h1 := laurentEval_one_qWeylDimension_mul_prod (d := d) (A := ℤ) b lam
   have h2 := hd.laurentEval_qWeylDimension_mul_prod_of_sq_eq_one (A := ℤ) (u := -1) b (by simp) lam
   simp only [Int.cast_id] at h1 h2
   have h0 : ∏ i ∈ posRootsFinset P b, b.flip.height i ≠ 0 :=
