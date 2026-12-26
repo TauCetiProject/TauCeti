@@ -121,6 +121,7 @@ theorem exact_zeroOneBundleMapL :
     exact hj.mapL_mapL_eq_zero hq μ p k (fun θ ↦ funext fun x ↦
       ContinuousLinearMap.ext fun v ↦ (hS.exact x).apply_apply_eq_zero (θ x v)) v
 
+omit [ContMDiffVectorBundle ∞ F₁ V₁ 𝓘(ℝ, ℂ)] in
 /-- `W^{k,p}(Λ⁰¹ ⊗ V₂) → W^{k,p}(Λ⁰¹ ⊗ V₃)` is surjective. -/
 theorem zeroOneBundleMapL_surjective :
     Surjective (zeroOneBundleMapL (A.ofBaseSet h₂) h₃ hS.contMDiff_right μ p k) := by

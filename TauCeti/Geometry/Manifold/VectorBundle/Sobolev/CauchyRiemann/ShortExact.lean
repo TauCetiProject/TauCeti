@@ -276,6 +276,7 @@ theorem exact_coker (hp : p ≠ ⊤) :
     (hS.toLinearMap_zeroOneBundleMapL_comp_sobolevSuccL_left A h₂ μ p k hD₁ hD₁s hD₂ hD₂s hp)
     (hS.toLinearMap_zeroOneBundleMapL_comp_sobolevSuccL_right A h₂ h₃ μ p k hD₂ hD₂s hD₃ hD₃s hp)
 
+omit [ContMDiffVectorBundle ∞ F₁ V₁ 𝓘(ℝ, ℂ)] in
 /-- **Exactness at `coker D₃`**: the map `coker D₂ → coker D₃` is surjective. -/
 theorem coker_map_surjective (hp : p ≠ ⊤) :
     Surjective

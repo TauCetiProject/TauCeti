@@ -26,6 +26,8 @@ A short exact sequence `0 → V₁ → V₂ → V₃ → 0` of smooth vector bun
 (`TauCeti.BundleShortExact.bundleMapL_injective`, `TauCeti.BundleShortExact.exact_bundleMapL`,
 `TauCeti.BundleShortExact.bundleMapL_surjective`). This includes short exact sequences of complex
 vector bundles, through their underlying real bundles.
+The corresponding statements for `C^n` sections are in
+`TauCeti.Geometry.Manifold.VectorBundle.Section.Exact`.
 -/
 
 public section
@@ -155,6 +157,7 @@ theorem exact_bundleMapL :
     (fun t ↦ funext fun x ↦ (hS.exact x).apply_apply_eq_zero (t x))
     fun t ↦ funext fun x ↦ DFunLike.congr_fun (hrs x) (t x)
 
+omit [ContMDiffVectorBundle ∞ F₁ V₁ 𝓘(ℝ, E)] in
 /-- `W^{k,p}(V₂) → W^{k,p}(V₃)` is surjective. -/
 theorem bundleMapL_surjective :
     Surjective (SobolevSection.bundleMapL (A.ofBaseSet h₂) h₃ hS.contMDiff_right μ p k) := by
