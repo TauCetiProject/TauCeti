@@ -149,11 +149,9 @@ theorem leadingMinorFunction_mem_weightSpace_diagonalTorus (m : Fin n → ℕ) (
     leadingMinorFunction R m e ∈ DiagonalizableGroup.weightSpace (coordinateHopfAlgebra R n)
       (diagonalTorusCoordinateMap (R := R) (N := n)).hom.toCoalgHom
       (SplitTorus.weightCharacter
-        fun i : ULift.{u} (Fin n) ↦ (leadingMinorWeight m i.down : ℤ) + e) := by
-  refine UpperTriangular.mem_weightSpace_of_mem_weightSpace_weightGroupLike
-    (UpperTriangular.mem_weightSpace_self_iff.mpr ?_)
-  simp only [SplitTorus.toAdd_weightCharacter]
-  exact leadingMinorFunction_mem_rightWeightSubcomodule_weightGroupLike R m e
+        fun i : ULift.{u} (Fin n) ↦ (leadingMinorWeight m i.down : ℤ) + e) :=
+  UpperTriangular.mem_diagonalTorusWeightSpace (UpperTriangular.mem_weightSpace_self_iff.mpr
+    (leadingMinorFunction_mem_rightWeightSubcomodule_weightGroupLike R m e))
 
 /-- **Induction from a dominant character is nonzero.** Over a nonzero ring, let `B⁻` be the
 Borel subgroup of lower triangular matrices of `GLₙ`, the weight parabolic of a strictly
