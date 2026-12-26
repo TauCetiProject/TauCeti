@@ -45,13 +45,16 @@ In the namespace `TauCeti.Algebra.WeilRestriction`:
 * `smul_multiplicativeGroupCharacter`: `σ • χ_τ = χ_{σ • τ}`.
 * `multiplicativeGroupSplitting`: the bialgebra isomorphism
   `Ω[ℤ^{Hom_K(B, Ω)}] ≃ₐc[Ω] Ω ⊗[K] Res_{B/K} 𝔾ₘ`, for a field `Ω` that splits `B`.
+* `algHom_ext_multiplicativeGroupCharacter`: an algebra map out of the coordinate ring over a
+  field `Ω` that splits `B` is determined by its values on the characters `χ_τ`.
 * `multiplicativeGroupCharacterEquiv`: the additive isomorphism from `ℤ[Hom_K(B, Ω)]` to the
   characters over `Ω`, and `multiplicativeGroupCharacterEquiv_ofMulAction`: it commutes with the
   automorphisms of `Ω` over `K`.
 * `multiplicativeGroupGeometricCharacterRepresentationEquiv`:
   **`X^*(Res_{B/K} 𝔾ₘ) = ℤ[Hom_K(B, Kᵃˡ)]`** as representations of the absolute Galois group, for
   `B` finite étale over a field `K`.
-* `torus_multiplicativeGroup`: for such `B` the group `Res_{B/K} 𝔾ₘ` is a torus.
+* `torus_multiplicativeGroup`: for `B` finite étale over a field `K` the group `Res_{B/K} 𝔾ₘ` is a
+  torus, and `multiplicativeGroupTorus K B` is this torus.
 
 ## References
 
@@ -245,6 +248,19 @@ theorem multiplicativeGroupSplitting_symm_val (τ : B →ₐ[K] Ω) :
   rw [BialgEquiv.apply_symm_apply, multiplicativeGroupSplitting_single_one,
     Finsupp.prod_single_index (zpow_zero _), zpow_one]
 
+/-- **An algebra map out of the coordinate ring of `Res_{B/K} 𝔾ₘ` over `Ω` is determined by its
+values on the characters `χ_τ`**, for a field `Ω` that splits `B`. -/
+theorem algHom_ext_multiplicativeGroupCharacter {R : Type*} [Semiring R] [Algebra Ω R]
+    {f g : Ω ⊗[K] WeilRestriction K B B[T;T⁻¹] →ₐ[Ω] R}
+    (h : ∀ τ : B →ₐ[K] Ω, f (multiplicativeGroupCharacter τ).val =
+      g (multiplicativeGroupCharacter τ).val) : f = g := by
+  let e := (multiplicativeGroupSplitting K B Ω).toAlgEquiv
+  have key : f.comp e.toAlgHom = g.comp e.toAlgHom := by
+    refine MonoidAlgebra.algHom_ext' (Finsupp.mulHom_ext' fun τ ↦ MonoidHom.ext_mint ?_)
+      (Subsingleton.elim _ _)
+    simpa [e] using h τ
+  exact (AlgHom.cancel_right e.surjective).mp key
+
 variable (K B Ω)
 
 /-- **The characters of `Res_{B/K} 𝔾ₘ` over a field `Ω` that splits `B`** are the free abelian
@@ -359,6 +375,10 @@ theorem torus_multiplicativeGroup :
   · exact CategoryTheory.ObjectProperty.isoMk _
       (_root_.CommHopfAlgCat.isoMk (multiplicativeGroupSplitting K B (AlgebraicClosure K)))
   · exact inferInstanceAs (IsMulTorsionFree (Multiplicative (_ →₀ ℤ)))
+
+/-- **The torus `Res_{B/K} 𝔾ₘ`** of a finite étale algebra `B` over a field `K`. -/
+noncomputable abbrev multiplicativeGroupTorus : TorusCommHopfAlgCat K :=
+  ⟨.of K (WeilRestriction K B B[T;T⁻¹]), torus_multiplicativeGroup K B⟩
 
 end Geometric
 
