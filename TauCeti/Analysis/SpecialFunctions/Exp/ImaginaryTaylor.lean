@@ -14,11 +14,10 @@ import TauCeti.Analysis.SpecialFunctions.Exp.Taylor
 
 For real `x`, the Taylor polynomial of degree `n - 1` approximates `exp (x * I)` to within
 `|x| ^ n / n !` (`TauCeti.norm_exp_ofReal_mul_I_sub_sum_le`), by the Taylor bound on the closed
-left half-plane. The distance from `exp (x * I)` to `1` is at most `2 * min |x| 1`
-(`TauCeti.norm_exp_ofReal_mul_I_sub_one_le_two_mul_min`), and the first-order remainder is at most
-`x ^ 2 / 2` (`TauCeti.norm_exp_ofReal_mul_I_sub_one_sub_le`). The two cases used to estimate a
-characteristic function near the origin are spelled out for the second-order remainder: it is at
-most `|x| ^ 3 / 6` (`TauCeti.norm_exp_ofReal_mul_I_sub_le_cube`) and at most `x ^ 2`
+left half-plane. The first-order remainder is at most `x ^ 2 / 2`
+(`TauCeti.norm_exp_ofReal_mul_I_sub_one_sub_le`). The two cases used to estimate a characteristic
+function near the origin are spelled out for the second-order remainder: it is at most `|x| ^ 3 / 6`
+(`TauCeti.norm_exp_ofReal_mul_I_sub_le_cube`) and at most `x ^ 2`
 (`TauCeti.norm_exp_ofReal_mul_I_sub_le_sq`). The first is sharp as `x → 0`. The second has the
 right order of growth for large `|x|`, where the remainder is asymptotic to `x ^ 2 / 2`. In
 particular `(exp (t x I) - 1 - t x I) / x ^ 2 → -t ^ 2 / 2` as `x → 0`
@@ -53,17 +52,6 @@ theorem norm_exp_ofReal_mul_I_sub_sum_le (n : ℕ) (x : ℝ) :
     ‖exp (x * I) - ∑ k ∈ range n, ((x : ℂ) * I) ^ k / (k ! : ℂ)‖ ≤ |x| ^ n / (n ! : ℝ) := by
   simpa only [norm_mul, norm_real, Real.norm_eq_abs, norm_I, mul_one] using
     (((x : ℂ) * I).norm_exp_sub_sum_range_le_of_re_nonpos n (by simp))
-
-/-- For real `x`, `exp (x * I)` is within `2 * min |x| 1` of `1`: within `|x|` by the Taylor bound,
-and within `2` because both have norm `1`. -/
-theorem norm_exp_ofReal_mul_I_sub_one_le_two_mul_min (x : ℝ) :
-    ‖exp (x * I) - 1‖ ≤ 2 * min |x| 1 := by
-  rw [mul_min_of_nonneg _ _ zero_le_two, mul_one]
-  refine le_min ?_ ?_
-  · have h : ‖exp (x * I) - 1‖ ≤ |x| := by simpa using norm_exp_ofReal_mul_I_sub_sum_le 1 x
-    linarith [abs_nonneg x]
-  · refine (norm_sub_le _ _).trans_eq ?_
-    rw [norm_exp_ofReal_mul_I, norm_one, one_add_one_eq_two]
 
 /-- The first-order Taylor remainder of `x ↦ exp (x * I)` is at most `x ^ 2 / 2`. -/
 theorem norm_exp_ofReal_mul_I_sub_one_sub_le (x : ℝ) :
