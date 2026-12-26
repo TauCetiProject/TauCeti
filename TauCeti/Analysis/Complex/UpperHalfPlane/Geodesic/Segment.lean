@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Semicircle
+public import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Semicircle.Between
 import Mathlib.Topology.Order.IntermediateValue
 
 /-!

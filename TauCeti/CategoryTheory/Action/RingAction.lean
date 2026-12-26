@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 public import TauCeti.CategoryTheory.Action.EssentialImage
+import TauCeti.CategoryTheory.Equivalence.FullSubcategory
 
 /-!
 # Objects with an action of a ring
@@ -178,33 +179,33 @@ theorem mapRingAction_inverse : (E.mapRingAction B).inverse = E.inverse.mapRingA
 @[simp]
 theorem mapRingAction_unitIso_hom_app_hom_hom (X : (isAdditive C B).FullSubcategory) :
     ((E.mapRingAction B).unitIso.hom.app X).hom.hom = E.unitIso.hom.app X.obj.V := by
-  simp [mapRingAction]
-  simp [CategoryTheory.Equivalence.mapAction]
-  -- The two sides differ only by the definition of the functors on full subcategories.
-  rfl
+  have h : ((E.mapAction B).unitIso.hom.app X.obj).hom = E.unitIso.hom.app X.obj.V := by
+    simp [CategoryTheory.Equivalence.mapAction]
+  exact (congrArg Action.Hom.hom
+    ((E.mapAction B).congrFullSubcategory_unitIso_hom_app_hom _ X)).trans h
 
 @[simp]
 theorem mapRingAction_unitIso_inv_app_hom_hom (X : (isAdditive C B).FullSubcategory) :
     ((E.mapRingAction B).unitIso.inv.app X).hom.hom = E.unitIso.inv.app X.obj.V := by
-  simp [mapRingAction]
-  simp [CategoryTheory.Equivalence.mapAction]
-  -- The two sides differ only by the definition of the functors on full subcategories.
-  rfl
+  have h : ((E.mapAction B).unitIso.inv.app X.obj).hom = E.unitIso.inv.app X.obj.V := by
+    simp [CategoryTheory.Equivalence.mapAction]
+  exact (congrArg Action.Hom.hom
+    ((E.mapAction B).congrFullSubcategory_unitIso_inv_app_hom _ X)).trans h
 
 @[simp]
 theorem mapRingAction_counitIso_hom_app_hom_hom (Y : (isAdditive D B).FullSubcategory) :
     ((E.mapRingAction B).counitIso.hom.app Y).hom.hom = E.counitIso.hom.app Y.obj.V := by
-  simp [mapRingAction]
-  simp [CategoryTheory.Equivalence.mapAction]
-  -- The two sides differ only by the definition of the functors on full subcategories.
-  rfl
+  have h : ((E.mapAction B).counitIso.hom.app Y.obj).hom = E.counitIso.hom.app Y.obj.V := by
+    simp [CategoryTheory.Equivalence.mapAction]
+  exact (congrArg Action.Hom.hom
+    ((E.mapAction B).congrFullSubcategory_counitIso_hom_app_hom _ Y)).trans h
 
 @[simp]
 theorem mapRingAction_counitIso_inv_app_hom_hom (Y : (isAdditive D B).FullSubcategory) :
     ((E.mapRingAction B).counitIso.inv.app Y).hom.hom = E.counitIso.inv.app Y.obj.V := by
-  simp [mapRingAction]
-  simp [CategoryTheory.Equivalence.mapAction]
-  -- The two sides differ only by the definition of the functors on full subcategories.
-  rfl
+  have h : ((E.mapAction B).counitIso.inv.app Y.obj).hom = E.counitIso.inv.app Y.obj.V := by
+    simp [CategoryTheory.Equivalence.mapAction]
+  exact (congrArg Action.Hom.hom
+    ((E.mapAction B).congrFullSubcategory_counitIso_inv_app_hom _ Y)).trans h
 
 end CategoryTheory.Equivalence
