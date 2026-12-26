@@ -12,6 +12,8 @@ public import TauCeti.Probability.Kernel.Posterior
 public import TauCeti.Probability.MarkovChain.Coupling.Coalescing
 public import TauCeti.Probability.MarkovChain.Coupling.Mixing
 public import TauCeti.Probability.MarkovChain.Mixing
+import TauCeti.Data.ZMod.Basic
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import TauCeti.Probability.Kernel.Invariance
 
 /-!
@@ -42,6 +44,11 @@ the initial potential, which is at most `n² / 4`.
 * `TauCeti.Probability.cycleWalk_eq_lazyKernel`: `cycleWalk n p` is the lazy version of
   `cycleStep n p`.
 * `TauCeti.Probability.cycleWalk_apply_singleton`: the transition probabilities.
+* `TauCeti.Probability.cycleWalk_real_singleton`: the same, as real numbers, with the forward and
+  backward steps `TauCeti.Probability.cycleWalk_real_singleton_add_one` and
+  `TauCeti.Probability.cycleWalk_real_singleton_sub_one` on at least three states.
+* `TauCeti.Probability.conductance_cycleWalk_half`: without drift, every edge of the cycle has
+  weight `1 / (4 n)` under the uniform law.
 * `TauCeti.Probability.cycleWalk_invariant_uniformOn`: the uniform law is stationary.
 * `TauCeti.Probability.cycleStep_invariant_uniformOn`: the non-lazy walk also preserves this law.
 * `TauCeti.Probability.posterior_cycleStep`: reversal replaces the drift parameter by `1 - p`.
@@ -122,6 +129,47 @@ theorem cycleWalk_apply_singleton (p : I) (x y : ZMod n) :
       (if x + 1 = y then (2⁻¹ : ℝ≥0∞) * toNNReal p else 0) +
         (if x - 1 = y then (2⁻¹ : ℝ≥0∞) * toNNReal (σ p) else 0) := by
   simp [cycleWalk_apply, bernoulliMeasure_def, Pi.single_apply, eq_comm, add_assoc]
+
+/-- The transition probabilities of the lazy walk on the cycle, as real numbers. As in
+`cycleWalk_apply_singleton`, the three terms are added, so the formula also covers `n ≤ 2`. -/
+theorem cycleWalk_real_singleton (p : I) (x y : ZMod n) :
+    (cycleWalk n p x).real {y} = (if x = y then 2⁻¹ else 0) +
+      (if x + 1 = y then (p : ℝ) / 2 else 0) + (if x - 1 = y then (1 - (p : ℝ)) / 2 else 0) := by
+  have hp (a : ℝ≥0) : (2⁻¹ : ℝ≥0∞) * a ≠ ⊤ := ENNReal.mul_ne_top (by simp) ENNReal.coe_ne_top
+  rw [measureReal_def, cycleWalk_apply_singleton]
+  split_ifs <;> simp [ENNReal.toReal_add, hp, div_eq_inv_mul, coe_symm_eq]
+
+/-- On a cycle of at least three states, the lazy walk steps forward with probability `p/2`. -/
+theorem cycleWalk_real_singleton_add_one (hn : 2 < n) (p : I) (x : ZMod n) :
+    (cycleWalk n p x).real {x + 1} = (p : ℝ) / 2 := by
+  have : Fact (2 < n) := ⟨hn⟩
+  have : Fact (1 < n) := ⟨by omega⟩
+  have h₁ := (succ_ne_self x).symm
+  have h₂ := ZMod.sub_one_ne_add_one x
+  rw [cycleWalk_real_singleton]
+  simp [h₁, h₂]
+
+/-- On a cycle of at least three states, the lazy walk steps backward with probability
+`(1 - p)/2`. -/
+theorem cycleWalk_real_singleton_sub_one (hn : 2 < n) (p : I) (x : ZMod n) :
+    (cycleWalk n p x).real {x - 1} = (1 - (p : ℝ)) / 2 := by
+  have : Fact (2 < n) := ⟨hn⟩
+  have : Fact (1 < n) := ⟨by omega⟩
+  have h₁ := (pred_ne_self x).symm
+  have h₂ := (ZMod.sub_one_ne_add_one x).symm
+  rw [cycleWalk_real_singleton]
+  simp [h₁, h₂]
+
+/-- On a cycle of at least three states, every edge of the lazy walk without drift has weight
+`1 / (4 n)` under the uniform law. -/
+theorem conductance_cycleWalk_half (hn : 2 < n) {z w : ZMod n} (hw : w = z + 1 ∨ w = z - 1) :
+    (uniformOn (Set.univ : Set (ZMod n))).real {z} * (cycleWalk n half z).real {w} =
+      1 / (4 * n) := by
+  rcases hw with rfl | rfl
+  · rw [uniformOn_univ_real_singleton, ZMod.card, cycleWalk_real_singleton_add_one hn, coe_half]
+    ring
+  · rw [uniformOn_univ_real_singleton, ZMod.card, cycleWalk_real_singleton_sub_one hn, coe_half]
+    ring
 
 /-- The total mass that a translate `x ↦ x + c` of the cycle sends to a state is `1`. -/
 private theorem sum_dirac_add_apply_singleton (c y : ZMod n) :
