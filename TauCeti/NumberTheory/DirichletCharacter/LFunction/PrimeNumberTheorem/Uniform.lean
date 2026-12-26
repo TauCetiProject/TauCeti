@@ -11,11 +11,13 @@ import Mathlib.Analysis.Real.Pi.Bounds
 import TauCeti.Analysis.Calculus.LogDeriv
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
+import TauCeti.NumberTheory.ArithmeticDirichletSeries.Perron.Increment
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Perron.RealCutoff
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Perron.Rectangle
 import TauCeti.NumberTheory.DirichletCharacter.Basic
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Basic
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Box
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.PerronHeight
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.VonMangoldt
 import TauCeti.NumberTheory.LFunctions.Zeros.ZeroFreeRegion.ExceptionFree
 
@@ -40,42 +42,12 @@ open scoped ArithmeticFunction.vonMangoldt
 
 namespace TauCeti
 
-private theorem perron_right_line_bounds {x : ℝ} (hx : 3 ≤ x) :
-    let A := 1 + log (2 * ((⌊x⌋₊ : ℝ) + 1 / 2))
-    let c := 1 + A⁻¹
-    0 ≤ A ∧ 1 < c ∧ c ≤ 2 ∧ A ≤ 4 * log x ∧ x ^ c ≤ exp 1 * x := by
-  intro A c
-  have hx₀ : 0 < x := by linarith
-  have hl := (one_lt_log_of_three_le hx).le
-  have hflo : (⌊x⌋₊ : ℝ) ≤ x := Nat.floor_le hx₀.le
-  have hflo₁ : x < (⌊x⌋₊ : ℝ) + 1 := Nat.lt_floor_add_one _
-  have hA₁ : 1 + log x ≤ A := by
-    have hy : x ≤ 2 * ((⌊x⌋₊ : ℝ) + 1 / 2) := by linarith
-    exact add_le_add_right (log_le_log hx₀ hy) _
-  have hA : 1 ≤ A := by linarith
-  have hc : 1 < c := lt_add_of_pos_right _ (inv_pos.mpr (by linarith))
-  have hc₂ : c ≤ 2 := by dsimp only [c]; linarith [inv_le_one_of_one_le₀ hA]
-  have hA₄ : A ≤ 4 * log x := by
-    have hlog := log_le_log (by positivity : 0 < 2 * ((⌊x⌋₊ : ℝ) + 1 / 2))
-      (show 2 * ((⌊x⌋₊ : ℝ) + 1 / 2) ≤ x ^ 2 from by nlinarith)
-    rw [log_pow] at hlog
-    dsimp only [A]
-    linarith
-  have hpow : x ^ c ≤ exp 1 * x := calc
-    _ ≤ x ^ (1 + (log x)⁻¹) :=
-      rpow_le_rpow_of_exponent_le (by linarith) (add_le_add_right
-        (inv_anti₀ (by linarith) (by linarith : log x ≤ A)) _)
-    _ ≤ _ := by
-      rw [rpow_add hx₀, rpow_one, mul_comm]
-      exact mul_le_mul_of_nonneg_right rpow_inv_log_le_exp_one hx₀.le
-  exact ⟨by linarith, hc, hc₂, hA₄, hpow⟩
-
 private theorem perron_rectangle_budget {C x A T σ c M : ℝ} (hC : 0 ≤ C) (hT : 0 < T)
     (hσ : 1 / 2 ≤ σ) (hc₂ : c ≤ 2) (hM : 0 ≤ M) (hx : 0 ≤ x)
-    (hA₀ : 0 ≤ A) (hA₄ : A ≤ 4 * log x) (hpow : x ^ c ≤ exp 1 * x)
+    (hA₀ : 0 ≤ A) (hA₅ : A ≤ 5 * log x) (hpow : x ^ c ≤ exp 1 * x)
     (hleft : T * x ^ σ ≤ x / T) :
     C * x * A ^ 2 / T + M * (2 * T * x ^ σ / σ + 2 * (c - σ) * x ^ c / T) ≤
-      (16 * C * log x ^ 2 + (4 + 4 * exp 1) * M) * (x / T) := by
+      (25 * C * log x ^ 2 + (4 + 4 * exp 1) * M) * (x / T) := by
   have h₁ : 2 * T * x ^ σ / σ ≤ 4 * (x / T) := by
     rw [div_le_iff₀ (by linarith : 0 < σ)]
     nlinarith [mul_nonneg (by positivity : 0 ≤ x / T) (by linarith : 0 ≤ σ - 1 / 2)]
@@ -86,8 +58,8 @@ private theorem perron_rectangle_budget {C x A T σ c M : ℝ} (hC : 0 ≤ C) (h
         gcongr
         linarith
       _ = _ := by ring
-  have h₃ : C * x * A ^ 2 / T ≤ (16 * C * log x ^ 2) * (x / T) := calc
-    _ ≤ C * x * (4 * log x) ^ 2 / T := by gcongr
+  have h₃ : C * x * A ^ 2 / T ≤ (25 * C * log x ^ 2) * (x / T) := calc
+    _ ≤ C * x * (5 * log x) ^ 2 / T := by gcongr
     _ = _ := by ring
   linarith [mul_le_mul_of_nonneg_left (add_le_add h₁ h₂) hM]
 
@@ -100,12 +72,14 @@ private theorem exists_perron_rectangle_estimate :
       (let c : ℝ := 1 + (1 + log (2 * ((⌊x⌋₊ : ℝ) + 1 / 2)))⁻¹
        ∀ s ∈ Icc σ c ×ℂ Icc (-T) T, ‖logDeriv χ.LFunction s‖ ≤ M) →
       ‖∑ n ∈ Icc 1 ⌊x⌋₊, χ n * (Λ n : ℂ)‖ ≤
-        (16 * C * log x ^ 2 + (4 + 4 * exp 1) * M) * (x / T) := by
+        (25 * C * log x ^ 2 + (4 + 4 * exp 1) * M) * (x / T) := by
   obtain ⟨C, hC, hperron⟩ := TauCeti.exists_norm_truncatedPerron_LSeries_sub_sum_Ioc_floor_le
   refine ⟨C, hC, fun {q} _ χ {x T σ M} hx hT hTx hσ hσ₁ hleft hd hg ↦ ?_⟩
   let A := 1 + log (2 * ((⌊x⌋₊ : ℝ) + 1 / 2))
   let c := 1 + A⁻¹
-  obtain ⟨hA₀, hc, hc₂, hA₄, hpow⟩ := perron_right_line_bounds hx
+  obtain ⟨hA, hA₅, hpow⟩ := perron_midpoint_bounds (show 2 ≤ x by linarith)
+  have hc : 1 < c := lt_add_of_pos_right _ (inv_pos.mpr (zero_lt_one.trans_le hA))
+  have hc₂ : c ≤ 2 := by dsimp only [c]; linarith [inv_le_one_of_one_le₀ hA]
   have hx₀ : 0 < x := by linarith
   have hσc : σ ≤ c := hσ₁.trans hc.le
   have hmem : (σ : ℂ) ∈ Set.Icc σ c ×ℂ Set.Icc (-T) T := by
@@ -119,12 +93,8 @@ private theorem exists_perron_rectangle_estimate :
       -logDeriv χ.LFunction ((c : ℂ) + t * I) := by
     have hre : ((c : ℂ) + t * I).re = c := by simp
     rw [χ.logDeriv_LFunction_eq_neg_LSeries (hre.symm ▸ hc), neg_neg]
-    rfl
-  -- Give the cut-off's right abscissa the local name `c` before rewriting the L-series.
-  change ‖(((2 * π : ℝ) : ℂ)⁻¹ * ∫ t in -T..T,
-      LSeries (fun n ↦ χ n * (Λ n : ℂ)) ((c : ℂ) + t * I) *
-        TauCeti.perronIntegrand x c t) - ∑ n ∈ Ioc 0 ⌊x⌋₊, χ n * (Λ n : ℂ)‖ ≤
-      C * x * A ^ 2 / T at htrunc
+    simp only [Pi.mul_def]
+  dsimp only [c, A] at hseries
   simp only [← Icc_add_one_left_eq_Ioc (0 : ℕ), hseries] at htrunc
   let P := ((2 * π : ℝ) : ℂ)⁻¹ * ∫ t in -T..T,
     -logDeriv χ.LFunction ((c : ℂ) + t * I) * TauCeti.perronIntegrand x c t
@@ -146,7 +116,8 @@ private theorem exists_perron_rectangle_estimate :
       calc
         ‖S‖ = ‖(P - S) - P‖ := by rw [sub_sub_cancel_left, norm_neg]
         _ ≤ _ := (norm_sub_le ..).trans (add_le_add htrunc hP)
-    _ ≤ _ := perron_rectangle_budget hC.le hT hσ hc₂ hM hx₀.le hA₀ hA₄ hpow hleft'
+    _ ≤ _ := perron_rectangle_budget hC.le hT hσ hc₂ hM hx₀.le (zero_le_one.trans hA) hA₅
+      (by simpa only [mul_comm x (exp 1)] using hpow) hleft'
 
 private theorem perron_box_log_le {q T v t : ℝ} (hq : 3 ≤ q) (hT : 1 ≤ T)
     (hlog : log T ≤ v) (ht : 0 ≤ t) (htQ : t ≤ q + 2 * T) :
@@ -284,15 +255,7 @@ private theorem perron_polynomial_bounds {v ℓ : ℝ} (hv : 0 ≤ v) (hℓ : 1 
   have hL : 1 ≤ L := by dsimp only [L]; linarith [sqrt_nonneg (v)]
   have hu : 0 ≤ u := div_nonneg hv (by linarith : 0 ≤ L)
   have hlog : u * L = v := div_mul_cancel₀ _ (by linarith : L ≠ 0)
-  have hscale : L ≤ ℓ * (u + 2) := by
-    have hs : √(v) ^ 2 = v := sq_sqrt hv
-    have h₁ : √(v) ≤ u + ℓ := by
-      apply sub_le_iff_le_add.mp
-      rw [show u = v / L from rfl, le_div_iff₀ (by linarith : 0 < L)]
-      dsimp only [L]
-      nlinarith [sq_nonneg (ℓ)]
-    dsimp only [L] at h₁ ⊢
-    nlinarith [mul_nonneg hu (show 0 ≤ ℓ - 1 from by linarith)]
+  have hscale : L ≤ ℓ * (u + 2) := sqrt_add_le_mul_div_add_two hv hℓ
   have hlin : v ^ 2 ≤ (ℓ * (u + 2)) ^ 4 := by
     rw [← hlog, show (4 : ℕ) = 2 * 2 from by norm_num, pow_mul]
     gcongr
@@ -310,17 +273,13 @@ private theorem perron_polynomial_bounds {v ℓ : ℝ} (hv : 0 ≤ v) (hℓ : 1 
 private theorem exists_perron_decay {a : ℝ} (ha : 0 < a) :
     ∃ D : ℝ, 0 < D ∧ ∀ u : ℝ, 0 ≤ u →
       (u + 2) ^ 4 * exp (-(a / 4 * u)) ≤ D := by
-  obtain ⟨D, hD, hdecay⟩ := TauCeti.exists_rpow_mul_exp_neg_mul_le
-    (by norm_num : (0 : ℝ) ≤ 4) (show 0 < a / 4 from by positivity)
-  refine ⟨(D + 1) * exp (a / 2), by positivity, fun u hu ↦ ?_⟩
-  have hd := hdecay (u + 2) (by positivity)
-  rw [rpow_ofNat] at hd
-  calc
-    _ = ((u + 2) ^ 4 * exp (-(a / 4 * (u + 2)))) * exp (a / 2) := by
-      rw [mul_assoc, ← exp_add]
-      congr 2
-      ring
-    _ ≤ _ := by gcongr; linarith
+  let b := a / 4
+  have hb : 0 < b := by positivity
+  refine ⟨((4 : ℕ).factorial * exp b / b ^ 4) * exp b, by positivity, fun u hu ↦ ?_⟩
+  have h := mul_le_mul_of_nonneg_right
+    (one_add_pow_mul_exp_neg_mul_le hb (t := u + 1) (by linarith) 4) (exp_pos b).le
+  simpa only [show 1 + (u + 1) = u + 2 by ring, mul_assoc, ← exp_add,
+    show -b * (u + 1) + b = -(b * u) by ring] using h
 
 /-- Uniform prime number estimate for nonprincipal Dirichlet characters. The two positive
 constants are independent of the character and the modulus. The cutoff is inclusive.
@@ -334,7 +293,7 @@ theorem character_psi_le :
   obtain ⟨a, ha, B, hB, hbox⟩ := exists_uniform_logDeriv_perron_rectangle
   obtain ⟨A, hA, hperron⟩ := exists_perron_rectangle_estimate
   obtain ⟨D, hD, hdecay⟩ := exists_perron_decay ha
-  let K := 16 * A + (4 + 4 * exp 1) * B
+  let K := 25 * A + (4 + 4 * exp 1) * B
   refine ⟨a / 4, by positivity, K * D, by dsimp only [K]; positivity,
     fun {q} _ χ hχ x hx ↦ ?_⟩
   let L := √(log x) + log q
@@ -350,7 +309,7 @@ theorem character_psi_le :
   have he (s : ℂ) (hs : σ ≤ s.re) (hi : s.im ∈ Icc (-T) T) :=
     hG s hs (abs_le.mpr hi)
   have hmain : ‖∑ n ∈ Icc 1 ⌊x⌋₊, χ n * (Λ n : ℂ)‖ ≤
-      (16 * A * log x ^ 2 + (4 + 4 * exp 1) * (B * L ^ 3)) * (x / T) :=
+      (25 * A * log x ^ 2 + (4 + 4 * exp 1) * (B * L ^ 3)) * (x / T) :=
     hperron χ hx hT hTx hσ hσ₁ hleft
       (fun s hs ↦ (he s (mem_reProdIm.mp hs).1.1
         (mem_reProdIm.mp hs).2).1.differentiableAt.differentiableWithinAt)
@@ -359,7 +318,7 @@ theorem character_psi_le :
     _ ≤ (K * (log q * (u + 2)) ^ 4) * (x / T) := hmain.trans (by
       refine mul_le_mul_of_nonneg_right ?_ (by positivity)
       calc
-        _ ≤ 16 * A * (log q * (u + 2)) ^ 4 +
+        _ ≤ 25 * A * (log q * (u + 2)) ^ 4 +
             (4 + 4 * exp 1) * (B * (log q * (u + 2)) ^ 4) := by gcongr
         _ = _ := by dsimp only [K]; ring)
     _ = K * x * log q ^ 4 * ((u + 2) ^ 4 * exp (-(a / 4 * u))) * exp (-(a / 4 * u)) := by
