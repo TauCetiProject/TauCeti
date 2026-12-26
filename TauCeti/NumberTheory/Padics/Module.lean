@@ -578,11 +578,10 @@ theorem smul_comm_padic {S : Type*} [DistribSMul S V] [ContinuousConstSMul S V] 
 the `ℚ_[p]`-action: the two agree on `ℕ`, which is dense in `ℤ_[p]`. -/
 theorem padicInt_smul_eq_padic_smul [Module ℤ_[p] V] [ContinuousSMul ℤ_[p] V] (c : ℤ_[p])
     (v : V) : c • v = (c : ℚ_[p]) • v := by
-  have h₁ : Continuous fun c : ℤ_[p] ↦ c • v := continuous_id.smul continuous_const
-  have h₂ : Continuous fun c : ℤ_[p] ↦ (c : ℚ_[p]) • v :=
-    continuous_subtypeVal.smul continuous_const
-  refine congrFun (PadicInt.denseRange_natCast.equalizer h₁ h₂ (funext fun n ↦ ?_)) c
-  simp only [Function.comp_apply, PadicInt.coe_natCast, Nat.cast_smul_eq_nsmul]
+  simpa using (map_padicInt_smul (((smulAddHom ℚ_[p] V).flip v).comp
+    (PadicInt.Coe.ringHom (p := p)).toAddMonoidHom)
+    (show Continuous fun c : ℤ_[p] ↦ (c : ℚ_[p]) • v from
+      continuous_subtypeVal.smul continuous_const) c 1).symm
 
 end TauCeti
 

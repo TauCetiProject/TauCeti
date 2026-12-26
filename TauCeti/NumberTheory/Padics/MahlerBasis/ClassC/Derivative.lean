@@ -54,6 +54,8 @@ constant functions, and therefore on their closure in `C^(r + 1)`.
 
 * `TauCeti.ClassC.hasSum_mahlerEquiv_derivative`: the Mahler coefficients of the derivative.
 * `TauCeti.ClassC.norm_derivative_le`: `‖f'‖_{C^r} ≤ p⁻¹ ‖f‖_{C^(r+1)}`.
+* `TauCeti.ClassC.derivative_ofLE`: the derivative commutes with the inclusions
+  `C^(s + 1) ⊆ C^(r + 1)`.
 * `TauCeti.ClassC.derivative_mahlerTerm`: the derivative of `x ↦ binom(x, n) • a`.
 * `TauCeti.ClassC.exists_norm_sub_sub_smul_derivative_le` and
   `TauCeti.ClassC.isLittleO_sub_sub_smul_derivative`: the derivative differentiates, uniformly.
@@ -248,6 +250,15 @@ For `r = 0` the bound is attained by `f(x) = x`. -/
 theorem norm_derivative_le (f : ClassC p E (r + 1)) :
     ‖derivative S f‖ ≤ (p : ℝ)⁻¹ * ‖f‖ :=
   derivative_apply S f ▸ norm_deriv_le f
+
+/-- **The derivative does not depend on the order of smoothness**: it commutes with the
+inclusions `TauCeti.ClassC.ofLE`. -/
+theorem derivative_ofLE {s : ℝ≥0} (hrs : r ≤ s) (f : ClassC p E (s + 1)) :
+    derivative S (ofLE S (by gcongr) f) = ofLE S hrs (derivative S f) :=
+  toContinuousMap_injective <| (mahlerEquiv E).injective <|
+    ZeroAtInftyContinuousMap.ext fun m ↦ by
+      rw [mahlerEquiv_derivative, toContinuousMap_ofLE, toContinuousMap_ofLE,
+        mahlerEquiv_derivative]
 
 /-- **The derivative of a Mahler function**:
 `d/dx (binom(x, n) • a) = ∑_{j < n} (-1)ʲ / (j + 1) • binom(x, n - (j + 1)) • a`. -/

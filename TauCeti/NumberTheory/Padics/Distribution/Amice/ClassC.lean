@@ -235,10 +235,10 @@ variable [NormedSpace ℚ_[p] E] (𝕜 : Type*) [NormedField 𝕜]
 the derivative of a locally analytic function `f`, computed disc by disc, is the derivative of `f`
 as a function of class `C^(r + 1)`. -/
 theorem toClassC_derivative (f : LocallyAnalytic p 𝕜 E) :
-    toClassC 𝕜 r (derivative 𝕜 f) = ClassC.derivative ℚ_[p] (toClassC 𝕜 (r + 1) f) := by
+    toClassC 𝕜 r (derivative 𝕜 f) = ClassC.derivative 𝕜 (toClassC 𝕜 (r + 1) f) := by
   ext x
   symm
-  refine ClassC.derivative_apply_eq_of_isLittleO ℚ_[p] _ ?_
+  refine ClassC.derivative_apply_eq_of_isLittleO 𝕜 _ ?_
   simp only [← ClassC.coe_toContinuousMap, toContinuousMap_toClassC]
   -- The remainder of `f` is quadratic on the discs of some level `h`, hence `o(y - x)`.
   obtain ⟨h, C, hC⟩ := exists_norm_eval_sub_sub_smul_eval_derivative_le 𝕜 f
