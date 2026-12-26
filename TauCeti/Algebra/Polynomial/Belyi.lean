@@ -10,6 +10,7 @@ import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Algebra.Polynomial.Degree.Lemmas
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.Tactic.FieldSimp
+import TauCeti.Algebra.Polynomial.Derivative
 import TauCeti.Data.Rat.AbcTriple
 import TauCeti.FieldTheory.Minpoly.BelyiReduction
 
@@ -125,12 +126,7 @@ Multiplying by `X (1 - X)` avoids the exponents `m - 1` and `n - 1`. -/
 theorem X_mul_one_sub_X_mul_derivative_belyiPolynomial (m n : ℕ) :
     X * (1 - X) * derivative (belyiPolynomial K m n) =
       belyiPolynomial K m n * (C (m : K) - C ((m : K) + n) * X) := by
-  rw [belyiPolynomial]
-  generalize ((m : K) + n) ^ (m + n) / ((m : K) ^ m * (n : K) ^ n) = c
-  -- Split off `m = 0` and `n = 0` so that the exponents `m - 1` and `n - 1` simplify.
-  rcases m with _ | m <;> rcases n with _ | n <;>
-    simp only [derivative_mul, derivative_pow, derivative_C, derivative_sub, derivative_one,
-      derivative_X, Nat.add_sub_cancel, map_add, map_natCast] <;> ring
+  rw [belyiPolynomial, X_mul_one_sub_X_mul_derivative_C_mul_X_pow_mul_one_sub_X_pow, mul_comm]
 
 /-- The critical points of the Belyi polynomial lie in `{0, 1, m / (m + n)}`. The containment is
 strict when `m = 1` or `n = 1`. -/

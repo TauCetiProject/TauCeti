@@ -523,4 +523,94 @@ instance [Module.Finite R J] : Module.Finite R (peirceOneSubalgebra R hc) :=
 
 end Subalgebra
 
+/-! ## Commutation of operators and projections for orthogonal idempotents -/
+
+section CommuteProj
+
+omit [Invertible (2 : R)] [IsCommJordan J] in
+/-- If `L_q` commutes with `L_p`, it commutes with the `1`-Peirce projection of `p`. -/
+theorem mul_peirceOne_comm {p q : J} (h : Commute (LinearMap.mulLeft R q) (LinearMap.mulLeft R p))
+    (x : J) : q * peirceOne R p x = peirceOne R p (q * x) := by
+  have hc (w : J) : q * (p * w) = p * (q * w) := LinearMap.congr_fun h w
+  simp only [peirceOne_apply, mul_sub, mul_smul_comm, hc]
+
+omit [Invertible (2 : R)] [IsCommJordan J] in
+/-- If `L_q` commutes with `L_p`, it commutes with the half-Peirce projection of `p`. -/
+theorem mul_peirceHalf_comm {p q : J} (h : Commute (LinearMap.mulLeft R q) (LinearMap.mulLeft R p))
+    (x : J) : q * peirceHalf R p x = peirceHalf R p (q * x) := by
+  have hc (w : J) : q * (p * w) = p * (q * w) := LinearMap.congr_fun h w
+  simp only [peirceHalf_apply, mul_sub, mul_smul_comm, hc]
+
+omit [Invertible (2 : R)] [IsCommJordan J] in
+/-- If `L_q` commutes with `L_p`, then `peirceOne R q` commutes with `peirceHalf R p`. -/
+theorem peirceOne_peirceHalf_comm {p q : J}
+    (h : Commute (LinearMap.mulLeft R q) (LinearMap.mulLeft R p)) (x : J) :
+    peirceOne R q (peirceHalf R p x) = peirceHalf R p (peirceOne R q x) := by
+  simp only [peirceOne_apply, map_sub, map_smul, mul_peirceHalf_comm h]
+
+omit [Invertible (2 : R)] [IsCommJordan J] in
+/-- If `L_q` commutes with `L_p`, then `peirceHalf R q` commutes with `peirceHalf R p`. -/
+theorem peirceHalf_peirceHalf_comm {p q : J}
+    (h : Commute (LinearMap.mulLeft R q) (LinearMap.mulLeft R p)) (x : J) :
+    peirceHalf R q (peirceHalf R p x) = peirceHalf R p (peirceHalf R q x) := by
+  rw [peirceHalf_apply q, mul_peirceHalf_comm h, mul_peirceHalf_comm h,
+    ← map_smul, ← map_smul, ← map_sub, ← peirceHalf_apply q]
+
+end CommuteProj
+
+section Orthogonal
+
+/-- Left multiplication operators of orthogonal idempotents commute. -/
+theorem commute_mulLeft_of_orthogonal {p q : J} (hp : IsIdempotentElem p) (hpq : p * q = 0) :
+    Commute (LinearMap.mulLeft R p) (LinearMap.mulLeft R q) := by
+  ext w
+  exact mul_left_comm_of_mem_peirceSpace_one_or_zero (R := R) hp.eq
+    (Or.inr (mem_peirceSpace.mpr (by simpa using hpq))) w
+
+/-- For orthogonal idempotents `p` and `q`, `peirceHalf R q` and `peirceHalf R p` commute. -/
+theorem peirceHalf_peirceHalf_comm_of_orthogonal {p q : J} (hq : IsIdempotentElem q)
+    (hpq : p * q = 0) (x : J) :
+    peirceHalf R q (peirceHalf R p x) = peirceHalf R p (peirceHalf R q x) :=
+  peirceHalf_peirceHalf_comm (commute_mulLeft_of_orthogonal hq (mul_comm p q ▸ hpq)) x
+
+/-- For orthogonal elements with `p` idempotent, `peirceOne R p` annihilates `peirceHalf R q`. -/
+theorem peirceOne_peirceHalf_of_orthogonal {p q : J} (hp : IsIdempotentElem p)
+    (hpq : p * q = 0) (x : J) : peirceOne R p (peirceHalf R q x) = 0 := by
+  rw [peirceOne_peirceHalf_comm (commute_mulLeft_of_orthogonal hp hpq) x]
+  refine peirceHalf_of_mem_peirceSpace_zero (mem_peirceSpace.mpr ?_)
+  rw [zero_smul, mul_comm]
+  exact mul_eq_zero_of_mem_peirceSpace_one_of_mem_peirceSpace_zero hp.eq
+    (peirceOne_mem_peirceSpace hp.eq x) (mem_peirceSpace.mpr (by simpa using hpq))
+
+/-- For orthogonal idempotents `p` and `q`, the joint half-projection
+`peirceHalf R p ∘ peirceHalf R q` equals `4 • (L_p ∘ L_q)`. -/
+theorem peirceHalf_comp_peirceHalf_eq_four_smul {p q : J} (hp : IsIdempotentElem p)
+    (hq : IsIdempotentElem q) (hpq : p * q = 0) :
+    peirceHalf R p ∘ₗ peirceHalf R q =
+      (4 : R) • (LinearMap.mulLeft R p ∘ₗ LinearMap.mulLeft R q) := by
+  ext x
+  simp only [LinearMap.comp_apply, LinearMap.smul_apply, LinearMap.mulLeft_apply]
+  have hqx : q * x = peirceOne R q x + ⅟(2 : R) • peirceHalf R q x :=
+    LinearMap.congr_fun (mulLeft_eq_peirceOne_add_invOf_two_smul_peirceHalf (R := R) q) x
+  have hpq1 : p * peirceOne R q x = 0 := by
+    rw [mul_comm]
+    exact mul_eq_zero_of_mem_peirceSpace_one_of_mem_peirceSpace_zero (R := R) hq.eq
+      (peirceOne_mem_peirceSpace (R := R) hq.eq x)
+      (mem_peirceSpace.mpr (by simpa [mul_comm] using hpq))
+  have hpy : p * peirceHalf R q x = ⅟(2 : R) • peirceHalf R p (peirceHalf R q x) := by
+    have h : p * peirceHalf R q x =
+        peirceOne R p (peirceHalf R q x) + ⅟(2 : R) • peirceHalf R p (peirceHalf R q x) :=
+      LinearMap.congr_fun
+        (mulLeft_eq_peirceOne_add_invOf_two_smul_peirceHalf (R := R) p) (peirceHalf R q x)
+    rw [peirceOne_peirceHalf_of_orthogonal hp hpq x, zero_add] at h
+    exact h
+  have h4 : (4 : R) * ⅟(2 : R) * ⅟(2 : R) = 1 := by
+    have h2 : (2 : R) * ⅟(2 : R) = 1 := mul_invOf_self 2
+    calc (4 : R) * ⅟(2 : R) * ⅟(2 : R)
+        = (2 * ⅟(2 : R)) * (2 * ⅟(2 : R)) := by ring
+      _ = 1 := by rw [h2, mul_one]
+  rw [hqx, mul_add, hpq1, zero_add, mul_smul_comm, hpy, smul_smul, smul_smul, h4, one_smul]
+
+end Orthogonal
+
 end TauCeti.Jordan

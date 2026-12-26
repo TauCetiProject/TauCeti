@@ -143,19 +143,6 @@ private lemma dist_ne_two (hP : G.IsGeneralizedPolygon 4) (c : G.Coloring Bool)
   · rw [dist_comm] at h
     omega
 
-/-- A generalized quadrangle has a line. -/
-private lemma exists_line (hP : G.IsGeneralizedPolygon 4) (c : G.Coloring Bool) :
-    ∃ L, c L = true := by
-  have hne : G ≠ ⊥ := by
-    rintro rfl
-    have := hP.egirth_eq
-    simp at this
-  obtain ⟨u, v, huv⟩ := ne_bot_iff_exists_adj.1 hne
-  have := c.valid huv
-  cases hu : c u
-  · exact ⟨v, by simpa [hu] using this.symm⟩
-  · exact ⟨u, hu⟩
-
 /-! ### Counting points -/
 
 section Count
@@ -167,7 +154,7 @@ vertices at distance `4`, the second and the third vertex each have two distinct
 private lemma one_le_order (hP : G.IsGeneralizedPolygon 4) (hc : G.HasOrder c s t) :
     1 ≤ s ∧ 1 ≤ t := by
   classical
-  obtain ⟨L, -⟩ := exists_line hP c
+  obtain ⟨L, -⟩ := hP.exists_apply_eq c true
   have : Nonempty V := ⟨L⟩
   obtain ⟨u, v, huv⟩ := G.exists_dist_eq_diam
   obtain ⟨p, hp⟩ := (hP.connected.preconnected u v).exists_walk_length_eq_dist
@@ -200,31 +187,21 @@ points. -/
 private lemma card_dist_eq_two (hP : G.IsGeneralizedPolygon 4) (hc : G.HasOrder c s t)
     (hp : c p = false) : #{v | G.dist p v = 2} = s * (t + 1) := by
   classical
-  have hset : ({v | G.dist p v = 2} : Finset V) =
-      (G.neighborFinset p).biUnion fun L ↦ (G.neighborFinset L).erase p := by
-    ext v
-    simp only [mem_filter, mem_univ, true_and, mem_biUnion, mem_neighborFinset, mem_erase]
-    constructor
-    · intro h
-      obtain ⟨L, hpL, hvL⟩ := exists_adj_of_dist_eq_two h
-      exact ⟨L, hpL, fun hvp ↦ by simp [hvp] at h, hvL.symm⟩
-    · rintro ⟨L, hpL, hvp, hLv⟩
-      exact c.dist_eq_two_of_adj (Ne.symm hvp) hpL hLv.symm
-  rw [hset, card_biUnion]
-  · rw [sum_const_nat (m := s), card_neighborFinset_eq_degree, hc.degree_of_false hp, mul_comm]
-    intro L hL
-    rw [mem_neighborFinset] at hL
-    rw [card_erase_of_mem ((mem_neighborFinset _ _ _).2 hL.symm), card_neighborFinset_eq_degree,
-      hc.degree_of_true (by simpa [hp] using (c.valid hL).symm)]
-    simp
-  · intro L hL M hM hLM
-    simp only [coe_neighborFinset, mem_neighborSet] at hL hM
-    rw [Function.onFun, Finset.disjoint_left]
-    intro v hvL hvM
-    apply hLM
-    simp only [mem_erase, mem_neighborFinset] at hvL hvM
-    exact eq_of_adj_of_adj hP (c.dist_eq_two_of_adj (Ne.symm hvL.1) hL hvL.2.symm) hL hvL.2.symm
-      hM hvM.2.symm
+  have hset : #{v | G.dist p v = 2} = #{v | G.dist p v = 2 ∧ v ≠ p} :=
+    congrArg card <| filter_congr fun v _ ↦
+      (and_iff_left_of_imp fun (hv : G.dist p v = 2) hvp ↦ by simp [hvp] at hv).symm
+  rw [hset, hP.card_dist_eq_two_and (by omega) p (· ≠ p) (fun _ ↦ True) (by simp)
+    fun _ _ _ _ _ ↦ trivial, sum_const_nat (m := s), mul_comm]
+  · simp only [and_true]
+    rw [← neighborFinset_eq_filter, card_neighborFinset_eq_degree, hc.degree_of_false hp]
+  intro L hL
+  simp only [mem_filter, mem_univ, true_and, and_true] at hL
+  have he : ({z | G.Adj L z ∧ z ≠ p} : Finset V) = (G.neighborFinset L).erase p := by
+    ext z
+    simp [and_comm]
+  rw [he, card_erase_of_mem ((mem_neighborFinset _ _ _).2 hL.symm), card_neighborFinset_eq_degree,
+    hc.degree_of_true (by simpa [hp] using (c.valid hL).symm)]
+  simp
 
 /-- Two collinear points of a generalized quadrangle of order `(s, t)` are both collinear with
 exactly `s - 1` further points: the other points of the line joining them. -/
@@ -348,7 +325,7 @@ private lemma card_nearest_preimage [DecidableEq V] (hP : G.IsGeneralizedPolygon
 private lemma card_points (hP : G.IsGeneralizedPolygon 4) (hc : G.HasOrder c s t) :
     #{v | c v = false} = (s + 1) * (s * t + 1) := by
   classical
-  obtain ⟨L, hL⟩ := exists_line hP c
+  obtain ⟨L, hL⟩ := hP.exists_apply_eq c true
   -- Double count the pairs of a point and its nearest point on `L`.
   have key := card_mul_eq_card_mul (s := ({v | c v = false} : Finset V))
     (t := G.neighborFinset L) (r := fun v a ↦ a = v ∨ (G.dist a v = 2 ∧ ¬G.Adj v L))
@@ -600,7 +577,7 @@ private lemma card_far (hP : G.IsGeneralizedPolygon 4) (hc : G.HasOrder c s t)
 /-- A generalized quadrangle has two noncollinear points. -/
 private lemma exists_dist_eq_four (hP : G.IsGeneralizedPolygon 4) (hc : G.HasOrder c s t) :
     ∃ x, c x = false ∧ ∃ y, c y = false ∧ G.dist x y = 4 := by
-  obtain ⟨L, hL⟩ := exists_line hP c
+  obtain ⟨L, hL⟩ := hP.exists_apply_eq c true
   have hs := (one_le_order hP hc).1
   obtain ⟨x, hLx⟩ := (G.degree_pos_iff_exists_adj L).1 (by rw [hc.degree_of_true hL]; omega)
   have hx : c x = false := by simpa [hL] using c.valid hLx

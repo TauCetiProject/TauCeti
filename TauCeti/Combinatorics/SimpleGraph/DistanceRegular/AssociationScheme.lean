@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import TauCeti.Combinatorics.AssociationScheme.Basic
 public import TauCeti.Combinatorics.SimpleGraph.DistanceRegular.DistAdjMatrix
 
@@ -32,6 +33,8 @@ distance-regular graphs, and conversely.
 
 * `SimpleGraph.IsDistanceRegular.isAssocScheme`: the distance classes of a distance-regular graph
   form a scheme.
+* `SimpleGraph.IsDistanceRegular.aeval_adjMatrix_apply_eq_of_dist_eq`: on a distance-regular graph
+  the entries of a polynomial in the adjacency matrix depend only on the distance.
 * `SimpleGraph.isDistanceRegular_of_isAssocScheme`: a finite graph whose distance classes form a
   scheme is distance-regular (connectedness follows).
 * `SimpleGraph.isDistanceRegular_iff`: a finite graph is distance-regular exactly when it is
@@ -65,7 +68,7 @@ number is an intersection number of the scheme.
 
 public section
 
-open Finset Matrix TauCeti
+open Finset Matrix Polynomial TauCeti
 
 namespace SimpleGraph
 
@@ -223,6 +226,20 @@ theorem isAssocScheme : IsAssocScheme G.distRel where
       mem_bmAlgebra_iff] at hmem
     have := hmem x y x' y' h
     rwa [adjMat_mul_adjMat_apply_eq_card, adjMat_mul_adjMat_apply_eq_card, Nat.cast_inj] at this
+
+/-- On a distance-regular graph the entries of a polynomial in `A` depend only on the distance. -/
+theorem aeval_adjMatrix_apply_eq_of_dist_eq [DecidableEq V] {R : Type*} [CommSemiring R] (p : R[X])
+    {x y x' y' : V} (h : G.dist x y = G.dist x' y') :
+    aeval (G.adjMatrix R) p x y = aeval (G.adjMatrix R) p x' y' := by
+  have hA : G.adjMatrix ℝ ∈ hG.isAssocScheme.bmSubalgebra := by
+    simpa using distAdjMatrix_mem_bmAlgebra hG.ediam_ne_top 1
+  simp only [aeval_eq_sum_range, Matrix.sum_apply, Matrix.smul_apply]
+  refine sum_congr rfl fun n _ ↦ congrArg _ ?_
+  -- The entries of `A ^ n` count walks, and over `ℝ` they depend only on the distance.
+  have hn := (mem_bmAlgebra_distRel_iff hG.ediam_ne_top).1
+    (hG.isAssocScheme.mem_bmSubalgebra.1 (pow_mem hA n)) x y x' y' h
+  rw [adjMatrix_pow_apply_eq_card_walk, adjMatrix_pow_apply_eq_card_walk, Nat.cast_inj] at hn
+  rw [adjMatrix_pow_apply_eq_card_walk, adjMatrix_pow_apply_eq_card_walk, hn]
 
 /-- On a distance-regular graph of diameter at least `1`, the intersection number `p^k_(i,1)` of
 the distance scheme is `intersectionCount k i`, the number of neighbours of `y` at distance `i`

@@ -94,8 +94,9 @@ theorem abs_integral_comp_eval_markovChainLaw_sub_integral_le {ν : Measure α}
     |∫ ω, g (ω t) ∂markovChainLaw ν κ - ∫ x, g x ∂π| ≤ c * κ.tvToStationary π t := by
   obtain ⟨x₀⟩ := nonempty_of_isProbabilityMeasure π
   have hx (x : α) : ‖∫ y, g y ∂(κ ^ t : Kernel α α) x - ∫ y, g y ∂π‖ ≤ c * κ.tvToStationary π t :=
-    (abs_integral_sub_integral_le_mul_tvDist_div_two_of_abs_sub_le (by simp)
-      hg.aestronglyMeasurable hg.aestronglyMeasurable hc).trans
+    (abs_integral_sub_integral_le_mul_tvDist_div_two_of_sub_le (by simp)
+      hg.aestronglyMeasurable hg.aestronglyMeasurable
+      fun x y ↦ (le_abs_self _).trans (hc x y)).trans
         (mul_le_mul_of_nonneg_left
           (κ.tvDist_pow_apply_div_two_le_tvToStationary_of_isFiniteKernel x)
           ((abs_nonneg _).trans (hc x₀ x₀)))

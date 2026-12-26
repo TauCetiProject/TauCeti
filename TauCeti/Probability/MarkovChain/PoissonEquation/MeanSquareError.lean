@@ -131,7 +131,6 @@ theorem integral_sum_sub_sq_le_of_poisson
       (measurable_of_finite g).aemeasurable.variance_le_sq_of_abs_sub_le hc
     have h := (abs_integral_sub_integral_le_mul_tvDist_div_two_of_abs_sub_le
       (μ := (κ ^ (B + j) : Kernel S S) ∘ₘ ν) (ν := π) (by simp)
-      (measurable_of_finite _).aestronglyMeasurable (measurable_of_finite _).aestronglyMeasurable
       fun x y ↦ abs_sub_le_of_nonneg_of_le (variance_nonneg g (κ x)) (hV x) (variance_nonneg _ _)
         (hV y)).trans
       (mul_le_mul_of_nonneg_left (κ.tvDist_pow_comp_div_two_le_tvToStationary ν) (sq_nonneg _))
