@@ -59,6 +59,15 @@ theorem wedge_ιMulti (u : Fin k → M) (v : Fin l → M) :
   apply Subtype.ext
   simp only [coe_wedge, ιMulti_apply_coe, ExteriorAlgebra.ιMulti_mul_ιMulti]
 
+/-- The wedge product of two vectors, viewed in degree one, is their exterior product. -/
+@[simp 1100]
+theorem wedge_oneEquiv_symm_oneEquiv_symm (x y : M) :
+    wedge R M 1 1 ((oneEquiv R M).symm x) ((oneEquiv R M).symm y) = ιMulti R 2 ![x, y] := by
+  rw [oneEquiv_symm_apply, oneEquiv_symm_apply, wedge_ιMulti]
+  congr 1
+  funext i
+  fin_cases i <;> rfl
+
 /-- The wedge of two disjoint exterior basis vectors is the basis vector of their union after
 multiplying the first vector by the shuffle sign. The result is viewed in the exterior algebra to
 allow any degree indexing the union. -/
@@ -148,6 +157,14 @@ theorem wedgePairing_apply_eq_of_coe_mul_eq (vol : ⋀[R]^(Module.finrank R M) M
     rintro d e rfl f w w' hw
     exact congrArg f (Subtype.ext hw)
   exact key _ _ _ _ (by simpa using h)
+
+/-- The wedge pairing of `x` and `y` is `vol` of their wedge product, transported from degree
+`k + l` to degree `finrank R M`. -/
+theorem wedgePairing_apply_eq_apply_ofEq (vol : ⋀[R]^(Module.finrank R M) M ≃ₗ[R] R)
+    (hkl : k + l = Module.finrank R M) (x : ⋀[R]^k M) (y : ⋀[R]^l M) :
+    wedgePairing vol hkl x y =
+      vol (LinearEquiv.ofEq _ _ (congrArg (fun n ↦ ⋀[R]^n M) hkl) (wedge R M k l x y)) :=
+  wedgePairing_apply_eq_of_coe_mul_eq vol hkl x y _ (by simp)
 
 /-- In complementary degrees `k + l = finrank R M`, the exterior-algebra product of `x` and `y`
 lies in the top exterior power. -/
