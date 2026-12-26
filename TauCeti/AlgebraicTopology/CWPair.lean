@@ -285,6 +285,10 @@ end Sigma
   ObjectProperty.lift _ (ObjectProperty.ι _ ⋙ BasedTopologicalSpace.toTopPair)
     fun X ↦ isCWPair_toTopPair X.property
 
+@[simp]
+lemma pointed_map_hom {X Y : BasedTopologicalSpace.isPointedCW.{u}.FullSubcategory} (f : X ⟶ Y) :
+    (pointed.map f).hom = BasedTopologicalSpace.toTopPair.map f.hom := rfl
+
 /-- The one-point space with empty subspace, a CW pair. -/
 abbrev point : CWPair.{u} := absolute (TopCat.of PUnit.{u + 1})
 
