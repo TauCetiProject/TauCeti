@@ -97,6 +97,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- The *time-orientation double cover* of a Lorentzian metric `g`: the pairs of a point of the
 manifold and one of the two time cones of `g` at that point. -/
+@[ext]
 structure TimeOrientationCover where
   /-- The base point. -/
   proj : M
@@ -167,11 +168,8 @@ theorem cone_eq_timeCone_of_mem {p : TimeOrientationCover g} {v : TangentSpace I
 
 /-- A point of the cover is the point given by any vector of its cone. -/
 theorem ofTimelike_eq_of_mem_cone {p : TimeOrientationCover g} {v : TangentSpace I p.proj}
-    (hv : v ∈ p.cone) : ofTimelike g p.proj v (isTimelike_of_mem_cone hv) = p := by
-  have h := cone_eq_timeCone_of_mem hv
-  obtain ⟨x, C, hC⟩ := p
-  rw [ofTimelike_def, mk_eq_mk_iff]
-  exact h.symm
+    (hv : v ∈ p.cone) : ofTimelike g p.proj v (isTimelike_of_mem_cone hv) = p :=
+  TimeOrientationCover.ext (proj_ofTimelike _) (cone_eq_timeCone_of_mem hv).symm
 
 /-- The cone of a point of the cover is nonempty. -/
 theorem nonempty_cone (p : TimeOrientationCover g) : p.cone.Nonempty := by
