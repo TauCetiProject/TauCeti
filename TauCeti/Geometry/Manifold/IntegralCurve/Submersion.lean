@@ -23,8 +23,9 @@ public section
 open Set Filter
 open scoped Manifold
 
-/-- An integral curve stays in a single fibre if the projection is a C¹ submersion along the
-curve and its differential kills the velocity there. The times may include endpoints. -/
+/-- On a preconnected set of times, an integral curve stays in a single fibre if the projection
+is a C¹ submersion along the curve and its differential kills the velocity there. The time set
+may include endpoints. -/
 theorem IsMIntegralCurveOn.apply_eq_of_isSubmersionAt
     {E H M F H' B : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
     {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]

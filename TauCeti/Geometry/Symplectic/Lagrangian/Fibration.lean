@@ -34,8 +34,7 @@ of a closed coframe is the model example
 When the flat map is invertible, we use `ι_{X_f} σ = df` and
 `{f, g} = σ(X_f, X_g) = df(X_g)`. At other points the Hamiltonian vector field is zero.
 Verticality, Poisson commutation and preservation of fibres hold even in infinite dimension.
-The dimension, section, completeness and flow comparison results use a finite-dimensional
-model for `M`.
+The dimension, section and completeness results use a finite-dimensional model for `M`.
 
 * for a Lagrangian fibration `dim M = 2 dim B` (`IsLagrangianFibration.two_mul_finrank`);
 * so a differentiable section of a Lagrangian fibration, an immersion of the base, is a
@@ -59,7 +58,9 @@ model for `M`.
 * If `M` is finite-dimensional and Hausdorff and `g` is differentiable at `π x`, the flow of
   `g ∘ π` moves `x` in a way that depends only on the differential of `g` at `π x`
   (`IsLagrangianFibration.flowOf_hamiltonianVectorField_comp_eq`). Along the fibre through
-  `x` the Hamiltonian field is determined by `d(g ∘ π) = dg_(π x) ∘ dπ`.
+  `x` the Hamiltonian field is determined by `d(g ∘ π) = dg_(π x) ∘ dπ`. For a Hausdorff Banach
+  manifold it suffices that the flat maps be invertible along that fibre
+  (`IsLagrangianFibration.flowOf_hamiltonianVectorField_comp_eq_of_isInvertible`).
 
 Both notions are invariant under symplectomorphisms: if a diffeomorphism `ψ : M → M₂` pulls `σ₂`
 back to `σ`, then `π₂ ∘ ψ` is a (regular torus) Lagrangian fibration of `(M, σ)` whenever `π₂` is
@@ -221,17 +222,20 @@ theorem apply_maximalIntegralCurve_hamiltonianVectorField_comp (g : B → ℝ) (
   · rw [maximalIntegralCurve_eq_of_not_mem ht]
 
 /-- On a finite-dimensional Hausdorff manifold without boundary, the Hamiltonian vector field
-of every `C²` pullback `g ∘ π` is complete if the fibres of `π` are compact. -/
+of every `C²` pullback `g ∘ π` is complete if the fibres of `π` are compact. Only the composite
+needs to be `C²`. -/
 theorem isCompleteVectorField_hamiltonianVectorField_comp [FiniteDimensional ℝ E] [T2Space M]
     [BoundarylessManifold I M] (hπ : ∀ x, IsCompact (π ⁻¹' {π x})) {g : B → ℝ}
-    (hg : ContMDiff J 𝓘(ℝ) 2 g) :
+    (hg : ContMDiff I 𝓘(ℝ) 2 (g ∘ π)) :
     IsCompleteVectorField (σ.hamiltonianVectorField (g ∘ π)) :=
-  isCompleteVectorField_of_isCompact_preimage_singleton (h.contMDiff_hamiltonianVectorField_comp hg)
-    hπ fun x t _ ↦ h.apply_maximalIntegralCurve_hamiltonianVectorField_comp g x t
+  isCompleteVectorField_of_isCompact_preimage_singleton
+    (hσ.contMDiff_hamiltonianVectorField (by simp) (by rwa [one_add_one_eq_two])) hπ
+    fun x t _ ↦ h.apply_maximalIntegralCurve_hamiltonianVectorField_comp g x t
 
 open Set in
-private theorem flowOf_comp_eq_of_contMDiffAt [FiniteDimensional ℝ E] [T2Space M]
-    {g k : B → ℝ} {x : M} (hg : ContMDiffAt J 𝓘(ℝ) 2 g (π x))
+private theorem flowOf_comp_eq_of_contMDiffAt [CompleteSpace E] [T2Space M]
+    {g k : B → ℝ} {x : M} (hflat : ∀ y, π y = π x → (σ.flat y).IsInvertible)
+    (hg : ContMDiffAt J 𝓘(ℝ) 2 g (π x))
     (hk : MDifferentiableAt J 𝓘(ℝ) k (π x)) (he : mvfderiv J g (π x) = mvfderiv J k (π x))
     (t : ℝ) :
     flowOf (σ.hamiltonianVectorField (g ∘ π)) t x =
@@ -260,10 +264,11 @@ private theorem flowOf_comp_eq_of_contMDiffAt [FiniteDimensional ℝ E] [T2Space
     refine hγ'.eqOn_maximalIntegralCurve_of_contMDiffAt isPreconnected_Ioo ?_ h0 hx
       ⟨ht', hγ'.subset_maximalIntegralCurveInterval h0 hx ht'⟩
     intro u hu
-    refine σ.contMDiffAt_hamiltonianVectorField_of_isInvertible (by simp) (hσ.isInvertible_flat _)
+    have hy : π (γ u) = π x := (h.apply_eq_of_isMIntegralCurveOn_hamiltonianVectorField_comp hγ
+      isPreconnected_Ioo h0 hu.1).trans (congrArg π hx)
+    refine σ.contMDiffAt_hamiltonianVectorField_of_isInvertible (by simp) (hflat _ hy)
       (ContMDiffAt.comp _ ?_ (h.contMDiff.contMDiffAt.of_le (by simp)))
-    rw [h.apply_eq_of_isMIntegralCurveOn_hamiltonianVectorField_comp hγ isPreconnected_Ioo h0 hu.1,
-      hx, one_add_one_eq_two]
+    rw [hy, one_add_one_eq_two]
     exact hg
   · have ht' : t ∉ maximalIntegralCurveInterval (σ.hamiltonianVectorField (g ∘ π)) x := by
       intro ht'
@@ -271,12 +276,12 @@ private theorem flowOf_comp_eq_of_contMDiffAt [FiniteDimensional ℝ E] [T2Space
       exact ht ((transfer heq hγ hx h0).subset_maximalIntegralCurveInterval h0 hx ht'')
     rw [maximalIntegralCurve_eq_of_not_mem ht, maximalIntegralCurve_eq_of_not_mem ht']
 
-/-- **Vertical Hamiltonian flows depend only on the differential at the base point.** On a
-finite-dimensional Hausdorff manifold, if two base functions are differentiable at `π x` with
-equal differentials there, the flows of their pullbacks agree at `x` for all times, including
-times outside the maximal interval. -/
-theorem flowOf_hamiltonianVectorField_comp_eq [FiniteDimensional ℝ E] [T2Space M]
-    {g g' : B → ℝ} {x : M} (hg : MDifferentiableAt J 𝓘(ℝ) g (π x))
+/-- On a Hausdorff Banach manifold, suppose the flat map is invertible along the fibre through
+`x`. If two base functions are differentiable at `π x` with the same differential there, the
+Hamiltonian flows of their pullbacks agree at `x` for every time. -/
+theorem flowOf_hamiltonianVectorField_comp_eq_of_isInvertible [CompleteSpace E] [T2Space M]
+    {g g' : B → ℝ} {x : M} (hflat : ∀ y, π y = π x → (σ.flat y).IsInvertible)
+    (hg : MDifferentiableAt J 𝓘(ℝ) g (π x))
     (hg' : MDifferentiableAt J 𝓘(ℝ) g' (π x))
     (hgg' : mvfderiv J g (π x) = mvfderiv J g' (π x)) (t : ℝ) :
     flowOf (σ.hamiltonianVectorField (g ∘ π)) t x =
@@ -298,8 +303,21 @@ theorem flowOf_hamiltonianVectorField_comp_eq [FiniteDimensional ℝ E] [T2Space
     rw [L.mvfderiv_comp_apply (he.mdifferentiableAt (by simp)),
       mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
     exact congrArg (mvfderiv J g (π x)) (hA.inverse_apply_self v)
-  exact (h.flowOf_comp_eq_of_contMDiffAt hL hg hLg t).symm.trans
-    (h.flowOf_comp_eq_of_contMDiffAt hL hg' (hLg.trans hgg') t)
+  exact (h.flowOf_comp_eq_of_contMDiffAt hflat hL hg hLg t).symm.trans
+    (h.flowOf_comp_eq_of_contMDiffAt hflat hL hg' (hLg.trans hgg') t)
+
+/-- **Vertical Hamiltonian flows depend only on the differential at the base point.** On a
+finite-dimensional Hausdorff manifold, if two base functions are differentiable at `π x` with
+equal differentials there, the flows of their pullbacks agree at `x` for all times, including
+times outside the maximal interval. -/
+theorem flowOf_hamiltonianVectorField_comp_eq [FiniteDimensional ℝ E] [T2Space M]
+    {g g' : B → ℝ} {x : M} (hg : MDifferentiableAt J 𝓘(ℝ) g (π x))
+    (hg' : MDifferentiableAt J 𝓘(ℝ) g' (π x))
+    (hgg' : mvfderiv J g (π x) = mvfderiv J g' (π x)) (t : ℝ) :
+    flowOf (σ.hamiltonianVectorField (g ∘ π)) t x =
+      flowOf (σ.hamiltonianVectorField (g' ∘ π)) t x :=
+  h.flowOf_hamiltonianVectorField_comp_eq_of_isInvertible (fun y _ ↦ hσ.isInvertible_flat y)
+    hg hg' hgg' t
 
 section Transport
 

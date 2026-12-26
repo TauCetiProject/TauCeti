@@ -198,7 +198,8 @@ private theorem sectionMap_coordinateCover (q : (ι → ℝ) × B) :
   classical
   -- The covector `-∑ j, c_j dκ_j` is the differential of `g = (-c) ⬝ᵥ κ`.
   let L : (ι → ℝ) →L[ℝ] ℝ := LinearMap.toContinuousLinearMap (dotProductEquiv ℝ ι (-q.1))
-  have hg : ContMDiff J 𝓘(ℝ) 2 (L ∘ κ) := (L.contMDiff.comp hκ).of_le (by simp)
+  have hg : MDifferentiableAt J 𝓘(ℝ) (L ∘ κ) (coordinateCover J κ q).proj :=
+    ((L.contMDiff.comp hκ) _).mdifferentiableAt (by simp)
   have hgd : mvfderiv J (L ∘ κ) (coordinateCover J κ q).proj = -(coordinateCover J κ q).snd := by
     rw [CotangentBundle.proj_coordinateCover]
     ext u
