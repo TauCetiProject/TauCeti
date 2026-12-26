@@ -232,22 +232,32 @@ theorem horizontalLift_eq_op_holonomy_curveConcat_smul (hA : IsConnectionForm A)
     simp only [comp_apply, sub_zero, sub_self] at h
     exact h
   have h3 : horizontalLift A γ' 1 z 0 = op m • x₀ := by
-    rw [← hm, hA.horizontalLift_op_smul hγ' hz', hz'def,
+    rw [← hm, hA.horizontalLift_op_smul, hz'def,
       hA.horizontalLift_horizontalLift hγ' h'₀.symm 1]
     dsimp only
     rw [horizontalLift_self]
   rw [← hm, op_smul_eq_op_smul_iff.1 (h1.symm.trans (h2.trans h3))]
 
+omit [CompleteSpace EG] in
 /-- **Change of the point of the fibre**: the holonomy based at `p · g` is the conjugate
-`g⁻¹ hol_p g` of the holonomy based at `p`. -/
-theorem holonomy_op_smul (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
-    (hp : proj G P p = γ s) (hts : γ t = γ s) (g : G) :
+`g⁻¹ hol_p g` of the holonomy based at `p`. This also holds off loops: if the lift ends in a
+different fibre, both holonomies default to `1`. -/
+theorem holonomy_op_smul (hA : IsConnectionForm A) (g : G) :
     holonomy A γ s t (op g • p) = g⁻¹ * holonomy A γ s t p * g := by
-  rw [holonomy_eq_iff hts,
-    hA.horizontalLift_op_smul hγ hp]
-  beta_reduce
-  rw [horizontalLift_eq_op_holonomy_smul hts, smul_smul, smul_smul, ← op_mul, ← op_mul,
-    mul_assoc, mul_inv_cancel_left]
+  by_cases h : ∃ k : G, horizontalLift A γ s p t = op k • p
+  · obtain ⟨k, hk⟩ := h
+    rw [holonomy_eq_of_horizontalLift_eq hk]
+    apply holonomy_eq_of_horizontalLift_eq
+    rw [hA.horizontalLift_op_smul]
+    beta_reduce
+    rw [hk, smul_smul, smul_smul, ← op_mul, ← op_mul,
+      mul_assoc, mul_inv_cancel_left]
+  have h' : ¬∃ k : G, horizontalLift A γ s (op g • p) t = op k • op g • p := by
+    rintro ⟨k, hk⟩
+    rw [hA.horizontalLift_op_smul] at hk
+    exact h ⟨g * k * g⁻¹, by rw [op_mul, op_mul, mul_smul, mul_smul, ← hk, op_inv,
+      inv_smul_smul]⟩
+  rw [holonomy, dite_eq_right h', holonomy, dite_eq_right h, mul_one, inv_mul_cancel]
 
 /-- **Composition of holonomies.** For a `C²` path through the same point of the base at times
 `s`, `t` and `u`, the holonomy from `s` to `u` is the holonomy from `s` to `t` followed by that from
@@ -255,9 +265,8 @@ theorem holonomy_op_smul (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ, �
 theorem holonomy_trans (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
     (hp : proj G P p = γ s) (hts : γ t = γ s) (hus : γ u = γ s) :
     holonomy A γ s u p = holonomy A γ t u p * holonomy A γ s t p := by
-  have hpt : proj G P p = γ t := hp.trans hts.symm
   rw [holonomy_eq_iff hus, ← hA.horizontalLift_horizontalLift hγ hp t,
-    horizontalLift_eq_op_holonomy_smul hts, hA.horizontalLift_op_smul hγ hpt]
+    horizontalLift_eq_op_holonomy_smul hts, hA.horizontalLift_op_smul]
   beta_reduce
   rw [horizontalLift_eq_op_holonomy_smul (hus.trans hts.symm), smul_smul, ← op_mul]
 
@@ -298,7 +307,7 @@ theorem holonomy_curveConcat (hA : IsConnectionForm A) {γ₁ γ₂ : ℝ → B}
       (by rw [curveConcat_one, curveConcat_zero, h₁₀, h₂₁]),
     hA.horizontalLift_curveConcat hγ₁ hγ₂ h₁ h₂ h₁₀.symm,
     horizontalLift_eq_op_holonomy_smul ((h₁ 1 le_rfl).trans h₁₀.symm),
-    hA.horizontalLift_op_smul hγ₂ (h₂ 0 le_rfl).symm]
+    hA.horizontalLift_op_smul]
   beta_reduce
   rw [horizontalLift_eq_op_holonomy_smul (h₂₁.trans (h₂ 0 le_rfl).symm),
     smul_smul, ← op_mul]
@@ -327,7 +336,7 @@ theorem horizontalLift_add_period (hA : IsConnectionForm A) (hγ : ContMDiff �
       = horizontalLift A γ (s + c) (horizontalLift A γ s p (s + c)) (t + c) := by
         rw [hA.horizontalLift_horizontalLift hγ hp]
     _ = op (holonomy A γ s (s + c) p) • horizontalLift A γ s p t := by
-        rw [horizontalLift_eq_op_holonomy_smul (hc s), hA.horizontalLift_op_smul hγ hpc]
+        rw [horizontalLift_eq_op_holonomy_smul (hc s), hA.horizontalLift_op_smul]
         beta_reduce
         rw [hshift]
 
@@ -456,7 +465,7 @@ theorem holonomy_mpullback_gaugeMap (hA : IsConnectionForm A) {u : ManifoldTotal
       (u p)⁻¹ * holonomy A γ s t p * u p := by
   rw [hA.holonomy_mpullback _ (gaugeMap_op_smul (apply_op_smul_of_mem_gaugeGroup hu))
       (h := id) (proj_gaugeMap u) hγ hp hts, id_comp, gaugeMap_apply,
-    hA.holonomy_op_smul hγ hp hts]
+    hA.holonomy_op_smul]
 
 omit [CompleteSpace EG] in
 /-- **The stabilizer of a connection centralizes its holonomy.** A gauge function fixing the

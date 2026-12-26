@@ -202,19 +202,15 @@ private theorem holonomyComparison_horizontalLift_of_rest {y : ManifoldTotalSpac
   obtain ⟨γc, hγc, hc₀, hc₁, kc, hkc, hdef⟩ :=
     holonomyComparison_spec (A := A) (x₀ := x₀) (g := g) hA' y
   have hx₀'γc : proj G P' x₀' = γc 0 := (hc₀ 0 le_rfl).symm
-  have hzc : proj G P (horizontalLift A γc 0 x₀ 1) = γ 0 := by
-    rw [hA.proj_horizontalLift hγc (hx.trans hx₀'γc), hc₁ 1 le_rfl, hγ₀ 0 le_rfl]
-  have hz'c : proj G P' (horizontalLift A' γc 0 x₀' 1) = γ 0 := by
-    rw [hA'.proj_horizontalLift hγc hx₀'γc, hc₁ 1 le_rfl, hγ₀ 0 le_rfl]
   -- The `A'`-transport of `y` along `γ` is the `A'`-transport of `x₀'` along the chosen path
   -- followed by `γ`, translated by `kc`.
   have hlift : op kc • horizontalLift A' (curveConcat γc γ) 0 x₀' 1 =
       horizontalLift A' γ 0 y 1 := by
     rw [hA'.horizontalLift_curveConcat hγc hγ hc₁ hγ₀ hx₀'γc, ← hkc,
-      hA'.horizontalLift_op_smul hγ hz'c]
+      hA'.horizontalLift_op_smul]
   rw [holonomyComparison_eq hA hA' hx hhol (hγc.curveConcat hγ hc₁ hγ₀) (fun t ht ↦ ?_)
       (fun t ht ↦ ?_) hlift, hA.horizontalLift_curveConcat hγc hγ hc₁ hγ₀ (hx.trans hx₀'γc), hdef,
-    hA.horizontalLift_op_smul hγ hzc]
+    hA.horizontalLift_op_smul]
   · rw [curveConcat_of_le (by linarith : t ≤ 2⁻¹)]
     exact hc₀ _ (by linarith)
   · rw [curveConcat_of_lt (by linarith : 2⁻¹ < t),
@@ -383,7 +379,7 @@ theorem IsConnectionForm.exists_diffeomorph_mpullback_eq_iff :
     fun γ s t hγ hs hts ↦ ?_⟩, fun ⟨hA', hhol⟩ ↦
       hA.exists_diffeomorph_mpullback_eq_of_holonomy_eq hA' hx hhol⟩
   rw [← hpull, hA.holonomy_mpullback Φ.contMDiff hΦg (h := id) hproj hγ hs.symm hts, id_comp, hΦx,
-    hA.holonomy_op_smul hγ (hx.trans hs.symm) hts]
+    hA.holonomy_op_smul]
 
 end PrincipalBundle
 

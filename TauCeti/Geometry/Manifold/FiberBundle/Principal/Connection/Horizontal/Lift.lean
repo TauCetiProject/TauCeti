@@ -443,16 +443,21 @@ private theorem horizontalLift_spec :
 theorem horizontalLift_self : horizontalLift A γ s p₀ s = p₀ :=
   (horizontalLift_spec A γ s p₀).1
 
+private theorem proj_horizontalLift_or_eq_const :
+    (∀ t, proj G P (horizontalLift A γ s p₀ t) = γ t) ∨ horizontalLift A γ s p₀ = fun _ ↦ p₀ := by
+  unfold horizontalLift
+  split
+  · rename_i h
+    exact Or.inl h.choose_spec.2.2.1
+  · exact Or.inr rfl
+
 /-- The endpoint of a lift around a loop is in the initial fibre. This also holds for
 the constant fallback, even if the initial point is outside the fibre of the loop. -/
 theorem proj_horizontalLift_eq_of_eq {t : ℝ} (hts : γ t = γ s) :
     proj G P (horizontalLift A γ s p₀ t) = proj G P p₀ := by
-  unfold horizontalLift
-  split
-  · rename_i h
-    exact (h.choose_spec.2.2.1 t).trans (hts.trans
-      ((h.choose_spec.2.2.1 s).symm.trans (congrArg (proj G P) h.choose_spec.2.2.2)))
-  · rfl
+  rcases proj_horizontalLift_or_eq_const A γ s p₀ with h | h
+  · rw [h, hts, ← h s, horizontalLift_self]
+  · rw [h]
 
 /-- A horizontal lift is differentiable, including when it defaults to a constant curve. -/
 theorem mdifferentiable_horizontalLift :
@@ -568,20 +573,32 @@ theorem horizontalLift_horizontalLift (hA : IsConnectionForm A)
   (hA.eq_horizontalLift (mdifferentiable_horizontalLift A γ s p₀)
     (isHorizontalMap_horizontalLift A γ s p₀) (hA.proj_horizontalLift hγ hp₀) t).symm
 
+omit [CompleteSpace EG] in
 /-- **Equivariance of parallel transport.** The horizontal lift through `p₀ · g` is the right
-translate by `g` of the horizontal lift through `p₀`. -/
-theorem horizontalLift_op_smul (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
-    (hp₀ : proj G P p₀ = γ s) (g : G) :
+translate by `g` of the horizontal lift through `p₀`. If either lift exists, so does the other.
+Otherwise both default to the constant curve. -/
+theorem horizontalLift_op_smul (hA : IsConnectionForm A) (g : G) :
     horizontalLift A γ s (op g • p₀) = fun t ↦ op g • horizontalLift A γ s p₀ t := by
-  have hd := mdifferentiable_horizontalLift A γ s p₀
-  have hgd : MDifferentiable 𝓘(ℝ, ℝ) (IB.prod IG) fun t ↦ op g • horizontalLift A γ s p₀ t :=
-    fun t ↦ ((contMDiff_const_smul (I := IB.prod IG) (n := 1) (op g)).mdifferentiableAt
-      one_ne_zero).comp t (hd t)
-  have h := hA.eq_horizontalLift hgd
-    ((hA.isHorizontalMap_op_smul_iff hd g).2 (isHorizontalMap_horizontalLift A γ s p₀))
-    (fun t ↦ by rw [ManifoldTotalSpace.proj_smul, hA.proj_horizontalLift hγ hp₀]) s
-  rw [horizontalLift_self] at h
-  exact h.symm
+  have translate (p : ManifoldTotalSpace G P) (k : G)
+      (hproj : ∀ t, proj G P (horizontalLift A γ s p t) = γ t) :
+      horizontalLift A γ s (op k • p) = fun t ↦ op k • horizontalLift A γ s p t := by
+    have hd := mdifferentiable_horizontalLift A γ s p
+    have hkd : MDifferentiable 𝓘(ℝ, ℝ) (IB.prod IG) fun t ↦ op k • horizontalLift A γ s p t :=
+      fun t ↦ ((contMDiff_const_smul (I := IB.prod IG) (n := 1) (op k)).mdifferentiableAt
+        one_ne_zero).comp t (hd t)
+    have h := hA.eq_horizontalLift (γ := γ) hkd
+      ((hA.isHorizontalMap_op_smul_iff hd k).2 (isHorizontalMap_horizontalLift A γ s p))
+      (fun t ↦ by rw [ManifoldTotalSpace.proj_smul, hproj]) s
+    rw [horizontalLift_self] at h
+    exact h.symm
+  rcases proj_horizontalLift_or_eq_const A γ s p₀ with h | h
+  · exact translate p₀ g h
+  rcases proj_horizontalLift_or_eq_const A γ s (op g • p₀) with h' | h'
+  · have hinv := translate (op g • p₀) g⁻¹ h'
+    rw [op_inv, inv_smul_smul] at hinv
+    funext t
+    rw [hinv, smul_inv_smul]
+  · rw [h, h']
 
 /-- **Horizontal lifts through a lift of the path.** If `σ` lies over `γ` and the
 coefficient `a` is `-A (σ')` at all times, then the horizontal lift of `γ` through `σ s · k` is

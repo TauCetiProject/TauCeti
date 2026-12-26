@@ -229,12 +229,10 @@ private theorem horizontalExtension_horizontalLift_of_rest {y : ManifoldTotalSpa
     horizontalExtension A x₀ c (horizontalLift A γ 0 y 1) = horizontalExtension A x₀ c y := by
   obtain ⟨γ', hγ', h₀, h₁, k, hk, hy⟩ := exists_horizontalExtension_eq hA (c := c) y
   have hx₀γ' : proj G P x₀ = γ' 0 := (h₀ 0 le_rfl).symm
-  have hz : proj G P (horizontalLift A γ' 0 x₀ 1) = γ 0 := by
-    rw [hA.proj_horizontalLift hγ' hx₀γ', h₁ 1 le_rfl, hγ₀ 0 le_rfl]
   -- Concatenate the chosen path of `y` with `γ`.
   have hlift : op k • horizontalLift A (curveConcat γ' γ) 0 x₀ 1 = horizontalLift A γ 0 y 1 := by
     rw [hA.horizontalLift_curveConcat hγ' hγ h₁ hγ₀ hx₀γ', ← hk,
-      hA.horizontalLift_op_smul hγ hz]
+      hA.horizontalLift_op_smul]
   rw [horizontalExtension_eq_of_rest hA hc (hγ'.curveConcat hγ h₁ hγ₀) (fun t ht ↦ ?_)
     (fun t ht ↦ ?_) hlift, hy]
   · rw [curveConcat_of_le (by linarith : t ≤ 2⁻¹)]
@@ -280,7 +278,7 @@ theorem contMDiff_horizontalExtension {n : ℕ∞ω} (hn : n ≤ ∞) (hcn : Con
     have hy₀ : proj G P y₀ = γ 0 := (h₀ 0 le_rfl).symm
     refine ⟨by rw [hσb, hA.proj_horizontalLift hγ2 hy₀, h₁ 1 le_rfl], fun h ↦ ?_⟩
     have hlift : horizontalLift A γ 0 (op h • y₀) 1 = op h • horizontalLift A γ 0 y₀ 1 :=
-      congrFun (hA.horizontalLift_op_smul hγ2 hy₀ h) 1
+      congrFun (hA.horizontalLift_op_smul h) 1
     have hy₀h : proj G P (op h • y₀) = γ 0 := by rw [ManifoldTotalSpace.proj_smul, hy₀]
     rw [hσb, ← hlift, horizontalExtension_horizontalLift hA hc hγ2 hy₀h, hk₀]
   have hb₁ : b₁ ∈ (trivializationAt G P b₁).baseSet := mem_baseSet_trivializationAt G P b₁

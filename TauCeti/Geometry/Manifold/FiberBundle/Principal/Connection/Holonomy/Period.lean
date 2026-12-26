@@ -158,7 +158,7 @@ theorem horizontalPeriod_op_smul (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘
       (hA.intervalIntegrable_apply_curveVelocity_horizontalLift hγ hp b s t))
   -- The two lifts differ by right translation by `g`, and their velocities lie over `γ' τ`.
   refine hb.apply_eq_adjointContinuousLinearMap_apply g
-    (congrFun (hA.horizontalLift_op_smul hγ hp g) τ).symm _ _ fun _ ↦ ?_
+    (congrFun (hA.horizontalLift_op_smul g) τ).symm _ _ fun _ ↦ ?_
   rw [hA.mfderiv_proj_curveVelocity_horizontalLift hγ hpg,
     hA.mfderiv_proj_curveVelocity_horizontalLift hγ hp]
 

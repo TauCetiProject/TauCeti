@@ -323,12 +323,12 @@ theorem holonomyGroup_op_smul (hA : IsConnectionForm A) (x₀ : ManifoldTotalSpa
   · intro hh
     obtain ⟨γ, s, t, hγ, hs, hts, rfl⟩ := mem_holonomySet.1 hh
     refine mem_holonomySet.2 ⟨γ, s, t, hγ, hs.trans hproj, hts, ?_⟩
-    rw [hA.holonomy_op_smul hγ (hs.trans hproj).symm hts]
+    rw [hA.holonomy_op_smul]
     group
   · intro hh
     obtain ⟨γ, s, t, hγ, hs, hts, hk⟩ := mem_holonomySet.1 hh
     refine mem_holonomySet.2 ⟨γ, s, t, hγ, hs.trans hproj.symm, hts, ?_⟩
-    rw [hA.holonomy_op_smul hγ hs.symm hts, hk]
+    rw [hA.holonomy_op_smul, hk]
     group
 
 /-- **Change of the point of the fibre**: the restricted holonomy group at `x₀ · g` is the
@@ -351,12 +351,12 @@ theorem restrictedHolonomyGroup_op_smul (hA : IsConnectionForm A) (x₀ : Manifo
   · rintro ⟨γ, s, t, hγ, hs, ht, hγcl, rfl⟩
     refine ⟨γ, s, t, hγ, hs.trans hproj, ht.trans hproj,
       (hcl hγ.continuous hproj hs ht).1 hγcl, ?_⟩
-    rw [hA.holonomy_op_smul hγ (hs.trans hproj).symm (ht.trans hs.symm)]
+    rw [hA.holonomy_op_smul]
     group
   · rintro ⟨γ, s, t, hγ, hs, ht, hγcl, hk⟩
     refine ⟨γ, s, t, hγ, hs.trans hproj.symm, ht.trans hproj.symm,
       (hcl hγ.continuous hproj.symm hs ht).1 hγcl, ?_⟩
-    rw [hA.holonomy_op_smul hγ hs.symm (ht.trans hs.symm), hk]
+    rw [hA.holonomy_op_smul, hk]
     group
 
 /-! ### Invariance along horizontal lifts -/
