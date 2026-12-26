@@ -142,21 +142,12 @@ composition. -/
 instance LocallyQuasiFinite.isMultiplicative : LocallyQuasiFinite.{u}.IsMultiplicative where
 
 /-- **Being locally quasi-finite is invariant under isomorphisms** of the source and of the
-target: an isomorphism carries fibres homeomorphically onto fibres. -/
-instance LocallyQuasiFinite.respectsIso : LocallyQuasiFinite.{u}.RespectsIso := by
-  refine .mk _ (fun e f hf ↦ ⟨?_, fun y ↦ ?_⟩) fun e f hf ↦ ⟨?_, fun z ↦ ?_⟩
-  · exact MorphismProperty.RespectsIso.precomp _ e.hom f hf.locallyOfWeaklyFiniteType
-  · -- the fibre of `e ≫ f` over `y` is the preimage under `e` of the fibre of `f`
-    have h := (hf.isDiscrete_preimage_singleton y).preimage
-      e.hom.hom.base.hom.continuous.continuousOn
-      (isHomeomorph_hom_base_of_isIso e.hom).injective
-    rwa [← Set.preimage_comp, ← comp_hom_base] at h
-  · exact MorphismProperty.RespectsIso.postcomp _ e.hom f hf.locallyOfWeaklyFiniteType
-  · -- the fibre of `f ≫ e` over `z` is the preimage under `f` of a subsingleton
-    have h := hf.isDiscrete_preimage
-      ((Set.subsingleton_singleton (a := z)).preimage
-        (isHomeomorph_hom_base_of_isIso e.hom).injective).isDiscrete
-    rwa [← Set.preimage_comp, ← comp_hom_base] at h
+target: isomorphisms are open immersions, hence locally quasi-finite, and the property is stable
+under composition. -/
+instance LocallyQuasiFinite.respectsIso : LocallyQuasiFinite.{u}.RespectsIso :=
+  MorphismProperty.respectsIso_of_isStableUnderComposition fun _ _ f (_ : IsIso f) ↦
+    have : IsIso f.hom := (ObjectProperty.ι _).map_isIso f
+    of_isOpenImmersion f
 
 /-! ### Quasi-finite morphisms -/
 
