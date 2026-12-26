@@ -68,9 +68,8 @@ theorem map_tangentExp (v : linearTangent ρ H) :
 @[simp] theorem tangentExp_neg (v : linearTangent ρ H) :
     H.tangentExp hρ (-v) = (H.tangentExp hρ v)⁻¹ := by
   apply Subtype.ext
-  apply hρ
-  rw [map_tangentExp, Submodule.coe_neg, Subgroup.coe_inv, map_inv, map_tangentExp,
-    TauCeti.expUnit_neg]
+  rw [coe_tangentExp, Submodule.coe_neg, Subgroup.coe_inv, coe_tangentExp,
+    TauCeti.linearExp_neg hρ v.property]
 
 /-- The subgroup exponential takes sums of commuting vectors to products. -/
 theorem tangentExp_add_of_commute {v w : linearTangent ρ H} (h : Commute (v : E) w) :
@@ -131,18 +130,16 @@ variable [TopologicalSpace G]
 
 /-- For a topological embedding `ρ`, the subgroup exponential is continuous. -/
 theorem continuous_tangentExp (H : Subgroup G) (hρ : Topology.IsEmbedding ρ) :
-    Continuous (H.tangentExp hρ.injective) := by
-  rw [Topology.IsEmbedding.subtypeVal.continuous_iff, hρ.continuous_iff]
-  simp only [Function.comp_def, map_tangentExp]
-  exact TauCeti.continuous_expUnit.comp continuous_subtypeVal
+    Continuous (H.tangentExp hρ.injective) :=
+  (TauCeti.continuous_linearExp hρ continuous_subtypeVal
+    (fun v : linearTangent ρ H ↦ v.property)).subtype_mk _
 
 /-- For a closed embedding and a closed subgroup, the subgroup exponential maps
 the neighborhood filter at zero to the neighborhood filter at the identity. -/
 theorem map_tangentExp_nhds_zero (hρ : Topology.IsClosedEmbedding ρ)
     (hc : IsClosed (H : Set G)) : Filter.map (H.tangentExp hρ.injective) (𝓝 0) = 𝓝 1 := by
   apply le_antisymm
-  · change Tendsto (H.tangentExp hρ.injective) (𝓝 0) (𝓝 1)
-    simpa only [tangentExp_zero] using (H.continuous_tangentExp hρ.isEmbedding).tendsto 0
+  · exact (H.continuous_tangentExp hρ.isEmbedding).tendsto' 0 1 (tangentExp_zero hρ.injective)
   intro U hU
   obtain ⟨B, P, hB⟩ := TauCeti.exists_isTangentFrame (ρ := ρ) hc rfl
   let F := B.codRestrict (linearTangent ρ H) hB.mem
@@ -153,7 +150,7 @@ theorem map_tangentExp_nhds_zero (hρ : Topology.IsClosedEmbedding ρ)
   rintro _ ⟨z, hz, rfl⟩
   have he : H.tangentExp hρ.injective (F z) =
       ⟨linearExp ρ (B z), hB.linearExp_mem hρ.injective z⟩ :=
-    Subtype.ext (H.coe_tangentExp hρ.injective (F z))
+    Subtype.ext (by simp only [F, coe_tangentExp, ContinuousLinearMap.coe_codRestrict_apply])
   exact (congrArg (· ∈ U) he).mp (hsub hz)
 
 /-- For a closed embedding `ρ` and a closed subgroup `H`, the image of the

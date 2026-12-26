@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Determinant
 public import TauCeti.Algebra.CentralSimple.Subfield
 public import TauCeti.Algebra.QuadraticAlgebra.Hilbert90
 public import TauCeti.Algebra.Quaternion.QuadraticSubalgebra
+public import TauCeti.LinearAlgebra.ExteriorPower.PlaneStar
 public import TauCeti.LinearAlgebra.SesquilinearForm.IsometryGroup
 
 /-!
@@ -37,6 +38,10 @@ group of the plane is `(Bˣ × Eˣ) / Kˣ` on rational points. These are the qua
 planes whose orthogonal sum `B₁ ⊥ B₂` is the four-dimensional Hermitian space of the exceptional
 isomorphism `PGU_E(B₁ ⊥ B₂) ≃ PGU_B(⋀²(B₁ ⊥ B₂))°`.
 
+Relative to the trivialisation of `⋀²` sending `1 ∧ j` to `1`, the form `H` has volume `-c`, and
+its plane operator `L` (`LinearMap.planeStar`), characterised by `vol (L x ∧ y) = H(x, y)`, is
+right multiplication by `-j`; so `L ∘ L = c`.
+
 ## Main definitions
 
 * `TauCeti.QuaternionAlgebra.planeBasis`: the basis `1, j` of `B` as a right `E`-module.
@@ -58,6 +63,9 @@ isomorphism `PGU_E(B₁ ⊥ B₂) ≃ PGU_B(⋀²(B₁ ⊥ B₂))°`.
   `R`, the kernel consists of the pairs `(t, t)` with `t ∈ Rˣ`.
 * `TauCeti.QuaternionAlgebra.planeSimilitude_surjective`: over a field, with `E` a field and
   `c ≠ 0`, every similitude of `H` is `x ↦ β x α⁻¹`.
+* `TauCeti.QuaternionAlgebra.sesqVolume_hermitianForm`: the volume of `H` is `-c`.
+* `TauCeti.QuaternionAlgebra.planeStar_hermitianForm_of`: the plane operator of `H` is
+  `x ↦ -x j`; `TauCeti.QuaternionAlgebra.planeStar_planeStar_hermitianForm`: its square is `c`.
 
 ## References
 
@@ -400,6 +408,51 @@ theorem ker_planeSimilitude (h2 : IsRegular (2 : R)) :
   · rintro ⟨t, rfl⟩
     refine ⟨?_, by ext <;> simp⟩
     simp
+
+/-! ### The plane operator -/
+
+section PlaneStar
+
+/-- **The volume of the plane**: relative to the trivialisation sending `1 ∧ j` to `1`, the
+Hermitian form `diag(1, -c)` has volume `-c`. -/
+theorem sesqVolume_hermitianForm :
+    (hermitianForm a b c).sesqVolume (planeBasis a b c).exteriorPowerTopEquiv =
+      -algebraMap R E c := by
+  rw [LinearMap.sesqVolume_exteriorPowerTopEquiv, Matrix.det_fin_two]
+  simp [LinearMap.toMatrix₂_apply]
+
+variable [Nontrivial R]
+
+variable (a b) in
+/-- The plane `ℍ[R,a,b,c]` has rank two over `R[ω]`. -/
+theorem finrank_plane : Module.finrank E U = 2 := by
+  rw [Module.finrank_eq_card_basis (planeBasis a b c), Fintype.card_fin]
+
+/-- **The plane operator is right multiplication by `-j`**: relative to the trivialisation sending
+`1 ∧ j` to `1`, the plane operator `L` of the Hermitian form, characterised by
+`vol (L x ∧ y) = H(x, y)`, sends `x` to `-x j`. In particular `L 1 = -j` and `L j = -c`. -/
+@[simp]
+theorem planeStar_hermitianForm_of (x : ℍ[R,a,b,c]) :
+    (hermitianForm a b c).planeStar (planeBasis a b c).exteriorPowerTopEquiv (finrank_plane a b c)
+      (ofU x) = ofU (-(x * ⟨0, 0, 1, 0⟩)) := by
+  have h := (hermitianForm a b c).smul_planeStar (planeBasis a b c).exteriorPowerTopEquiv
+    (finrank_plane a b c) (planeBasis a b c) (ofU x)
+  rw [Module.Basis.exteriorPowerTopEquiv_apply_ιMulti, Module.Basis.det_self, one_smul] at h
+  rw [h, planeBasis_zero, planeBasis_one, hermitianForm_of_of, hermitianForm_of_of,
+    BaseChangeModule.lsmul_of, BaseChangeModule.lsmul_of, ← map_sub]
+  congr 1
+  ext <;> simp
+
+/-- **The square of the plane operator** is `c`: relative to the trivialisation sending `1 ∧ j` to
+`1`, the plane operator `L` of the Hermitian form `diag(1, -c)` satisfies `L (L x) = c x`, minus
+the volume `-c` of the form. -/
+theorem planeStar_planeStar_hermitianForm (x : U) :
+    (hermitianForm a b c).planeStar (planeBasis a b c).exteriorPowerTopEquiv (finrank_plane a b c)
+      ((hermitianForm a b c).planeStar (planeBasis a b c).exteriorPowerTopEquiv
+        (finrank_plane a b c) x) = algebraMap R E c • x := by
+  rw [(isSymm_hermitianForm c).planeStar_planeStar, sesqVolume_hermitianForm, neg_neg]
+
+end PlaneStar
 
 /-! ### Surjectivity over a field -/
 

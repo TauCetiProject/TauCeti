@@ -74,8 +74,7 @@ theorem map_linearExp (hρ : Function.Injective ρ) (z : Fin k → ℝ) :
 
 theorem linearExp_neg (hρ : Function.Injective ρ) (z : Fin k → ℝ) :
     linearExp ρ (B (-z)) = (linearExp ρ (B z))⁻¹ := by
-  apply hρ
-  rw [map_inv, h.map_linearExp hρ, h.map_linearExp hρ, map_neg, TauCeti.expUnit_neg]
+  rw [map_neg, TauCeti.linearExp_neg hρ (h.mem z)]
 
 include hρ
 

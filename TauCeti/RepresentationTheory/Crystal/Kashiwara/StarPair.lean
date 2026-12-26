@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Crystal.Kashiwara.Hom
+public import TauCeti.RepresentationTheory.Crystal.Kashiwara.UpperSeminormal
 
 import TauCeti.Data.Int.WithBot
 import TauCeti.RepresentationTheory.Crystal.Kashiwara.Word
@@ -51,6 +52,8 @@ For a star pair, `b ↦ (eᵢ')^(εᵢ'(b)) b ⊗ bᵢ(-εᵢ'(b))` is a strict 
 
 ## Main results
 
+* `TauCeti.KashiwaraCrystal.IsStarPair.isUpperSeminormal`: the crystals of a star pair are upper
+  seminormal.
 * `TauCeti.KashiwaraCrystal.IsStarPair.embedding_apply`: the formula for `Ψᵢ`.
 * `TauCeti.KashiwaraCrystal.IsStarPair.embedding_apply_of_iterate_f_eq_some`: the element which `Ψᵢ`
   sends to `b₀ ⊗ bᵢ(-n)` is `(fᵢ')ⁿ b₀`, if `εᵢ'(b₀) = 0`.
@@ -148,6 +151,16 @@ theorem symm (h : IsStarPair c c') : IsStarPair c' c where
   ε_of_one_le' hx := h.ε_of_one_le (hx.trans_eq (h.add_comm_aux _ _))
   f_comm hx := (h.f_comm (hx.trans_eq (h.add_comm_aux _ _))).symm
 
+/-- **The first crystal of a star pair is upper seminormal.** So is the second, by
+`TauCeti.KashiwaraCrystal.IsStarPair.symm`. -/
+theorem isUpperSeminormal (h : IsStarPair c c') : c.IsUpperSeminormal := by
+  refine isUpperSeminormal_iff.2 fun i x => ⟨h.zero_le_ε i x, h.ε_eq_zero, fun hx => ?_⟩
+  refine Option.eq_none_iff_forall_ne_some.2 fun y hy => ?_
+  have h0 := h.zero_le_ε i y
+  have h1 := c.ε_of_e_eq_some hy
+  rw [hx, ← WithBot.coe_toNat_unbotD h0] at h1
+  norm_cast at h1
+
 /-! ### The strings of the second crystal -/
 
 /-- `εᵢ'(x₀) = 0` and `x = (fᵢ')ⁿ x₀`. -/
@@ -202,33 +215,17 @@ variable (h : IsStarPair c c') {i j : ι} {n : ℕ} {x₀ x y : B}
 
 include h
 
-private theorem exists_ε_eq (i : ι) (x : B) : ∃ n : ℕ, c.ε i x = ((n : ℤ) : WithBot ℤ) :=
-  ⟨_, (WithBot.coe_toNat_unbotD (h.zero_le_ε i x)).symm⟩
-
-/-- `eⱼ` vanishes where `εⱼ` does. -/
-private theorem e_eq_none (hx : c.ε j x = 0) : c.e j x = none := by
-  refine Option.eq_none_iff_forall_ne_some.2 fun y hy => ?_
-  have h1 := c.ε_of_e_eq_some hy
-  obtain ⟨n, hn⟩ := h.exists_ε_eq j y
-  rw [hn, hx] at h1
-  norm_cast at h1
-
-/-- `εⱼ` measures the length of the `eⱼ`-strings. -/
-private theorem isSome_iterate_e_iff (j : ι) (n : ℕ) (x : B) :
-    (Option.iterate (c.e j) n x).isSome ↔ (n : WithBot ℤ) ≤ c.ε j x :=
-  (Option.isSome_iterate_iff_forall c.ε_of_e_eq_some).2
-    (fun x => ⟨h.zero_le_ε j x, h.ε_eq_zero, h.e_eq_none⟩) n x
-
 /-- Every element lies on a string. -/
 private theorem exists_isString (i : ι) (x : B) : ∃ n x₀, IsString c' i n x₀ x := by
-  obtain ⟨n, hn⟩ := h.symm.exists_ε_eq i x
-  obtain ⟨x₀, hx₀⟩ := Option.isSome_iff_exists.1 ((h.symm.isSome_iterate_e_iff i n x).2 hn.ge)
+  have hc := h.symm.isUpperSeminormal
+  obtain ⟨n, hn⟩ := hc.exists_natCast_eq_ε i x
+  obtain ⟨x₀, hx₀⟩ := Option.isSome_iff_exists.1 ((hc.isSome_iterate_e_iff i n x).2 hn.le)
   have hx := (Option.iterate_eq_some_iff_iterate_eq_some fun _ _ => c'.e_eq_some_iff).1 hx₀
   refine ⟨n, x₀, ?_, hx⟩
-  obtain ⟨m, hm⟩ := h.symm.exists_ε_eq i x₀
+  obtain ⟨m, hm⟩ := hc.exists_natCast_eq_ε i x₀
   have h1 := c'.ε_of_iterate_f_eq_some hx
-  rw [hn, hm] at h1
-  rw [hm]
+  rw [← hn, ← hm] at h1
+  rw [← hm]
   norm_cast at h1 ⊢
   omega
 
@@ -240,14 +237,14 @@ private theorem exists_isString_of_ε_eq_zero (hx : c'.ε i x₀ = 0) (n : ℕ) 
 
 /-- `εᵢ((fᵢ')ⁿ x₀) = max(εᵢ(x₀), n - ⟨wt x₀, hᵢ⟩)`. -/
 private theorem ε_eq_max (hs : IsString c' i n x₀ x) {a : ℕ}
-    (ha : c.ε i x₀ = ((a : ℤ) : WithBot ℤ)) :
+    (ha : (a : WithBot ℤ) = c.ε i x₀) :
     c.ε i x = ((max (a : ℤ) (n - D.pairing (c'.wt x₀) (D.coroot i)) : ℤ) : WithBot ℤ) := by
   induction n generalizing x with
   | zero =>
     obtain ⟨hx, rfl⟩ := IsString.zero_iff.1 hs
     have h0 := h.zero_le_add i x₀
-    rw [ha, (IsString.zero hx).φ_eq] at h0
-    rw [ha]
+    rw [← ha, (IsString.zero hx).φ_eq] at h0
+    rw [← ha]
     norm_cast at h0 ⊢
     omega
   | succ n ih =>
@@ -265,7 +262,7 @@ private theorem ε_eq_max (hs : IsString c' i n x₀ x) {a : ℕ}
 
 /-- `κᵢ((fᵢ')ⁿ x₀) = max(φᵢ(x₀) - n, 0)`. -/
 private theorem add_eq_max (hs : IsString c' i n x₀ x) {a : ℕ}
-    (ha : c.ε i x₀ = ((a : ℤ) : WithBot ℤ)) :
+    (ha : (a : WithBot ℤ) = c.ε i x₀) :
     c.ε i x + c'.φ i x =
       ((max (a + D.pairing (c'.wt x₀) (D.coroot i) - n) 0 : ℤ) : WithBot ℤ) := by
   rw [h.ε_eq_max hs ha, hs.φ_eq]
@@ -274,7 +271,7 @@ private theorem add_eq_max (hs : IsString c' i n x₀ x) {a : ℕ}
 
 /-- `fᵢ` acts on the start of the string if `n < φᵢ(x₀)`. -/
 private theorem isString_f_of_lt (hs : IsString c' i n x₀ x) {a : ℕ}
-    (ha : c.ε i x₀ = ((a : ℤ) : WithBot ℤ)) (hn : (n : ℤ) < a + D.pairing (c'.wt x₀) (D.coroot i))
+    (ha : (a : WithBot ℤ) = c.ε i x₀) (hn : (n : ℤ) < a + D.pairing (c'.wt x₀) (D.coroot i))
     (hy : c.f i x = some y) : ∃ y₀, c.f i x₀ = some y₀ ∧ IsString c' i n y₀ y := by
   induction n generalizing x y with
   | zero =>
@@ -297,7 +294,7 @@ private theorem isString_f_of_lt (hs : IsString c' i n x₀ x) {a : ℕ}
 
 /-- `fᵢ` extends the string if `φᵢ(x₀) ≤ n`. -/
 private theorem isString_f_of_le (hs : IsString c' i n x₀ x) {a : ℕ}
-    (ha : c.ε i x₀ = ((a : ℤ) : WithBot ℤ)) (hn : a + D.pairing (c'.wt x₀) (D.coroot i) ≤ (n : ℤ))
+    (ha : (a : WithBot ℤ) = c.ε i x₀) (hn : a + D.pairing (c'.wt x₀) (D.coroot i) ≤ (n : ℤ))
     (hy : c.f i x = some y) : IsString c' i (n + 1) x₀ y := by
   refine hs.succ ((h.f_eq ?_).symm.trans hy)
   rw [h.add_eq_max hs ha]
@@ -331,8 +328,8 @@ private theorem tensor_ε_eq (hs : IsString c' i n x₀ x) (j : ι) :
     (c.tensor (elementary D i)).ε j (x₀, -(n : ℤ)) = c.ε j x := by
   rw [tensor_ε]
   rcases eq_or_ne j i with rfl | hij
-  · obtain ⟨a, ha⟩ := h.exists_ε_eq j x₀
-    rw [h.ε_eq_max hs ha, ha, elementary_ε_self, ← h.wt_eq]
+  · obtain ⟨a, ha⟩ := h.isUpperSeminormal.exists_natCast_eq_ε j x₀
+    rw [h.ε_eq_max hs ha, ← ha, elementary_ε_self, ← h.wt_eq]
     norm_cast
     rw [neg_neg, ← sub_eq_add_neg]
   · rw [elementary_ε_of_ne D hij, WithBot.bot_add, max_bot_right, h.ε_eq_of_ne hij hs]
@@ -341,9 +338,9 @@ private theorem tensor_ε_eq (hs : IsString c' i n x₀ x) (j : ι) :
 private theorem tensor_f_eq (hs : IsString c' i n x₀ x) (hy : c.f j x = some y) :
     ∃ m y₀, IsString c' i m y₀ y ∧
       (c.tensor (elementary D i)).f j (x₀, -(n : ℤ)) = some (y₀, -(m : ℤ)) := by
-  obtain ⟨a, ha⟩ := h.exists_ε_eq j x₀
+  obtain ⟨a, ha⟩ := h.isUpperSeminormal.exists_natCast_eq_ε j x₀
   have hφ : c.φ j x₀ = ((a + D.pairing (c'.wt x₀) (D.coroot j) : ℤ) : WithBot ℤ) := by
-    rw [c.φ_eq_ε_add, ha, h.wt_eq, ← WithBot.coe_add]
+    rw [c.φ_eq_ε_add, ← ha, h.wt_eq, ← WithBot.coe_natCast, ← WithBot.coe_add]
   rcases eq_or_ne j i with rfl | hij
   · rcases lt_or_ge (n : ℤ) (a + D.pairing (c'.wt x₀) (D.coroot j)) with hn | hn
     · obtain ⟨y₀, hy₀, hs'⟩ := h.isString_f_of_lt hs ha hn hy
@@ -365,17 +362,19 @@ private theorem tensor_e_eq_none (hs : IsString c' i n x₀ x) (hx : c.e j x = n
     (c.tensor (elementary D i)).e j (x₀, -(n : ℤ)) = none := by
   have hε := h.ε_eq_zero hx
   rcases eq_or_ne j i with rfl | hij
-  · obtain ⟨a, ha⟩ := h.exists_ε_eq j x₀
+  · obtain ⟨a, ha⟩ := h.isUpperSeminormal.exists_natCast_eq_ε j x₀
     rw [h.ε_eq_max hs ha] at hε
     norm_cast at hε
     have h0 : a = 0 := by omega
     subst h0
-    rw [tensor_e_of_le, h.e_eq_none (by simpa using ha), Option.map_none]
-    rw [c.φ_eq_ε_add, ha, elementary_ε_self, neg_neg, ← h.wt_eq]
+    rw [tensor_e_of_le, (h.isUpperSeminormal.e_eq_none_iff _ _).2 (by simpa using ha.symm),
+      Option.map_none]
+    rw [c.φ_eq_ε_add, ← ha, elementary_ε_self, neg_neg, ← h.wt_eq]
     norm_cast
     omega
   · rw [tensor_e_of_le (by rw [elementary_ε_of_ne D hij]; exact bot_le),
-      h.e_eq_none ((h.ε_eq_of_ne hij hs).symm.trans hε), Option.map_none]
+      (h.isUpperSeminormal.e_eq_none_iff _ _).2 ((h.ε_eq_of_ne hij hs).symm.trans hε),
+      Option.map_none]
 
 end String
 

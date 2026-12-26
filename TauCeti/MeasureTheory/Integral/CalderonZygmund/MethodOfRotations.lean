@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.RieszTransform.Kernel
+public import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.MeasureTheory.Integral.HaarToSphere.Line
 
 /-!
 # The Calderón–Zygmund method-of-rotations kernel
@@ -23,7 +25,8 @@ radial factor `r ^ (-n)` to `r⁻¹` and yielding the 1-dimensional directional 
 `Ω θ * F ((h x - h (x - r • θ)) / r) * r⁻¹` along each line through `x` in direction `θ`.
 Under opposite parity of `(Ω, F)`, the antipodal rays `±θ` combine into a single 1-dimensional
 principal-value operator over `r ∈ ℝ` (captured at the kernel level by
-`methodOfRotationsKernel_sub_smul_of_ne_zero`). Averaging the `L²` bounds of these 1-dimensional
+`methodOfRotationsKernel_sub_smul_of_ne_zero`, and for the truncated integrals by
+`setIntegral_methodOfRotationsKernel_smul`). Averaging the `L²` bounds of these 1-dimensional
 directional operators over the unit sphere bounds the `n`-dimensional singular integral operator on
 the graph of `h`; the graph Riesz kernels (`methodOfRotationsKernel_riesz`) and, for `h = 0`, the
 Riesz transform kernel `TauCeti.rieszKernel` (`methodOfRotationsKernel_zero_eq_inv_mul_rieszKernel`)
@@ -42,6 +45,9 @@ are the motivating examples.
   to a linear functional `ℓ : E →ₗ[ℝ] ℝ`.
 * `TauCeti.methodOfRotationsKernel_zero_eq_inv_mul_rieszKernel`: when `h = 0` on a real inner
   product space `E`, the Riesz specialization equals `(rieszConst E)⁻¹ * rieszKernel v (x - y)`.
+* `TauCeti.setIntegral_methodOfRotationsKernel_smul`: for an additive Haar measure on a
+  finite-dimensional `E` and opposite parity of `(Ω, F)`, an absolutely convergent integral of the
+  kernel against `f` over `ε < ‖x - y‖` as half an integral over `θ` of directional integrals.
 
 ## References
 
@@ -190,5 +196,61 @@ theorem methodOfRotationsKernel_zero_eq_inv_mul_rieszKernel (v x y : E) :
   exact_mod_cast hreal
 
 end RieszKernel
+
+section Polar
+
+open MeasureTheory Metric Set
+
+variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
+  [NormedAddCommGroup G] [NormedSpace ℂ G]
+
+/-- **The method of rotations** for truncated integrals. On a finite-dimensional real normed
+space with an additive Haar measure `μ`, let `(Ω, F)` have opposite parity, let `K` be the
+method-of-rotations kernel of `h`, `Ω`, `F`, and let `f` have values in a complex normed space. If
+`y ↦ K x y • f y` is integrable over `ε < ‖x - y‖`, its integral there is half the integral over
+the directions `θ` of the unit sphere, with weight `Ω θ`, of the truncated line integrals
+`∫ F ((h x - h (x - s • θ)) / s) f (x - s • θ) ds / s` over `ε < |s|`. -/
+theorem setIntegral_methodOfRotationsKernel_smul {Ω : E → ℂ} {F : ℝ → ℂ}
+    (hpar : ∀ θ w, Ω (-θ) * F (-w) = -(Ω θ * F w)) (h : E → ℝ) (f : E → G) (x : E) (ε : ℝ)
+    (hint : IntegrableOn (fun y ↦ methodOfRotationsKernel h Ω F x y • f y)
+      {y | ε < ‖x - y‖} μ) :
+    ∫ y in {y | ε < ‖x - y‖}, methodOfRotationsKernel h Ω F x y • f y ∂μ =
+      (2 : ℝ)⁻¹ • ∫ θ : sphere (0 : E) 1, Ω θ • (∫ s in {s : ℝ | ε < |s|},
+        (F ((h x - h (x - s • (θ : E))) / s) * (s : ℂ)⁻¹) • f (x - s • (θ : E))) ∂μ.toSphere := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · -- On the zero space both sides vanish: opposite parity makes the kernel zero.
+    have hK : ∀ y, methodOfRotationsKernel h Ω F x y = 0 := fun y ↦ by
+      simpa [Subsingleton.elim y x, self_eq_neg] using methodOfRotationsKernel_swap hpar h x x
+    simp [hK, integral_of_isEmpty]
+  have hS : MeasurableSet {y : E | ε < ‖x - y‖} := measurableSet_lt (by fun_prop) (by fun_prop)
+  rw [← integral_indicator hS, ← integral_sub_left_eq_self _ μ x,
+    integral_eq_inv_two_smul_integral_toSphere_integral _
+      ((hint.integrable_indicator hS).comp_sub_left x)]
+  refine congrArg _ (integral_congr_ae (ae_of_all _ fun θ ↦ ?_))
+  dsimp only
+  rw [← integral_smul, ← integral_indicator (measurableSet_lt (by fun_prop) (by fun_prop))]
+  refine integral_congr_ae ?_
+  filter_upwards [Measure.ae_ne volume (0 : ℝ)] with s hs
+  by_cases hεs : ε < |s|
+  · -- The Jacobian `|s| ^ (n - 1)` turns the factor `sgn s * |s| ^ (-n)` of the kernel into `s⁻¹`.
+    have hsgn : (SignType.sign s : ℂ) * s = (|s| : ℝ) := by
+      rw [← sign_mul_self s, Complex.ofReal_mul, ← Complex.ofRealHom_eq_coe (SignType.sign s : ℝ),
+        SignType.map_cast]
+    have hrad : ((|s| ^ (Module.finrank ℝ E - 1) : ℝ) : ℂ) *
+        ((SignType.sign s : ℂ) * ((|s| ^ Module.finrank ℝ E : ℝ) : ℂ)⁻¹) = (s : ℂ)⁻¹ := by
+      have hs0 : (s : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hs
+      have ha0 : ((|s| : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (abs_ne_zero.2 hs)
+      rw [← pow_sub_one_mul Module.finrank_pos.ne' |s|, Complex.ofReal_mul, Complex.ofReal_pow]
+      field_simp
+      linear_combination hsgn
+    rw [indicator_of_mem (by simpa [norm_smul] using hεs), indicator_of_mem (by simpa using hεs),
+      methodOfRotationsKernel_sub_smul_of_ne_zero hpar h x (norm_eq_of_mem_sphere θ) hs,
+      ← Complex.coe_smul, smul_smul, smul_smul, ← hrad]
+    congr 1
+    ring
+  · simp [indicator, norm_smul, hεs]
+
+end Polar
 
 end TauCeti

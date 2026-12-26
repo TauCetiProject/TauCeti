@@ -46,6 +46,7 @@ images are homogeneous (`LinearMap.IsHomogeneous.isHomogeneous_ker`,
 
 ## Main results
 
+* `SatisfiesWeightLaws.k_pow_smul_mem`: the powers of `K_y` preserve the weight spaces.
 * `SatisfiesWeightLaws.submodule`, `SatisfiesWeightLaws.quotient`, `SatisfiesWeightLaws.prod`:
   the weight laws pass to homogeneous `U_k`-submodules, to quotients by homogeneous
   `U_k`-submodules and to products of two modules, with the gradings `InternalGrading.submodule`,
@@ -95,6 +96,13 @@ variable [IsScalarTower k (IntegralFormBaseChange D k) M] {D M}
 
 variable {M' : Type*} [AddCommGroup M'] [Module k M'] [Module (IntegralFormBaseChange D k) M']
   [IsScalarTower k (IntegralFormBaseChange D k) M']
+
+/-- The powers of `K_y` preserve each `M_μ`. -/
+theorem SatisfiesWeightLaws.k_pow_smul_mem {w : X → Submodule k M} (h : SatisfiesWeightLaws D M w)
+    {μ : X} {m : M} (hm : m ∈ w μ) (y : Y) (n : ℕ) : specializedK D k y ^ n • m ∈ w μ := by
+  simpa [← map_pow] using (w μ).le_comap_pow_of_le_comap
+    (f := Algebra.lsmul k k M (specializedK D k y))
+    (fun m hm => by simpa [h.k_smul hm] using (w μ).smul_mem _ hm) n hm
 
 /-- The weight laws pass to the images under a `U_k`-linear map. -/
 theorem SatisfiesWeightLaws.map {w : X → Submodule k M} (h : SatisfiesWeightLaws D M w)

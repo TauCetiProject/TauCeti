@@ -159,9 +159,9 @@ private structure IsStripMap (f : ℝ × ℝ → ℝ × ℝ) : Prop extends IsSt
   mk_zero : ∀ x : ℝ, f (x, 0) = (x, 0)
   mk_one : ∀ x : ℝ, f (x, 1) = (x, 1)
 
-private theorem IsStripMap.comp {f g : ℝ × ℝ → ℝ × ℝ} (hf : IsStripMap f) (hg : IsStripMap g)
-    (hfd : Differentiable ℝ f) (hgd : Differentiable ℝ g) : IsStripMap (f ∘ g) where
-  toIsStripImmersion := hf.toIsStripImmersion.comp hg.toIsStripImmersion hfd hgd
+private theorem IsStripMap.comp {f g : ℝ × ℝ → ℝ × ℝ} (hf : IsStripMap f) (hg : IsStripMap g) :
+    IsStripMap (f ∘ g) where
+  toIsStripImmersion := hf.toIsStripImmersion.comp hg.toIsStripImmersion
   mk_zero x := by simp only [comp_apply, hg.mk_zero, hf.mk_zero]
   mk_one x := by simp only [comp_apply, hg.mk_one, hf.mk_one]
 
@@ -242,9 +242,7 @@ private theorem exists_isStripMap_jetCorrections {n : ℕ∞} (hn : 1 ≤ n) {h 
   · ext1 p
     simp [hK0, hK'0, stripFlip_stripFlip]
   · exact hhs.comp ((hK s hs).1.comp ((hK' s hs).1.stripFlip_comp_comp
-      ((hK'c.uncurry_left s).differentiable hn0)) ((hKc.uncurry_left s).differentiable hn0)
-      ((hφc.uncurry_left (f := fun s ↦ stripFlip ∘ K' s ∘ stripFlip) s).differentiable hn0)) hhd
-      ((hψc.uncurry_left (f := fun s ↦ K s ∘ stripFlip ∘ K' s ∘ stripFlip) s).differentiable hn0)
+      ((hK'c.uncurry_left s).differentiable hn0)))
   · -- On the band both corrections are the identity.
     simp only [comp_apply]
     rw [(hK' s hs).2 _ (by rw [stripFlip_snd, abs_of_nonneg (by linarith)]; linarith),
