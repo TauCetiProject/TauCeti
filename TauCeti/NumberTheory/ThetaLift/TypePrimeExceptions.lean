@@ -190,9 +190,9 @@ theorem card_filter_not_disjoint_typePrimeExceptions_le {Y : ℝ} (hY : 1 ≤ Y)
 
 /-- A supply of at least `Y^(9/10)` candidates in `[Y, 2Y]` contains two distinct bases with
 disjoint type-prime exceptional sets outside any list of fewer than `Y^(9/10) / 2` exclusions,
-provided `1 ≤ Y`, `0 < N` and `20 * N³ < Y^(3/20)`. In particular, a supply of primes gives two
-such primes. -/
-theorem exists_disjoint_typePrimeExceptions {Y : ℝ} (hY : 1 ≤ Y) {N : ℕ} (hN : 0 < N)
+provided `0 < N` and `20 * N³ < Y^(3/20)`; these conditions force `1 ≤ Y`. In
+particular, a supply of primes gives two such primes. -/
+theorem exists_disjoint_typePrimeExceptions {Y : ℝ} {N : ℕ} (hN : 0 < N)
     {S avoid : Finset ℕ} (hS : S ⊆ Icc ⌈Y⌉₊ ⌊2 * Y⌋₊) (hcard : Y ^ (9 / 10 : ℝ) ≤ (#S : ℝ))
     (havoid : (#avoid : ℝ) < Y ^ (9 / 10 : ℝ) / 2) (hsize : 20 * (N : ℝ) ^ 3 < Y ^ (3 / 20 : ℝ)) :
     ∃ g₀ ∈ S \ avoid, ∃ g₁ ∈ S \ avoid,
@@ -200,6 +200,18 @@ theorem exists_disjoint_typePrimeExceptions {Y : ℝ} (hY : 1 ≤ Y) {N : ℕ} (
   have hn : (1 : ℝ) ≤ N := by exact_mod_cast hN
   have hn2 : (1 : ℝ) ≤ (N : ℝ) ^ 2 := one_le_pow₀ hn
   have hn3 : (1 : ℝ) ≤ (N : ℝ) ^ 3 := one_le_pow₀ hn
+  have hY₀ : 0 < Y := by
+    have hpos : 0 < Y ^ (9 / 10 : ℝ) := by linarith [Nat.cast_nonneg (α := ℝ) #avoid]
+    by_contra! h
+    rcases h.eq_or_lt with rfl | h
+    · norm_num at hpos
+    · rw [Real.rpow_def_of_neg h] at hpos
+      exact hpos.not_ge (mul_nonpos_of_nonneg_of_nonpos (Real.exp_pos _).le
+        (Real.cos_nonpos_of_pi_div_two_le_of_le (by linarith [Real.pi_pos])
+          (by linarith [Real.pi_pos])))
+  have hY : 1 ≤ Y := by
+    by_contra! h
+    linarith [Real.rpow_le_one hY₀.le h.le (by norm_num : (0 : ℝ) ≤ 3 / 20)]
   have hlarge : (20 : ℝ) ≤ Y ^ (3 / 4 : ℝ) := calc
     _ ≤ 20 * (N : ℝ) ^ 3 := by linarith
     _ ≤ Y ^ (3 / 20 : ℝ) := hsize.le
