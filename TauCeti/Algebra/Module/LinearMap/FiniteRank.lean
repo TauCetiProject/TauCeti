@@ -255,25 +255,27 @@ open scoped Matrix
 
 section SumSmulRight
 
-variable {R M ι : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [Fintype ι]
+variable {R M N ι : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
+  [Module R N] [Fintype ι]
 
 /-- The map `u ↦ ∑ⱼ φⱼ(u) fⱼ` takes values in the span of the `fⱼ`. -/
-theorem range_sum_smulRight_le (φ : ι → Module.Dual R M) (f : ι → M) :
+theorem range_sum_smulRight_le (φ : ι → Module.Dual R M) (f : ι → N) :
     LinearMap.range (∑ j, (φ j).smulRight (f j)) ≤ Submodule.span R (Set.range f) := by
   rintro _ ⟨u, rfl⟩
   simpa using Submodule.sum_mem _ fun j _ ↦
     Submodule.smul_mem _ (φ j u) (Submodule.subset_span (Set.mem_range_self j))
 
 /-- The map `u ↦ ∑ⱼ φⱼ(u) fⱼ` has finite rank. -/
-theorem isFiniteRank_sum_smulRight (φ : ι → Module.Dual R M) (f : ι → M) :
+theorem isFiniteRank_sum_smulRight (φ : ι → Module.Dual R M) (f : ι → N) :
     (∑ j, (φ j).smulRight (f j)).IsFiniteRank :=
   ⟨_, Submodule.fg_span (Set.finite_range f), range_sum_smulRight_le φ f⟩
 
 end SumSmulRight
 
 /-- Over a Noetherian ring, the map `u ↦ ∑ⱼ φⱼ(u) fⱼ` has finitely generated range. -/
-theorem hasFiniteRange_sum_smulRight {R M ι : Type*} [CommRing R] [IsNoetherianRing R]
-    [AddCommGroup M] [Module R M] [Fintype ι] (φ : ι → Module.Dual R M) (f : ι → M) :
+theorem hasFiniteRange_sum_smulRight {R M N ι : Type*} [CommRing R] [IsNoetherianRing R]
+    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] [Fintype ι]
+    (φ : ι → Module.Dual R M) (f : ι → N) :
     (∑ j, (φ j).smulRight (f j)).HasFiniteRange :=
   (isFiniteRank_sum_smulRight φ f).hasFiniteRange
 

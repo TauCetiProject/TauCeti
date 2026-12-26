@@ -11,6 +11,7 @@ public import Mathlib.Analysis.InnerProductSpace.Orthonormal
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 public import Mathlib.LinearAlgebra.Dimension.LinearMap
 import Mathlib.Analysis.RCLike.Lemmas
+import TauCeti.Algebra.Module.LinearMap.FiniteRank
 
 /-!
 # Rank-one operators
@@ -409,13 +410,11 @@ theorem norm_sum_rankOne_le (f : ι → E) (g : ι → F) :
 theorem range_sum_rankOne_le (f : ι → E) (g : ι → F) :
     LinearMap.range ((∑ j, rankOne 𝕜 (f j) (g j) : F →L[𝕜] E) : F →ₗ[𝕜] E) ≤
       Submodule.span 𝕜 (Set.range f) := by
-  rintro _ ⟨u, rfl⟩
-  simpa using Submodule.sum_mem _ fun j _ ↦
-    Submodule.smul_mem _ (inner 𝕜 (g j) u) (Submodule.subset_span (Set.mem_range_self j))
+  simpa [toLinearMap_rankOne] using range_sum_smulRight_le (fun j ↦ innerₛₗ 𝕜 (g j)) f
 
 /-- The operator `u ↦ ∑ⱼ ⟪gⱼ, u⟫ fⱼ` has finite rank. -/
 theorem hasFiniteRange_sum_rankOne (f : ι → E) (g : ι → F) :
-    LinearMap.HasFiniteRange ((∑ j, rankOne 𝕜 (f j) (g j) : F →L[𝕜] E) : F →ₗ[𝕜] E) :=
-  (Submodule.fg_span (Set.finite_range f)).of_le (range_sum_rankOne_le f g)
+    LinearMap.HasFiniteRange ((∑ j, rankOne 𝕜 (f j) (g j) : F →L[𝕜] E) : F →ₗ[𝕜] E) := by
+  simpa [toLinearMap_rankOne] using hasFiniteRange_sum_smulRight (fun j ↦ innerₛₗ 𝕜 (g j)) f
 
 end TauCeti
