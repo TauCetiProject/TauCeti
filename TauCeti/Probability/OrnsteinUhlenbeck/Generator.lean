@@ -135,6 +135,7 @@ theorem _root_.ContDiff.continuous_ouGenerator {f : EuclideanSpace ℝ ι → �
   exact hf.continuous_laplacian.sub ((hf.continuous_fderiv two_ne_zero).clm_apply continuous_id)
 
 /-- The image of any function under the Ornstein–Uhlenbeck generator is measurable. -/
+@[fun_prop]
 theorem measurable_ouGenerator (f : EuclideanSpace ℝ ι → ℝ) : Measurable (ouGenerator f) := by
   classical
   rw [funext (ouGenerator_eq_sum f)]

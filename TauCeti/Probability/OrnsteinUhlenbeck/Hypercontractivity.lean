@@ -18,8 +18,10 @@ import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.MeanValue.PolynomialGrowth
+import TauCeti.Analysis.Normed.MulAction
 import TauCeti.Analysis.Real.Sqrt
-import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
+import TauCeti.Analysis.SpecialFunctions.Pow.PolynomialGrowth
+import TauCeti.MeasureTheory.Function.L1Space.Rpow
 import TauCeti.Probability.Concentration.Poincare.CompactSupport
 import TauCeti.Probability.Concentration.Poincare.Gaussian.LogSobolev.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.Integrable
@@ -50,7 +52,7 @@ Fatou's lemma gives the general case.
 ## Main statements
 
 * `TauCeti.Probability.eLpNorm_ouSemigroup_le`: Nelson's hypercontractivity.
-* `TauCeti.Probability.two_mul_entropy_rpow_le_integral_rpow_mul_ouGenerator`: the logarithmic
+* `TauCeti.Probability.two_mul_entropy_rpow_le_neg_integral_rpow_mul_ouGenerator`: the logarithmic
   Sobolev inequality for powers, `2 (q - 1) Ent (u ^ q) ≤ - q² ∫ u ^ (q - 1) L u dγ`, for `u ≥ 0`.
 
 ## References
@@ -76,68 +78,9 @@ local notation "γ" => stdGaussian (EuclideanSpace ℝ ι)
 
 section Static
 
-variable {u : EuclideanSpace ℝ ι → ℝ} {a b K : ℝ} {k : ℕ}
+variable {u : EuclideanSpace ℝ ι → ℝ} {a K : ℝ} {k : ℕ}
 
-/-- The product of a power of a function between two positive constants and an integrable function
-is integrable. -/
-private theorem integrable_rpow_mul {v : EuclideanSpace ℝ ι → ℝ} (hu : Continuous u) (ha : 0 < a)
-    (hab : ∀ x, u x ∈ Icc a b) (hv : Integrable v γ) (r : ℝ) :
-    Integrable (fun x ↦ u x ^ r * v x) γ := by
-  refine hv.bdd_mul (c := max (a ^ r) (b ^ r))
-    (hu.rpow_const fun x ↦ .inl (ha.trans_le (hab x).1).ne').aestronglyMeasurable
-    (ae_of_all _ fun x ↦ ?_)
-  rw [Real.norm_of_nonneg (Real.rpow_nonneg (ha.trans_le (hab x).1).le _)]
-  simpa using Real.rpow_le_max_mul_rpow ha zero_le_one (by simpa using (hab x).1)
-    (by simpa using (hab x).2) r
-
-/-- Powers of a function of polynomial growth with a positive lower bound have polynomial
-growth. -/
-private theorem exists_norm_rpow_le (ha : 0 < a) (hau : ∀ x, a ≤ u x)
-    (hK : ∀ x, ‖u x‖ ≤ K * (1 + ‖x‖) ^ k) (r : ℝ) :
-    ∃ (C : ℝ) (m : ℕ), ∀ x, ‖u x ^ r‖ ≤ C * (1 + ‖x‖) ^ m := by
-  refine ⟨a ^ r + (1 + K) ^ ⌈r⌉₊, k * ⌈r⌉₊, fun x ↦ ?_⟩
-  have hux : 0 < u x := ha.trans_le (hau x)
-  have hx1 : 1 ≤ (1 + ‖x‖) ^ k := one_le_pow₀ (le_add_of_nonneg_right (norm_nonneg x))
-  have hKx := hK x
-  rw [Real.norm_of_nonneg hux.le] at hKx
-  have hK0 : 0 ≤ K := by
-    by_contra hK0
-    nlinarith
-  rw [Real.norm_of_nonneg (Real.rpow_nonneg hux.le r), add_mul, pow_mul, ← mul_pow]
-  rcases le_total r 0 with hr | hr
-  · refine (Real.rpow_le_rpow_of_nonpos ha (hau x) hr).trans
-      ((le_mul_of_one_le_right (Real.rpow_nonneg ha.le _) (one_le_pow₀ (n := ⌈r⌉₊) hx1)).trans ?_)
-    exact le_add_of_nonneg_right (by positivity)
-  · refine le_trans ?_ (le_add_of_nonneg_left (by positivity))
-    calc u x ^ r ≤ ((1 + K) * (1 + ‖x‖) ^ k) ^ r :=
-          Real.rpow_le_rpow hux.le (by nlinarith) hr
-      _ ≤ ((1 + K) * (1 + ‖x‖) ^ k) ^ (⌈r⌉₊ : ℝ) :=
-          Real.rpow_le_rpow_of_exponent_le (by nlinarith) (Nat.le_ceil r)
-      _ = _ := Real.rpow_natCast _ _
-
-/-- For a continuous function `u` of polynomial growth with a positive lower bound, `u ^ q` and
-`u ^ q log u` are integrable. -/
-private theorem integrable_rpow_and_rpow_mul_log (hu : Continuous u) (ha : 0 < a)
-    (hau : ∀ x, a ≤ u x) (hK : ∀ x, ‖u x‖ ≤ K * (1 + ‖x‖) ^ k) (q : ℝ) :
-    Integrable (fun x ↦ u x ^ q) γ ∧ Integrable (fun x ↦ u x ^ q * Real.log (u x)) γ := by
-  have hpos (x) : 0 < u x := ha.trans_le (hau x)
-  have hcont : Continuous fun x ↦ u x ^ q := hu.rpow_const fun x ↦ .inl (hpos x).ne'
-  obtain ⟨C, m, hC⟩ := exists_norm_rpow_le ha hau hK q
-  have hlog (x) : ‖Real.log (u x)‖ ≤ (|Real.log a| + K) * (1 + ‖x‖) ^ k := by
-    have hux := hK x
-    rw [Real.norm_of_nonneg (hpos x).le] at hux
-    have h := le_mul_of_one_le_right (abs_nonneg (Real.log a))
-      (one_le_pow₀ (le_add_of_nonneg_right (norm_nonneg x)) : 1 ≤ (1 + ‖x‖) ^ k)
-    rw [add_mul, Real.norm_eq_abs, abs_le]
-    constructor
-    · linarith [Real.log_le_log ha (hau x), neg_abs_le (Real.log a), hpos x]
-    · linarith [Real.log_le_self (hpos x).le, abs_nonneg (Real.log a)]
-  exact ⟨IsGaussian.integrable_of_norm_le_mul_one_add_norm_pow hcont.aestronglyMeasurable hC,
-    IsGaussian.integrable_of_norm_le_mul_one_add_norm_pow
-      (hcont.mul (hu.log fun x ↦ (hpos x).ne')).aestronglyMeasurable
-      (TauCeti.norm_mul_le_mul_one_add_norm_pow_add hC hlog)⟩
-
-/-- The inequality `two_mul_entropy_rpow_le_integral_rpow_mul_ouGenerator` for functions with a
+/-- The inequality `two_mul_entropy_rpow_le_neg_integral_rpow_mul_ouGenerator` for functions with a
 positive lower bound. -/
 private theorem two_mul_entropy_rpow_le_of_pos {q : ℝ} (hq : 1 ≤ q) (hu : Differentiable ℝ u)
     (hu' : Differentiable ℝ (fderiv ℝ u)) (ha : 0 < a) (hau : ∀ x, a ≤ u x)
@@ -150,8 +93,8 @@ private theorem two_mul_entropy_rpow_le_of_pos {q : ℝ} (hq : 1 ≤ q) (hu : Di
   have hu0 := hu.norm_le_mul_one_add_norm_pow_succ hD
   have hderiv (r : ℝ) (x) : HasFDerivAt (fun x ↦ u x ^ r) ((r * u x ^ (r - 1)) • fderiv ℝ u x) x :=
     (hu x).hasFDerivAt.rpow_const (.inl (hpos x).ne')
-  obtain ⟨C₁, m₁, h₁⟩ := exists_norm_rpow_le ha hau hu0 (q - 2)
-  obtain ⟨hint, hintlog⟩ := integrable_rpow_and_rpow_mul_log hu.continuous ha hau hu0 q
+  obtain ⟨C₁, m₁, h₁⟩ := TauCeti.exists_norm_rpow_le_mul_one_add_norm_pow ha hau hu0 (q - 2)
+  have hum := hu.continuous.aestronglyMeasurable (μ := γ)
   have hLS := (logSobolevInequality_stdGaussian (E := EuclideanSpace ℝ ι)).entropy_rpow_le hC1 hpos
     (q := q)
     (IsGaussian.integrable_of_norm_le_mul_one_add_norm_pow
@@ -160,7 +103,7 @@ private theorem two_mul_entropy_rpow_le_of_pos {q : ℝ} (hq : 1 ≤ q) (hu : Di
       (TauCeti.norm_mul_le_mul_one_add_norm_pow_add h₁ (fun x ↦ by
         simpa only [norm_pow, norm_norm, mul_pow, ← pow_mul] using
           pow_le_pow_left₀ (norm_nonneg _) (hD x) 2)))
-    hint hintlog
+    (IsGaussian.integrable_rpow_mul_log_of_norm_le hum ha hau hu0 q)
   -- Green's formula for `u ^ (q - 1)` and `u`.
   have h2 := integral_mul_ouGenerator (f := fun x ↦ u x ^ (q - 1)) (C₁ := |q - 1| * C₁ *
       (‖fderiv ℝ u 0‖ + K)) (m₁ := m₁ + (k + 1)) (fun x ↦ (hderiv _ x).differentiableAt)
@@ -201,7 +144,7 @@ differentiable function `u` whose second derivative grows at most polynomially, 
 `u ^ q` under the standard Gaussian law `γ` satisfies
 `2 (q - 1) Ent (u ^ q) ≤ - q² ∫ u ^ (q - 1) L u dγ`, where `L` is the Ornstein–Uhlenbeck
 generator. -/
-theorem two_mul_entropy_rpow_le_integral_rpow_mul_ouGenerator {q : ℝ} (hq : 1 ≤ q)
+theorem two_mul_entropy_rpow_le_neg_integral_rpow_mul_ouGenerator {q : ℝ} (hq : 1 ≤ q)
     (hu : Differentiable ℝ u) (hu' : Differentiable ℝ (fderiv ℝ u)) (hu0 : ∀ x, 0 ≤ u x)
     (hK : ∀ x, ‖iteratedFDeriv ℝ 2 u x‖ ≤ K * (1 + ‖x‖) ^ k) :
     2 * (q - 1) * Measure.entropy γ (fun x ↦ u x ^ q) ≤
@@ -218,9 +161,10 @@ theorem two_mul_entropy_rpow_le_integral_rpow_mul_ouGenerator {q : ℝ} (hq : 1 
       Tendsto (fun ε ↦ (u x + ε) ^ r) (𝓝[>] 0) (𝓝 (u x ^ r)) := by
     have h : Continuous fun ε ↦ (u x + ε) ^ r := by fun_prop (disch := exact .inr hr)
     simpa using (h.tendsto 0).mono_left nhdsWithin_le_nhds
-  obtain ⟨hint, hintlog⟩ :=
-    integrable_rpow_and_rpow_mul_log (hu.add_const 1).continuous one_pos h1' h1 q
-  obtain ⟨C, m, hC⟩ := exists_norm_rpow_le one_pos h1' h1 (q - 1)
+  have h1m := (hu.add_const 1).continuous.aestronglyMeasurable (μ := γ)
+  have hint := IsGaussian.integrable_rpow_of_norm_le h1m one_pos h1' h1 q
+  have hintlog := IsGaussian.integrable_rpow_mul_log_of_norm_le h1m one_pos h1' h1 q
+  obtain ⟨C, m, hC⟩ := TauCeti.exists_norm_rpow_le_mul_one_add_norm_pow one_pos h1' h1 (q - 1)
   have hent := Measure.tendsto_entropy_of_dominated (μ := γ) (l := 𝓝[>] (0 : ℝ))
     (F := fun ε x ↦ (u x + ε) ^ q) (fun x ↦ (u x + 1) ^ q)
     (.of_forall fun ε ↦ (hc q (by linarith) ε).aestronglyMeasurable)
@@ -309,11 +253,6 @@ private theorem IsTest.abs_ouSemigroup_ouGenerator_le (hf : IsTest f a b C)
   simpa using norm_integral_le_of_norm_le_const (μ := ouKernel s x)
     (f := ouGenerator f) (ae_of_all _ hf.abs_ouGenerator_le)
 
-private theorem IsTest.stronglyMeasurable_ouSemigroup_ouGenerator (hf : IsTest f a b C) (s : ℝ) :
-    StronglyMeasurable (ouSemigroup s (ouGenerator f)) := by
-  rw [funext (ouSemigroup_def s (ouGenerator f))]
-  exact hf.contDiff.continuous_ouGenerator.stronglyMeasurable.integral_kernel
-
 private theorem IsTest.continuous_ouSemigroup (hf : IsTest f a b C) (s : ℝ) :
     Continuous (ouSemigroup s f) :=
   (differentiable_ouSemigroup hf.differentiable (m := 0) (C := C)
@@ -394,7 +333,7 @@ private theorem IsTest.hasDerivAt_powerFlow (hf : IsTest f a b C)
     (integrable_const _) (ae_of_all _ fun x r hr ↦ hd x r hr)).2
   · have hu := hf.continuous_ouSemigroup s
     have hu0 (x) := (hf.ouSemigroup_pos s x).ne'
-    have hL := hf.stronglyMeasurable_ouSemigroup_ouGenerator s
+    have hL := (measurable_ouGenerator f).stronglyMeasurable.ouSemigroup s
     exact ((hf.continuous_potential s).rexp.stronglyMeasurable.mul
       ((continuous_const.mul (hu.log hu0)).stronglyMeasurable.add
         ((hL.div hu.stronglyMeasurable).const_mul _))).aestronglyMeasurable
@@ -413,12 +352,13 @@ private theorem IsTest.hasDerivAt_powerFlow (hf : IsTest f a b C)
       refine mul_le_mul hqQ ?_ (by positivity) (by linarith)
       exact div_le_div₀ hC (hf.abs_ouSemigroup_ouGenerator_le r x) ha hu.1
 
-/-- A factor `exp r` with `r ≤ 0` does not increase the norm. The space is a variable, because the
-instance search for the space of bilinear forms, where this is used, does not succeed. -/
-private theorem norm_exp_smul_le {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] {r : ℝ}
-    (hr : r ≤ 0) (v : G) : ‖Real.exp r • v‖ ≤ ‖v‖ := by
-  rw [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le]
-  exact mul_le_of_le_one_left (norm_nonneg _) (Real.exp_le_one_iff.2 hr)
+/-- The case `Real.exp r`, `r ≤ 0`, of `TauCeti.norm_smul_le_of_norm_le_one`. The space is a
+variable, because the instance search for the space of bilinear forms, where this is used, does not
+succeed. -/
+private theorem norm_smul_le_of_exp_nonpos {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    {r : ℝ} (hr : r ≤ 0) (v : G) : ‖Real.exp r • v‖ ≤ ‖v‖ :=
+  TauCeti.norm_smul_le_of_norm_le_one
+    (by rwa [Real.norm_of_nonneg (Real.exp_pos r).le, Real.exp_le_one_iff]) v
 
 /-- The logarithmic Sobolev inequality for powers of `P_s f`. -/
 private theorem IsTest.two_mul_entropy_rpow_ouSemigroup_le (hf : IsTest f a b C) {q s : ℝ}
@@ -430,7 +370,7 @@ private theorem IsTest.two_mul_entropy_rpow_ouSemigroup_le (hf : IsTest f a b C)
     simpa using hf.norm_iteratedFDeriv_le x
   have hD2 := hasFDerivAt_fderiv_ouSemigroup hf.differentiable hf.differentiable_fderiv hf2 s
   simp_rw [← ouGenerator_ouSemigroup hf.differentiable hf.differentiable_fderiv hf2 hs]
-  refine two_mul_entropy_rpow_le_integral_rpow_mul_ouGenerator hq (K := C) (k := 0)
+  refine two_mul_entropy_rpow_le_neg_integral_rpow_mul_ouGenerator hq (K := C) (k := 0)
     (differentiable_ouSemigroup hf.differentiable hf1 s) (fun x ↦ (hD2 x).differentiableAt)
     (fun x ↦ (hf.ouSemigroup_pos s x).le) fun x ↦ ?_
   have hbound : ‖∫ y, fderiv ℝ (fderiv ℝ f) y ∂ouKernel s x‖ ≤ C := by
@@ -438,7 +378,7 @@ private theorem IsTest.two_mul_entropy_rpow_ouSemigroup_le (hf : IsTest f a b C)
       (f := fderiv ℝ (fderiv ℝ f)) (C := C)
       (ae_of_all _ fun y ↦ (norm_fderiv_fderiv f y).trans_le (hf.norm_iteratedFDeriv_le y))
   rw [← norm_fderiv_fderiv, (hD2 x).fderiv, pow_zero, mul_one]
-  exact (norm_exp_smul_le (G := EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι →L[ℝ] ℝ)
+  exact (norm_smul_le_of_exp_nonpos (G := EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι →L[ℝ] ℝ)
     (by linarith) _).trans hbound
 
 /-- The logarithmic Sobolev inequality bounds the derivative of `∫ (P_s f)^(q (s)) dγ`. -/
@@ -461,11 +401,12 @@ private theorem IsTest.nelsonExponent_mul_integral_le (hf : IsTest f a b C) (hp 
     .of_bound ((hf.continuous_ouSemigroup s).log fun x ↦ (hupos x).ne').aestronglyMeasurable _
       (ae_of_all _ (hf.abs_log_ouSemigroup_le s))
   have hLi : Integrable (ouSemigroup s (ouGenerator f)) γ :=
-    .of_bound (hf.stronglyMeasurable_ouSemigroup_ouGenerator s).aestronglyMeasurable C
+    .of_bound ((measurable_ouGenerator f).stronglyMeasurable.ouSemigroup s).aestronglyMeasurable C
       (ae_of_all _ (hf.abs_ouSemigroup_ouGenerator_le s))
   have hi (r : ℝ) {v : EuclideanSpace ℝ ι → ℝ} (hv : Integrable v γ) :
       Integrable (fun x ↦ u x ^ r * v x) γ :=
-    integrable_rpow_mul (hf.continuous_ouSemigroup s) hf.pos (hf.ouSemigroup_mem_Icc s) hv r
+    hv.rpow_mul (hf.continuous_ouSemigroup s).aemeasurable hf.pos
+      (ae_of_all _ (hf.ouSemigroup_mem_Icc s)) r
   have hsplit : q * ∫ x, u x ^ q * (2 * (q - 1) * Real.log (u x) + q *
       (ouSemigroup s (ouGenerator f) x / u x)) ∂γ =
       2 * (q - 1) * ∫ x, u x ^ q * Real.log (u x ^ q) ∂γ +
@@ -518,7 +459,8 @@ private theorem eLpNorm_eq_ofReal_exp_log_div {u : EuclideanSpace ℝ ι → ℝ
   have h (x) : ‖u x‖ ^ q = Real.exp (q * Real.log (u x)) := by
     rw [Real.norm_of_nonneg (hpos x).le, Real.rpow_def_of_pos (hpos x), mul_comm]
   have hi : 0 < ∫ x, Real.exp (q * Real.log (u x)) ∂γ := by
-    refine integral_exp_pos (.congr (integrable_rpow_mul hu ha hab (integrable_const 1) q)
+    refine integral_exp_pos (.congr
+      ((integrable_const 1).rpow_mul hu.aemeasurable ha (ae_of_all _ hab) q)
       (ae_of_all _ fun x ↦ ?_))
     simp only [← h, mul_one, Real.norm_of_nonneg (hpos x).le]
   rw [MemLp.eLpNorm_eq_integral_rpow_norm (by simpa using hq) ENNReal.ofReal_ne_top
@@ -590,8 +532,7 @@ private theorem eLpNorm_ouSemigroup_le_of_hasCompactSupport {g : EuclideanSpace 
       ≤ eLpNorm (ouSemigroup t fun x ↦ √(g x ^ 2 + (ε : ℝ) ^ 2))
           (ENNReal.ofReal (nelsonExponent p t)) γ := by
         refine eLpNorm_mono_real ?_ fun x ↦ ?_
-        · rw [funext (ouSemigroup_def t g)]
-          exact hg.continuous.stronglyMeasurable.integral_kernel.aestronglyMeasurable
+        · exact (hg.continuous.stronglyMeasurable.ouSemigroup t).aestronglyMeasurable
         · rw [ouSemigroup_def, ouSemigroup_def]
           exact norm_integral_le_of_norm_le (.of_mem_Icc _ _ hf.contDiff.continuous.aemeasurable
             (ae_of_all _ hf.mem_Icc)) (ae_of_all _ hgf)

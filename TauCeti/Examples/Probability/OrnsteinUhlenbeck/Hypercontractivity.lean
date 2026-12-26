@@ -32,20 +32,23 @@ open TauCeti.Probability
 
 variable {ι : Type*} [Fintype ι]
 
-/-- **Exponentials attain Nelson's inequality** at the exponent `q = 1 + e^(2t) (p - 1)`. -/
-theorem eLpNorm_ouSemigroup_exp_eq {t : ℝ} (ht : 0 ≤ t) {p : ℝ} (hp : 1 ≤ p) (c : ℝ)
-    (v : EuclideanSpace ℝ ι) :
+/-- **Exponentials attain Nelson's inequality** at the exponent `q = 1 + e^(2t) (p - 1)`. The
+equality holds whenever `q > 0`, also for `p < 1`. -/
+theorem eLpNorm_ouSemigroup_exp_eq {t : ℝ} (ht : 0 ≤ t) {p : ℝ}
+    (hq0 : 0 < 1 + Real.exp (2 * t) * (p - 1)) (c : ℝ) (v : EuclideanSpace ℝ ι) :
     eLpNorm (ouSemigroup t fun y ↦ Real.exp (c * ⟪v, y⟫))
         (ENNReal.ofReal (1 + Real.exp (2 * t) * (p - 1))) (stdGaussian (EuclideanSpace ℝ ι)) =
       eLpNorm (fun y ↦ Real.exp (c * ⟪v, y⟫)) (ENNReal.ofReal p)
         (stdGaussian (EuclideanSpace ℝ ι)) := by
-  have hp0 : 0 < p := zero_lt_one.trans_le hp
-  have hq0 : 0 < 1 + Real.exp (2 * t) * (p - 1) :=
-    add_pos_of_pos_of_nonneg one_pos (mul_nonneg (Real.exp_pos _).le (sub_nonneg.2 hp))
   have he : Real.exp (-2 * t) ≤ 1 := Real.exp_le_one_iff.2 (by linarith)
   have hm : Real.exp (2 * t) * Real.exp (-2 * t) = 1 := by
     rw [← Real.exp_add]
     simp
+  have hp0 : 0 < p := by
+    have h := mul_pos (Real.exp_pos (-2 * t)) hq0
+    rw [show Real.exp (-2 * t) * (1 + Real.exp (2 * t) * (p - 1)) = Real.exp (-2 * t) + (p - 1) by
+      linear_combination (p - 1) * hm] at h
+    linarith
   rw [eLpNorm_exp_mul_inner_stdGaussian v c (by simpa using hp0) ENNReal.ofReal_ne_top,
     eLpNorm_ouSemigroup_exp_mul_inner t c v (by simpa using hq0) ENNReal.ofReal_ne_top,
     ENNReal.toReal_ofReal hq0.le, ENNReal.toReal_ofReal hp0.le, max_eq_left (by linarith)]
@@ -72,21 +75,21 @@ theorem eLpNorm_four_ouSemigroup_exp {v : EuclideanSpace ℝ ι} (hv : ‖v‖ =
     rw [eLpNorm_exp_mul_inner_stdGaussian v 1 two_ne_zero ENNReal.ofNat_ne_top, hv]
     norm_num
   have h4 := eLpNorm_ouSemigroup_exp_eq (t := Real.log 3 / 2) (by positivity) (p := 2)
-    one_le_two 1 v
+    (add_pos one_pos (mul_pos (Real.exp_pos _) (by norm_num))) 1 v
   rw [mul_div_cancel₀ _ two_ne_zero, Real.exp_log three_pos,
     show ENNReal.ofReal (1 + 3 * (2 - 1)) = 4 by norm_num, ENNReal.ofReal_ofNat, h2] at h4
   simp only [one_mul] at h2 h4
   exact ⟨h2, h4⟩
 
-/-- At `t = 0` Nelson's inequality is the monotonicity of the norms in the exponent. -/
-theorem eLpNorm_le_eLpNorm_of_le {p q : ℝ} (hp : 1 ≤ p) (hpq : q ≤ p)
+-- At `t = 0` Nelson's inequality is the monotonicity of the norms in the exponent.
+example {p q : ℝ} (hp : 1 ≤ p) (hpq : q ≤ p)
     (f : EuclideanSpace ℝ ι → ℝ) :
     eLpNorm f (ENNReal.ofReal q) (stdGaussian (EuclideanSpace ℝ ι)) ≤
       eLpNorm f (ENNReal.ofReal p) (stdGaussian (EuclideanSpace ℝ ι)) := by
   simpa [ouSemigroup_zero] using eLpNorm_ouSemigroup_le le_rfl hp (q := q) (by simpa using hpq) f
 
-/-- For `p = q = 1` Nelson's inequality is the contraction of `L¹(γ)`. -/
-theorem eLpNorm_one_ouSemigroup_le {t : ℝ} (ht : 0 ≤ t) (f : EuclideanSpace ℝ ι → ℝ) :
+-- For `p = q = 1` Nelson's inequality is the contraction of `L¹(γ)`.
+example {t : ℝ} (ht : 0 ≤ t) (f : EuclideanSpace ℝ ι → ℝ) :
     eLpNorm (ouSemigroup t f) 1 (stdGaussian (EuclideanSpace ℝ ι)) ≤
       eLpNorm f 1 (stdGaussian (EuclideanSpace ℝ ι)) := by
   simpa using eLpNorm_ouSemigroup_le ht le_rfl (q := 1) (by simp) f

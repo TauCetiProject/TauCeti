@@ -262,6 +262,13 @@ theorem ouSemigroup_mono {t : ℝ} {f g : EuclideanSpace ℝ ι → ℝ} {x : Eu
     ouSemigroup t f x ≤ ouSemigroup t g x :=
   integral_mono hf hg hfg
 
+/-- The Ornstein–Uhlenbeck semigroup maps strongly measurable functions to strongly measurable
+functions. -/
+theorem _root_.MeasureTheory.StronglyMeasurable.ouSemigroup {f : EuclideanSpace ℝ ι → ℝ}
+    (hf : StronglyMeasurable f) (t : ℝ) : StronglyMeasurable (ouSemigroup t f) := by
+  rw [funext (ouSemigroup_def t f)]
+  exact hf.integral_kernel
+
 /-- If `f` takes its values in an interval `[a, b]`, so does its image under the Ornstein–Uhlenbeck
 semigroup. -/
 theorem ouSemigroup_mem_Icc {t a b : ℝ} {f : EuclideanSpace ℝ ι → ℝ} {x : EuclideanSpace ℝ ι}
