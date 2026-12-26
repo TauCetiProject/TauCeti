@@ -11,6 +11,8 @@ public import TauCeti.Geometry.Symplectic.Manifold.Rescale
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 public import Mathlib.LinearAlgebra.CrossProduct
 import TauCeti.Analysis.InnerProductSpace.Euclidean.CrossProduct
+import TauCeti.Analysis.InnerProductSpace.PiL2
+import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
 import TauCeti.Geometry.Symplectic.Manifold.Surface
 
 /-!
@@ -118,6 +120,29 @@ theorem eval₂_sphereAreaForm (x : S²) (v w : TangentSpace (𝓡 2) x) :
   congr 1
   ext i : 1
   fin_cases i <;> rfl
+
+/-- Tangent vectors of `S²` at `x`, read in `ℝ³`, are orthogonal to `x`. -/
+theorem dotProduct_mvfderiv_eq_zero (x : S²) (v : TangentSpace (𝓡 2) x) :
+    ofLp (mvfderiv (𝓡 2) ι x v) ⬝ᵥ ofLp (x : ℝ³) = 0 := by
+  have h := inner_coe_mvfderiv_subtypeVal_sphere x v
+  rwa [EuclideanSpace.inner_eq_star_dotProduct, star_trivial] at h
+
+/-- A tangent vector of `S²`, read in `ℝ³`. -/
+local notation "dι" => mvfderiv (𝓡 2) ι
+
+/-- The cross product of two tangent vectors of `S²` at `x` is the area form times `x`. -/
+theorem cross_mvfderiv_coe_sphere (x : S²) (u v : TangentSpace (𝓡 2) x) :
+    ofLp (dι x u) ⨯₃ ofLp (dι x v) =
+      SmoothBundleForm.eval₂ sphereAreaForm x u v • ofLp (x : ℝ³) := by
+  have hx := EuclideanSpace.dotProduct_ofLp_self_eq_one_of_mem_sphere x.property
+  have h₀ : ofLp (x : ℝ³) ⨯₃ (ofLp (dι x u) ⨯₃ ofLp (dι x v)) = 0 := by
+    rw [cross_cross_eq_smul_sub_smul', dotProduct_mvfderiv_eq_zero, dotProduct_comm,
+      dotProduct_mvfderiv_eq_zero, zero_smul, zero_smul, sub_zero]
+  have h := cross_cross_eq_smul_sub_smul' (ofLp (x : ℝ³)) (ofLp (x : ℝ³))
+    (ofLp (dι x u) ⨯₃ ofLp (dι x v))
+  rw [h₀, map_zero, hx, one_smul] at h
+  rw [eval₂_sphereAreaForm]
+  exact (sub_eq_zero.1 h.symm).symm
 
 /-- The area form of `S²` is symplectic. -/
 theorem isSymplectic_sphereAreaForm : sphereAreaForm.IsSymplectic :=
