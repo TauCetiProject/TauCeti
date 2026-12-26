@@ -179,10 +179,9 @@ theorem familyBound_range_sum_comp_le (hu : ∀ᵐ z ∂u, ‖z‖ = 1) (hp : 1 
   choose k hk using hF
   set K := Finset.univ.sup k
   have hL : MemLp id p u := .of_bound (by fun_prop) 1 (hu.mono fun _ hz ↦ hz.le)
-  have h0 : eLpNorm id p u ≠ 0 := fun h ↦
-    have ⟨_, hz, hz'⟩ := ((ae_ne_zero_of_ae_norm_eq_one hu).and
-      ((eLpNorm_eq_zero_iff (zero_lt_one.trans_le hp).ne').1 h)).exists
-    hz hz'
+  have h0 : eLpNorm id p u ≠ 0 := by
+    simp [eLpNorm_eq_ofReal_of_ae_norm_eq aestronglyMeasurable_id hu (zero_lt_one.trans_le hp).ne'
+      (IsProbabilityMeasure.ne_zero u)]
   calc
     lawNorm u p (fun l ↦ F l (x l)) =
         lawNorm u p (fun l ↦ ∑ n ∈ Finset.range (k l), V n (T n (U n (x l)))) := by

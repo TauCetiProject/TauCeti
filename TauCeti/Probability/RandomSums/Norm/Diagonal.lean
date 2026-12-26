@@ -9,7 +9,7 @@ public import TauCeti.Probability.RandomSums.CoefficientLaw
 public import TauCeti.Probability.RandomSums.Norm.Double
 import Mathlib.Analysis.Normed.Module.Completion
 import TauCeti.MeasureTheory.Constructions.Pi
-import TauCeti.Probability.Independence.Biorthogonal
+import TauCeti.Probability.RandomSums.Duality
 import TauCeti.Probability.RandomSums.Norm.Integral
 import TauCeti.Probability.RandomSums.Norm.Map
 import TauCeti.Probability.RandomSums.Norm.Semicontinuity
@@ -62,10 +62,9 @@ theorem lawNorm_diag_le_doubleNorm (hν : IsUnitLaw ν) (hp : 1 ≤ p) (x : ι �
   -- Pass to the completion, where the mean recovers the diagonal.
   let L : E →ₗᵢ[𝕜] Completion E := Completion.toComplₗᵢ
   have hb : TauCeti.BiorthogonalAt (fun i (w : ι → 𝕜) ↦ w i) (fun i w ↦ w i) 2 P :=
-    Pairwise.biorthogonalAt_self_of_hasLaw
+    hν.biorthogonalAt_self
       (fun _ _ h ↦ (iIndepFun_pi (X := fun _ (z : 𝕜) ↦ z) fun _ ↦ aemeasurable_id).indepFun h)
-      (fun i ↦ (measurePreserving_eval _ i).hasLaw) (hν.memLp_id _) (hν.memLp_id _)
-      hν.integral_id hν.integral_norm_sq
+      (fun i ↦ (measurePreserving_eval (fun _ : ι ↦ ν) i).hasLaw) 2
   have hint (i j : ι) : Integrable (fun w : ι → 𝕜 ↦ (w j * conj (w i)) • L (x (i, j))) P :=
     ((hb.memLp_left j).integrable_mul (hb.memLp_right i).star).smul_const _
   have hexp (i : ι) (w : ι → 𝕜) : conj (w i) • L (∑ j, w j • x (i, j)) =

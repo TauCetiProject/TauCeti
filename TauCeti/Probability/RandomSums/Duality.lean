@@ -12,6 +12,7 @@ import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Function.Holder
+import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
 # Pairing finite random sums
@@ -186,9 +187,7 @@ theorem enorm_sum_apply_le_mul_lawNorm [ν.IsNegInvariant] (hν : ∀ᵐ z ∂ν
   have : Fact (1 ≤ r) := ⟨hr⟩
   have hL (t : ℝ≥0∞) : MemLp id t ν :=
     .of_bound (by fun_prop) 1 (hν.mono fun _ hz ↦ hz.le)
-  have hmean : ∫ z, z ∂ν = 0 := by
-    have h := integral_neg_eq_self (fun z : 𝕜 ↦ z) ν
-    rwa [integral_neg, _root_.neg_eq_self] at h
+  have hmean : ∫ z, z ∂ν = 0 := integral_eq_zero_of_odd (.of_forall fun _ ↦ rfl)
   have hsecond : ∫ z, ‖z‖ ^ 2 ∂ν = 1 := by
     rw [integral_congr_ae (hν.mono fun z hz ↦ show ‖z‖ ^ 2 = 1 by rw [hz, one_pow])]
     simp
