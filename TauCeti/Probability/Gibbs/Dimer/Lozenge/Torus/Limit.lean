@@ -52,6 +52,8 @@ weak limit points as `n₁, n₂ → ∞` are translation-invariant lozenge Gibb
 
 * `TauCeti.exists_eventually_mem_box`: a finite window lies in a fixed translate of the fundamental
   domain, off its last row and column, once the torus sizes are large.
+* `TauCeti.exists_vadd_eventually_mem_torusDomain`: finitely many edges can be translated so that
+  their faces lie in the fundamental domain, off its seams, once the torus sizes are large.
 * `TauCeti.mem_lozengeGibbsInvariant_of_localConvergence_torusHeightMeasure`: a local limit of the
   torus measures `μ^{(a,b)}_{n₁,n₂}` with `n₁, n₂ → ∞` is an invariant lozenge Gibbs measure.
 * `TauCeti.mem_lozengeGibbsInvariant_of_localConvergence_torusMeasure`,
@@ -94,6 +96,27 @@ theorem exists_eventually_mem_box {ι : Type*} {l : Filter ι} {n₁ n₂ : ι �
     with k h₁ h₂ e he
   have := hR e he
   omega
+
+/-- A finite family of edges can be translated so that, on all sufficiently large tori, the faces of
+the translated edges lie in the fundamental domain, their white faces off the first row and the last
+column. -/
+theorem exists_vadd_eventually_mem_torusDomain {ι α : Type*} [Finite ι] {l : Filter α}
+    {n₁ n₂ : α → ℕ} (hn₁ : Tendsto n₁ l atTop) (hn₂ : Tendsto n₂ l atTop) (e : ι → TriEdge) :
+    ∃ c : ℤ × ℤ, ∀ᶠ k in l, ∀ i, (c +ᵥ e i).whiteFace.v ∈ torusDomain (n₁ k) (n₂ k) ∧
+      (c +ᵥ e i).blackFace.v ∈ torusDomain (n₁ k) (n₂ k) ∧
+        (c +ᵥ e i).whiteFace.v.2 ≠ 0 ∧ (c +ᵥ e i).whiteFace.v.1 + 1 ≠ n₁ k := by
+  classical
+  have := Fintype.ofFinite ι
+  -- Leave room for one more column, since the white faces must also avoid the last one.
+  obtain ⟨c, d, hbox⟩ := exists_eventually_mem_box ((tendsto_sub_atTop_nat 1).comp hn₁) hn₂
+    (Finset.univ.image e)
+  refine ⟨(1 - c, 1 - d), hbox.mono fun k hk i => ?_⟩
+  have hi := hk (e i) (Finset.mem_image_of_mem e (Finset.mem_univ i))
+  generalize e i = e' at hi ⊢
+  obtain ⟨⟨x, y⟩, j⟩ := e'
+  simp only [Function.comp_apply] at hi
+  simp only [TriEdge.vadd_mk, TriEdge.whiteFace_mk, TriEdge.blackFace_mk, mem_torusDomain]
+  split_ifs <;> simp only [Prod.mk_add_mk, Prod.mk_sub_mk] <;> omega
 
 /-- A local limit of measures `μ k` with torus sizes `n₁ k`, `n₂ k` tending to infinity is a
 translation-invariant lozenge Gibbs measure if the `μ k` are translation invariant, eventually
