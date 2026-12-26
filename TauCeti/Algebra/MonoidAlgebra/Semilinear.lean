@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Module.Projective
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.GroupTheory.PGroup
 public import Mathlib.RingTheory.Artinian.Ring
-public import Mathlib.RingTheory.Flat.Stability
+public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.LocalRing.Defs
 
 import TauCeti.Algebra.MonoidAlgebra.LocalRing

@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.MonoidAlgebra.Semilinear
 public import TauCeti.RingTheory.Etale.Torsor.Basic
 
+import Mathlib.LinearAlgebra.DirectSum.Finsupp
+import Mathlib.RingTheory.Flat.Stability
 import TauCeti.RingTheory.Flat.TensorProduct
 
 /-!
@@ -30,9 +32,11 @@ the induced module `Λ[G] ⊗[Λ] B` onto `B` (`TauCeti.MonoidAlgebra.projective
 The `Λ[G]`-module structure on `B` is any one in which `g ∈ G` acts through the given action;
 Mathlib's `Representation.asModule` provides one.
 
-The same holds for the coefficient modules `B ⊗[A] N`, with `G` acting through `B`, as soon as `N`
-is flat over `Λ`; no flatness of `A` over `Λ` is needed there. These are the modules appearing in
-the Čech complex of an étale Galois cover with coefficients in `N`.
+The same holds for the coefficient modules `B ⊗[A] N`, with `G` acting through `B`: they are
+projective over `Λ[G]` as soon as `N` is projective over `Λ`, and, for commutative `G`, flat over
+`Λ[G]` as soon as `N` is flat over `Λ`; no projectivity or flatness of `A` over `Λ` is needed
+there. These are the modules appearing in the Čech complex of an étale Galois cover with
+coefficients in `N`.
 
 ## Main results
 
@@ -43,6 +47,8 @@ the Čech complex of an étale Galois cover with coefficients in `N`.
 * `TauCeti.Algebra.IsFiniteEtaleTorsor.free_monoidAlgebra_of_isPGroup`: for a commutative
   `p`-group `G` and an Artinian local ring `Λ` in which `p` is not a unit, `B` is free over `Λ[G]`
   if `A` is flat over `Λ`.
+* `TauCeti.Algebra.IsFiniteEtaleTorsor.projective_tensorProduct_monoidAlgebra`: for an `A`-module
+  `N` projective over `Λ`, `B ⊗[A] N` is projective over `Λ[G]`.
 * `TauCeti.Algebra.IsFiniteEtaleTorsor.flat_tensorProduct_monoidAlgebra`: for commutative `G` and
   an `A`-module `N` flat over `Λ`, `B ⊗[A] N` is flat over `Λ[G]`.
 * `TauCeti.Algebra.IsFiniteEtaleTorsor.free_tensorProduct_monoidAlgebra_of_isPGroup`: for a
@@ -152,6 +158,48 @@ private theorem single_smul_smul_tmul {G A B N Λ : Type*} [Group G] [CommRing A
   induction x using TensorProduct.inductionOn with
   | tmul b' n => simp [h, smul_tmul', smul_mul']
   | add x y hx hy => simp only [smul_add, hx, hy]
+
+/-- If `B` is projective over `A` and `N` is an `A`-module which is projective over a ring `Λ`
+below `A`, then `B ⊗[A] N` is projective over `Λ`: it is a retract of `B →₀ N`, the tensor product
+of `B →₀ A` with `N`. -/
+private theorem projective_tensorProduct {Λ A B N : Type*} [CommSemiring Λ] [CommSemiring A]
+    [Algebra Λ A] [AddCommMonoid B] [Module Λ B] [Module A B] [IsScalarTower Λ A B]
+    [Module.Projective A B] [AddCommMonoid N] [Module A N] [Module Λ N] [IsScalarTower Λ A N]
+    [Module.Projective Λ N] : Module.Projective Λ (B ⊗[A] N) := by
+  classical
+  obtain ⟨s, hs⟩ := Module.projective_def'.mp ‹Module.Projective A B›
+  let e := finsuppScalarLeft A N B
+  have hse : (Finsupp.linearCombination A id).rTensor N ∘ₗ e.symm.toLinearMap ∘ₗ e.toLinearMap ∘ₗ
+      s.rTensor N = LinearMap.id := LinearMap.ext fun x ↦ by
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
+      ← LinearMap.rTensor_comp_apply, hs, LinearMap.rTensor_id, LinearMap.id_apply]
+  exact .of_split ((e.toLinearMap ∘ₗ s.rTensor N).restrictScalars Λ)
+    (((Finsupp.linearCombination A id).rTensor N ∘ₗ e.symm.toLinearMap).restrictScalars Λ)
+    (congrArg (LinearMap.restrictScalars Λ) hse)
+
+section Group
+
+variable {G A B N Λ : Type*} [Group G] [Finite G] [CommRing A] [CommRing B] [Algebra A B]
+  [MulSemiringAction G B] [SMulCommClass G A B] [IsFiniteEtaleTorsor G A B]
+
+/-- **Coefficient modules of a torsor are projective over the group algebra.** Let `B` be a finite
+étale `G`-torsor over `A` and `N` an `A`-module which is projective over a ring `Λ` below `A`. Then
+`B ⊗[A] N`, on which `G` acts through `B`, is projective over `Λ[G]`, for any `Λ[G]`-module
+structure in which `g` acts through the action of `G` on `B`. No projectivity of `A` over `Λ` is
+needed. -/
+theorem projective_tensorProduct_monoidAlgebra [CommRing Λ] [Algebra Λ A] [Algebra Λ B]
+    [IsScalarTower Λ A B] [AddCommMonoid N] [Module A N] [Module Λ N] [IsScalarTower Λ A N]
+    [Module.Projective Λ N] [Module (MonoidAlgebra Λ G) (B ⊗[A] N)]
+    [IsScalarTower Λ (MonoidAlgebra Λ G) (B ⊗[A] N)]
+    (h : ∀ (g : G) (b : B) (n : N), single g (1 : Λ) • (b ⊗ₜ[A] n) = (g • b) ⊗ₜ[A] n) :
+    Module.Projective (MonoidAlgebra Λ G) (B ⊗[A] N) :=
+  have := Fintype.ofFinite G
+  have := projective G A B
+  have := projective_tensorProduct (Λ := Λ) (A := A) (B := B) (N := N)
+  MonoidAlgebra.projective_of_sum_smul_eq_one (exists_sum_smul_eq_one G A B)
+    (single_smul_smul_tmul h)
+
+end Group
 
 variable {G A B N Λ : Type*} [CommGroup G] [Finite G] [CommRing A] [CommRing B] [Algebra A B]
   [MulSemiringAction G B] [SMulCommClass G A B] [IsFiniteEtaleTorsor G A B]
