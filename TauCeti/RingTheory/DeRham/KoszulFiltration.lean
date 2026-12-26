@@ -86,7 +86,8 @@ variable (R A S : Type*) [CommRing R] [CommRing A] [CommRing S] [Algebra R A] [A
 `S ⊗[A] Ω[A⁄R] → Ω[S⁄R]`, the `S`-span of the differentials of elements of `A`. It is the
 exterior-power extension filtration of that image, so the general API of
 `Submodule.exteriorPowerFiltration` (`K⁰ = Ωⁿ`, `Kʳ = 0` for `r > n`, monotonicity and
-multiplicativity) applies to it. -/
+multiplicativity) applies to it. For the filtration of the whole exterior algebra of `Ω[S⁄R]` with
+these degree pieces, see `TauCeti.KaehlerDeRham.koszulFiltration`. -/
 abbrev koszulFiltration (n r : ℕ) : Submodule S (Forms R S n) :=
   (LinearMap.range (mapBaseChange R A S)).exteriorPowerFiltration n r
 
