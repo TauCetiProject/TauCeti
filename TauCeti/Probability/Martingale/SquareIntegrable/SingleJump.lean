@@ -8,7 +8,7 @@ module
 public import Mathlib.Probability.Process.LimitProcess
 public import TauCeti.Probability.Martingale.SquareIntegrable.TerminalValue
 public import TauCeti.Probability.Process.Predictable.StrictPast
-public import TauCeti.Probability.Process.SingleJump
+public import TauCeti.Probability.Process.SingleJump.Basic
 import TauCeti.Analysis.InnerProductSpace.OrthogonalFamily
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.L2
 import TauCeti.MeasureTheory.Function.L2Space
