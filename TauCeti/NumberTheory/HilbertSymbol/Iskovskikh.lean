@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LocalField.QuadraticForm.PadicTwo
-import Mathlib.Tactic.NormNum.IsSquare
-import TauCeti.NumberTheory.HilbertSymbol.Norm.Subgroup
+import TauCeti.Analysis.Normed.Field.Basic
 import TauCeti.NumberTheory.LocalField.QuadraticForm.OddResidue.Padic
+import TauCeti.NumberTheory.Multiquadratic.Three.Basic
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.NumberTheory.QuadraticForm.Global.ProductFormula
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 
 /-!
 # The Hilbert symbol `(-1, 3 - x²)` on Iskovskikh's surface
@@ -65,17 +66,14 @@ private theorem exists_dvd_and_hilbertSymbol_neg_one_eq_of_one_lt_norm {x : ℚ_
     (hx : 1 < ‖x‖) (hc : (c : ℚ_[p]) = 3 - x ^ 2) :
     ∃ t : ℤ_[p], (p : ℤ_[p]) ∣ t ∧ IsUnit (3 * t ^ 2 - 1) ∧
       ∃ d : ℚ_[p]ˣ, (d : ℚ_[p]) = 3 * t ^ 2 - 1 ∧ hilbertSymbol (-1) c = hilbertSymbol (-1) d := by
-  have hx0 : x ≠ 0 := by
-    rintro rfl
-    norm_num at hx
-  have hxi : ‖x⁻¹‖ < 1 := by
-    rw [norm_inv]
-    exact inv_lt_one_of_one_lt₀ hx
-  obtain ⟨t, htx⟩ : ∃ t : ℤ_[p], (t : ℚ_[p]) = x⁻¹ := ⟨⟨x⁻¹, hxi.le⟩, by simp⟩
+  have hx0 : x ≠ 0 := norm_pos_iff.1 (zero_lt_one.trans hx)
+  have hxi : ‖x⁻¹‖ < 1 := norm_inv_lt_one_of_one_lt_norm hx
+  obtain ⟨t, htx⟩ : ∃ t : ℤ_[p], (t : ℚ_[p]) = x⁻¹ := PadicInt.isInteger_iff_norm_le_one.2 hxi.le
   have ht : (p : ℤ_[p]) ∣ t :=
     (PadicInt.norm_lt_one_iff_dvd t).1 (by rwa [PadicInt.norm_def, htx])
-  have hu : IsUnit (3 * t ^ 2 - 1) :=
-    PadicInt.isUnit_sub_one_of_dvd ((dvd_pow ht two_ne_zero).mul_left 3)
+  have hu : IsUnit (3 * t ^ 2 - 1) := by
+    simpa only [neg_add_eq_sub] using IsLocalRing.isUnit_add_of_dvd PadicInt.maximalIdeal_eq_span_p
+      isUnit_one.neg ((dvd_pow ht two_ne_zero).mul_left 3)
   have hv : ((3 * t ^ 2 - 1 : ℤ_[p]) : ℚ_[p]) = 3 * (t : ℚ_[p]) ^ 2 - 1 := by norm_cast
   let d : ℚ_[p]ˣ := Units.mk0 _ (PadicInt.coe_ne_zero.2 hu.ne_zero)
   have hx2 : (3 * x⁻¹ ^ 2 - 1) * x ^ 2 = 3 - x ^ 2 := by
@@ -94,7 +92,7 @@ theorem hilbertSymbol_neg_one_three_sub_sq_of_ne_two (hp : p ≠ 2) {x y z : ℚ
     (hc : (c : ℚ_[p]) = 3 - x ^ 2) (h : y ^ 2 + z ^ 2 = (3 - x ^ 2) * (x ^ 2 - 2)) :
     hilbertSymbol (-1) c = 1 := by
   rcases le_or_gt ‖x‖ 1 with hx | hx
-  · obtain ⟨r, rfl⟩ : ∃ r : ℤ_[p], (r : ℚ_[p]) = x := ⟨⟨x, hx⟩, by simp⟩
+  · obtain ⟨r, rfl⟩ : ∃ r : ℤ_[p], (r : ℚ_[p]) = x := PadicInt.isInteger_iff_norm_le_one.2 hx
     rcases IsLocalRing.isUnit_or_isUnit_of_add_one (a := 3 - r ^ 2) (b := r ^ 2 - 2) (by ring)
       with hu | hu
     · exact Padic.hilbertSymbol_eq_one_of_isUnit hp isUnit_one.neg hu (by simp)
@@ -116,7 +114,7 @@ theorem hilbertSymbol_neg_one_three_sub_sq_padicTwo {x y z : ℚ_[2]} {c : ℚ_[
     (hc : (c : ℚ_[2]) = 3 - x ^ 2) (h : y ^ 2 + z ^ 2 = (3 - x ^ 2) * (x ^ 2 - 2)) :
     hilbertSymbol (-1) c = -1 := by
   rcases le_or_gt ‖x‖ 1 with hx | hx
-  · obtain ⟨r, rfl⟩ : ∃ r : ℤ_[2], (r : ℚ_[2]) = x := ⟨⟨x, hx⟩, by simp⟩
+  · obtain ⟨r, rfl⟩ : ∃ r : ℤ_[2], (r : ℚ_[2]) = x := PadicInt.isInteger_iff_norm_le_one.2 hx
     obtain ⟨n, hn, hr⟩ := PadicInt.exists_mem_range r
     rw [PadicInt.maximalIdeal_eq_span_p, Ideal.mem_span_singleton] at hr
     obtain ⟨s, hs⟩ := hr
@@ -126,9 +124,9 @@ theorem hilbertSymbol_neg_one_three_sub_sq_padicTwo {x y z : ℚ_[2]} {c : ℚ_[
       rw [(by rw [hr]; ring : (-1 + 4 * (1 - s ^ 2) : ℤ_[2]) = 3 - r ^ 2), hc]
       norm_cast
     · have hr : r = 1 + 2 * s := by simpa [sub_eq_iff_eq_add'] using hs
-      have hu : IsUnit (-1 + 4 * (s + s ^ 2)) := by
-        rw [neg_add_eq_sub]
-        exact PadicInt.isUnit_sub_one_of_dvd ⟨2 * (s + s ^ 2), by push_cast; ring⟩
+      have hu : IsUnit (-1 + 4 * (s + s ^ 2)) :=
+        IsLocalRing.isUnit_add_of_dvd PadicInt.maximalIdeal_eq_span_p isUnit_one.neg
+          ⟨2 * (s + s ^ 2), by push_cast; ring⟩
       have hb : ((-1 + 4 * (s + s ^ 2) : ℤ_[2]) : ℚ_[2]) = (r : ℚ_[2]) ^ 2 - 2 := by
         rw [(by rw [hr]; ring : (-1 + 4 * (s + s ^ 2) : ℤ_[2]) = r ^ 2 - 2)]
         norm_cast
@@ -148,9 +146,8 @@ theorem hilbertSymbol_neg_one_three_sub_sq_padicTwo {x y z : ℚ_[2]} {c : ℚ_[
 theorem _root_.Rat.sq_add_sq_ne_three_sub_sq_mul_sq_sub_two (x y z : ℚ) :
     y ^ 2 + z ^ 2 ≠ (3 - x ^ 2) * (x ^ 2 - 2) := by
   intro h
-  have hx : (3 : ℚ) - x ^ 2 ≠ 0 := fun h0 ↦ by
-    have h3 : IsSquare (3 : ℚ) := ⟨x, by linear_combination h0⟩
-    norm_num at h3
+  have hx : (3 : ℚ) - x ^ 2 ≠ 0 := fun h0 ↦
+    NumberField.not_isSquare_three_rat ⟨x, by push_cast; linear_combination h0⟩
   have hf := finprod_hilbertSymbol_padic_mul_hilbertSymbol_real_eq_one (-1) (Units.mk0 _ hx)
   simp only [RingHom.toMonoidHom_eq_coe, Units.map_neg_one] at hf
   rw [finprod_eq_single _ ⟨2, Nat.prime_two⟩ fun ℓ hℓ ↦ ?_] at hf

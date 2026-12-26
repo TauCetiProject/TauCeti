@@ -68,8 +68,7 @@ The ring `ℤ_[p]` is also profinite in the sequence-ultralimit sense
 * `PadicInt.exists_mem_powers_mem_jacobson`: hence some power of `p` lies in that radical, the
   hypothesis on the powers of `p` of `TauCeti.t2Space_latticeTopology` and
   `TauCeti.isModuleTopology_latticeTopology`.
-* `PadicInt.isUnit_one_add_of_dvd`, `PadicInt.isUnit_sub_one_of_dvd`: `1 + x` and `x - 1` are units
-  of `ℤ_[p]` whenever `p ∣ x`.
+* `PadicInt.isUnit_one_add_of_dvd`: `1 + x` is a unit of `ℤ_[p]` whenever `p ∣ x`.
 * `PadicInt.isUnit_of_dvd_one_sub_sq`: `d` is a unit of `ℤ_[p]` whenever `p ∣ 1 - d ^ 2`.
 * `PadicInt.isUnit_two`: `2` is a unit of `ℤ_[p]` for odd `p`.
 * `PadicInt.isUnit_natCast_of_coprime`: a natural number prime to `p` is a unit of `ℤ_[p]`.
@@ -273,11 +272,6 @@ theorem isUnit_one_add_of_dvd {x : ℤ_[p]} (hx : (p : ℤ_[p]) ∣ x) : IsUnit 
   IsLocalRing.isUnit_of_mem_nonunits_one_sub_self _ <| by
     rw [sub_add_cancel_left, mem_nonunits, norm_neg]
     exact (norm_lt_one_iff_dvd x).mpr hx
-
-/-- In `ℤ_p`, `x - 1` is a unit whenever `p ∣ x`. -/
-theorem isUnit_sub_one_of_dvd {x : ℤ_[p]} (hx : (p : ℤ_[p]) ∣ x) : IsUnit (x - 1) := by
-  rw [← neg_sub, sub_eq_add_neg]
-  exact (isUnit_one_add_of_dvd (dvd_neg.2 hx)).neg
 
 /-- In `ℤ_p`, `d` is a unit whenever `p ∣ 1 - d ^ 2`. -/
 theorem isUnit_of_dvd_one_sub_sq {d : ℤ_[p]} (h : (p : ℤ_[p]) ∣ 1 - d ^ 2) : IsUnit d :=
