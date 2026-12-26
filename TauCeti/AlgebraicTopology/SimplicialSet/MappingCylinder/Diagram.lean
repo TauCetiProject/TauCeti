@@ -54,47 +54,78 @@ public instance (a : D) [IsWeakHomotopyEquivalence (p.app a)] :
     IsWeakHomotopyEquivalence ((diagramSource p).app a) :=
   inferInstanceAs (IsWeakHomotopyEquivalence (source (p.app a)))
 
-variable (F : J ⥤ D) (s : (Functor.const J).obj Δ[0] ⟶ F ⋙ X)
-
-/-- Follow a section from the source end of the cylinder to the target end. -/
+/-- The projection to the target is natural in the indexing category. -/
 @[expose]
-public def sectionPath : (Functor.const J).obj Δ[1] ⟶ F ⋙ diagram p where
-  app a := lift (stdSimplex.isTerminalObj₀.from _ ≫ s.app a) (𝟙 _) ≫ pushout.inl _ _
-  naturality a b f := by
-    have e : s.app a ≫ X.map (F.map f) = s.app b :=
-      (s.naturality f).symm.trans (Category.id_comp _)
-    dsimp [diagram]
-    rw [Category.id_comp, Category.assoc, inl_map, ← Category.assoc]
-    congr 1
-    ext : 1 <;> simp [e]
+public def diagramRetraction : diagram p ⟶ Y where
+  app a := retraction (p.app a)
+  naturality _ _ f := map_retraction _ _ _ (p.naturality f).symm
 
 @[reassoc (attr := simp)]
-public lemma δ_one_sectionPath (a : J) :
-    stdSimplex.δ 1 ≫ (sectionPath p F s).app a = s.app a ≫ source (p.app (F.obj a)) := by
-  have e : stdSimplex.δ 1 ≫ lift (stdSimplex.isTerminalObj₀.from Δ[1] ≫ s.app a) (𝟙 Δ[1]) =
-      s.app a ≫ ι₀ := by
-    ext : 1
-    · rw [Category.assoc, lift_fst, Category.assoc, ι₀_fst, Category.comp_id,
-        ← Category.assoc, stdSimplex.isTerminalObj₀.hom_ext
-          (stdSimplex.δ 1 ≫ stdSimplex.isTerminalObj₀.from Δ[1]) (𝟙 _), Category.id_comp]
-    · simp [ι₀, stdSimplex.δ_one_eq_const]
-  rw [source_eq, ← Category.assoc, ← e, Category.assoc]
-  rfl
+public lemma diagramSource_retraction : diagramSource p ≫ diagramRetraction p = p :=
+  NatTrans.ext (funext fun a ↦ source_retraction (p.app a))
 
 @[reassoc (attr := simp)]
-public lemma δ_zero_sectionPath (a : J) :
-    stdSimplex.δ 0 ≫ (sectionPath p F s).app a =
-      s.app a ≫ p.app (F.obj a) ≫ target (p.app (F.obj a)) := by
-  have e : stdSimplex.δ 0 ≫ lift (stdSimplex.isTerminalObj₀.from Δ[1] ≫ s.app a) (𝟙 Δ[1]) =
-      s.app a ≫ ι₁ := by
-    ext : 1
-    · rw [Category.assoc, lift_fst, Category.assoc, ι₁_fst, Category.comp_id,
-        ← Category.assoc, stdSimplex.isTerminalObj₀.hom_ext
-          (stdSimplex.δ 0 ≫ stdSimplex.isTerminalObj₀.from Δ[1]) (𝟙 _), Category.id_comp]
-    · simp [ι₁, stdSimplex.δ_zero_eq_const]
-  rw [← pushout.condition, ← Category.assoc, ← e, Category.assoc]
-  rfl
+public lemma diagramTarget_retraction : diagramTarget p ≫ diagramRetraction p = 𝟙 Y :=
+  NatTrans.ext (funext fun a ↦ target_retraction (p.app a))
+
+/-- The canonical path of maps from the source into the cylinder. -/
+@[expose]
+public def diagramPath : X ⋙ tensorRight Δ[1] ⟶ diagram p where
+  app _ := pushout.inl _ _
+  naturality _ _ f := (inl_map _ _ _ (p.naturality f).symm).symm
+
+@[reassoc (attr := simp)]
+public lemma ι₀_diagramPath (a : D) : ι₀ ≫ (diagramPath p).app a = (diagramSource p).app a :=
+  (source_eq _).symm
+
+@[reassoc (attr := simp)]
+public lemma ι₁_diagramPath (a : D) :
+    ι₁ ≫ (diagramPath p).app a = p.app a ≫ (diagramTarget p).app a :=
+  pushout.condition
+
+@[reassoc (attr := simp)]
+public lemma diagramPath_retraction (a : D) :
+    (diagramPath p).app a ≫ (diagramRetraction p).app a = fst _ Δ[1] ≫ p.app a :=
+  inl_retraction _
 
 end
 
 end SSet.mappingCylinder
+
+namespace SSet
+
+variable {D J : Type*} [Category* D] {X : D ⥤ SSet.{u}} [Category* J] (F : J ⥤ D)
+    (s : (Functor.const J).obj Δ[0] ⟶ F ⋙ X)
+
+/-- Parameterize a section by the interval after restriction to a subdiagram. -/
+@[expose]
+public def sectionTensor : (Functor.const J).obj Δ[1] ⟶ F ⋙ X ⋙ tensorRight Δ[1] where
+  app a := lift (stdSimplex.isTerminalObj₀.from _ ≫ s.app a) (𝟙 _)
+  naturality a b f := by
+    have e : s.app a ≫ X.map (F.map f) = s.app b :=
+      (s.naturality f).symm.trans (Category.id_comp _)
+    dsimp
+    rw [Category.id_comp]
+    ext : 1 <;> simp [e]
+
+@[reassoc (attr := simp)]
+public lemma δ_one_sectionTensor (a : J) :
+    stdSimplex.δ 1 ≫ (sectionTensor F s).app a = s.app a ≫ ι₀ := by
+  dsimp [sectionTensor]
+  ext : 1
+  · rw [Category.assoc, lift_fst, Category.assoc, ι₀_fst, Category.comp_id,
+      ← Category.assoc, stdSimplex.isTerminalObj₀.hom_ext
+        (stdSimplex.δ 1 ≫ stdSimplex.isTerminalObj₀.from Δ[1]) (𝟙 _), Category.id_comp]
+  · simp [ι₀, stdSimplex.δ_one_eq_const]
+
+@[reassoc (attr := simp)]
+public lemma δ_zero_sectionTensor (a : J) :
+    stdSimplex.δ 0 ≫ (sectionTensor F s).app a = s.app a ≫ ι₁ := by
+  dsimp [sectionTensor]
+  ext : 1
+  · rw [Category.assoc, lift_fst, Category.assoc, ι₁_fst, Category.comp_id,
+      ← Category.assoc, stdSimplex.isTerminalObj₀.hom_ext
+        (stdSimplex.δ 0 ≫ stdSimplex.isTerminalObj₀.from Δ[1]) (𝟙 _), Category.id_comp]
+  · simp [ι₁, stdSimplex.δ_zero_eq_const]
+
+end SSet
