@@ -8,7 +8,7 @@ module
 public import Mathlib.CategoryTheory.Subfunctor.Image
 public import TauCeti.Algebra.Module.ProjectiveLattice.Demazure
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Perfect
-public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.SchubertBound
+public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Schubert.Bound
 import TauCeti.CategoryTheory.Subfunctor.Image
 import TauCeti.RingTheory.WittVector.MapEquiv
 

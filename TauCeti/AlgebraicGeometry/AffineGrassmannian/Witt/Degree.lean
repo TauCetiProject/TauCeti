@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.LocallyConstant.Algebra
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Perfect
-public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.SchubertBound
+public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Schubert.Bound
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.Degree
 public import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.Basic
 public import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.FilteredColimit
