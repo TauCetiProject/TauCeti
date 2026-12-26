@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Topology.Arc.FiniteCrossing
 public import TauCeti.Topology.FilledHull
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv

@@ -26,7 +26,7 @@ open Metric Set
 /-- A collinear set of points on a sphere is finite: it has at most two points. -/
 theorem EuclideanGeometry.Cospherical.finite_of_collinear {V P : Type*} [NormedAddCommGroup V]
     [InnerProductSpace ℝ V] [MetricSpace P] [NormedAddTorsor V P] {s : Set P}
-    (hs : Cospherical s) (hc : Collinear ℝ s) : s.Finite := by
+    (hs : EuclideanGeometry.Cospherical s) (hc : Collinear ℝ s) : s.Finite := by
   by_contra hinf
   obtain ⟨t, hts, htf, ht⟩ := Set.Infinite.exists_subset_ncard_eq hinf 3
   obtain ⟨a, b, c, ha, hb, hc', hab, hac, hbc⟩ := (two_lt_ncard_iff htf).1 (by lia)
