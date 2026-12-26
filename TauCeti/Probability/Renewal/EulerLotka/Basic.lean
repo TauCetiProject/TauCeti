@@ -28,7 +28,7 @@ reproductive number `R₀ = ∑' s, k s`.
 ## Main statements
 
 * `TauCeti.exists_pos_of_eulerLotka_root`: a root of the Euler-Lotka equation of a nonnegative
-  `k` with `k 0 = 0` gives an age `s ≠ 0` with `0 < k s`.
+  `k` with `k 0 ≠ 1` gives an age `s ≠ 0` with `0 < k s`.
 * `TauCeti.eulerLotka_root_unique`: the Euler-Lotka equation has at most one positive root.
 * `TauCeti.exists_eulerLotka_root_ge`: convergence at `z > 0` to a value at least one gives a
   root `ρ ≥ z`.
@@ -54,17 +54,18 @@ namespace TauCeti
 
 variable {k : ℕ → ℝ} {z : ℝ}
 
-/-- A root of the Euler-Lotka equation of a net maternity `k` gives a fertile age `s ≠ 0`. -/
-theorem exists_pos_of_eulerLotka_root (hk : ∀ s, 0 ≤ k s) (hk0 : k 0 = 0) {ρ : ℝ}
+/-- A root of the Euler-Lotka equation of a nonnegative sequence `k` with `k 0 ≠ 1` gives a
+fertile age `s ≠ 0`. -/
+theorem exists_pos_of_eulerLotka_root (hk : ∀ s, 0 ≤ k s) (hk0 : k 0 ≠ 1) {ρ : ℝ}
     (h : HasSum (fun s => k s * (ρ ^ s)⁻¹) 1) : ∃ s ≠ 0, 0 < k s := by
   by_contra hcon
   push Not at hcon
-  have hzero : (fun s => k s * (ρ ^ s)⁻¹) = 0 := funext fun s => by
+  have hfun : (fun s => k s * (ρ ^ s)⁻¹) = fun s => if s = 0 then k 0 else 0 := funext fun s => by
     rcases eq_or_ne s 0 with rfl | hs
-    · simp [hk0]
-    · simp [le_antisymm (hcon s hs) (hk s)]
-  rw [hzero] at h
-  exact one_ne_zero (h.unique hasSum_zero)
+    · simp
+    · simp [hs, le_antisymm (hcon s hs) (hk s)]
+  rw [hfun] at h
+  exact hk0 (h.unique (hasSum_ite_eq 0 (k 0))).symm
 
 /-- For `k` nonnegative with `k 0 = 0`, the discrete Euler-Lotka equation
 `∑ k s * (ρ ^ s)⁻¹ = 1` has at most one positive root. -/
@@ -75,7 +76,7 @@ theorem eulerLotka_root_unique (hk : ∀ s, 0 ≤ k s) (hk0 : k 0 = 0) {ρ ρ' :
     rcases le_total ρ ρ' with hle | hle
     · simpa only [min_eq_left hle] using h.summable
     · simpa only [min_eq_right hle] using h'.summable
-  refine (strictAntiOn_tsum_mul_inv_pow hk (exists_pos_of_eulerLotka_root hk hk0 h)
+  refine (strictAntiOn_tsum_mul_inv_pow hk (exists_pos_of_eulerLotka_root hk (by simp [hk0]) h)
     (lt_min hρ hρ') hm).injOn (min_le_left ρ ρ') (min_le_right ρ ρ') ?_
   rw [h.tsum_eq, h'.tsum_eq]
 
@@ -118,8 +119,8 @@ theorem eulerLotka_root_compare (hk : ∀ s, 0 ≤ k s) (hk0 : k 0 = 0) (hR : Su
     rcases le_total ρ 1 with hle | hle
     · simpa only [min_eq_left hle] using hEL.summable
     · simpa only [min_eq_right hle] using h1.summable
-  have hanti := strictAntiOn_tsum_mul_inv_pow hk (exists_pos_of_eulerLotka_root hk hk0 hEL)
-    (lt_min hρ one_pos) hm
+  have hanti := strictAntiOn_tsum_mul_inv_pow hk
+    (exists_pos_of_eulerLotka_root hk (by simp [hk0]) hEL) (lt_min hρ one_pos) hm
   have hρD : ρ ∈ Set.Ici (min ρ 1) := min_le_left ρ 1
   have h1D : (1 : ℝ) ∈ Set.Ici (min ρ 1) := min_le_right ρ 1
   have hlt : ∑' s, k s * (ρ ^ s)⁻¹ < ∑' s, k s * ((1 : ℝ) ^ s)⁻¹ ↔ 1 < ρ :=
