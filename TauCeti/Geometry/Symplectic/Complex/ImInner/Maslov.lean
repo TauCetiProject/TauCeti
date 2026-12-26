@@ -174,12 +174,7 @@ theorem maslovIndex_imInnerSymplecticForm_eq_degree {n : Type*} [Fintype n] [Dec
   have h := maslovIndex_imInnerSymplecticForm_mul_two_pi_eq g hg
     (k := fun t ↦ (UnitaryGroup.toLinearIsometryEquiv (W t)).toContinuousLinearEquiv)
     (fun t v ↦ by rw [hgW]; simp) θ.continuous fun t ↦ ?_
-  · have hd := Circle.sub_eq_degree_mul _ θ.continuous hθ
-    have h2π : (2 * Real.pi : ℝ) ≠ 0 := by positivity
-    have : ((imInnerSymplecticForm (EuclideanSpace ℂ n)).maslovIndex g hg : ℝ) =
-        (Circle.degree (W.map UnitaryGroup.continuous_detCircle) : ℝ) :=
-      mul_right_cancel₀ h2π (by linarith)
-    exact_mod_cast this
+  · exact (Circle.degree_eq_of_sub_eq _ θ.continuous hθ h.symm).symm
   · refine Circle.ext ?_
     rw [hθ, ContinuousLinearEquiv.coe_normalizedDet]
     -- The underlying complex-linear map of `W t` is that of the linear isometry.
