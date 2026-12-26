@@ -71,6 +71,8 @@ representative formula pairs it with the class of the constant function `1` to g
   restriction `H^k_dR(W) → H^k_dR(U)` and extension by zero `H^l_c(U) → H^l_c(W)`.
 * `TauCeti.poincarePairing_map_map`: an orientation-preserving diffeomorphism intertwines the
   Poincaré pairings.
+* `TauCeti.poincarePairing_extendByZeroTop`: the pairing on `M` with an extension by zero from an
+  open subset `U` is the pairing on `U` with the restriction.
 * `TauCeti.bijective_poincarePairing_iff_of_diffeomorph`: the pairing of `M` is bijective exactly
   when that of an orientation-preservingly diffeomorphic manifold is.
 * `TauCeti.integralTopForm_wedge_self_eq_of_sub_mem_exactForms`: in every middle degree, the
@@ -406,6 +408,28 @@ theorem poincarePairing_map_map (o : Manifold.Orientation I M (Fin (k + l)))
   simpa only [Diffeomorph.coe_toHomeomorph] using
     Φ.toHomeomorph.isOpenEmbedding.integralTopForm_mpullback_of_isOrientationPreservingAt
       hΦ (fun y _ ↦ ⟨Φ.symm y, Φ.apply_symm_apply y⟩)
+
+/-- **The Poincaré pairing intertwines restriction and extension by zero into the manifold.** For an
+open subset `U` of an oriented boundaryless manifold `M` of dimension `k + l`, a de Rham class `x`
+on `M` and a compactly supported class `y` on `U`, `⟨x, ext y⟩_M = ⟨x|_U, y⟩_U` for the orientation
+restricted to `U`. -/
+theorem poincarePairing_extendByZeroTop (o : Manifold.Orientation I M (Fin (k + l))) (U : Opens M)
+    [SigmaCompactSpace U] (x : deRhamCohomology I M k)
+    (y : compactlySupportedDeRhamCohomology I U l) :
+    poincarePairing I M o x (compactlySupportedDeRhamCohomology.extendByZeroTop U l y) =
+      poincarePairing I U (o.restrict U)
+        (deRhamCohomology.map ((↑) : U → M) contMDiff_subtypeVal k x) y := by
+  -- Pass to the open subset `⊤`, identified with `M` by the diffeomorphism `Φ`.
+  let Φ : (⊤ : Opens M) ≃ₘ⟮I, I⟯ M := Diffeomorph.ofTop ⊤ rfl
+  have hval : Φ ∘ Opens.inclusion (le_top : U ≤ ⊤) = Subtype.val :=
+    funext fun _ ↦ Diffeomorph.ofTop_apply _
+  rw [← poincarePairing_map_map (o.restrict ⊤) o Φ fun x ↦ by
+      rw [Diffeomorph.coe_ofTop]
+      exact o.isOrientationPreservingAt_restrict ⊤ x,
+    ← compactlySupportedDeRhamCohomology.equivOfDiffeomorph_apply,
+    compactlySupportedDeRhamCohomology.equivOfDiffeomorph_extendByZeroTop,
+    poincarePairing_extendByZero, deRhamCohomology.map_map]
+  simp only [hval]
 
 /-- **Poincaré duality is invariant under orientation-preserving diffeomorphisms.** If
 `Φ : M ≃ N` preserves the orientations `o` of `M` and `o'` of `N`, the Poincaré pairing of `M` is
