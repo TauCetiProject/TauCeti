@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Module.PseudoCoherent.FiniteProjectiveDimension
 public import TauCeti.RingTheory.Huber.LocalizationTopology.RatLoc
 public import TauCeti.RingTheory.Huber.ModuleTopology.NaturallyComplete
 public import TauCeti.RingTheory.Huber.StronglyNoetherian
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 import TauCeti.RingTheory.Huber.FiniteModuleTopology
 import TauCeti.RingTheory.Huber.LocalizationTopology.StronglyNoetherian
 import TauCeti.RingTheory.Huber.LocalizationTopology.Trivial
@@ -55,10 +56,12 @@ finite module is naturally complete.
   pseudocoherent.
 * `TauCeti.Huber.IsStablyPseudoCoherent.of_isStronglyNoetherian`: over a noetherian, strongly
   noetherian Tate ring, finite modules are stably pseudocoherent.
-
+* `TauCeti.Huber.IsStrictlyPseudoCoherent.of_projective`: over a complete Hausdorff ring, finite
+  projective modules are strictly pseudocoherent.
 * `TauCeti.Huber.IsStablyPseudoCoherent.isStrictlyPseudoCoherent`: over a complete Hausdorff Huber
   ring, stably pseudocoherent modules are strictly pseudocoherent.
 * `TauCeti.Huber.IsStablyFPD.isStablyPseudoCoherent`: stably fpd modules are stably pseudocoherent.
+* `TauCeti.Huber.IsStablyFPD.of_projective`: finite projective modules are stably `0`-fpd.
 
 ## References
 
@@ -170,14 +173,14 @@ theorem IsStrictlyPseudoCoherent.of_equiv {N : Type*} [AddCommGroup N] [Module A
     h.isNaturallyComplete.of_semilinearEquiv (σ := RingHom.id A) (σ' := RingHom.id A)
       continuous_id continuous_id e⟩
 
-end Strict
-
 /-- Over a complete Hausdorff ring, finite projective modules are strictly pseudocoherent. -/
-theorem IsStrictlyPseudoCoherent.of_projective {A : Type*} [CommRing A] [UniformSpace A]
+theorem IsStrictlyPseudoCoherent.of_projective {A : Type*} [Ring A] [UniformSpace A]
     [IsTopologicalRing A] [IsUniformAddGroup A] [CompleteSpace A] [T2Space A]
     {M : Type*} [AddCommGroup M] [Module A M] [Module.Finite A M] [Module.Projective A M] :
     IsStrictlyPseudoCoherent A M ⊤ :=
   ⟨.of_projective, .of_projective⟩
+
+end Strict
 
 /-- **Stably pseudocoherent modules are strictly pseudocoherent** over a complete Hausdorff Huber
 ring: the base change to the identity localisation `A⟨1/1⟩ ≃ A` is `M` itself. -/
@@ -201,15 +204,12 @@ theorem IsStablyPseudoCoherent.isStrictlyPseudoCoherent {A : Type*} [CommRing A]
   have hσc : Continuous σ := (continuous_algebraMap_ratLoc P {1} 1 hden).congr fun a ↦ (hσ a).symm
   have hσc' : Continuous σ.symm :=
     P.continuous_toCompletionLocEquivDenomOne_symm {1} hpb (Localization.Away (1 : A))
-  let f : M ≃ₗ[A] ratLoc P {1} 1 hden ⊗[A] M :=
-    (TensorProduct.lid A M).symm ≪≫ₗ TensorProduct.congr
-      (AlgEquiv.ofCommutes σ hσ).toLinearEquiv (.refl A M)
   have := RingHomInvPair.of_ringEquiv σ
   have := RingHomInvPair.symm (σ : A →+* ratLoc P {1} 1 hden) σ.symm
   let g : M ≃ₛₗ[(σ : A →+* ratLoc P {1} 1 hden)] ratLoc P {1} 1 hden ⊗[A] M :=
-    { f.toAddEquiv with
-      map_smul' := fun a x ↦ by
-        simp [hσ, algebraMap_smul] }
+    (TensorProduct.lid A M).symm.trans
+      ((LinearEquiv.refl A M).baseChangeₛₗ (τ := (σ : A →+* ratLoc P {1} 1 hden))
+        fun a ↦ by simp [hσ])
   exact (h.isNaturallyComplete_tensor P {1} 1 hden hopen).of_semilinearEquiv hσc' hσc g.symm
 
 section FPD

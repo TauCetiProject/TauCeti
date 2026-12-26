@@ -129,13 +129,9 @@ theorem IsNaturallyComplete.of_semilinearEquiv {B N : Type*} [Semiring B] [Topol
   obtain ⟨_, _⟩ := isNaturallyComplete_iff.1 h
   have he : Continuous e := IsModuleTopology.continuous_of_linearMapₛₗ hσ e.toLinearMap
   have he' : Continuous e.symm := IsModuleTopology.continuous_of_linearMapₛₗ hσ' e.symm.toLinearMap
-  let u : M ≃ᵤ N :=
-    { e.toEquiv with
-      uniformContinuous_toFun :=
-        uniformContinuous_addMonoidHom_of_continuous (f := e.toLinearMap.toAddMonoidHom) he
-      uniformContinuous_invFun :=
-        uniformContinuous_addMonoidHom_of_continuous (f := e.symm.toLinearMap.toAddMonoidHom) he' }
-  exact isNaturallyComplete_iff.2 ⟨u.completeSpace_iff.1 ‹_›, u.toHomeomorph.t2Space⟩
+  have hu : IsUniformEmbedding e.symm := e.symm.isUniformEmbedding he' he
+  exact isNaturallyComplete_iff.2
+    ⟨(completeSpace_congr (e := e.symm.toEquiv) hu).2 ‹_›, hu.isEmbedding.t2Space⟩
 
 end Defs
 
