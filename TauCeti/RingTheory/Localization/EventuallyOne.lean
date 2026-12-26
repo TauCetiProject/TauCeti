@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Perfect
+import Mathlib.Algebra.Polynomial.Lifts
 public import Mathlib.Order.Filter.Basic
 public import Mathlib.RingTheory.Localization.BaseChange
 
@@ -41,9 +42,16 @@ to the localization is annihilated by a tuple `s` taking the value `1` at some c
   `IsLocalization.eventuallyOne_perfectRing`: a localization of a product of commutative semirings
   at `Submonoid.eventuallyOne l B` is `p`-perfect whenever the factors are `p`-perfect eventually
   along `l` (in particular, when all factors are `p`-perfect).
+* `IsLocalization.eventuallyOne_exists_isRoot_of_eventually`: a monic polynomial over a
+  localization of a product of commutative semirings at `Submonoid.eventuallyOne l B` has a root
+  if, eventually along `l`, every monic polynomial of the same degree over `B i` has a root.
 * `IsLocalization.eventuallyOne_exists_eval_eq_one_of_one_tmul_eq_zero`: for `[l.NeBot]`,
   `1 ⊗ₜ m = 0` in `L ⊗[∀ i, B i] M` yields `s ∈ Submonoid.eventuallyOne l B` and `i : ι` with
   `s i = 1` and `s • m = 0`.
+
+## References
+
+* B. Bhatt and A. Mathew, *The arc-topology*, Construction 3.17 and Lemma 3.27.
 
 ## Provenance
 
@@ -208,6 +216,35 @@ theorem eventuallyOne_perfectRing {ι : Type*} (l : Filter ι) (B : ι → Type*
     [IsLocalization (Submonoid.eventuallyOne l B) L] (p : ℕ) [∀ i, PerfectRing (B i) p] :
     PerfectRing L p :=
   eventuallyOne_perfectRing_of_eventually l B L p (Eventually.of_forall fun _ ↦ inferInstance)
+
+open Polynomial in
+/-- A monic polynomial over a localization of a product of commutative semirings at
+`Submonoid.eventuallyOne l B` has a root if, eventually along `l`, every monic polynomial over
+`B i` of the same degree has a root. -/
+theorem eventuallyOne_exists_isRoot_of_eventually {ι : Type*} (l : Filter ι) (B : ι → Type*)
+    [∀ i, CommSemiring (B i)] (L : Type*) [CommSemiring L] [Algebra (∀ i, B i) L]
+    [IsLocalization (Submonoid.eventuallyOne l B) L] {g : L[X]} (hg : g.Monic)
+    (h : ∀ᶠ i in l, ∀ f : (B i)[X], f.Monic → f.natDegree = g.natDegree → ∃ x, f.IsRoot x) :
+    ∃ z, g.IsRoot z := by
+  obtain ⟨G, rfl, hdeg, hG⟩ := Polynomial.lifts_and_natDegree_eq_and_monic
+    ((Polynomial.mem_lifts _).mpr
+      (Polynomial.map_surjective _ (eventuallyOne_algebraMap_surjective l B L) g)) hg
+  rw [← hdeg] at h
+  have hroot : ∀ i, ∃ y : B i,
+      (∀ f : (B i)[X], f.Monic → f.natDegree = G.natDegree → ∃ x, f.IsRoot x) →
+        (G.map (Pi.evalRingHom B i)).IsRoot y := by
+    intro i
+    by_cases hi : ∀ f : (B i)[X], f.Monic → f.natDegree = G.natDegree → ∃ x, f.IsRoot x
+    · cases subsingleton_or_nontrivial (B i)
+      · exact ⟨0, fun _ ↦ Subsingleton.elim _ _⟩
+      · obtain ⟨y, hy⟩ := hi _ (hG.map _) (hG.natDegree_map _)
+        exact ⟨y, fun _ ↦ hy⟩
+    · exact ⟨0, fun h ↦ absurd h hi⟩
+  choose x hx using hroot
+  refine ⟨algebraMap (∀ i, B i) L x, ?_⟩
+  rw [Polynomial.IsRoot.def, Polynomial.eval_map_apply,
+    eventuallyOne_algebraMap_eq_zero_iff (l := l)]
+  exact h.mono fun i hi ↦ (Polynomial.eval_map_apply (Pi.evalRingHom B i) x).symm.trans (hx i hi)
 
 end IsLocalization
 
