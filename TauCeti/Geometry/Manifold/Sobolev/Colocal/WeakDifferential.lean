@@ -350,7 +350,6 @@ theorem IsColocallyWeaklyDifferentiable.exists_hasColocalWeakMFDeriv [SecondCoun
     [SecondCountableTopology N] (hu : IsColocallyWeaklyDifferentiable I J u) :
     ∃ Du : (x : M) → TangentSpace I x →L[ℝ] TangentSpace J (u x),
       HasColocalWeakMFDeriv I J u Du := by
-  have : CompleteSpace E' := FiniteDimensional.completeSpace ℝ E'
   -- Compact sets `L c`, countably many of which cover `N`, and compactly supported maps `Φ c`
   -- that agree with the chart at `c` near `L c`.
   have : LocallyCompactSpace N := Manifold.locallyCompact_of_finiteDimensional J
@@ -403,7 +402,7 @@ theorem isColocallyWeaklyDifferentiable_iff_exists_hasColocalWeakMFDeriv
 
 omit [FiniteDimensional ℝ E'] [T2Space N] [OpensMeasurableSpace N] in
 /-- **The weak differential of a continuous map is a colocal weak differential.** -/
-theorem HasWeakMFDerivMap.hasColocalWeakMFDeriv [CompleteSpace E'] [BorelSpace N]
+theorem HasWeakMFDerivMap.hasColocalWeakMFDeriv [BorelSpace N]
     (h : HasWeakMFDerivMap I J u Du) (hu : Continuous u) : HasColocalWeakMFDeriv I J u Du := by
   have hφu (φ : N → ℝ) (hφ : ContMDiff J 𝓘(ℝ, ℝ) 1 φ) :
       HasWeakMFDerivFun I (φ ∘ u) fun x ↦ (mvfderiv J φ (u x)).comp (Du x) :=
@@ -419,7 +418,6 @@ differential defined in charts. -/
 theorem HasColocalWeakMFDeriv.ae_eq_of_hasWeakMFDerivMap [BorelSpace N]
     (h : HasColocalWeakMFDeriv I J u Du) (h' : HasWeakMFDerivMap I J u Du') (hu : Continuous u) :
     ∀ᶠ x in Manifold.ae I M, Du x = Du' x := by
-  have : CompleteSpace E' := FiniteDimensional.completeSpace ℝ E'
   have : LocallyCompactSpace N := Manifold.locallyCompact_of_finiteDimensional J
   -- Nullity is local, and `u` maps a neighbourhood of each point into a compact chart region.
   refine Manifold.ae_iff.2 (isNullSet_iff_forall_exists_nhds.2 fun x _ ↦ ?_)
@@ -435,7 +433,6 @@ in charts. -/
 theorem IsSobolevMap.hasColocalWeakMFDeriv_iff_hasWeakMFDerivMap [BorelSpace N] {p : ℝ≥0∞}
     (hu : IsSobolevMap I J p u) :
     HasColocalWeakMFDeriv I J u Du ↔ HasWeakMFDerivMap I J u Du := by
-  have : CompleteSpace E' := FiniteDimensional.completeSpace ℝ E'
   refine ⟨fun h ↦ hasWeakMFDerivMap_of_forall_exists_opens hu.continuous fun x ↦
     ⟨chartSource (H := H) x, mem_chart_source H x, ?_⟩,
       fun h ↦ h.hasColocalWeakMFDeriv hu.continuous⟩
