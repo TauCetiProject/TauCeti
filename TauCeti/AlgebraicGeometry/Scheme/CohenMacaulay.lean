@@ -19,8 +19,9 @@ import TauCeti.RingTheory.CohenMacaulay.Localization
 
 Let `X` be a locally Noetherian scheme. A coherent `𝒪_X`-module `F` is *Cohen–Macaulay* if every
 stalk `F_x` is a Cohen–Macaulay module over the local ring `𝒪_{X,x}`, that is, `F_x = 0` or
-`depth F_x = dim Supp F_x`; and `X` is *Cohen–Macaulay* if `𝒪_X` is (Stacks, Definition 28.8.1
-(02IO)). Equivalently, every local ring `𝒪_{X,x}` is a Cohen–Macaulay ring.
+`depth F_x = dim Supp F_x` (Stacks, Definition 30.11.4 (0343) and the preceding paragraph); and
+`X` is *Cohen–Macaulay* if `𝒪_X` is (Stacks, Definition 28.8.1 (02IO)). Equivalently, every local
+ring `𝒪_{X,x}` is a Cohen–Macaulay ring.
 
 Since a stalk of an affine open `U` is the localization of `Γ(X, U)` at the corresponding prime,
 Cohen–Macaulayness of `X` can be read off its affine opens: `X` is Cohen–Macaulay exactly when
@@ -57,6 +58,7 @@ Regular schemes are Cohen–Macaulay, since regular local rings are.
 ## References
 
 * [Stacks Project, Definition 28.8.1](https://stacks.math.columbia.edu/tag/02IO)
+* [Stacks Project, Definition 30.11.4](https://stacks.math.columbia.edu/tag/0343)
 * [Stacks Project, Definition 10.103.12](https://stacks.math.columbia.edu/tag/0AAH)
 -/
 
@@ -79,7 +81,7 @@ Cohen–Macaulay module over the local ring `𝒪_{X,x}`: it vanishes, or its de
 dimension of its support. This is meant for coherent modules on a locally Noetherian scheme.
 In that setting, see Stacks, Definition 30.11.4 (0343) and the preceding paragraph for
 the equivalent stalkwise criterion. -/
-@[stacks 02IO]
+@[stacks 0343 "the equivalent stalkwise criterion"]
 def IsCohenMacaulay (F : X.Modules) : Prop :=
   ∀ x : X, Module.IsCohenMacaulay (X.presheaf.stalk x) (F.presheaf.stalk x)
 
