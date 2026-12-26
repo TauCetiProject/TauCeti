@@ -759,14 +759,6 @@ theorem weightSpace_reflection_ne_bot (hgen : IsGenericQuantumParameter (q ^ D.s
   exact (Submodule.ne_bot_iff _).mpr ⟨_, hmem, f_pow_smul_ne_zero i hgen (hus.mem_weightSpace n)
     (hus.e_smul_eq_zero n) hn (by omega)⟩
 
-/-- If `p = ⟨μ, hᵢ⟩ ≥ 0`, then `Fᵢ^(p)` maps `M_μ` into `M_(sᵢμ)`. -/
-theorem quantumDividedPower_f_smul_mem_weightSpace_reflection {mu : X}
-    (h : 0 ≤ D.pairing mu (D.coroot i)) {x : M} (hx : x ∈ weightSpace D q M mu) :
-    quantumDividedPower (q ^ D.symmetrizer i) (f D q i) (D.pairing mu (D.coroot i)).toNat • x ∈
-      weightSpace D q M (D.reflection i mu) := by
-  rw [D.reflection_apply, ← Int.toNat_of_nonneg h, natCast_zsmul, Int.toNat_natCast]
-  exact quantumDividedPower_f_smul_mem_weightSpace hx i _ _
-
 /-- For generic `qᵢ`, if `n ≤ ⟨μ, hᵢ⟩` and `x ∈ M_μ` is a nonzero vector on which `Eᵢ` acts
 nilpotently, then `Fᵢ^(n) x ≠ 0`. The action of `Fᵢ` need not be nilpotent, so this applies to Verma
 modules. -/

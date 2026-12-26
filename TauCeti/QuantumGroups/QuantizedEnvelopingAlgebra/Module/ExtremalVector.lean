@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Coxeter
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.ExtremalMonomial
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Kashiwara.Basic
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
 import TauCeti.GroupTheory.Coxeter.StrongExchange
 import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Dot.Action
@@ -39,9 +41,11 @@ every `u ∈ M_λ` is killed by all `Eᵢ`, so its images are extremal vectors.
 
 ## Main definitions
 
-* `TauCeti.QuantizedEnvelopingAlgebra.extremalMonomial`: the product `F_(i₁)^(a₁) ⋯ F_(i_r)^(a_r)`.
+* `TauCeti.QuantizedEnvelopingAlgebra.extremalMonomial`: the product `F_(i₁)^(a₁) ⋯ F_(i_r)^(a_r)`,
+  the image of `TauCeti.QuantizedEnvelopingAlgebra.halfExtremalMonomial` under `f → U⁻`.
 * `TauCeti.QuantizedEnvelopingAlgebra.normalizedExtremalMonomial`: the product
-  `f_(i₁)^(a₁) ⋯ f_(i_r)^(a_r)` with `fᵢ = Fᵢ Kᵢ`.
+  `f_(i₁)^(a₁) ⋯ f_(i_r)^(a_r)` with `fᵢ = Fᵢ Kᵢ`, the image of the first product under the
+  automorphism `TauCeti.QuantizedEnvelopingAlgebra.kashiwaraEquiv` with `Fᵢ ↦ fᵢ`.
 
 ## Main results
 
@@ -93,23 +97,17 @@ replaced by zero. For `λ` dominant and `ω` reduced with product `w`, its value
 vector of weight `λ` in an integrable module, with all `qᵢ` generic, is the extremal vector of
 weight `wλ` in Lusztig's normalization, with the generators `Fᵢ`; see `normalizedExtremalMonomial`
 for the one of Kashiwara, with `fᵢ = Fᵢ Kᵢ`. -/
-noncomputable def extremalMonomial (D : CartanDatum ι X Y) (q : K) (lam : X) :
-    List ι → QuantizedEnvelopingAlgebra D q
-  | [] => 1
-  | i :: ω => quantumDividedPower (q ^ D.symmetrizer i) (f D q i)
-      (D.pairing (D.weightAction (D.weylCoxeterSystem.wordProd ω) lam) (D.coroot i)).toNat *
-        extremalMonomial D q lam ω
+noncomputable def extremalMonomial (D : CartanDatum ι X Y) (q : K) (lam : X) (ω : List ι) :
+    QuantizedEnvelopingAlgebra D q :=
+  negativeHalf D q (halfExtremalMonomial D q lam ω)
 
 /-- For a word `ω = i₁ ⋯ i_r` and a weight `λ`, the product `f_(i₁)^(a₁) ⋯ f_(i_r)^(a_r)` of
 divided powers of `fᵢ = Fᵢ Kᵢ`, with the exponents of `extremalMonomial`. For `λ` dominant and `ω`
 reduced with product `w`, its value at a highest-weight vector `u_λ` of weight `λ` in an integrable
 module, with all `qᵢ` generic, is Kashiwara's extremal vector `u_(wλ)`. -/
-noncomputable def normalizedExtremalMonomial (D : CartanDatum ι X Y) (q : K) (lam : X) :
-    List ι → QuantizedEnvelopingAlgebra D q
-  | [] => 1
-  | i :: ω => quantumDividedPower (q ^ D.symmetrizer i) (normalizedF D q i)
-      (D.pairing (D.weightAction (D.weylCoxeterSystem.wordProd ω) lam) (D.coroot i)).toNat *
-        normalizedExtremalMonomial D q lam ω
+noncomputable def normalizedExtremalMonomial (D : CartanDatum ι X Y) (q : K) (lam : X)
+    (ω : List ι) : QuantizedEnvelopingAlgebra D q :=
+  kashiwaraEquiv D q (extremalMonomial D q lam ω)
 
 /-- The sum `∑ₖ d_(i_k) a_k` over the exponents `a_k` of `extremalMonomial`. By
 `normalizedExtremalMonomial_smul`, the two monomials differ on `M_λ` by this power of `q`. -/
@@ -121,29 +119,40 @@ noncomputable def extremalExponent (D : CartanDatum ι X Y) (lam : X) : List ι 
 
 variable {D : CartanDatum ι X Y} {q : K}
 
+/-- The map `f → U⁻` sends the monomial in the `θᵢ` to the monomial in the `Fᵢ`. -/
+@[simp]
+theorem negativeHalf_halfExtremalMonomial (lam : X) (ω : List ι) :
+    negativeHalf D q (halfExtremalMonomial D q lam ω) = extremalMonomial D q lam ω := by
+  rw [extremalMonomial]
+
+/-- The automorphism with `Fᵢ ↦ fᵢ = Fᵢ Kᵢ` sends the monomial in the `Fᵢ` to the monomial in the
+`fᵢ`. -/
+@[simp]
+theorem kashiwaraEquiv_extremalMonomial (lam : X) (ω : List ι) :
+    kashiwaraEquiv D q (extremalMonomial D q lam ω) = normalizedExtremalMonomial D q lam ω := by
+  rw [normalizedExtremalMonomial]
+
 @[simp]
 theorem extremalMonomial_nil (lam : X) : extremalMonomial D q lam [] = 1 := by
-  rw [extremalMonomial]
+  rw [extremalMonomial, halfExtremalMonomial_nil, map_one]
 
 theorem extremalMonomial_cons (lam : X) (i : ι) (ω : List ι) :
     extremalMonomial D q lam (i :: ω) = quantumDividedPower (q ^ D.symmetrizer i) (f D q i)
       (D.pairing (D.weightAction (D.weylCoxeterSystem.wordProd ω) lam) (D.coroot i)).toNat *
         extremalMonomial D q lam ω := by
-  rw [extremalMonomial]
+  rw [← negativeHalf_halfExtremalMonomial, halfExtremalMonomial_cons, map_mul,
+    map_quantumDividedPower, negativeHalf_generator, negativeHalf_halfExtremalMonomial,
+    D.weightAction_wordProd, D.coweight_def]
 
 /-- The monomial in the `Fᵢ` lies in the negative half `U⁻`. -/
 theorem extremalMonomial_mem_range_negativeHalf (lam : X) (ω : List ι) :
     extremalMonomial D q lam ω ∈ (negativeHalf D q).range := by
-  induction ω with
-  | nil => simp
-  | cons i ω ih =>
-    rw [extremalMonomial_cons]
-    exact mul_mem ((negativeHalf D q).range.quantumDividedPower_mem
-      ((AlgHom.mem_range _).2 ⟨_, negativeHalf_generator _ _ i⟩) _ _) ih
+  rw [← negativeHalf_halfExtremalMonomial]
+  exact (negativeHalf D q).mem_range_self _
 
 @[simp]
 theorem normalizedExtremalMonomial_nil (lam : X) : normalizedExtremalMonomial D q lam [] = 1 := by
-  rw [normalizedExtremalMonomial]
+  rw [← kashiwaraEquiv_extremalMonomial, extremalMonomial_nil, map_one]
 
 /-- The recursion for the monomials in the `fᵢ`. At a highest-weight vector it is Kashiwara's
 recursion `u_(sᵢwλ) = fᵢ^(⟨wλ, hᵢ⟩) u_(wλ)` for the extremal vectors. -/
@@ -152,7 +161,8 @@ theorem normalizedExtremalMonomial_cons (lam : X) (i : ι) (ω : List ι) :
       quantumDividedPower (q ^ D.symmetrizer i) (normalizedF D q i)
         (D.pairing (D.weightAction (D.weylCoxeterSystem.wordProd ω) lam) (D.coroot i)).toNat *
           normalizedExtremalMonomial D q lam ω := by
-  rw [normalizedExtremalMonomial]
+  rw [← kashiwaraEquiv_extremalMonomial, extremalMonomial_cons, map_mul, map_quantumDividedPower,
+    kashiwaraEquiv_f, kashiwaraEquiv_extremalMonomial]
 
 @[simp]
 theorem extremalExponent_nil (lam : X) : extremalExponent D lam [] = 0 := by
