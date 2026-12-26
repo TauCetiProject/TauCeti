@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Cartesian.Bisimplicial
 public import TauCeti.AlgebraicTopology.SimplicialSet.RestrictedDiagonal.Equivalence
+import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.Precomposition
 import TauCeti.AlgebraicTopology.SimplicialSet.RestrictedDiagonal.StrictSegal
 
 /-!
@@ -82,15 +83,9 @@ properties on an ordinary category. -/
 theorem cartesianNerveToRestrictedDiagonal_isEquivalence_hoFunctor :
     (hoFunctor.map
       ((pre (cartesianNerveToRestrictedDiagonal C E₁ E₂)).app Q)).toFunctor.IsEquivalence := by
-  rw [cartesianNerveToRestrictedDiagonal, pre_map, NatTrans.comp_app,
-    Functor.map_comp, Cat.Hom.comp_toFunctor]
-  have := restrictedDiagonalMap_isEquivalence_hoFunctor (cartesianBiNerve C E₁ E₂) Q
-  let e := cartesianNerveIsoDiagonal C E₁ E₂
-  have : IsIso ((pre e.hom).app Q) :=
-    inferInstanceAs (IsIso ((internalHom.map e.hom.op).app Q))
-  have : (hoFunctor.map ((pre e.hom).app Q)).toFunctor.IsEquivalence :=
-    (Cat.equivOfIso (asIso (hoFunctor.map ((pre e.hom).app Q)))).isEquivalence_functor
-  infer_instance
+  exact (isEquivalence_hoFunctor_map_pre_comp_iff _ _ _
+    (isEquivalence_hoFunctor_map_pre_of_isIso (cartesianNerveIsoDiagonal C E₁ E₂).hom Q)).2
+    (restrictedDiagonalMap_isEquivalence_hoFunctor (cartesianBiNerve C E₁ E₂) Q)
 
 /-- To test the gluing comparison against a quasicategory, it suffices to test its
 factor on the restricted diagonal. -/
@@ -98,11 +93,8 @@ theorem cartesianNerveToNerve_isEquivalence_hoFunctor_iff_restricted :
     (hoFunctor.map ((pre (cartesianNerveToNerve C E₁ E₂)).app Q)).toFunctor.IsEquivalence ↔
       (hoFunctor.map
         ((pre (restrictedCartesianNerveToNerve C E₁ E₂)).app Q)).toFunctor.IsEquivalence := by
-  rw [← cartesianNerveToRestrictedDiagonal_comp_restrictedCartesianNerveToNerve,
-    pre_map, NatTrans.comp_app, Functor.map_comp, Cat.Hom.comp_toFunctor]
-  have := cartesianNerveToRestrictedDiagonal_isEquivalence_hoFunctor C E₁ E₂ Q
-  exact ⟨fun _ ↦ Functor.isEquivalence_of_comp_right _
-    (hoFunctor.map ((pre (cartesianNerveToRestrictedDiagonal C E₁ E₂)).app Q)).toFunctor,
-    fun _ ↦ inferInstance⟩
+  rw [← cartesianNerveToRestrictedDiagonal_comp_restrictedCartesianNerveToNerve]
+  exact isEquivalence_hoFunctor_map_pre_comp_iff _ _ _
+    (cartesianNerveToRestrictedDiagonal_isEquivalence_hoFunctor C E₁ E₂ Q)
 
 end TauCeti

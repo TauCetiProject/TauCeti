@@ -74,4 +74,23 @@ public theorem isEquivalence_hoFunctor_map_pre_of_exists_extension (f : A ⟶ B)
   exact (CategoryTheory.Equivalence.mk (mapHomotopyCategory p)
     (mapHomotopyCategory (ihomSwapEquiv _ _ _ w)) hu.some.symm hc.some).isEquivalence_functor
 
+/-- Precomposition along an isomorphism induces an equivalence on homotopy categories
+of diagrams for any target. -/
+public theorem isEquivalence_hoFunctor_map_pre_of_isIso (f : A ⟶ B) [IsIso f] (Q : SSet.{u}) :
+    (hoFunctor.map ((pre f).app Q)).toFunctor.IsEquivalence := by
+  have : IsIso ((pre f).app Q) :=
+    inferInstanceAs (IsIso ((internalHom.map f.op).app Q))
+  exact (Cat.equivOfIso (asIso (hoFunctor.map ((pre f).app Q)))).isEquivalence_functor
+
+/-- Cancel the first leg of a composite when it induces an equivalence on
+homotopy categories of diagrams in the chosen target. -/
+public theorem isEquivalence_hoFunctor_map_pre_comp_iff {D : SSet.{u}}
+    (f : A ⟶ B) (g : B ⟶ D) (Q : SSet.{u})
+    (h : (hoFunctor.map ((pre f).app Q)).toFunctor.IsEquivalence) :
+    (hoFunctor.map ((pre (f ≫ g)).app Q)).toFunctor.IsEquivalence ↔
+      (hoFunctor.map ((pre g).app Q)).toFunctor.IsEquivalence := by
+  rw [pre_map, NatTrans.comp_app, Functor.map_comp, Cat.Hom.comp_toFunctor]
+  exact ⟨fun _ ↦ Functor.isEquivalence_of_comp_right _
+    (hoFunctor.map ((pre f).app Q)).toFunctor, fun _ ↦ inferInstance⟩
+
 end SSet

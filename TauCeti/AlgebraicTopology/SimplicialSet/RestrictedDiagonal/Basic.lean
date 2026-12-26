@@ -135,6 +135,7 @@ variable {n : SimplexCategory} {pq pq' : SimplexCategoryᵒᵖ × SimplexCategor
 
 /-- The `(p, q)`-bisimplices of `Cpt_n` are the pairs of maps `α : [p] ⟶ [n]` and
 `β : [q] ⟶ [n]` with `α a ≤ β b` for all `a` and `b`. -/
+@[expose]
 def objEquiv : (compactificationBisimplex.{u}.obj n).obj pq ≃
     {x : (pq.1.unop ⟶ n) × (pq.2.unop ⟶ n) // ∀ a b, x.1.toOrderHom a ≤ x.2.toOrderHom b} :=
   Equiv.subtypeEquiv Equiv.ulift fun _ => Iff.rfl
