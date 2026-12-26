@@ -16,11 +16,11 @@ The extended Schatten gauge `TauCeti.schattenGauge 2` is the Hilbert–Schmidt g
 (`TauCeti.schattenGauge_two`), by `TauCeti.OperatorIdealFamily.schatten_two`. Its real value is
 the Hilbert–Schmidt norm (`TauCeti.toReal_schattenGauge_two`), and its square is the
 Hilbert–Schmidt energy `∑ᵢ ‖X bᵢ‖²` in any Hilbert basis `b` of the source
-(`TauCeti.sq_schattenGauge_two`). Consequently an operator of `S₂(E, F)` is identified with its
-square-summable family of columns `i ↦ A bᵢ`: `HilbertBasis.schattenColumnEquiv` is a linear
-isometric equivalence `S₂(E, F) ≃ ℓ²(ι, F)`, whose inverse is `HilbertBasis.columnOperator`. It
-transfers identities for functions with values in the inner product space `ℓ²(ι, F)` to functions
-with values in `S₂(E, F)`.
+(`ContinuousLinearMap.sq_schattenGauge_two`). Consequently an operator of `S₂(E, F)` is
+identified with its square-summable family of columns `i ↦ A bᵢ`:
+`HilbertBasis.schattenColumnEquiv` is a linear isometric equivalence `S₂(E, F) ≃ ℓ²(ι, F)`, whose
+inverse is `HilbertBasis.columnOperator`. It transfers identities for functions with values in the
+inner product space `ℓ²(ι, F)` to functions with values in `S₂(E, F)`.
 -/
 
 public section
@@ -55,7 +55,8 @@ theorem toReal_schattenGauge_two (X : E →L[𝕜] F) :
 
 /-- The square of the extended Schatten gauge at `p = 2` is the Hilbert–Schmidt energy
 `∑ᵢ ‖X bᵢ‖²`, in any Hilbert basis `b` of the source. -/
-theorem sq_schattenGauge_two {ι : Type*} (X : E →L[𝕜] F) (b : HilbertBasis ι 𝕜 E) :
+theorem _root_.ContinuousLinearMap.sq_schattenGauge_two {ι : Type*} (X : E →L[𝕜] F)
+    (b : HilbertBasis ι 𝕜 E) :
     schattenGauge 2 X ^ 2 = X.hilbertSchmidtEnergy b := by
   rw [schattenGauge_two, OperatorIdealFamily.gauge_hilbertSchmidt X b]
   simpa [one_div] using ENNReal.rpow_inv_natCast_pow two_ne_zero (X.hilbertSchmidtEnergy b)
@@ -64,7 +65,7 @@ theorem sq_schattenGauge_two {ι : Type*} (X : E →L[𝕜] F) (b : HilbertBasis
 theorem SchattenClass.memℓp_two_apply {ι : Type*} (A : SchattenClass 𝕜 2 E F)
     (b : HilbertBasis ι 𝕜 E) : Memℓp (fun i ↦ A.toContinuousLinearMap (b i)) 2 := by
   refine (A.toContinuousLinearMap.hilbertSchmidtEnergy_ne_top_iff_memℓp b).1 ?_
-  rw [← sq_schattenGauge_two, ← SchattenClass.enorm_eq_schattenGauge]
+  rw [← ContinuousLinearMap.sq_schattenGauge_two, ← SchattenClass.enorm_eq_schattenGauge]
   exact ENNReal.pow_ne_top eNorm_ne_top
 
 end TauCeti
@@ -85,7 +86,7 @@ noncomputable def schattenColumnEquiv : SchattenClass 𝕜 2 E F ≃ₗᵢ[𝕜]
   toFun A := ⟨fun i ↦ A.toContinuousLinearMap (b i), A.memℓp_two_apply b⟩
   invFun f := ⟨b.columnOperator f, by
     rw [OperatorGauge.mem_finiteSubmodule, schattenOperatorGauge_apply]
-    have h := sq_schattenGauge_two (b.columnOperator f) b
+    have h := (b.columnOperator f).sq_schattenGauge_two b
     rw [hilbertSchmidtEnergy_columnOperator] at h
     have h2 : schattenGauge 2 (b.columnOperator f) ^ 2 < ∞ := h ▸ ENNReal.pow_lt_top eNorm_lt_top
     exact (ENNReal.pow_lt_top_iff.1 h2).resolve_right two_ne_zero⟩
