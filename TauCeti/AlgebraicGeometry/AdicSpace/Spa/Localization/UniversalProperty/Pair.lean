@@ -37,6 +37,10 @@ rational localisations.
 * `TauCeti.Huber.PairOfDefinition.pairHomOfForallSpaComapMemRationalSubset_comp_toCompletionLocHom`,
   `toRingHom_pairHomOfForallSpaComapMemRationalSubset_comp_toCompletionLoc`:
   compatibility with the structure morphism.
+* `TauCeti.Huber.PairOfDefinition.spaComap_toCompletionLocHom_mem_rationalSubset`: the structure
+  morphism itself lands in `R(T/s)` on `Spa`.
+* `TauCeti.Huber.PairOfDefinition.rationalLocalizationPair_hom_ext`: morphisms out of
+  `(A⟨T/s⟩, A_U⁺)` are determined by their composites with the structure morphism.
 * `TauCeti.Huber.PairOfDefinition.isAdicHom_pairHomOfForallSpaComapMemRationalSubset`: adicness is
   preserved under extension.
 
@@ -140,5 +144,57 @@ theorem isAdicHom_pairHomOfForallSpaComapMemRationalSubset [IsAdicHom f.toRingHo
         f hf).symm ▸ inferInstanceAs (IsAdicHom f.toRingHom))
 
 end GeometricUniversalProperty
+
+section StructureMorphism
+
+variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
+  (P : PairOfDefinition A) (S : Pair A) (hP : P.ringOfDefinition ≤ S.plus) (T : Finset A) (s : A)
+  (L : Type*) [CommRing L] [Algebra A L] [IsLocalization.Away s L]
+  (hden : P.HasDenominatorPower T s L)
+
+/-- The structure morphism of a rational localization maps `Spa(A⟨T/s⟩, A⟨T/s⟩⁺)` into the rational
+subset `R(T/s)`. -/
+theorem spaComap_toCompletionLocHom_mem_rationalSubset :
+    letI := P.locUniformSpace T s L hden
+    haveI := P.isUniformAddGroup_locUniformSpace T s L hden
+    haveI := P.isTopologicalRing_locUniformSpace T s L hden
+    haveI := P.isHuberRing_completion_locTopology T s L hden
+    ∀ w : spa (P.rationalLocalizationPair S hP T s L hden).plus,
+      (P.toCompletionLocHom S hP T s L hden).spaComap w ∈
+        Subtype.val ⁻¹' rationalSubset S.plus T s := by
+  let := P.locUniformSpace T s L hden
+  have := P.isUniformAddGroup_locUniformSpace T s L hden
+  have := P.isTopologicalRing_locUniformSpace T s L hden
+  have := P.isHuberRing_completion_locTopology T s L hden
+  intro w
+  have hw : w.val ∈ spa (completedPlusSubring P S.plus T s L hden) := by
+    simpa only [rationalLocalizationPair_plus] using w.property
+  simpa only [Set.mem_preimage, Pair.Hom.spaComap_val, toRingHom_toCompletionLocHom,
+    ← spaComapLoc_val P S.plus T s L hden ⟨w.val, hw⟩] using
+    spaComapLoc_mem_rationalSubset P S.plus T s L hden ⟨w.val, hw⟩
+
+/-- Two morphisms from a rational localization to a complete Hausdorff Huber pair are equal if they
+agree on `(A, A⁺)`. -/
+theorem rationalLocalizationPair_hom_ext {B : Type*} [CommRing B] [UniformSpace B]
+    [IsUniformAddGroup B] [IsTopologicalRing B] [IsHuberRing B] [CompleteSpace B] [T0Space B]
+    {V : Pair B} :
+    letI := P.locUniformSpace T s L hden
+    haveI := P.isUniformAddGroup_locUniformSpace T s L hden
+    haveI := P.isTopologicalRing_locUniformSpace T s L hden
+    haveI := P.isHuberRing_completion_locTopology T s L hden
+    ∀ {g g' : Pair.Hom (P.rationalLocalizationPair S hP T s L hden) V},
+      g.comp (P.toCompletionLocHom S hP T s L hden) =
+        g'.comp (P.toCompletionLocHom S hP T s L hden) → g = g' := by
+  let := P.locUniformSpace T s L hden
+  have := P.isUniformAddGroup_locUniformSpace T s L hden
+  have := P.isTopologicalRing_locUniformSpace T s L hden
+  have := P.isHuberRing_completion_locTopology T s L hden
+  intro g g' h
+  refine (P.existsUnique_pairHom_of_forall_spaComap_mem_rationalSubset S hP T s L hden
+    (g'.comp (P.toCompletionLocHom S hP T s L hden)) fun w ↦ ?_).unique h rfl
+  rw [Pair.Hom.spaComap_comp]
+  exact P.spaComap_toCompletionLocHom_mem_rationalSubset S hP T s L hden _
+
+end StructureMorphism
 
 end TauCeti.Huber.PairOfDefinition

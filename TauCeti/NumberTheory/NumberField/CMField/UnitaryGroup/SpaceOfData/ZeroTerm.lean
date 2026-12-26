@@ -57,8 +57,12 @@ The adelic vectors `x⁻¹ l a`, `x⁻¹ k b` and `x⁻¹ ι x₀ w` of the spli
   fourth and seventh roots of unity, `θ` invariant under the rational vectors of `V`, a finite `μ`
   and a right-invariant probability measure `ν₀`, the zero term exists, is unique, and has the
   stated theta values.
+* `TauCeti.IsotropicSplitting.apply_zeroTerm_eq_kMean`: under these assumptions,
+  `θ₀(ev_D f) = ℓ_D(f)`.
 * `TauCeti.IsotropicSplitting.apply_zeroTerm_eq_quotientMean`: if moreover `μ` is a right-invariant
   probability measure, `θ₀(ev_D f)` is the mean of the theta values of `f` along the frame `k`.
+* `TauCeti.IsotropicSplitting.norm_sub_apply_zeroTerm_le`: `‖θ(f) - θ₀(ev_D f)‖` is at most a bound
+  for the differences `‖θ(f) - θ(ϱ(x⁻¹ k b) f)‖`, for a probability measure `μ`.
 * `TauCeti.IsotropicSplitting.apply_dataHeisenbergRep_zeroTerm_of_exists`,
   `TauCeti.IsotropicSplitting.zeroTerm_eq_zero_of_not_exists`: for any `θ`, `θ₀` and `μ`, `ev_D`
   has the stated theta values whenever some bounded map has them, and is `0` otherwise.
@@ -93,7 +97,10 @@ Ported from `src/Lib/Weil/MixedModel/ZeroTerm.lean` (the zero term and the slice
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean). The source fixes `θ` to be the theta
 functional of `V` and the measure to be the Haar probability measure; here `θ` is any lattice
-invariant form and `μ` any measure, finite or right-invariant where needed.
+invariant form and `μ` any measure, finite or right-invariant where needed. The bound
+`TauCeti.IsotropicSplitting.norm_sub_apply_zeroTerm_le` is adapted from
+`New.SiegelWeil.norm_theta_sub_zeroTerm_le` in `src/New/OneLift/FalseLifts/HyperbolicPlaneStep.lean`
+of the same repository and commit, where the splitting is that of `Hom(W′, V)` along one plane.
 -/
 
 public section
@@ -396,9 +403,9 @@ theorem zeroTerm_of_isEmpty [IsEmpty n₀] (hθ₀ : θ₀ ≠ 0) :
   have hθv (v : W.spaceOfData s₀) : θ₀ v = v 0 * θ₀ (W.dataVacuum s₀) := by
     conv_lhs => rw [hv v]
     rw [map_smul, smul_eq_mul]
-  have hc : θ₀ (W.dataVacuum s₀) ≠ 0 := fun hc ↦ hθ₀ (ContinuousLinearMap.ext fun v ↦ by
-    rw [hθv, hc, mul_zero]
-    rfl)
+  have hc : θ₀ (W.dataVacuum s₀) ≠ 0 := by
+    rw [dataVacuum_eq]
+    exact apply_vacuum_ne_zero hθ₀
   have hL : D.HasZeroTermValues W μ θ θ₀
       (((θ₀ (W.dataVacuum s₀))⁻¹ • D.kMean W μ hθ).smulRight (W.dataVacuum s₀)) :=
     (hasZeroTermValues_iff _ _ _).2 fun f y ↦ by
@@ -619,6 +626,15 @@ theorem apply_dataHeisenbergRep_zeroTerm_eq_kMean (f : W.spaceOfData s)
   rw [D.apply_dataHeisenbergRep_zeroTerm W μ hθ h₄ h₇ hθ₀,
     D.integral_apply_dataHeisenbergRep_coreVec_add_kVec W μ hθ]
 
+/-- **The value of `θ₀` at the zero term is the mean along the frame `k`**: `θ₀(ev_D f) = ℓ_D(f)`,
+if `E` contains primitive fourth and seventh roots of unity, `θ` is invariant under the rational
+vectors of `V`, `μ` is finite and `θ₀` is a theta functional of `V₀` for a right-invariant
+probability measure `ν₀` on the core quotient. -/
+theorem apply_zeroTerm_eq_kMean (f : W.spaceOfData s) :
+    θ₀ (D.zeroTerm W μ θ θ₀ f) = D.kMean W μ hθ f := by
+  simpa only [HeisenbergDatum.Representation.zero_apply, map_zero] using
+    D.apply_dataHeisenbergRep_zeroTerm_eq_kMean W μ hθ h₄ h₇ hθ₀ f 0
+
 omit [IsFiniteMeasure μ] in
 /-- The value of `θ₀` at the zero term is the mean of the theta values along the frame `k`:
 `θ₀(ev_D f)` is the mean over `b ∈ 𝔸^p / E^p` of `θ(ϱ(x⁻¹ k b) f)`, if `E` contains primitive fourth
@@ -635,6 +651,20 @@ theorem apply_zeroTerm_eq_quotientMean [IsProbabilityMeasure μ] [μ.IsAddRightI
   simp only [HeisenbergDatum.Representation.zero_apply, map_zero, zero_add] at h
   rw [AddSubgroup.quotientMean_eq_integral_out _ μ]
   exact h
+
+omit [IsFiniteMeasure μ] in
+/-- **`θ` minus `θ₀` at the zero term is bounded by the differences along `k`**: for a probability
+measure `μ`, if `‖θ(f) - θ(ϱ(x⁻¹ k b) f)‖ ≤ B` for every `b ∈ 𝔸^p`, then
+`‖θ(f) - θ₀(ev_D f)‖ ≤ B`. -/
+theorem norm_sub_apply_zeroTerm_le [IsProbabilityMeasure μ] (f : W.spaceOfData s) {B : ℝ}
+    (hB : ∀ b, ‖θ f - θ (W.dataHeisenbergRep s (D.kVec b) f)‖ ≤ B) :
+    ‖θ f - θ₀ (D.zeroTerm W μ θ θ₀ f)‖ ≤ B := by
+  have h_mean : D.kMean W μ hθ f = (W.dataHeisenbergRep s).isotropicMean μ
+      (D.adelicHeisenbergDatum_kVec_kVec _ _) (D.apply_dataHeisenbergRep_kVec_of_mem W hθ) f := by
+    rw [kMean_apply, HeisenbergDatum.Representation.isotropicMean_apply]
+  rw [D.apply_zeroTerm_eq_kMean W μ hθ h₄ h₇ hθ₀, h_mean, ← _root_.sub_apply]
+  exact (W.dataHeisenbergRep s).norm_sub_isotropicMean_apply_le μ
+    (D.adelicHeisenbergDatum_kVec_kVec _ _) (D.apply_dataHeisenbergRep_kVec_of_mem W hθ) f hB
 
 end IsotropicSplitting
 

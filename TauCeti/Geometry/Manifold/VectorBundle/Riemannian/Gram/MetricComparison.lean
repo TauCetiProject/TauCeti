@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Gram
 import TauCeti.Analysis.Matrix.PosSemidef.Determinant
 import TauCeti.Analysis.Matrix.Determinant.Sqrt
+import TauCeti.Topology.VectorBundle.Riemannian.Basic
 
 /-! # Gram determinants under metric comparison -/
 
@@ -33,7 +34,7 @@ variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
 family may be linearly dependent. -/
 theorem sqrt_det_matrix_inner_le_of_inner_le
     (g₀ : ContMDiffRiemannianMetric IB n F E) (g₁ : ContMDiffRiemannianMetric IB m F E)
-    (x : B) (v : ι → E x) {c : ℝ} (hc : 0 ≤ c)
+    (x : B) (v : ι → E x) {c : ℝ}
     (h : ∀ a, g₁.inner x a a ≤ c * g₀.inner x a a) :
     √(Matrix.of fun i j ↦ g₁.inner x (v i) (v j)).det ≤
       Real.sqrt c ^ Fintype.card ι * √(Matrix.of fun i j ↦ g₀.inner x (v i) (v j)).det := by
@@ -43,15 +44,21 @@ theorem sqrt_det_matrix_inner_le_of_inner_le
   have hBp : B.PosSemidef := g₁.posSemidef_matrix_inner x v
   have hA := isHermitian_iff_isSymm.mp hAp.isHermitian
   have hB := isHermitian_iff_isSymm.mp hBp.isHermitian
-  have hBA : B ≤ c • A := by
+  let d := max c 0
+  have hd : Real.sqrt d = Real.sqrt c := by
+    dsimp only [d]
+    rw [← Real.sq_sqrt', Real.sqrt_sq (Real.sqrt_nonneg _)]
+  have hBA : B ≤ d • A := by
     rw [Matrix.le_iff]
     refine PosSemidef.of_dotProduct_mulVec_nonneg
-      (isHermitian_iff_isSymm.mpr ((hA.smul c).sub hB)) fun a ↦ ?_
+      (isHermitian_iff_isSymm.mpr ((hA.smul d).sub hB)) fun a ↦ ?_
     rw [sub_mulVec, dotProduct_sub, smul_mulVec, dotProduct_smul, smul_eq_mul]
     rw [g₀.star_dotProduct_matrix_inner_mulVec, g₁.star_dotProduct_matrix_inner_mulVec, sub_nonneg]
-    exact h _
+    refine (h _).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) ?_)
+    exact g₀.toRiemannianMetric.inner_self_nonneg x _
   calc
-    √B.det ≤ √(c • A).det := Real.sqrt_le_sqrt (hBp.det_le_det hBA)
-    _ = Real.sqrt c ^ Fintype.card ι * √A.det := Matrix.sqrt_det_smul A hc
+    √B.det ≤ √(d • A).det := Real.sqrt_le_sqrt (hBp.det_le_det hBA)
+    _ = Real.sqrt d ^ Fintype.card ι * √A.det := Matrix.sqrt_det_smul A (le_max_right _ _)
+    _ = Real.sqrt c ^ Fintype.card ι * √A.det := by rw [hd]
 
 end Bundle.ContMDiffRiemannianMetric

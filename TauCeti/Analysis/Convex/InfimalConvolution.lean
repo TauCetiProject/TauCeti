@@ -33,8 +33,8 @@ of `f` makes `infConv f g` identically `⊥`.
 
 * `TauCeti.infConv_add_le`, `TauCeti.le_infConv_iff`: the characterizing bounds.
 * `TauCeti.infConv_comm`: infimal convolution is commutative.
-* `TauCeti.convex_epigraph_infConv`: the infimal convolution of two convex functions, one of
-  which never takes the value `⊥`, is convex.
+* `TauCeti.convex_epigraph_infConv`: the infimal convolution of two convex functions is
+  convex.
 * `TauCeti.fenchelConjugate_infConv`: for functions that never take the value `⊥`, the conjugate
   of the infimal convolution is the sum of the conjugates.
 
@@ -96,16 +96,12 @@ theorem infConv_eq_bot_of_eq_bot {y : E} (hy : f y = ⊥) (g : E → EReal) (x :
   le_bot_iff.1 <| (infConv_le_add_sub f g x y).trans_eq (by rw [hy, EReal.bot_add])
 
 /-- **Convexity of the infimal convolution.** The infimal convolution of two functions with convex
-real epigraphs, the second of which never takes the value `⊥`, has convex real epigraph. -/
+real epigraphs has convex real epigraph. -/
 theorem convex_epigraph_infConv [Module ℝ E] (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2})
-    (hg : Convex ℝ {p : E × ℝ | g p.1 ≤ p.2}) (hgb : ∀ x, g x ≠ ⊥) :
+    (hg : Convex ℝ {p : E × ℝ | g p.1 ≤ p.2}) :
     Convex ℝ {p : E × ℝ | infConv f g p.1 ≤ p.2} := by
-  -- `(y, x) ↦ f y + g (x - y)` is jointly convex; minimize over `y`.
-  have hg' := convex_epigraph_comp_linearMap hg (LinearMap.snd ℝ E E - LinearMap.fst ℝ E E)
-  simp only [LinearMap.sub_apply, LinearMap.snd_apply, LinearMap.fst_apply] at hg'
-  exact convex_epigraph_iInf_prod (h := fun q : E × E => f q.1 + g (q.2 - q.1))
-    (convex_epigraph_add (f := fun q : E × E => f q.1) (g := fun q => g (q.2 - q.1))
-      (convex_epigraph_comp_linearMap hf (LinearMap.fst ℝ E E)) hg' fun _ => hgb _)
+  simpa only [infConv_def, LinearMap.neg_apply, LinearMap.id_apply, neg_add_eq_sub] using
+    hf.convex_epigraph_iInf_add_comp_add hg (-LinearMap.id)
 
 /-- **The conjugate of an infimal convolution** is the sum of the conjugates, for any pairing and
 any two functions that never take the value `⊥`; no convexity is needed. -/

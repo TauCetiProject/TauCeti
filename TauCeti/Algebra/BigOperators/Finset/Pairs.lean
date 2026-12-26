@@ -98,7 +98,9 @@ by `ℕ`, and the positions of `Fin n` form the initial segment of length `n.cho
 * `TauCeti.strictUpperEquivNat`: the column-order enumeration `StrictUpper ≃ ℕ`, sending `(i, j)`
   to `j.choose 2 + i`; its restriction `TauCeti.finStrictUpperEquiv` to `FinStrictUpper n` has
   range `Fin (n.choose 2)`, so `FinStrictUpper n` has `n.choose 2` elements
-  (`TauCeti.card_finStrictUpper`).
+  (`TauCeti.card_finStrictUpper`). Adding the `n` diagonal pairs gives
+  `2 * Fintype.card (Fin n ⊕ FinStrictUpper n) = n * (n + 1)`
+  (`TauCeti.two_mul_card_fin_sum_finStrictUpper`).
 * `TauCeti.sum_finStrictUpper_eq_sum_range`: a sum over `FinStrictUpper n` as a sum over the first
   `n.choose 2` positions of the column enumeration.
 -/
@@ -725,6 +727,16 @@ noncomputable def finStrictUpperEquiv (n : ℕ) : FinStrictUpper n ≃ Fin (n.ch
 @[simp]
 theorem card_finStrictUpper (n : ℕ) : Fintype.card (FinStrictUpper n) = n.choose 2 :=
   (Fintype.card_congr (finStrictUpperEquiv n)).trans (Fintype.card_fin _)
+
+/-- There are `n (n + 1) / 2` pairs `(a, b)` in `Fin n` with `a ≤ b`: the `n` diagonal pairs and
+the strictly increasing pairs. -/
+theorem two_mul_card_fin_sum_finStrictUpper (n : ℕ) :
+    2 * Fintype.card (Fin n ⊕ FinStrictUpper n) = n * (n + 1) := by
+  have h : Fintype.card (Fin n ⊕ FinStrictUpper n) = (n + 1).choose 2 := by
+    rw [Fintype.card_sum, card_finStrictUpper, Fintype.card_fin, Nat.choose_succ_succ,
+      Nat.choose_one_right]
+  rw [h, Nat.choose_two_right, Nat.add_sub_cancel, mul_comm (n + 1),
+    Nat.mul_div_cancel' (Nat.even_mul_succ_self n).two_dvd]
 
 /-- The finite enumeration gives the same index as the infinite column enumeration. -/
 @[simp]

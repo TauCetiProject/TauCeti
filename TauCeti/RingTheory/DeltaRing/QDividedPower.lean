@@ -11,7 +11,9 @@ public import TauCeti.RingTheory.DeltaRing.Distinguished
 
 import Mathlib.Algebra.Polynomial.RingDivision
 import Mathlib.RingTheory.Polynomial.Basic
+import TauCeti.RingTheory.DeltaRing.Quotient
 import TauCeti.RingTheory.Jacobson.Basic
+import TauCeti.RingTheory.Polynomial.QInteger
 
 /-!
 # The q-divided power operation on δ-rings
@@ -34,11 +36,18 @@ operation `γ` underlying `q`-divided powers and `q`-crystalline cohomology:
   checked on generators of `I` (`TauCeti.QCrys.span_le_gammaIdeal_iff`);
 * when `δ q = 0`: `q - 1 ∈ N(D)` with `γ (q - 1) = (q - 1) - δ (q - 1)`
   (`TauCeti.QCrys.sub_one_mem_frobeniusPreimageIdeal`, `TauCeti.QCrys.gamma_sub_one`), where
-  `δ (q - 1) ∈ (q - 1)` (`TauCeti.QCrys.delta_sub_one_mem`), so that the ideal `(q - 1)` satisfies
-  the conditions of a `q`-PD ideal (`TauCeti.QCrys.span_sub_one_le_gammaIdeal`); and the
+  `δ (q - 1) ≡ q - 1` modulo `(q - 1) ^ 2` (`TauCeti.QCrys.delta_sub_one_sub_mem`), so that the
+  ideal `(q - 1)` satisfies the conditions of a `q`-PD ideal
+  (`TauCeti.QCrys.span_sub_one_le_gammaIdeal`); more precisely `δ` preserves the ideals
+  `((q - 1) ^ n)`, and `γ` maps `((q - 1) ^ n)` into `((q - 1) ^ (n + 1))` for `n ≥ 1`
+  (`TauCeti.QCrys.delta_mem_span_sub_one_pow`, `TauCeti.QCrys.gamma_mem_span_sub_one_pow`); and the
   congruence `δ [p]_q ≡ 1` modulo `[p]_q` (`TauCeti.QCrys.delta_pAnalog_sub_one_mem`), which makes
   `[p]_q` distinguished once it lies in the Jacobson radical
   (`TauCeti.QCrys.isDistinguished_qInteger_of_delta_eq_zero`);
+* for `x ∈ N(D)`, the power `x ^ p` is `p γ x` up to multiples of `p (q - 1)` and
+  `(q - 1) ^ (p - 1)` (`TauCeti.QCrys.exists_pow_eq_natCast_mul_gamma_add`);
+* for an ideal `I` with `φ (I) ⊆ [p]_q D` and `γ (I) ⊆ I`, the power `x ^ p` of `x ∈ I + (q - 1)`
+  lies in `p (I + (q - 1)) + (q - 1) ^ (p - 1) D` (`TauCeti.QCrys.exists_pow_eq_natCast_mul_add`);
 * at `q = 1`, where `[p]_q = p`, the operation is `x ↦ x ^ p / p`:
   `p * γ x = x ^ p` (`TauCeti.QCrys.natCast_mul_gamma_of_eq_one`), and when `p` is a
   nonzerodivisor the ideal `(p)` satisfies the conditions of a `q`-PD ideal
@@ -53,6 +62,8 @@ is needed.
 
 * B. Bhatt and P. Scholze, *Prisms and prismatic cohomology*, Ann. of Math. 196 (2022),
   §16, Notation 16.1, Definition 16.2, Remark 16.6 and Corollary 16.8.
+* F. Wagner, *q-Hodge complexes over the Habiro ring*, arXiv:2510.04782v2, Appendix A, Lemma A.5,
+  for the behaviour of `δ` and `γ` on the powers of `q - 1`.
 -/
 
 public section
@@ -145,6 +156,35 @@ theorem natCast_mul_gamma_of_eq_one (hq : q = 1) {x : D} (hx : x ∈ frobeniusPr
   rw [qInteger_one_left, frobenius_apply] at h
   linear_combination h
 
+/-- For `x ∈ N(D)`, the power `x ^ p` is `p (γ x + (q - 1) c) + (q - 1) ^ (p - 1) w` for some `c`
+and `w`: the `q`-analogue of `x ^ p = p γ x`, which is the case `q = 1`. -/
+theorem exists_pow_eq_natCast_mul_gamma_add {x : D} (hx : x ∈ frobeniusPreimageIdeal p q) :
+    ∃ c w, x ^ p = p * (gamma p q x + (q - 1) * c) + (q - 1) ^ (p - 1) * w := by
+  obtain ⟨c, hc⟩ := exists_qInteger_eq_natCast_mul_add_sub_one_pow p q
+  have h := pAnalog_mul_gamma hx
+  rw [frobenius_apply, hc] at h
+  exact ⟨c * (gamma p q x + delta p x), gamma p q x + delta p x, by linear_combination -h⟩
+
+/-- Let `I` be an ideal with `φ (I) ⊆ [p]_q D` and `γ (I) ⊆ I`. For `x ∈ I + (q - 1)`, the power
+`x ^ p` is `p y + (q - 1) ^ (p - 1) w` for some `y ∈ I + (q - 1)` and `w ∈ D`. -/
+theorem exists_pow_eq_natCast_mul_add {I : Ideal D} (hI : I ≤ frobeniusPreimageIdeal p q)
+    (hγ : ∀ x ∈ I, gamma p q x ∈ I) {x : D} (hx : x ∈ I ⊔ Ideal.span {q - 1}) :
+    ∃ y ∈ I ⊔ Ideal.span {q - 1}, ∃ w, x ^ p = p * y + (q - 1) ^ (p - 1) * w := by
+  obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.1 hx
+  obtain ⟨c, w, hw⟩ := exists_pow_eq_natCast_mul_gamma_add (hI ha)
+  have hq : q - 1 ∈ Ideal.span {q - 1} := Ideal.mem_span_singleton_self _
+  -- The mixed terms of `(a + b) ^ p` are `p` times a multiple of `b`.
+  have hab := natCast_mul_addCorrection (p := p) a b
+  have hmem := addCorrection_comm (p := p) a b ▸ addCorrection_mem_of_mem_left (p := p) a hb
+  obtain ⟨d, rfl⟩ := Ideal.mem_span_singleton.1 hb
+  refine ⟨gamma p q a + ((q - 1) * c - addCorrection p a ((q - 1) * d)),
+    Submodule.add_mem_sup (hγ a ha) (sub_mem (Ideal.mul_mem_right _ _ hq) hmem),
+    w + (q - 1) * d ^ p, ?_⟩
+  have hpow : (q - 1) ^ p = (q - 1) ^ (p - 1) * (q - 1) :=
+    (pow_sub_one_mul (Fact.out : p.Prime).ne_zero _).symm
+  rw [mul_pow, hpow] at hab
+  linear_combination hw + hab
+
 section DeltaZero
 
 variable (hq : delta p q = 0)
@@ -165,25 +205,81 @@ theorem gamma_sub_one (hreg : IsRegular (qInteger q p)) :
   gamma_eq_of_mul_eq hreg (by rw [sub_add_cancel, frobenius_sub_one_of_delta_eq_zero hq])
 
 omit [Fact p.Prime] in
+/-- If `δ q = 0`, then `δ (q - 1) = addCorrection p q (-1) - addCorrection p 1 (-1)`: the sum rule
+for `q + (-1)`, corrected by its value at `q = 1`. -/
+theorem delta_sub_one_of_delta_eq_zero :
+    delta p (q - 1) = addCorrection p q (-1) - addCorrection p 1 (-1) := by
+  rw [sub_eq_add_neg q, delta_add, hq, delta_neg, delta_one]
+  ring
+
+omit [Fact p.Prime] in
 /-- If `δ q = 0`, then `δ (q - 1) ∈ (q - 1)`. -/
 theorem delta_sub_one_mem : delta p (q - 1) ∈ Ideal.span {q - 1} := by
-  -- By the sum rule `δ (q - 1) = addCorrection p q (-1) - addCorrection p 1 (-1)`, which vanishes
-  -- modulo `q - 1`.
-  have h : delta p (q - 1) = addCorrection p q (-1) - addCorrection p 1 (-1) := by
-    rw [sub_eq_add_neg q, delta_add, hq, delta_neg, delta_one]
-    ring
+  -- The difference of the two correction terms vanishes modulo `q - 1`.
   have hq₁ : Ideal.Quotient.mk (Ideal.span {q - 1}) q = 1 := by
     rw [← sub_eq_zero, ← map_one (Ideal.Quotient.mk _), ← map_sub,
       Ideal.Quotient.eq_zero_iff_mem]
     exact Ideal.mem_span_singleton_self _
-  rw [h, ← Ideal.Quotient.eq_zero_iff_mem]
+  rw [delta_sub_one_of_delta_eq_zero hq, ← Ideal.Quotient.eq_zero_iff_mem]
   simp [map_addCorrection, hq₁]
 
-/-- If `δ q = 0` and `[p]_q` is a nonzerodivisor, then `γ (q - 1) ∈ (q - 1)`. -/
+/-- If `δ q = 0`, then `δ (q - 1) ≡ q - 1` modulo `(q - 1) ^ 2`. This holds in every `δ`-ring, with
+no condition on `p`-torsion. -/
+theorem delta_sub_one_sub_mem :
+    delta p (q - 1) - (q - 1) ∈ Ideal.span {(q - 1) ^ 2} := by
+  -- Universally in `ℤ[X]`, with `[p]_X = p (1 + (X - 1) c) + (X - 1) ^ (p - 1)`, the difference `G`
+  -- of the two correction terms satisfies `p G = p (X - 1) (1 + (X - 1) c)`.
+  obtain ⟨c, hc⟩ := exists_qInteger_eq_natCast_mul_add_sub_one_pow p (X : ℤ[X])
+  have hG : addCorrection p (X : ℤ[X]) (-1) - addCorrection p 1 (-1) =
+      (X - 1) * (1 + (X - 1) * c) := by
+    have hp : p ≠ 0 := (Fact.out : p.Prime).ne_zero
+    refine mul_left_cancel₀ (Nat.cast_ne_zero.2 hp : (p : ℤ[X]) ≠ 0) ?_
+    have hX := qInteger_mul_sub_one (X : ℤ[X]) p
+    have h₁ := natCast_mul_addCorrection (p := p) (X : ℤ[X]) (-1)
+    have h₂ : (p : ℤ[X]) * addCorrection p 1 (-1) = 1 + (-1) ^ p := by
+      simp [natCast_mul_addCorrection, hp]
+    have hpow : ((X : ℤ[X]) - 1) ^ p = (X - 1) ^ (p - 1) * (X - 1) :=
+      (pow_sub_one_mul hp _).symm
+    rw [hc] at hX
+    linear_combination h₁ - h₂ - hX - hpow
+  rw [Ideal.mem_span_singleton, delta_sub_one_of_delta_eq_zero hq]
+  refine ⟨aeval q c, ?_⟩
+  have h := congrArg (aeval q) hG
+  simp only [map_sub, map_mul, map_add, map_addCorrection, map_neg, map_one, aeval_X] at h
+  rw [h]
+  ring
+
+/-- If `δ q = 0` and `[p]_q` is a nonzerodivisor, then `γ (q - 1) ∈ (q - 1) ^ 2`. -/
 theorem gamma_sub_one_mem (hreg : IsRegular (qInteger q p)) :
-    gamma p q (q - 1) ∈ Ideal.span {q - 1} := by
+    gamma p q (q - 1) ∈ Ideal.span {(q - 1) ^ 2} := by
   rw [gamma_sub_one hq hreg]
-  exact sub_mem (Ideal.mem_span_singleton_self _) (delta_sub_one_mem hq)
+  simpa only [neg_sub] using neg_mem (delta_sub_one_sub_mem hq)
+
+omit [Fact p.Prime] in
+/-- If `δ q = 0`, then `δ` maps the ideal `((q - 1) ^ n)` into itself. -/
+theorem delta_mem_span_sub_one_pow {n : ℕ} {x : D} (hx : x ∈ Ideal.span {(q - 1) ^ n}) :
+    delta p x ∈ Ideal.span {(q - 1) ^ n} := by
+  rw [← Ideal.span_singleton_pow] at hx ⊢
+  exact delta_mem_pow (forall_delta_mem_span_iff.2 (by simpa using delta_sub_one_mem hq)) n x hx
+
+/-- If `δ q = 0` and `[p]_q` is a nonzerodivisor, then `γ` maps the ideal `((q - 1) ^ n)` into
+`((q - 1) ^ (n + 1))` for `n ≥ 1`. -/
+theorem gamma_mem_span_sub_one_pow (hreg : IsRegular (qInteger q p)) {n : ℕ} (hn : n ≠ 0) {x : D}
+    (hx : x ∈ Ideal.span {(q - 1) ^ n}) :
+    gamma p q x ∈ Ideal.span {(q - 1) ^ (n + 1)} := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hn
+  obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton.1 hx
+  have hδ := Ideal.mem_span_singleton.1
+    (delta_mem_span_sub_one_pow hq (Ideal.mem_span_singleton.2 (dvd_mul_right ((q - 1) ^ m) c)))
+  have hγ := Ideal.mem_span_singleton.1 (gamma_sub_one_mem hq hreg)
+  have hφ : (q - 1) ^ m ∣ frobenius p D ((q - 1) ^ m * c) := by
+    rw [map_mul, map_pow, frobenius_sub_one_of_delta_eq_zero hq, mul_pow]
+    exact (dvd_mul_left _ _).mul_right _
+  have hx : (q - 1) ^ (m + 1) * c = (q - 1) ^ m * c * (q - 1) := by ring
+  have hpow : (q - 1) ^ (m + 1 + 1) = (q - 1) ^ m * (q - 1) ^ 2 := by ring
+  rw [Ideal.mem_span_singleton, hx, gamma_mul hreg _ (sub_one_mem_frobeniusPreimageIdeal hq), hpow]
+  exact dvd_sub (mul_dvd_mul hφ hγ) ((mul_comm _ _).dvd.trans
+    (mul_dvd_mul (pow_dvd_pow _ (Fact.out : p.Prime).two_le) hδ))
 
 omit [Fact p.Prime] in
 /-- If `δ q = 0`, then `δ [n]_q = ∑ k < n, addCorrection p [k]_q (q ^ k)`. -/
@@ -301,7 +397,8 @@ theorem span_sub_one_le_gammaIdeal (hq : delta p q = 0) (hreg : IsRegular (qInte
   (span_le_gammaIdeal_iff hreg).2 fun _ hs ↦ by
     rw [Set.mem_singleton_iff.1 hs]
     exact ⟨Ideal.mem_span_singleton_self _, sub_one_mem_frobeniusPreimageIdeal hq,
-      gamma_sub_one_mem hq hreg⟩
+      Ideal.span_singleton_le_span_singleton.2 (dvd_pow_self _ two_ne_zero)
+        (gamma_sub_one_mem hq hreg)⟩
 
 /-- At `q = 1`, where `[p]_q = p`, the ideal `(p)` of a `p`-torsion-free `δ`-ring satisfies the
 conditions `φ (p) ⊆ p D` and `γ (p) ⊆ (p)` of a `q`-PD ideal. -/

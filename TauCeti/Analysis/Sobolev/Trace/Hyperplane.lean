@@ -175,15 +175,18 @@ variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 omit [Fact (1 ≤ p)] in
 /-- If `V` and `G` represent `u` and its gradient `μ`-almost everywhere, the integral of the `Lᵖ`
-energy density `(p - 1) |u|ᵖ + ‖Du‖ᵖ` is `(p - 1) ‖V‖ᵖ + ‖G‖ᵖ`. With `μ` the volume restricted to
+energy density `(p - 1) |u|ᵖ + ‖Du‖ᵖ` is `(p - 1) ‖V‖ᵖ + ‖G‖ᵖ`. For `p = 0` and `p = ∞` both sides
+are `0`, as `p.toReal = 0`. With `μ` the volume restricted to
 a domain, this evaluates the right side of the flat trace inequality on test functions. -/
 theorem integral_rpow_energy_eq_of_ae_eq {F : Type*} [NormedAddCommGroup F]
     [InnerProductSpace ℝ F] [CompleteSpace F] [MeasurableSpace F] {μ : Measure F}
-    (hp : p ≠ ∞) {u : F → ℝ} {V : Lp ℝ p μ} {G : Lp F p μ} (hV : V =ᵐ[μ] u)
+    {u : F → ℝ} {V : Lp ℝ p μ} {G : Lp F p μ} (hV : V =ᵐ[μ] u)
     (hG : G =ᵐ[μ] ∇ u) :
     ∫ x, (p.toReal - 1) * |u x| ^ p.toReal + ‖fderiv ℝ u x‖ ^ p.toReal ∂μ =
       (p.toReal - 1) * ‖V‖ ^ p.toReal + ‖G‖ ^ p.toReal := by
   rcases eq_or_ne p 0 with rfl | hp0
+  · simp
+  rcases eq_or_ne p ∞ with rfl | hp
   · simp
   have hv : (fun x ↦ ‖V x‖ ^ p.toReal) =ᵐ[μ] fun x ↦ |u x| ^ p.toReal := by
     filter_upwards [hV] with x hx
@@ -214,7 +217,7 @@ private theorem norm_hyperplaneTestFunction_le (hp : p ≠ ∞) (a : ℝ)
     apply integral_congr_ae
     filter_upwards [(hyperplane_memLp p a φ).coeFn_toLp] with y hy
     simp only [hyperplaneTestFunctionₗ, LinearMap.coe_mk, AddHom.coe_mk, hy, Real.norm_eq_abs]
-  have henergy := integral_rpow_energy_eq_of_ae_eq hp (u := φ) (V := W1p.value w)
+  have henergy := integral_rpow_energy_eq_of_ae_eq (u := φ) (V := W1p.value w)
     (G := W1p.gradient w)
     (by rw [W1p.value_ofTestFunctionₗ]; exact testFunctionLp_apply_ae (mu := volume) p φ)
     (by rw [W1p.gradient_ofTestFunctionₗ]; exact gradientTestFunctionLp_apply_ae (mu := volume) p φ)

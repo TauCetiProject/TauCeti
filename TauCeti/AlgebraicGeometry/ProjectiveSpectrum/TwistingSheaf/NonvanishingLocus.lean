@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.LocalTriviality
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Basic
+import TauCeti.Topology.Sets.OpenCover
 
 /-!
 # Nonvanishing loci of twisting-sheaf sections on `Proj`
@@ -70,11 +71,7 @@ theorem nonvanishingLocus_toTwistingSheaf (n : ℕ) (r : 𝒜 n) :
     rw [Scheme.Modules.nonvanishingLocus_smul, nonvanishingLocus_chartGenerator,
       basicOpen_awayToSection_mk, basicOpen_mul]
     exact inf_eq_left.mpr inf_le_left
-  ext x
-  obtain ⟨i, hi⟩ := Opens.mem_iSup.mp (hcover.symm ▸ Opens.mem_top x)
-  have hi' : x ∈ (basicOpen 𝒜 (f i) : Set (Proj 𝒜)) := hi
-  have h := congrArg (fun U : (Proj 𝒜).Opens ↦ x ∈ (U : Set (Proj 𝒜))) (hlocal i)
-  simpa only [Opens.coe_inf, Set.mem_inter_iff, hi', true_and] using (iff_of_eq h)
+  exact (IsOpenCover.mk hcover).eq_of_forall_inf_eq hlocal
 
 end twistingSheaf
 

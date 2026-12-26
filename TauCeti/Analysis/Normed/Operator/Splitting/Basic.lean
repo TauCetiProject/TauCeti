@@ -60,6 +60,8 @@ underlying inverse is Mathlib's total `ContinuousLinearMap.inverse`.
   `ContinuousLinearMap.range_fst_comp_kerSection_coprod`: for a stabilizer meeting the range
   trivially, the first component of the kernel section of the stabilized operator parametrizes the
   kernel of `T`.
+* `ContinuousLinearMap.sub_comp_inl_apply_eq_of_comp_prod_eq_id`: for a pair with only a left
+  inverse `S`, the part of `x` not accounted for by `S (A x, 0)` is `S (0, q x)`.
 * `ContinuousLinearMap.prod_comp_injective`: projections fixing the range and the kernel of an
   operator `T` give an injective pair `(p ∘ T, q)`.
 -/
@@ -183,6 +185,25 @@ codomain of the second component is. -/
 theorem finite_ker_of_isInvertible_prod [Module.Finite R G] (h : (A.prod q).IsInvertible) :
     Module.Finite R A.ker :=
   Module.Finite.equiv (kerEquivOfProd A q h).toLinearEquiv
+
+section LeftInverse
+
+variable {R M F G : Type*} [Semiring R]
+  [AddCommGroup M] [TopologicalSpace M] [Module R M]
+  [AddCommGroup F] [TopologicalSpace F] [Module R F]
+  [AddCommGroup G] [TopologicalSpace G] [Module R G]
+
+/-- A left inverse `S` of the pair `(A, q)` recovers `x` from `A x` and `q x`: the difference
+between `x` and `S (A x, 0)` is `S (0, q x)`. -/
+theorem sub_comp_inl_apply_eq_of_comp_prod_eq_id {A : M →L[R] F} {q : M →L[R] G}
+    {S : F × G →L[R] M} (hS : S.comp (A.prod q) = ContinuousLinearMap.id R M) (x : M) :
+    x - S.comp (inl R F G) (A x) = S (0, q x) := by
+  have h : S (A x, q x) = x := by
+    simpa only [comp_apply, prod_apply, id_apply] using congr($hS x)
+  calc x - S.comp (inl R F G) (A x) = S (A x, q x) - S (A x, 0) := by rw [h, comp_apply, inl_apply]
+    _ = S (0, q x) := by rw [← map_sub, Prod.mk_sub_mk, sub_self, sub_zero]
+
+end LeftInverse
 
 section Projections
 

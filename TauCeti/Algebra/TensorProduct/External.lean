@@ -9,6 +9,7 @@ public import TauCeti.Algebra.TensorProduct.Module
 public import Mathlib.LinearAlgebra.TensorProduct.Opposite
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import Mathlib.RingTheory.SimpleModule.Basic
+import TauCeti.RingTheory.SimpleModule.Basic
 
 /-!
 # External tensor products of bimodules
@@ -151,15 +152,10 @@ vector spaces, their external tensor product is simple. -/
 theorem isSimpleModule_of_lsmul_surjective
     (hM : Function.Surjective (Algebra.lsmul K K M : A →ₐ[K] Module.End K M))
     (hN : Function.Surjective (Algebra.lsmul K K N : B →ₐ[K] Module.End K N)) :
-    IsSimpleModule (A ⊗[K] B) (M ⊗[K] N) := by
-  have : Nontrivial (M ⊗[K] N) := inferInstance
-  have hs : IsSimpleModule (Module.End K (M ⊗[K] N)) (M ⊗[K] N) := inferInstance
-  refine isSimpleModule_iff_toSpanSingleton_surjective.2 ⟨this, fun v hv w ↦ ?_⟩
-  obtain ⟨φ, hφ⟩ := (isSimpleModule_iff_toSpanSingleton_surjective.1 hs).2 v hv w
-  obtain ⟨z, rfl⟩ := BialgebraModule.tensorPairAction_surjective K M N hM hN φ
-  exact ⟨z, by
-    simpa only [LinearMap.toSpanSingleton_apply, BialgebraModule.smul_eq_tensorPairAction,
-      Module.End.smul_def] using hφ⟩
+    IsSimpleModule (A ⊗[K] B) (M ⊗[K] N) :=
+  IsSimpleModule.of_lsmul_surjective fun φ ↦ by
+    obtain ⟨z, rfl⟩ := BialgebraModule.tensorPairAction_surjective K M N hM hN φ
+    exact ⟨z, LinearMap.ext <| BialgebraModule.smul_eq_tensorPairAction K A B M N z⟩
 
 end Simple
 

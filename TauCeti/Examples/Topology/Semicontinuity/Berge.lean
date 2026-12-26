@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Semicontinuity.Berge
-import Mathlib.Topology.Semicontinuity.Hemicontinuity
+import TauCeti.Data.Real.Supremum
+import TauCeti.Topology.Algebra.GroupWithZero.Order
 import TauCeti.Topology.Piecewise
+import TauCeti.Topology.Semicontinuity.Hemicontinuity
+import TauCeti.Examples.Topology.Semicontinuity.ClosedGraph
 
 /-!
 # Examples for Berge's maximum theorem
@@ -18,10 +21,15 @@ attainment. For the identity payoff, enlarging the feasible set from `{0}` to `[
 preserves upper hemicontinuity, while shrinking it from `[0,1]` to `{0}` preserves lower
 hemicontinuity. In both examples the value is discontinuous at zero.
 
+At every real price `p`, the affordable quantities in the unit interval form a nonempty
+compact interval (`unitBudget_eq_Icc`). The correspondence `unitBudget` is both upper and
+lower hemicontinuous, so the largest affordable quantity varies continuously with price
+(`continuous_sSup_unitBudget`). For `p > 0`, it is `min 1 (1 / p)` (`sSup_unitBudget`).
+
 ## References
 
 * C. Berge, *Espaces topologiques et fonctions multivoques* (1959), for the maximum theorem
-  applied to multiplication on the unit interval.
+  applied to multiplication on the unit interval and to the identity payoff on the unit budget.
 -/
 
 public section
@@ -48,9 +56,8 @@ theorem argmaxCorr_mul_Icc (x : ℝ) :
 /-- The best payoff on the unit interval is the positive part of the parameter. -/
 theorem sSup_image_mul_Icc (x : ℝ) :
     sSup ((fun y ↦ x * y) '' Icc 0 1) = max x 0 := by
-  rw [← uIcc_of_le zero_le_one, image_const_mul_uIcc]
-  simp only [mul_zero, mul_one, uIcc]
-  rw [csSup_Icc inf_le_sup, max_comm]
+  simp_rw [mul_comm x]
+  simpa [max_comm] using Real.sSup_image_mul_const_Icc zero_le_one x
 
 /-- The argmax of multiplication on a fixed unit interval is upper hemicontinuous everywhere. -/
 theorem upperHemicontinuous_argmaxCorr_mul_Icc :
@@ -112,5 +119,51 @@ theorem exists_lowerHemicontinuous_not_continuousAt_sSup :
       sSup ∘ φ = update (fun _ ↦ 1) 0 0 ∧ ¬ ContinuousAt (sSup ∘ φ) 0 := by
   obtain ⟨-, hl, h⟩ := Icc_update_jump zero_le_one le_rfl one_ne_zero
   exact ⟨_, hl zero_le_one, h⟩
+
+/-- Quantities in the unit interval affordable at price `p` with one unit of income. -/
+def unitBudget (p : ℝ) : Set ℝ := {y ∈ Icc (0 : ℝ) 1 | p * y ≤ 1}
+
+theorem unitBudget_apply (p : ℝ) : unitBudget p = {y ∈ Icc (0 : ℝ) 1 | p * y ≤ 1} := (rfl)
+
+@[simp] theorem mem_unitBudget_iff {p y : ℝ} :
+    y ∈ unitBudget p ↔ y ∈ Icc (0 : ℝ) 1 ∧ p * y ≤ 1 := by
+  rw [unitBudget_apply, mem_ofPred_eq]
+
+/-- The unit budget is the interval from zero to `(max 1 p)⁻¹` at every real price. -/
+theorem unitBudget_eq_Icc (p : ℝ) : unitBudget p = Icc 0 (max 1 p)⁻¹ := by
+  ext y
+  rw [← one_div]
+  simp +contextual [-one_div, and_assoc, le_div_iff₀' (lt_max_of_lt_left zero_lt_one),
+    max_mul_of_nonneg]
+
+theorem nonempty_unitBudget (p : ℝ) : (unitBudget p).Nonempty := ⟨0, by simp⟩
+
+theorem isCompact_unitBudget (p : ℝ) : IsCompact (unitBudget p) := by
+  rw [unitBudget_eq_Icc]
+  exact isCompact_Icc
+
+/-- The unit budget is upper hemicontinuous at every real price. -/
+theorem upperHemicontinuous_unitBudget : UpperHemicontinuous unitBudget := by
+  simpa only [comp_def, ← unitBudget_eq_Icc] using
+    ClosedGraph.upperHemicontinuous_Icc_zero.comp (continuous_inv_const_sup zero_lt_one)
+
+/-- The unit budget is lower hemicontinuous at every real price. -/
+theorem lowerHemicontinuous_unitBudget : LowerHemicontinuous unitBudget := by
+  rw [funext unitBudget_eq_Icc]
+  exact fun p ↦ continuousAt_const.lowerHemicontinuousAt_Icc
+    (continuous_inv_const_sup zero_lt_one).continuousAt (.of_forall fun q ↦ by positivity)
+
+/-- At a positive price the value of the identity payoff is the smaller of the two caps. -/
+theorem sSup_unitBudget {p : ℝ} (hp : 0 < p) : sSup (unitBudget p) = min 1 (1 / p) := by
+  rw [unitBudget_eq_Icc, csSup_Icc (by positivity)]
+  simpa only [one_div, inv_one] using
+    inv_antitoneOn_Ioi.map_max (mem_Ioi.mpr (zero_lt_one : (0 : ℝ) < 1)) (mem_Ioi.mpr hp)
+
+/-- The largest affordable quantity is continuous, including at the switch at price one. -/
+theorem continuous_sSup_unitBudget : Continuous (fun p ↦ sSup (unitBudget p)) := by
+  refine continuous_iff_continuousAt.mpr fun p ↦ ?_
+  simpa only [image_id] using (berge_maximum_theorem (f := fun _ ↦ id) nonempty_unitBudget
+    isCompact_unitBudget continuous_snd.continuousOn (upperHemicontinuous_unitBudget p)
+    (lowerHemicontinuous_unitBudget p)).1
 
 end TauCeti.Examples.Berge

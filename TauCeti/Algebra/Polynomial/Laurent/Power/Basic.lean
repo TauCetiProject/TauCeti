@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.Laurent
 public import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
+import TauCeti.Algebra.MonoidAlgebra.MapDomain
 import TauCeti.Algebra.Polynomial.Laurent.Basic
 import TauCeti.Algebra.Polynomial.Laurent.Coeff
 
@@ -17,6 +18,9 @@ For every positive natural number `n`, the substitution `T ↦ Tⁿ` is integral
 commutative coefficient ring. Together with injectivity of the exponent map, lying over
 therefore makes the corresponding morphism of spectra surjective. This applies even when
 `n` vanishes in the coefficient ring, as in inseparable power maps of the multiplicative group.
+
+The image of the substitution consists of the Laurent polynomials whose exponents are multiples of
+`n` (`LaurentPolynomial.mem_range_mapDomainAlgHom_mulRight_iff`).
 
 By contrast, over a nonzero coefficient ring `R` no power `T n` with `n ≠ 0` is integral over `R`
 (`LaurentPolynomial.not_isIntegral_T`).
@@ -56,6 +60,18 @@ theorem isIntegral_mapDomain_mulRight (R : Type*) [CommRing R] {n : ℕ} (hn : 0
   induction x using LaurentPolynomial.induction_on' with
   | add p q hp hq => exact IsIntegral.add hp hq
   | C_mul_T m a => exact (hC a).mul (hT m)
+
+/-- A Laurent polynomial is in the image of the substitution `T ↦ Tⁿ` if and only if every exponent
+at which it has a nonzero coefficient is a multiple of `n`. -/
+theorem mem_range_mapDomainAlgHom_mulRight_iff {R A : Type*} [CommSemiring R] [Semiring A]
+    [Algebra R A] {n : ℤ} {f : A[T;T⁻¹]} :
+    f ∈ (AddMonoidAlgebra.mapDomainAlgHom R A (AddMonoidHom.mulRight n)).range ↔
+      ∀ m, f.coeff m = 0 ∨ n ∣ m := by
+  simp only [AlgHom.mem_range, AddMonoidAlgebra.mapDomainAlgHom_apply]
+  rw [← Set.mem_range, AddMonoidAlgebra.mem_range_mapDomain_iff]
+  refine forall_congr' fun m ↦ ?_
+  rw [Finsupp.mem_support_iff, or_iff_not_imp_left, dvd_iff_exists_eq_mul_left]
+  simp only [Set.mem_range, AddMonoidHom.coe_mulRight, eq_comm (b := m), ne_eq]
 
 /-- Over a nonzero ring `R`, the Laurent monomial `T n` with `n ≠ 0` is not integral over `R`. -/
 theorem not_isIntegral_T {R : Type*} [CommRing R] [Nontrivial R] {n : ℤ} (hn : n ≠ 0) :

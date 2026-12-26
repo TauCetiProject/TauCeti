@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.SesquilinearForm.Orthogonal
 public import TauCeti.LinearAlgebra.SesquilinearForm.IsometryGroup
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Basic
+import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
 
 /-!
 # Isometries, orthogonal sums and nondegenerate subspaces of signed hermitian spaces
@@ -423,15 +424,8 @@ image of `S`. -/
 theorem IsometryEquiv.map_orthogonalBilin {H₁ : SignedHermitianSpace K V₁ σ ε}
     {H₂ : SignedHermitianSpace K V₂ σ ε} (f : IsometryEquiv H₁ H₂) (S : Submodule K V₁) :
     (S.orthogonalBilin H₁.form).map f.toLinearEquiv.toLinearMap =
-      (S.map f.toLinearEquiv.toLinearMap).orthogonalBilin H₂.form := by
-  refine le_antisymm ?_ fun v hv ↦ ?_
-  · rintro _ ⟨u, hu, rfl⟩
-    refine Submodule.mem_orthogonalBilin.2 ?_
-    rintro _ ⟨s, hs, rfl⟩
-    exact (f.map_app s u).trans (Submodule.mem_orthogonalBilin.1 hu s hs)
-  · refine ⟨f.symm v, Submodule.mem_orthogonalBilin.2 fun s hs ↦ ?_, f.apply_symm_apply v⟩
-    have := Submodule.mem_orthogonalBilin.1 hv (f s) ⟨s, hs, rfl⟩
-    rwa [← f.apply_symm_apply v, f.map_app] at this
+      (S.map f.toLinearEquiv.toLinearMap).orthogonalBilin H₂.form :=
+  f.toLinearEquiv.map_orthogonalBilin (eQ := LinearMap.id) Function.injective_id f.map_app S
 
 /-! ### Nondegenerate subspaces -/
 

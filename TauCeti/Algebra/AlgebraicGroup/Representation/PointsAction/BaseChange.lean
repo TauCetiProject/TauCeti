@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.Translation
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 public import Mathlib.LinearAlgebra.Charpoly.Basic
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
@@ -42,6 +43,8 @@ with `endOfPoint M`.
   on `K ⊗[k] M`.
 * `TauCeti.Comodule.iterate_endOfPoint_smul`: the iterates of the semilinear map `x ↦ b (σ x)` of
   `K ⊗[k] M`, for a `K`-valued point `b`, are computed by the twisted norms of `b`.
+* `TauCeti.HopfAlgebra.rightTranslationAlgHom_baseChangePointsMulEquiv`: on the regular comodule,
+  the scalar-extended action of a point is right translation by the lifted point.
 -/
 
 public section
@@ -215,5 +218,23 @@ theorem basePointsRepresentation_baseChangePointsMulEquiv
   | tmul n h => simp [TensorProduct.smul_tmul', smul_eq_mul, mul_comm]
 
 end HopfAlgebra
+
+section Regular
+
+variable {k : Type u} {H : Type v} {K : Type x}
+variable [CommSemiring k] [CommSemiring H] [HopfAlgebra k H] [CommSemiring K] [Algebra k K]
+
+/-- **The scalar-extended regular action is right translation.** A `K`-valued point `g` of `H` acts
+on `K ⊗[k] H`, through the regular coaction of `H`, as right translation by the corresponding
+rational point of `K ⊗[k] H`. For `K = k` this is `TauCeti.Comodule.lid_endOfPoint_regular`. -/
+theorem _root_.TauCeti.HopfAlgebra.rightTranslationAlgHom_baseChangePointsMulEquiv
+    (g : WithConv (H →ₐ[k] K)) (x : K ⊗[k] H) :
+    HopfAlgebra.rightTranslationAlgHom (AlgHom.baseChangePointsMulEquiv (K := K) g) x =
+      endOfPoint H g.ofConv x := by
+  have h := basePointsRepresentation_baseChangePointsMulEquiv (M := H) g
+  rw [baseChange_self] at h
+  rw [← lid_endOfPoint_regular, ← basePointsRepresentation_apply, h]
+
+end Regular
 
 end TauCeti.Comodule

@@ -13,6 +13,7 @@ public import Mathlib.Probability.Moments.Variance
 public import Mathlib.Probability.Process.Adapted
 public import TauCeti.Probability.Process.Filtration.AmbientNullAugmentation
 import Mathlib.MeasureTheory.Function.Floor
+import TauCeti.MeasureTheory.Measure.NatCast
 import TauCeti.Probability.Distributions.Poisson.Basic
 import TauCeti.Probability.Distributions.Poisson.Tail
 import TauCeti.Probability.HasLaw
@@ -147,11 +148,9 @@ theorem variance_eval (h : IsFilteredPoissonProcess ℱ α N P) (t : ℝ≥0) :
 theorem measureReal_eval_eq_zero (h : IsFilteredPoissonProcess ℱ α N P) (t : ℝ≥0) :
     P.real {ω | N t ω = 0} = exp (-(α * t)) := by
   rw [(h.hasLaw_eval t).measureReal_eq (measurableSet_singleton (0 : ℝ)),
-    Set.ofPred_eq_eq_singleton, map_measureReal_apply (by fun_prop) (measurableSet_singleton 0)]
-  have hpre : (Nat.cast : ℕ → ℝ) ⁻¹' {0} = {0} := by
-    ext n
-    simp
-  rw [hpre, poissonMeasure_real_singleton_zero, NNReal.coe_mul]
+    Set.ofPred_eq_eq_singleton, ← Nat.cast_zero, measureReal_def,
+    Measure.map_natCast_singleton, ← measureReal_def,
+    poissonMeasure_real_singleton_zero, NNReal.coe_mul]
 
 /-- The probability that no increment occurs across `[s, t]` is `exp (-(α * (t - s)))`. -/
 theorem measureReal_sub_eq_zero (h : IsFilteredPoissonProcess ℱ α N P) {s t : ℝ≥0}
@@ -159,11 +158,9 @@ theorem measureReal_sub_eq_zero (h : IsFilteredPoissonProcess ℱ α N P) {s t :
     P.real {ω | N t ω - N s ω = 0} = exp (-(α * (t - s) : ℝ)) := by
   simp_rw [← Pi.sub_apply]
   rw [(h.hasLaw_sub hst).measureReal_eq (measurableSet_singleton (0 : ℝ)),
-    Set.ofPred_eq_eq_singleton, map_measureReal_apply (by fun_prop) (measurableSet_singleton 0)]
-  have hpre : (Nat.cast : ℕ → ℝ) ⁻¹' {0} = {0} := by
-    ext n
-    simp
-  rw [hpre, poissonMeasure_real_singleton, NNReal.coe_mul, NNReal.coe_sub hst]
+    Set.ofPred_eq_eq_singleton, ← Nat.cast_zero, measureReal_def,
+    Measure.map_natCast_singleton, ← measureReal_def,
+    poissonMeasure_real_singleton, NNReal.coe_mul, NNReal.coe_sub hst]
   simp
 
 /-- For `s ≤ t`, the increment `N t - N s` is at least `1` with probability

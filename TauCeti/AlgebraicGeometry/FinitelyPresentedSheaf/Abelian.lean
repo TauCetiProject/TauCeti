@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Subobject.NoetherianObject
-public import TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.Basic
+public import TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.Colimits
 public import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Abelian
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.AffineSubmodule
 import Mathlib.Data.DFinsupp.WellFounded
@@ -53,11 +53,6 @@ variable [IsLocallyNoetherian X]
 category of all sheaves of modules. -/
 instance : PreservesFiniteLimits (toModules X) :=
   inferInstanceAs (PreservesFiniteLimits (SheafOfModules.isFinitePresentation X.ringCatSheaf).ι)
-
-/-- Cokernels of morphisms of coherent sheaves on a locally Noetherian scheme are computed in the
-category of all sheaves of modules. -/
-instance : PreservesFiniteColimits (toModules X) :=
-  inferInstanceAs (PreservesFiniteColimits (SheafOfModules.isFinitePresentation X.ringCatSheaf).ι)
 
 /-- **Coherent subsheaves compare by their sections over an affine open cover**: `A ≤ B` exactly
 when the sections of `A` over each member of the cover are sections of `B`. -/

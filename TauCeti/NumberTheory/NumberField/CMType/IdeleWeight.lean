@@ -85,21 +85,16 @@ theorem coe_normOneWeightCharacter_apply (Φ : CMType E) (e : InfinitePlace E �
     (Φ.normOneWeightCharacter e x : ℂ) =
       ∏ w, Φ.completionEmbedding w (w.ideleInfiniteCoord x.val : w.Completion) ^ e w := by
   classical
-  rw [normOneWeightCharacter_def, GlobalNumberFields.normOneWeightCharacter_apply]
-  calc
-    _ = ∏ w, (↑(w.normOneCircleCoord x ^ Φ.weightToDefault e w) : ℂ) :=
-      map_prod Circle.coeHom _ _
-    _ = _ := by
-      refine Finset.prod_congr rfl fun w _ ↦ ?_
-      by_cases hw : w.embedding ∈ Φ
-      · simp only [weightToDefault_apply, Φ.completionEmbedding_def, ite_eq_left hw,
-          Circle.coe_zpow, coe_normOneCircleCoord]
-      · have hcoord : (w.normOneCircleCoord x : ℂ)⁻¹ =
-            (starRingEnd ℂ) (extensionEmbedding w (w.ideleInfiniteCoord x.val : w.Completion)) := by
-          rw [← Circle.coe_inv, Circle.coe_inv_eq_conj, coe_normOneCircleCoord]
-        simp only [weightToDefault_apply, Φ.completionEmbedding_def, ite_eq_right hw,
-          RingHom.comp_apply, Circle.coe_zpow, ← inv_zpow']
-        exact congrArg (· ^ e w) hcoord
+  rw [normOneWeightCharacter_def, GlobalNumberFields.coe_normOneWeightCharacter_apply_eq_prod]
+  refine Finset.prod_congr rfl fun w _ ↦ ?_
+  by_cases hw : w.embedding ∈ Φ
+  · simp only [weightToDefault_apply, Φ.completionEmbedding_def, ite_eq_left hw]
+  · have hcoord : (extensionEmbedding w (w.ideleInfiniteCoord x.val : w.Completion))⁻¹ =
+        (starRingEnd ℂ) (extensionEmbedding w (w.ideleInfiniteCoord x.val : w.Completion)) := by
+      rw [← coe_normOneCircleCoord w x, ← Circle.coe_inv, Circle.coe_inv_eq_conj]
+    simp only [weightToDefault_apply, Φ.completionEmbedding_def, ite_eq_right hw,
+      RingHom.comp_apply, ← inv_zpow']
+    exact congrArg (· ^ e w) hcoord
 
 /-- The weight character is trivial on a norm-one idele with trivial infinite coordinates. -/
 theorem normOneWeightCharacter_apply_of_ideleInfiniteCoord_eq_one (Φ : CMType E)

@@ -25,6 +25,8 @@ because Beta laws are concentrated on the open unit interval.
 * `TauCeti.Probability.betaBinomialMeasure` is the Beta mixture of binomial laws;
 * `TauCeti.Probability.betaBinomialMeasure_real_singleton` gives its mass function;
 * `TauCeti.Probability.betaBinomialMeasure_eq_sum_dirac` gives its finite Dirac-sum form;
+* `TauCeti.Probability.choose_mul_beta_div_beta_pos` proves strict positivity of its
+  Beta-function mass weights for `k ≤ n`;
 * `TauCeti.Probability.betaBinomialMeasure_singleton_ne_zero_iff` identifies its support;
 * `TauCeti.Probability.integrable_betaBinomialMeasure` proves integrability of every observable;
 * `TauCeti.Probability.integral_betaBinomialMeasure` integrates by the finite mass formula;
@@ -164,6 +166,15 @@ theorem betaBinomialMeasure_eq_sum_dirac {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (
       simpa [hik] using hi
     simp [hik]
 
+/-- For positive shape parameters `a, b > 0` and `k ≤ n`, the beta-binomial mass weight
+`(n.choose k : ℝ) * beta (a + k) (b + (n - k : ℕ)) / beta a b` is strictly positive. -/
+theorem choose_mul_beta_div_beta_pos {a b : ℝ} (ha : 0 < a) (hb : 0 < b) {n k : ℕ}
+    (hk : k ≤ n) :
+    0 < (n.choose k : ℝ) * beta (a + k) (b + (n - k : ℕ)) / beta a b :=
+  div_pos (mul_pos (Nat.cast_pos.2 (Nat.choose_pos hk))
+    (beta_pos (add_pos_of_pos_of_nonneg ha (Nat.cast_nonneg k))
+      (add_pos_of_pos_of_nonneg hb (Nat.cast_nonneg (n - k))))) (beta_pos ha hb)
+
 /-- A natural number has positive beta-binomial mass exactly when it does not exceed the trial
 count. -/
 theorem betaBinomialMeasure_singleton_ne_zero_iff {a b : ℝ} (ha : 0 < a) (hb : 0 < b)
@@ -178,12 +189,7 @@ theorem betaBinomialMeasure_singleton_ne_zero_iff {a b : ℝ} (ha : 0 < a) (hb :
       simp [Nat.choose_eq_zero_of_lt (Nat.lt_of_not_ge hkn)]
     linarith
   · intro hkn
-    have hchoose : 0 < (n.choose k : ℝ) := by exact_mod_cast Nat.choose_pos hkn
-    have hbetaNum : 0 < beta (a + (k : ℝ)) (b + ((n - k : ℕ) : ℝ)) :=
-      beta_pos (add_pos_of_pos_of_nonneg ha (Nat.cast_nonneg k))
-        (add_pos_of_pos_of_nonneg hb (Nat.cast_nonneg (n - k)))
-    simpa only [Nat.cast_sub hkn] using
-      div_pos (mul_pos hchoose hbetaNum) (beta_pos ha hb)
+    simpa only [Nat.cast_sub hkn] using choose_mul_beta_div_beta_pos ha hb hkn
 
 /-- Beta-binomial counts are almost surely at most the trial count, including the zero laws
 at invalid shape parameters. -/

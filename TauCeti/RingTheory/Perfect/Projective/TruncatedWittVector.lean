@@ -124,8 +124,7 @@ theorem projective_of_flat_of_addEquiv_map_iterateFrobenius
       F (c • x) = TruncatedWittVector.map n (iterateFrobenius R p a) c • F x) :
     Projective (TruncatedWittVector p n R) M := by
   rcases n.eq_zero_or_pos with rfl | hn
-  · have : Subsingleton (TruncatedWittVector p 0 R) := ⟨fun x y ↦ ext fun i ↦ i.elim0⟩
-    have : Subsingleton M := Module.subsingleton (TruncatedWittVector p 0 R) M
+  · have : Subsingleton M := Module.subsingleton (TruncatedWittVector p 0 R) M
     infer_instance
   have : NeZero n := ⟨hn.ne'⟩
   have := projective_quotient_smul_top p ha F hF

@@ -9,7 +9,7 @@ public import TauCeti.Analysis.PDE.SeibergWitten.ComplexDeformation.Basic
 public import TauCeti.Geometry.Symplectic.Complex.Module.DetLine
 
 /-!
-# Complex-positive frames for the complex orientation of `δ_ω`
+# Complex-positive frames for the complex orientation of `δ_ω` and other complex-linear operators
 
 On an oriented Riemannian four-manifold with a compatible almost complex structure `J` and Kähler
 form `ω`, Taubes's complex-linear deformation operator
@@ -27,15 +27,16 @@ complement of the range, the model of the harmonic forms `H¹` and `H⁰ ⊕ H�
 `J′(1, 0) = (0, ω_u)` with `ω_u = ω / √2`, so `(1, ω_u)` is a frame `(c, J′ c)` of a complex
 line.
 
-**The calibration.** Let `C` be a complement of the range of `δ_ω` which is `J′`-stable, of
-dimension `2 c + 2`, and contains `(g, 0)`. Let the kernel of `δ_ω` have dimension `2 n`. For a
-family `a` of `n` vectors of the kernel with linearly independent complex frame
-`(a₀, J₁ a₀, …, a_(n-1), J₁ a_(n-1))` (`TauCeti.AlmostComplexStructure.complexRealFrame`), and a
-family `u` of `c` vectors of `C`, the element of the determinant line corresponding to
+**The calibration.** It is stated for any operator `T : Ω¹(M) → Ω⁰(M) × Ω⁺(M)` intertwining `J₁`
+and `J′`, such as `δ_ω`, or `δ₀` on a Kähler surface. Let `C` be a complement of the range of `T`
+which is `J′`-stable, of dimension `2 c + 2`, and contains `(g, 0)`. Let the kernel of `T` have
+dimension `2 n`. For a family `a` of `n` vectors of the kernel with linearly independent complex
+frame `(a₀, J₁ a₀, …, a_(n-1), J₁ a_(n-1))` (`TauCeti.AlmostComplexStructure.complexRealFrame`),
+and a family `u` of `c` vectors of `C`, the element of the determinant line corresponding to
 `(a₀ ∧ J₁ a₀ ∧ ⋯) ⊗ φ` under `LinearMap.detLineEquivOfIsCompl` lies in the complex orientation of
-`δ_ω`, for any functional `φ` positive on `(g, 0) ∧ (0, (√2 / 2) g ω) ∧ u₀ ∧ J′ u₀ ∧ ⋯`
-(`isComplexPositiveDetLine_complexDeformationOperator_detLineEquivOfIsCompl_symm_tmul`). With
-`g = 1`, when `C = H⁰ ⊕ H⁺` is `J′`-stable (as the hypothesis on `C` requires) and
+`T`, for any functional `φ` positive on `(g, 0) ∧ (0, (√2 / 2) g ω) ∧ u₀ ∧ J′ u₀ ∧ ⋯`
+(`TauCeti.SeibergWitten.isComplexPositiveDetLine_detLineEquivOfIsCompl_symm_tmul_of_mk_zero_mem`).
+With `g = 1`, when `C = H⁰ ⊕ H⁺` is `J′`-stable (as the hypothesis on `C` requires) and
 `uᵢ = (0, ρᵢ)` with each `ρᵢ` pointwise orthogonal to `ω`, the vector
 `J′ uᵢ = (0, -D_J ρᵢ / 2)` has no `H⁰` component and lies in `C`, so `-D_J ρᵢ / 2 ∈ H⁺`. The
 frame of `C` is then the frame `1` of `H⁰` followed by the frame `(ω_u, ρ₀, -D_J ρ₀ / 2, …)` of
@@ -53,9 +54,10 @@ meets the hypotheses on `C` when `ω` is closed
   the self-dual form `η = (√2 / 2) g ω`.
 * `TauCeti.SeibergWitten.zero_mk_mem_of_mk_zero_mem`: a `J′`-stable submodule containing `(g, 0)`
   contains `(0, η)`.
-* `isComplexPositiveDetLine_complexDeformationOperator_detLineEquivOfIsCompl_symm_tmul`: complex
-  frames `(a₀, J₁ a₀, …)` of the kernel and `(g, 0), (0, (√2 / 2) g ω), u₀, J′ u₀, …` of a
-  complement are complex positive for the complex orientation of `δ_ω`.
+* `TauCeti.SeibergWitten.isComplexPositiveDetLine_detLineEquivOfIsCompl_symm_tmul_of_mk_zero_mem`:
+  for an operator `T` intertwining `J₁` and `J′`, such as `δ_ω`, complex frames `(a₀, J₁ a₀, …)`
+  of the kernel and `(g, 0), (0, (√2 / 2) g ω), u₀, J′ u₀, …` of a complement are complex
+  positive for the complex orientation of `T`.
 
 ## References
 
@@ -106,14 +108,16 @@ theorem zero_mk_mem_of_mk_zero_mem
   rw [← deformationTargetComplexStructure_mk_zero_eq o J hJo hη]
   exact hCJ _ hg
 
-/-- **The Kähler calibration of the complex orientation of `δ_ω`.** Let the kernel of `δ_ω` have
+/-- **The Kähler calibration of the complex orientation of a complex-linear
+`T : Ω¹(M) → Ω⁰(M) × Ω⁺(M)`.** Let `T` be an operator `Ω¹(M) → Ω⁰(M) × Ω⁺(M)` intertwining `J₁`
+and `J′`, such as `δ_ω`, or `δ₀` on a Kähler surface. Let the kernel of `T` have
 dimension `2 n`, and let `C` be a complement of its range of dimension `2 c + 2`, stable under
 `J′` and containing `(g, 0)` for a function `g`. Put `η = (√2 / 2) g ω`, so that
 `J′(g, 0) = (0, η)`. Let `a` be a family of `n` vectors of the kernel whose complex frame
 `(a₀, J₁ a₀, …)` is linearly independent, and let `u` be a family of `c` vectors of `C`. Then the
 element of the determinant line corresponding under `LinearMap.detLineEquivOfIsCompl` to
 `(a₀ ∧ J₁ a₀ ∧ ⋯) ⊗ φ`, for a functional `φ` positive on `(g, 0) ∧ (0, η) ∧ u₀ ∧ J′ u₀ ∧ ⋯`,
-lies in the complex orientation of `δ_ω`.
+lies in the complex orientation of `T`.
 
 For `g = 1` the frame of `C` begins with `(1, ω_u)`. When `C = H⁰ ⊕ H⁺` is `J′`-stable (as
 `hCJ` requires) and `uᵢ = (0, ρᵢ)` with each `ρᵢ` pointwise orthogonal to `ω`, the vector
@@ -121,16 +125,18 @@ For `g = 1` the frame of `C` begins with `(1, ω_u)`. When `C = H⁰ ⊕ H⁺` i
 frame `1` of `H⁰` followed by the frame `(ω_u, ρ₀, -D_J ρ₀ / 2, …)` of `H⁺`. For
 `S¹ × S¹ × S²` with its product Kähler structure and `J ∂_s = ∂_t`, `n = 1`, `c = 0`, and `H¹`
 has the frame `(ds, dt)` with `J₁ ds = dt`. -/
-theorem isComplexPositiveDetLine_complexDeformationOperator_detLineEquivOfIsCompl_symm_tmul
-    [FiniteDimensional ℝ (LinearMap.ker (complexDeformationOperator o J hJo))]
+theorem isComplexPositiveDetLine_detLineEquivOfIsCompl_symm_tmul_of_mk_zero_mem
+    {T : SmoothForm I M ℝ 1 →ₗ[ℝ] SmoothForm I M ℝ 0 × SmoothForm.selfDualForms (I := I) (M := M) o}
+    (hT :
+      IsComplexLinearMap J.covectorComplexStructure (deformationTargetComplexStructure o J hJo) T)
+    [FiniteDimensional ℝ (LinearMap.ker T)]
     {C : Submodule ℝ (SmoothForm I M ℝ 0 × SmoothForm.selfDualForms (I := I) (M := M) o)}
-    (hC : IsCompl (LinearMap.range (complexDeformationOperator o J hJo)) C)
+    (hC : IsCompl (LinearMap.range T) C)
     (hCJ : ∀ y ∈ C, deformationTargetComplexStructure o J hJo y ∈ C) {n c : ℕ}
-    (hK : finrank ℝ (LinearMap.ker (complexDeformationOperator o J hJo)) = 2 * n)
-    (hCc : finrank ℝ C = 2 * c + 2) {a : Fin n → LinearMap.ker (complexDeformationOperator o J hJo)}
+    (hK : finrank ℝ (LinearMap.ker T) = 2 * n) (hCc : finrank ℝ C = 2 * c + 2)
+    {a : Fin n → LinearMap.ker T}
     (ha : LinearIndependent ℝ ((J.covectorComplexStructure.restrict _ fun _ hx ↦
-      (isComplexLinearMap_complexDeformationOperator o J hJo).apply_apply_eq_zero_of_apply_eq_zero
-        hx).complexRealFrame a))
+      hT.apply_apply_eq_zero_of_apply_eq_zero hx).complexRealFrame a))
     {g : SmoothForm I M ℝ 0} (hg : (g, 0) ∈ C)
     {η : SmoothForm.selfDualForms (I := I) (M := M) o}
     (hη : (η : SmoothForm I M ℝ 2) =
@@ -140,12 +146,11 @@ theorem isComplexPositiveDetLine_complexDeformationOperator_detLineEquivOfIsComp
       ⟨(0, η), zero_mk_mem_of_mk_zero_mem o J hJo hCJ hg hη⟩
         (((deformationTargetComplexStructure o J hJo).restrict C hCJ).complexRealFrame u)) :
           Fin (2 * c + 1 + 1) → C) ∘ Fin.cast hCc))) :
-    (isComplexLinearMap_complexDeformationOperator o J hJo).IsComplexPositiveDetLine
+    hT.IsComplexPositiveDetLine
       ((LinearMap.detLineEquivOfIsCompl hC).symm
         (ιMulti ℝ _ ((J.covectorComplexStructure.restrict _ fun _ hx ↦
-          (isComplexLinearMap_complexDeformationOperator o J hJo
-            ).apply_apply_eq_zero_of_apply_eq_zero hx).complexRealFrame a ∘ Fin.cast hK) ⊗ₜ
-              φ)) := by
+          hT.apply_apply_eq_zero_of_apply_eq_zero hx).complexRealFrame a ∘ Fin.cast hK) ⊗ₜ
+            φ)) := by
   have : FiniteDimensional ℝ C := .of_finrank_pos (by omega)
   set JC := (deformationTargetComplexStructure o J hJo).restrict C hCJ
   -- The frame of `C` is the complex frame of `(g, 0), u₀, …`, since `J′(g, 0) = (0, η)`.
@@ -160,8 +165,7 @@ theorem isComplexPositiveDetLine_complexDeformationOperator_detLineEquivOfIsComp
     funext j
     simp
   rw [hframe] at hφ
-  exact (isComplexLinearMap_complexDeformationOperator o J hJo
-    ).isComplexPositiveDetLine_detLineEquivOfIsCompl_symm_tmul hC hCJ hK
-      (hCc.trans (by ring)) ha hφ
+  exact hT.isComplexPositiveDetLine_detLineEquivOfIsCompl_symm_tmul hC hCJ hK (hCc.trans (by ring))
+    ha hφ
 
 end TauCeti.SeibergWitten

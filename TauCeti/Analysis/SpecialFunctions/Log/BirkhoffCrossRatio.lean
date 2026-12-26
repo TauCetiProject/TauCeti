@@ -9,13 +9,15 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 /-!
 # The scalar estimates behind Birkhoff's contraction theorem
 
 This file collects the scalar inequalities behind Birkhoff's contraction theorem for Hilbert's
 projective metric (`Matrix.hilbertProjectiveDist_mulVec_le` in
-`TauCeti/Data/Matrix/BirkhoffContraction.lean`). They contain no matrices.
+`TauCeti/Data/Matrix/BirkhoffContraction.lean`, and `PointedCone.birkhoff_contraction` in
+`TauCeti/Analysis/Convex/Cone/HilbertProjectiveDist.lean`). They contain no matrices or cones.
 
 For `l ≥ 1`, the function `σ ↦ log ((1 + l * exp σ) / (l + exp σ))` vanishes at `σ = 0` and has
 derivative `l * exp σ / (1 + l * exp σ) - exp σ / (l + exp σ)`, which is at most
@@ -37,6 +39,8 @@ theorem in two dimensions.
   `((1 + l * s) / (l + s)) ^ 2` for `1 ≤ s` and `1 ≤ l`.
 * `TauCeti.log_birkhoff_cross_ratio_le`: the two-dimensional form of Birkhoff's theorem, for
   `1 ≤ R` and `1 ≤ l`.
+* `TauCeti.log_birkhoff_div_le_tanh_mul_log`: the same bound with slope `tanh (Δ / 4)`, in the
+  form used for Birkhoff's theorem on cones (`PointedCone.birkhoff_contraction`).
 * `TauCeti.log_sub_sub_le_of_bounds`: a one-sided estimate for the signed difference of two
   logarithmic ratios, used for the half-step contraction of the Schrödinger system.
 
@@ -167,6 +171,28 @@ theorem log_birkhoff_cross_ratio_le {α β α' β' R l : ℝ} (hα : 0 ≤ α) (
   refine (log_le_log h0 hle).trans ?_
   rw [log_pow, Nat.cast_ofNat]
   linarith [log_one_add_mul_exp_div_add_exp_le hl hσ]
+
+/-- The scalar core of Birkhoff's theorem for cones, with the slope written as a hyperbolic
+tangent: for `0 < a ≤ b`, `0 < α ≤ β` and `log (β / α) ≤ Δ`, the constants
+`a' = (b + β * a) / (1 + β)` and `b' = (b + α * a) / (1 + α)` satisfy
+`log (b' / a') ≤ tanh (Δ / 4) * log (b / a)`. This is `TauCeti.log_birkhoff_cross_ratio_le`
+for `R = b / a` and `l = exp (Δ / 2)`. -/
+theorem log_birkhoff_div_le_tanh_mul_log {a b α β Δ : ℝ} (ha : 0 < a) (hab : a ≤ b)
+    (hα : 0 < α) (hαβ : α ≤ β) (hl : log (β / α) ≤ Δ) :
+    log ((b + α * a) / (1 + α) / ((b + β * a) / (1 + β))) ≤ tanh (Δ / 4) * log (b / a) := by
+  have hβ : 0 < β := hα.trans_le hαβ
+  have hΔ₀ : 0 ≤ Δ := (log_nonneg ((one_le_div hα).2 hαβ)).trans hl
+  have hβα : 1 * β ≤ exp (Δ / 2) ^ 2 * (α * 1) := by
+    rw [sq, ← exp_add, add_halves, one_mul, mul_one, ← div_le_iff₀ hα,
+      ← log_le_iff_le_exp (div_pos hβ hα)]
+    exact hl
+  have key := log_birkhoff_cross_ratio_le zero_le_one hα.le hβ.le
+    ((one_le_div ha).2 hab) (one_le_exp (by linarith)) hβα
+  rw [← tanh_half, div_div, show (2 : ℝ) * 2 = 4 by norm_num] at key
+  have : 0 < 1 + α := by linarith
+  have : 0 < 1 + β := by linarith
+  convert key using 2
+  field_simp
 
 /-- **A one-sided scalar estimate for the half-step contraction of the Schrödinger system.** For
 a positive real `B₂` and `0 ≤ M` with `exp m * A₂ ≤ A₁ ≤ exp (m + ω) * A₂`,

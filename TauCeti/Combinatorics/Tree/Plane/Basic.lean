@@ -158,6 +158,16 @@ theorem size_append_lt_size_node_cons (a : α) (ts f : PlaneForest α) :
     size (ts ++ f) < size (.node a ts :: f) := by
   simp [size_def]
 
+/-- A tree is a forest of one tree: `t ↦ [t]` is a bijection from the plane trees with `n` nodes
+onto the plane forests of one tree with `n` nodes. -/
+theorem bijOn_singleton (n : ℕ) :
+    Set.BijOn (fun t : PlaneTree α ↦ [t]) {t | t.size = n}
+      {f : PlaneForest α | f.length = 1 ∧ f.size = n} := by
+  refine ⟨fun t ht ↦ by simpa using ht, List.singleton_injective.injOn, ?_⟩
+  rintro f ⟨hf, hn⟩
+  obtain ⟨t, rfl⟩ := List.length_eq_one_iff.1 hf
+  exact ⟨t, by simpa using hn, rfl⟩
+
 end PlaneForest
 
 end TauCeti

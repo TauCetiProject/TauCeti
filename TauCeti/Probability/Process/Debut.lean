@@ -8,7 +8,6 @@ module
 public import TauCeti.MeasureTheory.MeasurableSpace.Projection
 public import TauCeti.Probability.Process.Filtration.Progressive
 public import TauCeti.Probability.Process.StochasticInterval
-public import Mathlib.Probability.Process.Stopping
 public import Mathlib.Order.WellFoundedSet
 import TauCeti.Topology.Order.WithTop
 
@@ -161,6 +160,18 @@ theorem debut_Ici_prod_univ (a : ι) :
 @[simp]
 theorem debut_univ : debut (univ : Set (ι × Ω)) = fun _ ↦ (⊥ : WithTop ι) := by
   simpa using (debut_Ici_prod_univ (Ω := Ω) (⊥ : ι))
+
+/-- The début of the stochastic interval `[[σ, τ[[` is the restriction of `σ` to the event
+`{σ < τ}`. -/
+@[simp]
+theorem debut_stochIco (σ τ : Ω → WithTop ι) :
+    debut (stochIco σ τ) = fun ω ↦ if σ ω < τ ω then σ ω else ⊤ := by
+  ext1 ω
+  split_ifs with h
+  · obtain ⟨s, hs⟩ := WithTop.ne_top_iff_exists.1 h.ne_top
+    exact le_antisymm (hs ▸ debut_le_of_mem (mem_stochIco.2 ⟨hs.ge, hs ▸ h⟩))
+      (le_debut_iff.2 fun t ht ↦ (mem_stochIco.1 ht).1)
+  · exact debut_eq_top_iff.2 fun t ht ↦ h ((mem_stochIco.1 ht).1.trans_lt (mem_stochIco.1 ht).2)
 
 end TauCeti
 

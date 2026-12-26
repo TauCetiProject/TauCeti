@@ -209,6 +209,17 @@ theorem pPolynomial_coeff_zero {u v : W} (huv : cs.BruhatLE u v) :
     (cs.pPolynomial u v).coeff 0 = 1 :=
   cs.pConditions_pPolynomial.coeff_zero huv
 
+variable {cs} in
+/-- On a Bruhat interval of length difference at most two, the KL polynomial is one. -/
+theorem BruhatLE.pPolynomial_eq_one_of_length_sub_le_two {u v : W} (huv : cs.BruhatLE u v)
+    (hlen : cs.length v - cs.length u ≤ 2) : cs.pPolynomial u v = 1 := by
+  by_cases h : u = v
+  · subst v
+    exact cs.pPolynomial_self u
+  have hdeg := cs.two_mul_natDegree_pPolynomial_lt huv h
+  rw [eq_C_of_natDegree_le_zero (p := cs.pPolynomial u v) (by omega),
+    cs.pPolynomial_coeff_zero huv, C_1]
+
 /-- A KL polynomial vanishes exactly outside Bruhat order. -/
 @[simp]
 theorem pPolynomial_eq_zero_iff {u v : W} :

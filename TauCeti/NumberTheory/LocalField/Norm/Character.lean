@@ -45,7 +45,7 @@ variable (K) in
 of a finite separable extension of a nonarchimedean local field is open (`isOpen_normGroup`). -/
 theorem continuous_normCharacter_of_isSeparable (L : Type*) [Field L] [Algebra K L]
     [FiniteDimensional K L] [Algebra.IsSeparable K L] : Continuous (normCharacter K L) :=
-  continuous_normCharacter (normGroup_def K L ▸ isOpen_normGroup)
+  continuous_normCharacter_of_isOpen isOpen_normGroup
 
 section Unramified
 
@@ -68,8 +68,8 @@ theorem normCharacter_eq_neg_one_zpow_normalizedValuation (a : Kˣ) :
     · simp [χ, he, he.neg_one_zpow]
     · simp [χ, Int.not_even_iff_odd.2 ho, ho.neg_one_zpow]
   have hker : normGroup K L = χ.ker := Subgroup.ext fun b ↦ (hmem b).trans MonoidHom.mem_ker.symm
-  have hindex : (Algebra.normUnits K : Lˣ →* Kˣ).range.index ∣ 2 := by
-    rw [← normGroup_def, hker, Subgroup.index_ker, ← Fintype.card_units_int,
+  have hindex : (normGroup K L).index ∣ 2 := by
+    rw [hker, Subgroup.index_ker, ← Fintype.card_units_int,
       ← Nat.card_eq_fintype_card]
     exact Subgroup.card_subgroup_dvd_card _
   have hχ : χ a = (-1) ^ (normalizedValuation K a).toAdd := by
@@ -77,8 +77,8 @@ theorem normCharacter_eq_neg_one_zpow_normalizedValuation (a : Kˣ) :
   -- `χ a` is a sign, and the norm character takes the same sign since its kernel is `ker χ`
   rw [← hχ]
   obtain h | h := Int.units_eq_one_or (χ a)
-  · rw [h, normCharacter_eq_one_iff hindex, ← normGroup_def, hmem, h]
-  · rw [h, normCharacter_eq_neg_one_iff hindex, ← normGroup_def, hmem, h]
+  · rw [h, normCharacter_eq_one_iff hindex, hmem, h]
+  · rw [h, normCharacter_eq_neg_one_iff hindex, hmem, h]
     decide
 
 end Unramified
