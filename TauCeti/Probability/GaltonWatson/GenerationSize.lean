@@ -35,6 +35,8 @@ process: the least fixed point in `[0, 1]` of the generating function of `ν`.
   are a BGW process with offspring law `ν`.
 * `MeasureTheory.Measure.bgwLaw_setOf_generationSize_ne_zero`: the BGW tree reaches generation
   `n` with probability `1 - f^[n] 0`, where `f` is the generating function of `ν`.
+* `MeasureTheory.Measure.bgwLaw_setOf_generationSize_ne_zero_eq_zero_iff`: this probability is
+  zero exactly when `n ≠ 0` and the offspring mean is `0`.
 * `MeasureTheory.Measure.cond_generationSize_ne_zero_bgwLaw_eq_self`: if no individual is
   childless, conditioning on `{Z_n ≠ 0}` does not change the BGW law.
 * `MeasureTheory.Measure.bgwLaw_isFinite`: the BGW tree is finite with probability
@@ -179,6 +181,14 @@ theorem bgwLaw_setOf_generationSize_ne_zero (n : ℕ) :
       ENNReal.ofReal (1 - (pgf id ν)^[n] 0) := by
   simpa only [Nat.pos_iff_ne_zero] using (isGaltonWatson_generationSize ν).measure_pos n
 
+/-- The BGW tree has probability zero of reaching generation `n` exactly when `n ≠ 0` and the
+offspring mean is zero. -/
+theorem bgwLaw_setOf_generationSize_ne_zero_eq_zero_iff {n : ℕ} :
+    bgwLaw ν {T : LocallyFiniteTree | T.generationSize n ≠ 0} = 0 ↔
+      n ≠ 0 ∧ ν.offspringMean = 0 := by
+  simpa only [Nat.pos_iff_ne_zero] using
+    (isGaltonWatson_generationSize ν).measure_pos_eq_zero_iff (n := n)
+
 /-- If no individual is childless, the BGW tree reaches every generation, so conditioning it to
 reach generation `n` does not change its law. -/
 @[simp]
@@ -195,15 +205,8 @@ theorem cond_generationSize_ne_zero_bgwLaw_eq_self (h0 : ν {0} = 0) (n : ℕ) :
 /-- When the offspring mean is `0`, no individual has children, every generation `n ≥ 1` is empty,
 and conditioning on reaching it gives the zero measure. -/
 theorem cond_generationSize_ne_zero_bgwLaw_eq_zero (hm0 : ν.offspringMean = 0) {n : ℕ}
-    (hn : n ≠ 0) : (bgwLaw ν)[|{T : LocallyFiniteTree | T.generationSize n ≠ 0}] = 0 := by
-  have hf : pgf id ν = fun _ ↦ 1 := by
-    rw [eq_dirac_zero_of_offspringMean_eq_zero hm0]
-    funext z
-    simp
-  refine cond_eq_zero_of_meas_eq_zero ?_
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
-  rw [bgwLaw_setOf_generationSize_ne_zero, Function.iterate_succ_apply', hf]
-  simp
+    (hn : n ≠ 0) : (bgwLaw ν)[|{T : LocallyFiniteTree | T.generationSize n ≠ 0}] = 0 :=
+  cond_eq_zero_of_meas_eq_zero (bgwLaw_setOf_generationSize_ne_zero_eq_zero_iff.2 ⟨hn, hm0⟩)
 
 end Survival
 

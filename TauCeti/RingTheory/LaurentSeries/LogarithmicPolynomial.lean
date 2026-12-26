@@ -271,19 +271,12 @@ theorem logLaurentDerivation_mem_range_C_iff [IsAddTorsionFree R] {p : R⸨X⸩[
     logLaurentDerivation R p ∈ Set.range (C : R⸨X⸩ →+* R⸨X⸩[X]) ↔
       p ∈ Set.range (logLaurentToPolynomial R) := by
   refine ⟨fun ⟨w, hw⟩ ↦ ?_, fun ⟨F, hF⟩ ↦ ⟨logLaurentDerivative R F, by simp [← hF]⟩⟩
-  have hp {k : ℕ} (hk : 1 ≤ k) : p.coeff (k + 1) = 0 :=
-    Derivation.coeff_succ_eq_zero_of_coeff_implicitDeriv_eq_zero
-      eq_zero_of_derivation_add_mul_single_neg_one
-      (fun n hn ↦ by
-        rw [← logLaurentDerivation_eq_implicitDeriv]
-        simp [← hw, coeff_C, show n ≠ 0 by omega]) hk
-  refine mem_range_logLaurentToPolynomial_iff.mpr ⟨?_, (p.coeff 1).coeff 0, ?_⟩
-  · refine natDegree_le_iff_coeff_eq_zero.mpr fun N hN ↦ ?_
-    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_lt hN
-    exact hp (by omega)
-  · have h₁ : (logLaurentDerivation R p).coeff 1 = 0 := by simp [← hw]
-    rw [coeff_logLaurentDerivation, hp le_rfl, mul_zero, add_zero] at h₁
-    exact (LaurentSeries.derivative_eq_zero_iff_eq_single (R := R)).mp h₁
+  rw [logLaurentDerivation_eq_implicitDeriv, eq_comm, Derivation.implicitDeriv_eq_C_iff
+    eq_zero_of_derivation_add_mul_single_neg_one] at hw
+  obtain ⟨f, c, hc, -, rfl⟩ := hw
+  rw [coe_laurentSeriesAlgebraDerivation, laurentSeriesDerivation_apply,
+    LaurentSeries.derivative_eq_zero_iff_eq_single] at hc
+  exact ⟨(f, c.coeff 0), by rw [logLaurentToPolynomial_apply, ← hc]⟩
 
 /-- **The kernel of the differential.** Without additive torsion, for instance over a field of
 characteristic zero, the polynomials in the logarithm with zero differential are exactly the

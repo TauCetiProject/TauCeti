@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Algebra.Group.Action.Defs
+public import Mathlib.Order.Interval.Finset.Defs
 
 /-!
 # Comparing finite sums and products after removing one index
@@ -15,6 +16,8 @@ Two functions on a finite type that agree away from one index and have the same 
 agree everywhere. The result applies to any cancellative commutative monoid. Separately, dividing
 the product with one factor removed by the full product leaves the inverse of that factor, and
 replacing the factor at `a` by `1` gives the product over `s.erase a`, with or without `a ∈ s`.
+In an order with a greatest (least) element, the product over an interval `[a, ⊤]` (`[⊥, b]`) is the
+product over the same interval of the subtype without that element, times the removed factor.
 
 ## Main results
 
@@ -29,6 +32,10 @@ replacing the factor at `a` by `1` gives the product over `s.erase a`, with or w
 * `Finset.prod_ite_eq_mul_prod_erase`, `Finset.sum_ite_eq_add_sum_erase`: a product (sum) over `s`
   that takes `f k` at one index `k ∈ s` and `g j` elsewhere is `f k` times (plus) the product (sum)
   of `g` over `s.erase k`.
+* `Finset.prod_Ici_ne_top_mul`, `Finset.sum_Ici_ne_top_add`, `Finset.prod_Iic_ne_bot_mul`,
+  `Finset.sum_Iic_ne_bot_add`: the product (sum) over the elements `x ≥ a` other than `⊤`, or
+  `x ≤ a` other than `⊥`, times (plus) the value at the removed element is the product (sum) over
+  all `x ≥ a`, or all `x ≤ a`.
 * `Finset.prod_erase_mul_units_inv`: `(∏_{j ∈ s, j ≠ a} f j) / ∏_{j ∈ s} f j = 1 / f a` in a
   commutative monoid, when the full product and `f a` are units.
 * `Finset.prod_eq_of_eq_outside_two`, `Finset.sum_eq_of_eq_outside_two`: two functions on a finite
@@ -75,6 +82,26 @@ theorem prod_ite_eq_mul_prod_erase {ι M : Type*} [CommMonoid M] [DecidableEq ι
     {k : ι} (hk : k ∈ s) (f g : ι → M) :
     ∏ j ∈ s, (if j = k then f j else g j) = f k * ∏ j ∈ s.erase k, g j := by
   rw [prod_ite, filter_eq', filter_ne', ite_eq_left hk, prod_singleton]
+
+/-- The product of `f` over the elements `x ≥ a` other than `⊤`, times `f ⊤`, is the product of `f`
+over all `x ≥ a`. -/
+@[to_additive /-- The sum of `f` over the elements `x ≥ a` other than `⊤`, plus `f ⊤`, is the sum of
+`f` over all `x ≥ a`. -/]
+theorem prod_Ici_ne_top_mul {α M : Type*} [CommMonoid M] [Preorder α] [OrderTop α]
+    [LocallyFiniteOrderTop α] [DecidablePred fun x : α => x ≠ ⊤] (f : α → M)
+    (a : {x : α // x ≠ ⊤}) : (∏ x ∈ Ici a, f x) * f ⊤ = ∏ x ∈ Ici (a : α), f x := by
+  classical
+  rw [subtype_Ici_eq, prod_subtype_eq_prod_filter, ← prod_erase_mul _ f (mem_Ici.2 le_top),
+    ← filter_ne']
+  congr!
+
+attribute [to_dual /-- The product of `f` over the elements `x ≤ a` other than `⊥`, times `f ⊥`, is
+the product of `f` over all `x ≤ a`. -/] prod_Ici_ne_top_mul
+
+attribute [to_dual /-- The sum of `f` over the elements `x ≤ a` other than `⊥`, plus `f ⊥`, is the
+sum of `f` over all `x ≤ a`. -/] sum_Ici_ne_top_add
+
+attribute [to_additive existing] prod_Iic_ne_bot_mul
 
 /-- **Dividing a product with one factor removed by the full product.** If `u` is a unit with
 value `∏ j ∈ s, f j` and `v` is a unit with value `f a` for some `a ∈ s`, then

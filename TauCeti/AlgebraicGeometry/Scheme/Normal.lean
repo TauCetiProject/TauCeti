@@ -7,7 +7,9 @@ module
 
 public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.FieldTheory.TranscendentalSeparable
+public import Mathlib.RingTheory.DedekindDomain.Basic
 public import Mathlib.RingTheory.EssentialFiniteness
+public import Mathlib.Topology.KrullDimension
 public import TauCeti.AlgebraicGeometry.Scheme.IntegrallyClosed
 public import TauCeti.RingTheory.DiscreteValuationRing.IntegrallyClosed
 import Mathlib.RingTheory.Polynomial.RationalRoot
@@ -54,6 +56,9 @@ use `IsNormalScheme (Spec R)` for it.
   `R` is integrally closed.
 * `TauCeti.AlgebraicGeometry.IsNormalScheme.isIntegrallyClosed_of_isAffineOpen`: on a normal
   scheme, a domain of sections over an affine open is integrally closed.
+* `TauCeti.AlgebraicGeometry.IsNormalScheme.isDedekindDomain_of_isAffineOpen`: on a normal curve,
+  or any integral, locally Noetherian, normal scheme of dimension at most one, the sections over a
+  nonempty affine open form a Dedekind domain.
 * `TauCeti.AlgebraicGeometry.IsNormalScheme.isDiscreteValuationRing_stalk`: on a locally
   Noetherian normal scheme, the local ring at a point of coheight one is a discrete valuation
   ring, by the ring-level `IsDiscreteValuationRing.of_ringKrullDim_eq_one`.
@@ -223,6 +228,20 @@ theorem IsNormalScheme.isIntegrallyClosed_of_isAffineOpen [IsNormalScheme X]
     {U : X.Opens} [IsDomain Γ(X, U)] (hU : IsAffineOpen U) :
     IsIntegrallyClosed Γ(X, U) :=
   hU.isIntegrallyClosed_iff_forall_stalk.mpr fun _ _ ↦ inferInstance
+
+/-- **The coordinate rings of a normal curve are Dedekind domains.** On an integral, locally
+Noetherian, normal scheme of dimension at most one, the functions on every nonempty affine open form
+a Dedekind domain. -/
+theorem IsNormalScheme.isDedekindDomain_of_isAffineOpen [IsIntegral X] [IsLocallyNoetherian X]
+    [IsNormalScheme X] (hX : topologicalKrullDim X ≤ 1) {U : X.Opens} [Nonempty U]
+    (hU : IsAffineOpen U) : IsDedekindDomain Γ(X, U) := by
+  have : IsNoetherianRing Γ(X, U) := IsLocallyNoetherian.component_noetherian ⟨U, hU⟩
+  have : IsIntegrallyClosed Γ(X, U) := IsNormalScheme.isIntegrallyClosed_of_isAffineOpen hU
+  have hdim : Ring.KrullDimLE 1 Γ(X, U) := by
+    rw [Ring.krullDimLE_iff, ← PrimeSpectrum.topologicalKrullDim_eq_ringKrullDim Γ(X, U)]
+    exact hU.fromSpec.isOpenEmbedding.isInducing.topologicalKrullDim_le.trans hX
+  have : Ring.DimensionLEOne Γ(X, U) := ⟨fun hp h ↦ h.isMaximal_of_ne_bot hp⟩
+  exact { }
 
 /-- On a locally Noetherian normal scheme the local ring at a point of coheight one is a
 discrete valuation ring. Stacks, Lemma 10.119.7 (00PD). -/

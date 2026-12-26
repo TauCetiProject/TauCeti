@@ -71,6 +71,8 @@ the ideal-theoretic one at the unramified primes.
   exactly the local norms do.
 * `TauCeti.ClassFieldTheory.range_localArtinAt`: the image of the local Artin symbol is the image
   of the decomposition group.
+* `IsDedekindDomain.HeightOneSpectrum.finrank_adicCompletion_eq_card_range_localArtinAt`: for
+  `L/K` abelian, the local degree at `v` is the order of the image of the local Artin symbol at `v`.
 * `TauCeti.ClassFieldTheory.localArtinAt_eq_of_isArithFrobAt`: at an unramified place, the local
   Artin symbol of `x` is an arithmetic Frobenius raised to the normalized valuation of `x`.
 * `TauCeti.ClassFieldTheory.localArtinAt_eq_artinElement_zpow`: for `L/K` abelian, that
@@ -276,6 +278,16 @@ theorem range_localArtinAt :
     _ = (MulAction.stabilizer Gal(L/K) w.asIdeal).map Group.Abelianization.of := by
         rw [MonoidHom.range_comp, MonoidHom.range_comp_of_surjective _ _
           (HeightOneSpectrum.decompositionEquiv v w).symm.surjective, Subgroup.range_subtype]
+
+/-- **The local degree is the order of the image of the local Artin symbol.** For `L/K` abelian and
+a finite place `w` of `L` above `v`, `[L_w : K_v]` is the order of the image of the local Artin
+symbol at `v`, because this image is the decomposition group of `w`. -/
+theorem _root_.IsDedekindDomain.HeightOneSpectrum.finrank_adicCompletion_eq_card_range_localArtinAt
+    [IsMulCommutative Gal(L/K)] :
+    Module.finrank (v.adicCompletion K) (w.adicCompletion L) =
+      Nat.card (localArtinAt K L v).range := by
+  rw [← HeightOneSpectrum.card_stabilizer_eq_finrank_adicCompletion v w, range_localArtinAt v w,
+    Subgroup.card_map_of_injective Group.Abelianization.of_injective]
 
 /-- **For an abelian extension, the kernel of the local Artin symbol is the local norm group.**
 If `Gal(L/K)` is commutative and `w` is a finite place of `L` above `v`, then `x ∈ K_vˣ` has

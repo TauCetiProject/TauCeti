@@ -25,8 +25,9 @@ Each map `F i` multiplies the extended diameter of every set by `F.ratio i`
 The composite `F.wordMap w` of a word multiplies distances by the ratio `F.wordRatio w` of the word
 (`TauCeti.IFS.IsSimilarity.dist_wordMap`), and the `d`-dimensional Hausdorff measure of every set
 by `F.wordRatio w ^ d`, for `d ≥ 0` (`TauCeti.IFS.IsSimilarity.hausdorffMeasure_wordMap_image`).
-The maps of a similarity system and their composites along words are injective, and restricting
-the system to an invariant set gives a similarity system.
+The maps of a similarity system are injective, so their composites along words are injective too
+(`TauCeti.IFS.wordMap_injective`), and restricting the system to an invariant set gives a
+similarity system.
 
 The similarity dimension of a system, which equals the Hausdorff dimension of the attractor of a
 similarity system under the open set condition, is treated in
@@ -107,11 +108,6 @@ theorem edist_wordMap (w : List ι) (x y : X) :
 /-- The maps of a similarity system are injective, since their ratios are positive. -/
 protected theorem injective (i : ι) : Injective (F i) := fun x y h ↦ by
   simpa [h, F.ratio_ne_zero i] using hF.dist_image i x y
-
-/-- The composite of the maps of a similarity system along a word is injective, since the ratio of
-the word is positive. -/
-theorem injective_wordMap (w : List ι) : Injective (F.wordMap w) := fun x y h ↦ by
-  simpa [h, (F.wordRatio_pos w).ne'] using hF.dist_wordMap w x y
 
 /-- The restriction of a similarity system to an invariant set is a similarity system. -/
 protected theorem restrict (s : Set X) (hs : ∀ i, MapsTo (F i) s s) :

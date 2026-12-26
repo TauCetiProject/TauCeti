@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.RealReductive.Model
-public import TauCeti.Geometry.Lie.Subgroup.LieAlgebra
+public import TauCeti.GroupTheory.FixedSubgroup
 import TauCeti.Algebra.Lie.Reductive.Basic
+import TauCeti.Geometry.Lie.Basic
 
 /-!
 # Cartan involutions of Lie groups and real reductive groups
@@ -31,10 +32,7 @@ The other properties of a Cartan involution follow from these:
   (`TauCeti.Lie.CartanInvolution.isReductiveCartanInvolution_differential`), so the Lie algebra of
   `G` is the direct sum of its centre and a semisimple derived algebra
   (`TauCeti.Lie.CartanInvolution.isCompl_center_derivedSeries`,
-  `TauCeti.Lie.CartanInvolution.isSemisimple_derivedSeries`); the Lie algebra of `K`
-  is `𝔨 = ker (dθ - 1)` (`TauCeti.Lie.CartanInvolution.lieSubalgebraOfSubgroup_fixedSubgroup`), and
-  `𝔤 = 𝔨 ⊕ 𝔭` for `𝔭 = ker (dθ + 1)`
-  (`TauCeti.Lie.CartanInvolution.isCompl_lieSubalgebraOfSubgroup_fixedSubgroup_cartanP`).
+  `TauCeti.Lie.CartanInvolution.isSemisimple_derivedSeries`).
 
 The splitting of the Lie algebra holds because the Lie algebra of `H` is closed under
 transposition. A datum is determined by its model (`TauCeti.Lie.CartanInvolution.ext`), and every
@@ -48,7 +46,10 @@ excludes the Euclidean motion groups `ℝⁿ ⋊ O(n)` for `n ≥ 2`, with the i
 `(v, k) ↦ (-v, k)` whose fixed subgroup is `O(n)`, since the radical of their Lie algebra is not
 central (`TauCeti.EuclideanMotionLieAlgebra.not_hasCentralRadical`).
 
-The Cartan decomposition `K × 𝔭 ≃ G` is in `TauCeti.Geometry.Lie.RealReductive.Polar`.
+The Cartan decomposition `K × 𝔭 ≃ G` is in `TauCeti.Geometry.Lie.RealReductive.Polar`, and the
+homogeneous space `G ⧸ K` is studied in `TauCeti.Geometry.Lie.RealReductive.Quotient`, where
+`(G, K, θ)` is shown to be a symmetric pair. So the Lie algebra of `K` is `𝔨 = ker (dθ - 1)`, and
+`𝔤 = 𝔨 ⊕ 𝔭` for `𝔭 = ker (dθ + 1)`.
 
 ## References
 
@@ -135,7 +136,12 @@ theorem ext {D D' : CartanInvolution I G} (h : D.model = D'.model) : D = D' := b
 
 /-- The fixed subgroup `K = G^θ` of a Cartan involution. -/
 def fixedSubgroup : Subgroup G :=
-  (D.θ : G →* G).eqLocus (MonoidHom.id G)
+  TauCeti.fixedSubgroup (D.θ : G →* G)
+
+/-- The fixed subgroup of a Cartan involution `θ` is the subgroup of points fixed by the
+endomorphism `θ`. -/
+theorem fixedSubgroup_def : D.fixedSubgroup = TauCeti.fixedSubgroup (D.θ : G →* G) :=
+  (rfl)
 
 @[simp]
 theorem mem_fixedSubgroup {g : G} : g ∈ D.fixedSubgroup ↔ D.θ g = g :=
@@ -151,6 +157,11 @@ theorem fixedSubgroup_eq_compactSubgroup : D.fixedSubgroup = D.model.compactSubg
 theorem isCompact_fixedSubgroup : IsCompact (D.fixedSubgroup : Set G) := by
   rw [fixedSubgroup_eq_compactSubgroup]
   exact D.model.isCompact_compactSubgroup
+
+/-- The fixed subgroup of a Cartan involution is closed. -/
+theorem isClosed_fixedSubgroup : IsClosed (D.fixedSubgroup : Set G) :=
+  have := I.t2Space_of_lieGroup (G := G) ∞
+  D.isCompact_fixedSubgroup.isClosed
 
 /-- **The fixed subgroup of a Cartan involution is a maximal compact subgroup.** -/
 theorem maximal_isCompact_fixedSubgroup :
@@ -239,6 +250,14 @@ theorem differential_differential (X : LeftInvariantDerivation I G) :
     D.differential (D.differential X) = X :=
   D.involutive_differential X
 
+/-- **The differential of a Cartan involution of a Lie group with semisimple Lie algebra is a Cartan
+involution** of the Lie algebra. -/
+theorem isCartanInvolution_differential
+    [LieAlgebra.IsSemisimple ℝ (LeftInvariantDerivation I G)] :
+    D.differential.IsCartanInvolution :=
+  D.isReductiveCartanInvolution_differential.isCartanInvolution_iff_center_eq_bot.2
+    (LieAlgebra.center_eq_bot ℝ _)
+
 include D in
 /-- The Lie algebra of `G` is the direct sum of its centre and its derived algebra. -/
 theorem isCompl_center_derivedSeries :
@@ -256,30 +275,6 @@ theorem isSemisimple_derivedSeries :
 theorem mem_cartanP_differential_iff_isSelfAdjoint {X : LeftInvariantDerivation I G} :
     X ∈ D.differential.cartanP ↔ IsSelfAdjoint (D.model.lieHom I X) :=
   FiniteCartanMatrixModel.mem_cartanP_lieEquiv_iff_isSelfAdjoint D.map_θ
-
-/-- **The Lie algebra of `K = G^θ` is `𝔨 = ker (dθ - 1)`.** -/
-theorem lieSubalgebraOfSubgroup_fixedSubgroup [T2Space G] [BoundarylessManifold I G] :
-    lieSubalgebraOfSubgroup (I := I) D.fixedSubgroup =
-      D.differential.toLieHom.fixedSubalgebra := by
-  ext X
-  rw [mem_lieSubalgebraOfSubgroup D.isCompact_fixedSubgroup.isClosed, LieHom.mem_fixedSubalgebra,
-    LieEquiv.coe_toLieHom]
-  refine ⟨fun h ↦ ?_, fun h t ↦ ?_⟩
-  · apply oneParameterSubgroup_injective (I := I) (G := G)
-    ext t
-    rw [← ofAdd_toAdd t, oneParameterSubgroup_apply, oneParameterSubgroup_apply, ← map_smul,
-      ← θ_lieExp]
-    exact h _
-  · rw [mem_fixedSubgroup, θ_lieExp, map_smul, h]
-
-/-- **`𝔤 = 𝔨 ⊕ 𝔭`** for the Lie algebra `𝔨` of `K = G^θ` and the `-1`-eigenspace `𝔭` of `dθ`. -/
-theorem isCompl_lieSubalgebraOfSubgroup_fixedSubgroup_cartanP [T2Space G]
-    [BoundarylessManifold I G] :
-    IsCompl (lieSubalgebraOfSubgroup (I := I) D.fixedSubgroup).toSubmodule
-      D.differential.cartanP := by
-  rw [lieSubalgebraOfSubgroup_fixedSubgroup]
-  exact D.differential.isCompl_fixedSubalgebra_cartanP two_ne_zero.isUnit
-    D.involutive_differential
 
 end CartanInvolution
 

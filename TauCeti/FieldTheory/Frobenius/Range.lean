@@ -30,10 +30,13 @@ K-theory over fields with `[k : k ^ p] = p`.
   field of exponential characteristic `p` lies in `k ^ p`.
 * `TauCeti.isAlgebraic_fieldRange_frobenius`: any field `k` of exponential characteristic `p` is
   algebraic over `k ^ p`.
+* `TauCeti.finrank_fieldRange_frobenius_of_perfectRing`: `[k : k ^ p] = 1` for a perfect field `k`.
 * `TauCeti.prime_of_notMem_fieldRange_frobenius`: if some element of `k` is not a `p`-th power,
   then `p` is prime.
 * `TauCeti.exists_pow_eq_algebraMap_of_mem_adjoin_fieldRange_frobenius`: if `α ^ p = a` in an
   extension of `k`, then every element of `k ^ p(a)` has a `p`-th root in `k⟮α⟯`.
+* `TauCeti.exists_pow_eq_of_isAlgebraic`: over a perfect field, an algebraic element has a
+  `p ^ n`-th root in `F` for every `n`.
 
 ## References
 
@@ -128,6 +131,12 @@ theorem isAlgebraic_fieldRange_frobenius (p : ℕ) (k : Type*) [Field k] [ExpCha
     (isIntegral_algebraMap
       (x := (⟨x ^ p, x, frobenius_def ..⟩ : (frobenius k p).fieldRange)))).isAlgebraic⟩
 
+/-- A perfect field `k` satisfies `[k : k ^ p] = 1`. -/
+theorem finrank_fieldRange_frobenius_of_perfectRing (p : ℕ) (k : Type*) [Field k] [ExpChar k p]
+    [PerfectRing k p] : Module.finrank (frobenius k p).fieldRange k = 1 :=
+  finrank_eq_one 1 one_ne_zero fun x ↦
+    ⟨⟨x, surjective_frobenius k p x⟩, by rw [Subfield.smul_def, smul_eq_mul, mul_one]⟩
+
 /-- If some `a ∈ k` is not a `p`-th power, then the exponential characteristic `p` of `k` is
 prime. -/
 theorem prime_of_notMem_fieldRange_frobenius (p : ℕ) {k : Type*} [Field k] [ExpChar k p] {a : k}
@@ -156,5 +165,17 @@ theorem exists_pow_eq_algebraMap_of_mem_adjoin_fieldRange_frobenius (p : ℕ) {k
     · exact ⟨α, IntermediateField.mem_adjoin_simple_self k α, by rw [frobenius_def, hα]⟩
   obtain ⟨β, hβ, hβb⟩ := hS hb
   exact ⟨β, hβ, by rwa [← frobenius_def]⟩
+
+open IntermediateField in
+/-- Over a perfect field `k` of exponential characteristic `p`, an algebraic element `x` of any
+extension `F` has a `p ^ n`-th root in `F` for every `n`. -/
+theorem exists_pow_eq_of_isAlgebraic (p : ℕ) {k F : Type*} [Field k] [Field F] [Algebra k F]
+    [ExpChar k p] [PerfectRing k p] {x : F} (hx : IsAlgebraic k x) (n : ℕ) :
+    ∃ y : F, y ^ p ^ n = x := by
+  have : Algebra.IsAlgebraic k k⟮x⟯ := isAlgebraic_adjoin_simple hx.isIntegral
+  have := PerfectRing.toPerfectField k p
+  have : PerfectField k⟮x⟯ := Algebra.IsAlgebraic.perfectField k
+  rw [← AdjoinSimple.algebraMap_gen k x]
+  exact (mem_frobeniusPowers k⟮x⟯ F p n _).mp ((frobeniusPowers k⟮x⟯ F p n).algebraMap_mem _)
 
 end TauCeti

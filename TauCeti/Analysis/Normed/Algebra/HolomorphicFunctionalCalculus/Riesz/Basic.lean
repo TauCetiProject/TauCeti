@@ -391,6 +391,12 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E
 
 open Module.End
 
+/-- The range of a Riesz idempotent of `T` is invariant under `T`. -/
+theorem mapsTo_range_rieszIdempotent (T : E →L[ℂ] E) (K : Clopens (spectrum ℂ T)) :
+    ∀ x ∈ (rieszIdempotent T K).range, T x ∈ (rieszIdempotent T K).range :=
+  (mem_invtSubmodule_iff_forall_mem_of_mem _).mp
+    ((Commute.refl T).range_rieszIdempotent_mem_invtSubmodule K)
+
 /-- The kernel of the Riesz idempotent of `K` is the range of the Riesz idempotent of the
 complementary part `Kᶜ` of the spectrum. -/
 theorem ker_rieszIdempotent (T : E →L[ℂ] E) (K : Clopens (spectrum ℂ T)) :

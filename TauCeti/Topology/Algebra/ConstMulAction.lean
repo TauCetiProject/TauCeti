@@ -21,6 +21,8 @@ public import Mathlib.Topology.LocallyClosed
 public import Mathlib.Topology.LocallyFinite
 
 import Mathlib.GroupTheory.GroupAction.Blocks
+import Mathlib.Topology.Connected.Clopen
+import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 import TauCeti.Topology.Clopen
 import TauCeti.Topology.Compactness.Compact
 
@@ -84,6 +86,8 @@ group, with any topology for which the orbit maps are continuous, to be discrete
   so does the closure of the orbit of `y`.
 * `TauCeti.isClosed_orbit_of_isLocallyClosed_of_forall_mem_closure`: a locally closed orbit is
   closed if its point lies in the closure of the orbit of each point of its closure.
+* `IsClosed.stabilizer` shows that a closed set has a closed stabilizer if inversion
+  and all orbit maps are continuous.
 * `TauCeti.isClosed_stabilizer`: the stabilizer of a point with continuous orbit map in a `T₁`
   space is closed.
 * `TauCeti.isClosed_orbit_of_forall_isOpen_orbit`: if every orbit of a group action is open,
@@ -120,6 +124,17 @@ namespace TauCeti
 
 open Topology
 open scoped Pointwise
+
+/-- The stabilizer of a closed set is closed if all orbit maps and inversion are continuous. -/
+theorem _root_.IsClosed.stabilizer {G X : Type*} [Group G] [MulAction G X]
+    [TopologicalSpace G] [ContinuousInv G] [TopologicalSpace X] {s : Set X} (hs : IsClosed s)
+    (hc : ∀ x ∈ s, Continuous fun g : G ↦ g • x) :
+    IsClosed (MulAction.stabilizer G s : Set G) := by
+  have h : IsClosed {g : G | Set.MapsTo (g • ·) s s} :=
+    hs.setOfPred_mapsTo hc
+  convert h.inter (h.preimage continuous_inv) using 1
+  ext g
+  exact TauCeti.mem_stabilizer_set_iff_mapsTo
 
 /-- A map equal to the action of a fixed scalar is continuous. -/
 theorem continuous_of_eq_smul {G M : Type*} [TopologicalSpace M] [SMul G M]

@@ -108,6 +108,8 @@ to torsion modules and do not require the coefficient algebra to be flat.
   fixed vector.
 * `Representation.character_baseChange`: the character of a base-changed representation is the
   image of the character.
+* `Representation.character_baseChange_eq_algebraMap_trace`: the same for a finite free module over
+  a commutative ring.
 * `FDRep.character_baseChange`: the same for the scalar extension of an object of `FDRep`.
 * `TauCeti.ClassFunction.ofFDRep_baseChange`: the same as class functions, the coefficients changed
   along `algebraMap K L`.
@@ -119,6 +121,9 @@ to torsion modules and do not require the coefficient algebra to be flat.
 * `Representation.baseChangeLinHomEquiv`: for a finite projective source, scalar extension of the
   representation `linHom ρ σ` on `Hom(V, W)` is `linHom` of the scalar extensions.
 * `Representation.IntertwiningMap.baseChange`: base change transports an intertwining map.
+* `Representation.IntertwiningMap.baseChange_surjective`,
+  `Representation.IntertwiningMap.baseChange_exact`: base change is right exact on intertwining
+  maps.
 * `Representation.IntertwiningMap.coe_equivLinearMapAsModule_baseChange`: the module map of a
   base-changed intertwining map `f` is `A ⊗ f`.
 * `Representation.Equiv.baseChange`: base change transports an equivalence of representations.
@@ -609,6 +614,15 @@ variable {V : Type*} [AddCommGroup V] [Module K V]
 
 namespace Representation
 
+/-- The character of the base change of a representation on a finite free module over a commutative
+ring is the image of the trace. Over a field see `Representation.character_baseChange`, which needs
+no finiteness. -/
+theorem character_baseChange_eq_algebraMap_trace {R A M G : Type*} [CommRing R] [CommRing A]
+    [Algebra R A] [AddCommGroup M] [Module R M] [Module.Free R M] [Module.Finite R M] [Monoid G]
+    (ρ : Representation R G M) (g : G) :
+    (baseChange A ρ).character g = algebraMap R A (LinearMap.trace R M (ρ g)) := by
+  rw [character, baseChange_apply, LinearMap.trace_baseChange]
+
 /-- **The character is unchanged by base change**, read through the structure map: the character of
 `L ⊗[K] V` at `g` is the image in `L` of the character of `V` at `g`, because the trace of a
 base-changed endomorphism is the image of its trace. -/
@@ -617,7 +631,7 @@ theorem character_baseChange {G : Type*} [Monoid G]
     (ρ : Representation K G V) (g : G) :
     (baseChange L ρ).character g = algebraMap K L (ρ.character g) := by
   by_cases hV : FiniteDimensional K V
-  · simp [character, baseChange_apply, LinearMap.trace_baseChange]
+  · exact character_baseChange_eq_algebraMap_trace ρ g
   · -- Both traces are `0`: `L ⊗[K] V` is finite-dimensional over `L` only if `V` is over `K`.
     have hL : ¬ FiniteDimensional L (L ⊗[K] V) := fun h => hV (by
       have h' := Module.rank_lt_aleph0_iff.2 h
@@ -709,6 +723,21 @@ underlying linear map. Not `@[simp]`: it would rewrite the left-hand side of
 theorem coe_baseChange (f : IntertwiningMap ρ σ) (A : Type*) [Semiring A] [Algebra R A] :
     ⇑(f.baseChange A) = f.toLinearMap.baseChange A :=
   (rfl)
+
+/-- The base change of a surjective intertwining map is surjective. -/
+theorem baseChange_surjective {f : IntertwiningMap ρ σ} (hf : Function.Surjective f) (A : Type*)
+    [Semiring A] [Algebra R A] : Function.Surjective (f.baseChange A) := by
+  rw [coe_baseChange]
+  exact LinearMap.baseChange_surjective A hf
+
+/-- **Base change is right exact on intertwining maps**: if `V → W → U → 0` is exact, then so is
+its base change at `A ⊗ W`. -/
+theorem baseChange_exact {R G V W U : Type*} [CommRing R] [Monoid G] [AddCommGroup V] [Module R V]
+    [AddCommGroup W] [Module R W] [AddCommGroup U] [Module R U] {ρ : Representation R G V}
+    {σ : Representation R G W} {τ : Representation R G U} {f : IntertwiningMap ρ σ}
+    {g : IntertwiningMap σ τ} (h : Function.Exact f g) (hg : Function.Surjective g) (A : Type*)
+    [Ring A] [Algebra R A] : Function.Exact (f.baseChange A) (g.baseChange A) := by
+  simpa only [coe_baseChange, LinearMap.baseChange_eq_lTensor] using lTensor_exact A h hg
 
 /-- The `A[G]`-linear map attached to a base-changed intertwining map `f` is `A ⊗ f` on the
 underlying types: `Representation.IntertwiningMap.equivLinearMapAsModule` keeps the

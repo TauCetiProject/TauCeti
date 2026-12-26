@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Set.Card
 public import Mathlib.Data.Vector.Basic
 public import Mathlib.NumberTheory.Divisors
-public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.Algebra.FreeMonoid.Basic
 public import TauCeti.Algebra.Group.ProperPower
 public import TauCeti.Data.List.Commutation
 
+import Mathlib.Data.Int.CardIntervalMod
 import TauCeti.Data.List.Rotate
 
 /-!
@@ -29,6 +30,15 @@ common word.
 
 Rotating a word rotates its primitive root (`List.primitiveRoot_rotate`), and a cyclic conjugate
 of a primitive word is primitive (`List.IsRotated.isPrimitive_iff`).
+
+The length of the primitive root is the period of the rotations of a nonempty word: rotating by `i`
+and by `j` gives the same word exactly when `i` and `j` agree modulo this length
+(`List.rotate_eq_rotate_iff_modEq_length_primitiveRoot`). So a nonempty word `w = tᵐ` with `t`
+primitive has `|t|` distinct rotations (`List.ncard_setOf_isRotated`), and each of them is
+`w.rotate i` for `m` of the indices `i < |w|`. Counts of indices are therefore `m` times counts of
+distinct words (`List.card_filter_rotate`), and the `|w|` rotations of `w` are pairwise distinct
+exactly when `w` is empty or primitive (`List.nodup_cyclicPermutations_iff`). A word of natural
+numbers whose sum is coprime to its length is primitive (`List.isPrimitive_of_coprime_sum_length`).
 
 Sending a word to its primitive root, and a primitive word `t` to its power `t^(n / |t|)`, is a
 bijection between the words of length `n ≠ 0` and the primitive words whose length divides `n`
@@ -234,6 +244,114 @@ theorem primitiveRoot_rotate (w : List α) (k : ℕ) :
     ⟨isPrimitive_rotate_iff.2 (isPrimitive_primitiveRoot hw), m, ?_⟩
   conv_lhs => rw [hm]
   exact rotate_flatten_replicate _ _ _
+
+/-- The primitive root of a word is as long as the word exactly when the word is empty or
+primitive. -/
+@[simp]
+theorem length_primitiveRoot_eq_length_iff {w : List α} :
+    w.primitiveRoot.length = w.length ↔ w = [] ∨ w.IsPrimitive := by
+  rcases eq_or_ne w [] with rfl | hw
+  · simp
+  rw [or_iff_right hw, ← primitiveRoot_eq_self_iff hw]
+  refine ⟨fun h ↦ ?_, congrArg length⟩
+  simpa [h, Nat.div_self (length_pos_iff.2 hw)] using flatten_replicate_primitiveRoot w
+
+/-- A word of natural numbers whose sum is coprime to its length is primitive. The converse fails
+for `[0, 2]`. -/
+theorem isPrimitive_of_coprime_sum_length {w : List ℕ} (h : w.sum.Coprime w.length) :
+    w.IsPrimitive := by
+  rintro ⟨u, n, hn, rfl⟩
+  have := Nat.eq_one_of_dvd_coprimes h (k := n) (by simp) (by simp)
+  lia
+
+/-- A word whose letters sum to one less than its length is primitive. By
+`List.nodup_cyclicPermutations_iff` this says that its rotations by the indices below its length are
+pairwise distinct words. -/
+theorem isPrimitive_of_sum_add_one_eq_length {w : List ℕ} (hw : w.sum + 1 = w.length) :
+    w.IsPrimitive :=
+  isPrimitive_of_coprime_sum_length (by simp [← hw])
+
+/-! ### Counting the distinct rotations of a word -/
+
+/-- The rotations of a nonempty word by `i` and by `j` are equal exactly when `i` and `j` are
+congruent modulo the length of its primitive root. For the empty word this fails, since that length
+is `0` and all rotations are equal. -/
+theorem rotate_eq_rotate_iff_modEq_length_primitiveRoot {w : List α} (hw : w ≠ []) {i j : ℕ} :
+    w.rotate i = w.rotate j ↔ i ≡ j [MOD w.primitiveRoot.length] := by
+  rw [← rotate_eq_rotate_iff_modEq (isPrimitive_iff.1 (isPrimitive_primitiveRoot hw)),
+    ← primitiveRoot_rotate, ← primitiveRoot_rotate]
+  refine ⟨congrArg primitiveRoot, fun h ↦ ?_⟩
+  rw [← flatten_replicate_primitiveRoot (w.rotate i), h]
+  simpa using flatten_replicate_primitiveRoot (w.rotate j)
+
+/-- Each cyclic conjugate `v` of a word `w` is the rotation of `w` by `|w| / |t|` of the indices
+`i < |w|`, where `t` is the primitive root of `w`. For the empty word both sides are `0`. -/
+theorem IsRotated.card_filter_rotate_eq [DecidableEq α] {w v : List α} (h : w ~r v) :
+    ((Finset.range w.length).filter fun i ↦ w.rotate i = v).card =
+      w.length / w.primitiveRoot.length := by
+  obtain ⟨k, rfl⟩ := h
+  rcases eq_or_ne w [] with rfl | hw
+  · simp
+  simp only [rotate_eq_rotate_iff_modEq_length_primitiveRoot hw]
+  rw [← Nat.count_eq_card_filter_range,
+    Nat.count_modEq_card _ (length_pos_iff.2 (isPrimitive_primitiveRoot hw).ne_nil),
+    Nat.mod_eq_zero_of_dvd (length_primitiveRoot_dvd w)]
+  simp
+
+/-- The number of indices `i < |w|` for which the rotation `w.rotate i` satisfies `P` is
+`|w| / |t|` times the number of distinct cyclic conjugates of `w` that satisfy `P`, where `t` is the
+primitive root of `w`. -/
+theorem card_filter_rotate (w : List α) (P : List α → Prop) [DecidablePred P] :
+    ((Finset.range w.length).filter fun i ↦ P (w.rotate i)).card =
+      {v | w ~r v ∧ P v}.ncard * (w.length / w.primitiveRoot.length) := by
+  classical
+  rcases eq_or_ne w [] with rfl | hw
+  · simp
+  set s := (Finset.range w.length).filter fun i ↦ P (w.rotate i)
+  have hset : {v | w ~r v ∧ P v} = s.image w.rotate := by
+    ext v
+    simp only [s, Set.mem_ofPred_eq, Finset.coe_image, Finset.coe_filter, Finset.mem_range,
+      Set.mem_image]
+    constructor
+    · rintro ⟨⟨i, rfl⟩, hv⟩
+      exact ⟨i % w.length, ⟨Nat.mod_lt _ (length_pos_iff.2 hw), by rwa [rotate_mod]⟩, rotate_mod ..⟩
+    · rintro ⟨i, ⟨-, hi⟩, rfl⟩
+      exact ⟨⟨i, rfl⟩, hi⟩
+  rw [hset, Set.ncard_coe_finset, Finset.card_eq_sum_card_image w.rotate s]
+  refine Finset.sum_const_nat fun v hv ↦ ?_
+  obtain ⟨i, hi, rfl⟩ := Finset.mem_image.1 hv
+  rw [← (IsRotated.forall w i).symm.card_filter_rotate_eq, Finset.filter_filter]
+  -- an index `j` with `w.rotate j = w.rotate i` satisfies the condition of `s`, as `i` does
+  exact congrArg _ <| Finset.filter_congr fun j _ ↦
+    and_iff_right_of_imp fun h ↦ h ▸ (Finset.mem_filter.1 hi).2
+
+/-- The number of distinct cyclic conjugates of a nonempty word is the length of its primitive
+root. The empty word has one, itself. -/
+theorem ncard_setOf_isRotated {w : List α} (hw : w ≠ []) :
+    {v | w ~r v}.ncard = w.primitiveRoot.length := by
+  have hdvd := length_primitiveRoot_dvd w
+  have hpos := length_pos_iff.2 hw
+  have h : w.length = {v | w ~r v}.ncard * (w.length / w.primitiveRoot.length) := by
+    simpa using card_filter_rotate w fun _ ↦ True
+  refine Nat.eq_of_mul_eq_mul_right
+    (Nat.div_pos (Nat.le_of_dvd hpos hdvd) (Nat.pos_of_dvd_of_pos hdvd hpos)) ?_
+  rw [← h, Nat.mul_div_cancel' hdvd]
+
+/-- The rotations of a word of length `n` by `0, …, n - 1` are pairwise distinct exactly when the
+word is empty or primitive. -/
+@[simp]
+theorem nodup_cyclicPermutations_iff {w : List α} :
+    w.cyclicPermutations.Nodup ↔ w = [] ∨ w.IsPrimitive := by
+  classical
+  rcases eq_or_ne w [] with rfl | hw
+  · simp
+  have hset : {v | w ~r v} = w.cyclicPermutations.toFinset := by
+    ext v
+    simp [isRotated_comm]
+  have hcard : w.cyclicPermutations.dedup.length = w.primitiveRoot.length := by
+    rw [← card_toFinset, ← Set.ncard_coe_finset, ← hset, ncard_setOf_isRotated hw]
+  rw [nodup_iff_length_dedup_eq, hcard, length_cyclicPermutations_of_ne_nil w hw,
+    length_primitiveRoot_eq_length_iff]
 
 /-- **Words of length `n` are powers of primitive words.** For `n ≠ 0`, sending a word of length
 `n` to its primitive root `t`, and a primitive word `t` whose length divides `n` to its power

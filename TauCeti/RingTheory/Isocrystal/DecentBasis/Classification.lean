@@ -7,11 +7,12 @@ module
 
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
 import Mathlib.Algebra.Field.Subfield.Basic
-import TauCeti.Data.Fintype.Fiber
+import TauCeti.Data.Fintype.Fiber.Basic
 import TauCeti.LinearAlgebra.Basis.LinearMap
 import TauCeti.LinearAlgebra.LinearMap.FixedPoints
 import TauCeti.LinearAlgebra.Matrix.DetDescent
 import TauCeti.LinearAlgebra.Matrix.ToLin
+import TauCeti.RingTheory.Isocrystal.SlopeSpace.Basic
 
 /-!
 # Newton slopes classify semilinear maps with a decent basis
@@ -174,21 +175,22 @@ theorem HasNewtonSlopes.exists_linearEquiv_iff_card_filter_eq (hv : ∀ x, v (σ
     (hπ : π ≠ 0) (hvπ : v π ≠ 1) (hσπ : σ π = π) (hσ : ∀ n ≠ 0, ∃ c, minimalPeriod σ c = n)
     {s : ι → ℚ} {t : κ → ℚ} (hΦ : Φ.HasNewtonSlopes π s) (hΨ : Ψ.HasNewtonSlopes π t) :
     (∃ g : V ≃ₗ[L] W, ∀ x, g (Φ x) = Ψ (g x)) ↔ ∀ q, #{i | s i = q} = #{j | t j = q} := by
-  refine ⟨fun ⟨g, hg⟩ ↦ (hΦ.of_linearEquiv g hg).card_filter_eq hv hπ hvπ hσπ hΨ, fun h ↦ ?_⟩
+  refine ⟨fun ⟨g, hg⟩ ↦ (hΦ.of_linearEquiv g hg).card_filter_eq hv hπ hvπ hΨ, fun h ↦ ?_⟩
   obtain ⟨ε, hε⟩ := exists_equiv_of_occCount_eq (u := s) (v := t) fun q ↦ by
     rw [occCount_eq_card_filter, occCount_eq_card_filter, h q]
   exact hΦ.exists_linearEquiv hπ hσπ hσ (hε ▸ hΨ.comp_equiv ε)
 
+omit [Fintype ι] in
 /-- **Classification by Newton vectors.** Let `σ` be a ring endomorphism of a field that has
 elements of every minimal period `n ≥ 1` and preserves a valuation `v`, and let `π ≠ 0` be fixed by
 `σ` with `v π ≠ 1`. Two `σ`-semilinear maps with decreasing tuples `s` and `t` of Newton slopes are
 isomorphic exactly when `s = t`. -/
 theorem HasNewtonSlopes.exists_linearEquiv_iff_eq_of_antitone (hv : ∀ x, v (σ x) = v x)
     (hπ : π ≠ 0) (hvπ : v π ≠ 1) (hσπ : σ π = π) (hσ : ∀ n ≠ 0, ∃ c, minimalPeriod σ c = n)
-    {n : ℕ} {s t : Fin n → ℚ} (hs : Antitone s) (ht : Antitone t) (hΦ : Φ.HasNewtonSlopes π s)
-    (hΨ : Ψ.HasNewtonSlopes π t) :
+    [Finite ι] [LinearOrder ι] {s t : ι → ℚ} (hs : Antitone s) (ht : Antitone t)
+    (hΦ : Φ.HasNewtonSlopes π s) (hΨ : Ψ.HasNewtonSlopes π t) :
     (∃ g : V ≃ₗ[L] W, ∀ x, g (Φ x) = Ψ (g x)) ↔ s = t :=
-  ⟨fun ⟨g, hg⟩ ↦ (hΦ.of_linearEquiv g hg).eq_of_antitone hv hπ hvπ hσπ hΨ hs ht,
+  ⟨fun ⟨g, hg⟩ ↦ (hΦ.of_linearEquiv g hg).eq_of_antitone hv hπ hvπ hΨ hs ht,
     fun h ↦ hΦ.exists_linearEquiv hπ hσπ hσ (h ▸ hΨ)⟩
 
 end LinearMap

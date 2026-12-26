@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Category.GradedModuleCat.Idempotent.Head
 public import TauCeti.Algebra.Category.GradedModuleCat.LinearResolution.Basic
 import TauCeti.Algebra.Category.GradedModuleCat.Concentrated
-import TauCeti.Algebra.Category.GradedModuleCat.DegreeQuotient
+import TauCeti.Algebra.Category.GradedModuleCat.Degree.Quotient
 import TauCeti.Algebra.Module.GradedModule.Nakayama.Basic
 
 /-!
