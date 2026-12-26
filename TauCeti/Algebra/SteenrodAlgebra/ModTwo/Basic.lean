@@ -8,7 +8,10 @@ module
 public import Mathlib.Algebra.FreeAlgebra
 public import Mathlib.Algebra.Module.ZMod
 public import Mathlib.Algebra.RingQuot
-public import TauCeti.Algebra.SteenrodAlgebra.ModTwo.AdemFamily
+public import TauCeti.Algebra.SteenrodAlgebra.AdemFamily
+import TauCeti.Algebra.CharP.LinearMaps
+import TauCeti.Algebra.Module.ZMod.CompatibleSMul
+import TauCeti.Algebra.Module.ZMod.Sign
 
 /-!
 # The mod 2 Steenrod algebra
@@ -95,8 +98,8 @@ theorem steenrodSq_zero : steenrodSq 0 = 1 :=
 
 /-- The products `Sq^i Sq^j` form an Adem family. -/
 theorem isAdemFamily_steenrodSq_mul_steenrodSq :
-    IsAdemFamily fun i j ↦ steenrodSq i * steenrodSq j :=
-  isAdemFamily_iff.2 fun i j h ↦ by
+    IsAdemFamily 2 fun i j ↦ steenrodSq i * steenrodSq j :=
+  (isAdemFamily_two_iff (ZModModule.char_nsmul_eq_zero 2)).2 fun i j h ↦ by
     have h' : mkAlgHom _ = mkAlgHom _ := RingQuot.mkAlgHom_rel (ZMod 2) (Rel.adem h)
     simpa only [steenrodSq, map_mul, map_sum, map_nsmul] using h'
 
@@ -105,7 +108,8 @@ theorem steenrodSq_mul_steenrodSq {i j : ℕ} (h : i < 2 * j) :
     steenrodSq i * steenrodSq j =
       ∑ c ∈ range (i / 2 + 1), (j - c - 1).choose (i - 2 * c) •
         (steenrodSq (i + j - c) * steenrodSq c) :=
-  isAdemFamily_iff.1 isAdemFamily_steenrodSq_mul_steenrodSq i j h
+  (isAdemFamily_two_iff (ZModModule.char_nsmul_eq_zero 2)).1
+    isAdemFamily_steenrodSq_mul_steenrodSq i j h
 
 /-- `Sq^1 Sq^(n+1) = n Sq^(n+2)`. In particular `Sq^1 Sq^1 = 0` and `Sq^1 Sq^2 = Sq^3`. -/
 theorem steenrodSq_one_mul_steenrodSq_succ (n : ℕ) :
@@ -124,25 +128,26 @@ theorem steenrodSq_two_mul_add_one_mul_steenrodSq_succ (n : ℕ) :
 
 section Lift
 
-variable {B : Type*} [Semiring B] [Algebra (ZMod 2) B]
+variable {B : Type*} [Ring B] [Algebra (ZMod 2) B]
 
 /-- The algebra homomorphism out of the mod 2 Steenrod algebra with prescribed values on the
 Steenrod squares, satisfying `Sq^0 = 1` and the Adem relations. -/
-noncomputable def lift (T : ℕ → B) (hT₀ : T 0 = 1) (hT : IsAdemFamily fun i j ↦ T i * T j) :
+noncomputable def lift (T : ℕ → B) (hT₀ : T 0 = 1) (hT : IsAdemFamily 2 fun i j ↦ T i * T j) :
     ModTwoSteenrodAlgebra →ₐ[ZMod 2] B :=
   RingQuot.liftAlgHom (ZMod 2) ⟨FreeAlgebra.lift (ZMod 2) T, by
     rintro _ _ (_ | h)
     · simp [hT₀]
-    · simpa using isAdemFamily_iff.1 hT _ _ h⟩
+    · simpa using (isAdemFamily_two_iff (ZModModule.char_nsmul_eq_zero 2)).1 hT _ _ h⟩
 
 @[simp]
-theorem lift_steenrodSq (T : ℕ → B) (hT₀ : T 0 = 1) (hT : IsAdemFamily fun i j ↦ T i * T j)
+theorem lift_steenrodSq (T : ℕ → B) (hT₀ : T 0 = 1) (hT : IsAdemFamily 2 fun i j ↦ T i * T j)
     (i : ℕ) : lift T hT₀ hT (steenrodSq i) = T i :=
   (RingQuot.liftAlgHom_mkAlgHom_apply (ZMod 2) _ _ _).trans (FreeAlgebra.lift_ι_apply _ _)
 
 /-- Algebra homomorphisms out of the mod 2 Steenrod algebra agree if they agree on the squares. -/
 @[ext]
-theorem algHom_ext {f g : ModTwoSteenrodAlgebra →ₐ[ZMod 2] B}
+theorem algHom_ext {B : Type*} [Semiring B] [Algebra (ZMod 2) B]
+    {f g : ModTwoSteenrodAlgebra →ₐ[ZMod 2] B}
     (h : ∀ i, f (steenrodSq i) = g (steenrodSq i)) : f = g :=
   RingQuot.ringQuot_ext' (ZMod 2) _ _ (FreeAlgebra.hom_ext (funext h))
 
@@ -157,12 +162,7 @@ theorem adjoin_range_steenrodSq : Algebra.adjoin (ZMod 2) (Set.range steenrodSq)
 
 /-- The augmentation of the mod 2 Steenrod algebra, which sends `Sq^i` to `0` for `i > 0`. -/
 noncomputable def counit : ModTwoSteenrodAlgebra →ₐ[ZMod 2] ZMod 2 :=
-  lift (fun i ↦ if i = 0 then 1 else 0) (by simp) <| isAdemFamily_iff.2 fun i j h ↦ by
-    have hj : j ≠ 0 := by lia
-    simp only [hj, ite_false, mul_zero]
-    refine (sum_eq_zero fun c hc ↦ ?_).symm
-    rw [mem_range] at hc
-    simp [show i + j - c ≠ 0 by lia]
+  lift (fun i ↦ if i = 0 then 1 else 0) (by simp) (isAdemFamily_ite_mul_ite 2 (ZMod 2))
 
 @[simp]
 theorem counit_steenrodSq (i : ℕ) : counit (steenrodSq i) = if i = 0 then 1 else 0 :=
@@ -177,15 +177,13 @@ variable {M N : Type*} [AddCommGroup M] [Module ModTwoSteenrodAlgebra M] [AddCom
   [Module ModTwoSteenrodAlgebra N]
 
 /-- Every module over the mod 2 Steenrod algebra is killed by `2`. -/
-protected theorem two_nsmul_eq_zero (x : M) : 2 • x = 0 := by
-  have h : (2 : ModTwoSteenrodAlgebra) = 0 := by
-    rw [← map_ofNat (algebraMap (ZMod 2) ModTwoSteenrodAlgebra) 2,
-      (CharTwo.two_eq_zero : (OfNat.ofNat 2 : ZMod 2) = 0), map_zero]
-  rw [← Nat.cast_smul_eq_nsmul ModTwoSteenrodAlgebra, Nat.cast_ofNat, h, zero_smul]
+protected theorem two_nsmul_eq_zero (x : M) : 2 • x = 0 :=
+  Module.nsmul_eq_zero_of_natCast_eq_zero (A := ModTwoSteenrodAlgebra)
+    (by simpa using ZModModule.char_nsmul_eq_zero 2 (1 : ModTwoSteenrodAlgebra)) x
 
 /-- The Adem relations for iterated Steenrod squares of an element of a module. -/
 theorem isAdemFamily_steenrodSq_smul (x : M) :
-    IsAdemFamily fun i j ↦ steenrodSq i • steenrodSq j • x := by
+    IsAdemFamily 2 fun i j ↦ steenrodSq i • steenrodSq j • x := by
   simpa only [AddMonoidHom.flip_apply, smulAddHom_apply, mul_smul] using!
     isAdemFamily_steenrodSq_mul_steenrodSq.map ((smulAddHom ModTwoSteenrodAlgebra M).flip x)
 
@@ -197,26 +195,19 @@ theorem sum_antidiagonal_choose_smul_steenrodSq_smul_eq (n s : ℕ) (r : ℤ) (x
     ∑ kl ∈ antidiagonal n, (if kl.1 ≤ s then Ring.choose (r - kl.2) (s - kl.1) else 0) •
         steenrodSq kl.1 • steenrodSq kl.2 • x =
       ∑ kl ∈ antidiagonal n, (if 2 * kl.2 ≤ s then Ring.choose (r - kl.2) (s - 2 * kl.2) else 0) •
-        steenrodSq kl.1 • steenrodSq kl.2 • x :=
+        steenrodSq kl.1 • steenrodSq kl.2 • x := by
   let _ : Module (ZMod 2) M := AddCommGroup.zmodModule ModTwoSteenrodAlgebra.two_nsmul_eq_zero
-  (isAdemFamily_steenrodSq_smul x).sum_antidiagonal_choose_smul_eq n s r
+  simpa only [ite_smul, mul_smul, ZModModule.neg_one_pow_zsmul, Nat.cast_ofNat, Int.reduceSub,
+    one_mul] using
+    (isAdemFamily_steenrodSq_smul x).sum_antidiagonal_choose_smul_eq n s r
 
 /-- An additive map between modules over the mod 2 Steenrod algebra which commutes with the
 Steenrod squares is linear. -/
 noncomputable def linearMapOfSteenrodSq (f : M →+ N)
     (hf : ∀ i x, f (steenrodSq i • x) = steenrodSq i • f x) : M →ₗ[ModTwoSteenrodAlgebra] N where
   __ := f
-  map_smul' a x := by
-    have ha : a ∈ Algebra.adjoin (ZMod 2) (Set.range steenrodSq) := by
-      simp [adjoin_range_steenrodSq]
-    induction ha using Algebra.adjoin_induction generalizing x with
-    | mem a ha => obtain ⟨i, rfl⟩ := ha; exact hf i x
-    | algebraMap c =>
-      obtain rfl | rfl : c = 0 ∨ c = 1 := by decide +revert
-      · simp
-      · simp
-    | add a b _ _ ha hb => simp_all [add_smul]
-    | mul a b _ _ ha hb => simp_all [mul_smul]
+  map_smul' := f.map_smul_of_adjoin_zmod_eq_top adjoin_range_steenrodSq
+    (Set.forall_mem_range.2 hf)
 
 @[simp]
 theorem linearMapOfSteenrodSq_apply (f : M →+ N)
@@ -228,16 +219,17 @@ additive operators `T i`, in the place of `Sq^i`, with `T 0 = id` and satisfying
 relations. -/
 @[implicit_reducible]
 noncomputable def moduleOfSteenrodSq {P : Type*} [AddCommGroup P] (h₂ : ∀ x : P, 2 • x = 0)
-    (T : ℕ → P →+ P) (hT₀ : ∀ x, T 0 x = x) (hT : ∀ x, IsAdemFamily fun i j ↦ T i (T j x)) :
+    (T : ℕ → P →+ P) (hT₀ : ∀ x, T 0 x = x) (hT : ∀ x, IsAdemFamily 2 fun i j ↦ T i (T j x)) :
     Module ModTwoSteenrodAlgebra P :=
   letI : Module (ZMod 2) P := AddCommGroup.zmodModule h₂
   Module.compHom P (lift (B := Module.End (ZMod 2) P) (fun i ↦ (T i).toZModLinearMap 2)
-    (LinearMap.ext fun x ↦ by simpa using hT₀ x) <| isAdemFamily_iff.2 fun i j h ↦
-      LinearMap.ext fun x ↦ by simpa using isAdemFamily_iff.1 (hT x) i j h).toRingHom
+    (LinearMap.ext fun x ↦ by simpa using hT₀ x) <|
+    .of_forall_apply fun x ↦ by
+      simpa only [mul_apply_eq_comp, AddMonoidHom.coe_toZModLinearMap] using hT x).toRingHom
 
 /-- `Sq^i` acts by `T i` on the module defined by the operators `T i`. -/
 theorem moduleOfSteenrodSq_steenrodSq_smul {P : Type*} [AddCommGroup P] (h₂ : ∀ x : P, 2 • x = 0)
-    (T : ℕ → P →+ P) (hT₀ : ∀ x, T 0 x = x) (hT : ∀ x, IsAdemFamily fun i j ↦ T i (T j x))
+    (T : ℕ → P →+ P) (hT₀ : ∀ x, T 0 x = x) (hT : ∀ x, IsAdemFamily 2 fun i j ↦ T i (T j x))
     (i : ℕ) (x : P) :
     let _ := moduleOfSteenrodSq h₂ T hT₀ hT
     steenrodSq i • x = T i x := by

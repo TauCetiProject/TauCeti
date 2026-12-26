@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Norm.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Extension
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.GaloisAction
-public import TauCeti.NumberTheory.NumberField.Global.Ideles.Congruence
+public import TauCeti.NumberTheory.NumberField.Global.Ideles.Congruence.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Relative
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Compatibility
 import Mathlib.Topology.Algebra.Group.OpenMapping

@@ -36,7 +36,8 @@ in one variable, under addition and composition.
   `(f * g)(x) = f(g(x))`.
 * `SkewPolynomial.twistedEval_X_right_injective`: the evaluation at the variable of `R[X]` is
   injective.
-* `SkewPolynomial.range_twistedEval_X_right`: its image is the span of the powers `X ^ p ^ i`.
+* `SkewPolynomial.range_twistedEval`: the values at a point `x` of an `R`-algebra are the span of
+  the powers `x ^ p ^ i`. At the variable this is the span of the powers `X ^ p ^ i`.
 * `SkewPolynomial.twistedEval_mul_X_right`: the evaluation at the variable sends products to
   composition of polynomials.
 * `Polynomial.aeval_C_X_add_Y_eq_iff_exists_twistedEval_X_right_eq`: when `p = 0` in `R`, the
@@ -168,11 +169,12 @@ theorem twistedEval_X_right_injective (hp : 1 < p) :
   rw [← coeff_twistedEval_X_right_pow p hp, ← coeff_twistedEval_X_right_pow p hp]
   exact congrArg (fun q : R[X] ↦ q.coeff (p ^ n)) h
 
-/-- **The image of twisted evaluation at the variable.** The polynomials `∑ aᵢ X ^ p ^ i` are
-exactly the `R`-linear combinations of the powers `X ^ p ^ i`. -/
-theorem range_twistedEval_X_right :
-    Set.range (fun f : SkewPolynomial R ↦ twistedEval p f (Polynomial.X : R[X])) =
-      Submodule.span R (Set.range fun i ↦ (Polynomial.X : R[X]) ^ p ^ i) := by
+/-- **The image of twisted evaluation at a point.** The values `∑ aᵢ x ^ p ^ i` of the skew
+polynomials at a point `x` are exactly the `R`-linear combinations of the powers `x ^ p ^ i`. In
+particular, at the variable of `R[X]` they are the combinations of the powers `X ^ p ^ i`. -/
+theorem range_twistedEval (x : A) :
+    Set.range (fun f : SkewPolynomial R ↦ twistedEval p f x) =
+      Submodule.span R (Set.range fun i ↦ x ^ p ^ i) := by
   ext q
   constructor
   · rintro ⟨f, rfl⟩
@@ -223,6 +225,14 @@ theorem twistedEval_add_right (hpA : (p : A) = 0) (f : SkewPolynomial R) (x y : 
     rw [add_pow_prime_pow_eq Fact.out, hpA]
     simp
   simp [twistedEval_def, hadd, mul_add, Finset.sum_add_distrib]
+
+/-- Twisted evaluation is additive on finite sums of points, if `p` is a prime with `p = 0` in
+`A`. -/
+theorem twistedEval_finsetSum_right (hpA : (p : A) = 0) (f : SkewPolynomial R) {ι : Type*}
+    (s : Finset ι) (x : ι → A) :
+    twistedEval p f (∑ i ∈ s, x i) = ∑ i ∈ s, twistedEval p f (x i) :=
+  map_sum (⟨⟨twistedEval p f, twistedEval_zero_right p⟩, twistedEval_add_right p hpA f⟩ : A →+ A)
+    x s
 
 variable [MulSemiringAction (Multiplicative ℕ) R]
 
@@ -292,6 +302,6 @@ theorem aeval_C_X_add_Y_eq_iff_exists_twistedEval_X_right_eq (p : ℕ) [Fact p.P
     aeval (C X + Y : R[X][Y]) f = C f + f.map C ↔
       ∃ g : SkewPolynomial R, g.twistedEval p X = f := by
   rw [aeval_C_X_add_Y_eq_iff_mem_span p hR, ← SetLike.mem_coe,
-    ← SkewPolynomial.range_twistedEval_X_right, Set.mem_range]
+    ← SkewPolynomial.range_twistedEval, Set.mem_range]
 
 end Polynomial

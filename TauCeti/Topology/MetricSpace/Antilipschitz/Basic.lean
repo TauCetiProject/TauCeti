@@ -23,6 +23,10 @@ We also show that a map `x ↦ (f x, g x)` is antilipschitz, and uniformly induc
 `g` are uniformly continuous, on a set where `dist x y` is bounded by a combination of
 `dist (f x) (f y)` and `dist (g x) (g y)`.
 
+A continuous antilipschitz map from a complete space has closed range
+(`AntilipschitzWith.isClosed_range_of_continuous`); Mathlib's `AntilipschitzWith.isClosed_range`
+assumes uniform continuity.
+
 `AntilipschitzWith.domRestrict_mono` restricts inverse-Lipschitz control on a set to any subset,
 and `AntilipschitzWith.dist_le_add_one_mul_of_domRestrict` gives the strictly-positive-constant
 distance bound `dist x y ≤ (L + 1) * dist (f x) (f y)` on `s`.
@@ -148,6 +152,17 @@ theorem prodMk_of_dist_le {X Y Z : Type*} [PseudoMetricSpace X] [PseudoMetricSpa
   rw [NNReal.coe_add]
   nlinarith [h x y, mul_le_mul_of_nonneg_left hf A.coe_nonneg,
     mul_le_mul_of_nonneg_left hg B.coe_nonneg]
+
+/-- A continuous antilipschitz map from a complete space has closed range. Unlike
+`AntilipschitzWith.isClosed_range`, the map need only be continuous, not uniformly continuous:
+the preimage of the neighbourhood filter of a point of the closure is a Cauchy filter. -/
+theorem isClosed_range_of_continuous {X Y : Type*} [PseudoEMetricSpace X] [EMetricSpace Y]
+    [CompleteSpace X] {f : X → Y} {K : ℝ≥0} (hf : AntilipschitzWith K f) (hfc : Continuous f) :
+    IsClosed (range f) := by
+  refine isClosed_of_closure_subset fun z hz ↦ ?_
+  have := comap_neBot_iff_frequently.2 (mem_closure_iff_frequently.1 hz)
+  obtain ⟨a, ha⟩ := CompleteSpace.complete ((cauchy_nhds (a := z)).comap hf.comap_uniformity_le)
+  exact ⟨a, tendsto_nhds_unique ((hfc.tendsto a).mono_left ha) tendsto_comap⟩
 
 end AntilipschitzWith
 

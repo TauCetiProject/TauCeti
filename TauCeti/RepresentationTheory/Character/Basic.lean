@@ -153,7 +153,7 @@ theorem finiteDimensional_of_character_ne_zero {k G V : Type*} [Field k] [Monoid
 
 /-- The character of the restriction of `ρ` along `f : H →* G` is `ρ.character ∘ f`. -/
 @[simp]
-theorem character_comp {k G H V : Type*} [Field k] [Monoid G] [Monoid H] [AddCommGroup V]
+theorem character_comp {k G H V : Type*} [CommRing k] [Monoid G] [Monoid H] [AddCommGroup V]
     [Module k V] (ρ : Representation k G V) (f : H →* G) :
     character (ρ.comp f) = ρ.character ∘ f :=
   rfl

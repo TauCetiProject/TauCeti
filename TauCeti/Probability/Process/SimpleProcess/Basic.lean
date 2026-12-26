@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Process.Predictable
-public import TauCeti.Probability.Process.SingleJump
+public import TauCeti.Probability.Process.SingleJump.Basic
 import Mathlib.MeasureTheory.Function.Holder
 import TauCeti.Data.Finsupp.Single
 import TauCeti.MeasureTheory.Constructions.BorelSpace.RightContinuous

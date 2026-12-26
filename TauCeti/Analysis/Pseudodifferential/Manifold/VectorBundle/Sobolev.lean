@@ -127,8 +127,8 @@ bounded `H^{s,p} → H^{s - m,p}` for every uniform symbol `a` of order `m`
   `q < s - m`.
 * `sectionChartSobolevExtension_comp_of_mem`: extensions compose.
 * `sectionChartSobolevExtension_add_of_mem`, `sectionChartSobolevExtension_sub_of_mem`,
-  `sectionChartSobolevExtension_smul_of_mem` and `sectionChartSobolevExtension_sum_of_mem`: the
-  extension is linear in the operator.
+  `sectionChartSobolevExtension_smul_of_mem`, `sectionChartSobolevExtension_neg_of_mem` and
+  `sectionChartSobolevExtension_sum_of_mem`: the extension is linear in the operator.
 * `sum_mem_and_continuous_sectionChartSobolevExtension`: finite sums of families of operators of
   order `m` whose extensions depend continuously on the parameter are again such families.
 * `continuous_sectionChartSobolevExtension_sum_smul` and

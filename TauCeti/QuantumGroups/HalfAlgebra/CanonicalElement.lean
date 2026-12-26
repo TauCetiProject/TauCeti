@@ -75,13 +75,13 @@ local notation "π" => GradedAlgebra.proj (halfGradedPiece χ hχ)
 /-- The canonical element `Θ_ν = ∑_b b* ⊗ b` of the form with generator norms `c` on the
 multidegree component `ν`: the Casimir of the form on `f_ν`, in `f ⊗ f`. -/
 def halfCanonicalElement (ν : I →₀ ℕ) : Half χ hχ ⊗[K] Half χ hχ :=
-  haveI := isPerfPair_halfPairingWithNorms_restrict χ hχ c hc ν
+  haveI := isPerfPair_halfPairingWithNorms_restrict χ hχ hc ν
   TensorProduct.map (V ν).subtype (V ν).subtype ((B).restrict (V ν)).casimir
 
 /-- The canonical element `Θ_ν` is the image in `f ⊗ f` of the Casimir of the form on `f_ν`. -/
 theorem halfCanonicalElement_def (ν : I →₀ ℕ) :
     halfCanonicalElement χ hχ c hc ν =
-      haveI := isPerfPair_halfPairingWithNorms_restrict χ hχ c hc ν
+      haveI := isPerfPair_halfPairingWithNorms_restrict χ hχ hc ν
       TensorProduct.map (V ν).subtype (V ν).subtype ((B).restrict (V ν)).casimir :=
   (rfl)
 
@@ -110,7 +110,7 @@ degree-`ν` component of `x`. -/
 theorem lid_rTensor_halfCanonicalElement (ν : I →₀ ℕ) (x : Half χ hχ) :
     TensorProduct.lid K _ ((B x).rTensor (Half χ hχ) (halfCanonicalElement χ hχ c hc ν)) =
       π ν x := by
-  have := isPerfPair_halfPairingWithNorms_restrict χ hχ c hc ν
+  have := isPerfPair_halfPairingWithNorms_restrict χ hχ hc ν
   have h : B x ∘ₗ (V ν).subtype = (B).restrict (V ν) (DirectSum.decompose (V) x ν) :=
     LinearMap.ext (apply_eq_restrict_decompose ν x)
   rw [halfCanonicalElement, ← LinearMap.lTensor_comp_rTensor, LinearMap.comp_apply,
@@ -142,7 +142,7 @@ theorem halfCanonicalElement_eq_sum {ν : I →₀ ℕ} {κ : Type*} [Fintype κ
       ∑ i, (((B).restrict (V ν)).dualBasis
         (halfPairingWithNorms_restrict_nondegenerate χ hχ c hc ν) b i : Half χ hχ) ⊗ₜ[K]
           (b i : Half χ hχ) := by
-  have := isPerfPair_halfPairingWithNorms_restrict χ hχ c hc ν
+  have := isPerfPair_halfPairingWithNorms_restrict χ hχ hc ν
   have h := (((B).restrict (V ν)).sum_tmul_eq_casimir_iff b
     (((B).restrict (V ν)).dualBasis (halfPairingWithNorms_restrict_nondegenerate χ hχ c hc ν) b)
     b).mpr fun i j => LinearMap.BilinForm.apply_dualBasis_right _
@@ -166,7 +166,7 @@ theorem halfCanonicalElement_zero : halfCanonicalElement χ hχ c hc 0 = 1 ⊗�
 theorem comm_halfCanonicalElement (ν : I →₀ ℕ) :
     TensorProduct.comm K _ _ (halfCanonicalElement χ hχ c hc ν) =
       halfCanonicalElement χ hχ c hc ν := by
-  have := isPerfPair_halfPairingWithNorms_restrict χ hχ c hc ν
+  have := isPerfPair_halfPairingWithNorms_restrict χ hχ hc ν
   have hflip : LinearMap.flip ((B).restrict (V ν)) = (B).restrict (V ν) :=
     LinearMap.ext₂ fun x y => ((isSymm_halfPairingWithNorms χ hχ c).restrict (V ν)).eq y x
   -- `rw [hflip]` fails under `casimir`, because its `IsPerfPair` instance depends on the form.

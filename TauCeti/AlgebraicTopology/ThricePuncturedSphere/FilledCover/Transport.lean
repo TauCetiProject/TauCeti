@@ -7,6 +7,8 @@ module
 
 public import TauCeti.AlgebraicTopology.ThricePuncturedSphere.FilledCover.Map
 
+import TauCeti.Topology.ConnectedComponents
+
 /-!
 # Transporting filled covers along isomorphisms of covers
 
@@ -74,17 +76,12 @@ theorem degree_congr (h : E ≃ₜ F) (hh : p' ∘ h = p) (i : FilledPoint p) :
   let q := (FilledPoint.sigmaEquiv p i).1
   let c := (FilledPoint.sigmaEquiv p i).2
   let e := FilledPoint.neighborhoodCongr h hh q
-  let ce := e.isQuotientMap.isCoinducing.connectedComponentsHomeomorph
-    (fun y ↦ by
-      convert (isConnected_singleton (x := e.symm y)) using 1
-      ext x
-      exact e.eq_symm_apply.symm)
-  have hm (x : p ⁻¹' q.neighborhood) :
-      ConnectedComponents.mk x = c ↔ ConnectedComponents.mk (e x) = ce c := by
-    rw [← ce.injective.eq_iff]
-    simp [ce]
+  have hm (x : p ⁻¹' q.neighborhood) : ConnectedComponents.mk x = c ↔
+      ConnectedComponents.mk (e x) = e.continuous.connectedComponentsMap c := by
+    rw [← e.coe_connectedComponentsCongr, ← e.connectedComponentsCongr.injective.eq_iff]
+    simp
   let ec := e.subtype (p := fun x ↦ ConnectedComponents.mk x = c)
-    (q := fun y ↦ ConnectedComponents.mk y = ce c) hm
+    (q := fun y ↦ ConnectedComponents.mk y = e.continuous.connectedComponentsMap c) hm
   refine (Nat.card_congr (ec.toEquiv.subtypeEquiv fun x ↦ ?_)).symm
   suffices heq : q.coord (q.neighborhood.restrictPreimage p x.val) =
       q.coord (q.neighborhood.restrictPreimage p' (ec x).val) by

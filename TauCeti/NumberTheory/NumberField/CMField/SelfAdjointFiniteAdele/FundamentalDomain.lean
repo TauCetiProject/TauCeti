@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.AddChar
 public import TauCeti.NumberTheory.NumberField.CMField.SelfAdjointFiniteAdele.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.SelfAdjointFiniteAdele.Embedding
+import TauCeti.MeasureTheory.Group.FundamentalDomain.Translation
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.FundamentalDomain
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.MaximalRealSubfield
 import TauCeti.NumberTheory.NumberField.CMField.Different
@@ -184,13 +185,10 @@ theorem exists_isAddFundamentalDomain_selfAdjointAdele_of_differentIdeal_eq_top
       IsAddFundamentalDomain (selfAdjointAdeleEmbedding E).range
         (Ω ×ˢ (selfAdjointFiniteAdeleDual E : Set (selfAdjoint 𝔸ᶠ[E])))
         (volume.prod (selfAdjointFiniteAdeleHaar E)) := by
-  have h : √|(discr E : ℝ)| = |(discr E⁺ : ℝ)| := by
-    rw [← Int.cast_abs, abs_discr_eq_discr_maximalRealSubfield_sq_of_differentIdeal_eq_top hd,
-      Int.cast_pow, Real.sqrt_sq_eq_abs]
   -- the trivial relative different supplies an integer `c` with `c + conj c = 1`
   obtain ⟨c, hc⟩ := exists_add_ringOfIntegersComplexConj_eq_one_of_differentIdeal_eq_top hd
   rw [add_ringOfIntegersComplexConj_eq_one_iff, ← star_eq_complexConj] at hc
-  rw [h]
+  rw [sqrt_abs_discr_eq_abs_discr_maximalRealSubfield_of_differentIdeal_eq_top hd]
   exact exists_isAddFundamentalDomain_selfAdjointAdele E c.isIntegral_coe hc
 
 /-! ### Orthogonality of the character `z ↦ ψ(zβ/2)` -/
@@ -230,11 +228,9 @@ theorem setIntegral_selfAdjointAdeleAddChar (β : E⁺)
     obtain ⟨_, a, rfl⟩ := g
     simp [χ, AddSubgroup.vadd_def, vadd_eq_add, AddChar.map_add_eq_mul]
   have h_shift : ∫ z in D, (χ z : ℂ) ∂μ = -∫ z in D, (χ z : ℂ) ∂μ := by
-    open scoped Pointwise in
-    calc ∫ z in D, (χ z : ℂ) ∂μ = ∫ z in w +ᵥ D, (χ z : ℂ) ∂μ :=
-          hD.setIntegral_eq (hD.vadd_of_comm w) fun g z ↦ by rw [h_periodic]
-      _ = ∫ z in D, (χ (w + z) : ℂ) ∂μ :=
-          (measurePreserving_vadd w μ).setIntegral_image_emb (measurableEmbedding_const_vadd w) _ _
+    calc ∫ z in D, (χ z : ℂ) ∂μ = ∫ z in D, (χ (w + z) : ℂ) ∂μ :=
+          (hD.setIntegral_comp_vadd_of_comm
+            (fun g ↦ .of_forall fun z ↦ by simp only [h_periodic]) w).symm
       _ = -∫ z in D, (χ z : ℂ) ∂μ := by
           simp_rw [AddChar.map_add_eq_mul, Circle.coe_mul, hw, neg_one_mul, integral_neg]
   linear_combination h_shift / 2
