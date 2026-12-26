@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.Current.LevelDeformation
+public import TauCeti.Algebra.Lie.Current.LevelDeformation.Basic
 public import TauCeti.Algebra.Lie.Current.Sugawara.Basic
 
 /-!

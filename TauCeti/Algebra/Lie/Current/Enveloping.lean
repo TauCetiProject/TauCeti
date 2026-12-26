@@ -67,6 +67,8 @@ than to `K`.
   `TauCeti.CurrentAlgebra.sum_Ico_sub_sum_Ico_lieHom_mul_sub_mul`: the commutators of the modes
   `x ⊗ tᵐ`, and signed sums of them, under any Lie algebra morphism from `ĝ` to an associative
   algebra.
+* `TauCeti.CurrentAlgebra.envelopingι_mul_sub_mul_of_mem_orderSubmodule`: the central term vanishes
+  for currents whose orders have positive sum.
 * `TauCeti.CurrentAlgebra.envelopingι_single_tmul_mul_sub_mul`: the commutator relations of the
   modes `x ⊗ tᵐ`.
 * `TauCeti.CurrentAlgebra.sum_Ico_sub_sum_Ico_sub_smul_envelopingι_mul_sub_mul`: weighted signed
@@ -209,6 +211,16 @@ theorem sum_Ico_sub_sum_Ico_lieHom_mul_sub_mul (x y : L) (k n : ℤ) :
   rw [h, Int.cast_smul_eq_zsmul, ← Int.cast_smul_eq_zsmul R (_ / _), smul_smul, mul_ite, mul_zero]
 
 end LieHom
+
+variable {Φ hΦ hΦs a} in
+/-- The generators of two currents whose orders sum to a positive integer commute up to the
+generator of their bracket: the central term of the commutator relation vanishes. -/
+theorem envelopingι_mul_sub_mul_of_mem_orderSubmodule {M N : ℤ} {u v : C}
+    (hu : u ∈ orderSubmodule R L M) (hv : v ∈ orderSubmodule R L N) (hMN : 0 < M + N) :
+    envelopingι c a u * envelopingι c a v - envelopingι c a v * envelopingι c a u =
+      envelopingι c a ⁅u, v⁆ := by
+  rw [envelopingι_mul_sub_mul_residuePairing,
+    residuePairing_eq_zero_of_mem_orderSubmodule R L Φ hu hv hMN, mul_zero, map_zero, add_zero]
 
 /-- **The commutator relations of the modes.** For the modes `xₘ = x ⊗ tᵐ`,
 `[xₘ, yₙ] = ⁅x, y⁆ₘ₊ₙ + a n δ_{m + n, 0} Φ(x, y)`. -/

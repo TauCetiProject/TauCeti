@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.ForwardDiff
+public import Mathlib.Order.Filter.AtTopBot.Defs
 public import Mathlib.Order.KrullDimension
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.ZetaPolynomial
 import Mathlib.Order.WithBotTop
 import TauCeti.Algebra.Polynomial.Roots
+import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Finset
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.OpenInterval
 import TauCeti.Order.Interval.Finset.Basic
 import TauCeti.Order.KrullDimension
@@ -44,11 +46,14 @@ least element `⊥` and a greatest element `⊤`, then also `Z(P, x) = Z(⊥, �
   has degree `d = Order.krullDim P` and leading coefficient `b_{d+2} / d!`.
 * `TauCeti.stanleyZeta_eq_zetaPoly`, `TauCeti.eval_intCast_stanleyZeta`: for bounded `P`,
   `Z(P, x) = Z(⊥, ⊤; x)`, and `Z(P, n) = ζ^n(⊥, ⊤)` for every integer `n`.
+* `TauCeti.stanleyZeta_eq_comp_X_sub_one`: `Z(P, x) = p(x - 1)` for every polynomial `p` whose value
+  at each large `m : ℕ` is the number of multichains `t₁ ≤ ⋯ ≤ t_m` of `P`.
+* `TauCeti.stanleyZeta_finset`: for the subsets of an `n`-element type, `Z(P, x) = x ^ n`.
 
 ## References
 
-* R. P. Stanley, *Enumerative Combinatorics*, Volume 1, second edition, §3.12, (3.51) and
-  Proposition 3.12.1.
+* R. P. Stanley, *Enumerative Combinatorics*, Volume 1, second edition, §3.12, (3.51),
+  Proposition 3.12.1 and Example 3.12.2.
 * The definition, the main statements, and the proofs of the forward-difference formula and of the
   comparison with `Z(⊥, ⊤; x)` are adapted from
   [AxiomMath/EnumerativeCombinatorics](https://github.com/AxiomMath/EnumerativeCombinatorics) by
@@ -57,8 +62,11 @@ least element `⊥` and a greatest element `⊤`, then also `Z(P, x) = Z(⊥, �
   `fwdDiff_iter_eval_zetaPolynomial`, `natDegree_zetaPolynomial`,
   `leadingCoeff_zetaPolynomial`, `eval_two_zetaPolynomial`, `eval_one_zetaPolynomial`,
   `eval_zetaPolynomial_eq_zetaUnit_zpow`, `eval_neg_one_zetaPolynomial`,
-  `eval_zero_zetaPolynomial` and `eval_one_zetaPolynomial_of_boundedOrder` in
-  `EnumerativeCombinatorics/IncidenceAlgebra/ZetaPolynomial.lean`.
+  `eval_zero_zetaPolynomial`, `eval_one_zetaPolynomial_of_boundedOrder` and
+  `zetaPolynomial_finset` in
+  `EnumerativeCombinatorics/IncidenceAlgebra/ZetaPolynomial.lean`. The comparison of values in
+  `TauCeti.stanleyZeta_eq_comp_X_sub_one` is adapted from `IsSimplicial.zetaPolynomial_eq_sum` in
+  `EnumerativeCombinatorics/Poset/Eulerian/EulerianPoset.lean`.
 -/
 
 public section
@@ -144,6 +152,18 @@ theorem eval_natCast_stanleyZeta {n : ℕ} (hn : 2 ≤ n) :
       .of_injective (fun x => ⟨fun _ => x, monotone_const⟩) fun x y h =>
         congrFun (congrArg Subtype.val h) 0
     simp
+
+variable {P} in
+/-- If `p` is a polynomial whose value at every large `m : ℕ` is the number of multichains
+`t₁ ≤ ⋯ ≤ t_m` of `P`, then `Z(P, x) = p(x - 1)`. -/
+theorem stanleyZeta_eq_comp_X_sub_one {p : ℚ[X]}
+    (hp : ∀ᶠ m : ℕ in Filter.atTop, p.eval (m : ℚ) = Nat.card {t : Fin m → P // Monotone t}) :
+    stanleyZeta P = p.comp (X - 1) := by
+  refine eq_of_eventually_eval_natCast_eq ?_
+  filter_upwards [(Filter.tendsto_sub_atTop_nat 1).eventually hp, Filter.eventually_ge_atTop 2]
+    with n hn h2
+  rw [eval_natCast_stanleyZeta P h2, ← hn, eval_comp, eval_sub, eval_X, eval_one,
+    Nat.cast_pred (by omega)]
 
 /-- The iterated forward differences of Stanley's zeta polynomial at `2` count chains:
 `(Δ^i Z(P, ·))(2) = b_{i+2}` is the number of chains of `P` with `i + 1` elements. -/
@@ -283,6 +303,13 @@ theorem eval_zero_stanleyZeta [Nontrivial P] : (stanleyZeta P).eval 0 = 0 := by
   · simp
 
 end BoundedOrder
+
+/-- Stanley's zeta polynomial of the lattice of subsets of a type with `n` elements is `X ^ n`. -/
+@[simp]
+theorem stanleyZeta_finset (α : Type*) [Fintype α] :
+    stanleyZeta (Finset α) = X ^ Fintype.card α := by
+  classical
+  simp [stanleyZeta_eq_zetaPoly, zetaPoly_eq_X_pow_card_sdiff]
 
 end StanleyZeta
 

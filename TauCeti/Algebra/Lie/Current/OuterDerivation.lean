@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Current.CompletedDerivation
-public import TauCeti.Algebra.Lie.Current.LevelDeformation
+public import TauCeti.Algebra.Lie.Current.LevelDeformation.Basic
 public import TauCeti.Algebra.Lie.Derivation.DividedCommutator.Outer
 
 /-!
