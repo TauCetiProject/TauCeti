@@ -144,8 +144,8 @@ theorem commutator_le_range_mapDomain :
   let _ : Algebra B C := i.toRingHom.toAlgebra
   have : IsScalarTower B C₁ C := .of_algebraMap_eq fun _ ↦ rfl
   have : IsScalarTower R B C := .of_algebraMap_eq fun r ↦ (i.commutes r).symm
-  have : Module.FaithfullyFlat B C₁ := hi₁
-  have : Module.FaithfullyFlat C₁ C := hi₂
+  have : Module.FaithfullyFlat B C₁ := RingHom.faithfullyFlat_algebraMap_iff.mp hi₁
+  have : Module.FaithfullyFlat C₁ C := RingHom.faithfullyFlat_algebraMap_iff.mp hi₂
   have : Module.FaithfullyFlat B C := .trans B C₁ C
   let l : C →ₐ[R] C ⊗[B] C := (Algebra.TensorProduct.includeLeft (S := B)).restrictScalars R
   let r : C →ₐ[R] C ⊗[B] C := (Algebra.TensorProduct.includeRight (R := B)).restrictScalars R

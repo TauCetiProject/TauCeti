@@ -25,7 +25,8 @@ algebra `B`. So an oper on the trivial `G'`-torsor has exactly one lift to an op
 `G`-torsor with the same trivialization. More generally, consider the lifts `(A, k)` of a connection
 `A'` along `G → G'`, that is, the objects of the homotopy fibre of
 `Derivation.GaugeGroupoid.mapDomain`. If the gauge transformation `k` from the image of `A` to `A'`
-is in the gauge group of opers of `G'`, then `A` is an oper exactly when `A'` is
+is in the gauge group of opers of `G'`, and no adjoint weight of `G` pairs to `-1` with `2ρ^∨`
+(`RootPairing.twoWeylCocharacter`), then `A` is an oper exactly when `A'` is
 (`Derivation.isOper_left_mapDomainFiber_iff`).
 
 The differential of an isogeny is bijective when its kernel is étale
@@ -61,10 +62,12 @@ open CategoryTheory TauCeti RootPairing WithConv
 
 universe u v w
 
-variable {R H H' M : Type u} {ι : Type v} {N : Type w} [CommRing R]
-  [CommRing H] [HopfAlgebra R H] [CommRing H'] [HopfAlgebra R H'] [AddCommGroup M]
-  [AddCommGroup N] {π : H →ₐc[R] MonoidAlgebra R (Multiplicative M)} {φ : H' →ₐc[R] H}
-  {P : RootDatum ι M N} {b : P.Base} {B : Type*} [CommRing B] [Algebra R B]
+section GaugeGroup
+
+variable {R H H' ι M N : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommRing H']
+  [HopfAlgebra R H'] [AddCommGroup M] [AddCommGroup N]
+  {π : H →ₐc[R] MonoidAlgebra R (Multiplicative M)} {φ : H' →ₐc[R] H} {P : RootDatum ι M N}
+  {b : P.Base} {B : Type*} [CommRing B] [Algebra R B]
 
 /-- A homomorphism `G → G'` carries the gauge group `T(B) N(B)` of opers of `G` into that of `G'`,
 for the composite homomorphism `T → G → G'`. -/
@@ -76,6 +79,13 @@ theorem BialgHom.mapDomain_mem_operGaugeGroup_comp [Finite ι] {g : WithConv (H 
   · rw [← cocharacter_comp]
     exact mapDomain_mem_unipotent φ _ hn
   · rw [map_mul, BialgHom.mapDomain_comp, MonoidHom.comp_apply]
+
+end GaugeGroup
+
+variable {R H H' M : Type u} {ι : Type v} {N : Type w} [CommRing R]
+  [CommRing H] [HopfAlgebra R H] [CommRing H'] [HopfAlgebra R H'] [AddCommGroup M]
+  [AddCommGroup N] {π : H →ₐc[R] MonoidAlgebra R (Multiplicative M)} {φ : H' →ₐc[R] H}
+  {P : RootDatum ι M N} {b : P.Base} {B : Type*} [CommRing B] [Algebra R B]
 
 namespace Derivation
 
@@ -94,6 +104,8 @@ noncomputable def mapNegSimpleFrame (i : b.support) :
   (e i).trans (φ.adjointWeightSpaceEquivOfBijective hφ π _)
 
 /-- The generator `f'ᵢ` of the weight space of `G'` is the image of `fᵢ` under the differential. -/
+-- Match before `ofAdd_neg` rewrites the character in the type of the weight space.
+@[simp↓]
 theorem coe_mapNegSimpleFrame_apply (i : b.support) (r : R) :
     (mapNegSimpleFrame hφ e i r : Module.Dual R (Bialgebra.CotangentSpace R H')) =
       dualCotangentMap φ (e i r) :=
@@ -119,7 +131,7 @@ theorem hasOperSymbol_derivationComp_iff {ψ : b.support → B} :
   rw [hasOperSymbol_iff, hasOperSymbol_iff, ← derivationComp_negSimpleTangent, ← map_sub,
     ← BialgHom.cocharacter_comp,
     BialgHom.derivationComp_mem_lieSubalgebra_parabolicDefiningHopfIdeal_iff
-      (φ.derivationComp_bijective_of_dualCotangentMap_bijective hφ B).injective]
+      (φ.derivationComp_bijective_of_dualCotangentMap_bijective B hφ).injective]
 
 /-- **The oper condition can be checked after a homomorphism with bijective differential**, such as
 an isogeny with étale kernel. -/
@@ -135,14 +147,14 @@ theorem existsUnique_isOper_derivationComp_eq
     (hA' : IsOper (mapNegSimpleFrame hφ e) A') :
     ∃! A : Derivation R H (Bialgebra.CounitAlgebra R H B),
       derivationComp (B := B) φ A = A' ∧ IsOper e A := by
-  have hbij := φ.derivationComp_bijective_of_dualCotangentMap_bijective hφ B
+  have hbij := φ.derivationComp_bijective_of_dualCotangentMap_bijective B hφ
   obtain ⟨A, rfl⟩ := hbij.surjective A'
   exact ⟨A, ⟨rfl, (isOper_derivationComp_iff hφ e).mp hA'⟩, fun _ h ↦ hbij.injective h.1⟩
 
 /-- **Lifts of opers are opers.** Let `(A, k)` be a lift of the connection `A'` of `G'` along
-`G → G'`, and suppose that `k` is in the gauge group of opers of `G'`. Then `A` is an oper exactly
-when `A'` is. For the hypothesis on weights see
-`Derivation.HasOperSymbol.pointGauge_of_mem_unipotent`. -/
+`G → G'`. Suppose that `k` is in the gauge group of opers of `G'`, and that no adjoint weight of `G`
+pairs to `-1` with `2ρ^∨` (`RootPairing.twoWeylCocharacter`): the weight space `𝔤_χ` is zero for
+every character `χ` with `⟨χ, 2ρ^∨⟩ = -1`. Then `A` is an oper exactly when `A'` is. -/
 theorem isOper_left_mapDomainFiber_iff {D : Derivation R B B}
     (hodd : ∀ χ : Multiplicative M,
       DiagonalizableGroup.pairing χ (P.twoWeylCocharacter b) = -1 → adjointWeightSpace π χ = ⊥)

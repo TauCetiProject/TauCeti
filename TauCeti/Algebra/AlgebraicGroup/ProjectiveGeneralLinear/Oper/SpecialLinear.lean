@@ -79,6 +79,7 @@ noncomputable def operLiftMatrix (u : Bˣ) (q : B) : LieAlgebra.SpecialLinear.sl
   ⟨!![-(⅟(2 : B) * D.logDeriv (.ofMul u)), u * q; ↑u⁻¹, ⅟(2 : B) * D.logDeriv (.ofMul u)], by
     rw [LieAlgebra.SpecialLinear.mem_sl_iff, trace_fin_two_of, neg_add_cancel]⟩
 
+@[simp]
 theorem coe_operLiftMatrix (u : Bˣ) (q : B) :
     (operLiftMatrix D u q : Matrix (Fin 2) (Fin 2) B) =
       !![-(⅟(2 : B) * D.logDeriv (.ofMul u)), u * q; ↑u⁻¹, ⅟(2 : B) * D.logDeriv (.ofMul u)] :=
