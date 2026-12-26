@@ -29,7 +29,8 @@ space, nor that the dynamic unipotent subgroup is the unipotent radical.
 A cocharacter factors through its own dynamic parabolic (`BialgHom.parabolicCocharacter`).
 Universal conjugation is natural in the group
 (`BialgHom.coeff_conjugationAlgHom_map`) and fixes characters
-(`BialgHom.conjugationAlgHom_groupLike`).
+(`BialgHom.conjugationAlgHom_groupLike`). For a commutative group the dynamic parabolic of every
+cocharacter is the whole group (`BialgHom.parabolicDefiningHopfIdeal_eq_bot`).
 
 ## References
 
@@ -278,5 +279,15 @@ theorem parabolic_eq_top_of_parabolicDefiningHopfIdeal_eq_bot
     parabolic A l = ⊤ := by
   rw [← quotientPointsSubgroup_parabolicDefiningHopfIdeal, hl,
     CommHopfAlgCat.quotientPointsSubgroup_bot]
+
+/-- For a commutative affine group the dynamic parabolic attached to any cocharacter is the whole
+group, as a closed subgroup scheme. -/
+theorem parabolicDefiningHopfIdeal_eq_bot [Coalgebra.IsCocomm R H]
+    (l : H →ₐc[R] LaurentPolynomial R) : parabolicDefiningHopfIdeal l = ⊥ := by
+  refine HopfIdeal.eq_of_forall_quotientPointsSubgroup_eq
+    (H := _root_.CommHopfAlgCat.of R H) fun A ↦ ?_
+  rw [quotientPointsSubgroup_parabolicDefiningHopfIdeal,
+    CommHopfAlgCat.quotientPointsSubgroup_bot]
+  exact parabolic_eq_top
 
 end BialgHom

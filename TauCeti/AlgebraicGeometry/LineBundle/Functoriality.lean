@@ -38,8 +38,9 @@ homomorphism of Picard groups (`LineBundleClass.pullbackHom`), as needed for the
 `T ↦ Pic(X_T)`, a `ℤ`-linear map on the additively written Picard groups
 (`AlgebraicGeometry.Scheme.Hom.picardPullbackLinearMap`), and an isomorphism of schemes induces
 an equivalence of categories of line bundles (`InvertibleSheaf.pullbackEquiv`) and a group
-isomorphism of Picard groups (`LineBundleClass.pullbackEquiv`). A class that is trivial on every
-residue fibre of a morphism is trivial on every field-valued fibre
+isomorphism of Picard groups (`LineBundleClass.pullbackEquiv`). Pullback of line bundles commutes
+with the inclusion into quasicoherent sheaves (`InvertibleSheaf.pullbackToQuasicoherentIso`).
+A class that is trivial on every residue fibre of a morphism is trivial on every field-valued fibre
 (`LineBundleClass.pullback_eq_one_of_fiberwise_trivial`). A class trivial on the inverse image of a
 morphism `s` is trivial along every morphism lying over `s`
 (`LineBundleClass.pullback_eq_one_of_comp_eq`).
@@ -483,6 +484,40 @@ theorem pullbackEquiv_functor (e : X ≅ Y) : (pullbackEquiv e).functor = pullba
 theorem pullbackEquiv_inverse (e : X ≅ Y) : (pullbackEquiv e).inverse = pullback e.inv :=
   (rfl)
 
+/-- Pulling back a line bundle and viewing it as a quasicoherent sheaf is pulling back the
+underlying quasicoherent sheaf. -/
+def pullbackToQuasicoherentIso (f : X ⟶ Y) :
+    pullback f ⋙ toQuasicoherent X ≅ toQuasicoherent Y ⋙ QuasicoherentSheaf.pullback f :=
+  NatIso.ofComponents
+    (fun L ↦ ObjectProperty.isoMk _ (eqToIso ((pullback_obj_obj f L).trans
+      (QuasicoherentSheaf.pullback_obj_obj f ((toQuasicoherent Y).obj L)).symm)))
+    -- The term below unfolds functor composition, full-subcategory composition, `isoMk`,
+    -- `homMk`, `eqToIso` and `toQuasicoherent` on morphisms to apply module naturality.
+    -- Definitional reduction bridges the `X.Modules` / `SheafOfModules _` instances,
+    -- which `simp` does not identify in these composites.
+    fun {L K} φ ↦ ObjectProperty.hom_ext _
+      (QuasicoherentSheaf.comp_eqToHom_eq_eqToHom_comp_pullback_map_hom f
+        ((toQuasicoherent Y).map φ) (pullback_obj_obj f L) (pullback_obj_obj f K) _
+        (pullback_map f φ))
+
+/-- The components of `pullbackToQuasicoherentIso` are identities of underlying sheaves, up to
+the identifications of both pullbacks with the pullback of modules. -/
+@[simp]
+theorem pullbackToQuasicoherentIso_hom_app_hom (f : X ⟶ Y) (L : InvertibleSheaf Y) :
+    ((pullbackToQuasicoherentIso f).hom.app L).hom =
+      eqToHom ((pullback_obj_obj f L).trans
+        (QuasicoherentSheaf.pullback_obj_obj f ((toQuasicoherent Y).obj L)).symm) :=
+  (rfl)
+
+/-- The inverse components of `pullbackToQuasicoherentIso` are identities of underlying
+sheaves, up to the identifications of both pullbacks with the pullback of modules. -/
+@[simp]
+theorem pullbackToQuasicoherentIso_inv_app_hom (f : X ⟶ Y) (L : InvertibleSheaf Y) :
+    ((pullbackToQuasicoherentIso f).inv.app L).hom =
+      eqToHom ((QuasicoherentSheaf.pullback_obj_obj f ((toQuasicoherent Y).obj L)).trans
+        (pullback_obj_obj f L).symm) :=
+  (rfl)
+
 section Monoidal
 
 /-- **Pullback of line bundles is strong symmetric monoidal.** The structure is transported from
@@ -708,7 +743,10 @@ theorem pullbackComp_app_trivial_trans_pullbackTrivialIso (f : X ⟶ Y) (g : Y �
   ext1
   have N := (pullbackComp f g).hom.naturality (trivialIsoTensorUnit Z).hom
   rw [Functor.comp_map] at N
-  simp [pullbackTrivialIso, ← reassoc_of% h, reassoc_of% N]
+  simp only [pullbackTrivialIso, Functor.comp_obj, Functor.mapIso_trans, Functor.mapIso_symm,
+    Functor.mapIso_hom, Functor.mapIso_inv, Functor.Monoidal.εIso_inv, Iso.trans_hom, Iso.app_hom,
+    Iso.symm_hom, Iso.trans_assoc, Iso.symm_self_id_assoc]
+  rw [← reassoc_of% h, reassoc_of% N]
 
 end Monoidal
 

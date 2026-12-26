@@ -31,12 +31,12 @@ an isomorphism on `𝔽₂ ⊗_A -` and a surjection on `Tor₁^A(𝔽₂, -)`.
 
 ## Main results
 
-* `TauCeti.SingerModule.augmentation_mem_augmentationIdeal_smul_top_iff`: an element `v` of `R₊(M)`
-  is decomposable, that is, lies in `I • R₊(M)`, if and only if `ε v` is decomposable.
-* `TauCeti.SingerModule.coinvariantsEquiv`: `ε` induces an isomorphism on coinvariants.
-* `TauCeti.SingerModule.augmentationIdeal_smul_ker_augmentation`: `I • ker ε = ker ε`.
-* `TauCeti.SingerModule.existsUnique_comp_augmentation_eq_of_forall_lt_eq_bot`: every linear map
-  from `R₊(M)` to a module which is bounded below factors uniquely through `ε`.
+* `TauCeti.SingerModule.ModTwo.augmentation_mem_augmentationIdeal_smul_top_iff`: an element `v`
+  of `R₊(M)` is decomposable, that is, lies in `I • R₊(M)`, if and only if `ε v` is decomposable.
+* `TauCeti.SingerModule.ModTwo.coinvariantsEquiv`: `ε` induces an isomorphism on coinvariants.
+* `TauCeti.SingerModule.ModTwo.augmentationIdeal_smul_ker_augmentation`: `I • ker ε = ker ε`.
+* `TauCeti.SingerModule.ModTwo.existsUnique_comp_augmentation_eq_of_forall_lt_eq_bot`: every
+  linear map from `R₊(M)` to a module which is bounded below factors uniquely through `ε`.
 
 ## The proof
 
@@ -62,7 +62,7 @@ public section
 
 noncomputable section
 
-namespace TauCeti.SingerModule
+namespace TauCeti.SingerModule.ModTwo
 
 open Finset ModTwoSteenrodAlgebra
 
@@ -240,7 +240,7 @@ theorem forall_comp_augmentation_mem_iff {ℳ : ℤ → AddSubgroup M}
 
 /-- The identity of the Singer construction of a nonzero module does not factor through the
 augmentation. So the hypothesis that the target is bounded below cannot be dropped from
-`TauCeti.SingerModule.existsUnique_comp_augmentation_eq_of_forall_lt_eq_bot`. -/
+`TauCeti.SingerModule.ModTwo.existsUnique_comp_augmentation_eq_of_forall_lt_eq_bot`. -/
 theorem not_exists_comp_augmentation_eq_id [Nontrivial M] :
     ¬ ∃ g : M →ₗ[ModTwoSteenrodAlgebra] SingerModule M, g ∘ₗ augmentation = LinearMap.id := by
   rintro ⟨g, hg⟩
@@ -249,4 +249,4 @@ theorem not_exists_comp_augmentation_eq_id [Nontrivial M] :
   have h := congrArg (coeff (-2)) (LinearMap.congr_fun hg (single (-2) a))
   exact ha (by simpa [augmentation_single] using h.symm)
 
-end TauCeti.SingerModule
+end TauCeti.SingerModule.ModTwo

@@ -322,6 +322,16 @@ theorem baseChangeHom_total :
     (X.baseChangeHom g).total = (X.curve.baseChangeIso g.left).hom ≫ pullback.fst _ _ :=
   (rfl)
 
+/-- A natural invariant of elliptic families pulls back along any map of bases over B. -/
+theorem comp_invariant_baseChange {M S S' : Scheme.{u}} {s : S ⟶ B} {s' : S' ⟶ B}
+    (t : ∀ X : EllObj B, X.base ⟶ M) (ht : ∀ {W X : EllObj B} (f : W ⟶ X), f.base ≫ t X = t W)
+    (E : EllipticCurveGeom S) (f : S' ⟶ S) (hs : f ≫ s = s') :
+    f ≫ t ⟨S, s, E⟩ = t ⟨S', s', E.baseChange f⟩ := by
+  have h := ht ((EllObj.mk S s E).baseChangeHom (T := Over.mk s') (Over.homMk f hs))
+  rw [baseChangeHom_base] at h
+  -- The exposed definition of baseChange packages the pulled-back curve over Over.mk s'.
+  exact h
+
 /-- The arrow `baseChangeHom X g` lies over `g`. -/
 instance isHomLift_baseChangeHom : (forget B).IsHomLift g (X.baseChangeHom g) :=
   isHomLift_of_base_eq (baseChangeHom_base X g)

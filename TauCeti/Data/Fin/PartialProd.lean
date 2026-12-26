@@ -38,6 +38,12 @@ index.
 * `Fin.cons_one_partialProd_succ`, `Fin.partialProd_inv_cons_one_mul`: a tuple with `1` in front
   as the tuple of partial products of its successive quotients (`Fin.cons_zero_partialSum_succ`,
   `Fin.partialSum_neg_cons_zero_add` for sums and differences).
+* `Fin.partialProd_fin_zero`, `Fin.partialSum_fin_zero`: the partial products (sums) of the empty
+  tuple are constantly `1` (`0`).
+* `Fin.partialProd_snoc`, `Fin.partialSum_snoc`: appending an entry to a tuple appends one partial
+  product (sum).
+* `Fin.partialProd_eq_prod_range`, `Fin.partialSum_eq_sum_range`: the partial products (sums) of
+  the first terms of a sequence are products (sums) over `Finset.range`.
 * `Fin.partialProd_const`, `Fin.partialSum_const`: the partial products (sums) of a constant tuple
   are the powers (multiples) of its value.
 * `Fin.partialProd_last_eq_mul_tail`, `Fin.partialProd_last_eq_init_mul`: the final partial
@@ -91,6 +97,36 @@ theorem partialProd_const {M : Type*} [Monoid M] {n : ℕ} (x : M) (i : Fin (n +
   induction i using Fin.induction with
   | zero => simp
   | succ i ih => rw [partialProd_succ, ih, val_castSucc, val_succ, pow_succ]
+
+/-- The only partial product of the empty tuple is the empty product. -/
+@[to_additive (attr := simp) /-- The only partial sum of the empty tuple is the empty sum. -/]
+theorem partialProd_fin_zero {M : Type*} [Monoid M] (f : Fin 0 → M) : partialProd f = 1 := by
+  ext i
+  simp [fin_one_eq_zero i]
+
+/-- The partial products of a tuple with one more entry appended are those of the tuple, followed
+by the product of the last of them with the new entry. -/
+@[to_additive (attr := simp) /-- The partial sums of a tuple with one more entry appended are
+those of the tuple, followed by the sum of the last of them and the new entry. -/]
+theorem partialProd_snoc {M : Type*} [Monoid M] {n : ℕ} (f : Fin n → M) (x : M) :
+    partialProd (snoc f x : Fin (n + 1) → M) =
+      snoc (partialProd f) (partialProd f (last n) * x) := by
+  have hinit (i : Fin (n + 1)) :
+      partialProd (snoc f x : Fin (n + 1) → M) i.castSucc = partialProd f i := by
+    rw [← partialProd_init, init_snoc]
+  refine funext fun i ↦ lastCases ?_ (fun i ↦ ?_) i
+  · rw [snoc_last, ← succ_last, partialProd_succ, hinit, snoc_last]
+  · rw [snoc_castSucc, hinit]
+
+/-- The partial products of the first `n` terms of a sequence are the products over
+`Finset.range`. -/
+@[to_additive /-- The partial sums of the first `n` terms of a sequence are the sums over
+`Finset.range`. -/]
+theorem partialProd_eq_prod_range {M : Type*} [CommMonoid M] {n : ℕ} (f : ℕ → M)
+    (i : Fin (n + 1)) : partialProd (fun j : Fin n ↦ f j) i = ∏ j ∈ Finset.range i, f j := by
+  induction i using Fin.induction with
+  | zero => simp
+  | succ i ih => rw [partialProd_succ, ih, val_succ, Finset.prod_range_succ, val_castSucc]
 
 /-- The final partial product is the ordered product of all the entries. -/
 @[to_additive /-- The final partial sum is the ordered sum of all the entries. -/]

@@ -380,6 +380,14 @@ theorem halfAugmentation_halfScale (c : I → R) (x : Half χ hχ) :
 def halfRemove (i : I) : SigmaDerivation (halfScale χ hχ (χ i)) :=
   HalfQuotient.remove (halfIdeal χ hχ) _ χ i fun _ hx => freeRemove_mem_halfRadical (hχ i) hx
 
+/-- The left skew derivative of the half algebra is that of `TauCeti.HalfQuotient` for the radical
+ideal. -/
+theorem halfRemove_eq_remove (i : I) (x : Half χ hχ) : halfRemove χ hχ i x =
+    HalfQuotient.remove (halfIdeal χ hχ) (fun c _ hx => diagScale_mem_halfIdeal χ hχ c hx) χ i
+      (fun _ hx => (mem_halfIdeal χ hχ).2
+        (freeRemove_mem_halfRadical (hχ i) ((mem_halfIdeal χ hχ).1 hx))) x :=
+  (rfl)
+
 /-- The right skew derivative descended to the radical quotient. -/
 def halfRemoveRight (i : I) : Half χ hχ →ₗ[R] Half χ hχ :=
   HalfQuotient.removeRight (halfIdeal χ hχ) χ i fun _ hx => freeRemoveRight_mem_halfIdeal χ hχ hx
