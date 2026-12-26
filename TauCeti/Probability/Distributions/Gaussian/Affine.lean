@@ -63,6 +63,8 @@ allowed, so the result applies both to embeddings and to possibly singular proje
   exactly when its coordinates are independent real Gaussians.
 * `TauCeti.Probability.isGaussian_map_smul`: scaling a Gaussian measure by a real scalar preserves
   Gaussianity.
+* `TauCeti.Probability.integral_add_smul_stdGaussian`: the mean of `a + r • ξ` for a standard
+  Gaussian vector `ξ` is `a`.
 * `LinearIsometryEquiv.measurePreserving_map_smul_stdGaussian`: linear isometry equivalences
   preserve scalar multiples of `ProbabilityTheory.stdGaussian`.
 
@@ -400,6 +402,15 @@ end HasGaussianLaw
 end ProbabilityTheory
 
 namespace TauCeti.Probability
+
+/-- The mean of a translated and scaled standard Gaussian vector is the translation vector. -/
+theorem integral_add_smul_stdGaussian {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] (a : E) (r : ℝ) :
+    ∫ ξ, (a + r • ξ) ∂stdGaussian E = a := by
+  have hi : Integrable (fun ξ ↦ r • ξ) (stdGaussian E) :=
+    (IsGaussian.memLp_two_id.integrable one_le_two).smul _
+  rw [integral_add (integrable_const a) hi, integral_smul, integral_id_stdGaussian, smul_zero,
+    add_zero, integral_const, probReal_univ, one_smul]
 
 /-- Scaling a Gaussian measure by a real scalar `c` yields a Gaussian measure. -/
 theorem isGaussian_map_smul {E : Type*} [TopologicalSpace E] [AddCommMonoid E] [Module ℝ E]
