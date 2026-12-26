@@ -7,6 +7,8 @@ module
 
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 public import Mathlib.Probability.Process.Filtration
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Probability.Process.Filtration.TruncTop
 
 /-!
 # Stein constants of families of vectors
@@ -21,7 +23,9 @@ family when every test satisfies
 
 The Stein constant `TauCeti.steinConstant` is the least Stein bound in `ℝ≥0∞`, with value `∞`
 when there is no finite bound. This happens for instance when two indices carry the same
-nonzero vector: opposite coefficients cancel before conditioning but not after.
+nonzero vector: opposite coefficients cancel before conditioning but not after
+(`TauCeti.steinConstant_eq_top_of_eq`). A family with a nonzero vector has Stein constant at
+least one (`TauCeti.one_le_steinConstant`).
 
 Stein's inequality bounds the Stein constant of a 1-unconditional family by the upper randomized
 UMD constant of the ambient space (`TauCeti.UMD.steinConstant_le_betaRandom`). Explicit tests
@@ -110,6 +114,71 @@ theorem steinConstant_comp_embedding_le {κ : Type*} (f : κ ↪ ι) :
     steinConstant 𝕜 (x ∘ e) = steinConstant 𝕜 x := by
   refine le_antisymm (steinConstant_comp_embedding_le e.toEmbedding) ?_
   simpa [Function.comp_assoc] using steinConstant_comp_embedding_le (x := x ∘ e) e.symm.toEmbedding
+
+/-- A family with a nonzero vector has no Stein bound below one: test that vector alone, with
+the constant coefficient one on a one-point space. -/
+theorem SteinBound.one_le (h : SteinBound 𝕜 x C) {k : ι} (hk : x k ≠ 0) : 1 ≤ C := by
+  let μ : Measure (Fin 1) := Measure.dirac 0
+  have htest := h (Fin 1) μ (Filtration.const ℕ ⊤ le_rfl) 1
+    ⟨fun _ ↦ k, Function.injective_of_subsingleton _⟩ (fun _ _ ↦ 1) fun _ ↦ memLp_top_const 1
+  simp only [Finset.univ_unique, Fin.default_eq_zero, Finset.sum_singleton,
+    Function.Embedding.coeFn_mk, condExp_const (Filtration.le _ _), one_smul] at htest
+  rw [eLpNorm_const _ one_ne_zero (NeZero.ne μ),
+    eLpNorm_const _ ENNReal.top_ne_zero (NeZero.ne μ)] at htest
+  have hle : 1 * ‖x k‖ₑ ≤ C * ‖x k‖ₑ := by simpa [μ] using htest
+  exact (ENNReal.mul_le_mul_iff_left (eNorm_ne_zero.mpr hk) eNorm_ne_top).mp hle
+
+/-- A family with a nonzero vector has Stein constant at least one. -/
+theorem one_le_steinConstant {k : ι} (hk : x k ≠ 0) : 1 ≤ steinConstant 𝕜 x :=
+  le_steinConstant_iff.mpr fun _ h ↦ h.one_le hk
+
+/-- Two distinct indices carrying the same nonzero vector admit no Stein bound, not even `∞`.
+With opposite coefficients the unconditioned sum vanishes, while conditioning only the first
+coefficient on the trivial σ-algebra leaves a nonzero sum. -/
+theorem not_steinBound_of_eq {k l : ι} (hkl : k ≠ l) (hx : x k = x l) (hk : x k ≠ 0) :
+    ¬ SteinBound 𝕜 x C := by
+  intro h
+  let μ : Measure (Fin 2) := ProbabilityTheory.uniformOn Set.univ
+  -- The first selected coordinate sees no information, the second sees everything.
+  let F : Filtration ℕ (inferInstance : MeasurableSpace (Fin 2)) :=
+    (⊥ : Filtration ℕ (inferInstance : MeasurableSpace (Fin 2))).truncTop 1
+  let i : Fin 2 ↪ ι := ⟨![k, l], by
+    intro a b hab
+    fin_cases a <;> fin_cases b <;> simp_all [eq_comm]⟩
+  have hi0 : i 0 = k := rfl
+  have hi1 : i 1 = l := rfl
+  let g : Fin 2 → 𝕜 := fun ω ↦ if ω = 0 then 1 else 0
+  have htest := h (Fin 2) μ F 2 i ![g, -g] fun _ ↦ .of_discrete
+  have hzero : (fun ω ↦ ∑ j, ![g, -g] j ω • x (i j)) = 0 := by
+    funext ω
+    simp [Fin.sum_univ_two, hi0, hi1, ← hx]
+  -- Conditioning on the trivial σ-algebra gives a constant `c`.
+  obtain ⟨c, hc⟩ : ∃ c : 𝕜, μ[g | F 0] = fun _ ↦ c := by
+    have hF : F 0 = ⊥ := (Filtration.truncTop_of_lt zero_lt_one).trans (Filtration.const_apply 0)
+    rw [← stronglyMeasurable_bot_iff, ← hF]
+    exact stronglyMeasurable_condExp
+  have hcond (ω : Fin 2) : ∑ j, μ[![g, -g] j | F j.val] ω • x (i j) = (c - g ω) • x k := by
+    have h1 : μ[-g | F 1] = -g := by
+      have hF : F 1 = (inferInstance : MeasurableSpace (Fin 2)) := Filtration.truncTop_of_le le_rfl
+      rw [hF]
+      exact condExp_of_stronglyMeasurable le_rfl .of_discrete (Set.integrable_uniformOn _ _)
+    simp [Fin.sum_univ_two, hi0, hi1, hc, h1, ← hx, sub_smul, ← sub_eq_add_neg]
+  rw [hzero, eLpNorm_zero, mul_zero, nonpos_iff_eq_zero,
+    eLpNorm_eq_zero_iff one_ne_zero, Filter.EventuallyEq, ae_iff] at htest
+  -- The conditioned sum vanishes at some point carrying positive mass, which is impossible.
+  obtain ⟨ω, hω⟩ : ∃ ω : Fin 2, c - g ω ≠ 0 := by
+    by_cases hc : c = 1
+    · exact ⟨1, by simp [g, hc]⟩
+    · exact ⟨0, by simpa [g, sub_eq_zero] using hc⟩
+  refine Probability.uniformOn_univ_singleton_ne_zero ω (measure_mono_null ?_ htest)
+  rintro _ rfl
+  simp only [Set.mem_ofPred_eq, hcond, Pi.zero_apply, smul_eq_zero, hk, or_false]
+  exact hω
+
+/-- Two distinct indices carrying the same nonzero vector force an infinite Stein constant. -/
+theorem steinConstant_eq_top_of_eq {k l : ι} (hkl : k ≠ l) (hx : x k = x l) (hk : x k ≠ 0) :
+    steinConstant 𝕜 x = ∞ :=
+  sInf_eq_top.mpr fun _ hC ↦ (not_steinBound_of_eq hkl hx hk hC).elim
 
 variable [IsBoundedSMul 𝕜 E]
 
