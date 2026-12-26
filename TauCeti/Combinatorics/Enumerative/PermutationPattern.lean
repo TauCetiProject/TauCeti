@@ -31,6 +31,9 @@ act compatibly on permutations and patterns.
 
 * `Equiv.Perm.containsPattern_finRotate_three_iff`: `σ` contains `231` if and only if there are
   positions `i < j < k` with `σ k < σ i < σ j`.
+* `Equiv.Perm.containsPattern_swap_one_two_iff`: `σ` contains `132`, the transposition
+  `Equiv.swap 1 2` of `Fin 3`, if and only if there are positions `i < j < k` with
+  `σ i < σ k < σ j`.
 * `Equiv.Perm.containsPattern_self`, `Equiv.Perm.ContainsPattern.trans`,
   `Equiv.Perm.not_containsPattern_of_lt`: containment is reflexive and transitive, and no
   permutation of `Fin n` contains a pattern of length `k > n`.
@@ -42,6 +45,10 @@ act compatibly on permutations and patterns.
 
 * R. P. Stanley, *Catalan Numbers*, Cambridge University Press, 2015, Chapter 2, item 116,
   p. 37.
+* The criterion `Equiv.Perm.containsPattern_swap_one_two_iff` follows `avoids_132_iff_forall` in the
+  file `EnumerativeCombinatorics/Permutation/PatternAvoidance.lean` of the Lean library
+  <https://github.com/AxiomMath/EnumerativeCombinatorics> (Colin Defant, Apache-2.0, commit
+  21382f1a5df31de0b713e59fd2bd0f8318cd6bfa).
 -/
 
 public section
@@ -127,6 +134,29 @@ theorem containsPattern_mul_revPerm_iff {n k : ℕ} {σ : Equiv.Perm (Fin n)}
     {π : Equiv.Perm (Fin k)} :
     (σ * Fin.revPerm).ContainsPattern (π * Fin.revPerm) ↔ σ.ContainsPattern π :=
   ⟨fun h => by simpa [mul_assoc] using h.mul_revPerm, ContainsPattern.mul_revPerm⟩
+
+/-- The pattern `132`, the transposition `Equiv.swap 1 2` of `Fin 3`, is the reversal of the pattern
+`231`. -/
+theorem finRotate_three_mul_revPerm : finRotate 3 * Fin.revPerm = Equiv.swap (1 : Fin 3) 2 := by
+  decide
+
+/-- A permutation `σ` of `Fin n` contains `132`, the transposition `Equiv.swap 1 2` of `Fin 3`, if
+and only if there are positions `i < j < k` with `σ i < σ k < σ j`. -/
+theorem containsPattern_swap_one_two_iff {n : ℕ} (σ : Equiv.Perm (Fin n)) :
+    σ.ContainsPattern (Equiv.swap (1 : Fin 3) 2) ↔
+      ∃ i j k, i < j ∧ j < k ∧ σ i < σ k ∧ σ k < σ j := by
+  have h : σ.ContainsPattern (Equiv.swap (1 : Fin 3) 2) ↔
+      (σ * Fin.revPerm).ContainsPattern (finRotate 3) := by
+    rw [← containsPattern_mul_revPerm_iff, ← finRotate_three_mul_revPerm]
+    simp [mul_assoc]
+  rw [h, containsPattern_finRotate_three_iff]
+  -- Reading the word backwards exchanges the first and the last of the three positions.
+  constructor
+  · rintro ⟨i, j, k, hij, hjk, hki, hij'⟩
+    exact ⟨k.rev, j.rev, i.rev, Fin.rev_lt_rev.2 hjk, Fin.rev_lt_rev.2 hij, by simpa using hki,
+      by simpa using hij'⟩
+  · rintro ⟨i, j, k, hij, hjk, hik, hkj⟩
+    exact ⟨k.rev, j.rev, i.rev, Fin.rev_lt_rev.2 hjk, Fin.rev_lt_rev.2 hij, by simpa, by simpa⟩
 
 /-- `rev ∘ σ` contains `rev ∘ π` if and only if `σ` contains `π`. -/
 @[simp]
