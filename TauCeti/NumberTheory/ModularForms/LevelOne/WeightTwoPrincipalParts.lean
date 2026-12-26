@@ -157,18 +157,15 @@ private theorem laurentQExpansion_orderTop_leadingCoeff_of_ne_zero
     (h0 : cuspFunction h f 0 ≠ 0) :
     (TauCeti.UpperHalfPlane.laurentQExpansion h f).orderTop = 0 ∧
       (TauCeti.UpperHalfPlane.laurentQExpansion h f).leadingCoeff = cuspFunction h f 0 := by
-  have hc : (qExpansion h f).coeff 0 = cuspFunction h f 0 := by
-    simp only [_root_.UpperHalfPlane.qExpansion_coeff, iteratedDeriv_zero,
-      Nat.factorial_zero, Nat.cast_one, inv_one, one_smul]
-  have ho : (qExpansion h f).order = (0 : ENat) :=
-    PowerSeries.order_eq_nat.mpr ⟨hc.trans_ne h0, by intro i hi; omega⟩
+  have ho := TauCeti.UpperHalfPlane.qExpansion_order_eq_zero_of_cuspFunction_ne_zero h0
   constructor
   · rw [TauCeti.UpperHalfPlane.laurentQExpansion_of_analyticAt hf,
       PowerSeries.orderTop_coe, ho]
     simp
   · rw [TauCeti.UpperHalfPlane.laurentQExpansion_of_analyticAt hf,
       HahnSeries.leadingCoeff_eq, PowerSeries.order_coe, ho]
-    simpa using hc
+    simpa only [TauCeti.UpperHalfPlane.laurentQExpansion_of_analyticAt hf] using
+      TauCeti.UpperHalfPlane.laurentQExpansion_coeff_zero_of_analyticAt hf
 
 private theorem laurentQExpansion_E₄_orderTop_leadingCoeff :
     (TauCeti.UpperHalfPlane.laurentQExpansion 1 _root_.ModularForm.E₄).orderTop = 0 ∧
