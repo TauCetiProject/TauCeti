@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.SimpleModule.InjectiveProjective
 public import TauCeti.Algebra.AlgebraicGroup.Centralizer.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Smooth
@@ -16,15 +17,16 @@ import TauCeti.RingTheory.Smooth.QuotientLift
 /-!
 # Smooth centralizers and equivariant retractions of the differential
 
-Let `G = Spec H` be a smooth affine group over a field `k`, and let `ρ : G → GL_n` be a
-representation whose differential has a `G`-equivariant retraction `p : Lie(GL_n) → Lie(G)`. This
-file proves that the scheme-theoretic centralizer in `G` of each closed subgroup is smooth. For
-`G = GL_n` the retraction is the identity, so all centralizers in `GL_n` are smooth.
+Let `G = Spec H` be a smooth affine group over a semisimple commutative ring `k`, for example a
+field, and let `ρ : G → GL_n` be a representation whose differential has a `G`-equivariant
+retraction `p : Lie(GL_n) → Lie(G)`. This file proves that the scheme-theoretic centralizer in `G`
+of each closed subgroup is smooth. For `G = GL_n` the retraction is the identity, so all
+centralizers in `GL_n` are smooth.
 
 This hypothesis generalizes the *reductive pairs* `(GL_n, G)` of Richardson. There `G` is a
 reductive closed subgroup of `GL_n`, and `Lie(G)` is a `G`-equivariant direct summand of
 `Lie(GL_n)`. Here `ρ` need not be a closed immersion, `G` need not be reductive or connected, and
-the field need not be algebraically closed.
+`k` need not be an algebraically closed field.
 
 The centralizers are those of homomorphisms `L → G` with coordinate map `π : H →ₐc[k] C`. The
 centralizer of a closed subgroup with Hopf ideal `J` is the case of the quotient map
@@ -43,9 +45,9 @@ be equivariant for `L`. The case of `GL_n` itself is
   the coordinate algebra of `L` be projective, the cotangent space of `G'` finite projective and
   that of `G` finite. If `G` and the centralizer of `L` in `G'` are formally smooth, then the
   centralizer of `L` in `G` is formally smooth.
-* `BialgHom.smooth_quotient_centralizerHopfIdeal_of_retraction`: over a field, all
-  centralizers in a smooth group `G` are smooth if the differential of a representation `G → GL_n`
-  has a `G`-equivariant retraction.
+* `BialgHom.smooth_quotient_centralizerHopfIdeal_of_retraction`: over a semisimple commutative ring,
+  all centralizers in a smooth group `G` are smooth if the differential of a representation
+  `G → GL_n` has a `G`-equivariant retraction.
 
 ## References
 
@@ -203,8 +205,8 @@ theorem formallySmooth_quotient_centralizerHopfIdeal_of_retraction [Algebra.Form
     (hpπ : ∀ ξ, TensorProduct.map p (π.comp φ).toAlgHom.toLinearMap (Comodule.coact ξ) =
       π.toAlgHom.toLinearMap.lTensor _ (Comodule.coact (p ξ))) :
     Algebra.FormallySmooth R (H ⧸ (centralizerHopfIdeal π).toIdeal) := by
-  obtain ⟨s, rfl, hs⟩ := (cotangentSpaceMap φ).exists_dualMap_eq_of_comp_dualMap_eq_id p
-    (dualCotangentMap_eq_dualMap φ ▸ hp)
+  obtain ⟨s, rfl, hs⟩ := LinearMap.exists_dualMap_eq_of_comp_dualMap_eq_id
+    (Module.eval_apply_injective R) (cotangentSpaceMap φ) p (dualCotangentMap_eq_dualMap φ ▸ hp)
   refine .quotient_of_forall_exists_le_ker_comp_eq fun B _ _ I hI g₀ hg₀ ↦ ?_
   have hI' : I * I ≤ ⊥ := by rw [← pow_two, hI]
   -- Lift the point `g₀` of the centralizer to a point `g` of `G` and to a point `h` of the
@@ -238,13 +240,16 @@ theorem formallySmooth_quotient_centralizerHopfIdeal_of_retraction [Algebra.Form
 
 end Retraction
 
+-- Each module over a semisimple ring is projective, so the centralizer of each `L → G` is defined.
+attribute [local instance] Module.projective_of_isSemisimpleRing
+
 /-- **Centralizers are smooth if the differential of a representation has an equivariant
-retraction.** Let `G` be a smooth affine group over a field with a representation `G → GL_n`, and
-let `p : Lie(GL_n) → Lie(G)` be a `G`-equivariant retraction of its differential. Then the
-scheme-theoretic centralizer in `G` of each homomorphism `L → G`, for example of each closed
-subgroup, is smooth. -/
-theorem smooth_quotient_centralizerHopfIdeal_of_retraction {k : Type u} [Field k] {H : Type v}
-    [CommRing H] [HopfAlgebra k H] [Algebra.Smooth k H] {n : ℕ}
+retraction.** Let `G` be a smooth affine group over a semisimple commutative ring, for example a
+field, with a representation `G → GL_n`, and let `p : Lie(GL_n) → Lie(G)` be a `G`-equivariant
+retraction of its differential. Then the scheme-theoretic centralizer in `G` of each homomorphism
+`L → G`, for example of each closed subgroup, is smooth. -/
+theorem smooth_quotient_centralizerHopfIdeal_of_retraction {k : Type u} [CommRing k]
+    [IsSemisimpleRing k] {H : Type v} [CommRing H] [HopfAlgebra k H] [Algebra.Smooth k H] {n : ℕ}
     (φ : GeneralLinear.coordinateHopfAlgebra k n →ₐc[k] H)
     (p : Module.Dual k (CotangentSpace k (GeneralLinear.coordinateHopfAlgebra k n)) →ₗ[k]
       Module.Dual k (CotangentSpace k H))
@@ -254,8 +259,9 @@ theorem smooth_quotient_centralizerHopfIdeal_of_retraction {k : Type u} [Field k
     {C : Type w} [CommRing C] [Bialgebra k C] (π : H →ₐc[k] C) :
     Algebra.Smooth k (H ⧸ (centralizerHopfIdeal π).toIdeal) := by
   have := formallySmooth_quotient_centralizerHopfIdeal_generalLinear (π.comp φ)
+  have := Algebra.FiniteType.isNoetherianRing k H
   refine ⟨formallySmooth_quotient_centralizerHopfIdeal_of_retraction φ π p hp fun ξ ↦ ?_,
-    Algebra.FinitePresentation.quotient (centralizerHopfIdeal_toIdeal_fg π)⟩
+    Algebra.FinitePresentation.quotient (IsNoetherian.noetherian _)⟩
   rw [← hpφ, LinearMap.lTensor, TensorProduct.map_map, LinearMap.id_comp, comp_toAlgHom,
     AlgHom.comp_toLinearMap]
 

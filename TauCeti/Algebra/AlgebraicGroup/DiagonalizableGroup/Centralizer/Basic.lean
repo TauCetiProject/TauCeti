@@ -45,6 +45,8 @@ instance is the common kernel `D(X ⧸ S) → D(X)` of a subgroup
   `centralizerCoefficient_def` is the public formula for this definition.
 * `BialgHom.centralizerHopfIdeal_toIdeal_eq_span_centralizerCoefficient`: these coefficients
   generate the centralizer ideal.
+* `BialgHom.centralizerHopfIdeal_toIdeal_fg`: the centralizer ideal is finitely generated when `H`
+  is of finite type, over any base ring.
 * `BialgHom.normalizerCharacterHom_eq_one_iff_centralizerHopfIdeal_le_ker`: the rational points of
   the centralizer are the kernel of the normalizer action on characters.
 * `BialgHom.ker_normalizerCharacterHom`: the same statement as an equality of subgroups of the
@@ -126,6 +128,46 @@ theorem centralizerHopfIdeal_toIdeal_eq_span_centralizerCoefficient :
       Ideal.Quotient.eq_zero_iff_mem, SetLike.mem_coe]
   exact le_antisymm ((key _).mpr le_rfl) ((key _).mp le_rfl)
 
+/-- **The centralizer ideal is finitely generated when `H` is of finite type**, over any base
+ring: the coefficients of the conjugation defects of finitely many algebra generators of `H`
+already generate it. -/
+theorem centralizerHopfIdeal_toIdeal_fg [Algebra.FiniteType R H] :
+    (centralizerHopfIdeal π).toIdeal.FG := by
+  obtain ⟨s, hs⟩ := Algebra.FiniteType.out (R := R) (A := H)
+  set T : Set H := ⋃ x ∈ s, Set.range (centralizerCoefficient π x)
+  have hT : T.Finite := s.finite_toSet.biUnion fun x _ ↦ by
+    have h : centralizerCoefficient π x = Comodule.tensorCoeffEquiv R X H (centralizerDefect π x) :=
+      funext fun χ ↦ by rw [centralizerCoefficient_def, Comodule.tensorCoeffEquiv_apply]
+    rw [h]
+    exact Finsupp.finite_range _
+  refine ⟨hT.toFinset, le_antisymm ?_ ?_⟩
+  · rw [hT.coe_toFinset, Ideal.span_le,
+      centralizerHopfIdeal_toIdeal_eq_span_centralizerCoefficient]
+    exact Set.iUnion₂_subset fun x _ ↦ Set.range_subset_iff.mpr fun χ ↦
+      Ideal.subset_span ⟨(x, χ), rfl⟩
+  · rw [hT.coe_toFinset]
+    let φ := Algebra.TensorProduct.map (Ideal.Quotient.mkₐ R (Ideal.span T))
+      (AlgHom.id R (MonoidAlgebra R X))
+    have key (x : H) :
+        φ (centralizerDefect π x) = 0 ↔ ∀ χ, centralizerCoefficient π x χ ∈ Ideal.span T := by
+      rw [Algebra.TensorProduct.map_apply_eq_map, AlgHom.toLinearMap_id,
+        map_centralizerDefect_eq_zero_iff]
+      simp [Ideal.Quotient.eq_zero_iff_mem]
+    -- The defect is the difference of two algebra maps `F` and `G`, which agree modulo the
+    -- span of `T` on the generators `s`, hence everywhere.
+    let F := (Algebra.TensorProduct.map (AlgHom.id R H) π.toAlgHom).comp
+      (HopfAlgebra.conjugationAlgHom (R := R) (H := H))
+    let G := (Algebra.TensorProduct.includeRight (R := R) (A := H)).comp π.toAlgHom
+    have hdef (x : H) : φ (centralizerDefect π x) = φ.comp F x - φ.comp G x := by
+      simp only [centralizerDefect_def, map_sub, F, G, AlgHom.comp_apply,
+        Algebra.TensorProduct.includeRight_apply, BialgHom.coe_toAlgHom]
+    have hFG : φ.comp F = φ.comp G := AlgHom.ext_of_adjoin_eq_top hs fun x hx ↦
+      sub_eq_zero.mp <| (hdef x).symm.trans <| (key x).mpr fun χ ↦
+        Ideal.subset_span (Set.mem_biUnion hx ⟨χ, rfl⟩)
+    rw [centralizerHopfIdeal_toIdeal_eq_span_centralizerCoefficient, Ideal.span_le]
+    rintro _ ⟨⟨x, χ⟩, rfl⟩
+    exact (key x).mp (by rw [hdef, hFG, sub_self]) χ
+
 /-! ## Rational points -/
 
 /-- Conjugation by the inverse of a rational point fixes the coordinate map as soon as
@@ -201,10 +243,10 @@ theorem centralizerHopfIdeal_mapDomainBialgHom_comp_eq_of_injective (f : X →* 
     centralizerHopfIdeal ((MonoidAlgebra.mapDomainBialgHom R f).comp π) =
       centralizerHopfIdeal π := by
   -- The restriction of coefficients along `f` is a linear left inverse.
-  refine centralizerHopfIdeal_comp_eq_of_leftInverse π _
-    (MonoidAlgebra.comapDomainLinearMap f hf) fun x ↦ ?_
+  refine centralizerHopfIdeal_comp_eq_of_isPure π _ (LinearMap.isPure_of_comp_eq_id
+    (g := MonoidAlgebra.comapDomainLinearMap f hf) (LinearMap.ext fun x ↦ ?_))
   ext χ
-  rw [MonoidAlgebra.coeff_comapDomainLinearMap]
+  rw [LinearMap.comp_apply, MonoidAlgebra.coeff_comapDomainLinearMap]
   simp [Finsupp.mapDomain_apply_of_injective hf]
 
 /-- Relabelling the characters by a small model of their group does not change the centralizer. -/

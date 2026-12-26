@@ -871,10 +871,7 @@ lemma tangentScalarExtensionEquiv_lTensor_dualCotangentMap {A' : Type*} [CommRin
         (tangentScalarExtensionEquiv (R := R) (A := A') (B := B) x) := by
   rw [dualCotangentMap_eq_dualMap, ← LinearMap.baseChange_eq_lTensor,
     LinearMap.tangentScalarExtensionEquiv_baseChange_dualMap]
-  ext a
-  rw [cotangentLinearEquiv_apply_apply, LinearMap.comp_apply,
-    Bialgebra.cotangentSpaceMap_cotangentMap, ← cotangentLinearEquiv_apply_apply,
-    LinearEquiv.apply_symm_apply, derivationComp_apply, BialgHom.coe_toAlgHom]
+  rw [cotangentLinearEquiv_comp_cotangentSpaceMap, LinearEquiv.apply_symm_apply]
 
 open TrivSqZeroExt WithConv in
 /-- Extracting the infinitesimal coefficient after scalar extension to the dual numbers: the

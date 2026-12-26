@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Centralizer.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints
+public import Mathlib.RingTheory.SimpleModule.InjectiveProjective
 public import Mathlib.RingTheory.Smooth.Basic
 import TauCeti.RingTheory.Smooth.QuotientLift
 
@@ -15,15 +16,16 @@ import TauCeti.RingTheory.Smooth.QuotientLift
 
 Let `L = Spec C` be an affine group over a commutative ring `k`, with `C` projective over `k`, and
 let `L → GL_n` be a homomorphism with coordinate map `π`. The centralizer of `L` in `GL_n` is cut
-out by linear equations on the matrix of a point. Over a field these equations lift along each
-quotient by an ideal of square zero, so the centralizer is formally smooth.
+out by linear equations on the matrix of a point. Over a semisimple ring these equations lift along
+each quotient by an ideal of square zero, so the centralizer is formally smooth.
 
 ## Main results
 
 * `BialgHom.centralizerHopfIdeal_le_ker_iff_sum_tmul`: a point with matrix `M` lies in
   the centralizer exactly when `M` commutes with the matrix of `π`.
-* `BialgHom.formallySmooth_quotient_centralizerHopfIdeal_generalLinear`: over a field, the
-  centralizer of each homomorphism `L → GL_n` is formally smooth.
+* `BialgHom.formallySmooth_quotient_centralizerHopfIdeal_generalLinear`: over a semisimple
+  commutative ring, for example a field, the centralizer of each homomorphism `L → GL_n` is formally
+  smooth.
 -/
 
 public section
@@ -57,11 +59,14 @@ theorem centralizerHopfIdeal_le_ker_iff_sum_tmul (π : coordinateHopfAlgebra k n
     ← Matrix.ext_iff]
   simp [Matrix.mul_apply]
 
-variable {K : Type u} [Field K] {D : Type w} [CommRing D] [Bialgebra K D]
+-- Each module over a semisimple ring is projective, so the centralizer of each `L → G` is defined.
+attribute [local instance] Module.projective_of_isSemisimpleRing
 
-/-- **Centralizers in `GL_n` are formally smooth.** Over a field, the scheme-theoretic centralizer
-of each homomorphism from an affine group to `GL_n`, for example of each closed subgroup, is
-formally smooth. -/
+variable {K : Type u} [CommRing K] [IsSemisimpleRing K] {D : Type w} [CommRing D] [Bialgebra K D]
+
+/-- **Centralizers in `GL_n` are formally smooth.** Over a semisimple commutative ring, for example
+a field, the scheme-theoretic centralizer of each homomorphism from an affine group to `GL_n`, for
+example of each closed subgroup, is formally smooth. -/
 theorem formallySmooth_quotient_centralizerHopfIdeal_generalLinear
     (π : coordinateHopfAlgebra K n →ₐc[K] D) :
     Algebra.FormallySmooth K

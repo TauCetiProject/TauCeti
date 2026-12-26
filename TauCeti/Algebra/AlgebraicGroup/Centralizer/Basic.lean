@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Centralizer
+public import TauCeti.RingTheory.Pure.Basic
 import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Representability
 import TauCeti.Algebra.TensorProduct.MapLinear
 import TauCeti.LinearAlgebra.TensorProduct.Basis
@@ -32,16 +34,14 @@ exactly when it commutes with every point of `L` after every extension of `A`.
 
 * `BialgHom.centralizerDefect`: the conjugation defect of a coordinate, in `H ⊗[R] C`.
 * `BialgHom.centralizerHopfIdeal`: the Hopf ideal of the centralizer of `L → G`.
-* `BialgHom.centralizerHopfIdeal_toIdeal_fg`: this ideal is finitely generated when `H` is of finite
-  type, over any base ring.
 * `BialgHom.centralizerHopfIdeal_le_ker_iff`: an algebra-valued point kills the centralizer ideal
   exactly when it commutes with every point of `L` over every extension of its value algebra.
 * `BialgHom.mem_centralizerPointsSubgroup_iff`: the same statement for the subgroup of points cut
   out by the centralizer ideal.
 * `BialgHom.centralizerHopfIdeal_comp_le`: the centralizer of a composite `L' → L → G` contains the
   centralizer of `L`.
-* `BialgHom.centralizerHopfIdeal_comp_eq_of_leftInverse`: the two centralizers agree if the
-  coordinate map `ψ` of `L' → L` has an `R`-linear left inverse.
+* `BialgHom.centralizerHopfIdeal_comp_eq_of_isPure`: the two centralizers agree if the coordinate
+  map `ψ` of `L' → L` is a pure `R`-linear map.
 * `BialgHom.centralizerHopfIdeal_le_kerOfSurjective`: a commutative closed subgroup `L` lies in its
   own centralizer.
 * `BialgHom.centralizerHopfIdeal_comp_le_kerOfSurjective`: a commutative closed subgroup `L` lies in
@@ -149,9 +149,14 @@ private theorem centralizerIdeal_le_ker_iff {A : Type x} [CommRing A] [Algebra R
   simp only [Set.range_subset_iff, Prod.forall, SetLike.mem_coe, RingHom.mem_ker,
     RingHom.coe_coe]
   refine forall_congr' fun x ↦ ?_
-  rw [Algebra.TensorProduct.map_apply_eq_map, AlgHom.toLinearMap_id,
-    TensorProduct.map_eq_zero_iff_forall_tensorComponent]
-  simp only [AlgHom.toLinearMap_apply]
+  have h (φ : Module.Dual R C) :
+      LinearMap.tensorComponent φ (Algebra.TensorProduct.map g (AlgHom.id R C)
+        (centralizerDefect π x)) = g (LinearMap.tensorComponent φ (centralizerDefect π x)) := by
+    rw [Algebra.TensorProduct.map_apply_eq_map, AlgHom.toLinearMap_id,
+      LinearMap.tensorComponent_map, LinearMap.comp_id, AlgHom.toLinearMap_apply]
+  simp only [← h]
+  exact ⟨fun hx ↦ TensorProduct.tensor_eq_of_forall_tensorComponent_eq fun φ ↦ by
+    rw [hx, map_zero], fun hx φ ↦ by rw [hx, map_zero]⟩
 
 /-- The points of `G` killing the centralizer ideal are detected by commutation with the point of
 `L` carried by any injective algebra map `ψ` out of `A ⊗[R] C`. -/
@@ -195,45 +200,6 @@ theorem centralizerHopfIdeal_toIdeal_eq_span_tensorComponent :
       Ideal.span (Set.range fun p : H × Module.Dual R C ↦
         LinearMap.tensorComponent p.2 (centralizerDefect π p.1)) :=
   HopfIdeal.ofIdealOfPointsSubgroup_toIdeal _ _ _
-
-/-- **The centralizer ideal is finitely generated when `H` is of finite type**, over any base
-ring: finitely many contractions of the conjugation defects of finitely many algebra generators of
-`H` already generate it. -/
-theorem centralizerHopfIdeal_toIdeal_fg [Algebra.FiniteType R H] :
-    (centralizerHopfIdeal π).toIdeal.FG := by
-  classical
-  obtain ⟨s, hs⟩ := Algebra.FiniteType.out (R := R) (A := H)
-  -- An ideal that contains the contractions of the defects of the generators contains the ideal of
-  -- the centralizer, because a defect is the difference of the values of two algebra maps.
-  have key (I : Ideal H) (hI : ∀ x ∈ s, TensorProduct.map (Ideal.Quotient.mkₐ R I).toLinearMap
-      (LinearMap.id : C →ₗ[R] C) (centralizerDefect π x) = 0) :
-      (centralizerHopfIdeal π).toIdeal ≤ I := by
-    let φ := Algebra.TensorProduct.map (Ideal.Quotient.mkₐ R I) (AlgHom.id R C)
-    let F := (Algebra.TensorProduct.map (AlgHom.id R H) π.toAlgHom).comp
-      (HopfAlgebra.conjugationAlgHom (R := R) (H := H))
-    let G := (Algebra.TensorProduct.includeRight (R := R) (A := H)).comp π.toAlgHom
-    have hdef (x : H) : φ (centralizerDefect π x) = φ.comp F x - φ.comp G x := by
-      simp only [centralizerDefect_def, map_sub, F, G, AlgHom.comp_apply,
-        Algebra.TensorProduct.includeRight_apply, BialgHom.coe_toAlgHom]
-    have hFG : φ.comp F = φ.comp G := AlgHom.ext_of_adjoin_eq_top hs fun x hx ↦ by
-      rw [← sub_eq_zero, ← hdef, Algebra.TensorProduct.map_apply_eq_map, AlgHom.toLinearMap_id]
-      exact hI x hx
-    rw [← Ideal.Quotient.mkₐ_ker R I]
-    exact (centralizerHopfIdeal_le_ker_iff_map_centralizerDefect_eq_zero π _).mpr fun x ↦ by
-      rw [hdef, hFG, sub_self]
-  choose F hF using fun x : H ↦
-    TensorProduct.exists_finset_forall_tensorComponent_eq_zero_imp_map_eq_zero
-      (centralizerDefect π x)
-  refine ⟨s.biUnion fun x ↦ (F x).image fun ψ ↦ LinearMap.tensorComponent ψ (centralizerDefect π x),
-    le_antisymm ?_ (key _ fun x hx ↦ hF x _ fun ψ hψ ↦ ?_)⟩
-  · rw [Ideal.span_le, centralizerHopfIdeal_toIdeal_eq_span_tensorComponent]
-    intro y hy
-    obtain ⟨x, -, hy⟩ := Finset.mem_biUnion.mp (Finset.mem_coe.mp hy)
-    obtain ⟨ψ, -, rfl⟩ := Finset.mem_image.mp hy
-    exact Ideal.subset_span ⟨(x, ψ), rfl⟩
-  · rw [AlgHom.toLinearMap_apply, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem]
-    exact Ideal.subset_span (Finset.mem_coe.mpr (Finset.mem_biUnion.mpr
-      ⟨x, hx, Finset.mem_image_of_mem _ hψ⟩))
 
 /-- A point of `G` kills the centralizer ideal exactly when it commutes with the point of `L`
 carried by any injective algebra map `ψ` out of `A ⊗[R] C`. The identity of `A ⊗[R] C`
@@ -316,56 +282,37 @@ homomorphism `L' → L` with coordinate map `ψ`, then every point of `G` centra
 theorem centralizerHopfIdeal_comp_le {C' : Type y} [CommRing C'] [Bialgebra R C']
     [Module.Projective R C'] (ψ : C →ₐc[R] C') :
     centralizerHopfIdeal (ψ.comp π) ≤ centralizerHopfIdeal π := by
-  -- Test on the quotient point of `H` by the centralizer ideal of `L`.
-  let g : WithConv (H →ₐ[R] H ⧸ (centralizerHopfIdeal π).toIdeal) :=
-    toConv (Ideal.Quotient.mkₐ R (centralizerHopfIdeal π).toIdeal)
-  have hker : RingHom.ker (g.ofConv : H →+* H ⧸ (centralizerHopfIdeal π).toIdeal) =
-      (centralizerHopfIdeal π).toIdeal :=
-    Ideal.Quotient.mkₐ_ker R _
-  have hg : (centralizerHopfIdeal π).toIdeal ≤
-      RingHom.ker (g.ofConv : H →+* H ⧸ (centralizerHopfIdeal π).toIdeal) := hker.ge
-  have hg' : (centralizerHopfIdeal (ψ.comp π)).toIdeal ≤
-      RingHom.ker (g.ofConv : H →+* H ⧸ (centralizerHopfIdeal π).toIdeal) := by
-    rw [centralizerHopfIdeal_le_ker_iff]
-    intro B _ _ φ t
-    rw [BialgHom.mapDomain_comp, MonoidHom.comp_apply]
-    exact commute_mapValue_mapDomain_of_centralizerHopfIdeal_le_ker π hg φ _
-  rwa [hker, HopfIdeal.toIdeal_le_toIdeal] at hg'
+  refine (HopfIdeal.le_iff_forall_quotientPointsSubgroup_le (H := CommHopfAlgCat.of R H) _ _).mpr
+    fun A g hg ↦ ?_
+  rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker, AlgHom.toRingHom_eq_coe]
+    at hg ⊢
+  rw [centralizerHopfIdeal_le_ker_iff]
+  intro B _ _ φ t
+  rw [mapDomain_comp, MonoidHom.comp_apply]
+  exact commute_mapValue_mapDomain_of_centralizerHopfIdeal_le_ker π hg φ _
 
-/-- If the coordinate map `ψ` of `L' → L` has an `R`-linear left inverse `θ`, then `L' → L → G` and
-`L → G` have the same centralizer. Over a field this holds whenever `ψ` is injective. -/
-theorem centralizerHopfIdeal_comp_eq_of_leftInverse {C' : Type y} [CommRing C'] [Bialgebra R C']
-    [Module.Projective R C'] (ψ : C →ₐc[R] C') (θ : C' →ₗ[R] C) (hθ : Function.LeftInverse θ ψ) :
+/-- If the coordinate map `ψ` of `L' → L` is a pure `R`-linear map, then `L' → L → G` and `L → G`
+have the same centralizer. A map with an `R`-linear left inverse is pure
+(`LinearMap.isPure_of_comp_eq_id`), so over a field this holds whenever `ψ` is injective. -/
+theorem centralizerHopfIdeal_comp_eq_of_isPure {C' : Type y} [CommRing C'] [Bialgebra R C']
+    [Module.Projective R C'] (ψ : C →ₐc[R] C') (hψ : ψ.toAlgHom.toLinearMap.IsPure) :
     centralizerHopfIdeal (ψ.comp π) = centralizerHopfIdeal π := by
-  refine le_antisymm (centralizerHopfIdeal_comp_le π ψ) ?_
-  -- Test on the quotient point `g` of `H` by the centralizer ideal of `L'`.
-  let A := H ⧸ (centralizerHopfIdeal (ψ.comp π)).toIdeal
-  let g : WithConv (H →ₐ[R] A) := toConv (Ideal.Quotient.mkₐ R _)
-  have hker : RingHom.ker (g.ofConv : H →+* A) = (centralizerHopfIdeal (ψ.comp π)).toIdeal :=
-    Ideal.Quotient.mkₐ_ker R _
+  refine le_antisymm (centralizerHopfIdeal_comp_le π ψ) <|
+    (HopfIdeal.le_iff_forall_quotientPointsSubgroup_le (H := CommHopfAlgCat.of R H) _ _).mpr
+      fun A g hg ↦ ?_
+  rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker, AlgHom.toRingHom_eq_coe]
+    at hg ⊢
   -- The universal point of `L'` over `A` is a point of `L` through an injective algebra map.
   let j : A ⊗[R] C →ₐ[R] A ⊗[R] C' := Algebra.TensorProduct.map (AlgHom.id R A) ψ.toAlgHom
-  have hj : Function.Injective j := by
-    refine Function.LeftInverse.injective (g := θ.lTensor A) fun z ↦ ?_
-    induction z with
-    | add z z' hz hz' => simp only [map_add, hz, hz']
-    | tmul a c => exact congrArg (a ⊗ₜ[R] ·) (hθ c)
-  have h := (centralizerHopfIdeal_le_ker_iff_commute_of_injective (ψ.comp π) g (AlgHom.id R _)
-    Function.injective_id).mp hker.ge
-  have hg : (centralizerHopfIdeal π).toIdeal ≤ RingHom.ker (g.ofConv : H →+* A) := by
-    rw [centralizerHopfIdeal_le_ker_iff_commute_of_injective π g j hj]
-    have hl : j.comp Algebra.TensorProduct.includeLeft =
-        (AlgHom.id R _).comp Algebra.TensorProduct.includeLeft := by
-      ext a
-      simp [j]
-    have hr : mapDomain π (toConv (j.comp Algebra.TensorProduct.includeRight)) =
-        mapDomain (ψ.comp π)
-          (toConv ((AlgHom.id R _).comp Algebra.TensorProduct.includeRight)) := by
-      apply ofConv_injective
-      ext x
-      simp [j, mapDomain_apply]
-    rwa [hl, hr]
-  rwa [hker, HopfIdeal.toIdeal_le_toIdeal] at hg
+  have hj : Function.Injective j := fun z z' h ↦ hψ.lTensor_injective A <| by
+    simpa only [j, Algebra.TensorProduct.map_apply_eq_map, AlgHom.toLinearMap_id,
+      LinearMap.lTensor] using h
+  rw [centralizerHopfIdeal_le_ker_iff_commute_of_injective π g j hj,
+    Algebra.TensorProduct.map_comp_includeLeft, Algebra.TensorProduct.map_comp_includeRight,
+    AlgHom.comp_id]
+  have h := commute_mapValue_mapDomain_of_centralizerHopfIdeal_le_ker (B := A ⊗[R] C') (ψ.comp π) hg
+    Algebra.TensorProduct.includeLeft (toConv Algebra.TensorProduct.includeRight)
+  rwa [mapDomain_comp, MonoidHom.comp_apply, mapDomain_apply ψ, ofConv_toConv] at h
 
 section Ambient
 
@@ -529,7 +476,7 @@ theorem mem_centralizerPoints_iff_centralizerHopfIdeal_le_ker {J : HopfIdeal R H
           (Bialgebra.Quotient.mkBialgHom J.toIdeal : H →ₐc[R] H ⧸ J.toIdeal)).toIdeal ≤
         RingHom.ker (g.ofConv : H →+* R) := by
   rw [centralizerHopfIdeal_le_ker_iff_comp_pointConjugationAlgHom_eq, mem_centralizerPoints_iff,
-    AlgHom.ext_iff]
-  exact forall_congr' fun x ↦ (Ideal.Quotient.eq (I := J.toIdeal)).symm
+    Bialgebra.Quotient.mkBialgHom_toAlgHom, AlgHom.ext_iff]
+  exact forall_congr' fun x ↦ by rw [AlgHom.comp_apply, mkₐ_eq_mkₐ_iff]
 
 end TauCeti.HopfIdeal
