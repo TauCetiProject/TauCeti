@@ -22,7 +22,8 @@ on its local equations, rather than on the local rings of the closed subscheme. 
 scheme is reduced exactly when its nilradical vanishes
 (`AlgebraicGeometry.Scheme.nilradical_eq_bot_iff`). On a Noetherian scheme the nilradical is
 nilpotent (`AlgebraicGeometry.Scheme.isNilpotent_nilradical`), so every ideal sheaf whose
-vanishing locus is the whole scheme is nilpotent.
+vanishing locus is the whole scheme is nilpotent. On a reduced scheme two ideal sheaves with
+product zero intersect in zero (`TauCeti.AlgebraicGeometry.inf_eq_bot_of_mul_eq_bot`).
 
 ## References
 
@@ -118,6 +119,12 @@ theorem _root_.AlgebraicGeometry.Scheme.nilradical_eq_bot_iff {X : Scheme} :
   have : CategoryTheory.IsIso (⊥ : X.IdealSheafData).subschemeι :=
     (isIso_subschemeι_iff_eq_bot _).mpr rfl
   exact isReduced_of_isOpenImmersion (CategoryTheory.inv (⊥ : X.IdealSheafData).subschemeι)
+
+/-- On a reduced scheme, two ideal sheaves with product zero intersect in zero. -/
+theorem _root_.TauCeti.AlgebraicGeometry.inf_eq_bot_of_mul_eq_bot [IsReduced X]
+    {J K : X.IdealSheafData} (h : J * K = ⊥) : J ⊓ K = ⊥ := by
+  refine le_bot_iff.mp ((le_radical _).trans ?_)
+  rw [radical_inf, ← radical_mul, h, radical_bot, nilradical_eq_bot]
 
 end AlgebraicGeometry.Scheme.IdealSheafData
 
