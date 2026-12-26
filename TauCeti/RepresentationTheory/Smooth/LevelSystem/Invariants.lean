@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.Smooth.LevelSystem.Trace
 import TauCeti.RepresentationTheory.Coset
 import TauCeti.RepresentationTheory.Invariants
-import TauCeti.RepresentationTheory.OfMulAction.Coset.Transfer
 
 /-!
 # The level system of invariants of a representation
@@ -141,8 +140,7 @@ def invariantsTrace : (ofRep V).Trace where
     have := Fintype.ofFinite (M.toSubgroup ⧸ L.toSubgroup.subgroupOf M.toSubgroup)
     refine ofRep_ext ?_
     simp only [coe_invariantsTr]
-    exact V.ρ.relNorm_relNorm_apply h h' fun k hk ↦
-      mem_stabilizer.2 ((ofRepEquiv V K v).property ⟨k, hk⟩)
+    exact V.ρ.relNorm_relNorm_apply h h' (ofRepEquiv V K v).property
   tr_res {K L K' L'} _ _ g hK hL v := by
     have := Fintype.ofFinite (L.toSubgroup ⧸ K.toSubgroup.subgroupOf L.toSubgroup)
     have := Fintype.ofFinite (L'.toSubgroup ⧸ K'.toSubgroup.subgroupOf L'.toSubgroup)

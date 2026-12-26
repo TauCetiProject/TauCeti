@@ -56,6 +56,8 @@ subgroup in the two degrees where Tate cohomology is not ordinary group cohomolo
   the sum over any transversal of `H`.
 * `Representation.relNorm_apply_conj`: on fixed vectors the relative norm commutes with conjugation
   of the subgroups by an element of the group.
+* `Representation.relNorm_relNorm_apply`: on fixed vectors the relative norm is transitive along a
+  tower `U'' ≤ U' ≤ U` of subgroups.
 * `Representation.relNorm_apply_of_forall_apply_eq`: on `G`-fixed vectors the relative norm is
   `[G : H] • ·`, over any semiring.
 * `Representation.map_relNorm_of_forall_apply_eq`: a linear map that is constant on the orbit of `x`
@@ -261,6 +263,28 @@ theorem relNorm_apply_conj {U' U W' W : Subgroup G} [Fintype (U ⧸ U'.subgroupO
       (Subgroup.mem_subgroupOf.1 w.property)
     rw [MulAut.smul_def, MulAut.conj_apply] at hw
     rw [MonoidHom.comp_apply, Subgroup.subtype_apply, ← hw, hρ, hx ⟨u, hu⟩]
+
+/-- **The relative norm is transitive along a tower.** For subgroups `U'' ≤ U' ≤ U` and a vector `x`
+fixed by `U''`, the relative norm of `U'` in `U` at the relative norm of `U''` in `U'` at `x` is the
+relative norm of `U''` in `U` at `x`. -/
+theorem relNorm_relNorm_apply {U'' U' U : Subgroup G} [Fintype (U' ⧸ U''.subgroupOf U')]
+    [Fintype (U ⧸ U'.subgroupOf U)] [Fintype (U ⧸ U''.subgroupOf U)] (h' : U'' ≤ U') (h : U' ≤ U)
+    {x : V} (hx : ∀ u : U'', ρ u x = x) :
+    relNorm (ρ.comp U.subtype) (U'.subgroupOf U)
+        (relNorm (ρ.comp U'.subtype) (U''.subgroupOf U') x) =
+      relNorm (ρ.comp U.subtype) (U''.subgroupOf U) x := by
+  have hfix (W : Subgroup G) (u : U''.subgroupOf W) : (ρ.comp W.subtype) u x = x := by
+    simpa using hx ⟨_, Subgroup.mem_subgroupOf.1 u.property⟩
+  -- Cosets of `U''` in `U'`, read inside `U`, enumerate `U' ⧸ U''` through `U'.subgroupOf U ≃* U'`.
+  have hE := Subgroup.mk_mulEquiv_out_bijective (Subgroup.subgroupOfEquivOfLe h)
+    (H := (U''.subgroupOf U).subgroupOf (U'.subgroupOf U)) (H' := U''.subgroupOf U')
+    fun _ ↦ by simp [Subgroup.mem_subgroupOf]
+  have := Finite.of_injective _ hE.1
+  have := Fintype.ofFinite (U'.subgroupOf U ⧸ (U''.subgroupOf U).subgroupOf (U'.subgroupOf U))
+  rw [relNorm_apply_eq_sum_of_bijective _ _
+      (Subgroup.mk_out_mul_out_bijective (Subgroup.subgroupOf_mono U h')) (hfix U),
+    relNorm_apply_eq_sum_of_bijective _ _ hE (hfix U'), relNorm_apply, Fintype.sum_prod_type]
+  simp [Subgroup.subgroupOfEquivOfLe_apply_coe]
 
 /-- A linear map `φ` that is constant on the orbit of `x` takes the value `[G : H] • φ x` at the
 relative norm of `x`. -/

@@ -18,7 +18,6 @@ public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.GroupTheory.DoubleCoset.Cover
-import TauCeti.RepresentationTheory.OfMulAction.Coset.Transfer
 
 /-!
 # Relative traces in a group algebra
@@ -464,8 +463,8 @@ theorem relTrace_relTrace (hSQ : S ≤ Q) (hQP : Q ≤ P) [(S.subgroupOf Q).Fini
   ext1
   simpa only [coe_relTrace, Representation.relNorm_apply, MonoidHom.comp_apply,
     Subgroup.subtype_apply] using
-    (conjRepresentation R G).relNorm_relNorm_apply hSQ hQP fun g hg =>
-      Representation.mem_stabilizer.2 (mem_conjInvariants_iff.1 a.property g hg)
+    (conjRepresentation R G).relNorm_relNorm_apply hSQ hQP fun g =>
+      mem_conjInvariants_iff.1 a.property g g.property
 
 /-- **Product formula.** For `a ∈ R[G]^Q` and `b ∈ R[G]^P`, `Tr_Q^P(a) b = Tr_Q^P(a b)`. -/
 theorem relTrace_mul (a : conjInvariants R Q) (b : conjInvariants R P) :
