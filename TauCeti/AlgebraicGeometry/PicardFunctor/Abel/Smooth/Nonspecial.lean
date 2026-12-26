@@ -210,7 +210,7 @@ private theorem IsAbelNonspecial.smooth_pullback_snd [IsOpenImmersion j.left]
     MorphismProperty.of_isPullback (P := @LocallyOfFinitePresentation) hY ‹_›
   have hE := mk_divisorBundleClass_eq_of_comp_eq f rD rP hΓ u hL
     ((Category.assoc p₁ j _).trans hp)
-  refine smooth_of_exists_lift_of_isLocallyNoetherian _ fun x ↦ ?_
+  refine p₂.left.smooth_of_exists_lift_of_isLocallyNoetherian fun x ↦ ?_
   -- Near `x` the two line-bundle classes agree on the nose.
   obtain ⟨V, hxV, hV⟩ := exists_opens_pullback_eq_of_relativePicardPresheaf_map_mk_eq f
     (T := Y) (t := x) (U := ⊤) (Opens.mem_top _)

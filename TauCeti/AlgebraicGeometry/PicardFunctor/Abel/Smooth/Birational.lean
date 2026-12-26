@@ -34,8 +34,8 @@ preimage of its image.
   restricts to an open immersion on `U`.
 * `TauCeti.AlgebraicGeometry.exists_isIso_morphismRestrict_abelMorphismOfDegree_genus`: the Abel map
   is an isomorphism over a dense open with dense preimage.
-* `TauCeti.AlgebraicGeometry.birationalOver_effectiveDivisor_picardDegree_genus`: `Divᵍ` and `Picᵍ`
-  are birational over the ground field.
+* `TauCeti.AlgebraicGeometry.birationalOver_of_representableBy_of_genus_eq`: any schemes
+  representing `Divᵍ` and `Picᵍ` are birational over the ground field.
 * `TauCeti.AlgebraicGeometry.isModification_abelMorphismOfDegree_genus`: the Abel map is a
   modification if `Picᵍ` is separated.
 
@@ -156,10 +156,10 @@ theorem exists_isIso_morphismRestrict_abelMorphismOfDegree_genus :
       (q.isIso_morphismRestrict_of_le_opensRange le_rfl)
 
 include rD rP hd in
-/-- The scheme of effective divisors of degree the genus `g` and the degree-`g` component of the
-Picard scheme of a smooth proper geometrically connected curve are birational over the ground
-field, through the Abel map. -/
-theorem birationalOver_effectiveDivisor_picardDegree_genus : Scheme.BirationalOver D.hom P.hom := by
+/-- Let `C` be a smooth proper geometrically connected curve of genus `g` over a field. Any scheme
+representing the effective divisors of degree `g` on `C` and any scheme representing the degree-`g`
+part of the Picard functor of `C` are birational over the ground field, through the Abel map. -/
+theorem birationalOver_of_representableBy_of_genus_eq : Scheme.BirationalOver D.hom P.hom := by
   obtain ⟨V, hV, hV', _⟩ := exists_isIso_morphismRestrict_abelMorphismOfDegree_genus rD rP hd
   have h := (abelMorphismOfDegree π rD rP).left.birationalOver_of_isIso_morphismRestrict P.hom
     V hV hV'

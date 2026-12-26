@@ -24,7 +24,7 @@ On affine opens this is the criterion for algebras of finite type over a Noether
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.smooth_of_exists_lift_of_isLocallyNoetherian`: the criterion for a
+* `AlgebraicGeometry.Scheme.Hom.smooth_of_exists_lift_of_isLocallyNoetherian`: the criterion for a
   morphism of schemes.
 
 ## References
@@ -35,11 +35,11 @@ On affine opens this is the criterion for algebras of finite type over a Noether
 
 public section
 
-open CategoryTheory AlgebraicGeometry
+open CategoryTheory TauCeti.AlgebraicGeometry
 
 universe u
 
-namespace TauCeti.AlgebraicGeometry
+namespace AlgebraicGeometry.Scheme.Hom
 
 variable {X S : Scheme.{u}}
 
@@ -103,4 +103,4 @@ theorem smooth_of_exists_lift_of_isLocallyNoetherian (f : X ⟶ S) [LocallyOfFin
       rw [← cancel_mono hW.fromSpec, Spec.map_comp_assoc, hψ, hl]
   exact ⟨{ ψ.hom with commutes' := fun y ↦ congr($hψr y) }, AlgHom.ext fun y ↦ congr($hψa y)⟩
 
-end TauCeti.AlgebraicGeometry
+end AlgebraicGeometry.Scheme.Hom
