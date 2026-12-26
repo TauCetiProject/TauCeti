@@ -475,10 +475,8 @@ probability. -/
 theorem tendstoInFieldEnergy_of_ae_tendsto [IsFiniteMeasure P] [l.IsCountablyGenerated]
     (hfg : ∀ i, Measurable (ν.fieldEnergy (f i - g) T))
     (h : ∀ᵐ ω ∂P, Tendsto (fun i ↦ ν.fieldEnergy (f i - g) T ω) l (𝓝 0)) :
-    TendstoInFieldEnergy P ν T f l g := fun ε hε ↦ by
-  obtain ⟨δ, hδ, hδε⟩ := exists_between hε
-  exact tendsto_measure_ge_of_ae_eventually_le (F := fun _ _ ↦ δ) hfg (fun _ ↦ measurable_const)
-    (by simp [hδε.not_ge, tendsto_const_nhds]) (h.mono fun ω hω ↦ hω.eventually_le_const hδ)
+    TendstoInFieldEnergy P ν T f l g := fun _ hε ↦
+  tendsto_measure_ge_of_ae_tendsto_zero (.of_forall fun i ↦ (hfg i).aemeasurable) h hε.ne'
 
 /-- The cutoffs of a predictable field at the levels `n` converge to it in energy, in probability,
 if its energy is almost surely finite: almost surely they are eventually inactive. -/
