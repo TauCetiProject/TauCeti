@@ -165,7 +165,7 @@ private theorem IsBounded.exists_hom_toRingHom_eq (hP : P.IsBounded)
     (hB : IsDerivedComplete (Ideal.span {(p : A)} ⊔ P.ideal) B)
     (h : IsCompletelyFlatModule A (Ideal.span {(p : A)} ⊔ P.ideal) (.of A B)) :
     ∃ (Q : Prism p B) (f : Hom P Q), f.toRingHom = algebraMap A B :=
-  ⟨_, toBaseChange hf ((isDerivedComplete_span_natCast_sup_map_iff p).2 hB) fun b hb ↦
+  ⟨_, P.toBaseChange hf ((isDerivedComplete_span_natCast_sup_map_iff p).2 hB) fun b hb ↦
     hP.eq_zero_of_forall_mem_pow_smul_eq_zero (n := 1) h hB (x := b) fun a ha ↦ by
       rw [pow_one] at ha
       exact (Algebra.smul_def a b).trans (hb a ha), toBaseChange_toRingHom ..⟩

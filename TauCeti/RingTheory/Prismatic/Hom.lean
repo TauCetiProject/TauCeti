@@ -194,7 +194,7 @@ end Hom
 
 section BaseChange
 
-variable {P : Prism p A} [Algebra A B] (hf : IsDeltaMap p (algebraMap A B))
+variable (P : Prism p A) [Algebra A B] (hf : IsDeltaMap p (algebraMap A B))
 
 /-- The map of prisms `(A, I) → (B, I B)` to the extended prism. -/
 def toBaseChange (hB : IsDerivedComplete (Ideal.span {(p : B)} ⊔ P.ideal.map (algebraMap A B)) B)
@@ -208,7 +208,7 @@ def toBaseChange (hB : IsDerivedComplete (Ideal.span {(p : B)} ⊔ P.ideal.map (
 theorem toBaseChange_toRingHom
     (hB : IsDerivedComplete (Ideal.span {(p : B)} ⊔ P.ideal.map (algebraMap A B)) B)
     (ht : ∀ b : B, (∀ a ∈ P.ideal, algebraMap A B a * b = 0) → b = 0) :
-    (toBaseChange hf hB ht).toRingHom = algebraMap A B :=
+    (P.toBaseChange hf hB ht).toRingHom = algebraMap A B :=
   (rfl)
 
 /-- The map to the extended prism acts on elements as the structure map of the algebra. -/
@@ -216,7 +216,7 @@ theorem toBaseChange_toRingHom
 theorem toBaseChange_apply
     (hB : IsDerivedComplete (Ideal.span {(p : B)} ⊔ P.ideal.map (algebraMap A B)) B)
     (ht : ∀ b : B, (∀ a ∈ P.ideal, algebraMap A B a * b = 0) → b = 0) (a : A) :
-    toBaseChange hf hB ht a = algebraMap A B a :=
+    P.toBaseChange hf hB ht a = algebraMap A B a :=
   (rfl)
 
 end BaseChange
