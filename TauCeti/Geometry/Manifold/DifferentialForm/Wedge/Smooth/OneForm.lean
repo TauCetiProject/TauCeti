@@ -146,14 +146,15 @@ def wedgeOneSection :
             toContMDiffSection_apply, toContMDiffSection_apply]
           congr 2 <;> ext v <;> simp⟩
 
+private theorem wedgeOneSection_apply (x : M) : wedgeOneSection μ x = wedgeOneAt μ x :=
+  rfl
+
 /-- The wedge of two covectors with values in `V₁` and `V₂`, evaluated on two tangent vectors. -/
 @[simp]
 theorem wedgeOneSection_apply_apply (x : M) (a : TangentSpace I x →L[ℝ] V₁ x)
     (b : TangentSpace I x →L[ℝ] V₂ x) (u v : TangentSpace I x) :
     wedgeOneSection μ x a b ![u, v] = μ x (a u) (b v) - μ x (a v) (b u) := by
-  -- Unfold the section to its fibre map.
-  change wedgeOneAt μ x a b ![u, v] = _
-  rw [wedgeOneAt_apply]
+  rw [wedgeOneSection_apply, wedgeOneAt_apply]
   exact ContinuousAlternatingMap.pairedWedge_apply_one_one (μ := μ x)
     (continuous_uncurry_pairing μ x) _ _ u v
 

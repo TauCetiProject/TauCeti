@@ -9,10 +9,9 @@ public import TauCeti.Geometry.Lie.Adjoint.Module
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.BilinMap
 public import Mathlib.Algebra.Lie.Abelian
-public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
+public import TauCeti.Geometry.Manifold.VectorBundle.Associated.Bilinear
 import Mathlib.Analysis.Calculus.ContDiff.Basic
 import TauCeti.Geometry.Lie.Subgroup.Commutative
-import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Topology.Algebra.Lie.Bracket
 
 /-!
@@ -219,23 +218,23 @@ theorem _root_.ContMDiff.lie_adjointBundle
 
 variable (I G P IB) in
 /-- **The bracket of the adjoint bundle as a smooth section** of `Hom(ad(P), Hom(ad(P), ad(P)))`:
-at each point it is the bracket of the fibre. -/
-def AdjointBundle.lieSection [FiniteDimensional ℝ EB] [T2Space B] [IsManifold IB ∞ B]
-    [ContMDiffVectorBundle ∞ (AdjointModule I G) (AdjointBundle I G P) IB] :
+the section `TauCeti.AssociatedBundle.bilinearSection` of the bracket of `𝔤`, which is
+`G`-equivariant (`TauCeti.Lie.AdjointModule.smul_lie`). At each point it is the bracket of the
+fibre (`TauCeti.AdjointBundle.lieSection_apply_apply`). -/
+def AdjointBundle.lieSection :
     Cₛ^∞⟮IB; AdjointModule I G →L[ℝ] AdjointModule I G →L[ℝ] AdjointModule I G,
       fun b : B ↦ AdjointBundle I G P b →L[ℝ] AdjointBundle I G P b →L[ℝ] AdjointBundle I G P b⟯ :=
-  have (b : B) := FiberBundle.t2Space (AdjointModule I G) (AdjointBundle I G P) b
-  ⟨fun b ↦ lieL ℝ (AdjointBundle I G P b) (AdjointBundle I G P b),
-    (Manifold.contMDiff_hom_iff _).2 fun _ hv ↦ (Manifold.contMDiff_hom_iff _).2 fun _ hw ↦ by
-      simpa only [lieL_apply] using hv.lie_adjointBundle hw⟩
+  AssociatedBundle.bilinearSection ∞ IB P (lieL ℝ (AdjointModule I G) (AdjointModule I G))
+    fun g X Y ↦ by rw [lieL_apply, lieL_apply, AdjointModule.smul_lie]
 
 /-- The value of `TauCeti.AdjointBundle.lieSection` on two points of a fibre is their bracket. -/
 @[simp]
-theorem AdjointBundle.lieSection_apply_apply [FiniteDimensional ℝ EB] [T2Space B]
-    [IsManifold IB ∞ B] [ContMDiffVectorBundle ∞ (AdjointModule I G) (AdjointBundle I G P) IB]
-    (b : B) (x y : AdjointBundle I G P b) : lieSection I G P IB b x y = ⁅x, y⁆ := by
-  have (b : B) := FiberBundle.t2Space (AdjointModule I G) (AdjointBundle I G P) b
-  exact lieL_apply x y
+theorem AdjointBundle.lieSection_apply_apply (b : B) (x y : AdjointBundle I G P b) :
+    lieSection I G P IB b x y = ⁅x, y⁆ := by
+  obtain ⟨p, X, rfl⟩ := AssociatedBundle.exists_mk x
+  obtain ⟨Y, rfl⟩ := (AssociatedBundle.mk_bijective (G := G) (F := AdjointModule I G) p).2 y
+  rw [lieSection, AssociatedBundle.bilinearSection_apply, AssociatedBundle.bilinearMap_mk, lie_mk,
+    lieL_apply]
 
 end Smooth
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.OneForm
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Exterior.DifferentialOperator
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CovariantDerivative.BesselPotential
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CovariantDerivative.Exterior
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.Quadratic
 
 /-!
@@ -35,12 +36,10 @@ an elliptic equation of order two with a quadratic term of order one, to which
 `TauCeti.IsSectionElliptic.exists_ofContMDiffSection_eq_of_add_bilin` applies.
 
 The action of `d_∇` on Sobolev spaces of distributional sections is
-`CovariantDerivative.sobolevExteriorCovDerivCLM`, a bounded operator from `H^s` to `H^t` for all
-real orders with `t + 1 ≤ s`.
+`CovariantDerivative.sobolevExteriorCovDerivCLM`.
 
 ## Main definitions
 
-* `CovariantDerivative.sobolevExteriorCovDerivCLM`: `d_∇ : H^s(T*M ⊗ V) → H^t(Λ² T*M ⊗ V)`.
 * `CovariantDerivative.sobolevCurvature`: the curvature `Ω + d_∇ a + ½ [a ∧ a]` of a perturbation
   `a` of class `H^s`, `s > n / 2`, for a smooth fibrewise bracket on `V`.
 
@@ -98,53 +97,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   (C : SquareChartPartition ν 𝓘(ℝ, E) ((E [⋀^Fin 2]→L[ℝ] F) →L[ℝ] ℝ)
     (fun x : M ↦ (TangentSpace 𝓘(ℝ, E) x [⋀^Fin 2]→L[ℝ] V x) →L[ℝ] DensityBundle 𝓘(ℝ, E) M x))
   {r s t : ℝ}
-
-/-- **The exterior covariant derivative on Sobolev spaces.** The exterior covariant derivative
-`d_∇` of `V`-valued one-forms, for a smooth connection `∇` on `V`, as a bounded operator
-`H^s(T*M ⊗ V) → H^t(Λ² T*M ⊗ V)`, for real orders with `t + 1 ≤ s`. It agrees with
-`CovariantDerivative.smoothExteriorCovDeriv` on smooth one-forms
-(`CovariantDerivative.sobolevExteriorCovDerivCLM_ofContMDiffSection`). -/
-def sobolevExteriorCovDerivCLM (h : t + 1 ≤ s) : B.sobolevSpace s →L[ℝ] C.sobolevSpace t :=
-  B.sobolevDifferentialOperatorCLM C cov.smoothExteriorCovDeriv_mem_differentialOperators_one
-    (by simpa using h)
-
-/-- Unfolding `CovariantDerivative.sobolevExteriorCovDerivCLM` to the action of a differential
-operator on Sobolev spaces. -/
-theorem sobolevExteriorCovDerivCLM_def (h : t + 1 ≤ s) :
-    cov.sobolevExteriorCovDerivCLM B C h = B.sobolevDifferentialOperatorCLM C
-      cov.smoothExteriorCovDeriv_mem_differentialOperators_one (by simpa using h) :=
-  (rfl)
-
-/-- On smooth one-forms, the operator on Sobolev spaces is the exterior covariant derivative. -/
-@[simp]
-theorem sobolevExteriorCovDerivCLM_ofContMDiffSection (h : t + 1 ≤ s)
-    (α : Cₛ^∞⟮𝓘(ℝ, E); E →L[ℝ] F, fun x : M ↦ TangentSpace 𝓘(ℝ, E) x →L[ℝ] V x⟯) :
-    cov.sobolevExteriorCovDerivCLM B C h (B.ofContMDiffSection s α) =
-      C.ofContMDiffSection t (cov.smoothExteriorCovDeriv α) :=
-  B.sobolevDifferentialOperatorCLM_ofContMDiffSection C _ _ α
-
-/-- The exterior covariant derivative on Sobolev spaces is the restriction of its action on
-distributional sections. -/
-@[simp]
-theorem toDistribution_sobolevExteriorCovDerivCLM (h : t + 1 ≤ s) (a : B.sobolevSpace s) :
-    C.toDistribution t (cov.sobolevExteriorCovDerivCLM B C h a) =
-      BundleDistribution.differentialOperatorCLM
-        cov.smoothExteriorCovDeriv_mem_differentialOperators_one (B.toDistribution s a) :=
-  B.toDistribution_sobolevDifferentialOperatorCLM C _ _ a
-
-/-- Applying the exterior covariant derivative after lowering the order of the source. -/
-@[simp]
-theorem sobolevExteriorCovDerivCLM_inclusion (h : t + 1 ≤ r) (hrs : r ≤ s) (a : B.sobolevSpace s) :
-    cov.sobolevExteriorCovDerivCLM B C h (B.inclusion hrs a) =
-      cov.sobolevExteriorCovDerivCLM B C (h.trans hrs) a :=
-  B.sobolevDifferentialOperatorCLM_inclusion C _ _ hrs a
-
-/-- Lowering the order of the target after applying the exterior covariant derivative. -/
-@[simp]
-theorem inclusion_sobolevExteriorCovDerivCLM (h : t + 1 ≤ s) (hrt : r ≤ t) (a : B.sobolevSpace s) :
-    C.inclusion hrt (cov.sobolevExteriorCovDerivCLM B C h a) =
-      cov.sobolevExteriorCovDerivCLM B C ((add_le_add_left hrt 1).trans h) a :=
-  B.inclusion_sobolevDifferentialOperatorCLM C _ _ hrt a
 
 /-! ### The curvature of a Sobolev perturbation -/
 
@@ -249,9 +201,13 @@ private theorem differentialOperatorCLM_smoothOneFormLaplacian_apply
     (cov.smoothFormalAdjoint_mem_differentialOperators_one covT)
   simp only [smoothOneFormLaplacian_def]
   rw [BundleDistribution.differentialOperatorCLM_add h₁ h₂,
-    ← BundleDistribution.differentialOperatorCLM_comp _ _ h₁,
-    ← BundleDistribution.differentialOperatorCLM_comp _ _ h₂]
-  rfl
+    ← BundleDistribution.differentialOperatorCLM_comp
+      (cov.smoothExteriorCodifferential_mem_differentialOperators_one covT)
+      cov.smoothExteriorCovDeriv_mem_differentialOperators_one h₁,
+    ← BundleDistribution.differentialOperatorCLM_comp
+      cov.smoothCovariantDerivative_mem_differentialOperators_one
+      (cov.smoothFormalAdjoint_mem_differentialOperators_one covT) h₂,
+    add_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply]
 
 /-- If `d_∇ T + q = f` and `∇* T = g` as distributional sections, with `f` and `g` smooth, then
 `(d_∇* d_∇ + ∇ ∇*) T + d_∇* q = d_∇* f + ∇ g`. -/

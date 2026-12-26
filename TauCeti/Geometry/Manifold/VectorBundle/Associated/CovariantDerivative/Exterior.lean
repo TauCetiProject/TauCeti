@@ -131,6 +131,8 @@ private theorem covariantDerivative_adjointBundleForm_apply (hA : IsConnectionFo
       (fun y ↦ AdjointModule.of (I := IG) (G := G) (mpullback (F := EG) IB (IB.prod IG)
         (fun y ↦ ManifoldTotalSpace.homeomorph G P ⟨y, (trivializationAt G P x).symm y 1⟩)
           a.val y ![Y y])) x :=
+    -- `AdjointModule.of` is a linear equivalence out of `GroupLieAlgebra IG G`, which is `EG` by
+    -- definition; the ascription reads it as a continuous linear map out of the model space `EG`.
     (show EG →L[ℝ] AdjointModule IG G from
       (AdjointModule.of (I := IG) (G := G)).toContinuousLinearMap).mdifferentiableAt.comp x hβ
   -- Near `x`, the section `y ↦ α_y(Y y)` is the class along `s` of `β(Y)`.
@@ -143,18 +145,31 @@ private theorem covariantDerivative_adjointBundleForm_apply (hA : IsConnectionFo
     AdjointModule.mvfderiv_of_apply]
   exact congrArg (mk G _) (congrArg (_ + ·) (AdjointModule.fundamentalLinearMap_eq_lie _ _))
 
+omit [FiniteDimensional ℝ EB] [IB.Boundaryless] [T2Space B] [IG.Boundaryless] [IsManifold IB ∞ B]
+  [ContMDiffFiberBundle ∞ G P IB IG] in
+/-- The class in the adjoint module of `β p q - β p' q'`, for `β` the bracket of the Lie algebra of
+`G` read on the model space `EG`, is `⁅p, q⁆ - ⁅p', q'⁆`. -/
+private theorem adjointModuleOf_sub_eq {β : EG →L[ℝ] EG →L[ℝ] EG}
+    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (p q p' q' : GroupLieAlgebra IG G) :
+    AdjointModule.of (I := IG) (G := G) (β p q - β p' q') =
+      ⁅AdjointModule.of p, AdjointModule.of q⁆ - ⁅AdjointModule.of p', AdjointModule.of q'⁆ := by
+  rw [← AdjointModule.of_lie, ← AdjointModule.of_lie, ← hβ, ← hβ]
+  -- The difference on the left is taken in `EG`, that on the right in `GroupLieAlgebra IG G`.
+  exact map_sub _ _ _
+
 /-- **The two exterior covariant derivatives agree.** Let `A` be a connection form on `P`, `∇` the
 covariant derivative which it induces on `ad(P)`, and `b` a tensorial one-form of type `Ad` on the
 total space, with `ad(P)`-valued one-form `α` on the base. Then `d_∇ α` is the `ad(P)`-valued
 two-form of `d_A b = db + [A ∧ b]`. -/
 theorem exteriorCovDerivOne_adTensorialFormsEquivAdjointBundleForms
     [ContMDiffVectorBundle ∞ (AdjointModule IG G) (AdjointBundle IG G P) IB]
-    [(covariantDerivative (F := AdjointModule IG G) A).ContMDiffCovariantDerivative ∞]
     {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
     (hA : IsConnectionForm A) (b : adTensorialForms G P IB IG 1) :
+    haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hA ⊤
     (covariantDerivative (F := AdjointModule IG G) A).exteriorCovDerivOne
         (adTensorialFormsEquivAdjointBundleForms G P IB IG 1 b) =
       adTensorialFormsEquivAdjointBundleForms G P IB IG 2 (adCovariantExtDeriv hβ hA b) := by
+  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hA ⊤
   have := fun y ↦ nonempty_fiber_of_nonempty G P y
   refine SmoothBundleForm.ext_eval₂ fun x u v ↦ ?_
   have hx := mem_baseSet_trivializationAt G P x
@@ -168,11 +183,11 @@ theorem exteriorCovDerivOne_adTensorialFormsEquivAdjointBundleForms
     adTensorialFormsEquivAdjointBundleForms_apply_of_mem_baseSet _ hx,
     adTensorialFormsEquivAdjointBundleForms_apply_of_mem_baseSet _ hx, coe_adCovariantExtDeriv]
   -- The algebra of the two sides, in the Lie algebra of `G`.
-  have halg (d d' l p q p' q' : GroupLieAlgebra IG G) :
-      AdjointModule.of d + ⁅AdjointModule.of p, AdjointModule.of q⁆ -
-          (AdjointModule.of d' + ⁅AdjointModule.of p', AdjointModule.of q'⁆) - AdjointModule.of l =
-        AdjointModule.of (d - d' - l + (⁅p, q⁆ - ⁅p', q'⁆)) := by
-    simp only [map_add, map_sub, AdjointModule.of_lie]
+  have halg (d d' l e : GroupLieAlgebra IG G) (X X' : AdjointModule IG G)
+      (he : AdjointModule.of e = X - X') :
+      AdjointModule.of d + X - (AdjointModule.of d' + X') - AdjointModule.of l =
+        AdjointModule.of (d - d' - l + e) := by
+    simp only [map_add, map_sub, he]
     abel
   have hs : ContMDiffAt IB (IB.prod IG) 2 (preferredSection G P x) x :=
     contMDiffAt_preferredSection x
@@ -182,8 +197,7 @@ theorem exteriorCovDerivOne_adTensorialFormsEquivAdjointBundleForms
   refine congrArg (mk G _) ?_
   rw [mpullback_gaugeCovariantExtDeriv_apply_pair β hs,
     mextDeriv_apply_one (hb.mdifferentiableAt (by norm_num)) hX hY]
-  exact (halg _ _ _ _ _ _ _).trans
-    (congrArg AdjointModule.of (congrArg (_ + ·) (congrArg₂ (· - ·) (hβ _ _).symm (hβ _ _).symm)))
+  exact halg _ _ _ _ _ _ (adjointModuleOf_sub_eq hβ _ _ _ _)
 
 omit [FiniteDimensional ℝ EB] [IB.Boundaryless] [T2Space B] [IG.Boundaryless] in
 /-- **The bracket of two tensorial one-forms on the base**: with `α` and `α'` the `ad(P)`-valued
@@ -212,19 +226,16 @@ theorem adTensorialFormsEquivAdjointBundleForms_adBracket_apply
       β (c ![u]) (c' ![v]) - β (c ![v]) (c' ![u]) := by
     rw [coe_adBracket, mpullback_apply_pair, SmoothForm.wedgeWith_apply_one_one]
     simp only [c, c', mpullback_apply_one]
-  refine (congrArg AdjointModule.of h).trans ?_
-  exact (congrArg AdjointModule.of (congrArg₂ (· - ·) (hβ _ _) (hβ _ _))).trans
-    ((map_sub AdjointModule.of _ _).trans
-      (congrArg₂ (· - ·) (AdjointModule.of_lie _ _) (AdjointModule.of_lie _ _)))
+  exact (congrArg AdjointModule.of h).trans (adjointModuleOf_sub_eq hβ _ _ _ _)
 
 /-- **The curvature of a perturbed connection on the base**: with `α` the `ad(P)`-valued one-form of
 `b` and `∇` the covariant derivative which `A` induces on `ad(P)`, the `ad(P)`-valued curvature of
 `A + b` is `F_A + d_∇ α + ½ [α ∧ α]`. -/
 theorem adTensorialFormsEquivAdjointBundleForms_adCurvature_add_apply
     [ContMDiffVectorBundle ∞ (AdjointModule IG G) (AdjointBundle IG G P) IB]
-    [(covariantDerivative (F := AdjointModule IG G) A).ContMDiffCovariantDerivative ∞]
     {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
     (hA : IsConnectionForm A) (b : adTensorialForms G P IB IG 1) (x : B) (u v : TangentSpace IB x) :
+    haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hA ⊤
     (adTensorialFormsEquivAdjointBundleForms G P IB IG 2 (adCurvature hβ
         (hA.add_isAdTensorialForm (mem_adTensorialForms.1 b.property)))).val x ![u, v] =
       (adTensorialFormsEquivAdjointBundleForms G P IB IG 2 (adCurvature hβ hA)).val x ![u, v] +
@@ -240,7 +251,8 @@ theorem adTensorialFormsEquivAdjointBundleForms_adCurvature_add_apply
   rw [h, exteriorCovDerivOne_adTensorialFormsEquivAdjointBundleForms hβ hA b,
     ← adTensorialFormsEquivAdjointBundleForms_adBracket_apply hβ, LinearEquiv.map_add,
     LinearEquiv.map_add, LinearEquiv.map_smul]
-  rfl
+  simp only [Submodule.coe_add, Submodule.coe_smul, Pi.add_apply, Pi.smul_apply,
+    add_apply, smul_apply]
 
 open SmoothBundleForm
 
@@ -257,6 +269,7 @@ def adTensorialOneFormsEquivSection : adTensorialForms G P IB IG 1 ≃ₗ[ℝ]
 
 /-- The section of a tensorial one-form evaluates a tangent vector as the corresponding
 `ad(P)`-valued one-form does. -/
+@[simp]
 theorem adTensorialOneFormsEquivSection_apply_apply (b : adTensorialForms G P IB IG 1) (x : B)
     (v : TangentSpace IB x) :
     adTensorialOneFormsEquivSection b x v =

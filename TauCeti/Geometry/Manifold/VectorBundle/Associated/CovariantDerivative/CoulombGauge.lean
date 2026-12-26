@@ -43,9 +43,9 @@ applies the regularity theorem for one-forms in Coulomb gauge with values in a g
 
 * `TauCeti.AssociatedBundle.sobolevCurvature_ofContMDiffSection`: for smooth `a` it is the classical
   curvature of the connection form `Θ + a`.
-* `TauCeti.AssociatedBundle.exists_gaugeCurvature_add_eq_zero_of_coulombGauge`: a weakly flat
-  connection of class `H^s`, `s > n / 2`, in Coulomb gauge relative to a smooth connection is
-  smooth.
+* `exists_ofContMDiffSection_eq_and_gaugeCurvature_add_eq_zero_of_sobolevCurvature_eq_zero`: a
+  weakly flat connection of class `H^s`, `s > n / 2`, in Coulomb gauge relative to a smooth
+  connection is smooth.
 
 ## References
 
@@ -79,8 +79,6 @@ variable {ι κ ν : Type*} [Fintype ι] [Fintype κ] [Fintype ν]
   [ContMDiffVectorBundle ∞ (AdjointModule IG G) (AdjointBundle IG G P) 𝓘(ℝ, CoordinateSpace n)]
   {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
   {Θ : SmoothForm (𝓘(ℝ, CoordinateSpace n).prod IG) (ManifoldTotalSpace G P) EG 1}
-  -- For a connection form `Θ` this is `contMDiffCovariantDerivative_covariantDerivative`.
-  [(covariantDerivative (F := AdjointModule IG G) Θ).ContMDiffCovariantDerivative ∞]
   (hΘ : IsConnectionForm Θ)
   (A : SquareChartPartition ι 𝓘(ℝ, CoordinateSpace n) (AdjointModule IG G →L[ℝ] ℝ)
     (fun x ↦ AdjointBundle IG G P x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x))
@@ -101,10 +99,24 @@ curvature of `Θ + a`. On smooth `a` it is the classical curvature
 (`TauCeti.AssociatedBundle.sobolevCurvature_ofContMDiffSection`). -/
 def sobolevCurvature (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (ht : t + 1 ≤ s)
     (a : B.sobolevSpace s) : C.sobolevSpace t :=
+  haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
   (covariantDerivative (F := AdjointModule IG G) Θ).sobolevCurvature B C
     (adTensorialFormsEquivAdjointBundleForms G P 𝓘(ℝ, CoordinateSpace n) IG 2
       (adCurvature hβ hΘ)).toContMDiffSection
     (AdjointBundle.lieSection IG G P 𝓘(ℝ, CoordinateSpace n)) hs ht a
+
+/-- `TauCeti.AssociatedBundle.sobolevCurvature` is the curvature
+`CovariantDerivative.sobolevCurvature` of `H^s` one-forms with values in `ad(P)`, for the connection
+which `Θ` induces on `ad(P)`, the curvature of `Θ` and the bracket of `ad(P)`. -/
+theorem sobolevCurvature_def (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (ht : t + 1 ≤ s)
+    (a : B.sobolevSpace s) :
+    haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+    sobolevCurvature hβ hΘ B C hs ht a =
+      (covariantDerivative (F := AdjointModule IG G) Θ).sobolevCurvature B C
+        (adTensorialFormsEquivAdjointBundleForms G P 𝓘(ℝ, CoordinateSpace n) IG 2
+          (adCurvature hβ hΘ)).toContMDiffSection
+        (AdjointBundle.lieSection IG G P 𝓘(ℝ, CoordinateSpace n)) hs ht a :=
+  (rfl)
 
 /-- On a smooth one-form `η`, `TauCeti.AssociatedBundle.sobolevCurvature` is the curvature of the
 smooth connection form `Θ + η`. -/
@@ -114,6 +126,8 @@ theorem sobolevCurvature_ofContMDiffSection (hs : finrank ℝ (CoordinateSpace n
       C.ofContMDiffSection t (adTensorialFormsEquivAdjointBundleForms G P 𝓘(ℝ, CoordinateSpace n)
         IG 2 (adCurvature hβ
           (hΘ.add_isAdTensorialForm (mem_adTensorialForms.1 η.property)))).toContMDiffSection := by
+  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+  rw [sobolevCurvature_def]
   refine CovariantDerivative.sobolevCurvature_ofContMDiffSection _ B C _ _ hs ht _ fun x u v ↦ ?_
   simp only [toContMDiffSection_apply, AdjointBundle.lieSection_apply_apply,
     adTensorialOneFormsEquivSection_apply_apply, CovariantDerivative.smoothExteriorCovDeriv_apply,
@@ -129,7 +143,7 @@ smooth one-form `η` and the smooth connection form `Θ + η` is flat.
 The curvature equation is imposed in `H^t` and the gauge equation in the sections of order `t`, for
 any one `t ≤ s - 1`. The connection `covT` on the tangent bundle only enters the formula for the
 formal adjoint `d_Θ^*`. -/
-theorem exists_gaugeCurvature_add_eq_zero_of_coulombGauge
+theorem exists_ofContMDiffSection_eq_and_gaugeCurvature_add_eq_zero_of_sobolevCurvature_eq_zero
     [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
     [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
       (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
@@ -138,13 +152,16 @@ theorem exists_gaugeCurvature_add_eq_zero_of_coulombGauge
     [covT.ContMDiffCovariantDerivative ∞]
     (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (ht : t + 1 ≤ s) {a : B.sobolevSpace s}
     (hcurv : sobolevCurvature hβ hΘ B C hs ht a = 0)
-    (hgauge : (covariantDerivative (F := AdjointModule IG G) Θ).sobolevFormalAdjointCLM A B covT ht
-      a = 0) :
+    (hgauge :
+      haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+      (covariantDerivative (F := AdjointModule IG G) Θ).sobolevFormalAdjointCLM A B covT ht a = 0) :
     ∃ η : adTensorialForms G P 𝓘(ℝ, CoordinateSpace n) IG 1,
       B.ofContMDiffSection s (adTensorialOneFormsEquivSection η) = a ∧
         gaugeCurvature β (Θ + (η : SmoothForm _ _ EG 1)) = 0 := by
+  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
   obtain ⟨α, hα⟩ := CovariantDerivative.exists_ofContMDiffSection_eq_of_sobolevCurvature_eq _ A B C
-    covT hs ht (hcurv.trans (map_zero _).symm) (hgauge.trans (map_zero _).symm)
+    covT hs ht ((sobolevCurvature_def hβ hΘ B C hs ht a).symm.trans (hcurv.trans (map_zero _).symm))
+    (hgauge.trans (map_zero _).symm)
   obtain ⟨η, rfl⟩ := adTensorialOneFormsEquivSection.surjective α
   subst hα
   refine ⟨η, rfl, ?_⟩
