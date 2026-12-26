@@ -34,6 +34,9 @@ the energy identity is
 actions are asserted to converge: the half-cylinder results give uniform convergence of the loops
 to these orbits along some sequences `s_n → ±∞`, and no convergence of the loops `u(s, ·)` as
 `s → ±∞` is claimed here.
+Conversely, if the derivative of `u` is bounded and its loops do converge uniformly to orbits `x₀`
+and `x₁` as `s → ±∞`, then the energy of `u` is `A_H(x₁) - A_H(x₀)`
+(`TauCeti.SymplecticForm.lintegral_floerEnergyDensity_eq_of_tendstoUniformly`).
 
 Consequently the energy of a trajectory in `K` only takes values in the set of action differences
 of the orbits in `K`. A trajectory of zero energy is stationary,
@@ -140,6 +143,36 @@ theorem exists_periodic_hasDerivAt_lintegral_floerEnergyDensity_eq
     (fun z hz ↦ by
       simpa using (ω.isComplexLinearMap_perturbedFDeriv_iff _ _ _ u z).1 (hfloer z hz))
     hbot htop
+
+/-- **The energy of a trajectory with bounded derivative between two orbits.** Let `u` be a `C²`
+solution of the Floer equation `∂_s u + J (∂_t u - X_{H_t}(u)) = 0` for a `C¹` Hamiltonian `H` and
+tame almost complex structures `J z`, with closed loops `u(s, 1) = u(s, 0)` and bounded derivative.
+If the loops `u(s, ·)` converge uniformly to orbits `x₀` of the Hamiltonian vector field as
+`s → -∞` and `x₁` as `s → ∞`, then the energy of `u` is `A_H(x₁) - A_H(x₀)`. -/
+theorem lintegral_floerEnergyDensity_eq_of_tendstoUniformly (hH : ContDiff ℝ 1 (uncurry H))
+    (hu : ContDiff ℝ 2 u) (hper : ∀ s, u (s, 1) = u (s, 0)) {B : ℝ}
+    (hB : ∀ z, ‖fderiv ℝ u z‖ ≤ B) (hJ : ∀ z, ω.Tames (J z))
+    (hfloer : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
+      (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z : ℝ × ℝ →ₗ[ℝ] V))
+    {x₀ x₁ : ℝ → V} (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t)
+    (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t)
+    (hu₀ : TendstoUniformly (fun s t ↦ u (s, t)) x₀ atBot)
+    (hu₁ : TendstoUniformly (fun s t ↦ u (s, t)) x₁ atTop) :
+    ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,
+        ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) =
+      ENNReal.ofReal (ω.hamiltonianAction H x₁ - ω.hamiltonianAction H x₀) := by
+  -- The actions of the loops converge to those of the orbits, which are closed as limits of
+  -- closed loops.
+  have hend {l : Filter ℝ} [l.NeBot] [l.IsCountablyGenerated] {x : ℝ → V}
+      (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
+      (hl : TendstoUniformly (fun s t ↦ u (s, t)) x l) :=
+    ω.tendsto_hamiltonianAction_slice_of_tendstoUniformly hH.continuous (hu.of_le one_le_two) hper
+      hB (ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField hH hx)
+      (tendsto_nhds_unique (hl.tendsto_at 1) ((hl.tendsto_at 0).congr fun s ↦ (hper s).symm)) hl
+  exact ω.lintegral_floerEnergyDensity_eq_of_tendsto_hamiltonianAction (fun z _ ↦ hJ z) hH
+    isOpen_univ hu.contDiffOn (subset_univ _) hper
+    (fun z _ ↦ by simpa using (ω.isComplexLinearMap_perturbedFDeriv_iff _ _ _ _ z).1 (hfloer z))
+    (hend hx₀ hu₀) (hend hx₁ hu₁)
 
 /-- **The energy gap of Floer trajectories.** Let `H` be a `C¹` Hamiltonian, `1`-periodic in time,
 and `K` a compact set such that the `1`-periodic orbits of its Hamiltonian vector field with values
