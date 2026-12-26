@@ -1129,17 +1129,9 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.homEquiv_symm_tensorPushforwardHom (
     ((pullbackPushforwardAdjunction f).homEquiv _ _).symm (f.tensorPushforwardHom M N) =
       Functor.OplaxMonoidal.δ (pullback f) M ((pushforward f).obj N) ≫
         (pullback f).obj M ◁ (pullbackPushforwardAdjunction f).counit.app N := by
-  let adj := pullbackPushforwardAdjunction f
-  apply (adj.homEquiv _ _).injective
-  rw [Equiv.apply_symm_apply]
-  have h := adj.homEquiv_δ_comp_tensorHom_comp (𝟙 ((pullback f).obj M))
-    (adj.counit.app N) (𝟙 ((pullback f).obj M ⊗ N))
-  dsimp only [Functor.id_obj] at h
-  have hc : adj.homEquiv ((pushforward f).obj N) N (adj.counit.app N) = 𝟙 _ := by
-    rw [← adj.homEquiv_symm_id, Equiv.apply_symm_apply]
-  rw [(pushforward f).map_id, Category.comp_id] at h
-  simpa only [Scheme.Hom.tensorPushforwardHom_def, id_tensorHom, Category.comp_id,
-    adj.homEquiv_id, hc, tensorHom_id] using h.symm
+  exact ((pullbackPushforwardAdjunction f).homEquiv _ _).symm_apply_eq.mpr (by
+    simpa only [Scheme.Hom.tensorPushforwardHom_def, Functor.id_obj] using
+      ((pullbackPushforwardAdjunction f).homEquiv_δ_comp_whiskerLeft_counit M N).symm)
 
 /-- The projection morphism is natural in the factor on the target scheme. -/
 @[reassoc]
@@ -1147,9 +1139,8 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.tensorPushforwardHom_naturality_left
     {M M' : Y.Modules} (a : M ⟶ M') (N : X.Modules) :
     a ▷ (pushforward f).obj N ≫ f.tensorPushforwardHom M' N =
       f.tensorPushforwardHom M N ≫ (pushforward f).map ((pullback f).map a ▷ N) := by
-  rw [Scheme.Hom.tensorPushforwardHom_def, Scheme.Hom.tensorPushforwardHom_def, Category.assoc,
-    ← comp_whiskerRight_assoc, ← (pullbackPushforwardAdjunction f).unit_naturality a,
-    comp_whiskerRight_assoc, Functor.LaxMonoidal.μ_natural_left]
+  simpa only [Scheme.Hom.tensorPushforwardHom_def] using
+    (pullbackPushforwardAdjunction f).unit_app_tensor_comp_μ_naturality_left a N
 
 /-- The projection morphism is natural in the factor on the source scheme. -/
 @[reassoc]

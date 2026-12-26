@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Adjunction.Mates
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor
+public import TauCeti.CategoryTheory.Monoidal.AdjunctionRetraction
 
 /-!
 # The tensor identity for the right adjoint of a monoidal functor
@@ -25,11 +26,18 @@ a finite locally free sheaf `Y`, it is
 ## Main definitions
 
 * `CategoryTheory.Adjunction.tensorIdentityIso`: the tensor identity.
+* `CategoryTheory.Adjunction.tensorUnitComparisonIso`: its specialization at the tensor unit.
 
 ## Main results
 
 * `CategoryTheory.Adjunction.homEquiv_symm_tensorIdentityIso_hom_app`: the tensor identity is the
   transpose of `L (Y ⊗ R N) ≅ L Y ⊗ L (R N) ⟶ L Y ⊗ N`.
+* `CategoryTheory.Adjunction.tensorIdentityIso_hom_app`: for a monoidal adjunction, the forward
+  component is the adjunction unit followed by the lax monoidal product of the right adjoint.
+* `CategoryTheory.Adjunction.tensorIdentityIso_naturality_left`: the forward component is natural in
+  the dualizable object.
+* `CategoryTheory.Adjunction.tensorUnitComparisonIso_hom`: the forward tensor-unit component is
+  `CategoryTheory.Adjunction.tensorUnitComparison`.
 
 ## References
 
@@ -85,5 +93,48 @@ theorem homEquiv_symm_tensorIdentityIso_hom_app (N : C) :
     curriedTensor_obj_obj, curriedTensor_obj_map] at hn ⊢
   rw [L.map_tensorLeftAdjunction_counit_app Y Y', Category.assoc, Category.assoc,
     Functor.Monoidal.μ_δ_assoc, hn]
+
+/-- The forward component of the tensor identity is the adjoint transpose of the oplax tensor
+comparison followed by the counit on the second tensor factor. -/
+theorem tensorIdentityIso_hom_app_eq_homEquiv (N : C) :
+    (adj.tensorIdentityIso Y Y').hom.app N =
+      adj.homEquiv _ _
+        (Functor.OplaxMonoidal.δ L Y (R.obj N) ≫ L.obj Y ◁ adj.counit.app N) := by
+  exact (adj.homEquiv _ _).symm_apply_eq.mp
+    (adj.homEquiv_symm_tensorIdentityIso_hom_app Y Y' N)
+
+/-- For a monoidal adjunction, the forward component of the tensor identity is the adjunction unit
+whiskered with `R N`, followed by the lax monoidal product of `R`. -/
+theorem tensorIdentityIso_hom_app [R.LaxMonoidal] [adj.IsMonoidal] (N : C) :
+    (adj.tensorIdentityIso Y Y').hom.app N =
+      adj.unit.app Y ▷ R.obj N ≫ Functor.LaxMonoidal.μ R (L.obj Y) N := by
+  rw [tensorIdentityIso_hom_app_eq_homEquiv]
+  exact adj.homEquiv_δ_comp_whiskerLeft_counit Y N
+
+/-- The forward component of the tensor identity is natural in the dualizable object. -/
+@[reassoc]
+theorem tensorIdentityIso_naturality_left
+    {Z W Z' W' : D} [ExactPairing Z W] [ExactPairing Z' W']
+    (f : Z ⟶ Z') (N : C) :
+    f ▷ R.obj N ≫ (adj.tensorIdentityIso Z' W').hom.app N =
+      (adj.tensorIdentityIso Z W).hom.app N ≫ R.map (L.map f ▷ N) := by
+  let := adj.rightAdjointLaxMonoidal
+  rw [adj.tensorIdentityIso_hom_app Z' W', adj.tensorIdentityIso_hom_app Z W]
+  exact adj.unit_app_tensor_comp_μ_naturality_left f N
+
+/-- The tensor-unit projection isomorphism `Y ⊗ R(𝟙_ C) ≅ R(L Y)`, obtained from the
+tensor identity and the right unitor. -/
+def tensorUnitComparisonIso : Y ⊗ R.obj (𝟙_ C) ≅ R.obj (L.obj Y) :=
+  (adj.tensorIdentityIso Y Y').app (𝟙_ C) ≪≫ R.mapIso (ρ_ (L.obj Y))
+
+/-- The forward map of the tensor-unit projection isomorphism is the existing comparison
+morphism for a monoidal adjunction. -/
+@[simp]
+theorem tensorUnitComparisonIso_hom [R.LaxMonoidal] [adj.IsMonoidal] :
+    (adj.tensorUnitComparisonIso Y Y').hom = adj.tensorUnitComparison Y := by
+  simp only [tensorUnitComparisonIso, Iso.trans_hom, Iso.app_hom,
+    Functor.mapIso_hom, tensorIdentityIso_hom_app, tensorUnitComparison_def,
+    Functor.rightUnitAction_def]
+  exact Category.assoc _ _ _
 
 end CategoryTheory.Adjunction
