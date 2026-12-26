@@ -79,6 +79,8 @@ When the frontier is empty, `Ω` is empty, since it is bounded and `F` is nontri
   `TauCeti.W1p.ker_frontierTraceOfIsLipschitzDomain`.
 * `TauCeti.W1p.sub_mem_w1p0Submodule_iff_frontierTraceOfIsLipschitzDomain_eq`: `u - v` lies in
   `W^{1,p}_0(Ω)` exactly when `u` and `v` have the same trace.
+* `TauCeti.W1p.frontierTraceOfIsLipschitzDomain_addHaarEquivL`: the trace of a function does not
+  depend on the Haar measure `μ`.
 * `TauCeti.W1p.denseRange_frontierTraceOfIsLipschitzDomain`: the traces are dense in `Lᵖ` of the
   frontier.
 * `TauCeti.W1p.sub_mem_w1p0Submodule_iff_eqOn_frontier_of_isLipschitzDomain` and
@@ -385,6 +387,24 @@ theorem W1p.eq_frontierTraceOfIsLipschitzDomain (hp : p ≠ ⊤)
       (funext fun φ => ?_)
   exact Lp.ext ((hT φ).trans (W1p.frontierTraceOfIsLipschitzDomain_ae_eq_of_continuousOn hp hΩ hb
     φ.continuous.continuousOn (W1p.value_restrictL_ofTestFunctionₗ_ae le_top φ)).symm)
+
+/-- **The trace does not depend on the Haar measure.** For additive Haar measures `μ` and `ν`, the
+change of measure `TauCeti.W1p.addHaarEquivL μ ν`, which keeps every function, keeps its trace: the
+trace takes values in `Lᵖ` of the frontier for surface measure, whatever the measure on `Ω`. -/
+@[simp]
+theorem W1p.frontierTraceOfIsLipschitzDomain_addHaarEquivL (hp : p ≠ ⊤)
+    (hΩ : (Ω : Set F).IsLipschitzDomain E) (hb : IsBounded (Ω : Set F)) (nu : Measure F)
+    [nu.IsAddHaarMeasure] (u : W1p mu Ω p) :
+    W1p.frontierTraceOfIsLipschitzDomain hp hΩ hb (W1p.addHaarEquivL mu nu u) =
+      W1p.frontierTraceOfIsLipschitzDomain hp hΩ hb u := by
+  refine DFunLike.congr_fun (W1p.eq_frontierTraceOfIsLipschitzDomain hp hΩ hb
+    ((W1p.frontierTraceOfIsLipschitzDomain hp hΩ hb).comp
+      ((W1p.addHaarEquivL mu nu : W1p mu Ω p ≃L[ℝ] W1p nu Ω p) :
+        W1p mu Ω p →L[ℝ] W1p nu Ω p)) fun φ => ?_) u
+  rw [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, W1p.addHaarEquivL_restrictL,
+    W1p.addHaarEquivL_ofTestFunctionₗ]
+  exact W1p.frontierTraceOfIsLipschitzDomain_ae_eq_of_continuousOn hp hΩ hb
+    φ.continuous.continuousOn (W1p.value_restrictL_ofTestFunctionₗ_ae le_top φ)
 
 /-- **The traces are dense.** On a bounded Lipschitz domain the traces of the functions of
 `W^{1,p}(Ω)`, `1 ≤ p < ∞`, are dense in `Lᵖ` of the frontier for surface measure; already the

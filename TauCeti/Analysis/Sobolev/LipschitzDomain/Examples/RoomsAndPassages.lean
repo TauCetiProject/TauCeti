@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.BoundaryPart
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Analysis.InnerProductSpace.OfLinearIsometry
 import TauCeti.Analysis.Normed.Lp.ProdLp
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 
@@ -15,10 +16,10 @@ import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 # Rooms and passages: Poincaré inequalities fail without the Lipschitz hypothesis
 
 The Poincaré–Friedrichs inequality
-`TauCeti.W1p.exists_norm_value_le_mul_norm_gradient_of_mem_w1pVanishingOnSubmodule` bounds
-`‖u‖_{Lᵖ(Ω)}` by `C ‖∇u‖_{Lᵖ(Ω)}` on `W^{1,p}_Γ(Ω)` for a bounded connected Lipschitz domain `Ω`
-and a boundary part `Γ` of positive surface measure. This file shows that the Lipschitz hypothesis
-cannot be dropped, by the classical domain of rooms and passages.
+`W1p.exists_norm_value_le_mul_norm_gradient_of_mem_w1pVanishingOnSubmodule_of_isLipschitzDomain`
+bounds `‖u‖_{Lᵖ(Ω)}` by `C ‖∇u‖_{Lᵖ(Ω)}` on `W^{1,p}_Γ(Ω)` for a bounded connected Lipschitz domain
+`Ω` and a boundary part `Γ` of positive surface measure. This file shows that the Lipschitz
+hypothesis cannot be dropped, by the classical domain of rooms and passages.
 
 The plane domain `TauCeti.roomsAndPassages` is a row of square rooms
 `R_k = (4 - 4 · 2⁻ᵏ, 4 - 3 · 2⁻ᵏ) × (0, 2⁻ᵏ)` of side `2⁻ᵏ`, the room `R_{k+1}` starting at
@@ -643,7 +644,8 @@ private theorem exists_mul_eLpNorm_gradient_lt (hp : p ≠ (∞ : ℝ≥0∞)) {
 constant `C` with `‖u‖_{Lᵖ} ≤ C ‖∇u‖_{Lᵖ}` for all `u ∈ W^{1,p}_Γ` on the domain of rooms and
 passages, `Γ = {0} × (0, 1)` the far side of the first room. The domain is bounded and connected
 and `Γ` is a part of its frontier of positive measure, so it is the Lipschitz hypothesis of
-`TauCeti.W1p.exists_norm_value_le_mul_norm_gradient_of_mem_w1pVanishingOnSubmodule` that fails. -/
+`W1p.exists_norm_value_le_mul_norm_gradient_of_mem_w1pVanishingOnSubmodule_of_isLipschitzDomain`
+that fails. -/
 theorem not_exists_norm_value_le_mul_norm_gradient_roomsAndPassages (hp : p ≠ (∞ : ℝ≥0∞)) :
     ¬ ∃ C : ℝ, ∀ u ∈ w1pVanishingOnSubmodule volume roomsAndPassages p roomsAndPassagesWall,
       ‖W1p.value u‖ ≤ C * ‖W1p.gradient u‖ := by
@@ -704,14 +706,15 @@ theorem not_exists_eLpNorm_value_sub_setAverage_le_roomsAndPassages (hp : p ≠ 
 Poincaré–Friedrichs inequality would hold on it. -/
 theorem not_isLipschitzDomainWith_roomsAndPassages (L : ℝ≥0) :
     ¬ (roomsAndPassages : Set (WithLp 2 (ℝ × ℝ))).IsLipschitzDomainWith L := fun hΩ => by
-  have hΓ : (μHE[finrank ℝ ℝ] : Measure (WithLp 2 (ℝ × ℝ)))
+  have hΓ : (μHE[finrank ℝ (WithLp 2 (ℝ × ℝ)) - 1] : Measure (WithLp 2 (ℝ × ℝ)))
       (roomsAndPassagesWall ∩ frontier (roomsAndPassages : Set (WithLp 2 (ℝ × ℝ)))) ≠ 0 := by
-    rw [finrank_self, inter_eq_left.2 roomsAndPassagesWall_subset_frontier,
+    rw [← (LinearIsometryEquiv.refl ℝ (WithLp 2 (ℝ × ℝ))).finrank_snd, finrank_self,
+      inter_eq_left.2 roomsAndPassagesWall_subset_frontier,
       euclideanHausdorffMeasure_roomsAndPassagesWall]
     exact one_ne_zero
   obtain ⟨C, -, hC⟩ :=
-    W1p.exists_norm_value_le_mul_norm_gradient_of_mem_w1pVanishingOnSubmodule (p := 2)
-      ENNReal.ofNat_ne_top hΩ isBounded_roomsAndPassages
+    W1p.exists_norm_value_le_mul_norm_gradient_of_mem_w1pVanishingOnSubmodule_of_isLipschitzDomain
+      (mu := volume) (p := 2) ENNReal.ofNat_ne_top hΩ.isLipschitzDomain isBounded_roomsAndPassages
       isConnected_roomsAndPassages.isPreconnected hΓ
   exact not_exists_norm_value_le_mul_norm_gradient_roomsAndPassages ENNReal.ofNat_ne_top ⟨C, hC⟩
 
