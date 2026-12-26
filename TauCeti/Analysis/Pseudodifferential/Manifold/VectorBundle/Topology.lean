@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.LocallyConvex.WithSeminorms
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Topology
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Smoothing
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Symbol.Quantization
+import TauCeti.Analysis.LocallyConvex.Polynormable
 
 /-!
 # Continuous quantization between vector bundles by properly supported operators
@@ -20,7 +22,9 @@ classical pseudodifferential operators of order `m` from `Γ(E)` to `Γ(F)` carr
 topology for which all matrix entries are continuous, in the topology of the localized coefficient
 and remainder seminorms of the operators on functions
 (`TauCeti.sectionClassicalPseudodifferentialOperators.instTopologicalSpace`). They form a locally
-convex topological vector space.
+convex topological vector space. If the fibres are finite-dimensional, the matrix entries determine
+the operator, so the topology is Hausdorff when `n ≠ 0`
+(`TauCeti.sectionClassicalPseudodifferentialOperators.instT2Space`).
 
 On a σ-compact manifold there is a linear map `Q` from the smooth positively homogeneous
 `Hom(E, F)`-valued symbols of degree `m` to these operators with `σ_m(Q(s)) = s`, such that a family
@@ -49,6 +53,9 @@ contribute.
 
 * `TauCeti.sectionClassicalPseudodifferentialOperators.continuous_iff`: a family of operators
   between bundles is continuous exactly when all its matrix entries are.
+* `TauCeti.sectionClassicalPseudodifferentialOperators.eq_zero_of_forall_entry_eq_zero` and
+  `TauCeti.sectionClassicalPseudodifferentialOperators.instT2Space`: for finite-dimensional fibres,
+  an operator is determined by its matrix entries, and the topology is Hausdorff when `n ≠ 0`.
 * `continuous_toSpanSingleton_comp_comp_cutoffFrameCoeff` and
   `continuous_of_forall_apply_eq_finsum` (in the namespace
   `TauCeti.sectionClassicalPseudodifferentialOperators`): scalar operators tensored with cut-off
@@ -150,6 +157,26 @@ instance instLocallyConvexSpace :
     .iInf fun _ ↦ .iInf fun χ ↦ .iInf fun hχ ↦ .iInf fun ℓ ↦
       .induced ((entry (m := m) t ψ hψ v t' χ hχ ℓ).restrictScalars ℝ)
 
+/-- The uniform structure of the additive group of the classical pseudodifferential operators of
+order `m` between bundles. -/
+instance instUniformSpace :
+    UniformSpace
+      (sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F)
+        m) :=
+  IsTopologicalAddGroup.rightUniformSpace _
+
+instance instIsUniformAddGroup :
+    IsUniformAddGroup
+      (sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F)
+        m) :=
+  isUniformAddGroup_of_addCommGroup
+
+instance instPolynormableSpace :
+    PolynormableSpace ℂ
+      (sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F)
+        m) :=
+  (polynormableSpace_iff_locallyConvexSpace ℂ _).2 (locallyConvexSpace_RCLike_iff.2 inferInstance)
+
 variable {X : Type*} [TopologicalSpace X]
 
 /-- **Continuous families of pseudodifferential operators between bundles.** A family of classical
@@ -172,6 +199,72 @@ theorem continuous_entry (t : Trivialization V (π V E)) [MemTrivializationAtlas
     (χ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hχ : tsupport χ ⊆ t'.baseSet) (ℓ : W →L[ℂ] ℂ) :
     Continuous (entry (m := m) t ψ hψ v t' χ hχ ℓ) :=
   continuous_iff.1 continuous_id t ψ hψ v t' χ hχ ℓ
+
+/-! ### The Hausdorff property -/
+
+section Separation
+
+variable [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℂ V] [FiniteDimensional ℂ W]
+
+/-- **The matrix entries determine the operator.** Over a manifold modelled on `ℝⁿ`, a classical
+pseudodifferential operator between bundles with finite-dimensional fibres all of whose matrix
+entries vanish is zero. Since `P` is properly supported, `P u` at a point only depends on `u` on a
+compact set, where `u` is a finite sum of cut-off frame sections with smooth coefficients `f`; the
+cut-off frame coefficients of `P (f ψ t⁻¹ v)` are the entries of `P` applied to `f`. -/
+theorem eq_zero_of_forall_entry_eq_zero
+    {P : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F)
+      m}
+    (hP : ∀ (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
+      (ψ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hψ : tsupport ψ ⊆ t.baseSet) (v : V)
+      (t' : Trivialization W (π W F)) [MemTrivializationAtlas t']
+      (χ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hχ : tsupport χ ⊆ t'.baseSet) (ℓ : W →L[ℂ] ℂ),
+      entry t ψ hψ v t' χ hχ ℓ P = 0) :
+    P = 0 := by
+  refine Subtype.ext (LinearMap.ext fun u ↦ ContMDiffSection.ext fun x ↦ ?_)
+  -- `P u` at `x` only depends on `u` on a compact set `K`, where `u` is a sum of cut-off frame
+  -- sections of `E` with smooth coefficients; near `x`, sections of `F` are sums of cut-off frame
+  -- sections with their cut-off frame coefficients.
+  obtain ⟨K, hK, hPK⟩ := (mem_sectionClassicalPseudodifferentialOperators_iff.1 P.property).1
+    |>.exists_isCompact_forall_eqOn (isCompact_singleton (x := x))
+  obtain ⟨ι, _, c, ρ, ψ, hρ, hψ, hE⟩ :=
+    hK.exists_sum_sum_cutoffFrameCoeff_smul_cutoffFrameSection_apply
+      (I := 𝓘(ℝ, CoordinateSpace n)) (F := E) (finBasis ℂ V)
+  obtain ⟨κ, _, c', χ, θ, hχ, hθ, hF⟩ :=
+    (isCompact_singleton (x := x)).exists_sum_sum_cutoffFrameCoeff_smul_cutoffFrameSection_apply
+      (I := 𝓘(ℝ, CoordinateSpace n)) (F := F) (finBasis ℂ W)
+  -- The frame coefficients of `P (f ψᵢ tᵢ⁻¹ vⱼ)` are entries of `P`, hence vanish.
+  have hz (i : ι) (j : Fin (finrank ℂ V)) (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+      P.val (f • (trivializationAt V E (c i)).cutoffFrameSection (ψ i) (hψ i) (finBasis ℂ V j))
+        x = 0 := by
+    have h (k : κ) (l : Fin (finrank ℂ W)) := congr(($(hP (trivializationAt V E (c i)) (ψ i) (hψ i)
+      (finBasis ℂ V j) (trivializationAt W F (c' k)) (χ k) (hχ k)
+      ((finBasis ℂ W).coord l).toContinuousLinearMap)).val f)
+    simp only [coe_entry_apply, sectionEntry_apply_eq_cutoffFrameCoeff, ZeroMemClass.coe_zero,
+      LinearMap.zero_apply] at h
+    rw [← hF _ x rfl]
+    simp [h]
+  rw [← hPK _ u (fun y hy ↦ hE u y hy) x rfl]
+  simp [hz]
+
+/-- Over a manifold modelled on `ℝⁿ`, `n ≠ 0`, the topology of the classical pseudodifferential
+operators of order `m` between bundles with finite-dimensional fibres is Hausdorff: distinct
+operators differ in some matrix entry. -/
+instance instT2Space [NeZero n] :
+    T2Space (sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W)
+      (F := F) m) where
+  t2 P Q hPQ := by
+    obtain ⟨t, _, ψ, hψ, v, t', _, χ, hχ, ℓ, h⟩ : ∃ (t : Trivialization V (π V E))
+        (_ : MemTrivializationAtlas t) (ψ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯)
+        (hψ : tsupport ψ ⊆ t.baseSet) (v : V) (t' : Trivialization W (π W F))
+        (_ : MemTrivializationAtlas t') (χ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯)
+        (hχ : tsupport χ ⊆ t'.baseSet) (ℓ : W →L[ℂ] ℂ),
+        entry t ψ hψ v t' χ hχ ℓ P ≠ entry t ψ hψ v t' χ hχ ℓ Q := by
+      by_contra! h
+      exact hPQ (sub_eq_zero.1 (eq_zero_of_forall_entry_eq_zero
+        fun t _ ψ hψ v t' _ χ hχ ℓ ↦ by rw [map_sub, h t _ ψ hψ v t' _ χ hχ ℓ, sub_self]))
+    exact separated_by_continuous (continuous_entry t ψ hψ v t' χ hχ ℓ) h
+
+end Separation
 
 /-! ### Continuity of the operations -/
 

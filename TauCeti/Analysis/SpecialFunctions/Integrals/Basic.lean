@@ -44,6 +44,9 @@ Interval integrals of elementary functions in closed form or as series, continui
   `K (b - a)² / 2 + D (b - a)` over `[a, b]`.
 * `TauCeti.integral_sub_left_endpoint`, `TauCeti.integral_sub_mul_sub`: `x - a` and
   `(x - a) (b - x)` integrate to `(b - a)² / 2` and `(b - a)³ / 6` over `[a, b]`.
+* `TauCeti.integral_mul_sub_mul_sub_add_interpolant`: the quadratic `K (r - t) (t + h - r) / 2`
+  plus the linear interpolant between `p` at `t` and `q` at `t + h` integrates to
+  `K h³ / 12 + (p + q) h / 2` over `[t, t + h]`.
 
 * `TauCeti.intervalIntegrable_sub_const_rpow`: the weight `(x - c)^r` is interval integrable on
   every interval, for `r > -1`;
@@ -227,6 +230,26 @@ theorem integral_sub_mul_sub (a b : ℝ) : ∫ x in a..b, (x - a) * (b - x) = (b
     intervalIntegral.integral_const_mul, integral_sub_left_endpoint,
     intervalIntegral.integral_comp_sub_right (fun x ↦ x ^ 2), sub_self, integral_pow]
   ring
+
+/-- The quadratic `K (r - t) (t + h - r) / 2`, vanishing at both endpoints, plus the linear
+interpolant between the value `p` at `t` and the value `q` at `t + h` integrates to
+`K h³ / 12 + (p + q) h / 2` over `[t, t + h]`, for every real `h`. -/
+theorem integral_mul_sub_mul_sub_add_interpolant (K p q t h : ℝ) :
+    ∫ r in t..t + h, (K * (r - t) * (t + h - r) / 2 + (1 - (r - t) / h) * p + (r - t) / h * q) =
+      K * h ^ 3 / 12 + (p + q) * h / 2 := by
+  have hpoly : ∀ r, K * (r - t) * (t + h - r) / 2 + (1 - (r - t) / h) * p + (r - t) / h * q =
+      K / 2 * ((r - t) * (t + h - r)) + ((q - p) / h * (r - t) + p) := fun r ↦ by ring
+  simp_rw [hpoly]
+  rw [intervalIntegral.integral_add
+      ((by fun_prop : Continuous fun r : ℝ ↦
+        K / 2 * ((r - t) * (t + h - r))).intervalIntegrable _ _)
+      ((by fun_prop : Continuous fun r : ℝ ↦ (q - p) / h * (r - t) + p).intervalIntegrable _ _),
+    intervalIntegral.integral_const_mul, integral_sub_mul_sub, integral_mul_sub_add,
+    add_sub_cancel_left]
+  rcases eq_or_ne h 0 with rfl | hh
+  · simp
+  · field_simp
+    ring
 
 /-- The weight `(b - x)^r`, singular at `x = b`, is interval integrable between `a` and `b` for
 `r > -1`. -/
