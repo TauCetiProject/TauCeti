@@ -81,6 +81,7 @@ inclusion.
   the polynomial–exponential decay bound `‖g y‖ ≤ C (1 + |y|) ^ R e^{-α |y|}` almost everywhere.
 * `TauCeti.integrable_exp_neg_mul_norm`: `exp (-(a * ‖·‖))` is integrable on a finite-dimensional
   space when `0 < a`.
+* `TauCeti.integrable_exp_neg_norm_rpow`: so is `exp (-‖·‖ ^ q)` when `0 < q`.
 * `TauCeti.memLp_exp_neg_mul_norm`: it lies in every `Lᵖ` with `p ≠ 0`.
 * `Continuous.memLp_of_isBigO_exp_neg_mul_norm`: so does every continuous function which is
   `O(exp (-(a * ‖·‖)))` at infinity.
@@ -277,6 +278,23 @@ theorem integrable_exp_neg_mul_norm {E : Type*} [NormedAddCommGroup E] [NormedSp
     exact (integrable_const (1 : ℝ)).congr (.of_forall fun x ↦ by simp [Subsingleton.elim x 0])
   · refine (integrable_fun_norm_addHaar μ (f := fun t ↦ Real.exp (-(a * t)))).mpr ?_
     simpa only [smul_eq_mul] using integrableOn_pow_mul_exp_neg_mul_Ioi _ ha
+
+/-- The radial weight `exp (-‖x‖ ^ q)` is integrable for every additive Haar measure on a
+finite-dimensional real normed space, when `0 < q`: in polar coordinates this is the convergence
+of `∫₀^∞ r ^ (n - 1) exp (-r ^ q) dr`. -/
+theorem integrable_exp_neg_norm_rpow {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] (μ : Measure E)
+    [μ.IsAddHaarMeasure] {q : ℝ} (hq : 0 < q) :
+    Integrable (fun x : E ↦ Real.exp (-‖x‖ ^ q)) μ := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · have : CompactSpace E := Finite.compactSpace
+    exact (integrable_const (Real.exp (-‖(0 : E)‖ ^ q))).congr
+      (.of_forall fun x ↦ by rw [Subsingleton.elim x 0])
+  · refine (integrable_fun_norm_addHaar μ (f := fun r ↦ Real.exp (-r ^ q))).mpr
+      ((integrableOn_rpow_mul_exp_neg_rpow (s := ((Module.finrank ℝ E - 1 : ℕ) : ℝ))
+        (neg_one_lt_zero.trans_le (Nat.cast_nonneg _)) hq).congr_fun (fun r _ ↦ ?_)
+        measurableSet_Ioi)
+    simp only [Real.rpow_natCast, smul_eq_mul]
 
 /-- The radial exponential `exp (-a ‖x‖)` lies in every `Lᵖ`, `p ≠ 0`, for every additive Haar
 measure on a finite-dimensional real normed space, when `0 < a`: its `p`-th power is the radial

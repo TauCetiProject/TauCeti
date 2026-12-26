@@ -367,6 +367,13 @@ instance isEmpty_zmodLinearEquiv_kummerCoeff_zero :
     IsEmpty (ZMod 0 ≃ₗ[ZMod 0] KummerCoeff K 0) :=
   isEmpty_zmodLinearEquiv_kummerCoeff Nat.cast_zero
 
+variable {K n} in
+/-- `(Kˢ)ˣ` is an `n`-divisible group when `n` is invertible in `K`: this is
+`TauCeti.unitsCoeffPow_surjective` in additive notation. -/
+theorem nsmul_unitsCoeff_surjective (hn : IsUnit (n : K)) :
+    Function.Surjective fun x : UnitsCoeff K ↦ n • x := by
+  simpa only [← unitsCoeffPow_eq_nsmul] using unitsCoeffPow_surjective K n hn
+
 /-- **The Kummer sequence** `1 → μₙ → (Kˢ)ˣ → (Kˢ)ˣ → 1` of discrete `G_K`-modules, for `n`
 invertible in `K` (NSW (6.2.1)). It is the datum the long exact sequence of continuous cohomology
 is applied to, and its degree-zero connecting map is the Kummer map. -/
