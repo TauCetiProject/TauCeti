@@ -14,8 +14,9 @@ import TauCeti.Analysis.Calculus.MeanValue
 /-!
 # Compatibility with a nondegenerate metric along a curve
 
-Let `g` be a smooth symmetric nondegenerate metric on `M`, of any signature, and let `∇` be a
-covariant derivative on `TM` compatible with `g`. This file proves the product rule
+Let `g` be a symmetric nondegenerate metric on `M`, of any signature and of class `C^k` with
+`k ≠ 0`, and let `∇` be a covariant derivative on `TM` compatible with `g`. This file proves the
+product rule
 
 `(d/dt) g(V, W) = g(D V / dt, W) + g(V, D W / dt)`
 
