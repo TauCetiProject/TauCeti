@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.KoszulComplex.Coordinate.Homology
-public import TauCeti.RingTheory.KoszulComplex.Coordinate.MapCoefficients
+public import TauCeti.RingTheory.KoszulComplex.MapCoefficients
 
 /-!
 # Transferring the coordinate homotopy
@@ -23,7 +23,7 @@ noncomputable section
 
 namespace TauCeti.koszulComplex
 
-open CoordinateDivision
+open CoordinateDivision CoordinateProjection TauCeti.exteriorPower
 
 variable {R S M N ι : Type*} [CommRing R] [CommRing S] [AddCommGroup M]
   [AddCommGroup N] [Module R M] [Module S N] [LinearOrder ι]
@@ -58,45 +58,67 @@ variable (ψ : Module.Dual S N)
 
 include hg hgf in
 /-- The remaining degree-zero term is obtained by transferring scalar substitution. -/
-theorem differential_transferHomotopy_zero (l : List ι) (x : ⋀[S]^0 N) :
+theorem koszulDifferential_transferHomotopy_zero (l : List ι) (x : ⋀[S]^0 N) :
     exteriorPower.zeroEquiv S N (koszulDifferential ψ 0 (transferHomotopy c p f g m 0 l x)) =
       exteriorPower.zeroEquiv S N x -
-        g (restrictList p l (f (exteriorPower.zeroEquiv S N x))) := by
+        g (restrictList (projections p) l (f (exteriorPower.zeroEquiv S N x))) := by
   have hw : koszulDifferential ψ 0 (ExteriorAlgebra.wedgeLeft m 0 x) = ψ m • x :=
     LinearMap.congr_fun (koszulDifferential_comp_wedgeLeft_zero ψ m) x
-  rw [transferHomotopy_apply, map_add, hw, differential_mapCoefficients b c g φ ψ hg,
-    differential_homotopyList_zero, map_add, zeroEquiv_mapCoefficients, map_sub,
+  rw [transferHomotopy_apply, map_add, hw, koszulDifferential_mapCoefficients b c g φ ψ hg,
+    koszulDifferential_homotopyList_zero, map_add, zeroEquiv_mapCoefficients, map_sub,
     zeroEquiv_projectList, zeroEquiv_mapCoefficients, map_sub, hgf, map_smul,
     smul_eq_mul, sub_mul, one_mul]
   abel
 
-include hf hg hgf in
-/-- For a list covering the basis, the transferred operator contracts positive degrees. -/
-theorem transferHomotopy_identity (l : List ι) (hl : ∀ i, i ∈ l) (n : ℕ)
-    (x : ⋀[S]^(n + 1) N) :
+include hf hg in
+/-- The transferred homotopy multiplies a positive-degree element by `u` if the
+composite on coefficients acts by `u - ψ m` and the list kills the lifted element. -/
+theorem transferHomotopy_koszulDifferential_add_of_projectList_eq_zero
+    {u : S} (hu : ∀ r, g (f r) = (u - ψ m) * r) (l : List ι) (n : ℕ)
+    (x : ⋀[S]^(n + 1) N)
+    (hl : projectList (projections p) (n + 1) l (mapCoefficients c b f (n + 1) x) = 0) :
     transferHomotopy c p f g m n l (koszulDifferential ψ n x) +
-      koszulDifferential ψ (n + 1) (transferHomotopy c p f g m (n + 1) l x) = x := by
+      koszulDifferential ψ (n + 1) (transferHomotopy c p f g m (n + 1) l x) = u • x := by
   have hw : ExteriorAlgebra.wedgeLeft m n (koszulDifferential ψ n x) +
       koszulDifferential ψ (n + 1) (ExteriorAlgebra.wedgeLeft m (n + 1) x) = ψ m • x :=
     LinearMap.congr_fun (wedgeLeft_comp_koszulDifferential_add ψ m n) x
   rw [transferHomotopy_apply, transferHomotopy_apply, map_add,
-    differential_mapCoefficients b c g φ ψ hg, ← differential_mapCoefficients c b f ψ φ hf,
-    add_add_add_comm, hw, ← map_add, homotopyList_identity, projectList_eq_zero p l hl,
-    sub_zero, mapCoefficients_comp_smul c b f g hgf]
-  exact (add_smul (1 - ψ m) (ψ m) x).symm.trans (by rw [sub_add_cancel, one_smul])
+    koszulDifferential_mapCoefficients b c g φ ψ hg,
+    ← koszulDifferential_mapCoefficients c b f ψ φ hf,
+    add_add_add_comm, hw, ← map_add, homotopyList_koszulDifferential_add,
+    hl, sub_zero, mapCoefficients_mapCoefficients_eq_smul c b f g hu]
+  exact (add_smul (u - ψ m) (ψ m) x).symm.trans (by rw [sub_add_cancel])
+
+include hf hg hgf in
+/-- For a list covering the basis, the transferred operator contracts positive degrees. -/
+theorem transferHomotopy_koszulDifferential_add (l : List ι) (hl : ∀ i, i ∈ l) (n : ℕ)
+    (x : ⋀[S]^(n + 1) N) :
+    transferHomotopy c p f g m n l (koszulDifferential ψ n x) +
+      koszulDifferential ψ (n + 1) (transferHomotopy c p f g m (n + 1) l x) = x := by
+  simpa only [one_smul] using transferHomotopy_koszulDifferential_add_of_projectList_eq_zero
+    c p f g m ψ hf hg hgf l n x (projectList_eq_zero (projections p) l hl n _)
+
+include p hf hg in
+/-- The coefficient multiplier, corrected by the value of the functional at `m`,
+takes every positive-degree cycle to a boundary. -/
+theorem smul_mem_range_of_transfer {u : S} (hu : ∀ r, g (f r) = (u - ψ m) * r)
+    (n : ℕ) {x : ⋀[S]^(n + 1) N} (hx : koszulDifferential ψ n x = 0) :
+    u • x ∈ LinearMap.range (koszulDifferential ψ (n + 1)) := by
+  obtain ⟨l, hl⟩ := exists_projectList_eq_zero (projections p) n (mapCoefficients c b f _ x)
+  refine ⟨transferHomotopy c p f g m (n + 1) l x, ?_⟩
+  simpa only [hx, map_zero, zero_add] using
+    transferHomotopy_koszulDifferential_add_of_projectList_eq_zero c p f g m ψ hf hg hu l n x hl
 
 include p hf hg hgf in
 /-- Positive-degree exactness over the second coefficient ring. -/
-theorem exactAt_succ_of_transfer [Finite ι] (n : ℕ) :
+theorem exactAt_succ_of_transfer (n : ℕ) :
     (koszulComplex ψ).ExactAt (n + 1) := by
-  let _ := Fintype.ofFinite ι
   rw [exactAt_succ_iff]
   intro x
   constructor
   · intro hx
-    refine ⟨transferHomotopy c p f g m (n + 1) Finset.univ.toList x, ?_⟩
-    simpa only [hx, map_zero, zero_add] using
-      transferHomotopy_identity c p f g m ψ hf hg hgf Finset.univ.toList (by simp) n x
+    simpa only [one_smul, LinearMap.mem_range, Set.mem_range] using
+      smul_mem_range_of_transfer c p f g m ψ hf hg hgf n hx
   · rintro ⟨y, rfl⟩
     exact koszulDifferential_koszulDifferential ψ n y
 

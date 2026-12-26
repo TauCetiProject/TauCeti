@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.ExteriorPower.WedgeLeft
 public import TauCeti.RingTheory.KoszulComplex.ChangeOfRings
 import TauCeti.LinearAlgebra.Basis.Semilinear
 
@@ -30,7 +31,7 @@ structure CoordinateProjection {R M ι : Type*} [CommRing R] [AddCommGroup M] [M
   /-- The selected equation vanishes after substitution. -/
   subst_self : subst (φ (b i)) = 0
   /-- All other equations are unchanged. -/
-  subst_ne : ∀ j, j ≠ i → subst (φ (b j)) = φ (b j)
+  subst_of_ne : ∀ j, j ≠ i → subst (φ (b j)) = φ (b j)
 
 namespace CoordinateProjection
 
@@ -45,7 +46,7 @@ def onGenerators : M →ₛₗ[p.subst] M := by
 @[simp] theorem onGenerators_self : p.onGenerators (b i) = 0 := by
   simp [onGenerators]
 
-theorem onGenerators_ne {j : ι} (h : j ≠ i) : p.onGenerators (b j) = b j := by
+theorem onGenerators_of_ne {j : ι} (h : j ≠ i) : p.onGenerators (b j) = b j := by
   simp [onGenerators, h]
 
 theorem apply_onGenerators (x : M) : φ (p.onGenerators x) = p.subst (φ x) := by
@@ -55,14 +56,21 @@ theorem apply_onGenerators (x : M) : φ (p.onGenerators x) = p.subst (φ x) := b
     by_cases hj : j = i
     · subst j
       simp [p.subst_self]
-    · simp [p.onGenerators_ne hj, p.subst_ne j hj]
+    · simp [p.onGenerators_of_ne hj, p.subst_of_ne j hj]
   exact LinearMap.congr_fun h x
 
 /-- The induced substitution in each exterior degree. -/
 def project (n : ℕ) : ⋀[R]^n M →ₛₗ[p.subst] ⋀[R]^n M :=
   exteriorPower.semilinearMap n p.onGenerators
 
-theorem differential_project (n : ℕ) (x : ⋀[R]^(n + 1) M) :
+/-- Projection on a decomposable product acts on each factor. -/
+@[simp] theorem project_ιMulti (n : ℕ) (v : Fin n → M) :
+    p.project n (exteriorPower.ιMulti R n v) =
+      exteriorPower.ιMulti R n (p.onGenerators ∘ v) := by
+  rw [project, exteriorPower.semilinearMap_ιMulti]
+
+/-- Setting one coordinate and its generator to zero commutes with the differential. -/
+theorem koszulDifferential_project (n : ℕ) (x : ⋀[R]^(n + 1) M) :
     koszulDifferential φ n (p.project (n + 1) x) =
       p.project n (koszulDifferential φ n x) :=
   koszulDifferential_semilinearMap p.onGenerators p.apply_onGenerators n x
@@ -79,33 +87,31 @@ variable [LinearOrder ι] {n : ℕ} {s : Set.powersetCard ι n}
 theorem project_basis_of_mem (h : i ∈ s.val) :
     p.project n (b.exteriorPower n s) = 0 := by
   obtain ⟨j, hj⟩ := (Set.powersetCard.mem_range_ofFinEmbEquiv_symm_iff_mem s i).mpr h
-  rw [project, exteriorPower.basis_apply, exteriorPower.ιMulti_family,
-    exteriorPower.semilinearMap_ιMulti]
+  rw [exteriorPower.basis_apply, exteriorPower.ιMulti_family, project_ιMulti]
   exact (exteriorPower.ιMulti R n).map_coord_zero j (by simp [hj])
 
 theorem project_basis_of_notMem (h : i ∉ s.val) :
     p.project n (b.exteriorPower n s) = b.exteriorPower n s := by
-  rw [project, exteriorPower.basis_apply, exteriorPower.ιMulti_family,
-    exteriorPower.semilinearMap_ιMulti]
+  rw [exteriorPower.basis_apply, exteriorPower.ιMulti_family, project_ιMulti]
   congr 1
   funext j
-  apply p.onGenerators_ne
+  apply p.onGenerators_of_ne
   exact fun he ↦ h ((Set.powersetCard.mem_range_ofFinEmbEquiv_symm_iff_mem s i).mp ⟨j, he⟩)
-
-omit p in
-theorem wedgeLeft_basis_of_mem (h : i ∈ s.val) :
-    ExteriorAlgebra.wedgeLeft (b i) n (b.exteriorPower n s) = 0 := by
-  obtain ⟨j, hj⟩ := (Set.powersetCard.mem_range_ofFinEmbEquiv_symm_iff_mem s i).mpr h
-  rw [exteriorPower.basis_apply, exteriorPower.ιMulti_family, ExteriorAlgebra.wedgeLeft_ιMulti]
-  exact (exteriorPower.ιMulti R (n + 1)).map_eq_zero_of_eq _ (i := 0) (j := j.succ)
-    (by simp [hj]) (Fin.succ_ne_zero j).symm
 
 theorem wedgeLeft_project_basis (s : Set.powersetCard ι n) :
     ExteriorAlgebra.wedgeLeft (b i) n (p.project n (b.exteriorPower n s)) =
       ExteriorAlgebra.wedgeLeft (b i) n (b.exteriorPower n s) := by
   by_cases h : i ∈ s.val
-  · rw [p.project_basis_of_mem h, map_zero, wedgeLeft_basis_of_mem h]
+  · rw [p.project_basis_of_mem h, map_zero, ExteriorAlgebra.wedgeLeft_exteriorPower_basis_of_mem h]
   · rw [p.project_basis_of_notMem h]
+
+/-- For a single term only the change in its scalar coefficient survives wedging. -/
+theorem wedgeLeft_sub_project_smul_basis (s : Set.powersetCard ι n) (r : R) :
+    ExteriorAlgebra.wedgeLeft (b i) n (r • b.exteriorPower n s -
+      p.project n (r • b.exteriorPower n s)) =
+    (r - p.subst r) • ExteriorAlgebra.wedgeLeft (b i) n (b.exteriorPower n s) := by
+  rw [map_smulₛₗ, map_sub, map_smul, map_smul, p.wedgeLeft_project_basis]
+  exact (sub_smul _ _ _).symm
 
 end Basis
 

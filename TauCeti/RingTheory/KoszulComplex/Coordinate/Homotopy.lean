@@ -10,10 +10,9 @@ public import TauCeti.RingTheory.KoszulComplex.Coordinate.Division
 /-!
 # Homotopy for a single Koszul coordinate
 
-The operator obtained by dividing the wedged difference satisfies
-`d H + H d = 1 - P`. The proof first multiplies by the selected equation and
-then uses the anticommutator for left exterior multiplication. The homotopy
-on a multiple of an equation is simply a wedge product.
+The divided difference H gives `d H + H d = 1 - P` in positive degrees
+and `d H = 1 - P` in degree zero. On multiples of the chosen equation,
+H is exterior multiplication by the corresponding generator.
 
 The identities for wedge multiplication are
 `koszulDifferential_comp_wedgeLeft_zero` and `wedgeLeft_comp_koszulDifferential_add`
@@ -31,35 +30,34 @@ variable {R M ι : Type*} [CommRing R] [AddCommGroup M] [Module R M]
 
 /-- On a multiple of the selected equation, the quotient is just left multiplication
 by the matching odd generator. -/
-@[simp] theorem homotopy_eqn_smul (n : ℕ) (x : ⋀[R]^n M) :
+@[simp] theorem homotopy_equation_smul (n : ℕ) (x : ⋀[R]^n M) :
     p.homotopy n (φ (b i) • x) = ExteriorAlgebra.wedgeLeft (b i) n x := by
-  apply p.regular_smul (n + 1)
+  apply p.smul_left_cancel (n + 1)
   rw [p.smul_homotopy, map_smulₛₗ, p.subst_self, zero_smul, sub_zero, map_smul]
 
 /-- On a basis product, apply the scalar divided difference to its coefficient. -/
-theorem homotopy_basis [LinearOrder ι] {n : ℕ} (s : Set.powersetCard ι n) {r d : R}
+theorem homotopy_smul_basis [LinearOrder ι] {n : ℕ} (s : Set.powersetCard ι n) {r d : R}
     (hd : r - p.subst r = φ (b i) * d) :
     p.homotopy n (r • b.exteriorPower n s) =
       d • ExteriorAlgebra.wedgeLeft (b i) n (b.exteriorPower n s) := by
-  apply p.regular_smul (n + 1)
-  rw [p.smul_homotopy, map_smulₛₗ, map_sub, map_smul, map_smul,
-    p.wedgeLeft_project_basis]
-  erw [← sub_smul]
-  rw [hd, mul_smul]
+  apply Eq.symm
+  rw [p.eq_homotopy_iff, p.wedgeLeft_sub_project_smul_basis, hd, mul_smul]
 
-theorem differential_homotopy_zero (x : ⋀[R]^0 M) :
+/-- In degree zero, the differential recovers the coefficient minus its substitution. -/
+theorem koszulDifferential_homotopy_zero (x : ⋀[R]^0 M) :
     koszulDifferential φ 0 (p.homotopy 0 x) = x - p.project 0 x := by
-  apply p.regular_smul 0
+  apply p.smul_left_cancel 0
   rw [← map_smul, p.smul_homotopy]
   exact LinearMap.congr_fun (koszulDifferential_comp_wedgeLeft_zero φ (b i)) _
 
-theorem homotopy_identity (n : ℕ) (x : ⋀[R]^(n + 1) M) :
+/-- In positive degrees the homotopy satisfies `H d + d H = 1 - P`. -/
+theorem homotopy_koszulDifferential_add (n : ℕ) (x : ⋀[R]^(n + 1) M) :
     p.homotopy n (koszulDifferential φ n x) +
       koszulDifferential φ (n + 1) (p.homotopy (n + 1) x) =
     x - p.project (n + 1) x := by
-  apply p.regular_smul (n + 1)
+  apply p.smul_left_cancel (n + 1)
   rw [smul_add, p.smul_homotopy, ← map_smul, p.smul_homotopy,
-    ← p.differential_project, ← map_sub]
+    ← p.koszulDifferential_project, ← map_sub]
   exact LinearMap.congr_fun (wedgeLeft_comp_koszulDifferential_add φ (b i) n) _
 
 end TauCeti.koszulComplex.CoordinateDivision

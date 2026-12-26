@@ -19,11 +19,11 @@ public section
 
 noncomputable section
 
-namespace TauCeti.koszulComplex.CoordinateDivision
+namespace TauCeti.koszulComplex.CoordinateProjection
 
 variable {R M ι : Type*} [CommRing R] [AddCommGroup M] [Module R M]
   {b : Module.Basis ι R M} {φ : Module.Dual R M}
-  (p : ∀ i, CoordinateDivision b φ i)
+  (p : ∀ i, CoordinateProjection b φ i)
 
 /-- Successive substitutions on scalars, in list order. -/
 def restrictList : List ι → R →+* R
@@ -49,6 +49,41 @@ def projectList (n : ℕ) : List ι → (⋀[R]^n M →+ ⋀[R]^n M)
     projectList p n (i :: l) x = projectList p n l ((p i).project n x) :=
   (rfl)
 
+theorem projectList_smul (n : ℕ) (l : List ι) (r : R) (x : ⋀[R]^n M) :
+    projectList p n l (r • x) = restrictList p l r • projectList p n l x := by
+  induction l generalizing r x with
+  | nil => simp
+  | cons i l ih => rw [projectList_cons, map_smulₛₗ, ih, restrictList_cons, projectList_cons]
+
+@[simp] theorem zeroEquiv_projectList (l : List ι) (x : ⋀[R]^0 M) :
+    exteriorPower.zeroEquiv R M (projectList p 0 l x) =
+      restrictList p l (exteriorPower.zeroEquiv R M x) := by
+  induction l generalizing x with
+  | nil => simp
+  | cons i l ih => rw [projectList_cons, ih, (p i).zeroEquiv_project, restrictList_cons]
+
+/-- Successive coordinate projections form a chain map, in any order. -/
+theorem koszulDifferential_projectList (n : ℕ) (l : List ι) (x : ⋀[R]^(n + 1) M) :
+    koszulDifferential φ n (projectList p (n + 1) l x) =
+      projectList p n l (koszulDifferential φ n x) := by
+  induction l generalizing x with
+  | nil => simp
+  | cons i l ih => rw [projectList_cons, ih, (p i).koszulDifferential_project, projectList_cons]
+
+end TauCeti.koszulComplex.CoordinateProjection
+
+namespace TauCeti.koszulComplex.CoordinateDivision
+
+open CoordinateProjection
+
+variable {R M ι : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+  {b : Module.Basis ι R M} {φ : Module.Dual R M}
+  (p : ∀ i, CoordinateDivision b φ i)
+
+/-- The projections underlying a family of coordinate divisions. -/
+abbrev projections (i : ι) : CoordinateProjection b φ i :=
+  (p i).toCoordinateProjection
+
 /-- Sum of the successive degree-raising operators, acting after the preceding
 coordinates have been set to zero. -/
 def homotopyList (n : ℕ) : List ι → (⋀[R]^n M →+ ⋀[R]^(n + 1) M)
@@ -62,26 +97,6 @@ def homotopyList (n : ℕ) : List ι → (⋀[R]^n M →+ ⋀[R]^(n + 1) M)
     homotopyList p n (i :: l) x =
       (p i).homotopy n x + homotopyList p n l ((p i).project n x) :=
   (rfl)
-
-theorem projectList_smul (n : ℕ) (l : List ι) (r : R) (x : ⋀[R]^n M) :
-    projectList p n l (r • x) = restrictList p l r • projectList p n l x := by
-  induction l generalizing r x with
-  | nil => simp
-  | cons i l ih => rw [projectList_cons, map_smulₛₗ, ih, restrictList_cons, projectList_cons]
-
-theorem zeroEquiv_projectList (l : List ι) (x : ⋀[R]^0 M) :
-    exteriorPower.zeroEquiv R M (projectList p 0 l x) =
-      restrictList p l (exteriorPower.zeroEquiv R M x) := by
-  induction l generalizing x with
-  | nil => simp
-  | cons i l ih => rw [projectList_cons, ih, (p i).zeroEquiv_project, restrictList_cons]
-
-theorem differential_projectList (n : ℕ) (l : List ι) (x : ⋀[R]^(n + 1) M) :
-    koszulDifferential φ n (projectList p (n + 1) l x) =
-      projectList p n l (koszulDifferential φ n x) := by
-  induction l generalizing x with
-  | nil => simp
-  | cons i l ih => rw [projectList_cons, ih, (p i).differential_project, projectList_cons]
 
 /-- Coefficients fixed by the substitutions pass through the whole homotopy. -/
 theorem homotopyList_smul (n : ℕ) (l : List ι) {r : R} (h : ∀ i ∈ l, (p i).subst r = r)
@@ -97,7 +112,7 @@ theorem homotopyList_smul (n : ℕ) (l : List ι) {r : R} (h : ∀ i ∈ l, (p i
 /-- Bundle the homotopy as a linear map over any coefficient ring fixed by the
 substitutions, acting by restriction of scalars. -/
 def linearHomotopy {S : Type*} [Semiring S] (a : S →+* R)
-    (h : ∀ i r, (p i).subst (a r) = a r) (n : ℕ) (l : List ι) :
+    (n : ℕ) (l : List ι) (h : ∀ i ∈ l, ∀ r, (p i).subst (a r) = a r) :
     letI := Module.compHom (⋀[R]^n M) a
     letI := Module.compHom (⋀[R]^(n + 1) M) a
     ⋀[R]^n M →ₗ[S] ⋀[R]^(n + 1) M := by
@@ -106,32 +121,33 @@ def linearHomotopy {S : Type*} [Semiring S] (a : S →+* R)
   exact
     { toFun := homotopyList p n l
       map_add' := map_add _
-      map_smul' := fun r x ↦ homotopyList_smul p n l (r := a r) (fun i _ ↦ h i r) x }
+      map_smul' := fun r x ↦ homotopyList_smul p n l (r := a r) (fun i hi ↦ h i hi r) x }
 
 @[simp] theorem linearHomotopy_apply {S : Type*} [Semiring S] (a : S →+* R)
-    (h : ∀ i r, (p i).subst (a r) = a r) (n : ℕ) (l : List ι) (x : ⋀[R]^n M) :
-    linearHomotopy p a h n l x = homotopyList p n l x :=
+    (n : ℕ) (l : List ι) (h : ∀ i ∈ l, ∀ r, (p i).subst (a r) = a r) (x : ⋀[R]^n M) :
+    linearHomotopy p a n l h x = homotopyList p n l x :=
   (rfl)
 
-theorem differential_homotopyList_zero (l : List ι) (x : ⋀[R]^0 M) :
-    koszulDifferential φ 0 (homotopyList p 0 l x) = x - projectList p 0 l x := by
+/-- In degree zero the homotopy recovers the difference from successive substitutions. -/
+theorem koszulDifferential_homotopyList_zero (l : List ι) (x : ⋀[R]^0 M) :
+    koszulDifferential φ 0 (homotopyList p 0 l x) = x - projectList (projections p) 0 l x := by
   induction l generalizing x with
   | nil => simp
   | cons i l ih =>
-    rw [homotopyList_cons, map_add, (p i).differential_homotopy_zero, ih, projectList_cons]
+    rw [homotopyList_cons, map_add, (p i).koszulDifferential_homotopy_zero, ih, projectList_cons]
     abel
 
-/-- The homotopy from the identity to the successive substitutions, in positive degree. -/
-theorem homotopyList_identity (n : ℕ) (l : List ι) (x : ⋀[R]^(n + 1) M) :
+/-- In positive degrees `H d + d H = 1 - P` for the composite projection. -/
+theorem homotopyList_koszulDifferential_add (n : ℕ) (l : List ι) (x : ⋀[R]^(n + 1) M) :
     homotopyList p n l (koszulDifferential φ n x) +
       koszulDifferential φ (n + 1) (homotopyList p (n + 1) l x) =
-    x - projectList p (n + 1) l x := by
+    x - projectList (projections p) (n + 1) l x := by
   induction l generalizing x with
   | nil => simp
   | cons i l ih =>
     rw [homotopyList_cons, homotopyList_cons, map_add,
-      ← (p i).differential_project, projectList_cons, add_add_add_comm,
-      (p i).homotopy_identity, ih]
+      ← (p i).koszulDifferential_project, projectList_cons, add_add_add_comm,
+      (p i).homotopy_koszulDifferential_add, ih]
     abel
 
 end TauCeti.koszulComplex.CoordinateDivision

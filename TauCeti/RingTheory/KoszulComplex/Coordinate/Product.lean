@@ -24,6 +24,29 @@ open scoped ContDiff Manifold
 
 namespace TauCeti.koszulComplex.Smooth.Product
 
+open ContMDiffMap.Hyperplane
+
+section
+
+variable (Y ι : Type*) [Zero Y]
+
+/-- The constant directions on the second factor dual to the equations. -/
+def axis (i : ι) : Y × (ι → ℝ) := by
+  classical
+  exact (0, Pi.single i 1)
+
+@[simp] theorem axis_fst (i : ι) : (axis Y ι i).1 = 0 :=
+  (rfl)
+
+@[simp] theorem axis_snd [DecidableEq ι] (i : ι) : (axis Y ι i).2 = Pi.single i 1 := by
+  funext j
+  by_cases h : j = i
+  · subst j
+    simp [axis]
+  · simp [axis, h]
+
+end
+
 variable (Y ι : Type*) [NormedAddCommGroup Y] [NormedSpace ℝ Y]
 
 local notation "E" => Y × (ι → ℝ)
@@ -36,18 +59,13 @@ def form (i : ι) : E →L[ℝ] ℝ :=
 @[simp] theorem form_apply (i : ι) (x : E) : form Y ι i x = x.2 i :=
   (rfl)
 
-/-- The constant directions on the second factor dual to the equations. -/
-def axis (i : ι) : E := by
-  classical
-  exact (0, Pi.single i 1)
-
 theorem form_axis (i : ι) : form Y ι i (axis Y ι i) = 1 := by
   classical
-  simp [axis]
+  simp
 
-theorem form_axis_ne (i j : ι) (h : j ≠ i) : form Y ι j (axis Y ι i) = 0 := by
+theorem form_axis_of_ne (i j : ι) (h : j ≠ i) : form Y ι j (axis Y ι i) = 0 := by
   classical
-  simp [axis, h]
+  simp [h]
 
 variable [Fintype ι]
 
@@ -56,13 +74,13 @@ local notation "B" => C^∞⟮𝓘(ℝ, Y), Y; ℝ⟯
 
 /-- The smooth Koszul differential on a product is exact in every positive degree. -/
 theorem exactAt_succ (n : ℕ) : (koszulComplex (equations (form Y ι))).ExactAt (n + 1) :=
-  Smooth.exactAt_succ _ _ (form_axis Y ι) (form_axis_ne Y ι) n
+  Smooth.exactAt_succ _ _ (form_axis Y ι) (form_axis_of_ne Y ι) n
 
 private def zeroSection : C^∞⟮𝓘(ℝ, Y), Y; 𝓘(ℝ, E), E⟯ :=
-  ⟨fun y ↦ (y, 0), (contDiff_id.prodMk contDiff_const).contMDiff⟩
+  (ContinuousLinearMap.inl ℝ Y (ι → ℝ) : Y →L[ℝ] E)
 
 private def parameters : C^∞⟮𝓘(ℝ, E), E; 𝓘(ℝ, Y), Y⟯ :=
-  ⟨Prod.fst, contDiff_fst.contMDiff⟩
+  (ContinuousLinearMap.fst ℝ Y (ι → ℝ) : E →L[ℝ] Y)
 
 /-- Restriction to the zero section of the equation coordinates. -/
 def evaluate : A →ₐ[ℝ] B :=
@@ -84,22 +102,24 @@ def extend : B →ₐ[ℝ] A :=
   ext y
   simp
 
+/-- The coordinate ideal consists exactly of the functions vanishing on the zero section. -/
 theorem range_eq_ker :
     LinearMap.range (equations (form Y ι)) = RingHom.ker (evaluate Y ι).toRingHom := by
   ext f
-  rw [mem_range_iff _ _ (form_axis Y ι) (form_axis_ne Y ι), RingHom.mem_ker]
-  change _ ↔ evaluate Y ι f = 0
+  rw [mem_range_iff _ _ (form_axis Y ι) (form_axis_of_ne Y ι), RingHom.mem_ker]
+  rw [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
   constructor
   · intro hf
     ext y
-    rw [evaluate_apply]
+    rw [evaluate_apply, ContMDiffMap.coe_zero, Pi.zero_apply]
     exact hf (y, 0) (fun _ ↦ by simp)
   · intro hf x hx
     have he : x.2 = 0 := funext fun i ↦ (form_apply Y ι i x).symm.trans (hx i)
     have hy := congrArg (fun g : B ↦ g x.1) hf
-    rw [evaluate_apply, ← he] at hy
+    rw [evaluate_apply, ContMDiffMap.coe_zero, Pi.zero_apply, ← he] at hy
     exact hy
 
+/-- Every smooth parameter function is a restriction to the zero section. -/
 theorem evaluate_surjective : Function.Surjective (evaluate Y ι) :=
   fun g ↦ ⟨_, evaluate_extend Y ι g⟩
 
@@ -113,8 +133,13 @@ def quotientEquiv : (A ⧸ LinearMap.range (equations (form Y ι))) ≃ₐ[ℝ] 
   rw [quotientEquiv]
   exact Ideal.quotientKerAlgEquivOfSurjective_mk (evaluate_surjective Y ι) f
 
+@[simp] theorem quotientEquiv_symm_apply (g : B) :
+    (quotientEquiv Y ι).symm g = Ideal.Quotient.mk _ (extend Y ι g) := by
+  apply (quotientEquiv Y ι).injective
+  rw [AlgEquiv.apply_symm_apply, quotientEquiv_mk, evaluate_extend]
+
 local notation "D" =>
-  division (form Y ι) (axis Y ι) (form_axis Y ι) (form_axis_ne Y ι)
+  division (form Y ι) (axis Y ι) (form_axis Y ι) (form_axis_of_ne Y ι)
 
 /-- Every substitution leaves functions of the parameters alone. Applying
 `CoordinateDivision.linearHomotopy` with the extension morphism therefore gives a
@@ -122,21 +147,24 @@ homotopy over the parameter ring. -/
 theorem subst_extend (i : ι) (g : B) : (D i).subst (extend Y ι g) = extend Y ι g := by
   ext x
   rw [division_subst, restrict_apply, extend_apply, extend_apply]
-  simp [axis]
+  simp
+
+open CoordinateProjection
+
+local notation "P" => CoordinateDivision.projections D
 
 /-- The successive substitutions give evaluation at zero followed by extension. -/
 theorem restrictList_eq (l : List ι) (hl : ∀ i, i ∈ l) (f : A) :
-    CoordinateDivision.restrictList D l f = extend Y ι (evaluate Y ι f) := by
+    restrictList P l f = extend Y ι (evaluate Y ι f) := by
   have h : f - extend Y ι (evaluate Y ι f) ∈ LinearMap.range (equations (form Y ι)) := by
     rw [range_eq_ker, RingHom.mem_ker]
-    change evaluate Y ι _ = 0
-    rw [map_sub, evaluate_extend, sub_self]
-  have hfix (g : B) (s : List ι) : CoordinateDivision.restrictList D s (extend Y ι g) =
+    rw [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, map_sub, evaluate_extend, sub_self]
+  have hfix (g : B) (s : List ι) : restrictList P s (extend Y ι g) =
       extend Y ι g := by
     induction s with
-    | nil => rw [CoordinateDivision.restrictList_nil]
-    | cons i s ih => rw [CoordinateDivision.restrictList_cons, subst_extend, ih]
-  rw [CoordinateDivision.range_eq_ker_restrictList D l hl, RingHom.mem_ker, map_sub,
+    | nil => rw [restrictList_nil]
+    | cons i s ih => rw [restrictList_cons, subst_extend, ih]
+  rw [range_eq_ker_restrictList P (fun i ↦ (D i).dvd_sub) l hl, RingHom.mem_ker, map_sub,
     sub_eq_zero, hfix] at h
   exact h
 
