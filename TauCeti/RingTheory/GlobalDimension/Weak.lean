@@ -56,7 +56,9 @@ results are deduced from the theory over preadditive categories:
   bounded by both the left and the right global dimension.
 * `TauCeti.weakGlobalDimension_le_zero_of_isSemisimpleRing` and
   `TauCeti.weakGlobalDimension_eq_zero_of_isSemisimpleRing`: a semisimple ring has weak global
-  dimension at most `0`, and exactly `0` when it is nonzero.
+  dimension at most `0`, and exactly `0` when it is nonzero. More generally, a nonzero ring of
+  weak global dimension at most `0` has weak global dimension `0`
+  (`TauCeti.weakGlobalDimension_eq_zero_of_le_zero`).
 * `TauCeti.isVonNeumannRegularRing_tfae`: **characterizations of von Neumann regular rings.** A
   ring is von Neumann regular iff its weak global dimension is at most `0`, iff every left module
   is flat, iff every right module is flat, iff every finitely presented left module is projective,
@@ -64,7 +66,8 @@ results are deduced from the theory over preadditive categories:
   idempotent, iff every principal left ideal is a direct summand. The homological conditions are
   those of the category `SingleObj Aᵐᵒᵖ` (`TauCeti.isVonNeumannRegularCategory_tfae`); in
   particular every left module over a von Neumann regular ring, in any universe, is flat
-  (`TauCeti.IsVonNeumannRegularRing.balancedFlat`).
+  (`TauCeti.IsVonNeumannRegularRing.balancedFlat`), and a nonzero von Neumann regular ring has
+  weak global dimension `0` (`TauCeti.weakGlobalDimension_eq_zero_of_isVonNeumannRegularRing`).
 
 ## References
 
@@ -234,16 +237,18 @@ theorem weakGlobalDimension_le_zero_of_isSemisimpleRing [IsSemisimpleRing A] :
     have := Module.projective_of_isSemisimpleRing A M
     (flatDimension_le_projectiveDimension M).trans (Projective.projectiveDimension_le_zero M)
 
+/-- A nonzero ring of weak global dimension at most `0` has weak global dimension exactly `0`,
+as only the zero ring has weak global dimension `⊥`. -/
+theorem weakGlobalDimension_eq_zero_of_le_zero [Nontrivial A] (h : weakGlobalDimension.{v} A ≤ 0) :
+    weakGlobalDimension.{v} A = 0 :=
+  le_antisymm h <| WithBot.coe_bot_le.mpr <|
+    (weakGlobalDimension_eq_bot_iff A).not.mpr (not_subsingleton A)
+
 /-- A nonzero semisimple ring, for instance a field or a division ring, has weak global dimension
 zero. -/
 theorem weakGlobalDimension_eq_zero_of_isSemisimpleRing [IsSemisimpleRing A] [Nontrivial A] :
-    weakGlobalDimension.{v} A = 0 := by
-  obtain ⟨d, hd⟩ := WithBot.ne_bot_iff_exists.1
-    ((weakGlobalDimension_eq_bot_iff A).not.2 (not_subsingleton A))
-  have h := weakGlobalDimension_le_zero_of_isSemisimpleRing.{v} A
-  rw [← hd] at h ⊢
-  rw [← WithBot.coe_zero, WithBot.coe_le_coe, nonpos_iff_eq_zero] at h
-  rw [h, WithBot.coe_zero]
+    weakGlobalDimension.{v} A = 0 :=
+  weakGlobalDimension_eq_zero_of_le_zero A (weakGlobalDimension_le_zero_of_isSemisimpleRing A)
 
 end
 
@@ -276,6 +281,13 @@ theorem isVonNeumannRegularRing_iff_weakGlobalDimension_le_zero [Small.{v} A] :
     ← isVonNeumannRegularCategory_singleObj_mulOpposite_iff]
   exact ⟨fun _ ↦ e.inverse.isVonNeumannRegularCategory_of_fullyFaithful,
     fun _ ↦ e.functor.isVonNeumannRegularCategory_of_fullyFaithful⟩
+
+/-- A nonzero von Neumann regular ring, for instance a nonzero Boolean ring, has weak global
+dimension zero. -/
+theorem weakGlobalDimension_eq_zero_of_isVonNeumannRegularRing [Small.{v} A]
+    [IsVonNeumannRegularRing A] [Nontrivial A] : weakGlobalDimension.{v} A = 0 :=
+  weakGlobalDimension_eq_zero_of_le_zero A
+    ((isVonNeumannRegularRing_iff_weakGlobalDimension_le_zero A).mp inferInstance)
 
 /-- A ring is von Neumann regular exactly when every left module is flat. -/
 theorem isVonNeumannRegularRing_iff_forall_balancedFlat [Small.{v} A] :
