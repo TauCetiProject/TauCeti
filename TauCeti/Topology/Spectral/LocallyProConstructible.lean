@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.Spectral.LocallySpectral
 public import TauCeti.Topology.Spectral.ProConstructible
 import TauCeti.Topology.Compactness.Compact
+import TauCeti.Topology.Homeomorph.SetCongr
 import TauCeti.Topology.Spectral.Limits.Basic
 
 /-!
@@ -316,15 +317,7 @@ theorem IsLocallyProConstructible.isLocallySpectralMap_fst {R : Set (X × Y)}
   let O : Set R := Subtype.val ⁻¹' (V ×ˢ W)
   have hOo : IsOpen O := (hVo.prod hWo).preimage continuous_subtypeVal
   have hqO : q ∈ O := ⟨hUV hqU, hqW⟩
-  let eOP : O ≃ₜ P :=
-    { toFun := fun p ↦ ⟨⟨p.val.val, p.property⟩, p.val.property⟩
-      invFun := fun p ↦ ⟨⟨p.val.val, p.property⟩, p.val.property⟩
-      left_inv := fun _ ↦ rfl
-      right_inv := fun _ ↦ rfl
-      continuous_toFun :=
-        ((continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _).subtype_mk _
-      continuous_invFun :=
-        ((continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _).subtype_mk _ }
+  let eOP : O ≃ₜ P := Homeomorph.Set.preimageValComm R (V ×ˢ W)
   have : SpectralSpace O := by
     have : CompactSpace O := eOP.symm.compactSpace
     exact eOP.isOpenEmbedding.spectralSpace
@@ -333,7 +326,8 @@ theorem IsLocallyProConstructible.isLocallySpectralMap_fst {R : Set (X × Y)}
   refine ⟨U', hU'sub.trans inter_subset_left, hU'o, hqU', ?_⟩
   have hOV : MapsTo (fun p : R ↦ p.val.1) O V := fun _ hp ↦ hp.1
   have hg : IsSpectralMap (hOV.restrict (fun p : R ↦ p.val.1) O V) := by
-    have heOP (p : O) : ((eOP p : V ×ˢ W) : X × Y) = p.val.val := rfl
+    have heOP (p : O) : ((eOP p : V ×ˢ W) : X × Y) = p.val.val :=
+      congrArg (fun r ↦ r.val.val) (Homeomorph.Set.preimageValComm_apply R (V ×ˢ W) p)
     have hfactor : hOV.restrict (fun p : R ↦ p.val.1) O V =
         (Prod.fst : V × W → V) ∘ eVW ∘ (Subtype.val : P → V ×ˢ W) ∘ eOP := by
       funext p
