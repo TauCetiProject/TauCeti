@@ -20,8 +20,9 @@ discriminant vanishes and that the collision time lies in `[0, s]`
 time `s` form a Borel set (`TauCeti.HardSphere.measurableSet_hasGrazingBy`), which is null when
 `ε ≠ 0` (`TauCeti.HardSphere.addHaar_hasGrazingBy_eq_zero`).
 
-A two-body motion that does not graze by time `δ` has only outgoing contacts in `[0, δ]`, and a
-contact at a positive time is its collision
+A two-body motion that starts at distance at least `ε`, with any initial contact outgoing, and does
+not graze by time `δ` has only outgoing contacts in `[0, δ]`, and a contact at a positive time is
+its collision
 (`TauCeti.HardSphere.inner_twoBodyMap_pos_of_norm_eq`).
 Grazing collisions are excluded from the dynamics of hard spheres, for which the reflection law is
 not a deflection at a grazing contact.

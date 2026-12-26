@@ -55,7 +55,7 @@ theorem pairMap_headOn (he : ‖e‖ = 1) :
 abbrev linePoint (c : ℝ) : EuclideanSpace ℝ (Fin 1) := EuclideanSpace.single 0 c
 
 /-- The points of the line scale by coordinates. -/
-theorem linePoint_smul (c a : ℝ) : c • linePoint a = linePoint (c * a) := by
+theorem smul_linePoint (c a : ℝ) : c • linePoint a = linePoint (c * a) := by
   ext k
   simp [Subsingleton.elim k 0]
 

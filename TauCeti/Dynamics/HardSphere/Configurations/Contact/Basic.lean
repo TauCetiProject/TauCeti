@@ -168,26 +168,18 @@ theorem contactPartner_of_not_exists {ε : ℝ} {Z : Fin N → X × V} {i : Fin 
 
 /-- A particle different from its partner is at contact with it. -/
 theorem mk_contactPartner_mem_contactPairs_of_ne {ε : ℝ} {Z : Fin N → X × V} {i : Fin N}
-    (h : contactPartner ε Z i ≠ i) : s(i, contactPartner ε Z i) ∈ contactPairs ε Z := by
-  by_contra h'
-  exact h (contactPartner_of_not_exists fun hex ↦ h' (mk_contactPartner_mem_contactPairs hex))
+    (h : contactPartner ε Z i ≠ i) : s(i, contactPartner ε Z i) ∈ contactPairs ε Z :=
+  Set.mk_pairPartner_mem_of_ne h
 
 /-- For a contact matching, the partner of `i` is the particle at contact with `i`. -/
 theorem contactPartner_eq_of_mem {ε : ℝ} {Z : Fin N → X × V} (hM : IsContactMatching ε Z)
-    {i j : Fin N} (h : s(i, j) ∈ contactPairs ε Z) : contactPartner ε Z i = j := by
-  have hk := mk_contactPartner_mem_contactPairs ⟨j, h⟩
-  by_contra hne
-  have hpq : s(i, contactPartner ε Z i) ≠ s(i, j) := fun he ↦ hne (Sym2.congr_right.1 he)
-  exact (isContactMatching_iff ε Z).1 hM hk h hpq i (Sym2.mem_mk_left _ _) (Sym2.mem_mk_left _ _)
+    {i j : Fin N} (h : s(i, j) ∈ contactPairs ε Z) : contactPartner ε Z i = j :=
+  ((isContactMatching_iff ε Z).1 hM).pairPartner_eq_of_mem h
 
 /-- For a contact matching, the partner function is an involution. -/
 theorem contactPartner_involutive {ε : ℝ} {Z : Fin N → X × V} (hM : IsContactMatching ε Z) :
-    Function.Involutive (contactPartner ε Z) := by
-  intro i
-  by_cases h : ∃ j, s(i, j) ∈ contactPairs ε Z
-  · have hk := mk_contactPartner_mem_contactPairs h
-    exact contactPartner_eq_of_mem hM (Sym2.eq_swap ▸ hk)
-  · rw [contactPartner_of_not_exists h, contactPartner_of_not_exists h]
+    Function.Involutive (contactPartner ε Z) :=
+  ((isContactMatching_iff ε Z).1 hM).pairPartner_involutive
 
 /-- Without contacts every particle is its own partner. -/
 theorem contactPartner_of_contactPairs_eq_empty {ε : ℝ} {Z : Fin N → X × V}

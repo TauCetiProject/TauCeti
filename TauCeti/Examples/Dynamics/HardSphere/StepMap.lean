@@ -79,8 +79,9 @@ theorem headOn_zero_mem_shortTimeSet (he : ‖e‖ = 1) :
 /-- **Check: the step map of a head-on collision** is the two-body motion. -/
 theorem stepMap_headOn (he : ‖e‖ = 1) :
     stepMap d 1 (1 + 2 * 1 * 3) 3 (headOn e 0) = headOn e 3 := by
-  have h := stepMap_apply_of_dist_le (headOn_zero_mem_shortTimeSet he) (i := 0) (j := 1)
-    (by decide) (by simp [headOn_zero, norm_smul, he]; norm_num) 3
+  have h := stepMap_apply_of_dist_le
+    (pairwise_nearPairs_of_mem_shortTimeSet (headOn_zero_mem_shortTimeSet he)) (i := 0) (j := 1)
+    (by decide) (by simp [headOn_zero, norm_smul, he]; norm_num) 1 3
   rw [headOn_zero, pairMap_headOn he, ← headOn_zero] at h
   have h3 : headOn e 3 = ![(e, 0), ((-2 : ℝ) • e, -e)] := by
     rw [headOn_of_ge (by norm_num)]
@@ -165,7 +166,7 @@ private theorem relativeMotion_chain :
     · rw [collisionTime_chain]
       norm_num
   have hq : collisionPoint 10 (linePoint (-11)) (linePoint 1) = (10 : ℝ) • linePoint (-1) := by
-    rw [collisionPoint_def, collisionTime_chain, one_smul, ← PiLp.single_add, linePoint_smul]
+    rw [collisionPoint_def, collisionTime_chain, one_smul, ← PiLp.single_add, smul_linePoint]
     norm_num
   have hR : (ℝ ∙ (10 : ℝ) • linePoint (-1))ᗮ.reflection (linePoint 1) = linePoint (-1) := by
     have h : linePoint 1 = -linePoint (-1) := by rw [← PiLp.single_neg, neg_neg]
@@ -174,7 +175,7 @@ private theorem relativeMotion_chain :
   rw [relativeMotion_def]
   simp only [chain, Matrix.cons_val_zero, Matrix.cons_val_one, shortLift_euclidean,
     ← PiLp.single_sub, sub_zero, zero_sub]
-  rw [twoBodyMap_of_hasCollisionBy hc, hq, hR, collisionTime_chain, linePoint_smul, linePoint_smul,
+  rw [twoBodyMap_of_hasCollisionBy hc, hq, hR, collisionTime_chain, smul_linePoint, smul_linePoint,
     ← PiLp.single_add]
   norm_num
 
@@ -184,11 +185,11 @@ private theorem pairMap_chain : pairMap 1 10 3 0 1 chain 0 = (linePoint 1, 0) �
   constructor
   · rw [pairMap_apply_left, relativeMotion_chain]
     simp only [chain, Matrix.cons_val_zero, Matrix.cons_val_one, shortLift_euclidean,
-      cover_euclidean, add_zero, ← PiLp.single_sub, ← PiLp.single_add, linePoint_smul]
+      cover_euclidean, add_zero, ← PiLp.single_sub, ← PiLp.single_add, smul_linePoint]
     norm_num
   · rw [pairMap_apply_right, relativeMotion_chain]
     simp only [chain, Matrix.cons_val_zero, Matrix.cons_val_one, shortLift_euclidean,
-      cover_euclidean, add_zero, ← PiLp.single_sub, ← PiLp.single_add, linePoint_smul]
+      cover_euclidean, add_zero, ← PiLp.single_sub, ← PiLp.single_add, smul_linePoint]
     norm_num
 
 /-- The two particles at rest do not move in their pair motion. -/
@@ -211,16 +212,16 @@ private theorem nearPartner_chain : nearPartner (10 + 2 * 1 * 3) chain 0 = 1 ∧
     nearPartner (10 + 2 * 1 * 3) chain 2 = 1 := by
   obtain ⟨hd01, hd12, hd02⟩ := dist_chain
   constructor
-  · have hne := nearPartner_ne (r := 10 + 2 * 1 * 3) (Z := chain) (i := 0) (j := 1) (by decide)
-      (by rw [hd01]; norm_num)
+  · have hne := nearPartner_ne_self_of_dist_le (r := 10 + 2 * 1 * 3) (Z := chain) (i := 0)
+      (j := 1) (by decide) (by rw [hd01]; norm_num)
     have hle := dist_nearPartner_le hne
     generalize nearPartner (10 + 2 * 1 * 3) chain 0 = k at hne hle ⊢
     fin_cases k
     · exact absurd rfl hne
     · rfl
     · exact absurd (hd02.symm.trans_le hle) (by norm_num)
-  · have hne := nearPartner_ne (r := 10 + 2 * 1 * 3) (Z := chain) (i := 2) (j := 1) (by decide)
-      (by rw [dist_comm, hd12]; norm_num)
+  · have hne := nearPartner_ne_self_of_dist_le (r := 10 + 2 * 1 * 3) (Z := chain) (i := 2)
+      (j := 1) (by decide) (by rw [dist_comm, hd12]; norm_num)
     have hle := dist_nearPartner_le hne
     generalize nearPartner (10 + 2 * 1 * 3) chain 2 = k at hne hle ⊢
     fin_cases k
@@ -241,8 +242,8 @@ theorem not_isTrajectory_stepMap_chain :
   have h2 (t : ℝ) : stepMap 1 10 (10 + 2 * 1 * 3) t chain 2 = (linePoint 22, 0) := by
     rw [stepMap_apply_of_nearPartner_ne_self (by rw [hp2]; decide), hp2, pairMap_swap,
       (pairMap_chain_rest t).2]
-  have hne1 := nearPartner_ne (r := 10 + 2 * 1 * 3) (Z := chain) (i := 1) (j := 2) (by decide)
-    (by rw [dist_chain.2.1]; norm_num)
+  have hne1 := nearPartner_ne_self_of_dist_le (r := 10 + 2 * 1 * 3) (Z := chain) (i := 1)
+    (j := 2) (by decide) (by rw [dist_chain.2.1]; norm_num)
   have hcases : nearPartner (10 + 2 * 1 * 3) chain 1 = 0 ∨
       nearPartner (10 + 2 * 1 * 3) chain 1 = 2 := by
     generalize nearPartner (10 + 2 * 1 * 3) chain 1 = k at hne1 ⊢

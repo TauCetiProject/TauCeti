@@ -43,6 +43,7 @@ open _root_.HardSphere FlatPositionSpace
 /-! ### Measurability -/
 
 /-- The near partner is a Borel function of the configuration. -/
+@[fun_prop]
 theorem measurable_nearPartner {N : ℕ} {X V : Type*} [PseudoMetricSpace X] [MeasurableSpace X]
     [OpensMeasurableSpace X] [SecondCountableTopology X] [MeasurableSpace V] (r : ℝ) :
     Measurable (nearPartner r : (Fin N → X × V) → Fin N → Fin N) := by
@@ -286,7 +287,8 @@ theorem volume_image_stepMap (hε : 0 ≤ ε) (hR : 0 ≤ R)
   have hpiece (e) : volume (stepMap d ε (ε + 2 * R * δ) t '' B e) = volume (B e) := by
     rcases (B e).eq_empty_or_nonempty with h | ⟨Z₀, hZ₀⟩
     · rw [h, image_empty]
-    have he : Involutive e := hZ₀.2 ▸ nearPartner_involutive (hAS hZ₀.1)
+    have he : Involutive e := hZ₀.2 ▸ nearPartner_involutive
+      (pairwise_nearPairs_of_mem_shortTimeSet (hAS hZ₀.1))
     have hstep : EqOn (stepMap d ε (ε + 2 * R * δ) t) (blockStep d ε t e Finset.univ) (B e) := by
       rintro Z ⟨-, rfl⟩
       funext k
