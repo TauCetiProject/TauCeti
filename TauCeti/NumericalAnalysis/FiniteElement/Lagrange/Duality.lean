@@ -33,13 +33,13 @@ interpolant uses only degree one of approximation, even for higher degree elemen
 public section
 
 open MeasureTheory TopologicalSpace
-open scoped ENNReal
+open scoped ENNReal Matrix
 
 namespace TauCeti
 
 open PDE
 
-/-- **Aubin–Nitsche estimate.** In positive dimension, let `A` be uniformly elliptic and almost
+/-- **Aubin–Nitsche estimate.** In positive dimension, let `A` be bounded by `Lam` and almost
 everywhere strongly measurable on `Ω`. Suppose the adjoint Dirichlet problem has `H²` regularity
 with constant `Creg`. For every positive degree `k` and shape bound `σ`, there is a constant
 `C ≥ 0` uniform over all mesh families covering `Ω` with shape bound `σ` and connected stars.
@@ -48,8 +48,9 @@ solution `uh` of degree `k` on a mesh of the family, the error satisfies
 `‖u - uh‖_{L²} ≤ C h ‖∇(u - uh)‖_{L²}`, where `h` is the mesh size. -/
 theorem exists_aubinNitsche {d : ℕ} [NeZero d] {Ω : Opens (EuclideanSpace ℝ (Fin d))}
     {A : EuclideanSpace ℝ (Fin d) → Matrix (Fin d) (Fin d) ℝ}
-    {lam Lam σ Creg : ℝ} {k : ℕ} (hk : 1 ≤ k)
-    (hA : UniformlyEllipticOn (Ω : Set (EuclideanSpace ℝ (Fin d))) A lam Lam)
+    {Lam σ Creg : ℝ} {k : ℕ} (hk : 1 ≤ k) (hLam : 0 ≤ Lam)
+    (hA_bound : ∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin d))), ∀ eta xi : EuclideanSpace ℝ (Fin d),
+      |eta ⬝ᵥ (A x *ᵥ xi)| ≤ Lam * ‖eta‖ * ‖xi‖)
     (hAm : AEStronglyMeasurable A (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))))
     (hreg : HasAdjointH2Regularity volume Ω A Creg) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ T : ℕ → SimplicialMesh d, (∀ n, (T n).domainOpens = Ω) →
@@ -67,7 +68,7 @@ theorem exists_aubinNitsche {d : ℕ} [NeZero d] {Ω : Opens (EuclideanSpace ℝ
     obtain ⟨B, hB, hSZ⟩ := SimplicialMesh.exists_scottZhang (n := m) hp hk σ
     let D := B ^ (2 : ℝ≥0∞).toReal⁻¹
     have hD : 0 ≤ D := Real.rpow_nonneg hB _
-    refine ⟨Lam * (D * |Creg|), mul_nonneg hA.upper_nonneg (mul_nonneg hD (abs_nonneg _)),
+    refine ⟨Lam * (D * |Creg|), mul_nonneg hLam (mul_nonneg hD (abs_nonneg _)),
       fun T hT hσ hstars f u hu n uh huh ↦ ?_⟩
     let M := T n
     have hΩ : M.domainOpens = Ω := hT n
@@ -75,8 +76,8 @@ theorem exists_aubinNitsche {d : ℕ} [NeZero d] {Ω : Opens (EuclideanSpace ℝ
     obtain ⟨I, hmem, _, hzero, herr⟩ := hSZ M (fun i ↦ by
       rw [Affine.Simplex.cellDiam_def, Affine.Simplex.cellInball_def]
       exact isShapeRegular_iff.mp hσ n i) (hstars n)
-    have h := huh.norm_value_sub_le_of_hasAdjointH2Regularity hA.upper_nonneg hAm
-      (fun _ hx ↦ hA.upper_bound hx) hu (mul_nonneg hD M.meshSize_nonneg)
+    have h := huh.norm_value_sub_le_of_hasAdjointH2Regularity hLam hAm
+      hA_bound hu (mul_nonneg hD M.meshSize_nonneg)
       (hreg.mono (le_abs_self Creg)) (fun w z hw ↦ by
         refine ⟨⟨I z, hzero _ z.property⟩, M.mem_lagrangeSubmoduleW1p0_iff.mpr (hmem _), ?_⟩
         simpa only [Subtype.coe_mk, hw, pow_one] using
