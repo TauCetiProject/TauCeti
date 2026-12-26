@@ -14,6 +14,7 @@ import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
 import TauCeti.LinearAlgebra.Basis.MapSpan
 import TauCeti.LinearAlgebra.LinearIndependent.Quotient.SMul
 import TauCeti.LinearAlgebra.Submodule.Independent
+import TauCeti.RingTheory.Ideal.Operations.LinearMap
 
 /-!
 # Crystal bases for families of operators
@@ -437,28 +438,6 @@ section Subquotient
 variable {W ν' : Type*} [AddCommGroup W] [Module K W] [Module O W] [IsScalarTower O K W]
   {F' E' : κ → End K W} {P' : X → Submodule K W} {b : Basis ν K V} {b' : Basis ν' K W} {e : ν' → ν}
 
-/-- Let `g : V → W` send the members `b (e i)` of `b` to `b' i` and the others to `0`, and let `f`
-and `f'` be operators with `g (f (b (e j))) = f' (b' j)`. If `f (b (e j))` is congruent to `0` or to
-a member of `b` modulo `𝔪` times the `O`-span of `b`, then `f' (b' j)` is congruent to `0` or to
-some `b' l` modulo `𝔪` times the `O`-span of `b'`, and in the second case `f (b (e j))` is
-congruent to `b (e l)`. -/
-private theorem mem_or_exists_of_map_eq {g : V →ₗ[K] W} (hg : ∀ j, g (b (e j)) = b' j)
-    (hg0 : ∀ n ∉ Set.range e, g (b n) = 0) {f : End K V} {f' : End K W}
-    {j : ν'} (hf : g (f (b (e j))) = f' (b' j))
-    (hb : f (b (e j)) ∈ maximalIdeal O • Submodule.span O (Set.range b) ∨
-      ∃ n, f (b (e j)) - b n ∈ maximalIdeal O • Submodule.span O (Set.range b)) :
-    f' (b' j) ∈ maximalIdeal O • Submodule.span O (Set.range b') ∨
-      ∃ l, f (b (e j)) - b (e l) ∈ maximalIdeal O • Submodule.span O (Set.range b) ∧
-        f' (b' j) - b' l ∈ maximalIdeal O • Submodule.span O (Set.range b') := by
-  have hmap {x : V} (hx : x ∈ maximalIdeal O • Submodule.span O (Set.range b)) :=
-    Submodule.map_mem_smul_span_range_of_eq_zero hg hg0 hx
-  rcases hb with h0 | ⟨n, hn⟩
-  · exact .inl (by simpa only [hf, hg] using hmap h0)
-  · by_cases hne : n ∈ Set.range e
-    · obtain ⟨l, rfl⟩ := hne
-      exact .inr ⟨l, hn, by simpa only [map_sub, hf, hg] using hmap hn⟩
-    · exact .inl (by simpa only [map_sub, hf, hg, hg0 n hne, sub_zero] using hmap hn)
-
 /-- **Quotients.** Let the `K`-basis `b` of `V` and its `O`-span be a crystal basis, and let
 `g : V → W` be a linear map that sends the members `b (e j)` of `b` to the members `b' j` of a basis
 of `W`, and the other members of `b` to `0`. Let `F'ₖ`, `E'ₖ` be operators on `W` with
@@ -474,10 +453,10 @@ theorem IsCrystalBasis.of_map_basis_eq_or_eq_zero
     IsCrystalBasis F' E' P' (Submodule.span O (Set.range b')) (Set.range b') := by
   have := h.isFractionRing
   have he : Function.Injective e := fun j l hjl => b'.injective (by rw [← hg, ← hg, hjl])
-  have hFb k j := mem_or_exists_of_map_eq hg hg0 (hF k j) <| by
-    simpa using h.F_mem_or_exists k _ ⟨e j, rfl⟩
-  have hEb k j := mem_or_exists_of_map_eq hg hg0 (hE k j) <| by
-    simpa using h.E_mem_or_exists k _ ⟨e j, rfl⟩
+  have hFb k j := hF k j ▸ Submodule.map_mem_smul_span_range_or_exists_sub_mem hg hg0
+    (by simpa using h.F_mem_or_exists k _ ⟨e j, rfl⟩)
+  have hEb k j := hE k j ▸ Submodule.map_mem_smul_span_range_or_exists_sub_mem hg hg0
+    (by simpa using h.E_mem_or_exists k _ ⟨e j, rfl⟩)
   -- The section `b' j ↦ b (e j)` maps `𝔪` times the span of `b'` into `𝔪` times that of `b`.
   let s : W →ₗ[K] V := b'.constr K (b ∘ e)
   have hs {y : W} (hy : y ∈ maximalIdeal O • Submodule.span O (Set.range b')) :
