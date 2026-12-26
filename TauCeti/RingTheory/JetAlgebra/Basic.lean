@@ -110,9 +110,10 @@ def HasseSchmidtAlgebra (n : ℕ∞) : Type _ :=
   MvPolynomial (A × ℕ) R ⧸ Ideal.span (hasseSchmidtRelations R A n)
 deriving CommRing
 
-/-- The algebra of Hasse–Schmidt derivations of `A` over `R` is an algebra over every ring `R₀`
-below `R`, as needed to compare it with the algebra of Hasse–Schmidt derivations of a base change
-`R' ⊗[R₀] A`. -/
+/-- The algebra of Hasse–Schmidt derivations of `A` over `R` is also an algebra over any `R₀` with
+`Algebra R₀ R`, through `R`. For example, `HasseSchmidtAlgebra S (S ⊗[R] A) n` is an `R`-algebra,
+which the construction of `TauCeti.HasseSchmidtAlgebra.baseChangeAlgEquiv` needs for its
+`R`-algebra map `HasseSchmidtAlgebra R A n →ₐ[R] HasseSchmidtAlgebra S (S ⊗[R] A) n`. -/
 instance HasseSchmidtAlgebra.instAlgebra {R₀ : Type*} [CommSemiring R₀] [Algebra R₀ R]
     (n : ℕ∞) : Algebra R₀ (HasseSchmidtAlgebra R A n) :=
   inferInstanceAs (Algebra R₀ (MvPolynomial (A × ℕ) R ⧸ Ideal.span (hasseSchmidtRelations R A n)))

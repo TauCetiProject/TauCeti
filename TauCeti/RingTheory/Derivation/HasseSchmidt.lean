@@ -883,6 +883,7 @@ def productMap (D : HasseSchmidtDerivation R A B n) (D' : HasseSchmidtDerivation
     simp only [h₁, h₂, ite_true]
   eq_zero_of_lt' k hk := by simp [not_le.2 hk]
 
+@[simp]
 theorem productMap_apply_tmul (D : HasseSchmidtDerivation R A B n)
     (D' : HasseSchmidtDerivation R A' B n) {k : ℕ} (hk : (k : ℕ∞) ≤ n) (a : A) (a' : A') :
     productMap D D' k (a ⊗ₜ a') = ∑ p ∈ antidiagonal k, D p.1 a * D' p.2 a' := by
@@ -925,7 +926,8 @@ theorem productMap_compAlgHom_includeRight (D : HasseSchmidtDerivation R A B n)
   ext; simp
 
 /-- Two Hasse–Schmidt derivations of `A ⊗[R] A'` agree if they agree on `A` and on `A'`. -/
-theorem tensorProduct_ext {E E' : HasseSchmidtDerivation R (A ⊗[R] A') B n}
+@[ext high]
+theorem tensorProduct_ext ⦃E E' : HasseSchmidtDerivation R (A ⊗[R] A') B n⦄
     (h : E.compAlgHom Algebra.TensorProduct.includeLeft =
       E'.compAlgHom Algebra.TensorProduct.includeLeft)
     (h' : E.compAlgHom Algebra.TensorProduct.includeRight =
@@ -955,7 +957,7 @@ def tensorProductEquiv :
   toFun E := (E.compAlgHom Algebra.TensorProduct.includeLeft,
     E.compAlgHom Algebra.TensorProduct.includeRight)
   invFun D := productMap D.1 D.2
-  left_inv E := tensorProduct_ext (by simp) (by simp)
+  left_inv E := by ext : 1 <;> simp
   right_inv D := by simp
 
 @[simp]

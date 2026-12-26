@@ -143,6 +143,7 @@ def tensorAlgEquiv : HasseSchmidtAlgebra R (A ⊗[R] A') n ≃ₐ[R]
           jetCoord_mul hk]
         simp [productMap_apply_tmul _ _ hk])
 
+@[simp]
 theorem tensorAlgEquiv_jetCoord_tmul {k : ℕ} (hk : (k : ℕ∞) ≤ n) (a : A) (a' : A') :
     tensorAlgEquiv (jetCoord R n (a ⊗ₜ[R] a') k) =
       ∑ p ∈ antidiagonal k, jetCoord R n a p.1 ⊗ₜ jetCoord R n a' p.2 := by
