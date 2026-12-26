@@ -17,11 +17,11 @@ public import TauCeti.FieldTheory.FunctionField.RiemannRoch.Genus
 -- below needs in order to elaborate at all.
 public import TauCeti.FieldTheory.Galois.FixedField
 -- Non-public, all four in the proofs only: the numerical bound on the deficit of branch data, the
--- branch-data form of the tame different, the tame Hurwitz genus formula, and the Galois group
--- instance on fixed fields.
+-- branch-data form of the tame different, the Hurwitz genus formula and tameness for fixed fields,
+-- and the Galois group instance on fixed fields.
 import TauCeti.Algebra.Order.Field.OrbifoldDeficit
+import TauCeti.FieldTheory.FunctionField.Automorphism.Tame
 import TauCeti.FieldTheory.FunctionField.Different.Galois
-import TauCeti.FieldTheory.FunctionField.Different.Hurwitz
 import TauCeti.FieldTheory.Galois.IsGaloisGroup
 
 /-!
@@ -49,15 +49,15 @@ the sum over the ramified places `P` of `F^G`.  Dividing by `|G|`, the deficit o
 (`TauCeti.one_div_forty_two_le_hyperbolic_deficit`), which is the bound.
 
 The tameness hypothesis is load-bearing: without it the bound can fail in positive characteristic.
-It holds automatically in characteristic zero, and over a perfect constant field whenever `|G|` is
-prime to the characteristic.
+It holds automatically in characteristic zero, and whenever `|G|` is prime to the characteristic
+(`TauCeti.Place.isTame_fixedField`).
 
 ## Main results
 
 * `TauCeti.natCard_le_eighty_four_mul_genus_sub_one`: **the Hurwitz bound**, `|G| ≤ 84 (g - 1)` for
   a finite tame group of automorphisms of a function field of genus at least two.
 * `TauCeti.natCard_le_eighty_four_mul_genus_sub_one_of_not_dvd`: the same with no tameness
-  hypothesis, over a perfect constant field, for a group whose order is prime to the characteristic.
+  hypothesis, for a group whose order is prime to the characteristic.
 * `TauCeti.natCard_le_eighty_four_mul_genus_sub_one_of_charZero`: the same with no tameness
   hypothesis, over a constant field of characteristic zero, with
   `TauCeti.card_algEquiv_le_eighty_four_mul_genus_sub_one_of_charZero` for the full
@@ -91,7 +91,6 @@ theorem natCard_le_eighty_four_mul_genus_sub_one (hF : IsFunctionField k F)
   set E := IntermediateField.fixedField G
   have hcard : Module.finrank ↥E F = Nat.card G := (IsGaloisGroup.card_eq_finrank G E F).symm
   have hFE : IsFunctionField k ↥E := hF.fixedField G
-  have hexE : IsIntegrallyClosedIn k ↥E := E.val.isIntegrallyClosedIn E.val.injective hex
   -- The ramified places of the fixed field form a finite set.
   have hfinite := Place.finite_setOf_one_lt_ramificationIdxIn hF hFE
   let s : Finset (Place k ↥E) := hfinite.toFinset
@@ -99,8 +98,8 @@ theorem natCard_le_eighty_four_mul_genus_sub_one (hF : IsFunctionField k F)
   have hhur : 2 * (genus k F : ℤ) - 2 =
       Module.finrank ↥E F * (2 * (genus k ↥E : ℤ) - 2) +
         Divisor.degree (Divisor.tameDifferent k F hFE) := by
-    have := (two_mul_genus_sub_two_eq_iff_forall_isTame hFE hF hexE hex).mpr htame
-    rwa [geometricDegree_eq_finrank] at this
+    rw [hcard]
+    exact two_mul_genus_sub_two_eq_natCard_mul_add_degree_tameDifferent hF hex G htame
   have hbranch : (Divisor.degree (Divisor.tameDifferent k F hFE) : ℚ) =
       Module.finrank ↥E F * ∑ P ∈ s, (1 - 1 / (P.ramificationIdxIn F : ℚ)) * P.degree := by
     refine Divisor.degree_tameDifferent_eq_finrank_mul_sum hFE hF s fun P' hP' ↦ ?_
@@ -125,27 +124,16 @@ theorem natCard_le_eighty_four_mul_genus_sub_one (hF : IsFunctionField k F)
   exact card_le_eighty_four_mul_sub_one hgenus hkey
 
 /-- **The Hurwitz bound for a group of order prime to the characteristic** (Stichtenoth,
-Exercise 3.18): over a perfect constant field of characteristic `p`, a finite group `G` of
-automorphisms of a function field of genus `g ≥ 2` with `p ∤ |G|` has order at most `84 (g - 1)`.
-
-The ramification index of a place of `F` over the fixed field divides `|G|`, by the fundamental
-identity for the Galois extension `F / F^G`, so it too is prime to `p` and every place is tame
-(`TauCeti.Place.isTame_iff_not_dvd_ramificationIdx`). -/
-theorem natCard_le_eighty_four_mul_genus_sub_one_of_not_dvd [PerfectField k] (p : ℕ) [CharP k p]
+Exercise 3.18): over a constant field of characteristic `p`, a finite group `G` of automorphisms
+of a function field of genus `g ≥ 2` with `p ∤ |G|` has order at most `84 (g - 1)`. Every place is
+then tame over the fixed field (`TauCeti.Place.isTame_fixedField`); the constant field need not be
+perfect. -/
+theorem natCard_le_eighty_four_mul_genus_sub_one_of_not_dvd (p : ℕ) [CharP k p]
     (hF : IsFunctionField k F) (hex : IsIntegrallyClosedIn k F) (G : Subgroup (F ≃ₐ[k] F))
     [Finite G] (hgenus : 2 ≤ genus k F) (hp : ¬ p ∣ Nat.card G) :
-    Nat.card G ≤ 84 * (genus k F - 1) := by
-  refine natCard_le_eighty_four_mul_genus_sub_one hF hex G hgenus fun P ↦ ?_
-  refine (Place.isTame_iff_not_dvd_ramificationIdx k ↥(IntermediateField.fixedField G) P
-    (hF.fixedField G) p).mpr fun hdvd ↦ hp (hdvd.trans ?_)
-  -- The ramification index divides the degree `|G|` of `F` over the fixed field.
-  have hfund := Place.ncard_mul_ramificationIdx_mul_relativeDegree_eq_finrank
-    (k := k) (F := ↥(IntermediateField.fixedField G)) P
-  refine ⟨{Q : Place k F | Q.restrict k ↥(IntermediateField.fixedField G) =
-      P.restrict k ↥(IntermediateField.fixedField G)}.ncard *
-      Place.relativeDegree k ↥(IntermediateField.fixedField G) P, ?_⟩
-  rw [IsGaloisGroup.card_eq_finrank G (IntermediateField.fixedField G) F, ← hfund]
-  ring
+    Nat.card G ≤ 84 * (genus k F - 1) :=
+  natCard_le_eighty_four_mul_genus_sub_one hF hex G hgenus
+    fun Q ↦ Place.isTame_fixedField G Q (by rwa [Ne, CharP.cast_eq_zero_iff k p])
 
 /-- **The Hurwitz bound in characteristic zero** (Stichtenoth, Exercise 3.18): a finite group of
 automorphisms of a function field of genus `g ≥ 2` with exact constant field of characteristic zero

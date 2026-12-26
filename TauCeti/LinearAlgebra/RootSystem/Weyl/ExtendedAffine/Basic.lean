@@ -463,10 +463,9 @@ def cocharacterSemidirectMulEquiv :
   invFun f := ⟨.ofAdd (f.val 0),
     ⟨f.val.linear, P.mem_extendedAffineWeylGroup_iff_linear_mem.mp f.property⟩⟩
   left_inv x := SemidirectProduct.ext (by simp) (Subtype.ext (by
-    -- Reduce the pair constructors before applying the linear-part homomorphism.
+    -- Reduce the pair constructors before computing the linear part.
     dsimp only
-    rw [← AffineEquiv.linearHom_apply, map_mul]
-    simp only [AffineEquiv.linearHom_apply, AffineEquiv.linear_constVAdd]
+    rw [AffineEquiv.linear_mul, AffineEquiv.linear_constVAdd]
     ext y
     simp [LinearEquiv.toAffineEquiv]))
   right_inv f := Subtype.ext <| AffineEquiv.ext fun y ↦ by

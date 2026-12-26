@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import TauCeti.Analysis.Convex.NormalCone
+public import TauCeti.Analysis.Convex.NormalCone.Basic
 
 /-!
 # Checks: the sum rule fails without a qualification condition

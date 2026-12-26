@@ -156,6 +156,18 @@ theorem conjPow_cons {k : ℕ} (b : Bool) (ω : Fin k → Bool) (z : ℂ) :
   cases b <;> by_cases h : Even (hammingNorm ω) <;>
     simp [conjPow_apply, hammingNorm_cons, Bool.zero_eq_false, h, Nat.even_add_one]
 
+/-- In positive dimension, the product over the cube of the values of `conjPow ω` at a fixed `z`
+is the real number `‖z‖ ^ 2 ^ k`: the two halves of the cube along the first coordinate
+contribute a complex number and its conjugate. -/
+theorem prod_conjPow_eq_norm_pow {k : ℕ} (hk : k ≠ 0) (z : ℂ) :
+    ∏ ω : Fin k → Bool, conjPow ω z = ((‖z‖ ^ 2 ^ k : ℝ) : ℂ) := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
+  simp only [prod_cons, conjPow_cons, Bool.false_eq_true, ↓reduceIte, ← map_prod, RCLike.mul_conj,
+    norm_prod, norm_conjPow, prod_const, card_univ, Fintype.card_pi, Fintype.card_bool]
+  push_cast
+  rw [← pow_mul, ← pow_succ]
+  simp
+
 end ConjPow
 
 /-! ### The shift `ω · h` -/

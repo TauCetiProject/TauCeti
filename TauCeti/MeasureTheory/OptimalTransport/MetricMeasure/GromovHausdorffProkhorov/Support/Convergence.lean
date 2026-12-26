@@ -49,6 +49,8 @@ spaces with measurable points, any sequence of point masses converges to any poi
   carriers, measured Gromov–Hausdorff convergence on the support quotient, comparing spaces only
   through the supports of their measures.
 * `TauCeti.tendstoMeasuredGHOnSupports_iff`: the defining common-ambient formula.
+* `TauCeti.tendstoMeasuredGHOnSupports_iff_tendsto_map`: the formula with weak convergence of the
+  pushed measures, for carriers with measurable open sets.
 * `TauCeti.tendstoMeasuredGHOnSupports_iff_hausdorffDist`: the real-Hausdorff-distance formula
   for bounded hereditarily Lindelöf carriers with measurable open sets.
 * `TauCeti.tendsto_infDist_support`: approximation of limit-support points by embedded moving
@@ -108,6 +110,32 @@ theorem tendstoMeasuredGHOnSupports_iff {X : ℕ → Type u} [∀ n : ℕ, Metri
           (ψ '' (ν : Measure Y).support)) atTop (𝓝 0) :=
   Iff.rfl
 
+/-- On carriers with measurable open sets, measured Gromov–Hausdorff convergence on supports is
+equivalent to its common-ambient formulation with weak convergence of the pushed measures. Isometric
+embeddings are then measurable, so convergence in distribution has no separate measurability
+clauses. -/
+theorem tendstoMeasuredGHOnSupports_iff_tendsto_map {X : ℕ → Type u} [∀ n, MetricSpace (X n)]
+    [∀ n, MeasurableSpace (X n)] [∀ n, OpensMeasurableSpace (X n)] {Y : Type u} [MetricSpace Y]
+    [MeasurableSpace Y] [OpensMeasurableSpace Y]
+    {μ : ∀ n : ℕ, ProbabilityMeasure (X n)} {ν : ProbabilityMeasure Y} :
+    TendstoMeasuredGHOnSupports μ ν ↔
+      ∃ (W : Type u) (_ : MetricSpace W) (_ : MeasurableSpace W) (_ : BorelSpace W)
+        (φ : ∀ n : ℕ, X n → W) (ψ : Y → W), (∀ n : ℕ, Isometry (φ n)) ∧ Isometry ψ ∧
+        Tendsto (fun n : ℕ ↦ hausdorffEDist (φ n '' (μ n : Measure (X n)).support)
+          (ψ '' (ν : Measure Y).support)) atTop (𝓝 0) ∧
+        Tendsto (fun n : ℕ ↦ (μ n).map (φ n)) atTop (𝓝 (ν.map ψ)) := by
+  rw [tendstoMeasuredGHOnSupports_iff]
+  constructor
+  · rintro ⟨W, hW, hWm, hWb, φ, ψ, hφ, hψ, hD, hH⟩
+    refine ⟨W, hW, hWm, hWb, φ, ψ, hφ, hψ, hH, ?_⟩
+    simpa only [Measure.toProbabilityMeasure_map, ProbabilityMeasure.toProbabilityMeasure_coe]
+      using hD.tendsto
+  · rintro ⟨W, hW, hWm, hWb, φ, ψ, hφ, hψ, hH, hlim⟩
+    refine ⟨W, hW, hWm, hWb, φ, ψ, hφ, hψ, ⟨fun n ↦ (hφ n).continuous.aemeasurable,
+      hψ.continuous.aemeasurable, ?_⟩, hH⟩
+    simpa only [Measure.toProbabilityMeasure_map, ProbabilityMeasure.toProbabilityMeasure_coe]
+      using hlim
+
 /-- On bounded hereditarily Lindelöf carriers with measurable open sets, measured
 Gromov–Hausdorff convergence on supports is equivalent to its common-ambient formulation with
 real Hausdorff distance. Compact metric spaces are bounded and hereditarily Lindelöf;
@@ -133,21 +161,14 @@ theorem tendstoMeasuredGHOnSupports_iff_hausdorffDist {X : ℕ → Type u} [∀ 
     · exact (Measure.nonempty_support (IsProbabilityMeasure.ne_zero _)).image ψ
     · exact (hφ n).lipschitzWith.isBounded_image (Bornology.IsBounded.all _)
     · exact hψ.lipschitzWith.isBounded_image (Bornology.IsBounded.all _)
+  rw [tendstoMeasuredGHOnSupports_iff_tendsto_map]
   constructor
-  · rintro ⟨W, hW, hWm, hWb, φ, ψ, hφ, hψ, hD, hH⟩
-    have hlim : Tendsto (fun n : ℕ ↦ (μ n).map (φ n)) atTop (𝓝 (ν.map ψ)) := by
-      simpa only [Measure.toProbabilityMeasure_map, ProbabilityMeasure.toProbabilityMeasure_coe]
-        using hD.tendsto
+  · rintro ⟨W, hW, hWm, hWb, φ, ψ, hφ, hψ, hH, hlim⟩
     exact ⟨W, hW, hWm, hWb, φ, ψ, hφ, hψ,
       (tendsto_hausdorffDist_zero_iff (hfin hφ hψ)).2 hH, hlim⟩
   · rintro ⟨W, hW, hWm, hWb, φ, ψ, hφ, hψ, hH, hlim⟩
-    have hD : TendstoInDistribution φ atTop ψ (fun n ↦ (μ n : Measure (X n)))
-        (ν : Measure Y) := by
-      refine ⟨fun n ↦ (hφ n).continuous.aemeasurable, hψ.continuous.aemeasurable, ?_⟩
-      simpa only [Measure.toProbabilityMeasure_map, ProbabilityMeasure.toProbabilityMeasure_coe]
-        using hlim
-    exact ⟨W, hW, hWm, hWb, φ, ψ, hφ, hψ, hD,
-      (tendsto_hausdorffDist_zero_iff (hfin hφ hψ)).1 hH⟩
+    exact ⟨W, hW, hWm, hWb, φ, ψ, hφ, hψ,
+      (tendsto_hausdorffDist_zero_iff (hfin hφ hψ)).1 hH, hlim⟩
 
 /-- If the pushforwards `(μ n).map (φ n)` along isometries `φ n` converge weakly to `ν.map ψ`
 for an isometry `ψ`, then every point `y` of the support of `ν` is approached by the embedded

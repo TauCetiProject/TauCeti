@@ -11,6 +11,8 @@ public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Leaf
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.ChangeOfVariables
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
+import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Orientation
 import TauCeti.Geometry.Symplectic.Manifold.Suspension.PeriodicTorus
 
 /-!
@@ -28,11 +30,13 @@ the product of the positive orientations of its two circles (`AddCircle.orientat
 
 Let `J` be an almost complex structure on `X_φ` of block form at a point of the orbit torus,
 `J ∂_s = T`, and let a map `u : (C, j) → (X_φ, J)` from a surface, pseudoholomorphic at `c`, factor
-as `u = τ ∘ v`. The differential `dτ` is injective and carries the standard frame
-`((1, 0), (0, 1))` of the torus to `(∂_s, T)`. So when `dv` is invertible at `c`, the frame
-`(e, f)` of `T_c C` with `dv e = (1, 0)` and `dv f = (0, 1)` satisfies
-`dτ (dv (j e)) = J (dτ (1, 0)) = J ∂_s = T = dτ (dv f)`, that is, `f = j e`. Hence, if `C` is
-oriented so that every frame `(e, j e)` is positive, `v` is orientation preserving at `c`
+as `u = τ ∘ v`. The differential `dτ` is injective and `τ` is pseudoholomorphic at `v c`, so a
+factor `v` differentiable at `c` is pseudoholomorphic there for the standard structure of the torus
+(`TauCeti.SmoothMappingTorus.isPseudoholomorphicAt_addCircleProd_of_orbitTorus_comp_eq`). A
+pseudoholomorphic map between almost complex surfaces preserves orientation where its differential
+is nonzero (`TauCeti.IsPseudoholomorphicAt.isOrientationPreservingAt`). Hence, if `C` is oriented so
+that every frame `(e, j e)` is positive and `dv` is nonzero at `c`, then `v` is orientation
+preserving at `c`
 (`TauCeti.SmoothMappingTorus.isOrientationPreservingAt_of_orbitTorus_comp_eq`).
 
 For a compact connected immersed pseudoholomorphic curve of zero vertical area, with the block and
@@ -82,10 +86,8 @@ the covering map `ℝ / (k d)ℤ → ℝ / dℤ` of the time circles, the factor
 
 ## Main results
 
-* `mfderiv_apply_almostComplex_eq_of_orbitTorus_comp_eq`: for a factor `v` through the orbit
-  torus of a pseudoholomorphic map, `dv e = (1, 0)` implies `dv (j e) = (0, 1)`.
 * `isOrientationPreservingAt_of_orbitTorus_comp_eq`: a factor through the orbit torus of a
-  pseudoholomorphic map preserves orientation wherever its differential is invertible.
+  pseudoholomorphic map preserves orientation wherever its differential is nonzero.
 * `exists_isLocalDiffeomorph_orbitTorus_comp_eq_of_integralTopForm_eq_zero`:
   a compact connected immersed pseudoholomorphic curve of zero vertical area factors through the
   orbit torus by a surjective orientation-preserving local diffeomorphism.
@@ -148,53 +150,10 @@ variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] {H' : Type*}
   {u : C → UnitAddCircle × SmoothMappingTorus φ} {v : C → UnitAddCircle × AddCircle (d : ℝ)}
   {c : C}
 
-/-- **The Cauchy–Riemann equation on the standard frame of the orbit torus.** Let `u = τ ∘ v` be
-a pseudoholomorphic map at `c` that factors through the orbit torus `τ` by a map `v`
-differentiable at `c`, and let `J` have block form `J ∂_s = T` at `u c`. If `dv e = (1, 0)`, then
-`dv (j e) = (0, 1)`. -/
-theorem mfderiv_apply_almostComplex_eq_of_orbitTorus_comp_eq
-    (hv : MDifferentiableAt I' (𝓘(ℝ).prod 𝓘(ℝ)) v c) (hτv : orbitTorus φ h ∘ v = u)
-    (hhol : IsPseudoholomorphicAt j J u c)
-    (hS : J (u c) ((Manifold.tangentSpaceProdEquiv (u c)).symm ((1 : ℝ), 0)) =
-      (Manifold.tangentSpaceProdEquiv (u c)).symm ((0 : ℝ), timeVectorField φ (u c).2))
-    {e : TangentSpace I' c} (he : mfderiv I' (𝓘(ℝ).prod 𝓘(ℝ)) v c e = ((1 : ℝ), (0 : ℝ))) :
-    mfderiv I' (𝓘(ℝ).prod 𝓘(ℝ)) v c (j c e) = ((0 : ℝ), (1 : ℝ)) := by
-  subst hτv
-  have hτ : orbitTorus φ h = periodicTorus φ h := (periodicTorus_eq_orbitTorus h).symm
-  -- The differential of the orbit torus is `dτ (a, b) = a ∂_s + b T`.
-  have hdτ (w : ℝ × ℝ) :
-      mfderiv (𝓘(ℝ).prod 𝓘(ℝ)) (𝓘(ℝ).prod (𝓘(ℝ).prod I)) (orbitTorus φ h) (v c) w =
-        (Manifold.tangentSpaceProdEquiv _).symm
-          (w.1, w.2 • timeVectorField φ (orbitTorus φ h (v c)).2) := by
-    rw [hτ, mfderiv_periodicTorus, periodicTorus_apply]
-  have hchain (w : TangentSpace I' c) :
-      mfderiv I' (𝓘(ℝ).prod (𝓘(ℝ).prod I)) (orbitTorus φ h ∘ v) c w =
-        mfderiv (𝓘(ℝ).prod 𝓘(ℝ)) (𝓘(ℝ).prod (𝓘(ℝ).prod I)) (orbitTorus φ h) (v c)
-          (mfderiv I' (𝓘(ℝ).prod 𝓘(ℝ)) v c w) := by
-    rw [mfderiv_comp c ((contMDiff_orbitTorus h).mdifferentiableAt (by simp)) hv,
-      ContinuousLinearMap.comp_apply]
-  -- Apply `dτ`, which is injective and sends `(1, 0)` to `∂_s` and `(0, 1)` to `T`.
-  apply hτ ▸ injective_mfderiv_periodicTorus h (v c)
-  calc mfderiv (𝓘(ℝ).prod 𝓘(ℝ)) (𝓘(ℝ).prod (𝓘(ℝ).prod I)) (orbitTorus φ h) (v c)
-        (mfderiv I' (𝓘(ℝ).prod 𝓘(ℝ)) v c (j c e))
-      = J (orbitTorus φ h (v c))
-          (mfderiv I' (𝓘(ℝ).prod (𝓘(ℝ).prod I)) (orbitTorus φ h ∘ v) c e) := by
-        rw [← hchain]
-        exact hhol.mfderiv_apply_commute e
-    _ = J (orbitTorus φ h (v c))
-          ((Manifold.tangentSpaceProdEquiv (orbitTorus φ h (v c))).symm ((1 : ℝ), 0)) := by
-        rw [hchain, he, hdτ]
-        simp only [zero_smul]
-    _ = (Manifold.tangentSpaceProdEquiv _).symm
-          ((0 : ℝ), timeVectorField φ (orbitTorus φ h (v c)).2) := hS
-    _ = _ := by
-        rw [hdτ]
-        simp only [one_smul]
-
 variable [FiniteDimensional ℝ E'] {o : Manifold.Orientation I' C (Fin 2)}
 
 /-- **The factor through the orbit torus preserves orientation.** Let `u = τ ∘ v` be a
-pseudoholomorphic map at `c` that factors through the orbit torus `τ` by a map `v` with invertible
+pseudoholomorphic map at `c` that factors through the orbit torus `τ` by a map `v` with nonzero
 differential at `c`, let `J` have block form `J ∂_s = T` at `u c`, and orient `C` so that the
 frames `(e, j e)` at `c` are positive. Then `v` preserves orientation at `c`, for the product of
 the positive orientations of the two circles of the torus. -/
@@ -202,32 +161,17 @@ theorem isOrientationPreservingAt_of_orbitTorus_comp_eq
     (hτv : orbitTorus φ h ∘ v = u) (hhol : IsPseudoholomorphicAt j J u c)
     (hS : J (u c) ((Manifold.tangentSpaceProdEquiv (u c)).symm ((1 : ℝ), 0)) =
       (Manifold.tangentSpaceProdEquiv (u c)).symm ((0 : ℝ), timeVectorField φ (u c).2))
-    (hinv : (mfderiv I' (𝓘(ℝ).prod 𝓘(ℝ)) v c).IsInvertible)
+    (hne : mfderiv I' (𝓘(ℝ).prod 𝓘(ℝ)) v c ≠ 0)
     (ho : ∀ b : Module.Basis (Fin 2) ℝ (TangentSpace I' c), b 1 = j c (b 0) →
       b.orientation = o.orientationAt c) :
     Manifold.Orientation.IsOrientationPreservingAt o
       ((AddCircle.orientation (1 : ℝ)).prod (AddCircle.orientation (d : ℝ))) v c := by
-  obtain ⟨L, hL⟩ := hinv
-  have hLw (w : TangentSpace I' c) : L w = mfderiv I' (𝓘(ℝ).prod 𝓘(ℝ)) v c w := by
-    rw [← hL, ContinuousLinearEquiv.coe_coe]
   have hv : MDifferentiableAt I' (𝓘(ℝ).prod 𝓘(ℝ)) v c :=
-    mdifferentiableAt_of_mfderiv_injective (hL ▸ L.injective)
-  -- The standard frame `((1, 0), (0, 1))` of the torus, which is positive for the product
-  -- orientation, pulls back along `dv` to a frame `(e, j e)`.
-  let b : Module.Basis (Fin 2) ℝ (TangentSpace I' c) :=
-    (Module.Basis.finTwoProd ℝ).map L.symm.toLinearEquiv
-  have hLb (i : Fin 2) : L (b i) = Module.Basis.finTwoProd ℝ i :=
-    L.apply_symm_apply (Module.Basis.finTwoProd ℝ i)
-  have hb : b 1 = j c (b 0) := by
-    apply L.injective
-    rw [hLb, Module.Basis.finTwoProd_one, hLw]
-    exact (mfderiv_apply_almostComplex_eq_of_orbitTorus_comp_eq h hv hτv hhol hS
-      (by rw [← hLw, hLb, Module.Basis.finTwoProd_zero])).symm
-  rw [Manifold.Orientation.isOrientationPreservingAt_iff_of_coe_eq _ _ _ _ L hL, ← ho b hb,
-    ← Module.Basis.orientation_map, AddCircle.orientationAt_orientation_prod_orientation]
-  congr 1
-  ext i
-  exact hLb i
+    by_contra fun hv ↦ hne (mfderiv_zero_of_not_mdifferentiableAt hv)
+  exact (isPseudoholomorphicAt_addCircleProd_of_orbitTorus_comp_eq h hv hτv hhol
+    hS).isOrientationPreservingAt ho
+    (SmoothAlmostComplexStructure.orientation_eq_orientationAt_of_apply_one_eq_addCircleProd 1 d
+      (v c)) hne
 
 variable {σ : SmoothTwoForm I M} {hσ : SmoothForm.mpullback φ φ.contMDiff σ = σ}
 
@@ -343,8 +287,11 @@ theorem exists_isLocalDiffeomorph_orbitTorus_comp_eq_of_integralTopForm_eq_zero
       (by rw [← o.card_eq, Fintype.card_fin]) hu
       ((integralTopForm_mpullback_mpullback_snd_fiberForm_eq_zero_iff hu ho hhol hS hV htame).1 h0)
       hc h hd hinj
+  have : Nontrivial E' :=
+    Module.nontrivial_of_finrank_eq_succ (n := 1) (by simpa using o.card_eq.symm)
   exact ⟨v, hloc, hsurj, hτv, fun c' ↦ isOrientationPreservingAt_of_orbitTorus_comp_eq h hτv
-    (hhol c') (hS c') (hloc.isInvertible_mfderiv (by simp) c') (ho c')⟩
+    (hhol c') (hS c')
+    (mfderiv_ne_zero_of_injective (hloc.isInvertible_mfderiv (by simp) c').injective) (ho c')⟩
 
 /-- **Oriented parametrization of an embedded curve of zero vertical area.** Under the hypotheses
 of `exists_isLocalDiffeomorph_orbitTorus_comp_eq_of_integralTopForm_eq_zero`, if `u` is moreover

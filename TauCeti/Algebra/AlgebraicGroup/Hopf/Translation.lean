@@ -176,6 +176,12 @@ theorem _root_.TauCeti.Comodule.basePointsRepresentation_self_eq_rightTranslatio
     rw [Comodule.basePointsRepresentation_apply, Comodule.lid_endOfPoint_regular,
       AlgHom.toLinearMap_apply]
 
+/-- Base-valued points act on the regular comodule by right translation. -/
+theorem _root_.TauCeti.Comodule.basePointsRepresentation_regular (g : WithConv (H →ₐ[k] k))
+    (f : H) :
+    Comodule.basePointsRepresentation (H := H) H g f = HopfAlgebra.rightTranslationAlgHom g f := by
+  rw [Comodule.basePointsRepresentation_apply, Comodule.lid_endOfPoint_regular]
+
 /-- Right translation by a point contracts the comultiplication against the point:
 `ρ_g x = ∑ x₍₁₎ g(x₍₂₎)`. -/
 theorem rightTranslationAlgHom_apply_eq_tensorComponent (g : WithConv (H →ₐ[k] k)) (x : H) :

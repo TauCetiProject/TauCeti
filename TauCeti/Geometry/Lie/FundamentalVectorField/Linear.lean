@@ -49,6 +49,8 @@ of a principal connection into the curvature of the induced connection.
 
 * `TauCeti.fundamentalLinearMap I G V`: the linear map `ξ ↦ ξ_V` from the Lie algebra of `G` to
   the endomorphisms of `V`, for a linear action of `G` on `V`.
+* `TauCeti.fundamentalEnd I G V R ξ`: the endomorphism `ξ_V`, linear over a second field of scalars
+  `R` commuting with the action.
 
 ## Main results
 
@@ -150,6 +152,25 @@ theorem fundamentalLinearMap_apply_smul {R : Type*} [DivisionSemiring R] [Module
     funext fun g ↦ smul_comm g c v
   rw [fundamentalLinearMap_apply, fundamentalLinearMap_apply, horbit, mvfderiv_const_smul_field,
     smul_apply]
+
+variable (I G V) in
+/-- The infinitesimal action `ξ_V` of `ξ` in the Lie algebra (`TauCeti.fundamentalLinearMap`) as an
+`R`-linear endomorphism of `V`, when `G` acts linearly over a second division ring of scalars `R`,
+such as `ℂ` for a complex representation of a real Lie group. -/
+def fundamentalEnd (R : Type*) [DivisionSemiring R] [Module R V]
+    [SMulCommClass 𝕜 R V] [ContinuousConstSMul R V] [SMulCommClass G R V]
+    (ξ : GroupLieAlgebra I G) : Module.End R V where
+  toFun := fundamentalLinearMap I G V ξ
+  map_add' := map_add _
+  map_smul' := fundamentalLinearMap_apply_smul ξ
+
+/-- `fundamentalEnd` acts as the infinitesimal action `fundamentalLinearMap`. -/
+@[simp]
+theorem fundamentalEnd_apply {R : Type*} [DivisionSemiring R] [Module R V]
+    [SMulCommClass 𝕜 R V] [ContinuousConstSMul R V] [SMulCommClass G R V]
+    (ξ : GroupLieAlgebra I G) (v : V) :
+    fundamentalEnd I G V R ξ v = fundamentalLinearMap I G V ξ v :=
+  (rfl)
 
 /-- The fundamental linear map evaluates to the fundamental vector field, read in `V` through the
 canonical identification of the tangent spaces of `V` with `V`. -/

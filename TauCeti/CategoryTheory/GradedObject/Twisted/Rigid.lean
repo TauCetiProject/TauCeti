@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Basic
-public import TauCeti.CategoryTheory.GradedObject.FiniteSupport
+public import TauCeti.CategoryTheory.GradedObject.FiniteSupport.Basic
 public import TauCeti.CategoryTheory.GradedObject.MonObj
 public import TauCeti.CategoryTheory.GradedObject.Twisted.Basic
 
