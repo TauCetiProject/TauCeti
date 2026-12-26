@@ -132,6 +132,15 @@ theorem mem_standardChainStep_iff {a : Fin r → Fin h} {i : Fin r} {k : Fin h} 
   rw [standardChainStep]
   split_ifs <;> simp only [Finset.mem_compl, Finset.mem_Ico]
 
+/-- The `i`th transition rescales the basis vector `a i`. -/
+@[simp]
+theorem apply_mem_standardChainStep (a : Fin r → Fin h) (i : Fin r) :
+    a i ∈ standardChainStep a i := by
+  rw [mem_standardChainStep_iff]
+  split_ifs with hi
+  · exact ⟨le_rfl, hi⟩
+  · exact fun h ↦ h.2.false
+
 /-- Before the last index, the step of a strictly increasing chain is the interval from `a i` to
 the next lattice index. -/
 theorem mem_standardChainStep_of_ne_last {m : ℕ} {a : Fin (m + 1) → Fin h} (ha : StrictMono a)
