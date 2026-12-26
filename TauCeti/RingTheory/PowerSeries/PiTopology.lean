@@ -34,7 +34,8 @@ factors that can affect it. Over a discrete commutative ring, the coefficientwis
 * `PowerSeries.WithPiTopology.hasSum_pow_succ_invOfUnit_one_sub`: positive powers converge
   to `(1 - f).invOfUnit 1 - 1` for every coefficient topology when `f` has zero constant term.
 * `PowerSeries.WithPiTopology.continuous_map`: continuous coefficient maps induce continuous
-  maps of formal series.
+  maps of formal series. `PowerSeries.WithPiTopology.isInducing_map`: inducing coefficient maps
+  induce inducing maps of formal series.
 * `PowerSeries.WithPiTopology.continuous_derivative`: the formal derivative is continuous for the
   coefficientwise topology.
 * `PowerSeries.WithPiTopology.continuous_expand`: the substitution `X ↦ X ^ p` is continuous for
@@ -137,6 +138,19 @@ theorem continuous_map {R A : Type*} [Semiring R] [Semiring A]
   refine continuous_iff_continuousAt.mpr fun f ↦
     (tendsto_iff_coeff_tendsto A _ _ _).mpr fun n ↦ ?_
   simpa only [coeff_map, Function.comp_def] using (hφ.comp (continuous_coeff R n)).tendsto f
+
+/-- If the topology of `R` is induced by a coefficient homomorphism `R →+* A`, then the
+coefficientwise topology of `R⟦X⟧` is induced by the corresponding map of formal power series. -/
+theorem isInducing_map {R A : Type*} [Semiring R] [Semiring A]
+    [TopologicalSpace R] [TopologicalSpace A] {φ : R →+* A}
+    (hφ : Topology.IsInducing φ) : Topology.IsInducing (PowerSeries.map φ) := by
+  refine Topology.isInducing_iff_nhds.mpr fun f ↦
+    le_antisymm ((continuous_map hφ.continuous).tendsto f).le_comap ?_
+  rw [← Filter.tendsto_id', tendsto_iff_coeff_tendsto]
+  intro n
+  rw [hφ.tendsto_nhds_iff, ← coeff_map]
+  exact (((continuous_coeff A n).tendsto (PowerSeries.map φ f)).comp Filter.tendsto_comap).congr
+    fun g ↦ coeff_map φ n g
 
 /-- The formal derivative `d⁄dX` is continuous for the coefficientwise topology, since each
 coefficient of `d⁄dX f` is a multiple of a coefficient of `f`. -/

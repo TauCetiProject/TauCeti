@@ -5,26 +5,27 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Order.Archimedean.Defs
+public import Mathlib.Analysis.Normed.Ring.Basic
 public import Mathlib.RingTheory.PowerSeries.PiTopology
-public import Mathlib.Topology.Order.Basic
-import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Analysis.Normed.Module.Completion
+import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.RingTheory.PowerSeries.PiTopology
+import TauCeti.RingTheory.PowerSeries.PiTopology.Norm
 import TauCeti.RingTheory.PowerSeries.Rescale
 
 /-!
-# Infinite products of rescaled power series over an ordered field
+# Infinite products of rescaled power series over a normed ring
 
 A power series `F` with constant coefficient one and `F(X) = Z(r X) F(r X)` is the limit of the
 partial products of `∏_{i ≥ 1} Z(rⁱ X)`, when the powers of `r` tend to zero
-(`PowerSeries.WithPiTopology.tendsto_prod_range_rescale_pow`). Over an archimedean ordered field, if
-`0 ≤ r < 1` and `Z` has nonnegative coefficients, the product converges unconditionally. This is
-kept apart from the general file on the coefficientwise topology because it needs the limits of
-geometric sequences in ordered fields.
+(`PowerSeries.WithPiTopology.tendsto_prod_range_rescale_pow`). Over a normed commutative ring, if
+`‖r‖ < 1`, the product converges unconditionally. The ring need not be complete: the product
+converges absolutely over the completion, and its value `F` has coefficients in the ring. This is
+kept apart from the general file on the coefficientwise topology because it needs norms.
 
 ## Main results
 
-* `PowerSeries.WithPiTopology.hasProd_rescale_pow_of_nonneg`: `F(X) = ∏_{i ≥ 1} Z(rⁱ X)`.
+* `PowerSeries.WithPiTopology.hasProd_rescale_pow`: `F(X) = ∏_{i ≥ 1} Z(rⁱ X)`.
 -/
 
 public section
@@ -34,33 +35,41 @@ open scoped Topology PowerSeries.WithPiTopology
 
 namespace PowerSeries.WithPiTopology
 
-/-- **Infinite products from a scaling equation, with nonnegative coefficients.** Let `r` be
-between `0` and `1` in an archimedean ordered field. If `Z` has nonnegative coefficients, `F` has
-constant coefficient one and `F(X) = Z(r X) F(r X)`, then `F(X) = ∏_{i ≥ 1} Z(rⁱ X)`, the product
-converging unconditionally for the coefficientwise topology. -/
-theorem hasProd_rescale_pow_of_nonneg {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
-    [Archimedean K] [TopologicalSpace K] [OrderTopology K] {r : K} {F Z : K⟦X⟧} (hr0 : 0 ≤ r)
-    (hr1 : r < 1) (hF : constantCoeff F = 1) (hZ0 : ∀ n, 0 ≤ coeff n Z)
-    (h : F = rescale r Z * rescale r F) :
+/-- **Infinite products from a scaling equation, unconditional convergence.** Let `‖r‖ < 1` in a
+seminormed commutative ring. If `F` has constant coefficient one and `F(X) = Z(r X) F(r X)`, then
+`F(X) = ∏_{i ≥ 1} Z(rⁱ X)`, the product converging unconditionally for the coefficientwise
+topology. -/
+theorem hasProd_rescale_pow {R : Type*} [SeminormedCommRing R] {r : R} {F Z : R⟦X⟧}
+    (hr : ‖r‖ < 1) (hF : constantCoeff F = 1) (h : F = rescale r Z * rescale r F) :
     HasProd (fun i : ℕ ↦ rescale (r ^ (i + 1)) Z) F := by
   have hZ : constantCoeff Z = 1 := by simpa [hF] using (congrArg constantCoeff h).symm
-  have hlim := (tendsto_iff_coeff_tendsto K _ _ _).mp <| tendsto_prod_range_rescale_pow
-    (tendsto_pow_atTop_nhds_zero_of_lt_one hr0 hr1) hF h
-  -- The coefficients of the finite products increase with the set of factors.
-  have hmono (n : ℕ) : Monotone fun s : Finset ℕ ↦
-      coeff n (∏ i ∈ s, rescale (r ^ (i + 1)) Z) := fun s t hst ↦
-    coeff_prod_le_coeff_prod_of_subset hst
-      (fun i _ m ↦ by rw [coeff_rescale]; exact mul_nonneg (by positivity) (hZ0 m))
-      (fun i _ _ ↦ by simp [hZ]) n
-  rw [HasProd, tendsto_iff_coeff_tendsto]
-  intro n
-  have hrange : Monotone fun N ↦ coeff n (∏ i ∈ range N, rescale (r ^ (i + 1)) Z) :=
-    (hmono n).comp range_mono
-  refine tendsto_order.mpr ⟨fun a ha ↦ ?_, fun a ha ↦ .of_forall fun s ↦ ?_⟩
-  · obtain ⟨N, hN⟩ := ((hlim n).eventually_const_lt ha).exists
-    filter_upwards [Filter.eventually_ge_atTop (range N)] with s hs
-    exact hN.trans_le (hmono n hs)
-  · obtain ⟨N, hN⟩ := s.exists_nat_subset_range
-    exact ((hmono n hN).trans (hrange.ge_of_tendsto (hlim n) N)).trans_lt ha
+  -- The coefficients of `Z(rⁱ X) - 1` are dominated by geometric series.
+  have hsum (n : ℕ) : Summable fun i : ℕ ↦ ‖coeff n (rescale (r ^ (i + 1)) Z - 1)‖ := by
+    rcases eq_or_ne n 0 with rfl | hn
+    · simp [hZ]
+    · refine .of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun i ↦ ?_)
+        (((summable_nat_add_iff 1).mpr
+          (summable_geometric_of_lt_one (norm_nonneg r) hr)).mul_right ‖coeff n Z‖)
+      rw [map_sub, coeff_rescale, coeff_one, ite_eq_right hn, sub_zero]
+      refine (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
+      rw [← pow_mul]
+      exact (norm_pow_le' r (by positivity)).trans
+        (pow_le_pow_of_le_one (norm_nonneg r) hr.le (Nat.le_mul_of_pos_right _ (by positivity)))
+  -- Both sides may be compared over the completion, where the product converges. The function
+  -- underlying `φ` is by definition the inclusion of `R` into its completion.
+  let φ : R →+* UniformSpace.Completion R := UniformSpace.Completion.coeRingHom
+  have hφ : Topology.IsInducing φ := (UniformSpace.Completion.isUniformInducing_coe R).isInducing
+  have hnorm (x : R) : ‖φ x‖ = ‖x‖ := UniformSpace.Completion.norm_coe x
+  rw [← (isInducing_map hφ).hasProd_iff]
+  have hmult : Multipliable (PowerSeries.map φ ∘ fun i : ℕ ↦ rescale (r ^ (i + 1)) Z) := by
+    have := multipliable_one_add_of_summable_norm_coeff
+      (f := fun i : ℕ ↦ PowerSeries.map φ (rescale (r ^ (i + 1)) Z - 1)) fun n ↦
+        (hsum n).congr fun i ↦ by rw [coeff_map, hnorm]
+    simpa [Function.comp_def] using this
+  have hlim := ((continuous_map hφ.continuous).tendsto F).comp
+    (tendsto_prod_range_rescale_pow (tendsto_pow_atTop_nhds_zero_of_norm_lt_one hr) hF h)
+  have heq := tendsto_nhds_unique hmult.hasProd.tendsto_prod_nat
+    (by simpa only [Function.comp_def, map_prod] using hlim)
+  exact heq ▸ hmult.hasProd
 
 end PowerSeries.WithPiTopology
