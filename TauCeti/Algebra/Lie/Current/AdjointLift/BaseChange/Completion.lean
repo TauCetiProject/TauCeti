@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Lie.Current.AdjointLift.BaseChange.Basic
 public import TauCeti.Algebra.Lie.Current.BaseChange.Completion
 public import TauCeti.Topology.Algebra.Module.CoefficientwiseContinuous
 
-import TauCeti.LinearAlgebra.TensorProduct.Submodule
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 
 /-!
 # Loops with coefficients in an algebra acting on the completed enveloping algebra

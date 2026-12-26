@@ -9,7 +9,7 @@ public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
-import TauCeti.LinearAlgebra.TensorProduct.Submodule
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 
 /-!
 # Real Picard classes

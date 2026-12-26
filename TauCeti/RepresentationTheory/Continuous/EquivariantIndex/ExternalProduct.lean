@@ -11,7 +11,7 @@ public import TauCeti.RepresentationTheory.Continuous.TensorProduct.Completion
 public import TauCeti.RepresentationTheory.Continuous.Unitary.HilbertSum
 public import TauCeti.RepresentationTheory.RepresentationRing.Continuous.External
 public import TauCeti.RepresentationTheory.RepresentationRing.Continuous.Prod
-import TauCeti.LinearAlgebra.TensorProduct.Submodule
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 import TauCeti.RepresentationTheory.Continuous.Basic
 
 /-!

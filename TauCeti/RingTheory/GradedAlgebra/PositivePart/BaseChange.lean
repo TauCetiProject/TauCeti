@@ -10,7 +10,7 @@ public import TauCeti.RingTheory.GradedAlgebra.PositivePart
 import Mathlib.LinearAlgebra.TensorProduct.Lift
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.LinearAlgebra.TensorProduct.Decomposition
-import TauCeti.LinearAlgebra.TensorProduct.Submodule
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 
 /-!
 # The indecomposables commute with extension of scalars

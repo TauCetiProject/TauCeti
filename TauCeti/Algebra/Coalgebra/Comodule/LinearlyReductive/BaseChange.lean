@@ -11,7 +11,7 @@ public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 public import TauCeti.Algebra.TensorProduct.BaseChange
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import TauCeti.Algebra.Coalgebra.Subcomodule.Comap
-import TauCeti.LinearAlgebra.TensorProduct.Submodule
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 
 /-!
 # Complete reducibility descends along scalar extension

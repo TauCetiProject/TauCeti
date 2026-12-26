@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Maps
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Grading
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Semilinear
 public import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
-import TauCeti.LinearAlgebra.TensorProduct.Submodule
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 
 /-!
 # Changing the parameter algebra of a scalar-extended symmetric algebra
