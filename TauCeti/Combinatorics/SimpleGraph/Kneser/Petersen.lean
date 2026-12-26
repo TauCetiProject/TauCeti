@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Cayley
 public import TauCeti.Combinatorics.SimpleGraph.Kneser.ErdosKoRado
 import TauCeti.Combinatorics.SimpleGraph.Cayley.Sabidussi
+import TauCeti.Combinatorics.SimpleGraph.Kneser.Core
 import Mathlib.Data.Finite.Perm
 import Mathlib.GroupTheory.Perm.Cycle.Type
 
@@ -18,10 +19,9 @@ The Petersen graph `KG(5, 2)` has as vertices the `2`-subsets of `Fin 5`, two of
 when they are disjoint. Every permutation `σ` of `Fin 5` induces an automorphism
 `σ.kneserGraphIso 2`, and these are all of them: the map `σ ↦ σ.kneserGraphIso 2` is a bijection
 from `Sym(5)` onto the automorphism group, which therefore has order `120`. Injectivity holds
-because distinct points have distinct stars; surjectivity because an automorphism permutes the
-cocliques of size four, which are the five stars `TauCeti.kneserStar 2 a`
-(`TauCeti.exists_subset_kneserStar_two`), and the induced permutation of `Fin 5` gives the
-automorphism back.
+because distinct points have distinct stars; surjectivity because every endomorphism of
+`KG(5, 2)` is induced by a permutation of `Fin 5`
+(`SimpleGraph.Hom.exists_kneserGraphIso_toHom_eq_of_five_le_card`).
 
 Consequently the Petersen graph is not a Cayley graph: a group of order `10` has an element of
 order `2`, whose left multiplication would be a fixed-point-free automorphism of order `2`, while
@@ -30,8 +30,6 @@ every involution `σ` of `Fin 5` fixes the vertex `{a, σ a}` for a point `a` it
 ## Main results
 
 * `TauCeti.card_kneserStar_two_fin_five`: the stars of the Petersen graph have four vertices.
-* `TauCeti.exists_eq_kneserStar_of_isIndepSet_petersenGraph`: the cocliques of size four of the
-  Petersen graph are the stars.
 * `TauCeti.card_aut_petersenGraph`: the automorphism group of the Petersen graph has order `120`,
   and `σ ↦ σ.kneserGraphIso 2` is a bijection from the permutations of `Fin 5` onto it.
 * `TauCeti.not_exists_iso_mulCayley_petersenGraph`: the Petersen graph is not isomorphic to a
@@ -57,25 +55,6 @@ theorem card_kneserStar_two_fin_five (a : Fin 5) : #(kneserStar 2 a) = 4 := by
   rw [card_kneserStar one_le_two]
   rfl
 
-/-- The cocliques of size four of the Petersen graph are the five stars: four pairwise
-intersecting `2`-subsets of `Fin 5` share a point. -/
-theorem exists_eq_kneserStar_of_isIndepSet_petersenGraph
-    {S : Finset {s : Finset (Fin 5) | s.card = 2}} (hS : petersenGraph.IsIndepSet (S : Set _))
-    (hcard : #S = 4) : ∃ a, S = kneserStar 2 a := by
-  obtain ⟨a, ha⟩ := exists_subset_kneserStar_two hS hcard.ge
-  exact ⟨a, eq_of_subset_of_card_le ha (by rw [hcard, card_kneserStar_two_fin_five])⟩
-
-/-- An automorphism of the Petersen graph maps every star onto a star. -/
-private theorem exists_map_kneserStar_eq (e : petersenGraph ≃g petersenGraph) (a : Fin 5) :
-    ∃ b : Fin 5, (kneserStar 2 a).map e.toEquiv.toEmbedding = kneserStar 2 b := by
-  have hS := isIndepSet_kneserStar (k := 2) a
-  refine exists_eq_kneserStar_of_isIndepSet_petersenGraph (fun x hx y hy hxy hadj ↦ ?_)
-    (by rw [card_map, card_kneserStar_two_fin_five])
-  rw [mem_coe, mem_map] at hx hy
-  obtain ⟨x, hx, rfl⟩ := hx
-  obtain ⟨y, hy, rfl⟩ := hy
-  exact hS hx hy (fun h ↦ hxy (congrArg e h)) (e.map_adj_iff.mp hadj)
-
 /-- The automorphisms induced by permutations of `Fin 5` are pairwise distinct: the
 automorphism induced by `σ` maps the star of `a` onto the star of `σ a`. -/
 private theorem injective_kneserGraphIso :
@@ -94,19 +73,8 @@ private theorem injective_kneserGraphIso :
 private theorem surjective_kneserGraphIso :
     Function.Surjective (fun σ : Equiv.Perm (Fin 5) ↦ σ.kneserGraphIso 2) := by
   intro e
-  choose f hf using exists_map_kneserStar_eq e
-  have hinj : Function.Injective f := fun a b h ↦
-    kneserStar_injective (α := Fin 5) one_le_two (by decide)
-      (Finset.map_injective e.toEquiv.toEmbedding (by rw [hf, hf, h]))
-  let σ := Equiv.ofBijective f ⟨hinj, Finite.surjective_of_injective hinj⟩
-  refine ⟨σ, RelIso.ext fun x ↦ Subtype.ext (Finset.ext fun b ↦ ?_)⟩
-  obtain ⟨a, rfl⟩ := σ.surjective b
-  -- Both sides say that `x` lies in the star of `a`.
-  have h1 : σ.kneserGraphIso 2 x ∈ kneserStar 2 (σ a) ↔ x ∈ kneserStar 2 a := by simp
-  have h2 : e x ∈ kneserStar 2 (f a) ↔ x ∈ kneserStar 2 a := by
-    rw [← hf a, ← e.coe_toEmbedding, mem_map' e.toEquiv.toEmbedding]
-  rw [mem_kneserStar] at h1 h2
-  exact h1.trans h2.symm
+  obtain ⟨σ, hσ⟩ := e.toHom.exists_kneserGraphIso_toHom_eq_of_five_le_card (by simp)
+  exact ⟨σ, RelIso.ext fun x ↦ DFunLike.congr_fun hσ x⟩
 
 /-- **The automorphism group of the Petersen graph** has order `120`, and every automorphism is
 induced by a unique permutation of `Fin 5` (Godsil–Royle, §4.4). -/

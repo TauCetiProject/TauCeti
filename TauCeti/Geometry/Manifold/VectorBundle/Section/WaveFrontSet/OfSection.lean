@@ -139,7 +139,8 @@ theorem notMem_singularSupport_ofSection {u : (x : M) → W x} (hu : LocallyInte
     rw [extChartAt_baseSetChart_symm V x hz.1] at h
     exact (Complex.ofRealCLM.contDiff.comp_contDiffAt _
       (contDiffAt_const.mul (v.contDiff.contDiffAt.comp _ h))).contDiffWithinAt
-  · rw [Trivialization.chartComponent_apply, ← Trivialization.chartDistributionCLM_apply_apply,
+  · rw [Trivialization.chartComponent_apply, Complex.coe_algebraMap,
+      ← Trivialization.chartDistributionCLM_apply_apply,
       chartDistributionCLM_ofSection_apply_apply c hc _ hcα hu, hr, ← integral_const_mul,
       ← integral_complex_ofReal]
     refine integral_congr_ae (ae_of_all _ fun z ↦ ?_)
@@ -190,7 +191,8 @@ private theorem exists_contDiffOn_chartDistributionCLM_eq_integral
   -- The component along `bᵢ` is a real distribution, given by the real part of `fᵢ`.
   have hi (i) : t.chartDistributionCLM c hc hct T φ (b i) = ∫ z, φ z * (f i z).re := by
     have h := congrArg Complex.re (hTf i φ (hφ.trans (iInter_subset _ i)))
-    rw [Trivialization.chartComponent_apply, ← Trivialization.chartDistributionCLM_apply_apply,
+    rw [Trivialization.chartComponent_apply, Complex.coe_algebraMap,
+      ← Trivialization.chartDistributionCLM_apply_apply,
       Complex.ofReal_re, ← Complex.reCLM_apply,
       ← ContinuousLinearMap.integral_comp_comm _ (hint i)] at h
     simpa using h
