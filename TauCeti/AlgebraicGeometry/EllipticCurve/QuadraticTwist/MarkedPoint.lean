@@ -58,7 +58,9 @@ it, torsion of the marked point is torsion of a point of `E` of abscissa `t`.
 * `WeierstrassCurve.quadraticTwistAtPointEquiv`: over a field containing a square root of
   `Ψ₂Sq(t)`, the isomorphism of `F`-points between the twist and `E`, with
   `quadraticTwistAtPointEquiv_some` and the nonsingularity of the image point
-  `nonsingular_baseChange_of_nonsingular_quadraticTwistAt`.
+  `nonsingular_baseChange_of_nonsingular_quadraticTwistAt`. Replacing `s` by `-s` negates it
+  (`quadraticTwistAtPointEquiv_neg_root_apply`), and a `K`-algebra map `f` carries it to the
+  isomorphism built from `f s` (`map_quadraticTwistAtPointEquiv`).
 * `WeierstrassCurve.quadraticTwistAtPointHom`: the injective homomorphism from the `K`-points of
   the twist to the `F`-points of `E`, with
   `quadraticTwistAtPointHom_quadraticTwistAtPoint`.
@@ -343,6 +345,41 @@ theorem quadraticTwistAtPointEquiv_some (ht : E.Ψ₂Sq.eval t ≠ 0)
     Affine.Point.coe_addEquivVariableChange, Affine.Point.equivVariableChange_some,
     Affine.Point.some.injEq, hu, hr, hs', ht']
   constructor <;> field_simp <;> ring
+
+/-- **Changing the square root changes the isomorphism by a sign**: the isomorphism built from
+`-s` is the negative of the isomorphism built from `s`. -/
+theorem quadraticTwistAtPointEquiv_neg_root_apply (ht : E.Ψ₂Sq.eval t ≠ 0)
+    (hs : s ^ 2 = algebraMap K F (E.Ψ₂Sq.eval t))
+    (P : ((E.quadraticTwistAt t).baseChange F).toAffine.Point) :
+    E.quadraticTwistAtPointEquiv t ht ((neg_sq s).trans hs) P =
+      -E.quadraticTwistAtPointEquiv t ht hs P := by
+  obtain ⟨h2, hs0⟩ := two_ne_zero_and_ne_zero_of_sq_eq ht hs
+  rcases P with _ | ⟨x, y, h⟩
+  · rw [← Affine.Point.zero_def, map_zero, map_zero, neg_zero]
+  · rw [quadraticTwistAtPointEquiv_some, quadraticTwistAtPointEquiv_some, Affine.Point.neg_some,
+      Affine.Point.some.injEq, Affine.negY]
+    simp only [WeierstrassCurve.baseChange, map_a₁, map_a₃]
+    constructor
+    · field_simp
+    · field_simp
+      ring
+
+/-- **The isomorphism commutes with field homomorphisms**: a `K`-algebra map `f : F → F'` carries
+the isomorphism built from `s` to the isomorphism built from `f s`. In particular a
+`K`-automorphism of `F` fixing `s` commutes with it, and one sending `s` to `-s` anticommutes with
+it (`quadraticTwistAtPointEquiv_neg_root_apply`). -/
+@[simp]
+theorem map_quadraticTwistAtPointEquiv {F' : Type*} [Field F'] [Algebra K F'] [DecidableEq F']
+    (f : F →ₐ[K] F') (ht : E.Ψ₂Sq.eval t ≠ 0) (hs : s ^ 2 = algebraMap K F (E.Ψ₂Sq.eval t))
+    (P : ((E.quadraticTwistAt t).baseChange F).toAffine.Point) :
+    Affine.Point.map f (E.quadraticTwistAtPointEquiv t ht hs P) =
+      E.quadraticTwistAtPointEquiv t ht (s := f s) (by rw [← map_pow, hs, f.commutes])
+        (Affine.Point.map f P) := by
+  rcases P with _ | ⟨x, y, h⟩
+  · rw [← Affine.Point.zero_def, map_zero, map_zero, map_zero, map_zero]
+  · rw [quadraticTwistAtPointEquiv_some, Affine.Point.map_some, Affine.Point.map_some,
+      quadraticTwistAtPointEquiv_some, Affine.Point.some.injEq]
+    simp [map_div₀, map_ofNat]
 
 /-- The image of the marked point over `F`, read on the base change `(E.quadraticTwistAt t)⁄F`.
 The point `mapAlong` produces lies on `(E.quadraticTwistAt t).map (algebraMap K F)`, which is
