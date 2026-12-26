@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.Topology.Algebra.Group.Matrix
 public import TauCeti.Analysis.SpecialFunctions.Complex.CpowCharacter
-public import Mathlib.Topology.Instances.Matrix
-import Mathlib.Topology.Algebra.Group.Matrix
 
 /-!
 # The characters `|det| ^ s` of the general linear group
@@ -37,6 +35,12 @@ variable (n 𝕜 : Type*) [Fintype n] [DecidableEq n] [NormedCommRing 𝕜] [Nor
 def normDetCpowCharacter (s : ℂ) : GL n 𝕜 →ₜ* ℂˣ :=
   (normCpowCharacter 𝕜 s).comp ⟨det, GeneralLinearGroup.continuous_det⟩
 
+/-- `normDetCpowCharacter n 𝕜 s` is the determinant followed by `normCpowCharacter 𝕜 s`. -/
+theorem normDetCpowCharacter_def (s : ℂ) :
+    normDetCpowCharacter n 𝕜 s =
+      (normCpowCharacter 𝕜 s).comp ⟨det, GeneralLinearGroup.continuous_det⟩ :=
+  (rfl)
+
 variable {n}
 
 /-- The value of `normDetCpowCharacter n 𝕜 s` at `g` is `‖det g‖ ^ s`. -/
@@ -62,7 +66,7 @@ theorem normDetCpowCharacter_zero : normDetCpowCharacter n 𝕜 0 = 1 :=
 theorem normDetCpowCharacter_add (s t : ℂ) :
     normDetCpowCharacter n 𝕜 (s + t) = normDetCpowCharacter n 𝕜 s * normDetCpowCharacter n 𝕜 t :=
   ContinuousMonoidHom.ext fun g ↦ by
-    simp only [normDetCpowCharacter, normCpowCharacter_add]
-    rfl
+    simp only [normDetCpowCharacter, normCpowCharacter_add, ContinuousMonoidHom.coe_comp,
+      Function.comp_apply, mul_apply]
 
 end Matrix.GeneralLinearGroup

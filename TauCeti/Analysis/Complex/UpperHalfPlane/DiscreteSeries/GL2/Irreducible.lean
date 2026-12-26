@@ -115,16 +115,9 @@ private theorem eq_zero_of_intertwines_conj (hn : 2 ≤ n) {g : GL (Fin 2) ℝ} 
 complex number `μ`, the closed subspaces invariant under `D_n(μ)` are trivial. -/
 theorem isTopologicallyIrreducible_gl2DiscreteSeries (hn : 2 ≤ n) (μ : ℂ) :
     (gl2DiscreteSeries n μ).IsTopologicallyIrreducible := by
-  have h := (isTopologicallyIrreducible_iff_forall_closed_invariant _).1
-    (isTopologicallyIrreducible_induced isUnitary_gl2PosDiscreteSeries
-      (isTopologicallyIrreducible_gl2PosDiscreteSeries hn) fun _ hg ↦
-        eq_zero_of_intertwines_conj hn hg)
-  refine (isTopologicallyIrreducible_iff_forall_closed_invariant _).2 ⟨h.1, fun W hW hinv ↦
-    h.2 W hW fun g f hf ↦ ?_⟩
-  -- the two actions differ by a nonzero scalar
-  have hc : ((|g.det.val| : ℝ) : ℂ) ^ (μ / 2) ≠ 0 := by
-    simpa using (GeneralLinearGroup.normDetCpowCharacter (Fin 2) ℝ (μ / 2) g).ne_zero
-  have hg := hinv g f hf
-  rwa [gl2DiscreteSeries_apply, W.smul_mem_iff hc] at hg
+  rw [gl2DiscreteSeries_def, isTopologicallyIrreducible_charTwist_iff]
+  exact isTopologicallyIrreducible_induced isUnitary_gl2PosDiscreteSeries
+    (isTopologicallyIrreducible_gl2PosDiscreteSeries hn) fun _ hg ↦
+      eq_zero_of_intertwines_conj hn hg
 
 end TauCeti

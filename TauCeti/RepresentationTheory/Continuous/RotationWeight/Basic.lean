@@ -22,6 +22,8 @@ the vectors `v` with `π(k_θ) v = e^{imθ} v` for all real `θ`. It is the weig
 ## Main declarations
 
 * `ContRepresentation.rotationWeightSpace`: the weight space.
+* `ContRepresentation.rotationWeightSpace_def`: it is a weight space in the sense of
+  `Representation.weightSpace`.
 * `ContRepresentation.mem_rotationWeightSpace`: its defining property.
 -/
 
@@ -42,12 +44,20 @@ noncomputable def rotationWeightSpace (π : ContRepresentation ℂ SL(2, ℝ) V)
   (π.restrict rotationHom).toRepresentation.weightSpace
     ((Units.coeHom ℂ).comp (TauCeti.expUnitHom (m * I : ℂ)).toMonoidHom)
 
+/-- The weight space of weight `m` is the weight space `Representation.weightSpace` of the
+restriction of `π` to the rotations, for the character `θ ↦ e^{imθ}`. -/
+theorem rotationWeightSpace_def (π : ContRepresentation ℂ SL(2, ℝ) V) (m : ℤ) :
+    π.rotationWeightSpace m = (π.restrict rotationHom).toRepresentation.weightSpace
+      ((Units.coeHom ℂ).comp (TauCeti.expUnitHom (m * I : ℂ)).toMonoidHom) :=
+  (rfl)
+
+/-- A vector `v` has weight `m` when `π(k_θ) v = e^{imθ} v` for all real `θ`. -/
 @[simp]
 theorem mem_rotationWeightSpace {π : ContRepresentation ℂ SL(2, ℝ) V} {m : ℤ} {v : V} :
     v ∈ π.rotationWeightSpace m ↔ ∀ θ : ℝ, π (rotation θ) v = exp (m * θ * I) • v := by
   have hexp (θ : ℝ) : (TauCeti.expUnitHom (m * I : ℂ) (.ofAdd θ) : ℂ) = exp (m * θ * I) := by
     rw [TauCeti.coe_expUnitHom_complex]
     ring_nf
-  simp [rotationWeightSpace, Multiplicative.forall, ← hexp]
+  simp [rotationWeightSpace_def, Multiplicative.forall, ← hexp]
 
 end ContRepresentation

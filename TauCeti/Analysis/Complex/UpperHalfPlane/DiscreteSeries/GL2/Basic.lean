@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.DiscreteSeries.Continuous
 public import TauCeti.Analysis.SpecialFunctions.Complex.DetCpowCharacter
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.GLPos.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.GLPos.Index
+public import TauCeti.RepresentationTheory.Continuous.Char.Twist
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Induced
 import TauCeti.Analysis.Complex.UpperHalfPlane.Bergman.Nonzero
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
@@ -25,11 +26,11 @@ defines the representation
 
 `D_n(μ) = Ind_{GL(2, ℝ)⁺}^{GL(2, ℝ)} (π_n) ⊗ |det| ^ (μ / 2)`
 
-of `GL(2, ℝ)` (`TauCeti.gl2DiscreteSeries`). Since `GL(2, ℝ)⁺` has index two, the space is the sum
-of two copies of `A²_n`. On the first copy `g ∈ GL(2, ℝ)⁺` acts by `(det g) ^ (μ / 2)` times the
-extension of `π_n`, and on the second by `(det g) ^ (μ / 2)` times the conjugate of this extension
-by `diag(-1, 1)`, which on `SL(2, ℝ)` is the antiholomorphic discrete series. The matrix
-`diag(-1, 1)` exchanges the two copies.
+of `GL(2, ℝ)` (`TauCeti.gl2DiscreteSeries`), a twist in the sense of `ContRepresentation.charTwist`.
+Since `GL(2, ℝ)⁺` has index two, the space is the sum of two copies of `A²_n`. On the first copy
+`g ∈ GL(2, ℝ)⁺` acts by `(det g) ^ (μ / 2)` times the extension of `π_n`, and on the second by
+`(det g) ^ (μ / 2)` times the conjugate of this extension by `diag(-1, 1)`, which on `SL(2, ℝ)` is
+the antiholomorphic discrete series. The matrix `diag(-1, 1)` exchanges the two copies.
 
 The normalization is such that `D_n(0)` is unitary, `D_n(μ) = D_n(0) ⊗ |det| ^ (μ / 2)`,
 and a scalar matrix `a` acts by `sign(a) ^ n |a| ^ μ`, so that the Lie algebra of the centre acts
@@ -43,7 +44,7 @@ twists; for `n ≤ 1` the space `A²_n` is zero.
 
 ## Main statements
 
-* `TauCeti.gl2DiscreteSeries_apply_eq_smul`: `D_n(μ)(g) = |det g| ^ (μ / 2) D_n(0)(g)`.
+* `TauCeti.gl2DiscreteSeries_add`: `D_n(μ + ν) = D_n(ν) ⊗ |det| ^ (μ / 2)`.
 * `TauCeti.gl2DiscreteSeries_scalar`: the central character of `D_n(μ)` is `sign ^ n |·| ^ μ`.
 * `TauCeti.continuous_gl2DiscreteSeries_apply`: `D_n(μ)` is strongly continuous.
 * `TauCeti.isUnitary_gl2DiscreteSeries_iff`: for `n ≥ 2`, `D_n(μ)` is unitary exactly when
@@ -76,6 +77,13 @@ variable {n : ℕ} {μ : ℂ}
 positive scalars act trivially: `g` acts by `π_n((det g) ^ (-1/2) g)`. -/
 def gl2PosDiscreteSeries (n : ℕ) : ContRepresentation ℂ GL(2, ℝ)⁺ (discreteSeriesSpace n) :=
   (holomorphicDiscreteSeriesContRepresentation n).restrict GLPos.toSL
+
+/-- The extension of `π_n` to `GL(2, ℝ)⁺` is its pullback along the rescaling
+`Matrix.GLPos.toSL`. -/
+theorem gl2PosDiscreteSeries_def (n : ℕ) :
+    gl2PosDiscreteSeries n =
+      (holomorphicDiscreteSeriesContRepresentation n).restrict GLPos.toSL :=
+  (rfl)
 
 @[simp]
 theorem gl2PosDiscreteSeries_apply (g : GL(2, ℝ)⁺) (u : discreteSeriesSpace n) :
@@ -135,24 +143,22 @@ abbrev gl2DiscreteSeriesSpace (n : ℕ) : Type :=
 `GL(2, ℝ)`. -/
 def gl2DiscreteSeries (n : ℕ) (μ : ℂ) :
     ContRepresentation ℂ (GL (Fin 2) ℝ) (gl2DiscreteSeriesSpace n) :=
-  -- these two instances are given here, since the search for them times out on Bergman spaces
-  have : IsScalarTower ℂ (gl2DiscreteSeriesSpace n →L[ℂ] gl2DiscreteSeriesSpace n)
-      (gl2DiscreteSeriesSpace n →L[ℂ] gl2DiscreteSeriesSpace n) :=
-    ⟨fun c S T ↦ ContinuousLinearMap.smul_comp c S T⟩
-  have : SMulCommClass ℂ (gl2DiscreteSeriesSpace n →L[ℂ] gl2DiscreteSeriesSpace n)
-      (gl2DiscreteSeriesSpace n →L[ℂ] gl2DiscreteSeriesSpace n) :=
-    ⟨fun c S T ↦ (ContinuousLinearMap.comp_smul S c T).symm⟩
-  .ofMonoidHom <| smulMonoidHom.comp <|
-    ((Units.coeHom ℂ).comp
-      (GeneralLinearGroup.normDetCpowCharacter (Fin 2) ℝ (μ / 2)).toMonoidHom).prod
-      (induced (gl2PosDiscreteSeries n)).toMonoidHom
+  charTwist (GeneralLinearGroup.normDetCpowCharacter (Fin 2) ℝ (μ / 2)).toMonoidHom
+    (induced (gl2PosDiscreteSeries n))
 
-/-- The definition of `D_n(μ)`: `g` acts by `|det g| ^ (μ / 2)` times the induced action. -/
+/-- `D_n(μ)` is the twist of the induced representation by the character `|det| ^ (μ / 2)`. -/
+theorem gl2DiscreteSeries_def (n : ℕ) (μ : ℂ) :
+    gl2DiscreteSeries n μ =
+      charTwist (GeneralLinearGroup.normDetCpowCharacter (Fin 2) ℝ (μ / 2)).toMonoidHom
+        (induced (gl2PosDiscreteSeries n)) :=
+  (rfl)
+
+/-- In `D_n(μ)` the matrix `g` acts by `|det g| ^ (μ / 2)` times the induced action. -/
 theorem gl2DiscreteSeries_apply (g : GL (Fin 2) ℝ) (f : gl2DiscreteSeriesSpace n) :
     gl2DiscreteSeries n μ g f =
       ((|g.det.val| : ℝ) : ℂ) ^ (μ / 2) • induced (gl2PosDiscreteSeries n) g f := by
-  rw [← Real.norm_eq_abs, ← GeneralLinearGroup.coe_normDetCpowCharacter_apply]
-  rfl
+  rw [gl2DiscreteSeries_def, charTwist_apply_apply, ContinuousMonoidHom.coe_toMonoidHom,
+    MonoidHom.coe_ofClass, GeneralLinearGroup.coe_normDetCpowCharacter_apply, Real.norm_eq_abs]
 
 /-- On `SL(2, ℝ)`, where the determinant is one, `D_n(μ)` is the induced representation. -/
 theorem gl2DiscreteSeries_mapGL (g : SL(2, ℝ)) (f : gl2DiscreteSeriesSpace n) :
@@ -167,11 +173,15 @@ theorem gl2DiscreteSeries_zero (n : ℕ) :
   DFunLike.ext _ _ fun g ↦ ContinuousLinearMap.ext fun f ↦ by
     rw [gl2DiscreteSeries_apply, zero_div, Complex.cpow_zero, one_smul]
 
-/-- `D_n(μ) = D_n(0) ⊗ |det| ^ (μ / 2)`. -/
-theorem gl2DiscreteSeries_apply_eq_smul (g : GL (Fin 2) ℝ) (f : gl2DiscreteSeriesSpace n) :
-    gl2DiscreteSeries n μ g f =
-      ((|g.det.val| : ℝ) : ℂ) ^ (μ / 2) • gl2DiscreteSeries n 0 g f := by
-  rw [gl2DiscreteSeries_zero, gl2DiscreteSeries_apply]
+/-- `D_n(μ + ν) = D_n(ν) ⊗ |det| ^ (μ / 2)`. In particular `D_n(μ) = D_n(0) ⊗ |det| ^ (μ / 2)`. -/
+theorem gl2DiscreteSeries_add (n : ℕ) (μ ν : ℂ) :
+    gl2DiscreteSeries n (μ + ν) =
+      charTwist (GeneralLinearGroup.normDetCpowCharacter (Fin 2) ℝ (μ / 2)).toMonoidHom
+        (gl2DiscreteSeries n ν) := by
+  rw [gl2DiscreteSeries_def, gl2DiscreteSeries_def, charTwist_charTwist, add_div]
+  congr 1
+  ext g
+  simp
 
 /-- The action of `D_n(μ)` in the function model of the induced representation. -/
 theorem inducedEval_gl2DiscreteSeries (g a : GL (Fin 2) ℝ) (f : gl2DiscreteSeriesSpace n) :
@@ -197,11 +207,10 @@ theorem gl2DiscreteSeries_scalar (a : ℝˣ) (f : gl2DiscreteSeriesSpace n) :
 /-- **Strong continuity of `D_n(μ)`.** -/
 theorem continuous_gl2DiscreteSeries_apply (f : gl2DiscreteSeriesSpace n) :
     Continuous fun g ↦ gl2DiscreteSeries n μ g f := by
-  simp only [gl2DiscreteSeries_apply]
-  have hchar : Continuous fun g : GL (Fin 2) ℝ ↦ ((|g.det.val| : ℝ) : ℂ) ^ (μ / 2) := by
-    simpa [Function.comp_def] using Units.continuous_val.comp
-      (GeneralLinearGroup.normDetCpowCharacter (Fin 2) ℝ (μ / 2)).continuous
-  exact hchar.smul (continuous_induced_apply GLPos.isOpen continuous_gl2PosDiscreteSeries_apply f)
+  rw [gl2DiscreteSeries_def]
+  exact continuous_charTwist_apply
+    (GeneralLinearGroup.normDetCpowCharacter (Fin 2) ℝ (μ / 2)).continuous
+    (continuous_induced_apply GLPos.isOpen continuous_gl2PosDiscreteSeries_apply) f
 
 /-- The norm of `D_n(μ)(g) f` is `|det g| ^ (re μ / 2) ‖f‖`. -/
 theorem norm_gl2DiscreteSeries_apply (g : GL (Fin 2) ℝ) (f : gl2DiscreteSeriesSpace n) :
