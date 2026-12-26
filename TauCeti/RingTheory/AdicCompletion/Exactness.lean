@@ -47,7 +47,10 @@ universe of the ring (`AdicCompletion.map_injective_of_injective`). In particula
 the kernel of a map between finite modules is the kernel of the completed map
 (`AdicCompletion.range_map_ker_subtype`, bundled as `AdicCompletion.kerEquiv`). With no
 hypotheses, the completion of a map has the same image as the completion of the inclusion of its
-image (`AdicCompletion.range_map_eq_range_map_subtype`).
+image (`AdicCompletion.range_map_eq_range_map_subtype`). Dually, the cokernel of a map from a
+precomplete module to a separated one is separated under the same shift bound
+(`IsHausdorff.of_exact_of_surjective`), since a sequence in the image converging to `p` then lifts
+to a convergent sequence in the source.
 
 `Function.Exact.linearEquivOfInjective` (import `TauCeti.LinearAlgebra.Exact` directly)
 packages injectivity of the completed kernel inclusion
@@ -184,6 +187,28 @@ theorem map_exact_of_reduceModIdeal_injective
     fun n ↦ LinearMap.comap_smul_top_le_of_reduceModIdeal_injective (hf n)
 
 end AdicCompletion
+
+/-- **Separatedness of a cokernel.** Let `ψ : L → P` and `φ : P → Q` form an exact sequence
+`L → P → Q → 0`, with `L` precomplete and `P` separated for the `I`-adic topology. If the
+filtration `ψ⁻¹(I ^ (n + k) P)` on `L` is bounded by `I ^ n L` for a fixed shift `k`, then the
+image of `ψ` is closed, that is, `Q` is `I`-adically separated: by
+`AdicCompletion.map_exact_of_comap_pow_smul_top_le`, an element of `P` whose image in `Q` has
+zero completion is the limit of the image of an element of the completion of `L`. -/
+theorem IsHausdorff.of_exact_of_surjective {R : Type*} [CommRing R] {I : Ideal R}
+    {L P Q : Type*} [AddCommGroup L] [Module R L] [AddCommGroup P] [Module R P]
+    [AddCommGroup Q] [Module R Q] [IsPrecomplete I L] [IsHausdorff I P]
+    {ψ : L →ₗ[R] P} {φ : P →ₗ[R] Q} (hexact : Function.Exact ψ φ)
+    (hφ : Function.Surjective φ) {k : ℕ}
+    (hk : ∀ n, (I ^ (n + k) • ⊤ : Submodule R P).comap ψ ≤ I ^ n • ⊤) :
+    IsHausdorff I Q := by
+  rw [← AdicCompletion.of_injective_iff, injective_iff_map_eq_zero]
+  intro x hx
+  obtain ⟨p, rfl⟩ := hφ x
+  obtain ⟨y, hy⟩ := (AdicCompletion.map_exact_of_comap_pow_smul_top_le hexact hφ hk _).mp
+    (by rw [AdicCompletion.map_of, hx])
+  obtain ⟨l, rfl⟩ := AdicCompletion.of_surjective I L y
+  rw [AdicCompletion.map_of] at hy
+  rw [← AdicCompletion.of_injective I P hy, hexact.apply_apply_eq_zero]
 
 namespace AdicCompletion
 

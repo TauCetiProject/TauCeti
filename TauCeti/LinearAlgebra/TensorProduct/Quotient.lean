@@ -521,6 +521,19 @@ theorem finrank_quotient_range_rTensor_sup_range_lTensor {K M M' N N' : Type*} [
   rw [rTensor_range, lTensor_range, rTensor_def, lTensor_def, ← Module.finrank_tensorProduct,
     (TensorProduct.quotientTensorQuotientEquiv (range f) (range g)).finrank_eq]
 
+/-- After reduction modulo `I • ⊤`, tensoring with `V` kills `I • ⊤`: the ideal `I` annihilates
+`V ⊗[R] (M ⧸ I M)`. -/
+theorem smul_top_le_ker_lTensor_mkQ {R M V : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    [AddCommGroup V] [Module R V] (I : Ideal R) :
+    (I • ⊤ : Submodule R (V ⊗[R] M)) ≤ ker ((I • ⊤ : Submodule R M).mkQ.lTensor V) := by
+  refine Submodule.smul_le.mpr fun a ha z _ ↦ ?_
+  rw [mem_ker, map_smul]
+  induction z using TensorProduct.inductionOn with
+  | add z₁ z₂ h₁ h₂ => simp_all [smul_add]
+  | tmul v m =>
+    rw [lTensor_tmul, ← tmul_smul, Submodule.mkQ_apply, ← Submodule.Quotient.mk_smul,
+      (Submodule.Quotient.mk_eq_zero _).mpr (Submodule.smul_mem_smul ha trivial), tmul_zero]
+
 end LinearMap
 
 namespace TensorProduct.AlgebraTensorModule

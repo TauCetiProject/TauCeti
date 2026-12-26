@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Contraction
 public import Mathlib.LinearAlgebra.FreeModule.Basic
+public import Mathlib.LinearAlgebra.TensorProduct.Map
 public import Mathlib.RingTheory.AdicCompletion.Completeness
 public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.RingTheory.AdicCompletion.Bijective
@@ -59,8 +59,10 @@ modules (`TauCeti.isOrthonormalizable_iff_exists_linearEquiv`).
   orthonormalizable exactly when it is isomorphic to the completion of a free module.
 * `TauCeti.IsOrthonormalizable.flat`: over a noetherian ring an orthonormalizable module is
   flat.
-* `TauCeti.IsOrthonormalizable.isAdicComplete_tensorProduct`: over a noetherian ring, `M ⊗[R] V`
-  is `I`-adically complete for every finite module `M`, so it needs no further completion.
+* `TauCeti.IsOrthonormalizable.isAdicComplete_tensorProduct_left` and
+  `TauCeti.IsOrthonormalizable.isAdicComplete_tensorProduct_right`: over a noetherian ring,
+  `V ⊗[R] M` and `M ⊗[R] V` are `I`-adically complete for every finite module `M`, so they need no
+  further completion.
 * `TauCeti.IsOrthonormalizable.lTensorHomToHomLTensor_bijective`: over a noetherian ring,
   `V ⊗[R] Hom(M, N) → Hom(M, V ⊗[R] N)` is bijective for every finite module `M`.
 * `TauCeti.IsOrthonormalizable.baseChange`: for a finite `R`-algebra `B` over a noetherian ring,
@@ -141,13 +143,21 @@ theorem flat [IsNoetherianRing R] (I : Ideal R) [IsOrthonormalizable I V] : Modu
   Module.Flat.of_forall_flat_quotient_pow_of_isAdicComplete (I := I) fun _ ↦ inferInstance
 
 /-- **Finite tensor products with an orthonormalizable module are complete.** Over a noetherian
-ring, `M ⊗[R] V` is `I`-adically complete for an orthonormalizable `V` and a finite module `M`.
-This is Emerton's Lemma B.6 (2). -/
-instance isAdicComplete_tensorProduct [IsNoetherianRing R] [IsOrthonormalizable I V]
+ring, `V ⊗[R] M` is `I`-adically complete for an orthonormalizable `V` and a finite module `M`.
+This is Emerton's Lemma B.6 (2); `isAdicComplete_tensorProduct_right` is the form `M ⊗[R] V`. -/
+instance isAdicComplete_tensorProduct_left [IsNoetherianRing R] [IsOrthonormalizable I V]
     {M : Type*} [AddCommGroup M] [Module R M] [Module.Finite R M] :
-    IsAdicComplete I (M ⊗[R] V) :=
+    IsAdicComplete I (V ⊗[R] M) :=
   have := flat I (V := V)
   .tensorProduct_of_flat I
+
+/-- **Finite tensor products with an orthonormalizable module are complete.** Over a noetherian
+ring, `M ⊗[R] V` is `I`-adically complete for a finite module `M` and an orthonormalizable `V`.
+This is Emerton's Lemma B.6 (2); `isAdicComplete_tensorProduct_left` is the form `V ⊗[R] M`. -/
+instance isAdicComplete_tensorProduct_right [IsNoetherianRing R] [IsOrthonormalizable I V]
+    {M : Type*} [AddCommGroup M] [Module R M] [Module.Finite R M] :
+    IsAdicComplete I (M ⊗[R] V) :=
+  .of_linearEquiv (TensorProduct.comm R V M)
 
 /-- **Linear maps out of a finite module commute with tensoring by an orthonormalizable module.**
 Over a noetherian ring, for an orthonormalizable `V`, a finite module `M` and any module `N`, the
