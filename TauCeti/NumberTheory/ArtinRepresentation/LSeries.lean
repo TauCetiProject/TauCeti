@@ -7,7 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.DedekindZeta
 public import Mathlib.Topology.Algebra.InfiniteSum.UniformOn
-public import TauCeti.NumberTheory.ArtinRepresentation.LocalPolynomial
+public import TauCeti.NumberTheory.ArtinRepresentation.LocalPolynomial.Operations
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.Normed.Module.MultipliableUniformlyOn
