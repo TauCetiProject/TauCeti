@@ -116,7 +116,8 @@ theorem toPointHom_some_eq_some_of_isEquiv_comap_pointPlace_of_forall_inertiaDeg
   -- `𝔓` lies over the ideal of `Q`
   have hlies : 𝔓.asIdeal.LiesOver (CoordinateRing.pointPlace h'.1).asIdeal := ⟨by
     rw [Ideal.under_def, RingHom.algebraMap_toAlgebra]
-    exact (φ.comap_pullbackToIntermediateRing_asIdeal_of_isEquiv h.1 h'.1 hP 𝔓 h𝔓).symm⟩
+    exact (φ.comap_pullbackToIntermediateRing_asIdeal_of_isEquiv 𝔓
+      (CoordinateRing.pointPlace h'.1) (by rwa [h𝔓])).symm⟩
   -- hence the norm of `𝔓` is the ideal of `Q`
   have hnorm : Ideal.relNorm W₂.CoordinateRing 𝔓.asIdeal =
       (CoordinateRing.pointPlace h'.1).asIdeal :=
