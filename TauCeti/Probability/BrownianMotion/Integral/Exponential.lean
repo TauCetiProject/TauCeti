@@ -171,14 +171,8 @@ private theorem norm_sq_exponential_integrand
   rw [ℱ.integral_predictableMeasure P hZZ T,
     integral_prod _ ((ℱ.memLp_predictableMeasure_iff P hZ T 2).mp hF).integrable_sq]
   simp_rw [hW.integral_sq_exponentialMartingale]
-  have htime : (∫ u, exp (θ ^ 2 * u) ∂timeMeasure T) = ∫ u in (0 : ℝ)..T, exp (θ ^ 2 * u) := by
-    rw [integral_timeMeasure]
-    apply intervalIntegral.integral_congr
-    intro u hu
-    rw [uIcc_of_le T.coe_nonneg] at hu
-    simp only [Real.coe_toNNReal u hu.1]
-  rw [htime, ← smul_eq_mul, intervalIntegral.smul_integral_comp_mul_left, integral_exp,
-    mul_zero, exp_zero]
+  rw [integral_coe_timeMeasure T fun u ↦ exp (θ ^ 2 * u), ← smul_eq_mul,
+    intervalIntegral.smul_integral_comp_mul_left, integral_exp, mul_zero, exp_zero]
 
 /-- The constant-parameter Brownian exponential satisfies its stochastic integral equation
 in the completed predictable L² integral: `∫₀ᵀ θ Z_u dW_u = Z_T - 1`.
