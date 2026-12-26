@@ -36,6 +36,8 @@ real analytic wherever the real parts of the input diagonal entries are nonzero.
 * `Matrix.triangularLog_apply_castSucc_last`: the last column is recovered by solving the
   exponential column equation.
 * `Matrix.triangularLog_exp` and `Matrix.exp_triangularLog`: the two inverse equations.
+* `Matrix.exp_triangularLog_apply_lt`: above the diagonal, exponentiating the logarithm recovers
+  the entries of any matrix.
 * `Matrix.bijOn_exp_upperTriangular_realDiagonal`: the exponential bijection on these matrices.
 * `Matrix.contDiffAt_triangularLog` and `Matrix.contDiffOn_triangularLog`: real regularity,
   including analyticity, on the open nonzero-real-diagonal domain.
@@ -165,7 +167,7 @@ theorem triangularLog_exp {n : ℕ} {X : Matrix (Fin n) (Fin n) 𝕜}
 
 /-- Exponentiating the triangular logarithm recovers the entries above the diagonal of any
 matrix. -/
-private theorem exp_triangularLog_apply_lt {n : ℕ} (g : Matrix (Fin n) (Fin n) 𝕜) {i j : Fin n}
+theorem exp_triangularLog_apply_lt {n : ℕ} (g : Matrix (Fin n) (Fin n) 𝕜) {i j : Fin n}
     (hij : i < j) : exp (triangularLog n g) i j = g i j := by
   induction n with
   | zero => exact Fin.elim0 i

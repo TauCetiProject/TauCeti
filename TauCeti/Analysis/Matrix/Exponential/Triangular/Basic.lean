@@ -449,8 +449,9 @@ private theorem triangular_corner_exp {n : ℕ} {X : Matrix (Fin (n + 2)) (Fin (
         X 0 (Fin.last (n + 1)) + expCornerRemainder X := by
   let A := X.submatrix Fin.castSucc Fin.castSucc
   have hA : A.IsUpperTriangular := hX.submatrix_of_strictMono Fin.strictMono_castSucc
-  have h00 : A 0 0 = (RCLike.re (A 0 0) : 𝕜) :=
-    (RCLike.re_eq_self_of_im_eq_zero h₀).symm
+  have h00 : A 0 0 = (RCLike.re (A 0 0) : 𝕜) := by
+    simpa only [A, submatrix_apply, Fin.castSucc_zero] using
+      (RCLike.re_eq_self_of_im_eq_zero h₀).symm
   have hd := hA.expColumnCoefficient_apply_diag
     (RCLike.re (X (Fin.last (n + 1)) (Fin.last (n + 1)))) (RCLike.re (A 0 0)) 0 h00
   have hc := congrArg (fun M : Matrix (Fin (n + 1)) (Fin 1) 𝕜 ↦ M 0 0)
