@@ -65,21 +65,13 @@ private theorem isFiniteLocallyFree_spec_of_mem_fpqcTopology {R : CommRingCat.{u
     (h : ∀ ⦃Y : Scheme.{u}⦄ (f : Y ⟶ Spec R), S f →
       isFiniteLocallyFree Y ((pullback f).obj M)) :
     isFiniteLocallyFree (Spec R) M := by
-  rw [Precoverage.mem_toGrothendieck_iff_of_isStableUnderComposition] at hS
-  obtain ⟨Q, hQ, hle⟩ := hS
-  rw [Scheme.fpqcPrecoverage] at hQ
+  -- The finite affine refinement uses the index universe of its input, so that the disjoint union
+  -- exists in the universe of the base. Therefore start from a family indexed in that universe.
+  obtain ⟨ι, Z, g, -, hgS, hg⟩ := Scheme.exists_flat_ofArrows_mem_fpqcPrecoverage hS
+  rw [Scheme.fpqcPrecoverage] at hg
   let P : MorphismProperty Scheme.{u} := @Flat
-  obtain ⟨𝒰, rfl⟩ :=
-    (Precoverage.mem_iff_exists_zeroHypercover (J := Scheme.propQCPrecoverage P)).mp hQ
-  -- The finite affine refinement uses the index universe of its input. First choose
-  -- a small subcover so its disjoint union exists in the universe of the base.
-  let 𝒲 : Scheme.Cover.{u} (Scheme.propQCPrecoverage P) (Spec R) :=
-    Precoverage.ZeroHypercover.restrictIndexOfSmall 𝒰
-  have hW : 𝒲.forgetQc.presieve₀ ≤ S.arrows := by
-    dsimp only [𝒲]
-    rw [Scheme.Cover.forgetQc_toPreZeroHypercover,
-      Precoverage.ZeroHypercover.restrictIndexOfSmall_toPreZeroHypercover]
-    exact (𝒰.presieve₀_restrictIndex_le _).trans hle
+  obtain ⟨𝒲, hW⟩ : ∃ 𝒲 : Scheme.Cover.{u} (Scheme.propQCPrecoverage P) (Spec R),
+      𝒲.forgetQc.presieve₀ ≤ S.arrows := ⟨⟨⟨ι, Z, g⟩, hg⟩, Presieve.ofArrows_le_iff.mpr hgS⟩
   have : IsZariskiLocalAtSource P :=
     HasRingHomProperty.instIsZariskiLocalAtSource (Q := @RingHom.Flat)
   have : MorphismProperty.RespectsLeft P @IsOpenImmersion :=

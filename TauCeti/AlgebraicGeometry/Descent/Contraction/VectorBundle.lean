@@ -16,6 +16,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
 import TauCeti.AlgebraicGeometry.VectorBundle.Functoriality
 import TauCeti.AlgebraicGeometry.VectorBundle.OpenCover
 import TauCeti.AlgebraicGeometry.VectorBundle.ProjectionFormula
+import TauCeti.CategoryTheory.Adjunction.UnitIso
 
 /-!
 # Descent of vector bundles along a contraction
@@ -82,16 +83,7 @@ theorem pullback_map_bijective_of_isIso_app (M : Y.Modules) {F : Y.Modules}
     (hF : isFiniteLocallyFree Y F) :
     Function.Bijective fun φ : M ⟶ F ↦ (Scheme.Modules.pullback f).map φ := by
   have := f.isIso_unit_app_of_isIso_app hf hF
-  let adj := pullbackPushforwardAdjunction f
-  -- The transpose of `f^* φ` is `φ` followed by the unit of `F`.
-  have h : adj.homEquiv M ((Scheme.Modules.pullback f).obj F) ∘
-      (fun φ : M ⟶ F ↦ (Scheme.Modules.pullback f).map φ) = fun φ ↦ φ ≫ adj.unit.app F := by
-    funext φ
-    rw [Function.comp_apply, adj.homEquiv_unit]
-    exact adj.unit_naturality φ
-  refine (Function.Bijective.of_comp_iff' (adj.homEquiv M _).bijective _).mp ?_
-  rw [h]
-  exact (asIso (adj.unit.app F)).homToEquiv.bijective
+  exact (pullbackPushforwardAdjunction f).map_bijective_of_isIso_unit_app M
 
 /-- If `f_* 𝒪_X = 𝒪_Y`, a sheaf of modules `M` on `X` is the pullback of a finite locally free sheaf
 on `Y` if and only if `f_* M` is finite locally free and the evaluation map `f^* f_* M ⟶ M` is an
@@ -100,16 +92,9 @@ theorem exists_pullback_iso_iff_of_isIso_app (M : X.Modules) :
     (∃ F : Y.Modules, isFiniteLocallyFree Y F ∧
         Nonempty ((Scheme.Modules.pullback f).obj F ≅ M)) ↔
       isFiniteLocallyFree Y ((pushforward f).obj M) ∧
-        IsIso ((pullbackPushforwardAdjunction f).counit.app M) := by
-  constructor
-  · rintro ⟨F, hF, ⟨e⟩⟩
-    have := f.isIso_unit_app_of_isIso_app hf hF
-    refine ⟨(isFiniteLocallyFree Y).prop_of_iso
-      (asIso ((pullbackPushforwardAdjunction f).unit.app F) ≪≫ (pushforward f).mapIso e) hF, ?_⟩
-    exact (NatTrans.isIso_app_iff_of_iso _ e).mp <|
-      .of_isIso_fac_left ((pullbackPushforwardAdjunction f).left_triangle_components F)
-  · rintro ⟨hM, _⟩
-    exact ⟨_, hM, ⟨asIso ((pullbackPushforwardAdjunction f).counit.app M)⟩⟩
+        IsIso ((pullbackPushforwardAdjunction f).counit.app M) :=
+  (pullbackPushforwardAdjunction f).exists_obj_iso_iff_of_isIso_unit_app _
+    (fun _ hF ↦ f.isIso_unit_app_of_isIso_app hf hF) M
 
 end AlgebraicGeometry.Scheme.Hom
 
