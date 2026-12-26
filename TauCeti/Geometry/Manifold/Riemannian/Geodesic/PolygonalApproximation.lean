@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.EMetricSpace.BoundedVariation
 public import TauCeti.Algebra.Order.Floor.Semifield
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Broken
 public import TauCeti.Topology.PathSpace.BrokenPath
@@ -16,7 +17,8 @@ import TauCeti.Topology.EMetricSpace.BoundedVariation
 Divide the unit interval into `n` equal arcs, and let `r` be a normal radius at the image under a
 path of the first point of each arc. If the path stays within distance `r` of that image along each
 arc, it can be replaced by the polygon of minimizing geodesic segments through the sampled points.
-The homotopy fixes these points and stays within distance `r` of the path
+The homotopy fixes these points and stays within distance `r` of the path, and the total length of
+the polygon is at most the variation of the path
 (`Path.exists_geodesic_polygonal_approximation_of_dist_lt`).
 
 For an `L`-Lipschitz path the arcs are short enough as soon as `L / n < r`, and the total length of
@@ -51,7 +53,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 /-- Replace a path by `n` minimizing geodesics whenever it stays, along each of the `n` equal arcs
 of the unit interval, within distance `r` of the first point of the arc. A normal radius `r` is
 required only at these points. The homotopy fixes them and stays within distance `r` of the
-path. -/
+path. The total edge length is at most the variation of the path, which may be infinite. -/
 theorem _root_.Path.exists_geodesic_polygonal_approximation_of_dist_lt {x y : M} (α : Path x y)
     {r : ℝ} (hr : 0 < r) {n : ℕ}
     (hclose : ∀ j : Fin n, ∀ a, dist (α (arcPoint n j 0)) (α (arcPoint n j a)) < r)
@@ -62,10 +64,11 @@ theorem _root_.Path.exists_geodesic_polygonal_approximation_of_dist_lt {x y : M}
       (∀ t s : unitInterval, ∃ u : unitInterval, dist (F (t, s)) (α u) < r) ∧
       (∀ j : Fin n, IsGeodesicCurveOn I (g j) (Icc 0 1) ∧
         (∀ a : unitInterval, β (arcPoint n j a) = g j a) ∧
-        pathELength I (g j) 0 1 = edist (α (arcPoint n j 0)) (α (arcPoint n j 1))) := by
+        pathELength I (g j) 0 1 = edist (α (arcPoint n j 0)) (α (arcPoint n j 1))) ∧
+      (∑ j, pathELength I (g j) 0 1) ≤ eVariationOn α univ := by
   rcases n.eq_zero_or_pos with rfl | hn
   · exact ⟨α, .refl α, fun j ↦ j.elim0, fun _ _ _ ↦ rfl, fun _ s ↦ ⟨s, by simpa using hr⟩,
-      fun j ↦ j.elim0⟩
+      fun j ↦ j.elim0, by simp⟩
   have hρ := isPathInterpolation_normalInterpolation (I := I) (M := M) r
   have hU : ArcsWithin (normalDomainPairs I M r) n α.toContinuousMap := by
     intro j hj a
@@ -91,7 +94,7 @@ theorem _root_.Path.exists_geodesic_polygonal_approximation_of_dist_lt {x y : M}
       β (arcPoint n j a) = normalInterpolation I r (α (arcPoint n j 0), α (arcPoint n j 1)) a := by
     simpa only [Path.coe_toContinuousMap, ← unitInterval.arcPoint_one] using
       (α.brokenPath_apply hρ hn hU _).trans (brokenPath_arcPoint_of_arcsWithin hρ hU j.isLt a)
-  refine ⟨β, F, g, ?_, ?_, ?_⟩
+  refine ⟨β, F, g, ?_, ?_, ?_, ?_⟩
   · intro t j hj
     rw [hF]
     rcases hj.eq_or_lt with rfl | hj'
@@ -107,6 +110,11 @@ theorem _root_.Path.exists_geodesic_polygonal_approximation_of_dist_lt {x y : M}
     refine ⟨hjNormal.isGeodesicCurveOn_riemannianExp_smul_Icc (riemannianLog_mem hjImage),
       fun a ↦ ?_, hlength j⟩
     simpa only [g] using (hβ j a).trans (normalInterpolation_apply (hedge j) a)
+  · -- The edges join consecutive sampled points, so their lengths sum to at most the variation.
+    calc
+      _ = ∑ j ∈ Finset.range n, edist (α (arcPoint n (j + 1) 0)) (α (arcPoint n j 0)) := by
+        simp only [hlength, Finset.sum_range, unitInterval.arcPoint_one, edist_comm]
+      _ ≤ _ := eVariationOn.sum_le (unitInterval.monotone_arcPoint n 0) fun _ ↦ mem_univ _
 
 /-- Replace a path with Lipschitz bound `L` by `n` minimizing geodesics whenever
 `L / n < r`. A normal radius `r` is required only at the starts of the sampled edges.
@@ -124,20 +132,11 @@ theorem _root_.Path.exists_geodesic_polygonal_approximation {x y : M} (α : Path
         pathELength I (g j) 0 1 = edist (α (arcPoint n j 0)) (α (arcPoint n j 1))) ∧
       (∑ j, pathELength I (g j) 0 1) ≤ (L : ℝ≥0∞) := by
   have hr : 0 < r := (by positivity : (0 : ℝ) ≤ L / n).trans_lt hmesh
-  obtain ⟨β, F, g, hvertex, htube, hgeodesic⟩ :=
+  obtain ⟨β, F, g, hvertex, htube, hgeodesic, hlength⟩ :=
     α.exists_geodesic_polygonal_approximation_of_dist_lt hr
-      (fun j a ↦ (hα.dist_arcPoint_le n j a).trans_lt hmesh) hnormal
-  refine ⟨β, F, g, hvertex, htube, hgeodesic, ?_⟩
-  -- The edge lengths sum to at most the variation of `α`, which is at most `L`.
-  calc
-    ∑ j, pathELength I (g j) 0 1
-      = ∑ j ∈ Finset.range n, edist (α (arcPoint n (j + 1) 0)) (α (arcPoint n j 0)) := by
-        rw [Finset.sum_range]
-        refine Finset.sum_congr rfl fun j _ ↦ ?_
-        rw [(hgeodesic j).2.2, unitInterval.arcPoint_one, edist_comm]
-    _ ≤ eVariationOn α univ :=
-        eVariationOn.sum_le (unitInterval.monotone_arcPoint n 0) fun _ ↦ mem_univ _
-    _ ≤ L := hα.lipschitzOnWith.eVariationOn_unitInterval_le
+      (fun j a ↦ (hα.dist_arcPoint_le n j 0 a).trans_lt hmesh) hnormal
+  exact ⟨β, F, g, hvertex, htube, hgeodesic,
+    hlength.trans hα.lipschitzOnWith.eVariationOn_unitInterval_le⟩
 
 /-- A subdivision into `⌊L / r⌋₊ + 1` minimizing edges gives a polygonal replacement
 of total length at most `L`, with a vertex-fixing homotopy in the radius-`r` tube. -/

@@ -36,8 +36,8 @@ conversely by `unitInterval.arcIndex r s` and `unitInterval.arcParam r s`, the a
 point `s` and the position of `s` in it, the end point `1` being counted in the last arc.
 `unitInterval.natCast_mul_mem_Ico_floor` places `n s` in `[k, k + 1)` for `k = ⌊n s⌋₊`, without
 this exception at `1`.
-An `L`-Lipschitz map sends each arc into the closed ball of radius `L / r` about the image of its
-first point (`LipschitzWith.dist_arcPoint_le`).
+The image of an arc under an `L`-Lipschitz map has diameter at most `L / r`
+(`LipschitzWith.dist_arcPoint_le`).
 
 `unitInterval.dyadicArcParam i` continuously rescales the dyadic arc
 `[1 / 2^(i+1), 1 / 2^i]` to the unit interval using `Set.projIcc`. It stays at the corresponding
@@ -205,15 +205,16 @@ section Lipschitz
 
 open scoped NNReal
 
-/-- The image of a subdivision arc stays within `L / n` of its initial vertex. -/
+/-- An `L`-Lipschitz map sends any two points of one of `n` equal arcs of the unit interval to
+points at distance at most `L / n`: the image of the arc has diameter at most `L / n`. -/
 theorem _root_.LipschitzWith.dist_arcPoint_le {X : Type*} [PseudoMetricSpace X]
-    {f : unitInterval → X} {L : ℝ≥0} (hf : LipschitzWith L f) (n j : ℕ) (a : unitInterval) :
-    dist (f (arcPoint n j 0)) (f (arcPoint n j a)) ≤ (L : ℝ) / n := by
-  have harc : dist (arcPoint n j 0) (arcPoint n j a) ≤ 1 / n := by
+    {f : unitInterval → X} {L : ℝ≥0} (hf : LipschitzWith L f) (n j : ℕ) (a b : unitInterval) :
+    dist (f (arcPoint n j a)) (f (arcPoint n j b)) ≤ (L : ℝ) / n := by
+  have harc : dist (arcPoint n j a) (arcPoint n j b) ≤ 1 / n := by
     refine ((LipschitzWith.projIcc zero_le_one).dist_le_mul _ _).trans ?_
     rw [NNReal.coe_one, one_mul, Real.dist_eq, ← sub_div, add_sub_add_left_eq_sub, abs_div,
       Nat.abs_cast, ← Real.dist_eq]
-    exact div_le_div_of_nonneg_right (Real.dist_le_of_mem_Icc_01 (0 : I).property a.property)
+    exact div_le_div_of_nonneg_right (Real.dist_le_of_mem_Icc_01 a.property b.property)
       n.cast_nonneg
   exact ((hf.dist_le_mul _ _).trans (mul_le_mul_of_nonneg_left harc L.coe_nonneg)).trans_eq
     (mul_one_div _ _)
