@@ -420,6 +420,15 @@ theorem isCompact_sup_of_le_normalizer [ContinuousMul G] {H N : Subgroup G}
   rw [coe_mul_of_left_le_normalizer_right _ _ hHN]
   exact hH.mul hN
 
+omit [IsTopologicalGroup G] in
+/-- A compact subgroup normalizing a maximal compact subgroup lies in it. -/
+@[to_additive /-- A compact additive subgroup normalizing a maximal compact additive subgroup
+lies in it. -/]
+theorem le_of_maximal_isCompact_of_le_normalizer [ContinuousMul G] {C K : Subgroup G}
+    (hK : Maximal (fun U : Subgroup G ↦ IsCompact (U : Set G)) K) (hC : IsCompact (C : Set G))
+    (hCK : C ≤ normalizer (K : Set G)) : C ≤ K :=
+  le_sup_left.trans (hK.2 (isCompact_sup_of_le_normalizer hC hK.1 hCK) le_sup_right)
+
 /-- The join of a closed subgroup and a compact subgroup that normalizes it is closed. -/
 @[to_additive /-- The join of a closed additive subgroup and a compact additive subgroup
 that normalizes it is closed. -/]
