@@ -12,10 +12,18 @@ import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice.RegularLocus
 /-!
 # Local Smith exponents of rational bundle isomorphisms
 
+Knizel defines poles and zeros of a q-connection by failure of regularity of the map
+and of its inverse, respectively. We treat arbitrary generic isomorphisms of vector bundles.
+
 At a DVR stalk we compare the source lattice with the target lattice pulled back along the
 generic isomorphism. The order of the two arguments gives multiplication by a uniformizer
 exponent one in rank one. Thus negative exponents detect poles and positive exponents detect
 poles of the inverse. The multiset needs no choice of local frames or uniformizer.
+
+## References
+
+* A. Knizel, *Moduli spaces of q-connections and gap probabilities*, IMRN **2016**,
+  6921–6954, Definition 1.6 (arXiv:1506.06718v2).
 -/
 
 public section
