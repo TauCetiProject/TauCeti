@@ -42,11 +42,10 @@ variable {K L : Type u} [Field K] [Field L] [Algebra K L]
     (scalarMap K L))
 
 variable [PrestableFamily (X ↘ Spec (.of K))] [PrestableFamily (Y ↘ Spec (.of L))]
-  [IsSepClosed L]
 
 section
 
-variable [IsAlgClosed K]
+variable [IsSepClosed L] [IsAlgClosed K]
 
 include H in
 private def nodeEquivOfIsPullback :
@@ -88,7 +87,6 @@ end
 
 variable {b : (Y.singularLocus L).blowup ⟶ (X.singularLocus K).blowup}
 
-omit [IsSepClosed L] in
 private theorem genus_blowupComponent_eq_of_isPullback
     (hB : IsPullback b
       ((Y.singularLocus L).blowupToBase ≫ (Y ↘ Spec (.of L)))
@@ -109,7 +107,7 @@ private theorem genus_blowupComponent_eq_of_isPullback
 
 section
 
-variable [IsSepClosed K]
+variable [IsSepClosed L] [IsSepClosed K]
 
 omit [Algebra K L] in
 private theorem ends_eq_of_isPullback
@@ -170,7 +168,6 @@ private theorem vertexEquivOfIsPullback_eq_iff
 end
 
 include H in
-omit [IsSepClosed L] in
 /-- A scalar-extension pullback square of curves induces a pullback square of the blowups along
 their singular loci: the blowup commutes with the flat base change `g`. -/
 theorem _root_.CategoryTheory.IsPullback.isPullback_blowupMapOfEq_singularLocus :
@@ -184,7 +181,7 @@ theorem _root_.CategoryTheory.IsPullback.isPullback_blowupMapOfEq_singularLocus 
   exact (X.singularLocus K).isPullback_blowupMapOfEq_of_flat
     (singularLocus_eq_comap_of_isPullback H)
 
-variable [IsAlgClosed K]
+variable [IsSepClosed L] [IsAlgClosed K]
 
 /-- From an algebraically closed field `K` to a separably closed extension `L`, a scalar-extension
 pullback of prestable curves identifies their unmarked dual graphs. The canonical map of blowups

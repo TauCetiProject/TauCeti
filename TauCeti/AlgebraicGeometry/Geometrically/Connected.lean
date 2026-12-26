@@ -6,17 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Geometrically.Connected
+public import Mathlib.FieldTheory.IsSepClosed
 import Mathlib.AlgebraicGeometry.Morphisms.Integral
 import Mathlib.AlgebraicGeometry.PullbackCarrier
 import Mathlib.AlgebraicGeometry.ResidueField
-import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.Topology.Connected.CardComponents
 import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
 import TauCeti.AlgebraicGeometry.Scheme.Connected.Basic
 import TauCeti.Topology.ConnectedComponents
 
 /-!
-# Geometric connectedness: affine products, rational points and surjective descent
+# Geometric connectedness: affine products, rational points, separably closed fields, descent
 
 This file proves that the spectrum of a tensor product of commutative algebras is geometrically
 connected when the spectra of both factors are geometrically connected and universally open over
@@ -27,7 +27,8 @@ It also proves that a connected scheme `X` over a field `k` with a `k`-rational 
 section of its structure morphism, is geometrically connected. The rational point is needed: for a
 separable quadratic extension `L` of `k`, the connected scheme `Spec L` becomes two points over
 `L`. Smooth connected schemes with a rational point are therefore geometrically integral
-(`TauCeti.AlgebraicGeometry.Smooth.geometricallyIntegral_of_section`).
+(`TauCeti.AlgebraicGeometry.Smooth.geometricallyIntegral_of_section`). Over a separably closed
+field no rational point is needed: every connected scheme is geometrically connected.
 
 Finally, it proves that geometric connectedness descends along surjective morphisms: if `f ≫ g`
 is geometrically connected and `f` is surjective, then `g` is geometrically connected. In
@@ -51,6 +52,8 @@ geometrically connected, so `X_M` is connected, and it surjects onto `X_K`.
   with geometrically connected, universally open spectra is geometrically connected.
 * `TauCeti.geometricallyConnected_of_section`: a connected scheme over a field with a rational
   point is geometrically connected.
+* `AlgebraicGeometry.Scheme.Hom.geometricallyConnected_of_isSepClosed`: a connected scheme over a
+  separably closed field is geometrically connected.
 * `TauCeti.connectedSpace_of_connectedSpace_pullback`: a scheme over `S` is connected if its
   base change along some surjective morphism to `S` is.
 * `TauCeti.connectedSpace_pullback_of_isIso`: the base change of an isomorphism along a morphism
@@ -175,6 +178,15 @@ end RationalPoint
 end TauCeti
 
 namespace AlgebraicGeometry
+
+/-- **A connected scheme over a separably closed field is geometrically connected.** If `X` is a
+connected scheme over a separably closed field `K`, then `X ×_K Spec L` is connected for every
+field `L` over `K`. -/
+theorem Scheme.Hom.geometricallyConnected_of_isSepClosed {K : Type u} [Field K] [IsSepClosed K]
+    {X : Scheme.{u}} [ConnectedSpace X] (f : X ⟶ Spec (.of K)) : GeometricallyConnected f :=
+  -- `Spec L ⟶ Spec K` is geometrically connected and universally open, hence so is the projection
+  -- `X ×_K Spec L ⟶ X`, and `X` is connected.
+  ⟨geometrically_iff_of_isClosedUnderIsomorphisms.mpr fun _ _ _ ↦ inferInstance⟩
 
 /-- **Geometric connectedness descends along surjections.** If `f ≫ g` is geometrically connected
 and `f` is surjective, then `g` is geometrically connected: every geometric fibre of `g` is the

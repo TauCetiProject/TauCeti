@@ -12,7 +12,7 @@ public import TauCeti.AlgebraicGeometry.Curves.SingularLocus.Blowup
 public import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
 import TauCeti.AlgebraicGeometry.Blowup.ExceptionalDivisor
 import TauCeti.AlgebraicGeometry.Curves.Node.Reduced
-import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Regular
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Smooth
 import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Lift
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Dense
@@ -26,8 +26,9 @@ import TauCeti.AlgebraicGeometry.ResidueField
 For a nodal curve over a field, blowing up the singular subscheme is finite, surjective, and has
 regular source. No properness, connectedness, or perfection of the field is assumed. Over the
 smooth locus the blowup is an isomorphism. Over the singular subscheme its exceptional divisor
-is the branch scheme, which is étale over the field. Regularity lifts from this effective
-Cartier divisor to the ambient blowup. Thus a single finite modification resolves all the nodes.
+is the branch scheme, which is étale over the field. Smoothness over the field lifts from this
+effective Cartier divisor and its complement to the ambient blowup, which is therefore regular.
+Thus a single finite modification resolves all the nodes.
 
 Over a separably closed field the blowup separates the branches point by point: exactly one
 point lies over each smooth point
@@ -48,6 +49,8 @@ incidence data of the dual graph of the curve.
 * `AlgebraicGeometry.Scheme.isProper_blowup_singularLocus`: the blowup of a proper nodal curve,
   a scheme over the field through the blowup morphism
   (`AlgebraicGeometry.Scheme.singularLocusBlowupOver`), is proper over the field.
+* `AlgebraicGeometry.Scheme.smoothOfRelativeDimension_blowupToBase_singularLocus_comp`: the blowup
+  is smooth of relative dimension one over the field, perfect or not.
 * `AlgebraicGeometry.Scheme.natCard_preimage_blowupToBase_singularLocus_eq_two_of_mem_support`:
   over a separably closed field, two points of the blowup lie over each node.
 * `AlgebraicGeometry.Scheme.normalizationIsoBlowupSingularLocus` identifies the normalization
@@ -58,7 +61,8 @@ incidence data of the dual graph of the curve.
 
 * The Stacks Project, Section 53.19, Nodal curves, Tag 0C46.
 * The Stacks Project, Lemma 31.32.4, Tag 02OG (the exceptional divisor of a blowup).
-* The Stacks Project, Lemma 10.106.7, Tag 00NU (lifting regularity from a Cartier divisor).
+* The Stacks Project, Lemma 10.106.7, Tag 00NU (lifting regularity from a Cartier divisor,
+  used over an algebraic closure of the field for the smoothness of the blowup).
 -/
 
 public section
@@ -203,6 +207,32 @@ theorem isProper_blowup_singularLocus [IsProper (X ↘ Spec (.of K))]
 
 end Blowup
 
+/-- **The blowup of a nodal curve along its singular subscheme is smooth over the field.** For a
+nodal curve `X` over a field `K`, perfect or not, the blowup of `X` along its singular subscheme is
+smooth of relative dimension one over `K`: it is so over the smooth locus of `X`, and the inverse
+image of the singular subscheme is an effective Cartier divisor which is étale over `K`. -/
+theorem smoothOfRelativeDimension_blowupToBase_singularLocus_comp
+    (hnodal : AtWorstNodalOfRelativeDimensionOne (X ↘ Spec (.of K))) :
+    letI := hnodal.syntomic
+    SmoothOfRelativeDimension 1 ((X.singularLocus K).blowupToBase ≫ X ↘ Spec (.of K)) := by
+  have : SyntomicOfRelativeDimension 1 (X ↘ Spec (.of K)) := hnodal.syntomic
+  have := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of K))
+  let I := X.singularLocus K
+  let f := I.blowupToBase
+  have := X.etale_comap_blowupToBase_singularLocus_subschemeι_comp hnodal
+  have : IsIso (f ∣_ (X ↘ Spec (.of K)).smoothLocus) :=
+    X.isIso_blowupToBase_singularLocus_restrict_smoothLocus
+  have hU : I.support.compl = (X ↘ Spec (.of K)).smoothLocus :=
+    TopologicalSpace.Opens.ext (by
+      rw [TopologicalSpace.Closeds.coe_compl, X.support_singularLocus_eq_compl_smoothLocus,
+        compl_compl])
+  have : SmoothOfRelativeDimension (0 + 1)
+      (Scheme.Opens.ι (I.comap f).support.compl ≫ f ≫ X ↘ Spec (.of K)) := by
+    rw [I.compl_support_comap f, hU, ← morphismRestrict_ι_assoc]
+    infer_instance
+  exact I.isEffectiveCartier_comap_blowupToBase.smoothOfRelativeDimension_succ (n := 0)
+    (f ≫ X ↘ Spec (.of K))
+
 /-- Blowing up the singular subscheme resolves a nodal curve over any field: every local ring
 of the blowup is regular. -/
 theorem isRegular_blowup_singularLocus
@@ -210,37 +240,10 @@ theorem isRegular_blowup_singularLocus
     letI := hnodal.syntomic
     IsRegular (X.singularLocus K).blowup := by
   have : SyntomicOfRelativeDimension 1 (X ↘ Spec (.of K)) := hnodal.syntomic
-  have := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of K))
-  let I := X.singularLocus K
-  let f := I.blowupToBase
-  have : IsLocallyNoetherian I.blowup := LocallyOfFiniteType.isLocallyNoetherian f
-  have : Etale (X.branchSchemeToSingularLocus K) :=
-    X.etale_branchSchemeToSingularLocus hnodal
-  have : Etale (I.subschemeι ≫ (X ↘ Spec (.of K))) :=
-    X.etale_singularLocus_subschemeι_comp hnodal
-  let e : (I.comap f).subscheme ≅ X.branchScheme K :=
-    I.comapIso f ≪≫ pullbackSymmetry _ _ ≪≫ (X.isPullback_branchScheme K).isoPullback.symm
-  let g := e.hom ≫ X.branchSchemeToSingularLocus K ≫ I.subschemeι ≫ (X ↘ Spec (.of K))
-  have : Smooth g := inferInstance
-  have hE : IsRegular (I.comap f).subscheme := IsRegular.of_smooth g
-  have : IsIso (f ∣_ (X ↘ Spec (.of K)).smoothLocus) :=
-    X.isIso_blowupToBase_singularLocus_restrict_smoothLocus
-  have hU : IsRegular ((X ↘ Spec (.of K)).smoothLocus.toScheme) :=
-    IsRegular.of_smooth ((X ↘ Spec (.of K)).smoothLocus.ι ≫ (X ↘ Spec (.of K)))
-  refine ⟨fun y ↦ ?_⟩
-  by_cases hy : y ∈ (I.comap f).support
-  · exact I.isEffectiveCartier_comap_blowupToBase.isRegularLocalRing_stalk_of_mem_support
-      (fun _ ↦ inferInstance) hy
-  · have hyU : y ∈ f ⁻¹ᵁ (X ↘ Spec (.of K)).smoothLocus := by
-      rw [IdealSheafData.support_comap, ← SetLike.mem_coe,
-        TopologicalSpace.Closeds.coe_preimage, Set.mem_preimage, SetLike.mem_coe] at hy
-      apply f.mem_preimage.mpr
-      simpa only [I, mem_support_singularLocus_iff_notMem_smoothLocus, not_not] using hy
-    let y' : (f ⁻¹ᵁ (X ↘ Spec (.of K)).smoothLocus).toScheme := ⟨y, hyU⟩
-    have : IsRegular (f ⁻¹ᵁ (X ↘ Spec (.of K)).smoothLocus).toScheme :=
-      IsRegular.of_isOpenImmersion (f ∣_ (X ↘ Spec (.of K)).smoothLocus)
-    exact (isRegularLocalRing_stalk_iff_of_isOpenImmersion
-      (f ⁻¹ᵁ (X ↘ Spec (.of K)).smoothLocus).ι y').mpr inferInstance
+  have := X.smoothOfRelativeDimension_blowupToBase_singularLocus_comp hnodal
+  have := SmoothOfRelativeDimension.smooth 1
+    ((X.singularLocus K).blowupToBase ≫ X ↘ Spec (.of K))
+  exact IsRegular.of_smooth ((X.singularLocus K).blowupToBase ≫ X ↘ Spec (.of K))
 
 /-- The blowup of a prestable curve along its singular subscheme is regular. -/
 instance isRegular_blowup_singularLocus_of_prestableFamily
