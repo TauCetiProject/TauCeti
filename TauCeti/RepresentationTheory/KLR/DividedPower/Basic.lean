@@ -287,7 +287,7 @@ theorem exists_linearEquiv_pi_smul_top_map_dividedPowerIdempotent :
   refine ⟨g, t, ?_⟩
   intro S M _ _ _ _ _
   refine ⟨smulTopPiLinearEquiv (g := fun a => φ (g a)) (t := fun a => φ (t a))
-    hg htg hgt ht ((isIdempotentElem_dividedPowerIdempotent P n c).map φ),
+    hg htg hgt ht,
     (fun x a => coe_smulTopPiLinearEquiv_apply ..),
     (fun x => coe_smulTopPiLinearEquiv_symm_apply ..), fun b hb x hx a => ?_⟩
   simp only [coe_smulTopPiLinearEquiv_apply, smul_smul, (hb (t a)).eq]

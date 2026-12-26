@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.KLR.Concatenation.Grading
 public import TauCeti.RepresentationTheory.KLR.DividedPower.Grading
 public import TauCeti.Algebra.Category.GradedModuleCat.Coproducts.Iso
 public import TauCeti.Algebra.Category.GradedModuleCat.Ideal
+import TauCeti.Algebra.GradedMonoid.Idempotent
 import TauCeti.Data.Nat.Choose.Basic
 
 /-!
@@ -104,12 +105,15 @@ private theorem serreIdempotent_mul_crossing_mul_mem_gradedPiece {a b s t : ℕ}
       gradedPiece P (m + 1) ((A.symmetrizer i : ℤ) * (m - 1 - 2 * t)) := by
   have hcomm : Commute (descendingProd p t) (e (serreSequence m i j b)) :=
     (commute_descendingProd fun r hr => (hc r hr).symm).symm
+  have he := isIdempotentElem_e P (m + 1) (serreSequence m i j b)
   have h := SetLike.mul_mem_graded (serreIdempotent_mem_gradedPiece (P := P) (m := m) i j a)
     (SetLike.mul_mem_graded
-      (mul_mul_e_mem_gradedPiece P hcomm hs (descendingProd_mul_e_mem_gradedPiece P hc hp))
+      (he.mul_mul_mem_graded hcomm hs
+        (he.descendingProd_mul_mem_graded (e_mem_gradedPiece P _) hc hp))
       (serreIdempotent_mem_gradedPiece i j b))
   convert h using 1
   · congr 1
+    rw [nsmul_eq_mul]
     ring
   · simp only [mul_assoc, e_mul_serreIdempotent]
 
@@ -136,7 +140,7 @@ theorem serreHomotopy_mem_gradedPiece (ha : A.cartan i j = 1 - m) (l : ℕ) :
         (A.symmetrizer i : ℤ) * (m - 1 - 2 * (m - (l + 1) : ℕ)) := by
       push_cast [Nat.cast_sub hl]
       ring
-    rw [serreHomotopy_def, ascendingProd_of_lt _ hl, ascendingProd_def, hd]
+    rw [serreHomotopy_def, orderedProd_Ico_of_lt _ hl, orderedProd_Ico_eq_descendingProd, hd]
     exact serreIdempotent_mul_crossing_mul_mem_gradedPiece
       (crossingAt_mul_e_self_mem_gradedPiece ha hl)
       (fun s hs => (isSerreCrossings P i j).commute (k := l) (s := m - 1 - s)

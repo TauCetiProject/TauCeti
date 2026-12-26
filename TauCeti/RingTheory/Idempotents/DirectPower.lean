@@ -112,12 +112,10 @@ section Module
 
 open scoped Pointwise
 
-variable (hf : IsIdempotentElem f)
-
 variable {S M : Type*} [Semiring S] [AddCommMonoid M] [Module A M] [Module S M]
   [SMulCommClass A S M]
 
-include hg htg hgt ht hf in
+include hg htg hgt ht in
 /-- **Splitting `eM` as `(fM)^ι`.** Given `gₐ ∈ Af` and `tₐ ∈ Ae` with `tₐ g_b = δ_(ab) f` and
 `∑ₐ gₐ tₐ = e`, the map `x ↦ (tₐ x)ₐ` is an isomorphism `e • M ≃ (f • M)^ι` for every left
 `A`-module `M`, with inverse `(yₐ)ₐ ↦ ∑ₐ gₐ yₐ`. It is linear over every ring `S` whose action
@@ -139,16 +137,22 @@ def smulTopPiLinearEquiv :
     ext
     simp only [Finset.smul_sum, smul_smul, htg, ite_smul, zero_smul, Finset.sum_ite_eq,
       Finset.mem_univ, ite_true]
+    -- The index `a` makes `f = tₐ gₐ` idempotent.
+    have hf : IsIdempotentElem f := by
+      have hf' : t a * g a = f := by simp [htg]
+      rw [IsIdempotentElem]
+      nth_rw 1 [← hf']
+      rw [mul_assoc, hg, hf']
     exact hf.smul_eq_self_of_mem_smul_top (y a).property
 
 @[simp]
 theorem coe_smulTopPiLinearEquiv_apply (x : ↥(e • (⊤ : Submodule S M))) (a : ι) :
-    (smulTopPiLinearEquiv hg htg hgt ht hf x a : M) = t a • (x : M) :=
+    (smulTopPiLinearEquiv hg htg hgt ht x a : M) = t a • (x : M) :=
   (rfl)
 
 @[simp]
 theorem coe_smulTopPiLinearEquiv_symm_apply (y : ι → ↥(f • (⊤ : Submodule S M))) :
-    ((smulTopPiLinearEquiv hg htg hgt ht hf).symm y : M) = ∑ a, g a • (y a : M) :=
+    ((smulTopPiLinearEquiv hg htg hgt ht).symm y : M) = ∑ a, g a • (y a : M) :=
   (rfl)
 
 end Module

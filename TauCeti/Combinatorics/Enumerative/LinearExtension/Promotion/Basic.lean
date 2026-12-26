@@ -105,8 +105,8 @@ theorem promotion_inv : (promotion P n)⁻¹ = deltaWord (tauPerm P n) (n - 1) :
 
 /-- Promotion is the product `τ_(n-2) ⋯ τ_1 τ_0` of permutations. -/
 theorem promotion_eq_prod :
-    promotion P n = ((List.range (n - 1)).reverse.map (tauPerm P n)).prod :=
-  inv_eq_of_mul_eq_one_right <| deltaWord_mul_prod_map_reverse_range fun i _ => tauPerm_mul_self i
+    promotion P n = descendingProd (tauPerm P n) (n - 1) :=
+  inv_eq_of_mul_eq_one_right <| deltaWord_mul_descendingProd fun i _ => tauPerm_mul_self i
 
 /-- **Schützenberger's theorem**: evacuation is an involution. -/
 @[simp]
@@ -189,19 +189,19 @@ variable {P : Type*} [Preorder P] {n : ℕ} (w : LinExt P n)
 
 /-- Promotion applies `τ_0`, then `τ_1`, and so on up to `τ_(n-2)`. -/
 theorem promotion_apply : promotion P n w = (List.range (n - 1)).foldl tau w := by
-  rw [foldl_tau, promotion, deltaWord_def]
+  rw [foldl_tau, promotion, deltaWord_def, orderedProd_range]
 
 /-- The inverse of promotion applies `τ_(n-2)`, then `τ_(n-3)`, and so on down to `τ_0`. -/
 theorem promotion_symm_apply :
     (promotion P n).symm w = (List.range (n - 1)).reverse.foldl tau w := by
-  rw [foldl_tau, ← promotion_eq_prod, Perm.inv_def]
+  rw [foldl_tau, ← descendingProd_def, ← promotion_eq_prod, Perm.inv_def]
 
 /-- Evacuation applies the words `τ_0 τ_1 ⋯ τ_j` for `j = n - 2, …, 1, 0`, in this order. -/
 theorem evacuation_apply :
     evacuation P n w =
       ((List.range (n - 1)).reverse.flatMap fun j => List.range (j + 1)).foldl tau w := by
-  rw [foldl_tau, evacuation, gammaWord_def]
-  simp [List.flatMap, List.prod_flatten, deltaWord_def, Function.comp_def]
+  rw [foldl_tau, evacuation, gammaWord_def, descendingProd_def]
+  simp [List.flatMap, List.prod_flatten, deltaWord_def, orderedProd_range, Function.comp_def]
 
 /-- Dual evacuation applies the words `τ_(n-2) τ_(n-3) ⋯ τ_k` for `k = 0, 1, …, n - 2`, in this
 order. -/
@@ -242,7 +242,7 @@ private theorem permCongrHom_dualEquiv_tauPerm {i : ℕ} (hi : i < n - 1) :
 theorem dualEquiv_promotion :
     dualEquiv P n (promotion P n w) = (promotion Pᵒᵈ n).symm (dualEquiv P n w) := by
   have h : (dualEquiv P n).permCongrHom (promotion P n) = (promotion Pᵒᵈ n)⁻¹ := by
-    rw [promotion, promotion_eq_prod, prod_map_reverse_range_eq_deltaWord, map_inv, map_deltaWord,
+    rw [promotion, promotion_eq_prod, descendingProd_eq_deltaWord, map_inv, map_deltaWord,
       deltaWord_congr fun i hi => permCongrHom_dualEquiv_tauPerm hi]
   simpa using congr($h (dualEquiv P n w))
 

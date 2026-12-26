@@ -80,12 +80,12 @@ theorem commute_dotAt_sameColorAt (r s : ℕ) :
   all_goals simp
 
 /-- A dot commutes with the crossings not involving its strand. -/
-theorem commute_dotAt_crossingAt (r s : ℕ) (hs : s < m) (h₀ : r ≠ s) (h₁ : r ≠ s + 1) :
+theorem commute_dotAt_crossingAt (r s : ℕ) (h₀ : r ≠ s) (h₁ : r ≠ s + 1) :
     Commute (dotAt P m r) (crossingAt P m s) := by
-  rw [dotAt, crossingAt_of_lt P hs]
+  rw [dotAt, crossingAt]
   split_ifs
   · exact (commute_psi_y _ _ h₀ h₁).symm
-  · exact Commute.zero_left _
+  all_goals simp
 
 /-- Dots commute with the sequence idempotents. -/
 theorem commute_dotAt_e (r : ℕ) (l : Fin (m + 1) → I) :
@@ -96,19 +96,23 @@ theorem commute_dotAt_e (r : ℕ) (l : Fin (m + 1) → I) :
   · exact Commute.zero_left _
 
 /-- Sliding the dot on the right strand of a crossing through it. -/
-theorem dotAt_succ_mul_crossingAt (s : ℕ) (hs : s < m) :
+theorem dotAt_succ_mul_crossingAt (s : ℕ) :
     dotAt P m (s + 1) * crossingAt P m s =
       crossingAt P m s * dotAt P m s + sameColorAt P m s := by
-  rw [dotAt_of_lt P (by omega), dotAt_of_lt P (by omega), crossingAt_of_lt P hs, sameColorAt,
-    dite_eq_left hs]
+  rcases le_or_gt m s with hs | hs
+  · simp [hs]
+  rw [dotAt_of_lt P (by omega), dotAt_of_lt P (by omega), crossingAt_of_lt P hs,
+    sameColorAt_of_lt P hs]
   exact y_succ_mul_psi (P := P) (n := m + 1) ⟨s, hs⟩
 
 /-- Sliding the dot on the left strand of a crossing through it. -/
-theorem dotAt_mul_crossingAt (s : ℕ) (hs : s < m) :
+theorem dotAt_mul_crossingAt (s : ℕ) :
     dotAt P m s * crossingAt P m s =
       crossingAt P m s * dotAt P m (s + 1) - sameColorAt P m s := by
-  rw [dotAt_of_lt P (by omega), dotAt_of_lt P (by omega), crossingAt_of_lt P hs, sameColorAt,
-    dite_eq_left hs]
+  rcases le_or_gt m s with hs | hs
+  · simp [hs]
+  rw [dotAt_of_lt P (by omega), dotAt_of_lt P (by omega), crossingAt_of_lt P hs,
+    sameColorAt_of_lt P hs]
   exact y_mul_psi_eq_sub (P := P) (n := m + 1) ⟨s, hs⟩
 
 end TauCeti.KLR.QuiverHeckeAlgebra
