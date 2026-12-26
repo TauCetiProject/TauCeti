@@ -32,14 +32,14 @@ point stabilizer.
 
 ## Main definitions
 
-* `TauCeti.fibreLiftEquiv`: the bijection between lifts and labellings of the fibres.
+* `TauCeti.fiberLiftEquiv`: the bijection between lifts and labellings of the fibres.
 
 ## Main results
 
-* `TauCeti.apply_eq_fibreLiftEquiv`: the labelling of the fibre over `y` is the action of `s y` on
+* `TauCeti.apply_eq_fiberLiftEquiv`: the labelling of the fibre over `y` is the action of `s y` on
   the fibre over `y₀`.
-* `TauCeti.fibreLiftEquiv_symm_apply_apply`: the lift with given labellings.
-* `TauCeti.natCard_fibreLift`: the number of lifts.
+* `TauCeti.fiberLiftEquiv_symm_apply_apply`: the lift with given labellings.
+* `TauCeti.natCard_fiberLift`: the number of lifts.
 
 ## References
 
@@ -58,7 +58,7 @@ open MulAction
 variable {G Y X : Type*} [Group G] [MulAction G Y]
 
 /-- The permutation of `X` by which `g` carries the fibre over `y` to the fibre over `g • y`. -/
-private def fibrePerm (a : G →* Equiv.Perm (Y × X)) (ha : ∀ g p, (a g p).1 = g • p.1) (g : G)
+private def fiberPerm (a : G →* Equiv.Perm (Y × X)) (ha : ∀ g p, (a g p).1 = g • p.1) (g : G)
     (y : Y) : Equiv.Perm X where
   toFun x := (a g (y, x)).2
   invFun x := ((a g).symm (g • y, x)).2
@@ -70,9 +70,9 @@ private def fibrePerm (a : G →* Equiv.Perm (Y × X)) (ha : ∀ g p, (a g p).1 
       Prod.ext (smul_left_cancel g (by simp [← ha])) rfl
     simp [h]
 
-private theorem apply_eq_fibrePerm (a : G →* Equiv.Perm (Y × X))
+private theorem apply_eq_fiberPerm (a : G →* Equiv.Perm (Y × X))
     (ha : ∀ g p, (a g p).1 = g • p.1) (g : G) (y : Y) (x : X) :
-    a g (y, x) = (g • y, fibrePerm a ha g y x) :=
+    a g (y, x) = (g • y, fiberPerm a ha g y x) :=
   Prod.ext (ha g _) rfl
 
 variable {y₀ : Y} (s : Y → G) (hs : ∀ y, s y • y₀ = y)
@@ -113,13 +113,13 @@ variable (hs₀ : s y₀ = 1) (χ : stabilizer G y₀ →* Equiv.Perm X)
 with `s y₀ = 1`. The actions of `G` on `Y × X` that lift the action on `Y` and restrict to `χ` on
 the fibre over `y₀` correspond to the families `α` of permutations of `X` with `α y₀ = 1`: the
 permutation `α y` is the action of `s y` from the fibre over `y₀` to the fibre over `y`. -/
-def fibreLiftEquiv :
+def fiberLiftEquiv :
     {a : G →* Equiv.Perm (Y × X) // (∀ g p, (a g p).1 = g • p.1) ∧
       ∀ (h : stabilizer G y₀) x, a h (y₀, x) = (y₀, χ h x)} ≃
       {α : Y → Equiv.Perm X // α y₀ = 1} where
-  toFun a := ⟨fun y ↦ fibrePerm a.val a.property.1 (s y) y₀, by
+  toFun a := ⟨fun y ↦ fiberPerm a.val a.property.1 (s y) y₀, by
     ext x
-    simp [fibrePerm, hs₀]⟩
+    simp [fiberPerm, hs₀]⟩
   invFun α := ⟨liftOfLabelling s hs χ α.val, fun g p ↦ by rw [liftOfLabelling_apply], fun h x ↦ by
     have hh : stabilizerPart s hs h.val y₀ = h :=
       Subtype.ext (by simp [stabilizerPart, hs₀, mem_stabilizer_iff.1 h.property])
@@ -128,33 +128,33 @@ def fibreLiftEquiv :
     rintro ⟨a, ha, haχ⟩
     refine Subtype.ext <| MonoidHom.ext fun g ↦ Equiv.ext fun ⟨y, x⟩ ↦ ?_
     -- Write `(y, x)` as the image under `s y` of a point of the fibre over `y₀`.
-    obtain ⟨z, rfl⟩ := (fibrePerm a ha (s y) y₀).surjective x
-    have hz (y : Y) (z : X) : a (s y) (y₀, z) = (y, fibrePerm a ha (s y) y₀ z) := by
-      rw [apply_eq_fibrePerm a ha, hs]
+    obtain ⟨z, rfl⟩ := (fiberPerm a ha (s y) y₀).surjective x
+    have hz (y : Y) (z : X) : a (s y) (y₀, z) = (y, fiberPerm a ha (s y) y₀ z) := by
+      rw [apply_eq_fiberPerm a ha, hs]
     have hg : g * s y = s (g • y) * (stabilizerPart s hs g y : G) := by
       simp [stabilizerPart, mul_assoc]
-    have key : a g (y, fibrePerm a ha (s y) y₀ z) =
-        (g • y, fibrePerm a ha (s (g • y)) y₀ (χ (stabilizerPart s hs g y) z)) := by
+    have key : a g (y, fiberPerm a ha (s y) y₀ z) =
+        (g • y, fiberPerm a ha (s (g • y)) y₀ (χ (stabilizerPart s hs g y) z)) := by
       rw [← hz, ← Equiv.Perm.mul_apply, ← map_mul, hg, map_mul, Equiv.Perm.mul_apply, haχ, hz]
     exact (liftOfLabelling_apply ..).trans (by simpa using key.symm)
   right_inv := by
     rintro ⟨α, hα⟩
     refine Subtype.ext <| funext fun y ↦ Equiv.ext fun x ↦ ?_
     have h : stabilizerPart s hs (s y) y₀ = 1 := Subtype.ext (by simp [stabilizerPart, hs, hs₀])
-    simp [fibrePerm, liftOfLabelling_apply, h, hs, hα]
+    simp [fiberPerm, liftOfLabelling_apply, h, hs, hα]
 
 /-- The labelling of the fibre over `y` is the action of `s y` on the fibre over `y₀`. -/
-theorem apply_eq_fibreLiftEquiv
+theorem apply_eq_fiberLiftEquiv
     (a : {a : G →* Equiv.Perm (Y × X) // (∀ g p, (a g p).1 = g • p.1) ∧
       ∀ (h : stabilizer G y₀) x, a h (y₀, x) = (y₀, χ h x)}) (y : Y) (x : X) :
-    a.val (s y) (y₀, x) = (y, (fibreLiftEquiv s hs hs₀ χ a).val y x) :=
+    a.val (s y) (y₀, x) = (y, (fiberLiftEquiv s hs hs₀ χ a).val y x) :=
   Prod.ext (by rw [a.property.1, hs]) rfl
 
 /-- The lift with labellings `α` sends `(y, x)` to `(g • y, α (g • y) (χ h ((α y)⁻¹ x)))`, for the
 element `h = (s (g • y))⁻¹ * g * s y` of the stabilizer of `y₀`. -/
-theorem fibreLiftEquiv_symm_apply_apply (α : {α : Y → Equiv.Perm X // α y₀ = 1}) (g : G)
+theorem fiberLiftEquiv_symm_apply_apply (α : {α : Y → Equiv.Perm X // α y₀ = 1}) (g : G)
     (p : Y × X) (h : stabilizer G y₀) (hh : (h : G) = (s (g • p.1))⁻¹ * g * s p.1) :
-    ((fibreLiftEquiv s hs hs₀ χ).symm α).val g p =
+    ((fiberLiftEquiv s hs hs₀ χ).symm α).val g p =
       (g • p.1, α.val (g • p.1) (χ h ((α.val p.1)⁻¹ p.2))) := by
   obtain rfl : h = stabilizerPart s hs g p.1 := Subtype.ext hh
   exact liftOfLabelling_apply s hs χ α.val g p
@@ -163,7 +163,7 @@ omit s hs hs₀ in
 /-- **The number of lifts of a transitive action** on `Y` to `Y × X` with prescribed action `χ` of
 the stabilizer of `y₀` on the fibre over `y₀` is `(|X|!) ^ (|Y| - 1)`: one labelling of each other
 fibre. -/
-theorem natCard_fibreLift [IsPretransitive G Y] [Finite Y] [Finite X] :
+theorem natCard_fiberLift [IsPretransitive G Y] [Finite Y] [Finite X] :
     Nat.card {a : G →* Equiv.Perm (Y × X) // (∀ g p, (a g p).1 = g • p.1) ∧
       ∀ (h : stabilizer G y₀) x, a h (y₀, x) = (y₀, χ h x)} =
       (Nat.card X).factorial ^ (Nat.card Y - 1) := by
@@ -173,7 +173,7 @@ theorem natCard_fibreLift [IsPretransitive G Y] [Finite Y] [Finite X] :
     obtain rfl | hy := eq_or_ne y y₀
     · simp
     · simp [hy, ht]
-  rw [Nat.card_congr (fibreLiftEquiv _ hs (by simp) χ)]
+  rw [Nat.card_congr (fiberLiftEquiv _ hs (by simp) χ)]
   have e : {α : Y → Equiv.Perm X // α y₀ = 1} ≃ ({y : Y // y ≠ y₀} → Equiv.Perm X) :=
     (Equiv.subtypeEquivRight fun α ↦ by simp [funext_iff]).trans
       (Equiv.subtypePreimage (· = y₀) fun _ ↦ 1)

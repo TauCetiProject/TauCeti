@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.Galois.GaloisSet.Wreath
 import TauCeti.GroupTheory.GroupAction.FibreLift.Stabilizer
+import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
 # Counting wreath Galois sets with given base and fiber
@@ -19,7 +20,7 @@ algebras, a tower `M / L / K` with `L` a field is determined by `L / K` and `M /
 is the number of ways to label the fibers over the other embeddings of `L`.
 
 The group theory is the classification of the lifts of a transitive action with prescribed
-action of a stabilizer (`TauCeti.fibreLiftEquiv`). The topological input is that every
+action of a stabilizer (`TauCeti.fiberLiftEquiv`). The topological input is that every
 such lift is continuous: a homomorphism to the permutations of `Fin n × Fin m` lifting a transitive
 Galois set has open kernel as soon as its restriction to the fiber over one label does
 (`TauCeti.WreathGaloisSet.isOpen_ker_of_isTransitive`).
@@ -57,13 +58,16 @@ theorem isOpen_ker_of_isTransitive (hρ₀ : ρ₀.IsTransitive)
     IsOpen (ρ.ker : Set Gal(SeparableClosure K/K)) := by
   let := ρ₀.mulAction
   let := MulAction.compHom (Fin n × Fin m) ρ
+  have hsmul (σ : Gal(SeparableClosure K/K)) (x : Fin n × Fin m) : σ • x = ρ σ x :=
+    MulAction.compHom_smul_def ρ σ x
   have hL := ρ₀.fixingSubgroup_fixedField_stabilizer i₀
   -- The stabilizer of a point over `i₀` contains the kernel of `χ`, which is open.
   have h₀ (j : Fin m) :
       IsOpen (stabilizer Gal(SeparableClosure K/K) (i₀, j) : Set Gal(SeparableClosure K/K)) := by
     refine Subgroup.isOpen_mono (H₁ := χ.val.ker.map (Subgroup.subtype _)) ?_ ?_
     · rintro _ ⟨σ, hσ, rfl⟩
-      exact (hfiber σ j).trans (by rw [MonoidHom.mem_ker.1 hσ, Equiv.Perm.one_apply])
+      rw [mem_stabilizer_iff, hsmul, Subgroup.subtype_apply, hfiber, MonoidHom.mem_ker.1 hσ,
+        Equiv.Perm.one_apply]
     · rw [Subgroup.coe_map]
       refine IsOpen.isOpenMap_subtypeVal ?_ _ χ.property
       rw [hL]
@@ -73,13 +77,14 @@ theorem isOpen_ker_of_isTransitive (hρ₀ : ρ₀.IsTransitive)
       IsOpen (stabilizer Gal(SeparableClosure K/K) x : Set Gal(SeparableClosure K/K)) := by
     obtain ⟨σ, hσ⟩ := (GaloisSet.isTransitive_iff _).1 hρ₀ x.1 i₀
     have hx : x = σ⁻¹ • (i₀, (ρ σ x).2) := by
-      rw [eq_inv_smul_iff]
-      exact Prod.ext ((hbase σ x).trans hσ) rfl
-    rw [hx, stabilizer_smul_eq_stabilizer_map_conj, Subgroup.coe_map]
-    exact (Homeomorph.mulLeft σ⁻¹ |>.trans (Homeomorph.mulRight σ⁻¹⁻¹)).isOpenMap _ (h₀ _)
+      rw [eq_inv_smul_iff, hsmul, ← hσ, ← hbase]
+    rw [hx, stabilizer_smul_eq_stabilizer_map_conj, MulEquiv.toMonoidHom_eq_coe,
+      Subgroup.isOpen_map_conj_iff]
+    exact h₀ _
   have := continuousSMul_iff_stabilizer_isOpen.2 h
   have hker : ρ.ker = (toPermHom Gal(SeparableClosure K/K) (Fin n × Fin m)).ker :=
-    congrArg MonoidHom.ker (MonoidHom.ext fun σ ↦ Equiv.ext fun x ↦ rfl)
+    congrArg MonoidHom.ker <| MonoidHom.ext fun σ ↦ Equiv.ext fun x ↦ by
+      rw [toPermHom_apply, toPerm_apply, hsmul]
   rw [hker]
   exact isOpen_ker_toPermHom Gal(SeparableClosure K/K) (Fin n × Fin m)
 
@@ -103,12 +108,14 @@ theorem natCard_base_fiber [NeZero m] (hρ₀ : ρ₀.IsTransitive)
   have hχ {ρ : Gal(SeparableClosure K/K) →* Equiv.Perm (Fin n × Fin m)} :
       (∀ (σ : stabilizer Gal(SeparableClosure K/K) i₀) j, ρ σ (i₀, j) = (i₀, χ' σ j)) ↔
         ∀ σ j, ρ σ.val (i₀, j) = (i₀, χ.val σ j) :=
-    (MulEquiv.subgroupCongr hL.symm).toEquiv.forall_congr fun _ ↦ Iff.rfl
+    (MulEquiv.subgroupCongr hL.symm).toEquiv.forall_congr fun σ ↦ by
+      simp only [χ', MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.toEquiv_eq_coe,
+        EquivLike.coe_coe, MulEquiv.subgroupCongr_apply]
   have hbase (ρ : WreathGaloisSet K m n) :
-      ρ.base = ρ₀ ↔ ∀ σ x, (ρ.val σ x).1 = ρ₀.val σ x.1 :=
-    ⟨fun h σ x ↦ by rw [fst_val_apply, h],
-      fun h ↦ GaloisSet.ext fun σ i ↦ by rw [base_val_apply, h]⟩
-  have hcard := natCard_fibreLift χ'
+      ρ.base = ρ₀ ↔ ∀ σ x, (ρ.val σ x).1 = σ • x.1 :=
+    ⟨fun h σ x ↦ by rw [fst_val_apply, h, ρ₀.smul_def],
+      fun h ↦ GaloisSet.ext fun σ i ↦ by rw [base_val_apply, h, ρ₀.smul_def]⟩
+  have hcard := natCard_fiberLift χ'
   rw [Nat.card_fin, Nat.card_fin] at hcard
   rw [← hcard]
   exact Nat.card_congr
@@ -116,8 +123,9 @@ theorem natCard_base_fiber [NeZero m] (hρ₀ : ρ₀.IsTransitive)
       invFun a :=
         have ha := hχ.1 a.property.2
         let ρ : WreathGaloisSet K m n := ⟨a.val,
-          isOpen_ker_of_isTransitive hρ₀ χ a.property.1 ha, fun σ x y h ↦
-            (a.property.1 σ x).trans ((congrArg (σ • ·) h).trans (a.property.1 σ y).symm)⟩
+          isOpen_ker_of_isTransitive hρ₀ χ
+            (fun σ x ↦ by rw [a.property.1, ρ₀.smul_def]) ha,
+          fun σ x y h ↦ by rw [a.property.1, a.property.1, h]⟩
         ⟨ρ, (hbase ρ).2 a.property.1, ha⟩
       left_inv _ := rfl
       right_inv _ := rfl }
