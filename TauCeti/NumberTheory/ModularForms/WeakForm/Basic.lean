@@ -299,8 +299,7 @@ form. -/
 theorem meromorphicAt_cuspFunction (hf : IsWeakForm Γ k f) {h : ℝ}
     (hper : Periodic (f ∘ ofComplex) h) : MeromorphicAt (cuspFunction h f) 0 := by
   rcases le_or_gt h 0 with hh | hh
-  · exact (analyticAt_const.congr
-      (UpperHalfPlane.cuspFunction_eventuallyEq_const_of_nonpos hh f).symm).meromorphicAt
+  · exact UpperHalfPlane.meromorphicAt_cuspFunction_of_nonpos hh
   obtain ⟨C, hC⟩ := hf.exists_isBigO_exp 1
   rw [SlashAction.slash_one] at hC
   exact UpperHalfPlane.meromorphicAt_cuspFunction_of_isBigO_exp hh hper
@@ -309,7 +308,7 @@ theorem meromorphicAt_cuspFunction (hf : IsWeakForm Γ k f) {h : ℝ}
 /-- For every `g`, the cusp function of `f ∣[k] g` in `exp (2 π i τ / N)`, for `N` the strict level
 of `Γ`, is meromorphic at `0`. When `N ≠ 0`, for instance when `Γ` has finite index, this says that
 the cusp germ of the weak form at every cusp is meromorphic; at `N = 0` it holds for every function
-(`TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_zero_period`). -/
+(`TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_of_nonpos`). -/
 theorem meromorphicAt_cuspFunction_slash (hf : IsWeakForm Γ k f) (g : SL(2, ℤ)) :
     MeromorphicAt (cuspFunction Γ.strictLevel (f ∣[k] g)) 0 :=
   (hf.slash g).meromorphicAt_cuspFunction (periodic_slash_comp_ofComplex hf.slash_eq g)
@@ -329,7 +328,7 @@ theorem periodic_level {N : ℕ} (hf : IsWeakForm (CongruenceSubgroup.Gamma N) k
 
 /-- The cusp function of a weak form on `Γ(N)` at period `N` is meromorphic at `0`. At the
 degenerate period `N = 0` this holds for every function
-(`TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_zero_period`). -/
+(`TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_of_nonpos`). -/
 theorem meromorphicAt_cuspFunction_level {N : ℕ}
     (hf : IsWeakForm (CongruenceSubgroup.Gamma N) k f) :
     _root_.MeromorphicAt (cuspFunction N f) 0 :=

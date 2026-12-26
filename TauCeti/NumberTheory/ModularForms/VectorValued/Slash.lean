@@ -15,8 +15,9 @@ import TauCeti.Algebra.BigOperators.ZPow
 The componentwise weight-`k` slash of a vector-valued function can be expressed by
 multiplication by a matrix. The lemmas below relate this identity to the pointwise
 transformation law and show its closure under addition and scalar multiplication.
-For a square family of slash-covariant columns, the determinant transforms with weight
-equal to the sum of the column weights and multiplier the determinant of the slash matrix.
+Slashing the determinant of a square family of columns at the sum of their weights agrees
+with slashing its columns individually. When a common matrix describes the slash action,
+its determinant gives the multiplier.
 -/
 
 public section
@@ -79,6 +80,21 @@ theorem frameMatrix_col {ι κ : Type*} (J : κ → ℍ → ι → ℂ) (τ : �
   funext i
   simp only [Matrix.col_apply, frameMatrix_apply]
 
+/-- Slashing a determinant at the total column weight is the same as taking the determinant
+after slashing each column at its own weight. -/
+theorem det_frameMatrix_slash {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (G : ι → ℍ → ι → ℂ) (w : ι → ℤ) (γ : SL(2, ℤ)) :
+    (fun τ ↦ (frameMatrix G τ).det) ∣[∑ j, w j] γ =
+      fun τ ↦ (frameMatrix (fun j z i ↦ ((fun u ↦ G j u i) ∣[w j] γ) z) τ).det := by
+  ext τ
+  have hmat : frameMatrix (fun j z i ↦ ((fun u ↦ G j u i) ∣[w j] γ) z) τ =
+      of fun i j ↦ denom γ τ ^ (-w j) * frameMatrix G (γ • τ) i j := by
+    ext i j
+    simp only [frameMatrix_apply, of_apply, SL_slash_apply, mul_comm]
+  rw [SL_slash_apply, hmat, det_mul_row,
+    Finset.prod_zpow_eq_zpow_sum_of_isUnit _ (denom_ne_zero γ τ).isUnit,
+    Finset.sum_neg_distrib, mul_comm]
+
 /-- If the columns satisfy the slash law with the same matrix `A` and respective
 weights `w j`, their determinant transforms with weight `∑ j, w j` and multiplier
 `A.det`. Constant column weights give `Fintype.card ι * w` by `Finset.sum_const`. -/
@@ -87,17 +103,14 @@ theorem det_frameMatrix_smul {ι : Type*} [Fintype ι] [DecidableEq ι]
     (hG : ∀ j i, ((fun z ↦ G j z i) ∣[w j] γ) τ = (A *ᵥ G j τ) i) :
     (frameMatrix G (γ • τ)).det =
       denom γ τ ^ (∑ j, w j) * A.det * (frameMatrix G τ).det := by
-  have hmat : frameMatrix G (γ • τ) =
-      Matrix.of fun i j ↦ denom γ τ ^ w j * (A * frameMatrix G τ) i j := by
+  have hmat : frameMatrix (fun j z i ↦ ((fun u ↦ G j u i) ∣[w j] γ) z) τ =
+      A * frameMatrix G τ := by
     ext i j
-    simp only [frameMatrix_apply, Matrix.of_apply]
-    have hmul := congrFun
-      (Matrix.col_mul_eq_mulVec_col (M := A) (N := frameMatrix G τ) (i := j)) i
-    rw [Matrix.col_apply, frameMatrix_col] at hmul
-    rw [hmul]
-    simpa only [Pi.smul_apply, smul_eq_mul] using
-      congrFun ((VectorValuedModularForm.slash_apply_eq_mulVec_iff τ).mp (hG j)) i
-  rw [hmat, Matrix.det_mul_row, Matrix.det_mul,
-    Finset.prod_zpow_eq_zpow_sum_of_isUnit _ (denom_ne_zero γ τ).isUnit, mul_assoc]
+    simpa only [frameMatrix_apply, Matrix.mul_apply, Matrix.mulVec, dotProduct] using hG j i
+  have hdet := congrFun (det_frameMatrix_slash G w γ) τ
+  rw [SL_slash_apply, hmat, det_mul, _root_.zpow_neg, ← div_eq_mul_inv,
+    div_eq_iff (zpow_ne_zero _ (denom_ne_zero γ τ))] at hdet
+  rw [hdet]
+  ring
 
 end TauCeti

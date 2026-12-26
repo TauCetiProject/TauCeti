@@ -37,7 +37,8 @@ The proof derives every ingredient from `ρ`, `F` and the expansions:
   matrix has the cusp shift of its row (`TauCeti.ModularForm.SemisimpleCuspExpansion.serreJets`).
 * The Leibniz formula turns the jet expansions into `W = exp (2πi (∑ rᵢ) τ) · ∑ cₙ qⁿ`, without
   assuming that any leading coefficient is nonzero.
-* `TauCeti.modularWronskian_slash` gives `W ∣[s (k + s - 1)] γ = det ρ(γ) · W`. The values of the
+* `TauCeti.modularWronskian_slash_eq_det_mul` gives `W ∣[s (k + s - 1)] γ = det ρ(γ) · W`. The values
+  of the
   character `det ∘ ρ` have order dividing `12`
   (`TauCeti.ModularGroup.det_apply_pow_twelve_eq_one`), and comparing its value at `T` with the
   expansion of `W` makes `12 ∑ rᵢ` an integer `m`.
@@ -421,7 +422,7 @@ private theorem modularWronskian_pow_slash (ρ : SL(2, ℤ) →* GL (Fin s) ℂ)
       modularWronskian k F ^ 12 := by
   have h := _root_.ModularForm.pow_slash_SL2 12 ((s : ℤ) * (k + s - 1)) γ (modularWronskian k F)
   rw [Nat.cast_ofNat] at h
-  rw [h, modularWronskian_slash hF (hρ γ)]
+  rw [h, modularWronskian_slash_eq_det_mul hF (hρ γ)]
   funext τ
   simp [mul_pow, ModularGroup.det_apply_pow_twelve_eq_one ρ γ]
 
@@ -487,7 +488,8 @@ theorem det_apply_T_eq_exp (ρ : SL(2, ℤ) →* GL (Fin s) ℂ) {F : Fin s → 
     (E : SemisimpleCuspExpansion F) (hW : modularWronskian k F ≠ 0) :
     (ρ ModularGroup.T : Matrix (Fin s) (Fin s) ℂ).det = cexp (2 * π * I * ∑ i, E.shift i) := by
   obtain ⟨τ, hτ⟩ : ∃ τ, modularWronskian k F τ ≠ 0 := Function.ne_iff.mp hW
-  have hslash := congrFun (modularWronskian_slash E.mdifferentiable (hρ ModularGroup.T)) τ
+  have hslash := congrFun
+    (modularWronskian_slash_eq_det_mul E.mdifferentiable (hρ ModularGroup.T)) τ
   have hT : (modularWronskian k F ∣[(s : ℤ) * (k + s - 1)] ModularGroup.T) τ =
       modularWronskian k F ((1 : ℝ) +ᵥ τ) := by
     simpa using slash_T_zpow_apply ((s : ℤ) * (k + s - 1)) 1 (modularWronskian k F) τ

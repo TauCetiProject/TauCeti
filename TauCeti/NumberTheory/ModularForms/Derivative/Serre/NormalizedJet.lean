@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.OrdinaryIterate
 public import TauCeti.NumberTheory.ModularForms.Derivative.NormalizedWronskian
-public import TauCeti.NumberTheory.ModularForms.Derivative.Wronskian
+public import TauCeti.NumberTheory.ModularForms.Derivative.Wronskian.Basic
 
 /-!
 # Normalized initial jets and Serre initial jets

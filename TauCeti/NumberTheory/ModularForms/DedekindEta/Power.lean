@@ -143,11 +143,11 @@ theorem periodic_eta_zpow {m : ℤ} {n : ℕ} (h : 24 ∣ m * n) :
 
 /-- The cusp function of `η ^ m` at a period `n` with `24 ∣ m n` is meromorphic at `0`, since
 `η ^ m` grows at most exponentially at `i∞`. The degenerate period `0` is
-`TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_zero_period`. -/
+`TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_of_nonpos`. -/
 theorem meromorphicAt_cuspFunction_eta_zpow {m : ℤ} {n : ℕ} (h : 24 ∣ m * n) :
     MeromorphicAt (UpperHalfPlane.cuspFunction n fun τ : ℍ ↦ η τ ^ m) 0 := by
   obtain rfl | hn := n.eq_zero_or_pos
-  · exact Nat.cast_zero (R := ℝ) ▸ TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_zero_period
+  · exact TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_of_nonpos (by simp)
   exact TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_of_isBigO_exp (Nat.cast_pos.2 hn)
     (periodic_eta_zpow h) (.of_forall (mdifferentiable_eta_zpow m)) (isBigO_eta_zpow_atImInfty m)
 
