@@ -112,14 +112,14 @@ theorem comap_sup_coinvariants {I I' : Ideal A}
   obtain ⟨y, hy, z, hz, hyz⟩ := Submodule.mem_sup.1 (Ideal.mem_comap.1 hx)
   -- Apply the Reynolds operator to `x = y + z`: both summands become invariant and stay in
   -- their ideals.
-  have hx : (x : A) = hH.reynolds A y + hH.reynolds A z := by
-    rw [← map_add, hyz]
-    exact (hH.reynolds_apply_of_mem_coinvariants x.property).symm
-  have hxsum : x = ⟨hH.reynolds A y, hH.reynolds_mem_coinvariants y⟩ +
-      ⟨hH.reynolds A z, hH.reynolds_mem_coinvariants z⟩ := Subtype.ext hx
+  have hxsum : x = hH.reynoldsCoinvariants A y + hH.reynoldsCoinvariants A z := by
+    rw [← map_add, hyz, Subalgebra.algebraMap_apply, hH.reynoldsCoinvariants_apply_coe]
   rw [hxsum]
-  exact Submodule.add_mem_sup (Ideal.mem_comap.2 (hH.reynolds_mem_of_coact_mem hI hy))
-    (Ideal.mem_comap.2 (hH.reynolds_mem_of_coact_mem hI' hz))
+  refine Submodule.add_mem_sup (Ideal.mem_comap.2 ?_) (Ideal.mem_comap.2 ?_)
+  · rw [Subalgebra.algebraMap_apply, hH.coe_reynoldsCoinvariants_apply]
+    exact hH.reynolds_mem_of_coact_mem hI hy
+  · rw [Subalgebra.algebraMap_apply, hH.coe_reynoldsCoinvariants_apply]
+    exact hH.reynolds_mem_of_coact_mem hI' hz
 
 /-- **Ideal contraction modulo a stable ideal.** Over a linearly reductive bialgebra, for a stable
 ideal `I` of `A` and an ideal `J` of the invariants, `(J A + I) ∩ A^{co H} = J + I ∩ A^{co H}`.
