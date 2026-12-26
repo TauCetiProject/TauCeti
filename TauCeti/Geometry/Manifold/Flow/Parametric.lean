@@ -12,6 +12,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Normed.Operator.Surjective
 import TauCeti.Dynamics.Flow.PeriodBound
 import TauCeti.Geometry.Manifold.ChartedSpace
+import TauCeti.Geometry.Manifold.ContMDiff.Defs
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.Geometry.Manifold.Flow.Related
 import TauCeti.Geometry.Manifold.IntegralCurve.Interval
@@ -481,11 +482,12 @@ theorem _root_.ContMDiff.eventually_surjective_mfderiv_flowOf_param
   obtain ⟨W, haW, hW⟩ := ChartedSpace.exists_opens_mem_t2Space H₁ a₀
   let U : TopologicalSpace.Opens N := ⟨(W : Set N) ∩ J.interior N,
     W.isOpen.inter (J.isOpen_interior one_ne_zero)⟩
-  have ha : a₀ ∈ U := ⟨haW, ha₀⟩
-  have : T2Space U :=
-    (Topology.IsEmbedding.inclusion (show (U : Set N) ⊆ W from inter_subset_left)).t2Space
+  have hU : (U : Set N) = (W : Set N) ∩ J.interior N := TopologicalSpace.Opens.coe_mk
+  have ha : a₀ ∈ U := hU.symm.subset ⟨haW, ha₀⟩
+  have hUW : (U : Set N) ⊆ W := hU.subset.trans inter_subset_left
+  have : T2Space U := (Topology.IsEmbedding.inclusion hUW).t2Space
   have : BoundarylessManifold J U :=
-    ⟨fun a ↦ J.isInteriorPoint_iff_isInteriorPoint_val.mpr a.property.2⟩
+    ⟨fun a ↦ J.isInteriorPoint_iff_isInteriorPoint_val.mpr (hU.subset a.property).2⟩
   let r (a : N) : U := if h : a ∈ U then ⟨a, h⟩ else ⟨a₀, ha⟩
   have hr : ContMDiffAt J J 1 r a₀ := U.contMDiffAt_retraction ⟨a₀, ha⟩ ha
   have he : ∀ᶠ a in 𝓝 a₀, (r a).val = a :=
@@ -493,27 +495,27 @@ theorem _root_.ContMDiff.eventually_surjective_mfderiv_flowOf_param
   let w (a : U) := v a.val
   have hv' : ContMDiff (J.prod I) I.tangent 1
       (fun z : U × M ↦ (⟨z.2, w z.1 z.2⟩ : TangentBundle I M)) :=
-    hv.comp ((contMDiff_subtypeVal.comp contMDiff_fst).prodMk contMDiff_snd)
+    hv.comp (contMDiff_subtypeVal.prodMap contMDiff_id)
   have hP' : (t, x) ∈ flowDomain (w (r a₀)) := by simpa only [w, he.self_of_nhds] using hP
+  have hd : ContMDiffAt (J.prod (𝓘(ℝ).prod I)) (J.prod (𝓘(ℝ).prod I)) 1
+      (Prod.map r id) (a₀, t, x) := hr.prodMap contMDiffAt_id
   let φ : (N × ℝ) × M → M := fun q ↦ flowOf (v q.1.1) q.1.2 q.2
   have h : ContMDiffAt ((J.prod 𝓘(ℝ)).prod I) I 1 φ ((a₀, t), x) := by
     refine ((contMDiffAt_flowOf_param le_rfl (v := w) hv' hP').comp ((a₀, t), x)
-      ((hr.comp _ contMDiffAt_fst.fst).prodMk
-        (contMDiffAt_fst.snd.prodMk contMDiffAt_snd))).congr_of_eventuallyEq ?_
+      (hd.comp ((a₀, t), x) contMDiff_prod_assoc.contMDiffAt)).congr_of_eventuallyEq ?_
     filter_upwards [continuousAt_fst.fst.eventually he] with z hz
-    simp only [φ, w, comp_apply, hz]
+    simp only [φ, w, comp_apply, Prod.map_apply, id_eq, hz]
   -- Adjoining the initial point converts partial surjectivity into regularity.
   have hreg := (isRegularPoint_prodMk_snd_iff (h.mdifferentiableAt one_ne_zero)).2 hs
   have ho := hreg.eventually_isRegularPoint_of_completeSpace (h.prodMk contMDiffAt_snd) le_rfl
+  -- The inverse product associator groups the parameter and time for the partial derivative.
   have hc : ContinuousAt (fun z : N × ℝ × M ↦ ((z.1, z.2.1), z.2.2)) (a₀, t, x) :=
-    (continuousAt_fst.prodMk continuousAt_snd.fst).prodMk continuousAt_snd.snd
-  have hd : ContinuousAt (fun z : N × ℝ × M ↦ (r z.1, z.2)) (a₀, t, x) :=
-    (hr.continuousAt.comp_of_eq continuousAt_fst rfl).prodMk continuousAt_snd
-  filter_upwards [hd.eventually (eventually_mem_flowDomain_param (v := w) hv' hP'),
+    (Homeomorph.prodAssoc N ℝ M).symm.continuous.continuousAt
+  filter_upwards [hd.continuousAt.eventually (eventually_mem_flowDomain_param (v := w) hv' hP'),
     continuousAt_fst.eventually he, hc.eventually ho,
-    hc.eventually ((contMDiffAt_iff_contMDiffAt_nhds (by simp)).1 h)] with z hz hez hzreg hf
-  exact ⟨by simpa only [w, hez] using hz,
-    (isRegularPoint_prodMk_snd_iff (hf.mdifferentiableAt one_ne_zero)).1 hzreg⟩
+    hc.eventually (h.eventually_mdifferentiableAt one_ne_zero)] with z hz hez hzreg hf
+  exact ⟨by simpa only [w, Prod.map_fst, Prod.map_snd, id_eq, hez] using hz,
+    (isRegularPoint_prodMk_snd_iff hf).1 hzreg⟩
 
 /-- **Joint parameter and time derivative of the flow.** If the field at parameter `a`
 carries `p` to `x` at time `T₀`, read the flow starting at `p` in the extended chart at `x`.
