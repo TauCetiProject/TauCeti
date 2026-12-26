@@ -232,8 +232,8 @@ private theorem windingNumber_sub_eq_add_three_of_notMem {γ : ℝ → ℂ} {a b
       (windingNumber γ a b w₁ - windingNumber γ a b w₂) +
       (windingNumber γ b c w₁ - windingNumber γ b c w₂) +
       (windingNumber γ c d w₁ - windingNumber γ c d w₂) := by
-  have hsub : ∀ {x y}, a ≤ x → x ≤ y → y ≤ d → uIcc x y ⊆ uIcc a d := fun hx hxy hy ↦ by
-    rw [uIcc_of_le hxy, uIcc_of_le ((hab.trans hbc).trans hcd)]; exact Icc_subset_Icc hx hy
+  have hsub : ∀ {x y}, a ≤ x → x ≤ y → y ≤ d → uIcc x y ⊆ uIcc a d := fun hx hxy hy ↦
+    uIcc_subset_uIcc (mem_uIcc_of_le hx (hxy.trans hy)) (mem_uIcc_of_le (hx.trans hxy) hy)
   have h₁d := hsub le_rfl hab (hbc.trans hcd)
   have hbd := hsub hab (hbc.trans hcd) le_rfl
   have h₂d := hsub hab hbc hcd
@@ -339,10 +339,10 @@ private theorem eventually_notMem_trace_smul {γ : ℝ → ℂ} {a b t₀ δ σ 
     (hγ_slit : ∀ t ∈ uIcc (t₀ - δ) (t₀ + δ), γ t ∈ slitCompl (γ t₀) v σ) :
     ∀ᶠ h : ℝ in 𝓝[>] 0, γ t₀ + (σ * h) • (I * v) ∉ γ '' uIcc a b := by
   have hab : a ≤ b := haδ.le.trans (hle_mid.trans hbδ.le)
-  have hsub₁ : uIcc a (t₀ - δ) ⊆ uIcc a b := by
-    rw [uIcc_of_le haδ.le, uIcc_of_le hab]; exact Icc_subset_Icc le_rfl (by linarith)
-  have hsub₃ : uIcc (t₀ + δ) b ⊆ uIcc a b := by
-    rw [uIcc_of_le hbδ.le, uIcc_of_le hab]; exact Icc_subset_Icc (by linarith) le_rfl
+  have hsub₁ : uIcc a (t₀ - δ) ⊆ uIcc a b :=
+    uIcc_subset_uIcc_left (mem_uIcc_of_le haδ.le (hle_mid.trans hbδ.le))
+  have hsub₃ : uIcc (t₀ + δ) b ⊆ uIcc a b :=
+    uIcc_subset_uIcc_right (mem_uIcc_of_le (haδ.le.trans hle_mid) hbδ.le)
   have hK : IsClosed (γ '' uIcc a (t₀ - δ) ∪ γ '' uIcc (t₀ + δ) b) :=
     ((isCompact_uIcc.image_of_continuousOn (hγ.mono hsub₁)).union
       (isCompact_uIcc.image_of_continuousOn (hγ.mono hsub₃))).isClosed
@@ -473,8 +473,8 @@ theorem tendsto_windingNumber_add_I_mul_sub
   have havoid := eventually_notMem_trace_add_sub_I_mul hγ.continuousOn hv haδ hbδ hle_mid
     hp₁ hp₃ hγ_slit
   refine ⟨havoid, ?_⟩
-  have hsub : ∀ {x y}, a ≤ x → x ≤ y → y ≤ b → uIcc x y ⊆ uIcc a b := fun hx hxy hy ↦ by
-    rw [uIcc_of_le hxy, uIcc_of_le (ht₀.1.trans ht₀.2).le]; exact Icc_subset_Icc hx hy
+  have hsub : ∀ {x y}, a ≤ x → x ≤ y → y ≤ b → uIcc x y ⊆ uIcc a b := fun hx hxy hy ↦
+    uIcc_subset_uIcc (mem_uIcc_of_le hx (hxy.trans hy)) (mem_uIcc_of_le (hx.trans hxy) hy)
   have hγ₁ := hγ.mono (hsub le_rfl haδ.le hle_tail)
   have hγ₂ := hγ.mono (hsub haδ.le hle_mid hbδ.le)
   have hγ₃ := hγ.mono (hsub (by linarith) hbδ.le le_rfl)
