@@ -265,27 +265,27 @@ and `basicOpenSectionsIso` to `algebraMap A (CompletedAway A a)`. -/
           (homOfLE (le_top : basicOpen a ≤ ⊤)).op := rfl
   rw [h1, Category.assoc, globalSectionsIso_inv_comp_basicOpenSectionsIso_hom]
 
+/-- The germ at `p` of the section over a basic open neighbourhood `D(f)` corresponding to `a ∈ A`
+is the germ of the global section corresponding to `a`. -/
+theorem germ_basicOpenSectionsIso_inv_algebraMap {p : carrier A} (f : BasicNeighbourhood p)
+    (a : A) :
+    (Spf A).presheaf.germ (basicOpen f.elem) p (mem_basicOpen.mpr f.notMem)
+        ((basicOpenSectionsIso (IsAdicRing.ideal_spec A).2.1 (IsAdicRing.ideal_spec A).1 f.elem).inv
+          (algebraMap A (AdicRing.CompletedAway A f.elem) a)) =
+      (Spf A).presheaf.germ ⊤ p trivial ((topSectionsIso A).inv a) :=
+  (congrArg _ (ConcreteCategory.congr_hom
+    (algebraMap_comp_basicOpenSectionsIso_inv f.elem) a)).trans
+      (TopCat.Presheaf.germ_res_apply (Spf A).presheaf _ p _ _)
+
 /-- Under `stalkResidueFieldEquiv`, evaluating the global section attached to `a ∈ A` at an open
 prime `p` produces the image of `a` in `Frac(A ⧸ p)`. -/
 theorem stalkResidueFieldEquiv_Γevaluation_topSectionsIso_inv (p : carrier A) (a : A) :
     stalkResidueFieldEquiv p ((Spf A).Γevaluation p ((topSectionsIso A).inv a)) =
       algebraMap (A ⧸ (p : PrimeSpectrum A).asIdeal)
-        (FractionRing (A ⧸ (p : PrimeSpectrum A).asIdeal)) (Ideal.Quotient.mk _ a) := by
-  have := (IsAdicRing.ideal_spec A).2.2
-  let u : BasicNeighbourhood p :=
-    ⟨1, by simpa using (Ideal.ne_top_iff_one _).mp (p : PrimeSpectrum A).isPrime.ne_top⟩
-  have hres : (basicOpenSectionsIso (IsAdicRing.ideal_spec A).2.1
-        (IsAdicRing.ideal_spec A).1 u.elem).inv
-        (algebraMap A (AdicRing.CompletedAway A u.elem) a) =
-      (Spf A).presheaf.map (homOfLE (le_top : basicOpen u.elem ≤ ⊤)).op
-        ((topSectionsIso A).inv a) :=
-    ConcreteCategory.congr_hom (algebraMap_comp_basicOpenSectionsIso_inv u.elem) a
-  have hgerm := TopCat.Presheaf.germ_res_apply (Spf A).presheaf
-    (homOfLE (le_top : basicOpen u.elem ≤ ⊤)) p (mem_basicOpen.mpr u.notMem)
-    ((topSectionsIso A).inv a)
-  exact (congrArg (fun x ↦ stalkResidueFieldEquiv p ((Spf A).residue p x))
-    ((congrArg ((Spf A).presheaf.germ (basicOpen u.elem) p (mem_basicOpen.mpr u.notMem))
-      hres).trans hgerm).symm).trans (stalkResidueFieldEquiv_residue_germ u a)
+        (FractionRing (A ⧸ (p : PrimeSpectrum A).asIdeal)) (Ideal.Quotient.mk _ a) :=
+  (congrArg (fun x ↦ stalkResidueFieldEquiv p ((Spf A).residue p x))
+    (germ_basicOpenSectionsIso_inv_algebraMap ⊥ a).symm).trans
+      (stalkResidueFieldEquiv_residue_germ ⊥ a)
 
 /-- The global section attached to `a ∈ A` vanishes in the residue field of `Spf A` at `p` if and
 only if `a ∈ p`. -/

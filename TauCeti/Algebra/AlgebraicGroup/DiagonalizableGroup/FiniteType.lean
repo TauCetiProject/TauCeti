@@ -47,6 +47,8 @@ anti-equivalence.
   character-group homomorphism induces a surjective coordinate morphism.
 * `TauCeti.DiagonalizableGroup.coordinateRingFunctor`: the group-algebra functor from
   finitely generated commutative groups to finite-type commutative Hopf algebras.
+* `TauCeti.DiagonalizableGroup.coordinateRingIso`: the isomorphism of coordinate Hopf algebras
+  induced by an isomorphism of character groups.
 * `TauCeti.DiagonalizableGroup.coordinateMap_injective`: coordinate maps remember their
   underlying group homomorphisms over a nontrivial base.
 * `TauCeti.DiagonalizableGroup.coordinateMapPreimage`: recover the character-group homomorphism
@@ -248,6 +250,77 @@ Hopf-algebra morphism. -/
 theorem coordinateRingFunctor_map {G H : FGCommGrpCat.{v}} (φ : G ⟶ H) :
     (coordinateRingFunctor R).map φ = coordinateMap R φ :=
   rfl
+
+section CoordinateRingIso
+
+variable {G G' G'' : FGCommGrpCat.{v}}
+
+/-- The isomorphism of coordinate Hopf algebras `R[G] ≅ R[G']` induced by an isomorphism `e` of
+finitely generated commutative groups. It is the value of `coordinateRingFunctor` at `e`, read in
+the category of commutative Hopf algebras. -/
+noncomputable def coordinateRingIso (e : G ≃* G') :
+    (coordinateRing R G).obj ≅ (coordinateRing R G').obj :=
+  (ObjectProperty.ι _).mapIso
+    ((coordinateRingFunctor R).mapIso (ObjectProperty.isoMk _ (MulEquiv.toCommGrpIso e)))
+
+/-- The coordinate isomorphism of `e` is the coordinate map of the homomorphism underlying `e`. -/
+-- Not a `simp` lemma: it would rewrite the left side of `coordinateRingIso_hom_single`.
+theorem coordinateRingIso_hom (e : G ≃* G') :
+    (coordinateRingIso R e).hom =
+      (coordinateMap R (ObjectProperty.homMk (CommGrpCat.ofHom (e : G →* G')) : G ⟶ G')).hom :=
+  (rfl)
+
+/-- The bialgebra morphism underlying the coordinate isomorphism of `e` is the group-algebra map
+of `e`. -/
+-- Not a `simp` lemma, for the same reason as `coordinateRingIso_hom`.
+theorem hom_coordinateRingIso_hom (e : G ≃* G') :
+    (coordinateRingIso R e).hom.hom = MonoidAlgebra.mapDomainBialgHom R (e : G →* G') := by
+  rw [coordinateRingIso_hom]
+  -- `FiniteTypeCommHopfAlgCat.toBialgHom f` is `f.hom.hom` by definition.
+  exact toBialgHom_coordinateMap R _
+
+/-- The coordinate isomorphism of `e` sends the monomial of `g` to the monomial of `e g`. -/
+@[simp]
+theorem coordinateRingIso_hom_single (e : G ≃* G') (g : G) (r : R) :
+    (coordinateRingIso R e).hom.hom (MonoidAlgebra.single g r) =
+      MonoidAlgebra.single (e g) r := by
+  rw [hom_coordinateRingIso_hom, MonoidAlgebra.mapDomainBialgHom_single,
+    MonoidHom.coe_ofClass]
+
+/-- The identity of the character group gives the identity of the coordinate Hopf algebra. -/
+@[simp]
+theorem coordinateRingIso_refl : coordinateRingIso R (MulEquiv.refl G) = Iso.refl _ := by
+  refine Iso.ext (CommHopfAlgCat.hom_ext ?_)
+  rw [hom_coordinateRingIso_hom, Iso.refl_hom, CommHopfAlgCat.hom_id_eq_bialgHom_id,
+    MulEquiv.toMonoidHom_refl, MonoidAlgebra.mapDomainBialgHom_id]
+
+/-- Composition of isomorphisms of character groups becomes composition of coordinate
+isomorphisms. -/
+theorem coordinateRingIso_trans (e : G ≃* G') (f : G' ≃* G'') :
+    coordinateRingIso R (e.trans f) = coordinateRingIso R e ≪≫ coordinateRingIso R f := by
+  refine Iso.ext (CommHopfAlgCat.hom_ext ?_)
+  rw [Iso.trans_hom, CommHopfAlgCat.hom_comp, hom_coordinateRingIso_hom,
+    hom_coordinateRingIso_hom, hom_coordinateRingIso_hom, MulEquiv.toMonoidHom_trans,
+    MonoidAlgebra.mapDomainBialgHom_comp]
+
+/-- The inverse of the coordinate isomorphism of `e` is the coordinate isomorphism of the inverse
+of `e`. -/
+@[simp]
+theorem coordinateRingIso_symm (e : G ≃* G') :
+    (coordinateRingIso R e).symm = coordinateRingIso R e.symm := by
+  refine Iso.ext (Iso.inv_ext ?_)
+  rw [← Iso.trans_hom, ← coordinateRingIso_trans, MulEquiv.self_trans_symm,
+    coordinateRingIso_refl, Iso.refl_hom]
+
+/-- The inverse of the coordinate isomorphism of `e` sends the monomial of `g` to the monomial of
+`e.symm g`. -/
+@[simp]
+theorem coordinateRingIso_inv_single (e : G ≃* G') (g : G') (r : R) :
+    (coordinateRingIso R e).inv.hom (MonoidAlgebra.single g r) =
+      MonoidAlgebra.single (e.symm g) r := by
+  rw [← Iso.symm_hom, coordinateRingIso_symm, coordinateRingIso_hom_single]
+
+end CoordinateRingIso
 
 /-- The coordinate-ring functor of finite-type diagonalizable groups is faithful over a
 nontrivial base ring. -/

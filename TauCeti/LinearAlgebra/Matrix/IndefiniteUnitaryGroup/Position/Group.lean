@@ -58,6 +58,9 @@ matrices `g - 1` and `inducedHom g - 1` have equal trace, and in a stationary po
   lower the flag of `v` with a common sum.
 * `TauCeti.exists_positionSum_eq_linearMap_add`: over a field and for every `v`, `positionSum g` is
   an affine function of `(g - 1) * v`.
+* `LinearIndependent.positionPhaseHom`, `LinearIndependent.toAdd_positionPhaseHom_apply`: the phase
+  `positionSum g - star (positionSum g)` as a homomorphism to `Multiplicative K`, when the columns
+  of `v` are linearly independent.
 * `TauCeti.IsUnitaryPosition.inducesModFlag`, `TauCeti.IsUnitaryPosition.inducedHom`,
   `TauCeti.IsUnitaryPosition.exists_inducedHom_eq`,
   `TauCeti.IsUnitaryPosition.inducedHom_surjective`: the induced surjective homomorphism
@@ -397,6 +400,22 @@ theorem positionSum_eq (hv : LinearIndependent K v.col) {g : positionGroup J v} 
 @[simp] theorem positionSum_inv (hv : LinearIndependent K v.col) (g : positionGroup J v) :
     positionSum g⁻¹ = -positionSum g :=
   positionSum_eq hv (by simpa using (lowersFlag_positionSum g).inv_sub_one)
+
+/-- When the columns of `v` are linearly independent, `g ↦ positionSum g - star (positionSum g)`
+as a homomorphism from `positionGroup J v` to the additive group of `K`. -/
+noncomputable def _root_.LinearIndependent.positionPhaseHom (hv : LinearIndependent K v.col) :
+    positionGroup J v →* Multiplicative K where
+  toFun g := Multiplicative.ofAdd (positionSum g - star (positionSum g))
+  map_one' := by simp [positionSum_one hv]
+  map_mul' g₁ g₂ := by
+    simp only [← ofAdd_add, positionSum_mul hv, star_add]
+    congr 1
+    abel
+
+/-- Evaluation of `LinearIndependent.positionPhaseHom` as an element of `K`. -/
+@[simp] theorem _root_.LinearIndependent.toAdd_positionPhaseHom_apply
+    (hv : LinearIndependent K v.col) (g : positionGroup J v) :
+    (hv.positionPhaseHom g).toAdd = positionSum g - star (positionSum g) := (rfl)
 
 /-- For invertible `J` and `g ∈ positionGroup J v`, the form adjoint `g⁻¹ - 1` of `g - 1` lowers
 the flag of `v` with sum `positionSum g⁻¹`. -/

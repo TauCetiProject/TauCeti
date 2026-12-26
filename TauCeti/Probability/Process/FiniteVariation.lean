@@ -217,9 +217,7 @@ variable [OrderBot ι] [OrderTopology ι] [TopologicalSpace E] [WeakPseudoEMetri
 gives a process of finite variation. -/
 theorem HasFiniteVariation.stopIndicator (hX : HasFiniteVariation X) (τ : Ω → WithTop ι) :
     HasFiniteVariation (stopIndicator τ X) where
-  isRightContinuous ω := prop_stopIndicator_of_prop .const
-    (fun _ a _ hf ↦ hf.comp_monotone (fun _ _ h ↦ min_le_min_right a h)
-      (continuous_id.min continuous_const).isRightContinuous) (hX.isRightContinuous ω)
+  isRightContinuous ω := (hX.isRightContinuous ω).stopIndicator
   locallyBoundedVariationOn ω a b _ _ := by
     have h : BoundedVariationOn (MeasureTheory.stopIndicator τ X · ω) (Iic b) := by
       rw [BoundedVariationOn, eVariationOn_stopIndicator τ X ω (IsLowerSet.Iic b)]
