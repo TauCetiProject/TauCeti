@@ -23,10 +23,12 @@ import TauCeti.RepresentationTheory.Dual
 /-!
 # Genericity of the torsion of an elliptic curve with large image
 
-Let `E` be an elliptic curve over a field `K`, let `p ≥ 5` be a prime, and suppose that the image of
-the Galois action on `E[p]` contains `SL(E[p])`. This file proves that the dual of that action stays
-absolutely irreducible on every abelian extension `F / K` and, if `K` is a number field Galois over
-`ℚ` with `2 [K : ℚ] < p` and `F / K` is finite, is decomposed generic there
+Let `E` be an elliptic curve over a field `K`, let `p ≥ 5` be a prime invertible in `K`, and let `Ω`
+be an extension of `K`. Suppose that the image of the action of `Gal(Ω/K)` on the `p`-torsion `E[p]`
+of `E(Ω)` contains `SL(E[p])`. This file proves that, if `Ω` is separably closed, the dual of that
+action stays absolutely irreducible on `Gal(Ω/F)` for every abelian extension `F / K` in `Ω`. It
+also proves that, if `K` is a number field Galois over `ℚ` with `2 [K : ℚ] < p`, `Ω / K` is Galois
+and `F / K` is finite, the dual is decomposed generic on `Gal(Ω/F)`
 (`MonoidHom.IsDecomposedGeneric`). These are the conditions on a residual representation in
 automorphy lifting theorems. They are stated for the dual, `Representation.dual` of
 `WeierstrassCurve.torsionGaloisRepresentation`, because the mod `p` cohomology of `E` is dual to

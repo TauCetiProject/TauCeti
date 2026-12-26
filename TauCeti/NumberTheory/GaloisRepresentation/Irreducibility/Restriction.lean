@@ -30,7 +30,8 @@ image of the restriction still contains `SL_n(k)`.
 * `MonoidHom.isAbsolutelyIrreducible_ofGL_comp_restrictNormalHom_comp_restrictScalarsHom`:
   absolute irreducibility of a large-image representation on an abelian extension.
 * `Representation.isAbsolutelyIrreducible_comp_restrictScalarsHom_of_range_toGeneralLinearGroup_le`:
-  the same for a representation on a vector space without a choice of basis.
+  the same for a representation on a nonzero finite-dimensional vector space, without a choice of
+  basis.
 
 ## References
 

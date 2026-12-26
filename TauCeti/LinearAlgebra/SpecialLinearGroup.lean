@@ -40,7 +40,8 @@ isomorphic modules, and to restrict such representations to abelian extensions.
 * `SpecialLinearGroup.range_toGL_le_range_unitsMap_toMatrixAlgEquiv_comp_iff`: a homomorphism to
   `GL(V)` has image containing `SL(V)` exactly when its matrices in a basis of `V` contain the
   matrix special linear group.
-* `SpecialLinearGroup.dualMap_surjective`: every element of `SL(V*)` is a transpose.
+* `SpecialLinearGroup.dualMap_surjective`: for a finite free module `V`, every element of `SL(V*)`
+  is a transpose.
 * `SpecialLinearGroup.isPerfect_iff`: perfectness is that of the matrix special linear group.
 -/
 
