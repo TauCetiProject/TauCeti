@@ -8,8 +8,10 @@ module
 public import TauCeti.Probability.PointProcess.Poisson.Intensity
 public import TauCeti.Probability.RandomMeasure.ShotNoise
 public import TauCeti.Probability.RandomField.Stationary
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 
 import TauCeti.MeasureTheory.Measure.Prod
+import TauCeti.Probability.PointProcess.Poisson.GaussianLimit
 import TauCeti.Probability.PointProcess.Poisson.Law
 
 /-!
@@ -29,6 +31,12 @@ this gives strict stationarity in the sense of
 No integrability assumption is needed. The Bochner integral is zero by convention
 whenever the integrand is not integrable against the realization.
 
+As the rate `r` tends to infinity, for a real response `g` integrable and square integrable
+against `volume.prod ν`, the finite-dimensional characteristic functions of the standardised
+signal `(X t - r ∫ g) / √r` converge to those of the centred Gaussian process with covariance
+`(s, t) ↦ ∫ g (a, m) g (a + (t - s), m)`
+(`IsPoissonRandomMeasure.tendsto_integral_cexp_standardized_markedShotNoise`).
+
 ## References
 
 * N. Campbell, *The study of discontinuous phenomena*, Proc. Cambridge Philos. Soc. 15
@@ -39,8 +47,8 @@ whenever the integrand is not integrable against the realization.
 
 public section
 
-open MeasureTheory
-open scoped NNReal
+open Filter MeasureTheory Complex
+open scoped NNReal Topology
 
 namespace TauCeti.Probability
 
@@ -92,5 +100,83 @@ theorem IsPoissonRandomMeasure.isStrictlyStationary_markedShotNoise
   have hm := h.measurable.markedShotNoise_path hg.stronglyMeasurable
   exact (isStrictlyStationary_iff_map_add hm.aemeasurable).mpr fun s ↦
     (h.map_markedShotNoise_shift hg.stronglyMeasurable s).2
+
+section GaussianLimit
+
+variable {κ : Type*} [Fintype κ] {g : ℝ × E → ℝ}
+
+/-- Reflecting time about `t` preserves the product of Lebesgue measure and any mark measure. -/
+private theorem measurePreserving_sub_left_mark (ν : Measure E) (t : ℝ) :
+    MeasurePreserving (fun p : ℝ × E ↦ (t - p.1, p.2)) (volume.prod ν) (volume.prod ν) :=
+  (volume.measurePreserving_sub_left t).prodMap_of_sfinite_imp (.id ν) id
+
+/-- The square of a linear combination of reflected translates of `g` integrates to the quadratic
+form of the covariance `(s, t) ↦ ∫ g (a, m) g (a + (t - s), m)`. -/
+private theorem integral_sq_sum_mul_reflected (hg : MemLp g 2 (volume.prod ν)) (t u : κ → ℝ) :
+    ∫ p, (∑ j, u j * g (t j - p.1, p.2)) ^ 2 ∂(volume.prod ν) =
+      ∑ j, ∑ k, u j * u k * ∫ p, g p * g (p.1 + (t k - t j), p.2) ∂(volume.prod ν) := by
+  have hmem (j : κ) : MemLp (fun p : ℝ × E ↦ g (t j - p.1, p.2)) 2 (volume.prod ν) :=
+    hg.comp_measurePreserving (measurePreserving_sub_left_mark ν (t j))
+  have hint (j k : κ) : Integrable (fun p : ℝ × E ↦
+      u j * u k * (g (t j - p.1, p.2) * g (t k - p.1, p.2))) (volume.prod ν) :=
+    ((hmem j).integrable_mul (hmem k)).const_mul _
+  have hcov (j k : κ) : ∫ p, g (t j - p.1, p.2) * g (t k - p.1, p.2) ∂(volume.prod ν) =
+      ∫ p, g p * g (p.1 + (t k - t j), p.2) ∂(volume.prod ν) := by
+    have hshift : MeasurePreserving (fun p : ℝ × E ↦ (p.1 + (t k - t j), p.2))
+        (volume.prod ν) (volume.prod ν) :=
+      (measurePreserving_add_right volume (t k - t j)).prodMap_of_sfinite_imp (.id ν) id
+    have := (measurePreserving_sub_left_mark ν (t j)).hasLaw.integral_comp
+      (hg.aestronglyMeasurable.mul (hg.aestronglyMeasurable.comp_measurePreserving hshift))
+    simpa only [Function.comp_def, Pi.mul_apply, sub_add_sub_cancel', sub_add_sub_comm] using this
+  calc ∫ p, (∑ j, u j * g (t j - p.1, p.2)) ^ 2 ∂(volume.prod ν)
+      = ∫ p, ∑ j, ∑ k, u j * u k * (g (t j - p.1, p.2) * g (t k - p.1, p.2)) ∂(volume.prod ν) := by
+        congr with p
+        rw [sq, Finset.sum_mul_sum]
+        exact Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun k _ ↦ by ring
+    _ = ∑ j, ∑ k, u j * u k * ∫ p, g p * g (p.1 + (t k - t j), p.2) ∂(volume.prod ν) := by
+        rw [integral_finsetSum _ fun j _ ↦ integrable_finsetSum _ fun k _ ↦ hint j k]
+        refine Finset.sum_congr rfl fun j _ ↦ ?_
+        rw [integral_finsetSum _ fun k _ ↦ hint j k]
+        exact Finset.sum_congr rfl fun k _ ↦ by rw [integral_const_mul, hcov]
+
+variable {ι : Type*} {l : Filter ι} {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)]
+  {P : ∀ i, Measure (Ω i)} {N : ∀ i, Ω i → Measure (ℝ × E)} {r : ι → ℝ≥0}
+
+/-- **The Gaussian limit of shot noise at high density.** Along rates `r i → ∞`, for a response
+`g` integrable and square integrable against `volume.prod ν`, the characteristic functions of the
+standardised shot noise `(X t - r i * ∫ g) / √(r i)` at finitely many times converge to those of
+the centred Gaussian process with covariance `(s, t) ↦ ∫ g (a, m) g (a + (t - s), m)`. -/
+theorem IsPoissonRandomMeasure.tendsto_integral_cexp_standardized_markedShotNoise
+    (h : ∀ i, IsPoissonRandomMeasure (P i) (N i) (r i • volume.prod ν))
+    (hr : Tendsto r l atTop) (hg : Integrable g (volume.prod ν)) (hg₂ : MemLp g 2 (volume.prod ν))
+    (t u : κ → ℝ) :
+    Tendsto (fun i ↦ ∫ ω, cexp (I * (∑ j, u j * ((markedShotNoise g (N i) (t j) ω -
+        r i * ∫ p, g p ∂(volume.prod ν)) / √(r i)) : ℝ)) ∂P i) l
+      (𝓝 (cexp (-(∑ j, ∑ k, u j * u k *
+        ∫ p, g p * g (p.1 + (t k - t j), p.2) ∂(volume.prod ν) : ℝ) / 2))) := by
+  have hT (j : κ) := measurePreserving_sub_left_mark ν (t j)
+  have hint (j : κ) : Integrable (fun p : ℝ × E ↦ g (t j - p.1, p.2)) (volume.prod ν) :=
+    (hT j).integrable_comp_of_integrable hg
+  have hmean : ∫ p, ∑ j, u j * g (t j - p.1, p.2) ∂(volume.prod ν) =
+      ∑ j, u j * ∫ p, g p ∂(volume.prod ν) := by
+    rw [integral_finsetSum _ fun j _ ↦ (hint j).const_mul (u j)]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [integral_const_mul]
+    exact congrArg (u j * ·) ((hT j).hasLaw.integral_comp hg.1)
+  have key := IsPoissonRandomMeasure.tendsto_integral_cexp_standardized h hr
+    (integrable_finsetSum Finset.univ fun j _ ↦ (hint j).const_mul (u j))
+    (memLp_finsetSum Finset.univ fun j _ ↦
+      (hg₂.comp_measurePreserving (hT j)).const_mul (u j))
+  rw [integral_sq_sum_mul_reflected hg₂] at key
+  refine key.congr fun i ↦ integral_congr_ae ?_
+  -- Almost surely every translate is integrable, so the linear combination passes inside.
+  filter_upwards [ae_all_iff.mpr fun j ↦
+    (h i).ae_integrable ((hint j).smul_measure_nnreal (c := r i))] with ω hω
+  congr 3
+  rw [integral_finsetSum _ fun j _ ↦ (hω j).const_mul (u j), hmean]
+  simp only [markedShotNoise_def, integral_const_mul, mul_div_assoc', mul_sub,
+    Finset.sum_sub_distrib, ← Finset.sum_div, Finset.mul_sum, mul_left_comm]
+
+end GaussianLimit
 
 end TauCeti.Probability
