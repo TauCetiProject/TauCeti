@@ -42,7 +42,7 @@ pairing tames `J`: these are exactly the compatibility of `J` with the real symp
 (`TauCeti.IntegralPELDatum.compatible`), and conversely every compatible `O`-linear `J` comes from
 a unique datum (`TauCeti.IntegralPELDatum.ofCompatible`). Symmetry in (2) follows from (1) and
 alternation (`TauCeti.IntegralPELDatum.baseChange_J_symm`), and nondegeneracy of the real pairing
-from (2) (`TauCeti.IntegralPELDatum.nondegenerate_baseChange`).
+from (2) (`TauCeti.IntegralPELDatum.nondegenerate_real`).
 
 ## Main definitions
 
@@ -190,7 +190,7 @@ theorem symplecticForm_toBilinForm : D.symplecticForm.toBilinForm = L.baseChange
 
 /-- **The real pairing is nondegenerate** as soon as the lattice carries an integral PEL datum,
 even though the integral pairing need not be perfect. -/
-theorem nondegenerate_baseChange (D : IntegralPELDatum L) : (L.baseChange ℝ).Nondegenerate :=
+theorem nondegenerate_real (D : IntegralPELDatum L) : (L.baseChange ℝ).Nondegenerate :=
   D.symplecticForm_toBilinForm ▸ D.symplecticForm.nondegenerate
 
 /-- **The real pairing is compatible with `J`**: it is `J`-invariant and `⟨x, J x⟩ > 0` for
