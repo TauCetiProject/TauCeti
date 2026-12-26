@@ -31,8 +31,9 @@ each of its faces. These results require no ring or group structure, so they app
 to measures with scalars in `ℝ≥0∞`.
 
 Over a strictly ordered semiring, the maximizers of a linear functional on a set form an extreme
-subset (`LinearMap.isExtreme_setOf_eq_of_le`), a point of `A` that strictly maximizes a linear
-functional on `A` is an extreme point of `convexHull 𝕜 A`
+subset (`LinearMap.isExtreme_setOf_eq_of_le`), the maximizers on `convexHull 𝕜 A` are the convex
+hull of the maximizers on `A` (`LinearMap.setOf_mem_convexHull_eq_of_le`), a point of `A` that
+strictly maximizes a linear functional on `A` is an extreme point of `convexHull 𝕜 A`
 (`TauCeti.mem_extremePoints_convexHull_of_strict_max`), and nonnegative finitely supported weight
 families supported in `s` form an extreme subset of all nonnegative finitely supported weight
 families (`TauCeti.isExtreme_Ici_zero_inter_supported`). Over a strictly ordered ring, every
@@ -253,26 +254,34 @@ theorem LinearMap.isExtreme_setOf_eq_of_le {A : Set E} (f : E →ₗ[𝕜] 𝕜)
     _ = c := by rw [hab, one_mul]
   exact hlt'.ne (by simpa only [map_add, map_smul, smul_eq_mul, hz.2] using congrArg f hmix)
 
+/-- If a linear functional is at most `c` on `A`, then the points of the convex hull of `A` at which
+it equals `c` are the convex combinations of the points of `A` at which it equals `c`. -/
+theorem LinearMap.setOf_mem_convexHull_eq_of_le {A : Set E} (f : E →ₗ[𝕜] 𝕜) {c : 𝕜}
+    (hf : ∀ x ∈ A, f x ≤ c) :
+    {x ∈ convexHull 𝕜 A | f x = c} = convexHull 𝕜 {x ∈ A | f x = c} := by
+  have hle : ∀ x ∈ convexHull 𝕜 A, f x ≤ c := fun x hx ↦
+    convexHull_min (t := f ⁻¹' Iic c) hf ((convex_Iic c).linear_preimage f) hx
+  refine Subset.antisymm (fun x hx ↦ ?_) (convexHull_min
+    (fun x hx ↦ ⟨subset_convexHull 𝕜 A hx.1, hx.2⟩)
+    ((convex_convexHull 𝕜 A).inter ((convex_singleton c).linear_preimage f)))
+  have hsub : A ∩ {y ∈ convexHull 𝕜 A | f y = c} ⊆ {y ∈ A | f y = c} := fun y hy ↦ ⟨hy.1, hy.2.2⟩
+  exact convexHull_mono hsub
+    ((f.isExtreme_setOf_eq_of_le hle).convexHull_inter_subset Subset.rfl ⟨hx.1, hx⟩)
+
 /-- A point of `A` at which a linear functional takes a strict maximum on `A` is an extreme point
 of `convexHull 𝕜 A`, without any topological or finite-dimensional assumption. -/
 theorem TauCeti.mem_extremePoints_convexHull_of_strict_max {A : Set E} {p : E} (hp : p ∈ A)
     (f : E →ₗ[𝕜] 𝕜) (hf : ∀ q ∈ A, q ≠ p → f q < f p) :
     p ∈ (convexHull 𝕜 A).extremePoints 𝕜 := by
-  have hle : ∀ q ∈ convexHull 𝕜 A, f q ≤ f p :=
-    convexHull_min
-      (fun q hq ↦ (eq_or_ne q p).elim (fun h ↦ (congrArg f h).le) fun h ↦ (hf q hq h).le)
-      ((convex_Iic (f p)).linear_preimage f)
-  have hext : IsExtreme 𝕜 (convexHull 𝕜 A) {q ∈ convexHull 𝕜 A | f q = f p} :=
-    f.isExtreme_setOf_eq_of_le hle
+  have hle : ∀ q ∈ A, f q ≤ f p := fun q hq ↦
+    (eq_or_ne q p).elim (fun h ↦ (congrArg f h).le) fun h ↦ (hf q hq h).le
+  have hmax : {q ∈ A | f q = f p} = {p} :=
+    Subset.antisymm (fun q hq ↦ by_contra fun hne ↦ (hf q hq.1 hne).ne hq.2)
+      (singleton_subset_iff.2 ⟨hp, rfl⟩)
   have hsub : {q ∈ convexHull 𝕜 A | f q = f p} = {p} := by
-    refine Subset.antisymm ?_ (singleton_subset_iff.2 ⟨subset_convexHull 𝕜 A hp, rfl⟩)
-    calc {q ∈ convexHull 𝕜 A | f q = f p}
-      _ = convexHull 𝕜 A ∩ {q ∈ convexHull 𝕜 A | f q = f p} := by ext; simp
-      _ ⊆ convexHull 𝕜 (A ∩ {q ∈ convexHull 𝕜 A | f q = f p}) :=
-          hext.convexHull_inter_subset Subset.rfl
-      _ ⊆ convexHull 𝕜 {p} := convexHull_mono fun q ⟨hqA, _, hfq⟩ ↦
-          by_contra fun hne ↦ (hf q hqA hne).ne hfq
-      _ = {p} := (convex_singleton p).convexHull_eq
+    rw [f.setOf_mem_convexHull_eq_of_le hle, hmax, convexHull_singleton]
+  have hext := f.isExtreme_setOf_eq_of_le (A := convexHull 𝕜 A) (c := f p) fun q hq ↦
+    convexHull_min (t := f ⁻¹' Iic (f p)) hle ((convex_Iic (f p)).linear_preimage f) hq
   exact isExtreme_singleton.1 (hsub ▸ hext)
 
 /-- Nonnegative finitely supported weight families supported in `s` form an extreme subset of all
