@@ -30,6 +30,8 @@ of height `h` leaves a column of height `n - h`.
 
 * `YoungDiagram.rowLen_ofColCounts`: its row lengths are `∑ h ∈ Ioo i n, c h`.
 * `YoungDiagram.colLen_zero_ofColCounts_lt`: it has fewer than `n` rows.
+* `YoungDiagram.colLen_zero_ofColCounts_le`, `YoungDiagram.card_ofColCounts_le`: bounds on its
+  rows and cells from vanishing and bounded column counts.
 * `YoungDiagram.rowLen_ofColCounts_add`: adding column counts adds the rows.
 * `YoungDiagram.rectComplement_ofColCounts`: the half-turned complement of the diagram of `c` is
   the diagram of `h ↦ c (n - h)`.
@@ -64,6 +66,25 @@ theorem colLen_zero_ofColCounts_lt {n : ℕ} (hn : 0 < n) (c : ℕ → ℕ) :
     rw [rowLen_ofColCounts]
     exact sum_eq_zero fun h hh ↦ by rw [mem_Ioo] at hh; omega
   omega
+
+/-- If `c` vanishes at the heights in `(m, n)`, the diagram of the column counts `c` has at most
+`m` rows. -/
+theorem colLen_zero_ofColCounts_le {m n : ℕ} {c : ℕ → ℕ} (h : ∀ i ∈ Ioo m n, c i = 0) :
+    (ofColCounts n c).colLen 0 ≤ m :=
+  rowLen_eq_zero_iff.mp <| by
+    rw [rowLen_ofColCounts]
+    exact sum_eq_zero h
+
+/-- If the diagram of the column counts `c` has at most `m` rows and `c h ≤ B` for `0 < h < n`,
+then it has at most `m * (n * B)` cells. -/
+theorem card_ofColCounts_le {m n B : ℕ} {c : ℕ → ℕ} (hm : (ofColCounts n c).colLen 0 ≤ m)
+    (hB : ∀ h ∈ Ioo 0 n, c h ≤ B) : (ofColCounts n c).card ≤ m * (n * B) := by
+  rw [card_eq_sum_range_rowLen _ hm]
+  refine (sum_le_card_nsmul _ _ (n * B) fun i _ ↦ ?_).trans (by simp)
+  rw [rowLen_ofColCounts]
+  refine (sum_le_card_nsmul _ _ _ fun h hh ↦ hB h (Ioo_subset_Ioo_left (Nat.zero_le i) hh)).trans ?_
+  rw [Nat.card_Ioo, smul_eq_mul]
+  exact Nat.mul_le_mul_right _ (by omega)
 
 /-- Adding column counts adds the rows of the diagrams. (Not `@[simp]`: `rowLen_ofColCounts`
 already rewrites the left-hand side to a sum.) -/
