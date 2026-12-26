@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.Flow.AxisChart
 public import TauCeti.Geometry.Manifold.Flow.Monodromy
 public import TauCeti.Geometry.Manifold.Flow.Transverse.Dilation
 public import TauCeti.LinearAlgebra.Eigenspace.Smul
-import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Geometry.Manifold.Flow.LeastPeriod
 import TauCeti.Geometry.Manifold.Flow.RestPoint
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
@@ -87,55 +86,29 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {T₀ : ℝ} {u 
 
 section Manifold
 
-variable [FiniteDimensional ℝ E] {H M : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  [TopologicalSpace M] [ChartedSpace H M] [T2Space M]
+variable {H M : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  [TopologicalSpace M] [ChartedSpace H M]
 
-/-- **The cut-off field transplanted to the manifold.** Let `φ` be a smooth partial diffeomorphism
-whose target contains a ball `ball 0 r` mapped by `φ⁻¹` into `N`, and let `R` be a compact subset
-of `M` avoided by `φ⁻¹ (s • u)` for `s ∈ [s₀, s₁]`, where `[s₀, s₁] • u` lies in the ball. For a
-smooth field `Z` on `E` there are a smooth cutoff `χ`, equal to `1` near `[s₀, s₁] • u`, and a
-smooth field `W` on `M`, carried by `φ` to `χ • Z` and vanishing outside a compact subset of `N`
-which avoids `R`. -/
-private theorem exists_contMDiff_cutoff_transplant [IsManifold I ∞ M]
-    (φ : PartialDiffeomorph I 𝓘(ℝ, E) M E ∞) {N R : Set M} {r s₀ s₁ : ℝ}
-    (hrN : ball (0 : E) r ⊆ φ.target ∩ φ.symm ⁻¹' N) (hR : IsCompact R)
-    (hseg : ∀ s ∈ Icc s₀ s₁, s • u ∈ ball (0 : E) r ∧ φ.symm (s • u) ∉ R) {Z : E → E}
-    (hZ : ContDiff ℝ ∞ Z) (hZaxis : ∀ s : ℝ, Z (s • u) = 0) :
-    ∃ χ : E → ℝ, ContDiff ℝ ∞ χ ∧ (∀ s ∈ Icc s₀ s₁, s • u ∈ interior (χ ⁻¹' {1})) ∧
-      ∃ W : (x : M) → TangentSpace I x,
-        ContMDiff I I.tangent ∞ (fun x ↦ (⟨x, W x⟩ : TangentBundle I M)) ∧
-        (∀ y ∈ φ.source, mfderiv I 𝓘(ℝ, E) φ y (W y) = χ (φ y) • Z (φ y)) ∧
-        (∀ s : ℝ, s • u ∈ φ.target → W (φ.symm (s • u)) = 0) ∧
-        ∃ K ⊆ N, IsCompact K ∧ (∀ x ∉ K, W x = 0) ∧ ∀ x ∈ K, x ∉ R := by
-  have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
-  set U : Set E := ball 0 r ∩ (φ.target ∩ φ.symm ⁻¹' Rᶜ)
-  have hUo : IsOpen U := isOpen_ball.inter (φ.symm.contMDiffOn.continuousOn.isOpen_inter_preimage
-    φ.symm.open_source hR.isClosed.isOpen_compl)
-  obtain ⟨χ, hχ, -, hχ1, hχc, hχU⟩ :=
-    (isCompact_Icc.image (continuous_id.smul continuous_const)).exists_contDiff_cutoff hUo <| by
-      rintro _ ⟨s, hs, rfl⟩
-      exact ⟨(hseg s hs).1, (hrN (hseg s hs).1).1, (hseg s hs).2⟩
-  set W₀ : E → E := fun z ↦ χ z • Z z
-  have htsW₀ : tsupport W₀ ⊆ U := (tsupport_smul_subset_left χ Z).trans hχU
-  have htsW₀' : tsupport W₀ ⊆ φ.target := htsW₀.trans fun z hz ↦ hz.2.1
-  obtain ⟨W, hW, hWK, hWφ⟩ := φ.exists_contMDiff_mfderiv_apply_eq (m := ∞) (W₀ := W₀) (by simp)
-    (hχ.smul hZ) hχc.smul_right htsW₀'
-  refine ⟨χ, hχ, fun s hs ↦ hχ1 ⟨s, hs, rfl⟩, W, hW, hWφ, fun s hs ↦ ?_, φ.symm '' tsupport W₀,
-    ?_, hχc.smul_right.isCompact.image_of_continuousOn
-      (φ.symm.contMDiffOn.continuousOn.mono htsW₀'), hWK, ?_⟩
-  · -- On the axis `W₀ = χ • Z` vanishes, and the differential of `φ` is injective.
-    have hy : φ.symm (s • u) ∈ φ.source := φ.map_target hs
-    refine (φ.isInvertible_mfderiv (by simp) hy).injective ?_
-    rw [hWφ _ hy, map_zero, PartialDiffeomorph.symm_toPartialEquiv, φ.right_inv hs]
-    simp only [W₀, hZaxis, smul_zero]
-    -- The zero of `E` is the zero of the tangent space, which is definitionally `E`.
-    rfl
-  · rintro _ ⟨z, hz, rfl⟩
-    exact (hrN (htsW₀ hz).1).2
-  · rintro _ ⟨z, hz, rfl⟩
-    exact (htsW₀ hz).2.2
+-- The middle third lies inside the chart and avoids the closed tail of the orbit.
+private theorem middleThird_subset {γ : ℝ → M} {σ : ℝ} (hσ : 0 < σ)
+    (hR : IsClosed (γ '' Icc σ T₀))
+    (hne : ∀ ⦃s t : ℝ⦄, 0 < s → s < t → t ≤ T₀ → γ s ≠ γ t)
+    {n : ℕ∞ω} {φ : PartialDiffeomorph I 𝓘(ℝ, E) M E n} {N : Set M}
+    (hseg : ∀ s ∈ Icc 0 σ, s • u ∈ φ.target ∩ φ.symm ⁻¹' interior N)
+    (haxis : ∀ s ∈ Icc 0 σ, γ s = φ.symm (s • u)) :
+    (fun s : ℝ ↦ s • u) '' Icc (σ / 3) (2 * σ / 3) ⊆
+      φ.target ∩ interior (φ.symm ⁻¹' (N \ γ '' Icc σ T₀)) := by
+  rintro _ ⟨s, hs, rfl⟩
+  have hsσ : s ∈ Icc 0 σ := ⟨by linarith [hs.1], by linarith [hs.2]⟩
+  obtain ⟨hφ, hN⟩ := hseg s hsσ
+  refine ⟨hφ, mem_interior_iff_mem_nhds.2 ?_⟩
+  apply (φ.symm.contMDiffOn.continuousOn.continuousAt (φ.open_target.mem_nhds hφ)).preimage_mem_nhds
+  refine inter_mem (mem_interior_iff_mem_nhds.1 hN) (hR.isOpen_compl.mem_nhds ?_)
+  rintro ⟨t, ht, hts⟩
+  rw [← haxis s hsσ] at hts
+  exact hne (by linarith [hs.1]) (by linarith [hs.2, ht.1]) ht.2 hts.symm
 
-variable [BoundarylessManifold I M] [IsManifold I ∞ M]
+variable [FiniteDimensional ℝ E] [T2Space M] [BoundarylessManifold I M] [IsManifold I ∞ M]
 
 /-- **The flow-box dilation of a closed orbit on a manifold.** Let `v` be a `C¹` vector field on a
 finite-dimensional smooth boundaryless manifold, smooth near `p`, with a closed orbit through `p` of
@@ -163,29 +136,27 @@ theorem exists_contMDiff_returnDerivative_add_smul_eq_exp_smul {v : (x : M) → 
   obtain ⟨hvσ, hvσ_eq⟩ := hv_axis σ ⟨hσ.le, le_rfl⟩
   obtain ⟨Ψ, hΨ, hΨ₀, hΨ₁, -, Z, hZ, hZout, hZaxis, hZa⟩ :=
     exists_contDiff_hasFDerivAt_flowOf_add_smul hℓ (s₀ := σ / 3) (s₁ := 2 * σ / 3) (by linarith)
-  -- Least period keeps the dilation segment disjoint from this compact tail.
-  have hR : IsCompact ((fun t ↦ flowOf v t p) '' Icc σ T₀) :=
-    isCompact_Icc.image (continuous_flowOf_of_flowOf_eq hv hP hp hT₀.ne')
-  obtain ⟨χ, hχ, hχ1, W, hW, hWφ, hW_axis, K, hKN, hK, hWK, hKR⟩ :=
-    exists_contMDiff_cutoff_transplant φ (N := interior N) (s₀ := σ / 3) (s₁ := 2 * σ / 3) hrO hR
-      (fun s hs ↦ by
-        have hsσ : s ∈ Icc 0 σ := ⟨by linarith [hs.1], by linarith [hs.2]⟩
-        refine ⟨hball s hsσ, ?_⟩
-        rintro ⟨t, ht, hts⟩
-        rw [← (hv_axis s hsσ).2] at hts
-        exact flowOf_ne_flowOf_of_lt hv hmin (by linarith [hs.1])
-          (by linarith [hs.2, ht.1]) ht.2 hts.symm) hZ hZaxis
-  have hW_orbit (t : ℝ) (ht : t ∈ Icc 0 T₀) : W (flowOf v t p) = 0 := by
-    rcases le_or_gt t σ with h | h
+  obtain ⟨χ, hχ, -, hχ1, -, -, W, hW, hWφ, hWzero, K, hKU, hK, hWK⟩ :=
+    φ.exists_contMDiff_cutoff_transplant (m := ⊤) (by simp)
+      (isCompact_Icc.image (continuous_id.smul (continuous_const (y := u))))
+      (middleThird_subset hσ
+        (isCompact_Icc.image (continuous_flowOf_of_flowOf_eq hv hP hp hT₀.ne')).isClosed
+        (fun _ _ ↦ flowOf_ne_flowOf_of_lt hv hmin) (fun s hs ↦ hrO (hball s hs))
+        (fun s hs ↦ (hv_axis s hs).2)) hZ.contDiffOn
+  have hKN : K ⊆ N \ (fun t ↦ flowOf v t p) '' Icc σ T₀ :=
+    hKU.trans (image_preimage_subset _ _)
+  have htail (t : ℝ) (ht : t ∈ Icc σ T₀) : flowOf v t p ∉ K :=
+    fun h ↦ (hKN h).2 ⟨t, ht, rfl⟩
+  refine ⟨W, hW, ⟨K, hKN.trans sdiff_subset, hK, hWK⟩, fun t ht ↦ ?_, fun a ↦ ?_⟩
+  · rcases le_or_gt t σ with h | h
     · rw [(hv_axis t ⟨ht.1, h⟩).2]
-      exact hW_axis t (hrO (hball t ⟨ht.1, h⟩)).1
-    · exact hWK _ fun hK' ↦ hKR _ hK' ⟨t, ⟨h.le, ht.2⟩, rfl⟩
-  refine ⟨W, hW, ⟨K, hKN.trans interior_subset, hK, hWK⟩, hW_orbit, fun a ↦ ?_⟩
+      exact hWzero _ (hrO (hball t ⟨ht.1, h⟩)).1 (hZaxis t)
+    · exact hWK _ (htail t ⟨h.le, ht.2⟩)
   -- In `φ` the perturbed field follows the axis and dilates transverse directions by `exp a`.
   obtain ⟨hF, hF_axis, hF_deriv⟩ :=
     hasFDerivAt_flowOf_add_smul_cutoff hℓ (hΨ.differentiable (by simp)) a
       (by rw [hΨ₁ σ (by linarith), hΨ₀ 0 (by positivity), sub_zero]) (hZ.of_le (by simp))
-      hZout (fun z ↦ (congrFun (hZa a).1 z).symm) (hχ.of_le (by simp)) hχ1
+      hZout (fun z ↦ (congrFun (hZa a).1 z).symm) (hχ.of_le (by simp)) (fun s hs ↦ hχ1 ⟨s, hs, rfl⟩)
   have hw : CMDiff 1 (T% (v + a • W)) := hv.add_section (hW.const_smul_section.of_le (by simp))
   obtain ⟨hw_axis, hw_deriv⟩ := flowOf_eq_symm_smul_of_axis hn φ hpφ hφp (w := v + a • W)
     hF.contMDiffOn (fun y hy ↦ by
@@ -205,7 +176,7 @@ theorem exists_contMDiff_returnDerivative_add_smul_eq_exp_smul {v : (x : M) → 
     (fun ξ ↦ (hw_deriv ξ).trans
       ((congrArg _ (hA.self_apply_inverse _).symm).trans (hv_deriv _).symm)) hK.isClosed
     (fun x hx ↦ (by simp [hWK x hx] : (v + a • W) x = v x))
-    fun t ht hK' ↦ hKR _ hK' ⟨t, by rwa [uIcc_of_le hσT.le] at ht, rfl⟩
+    fun t ht ↦ htail t (by rwa [uIcc_of_le hσT.le] at ht)
 
 /-- **Every cover of a closed orbit on a manifold becomes nondegenerate under a flow-box
 dilation.** Let `v` be a `C¹` field on a finite-dimensional smooth boundaryless manifold, smooth

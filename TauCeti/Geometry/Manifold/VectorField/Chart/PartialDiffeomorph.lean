@@ -10,7 +10,9 @@ public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import Mathlib.Analysis.Calculus.Deriv.AffineMap
 import Mathlib.Analysis.Calculus.AddTorsor.AffineMap
 import Mathlib.Geometry.Manifold.VectorField.Pullback
+import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 /-!
@@ -41,6 +43,8 @@ edge vector.
   manifold, of the same regularity, vanishing off the preimage of its support.
 * `PartialDiffeomorph.exists_contMDiff_mfderiv_apply_apply_eq`: the same for a compactly supported
   linear family of vector fields, transplanted to a linear family.
+* `PartialDiffeomorph.exists_contMDiff_cutoff_transplant`: localize a field near a compact set
+  in the target and transplant it while preserving its zeros.
 * `PartialDiffeomorph.mfderiv_symm_apply_eq_of_mfderiv_apply_eq`: the inverse of a partial
   diffeomorphism carrying `X` to `Y` carries `Y` to `X` on its target.
 * `PartialDiffeomorph.coordinateVectorField`: the differential applied to a constant vector.
@@ -295,5 +299,52 @@ theorem mfderiv_symm_apply_eq_of_mfderiv_apply_eq
   exact congrArg (fun z ↦ (X z : E)) (Φ.left_inv hx).symm
 
 end Related
+
+section Cutoff
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+  [T2Space M] [IsManifold I 1 M]
+
+/-- **Cut off and transplant a vector field in a chart.** Let `K` be a compact subset of the
+target of a partial diffeomorphism `Φ` and `U` a neighbourhood of `K`. A field `Z` of class `C^m`
+on the part of the chart inside `interior U` can be multiplied by a smooth cutoff `χ`, equal to
+one near `K`, and transplanted to a `C^m` field `W` on the manifold. The field `W` preserves all
+zeros of `Z` in the chart and vanishes off a compact subset of `Φ.symm '' U`. The order `m` may
+be finite or smooth, provided `Φ` has at least one more derivative. -/
+theorem exists_contMDiff_cutoff_transplant {m : ℕ∞} (Φ : PartialDiffeomorph I 𝓘(ℝ, V) M V n)
+    (hmn : (m : ℕ∞ω) + 1 ≤ n) {K U : Set V} (hK : IsCompact K)
+    (hKU : K ⊆ Φ.target ∩ interior U) {Z : V → V}
+    (hZ : ContDiffOn ℝ m Z (Φ.target ∩ interior U)) :
+    ∃ χ : V → ℝ, ContDiff ℝ ∞ χ ∧ range χ ⊆ Icc 0 1 ∧ K ⊆ interior (χ ⁻¹' {1}) ∧
+      HasCompactSupport χ ∧ tsupport χ ⊆ Φ.target ∩ interior U ∧
+      ∃ W : (x : M) → TangentSpace I x,
+        CMDiff m (fun x ↦ (⟨x, W x⟩ : TangentBundle I M)) ∧
+        (∀ y ∈ Φ.source, mfderiv I 𝓘(ℝ, V) Φ y (W y) = χ (Φ y) • Z (Φ y)) ∧
+        (∀ y ∈ Φ.target, Z y = 0 → W (Φ.symm y) = 0) ∧
+        ∃ L ⊆ Φ.symm '' U, IsCompact L ∧ ∀ x ∉ L, W x = 0 := by
+  have hU := Φ.open_target.inter (isOpen_interior (s := U))
+  obtain ⟨χ, hχ, hr, hχ1, hχc, hχU⟩ := hK.exists_contDiff_cutoff hU hKU
+  refine ⟨χ, hχ, hr, hχ1, hχc, hχU, ?_⟩
+  rcases Φ.source.eq_empty_or_nonempty with hs | ⟨p, hp⟩
+  · refine ⟨0, Bundle.contMDiff_zeroSection ℝ (TangentSpace I), ?_, fun _ _ _ ↦ rfl,
+      ∅, empty_subset _, isCompact_empty, fun _ _ ↦ rfl⟩
+    simp [hs]
+  have hn : n ≠ 0 := ne_bot_of_le_ne_bot (by simp) hmn
+  have : FiniteDimensional ℝ E :=
+    TauCeti.finiteDimensional_of_injective_mfderiv (Φ.isInvertible_mfderiv hn hp).injective
+  set W₀ : V → V := fun z ↦ χ z • Z z
+  have hs : tsupport W₀ ⊆ Φ.target ∩ interior U := (tsupport_smul_subset_left χ Z).trans hχU
+  have ht : tsupport W₀ ⊆ Φ.target := hs.trans inter_subset_left
+  obtain ⟨W, hW, hWK, hWΦ⟩ := Φ.exists_contMDiff_mfderiv_apply_eq (W₀ := W₀) hmn
+    (hZ.contDiff_smul_of_tsupport_subset hU (hχ.of_le (by simp)).contDiffOn hχU)
+    hχc.smul_right ht
+  refine ⟨W, hW, hWΦ, fun y hy hz ↦ ?_, Φ.symm '' tsupport W₀,
+    image_mono (hs.trans (inter_subset_right.trans interior_subset)),
+    hχc.smul_right.isCompact.image_of_continuousOn (Φ.symm.contMDiffOn.continuousOn.mono ht), hWK⟩
+  have hzero : W₀ y = 0 := by simp [W₀, hz]
+  rw [← Φ.mfderiv_symm_apply_eq_of_mfderiv_apply_eq hn (Y := W₀) hWΦ hy, hzero]
+  exact map_zero (mfderiv 𝓘(ℝ, V) I Φ.symm y)
+
+end Cutoff
 
 end PartialDiffeomorph
