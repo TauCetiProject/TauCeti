@@ -16,9 +16,10 @@ import TauCeti.Data.List.TakeDrop
 For rounding to nearest with unit roundoff `u`, the error of Kahan's compensated summation of `n`
 numbers is at most `(3u + 36 n u²) ∑ |xᵢ|`
 (`TauCeti.FloatingPointFormat.abs_kahanSum_sub_sum_le`). The coefficient of `u` is often quoted as
-`2`. This file shows that, for rounding to nearest with an arbitrary tie rule, no coefficient
-`c < 3` is possible, whatever constant multiplies `n u²`, not even in radix two and for
-nonnegative terms.
+`2`. This file shows that no coefficient `c < 3` works in a bound required of every
+round-to-nearest function, whatever constant multiplies `n u²`, not even in radix two and for
+nonnegative terms. The counterexamples choose the tie rule for the data, so nothing is shown here
+about a fixed tie rule such as ties-to-even.
 
 The terms double at every step. In precision `p = q + 1` they are `2 ^ q + 1`, `2 ^ (q + 1) + 2`,
 the powers `2 ^ (q + 1) * 2 ^ i` for `1 ≤ i ≤ k`, and `2 ^ q - 2 ^ (k + 1)`. Each running sum `s`
@@ -37,7 +38,7 @@ error `u ∑ xᵢ`. With `n = k + 3` terms of sum `S` the computed sum is exactl
 ## Main results
 
 * `TauCeti.FloatingPointFormat.exists_lt_abs_kahanSum_sub_sum`: for every `c < 3` and every `C`
-  the bound `(c u + C n u²) ∑ |xᵢ|` is exceeded by some sum.
+  the bound `(c u + C n u²) ∑ |xᵢ|` is exceeded for some round-to-nearest function and some terms.
 
 ## References
 
@@ -206,7 +207,8 @@ private theorem IsAdversarial.rnd_down (h : IsAdversarial (binaryInt q J hq) q r
     (b := 4 * 2 ^ (k + 2 + d) * 2 ^ k - 2 ^ (k + 2 + d) + 4 * 2 ^ k) ?_ (by linarith) (by ring)
     (fun t ht ↦ ?_) (h.down _ ⟨k, hk, rfl⟩)
   · refine mem_binaryInt_iff.2 ⟨_, k + 1, ?_, by omega, hM.symm⟩
-    rw [abs_of_nonneg] <;> rw [pow_succ 2 d] at * <;> rw [pow_succ 2 (k + 2 + d)] <;> linarith
+    rw [abs_of_nonneg (by linarith [pow_succ (2 : ℤ) d, pow_succ (2 : ℤ) (k + 2 + d)])]
+    linarith [pow_succ (2 : ℤ) d]
   · have hM' : (2 : ℤ) ^ (k + 2 + d) ≤ 2 ^ (k + 2 + d + 1) - 2 ^ (d + 1) + 1 := by
       rw [pow_succ 2 (k + 2 + d)]
       linarith
@@ -236,6 +238,20 @@ private theorem IsAdversarial.kahanStep_eq (h : IsAdversarial (binaryInt q J hq)
   ext
   · rw [kahanStep_fst, hy, ht]
   · rw [kahanStep_snd, hy, ht, hc, he]
+
+/-- The operations of Kahan's summation of `xs ++ [x]` stay in range exactly when those for `xs` do
+and those of the last step do. -/
+private theorem forall_kahanStepArgs_append_singleton_iff {F : FloatingPointFormat} {xs : List ℝ}
+    {x : ℝ} :
+    (∀ (i : ℕ) (hi : i < (xs ++ [x]).length),
+        ∀ z ∈ kahanStepArgs rnd (((xs ++ [x]).take i).foldl (kahanStep rnd) (0, 0)) (xs ++ [x])[i],
+          |z| ≤ F.maxFinite) ↔
+      (∀ (i : ℕ) (hi : i < xs.length),
+        ∀ z ∈ kahanStepArgs rnd ((xs.take i).foldl (kahanStep rnd) (0, 0)) xs[i],
+          |z| ≤ F.maxFinite) ∧
+        ∀ z ∈ kahanStepArgs rnd (xs.foldl (kahanStep rnd) (0, 0)) x, |z| ≤ F.maxFinite :=
+  List.forall_take_getElem_append_singleton_iff
+    (P := fun l x ↦ ∀ z ∈ kahanStepArgs rnd (l.foldl (kahanStep rnd) (0, 0)) x, |z| ≤ F.maxFinite)
 
 /-- What the adversarial data `xs` maintain: the state reached by Kahan's summation in the format
 `F`, the exact sum, and the hypotheses of the error bound, for terms that are nonnegative. -/
@@ -291,12 +307,7 @@ private theorem IsAdversarial.adversarialSum_zero (h : IsAdversarial (binaryInt 
   · simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
     exact ⟨⟨by positivity, hx₀⟩, by positivity, hx₁⟩
   · rw [show [2 ^ q + 1, 2 * 2 ^ q + 2] = ([] ++ [2 ^ q + 1]) ++ [(2 * 2 ^ q + 2 : ℝ)] from rfl]
-    rw [List.forall_take_getElem_append_singleton_iff
-      (P := fun l x ↦ ∀ z ∈ kahanStepArgs rnd (l.foldl (kahanStep rnd) (0, 0)) x,
-        |z| ≤ (binaryInt q J hq).maxFinite),
-      List.forall_take_getElem_append_singleton_iff
-      (P := fun l x ↦ ∀ z ∈ kahanStepArgs rnd (l.foldl (kahanStep rnd) (0, 0)) x,
-        |z| ≤ (binaryInt q J hq).maxFinite)]
+    rw [forall_kahanStepArgs_append_singleton_iff, forall_kahanStepArgs_append_singleton_iff]
     refine ⟨⟨fun i hi ↦ absurd hi (Nat.not_lt_zero i), ?_⟩, ?_⟩
     · refine kahanStepArgs_le h.nearest (j := 0) (by omega) (zero_mem_numbers _) ?_ ?_ ?_ <;>
         simp only [List.foldl_nil, hzero, add_zero, h.nearest.eq_of_mem hx₀] <;>
@@ -339,10 +350,7 @@ private theorem IsAdversarial.adversarialSum_succ (h : IsAdversarial (binaryInt 
         exact pow_lt_pow_right₀ (by norm_num) (by omega)
       · push_cast
         ring
-  · refine (List.forall_take_getElem_append_singleton_iff
-      (P := fun l x ↦ ∀ z ∈ kahanStepArgs rnd (l.foldl (kahanStep rnd) (0, 0)) x,
-        |z| ≤ (binaryInt q J hq).maxFinite)).2
-      ⟨hxs.range, ?_⟩
+  · refine forall_kahanStepArgs_append_singleton_iff.2 ⟨hxs.range, ?_⟩
     rw [hxs.foldl, hstate]
     refine kahanStepArgs_le h.nearest (j := k + 1) (by omega) hmem ?_ ?_ ?_ <;>
       simp only [hy, hstep] <;> rw [abs_le] <;> constructor <;> linarith
@@ -402,10 +410,7 @@ private theorem exists_kahanSum_eq_add {k : ℕ} (hq : 1 ≤ q) (hk : k + 2 ≤ 
     rintro x (hx' | rfl)
     · exact hxs.mem x hx'
     · exact ⟨by linarith, hx⟩
-  · refine (List.forall_take_getElem_append_singleton_iff
-      (P := fun l x ↦ ∀ z ∈ kahanStepArgs rnd (l.foldl (kahanStep rnd) (0, 0)) x,
-        |z| ≤ (binaryInt q (k + 2) hq).maxFinite)).2
-      ⟨hxs.range, ?_⟩
+  · refine forall_kahanStepArgs_append_singleton_iff.2 ⟨hxs.range, ?_⟩
     rw [hxs.foldl]
     refine kahanStepArgs_le hr (j := k + 1) (by omega) hs ?_ ?_ ?_ <;>
       simp only [hy, ht, kahanStep_fst] <;> rw [pow_succ, abs_le] <;> constructor <;> linarith

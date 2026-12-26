@@ -22,9 +22,10 @@ summation.
 
 Three roundings contribute to first order: that of the corrected term `y = ∘(x + e)` of each step,
 that of the subtraction `s - t`, and that of the last running sum. When all subtractions `s - t`
-are exact, only two remain and the coefficient `3` becomes `2`, the constant usually quoted. In
-general `3` cannot be lowered, as `TauCeti.FloatingPointFormat.exists_lt_abs_kahanSum_sub_sum`
-shows.
+are exact, only two remain and the coefficient `3` becomes `2`, the constant usually quoted. For a
+bound that holds for every round-to-nearest function, whatever its tie rule, `3` cannot be lowered,
+as `TauCeti.FloatingPointFormat.exists_lt_abs_kahanSum_sub_sum` shows. Nothing is shown about the
+best constant for a fixed tie rule such as ties-to-even.
 
 ## Main results
 
