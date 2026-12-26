@@ -132,7 +132,8 @@ theorem hasDerivAt_time_integral_comp_telegraphPosition (hindep : iIndepFun T P)
       rw [abs_mul]
       gcongr
     have hX (s : ℝ) (hs : s ∈ Metric.ball t 1) :
-        x + telegraphPosition c σ T s ω ∈ Metric.closedBall (0 : ℝ) (|x| + |c| * C * (|t| + 1)) := by
+        x + telegraphPosition c σ T s ω ∈
+          Metric.closedBall (0 : ℝ) (|x| + |c| * C * (|t| + 1)) := by
       rw [Metric.mem_ball, Real.dist_eq] at hs
       rw [mem_closedBall_zero_iff, Real.norm_eq_abs]
       refine (abs_add_telegraphPosition_le c σ T x s ω).trans ?_

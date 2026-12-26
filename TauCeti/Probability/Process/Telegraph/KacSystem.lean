@@ -235,7 +235,8 @@ theorem hasDerivWithinAt_integral_comp_telegraphPosition (hT : ∀ n, Measurable
       (∫ ω, deriv f (y - c * (s - t) + telegraphPosition c (fun _ ↦ 1) T s ω) ∂P))
     hcurve (by simpa only [sub_self, mul_zero, add_zero] using hline)
     (Eventually.of_forall fun p ↦ ((hasDerivAt_integral_comp_add_telegraphPosition hTm
-      aemeasurable_const hσ hf c p.1 (p.2 - c * (p.1 - t))).comp_sub_const p.2 (c * (p.1 - t))).hasFDerivAt)
+      aemeasurable_const hσ hf c p.1 (p.2 - c * (p.1 - t))).comp_sub_const p.2
+        (c * (p.1 - t))).hasFDerivAt)
     (((ContinuousLinearMap.toSpanSingletonLIE ℝ ℝ).continuous.comp (hD.comp
       (continuous_fst.prodMk (continuous_snd.sub
         (continuous_const.mul (continuous_fst.sub continuous_const)))))).continuousWithinAt)

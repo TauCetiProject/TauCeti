@@ -25,8 +25,8 @@ where `S = sinh (r t) / r` for `r ≠ 0` and `S = t` for `r = 0`
 the root does not matter.
 
 By the telegraph equation for the cosine and the sine, `φ(t) = E e^(iξX_t)` solves
-`φ'' + 2a φ' + c² ξ² φ = 0`, with `φ(0) = 1` and `φ′(0) = i c ξ E[σ]`. The formula is the solution of
-this equation (`TauCeti.secondOrder_const_eq_of_hasDerivWithinAt`).
+`φ'' + 2a φ' + c² ξ² φ = 0`, with `φ(0) = 1` and `φ′(0) = i c ξ E[σ]`. The formula is the solution
+of this equation (`TauCeti.secondOrder_const_eq_of_hasDerivWithinAt`).
 
 ## References
 
