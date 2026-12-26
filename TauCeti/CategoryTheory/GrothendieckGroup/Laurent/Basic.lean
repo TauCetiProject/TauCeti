@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.GrothendieckGroup.Graded
 public import TauCeti.Algebra.Polynomial.Laurent.AEval
 public import TauCeti.Algebra.Polynomial.Laurent.Specialization
+import Mathlib.RingTheory.AlgebraTower
 
 /-!
 # The Laurent coefficient ring acting on the graded Grothendieck group
@@ -48,6 +49,8 @@ graded objects with isomorphic images.
 * `TauCeti.LaurentK0`: the graded exact Grothendieck group as a `ℤ[q,q⁻¹]`-module.
 * `TauCeti.LaurentK0.ofExactK0`: the additive equivalence with the underlying exact `K₀`.
 * `TauCeti.LaurentK0.of`: the class `[M]` of an object.
+* `TauCeti.LaurentK0.exactK0Basis`: the `ℤ`-basis of exact `K₀` formed by all the shifts of a
+  `ℤ[q,q⁻¹]`-basis of graded `K₀`.
 * `TauCeti.LaurentK0.map`: the `ℤ[q,q⁻¹]`-linear map induced by a graded conflation-exact functor.
 * `TauCeti.LaurentK0.mapEquiv`: the isomorphism induced by a graded exact equivalence.
 * `TauCeti.LaurentK0.forgetGrading`: forgetting the grading, as a map out of graded `K₀` specialized
@@ -72,6 +75,8 @@ graded objects with isomorphic images.
   determined by its values on object classes.
 * `TauCeti.LaurentK0.forgetGrading_mk_ofExactK0`: the map induced on exact `K₀` by forgetting the
   grading factors through the specialization at `q = 1`.
+* `TauCeti.LaurentK0.forgetGrading_injective_iff`: the factored map is injective exactly when the
+  classes killed by forgetting the grading are the differences `[x{1}] - [x]`.
 
 ## References
 
@@ -179,6 +184,36 @@ theorem hom_ext {N : Type*} [AddCommGroup N] [Module (LaurentPolynomial ℤ) N]
       g.toAddMonoidHom.comp (ofExactK0 E).toAddMonoidHom :=
     ExactK0.hom_ext fun X => by simpa using h X
   simpa using DFunLike.congr_fun key ((ofExactK0 E).symm x)
+
+section Basis
+
+variable {E} {ι : Type*}
+
+/-- **The shifts of a Laurent basis form an integral basis.**  If the classes `b i` form a basis of
+the graded Grothendieck group over `ℤ[q,q⁻¹]`, then the classes `b i {n}`, for `n : ℤ`, form a
+basis of the underlying abelian group. -/
+noncomputable def exactK0Basis (b : Module.Basis ι (LaurentPolynomial ℤ) (LaurentK0 E)) :
+    Module.Basis (ℤ × ι) ℤ (ExactK0 E.toExactStructure) :=
+  ((AddMonoidAlgebra.basis ℤ ℤ).smulTower b).map (ofExactK0 E).symm.toIntLinearEquiv
+
+/-- The vector of `TauCeti.LaurentK0.exactK0Basis` at `(n, i)` is the `n`-fold shift of `b i`. -/
+@[simp]
+theorem exactK0Basis_apply (b : Module.Basis ι (LaurentPolynomial ℤ) (LaurentK0 E))
+    (i : ℤ × ι) :
+    exactK0Basis b i = E.shiftZPow i.1 ((ofExactK0 E).symm (b i.2)) := by
+  apply (ofExactK0 E).injective
+  rw [← T_smul]
+  simp [exactK0Basis, single_eq_C_mul_T]
+
+/-- The coordinate at `(n, i)` is the coefficient of `qⁿ` in the Laurent coordinate at `i`. -/
+@[simp]
+theorem exactK0Basis_repr_apply (b : Module.Basis ι (LaurentPolynomial ℤ) (LaurentK0 E))
+    (x : ExactK0 E.toExactStructure) (i : ℤ × ι) :
+    (exactK0Basis b).repr x i = (b.repr (ofExactK0 E x) i.2).coeff i.1 := by
+  -- Mathlib has no lemma for the coordinates in `AddMonoidAlgebra.basis`, hence the unfolding.
+  simp [exactK0Basis, AddMonoidAlgebra.basis]
+
+end Basis
 
 section UniversalProperty
 
@@ -420,6 +455,27 @@ theorem forgetGrading_mk_of (hF : E.toExactStructure.IsConflationExact E' F)
     (comm : E.shift.functor ⋙ F ≅ F) (X : C) :
     forgetGrading hF comm (LaurentSpecialization.mk 1 (of E X)) = ExactK0.of (F.obj X) := by
   rw [← ofExactK0_exactK0_of, forgetGrading_mk_ofExactK0, ExactK0.map_of]
+
+/-- **When forgetting the grading is injective at `q = 1`.**  The map out of specialized graded `K₀`
+is injective exactly when the kernel of the map before specialization consists of the differences
+`[x{1}] - [x]`, which are always in it. -/
+theorem forgetGrading_injective_iff (hF : E.toExactStructure.IsConflationExact E' F)
+    (comm : E.shift.functor ⋙ F ≅ F) :
+    Function.Injective (forgetGrading hF comm) ↔
+      (ExactK0.map F hF).ker = (E.shiftEquiv.toAddMonoidHom - AddMonoidHom.id _).range := by
+  have hmk (x : ExactK0 E.toExactStructure) :
+      LaurentSpecialization.mk (1 : ℤˣ) (ofExactK0 E x) = 0 ↔
+        x ∈ (E.shiftEquiv.toAddMonoidHom - AddMonoidHom.id _).range := by
+    rw [LaurentSpecialization.mk_eq_zero_iff, (ofExactK0 E).surjective.exists]
+    simp [← map_sub]
+  have hle : (E.shiftEquiv.toAddMonoidHom - AddMonoidHom.id _).range ≤
+      (ExactK0.map F hF).ker := by
+    rintro _ ⟨y, rfl⟩
+    simp [GradedExactStructure.map_shiftEquiv_of_commShift hF comm]
+  rw [injective_iff_map_eq_zero, (LaurentSpecialization.mk_surjective _).forall,
+    (ofExactK0 E).surjective.forall]
+  simp only [forgetGrading_mk_ofExactK0, hmk]
+  exact ⟨fun h ↦ le_antisymm h hle, fun h x hx ↦ h ▸ hx⟩
 
 /-- The inverse of `TauCeti.LaurentK0.forgetGrading`, as an additive invariant of the ungraded
 category: an object `Y ≅ F M` is sent to the specialized class of `M`. -/

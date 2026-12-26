@@ -10,6 +10,7 @@ public import TauCeti.Probability.Process.SkorokhodSpace.Topology
 public import TauCeti.Topology.Order.Cadlag.Modulus
 
 import TauCeti.MeasureTheory.Measure.Tight.Basic
+import TauCeti.MeasureTheory.OuterMeasure.Basic
 import TauCeti.Probability.Process.SkorokhodSpace.Compact
 import TauCeti.Probability.Process.SkorokhodSpace.Evaluation
 import TauCeti.Probability.Process.SkorokhodSpace.Measurable
@@ -185,16 +186,13 @@ private theorem exists_isCompact_forall_measure_le_edist_le [MeasurableSpace E] 
     obtain ⟨s, hs, has⟩ := hF a ⟨zero_le, hat.trans ht⟩
     have hst : edist (x s) (x t) < ε := ha s (Ioo_subset_Icc_self has)
     exact hst.not_ge (edist_comm (x t) (x s) ▸ hxt _ (mem_biUnion hs (hx.2 s hs)))
-  calc P _ ≤ P {x | ε ≤ cadlagModulus x δ (T + 1)} + ∑ s ∈ F, P ((fun x ↦ x s) ⁻¹' (Γ s)ᶜ) :=
-        (measure_mono hsub).trans <| (measure_union_le _ _).trans <|
-          add_le_add le_rfl (measure_biUnion_finset_le _ _)
-    _ ≤ η / 2 + ∑ _s ∈ F, η / 2 / F.card :=
-        add_le_add (hδS P hP) <| Finset.sum_le_sum fun s hs ↦
+  calc P _ ≤ P {x | ε ≤ cadlagModulus x δ (T + 1)} + P (⋃ s ∈ F, (fun x ↦ x s) ⁻¹' (Γ s)ᶜ) :=
+        (measure_mono hsub).trans (measure_union_le _ _)
+    _ ≤ η / 2 + η / 2 :=
+        add_le_add (hδS P hP) <| measure_biUnion_finset_le_of_forall_le_div_card fun s hs ↦
           (Measure.le_map_apply (measurable_eval s).aemeasurable _).trans
             (hΓS s hs _ (mem_image_of_mem _ hP))
-    _ ≤ η := by
-        rw [Finset.sum_const, nsmul_eq_mul]
-        exact (add_le_add le_rfl ENNReal.mul_div_le).trans (ENNReal.add_halves η).le
+    _ = η := ENNReal.add_halves η
 
 /-- In a complete space, approximate compact containment at every scale gives compact
 containment. -/

@@ -54,7 +54,7 @@ infinity, to a smooth map of the Riemann sphere, pseudoholomorphic for the froze
 class in `π₂(M)` has symplectic area between the quantum and the mass lost at its bubbling point
 (`exists_pos_forall_exists_sphereIntegral_mem_Icc_subseq_off_finset_plumbedPerturbation`, in the
 same namespace, from
-`IsNondegenerate.exists_rescale_sphereIntegral_mem_Icc_of_mul_norm_mvfderiv_sq_le` in
+`IsNondegenerate.exists_rescale_sphereIntegral_mem_Icc_of_forall_eq` in
 `TauCeti.SmoothTwoForm`).
 Iterating the spheres to sphere trees and the Floer cylinders breaking off along the neck are not
 treated here.
@@ -386,12 +386,12 @@ theorem exists_pos_forall_exists_sphereIntegral_mem_Icc_subseq_off_finset_plumbe
             (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x 1)
             (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x Complex.I)
             v y))) ∧
-        (∀ z ∈ Z, ∃ (ψ : ℕ → ℕ) (c' : ℕ → ℝ × ℝ) (ε : ℕ → ℝ) (b : OnePoint ℂ → M)
-          (J₀ : SmoothAlmostComplexStructure I M), StrictMono ψ ∧
+        (∀ z ∈ Z, ∃ J₀ : SmoothAlmostComplexStructure I M, (∀ x v, J z x v = J₀ x v) ∧
+          ∃ (ψ : ℕ → ℕ) (c' : ℕ → ℝ × ℝ) (ε : ℕ → ℝ) (b : OnePoint ℂ → M), StrictMono ψ ∧
           (∀ n, 0 < ε n) ∧ Tendsto c' atTop (𝓝 z) ∧ Tendsto ε atTop (𝓝 0) ∧
           TendstoLocallyUniformly (fun n y ↦ e (u (σ (ψ n)) (c' n + ε n • y)))
             (fun y ↦ e (b (equivRealProdCLM.symm y : ℂ))) atTop ∧
-          (∀ x v, J z x v = J₀ x v) ∧ ∃ hb : ContMDiff 𝓘(ℝ, ℂ) I (⊤ : ℕ∞) b,
+          ∃ hb : ContMDiff 𝓘(ℝ, ℂ) I (⊤ : ℕ∞) b,
           IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)) J₀ b ∧
           sphereIntegral ω.val (b OnePoint.infty)
             (HomotopyGroup.map ⟨b, hb.continuous⟩ rfl ⟦riemannSphereSquare⟧) ∈ Icc (κ z) (m z)) ∧
@@ -426,13 +426,13 @@ theorem exists_pos_forall_exists_sphereIntegral_mem_Icc_subseq_off_finset_plumbe
             (fun z x ↦ pairOfPantsPerturbation Ha (equivRealProdCLM.symm z) x 1)
             (fun z x ↦ pairOfPantsPerturbation Ha (equivRealProdCLM.symm z) x Complex.I)
             v' y))) ∧
-        (∀ z ∈ Z', ∃ (ψ : ℕ → ℕ) (c' : ℕ → ℝ × ℝ) (ε : ℕ → ℝ) (b : OnePoint ℂ → M)
-          (J₀ : SmoothAlmostComplexStructure I M), StrictMono ψ ∧
+        (∀ z ∈ Z', ∃ J₀ : SmoothAlmostComplexStructure I M, (∀ x v, J' z x v = J₀ x v) ∧
+          ∃ (ψ : ℕ → ℕ) (c' : ℕ → ℝ × ℝ) (ε : ℕ → ℝ) (b : OnePoint ℂ → M), StrictMono ψ ∧
           (∀ n, 0 < ε n) ∧ Tendsto c' atTop (𝓝 z) ∧ Tendsto ε atTop (𝓝 0) ∧
           TendstoLocallyUniformly
             (fun n y ↦ e (u (σ (ψ n)) (realChart (q.plumbingMap (L (σ (ψ n)))) (c' n + ε n • y))))
             (fun y ↦ e (b (equivRealProdCLM.symm y : ℂ))) atTop ∧
-          (∀ x v, J' z x v = J₀ x v) ∧ ∃ hb : ContMDiff 𝓘(ℝ, ℂ) I (⊤ : ℕ∞) b,
+          ∃ hb : ContMDiff 𝓘(ℝ, ℂ) I (⊤ : ℕ∞) b,
           IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)) J₀ b ∧
           sphereIntegral ω.val (b OnePoint.infty)
             (HomotopyGroup.map ⟨b, hb.continuous⟩ rfl ⟦riemannSphereSquare⟧) ∈ Icc (κ' z) (m' z)) ∧
@@ -454,19 +454,15 @@ theorem exists_pos_forall_exists_sphereIntegral_mem_Icc_subseq_off_finset_plumbe
     h hΩ hΩT hΩ' hΩ'T hL4 hLR hu hfl hJΩ hJΩ' hE
   refine ⟨σ, Z, Z', v, v', m, m', hσ, hZΩ, hZΩ', hconc, hv, hlim, hpt, hdconv, hvfl, hint, hδm, hm,
     fun z hz ↦ ?_, hconc', hv', hlim', hpt', hdconv', hvfl', hint', hδm', hm', fun z hz ↦ ?_, hmE⟩
-  -- Each bubble is holomorphic for a frozen structure, a smooth structure uniformly tamed by `ω`.
-  · obtain ⟨J₀, hJJ₀⟩ := hJ₀ z (hΩT (hZΩ hz))
-    obtain ⟨ψ, c', ε, b, hψ, hε, hc', hε0, hconv, hb⟩ :=
-      hω.exists_rescale_sphereIntegral_mem_Icc_of_mul_norm_mvfderiv_sq_le hωc
-        (hJt z (hΩT (hZΩ hz))) hJJ₀ he he_inj hc (hJc z (hΩT (hZΩ hz))) (hκ z)
-        (u := fun n ↦ u (σ n)) (k := (⊤ : ℕ∞)) (by simp) (hbub z hz)
-    exact ⟨ψ, c', ε, b, J₀, hψ, hε, hc', hε0, hconv, hJJ₀, hb⟩
-  · obtain ⟨J₀, hJJ₀⟩ := hJ'₀ z (hΩ'T (hZΩ' hz))
-    obtain ⟨ψ, c', ε, b, hψ, hε, hc', hε0, hconv, hb⟩ :=
-      hω.exists_rescale_sphereIntegral_mem_Icc_of_mul_norm_mvfderiv_sq_le hωc
-        (hJ't z (hΩ'T (hZΩ' hz))) hJJ₀ he he_inj hc (hJ'c z (hΩ'T (hZΩ' hz))) (hκ' z)
+  -- Each bubble is holomorphic for a frozen structure, a smooth structure tamed by `ω`.
+  · exact (hJ₀ z (hΩT (hZΩ hz))).imp fun _ hJ₀z ↦
+      ⟨hJ₀z, hω.exists_rescale_sphereIntegral_mem_Icc_of_forall_eq hωc
+        (hJt z (hΩT (hZΩ hz))) hJ₀z (hκ z) (u := fun n ↦ u (σ n)) (k := (⊤ : ℕ∞)) (by simp)
+        (hbub z hz)⟩
+  · exact (hJ'₀ z (hΩ'T (hZΩ' hz))).imp fun _ hJ₀z ↦
+      ⟨hJ₀z, hω.exists_rescale_sphereIntegral_mem_Icc_of_forall_eq hωc
+        (hJ't z (hΩ'T (hZΩ' hz))) hJ₀z (hκ' z)
         (u := fun n y ↦ u (σ n) (realChart (q.plumbingMap (L (σ n))) y)) (k := (⊤ : ℕ∞))
-        (by simp) (hbub' z hz)
-    exact ⟨ψ, c', ε, b, J₀, hψ, hε, hc', hε0, hconv, hJJ₀, hb⟩
+        (by simp) (hbub' z hz)⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
