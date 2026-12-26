@@ -7,10 +7,9 @@ module
 
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Characters.Height
 public import TauCeti.RepresentationTheory.GroupAlgebra.Brauer.FirstMain.Lift
-public import TauCeti.RepresentationTheory.Modular.SplittingResidueField
+public import TauCeti.RepresentationTheory.Modular.Splitting.ResidueField
 public import TauCeti.RingTheory.Cyclotomic.ComplexField
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
-import TauCeti.RepresentationTheory.GroupAlgebra.Block.Defect.Sylow
 import TauCeti.RepresentationTheory.GroupAlgebra.Brauer.NormalPSubgroup
 
 /-!
@@ -37,8 +36,9 @@ in `G`. The predicates quantify over all of them.
 The Brauer correspondent is defined here by its reduction, so that the Alperin-McKay property of a
 block needs no hypothesis on `k`. When `k` splits `N_G(D)` it is the block
 `TauCeti.brauerCorrespondenceLift` of Brauer's first main theorem
-(`TauCeti.blockAlperinMcKayProperty_iff_brauerCorrespondenceLift`). The completions of `ℚ(ζ_e)` do
-split `N_G(D)` (`TauCeti.alperinMcKayProperty_iff_brauerCorrespondenceLift`).
+(`TauCeti.IsBlockIdempotent.blockAlperinMcKayProperty_iff_brauerCorrespondenceLift`). The residue
+fields of the completions of `ℚ(ζ_e)` do split `N_G(D)`
+(`TauCeti.alperinMcKayProperty_iff_brauerCorrespondenceLift`).
 
 ## Main definitions
 
@@ -144,12 +144,6 @@ section Block
 variable {O K G : Type*} [CommRing O] [IsLocalRing O] [HenselianRing O (maximalIdeal O)] [Field K]
   [Algebra O K] [Group G] [Finite G] {p : ℕ} [Fact p.Prime] [CharP (ResidueField O) p]
   {b : Subalgebra.center O (MonoidAlgebra O G)}
-
-/-- The reduction of a block idempotent of `O[G]` is a block idempotent of `k[G]`. -/
-private theorem IsBlockIdempotent.centerMapRingHom_residue (hb : IsBlockIdempotent b) :
-    IsBlockIdempotent (MonoidAlgebra.centerMapRingHom G (residue O) b) :=
-  (isBlockIdempotent_centerMapRingHom_iff (maximalIdeal O) residue_surjective ker_residue
-    hb.isIdempotentElem).2 hb
 
 /-! ### The height zero property -/
 
@@ -272,12 +266,8 @@ theorem IsBlockIdempotent.blockAlperinMcKayProperty_of_normal (hb : IsBlockIdemp
 theorem IsBlockIdempotent.blockAlperinMcKayProperty_of_blockDefect_eq_zero
     (hb : IsBlockIdempotent b)
     (h : blockDefect p (MonoidAlgebra.centerMapRingHom G (residue O) b :
-      MonoidAlgebra (ResidueField O) G) = 0) : BlockAlperinMcKayProperty K p b := by
-  obtain ⟨D, hD⟩ := hb.centerMapRingHom_residue.exists_isDefectGroup p
-  have hcard := hb.centerMapRingHom_residue.card_eq_pow_blockDefect hD
-  rw [h, pow_zero] at hcard
-  obtain rfl := Subgroup.eq_bot_of_card_eq D hcard
-  exact hb.blockAlperinMcKayProperty_of_normal hD
+      MonoidAlgebra (ResidueField O) G) = 0) : BlockAlperinMcKayProperty K p b :=
+  hb.blockAlperinMcKayProperty_of_normal (hb.centerMapRingHom_residue.blockDefect_eq_zero_iff.1 h)
 
 /-- **`p`-groups.** The block of a finite `p`-group has the Alperin-McKay property. -/
 theorem IsBlockIdempotent.blockAlperinMcKayProperty_of_isPGroup (hb : IsBlockIdempotent b)

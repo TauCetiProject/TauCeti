@@ -11,26 +11,24 @@ public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Completion
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 import TauCeti.RepresentationTheory.GroupAlgebra.Split.EnoughRootsOfUnity
-import TauCeti.RepresentationTheory.Induction.Cyclotomic.SplittingField
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 import TauCeti.RingTheory.RootsOfUnity.LocalRing
 
 /-!
-# The completions of a number field and their residue fields split a finite group
+# The residue fields of the completions of a number field split a finite group
 
 Let `F` be a number field that contains a primitive `n`-th root of unity and `G` a finite group
-whose exponent divides `n`. At every finite place `v` of `F`, the completion `F_v` splits `G`: every
-simple finite-dimensional representation of `G` over `F_v` has a one-dimensional endomorphism space.
-At a place `v` over the prime `p` the residue field of `F_v`, of characteristic `p`, also splits
-`G`: it contains a primitive root of unity of order the prime-to-`p` part of `n`.
+whose exponent divides `n`. At a finite place `v` of `F` over the prime `p`, the residue field of
+the completion `F_v`, of characteristic `p`, splits `G`: every simple finite-dimensional
+representation of `G` over it has a one-dimensional endomorphism space. The reason is that it
+contains a primitive root of unity of order the prime-to-`p` part of `n`.
 
-As the exponent of a subgroup of `G` divides that of `G`, both fields split all subgroups of `G`.
-For `F = ℚ(ζ_n)`, with `n` the exponent of `G`, this is the splitting `p`-modular system of `G` at
-`v`, whose other properties are `TauCeti.Cyclotomic.isSplittingModularSystem`.
+As the exponent of a subgroup of `G` divides that of `G`, the residue field splits all subgroups of
+`G`. For `F = ℚ(ζ_n)`, with `n` the exponent of `G`, this completes the splitting `p`-modular system
+of `G` at `v`, whose other properties are `TauCeti.Cyclotomic.isSplittingModularSystem`.
 
 ## Main results
 
-* `TauCeti.finrank_end_eq_one_adicCompletion_of_isPrimitiveRoot`: `F_v` splits `G`.
 * `TauCeti.finrank_end_eq_one_residueField_adicCompletionIntegers_of_isPrimitiveRoot`: the residue
   field of `F_v` splits `G`.
 
@@ -50,15 +48,6 @@ variable {F G : Type*} [Field F] [NumberField F] [Group G] [Finite G] {n : ℕ} 
   (hζ : IsPrimitiveRoot ζ n) (hG : Monoid.exponent G ∣ n) (v : HeightOneSpectrum (𝓞 F))
 
 include hζ hG
-
-/-- **The completions of a number field with enough roots of unity split a finite group.** If the
-number field `F` contains a primitive `n`-th root of unity and the exponent of `G` divides `n`, the
-completion of `F` at a finite place splits `G`. -/
-theorem finrank_end_eq_one_adicCompletion_of_isPrimitiveRoot
-    (V : FDRep (v.adicCompletion F) G) (_ : Simple V) :
-    Module.finrank (v.adicCompletion F) (V ⟶ V) = 1 :=
-  finrank_end_eq_one_of_isPrimitiveRoot
-    (hζ.map_of_injective (algebraMap F (v.adicCompletion F)).injective) hG V
 
 /-- **The residue fields of a number field with enough roots of unity split a finite group.** If the
 number field `F` contains a primitive `n`-th root of unity and the exponent of `G` divides `n`, the
