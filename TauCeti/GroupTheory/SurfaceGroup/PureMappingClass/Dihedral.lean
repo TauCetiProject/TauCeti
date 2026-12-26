@@ -11,6 +11,7 @@ public import TauCeti.GroupTheory.SurfaceGroup.PureMappingClass
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Dihedral
 public import TauCeti.RepresentationTheory.Irreducible.Absolute.OfGL
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import TauCeti.GroupTheory.OrderOfElement.InfiniteOrder
 
 /-!
 # Dihedral representations of punctured torus groups
@@ -279,11 +280,8 @@ theorem exists_hasFiniteConjugacyOrbitUnder_isAbsolutelyIrreducible_not_finite_r
         (Representation.ofGL ρ).IsAbsolutelyIrreducible ∧
         (∀ γ, Matrix.GeneralLinearGroup.det (ρ γ) = 1) ∧ ¬Finite ρ.range := by
   have h2 : ¬IsOfFinOrder (Units.mk0 (2 : K) two_ne_zero) := by
-    rw [isOfFinOrder_iff_pow_eq_one]
-    rintro ⟨n, hn, h⟩
-    have h' : ((2 ^ n : ℕ) : K) = ((1 : ℕ) : K) := by
-      simpa using congrArg Units.val h
-    exact (Nat.one_lt_two_pow hn.ne').ne' (Nat.cast_injective h')
+    simpa [← Units.isOfFinOrder_val] using
+      (isOfFinOrder_natCast_iff (R := K) (n := 2)).not.2 (by decide)
   exact ⟨dihedralRep m _, hasFiniteConjugacyOrbitUnder_pureMappingClassAut_dihedralRep _,
     isAbsolutelyIrreducible_ofGL_dihedralRep fun h ↦
       h2 (isOfFinOrder_iff_pow_eq_one.2 ⟨2, two_pos, h⟩),

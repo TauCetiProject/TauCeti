@@ -79,9 +79,10 @@ the eigenvalues of `h`, `TauCeti.weightFiltration`.
   only one with lowering operator `Y` and weight operator `H`.
 * `TauCeti.IsSl2TripleOrZero.monodromyFiltration_toEnd_f`: the monodromy filtration of the lowering
   operator of a triple is the weight filtration of its neutral element.
-* `TauCeti.exists_isSl2Triple_of_isMonodromyGrading_ad`: a monodromy grading of `ad f` centred at
-  `0` with `f` in degree `-2` comes with an `sl₂` triple `(h, e, f)` whose neutral element is fixed
-  by the endomorphisms that respect the grading and scale `f`.
+* `TauCeti.exists_isSl2Triple_of_isMonodromyGrading_ad`: for `f ≠ 0` in a finite-dimensional
+  Lie algebra over a field of characteristic zero, a monodromy grading of `ad f` centred at `0` with
+  `f` in degree `-2` comes with an `sl₂` triple `(h, e, f)` whose neutral element is fixed by the
+  Lie algebra endomorphisms that preserve the part of degree `2` and scale `f` by a nonzero scalar.
 
 ## Implementation notes
 

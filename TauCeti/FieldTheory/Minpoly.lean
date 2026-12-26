@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.Minpoly.Field
 import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 import Mathlib.Algebra.Ring.Action.ConjAct
+import TauCeti.FieldTheory.Minpoly.TorsionFree
 
 /-!
 # Minimal polynomials of pure elements, nilpotent translates, quadratics and non-zero-divisors
@@ -152,33 +153,19 @@ theorem IsIntegral.isNilpotent_of_mul_eq_smul_mul {K A : Type*} [Field K] [Ring 
   have hσ : σ u = c • u := by
     rw [MulSemiringAction.toAlgEquiv_apply, ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct, h,
       smul_mul_assoc, Units.mul_inv_cancel_right]
-  have hmonic := minpoly.monic hu
-  have hroot := minpoly.aeval K u
-  have hdvd (r : K[X]) (hr : aeval u r = 0) := minpoly.dvd K u hr
-  generalize minpoly K u = p at hmonic hroot hdvd
-  -- Conjugation by `x` shows that `p(c X)` kills `u`, so it is `c ^ deg p • p`.
-  have hcomp : aeval u (p.comp (C c * X)) = σ (aeval u p) := by
-    rw [← aeval_algHom_apply, hσ, aeval_comp]
-    simp [Algebra.smul_def]
-  have hscale : p.comp (C c * X) - C (c ^ p.natDegree) * p = 0 := by
-    refine eq_zero_of_dvd_of_degree_lt (hdvd _ ?_) ?_
-    · simp [hcomp, hroot]
-    · rw [degree_eq_natDegree hmonic.ne_zero, degree_lt_iff_coeff_zero]
-      intro m hm
-      rw [coeff_sub, comp_C_mul_X_coeff, coeff_C_mul]
-      obtain rfl | hm := hm.eq_or_lt
-      · rw [mul_comm, sub_self]
-      · rw [coeff_eq_zero_of_natDegree_lt hm, zero_mul, mul_zero, sub_zero]
-  -- Compare coefficients: `c ^ i ≠ c ^ deg p` for `i < deg p`, so `p` is a power of `X`.
-  have hpX : p = X ^ p.natDegree := by
-    refine hmonic.as_sum.trans ?_
+  -- Conjugation by `x` fixes the minimal polynomial `p` of `u` and scales its roots by `c`.
+  have hscale : (minpoly K u).scaleRoots c = minpoly K u := by
+    rw [← TauCeti.minpoly.isIntegrallyClosed_smul_of_isTorsionFree hc0 hu, ← hσ,
+      minpoly.algEquiv_eq]
+  -- Compare coefficients: `c ^ (deg p - i) ≠ 1` for `i < deg p`, so `p` is a power of `X`.
+  have hpX : minpoly K u = X ^ (minpoly K u).natDegree := by
+    refine (minpoly.monic hu).as_sum.trans ?_
     rw [Finset.sum_eq_zero fun i hi ↦ ?_, add_zero]
-    have hi := Finset.mem_range.1 hi
+    have h1 := congrArg (fun p : K[X] ↦ p.coeff i) hscale
+    rw [coeff_scaleRoots] at h1
     by_contra hne
-    have h1 := congrArg (fun r : K[X] ↦ r.coeff i) hscale
-    simp only [coeff_sub, comp_C_mul_X_coeff, coeff_C_mul, coeff_zero, sub_eq_zero,
-      mul_comm (p.coeff i)] at h1
-    have h2 := mul_right_cancel₀ (fun h0 ↦ hne (by rw [h0, C_0, zero_mul])) h1
-    exact hc (isOfFinOrder_iff_pow_eq_one.2 ⟨_, Nat.sub_pos_of_lt hi, by
-      rw [pow_sub₀ c hc0 hi.le, h2, mul_inv_cancel₀ (pow_ne_zero _ hc0)]⟩)
-  exact ⟨p.natDegree, by rwa [hpX, aeval_X_pow] at hroot⟩
+    exact hc (isOfFinOrder_iff_pow_eq_one.2 ⟨_, Nat.sub_pos_of_lt (Finset.mem_range.1 hi),
+      mul_left_cancel₀ (fun h0 ↦ hne (by rw [h0, C_0, zero_mul])) (h1.trans (mul_one _).symm)⟩)
+  have hroot := minpoly.aeval K u
+  rw [hpX, aeval_X_pow] at hroot
+  exact ⟨_, hroot⟩

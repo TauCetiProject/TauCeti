@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.Cyclotomic.CompatibleTower
 
 import Mathlib.RingTheory.Norm.Transitivity
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Eval
+import TauCeti.GroupTheory.OrderOfElement.InfiniteOrder
 import TauCeti.NumberTheory.Cyclotomic.Aut
 import TauCeti.NumberTheory.Cyclotomic.DistributionRelation
 import TauCeti.NumberTheory.Cyclotomic.NormRelation
@@ -332,12 +333,9 @@ theorem not_isOfFinOrder_extendedCyclotomicNumber_pow [CharZero K] [Fact p.Prime
     (hirr : Irreducible (cyclotomic (p ^ (k + 1)) K)) :
     ¬IsOfFinOrder (T.extendedCyclotomicNumber K p (p ^ k)) := by
   intro h
-  obtain ⟨n, hn, hpow⟩ := isOfFinOrder_iff_pow_eq_one.1 h
-  have := congrArg (Algebra.norm K) hpow
-  rw [map_pow, map_one, T.norm_extendedCyclotomicNumber_pow K k hirr, ← Nat.cast_pow,
-    Nat.cast_eq_one, Nat.pow_eq_one] at this
-  have := (Fact.out : p.Prime).one_lt
-  omega
+  have h' := (Algebra.norm K).isOfFinOrder h
+  rw [T.norm_extendedCyclotomicNumber_pow K k hirr, isOfFinOrder_natCast_iff] at h'
+  exact (Fact.out : p.Prime).ne_one h'
 
 /-! ### The real cyclotomic numbers
 

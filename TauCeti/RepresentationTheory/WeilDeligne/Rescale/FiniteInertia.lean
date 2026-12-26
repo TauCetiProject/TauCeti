@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.WeilDeligne.FiniteInertia
 public import TauCeti.RepresentationTheory.WeilDeligne.Rescale
 
+import TauCeti.GroupTheory.OrderOfElement.InfiniteOrder
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Range
 import TauCeti.LinearAlgebra.Eigenspace.ScaledConjugation
 
@@ -84,10 +85,8 @@ theorem nonempty_iso_rescale [FiniteDimensional E V] (D : WeilDeligneParameter E
   have ht : (deg (Φ ^ d)).toAdd ≠ 0 := by
     rw [map_zpow, toAdd_zpow, smul_eq_mul]
     exact mul_ne_zero hd hΦ
-  have hc : ¬IsOfFinOrder ((q : E) ^ (deg (Φ ^ d)).toAdd) := fun h ↦ by
-    obtain ⟨n, hn, hpow⟩ := isOfFinOrder_iff_zpow_eq_one.mp h
-    rw [← zpow_mul] at hpow
-    exact hq (isOfFinOrder_iff_zpow_eq_one.mpr ⟨_, mul_ne_zero ht hn, hpow⟩)
+  have hc : ¬IsOfFinOrder ((q : E) ^ (deg (Φ ^ d)).toAdd) := fun h ↦
+    hq ((isOfFinOrder_zpow_iff.1 h).resolve_right ht)
   obtain ⟨g, hgT, hgN⟩ := Module.End.exists_mul_eq_smul_mul_of_mul_eq_smul_mul hFinj hc
     (D.r_mul_N (Φ ^ d)) ha
   refine ⟨⟨.mk (LinearMap.GeneralLinearGroup.toLinearEquiv g) fun w ↦ ?_, ?_⟩⟩
@@ -105,13 +104,8 @@ finite inertia image is isomorphic to its rescaling by every `a ≠ 0` (Deligne 
 theorem nonempty_iso_rescale_of_ne_one [CharZero E] [FiniteDimensional E V]
     (D : WeilDeligneParameter E W V deg q) (hq : q ≠ 1) (hdeg : ∃ w, deg w ≠ 1)
     (hI : (D.r '' (deg.ker : Set W)).Finite) {a : E} (ha : a ≠ 0) :
-    Nonempty (Iso D (D.rescale a)) := by
-  refine D.nonempty_iso_rescale (fun h ↦ ?_) hdeg hI ha
-  obtain ⟨n, hn, hpow⟩ := isOfFinOrder_iff_pow_eq_one.mp h
-  have hpow' : q ^ n = 1 := by exact_mod_cast hpow
-  rcases Nat.pow_eq_one.mp hpow' with h | h
-  · exact hq h
-  · exact hn.ne' h
+    Nonempty (Iso D (D.rescale a)) :=
+  D.nonempty_iso_rescale (mt isOfFinOrder_natCast_iff.1 hq) hdeg hI ha
 
 end WeilDeligneParameter
 

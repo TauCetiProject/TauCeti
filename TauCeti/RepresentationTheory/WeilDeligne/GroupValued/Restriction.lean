@@ -15,8 +15,9 @@ Let `(φ, N)` be a Weil–Deligne parameter for `W`, `deg` and `q` with values i
 with degree maps satisfying `deg (ι w) = f · deg' w`. The **restriction** `(φ ∘ ι, N)` is a
 parameter for `W'` with `q ^ f` in place of `q`. For the Weil group of a finite extension of local
 fields, `f` is the residue degree. Restriction commutes with composition with algebraic
-representations and with morphisms of groups, and for `f ≠ 0` it preserves and reflects purity when
-the elements of degree `0` have finite image.
+representations, with morphisms of groups, with conjugation and with the passage from linear
+parameters to parameters with values in `GLₙ`. For `f ≠ 0` it preserves and reflects purity when the
+elements of degree `0` have finite image and both groups contain a geometric Frobenius lift.
 
 ## Main definitions
 
@@ -27,7 +28,12 @@ the elements of degree `0` have finite image.
 * `TauCeti.GroupWeilDeligneParameter.algebraicComp_restrict`,
   `TauCeti.GroupWeilDeligneParameter.map_restrict`: compatibility with representations and with
   morphisms of groups.
-* `TauCeti.GroupWeilDeligneParameter.isPure_restrict_iff`: purity is invariant under restriction.
+* `TauCeti.GroupWeilDeligneParameter.conj_restrict`,
+  `TauCeti.GroupWeilDeligneParameter.ofLinear_restrict`: compatibility with conjugation and with the
+  parameter with values in `GLₙ` of a linear parameter.
+* `TauCeti.GroupWeilDeligneParameter.isPure_restrict_iff`: for `f ≠ 0`, purity is invariant under
+  restriction if the elements of degree `0` have finite image and both groups contain a geometric
+  Frobenius lift.
 
 ## References
 
@@ -85,6 +91,22 @@ theorem algebraicComp_restrict (M : Type*) [AddCommGroup M] [Module E M] [Comodu
 theorem map_restrict {H' : Type*} [CommRing H'] [HopfAlgebra E H'] (g : H' →ₐc[E] H) :
     (D.restrict ι hι f hf).map g = (D.map g).restrict ι hι f hf :=
   GroupWeilDeligneParameter.ext (MonoidHom.ext fun w ↦ by simp) (by simp)
+
+/-- The conjugate of a restriction by a point of the group is the restriction of the conjugate. -/
+@[simp]
+theorem conj_restrict (g : WithConv (H →ₐ[E] E)) :
+    (D.restrict ι hι f hf).conj g = (D.conj g).restrict ι hι f hf :=
+  GroupWeilDeligneParameter.ext (MonoidHom.ext fun w ↦ by simp) (by simp)
+
+/-- The parameter with values in `GLₙ` of the restriction of a linear parameter is the restriction
+of its parameter with values in `GLₙ`. -/
+@[simp]
+theorem ofLinear_restrict {V : Type*} [AddCommGroup V] [Module E V] {n : ℕ}
+    (D : WeilDeligneParameter E W V deg q) (b : Module.Basis (Fin n) E V) :
+    ofLinear (D.restrict ι hι f hf) b = (ofLinear D b).restrict ι hι f hf :=
+  GroupWeilDeligneParameter.ext (MonoidHom.ext fun w ↦ by
+    rw [ofLinear_φ, restrict_φ_apply, ofLinear_φ]
+    exact congrArg _ (Units.ext (by simp))) (by simp)
 
 variable {D}
 

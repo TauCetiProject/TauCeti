@@ -14,6 +14,8 @@ import TauCeti.Algebra.AlgebraicGroup.Representation.IntegralEigenvalue
 import TauCeti.Algebra.AlgebraicGroup.Representation.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Equivariance
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Sl2Triple.Pure
+import TauCeti.GroupTheory.Coset.Fiber
+import TauCeti.GroupTheory.OrderOfElement.InfiniteOrder
 import TauCeti.RepresentationTheory.WeilDeligne.GroupValued.Sl2Triple
 
 /-!
@@ -46,8 +48,9 @@ representation of `G₂` its eigenvalues are Weil numbers of integer weight.
 
 * `TauCeti.GroupWeilDeligneParameter.isPure_map_iff_of_isIsogeny`: isogenies preserve and reflect
   purity.
-* `TauCeti.GroupWeilDeligneParameter.existsUnique_map_eq_of_isIsogeny`: a lift of the homomorphism
-  `φ` through an isogeny extends uniquely to a lift of the parameter.
+* `TauCeti.GroupWeilDeligneParameter.existsUnique_map_eq_of_isIsogeny`: for `q > 1` and a
+  nontrivial degree map, a lift of the homomorphism `φ` with open kernel through an isogeny extends
+  uniquely to a lift of the parameter.
 * `TauCeti.GroupWeilDeligneParameter.IsPure.isGeometricHom_of_isIsogeny` and
   `TauCeti.GroupWeilDeligneParameter.IsPure.isGeometricHom_of_isIsogeny_of_comp`: lifts of pure
   parameters through isogenies are geometric, also after restriction to a finite extension.
@@ -102,11 +105,10 @@ private theorem isGradedPure_of_isPure_map [Algebra.FiniteType E H₁]
       Bialgebra.CounitAlgebra.mapDomain_pointsMulEquiv_symm_apply, ← map_φ]
     exact hh₁
   let s : Eˣ := Units.mk0 (q : E) (by exact_mod_cast (by omega : q ≠ 0))
-  have hs : IsWeilNumber ((q : ℝ) ^ 2) 1 (s : E) := by
-    have := (isWeilNumber_ratCast_iff (K := E) (q := (q : ℝ) ^ 2) (n := 1) (r := (q : ℚ))).2
-      ⟨one_lt_pow₀ (by exact_mod_cast hq) two_ne_zero, by
-        rw [← Real.rpow_natCast, ← Real.rpow_mul (Nat.cast_nonneg q)]; simp⟩
-    simpa [s] using this
+  -- The number `q` has weight `2` relative to `q`, so weight `1` relative to `q ^ 2`.
+  have hs : IsWeilNumber ((q : ℝ) ^ 2) 1 (s : E) :=
+    (isWeilNumber_pow_left_iff two_ne_zero (Nat.cast_nonneg q)).2 <| by
+      simpa [s] using isWeilNumber_ratCast (K := E) (q := (q : ℚ)) (by exact_mod_cast hq)
   have hμs : BialgHom.mapDomain f.hom (pointsHom E t₂.cocharacter s) =
       pointsHom E t₁.cocharacter s := by
     rw [pointsHom_apply, pointsHom_apply, ← hμ, BialgHom.mapDomain_comp, MonoidHom.comp_apply]
@@ -173,13 +175,7 @@ theorem existsUnique_map_eq_of_isIsogeny [SeparatelyContinuousMul W] [Algebra.Fi
   obtain ⟨w, hw⟩ : ∃ w, deg w ≠ 1 := by
     by_contra! h
     exact hdeg (MonoidHom.ext h)
-  have hc : ¬IsOfFinOrder ((q : E) ^ (deg w).toAdd) := fun h ↦ by
-    obtain ⟨n, hn, h⟩ := isOfFinOrder_iff_pow_eq_one.1 h
-    rw [← zpow_natCast, ← zpow_mul] at h
-    have h' : (q : ℚ) ^ ((deg w).toAdd * n) = (q : ℚ) ^ (0 : ℤ) :=
-      (algebraMap ℚ E).injective (by simpa using h)
-    have := zpow_right_injective₀ (by positivity) (by exact_mod_cast hq.ne') h'
-    exact hw (toAdd_eq_zero.1 ((mul_eq_zero.1 this).resolve_right (by exact_mod_cast hn.ne')))
+  have hc : ¬IsOfFinOrder ((q : E) ^ (deg w).toAdd) := by simp [hq.ne', hw]
   let D' : GroupWeilDeligneParameter E W H₂ deg q :=
     { φ := φ'
       isOpen_ker := hφ'
@@ -224,14 +220,10 @@ theorem IsPure.isGeometricHom_of_isIsogeny_of_comp [SeparatelyContinuousMul W]
   refine ((isPure_map_iff_of_isIsogeny hf).1 (hDD' ▸ hD')).isGeometricHom ?_ hΦ'
   -- The kernel of the isogeny on points is finite, so the inertia image stays finite.
   have := BialgHom.finite_ker_mapDomain (K := E) hf.finite
-  have hker := Set.toFinite ((BialgHom.mapDomain (A := E) f.hom).ker : Set (WithConv (H₂ →ₐ[E] E)))
-  refine Set.Finite.of_finite_fibers (BialgHom.mapDomain f.hom) (hfin.subset ?_) ?_
-  · rintro _ ⟨_, ⟨w, hw, rfl⟩, rfl⟩
-    exact ⟨ι w, WeilDeligneParameter.ker_le_comap_ker_of_deg hdeg hw, (hlift w).symm⟩
-  · rintro _ ⟨y, -, rfl⟩
-    refine (hker.image (y * ·)).subset fun z hz ↦ ⟨y⁻¹ * z, ?_, mul_inv_cancel_left y z⟩
-    rw [SetLike.mem_coe, MonoidHom.mem_ker, map_mul, map_inv, inv_mul_eq_one]
-    exact hz.2.symm
+  refine (hfin.preimage' fun b _ ↦
+    Set.finite_coe_iff.1 ((BialgHom.mapDomain (A := E) f.hom).finite_fiber b)).subset ?_
+  rintro _ ⟨w, hw, rfl⟩
+  exact ⟨ι w, WeilDeligneParameter.ker_le_comap_ker_of_deg hdeg hw, (hlift w).symm⟩
 
 /-- **Lifts of pure parameters through isogenies are geometric.** Let `(φ, N)` be a pure parameter
 with values in `G₁` such that the elements of degree `0` have finite image, and suppose that there

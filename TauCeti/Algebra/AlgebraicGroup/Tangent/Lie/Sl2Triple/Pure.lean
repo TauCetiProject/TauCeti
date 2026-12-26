@@ -19,16 +19,16 @@ Let `(h, e, f)` be an `sl₂` triple in the Lie algebra of an affine group `G` o
 characteristic zero, with cocharacter `μ : 𝔾ₘ → G` (`IsSl2Triple.cocharacter`). On a representation
 of `G`, `μ(s)` acts on the eigenspace of `h` for the integer `j` by `s ^ j`, and these eigenspaces
 grade the monodromy filtration of `f`. So for a rational point `x` of `G` with `Ad(x) h = h`,
-dividing `x` by `μ(q ^ (1 / 2))` removes the weights: `x` is pure of weight `0` on the graded pieces
-of the monodromy filtration of `f` exactly when `x μ(q ^ (1 / 2))⁻¹` has only eigenvalues of weight
-`0`. To avoid the square root of `q`, which need not lie in `k`, this is stated for the square
-`x ^ 2 μ(q)⁻¹` relative to `q ^ 2`. It turns purity, a condition on the pair `(x, f)`, into a
-condition of weight `0` on a single point of `G`.
+dividing `x` by `μ(q ^ (1 / 2))` evens out the weights: `x` is pure of weight `w` on the graded
+pieces of the monodromy filtration of `f` exactly when `x μ(q ^ (1 / 2))⁻¹` has only eigenvalues of
+weight `w`. To avoid the square root of `q`, which need not lie in `k`, this is stated for the
+square `x ^ 2 μ(q)⁻¹` relative to `q ^ 2`. It turns purity, a condition on the pair `(x, f)`, into a
+condition on the weights of a single point of `G`.
 
 ## Main results
 
 * `IsSl2Triple.isGradedPure_basePointsRepresentation_iff`: purity of a point on the monodromy
-  filtration of the lowering element, in terms of a single point of weight `0`.
+  filtration of the lowering element, as purity of the same weight of a single point.
 
 ## References
 
@@ -44,26 +44,26 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 
 namespace IsSl2Triple
 
-universe u w
+universe u v
 
 variable {k H : Type u} [Field k] [Algebra ℚ k] [CommRing H] [HopfAlgebra k H]
   [Algebra.FiniteType k H] {h e f : Derivation k H (Bialgebra.CounitAlgebra k H k)}
 
-/-- **Purity on the monodromy filtration as a condition of weight `0`.** Let `(h, e, f)` be an `sl₂`
+/-- **Purity on the monodromy filtration as purity of a single point.** Let `(h, e, f)` be an `sl₂`
 triple in the Lie algebra of an affine group `G`, with cocharacter `μ`, let `x` be a rational point
 of `G` with `Ad(x) h = h`, and let `s` be a unit of weight `1` relative to `q ^ 2`, for instance
-`s = q`. On a representation of `G`, the point `x` is pure of weight `0` relative to `q` on the
+`s = q`. On a representation of `G`, the point `x` is pure of weight `w` relative to `q` on the
 graded pieces of the monodromy filtration of `f` exactly when the point `x ^ 2 μ(s)⁻¹` is pure of
-weight `0` relative to `q ^ 2`. -/
+weight `w` relative to `q ^ 2`. -/
 theorem isGradedPure_basePointsRepresentation_iff (t : IsSl2Triple h e f)
     {x : WithConv (H →ₐ[k] k)}
     (hx : Derivation.adDerivation k ((Bialgebra.CounitAlgebra.pointsMulEquiv k H k).symm x) h = h)
-    {q : ℝ} (hq : 0 ≤ q) {s : kˣ} (hs : IsWeilNumber (q ^ 2) 1 (s : k)) (M : Type w)
+    {q : ℝ} (hq : 0 ≤ q) {w : ℤ} {s : kˣ} (hs : IsWeilNumber (q ^ 2) 1 (s : k)) (M : Type v)
     [AddCommGroup M] [Module k M] [Comodule k H M] [FiniteDimensional k M] :
     haveI := algebraRat.charZero k
-    IsGradedPure q 0 (Comodule.differential (R := k) (H := H) (M := M) f).monodromyFiltration
+    IsGradedPure q w (Comodule.differential (R := k) (H := H) (M := M) f).monodromyFiltration
         (Comodule.basePointsRepresentation M x) ↔
-      IsPure (q ^ 2) 0 (Comodule.basePointsRepresentation M
+      IsPure (q ^ 2) w (Comodule.basePointsRepresentation M
         (x ^ 2 * (pointsHom k t.cocharacter s)⁻¹)) := by
   have := algebraRat.charZero k
   let ρ := Comodule.basePointsRepresentation (R := k) (H := H) M
@@ -93,8 +93,9 @@ theorem isGradedPure_basePointsRepresentation_iff (t : IsSl2Triple h e f)
   have hrestrict : (ρ (x ^ 2 * (pointsHom k t.cocharacter s)⁻¹)).restrict (hGb j) =
       ((s : k) ^ (-j)) • (ρ x).restrict (hGx j) ^ 2 :=
     LinearMap.ext fun v ↦ Subtype.ext <| (hact j v.property).trans <| by simp [pow_two]
-  have := isPure_smul_iff (F := (ρ x).restrict (hGx j) ^ 2) (n := j) (hs.zpow (-j))
-  rw [mul_one, neg_add_cancel] at this
+  have := isPure_smul_iff (F := (ρ x).restrict (hGx j) ^ 2) (n := w + j)
+    (hs.zpow (-j))
+  rw [mul_one, neg_add_cancel_comm_assoc] at this
   rw [hrestrict, this, isPure_pow_iff two_ne_zero hq]
 
 end IsSl2Triple
