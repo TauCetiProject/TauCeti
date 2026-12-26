@@ -9,9 +9,7 @@ public import TauCeti.NumericalAnalysis.GradedMesh
 public import TauCeti.MeasureTheory.Integral.RpowLaplace
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.Partition
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.PowerBounds
-import TauCeti.Order.Fin.Basic
+import TauCeti.MeasureTheory.Integral.Kernel.Volterra.WeaklySingular
 
 /-!
 # Error propagation for weakly singular Volterra collocation
@@ -26,7 +24,7 @@ each sufficiently short cell, so the estimate controls both traces at every mesh
   estimate into a global bound on any sufficiently fine mesh.
 * `exists_graded_volterraCollocation_error_le_of_rpow_bound` applies this to a power mesh.
 * `exists_graded_volterraCollocation_error_le_of_deriv_bound` derives the initial variation
-  estimate from the equation for a Lipschitz right-hand side.
+  estimate from the corresponding bound on the right-hand side.
 
 For a solution with power growth at zero and a corresponding bound on its highest
 derivative, this gives the graded mesh rate of H. Brunner, *Collocation Methods for
@@ -42,39 +40,6 @@ namespace TauCeti
 
 variable {N m : ℕ} {T h α : ℝ} {t : Fin (N + 1) → ℝ} {c : Fin m → ℝ}
   {K : ℝ → ℝ → ℝ} {g y : ℝ → ℝ} {p : Fin N → ℝ[X]}
-
-/-- A common integrable majorant of the absolute kernel-weighted errors on the cells
-up to a collocation point bounds the nodal error by its integral. -/
-theorem IsVolterraCollocation.abs_sub_eval_le_integral (hp : IsVolterraCollocation t c K g p)
-    (ht : Monotone t) (h0 : t 0 = 0) {i : Fin N} {j : Fin m} {τ : ℝ}
-    (hτ : t i.castSucc + c j * (t i.succ - t i.castSucc) = τ) (ha : t i.castSucc ≤ τ)
-    (hb : τ ≤ t i.succ) (hK : IntervalIntegrable (K τ) volume 0 τ)
-    (hy : IntervalIntegrable (fun s ↦ K τ s * y s) volume 0 τ)
-    (heq : y τ = g τ + ∫ s in (0 : ℝ)..τ, K τ s * y s)
-    {F : ℝ → ℝ} (hF : IntervalIntegrable F volume 0 τ)
-    (he : ∀ k ≤ i, ∀ s ∈ Icc (t k.castSucc) (t k.succ), s ≤ τ →
-      |K τ s * (y s - (p k).eval s)| ≤ F s) :
-    |y τ - (p i).eval τ| ≤ ∫ s in (0 : ℝ)..τ, F s := by
-  have hcell (k : Fin N) (hk : k ≤ i) {b : ℝ} (ha' : t k.castSucc ≤ b) (hb' : b ≤ t k.succ)
-      (hbτ : b ≤ τ) : |∫ s in t k.castSucc..b, K τ s * (y s - (p k).eval s)| ≤
-        ∫ s in t k.castSucc..b, F s := by
-    have hn := h0.ge.trans (ht (Fin.zero_le k.castSucc))
-    rw [← Real.norm_eq_abs]
-    refine intervalIntegral.norm_integral_le_of_norm_le ha' (ae_of_all _ fun s hs ↦ ?_)
-      (hF.mono_set ?_)
-    · rw [Real.norm_eq_abs]
-      exact he k hk s ⟨hs.1.le, hs.2.trans hb'⟩ (hs.2.trans hbτ)
-    · rw [uIcc_of_le ha', uIcc_of_le (hn.trans (ha'.trans hbτ))]
-      exact Icc_subset_Icc hn hbτ
-  have hsplit := ht.integral_eq_sum_add ha (f := F) (μ := volume) (by rwa [h0])
-  rw [h0] at hsplit
-  rw [hp.sub_eval_eq ht h0 hτ ha hK hy heq, hsplit]
-  refine (abs_add_le _ _).trans (add_le_add ((abs_sum_le_sum_abs _ _).trans ?_)
-    (hcell i le_rfl ha hb le_rfl))
-  refine sum_le_sum fun k hk ↦ ?_
-  have hki : k < i := (mem_filter.mp hk).2
-  obtain ⟨hk₁, hk₂⟩ := ht.succ_mem_Icc_of_lt hki ha
-  exact hcell k hki.le hk₁ le_rfl hk₂
 
 /-- For a weakly singular kernel bounded by `B (τ - s)^(-α)`, if all earlier errors
 are at most `E exp(Ls)`, the corresponding nodal error divided by `exp(Lτ)` is at most
@@ -230,14 +195,17 @@ theorem exists_graded_volterraCollocation_error_le_of_rpow_bound
   · simpa only [Function.uncurry_def, Real.norm_eq_abs] using hP
   · simpa only [L, one_div_one_div] using hsmall
 
-/-- For a Lipschitz right-hand side, the equation supplies the required variation at zero.
+/-- If the right-hand side varies by `O(x^(1-α))` from zero, so does the solution.
+For Lipschitz data with constant `L`, one can take `G = L * T ^ α` by
+`Real.rpow_le_rpow_sub_mul_rpow_of_le`.
 If the solution is `Cᵐ` on `(0,T]` with `m`-th derivative bounded by `M t^(1-α-m)`,
 grading by `μ / (1-α)` gives uniform error of order `min(μ,m)`. -/
 theorem exists_graded_volterraCollocation_error_le_of_deriv_bound
     (hm : 0 < m) (hT : 0 < T) (hα : α ∈ Ico (0 : ℝ) 1) {μ : ℝ} (hμ : 1 - α ≤ μ)
     (hc : Function.Injective c) (hc01 : ∀ j, c j ∈ Icc (0 : ℝ) 1)
     (hK : ContinuousOn (Function.uncurry K) (volterraTriangle T))
-    {G : NNReal} (hg : LipschitzOnWith G g (Icc 0 T)) (hy : ContinuousOn y (Icc 0 T))
+    {G : ℝ} (hg : ∀ x ∈ Icc 0 T, |g x - g 0| ≤ G * x ^ (1 - α))
+    (hy : ContinuousOn y (Icc 0 T))
     (heq : ∀ x ∈ Icc 0 T, y x = g x + ∫ s in (0 : ℝ)..x, (x - s) ^ (-α) * K x s * y s)
     (hd : ContDiffOn ℝ m y (Ioc 0 T)) {M : ℝ}
     (hM : ∀ s ∈ Ioc 0 T, |iteratedDerivWithin m y (Ioc 0 T) s| ≤ M * s ^ (1 - α - m)) :
@@ -251,37 +219,7 @@ theorem exists_graded_volterraCollocation_error_le_of_deriv_bound
   have hβ := sub_pos.mpr hα.2
   have hr := (one_le_div hβ).mpr hμ
   have hβm : 1 - α ≤ m := (sub_le_self _ hα.1).trans (by exact_mod_cast hm)
-  have hxy : ContinuousOn (fun x : ℝ × ℝ ↦ y x.2) (volterraTriangle T) :=
-    hy.comp continuous_snd.continuousOn fun x hx ↦ by
-      obtain ⟨h₀, h₁, h₂⟩ := mem_volterraTriangle.mp hx
-      exact ⟨h₀, h₁.trans h₂⟩
-  obtain ⟨P, hP⟩ := (isCompact_volterraTriangle T).exists_bound_of_continuousOn (hK.mul hxy)
-  have hvar (x : ℝ) (hx : x ∈ Icc 0 T) :
-      |y x - y 0| ≤ (G * T ^ α + P / (1 - α)) * x ^ (1 - α) := by
-    have h₀ : (0 : ℝ) ∈ Icc 0 T := ⟨le_rfl, hT.le⟩
-    have hzero : y 0 = g 0 := by simpa using heq 0 h₀
-    rw [heq x hx, hzero, add_sub_right_comm, add_mul]
-    refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
-    · have hdist := hg.dist_le_mul x hx 0 h₀
-      rw [Real.dist_eq, Real.dist_eq, sub_zero, abs_of_nonneg hx.1] at hdist
-      refine hdist.trans ?_
-      calc
-        _ = G * x ^ α * x ^ (1 - α) := by
-          rw [mul_assoc, ← Real.rpow_add' hx.1 (by linarith : α + (1 - α) ≠ 0)]
-          simp
-        _ ≤ _ := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left
-          (Real.rpow_le_rpow hx.1 hx.2 hα.1) G.coe_nonneg) (Real.rpow_nonneg hx.1 _)
-    · rw [← Real.norm_eq_abs]
-      refine (TauCeti.intervalIntegral.norm_integral_le_of_norm_le_mul_sub_rpow_left
-        (K := P) (u := -α) (by linarith [hα.2]) hx.1 ?_).trans_eq ?_
-      · filter_upwards [ae_restrict_mem measurableSet_Ioc] with s hs
-        rw [mul_assoc, norm_mul, Real.norm_of_nonneg (Real.rpow_nonneg (sub_nonneg.mpr hs.2) _),
-          mul_comm P]
-        exact mul_le_mul_of_nonneg_left (hP (x, s)
-          (mem_volterraTriangle.mpr ⟨hs.1.le, hs.2, hx.2⟩))
-          (Real.rpow_nonneg (sub_nonneg.mpr hs.2) _)
-      · rw [sub_zero, neg_add_eq_sub]
-        ring
+  obtain ⟨C, hvar⟩ := volterra_weaklySingular_exists_abs_sub_zero_le_rpow hα.2 hK hg hy heq
   simpa only [div_mul_cancel₀ μ hβ.ne'] using
     exists_graded_volterraCollocation_error_le_of_rpow_bound hm hT hr hα.2 hc hc01 hK hy heq
       hβ.le hβm hvar hd hM

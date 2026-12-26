@@ -56,7 +56,7 @@ theorem gradedMesh_last (T r : ℝ) (hN : N ≠ 0) : gradedMesh T r N (Fin.last 
   simp [gradedMesh_apply, hN]
 
 @[simp]
-theorem gradedMesh_one (T : ℝ) (N : ℕ) (j : Fin (N + 1)) :
+theorem gradedMesh_exponent_one (T : ℝ) (N : ℕ) (j : Fin (N + 1)) :
     gradedMesh T 1 N j = T * (j / (N : ℝ)) := by
   simp [gradedMesh_apply]
 
@@ -196,22 +196,19 @@ private theorem first_cell_error_le (hT : 0 < T) (hr : 1 ≤ r) (hβ : 0 ≤ β)
       Real.mul_rpow hT.le (by positivity), ← Real.rpow_mul (by positivity)]
     exact mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_ge (by positivity)
       ((div_le_one (by positivity)).mpr (by exact_mod_cast hN)) (min_le_left _ _)) (by positivity)
-  have hdeg : (C (y 0) - q).degree < (univ : Finset (Fin m)).card := by
-    rw [card_univ, Fintype.card_fin]
-    exact (degree_sub_le _ _).trans_lt (max_lt
-      (degree_C_le.trans_lt (by exact_mod_cast Nat.zero_lt_of_lt hq))
-      (degree_le_natDegree.trans_lt (by exact_mod_cast hq)))
-  refine (abs_sub_le _ (y 0) _).trans ((add_le_add (hD s hs) ?_).trans_eq
-    (show D + lebesgueConstant 0 1 univ c * (m • (D + ε)) = _ by
-      rw [nsmul_eq_mul]; unfold D; ring))
-  rw [← eval_C (a := y 0) (x := s), ← eval_sub]
-  refine (abs_eval_le_lebesgueConstant_mul_sum_abs_eval hc.injOn hb hdeg hs).trans
-    (mul_le_mul_of_nonneg_left ?_ lebesgueConstant_nonneg)
-  refine (sum_le_card_nsmul _ _ (D + ε) fun j _ ↦ ?_).trans_eq (by simp)
-  rw [zero_add, sub_zero, eval_sub, eval_C]
-  exact (abs_sub_le _ (y (c j * gradedMesh T r N i.succ)) _).trans
-    (add_le_add ((abs_sub_comm _ _).trans_le (hD _ ⟨mul_nonneg (hc01 j).1 hb.le,
-      mul_le_of_le_one_left hb.le (hc01 j).2⟩)) (he j))
+  have hm := (Nat.zero_lt_of_lt hq).ne'
+  have herr := ContDiffOn.abs_sub_eval_le_of_nodal_error_le (f := fun _ ↦ y 0) (q := q)
+    (s := univ) (v := c) (M := 0) (ε := D + ε) contDiffOn_const
+    (by simp [iteratedDerivWithin_const, hm]) hc.injOn (fun j _ ↦ hc01 j) Subset.rfl
+    (degree_le_natDegree.trans_lt (by simpa using hq)) (fun j _ ↦ by
+      rw [zero_add, sub_zero]
+      exact (abs_sub_le _ (y (c j * gradedMesh T r N i.succ)) _).trans
+        (add_le_add ((abs_sub_comm _ _).trans_le (hD _ ⟨mul_nonneg (hc01 j).1 hb.le,
+          mul_le_of_le_one_left hb.le (hc01 j).2⟩)) (he j))) hs
+  rw [card_univ, Fintype.card_fin, zero_div, zero_mul, zero_add] at herr
+  refine (abs_sub_le _ (y 0) _).trans ((add_le_add (hD s hs) herr).trans_eq ?_)
+  unfold D
+  ring
 
 /-- Interpolation on a graded mesh with inexact nodal data. If the variation from zero
 is `O(t^β)` and the `m`-th derivative is `O(t^(β-m))` away from zero, the error on each
@@ -269,8 +266,13 @@ theorem _root_.ContDiffOn.exists_abs_sub_eval_le_gradedMesh
   rw [card_univ, Fintype.card_fin] at herr
   refine herr.trans (add_le_add_left (le_trans ?_ (hle (X := D)
     (le_max_of_le_right (le_max_left _ _)))) _)
-  have h := mul_le_mul_of_nonneg_left (gradedMesh_rpow_mul_sub_pow_le hT hr i hi β m)
-    (div_nonneg hM₀ (by positivity : 0 ≤ (m.factorial : ℝ)))
-  simpa only [D, a, b, d, div_eq_mul_inv, mul_assoc, mul_left_comm, mul_comm] using h
+  have h : a ^ (β - m) * (b - a) ^ m ≤
+      (r * 2 ^ (r - 1)) ^ m * T ^ β * (1 / N : ℝ) ^ d :=
+    gradedMesh_rpow_mul_sub_pow_le hT hr i hi β m
+  calc
+    _ = M / (m.factorial : ℝ) * (a ^ (β - m) * (b - a) ^ m) := by ring
+    _ ≤ M / (m.factorial : ℝ) * ((r * 2 ^ (r - 1)) ^ m * T ^ β * (1 / N : ℝ) ^ d) :=
+      mul_le_mul_of_nonneg_left h (by positivity)
+    _ = _ := by unfold D; ring
 
 end TauCeti
