@@ -49,14 +49,16 @@ radial squeeze about `p` in the stereographic chart from `g w`
 extended by the identity near `A`, collapses `B` to the point `g⁻¹(k q)` and is injective
 elsewhere. So `B` is the only inverse set of a map of the cell `Q` into `Sⁿ`, and Theorem 3
 applies. The fibre `A` is cellular by exchanging `p` and `q`. This needs `n ≥ 1`; for `n = 0` the
-sphere is a pair of points and `g` is injective, so both fibres are single points.
+sphere is a pair of points and `g` is injective, so both fibres are single points. It also uses
+that the target is Euclidean, which `TauCeti.sphereHomeomorphOfFinrankEq` provides. If `g` is
+injective off a single fibre, the theorem applies with any other point as `p`.
 
 ## Main results
 
 * `TauCeti.isCellularSet_closedBall_inter_preimage`: **Brown's theorem on inverse sets**: the only
   inverse set of a map of an `n`-cell into `Sⁿ` is cellular.
 * `TauCeti.isCellularSet_preimage_singleton_of_injOn`: **Brown's theorem on two inverse sets**:
-  if a map of `Sⁿ` onto itself is injective off its fibres over `p ≠ q`, its fibre over
+  if a map of `Sⁿ` onto itself is injective off its fibres over `p` and `q`, its fibre over
   `q` is cellular (and, exchanging `p` and `q`, so is its fibre over `p`).
 
 ## References
@@ -226,32 +228,12 @@ private theorem exists_continuousOn_injOn_preimage_singleton [FiniteDimensional 
       fun h ↦ hinj (hφP x hx (h ▸ hpq.symm)) (hφP b hbQ hbp)
         (by rw [hgφ x hx, hgφ b hbQ, h, hb])⟩⟩
 
-/-- In dimension zero the sphere is a pair of points, so a surjection of it onto itself is
-injective, and its fibres are single points, which are cellular. -/
-private theorem isCellularSet_preimage_singleton_of_finrank_eq_zero
-    (hn : finrank ℝ E = 0) (hEF : finrank ℝ F = finrank ℝ E + 1) (hgs : Surjective g) :
-    IsCellularSet E (g ⁻¹' {q}) := by
-  have := finite_sphere_of_finrank_eq_one (hEF.trans (by rw [hn])) (0 : F) 1
-  have : Subsingleton E := finrank_zero_iff.1 hn
-  obtain ⟨b, rfl⟩ := hgs q
-  have hb : g ⁻¹' {g b} = (fun _ : E ↦ b) '' closedBall 0 1 := by
-    rw [(nonempty_closedBall.2 zero_le_one).image_const, ← image_singleton,
-      (Finite.injective_iff_surjective.2 hgs).preimage_image]
-  exact hb ▸ (isCellularSet_closedBall 0 zero_le_one).image isOpen_univ (subset_univ _)
-    continuousOn_const (injOn_of_subsingleton _ _)
-
-/-- **Brown's theorem on two inverse sets.** Let `E` be a finite-dimensional real normed space
-of dimension `n`, and let `g` be a continuous surjection of the unit sphere `Sⁿ` of a real inner
-product space of dimension `n + 1` onto itself. Suppose that `g` is injective off the fibres over
-two points `p ≠ q`, so that these are its only inverse sets. Then the fibre over `q` is cellular;
-exchanging `p` and `q`, so is the fibre over `p`. For `n = 0` the sphere is a pair of points, and
-the fibre is a single point. -/
-theorem isCellularSet_preimage_singleton_of_injOn (hEF : finrank ℝ F = finrank ℝ E + 1)
-    (hg : Continuous g) (hgs : Surjective g) (hpq : p ≠ q) (hinj : InjOn g (g ⁻¹' {p, q})ᶜ) :
-    IsCellularSet E (g ⁻¹' {q}) := by
+/-- The fibre over `q` is cellular when `n ≥ 1`, `p ≠ q` and the ambient space has an inner
+product. -/
+private theorem isCellularSet_preimage_singleton_of_injOn_of_ne (hn : 1 ≤ finrank ℝ E)
+    (hEF : finrank ℝ F = finrank ℝ E + 1) (hg : Continuous g) (hgs : Surjective g) (hpq : p ≠ q)
+    (hinj : InjOn g (g ⁻¹' {p, q})ᶜ) : IsCellularSet E (g ⁻¹' {q}) := by
   have : FiniteDimensional ℝ F := .of_finrank_pos (by omega)
-  obtain hn | hn := Nat.eq_zero_or_pos (finrank ℝ E)
-  · exact isCellularSet_preimage_singleton_of_finrank_eq_zero hn hEF hgs
   set B := g ⁻¹' {q}
   have hBc : IsCompact B := (isClosed_singleton.preimage hg).isCompact
   -- A point `w` whose image is neither `p` nor `q`: the sphere is infinite.
@@ -296,5 +278,56 @@ theorem isCellularSet_preimage_singleton_of_injOn (hEF : finrank ℝ F = finrank
   exact himg ▸ hX.image isOpen_univ (subset_univ _) hψc.continuousOn hψi.injOn
 
 end TwoInverseSets
+
+section TwoInverseSetsNormed
+
+variable [NormedSpace ℝ F] {g : sphere (0 : F) 1 → sphere (0 : F) 1} {p q : sphere (0 : F) 1}
+
+/-- In dimension zero the sphere is a pair of points, so a surjection of it onto itself is
+injective, and its fibres are single points, which are cellular. -/
+private theorem isCellularSet_preimage_singleton_of_finrank_eq_zero
+    (hn : finrank ℝ E = 0) (hEF : finrank ℝ F = finrank ℝ E + 1) (hgs : Surjective g) :
+    IsCellularSet E (g ⁻¹' {q}) := by
+  have := finite_sphere_of_finrank_eq_one (hEF.trans (by rw [hn])) (0 : F) 1
+  have : Subsingleton E := finrank_zero_iff.1 hn
+  obtain ⟨b, rfl⟩ := hgs q
+  have hb : g ⁻¹' {g b} = (fun _ : E ↦ b) '' closedBall 0 1 := by
+    rw [(nonempty_closedBall.2 zero_le_one).image_const, ← image_singleton,
+      (Finite.injective_iff_surjective.2 hgs).preimage_image]
+  exact hb ▸ (isCellularSet_closedBall 0 zero_le_one).image isOpen_univ (subset_univ _)
+    continuousOn_const (injOn_of_subsingleton _ _)
+
+/-- **Brown's theorem on two inverse sets.** Let `E` be a finite-dimensional real normed space
+of dimension `n`, and let `g` be a continuous surjection of the unit sphere `Sⁿ` of a real normed
+space of dimension `n + 1` onto itself. Suppose that `g` is injective off the fibres over two
+points `p` and `q`, so that these are its only inverse sets. Then the fibre over `q` is cellular;
+exchanging `p` and `q`, so is the fibre over `p`. The points may be equal, when `g` has at most one
+inverse set. For `n = 0` the sphere is a pair of points, and the fibre is a single point. -/
+theorem isCellularSet_preimage_singleton_of_injOn (hEF : finrank ℝ F = finrank ℝ E + 1)
+    (hg : Continuous g) (hgs : Surjective g) (hinj : InjOn g (g ⁻¹' {p, q})ᶜ) :
+    IsCellularSet E (g ⁻¹' {q}) := by
+  have : FiniteDimensional ℝ F := .of_finrank_pos (by omega)
+  obtain hn | hn := Nat.eq_zero_or_pos (finrank ℝ E)
+  · exact isCellularSet_preimage_singleton_of_finrank_eq_zero hn hEF hgs
+  -- If `p = q`, replace `p` by the antipode of `q`.
+  obtain ⟨p, hpq, hinj⟩ : ∃ p, p ≠ q ∧ InjOn g (g ⁻¹' {p, q})ᶜ := by
+    obtain rfl | hpq := eq_or_ne p q
+    · exact ⟨-p, (ne_neg_of_mem_unit_sphere ℝ p).symm,
+        hinj.mono <| compl_subset_compl.2 <| preimage_mono <| by simp⟩
+    · exact ⟨p, hpq, hinj⟩
+  -- Conjugate `g` by a homeomorphism onto the unit sphere of a Euclidean space.
+  let e := sphereHomeomorphOfFinrankEq (E := F) (F := EuclideanSpace ℝ (Fin (finrank ℝ F)))
+    (by simp)
+  have h := isCellularSet_preimage_singleton_of_injOn_of_ne (E := E) (g := e ∘ g ∘ e.symm)
+    (p := e p) (q := e q) hn (by simp [hEF]) (by fun_prop)
+    (e.surjective.comp (hgs.comp e.symm.surjective)) (e.injective.ne hpq) <|
+    e.injective.comp_injOn <| hinj.comp e.symm.injective.injOn fun x hx ↦ by simpa using hx
+  have hq : e.symm '' (e ∘ g ∘ e.symm ⁻¹' {e q}) = g ⁻¹' {q} := by
+    ext x
+    simp [e.symm.image_eq_preimage_symm]
+  exact hq ▸ h.image isOpen_univ (subset_univ _) e.symm.continuous.continuousOn
+    e.symm.injective.injOn
+
+end TwoInverseSetsNormed
 
 end TauCeti
