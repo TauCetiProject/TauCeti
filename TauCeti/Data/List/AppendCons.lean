@@ -13,6 +13,7 @@ public import Mathlib.Data.List.Basic
 The lists `u ++ a :: v` and `u ++ a' :: v` differ at most in the position `u.length`, and the lists
 `u ++ a :: b :: c :: v` and `u ++ a' :: b' :: c' :: v` differ at most in the three positions
 `u.length`, `u.length + 1` and `u.length + 2`. They agree at every other position.
+The entries of `u ++ a :: v` after `a` are those of `v` (`List.getElem_append_cons_add_succ`).
 
 The first occurrence of `a` splits a list uniquely as `x ++ a :: z` with `a ∉ x`
 (`List.append_cons_inj_of_notMem_of_notMem`). So the lists `g x` can be read off from their
@@ -25,6 +26,15 @@ public section
 namespace List
 
 variable {α : Type*}
+
+/-- The entry `j + 1` places after the entry `a` of `u ++ a :: v` is the entry `j` of `v`. The
+position is a variable `i` with a hypothesis, so that the lemma also rewrites at positions which are
+not written as `u.length + j + 1`. -/
+theorem getElem_append_cons_add_succ (u v : List α) (a : α) {i j : ℕ}
+    (hi : i = u.length + j + 1) (hj : j < v.length) :
+    (u ++ a :: v)[i]'(by simp; omega) = v[j] := by
+  subst hi
+  simp [getElem_append_right, Nat.add_assoc]
 
 /-- Two lists which differ only in the entry following `u` have the same entry at every other
 position. -/
