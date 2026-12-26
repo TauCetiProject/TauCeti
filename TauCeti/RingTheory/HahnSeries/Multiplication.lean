@@ -220,6 +220,17 @@ open HahnSeries
 variable {Γ R V : Type*} [AddCommMonoid Γ] [PartialOrder Γ]
   [IsOrderedCancelAddMonoid Γ]
 
+/-- Applying a linear map coefficientwise commutes with the convolution action of a scalar
+Hahn series. -/
+theorem map_smul_linearMap {W : Type*} [Semiring R] [AddCommMonoid V] [Module R V]
+    [AddCommMonoid W] [Module R W] (f : V →ₗ[R] W) (c : HahnSeries Γ R) (x : HahnModule Γ R V) :
+    of R (((of R).symm (c • x)).map f) = c • of R (((of R).symm x).map f) := by
+  have hs : ((of R).symm (of R (((of R).symm x).map f))).support ⊆ ((of R).symm x).support :=
+    HahnSeries.support_map_subset _ (f : ZeroHom V W)
+  ext a
+  rw [coeff_smul_right ((of R).symm x).isPWO_support hs]
+  simp [coeff_smul, map_sum]
+
 /-- Multiplying a constant module-valued series by a scalar series multiplies each coefficient
 by the constant vector. -/
 @[simp]
