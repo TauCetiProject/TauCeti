@@ -94,7 +94,7 @@ theorem bijective_of_bijective_quotSMulTop_map {I : Ideal R} (hM : IsDerivedComp
   exact Submodule.smul_mem_pointwise_smul _ _ _ (hf.right_eq_zero_of_smul hx)
 
 /-- If `N` is derived `I`-complete, so is the scalar quotient `N / gN`.
-See [Stacks Project, Lemma 15.93.6 (Tag 091U)](https://stacks.math.columbia.edu/tag/091U)
+See [Stacks Project, Lemma 15.94.6 (Tag 091U)](https://stacks.math.columbia.edu/tag/091U)
 for closure under cokernels. -/
 theorem quotSMulTop {I : Ideal R} (hN : IsDerivedComplete I N) (g : R) :
     IsDerivedComplete I (QuotSMulTop g N) := by
