@@ -44,9 +44,10 @@ the fixed tangent subspace is, through the canonical identification of the tange
 `E`, the subspace `E^K` of invariant vectors, and `E^K` is the single part `E^K_d` with
 `d = dim E^K`.
 
-These objects are natural under equivariant maps. If `f ∘ g = h ∘ f` and `g` fixes `p`, then
-differentiating at `p` shows that `df_p` intertwines `dg_p` and `dh_(f p)`
-(`TauCeti.mfderiv_comp_mfderiv_of_comp_eq`). For an equivariant `f : M → N`, that is
+These objects are natural under equivariant maps. If `f ∘ g = h ∘ f` near `p`, `g` fixes `p`, and
+`g` and `h` are differentiable at `p` and `f p`, then differentiating at `p` shows that `df_p`
+intertwines `dg_p` and `dh_(f p)`
+(`Filter.EventuallyEq.mfderiv_comp_mfderiv_of_comp`). For an equivariant `f : M → N`, that is
 `f (k • x) = k • f x`, this applies with `g` and `h` the actions of an element `k` fixing `p`.
 So `df_p` sends `V_p` into `V_(f p)` as soon as every element fixing `f p` also fixes `p`
 (`TauCeti.map_mfderiv_fixedTangentSubspace_le`), and when moreover `df_p` is injective, `V_p` is
@@ -99,8 +100,6 @@ and `a •` maps each part `M^K_d` onto itself (`TauCeti.smul_mem_fixedPointsOfF
 * `TauCeti.fixedPointsOfFinrank_finrank_invariants`,
   `TauCeti.fixedPointsOfFinrank_eq_empty_of_ne_finrank_invariants`: for such an action the fixed
   set is the single part of dimension `dim E^K`.
-* `TauCeti.mfderiv_comp_mfderiv_of_comp_eq`: semiconjugate maps intertwine the differentials at a
-  fixed point of the inner map.
 * `TauCeti.map_mfderiv_fixedTangentSubspace_le`, `TauCeti.comap_mfderiv_fixedTangentSubspace`: an
   equivariant map sends the fixed tangent subspace at `p` into that at `f p`, and pulls the latter
   back to the former when its differential is injective and it preserves the stabilizer of `p`.
@@ -349,19 +348,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] [MulAction K N]
   {f : M → N} {p : M}
 
-/-- **Semiconjugate maps intertwine the differentials.** If `f ∘ g = h ∘ f` and `g` fixes `p`,
-then `df_p ∘ dg_p = dh_(f p) ∘ df_p`. Where `f` is not differentiable both sides vanish. For an
-equivariant map, `g` and `h` are the actions of an element fixing `p`. -/
-theorem mfderiv_comp_mfderiv_of_comp_eq {g : M → M} {h : N → N} (hfg : f ∘ g = h ∘ f)
-    (hp : g p = p) (hg : MDifferentiableAt I I g p) (hh : MDifferentiableAt I' I' h (f p)) :
-    (mfderiv I I' f p).comp (mfderiv I I g p) =
-      (mfderiv I' I' h (f p)).comp (mfderiv I I' f p) := by
-  by_cases hfp : MDifferentiableAt I I' f p
-  swap
-  · rw [mfderiv_zero_of_not_mdifferentiableAt hfp]
-    exact (ContinuousLinearMap.zero_comp _).trans (ContinuousLinearMap.comp_zero _).symm
-  rw [← mfderiv_comp_of_apply_eq_self hfp hg hp, hfg, mfderiv_comp p hh hfp]
-
 /-- **Equivariant maps preserve fixed tangent vectors.** If `f` is equivariant, and every element
 fixing `f p` also fixes `p` (for instance when `p` lies in the fixed set, or when `f` is
 injective), then `df_p` sends the fixed tangent subspace at `p` into the fixed
@@ -377,7 +363,8 @@ theorem map_mfderiv_fixedTangentSubspace_le (hf : ∀ (k : K) (x : M), f (k • 
   rw [mem_fixedTangentSubspace] at hv ⊢
   intro k hk
   have h := congrArg (· v)
-    (mfderiv_comp_mfderiv_of_comp_eq (funext (hf k)) (hstab hk) (hdM k hk) (hdN k hk))
+    (Filter.EventuallyEq.mfderiv_comp_mfderiv_of_comp (.of_forall (hf k)) (hstab hk) (hdM k hk)
+      (hdN k hk))
   exact h.symm.trans (congrArg (mfderiv I I' f p) (hv k (hstab hk)))
 
 /-- **Fixed tangent vectors are detected by an equivariant map with injective differential.** If
@@ -399,7 +386,7 @@ theorem comap_mfderiv_fixedTangentSubspace (hf : ∀ (k : K) (x : M), f (k • x
   rw [mem_fixedTangentSubspace]
   intro k hk
   have h := congrArg (· v)
-    (mfderiv_comp_mfderiv_of_comp_eq (funext (hf k)) hk (hdM k hk) (hdN k hk))
+    (Filter.EventuallyEq.mfderiv_comp_mfderiv_of_comp (.of_forall (hf k)) hk (hdM k hk) (hdN k hk))
   exact hdf (h.trans (hv k (hstab ▸ hk)))
 
 end Map
@@ -545,8 +532,8 @@ theorem map_mfderiv_smul_fixedTangentSubspace_map_conj (hn : n ≠ 0) (a : G) {x
       funext fun y ↦ by simp only [Function.comp_apply, smul_smul, inv_mul_cancel_right]
     -- `K` acts on `M` through the action of `G`.
     have hfix : (k : G) • x = x := by simpa only [Subgroup.smul_def] using hx k
-    exact (congrArg (· v) (mfderiv_comp_mfderiv_of_comp_eq hcomp hfix (hd _ x)
-      (hd _ (a • x)))).symm
+    exact (congrArg (· v) (Filter.EventuallyEq.mfderiv_comp_mfderiv_of_comp hcomp.eventuallyEq hfix
+      (hd _ x) (hd _ (a • x)))).symm
   have hax := (smul_mem_fixedPoints_map_conj_iff a).2 hx
   ext w
   simp only [Submodule.mem_map, ContinuousLinearMap.coe_coe,

@@ -381,9 +381,7 @@ theorem exists_eventually_forall_surjective_mfderiv_flow_levelTwist
   set z := hX.flow (f x - c) x
   rw [show (fun s : Fin (k + 1) → ℝ ↦ hX.flow (s 0) (hX.levelTwist ρ V (fun i ↦ s i.succ) x)) =
     hX.flow (c - f x) ∘ fun s ↦ orderedFlowOf W s z from funext (hX.flow_levelTwist_eq ρ hx)]
-  refine surjective_mfderiv_comp ((hX.contMDiff_flow_apply _).mdifferentiableAt (by simp))
-    (((contMDiff_orderedFlowOf_uncurry (n := ⊤) le_top hW hWc).comp
-      (contMDiff_id.prodMk contMDiff_const)).mdifferentiableAt (by simp)) ?_
+  refine surjective_mfderiv_comp ?_
     (hs z (hX.apply_flow_sub ρ hunit (closedBall_subset_ball ρ.rIn_lt_rOut hx)))
   have h := ((hX.flowDiffeomorph (c - f x)).isInvertible_mfderiv (by simp)
     (x := orderedFlowOf W s z)).surjective
