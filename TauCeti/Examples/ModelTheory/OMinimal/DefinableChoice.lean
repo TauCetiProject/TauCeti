@@ -42,9 +42,7 @@ example (S : OMinimalStructure ℝ) :
     S.DefinableMapOn (fun x : Fin 1 → ℝ => x) univ ∧ ∀ x : Fin 1 → ℝ,
       Fin.append x x ∈ {z : Fin (1 + 1) → ℝ | z 0 ≤ z 1 ∧ z 1 ≤ z 0 + 1} := by
   refine ⟨definableMapOn_precomp (S.definable_univ 1) id, fun x => ?_⟩
-  have h₀ : Fin.append x x 0 = x 0 := Fin.append_left x x 0
-  have h₁ : Fin.append x x 1 = x 0 := Fin.append_right x x 0
-  simp [h₀, h₁]
+  simp [Fin.append, Fin.addCases]
 
 /-- The function `t ↦ sin (1 / t)` takes each of its values arbitrarily near `0` on the right. -/
 private theorem frequently_sin_inv_eq (a : ℝ) :

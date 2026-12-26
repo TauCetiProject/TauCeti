@@ -232,29 +232,30 @@ theorem DefinableMapOn.exists_rightInvOn (hadd : S.Definable 3 {x | x 2 = x 0 + 
       rw [Fin.comp_append]
       congr 1 <;> ext i <;> simp
     obtain ⟨x', hx', h⟩ := hgA (f x) ⟨x, x, hx, (happ _ _).symm⟩
-    obtain ⟨rfl, h₂⟩ : x' = g (f x) ∧ f x' = f x := Prod.ext_iff.1 <|
-      (Fin.appendEquiv m n).injective (a₁ := (x', f x')) (a₂ := (g (f x), f x)) (h.trans (happ _ _))
+    obtain ⟨rfl, h₂⟩ := Fin.append_inj.1 (h.trans (happ _ _))
     exact ⟨hx', h₂⟩
   exact ⟨g, hg, fun y hy => (key y hy).1, fun y hy => (key y hy).2⟩
 
 /-- A definable equivalence relation `r` on a set `X ⊆ Rⁿ` has a definable set of representatives,
-which meets each class in exactly one point. Definability of `r` means that its graph
-`{Fin.append x y | r x y}` is definable; then `X` is definable too. -/
+which meets each class in exactly one point. Definability of `r` means that the set of all `z` whose
+blocks `z ∘ Fin.castAdd n` and `z ∘ Fin.natAdd n` lie in `X` and are related by `r` is definable;
+then `X` is definable too. -/
 theorem exists_definable_transversal (hadd : S.Definable 3 {x | x 2 = x 0 + x 1})
     {X : Set (Fin n → R)} (r : Setoid X)
-    (hr : S.Definable (n + n)
-      ((fun p : X × X => Fin.append (p.1 : Fin n → R) p.2) '' {p | r p.1 p.2})) :
+    (hr : S.Definable (n + n) {z | ∃ (hx : z ∘ Fin.castAdd n ∈ X) (hy : z ∘ Fin.natAdd n ∈ X),
+      r ⟨_, hx⟩ ⟨_, hy⟩}) :
     ∃ D ⊆ X, S.Definable n D ∧ ∀ x : X, ∃! y : X, (y : Fin n → R) ∈ D ∧ r x y := by
-  have hmem {x y : Fin n → R} : Fin.append x y ∈
-      (fun p : X × X => Fin.append (p.1 : Fin n → R) p.2) '' {p | r p.1 p.2} ↔
+  have hmem {x y : Fin n → R} : Fin.append x y ∈ {z : Fin (n + n) → R |
+      ∃ (hx : z ∘ Fin.castAdd n ∈ X) (hy : z ∘ Fin.natAdd n ∈ X), r ⟨_, hx⟩ ⟨_, hy⟩} ↔
       ∃ (hx : x ∈ X) (hy : y ∈ X), r ⟨x, hx⟩ ⟨y, hy⟩ := by
-    constructor
-    · rintro ⟨⟨⟨a, ha⟩, ⟨b, hb⟩⟩, hab, h⟩
-      obtain ⟨rfl, rfl⟩ := Prod.ext_iff.1 <|
-        (Fin.appendEquiv n n).injective (a₁ := (a, b)) (a₂ := (x, y)) h
-      exact ⟨ha, hb, hab⟩
-    · rintro ⟨hx, hy, h⟩
-      exact ⟨(⟨x, hx⟩, ⟨y, hy⟩), h, rfl⟩
+    have h₁ : Fin.append x y ∘ Fin.castAdd n = x := funext (Fin.append_left x y)
+    have h₂ : Fin.append x y ∘ Fin.natAdd n = y := funext (Fin.append_right x y)
+    simp only [mem_ofPred_eq, h₁, h₂]
+  have hX : S.Definable n X := by
+    convert hr.preimage_comp (Fin.append id id) using 1
+    ext x
+    rw [mem_preimage, Fin.comp_append, Function.comp_id, hmem]
+    exact ⟨fun hx => ⟨hx, hx, r.refl _⟩, fun ⟨hx, _⟩ => hx⟩
   obtain ⟨f, hf, hfr, hext⟩ := exists_definableMapOn_section hadd hr
   have hf' (x : X) : ∃ hx : f x ∈ X, r x ⟨f x, hx⟩ := by
     obtain ⟨_, h⟩ := hmem.1 (hfr x ⟨x, hmem.2 ⟨x.property, x.property, r.refl x⟩⟩)
@@ -266,14 +267,11 @@ theorem exists_definable_transversal (hadd : S.Definable 3 {x | x 2 = x 0 + x 1}
       fun hz => let ⟨_, hz, hyz⟩ := hmem.1 hz
         hmem.2 ⟨x.property, hz, r.trans h hyz⟩⟩
   refine ⟨X ∩ {x | f x = x}, inter_subset_left, ?_, fun x => ?_⟩
-  · convert (hr.preimage_comp (Fin.append id id)).inter (Definable.iInter fun i =>
+  · convert hX.inter (Definable.iInter fun i =>
       (hf.definableFunOn_apply i).definable_inter_setOf_eq
         (definableFunOn_apply (S.definable_univ n) i)) using 1
     ext x
-    have hx : x ∈ X ↔ Fin.append x x ∈ (fun p : X × X => Fin.append (p.1 : Fin n → R) p.2) ''
-        {p | r p.1 p.2} := Iff.trans ⟨fun hx => ⟨hx, hx, r.refl _⟩, fun ⟨hx, _⟩ => hx⟩ hmem.symm
-    simp only [mem_inter_iff, hx, mem_preimage, Fin.comp_append, Function.comp_id, mem_iInter,
-      mem_univ, true_and, mem_ofPred_eq, funext_iff]
+    simp [funext_iff]
   · obtain ⟨hx, hrx⟩ := hf' x
     exact ⟨⟨f x, hx⟩, ⟨⟨hx, (hclass hrx).symm⟩, hrx⟩, fun y ⟨⟨_, hy⟩, hxy⟩ =>
       Subtype.ext (hy.symm.trans (hclass hxy).symm)⟩
