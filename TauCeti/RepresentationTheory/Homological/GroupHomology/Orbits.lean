@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Homological.GroupHomology.LowDegree
-public import TauCeti.RepresentationTheory.Coinvariants
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.DirectSums
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Permutation
+public import TauCeti.RepresentationTheory.OfMulAction.Coinvariants
 public import TauCeti.RepresentationTheory.Rep.Permutation.Coproduct
-import TauCeti.Algebra.MonoidAlgebra.MapDomain
 import TauCeti.GroupTheory.GroupAction.Hom
 
 /-!
@@ -24,8 +23,8 @@ On the summand `i` the equivalence is the map that the inclusion of the stabiliz
 `m ↦ [x i] ⊗ m` induce. The case of one orbit is Shapiro's lemma for a transitive permutation
 representation, `TauCeti.groupHomology.ofMulActionTensorStabilizerIso`.
 
-The coinvariant description of `groupHomology.H0Iso` and the orbit-sum kernel computation
-`Representation.coinvariantsKer_ofMulAction_eq_ker` identify `H₀(G, k[X])` with the free module
+The coinvariant description of `groupHomology.H0Iso` and the computation of the coinvariants
+`Representation.ofMulActionCoinvariantsEquiv` identify `H₀(G, k[X])` with the free module
 on the orbits. This computes the components in permutation-coefficient models of covers,
 including covers with nontransitive monodromy. No finiteness or freeness is needed.
 -/
@@ -45,25 +44,17 @@ variable (k G X : Type u) [CommRing k] [Group G] [MulAction G X]
 /-- Zeroth homology of a permutation representation is free on the orbit space. -/
 def H0EquivOfMulAction :
     groupHomology (Rep.ofMulAction k G X) 0 ≃ₗ[k] (orbitRel.Quotient G X →₀ k) :=
-  let p := mapDomainLinearMap k k (Quotient.mk (orbitRel G X))
-  have hp : Function.Surjective p :=
-    MonoidAlgebra.mapDomain_surjective (R := k) (Quotient.mk_surjective (s := orbitRel G X))
   (H0Iso (Rep.ofMulAction k G X)).toLinearEquiv ≪≫ₗ
-    (Submodule.quotEquivOfEq _ _ (Representation.coinvariantsKer_ofMulAction_eq_ker
-      (k := k) (G := G) (X := X)) ≪≫ₗ
-    p.quotKerEquivOfSurjective hp ≪≫ₗ coeffLinearEquiv k)
+    Representation.ofMulActionCoinvariantsEquiv k G X ≪≫ₗ coeffLinearEquiv k
 
 /-- The coordinates of a class are the sums of its coefficients on the orbits. -/
 @[simp]
 theorem H0EquivOfMulAction_H0π (v : MonoidAlgebra k X) :
     (dsimp% only H0EquivOfMulAction k G X (H0π (Rep.ofMulAction k G X) v)) =
       v.coeff.mapDomain (Quotient.mk (orbitRel G X)) := by
-  -- The coinvariant projection is the quotient map on the underlying module.
   unfold H0EquivOfMulAction
-  dsimp only
-  erw [LinearEquiv.trans_apply, CategoryTheory.Iso.toLinearEquiv_apply,
-    H0π_comp_H0Iso_hom_apply, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
-    Submodule.quotEquivOfEq_mk, LinearMap.quotKerEquivOfSurjective_apply_mk]
+  rw [LinearEquiv.trans_apply, LinearEquiv.trans_apply, CategoryTheory.Iso.toLinearEquiv_apply,
+    H0π_comp_H0Iso_hom_apply, Representation.ofMulActionCoinvariantsEquiv_mk]
   exact coeff_mapDomainLinearMap _ _
 
 /-- An orbit basis vector lifts to the class of any representative. -/

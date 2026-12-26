@@ -15,6 +15,7 @@ import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Normed.Operator.Banach
 import TauCeti.Geometry.Manifold.IsManifold.Interior.Chart
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 
 /-!
@@ -231,25 +232,13 @@ theorem ContMDiffOn.isImmersionAt_of_hasLeftInverse_mfderiv
     (hf : ContMDiffOn I J n f s) (hs : IsOpen s) (hx : x ∈ s) (hn : 1 ≤ n)
     (hdf : (mfderiv I J f x).HasLeftInverse) :
     IsImmersionAt I J n f x := by
-  have hn0 : n ≠ 0 := by rintro rfl; simp at hn
-  have hfx : ContMDiffAt I J n f x := hf.contMDiffAt (hs.mem_nhds hx)
-  -- Read `f` in the preferred extended charts, on an open set around the chart image of `x`.
-  let t := (extChartAt I x).target ∩
-    (extChartAt I x).symm ⁻¹' (s ∩ f ⁻¹' (extChartAt J (f x)).source)
-  have ht : IsOpen t :=
-    (continuousOn_extChartAt_symm x).isOpen_inter_preimage (isOpen_extChartAt_target x)
-      (hf.continuousOn.isOpen_inter_preimage hs (isOpen_extChartAt_source (f x)))
-  have hxt : extChartAt I x x ∈ t := by
-    refine ⟨mem_extChartAt_target x, ?_⟩
-    simp [hx]
-  have hft : ContDiffOn 𝕜 n (writtenInExtChartAt I J x f) t :=
-    (contMDiffOn_iff.mp hf).2 x (f x)
-  -- On a boundaryless model the manifold derivative is literally the derivative in charts.
-  have hderiv : fderiv 𝕜 (writtenInExtChartAt I J x f) (extChartAt I x x) =
-      mfderiv I J f x := by
-    rw [(hfx.mdifferentiableAt hn0).mfderiv_abuse, I.range_eq_univ, fderivWithin_univ]
+  -- Read `f` in the preferred extended charts, on an open set around the chart image of `x`, where
+  -- its derivative is the manifold derivative.
+  obtain ⟨t, ht, hxt, -, hft, hderiv⟩ :=
+    hf.exists_contDiffOn_writtenInExtChartAt (hs.mem_nhds hx) BoundarylessManifold.isInteriorPoint
   have h := hft.isImmersionAt_of_hasLeftInverse ht hxt hn (hderiv ▸ hdf)
-  exact (IsImmersionAtOfComplement.of_writtenInExtChartAt hfx.continuousAt
+  exact (IsImmersionAtOfComplement.of_writtenInExtChartAt
+    (hf.contMDiffAt (hs.mem_nhds hx)).continuousAt
     h.isImmersionAtOfComplement_complement).isImmersionAt
 
 /-- For a `C^n` map on an open subset of a boundaryless manifold, with values in a boundaryless

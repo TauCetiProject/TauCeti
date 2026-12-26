@@ -139,14 +139,11 @@ theorem tensorLeftMk_smul {M : Type w} [AddCommGroup M] [Module S M]
   simp [ModuleCat.smul]
 
 /-- `tensorLeftMk` is natural with respect to morphisms `β : φ ⋙ Φ ⟶ Φ'` of coefficient functors. -/
-theorem whiskerLeft_tensorLeftMk_comp_moduleCoeffMap
+theorem whiskerLeft_tensorLeftMk_comp_whiskerModuleCoeff
     {C' : Type*} [Category C'] {M : Type w} [AddCommGroup M] [Module S M]
     {Φ : C ⥤ ModuleCat.{w} S} {Φ' : C' ⥤ ModuleCat.{w} S} {φ : C' ⥤ C}
     (m : M) (β : φ ⋙ Φ ⟶ Φ') :
-    φ.whiskerLeft (tensorLeftMk m Φ) ≫
-        moduleCoeffMap
-          ((Functor.associator φ Φ (tensorLeft (ModuleCat.of S M))).inv ≫
-            Functor.whiskerRight β (tensorLeft (ModuleCat.of S M))) =
+    φ.whiskerLeft (tensorLeftMk m Φ) ≫ whiskerModuleCoeff (tensorLeft (ModuleCat.of S M)) β =
       moduleCoeffMap β ≫ tensorLeftMk m Φ' := by
   ext c (y : Φ.obj (φ.obj c))
   simpa [moduleCoeffMap_app_apply, tensorLeftMk_app_apply] using

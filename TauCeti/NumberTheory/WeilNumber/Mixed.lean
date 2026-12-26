@@ -13,6 +13,7 @@ import TauCeti.Algebra.Polynomial.Splits
 import TauCeti.LinearAlgebra.Charpoly.Aeval.Basic
 import TauCeti.LinearAlgebra.Charpoly.Filtration
 import TauCeti.LinearAlgebra.Charpoly.Inverse
+import TauCeti.LinearAlgebra.Charpoly.Pi
 import TauCeti.LinearAlgebra.Charpoly.Quotient
 import TauCeti.Data.Multiset.Product
 
@@ -60,9 +61,11 @@ exactly when its inverse is, and, for `r ≠ 0` and `0 ≤ q`, exactly when its 
   the dimension of the weight-`n` part.
 * `TauCeti.isPure_iff_isMixed_and_weightMultiset_eq`: purity of weight `n` is mixedness with
   constant weight multiset `n`.
-* `TauCeti.isMixed_prodMap_iff`, `TauCeti.weightMultiset_prodMap`: direct sums.
+* `TauCeti.isMixed_prodMap_iff`, `TauCeti.weightMultiset_prodMap`, `TauCeti.isMixed_piMap_iff`,
+  `TauCeti.weightMultiset_piMap`: direct sums.
 * `TauCeti.IsMixed.tensorProduct`, `TauCeti.weightMultiset_tensorProduct`: tensor products.
-* `TauCeti.isMixed_iff_of_mul_eq_one`, `TauCeti.weightMultiset_of_mul_eq_one`: inverses.
+* `TauCeti.isMixed_iff_of_mul_eq_one`, `TauCeti.isPure_iff_of_mul_eq_one`,
+  `TauCeti.weightMultiset_of_mul_eq_one`: inverses.
 * `TauCeti.isMixed_pow_iff`, `TauCeti.weightMultiset_pow`: powers, with `q` replaced by `q ^ r`.
 * `TauCeti.sum_weightMultiset_eq_map_aroots_prod_charpoly`: the weights of finitely many
   endomorphisms together, from the product of their characteristic polynomials.
@@ -79,8 +82,8 @@ sum.
 
 * P. Deligne, *La conjecture de Weil. II*, Publ. Math. IHÉS 52 (1980), §1.2, (1.2.1)–(1.2.2) and
   Stabilités (1.2.5).
-* D. Ciubotaru, M. Harris, *Geometric local parameters and the purity of discrete series*,
-  §2.3, Definition 2.5.
+* D. Ciubotaru, M. Harris, *On the generalized Ramanujan and Arthur conjectures over function
+  fields*, arXiv:2311.15300, §2.3, Definition 2.5.
 -/
 
 public section
@@ -139,9 +142,7 @@ theorem isMixed_of_subsingleton [Subsingleton V] : IsMixed q F :=
 `q`-number of some integer weight. -/
 theorem isMixed_iff_forall_hasEigenvalue [IsAlgClosed K] :
     IsMixed q F ↔ ∀ α, F.HasEigenvalue α → ∃ n : ℤ, IsWeilNumber q n α := by
-  simp only [isMixed_iff_forall_mem_aroots K, LinearMap.mem_aroots_charpoly_iff,
-    End.hasEigenvalue_iff_isRoot_charpoly, IsRoot.def, aeval_def, eval₂_eq_eval_map,
-    Algebra.algebraMap_self, map_id]
+  simp only [isMixed_iff_forall_mem_aroots K, End.hasEigenvalue_iff_mem_aroots_charpoly]
 
 /-- Mixedness depends only on the characteristic polynomial, up to an extension `f : K → L` of the
 coefficient field: if the characteristic polynomial of `G` is the image under `f` of that of `F`,
@@ -218,6 +219,17 @@ theorem isMixed_iff_of_exact {i : V₁ →ₗ[K] V} {π : V →ₗ[K] V₂} (hi 
 theorem isMixed_prodMap_iff : IsMixed q (F₁.prodMap F₂) ↔ IsMixed q F₁ ∧ IsMixed q F₂ :=
   isMixed_iff_of_charpoly_eq_mul (LinearMap.charpoly_prodMap F₁ F₂)
 
+/-- An endomorphism of a finite product acting coordinatewise is mixed exactly when each of its
+coordinates is. -/
+@[simp]
+theorem isMixed_piMap_iff {ι : Type*} [Finite ι] {M : ι → Type*} [∀ i, AddCommGroup (M i)]
+    [∀ i, Module K (M i)] [∀ i, FiniteDimensional K (M i)] {f : ∀ i, End K (M i)} :
+    IsMixed q (LinearMap.piMap f) ↔ ∀ i, IsMixed q (f i) := by
+  have := Fintype.ofFinite ι
+  simp only [IsMixed, LinearMap.aroots_charpoly_piMap, Multiset.mem_sum, Finset.mem_univ, true_and,
+    forall_exists_index]
+  exact forall_comm
+
 end Extension
 
 /-! ### Tensor products, inverses and powers -/
@@ -242,6 +254,16 @@ theorem isMixed_iff_of_mul_eq_one {G : End K V} (h : G * F = 1) : IsMixed q G �
   rw [IsMixed, IsMixed, LinearMap.aroots_charpoly_of_mul_eq_one h, Multiset.forall_mem_map_iff]
   refine forall₂_congr fun α _ ↦ ⟨fun ⟨n, hn⟩ ↦ ⟨-n, ?_⟩, fun ⟨n, hn⟩ ↦ ⟨-n, hn.inv⟩⟩
   rwa [← isWeilNumber_inv_iff]
+
+/-- If `G * F = 1`, then `G` is pure of weight `n` exactly when `F` is pure of weight `-n`: the
+characteristic roots of `G` are the inverses of those of `F`. -/
+theorem isPure_iff_of_mul_eq_one {G : End K V} (h : G * F = 1) :
+    IsPure q n G ↔ IsPure q (-n) F := by
+  rw [isPure_iff_forall_mem_aroots (AlgebraicClosure K),
+    isPure_iff_forall_mem_aroots (AlgebraicClosure K), LinearMap.aroots_charpoly_of_mul_eq_one h,
+    Multiset.forall_mem_map_iff]
+  refine forall₂_congr fun α _ ↦ ?_
+  rw [← isWeilNumber_inv_iff]
 
 /-- Every power of a mixed endomorphism is mixed, relative to the same `q`. -/
 theorem IsMixed.pow (h : IsMixed q F) (r : ℕ) : IsMixed q (F ^ r) := by
@@ -399,6 +421,15 @@ theorem weightMultiset_of_exact {i : V₁ →ₗ[K] V} {π : V →ₗ[K] V₂} (
 theorem weightMultiset_prodMap :
     weightMultiset q (F₁.prodMap F₂) = weightMultiset q F₁ + weightMultiset q F₂ :=
   weightMultiset_of_charpoly_eq_mul (LinearMap.charpoly_prodMap F₁ F₂)
+
+/-- The weight multiset of an endomorphism of a finite product acting coordinatewise is the sum of
+the weight multisets of its coordinates. -/
+@[simp]
+theorem weightMultiset_piMap {ι : Type*} [Fintype ι] {M : ι → Type*} [∀ i, AddCommGroup (M i)]
+    [∀ i, Module K (M i)] [∀ i, FiniteDimensional K (M i)] (f : ∀ i, End K (M i)) :
+    weightMultiset q (LinearMap.piMap f) = ∑ i, weightMultiset q (f i) := by
+  rw [weightMultiset_def, LinearMap.charpoly_piMap,
+    sum_weightMultiset_eq_map_aroots_prod_charpoly (AlgebraicClosure K)]
 
 end Extension
 

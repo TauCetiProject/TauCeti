@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stability.Injective
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stability.Surjective
-import Mathlib.LinearAlgebra.Matrix.Unique
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unique
 
 /-!
 # General linear stability theorems and finite-rank descriptions of `K₁`
@@ -102,17 +102,8 @@ theorem ofUnits_surjective {R : Type*} [Ring R] (hR : HasStableRangeLE R 1) :
     Function.Surjective (ofUnits R) := by
   intro x
   obtain ⟨g, hg⟩ := mk_surjective hR (n := 1) le_rfl x
-  let e := Matrix.uniqueRingEquiv (m := Fin 1) (A := R)
-  refine ⟨Units.map e.toMonoidHom g, ?_⟩
-  rw [ofUnits_apply, ← hg]
-  congr 1
-  apply Units.ext
-  ext i j
-  have hi : i = default := Subsingleton.elim _ _
-  have hj : j = default := Subsingleton.elim _ _
-  simp only [hi, hj, Matrix.GeneralLinearGroup.coe_scalar, Units.coe_map,
-    RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, Matrix.scalar_apply]
-  exact Matrix.uniqueRingEquiv_apply _
+  obtain ⟨u, rfl⟩ := GeneralLinearGroup.scalar_surjective g
+  exact ⟨u, by rw [ofUnits_apply, ← hg]⟩
 
 /-- When `R` has Bass stable range at most `s` and `s ≤ n` (including at the boundary `n = s` where
 injective stability need not yet hold), `K₁(R)` is the quotient of `GL (Fin n) R` by the actual

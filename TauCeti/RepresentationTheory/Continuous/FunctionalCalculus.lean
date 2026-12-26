@@ -63,6 +63,7 @@ operator, are again invariant.
   powers of an equivariant self-adjoint operator with compact resolvent are equivariant.
 * `LinearPMap.IsEquivariant.commute_negCpow`, `LinearPMap.IsEquivariant.posCpow`: so are its
   complex powers.
+* `LinearPMap.negPowIntertwiningMap`: the negative powers as intertwining maps.
 * `LinearPMap.posPowGraphSndEquiv`, `LinearPMap.negPowGraphSpaceEquiv`: the powers as
   equivalences of representations between graph spaces.
 
@@ -78,7 +79,7 @@ operator, are again invariant.
 public section
 
 open TauCeti
-open scoped NNReal InnerProductSpace
+open scoped NNReal InnerProductSpace ContRepresentation
 
 namespace LinearPMap
 
@@ -137,6 +138,23 @@ power `A^{-s}` commutes with every `π g`. -/
 theorem IsEquivariant.commute_negPow (hπ : A.IsEquivariant π π) (s : ℝ≥0)
     (g : G) : Commute (A.negPow hA h s) (π g) :=
   ((isEquivariant_iff_forall_intertwines.mp hπ g).comp_negPow Iff.rfl s).symm
+
+/-- **The negative power as an intertwining map.** The negative power `A^{-s}` of a self-adjoint
+operator with compact resolvent commuting with `π`, as an intertwining map of `π`. -/
+noncomputable def negPowIntertwiningMap (hA : IsSelfAdjoint A) (h : A.HasCompactResolvent)
+    (hπ : A.IsEquivariant π π) (s : ℝ≥0) : π →ⁱL π where
+  toContinuousLinearMap := A.negPow hA h s
+  isIntertwining' g := (hπ.commute_negPow s g).eq
+
+@[simp]
+theorem toContinuousLinearMap_negPowIntertwiningMap (hπ : A.IsEquivariant π π) (s : ℝ≥0) :
+    (negPowIntertwiningMap hA h hπ s).toContinuousLinearMap = A.negPow hA h s :=
+  (rfl)
+
+@[simp]
+theorem negPowIntertwiningMap_apply (hπ : A.IsEquivariant π π) (s : ℝ≥0) (x : H) :
+    negPowIntertwiningMap hA h hπ s x = A.negPow hA h s x :=
+  (rfl)
 
 /-- **The complex powers of an equivariant operator are equivariant.** For a self-adjoint
 operator `A` with compact resolvent which commutes with `π`, every complex negative power
@@ -228,22 +246,10 @@ is an equivalence of `π` with the representation on the graph space of `R`. Com
 bounded operator `R` on its graph space, it gives the bounded operator `R A^{-s}` on `H`. -/
 noncomputable def negPowGraphSpaceEquiv :
     π.Equiv (R.graphSpaceRepresentation π ρ hRπ) :=
-  have := hR.completeSpace_graphSpace
-  have hmem (f : H) : A.negPow hA h s f ∈ R.domain := hdom ▸ negPow_mem_posPow_domain s f
-  .mk (.ofBijective (hR.graphSpaceLift (A.negPow hA h s) hmem)
-      (LinearMap.ker_eq_bot.2 fun f f' hff' ↦ negPow_injective hpos hker s <| by
-        simpa using congrArg R.graphFst hff')
-      (LinearMap.range_eq_top.2 fun z ↦ by
-        obtain ⟨f, hf⟩ : R.graphFst z ∈ LinearMap.range (A.negPow hA h s : H →ₗ[ℂ] H) := by
-          rw [← posPow_domain, ← hdom, ← range_graphFst]
-          exact LinearMap.mem_range_self _ z
-        exact ⟨f, R.graphFst_injective (by simpa using hf)⟩))
-    fun g ↦ ContinuousLinearMap.ext fun f ↦ R.graphFst_injective <| by
-      -- Both sides have first coordinate `A^{-s} (π g f) = π g (A^{-s} f)`.
-      rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-        ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.coeFn_ofBijective,
-        graphFst_graphSpaceRepresentation_apply, IsClosed.graphFst_graphSpaceLift,
-        IsClosed.graphFst_graphSpaceLift, (hπ.commute_negPow s g).apply_apply]
+  graphSpaceRepresentationEquiv hRπ hR (negPowIntertwiningMap hA h hπ s)
+    (fun f f' hff' ↦ negPow_injective hpos hker s <| by
+      simpa only [negPowIntertwiningMap_apply] using hff')
+    (by rw [toContinuousLinearMap_negPowIntertwiningMap, hdom, posPow_domain])
 
 /-- The equivalence `LinearPMap.negPowGraphSpaceEquiv` is the lift of `A^{-s}` into the graph
 space of `R`. -/
@@ -252,9 +258,11 @@ theorem negPowGraphSpaceEquiv_apply (f : H) :
     negPowGraphSpaceEquiv hπ hpos hker hR hRπ hdom f =
       hR.graphSpaceLift (A.negPow hA h s) (fun f ↦ hdom ▸ negPow_mem_posPow_domain s f)
         f := by
-  have := hR.completeSpace_graphSpace
-  rw [negPowGraphSpaceEquiv, ContRepresentation.Equiv.mk_apply,
-    ContinuousLinearEquiv.coeFn_ofBijective]
+  rw [IsClosed.graphSpaceLift_apply]
+  -- By definition, `negPowGraphSpaceEquiv` is `graphSpaceRepresentationEquiv` for the intertwining
+  -- map `A^{-s}`.
+  refine (graphSpaceRepresentationEquiv_apply hRπ hR _ _ _ f).trans ?_
+  simp only [negPowIntertwiningMap_apply]
 
 /-- The equivalence `LinearPMap.negPowGraphSpaceEquiv` sends `f` to `(A^{-s} f, R A^{-s} f)`. -/
 theorem graphFst_negPowGraphSpaceEquiv_apply (f : H) :

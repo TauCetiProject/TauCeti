@@ -25,10 +25,19 @@ products of primitive basis members in McCallum projection, where the coefficien
 is a multivariate polynomial ring. `Finset.map_discr_prod_eq` packages its finite-product
 consequence for two multiplicative invariants agreeing on discriminants and pairwise resultants.
 
+By the product law, the discriminant of a divisor of a nonzero polynomial divides its discriminant
+(`Polynomial.discr_dvd_discr_of_dvd`). Applied to the product of the linear factors of `P`, this
+shows that a ring homomorphism that does not kill the discriminant of `P` sends the entries of
+`P.roots` to pairwise distinct elements (`Polynomial.nodup_map_roots_of_map_discr_ne_zero`).
+
 ## References
 
-S. McCallum, *An improved projection operation for cylindrical algebraic decomposition*,
-Springer (1998), Section 2 (discriminants and resultants of a polynomial basis).
+* S. McCallum, *An improved projection operation for cylindrical algebraic decomposition*,
+  Springer (1998), Section 2 (discriminants and resultants of a polynomial basis).
+* The distinctness of the images of the roots is adapted from the Lean formalization
+  [AxiomMath/EnumerativeCombinatorics](https://github.com/AxiomMath/EnumerativeCombinatorics)
+  (Apache-2.0), file `EnumerativeCombinatorics/AlgebraicSeries/Discriminant.lean` at commit
+  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`, by Colin Defant.
 -/
 
 public section
@@ -94,6 +103,39 @@ theorem discr_X_mul {R : Type u} [CommRing R] [IsDomain R] (f : R[X]) (hf : 0 < 
   rw [discr_mul_of_natDegree_pos _ _ (by rw [natDegree_X]; exact one_pos) hf,
     discr_of_degree_eq_one degree_X, natDegree_X, ← pow_one X,
     resultant_X_pow_left _ _ _ le_rfl, pow_one, one_mul]
+
+/-- Over a domain, the discriminant of a divisor of a nonzero polynomial `g` divides the
+discriminant of `g`. The zero polynomial is excluded because its discriminant is `1`. -/
+theorem discr_dvd_discr_of_dvd {R : Type*} [CommRing R] [IsDomain R] {f g : R[X]} (hfg : f ∣ g)
+    (hg : g ≠ 0) : f.discr ∣ g.discr := by
+  obtain ⟨q, rfl⟩ := hfg
+  rcases f.natDegree.eq_zero_or_pos with hf | hf
+  · rw [eq_C_of_natDegree_eq_zero hf, discr_C]
+    exact one_dvd _
+  rcases q.natDegree.eq_zero_or_pos with hq | hq
+  · rw [eq_C_of_natDegree_eq_zero hq] at hg ⊢
+    rw [mul_comm, discr_C_mul _ (C_ne_zero.mp (right_ne_zero_of_mul hg))]
+    exact dvd_mul_left _ _
+  · rw [discr_mul_of_natDegree_pos f q hf hq, mul_assoc]
+    exact dvd_mul_right _ _
+
+/-- **Distinct images of roots.** Let `P` be a polynomial over a domain `R` and `φ : R →+* S` a
+homomorphism to a commutative ring that does not kill the discriminant of `P`. Then the images
+under `φ` of the entries of `P.roots`, the roots of `P` in `R` listed with multiplicity, are
+pairwise distinct. In particular, if `P ≠ 0`, every root of `P` in `R` is simple. The leading
+coefficient of `P` may be killed by `φ`, and `S` may have zero divisors: it can be `ℤ / p ^ k`. -/
+theorem nodup_map_roots_of_map_discr_ne_zero {R S : Type*} [CommRing R] [IsDomain R] [CommRing S]
+    (P : R[X]) (φ : R →+* S) (hdisc : φ P.discr ≠ 0) : (P.roots.map φ).Nodup := by
+  rcases eq_or_ne P 0 with rfl | hP
+  · simp
+  by_contra hnd
+  -- The discriminant of `∏ (X - r)` over the roots `r` divides that of `P`, and `φ` kills it.
+  have h0 : φ (P.roots.map fun r ↦ X - C r).prod.discr = 0 := by
+    rw [← (monic_multisetProd_X_sub_C P.roots).discr_map]
+    simpa [Polynomial.map_multiset_prod, Multiset.map_map, Function.comp_def] using
+      Multiset.discr_prod_X_sub_C_eq_zero_of_not_nodup hnd
+  exact hdisc (zero_dvd_iff.mp (h0 ▸ _root_.map_dvd φ
+    (discr_dvd_discr_of_dvd P.prod_multiset_X_sub_C_dvd hP)))
 
 end Polynomial
 

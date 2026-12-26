@@ -51,6 +51,9 @@ structure on the symplectic vector space `(ker a, B)` compatible with `B`, as pr
 * `Module.Dual.IsCylindricalComplexStructure`: cylindrical complex structures on `ℝ × V`.
 * `Module.Dual.IsCylindricalComplexStructure.apply_eq`: the formula for `J` in terms of its
   restriction to `ker a`.
+* `Module.Dual.IsCylindricalComplexStructure.apply_apply_snd_eq_of_reebVector_mem_ker`: a
+  reflexive form `B'` with `R` in its kernel takes the value `B'(u, J u)` on `v` and the second
+  coordinate of `J (s, v)`, where `u` is the component of `v` in `ker a`.
 * `Module.Dual.symplectizationSymplecticForm`: the symplectization form of a contact covector, as
   a symplectic form.
 * `Module.Dual.IsCylindricalComplexStructure.compatible`: a cylindrical complex structure is
@@ -141,6 +144,19 @@ theorem mul_apply_snd_sub_fst_mul (hJ : a.IsCylindricalComplexStructure B J)
   rw [hJ.apply_snd_apply ha, hJ.fst_apply ha]
   ring
 
+/-- For a reflexive form `B'` whose kernel contains the Reeb vector `R` of `a` for `B`, and
+`x = (s, v)`, the value `B'(v, (J x)₂)` is `B'(u, J u)`, where `u = v - a(v) R` is the component of
+`v` in `ker a`. -/
+theorem apply_apply_snd_eq_of_reebVector_mem_ker (hJ : a.IsCylindricalComplexStructure B J)
+    (ha : a.IsContact B) {B' : LinearMap.BilinForm ℝ V} (hB' : B'.IsRefl)
+    (hR : a.reebVector B ∈ LinearMap.ker B') (s : ℝ) (v : V) :
+    B' v (J (s, v)).2 =
+      B' (v - a v • a.reebVector B) (J (0, v - a v • a.reebVector B)).2 := by
+  have hR₁ := LinearMap.mem_ker.1 hR
+  have hR₂ (w : V) : B' w (a.reebVector B) = 0 := hB' _ _ (by simp [hR₁])
+  rw [hJ.apply_eq ha s v]
+  simp only [map_add, map_smul, hR₂, map_sub, hR₁, smul_zero, zero_add, sub_zero]
+
 variable (hB : B.IsAlt) (ha : a.IsContact B)
 include hB ha
 
@@ -148,12 +164,8 @@ include hB ha
 `B(v, (J x)₂)` is `B(u, J u)`, where `u = v - a(v) R` is the component of `v` in `ker a`. -/
 theorem apply_apply_snd_eq (hJ : a.IsCylindricalComplexStructure B J) (s : ℝ) (v : V) :
     B v (J (s, v)).2 =
-      B (v - a v • a.reebVector B) (J (0, v - a v • a.reebVector B)).2 := by
-  have key := ha.apply_sub_smul_reebVector_apply hB v (J (0, v - a v • a.reebVector B)).2
-  rw [hJ.apply_snd_apply_zero _ (ha.apply_sub_smul_reebVector v), zero_smul, sub_zero] at key
-  simp only [hJ.apply_eq ha s v, map_add, map_smul, ha.apply_reebVector_right hB, smul_zero,
-    zero_add]
-  exact key.symm
+      B (v - a v • a.reebVector B) (J (0, v - a v • a.reebVector B)).2 :=
+  hJ.apply_apply_snd_eq_of_reebVector_mem_ker ha hB.isRefl (ha.reebVector_mem_ker hB) s v
 
 /-- **The `B` part of the symplectization form on `(x, J x)` is nonnegative:**
 `0 ≤ B(v, (J (s, v))₂)`. -/

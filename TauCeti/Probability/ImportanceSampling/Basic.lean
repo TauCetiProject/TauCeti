@@ -13,6 +13,7 @@ import Mathlib.Probability.StrongLaw
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Integral.Log.FiniteAverage
 import TauCeti.MeasureTheory.Integral.Pi
+import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 import TauCeti.MeasureTheory.Measure.Decomposition.SingularPart
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Convex
@@ -51,8 +52,15 @@ weight, is integrable (`TauCeti.integrable_log_isEstimator_one`); so is the loga
 average weight of `k` points against the finite product `qᵏ`
 (`MeasureTheory.Integrable.log_inv_mul_sum_isWeight`), also with the first point split off
 against `q ⊗ qⁿ` (`MeasureTheory.Integrable.log_inv_mul_add_sum_isWeight`); the first two are
-instances of `MeasureTheory.integrable_log_inv_mul_sum`. Scaling a finite target by `c ≠ ∞`
-scales the weight by `c`, almost everywhere for `q` (`TauCeti.isWeight_smul_left_ae_eq`).
+instances of `MeasureTheory.integrable_log_inv_mul_sum`. The average weight is positive where the
+weights are (`TauCeti.isEstimator_one_pos`). Scaling a finite
+target by `c ≠ ∞` scales the weight by `c`, almost everywhere for `q`
+(`TauCeti.isWeight_smul_left_ae_eq`), and the weight of a σ-finite measure against itself is `1`
+almost everywhere (`TauCeti.isWeight_self_ae_eq`). The weight against the normalized target
+`(p univ)⁻¹ • p` is the mass `p(univ)` almost everywhere
+(`TauCeti.isWeight_ae_eq_of_eq_inv_smul`); conversely, if `p ≠ 0` is σ-finite, `p ≪ q` and the
+weight is almost everywhere constant, the probability measure `q` is the normalized target
+(`TauCeti.eq_inv_smul_of_isWeight_ae_eq`).
 
 `TauCeti.variance_mul_isWeight_le_of_le` bounds the variance of the weighted integrand in terms
 of an upper bound on the weight. A defensive mixture dominates a positive multiple of
@@ -116,6 +124,13 @@ theorem isWeight_le_inv_of_smul_le [SigmaFinite q] {a : ℝ} (ha : 0 < a)
   simpa only [isWeight_def, ENNReal.toReal_inv, ENNReal.toReal_ofReal ha.le] using
     ENNReal.toReal_mono (ENNReal.inv_ne_top.mpr hc) hx
 
+/-- At an atom `x` of the proposal `q` of finite positive mass, the importance weight is the
+ratio `p {x} / q {x}` of the masses. -/
+theorem isWeight_eq_measureReal_singleton_div [p.HaveLebesgueDecomposition q] {x : α}
+    (hx : q {x} ≠ 0) (hx' : q {x} ≠ ∞) : isWeight p q x = p.real {x} / q.real {x} := by
+  rw [isWeight_def, Measure.rnDeriv_eq_measure_singleton_div hx hx', ENNReal.toReal_div,
+    measureReal_def, measureReal_def]
+
 @[fun_prop]
 theorem measurable_isWeight (p q : Measure α) : Measurable (isWeight p q) :=
   (Measure.measurable_rnDeriv p q).ennreal_toReal
@@ -145,6 +160,42 @@ theorem isWeight_smul_left_ae_eq [IsFiniteMeasure p] [p.HaveLebesgueDecompositio
   filter_upwards [Measure.rnDeriv_smul_left_of_ne_top p q hc] with x hx
   simp [isWeight_def, hx]
 
+/-- The importance weight of a σ-finite measure against itself is `1` almost everywhere. -/
+theorem isWeight_self_ae_eq [SigmaFinite q] : isWeight q q =ᵐ[q] fun _ ↦ 1 := by
+  filter_upwards [Measure.rnDeriv_self q] with x hx
+  simp [isWeight_def, hx]
+
+/-- The importance weight against the normalized target is the mass of the target: if the
+probability measure `q` is `(p univ)⁻¹ • p`, then `dp/dq = p(univ)` `q`-almost everywhere. -/
+theorem isWeight_ae_eq_of_eq_inv_smul [IsProbabilityMeasure q] (hq : q = (p Set.univ)⁻¹ • p) :
+    isWeight p q =ᵐ[q] fun _ ↦ p.real Set.univ := by
+  have hq0 : q ≠ 0 := IsProbabilityMeasure.ne_zero q
+  have hc0 : p Set.univ ≠ 0 := fun h ↦ hq0 (by simp [hq, Measure.measure_univ_eq_zero.1 h])
+  have hctop : p Set.univ ≠ ∞ := fun h ↦ hq0 (by simp [hq, h])
+  -- The target is `q` scaled by its mass.
+  have hp : p = p Set.univ • q := by
+    rw [hq, smul_smul, ENNReal.mul_inv_cancel hc0 hctop, one_smul]
+  have hw := isWeight_smul_left_ae_eq (p := q) (q := q) hctop
+  rw [← hp] at hw
+  filter_upwards [hw, isWeight_self_ae_eq (q := q)] with x hx h1
+  rw [hx, h1, mul_one, measureReal_def]
+
+/-- A constant weight characterizes the normalized target: if `p ≠ 0` is σ-finite, `p ≪ q` and
+`dp/dq` is `q`-almost everywhere a constant `c`, then the probability measure `q` is
+`(p univ)⁻¹ • p`. Without `p ≪ q` this fails: for `q = δ₀` and `p = δ₀ + δ₁` on `{0, 1}` the weight
+is constant `1`, but the normalized target is uniform. -/
+theorem eq_inv_smul_of_isWeight_ae_eq [IsProbabilityMeasure q] [SigmaFinite p] (hp : p ≠ 0)
+    (hpq : p ≪ q) {c : ℝ} (hc : isWeight p q =ᵐ[q] fun _ ↦ c) : q = (p Set.univ)⁻¹ • p := by
+  -- The target is `q` with the constant density `c`.
+  have hpc : p = ENNReal.ofReal c • q := by
+    rw [← withDensity_const, ← Measure.withDensity_rnDeriv_eq p q hpq]
+    refine withDensity_congr_ae ?_
+    filter_upwards [ofReal_isWeight_ae_eq (p := p) (q := q), hc] with x hx hcx
+    rw [← hx, hcx]
+  have hc0 : ENNReal.ofReal c ≠ 0 := fun h ↦ hp (by rw [hpc, h, zero_smul])
+  rw [hpc, smul_apply, measure_univ, smul_eq_mul, mul_one, smul_smul,
+    ENNReal.inv_mul_cancel hc0 ENNReal.ofReal_ne_top, one_smul]
+
 /-- The importance sampling estimate of `∫ f dp` from the first `n` samples `X i` drawn from the
 proposal `q`: the average `(1/n) ∑_{i<n} f(X i) w(X i)` of the weighted values, with `w` the
 importance weight `TauCeti.isWeight p q`. It is `0` for `n = 0`. -/
@@ -167,6 +218,14 @@ theorem isEstimator_zero (p q : Measure α) (f : α → ℝ) (X : ℕ → Ω →
 theorem isEstimator_one (p q : Measure α) (X : ℕ → Ω → α) (n : ℕ) (ω : Ω) :
     isEstimator p q (fun _ ↦ 1) X n ω = (n : ℝ)⁻¹ * ∑ i ∈ range n, isWeight p q (X i ω) := by
   simp only [isEstimator_def, one_mul]
+
+/-- The average of `n ≥ 1` importance weights is positive where the weights of the first `n`
+samples are. -/
+theorem isEstimator_one_pos {X : ℕ → Ω → α} {n : ℕ} (hn : 1 ≤ n) {ω : Ω}
+    (h : ∀ i ∈ range n, 0 < isWeight p q (X i ω)) :
+    0 < isEstimator p q (fun _ ↦ 1) X n ω := by
+  rw [isEstimator_one]
+  exact mul_pos (inv_pos.2 (Nat.cast_pos.2 hn)) (sum_pos h (nonempty_range_iff.2 (by omega)))
 
 /-- The importance sampling estimate is additive in the integrand. -/
 theorem isEstimator_add (p q : Measure α) (f g : α → ℝ) (X : ℕ → Ω → α) (n : ℕ) (ω : Ω) :
