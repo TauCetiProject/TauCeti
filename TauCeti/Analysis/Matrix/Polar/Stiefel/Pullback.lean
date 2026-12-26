@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Analysis.Matrix.Polar.Rectangular
 public import TauCeti.Analysis.Optimization.SmoothOnOpBall
+public import TauCeti.LinearAlgebra.Matrix.NewtonSchulz
 import TauCeti.Analysis.Matrix.Polar.Norm
 import TauCeti.Analysis.Matrix.Polar.Stiefel.Distance
+import TauCeti.Analysis.Matrix.Polar.Stiefel.NewtonSchulz
 import TauCeti.Analysis.Matrix.Polar.Stiefel.Remainder
 
 /-!
@@ -33,6 +35,10 @@ by `‖Z‖²` too, giving the pullback bound with an explicit constant,
 
 (`TauCeti.SmoothOnOpBall.apply_polarFactor_add_le_add_trace_add_mul_sq_of_tangent`). This is
 the constant `L α² / 2 + G β` of Boumal, Absil and Cartis with `α = 1` and `β = 1 / 2`.
+
+One or more Newton–Schulz steps can replace the polar factor when `‖Z‖_op ≤ √2`. The
+absolute change to the cost is at most `(3 / 8) G ‖Z‖_op² ‖Z‖²`. This includes the endpoint,
+where the iterate can lose rank but still belongs to the operator-norm unit ball.
 
 ## References
 
@@ -82,5 +88,38 @@ theorem apply_polarFactor_add_le_add_trace_add_mul_sq_of_tangent
     (X + Z).polarFactor_mem_opUnitBall hα hβ
   have hc : L * 1 ^ 2 / 2 + G * (1 / 2) = (L + G) / 2 := by ring
   rwa [hc] at h
+
+/-- **Cost of replacing the polar factor by Newton–Schulz iterates.** The error is
+fourth order in the tangent step, uniformly in the positive iteration count. -/
+theorem abs_sub_apply_polarFactor_le_of_newtonSchulz_iterate
+    (hf : SmoothOnOpBall f gradf L G) {X Z : Matrix m n ℝ} (hX : Xᵀ * X = 1)
+    (hZ : Xᵀ * Z + Zᵀ * X = 0)
+    (hop : ‖(Matrix.toEuclideanLin Z).toContinuousLinearMap‖ ≤ Real.sqrt 2)
+    {k : ℕ} (hk : k ≠ 0) :
+    |f (Matrix.newtonSchulz^[k] (X + Z)) - f (X + Z).polarFactor| ≤
+      3 / 8 * G * ‖(Matrix.toEuclideanLin Z).toContinuousLinearMap‖ ^ 2 * ‖Z‖ ^ 2 := by
+  have hmem : Matrix.newtonSchulz^[k] (X + Z) ∈ opUnitBall m n :=
+    mem_opUnitBall.mpr <| X.opNorm_newtonSchulz_iterate_add_le_one_of_tangent hX hZ
+      (hop.trans (Real.sqrt_le_sqrt (by norm_num))) hk
+  refine (hf.abs_sub_le (X + Z).polarFactor_mem_opUnitBall hmem).trans ?_
+  exact (mul_le_mul_of_nonneg_left
+    (X.frobenius_norm_newtonSchulz_iterate_add_sub_polarFactor_le_of_tangent hX hZ hop hk)
+    hf.bound_nonneg).trans_eq (by ring)
+
+/-- **Newton–Schulz pullback bound.** For a tangent step of operator norm at most `√2`,
+the quadratic pullback coefficient increases by at most `(3 / 8) G ‖Z‖_op²`. -/
+theorem apply_newtonSchulz_iterate_add_le_of_tangent
+    (hf : SmoothOnOpBall f gradf L G) {X Z : Matrix m n ℝ} (hX : Xᵀ * X = 1)
+    (hZ : Xᵀ * Z + Zᵀ * X = 0)
+    (hop : ‖(Matrix.toEuclideanLin Z).toContinuousLinearMap‖ ≤ Real.sqrt 2)
+    {k : ℕ} (hk : k ≠ 0) :
+    f (Matrix.newtonSchulz^[k] (X + Z)) ≤ f X + Matrix.trace ((gradf X)ᵀ * Z) +
+      ((L + G) / 2 + 3 / 8 * G * ‖(Matrix.toEuclideanLin Z).toContinuousLinearMap‖ ^ 2) *
+        ‖Z‖ ^ 2 := by
+  rw [add_mul, ← add_assoc]
+  have h := (abs_le.mp
+    (hf.abs_sub_apply_polarFactor_le_of_newtonSchulz_iterate hX hZ hop hk)).2
+  exact (sub_le_iff_le_add'.mp h).trans
+    (add_le_add (hf.apply_polarFactor_add_le_add_trace_add_mul_sq_of_tangent hX hZ) le_rfl)
 
 end TauCeti.SmoothOnOpBall
