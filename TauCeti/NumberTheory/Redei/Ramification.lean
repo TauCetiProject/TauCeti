@@ -120,7 +120,7 @@ private theorem apply_eq_self_of_sq_eq (hp2 : p ≠ 2)
     (w.asIdeal.two_notMem_of_liesOver hp.out hp2) hσ ?_ hc
     ((pow_left_inj₀ zero_le zero_le two_ne_zero).mp ?_)
   · refine sq_eq_sq_iff_eq_or_eq_neg.mp ?_
-    rw [AlgEquiv.smul_def, ← map_pow, hr, map_add, map_mul, σ.commutes, σ.commutes, hσa]
+    simp only [AlgEquiv.smul_def, ← map_pow, hr, map_add, map_mul, σ.commutes, hσa]
   · rw [← map_pow, hr, hcr]
 
 /-- At a point of `x² = a y² + b z²` with `b, z ≠ 0`, the valuation of `x + y sa` is that of `x` if
@@ -137,11 +137,18 @@ private theorem valuation_add_mul_eq (hsa : sa ^ 2 = algebraMap ℚ F a)
     rintro rfl
     simp [hb0, hz] at hpt
   obtain ⟨hx, hlt⟩ := padicValRat_sq_lt ha hb hb0 hy hz hpt
+  -- Compare the squares, which are the rational numbers `x²` and `a y²`.
+  have hsq {c : F} {q : ℚ} (hq : q ≠ 0) (hc : c ^ 2 = algebraMap ℚ F q) :
+      w.valuation F c ^ 2 = exp (-(w.asIdeal.ramificationIdx ℤ * padicValRat p q)) := by
+    rw [← map_pow, hc, w.valuation_algebraMap_rat (p := p) hq]
+  have hy2 : (algebraMap ℚ F y * sa) ^ 2 = algebraMap ℚ F (a * y ^ 2) := by
+    rw [map_mul, map_pow, ← hsa]
+    ring
   refine ⟨hx, Valuation.map_add_eq_of_lt_left _ ?_⟩
   refine (pow_lt_pow_iff_left₀ zero_le zero_le two_ne_zero).mp ?_
-  rw [← map_pow, ← map_pow, mul_pow, hsa, ← map_pow, ← map_mul, ← map_pow, mul_comm (y ^ 2),
-    w.valuation_algebraMap_rat (p := p) (mul_ne_zero ha0 (pow_ne_zero 2 hy)),
-    w.valuation_algebraMap_rat (p := p) (pow_ne_zero 2 hx), exp_lt_exp, neg_lt_neg_iff]
+  rw [hsq (mul_ne_zero ha0 (pow_ne_zero 2 hy)) hy2,
+    hsq (pow_ne_zero 2 hx) (map_pow (algebraMap ℚ F) x 2).symm]
+  refine exp_lt_exp.mpr (neg_lt_neg ?_)
   exact mul_lt_mul_of_pos_left hlt (by exact_mod_cast he)
 
 /-- The ramification index at an odd prime `p` of a conic field of `(a, b)` at a point with `z ≠ 0`
@@ -161,7 +168,7 @@ private theorem ramificationIdx_eq_two [IsGalois ℚ F] (hp2 : p ≠ 2)
     have hσa : σ sa = sa := hfix 0
     obtain ⟨hx, hval⟩ := valuation_add_mul_eq w hsa ha hb hb0 hz hpt
     obtain ⟨m, hm⟩ := ha
-    set k := padicValRat p x with hk
+    set k := padicValRat p x
     refine TauCeti.IntermediateField.algEquiv_eq_one_of_adjoin_eq_top htop ?_
     rintro _ (rfl | rfl | rfl)
     · exact hσa
@@ -172,10 +179,15 @@ private theorem ramificationIdx_eq_two [IsGalois ℚ F] (hp2 : p ≠ 2)
       · rw [map_mul, map_zpow₀, hσa, σ.commutes]
       · have hsak : (sa ^ k) ^ 2 = algebraMap ℚ F (a ^ k) := by
           rw [← zpow_natCast, zpow_comm, zpow_natCast, hsa, map_zpow₀]
-        rw [hval, map_mul, mul_pow, ← map_pow, hsak, w.valuation_algebraMap_natCast_zpow,
-          w.valuation_algebraMap_rat (p := p) (zpow_ne_zero _ ha0),
-          w.valuation_algebraMap_rat (p := p) hx, padicValRat.zpow, hm, ← hk, ← exp_nsmul,
-          ← exp_add]
+        have hvsa : w.valuation F (sa ^ k) ^ 2 =
+            exp (-(w.asIdeal.ramificationIdx ℤ * (k * (2 * m + 1)))) := by
+          rw [← map_pow, hsak, w.valuation_algebraMap_rat (p := p) (zpow_ne_zero _ ha0),
+            padicValRat.zpow, hm]
+        have hvx : w.valuation F (algebraMap ℚ F x + algebraMap ℚ F y * sa) =
+            exp (-(w.asIdeal.ramificationIdx ℤ * k)) :=
+          hval.trans (w.valuation_algebraMap_rat (p := p) hx)
+        simp only [hvx, map_mul, mul_pow, hvsa, w.valuation_algebraMap_natCast_zpow (p := p),
+          ← exp_nsmul, ← exp_add]
         congr 1
         ring
   rw [Ideal.card_inertia_eq_ramificationIdx ℤ] at hle
@@ -222,7 +234,7 @@ private theorem ramificationIdx_eq_one_iff [IsGalois ℚ F] (hp2 : p ≠ 2)
     · refine apply_eq_self_of_sq_eq w hp2 hr hσ hσa (σ.commutes ((p : ℚ) ^ (-k))) ?_
       have hvβ : v.valuation L β = exp (k + k) := by
         rw [← hk, exp_log ((Valuation.ne_zero_iff _).mpr hβ)]
-      rw [hβF, ← hw, hvβ, w.valuation_algebraMap_natCast_zpow, ← exp_nsmul, ← exp_nsmul]
+      simp only [hβF, ← hw, hvβ, w.valuation_algebraMap_natCast_zpow (p := p), ← exp_nsmul]
       congr 1
       ring
 

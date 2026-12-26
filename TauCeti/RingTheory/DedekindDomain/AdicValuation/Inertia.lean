@@ -53,9 +53,12 @@ theorem smul_eq_self_of_mem_inertia_of_valuation_eq (h2 : (2 : R) ∉ v.asIdeal)
     rw [← map_ofNat (algebraMap R L) 2]
     exact v.valuation_eq_one_iff_notMem.mpr h2
   rw [ValuationSubring.mem_nonunits_iff,
-    ← (Valuation.isEquiv_valuation_valuationSubring _).lt_one_iff_lt_one, smul_div₀', hneg, hc,
-    show -x / c - x / c = -(2 * (x / c)) by ring, Valuation.map_neg, map_mul, h2', hw,
-    mul_one] at hlt
-  exact lt_irrefl _ hlt
+    ← (Valuation.isEquiv_valuation_valuationSubring _).lt_one_iff_lt_one] at hlt
+  -- The difference `σ (x / c) - x / c` is `-2 (x / c)`, which has valuation one.
+  have hsub : σ • (x / c) - x / c = -(2 * (x / c)) := by
+    rw [smul_div₀', hneg, hc]
+    ring
+  refine hlt.ne ?_
+  rw [hsub, Valuation.map_neg, map_mul, h2', hw, mul_one]
 
 end IsDedekindDomain.HeightOneSpectrum
