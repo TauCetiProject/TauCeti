@@ -105,8 +105,9 @@ theorem FourierMultiplierBound.eLpNorm_fourierMultiplierCLM_le_of_integrable_fou
     (hfp : MemLp f p volume) :
     eLpNorm (fourierMultiplierCLM H m f) p volume ≤ C * eLpNorm f p volume := by
   -- `f` is the inverse Fourier integral of the integrable datum `𝓕 f`.
-  have hf : ⇑f =ᵐ[volume] 𝓕⁻ (⇑(𝓕 f : Lp H 2 (volume : Measure V))) :=
-    ae_eq_fourierInv_fourier hf₁
+  have hf : ⇑f =ᵐ[volume] 𝓕⁻ (⇑(𝓕 f : Lp H 2 (volume : Measure V))) := by
+    have h := Integrable.coeFn_fourierInv_toLp hf₁ (Lp.memLp _)
+    rwa [Lp.toLp_coeFn, FourierTransform.fourierInv_fourier_eq] at h
   have hT : ⇑(fourierMultiplierCLM H m f) =ᵐ[volume]
       𝓕⁻ (fun ξ ↦ (m ξ • ContinuousLinearMap.id ℂ H) ((𝓕 f : Lp H 2 (volume : Measure V)) ξ)) :=
     coeFn_fourierMultiplierCLM_of_integrable (ae_eq_refl m)

@@ -62,8 +62,6 @@ transform of an `L²` dilation: the `L²` Fourier transform turns the normalized
   transforms are equal, and `MeasureTheory.Lp.eq_zero_iff_fourier_ae_eq_zero`, its form for `0`.
 * `MeasureTheory.Lp.coeFn_fourierInv`: `𝓕⁻ f ξ = 𝓕 f (-ξ)` almost everywhere, for `f ∈ L²`.
 * `MeasureTheory.Lp.coeFn_fourier_fourier`: `𝓕 (𝓕 f) ξ = f (-ξ)` almost everywhere, for `f ∈ L²`.
-* `MeasureTheory.Lp.ae_eq_fourierInv_fourier`: Fourier inversion, `f = 𝓕⁻ (𝓕 f)` almost
-  everywhere with the inverse Fourier integral, for `f ∈ L²` with `𝓕 f` integrable.
 * `MeasureTheory.Lp.eLpNorm_fourier_eq`: Plancherel, `‖𝓕 f‖_{L²} = ‖f‖_{L²}` for the
   representative of `𝓕 f`.
 * `MeasureTheory.Integrable.eLpNorm_fourier_sub_fourier_toLp`: `‖𝓕 g − 𝓕 f‖₂ = ‖g − f‖₂` for
@@ -259,14 +257,6 @@ theorem coeFn_fourier_fourier (f : Lp F 2 (volume : Measure E)) :
   filter_upwards [hneg.ae (coeFn_fourierInv (𝓕 f : Lp F 2 (volume : Measure E)))] with ξ hξ
   rw [neg_neg, FourierTransform.fourierInv_fourier_eq] at hξ
   exact hξ.symm
-
-/-- **Fourier inversion on `L²`.** If the Fourier transform of `f ∈ L²` is integrable, then `f` is
-almost everywhere the inverse Fourier integral of `𝓕 f`. -/
-theorem ae_eq_fourierInv_fourier {f : Lp F 2 (volume : Measure E)}
-    (hf : Integrable (𝓕 f : Lp F 2 (volume : Measure E))) :
-    ⇑f =ᵐ[volume] 𝓕⁻ ⇑(𝓕 f : Lp F 2 (volume : Measure E)) := by
-  have h := hf.coeFn_fourierInv_toLp (Lp.memLp _)
-  rwa [Lp.toLp_coeFn, FourierTransform.fourierInv_fourier_eq] at h
 
 /-- **Plancherel's theorem** for the `L²` seminorm of the representative of `𝓕 f`:
 `‖𝓕 f‖_{L²} = ‖f‖_{L²}`. -/

@@ -13,7 +13,6 @@ import Mathlib.Analysis.Fourier.FourierTransformDeriv
 import Mathlib.Analysis.Fourier.RiemannLebesgueLemma
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
-import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.Analysis.Sobolev.BesselPotential.Schwartz
 import TauCeti.Analysis.Sobolev.Wkp.Classical
 import TauCeti.MeasureTheory.Function.Lp.CastMeasure
@@ -82,8 +81,6 @@ spaces.
 
 ## Main declarations
 
-* `TemperedDistribution.MemSobolev.integrable_fourier`: the Fourier transform of an `L²` function
-  in `H^s`, `2s > n`, is integrable.
 * `TemperedDistribution.MemSobolev.exists_zeroAtInftyContinuousMap_ae_eq`: an `L²` function in
   `H^s`, `2s > n`, agrees almost everywhere with a continuous function vanishing at infinity.
 * `MemSobolev.eLpNorm_one_add_norm_sq_rpow_smul_eq_enorm_toBesselPotentialSpace` (in
@@ -153,25 +150,15 @@ namespace TemperedDistribution
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
 
-/-- The Fourier transform of an `L²` function on `E` lying in the Bessel-potential space `H^s` with
-`s > dim E / 2` is integrable. -/
-theorem MemSobolev.integrable_fourier {s : ℝ} (hs : finrank ℝ E < 2 * s)
-    {u : Lp F 2 (volume : Measure E)} (hu : MemSobolev s 2 (u : 𝓢'(E, F))) :
-    Integrable (𝓕 u : Lp F 2 (volume : Measure E)) := by
-  obtain ⟨v, hv⟩ := hu.fourier_memL1 hs
-  rw [Lp.fourier_toTemperedDistribution_eq] at hv
-  exact (L1.integrable_coeFn v).congr
-    (Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.1 hv).symm
-
 /-- **Sobolev embedding into `C₀`.** An `L²` function on `E` lying in the Bessel-potential space
 `H^s` with `s > dim E / 2` agrees almost everywhere with a continuous function vanishing at
 infinity. -/
 theorem MemSobolev.exists_zeroAtInftyContinuousMap_ae_eq {s : ℝ} (hs : finrank ℝ E < 2 * s)
     {u : Lp F 2 (volume : Measure E)} (hu : MemSobolev s 2 (u : 𝓢'(E, F))) :
     ∃ g : C₀(E, F), u =ᵐ[volume] g := by
-  have hv := hu.integrable_fourier hs
-  set v : Lp F 2 (volume : Measure E) := 𝓕 u
-  have hint : Integrable (fun x => (v : E → F) (-x)) := hv.comp_neg
+  obtain ⟨v, hv⟩ := hu.fourier_memL1 hs
+  have hint : Integrable (fun x => (v : E → F) (-x)) :=
+    (L1.integrable_coeFn v).comp_neg
   -- The inverse Fourier transform of `v` is the Fourier transform of `x ↦ v (-x)`.
   have hneg : 𝓕⁻ (v : E → F) = 𝓕 (fun x => (v : E → F) (-x)) :=
     Real.fourierInv_eq_fourier_comp_neg _
@@ -181,10 +168,10 @@ theorem MemSobolev.exists_zeroAtInftyContinuousMap_ae_eq {s : ℝ} (hs : finrank
         Real.continuous_fourierChar
         (by simpa only [innerₗ_apply_apply] using continuous_inner) hint
       zero_at_infty' := hneg ▸ tendsto_integral_exp_inner_smul_cocompact _ }
-  -- Fourier inversion on `L²` identifies `u` with `𝓕⁻ v`.
+  -- Fourier inversion on `𝓢'` identifies `u` with `𝓕⁻ v`.
   refine ⟨g, ?_⟩
   rw [ZeroAtInftyContinuousMap.coe_mk]
-  exact Lp.ae_eq_fourierInv_fourier hv
+  exact Lp.ae_eq_fourierInv_of_fourier_eq hv
 
 /-- **The `H^s` norm on the Fourier side.** If the Fourier transform of `f ∈ H^s` is an `L¹`
 function `v`, then `‖f‖_{H^s}` is the `L²` norm of `(1 + ‖ξ‖ ^ 2) ^ (s / 2) v`. -/
