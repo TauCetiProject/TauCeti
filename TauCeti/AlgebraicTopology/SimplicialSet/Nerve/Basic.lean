@@ -83,6 +83,8 @@ with a constant simplicial set.
   on objects.
 * `CategoryTheory.nerveMap_app_mk₂`: it sends the `2`-simplex of a composable pair to the
   `2`-simplex of the image pair.
+* `CategoryTheory.nerve.nonempty_compStruct_of_homEquiv_comp`: edges whose morphisms compose
+  bound a triangle.
 * `CategoryTheory.nerve.homEquiv_map_nerveMap`, `CategoryTheory.nerve.edgeMk_map_nerveMap`: it
   sends the edge of a morphism to the edge of its image.
 -/
@@ -510,6 +512,21 @@ lemma nerveMap_app_mk₂ {C D : Type u} [Category.{v} C] [Category.{v} D] (F : C
     (nerveMap F).app (Opposite.op ⦋2⦌) (ComposableArrows.mk₂ f g) =
       ComposableArrows.mk₂ (F.map f) (F.map g) :=
   ComposableArrows.ext₂_of_arrow rfl rfl
+
+/-- Three edges of a nerve bound a triangle when their morphisms compose. -/
+lemma nerve.nonempty_compStruct_of_homEquiv_comp {C : Type u} [Category.{v} C]
+    {x y z : (nerve C) _⦋0⦌} {e₀₁ : (nerve C).Edge x y} {e₁₂ : (nerve C).Edge y z}
+    {e₀₂ : (nerve C).Edge x z} (h : homEquiv e₀₁ ≫ homEquiv e₁₂ = homEquiv e₀₂) :
+    Nonempty (SSet.Edge.CompStruct e₀₁ e₁₂ e₀₂) := by
+  obtain ⟨x, rfl⟩ := nerveEquiv.symm.surjective x
+  obtain ⟨y, rfl⟩ := nerveEquiv.symm.surjective y
+  obtain ⟨z, rfl⟩ := nerveEquiv.symm.surjective z
+  obtain ⟨f, rfl⟩ := edgeMk_surjective e₀₁
+  obtain ⟨g, rfl⟩ := edgeMk_surjective e₁₂
+  obtain ⟨k, rfl⟩ := edgeMk_surjective e₀₂
+  exact (nonempty_compStruct_iff f g k).2 (by
+    simp only [homEquiv_edgeMk] at h
+    exact h)
 
 /-- The map of nerves induced by a functor `F` sends an edge given by a morphism `f` to the edge
 given by `F.map f`. -/

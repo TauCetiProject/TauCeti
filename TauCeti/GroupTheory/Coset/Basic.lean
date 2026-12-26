@@ -13,6 +13,7 @@ public import Mathlib.GroupTheory.Coset.Basic
 public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.GroupTheory.Index
 import Mathlib.GroupTheory.OrderOfElement
+import TauCeti.Algebra.Group.Subgroup.MulOpposite
 
 /-!
 # Evaluating the decomposition of a group into cosets and a subgroup
@@ -163,7 +164,6 @@ namespace Subgroup
 /-- Every left-coset equivalence class of a finite subgroup is finite. -/
 theorem finite_leftRel {G : Type*} [Group G] (K : Subgroup G) [Finite K] (x : G) :
     {y | QuotientGroup.leftRel K y x}.Finite := by
-  let : Finite K.op := Finite.of_equiv K K.equivOp
   simpa only [QuotientGroup.leftRel, MulAction.orbitRel_apply, Set.ofPred_mem_eq] using
     (Finite.finite_mulAction_orbit (M := K.op) x)
 
