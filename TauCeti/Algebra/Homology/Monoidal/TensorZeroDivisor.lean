@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.Monoidal.Summand
+import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 import TauCeti.Algebra.Homology.TotalComplex.Basic
 public import TauCeti.CategoryTheory.Monoidal.TensorZeroDivisor
 
@@ -27,12 +28,6 @@ open TauCeti
 
 namespace HomologicalComplex
 
-private lemma exists_nonzero_component {C : Type*} [Category* C] [HasZeroMorphisms C]
-    {I : Type*} {c : ComplexShape I} {A B : HomologicalComplex C c} {u : A ⟶ B}
-    (hu : u ≠ 0) : ∃ i, u.f i ≠ 0 := by
-  by_contra! he
-  exact hu (hom_ext _ _ he)
-
 variable {C : Type*} [Category* C] [MonoidalCategory C] [Preadditive C]
   [(curriedTensor C).Additive] [∀ X : C, ((curriedTensor C).obj X).Additive]
   {I : Type*} [AddMonoid I] [DecidableEq I] {c : ComplexShape I} [c.TensorSigns]
@@ -43,8 +38,8 @@ in the coefficient category. -/
 theorem tensorHom_ne_zero (hC : NoTensorZeroDivisorsHom C)
     {f : X ⟶ Y} {g : Z ⟶ W} (hf : f ≠ 0) (hg : g ≠ 0) : tensorHom f g ≠ 0 := by
   intro h
-  obtain ⟨i, hi⟩ := exists_nonzero_component hf
-  obtain ⟨j, hj⟩ := exists_nonzero_component hg
+  obtain ⟨i, hi⟩ := exists_f_ne_zero_of_ne_zero hf
+  obtain ⟨j, hj⟩ := exists_f_ne_zero_of_ne_zero hg
   apply hj
   apply Or.resolve_left _ hi
   apply noTensorZeroDivisorsHom_iff.mp hC (f.f i) (g.f j)
@@ -56,8 +51,8 @@ theorem not_isZero_tensorObj (hC : NoTensorZeroDivisors C)
     {A B : HomologicalComplex C c} [HasTensor A B]
     (hA : ¬ IsZero A) (hB : ¬ IsZero B) : ¬ IsZero (tensorObj A B) := by
   intro h
-  obtain ⟨i, hi⟩ := exists_nonzero_component (mt (IsZero.iff_id_eq_zero A).mpr hA)
-  obtain ⟨j, hj⟩ := exists_nonzero_component (mt (IsZero.iff_id_eq_zero B).mpr hB)
+  obtain ⟨i, hi⟩ := exists_f_ne_zero_of_ne_zero (mt (IsZero.iff_id_eq_zero A).mpr hA)
+  obtain ⟨j, hj⟩ := exists_f_ne_zero_of_ne_zero (mt (IsZero.iff_id_eq_zero B).mpr hB)
   have hz : IsZero ((A.X i) ⊗ (B.X j)) :=
     ((eval C c (i + j)).map_isZero h).of_mono (ιTensorObj A B i j (i + j) rfl)
   rcases noTensorZeroDivisors_iff.mp hC _ _ hz with ha | hb
@@ -79,5 +74,15 @@ theorem noTensorZeroDivisorsHom (hC : NoTensorZeroDivisorsHom C) :
   refine or_iff_not_imp_left.mpr fun hf => ?_
   by_contra hg
   exact tensorHom_ne_zero hC hf hg h
+
+/-- Absence of tensor zero-divisors on objects passes to complexes without any
+nonvanishing assumption on tensor products of morphisms. -/
+theorem noTensorZeroDivisors (hC : NoTensorZeroDivisors C) :
+    NoTensorZeroDivisors (HomologicalComplex C c) := by
+  refine noTensorZeroDivisors_iff.mpr ?_
+  intro A B h
+  refine or_iff_not_imp_left.mpr fun hA => ?_
+  by_contra hB
+  exact not_isZero_tensorObj hC hA hB h
 
 end HomologicalComplex
