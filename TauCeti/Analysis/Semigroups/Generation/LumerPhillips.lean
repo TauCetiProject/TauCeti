@@ -34,6 +34,9 @@ be checked on an initial test domain.
   Yosida limit semigroup of a densely defined m-dissipative `A` is `A`.
 * `TauCeti.Semigroups.IsMDissipative.exists_contractionSemigroup_generator_eq`: the
   **Lumer--Phillips generation theorem**.
+* `TauCeti.Semigroups.IsDissipative.exists_contractionSemigroup_generator_eq_closure_of_denseRange`:
+  the closure of a densely defined dissipative operator with a dense positive-shift range
+  generates a contraction semigroup.
 * `TauCeti.Semigroups.exists_contractionSemigroup_generator_eq_iff`: an operator generates a
   contraction semigroup exactly when it is densely defined and m-dissipative.
 * The duality-set characterization with a nonpositive witness for each `x ∈ D(A)`.

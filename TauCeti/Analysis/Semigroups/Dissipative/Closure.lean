@@ -11,9 +11,9 @@ public import TauCeti.Analysis.Semigroups.Dissipative.Relation
 # Closures of dissipative operators
 
 A densely defined dissipative partial linear map is closable and its closure remains
-dissipative. If a positive scalar shift of the operator has dense range, its closure is
-m-dissipative. The range condition can thus be checked on an initial test domain before
-applying a generation theorem to the closure.
+dissipative. On a Banach space, if a closable dissipative operator has a positive scalar
+shift with dense range, its closure is m-dissipative. The range condition can thus be checked
+on an initial test domain before applying a generation theorem to the closure.
 
 ## References
 
