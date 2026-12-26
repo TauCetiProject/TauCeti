@@ -14,34 +14,38 @@ public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Topology
 
 Let `M` be a manifold modelled on `I` and `V` a vector bundle over `M` with model fiber `F`. A
 `C^n` map `S : M → TotalSpace F V` is the graph of a section when it lies over the identity of
-`M`, and it has support in a set `K ⊆ M` when it agrees with the zero section outside `K`. Near
-the identity, the Weinstein chart of the diagonal (`Diffeomorph.diagonalChart`) of a
-diffeomorphism equal to the identity outside a fixed compact set `K` is a supported section of
-`T*M` (`Diffeomorph.diagonalChartFixing`), and `Set.SupportedSection I F n V K` bundles such
-sections as a subtype of the `C^n` maps. The support-stage chart takes the zero supported section
-whenever the diagonal chart is not supported in `K`, and the zero section itself is
-`Set.zeroSupportedSection I F n V K`.
+`M`, and it has support in a set `K ⊆ M` when the closed support of that section lies in `K`
+(for closed `K`, equivalently when it agrees with the zero section outside `K`). Near the
+identity, the Weinstein chart of the diagonal (`Diffeomorph.diagonalChart`) of a diffeomorphism
+equal to the identity outside a fixed compact set `K` is a supported section of `T*M`
+(`Diffeomorph.diagonalChartFixing`), and `ContMDiffSection.SupportedSection I F n V K` bundles
+such sections as a subtype of the `C^n` maps. The support-stage chart takes the zero supported
+section whenever the diagonal chart is not supported in `K`, and the zero section itself is
+`ContMDiffSection.zeroSupportedSection I F n V K`.
 
 ## Main definitions
 
-* `Set.supportedSections`: the graphs of the `C^n` sections of `V` vanishing outside `K`, as a set
-  of `C^n` maps `M → TotalSpace F V`.
-* `Set.SupportedSection`: the subtype of supported sections represented by their graphs.
-* `Set.zeroSupportedSection`: the zero section as a supported section.
+* `ContMDiffSection.supportedSections`: the graphs of the `C^n` sections of `V` supported in `K`,
+  as a set of `C^n` maps `M → TotalSpace F V`.
+* `ContMDiffSection.SupportedSection`: the subtype of supported sections represented by their
+  graphs.
+* `ContMDiffSection.zeroSupportedSection`: the zero section as a supported section.
 
 ## Main results
 
-* `Set.mem_supportedSections`: membership is the pointwise vanishing condition off `K` together
-  with the section condition.
-* `Set.supportedSections_mono`: supported sections increase with the supporting set.
-* `Set.supportedSection_proj`: a supported section lies over the identity of `M`.
-* `Set.supportedSection_apply_eq_zeroSection`: a supported section equals the zero section off `K`.
+* `ContMDiffSection.mem_supportedSections`: membership means that the map is the graph of a
+  section whose closed support lies in `K`.
+* `ContMDiffSection.supportedSections_mono`: supported sections increase with the supporting set.
+* `ContMDiffSection.supportedSection_proj`: a supported section lies over the identity of `M`.
+* `ContMDiffSection.supportedSection_apply_eq_zeroSection`: a supported section equals the zero
+  section off `K`.
 * `ContMDiffSection.toContMDiffMap_mem_supportedSections_iff`: the graph of a section is a
-  supported section exactly when the section vanishes off `K`.
-* `Set.coe_zeroSupportedSection`: the underlying map of the zero supported section is the zero
-  section.
-* `Set.eventually_nhds_zeroSupportedSection_of_eventually`: an eventual property on the maps
-  vanishing off `K` near the zero section transfers to the subtype of supported sections.
+  supported section exactly when the section has closed support in `K`.
+* `ContMDiffSection.coe_zeroSupportedSection`: the underlying map of the zero supported section
+  is the zero section.
+* `ContMDiffSection.eventually_nhds_zeroSupportedSection_of_eventually`: an eventual property on
+  the maps vanishing off `K` near the zero section transfers to the subtype of supported
+  sections.
 
 ## References
 
@@ -56,7 +60,7 @@ noncomputable section
 open Bundle Set
 open scoped Manifold ContDiff Topology
 
-namespace Set
+namespace ContMDiffSection
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
@@ -70,9 +74,8 @@ section Bundle
 
 variable [∀ x, AddCommGroup (V x)] [∀ x, Module 𝕜 (V x)] [VectorBundle 𝕜 F V]
 
-/-- **Supported sections into a vector bundle.** The graphs of the `C^n` sections of `V` that
-vanish outside a set `K ⊆ M`, as a set of `C^n` maps `M → TotalSpace F V`. For a compact `K`
-these are the graphs of the sections with support in `K`. -/
+/-- **Supported sections into a vector bundle.** The graphs of the `C^n` sections of `V` whose
+closed support lies in a set `K ⊆ M`, as a set of `C^n` maps `M → TotalSpace F V`. -/
 def supportedSections (I : ModelWithCorners 𝕜 E H) (F : Type*)
     [NormedAddCommGroup F] [NormedSpace 𝕜 F] (n : ℕ∞ω) (V : M → Type*)
     [TopologicalSpace (TotalSpace F V)] [∀ x : M, TopologicalSpace (V x)]
@@ -80,38 +83,28 @@ def supportedSections (I : ModelWithCorners 𝕜 E H) (F : Type*)
     [VectorBundle 𝕜 F V] (K : Set M) :
     Set C^n⟮I, M; I.prod 𝓘(𝕜, F), TotalSpace F V⟯ :=
   ContMDiffSection.toContMDiffMap ''
-    (ContMDiffSection.vanishingOn I F n V Kᶜ)
+    (ContMDiffSection.supportedIn I F n V K)
 
-/-- Membership in `supportedSections` is the pointwise vanishing condition off `K` together with
-the condition of lying over the identity of `M`. -/
+/-- Membership in `supportedSections` means that the map is the graph of a section whose closed
+support lies in `K`. -/
 @[simp]
 theorem mem_supportedSections {K : Set M}
     {S : C^n⟮I, M; I.prod 𝓘(𝕜, F), TotalSpace F V⟯} :
     S ∈ supportedSections (I := I) (n := n) (F := F) (V := V) K ↔
-      (∀ x ∉ K, S x = zeroSection F V x) ∧ ∀ x, (S x).proj = x := by
-  constructor
-  · rintro ⟨s, hs, rfl⟩
-    refine ⟨fun x hx ↦ ?_, fun x ↦ ?_⟩
-    · rw [ContMDiffSection.toContMDiffMap_apply,
-        ContMDiffSection.mem_vanishingOn.1 hs x (by simpa using hx)]
-      rfl
-    · rw [ContMDiffSection.toContMDiffMap_apply]
-  · rintro ⟨hzero, hproj⟩
-    obtain ⟨s, rfl⟩ := ContMDiffSection.mem_range_toContMDiffMap_iff.2 hproj
-    refine ⟨s, ContMDiffSection.mem_vanishingOn.2 fun x hx ↦ ?_, rfl⟩
-    have hval := hzero x hx
-    rw [ContMDiffSection.toContMDiffMap_apply] at hval
-    simpa only using TotalSpace.mk_inj.1 hval
+      ∃ s : Cₛ^n⟮I; F, V⟯, s.toContMDiffMap = S ∧ s.tsupport ⊆ K := by
+  rw [supportedSections, Set.mem_image]
+  simp only [SetLike.mem_coe, mem_supportedIn]
+  exact ⟨fun ⟨s, hs, h⟩ ↦ ⟨s, h, hs⟩, fun ⟨s, h, hs⟩ ↦ ⟨s, hs, h⟩⟩
 
 /-- Supported sections increase with the supporting set. -/
 theorem supportedSections_mono {K K' : Set M} (h : K ⊆ K') :
     supportedSections (I := I) (n := n) (F := F) (V := V) K ⊆
       supportedSections (I := I) (n := n) (F := F) (V := V) K' :=
-  image_mono (ContMDiffSection.vanishingOn_antitone (compl_subset_compl.2 h))
+  image_mono (ContMDiffSection.supportedIn_mono h)
 
 /-- Supported sections of a vector bundle in a set `K`, bundled as a subtype of their graphs in
-the `C^n` maps `M → TotalSpace F V`; a supported section lies over the identity of `M` and agrees
-with the zero section outside `K` (`Set.supportedSections`). -/
+the `C^n` maps `M → TotalSpace F V`; a supported section lies over the identity of `M` and its
+section has closed support in `K` (`ContMDiffSection.supportedSections`). -/
 abbrev SupportedSection (I : ModelWithCorners 𝕜 E H) (F : Type*)
     [NormedAddCommGroup F] [NormedSpace 𝕜 F] (n : ℕ∞ω) (V : M → Type*)
     [TopologicalSpace (TotalSpace F V)] [∀ x : M, TopologicalSpace (V x)]
@@ -124,24 +117,30 @@ abbrev SupportedSection (I : ModelWithCorners 𝕜 E H) (F : Type*)
 @[simp]
 theorem supportedSection_proj {K : Set M}
     (S : SupportedSection (I := I) (n := n) (F := F) (V := V) K) (x : M) :
-    (S.val x).proj = x :=
-  (mem_supportedSections.1 S.property).2 x
+    (S.val x).proj = x := by
+  obtain ⟨s, hs, -⟩ := mem_supportedSections.1 S.property
+  rw [← hs, ContMDiffSection.toContMDiffMap_apply]
 
 /-- A supported section equals the zero section outside `K`. -/
 @[simp]
 theorem supportedSection_apply_eq_zeroSection {K : Set M}
     (S : SupportedSection (I := I) (n := n) (F := F) (V := V) K) {x : M} (hx : x ∉ K) :
-    S.val x = zeroSection F V x :=
-  (mem_supportedSections.1 S.property).1 x hx
+    S.val x = zeroSection F V x := by
+  obtain ⟨s, hs, hts⟩ := mem_supportedSections.1 S.property
+  rw [← hs, ContMDiffSection.toContMDiffMap_apply]
+  have hzero : s x = 0 := s.eq_zero_of_notMem_tsupport fun h ↦ hx (hts h)
+  rw [hzero]
+  rfl
 
-/-- The graph of a section is a supported section exactly when the section vanishes off `K`. -/
+/-- The graph of a section is a supported section exactly when the section has closed support in
+`K`. -/
 @[simp 1100]
-theorem _root_.ContMDiffSection.toContMDiffMap_mem_supportedSections_iff
+theorem toContMDiffMap_mem_supportedSections_iff
     {K : Set M} {s : Cₛ^n⟮I; F, V⟯} :
     s.toContMDiffMap ∈ supportedSections (I := I) (n := n) (F := F) (V := V) K ↔
-      ∀ x ∉ K, s x = 0 := by
-  rw [supportedSections, ContMDiffSection.toContMDiffMap_injective.mem_set_image]
-  simp
+      s.tsupport ⊆ K := by
+  rw [supportedSections, toContMDiffMap_injective.mem_set_image]
+  exact mem_supportedIn
 
 /-- The zero section of a vector bundle, as a supported section. -/
 def zeroSupportedSection (I : ModelWithCorners 𝕜 E H) (F : Type*)
@@ -151,7 +150,7 @@ def zeroSupportedSection (I : ModelWithCorners 𝕜 E H) (F : Type*)
     [VectorBundle 𝕜 F V] (K : Set M) :
     SupportedSection I F n V K :=
   ⟨(0 : ContMDiffSection I F n V).toContMDiffMap,
-    ⟨0, ContMDiffSection.vanishingOn I F n V Kᶜ |>.zero_mem, rfl⟩⟩
+    ⟨0, (ContMDiffSection.supportedIn I F n V K).zero_mem, rfl⟩⟩
 
 /-- The underlying map of the zero supported section is the zero section. -/
 @[simp]
@@ -179,7 +178,13 @@ theorem eventually_nhds_zeroSupportedSection_of_eventually {K : Set M}
   have h' : ∀ᶠ S in 𝓝[supportedSections (I := I) (n := n) (F := F) (V := V) K]
       (zeroSupportedSection (I := I) (n := n) (F := F) (V := V) K).val, P S := by
     rw [coe_zeroSupportedSection]
-    exact h.filter_mono (nhdsWithin_mono _ fun S hS ↦ (mem_supportedSections.1 hS).1)
+    refine h.filter_mono (nhdsWithin_mono _ fun S hS ↦ ?_)
+    obtain ⟨s, hs, hts⟩ := mem_supportedSections.1 hS
+    intro x hx
+    rw [← hs, ContMDiffSection.toContMDiffMap_apply]
+    have hzero : s x = 0 := s.eq_zero_of_notMem_tsupport fun h ↦ hx (hts h)
+    rw [hzero]
+    rfl
   exact (eventually_nhds_subtype_iff (supportedSections (I := I) (n := n) (F := F) (V := V) K)
     (zeroSupportedSection (I := I) (n := n) (F := F) (V := V) K) (fun S ↦ P S)).2 h'
 
@@ -187,4 +192,4 @@ end Topology
 
 end Bundle
 
-end Set
+end ContMDiffSection
