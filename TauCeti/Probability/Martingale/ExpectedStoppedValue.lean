@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.CountableStopping
+import TauCeti.Data.Set.Finite
 
 /-!
 # Martingales are characterized by their expected stopped values
@@ -57,15 +58,6 @@ namespace MeasureTheory
 variable {Ω ι E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω} [Nonempty ι]
   [NormedAddCommGroup E] [NormedSpace ℝ E] {X : ι → Ω → E} {τ : Ω → WithTop ι}
 
-/-- A time with values in a finite set of times has countable range and is bounded. -/
-private theorem countable_range_and_exists_le_of_mem_finset [Preorder ι] [IsDirectedOrder ι]
-    {s : Finset ι} (hs : ∀ ω, τ ω ∈ WithTop.some '' (s : Set ι)) :
-    (range τ).Countable ∧ ∃ T : ι, ∀ ω, τ ω ≤ T := by
-  obtain ⟨T, hT⟩ := s.exists_le
-  refine ⟨((s.finite_toSet.image _).subset (range_subset_iff.2 hs)).countable, T, fun ω ↦ ?_⟩
-  obtain ⟨i, hi, hiω⟩ := hs ω
-  exact hiω ▸ WithTop.coe_le_coe.2 (hT i hi)
-
 section Forward
 
 variable [PartialOrder ι] [IsDirectedOrder ι] {ℱ : Filtration ι m} [SigmaFiniteFiltration μ ℱ]
@@ -94,8 +86,9 @@ The time set is a directed partial order. -/
 theorem Martingale.integral_stoppedValue_eq_of_mem_finset (hX : Martingale X ℱ μ)
     (hτ : IsStoppingTime ℱ τ) {s : Finset ι} (hs : ∀ ω, τ ω ∈ WithTop.some '' (s : Set ι))
     (t : ι) : ∫ ω, stoppedValue X τ ω ∂μ = ∫ ω, X t ω ∂μ := by
-  obtain ⟨hc, _, hT⟩ := countable_range_and_exists_le_of_mem_finset hs
-  exact hX.integral_stoppedValue_eq_of_countable_range hτ hc hT t
+  obtain ⟨_, hT⟩ := s.finite_toSet.exists_forall_le_of_forall_mem_image WithTop.coe_mono hs
+  exact hX.integral_stoppedValue_eq_of_countable_range hτ
+    (s.countable_toSet.range_of_forall_mem_image hs) hT t
 
 end Forward
 
@@ -149,8 +142,8 @@ theorem martingale_iff_forall_integral_stoppedValue_of_countable_range [PartialO
   refine ⟨fun h τ hτ hc ⟨_, hT⟩ ↦ h.integral_stoppedValue_eq_of_countable_range hτ hc hT t₀,
     fun h ↦ ?_⟩
   refine (hX.martingale_iff_forall_integral_stoppedValue_of_mem_finset hint t₀).2 fun τ s hτ hs ↦ ?_
-  obtain ⟨hc, hb⟩ := countable_range_and_exists_le_of_mem_finset hs
-  exact h τ hτ hc hb
+  exact h τ hτ (s.countable_toSet.range_of_forall_mem_image hs)
+    (s.finite_toSet.exists_forall_le_of_forall_mem_image WithTop.coe_mono hs)
 
 end StronglyAdapted
 

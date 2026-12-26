@@ -34,8 +34,8 @@ Sampling also preserves `Lᵖ`, and the increment of a martingale after a counta
 orthogonal in expectation to every variable known at that time: if their pairing is integrable, it
 has mean zero, and otherwise its integral is zero by convention
 (`MeasureTheory.Martingale.integral_bilin_stoppedValue_sub_min_eq_zero_of_countable_range`, and
-`MeasureTheory.Martingale.integral_smul_stoppedValue_sub_stoppedValue_eq_zero_of_countable_range`
-for a real variable and two ordered times).
+`MeasureTheory.Martingale.integral_bilin_stoppedValue_sub_stoppedValue_eq_zero_of_countable_range`
+for two ordered times on a partially ordered index).
 Under a finite measure, the values of a martingale at countable-range stopping times below one
 horizon are uniformly integrable, also in `Lᵖ` when the value at the horizon is in `Lᵖ`; this is
 what is needed to pass to limits of such times.
@@ -123,23 +123,24 @@ theorem Martingale.memLp_stoppedValue_of_countable_range (hX : Martingale X ℱ 
   (hT.condExp hp).ae_eq
     (hX.stoppedValue_ae_eq_condExp_of_countable_range hτ hc hb).symm
 
-omit [CompleteSpace E] in
-/-- Let `σ ≤ τ` be countable-range stopping times with `τ` bounded. The integral of a real variable
-`ξ` known at time `σ` times the increment of a martingale from `σ` to `τ` is zero. If the product is
-not integrable, or if the codomain is not complete, the integral is zero by convention. The time
-index may be partially ordered. -/
-theorem Martingale.integral_smul_stoppedValue_sub_stoppedValue_eq_zero_of_countable_range
-    (hX : Martingale X ℱ μ) (hτ : IsStoppingTime ℱ τ) (hσ : IsStoppingTime ℱ σ) (hστ : σ ≤ τ)
+/-- Let `σ ≤ τ` be countable-range stopping times with `τ` bounded. The increment of a martingale
+from `σ` to `τ` has mean zero when paired by a continuous bilinear map with a variable `ξ` known at
+time `σ`: `∫ B ξ (X_τ - X_σ) = 0`. In the nonintegrable case or for an incomplete codomain, the
+integral is zero by convention. The time index may be partially ordered. -/
+theorem Martingale.integral_bilin_stoppedValue_sub_stoppedValue_eq_zero_of_countable_range
+    {F G : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G]
+    [NormedSpace ℝ G] (B : F →L[ℝ] E →L[ℝ] G) (hX : Martingale X ℱ μ)
+    (hτ : IsStoppingTime ℱ τ) (hσ : IsStoppingTime ℱ σ) (hστ : σ ≤ τ)
     (hcτ : (range τ).Countable) (hcσ : (range σ).Countable) {T : ι} (hb : ∀ ω, τ ω ≤ T)
-    {ξ : Ω → ℝ} (hξ : AEStronglyMeasurable[hσ.measurableSpace] ξ μ) :
-    ∫ ω, ξ ω • (stoppedValue X τ ω - stoppedValue X σ ω) ∂μ = 0 := by
-  by_cases hE : CompleteSpace E
+    {ξ : Ω → F} (hξ : AEStronglyMeasurable[hσ.measurableSpace] ξ μ) :
+    ∫ ω, B (ξ ω) (stoppedValue X τ ω - stoppedValue X σ ω) ∂μ = 0 := by
+  by_cases hG : CompleteSpace G
   swap
-  · exact integral_of_not_completeSpace hE
+  · exact integral_of_not_completeSpace hG
   have := hτ.sigmaFinite_stopping_time_of_countable_range (μ := μ) hcτ
   have := hσ.sigmaFinite_stopping_time_of_countable_range (μ := μ) hcσ
-  rw [← TauCeti.MeasureTheory.integral_bilin_sub_condExp (ContinuousLinearMap.lsmul ℝ ℝ)
-    hσ.measurableSpace_le hξ (hX.integrable_stoppedValue_of_countable_range hτ hcτ hb)]
+  rw [← TauCeti.MeasureTheory.integral_bilin_sub_condExp B hσ.measurableSpace_le hξ
+    (hX.integrable_stoppedValue_of_countable_range hτ hcτ hb)]
   refine integral_congr_ae ?_
   filter_upwards [hX.stoppedValue_ae_eq_condExp_of_countable_range hσ hcσ
       fun ω ↦ (hστ ω).trans (hb ω),
@@ -147,7 +148,7 @@ theorem Martingale.integral_smul_stoppedValue_sub_stoppedValue_eq_zero_of_counta
       (hX.stoppedValue_ae_eq_condExp_of_countable_range hτ hcτ hb),
     condExp_condExp_of_le (f := X T) (hσ.measurableSpace_mono hτ hστ) hτ.measurableSpace_le]
     with ω h₁ h₂ h₃
-  rw [h₁, h₂, h₃, ContinuousLinearMap.lsmul_apply]
+  rw [h₁, h₂, h₃]
 
 omit [SigmaFiniteFiltration μ ℱ] in
 /-- The values of a martingale at countable-range stopping times bounded by a common `T` form a

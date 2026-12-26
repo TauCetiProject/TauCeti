@@ -354,21 +354,19 @@ private theorem stoppedValue_eq_partition (ω : Ω) :
 
 section Inner
 
-open scoped RealInnerProductSpace
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
 
 /-- The stopped value of a process of inner products is the inner product of the stopped values. -/
 @[simp]
 theorem stoppedValue_inner (M N : ι → Ω → E) (τ : Ω → WithTop ι) :
-    stoppedValue (fun t ω ↦ ⟪M t ω, N t ω⟫) τ =
-      fun ω ↦ ⟪stoppedValue M τ ω, stoppedValue N τ ω⟫ := rfl
+    stoppedValue (fun t ω ↦ inner 𝕜 (M t ω) (N t ω)) τ =
+      fun ω ↦ inner 𝕜 (stoppedValue M τ ω) (stoppedValue N τ ω) := rfl
 
 /-- Stopping a process of inner products gives the inner products of the stopped processes. -/
 @[simp]
 theorem stoppedProcess_inner [LinearOrder ι] (M N : ι → Ω → E) (τ : Ω → WithTop ι) :
-    stoppedProcess (fun t ω ↦ ⟪M t ω, N t ω⟫) τ =
-      fun t ω ↦ ⟪stoppedProcess M τ t ω, stoppedProcess N τ t ω⟫ := rfl
+    stoppedProcess (fun t ω ↦ inner 𝕜 (M t ω) (N t ω)) τ =
+      fun t ω ↦ inner 𝕜 (stoppedProcess M τ t ω) (stoppedProcess N τ t ω) := rfl
 
 end Inner
 

@@ -367,6 +367,14 @@ theorem stoppedProcess_left_of_countable_range (h : IsStronglyOrthogonal M N ℱ
     (hM.isStronglyOrthogonal_stoppedProcess_sub_of_countable_range hN hMp hNq hτ hc)
 
 /-- If the martingales `M` in `Lᵖ` and `N` in `L^q`, with Hölder conjugate exponents, are strongly
+orthogonal, then so are `M` and `N^τ`, for a stopping time `τ` with countably many values. -/
+theorem stoppedProcess_right_of_countable_range (h : IsStronglyOrthogonal M N ℱ P)
+    (hM : Martingale M ℱ P) (hN : Martingale N ℱ P) (hMp : ∀ t, MemLp (M t) p P)
+    (hNq : ∀ t, MemLp (N t) q P) (hτ : IsStoppingTime ℱ τ) (hc : (range τ).Countable) :
+    IsStronglyOrthogonal M (stoppedProcess N τ) ℱ P :=
+  (h.symm.stoppedProcess_left_of_countable_range hN hM hNq hMp hτ hc).symm
+
+/-- If the martingales `M` in `Lᵖ` and `N` in `L^q`, with Hölder conjugate exponents, are strongly
 orthogonal, then so are `M^τ` and `N^σ`, for any two stopping times `τ` and `σ` with countably many
 values. -/
 theorem stoppedProcess_stoppedProcess_of_countable_range (h : IsStronglyOrthogonal M N ℱ P)
@@ -375,9 +383,9 @@ theorem stoppedProcess_stoppedProcess_of_countable_range (h : IsStronglyOrthogon
     (hσ : IsStoppingTime ℱ σ) (hcσ : (range σ).Countable) :
     IsStronglyOrthogonal (stoppedProcess M τ) (stoppedProcess N σ) ℱ P :=
   have hp : 1 ≤ p := ENNReal.HolderConjugate.one_le p q
-  ((h.stoppedProcess_left_of_countable_range hM hN hMp hNq hτ hcτ).symm
-    |>.stoppedProcess_left_of_countable_range hN (hM.stoppedProcess_of_countable_range hτ hcτ) hNq
-      (fun t ↦ hM.memLp_stoppedProcess_of_countable_range hτ hcτ hp (hMp t)) hσ hcσ).symm
+  (h.stoppedProcess_left_of_countable_range hM hN hMp hNq hτ hcτ)
+    |>.stoppedProcess_right_of_countable_range (hM.stoppedProcess_of_countable_range hτ hcτ) hN
+      (fun t ↦ hM.memLp_stoppedProcess_of_countable_range hτ hcτ hp (hMp t)) hNq hσ hcσ
 
 end IsStronglyOrthogonal
 
