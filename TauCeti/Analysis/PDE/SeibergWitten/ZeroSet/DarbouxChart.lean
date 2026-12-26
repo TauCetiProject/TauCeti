@@ -153,6 +153,44 @@ variable (h₀ : J (e 0) = e 1) (h₂₃ : J (e 2) = e 3) (hQ : ∀ v, Q v = -�
 
 include h₀ h₂₃ hQ he hρ h₂
 
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- The pointwise bounds on the curvature `G` in the frame: the defect density bounds the Kähler
+component of `G` from below, and it bounds its Hermitian part and its norm from above, up to the
+error `K' = (1 + C) K + √2 H / 2 + C + ((2 + C) (K + 1) + H)`. -/
+private lemma frame_curvature_bounds {G : E [⋀^Fin 2]→L[ℝ] ℝ} {φ β : positiveHalfSpinors o ρ}
+    {η : ⋀[ℝ]^2 E} {r K C H : ℝ} (hr : 1 ≤ r) (hK : 0 ≤ K) (hC : 0 ≤ C) (hηH : ‖η‖ ≤ H)
+    (hφ : cliffordProjection o ρ J.kahlerForm φ = φ)
+    (hβ : cliffordProjection o ρ J.kahlerForm β = 0) (hφβ : ‖φ‖ ^ 2 + ‖β‖ ^ 2 ≤ 1 + K / r)
+    (hβK : ‖β‖ ^ 2 ≤ K / r * max (1 - ‖φ‖ ^ 2) 0 + K / r ^ 2)
+    (hGeq : (alternatingFormEquiv E 2).symm G +
+        o.hodgeStar hkl ((alternatingFormEquiv E 2).symm G) = (r / 4) • J.kahlerForm -
+        (quadraticTwoForm o ρ hkl (((√r : ℝ) : ℂ) • (φ + β)) : ⋀[ℝ]^2 E) - η)
+    (hGm : ‖(2⁻¹ : ℝ) • ((alternatingFormEquiv E 2).symm G -
+        o.hodgeStar hkl ((alternatingFormEquiv E 2).symm G))‖ ≤
+        r / (4 * √2) * (1 + C / √r) * max (1 - ‖φ‖ ^ 2) 0 + C) :
+    let δ := r / 4 * |1 - ‖φ‖ ^ 2 - ‖β‖ ^ 2|
+    let K' := (1 + C) * K + √2 * H / 2 + C + ((2 + C) * (K + 1) + H)
+    δ ≤ G ![e 0, e 1] + G ![e 2, e 3] + K' ∧
+      (∀ u, G ![u, J u] ≤ ((1 + C / √r) * δ + K') * ‖u‖ ^ 2) ∧ ‖G‖ ≤ (2 + C) * δ + K' := by
+  dsimp only
+  have hr0 : 0 < r := by linarith
+  have hH : 0 ≤ H := (norm_nonneg _).trans hηH
+  have hηx : √2 * ‖η‖ / 2 ≤ √2 * H / 2 := by gcongr
+  have hK₁ : 0 ≤ (1 + C) * K + √2 * H / 2 + C := by positivity
+  have hK₂ : 0 ≤ (2 + C) * (K + 1) + H := by positivity
+  refine ⟨?_, fun u ↦ ?_, ?_⟩
+  · have h := div_mul_abs_one_sub_sub_le_apply_add_apply_add h₀ h₂₃ hQ hkl he hr0 hK hφ hβ hφβ
+      hGeq
+    nlinarith [mul_nonneg hC hK]
+  · refine (apply_apply_le_of_add_hodgeStar_eq h₀ h₂₃ hQ hkl he hr hφ hβ hβK hGeq hC hGm
+      u).trans (mul_le_mul_of_nonneg_right ?_ (sq_nonneg _))
+    linarith
+  · have h := norm_le_of_add_hodgeStar_eq_of_norm_smul_sub_hodgeStar_le h₀ h₂₃ hQ hkl he hφ hβ hρ
+      h₂ hr hβK hφβ hGeq hC hGm
+    have hG : ‖G‖ ≤ ‖(alternatingFormEquiv E 2).symm G‖ := by
+      simpa using norm_alternatingFormEquiv_le ((alternatingFormEquiv E 2).symm G)
+    linarith
+
 /-- **Taubes's monotonicity inequality for large-parameter solutions in a Darboux chart.** Fix
 constants `K, H, L`, `C ≥ 0` and a radius `R`. There are constants `C', K' ≥ 0` with the
 following property. On the ball `ball c R` of the chart let `F` be a closed `C¹` two-form field,
@@ -209,51 +247,29 @@ theorem exists_measure_closedBall_le_mul_one_add_mul_deriv_add_of_frame {K C H L
   obtain ⟨hK, hH, hL⟩ := h
   -- The constants use `|R|` so that `C'` and `K'` are nonnegative with no sign hypothesis on `R`.
   set M := L * |R|
-  set K₁ := (1 + C) * K + √2 * H / 2 + C with hK₁d
-  set K₂ := (2 + C) * (K + 1) + H
-  have hK₁ : 0 ≤ K₁ := by positivity
-  have hK₂ : 0 ≤ K₂ := by positivity
+  set K₀ := (1 + C) * K + √2 * H / 2 + C + ((2 + C) * (K + 1) + H)
+  have hK₀ : 0 ≤ K₀ := by positivity
   refine ⟨(1 + (2 + C) * (1 + M) ^ 2) * ((2 + M) * L), by positivity,
-    (K₁ + K₂) * (1 + M) ^ 2 * (1 + 2 * ((2 + M) * L) * |R|) *
+    K₀ * (1 + M) ^ 2 * (1 + 2 * ((2 + M) * L) * |R|) *
       (μ.toSphere.real univ / 2 + μ.real (ball (0 : E) 1)), by positivity,
     fun r hr F G S φ β η c hF hdF hFG hSω hS hφc hβc hφ hβ hφβ hβK hη hGeq hGm σ hσ ↦ ?_⟩
-  have hr0 : 0 < r := by linarith
   set δ : E → ℝ := fun x ↦ r / 4 * |1 - ‖φ x‖ ^ 2 - ‖β x‖ ^ 2|
-  have hδx (x : E) : r / 4 * |1 - ‖φ x‖ ^ 2 - ‖β x‖ ^ 2| = δ x := rfl
   have hσR : sphere c σ ⊆ ball c R := sphere_subset_closedBall.trans (closedBall_subset_ball hσ.2)
+  have hb (x : E) (hx : x ∈ ball c R) := frame_curvature_bounds h₀ h₂₃ hQ hkl he hρ h₂ hr hK hC
+    (hη x hx) (hφ x hx) (hβ x hx) (hφβ x hx) (hβK x hx) (hGeq x hx) (hGm x hx)
   -- The defect density is bounded by the Kähler component, which is the same for `F` and `G`.
-  have hω : ∀ x ∈ ball c R, δ x ≤ F x ![e 0, e 1] + F x ![e 2, e 3] + (K₁ + K₂) := by
+  have hω : ∀ x ∈ ball c R, δ x ≤ F x ![e 0, e 1] + F x ![e 2, e 3] + K₀ := by
     intro x hx
-    have h := div_mul_abs_one_sub_sub_le_apply_add_apply_add h₀ h₂₃ hQ hkl he hr0 hK (hφ x hx)
-      (hβ x hx) (hφβ x hx) (hGeq x hx)
-    rw [hδx] at h
     rw [hFG x hx, AlmostComplexStructure.compContinuousLinearMap_apply_add_apply_eq Fact.out h₀ h₂₃
       (hSω x hx)]
-    have hηx : √2 * ‖η x‖ / 2 ≤ √2 * H / 2 := by gcongr; exact hη x hx
-    nlinarith [mul_nonneg hC hK, hK₁d]
-  -- In the frame, the defect density bounds the Hermitian part of `G` and its norm.
-  have hGB : ∀ x ∈ ball c R, ∀ u, G x ![u, J u] ≤ ((1 + C / √r) * δ x + (K₁ + K₂)) * ‖u‖ ^ 2 := by
-    intro x hx u
-    refine (apply_apply_le_of_add_hodgeStar_eq h₀ h₂₃ hQ hkl he hr (hφ x hx) (hβ x hx)
-      (hβK x hx) (hGeq x hx) hC (hGm x hx) u).trans (mul_le_mul_of_nonneg_right ?_ (sq_nonneg _))
-    have : √2 * ‖η x‖ / 2 ≤ √2 * H / 2 := by gcongr; exact hη x hx
-    rw [hδx]
-    linarith
-  have hGn : ∀ x ∈ ball c R, ‖G x‖ ≤ (2 + C) * δ x + (K₁ + K₂) := by
-    intro x hx
-    have h := norm_le_of_add_hodgeStar_eq_of_norm_smul_sub_hodgeStar_le h₀ h₂₃ hQ hkl he (hφ x hx)
-      (hβ x hx) hρ h₂ hr (hβK x hx) (hφβ x hx) (hGeq x hx) hC (hGm x hx)
-    have hG : ‖G x‖ ≤ ‖(alternatingFormEquiv E 2).symm (G x)‖ := by
-      simpa using norm_alternatingFormEquiv_le ((alternatingFormEquiv E 2).symm (G x))
-    rw [hδx] at h
-    linarith [hη x hx]
+    exact (hb x hx).1
   have hδc : ContinuousOn δ (ball c R) :=
     continuousOn_const.mul ((continuousOn_const.sub (hφc.norm.pow 2)).sub (hβc.norm.pow 2)).abs
   have h := measure_closedBall_le_mul_one_add_mul_deriv_add_of_frame (μ := μ) h₀ h₂₃
-    (div_nonneg hC (Real.sqrt_nonneg r)) (add_nonneg hK₁ hK₂) (by positivity : (0 : ℝ) ≤ 2 + C)
+    (div_nonneg hC (Real.sqrt_nonneg r)) hK₀ (by positivity : (0 : ℝ) ≤ 2 + C)
     hF hdF hδc (fun x _ ↦ mul_nonneg (by linarith) (abs_nonneg _)) hω
     (fun x hx ↦ hFG x (hσR hx)) (fun x hx ↦ hSω x (hσR hx)) (fun x hx ↦ hS x (hσR hx))
-    (fun x hx ↦ hGB x (hσR hx)) (fun x hx ↦ hGn x (hσR hx)) hσ
+    (fun x hx ↦ (hb x (hσR hx)).2.1) (fun x hx ↦ (hb x (hσR hx)).2.2) hσ
   -- `0 < σ < R` gives `R = |R|`, and `R` occurs in `h` only inside the constants.
   rwa [← abs_of_pos (hσ.1.trans hσ.2)] at h
 
