@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.ObjectProperty.Extensions
 public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.FiniteLocallyFree
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.ShortExact
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Exact
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.WeakSerre
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
@@ -19,8 +20,8 @@ import TauCeti.AlgebraicGeometry.VectorBundle.Stalk
 Let `0 → E → M → G → 0` be a short exact sequence of `𝒪_X`-modules on a scheme `X` whose end terms
 `E` and `G` are finite locally free. Then `M` is finite locally free, and its rank is the sum of the
 ranks of `E` and `G` at every point. If instead `M` and `G` are finite locally free, then so is the
-kernel `E`. Pullback along any morphism keeps such a sequence short exact, because the stalks of `G`
-are free, hence flat.
+kernel `E`. Pullback along any morphism, and tensoring with any `𝒪_X`-module, keep such a sequence
+short exact, because the stalks of `G` are free, hence flat.
 
 Over an affine open `U`, taking sections gives a short exact sequence
 `0 → Γ(E, U) → Γ(M, U) → Γ(G, U) → 0` of modules over `Γ(X, U)`
@@ -40,6 +41,8 @@ the sum of the ranks.
   finite locally free `𝒪_X`-modules is finite locally free;
 * `AlgebraicGeometry.Scheme.Modules.shortExact_map_pullback_of_isFiniteLocallyFree_X₃`: pullback
   along any morphism preserves a short exact sequence whose last term is finite locally free;
+* `AlgebraicGeometry.Scheme.Modules.shortExact_map_tensorLeft_of_isFiniteLocallyFree_X₃`: so does
+  tensoring with an arbitrary `𝒪_X`-module;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.rank_apply_of_shortExact`: the rank is additive
   on short exact sequences;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.FixedRank.ofShortExact`: the middle term of an
@@ -114,6 +117,18 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.shortExact_map_pullback_of_isFin
     (S.map (Scheme.Modules.pullback f)).ShortExact :=
   SheafOfModules.shortExact_map_pullback_of_isFiniteLocallyFree_X₃ (𝒪X := X.sheaf) (𝒪Y := Y.sheaf)
     f.toRingCatSheafHom hS h₃
+
+open MonoidalCategory in
+/-- **Tensoring a short exact sequence with finite locally free last term.** Tensoring with any
+`𝒪_X`-module `G`, flat or not, carries a short exact sequence `0 → M₁ → M₂ → M₃ → 0` of
+`𝒪_X`-modules with `M₃` finite locally free to a short exact sequence
+`0 → G ⊗ M₁ → G ⊗ M₂ → G ⊗ M₃ → 0`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.shortExact_map_tensorLeft_of_isFiniteLocallyFree_X₃
+    (G : X.Modules) {S : ShortComplex X.Modules} (hS : S.ShortExact)
+    (h₃ : Scheme.Modules.isFiniteLocallyFree X S.X₃) : (S.map (tensorLeft G)).ShortExact :=
+  SheafOfModules.shortExact_map_tensorLeft_of_flat_X₃ (R := X.sheaf) hS (fun x ↦
+    have := _root_.SheafOfModules.free_stalk_of_isFiniteLocallyFree (R := X.sheaf) h₃ x
+    inferInstance) G
 
 namespace FiniteLocallyFreeSheaf
 

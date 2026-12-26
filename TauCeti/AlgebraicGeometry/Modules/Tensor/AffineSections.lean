@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.Localization
 public import TauCeti.AlgebraicGeometry.Modules.LocallyBijective
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
+public import TauCeti.AlgebraicGeometry.Modules.Tensor.Sections
+public import TauCeti.LinearAlgebra.PiTensorProduct.Fin
 public import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
@@ -26,6 +28,9 @@ base change, so the restrictions of the sectionwise tensor product from `U` to i
 localizations. The proof follows that of
 `AlgebraicGeometry.Scheme.Modules.bijective_symmetricPower_unit_app` for symmetric powers.
 
+By induction, the sections over `U` of the tensor power `Mⁿ` are the `n`-th tensor power of
+`Γ(M, U)`.
+
 ## Main declarations
 
 * `AlgebraicGeometry.Scheme.Modules.isLocalizedModule_tensorObj_map_basicOpen`: on the basic
@@ -33,7 +38,9 @@ localizations. The proof follows that of
 * `AlgebraicGeometry.Scheme.Modules.bijective_tensorObj_unit_app`: the sheafification unit
   `Γ(M, U) ⊗[Γ(X, U)] Γ(N, U) → Γ(sheafification (M ⊗ N), U)` is bijective;
 * `AlgebraicGeometry.Scheme.Modules.bijective_μ_sectionsFunctor`: the tensor map
-  `Γ(M, U) ⊗[Γ(X, U)] Γ(N, U) → Γ(M ⊗ N, U)` of the sections functor is bijective.
+  `Γ(M, U) ⊗[Γ(X, U)] Γ(N, U) → Γ(M ⊗ N, U)` of the sections functor is bijective;
+* `AlgebraicGeometry.Scheme.Modules.tensorPowSectionsEquiv`: the isomorphism from the `n`-th
+  tensor power of `Γ(M, U)` to `Γ(Mⁿ, U)`, given on pure tensors by `tensorPowProdSection`.
 
 ## References
 
@@ -43,6 +50,8 @@ localizations. The proof follows that of
 public section
 
 open CategoryTheory MonoidalCategory Opposite TopologicalSpace
+open TauCeti (tensorPow)
+open scoped TensorProduct
 
 universe u
 
@@ -155,5 +164,39 @@ theorem bijective_μ_sectionsFunctor (hU : IsAffineOpen U) :
   exact ((TauCeti.PresheafOfModulesOfCommRing.evaluation (op U)).mapIso
     ((SheafOfModules.forget _).mapIso
       (SheafOfModules.tensorUnderlyingIso (R := X.sheaf) M N).symm)).toLinearEquiv.bijective.comp hu
+
+/-- **Sections of tensor powers over affine opens.** For a quasi-coherent `M` and an affine open
+`U`, the isomorphism of `Γ(X, U)`-modules from the `n`-th tensor power of `Γ(M, U)` to `Γ(Mⁿ, U)`.
+It sends pure tensors to products of sections (`tensorPowSectionsEquiv_tprod`). -/
+def tensorPowSectionsEquiv (hU : IsAffineOpen U) :
+    (n : ℕ) → (⨂[Γ(X, U)]^n Γ(M, U)) ≃ₗ[Γ(X, U)] Γ(tensorPow M n, U)
+  | 0 => PiTensorProduct.isEmptyEquiv (R := Γ(X, U)) (Fin 0) (s := fun _ ↦ Γ(M, U))
+  | n + 1 => (PiTensorProduct.finConsEquiv Γ(X, U) fun _ ↦ Γ(M, U)).symm ≪≫ₗ
+      TensorProduct.congr (.refl _ _) (tensorPowSectionsEquiv hU n) ≪≫ₗ
+        .ofBijective _ (bijective_μ_sectionsFunctor M (tensorPow M n) hU)
+
+/-- The isomorphism `tensorPowSectionsEquiv` sends `x₁ ⊗ ⋯ ⊗ xₙ` to the product of the sections
+`xᵢ`. -/
+@[simp]
+theorem tensorPowSectionsEquiv_tprod (hU : IsAffineOpen U) {n : ℕ} (x : Fin n → Γ(M, U)) :
+    M.tensorPowSectionsEquiv hU n (PiTensorProduct.tprod _ x) = tensorPowProdSection x := by
+  induction n with
+  | zero =>
+    rw [tensorPowProdSection_zero]
+    exact PiTensorProduct.isEmptyEquiv_apply_tprod (R := Γ(X, U)) _ _
+  | succ n ih =>
+    rw [tensorPowProdSection_succ, tmulRight_apply, ← ih, tensorPowSectionsEquiv]
+    simp only [LinearEquiv.trans_apply, PiTensorProduct.finConsEquiv_symm_tprod]
+    -- What remains is the value of `TensorProduct.congr` on a pure tensor, which `rw` does not see
+    -- because the tensor map of the sections functor starts at the monoidal product of `ModuleCat`.
+    rfl
+
+/-- The inverse of `tensorPowSectionsEquiv` sends the product of the sections `xᵢ` to
+`x₁ ⊗ ⋯ ⊗ xₙ`. -/
+@[simp]
+theorem tensorPowSectionsEquiv_symm_tensorPowProdSection (hU : IsAffineOpen U) {n : ℕ}
+    (x : Fin n → Γ(M, U)) :
+    (M.tensorPowSectionsEquiv hU n).symm (tensorPowProdSection x) = PiTensorProduct.tprod _ x :=
+  (LinearEquiv.symm_apply_eq _).2 (M.tensorPowSectionsEquiv_tprod hU x).symm
 
 end AlgebraicGeometry.Scheme.Modules
