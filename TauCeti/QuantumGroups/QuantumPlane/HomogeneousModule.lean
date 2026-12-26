@@ -23,6 +23,8 @@ representation of `U` on the degree-`n` part, with its basis of monomials
 `w_j = y^j x^(n - j)`, `0 ≤ j ≤ n` (`TauCeti.QuantumPlane.homogeneousBasis`):
 
 * `E w_j = [j]_t w_(j - 1)`, `F w_j = [n - j]_t w_(j + 1)`, and `w_j` has weight `nω - jα`;
+* `E^(r) w_j = [j choose r]_t w_(j - r)` and `F^(r) w_j = [n - j choose r]_t w_(j + r)` for the
+  divided powers, when `[r]_t! ≠ 0`;
 * it is simple if and only if `[n]_t! ≠ 0`; this holds for every `n` when `q` is generic;
 * when `[n]_t! ≠ 0`, it is the module `V(nω)`
   (`TauCeti.QuantizedEnvelopingAlgebra.IrreducibleIntegrable`), with highest-weight vector `x^n`.
@@ -198,6 +200,34 @@ theorem homogeneousAction_f_pow_basis_of_lt (l : ι) {r : ℕ} {j : Fin (n + 1)}
   rw [coe_homogeneousAction_apply, coe_homogeneousBasis_eq_basis, datumModuleAlgebra_f_pow_basis,
     quantumBinomial_eq_zero_of_lt _ (Nat.sub_lt_left_of_lt_add j.is_le h), mul_zero, zero_smul,
     ZeroMemClass.coe_zero]
+
+/-- `E^(r) w_j = [j choose r] w_(j - r)`, when `[r]! ≠ 0`; this vanishes when `j < r`. -/
+theorem homogeneousAction_quantumDividedPower_e_basis (l : ι) {r : ℕ}
+    (hr : quantumFactorial (q ^ D.symmetrizer i) r ≠ 0) (j : Fin (n + 1)) :
+    homogeneousAction hq hω n (quantumDividedPower (q ^ D.symmetrizer i) (e D q l) r)
+        (homogeneousBasis _ n j) =
+      quantumBinomial (q ^ D.symmetrizer i) j r •
+        homogeneousBasis _ n ⟨j - r, (j.val.sub_le r).trans_lt j.isLt⟩ := by
+  rw [quantumDividedPower_def, map_smul, LinearMap.smul_apply, homogeneousAction_e_pow_basis,
+    smul_smul, inv_mul_cancel_left₀ hr]
+
+/-- `F^(r) w_j = [n - j choose r] w_(j + r)` for `j + r ≤ n`, when `[r]! ≠ 0`. -/
+theorem homogeneousAction_quantumDividedPower_f_basis (l : ι) {r j : ℕ}
+    (hr : quantumFactorial (q ^ D.symmetrizer i) r ≠ 0) (h : j + r ≤ n) :
+    homogeneousAction hq hω n (quantumDividedPower (q ^ D.symmetrizer i) (f D q l) r)
+        (homogeneousBasis _ n ⟨j, Nat.lt_succ_of_le ((j.le_add_right r).trans h)⟩) =
+      quantumBinomial (q ^ D.symmetrizer i) (n - j) r •
+        homogeneousBasis _ n ⟨j + r, Nat.lt_succ_of_le h⟩ := by
+  rw [quantumDividedPower_def, map_smul, LinearMap.smul_apply,
+    homogeneousAction_f_pow_basis hq hω l h, smul_smul, inv_mul_cancel_left₀ hr]
+
+/-- `F^(r) w_j = 0` for `n < j + r`. -/
+theorem homogeneousAction_quantumDividedPower_f_basis_of_lt (l : ι) {r : ℕ} {j : Fin (n + 1)}
+    (h : n < j + r) :
+    homogeneousAction hq hω n (quantumDividedPower (q ^ D.symmetrizer i) (f D q l) r)
+      (homogeneousBasis _ n j) = 0 := by
+  rw [quantumDividedPower_def, map_smul, LinearMap.smul_apply,
+    homogeneousAction_f_pow_basis_of_lt hq hω l h, smul_zero]
 
 /-! ### The module structure -/
 
@@ -393,6 +423,19 @@ theorem ofIrreducibleIntegrable_highestVector :
   intro _
   have _ := isScalarTower_homogeneousModule hq hω (n := n)
   rw [ofIrreducibleIntegrable, IrreducibleIntegrable.lift_highestVector]
+
+/-- The map from `V(nω)` sends `F^(j) v_(nω)` to `[n choose j] w_j`, when `[j]! ≠ 0`. -/
+theorem ofIrreducibleIntegrable_quantumDividedPower_f_smul_highestVector (l : ι)
+    {j : Fin (n + 1)} (hj : quantumFactorial (q ^ D.symmetrizer i) j ≠ 0) :
+    let _ := homogeneousModule hq hω n
+    ofIrreducibleIntegrable hq hω n (quantumDividedPower (q ^ D.symmetrizer i) (f D q l) j •
+        highestVector D q (n • ω)) =
+      quantumBinomial (q ^ D.symmetrizer i) n j • homogeneousBasis _ n j := by
+  intro _
+  have h := homogeneousAction_quantumDividedPower_f_basis hq hω l (j := 0) hj
+    (by simpa using j.is_le)
+  simp only [Fin.mk_zero', Nat.sub_zero, zero_add] at h
+  rw [map_smul, ofIrreducibleIntegrable_highestVector, homogeneousModule_smul, h]
 
 /-- When `[n]! ≠ 0`, the map from `V(nω)` to the degree-`n` part is bijective. -/
 theorem ofIrreducibleIntegrable_bijective (hn : quantumFactorial (q ^ D.symmetrizer i) n ≠ 0) :

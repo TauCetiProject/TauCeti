@@ -115,12 +115,14 @@ noncomputable section
 
 open CategoryTheory Set Topology Topology.RelCWComplex
 
+universe u
+
 namespace TauCeti
 
 open MooreReplacement
 
-variable {E B : Type} [TopologicalSpace E] [TopologicalSpace B] [T2Space B] {b : B} {C : Set B}
-  [CWComplex C] (R : Type) [CommRing R]
+variable {E B : Type u} [TopologicalSpace E] [TopologicalSpace B] [T2Space B] {b : B} {C : Set B}
+  [CWComplex C] (R : Type u) [CommRing R]
   (τ : ∀ (n : ℕ) (j : cell C n), MoorePathBetween B b (map n j 0)) (hC : pathComponent b ⊆ C)
   {p : C(E, B)}
 
@@ -134,7 +136,7 @@ page `3`) of the Serre spectral sequence of `p` on singular chains, with `pq.2 =
 `H_n(C; H_q(F)|_C)` of `C` with coefficients in the local system of fibre homology
 `b' ↦ H_q(p⁻¹(b'); R)` of `p`, restricted to `C`. This holds in every column `n` and every row
 `q`. -/
-def serreSpectralSequenceSecondPageXIsoTwistedHomology (hp : IsHurewiczFibration.{0} p)
+def serreSpectralSequenceSecondPageXIsoTwistedHomology (hp : IsHurewiczFibration.{u} p)
     (n q : ℕ) (pq : ℤ × ℤ) (hb : pq.2 = n - 1) (ha : pq.1 + pq.2 = -(q + n)) :
     ((TopCat.serreSpectralSequence C (TopCat.ofHom p) R).page 3).X pq ≅
       (complexBasePair C).twistedHomology
@@ -167,7 +169,7 @@ replacement and of the inverse of the comparison
 homology, and the change of coefficients along
 `TauCeti.TopCat.serreFiberLocalSystemIsoFiberLocalSystem`, all for the lifting function of `p`
 chosen by `TauCeti.IsHurewiczFibration.nonempty_liftingFunction`. -/
-theorem serreSpectralSequenceSecondPageXIsoTwistedHomology_eq (hp : IsHurewiczFibration.{0} p)
+theorem serreSpectralSequenceSecondPageXIsoTwistedHomology_eq (hp : IsHurewiczFibration.{u} p)
     (n q : ℕ) (pq : ℤ × ℤ) (hb : pq.2 = n - 1) (ha : pq.1 + pq.2 = -(q + n)) :
     hp.serreSpectralSequenceSecondPageXIsoTwistedHomology R τ hC n q pq hb ha =
       haveI := (fiberHomotopyEquiv hp).isIso_serreSpectralSequenceMapOver (C := C) R
@@ -249,7 +251,7 @@ end TopCat
 
 section Naturality
 
-variable {E'' : Type} [TopologicalSpace E''] {p'' : C(E'', B)}
+variable {E'' : Type u} [TopologicalSpace E''] {p'' : C(E'', B)}
 
 /-- The morphism of local systems of cubical fibre homology induced by a map `h` over `B`, for
 lifting functions `Λ` and `Λ''` of `p` and `p''`. -/
@@ -260,7 +262,7 @@ private def fiberLocalSystemMapOver (Λ : LiftingFunction (TopCat.ofHom p).hom)
       (⟨by rw [Category.comp_id]; exact TopCat.hom_ext hh⟩ :
         CommSq (TopCat.ofHom h) (TopCat.ofHom p) (TopCat.ofHom p'') (𝟙 (TopCat.of B)))
       Λ Λ'' R q ≫
-    (LocalCoefficientSystem.pullbackIdIso.{0, 0, 0} (R := R) (TopCat.of B)).hom.app
+    (LocalCoefficientSystem.pullbackIdIso.{u, u, u} (R := R) (TopCat.of B)).hom.app
       (fiberLocalSystem Λ'' R q)
 
 omit [T2Space B] in
@@ -317,7 +319,7 @@ private theorem pullback_map_fiberLocalSystemMapOver_comp
       (TopCat.serreFiberLocalSystemIsoFiberLocalSystem hp'' q Λ'' R).inv =
       (TopCat.serreFiberLocalSystemIsoFiberLocalSystem hp q Λ R).inv ≫
         sq.serreFiberLocalSystemMap hp hp'' (ModuleCat.of R R) q ≫
-        (LocalCoefficientSystem.pullbackIdIso.{0, 0, 0} (R := R) (TopCat.of B)).hom.app
+        (LocalCoefficientSystem.pullbackIdIso.{u, u, u} (R := R) (TopCat.of B)).hom.app
           (TopCat.serreFiberLocalSystem hp'' (ModuleCat.of R R) q) := by
     rw [Iso.eq_inv_comp, ← Category.assoc, Iso.comp_inv_eq, fiberLocalSystemMapOver,
       ← reassoc_of% (sq.serreFiberLocalSystemMap_comp_serreFiberLocalSystemIsoFiberLocalSystem_hom
@@ -372,7 +374,7 @@ the fibre over each point `b` of `C` by the map `H_q(p⁻¹(b); R) ⟶ H_q(p''�
 `h`. -/
 @[reassoc]
 theorem serreSpectralSequenceSecondPageXIsoTwistedHomology_hom_naturality
-    (hp : IsHurewiczFibration.{0} p) (hp'' : IsHurewiczFibration.{0} p'') (h : C(E, E''))
+    (hp : IsHurewiczFibration.{u} p) (hp'' : IsHurewiczFibration.{u} p'') (h : C(E, E''))
     (hh : p''.comp h = p) (n q : ℕ) (pq : ℤ × ℤ) (hb : pq.2 = n - 1)
     (ha : pq.1 + pq.2 = -(q + n)) :
     ((TopCat.serreSpectralSequenceMapOver C R (p := TopCat.ofHom p) (p' := TopCat.ofHom p'')

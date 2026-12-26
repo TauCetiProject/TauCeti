@@ -44,7 +44,7 @@ autonomous step Hamiltonians of the Viterbo transfer
 Beyond the band nothing is assumed about the Hamiltonians, apart from their monotonicity in `s`, or
 about the almost complex structures, apart from tameness: they may be perturbed there, and need not
 be functions of `ρ` or of contact type. For this reason the maximum principle of
-`TauCeti/Geometry/Symplectic/Liouville/FloerNoEscape.lean`, which confines the Floer cylinders of
+`TauCeti/Geometry/Symplectic/Liouville/Floer/NoEscape.lean`, which confines the Floer cylinders of
 Hamiltonians radial on the whole cylindrical end of a completion, does not apply, and the proof uses
 the integrated maximum principle of Abouzaid and Seidel
 (`TauCeti.Pseudoholomorphic.comp_le_of_mfderiv_eq_add_of_band_of_comp_le_cylinder_ends`). That

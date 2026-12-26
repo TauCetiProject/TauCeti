@@ -71,6 +71,8 @@ ring.
   extending Mathlib's `Nat.card_fun` beyond a finite domain.
 * `TauCeti.natCard_apply_eq`: for a finite type `ι` and `i : ι`, the functions `w : ι → k` with a
   prescribed value `w i = x` number `Nat.card k ^ (Fintype.card ι - 1)`, for arbitrary `k`.
+* `TauCeti.sum_natCard_and_of_existsUnique`: sorting the elements with `P a` by the unique index
+  `i` with `Q a i`, the counts of the classes add up to the count of `{a // P a}`.
 * `Nat.card_pi_eq_prod_of_card_eq_one`: `Nat.card (∀ i, X i) = ∏ i ∈ s, Nat.card (X i)` when every
   factor outside `s` has cardinality one.
 * `Nat.card_sigma_eq_finsum`: `Nat.card (Σ i, β i) = ∑ᶠ i, Nat.card (β i)` for finite fibres, where
@@ -93,6 +95,7 @@ ring.
 * `TauCeti.finite_of_natCard_eq_pow` and `TauCeti.one_lt_of_natCard_eq_pow`: a type `α` with
   `Nat.card α = q ^ k` for some `q ≠ 0` is finite, and if it is nontrivial then `1 < q`. Neither
   assumes `[Finite α]`.
+* `TauCeti.ne_zero_of_natCard_eq_pow`: a nontrivial type `α` with `Nat.card α = q ^ k` has `k ≠ 0`.
 * `Nat.card_lt_card_of_injective_of_notMem`: an injective map into a finite type that misses a
   point has a domain of smaller cardinality.
 * `Nat.card_div_card_le_one_of_injective`: for an injection `α → β` between arbitrary types,
@@ -252,6 +255,21 @@ theorem natCard_apply_eq {ι k : Type*} [Fintype ι] (i : ι) (x : k) :
     Nat.card_eq_fintype_card (α := {j // j ≠ i}), Fintype.card_subtype_compl,
     Fintype.card_subtype_eq]
 
+/-- **Sorting by a unique index.** If every `a` with `P a` satisfies `Q a i` for exactly one
+index `i` of a finite type, then the numbers of elements with `P a ∧ Q a i` add up to the number
+of elements with `P a`. -/
+theorem sum_natCard_and_of_existsUnique {α ι : Type*} [Fintype ι] (P : α → Prop)
+    (Q : α → ι → Prop) [Finite {a // P a}] (h : ∀ a, P a → ∃! i, Q a i) :
+    ∑ i, Nat.card {a // P a ∧ Q a i} = Nat.card {a // P a} := by
+  let c : {a // P a} → ι := fun a ↦ (h a.val a.property).exists.choose
+  have hc (a : {a // P a}) (i : ι) : c a = i ↔ Q a.val i :=
+    ⟨fun hi ↦ hi ▸ (h a.val a.property).exists.choose_spec,
+      fun hi ↦ ((h a.val a.property).unique (h a.val a.property).exists.choose_spec hi)⟩
+  rw [← Nat.card_congr (Equiv.sigmaFiberEquiv c), Nat.card_sigma]
+  exact Finset.sum_congr rfl fun i _ ↦ Nat.card_congr <|
+    ((Equiv.subtypeEquivRight fun a ↦ hc a i).trans
+      (Equiv.subtypeSubtypeEquivSubtypeInter P (Q · i))).symm
+
 /-- The extended cardinality of the natural numbers strictly below `k` is `k`. -/
 theorem _root_.ENat.card_subtype_natCast_lt (k : ℕ∞) :
     ENat.card {n : ℕ // (n : ℕ∞) < k} = k := by
@@ -314,6 +332,13 @@ theorem one_lt_of_natCard_eq_pow {α : Type*} [Nontrivial α] {q k : ℕ} (hq : 
     (h : Nat.card α = q ^ k) : 1 < q := by
   have := finite_of_natCard_eq_pow hq h
   exact lt_of_pow_lt_pow_left₀ k q.zero_le (by rw [one_pow, ← h]; exact Finite.one_lt_card)
+
+/-- A nontrivial type `α` with `Nat.card α = q ^ k` has `k ≠ 0`, since `Nat.card α = 1` only for a
+type with exactly one element. Here `q = 0` is allowed, and `[Finite α]` is not assumed. -/
+theorem ne_zero_of_natCard_eq_pow {α : Type*} [Nontrivial α] {q k : ℕ}
+    (h : Nat.card α = q ^ k) : k ≠ 0 := by
+  rintro rfl
+  exact not_subsingleton α (Nat.card_eq_one_iff_unique.1 (h.trans (pow_zero q))).1
 
 /-- **The order of a finite product is a unit exactly when the orders of its factors are**: the
 cardinality of `∀ i, X i` over a finite index type is the product of the cardinalities of the

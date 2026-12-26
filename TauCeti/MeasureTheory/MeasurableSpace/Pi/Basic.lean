@@ -25,6 +25,8 @@ It also records that appending an entry to a tuple with `Fin.snoc` is measurable
 tuple (`TauCeti.MeasureTheory.measurable_finSnoc_apply_self`), and that the length-`n + 1` prefix
 of a sequence is its length-`n` prefix with the entry at index `n` appended this way
 (`TauCeti.MeasureTheory.prefix_succ_eq_finSnoc_comp`).
+Forgetting one entry of a tuple, possibly of varying types, is measurable
+(`Fin.measurable_removeNth`).
 At the other end of a tuple, possibly of varying types, `MeasurableEquiv.piFinSuccAbove` at `0` is
 `Fin.cons` in the reverse direction (`MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons`,
 `MeasurableEquiv.coe_piFinSuccAbove_zero_symm`), so `Fin.cons` is a measurable embedding
@@ -220,6 +222,12 @@ theorem MeasurableSpace.pi_eq_generateFrom_setOf_apply_eq_true {ι : Type*} :
     exact ⟨i, by ext; simp⟩
   · rintro _ ⟨i, rfl⟩
     exact measurableSet_eq_fun (measurable_pi_apply i) measurable_const
+
+/-- Forgetting the entry `i` of a tuple is measurable. -/
+@[fun_prop]
+theorem Fin.measurable_removeNth {n : ℕ} {α : Fin (n + 1) → Type*} [∀ i, MeasurableSpace (α i)]
+    (i : Fin (n + 1)) : Measurable (i.removeNth (α := α)) :=
+  Measurable.of_eval fun j ↦ measurable_pi_apply (i.succAbove j)
 
 /-- The inverse of `MeasurableEquiv.piFinSuccAbove` at `0` is `Fin.cons`. The tail `w` has
 entries in `α i.succ`; this is the type `α (Fin.succAbove 0 i)` of the entries that

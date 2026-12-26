@@ -16,7 +16,9 @@ public import Mathlib.Tactic.DSimpPercent
 
 The subfunctors of a functor `F : C ⥤ Type w` form a distributive lattice, since their suprema
 and infima are computed objectwise as unions and intersections of sets. The inclusions of nested
-subfunctors compose (`CategoryTheory.Subfunctor.homOfLe_comp_homOfLe`).
+subfunctors compose (`CategoryTheory.Subfunctor.homOfLe_comp_homOfLe`). A map on which `F` is
+bijective, and which reflects membership in a subfunctor, is bijective on that subfunctor
+(`CategoryTheory.Subfunctor.toFunctor_map_bijective`).
 
 A subfunctor `U` of `F` restricts along a functor `φ : C' ⥤ C` to the subfunctor
 `CategoryTheory.Subfunctor.whiskerLeft φ U` of `φ ⋙ F`, with values `U(φ c')`. Restriction
@@ -52,6 +54,15 @@ instance instDistribLattice : DistribLattice (Subfunctor F) :=
 lemma homOfLe_comp_homOfLe {A B D : Subfunctor F} (h : A ≤ B) (h' : B ≤ D) :
     homOfLe h ≫ homOfLe h' = homOfLe (h.trans h') :=
   rfl
+
+/-- If `F.map f` is bijective and `F.map f x` lies in the subfunctor `U` only if `x` does, then `f`
+also acts bijectively on `U`. -/
+lemma toFunctor_map_bijective (U : Subfunctor F) {X Y : C} (f : X ⟶ Y)
+    (hf : Function.Bijective (F.map f)) (hU : ∀ x, F.map f x ∈ U.obj Y → x ∈ U.obj X) :
+    Function.Bijective (U.toFunctor.map f) :=
+  ⟨fun x y h ↦ Subtype.ext (hf.1 (congrArg Subtype.val h)), fun ⟨y, hy⟩ ↦ by
+    obtain ⟨x, rfl⟩ := hf.2 y
+    exact ⟨⟨x, hU x hy⟩, rfl⟩⟩
 
 /-- The restriction of a subfunctor `U` of `F` along `φ : C' ⥤ C`, as a subfunctor of `φ ⋙ F`. -/
 def whiskerLeft {C' : Type*} [Category* C'] (φ : C' ⥤ C) (U : Subfunctor F) :

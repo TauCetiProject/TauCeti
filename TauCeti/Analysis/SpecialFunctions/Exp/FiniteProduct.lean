@@ -20,6 +20,8 @@ bases converts the Euclidean radius bound into a growth bound with rate `L`.
 
 * `Finset.prod_pow_le_prod_factorial_mul_exp_sum_div`: `∏ xᵢ ^ nᵢ ≤ (∏ nᵢ! tⁿⁱ) exp (∑ xᵢ / t)`.
 * `Finset.sqrt_prod_pow_le_exp_of_sum_le`: the square-root form with growth rate `L`.
+* `Finset.norm_prod_pow_le_prod_factorial_mul_exp_sum_sq`: for real bases of either sign,
+  `‖∏ xᵢ ^ nᵢ‖ ≤ (∏ nᵢ! e) exp (∑ xᵢ²)`.
 
 ## Provenance
 
@@ -98,5 +100,20 @@ theorem sqrt_prod_pow_le_exp_of_sum_le {ι : Type*} (s : Finset ι)
       simp_rw [hfactor, ← exp_sum, ← exp_add, ← exp_half]
       congr 1
       ring
+
+/-- A product of real powers grows at most like the exponential of the sum of the squared bases:
+`‖∏ xᵢ ^ nᵢ‖ ≤ (∏ nᵢ! e) exp (∑ xᵢ²)`, since `|t| ^ n ≤ n! exp |t| ≤ n! exp (1 + t²)`. -/
+theorem norm_prod_pow_le_prod_factorial_mul_exp_sum_sq {ι : Type*} (s : Finset ι) (x : ι → ℝ)
+    (n : ι → ℕ) :
+    ‖∏ i ∈ s, x i ^ n i‖ ≤ (∏ i ∈ s, (n i).factorial * exp 1) * exp (∑ i ∈ s, x i ^ 2) := by
+  rw [norm_prod, exp_sum, ← prod_mul_distrib]
+  refine prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun i _ ↦ ?_
+  have h := pow_div_factorial_le_exp _ (abs_nonneg (x i)) (n i)
+  rw [div_le_iff₀ (by positivity)] at h
+  rw [norm_pow, norm_eq_abs, mul_assoc, ← exp_add]
+  refine h.trans ?_
+  rw [mul_comm]
+  gcongr
+  nlinarith [sq_nonneg (|x i| - 1), sq_abs (x i)]
 
 end Finset
