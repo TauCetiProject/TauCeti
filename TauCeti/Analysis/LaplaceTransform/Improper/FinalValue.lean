@@ -1,0 +1,139 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.LaplaceTransform.Improper.Basic
+import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.LaplaceTransform.Abelian
+
+/-!
+# The final value theorem and the Cesàro form of the Abelian theorem
+
+Let `f : ℝ → E` be locally integrable on `[0, ∞)`, with values in a complex Banach space, and let
+`F(s) = ∫₀^∞ e^{-st} f(t) dt` be its improper Laplace transform. This file proves two Abelian
+theorems at the origin, in every sector `δ |s| ≤ Re s` with `δ > 0`:
+
+* **the final value theorem**: if the improper integral `∫₀^∞ f` converges to `A`, then
+  `F(s) → A` as `s → 0`;
+* **the Cesàro form**: if the Cesàro means `t⁻¹ ∫₀^t f` tend to `A`, then the improper integral
+  `F(s)` converges for `Re s > 0`, and `s F(s) → A` as `s → 0`.
+
+Both pass through the primitive `Φ(t) = ∫₀^t f`: for `Re s > 0` the improper transform of `f` is
+`F(s) = s 𝓛Φ(s)`, where the transform of `Φ` converges absolutely
+(`TauCeti.HasImproperLaplace.exists_hasLaplace_primitive`,
+`MeasureTheory.LocallyIntegrableOn.exists_hasLaplace_primitive_of_isBigO`). The Abelian theorem at
+the origin, `TauCeti.tendsto_cpow_smul_setIntegral_cexp_neg_mul_smul_nhdsZero`, applies to `Φ`
+with `ν = 0` when `Φ(t) → A`, and with `ν = 1` when `t⁻¹ Φ(t) → A`.
+
+The converses fail: `f = sin` has `F(s) = 1/(s² + 1) → 1`, while `∫₀^T sin = 1 - cos T`
+diverges; and `f(t) = t sin t` has `s F(s) = 2s²/(s² + 1)² → 0`, while its Cesàro means
+`sin t / t - cos t` diverge. The variable `s` must stay in a sector: for `Re s < 0` the integral
+of `f(t) = (1 + t)⁻²` diverges.
+
+## Main results
+
+* `TauCeti.HasImproperLaplace.tendsto_improperLaplace_nhdsZero`: the final value theorem.
+* `TauCeti.improperLaplaceConvergent_of_tendsto_average`: a Cesàro limit of `f` gives convergence
+  of the improper integral on the open right half-plane.
+* `TauCeti.tendsto_smul_improperLaplace_nhdsZero_of_tendsto_average`: the Cesàro form.
+
+## References
+
+* G. Doetsch, *Introduction to the Theory and Application of the Laplace Transformation*, Springer
+  (1974), Theorem 34.3, p. 233.
+* W. Arendt, C. J. K. Batty, M. Hieber and F. Neubrander, *Vector-Valued Laplace Transforms and
+  Cauchy Problems*, 2nd ed., Birkhäuser (2011), Theorem 4.1.2(c) and (d), p. 245, for real `s`.
+-/
+
+public section
+
+noncomputable section
+
+open Complex Filter MeasureTheory Set Asymptotics
+open scoped Topology
+
+namespace TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E] {f : ℝ → E}
+  {A : E}
+
+/-- **The final value theorem in sectors** (Doetsch, Theorem 34.3). If the improper integral
+`∫₀^∞ f` converges to `A`, then the improper Laplace transform `F(s) = ∫₀^∞ e^{-st} f(t) dt`, which
+converges for `Re s > 0`, tends to `A` as `s → 0` in every sector `δ |s| ≤ Re s` with `δ > 0`. -/
+theorem HasImproperLaplace.tendsto_improperLaplace_nhdsZero (h : HasImproperLaplace f 0 A)
+    {δ : ℝ} (hδ : 0 < δ) :
+    Tendsto (improperLaplace f) (𝓝[{s : ℂ | s ≠ 0 ∧ δ * ‖s‖ ≤ s.re}] 0) (𝓝 A) := by
+  -- The primitive `Φ(t) = ∫₀^t f` tends to `A`; apply the Abelian theorem with `ν = 0` to it.
+  have hΦ : LocallyIntegrableOn (fun t : ℝ ↦ ∫ u in (0 : ℝ)..t, cexp (-0 * u) • f u) (Ici 0) :=
+    (h.locallyIntegrableOn.continuousOn_intervalIntegral_cexp_neg_mul_smul 0).locallyIntegrableOn
+      measurableSet_Ici
+  have hlim := tendsto_cpow_smul_setIntegral_cexp_neg_mul_smul_nhdsZero hΦ (ν := 0) (by simp)
+    (by simpa using h.tendsto) hδ
+  simp only [zero_add, cpow_one, Gamma_one, one_smul] at hlim
+  refine hlim.congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with s ⟨hs0, hsδ⟩
+  have hs : (0 : ℂ).re < s.re := by
+    simpa using (mul_pos hδ (norm_pos_iff.mpr hs0)).trans_le hsδ
+  -- `F(s) = s 𝓛Φ(s)`.
+  obtain ⟨G, hG, hF⟩ := h.exists_hasLaplace_primitive hs
+  rw [sub_zero] at hG hF
+  rw [hF.improperLaplace_eq, hG.integral_eq]
+
+/-- If the Cesàro means `t⁻¹ ∫₀^t f` converge, then for `Re s > 0` the improper integral of `f`
+converges at `s`, and its value is `s` times the absolutely convergent transform of the primitive
+`Φ(t) = ∫₀^t f`. -/
+private theorem exists_hasLaplace_primitive_of_tendsto_average
+    (hf : LocallyIntegrableOn f (Ici 0))
+    (hA : Tendsto (fun t : ℝ ↦ t⁻¹ • ∫ u in (0 : ℝ)..t, f u) atTop (𝓝 A)) {s : ℂ}
+    (hs : 0 < s.re) :
+    ∃ G : E, HasLaplace (fun t : ℝ ↦ ∫ u in (0 : ℝ)..t, f u) s G ∧
+      HasImproperLaplace f s (s • G) := by
+  -- The primitive `Φ(t) = ∫₀^t f` is `O(t)`, hence `O(e^{σt})` for `σ = Re s / 2`.
+  have hO : (fun t : ℝ ↦ ∫ u in (0 : ℝ)..t, f u) =O[atTop] fun t ↦ t := by
+    refine IsBigO.of_bound (‖A‖ + 1) ?_
+    filter_upwards [hA.norm.eventually (gt_mem_nhds (lt_add_one ‖A‖)), eventually_gt_atTop 0]
+      with t hbound ht
+    rw [norm_smul, norm_inv, Real.norm_of_nonneg ht.le, inv_mul_lt_iff₀ ht] at hbound
+    rw [Real.norm_of_nonneg ht.le, mul_comm]
+    exact hbound.le
+  exact hf.exists_hasLaplace_primitive_of_isBigO
+    (hO.trans (by simpa using (isLittleO_pow_exp_pos_mul_atTop 1 (half_pos hs)).isBigO))
+    (half_lt_self hs)
+
+/-- If the Cesàro means `t⁻¹ ∫₀^t f` converge, the improper Laplace integral of `f` converges on
+the open right half-plane. -/
+theorem improperLaplaceConvergent_of_tendsto_average (hf : LocallyIntegrableOn f (Ici 0))
+    (hA : Tendsto (fun t : ℝ ↦ t⁻¹ • ∫ u in (0 : ℝ)..t, f u) atTop (𝓝 A)) {s : ℂ}
+    (hs : 0 < s.re) : ImproperLaplaceConvergent f s := by
+  obtain ⟨G, -, hG⟩ := exists_hasLaplace_primitive_of_tendsto_average hf hA hs
+  exact hG.improperLaplaceConvergent
+
+/-- **The Abelian theorem for Cesàro means** (Arendt–Batty–Hieber–Neubrander, Theorem 4.1.2(c)).
+If `f` is locally integrable on `[0, ∞)` and `t⁻¹ ∫₀^t f → A` as `t → ∞`, then
+`s F(s) → A` as `s → 0` in every sector `δ |s| ≤ Re s` with `δ > 0`, where `F` is the improper
+Laplace transform of `f`, convergent on `Re s > 0` by
+`TauCeti.improperLaplaceConvergent_of_tendsto_average`. -/
+theorem tendsto_smul_improperLaplace_nhdsZero_of_tendsto_average
+    (hf : LocallyIntegrableOn f (Ici 0))
+    (hA : Tendsto (fun t : ℝ ↦ t⁻¹ • ∫ u in (0 : ℝ)..t, f u) atTop (𝓝 A)) {δ : ℝ} (hδ : 0 < δ) :
+    Tendsto (fun s : ℂ ↦ s • improperLaplace f s) (𝓝[{s : ℂ | s ≠ 0 ∧ δ * ‖s‖ ≤ s.re}] 0)
+      (𝓝 A) := by
+  -- The primitive `Φ(t) = ∫₀^t f` has `t⁻¹ Φ(t) → A`; apply the Abelian theorem with `ν = 1`.
+  have hΦ : LocallyIntegrableOn (fun t : ℝ ↦ ∫ u in (0 : ℝ)..t, f u) (Ici 0) := by
+    simpa using
+      (hf.continuousOn_intervalIntegral_cexp_neg_mul_smul 0).locallyIntegrableOn measurableSet_Ici
+  have hA' : Tendsto (fun t : ℝ ↦ (t : ℂ) ^ (-(1 : ℂ)) • ∫ u in (0 : ℝ)..t, f u) atTop (𝓝 A) :=
+    hA.congr fun t ↦ by rw [cpow_neg_one, ← ofReal_inv, coe_smul]
+  have hlim := tendsto_cpow_smul_setIntegral_cexp_neg_mul_smul_nhdsZero hΦ (ν := 1) (by simp) hA' hδ
+  rw [Gamma_add_one 1 one_ne_zero, Gamma_one, mul_one, one_smul] at hlim
+  refine hlim.congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with s ⟨hs0, hsδ⟩
+  -- `s F(s) = s² 𝓛Φ(s)`.
+  obtain ⟨G, hG, hF⟩ := exists_hasLaplace_primitive_of_tendsto_average hf hA
+    ((mul_pos hδ (norm_pos_iff.mpr hs0)).trans_le hsδ)
+  rw [hF.improperLaplace_eq, hG.integral_eq, one_add_one_eq_two, cpow_two, pow_two, mul_smul]
+
+end TauCeti
