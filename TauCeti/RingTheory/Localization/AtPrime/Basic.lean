@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 
 import Mathlib.RingTheory.Localization.Ideal
+import TauCeti.Algebra.Module.Submodule.Saturation
 
 /-!
 # Localizations at prime ideals
@@ -28,6 +29,9 @@ algebra structure between the same localizations.
 
 * `Ideal.map_algebraMap_atPrime_eq_map_maximalIdeal`: extension of
   a prime ideal to a localization over it factors through the maximal ideal at the prime.
+
+* `Ideal.annihilator_not_le_iff_isField_localization_atPrime`: the localization at a finitely
+  generated prime is a field exactly when some element outside the prime annihilates it.
 
 ## Powers of a principal prime
 
@@ -70,6 +74,25 @@ theorem under_maximalIdeal_pow_eq_span_pow {A : Type*} [CommRing A] [IsCancelMul
 end Localization.AtPrime
 
 namespace Ideal
+
+/-- The localization at a finitely generated prime ideal is a field exactly when the
+annihilator of the prime contains an element outside it. -/
+theorem annihilator_not_le_iff_isField_localization_atPrime {A : Type*} [CommSemiring A]
+    (P : Ideal A) [P.IsPrime] (hfg : P.FG) :
+    ¬ P.annihilator ≤ P ↔ IsField (Localization.AtPrime P) := by
+  rw [not_le_iff_exists_mem_notMem, IsLocalRing.isField_iff_maximalIdeal_eq,
+    ← Localization.AtPrime.map_eq_maximalIdeal, Ideal.map_eq_bot_iff_le_ker]
+  constructor
+  · rintro ⟨a, ha, haP⟩ b hb
+    rw [RingHom.mem_ker, IsLocalization.map_eq_zero_iff P.primeCompl]
+    exact ⟨⟨a, haP⟩, Submodule.mem_annihilator.mp ha b hb⟩
+  · intro h
+    obtain ⟨a, ha, hkill⟩ := Submodule.FG.exists_smul_mem_of_le_saturation
+      (M := P.primeCompl) (P := P) (Q := ⊥) hfg fun b hb ↦ by
+        obtain ⟨s, hs⟩ := (IsLocalization.map_eq_zero_iff P.primeCompl _ _).mp
+          (RingHom.mem_ker.mp (h hb))
+        exact Submodule.mem_saturation_iff.mpr ⟨s, s.property, hs⟩
+    exact ⟨a, Submodule.mem_annihilator.mpr hkill, ha⟩
 
 /-- Extending `p` to the localization at a prime lying over it is the same as extending the
 maximal ideal at `p` along the induced local ring homomorphism. -/
