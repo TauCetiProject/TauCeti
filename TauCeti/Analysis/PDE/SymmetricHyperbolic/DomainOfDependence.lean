@@ -31,8 +31,8 @@ moving cone has the velocity `w(q)` and the speed `c(q) + ε / 4`; by uniform co
 field near `J⁻_D(p)` it dominates the system on its lens, and its base lies in the wider causal past
 of `q`, hence in that of `p`, where the two solutions agree by the previous step. The wider causal
 past is contained in any given neighbourhood of `J⁻_D(p)` for some `ε > 0`
-(`TauCeti.CompressibleEuler.exists_causalPast_add_subset`); a neighbourhood contained in `D ∩ O`
-whose initial slice lies in `S` serves.
+(`TauCeti.CompressibleEuler.exists_causalPast_add_subset`); a neighbourhood whose points at times
+`≥ t₀` lie in `D ∩ O`, and above `S` at the time `t₀`, serves.
 
 ## Main results
 
@@ -182,8 +182,7 @@ an open set whose events at times `≥ t₀` lie in `D` and in `O`, let `(t, y) 
 `‖z.2 - y‖ ≤ (c₀ + ε / 2 + ‖w‖) (t - τ)` lies in `V`, that the cone field `κ ∘ U₁` varies by less
 than `ε / 8` on it, and that the two solutions agree at the points of the slice at the time `τ ≥ t₀`
 in the causal past of `(t, y)` for the wider cone field `q ↦ κ (U₁ q) + (ε, 0)`. Then they agree at
-`(t, y)`: local uniqueness applies to the moving cone of velocity `w` and speed `c₀ + ε / 4` through
-`(t, y)`, whose base lies in that causal past. -/
+`(t, y)`. -/
 private theorem eq_of_forall_mem_causalPast_add
     (hκdom : ∀ U ∈ Q.domain, Q.Dominates U (κ U).1 (κ U).2) (h₁ : Q.IsClassicalSolution D U₁)
     (h₂ : Q.IsClassicalSolution O U₂) {V : Set (ℝ × EuclideanSpace ℝ (Fin n))} (hV : IsOpen V)
@@ -197,6 +196,8 @@ private theorem eq_of_forall_mem_causalPast_add
       U₁ (τ, x) = U₂ (τ, x)) : U₁ (t, y) = U₂ (t, y) := by
   set s := t - τ with hs_def
   have hs : 0 < s := sub_pos.2 hτt
+  -- Local uniqueness applies to the moving cone of velocity `w` and speed `c₀ + ε / 4` through
+  -- `(t, y)`, whose base lies in the wider causal past of `(t, y)`.
   set c₀ := (κ (U₁ (t, y))).1
   set w := (κ (U₁ (t, y))).2
   set M := c₀ + ε / 4
@@ -301,10 +302,11 @@ theorem eqOn_causalPast (hκ : ContinuousOn κ Q.domain)
   simp only [Prod.fst_add, Prod.snd_add, add_zero, sub_self, norm_zero]
   linarith
 
-/-- **Uniqueness on domains of dependence, domain-of-dependence form.** Let `U₁` be a classical
-solution on a half-space domain `D` and `U₂` one on a set `O ⊇ D`, and let them agree at the points
-of `{t₀} × S ∩ D`, for an open set `S`. Then they agree on the domain of dependence
-`D⁺_D({t₀} × S)` for the cone field `κ ∘ U₁` of the first one. -/
+/-- **Uniqueness on domains of dependence, domain-of-dependence form.** Let `κ` be a continuous map
+assigning to every admissible state `U` a round cone `κ U = (c, w)` that dominates the system at
+`U`, let `U₁` be a classical solution on a half-space domain `D` and `U₂` one on a set `O ⊇ D`, and
+let them agree at the points of `{t₀} × S ∩ D`, for an open set `S`. Then they agree on the domain
+of dependence `D⁺_D({t₀} × S)` for the cone field `κ ∘ U₁` of the first one. -/
 theorem eqOn_futureDomainOfDependence (hκ : ContinuousOn κ Q.domain)
     (hκdom : ∀ U ∈ Q.domain, Q.Dominates U (κ U).1 (κ U).2) (hD : IsHalfSpaceDomain t₀ D)
     (hDO : D ⊆ O) (h₁ : Q.IsClassicalSolution D U₁) (h₂ : Q.IsClassicalSolution O U₂)
@@ -314,9 +316,11 @@ theorem eqOn_futureDomainOfDependence (hκ : ContinuousOn κ Q.domain)
   eqOn_causalPast hκ hκdom hD hD h₁ (h₂.mono hDO h₁.uniqueDiffOn) hS hdata hp causalPast_subset
     (self_mem_causalPast.2 (futureDomainOfDependence_subset hp))
 
-/-- **Uniqueness on a slab.** Two classical solutions on the slab `[t₀, t₁) × ℝⁿ` with the same
-initial values agree, if the cone field `κ ∘ U₁` of one of them is bounded on `[t₀, t₂] × ℝⁿ` for
-every `t₂ < t₁`. Nothing is assumed of the cone field of the other solution. -/
+/-- **Uniqueness on a slab.** Let `κ` be a continuous map assigning to every admissible state `U` a
+round cone `κ U = (c, w)` that dominates the system at `U`. Two classical solutions on the slab
+`[t₀, t₁) × ℝⁿ` with the same initial values agree, if the cone field `κ ∘ U₁` of one of them is
+bounded on `[t₀, t₂] × ℝⁿ` for every `t₂ < t₁`. Nothing is assumed of the cone field of the other
+solution. -/
 theorem eqOn_slab (hκ : ContinuousOn κ Q.domain)
     (hκdom : ∀ U ∈ Q.domain, Q.Dominates U (κ U).1 (κ U).2) {t₁ : ℝ}
     (h₁ : Q.IsClassicalSolution (Ico t₀ t₁ ×ˢ univ) U₁)
@@ -326,8 +330,7 @@ theorem eqOn_slab (hκ : ContinuousOn κ Q.domain)
     (hdata : ∀ x, U₁ (t₀, x) = U₂ (t₀, x)) : EqOn U₁ U₂ (Ico t₀ t₁ ×ˢ univ) := by
   intro p hp
   refine eqOn_futureDomainOfDependence hκ hκdom (isHalfSpaceDomain_Ico_prod_univ t₀ t₁) Subset.rfl
-    h₁ h₂
-    isOpen_univ (fun x _ _ ↦ hdata x) ?_
+    h₁ h₂ isOpen_univ (fun x _ _ ↦ hdata x) ?_
   refine (mem_futureDomainOfDependence_slab_iff
     (hκ.comp h₁.contDiffOn_state.continuousOn h₁.mapsTo_state)
     (fun q hq ↦ ((Q.dominates_iff _ _ _).1 (hκdom _ (h₁.mapsTo_state hq))).1) hbdd).2
