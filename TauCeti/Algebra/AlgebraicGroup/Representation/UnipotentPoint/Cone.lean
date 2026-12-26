@@ -12,7 +12,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.Varie
 public import TauCeti.RingTheory.Ideal.Quotient.Operations
 import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Character
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.BaseChange
-import TauCeti.Algebra.Coalgebra.Subcomodule.PointsAction
 import TauCeti.RingTheory.FiniteType.PointSeparation
 import TauCeti.RingTheory.Polynomial.ContentIdeal
 
