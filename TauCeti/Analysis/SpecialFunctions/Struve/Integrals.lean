@@ -290,9 +290,8 @@ private theorem tendsto_integral_cpow_neg_sub_one_mul_struveH_atTop_aux {ν : �
     cpow_neg_mul_struveH_eq_integral hν t, real_smul, ofReal_inv]
   ring
 
-/-- `integral_cpow_neg_sub_one_mul_struveH_eq_add` for `R ≥ 0`. -/
-private theorem integral_cpow_neg_sub_one_mul_struveH_eq_add_of_nonneg (ν : ℂ) {R : ℝ}
-    (hR : 0 ≤ R) :
+/-- Integration by parts raises the order in the integral of `t^{−ν−1} 𝐇_ν(t)` for `R ≥ 0`. -/
+private theorem integral_cpow_neg_sub_one_mul_struveH_eq_add (ν : ℂ) {R : ℝ} (hR : 0 ≤ R) :
     ∫ t in (0 : ℝ)..R, (t : ℂ) ^ (-ν - 1) * struveH ν t =
       (R : ℂ) ^ (-(ν + 1)) * struveH (ν + 1) R +
         2 * (ν + 1) * ∫ t in (0 : ℝ)..R, (t : ℂ) ^ (-(ν + 1) - 1) * struveH (ν + 1) t := by
@@ -316,39 +315,6 @@ private theorem integral_cpow_neg_sub_one_mul_struveH_eq_add_of_nonneg (ν : ℂ
     field_simp
     ring
 
-/-- `t^{−ν−1} 𝐇_ν(t)` is even, so its integral from `0` is odd. -/
-private theorem integral_cpow_neg_sub_one_mul_struveH_neg (ν : ℂ) (R : ℝ) :
-    ∫ t in (0 : ℝ)..-R, (t : ℂ) ^ (-ν - 1) * struveH ν t =
-      -∫ t in (0 : ℝ)..R, (t : ℂ) ^ (-ν - 1) * struveH ν t := by
-  have heven (t : ℝ) : ((-t : ℝ) : ℂ) ^ (-ν - 1) * struveH ν (-t : ℝ) =
-      (t : ℂ) ^ (-ν - 1) * struveH ν t := by
-    rcases eq_or_ne t 0 with rfl | ht
-    · simp
-    have ht' : (t : ℂ) ≠ 0 := ofReal_ne_zero.2 ht
-    rw [ofReal_neg, cpow_neg_sub_one_mul_struveH ν (neg_ne_zero.2 ht'),
-      cpow_neg_sub_one_mul_struveH ν ht', neg_div, neg_sq]
-  have h := intervalIntegral.integral_comp_neg (a := 0) (b := -R)
-    fun t : ℝ => (t : ℂ) ^ (-ν - 1) * struveH ν t
-  simp only [heven, neg_neg, neg_zero] at h
-  rw [h, intervalIntegral.integral_symm]
-
-/-- Integration by parts: raising the order by one in the integral of `t^{−ν−1} 𝐇_ν(t)`. -/
-private theorem integral_cpow_neg_sub_one_mul_struveH_eq_add (ν : ℂ) (R : ℝ) :
-    ∫ t in (0 : ℝ)..R, (t : ℂ) ^ (-ν - 1) * struveH ν t =
-      (R : ℂ) ^ (-(ν + 1)) * struveH (ν + 1) R +
-        2 * (ν + 1) * ∫ t in (0 : ℝ)..R, (t : ℂ) ^ (-(ν + 1) - 1) * struveH (ν + 1) t := by
-  rcases le_total 0 R with hR | hR
-  · exact integral_cpow_neg_sub_one_mul_struveH_eq_add_of_nonneg ν hR
-  -- both sides are odd in `R`
-  have h := integral_cpow_neg_sub_one_mul_struveH_eq_add_of_nonneg ν (neg_nonneg.2 hR)
-  have hodd : ((-R : ℝ) : ℂ) ^ (-(ν + 1)) * struveH (ν + 1) (-R : ℝ) =
-      -((R : ℂ) ^ (-(ν + 1)) * struveH (ν + 1) R) := by
-    simp only [ofReal_neg, cpow_neg_mul_struveH, neg_div, neg_sq]
-    ring
-  rw [integral_cpow_neg_sub_one_mul_struveH_neg, integral_cpow_neg_sub_one_mul_struveH_neg (ν + 1),
-    hodd] at h
-  linear_combination -h
-
 /-- For `Re ν > −3/2`, as an improper integral,
 `∫₀^∞ t^{−ν−1} 𝐇_ν(t) dt = π / (2^{ν+1} Γ(ν + 1))` (DLMF 11.7.10). At `ν = −1`, a pole of
 `Γ(ν + 1)`, the integral is `0`, and so is the right side with Mathlib's `Γ(0) = 0`. -/
@@ -368,7 +334,9 @@ theorem tendsto_integral_cpow_neg_sub_one_mul_struveH_atTop {ν : ℂ} (hν : -3
       field_simp
       ring
   rw [hlim] at h
-  exact h.congr fun R => (integral_cpow_neg_sub_one_mul_struveH_eq_add ν R).symm
+  refine h.congr' ?_
+  filter_upwards [eventually_ge_atTop 0] with R hR
+  exact (integral_cpow_neg_sub_one_mul_struveH_eq_add ν hR).symm
 
 /-- As an improper integral, `∫₀^∞ 𝐇₀(t) t⁻¹ dt = π/2` (DLMF 11.7.8). -/
 theorem tendsto_integral_struveH_zero_div_atTop :
