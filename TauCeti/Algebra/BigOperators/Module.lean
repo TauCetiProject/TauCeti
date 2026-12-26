@@ -10,12 +10,14 @@ public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Module.LinearMap.Defs
 
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.Group.Units.Equiv
 import Mathlib.Algebra.Module.BigOperators
 import Mathlib.Algebra.Field.Basic
 import Mathlib.Tactic.Abel
 
 /-!
-# Sums in modules: summation by parts and centring at a weighted mean
+# Sums in modules: summation by parts, centring at a weighted mean, and character sums
 
 Mathlib's `Finset.sum_range_by_parts'` differences the module factor in `∑ i ∈ range n, f i • g i`.
 Arithmetic sums over `Icc 1 (m + 1)` index their partial sums from `1` rather than `0`; reindexing
@@ -39,6 +41,8 @@ sums — expresses `∑ i ∈ Icc 1 (m + 2), f i • g i` in terms of the second
 * `TauCeti.sum_mul_map_sub_smul_sub_sum_smul`: in the sum
   `∑ j, (p_j f(x_j - c)) • (x_j - μ)` with `μ = ∑ l, p_l • x_l` and `f` linear, the centre `c`
   can be replaced by `μ`.
+* `TauCeti.sum_map_smul_sum_smul_mul_right`: replacing `f` in a character sum `∑ g, χ g • f g` over
+  a finite group by a weighted sum of its right translates multiplies the character sum by a scalar.
 -/
 
 public section
@@ -144,5 +148,22 @@ theorem sum_mul_map_sub_smul_sub_sum_smul [CommSemiring R] [Module R M] {p : ι 
     rw [smul_smul, ← add_smul, ← mul_comm (p j), ← mul_add, ← map_add, sub_add_sub_cancel]
   simp only [h, Finset.sum_add_distrib, ← Finset.smul_sum, sum_smul_sub_sum_smul hp, smul_zero,
     add_zero]
+
+/-- For a multiplicative character `χ` of a finite group `G`, replacing `f` in the character sum
+`∑ g, χ g • f g` by the weighted sum `∑ i ∈ s, w i • f (g * e i)` of its right translates multiplies
+the sum by `∑ i ∈ s, χ (e i)⁻¹ * w i`, if that scalar commutes with the values of `χ`. This is
+automatic when `R` is commutative. -/
+theorem sum_map_smul_sum_smul_mul_right {ι G R M : Type*} [Group G] [Fintype G]
+    [Semiring R] [AddCommMonoid M] [Module R M] (χ : G →* R) (s : Finset ι) (e : ι → G)
+    (w : ι → R) (f : G → M) (h : ∀ g, Commute (χ g) (∑ i ∈ s, χ (e i)⁻¹ * w i)) :
+    ∑ g, χ g • ∑ i ∈ s, w i • f (g * e i) =
+      (∑ i ∈ s, χ (e i)⁻¹ * w i) • ∑ g, χ g • f g := by
+  -- Substitute `g ↦ g * (e i)⁻¹` in the term of each `i`, then collect the scalars.
+  have h_term (i : ι) : ∑ g, χ g • w i • f (g * e i) = ∑ g, (χ g * (χ (e i)⁻¹ * w i)) • f g :=
+    Fintype.sum_equiv (Equiv.mulRight (e i)) _ _ fun g ↦ by
+      rw [Equiv.coe_mulRight, smul_smul, ← mul_assoc, ← map_mul, mul_inv_cancel_right]
+  simp_rw [Finset.smul_sum]
+  rw [Finset.sum_comm, Finset.sum_congr rfl fun i _ ↦ h_term i, Finset.sum_comm]
+  simp_rw [← Finset.sum_smul, ← Finset.mul_sum, (h _).eq, mul_smul]
 
 end TauCeti
