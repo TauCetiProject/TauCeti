@@ -51,9 +51,10 @@ a product of two nonnegative, convex, nonincreasing functions when `a ≥ 0` and
   at `1` for `m ≥ 2`.
 * `TauCeti.support_logPowerKernel`: for `m ≥ 2` the support is `(0, 1)`.
 * `TauCeti.logPowerKernel_nonneg`, `TauCeti.logPowerKernel_pos`: positivity.
-* `TauCeti.logPowerKernel_le_mul_rpow_neg`: the bound `I_{a,m}(x) ≤ (σ - a)^{-(m-1)} x^{-σ}`.
+* `TauCeti.logPowerKernel_le_mul_rpow_neg`: the bound `I_{a,m}(x) ≤ (σ - a)^{-(m-1)} x^{-σ}` for
+  `σ > a` and `x ≥ 0`.
 * `TauCeti.integrable_logPowerKernel_mul`: integrability of `t ↦ I_{a,m}(x t)` against a measure
-  with a convergent Mellin transform.
+  `μ` carried by `(0, ∞)` with `∫ t^{-σ} dμ < ∞` for some `σ > a`.
 * `TauCeti.antitoneOn_logPowerKernel`: the kernel is nonincreasing on `(0, ∞)` for `a ≥ 0`.
 * `TauCeti.convexOn_logPowerKernel`: the kernel is convex on `(0, ∞)` for `a ≥ 0` and `m ≥ 2`.
 * `TauCeti.continuousOn_logPowerKernel`: the kernel is continuous on `(0, ∞)` for `m ≥ 2`.

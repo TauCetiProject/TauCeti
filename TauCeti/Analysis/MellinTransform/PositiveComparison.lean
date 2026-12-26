@@ -131,10 +131,9 @@ theorem integral_logPowerKernel_mul_le (ha : 0 ≤ a) (hm : 2 ≤ m) {μ ν : Me
       filter_upwards [(measure_eq_zero_iff_ae_notMem.mp hκ).mono fun _ ↦ not_le.mp] with t ht
       exact logPowerKernel_of_nonpos (mul_nonpos_of_nonpos_of_nonneg hx ht.le)
     rw [hzero μ hμ, hzero ν hν]
-  have hconv : ConvexOn ℝ (Ioi 0) f := by
-    refine ⟨convex_Ioi 0, fun u hu v hv p q hp hq hpq ↦ ?_⟩
-    have := (convexOn_logPowerKernel ha hm).2 (mul_pos hx hu) (mul_pos hx hv) hp hq hpq
-    simpa only [f, smul_eq_mul, mul_add, mul_left_comm x] using this
+  have hconv : ConvexOn ℝ (Ioi 0) f :=
+    ((convexOn_logPowerKernel ha hm).comp_linearMap (LinearMap.mul ℝ ℝ x)).subset
+      (fun _ ht ↦ mul_pos hx ht) (convex_Ioi 0)
   have hlim : Tendsto f atTop (𝓝 0) := by
     refine tendsto_const_nhds.congr' ?_
     filter_upwards [eventually_gt_atTop x⁻¹] with t ht

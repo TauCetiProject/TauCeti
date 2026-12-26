@@ -33,8 +33,8 @@ commutativity on `(0, ∞)` comes from `MeasureTheory.convolution_symm`, and smo
 `HasCompactSupport.contDiff_convolution_left`. The raw logarithmic-coordinate identity is stated
 for continuous real-bilinear maps before imposing convergence.
 
-The file also treats the Mellin transform `∫ t^{-s} dμ(t)` of a measure `μ` on `ℝ`: it turns the
-multiplicative convolution `μ ∗ₘ ν` of measures into a product.
+The file also treats the Mellin transform `∫ t^{-s} dμ(t)` of a measure `μ` on `ℝ`: for `μ`
+carried by `[0, ∞)`, it turns the multiplicative convolution `μ ∗ₘ ν` of measures into a product.
 
 ## Main definitions
 
@@ -77,9 +77,10 @@ multiplicative convolution `μ ∗ₘ ν` of measures into a product.
   the case of `∫₀^∞ conj (h t) g(xt) dt`.
 * `TauCeti.integral_mul_comp_mul_eq_mellinInv`: the Parseval formula (DLMF 2.5.5), under the
   hypotheses above.
-* `TauCeti.integral_cpow_neg_mconv`: the Mellin transform `∫ z^{-s} d(μ ∗ₘ ν)` of a multiplicative
-  convolution of measures is the product of the transforms of `μ` and `ν`;
-  `TauCeti.integrable_rpow_neg_mconv` gives its absolute convergence.
+* `TauCeti.integral_cpow_neg_mconv`: for `μ` carried by `[0, ∞)`, the Mellin transform
+  `∫ z^{-s} d(μ ∗ₘ ν)` of a multiplicative convolution of measures is the product of the transforms
+  of `μ` and `ν`; `TauCeti.integrable_rpow_neg_mconv` gives its absolute convergence at real `σ`
+  when `t ↦ t^{-σ}` is integrable for both `μ` and `ν`.
 
 ## References
 

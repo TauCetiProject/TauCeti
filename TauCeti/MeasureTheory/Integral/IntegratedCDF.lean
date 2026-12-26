@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Analysis.Convex.Deriv
 import TauCeti.Analysis.Convex.Integral
+import TauCeti.MeasureTheory.Group.Convolution.LIntegral
 import TauCeti.MeasureTheory.Integral.LayerCake
 
 /-!
@@ -50,8 +51,8 @@ explicit measures through their integrated distribution functions.
 
 * `MeasureTheory.Measure.lintegral_ofReal_sub_eq_setLIntegral_Iio`: the hinge identity
   `∫ (u - t)₊ dμ = ∫_{s < u} μ (-∞, s] ds`.
-* `TauCeti.lintegral_ofReal_eq_lintegral_mul_measure_Iic`: for `f` convex on `(0, ∞)` with limit
-  `0` at `+∞` and `μ` carried by `(0, ∞)`, `∫ f dμ = ∫ (-f'₊(v)) μ (-∞, v] dv`.
+* `ConvexOn.lintegral_ofReal_eq_lintegral_neg_derivWithin_mul_measure_Iic`: for `f` convex on
+  `(0, ∞)` with limit `0` at `+∞` and `μ` carried by `(0, ∞)`, `∫ f dμ = ∫ (-f'₊(v)) μ (-∞, v] dv`.
 * `TauCeti.setLIntegral_le_setLIntegral_of_isLowerSet`: integrated domination on all half-lines
   `(-∞, w)` gives integrated domination on every lower set.
 * `TauCeti.lintegral_le_lintegral_of_convexOn`: the comparison of integrals of convex functions
@@ -119,7 +120,8 @@ variable {f : ℝ → ℝ}
 
 /-- For a measure `μ` carried by `(0, ∞)` and `f` convex on `(0, ∞)` with limit `0` at `+∞`,
 Tonelli gives `∫ f dμ = ∫ (-f'₊(v)) μ (-∞, v] dv`, where `f'₊` is the right derivative. -/
-theorem lintegral_ofReal_eq_lintegral_mul_measure_Iic (hconv : ConvexOn ℝ (Ioi 0) f)
+theorem _root_.ConvexOn.lintegral_ofReal_eq_lintegral_neg_derivWithin_mul_measure_Iic
+    (hconv : ConvexOn ℝ (Ioi 0) f)
     (hlim : Tendsto f atTop (𝓝 0)) {μ : Measure ℝ} [SFinite μ] (hμ : μ (Iic 0) = 0) :
     ∫⁻ t, ENNReal.ofReal (f t) ∂μ =
       ∫⁻ v, ENNReal.ofReal (-derivWithin f (Ioi v) v) * μ (Iic v) := by
@@ -157,8 +159,8 @@ theorem lintegral_le_lintegral_of_convexOn {μ ν : Measure ℝ} [SFinite μ] [S
   have hg : Measurable g := by fun_prop
   have hcdf (κ : Measure ℝ) : Measurable fun v ↦ κ (Iic v) :=
     Monotone.measurable fun _ _ hvw ↦ measure_mono (Iic_subset_Iic.mpr hvw)
-  rw [lintegral_ofReal_eq_lintegral_mul_measure_Iic hconv hlim hμ,
-    lintegral_ofReal_eq_lintegral_mul_measure_Iic hconv hlim hν,
+  rw [hconv.lintegral_ofReal_eq_lintegral_neg_derivWithin_mul_measure_Iic hlim hμ,
+    hconv.lintegral_ofReal_eq_lintegral_neg_derivWithin_mul_measure_Iic hlim hν,
     lintegral_mul_eq_lintegral_setLIntegral_ofReal_le _ hg.aemeasurable (hcdf μ).aemeasurable,
     lintegral_mul_eq_lintegral_setLIntegral_ofReal_le _ hg.aemeasurable (hcdf ν).aemeasurable]
   refine lintegral_mono fun r ↦ ?_
@@ -194,8 +196,7 @@ theorem setLIntegral_Iio_mconv_le {μ ν ρ : Measure ℝ} [SFinite μ] [SFinite
   have hhinge (κ : Measure ℝ) [SFinite κ] : ∫⁻ t in Iio T, (κ ∗ₘ ρ) (Iic t) =
       ∫⁻ y, ∫⁻ x, ENNReal.ofReal (T - x * y) ∂κ ∂ρ := by
     rw [← Measure.lintegral_ofReal_sub_eq_setLIntegral_Iio,
-      Measure.lintegral_mconv (by fun_prop)]
-    exact lintegral_lintegral_swap (f := fun x y ↦ ENNReal.ofReal (T - x * y)) (by fun_prop)
+      Measure.lintegral_mconv_symm (by fun_prop)]
   rw [hhinge μ, hhinge ν]
   refine lintegral_mono_ae ?_
   filter_upwards [(measure_eq_zero_iff_ae_notMem.mp hρ).mono fun _ ↦ not_le.mp] with y hy
