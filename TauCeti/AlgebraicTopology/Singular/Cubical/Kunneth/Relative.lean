@@ -429,7 +429,8 @@ theorem isIso_singularHomologyMap_prodLeftMap
 `g × f : X × (Y, B) ⟶ X' × (Y', B')` induces an isomorphism on `Hₘ₊₁` when, for all `p` and `q` with
 `p + q = m` or `p + q = m + 1`, either `Hₚ(g)` and `H_q(f)` are isomorphisms or `H_q(Y, B)` and
 `H_q(Y', B')` vanish. -/
-theorem isIso_singularHomologyMap_prodLeftMap_succ [IsDomain k] [IsPrincipalIdealRing k] {m : ℕ}
+theorem isIso_singularHomologyMap_prodLeftMap_succ [NoZeroDivisors k] [IsPrincipalIdealRing k]
+    {m : ℕ}
     (h : ∀ p q, p + q = m ∨ p + q = m + 1 →
       IsIso (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} k) p).obj
         (ModuleCat.of k k)).map g) ∧
@@ -456,50 +457,10 @@ open TauCeti
 variable (k : Type u) [CommRing k] {A B X : Type u} [TopologicalSpace A] [TopologicalSpace B]
   [TopologicalSpace X]
 
-/-- The homology of `A × X` splits off that of `A`: for a point `x₀` of `X`, every class of
-`Hₙ(A × (X, x₀))` comes from a unique class of `Hₙ(A × X)` which vanishes in `Hₙ(A)`. -/
-private theorem existsUnique_singularHomologyπ_eq (x₀ : X) (n : ℕ)
-    (e : (((TopPair.ofSubset (X := .of X) {x₀}).prodLeft (.of A)).singularHomology
-      (ModuleCat.of k k) n : ModuleCat.{u} k)) :
-    ∃! c, singularHomologyMap k n (.fst : C(A × X, A)) c = 0 ∧
-      ((TopPair.ofSubset (X := .of X) {x₀}).prodLeft (.of A)).singularHomologyπ
-        (ModuleCat.of k k) n c = e := by
-  let Q := (TopPair.ofSubset (X := .of X) {x₀}).prodLeft (.of A)
-  -- the retraction of `A × X` onto `A × {x₀}` is the projection to `A` followed by the inverse of
-  -- the projection `A × {x₀} → A`. The spaces `Q.fst` and `Q.snd` of the pair are by definition
-  -- `A × X` and `A × {x₀}`, so its homology maps are maps `singularHomologyMap` of these products.
-  let s : C(A, A × ({x₀} : Set X)) := .prodMk (.id A) (.const A ⟨x₀, rfl⟩)
-  let r : Q.fst ⟶ Q.snd := TopCat.ofHom (s.comp .fst)
-  have hr : Q.map ≫ r = 𝟙 _ :=
-    TopCat.ext fun p ↦ Prod.ext rfl (Subsingleton.elim (α := ({x₀} : Set X)) _ _)
-  let σ := TopPair.singularHomologySplittingOfRetraction (ModuleCat.of k k) r hr n
-  have hσr (c) : σ.r c = singularHomologyMap k n (s.comp .fst) c :=
-    ConcreteCategory.congr_hom
-      (TopPair.singularHomologySplittingOfRetraction_r (ModuleCat.of k k) r hr n) c
-  have hσ (c) : σ.r c = singularHomologyMap k n s (singularHomologyMap k n .fst c) :=
-    (hσr c).trans (singularHomologyMap_comp s .fst c)
-  have hs : (ContinuousMap.fst : C(A × ({x₀} : Set X), A)).comp (s.comp .fst) =
-      (.fst : C(A × X, A)) := by
-    ext1 p
-    rfl
-  have hσ' (c) : singularHomologyMap k n (.fst : C(A × X, A)) c =
-      singularHomologyMap k n .fst (σ.r c) := by
-    refine Eq.trans ?_ (congrArg _ (hσr c).symm)
-    rw [← singularHomologyMap_comp, hs]
-  refine ⟨σ.s e, ⟨?_, ConcreteCategory.congr_hom σ.s_g e⟩, fun c ⟨h₁, h₂⟩ ↦ ?_⟩
-  · exact (hσ' _).trans ((congrArg _ (ConcreteCategory.congr_hom σ.s_r e)).trans (map_zero _))
-  · -- `c` is the sum of its components `σ.r c = 0` and `σ.s e`
-    have h₀ : σ.r c = 0 := (hσ c).trans ((congrArg _ h₁).trans (map_zero _))
-    have h : ((AlgebraicTopology.singularHomologyFunctor _ n).obj (ModuleCat.of k k)).map Q.map
-        (σ.r c) +
-        σ.s (Q.singularHomologyπ (ModuleCat.of k k) n c) = c := ConcreteCategory.congr_hom σ.id c
-    rw [h₀, map_zero, zero_add] at h
-    exact h.symm.trans (congrArg σ.s h₂)
-
 /-- Let `X` be a path-connected space and let `g : A → B` be a continuous map inducing isomorphisms
 on `Hₚ` for `p ≤ n`, with coefficients in a principal ideal domain. Then `g × id_X` restricts to a
 bijection from the kernel of `Hₙ₊₁(A × X) ⟶ Hₙ₊₁(A)` to the kernel of `Hₙ₊₁(B × X) ⟶ Hₙ₊₁(B)`. -/
-theorem bijOn_ker_singularHomologyMap_prodMap_id [IsDomain k] [IsPrincipalIdealRing k]
+theorem bijOn_ker_singularHomologyMap_prodMap_id [NoZeroDivisors k] [IsPrincipalIdealRing k]
     [PathConnectedSpace X] (g : C(A, B)) {n : ℕ}
     (hg : ∀ p ≤ n, Function.Bijective (singularHomologyMap k p g)) :
     Set.BijOn (singularHomologyMap k (n + 1) (g.prodMap (.id X)))
@@ -530,12 +491,12 @@ theorem bijOn_ker_singularHomologyMap_prodMap_id [IsDomain k] [IsPrincipalIdealR
         (singularHomologyMap k (n + 1) (g.prodMap (.id X)) c) = 0 := by
     rw [← singularHomologyMap_comp, show ContinuousMap.fst.comp (g.prodMap (.id X)) = g.comp .fst
       from rfl, singularHomologyMap_comp, hc, map_zero]
+  have hA := bijOn_ker_singularHomologyMap_fst k A x₀ (n + 1)
+  have hB := bijOn_ker_singularHomologyMap_fst k B x₀ (n + 1)
   refine ⟨hfst, fun c hc c' hc' h ↦ ?_, fun d hd ↦ ?_⟩
-  · refine (existsUnique_singularHomologyπ_eq k x₀ (n + 1) _).unique ⟨hc, rfl⟩ ⟨hc', hG.1 ?_⟩
-    exact (hπ c').trans ((congrArg _ h.symm).trans (hπ c).symm)
+  · exact hA.injOn hc hc' (hG.1 ((hπ c).trans ((congrArg _ h).trans (hπ c').symm)))
   · obtain ⟨e, he⟩ := hG.2 ((P.prodLeft (.of B)).singularHomologyπ (ModuleCat.of k k) (n + 1) d)
-    obtain ⟨c, ⟨hc, rfl⟩, -⟩ := existsUnique_singularHomologyπ_eq k x₀ (n + 1) e
-    exact ⟨c, hc, (existsUnique_singularHomologyπ_eq k x₀ (n + 1) _).unique
-      ⟨hfst c hc, (hπ c).symm.trans he⟩ ⟨hd, rfl⟩⟩
+    obtain ⟨c, hc, rfl⟩ := hA.surjOn (Set.mem_univ e)
+    exact ⟨c, hc, hB.injOn (hfst c hc) hd ((hπ c).symm.trans he)⟩
 
 end ContinuousMap

@@ -35,7 +35,7 @@ subspaces is continuous because subspaces are embedded. Every pair `P = (X, A)` 
 the identity of `X`, to the pair of `X` and the range of its embedding (`TopPair.isoOfSubsetRange`),
 and a map of pairs `P ⟶ (Y, B)` factors through this isomorphism as the map of pairs induced by its
 ambient map (`TopPair.isoOfSubsetRange_hom_comp_ofSubsetMap`). A homeomorphism of the ambient spaces
-that matches the subspaces is an isomorphism of pairs (`TopPair.isoOfHomeomorph`).
+that matches the subspaces is an isomorphism of pairs (`TopPair.isoOfHomeo`).
 
 Maps of pairs `f : P ⟶ Q` and `g : Q ⟶ P` that are inverse to each other up to homotopy of pairs
 give homotopy equivalences of the ambient spaces (`TopPair.homotopyEquivFst`) and of the subspaces
@@ -469,19 +469,19 @@ lemma isoOfSubsetRange_hom_comp_ofSubsetMap (φ : P ⟶ ofSubset B) :
 
 /-- A homeomorphism of the ambient spaces of two pairs that carries the subspace of the first onto
 the subspace of the second is an isomorphism of pairs. -/
-noncomputable def isoOfHomeomorph (e : P.fst ≃ₜ Q.fst)
+noncomputable def isoOfHomeo (e : P.fst ≃ₜ Q.fst)
     (h : ∀ x, x ∈ Set.range P.map ↔ e x ∈ Set.range Q.map) : P ≅ Q :=
   isoOfSubsetRange P ≪≫ ofSubsetIso e h ≪≫ (isoOfSubsetRange Q).symm
 
 @[simp]
-lemma isoOfHomeomorph_hom_fst_apply (e : P.fst ≃ₜ Q.fst)
+lemma isoOfHomeo_hom_fst_apply (e : P.fst ≃ₜ Q.fst)
     (h : ∀ x, x ∈ Set.range P.map ↔ e x ∈ Set.range Q.map) (x : P.fst) :
-    Hom.fst (isoOfHomeomorph e h).hom x = e x := (rfl)
+    Hom.fst (isoOfHomeo e h).hom x = e x := (rfl)
 
 @[simp]
-lemma isoOfHomeomorph_inv_fst_apply (e : P.fst ≃ₜ Q.fst)
+lemma isoOfHomeo_inv_fst_apply (e : P.fst ≃ₜ Q.fst)
     (h : ∀ x, x ∈ Set.range P.map ↔ e x ∈ Set.range Q.map) (y : Q.fst) :
-    Hom.fst (isoOfHomeomorph e h).inv y = e.symm y := (rfl)
+    Hom.fst (isoOfHomeo e h).inv y = e.symm y := (rfl)
 
 end isIso
 

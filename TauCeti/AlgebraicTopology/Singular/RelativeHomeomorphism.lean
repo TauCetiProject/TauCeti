@@ -279,13 +279,13 @@ theorem epi_singularHomologyπ_prodLeft_prodSubspace {P Q : TopPair.{w}} {r : Q.
     Set.ext fun _ ↦ mem_range_prodLeft_map
   -- `(X × Z) × (Y, B)` and `X × (Z × (Y, B))` are isomorphic
   let e : P.prodLeft (Q.fst ⊗ Z) ≅ (P.prodLeft Z).prodLeft Q.fst :=
-    isoOfHomeomorph (Homeomorph.prodAssoc Q.fst Z P.fst) fun x ↦
+    isoOfHomeo (Homeomorph.prodAssoc Q.fst Z P.fst) fun x ↦
       -- both conditions are on the last component, which the associator keeps
       (mem_range_prodLeft_map (x := x)).trans ((mem_range_prodLeft_map (P := P.prodLeft Z)
         (x := Homeomorph.prodAssoc _ _ _ x)).trans mem_range_prodLeft_map).symm
   -- `X × (Z × Y)` and `Z × (Y × X)` are homeomorphic, matching the subspaces of the two products
   let e' : ofSubset (Q.prodSubspace (P.prodLeft Z)) ≅ (ofSubset (P.prodSubspace Q)).prodLeft Z :=
-    isoOfHomeomorph ((Homeomorph.prodComm Q.fst (Z × P.fst)).trans
+    isoOfHomeo ((Homeomorph.prodComm Q.fst (Z × P.fst)).trans
       (Homeomorph.prodAssoc Z P.fst Q.fst)) fun x ↦ by
         refine Iff.trans ?_ (mem_range_prodLeft_map (P := ofSubset (P.prodSubspace Q))
           (x := ((x.2.1, (x.2.2, x.1)) : Z × (P.fst × Q.fst)))).symm

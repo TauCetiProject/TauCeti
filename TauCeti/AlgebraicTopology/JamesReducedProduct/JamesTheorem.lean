@@ -36,7 +36,8 @@ sides have the same description in terms of lower degrees.
   classes of `Hₙ₊₁(Ωᴹ(ΣX) × X)` which vanish on the first factor to `Hₙ₊₁(Ωᴹ(ΣX))`
   (`TauCeti.ReducedSuspension.bijective_singularHomologyMap_fst_prod_mul_meridian`).
 * On `J X`, multiplication by a letter maps the classes of `Hₙ₊₁(J X × X)` which vanish on the
-  first factor onto `Hₙ₊₁(J X)` (`TauCeti.JamesReducedProduct.map_mulLetter_ker_fst_eq_top`).
+  first factor onto `Hₙ₊₁(J X)`
+  (`TauCeti.JamesReducedProduct.map_singularHomologyMap_mulLetter_ker_fst_eq_top`).
 * Since `X` is path-connected, `j × id_X` is bijective between these two kernels in degree `n + 1`
   as soon as `j` induces isomorphisms in degrees at most `n`
   (`ContinuousMap.bijOn_ker_singularHomologyMap_prodMap_id`).
@@ -91,33 +92,12 @@ private theorem singularHomologyMap_jamesMap_mulLetter (k : Type u) [Ring k] (u 
     z = WithGeneratedByTopology.equiv z := WithGeneratedByTopology.counit_apply _ z
   simp [this, ContinuousMap.comp_apply]
 
-/-- The James map induces an isomorphism on zeroth homology: both spaces are path-connected. -/
-private theorem bijective_singularHomologyMap_jamesMap_zero [PathConnectedSpace X] (k : Type u)
-    [Ring k] (u : C(X, ℝ≥0)) (hu : ∀ x, u x = 0 ↔ x = x₀)
-    (h : HasHomotopyExtensionProperty ({x₀} : Set X)) (hx₀ : IsClosed ({x₀} : Set X)) :
-    Function.Bijective (ContinuousMap.singularHomologyMap k 0 (jamesMap u hu).toContinuousMap) := by
-  cases subsingleton_or_nontrivial k with
-  | inl _ =>
-    have (Y : TopCat.{u}) : Subsingleton (((singularChains k).obj Y).homology 0) :=
-      Module.subsingleton k _
-    exact ⟨Function.injective_of_subsingleton _, fun _ ↦ ⟨0, Subsingleton.elim _ _⟩⟩
-  | inr _ =>
-  have := ReducedSuspension.simplyConnectedSpace h hx₀
-  have hJ := (pathConnectedSpace_iff_isIso_singularHomology₀ε k
-    (X := .of (JamesReducedProduct X x₀))).1 (inferInstanceAs (PathConnectedSpace _))
-  have hΩ := (pathConnectedSpace_iff_isIso_singularHomology₀ε k (X := .of (MooreLoopSpace
-    (ReducedSuspension X x₀) ReducedSuspension.basepoint))).1
-      (inferInstanceAs (PathConnectedSpace (MooreLoopSpace _ _)))
-  have key := singularHomologyMap_singularHomology₀ε (ModuleCat.of k k)
-    (TopCat.ofHom (jamesMap u hu).toContinuousMap)
-  exact (ContinuousMap.bijective_singularHomologyMap_iff _).2 (IsIso.of_isIso_fac_right key)
-
 variable [PathConnectedSpace X]
 
 open ContinuousMap in
 /-- The James map is a homology isomorphism with coefficients in a principal ideal domain, by
 induction on the degree. -/
-private theorem bijective_singularHomologyMap_jamesMap (k : Type u) [CommRing k] [IsDomain k]
+private theorem bijective_singularHomologyMap_jamesMap (k : Type u) [CommRing k] [NoZeroDivisors k]
     [IsPrincipalIdealRing k] (u : C(X, ℝ≥0)) (hu : ∀ x, u x = 0 ↔ x = x₀)
     (h : HasHomotopyExtensionProperty ({x₀} : Set X)) (n : ℕ) :
     Function.Bijective (singularHomologyMap k n (jamesMap u hu).toContinuousMap) := by
@@ -130,7 +110,16 @@ private theorem bijective_singularHomologyMap_jamesMap (k : Type u) [CommRing k]
   induction n using Nat.strong_induction_on with
   | _ n ih =>
   cases n with
-  | zero => exact bijective_singularHomologyMap_jamesMap_zero k u hu h hx₀
+  | zero =>
+    -- both spaces are path-connected
+    have := ReducedSuspension.simplyConnectedSpace h hx₀
+    have : PathConnectedSpace (TopCat.of (JamesReducedProduct X x₀)) :=
+      inferInstanceAs (PathConnectedSpace (JamesReducedProduct X x₀))
+    have : PathConnectedSpace (TopCat.of
+        (MooreLoopSpace (ReducedSuspension X x₀) ReducedSuspension.basepoint)) :=
+      inferInstanceAs (PathConnectedSpace (MooreLoopSpace _ _))
+    exact (bijective_singularHomologyMap_iff _).2
+      (isIso_singularHomologyMap_zero_of_pathConnectedSpace _ _)
   | succ n =>
     have hΩ := ReducedSuspension.bijective_singularHomologyMap_fst_prod_mul_meridian h hx₀
       (ReducedSuspension.mooreMeridian u fun x ↦ (hu x).1)
@@ -145,7 +134,7 @@ private theorem bijective_singularHomologyMap_jamesMap (k : Type u) [CommRing k]
     · -- Write a class in the kernel as a product `μ_* d`. The image of `d` on `Ωᴹ(ΣX) × X` vanishes
       -- by the Bott–Samelson theorem, so `d` vanishes.
       refine (injective_iff_map_eq_zero _).2 fun c hc ↦ ?_
-      obtain ⟨d, hd, rfl⟩ := (map_mulLetter_ker_fst_eq_top k hx₀
+      obtain ⟨d, hd, rfl⟩ := (map_singularHomologyMap_mulLetter_ker_fst_eq_top k hx₀
         h.nonempty_neighborhoodDeformation n).ge (Submodule.mem_top (x := c))
       have hd : singularHomologyMap k (n + 1) .fst (singularHomologyMap k (n + 1) κ d) = 0 :=
         (singularHomologyMap_comp .fst κ d).symm.trans hd
