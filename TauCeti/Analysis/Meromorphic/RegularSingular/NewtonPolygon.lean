@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.NewtonPolygon.CyclicBasis
 public import TauCeti.Analysis.Meromorphic.RegularSingular
-public import TauCeti.Analysis.Meromorphic.Rescale
 
 /-!
 # From slope zero to regular singularity for meromorphic germs

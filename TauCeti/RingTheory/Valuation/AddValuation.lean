@@ -37,7 +37,7 @@ they induce on the ring.
 
 ## Main results
 
-* `AddValuation.mem_of_mem_of_le`: membership in a subring containing the valuation ring
+* `AddValuation.mem_of_le_of_mem`: membership in a subring containing the valuation ring
   of a division ring is upward closed in the valuation.
 * `AddValuation.map_prod`, `AddValuation.map_multiset_prod`: finite and multiset products
   become sums of valuations.
@@ -341,17 +341,14 @@ theorem inv_pow_smul_mem_of_le {Γ E : Type*} [LinearOrderedAddCommGroupWithTop 
 
 /-- In a subring containing all elements of nonnegative valuation, membership
 is preserved on passing to an element of greater or equal valuation. -/
-theorem mem_of_mem_of_le {Γ : Type*} [LinearOrderedAddCommGroupWithTop Γ]
+theorem mem_of_le_of_mem {Γ : Type*} [LinearOrderedAddCommMonoidWithTop Γ]
     (v : AddValuation K Γ) {S : Subring K} (hs : ∀ z : K, 0 ≤ v z → z ∈ S)
     {x y : K} (h : v x ≤ v y) (hx : x ∈ S) : y ∈ S := by
   by_cases hz : x = 0
   · exact hs y (le_trans (by simp [hz]) h)
-  have hd : 0 ≤ v (y / x) := by
-    rw [AddValuation.map_div]
-    exact LinearOrderedAddCommGroupWithTop.sub_self_nonneg.trans
-      ((LinearOrderedAddCommGroupWithTop.sub_le_sub_iff_left_of_ne_top
-        (v.ne_top_of_isUnit (isUnit_iff_ne_zero.mpr hz))).mpr h)
-  simpa only [div_mul_cancel₀ _ hz] using S.mul_mem (hs _ hd) hx
+  have hd := add_le_add_left h (v x⁻¹)
+  rw [← v.map_mul, mul_inv_cancel₀ hz, v.map_one, ← v.map_mul] at hd
+  simpa only [mul_assoc, inv_mul_cancel₀ hz, mul_one] using S.mul_mem (hs _ hd) hx
 
 end DivisionRing
 

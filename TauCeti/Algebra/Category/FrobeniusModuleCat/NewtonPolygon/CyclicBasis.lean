@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.NewtonPolygon.Basic
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.InvariantLattice
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Subalgebra
-import Mathlib.Tactic.Linarith
 
 /-!
 # Newton slopes and the cyclic lattice
@@ -93,6 +92,15 @@ theorem slopeMultiplicity_eq_iff_valuation_cyclicOperator_coeff (t : ℝ) :
     rw [hc]
     exact hb ⟨j, by omega⟩
 
+private theorem last_column_bound_iff (t : ℝ) (i j : Fin n) (hj : j.val.succ = n) :
+    ↑(-((i.val : ℝ) * t) - -((j.val : ℝ) * t) + t) ≤
+      v.val (h.basis.repr (M.frobenius (h.basis j)) i) ↔
+    ↑(((n : ℝ) - i.val) * t) ≤ v.val ((cyclicOperator h).coeff i.val) := by
+  rw [h.basis_apply_frobenius, ← Function.iterate_succ_apply' M.frobenius j.val x, hj,
+    coeff_cyclicOperator, dite_eq_left i.isLt, AddValuation.map_neg]
+  rw [show -((i.val : ℝ) * t) - -((j.val : ℝ) * t) + t = ((n : ℝ) - i.val) * t by
+    rw [← congrArg (Nat.cast : ℕ → ℝ) hj, Nat.cast_succ]; ring]
+
 /-- If slope `t` has full multiplicity `n`, the cyclic basis has weights `-i * t`
 making Frobenius raise the weight cutoff by `t`. -/
 private theorem le_valuation_repr_frobenius_basis_of_slopeMultiplicity_eq (t : ℝ)
@@ -102,19 +110,15 @@ private theorem le_valuation_repr_frobenius_basis_of_slopeMultiplicity_eq (t : �
       v.val (h.basis.repr (M.frobenius (h.basis j)) i) := by
   by_cases hne : h.basis.repr (M.frobenius (h.basis j)) i = 0
   · simp [hne]
-  rw [h.basis_apply_frobenius, ← Function.iterate_succ_apply' M.frobenius j.val x] at hne ⊢
   by_cases hj : j.val + 1 < n
   · let k : Fin n := ⟨j.val + 1, hj⟩
+    rw [h.basis_apply_frobenius, ← Function.iterate_succ_apply' M.frobenius j.val x] at hne ⊢
     rw [← h.basis_apply_frobenius k, Basis.repr_self, Finsupp.single_apply] at hne ⊢
     have hi : k = i := by_contra fun hn ↦ hne (ite_eq_right (Ne.symm hn))
     subst i
     simp [k, AddValuation.map_one, add_mul]
-  · have H := ((slopeMultiplicity_eq_iff_valuation_cyclicOperator_coeff v h t).mp hm).2 i
-    rw [coeff_cyclicOperator, dite_eq_left i.isLt, AddValuation.map_neg] at H
-    have he : j.val.succ = n := by omega
-    rw [he, show -((i.val : ℝ) * t) - -((j.val : ℝ) * t) + t = ((n : ℝ) - i.val) * t by
-      rw [← congrArg (Nat.cast : ℕ → ℝ) he, Nat.cast_succ]; ring]
-    exact H
+  · exact (last_column_bound_iff v h t i j (by omega)).mpr
+      (((slopeMultiplicity_eq_iff_valuation_cyclicOperator_coeff v h t).mp hm).2 i)
 
 /-- Full slope multiplicity is detected by the determinant and the growth of
 Frobenius in the cyclic basis with weights `-i * t`. -/
@@ -140,12 +144,7 @@ theorem slopeMultiplicity_eq_iff_valuation_det_systemMatrix_eq_and_forall_le (t 
     have hn := i.isLt
     let j : Fin n := ⟨n - 1, by omega⟩
     have hj : j.val.succ = n := by simp only [j]; omega
-    have hl := hF i j
-    rw [h.basis_apply_frobenius, ← Function.iterate_succ_apply' M.frobenius j.val x,
-      hj] at hl
-    rw [coeff_cyclicOperator, dite_eq_left i.isLt, AddValuation.map_neg]
-    rwa [show ((n : ℝ) - i.val) * t = -((i.val : ℝ) * t) - -((j.val : ℝ) * t) + t by
-      rw [← congrArg (Nat.cast : ℕ → ℝ) hj, Nat.cast_succ]; ring]
+    exact (last_column_bound_iff v h t i j hj).mp (hF i j)
 
 /-- A cyclic module has only slope zero exactly when Frobenius preserves the
 lattice of its cyclic basis and the system determinant has valuation zero. -/
@@ -158,7 +157,7 @@ theorem slopeMultiplicity_zero_eq_iff_valuation_det_systemMatrix_eq_zero_and_for
 /-- If all slopes are zero, the cyclic basis generates an invariant lattice over any
 coefficient ring whose image contains the valuation ring. -/
 theorem invariant_span_of_slopeMultiplicity_zero_eq
-    {R : Type u} [CommRing R] [Algebra R K]
+    {R : Type*} [CommRing R] [Algebra R K]
     (hR : ∀ z : K, 0 ≤ v.val z → z ∈ (algebraMap R K).range)
     (hm : M.slopeMultiplicity v (hasCyclicPresentation_of_isCyclicVector h) 0 = n) :
     Set.MapsTo M.frobenius (Submodule.span R (Set.range h.basis))
@@ -168,19 +167,23 @@ theorem invariant_span_of_slopeMultiplicity_zero_eq
   obtain ⟨hd, hf⟩ :=
     (slopeMultiplicity_zero_eq_iff_valuation_det_systemMatrix_eq_zero_and_forall_nonneg v h).mp hm
   let A := M.systemMatrix h.basis
-  have he (i j : Fin n) : (A⁻¹).val i j ∈ (algebraMap R K).range := by
+  let S : Subalgebra R K := ⊥
+  have memS {z : K} : z ∈ S ↔ z ∈ (algebraMap R K).range :=
+    Algebra.mem_bot.trans RingHom.mem_range'.symm
+  have hS (z : K) (hz : 0 ≤ v.val z) : z ∈ S := memS.mpr (hR z hz)
+  have he (i j : Fin n) : (A⁻¹).val i j ∈ S := by
     rw [show A = M.systemMatrix h.basis from rfl, coe_systemMatrix_inv_eq_toMatrix,
       Basis.toMatrix_apply, Function.comp_apply]
-    exact hR _ (hf i j)
-  let S : Subalgebra R K := ⊥
+    exact hS _ (hf i j)
   obtain ⟨B, hB⟩ :=
     (Matrix.GeneralLinearGroup.mem_range_map_val_iff_inv_det_mem S A⁻¹).mpr
-      ⟨he, by rw [map_inv, inv_inv]; exact hR _ hd.ge⟩
+      ⟨he, by rw [map_inv, inv_inv, Matrix.GeneralLinearGroup.val_det_apply]; exact hS _ hd.ge⟩
   let ρ := RingEquiv.restrict σ S.toSubring S.toSubring
-    (fun z ↦ ⟨v.val.mem_of_mem_of_le (S := S.toSubring) hR (v.prop (ofAdd 1) z).ge,
-      v.val.mem_of_mem_of_le (S := S.toSubring) hR (v.prop (ofAdd 1) z).le⟩)
+    (fun z ↦ ⟨v.val.mem_of_le_of_mem (S := S.toSubring) hS (v.prop (ofAdd 1) z).ge,
+      v.val.mem_of_le_of_mem (S := S.toSubring) hS (v.prop (ofAdd 1) z).le⟩)
   have hs : Function.Surjective (algebraMap R S) := by
-    rintro ⟨z, r, rfl⟩
+    rintro ⟨z, hz⟩
+    obtain ⟨r, rfl⟩ := RingHom.mem_range'.mp (memS.mp hz)
     exact ⟨r, rfl⟩
   rw [← Submodule.restrictScalars_span R S hs]
   apply invariant_span_of_systemMatrix_eq_map (ρ := ρ) (fun _ ↦ rfl) h.basis B⁻¹
