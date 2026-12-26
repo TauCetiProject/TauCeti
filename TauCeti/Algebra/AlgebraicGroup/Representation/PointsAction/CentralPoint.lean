@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Monoidal.NaturalTransformation
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Monoidal
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Preadditive
 import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint.Contraction
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Hom
 import TauCeti.Algebra.AlgebraicGroup.Representation.TensorProduct
@@ -35,6 +36,8 @@ a scalar is central.
   automorphism of the identity functor. It is monoidal.
 * `TauCeti.HopfAlgebra.IsCentralPoint.comoduleNatIso_hom_app`,
   `TauCeti.HopfAlgebra.IsCentralPoint.comoduleNatIso_inv_app`: its components.
+* `TauCeti.HopfAlgebra.IsCentralPoint.comoduleNatIso_hom_app_eq_smul_id`: the component at a
+  representation on which the point acts by a scalar.
 * `TauCeti.HopfAlgebra.IsCentralPoint.comoduleNatIso_one`,
   `TauCeti.HopfAlgebra.IsCentralPoint.comoduleNatIso_mul`,
   `TauCeti.HopfAlgebra.IsCentralPoint.comoduleNatIso_symm`: compatibility with the product and the
@@ -163,6 +166,18 @@ theorem comoduleNatIso_inv_app_apply (m : M) :
     hg.comoduleNatIso.inv.app M m = Comodule.basePointsRepresentation (H := H) M g⁻¹ m := by
   rw [comoduleNatIso_inv_app]
   exact (ofHom_apply _ m).trans (hg.inv.comoduleHom_apply m)
+
+variable {M} in
+/-- If a central point acts on `R ⊗[R] M` by the scalar `c`, then the automorphism is `c • 𝟙 M` on
+`M`. -/
+theorem comoduleNatIso_hom_app_eq_smul_id {c : R}
+    (hM : Comodule.endOfPoint M g.ofConv = c • LinearMap.id) :
+    hg.comoduleNatIso.hom.app M = c • 𝟙 M := by
+  refine ConcreteCategory.hom_ext _ _ fun m ↦ ?_
+  rw [comoduleNatIso_hom_app_apply, Comodule.basePointsRepresentation_apply, hM,
+    LinearMap.smul_apply, LinearMap.id_apply, map_smul, TensorProduct.lid_tmul, one_smul,
+    FGComoduleCat.smul_apply]
+  exact congrArg (c • ·) (ConcreteCategory.id_apply (X := M) m).symm
 
 /-- The unit point acts by the identity. -/
 @[simp]
