@@ -118,7 +118,7 @@ space by them.
   every compact neighbourhood of a nonempty closed `L`.
 * `TauCeti.exists_finset_connectedComponentIn_compl_eq`: only finitely many components of `X \ K`
   cross the frontier of a compact neighbourhood of a closed set `K`.
-* `TauCeti.exists_mem_closure_connectedComponentIn_compl_inter_frontier`: in a preconnected,
+* `Set.Nonempty.exists_mem_closure_connectedComponentIn_compl_inter_frontier`: in a preconnected,
   locally connected space, the closure of a complementary component of a nonempty set meets the
   frontier of the set.
 * `IsPreconnected.union_connectedComponentIn_compl`: in a preconnected, locally connected space, a
@@ -623,8 +623,9 @@ theorem _root_.Set.closure_connectedComponentIn_inter_self (s : Set X) (x : X) :
 
 /-- The closure of a complementary component of a nonempty set in a preconnected, locally connected
 space meets the frontier of the set. -/
-theorem exists_mem_closure_connectedComponentIn_compl_inter_frontier [LocallyConnectedSpace X]
-    [PreconnectedSpace X] {K : Set X} (hK : K.Nonempty) {y : X} (hy : y ∈ Kᶜ) :
+theorem _root_.Set.Nonempty.exists_mem_closure_connectedComponentIn_compl_inter_frontier
+    [LocallyConnectedSpace X] [PreconnectedSpace X] {K : Set X} (hK : K.Nonempty) {y : X}
+    (hy : y ∈ Kᶜ) :
     ∃ a, a ∈ closure (connectedComponentIn Kᶜ y) ∩ frontier K := by
   obtain ⟨a, ha⟩ := nonempty_frontier_connectedComponentIn_compl hK hy
   exact ⟨a, frontier_subset_closure ha,
@@ -640,7 +641,7 @@ theorem _root_.IsPreconnected.union_connectedComponentIn_compl [LocallyConnected
     exact hKpre
   by_cases hKne : K.Nonempty
   · obtain ⟨a, haCl, haFrontK⟩ :=
-      exists_mem_closure_connectedComponentIn_compl_inter_frontier hKne hyK
+      hKne.exists_mem_closure_connectedComponentIn_compl_inter_frontier hyK
     have haKU : a ∈ K ∪ connectedComponentIn Kᶜ y := by
       by_cases haK : a ∈ K
       · exact Or.inl haK

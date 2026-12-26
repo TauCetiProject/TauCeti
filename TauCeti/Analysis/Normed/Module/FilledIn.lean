@@ -31,7 +31,7 @@ domain-relative filled sets, independent of compact exhaustions:
 This enters the topological identification of `TauCeti.holomorphicHull Ω K` in
 `TauCeti/Analysis/Complex/Runge/Approximation.lean`. Compactness of `TauCeti.fillIn Ω K` for compact
 `K` with `Ω \ K` open is proved in the general topological setting in
-`TauCeti/Topology/FilledIn/Exhaustion.lean` (`IsCompact.fillIn`).
+`TauCeti/Topology/FilledIn/Basic.lean` (`IsCompact.fillIn`).
 
 ## Main results
 

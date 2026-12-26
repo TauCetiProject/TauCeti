@@ -17,20 +17,19 @@ Let `M` be a finite-dimensional, Hausdorff, sigma-compact smooth manifold with `
 describes how frontier bicollars of `D` can meet the frontier of `Z`. If the frontier of a
 complementary component is covered by frontier bicollars with closed images and preconnected
 domains, then that frontier is preconnected
-(`TauCeti.isPreconnected_frontier_connectedComponentIn_compl_of_subsingleton_deRhamCohomology`).
+(`Subsingleton.isPreconnected_frontier_connectedComponentIn_compl_of_subsingleton_deRhamCohomology`).
 It is connected when moreover `M` is preconnected, `Z` is chosen through a point of `Dᶜ` and
 `interior D` is connected (in particular nonempty)
-(`TauCeti.isConnected_frontier_connectedComponentIn_compl_of_subsingleton_deRhamCohomology`).
+(`Subsingleton.isConnected_frontier_connectedComponentIn_compl_of_subsingleton_deRhamCohomology`).
 
 The proofs are topological; `H¹_dR(M) = 0` enters only through the disjointness of the two sides of
-each bicollar in the complement of its image. The topological results are proved first, for
-locally connected `M`, in `TauCeti/Geometry/Manifold/LocallyFlat/FrontierBicollar.lean`:
+each bicollar in the complement of its image. The topological results are proved first, in
+`TauCeti/Geometry/Manifold/LocallyFlat/FrontierBicollar.lean`:
 
 * `TauCeti.FrontierBicollar.frontier_connectedComponentIn_compl_inter_closure_interior_subset_range`:
-  if `D` is closed with preconnected interior and a frontier bicollar of `D` with closed image and
-  preconnected domain meets `frontier Z` at `c.f y`, and the components of `(range c.f)ᶜ` through
-  its two sides at `y` are disjoint, then the part of `frontier Z` in `closure (interior D)` lies in
-  `range c.f`;
+  if `D` is closed with preconnected interior and a frontier bicollar of `D` with preconnected
+  domain meets `frontier Z` at `c.f y`, and the components of `(range c.f)ᶜ` through its two sides
+  at `y` are disjoint, then the part of `frontier Z` in `closure (interior D)` lies in `range c.f`;
 * `TauCeti.FrontierBicollar.isPreconnected_frontier_connectedComponentIn_compl_of_cover` and
   `TauCeti.FrontierBicollar.isConnected_frontier_connectedComponentIn_compl_of_cover`: the covering
   results under the corresponding disjointness hypothesis at every collar point.
@@ -56,14 +55,14 @@ every frontier bicollar lies in `closure (interior D)`.
 
 ## Main results
 
-* `TauCeti.frontier_connectedComponentIn_compl_inter_closure_interior_subset_range_of_subsingleton_deRhamCohomology`:
+* `Subsingleton.frontier_connectedComponentIn_compl_inter_closure_interior_subset_range_of_subsingleton_deRhamCohomology`:
   under `H¹_dR(M) = 0`, the part of the frontier of a complementary component lying in
   `closure (interior D)` is contained in the image of any frontier bicollar of `D` with closed image
   and preconnected domain that meets it.
-* `TauCeti.isPreconnected_frontier_connectedComponentIn_compl_of_subsingleton_deRhamCohomology`:
+* `Subsingleton.isPreconnected_frontier_connectedComponentIn_compl_of_subsingleton_deRhamCohomology`:
   the frontier of a complementary component is preconnected when it is covered by frontier
   bicollars of `D` with closed images and preconnected domains.
-* `TauCeti.isConnected_frontier_connectedComponentIn_compl_of_subsingleton_deRhamCohomology`:
+* `Subsingleton.isConnected_frontier_connectedComponentIn_compl_of_subsingleton_deRhamCohomology`:
   the same under the additional hypotheses that `M` is preconnected, `z₀ ∈ Dᶜ` and `interior D` is
   connected (in particular nonempty).
 
@@ -96,7 +95,7 @@ Let `M` be a finite-dimensional, Hausdorff, sigma-compact smooth manifold with `
 and preconnected domain. If `c.f y` lies in the frontier of the component `Z` of `M \ D` through
 `z₀`, then
 `frontier Z ∩ closure (interior D) ⊆ range c.f`. -/
-theorem frontier_connectedComponentIn_compl_inter_closure_interior_subset_range_of_subsingleton_deRhamCohomology
+theorem _root_.Subsingleton.frontier_connectedComponentIn_compl_inter_closure_interior_subset_range_of_subsingleton_deRhamCohomology
     [TopologicalSpace N]
     [FiniteDimensional ℝ E] [IsManifold I ∞ M]
     [T2Space M] [SigmaCompactSpace M]
@@ -105,10 +104,8 @@ theorem frontier_connectedComponentIn_compl_inter_closure_interior_subset_range_
     (c : FrontierBicollar M N D) (hclosed : IsClosed (range c.f))
     {z₀ : M} {y : N}
     (hy : c.f y ∈ frontier (connectedComponentIn Dᶜ z₀)) :
-    frontier (connectedComponentIn Dᶜ z₀) ∩ closure (interior D) ⊆ range c.f := by
-  have : LocallyPathConnectedSpace M := I.locallyPathConnectedSpace_of_chartedSpace M
-  exact c.frontier_connectedComponentIn_compl_inter_closure_interior_subset_range hDclosed hDint
-    hclosed
+    frontier (connectedComponentIn Dᶜ z₀) ∩ closure (interior D) ⊆ range c.f :=
+  c.frontier_connectedComponentIn_compl_inter_closure_interior_subset_range hDclosed hDint
     (c.isBicollar.disjoint_connectedComponentIn_compl_range_of_subsingleton_deRhamCohomology
       hH hclosed y) hy
 
@@ -117,7 +114,7 @@ Hausdorff, sigma-compact smooth manifold with `H¹_dR(M) = 0`, `D` a closed set 
 interior, and `Z` the component of `M \ D` through `z₀`. If the frontier of `Z` is covered by
 frontier bicollars of `D` with closed images and preconnected domains, then that frontier is
 preconnected. -/
-theorem isPreconnected_frontier_connectedComponentIn_compl_of_subsingleton_deRhamCohomology
+theorem _root_.Subsingleton.isPreconnected_frontier_connectedComponentIn_compl_of_subsingleton_deRhamCohomology
     {ι : Type*} {N : ι → Type*} [∀ i, TopologicalSpace (N i)] [∀ i, PreconnectedSpace (N i)]
     [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] [SigmaCompactSpace M]
     (hH : Subsingleton (deRhamCohomology I M 1)) {D : Set M} (hDclosed : IsClosed D)
@@ -126,10 +123,9 @@ theorem isPreconnected_frontier_connectedComponentIn_compl_of_subsingleton_deRha
     (hclosed : ∀ i, IsClosed (range (c i).f))
     {z₀ : M}
     (hcover : frontier (connectedComponentIn Dᶜ z₀) ⊆ ⋃ i, range (c i).f) :
-    IsPreconnected (frontier (connectedComponentIn Dᶜ z₀)) := by
-  have : LocallyPathConnectedSpace M := I.locallyPathConnectedSpace_of_chartedSpace M
-  exact FrontierBicollar.isPreconnected_frontier_connectedComponentIn_compl_of_cover c hDclosed
-    hDint hclosed
+    IsPreconnected (frontier (connectedComponentIn Dᶜ z₀)) :=
+  FrontierBicollar.isPreconnected_frontier_connectedComponentIn_compl_of_cover c hDclosed
+    hDint
     (fun i y =>
       (c i).isBicollar.disjoint_connectedComponentIn_compl_range_of_subsingleton_deRhamCohomology
         hH (hclosed i) y)
@@ -140,7 +136,7 @@ finite-dimensional, Hausdorff, sigma-compact smooth manifold with `H¹_dR(M) = 0
 with connected interior (in particular nonempty), and `Z` the component of `M \ D` through
 `z₀ ∈ Dᶜ`. If the frontier of `Z` is covered by frontier bicollars of `D` with closed images and
 preconnected domains, then that frontier is connected. -/
-theorem isConnected_frontier_connectedComponentIn_compl_of_subsingleton_deRhamCohomology
+theorem _root_.Subsingleton.isConnected_frontier_connectedComponentIn_compl_of_subsingleton_deRhamCohomology
     {ι : Type*} {N : ι → Type*} [∀ i, TopologicalSpace (N i)] [∀ i, PreconnectedSpace (N i)]
     [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] [SigmaCompactSpace M]
     [PreconnectedSpace M]
@@ -150,10 +146,9 @@ theorem isConnected_frontier_connectedComponentIn_compl_of_subsingleton_deRhamCo
     (hclosed : ∀ i, IsClosed (range (c i).f))
     {z₀ : M} (hz₀ : z₀ ∈ Dᶜ)
     (hcover : frontier (connectedComponentIn Dᶜ z₀) ⊆ ⋃ i, range (c i).f) :
-    IsConnected (frontier (connectedComponentIn Dᶜ z₀)) := by
-  have : LocallyPathConnectedSpace M := I.locallyPathConnectedSpace_of_chartedSpace M
-  exact FrontierBicollar.isConnected_frontier_connectedComponentIn_compl_of_cover c hDclosed
-    hDint hclosed
+    IsConnected (frontier (connectedComponentIn Dᶜ z₀)) :=
+  FrontierBicollar.isConnected_frontier_connectedComponentIn_compl_of_cover c hDclosed
+    hDint
     (fun i y =>
       (c i).isBicollar.disjoint_connectedComponentIn_compl_range_of_subsingleton_deRhamCohomology
         hH (hclosed i) y)

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.LocallyFlat.Bicollar
 public import Mathlib.Topology.Connected.Basic
-public import Mathlib.Topology.Connected.LocallyConnected
 import TauCeti.Geometry.Manifold.LocallyFlat.Separation
 import TauCeti.Topology.Connected.Basic
 import TauCeti.Topology.ConnectedComponents
@@ -50,11 +49,10 @@ use the standing hypotheses stated there:
 
 The file also proves the purely topological connected-frontier results that
 `TauCeti/Geometry/Manifold/DeRham/ConnectedFrontier.lean` specialises to manifolds with vanishing
-first de Rham cohomology. Throughout that section, `M` is locally connected, `D` is closed,
-`interior D` is preconnected, and the frontier bicollars have closed images and preconnected
-domains. Under the additional hypothesis that the two sides of the bicollar lie in disjoint
-complementary components of its image at each collar point (at the collar point meeting `frontier Z`
-for the first result):
+first de Rham cohomology. Throughout that section, `D` is closed, `interior D` is preconnected,
+and the frontier bicollars have preconnected domains. Under the additional hypothesis that the two
+sides of the bicollar lie in disjoint complementary components of its image at each collar point
+(at the collar point meeting `frontier Z` for the first result):
 
 * `TauCeti.FrontierBicollar.frontier_connectedComponentIn_compl_inter_closure_interior_subset_range`:
   the part of the frontier of a complementary component `Z` of `D` in `closure (interior D)` lies
@@ -297,16 +295,15 @@ theorem range_subset_frontier_connectedComponentIn_compl_of_mem_frontier [Precon
 section ConnectedFrontier
 
 /-- **A complementary frontier meets the closure of `interior D` only along the collar image.**
-Let `M` be a locally connected space, `D` a closed set with preconnected interior, and `c` a
-frontier bicollar of `D` with preconnected domain and closed image. If the components of
-`(range c.f)ᶜ` through the two sides of the bicollar at `y` are disjoint, and `c.f y` lies in the
-frontier of the component `Z` of `Dᶜ` through `z₀`, then
+Let `D` be a closed set with preconnected interior and `c` a frontier bicollar of `D` with
+preconnected domain. If the components of `(range c.f)ᶜ` through the two sides of the bicollar at
+`y` are disjoint, and `c.f y` lies in the frontier of the component `Z` of `Dᶜ` through `z₀`, then
 `frontier Z ∩ closure (interior D) ⊆ range c.f`. -/
 theorem frontier_connectedComponentIn_compl_inter_closure_interior_subset_range
-    {M : Type*} [TopologicalSpace M] [LocallyConnectedSpace M]
+    {M : Type*} [TopologicalSpace M]
     {N : Type*} [TopologicalSpace N] [PreconnectedSpace N]
     {D : Set M} (c : FrontierBicollar M N D) (hDclosed : IsClosed D)
-    (hDint : IsPreconnected (interior D)) (hclosed : IsClosed (range c.f))
+    (hDint : IsPreconnected (interior D))
     {z₀ : M} {y : N}
     (hd : Disjoint (connectedComponentIn (range c.f)ᶜ (c.b (y, (1 : ℝ))))
       (connectedComponentIn (range c.f)ᶜ (c.b (y, (-1 : ℝ)))))
@@ -316,7 +313,6 @@ theorem frontier_connectedComponentIn_compl_inter_closure_interior_subset_range
   -- The two sides of the bicollar lie in different components of the complement of its image.
   set A := connectedComponentIn (range c.f)ᶜ (c.b (y, (1 : ℝ)))
   set B := connectedComponentIn (range c.f)ᶜ (c.b (y, (-1 : ℝ)))
-  have hAopen : IsOpen A := hclosed.isOpen_compl.connectedComponentIn
   have hcD : range c.f ⊆ D := c.range_subset_frontier.trans hDclosed.frontier_subset
   -- `interior D` is preconnected, contains a point of the positive side, and avoids `range c.f`.
   have hIntDsubA : interior D ⊆ A :=
@@ -333,25 +329,26 @@ theorem frontier_connectedComponentIn_compl_inter_closure_interior_subset_range
       intro x hx hxr
       exact connectedComponentIn_subset Dᶜ z₀ hx (hcD hxr)
     exact isPreconnected_connectedComponentIn.subset_connectedComponentIn hnegZ hZsub
-  -- `x` lies in `closure A ∩ closure B`, hence in `frontier A`, which is contained in `range c.f`.
+  -- Outside `range c.f`, membership in `closure A = A ∪ range c.f` means membership in `A`, and
+  -- similarly for `B`; this contradicts the disjointness of `A` and `B`.
   intro x hx
+  by_contra hxr
   have hxA : x ∈ closure A := closure_mono hIntDsubA hx.2
   have hxB : x ∈ closure B := closure_mono hZsubB hx.1.1
-  have hclA : closure A = A ∪ range c.f :=
-    c.isBicollar.closure_connectedComponentIn_compl_range_apply y one_ne_zero
-  exact (hclA.subset hxA).resolve_left
-    (disjoint_right.mp (hd.closure_right hAopen) hxB)
+  rw [c.isBicollar.closure_connectedComponentIn_compl_range_apply y one_ne_zero] at hxA
+  rw [c.isBicollar.closure_connectedComponentIn_compl_range_apply y (t := -1) (by norm_num)] at hxB
+  exact Set.disjoint_left.mp hd (hxA.resolve_right hxr) (hxB.resolve_right hxr)
 
-/-- **Preconnected frontier of a complementary component.** Let `M` be a locally connected space,
-`D` a closed set with preconnected interior, and `Z` the component of `Dᶜ` through `z₀`. If the
-frontier of `Z` is covered by frontier bicollars of `D` with closed images and preconnected
-domains, and at each collar point the two sides of the bicollar lie in disjoint components of the
-complement of its image, then that frontier is preconnected. -/
+/-- **Preconnected frontier of a complementary component.** Let `D` be a closed set with
+preconnected interior and `Z` the component of `Dᶜ` through `z₀`. If the frontier of `Z` is covered
+by frontier bicollars of `D` with preconnected domains, and at each collar point the two sides of
+the bicollar lie in disjoint components of the complement of its image, then that frontier is
+preconnected. -/
 theorem isPreconnected_frontier_connectedComponentIn_compl_of_cover
-    {M : Type*} [TopologicalSpace M] [LocallyConnectedSpace M]
+    {M : Type*} [TopologicalSpace M]
     {ι : Type*} {N : ι → Type*} [∀ i, TopologicalSpace (N i)] [∀ i, PreconnectedSpace (N i)]
     {D : Set M} (c : ∀ i, FrontierBicollar M (N i) D) (hDclosed : IsClosed D)
-    (hDint : IsPreconnected (interior D)) (hclosed : ∀ i, IsClosed (range (c i).f))
+    (hDint : IsPreconnected (interior D))
     (hd : ∀ i (y : N i), Disjoint (connectedComponentIn (range (c i).f)ᶜ ((c i).b (y, (1 : ℝ))))
       (connectedComponentIn (range (c i).f)ᶜ ((c i).b (y, (-1 : ℝ)))))
     {z₀ : M}
@@ -373,7 +370,7 @@ theorem isPreconnected_frontier_connectedComponentIn_compl_of_cover
         rw [← hy₂]
         exact (c j).range_subset_closure_interior ⟨y₂, rfl⟩
       exact (c i).frontier_connectedComponentIn_compl_inter_closure_interior_subset_range
-        hDclosed hDint (hclosed i) (hd i y₁) hy₁fr ⟨hq, hq_cl⟩
+        hDclosed hDint (hd i y₁) hy₁fr ⟨hq, hq_cl⟩
     have heq : frontier Z = range (c i).f := subset_antisymm hfron_sub hi_sub
     rw [heq]
     exact isPreconnected_range (c i).isBicollar.continuous
@@ -381,16 +378,16 @@ theorem isPreconnected_frontier_connectedComponentIn_compl_of_cover
     rw [hempty]
     exact isPreconnected_empty
 
-/-- **Connected frontier of a complementary component.** Let `M` be a preconnected, locally
-connected space, `D` a closed set with connected interior (in particular nonempty), and `Z` the
-component of `Dᶜ` through `z₀ ∈ Dᶜ`. If the frontier of `Z` is covered by frontier bicollars of `D`
-with closed images and preconnected domains, and at each collar point the two sides of the bicollar
-lie in disjoint components of the complement of its image, then that frontier is connected. -/
+/-- **Connected frontier of a complementary component.** Let `M` be a preconnected space, `D` a
+closed set with connected interior (in particular nonempty), and `Z` the component of `Dᶜ` through
+`z₀ ∈ Dᶜ`. If the frontier of `Z` is covered by frontier bicollars of `D` with preconnected domains,
+and at each collar point the two sides of the bicollar lie in disjoint components of the complement
+of its image, then that frontier is connected. -/
 theorem isConnected_frontier_connectedComponentIn_compl_of_cover
-    {M : Type*} [TopologicalSpace M] [LocallyConnectedSpace M] [PreconnectedSpace M]
+    {M : Type*} [TopologicalSpace M] [PreconnectedSpace M]
     {ι : Type*} {N : ι → Type*} [∀ i, TopologicalSpace (N i)] [∀ i, PreconnectedSpace (N i)]
     {D : Set M} (c : ∀ i, FrontierBicollar M (N i) D) (hDclosed : IsClosed D)
-    (hDint : IsConnected (interior D)) (hclosed : ∀ i, IsClosed (range (c i).f))
+    (hDint : IsConnected (interior D))
     (hd : ∀ i (y : N i), Disjoint (connectedComponentIn (range (c i).f)ᶜ ((c i).b (y, (1 : ℝ))))
       (connectedComponentIn (range (c i).f)ᶜ ((c i).b (y, (-1 : ℝ)))))
     {z₀ : M} (hz₀ : z₀ ∈ Dᶜ)
@@ -398,7 +395,7 @@ theorem isConnected_frontier_connectedComponentIn_compl_of_cover
     IsConnected (frontier (connectedComponentIn Dᶜ z₀)) :=
   ⟨nonempty_frontier_connectedComponentIn_compl (hDint.nonempty.mono interior_subset) hz₀,
     isPreconnected_frontier_connectedComponentIn_compl_of_cover c hDclosed hDint.isPreconnected
-      hclosed hd hcover⟩
+      hd hcover⟩
 
 end ConnectedFrontier
 

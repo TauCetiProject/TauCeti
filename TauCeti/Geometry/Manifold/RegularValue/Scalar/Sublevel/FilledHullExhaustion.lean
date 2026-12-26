@@ -28,8 +28,8 @@ it produces:
   noncompact closure.
 
 The construction does not split on compactness: `CompactExhaustion.fillIn` applies because every
-compact connected component of `M` meets each stage, `M` being preconnected and every stage
-containing `p` in its interior.
+compact connected component of `M` is the whole space and hence meets some stage (indeed every
+stage), `M` being preconnected and every stage containing `p` in its interior.
 
 ## Main results
 
@@ -76,12 +76,13 @@ theorem exists_compactExhaustion_fillIn_univ_scalarRegularSublevel [FiniteDimens
   have hKconn : ∀ n, IsConnected (K n) := fun n => (hK n).2.2.2.1
   have hp : ∀ n, p ∈ interior (K n) := fun n => (hK n).2.2.1
   have hKclosed : ∀ n, IsClosed (K n) := fun n => (K.isCompact n).isClosed
-  -- Every compact connected component of `M` is the whole space, hence meets each stage, since
-  -- `M` is preconnected and `p` lies in the interior of every stage.
-  have hX : ∀ n x, IsCompact (connectedComponent x) → (connectedComponent x ∩ K n).Nonempty := by
-    intro n x _
-    rw [PreconnectedSpace.connectedComponent_eq_univ]
-    exact ⟨p, mem_univ p, interior_subset (hp n)⟩
+  -- Every compact connected component of `M` is the whole space, hence meets some stage (indeed
+  -- every stage), since `M` is preconnected and `p` lies in the interior of every stage.
+  have hX : ∃ m, ∀ x, IsCompact (connectedComponent x) →
+      (connectedComponent x ∩ K m).Nonempty :=
+    ⟨0, fun x _ => by
+      rw [PreconnectedSpace.connectedComponent_eq_univ]
+      exact ⟨p, mem_univ p, interior_subset (hp 0)⟩⟩
   refine ⟨K, K.fillIn hX, g, hK, fun n => CompactExhaustion.fillIn_apply K hX n, ?_, ?_⟩
   · intro n
     rw [CompactExhaustion.fillIn_apply K hX n]
