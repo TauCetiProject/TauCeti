@@ -16,6 +16,10 @@ functors are left adjoint to taking the underlying set of the sections over the 
 agree by uniqueness of left adjoints, compatibly with the units of the two adjunctions
 (`TauCeti.unit_app_comp_map_locallyConstantCompFreeIso_hom_app`). The comparison of the two right
 adjoints is `TauCeti.underlyingCompForgetIso`.
+
+The unit of the adjunction between modules and condensed modules which defines the discrete
+condensed module of locally constant functions sends an element to the constant function
+(`ModuleCat.locallyConstantAdjunction_unit_app_apply`).
 -/
 
 public section
@@ -25,6 +29,31 @@ universe u
 open CategoryTheory Functor
 
 noncomputable section
+
+open CondensedMod.LocallyConstant in
+/-- The unit of the adjunction between the condensed modules of locally constant functions and the
+sections over the point sends an element of `M` to the constant function on the point. -/
+@[simp]
+theorem ModuleCat.locallyConstantAdjunction_unit_app_apply {R : Type (u + 1)} [Ring R]
+    (M : ModuleCat.{u + 1} R) (m : M) :
+    dsimp% (CondensedMod.LocallyConstant.adjunction R).unit.app M m =
+      (_root_.LocallyConstant.const _ m : _root_.LocallyConstant PUnit.{u + 1} M) := by
+  have h : (CondensedMod.LocallyConstant.adjunction R).unit.app M =
+      (functorIsoDiscreteAux₁ R M).hom := by
+    rw [← Adjunction.homEquiv_id, CondensedMod.LocallyConstant.adjunction,
+      Adjunction.homEquiv_ofNatIsoLeft_apply, Iso.symm_hom, Category.comp_id]
+    -- By definition, the inverse of `functorIsoDiscrete` is `discrete` applied to
+    -- `functorIsoDiscreteAux₁`, followed by the counit.
+    have h' : (functorIsoDiscrete R).inv.app M =
+        (Condensed.discrete _).map (functorIsoDiscreteAux₁ R M).hom ≫
+          (Condensed.discreteUnderlyingAdj _).counit.app ((functor R).obj M) := rfl
+    rw [h']
+    let adj := Condensed.discreteUnderlyingAdj (ModuleCat.{u + 1} R)
+    exact (congrArg (adj.homEquiv _ _) (adj.homEquiv_counit M ((functor R).obj M)
+      (functorIsoDiscreteAux₁ R M).hom).symm).trans (Equiv.apply_symm_apply _ _)
+  rw [h]
+  -- `functorIsoDiscreteAux₁` is given by `LocallyConstant.constₗ`.
+  rfl
 
 namespace TauCeti
 
