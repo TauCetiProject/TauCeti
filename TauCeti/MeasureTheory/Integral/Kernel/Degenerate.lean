@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Fredholm.DegenerateKernel
+public import Mathlib.Analysis.Normed.Operator.Fredholm.Basic
+public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import TauCeti.MeasureTheory.Integral.ContinuousMap
 public import TauCeti.MeasureTheory.Integral.Kernel.ContinuousMap
+public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
+import TauCeti.Algebra.Module.LinearMap.FiniteRank
 import TauCeti.Analysis.Fredholm.FiniteRank
 import TauCeti.MeasureTheory.Integral.Kernel.FredholmAlternative
 
@@ -20,8 +23,9 @@ integrable `bⱼ`, its integral operator
 
 `(K u)(x) = ∫ k(x, y) u(y) dμ(y) = ∑ⱼ (∫ bⱼ u dμ) aⱼ(x)`
 
-acts on `C(G, 𝕜)` with the sup norm (`TauCeti.degenerateKernelOperator`). It is bounded, with
-`‖K‖ ≤ ∑ⱼ ‖aⱼ‖ ∫ |bⱼ| dμ`, and its range lies in the span of the `aⱼ`, so it has finite rank.
+acts on `C(G, 𝕜)` with the sup norm (`MeasureTheory.Measure.degenerateKernelOperator`). It is
+bounded, with `‖K‖ ≤ ∑ⱼ ‖aⱼ‖ ∫ |bⱼ| dμ`, and its range lies in the span of the `aⱼ`, so it has
+finite rank.
 The kernel is paired with `u` bilinearly, without complex conjugation, over `𝕜 = ℝ` or `ℂ` alike.
 The operator `u ↦ ∑ⱼ ⟪gⱼ, u⟫ fⱼ` on `L²` of `TauCeti.Analysis.Fredholm.DegenerateKernel`, whose
 inner product is conjugate-linear in its first argument, has the kernel
@@ -37,32 +41,36 @@ and then `u = h - ∑ⱼ cⱼ aⱼ`. Hence the equation is solvable exactly when
 homogeneous solutions correspond to those of the system, and `1 + K` is bijective exactly when
 `det (1 + G) ≠ 0` for `Gᵢⱼ = ∫ bᵢ aⱼ dμ`. The operator `1 + K` is Fredholm of index zero.
 
-When the `bⱼ` are continuous as well, the kernel is continuous, and Fredholm's alternative for
-continuous kernels (`TauCeti.fredholm_alternative_continuousKernel`) gives the compatibility
-conditions: `u + K u = h` is solvable exactly when `∫ h ψ dμ = 0` for every continuous solution `ψ`
-of the transposed homogeneous equation `ψ(x) + ∑ⱼ (∫ aⱼ ψ dμ) bⱼ(x) = 0`, whose kernel is
-`k(y, x)`. No support condition on `μ` is needed.
+When `μ` is finite and the `bⱼ` are continuous as well, the kernel is continuous, and Fredholm's
+alternative for continuous kernels (`TauCeti.fredholm_alternative_continuousKernel`) gives the
+compatibility conditions: `u + K u = h` is solvable exactly when `∫ h ψ dμ = 0` for every
+continuous solution `ψ` of the transposed homogeneous equation
+`ψ(x) + ∑ⱼ (∫ aⱼ ψ dμ) bⱼ(x) = 0`, whose kernel is `k(y, x)`. No support condition on `μ` is
+needed.
 
 ## Main definitions
 
-* `TauCeti.degenerateKernelOperator μ a hb`: the operator `u ↦ ∑ⱼ (∫ bⱼ u dμ) aⱼ` on `C(G, 𝕜)`.
+* `MeasureTheory.Measure.degenerateKernelOperator μ a hb`: the operator
+  `u ↦ ∑ⱼ (∫ bⱼ u dμ) aⱼ` on `C(G, 𝕜)`.
 
 ## Main results
 
-* `TauCeti.isKernelOperator_degenerateKernelOperator`: it is the integral operator of the kernel
-  `∑ⱼ aⱼ(x) bⱼ(y)`.
-* `TauCeti.norm_degenerateKernelOperator_le`, `TauCeti.hasFiniteRange_degenerateKernelOperator`:
-  it is bounded and has finite rank.
-* `TauCeti.one_add_degenerateKernelOperator_apply_eq_and_iff`: the reduction of `u + K u = h` to
-  the linear system `(1 + G) c = (∫ bᵢ h dμ)ᵢ`.
-* `TauCeti.mem_range_one_add_degenerateKernelOperator_iff`,
-  `TauCeti.finrank_ker_one_add_degenerateKernelOperator`,
-  `TauCeti.bijective_one_add_degenerateKernelOperator_iff`: solvability, the homogeneous solutions
-  and unique solvability, read from the system.
-* `TauCeti.isFredholm_one_add_degenerateKernelOperator`,
-  `TauCeti.index_one_add_degenerateKernelOperator`: `1 + K` is Fredholm of index zero.
-* `TauCeti.mem_range_one_add_degenerateKernelOperator_iff_forall_integral_mul_eq_zero`: the
-  compatibility conditions for continuous `bⱼ`.
+* `MeasureTheory.Measure.isKernelOperator_degenerateKernelOperator`: it is the integral operator
+  of the kernel `∑ⱼ aⱼ(x) bⱼ(y)`.
+* `MeasureTheory.Measure.norm_degenerateKernelOperator_le`,
+  `MeasureTheory.Measure.hasFiniteRange_degenerateKernelOperator`: it is bounded and has finite
+  rank.
+* `MeasureTheory.Measure.one_add_degenerateKernelOperator_apply_eq_and_iff`: the reduction of
+  `u + K u = h` to the linear system `(1 + G) c = (∫ bᵢ h dμ)ᵢ`.
+* `MeasureTheory.Measure.mem_range_one_add_degenerateKernelOperator_iff`,
+  `MeasureTheory.Measure.finrank_ker_one_add_degenerateKernelOperator`,
+  `MeasureTheory.Measure.bijective_one_add_degenerateKernelOperator_iff`: solvability, the
+  homogeneous solutions and unique solvability, read from the system.
+* `MeasureTheory.Measure.isFredholm_one_add_degenerateKernelOperator`,
+  `MeasureTheory.Measure.index_one_add_degenerateKernelOperator`: `1 + K` is Fredholm of index
+  zero.
+* `MeasureTheory.Measure.mem_range_one_add_degenerateKernelOperator_iff_forall_integral_mul_eq_zero`
+  (for continuous `bⱼ` and finite `μ`): the compatibility conditions.
 
 ## References
 
@@ -76,10 +84,10 @@ public section
 
 noncomputable section
 
-open MeasureTheory Module
+open Module TauCeti
 open scoped Matrix
 
-namespace TauCeti
+namespace MeasureTheory.Measure
 
 variable {𝕜 G ι : Type*} [RCLike 𝕜] [TopologicalSpace G] [CompactSpace G] [MeasurableSpace G]
   [OpensMeasurableSpace G] [Fintype ι]
@@ -101,6 +109,7 @@ theorem degenerateKernelOperator_apply (u : C(G, 𝕜)) :
 
 /-- `degenerateKernelOperator μ a hb` is the integral operator of the degenerate kernel
 `∑ⱼ aⱼ(x) bⱼ(y)`. -/
+@[simp]
 theorem isKernelOperator_degenerateKernelOperator :
     IsKernelOperator μ (fun x y ↦ ∑ j, a j x * b j y) (degenerateKernelOperator μ a hb) :=
   isKernelOperator_iff.2 fun u x ↦ by
@@ -245,20 +254,20 @@ theorem mem_range_one_add_degenerateKernelOperator_iff_forall_integral_mul_eq_ze
   have hA : IsKernelOperator μ (fun x y ↦ k (x, y))
       (-degenerateKernelOperator μ a fun j ↦ (b j).integrable μ) :=
     isKernelOperator_iff.2 fun u x ↦ by
-      rw [neg_apply, neg_apply,
+      rw [_root_.neg_apply, _root_.neg_apply,
         isKernelOperator_iff.1 (isKernelOperator_degenerateKernelOperator μ a _) u x,
         ← integral_neg]
       simp [k]
   have hB : IsKernelOperator μ (fun x y ↦ k (y, x))
       (-degenerateKernelOperator μ b fun j ↦ (a j).integrable μ) :=
     isKernelOperator_iff.2 fun u x ↦ by
-      rw [neg_apply, neg_apply,
+      rw [_root_.neg_apply, _root_.neg_apply,
         isKernelOperator_iff.1 (isKernelOperator_degenerateKernelOperator μ b _) u x,
         ← integral_neg]
       simp [k, mul_comm]
   have H := (fredholm_alternative_continuousKernel μ k hA hB).2.2.2.2 h
-  simp only [neg_apply, sub_neg_eq_add, degenerateKernelOperator_apply, neg_eq_iff_eq_neg,
+  simp only [_root_.neg_apply, sub_neg_eq_add, degenerateKernelOperator_apply, neg_eq_iff_eq_neg,
     eq_neg_iff_add_eq_zero] at H
   simpa [LinearMap.mem_range, add_comm] using H
 
-end TauCeti
+end MeasureTheory.Measure

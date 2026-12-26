@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.LinearMap.FiniteRange
+public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import Mathlib.RingTheory.Noetherian.Basic
 
@@ -33,6 +34,10 @@ finite-dimensional range of the perturbation. This algebraic Fredholm alternativ
 equivalence of injectivity, surjectivity and invertibility for `1 - u` with `u` completely
 continuous (`ContinuousLinearMap.IsCompletelyContinuous.injective_one_sub_iff_surjective`).
 
+For explicit linear functionals `φⱼ` and vectors `fⱼ`, the equation `u + ∑ⱼ φⱼ(u) fⱼ = h` in a
+module over a commutative ring reduces to the linear system `cᵢ + ∑ⱼ φᵢ(fⱼ) cⱼ = φᵢ(h)` for the
+coefficients `cᵢ = φᵢ(u)` (`TauCeti.one_add_sum_smulRight_apply_eq_and_iff`).
+
 ## Main definitions
 
 * `LinearMap.IsFiniteRank`: the range of `f` is contained in a finitely generated submodule.
@@ -51,6 +56,10 @@ continuous (`ContinuousLinearMap.IsCompletelyContinuous.injective_one_sub_iff_su
   injective if and only if it is surjective when `F` has finitely generated range.
 * `LinearMap.HasFiniteRange.injective_equiv_add_iff_surjective`: the same for `e + w` with `e` a
   linear equivalence and `w` of finitely generated range.
+* `TauCeti.one_add_sum_smulRight_apply_eq_and_iff`, `TauCeti.mem_range_one_add_sum_smulRight_iff`,
+  `TauCeti.finrank_ker_one_add_sum_smulRight`, `TauCeti.bijective_one_add_sum_smulRight_iff`: the
+  linear system of `u + ∑ⱼ φⱼ(u) fⱼ = h` for linear functionals `φⱼ`, and what it says about
+  solvability, the homogeneous solutions and unique solvability.
 
 ## References
 
@@ -233,3 +242,122 @@ theorem HasFiniteRange.injective_equiv_add_iff_surjective {W : Type*} [AddCommGr
 end DivisionRing
 
 end LinearMap
+
+namespace TauCeti
+
+open Module
+open scoped Matrix
+
+/-! ### Reduction of finite-rank perturbations of the identity to linear systems -/
+
+section Functional
+
+variable {R M ι : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Fintype ι] [DecidableEq ι]
+
+/-- The `i`-th entry of `(1 + G) *ᵥ c`, for `Gᵢⱼ = φᵢ(fⱼ)`. -/
+private theorem one_add_of_mulVec_apply (φ : ι → Module.Dual R M) (f : ι → M) (c : ι → R)
+    (i : ι) : ((1 + Matrix.of fun i j ↦ φ i (f j)) *ᵥ c) i = c i + ∑ j, φ i (f j) * c j := by
+  rw [Matrix.add_mulVec, Matrix.one_mulVec]
+  simp [Matrix.mulVec, dotProduct]
+
+/-- **Reduction of a finite-rank perturbation of the identity to a linear system.** Let
+`K u = ∑ⱼ φⱼ(u) fⱼ` for linear functionals `φⱼ` and vectors `fⱼ`. A vector `u` solves
+`u + K u = h` with coefficients `cᵢ = φᵢ(u)` exactly when `c` solves the linear system
+`cᵢ + ∑ⱼ φᵢ(fⱼ) cⱼ = φᵢ(h)` and `u = h - ∑ⱼ cⱼ fⱼ`. So `u ↦ (φᵢ(u))ᵢ` and
+`c ↦ h - ∑ⱼ cⱼ fⱼ` are inverse bijections between the solutions of the equation and those of the
+system. -/
+theorem one_add_sum_smulRight_apply_eq_and_iff (φ : ι → Module.Dual R M) (f : ι → M) {u h : M}
+    {c : ι → R} :
+    ((1 + ∑ j, (φ j).smulRight (f j) : Module.End R M) u = h ∧ (fun i ↦ φ i u) = c) ↔
+      (1 + Matrix.of fun i j ↦ φ i (f j)) *ᵥ c = (fun i ↦ φ i h) ∧ u = h - ∑ j, c j • f j := by
+  have hK : ∀ v : M, (1 + ∑ j, (φ j).smulRight (f j) : Module.End R M) v =
+      v + ∑ j, φ j v • f j := fun v ↦ by simp
+  rw [hK]
+  constructor
+  · -- Applying `φᵢ` to `u + ∑ⱼ cⱼ fⱼ = h` gives the `i`-th equation of the system.
+    rintro ⟨hu, rfl⟩
+    refine ⟨funext fun i ↦ ?_, eq_sub_of_add_eq hu⟩
+    rw [one_add_of_mulVec_apply, ← hu]
+    simp [map_sum, mul_comm]
+  · -- The `i`-th equation of the system says that `h - ∑ⱼ cⱼ fⱼ` has coefficient `cᵢ`.
+    rintro ⟨hc, rfl⟩
+    have hu : ∀ i, φ i (h - ∑ j, c j • f j) = c i := fun i ↦ by
+      rw [map_sub, map_sum, ← congrFun hc i, one_add_of_mulVec_apply]
+      simp [mul_comm]
+    simp [hu]
+
+/-- **Solvability of a finite-rank perturbation of the identity.** `u + K u = h`, with
+`K u = ∑ⱼ φⱼ(u) fⱼ`, has a solution exactly when the linear system
+`cᵢ + ∑ⱼ φᵢ(fⱼ) cⱼ = φᵢ(h)` has one. -/
+theorem mem_range_one_add_sum_smulRight_iff (φ : ι → Module.Dual R M) (f : ι → M) {h : M} :
+    h ∈ LinearMap.range (1 + ∑ j, (φ j).smulRight (f j) : Module.End R M) ↔
+      ∃ c, (1 + Matrix.of fun i j ↦ φ i (f j)) *ᵥ c = fun i ↦ φ i h := by
+  constructor
+  · rintro ⟨u, hu⟩
+    exact ⟨_, ((one_add_sum_smulRight_apply_eq_and_iff φ f).1 ⟨hu, rfl⟩).1⟩
+  · rintro ⟨c, hc⟩
+    exact ⟨_, ((one_add_sum_smulRight_apply_eq_and_iff φ f).2 ⟨hc, rfl⟩).1⟩
+
+/-- The homogeneous equation `u + ∑ⱼ φⱼ(u) fⱼ = 0` has as many linearly independent solutions as
+the homogeneous system `cᵢ + ∑ⱼ φᵢ(fⱼ) cⱼ = 0`: `u ↦ (φᵢ(u))ᵢ` is a linear isomorphism between
+the two solution spaces, with inverse `c ↦ -∑ⱼ cⱼ fⱼ`. -/
+theorem finrank_ker_one_add_sum_smulRight (φ : ι → Module.Dual R M) (f : ι → M) :
+    finrank R (LinearMap.ker (1 + ∑ j, (φ j).smulRight (f j) : Module.End R M)) =
+      finrank R (LinearMap.ker (1 + Matrix.of fun i j ↦ φ i (f j)).mulVecLin) := by
+  set T := (1 + ∑ j, (φ j).smulRight (f j) : Module.End R M)
+  set G := 1 + Matrix.of fun i j ↦ φ i (f j)
+  -- The coefficient map `u ↦ (φᵢ(u))ᵢ` and the reconstruction `c ↦ -∑ⱼ cⱼ fⱼ`.
+  let B : M →ₗ[R] ι → R := LinearMap.pi φ
+  let A : (ι → R) →ₗ[R] M := -Fintype.linearCombination R f
+  -- The homogeneous case of `one_add_sum_smulRight_apply_eq_and_iff`, in terms of `B` and `A`.
+  have hmem : ∀ u c, (T u = 0 ∧ B u = c) ↔ (G.mulVecLin c = 0 ∧ u = A c) := fun u c ↦ by
+    have hb : (fun i ↦ φ i (0 : M)) = 0 := funext fun _ ↦ map_zero _
+    have hA : A c = 0 - ∑ j, c j • f j := by simp [A, Fintype.linearCombination_apply]
+    rw [Matrix.mulVecLin_apply, hA, ← hb]
+    exact one_add_sum_smulRight_apply_eq_and_iff φ f
+  have hB : ∀ u ∈ LinearMap.ker T, B u ∈ LinearMap.ker G.mulVecLin :=
+    fun u hu ↦ ((hmem u _).1 ⟨hu, rfl⟩).1
+  have hA : ∀ c ∈ LinearMap.ker G.mulVecLin, A c ∈ LinearMap.ker T :=
+    fun c hc ↦ ((hmem _ c).2 ⟨hc, rfl⟩).1
+  refine LinearEquiv.finrank_eq (LinearEquiv.ofLinearMap (B.restrict hB) (A.restrict hA) ?_ ?_)
+  · ext c : 2
+    exact ((hmem _ c).2 ⟨c.property, rfl⟩).2
+  · ext u : 2
+    exact ((hmem u _).1 ⟨u.property, rfl⟩).2.symm
+
+end Functional
+
+section FieldFunctional
+
+variable {K V ι : Type*} [Field K] [AddCommGroup V] [Module K V] [Fintype ι] [DecidableEq ι]
+
+/-- **Fredholm's criterion for finite-rank perturbations of the identity.**
+`u ↦ u + ∑ⱼ φⱼ(u) fⱼ` is bijective exactly when the matrix `1 + G`, `Gᵢⱼ = φᵢ(fⱼ)`, has nonzero
+determinant. -/
+theorem bijective_one_add_sum_smulRight_iff (φ : ι → Module.Dual K V) (f : ι → V) :
+    Function.Bijective (1 + ∑ j, (φ j).smulRight (f j) : Module.End K V) ↔
+      (1 + Matrix.of fun i j ↦ φ i (f j)).det ≠ 0 := by
+  set G := 1 + Matrix.of fun i j ↦ φ i (f j)
+  rw [← isUnit_iff_ne_zero, ← Matrix.isUnit_iff_isUnit_det]
+  constructor
+  · -- A null vector `c` of `1 + G` gives the solution `-∑ⱼ cⱼ fⱼ` of the homogeneous equation,
+    -- whose coefficients are `c`.
+    refine fun hT ↦ Matrix.mulVec_injective_iff_isUnit.1 fun c c' hcc' ↦ ?_
+    rw [← sub_eq_zero, ← Matrix.mulVec_sub] at hcc'
+    have hc : G *ᵥ (c - c') = fun i ↦ φ i (0 : V) := by simpa [Pi.zero_def] using hcc'
+    obtain ⟨hu, hcu⟩ := (one_add_sum_smulRight_apply_eq_and_iff φ f).2 ⟨hc, rfl⟩
+    rw [← sub_eq_zero, ← hcu, hT.1 (hu.trans (map_zero _).symm)]
+    simp [Pi.zero_def]
+  · intro hG
+    refine ⟨(injective_iff_map_eq_zero _).2 fun u hu ↦ ?_, fun h ↦ ?_⟩
+    · obtain ⟨hc, hu'⟩ := (one_add_sum_smulRight_apply_eq_and_iff φ f).1 ⟨hu, rfl⟩
+      have h0 := Matrix.mulVec_injective_iff_isUnit.2 hG
+        (hc.trans ((funext fun _ ↦ map_zero _).trans (Matrix.mulVec_zero G).symm))
+      rw [hu']
+      simp [congrFun h0]
+    · obtain ⟨c, hc⟩ := Matrix.mulVec_surjective_iff_isUnit.2 hG fun i ↦ φ i h
+      exact ⟨_, ((one_add_sum_smulRight_apply_eq_and_iff φ f).2 ⟨hc, rfl⟩).1⟩
+
+end FieldFunctional
+
+end TauCeti
