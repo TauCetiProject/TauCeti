@@ -184,6 +184,20 @@ theorem exists_mem_endEnergyTestFunctions_separating {m m' : ℝ} (hm : m < m') 
   rw [setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦
     hsupp (.inr (hr.trans (not_le.1 hx).le)), b.integral_normed]
 
+/-- There is a test function of the end energy which is at least `1 / (4 ρ)` on the interval of
+radius `ρ` about `x₀`. -/
+theorem exists_mem_endEnergyTestFunctions_le (x₀ : ℝ) {ρ : ℝ} (hρ : 0 < ρ) :
+    ∃ φ ∈ endEnergyTestFunctions, ∀ r ∈ Metric.closedBall x₀ ρ, 1 / (4 * ρ) ≤ φ r := by
+  let b : ContDiffBump x₀ := ⟨ρ, 2 * ρ, hρ, by linarith⟩
+  refine ⟨b.normed volume, mem_endEnergyTestFunctions.2 ⟨b.contDiff_normed (n := ⊤),
+    b.nonneg_normed, b.hasCompactSupport_normed, b.integral_normed⟩, fun r hr ↦ ?_⟩
+  have hint : ∫ x, b x ≤ 4 * ρ := by
+    refine (b.integral_le_measure_closedBall volume).trans_eq ?_
+    rw [Real.volume_real_closedBall b.rOut_pos.le, show b.rOut = 2 * ρ from rfl]
+    ring
+  rw [b.normed_def, b.one_of_mem_closedBall hr]
+  exact one_div_le_one_div_of_le b.integral_pos hint
+
 namespace SmoothForm
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]

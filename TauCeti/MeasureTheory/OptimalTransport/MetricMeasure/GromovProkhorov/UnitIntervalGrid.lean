@@ -34,6 +34,10 @@ noncomputable def closedGridPoint (n : ℕ) (i : Fin (n + 1)) : I :=
 @[simp] theorem coe_closedGridPoint (n : ℕ) (i : Fin (n + 1)) :
     (closedGridPoint n i : ℝ) = (i : ℝ) / n := (rfl)
 
+/-- The first node of each closed grid is `0`. -/
+@[simp] theorem closedGridPoint_zero (n : ℕ) : closedGridPoint n 0 = 0 :=
+  Subtype.ext (by simp)
+
 /-- The nodes of each closed grid are distinct, including the degenerate one-node grid. -/
 theorem closedGridPoint_injective (n : ℕ) : Function.Injective (closedGridPoint n) := by
   cases n with

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.OfMulAction.SesquilinearForm
 public import TauCeti.RepresentationTheory.Smooth.Dual.Basic
-import TauCeti.RepresentationTheory.Smooth.Averaging
+import TauCeti.RepresentationTheory.Smooth.Dual.Invariants
 
 /-!
 # Fixed linear forms as pairings with fixed vectors
@@ -65,23 +65,27 @@ theorem exists_sesqForm_eq_of_injective [IsSmooth ρ] {X : Type*} [MulAction G X
       Submodule.dualAnnihilator_bot]
   obtain ⟨u, hu⟩ := LinearMap.range_eq_top.1 htop (l ∘ₗ F.subtype)
   refine ⟨u, fun k hk ↦ mem_stabilizer.2 (u.property ⟨k, hk⟩), fun w ↦ ?_⟩
-  -- Both sides are invariant under `K`, so averaging over `K` reduces to vectors of `F`.
+  -- Both sides are fixed by `K`, so it suffices to compare them on `F`.
   have : CharZero 𝕜 := AddMonoidWithOne.toCharZero
   have : SeparatelyContinuousMul K := (K : Subgroup G).toSubmonoid.separatelyContinuousMul
   have hK : TauCeti.HasUnitProOrder 𝕜 K := TauCeti.hasUnitProOrder_of_algebra 𝕜
-  have h₁ := map_smoothAverage_of_forall_apply_eq (ρ.comp (K : Subgroup G).subtype) hK
-    (sesqForm (i u) ∘ₗ i.toLinearMap) (v := w) fun k ↦ by
-      have hk : ρ k u = u := u.property k
+  have hm : (K : Subgroup G) ≤ ρ.dual.stabilizer (sesqForm (i u) ∘ₗ i.toLinearMap) :=
+    fun k hk ↦ mem_stabilizer.2 <| LinearMap.ext fun x ↦ by
+      rw [dual_apply, Dual.transpose_apply]
+      change sesqForm (i u) (i (ρ k⁻¹ x)) = sesqForm (i u) (i x)
+      have hu' : ρ k⁻¹ u = u := u.property ⟨k⁻¹, inv_mem hk⟩
       calc
-        sesqForm (i u) (i (ρ k w)) = sesqForm (i (ρ k u)) (i (ρ k w)) := by rw [hk]
-        _ = sesqForm (i u) (i w) := by simp only [i.isIntertwining, sesqForm_ofMulAction]
-  have h₂ := map_smoothAverage_of_forall_apply_eq (ρ.comp (K : Subgroup G).subtype) hK l (v := w)
-    fun k ↦ by
-      have hk := LinearMap.congr_fun (mem_stabilizer.1 (hl (inv_mem k.property))) w
-      rwa [dual_apply, Dual.transpose_apply, inv_inv] at hk
-  have hw := smoothAverage_apply_mem_invariants (ρ.comp (K : Subgroup G).subtype) hK w
-  have h₃ := LinearMap.congr_fun hu ⟨_, hw⟩
-  rw [hΨ, LinearMap.comp_apply, Submodule.subtype_apply] at h₃
-  exact h₁.symm.trans (h₃.trans h₂)
+        sesqForm (i u) (i (ρ k⁻¹ x)) = sesqForm (i (ρ k⁻¹ u)) (i (ρ k⁻¹ x)) := by rw [hu']
+        _ = sesqForm (i u) (i x) := by simp only [i.isIntertwining, sesqForm_ofMulAction]
+  let fixed (f : Dual 𝕜 V) (hf : (K : Subgroup G) ≤ ρ.dual.stabilizer f) :
+      invariants (V := ρ.dual.smoothVectors.toSubmodule)
+        (ρ.smoothDual.comp (K : Subgroup G).subtype) :=
+    ⟨⟨f, mem_smoothVectors_iff_exists_openSubgroup.2 ⟨K, hf⟩⟩,
+      fun k ↦ Subtype.ext (mem_stabilizer.1 (hf k.property))⟩
+  have h : fixed _ hm = fixed l hl := (ρ.smoothDualInvariantsEquiv K hK).injective <|
+    LinearMap.ext fun x ↦ by
+      rw [smoothDualInvariantsEquiv_apply, smoothDualInvariantsEquiv_apply]
+      exact LinearMap.congr_fun hu x
+  exact LinearMap.congr_fun (congrArg (fun f ↦ f.val.val) h) w
 
 end Representation

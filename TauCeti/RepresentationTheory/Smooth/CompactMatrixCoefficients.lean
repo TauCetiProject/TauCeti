@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.MatrixCoefficients
 public import TauCeti.RepresentationTheory.Smooth.Admissible
 public import TauCeti.RepresentationTheory.Smooth.Averaging
 public import TauCeti.RepresentationTheory.Smooth.Dual.Basic
+import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.RepresentationTheory.FinitelyGenerated
 import TauCeti.RepresentationTheory.Smooth.Dual.Biduality
 import TauCeti.Topology.LocallyConstant.Compact
@@ -56,8 +57,6 @@ admissible.
   finitely generated compact representation fixed by `K` form a finite-dimensional space.
 * `Representation.HasCompactMatrixCoefficients.isAdmissible`: a finitely generated compact
   representation is admissible.
-* `Representation.HasCompactMatrixCoefficients.isAdmissible_of_isIrreducible`: an irreducible
-  compact representation is admissible.
 * `Representation.HasCompactMatrixCoefficients.smoothDual`: the smooth dual of an admissible compact
   representation is compact.
 * `Representation.eq_cosetMatrixCoefficient_iff`: an intertwining map to the permutation
@@ -340,7 +339,8 @@ theorem finiteDimensional_invariants [HasCompactMatrixCoefficients ρ]
   exact Module.Finite.iff_fg.2 hfg
 
 /-- **Finitely generated compact representations are admissible**, over a field in which the
-compact open subgroups of `G` of invertible pro-order form a neighbourhood basis of `1`. -/
+compact open subgroups of `G` of invertible pro-order form a neighbourhood basis of `1`. This
+applies to every irreducible compact representation. -/
 theorem isAdmissible [HasCompactMatrixCoefficients ρ] [Module.Finite k[G] ρ.asModule]
     (hG : TauCeti.HasCofinalUnitProOrder k G) : IsAdmissible ρ := by
   refine .of_forall_le (p := fun K : OpenSubgroup G ↦
@@ -351,12 +351,6 @@ theorem isAdmissible [HasCompactMatrixCoefficients ρ] [Module.Finite k[G] ρ.as
     have : CompactSpace K := isCompact_iff_compactSpace.1 hKc
     have := finiteDimensional_invariants (ρ := ρ) K hK
     infer_instance
-
-/-- **Irreducible compact representations are admissible**, over a field in which the compact open
-subgroups of `G` of invertible pro-order form a neighbourhood basis of `1`. -/
-theorem isAdmissible_of_isIrreducible [HasCompactMatrixCoefficients ρ] [ρ.IsIrreducible]
-    (hG : TauCeti.HasCofinalUnitProOrder k G) : IsAdmissible ρ :=
-  isAdmissible hG
 
 /-- A representation embedding into a compact one is compact, over a field in which the compact
 open subgroups of `G` of invertible pro-order form a neighbourhood basis of `1`: smooth linear forms
@@ -430,12 +424,12 @@ variable {A G V : Type*} [CommSemiring A] [Group G] [TopologicalSpace G]
 omit [SeparatelyContinuousMul G] [ContinuousInv G] [HasCompactMatrixCoefficients ρ] in
 include hl in
 private theorem apply_out_inv_apply (g : G) (w : V) :
-    l (ρ (g : G ⧸ (K : Subgroup G)).out⁻¹ w) = l (ρ g⁻¹ w) := by
-  obtain ⟨k, hk⟩ := QuotientGroup.mk_out_eq_mul (K : Subgroup G) g
-  have h : ρ.dual k l = l := mem_stabilizer.1 (hl k.property)
-  rw [hk, mul_inv_rev, map_mul, mul_apply_eq_comp]
-  simpa only [dual_apply, Dual.transpose_apply, LinearMap.comp_apply] using
-    LinearMap.congr_fun h (ρ g⁻¹ w)
+    l (ρ (g : G ⧸ (K : Subgroup G)).out⁻¹ w) = l (ρ g⁻¹ w) :=
+  QuotientGroup.apply_out_mk (f := fun x ↦ l (ρ x⁻¹ w)) (fun x k hk ↦ by
+    have h : ρ.dual k l = l := mem_stabilizer.1 (hl hk)
+    rw [mul_inv_rev, map_mul, mul_apply_eq_comp]
+    simpa only [dual_apply, Dual.transpose_apply, LinearMap.comp_apply] using
+      LinearMap.congr_fun h (ρ x⁻¹ w)) g
 
 include hl in
 private theorem finite_support_coset (w : V) :

@@ -104,16 +104,8 @@ theorem existsUnique_residueExtensionLift
   have hperfect : derivedSeries K (ofTwoCocycle cΦ) 1 = ⊤ :=
     (derivedSeries_ofTwoCocycle_eq_top_iff L Φ hΦ hΦs
       (TauCeti.derivedSeries_one_eq_top_of_isKilling K L)).mpr hΦ0
-  refine ⟨F, hproj, fun G hG ↦ ?_⟩
-  apply G.eq_of_comp_eq_of_ker_le_center F (ofTwoCocycle.proj c) hperfect ?_
-    (hG.trans hproj.symm)
-  intro v hv
-  have hv₁ := (ofTwoCocycle.mem_ker_proj c).mp hv
-  apply (LieModule.mem_maxTrivSubmodule K _ _ _).mpr
-  intro w
-  simp only [bracket_ofTwoCocycle, hv₁, lie_zero, trivial_lie_zero, map_zero,
-    sub_zero, add_zero]
-  exact of_zero c
+  exact ⟨F, hproj, fun G hG ↦ G.eq_of_comp_eq_of_ker_le_center F (ofTwoCocycle.proj c) hperfect
+    (ofTwoCocycle.ker_proj_le_center c) (hG.trans hproj.symm)⟩
 
 /-- **The universal map is continuous.** Every Lie algebra map over the identity on currents
 from the nonzero scalar residue extension to an extension represented by a continuous two-cocycle
