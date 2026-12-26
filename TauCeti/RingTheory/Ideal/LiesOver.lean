@@ -59,6 +59,7 @@ modulo `Q` once the residue of `x` generates `C ⧸ Q` over `A ⧸ p`, and `Q` i
 * `Ideal.mem_primesOver_of_map_le`: a prime ideal containing `p S` lies over the maximal ideal `p`.
 * `Ideal.Quotient.isScalarTower_quotient_of_liesOver`: `A ⧸ p → B ⧸ Q → C ⧸ P` is a tower of
   algebras.
+* `Ideal.le_of_liesOver_quotient`: an ideal of `R` below an ideal of `R ⧸ I` contains `I`.
 * `Ideal.liesOver_map_quotientMk`, `Ideal.liesOver_map_quotientMk_map`: lying over passes to
   quotients of `S`, and of both `R` and `S`.
 * `Ideal.map_quotientMk_mem_minimalPrimes_map`, `Ideal.map_quotientMk_map_mem_minimalPrimes_map`:
@@ -181,6 +182,11 @@ theorem mem_primesOver_of_map_le {R S : Type*} [CommSemiring R] [Semiring S] [Al
 section Quotient
 
 variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+
+/-- An ideal `p` of `R` lying under an ideal of `R ⧸ I` contains `I`. -/
+theorem le_of_liesOver_quotient {I p : Ideal R} (Q : Ideal (R ⧸ I)) [Q.LiesOver p] : I ≤ p := by
+  rw [over_def Q p, under_def, ← map_le_iff_le_comap, Quotient.algebraMap_eq, map_quotient_self]
+  exact bot_le
 
 /-- The image of an ideal `P` lying over `p` in the quotient by an ideal `K ≤ P` still lies over
 `p`. -/

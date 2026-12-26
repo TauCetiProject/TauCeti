@@ -251,7 +251,7 @@ theorem Gauge.mem_matsOfSize_of_ne_zero (Γ : F.Gauge)
   have hη : u' * x⁻¹ ∈ partialUnitriangularSubgroup ϱ T ϱ :=
     mul_mem (besselU_le_partialUnitriangularSubgroup ϱ hu')
       (floorFixingSubgroup_le_partialUnitriangularSubgroup ϱ (inv_mem hx))
-  refine (hp.mem_matsOfSize_of_splitWeylElement Γ.toGramSize hT F.isUnit_gram le_rfl hη ?_
+  refine (hp.mem_matsOfSize_of_splitWeylElement Γ.toGramSize hT F.isUnit le_rfl hη ?_
     ((unipotentBelow_eq_besselU le_rfl).ge hu) (Γ.mem_matsOfSize_of_mem_box hu_box)).1
   have h := Γ.mem_matsOfSize_of_mem_box hu'_box
   rwa [_root_.mul_inv_rev, ← mul_assoc, ← mul_assoc] at h
@@ -308,7 +308,7 @@ theorem Gauge.inner_besselOrbitalIntegral (Γ : F.Gauge)
       ∫ z, ⟪W z.1, W z.2⟫_ℂ *
         conj ⟪W ((splitWeylElement ϱ (fun b : Fin ϱ ↦ p b) T * x)⁻¹ * z.1),
           W ((splitWeylElement ϱ (fun b : Fin ϱ ↦ q b) T * x)⁻¹ * z.2)⟫_ℂ ∂μ.prod μ := by
-  have h_emb := unitaryGroupOf.isClosedEmbedding_val (isUnit_splitGram ϱ F.isUnit_gram)
+  have h_emb := unitaryGroupOf.isClosedEmbedding_val (isUnit_splitGram ϱ F.isUnit)
   have : SigmaCompactSpace (unitaryGroupOf (splitGram ϱ T)) := h_emb.sigmaCompactSpace
   -- The coordinate `i` of the orbital integral at `w_r x` is the integral of `f r i`.
   let f (r : ℕ → Aˣ) (i : I × I) (y : unitaryGroupOf (splitGram ϱ T)) : ℂ :=

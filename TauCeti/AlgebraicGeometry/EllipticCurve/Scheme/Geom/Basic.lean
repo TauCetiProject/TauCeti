@@ -31,6 +31,9 @@ affine opens `U` of `S` with Weierstrass curves over `Γ(S, U)` and the chosen p
   with section `zero`.
 * `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.ofAffineOpen`: the pointed Weierstrass chart
   on an affine open of the base given by the data of the local-model condition there.
+* `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.ofIsPullback`: the pointed Weierstrass chart
+  given by a projective Weierstrass model which is the base change of `π` along an open immersion
+  `Spec R ⟶ S`.
 * `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.restrict c V`: the restriction of a chart to
   an affine open `V` of its base, with equation the coefficient extension of the equation of `c`
   to `Γ(base, V)`; its base is included in that of `c` by `restrictι`.
@@ -293,6 +296,36 @@ noncomputable def ofAffineOpen (hzero : zero ≫ π = 𝟙 S) (U : S.affineOpens
   pulledZero_toBase := pullback.lift_snd _ _ _
   pulledZero_toTotal := pullback.lift_fst _ _ _
   modelIso_zero := by simp [← hzero']
+
+-- The body is exposed so that the lemmas on the fields typecheck: the types of the later fields
+-- depend on the values of the earlier ones.
+/-- The pointed Weierstrass chart given by an elliptic Weierstrass curve `W` over `R` and a pullback
+square exhibiting its projective model as the base change of `π` along an open immersion
+`g : Spec R ⟶ S`, through a morphism `k` which carries the zero section `[0 : 1 : 0]` to the
+restriction of `zero`. The base of the chart is `Spec R`, and its identifications with `Spec R` and
+with the projective model are identities. -/
+@[expose, simps]
+noncomputable def ofIsPullback {R : Type u} [CommRing R] (g : Spec (.of R) ⟶ S) [IsOpenImmersion g]
+    (W : WeierstrassCurve R) [W.IsElliptic] (k : W.projModel ⟶ X)
+    (hk : IsPullback k W.projModelOver π g) (hz : W.projModelZero ≫ k = g ≫ zero) :
+    PointedWeierstrassChart π zero where
+  base := Spec (.of R)
+  baseMap := g
+  baseMap_open := inferInstance
+  ring := .of R
+  baseIso := .refl _
+  equation := W
+  equation_elliptic := inferInstance
+  pullbackCarrier := W.projModel
+  toTotal := k
+  toBase := W.projModelOver
+  isPullback := hk
+  modelIso := .refl _
+  modelIso_over := by simp
+  pulledZero := W.projModelZero
+  pulledZero_toBase := W.projModelZero_projModelOver
+  pulledZero_toTotal := hz
+  modelIso_zero := by simp
 
 section Restrict
 

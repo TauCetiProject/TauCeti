@@ -52,6 +52,8 @@ General lemmas on `LinearPMap` that Mathlib does not provide.
   domain and kernel, and `D (Γ x) = -Γ (D x)`.
 * `LinearPMap.map_mem_ker_of_intertwines`: a zero-preserving map `J`, possibly between modules
   over different rings, with `A (J v) = J (T v)` on the domain of `T` sends `ker T` into `ker A`.
+* `LinearPMap.range_eq_range_toFun_of_comp`: if `B` maps onto the domain of `f`, then `f ∘ B` has
+  the range of `f`.
 -/
 
 public section
@@ -275,6 +277,22 @@ theorem map_mem_ker_of_intertwines {G : Type*} [FunLike G E F] [ZeroHomClass G E
   obtain ⟨v, rfl, hv⟩ := mem_ker_iff.1 hu
   obtain ⟨h, hAv⟩ := hJ v
   exact mem_ker_iff.2 ⟨⟨J v, h⟩, rfl, by rw [hAv, hv, _root_.map_zero]⟩
+
+/-- If a linear map `B` maps onto the domain of a partial linear map `f`, then `T = f ∘ B` has the
+range of `f`. -/
+theorem range_eq_range_toFun_of_comp {R X E F : Type*} [Ring R] [AddCommGroup X] [Module R X]
+    [AddCommGroup E] [Module R E] [AddCommGroup F] [Module R F] {f : E →ₗ.[R] F}
+    {B : X →ₗ[R] E} {T : X →ₗ[R] F} (hrange : LinearMap.range B = f.domain)
+    (hT : ∀ x, ∃ hx : B x ∈ f.domain, T x = f ⟨B x, hx⟩) :
+    LinearMap.range T = LinearMap.range f.toFun := by
+  ext y
+  refine ⟨?_, ?_⟩
+  · rintro ⟨x, rfl⟩
+    obtain ⟨hx, hTx⟩ := hT x
+    exact ⟨⟨B x, hx⟩, hTx.symm⟩
+  · rintro ⟨⟨u, hu⟩, rfl⟩
+    obtain ⟨x, rfl⟩ : u ∈ LinearMap.range B := hrange ▸ hu
+    exact ⟨x, (hT x).choose_spec⟩
 
 section FullDomain
 

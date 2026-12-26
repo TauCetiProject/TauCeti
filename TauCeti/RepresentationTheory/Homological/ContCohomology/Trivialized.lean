@@ -29,6 +29,8 @@ assuming that every trivialised cocycle lifts.
 * `TauCeti.ContCohomology.trivializedCocycles X I M`: the group `Triv_{X,I}(M)` of pairs `(f, z)`.
 * `TauCeti.ContCohomology.HasFewTrivializedCocycles X I M k`: `0 < #Triv_{X,I}(M) ≤ #M ^ k`.
 * `TauCeti.ContCohomology.TrivializedCocycles.snd_mem_Z1`: for `X` nonempty, `z` is a cocycle.
+* `TauCeti.ContCohomology.TrivializedCocycles.ext_of_fst_eq`: for `X` nonempty, a trivialised
+  cocycle is determined by its trivialisation.
 * `TauCeti.ContCohomology.TrivializedCocycles.map_exact`,
   `TauCeti.ContCohomology.TrivializedCocycles.natCard_eq_natCard_mul_natCard_range`: left
   exactness in the coefficients, and `#Triv(N) = #Triv(M) · #(image of Triv(N) in Triv(P))` for a
@@ -120,6 +122,13 @@ theorem snd_eq_zero (p : trivializedCocycles X I M) {g : G} (hg : g ∈ I) : p.v
 theorem smul_fst (p : trivializedCocycles X I M) (g : G) (x : X) :
     g • p.val.1 x = p.val.1 (g • x) + p.val.2 g :=
   p.property.2.2 g x
+
+/-- For `X` nonempty, a trivialised cocycle is determined by its trivialisation. -/
+theorem ext_of_fst_eq [Nonempty X] {p q : trivializedCocycles X I M}
+    (h : p.val.1 = q.val.1) : p = q := by
+  obtain ⟨y⟩ := ‹Nonempty X›
+  refine ext h (funext fun g ↦ add_left_cancel (a := p.val.1 (g • y)) ?_)
+  rw [← smul_fst, h, smul_fst]
 
 /-- On a nonempty `G`-set, comparing the trivialisation identities for `g`, `h` and `gh`
 gives the cocycle identity for the second component. -/

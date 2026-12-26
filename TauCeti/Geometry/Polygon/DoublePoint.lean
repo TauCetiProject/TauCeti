@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Polygon.RegularProjection
 public import TauCeti.Geometry.Polygon.Simple
 public import TauCeti.Combinatorics.Enumerative.PerfectMatching
-import TauCeti.Analysis.Convex.Segment
+import TauCeti.Analysis.Convex.Segment.Basic
 import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 
 /-!

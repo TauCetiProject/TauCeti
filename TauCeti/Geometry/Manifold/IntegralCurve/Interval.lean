@@ -24,7 +24,11 @@ parameter set, nor regularity of the vector field away from the first curve.
 
 If the field vanishes at one point and is C¹ there, a curve passing through that point
 is constant, even without a Hausdorff assumption (`IsMIntegralCurveOn.apply_eq_of_eq_zero`
-and `IsMIntegralCurve.apply_eq_of_eq_zero`).
+and `IsMIntegralCurve.apply_eq_of_eq_zero`). If the field vanishes along the whole curve, no
+regularity of the field is needed (`IsMIntegralCurve.apply_eq_of_forall_eq_zero`). A map whose
+differential annihilates the field along the curve sends it to an integral curve of the zero
+field, so the map is constant along the curve on any preconnected time set
+(`IsMIntegralCurveOn.apply_eq_of_mfderiv_apply_eq_zero`).
 
 A continuous curve on a preconnected set of times that has zero velocity whenever it lies
 in an open set `U` must be constant if it meets `U`
@@ -179,6 +183,27 @@ theorem _root_.IsMIntegralCurve.apply_eq_of_eq_zero
     (hγ : IsMIntegralCurve γ v) (h : v (γ t₀) = 0) (t : ℝ) : γ t = γ t₀ :=
   (hγ.isMIntegralCurveOn univ).apply_eq_of_eq_zero isPreconnected_univ (mem_univ t₀)
     hv h (mem_univ t)
+
+/-- **An integral curve along which the field vanishes is constant.** If `v (γ t) = 0` for every
+`t`, then the integral curve `γ` of `v` has zero derivative everywhere, so it is constant. -/
+theorem _root_.IsMIntegralCurve.apply_eq_of_forall_eq_zero (hγ : IsMIntegralCurve γ v)
+    (hv : ∀ t, v (γ t) = 0) (s t : ℝ) : γ t = γ s :=
+  ((TauCeti.isMIntegralCurve_congr_vectorField (w := 0) hv).mp hγ).apply_eq_of_eq_zero
+    (Bundle.contMDiff_zeroSection ℝ (TangentSpace I) _) (t₀ := s) rfl t
+
+omit [IsManifold I 1 M] in
+/-- **Constancy of a manifold-valued map along an integral curve.** If `g : M → N` is
+differentiable along an integral curve `γ` of `v` on a preconnected set of times `s` and
+`dg(v) = 0` along `γ` on `s`, then the curve stays in one fibre of `g`, including at endpoints. -/
+theorem apply_eq_of_mfderiv_apply_eq_zero {F H' N : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [TopologicalSpace H'] {J : ModelWithCorners ℝ F H'} [TopologicalSpace N]
+    [ChartedSpace H' N] [IsManifold J 1 N] {g : M → N} {s : Set ℝ}
+    (hγ : IsMIntegralCurveOn γ v s) (hs : IsPreconnected s)
+    (hg : ∀ t ∈ s, MDifferentiableAt I J g (γ t))
+    (hvg : ∀ t ∈ s, mfderiv I J g (γ t) (v (γ t)) = 0) {t₀ t : ℝ} (ht₀ : t₀ ∈ s) (ht : t ∈ s) :
+    g (γ t) = g (γ t₀) :=
+  (hγ.map_of_mfderiv_eq (f := g) (W := 0) hg hvg).apply_eq_of_eq_zero hs ht₀
+    (Bundle.contMDiff_zeroSection ℝ (TangentSpace J) _) rfl ht
 
 /-- **A curve is constant while its velocity vanishes in an open set.** Let `γ` be continuous on
 a preconnected real parameter set `s`, and let `U` be an open subset of `M`. Suppose that at every

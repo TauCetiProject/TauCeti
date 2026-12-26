@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.RingTheory.KrullDimension.LocalRing
 public import TauCeti.RingTheory.KrullDimension.Regular
 public import TauCeti.RingTheory.Length
-import TauCeti.RingTheory.OrderOfVanishing
+import TauCeti.RingTheory.OrderOfVanishing.Basic
 
 /-!
 # The length of a quotient by two equations
@@ -60,6 +60,12 @@ multiplicity.
 
 In the namespace `TauCeti`:
 
+* `ord_mk_eq_length_quotient_sup_span`: the order of vanishing of an equation along the closed
+  subscheme of an ideal `J` is the length of the quotient by `J` and the equation, in any
+  commutative ring;
+* `length_quotient_sup_span_mul_le_add` and
+  `length_quotient_sup_span_mul_eq_add_of_mem_nonZeroDivisors`: that length is subadditive over a
+  product of equations, and additive when the second factor is a non-zero-divisor modulo `J`;
 * `ord_eq_length_quotient_span_pair`: the order of vanishing of one equation along the other is
   the length of the quotient by the two equations, in any commutative ring;
 * `length_quotient_span_pair_eq_zero_iff`: that length vanishes exactly when the two equations
@@ -144,6 +150,37 @@ section Quotient
 
 variable {R : Type u} [CommRing R]
 
+/-- **The order of vanishing along a closed subscheme is a length.** For an ideal `J` and an
+element `g` of a commutative ring `R`, the order of vanishing of the image of `g` in `R ⧸ J` is the
+length of `R ⧸ (J ⊔ (g))`, by the third isomorphism theorem. The length may be infinite. -/
+theorem ord_mk_eq_length_quotient_sup_span (J : Ideal R) (g : R) :
+    Ring.ord (R ⧸ J) (Ideal.Quotient.mk J g) = Module.length R (R ⧸ (J ⊔ Ideal.span {g})) := by
+  rw [Ring.ord, ← (DoubleQuot.quotQuotEquivQuotSupₐ R J (Ideal.span {g})).toLinearEquiv.length_eq,
+    Ideal.map_span, Set.image_singleton,
+    Module.length_eq_of_surjective (R := R ⧸ J) Ideal.Quotient.mk_surjective]
+
+/-- **The length of the quotient by an ideal and a product is at most the sum of the lengths.**
+For an ideal `J` of a commutative ring and two elements `g` and `h`, the length of
+`R ⧸ (J ⊔ (g * h))` is at most the sum of the lengths of `R ⧸ (J ⊔ (g))` and `R ⧸ (J ⊔ (h))`, with
+no hypothesis on `J`, `g` or `h`. In particular the left side is finite when both summands are. -/
+theorem length_quotient_sup_span_mul_le_add (J : Ideal R) (g h : R) :
+    Module.length R (R ⧸ (J ⊔ Ideal.span {g * h})) ≤
+      Module.length R (R ⧸ (J ⊔ Ideal.span {g})) + Module.length R (R ⧸ (J ⊔ Ideal.span {h})) := by
+  simp only [← ord_mk_eq_length_quotient_sup_span, map_mul]
+  exact Ring.ord_mul_le _ _
+
+/-- **The length of the quotient by an ideal and a product is additive when the second factor is
+a non-zero-divisor modulo the ideal.** If the image of `h` in `R ⧸ J` is a non-zero-divisor, the
+length of `R ⧸ (J ⊔ (g * h))` is the sum of the lengths of `R ⧸ (J ⊔ (g))` and `R ⧸ (J ⊔ (h))`:
+this is Mathlib's `Ring.ord_mul` on `R ⧸ J`, read through
+`TauCeti.ord_mk_eq_length_quotient_sup_span`. The lengths may be infinite. -/
+theorem length_quotient_sup_span_mul_eq_add_of_mem_nonZeroDivisors {J : Ideal R} {g h : R}
+    (hh : Ideal.Quotient.mk J h ∈ nonZeroDivisors (R ⧸ J)) :
+    Module.length R (R ⧸ (J ⊔ Ideal.span {g * h})) =
+      Module.length R (R ⧸ (J ⊔ Ideal.span {g})) + Module.length R (R ⧸ (J ⊔ Ideal.span {h})) := by
+  simp only [← ord_mk_eq_length_quotient_sup_span, map_mul]
+  exact Ring.ord_mul (R ⧸ J) hh
+
 /-- **The order of vanishing of an equation along another is a length.**
 
 For elements `f` and `g` of a commutative ring, the order of vanishing of `g` in the quotient by
@@ -164,11 +201,7 @@ generate the unit ideal, by `TauCeti.length_quotient_span_pair_eq_zero_iff`. -/
 theorem ord_eq_length_quotient_span_pair (f g : R) :
     Ring.ord (R ⧸ Ideal.span {f}) (Ideal.Quotient.mk (Ideal.span {f}) g)
       = Module.length R (R ⧸ Ideal.span {f, g}) := by
-  rw [Ring.ord, ← (Ideal.span_insert f ({g} : Set R)).symm,
-    ← (DoubleQuot.quotQuotEquivQuotSupₐ R (Ideal.span {f})
-      (Ideal.span {g})).toLinearEquiv.length_eq,
-    Ideal.map_span, Set.image_singleton,
-    Module.length_eq_of_surjective (R := R ⧸ Ideal.span {f}) Ideal.Quotient.mk_surjective]
+  rw [ord_mk_eq_length_quotient_sup_span, Ideal.span_insert]
 
 /-- **The length of the quotient by two equations is symmetric in them.** The two equations
 generate the same ideal in either order, so the length of the quotient by them does not depend on
@@ -215,8 +248,8 @@ theorem length_quotient_span_pair_mul_eq_add_of_mem_nonZeroDivisors {f g h : R}
     (hh : Ideal.Quotient.mk (Ideal.span {f}) h ∈ nonZeroDivisors (R ⧸ Ideal.span {f})) :
     Module.length R (R ⧸ Ideal.span {f, g * h})
       = Module.length R (R ⧸ Ideal.span {f, g}) + Module.length R (R ⧸ Ideal.span {f, h}) := by
-  rw [← ord_eq_length_quotient_span_pair f (g * h), map_mul, Ring.ord_mul (R ⧸ Ideal.span {f}) hh,
-    ← ord_eq_length_quotient_span_pair f g, ← ord_eq_length_quotient_span_pair f h]
+  rw [Ideal.span_insert, Ideal.span_insert, Ideal.span_insert]
+  exact length_quotient_sup_span_mul_eq_add_of_mem_nonZeroDivisors hh
 
 /-- **On an irreducible first curve the length is additive over a product of equations.**
 

@@ -7,7 +7,10 @@ module
 
 public import TauCeti.Geometry.Manifold.DeRham.CompactSupport.PathIntegral
 public import TauCeti.Geometry.Manifold.DifferentialOperator.BundleTest.Cotangent
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.ContMDiffMap
+public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Topology
 import TauCeti.Geometry.Manifold.DifferentialForm.ParametricIntegral
+import TauCeti.Geometry.Manifold.VectorBundle.Section.WeakWhitney
 import TauCeti.Topology.Algebra.Group.OpenQuotient
 import TauCeti.Topology.Algebra.Module.OpenQuotient
 
@@ -67,6 +70,9 @@ union of the support stages, for which the endpoint flux fails to be continuous.
 
 * `TauCeti.compactlySupportedForms.continuous_pathIntegral_cotangentTestEquiv_symm`: line integrals
   are continuous on the bundle tests of the cotangent bundle.
+* `TauCeti.compactlySupportedClosedForms.continuous_testTopology_of_continuous_toContMDiffMap`:
+  families of closed one-forms vanishing outside one compact set and continuous for the weak Whitney
+  topology are continuous for the test topology.
 * `TauCeti.compactlySupportedDeRhamCohomology.isOpenQuotientMap_mk`: the class map is continuous,
   open and surjective.
 * `isTopologicalAddGroup_quotientTopology`, `continuousSMul_quotientTopology`,
@@ -231,6 +237,35 @@ theorem t2Space_testTopology :
     T2Space (compactlySupportedClosedForms I M 1) := by
   let := testTopology I M
   exact (⟨isInducing_toCotangentTest, toCotangentTest_injective⟩ : IsEmbedding _).t2Space
+
+open scoped TauCeti.ManifoldWeakWhitney in
+/-- **Weak Whitney families with common compact support are continuous for the test topology.** Let
+`φ_p` be compactly supported closed one-forms vanishing outside one compact set `K`. If their
+sections `x ↦ φ_p x`, as smooth maps `M → T*M`, depend continuously on `p` for the weak Whitney
+topology, then `φ_p` depends continuously on `p` for the test topology. -/
+theorem continuous_testTopology_of_continuous_toContMDiffMap [LocallyCompactSpace E] [T2Space M]
+    {K : Set M} (hK : IsCompact K) {P : Type*} [TopologicalSpace P]
+    {φ : P → compactlySupportedClosedForms I M 1} (hφK : ∀ p, ∀ x ∉ K, (φ p).val.val x = 0)
+    (hφ : Continuous fun p ↦ (SmoothForm.degreeOneEquiv (φ p).val).toContMDiffMap) :
+    letI := testTopology I M
+    Continuous φ := by
+  let := testTopology I M
+  let := frameTopology (I := I) (n := ∞)
+    (fun x : M ↦ trivializationAt (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) x)
+    (fun x ↦ ⟨_, (trivializationAt (E →L[ℝ] ℝ)
+      (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) x).open_baseSet⟩) fun _ ↦ subset_rfl
+  -- The family factors through the support stage at `K`.
+  let s : P → supportedIn I (E →L[ℝ] ℝ) ∞ (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) K := fun p ↦
+    ⟨SmoothForm.degreeOneEquiv (φ p).val, by
+      rw [mem_supportedIn, SmoothForm.tsupport_degreeOneEquiv]
+      exact closure_minimal (fun x hx ↦ by_contra fun hxK ↦ hx (hφK p x hxK)) hK.isClosed⟩
+  have hs : Continuous s :=
+    (continuous_frameTopology_of_continuous_toContMDiffMap _ _ _ hφ).subtype_mk _
+  refine isInducing_toCotangentTest.continuous_iff.2
+    (((BundleTest.continuous_ofSupportedIn ⟨K, hK⟩).comp hs).congr fun p ↦
+      BundleTest.ext fun x ↦ ?_)
+  simp only [Function.comp_apply, BundleTest.coe_ofCompactlySupported, ofSupportedIn_apply,
+    toCotangentTest_apply, s]
 
 end compactlySupportedClosedForms
 

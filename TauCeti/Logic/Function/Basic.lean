@@ -11,6 +11,8 @@ public import Mathlib.Data.Set.Basic
 # Basic facts about functions
 
 Two distinct dependent functions witness that their domain is nonempty (`Function.nonempty_of_ne`).
+Two dependent functions are equal if they agree at two given points and at every other point
+(`Function.funext_of_ne_of_ne`).
 A function that is a retract of a bijection is bijective (`Function.bijective_of_retract`). A map
 into a subtype whose values are those of an injective map is injective
 (`Function.Injective.of_val_eq`). A coordinatewise map `Pi.map f` between products of nonempty
@@ -31,6 +33,16 @@ namespace Function
 theorem nonempty_of_ne {α : Sort*} {β : α → Sort*} {f₁ f₂ : ∀ a, β a} (h : f₁ ≠ f₂) :
     Nonempty α :=
   Classical.byContradiction fun hn ↦ h (funext fun a ↦ (hn ⟨a⟩).elim)
+
+/-- Two dependent functions are equal if they agree at `a`, at `b`, and at every other point. -/
+theorem funext_of_ne_of_ne {α : Sort*} {β : α → Sort*} {f g : ∀ x, β x} (a b : α)
+    (ha : f a = g a) (hb : f b = g b) (h : ∀ x, x ≠ a → x ≠ b → f x = g x) : f = g := by
+  funext x
+  by_cases hxa : x = a
+  · exact hxa ▸ ha
+  by_cases hxb : x = b
+  · exact hxb ▸ hb
+  exact h x hxa hxb
 
 /-- A map `Φ` that is a retract of a bijection `Φ'` is bijective: if `a`, `b` embed the source
 and target of `Φ` into those of `Φ'` with retractions `c`, `d`, `Φ'` restricts to `Φ` along them

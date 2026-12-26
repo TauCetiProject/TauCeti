@@ -49,6 +49,11 @@ bounded entrywise.
 * `Matrix.abv_det_le_prod_sum_abv'`: `abv A.det ≤ ∏ j, ∑ i, abv (A i j)`, the column form.
 * `Matrix.abs_det_le_prod_sum_abs` and `Matrix.abs_det_le_prod_sum_abs'`: the same bounds for
   `|·|` over a linearly ordered commutative ring.
+* `Matrix.abv_det_one_add_le_prod_one_add_sum_abv` and
+  `Matrix.abv_det_one_add_le_prod_one_add_sum_abv'`: for a perturbation of the identity,
+  `abv (1 + E).det ≤ ∏ i, (1 + ∑ j, abv (E i j))`, and the column form.
+* `Matrix.abs_det_one_add_le_prod_one_add_sum_abs` and
+  `Matrix.abs_det_one_add_le_prod_one_add_sum_abs'`: the same bounds for `|·|`.
 * `Matrix.abv_det_le_prod_of_le` and `Matrix.abv_det_le_prod_of_le'`: for nonarchimedean `abv`,
   entrywise row bounds `b i` or column bounds `b j` give `abv A.det ≤ ∏ i, b i` and
   `abv A.det ≤ ∏ j, b j`.
@@ -119,6 +124,42 @@ theorem abs_det_le_prod_sum_abs' (A : Matrix n n S) : |A.det| ≤ ∏ j, ∑ i, 
 `|det A|` is at most the product of the `ℓ¹` norms of the rows of `A`. -/
 theorem abs_det_le_prod_sum_abs (A : Matrix n n S) : |A.det| ≤ ∏ i, ∑ j, |A i j| :=
   abv_det_le_prod_sum_abv A AbsoluteValue.abs
+
+/-- **Hadamard's bound for a perturbation of the identity, row form.** For an absolute value `abv`,
+`abv (1 + E).det ≤ ∏ i, (1 + ∑ j, abv (E i j))`. -/
+theorem abv_det_one_add_le_prod_one_add_sum_abv (E : Matrix n n R) (abv : AbsoluteValue R S) :
+    abv (1 + E).det ≤ ∏ i, (1 + ∑ j, abv (E i j)) := by
+  refine (abv_det_le_prod_sum_abv _ abv).trans <|
+    prod_le_prod₀ (fun i _ ↦ sum_nonneg fun j _ ↦ abv.nonneg _) fun i _ ↦ ?_
+  have hone : ∑ j, abv ((1 : Matrix n n R) i j) ≤ 1 := by
+    rcases subsingleton_or_nontrivial R with hR | hR
+    · have h0 (x : R) : abv x = 0 := by rw [Subsingleton.elim x 0, map_zero]
+      simp [h0]
+    · simp [Matrix.one_apply, apply_ite abv]
+  calc ∑ j, abv ((1 + E) i j) ≤ ∑ j, (abv ((1 : Matrix n n R) i j) + abv (E i j)) :=
+        sum_le_sum fun j _ ↦ abv.add_le _ _
+    _ ≤ 1 + ∑ j, abv (E i j) := by
+      rw [sum_add_distrib]
+      gcongr
+
+/-- **Hadamard's bound for a perturbation of the identity, column form.** For an absolute value
+`abv`, `abv (1 + E).det ≤ ∏ j, (1 + ∑ i, abv (E i j))`. -/
+theorem abv_det_one_add_le_prod_one_add_sum_abv' (E : Matrix n n R) (abv : AbsoluteValue R S) :
+    abv (1 + E).det ≤ ∏ j, (1 + ∑ i, abv (E i j)) := by
+  rw [← det_transpose, transpose_add, transpose_one]
+  simpa only [transpose_apply] using abv_det_one_add_le_prod_one_add_sum_abv Eᵀ abv
+
+/-- **Hadamard's bound for a perturbation of the identity, row form, for `|·|`.** Over a linearly
+ordered commutative ring, `|det (1 + E)| ≤ ∏ i, (1 + ∑ j, |E i j|)`. -/
+theorem abs_det_one_add_le_prod_one_add_sum_abs (E : Matrix n n S) :
+    |(1 + E).det| ≤ ∏ i, (1 + ∑ j, |E i j|) :=
+  abv_det_one_add_le_prod_one_add_sum_abv E AbsoluteValue.abs
+
+/-- **Hadamard's bound for a perturbation of the identity, column form, for `|·|`.** Over a
+linearly ordered commutative ring, `|det (1 + E)| ≤ ∏ j, (1 + ∑ i, |E i j|)`. -/
+theorem abs_det_one_add_le_prod_one_add_sum_abs' (E : Matrix n n S) :
+    |(1 + E).det| ≤ ∏ j, (1 + ∑ i, |E i j|) :=
+  abv_det_one_add_le_prod_one_add_sum_abv' E AbsoluteValue.abs
 
 /-- **Ultrametric Hadamard bound, column form.** For a nonarchimedean absolute value `abv`, if
 column `j` of `A` is bounded entrywise in `abv` by `b j`, then `abv A.det ≤ ∏ j, b j`. -/

@@ -117,7 +117,7 @@ def withGradientOn (g : ContMDiffRiemannianMetric IB n F V) (α : ∀ b, V b →
         · -- Outside `K` it is `g`, since `withGradient` does not change `g` where `g v = α`.
           refine g.contMDiff.contMDiffOn.congr fun b hb ↦ ?_
           split_ifs with hbU
-          · rw [ContinuousLinearMap.withGradient_eq_self (hgv b ⟨hbU, hb⟩) (hαv b hbU).ne']
+          · rw [ContinuousLinearMap.withGradient_eq_self (hgv b ⟨hbU, hb⟩)]
           · rfl⟩
     ((TauCeti.Manifold.mem_positiveDefiniteBilinearSections _).2
       ⟨(TauCeti.Manifold.mem_symmetricBilinearSections _).2 fun b w z ↦ by
@@ -129,7 +129,7 @@ def withGradientOn (g : ContMDiffRiemannianMetric IB n F V) (α : ∀ b, V b →
           simp only [ContMDiffSection.coeFn_mk]
           split_ifs with hb
           · exact ContinuousLinearMap.withGradient_apply_self_pos (g.symm b) (g.pos b)
-              (hαv b hb) hw
+              (hαv b hb).le hw
           · exact g.pos b w hw⟩)
 
 variable {g : ContMDiffRiemannianMetric IB n F V} {hU : IsOpen U} {hK : IsClosed K}
@@ -153,7 +153,7 @@ theorem withGradientOn_inner_of_notMem {b : B} (hb : b ∉ K) :
     (g.withGradientOn α v hU hK hKU hα hv hαv hgv).inner b = g.inner b := by
   by_cases hbU : b ∈ U
   · rw [withGradientOn_inner_of_mem hbU,
-      ContinuousLinearMap.withGradient_eq_self (hgv b ⟨hbU, hb⟩) (hαv b hbU).ne']
+      ContinuousLinearMap.withGradient_eq_self (hgv b ⟨hbU, hb⟩)]
   · ext w z
     simp [withGradientOn, hbU]
 

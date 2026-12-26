@@ -41,6 +41,11 @@ translation between them is the correspondence sending a subrepresentation of `�
 to its image in `ρ` under the inclusion of `σ.toSubmodule`.  In practice the atom form is the one
 that gets proved -- one exhibits an invariant subspace of the ambient representation and shows it
 has no proper nonzero invariant subspace -- and the irreducibility form is the one that gets used.
+For the restriction of `ρ` to a subspace `W` that every `ρ g` maps into itself (Mathlib's
+`Representation.subrepresentation`) the criterion is also stated with submodules of `V` only: the
+restriction is irreducible when `W` is not zero and every submodule of `W` that every `ρ g` maps
+into itself is zero or `W`.  This form applies when the invariant submodules of `V` are known, for
+instance from a computation of the commutant of `ρ`.
 
 At the other extreme, a representation on a nonzero space `V` whose algebra map exhausts
 `End k V` is irreducible, because a nonzero vector space is a simple module over its own
@@ -68,6 +73,8 @@ an algebra are those of the whole algebra.
   irreducible representations makes them equivalent.
 * `Representation.isIrreducible_toRepresentation_of_isAtom`: an atom of the lattice of
   subrepresentations carries an irreducible representation.
+* `Representation.isIrreducible_subrepresentation_of_forall_eq_bot_or_eq`: the same criterion
+  for the restriction to an invariant submodule, in terms of the invariant submodules it contains.
 * `Representation.isIrreducible_of_asAlgebraHom_surjective`: a representation on a nonzero space
   whose algebra map exhausts the endomorphisms is irreducible.
 * `AlgHom.isIrreducible_toMonoidHom_comp_of_span_eq_top`: so a monoid acting on a nonzero space
@@ -254,6 +261,23 @@ theorem isIrreducible_toRepresentation_of_isAtom {ρ : Representation k G V}
   rw [irreducible_iff_isSimpleModule_asModule,
     σ.asModuleEquivAsSubmodule.isSimpleModule_iff, Subrepresentation.isSimpleModule_asSubmodule_iff]
   exact h
+
+/-- **Irreducibility of the restriction to an invariant submodule.** Let `W` be a nonzero
+submodule that every `ρ g` maps into itself. If every submodule of `W` that every `ρ g` maps into
+itself is zero or `W`, then the restriction of `ρ` to `W` is irreducible. This is
+`Representation.isIrreducible_toRepresentation_of_isAtom` for the subrepresentation with carrier
+`W`, with the condition that it is an atom spelled out in submodules of `V`. -/
+theorem isIrreducible_subrepresentation_of_forall_eq_bot_or_eq {ρ : Representation k G V}
+    {W : Submodule k V} (hW : ∀ g, W ≤ W.comap (ρ g)) (hne : W ≠ ⊥)
+    (h : ∀ U : Submodule k V, U ≤ W → (∀ g, U ≤ U.comap (ρ g)) → U = ⊥ ∨ U = W) :
+    (ρ.subrepresentation W hW).IsIrreducible := by
+  let S : Subrepresentation ρ := ⟨W, fun g _ hx ↦ hW g hx⟩
+  refine isIrreducible_toRepresentation_of_isAtom (σ := S) ⟨fun hS ↦ hne ?_, fun T hT ↦ ?_⟩
+  · simpa [S] using congrArg Subrepresentation.toSubmodule hS
+  · have hTW : T.toSubmodule < W := Subrepresentation.toSubmodule_lt_toSubmodule.mpr hT
+    refine Subrepresentation.toSubmodule_injective ?_
+    rw [Subrepresentation.toSubmodule_bot]
+    exact (h T.toSubmodule hTW.le fun g _ hx ↦ T.apply_mem_toSubmodule g hx).resolve_right hTW.ne
 
 /-- **A representation on a nonzero space whose algebra map exhausts the endomorphisms is
 irreducible.** Every nonzero vector then generates, because a nonzero vector space is a simple

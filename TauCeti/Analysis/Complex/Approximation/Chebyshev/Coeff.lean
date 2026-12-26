@@ -115,7 +115,7 @@ theorem norm_chebyshevCoeff_le_of_differentiableOn_bernsteinEllipse {f : ℂ →
   · simpa using norm_chebyshevCoeff_le (fun x hx ↦ hM _ (hIcc x hx)) 0
   simp only [hk, ↓reduceIte]
   have hg : IntervalIntegrable (fun θ : ℝ ↦ f (Real.cos θ)) MeasureTheory.volume 0 π :=
-    ((hf.continuousOn.comp continuous_ofReal.continuousOn hIcc).comp_continuous
+    ((continuousOn_ofReal_of_differentiableOn_bernsteinEllipse hρ hf).comp_continuous
       Real.continuous_cos fun θ ↦ ⟨Real.neg_one_le_cos θ, Real.cos_le_one θ⟩).intervalIntegrable _ _
   -- On the unit circle, `w ↦ f (Re w)` is the Joukowski pullback `w ↦ f ((w + w⁻¹) / 2)`.
   have hFre : EqOn (fun w : ℂ ↦ f (w.re : ℂ)) (fun w ↦ f ((w + w⁻¹) / 2)) (sphere 0 1) :=

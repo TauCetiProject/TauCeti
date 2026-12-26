@@ -8,9 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Periodic.FrequencySeparation
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Periodic.Transference
 public import Mathlib.Analysis.Fourier.AddCircleMulti
-import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Fourier.Torus.FrequencySeparation
-import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
 /-!
 # Signed coordinate Hilbert transforms of adapted polynomials
@@ -89,10 +87,9 @@ theorem _root_.LinearMap.eLpNorm_sum_mFourier_smul_periodicHilbertSymbol_le_of_p
     (fun i ↦ (ε i).ne_zero) hp F G C ?_
   filter_upwards [H.eventually_norm_sum_fourierModeLp_le_of_periodicHilbert hH C hC r s j k c
     (fun b _ ↦ Int.isUnit_iff.mp (ε (j b)).isUnit) hk hupper] with N hN
-  rw [Lp.norm_eq_lpNorm_of_ae_eq (coeFn_sum_fourierModeLp _ _ _),
-    Lp.norm_eq_lpNorm_of_ae_eq (coeFn_sum_fourierModeLp _ _ _)] at hN
-  simpa only [← UnitAddCircle.volume_eq_haarAddCircle, F, G,
-    ContinuousMap.coe_mk, mFourier_apply_zsmul, Units.smul_def, Int.cast_smul_eq_zsmul, r] using hN
+  rw [s.norm_sum_fourierModeLp_eq_lpNorm_comp_zsmul k _ _,
+    s.norm_sum_fourierModeLp_eq_lpNorm_comp_zsmul k _ _] at hN
+  simpa only [F, G, ContinuousMap.coe_mk, Units.smul_def, Int.cast_smul_eq_zsmul, r] using hN
 
 /-- **Martingale transforms of adapted polynomials.** If a periodic Hilbert transform on
 `Lᵖ` of the unit circle has bound `C` on mean-zero functions, then changing the sign of each

@@ -42,7 +42,7 @@ private def loweredCovariantDerivative
     (X : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯) :
     BilinearSection I E (TangentSpace I : M → Type _) ℝ ∞ := by
   letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
-  let cov := leviCivitaConnection I M
+  let cov := CovariantDerivative.leviCivitaConnection I M
   refine ⟨fun x ↦ (innerSL ℝ).comp (cov X x), ?_⟩
   have hcov := contMDiffOn_leviCivitaConnection (I := I) (n := ∞) (m := ∞) (k := ∞)
     isOpen_univ (by simp) (by simp) (by simpa using X.contMDiff.contMDiffOn)
@@ -54,7 +54,8 @@ private theorem loweredCovariantDerivative_apply
     (X : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯)
     (x : M) (u v : TangentSpace I x) :
     letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
-    g.loweredCovariantDerivative X x u v = g.inner x (leviCivitaConnection I M X x u) v :=
+    g.loweredCovariantDerivative X x u v =
+      g.inner x (CovariantDerivative.leviCivitaConnection I M X x u) v :=
   (rfl)
 
 /-- The Lie derivative of the metric along a smooth vector field, as a smooth bilinear section. -/
@@ -66,13 +67,13 @@ def lieDerivative (X : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯) :
 theorem lieDerivative_apply (X : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯)
     (x : M) (u v : TangentSpace I x) :
     letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
-    let cov := leviCivitaConnection I M
+    let cov := CovariantDerivative.leviCivitaConnection I M
     g.lieDerivative X x u v = g.inner x (cov X x u) v + g.inner x u (cov X x v) := by
   dsimp only
   simp only [lieDerivative, ContMDiffSection.coe_add, Pi.add_apply,
     add_apply, transposeBilinearSection_apply, loweredCovariantDerivative_apply]
   let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
-  rw [g.symm x (leviCivitaConnection I M X x v) u]
+  rw [g.symm x (CovariantDerivative.leviCivitaConnection I M X x v) u]
 
 section AmbientMetric
 
@@ -86,8 +87,8 @@ theorem ofIsContMDiffRiemannianBundle_lieDerivative_apply
     (y : M) (u z : TangentSpace I y) :
     (ofIsContMDiffRiemannianBundle
       (IB := I) (n := ∞) (F := E) (V := (TangentSpace I : M → Type _))).lieDerivative X y u z =
-      Inner.inner ℝ (leviCivitaConnection I M X y u) z +
-        Inner.inner ℝ u (leviCivitaConnection I M X y z) := by
+      Inner.inner ℝ (CovariantDerivative.leviCivitaConnection I M X y u) z +
+        Inner.inner ℝ u (CovariantDerivative.leviCivitaConnection I M X y z) := by
   let g := ofIsContMDiffRiemannianBundle
     (IB := I) (n := ∞) (F := E) (V := (TangentSpace I : M → Type _))
   rw [g.lieDerivative_apply]
@@ -122,7 +123,8 @@ theorem lieDerivative_zero : g.lieDerivative 0 = 0 := by
   let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
   ext x u v
   rw [lieDerivative_apply]
-  have hz := (leviCivitaConnection I M).isCovariantDerivativeOnUniv.zero (x := x) (by trivial)
+  have hz := (CovariantDerivative.leviCivitaConnection I M).isCovariantDerivativeOnUniv.zero
+    (x := x) (by trivial)
   simp [hz]
 
 /-- Negating the generating section negates the metric Lie derivative. -/
@@ -131,7 +133,7 @@ theorem lieDerivative_neg (X : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)�
     g.lieDerivative (-X) = -g.lieDerivative X := by
   let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
   ext x u v
-  have hneg := (leviCivitaConnection I M).isCovariantDerivativeOnUniv.neg
+  have hneg := (CovariantDerivative.leviCivitaConnection I M).isCovariantDerivativeOnUniv.neg
     (x := x) (X.contMDiff.mdifferentiable (by simp) x)
   simp only [ContMDiffSection.coe_neg, Pi.neg_apply, lieDerivative_apply, hneg, neg_apply,
     map_neg]

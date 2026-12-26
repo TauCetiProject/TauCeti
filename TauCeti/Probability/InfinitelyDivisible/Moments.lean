@@ -98,9 +98,9 @@ theorem norm_exponent_sub_le (hν : Integrable (fun x ↦ x ^ 2) T.levyMeasure) 
       (T.gaussVar + ∫ x, x ^ 2 ∂T.levyMeasure) / 2 * t ^ 2 := by
   set S : Set ℝ := (Icc (-1) 1)ᶜ
   -- The integrand splits as `G x + i t x 1_S(x)` with `‖G x‖ ≤ t² x² / 2`.
-  let G : ℝ → ℂ := fun x ↦ cexp (↑(t * x) * I) - (1 + ↑(t * x) * I)
+  let G : ℝ → ℂ := fun x ↦ cexp (↑(t * x) * I) - 1 - ↑(t * x) * I
   have hG (x : ℝ) : ‖G x‖ ≤ t ^ 2 / 2 * x ^ 2 := by
-    calc ‖G x‖ ≤ (t * x) ^ 2 / 2 := norm_exp_ofReal_mul_I_sub_one_add_le (t * x)
+    calc ‖G x‖ ≤ (t * x) ^ 2 / 2 := norm_exp_ofReal_mul_I_sub_one_sub_le (t * x)
       _ = t ^ 2 / 2 * x ^ 2 := by ring
   have hGi : Integrable G T.levyMeasure :=
     (hν.const_mul (t ^ 2 / 2)).mono' (by fun_prop) (ae_of_all _ hG)
@@ -242,12 +242,8 @@ theorem HasLevyTriplet.variance_id (h : HasLevyTriplet μ T) (hμ : MemLp id 2 �
       ∫ x, (1 - Real.cos (t * x)) ∂T.levyMeasure := by
     simp [z, T.re_exponent t]
   have hchar (t : ℝ) : charFun μc t = cexp (z t) := by
-    have hphase : (inner ℝ (-m) t : ℂ) * I = -(m * t) * I := by
-      simp only [RCLike.inner_apply, conj_trivial, ofReal_neg, ofReal_mul]
-      ring
-    have hc := charFun_map_add_const (μ := μ) (-m) t
-    simp only [← sub_eq_add_neg, hphase] at hc
-    rw [hc, h.charFun_eq, ← Complex.exp_add]
+    rw [show μc = μ.map (· + -m) by simp only [μc, sub_eq_add_neg],
+      ← μ.charFun_mul_exp_neg_eq_charFun_map_add_const, h.charFun_eq, ← Complex.exp_add]
     congr 1
     simp only [z]
     ring

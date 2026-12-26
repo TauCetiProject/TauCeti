@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.GradedBessel.Levi
 import TauCeti.Data.Matrix.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Determinant
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.DefiniteQuotient
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.MahlerCriterion
 import TauCeti.NumberTheory.NumberField.Global.Adeles.CompactQuotient
@@ -15,9 +16,11 @@ import TauCeti.NumberTheory.NumberField.Global.Adeles.CompactQuotient
 /-!
 # The rational points of the adelic Bessel group are cocompact
 
-For a grading `Y` of `V = (J, x)` with `N ≠ 0`, the rational points `R(E)` of the adelic Bessel
-group `R(𝔸) ⊆ G(s)` are cocompact: the Levi part is moved into a compact set by a rational point of
-`U(X)`, the unipotent part (which needs no `N ≠ 0`) by rational unitriangular matrices.
+For a grading `Y` of `V = (J, x)`, the rational points `R(E)` of the adelic Bessel group
+`R(𝔸) ⊆ G(s)` are cocompact: the Levi part is moved into a compact set by a rational point of
+`U(X)`, the unipotent part by rational unitriangular matrices. Splitting off the Levi part uses that
+the constant `N` of the grading is nonzero. This is no restriction: `J` is invertible, so `N ≠ 0`
+when the string has odd length, and when it has even length `N` does not enter `J`.
 
 ## Main results
 
@@ -105,11 +108,23 @@ theorem exists_isCompact_forall_exists_besselRationalPoints_mul_mem_of_mem_grade
   simpa [lev, Function.comp_def, Grading.coe_unitaryGroupEquiv] using
     ((mem_unitriangularSubgroup _).1 hβH).submatrix Y.indexEquiv.symm.injective
 
-/-- **The rational Bessel group is cocompact.** For `N ≠ 0` there is a compact set `K ⊆ G(s)`
-such that every `g ∈ R(𝔸)` has a rational point `γ ∈ R(E)` with `γ g ∈ K`. -/
-theorem exists_isCompact_forall_exists_besselRationalPoints_mul_mem (hN : N ≠ 0) :
+/-- **The rational Bessel group is cocompact.** There is a compact set `K ⊆ G(s)` such that every
+`g ∈ R(𝔸)` has a rational point `γ ∈ R(E)` with `γ g ∈ K`. -/
+theorem exists_isCompact_forall_exists_besselRationalPoints_mul_mem :
     ∃ K : Set (adelicUnitaryGroup E s), IsCompact K ∧
       ∀ g ∈ V.besselGroup Y, ∃ γ ∈ V.besselRationalPoints Y, γ * g ∈ K := by
+  -- As `J` is invertible, `N ≠ 0` or the string is even; then `N` may be replaced by `1`.
+  wlog hN : N ≠ 0 generalizing N
+  · have hJ : IsUnit (gradedGram X m N).det := by
+      rw [← Y.submatrix_gram, Matrix.det_submatrix_equiv_self]
+      exact (Matrix.isUnit_iff_isUnit_det _).1 V.isUnit_gram
+    have hm : Even m := ((isUnit_det_gradedGram_iff m N).1 hJ).resolve_right (hN ·.ne_zero)
+    let Y' : V.gram.Grading X m 1 c :=
+      ⟨Y.indexEquiv, Y.gram_eq.trans (by rw [gradedGram_eq_of_even hm N 1])⟩
+    have hY : V.besselGroup Y' = V.besselGroup Y := by
+      ext g
+      simp [Y']
+    simpa only [besselRationalPoints_def, hY] using this Y' one_ne_zero
   obtain ⟨K, hK, hKmem⟩ :=
     V.exists_isCompact_forall_exists_besselRationalPoints_mul_mem_of_mem_gradedUnipotent Y
   -- The definite group `U(X)` has a compact set `C` whose rational translates cover it.
@@ -127,7 +142,8 @@ theorem exists_isCompact_forall_exists_besselRationalPoints_mul_mem (hN : N ≠ 
   have hlevi : V.besselLevi Y ⟨γ * g, hγg⟩ = c := by
     rw [hprod, map_mul, besselLevi_besselLeviSection, ← hδc, inv_mul_cancel_left]
   -- The unipotent part `μ = γ g σ(c)⁻¹` is moved into `K` by some `β ∈ R(E)`.
-  obtain ⟨hμ₁, hμ₂⟩ := V.mul_inv_besselLeviSection_besselLevi_mem_gradedUnipotent Y hN ⟨γ * g, hγg⟩
+  obtain ⟨hμ₁, hμ₂⟩ := (V.mem_besselUnipotent_iff Y).1
+    (V.mul_inv_besselLeviSection_besselLevi_mem_besselUnipotent Y hN ⟨γ * g, hγg⟩)
   rw [hlevi] at hμ₁ hμ₂
   obtain ⟨β, hβ, hβK⟩ := hKmem _ hμ₁ hμ₂
   refine ⟨β * γ, mul_mem hβ hγ, ?_⟩

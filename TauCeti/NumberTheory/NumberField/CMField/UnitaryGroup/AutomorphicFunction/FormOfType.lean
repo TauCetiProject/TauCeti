@@ -174,6 +174,12 @@ theorem integrable_mul_comp_mul_ofInfinite (hk : Integrable k μ)
     (F.continuous.comp (continuous_const.mul (continuous_ofInfinite s))).aestronglyMeasurable
     (Filter.Eventually.of_forall fun _ ↦ F.norm_coe_le_norm _)
 
+/-- For a finite measure, a bounded continuous function is integrable on each translate of the real
+points: `z ↦ F(g (z, 1))` is integrable. -/
+theorem integrable_comp_mul_ofInfinite [IsFiniteMeasure μ] (F : adelicUnitaryGroup E s →ᵇ ℂ)
+    (g : adelicUnitaryGroup E s) : Integrable (fun z ↦ F (g * ofInfinite E s z)) μ := by
+  simpa only [one_mul] using integrable_mul_comp_mul_ofInfinite (integrable_const 1) F g
+
 /-- Right convolution over the real points with an integrable `k` is additive on bounded
 continuous functions. -/
 theorem infiniteConv_add (hk : Integrable k μ) (F F' : adelicUnitaryGroup E s →ᵇ ℂ) :
@@ -279,6 +285,20 @@ theorem mem_formsOfType_iff (F : V.BoundedAutomorphicFunction) :
 theorem formsOfType_eq_top (he : ¬Integrable e μ) : V.formsOfType μ e = ⊤ :=
   eq_top_iff.2 fun F _ ↦ (mem_formsOfType_iff F).2 fun h ↦ absurd h he
 
+/-- **Rescaling the measure.** For a scalar `c ≠ ∞`, the forms of type `e` for the measure
+`c • μ` are the forms of type `c e` for `μ`: both convolutions are `c R(e)`. -/
+theorem formsOfType_smul_measure {c : ENNReal} (hc : c ≠ ⊤) :
+    V.formsOfType (c • μ) e = V.formsOfType μ fun z ↦ (c.toReal : ℂ) * e z := by
+  obtain rfl | hc₀ := eq_or_ne c 0
+  · refine Subrepresentation.toSubmodule_injective (Submodule.ext fun F ↦ ?_)
+    simp [adelicUnitaryGroup.infiniteConv_apply]
+  have hc' : (c.toReal : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (ENNReal.toReal_ne_zero.2 ⟨hc₀, hc⟩)
+  refine Subrepresentation.toSubmodule_injective (Submodule.ext fun F ↦ ?_)
+  simp only [Subrepresentation.mem_toSubmodule, mem_formsOfType_iff,
+    integrable_smul_measure hc₀ hc, integrable_const_mul_iff (isUnit_iff_ne_zero.2 hc'),
+    adelicUnitaryGroup.infiniteConv_apply, integral_smul_measure, mul_assoc, integral_const_mul,
+    Complex.real_smul]
+
 section Conj
 
 variable {e' : infiniteAdelicUnitaryGroup E s → ℂ}
@@ -321,6 +341,11 @@ def formsOfTypeOfLevel (K : Subgroup (finiteAdelicUnitaryGroup E ι)) :
     Submodule ℂ V.BoundedAutomorphicFunction :=
   (V.formsOfType μ e).toSubmodule ⊓ V.boundedAutomorphicFunctionsOfLevel K
 
+/-- The forms of type `e` and level `K` are forms of type `e`. -/
+theorem formsOfTypeOfLevel_le_formsOfType (K : Subgroup (finiteAdelicUnitaryGroup E ι)) :
+    V.formsOfTypeOfLevel μ e K ≤ (V.formsOfType μ e).toSubmodule :=
+  inf_le_left
+
 variable {V μ e}
 
 /-- A form of type `e` and level `K` is a form of type `e` that is right invariant under `K`. -/
@@ -331,6 +356,29 @@ theorem mem_formsOfTypeOfLevel_iff (K : Subgroup (finiteAdelicUnitaryGroup E ι)
       ∀ k ∈ K, ∀ g, F (g * adelicUnitaryGroup.ofFinite E s k) = F g := by
   rw [formsOfTypeOfLevel, Submodule.mem_inf, Subrepresentation.mem_toSubmodule,
     mem_boundedAutomorphicFunctionsOfLevel_iff]
+
+/-- A form of type `e` has level `K` exactly when right translation by every `k ∈ K` fixes it. -/
+theorem val_mem_formsOfTypeOfLevel_iff (K : Subgroup (finiteAdelicUnitaryGroup E ι))
+    (v : (V.formsOfType μ e).toSubmodule) :
+    v.val ∈ V.formsOfTypeOfLevel μ e K ↔
+      ∀ k ∈ K, (V.formsOfType μ e).toRepresentation k v = v := by
+  rw [mem_formsOfTypeOfLevel_iff]
+  refine ⟨fun hv k hk ↦ Subtype.ext (BoundedAutomorphicFunction.ext fun g ↦ ?_),
+    fun h ↦ ⟨v.prop, fun k hk g ↦ ?_⟩⟩
+  · rw [Subrepresentation.coe_toRepresentation_apply, boundedAutomorphicRepresentation_apply]
+    exact hv.2 k hk g
+  · have := congrArg (fun F ↦ (F.val : V.BoundedAutomorphicFunction) g) (h k hk)
+    simp only [Subrepresentation.coe_toRepresentation_apply,
+      boundedAutomorphicRepresentation_apply] at this
+    exact this
+
+/-- **Rescaling the measure at a level.** For a scalar `c ≠ ∞`, the forms of type `e` and level `K`
+for the measure `c • μ` are the forms of type `c e` and level `K` for `μ`. -/
+theorem formsOfTypeOfLevel_smul_measure {c : ENNReal} (hc : c ≠ ⊤)
+    (K : Subgroup (finiteAdelicUnitaryGroup E ι)) :
+    V.formsOfTypeOfLevel (c • μ) e K =
+      V.formsOfTypeOfLevel μ (fun z ↦ (c.toReal : ℂ) * e z) K := by
+  rw [formsOfTypeOfLevel, formsOfTypeOfLevel, formsOfType_smul_measure hc]
 
 end FramedHermitianSpace
 

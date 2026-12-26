@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Measure.GiryMonad
 public import Mathlib.MeasureTheory.Measure.Stieltjes
 public import TauCeti.MeasureTheory.Measure.Interval
-import Mathlib.MeasureTheory.Measure.GiryMonad
 
 /-!
 # Stieltjes measures on linear orders with gaps
@@ -49,8 +49,9 @@ not hold here, and the measure is described instead by its values on the interva
 * `StieltjesFunction.measurable_toMeasure`, `TauCeti.measurable_stieltjesMeasureOfMono`: if the
   closed intervals of `R` are compact (`CompactIccSpace`), a family of Stieltjes functions whose
   evaluations are measurable has a measurable family of Stieltjes measures, without bounds on the
-  masses. `StieltjesFunction.measurable_restrict_toMeasure_Ioc` is
-  the version restricted to `(a, b]`, which only uses the evaluations at the points of `[a, b]`.
+  masses. `StieltjesFunction.measurable_restrict_toMeasure_Ioc` and
+  `TauCeti.measurable_restrict_stieltjesMeasureOfMono_Ioc` are the versions restricted to `(a, b]`,
+  which only use the evaluations at the points of `[a, b]`.
 
 The name `StieltjesFunction.toMeasure` differs from Mathlib's `StieltjesFunction.measure`, which
 assumes `DenselyOrdered`, and the outer measure lemmas carry a prime where Mathlib's version of the
@@ -832,5 +833,16 @@ theorem measurable_stieltjesMeasureOfMono [CompactIccSpace R] {Ω : Type*} {mΩ 
   simp_rw [fun ω ↦ (hX_mono ω).stieltjesMeasureOfMono_eq_toMeasure (hX_rc ω)]
   exact StieltjesFunction.measurable_toMeasure fun t ↦ by
     simpa only [StieltjesFunction.coe_ofMonotone] using hX t
+
+/-- For a family `A` of monotone right-continuous functions, the restriction to `(a, b]` of their
+Stieltjes measures is a measurable family if the evaluations at the points of `[a, b]` are
+measurable. -/
+theorem measurable_restrict_stieltjesMeasureOfMono_Ioc [CompactIccSpace R] {Ω : Type*}
+    {mΩ : MeasurableSpace Ω} {A : R → Ω → ℝ} {a b : R} (hA_mono : ∀ ω, Monotone (A · ω))
+    (hA_rc : ∀ ω, IsRightContinuous (A · ω)) (hA : ∀ t ∈ Icc a b, Measurable (A t)) :
+    Measurable fun ω ↦ (stieltjesMeasureOfMono (A · ω)).restrict (Ioc a b) := by
+  simp_rw [fun ω ↦ (hA_mono ω).stieltjesMeasureOfMono_eq_toMeasure (hA_rc ω)]
+  exact StieltjesFunction.measurable_restrict_toMeasure_Ioc fun t ht ↦ by
+    simpa only [StieltjesFunction.coe_ofMonotone] using hA t ht
 
 end TauCeti

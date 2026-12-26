@@ -22,6 +22,8 @@ formula `Matrix.inv_fromBlocks₁₁_eq`.
 
 ## Main statements
 
+* `Matrix.toBlocks₁₁_schurCompl_submatrix_sumAssoc_symm` identifies the leading block of
+  `M / K` with `E / K` without assuming either determinant is a unit.
 * `Matrix.schurCompl_schurCompl`: the quotient formula `(M / K) / (E / K) = M / E`.
 
 ## References
@@ -38,6 +40,18 @@ namespace Matrix
 section Quotient
 
 variable {l m n R : Type*} [Fintype l] [Fintype m] [DecidableEq l] [DecidableEq m] [CommRing R]
+
+omit [Fintype m] [DecidableEq m] in
+/-- After regrouping the last two blocks and eliminating the first block `K`, the leading
+block of the Schur complement is `E / K`, where `E` is the original leading two-block corner.
+This holds even when `K` is singular. -/
+@[simp]
+theorem toBlocks₁₁_schurCompl_submatrix_sumAssoc_symm
+    (M : Matrix ((l ⊕ m) ⊕ n) ((l ⊕ m) ⊕ n) R) :
+    (schurCompl (M.submatrix (Equiv.sumAssoc l m n).symm
+      (Equiv.sumAssoc l m n).symm)).toBlocks₁₁ = schurCompl M.toBlocks₁₁ := by
+  ext i j
+  simp [schurCompl_def, toBlocks₁₁, toBlocks₁₂, toBlocks₂₁, toBlocks₂₂, Matrix.mul_apply]
 
 /-- The quotient formula for a matrix given by its nine blocks. -/
 private theorem schurCompl_schurCompl_fromBlocks (K : Matrix l l R) (F₁ : Matrix l m R)
