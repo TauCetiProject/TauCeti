@@ -71,6 +71,8 @@ projection `diag(1, 0)` in a basis adapted to the two.
   is its rank.
 * `Matrix.IsIdempotentElem.rank_eq_of_trace_eq`: over a local ring of characteristic zero, an
   idempotent matrix of trace `k` has rank `k`.
+* `Matrix.IsIdempotentElem.trace_eq_finrank_range`: over a domain, the trace of an idempotent
+  matrix is the rank of its range cast into the domain.
 * `Matrix.IsIdempotentElem.trace_eq_zero_iff`: over a domain of characteristic zero, an
   idempotent matrix has trace zero if and only if it is zero.
 * `TauCeti.LinearMap.two_mul_finrank_ker_one_add_of_sq_eq_one`: for an involution `σ` of a finite
@@ -394,18 +396,26 @@ theorem IsIdempotentElem.rank_eq_of_trace_eq {ι A : Type*} [Fintype ι] [CommRi
     (h : e.trace = k) : e.rank = k := by
   exact_mod_cast (IsIdempotentElem.trace_eq_rank he).symm.trans h
 
+/-- Over a domain `K`, the trace of an idempotent matrix is the rank of its range cast
+into `K`, even when the range is not free. In positive characteristic `p`, the trace determines
+the rank only modulo `p`. -/
+theorem IsIdempotentElem.trace_eq_finrank_range {X K : Type*} [Fintype X] [CommRing K]
+    [IsDomain K] {P : Matrix X X K} (hP : IsIdempotentElem P) :
+    P.trace = (Module.finrank K (LinearMap.range P.mulVecLin) : K) := by
+  have h := TauCeti.LinearMap.trace_eq_mul_finrank_range (f := P.mulVecLin) (a := 1) <| by
+    rw [one_smul, Module.End.mul_eq_comp, ← mulVecLin_mul, hP.eq]
+  rwa [trace_mulVecLin_eq, one_mul] at h
+
 /-- Over a domain of characteristic zero, an idempotent matrix has trace zero if and only if it
-is zero: its trace is the rank of its range, by `TauCeti.LinearMap.trace_eq_mul_finrank_range`.
+is zero, by `Matrix.IsIdempotentElem.trace_eq_finrank_range`.
 Compare `LinearMap.IsIdempotentElem.trace_eq_zero_iff`, which asks for the range and the kernel to
 be free. -/
 theorem IsIdempotentElem.trace_eq_zero_iff {ι R : Type*} [Fintype ι] [CommRing R] [IsDomain R]
     [CharZero R] {A : Matrix ι ι R} (hA : IsIdempotentElem A) : A.trace = 0 ↔ A = 0 := by
   classical
   refine ⟨fun htr ↦ mulVecLin_injective ?_, fun h ↦ h ▸ trace_zero ι R⟩
-  have h := TauCeti.LinearMap.trace_eq_mul_finrank_range (f := mulVecLin A) (a := 1) <| by
-    rw [one_smul, Module.End.mul_eq_comp, ← mulVecLin_mul, hA.eq]
-  rw [trace_mulVecLin_eq, htr, one_mul, eq_comm, Nat.cast_eq_zero, Submodule.finrank_eq_zero,
-    LinearMap.range_eq_bot] at h
+  have h := IsIdempotentElem.trace_eq_finrank_range hA
+  rw [htr, eq_comm, Nat.cast_eq_zero, Submodule.finrank_eq_zero, LinearMap.range_eq_bot] at h
   rw [h, mulVecLin_zero]
 
 end Matrix

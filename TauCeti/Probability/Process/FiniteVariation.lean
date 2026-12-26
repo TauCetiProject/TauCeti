@@ -218,11 +218,8 @@ gives a process of finite variation. -/
 theorem HasFiniteVariation.stopIndicator (hX : HasFiniteVariation X) (τ : Ω → WithTop ι) :
     HasFiniteVariation (stopIndicator τ X) where
   isRightContinuous ω := (hX.isRightContinuous ω).stopIndicator
-  locallyBoundedVariationOn ω a b _ _ := by
-    have h : BoundedVariationOn (MeasureTheory.stopIndicator τ X · ω) (Iic b) := by
-      rw [BoundedVariationOn, eVariationOn_stopIndicator τ X ω (IsLowerSet.Iic b)]
-      exact (hX.boundedVariationOn_Iic ω b).mono inter_subset_left
-    exact h.mono fun _ ht ↦ ht.2.2
+  locallyBoundedVariationOn ω _ b _ _ :=
+    ((hX.boundedVariationOn_Iic ω b).stopIndicator (IsLowerSet.Iic b) τ).mono fun _ ht ↦ ht.2.2
 
 /-- The class of processes of finite variation is stable under stopping. -/
 theorem isStable_hasFiniteVariation : IsStable 𝓕 (HasFiniteVariation (E := E) (ι := ι) (Ω := Ω)) :=
@@ -245,7 +242,7 @@ theorem HasIntegrableVariation.stopIndicator (hX : HasIntegrableVariation X P)
     (τ : Ω → WithTop ι) : HasIntegrableVariation (stopIndicator τ X) P where
   hasFiniteVariation := hX.hasFiniteVariation.stopIndicator τ
   lintegral_eVariationOn_lt_top :=
-    (lintegral_mono fun ω ↦ eVariationOn_stopIndicator_le τ X ω univ).trans_lt
+    (lintegral_mono fun ω ↦ eVariationOn_stopIndicator_le τ X ω isLowerSet_univ).trans_lt
       hX.lintegral_eVariationOn_lt_top
 
 /-- The class of processes of integrable variation is stable under stopping. -/

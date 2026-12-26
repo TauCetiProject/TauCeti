@@ -164,8 +164,8 @@ private theorem eventually_forall_norm_floerConformalJetCoeff_sub_le_of_movingEn
   · exact absurd hzT hzK
   · obtain ⟨i, ζ, ⟨hζ1, hζ2⟩, rfl⟩ := mem_iUnion.1 hin
     have hζR : R < ζ.1 := (le_max_left R 2).trans_lt hζ1
-    have hcmp := ω.norm_floerConformalJetCoeff_sub_le_of_movingEnds_realChart_of_orbit hH hHs hHout
-      hHouts ha hsep hout (hx i) (fun z ↦ J (p, z)) (fun z ↦ J (lam, z)) (hK i) hu (hux i) hζ1
+    have hcmp := ω.norm_floerConformalJetCoeff_sub_le_of_movingEnds_realChart_of_orbit (hH i)
+      (hHs i) (ha i) hsep hout (hx i) (fun z ↦ J (p, z)) (fun z ↦ J (lam, z)) (hK i) hu (hux i) hζ1
     simp only [hJeq p hps i ζ hζR, hJeq lam hlam i ζ hζR] at hcmp
     have hdist := hp i ζ.2 (Ico_subset_Icc_self hζ2)
     rw [dist_eq_norm] at hdist
@@ -173,8 +173,8 @@ private theorem eventually_forall_norm_floerConformalJetCoeff_sub_le_of_movingEn
       hdist hcmp
   · obtain ⟨ζ, ⟨hζ1, hζ2⟩, rfl⟩ := hzout
     have hζR : R < ζ.1 := (le_max_left R 2).trans_lt hζ1
-    have hcmp := ω.norm_floerConformalJetCoeff_sub_le_of_movingEnds_positiveEndChart_inf_of_orbit hH
-      hHs hHout hHouts ha hout hxout (fun z ↦ J (p, z)) (fun z ↦ J (lam, z)) hKout hu huxout hζ1
+    have hcmp := ω.norm_floerConformalJetCoeff_sub_le_of_movingEnds_positiveEndChart_inf_of_orbit
+      hHout hHouts hout hxout (fun z ↦ J (p, z)) (fun z ↦ J (lam, z)) hKout hu huxout hζ1
     simp only [hJoutq p hps ζ hζR, hJoutq lam hlam ζ hζR] at hcmp
     have hdist := hpout ζ.2 (Ico_subset_Icc_self hζ2)
     rw [dist_eq_norm] at hdist
