@@ -13,7 +13,7 @@ public import TauCeti.FieldTheory.Hilbertian.Basic
 public import TauCeti.FieldTheory.RatFunc.Specialization
 import Mathlib.FieldTheory.PrimitiveElement
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Galois.Reduction
-import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.AlmostEverywhere
+import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.RatFunc
 import TauCeti.FieldTheory.Hilbertian.FullGroup
 import TauCeti.FieldTheory.Normal.Closure
 
