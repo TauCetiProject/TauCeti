@@ -153,23 +153,20 @@ theorem IsIntConvexSeq.update_of_le (hh : IsIntConvexSeq h) {n : ℤ} {y : ℝ} 
     (hy : (h (n + 1)).untop₀ ≤ y)
     (hbound : h n ≠ ⊤ → h (n + 2) ≠ ⊤ → 2 * y ≤ (h n).untop₀ + (h (n + 2)).untop₀) :
     IsIntConvexSeq (Function.update h (n + 1) (y : WithTop ℝ)) := by
-  have hdom (k : ℤ) : Function.update h (n + 1) (y : WithTop ℝ) k ≠ ⊤ ↔ h k ≠ ⊤ := by
-    by_cases hk : k = n + 1
-    · simp [hk, hn₁]
-    · simp [Function.update_of_ne hk]
-  have hraise (k : ℤ) :
-      (h k).untop₀ ≤ (Function.update h (n + 1) (y : WithTop ℝ) k).untop₀ := by
-    by_cases hk : k = n + 1
-    · simpa [hk] using hy
-    · simp [Function.update_of_ne hk]
-  refine ⟨by simpa only [hdom] using hh.ordConnected, fun k hk hk₂ => ?_⟩
-  rw [hdom] at hk hk₂
-  by_cases hkn : k = n
-  · subst k
-    simpa [Function.update_of_ne (by omega : n ≠ n + 1),
-      Function.update_of_ne (by omega : n + 2 ≠ n + 1)] using hbound hk hk₂
-  · rw [Function.update_of_ne (by omega : k + 1 ≠ n + 1)]
-    exact (hh.two_mul_le k hk hk₂).trans (add_le_add (hraise k) (hraise (k + 2)))
+  refine isIntConvexSeq_iff_forall_isConvexSeq.mpr fun j => ?_
+  -- The tail starting at `j` is a tail of the one starting at `k = min j n`, which contains `n`.
+  obtain ⟨k, d, e, rfl, rfl⟩ : ∃ (k : ℤ) (d e : ℕ), n = k + d ∧ j = k + e :=
+    ⟨min j n, (n - min j n).toNat, (j - min j n).toNat, by omega, by omega⟩
+  have key := ((hh.isConvexSeq k).update_of_le (n := d) (y := y)
+    (by simpa [add_assoc] using hn₁) (by simpa [add_assoc] using hy)
+    (by simpa [add_assoc] using hbound)).comp_add_right e
+  have hu (m : ℕ) : Function.update h (k + d + 1) (y : WithTop ℝ) (k + e + m) =
+      Function.update (fun i : ℕ => h (k + i)) (d + 1) (y : WithTop ℝ) (m + e) := by
+    by_cases hm : m + e = d + 1
+    · rw [hm, show k + e + m = k + d + 1 by omega, Function.update_self, Function.update_self]
+    · rw [Function.update_of_ne hm, Function.update_of_ne (by omega : k + e + m ≠ k + d + 1)]
+      exact congrArg h (by omega)
+  simpa only [hu] using key
 
 /-! ### Admissibility -/
 
