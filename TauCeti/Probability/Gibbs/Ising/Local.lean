@@ -13,9 +13,10 @@ import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.LocalConvergence.Basic
 # Local functions of the Ising configurations
 
 A function of the Ising configurations is *local* when it depends on the spins at finitely many
-sites. Local functions are closed under negation, addition and subtraction, are integrable against
-every finite measure, and their integrals converge along measures that converge on cylinder events
-to a finite measure. These observables are used to compare the plus and minus states.
+sites. Local functions are closed under negation, addition, subtraction and the spin flip, are
+integrable against every finite measure, and their integrals converge along measures that converge
+on cylinder events to a finite measure. These observables are used to compare the plus and minus
+states.
 
 ## Main definitions
 
@@ -66,6 +67,11 @@ theorem IsLocal.add (hf : IsLocal f) (hg : IsLocal g) : IsLocal (f + g) := by
 /-- The difference of two local functions is local. -/
 theorem IsLocal.sub (hf : IsLocal f) (hg : IsLocal g) : IsLocal (f - g) :=
   sub_eq_add_neg f g ▸ hf.add hg.neg
+
+/-- A local function of the flipped spins is local. -/
+theorem IsLocal.comp_spinFlip (hf : IsLocal f) : IsLocal (f ∘ spinFlip) := by
+  obtain ⟨Λ, hΛ⟩ := hf
+  exact ⟨Λ, fun x y hxy ↦ hΛ _ _ fun i hi ↦ by simp [hxy i hi]⟩
 
 /-- The indicator of `plusOn A` is local. -/
 theorem isLocal_indicator_plusOn (A : Finset (Site d)) :

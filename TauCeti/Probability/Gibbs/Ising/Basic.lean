@@ -59,6 +59,8 @@ The kernels are covariant under the translations of `ℤ^d`, and the global spin
   decrease as the volume grows.
 * `TauCeti.measure_ext_of_plusOn`: a finite measure is determined by its masses of the events
   `TauCeti.plusOn A`.
+* `TauCeti.measure_plusOn_singleton_eq`: under a translation-invariant measure all spins have the
+  same probability to be `+1`.
 * `TauCeti.isingKernel_map_smul`, `TauCeti.isingKernel_map_spinFlip`: the images of the kernels
   under the translations and under the spin flip.
 
@@ -150,6 +152,14 @@ theorem measurable_spinFlip : Measurable (spinFlip (d := d)) :=
 theorem continuous_spinFlip : Continuous (spinFlip (d := d)) :=
   continuous_induced_rng.2 (continuous_pi fun i ↦
     continuous_of_discreteTopology.comp ((continuous_apply i).comp continuous_subtypeVal))
+
+/-- The spin flip reverses the order of the configurations. -/
+theorem antitone_spinFlip : Antitone (spinFlip (d := d)) := fun ω ω' hω ↦ by
+  refine Subtype.coe_le_coe.1 fun i ↦ ?_
+  have hi := Subtype.coe_le_coe.2 hω i
+  revert hi
+  simp only [spinFlip_apply]
+  cases ω.val i <;> cases ω'.val i <;> simp
 
 /-- Flipping the spins twice gives back the measure. -/
 @[simp]
@@ -275,6 +285,25 @@ theorem measure_ext_of_plusOn {μ ν : Measure (IsingConfig d)} [IsFiniteMeasure
   rw [← μ.map_spinFlip_map_spinFlip, heq, ν.map_spinFlip_map_spinFlip]
 
 end PlusOn
+
+/-- Under a translation-invariant measure all spins have the same probability to be `+1`. -/
+theorem measure_plusOn_singleton_eq {μ : Measure (IsingConfig d)}
+    (hμ : ∀ a : Site d, μ.map (translate a) = μ) (i : Site d) :
+    μ (plusOn {i}) = μ (plusOn {0}) := by
+  conv_rhs => rw [← hμ i, Measure.map_apply (measurable_translate i) (measurableSet_plusOn _)]
+  congr 1
+  ext ω
+  simp
+
+/-- The spin flip exchanges the probabilities of the spins `+1` and `-1`. -/
+theorem _root_.MeasureTheory.Measure.real_map_spinFlip_plusOn (μ : Measure (IsingConfig d))
+    [IsProbabilityMeasure μ] (i : Site d) :
+    (μ.map spinFlip).real (plusOn {i}) = 1 - μ.real (plusOn {i}) := by
+  have hflip : spinFlip ⁻¹' plusOn {i} = (plusOn {i} : Set (IsingConfig d))ᶜ := by
+    ext ω
+    simp
+  rw [map_measureReal_apply measurable_spinFlip (measurableSet_plusOn _), hflip,
+    probReal_compl_eq_one_sub (measurableSet_plusOn _)]
 
 /-! ### The potential -/
 
