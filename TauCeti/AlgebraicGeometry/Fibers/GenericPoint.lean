@@ -254,4 +254,17 @@ lemma isFiberGenericPoint_comp_iff_of_generalizingMap {Z : Scheme.{u}} {f : X �
     IsFiberGenericPoint (f ≫ g) x ↔ IsFiberGenericPoint g (f x) ∧ IsFiberGenericPoint f x :=
   ⟨fun hx ↦ ⟨hx.of_comp_of_generalizingMap hf, hx.of_comp⟩, fun h ↦ h.1.comp h.2⟩
 
+/-- A generic point of an irreducible component of `X` is a generic point of its fibre. -/
+lemma isFiberGenericPoint_of_mem_genericPoints (f : X ⟶ Y) {x : X} (hx : x ∈ genericPoints X) :
+    f.IsFiberGenericPoint x :=
+  (f.isFiberGenericPoint_iff_forall_specializes x).mpr fun z _ hz ↦
+    TauCeti.mem_genericPoints_iff.mp hx z hz
+
+/-- A generic point of a fibre over a generic point of an irreducible component of `Y` is a generic
+point of an irreducible component of `X`. -/
+lemma mem_genericPoints_of_isFiberGenericPoint (f : X ⟶ Y) {x : X} (hx : f.IsFiberGenericPoint x)
+    (hfx : f x ∈ genericPoints Y) : x ∈ genericPoints X :=
+  TauCeti.mem_genericPoints_iff.mpr fun z hz ↦ (f.isFiberGenericPoint_iff_forall_specializes x).mp
+    hx z (TauCeti.mem_genericPoints_iff.mp hfx _ (hz.map f.continuous)) hz
+
 end AlgebraicGeometry.Scheme.Hom

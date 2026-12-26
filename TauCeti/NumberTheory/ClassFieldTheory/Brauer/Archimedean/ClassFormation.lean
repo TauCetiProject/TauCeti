@@ -41,6 +41,8 @@ invariants, rather than merely providing abstract class formations on the same c
   archimedean Brauer invariant after inflation.
 * `TauCeti.ClassFieldTheory.infiniteClassFormationOfIsComplex_artinMap`: every finite-layer Artin
   map at a complex place is zero.
+* `TauCeti.ClassFieldTheory.natCard_eq_two_or_subsingleton_absoluteGaloisGroup`: the absolute
+  Galois group of an infinite completion has order two or is trivial.
 * `TauCeti.ClassFieldTheory.finite_absoluteGaloisGroup`: the absolute Galois group of every
   infinite completion is finite.
 * `TauCeti.ClassFieldTheory.subsingleton_fieldAbsoluteGaloisGroup_of_isComplex`,
@@ -92,6 +94,13 @@ variable {K : Type*} [Field K]
 theorem subsingleton_absoluteGaloisGroup_of_isComplex (w : InfinitePlace K) (hw : w.IsComplex) :
     Subsingleton (AbsoluteGaloisGroup w.Completion) :=
   (Completion.ringEquivComplexOfIsComplex hw).absoluteGaloisGroupCongr.symm.toEquiv.subsingleton
+
+/-- The absolute Galois group of an infinite completion has order two or is trivial. -/
+theorem natCard_eq_two_or_subsingleton_absoluteGaloisGroup (w : InfinitePlace K) :
+    Nat.card (AbsoluteGaloisGroup w.Completion) = 2 ∨
+      Subsingleton (AbsoluteGaloisGroup w.Completion) :=
+  w.isReal_or_isComplex.imp (natCard_absoluteGaloisGroup_of_isReal w)
+    (subsingleton_absoluteGaloisGroup_of_isComplex w)
 
 /-- Every subgroup of the absolute Galois group of an infinite completion is either trivial
 or the whole group. -/

@@ -22,6 +22,7 @@ import TauCeti.LinearAlgebra.Matrix.Determinant.SeparatingRows
 import TauCeti.LinearAlgebra.Matrix.Rank.Block
 import TauCeti.LinearAlgebra.Matrix.RowCol
 import TauCeti.LinearAlgebra.Span.UnitsSMul
+import TauCeti.RingTheory.Idempotents.Combination
 
 /-!
 # Matrix rank
@@ -128,6 +129,8 @@ self-adjoint for the Hermitian form making the basis orthonormal.
   `Matrix.OrthogonalIdempotents.rank_sum`: over a field, the ranks of `e` and `1 - e` add up to
   the size of the matrix, and the rank of a sum of orthogonal idempotent matrices is the sum of
   their ranks.
+* `Matrix.OrthogonalIdempotents.rank_sum_smul`: over a field, the rank of a linear combination of
+  orthogonal idempotent matrices is the sum of the ranks of those with nonzero coefficient.
 * `Matrix.rank_conjTranspose_of_field` and
   `Matrix.rank_mul_conjTranspose_self_sub_mul_conjTranspose_self_le`: over a field with a star ring
   structure, the conjugate transpose preserves the rank and `rank (X Xᴴ - Y Yᴴ) ≤ 2 * rank (X - Y)`.
@@ -1000,6 +1003,21 @@ theorem OrthogonalIdempotents.rank_sum [Fintype m] [DecidableEq m] {I : Type*}
     rw [Finset.sum_insert ha, Finset.sum_insert ha, ← ih]
     exact IsIdempotentElem.rank_add (he.idem a) he.isIdempotentElem_sum
       (he.mul_sum_of_notMem ha) hqp
+
+/-- The rank of a linear combination of orthogonal idempotent matrices over a field is the sum of
+the ranks of those with nonzero coefficient. -/
+theorem OrthogonalIdempotents.rank_sum_smul [DecidableEq K] [Fintype m] [DecidableEq m] {I : Type*}
+    {e : I → Matrix m m K} (he : OrthogonalIdempotents e) (s : Finset I) (c : I → K) :
+    (∑ i ∈ s, c i • e i).rank = ∑ i ∈ s with c i ≠ 0, (e i).rank := by
+  -- The combination with the inverse coefficients is an inner inverse of `∑ i ∈ s, c i • e i`, and
+  -- the product of the two is the sum of the `e i` with `c i ≠ 0`.
+  have hrank := rank_mul_eq_left_of_mul_mul_eq_self
+    (A := ∑ i ∈ s, c i • e i) (D := ∑ i ∈ s, (c i)⁻¹ • e i) (by simp [he.sum_smul_mul_sum_smul])
+  have hsum : ∑ i ∈ s, (c i * (c i)⁻¹) • e i = ∑ i ∈ s with c i ≠ 0, e i := by
+    rw [Finset.sum_filter]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    by_cases hi : c i = 0 <;> simp [hi]
+  rw [← hrank, he.sum_smul_mul_sum_smul, hsum, OrthogonalIdempotents.rank_sum he]
 
 section Field
 

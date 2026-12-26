@@ -112,6 +112,8 @@ right action is constant on the fibres, because each fibre is a single orbit.
   section differentiable at `x`, in the preferred trivialization at `x`, is differentiable at `x`.
 * `TauCeti.ManifoldTotalSpace.contMDiffOn_trivialization` and `contMDiffOn_trivialization_symm`:
   the trivializations of the atlas are `C^n` with `C^n` inverses.
+* `TauCeti.ManifoldTotalSpace.contMDiffOn_totalSpaceMk_trivialization_symm`: over a subset of the
+  base set of a trivialization of the atlas, a section with `C^n` fibre coordinate is `C^n`.
 * `TauCeti.ManifoldTotalSpace.exists_contMDiffOn_section_apply_eq`: a `C^n` local section passes
   through every point of the total space.
 * `TauCeti.ManifoldTotalSpace.contMDiff_homeomorph` and `contMDiff_homeomorph_symm`: for a normed
@@ -948,6 +950,15 @@ theorem contMDiffOn_trivialization_symm (e : Trivialization F (π F E))
     exact (ContMDiffFiberBundle.contMDiffOn_coordChange e e₀).contMDiffAt
       (((e.open_baseSet.inter e₀.open_baseSet).prod isOpen_univ).mem_nhds hp₀)
 
+/-- Over a subset `a` of the base set of a trivialization `e` of the atlas of a `C^n` fibre
+bundle, the section `y ↦ e.symm y (f y)` with fibre coordinate `f` is `C^n` on `a` when `f` is. -/
+theorem contMDiffOn_totalSpaceMk_trivialization_symm [∀ b, Nonempty (E b)]
+    (e : Trivialization F (π F E)) [MemTrivializationAtlas e] {f : B → F} {a : Set B}
+    (hf : ContMDiffOn IB IF n f a) (ha : a ⊆ e.baseSet) :
+    ContMDiffOn IB (IB.prod IF) n (fun y ↦ homeomorph F E ⟨y, e.symm y (f y)⟩) a :=
+  ((contMDiffOn_trivialization_symm e).comp (contMDiffOn_id.prodMk hf) fun y hy ↦
+    e.mem_target.2 (ha hy)).congr fun y hy ↦ by rw [Function.comp_apply, id, e.mk_symm (ha hy)]
+
 /-- **A `C^n` local section passes through every point** of a `C^n` fibre bundle: the section of the
 preferred trivialization at `b` with the constant fibre coordinate of `p`. -/
 theorem exists_contMDiffOn_section_apply_eq (b : B) (p : E b) :
@@ -959,10 +970,7 @@ theorem exists_contMDiffOn_section_apply_eq (b : B) (p : E b) :
   have hb : b ∈ e.baseSet := mem_baseSet_trivializationAt F E b
   refine ⟨e.baseSet, fun y ↦ e.symm y (e ⟨b, p⟩).2, e.open_baseSet, hb, ?_,
     e.symm_apply_apply_mk hb p⟩
-  refine ((contMDiffOn_trivialization_symm e).comp
-    (contMDiffOn_id.prodMk (contMDiffOn_const (c := (e ⟨b, p⟩).2))) fun y hy ↦
-      e.mem_target.2 hy).congr fun y hy ↦ ?_
-  rw [Function.comp_apply, id, e.mk_symm hy]
+  exact contMDiffOn_totalSpaceMk_trivialization_symm e contMDiffOn_const subset_rfl
 
 variable (n F E IB IF) in
 /-- The total space of a `C^n` fibre bundle over a `C^n` manifold, with a `C^n` manifold as fibre,

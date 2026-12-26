@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Hausdorff
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.MeasureTheory.Measure.Hausdorff
 
 /-!
 # Finite covers by small balls with `d`-dimensional sum below a bound
@@ -66,10 +67,7 @@ theorem exists_finset_ball_cover_sum_rpow_lt_of_isCompact {A : Set X} (hA : IsCo
   · exact ⟨∅, by simp, by simp [eq_empty_of_isEmpty A], by simpa using zero_le.trans_lt hAc⟩
   -- A countable cover by sets `t n` of diameter at most `δ / 2` with `∑ diam (t n) ^ d < c`.
   have hr : (0 : ℝ≥0∞) < ENNReal.ofReal (δ / 2) := ENNReal.ofReal_pos.2 (half_pos hδ)
-  rw [hausdorffMeasure_apply] at hAc
-  have h1 := (le_iSup₂ _ hr).trans_lt hAc
-  simp only [iInf_lt_iff] at h1
-  obtain ⟨t, htA, htδ, htc⟩ := h1
+  obtain ⟨t, -, htA, htδ, htc⟩ := exists_isOpen_cover_tsum_ediam_rpow_lt hAc hr
   set S := ∑' n, ⨆ _ : (t n).Nonempty, ediam (t n) ^ d
   obtain ⟨ε, hε0, hεc⟩ := ENNReal.lt_iff_exists_add_pos_lt.1 htc
   obtain ⟨ε', hε'0, hε'⟩ := ENNReal.exists_pos_sum_of_countable

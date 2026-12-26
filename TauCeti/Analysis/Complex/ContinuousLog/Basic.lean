@@ -11,6 +11,8 @@ public import Mathlib.Topology.Connected.LocallyPathConnected
 public import TauCeti.Analysis.Normed.Module.FilledHull
 import Mathlib.Analysis.Complex.BranchLogRoot
 import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.Convex.PathConnected
+import TauCeti.Analysis.Convex.SimplyConnected
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.Topology.Connected.TotallyDisconnected
 import Mathlib.Topology.DiscreteSubset
@@ -103,8 +105,10 @@ source of the enclosure hypothesis `Conformal/Crosscut/Inside.lean` consumes.
 * `TauCeti.HasContinuousLogOn` — the predicate, with `TauCeti.hasContinuousLogOn_iff` exposing it,
   and its closure properties `TauCeti.HasContinuousLogOn.mul`, `.inv`, `.div`, `.pow`, `.mono`,
   `.congr`, and `TauCeti.hasContinuousLogOn_empty`.
-* `IsSimplyConnected.hasContinuousLogOn` — a continuous function without zeros on an open simply
-  connected set of a locally path-connected space has a continuous logarithm there.
+* `IsSimplyConnected.hasContinuousLogOn` — a continuous function without zeros on a simply
+  connected, locally path-connected set has a continuous logarithm there.
+* `Convex.hasContinuousLogOn` — a continuous function without zeros on a convex set of a real
+  topological vector space, open or not, has a continuous logarithm there.
 * `TauCeti.HasContinuousLogOn.of_tendstoUniformlyOn` — a uniform limit, on a compact set, of
   functions with continuous logarithms has one too if it has no zeros.
 * `TauCeti.hasContinuousLogOn_of_mapsTo_slitPlane` — a function landing in the slit plane has the
@@ -457,15 +461,36 @@ theorem HasContinuousLogOn.of_tendstoUniformlyOn {ι : Type*} {l : Filter ι} {K
 
 end TauCeti
 
-/-- **A function without zeros on an open simply connected set has a continuous logarithm.** This
-is Mathlib's `Complex.exists_continuousOn_eqOn_exp_comp`, phrased through
-`TauCeti.HasContinuousLogOn`. -/
-theorem IsSimplyConnected.hasContinuousLogOn {X : Type*} [TopologicalSpace X]
-    [LocallyPathConnectedSpace X] {U : Set X} (hUc : IsSimplyConnected U) (hUo : IsOpen U)
-    {g : X → ℂ} (hg : ContinuousOn g U) (hg₀ : ∀ x ∈ U, g x ≠ 0) :
-    TauCeti.HasContinuousLogOn g U := by
-  obtain ⟨h, hc, he⟩ := Complex.exists_continuousOn_eqOn_exp_comp hUc hUo hg
-    fun ⟨x, hx, hx0⟩ ↦ hg₀ x hx hx0
-  exact TauCeti.hasContinuousLogOn_iff.2 ⟨h, hc, fun x hx ↦ he hx⟩
+/-- **A function without zeros on a simply connected set has a continuous logarithm**, provided
+the set is locally path connected in the subspace topology. The set need not be open. This is
+Mathlib's `Complex.exists_continuousOn_eqOn_exp_comp`, applied on the space `S` itself. -/
+theorem IsSimplyConnected.hasContinuousLogOn {X : Type*} [TopologicalSpace X] {S : Set X}
+    [LocallyPathConnectedSpace S] (hS : IsSimplyConnected S) {g : X → ℂ} (hg : ContinuousOn g S)
+    (hg₀ : ∀ x ∈ S, g x ≠ 0) : TauCeti.HasContinuousLogOn g S := by
+  have hsc : IsSimplyConnected (Set.univ : Set S) := by
+    rwa [← Topology.IsEmbedding.subtypeVal.isSimplyConnected_image, Set.image_univ,
+      Subtype.range_coe]
+  obtain ⟨L, hLc, hL⟩ := Complex.exists_continuousOn_eqOn_exp_comp hsc isOpen_univ
+    (g := g ∘ Subtype.val) (hg.comp_continuous continuous_subtypeVal Subtype.prop).continuousOn
+    (by rintro ⟨x, -, hx⟩; exact hg₀ x x.property hx)
+  -- Extend the logarithm on `S` by `0` outside it.
+  refine TauCeti.hasContinuousLogOn_iff.2 ⟨Function.extend Subtype.val L fun _ ↦ 0, ?_,
+    fun x hx ↦ ?_⟩
+  · rw [continuousOn_iff_continuous_domRestrict, Set.domRestrict_eq,
+      Function.extend_comp Subtype.val_injective]
+    exact continuousOn_univ.1 hLc
+  · rw [Function.extend_val_apply hx]
+    exact hL (Set.mem_univ (⟨x, hx⟩ : S))
+
+/-- **A function without zeros on a convex set has a continuous logarithm.** The set lies in a
+real topological vector space, which need not be locally convex, and need not be open. -/
+theorem Convex.hasContinuousLogOn {E : Type*} [AddCommMonoid E] [Module ℝ E]
+    [TopologicalSpace E] [ContinuousAdd E] [ContinuousSMul ℝ E] {S : Set E} (hS : Convex ℝ S)
+    {g : E → ℂ} (hg : ContinuousOn g S) (hg₀ : ∀ x ∈ S, g x ≠ 0) :
+    TauCeti.HasContinuousLogOn g S := by
+  rcases S.eq_empty_or_nonempty with rfl | hne
+  · exact TauCeti.hasContinuousLogOn_empty
+  have := hS.locallyPathConnectedSpace'
+  exact (hS.isSimplyConnected hne).hasContinuousLogOn hg hg₀
 
 end
