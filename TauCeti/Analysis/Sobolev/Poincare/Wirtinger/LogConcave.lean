@@ -14,8 +14,10 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Analysis.Calculus.BumpFunction.Semiconcavity
 import TauCeti.MeasureTheory.Integral.Average.InnerProduct
 import TauCeti.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
 # The sharp Poincaré–Wirtinger inequality for log-concave measures on an interval
@@ -39,8 +41,8 @@ which vanishes at both ends. For `k < π / (b - a)` the function
 `(2 U u - g U² / p)' - p u² + p u'² / k²`
 `= p (u - g U / p)² + (p / k²) (u' + k² U / p)² + (ψ'² / 4 - ψ'' / 2) U² / p ≥ 0`,
 
-and integration over `[a, b]` gives `k² ∫ p u² ≤ ∫ p u'²`. A general concave `ψ` is replaced by
-its iterated averages over short intervals, whose second derivative is a second difference of `ψ`.
+and integration over `[a, b]` gives `k² ∫ p u² ≤ ∫ p u'²`. A general concave `ψ` is
+approximated by smooth functions that are concave on `[a, b]`.
 
 ## Main result
 
@@ -159,9 +161,9 @@ private theorem mul_variance_exp_le {a b k : ℝ} (hab : a ≤ b)
   -- Weighted integrals are integrals with respect to the measure with density `exp ψ`.
   set ν := (volume.restrict (Ioc a b)).withDensity fun t ↦ ENNReal.ofReal (Real.exp (ψ t))
   have hint (w : ℝ → ℝ) : ∫ t, w t ∂ν = ∫ t in a..b, Real.exp (ψ t) * w t := by
-    rw [integral_withDensity_eq_integral_toReal_smul (by fun_prop)
-      (.of_forall fun _ ↦ ENNReal.ofReal_lt_top), intervalIntegral.integral_of_le hab]
-    simp only [ENNReal.toReal_ofReal (Real.exp_nonneg _), smul_eq_mul]
+    rw [TauCeti.MeasureTheory.integral_withDensity_ofReal (by fun_prop)
+      (.of_forall fun _ ↦ Real.exp_nonneg _), intervalIntegral.integral_of_le hab]
+    simp only [smul_eq_mul]
   have hfin : IsFiniteMeasure ν := isFiniteMeasure_withDensity_ofReal
     (Continuous.integrableOn_Ioc (by fun_prop)).hasFiniteIntegral
   have hsupp : ∀ᵐ t ∂ν, t ∈ Icc a b := (withDensity_absolutelyContinuous _ _).ae_le <|
@@ -177,100 +179,59 @@ private theorem mul_variance_exp_le {a b k : ℝ} (hab : a ≤ b)
   rw [← hvar, mul_left_comm]
   exact mul_le_mul_of_nonneg_left h (hM ▸ measureReal_nonneg)
 
-/-! ### Continuous concave exponents -/
+/-! ### Concave exponents -/
 
-/-- The average of a derivative over `[t, t + h]` is a difference quotient. -/
-private theorem integral_comp_add_mul_eq_div {g Γ : ℝ → ℝ} (hg : Continuous g)
-    (hΓ : ∀ t, HasDerivAt Γ (g t) t) {h : ℝ} (hh : h ≠ 0) (t : ℝ) :
-    ∫ s in (0 : ℝ)..1, g (t + h * s) = (Γ (t + h) - Γ t) / h := by
-  have h1 := intervalIntegral.integral_unitInterval_deriv_eq_sub (f := Γ) (f' := g) (z₀ := t)
-    (z₁ := h) (by fun_prop) fun s _ ↦ hΓ _
-  simp only [smul_eq_mul, mul_comm _ h] at h1
-  rw [eq_div_iff hh, mul_comm, h1]
-
-/-- The iterated average of a continuous function over intervals of length `h`. -/
-private noncomputable def doubleAverage (ψ : ℝ → ℝ) (h t : ℝ) : ℝ :=
-  ∫ r in (0 : ℝ)..1, ∫ s in (0 : ℝ)..1, ψ (t + h * r + h * s)
-
-private theorem continuous_doubleAverage {ψ : ℝ → ℝ} (hψ : Continuous ψ) :
-    Continuous fun q : ℝ × ℝ ↦ doubleAverage ψ q.1 q.2 := by
-  refine intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' ?_ 0 1
-  refine intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
-    (f := fun (q : (ℝ × ℝ) × ℝ) s ↦ ψ (q.1.2 + q.1.1 * q.2 + q.1.1 * s)) ?_ 0 1
-  fun_prop
-
-private theorem doubleAverage_zero (ψ : ℝ → ℝ) (t : ℝ) : doubleAverage ψ 0 t = ψ t := by
-  simp [doubleAverage]
-
-/-- The second difference quotient of a differentiable function is differentiable, and its
-derivative is the second difference quotient of the derivative. -/
-private theorem hasDerivAt_secondDifferenceQuotient {F F' : ℝ → ℝ}
-    (hF : ∀ t, HasDerivAt F (F' t) t) (h t : ℝ) :
-    HasDerivAt (fun t ↦ (F (t + h + h) - F (t + h) - (F (t + h) - F t)) / h / h)
-      ((F' (t + h + h) - F' (t + h) - (F' (t + h) - F' t)) / h / h) t := by
-  have h1 : HasDerivAt (fun t ↦ F (t + h)) (F' (t + h)) t := (hF (t + h)).comp_add_const t h
-  have h2 : HasDerivAt (fun t ↦ F (t + h + h)) (F' (t + h + h)) t :=
-    ((hF (t + h + h)).comp_add_const (t + h) h).comp_add_const t h
-  exact (((h2.sub h1).sub (h1.sub (hF t))).div_const h).div_const h
-
-/-- The iterated average is twice differentiable, and its second derivative is a second
-difference quotient. -/
-private theorem exists_hasDerivAt_doubleAverage {ψ : ℝ → ℝ} (hψ : Continuous ψ) {h : ℝ}
-    (hh : h ≠ 0) : ∃ φ : ℝ → ℝ, (∀ t, HasDerivAt (doubleAverage ψ h) (φ t) t) ∧
-      ∀ t, HasDerivAt φ ((ψ (t + h + h) - ψ (t + h) - (ψ (t + h) - ψ t)) / h / h) t := by
-  set Φ : ℝ → ℝ := fun t ↦ ∫ s in (0 : ℝ)..t, ψ s
-  have hΦ (t : ℝ) : HasDerivAt Φ (ψ t) t := (hψ.integral_hasStrictDerivAt 0 t).hasDerivAt
-  have hΦc : Continuous Φ := continuous_iff_continuousAt.2 fun t ↦ (hΦ t).continuousAt
-  set Θ : ℝ → ℝ := fun t ↦ ∫ s in (0 : ℝ)..t, Φ s
-  have hΘ (t : ℝ) : HasDerivAt Θ (Φ t) t := (hΦc.integral_hasStrictDerivAt 0 t).hasDerivAt
-  have heq : doubleAverage ψ h =
-      fun t ↦ (Θ (t + h + h) - Θ (t + h) - (Θ (t + h) - Θ t)) / h / h := by
-    ext t
-    have hin (r : ℝ) : ∫ s in (0 : ℝ)..1, ψ (t + h * r + h * s) =
-        (fun x ↦ (Φ (x + h) - Φ x) / h) (t + h * r) :=
-      integral_comp_add_mul_eq_div hψ hΦ hh _
-    rw [doubleAverage, intervalIntegral.integral_congr fun r _ ↦ hin r,
-      integral_comp_add_mul_eq_div (Γ := fun x ↦ (Θ (x + h) - Θ x) / h) (by fun_prop)
-        (fun x ↦ (((hΘ (x + h)).comp_add_const x h).sub (hΘ x)).div_const h) hh]
-    ring
-  refine ⟨fun t ↦ (Φ (t + h + h) - Φ (t + h) - (Φ (t + h) - Φ t)) / h / h, ?_,
-    hasDerivAt_secondDifferenceQuotient hΦ h⟩
-  rw [heq]
-  exact hasDerivAt_secondDifferenceQuotient hΘ h
-
-/-- The inequality for a weight `exp ψ` with `ψ` continuous and concave on a neighbourhood of
-`[a, b]` to the right. -/
-private theorem mul_variance_exp_le_of_concaveOn {a b b' k : ℝ} (hab : a ≤ b) (hb : b < b')
-    (hk : 0 < k) (hkab : k * (b - a) < Real.pi) {ψ v v' : ℝ → ℝ} (hψ : Continuous ψ)
-    (hψc : ConcaveOn ℝ (Icc a b') ψ) (hv : ∀ t, HasDerivAt v (v' t) t) (hv' : Continuous v') :
+/-- The inequality for a weight `exp ψ` with `ψ` concave on an open set containing `[a, b]`. -/
+private theorem mul_variance_exp_le_of_concaveOn {a b k : ℝ} (hab : a ≤ b)
+    (hk : 0 < k) (hkab : k * (b - a) < Real.pi) {ψ v v' : ℝ → ℝ} {s : Set ℝ} (hs : IsOpen s)
+    (hsub : Icc a b ⊆ s) (hψ : ConcaveOn ℝ s ψ) (hv : ∀ t, HasDerivAt v (v' t) t)
+    (hv' : Continuous v') :
     k ^ 2 * ((∫ t in a..b, Real.exp (ψ t)) * (∫ t in a..b, Real.exp (ψ t) * v t ^ 2) -
         (∫ t in a..b, Real.exp (ψ t) * v t) ^ 2) ≤
       (∫ t in a..b, Real.exp (ψ t)) * ∫ t in a..b, Real.exp (ψ t) * v' t ^ 2 := by
   have hvc : Continuous v := continuous_iff_continuousAt.2 fun t ↦ (hv t).continuousAt
-  have hF := continuous_doubleAverage hψ
-  -- Weighted integrals depend continuously on the averaging length.
-  have hcont {w : ℝ → ℝ} (hw : Continuous w) :
-      Tendsto (fun h ↦ ∫ t in a..b, Real.exp (doubleAverage ψ h t) * w t) (𝓝[>] 0)
+  -- Approximate `ψ` by smooth functions that are concave on `[a, b]`.
+  obtain ⟨δ, hδ, hδs⟩ := isCompact_Icc.exists_cthickening_subset_open hs hsub
+  obtain ⟨K, hK⟩ := ((hψ.locallyLipschitzOn hs).mono hδs).exists_lipschitzOnWith_of_compact
+    isCompact_Icc.cthickening
+  have hconc := strongConcaveOn_zero.2 (hψ.subset hδs ((convex_Icc a b).cthickening δ))
+  choose! u hu _ hdist _ hu'' using fun (ε : ℝ) (hε : 0 < ε) ↦
+    hK.exists_contDiff_lipschitzWith_dist_lt_fderiv_fderiv_le (convex_Icc a b) hconc hδ
+      (Metric.thickening_subset_cthickening δ _) hε
+  have hdist' {ε t : ℝ} (hε : 0 < ε) (ht : t ∈ Ι a b) : dist (u ε t) (ψ t) < ε :=
+    hdist ε hε t (Metric.self_subset_cthickening _
+      (Ioc_subset_Icc_self (uIoc_of_le hab ▸ ht)))
+  -- Weighted integrals converge as the error of the approximation tends to zero.
+  have hlim {w : ℝ → ℝ} (hw : Continuous w) :
+      Tendsto (fun ε ↦ ∫ t in a..b, Real.exp (u ε t) * w t) (𝓝[>] 0)
         (𝓝 (∫ t in a..b, Real.exp (ψ t) * w t)) := by
-    have h := (intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
-      (f := fun h t ↦ Real.exp (doubleAverage ψ h t) * w t) (μ := volume)
-      ((Real.continuous_exp.comp hF).mul (hw.comp continuous_snd)) a b).tendsto 0
-    simp only [doubleAverage_zero] at h
-    exact h.mono_left nhdsWithin_le_nhds
-  have hone := hcont (w := fun _ ↦ 1) continuous_const
+    refine intervalIntegral.tendsto_integral_filter_of_dominated_convergence
+      (fun t ↦ Real.exp (ψ t + 1) * |w t|) ?_ ?_ ?_ (.of_forall fun t ht ↦ ?_)
+    · filter_upwards [self_mem_nhdsWithin] with ε hε
+      exact ((hu ε hε).continuous.rexp.mul hw).aestronglyMeasurable
+    · filter_upwards [Ioo_mem_nhdsGT one_pos] with ε hε
+      refine .of_forall fun t ht ↦ ?_
+      rw [norm_mul, Real.norm_eq_abs, Real.abs_exp, Real.norm_eq_abs]
+      gcongr
+      linarith [(abs_lt.1 (hdist' hε.1 ht)).2, hε.2]
+    · refine ContinuousOn.intervalIntegrable ?_
+      rw [uIcc_of_le hab]
+      exact (((hψ.continuousOn hs).mono hsub).add continuousOn_const).rexp.mul hw.abs.continuousOn
+    · refine ((Real.continuous_exp.tendsto _).comp (tendsto_iff_dist_tendsto_zero.2 ?_)).mul_const _
+      refine squeeze_zero' (.of_forall fun _ ↦ dist_nonneg) ?_ nhdsWithin_le_nhds
+      filter_upwards [self_mem_nhdsWithin] with ε hε using (hdist' hε ht).le
+  have hone := hlim (w := fun _ ↦ 1) continuous_const
   simp only [mul_one] at hone
   refine le_of_tendsto_of_tendsto
-    (((hone.mul (hcont (hvc.pow 2))).sub ((hcont hvc).pow 2)).const_mul (k ^ 2))
-    (hone.mul (hcont (hv'.pow 2))) ?_
-  filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < (b' - b) / 2 by linarith)] with h hh
-  obtain ⟨φ, hφ, hφ'⟩ := exists_hasDerivAt_doubleAverage hψ hh.1.ne'
-  refine mul_variance_exp_le hab hk hkab hφ hφ' (fun t ht ↦ ?_) hv hv'
-  have hmid := hψc.2 (show t ∈ Icc a b' from ⟨ht.1, by linarith [ht.2, hh.1, hh.2]⟩)
-    (show t + h + h ∈ Icc a b' from ⟨by linarith [ht.1, hh.1], by linarith [ht.2, hh.2]⟩)
-    (show (0 : ℝ) ≤ 1 / 2 by norm_num) (show (0 : ℝ) ≤ 1 / 2 by norm_num) (by norm_num)
-  simp only [smul_eq_mul, show 1 / 2 * t + 1 / 2 * (t + h + h) = t + h by ring] at hmid
-  exact div_nonpos_of_nonpos_of_nonneg
-    (div_nonpos_of_nonpos_of_nonneg (by linarith) hh.1.le) hh.1.le
+    (((hone.mul (hlim (hvc.pow 2))).sub ((hlim hvc).pow 2)).const_mul (k ^ 2))
+    (hone.mul (hlim (hv'.pow 2))) ?_
+  filter_upwards [self_mem_nhdsWithin] with ε hε
+  have hu1 : Differentiable ℝ (fderiv ℝ (u ε)) :=
+    ((hu ε hε).fderiv_right (m := 1) (by simp)).differentiable one_ne_zero
+  exact mul_variance_exp_le hab hk hkab
+    (fun t ↦ ((hu ε hε).differentiable (by simp) t).hasFDerivAt.hasDerivAt)
+    (fun t ↦ by simpa using (hu1 t).hasFDerivAt.hasDerivAt.clm_apply (hasDerivAt_const t (1 : ℝ)))
+    (fun t ht ↦ by simpa using hu'' ε hε t ht 1) hv hv'
 
 /-! ### Measures with a log-concave density -/
 
@@ -284,31 +245,20 @@ private theorem LogConcave.mul_variance_withDensity_le {f : ℝ → ℝ≥0∞} 
         (∫ t in Icc a b, v t ∂volume.withDensity f) ^ 2) ≤
       (∫ _ in Icc a b, (1 : ℝ) ∂volume.withDensity f) *
         ∫ t in Icc a b, deriv v t ^ 2 ∂volume.withDensity f := by
-  obtain ⟨b', hbb', hb'⟩ := exists_between hb
-  have hsub : Icc a b' ⊆ Ioo α β := Icc_subset_Ioo ha hb'
-  set ψ₀ : ℝ → ℝ := fun t ↦ Real.log (f t).toReal
-  have hconc : ConcaveOn ℝ (Ioo α β) ψ₀ := hf.concaveOn_log_toReal (convex_Ioo α β)
-    (fun t ht ↦ (hpos t ht).1) fun t ht ↦ (hpos t ht).2
-  -- Extend the exponent continuously by constants beyond `[a, b']`.
-  set ψ : ℝ → ℝ := IccExtend (hab.trans hbb'.le) ((Icc a b').domRestrict ψ₀)
-  have hψ : Continuous ψ :=
-    ((hconc.continuousOn isOpen_Ioo).mono hsub).domRestrict.Icc_extend'
-  have hψeq : EqOn ψ₀ ψ (Icc a b') := fun t ht ↦
-    (IccExtend_of_mem (hab.trans hbb'.le) ((Icc a b').domRestrict ψ₀) ht).symm
+  have hsub : Icc a b ⊆ Ioo α β := Icc_subset_Ioo ha hb
   have hint (w : ℝ → ℝ) : ∫ t in Icc a b, w t ∂volume.withDensity f =
-      ∫ t in a..b, Real.exp (ψ t) * w t := by
-    have hmem {t : ℝ} (ht : t ∈ Icc a b) : t ∈ Icc a b' := ⟨ht.1, ht.2.trans hbb'.le⟩
+      ∫ t in a..b, Real.exp (Real.log (f t).toReal) * w t := by
     rw [setIntegral_withDensity_eq_setIntegral_toReal_smul hf.measurable
       ((ae_restrict_iff' measurableSet_Icc).2 (.of_forall fun t ht ↦
-        (hpos t (hsub (hmem ht))).2.lt_top)) _ measurableSet_Icc,
+        (hpos t (hsub ht)).2.lt_top)) _ measurableSet_Icc,
       intervalIntegral.integral_of_le hab, ← integral_Icc_eq_integral_Ioc]
     refine setIntegral_congr_fun measurableSet_Icc fun t ht ↦ ?_
-    have := hpos t (hsub (hmem ht))
-    simp only [smul_eq_mul, ← hψeq (hmem ht), ψ₀,
-      Real.exp_log (ENNReal.toReal_pos this.1 this.2)]
+    have := hpos t (hsub ht)
+    simp only [smul_eq_mul, Real.exp_log (ENNReal.toReal_pos this.1 this.2)]
   simp only [hint, mul_one]
-  exact mul_variance_exp_le_of_concaveOn hab hbb' hk hkab hψ
-    ((hconc.subset hsub (convex_Icc a b')).congr hψeq)
+  exact mul_variance_exp_le_of_concaveOn hab hk hkab isOpen_Ioo hsub
+    (hf.concaveOn_log_toReal (convex_Ioo α β) (fun t ht ↦ (hpos t ht).1)
+      fun t ht ↦ (hpos t ht).2)
     (fun t ↦ (hv.differentiable one_ne_zero t).hasDerivAt) (hv.continuous_deriv le_rfl)
 
 end TauCeti
