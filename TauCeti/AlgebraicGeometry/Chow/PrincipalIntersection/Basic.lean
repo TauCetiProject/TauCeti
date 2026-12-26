@@ -377,16 +377,13 @@ private lemma restrictDivisor_appTop (f : Γ(X, ⊤)) :
   let j := (vanishingIdeal ⟨closure {p v}, isClosed_closure⟩).subschemeι
   have hg : Scheme.germToFunctionField _ ⊤ (i.appTop (p.appTop f)) =
       (p.closureMap v).functionFieldMap (Scheme.germToFunctionField _ ⊤ (j.appTop f)) := by
-    have h := congr($((p.closureMap v).germToFunctionField_functionFieldMap ⊤) (j.appTop f))
-    rw [CommRingCat.comp_apply] at h
-    refine Eq.trans ?_ h.symm
-    have hw : (p.closureMap v).appTop (j.appTop f) = i.appTop (p.appTop f) := by
-      rw [← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop, p.closureMap_subschemeι,
-        Scheme.Hom.comp_appTop, CommRingCat.comp_apply]
-    rw [← hw]
-    -- The preimage of `⊤` in the type of the right hand side is `⊤` by definition
-    -- (`Scheme.Hom.preimage_top`).
-    rfl
+    have hw : j.appTop ≫ (p.closureMap v).appLE ⊤ ⊤ (p.closureMap v).preimage_top.ge =
+        p.appTop ≫ i.appTop := by
+      rw [← Scheme.Hom.comp_appTop, ← p.closureMap_subschemeι, Scheme.Hom.comp_appTop]
+      -- The preimage of `⊤` is `⊤` by definition (`Scheme.Hom.preimage_top`).
+      exact congrArg _ (p.closureMap v).appLE_eq_app
+    rw [← CommRingCat.comp_apply, ← CommRingCat.comp_apply, ← CommRingCat.comp_apply,
+      ← CommRingCat.comp_apply, ← reassoc_of% hw, Scheme.Hom.appLE_germToFunctionField]
   rw [pullbackCartierFamily_apply]
   by_cases h : Scheme.germToFunctionField _ ⊤ (j.appTop f) = 0
   · rw [restrictDivisor_of_eq_zero h, Scheme.CartierDivisor.pullback_zero]
