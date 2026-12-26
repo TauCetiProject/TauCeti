@@ -164,10 +164,22 @@ def firstHomologyIsoPeriodLattice :
     exact hf
 
 /-- The components of `TauCeti.AlgebraicGeometry.AbelianScheme.firstHomologyIsoPeriodLattice` are
-the identifications of first homology with the period lattice. -/
+the identifications of first homology with the period lattice. This is not tagged `@[simp]`: `simp`
+first rewrites the composite functor in the type of the component by `Functor.comp_obj`, after which
+the left-hand side no longer matches. -/
 theorem firstHomologyIsoPeriodLattice_hom_app_apply (A : AbelianScheme (Spec (.of ℂ)))
     (c : ((singularChains ℤ).obj (TopCat.of (Points (R := ℂ) A.toOver.hom))).homology 1) :
     (firstHomologyIsoPeriodLattice.hom.app A).hom c = A.firstHomologyEquivPeriodLattice c :=
+  (rfl)
+
+/-- The components of the inverse of
+`TauCeti.AlgebraicGeometry.AbelianScheme.firstHomologyIsoPeriodLattice` send a period to its
+homology class. Like
+`TauCeti.AlgebraicGeometry.AbelianScheme.firstHomologyIsoPeriodLattice_hom_app_apply` it is not
+tagged `@[simp]`. -/
+theorem firstHomologyIsoPeriodLattice_inv_app_apply (A : AbelianScheme (Spec (.of ℂ)))
+    (x : A.periodLattice) :
+    (firstHomologyIsoPeriodLattice.inv.app A).hom x = A.firstHomologyEquivPeriodLattice.symm x :=
   (rfl)
 
 /-! ### First cohomology -/

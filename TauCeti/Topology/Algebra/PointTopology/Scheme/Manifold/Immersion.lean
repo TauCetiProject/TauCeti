@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.Immersion
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.Manifold.Basic
-import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
-import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Vanishing
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
 # Immersions into the manifold of points of a smooth scheme
@@ -62,16 +62,9 @@ theorem isFirstOrderConstAt_iff_mfderiv_apply_eq_zero (hφ : IsAnalyticFamilyAt 
     obtain ⟨U, z, -, hz⟩ := isEtaleChart_iff.1 (isEtaleChart_chartAt (n := n) (φ w))
     have hw := mem_chart_source (Fin n → K) (φ w)
     have hdc : DifferentiableAt K (fun p ↦ chartAt (Fin n → K) (φ w) (φ p)) w :=
-      ((isEtaleChart_chartAt (n := n) (φ w)).analyticAt_comp hφ hw).differentiableAt
-    have hm : mfderiv 𝓘(K, P) 𝓘(K, Fin n → K) φ w =
-        fderiv K (fun p ↦ chartAt (Fin n → K) (φ w) (φ p)) w := by
-      rw [hd.mfderiv]
-      simp only [writtenInExtChartAt, extChartAt_model_space_eq_id, PartialEquiv.refl_symm,
-        PartialEquiv.refl_coe, extChartAt_coe, modelWithCornersSelf_coe, Set.range_id,
-        fderivWithin_univ, id_eq, Function.comp_def]
-      -- The tangent spaces of `P` and of the manifold of points are `P` and `Kⁿ` themselves.
-      rfl
-    rw [hm]
+      hd.differentiableAt_chartAt_comp
+    rw [← hφ.continuousAt.fderiv_extChartAt_comp_apply_eq_zero_iff (mem_extChartAt_source (φ w)) v,
+      extChartAt_coe, modelWithCornersSelf_coe, Function.id_comp]
     refine funext fun i ↦ ?_
     have hi : (fun p ↦ (φ p).val.sectionValue (z i)) =ᶠ[nhds w]
         fun p ↦ chartAt (Fin n → K) (φ w) (φ p) i := by
@@ -86,9 +79,7 @@ theorem isFirstOrderConstAt_iff_mfderiv_apply_eq_zero (hφ : IsAnalyticFamilyAt 
     have hs : MDifferentiableAt 𝓘(K, Fin n → K) 𝓘(K)
         (fun p : Points (R := K) f ↦ p.val.sectionValue s) (φ w) :=
       (contMDiffAt_sectionValue s hU).mdifferentiableAt (by simp)
-    have hc := mfderiv_comp_apply w hs hd v
-    rw [h, map_zero, mfderiv_eq_fderiv] at hc
-    exact hc
+    exact (fderiv_comp_apply_eq_mfderiv hs hd v).trans (by rw [h]; exact map_zero _)
 
 /-- **Analytic immersions are the analytic maps with injective derivative**: a family `φ` of points
 of a smooth scheme, analytic at `w`, is an analytic immersion at `w` exactly when its derivative
