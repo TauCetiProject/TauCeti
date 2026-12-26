@@ -38,6 +38,7 @@ roots are the coroots `β^∨` scaled by `1/ℓ_β`.
 * `RootPairing.pairing_rescale`: the rescaled pairing is `cᵢ cⱼ⁻¹ ⟨αᵢ, αⱼ^∨⟩`.
 * `RootPairing.reflection_rescale`, `RootPairing.coreflection_rescale`: rescaling does not change
   the reflections.
+* `RootPairing.instRescaleIsRootSystem`: a rescaling of a root system is a root system.
 * `RootPairing.instRescaleIsReduced`: a rescaling of a reduced root pairing is reduced.
 * `RootPairing.instRescaleIsIrreducible`: a rescaling of an irreducible root pairing is
   irreducible.
@@ -144,6 +145,13 @@ theorem corootSpan_rescale : (P.rescale c hc hroot hcoroot).corootSpan R = P.cor
     exact Submodule.smul_mem_iff' _ _ |>.mpr (Submodule.subset_span ⟨i, rfl⟩)
   · rw [SetLike.mem_coe, ← Submodule.smul_mem_iff' _ (c i)⁻¹]
     exact Submodule.subset_span ⟨i, rescale_coroot P hc hroot hcoroot i⟩
+
+/-- **A rescaling of a root system is a root system.** -/
+instance instRescaleIsRootSystem [P.IsRootSystem] :
+    (P.rescale c hc hroot hcoroot).IsRootSystem where
+  span_root_eq_top := (P.rootSpan_rescale hc hroot hcoroot).trans IsRootSystem.span_root_eq_top
+  span_coroot_eq_top :=
+    (P.corootSpan_rescale hc hroot hcoroot).trans IsRootSystem.span_coroot_eq_top
 
 /-- **A rescaling of a reduced root pairing is reduced.** -/
 instance instRescaleIsReduced [P.IsReduced] : (P.rescale c hc hroot hcoroot).IsReduced := by

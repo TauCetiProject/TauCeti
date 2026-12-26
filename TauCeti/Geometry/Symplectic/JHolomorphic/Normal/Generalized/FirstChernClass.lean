@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Symplectic.JHolomorphic.ChernNumber
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Generalized.Basic
 public import TauCeti.Geometry.Symplectic.JHolomorphic.GeneralizedTangent.ComplexStructure
 import TauCeti.Geometry.Symplectic.JHolomorphic.GeneralizedTangent.Projection
@@ -98,6 +99,9 @@ the generalized tangent bundle `T_u` in place of the tangent bundle of the embed
 * `TauCeti.evalFundamentalClass_firstChernClass_eq_eulerChar_add_totalCriticalPointOrder_add_`
   `generalizedNormal`:
   `⟨c₁(TN, J), u_*[S]⟩ = χ(S) + Z(du) + ⟨c₁(N_u, J_N), [S]⟩`.
+* `TauCeti.evalFundamentalClass_firstChernClass_generalizedNormal_eq_curveChernNumber_sub_`
+  `eulerChar`:
+  `⟨c₁(N_u, J_N), [S]⟩ = c₁(u) - χ(S)` for an immersed curve `u`.
 
 ## References
 
@@ -426,6 +430,24 @@ evalFundamentalClass_firstChernClass_eq_eulerChar_add_totalCriticalPointOrder_ad
     ← firstChernClass_add_firstChernClass_generalizedNormal_eq_singularCohomologyMap hJu hne ℂ G G',
     map_add, ULift.add_down,
     evalFundamentalClass_firstChernClass_generalizedTangentComplexStructure hJu hne ℂ]
+
+/-- **The normal degree of an immersed curve.** For a nonconstant immersed closed pseudoholomorphic
+curve `u : S → N` in a Hausdorff `σ`-compact manifold, the first Chern number of the generalized
+normal bundle is `c₁(N_u)[S] = c₁(u) - χ(S)`. -/
+theorem evalFundamentalClass_firstChernClass_generalizedNormal_eq_curveChernNumber_sub_eulerChar
+    (himm : ∀ x, Function.Injective (mfderiv 𝓘(ℝ, ℂ) I u x)) :
+    letI := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
+    letI := (generalizedNormalPrebundle hJu hne).toFiberBundle
+    letI := (generalizedNormalPrebundle hJu hne).toVectorBundle
+    ((complexHomologicalOrientation S).evalFundamentalClass Complex.finrank_real_complex
+        (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id S)
+        (firstChernClass G (generalizedNormalComplexStructure hJu hne).Fiber)).down =
+      curveChernNumber G' J u - eulerChar S := by
+  rw [curveChernNumber_def,
+evalFundamentalClass_firstChernClass_eq_eulerChar_add_totalCriticalPointOrder_add_generalizedNormal
+      hJu hne G G',
+    (totalCriticalPointOrder_eq_zero_iff u.contMDiff hJu hne).2 himm, Nat.cast_zero, add_zero,
+    add_sub_cancel_left]
 
 end FirstChernClass
 

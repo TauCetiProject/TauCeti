@@ -44,13 +44,17 @@ the character orthogonality `sum_letterTeich_inv_pow` says that they sum to `1`.
 * `TauCeti.Perfectoid.Chart.sum_letterTeich_inv_pow`: character orthogonality, `Σ_i [i]⁻ⁿ` is the
   number `q` of letters if `q ∣ n` and `0` otherwise.
 * `TauCeti.Perfectoid.Chart.frobenius_letterTeich`: `φ [i] = [i ^ p]`.
+* `TauCeti.Perfectoid.Chart.isUnit_letterTeich_sub`: the lifts of two distinct letters differ by
+  a unit of `S`.
 
 ## Provenance
 
 Adapted from `src/Lib/PadicHodge/Kisin/Modules.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 Copyright 2026 Anthropic, PBC), descending from `grh-lean`, https://github.com/lsernau/grh-lean,
-where `A = 𝓞_ℂ_[p]` and the chart is a Kummer chart.
+where `A = 𝓞_ℂ_[p]` and the chart is a Kummer chart. `Chart.isUnit_letterTeich_sub` is adapted
+from `New.Lift.KummerChart.isUnit_letterTeich_sub` in `src/New/Congruences/Lifting/SidePoints.lean`
+of the same repository, stated here for a chart over any ring `A` whose tilt is a domain.
 -/
 
 public section
@@ -184,6 +188,20 @@ theorem frobenius_letterTeich [NeZero f] (i : Letter A p f) :
       c.letterTeich (letterFrob A p f i) := by
   rw [letterFrob_apply, map_pow, SubmonoidClass.coe_pow, coe_letterTeich,
     WittVector.frobenius_teichmuller]
+
+/-- When `A♭` is a domain, the Teichmüller lifts of two distinct letters differ by a unit of the
+ring `S` of the chart. So an element of an `S`-module killed by `[i'] - [i]` for some `i' ≠ i` is
+zero. -/
+theorem isUnit_letterTeich_sub [IsDomain (PreTilt A p)] {i i' : Letter A p f} (h : i' ≠ i) :
+    IsUnit (c.letterTeich i' - c.letterTeich i) := by
+  -- `[i'] - [i]` is the image of the difference of the Teichmüller lifts over the field
+  -- `𝔽_{p^f}`, a unit as `i' - i ≠ 0`
+  let := (isField_frobeniusFixedSubring (PreTilt A p) p c.f_ne_zero).toField
+  have hu : IsUnit (WittVector.teichmuller p (i' : frobeniusFixedSubring (PreTilt A p) p f) -
+      WittVector.teichmuller p (i : frobeniusFixedSubring (PreTilt A p) p f)) :=
+    WittVector.isUnit_teichmuller_sub.mpr (sub_ne_zero.mpr fun h' ↦ h (Units.ext h')).isUnit
+  convert hu.map (c.seriesMapS.comp PowerSeries.C) using 1
+  simp [letterTeich]
 
 end Chart
 

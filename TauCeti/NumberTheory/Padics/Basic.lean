@@ -43,8 +43,9 @@ by `r` on a set is bounded by `r` on its `ℤ_[p]`-span
 For a `ℚ_[p]`-algebra `K`, the composite structure map
 `TauCeti.padicIntAlgebraMap p K : ℤ_[p] →+* K` is injective when `K` is nontrivial, and continuous
 when the structure map `ℚ_[p] → K` is; in a nontrivial `K` the prime `p` is nonzero
-(`TauCeti.natCast_p_ne_zero`). For a seminormed `ℚ_[p]`-algebra `K`, it scales norms
-by `‖(1 : K)‖` (`TauCeti.norm_padicIntAlgebraMap_eq_mul_norm_one`) and is bounded
+(`TauCeti.natCast_p_ne_zero`, and `TauCeti.neZero_natCast_p` as a `NeZero` fact). For a seminormed
+`ℚ_[p]`-algebra `K`, it scales norms by `‖(1 : K)‖`
+(`TauCeti.norm_padicIntAlgebraMap_eq_mul_norm_one`) and is bounded
 (`TauCeti.exists_norm_padicIntAlgebraMap_le`), and when `‖1‖ ≤ 1`
 (including the zero seminorm) it maps `ℤ_[p]` into the closed unit ball of `K`; when `‖1‖ = 1` it
 is an isometry (`TauCeti.isometry_padicIntAlgebraMap`; `PadicInt.norm_algebraMap` for the structure
@@ -52,13 +53,14 @@ map of a compatible `ℤ_[p]`-algebra), the norm of a natural number in `K` is i
 `p`-adic norm (`TauCeti.norm_natCast_eq_norm_padic`; for a product of nonzero natural numbers it
 is `p ^ (-∑ v_p)`, `TauCeti.norm_natCast_prod_eq_rpow_neg_sum`, and multiplying by a natural number
 `n` multiplies norms by `‖n‖_p`, `TauCeti.norm_natCast_mul`), so `p` itself has norm `p⁻¹`
-(`TauCeti.norm_natCast_p`) and satisfies `(1 : ℝ) < p` (`TauCeti.one_lt_natCast_p`; the powers
-`p ^ (-m)` tend to zero by `TauCeti.tendsto_inv_natCast_p_pow`), any element
-of `K` is carried into the closed unit ball by some power of `p`
-(`TauCeti.exists_pow_mul_norm_le_one`), and a nonzero integer `n` has norm at least
-`1 / |n|` in `K` (`TauCeti.inv_abs_le_norm_intCast`; so distinct natural numbers below `N` are
-at least `1 / N` apart, `TauCeti.inv_natCast_le_norm_natCast_sub_natCast`; for natural numbers in a
-normed division ring, `TauCeti.norm_inv_natCast_le` states `‖1 / n‖ ≤ n`). In a normed division
+(`TauCeti.norm_natCast_p`), less than one (`TauCeti.norm_natCast_p_lt_one`), and satisfies
+`(1 : ℝ) < p` (`TauCeti.one_lt_natCast_p`; the powers `p ^ (-m)` tend to zero by
+`TauCeti.tendsto_inv_natCast_p_pow`), any element of `K` is carried into the closed unit
+ball by some power of `p` (`TauCeti.exists_pow_mul_norm_le_one`), and a nonzero integer
+`n` has norm at least `1 / |n|` in `K` (`TauCeti.inv_abs_le_norm_intCast`; so distinct natural
+numbers below `N` are at least `1 / N` apart,
+`TauCeti.inv_natCast_le_norm_natCast_sub_natCast`; for natural numbers in a normed division ring,
+`TauCeti.norm_inv_natCast_le` states `‖1 / n‖ ≤ n`). In a normed division
 ring over `ℚ_[p]`, if `x ^ N p ^ (-m)` is a principal unit then `‖x‖ ^ N = ‖p‖ ^ m`
 (`TauCeti.norm_zpow_natCast_eq_norm_natCast_zpow_of_norm_pow_mul_zpow_sub_one_lt_one`).
 
@@ -244,6 +246,10 @@ theorem natCast_p_ne_zero [Nontrivial K] : (p : K) ≠ 0 := by
   rw [← map_natCast (algebraMap ℚ_[p] K)]
   exact (map_ne_zero _).mpr (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)
 
+/-- In a nontrivial `ℚ_p`-algebra, the prime `p` is nonzero, as a `NeZero` fact. It is not a global
+instance; files that need it enable it with `attribute [local instance]`. -/
+theorem neZero_natCast_p [Nontrivial K] : NeZero (p : K) := ⟨natCast_p_ne_zero⟩
+
 end Algebra
 
 section NormedAlgebra
@@ -307,6 +313,11 @@ theorem norm_natCast_prod_eq_rpow_neg_sum [NormOneClass K] {ι : Type*} [Fintype
 /-- In a seminormed `ℚ_p`-algebra with `‖1‖ = 1`, the prime `p` has norm `p⁻¹`. -/
 theorem norm_natCast_p [NormOneClass K] : ‖(p : K)‖ = (p : ℝ)⁻¹ := by
   rw [norm_natCast_eq_norm_padic (p := p), Padic.norm_p]
+
+/-- In a seminormed `ℚ_p`-algebra with `‖1‖ = 1`, the prime `p` has norm less than one. -/
+theorem norm_natCast_p_lt_one [NormOneClass K] : ‖(p : K)‖ < 1 := by
+  rw [norm_natCast_p]
+  exact inv_lt_one_of_one_lt₀ one_lt_natCast_p
 
 /-- If `x ^ N p ^ (-m)` is a principal unit of a normed division ring over `ℚ_[p]`, that is,
 `‖x ^ N p ^ (-m) - 1‖ < 1`, then `‖x‖ ^ N = ‖p‖ ^ m`. -/

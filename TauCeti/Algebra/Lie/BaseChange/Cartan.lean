@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Lie.Killing
 public import Mathlib.Algebra.Lie.Rank
 public import Mathlib.Algebra.Lie.Weights.Basic
+public import Mathlib.Algebra.Lie.Weights.Killing
 public import TauCeti.Algebra.Lie.BaseChange.Subalgebra
 import Mathlib.Algebra.Lie.Weights.Cartan
 import TauCeti.Algebra.Lie.Killing.BaseChange
@@ -45,6 +46,8 @@ subalgebras of a real semisimple Lie algebra.
 * `LieSubalgebra.rank_baseChange_eq_finrank`: in characteristic zero, for nondegenerate Killing
   form, the rank of `A ⊗[K] L` over an algebraically closed extension `A` of `K` (more generally,
   one over which `H.baseChange A` is split) is the dimension of every Cartan subalgebra `H` of `L`.
+* `LieSubalgebra.lie_one_tmul_eq_smul_of_mem_rootSpace`: on the root space of a root `α` of
+  `H.baseChange A`, the operator `ad (1 ⊗ h)`, `h ∈ H`, is multiplication by `α (1 ⊗ h)`.
 
 ## References
 
@@ -105,6 +108,19 @@ theorem rank_baseChange_eq_finrank [CharZero K] [FiniteDimensional K L] [IsKilli
   have : CharZero A := charZero_of_injective_algebraMap (algebraMap K A).injective
   have : IsKilling A (A ⊗[K] L) := (TauCeti.isKilling_baseChange_iff K A L).mpr inferInstance
   rw [(H.baseChange A).rank_eq_finrank_cartan, finrank_baseChange]
+
+/-- **`ad (1 ⊗ h)` acts on a root space by the root.** Let `L` be a Lie algebra with nondegenerate
+Killing form over a field `K`, `H` a Cartan subalgebra of `L`, and `A` a perfect extension field
+of `K` over which `H.baseChange A` acts triangularizably on `A ⊗[K] L`. On the root space of
+`α`, the operator `ad (1 ⊗ h)`, `h ∈ H`, is multiplication by `α (1 ⊗ h)`. -/
+theorem lie_one_tmul_eq_smul_of_mem_rootSpace [PerfectField A] [IsKilling K L]
+    [H.IsCartanSubalgebra] [IsTriangularizable A (H.baseChange A) (A ⊗[K] L)]
+    {α : H.baseChange A → A} {x : A ⊗[K] L} (hx : x ∈ rootSpace (H.baseChange A) α) (h : H) :
+    ⁅(1 : A) ⊗ₜ[K] (h : L), x⁆ = α (H.includeRightBaseChange A h) • x := by
+  have : FiniteDimensional K L := TauCeti.finite_of_isKilling
+  have : IsKilling A (A ⊗[K] L) := (TauCeti.isKilling_baseChange_iff K A L).mpr inferInstance
+  rw [← IsKilling.lie_eq_smul_of_mem_rootSpace hx, LieSubalgebra.coe_bracket_of_module,
+    coe_includeRightBaseChange_apply]
 
 end Field
 

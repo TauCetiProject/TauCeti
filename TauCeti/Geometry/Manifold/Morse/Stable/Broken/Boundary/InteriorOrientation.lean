@@ -27,8 +27,9 @@ This file constructs such orientations in every index difference at least two, f
 of the unstable manifolds. The other inputs of that theorem are not proved here: that these
 orientations satisfy relation (5.11) of Barraud, Damian, Humilière and Oancea on the faces of the
 boundary, and that in index difference at least three the boundary `∂L(x, y)` is a manifold of
-dimension `ind x - ind y - 2` collared in `L(x, y)` (in index difference two it is discrete and
-collared).
+dimension `ind x - ind y - 2` (in index difference two it is discrete). The boundary is collared in
+`L(x, y)` in every index difference
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.isCollared_morseBrokenTrajectorySpaceBoundary`).
 
 * **The unbroken trajectories are a level slice.** The complement `L(x, y) ∖ ∂L(x, y)` is the set
   of records of the unbroken trajectories from `x` to `y`

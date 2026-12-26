@@ -24,13 +24,20 @@ colon quotient, but must survive reduction modulo the maximal ideal.
 The denominator argument of André's Proposition 4.1.2 and Hochster's modification
 criterion then produce an algebra on which the given system is regular. This step
 precedes completion, which is needed to pass to all systems of parameters.
+
+Over a local homomorphism `R → S`, a map from an almost Cohen–Macaulay `R`-algebra to an
+almost Cohen–Macaulay `S`-algebra, sending the roots on the source to divisors of the roots
+on the target, gives a commutative square of algebras on which the two systems of parameters
+are regular (André, Proposition 4.4.1, through Hochster's criterion for double sequences).
+Once completed to balanced algebras, such squares are the input to the descent of
+Cohen–Macaulayness along pure maps into regular local rings.
 -/
 
 public section
 
-universe u v w
+universe u v w w₁
 
-open IsLocalRing RingTheory.Sequence
+open IsLocalRing RingTheory.Sequence TensorProduct
 
 namespace TauCeti
 
@@ -185,6 +192,46 @@ theorem exists_isBigCohenMacaulay (h : IsAlmostCohenMacaulay xs p r) :
     ∃ (B : Type u) (_ : CommRing B) (_ : Algebra R B), Module.IsBigCohenMacaulay R B :=
   h.isSystemOfParameters.exists_isBigCohenMacaulay fun _ _ _ _ hf ↦
     h.map_ne_top hf (Algebra.ofId R D)
+
+section Square
+
+variable {S : Type w} [CommRing S] [IsLocalRing S] [IsNoetherianRing S] [Algebra R S]
+  [IsLocalHom (algebraMap R S)] {D' : Type*} [CommRing D'] [Algebra S D'] [Algebra R D']
+  [IsScalarTower R S D'] {ys : List S} {r' : ℕ → D'}
+
+/-- **Weak functoriality from a square of almost Cohen–Macaulay algebras.** Let `R → S` be a
+local homomorphism of Noetherian local rings, `D` an almost Cohen–Macaulay `R`-algebra for
+`xs` and the roots `r`, and `D'` an almost Cohen–Macaulay `S`-algebra for `ys` and the roots
+`r'`. Let `δ : D → D'` be an `R`-algebra map such that `δ (r n)` divides `r' n` for every `n`.
+Then every `R`-algebra `T` mapping to `D` maps to an `R`-algebra `B` on which `xs` is regular,
+together with an `S`-algebra map `S ⊗[R] B → C` to an `S`-algebra `C` on which `ys` is
+regular. -/
+theorem exists_algHom_isRegular_tensorProduct (h : IsAlmostCohenMacaulay xs p r)
+    (h' : IsAlmostCohenMacaulay ys p r') (δ : D →ₐ[R] D') (hδ : ∀ n, δ (r n) ∣ r' n)
+    {T : Type w₁} [CommRing T] [Algebra R T] (α : T →ₐ[R] D) :
+    ∃ (B : Type w₁) (_ : CommRing B) (_ : Algebra R B) (_ : T →ₐ[R] B) (C : Type (max w w₁))
+      (_ : CommRing C) (_ : Algebra S C) (_ : S ⊗[R] B →ₐ[S] C),
+      IsRegular B xs ∧ IsRegular C ys :=
+  (h.isSystemOfParameters.exists_algHom_isRegular_tensorProduct_iff h'.isSystemOfParameters).2
+    fun _ _ _ _ hf _ _ _ _ hg ↦ hf.map_ne_top_tensorProduct_of_compatible_roots hg α δ
+      (Fact.out : p.Prime).two_le h.root_pow h.mem_nonZeroDivisors h.root_mul_mem
+      h'.root_pow h'.mem_nonZeroDivisors h'.root_mul_mem hδ h'.not_le
+
+/-- A square of almost Cohen–Macaulay algebras over a local homomorphism `R → S`, joined by a
+map `δ` with `δ (r n)` dividing `r' n`, yields a big Cohen–Macaulay `R`-algebra `B` and a big
+Cohen–Macaulay `S`-algebra `C` together with an `S`-algebra map `S ⊗[R] B → C`, that is, a
+commutative square `R → B → C`, `R → S → C`. The algebra `B` lives in the universe of `R`. -/
+theorem exists_isBigCohenMacaulay_tensorProduct (h : IsAlmostCohenMacaulay xs p r)
+    (h' : IsAlmostCohenMacaulay ys p r') (δ : D →ₐ[R] D') (hδ : ∀ n, δ (r n) ∣ r' n) :
+    ∃ (B : Type u) (_ : CommRing B) (_ : Algebra R B) (C : Type (max w u))
+      (_ : CommRing C) (_ : Algebra S C) (_ : S ⊗[R] B →ₐ[S] C),
+      Module.IsBigCohenMacaulay R B ∧ Module.IsBigCohenMacaulay S C := by
+  obtain ⟨B, _, _, -, C, _, _, γ, hB, hC⟩ :=
+    h.exists_algHom_isRegular_tensorProduct h' δ hδ (Algebra.ofId R D)
+  exact ⟨B, _, _, C, _, _, γ, .of_isRegular h.isSystemOfParameters hB,
+    .of_isRegular h'.isSystemOfParameters hC⟩
+
+end Square
 
 end IsAlmostCohenMacaulay
 

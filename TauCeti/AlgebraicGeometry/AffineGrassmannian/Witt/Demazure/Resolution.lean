@@ -42,7 +42,9 @@ The points of `D_μ` over a fixed lattice `Λ` are the Demazure filtrations of `
 vectors, the functor of Demazure filtrations of the base changes of `Q` is
 `TauCeti.AffineGrassmannian.wittDemazureFunctor`.
 
-This file does not show that `D_μ` is representable, nor that the map to `Gr_{≤μ}` is proper.
+This file does not show that `D_μ` is representable, nor that the map to `Gr_{≤μ}` is proper. The
+valuative criterion for this map is
+`TauCeti.AffineGrassmannian.existsUnique_wittDemazureResolutionToSchubert_app_eq`.
 
 ## Main definitions
 

@@ -61,6 +61,9 @@ exactly when `f` is nilpotent modulo `I`.
   in the radical of `f A + I`.
 * `TauCeti.FormalScheme.Spf.basicOpen_eq_bot_iff`: `D(f)` is empty if and only if `f` lies in
   the radical of `I`.
+* `TauCeti.FormalScheme.Spf.isClosedEmbedding_comap_quotientMk`,
+  `TauCeti.FormalScheme.Spf.range_comap_quotientMk`: the projection `A → A ⧸ 𝔞` identifies the
+  underlying space of `Spf (A ⧸ 𝔞)` with the closed subset `V(𝔞)` of that of `Spf A`.
 
 ## References
 
@@ -324,6 +327,35 @@ theorem comap_comp (φ : B →+* A) (hφ : Continuous φ) (ψ : C →+* B) (hψ 
 theorem comap_basicOpen (φ : B →+* A) (hφ : Continuous φ) (b : B) :
     (basicOpen b).comap (comap φ hφ) = basicOpen (φ b) :=
   (rfl)
+
+variable [IsTopologicalRing A]
+
+/-- The image of `Spf (A ⧸ 𝔞)` in `Spf A` consists of the open primes containing `𝔞`. -/
+theorem range_comap_quotientMk (𝔞 : Ideal A) :
+    Set.range (comap (Ideal.Quotient.mk 𝔞) (QuotientRing.isOpenQuotientMap_mk 𝔞).continuous) =
+      {p : carrier A | 𝔞 ≤ (p : PrimeSpectrum A).asIdeal} := by
+  have h := _root_.range_comap_of_surjective (A ⧸ 𝔞) (Ideal.Quotient.mk 𝔞)
+    Ideal.Quotient.mk_surjective
+  rw [Ideal.mk_ker] at h
+  ext p
+  refine ⟨?_, fun hp ↦ ?_⟩
+  · rintro ⟨q, rfl⟩
+    exact h.le ⟨q.val, rfl⟩
+  · obtain ⟨q, hq⟩ := h.ge hp
+    refine ⟨⟨q, mem_carrier.mpr ?_⟩, Subtype.ext hq⟩
+    refine (QuotientRing.isOpenQuotientMap_mk 𝔞).isQuotientMap.isOpen_preimage.mp ?_
+    have := mem_carrier.mp p.property
+    rwa [← hq] at this
+
+/-- The map of formal spectra induced by the projection `A → A ⧸ 𝔞` is a closed embedding. -/
+theorem isClosedEmbedding_comap_quotientMk (𝔞 : Ideal A) :
+    Topology.IsClosedEmbedding
+      (comap (Ideal.Quotient.mk 𝔞) (QuotientRing.isOpenQuotientMap_mk 𝔞).continuous) := by
+  refine ⟨.of_comp (ContinuousMap.continuous _) continuous_subtypeVal ?_, ?_⟩
+  · exact (PrimeSpectrum.isClosedEmbedding_comap_of_surjective _ (Ideal.Quotient.mk 𝔞)
+      Ideal.Quotient.mk_surjective).isEmbedding.comp .subtypeVal
+  · rw [range_comap_quotientMk]
+    exact (PrimeSpectrum.isClosed_zeroLocus (𝔞 : Set A)).preimage continuous_subtypeVal
 
 end Comap
 

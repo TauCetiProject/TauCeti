@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Process.Adapted
 public import TauCeti.Topology.Order.Cadlag.Modulus
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
+import TauCeti.MeasureTheory.Integral.Lebesgue.BiUnion
 import TauCeti.MeasureTheory.Measure.Continuity
 import TauCeti.Probability.Process.CadlagModulus
 import TauCeti.Probability.Process.OscillationExit
@@ -68,21 +69,6 @@ open Filter MeasureTheory Set
 open scoped ENNReal NNReal Topology
 
 namespace TauCeti
-
-/-- If a set `s` is covered by countably many sets `A i ∩ C i`, with the `A i` measurable and
-pairwise disjoint, then bounds for `κ * μ (A i ∩ C i)` by the integrals of `g` over the `A i` add up
-to a bound for `κ * μ s` by the integral of `g` over the union of the `A i`. -/
-private theorem mul_measure_le_setLIntegral_iUnion {Ω ι : Type*} {m : MeasurableSpace Ω}
-    {μ : Measure Ω} [Countable ι] {κ : ℝ≥0∞} {g : Ω → ℝ≥0∞} {A C : ι → Set Ω} {s : Set Ω}
-    (hA : ∀ i, MeasurableSet (A i)) (hd : Pairwise (Function.onFun Disjoint A))
-    (hs : s ⊆ ⋃ i, A i ∩ C i) (h : ∀ i, κ * μ (A i ∩ C i) ≤ ∫⁻ ω in A i, g ω ∂μ) :
-    κ * μ s ≤ ∫⁻ ω in ⋃ i, A i, g ω ∂μ :=
-  calc κ * μ s ≤ κ * ∑' i, μ (A i ∩ C i) := by
-        gcongr
-        exact (measure_mono hs).trans (measure_iUnion_le _)
-    _ = ∑' i, κ * μ (A i ∩ C i) := ENNReal.tsum_mul_left.symm
-    _ ≤ ∑' i, ∫⁻ ω in A i, g ω ∂μ := tsum_le_tsum h
-    _ = ∫⁻ ω in ⋃ i, A i, g ω ∂μ := (lintegral_iUnion hA hd g).symm
 
 section SingleProcess
 
@@ -173,8 +159,10 @@ private theorem ofReal_mul_measure_exists_lt_dist_le (hX : StronglyAdapted F X)
       (((TopologicalSpace.denseRange_denseSeq ℝ≥0).frequently_mem_nhdsWithin isOpen_Ioi
         (x := s)).and_eventually (hev.and (Ioo_mem_nhdsGT hst))).exists.imp fun _ h ↦ h.symm
     exact ⟨mem_iUnion.2 ⟨n, hωA, ⟨hs't, hts.trans (by gcongr)⟩, hs'.le⟩, hωC⟩
-  refine (mul_measure_le_setLIntegral_iUnion (fun n ↦ F.le t _ (.disjointed hB n))
-    (disjoint_disjointed B) hsub fun n ↦ ?_).trans (lintegral_mono_set ?_)
+  refine (mul_measure_le_setLIntegral_iUnion
+    (fun n ↦ (F.le t _ (.disjointed hB n)).nullMeasurableSet)
+    ((disjoint_disjointed B).mono fun _ _ h ↦ h.aedisjoint)
+    (.of_forall fun _ hω ↦ mem_iUnion.1 (hsub hω)) fun n ↦ ?_).trans (lintegral_mono_set ?_)
   · by_cases hn : d n < t ∧ t ≤ d n + δ
     · have hv := h (t - d n) (le_min (tsub_le_iff_left.2 hn.2) tsub_le_self)
       rw [tsub_tsub_cancel_of_le hn.1.le] at hv
@@ -219,13 +207,12 @@ private theorem ofReal_mul_measure_le_of_countable_range (hX : StronglyAdapted F
       rw [add_comm δ]; gcongr)) v hv
   have := hJ.to_subtype
   refine (mul_measure_le_setLIntegral_iUnion (A := fun p : J ↦ A p) (C := fun p : J ↦ C p)
-    (fun p ↦ F.le _ _ (hA p.property)) (fun p p' hpp' ↦ ?_) ?_
-    fun p ↦ hle p.property).trans (setLIntegral_le_lintegral _ _)
-  · exact disjoint_left.2 fun ω hω hω' ↦ hpp' <| Subtype.ext <|
-      Prod.ext (hω.1.symm.trans hω'.1) (hω.2.symm.trans hω'.2)
+    (fun p ↦ (F.le _ _ (hA p.property)).nullMeasurableSet) (fun p p' hpp' ↦ ?_)
+    (.of_forall ?_) fun p ↦ hle p.property).trans (setLIntegral_le_lintegral _ _)
+  · refine Disjoint.aedisjoint (disjoint_left.2 fun ω hω hω' ↦ hpp' <| Subtype.ext ?_)
+    exact Prod.ext (hω.1.symm.trans hω'.1) (hω.2.symm.trans hω'.2)
   · rintro ω ⟨h₁, h₂, h₃⟩
-    exact mem_iUnion.2 ⟨⟨(S ω, τ ω), ⟨mem_range_self ω, mem_range_self ω⟩, h₁, h₂⟩,
-      ⟨rfl, rfl⟩, h₃⟩
+    exact ⟨⟨(S ω, τ ω), ⟨mem_range_self ω, mem_range_self ω⟩, h₁, h₂⟩, ⟨rfl, rfl⟩, h₃⟩
 
 /-- The bound of `ofReal_mul_measure_le_of_countable_range` for stopping times of the
 right-continuation of the filtration, with `S ≤ τ ≤ S + δ` and the later time `S + 2 δ`. The range

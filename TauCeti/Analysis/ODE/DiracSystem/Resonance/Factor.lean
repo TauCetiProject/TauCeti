@@ -22,7 +22,10 @@ normalises the functions `a ↦ sin (a + i p)` of a real variable: the modulus o
 
 * `TauCeti.resonanceFactor_sq_mul_sinh`: `γ(p)² sinh 2p = 2`.
 * `TauCeti.resonanceFactor_mul_resonanceFactor`: `γ(p) γ(p') = 2 / √(sinh 2p sinh 2p')`.
+* `TauCeti.pos_and_resonanceFactor_eq_iff`: for `g ≥ 0`, `g² sinh 2p = 2` exactly when `p > 0` and
+  `γ(p) = g`.
 * `TauCeti.isEquivalent_resonanceFactor`: `γ(p) ~ 2 e^{-p}` as `p → ∞`.
+* `TauCeti.two_mul_exp_neg_le_resonanceFactor`: `2 e^{-p} ≤ γ(p)` for `p > 0`.
 * `TauCeti.sq_norm_resonanceFactor_mul_sin`:
   `|γ(p) sin (a + ip)|² = 2 (sin² a + sinh² p) / sinh 2p`.
 * `TauCeti.tanh_le_sq_norm_resonanceFactor_mul_sin`,
@@ -86,6 +89,16 @@ theorem resonanceFactor_mul_resonanceFactor (hp : 0 ≤ p) (p' : ℝ) :
   rw [resonanceFactor_def, resonanceFactor_def, div_mul_div_comm,
     Real.mul_self_sqrt zero_le_two, Real.sqrt_mul (Real.sinh_nonneg_iff.2 (by positivity))]
 
+/-- The relation `g² sinh 2p = 2` characterises `γ(p)` for `p > 0`: for `g ≥ 0` it holds exactly
+when `p > 0` and `γ(p) = g`. -/
+theorem pos_and_resonanceFactor_eq_iff {g : ℝ} (hg : 0 ≤ g) :
+    0 < p ∧ resonanceFactor p = g ↔ g ^ 2 * Real.sinh (2 * p) = 2 := by
+  refine ⟨fun ⟨hp, h⟩ ↦ h ▸ resonanceFactor_sq_mul_sinh hp, fun h ↦ ?_⟩
+  have hsinh : 0 < Real.sinh (2 * p) := pos_of_mul_pos_right (two_pos.trans_eq h.symm) (sq_nonneg g)
+  have hp : 0 < p := by linarith [Real.sinh_pos_iff.1 hsinh]
+  refine ⟨hp, (sq_eq_sq₀ (resonanceFactor_nonneg p) hg).1 ?_⟩
+  rw [resonanceFactor_sq hp.le, div_eq_iff hsinh.ne', h]
+
 /-- The closed form `γ(p) = 2 e^{-p} / √(1 - e^{-4p})` for `p > 0`. -/
 private theorem resonanceFactor_eq_exp_div (hp : 0 < p) :
     resonanceFactor p = 2 * Real.exp (-p) / √(1 - Real.exp (-(4 * p))) := by
@@ -102,6 +115,16 @@ private theorem resonanceFactor_eq_exp_div (hp : 0 < p) :
     rw [Real.exp_neg, ← Real.exp_natCast_mul]; norm_num
   rw [h2, h3, h4, Real.exp_neg]
   field_simp
+
+/-- `2 e^{-p} ≤ γ(p)` for `p > 0`. -/
+theorem two_mul_exp_neg_le_resonanceFactor (hp : 0 < p) :
+    2 * Real.exp (-p) ≤ resonanceFactor p := by
+  have h : 0 < 1 - Real.exp (-(4 * p)) := by
+    rw [sub_pos, Real.exp_lt_one_iff]
+    linarith
+  rw [resonanceFactor_eq_exp_div hp, le_div_iff₀ (Real.sqrt_pos.2 h)]
+  refine mul_le_of_le_one_right (by positivity) (Real.sqrt_le_one.2 ?_)
+  linarith [Real.exp_pos (-(4 * p))]
 
 /-- `γ(p) ~ 2 e^{-p}` as `p → ∞`. -/
 theorem isEquivalent_resonanceFactor :
