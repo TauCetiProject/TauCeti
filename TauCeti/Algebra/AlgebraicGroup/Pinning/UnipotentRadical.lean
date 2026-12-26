@@ -94,8 +94,10 @@ theorem isPositiveRoot_of_mem_lieSubalgebra
   rw [map_smul]
   exact (B.lieSubalgebra (B := k)).smul_mem c hxB
 
-/-- **The Lie algebra of a closed subgroup of a reductive group containing the maximal torus** is
-spanned by the Lie algebra of the torus and the root spaces of its positive roots. -/
+omit [IsAlgClosed k] in
+/-- **The Lie algebra of a closed subgroup of a reductive group containing the split maximal
+torus** is spanned by the Lie algebra of the torus and the root spaces of its positive roots,
+over a field of characteristic zero. -/
 theorem lieSubalgebra_eq_sup_iSup_isPositiveRoot
     (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
     (T : SplitMaximalTorus k H r) {B : HopfIdeal k H} (hBT : B ≤ T.definingIdeal) :
@@ -278,6 +280,7 @@ theorem isIso_productMapOfNormal_unipotentRadical (P : Pinning k H r) :
   exact HopfIdeal.IsMaximalTorus.isIso_productMapOfNormal_unipotentRadical
     (G := quotient (of k H) P.borel) P.isMaximalTorus_map_torus
 
+omit [IsAlgClosed k] in
 /-- **The Lie algebra of the Borel subgroup of a pinning** is spanned by the Lie algebra of the
 torus and the positive root spaces. -/
 theorem lieSubalgebra_borel (P : Pinning k H r) :

@@ -88,9 +88,12 @@ private theorem exists_mem_adjointWeightSpace_neg_lie_ne_zero_of_isAlgClosed [Is
   obtain rfl : β = -α := by
     refine eq_neg_of_add_eq_zero_left (Finsupp.ext fun j ↦ ?_)
     have h : κ ⁅y, t j⁆ x = κ y ⁅t j, x⁆ := LieModule.traceForm_apply_lie_apply _ _ _ y (t j) x
-    rw [← lie_skew, ht j hy, ht j hx, map_neg, LinearMap.neg_apply, map_smul, LinearMap.smul_apply,
-      map_smul, ← sub_eq_zero, ← neg_smul, ← sub_smul, smul_eq_zero, or_iff_left hyx] at h
-    have h' : ((β j + α j : ℤ) : k) = 0 := by push_cast; linear_combination -h
+    rw [← lie_skew, ht j hy, ht j hx] at h
+    simp only [map_neg, map_smul, LinearMap.neg_apply, LinearMap.smul_apply, smul_eq_mul] at h
+    have hmul : ((β j + α j : ℤ) : k) * κ y x = 0 := by
+      push_cast
+      linear_combination -h
+    have h' := (mul_eq_zero.mp hmul).resolve_right hyx
     exact_mod_cast h'
   refine ⟨y, hy, fun h ↦ smul_ne_zero hi' hyx ?_⟩
   have h' : κ ⁅t i, x⁆ y = κ (t i) ⁅x, y⁆ := LieModule.traceForm_apply_lie_apply _ _ _ (t i) x y

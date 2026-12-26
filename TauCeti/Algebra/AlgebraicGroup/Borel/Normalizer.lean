@@ -109,7 +109,7 @@ private theorem exists_comp_eq_self_of_forall_parabolicDefiningHopfIdeal_eq
         simp only [MonoidHom.compHom'_apply_apply, MonoidHom.comp_apply, pow_succ,
           MulEquiv.coe_toMonoidHom, MulAut.mul_apply])
 
-variable [IsAlgClosed k] [CharZero k]
+variable [CharZero k]
 
 /-- **A rational point normalizing a maximal torus and a Borel subgroup containing it lies in the
 torus.** For a reductive group over an algebraically closed field of characteristic zero,
@@ -121,6 +121,7 @@ theorem mem_quotientPointsSubgroup_definingIdeal_of_conjugate_eq_self
     (hBT : B ≤ T.definingIdeal) {n : WithConv (H →ₐ[k] k)}
     (hnT : T.definingIdeal.conjugate n = T.definingIdeal) (hnB : B.conjugate n = B) :
     n ∈ CommHopfAlgCat.quotientPointsSubgroup H T.definingIdeal (CommAlgCat.of k k) := by
+  have : IsAlgClosed k := ((HopfIdeal.isBorelOverAlgClosed_iff ..).mp hB).1
   have := hH.smooth
   have := hH.geometricallyConnected.connectedSpace
   obtain ⟨ψ, hψ, rfl⟩ := hB.exists_eq_parabolicDefiningHopfIdeal_cocharacter hH T hBT

@@ -27,9 +27,10 @@ split maximal torus `T`. A cocharacter `ψ` of `T` is *regular* when `⟨α, ψ�
 This file proves that the Borel subgroups of `G` containing `T` are exactly the dynamic parabolic
 subgroups `P(ψ)` of the regular cocharacters `ψ` of `T`.
 
-For regular `ψ` the zero weight space of `ψ` on `𝔤` is the Lie algebra of `T`, so the connected
-group `Z(ψ)` is `T`. Hence `P(ψ)`, an extension of `Z(ψ)` by the unipotent group `U(ψ)`, is
-connected and solvable. For maximality, let `B` be a connected solvable subgroup containing `P(ψ)`,
+Over any field of characteristic zero, the zero weight space of a regular `ψ` on `𝔤` is the Lie
+algebra of `T`, so the connected group `Z(ψ)` is `T`. Hence `P(ψ)`, an extension of `Z(ψ)` by
+the unipotent group `U(ψ)`, is connected and solvable. For maximality, let `B` be a connected
+solvable subgroup containing `P(ψ)`,
 and suppose that `B` has a positive root `α` with `⟨α, ψ⟩ < 0`. Then `-α` is positive for `P(ψ)`,
 hence for `B`. But a connected solvable subgroup has no pair of opposite positive roots: both root
 spaces would lie in the Lie algebra of its unipotent radical, and so would the bracket of two
@@ -102,7 +103,7 @@ theorem isPositiveRoot_parabolicDefiningHopfIdeal_cocharacter_iff (T : SplitMaxi
       (y := {χ | 0 ≤ DiagonalizableGroup.pairing χ ψ}) hα
   exact hx₀ (Submodule.disjoint_def.mp hdisj x hx ((hmem x).mp (h x hx)))
 
-variable [IsAlgClosed k] [CharZero k]
+variable [CharZero k]
 
 section Regular
 
@@ -114,7 +115,7 @@ variable (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
 include hH hψ
 
 /-- **The centralizer of a regular cocharacter is the maximal torus.** If `⟨α, ψ⟩ ≠ 0` for every
-root `α` of a reductive group over an algebraically closed field of characteristic zero,
+root `α` of a reductive group over a field of characteristic zero with split maximal torus `T`,
 then `Z(ψ) = T`. -/
 theorem leviDefiningHopfIdeal_cocharacter_eq_definingIdeal :
     leviDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ) = T.definingIdeal := by
@@ -159,7 +160,7 @@ private theorem isBorelCandidate_parabolicDefiningHopfIdeal_cocharacter :
 /-- **The dynamic parabolic subgroup of a regular cocharacter is a Borel subgroup.** If
 `⟨α, ψ⟩ ≠ 0` for every root `α` of a reductive group over an algebraically closed field of
 characteristic zero, then `P(ψ)` is a Borel subgroup. -/
-theorem isBorelOverAlgClosed_parabolicDefiningHopfIdeal_cocharacter :
+theorem isBorelOverAlgClosed_parabolicDefiningHopfIdeal_cocharacter [IsAlgClosed k] :
     HopfIdeal.IsBorelOverAlgClosed k (FiniteTypeCommHopfAlgCat.of k H)
       (parabolicDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ)) := by
   refine (HopfIdeal.isBorelOverAlgClosed_iff ..).mpr ⟨inferInstance,
