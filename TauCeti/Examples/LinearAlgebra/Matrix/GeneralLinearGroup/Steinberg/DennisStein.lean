@@ -90,15 +90,14 @@ theorem symbol_neg_one_neg_two_ne_zero (R : Type*) [CommRing R] [IsSemireal R] :
   obtain ⟨P, hP⟩ := isSemireal_iff_exists_isOrdering.1 ‹IsSemireal R›
   obtain ⟨F, _, _, _, _, φ, -⟩ := (Subsemiring.isOrdering_iff_exists_ringHom P).1 hP
   have hR : IsUnit (1 - (-1 : R) * -2) := ⟨-1, by push_cast; ring⟩
-  have hu : IsUnit (1 - ((-1 : Fˣ) : F) * -2) := ⟨-1, by push_cast; ring⟩
-  have hval : hu.unit = -1 := Units.ext (by rw [IsUnit.unit_spec]; push_cast; ring)
-  have h : DennisSteinGroup.symbol ((-1 : Fˣ) : F) (-2) = 0 := by
+  have h : DennisSteinGroup.symbol (-1 : F) (-2) = 0 := by
     simpa [DennisSteinGroup.map_symbol φ hR, map_ofNat φ 2] using
       congrArg (DennisSteinGroup.map φ) h₀
-  have h' := DennisSteinGroup.equivSymbolGroup_symbol_unit (-1 : Fˣ) hu
-  rw [h, map_zero, hval] at h'
+  have h' : SymbolGroup.symbol (-1 : Fˣ) (-1) = 0 := by
+    simpa [h, one_add_one_eq_two] using
+      (DennisSteinGroup.equivSymbolGroup_toDennisSteinGroup (.symbol (-1 : Fˣ) (-1))).symm
   refine MilnorK.ofUnit_neg_one_pow_ne_zero (R := F) 2 ?_
-  rw [sq, ← MilnorK.coe_degreeTwoEquiv_symm_symbol, ← h', map_zero, ZeroMemClass.coe_zero]
+  rw [sq, ← MilnorK.coe_degreeTwoEquiv_symm_symbol, h', map_zero, ZeroMemClass.coe_zero]
 
 /-- The Dennis–Stein symbol `⟨-1, -2⟩` is nontrivial in `K₂(F)` for a semireal field `F`, such as
 an ordered field. -/
