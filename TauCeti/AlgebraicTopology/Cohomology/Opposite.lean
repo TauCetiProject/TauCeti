@@ -21,10 +21,13 @@ cohomology, and which sends homotopy equivalences to quasi-isomorphisms.
 * `TauCeti.singularCochainComplexOpFunctor`: the opposite of the singular cochain complex, as a
   functor.
 * `TauCeti.cochainsOp`: the opposite of the module of cochains on a set, as a functor.
+* `TauCeti.singularCochainComplexOpFunctorValueMap`, `TauCeti.cochainsOpValueMap`: the natural
+  transformations of these functors induced by a morphism of values of cochains.
 * `TopCat.singularCochainComplex_op_d`: the differential of the opposite singular cochain complex
   is the alternating sum of the maps of cochains induced by the faces.
 * `TauCeti.singularCochainComplexOpFunctorHomologyIso`: its homology is the opposite of singular
-  cohomology.
+  cohomology, compatibly with morphisms of values
+  (`TauCeti.homologyMap_singularCochainComplexOpFunctorValueMap_app_comp_homologyOp_hom`).
 * `ContinuousMap.HomotopyEquiv.quasiIso_singularCochainComplexOpFunctor_map`: a homotopy
   equivalence induces a quasi-isomorphism.
 -/
@@ -50,6 +53,13 @@ variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Preadditive C]
 morphisms to `M` from the coproduct of copies of `R` indexed by `S`. -/
 abbrev cochainsOp : Type w ⥤ (ModuleCat.{v} k)ᵒᵖ :=
   sigmaConst.obj R ⋙ ((linearYoneda k C).obj M).rightOp
+
+variable {M} {M' : C}
+
+/-- A morphism `ψ : M ⟶ M'` of values induces a map from the opposite of the cochains with values in
+`M'` to the opposite of those with values in `M`: the opposite of postcomposition with `ψ`. -/
+abbrev cochainsOpValueMap (ψ : M ⟶ M') : cochainsOp R k M' ⟶ cochainsOp R k M :=
+  Functor.whiskerLeft (sigmaConst.obj R) (NatTrans.rightOp ((linearYoneda k C).map ψ))
 
 end Preadditive
 
@@ -85,6 +95,79 @@ lemma singularCochainComplexOpFunctorHomologyIso_hom_app (X : TopCat.{w}) (n : �
     (singularCochainComplexOpFunctorHomologyIso R k M n).hom.app X =
       ((X.singularCochainComplex R k M).homologyOp n).hom :=
   (rfl)
+
+variable {M} {M' M'' : C}
+
+/-- A morphism `ψ : M ⟶ M'` of values of cochains induces a map from the opposite singular cochain
+complex with values in `M'` to the one with values in `M`, natural in the space: the opposite of
+postcomposition of cochains with `ψ`. -/
+def singularCochainComplexOpFunctorValueMap (ψ : M ⟶ M') :
+    singularCochainComplexOpFunctor.{w} R k M' ⟶ singularCochainComplexOpFunctor R k M where
+  app X := (HomologicalComplex.opFunctor _ (ComplexShape.up ℕ)).map
+    (((TopCat.toSSet.obj X).chainComplex R).linearYonedaObjMap k ψ).op
+  naturality X Y f := by
+    -- the opposites of the two composites of the change of values with the restriction along `f`
+    have h := ChainComplex.linearYonedaObjMap_comp_linearYonedaFunctor_map k
+      (SSet.chainComplexMap (TopCat.toSSet.map f) R) ψ
+    exact ((Functor.map_comp _ _ _).symm.trans
+      (congrArg (fun φ ↦ (HomologicalComplex.opFunctor _ (ComplexShape.up ℕ)).map φ.op) h)).trans
+      (Functor.map_comp _ _ _)
+
+/-- On a space `X`, the change of values is the opposite of postcomposition of singular cochains
+of `X`. -/
+@[simp]
+lemma singularCochainComplexOpFunctorValueMap_app (ψ : M ⟶ M') (X : TopCat.{w}) :
+    (singularCochainComplexOpFunctorValueMap R k ψ).app X =
+      (HomologicalComplex.opFunctor _ (ComplexShape.up ℕ)).map
+        (((TopCat.toSSet.obj X).chainComplex R).linearYonedaObjMap k ψ).op :=
+  (rfl)
+
+/-- In degree `n`, the change of values of the opposite singular cochain complex is that of the
+cochains on the set of singular `n`-simplices. -/
+lemma singularCochainComplexOpFunctorValueMap_app_f (ψ : M ⟶ M') (X : TopCat.{w}) (n : ℕ) :
+    ((singularCochainComplexOpFunctorValueMap R k ψ).app X).f n =
+      (cochainsOpValueMap R k ψ).app ((TopCat.toSSet.obj X) _⦋n⦌) := by
+  rw [singularCochainComplexOpFunctorValueMap_app]
+  refine Quiver.Hom.unop_inj (ModuleCat.hom_ext (LinearMap.ext fun a ↦ ?_))
+  -- The singular `n`-chains are by definition the coproduct `sigmaConst.obj R` of the set of
+  -- singular `n`-simplices, so both sides are maps of the same module of cochains. The left side is
+  -- the degree `n` part of `linearYonedaObjMap`, which `HomologicalComplex.opFunctor` leaves
+  -- unchanged up to `op`, and it sends `a` to `a ≫ ψ` by `linearYonedaObjMap_f_hom_apply`. The
+  -- right side is the component of `(linearYoneda k C).map ψ`, which is by definition `a ↦ a ≫ ψ`.
+  exact ChainComplex.linearYonedaObjMap_f_hom_apply k ((TopCat.toSSet.obj X).chainComplex R) ψ n a
+
+/-- The identity of the values induces the identity. -/
+@[simp]
+lemma singularCochainComplexOpFunctorValueMap_id :
+    singularCochainComplexOpFunctorValueMap.{w} R k (𝟙 M) = 𝟙 _ := by
+  ext X : 2
+  rw [singularCochainComplexOpFunctorValueMap_app, ChainComplex.linearYonedaObjMap_id, op_id]
+  exact CategoryTheory.Functor.map_id _ _
+
+/-- The changes of values compose, contravariantly. -/
+@[reassoc]
+lemma singularCochainComplexOpFunctorValueMap_comp (ψ : M ⟶ M') (ψ' : M' ⟶ M'') :
+    singularCochainComplexOpFunctorValueMap.{w} R k (ψ ≫ ψ') =
+      singularCochainComplexOpFunctorValueMap R k ψ' ≫
+        singularCochainComplexOpFunctorValueMap R k ψ := by
+  ext X : 2
+  rw [NatTrans.comp_app, singularCochainComplexOpFunctorValueMap_app,
+    singularCochainComplexOpFunctorValueMap_app, singularCochainComplexOpFunctorValueMap_app,
+    ChainComplex.linearYonedaObjMap_comp, op_comp]
+  exact Functor.map_comp _ _ _
+
+/-- On the homology of the opposite singular cochain complexes, the change of values is the opposite
+of the change of values on singular cohomology. -/
+@[reassoc]
+lemma homologyMap_singularCochainComplexOpFunctorValueMap_app_comp_homologyOp_hom (ψ : M ⟶ M')
+    (X : TopCat.{w}) (n : ℕ) :
+    HomologicalComplex.homologyMap ((singularCochainComplexOpFunctorValueMap R k ψ).app X) n ≫
+        ((X.singularCochainComplex R k M).homologyOp n).hom =
+      ((X.singularCochainComplex R k M').homologyOp n).hom ≫
+        (X.singularCohomologyValueMap (R := R) k ψ n).op := by
+  rw [singularCochainComplexOpFunctorValueMap_app]
+  exact HomologicalComplex.homologyOp_hom_naturality
+    (((TopCat.toSSet.obj X).chainComplex R).linearYonedaObjMap k ψ) n
 
 end TauCeti
 
