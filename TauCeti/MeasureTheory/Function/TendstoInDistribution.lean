@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
+public import Mathlib.Topology.Separation.GDelta
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Measure.FiniteMeasureProd
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
@@ -203,10 +204,12 @@ theorem _root_.Topology.IsInducing.tendstoInDistribution_comp_iff [BorelSpace E]
     Measure.toProbabilityMeasure_map_map (hgm _) hZ] using h.tendsto
 
 /-- **Convergence in distribution from bounded continuous test functions**, along a nontrivial
-filter and on varying spaces. The limit `Z` need not be assumed almost everywhere measurable: if it
-were not, some `f ∘ Z` and `f ∘ Z + 1` would both have the integral `0` by convention. -/
-theorem tendstoInDistribution_of_forall_integral_tendsto [TopologicalSpace.PseudoMetrizableSpace E]
-    [BorelSpace E] [MeasurableSpace.CountablyGenerated E] {l : Filter ι} [l.NeBot]
+filter and on varying spaces, for random variables in a perfectly normal space, for instance a
+pseudometrizable space, with a countably generated Borel σ-algebra. The limit `Z` need not be
+assumed almost everywhere measurable: if it were not, some `f ∘ Z` and `f ∘ Z + 1` would both have
+the integral `0` by convention. -/
+theorem tendstoInDistribution_of_forall_integral_tendsto [PerfectlyNormalSpace E] [BorelSpace E]
+    [MeasurableSpace.CountablyGenerated E] {l : Filter ι} [l.NeBot]
     {X : (i : ι) → Ω i → E} {Z : Ω' → E} (hX : ∀ i, AEMeasurable (X i) (μ i))
     (h : ∀ f : E →ᵇ ℝ, Tendsto (fun i ↦ ∫ ω, f (X i ω) ∂μ i) l (𝓝 (∫ ω, f (Z ω) ∂μ'))) :
     TendstoInDistribution X l Z μ μ' := by
