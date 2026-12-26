@@ -31,11 +31,11 @@ equation has a smooth representative whose classical gradient agrees almost ever
 weak gradient. This allows classical interior estimates to be applied to weak solutions of the
 frozen coefficient equation.
 
-Conversely, without any regularity of the coefficients, a `C¹` function `u` on an open set, square
-integrable together with `∇u` and satisfying the classical weak equation `∫ ⟨a ∇u, ∇φ⟩ = 0` against
-smooth compactly supported tests, is an `H¹` weak solution with weak gradient `∇u` as soon as `a` is
-bounded (`ContDiffOn.exists_w1p_value_gradient_ae_eq_and_forall_energyFormH1_eq_zero`). The square
-integrability is automatic on an open set with compact closure in the domain of `u`
+Conversely, for coefficients `a` that are only measurable and essentially bounded, a `C¹` function
+`u` on an open set, square integrable together with `∇u` and satisfying the classical weak equation
+`∫ ⟨a ∇u, ∇φ⟩ = 0` against smooth compactly supported tests, is an `H¹` weak solution with weak
+gradient `∇u` (`ContDiffOn.exists_w1p_value_gradient_ae_eq_and_forall_energyFormH1_eq_zero`). The
+square integrability is automatic on an open set with compact closure in the domain of `u`
 (`ContDiffOn.exists_w1p_value_gradient_ae_eq_and_forall_energyFormH1_eq_zero_of_isCompact`), in
 particular on an interior ball
 (`exists_w1p_ball_value_gradient_ae_eq_and_forall_energyFormH1_eq_zero_of_contDiffOn`).
