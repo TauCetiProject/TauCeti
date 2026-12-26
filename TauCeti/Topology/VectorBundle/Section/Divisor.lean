@@ -7,9 +7,9 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.Topology.VectorBundle.Basic
+import Mathlib.LinearAlgebra.Dimension.Finite
 
 import TauCeti.Topology.FiberBundle.Separation
-import TauCeti.Topology.VectorBundle.Hom
 import TauCeti.Topology.VectorBundle.LineEquiv
 import TauCeti.Topology.VectorBundle.Section.Basic
 import TauCeti.Topology.VectorBundle.Smul
@@ -109,30 +109,6 @@ section Line
 
 variable [NormedAddCommGroup F] [NormedSpace 𝕜 F] [∀ b, TopologicalSpace (E b)] [FiberBundle F E]
   [VectorBundle 𝕜 F E]
-
-/-- Wherever `τ` does not vanish, a section of a line bundle is a multiple of `τ`. -/
-private theorem exists_forall_eq_smul (hF : Module.finrank 𝕜 F = 1) (σ τ : ∀ b, E b) :
-    ∃ c : B → 𝕜, ∀ b, τ b ≠ 0 → σ b = c b • τ b := by
-  choose! c hc using fun b (hb : τ b ≠ 0) ↦
-    (⟨lineCoord hF hb (σ b), (lineCoord_smul_self hF hb _).symm⟩ : ∃ c : 𝕜, σ b = c • τ b)
-  exact ⟨c, hc⟩
-
-/-- **The transition between two local frames of a line bundle.** If `τ` is a local frame near
-`b₀`, continuous and vanishing nowhere, then near `b₀` every section `σ` is `c • τ` for a scalar
-function `c` that is continuous wherever `σ` is continuous and nonzero wherever `σ` is nonzero. -/
-private theorem exists_eventually_eq_smul_and_continuousAt (hF : Module.finrank 𝕜 F = 1)
-    {σ τ : ∀ b, E b} {b₀ : B}
-    (hτ : ∀ᶠ b in 𝓝 b₀, ContinuousAt (fun b ↦ TotalSpace.mk' F b (τ b)) b ∧ τ b ≠ 0) :
-    ∃ c : B → 𝕜, ∀ᶠ b in 𝓝 b₀, σ b = c b • τ b ∧
-      (ContinuousAt (fun b ↦ TotalSpace.mk' F b (σ b)) b → ContinuousAt c b) ∧
-      (σ b ≠ 0 → c b ≠ 0) := by
-  obtain ⟨c, hc₁⟩ := exists_forall_eq_smul hF σ τ
-  have hc : ∀ᶠ b in 𝓝 b₀, σ b = c b • τ b := hτ.mono fun b hb ↦ hc₁ b hb.2
-  refine ⟨c, ?_⟩
-  filter_upwards [hτ, hc.eventually_nhds] with b ⟨hτc, hτ₀⟩ hcb
-  refine ⟨hcb.self_of_nhds, fun hσc ↦ continuousAt_of_eventually_eq_smul
-    (φ := fun b ↦ TotalSpace.mk' F b (τ b)) hτc hσc (hcb.mono fun b hb ↦ by simp [← hb]) hτ₀,
-    fun hσ₀ hc₀ ↦ hσ₀ (by rw [hcb.self_of_nhds, hc₀, zero_smul])⟩
 
 /-- A continuous isomorphism from a line bundle carries a section to one with the same divisor. -/
 theorem sameDivisor_apply (hF : Module.finrank 𝕜 F = 1) {Φ : ∀ b, E b ≃ₗ[𝕜] E' b}
@@ -239,7 +215,7 @@ sections of line bundles `E` and `E'` over an arbitrary space, with the same div
 that the points where `s` does not vanish are dense. Then there are linear isomorphisms
 `Φ b : E b ≃ E' b`, continuous on total spaces in both directions, with `Φ b (s b) = s' b` at every
 point. They are unique (`TauCeti.VectorBundle.eq_of_apply_eq_of_dense`). -/
-theorem exists_continuousLinearEquiv [CompleteSpace 𝕜] (h : SameDivisor 𝕜 F F' s s')
+theorem exists_continuousLinearEquiv (h : SameDivisor 𝕜 F F' s s')
     (hF : Module.finrank 𝕜 F = 1) (hF' : Module.finrank 𝕜 F' = 1) (hs : Dense {b | s b ≠ 0}) :
     ∃ Φ : ∀ b, E b ≃L[𝕜] E' b,
       (Continuous fun v : TotalSpace F E ↦ TotalSpace.mk' F' v.proj (Φ v.proj v.snd)) ∧
@@ -251,16 +227,16 @@ theorem exists_continuousLinearEquiv [CompleteSpace 𝕜] (h : SameDivisor 𝕜 
   -- At `b`, the isomorphism carries the frame `σ b` chosen at `b` to the frame `σ' b`.
   let Φ (b : B) : E b ≃L[𝕜] E' b := (lineCoord hF (hσ b)).trans (lineCoord hF' (hσ' b)).symm
   have hΦσ (b : B) (c : 𝕜) : Φ b (c • σ b b) = c • σ' b b := by simp [Φ]
-  have hΦ : Continuous fun v : TotalSpace F E ↦ TotalSpace.mk' F' v.proj (Φ v.proj v.snd) := by
-    refine continuous_totalSpaceMk_of_eventually_apply_eq hF
-      (fun b ↦ ((Φ b : E b ≃ₗ[𝕜] E' b) : E b →ₗ[𝕜] E' b)) fun b₀ ↦
-      ⟨σ b₀, σ' b₀, (hf b₀).self_of_nhds.1.1, (hf b₀).self_of_nhds.2.1, hσ b₀,
-        (hf b₀).eventually_nhds.mono fun b hb ↦ ?_⟩
-    obtain ⟨c, hc, hc'⟩ := exists_smul_eq hF
-      (mem_closure_iff_frequently.1 (hs b)) hb (hf b)
-    exact (congrArg (Φ b) hc).trans ((hΦσ b c).trans hc'.symm)
-  have : FiniteDimensional 𝕜 F := Module.finite_of_finrank_eq_succ hF
-  refine ⟨Φ, hΦ, continuous_bundle_symm Φ hΦ, fun b ↦ ?_⟩
+  -- Near `b₀` it also carries the frame `σ b₀` to the frame `σ' b₀`.
+  have hev (b₀ : B) : ∀ᶠ b in 𝓝 b₀, Φ b (σ b₀ b) = σ' b₀ b :=
+    (hf b₀).eventually_nhds.mono fun b hb ↦ by
+      obtain ⟨c, hc, hc'⟩ := exists_smul_eq hF (mem_closure_iff_frequently.1 (hs b)) hb (hf b)
+      rw [hc, hΦσ, hc']
+  refine ⟨Φ, continuous_totalSpaceMk_of_eventually_apply_eq hF (fun b ↦ (Φ b).toLinearMap)
+    fun b₀ ↦ ⟨σ b₀, σ' b₀, (hf b₀).self_of_nhds.1.1, (hf b₀).self_of_nhds.2.1, hσ b₀, hev b₀⟩,
+    continuous_totalSpaceMk_of_eventually_apply_eq hF' (fun b ↦ (Φ b).symm.toLinearMap)
+    fun b₀ ↦ ⟨σ' b₀, σ b₀, (hf b₀).self_of_nhds.2.1, (hf b₀).self_of_nhds.1.1, hσ' b₀,
+      (hev b₀).mono fun b hb ↦ (Φ b).symm_apply_eq.2 hb.symm⟩, fun b ↦ ?_⟩
   rw [(hf b).self_of_nhds.1.2.2, hΦσ, (hf b).self_of_nhds.2.2.2]
 
 end SameDivisor
@@ -268,8 +244,8 @@ end SameDivisor
 /-- **Line bundles with a section are classified by divisors.** For sections `s` and `s'` of line
 bundles `E` and `E'`, with `s` nonzero on a dense set, `s` and `s'` have the same divisor exactly
 when an isomorphism `E ≃ E'`, continuous on total spaces, carries `s` to `s'`. -/
-theorem sameDivisor_iff_exists_continuousLinearEquiv [CompleteSpace 𝕜]
-    (hF : Module.finrank 𝕜 F = 1) (hF' : Module.finrank 𝕜 F' = 1) (hs : Dense {b | s b ≠ 0}) :
+theorem sameDivisor_iff_exists_continuousLinearEquiv (hF : Module.finrank 𝕜 F = 1)
+    (hF' : Module.finrank 𝕜 F' = 1) (hs : Dense {b | s b ≠ 0}) :
     SameDivisor 𝕜 F F' s s' ↔ ∃ Φ : ∀ b, E b ≃L[𝕜] E' b,
       (Continuous fun v : TotalSpace F E ↦ TotalSpace.mk' F' v.proj (Φ v.proj v.snd)) ∧
       ∀ b, Φ b (s b) = s' b := by
