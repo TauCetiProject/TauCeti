@@ -73,10 +73,9 @@ stationary cylinder over `x` near `ζ`: the hypotheses of the chart lemmas along
 chart facts are those of
 `TauCeti.Floer.exists_det_fderiv_eq_sq_and_perturbationPullback_realChart_of_two_le`. -/
 private theorem realChart_end_of_orbit {H : ι → ℝ → V → ℝ} {Hout : ℝ → V → ℝ}
-    (hH : ∀ i, Periodic (H i) 1) (hHs : ∀ i, ContDiff ℝ 2 (uncurry (H i)))
-    (hHout : Periodic Hout 1) (hHouts : ContDiff ℝ 2 (uncurry Hout)) (ha : ∀ i, a i ≠ 0)
+    {i : ι} (hH : Periodic (H i) 1) (hHs : ContDiff ℝ 2 (uncurry (H i))) (ha : a i ≠ 0)
     (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
-    (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) {i : ι} {x : ℝ → V}
+    (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) {x : ℝ → V}
     {Ks Kt : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V} {R : ℝ}
     (hK : ∀ ζ : ℝ × ℝ, R < ζ.1 →
       Ks (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ) = (fun y ↦
@@ -107,8 +106,7 @@ private theorem realChart_end_of_orbit {H : ι → ℝ → V → ℝ} {Hout : �
   have hζR : R < ζ.1 := (le_max_left R 2).trans_lt hζ
   have hζ2 : 2 ≤ ζ.1 := (le_max_right R 2).trans hζ.le
   obtain ⟨r, hr, hψ, hψJ, hdet, hKK, hKs₀, hKtH, hρ⟩ :=
-    exists_det_fderiv_eq_sq_and_perturbationPullback_realChart_of_two_le hH hHs hHout hHouts ha
-      hsep hout i hζ2
+    exists_det_fderiv_eq_sq_and_perturbationPullback_realChart_of_two_le hH hHs ha hsep hout hζ2
   -- The perturbation near `ψ_i ζ` is that of the end.
   have hpb (v : ℝ × ℝ) : Floer.perturbationPullback
       (realChart fun z ↦ c i + a i * zero.cylindricalEndLift z) Ks Kt v ζ =
@@ -118,7 +116,7 @@ private theorem realChart_end_of_orbit {H : ι → ℝ → V → ℝ} {Hout : �
           Complex.I) v ζ := by
     funext y
     simp only [Floer.perturbationPullback_apply, (hK ζ hζR).1, (hK ζ hζR).2]
-  refine ⟨equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_ne hsep (ha i)
+  refine ⟨equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_ne hsep ha
     (by linarith), r, hr, hψ, hψJ, hdet, by rw [(hK ζ hζR).1]; exact hKK 1,
     by rw [(hK ζ hζR).2]; exact hKK Complex.I, hρ, by rw [hpb, hKs₀], by rw [hpb, hKtH], ?_⟩
   filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds hζR] with ζ' hζ'
@@ -133,8 +131,7 @@ point at `φ'_∞ ζ`, the weight satisfies `ρ^(-1/2) ≤ r / π`, the datum pu
 `-Hout(-t) dt` and `u ∘ φ'_∞` is the stationary cylinder over `x` near `ζ`. The chart facts are
 those of `TauCeti.Floer.exists_det_fderiv_eq_sq_and_perturbationPullback_positiveEndChart_inf`. -/
 private theorem positiveEndChart_inf_end_of_orbit {H : ι → ℝ → V → ℝ}
-    {Hout : ℝ → V → ℝ} (hH : ∀ i, Periodic (H i) 1) (hHs : ∀ i, ContDiff ℝ 2 (uncurry (H i)))
-    (hHout : Periodic Hout 1) (hHouts : ContDiff ℝ 2 (uncurry Hout)) (ha : ∀ i, a i ≠ 0)
+    {Hout : ℝ → V → ℝ} (hHout : Periodic Hout 1) (hHouts : ContDiff ℝ 2 (uncurry Hout))
     (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π))
     {x : ℝ → V} {Ks Kt : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V} {R : ℝ}
     (hK : ∀ ζ : ℝ × ℝ, R < ζ.1 →
@@ -158,7 +155,7 @@ private theorem positiveEndChart_inf_end_of_orbit {H : ι → ℝ → V → ℝ}
   have hζR : R < ζ.1 := (le_max_left R 2).trans_lt hζ
   have hζ2 : 2 ≤ ζ.1 := (le_max_right R 2).trans hζ.le
   obtain ⟨r, hr, hψ, hψJ, hdet, hKK, hKs₀, hKtH, hρ⟩ :=
-    exists_det_fderiv_eq_sq_and_perturbationPullback_positiveEndChart_inf hH hHs hHout hHouts ha
+    exists_det_fderiv_eq_sq_and_perturbationPullback_positiveEndChart_inf (H := H) hHout hHouts
       hout hζ2
   -- The perturbation near `φ'_∞ ζ` is that of the end.
   have hpb (v : ℝ × ℝ) : Floer.perturbationPullback (positiveEndChart inf) Ks Kt v ζ =
@@ -179,13 +176,13 @@ private theorem positiveEndChart_inf_end_of_orbit {H : ι → ℝ → V → ℝ}
 sphere with moving input ends on the part `s > R` of the input end `i`, read in the chart `ψ_i`, and
 let `u ∘ ψ_i` be an orbit `x` of `H i` beyond `R`. Then `u` solves the Floer equation of
 `(J, K_s, K_t)`, for every family of almost complex structures `J`, at every point `ψ_i ζ` with
-`s > max R 2` at which it is differentiable. The other ends of `u` are arbitrary. -/
+`s > max R 2` at which it is differentiable. Only the Hamiltonian and the scale of the end `i` are
+constrained; the other Hamiltonians and scales, and the other ends of `u`, are arbitrary. -/
 theorem isComplexLinearMap_perturbedFDeriv_realChart_of_orbit (ω : SymplecticForm V)
-    {H : ι → ℝ → V → ℝ} {Hout : ℝ → V → ℝ} (hH : ∀ i, Periodic (H i) 1)
-    (hHs : ∀ i, ContDiff ℝ 2 (uncurry (H i))) (hHout : Periodic Hout 1)
-    (hHouts : ContDiff ℝ 2 (uncurry Hout)) (ha : ∀ i, a i ≠ 0)
+    {H : ι → ℝ → V → ℝ} {Hout : ℝ → V → ℝ} {i : ι} (hH : Periodic (H i) 1)
+    (hHs : ContDiff ℝ 2 (uncurry (H i))) (ha : a i ≠ 0)
     (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
-    (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) {i : ι} {x : ℝ → V}
+    (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) {x : ℝ → V}
     (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H i t) (x t)) t)
     (J : ℝ × ℝ → V → AlmostComplexStructure V) {Ks Kt : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V} {R : ℝ}
     (hK : ∀ ζ : ℝ × ℝ, R < ζ.1 →
@@ -205,7 +202,7 @@ theorem isComplexLinearMap_perturbedFDeriv_realChart_of_orbit (ω : SymplecticFo
       (ω.perturbedFDeriv Ks Kt u
         (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ) : ℝ × ℝ →ₗ[ℝ] V) := by
   obtain ⟨-, r, hr, hψ, hψJ, hdet, hKs, hKt, -, hKs₀, hKtH, hux'⟩ :=
-    realChart_end_of_orbit hH hHs hHout hHouts ha hsep hout hK hux hζ
+    realChart_end_of_orbit hH hHs ha hsep hout hK hux hζ
   exact ω.isComplexLinearMap_perturbedFDeriv_of_perturbationPullback_of_orbit hψ hψJ
     (by rw [hdet]; positivity) (hKs.differentiable two_ne_zero _)
     (hKt.differentiable two_ne_zero _) hKs₀ hKtH (hx ζ.2) hux' hu _
@@ -214,11 +211,11 @@ theorem isComplexLinearMap_perturbedFDeriv_realChart_of_orbit (ω : SymplecticFo
 a sphere with moving input ends on the part `s > R` of the output end, read in the positive end
 chart `φ'_∞`, and let `u ∘ φ'_∞` be an orbit `x` of `t ↦ -Hout(-t)` beyond `R`. Then `u` solves the
 Floer equation of `(J, K_s, K_t)`, for every family of almost complex structures `J`, at every point
-`φ'_∞ ζ` with `s > max R 2` at which it is differentiable. The input ends of `u` are arbitrary. -/
+`φ'_∞ ζ` with `s > max R 2` at which it is differentiable. The input Hamiltonians and scales, and
+the input ends of `u`, are arbitrary. -/
 theorem isComplexLinearMap_perturbedFDeriv_positiveEndChart_inf_of_orbit (ω : SymplecticForm V)
-    {H : ι → ℝ → V → ℝ} {Hout : ℝ → V → ℝ} (hH : ∀ i, Periodic (H i) 1)
-    (hHs : ∀ i, ContDiff ℝ 2 (uncurry (H i))) (hHout : Periodic Hout 1)
-    (hHouts : ContDiff ℝ 2 (uncurry Hout)) (ha : ∀ i, a i ≠ 0)
+    {H : ι → ℝ → V → ℝ} {Hout : ℝ → V → ℝ} (hHout : Periodic Hout 1)
+    (hHouts : ContDiff ℝ 2 (uncurry Hout))
     (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) {x : ℝ → V}
     (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (fun y ↦ -Hout (-t) y) (x t)) t)
     (J : ℝ × ℝ → V → AlmostComplexStructure V) {Ks Kt : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V} {R : ℝ}
@@ -233,7 +230,7 @@ theorem isComplexLinearMap_perturbedFDeriv_positiveEndChart_inf_of_orbit (ω : S
       (J (positiveEndChart inf ζ) (u (positiveEndChart inf ζ)))
       (ω.perturbedFDeriv Ks Kt u (positiveEndChart inf ζ) : ℝ × ℝ →ₗ[ℝ] V) := by
   obtain ⟨-, r, hr, hψ, hψJ, hdet, hKs, hKt, -, hKs₀, hKtH, hux'⟩ :=
-    positiveEndChart_inf_end_of_orbit hH hHs hHout hHouts ha hout hK hux hζ
+    positiveEndChart_inf_end_of_orbit hHout hHouts hout hK hux hζ
   exact ω.isComplexLinearMap_perturbedFDeriv_of_perturbationPullback_of_orbit
     (He := fun t y ↦ -Hout (-t) y) hψ hψJ (by rw [hdet]; positivity)
     (hKs.differentiable two_ne_zero _) (hKt.differentiable two_ne_zero _) hKs₀ hKtH (hx ζ.2)
@@ -299,11 +296,11 @@ theorem isComplexLinearMap_perturbedFDeriv_and_tendstoUniformlyOn_of_movingEnds_
   refine ⟨fun i ζ hζ ↦ ?_, fun ζ hζ ↦ ?_, fun i ↦ (hlim i).1.tendstoUniformlyOn,
     fun i ↦ (hlim i).2.tendstoUniformlyOn, hlimout.1.tendstoUniformlyOn,
     hlimout.2.tendstoUniformlyOn⟩
-  · exact ω.isComplexLinearMap_perturbedFDeriv_realChart_of_orbit hH hHs hHout hHouts ha hsep hout
+  · exact ω.isComplexLinearMap_perturbedFDeriv_realChart_of_orbit (hH i) (hHs i) (ha i) hsep hout
       (hx i) J (hK i) (hux i) hζ
       (hu _ (equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_ne hsep (ha i)
         (by linarith [le_max_right R 2])))
-  · exact ω.isComplexLinearMap_perturbedFDeriv_positiveEndChart_inf_of_orbit hH hHs hHout hHouts ha
+  · exact ω.isComplexLinearMap_perturbedFDeriv_positiveEndChart_inf_of_orbit hHout hHouts
       hout hxout J hKout huxout hζ (hu _ (equivRealProdCLM_symm_positiveEndChart_inf_ne
         (fun i ↦ by linarith [hout i, norm_nonneg (a i)]) (by linarith [le_max_right R 2])))
 
@@ -316,11 +313,10 @@ every point `ψ_i ζ` with `s > max R 2`, the coefficient fields on conformal je
 operators along `u` of two families of structures `J`, `J'` differ by at most
 `(1 + ‖D_t‖ / 2π) ‖J(ψ_i ζ, x t) - J'(ψ_i ζ, x t)‖`, for `D_t = dX_{H_i(t)}(x(t))`. -/
 theorem norm_floerConformalJetCoeff_sub_le_of_movingEnds_realChart_of_orbit (ω : SymplecticForm V)
-    {H : ι → ℝ → V → ℝ} {Hout : ℝ → V → ℝ} (hH : ∀ i, Periodic (H i) 1)
-    (hHs : ∀ i, ContDiff ℝ 2 (uncurry (H i))) (hHout : Periodic Hout 1)
-    (hHouts : ContDiff ℝ 2 (uncurry Hout)) (ha : ∀ i, a i ≠ 0)
+    {H : ι → ℝ → V → ℝ} {Hout : ℝ → V → ℝ} {i : ι} (hH : Periodic (H i) 1)
+    (hHs : ContDiff ℝ 2 (uncurry (H i))) (ha : a i ≠ 0)
     (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
-    (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) {i : ι} {x : ℝ → V}
+    (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) {x : ℝ → V}
     (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H i t) (x t)) t)
     (J J' : ℝ × ℝ → V → AlmostComplexStructure V) {Ks Kt : ℝ × ℝ → V → ℝ} {R : ℝ}
     (hK : ∀ ζ : ℝ × ℝ, R < ζ.1 →
@@ -347,7 +343,7 @@ theorem norm_floerConformalJetCoeff_sub_le_of_movingEnds_realChart_of_orbit (ω 
           (J' (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ)
               (x ζ.2)).toLinearMap.toContinuousLinearMap‖ := by
   obtain ⟨hne, r, hr, hψ, hψJ, hdet, hKs, hKt, hρ, hKs₀, hKtH, hux'⟩ :=
-    realChart_end_of_orbit hH hHs hHout hHouts ha hsep hout hK hux hζ
+    realChart_end_of_orbit hH hHs ha hsep hout hK hux hζ
   exact ω.norm_floerConformalJetCoeff_sub_le_of_perturbationPullback_of_orbit hψ hψJ hdet hr hKs
     hKt hKs₀ hKtH (hx ζ.2) hux' (hu _ hne) hρ (by positivity)
 
@@ -359,9 +355,8 @@ fields on conformal jets of the linearized operators along `u` of two families o
 `J'` differ by at most `(1 + ‖D_t‖ / π) ‖J(φ'_∞ ζ, x t) - J'(φ'_∞ ζ, x t)‖`, for
 `D_t = dX_{-Hout(-t)}(x(t))`. -/
 theorem norm_floerConformalJetCoeff_sub_le_of_movingEnds_positiveEndChart_inf_of_orbit
-    (ω : SymplecticForm V) {H : ι → ℝ → V → ℝ} {Hout : ℝ → V → ℝ} (hH : ∀ i, Periodic (H i) 1)
-    (hHs : ∀ i, ContDiff ℝ 2 (uncurry (H i))) (hHout : Periodic Hout 1)
-    (hHouts : ContDiff ℝ 2 (uncurry Hout)) (ha : ∀ i, a i ≠ 0)
+    (ω : SymplecticForm V) {H : ι → ℝ → V → ℝ} {Hout : ℝ → V → ℝ} (hHout : Periodic Hout 1)
+    (hHouts : ContDiff ℝ 2 (uncurry Hout))
     (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) {x : ℝ → V}
     (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (fun y ↦ -Hout (-t) y) (x t)) t)
     (J J' : ℝ × ℝ → V → AlmostComplexStructure V) {Ks Kt : ℝ × ℝ → V → ℝ} {R : ℝ}
@@ -383,7 +378,7 @@ theorem norm_floerConformalJetCoeff_sub_le_of_movingEnds_positiveEndChart_inf_of
         ‖(J (positiveEndChart inf ζ) (x ζ.2)).toLinearMap.toContinuousLinearMap -
           (J' (positiveEndChart inf ζ) (x ζ.2)).toLinearMap.toContinuousLinearMap‖ := by
   obtain ⟨hne, r, hr, hψ, hψJ, hdet, hKs, hKt, hρ, hKs₀, hKtH, hux'⟩ :=
-    positiveEndChart_inf_end_of_orbit hH hHs hHout hHouts ha hout hK hux hζ
+    positiveEndChart_inf_end_of_orbit hHout hHouts hout hK hux hζ
   exact ω.norm_floerConformalJetCoeff_sub_le_of_perturbationPullback_of_orbit
     (He := fun t y ↦ -Hout (-t) y) hψ hψJ hdet hr hKs hKt hKs₀ hKtH (hx ζ.2) hux' (hu _ hne) hρ
     (by positivity)

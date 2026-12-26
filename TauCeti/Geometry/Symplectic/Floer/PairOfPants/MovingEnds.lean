@@ -421,9 +421,9 @@ open TauCeti.Complex (realChart) in
 continuation datum `β(s - 1) H_i(t) dt` in the coordinates of the end lift
 `z ↦ c i + a i φ₀(z)`. -/
 theorem perturbationPullback_realChart_puncturedSpherePerturbation
-    (hH : ∀ i, Periodic (H i) 1) (ha : ∀ i, a i ≠ 0)
+    {i : ι} (hH : Periodic (H i) 1) (ha : a i ≠ 0)
     (hsep : Pairwise fun i j => ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
-    (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) (i : ι) {w : ℝ × ℝ} (hw : 0 < w.1)
+    (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) {w : ℝ × ℝ} (hw : 0 < w.1)
     (v : ℝ × ℝ) (x : M) :
     perturbationPullback (realChart fun z ↦ c i + a i * zero.cylindricalEndLift z)
         (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x 1)
@@ -431,7 +431,7 @@ theorem perturbationPullback_realChart_puncturedSpherePerturbation
           Complex.I) v w x =
       (Complex.equivRealProdCLM.symm v).im * (smoothTransition (w.1 - 1) * H i w.2 x) := by
   rw [perturbationPullback_realChart _ (hasDerivAt_add_mul_cylindricalEndLift _ _ _), mul_assoc,
-    puncturedSpherePerturbation_cylindricalEndLift_of_pos hsep hout (hH i) (ha i)
+    puncturedSpherePerturbation_cylindricalEndLift_of_pos hsep hout hH ha
       (by simpa using hw)]
   simp
 
@@ -439,16 +439,16 @@ open TauCeti.Complex (realChart) in
 /-- On the part `s ≥ 2` of the input end `i`, the datum of a sphere with moving input ends is
 `H_i(t) dt` in the coordinates of the end lift `z ↦ c i + a i φ₀(z)`. -/
 theorem perturbationPullback_realChart_puncturedSpherePerturbation_of_two_le
-    (hH : ∀ i, Periodic (H i) 1) (ha : ∀ i, a i ≠ 0)
+    {i : ι} (hH : Periodic (H i) 1) (ha : a i ≠ 0)
     (hsep : Pairwise fun i j => ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
-    (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) (i : ι) {ζ : ℝ × ℝ} (hζ : 2 ≤ ζ.1)
+    (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) {ζ : ℝ × ℝ} (hζ : 2 ≤ ζ.1)
     (v : ℝ × ℝ) :
     perturbationPullback (realChart fun z ↦ c i + a i * zero.cylindricalEndLift z)
         (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x
           Complex.I) v ζ = fun x ↦ (Complex.equivRealProdCLM.symm v).im * H i ζ.2 x :=
   funext fun x ↦ by
-    rw [perturbationPullback_realChart_puncturedSpherePerturbation hH ha hsep hout i
+    rw [perturbationPullback_realChart_puncturedSpherePerturbation hH ha hsep hout
       (by linarith) v x, smoothTransition.one_of_one_le (by linarith), one_mul]
 
 /-- If the discs `‖w - c i‖ < ‖a i‖ / 2` lie in the disc `‖w‖ ≤ 2 exp (2π)`, then on the part

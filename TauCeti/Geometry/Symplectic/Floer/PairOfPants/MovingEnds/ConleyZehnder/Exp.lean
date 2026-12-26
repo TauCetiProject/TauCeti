@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.ConleyZehnder.EndStructure
 import TauCeti.Algebra.Ring.Periodic
-import TauCeti.Analysis.Complex.OperatorNorm
-import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.End.Orbit
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Fredholm
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Pregluing.InputEnd.Kernel
@@ -85,31 +83,6 @@ variable {ι : Type*} [Fintype ι] {c a : ι → ℂ}
 
 /-! ### The perturbation at the input ends -/
 
-/-- The covector field `v ↦ Re v · K_s(w, y) + Im v · K_t(w, y)` with components `(K_s, K_t)`,
-the form of the perturbation taken by the gluing theorems at an input end. -/
-private def perturbationOfComponents {X : Type*} (Ks Kt : ℝ × ℝ → X → ℝ) (w : ℂ) (y : X) :
-    ℂ →L[ℝ] ℝ :=
-  Ks (equivRealProdCLM w) y • reCLM + Kt (equivRealProdCLM w) y • imCLM
-
-private theorem perturbationOfComponents_one {X : Type*} (Ks Kt : ℝ × ℝ → X → ℝ) :
-    (fun z y ↦ perturbationOfComponents Ks Kt (equivRealProdCLM.symm z) y 1) = Ks := by
-  funext z y
-  simp [perturbationOfComponents]
-
-private theorem perturbationOfComponents_I {X : Type*} (Ks Kt : ℝ × ℝ → X → ℝ) :
-    (fun z y ↦ perturbationOfComponents Ks Kt (equivRealProdCLM.symm z) y I) = Kt := by
-  funext z y
-  simp [perturbationOfComponents]
-
-/-- A covector field on `ℂ` is determined by its components: if `K_s(w, y) = L 1` and
-`K_t(w, y) = L i`, the covector of components `(K_s, K_t)` at `(w, y)` is `L`. -/
-private theorem perturbationOfComponents_eq {X : Type*} {Ks Kt : ℝ × ℝ → X → ℝ} {w : ℂ} {y : X}
-    {L : ℂ →L[ℝ] ℝ} (hs : Ks (equivRealProdCLM w) y = L 1) (ht : Kt (equivRealProdCLM w) y = L I) :
-    perturbationOfComponents Ks Kt w y = L := by
-  ext v
-  rw [L.apply_eq_re_smul_one_add_im_smul_I v, ← hs, ← ht]
-  simp [perturbationOfComponents, mul_comm]
-
 /-- **The input end datum in angular form.** If `(K_s, K_t)` are the components of the datum
 `puncturedSpherePerturbation c a H Hout` beyond the height `R` of the input end `i`, then beyond the
 height `T₀ > max R 2` of the end `0` of the pair of pants, the covector of components `(K_s, K_t)`
@@ -184,11 +157,11 @@ private theorem isComplexLinearMap_movingEndChart_of_orbit {H : ι → ℝ → F
   | none =>
     rw [movingEndChart_none] at hw hd ⊢
     exact (imInnerSymplecticForm F).isComplexLinearMap_perturbedFDeriv_positiveEndChart_inf_of_orbit
-      hH hHs hHout hHouts ha hout hyout J (fun ζ hζ ↦ hKout ζ (by linarith)) hw hζ hd
+      hHout hHouts hout hyout J (fun ζ hζ ↦ hKout ζ (by linarith)) hw hζ hd
   | some i =>
     rw [movingEndChart_some] at hw hd ⊢
-    exact (imInnerSymplecticForm F).isComplexLinearMap_perturbedFDeriv_realChart_of_orbit hH hHs
-      hHout hHouts ha hsep hout (hy i) J (fun ζ hζ ↦ hK i ζ (by linarith)) hw hζ hd
+    exact (imInnerSymplecticForm F).isComplexLinearMap_perturbedFDeriv_realChart_of_orbit
+      (hH i) (hHs i) (ha i) hsep hout (hy i) J (fun ζ hζ ↦ hK i ζ (by linarith)) hw hζ hd
 
 /-- **The invariant of the closing of the ends.** The map `w` is `C¹` off the centers, `J` is
 compatible with `ω` along it, it solves the Floer equation of `(J, K_s, K_t)` beyond the height `T`
@@ -204,7 +177,7 @@ private structure IsClosing (c a : ι → ℂ) (H : ι → ℝ → F → ℝ) (H
     (J (movingEndChart c a e ζ) (w (movingEndChart c a e ζ)))
     ((imInnerSymplecticForm F).perturbedFDeriv Ks Kt w (movingEndChart c a e ζ) :
       ℝ × ℝ →ₗ[ℝ] F)
-  convergesExpAt : ∀ e, (imInnerSymplecticForm F).ConvergesExpAlong (movingEndChart c a e)
+  convergesExpAlong : ∀ e, (imInnerSymplecticForm F).ConvergesExpAlong (movingEndChart c a e)
     (Option.elim' (fun t y ↦ -Hout (-t) y) H e) (Option.elim' yout y e) w
   orbit : ∀ e ∈ P, ∀ ζ : ℝ × ℝ, T < ζ.1 → w (movingEndChart c a e ζ) = Option.elim' yout y e ζ.2
   isFredholm : ((imInnerSymplecticForm F).floerConformalSobolevOperator
@@ -269,7 +242,8 @@ private theorem IsClosing.glue {H : ι → ℝ → F → ℝ} {Hout : ℝ → F 
   have hfar {e' : Option ι} (he : e' ≠ e) {ζ : ℝ × ℝ} (hζ : 1 < ζ.1) :
       w' =ᶠ[𝓝 (movingEndChart c a e' ζ)] w :=
     heq _ (movingEndChart_mem_of_one_lt (fun i _ ↦ ha i) hsep hout hζ)
-      ((movingEndCoord_movingEndChart_le_of_ne ha hsep hout he le_rfl hζ).trans_lt (by linarith))
+      ((movingEndCoord_movingEndChart_le_of_ne (fun i _ ↦ ha i) hsep hout he le_rfl hζ).trans_lt
+        (by linarith))
   refine ⟨hw', fun z hz ↦ ?_, fun e' ζ hζ ↦ ?_, fun e' ↦ ?_, fun e' he' ζ hζ ↦ ?_, hD,
     hind.trans h.index⟩
   · -- Where `w'` leaves `w`, the structure is the compatible end structure of `e`.
@@ -297,7 +271,7 @@ private theorem IsClosing.glue {H : ι → ℝ → F → ℝ} {Hout : ℝ → F 
     · subst he
       exact convergesExpAlong_of_eq_orbit (by cases e' <;> first | exact hyout | exact hy _)
         (S := R' + 1) fun ζ hζ ↦ horb ζ hζ.le
-    · exact (h.convergesExpAt e').congr (S := 1) fun ζ hζ ↦ (hfar he hζ).comp_tendsto
+    · exact (h.convergesExpAlong e').congr (S := 1) fun ζ hζ ↦ (hfar he hζ).comp_tendsto
         ((contDiff_movingEndChart c a e' (n := 0)).continuous.tendsto ζ)
   · by_cases he : e' = e
     · subst he
@@ -310,7 +284,7 @@ and the datum of a sphere with moving input ends beyond the height `R`, and a ma
 centers, which solves the Floer equation beyond the height `T ≥ R` of every end and converges
 there exponentially to the orbits, the coefficient field of the linearized operator along `w` is
 essentially bounded. -/
-private theorem memLp_floerConformalJetCoeff_of_convergesExpAt {H : ι → ℝ → F → ℝ}
+private theorem memLp_floerConformalJetCoeff_of_convergesExpAlong {H : ι → ℝ → F → ℝ}
     {Hout : ℝ → F → ℝ} (hH : ∀ i, Periodic (H i) 1) (hHs : ∀ i, ContDiff ℝ 2 (uncurry (H i)))
     (hHout : Periodic Hout 1) (hHouts : ContDiff ℝ 2 (uncurry Hout)) (ha : ∀ i, a i ≠ 0)
     (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
@@ -357,16 +331,12 @@ private theorem memLp_floerConformalJetCoeff_of_convergesExpAt {H : ι → ℝ �
       (fun z x ↦ (J z x).toLinearMap.toContinuousLinearMap) Ks Kt w) ∞
       (volume.restrict {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠ c i}) := by
   -- Exponential convergence makes the loops converge, with slice defects tending to zero.
-  unfold ConvergesExpAlong at hexp
-  choose C κ hκ h₁ h₂ using hexp
-  have hin (i : ι) := tendstoUniformlyOn_and_sliceDefect_of_norm_sub_le
+  have hin (i : ι) := (hexp (some i)).tendstoUniformlyOn_and_sliceDefect
     ((imInnerSymplecticForm F).contDiff_hamiltonianVectorField_uncurry (n := 1) (hHs i)).continuous
-    (hy i) (tendsto_const_mul_exp_neg_mul_atTop (C (some i)) (hκ (some i))) (h₁ (some i))
-    (h₂ (some i))
-  have hinf := tendstoUniformlyOn_and_sliceDefect_of_norm_sub_le
+    (hy i)
+  have hinf := (hexp none).tendstoUniformlyOn_and_sliceDefect
     ((imInnerSymplecticForm F).contDiff_hamiltonianVectorField_uncurry (n := 1)
-      hHouts.uncurry_neg_comp_neg).continuous
-    hyout (tendsto_const_mul_exp_neg_mul_atTop (C none) (hκ none)) (h₁ none) (h₂ none)
+      hHouts.uncurry_neg_comp_neg).continuous hyout
   simp only [movingEndChart_some] at hin
   rw [movingEndChart_none] at hinf
   exact (imInnerSymplecticForm F).memLp_floerConformalJetCoeff_of_movingEnds hH hHs hHout hHouts
@@ -462,12 +432,8 @@ private theorem eventually_isFredholm_and_index_preglueAffineEnd_orbit {H : ι �
     fun t ↦ hJeq i (T, t) (by simp; linarith)
   obtain ⟨hvF, ⟨Bv, hvB⟩, hDv⟩ :=
     floerOperator_eq_zero_and_exists_norm_floerJetCoeff_le_and_isInvertible_floerSobolevOperator
-      (hH i) (hHs i) (hX i) (hy i) (hyp i) (hnd i) hJep (fun t ↦ hJec i t _) (hJx i)
-  obtain ⟨C₀, κ, hκ, hux, hdux⟩ := hexp
-  have hCe (s : ℝ) : C₀ * Real.exp (-(κ * s)) ≤ max C₀ 0 * Real.exp (-(κ * s)) :=
-    mul_le_mul_of_nonneg_right (le_max_left _ _) (Real.exp_pos _).le
-  have hC₀ (s : ℝ) : 0 ≤ max C₀ 0 * Real.exp (κ * s) :=
-    mul_nonneg (le_max_right _ _) (Real.exp_pos _).le
+      (hH i) (hHs i) (hX i) (hy i) (hnd i) hJep (fun t ↦ hJec i t _) (hJx i)
+  obtain ⟨C, κ, hκ, hux, hdux, hvx, hdvx⟩ := hexp.exists_norm_sub_le_and_stationary (hy i)
   -- Gluing adds the indices, and the operator along the stationary cylinder has index `0`.
   have h :=
     eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueAffineEnd_of_movingEnds
@@ -479,11 +445,8 @@ private theorem eventually_isFredholm_and_index_preglueAffineEnd_orbit {H : ι �
     (by rw [perturbationOfComponents_I]; exact hKt) (hy i) (hyp i) hw
     (by rw [perturbationOfComponents_one, perturbationOfComponents_I]
         exact fun ζ hζ ↦ hF ζ (by linarith))
-    hv (fun _ ↦ hyp i) hvF hvB hκ (hux.mono fun s hs t ht ↦ (hs t ht).trans (hCe s))
-    (hdux.mono fun s hs t ht ↦ (hs t ht).trans (hCe s))
-    (.of_forall fun s t _ ↦ by rw [sub_self, norm_zero]; exact hC₀ s)
-    (.of_forall fun s t _ ↦ by
-      rw [((hy i t).hasFDerivAt_comp_snd (z := (s, t))).fderiv, sub_self, norm_zero]; exact hC₀ s)
+    hv (fun _ ↦ hyp i) hvF hvB hκ hux hdux (.of_forall fun s t _ ↦ hvx s t)
+    (.of_forall fun s t _ ↦ hdvx s t)
     (by rw [perturbationOfComponents_one, perturbationOfComponents_I]; exact hM)
     (by rw [perturbationOfComponents_one, perturbationOfComponents_I]; exact hDw) hDv.isFredholm
   rw [perturbationOfComponents_one, perturbationOfComponents_I] at h
@@ -568,13 +531,9 @@ private theorem eventually_isFredholm_and_index_preglueEnd_inf_orbit {H : ι →
   obtain ⟨hvF, ⟨Bv, hvB⟩, hDv⟩ :=
     floerOperator_eq_zero_and_exists_norm_floerJetCoeff_le_and_isInvertible_floerSobolevOperator
       (fun t ↦ by simp only [neg_add', hHout.sub_eq]) hHouts.uncurry_neg_comp_neg hXout hyout
-      hyoutp hndout hJp (fun t ↦ hJoutc t _) hJoutx
-  obtain ⟨C₀, κ, hκ, hux, hdux⟩ := hexp
-  rw [movingEndChart_none] at hux hdux
-  have hCe (s : ℝ) : C₀ * Real.exp (-(κ * s)) ≤ max C₀ 0 * Real.exp (-(κ * s)) :=
-    mul_le_mul_of_nonneg_right (le_max_left _ _) (Real.exp_pos _).le
-  have hC₀ (s : ℝ) : 0 ≤ max C₀ 0 * Real.exp (κ * s) :=
-    mul_nonneg (le_max_right _ _) (Real.exp_pos _).le
+      hndout hJp (fun t ↦ hJoutc t _) hJoutx
+  rw [movingEndChart_none] at hexp
+  obtain ⟨C, κ, hκ, hux, hdux, hvx, hdvx⟩ := hexp.exists_norm_sub_le_and_stationary hyout
   -- Beyond the height `2` of the output end the datum is the pair-of-pants datum of `Hout`.
   have hK (ζ : ℝ × ℝ) (hζ : T + 1 ≤ ζ.1) :
       Ks (positiveEndChart inf ζ) = (fun y ↦ pairOfPantsPerturbation (Pi.single inf Hout)
@@ -594,12 +553,8 @@ private theorem eventually_isFredholm_and_index_preglueEnd_inf_orbit {H : ι →
     (by simpa only [hE] using hyout) hyoutp hw
     (fun ζ hζ ↦ by simpa only [movingEndChart_none] using hF ζ (by linarith)) hv
     (fun _ ↦ hyoutp) (by simpa only [hE] using hvF) (by simpa only [hE] using hvB) hκ
-    (hux.mono fun s hs t ht ↦ (hs t ht).trans (hCe s))
-    (by simpa only [hE] using hdux.mono fun s hs t ht ↦ (hs t ht).trans (hCe s))
-    (.of_forall fun s t _ ↦ by rw [sub_self, norm_zero]; exact hC₀ s)
-    (.of_forall fun s t _ ↦ by
-      rw [hE, ((hyout t).hasFDerivAt_comp_snd (z := (s, t))).fderiv, sub_self, norm_zero]
-      exact hC₀ s)
+    hux (by simpa only [hE] using hdux) (.of_forall fun s t _ ↦ hvx s t)
+    (.of_forall fun s t _ ↦ by simpa only [hE] using hdvx s t)
     hM hDw (by simpa only [hE] using hDv.isFredholm)
   simp only [hE] at h
   filter_upwards [h] with R' hR'
@@ -675,14 +630,14 @@ private theorem exists_isClosing_insert (ha : ∀ i, a i ≠ 0)
   have hJec' : ∀ e t x, (imInnerSymplecticForm F).Compatible (Option.elim' Jout Je e t x)
     | none, t, x => hJoutc t x
     | some i, t, x => hJec i t x
-  have hM := memLp_floerConformalJetCoeff_of_convergesExpAt hH (fun i ↦ (hHs i).of_le
+  have hM := memLp_floerConformalJetCoeff_of_convergesExpAlong hH (fun i ↦ (hHs i).of_le
     (by norm_num)) hHout (hHouts.of_le (by norm_num)) ha hsep hout hy hyout hJ hJe hJout hJeq' hKs
-    hKt hK hKout (by linarith) h.contDiffOn h.floer h.convergesExpAt
+    hKt hK hKout (by linarith) h.contDiffOn h.floer h.convergesExpAlong
   cases e with
   | none =>
     obtain ⟨R', hD, hR'⟩ := ((eventually_isFredholm_and_index_preglueEnd_inf_orbit hHout hHouts
       hXout hyout hyoutp hndout ha hsep hout hJ hJout hJoutc hJoutx hJoutq hKs hKt hKout hT
-      h.contDiffOn (h.floer none) (h.convergesExpAt none) hM h.isFredholm).and
+      h.contDiffOn (h.floer none) (h.convergesExpAlong none) hM h.isFredholm).and
       (eventually_ge_atTop (T + 2))).exists
     have hv : ContDiff ℝ 1 yout :=
       (contDiff_of_hasDerivAt_hamiltonianVectorField _ (n := 2) hHouts.uncurry_neg_comp_neg
@@ -699,7 +654,7 @@ private theorem exists_isClosing_insert (ha : ∀ i, a i ≠ 0)
   | some i =>
     obtain ⟨R', hD, hR'⟩ := ((eventually_isFredholm_and_index_preglueAffineEnd_orbit hH hHs hX hy
       hyp hnd ha hsep hout hJ hJe hJec hJx hJeq hKs hKt hK i hT h.contDiffOn (h.floer (some i))
-      (h.convergesExpAt (some i)) hM h.isFredholm).and (eventually_ge_atTop (T + 2))).exists
+      (h.convergesExpAlong (some i)) hM h.isFredholm).and (eventually_ge_atTop (T + 2))).exists
     have hv : ContDiff ℝ 1 (y i) :=
       (contDiff_of_hasDerivAt_hamiltonianVectorField _ (n := 2) (hHs i) (hy i)).of_le
         (by norm_num)
@@ -718,23 +673,19 @@ private theorem exists_isClosing_insert (ha : ∀ i, a i ≠ 0)
 /-- **The index formula on spheres with moving input ends, for converging ends and any end
 structures.** Let the ends `(c, a)`, the Hamiltonians `H i` and `Hout` and their nondegenerate
 orbits `y i` and `y_∞` be as in
-`isFredholm_and_index_eq_sum_orbitConleyZehnderIndex_of_movingEnds_of_endStructure`. Let
-`(J, K_s, K_t)` be data on `U = ℂ ∖ {c i}`, with `J` taming `ω` and `C¹`, and `(K_s, K_t)` `C²`, on
-`U × F`, that agree beyond the height `R` of every end with the data of the moving input ends: `J`
-is a `C¹` family `J_e i (t)` of structures compatible with `ω` in the chart
-`ψ_i = realChart (z ↦ c i + a i φ₀(z))` of the input end `i`, `C²` along `y i`, and likewise
-`J_out (t)` along `y_∞` in the positive end chart `φ'_∞` of the output end, and `(K_s, K_t)` is the
-perturbation `TauCeti.Floer.puncturedSpherePerturbation c a H Hout`. Let `u` be `C¹` on `U`, with
-`J` compatible with `ω` along `u`, solve the Floer equation of `(J, K_s, K_t)` beyond the height
-`R` of every end, and converge there to the orbits in `C¹` at an exponential rate, as in
-`isFredholm_floerConformalSobolevOperator_and_index_eq_sum_of_movingEnds_of_exp`. If the
-realization `D_u : W^{1,2}_0(U, F) → L²(U, F)` of the linearized Floer operator of `(J, K_s, K_t)`
-along `u` is Fredholm, its index is `∑ i, CZ(H i, y i) + CZ(-Hout(-·), y_∞) - (|ι| - 1) n`.
-
-The proof closes the ends one at a time, gluing into each the stationary cylinder over its orbit:
-gluing keeps the index, as the linearized operator along a stationary cylinder at a nondegenerate
-orbit is invertible, and once all ends are orbits the index is the one of
-`isFredholm_and_index_eq_sum_orbitConleyZehnderIndex_of_movingEnds_of_endStructure`. -/
+`isFredholm_and_index_eq_sum_orbitConleyZehnderIndex_of_movingEnds_of_endStructure`. Let `J` tame
+`ω` at every point of `ℝ × ℝ`, including the centers `c i`, and every point of `F`. On `U × F`, for
+`U = ℂ ∖ {c i}`, let `J` be `C¹` and `(K_s, K_t)` be `C²`. Let `(J, K_s, K_t)` agree beyond the
+height `R` of every end with the data of the moving input ends: `J` is a `C¹` family `J_e i (t)` of
+structures compatible with `ω` in the chart `ψ_i = realChart (z ↦ c i + a i φ₀(z))` of the input end
+`i`, `C²` along `y i`, and likewise `J_out (t)` along `y_∞` in the positive end chart `φ'_∞` of the
+output end, and `(K_s, K_t)` is the perturbation
+`TauCeti.Floer.puncturedSpherePerturbation c a H Hout`. Let `u` be `C¹` on `U`, with `J` compatible
+with `ω` along `u`, solve the Floer equation of `(J, K_s, K_t)` beyond the height `R` of every end,
+and converge there to the orbits in `C¹` at an exponential rate, as in
+`isFredholm_floerConformalSobolevOperator_and_index_eq_sum_of_movingEnds_of_exp`. If the realization
+`D_u : W^{1,2}_0(U, F) → L²(U, F)` of the linearized Floer operator of `(J, K_s, K_t)` along `u` is
+Fredholm, its index is `∑ i, CZ(H i, y i) + CZ(-Hout(-·), y_∞) - (|ι| - 1) n`. -/
 theorem index_eq_sum_orbitConleyZehnderIndex_of_movingEnds_of_endStructure_of_exp
     (ha : ∀ i, a i ≠ 0) (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
     (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) {H : ι → ℝ → F → ℝ}
@@ -744,7 +695,6 @@ theorem index_eq_sum_orbitConleyZehnderIndex_of_movingEnds_of_endStructure_of_ex
     {y : ι → ℝ → F}
     (hy : ∀ i t, HasDerivAt (y i) ((imInnerSymplecticForm F).hamiltonianVectorField (H i t)
       (y i t)) t)
-    (hyp : ∀ i, Periodic (y i) 1)
     (hnd : ∀ i, IsNondegenerateFixedPt 𝓘(ℝ, F)
       ((imInnerSymplecticForm F).timeDependentHamiltonianFlow (H i) (hX i) 0 1) (y i 0))
     {Hout : ℝ → F → ℝ} (hHout : Periodic Hout 1) (hHouts : ContDiff ℝ 3 (uncurry Hout))
@@ -754,7 +704,6 @@ theorem index_eq_sum_orbitConleyZehnderIndex_of_movingEnds_of_endStructure_of_ex
     {yout : ℝ → F}
     (hyout : ∀ t, HasDerivAt yout
       ((imInnerSymplecticForm F).hamiltonianVectorField (fun y ↦ -Hout (-t) y) (yout t)) t)
-    (hyoutp : Periodic yout 1)
     (hndout : IsNondegenerateFixedPt 𝓘(ℝ, F)
       ((imInnerSymplecticForm F).timeDependentHamiltonianFlow (fun t y ↦ -Hout (-t) y) hXout 0 1)
         (yout 0))
@@ -829,6 +778,11 @@ theorem index_eq_sum_orbitConleyZehnderIndex_of_movingEnds_of_endStructure_of_ex
           (continuous_iff_continuousAt.2 fun t ↦ (hyout t).continuousAt) -
         (Fintype.card ι - 1 : ℝ) * Module.finrank ℂ F := by
   classical
+  -- The orbits start at fixed points of the time-one maps, so they have period one.
+  have hyp (i : ι) := ((imInnerSymplecticForm F).periodic_iff_isFixedPt_timeDependentHamiltonianFlow
+    (hH i) (hX i) (hy i)).2 (hnd i).isFixedPt
+  have hyoutp := ((imInnerSymplecticForm F).periodic_iff_isFixedPt_timeDependentHamiltonianFlow
+    (fun t ↦ by simp only [neg_add', hHout.sub_eq]) hXout hyout).2 hndout.isFixedPt
   have hRT := le_max_left R 2
   -- The ends of `u`, indexed by `Option ι`.
   have hF' : ∀ e (ζ : ℝ × ℝ), max R 2 + 1 < ζ.1 → IsComplexLinearMap
@@ -839,10 +793,12 @@ theorem index_eq_sum_orbitConleyZehnderIndex_of_movingEnds_of_endStructure_of_ex
     | some i, ζ, hζ => by rw [movingEndChart_some]; exact hF i ζ (by linarith)
   have hexp : ∀ e, (imInnerSymplecticForm F).ConvergesExpAlong (movingEndChart c a e)
       (Option.elim' (fun t y ↦ -Hout (-t) y) H e) (Option.elim' yout y e) u
-    | none => ⟨Cout, κout, hκout, by rw [movingEndChart_none]; exact huxout,
-        by rw [movingEndChart_none]; exact hduxout⟩
-    | some i => ⟨C i, κ i, hκ i, by rw [movingEndChart_some]; exact hux i,
-        by rw [movingEndChart_some]; exact hdux i⟩
+    | none => by
+      rw [movingEndChart_none]
+      exact convergesExpAlong_iff.2 ⟨Cout, κout, hκout, huxout, hduxout⟩
+    | some i => by
+      rw [movingEndChart_some]
+      exact convergesExpAlong_iff.2 ⟨C i, κ i, hκ i, hux i, hdux i⟩
   obtain ⟨n, h₀⟩ : ∃ n, IsClosing c a H Hout y yout J Ks Kt n ∅ (max R 2 + 1) u :=
     ⟨_, hu, hJc, hF', hexp, fun _ h ↦ h.elim, hDu, rfl⟩
   -- Close the ends one at a time.
@@ -889,7 +845,6 @@ theorem isFredholm_and_index_eq_sum_orbitConleyZehnderIndex_of_movingEnds_of_end
     {y : ι → ℝ → F}
     (hy : ∀ i t, HasDerivAt (y i) ((imInnerSymplecticForm F).hamiltonianVectorField (H i t)
       (y i t)) t)
-    (hyp : ∀ i, Periodic (y i) 1)
     (hnd : ∀ i, IsNondegenerateFixedPt 𝓘(ℝ, F)
       ((imInnerSymplecticForm F).timeDependentHamiltonianFlow (H i) (hX i) 0 1) (y i 0))
     {Hout : ℝ → F → ℝ} (hHout : Periodic Hout 1) (hHouts : ContDiff ℝ 3 (uncurry Hout))
@@ -899,7 +854,6 @@ theorem isFredholm_and_index_eq_sum_orbitConleyZehnderIndex_of_movingEnds_of_end
     {yout : ℝ → F}
     (hyout : ∀ t, HasDerivAt yout
       ((imInnerSymplecticForm F).hamiltonianVectorField (fun y ↦ -Hout (-t) y) (yout t)) t)
-    (hyoutp : Periodic yout 1)
     (hndout : IsNondegenerateFixedPt 𝓘(ℝ, F)
       ((imInnerSymplecticForm F).timeDependentHamiltonianFlow (fun t y ↦ -Hout (-t) y) hXout 0 1)
         (yout 0))
@@ -979,14 +933,14 @@ theorem isFredholm_and_index_eq_sum_orbitConleyZehnderIndex_of_movingEnds_of_end
       hyout).of_le (by norm_num)
   -- Exponential convergence makes the loops converge uniformly, with slice defects tending to
   -- zero, on every end.
-  have hend (i : ι) := tendstoUniformlyOn_and_sliceDefect_of_norm_sub_le
-    ((imInnerSymplecticForm F).contDiff_hamiltonianVectorField_uncurry (n := 1)
-      ((hHs i).of_le (by norm_num))).continuous
-    (hy i) (tendsto_const_mul_exp_neg_mul_atTop (C i) (hκ i)) (hux i) (hdux i)
-  have hendout := tendstoUniformlyOn_and_sliceDefect_of_norm_sub_le
-    ((imInnerSymplecticForm F).contDiff_hamiltonianVectorField_uncurry (n := 1)
-      (hHouts.uncurry_neg_comp_neg.of_le (by norm_num))).continuous
-    hyout (tendsto_const_mul_exp_neg_mul_atTop Cout hκout) huxout hduxout
+  have hend (i : ι) := (convergesExpAlong_iff.2
+    ⟨C i, κ i, hκ i, hux i, hdux i⟩).tendstoUniformlyOn_and_sliceDefect
+      ((imInnerSymplecticForm F).contDiff_hamiltonianVectorField_uncurry (n := 1)
+        ((hHs i).of_le (by norm_num))).continuous (hy i)
+  have hendout := (convergesExpAlong_iff.2
+    ⟨Cout, κout, hκout, huxout, hduxout⟩).tendstoUniformlyOn_and_sliceDefect
+      ((imInnerSymplecticForm F).contDiff_hamiltonianVectorField_uncurry (n := 1)
+        (hHouts.uncurry_neg_comp_neg.of_le (by norm_num))).continuous hyout
   have hDu := (imInnerSymplecticForm F).isFredholm_floerConformalSobolevOperator_of_movingEnds hH
     (fun i ↦ (hHs i).of_le (by norm_num)) hHout (hHouts.of_le (by norm_num)) ha hsep hout hX hy
     hnd hJe (fun i t ↦ hJec i t _) hXout hyout hndout hJout (fun t ↦ hJoutc t _) hJeq hJoutq hK
@@ -994,7 +948,7 @@ theorem isFredholm_and_index_eq_sum_orbitConleyZehnderIndex_of_movingEnds_of_end
     (fun z hz ↦ hu.contDiffAt ((isOpen_movingEndsDomain c).mem_nhds hz)) hJc hF hFout
     (fun i ↦ (hend i).1) (fun i ↦ (hend i).2) hendout.1 hendout.2
   refine ⟨hDu, index_eq_sum_orbitConleyZehnderIndex_of_movingEnds_of_endStructure_of_exp ha hsep
-    hout hH hHs hX hy hyp hnd hHout hHouts hXout hyout hyoutp hndout
+    hout hH hHs hX hy hnd hHout hHouts hXout hyout hndout
     (fun z hz x ↦ (hJ z hz x).of_le (by norm_num)) hJt (fun i ↦ (hJe i).of_le one_le_two) hJec
     (fun i ↦ (hJe i).comp (contDiff_id.prodMk (hyc i))) (hJout.of_le one_le_two) hJoutc
     (hJout.comp (contDiff_id.prodMk hyoutc)) hJeq hJoutq hJc (hu.of_le (by norm_num))

@@ -248,8 +248,8 @@ theorem
   have h₁ {ζ : ℝ × ℝ} (hζ : max R₁ 2 < ζ.1) : R₁ < ζ.1 := (le_max_left R₁ 2).trans_lt hζ
   have h₂ {ζ : ℝ × ℝ} (hζ : max R₁ 2 < ζ.1) : 2 < ζ.1 := (le_max_right R₁ 2).trans_lt hζ
   have hpb (ζ : ℝ × ℝ) (hζ : max R₁ 2 < ζ.1) :=
-    Floer.perturbationPullback_realChart_puncturedSpherePerturbation_of_two_le (Hout := Hout) hH ha
-      hsep hout i (h₂ hζ).le
+    Floer.perturbationPullback_realChart_puncturedSpherePerturbation_of_two_le (Hout := Hout) (hH i)
+      (ha i) hsep hout (h₂ hζ).le
   -- Beyond `s = 0` the chart avoids the centers.
   have hψne (ζ : ℝ × ℝ) (hζ : 0 < ζ.1) (j : ι) : Complex.equivRealProdCLM.symm (ψ ζ) ≠ c j :=
     equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_ne hsep (ha i) hζ j
@@ -470,8 +470,8 @@ exists_forall_setIntegral_covectorPullback_le_mul_integral_floerLinearizationAdj
               Complex.I) u η z‖ ^ 2 := by
   set ψ := realChart fun z ↦ c i + a i * zero.cylindricalEndLift z with hψ
   have hpb (ζ : ℝ × ℝ) (hζ : 2 < ζ.1) :=
-    Floer.perturbationPullback_realChart_puncturedSpherePerturbation_of_two_le (Hout := Hout) hH ha
-      hsep hout i hζ.le
+    Floer.perturbationPullback_realChart_puncturedSpherePerturbation_of_two_le (Hout := Hout) (hH i)
+      (ha i) hsep hout hζ.le
   -- Beyond `s = 0` the chart avoids the centers.
   have hψne (ζ : ℝ × ℝ) (hζ : 0 < ζ.1) (j : ι) : Complex.equivRealProdCLM.symm (ψ ζ) ≠ c j := by
     rw [hψ, equivRealProdCLM_symm_realChart]

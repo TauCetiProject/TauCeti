@@ -349,15 +349,15 @@ theorem movingEndCoord_le_one_of_ne
       linarith [norm_sub_le_norm_sub_add_norm_sub (c i) w (c j), norm_sub_rev (c i) w]
 
 /-- **The ends are disjoint beyond the height `1`, in the end charts.** Beyond the height `1` of
-the end `e`, read in its chart `movingEndChart c a e`, a point lies below the height `T ≥ 1` of
-every other end. -/
-theorem movingEndCoord_movingEndChart_le_of_ne (ha : ∀ i, a i ≠ 0)
+the end `e`, read in its chart `movingEndChart c a e`, of nonzero scale for an input end,
+a point lies below the height `T ≥ 1` of every other end. -/
+theorem movingEndCoord_movingEndChart_le_of_ne {e e' : Option ι} (ha : ∀ i, e = some i → a i ≠ 0)
     (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
-    (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) {e e' : Option ι} (hee' : e ≠ e')
+    (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) (hee' : e ≠ e')
     {T : ℝ} (hT : 1 ≤ T) {ζ : ℝ × ℝ} (hζ : 1 < ζ.1) :
     movingEndCoord c a e' (movingEndChart c a e ζ) ≤ T :=
   (movingEndCoord_le_one_of_ne hsep hout hee'
-    (by rwa [movingEndCoord_movingEndChart fun i _ ↦ ha i])).trans hT
+    (by rwa [movingEndCoord_movingEndChart ha])).trans hT
 
 /-- A point of the truncation `Σ_T`, `T ≥ 0`, lies in the sphere and has longitudinal coordinate
 at most `T` on every end, and conversely. -/
