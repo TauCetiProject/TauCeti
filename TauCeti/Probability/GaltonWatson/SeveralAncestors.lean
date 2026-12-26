@@ -226,9 +226,8 @@ theorem tendsto_mul_sqrt_mul_bgwForestLaw_sum_vertexCount (hcrit : ν.offspringM
     simpa [hν, variance_dirac] using tendsto_const_nhds
   have hd := (offspringSpan_pos_of_offspringMean_ne_zero (ν := ν) (by simp [hcrit])).ne'
   have hmean : ∫ x : ℕ → ℕ, (((x 0 : ℤ) - 1 : ℤ) : ℝ) ∂infinitePi (fun _ : ℕ ↦ ν) = 0 := by
-    rw [integral_sub_one_eval_infinitePi (offspringMean_lt_top_iff.1 (by simp [hcrit])) 0,
-      integral_natCast_eq_toReal_lintegral, ← offspringMean_def, hcrit, ENNReal.toReal_one,
-      sub_self]
+    rw [integral_sub_one_eval_infinitePi (integrable_natCast_of_offspringMean_eq_one hcrit) 0,
+      integral_natCast_eq_one_of_offspringMean_eq_one hcrit, sub_self]
   have hiid := (ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)).comp
     (f := fun k : ℕ ↦ (k : ℤ) - 1) .of_discrete
   have h := iIndepFun.tendsto_mul_sqrt_mul_measureReal_firstHit
@@ -309,8 +308,7 @@ theorem localLimit_bgwForestLaw_sum_vertexCount_levyPDFReal (hcrit : ν.offsprin
         levyPDFReal 0 (Var[fun k : ℕ ↦ (k : ℝ); ν])⁻¹ (n / r ^ 2)| ≤ ε := by
   intro ε hε
   obtain ⟨K, hK, hfar⟩ := exists_forall_le_of_le_div_sqrt ν hcrit hν hε
-  have hmean : ∫ k, (k : ℝ) ∂ν = 1 := by
-    rw [integral_natCast_eq_toReal_lintegral, ← offspringMean_def, hcrit, ENNReal.toReal_one]
+  have hmean := integral_natCast_eq_one_of_offspringMean_eq_one hcrit
   obtain ⟨N, hN⟩ := eventually_atTop.1
     (localLimit_bgwForestLaw_sum_vertexCount ν (ε / K ^ 3) (by positivity))
   have hv := Real.coe_toNNReal _ (variance_nonneg (fun k : ℕ ↦ (k : ℝ)) ν)

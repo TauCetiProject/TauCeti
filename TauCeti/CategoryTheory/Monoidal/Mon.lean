@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Monoidal.CommMon_
 public import Mathlib.CategoryTheory.Monoidal.Grp
 public import Mathlib.CategoryTheory.Monoidal.Mon
+public import Mathlib.CategoryTheory.Monoidal.Preadditive
 public import TauCeti.CategoryTheory.Monoidal.Functor
 
 /-!
@@ -40,6 +41,11 @@ commutativity.
   scalar `f a` may multiply on either side.
 * `CategoryTheory.MonObj.mul_assoc_of_tensorHom_comp_eq`: a multiplication descended from a
   monoid object along a morphism with epimorphic tensor cube is associative.
+* `CategoryTheory.MonObj.eq_whiskerRight_comp_mul_of_whiskerRight_comp_mul`,
+  `CategoryTheory.MonObj.eq_whiskerLeft_comp_mul_of_whiskerLeft_comp_mul`: an endomorphism commuting
+  with right, or left, multiplication is determined by its composite with the unit.
+* `CategoryTheory.MonObj.one_eq_zero_iff`, `CategoryTheory.MonObj.mul_eq_zero_iff`: the unit, or the
+  multiplication, of a monoid object is zero exactly when the object is.
 * `CategoryTheory.Adjunction.isMonHom_homEquiv_iff`: along a monoidal adjunction `F ⊣ G`, the
   transpose `M ⟶ G N` of a morphism `F M ⟶ N` is a monoid homomorphism exactly when the
   morphism is compatible with the unit and multiplication of `M` transported by the oplax
@@ -224,6 +230,44 @@ theorem mul_assoc_of_tensorHom_comp_eq {G Q : C} [MonObj G] (p : G ⟶ Q) [Epi (
   rw [hl, hr, MonObj.mul_assoc_assoc]
 
 end TensorHom
+
+section Endomorphism
+
+variable {Q : C} [MonObj Q]
+
+/-- An endomorphism of a monoid object commuting with right multiplication is left multiplication
+by its composite with the unit. -/
+theorem eq_whiskerRight_comp_mul_of_whiskerRight_comp_mul {g : Q ⟶ Q}
+    (hg : g ▷ Q ≫ μ[Q] = μ[Q] ≫ g) : g = (λ_ Q).inv ≫ (η[Q] ≫ g) ▷ Q ≫ μ[Q] := by
+  rw [comp_whiskerRight, Category.assoc, hg, MonObj.one_mul_assoc, Iso.inv_hom_id_assoc]
+
+/-- An endomorphism of a monoid object commuting with left multiplication is right multiplication
+by its composite with the unit. -/
+theorem eq_whiskerLeft_comp_mul_of_whiskerLeft_comp_mul {g : Q ⟶ Q}
+    (hg : Q ◁ g ≫ μ[Q] = μ[Q] ≫ g) : g = (ρ_ Q).inv ≫ Q ◁ (η[Q] ≫ g) ≫ μ[Q] := by
+  rw [MonoidalCategory.whiskerLeft_comp, Category.assoc, hg, MonObj.mul_one_assoc,
+    Iso.inv_hom_id_assoc]
+
+end Endomorphism
+
+section Zero
+
+variable {Q : C} [MonObj Q] [Preadditive C] [MonoidalPreadditive C]
+
+/-- The unit of a monoid object is zero exactly when the object is zero. -/
+theorem one_eq_zero_iff : η[Q] = 0 ↔ Limits.IsZero Q := by
+  refine ⟨fun h0 => (Limits.IsZero.iff_id_eq_zero Q).2 ?_, fun hQ => hQ.eq_of_tgt _ _⟩
+  rw [← Iso.inv_hom_id (λ_ Q), ← MonObj.one_mul, h0]
+  simp
+
+omit [MonoidalPreadditive C] in
+/-- The multiplication of a monoid object is zero exactly when the object is zero. -/
+theorem mul_eq_zero_iff : μ[Q] = 0 ↔ Limits.IsZero Q := by
+  refine ⟨fun h0 => (Limits.IsZero.iff_id_eq_zero Q).2 ?_, fun hQ => hQ.eq_of_tgt _ _⟩
+  rw [← Iso.inv_hom_id (λ_ Q), ← MonObj.one_mul, h0]
+  simp
+
+end Zero
 
 end CategoryTheory.MonObj
 

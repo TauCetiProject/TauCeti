@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.Subgroup.LinearTangent
 public import TauCeti.RepresentationTheory.PolynomialPath
 public import TauCeti.Algebra.Algebra.Unipotent
 public import TauCeti.Geometry.Lie.Exponential.Units.Basic
@@ -26,8 +25,6 @@ estimates in the linearization argument.
 -/
 
 public section
-
-open Polynomial Subgroup
 
 attribute [local instance] TauCeti.normedAlgebraRatOfReal
 
@@ -51,7 +48,7 @@ theorem IsAdjointPolynomialLine.conjugate (h : IsAdjointPolynomialLine ρ u v d)
   constructor
   · intro t
     rw [map_mul, map_mul, map_inv, h.map_eq, ← map_smul]
-    rw [Units.conjLinear_apply]
+    rw [Units.conjLinear_apply, Units.inv_eq_val_inv]
     exact (TauCeti.expUnit_units_conj _ _).symm
   exact h.coefficients.conj g
 
