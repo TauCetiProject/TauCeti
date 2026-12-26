@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Analysis.Normed.Module.FinitelyRepresentable.Lp
 public import TauCeti.Probability.Martingale.PaleyWalsh.Basic
+import TauCeti.MeasureTheory.Function.Lp.Iterated
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
+import TauCeti.MeasureTheory.Function.LpSeminorm.Count
 
 /-!
 # Transfer of Paley–Walsh bounds under finite representability
@@ -21,6 +24,11 @@ have any joint law: measurability of their terminal prefix is the only assumptio
 scalar coefficients are arbitrary, so the result applies both to real signs and to complex
 phases and contractions.
 
+For cotype on uniform cubes, use counting measure on the jump indices and the uniform
+probability on the signs. The same finite-dimensional comparison then transfers the
+cotype bound at each depth, which allows the cube criterion for reflexivity to be
+applied in every finitely representable Banach space.
+
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*,
@@ -29,7 +37,7 @@ phases and contractions.
 
 public section
 
-open MeasureTheory
+open MeasureTheory ProbabilityTheory
 open scoped ENNReal
 
 namespace TauCeti
@@ -102,5 +110,54 @@ theorem FinitelyRepresentable.paleyWalshProcess_transform_bound
         T.toLinearMap.map_paleyWalshProcess r 0 (fun k e ↦ a k • w k e) n ω
     rw [hm c, hm (fun _ ↦ 1)]
     simpa only [one_smul] using hF (fun k e ↦ T (w k e))
+
+-- Counting the jumps makes the left side of the cotype estimate a single Lᵠ seminorm.
+private theorem rpow_sum_eLpNorm_paleyWalshIncrement_eq_prod {G : Type*} [SeminormedAddCommGroup G]
+    (n : ℕ) {q : ℝ} (hq : 0 < q) (v : (j : ℕ) → (Fin j → Bool) → G) :
+    (∑ i : Fin n, eLpNorm (paleyWalshIncrement (finiteWordBits n) v i)
+      (.ofReal q) (uniformOn Set.univ) ^ q) ^ (1 / q) =
+      eLpNorm (fun z : Fin n × (Fin n → Bool) ↦ paleyWalshIncrement (finiteWordBits n) v z.1 z.2)
+        (.ofReal q) (Measure.count.prod (uniformOn Set.univ)) := by
+  rw [eLpNorm_prod_eq_eLpNorm_eLpNorm .of_discrete,
+    eLpNorm_count_eq_tsum (by simpa using hq) ENNReal.ofReal_ne_top, tsum_fintype,
+    ENNReal.toReal_ofReal hq.le]
+  simp only [eNorm_eq_self]
+
+/-- At each depth, a cotype estimate on zero-start Paley–Walsh paths passes to a
+finitely representable space with the same constant. This transfers the test for
+reflexivity using only the uniform cubes, without assuming general martingale cotype. -/
+theorem FinitelyRepresentable.paleyWalshCube_cotype_bound
+    (h : FinitelyRepresentable 𝕜 E F) (n : ℕ) {q : ℝ} (hq : 0 < q) {C : ℝ≥0∞}
+    (hF : ∀ v : (j : ℕ) → (Fin j → Bool) → F,
+      (∑ i : Fin n, eLpNorm (paleyWalshIncrement (finiteWordBits n) v i)
+        (.ofReal q) (uniformOn Set.univ) ^ q) ^ (1 / q) ≤
+          C * eLpNorm (paleyWalshCube 0 v n) (.ofReal q) (uniformOn Set.univ))
+    (v : (j : ℕ) → (Fin j → Bool) → E) :
+    (∑ i : Fin n, eLpNorm (paleyWalshIncrement (finiteWordBits n) v i)
+      (.ofReal q) (uniformOn Set.univ) ^ q) ^ (1 / q) ≤
+        C * eLpNorm (paleyWalshCube 0 v n) (.ofReal q) (uniformOn Set.univ) := by
+  obtain ⟨S, hS, w, hw⟩ := exists_finiteDimensional_amplitudes (𝕜 := 𝕜) v n
+  let := hS
+  let ν : Measure (Fin n → Bool) := uniformOn Set.univ
+  let d (z : Fin n × (Fin n → Bool)) := paleyWalshIncrement (finiteWordBits n) w z.1 z.2
+  have ht : eLpNorm d (.ofReal q) (Measure.count.prod ν) ≤
+      C * eLpNorm (paleyWalshCube 0 w n) (.ofReal q) ν := by
+    apply (h.submodule S).eLpNorm_le_of_forall_comp .of_discrete .of_discrete
+    intro T
+    have hT := hF (fun k e ↦ T (w k e))
+    rw [rpow_sum_eLpNorm_paleyWalshIncrement_eq_prod n hq] at hT
+    simpa only [Function.comp_def, d, map_paleyWalshCube, map_zero,
+      map_paleyWalshIncrement _ (fun _ _ ↦ T)] using hT
+  rw [← S.subtypeₗᵢ.eLpNorm_comp d, ← S.subtypeₗᵢ.eLpNorm_comp (paleyWalshCube 0 w n)] at ht
+  rw [rpow_sum_eLpNorm_paleyWalshIncrement_eq_prod n hq]
+  have hcoe (z : Fin n × (Fin n → Bool)) :
+      (d z : E) = paleyWalshIncrement (finiteWordBits n) v z.1 z.2 := by
+    simp only [d, paleyWalshIncrement_apply]
+    split <;> simp [hw _ z.1.isLt]
+  have hterm (e) : ↑(paleyWalshCube 0 w n e : S) = paleyWalshCube 0 v n e := by
+    simp only [← paleyWalshProcess_finiteWordBits, paleyWalshProcess_zero_eq_sum,
+      Submodule.coe_sum]
+    exact Finset.sum_congr rfl fun i _ ↦ hcoe (i, e)
+  simpa only [Submodule.coe_subtypeₗᵢ, Submodule.coe_subtype, hcoe, hterm] using ht
 
 end TauCeti
