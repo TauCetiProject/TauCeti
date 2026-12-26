@@ -241,6 +241,20 @@ theorem algebraMap_dualLatticePairing (N : Submodule R V) (φ : N.dualLattice K)
   LinearMap.restrictScalarsRange₂_apply (N.dualLattice K).subtype N.subtype (Algebra.linearMap R K)
     (FaithfulSMul.algebraMap_injective R K) LinearMap.id _ φ x
 
+/-- Restricting a transpose to the integral duals agrees under the evaluation pairings
+with transposing the restricted map. -/
+theorem dualMap_restrict_comp_dualLatticePairing {W : Type*} [AddCommGroup W] [Module K W]
+    [Module R W] [IsScalarTower R K W] (M : Submodule R V) (N : Submodule R W)
+    (f : V →ₗ[K] W) (hf : ∀ x ∈ M, f x ∈ N) :
+    ((f.restrictScalars R).restrict hf).dualMap ∘ₗ N.dualLatticePairing K =
+      M.dualLatticePairing K ∘ₗ (f.dualMap.restrictScalars R).restrict
+        (fun _ hφ ↦ M.dualMap_mem_dualLattice N f hf hφ) := by
+  refine LinearMap.ext fun φ ↦ LinearMap.ext fun x ↦ FaithfulSMul.algebraMap_injective R K ?_
+  simp only [LinearMap.comp_apply, LinearMap.dualMap_apply, algebraMap_dualLatticePairing]
+  -- The membership proofs use the original maps before restriction of scalars.
+  erw [LinearMap.coe_restrict_apply, LinearMap.coe_restrict_apply]
+  simp only [LinearMap.restrictScalars_apply, LinearMap.dualMap_apply]
+
 /-- **The integral dual of a free full lattice is its `R`-linear dual.** Evaluation pairs the
 integral dual of `N` perfectly with `N`: every `R`-linear functional on `N` extends uniquely to a
 `K`-linear functional on the ambient space. -/
