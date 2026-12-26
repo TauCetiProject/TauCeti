@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Lie.Derivation.Basic
 public import Mathlib.RingTheory.Coalgebra.Convolution
 public import Mathlib.RingTheory.Derivation.Basic
 public import TauCeti.Algebra.Coalgebra.Convolution
@@ -22,6 +23,11 @@ Dually, the derivative `D ∘ g` of an algebra map `g` into `A` is a derivation 
 with multiplication it is `g ⊠ (D ∘ g) + (D ∘ g) ⊠ g`, in the exterior convolution product
 `WithConv.mulTensor`. This is the Leibniz counterpart of
 `AlgHom.toConv_toLinearMap_comp_mul'`.
+
+## Main definitions
+
+* `Derivation.convLieDerivation`: postcomposition with a derivation of `A`, as a derivation of the
+  Lie algebra of linear maps `C → A` with the commutator bracket of convolution.
 
 ## Main results
 
@@ -59,5 +65,31 @@ theorem toConv_comp_toLinearMap_comp_mul' {S : Type*} [Semiring S] [Algebra R S]
         mulTensor (toConv ((D : A →ₗ[R] A) ∘ₗ g.toLinearMap)) (toConv g.toLinearMap) := by
   refine ofConv_injective (TensorProduct.ext' fun x y => ?_)
   simp [D.leibniz, mul_comm]
+
+section LieDerivation
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A] (D : Derivation R A A)
+  (C : Type*) [AddCommGroup C] [Module R C] [Coalgebra R C]
+
+/-- A derivation `D` of a commutative algebra `A`, applied to the values of linear maps, as a
+derivation of the Lie algebra of linear maps `C → A` with the commutator bracket of convolution. -/
+def convLieDerivation : LieDerivation R (WithConv (C →ₗ[R] A)) (WithConv (C →ₗ[R] A)) where
+  toFun f := toConv ((D : A →ₗ[R] A) ∘ₗ f.ofConv)
+  map_add' f g := by simp [LinearMap.comp_add]
+  map_smul' r f := by simp [LinearMap.comp_smul]
+  leibniz' f g := by
+    simp only [LinearMap.coe_mk, AddHom.coe_mk, Ring.lie_def, ofConv_sub, LinearMap.comp_sub,
+      toConv_sub, D.toConv_comp_convMul]
+    abel
+
+/-- `D.convLieDerivation C` postcomposes a linear map with `D`. -/
+@[simp]
+theorem convLieDerivation_apply (f : WithConv (C →ₗ[R] A)) :
+    D.convLieDerivation C f = toConv ((D : A →ₗ[R] A) ∘ₗ f.ofConv) :=
+  (rfl)
+
+end LieDerivation
 
 end Derivation
