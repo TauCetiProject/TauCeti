@@ -62,3 +62,9 @@ end RingHom
 theorem RingHomInvPair.of_forall_eq_swap {R : Type*} [Semiring R] {σ : R × R →+* R × R}
     (hσ : ∀ x, σ x = x.swap) : RingHomInvPair σ σ :=
   ⟨RingHom.ext fun x ↦ by simp [hσ], RingHom.ext fun x ↦ by simp [hσ]⟩
+
+/-- Commutativity of the componentwise product does not require associativity. -/
+instance Prod.instNonAssocCommRing {A B : Type*} [NonAssocCommRing A] [NonAssocCommRing B] :
+    NonAssocCommRing (A × B) where
+  __ := Prod.instNonAssocRing
+  __ := Prod.commMagma

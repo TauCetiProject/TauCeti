@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.StdBasis
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import Mathlib.SetTheory.Cardinal.Finite
+public import TauCeti.Algebra.Ring.Pi
 import Mathlib.LinearAlgebra.TensorProduct.Pi
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
@@ -96,6 +97,10 @@ algebra map `R → (ι → A)` of the product algebra.
   whose matrix on some basis has unit determinant is bijective.
 * `Pi.single_one_eq_algebraMap_comp`: a standard basis vector of `ι → A` is the image of a
   standard basis vector of `ι → R`.
+
+For algebras without a unit or associativity, evaluation, pairing and inclusion lift
+`Pi.evalNonUnitalRingHom`, `NonUnitalRingHom.pi` and `NonUnitalRingHom.single`.
+The projection equations characterize the pairing and distinguish the factors.
 -/
 
 public section
@@ -440,3 +445,80 @@ theorem AlgHom.funLeft_comp {ι'' : Type*} (f₁ : ι' → ι) (f₂ : ι'' → 
 end FunLeft
 
 end TauCeti
+
+/-! ## Coordinate maps -/
+
+section Pi
+
+variable {ι R B : Type*} [Monoid R] {A : ι → Type*}
+  [∀ i, NonUnitalNonAssocSemiring (A i)] [∀ i, DistribMulAction R (A i)]
+
+variable (R A) in
+/-- Evaluation at one coordinate as a nonunital algebra homomorphism. -/
+def Pi.evalNonUnitalAlgHom (i : ι) : (∀ j, A j) →ₙₐ[R] A i where
+  __ := Pi.evalNonUnitalRingHom A i
+  map_smul' _ _ := rfl
+
+@[simp]
+theorem Pi.evalNonUnitalAlgHom_apply (i : ι) (x : ∀ j, A j) :
+    Pi.evalNonUnitalAlgHom R A i x = x i := (rfl)
+
+namespace NonUnitalAlgHom
+
+section Pairing
+
+variable [NonUnitalNonAssocSemiring B] [DistribMulAction R B]
+
+/-- Pair a family of nonunital algebra homomorphisms with common domain. -/
+def pi (f : ∀ i, B →ₙₐ[R] A i) : B →ₙₐ[R] ∀ i, A i where
+  __ := NonUnitalRingHom.pi fun i ↦ (f i).toNonUnitalRingHom
+  map_smul' r x := funext fun i ↦ map_smul (f i) r x
+
+@[simp]
+theorem pi_apply (f : ∀ i, B →ₙₐ[R] A i) (x : B) (i : ι) : pi f x i = f i x := (rfl)
+
+/-- The coordinates of a pairing recover its components. -/
+@[simp]
+theorem evalNonUnitalAlgHom_comp_pi (f : ∀ i, B →ₙₐ[R] A i) (i : ι) :
+    (Pi.evalNonUnitalAlgHom R A i).comp (pi f) = f i := by
+  ext x
+  simp
+
+/-- A map to a product is uniquely determined by its coordinates. -/
+@[simp]
+theorem pi_unique (f : B →ₙₐ[R] ∀ i, A i) :
+    pi (fun i ↦ (Pi.evalNonUnitalAlgHom R A i).comp f) = f := by
+  ext x i
+  simp
+
+end Pairing
+
+variable [DecidableEq ι]
+
+variable (R A) in
+/-- Include a factor by filling the other coordinates with zero. -/
+def single (i : ι) : A i →ₙₐ[R] ∀ j, A j where
+  __ := NonUnitalRingHom.single A i
+  map_smul' r x := by simp [NonUnitalRingHom.coe_single, Pi.single_smul]
+
+@[simp]
+theorem single_apply (i : ι) (x : A i) : single R A i x = Pi.single i x :=
+  congrFun (NonUnitalRingHom.coe_single A i) x
+
+/-- Evaluation retracts the inclusion of the same coordinate. -/
+@[simp]
+theorem evalNonUnitalAlgHom_comp_single (i : ι) :
+    (Pi.evalNonUnitalAlgHom R A i).comp (single R A i) = NonUnitalAlgHom.id R (A i) := by
+  ext x
+  simp
+
+/-- The inclusion vanishes in every other coordinate. -/
+@[simp]
+theorem evalNonUnitalAlgHom_comp_single_of_ne {i j : ι} (h : j ≠ i) :
+    (Pi.evalNonUnitalAlgHom R A j).comp (single R A i) = 0 := by
+  ext x
+  simp [Pi.single_eq_of_ne h]
+
+end NonUnitalAlgHom
+
+end Pi

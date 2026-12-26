@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Ring.IsFormallyReal
+public import Mathlib.Algebra.Ring.Pi
+public import Mathlib.Algebra.Ring.Prod
 public import Mathlib.RingTheory.NonUnitalSubsemiring.Defs
 import TauCeti.Algebra.Ring.Semireal
 
@@ -21,6 +23,7 @@ of nonzero elements witnesses formal reality.
 Formal reality pulls back along an injective ring homomorphism, even if it does not preserve
 the unit. In particular this applies to individual factors of a product of rings, and to
 subsemirings without unit (`NonUnitalSubsemiringClass.instIsFormallyReal`).
+Products inherit formal reality by projecting sums of squares with `IsSumSq.map`.
 
 In a formally real ring, an element with vanishing square is zero, and so is `a` whenever
 `a * a + s = 0` for a sum of squares `s`. If `n • a = 0` for a positive
@@ -96,3 +99,21 @@ instance HasUniqueDiv.of_isFormallyReal {R : Type*} [NonUnitalNonAssocRing R]
   nsmul_right_injective _ hn _ _ h :=
     sub_eq_zero.mp <| IsFormallyReal.eq_zero_of_nsmul_eq_zero hn <| by
       simp only [nsmul_sub, h, sub_self]
+
+/-- A dependent product of formally real nonunital, nonassociative semirings is formally real. -/
+instance Pi.instIsFormallyReal {ι : Type*} {A : ι → Type*}
+    [∀ i, NonUnitalNonAssocSemiring (A i)] [∀ i, IsFormallyReal (A i)] :
+    IsFormallyReal (∀ i, A i) := by
+  refine IsFormallyReal.of_eq_zero_of_mul_self_add fun {s a} hs h ↦ funext fun i ↦ ?_
+  exact IsFormallyReal.eq_zero_of_mul_self_add (hs.map (Pi.evalNonUnitalRingHom A i))
+    (congrFun h i)
+
+/-- A binary product of formally real nonunital, nonassociative semirings is formally real. -/
+instance Prod.instIsFormallyReal {A B : Type*}
+    [NonUnitalNonAssocSemiring A] [NonUnitalNonAssocSemiring B]
+    [IsFormallyReal A] [IsFormallyReal B] : IsFormallyReal (A × B) := by
+  refine IsFormallyReal.of_eq_zero_of_mul_self_add fun {s a} hs h ↦ Prod.ext ?_ ?_
+  · exact IsFormallyReal.eq_zero_of_mul_self_add (hs.map (NonUnitalRingHom.fst A B))
+      (congrArg Prod.fst h)
+  · exact IsFormallyReal.eq_zero_of_mul_self_add (hs.map (NonUnitalRingHom.snd A B))
+      (congrArg Prod.snd h)

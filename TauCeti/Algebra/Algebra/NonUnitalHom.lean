@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.NonUnitalHom
+public import Mathlib.Algebra.Regular.SMul
+import TauCeti.Algebra.Ring.Hom
 
 /-!
 # Nonunital homomorphisms
@@ -16,6 +18,11 @@ integer scalar actions.
 
 The linear map underlying an identity or composite nonunital algebra homomorphism is exposed by
 `NonUnitalAlgHom.toLinearMap_id` and `NonUnitalAlgHom.toLinearMap_comp`.
+
+A square-preserving linear map gives a homomorphism by
+`AddHomClass.map_mul_of_map_mul_self` when the target admits cancellation and injective
+doubling. Using `NonUnitalAlgHom.inverse`, bijectivity is equivalent to having a two-sided
+inverse in the same category of maps.
 -/
 
 public section
@@ -55,3 +62,46 @@ theorem toLinearMap_comp (g : B →ₙₐ[R] C) (f : A →ₙₐ[R] B) :
   LinearMap.ext fun _ ↦ (rfl)
 
 end NonUnitalAlgHom
+
+section Squares
+
+variable {R A B : Type*} [Semiring R]
+  [NonUnitalNonAssocCommSemiring A] [Module R A]
+  [NonUnitalNonAssocCommSemiring B] [IsLeftCancelAdd B] [Module R B]
+
+/-- Bundle a square-preserving linear map as a multiplicative map when addition cancels
+and doubling is injective in the target. -/
+def LinearMap.toNonUnitalAlgHomOfMapMulSelf (f : A →ₗ[R] B)
+    (h₂ : IsSMulRegular B (2 : ℕ)) (hsq : ∀ x, f (x * x) = f x * f x) : A →ₙₐ[R] B where
+  __ := f.toDistribMulActionHom
+  map_mul' := AddHomClass.map_mul_of_map_mul_self f h₂ hsq
+
+@[simp]
+theorem LinearMap.toNonUnitalAlgHomOfMapMulSelf_apply (f : A →ₗ[R] B)
+    (h₂ : IsSMulRegular B (2 : ℕ)) (hsq : ∀ x, f (x * x) = f x * f x) (x : A) :
+    f.toNonUnitalAlgHomOfMapMulSelf h₂ hsq x = f x := (rfl)
+
+end Squares
+
+/-- A nonunital algebra homomorphism is bijective exactly when it has a two-sided
+inverse which is itself a nonunital algebra homomorphism. -/
+theorem NonUnitalAlgHom.bijective_iff_has_inverse {R A B : Type*} [Monoid R]
+    [NonUnitalNonAssocSemiring A] [DistribMulAction R A]
+    [NonUnitalNonAssocSemiring B] [DistribMulAction R B] (f : A →ₙₐ[R] B) :
+    Function.Bijective f ↔ ∃ g : B →ₙₐ[R] A,
+      g.comp f = NonUnitalAlgHom.id R A ∧ f.comp g = NonUnitalAlgHom.id R B := by
+  rw [Function.bijective_iff_has_inverse]
+  constructor
+  · rintro ⟨g, hl, hr⟩
+    refine ⟨f.inverse g hl hr, ?_, ?_⟩
+    · ext x
+      simpa only [comp_apply, coe_inverse, coe_id, id_eq] using hl x
+    · ext y
+      simpa only [comp_apply, coe_inverse, coe_id, id_eq] using hr y
+  · rintro ⟨g, hl, hr⟩
+    exact ⟨g, fun x ↦ by simpa using DFunLike.congr_fun hl x,
+      fun y ↦ by simpa using DFunLike.congr_fun hr y⟩
+
+-- The first summand has its own identity (1, 0).
+example : NonUnitalAlgHom.inl ℕ ℕ ℕ 1 ≠ 1 := by
+  simp [NonUnitalAlgHom.inl_apply]
