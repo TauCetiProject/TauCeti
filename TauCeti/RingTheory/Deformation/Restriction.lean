@@ -41,8 +41,6 @@ torsion.
 * `TauCeti.Deformation.liftFunctorRestrict Λ ρbar ι` and
   `TauCeti.Deformation.strictClassFunctorRestrict Λ ρbar ι`: restriction as natural
   transformations of the lifting and deformation functors.
-* `TauCeti.Deformation.Lift.restrictEquiv hι h`: restriction along a quotient map is a bijection
-  when every lift of `ρ₀ ∘ ι` is trivial on the kernel of `ι`.
 
 ## Main results
 
@@ -229,36 +227,6 @@ theorem exists_restrict_eq_iff {ι : Δ →ₜ* Γ} (hι : Topology.IsQuotientMa
     simp [hf]
   · obtain ⟨x, rfl⟩ := hι.surjective g
     simp [hf]
-
-/-- **Restriction along a quotient map is bijective** when every lift of `ρ₀ ∘ ι` is trivial on the
-kernel of `ι`. -/
-noncomputable def restrictEquiv {ι : Δ →ₜ* Γ} (hι : Topology.IsQuotientMap ι)
-    (h : ∀ ρ : Lift (ρ₀.comp (ι : Δ →* Γ)) A, (ι : Δ →* Γ).ker ≤ ρ.toMonoidHom.ker) :
-    Lift ρ₀ A ≃ Lift (ρ₀.comp (ι : Δ →* Γ)) A :=
-  Equiv.ofBijective (restrict ι)
-    ⟨restrict_injective hι.surjective, fun ρ ↦ (exists_restrict_eq_iff hι).mpr (h ρ)⟩
-
-/-- The bijection `restrictEquiv` is restriction along `ι`. -/
-@[simp]
-theorem restrictEquiv_apply {ι : Δ →ₜ* Γ} (hι : Topology.IsQuotientMap ι)
-    (h : ∀ ρ : Lift (ρ₀.comp (ι : Δ →* Γ)) A, (ι : Δ →* Γ).ker ≤ ρ.toMonoidHom.ker)
-    (ρ : Lift ρ₀ A) : restrictEquiv hι h ρ = ρ.restrict ι :=
-  (rfl)
-
-/-- The lift of `ρ₀` attached to `ρ` by the inverse of `restrictEquiv` restricts to `ρ`. -/
-@[simp]
-theorem restrict_restrictEquiv_symm {ι : Δ →ₜ* Γ} (hι : Topology.IsQuotientMap ι)
-    (h : ∀ ρ : Lift (ρ₀.comp (ι : Δ →* Γ)) A, (ι : Δ →* Γ).ker ≤ ρ.toMonoidHom.ker)
-    (ρ : Lift (ρ₀.comp (ι : Δ →* Γ)) A) : ((restrictEquiv hι h).symm ρ).restrict ι = ρ := by
-  rw [← restrictEquiv_apply hι h, Equiv.apply_symm_apply]
-
-/-- The lift of `ρ₀` attached to `ρ` by the inverse of `restrictEquiv` takes the value `ρ x` at
-`ι x`. -/
-@[simp]
-theorem restrictEquiv_symm_apply_apply {ι : Δ →ₜ* Γ} (hι : Topology.IsQuotientMap ι)
-    (h : ∀ ρ : Lift (ρ₀.comp (ι : Δ →* Γ)) A, (ι : Δ →* Γ).ker ≤ ρ.toMonoidHom.ker)
-    (ρ : Lift (ρ₀.comp (ι : Δ →* Γ)) A) (x : Δ) : (restrictEquiv hι h).symm ρ (ι x) = ρ x := by
-  rw [← restrict_apply, restrict_restrictEquiv_symm]
 
 /-- **Lifts stay trivial on pro-`ℓ` subgroups.** If `ℓ` is nonzero in `k`, a lift of `ρ₀` is trivial
 on every pro-`ℓ` subgroup on which `ρ₀` is trivial: its values there lie in an `ℓ`-group and in the

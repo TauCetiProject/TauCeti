@@ -18,8 +18,9 @@ coefficient rings. A deformation problem on Artinian coefficients cuts out a sub
 a class satisfies the problem when its representative satisfies it at every Artinian truncation.
 Strict conjugation preserves this condition.
 
-The conjugation and restriction constructions follow the Artinian API in
-`TauCeti.RingTheory.Deformation.Lift` and `TauCeti.RingTheory.Deformation.Restriction`.
+The conjugation action follows the Artinian API in `TauCeti.RingTheory.Deformation.Lift`, and it
+commutes with the restriction `TauCeti.Deformation.ContinuousLift.restrict` along a continuous
+homomorphism.
 Continuity is checked at each truncation, using the existing `ContinuousLift` interface.
 
 ## References
@@ -230,11 +231,6 @@ theorem restrict_smul (ι : H →ₜ* G) (a : A.strictKernel n) (ρ : Continuous
     (a • ρ).restrict ι = a • ρ.restrict ι :=
   ext fun _ ↦ by rw [restrict_apply, smul_apply, smul_apply, restrict_apply]
 
-@[simp]
-theorem truncation_restrict (ι : H →ₜ* G) (ρ : ContinuousLift ρbar A) (m : ℕ) :
-    (ρ.restrict ι).truncation m = (ρ.truncation m).restrict ι :=
-  Lift.ext fun g ↦ GeneralLinearGroup.ext fun i j ↦ by simp; rfl
-
 end ContinuousLift
 
 open ArtinLocalAlg in
@@ -360,15 +356,6 @@ theorem smul_mem_continuousLiftSubfunctor_obj_iff (a : A.strictKernel n)
     a • ρ ∈ D.continuousLiftSubfunctor.obj A ↔ ρ ∈ D.continuousLiftSubfunctor.obj A := by
   simp only [mem_continuousLiftSubfunctor_obj_iff, ContinuousLift.truncation_smul,
     D.smul_mem_iff]
-
-/-- A continuous lift satisfies a pulled-back problem exactly when its restriction satisfies
-the original problem. -/
-theorem mem_comap_continuousLiftSubfunctor_obj_iff {H : Type w'} [Monoid H] [TopologicalSpace H]
-    (ι : H →ₜ* G) (D' : DeformationProblem Λ (ρbar.comp (ι : H →* G)))
-    {ρ : ContinuousLift ρbar A} :
-    ρ ∈ (D'.comap ι).continuousLiftSubfunctor.obj A ↔
-      ρ.restrict ι ∈ D'.continuousLiftSubfunctor.obj A := by
-  simp
 
 /-- A determinant condition on every Artinian truncation is the determinant condition over
 the complete ring. -/

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.GaloisRepresentation.UnipotentInertia.DeformationRing
-public import TauCeti.NumberTheory.LocalField.WildInertia.Basic
+public import TauCeti.NumberTheory.GaloisRepresentation.WildInertia
 public import TauCeti.RingTheory.Deformation.Problem.Unipotent
 
 /-!
@@ -22,9 +22,8 @@ the normal form `TauCeti.Deformation.IsUnipotentInertiaNormalForm ρbar χ δ z`
 This file transports the framed deformation ring with unipotent inertia from the Iwasawa group to
 `G_K`: the continuous lifts `ρ` of the inflation of `ρbar` to `G_K` with `(ρ(τ) - 1) ^ 2 = 0` and
 determinant the inflation of `χ` are classified by `Λ⟦X₀, X₁, X₂⟧`. Every such lift is trivial on
-`P_K`: the group `P_K` is pro-`p` for the residue characteristic `p` of `K`, which is nonzero in `k`,
-and the values of a lift on `P_K` reduce to the identity, so none but the identity has order a power
-of `p`. So the lifts are inflated from the Iwasawa group, where
+`P_K` (`TauCeti.Deformation.ContinuousLift.wildInertiaSubgroup_le_ker`), as `q` is nonzero in `k`.
+So the lifts are inflated from the Iwasawa group, where
 `TauCeti.Deformation.unipotentInertiaCorepresentableBy` classifies them. In particular the Frobenius
 trace of such a lift satisfies `q * (tr ρ(σ))² = (1 + q)² * χ(σ)`.
 
@@ -40,8 +39,6 @@ trace of such a lift satisfies `q * (tr ρ(σ))² = (1 + q)² * χ(σ)`.
 
 ## Main results
 
-* `TauCeti.Deformation.Lift.wildInertiaSubgroup_le_ker`: if `q` is nonzero in `k`, lifts of a
-  residual representation trivial on wild inertia are trivial on wild inertia.
 * `TauCeti.Deformation.comap_galoisUnipotentInertiaProblem`: inflated lifts satisfy the problem on
   `G_K` exactly when they satisfy `TauCeti.Deformation.unipotentInertiaProblem`.
 * `TauCeti.Deformation.galoisUnipotentInertiaHomEquiv_comp`: the correspondence is natural in `A`.
@@ -72,49 +69,13 @@ namespace TauCeti.Deformation
 
 open ArtinLocalAlg CompleteLocalAlg
 
-section WildInertia
-
-variable {Λ : Type u} [CommRing Λ] {k : Type v} [Field k] [Algebra Λ k]
-  {K : Type w} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
-  {A : ArtinLocalAlg Λ k}
-
-/-- **Lifts stay trivial on wild inertia.** If `q` is nonzero in `k`, every lift of a residual
-representation of `G_K` trivial on wild inertia is trivial on wild inertia. -/
-theorem Lift.wildInertiaSubgroup_le_ker {n : Type*} [Fintype n] [DecidableEq n]
-    {ρ₀ : Field.absoluteGaloisGroup K →* GL n k} (hρ₀ : wildInertiaSubgroup K ≤ ρ₀.ker)
-    (hq : (Nat.card 𝓀[K] : k) ≠ 0) (ρ : Lift ρ₀ A) :
-    wildInertiaSubgroup K ≤ ρ.toMonoidHom.ker := by
-  have hp : ringChar 𝓀[K] ∣ Nat.card 𝓀[K] :=
-    ringChar.dvd (by rw [← nsmul_one, card_nsmul_eq_zero'])
-  exact Lift.le_ker_of_isProP (isProP_wildInertiaSubgroup K (ringChar 𝓀[K]))
-    (ne_zero_of_dvd_ne_zero hq (Nat.cast_dvd_cast hp)) hρ₀ ρ
-
-end WildInertia
-
 section Problem
 
 variable {Λ : Type u} [CommRing Λ] {k : Type v} [Field k] [Algebra Λ k]
   {K : Type w} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
   {σ : Field.absoluteGaloisGroup K} {τ : inertiaSubgroup K} (hσ : IsArithFrobeniusLift K σ)
   (hτ : (Subgroup.zpowers (inertiaTameCharacter K τ)).topologicalClosure = ⊤)
-  {A : ArtinLocalAlg Λ k}
-
-variable {ρbar : IwasawaGroup K →* GL (Fin 2) k}
-
-/-- For a residual representation in normal form, every lift of its inflation to `G_K` is trivial
-on the kernel of the projection onto the Iwasawa group. -/
-theorem IsUnipotentInertiaNormalForm.ker_toIwasawaGroup_le_ker {χ : IwasawaGroup K →* Λˣ}
-    {δ z : Λ} (h : IsUnipotentInertiaNormalForm ρbar χ δ z)
-    (ρ : Lift (ρbar.comp (toIwasawaGroup hσ τ hτ : Field.absoluteGaloisGroup K →* IwasawaGroup K))
-      A) :
-    (toIwasawaGroup hσ τ hτ : Field.absoluteGaloisGroup K →* IwasawaGroup K).ker ≤
-      ρ.toMonoidHom.ker := by
-  rw [ker_toIwasawaGroup]
-  refine Lift.wildInertiaSubgroup_le_ker ?_ (left_ne_zero_of_mul h.natCard_mul_sq_ne_zero) ρ
-  rw [← ker_toIwasawaGroup hσ hτ, ← MonoidHom.comap_ker]
-  exact MonoidHom.ker_le_comap _ _
-
-variable (χ : IwasawaGroup K →* Λˣ)
+  {A : ArtinLocalAlg Λ k} {ρbar : IwasawaGroup K →* GL (Fin 2) k} (χ : IwasawaGroup K →* Λˣ)
 
 /-- The inflation of `ρbar` is unipotent at `τ` when `ρbar` is unipotent at `iwasawaTau K`. -/
 private theorem apply_tameGenerator_sub_one_sq_eq_zero
@@ -182,7 +143,7 @@ theorem natCard_mul_trace_sq_eq_of_mem_galoisUnipotentInertiaProblem
   -- The lift `ρ` is inflated from a lift `ρ'` of `ρbar`, which satisfies the problem on the
   -- Iwasawa group.
   obtain ⟨ρ', rfl⟩ := (Lift.exists_restrict_eq_iff (isQuotientMap_toIwasawaGroup hσ hτ)).mpr
-    (h.ker_toIwasawaGroup_le_ker hσ hτ ρ)
+    (ρ.ker_toIwasawaGroup_le_ker hσ hτ (left_ne_zero_of_mul h.natCard_mul_sq_ne_zero))
   rw [← DeformationProblem.mem_comap_obj_iff, comap_galoisUnipotentInertiaProblem] at hρ
   rw [Lift.restrict_apply, toIwasawaGroup_frobenius]
   exact natCard_mul_trace_sq_eq_of_mem_unipotentInertiaProblem h hρ
@@ -198,23 +159,23 @@ theorem natCard_mul_trace_sq_eq_of_mem_galoisUnipotentInertiaProblem_continuousL
       h.det_residual_eq).continuousLiftSubfunctor.obj A) :
     (Nat.card 𝓀[K] : A.obj.left) * (ρ σ : Matrix (Fin 2) (Fin 2) A.obj.left).trace ^ 2 =
       (1 + Nat.card 𝓀[K]) ^ 2 * algebraMap Λ A.obj.left (χ (iwasawaSigma K)) := by
-  refine eq_of_forall_algHom_truncation_eq fun m f hf ↦ ?_
-  have htr := natCard_mul_trace_sq_eq_of_mem_galoisUnipotentInertiaProblem hσ hτ χ h
-    ((DeformationProblem.mem_continuousLiftSubfunctor_obj_iff _).mp hρ m)
-  simpa [Matrix.trace_fin_two, ← hf] using htr
+  obtain ⟨ρ', rfl⟩ := (ContinuousLift.exists_restrict_eq_iff
+    (isQuotientMap_toIwasawaGroup hσ hτ)).mpr
+      (ρ.ker_toIwasawaGroup_le_ker hσ hτ (left_ne_zero_of_mul h.natCard_mul_sq_ne_zero))
+  rw [← DeformationProblem.mem_comap_continuousLiftSubfunctor_obj_iff,
+    comap_galoisUnipotentInertiaProblem] at hρ
+  rw [ContinuousLift.restrict_apply, toIwasawaGroup_frobenius]
+  exact natCard_mul_trace_sq_eq_of_mem_continuousLiftSubfunctor h hρ
 
 end Trace
 
 end Problem
 
-section Corepresentable
-
-/-! The functor of continuous lifts takes values in the universe of the coefficients only when the
-local field lives there too, so the corepresentation fixes a single universe. -/
+section PowerSeries
 
 variable {Λ : Type u} [CommRing Λ] [IsLocalRing Λ] [IsNoetherianRing Λ]
   [IsAdicComplete (maximalIdeal Λ) Λ] {k : Type u} [Field k] [Algebra Λ k]
-  {K : Type u} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
+  {K : Type w} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
   {σ : Field.absoluteGaloisGroup K} {τ : inertiaSubgroup K} (hσ : IsArithFrobeniusLift K σ)
   (hτ : (Subgroup.zpowers (inertiaTameCharacter K τ)).topologicalClosure = ⊤)
   {ρbar : IwasawaGroup K →* GL (Fin 2) k} {χ : IwasawaGroup K →* Λˣ} {δ z : Λ}
@@ -235,17 +196,13 @@ noncomputable def galoisUnipotentInertiaHomEquiv :
           Field.absoluteGaloisGroup K →* IwasawaGroup K)) A //
         ρ ∈ (galoisUnipotentInertiaProblem hσ hτ χ h.coe_apply_iwasawaTau_sub_one_sq_eq_zero
           h.det_residual_eq).continuousLiftSubfunctor.obj A} :=
-  DeformationProblem.comapHomEquiv (isQuotientMap_toIwasawaGroup hσ hτ)
-    (fun _ ↦ h.ker_toIwasawaGroup_le_ker hσ hτ)
-    (comap_galoisUnipotentInertiaProblem hσ hτ χ) (unipotentInertiaCorepresentableBy h hk) A
-
-/-- The correspondence `galoisUnipotentInertiaHomEquiv` is natural: composing with a morphism
-`f : A ⟶ B` pushes the lift forward along `f`. -/
-theorem galoisUnipotentInertiaHomEquiv_comp {B : CompleteLocalAlg Λ k}
-    (φ : mvPowerSeries Λ (Fin 3) hk ⟶ A) (f : A ⟶ B) :
-    (galoisUnipotentInertiaHomEquiv hσ hτ h hk B (φ ≫ f)).val =
-      (galoisUnipotentInertiaHomEquiv hσ hτ h hk A φ).val.map f :=
-  DeformationProblem.comapHomEquiv_comp _ _ _ _ φ f
+  (unipotentInertiaHomEquiv h hk A).trans <|
+    (ContinuousLift.restrictEquiv (isQuotientMap_toIwasawaGroup hσ hτ)
+      (ContinuousLift.ker_toIwasawaGroup_le_ker hσ hτ
+        (left_ne_zero_of_mul h.natCard_mul_sq_ne_zero))).subtypeEquiv fun ρ ↦ by
+      rw [ContinuousLift.restrictEquiv_apply,
+        ← DeformationProblem.mem_comap_continuousLiftSubfunctor_obj_iff,
+        comap_galoisUnipotentInertiaProblem]
 
 variable (φ : mvPowerSeries Λ (Fin 3) hk ⟶ A)
 
@@ -255,8 +212,16 @@ the inflation to `G_K` of the lift of the Iwasawa group attached to `φ` by
 theorem galoisUnipotentInertiaHomEquiv_apply :
     (galoisUnipotentInertiaHomEquiv hσ hτ h hk A φ).val =
       ContinuousLift.restrict (toIwasawaGroup hσ τ hτ) (unipotentInertiaHomEquiv h hk A φ).val := by
-  rw [galoisUnipotentInertiaHomEquiv, DeformationProblem.comapHomEquiv_apply,
-    unipotentInertiaCorepresentableBy_homEquiv_apply]
+  rw [galoisUnipotentInertiaHomEquiv, Equiv.trans_apply, Equiv.subtypeEquiv_apply]
+  exact ContinuousLift.restrictEquiv_apply _ _ _
+
+/-- The correspondence `galoisUnipotentInertiaHomEquiv` is natural: composing with a morphism
+`f : A ⟶ B` pushes the lift forward along `f`. -/
+theorem galoisUnipotentInertiaHomEquiv_comp {B : CompleteLocalAlg Λ k} (f : A ⟶ B) :
+    (galoisUnipotentInertiaHomEquiv hσ hτ h hk B (φ ≫ f)).val =
+      (galoisUnipotentInertiaHomEquiv hσ hτ h hk A φ).val.map f := by
+  rw [galoisUnipotentInertiaHomEquiv_apply, unipotentInertiaHomEquiv_comp,
+    ContinuousLift.restrict_map, ← galoisUnipotentInertiaHomEquiv_apply]
 
 /-- **The universal lift at `τ`.** The lift attached to `φ : Λ⟦X₀, X₁, X₂⟧ ⟶ A` sends the tame
 generator `τ` to `!![1 + a, 1 + b; -a² / (1 + b), 1 - a]`, where `a` and `b` are the images of `X₀`
@@ -326,6 +291,22 @@ theorem galoisUnipotentInertiaHomEquiv_symm_apply_mvPowerSeriesX_two :
 
 end Symm
 
+end PowerSeries
+
+section Corepresentable
+
+/-! The functor of continuous lifts takes values in the universe of the coefficients only when the
+local field lives there too, so the corepresentation fixes a single universe. -/
+
+variable {Λ : Type u} [CommRing Λ] [IsLocalRing Λ] [IsNoetherianRing Λ]
+  [IsAdicComplete (maximalIdeal Λ) Λ] {k : Type u} [Field k] [Algebra Λ k]
+  {K : Type u} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
+  {σ : Field.absoluteGaloisGroup K} {τ : inertiaSubgroup K} (hσ : IsArithFrobeniusLift K σ)
+  (hτ : (Subgroup.zpowers (inertiaTameCharacter K τ)).topologicalClosure = ⊤)
+  {ρbar : IwasawaGroup K →* GL (Fin 2) k} {χ : IwasawaGroup K →* Λˣ} {δ z : Λ}
+  (h : IsUnipotentInertiaNormalForm ρbar χ δ z) (hk : Function.Surjective (algebraMap Λ k))
+  {A : CompleteLocalAlg Λ k}
+
 /-- **The framed deformation ring with unipotent inertia on `G_K` is `Λ⟦X₀, X₁, X₂⟧`**, as a
 corepresentation of the functor of continuous lifts of the inflation of `ρbar` with
 `(ρ(τ) - 1) ^ 2 = 0` and determinant the inflation of `χ` on `\hat{C}_Λ`. Its bijections are
@@ -333,17 +314,17 @@ corepresentation of the functor of continuous lifts of the inflation of `ρbar` 
 noncomputable def galoisUnipotentInertiaCorepresentableBy :
     (galoisUnipotentInertiaProblem hσ hτ χ h.coe_apply_iwasawaTau_sub_one_sq_eq_zero
       h.det_residual_eq).continuousLiftSubfunctor.toFunctor.CorepresentableBy
-        (mvPowerSeries Λ (Fin 3) hk) :=
-  DeformationProblem.corepresentableByOfComap (isQuotientMap_toIwasawaGroup hσ hτ)
-    (fun _ ↦ h.ker_toIwasawaGroup_le_ker hσ hτ)
-    (comap_galoisUnipotentInertiaProblem hσ hτ χ) (unipotentInertiaCorepresentableBy h hk)
+        (mvPowerSeries Λ (Fin 3) hk) where
+  homEquiv {A} := galoisUnipotentInertiaHomEquiv hσ hτ h hk A
+  homEquiv_comp f φ := Subtype.ext (galoisUnipotentInertiaHomEquiv_comp hσ hτ h hk φ f)
 
 /-- The bijections of `galoisUnipotentInertiaCorepresentableBy` are
 `galoisUnipotentInertiaHomEquiv`. -/
-theorem galoisUnipotentInertiaCorepresentableBy_homEquiv_apply :
+theorem galoisUnipotentInertiaCorepresentableBy_homEquiv_apply
+    (φ : mvPowerSeries Λ (Fin 3) hk ⟶ A) :
     (galoisUnipotentInertiaCorepresentableBy hσ hτ h hk).homEquiv φ =
       galoisUnipotentInertiaHomEquiv hσ hτ h hk A φ :=
-  DeformationProblem.corepresentableByOfComap_homEquiv_apply _ _ _ _ φ
+  (rfl)
 
 /-- The inverse bijections of `galoisUnipotentInertiaCorepresentableBy` are those of
 `galoisUnipotentInertiaHomEquiv`. -/
@@ -354,7 +335,7 @@ theorem galoisUnipotentInertiaCorepresentableBy_homEquiv_symm_apply
         h.det_residual_eq).continuousLiftSubfunctor.obj A}) :
     (galoisUnipotentInertiaCorepresentableBy hσ hτ h hk).homEquiv.symm ρ =
       (galoisUnipotentInertiaHomEquiv hσ hτ h hk A).symm ρ :=
-  DeformationProblem.corepresentableByOfComap_homEquiv_symm_apply _ _ _ _ ρ
+  (rfl)
 
 end Corepresentable
 

@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import TauCeti.RingTheory.Deformation.CompleteLocalAlg
-public import TauCeti.RingTheory.Deformation.Lift
+public import TauCeti.RingTheory.Deformation.Restriction
 public import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.LocallyConstant
 
 /-!
@@ -55,7 +54,9 @@ truncations glues to a continuous lift: the continuous lifts to `A` are the comp
 * `TauCeti.Deformation.ContinuousLift.truncationEquiv ρbar A`: continuous lifts to `A` are the
   families of lifts to the truncations of `A` compatible with the transition morphisms.
 * `TauCeti.Deformation.ContinuousLift.restrict ι ρ`: the restriction `ρ ∘ ι` of a continuous lift
-  along a continuous homomorphism `ι`.
+  along a continuous homomorphism `ι`, and `TauCeti.Deformation.ContinuousLift.restrictEquiv hι h`:
+  restriction along a quotient map `ι` is a bijection when every continuous lift of `ρ₀ ∘ ι` is
+  trivial on the kernel of `ι`.
 
 ## Main results
 
@@ -63,9 +64,8 @@ truncations glues to a continuous lift: the continuous lifts to `A` are the comp
   locally constant after any ring homomorphism killing a power of the maximal ideal.
 * `TauCeti.Deformation.ContinuousLift.continuous_apply`: the matrix entries of a continuous lift
   are continuous for the `𝔪_A`-adic topology.
-* `TauCeti.Deformation.Lift.equivContinuousLift_map` and
-  `TauCeti.Deformation.Lift.equivContinuousLift_symm_map`: the identification of lifts with
-  continuous lifts over an object of `C_Λ` commutes with pushforward.
+* `TauCeti.Deformation.Lift.equivContinuousLift_map`: the identification of lifts with continuous
+  lifts over an object of `C_Λ` commutes with pushforward.
 * `TauCeti.Deformation.ContinuousLift.map_truncationMap_truncation`: the truncations of a
   continuous lift are compatible with the transition morphisms, and
   `TauCeti.Deformation.ContinuousLift.map_toTruncation`: the truncation at level `m` is the
@@ -74,6 +74,8 @@ truncations glues to a continuous lift: the continuous lifts to `A` are the comp
   truncations.
 * `TauCeti.Deformation.ContinuousLift.map_truncationHom_truncation`: truncation commutes with
   pushforward along morphisms of `\hat{C}_Λ`.
+* `TauCeti.Deformation.ContinuousLift.exists_restrict_eq_iff`: a continuous lift of `ρ₀ ∘ ι`, for a
+  quotient map `ι`, is a restriction exactly when it is trivial on the kernel of `ι`.
 
 ## References
 
@@ -320,14 +322,6 @@ theorem Lift.equivContinuousLift_map (f : A ⟶ B) (ρ : Lift ρbar A) :
     -- The inclusion `C_Λ ⥤ \hat{C}_Λ` does not change the underlying algebra map.
     exact (DFunLike.congr_fun (toCompleteLocalAlg_map_hom_left_hom f) (ρ g i j)).symm
 
-/-- The inverse identification of continuous lifts with lifts commutes with pushforward along a
-morphism of `C_Λ`. -/
-theorem Lift.equivContinuousLift_symm_map (f : A ⟶ B)
-    (ρ : ContinuousLift ρbar ((toCompleteLocalAlg Λ k).obj A)) :
-    Lift.equivContinuousLift.symm (ρ.map ((toCompleteLocalAlg Λ k).map f)) =
-      Lift.map f (Lift.equivContinuousLift.symm ρ) := by
-  rw [Equiv.symm_apply_eq, Lift.equivContinuousLift_map, Equiv.apply_symm_apply]
-
 end Artinian
 
 namespace ContinuousLift
@@ -398,6 +392,15 @@ theorem ext_of_truncation {ρ ρ' : ContinuousLift ρbar A}
       rw [A.toTruncation_hom_left_hom_apply, A.toTruncation_hom_left_hom_apply]
       -- The Artinian truncation and its image in `\hat{C}_Λ` have the same carrier.
       exact hm
+
+/-- The truncations of the restriction of a continuous lift are the restrictions of its
+truncations. -/
+@[simp]
+theorem truncation_restrict {H : Type*} [Monoid H] [TopologicalSpace H] (ι : H →ₜ* G)
+    (ρ : ContinuousLift ρbar A) (m : ℕ) :
+    (ρ.restrict ι).truncation m = (ρ.truncation m).restrict ι :=
+  Lift.ext fun g ↦ by
+    rw [truncation_apply_eq_map, restrict_apply, Lift.restrict_apply, truncation_apply_eq_map]
 
 end Truncation
 
@@ -541,6 +544,85 @@ theorem truncation_truncationEquiv_symm_apply
   truncation_glue _ _ m
 
 end Gluing
+
+section Quotient
+
+/-! ### Restriction along a quotient map -/
+
+/-- Restriction along a surjective homomorphism is injective. -/
+theorem restrict_injective {H : Type*} [Monoid H] [TopologicalSpace H] {ι : H →ₜ* G}
+    (hι : Function.Surjective ι) :
+    Function.Injective
+      (restrict ι : ContinuousLift ρbar A → ContinuousLift (ρbar.comp (ι : H →* G)) A) :=
+  fun ρ ρ' h ↦ ext <| hι.forall.mpr fun x ↦ by
+    rw [← restrict_apply, h, restrict_apply]
+
+variable {Γ : Type*} [Group Γ] [TopologicalSpace Γ] {Δ : Type*} [Group Δ] [TopologicalSpace Δ]
+  {ρ₀ : Γ →* GL n k}
+
+/-- A continuous lift is trivial on a subgroup exactly when all its truncations are. -/
+theorem le_ker_iff_forall_truncation {P : Subgroup Γ} {ρ : ContinuousLift ρ₀ A} :
+    P ≤ ρ.toMonoidHom.ker ↔ ∀ m, P ≤ (ρ.truncation m).toMonoidHom.ker := by
+  -- Compare `ρ x` with `ρ 1`, so that both sides reduce to values of `ρ` and its truncations.
+  refine ⟨fun h m x hx ↦ ?_, fun h x hx ↦ ?_⟩
+  · have hx' : ρ x = ρ 1 := (h hx).trans (map_one ρ).symm
+    rw [MonoidHom.mem_ker, Lift.coe_toMonoidHom, ← map_one (ρ.truncation m),
+      truncation_apply_eq_map, truncation_apply_eq_map, hx']
+  · rw [MonoidHom.mem_ker, coe_toMonoidHom, ← map_one ρ]
+    refine Units.ext (matrix_eq_of_forall_map_mk_eq fun m ↦ ?_)
+    have hx' : ρ.truncation m x = ρ.truncation m 1 := (h m hx).trans (map_one _).symm
+    rw [truncation_apply_eq_map, truncation_apply_eq_map] at hx'
+    simpa only [GeneralLinearGroup.val_map_apply] using congrArg Units.val hx'
+
+/-- **Continuous lifts through a quotient map.** For a quotient map `ι : Δ →ₜ* Γ` of topological
+groups, a continuous lift of `ρ₀ ∘ ι` is the restriction of a continuous lift of `ρ₀` exactly when
+it is trivial on the kernel of `ι`. -/
+theorem exists_restrict_eq_iff {ι : Δ →ₜ* Γ} (hι : Topology.IsQuotientMap ι)
+    {ρ : ContinuousLift (ρ₀.comp (ι : Δ →* Γ)) A} :
+    (∃ ρ' : ContinuousLift ρ₀ A, ρ'.restrict ι = ρ) ↔
+      (ι : Δ →* Γ).ker ≤ ρ.toMonoidHom.ker := by
+  simp only [le_ker_iff_forall_truncation, ← Lift.exists_restrict_eq_iff hι]
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨ρ', rfl⟩ m
+    exact ⟨ρ'.truncation m, (truncation_restrict ι ρ' m).symm⟩
+  -- Glue the lifts of `ρ₀` that restrict to the truncations of `ρ`.
+  choose ρ' hρ' using h
+  refine ⟨(truncationEquiv ρ₀ A).symm ⟨ρ', fun m m' hm ↦
+    Lift.restrict_injective hι.surjective ?_⟩, ext_of_truncation fun m ↦ ?_⟩
+  · rw [Lift.restrict_map, hρ', hρ', map_truncationMap_truncation]
+  · rw [truncation_restrict, truncation_truncationEquiv_symm_apply, hρ']
+
+/-- **Restriction along a quotient map is bijective** when every continuous lift of `ρ₀ ∘ ι` is
+trivial on the kernel of `ι`. -/
+noncomputable def restrictEquiv {ι : Δ →ₜ* Γ} (hι : Topology.IsQuotientMap ι)
+    (h : ∀ ρ : ContinuousLift (ρ₀.comp (ι : Δ →* Γ)) A, (ι : Δ →* Γ).ker ≤ ρ.toMonoidHom.ker) :
+    ContinuousLift ρ₀ A ≃ ContinuousLift (ρ₀.comp (ι : Δ →* Γ)) A :=
+  Equiv.ofBijective (restrict ι)
+    ⟨restrict_injective hι.surjective, fun ρ ↦ (exists_restrict_eq_iff hι).mpr (h ρ)⟩
+
+variable {ι : Δ →ₜ* Γ} (hι : Topology.IsQuotientMap ι)
+  (h : ∀ ρ : ContinuousLift (ρ₀.comp (ι : Δ →* Γ)) A, (ι : Δ →* Γ).ker ≤ ρ.toMonoidHom.ker)
+
+/-- The bijection `restrictEquiv` is restriction along `ι`. -/
+@[simp]
+theorem restrictEquiv_apply (ρ : ContinuousLift ρ₀ A) : restrictEquiv hι h ρ = ρ.restrict ι :=
+  (rfl)
+
+/-- The continuous lift of `ρ₀` attached to `ρ` by the inverse of `restrictEquiv` restricts to
+`ρ`. -/
+@[simp]
+theorem restrict_restrictEquiv_symm (ρ : ContinuousLift (ρ₀.comp (ι : Δ →* Γ)) A) :
+    ((restrictEquiv hι h).symm ρ).restrict ι = ρ := by
+  rw [← restrictEquiv_apply hι h, Equiv.apply_symm_apply]
+
+/-- The continuous lift of `ρ₀` attached to `ρ` by the inverse of `restrictEquiv` takes the value
+`ρ x` at `ι x`. -/
+@[simp]
+theorem restrictEquiv_symm_apply_apply (ρ : ContinuousLift (ρ₀.comp (ι : Δ →* Γ)) A) (x : Δ) :
+    (restrictEquiv hι h).symm ρ (ι x) = ρ x := by
+  rw [← restrict_apply, restrict_restrictEquiv_symm]
+
+end Quotient
 
 end ContinuousLift
 
