@@ -288,7 +288,8 @@ variable (F T) in
 supports. -/
 def topAddEquiv (n : ℕ) : fppfCohomologyWithSupport F T ⊤ n ≃+ fppfCohomology F T n := by
   have : IsEmpty (overOpens T (⊤ : Closeds T.left).compl).left :=
-    ⟨fun x ↦ Closeds.mem_compl.1 x.property (Set.mem_univ _)⟩
+    ⟨fun (x : (⊤ : Closeds T.left).compl) ↦ Closeds.mem_compl.1 x.property (by
+      simp only [← SetLike.mem_coe, Closeds.coe_top, Set.mem_univ])⟩
   exact RelativeExt.toExtAddEquiv _ F (overOpensι T (⊤ : Closeds T.left).compl)
     (isZero_uliftFreeYonedaSheaf_of_isEmpty _) n
 
