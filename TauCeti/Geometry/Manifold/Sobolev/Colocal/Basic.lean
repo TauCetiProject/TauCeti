@@ -34,7 +34,8 @@ colocally weakly differentiable (`TauCeti.Examples.not_isColocallyWeaklyDifferen
 
 The definition makes sense for every model of `N`, but it is meant for finite-dimensional `N`:
 a compactly supported continuous function on a Hausdorff manifold modelled on an
-infinite-dimensional space vanishes, so there the condition only says that `u` is measurable.
+infinite-dimensional space vanishes, so there the condition only says that `u` is chart
+almost-everywhere measurable.
 
 ## Main results
 

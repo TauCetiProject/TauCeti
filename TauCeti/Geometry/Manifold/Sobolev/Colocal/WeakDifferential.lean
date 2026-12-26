@@ -31,17 +31,19 @@ finite-dimensional and `N` finite-dimensional and Hausdorff. A chart measurable 
 `Du x : T_xM →L[ℝ] T_{u x}N` is a *colocal weak differential* of `u`,
 `TauCeti.HasColocalWeakMFDeriv I J u Du`, when for every compactly supported `C¹` function
 `φ : N → ℝ` the function `φ ∘ u`, which need not be continuous, has the weak differential
-`x ↦ dφ_{u x} ∘ Du x`. Uniqueness, existence and the chain rule for a discontinuous `u` assume in
-addition that `N` is second countable, so that countably many compact chart regions cover it.
+`x ↦ dφ_{u x} ∘ Du x`. Uniqueness, existence and the chain rule for a map `g` that need not be
+proper assume in addition that `N` is second countable, so that countably many compact chart regions
+cover it. Existence also assumes that `M` is second countable.
 
 ## Main results
 
-* **Locality and uniqueness.** The colocal weak differentials of two maps agree almost everywhere
-  on the set where the maps agree, tangent spaces of `N` being identified along the equality
-  (`TauCeti.HasColocalWeakMFDeriv.ae_eq_on_eq`). In particular a map has at most one colocal weak
-  differential up to null sets (`TauCeti.HasColocalWeakMFDeriv.ae_eq`).
-* **Existence.** When `M` is second countable, every colocally weakly differentiable map has a
-  colocal weak differential
+* **Locality and uniqueness.** When `N` is second countable, the colocal weak differentials of two
+  maps agree almost everywhere on the set where the maps agree, tangent spaces of `N` being
+  identified along the equality (`TauCeti.HasColocalWeakMFDeriv.ae_eq_on_eq`). In particular a map
+  has at most one colocal weak differential up to null sets
+  (`TauCeti.HasColocalWeakMFDeriv.ae_eq`).
+* **Existence.** When `M` and `N` are second countable, every colocally weakly differentiable map
+  has a colocal weak differential
   (`TauCeti.IsColocallyWeaklyDifferentiable.exists_hasColocalWeakMFDeriv`), and only such maps have
   one (`TauCeti.isColocallyWeaklyDifferentiable_iff_exists_hasColocalWeakMFDeriv`).
 * **Open subsets of the source.** Colocal weak differentials restrict to open subsets of `M`
@@ -60,19 +62,20 @@ addition that `N` is second countable, so that countably many compact chart regi
   (`TauCeti.HasWeakMFDerivFun.hasColocalWeakMFDeriv`), continuous or not. For `C¹` maps the
   differential is `mfderiv`.
 * **Chain rule.** `D(g ∘ u) = dg_u ∘ Du` for a `C¹` map `g : N → P` when both `u` and `g ∘ u` are
-  colocally weakly differentiable (`TauCeti.HasColocalWeakMFDeriv.contMDiff_comp`), in particular
-  when `g` is proper (`TauCeti.HasColocalWeakMFDeriv.contMDiff_comp_of_isProperMap`).
+  colocally weakly differentiable and `N` is second countable
+  (`TauCeti.HasColocalWeakMFDeriv.contMDiff_comp`), and when `g` is proper, for every `N`
+  (`TauCeti.HasColocalWeakMFDeriv.contMDiff_comp_of_isProperMap`).
 
 ## Method
 
 Every point of `N` has a compact neighbourhood `L` in a chart `ψ` on which `ψ` agrees with a
 compactly supported `C¹` map `Φ : N → E'`, and on which every `C¹` function `φ` is a compactly
 supported `C¹` function `g` of `ψ`; countably many of these `L` cover `N` when it is second
-countable. The map `Φ ∘ u` has a
-weak differential, which determines `Du` on `u⁻¹(L)` through the invertible map `dψ`. The set
-`u⁻¹(L)` is measurable but not open, so the relation between `φ ∘ u` and `g ∘ Φ ∘ u` there is
-differentiated with the locality of weak derivatives on equality sets
-(`TauCeti.HasWeakMFDerivFun.ae_eq_on_eq`) and not in a chart of `M`.
+countable. The map `Φ ∘ u` has a weak differential, which determines `Du` on `u⁻¹(L)` through the
+invertible map `dψ`. The set `u⁻¹(L)` is measurable in charts of `M` up to null sets, but it need
+not be open. So the relation between `φ ∘ u` and `g ∘ Φ ∘ u` there is differentiated with the
+locality of weak derivatives on equality sets (`TauCeti.HasWeakMFDerivFun.ae_eq_on_eq`) and not in a
+chart of `M`.
 
 ## References
 
@@ -196,8 +199,8 @@ private theorem ae_eq_on_eq_of_isCompact
 
 omit [I.Boundaryless] in
 /-- **Locality on equality sets.** Colocal weak differentials of two maps agree almost everywhere on
-the set where the maps agree. The tangent spaces `T_{u x}N` and `T_{v x}N`, equal at such points,
-are identified by `tangentSpaceCast`. -/
+the set where the maps agree, if the target is second countable. The tangent spaces `T_{u x}N` and
+`T_{v x}N`, equal at such points, are identified by `tangentSpaceCast`. -/
 theorem HasColocalWeakMFDeriv.ae_eq_on_eq [SecondCountableTopology N]
     (hu : HasColocalWeakMFDeriv I J u Du) (hv : HasColocalWeakMFDeriv I J v Dv) :
     ∀ᶠ x in Manifold.ae I M, u x = v x →
@@ -211,7 +214,8 @@ theorem HasColocalWeakMFDeriv.ae_eq_on_eq [SecondCountableTopology N]
   exact hx c hc hxc
 
 omit [I.Boundaryless] in
-/-- **Uniqueness.** Two colocal weak differentials of a map agree almost everywhere. -/
+/-- **Uniqueness.** Two colocal weak differentials of a map into a second countable manifold agree
+almost everywhere. -/
 theorem HasColocalWeakMFDeriv.ae_eq [SecondCountableTopology N]
     (h : HasColocalWeakMFDeriv I J u Du) (h' : HasColocalWeakMFDeriv I J u Du') :
     ∀ᶠ x in Manifold.ae I M, Du x = Du' x :=
@@ -340,8 +344,8 @@ theorem HasColocalWeakMFDeriv.congr_ae (h : HasColocalWeakMFDeriv I J u Du)
 
 /-! ### Existence -/
 
-/-- **Existence.** On a second countable source, every colocally weakly differentiable map has a
-colocal weak differential. -/
+/-- **Existence.** If `M` and `N` are second countable, every colocally weakly differentiable map
+`M → N` has a colocal weak differential. -/
 theorem IsColocallyWeaklyDifferentiable.exists_hasColocalWeakMFDeriv [SecondCountableTopology M]
     [SecondCountableTopology N] (hu : IsColocallyWeaklyDifferentiable I J u) :
     ∃ Du : (x : M) → TangentSpace I x →L[ℝ] TangentSpace J (u x),
@@ -386,8 +390,8 @@ theorem IsColocallyWeaklyDifferentiable.exists_hasColocalWeakMFDeriv [SecondCoun
   filter_upwards [(eventually_countable_ball hs).2 hae] with x hx
   exact hx _ (hjs _) (hjL _)
 
-/-- On a second countable source, the colocally weakly differentiable maps are the maps that have a
-colocal weak differential. -/
+/-- If `M` and `N` are second countable, the colocally weakly differentiable maps `M → N` are the
+maps that have a colocal weak differential. -/
 theorem isColocallyWeaklyDifferentiable_iff_exists_hasColocalWeakMFDeriv
     [SecondCountableTopology M] [SecondCountableTopology N] :
     IsColocallyWeaklyDifferentiable I J u ↔
@@ -491,7 +495,7 @@ variable [OpensMeasurableSpace P] [FiniteDimensional ℝ E''] [K.Boundaryless] [
   [T2Space P]
 
 omit [OpensMeasurableSpace N] in
-/-- The chain rule on a second countable source, where the weak differentials of the functions
+/-- The chain rule for second countable `M` and `N`, where the weak differentials of the functions
 `φ ∘ g ∘ u` exist. -/
 private theorem HasColocalWeakMFDeriv.contMDiff_comp_of_secondCountable
     [SecondCountableTopology M] [SecondCountableTopology N] (h : HasColocalWeakMFDeriv I J u Du)
@@ -522,9 +526,9 @@ private theorem HasColocalWeakMFDeriv.contMDiff_comp_of_secondCountable
   exact ContinuousLinearMap.comp_assoc _ _ _
 
 omit [OpensMeasurableSpace N] in
-/-- **Chain rule.** Let `u` have the colocal weak differential `Du` and let `g : N → P` be `C¹`. If
-`g ∘ u` is colocally weakly differentiable, then its colocal weak differential is
-`x ↦ dg_{u x} ∘ Du x`. The hypothesis on `g ∘ u` cannot be omitted. -/
+/-- **Chain rule.** Let `u` have the colocal weak differential `Du`, let `N` be second countable and
+let `g : N → P` be `C¹`. If `g ∘ u` is colocally weakly differentiable, then its colocal weak
+differential is `x ↦ dg_{u x} ∘ Du x`. The hypothesis on `g ∘ u` cannot be omitted. -/
 theorem HasColocalWeakMFDeriv.contMDiff_comp [SecondCountableTopology N]
     (h : HasColocalWeakMFDeriv I J u Du) {g : N → P} (hg : ContMDiff J K 1 g)
     (hgu : IsColocallyWeaklyDifferentiable I K (g ∘ u)) :
