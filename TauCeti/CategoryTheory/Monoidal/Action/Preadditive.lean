@@ -43,6 +43,16 @@ variable [Preadditive D] [(actionLeft D A).Additive]
     A ⊴ₗ (-f) = -(A ⊴ₗ f) :=
   (actionLeft D A).map_neg
 
+/-- An additive left action preserves subtraction of morphisms. -/
+@[simp] theorem actionHomRight_sub {X Y : D} (f g : X ⟶ Y) :
+    A ⊴ₗ (f - g) = A ⊴ₗ f - A ⊴ₗ g :=
+  (actionLeft D A).map_sub
+
+/-- An additive left action preserves finite sums of morphisms. -/
+@[simp] theorem actionHomRight_sum {X Y : D} {ι : Type*} (s : Finset ι)
+    (f : ι → (X ⟶ Y)) : A ⊴ₗ (∑ i ∈ s, f i) = ∑ i ∈ s, A ⊴ₗ f i :=
+  (actionLeft D A).map_sum f s
+
 /-- An additive left action preserves zero morphisms. -/
 @[simp] theorem actionHomRight_zero (X Y : D) : A ⊴ₗ (0 : X ⟶ Y) = 0 :=
   (actionLeft D A).map_zero X Y

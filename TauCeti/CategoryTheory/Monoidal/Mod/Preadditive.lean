@@ -67,8 +67,7 @@ instance homAdd : Add (M ⟶ N) := ⟨fun f g ↦ Hom.mk' (f.hom + g.hom) (by
 instance homNeg : Neg (M ⟶ N) := ⟨fun f ↦ Hom.mk' (-f.hom) (by simp [actionHomRight_neg])⟩
 
 instance homSub : Sub (M ⟶ N) := ⟨fun f g ↦ Hom.mk' (f.hom - g.hom) (by
-  simp [sub_eq_add_neg, actionHomRight_add, actionHomRight_neg, Preadditive.comp_add,
-    Preadditive.add_comp])⟩
+  simp [actionHomRight_sub, Preadditive.comp_sub, Preadditive.sub_comp])⟩
 
 /-- The underlying morphism of the zero morphism is zero. -/
 @[simp] theorem zero_hom : (0 : M ⟶ N).hom = 0 := (rfl)
@@ -94,6 +93,11 @@ instance preadditive : Preadditive (Mod D A) where
   comp_add _ _ _ _ _ _ := hom_ext _ _ (Preadditive.comp_add _ _ _ _ _ _)
 
 instance forget_additive : (forget (A := A) (D := D)).Additive where
+
+/-- Finite sums of module morphisms are computed in `D`. -/
+@[simp] theorem sum_hom {ι : Type*} (s : Finset ι) (f : ι → (M ⟶ N)) :
+    (∑ i ∈ s, f i).hom = ∑ i ∈ s, (f i).hom :=
+  (forget (A := A) (D := D)).map_sum f s
 
 end Preadditive
 
