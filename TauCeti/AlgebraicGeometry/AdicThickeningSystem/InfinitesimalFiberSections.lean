@@ -154,9 +154,8 @@ private theorem exists_specializes_mem_support_completedBase [UniversallyClosed 
     (g).isClosedMap.exists_specializes_le_asIdeal (IsAdicComplete.le_jacobson Ĵ) x
   refine ⟨y, ?_, hxy⟩
   simp only [support_comap, ← SetLike.mem_coe, TopologicalSpace.Closeds.coe_preimage,
-    coe_support_ofIdealTop, Spec_zeroLocus, ← Ideal.coe_comap,
-    Ideal.comap_map_of_bijective _ (ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso _).inv)]
-  exact (PrimeSpectrum.mem_zeroLocus _ _).mpr hy
+    Set.mem_preimage]
+  exact (mem_support_ofIdealSpec_iff (R := .of R̂) Ĵ ((g) y)).mpr hy
 
 /-- For a universally closed, scheme-theoretically dominant morphism locally of finite type over
 a Noetherian affine base, the completed base ring embeds into the limit of the rings of functions
