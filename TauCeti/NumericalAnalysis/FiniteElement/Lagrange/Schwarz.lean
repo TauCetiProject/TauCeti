@@ -9,7 +9,7 @@ public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.OverlappingDecomp
 public import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 public import TauCeti.Analysis.InnerProductSpace.SubspaceCorrection.AbstractSchwarz
 public import TauCeti.Analysis.InnerProductSpace.SubspaceCorrection.ProjectionSum
-public import TauCeti.Analysis.Sobolev.W1p.EnergyProjection
+public import TauCeti.Analysis.PDE.Parabolic.Galerkin.Projection
 
 import TauCeti.NumericalAnalysis.FiniteElement.CellwiseEnergy
 
@@ -18,10 +18,11 @@ import TauCeti.NumericalAnalysis.FiniteElement.CellwiseEnergy
 
 For the Poisson energy, taking the weak gradient identifies a local finite element space with a
 finite-dimensional subspace of `L²(Ω; ℝᵈ)`. Orthogonal projection onto this subspace is the exact
-local Schwarz correction in energy coordinates. This file constructs that subspace and proves
-existence and uniqueness of the corresponding local variational solve. The operator is an
+local Schwarz correction in energy coordinates. This file constructs that subspace and identifies
+the sum of local variational corrections with the additive Schwarz operator. The local solves
+are expressed using `TauCeti.PDE.IsPivotProjection` for the weak gradient map. The operator is an
 instance of the abstract `TauCeti.schwarzOp` construction; its bounds specialize the general
-projection-sum estimates, and its exact solves specialize the `W1p` energy-projection theory.
+projection-sum estimates.
 
 If each mesh cell belongs to at most `N` local subdomains, the sum of the local energy projections
 has norm at most `N` and spectrum in `[0, N]`. Adding an exact coarse energy projection gives the
@@ -81,31 +82,6 @@ instance finiteDimensional_localLagrangeGradientSpace (S : Set (Fin M.numCells))
     FiniteDimensional ℝ (M.localLagrangeGradientSpace k S) := by
   unfold localLagrangeGradientSpace
   infer_instance
-
-/-- A local function solves the energy correction problem exactly when its gradient is the
-orthogonal projection of the input gradient onto the local gradient space. -/
-theorem gradient_eq_localLagrangeGradientSpace_starProjection_iff
-    {S : Set (Fin M.numCells)} {u : W1p volume M.domainOpens 2} {w : W1p0 volume M.domainOpens 2}
-    (hw : w ∈ M.localLagrangeSubmoduleW1p0 k 2 S) :
-    W1p.gradient (w : W1p volume M.domainOpens 2) =
-        (M.localLagrangeGradientSpace k S).starProjection
-          (W1p.gradient u) ↔
-      ∀ v ∈ M.localLagrangeSubmoduleW1p0 k 2 S,
-        ⟪W1p.gradient (u - (w : W1p volume M.domainOpens 2)),
-          W1p.gradient (v : W1p volume M.domainOpens 2)⟫_ℝ = 0 := by
-  exact W1p0.gradient_eq_starProjection_iff hw
-
-/-- **The exact local solve.** In positive dimension, every `u ∈ H¹(Ω)` has a unique local
-finite element correction `w` satisfying `⟨∇(u - w), ∇v⟩ = 0` for all local test functions `v`.
-No Poincaré constant or mesh regularity assumption is needed. -/
-theorem existsUnique_localLagrange_energyCorrection [NeZero d] (S : Set (Fin M.numCells))
-    (u : W1p volume M.domainOpens 2) :
-    ∃! w : W1p0 volume M.domainOpens 2,
-      w ∈ M.localLagrangeSubmoduleW1p0 k 2 S ∧
-        ∀ v ∈ M.localLagrangeSubmoduleW1p0 k 2 S,
-          ⟪W1p.gradient (u - (w : W1p volume M.domainOpens 2)),
-            W1p.gradient (v : W1p volume M.domainOpens 2)⟫_ℝ = 0 := by
-  exact W1p.existsUnique_energyCorrection u
 
 /-- **Energy of a sum of local gradients.** A cell overlap of at most `N` bounds the squared
 norm of their sum by `N` times the sum of their squared norms. -/
@@ -171,15 +147,14 @@ variational corrections. -/
 theorem gradient_sum_eq_lagrangeAdditiveSchwarz {ι : Type*} [Fintype ι]
     (S : ι → Set (Fin M.numCells)) {u : W1p volume M.domainOpens 2}
     {w : ι → W1p0 volume M.domainOpens 2}
-    (hw : ∀ j, w j ∈ M.localLagrangeSubmoduleW1p0 k 2 (S j))
-    (hsolve : ∀ j, ∀ v ∈ M.localLagrangeSubmoduleW1p0 k 2 (S j),
-      ⟪W1p.gradient (u - (w j : W1p volume M.domainOpens 2)),
-        W1p.gradient (v : W1p volume M.domainOpens 2)⟫_ℝ = 0) :
+    (hw : ∀ j, PDE.IsPivotProjection
+      (W1p.gradient.toLinearMap.comp (W1p0 volume M.domainOpens 2).subtype)
+      (M.localLagrangeSubmoduleW1p0 k 2 (S j)) (W1p.gradient u) (w j)) :
     W1p.gradient (∑ j, (w j : W1p volume M.domainOpens 2)) =
       M.lagrangeAdditiveSchwarz k S (W1p.gradient u) := by
   rw [map_sum, lagrangeAdditiveSchwarz_apply]
   exact Finset.sum_congr rfl fun j _ ↦
-    (M.gradient_eq_localLagrangeGradientSpace_starProjection_iff (hw j)).mpr (hsolve j)
+    (PDE.isPivotProjection_iff.mp (hw j)).2
 
 /-- The quadratic form of the additive Schwarz operator is the sum of the energies of the
 local corrections. In particular it is nonnegative. -/
