@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Basic
-import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Cotangent
 import TauCeti.Analysis.Complex.IntegerCompl
 import TauCeti.Analysis.ODE.Complex.Wronskian
@@ -18,6 +17,7 @@ import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.SolutionSpace
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Contiguous
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Equation
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Transformation
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.ExpForm
 
 /-!
 # Wronskians of Tricomi's function and the basis `𝐌`, `U`
@@ -219,28 +219,14 @@ theorem _root_.IsOpen.exists_eq_mul_add_mul_kummerU_of_kummerEquation {a : ℂ}
 
 /-! ### The solution recessive in the opposite half-plane -/
 
-/-- `e^{log z ± πi} = -z`: the point `log z ± πi` of the logarithmic plane lies over `-z`. -/
-private theorem exp_log_add_units_mul_pi_mul_I {z : ℂ} (hz : z ≠ 0) (s : ℤˣ) :
-    exp (log z + (s : ℂ) * π * I) = -z := by
-  rcases Int.units_eq_one_or s with rfl | rfl <;> simp [exp_add, exp_log hz, exp_neg]
-
-/-- The derivative of `z ↦ U(c, b, e^{±πi} z)` on the slit plane (DLMF 13.3.22 at `e^{±πi} z`):
-it is `c U(c + 1, b + 1, e^{±πi} z)`, the sign of the chain rule cancelling that of 13.3.22. -/
-private theorem hasDerivAt_kummerULog_log_add (c b : ℂ) (s : ℤˣ) {z : ℂ} (hz : z ∈ slitPlane) :
-    HasDerivAt (fun t => kummerULog c b (log t + (s : ℂ) * π * I))
-      (c * kummerULog (c + 1) (b + 1) (log z + (s : ℂ) * π * I)) z := by
-  have hz₀ := slitPlane_ne_zero hz
-  refine ((hasDerivAt_kummerULog c b _).comp z ((hasDerivAt_log hz).add_const _)).congr_deriv ?_
-  rw [exp_log_add_units_mul_pi_mul_I hz₀]
-  field_simp
-
 /-- The derivative of the solution `z ↦ e^z U(b - a, b, e^{±πi} z)` of Kummer's equation. -/
 private theorem hasDerivAt_exp_mul_kummerULog_log_add (a b : ℂ) (s : ℤˣ) {z : ℂ}
     (hz : z ∈ slitPlane) :
     HasDerivAt (fun t => exp t * kummerULog (b - a) b (log t + (s : ℂ) * π * I))
       (exp z * kummerULog (b - a) b (log z + (s : ℂ) * π * I) +
         exp z * ((b - a) * kummerULog (b - a + 1) (b + 1) (log z + (s : ℂ) * π * I))) z :=
-  (hasDerivAt_exp z).mul (hasDerivAt_kummerULog_log_add (b - a) b s hz)
+  (hasDerivAt_exp z).mul ((hasDerivAt_kummerULog_log_add (b - a) b _ hz).congr_deriv
+    (by rw [exp_units_mul_pi_mul_I]; ring))
 
 /-- DLMF 13.2.41 on the principal branch with the sign `s = ±1`. -/
 private theorem regularizedHGFun_eq_kummerU_add_units (a b : ℂ) {z : ℂ} (hz : z ≠ 0) (s : ℤˣ) :
@@ -305,8 +291,8 @@ private theorem wronskian_kummerU_exp_mul_kummerULog_units (a b : ℂ) (s : ℤ�
 /-- **The Wronskian of the solutions recessive at `∞`** (DLMF 13.2.38): on the slit plane, for
 all complex `a` and `b` and both signs, with `V(z) = e^z U(b - a, b, e^{±πi} z)`,
 `U(a, b, z) V'(z) - U'(a, b, z) V(z) = e^{±(a-b)πi} z^{-b} e^z`. Here `U(b - a, b, e^{±πi} z)` is
-Tricomi's function on the logarithmic plane at `log z ± πi`. The Wronskian vanishes nowhere, so
-`U(a, b, ·)` and `V` are a basis of the solutions of Kummer's equation for all `a` and `b`. -/
+Tricomi's function on the logarithmic plane at `log z ± πi`. The Wronskian vanishes nowhere,
+for all `a` and `b`. -/
 theorem wronskian_kummerU_exp_mul_kummerULog (a b : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
     kummerU a b z * deriv (fun t => exp t * kummerULog (b - a) b (log t + π * I)) z -
         deriv (kummerU a b) z * (exp z * kummerULog (b - a) b (log z + π * I)) =
@@ -402,8 +388,7 @@ private theorem wronskian_cpow_mul_regularizedHGFun_singleton_exp_mul_kummerULog
     ring_nf
   have hC : C * exp (-((s : ℂ) * (2 - b) * π * I)) = -1 := by
     rw [← exp_add, show (s : ℂ) * (1 - b) * π * I + -((s : ℂ) * (2 - b) * π * I) =
-      -((s : ℂ) * π * I) by ring, exp_neg]
-    rcases Int.units_eq_one_or s with rfl | rfl <;> simp
+      -((s : ℂ) * π * I) by ring, exp_neg, exp_units_mul_pi_mul_I, inv_neg_one]
   rw [hd, hV z hz₀, hp.wronskian_mul_left hf (hg.const_mul C), deriv_const_mul_field']
   simp only [g, show 2 - b - (a - b + 1) = 1 - a by ring] at hW ⊢
   linear_combination (z ^ (1 - b)) ^ 2 * C * hW +
