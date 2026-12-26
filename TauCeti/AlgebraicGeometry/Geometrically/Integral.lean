@@ -16,7 +16,9 @@ its compatibility with fibre products, isomorphisms and Zariski-local descent on
 
 * `TauCeti.AlgebraicGeometry.GeometricallyIntegral.pullback_fst_comp`: the fibre product of two
   geometrically integral morphisms is geometrically integral over the base when the first
-  morphism is locally of finite type.
+  morphism is locally of finite type, and
+  `TauCeti.AlgebraicGeometry.GeometricallyIntegral.comp_of_isPullback` is the same statement for
+  an arbitrary cartesian square.
 * `TauCeti.AlgebraicGeometry.GeometricallyIntegral.isIntegral_pullback`: the fibre of a
   geometrically integral morphism over a field-valued point is integral.
 * `TauCeti.AlgebraicGeometry.geometricallyIntegral_of_isIso`: an isomorphism of schemes is
@@ -73,6 +75,16 @@ instance isClosedUnderIsomorphisms_isIntegral :
 /-- `GeometricallyIntegral` respects isomorphisms on both source and target. -/
 instance respectsIso_geometricallyIntegral : MorphismProperty.RespectsIso @GeometricallyIntegral :=
   GeometricallyIntegral.eq_geometrically ▸ inferInstance
+
+/-- For a cartesian square `P = X ×_T Y` of geometrically integral morphisms `f : X ⟶ T` and
+`g : Y ⟶ T`, with `f` locally of finite type, the composite `P ⟶ X ⟶ T` is geometrically integral.
+This is `GeometricallyIntegral.pullback_fst_comp` for an arbitrary cartesian square. -/
+theorem GeometricallyIntegral.comp_of_isPullback {P X Y T : Scheme.{u}} {fst : P ⟶ X}
+    {snd : P ⟶ Y} {f : X ⟶ T} {g : Y ⟶ T} (H : IsPullback fst snd f g) [GeometricallyIntegral f]
+    [GeometricallyIntegral g] [LocallyOfFiniteType f] : GeometricallyIntegral (fst ≫ f) := by
+  rw [← H.isoPullback_hom_fst, Category.assoc]
+  exact (MorphismProperty.cancel_left_of_respectsIso @GeometricallyIntegral _ _).2
+    (GeometricallyIntegral.pullback_fst_comp f g)
 
 /-- `GeometricallyIntegral` is Zariski-local on the target. -/
 instance isZariskiLocalAtTarget_geometricallyIntegral :

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Convex.Quasiconvex
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.Convex.Function.Basic
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Order.Monotone.Basic
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
@@ -74,6 +75,9 @@ factor `b ^ (|s| L)`. This compares dyadic weights `2 ^ (s j)` and `2 ^ (s k)` a
 For `1 ≤ b`, `s ≤ 0` and `y ≤ x`, `b ^ (s x) b ^ (-s y) = b ^ (s (x - y)) ≤ 1`: a weight of
 nonpositive regularity at a larger index absorbs the inverse weight at a smaller one.
 For `0 < b` the weights cancel exactly: `b ^ (-s x) b ^ (s x) = 1`.
+
+For every real `t`, `s (t ^ (s - 2) t ^ 2) = s t ^ s`, the identity that collects the powers of
+the norm in the second derivative of `‖x‖ ^ s`.
 For `0 < x`, exponents add along a chain, `x ^ (b - a) x ^ (c - b) = x ^ (c - a)`, and a natural
 power `x ^ (n - j)` with `j ≤ n` enters such a chain as the real power `x ^ ((n : ℝ) - j)`. This
 is the bookkeeping of the diameter powers `h ^ (j - n/p)` in scaled Sobolev estimates.
@@ -123,6 +127,9 @@ powers: `(∏ᶠ i, f i) ^ r = ∏ᶠ i, f i ^ r`.
 An exponential upper bound on a nonnegative base passes to its nonnegative real powers: if
 `0 ≤ A ≤ e^{-t}` and `0 ≤ c`, then `A ^ c ≤ e^{-c t}`. This is how a bound `|q| ≤ e^{-t}` on a
 nome is turned into bounds on the fractional powers `|q| ^ c` in a product estimate.
+
+For every real `p`, `(1 - 1/p) ^ (-p) = (p / (p - 1)) ^ p`, the two forms of the constant in Hardy's
+inequality.
 
 A nonnegative factor splits off a real power of any real number, including a negative one:
 `(a t) ^ z = a ^ z t ^ z` for `0 ≤ a`. For `t < 0` both sides carry the factor `cos (z π)`. This is
@@ -213,6 +220,7 @@ with the corresponding integral of `q`-th powers.
 * `TauCeti.exp_neg_mul_abs_isLittleO_abs_rpow_cocompact`: a positive-rate exponential beats every
   real power at both ends of the real line.
 * `Real.rpow_le_exp_neg_mul`: `A ^ c ≤ e^{-c t}` when `0 ≤ A ≤ e^{-t}` and `0 ≤ c`.
+* `Real.one_add_rpow_le_exp`: `(1 + r) ^ k ≤ e^{max k 0 · r}` for `0 ≤ r`.
 * `Real.rpow_eq_rpow_sub_one_mul`: `t ^ s = t ^ (s - 1) t` for `0 ≤ t` and `s ≠ 0`.
 * `Real.rpow_one_sub_eq_inv_rpow_sub_one`: `t ^ (1 - s) = (t ^ (s - 1))⁻¹` for `0 ≤ t`.
 * `Real.mul_rpow_of_nonneg_left`: `(a t) ^ z = a ^ z t ^ z` for `0 ≤ a` and every real `t`.
@@ -244,6 +252,7 @@ with the corresponding integral of `q`-th powers.
 * `Real.pow_sub_eq_rpow_sub`: `x ^ (n - j) = x ^ ((n : ℝ) - j)` for natural numbers `j ≤ n`.
 * `Real.rpow_neg_natCast_eq_inv_pow`: `x ^ (-(n : ℝ)) = (x ^ n)⁻¹` for all `x : ℝ`, `n : ℕ`.
 * `Real.rpow_neg_natCast_add`: `x ^ (-(n + a)) = x⁻¹ ^ n x ^ (-a)` for `0 < x`.
+* `Real.pow_mul_rpow_neg_add`: `x ^ k x ^ (-(a + k)) = x ^ (-a)` for `x ≠ 0` and natural `k`.
 * `Real.rpow_mul_le_rpow_add_one`: `T ^ S * x ≤ R' ^ (S + 1)` for `0 < R' ≤ T`, `x ≤ T` and
   `S + 1 ≤ 0`.
 * `Function.HasFiniteSupport.hasFiniteMulSupport_fun_rpow`: real powers with finitely supported
@@ -252,6 +261,7 @@ with the corresponding integral of `q`-th powers.
   `f`.
 * `Real.finprod_rpow`: `(∏ᶠ i, f i) ^ r = ∏ᶠ i, f i ^ r` for nonnegative `f` with finite
   multiplicative support.
+* `Real.finsetProd_pow_rpow`: `(∏ i ∈ s, a i ^ n) ^ z = ∏ i ∈ s, a i ^ (n * z)` for `a i ≥ 0`.
 * `Real.le_sqrt_mul_rpow_sub_one_of_sq_le`: `x ≤ √B * d ^ (β - 1)` when
   `d ^ 2 * x ^ 2 ≤ B * d ^ (2 * β)` with `d > 0`, the step turning a mean-value bound on `d ^ 2 *
   x ^ 2` into a pointwise power bound on `x`.
@@ -513,6 +523,17 @@ theorem rpow_mul_mul_rpow_neg_mul_le_one {b : ℝ} (hb : 1 ≤ b) {s : ℝ} (hs 
   refine rpow_le_one_of_one_le_of_nonpos hb ?_
   nlinarith
 
+/-- Real powers of an absolute value are multiplicative: `|x * y| ^ z = |x| ^ z * |y| ^ z`. -/
+theorem abs_mul_rpow (x y z : ℝ) : |x * y| ^ z = |x| ^ z * |y| ^ z := by
+  rw [abs_mul, mul_rpow (abs_nonneg x) (abs_nonneg y)]
+
+/-- Scaling by `c ^ (1 / α)` multiplies `|t| ^ α` by `c`: for `c > 0` and `α ≠ 0`,
+`c * |t / c ^ (1 / α)| ^ α = |t| ^ α`. -/
+theorem mul_abs_div_rpow_inv_rpow {c α : ℝ} (hc : 0 < c) (hα : α ≠ 0) (t : ℝ) :
+    c * |t / c ^ α⁻¹| ^ α = |t| ^ α := by
+  rw [abs_div, abs_of_pos (rpow_pos_of_pos hc _), div_rpow (abs_nonneg t) (by positivity),
+    rpow_inv_rpow hc.le hα, mul_div_cancel₀ _ hc.ne']
+
 /-- For `0 < b`, the dyadic weights `b ^ (-s x)` and `b ^ (s x)` cancel. -/
 theorem rpow_neg_mul_mul_rpow_mul {b : ℝ} (hb : 0 < b) (s x : ℝ) :
     b ^ (-s * x) * b ^ (s * x) = 1 := by
@@ -675,6 +696,15 @@ theorem rpow_le_exp_neg_mul {A t c : ℝ} (hA : 0 ≤ A) (hAt : A ≤ exp (-t)) 
   refine (rpow_le_rpow hA hAt hc).trans_eq ?_
   rw [← exp_mul]
   ring_nf
+
+/-- `(1 + r) ^ k ≤ e^{max k 0 · r}` for `0 ≤ r` and every real `k`. -/
+theorem one_add_rpow_le_exp {r : ℝ} (hr : 0 ≤ r) (k : ℝ) :
+    (1 + r) ^ k ≤ exp (max k 0 * r) :=
+  calc (1 + r) ^ k ≤ (1 + r) ^ max k 0 :=
+        rpow_le_rpow_of_exponent_le (by linarith) (le_max_left _ _)
+    _ ≤ exp r ^ max k 0 :=
+        rpow_le_rpow (by linarith) (by linarith [add_one_le_exp r]) (le_max_right _ _)
+    _ = exp (max k 0 * r) := by rw [← exp_mul, mul_comm]
 
 /-- Peeling one factor off a real power: `t ^ s = t ^ (s - 1) * t` for `0 ≤ t` and `s ≠ 0`. Unlike
 `Real.rpow_sub_one`, it needs no `t ≠ 0`: at `t = 0` both sides are `0`. -/
@@ -881,6 +911,12 @@ theorem rpow_neg_natCast_add {x : ℝ} (hx : 0 < x) (n : ℕ) (a : ℝ) :
     x ^ (-((n : ℝ) + a)) = x⁻¹ ^ n * x ^ (-a) := by
   rw [neg_add, rpow_add hx, rpow_neg hx.le, rpow_natCast, inv_pow]
 
+/-- A natural power cancels against the same part of a negative exponent:
+`x ^ k x ^ (-(a + k)) = x ^ (-a)` for `x ≠ 0`. -/
+theorem pow_mul_rpow_neg_add {x : ℝ} (hx : x ≠ 0) (a : ℝ) (k : ℕ) :
+    x ^ k * x ^ (-(a + k)) = x ^ (-a) := by
+  rw [show -a = -(a + k) + k by ring, rpow_add_natCast hx, mul_comm]
+
 /-- For `0 < x` and natural numbers `a ≤ b`, `(x ^ a / x ^ b) ^ M = x ^ (-(M |b - a|))`. -/
 theorem pow_div_pow_pow_eq_rpow_of_le {x : ℝ} (hx : 0 < x) {a b : ℕ} (hab : a ≤ b) (M : ℕ) :
     (x ^ a / x ^ b) ^ M = x ^ (-(M * |(b : ℝ) - a|)) := by
@@ -1008,14 +1044,9 @@ theorem monotone_max_zero_rpow {q : ℝ} (hq : 0 ≤ q) : Monotone fun t : ℝ �
 /-- For `1 ≤ q`, the function `t ↦ (max t 0) ^ q` is convex, as the composition of the convex
 function `t ↦ max t 0` with the monotone convex function `t ↦ t ^ q` on `[0, ∞)`. -/
 theorem convexOn_max_zero_rpow {q : ℝ} (hq : 1 ≤ q) :
-    ConvexOn ℝ Set.univ fun t : ℝ ↦ max t 0 ^ q := by
-  have himage : (fun t : ℝ ↦ max t 0) '' Set.univ = Set.Ici 0 := by
-    ext t
-    exact ⟨fun ⟨s, _, hs⟩ ↦ hs ▸ le_max_right s 0, fun ht ↦ ⟨t, trivial, max_eq_left ht⟩⟩
-  refine ConvexOn.comp (g := fun t : ℝ ↦ t ^ q) ?_
-    ((convexOn_id convex_univ).sup (convexOn_const 0 convex_univ)) ?_ <;> rw [himage]
-  · exact convexOn_rpow hq
-  · exact fun s hs t _ hst ↦ rpow_le_rpow hs hst (by linarith)
+    ConvexOn ℝ Set.univ fun t : ℝ ↦ max t 0 ^ q :=
+  (convexOn_rpow hq).comp_of_mapsTo ((convexOn_id convex_univ).sup (convexOn_const 0 convex_univ))
+    (monotoneOn_rpow_Ici_of_exponent_nonneg (zero_le_one.trans hq)) fun t _ ↦ le_max_right t 0
 
 /-- Lower bound for a geometric sum: `(q : ℝ) * x ^ (((q : ℝ) - 1) / 2) ≤ ∑ j : Fin q, x ^ (j : ℕ)`
 for every `q : ℕ` and `0 ≤ x`. -/
@@ -1056,6 +1087,22 @@ theorem natCast_mul_rpow_sub_one_div_two_le_sum_pow (x : ℝ) (hx : 0 ≤ x) (q 
             (fun j ↦ x ^ (j : ℕ)) (fun _ ↦ rfl), two_mul]
   linarith
 
+/-- `t ^ (s - 2) * t ^ 2 = t ^ s` after multiplication by `s`, for every real `t`. The factor is
+needed only for `t = 0` and `s = 0`, where the two sides without it are `0` and `1`. -/
+theorem mul_rpow_sub_two_mul_sq (s t : ℝ) : s * (t ^ (s - 2) * t ^ 2) = s * t ^ s := by
+  rcases eq_or_ne s 0 with rfl | hs
+  · simp
+  rcases eq_or_ne t 0 with rfl | ht
+  · simp [Real.zero_rpow hs]
+  rw [← Real.rpow_add_natCast ht, Nat.cast_ofNat, sub_add_cancel]
+
+/-- For every real `p`, `(1 - 1/p) ^ (-p) = (p / (p - 1)) ^ p`. These are the two usual forms of the
+constant in Hardy's inequality. -/
+theorem one_sub_inv_rpow_neg (p : ℝ) : (1 - p⁻¹) ^ (-p) = (p / (p - 1)) ^ p := by
+  rcases eq_or_ne p 0 with rfl | hp
+  · simp
+  · rw [rpow_neg_eq_inv_rpow, ← one_div p, one_sub_div hp, inv_div]
+
 end Real
 
 /-- Real powers `g i ^ f i` with finitely supported exponents `f` have finite multiplicative
@@ -1078,6 +1125,13 @@ theorem Real.finprod_rpow {α : Type*} {f : α → ℝ} (hf : f.HasFiniteMulSupp
     finprod_eq_prod_of_mulSupport_subset _ (s := hf.toFinset)
       fun i hi ↦ hf.mem_toFinset.mpr fun h ↦ hi (by simp [h]),
     Real.finsetProd_rpow _ _ fun i _ ↦ h0 i]
+
+/-- `(∏ i ∈ s, a i ^ n) ^ z = ∏ i ∈ s, a i ^ (n * z)` for a family `a` that is nonnegative on `s`,
+a natural number `n` and a real exponent `z`. -/
+theorem Real.finsetProd_pow_rpow {ι : Type*} (s : Finset ι) {a : ι → ℝ} (ha : ∀ i ∈ s, 0 ≤ a i)
+    (n : ℕ) (z : ℝ) : (∏ i ∈ s, a i ^ n) ^ z = ∏ i ∈ s, a i ^ (n * z) := by
+  rw [← Real.finsetProd_rpow s _ fun i hi ↦ pow_nonneg (ha i hi) n]
+  exact Finset.prod_congr rfl fun i hi ↦ (Real.rpow_natCast_mul (ha i hi) n z).symm
 
 /-- Raising a finitely supported product of natural powers `∏ᵢ cᵢ ^ μᵢ` of nonnegative reals to a
 real exponent `a` raises each base `cᵢ` to `a`. -/

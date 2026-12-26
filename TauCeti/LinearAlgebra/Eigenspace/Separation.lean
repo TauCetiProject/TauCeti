@@ -7,7 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
-import TauCeti.LinearAlgebra.Eigenspace.Involution
+import Mathlib.Tactic.LinearCombination
+import TauCeti.LinearAlgebra.Eigenspace.Quadratic
 
 /-!
 # Separating eigenspace summands
@@ -35,6 +36,11 @@ and `(f - μ • 1) ^ k` kills `w`, then applying `(f - μ • 1) ^ k` stays ins
   scaled by `(ν - μ) ^ k` under `(f - μ • 1) ^ k`.
 * `Module.End.biSup_inf_genEigenspace_eq_of_mem`: a summand whose scalar is attained only by
   itself is cut out of the sum by the corresponding generalized eigenspace.
+* `Module.End.inf_eigenspace_eq_bot_of_forall_apply_eq_zero`: a subspace killed by `f` meets the
+  eigenspaces of `f` for nonzero scalars trivially.
+* `Module.End.inf_eigenspace_eq_span_singleton`: if `f` maps `p` into the span of two eigenvectors
+  `u ∈ p` and `v` of distinct eigenvalues `μ ≠ 0` and `ν`, then `p` meets the eigenspace of `f` at
+  `μ` in the line of `u`.
 * `Module.End.genEigenspace_eq_of_iSup_eq_top` and
   `Module.End.maxGenEigenspace_eq_bot_of_iSup_eq_top`: if the summands span the whole space,
   every distinct-scalar summand is a generalized eigenspace and every scalar outside their range
@@ -82,25 +88,10 @@ which `2` is a unit are complementary. -/
 theorem isCompl_eigenspace_one_neg_one (h2 : IsUnit (2 : K)) {T : Module.End K V}
     (hT : Function.Involutive T) :
     IsCompl (T.eigenspace 1) (T.eigenspace (-1)) := by
-  constructor
-  · rw [Submodule.disjoint_def]
-    intro x hx hx'
-    rw [Module.End.mem_eigenspace_iff, one_smul] at hx
-    rw [Module.End.mem_eigenspace_iff, neg_one_smul] at hx'
-    have hxx : x = -x := hx.symm.trans hx'
-    have h2x : (2 : K) • x = 0 := by
-      rw [two_smul]
-      calc x + x = x + -x := by rw [← hxx]
-        _ = 0 := add_neg_cancel x
-    exact h2.smul_eq_zero.mp h2x
-  · rw [codisjoint_iff, eq_top_iff]
-    intro x _
-    let := h2.invertible
-    exact Submodule.mem_sup.mpr
-      ⟨_, (Module.End.eigenProjOfInvolutive hT (one_mul 1) x).property, _,
-        (Module.End.eigenProjOfInvolutive hT ((neg_mul_neg (1 : K) 1).trans
-            (one_mul 1)) x).property,
-        Module.End.eigenProjOfInvolutive_add_eigenProjOfInvolutive_neg hT _ _ x⟩
+  refine Module.End.isCompl_eigenspace_of_sub_smul_one_mul_eq_zero ?_
+    (by rwa [sub_neg_eq_add, one_add_one_eq_two])
+  ext x
+  simp [hT x, add_comm]
 
 /-- Over any commutative ring, twice every vector lies in the sum of the `±1` eigenspaces of an
 involutive endomorphism `T`: `2 x = (x + T x) + (x - T x)`. So the quotient by the sum of the two
@@ -197,5 +188,32 @@ theorem mem_of_hasEigenvalue_of_iSup_maxGenEigenspace_eq_top (f : Module.End K V
   refine hz.2 (Submodule.disjoint_def.mp (f.independent_maxGenEigenspace ν) z
     (f.eigenspace_le_maxGenEigenspace hz.1) ?_)
   exact hle ▸ Submodule.mem_top
+
+/-- A subspace killed by `f` meets every eigenspace of `f` for a nonzero scalar trivially. -/
+theorem inf_eigenspace_eq_bot_of_forall_apply_eq_zero {f : Module.End K V} {p : Submodule K V}
+    {μ : K} (hμ : μ ≠ 0) (hp : ∀ x ∈ p, f x = 0) : p ⊓ f.eigenspace μ = ⊥ :=
+  ((f.disjoint_genEigenspace hμ.symm 1 1).mono_left fun x hx ↦
+    mem_eigenspace_iff.mpr (by rw [hp x hx, zero_smul])).eq_bot
+
+/-- **An eigenspace on a subspace mapped into a plane of eigenvectors.** Let `u ∈ p` and `v` be
+eigenvectors of `f` for distinct scalars `μ` and `ν`, with `μ ≠ 0`. If `f` maps `p` into the span of
+`u` and `v`, then the vectors of `p` in the eigenspace of `f` at `μ` are the multiples of `u`. -/
+theorem inf_eigenspace_eq_span_singleton {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+    {f : Module.End K V} {p : Submodule K V} {u v : V} {μ ν : K} (hμ : μ ≠ 0) (hμν : ν ≠ μ)
+    (hup : u ∈ p) (hu : f u = μ • u) (hv : f v = ν • v)
+    (hp : ∀ x ∈ p, f x ∈ Submodule.span K {u, v}) :
+    p ⊓ f.eigenspace μ = Submodule.span K {u} := by
+  refine le_antisymm (fun x hx ↦ ?_) ((Submodule.span_singleton_le_iff_mem _ _).mpr
+    ⟨hup, mem_eigenspace_iff.mpr hu⟩)
+  obtain ⟨hxp, hxμ⟩ := Submodule.mem_inf.mp hx
+  have hfx := mem_eigenspace_iff.mp hxμ
+  -- `μ x = f x = a u + b v`, and applying `f - μ` gives `(ν - μ) b v = 0`.
+  obtain ⟨a, b, hab⟩ := Submodule.mem_span_pair.mp (hp x hxp)
+  rw [hfx] at hab
+  have h := congrArg f hab
+  rw [map_add, map_smul, map_smul, map_smul, hu, hv, hfx, ← hab] at h
+  have hbv : (ν - μ) • b • v = 0 := by linear_combination (norm := module) h
+  rw [(smul_eq_zero.mp hbv).resolve_left (sub_ne_zero.mpr hμν), add_zero] at hab
+  exact Submodule.mem_span_singleton.mpr ⟨μ⁻¹ * a, by rw [mul_smul, hab, inv_smul_smul₀ hμ]⟩
 
 end Module.End

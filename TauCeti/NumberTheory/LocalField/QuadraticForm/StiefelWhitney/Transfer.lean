@@ -149,7 +149,6 @@ theorem galoisEvens_kummerClass_eq_zero_iff_hilbertSymbol_eq (σ : L →ₐ[K] S
       hilbertSymbol t (-(d * Algebra.normUnits K a)) =
         hilbertSymbol (unitOfInvertible (2 : K)) d := by
   have : Algebra.IsSeparable K L := Algebra.isSeparable_of_finrank_eq_two two_ne_zero hfin
-  have hN : Units.map (Algebra.norm K : L →* K) a = Algebra.normUnits K a := Units.ext (by simp)
   -- In `H²(G_K, 𝔽₂)` every class is its own negative, so a sum vanishes exactly when its two
   -- summands agree.
   have hneg : -(trivialF2TopPairing (AbsoluteGaloisGroup K)).cup 1 1
@@ -157,8 +156,8 @@ theorem galoisEvens_kummerClass_eq_zero_iff_hilbertSymbol_eq (σ : L →ₐ[K] S
         (trivialF2TopPairing (AbsoluteGaloisGroup K)).cup 1 1
           (kummerClass (unitOfInvertible (2 : K))) (kummerClass d) :=
     neg_eq_of_add_eq_zero_right ((two_nsmul _).symm.trans (cohomF2.two_nsmul_eq_zero _ _ _))
-  rw [galoisEvens2_kummerClass σ hfin d hx hx2 a t ht, hN, add_eq_zero_iff_eq_neg, hneg,
-    cup_kummerClass_eq_cup_kummerClass_iff_hilbertSymbol_eq]
+  rw [galoisEvens2_kummerClass σ hfin d hx hx2 a t ht, Algebra.unitsMap_norm_eq_normUnits,
+    add_eq_zero_iff_eq_neg, hneg, cup_kummerClass_eq_cup_kummerClass_iff_hilbertSymbol_eq]
 
 /-- **The Evens norm of a Kummer class over a local field, as an element of `H²(G_K, 𝔽₂)`**: if
 `L` is generated over a local field `K` by a square root `x ∉ K` of `d`, and `a ∈ Lˣ` has nonzero
@@ -174,8 +173,7 @@ theorem galoisEvens_kummerClass_eq_hilbertSymbol_smul (σ : L →ₐ[K] Separabl
           (trivialF2TopPairing (AbsoluteGaloisGroup K)).cup 1 1 (kummerClass c)
             (kummerClass e) := by
   have : Algebra.IsSeparable K L := Algebra.isSeparable_of_finrank_eq_two two_ne_zero hfin
-  have hN : Units.map (Algebra.norm K : L →* K) a = Algebra.normUnits K a := Units.ext (by simp)
-  rw [galoisEvens2_kummerClass σ hfin d hx hx2 a t ht, hN,
+  rw [galoisEvens2_kummerClass σ hfin d hx hx2 a t ht, Algebra.unitsMap_norm_eq_normUnits,
     cup_kummerClass_eq_hilbertSymbol_smul hce t, cup_kummerClass_eq_hilbertSymbol_smul hce _ d,
     ofMul_mul, map_add, add_smul]
 

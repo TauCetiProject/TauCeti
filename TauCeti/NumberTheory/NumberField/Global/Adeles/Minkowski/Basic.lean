@@ -177,21 +177,13 @@ theorem exists_ideleNorm_det_mul_measure_le_mul_encard (μ : Measure (ι → �
           S}.encard := by
   -- the translate `y S`, of measure `|det y| μ(S)`
   set t : Set (ι → 𝔸[K]) := (fun v ↦ ((y⁻¹ : GL ι 𝔸[K]) : Matrix ι ι 𝔸[K]) *ᵥ v) ⁻¹' S
-  have hμt : μ t = ideleNorm (det y) * μ S := by
-    have : t = y • S := by
-      rw [← Set.preimage_smul_inv]
-      simp only [Units.smul_def, Matrix.smul_eq_mulVec, t]
-    rw [this, Measure.addHaar_smul_adeleRing]
+  have hμt : μ t = ideleNorm (det y) * μ S := Measure.addHaar_preimage_inv_mulVec_adeleRing μ y S
   have ht : MeasurableSet t :=
     hS.preimage (Continuous.matrix_mulVec continuous_const continuous_id).measurable
   -- the lattice `K^ι` and its fundamental domain `(F × Ô)^ι`
   set Γ := AddSubgroup.pi Set.univ fun _ : ι ↦ AdeleRing.principalSubgroup (𝓞 K) K
-  have hΓ (g : Γ) : ∃ ξ : ι → K, algebraMap K 𝔸[K] ∘ ξ = g := by
-    choose ξ hξ using fun i ↦ RingHom.mem_range.mp (g.property i (Set.mem_univ i))
-    exact ⟨ξ, funext hξ⟩
-  choose c hc using hΓ
+  choose c hc using fun g : Γ ↦ (mem_pi_principalSubgroup_iff K).1 g.property
   have hc_inj : Function.Injective c := fun g g' h ↦ Subtype.ext (by rw [← hc g, ← hc g', h])
-  have : Countable Γ := hc_inj.countable
   have hF := isAddFundamentalDomain_pi_adeleFundamentalDomain K μ
   obtain ⟨v, -, hv⟩ := hF.exists_measure_le_mul_encard ht.nullMeasurableSet
     (hF.measure_ne_zero (NeZero.ne μ))

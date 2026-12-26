@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Probability.Distributions.Gaussian.Stein.IndependentSum
 public import TauCeti.Probability.Distributions.Rademacher.Basic
+public import Mathlib.Probability.Distributions.Bernoulli
 import Mathlib.Analysis.Real.Pi.Bounds
+import TauCeti.Probability.Distributions.PoissonBinomial.NormalApproximation
 import TauCeti.Probability.Distributions.Gaussian.Moments
 
 /-!
@@ -15,11 +17,17 @@ import TauCeti.Probability.Distributions.Gaussian.Moments
 
 Let `γ = gaussianReal 0 1`. The bound
 `W₁(law of ∑ Xᵢ, γ) ≤ 2 ∑ E Xᵢ² · E|Xᵢ| + ∑ E|Xᵢ|³` of
-`TauCeti.Probability.wassersteinEDist_map_sum_le` is evaluated in two cases.
+`TauCeti.Probability.wassersteinEDist_map_sum_le` is evaluated in three cases.
 
 * `n ≥ 1` independent Rademacher signs scaled by `1/√n`: each summand has `E Xᵢ² = 1/n`,
   `E|Xᵢ| = 1/√n` and `E|Xᵢ|³ = 1/(n √n)`, so the bound is `3/√n`. One sign gives `3`, and nine
   signs scaled by `1/3` give `1`.
+* Independent Bernoulli variables `Bᵢ` with a common success probability `p` and `q = 1 - p`,
+  centred and scaled by `√(n p q)`: the bound is `(1 + 2 p q) / √(n p q)`
+  (`TauCeti.Probability.wassersteinEDist_map_sum_bernoulli_const_le`). For `n = 4` and
+  `p = 1/5` it is `33/20 = 1.65`, where the cruder bound
+  `3 ∑ E|Xᵢ|³ = 3 (1 - 2 p q) / √(n p q)` of
+  `TauCeti.Probability.wassersteinEDist_map_sum_le_three_mul` is `51/20 = 2.55`.
 * A single standard normal variable: the distance is `0`, but the bound is
   `2 E|Z| + E|Z|³ = 4 √(2/π) > 3`, since `E|Z| = √(2/π)` and `E|Z|³ = 2 √(2/π)`. The bound does
   not vanish at the normal law.
@@ -71,6 +79,27 @@ example [Nonempty ι] {ε : ι → Ω → ℝ} (hindep : iIndepFun ε P)
   congr 1
   field_simp
   ring
+
+omit [IsProbabilityMeasure P] in
+/-- **Four centred Bernoulli variables with `p = 1/5`.** Here `n p q = 16/25`, so the
+standardised sum is `(∑ Bᵢ - 4/5) · 5/4`, and its law is within `33/20 = 1.65` of the standard
+normal law in `W₁`. -/
+example {B : Fin 4 → Ω → ℝ} (hindep : iIndepFun B P)
+    (hB : ∀ i, HasLaw (B i) Ber(1, 0, ⟨1 / 5, by norm_num, by norm_num⟩) P) :
+    wassersteinEDist 1 (P.map fun ω => (∑ i, B i ω - 4 / 5) * (5 / 4)) (gaussianReal 0 1) ≤
+      ENNReal.ofReal (33 / 20) := by
+  have h := wassersteinEDist_map_sum_bernoulli_const_le (by norm_num) (by norm_num)
+    hindep hB
+  have hs : √(((4 : ℕ) : ℝ) * (1 / 5 * (1 - 1 / 5))) = 4 / 5 := by
+    rw [Real.sqrt_eq_iff_mul_self_eq_of_pos (by norm_num)]
+    norm_num
+  rw [Fintype.card_fin, hs] at h
+  convert h using 2
+  · congr 1
+    ext ω
+    norm_num
+    ring
+  · norm_num
 
 /-- **The bound at the normal law.** For a single variable `Z` with law `γ`, the right side of
 the bound is `4 √(2/π)`, which exceeds `3`, although `Z` has law `γ` and the distance is `0`. -/

@@ -55,6 +55,8 @@ exact square already induces the isomorphisms modulo powers of `f`.
   surjective modulo every power of `f`.
 * `TauCeti.GlueingPair.exactSquare`: the square `R → R'`, `R_f → R'_f` of a glueing pair is
   exact.
+* `TauCeti.GlueingPair.exists_exactSquare`: for a glueing pair and a localization `R_f`, the
+  localization `R'_f` completes an exact square, so statements need not choose it.
 * `TauCeti.glueingPair_iff_exactSquare`: the torsion criterion. The pair is a glueing pair if
   and only if the square is exact.
 * `TauCeti.GlueingPair.exists_isPrime_comap_eq`: for a glueing pair, every prime of `R` comes
@@ -76,7 +78,9 @@ public section
 
 namespace TauCeti
 
-variable {R R' : Type*} [CommRing R] [CommRing R']
+universe u v
+
+variable {R : Type u} {R' : Type v} [CommRing R] [CommRing R']
 
 section Definition
 
@@ -280,6 +284,24 @@ theorem GlueingPair.exactSquare (h : GlueingPair R' f) [IsLocalization.Away f R�
   injective := (injective_algebraMap_prod_iff_injOn_torsion' R' R₂).mpr h.torsion_bijOn.injOn
   exact := exact_of_surjOn_torsion' (fun n ↦ (h.quotient_injective n).le) h.torsion_bijOn.surjOn
   surjective := surjective_sub_of_quotient_surjective h.quotient_surjective
+
+variable (R₂) in
+/-- For a glueing pair `(R → R', f)` and a localization `R₂` of `R` away from `f`, the
+localization of `R'` away from the image of `f` completes an exact square `R → R'`, `R₂ → R'_f`.
+This lets statements about glueing pairs avoid choosing the overlap. -/
+theorem GlueingPair.exists_exactSquare [IsLocalization.Away f R₂] (h : GlueingPair R' f) :
+    ∃ (L : Type v) (_ : CommRing L) (_ : Algebra R L) (_ : Algebra R' L) (_ : Algebra R₂ L)
+      (_ : IsScalarTower R R' L) (_ : IsScalarTower R R₂ L)
+      (_ : IsLocalization.Away (algebraMap R R' f) L), ExactSquare R R' R₂ L := by
+  let : Algebra R₂ (Localization.Away (algebraMap R R' f)) :=
+    (IsLocalization.Away.map R₂ (Localization.Away (algebraMap R R' f))
+      (algebraMap R R') f).toAlgebra
+  have : IsScalarTower R R₂ (Localization.Away (algebraMap R R' f)) :=
+    IsScalarTower.of_algebraMap_eq fun r ↦ by
+      rw [RingHom.algebraMap_toAlgebra, IsLocalization.Away.map, IsLocalization.map_eq,
+        IsScalarTower.algebraMap_apply R R' (Localization.Away (algebraMap R R' f))]
+  exact ⟨Localization.Away (algebraMap R R' f), inferInstance, inferInstance, inferInstance,
+    inferInstance, inferInstance, inferInstance, inferInstance, h.exactSquare _ _⟩
 
 /-- In an exact square `R → R'`, `R_f → R'_f`, every element `y` of `R'` is congruent modulo
 `f'ⁿ` to the image of an element of `R`: write `y / f'ⁿ = a - s` in `R'_f`, so that the pair

@@ -8,8 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.PolarizedPeriodMap
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ModuliPoint
 import Mathlib.Analysis.Matrix.PosDef
-import TauCeti.NumberTheory.NumberField.CMField.Basic
-import TauCeti.NumberTheory.NumberField.CMType.Reflex.Basic
+import TauCeti.NumberTheory.NumberField.CMType.PolarizedLattice
 
 /-!
 # Polarized period maps give signed frames
@@ -85,15 +84,8 @@ theorem riemannForm_periodMap_eq_finsum (w w' : Φ → n → ℂ) :
     rintro _ ⟨z, rfl⟩
     simp only [F, LinearMap.compl₁₂_apply, LinearEquiv.coe_toLinearMap, LinearMap.mk₂_apply,
       x.riemannForm_periodMap_vecEmbedding, ← eq_ratCast (algebraMap ℚ ℝ),
-      CMType.algebraMap_trace_eq_two_mul_re_typeTrace Φ, CMType.typeTrace_apply]
-    rw [← finsum_set_coe_eq_finsum_mem]
-    simp only [← SetLike.coe_sort_coe]
-    rw [finsum_eq_sum_of_fintype, re_sum, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun φ _ ↦ ?_
-    have hy : Φ.vecEmbedding y φ = (φ : E →+* ℂ) ∘ y := funext (CMType.vecEmbedding_apply y φ)
-    have hz : star (Φ.vecEmbedding z φ) = (φ : E →+* ℂ) ∘ star z := funext fun i ↦ by simp
-    rw [hy, hz, map_mul, RingHom.map_dotProduct, show (φ : E →+* ℂ) ∘ (x.formMatrix *ᵥ y) =
-      x.formMatrix.map φ *ᵥ (φ : E →+* ℂ) ∘ y from funext (RingHom.map_mulVec _ _ _)]
+      CMType.algebraMap_trace_mul_star_dotProduct_mulVec Φ
+        (fun φ a ↦ IsCMField.complexEmbedding_complexConj E φ a), finsum_eq_sum_of_fintype]
   exact LinearMap.congr_fun₂ h w w'
 
 /-- On the vectors with values `v`, `v'` in one coordinate `φ` and `0` elsewhere, the Riemann form
