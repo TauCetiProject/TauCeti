@@ -153,6 +153,7 @@ variable [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
     (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
 include hX
 
+omit [BoundarylessManifold I M] in
 /-- **For the identity seam, seamed solutions are periodic solutions.** If the jointly `C¹` field
 `X` is `1`-periodic in time, the seamed solutions of `X` with seam `id`, the solutions returning to
 their start at time `1`, are exactly its `1`-periodic solutions. -/
@@ -166,8 +167,8 @@ theorem seamedSolutions_id_eq_periodicSolutions (hT : Periodic X 1) :
   have hshift (u : ℝ) : HasMFDerivAt 𝓘(ℝ, ℝ) I (fun u ↦ γ (u + 1)) u
       ((1 : ℝ →L[ℝ] ℝ).smulRight (X u (γ (u + 1)))) := by
     simpa only [hT u] using HasMFDerivAt.comp_add_right (hγ.1 (u + 1))
-  have h₁ := timeDependentFlowOf_eq_of_forall_hasMFDerivAt hX hγ.1 0 t
-  have h₂ := timeDependentFlowOf_eq_of_forall_hasMFDerivAt hX hshift 0 t
+  have h₁ := timeDependentFlowOf_eq_of_forall_hasMFDerivAt (fun _ ↦ hX.contMDiffAt) hγ.1 0 t
+  have h₂ := timeDependentFlowOf_eq_of_forall_hasMFDerivAt (fun _ ↦ hX.contMDiffAt) hshift 0 t
   simp only [zero_add, hγ.2, id] at h₂
   exact h₂.symm.trans h₁
 
@@ -182,14 +183,15 @@ the flow from time `0`. -/
 def seamedSolutionsEquiv (f : M → M) :
     seamedSolutions X f ≃ {x | timeDependentFlowOf X 0 1 x = f x} where
   toFun γ := ⟨γ.val 0,
-    (timeDependentFlowOf_eq_of_forall_hasMFDerivAt hX γ.property.1 0 1).trans γ.property.2⟩
+    (timeDependentFlowOf_eq_of_forall_hasMFDerivAt
+      (fun _ ↦ hX.contMDiffAt) γ.property.1 0 1).trans γ.property.2⟩
   invFun x := ⟨fun t ↦ timeDependentFlowOf X 0 t x,
     fun t ↦ hasMFDerivAt_timeDependentFlowOf hX
       (by rw [timeDependentFlowDomain_eq_univ hc]; exact mem_univ _), by
       simp only [timeDependentFlowOf_self]
       exact x.property⟩
   left_inv γ := Subtype.ext <| funext <|
-    timeDependentFlowOf_eq_of_forall_hasMFDerivAt hX γ.property.1 0
+    timeDependentFlowOf_eq_of_forall_hasMFDerivAt (fun _ ↦ hX.contMDiffAt) γ.property.1 0
   right_inv x := Subtype.ext (timeDependentFlowOf_self X 0 x)
 
 /-- The correspondence from seamed solutions to points evaluates at time `0`. -/
