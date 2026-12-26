@@ -29,6 +29,8 @@ of an element of the torus of `U_A` and so acts on `M_μ` by a scalar
 
 * `SatisfiesWeightLaws.dividedE_smul_dividedF_smul`,
   `SatisfiesWeightLaws.dividedF_smul_dividedE_smul`: the two commutation formulas on `M_μ`.
+* `SatisfiesWeightLaws.dividedE_smul_dividedF_smul_comm`: `Eᵢ^(a)` and `Fᵢ^(b)` commute on `M_μ`
+  when `⟨μ, hᵢ⟩ = b - a`.
 
 ## References
 
@@ -87,6 +89,20 @@ theorem SatisfiesWeightLaws.dividedF_smul_dividedE_smul (h : SatisfiesWeightLaws
     ring
   rw [mul_smul, mul_smul, h.toralBinomial_pow_smul (h.dividedF_smul_mem hx i _)
     (D.symmetrizer_pos i), smul_algebra_smul_comm, harg]
+
+/-- In a type-1 module, `Eᵢ^(a)` and `Fᵢ^(b)` commute on vectors of weight `μ` with
+`⟨μ, hᵢ⟩ = b - a`. -/
+theorem SatisfiesWeightLaws.dividedE_smul_dividedF_smul_comm (h : SatisfiesWeightLaws D M w)
+    {i : ι} {μ : X} {x : M} (hx : x ∈ w μ) {a b : ℕ}
+    (hab : D.pairing μ (D.coroot i) = b - a) :
+    specializedDividedE D k i a • specializedDividedF D k i b • x =
+      specializedDividedF D k i b • specializedDividedE D k i a • x := by
+  rw [h.dividedE_smul_dividedF_smul hx, hab, sum_range_succ',
+    show (b : ℤ) - a + a - b = ((0 : ℕ) : ℤ) by push_cast; ring, sum_eq_zero fun t _ => by
+      rw [signedLaurentQuantumBinomial_natCast, laurentQuantumBinomial_zero_succ, map_zero,
+        zero_smul]]
+  rw [signedLaurentQuantumBinomial_natCast, laurentQuantumBinomial_zero_right]
+  simp
 
 end QuantizedEnvelopingAlgebra
 
