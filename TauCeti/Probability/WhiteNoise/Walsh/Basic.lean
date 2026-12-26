@@ -139,14 +139,15 @@ theorem ae_fieldEnergy_lt_top [SFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T 
 theorem aestronglyMeasurable (hI : IsWalshIntegral ℱ t₀ W P T g I) (hW : IsIsonormal W P) :
     AEStronglyMeasurable I P := by
   obtain ⟨-, p, hp, -, h⟩ := hI
-  exact h.aestronglyMeasurable fun n ↦ (elementaryWalsh.measurable hW (hp n) T).aestronglyMeasurable
+  exact h.aestronglyMeasurable fun n ↦
+    (elementaryWalsh.measurable_snd_apply hW (hp n) T).aestronglyMeasurable
 
 /-- The Walsh integral up to `T` is known at the time `T`, up to a null event. -/
 theorem aestronglyMeasurable_filtration (hI : IsWalshIntegral ℱ t₀ W P T g I)
     (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) : AEStronglyMeasurable[ℱ T] I P := by
   obtain ⟨-, p, hp, -, h⟩ := hI
   obtain ⟨ns, -, hns⟩ := h.exists_seq_tendsto_ae
-  have hm (n : ℕ) := elementaryWalsh.measurable_filtration hW (hp (ns n)) T
+  have hm (n : ℕ) := elementaryWalsh.measurable_snd_apply_filtration hW (hp (ns n)) T
   exact MeasureTheory.aestronglyMeasurable_of_tendsto_ae'
     (fun n ↦ (hm n).stronglyMeasurable.aestronglyMeasurable) hns
 
@@ -235,7 +236,7 @@ private theorem measure_abs_ge_le_of_mem_Ioo [SFinite ν] (hI : IsWalshIntegral 
           (P {ω | ENNReal.ofReal δ < ν.fieldEnergy g T ω} +
             P {ω | ENNReal.ofReal (s ^ 2) ≤ ν.fieldEnergy ((p n).1 - g) T ω}) +
           P {ω | s ≤ dist ((p n).2 T ω) (I ω)} := by
-        refine add_le_add_left ((elementaryWalsh.measure_abs_integral_ge_le hW (hp n) T _
+        refine add_le_add_left ((elementaryWalsh.measure_abs_snd_apply_ge_le hW (hp n) T _
           (sub_pos.2 hs.2)).trans (add_le_add_right ?_ _)) _
         exact (measure_mono hg').trans (measure_union_le _ _)
     _ = _ := by simp only [add_assoc]

@@ -267,11 +267,11 @@ private theorem tendsto_eLpNorm_sub_of_mem [SFinite ν] (hI : IsWalshIntegral �
         hg).measurable_fieldEnergy T).mono (ℱ.le T) le_rfl).aemeasurable) h))
   refine ENNReal.le_of_forall_pos_le_add fun δ hδ _ ↦ ?_
   refine hlim.eLpNorm_le (.of_forall fun m ↦
-    ((elementaryWalsh.measurable hW.toIsIsonormal (hp n) T).sub
-      (elementaryWalsh.measurable hW.toIsIsonormal (hp m) T)).aestronglyMeasurable) ?_
+    ((elementaryWalsh.measurable_snd_apply hW.toIsIsonormal (hp n) T).sub
+      (elementaryWalsh.measurable_snd_apply hW.toIsIsonormal (hp m) T)).aestronglyMeasurable) ?_
   filter_upwards [hN.eventually_le_const (ENNReal.coe_pos.2 hδ)] with m hm
   calc eLpNorm ((p n).2 T - (p m).2 T) 2 P = N ((p n).1 - (p m).1) :=
-        elementaryWalsh.eLpNorm_integral hW (sub_mem (hp n) (hp m)) T
+        elementaryWalsh.eLpNorm_snd_apply hW (sub_mem (hp n) (hp m)) T
     _ ≤ N ((p n).1 - g) + N ((p m).1 - g) := by
         refine (congrArg N (sub_sub_sub_cancel_right _ _ g).symm).trans_le ?_
         exact MeasureTheory.eLpNorm_sub_le one_le_two
@@ -300,7 +300,7 @@ theorem eLpNorm_eq [SigmaFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)
       (X := fun n (z : (ℝ≥0 × Ω) × E) ↦ (p n).1 z.1.1 z.2 z.1.2)
       (hN.congr fun n ↦ eLpNorm_sub_comm _ _ _ _)
   exact tendsto_nhds_unique h₁ (h₂.congr fun n ↦
-    (elementaryWalsh.eLpNorm_integral hW (hp n) T).symm)
+    (elementaryWalsh.eLpNorm_snd_apply hW (hp n) T).symm)
 
 /-- **Continuity in `L²`.** If the integrands of Walsh integrals converge in mean energy to an
 integrand that has a Walsh integral, then the integrals converge to it in `L²(P)`. -/
@@ -342,10 +342,10 @@ theorem integral_eq_zero [SigmaFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g
   obtain ⟨p, hp, hpg⟩ :=
     elementaryWalsh.exists_seq_tendsto_lintegral_fieldEnergy_sub W t₀ hI.isPredictableField hfin
   have h := tendsto_integral_of_L1' I
-    (.of_forall fun n ↦ (elementaryWalsh.memLp_two_integral hW (hp n) T).integrable one_le_two)
+    (.of_forall fun n ↦ (elementaryWalsh.memLp_two_snd_apply hW (hp n) T).integrable one_le_two)
     (MeasureTheory.tendsto_eLpNorm_one_of_tendsto_eLpNorm one_le_two
       (hI.tendsto_eLpNorm_sub_of_mem hW hp hpg))
-  exact tendsto_nhds_unique h (by simp [elementaryWalsh.integral_integral_eq_zero hW (hp _) T])
+  exact tendsto_nhds_unique h (by simp [elementaryWalsh.integral_snd_apply_eq_zero hW (hp _) T])
 
 /-- **The Walsh isometry**, for Bochner integrals: the second moment of the Walsh integral of a
 field of finite mean energy is the integral of the squared field over `(0, T] × Ω × E`. -/

@@ -43,9 +43,9 @@ integrals against Brownian motion.
 * `TauCeti.WhiteNoise.elementaryWalsh.induction_on`: induction on elementary integrals.
 * `TauCeti.WhiteNoise.elementaryWalsh.indicator_mul_mem`: restriction to a time interval, with a
   bounded factor known at its start.
-* `TauCeti.WhiteNoise.elementaryWalsh.integral_integral_mul_integral`: the isometry, in polarized
+* `TauCeti.WhiteNoise.elementaryWalsh.integral_snd_apply_mul_snd_apply`: the isometry, in polarized
   form.
-* `TauCeti.WhiteNoise.elementaryWalsh.measure_abs_integral_ge_le`: the energy estimate.
+* `TauCeti.WhiteNoise.elementaryWalsh.measure_abs_snd_apply_ge_le`: the energy estimate.
 
 ## References
 
@@ -142,7 +142,7 @@ theorem isPredictableField (hp : p ∈ elementaryWalsh ℱ t₀ W) :
   | smul c p _ hp => exact hp.const_smul c
 
 /-- Elementary integrals start at zero. -/
-theorem apply_zero (hp : p ∈ elementaryWalsh ℱ t₀ W) : p.2 0 = 0 := by
+theorem snd_apply_zero (hp : p ∈ elementaryWalsh ℱ t₀ W) : p.2 0 = 0 := by
   induction hp using elementaryWalsh.induction_on with
   | step r r' _ a _ _ A hA hνA => ext ω; simp
   | zero => rfl
@@ -150,7 +150,7 @@ theorem apply_zero (hp : p ∈ elementaryWalsh ℱ t₀ W) : p.2 0 = 0 := by
   | smul c p _ hp => simp [hp]
 
 /-- Elementary integrals are random variables. -/
-theorem measurable (hW : IsIsonormal W P) (hp : p ∈ elementaryWalsh ℱ t₀ W)
+theorem measurable_snd_apply (hW : IsIsonormal W P) (hp : p ∈ elementaryWalsh ℱ t₀ W)
     (t : ℝ≥0) : Measurable (p.2 t) := by
   induction hp using elementaryWalsh.induction_on with
   | step r r' _ a _ ha A hA hνA =>
@@ -161,7 +161,7 @@ theorem measurable (hW : IsIsonormal W P) (hp : p ∈ elementaryWalsh ℱ t₀ W
   | smul c p _ hp => exact hp.const_smul c
 
 /-- The elementary integral up to the time `t` is known at the time `t`. -/
-theorem measurable_filtration (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
+theorem measurable_snd_apply_filtration (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
     (hp : p ∈ elementaryWalsh ℱ t₀ W) (t : ℝ≥0) : Measurable[ℱ t] (p.2 t) := by
   induction hp using elementaryWalsh.induction_on with
   | step r r' hr a _ ha A hA hνA =>
@@ -226,7 +226,7 @@ theorem indicator_mul_mem (hp : p ∈ elementaryWalsh ℱ t₀ W) {u v : ℝ≥0
 /-! ### Isometry -/
 
 /-- Elementary integrals are square integrable. -/
-theorem memLp_two_integral (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
+theorem memLp_two_snd_apply (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
     (hp : p ∈ elementaryWalsh ℱ t₀ W) (T : ℝ≥0) : MemLp (p.2 T) 2 P := by
   have := hW.isProbabilityMeasure
   induction hp using elementaryWalsh.induction_on with
@@ -241,7 +241,7 @@ theorem memLp_two_integral (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
   | smul c p _ hp => exact hp.const_smul c
 
 /-- Elementary integrals have mean zero. -/
-theorem integral_integral_eq_zero (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
+theorem integral_snd_apply_eq_zero (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
     (hp : p ∈ elementaryWalsh ℱ t₀ W) (T : ℝ≥0) : ∫ ω, p.2 T ω ∂P = 0 := by
   have := hW.isProbabilityMeasure
   induction hp using elementaryWalsh.induction_on with
@@ -252,8 +252,8 @@ theorem integral_integral_eq_zero (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
   | zero => simp
   | add p q hp' hq' hp hq =>
     simpa [hp, hq] using integral_add
-      ((memLp_two_integral hW hp' T).integrable one_le_two)
-      ((memLp_two_integral hW hq' T).integrable one_le_two)
+      ((memLp_two_snd_apply hW hp' T).integrable one_le_two)
+      ((memLp_two_snd_apply hW hq' T).integrable one_le_two)
   | smul c p _ hp => simp [integral_const_mul, hp]
 
 /-- Elementary integrands are square integrable in time, sample point and space. -/
@@ -271,10 +271,10 @@ theorem memLp_two_field [IsFiniteMeasure P] (hp : p ∈ elementaryWalsh ℱ t₀
   | smul c p _ hp => exact hp.const_smul c
 
 /-- Products of two elementary integrals are integrable. -/
-private theorem integrable_integral_mul_integral (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
+private theorem integrable_snd_apply_mul_snd_apply (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
     (hp : p ∈ elementaryWalsh ℱ t₀ W) (hq : q ∈ elementaryWalsh ℱ t₀ W) (T : ℝ≥0) :
     Integrable (fun ω ↦ p.2 T ω * q.2 T ω) P :=
-  (memLp_two_integral hW hp T).integrable_mul (memLp_two_integral hW hq T)
+  (memLp_two_snd_apply hW hp T).integrable_mul (memLp_two_snd_apply hW hq T)
 
 /-- Products of two elementary integrands are integrable in time, sample point and space. -/
 private theorem integrable_field_mul_field [IsFiniteMeasure P] (hp : p ∈ elementaryWalsh ℱ t₀ W)
@@ -294,7 +294,7 @@ private theorem measureReal_Ioc_inter_Ioc_timeMeasure (t₀ : ℝ) (r r' u u' T 
   grind
 
 /-- The isometry in polarized form for two generators of the elementary integrals. -/
-private theorem integral_integral_mul_integral_step [SFinite ν]
+private theorem integral_snd_apply_mul_snd_apply_step [SFinite ν]
     (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) {r r' u u' : ℝ≥0} (hr : r ≤ r') (hu : u ≤ u')
     {a b : Ω → ℝ} (haC : ∃ C, ∀ ω, |a ω| ≤ C) (hbC : ∃ C, ∀ ω, |b ω| ≤ C)
     (ha : Measurable[ℱ r] a) (hb : Measurable[ℱ u] b) {A B : Set E}
@@ -332,7 +332,7 @@ private theorem integral_integral_mul_integral_step [SFinite ν]
 
 /-- **The isometry for elementary integrals**, in polarized form: the covariance of two integrals up
 to `T` is the scalar product of the integrands in `L²((0, T] × Ω × E)`. -/
-theorem integral_integral_mul_integral [SFinite ν] (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
+theorem integral_snd_apply_mul_snd_apply [SFinite ν] (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
     (hp : p ∈ elementaryWalsh ℱ t₀ W)
     (hq : q ∈ elementaryWalsh ℱ t₀ W) (T : ℝ≥0) :
     ∫ ω, p.2 T ω * q.2 T ω ∂P =
@@ -343,13 +343,13 @@ theorem integral_integral_mul_integral [SFinite ν] (hW : IsSpaceTimeWhiteNoise 
   | step r r' hr a haC ha A hA hνA =>
     induction hq using elementaryWalsh.induction_on with
     | step u u' hu b hbC hb B hB hνB =>
-      exact integral_integral_mul_integral_step hW hr hu haC hbC ha hb hA hB hνA hνB T
+      exact integral_snd_apply_mul_snd_apply_step hW hr hu haC hbC ha hb hA hB hνA hνB T
     | zero => simp
     | add q q' hq hq' h h' =>
       have hp := step_mem (t₀ := t₀) (W := W) hr haC ha hA hνA
       simp only [Prod.fst_add, Prod.snd_add, Pi.add_apply, mul_add]
-      rw [integral_add (integrable_integral_mul_integral hW hp hq T)
-          (integrable_integral_mul_integral hW hp hq' T),
+      rw [integral_add (integrable_snd_apply_mul_snd_apply hW hp hq T)
+          (integrable_snd_apply_mul_snd_apply hW hp hq' T),
         integral_add (integrable_field_mul_field hp hq T) (integrable_field_mul_field hp hq' T),
         h, h']
     | smul c q _ h =>
@@ -358,8 +358,8 @@ theorem integral_integral_mul_integral [SFinite ν] (hW : IsSpaceTimeWhiteNoise 
   | zero => simp
   | add p p' hp hp' h h' =>
     simp only [Prod.fst_add, Prod.snd_add, Pi.add_apply, add_mul]
-    rw [integral_add (integrable_integral_mul_integral hW hp hq T)
-        (integrable_integral_mul_integral hW hp' hq T),
+    rw [integral_add (integrable_snd_apply_mul_snd_apply hW hp hq T)
+        (integrable_snd_apply_mul_snd_apply hW hp' hq T),
       integral_add (integrable_field_mul_field hp hq T) (integrable_field_mul_field hp' hq T),
       h, h']
   | smul c p _ h =>
@@ -367,26 +367,26 @@ theorem integral_integral_mul_integral [SFinite ν] (hW : IsSpaceTimeWhiteNoise 
       integral_const_mul, h]
 
 /-- The isometry for elementary integrals, as an equality of `L²` norms. -/
-theorem eLpNorm_integral [SFinite ν] (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
+theorem eLpNorm_snd_apply [SFinite ν] (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
     (hp : p ∈ elementaryWalsh ℱ t₀ W) (T : ℝ≥0) :
     eLpNorm (p.2 T) 2 P = eLpNorm (fun z : (ℝ≥0 × Ω) × E ↦ p.1 z.1.1 z.2 z.1.2) 2
       (((Probability.timeMeasure T).prod P).prod ν) := by
   have := hW.isProbabilityMeasure
-  rw [(memLp_two_integral hW hp T).eLpNorm_two_eq_ofReal_sqrt_integral,
+  rw [(memLp_two_snd_apply hW hp T).eLpNorm_two_eq_ofReal_sqrt_integral,
     (memLp_two_field hp T).eLpNorm_two_eq_ofReal_sqrt_integral]
   simp only [Real.norm_eq_abs, sq_abs]
-  simp only [pow_two (p.2 T _), pow_two (p.1 _ _ _), integral_integral_mul_integral hW hp hp T]
+  simp only [pow_two (p.2 T _), pow_two (p.1 _ _ _), integral_snd_apply_mul_snd_apply hW hp hp T]
 
 /-- The isometry for elementary integrals: the second moment of the integral up to `T` is the mean
 energy of the integrand. -/
-theorem lintegral_enorm_integral_sq [SFinite ν] (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
+theorem lintegral_enorm_snd_apply_sq [SFinite ν] (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
     (hp : p ∈ elementaryWalsh ℱ t₀ W) (T : ℝ≥0) :
     ∫⁻ ω, ‖p.2 T ω‖ₑ ^ 2 ∂P = ∫⁻ ω, ν.fieldEnergy p.1 T ω ∂P := by
   have := hW.isProbabilityMeasure
   rw [← eLpNorm_two_sq_eq_lintegral_fieldEnergy (isPredictableField hp).measurable,
-    ← eLpNorm_integral hW hp,
+    ← eLpNorm_snd_apply hW hp,
     eLpNorm_two_sq_eq_lintegral
-      (measurable hW.toIsIsonormal hp T).aestronglyMeasurable]
+      (measurable_snd_apply hW.toIsIsonormal hp T).aestronglyMeasurable]
 
 /-! ### The energy controls the integral in probability -/
 
@@ -445,7 +445,7 @@ private theorem exists_mem_cutoff [SFinite ν] (hp : p ∈ elementaryWalsh ℱ t
         min (ν.fieldEnergy p.1 (k * κ) ω) (δ + K * κ) := by
   induction k with
   | zero =>
-    exact ⟨0, zero_mem _, fun t ω _ _ ↦ by simp [apply_zero hp], by simp, by simp⟩
+    exact ⟨0, zero_mem _, fun t ω _ _ ↦ by simp [snd_apply_zero hp], by simp, by simp⟩
   | succ k ih =>
     obtain ⟨q, hq, hval, hzero, hen⟩ := ih
     have hpm := isPredictableField hp
@@ -484,7 +484,7 @@ private theorem exists_mem_cutoff [SFinite ν] (hp : p ∈ elementaryWalsh ℱ t
 
 /-- **The energy estimate.** The probability that an elementary integral is at least `ε` in absolute
 value is bounded by `δ / ε²` plus the probability that the energy of the integrand exceeds `δ`. -/
-theorem measure_abs_integral_ge_le [SFinite ν] (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
+theorem measure_abs_snd_apply_ge_le [SFinite ν] (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
     (hp : p ∈ elementaryWalsh ℱ t₀ W) (T : ℝ≥0) (δ : ℝ) {ε : ℝ} (hε : 0 < ε) :
     P {ω | ε ≤ |p.2 T ω|} ≤
       ENNReal.ofReal (δ / ε ^ 2) + P {ω | ENNReal.ofReal δ < ν.fieldEnergy p.1 T ω} := by
@@ -513,9 +513,9 @@ theorem measure_abs_integral_ge_le [SFinite ν] (hW : IsSpaceTimeWhiteNoise ℱ 
       · exact .inr (not_le.1 h)
     refine (measure_mono hsub).trans ((measure_union_le _ _).trans (add_le_add_left ?_ _))
     refine (meas_ge_le_lintegral_div
-      ((measurable hW.toIsIsonormal hq T).eNorm.pow_const 2).aemeasurable
+      ((measurable_snd_apply hW.toIsIsonormal hq T).eNorm.pow_const 2).aemeasurable
       (by simpa using hε.ne') ENNReal.ofReal_ne_top).trans ?_
-    rw [ENNReal.ofReal_div_of_pos (by positivity), lintegral_enorm_integral_sq hW hq]
+    rw [ENNReal.ofReal_div_of_pos (by positivity), lintegral_enorm_snd_apply_sq hW hq]
     gcongr
     refine (lintegral_mono fun ω ↦ ?_).trans_eq
       ((lintegral_const (ENNReal.ofReal (δ + K * (T / (N + 1))))).trans (by simp))
