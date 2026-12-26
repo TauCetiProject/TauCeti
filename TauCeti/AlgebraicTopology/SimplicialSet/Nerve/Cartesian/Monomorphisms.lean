@@ -47,6 +47,13 @@ public def ofChain (C : Type u) [Category.{v} C] (E : MorphismProperty C)
       exact IsPullback.id_horiz _ }⟩
   naturality _ _ _ := rfl
 
+/-- A grid extended from a chain evaluates by projection to the first coordinate. -/
+@[simp]
+public lemma ofChain_app_apply_coe (E : MorphismProperty C) [E.ContainsIdentities]
+    {n : SimplexCategoryᵒᵖ} (F : (nerve C).obj n) :
+    ((ofChain C E).app n F).val = CategoryTheory.Prod.fst _ _ ⋙ F :=
+  (rfl)
+
 @[reassoc (attr := simp)]
 public lemma ofChain_cartesianNerveToNerve (C : Type u) [Category.{v} C]
     (E : MorphismProperty C) [E.ContainsIdentities] :
@@ -72,9 +79,6 @@ private lemma index_map (b : Bool) (t : I →o Fin 2) (f : J →o I) (i j : J) :
     f (index b (t.comp f) i j) = index b t (f i) (f j) := by
   simp [index, apply_ite f, f.monotone.map_min]
 
-private lemma reindex_ext {F G : I × I ⥤ J × J} (h : ∀ x, F.obj x = G.obj x) : F = G :=
-  CategoryTheory.Functor.ext h fun _ _ _ ↦ Prod.ext (Subsingleton.elim _ _) (Subsingleton.elim _ _)
-
 variable (hE : E ≤ MorphismProperty.monomorphisms C)
 
 private def deform (b : Bool) :
@@ -89,7 +93,7 @@ private def deform (b : Bool) :
     let r := f.monotone.functor.prod f.monotone.functor
     have e : cartesianGridReindex (index b (t.comp f)) (index_min b _) ⋙ r =
         r ⋙ cartesianGridReindex (index b t) (index_min b _) :=
-      reindex_ext fun p ↦ Prod.ext rfl (index_map b t f p.1 p.2)
+      CategoryTheory.Functor.ext (fun p ↦ Prod.ext rfl (index_map b t f p.1 p.2))
     exact congrArg (· ⋙ x.1.val) e
 
 private lemma deform_zero :
@@ -115,7 +119,7 @@ private lemma deform_verticalEdge (b : Bool) (x : (cartesianNerve C ⊤ E) _⦋0
   let f := (SimplexCategory.σ (n := 0) 0).toOrderHom.monotone.functor
   let t := stdSimplex.asOrderHom (verticalEdge x).2
   have e : cartesianGridReindex (index b t) (index_min b t) ⋙ f.prod f = f.prod f :=
-    reindex_ext fun _ ↦ @Subsingleton.elim (Fin 1 × Fin 1) _ _ _
+    CategoryTheory.Functor.ext (fun _ ↦ @Subsingleton.elim (Fin 1 × Fin 1) _ _ _)
   change cartesianGridReindex (index b t) (index_min b t) ⋙ (verticalEdge x).1.val = _
   rw [verticalEdge_fst]
   exact congrArg (· ⋙ x.val) e
