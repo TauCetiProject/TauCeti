@@ -37,10 +37,11 @@ repeated-root traces `c * x i = ±2`: there the rotation matrix is a nontrivial 
 `c² k ≠ 4` keeps the moving coordinates off its eigenline, since `x i ^ 2 - k` is the determinant
 of those coordinates and their image.
 
-The period results hold over any domain, the repeated-root case passing through the fraction
-field. The trace order is also the order of every noncentral element of `SL(2, R)` of the given
-trace, over a domain `R`, because such an element is intertwined, by a matrix of nonzero
-determinant, with the companion matrix of `T² - a T + 1`, the transpose of the rotation matrix.
+The period results hold over any domain; only the eigenvector case for distinct roots
+(`a² ≠ 4`) passes through the fraction field. The trace order is also the order of every
+noncentral element of `SL(2, R)` of the given trace, over a domain `R`, because such an element is
+intertwined, by a matrix of nonzero determinant, with the companion matrix of `T² - a T + 1`, the
+transpose of the rotation matrix.
 With the Fricke identity this reads the rotation period in trace coordinates: for
 `A, B ∈ SL(2, R)` with `tr ⁅A, B⁆ ≠ 2`, the trace triple `(tr A, tr B, tr (A B))` lies on the
 surface of coefficient `1` and level `tr ⁅A, B⁆ + 2`, the rotation about its first coordinate is
