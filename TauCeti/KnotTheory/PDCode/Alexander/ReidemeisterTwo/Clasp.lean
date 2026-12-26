@@ -8,8 +8,8 @@ module
 public import Mathlib.Algebra.Module.Basic
 public import Mathlib.Data.Fin.VecNotation
 import Mathlib.Data.Fintype.Basic
-import Mathlib.Tactic.Abel
 import Mathlib.Tactic.FinCases
+import TauCeti.Algebra.Module.Basic
 
 /-!
 # Shared Alexander clasp algebra
@@ -17,9 +17,9 @@ import Mathlib.Tactic.FinCases
 The slot assignment `TauCeti.claspValue` and cancellation lemma `TauCeti.clasp_relations`
 supply the same local algebra for the two-arc and two-circle second Reidemeister moves,
 over any ring and module, independently of PD codes or Laurent coefficients.
-The hypotheses of `clasp_relations` say that each second-crossing weight inverts the
-first-crossing weight at the slot joined to it by a clasp arc, and that the same strand
-is over at both crossings (with weight `1`).
+The hypotheses of `clasp_relations` say that the second crossing's weights at slots `0`, `1` are
+left inverses of the first crossing's weights at slots `1`, `0`, the incoming slot of the same
+strand.
 -/
 
 public section
@@ -81,36 +81,27 @@ theorem claspValue_rev_rev (i : Fin 2) (s : Fin 4) :
   fin_cases i <;> fin_cases s <;> simp [Fin.rev]
 
 /-- If the first crossing prescribes `x₂` and `x₃`, the second returns `x₁` and `x₀`:
-`c₀` inverts `a₁` and `c₁` inverts `a₀`, the first-crossing weights at the slots joined
-by clasp arcs, and the same strand has weight `1` at both crossings. -/
+`c₀` (second crossing, slot `0`) is a left inverse of `a₁` (first crossing, slot `1`), and `c₁`
+(slot `1`) of `a₀` (slot `0`): the weights at the incoming slots of the same strand. -/
 theorem clasp_relations {a₀ a₁ c₀ c₁ : R} {x₀ x₁ x₂ x₃ : M}
     (h₀ : c₀ * a₁ = 1) (h₁ : c₁ * a₀ = 1)
-    (hover : (a₀ = 1 ∧ c₁ = 1) ∨ (a₁ = 1 ∧ c₀ = 1))
     (hx₂ : x₂ = a₀ • x₀ + (1 - a₀) • x₁)
     (hx₃ : x₃ = a₁ • x₁ + (1 - a₁) • x₂) :
     c₀ • x₃ + (1 - c₀) • x₂ = x₁ ∧
       c₁ • x₂ + (1 - c₁) • x₁ = x₀ := by
-  subst hx₂ hx₃
-  rcases hover with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-  · refine ⟨?_, by simp⟩
-    simp only [one_smul, sub_self, zero_smul, add_zero, smul_add, smul_sub, smul_smul, h₀,
-      sub_smul]
-    abel
-  · refine ⟨by simp, ?_⟩
-    simp only [one_smul, smul_add, smul_sub, smul_smul, h₁, sub_smul]
-    abel
+  exact ⟨hx₃ ▸ smul_add_one_sub_smul_cancel h₀ x₁ x₂,
+    hx₂ ▸ smul_add_one_sub_smul_cancel h₁ x₀ x₁⟩
 
-/-- The second crossing's relations hold for the prescribed clasp values when its weights
-invert the weights at the first-crossing slots joined by arcs and the same strand is over. -/
+/-- The second crossing's relations hold for the prescribed clasp values when its weights at slots
+`0`, `1` are left inverses of the first crossing's weights at slots `1`, `0`. -/
 theorem claspValue_relations {a₀ a₁ c₀ c₁ : R}
-    (h₀ : c₀ * a₁ = 1) (h₁ : c₁ * a₀ = 1)
-    (hover : (a₀ = 1 ∧ c₁ = 1) ∨ (a₁ = 1 ∧ c₀ = 1)) (x y : M) :
+    (h₀ : c₀ * a₁ = 1) (h₁ : c₁ * a₀ = 1) (x y : M) :
     claspValue a₀ a₁ x y 1 2 =
         c₀ • claspValue a₀ a₁ x y 1 0 + (1 - c₀) • claspValue a₀ a₁ x y 1 1 ∧
       claspValue a₀ a₁ x y 1 3 =
         c₁ • claspValue a₀ a₁ x y 1 1 + (1 - c₁) • claspValue a₀ a₁ x y 1 2 := by
   simp only [claspValue_one_zero, claspValue_one_one, claspValue_one_two, claspValue_one_three]
-  exact (clasp_relations h₀ h₁ hover (claspValue_zero_two a₀ a₁ x y)
+  exact (clasp_relations h₀ h₁ (claspValue_zero_two a₀ a₁ x y)
     (claspValue_zero_three a₀ a₁ x y)).imp Eq.symm Eq.symm
 
 end TauCeti

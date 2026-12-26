@@ -322,6 +322,16 @@ theorem baseChangeHom_total :
     (X.baseChangeHom g).total = (X.curve.baseChangeIso g.left).hom ≫ pullback.fst _ _ :=
   (rfl)
 
+/-- A natural invariant of elliptic families pulls back along any map of bases over B. -/
+theorem comp_invariant_baseChange {M S S' : Scheme.{u}} {s : S ⟶ B} {s' : S' ⟶ B}
+    (t : ∀ X : EllObj B, X.base ⟶ M) (ht : ∀ {W X : EllObj B} (f : W ⟶ X), f.base ≫ t X = t W)
+    (E : EllipticCurveGeom S) (f : S' ⟶ S) (hs : f ≫ s = s') :
+    f ≫ t ⟨S, s, E⟩ = t ⟨S', s', E.baseChange f⟩ := by
+  have h := ht ((EllObj.mk S s E).baseChangeHom (T := Over.mk s') (Over.homMk f hs))
+  rw [baseChangeHom_base] at h
+  -- The exposed definition of baseChange packages the pulled-back curve over Over.mk s'.
+  exact h
+
 /-- The arrow `baseChangeHom X g` lies over `g`. -/
 instance isHomLift_baseChangeHom : (forget B).IsHomLift g (X.baseChangeHom g) :=
   isHomLift_of_base_eq (baseChangeHom_base X g)
@@ -393,6 +403,19 @@ theorem baseChangeFunctorHom_base {X : EllObj B} (T : Over X.base) :
 theorem baseChangeFunctorHom_total {X : EllObj B} (T : Over X.base) :
     (X.baseChangeFunctorHom T).total = (X.curve.baseChangeIso T.hom).hom ≫ pullback.fst _ _ :=
   (rfl)
+
+/-- **Points of a fibre product of bases lift to `Ell/B`.** Let `f : X ⟶ Z` and `f' : X' ⟶ Z` be
+arrows of `Ell/B`, and let `a` and `a'` be morphisms from a scheme `T` to the bases of `X` and `X'`
+with the same composite to the base of `Z`. Then `a` and `a'` are, up to an identification of `T`
+with the base of an object `W` of `Ell/B`, the morphisms of bases of arrows `k : W ⟶ X` and
+`k' : W ⟶ X'` with the same composite to `Z`. -/
+theorem exists_comp_eq_comp {X X' Z : EllObj B} (f : X ⟶ Z) (f' : X' ⟶ Z) {T : Scheme.{u}}
+    (a : T ⟶ X.base) (a' : T ⟶ X'.base) (h : a ≫ f.base = a' ≫ f'.base) :
+    ∃ (W : EllObj B) (e : T ≅ W.base) (k : W ⟶ X) (k' : W ⟶ X'),
+      e.hom ≫ k.base = a ∧ e.hom ≫ k'.base = a' ∧ k ≫ f = k' ≫ f' :=
+  ⟨X.baseChangeFunctor.obj (Over.mk a), .refl _, X.baseChangeFunctorHom (Over.mk a),
+    Hom.lift f' (X.baseChangeFunctorHom (Over.mk a) ≫ f) a' h.symm, Category.id_comp _,
+    Category.id_comp _, (Hom.lift_comp _ _ _ _).symm⟩
 
 /-- The arrows `baseChangeFunctorHom` are natural in the scheme over the base of `X`. -/
 @[reassoc (attr := simp)]

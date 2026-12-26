@@ -7,11 +7,14 @@ module
 
 public import Mathlib.GroupTheory.NoncommCoprod
 public import Mathlib.RepresentationTheory.Intertwining
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 public import TauCeti.LinearAlgebra.PiTensorProduct.GeneralLinear
 public import TauCeti.RepresentationTheory.AsAlgebraHom
 public import TauCeti.RepresentationTheory.ClassicalGroups.Standard
 public import TauCeti.RepresentationTheory.Symmetric.TensorAction.Basic
 public import TauCeti.RepresentationTheory.Tensor.Power
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection.Polynomial
+import TauCeti.LinearAlgebra.PolynomialFamily
 
 /-!
 # Tensor powers of the standard representation
@@ -29,6 +32,8 @@ infinite field.
   `g^{⊗d}` is `(trace g)^d`.
 * `TauCeti.toMatrix_tensorPowerRep`: in the monomial basis, `g^{⊗d}` has the Kronecker power
   of `g` as its matrix.
+* `TauCeti.exists_forall_tensorPowerRep_transvectionUnit_eq_sum_smul`: the action of a root
+  subgroup `c ↦ xᵢⱼ(c)` on the tensor power is polynomial in `c`.
 * `TauCeti.commute_permTensorAction_tensorPowerRep` proves that the general-linear and
   symmetric-group actions commute, and `TauCeti.commute_permTensorActionAlgHom_tensorPowerRep`
   extends that to the whole group algebra `k[S_d]`, pointwise
@@ -207,6 +212,23 @@ theorem tensorPowerIntertwiningRep_apply_apply {W : Type*} [AddCommGroup W] [Mod
     (f : Representation.IntertwiningMap ρ (permTensorAction k n d)) (w : W) :
     tensorPowerIntertwiningRep ρ g f w = tensorPowerRep k n d g (f w) :=
   (rfl)
+
+variable {k n d} in
+/-- **The action of a root subgroup on the tensor power is polynomial in its parameter**: for
+`i ≠ j` there are `D` and endomorphisms `A m`, independent of `c`, with
+`xᵢⱼ(c)^{⊗d} = ∑ m < D, c ^ m • A m` for every `c`. -/
+theorem exists_forall_tensorPowerRep_transvectionUnit_eq_sum_smul {i j : Fin n} (hij : i ≠ j) :
+    ∃ (D : ℕ) (A : ℕ → Module.End k (⨂[k]^d (Fin n → k))), ∀ c : k,
+      tensorPowerRep k n d (transvectionUnit hij c) = ∑ m ∈ Finset.range D, c ^ m • A m := by
+  classical
+  -- In the monomial basis the matrix of `xᵢⱼ(c)^{⊗d}` is the Kronecker power of `xᵢⱼ(c)`, whose
+  -- entries are products of entries of the generic transvection `xᵢⱼ(X)` evaluated at `c`.
+  refine (tensorPowerBasis k n d).exists_forall_eq_sum_pow_smul_of_toMatrix_eq_eval
+    (tensorPowerBasis k n d) (fun c ↦ tensorPowerRep k n d (transvectionUnit hij c))
+    (fun a a' ↦ ∏ p, Matrix.transvection i j (Polynomial.X : Polynomial k) (a p) (a' p))
+    fun c a a' ↦ ?_
+  rw [toMatrix_tensorPowerRep, Matrix.kroneckerPower_apply, Polynomial.eval_prod]
+  exact Finset.prod_congr rfl fun p _ ↦ (eval_transvection_X_apply hij c _ _).symm
 
 end CommRing
 

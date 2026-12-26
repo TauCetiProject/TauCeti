@@ -44,6 +44,9 @@ Interval integrals of elementary functions in closed form or as series, continui
   `K (b - a)² / 2 + D (b - a)` over `[a, b]`.
 * `TauCeti.integral_sub_left_endpoint`, `TauCeti.integral_sub_mul_sub`: `x - a` and
   `(x - a) (b - x)` integrate to `(b - a)² / 2` and `(b - a)³ / 6` over `[a, b]`.
+* `TauCeti.integral_mul_sub_mul_sub_add_interpolant`: the quadratic `K (r - t) (t + h - r) / 2`
+  plus the linear interpolant between `p` at `t` and `q` at `t + h` integrates to
+  `K h³ / 12 + (p + q) h / 2` over `[t, t + h]`.
 
 * `TauCeti.intervalIntegrable_sub_const_rpow`: the weight `(x - c)^r` is interval integrable on
   every interval, for `r > -1`;
@@ -109,6 +112,8 @@ Interval integrals of elementary functions in closed form or as series, continui
   orthogonality of the characters of the torus.
 * `TauCeti.norm_integral_cexp_le`, `TauCeti.norm_integral_cexp_le_of_ne_zero`: the integral
   `∫ t in a..b, exp (t u i)` has modulus at most `|b - a|`, and at most `2 / |u|` for `u ≠ 0`.
+* `TauCeti.norm_average_integral_cexp_le_one`: the averages `T⁻¹ ∫ t in 0..T, exp (t u i)` have
+  modulus at most `1`.
 * `TauCeti.tendsto_average_integral_cexp`: the averages `T⁻¹ ∫ t in 0..T, exp (t u i)` tend to
   `1` at `u = 0` and to `0` elsewhere as `T → ∞`.
 * `TauCeti.integral_cos_pow_mul_cexp`: `∫ θ in -π..π, cosᵏ θ exp (n θ i)` in closed form, via the
@@ -227,6 +232,26 @@ theorem integral_sub_mul_sub (a b : ℝ) : ∫ x in a..b, (x - a) * (b - x) = (b
     intervalIntegral.integral_const_mul, integral_sub_left_endpoint,
     intervalIntegral.integral_comp_sub_right (fun x ↦ x ^ 2), sub_self, integral_pow]
   ring
+
+/-- The quadratic `K (r - t) (t + h - r) / 2`, vanishing at both endpoints, plus the linear
+interpolant between the value `p` at `t` and the value `q` at `t + h` integrates to
+`K h³ / 12 + (p + q) h / 2` over `[t, t + h]`, for every real `h`. -/
+theorem integral_mul_sub_mul_sub_add_interpolant (K p q t h : ℝ) :
+    ∫ r in t..t + h, (K * (r - t) * (t + h - r) / 2 + (1 - (r - t) / h) * p + (r - t) / h * q) =
+      K * h ^ 3 / 12 + (p + q) * h / 2 := by
+  have hpoly : ∀ r, K * (r - t) * (t + h - r) / 2 + (1 - (r - t) / h) * p + (r - t) / h * q =
+      K / 2 * ((r - t) * (t + h - r)) + ((q - p) / h * (r - t) + p) := fun r ↦ by ring
+  simp_rw [hpoly]
+  rw [intervalIntegral.integral_add
+      ((by fun_prop : Continuous fun r : ℝ ↦
+        K / 2 * ((r - t) * (t + h - r))).intervalIntegrable _ _)
+      ((by fun_prop : Continuous fun r : ℝ ↦ (q - p) / h * (r - t) + p).intervalIntegrable _ _),
+    intervalIntegral.integral_const_mul, integral_sub_mul_sub, integral_mul_sub_add,
+    add_sub_cancel_left]
+  rcases eq_or_ne h 0 with rfl | hh
+  · simp
+  · field_simp
+    ring
 
 /-- The weight `(b - x)^r`, singular at `x = b`, is interval integrable between `a` and `b` for
 `r > -1`. -/
@@ -828,6 +853,12 @@ theorem norm_integral_cexp_le (u a b : ℝ) :
     (f := fun t ↦ Complex.exp (↑(t * u) * Complex.I))
     fun t _ ↦ (Complex.norm_exp_ofReal_mul_I _).le
   rwa [one_mul] at h
+
+/-- The averages `T⁻¹ ∫ t in 0..T, exp (t u i)` have modulus at most `1`. -/
+theorem norm_average_integral_cexp_le_one (u T : ℝ) :
+    ‖(T : ℂ)⁻¹ * ∫ t in (0 : ℝ)..T, Complex.exp (↑(t * u) * Complex.I)‖ ≤ 1 := by
+  rw [norm_mul, norm_inv, Complex.norm_real, Real.norm_eq_abs]
+  exact inv_mul_le_one_of_le₀ (by simpa using norm_integral_cexp_le u 0 T) (abs_nonneg T)
 
 /-- For `u ≠ 0` the interval integral `∫ t in a..b, exp (t u i)` has modulus at most `2 / |u|`,
 uniformly in `a` and `b`. -/

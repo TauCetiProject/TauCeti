@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
+import TauCeti.RingTheory.AdicCompletion.Pi
 
 /-!
 # Adic continuity as local constancy modulo the powers of the ideal
@@ -29,6 +31,11 @@ locally constant.
   topology is local constancy modulo every `I ^ (m + 1)`.
 * `IsAdic.continuous_iff_forall_isLocallyConstant`: the same for a ring whose topology is
   `I`-adic.
+* `IsAdic.exists_locallyConstant_forall_sub_mem`: every continuous function into such a ring is
+  congruent modulo `I ^ n` to a locally constant one.
+* `IsAdic.exists_continuousMap_forall_sub_mem`: if such a ring is `I`-adically precomplete, a
+  sequence of continuous functions whose `m`th consecutive difference has values in `I ^ m` has a
+  continuous limit.
 * `Matrix.GeneralLinearGroup.isLocallyConstant_domRestrict_mkQ_of_forall_isLocallyConstant_map`:
   locally constant reductions of each matrix of a finite family `u_i : X → GL n R` modulo the
   powers of `p` give locally constant reductions of the family `(u_i(x))_i` modulo every
@@ -63,6 +70,32 @@ theorem IsAdic.continuous_iff_forall_isLocallyConstant [TopologicalSpace R] {I :
     Continuous f ↔ ∀ m : ℕ, IsLocallyConstant fun x ↦ Ideal.Quotient.mk (I ^ (m + 1)) (f x) := by
   rw [← Ideal.continuous_adicTopology_iff_forall_isLocallyConstant I]
   exact hI ▸ Iff.rfl
+
+/-- If the topology of `R` is `I`-adic, every continuous function into `R` is pointwise congruent
+modulo `I ^ n` to a locally constant one. -/
+theorem IsAdic.exists_locallyConstant_forall_sub_mem [TopologicalSpace R] {I : Ideal R}
+    (hI : IsAdic I) (n : ℕ) (f : C(X, R)) :
+    ∃ l : LocallyConstant X R, ∀ x, f x - l x ∈ I ^ n := by
+  -- Choose representatives which only depend on the class modulo `I ^ (n + 1)`.
+  have hf := hI.continuous_iff_forall_isLocallyConstant.1 f.continuous n
+  exact ⟨⟨_, hf.comp Quotient.out⟩, fun x ↦
+    Ideal.pow_le_pow_right n.le_succ (Ideal.Quotient.eq.1 (Ideal.Quotient.mk_out _).symm)⟩
+
+/-- If the topology of `R` is `I`-adic and `R` is `I`-adically precomplete, a sequence of continuous
+functions `d m` with `d (m + 1) x - d m x ∈ I ^ m` for all `m` and `x` has a continuous limit `L`,
+with `d m x - L x ∈ I ^ m` for all `m` and `x`. -/
+theorem IsAdic.exists_continuousMap_forall_sub_mem [TopologicalSpace R] {I : Ideal R}
+    [IsPrecomplete I R] (hI : IsAdic I) (d : ℕ → C(X, R))
+    (hd : ∀ m x, d (m + 1) x - d m x ∈ I ^ m) :
+    ∃ L : C(X, R), ∀ m x, d m x - L x ∈ I ^ m := by
+  obtain ⟨L, hL⟩ := TauCeti.exists_forall_sub_mem_pow I (fun m x ↦ d m x) hd
+  have hsub (m : ℕ) (x : X) : d m x - L x ∈ I ^ m := sub_mem_comm_iff.mp (hL m x)
+  refine ⟨⟨L, hI.continuous_iff_forall_isLocallyConstant.2 fun m ↦ ?_⟩, hsub⟩
+  have heq : (fun x ↦ Ideal.Quotient.mk (I ^ (m + 1)) (L x)) =
+      fun x ↦ Ideal.Quotient.mk (I ^ (m + 1)) (d (m + 1) x) :=
+    funext fun x ↦ (Ideal.Quotient.eq.2 (hsub (m + 1) x)).symm
+  rw [heq]
+  exact hI.continuous_iff_forall_isLocallyConstant.1 (d (m + 1)).continuous m
 
 /-- **Locally constant reductions of a family of invertible matrices.** If the reduction of each
 `u_i : X → GL n R` of a finite family to `GL n (R ⧸ p ^ (m + 1))` is locally constant on `D` for

@@ -22,6 +22,9 @@ particular it is injective on the candidate characteristics
 The profile formula and separation proof follow the G₂ formalizations
 `adjointRootProfile_G2_apply` and `adjointRootProfile_G2_injective`.
 
+The highest-root coefficients `(2, 3, 4, 2)` bound the support of the profile of any integral
+labels, including negative ones.
+
 ## References
 
 * D. Ciubotaru and M. Harris, *On the generalized Ramanujan and Arthur conjectures over function
@@ -41,6 +44,13 @@ theorem adjointRootProfile_F4_apply (ht : F4.Valid) (a : Fin 4 → ℤ) (m : ℤ
         ∑ i, f4SignedCoefficients f4RootCoefficients k i * a i = m).card := by
   simpa +instances only [rank, numRoots, simpleRootCoefficients_F4] using
     F4.adjointRootProfile_apply ht a m
+
+/-- The absolute-value weighting of the highest-root coefficients `(2, 3, 4, 2)` bounds the
+support, including for negative integral labels. -/
+theorem adjointRootProfile_F4_eq_zero_of_bound_lt_abs (ht : F4.Valid)
+    (a : Fin 4 → ℤ) {m : ℤ} (hm : (∑ i, |a i| * ![2, 3, 4, 2] i) < |m|) :
+    F4.adjointRootProfile ht a m = 0 :=
+  F4.adjointRootProfile_eq_zero_of_bound_lt_abs ht (simpleRootCoefficients_F4_le ht) a hm
 
 /-- In F₄ the adjoint root profile separates all diagrams with labels `0`, `1`, `2`, without
 needing the extra inequalities satisfied by characteristics of triples. -/

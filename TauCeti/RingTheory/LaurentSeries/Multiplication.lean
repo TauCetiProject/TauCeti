@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.LaurentSeries
 public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 public import TauCeti.RingTheory.HahnSeries.Multiplication
+public import TauCeti.RingTheory.HahnSeries.Map
 
 /-!
 # Multiplication of Laurent series
@@ -105,6 +106,20 @@ theorem LaurentSeries.exists_map_ofPowerSeries_eq_single_smul
   refine ⟨Matrix.of p, ?_⟩
   ext i j : 1
   simp [smul_eq_mul, ← hp i j, ← mul_assoc]
+
+/-- A regularization by a power of the variable remains one after any coefficient map. -/
+theorem LaurentSeries.map_ofPowerSeries_map_eq_single_smul
+    {R S m n : Type*} [Semiring R] [Semiring S]
+    (φ : R →+* S)
+    {A : Matrix m n R⸨X⸩} {P : Matrix m n R⟦X⟧} {a : ℤ}
+    (hP : P.map (ofPowerSeries ℤ R) = single a (1 : R) • A) :
+    (P.map (PowerSeries.map φ)).map (ofPowerSeries ℤ S) =
+      single a (1 : S) • A.map (mapRingHom φ) := by
+  have he := congrArg (fun M ↦ M.map (mapRingHom (Γ := ℤ) φ)) hP
+  rw [Matrix.map_smul' _ _ _ (map_mul (mapRingHom φ)), mapRingHom_single, map_one] at he
+  refine Eq.trans ?_ he
+  ext i j : 1
+  simp only [Matrix.map_apply, mapRingHom_apply, map_ofPowerSeries]
 
 variable {k : Type*} [Semiring k] [IsReduced k] {n : ℕ}
 

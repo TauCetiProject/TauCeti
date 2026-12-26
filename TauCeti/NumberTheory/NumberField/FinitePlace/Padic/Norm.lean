@@ -107,6 +107,41 @@ theorem exists_equiv_sigma_adicCompletion :
     injective_restrict_adicCompletion K p Ω (hl (res z))
   exact ⟨⟨f, res, hl, hr⟩, fun σ ↦ ⟨rfl, hg σ⟩⟩
 
+section
+
+variable {K p} (v : HeightOneSpectrum (𝓞 K)) [hv : v.asIdeal.LiesOver
+  ((Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm ⟨p, Fact.out⟩).asIdeal]
+
+/-- Restriction to the number field identifies the embeddings of the completion
+at `v` with the global embeddings inducing `v`. -/
+noncomputable def adicCompletionEmbeddingEquiv :
+    (v.adicCompletion K →ₐ[ℚ_[p]] Ω) ≃ {σ : K →+* Ω // σ.padicPrime p = v} :=
+  Equiv.ofBijective (fun τ ↦ ⟨τ.toRingHom.comp (algebraMap K (v.adicCompletion K)),
+    padicPrime_comp_algebraMap_adicCompletion K p Ω ⟨v, hv⟩ τ⟩) <| by
+    constructor
+    · intro τ υ h
+      have e : (⟨⟨v, hv⟩, τ⟩ : Σ w : 𝒱, (w.val.adicCompletion K →ₐ[ℚ_[p]] Ω)) =
+          ⟨⟨v, hv⟩, υ⟩ :=
+        injective_restrict_adicCompletion K p Ω (congrArg Subtype.val h)
+      exact eq_of_heq (Sigma.mk.inj e).2
+    · rintro ⟨σ, rfl⟩
+      refine ⟨σ.adicCompletionAlgHom p, Subtype.ext (RingHom.ext fun x ↦ ?_)⟩
+      exact σ.adicCompletionAlgHom_algebraMap p x
+
+@[simp]
+theorem adicCompletionEmbeddingEquiv_apply (τ : v.adicCompletion K →ₐ[ℚ_[p]] Ω) (x : K) :
+    (adicCompletionEmbeddingEquiv (p := p) Ω v τ).val x = τ (algebraMap K (v.adicCompletion K) x) :=
+  (rfl)
+
+@[simp]
+theorem adicCompletionEmbeddingEquiv_symm_apply
+    (σ : {σ : K →+* Ω // σ.padicPrime p = v}) (x : K) :
+    (adicCompletionEmbeddingEquiv (p := p) Ω v).symm σ (algebraMap K (v.adicCompletion K) x) =
+      σ.val x := by
+  rw [← adicCompletionEmbeddingEquiv_apply, Equiv.apply_symm_apply]
+
+end
+
 variable [IsAlgClosed Ω]
 
 /-- The product of local norms of `x` over places above `p`, raised to arbitrary integer
