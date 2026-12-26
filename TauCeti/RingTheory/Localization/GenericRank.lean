@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.Localization.BaseChange
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.Algebra.Ring.Hom.InjSurj
 import Mathlib.LinearAlgebra.Dimension.Localization
-import Mathlib.RingTheory.Localization.FractionRing
+import TauCeti.Algebra.Algebra.Hom
 
 /-!
 # Finite algebras with the same generic rank
@@ -74,7 +74,7 @@ theorem bijective_genericFiber_of_finrank_le [Nontrivial (K ⊗[R] B)]
   have := Module.finite_of_finrank_pos h
   have hi : Function.Injective φ := φ.toRingHom.injective
   have he := (LinearMap.finrank_le_finrank_of_injective (f := φ.toLinearMap) hi).antisymm hd
-  exact ⟨hi, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank he).mp hi⟩
+  exact φ.bijective_of_finrank_eq he
 
 variable [Nontrivial B]
   (hB : Function.Injective (Algebra.TensorProduct.includeRight : B →ₐ[R] K ⊗[R] B))
@@ -97,8 +97,10 @@ theorem isDomain_of_genericFiber_finrank_le : IsDomain B := by
 /-- For a tower `R → A → B` with `A` a domain and `B` nonzero and embedded in its finite
 generic fibre over `R`, the fraction field of `B` is a fraction field of `A` if the generic
 rank of `B` is at most that of `A`. -/
-theorem isFractionRing_of_genericFiber_finrank_le [Algebra A B] [IsScalarTower R A B] :
-    IsFractionRing A (FractionRing B) := by
+theorem isFractionRing_of_genericFiber_finrank_le [Algebra A B] [IsScalarTower R A B]
+    (L : Type*) [CommRing L] [Algebra B L] [Algebra A L] [IsScalarTower A B L]
+    [IsFractionRing B L] :
+    IsFractionRing A L := by
   let f := IsScalarTower.toAlgHom R A B
   have : IsDomain B := isDomain_of_genericFiber_finrank_le K f hB hd
   have : Nontrivial (K ⊗[R] B) := hB.nontrivial
@@ -106,7 +108,7 @@ theorem isFractionRing_of_genericFiber_finrank_le [Algebra A B] [IsScalarTower R
   have := isFractionRing_genericFiber (Module.finrank_pos (R := K) (M := K ⊗[R] B))
   let e := AlgEquiv.ofBijective (Algebra.TensorProduct.map (AlgHom.id K K) f)
     (bijective_genericFiber_of_finrank_le K f hd)
-  let i := IsLocalization.algEquiv B⁰ (K ⊗[R] B) (FractionRing B)
+  let i := IsLocalization.algEquiv B⁰ (K ⊗[R] B) L
   apply IsFractionRing.of_algEquiv (K := K ⊗[R] A)
   refine AlgEquiv.ofCommutes (e.toRingEquiv.trans i.toRingEquiv) fun a ↦ ?_
   have he : e (algebraMap A (K ⊗[R] A) a) = algebraMap B (K ⊗[R] B) (algebraMap A B a) := by

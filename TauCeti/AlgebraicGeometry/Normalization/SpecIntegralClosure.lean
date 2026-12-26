@@ -198,22 +198,22 @@ theorem toNormalization_overNormalizationSpecIso_hom_left (A B C : Type u) [Comm
   exact toNormalization_normalizationSpecIso_hom
 
 open scoped nonZeroDivisors in
-/-- If `B` is integrally closed and integral over `A`, and its total ring of fractions is
-a fraction ring of `A`, then `Spec B` is the normalization of `Spec A` in any fraction ring
-`F` of `A`, compatibly with the structure morphism. -/
+/-- If `B` is integrally closed and integral over `A`, and `L` is both a total ring of
+fractions of `B` and a fraction ring of `A`, then `Spec B` is the normalization of `Spec A`
+in any fraction ring `F` of `A`, compatibly with the structure morphism. -/
 theorem exists_normalizationIso_of_isFractionRing (A B : Type u)
     [CommRing A] [CommRing B] [IsIntegrallyClosed B]
-    [Algebra A B] [Algebra.IsIntegral A B] [IsFractionRing A (FractionRing B)]
+    [Algebra A B] [Algebra.IsIntegral A B]
+    (L : Type*) [CommRing L] [Algebra B L] [Algebra A L] [IsScalarTower A B L]
+    [IsFractionRing B L] [IsFractionRing A L]
     (F : Type u) [CommRing F] [Algebra A F] [IsFractionRing A F]
     (g : Spec (.of F) ⟶ Spec (.of A)) [QuasiCompact g] [QuasiSeparated g]
     (hg : g = Spec.algebraMap A F) :
     ∃ e : Spec (.of B) ≅ g.normalization, e.hom ≫ g.fromNormalization = Spec.algebraMap A B := by
-  let e : FractionRing B ≃ₐ[A] F := IsLocalization.algEquiv A⁰ _ _
-  let _ : Algebra B F := (e.toRingHom.comp (algebraMap B (FractionRing B))).toAlgebra
-  have : IsScalarTower A B F := .of_algebraMap_eq fun a ↦ by
-    -- The local B-algebra on F is the composite of the fraction map with e.
-    change algebraMap A F a = e (algebraMap B (FractionRing B) (algebraMap A B a))
-    rw [← IsScalarTower.algebraMap_apply, e.commutes]
+  let e : L ≃ₐ[A] F := IsLocalization.algEquiv A⁰ _ _
+  let ψ := e.toAlgHom.comp (IsScalarTower.toAlgHom A B L)
+  let _ := ψ.toRingHom.toAlgebra
+  have := IsScalarTower.of_algHom ψ
   have : IsIntegralClosure B A F := IsIntegralClosure.of_algEquiv B e fun _ ↦ rfl
   let i := overNormalizationSpecIso A F B hg
   exact ⟨(Over.forget _).mapIso i.symm, Over.w i.inv⟩
