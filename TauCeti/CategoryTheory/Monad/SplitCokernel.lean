@@ -13,19 +13,22 @@ import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Kernels
 # Coequalizers of split pairs from split cokernels
 
 Let `F : C ⥤ D` be an additive functor. A pair `f, g` in `C` is `F`-split if its image under `F`
-has a split coequalizer. In this case the cokernel of `F (f - g)` is a split epimorphism. So if `C`
-has, and `F` preserves, the cokernel of each morphism `u` for which the cokernel of `F u` is a split
-epimorphism, then `C` has and `F` preserves the coequalizers of all `F`-split pairs. If `F` also
-reflects isomorphisms, it reflects these coequalizers. These are the conditions on split pairs in
+has a split coequalizer. In this case the cokernel of `F (f - g)` is a split epimorphism. Consider
+the morphisms `u` in `C` for which the cokernel of `F u` is a split epimorphism. If these `u` have
+cokernels, then all `F`-split pairs have coequalizers. If `F` preserves the cokernels of these `u`,
+then `F` preserves the coequalizers of all `F`-split pairs. If both hold and `F` reflects
+isomorphisms, then `F` reflects these coequalizers. These are the conditions on split pairs in
 Beck's monadicity theorem. The category `C` need not have other cokernels.
 
 ## Main results
 
-* `CategoryTheory.Monad.hasCoequalizerOfIsSplitPair_of_hasCokernel`,
-  `CategoryTheory.Monad.preservesColimitOfIsSplitPair_of_preservesCokernel` and
-  `CategoryTheory.Monad.reflectsColimitOfIsSplitPair_of_preservesCokernel`: under the condition
-  above on split cokernels, coequalizers of `F`-split pairs exist, are preserved, and are reflected
-  when `F` reflects isomorphisms.
+* `CategoryTheory.Monad.hasCoequalizerOfIsSplitPair_of_hasCokernel`: coequalizers of `F`-split
+  pairs exist if the cokernels above exist.
+* `CategoryTheory.Monad.preservesColimitOfIsSplitPair_of_preservesCokernel`: `F` preserves the
+  coequalizers of `F`-split pairs if it preserves the cokernels above.
+* `CategoryTheory.Monad.reflectsColimitOfIsSplitPair_of_preservesCokernel`: `F` reflects the
+  coequalizers of `F`-split pairs if the cokernels above exist and are preserved and `F` reflects
+  isomorphisms.
 
 ## References
 
@@ -46,45 +49,49 @@ variable {C D : Type*} [Category.{v} C] [Category.{v} D] [Preadditive C] [Preadd
 
 namespace Monad
 
-variable (h : ∀ ⦃X Y : C⦄ (u : X ⟶ Y) (c : CokernelCofork (F.map u)), IsColimit c →
-  IsSplitEpi c.π → HasCokernel u ∧ PreservesColimit (parallelPair u 0) F)
-
-include h
-
-/-- The condition on split cokernels applies to the difference of an `F`-split pair. -/
-private theorem hasCokernel_sub_and_preservesColimit {X Y : C} (f g : X ⟶ Y)
-    [F.IsSplitPair f g] :
-    HasCokernel (f - g) ∧ PreservesColimit (parallelPair (f - g) 0) F := by
+/-- The image of the difference of an `F`-split pair has a cokernel that is a split epimorphism. -/
+private theorem exists_isColimit_and_isSplitEpi {X Y : C} (f g : X ⟶ Y) [F.IsSplitPair f g] :
+    ∃ c : CokernelCofork (F.map (f - g)), Nonempty (IsColimit c) ∧ IsSplitEpi c.π := by
   obtain ⟨Z, π, ⟨q⟩⟩ := HasSplitCoequalizer.splittable (f := F.map f) (g := F.map g)
-  have h' := h (f - g)
-  rw [F.map_sub] at h'
-  exact h' _ (Preadditive.isColimitCokernelCoforkOfCofork q.isCoequalizer)
-    (IsSplitEpi.mk' ⟨q.rightSection, q.rightSection_π⟩)
+  rw [F.map_sub]
+  exact ⟨_, ⟨Preadditive.isColimitCokernelCoforkOfCofork q.isCoequalizer⟩,
+    IsSplitEpi.mk' ⟨q.rightSection, q.rightSection_π⟩⟩
 
 /-- Let `F` be an additive functor such that each morphism `u` for which the cokernel of `F u` is a
-split epimorphism has a cokernel that `F` preserves. Then all `F`-split pairs have coequalizers. -/
-theorem hasCoequalizerOfIsSplitPair_of_hasCokernel : HasCoequalizerOfIsSplitPair F where
+split epimorphism has a cokernel. Then all `F`-split pairs have coequalizers. -/
+theorem hasCoequalizerOfIsSplitPair_of_hasCokernel
+    (h : ∀ ⦃X Y : C⦄ (u : X ⟶ Y) (c : CokernelCofork (F.map u)), IsColimit c →
+      IsSplitEpi c.π → HasCokernel u) :
+    HasCoequalizerOfIsSplitPair F where
   out f g _ := by
-    have := (hasCokernel_sub_and_preservesColimit F h f g).1
+    obtain ⟨c, ⟨hc⟩, hπ⟩ := exists_isColimit_and_isSplitEpi F f g
+    have := h (f - g) c hc hπ
     exact Preadditive.hasCoequalizer_of_hasCokernel f g
 
-/-- Let `F` be an additive functor such that each morphism `u` for which the cokernel of `F u` is a
-split epimorphism has a cokernel that `F` preserves. Then `F` preserves the coequalizers of all
-`F`-split pairs. -/
-theorem preservesColimitOfIsSplitPair_of_preservesCokernel :
+/-- Let `F` be an additive functor that preserves the cokernel of each morphism `u` for which the
+cokernel of `F u` is a split epimorphism. Then `F` preserves the coequalizers of all `F`-split
+pairs. The cokernels and coequalizers in `C` need not exist. -/
+theorem preservesColimitOfIsSplitPair_of_preservesCokernel
+    (h : ∀ ⦃X Y : C⦄ (u : X ⟶ Y) (c : CokernelCofork (F.map u)), IsColimit c →
+      IsSplitEpi c.π → PreservesColimit (parallelPair u 0) F) :
     PreservesColimitOfIsSplitPair F where
   out f g _ := by
-    have := (hasCokernel_sub_and_preservesColimit F h f g).2
+    obtain ⟨c, ⟨hc⟩, hπ⟩ := exists_isColimit_and_isSplitEpi F f g
+    have := h (f - g) c hc hπ
     exact F.preservesColimit_parallelPair_of_sub f g
 
 /-- Let `F` be an additive functor that reflects isomorphisms, such that each morphism `u` for which
 the cokernel of `F u` is a split epimorphism has a cokernel that `F` preserves. Then `F` reflects
 the coequalizers of all `F`-split pairs. -/
-theorem reflectsColimitOfIsSplitPair_of_preservesCokernel [F.ReflectsIsomorphisms] :
+theorem reflectsColimitOfIsSplitPair_of_preservesCokernel [F.ReflectsIsomorphisms]
+    (h : ∀ ⦃X Y : C⦄ (u : X ⟶ Y) (c : CokernelCofork (F.map u)), IsColimit c →
+      IsSplitEpi c.π → HasCokernel u ∧ PreservesColimit (parallelPair u 0) F) :
     ReflectsColimitOfIsSplitPair F where
   out f g _ := by
-    have := (hasCoequalizerOfIsSplitPair_of_hasCokernel F h).out f g
-    have := (preservesColimitOfIsSplitPair_of_preservesCokernel F h).out f g
+    have := (hasCoequalizerOfIsSplitPair_of_hasCokernel F fun _ _ u c hc hπ ↦
+      (h u c hc hπ).1).out f g
+    have := (preservesColimitOfIsSplitPair_of_preservesCokernel F fun _ _ u c hc hπ ↦
+      (h u c hc hπ).2).out f g
     exact reflectsColimit_of_reflectsIsomorphisms (parallelPair f g) F
 
 end Monad
