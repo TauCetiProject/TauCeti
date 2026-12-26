@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.RingTheory.Flat.Basic
 import Mathlib.RingTheory.Flat.EquationalCriterion
-import TauCeti.LinearAlgebra.Dual.FiniteProjective
+import TauCeti.Algebra.Module.Projective.Complement
 
 /-!
 # The equational criterion for surjections onto a flat module
@@ -38,12 +38,10 @@ theorem exists_comp_eq_and_apply_eq_zero {R V F : Type*} [CommRing R] [AddCommGr
     [Module.Flat R V] [AddCommGroup F] [Module R F] [Module.Projective R F] {p : F →ₗ[R] V}
     (hp : Function.Surjective p) {m : F} (hm : p m = 0) :
     ∃ h : F →ₗ[R] F, p ∘ₗ h = p ∧ h m = 0 := by
-  -- The dual basis lemma writes `m` as a finite combination `∑ⱼ φⱼ(m) bⱼ`. The map `q` takes the
-  -- coefficients `φⱼ` and `i` forms the combination of the `bⱼ`.
-  obtain ⟨_, b, φ, hm'⟩ := TauCeti.exists_sum_dual_smul_eq_self (R := R) m
-  let q := LinearMap.pi φ
-  let i := Fintype.linearCombination R b
-  have hi : i (q m) = m := by simpa [i, q, Fintype.linearCombination_apply] using hm'
+  -- The map `R → F` sending `1` to `m` factors through a finite free module: some
+  -- `q : F → Rⁿ` and `i : Rⁿ → F` satisfy `i (q m) = m`.
+  obtain ⟨_, q, i, hqi⟩ := (LinearMap.toSpanSingleton R F m).exists_comp_comp_eq_self_of_projective
+  have hi : i (q m) = m := by simpa using LinearMap.congr_fun hqi 1
   -- By flatness `p ∘ i` factors as `y ∘ a` through a free module, with `a (q m) = 0`.
   obtain ⟨n, a, y, hy, ha⟩ := exists_factorization_of_apply_eq_zero_of_free (f := q m) (x := p ∘ₗ i)
     (by rw [LinearMap.comp_apply, hi, hm])
