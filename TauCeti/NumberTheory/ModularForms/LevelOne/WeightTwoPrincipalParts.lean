@@ -148,6 +148,7 @@ theorem normalizedDerivOfComplex_j_pow (r : ℕ) :
   rw [normalizedDerivOfComplex_j_pow,
     TauCeti.UpperHalfPlane.laurentQExpansion_smul
       (meromorphicAt_cuspFunction_weightTwoBasis r)] at hzero
+  rw [HahnSeries.coeff_smul, smul_eq_mul] at hzero
   exact (mul_eq_zero.mp hzero).resolve_left
     (neg_ne_zero.mpr (Nat.cast_ne_zero.mpr (Nat.succ_ne_zero r)))
 
@@ -673,26 +674,27 @@ noncomputable def weightTwoPrincipalEquiv (N : ℕ) :
   rw [← (weightTwoPrincipalEquiv N).finrank_eq]
   simp
 
+private theorem laurentQExpansion_mem_intRange_of_qExpansion {h : ℝ} {f : ℍ → ℂ}
+    (hf : AnalyticAt ℂ (cuspFunction h f) 0)
+    (hQ : qExpansion h f ∈ (PowerSeries.map (Int.castRingHom ℂ)).range) :
+    TauCeti.UpperHalfPlane.laurentQExpansion h f ∈
+      (HahnSeries.mapRingHom (Int.castRingHom ℂ) :
+        LaurentSeries ℤ →+* LaurentSeries ℂ).range := by
+  obtain ⟨Q, hQ⟩ := hQ
+  refine ⟨(Q : LaurentSeries ℤ), ?_⟩
+  rw [HahnSeries.mapRingHom_apply, HahnSeries.map_ofPowerSeries,
+    TauCeti.UpperHalfPlane.laurentQExpansion_of_analyticAt hf, hQ]
+
 /-- Every Laurent coefficient of the canonical weight-two seed is an integer. -/
 theorem exists_laurentQExpansion_weightTwoSeed_coeff_eq_intCast (n : ℤ) :
     ∃ m : ℤ,
       (TauCeti.UpperHalfPlane.laurentQExpansion 1 weightTwoSeed).coeff n = m := by
-  have h4 : TauCeti.UpperHalfPlane.laurentQExpansion 1 _root_.ModularForm.E₄ ∈
-      (HahnSeries.mapRingHom (Int.castRingHom ℂ) :
-        LaurentSeries ℤ →+* LaurentSeries ℂ).range := by
-    rw [TauCeti.UpperHalfPlane.laurentQExpansion_of_analyticAt
-      (ModularFormClass.analyticAt_cuspFunction_zero _root_.ModularForm.E₄ one_pos
-        one_mem_strictPeriods_SL)]
-    exact ⟨_, by rw [HahnSeries.map_ofPowerSeries]; exact congrArg
-      (fun p : PowerSeries ℂ ↦ (p : LaurentSeries ℂ)) qExpansion_E₄_eq⟩
-  have h6 : TauCeti.UpperHalfPlane.laurentQExpansion 1 _root_.ModularForm.E₆ ∈
-      (HahnSeries.mapRingHom (Int.castRingHom ℂ) :
-        LaurentSeries ℤ →+* LaurentSeries ℂ).range := by
-    rw [TauCeti.UpperHalfPlane.laurentQExpansion_of_analyticAt
-      (ModularFormClass.analyticAt_cuspFunction_zero _root_.ModularForm.E₆ one_pos
-        one_mem_strictPeriods_SL)]
-    exact ⟨_, by rw [HahnSeries.map_ofPowerSeries]; exact congrArg
-      (fun p : PowerSeries ℂ ↦ (p : LaurentSeries ℂ)) qExpansion_E₆_eq⟩
+  have h4 := laurentQExpansion_mem_intRange_of_qExpansion
+    (ModularFormClass.analyticAt_cuspFunction_zero _root_.ModularForm.E₄ one_pos
+      one_mem_strictPeriods_SL) ⟨_, qExpansion_E₄_eq.symm⟩
+  have h6 := laurentQExpansion_mem_intRange_of_qExpansion
+    (ModularFormClass.analyticAt_cuspFunction_zero _root_.ModularForm.E₆ one_pos
+      one_mem_strictPeriods_SL) ⟨_, qExpansion_E₆_eq.symm⟩
   have hΔ := laurentQExpansion_discriminant_zpow_mem_range (N := 1) (-1)
   simp only [zpow_neg_one] at hΔ
   rw [TauCeti.UpperHalfPlane.laurentQExpansion_inv

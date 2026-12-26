@@ -256,7 +256,8 @@ private theorem analyticAt_cuspFunction_qParamPowMul_normalizedDeriv
     rw [Derivative.normalizedDerivOfComplex_mul qk f hqk hf,
       normalizedDerivOfComplex_qParam_pow h]
     ext τ
-    simp [qk]
+    simp only [qk, g, Pi.mul_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+    ring
   have hsolve : qk * Derivative.normalizedDerivOfComplex f =
       Derivative.normalizedDerivOfComplex g - ((k : ℂ) / h) • g := by
     rw [hDg]
@@ -274,7 +275,7 @@ private theorem analyticAt_cuspFunction_qParamPowMul_normalizedDeriv
     filter_upwards [hsub, hsmul, hDg_cusp] with q h₁ h₂ h₃
     simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul] at h₁
     rw [h₁, h₂, h₃]
-    simp only [Pi.mul_apply, id_eq]
+    simp only [Pi.mul_apply, id_eq, div_eq_mul_inv]
     ring
   have hcuspB : cuspFunction h (qk * Derivative.normalizedDerivOfComplex f) =ᶠ[𝓝 0]
       normalizedDerivCuspModel h k f :=
@@ -334,6 +335,7 @@ theorem laurentQExpansion_normalizedDerivOfComplex_coeff {h : ℝ} (hh : 0 < h) 
     simpa only [Int.cast_add, Int.cast_natCast] using
       congrArg (fun z : ℤ ↦ (z : ℂ)) hidx
   rw [hidxC]
+  simp only [div_eq_mul_inv]
   ring
 
 /-- The normalized derivative of a periodic holomorphic cusp-meromorphic function has zero
