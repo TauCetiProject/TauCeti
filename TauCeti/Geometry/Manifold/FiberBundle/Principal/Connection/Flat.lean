@@ -78,8 +78,8 @@ section, so every differentiable loop in `U` has trivial holonomy
 holonomy is locally trivial near `π p` as soon as the curvature vanishes near `p`
 (`exists_isOpen_forall_holonomy_eq_one_of_eventually_gaugeCurvature_eq_zero`, in the namespace
 `TauCeti.PrincipalBundle.IsConnectionForm`).
-Invariance of holonomy under homotopies of loops is proved in
-`TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Flat`
+Invariance of holonomy under homotopies of differentiable loops is proved in
+`TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.UniversalCover`
 (`TauCeti.PrincipalBundle.IsConnectionForm.holonomy_eq_holonomy_of_homotopic`).
 
 ## Main results

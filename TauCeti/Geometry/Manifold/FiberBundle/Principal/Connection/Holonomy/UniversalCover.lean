@@ -45,7 +45,9 @@ forms, become objects on `X` which are equivariant under `π₁(B, b₀)`.
 * `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.mfderiv_universalCoverLift_mem`:
   horizontality.
 * `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.universalCoverLift_comp_eq_horizontalLift`:
-  along a `C²` curve in the universal cover, the lift is the horizontal lift of the projected curve.
+  along a differentiable curve the lift is the horizontal lift of the projected curve.
+* `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_eq_holonomy_of_homotopic`: homotopic
+  differentiable loops have the same holonomy for a flat connection.
 
 ## References
 
@@ -61,7 +63,7 @@ open Bundle Filter Function Manifold MulOpposite Set Topology
 open scoped ContDiff Manifold
 open TauCeti.UniversalCover (basepointLift proj_basepointLift monodromy_basepointLift)
 
-namespace TauCeti.PrincipalBundle.WithHorizontalLeafTopology
+namespace TauCeti.PrincipalBundle
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
@@ -75,8 +77,11 @@ variable {B G : Type*}
   {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)]
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
-  [LocallyPathConnectedSpace B] [SemilocallySimplyConnectedSpace B]
   {β : EG →L[ℝ] EG →L[ℝ] EG} {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
+
+namespace WithHorizontalLeafTopology
+
+variable [LocallyPathConnectedSpace B] [SemilocallySimplyConnectedSpace B]
 
 section Lift
 
@@ -270,4 +275,32 @@ theorem holonomy_ofCurve_of_gaugeCurvature_eq_zero {c : ℝ → B} (hc : MDiffer
 
 end Smooth
 
-end TauCeti.PrincipalBundle.WithHorizontalLeafTopology
+end WithHorizontalLeafTopology
+
+open scoped unitInterval in
+/-- **The holonomy of a flat connection is a homotopy invariant of differentiable loops.**
+If two loops at `b` agree on `[0, 1]` with differentiable curves `c` and `c'` and are homotopic
+relative to their endpoints, the curves have the same holonomy from time `0` to time `1`,
+based at every point over `b`. -/
+theorem IsConnectionForm.holonomy_eq_holonomy_of_homotopic [PrincipalBundle G P]
+    [FiniteDimensional ℝ EB] [FiniteDimensional ℝ EG] [IB.Boundaryless] [IG.Boundaryless]
+    (hA : IsConnectionForm A) (hF : gaugeCurvature β A = 0) {b : B}
+    {x₀ : ManifoldTotalSpace G P} (hx₀ : ManifoldTotalSpace.proj G P x₀ = b) {γ γ' : Path b b}
+    (h : γ.Homotopic γ') {c c' : ℝ → B} (hc : MDifferentiable 𝓘(ℝ, ℝ) IB c)
+    (hc' : MDifferentiable 𝓘(ℝ, ℝ) IB c') (hγc : ∀ t : I, γ t = c t) (hγc' : ∀ t : I, γ' t = c' t) :
+    holonomy A c 0 1 x₀ = holonomy A c' 0 1 x₀ := by
+  have hp := WithHorizontalLeafTopology.isQuotientCoveringMap_proj hA hF
+  have compare {δ : Path b b} {η : ℝ → B} (hη : MDifferentiable 𝓘(ℝ, ℝ) IB η)
+      (hδ : ∀ t : I, δ t = η t) :
+      holonomy A η 0 1 x₀ = WithHorizontalLeafTopology.holonomy hp x₀ hx₀
+        (FundamentalGroup.fromPath (.mk δ)) := by
+    have h₀ : η 0 = b := by simpa using (hδ 0).symm
+    have h₁ : η 1 = b := by simpa using (hδ 1).symm
+    rw [← WithHorizontalLeafTopology.holonomy_ofCurve_of_gaugeCurvature_eq_zero hA hF hp x₀ hx₀
+      hη h₀ h₁, FundamentalGroup.ofCurve_eq_fromPath]
+    congr 3
+    ext τ
+    simp [Path.ofLine, hδ]
+  rw [compare hc hγc, compare hc' hγc', Path.Homotopic.Quotient.eq.2 h]
+
+end TauCeti.PrincipalBundle

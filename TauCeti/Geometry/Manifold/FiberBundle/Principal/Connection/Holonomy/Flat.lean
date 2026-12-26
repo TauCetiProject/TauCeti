@@ -66,10 +66,8 @@ representation of every connection at one class, that of its affine reparametriz
 `[0, 1]` (`TauCeti.FundamentalGroup.ofCurve`,
 `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy_ofCurve`), and every
 holonomy of a `C²` loop is a value of the holonomy representation
-(`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomySet_subset_range_holonomy`). In
-particular the holonomy of a flat connection along `C²` loops only
-depends on their homotopy class relative to the endpoints
-(`TauCeti.PrincipalBundle.IsConnectionForm.holonomy_eq_holonomy_of_homotopic`).
+(`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomySet_subset_range_holonomy`). The
+range inclusion holds even without completeness, since the fallback has trivial holonomy.
 
 ## Main definitions
 
@@ -94,8 +92,6 @@ depends on their homotopy class relative to the endpoints
   loop is the value of every holonomy representation at its loop class.
 * `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomySet_subset_range_holonomy`: every
   holonomy of a `C²` loop is a value of the holonomy representation.
-* `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_eq_holonomy_of_homotopic`: homotopic `C²`
-  loops have the same holonomy.
 
 ## References
 
@@ -551,45 +547,25 @@ theorem holonomy_ofCurve (hA : IsConnectionForm A)
   holonomy_ofCurve_of_proj_horizontalLift hA hp hx₀ hγ.continuous hs ht
     (fun _ ↦ hA.proj_horizontalLift hγ (hx₀.trans hs.symm) _)
 
+omit [CompleteSpace EG] in
 /-- **Every holonomy of a `C²` loop is a value of the holonomy representation.** Every element
 of the holonomy set `holonomySet A x₀` of `C²` loops based at `x₀` lies in the range of the
-holonomy representation `holonomy hp x₀ hx₀` of the fundamental group
-(`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy_ofCurve`). -/
+holonomy representation `holonomy hp x₀ hx₀` of the fundamental group. When the lift defaults
+to the constant curve, the identity class supplies the corresponding holonomy. -/
 theorem holonomySet_subset_range_holonomy (hA : IsConnectionForm A)
     (hp : IsQuotientCoveringMap (proj : WithHorizontalLeafTopology A → B) Gᵐᵒᵖ) {b : B}
     (x₀ : ManifoldTotalSpace G P) (hx₀ : ManifoldTotalSpace.proj G P x₀ = b) :
     holonomySet A x₀ ⊆ range (holonomy hp x₀ hx₀) := by
   intro _ hh
   obtain ⟨γ, s, t, hγ, hs, hts, rfl⟩ := mem_holonomySet.1 hh
-  exact ⟨_, holonomy_ofCurve hA hp hx₀ hγ (hs.trans hx₀) (hts.trans (hs.trans hx₀))⟩
+  rcases proj_horizontalLift_or_eq_const A γ s x₀ with h | h
+  · exact ⟨_, holonomy_ofCurve_of_proj_horizontalLift hA hp hx₀ hγ.continuous (hs.trans hx₀)
+      (hts.trans (hs.trans hx₀)) (fun _ ↦ h _)⟩
+  · refine ⟨1, ?_⟩
+    rw [map_one, eq_comm, PrincipalBundle.holonomy_eq_iff hts, h, op_one, one_smul]
 
 end Comparison
 
 end WithHorizontalLeafTopology
-
-namespace IsConnectionForm
-
-variable {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} [∀ b, MulAction Gᵐᵒᵖ (P b)]
-  [PrincipalBundle G P]
-  [FiniteDimensional ℝ EB] [FiniteDimensional ℝ EG] [IB.Boundaryless] [IG.Boundaryless]
-  {β : EG →L[ℝ] EG →L[ℝ] EG}
-
-/-- **The holonomy of a flat connection is a homotopy invariant of `C²` loops.** If two loops at
-`b` agreeing on `[0, 1]` with `C²` curves `c` and `c'` are homotopic relative to their endpoints,
-then `c` and `c'` have the same holonomy from time `0` to time `1`, based at every point over
-`b`. -/
-theorem holonomy_eq_holonomy_of_homotopic (hA : IsConnectionForm A)
-    (hF : gaugeCurvature β A = 0) {b : B}
-    {x₀ : ManifoldTotalSpace G P} (hx₀ : ManifoldTotalSpace.proj G P x₀ = b) {γ γ' : Path b b}
-    (h : γ.Homotopic γ') {c c' : ℝ → B} (hc : ContMDiff 𝓘(ℝ, ℝ) IB 2 c)
-    (hc' : ContMDiff 𝓘(ℝ, ℝ) IB 2 c') (hγc : ∀ t : I, γ t = c t) (hγc' : ∀ t : I, γ' t = c' t) :
-    PrincipalBundle.holonomy A c 0 1 x₀ = PrincipalBundle.holonomy A c' 0 1 x₀ := by
-  have : CompleteSpace EG := FiniteDimensional.completeSpace ℝ EG
-  have hp := WithHorizontalLeafTopology.isQuotientCoveringMap_proj hA hF
-  rw [← WithHorizontalLeafTopology.holonomy_fromPath_eq_principalBundle_holonomy hA hp hx₀ hc hγc,
-    ← WithHorizontalLeafTopology.holonomy_fromPath_eq_principalBundle_holonomy hA hp hx₀ hc' hγc',
-    Path.Homotopic.Quotient.eq.2 h]
-
-end IsConnectionForm
 
 end TauCeti.PrincipalBundle
