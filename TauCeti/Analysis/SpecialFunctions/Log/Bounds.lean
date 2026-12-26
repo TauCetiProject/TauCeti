@@ -42,6 +42,8 @@ Near `1` from below, `|log x| ≤ 2 (1 - x)` for `1 / 2 ≤ x ≤ 1`
 decay of `log x`, as for the modulus `|α|²` of a section tending to one. For every `x ≤ 1` the
 truncation `min (-log x) 1` obeys the same bound (`Real.min_neg_log_one_le_two_mul_one_sub`),
 which compares the truncated logarithm of `|α|²` with the defect `1 - |α|²`.
+A lower bound `κ` on a power `x ^ m` gives `1 - x ≤ -log κ / m` for `x ≥ 0`
+(`Real.one_sub_le_neg_log_div_of_le_pow`).
 
 `Real.neg_log_le_sqrt_two_div` bounds `-log x` by `sqrt (2 / x)` for every `x ≥ 0`,
 including the totalized value at zero. `Real.posLog_le_sqrt_two_mul_abs` bounds
@@ -230,6 +232,15 @@ theorem min_neg_log_one_le_two_mul_one_sub {x : ℝ} (hx₁ : x ≤ 1) :
       (sub_nonneg.2 hx₁)]
   · rw [min_eq_right h]
     nlinarith
+
+/-- If a power `x ^ m`, `m ≠ 0`, of a nonnegative `x` is at least `κ > 0`, then `x` is not far below
+`1`: `1 - x ≤ -log κ / m`. There is no upper bound on `x` or `κ`. -/
+theorem one_sub_le_neg_log_div_of_le_pow {x κ : ℝ} {m : ℕ} (hx : 0 ≤ x) (hκ : 0 < κ) (hm : m ≠ 0)
+    (h : κ ≤ x ^ m) : 1 - x ≤ -log κ / m := by
+  have hx0 : 0 < x := hx.lt_of_ne fun h0 ↦ by simp [← h0, hm, hκ.not_ge] at h
+  have hlog : log κ ≤ m * log x := by simpa [log_pow] using log_le_log hκ h
+  rw [le_div_iff₀ (by positivity)]
+  nlinarith [log_le_sub_one_of_pos hx0, (Nat.cast_nonneg m : (0 : ℝ) ≤ m)]
 
 /-- The negative logarithm is bounded by an inverse-square-root majorant on the nonnegative
 half-line, including its totalized value at zero. -/

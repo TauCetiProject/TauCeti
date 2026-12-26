@@ -40,12 +40,15 @@ its cylinder masses are.
   measurable;
 * `SimpleGraph.measurableSet_Iic` and `SimpleGraph.measurableSet_Ici` — on a countable vertex
   type, the subgraphs of a fixed graph form a measurable set, and so do its supergraphs;
+* `SimpleGraph.measurableSet_setOf_isIsolated` — on a countable vertex type, the event that a
+  vertex is isolated is measurable;
 * `SimpleGraph.instMeasurableSup₂` — the union of two graphs depends measurably on the pair;
 * `SimpleGraph.measurable_comap` — pulling back along a map of vertex types is measurable;
 * `SimpleGraph.measurable_restrictFin` — taking a window is measurable;
 * `SimpleGraph.measurable_compl` — taking the complement is measurable;
 * `SimpleGraph.instMeasurableSup₂` and `SimpleGraph.instMeasurableInf₂` — the union and the
   intersection of two graphs depend measurably on the pair;
+* `SimpleGraph.measurable_deleteIncidenceSet` — erasing the edges at a vertex is measurable;
 * `SimpleGraph.measurable_mem_edgeSet_apply` and `SimpleGraph.measurable_mem_edgeSet` — reading
   the edge indicator of one pair, or of all pairs, is measurable;
 * `SimpleGraph.measurable_fromEdgeSet_setOf` — the graph spanned by a family of truth values
@@ -102,6 +105,13 @@ theorem measurableSet_Ici [Countable V] (H : SimpleGraph V) : MeasurableSet (Set
   exact measurableSet_setOfPred.2 <| Measurable.forall fun v => .forall fun w =>
     measurable_const.imp (measurable_iff_adj.1 measurable_id v w)
 
+/-- On a countable vertex type, the event that a vertex is isolated is measurable: it is the
+intersection over the countably many other vertices of the events that they are not adjacent. -/
+theorem measurableSet_setOf_isIsolated [Countable V] (v : V) :
+    MeasurableSet {G : SimpleGraph V | G.IsIsolated v} :=
+  measurableSet_setOfPred.2 <| Measurable.forall fun w =>
+    (measurable_iff_adj.1 measurable_id v w).not
+
 variable {W : Type*}
 
 /-- Pulling a simple graph back along a map of vertex types is measurable: each adjacency
@@ -142,6 +152,15 @@ instance instMeasurableInf₂ : MeasurableInf₂ (SimpleGraph V) where
   measurable_inf := measurable_iff_adj.2 fun v w => by
     simp only [inf_adj]
     exact (measurable_iff_adj.1 measurable_fst v w).and (measurable_iff_adj.1 measurable_snd v w)
+
+/-- Erasing the edges at a vertex is measurable: each adjacency coordinate of the result is the
+same coordinate of the source or constantly false. -/
+@[fun_prop]
+theorem measurable_deleteIncidenceSet (v : V) :
+    Measurable fun G : SimpleGraph V => G.deleteIncidenceSet v :=
+  measurable_iff_adj.2 fun a b => by
+    simp only [deleteIncidenceSet_adj]
+    exact (measurable_iff_adj.1 measurable_id a b).and measurable_const
 
 /-- Reading the membership of a pair in the edge set is measurable. -/
 @[fun_prop]

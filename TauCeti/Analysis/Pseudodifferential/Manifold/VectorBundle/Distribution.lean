@@ -59,7 +59,8 @@ bounds these by the `H^{r + m}` norms of the coordinates of `φ`, which depend c
   `TauCeti.BundleTest.sectionPseudodifferentialCLM_zero`,
   `TauCeti.BundleTest.sectionPseudodifferentialCLM_ofReal_smul` and
   `TauCeti.BundleTest.sectionPseudodifferentialCLM_comp`, the cutoff rule
-  `TauCeti.BundleTest.sectionPseudodifferentialCLM_smul_comp_smul`, and the comparison
+  `TauCeti.BundleTest.sectionPseudodifferentialCLM_smul_comp_smul` (a case of
+  `TauCeti.BundleTest.smulLeftCLM_comp_comp_smulLeftCLM_apply_eq`), and the comparison
   `TauCeti.BundleTest.sectionPseudodifferentialCLM_eq_localOperatorCLM`.
 * `TauCeti.BundleTest.exists_isCompact_forall_tsupport_sectionPseudodifferentialCLM_subset`,
   `TauCeti.BundleTest.exists_isCompact_forall_sectionPseudodifferentialCLM_apply_eq_zero`: the
@@ -424,6 +425,26 @@ theorem sectionPseudodifferentialCLM_ofReal_smul (c : ℝ) {m' : ℝ}
   -- Keep the complex scalar `(c : ℂ)` on the operator side, matching the real scalar pointwise.
   simp [-Complex.coe_smul, RCLike.real_smul_eq_coe_smul (K := ℂ)]
 
+omit [T2Space M] [FiniteDimensional ℂ V] [FiniteDimensional ℂ W] [SigmaCompactSpace M] in
+/-- If a continuous linear map `A` of bundle tests acts as `P` on the underlying sections, then
+`f A g`, for smooth real functions `f` and `g`, acts as `f P g`. -/
+theorem smulLeftCLM_comp_comp_smulLeftCLM_apply_eq
+    {A : BundleTest 𝓘(ℝ, CoordinateSpace n) V E →L[ℝ] BundleTest 𝓘(ℝ, CoordinateSpace n) W F}
+    (hA : ∀ (s : BundleTest 𝓘(ℝ, CoordinateSpace n) V E) (x : M),
+      A s x = P ((ofCompactlySupported _ V E).symm s).val x)
+    (f g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (s : BundleTest 𝓘(ℝ, CoordinateSpace n) V E)
+    (x : M) :
+    (smulLeftCLM f ∘L A ∘L smulLeftCLM g) s x =
+      (ContMDiffMap.ofReal f • (P ∘ₗ (ContMDiffMap.ofReal g • LinearMap.id)))
+        ((ofCompactlySupported _ V E).symm s).val x := by
+  simp only [ContinuousLinearMap.comp_apply, smulLeftCLM_apply, hA, LinearMap.smul_apply,
+    LinearMap.comp_apply, smul_apply_of_normedAlgebra, ContMDiffMap.ofReal_apply,
+    RCLike.real_smul_eq_coe_smul (K := ℂ)]
+  -- Both sides cut off the section by `g` pointwise.
+  congr 3
+  ext z
+  simp [RCLike.real_smul_eq_coe_smul (K := ℂ)]
+
 /-- Cutting off `P` by smooth functions `f` and `g` cuts off its action on bundle tests by `f`
 and `g`. -/
 theorem sectionPseudodifferentialCLM_smul_comp_smul {f g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯}
@@ -433,13 +454,9 @@ theorem sectionPseudodifferentialCLM_smul_comp_smul {f g : C^∞⟮𝓘(ℝ, Coo
     sectionPseudodifferentialCLM _ hQ =
       smulLeftCLM f ∘L sectionPseudodifferentialCLM P hP ∘L smulLeftCLM g := by
   ext s x
-  simp only [sectionPseudodifferentialCLM_apply, LinearMap.smul_apply, LinearMap.comp_apply,
-    ContinuousLinearMap.comp_apply, smulLeftCLM_apply, smul_apply_of_normedAlgebra,
-    ContMDiffMap.ofReal_apply, RCLike.real_smul_eq_coe_smul (K := ℂ)]
-  -- Both sides cut off the section by `g` pointwise.
-  congr 3
-  ext z
-  simp [RCLike.real_smul_eq_coe_smul (K := ℂ)]
+  rw [sectionPseudodifferentialCLM_apply]
+  exact (smulLeftCLM_comp_comp_smulLeftCLM_apply_eq (sectionPseudodifferentialCLM_apply hP)
+    f g s x).symm
 
 /-- The action on bundle tests of a composite is the composite of the actions. -/
 theorem sectionPseudodifferentialCLM_comp {U : Type*} [NormedAddCommGroup U] [NormedSpace ℂ U]

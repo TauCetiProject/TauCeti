@@ -45,6 +45,8 @@ the product of the two parts descend to the coefficients via Mathlib's
 
 * `Polynomial.map_aeval_coeff_freeMonic`: the free monic polynomial specializes to every monic
   polynomial `p` of degree `n` at `cᵢ = p.coeff i`.
+* `Polynomial.map_aeval_sumElim_map_rename_freeMonic`: the same specialization after renaming the
+  coefficient variables into a larger set of variables.
 * `Polynomial.map_aeval_esymm_freeMonic`: the free monic polynomial specializes to
   `∏ j, (X + X j)` at `cᵢ = eₙ₋ᵢ`.
 * `MvPolynomial.map_vietaAlgHom_freeMonic`: `MvPolynomial.vietaAlgHom` sends the free monic
@@ -67,7 +69,7 @@ variable {R : Type*} [CommRing R]
 
 /-- The free monic polynomial of degree `n` specializes to every monic polynomial `p` of degree
 `n`, at `cᵢ = p.coeff i`. -/
-theorem map_aeval_coeff_freeMonic {S : Type*} [CommRing S] [Algebra R S] {n : ℕ} {p : S[X]}
+theorem map_aeval_coeff_freeMonic {S : Type*} [CommSemiring S] [Algebra R S] {n : ℕ} {p : S[X]}
     (hp : p.Monic) (hdeg : p.natDegree = n) :
     (freeMonic R n).map (MvPolynomial.aeval fun i : Fin n ↦ p.coeff i).toRingHom = p := by
   ext i
@@ -76,6 +78,17 @@ theorem map_aeval_coeff_freeMonic {S : Type*} [CommRing S] [Algebra R S] {n : �
   · simp
   · rw [map_one, hin, ← hdeg, hp.coeff_natDegree]
   · rw [map_zero, coeff_eq_zero_of_natDegree_lt (by lia)]
+
+/-- The free monic polynomial of degree `n`, with its coefficient variables renamed into
+`Fin n ⊕ σ`, specializes to every monic polynomial `p` of degree `n` at `cᵢ = p.coeff i`, whatever
+values `s` the remaining variables take. -/
+theorem map_aeval_sumElim_map_rename_freeMonic {S σ : Type*} [CommSemiring S] [Algebra R S] {n : ℕ}
+    {p : S[X]} (hp : p.Monic) (hdeg : p.natDegree = n) (s : σ → S) :
+    ((freeMonic R n).map (rename Sum.inl).toRingHom).map
+      (MvPolynomial.aeval (Sum.elim (fun i : Fin n ↦ p.coeff i) s)).toRingHom = p := by
+  rw [Polynomial.map_map, AlgHom.toRingHom_eq_coe, AlgHom.toRingHom_eq_coe,
+    ← AlgHom.comp_toRingHom, aeval_comp_rename]
+  exact map_aeval_coeff_freeMonic hp hdeg
 
 /-- **Vieta's formulas for the free monic polynomial.** Substituting the elementary symmetric
 polynomial `eₙ₋ᵢ` of `n` variables for the coefficient `cᵢ` of `Xⁱ` in the free monic polynomial
