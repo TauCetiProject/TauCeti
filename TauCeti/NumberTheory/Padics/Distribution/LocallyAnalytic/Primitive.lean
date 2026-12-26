@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Padics.Distribution.LocallyAnalytic.Polynomial
+public import TauCeti.NumberTheory.Padics.Distribution.LocallyAnalytic.Derivative
 import TauCeti.Algebra.Ring.Divisibility
 import TauCeti.Order.Filter.Cofinite.Basic
 
