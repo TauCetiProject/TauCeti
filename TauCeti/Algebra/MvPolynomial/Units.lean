@@ -8,7 +8,9 @@ module
 public import Mathlib.Algebra.MvPolynomial.Nilpotent
 
 /-!
-# Units of multivariate polynomials under a change of coefficients
+# Units of multivariate polynomials
+
+A unit `u` of the coefficient semiring gives the constant unit `C u`, with inverse `C u⁻¹`.
 
 Over a commutative ring, a polynomial is a unit exactly when its constant coefficient is a unit and
 its other coefficients are nilpotent. Mapping the coefficients along an injective local
@@ -22,6 +24,8 @@ intermediate field.
 
 ## Main results
 
+* `MvPolynomial.C_inv_mul_C`, `MvPolynomial.C_mul_C_inv`: the constants `C u⁻¹` and `C u` are
+  inverse to each other.
 * `MvPolynomial.isLocalHom_map_of_injective`: `map f` reflects units for an injective local
   homomorphism `f` of commutative rings.
 * `MvPolynomial.isLocalHom_map`: its specialization to a ring homomorphism `f` out of a field into a
@@ -34,6 +38,20 @@ intermediate field.
 public section
 
 namespace MvPolynomial
+
+section CommSemiring
+
+variable {σ R : Type*} [CommSemiring R]
+
+/-- The constant polynomial of the inverse of a unit `u` is a left inverse of that of `u`. -/
+theorem C_inv_mul_C (u : Rˣ) : (C ((u⁻¹ : Rˣ) : R) * C (u : R) : MvPolynomial σ R) = 1 := by
+  rw [← C_mul, Units.inv_mul, C_1]
+
+/-- The constant polynomial of the inverse of a unit `u` is a right inverse of that of `u`. -/
+theorem C_mul_C_inv (u : Rˣ) : (C (u : R) * C ((u⁻¹ : Rˣ) : R) : MvPolynomial σ R) = 1 := by
+  rw [← C_mul, Units.mul_inv, C_1]
+
+end CommSemiring
 
 variable {σ k L : Type*} [Field k] [CommRing L]
 
