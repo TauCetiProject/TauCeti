@@ -21,6 +21,7 @@ monoidal autoequivalences.
 
 * `TauCeti.TensorAction`: an action of a monoidal category on a monoidal category by monoidal
   functors, with monoidal coherence transformations.
+* `TauCeti.TensorAction.ofIsDiscrete`: the constructor for a discrete monoidal category `S`.
 * `TauCeti.TensorAction.actionTensorObjIso`: the comparison `s ⊙ₗ (X ⊗ Y) ≅ (s ⊙ₗ X) ⊗ (s ⊙ₗ Y)`.
 * `TauCeti.TensorAction.actionTensorUnitIso`: the comparison `s ⊙ₗ 𝟙_ C ≅ 𝟙_ C`.
 
@@ -55,6 +56,34 @@ namespace TensorAction
 
 attribute [instance_reducible, instance] monoidal
 attribute [instance] isMonoidal_map isMonoidal_assoc isMonoidal_unit
+
+section Discrete
+
+variable {S C : Type*} [Category* S] [MonoidalCategory S] [IsDiscrete S] [Category* C]
+  [MonoidalCategory C] [MonoidalLeftAction S C]
+
+/-- If `S` is discrete, each morphism of `S` acts by a monoidal transformation, because it is an
+identity. -/
+theorem isMonoidal_curriedAction_map [∀ s : S, (actionLeft C s).Monoidal] {s t : S} (f : s ⟶ t) :
+    NatTrans.IsMonoidal (F₁ := actionLeft C s) (F₂ := actionLeft C t)
+      ((curriedAction S C).map f) := by
+  obtain rfl := obj_ext_of_isDiscrete f
+  obtain rfl : f = 𝟙 s := Subsingleton.elim _ _
+  rw [Functor.map_id]
+  exact inferInstanceAs (NatTrans.IsMonoidal (𝟙 (actionLeft C s)))
+
+-- `ofIsDiscrete` is an `abbrev`, because it constructs an instance.
+/-- An action of a discrete monoidal category, for example of `Discrete G` for a group `G`, is a
+tensor action if the action functors are monoidal and the associator and the unitor of the action
+are monoidal transformations. There is no condition on the morphisms of `S`. -/
+abbrev ofIsDiscrete [∀ s : S, (actionLeft C s).Monoidal]
+    (isMonoidal_assoc : ∀ s t : S, NatTrans.IsMonoidal (actionLeftTensorIso C s t).hom)
+    (isMonoidal_unit : NatTrans.IsMonoidal (actionUnitNatIso S C).hom) : TensorAction S C where
+  isMonoidal_map := isMonoidal_curriedAction_map
+  isMonoidal_assoc := isMonoidal_assoc
+  isMonoidal_unit := isMonoidal_unit
+
+end Discrete
 
 variable {S C : Type*} [Category* S] [MonoidalCategory S] [Category* C] [MonoidalCategory C]
   [MonoidalLeftAction S C] [TensorAction S C]

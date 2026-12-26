@@ -170,7 +170,7 @@ theorem δ_comp_tensorHom_app {F G : C ⥤ D} [F.Monoidal] [G.Monoidal] (τ : F 
 open Functor.OplaxMonoidal in
 /-- A monoidal natural transformation between strong monoidal functors commutes with the oplax
 unit comparisons `η`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem app_comp_η {F G : C ⥤ D} [F.Monoidal] [G.Monoidal] (τ : F ⟶ G) [τ.IsMonoidal] :
     τ.app (𝟙_ C) ≫ η G = η F := by
   rw [← cancel_epi (ε F), IsMonoidal.unit_assoc, Functor.Monoidal.ε_η, Functor.Monoidal.ε_η]
