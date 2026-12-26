@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 
 import Mathlib.RingTheory.Ideal.GoingUp
 import Mathlib.RingTheory.RingHom.Integral
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.SplitEpi
 
 /-!
 # Underlying sets and residue fields of fibre products
@@ -91,8 +92,7 @@ theorem range_section_of_isPullback {S S' Y Y' : Scheme.{u}} {p : Y ⟶ S} {q : 
     {t : S' ⟶ S} {πY : Y' ⟶ Y} (hY : IsPullback πY q p t) {s : S ⟶ Y} (hs : s ≫ p = 𝟙 S)
     {s' : S' ⟶ Y'} (hs' : s' ≫ q = 𝟙 S') (w : s' ≫ πY = t ≫ s) :
     Set.range s' = πY ⁻¹' Set.range s :=
-  -- Pasted with the square of `hY`, the square of the two sections is the identity square of `t`.
-  range_fst_of_isPullback <| .of_right (by rw [hs, hs']; exact .id_horiz t) w hY.flip
+  range_fst_of_isPullback (hY.of_sections hs hs' w)
 
 /-- The first projection sends the image of a point under the diagonal back to that point. -/
 theorem fst_diagonal_apply {X Y : Scheme.{u}} (f : X ⟶ Y) (x : X) :

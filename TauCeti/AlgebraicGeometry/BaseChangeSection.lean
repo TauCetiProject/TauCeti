@@ -13,6 +13,7 @@ public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
 import Mathlib.AlgebraicGeometry.PullbackCarrier
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.SplitEpi
 
 /-!
 # Base change of a section of a scheme morphism
@@ -220,9 +221,8 @@ along a morphism `T' ⟶ T` of schemes over `S`. -/
 lemma isPullback_baseChangeSection {T' T : Over S} (φ : T' ⟶ T) :
     IsPullback (baseChangeSection f x₀ hx₀ T') φ.left
       ((Over.pullback f).map φ).left (baseChangeSection f x₀ hx₀ T) :=
-  IsPullback.of_right
-    (by simpa only [baseChangeSection_fst] using IsPullback.id_horiz φ.left)
-    (baseChangeSection_comp_pullback_map f x₀ hx₀ φ) (Over.isPullback_pullback_map_left f φ).flip
+  (Over.isPullback_pullback_map_left f φ).of_sections (baseChangeSection_fst f x₀ hx₀ T)
+    (baseChangeSection_fst f x₀ hx₀ T') (baseChangeSection_comp_pullback_map f x₀ hx₀ φ)
 
 /-- The morphism `P ×_S X ⟶ T ×_S X` induced by a `P`-valued point `t : P ⟶ T` of a scheme `T`
 over `S`. For `P = Spec Ω` it is the inclusion of the fibre of `X_T = T ×_S X` over `t`. -/
