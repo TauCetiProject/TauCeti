@@ -10,6 +10,7 @@ public import TauCeti.Probability.MarkovChain.DirichletForm
 public import TauCeti.Probability.MarkovChain.Mixing
 import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
+import TauCeti.LinearAlgebra.Matrix.Biorthogonal
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
 import TauCeti.Probability.Kernel.Invariance
@@ -265,26 +266,6 @@ private theorem exists_eq_sum_mul (hp : ∀ x, 0 < π.real {x})
         rw [Finset.sum_comm]
         exact Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun y _ => by ring
 
-omit [MeasurableSingletonClass S] in
-/-- The inner product of two combinations of orthonormal eigenfunctions is the dot product of their
-coefficients. -/
-private theorem sum_sum_mul_mul_sum_mul
-    (horth : ∀ i j, ∑ x, f i x * f j x * π.real {x} = if i = j then 1 else 0) (a b : S → ℝ) :
-    ∑ x, (∑ i, a i * f i x) * (∑ j, b j * f j x) * π.real {x} = ∑ j, a j * b j := by
-  calc ∑ x, (∑ i, a i * f i x) * (∑ j, b j * f j x) * π.real {x}
-      = ∑ x, ∑ i, ∑ j, a i * b j * (f i x * f j x * π.real {x}) := by
-        refine Finset.sum_congr rfl fun x _ => ?_
-        rw [Finset.sum_mul_sum, Finset.sum_mul]
-        refine Finset.sum_congr rfl fun i _ => ?_
-        rw [Finset.sum_mul]
-        exact Finset.sum_congr rfl fun j _ => by ring
-    _ = ∑ i, ∑ j, a i * b j * ∑ x, f i x * f j x * π.real {x} := by
-        rw [Finset.sum_comm]
-        refine Finset.sum_congr rfl fun i _ => ?_
-        rw [Finset.sum_comm]
-        simp only [Finset.mul_sum]
-    _ = ∑ j, a j * b j := by simp [horth]
-
 /-- The variance of a combination of the eigenfunctions is the sum of the squares of its
 coefficients off the constant eigenfunction `f j₀ = 1`. -/
 private theorem variance_sum_mul [IsProbabilityMeasure π]
@@ -293,8 +274,10 @@ private theorem variance_sum_mul [IsProbabilityMeasure π]
     Var[fun x => ∑ j, a j * f j x; π] = ∑ j ∈ Finset.univ.erase j₀, a j ^ 2 := by
   set X : S → ℝ := fun x => ∑ j, a j * f j x
   have hmean : ∑ x, X x * π.real {x} = a j₀ := by
-    simpa [X, Pi.single_apply, hf₀] using sum_sum_mul_mul_sum_mul horth a (Pi.single j₀ 1)
-  have hsq : ∑ x, X x * X x * π.real {x} = ∑ j, a j * a j := sum_sum_mul_mul_sum_mul horth a a
+    simpa [X, Pi.single_apply, hf₀] using
+      TauCeti.sum_sum_mul_mul_sum_mul_mul_eq_sum horth a (Pi.single j₀ 1)
+  have hsq : ∑ x, X x * X x * π.real {x} = ∑ j, a j * a j :=
+    TauCeti.sum_sum_mul_mul_sum_mul_mul_eq_sum horth a a
   have hint : ∫ x, X x ∂π = a j₀ := by
     rw [integral_fintype Integrable.of_finite, ← hmean]
     simp [mul_comm]
@@ -427,8 +410,8 @@ private theorem dirichletForm_sum_mul [IsMarkovKernel κ] [IsProbabilityMeasure 
       ∑ j ∈ Finset.univ.erase j₀, (1 - l j) * a j ^ 2 := by
   have hP := transitionMatrix_pow_mulVec_sum_mul heig 1 a
   simp only [pow_one] at hP
-  rw [hπ.dirichletForm_eq_sum_sub_sum_mulVec, hP, sum_sum_mul_mul_sum_mul horth,
-    sum_sum_mul_mul_sum_mul horth, ← Finset.sum_sub_distrib,
+  rw [hπ.dirichletForm_eq_sum_sub_sum_mulVec, hP, TauCeti.sum_sum_mul_mul_sum_mul_mul_eq_sum horth,
+    TauCeti.sum_sum_mul_mul_sum_mul_mul_eq_sum horth, ← Finset.sum_sub_distrib,
     ← Finset.add_sum_erase _ _ (Finset.mem_univ j₀), hl₀]
   simp only [one_mul, sub_self, zero_add]
   exact Finset.sum_congr rfl fun j _ => by ring
