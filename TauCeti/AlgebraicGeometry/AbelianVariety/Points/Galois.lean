@@ -298,6 +298,12 @@ theorem pointCoeffMap_basePointCoeff (φ : A ⟶ B) (P : A.Points L) :
   rw [basePointCoeff_apply, basePointCoeff_apply, pointCoeffMap_pointCoeffEquiv,
     Points.map_mapHom]
 
+/-- The isomorphism `A(L) ≅ H⁰(G_L, A(Lˢ))` is natural in the abelian variety. -/
+theorem pointCoeffMap_coe_basePointEquivInvariants (φ : A ⟶ B) (P : A.Points L) :
+    pointCoeffMap L φ (A.basePointEquivInvariants L P : A.PointCoeff L) =
+      B.basePointEquivInvariants L (Points.mapHom L φ P) := by
+  rw [coe_basePointEquivInvariants, coe_basePointEquivInvariants, pointCoeffMap_basePointCoeff]
+
 /-! ### Change of field -/
 
 section Tower
@@ -378,6 +384,13 @@ theorem pointCoeffBaseChange_basePointCoeff (P : A.Points L) :
     pointCoeffBaseChange_pointCoeffEquiv, Points.map_map, Points.map_map]
   refine congrArg _ (Points.map_congr (fun x ↦ ?_) P)
   exact (τ.commutes x).trans (IsScalarTower.algebraMap_apply L M (SeparableClosure M) x)
+
+/-- The isomorphism `A(L) ≅ H⁰(G_L, A(Lˢ))` is natural in the field. -/
+theorem pointCoeffBaseChange_coe_basePointEquivInvariants (P : A.Points L) :
+    A.pointCoeffBaseChange τ (A.basePointEquivInvariants L P : A.PointCoeff L) =
+      A.basePointEquivInvariants M (Points.map (IsScalarTower.toAlgHom K L M) P) := by
+  rw [coe_basePointEquivInvariants, coe_basePointEquivInvariants,
+    pointCoeffBaseChange_basePointCoeff]
 
 end Tower
 

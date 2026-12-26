@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Points.Galois
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.ExplicitFunctoriality
 import TauCeti.FieldTheory.GaloisCohomology.EmbeddingIndependence
+import TauCeti.RepresentationTheory.Homological.ContCohomology.ExplicitFunctoriality.Zsmul
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Torsion
 
 /-!
@@ -74,14 +75,8 @@ variable {K : Type u} [Field K] {A B A' B' : AbelianVariety K}
 @[simp]
 theorem explicitCoeff1_pointCoeffMap_mulBy (n : ℤ)
     (x : H1 (AbsoluteGaloisGroup L) (A.PointCoeff L)) :
-    explicitCoeff1 _ _ (pointCoeffMap L (mulBy A n)) continuous_of_discreteTopology x = n • x := by
-  induction x using QuotientAddGroup.induction_on with
-  | _ c =>
-    rw [explicitCoeff1_mk, ← QuotientAddGroup.mk_zsmul]
-    refine congrArg (fun z : Z1 (AbsoluteGaloisGroup L) (A.PointCoeff L) ↦
-      (z : H1 (AbsoluteGaloisGroup L) (A.PointCoeff L)))
-      (Subtype.ext (funext fun σ ↦ ?_))
-    exact (cocyclesMap1_apply _ _ _ _ _ _ _ _ c σ).trans (pointCoeffMap_mulBy n (c.val σ))
+    explicitCoeff1 _ _ (pointCoeffMap L (mulBy A n)) continuous_of_discreteTopology x = n • x :=
+  explicitCoeff1_eq_zsmul _ _ _ _ (pointCoeffMap_mulBy n) x
 
 variable (A L) in
 /-- **`H¹(G_L, A(Lˢ))` is a torsion group**: a class is split by a finite extension of `L`, whose
@@ -106,11 +101,13 @@ theorem explicitCoeff1_kerSubtype_kerCoeffMap (α : A ⟶ A') (β : B ⟶ B') (h
         (explicitCoeff1 _ _ (kerCoeffMap L α β h) continuous_of_discreteTopology x) =
       explicitCoeff1 _ _ (pointCoeffMap L α) continuous_of_discreteTopology
         (explicitCoeff1 _ _ (pointCoeffMap L φ).kerSubtype continuous_of_discreteTopology x) := by
-  simp only [explicitCoeff1_eq_explicitMap1]
-  refine explicitMap1_explicitMap1_of_comp_eq _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-    (by ext; rfl) (AddMonoidHom.ext fun P ↦ ?_) x
-  simp only [AddMonoidHom.comp_apply, AddMonoidHom.coe_ofClass,
-    DistribMulActionHom.kerSubtype_apply, coe_kerCoeffMap]
+  let ι := (pointCoeffMap L φ).kerSubtype
+  rw [explicitCoeff1_explicitCoeff1 _ _ _ _ ((pointCoeffMap L α).comp ι) _ _
+      continuous_of_discreteTopology fun P ↦ ?_,
+    explicitCoeff1_explicitCoeff1 _ _ ι _ ((pointCoeffMap L α).comp ι) _ _
+      continuous_of_discreteTopology fun _ ↦ rfl]
+  simp only [ι, DistribMulActionHom.comp_apply, DistribMulActionHom.kerSubtype_apply,
+    coe_kerCoeffMap]
 
 end Kernels
 
