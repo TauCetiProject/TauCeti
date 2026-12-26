@@ -71,7 +71,8 @@ theorem serreDerivative_mdifferentiable (b : Basis ι ℂ V) (k : ℂ) {F : ℍ 
   exact Derivative.serreDerivative_mdifferentiable k
     (b.mdifferentiable_coord 𝓘(ℂ, ℂ) hF i)
 
-/-- The Serre derivative commutes with an arbitrary constant complex linear functional. -/
+/-- On holomorphic `F`, the Serre derivative commutes with an arbitrary constant complex linear
+functional. -/
 theorem serreDerivative_comp_linearFunctional (b : Basis ι ℂ V) (k : ℂ)
     (P : V →ₗ[ℂ] ℂ) {F : ℍ → V} (hF : MDiff F) :
     Derivative.serreDerivative k (P ∘ F) = P ∘ b.serreDerivative k F := by
@@ -89,8 +90,8 @@ theorem serreDerivative_comp_linearFunctional (b : Basis ι ℂ V) (k : ℂ)
   rw [expand (b.serreDerivative k F z)]
   simp only [Basis.coord_apply, repr_serreDerivative]
 
-/-- The vector-valued Serre derivative commutes with a constant complex linear map. In particular
-the map can be a noninvertible intertwiner or a projection. -/
+/-- On holomorphic `F`, the vector-valued Serre derivative commutes with a constant complex linear
+map. In particular, the map can be a noninvertible intertwiner or a projection. -/
 theorem serreDerivative_comp_linearMap [AddCommGroup W] [Module ℂ W]
     (b : Basis ι ℂ V) (c : Basis J ℂ W) (k : ℂ) (P : V →ₗ[ℂ] W)
     {F : ℍ → V} (hF : MDiff F) :
@@ -123,8 +124,9 @@ theorem serreDerivative_add (b : Basis ι ℂ V) (k : ℂ) {F G : ℍ → V}
     congrFun (Derivative.serreDerivative_add k (b.mdifferentiable_coord 𝓘(ℂ, ℂ) hF i)
       (b.mdifferentiable_coord 𝓘(ℂ, ℂ) hG i)) z
 
-/-- The first-order Serre derivative of a holomorphic scalar times a holomorphic vector has
-weight parameter equal to the sum of the two input weights. -/
+/-- For holomorphic `f` and `F`, the Serre derivative satisfies the scalar-vector product rule
+`b.serreDerivative (a + k) (f • F) =
+  Derivative.serreDerivative a f • F + f • b.serreDerivative k F`. -/
 theorem serreDerivative_smul (b : Basis ι ℂ V) (a k : ℂ)
     {f : ℍ → ℂ} {F : ℍ → V} (hf : MDiff f) (hF : MDiff F) :
     b.serreDerivative (a + k) (f • F) =
