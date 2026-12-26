@@ -106,8 +106,8 @@ lemma homotopyOrbitsMap_comp_homotopyOrbitsTransfer (f : X ⟶ Y) (hf : T ≫ f 
     simp [Preadditive.add_comp, Preadditive.comp_add, hfp p]
   · simp
 
-/-- The transfer factors through `1 + T`: it sends `z` to `u + T u`, for `u` the component of `z` in
-position `0`. -/
+/-- In each degree the transfer factors through `1 + T`: it is `g ≫ (1 + T)` for some morphism `g`
+from the term of `X_{hC₂}` to that of `X`. -/
 lemma exists_homotopyOrbitsTransfer_f_eq (n : ℤ) :
     ∃ g : (X.homotopyOrbits T hT).X n ⟶ X.X n,
       (X.homotopyOrbitsTransfer T hT).f n = g ≫ (𝟙 _ + T.f n) := by

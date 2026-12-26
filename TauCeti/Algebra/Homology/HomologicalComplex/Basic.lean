@@ -18,8 +18,6 @@ public import Mathlib.CategoryTheory.Abelian.Images
 
 import TauCeti.Algebra.Homology.ShortComplex.PreservesHomology
 import Mathlib.Algebra.Homology.Opposite
-import Mathlib.CategoryTheory.Linear.Basic
-import Mathlib.Tactic.Module
 import TauCeti.Algebra.Homology.Opposite
 import TauCeti.CategoryTheory.Abelian.Images
 
@@ -37,9 +35,9 @@ mutually inverse in each degree (`HomologicalComplex.hom_inv_id_f`,
 `HomologicalComplex.inv_hom_id_f`), more generally that a one-sided inverse of a morphism of
 complexes is one in each degree (`HomologicalComplex.f_comp_f_of_comp_eq_id`), that for an
 endomorphism `T` of a complex the maps `1 + a T` commute with the differential
-(`HomologicalComplex.id_add_zsmul_f_comp_d`) and that, when `T` is an involution, `1 + (-1)^k T` and
-`1 + (-1)^l T` compose to zero for `k` and `l` of different parity
-(`HomologicalComplex.id_add_neg_one_pow_smul_f_comp_eq_zero`), that families of
+(`HomologicalComplex.id_add_zsmul_f_comp_d`), that the zero map is a quasi-isomorphism in a degree
+exactly when both complexes are exact there (`HomologicalComplex.quasiIsoAt_zero_iff`), that
+families of
 morphisms out of or into the terms of a complex absorb the transports between equal degrees
 (`HomologicalComplex.XIsoOfEq_hom_comp_family`, `HomologicalComplex.family_comp_XIsoOfEq_hom`),
 vanishing of the abelian image of a differential between
@@ -423,6 +421,15 @@ lemma exact_toCycles {A : C} {i : ι} (j : ι) [K.HasHomology j] (a : A ⟶ K.X 
     (S₂ := ShortComplex.mk a (K.d i j) ha)
     { τ₁ := 𝟙 _, τ₂ := 𝟙 _, τ₃ := K.iCycles j }).2 hex
 
+/-- The zero map between two complexes is a quasi-isomorphism in degree `i` if and only if both
+complexes are exact in degree `i`. -/
+@[simp]
+lemma quasiIsoAt_zero_iff {L : HomologicalComplex C c} {i : ι} [K.HasHomology i]
+    [L.HasHomology i] : QuasiIsoAt (0 : K ⟶ L) i ↔ K.ExactAt i ∧ L.ExactAt i := by
+  rw [quasiIsoAt_iff_isIso_homologyMap, homologyMap_zero, exactAt_iff_isZero_homology,
+    exactAt_iff_isZero_homology, IsZero.iff_id_eq_zero, IsZero.iff_id_eq_zero]
+  exact ⟨isIsoZeroEquiv _ _, (isIsoZeroEquiv _ _).symm⟩
+
 end HomologicalComplex
 
 namespace HomologicalComplex
@@ -436,18 +443,6 @@ terms commute with the differential. -/
 lemma id_add_zsmul_f_comp_d (T : K ⟶ K) (a : ℤ) (i j : ι) :
     (𝟙 _ + a • T.f i) ≫ K.d i j = K.d i j ≫ (𝟙 _ + a • T.f j) := by
   simp [Preadditive.add_comp, Preadditive.comp_add]
-
-/-- For an involution `T` of a complex and exponents `k` and `l` of different parity, `1 + (-1)^k T`
-and `1 + (-1)^l T` compose to `1 - T² = 0`. For `k` and `l` consecutive, these are consecutive
-differentials of the standard free resolution of `ℤ` over `ℤ[C₂]`, acting on the complex. -/
-@[reassoc]
-lemma id_add_neg_one_pow_smul_f_comp_eq_zero {T : K ⟶ K} (hT : T ≫ T = 𝟙 K) {k l : ℕ}
-    (h : Odd (k + l)) (i : ι) :
-    (𝟙 _ + (-1 : ℤ) ^ k • T.f i) ≫ (𝟙 _ + (-1 : ℤ) ^ l • T.f i) = 0 := by
-  have hkl : (-1 : ℤ) ^ k * (-1) ^ l = -1 := by rw [← pow_add, h.neg_one_pow]
-  simp only [Preadditive.add_comp, Preadditive.comp_add, Category.comp_id, Category.id_comp,
-    Linear.smul_comp, Linear.comp_smul, f_comp_f_of_comp_eq_id hT i]
-  match_scalars <;> rcases neg_one_pow_eq_or ℤ k with h | h <;> simp_all
 
 /-- In a complex exact in degree `j`, the map onto the cycles in degree `j` from the preceding
 degree is an epimorphism. -/

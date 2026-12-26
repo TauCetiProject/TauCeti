@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.Limits.Shapes.Products
 import Mathlib.CategoryTheory.Linear.Basic
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Homology.HomologicalComplex.Basic
+import TauCeti.CategoryTheory.Preadditive.Endomorphism
 
 /-!
 # Homotopy fixed points of a chain complex with an involution
@@ -137,14 +138,15 @@ private lemma resolutionD_comp_d (k : ℕ) (p q : ℤ) :
   HomologicalComplex.id_add_zsmul_f_comp_d T _ p q
 
 omit [HasProductsOfShape ℕ C] in
-/-- `HomologicalComplex.id_add_neg_one_pow_smul_f_comp_eq_zero` for `resolutionD`, with a transport
-between equal degrees. -/
+/-- `CategoryTheory.Preadditive.id_add_neg_one_pow_smul_comp_eq_zero` for `resolutionD`, with a
+transport between equal degrees. -/
 private lemma resolutionD_comp_resolutionD_succ_eq_zero (hT : T ≫ T = 𝟙 X) (k : ℕ) {p q : ℤ}
     (h : p = q) :
     resolutionD X T k p ≫ (X.XIsoOfEq h).hom ≫ resolutionD X T (k + 1) q = 0 := by
   subst h
   rw [HomologicalComplex.XIsoOfEq_rfl, Iso.refl_hom, Category.id_comp]
-  exact HomologicalComplex.id_add_neg_one_pow_smul_f_comp_eq_zero hT ⟨k, by ring⟩ p
+  exact Preadditive.id_add_neg_one_pow_smul_comp_eq_zero
+    (HomologicalComplex.f_comp_f_of_comp_eq_id hT p) ⟨k, by ring⟩
 
 /-- The differential of `X^{hC₂}` squares to zero: in `d (d φ)` the terms in `d (d φ_s)` cancel by
 `d² = 0`, those in `d φ_{s - 1}` because the sign `(-1)^(n + s)` changes with `n`, and those in

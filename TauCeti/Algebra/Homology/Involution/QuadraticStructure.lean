@@ -50,6 +50,8 @@ bilinear forms. The symmetrization of the class of `b` is the class of the symme
 ## Main results
 
 * `TauCeti.ModuleWithInvolution.quasiIso_quadraticPairingComplexMap`: homotopy invariance.
+* `TauCeti.ModuleWithInvolution.homologyMap_symmetrization_homologyMap_homotopyOrbitsι`: the
+  symmetrization of the quadratic structure `b ⊗ e₀` of a closed pairing `b` is given by `b + T b`.
 * `TauCeti.ModuleWithInvolution.wuClass_homologyMap_symmetrization_eq_zero`: the Wu classes of a
   symmetrization vanish.
 * `TauCeti.ModuleWithInvolution.singleQuadraticFormClass_surjective` and
@@ -106,6 +108,15 @@ def quadraticPairingComplexMap (φ : K' ⟶ K) :
     J.quadraticPairingComplex K ⟶ J.quadraticPairingComplex K' :=
   ChainComplex.homotopyOrbitsMap _ _ (J.pairingComplexMap φ φ)
     (J.pairingComplexMap_comp_pairingTranspose φ φ).symm
+
+/-- The pullback of elements of `Hom_R(K, DK)_{hC₂}` is the map of homotopy orbits induced by the
+pullback of pairings. -/
+theorem quadraticPairingComplexMap_def (φ : K' ⟶ K) :
+    J.quadraticPairingComplexMap φ = ChainComplex.homotopyOrbitsMap
+      (J.pairingTranspose_comp_pairingTranspose K K)
+      (J.pairingTranspose_comp_pairingTranspose K' K') (J.pairingComplexMap φ φ)
+      (J.pairingComplexMap_comp_pairingTranspose φ φ).symm :=
+  (rfl)
 
 /-- Pulling back elements of `Hom_R(K, DK)_{hC₂}` along the identity is the identity. -/
 @[simp]
@@ -174,8 +185,32 @@ abbrev symmetrization : J.quadraticPairingComplex K ⟶ J.symmetricPairingComple
 theorem quadraticPairingComplexMap_comp_symmetrization (φ : K' ⟶ K) :
     J.quadraticPairingComplexMap φ ≫ J.symmetrization K' =
       J.symmetrization K ≫ J.symmetricPairingComplexMap φ := by
-  rw [quadraticPairingComplexMap, symmetricPairingComplexMap_def]
+  rw [quadraticPairingComplexMap_def, symmetricPairingComplexMap_def]
   exact ChainComplex.homotopyOrbitsMap_comp_homotopyOrbitsNorm _ _
+
+/-- **The symmetrization of the quadratic structure `b ⊗ e₀` of a closed pairing `b`** is the class
+of the closed symmetric pairing `b + T b`. The hypotheses `hs` and `hd'` always hold; they are
+needed to state the equation. -/
+theorem homologyMap_symmetrization_homologyMap_homotopyOrbitsι {m : ℤ}
+    (b : (J.pairingComplex K K).X m) (hd : ((J.pairingComplex K K).d m (m - 1)).hom b = 0)
+    (hs : ((J.pairingTranspose K K).f m).hom (b + ((J.pairingTranspose K K).f m).hom b) =
+      b + ((J.pairingTranspose K K).f m).hom b)
+    (hd' : ((J.pairingComplex K K).d m (m - 1)).hom
+      (b + ((J.pairingTranspose K K).f m).hom b) = 0) :
+    (homologyMap (J.symmetrization K) m).hom
+        ((homologyMap ((J.pairingComplex K K).homotopyOrbitsι (J.pairingTranspose K K)
+          (J.pairingTranspose_comp_pairingTranspose K K)) m).hom
+            (((J.pairingComplex K K).homologyπ m).hom
+              ((J.pairingComplex K K).addCommGrpCatCyclesMk b (m - 1) (by simp) hd))) =
+      strictSymmetricClass (b + ((J.pairingTranspose K K).f m).hom b) hs hd' := by
+  rw [homologyMap_homologyπ_addCommGrpCatCyclesMk, homologyMap_homologyπ_addCommGrpCatCyclesMk,
+    strictSymmetricClass_def _ _ _ (by
+      rw [← AddCommGrpCat.comp_apply, ChainComplex.homotopyFixedPointsι_d (sub_add_cancel m 1)]
+      simp [Units.smul_def, hs, hd'])]
+  congr 1
+  apply addCommGrpCat_iCycles_injective
+  rw [iCycles_addCommGrpCatCyclesMk, iCycles_addCommGrpCatCyclesMk, ← AddCommGrpCat.comp_apply]
+  simp [ChainComplex.homotopyOrbitsNorm_f]
 
 variable {J} in
 /-- **The Wu classes of a symmetrization vanish.** So a symmetric structure with a nonzero Wu class
@@ -358,8 +393,9 @@ private lemma d_quadraticPairingIncl_one (a : P →ₗ[R] J.FormDual P) :
   simp [pairingTranspose_singlePairingEquiv, sub_eq_add_neg]
 
 /-- **Forms with the same quadratic structure.** The quadratic structure of a form `b` on a module
-`P` vanishes if and only if `b` is a difference `a - aᵗ` of a form and its transpose. Hence the
-zero-dimensional quadratic structures on `P` are the coinvariants of transposition on forms. -/
+`P` vanishes if and only if `b` is a difference `a - aᵗ` of a form and its transpose. Together with
+`singleQuadraticFormClass_surjective`, this identifies the zero-dimensional quadratic structures on
+`P` with the coinvariants of transposition on forms. -/
 theorem singleQuadraticFormClass_eq_zero_iff (b : P →ₗ[R] J.FormDual P) :
     J.singleQuadraticFormClass b = 0 ↔ ∃ a, a - J.formTranspose a = b := by
   have h₀ := J.isIso_quadraticPairingIncl_single (P := P) 0 (add_zero 0)
@@ -386,8 +422,9 @@ theorem homologyMap_symmetrization_singleQuadraticFormClass (b : P →ₗ[R] J.F
         (J.singleQuadraticFormClass b) =
       singleFormClass (b + J.formTranspose b)
         (by rw [map_add, formTranspose_formTranspose, add_comm]) := by
-  rw [singleQuadraticFormClass_apply _ _ (J.d_quadraticPairingIncl_formPairing b),
-    homologyMap_homologyπ_addCommGrpCatCyclesMk]
+  have hd (f : (J.pairingComplex (singleComplex P) (singleComplex P)).X 0) :
+      ((J.pairingComplex (singleComplex P) (singleComplex P)).d 0 (0 - 1)).hom f = 0 := by
+    rw [J.pairingComplex_single_d_eq_zero _ (by simp), AddCommGrpCat.zero_apply]
   have hs : J.formTranspose (J.singleForm (b + J.formTranspose b)) =
       J.singleForm (b + J.formTranspose b) := by
     ext x y
@@ -396,18 +433,26 @@ theorem homologyMap_symmetrization_singleQuadraticFormClass (b : P →ₗ[R] J.F
       (J.formPairing _ _ (J.singleForm (b + J.formTranspose b))) =
         J.formPairing _ _ (J.singleForm (b + J.formTranspose b)) := by
     rw [pairingTranspose_formPairing, hs]
-  have hd : ((J.pairingComplex (singleComplex P) (singleComplex P)).d 0 (0 - 1)).hom
-      (J.formPairing _ _ (J.singleForm (b + J.formTranspose b))) = 0 := by
-    rw [J.pairingComplex_single_d_eq_zero _ (by simp), AddCommGrpCat.zero_apply]
-  rw [singleFormClass_def _ _ hs (by simp), symmetricFormClass_def _ _ _ ht hd,
-    strictSymmetricClass_def _ _ _ (by
-      rw [← AddCommGrpCat.comp_apply, ChainComplex.homotopyFixedPointsι_d (sub_add_cancel 0 1)]
-      simp [ht, pairingComplex_single_d_eq_zero])]
+  have hb : J.formPairing _ _ (J.singleForm b) +
+      ((J.pairingTranspose (singleComplex P) (singleComplex P)).f 0).hom
+        (J.formPairing _ _ (J.singleForm b)) =
+      J.formPairing _ _ (J.singleForm (b + J.formTranspose b)) := by
+    simp only [← singlePairingEquiv_apply, pairingTranspose_singlePairingEquiv, map_add]
+  have hc : J.singleQuadraticFormClass b =
+      (homologyMap ((J.pairingComplex (singleComplex P) (singleComplex P)).homotopyOrbitsι
+        (J.pairingTranspose _ _) (J.pairingTranspose_comp_pairingTranspose _ _)) 0).hom
+        (((J.pairingComplex _ _).homologyπ 0).hom
+          ((J.pairingComplex _ _).addCommGrpCatCyclesMk _ (0 - 1) (by simp)
+            (hd (J.formPairing _ _ (J.singleForm b))))) := by
+    rw [singleQuadraticFormClass_apply _ _ (J.d_quadraticPairingIncl_formPairing b),
+      homologyMap_homologyπ_addCommGrpCatCyclesMk]
+    congr 1
+    apply addCommGrpCat_iCycles_injective
+    rw [iCycles_addCommGrpCatCyclesMk, iCycles_addCommGrpCatCyclesMk,
+      ChainComplex.homotopyOrbitsι_f]
+  rw [hc, homologyMap_symmetrization_homologyMap_homotopyOrbitsι _ _ _ (by rw [hb, ht]) (hd _),
+    singleFormClass_def _ _ hs (by simp), symmetricFormClass_def _ _ _ ht (hd _)]
   congr 1
-  apply addCommGrpCat_iCycles_injective
-  rw [iCycles_addCommGrpCatCyclesMk, iCycles_addCommGrpCatCyclesMk, ← AddCommGrpCat.comp_apply]
-  simp [ChainComplex.homotopyOrbitsNorm_f, ← singlePairingEquiv_apply,
-    pairingTranspose_singlePairingEquiv]
 
 end Single
 

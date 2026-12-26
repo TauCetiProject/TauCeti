@@ -11,6 +11,8 @@ public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 public import Mathlib.CategoryTheory.Preadditive.Opposite
 public import Mathlib.RingTheory.Idempotents
 public import Mathlib.RingTheory.LocalRing.Basic
+import Mathlib.CategoryTheory.Linear.Basic
+import Mathlib.Tactic.Module
 import TauCeti.CategoryTheory.Endomorphism
 import TauCeti.CategoryTheory.IrreducibleMorphism
 
@@ -44,6 +46,9 @@ when `F` is full.
 * `TauCeti.isSplitEpi_or_isSplitEpi_of_add_eq_id` and
   `TauCeti.isSplitMono_or_isSplitMono_of_add_eq_id`: when an object has a local endomorphism ring,
   a decomposition of its identity into two composites singles out a split factor.
+* `CategoryTheory.Preadditive.id_add_neg_one_pow_smul_comp_eq_zero`: for an involution `t`, the
+  endomorphisms `1 + (-1)^k t` and `1 + (-1)^l t` compose to zero when `k` and `l` have different
+  parity.
 -/
 
 public section
@@ -74,6 +79,23 @@ theorem opRingEquiv_symm_apply_unop_asHom (X : C) (f : End (Opposite.op X)) :
   (rfl)
 
 end CategoryTheory.End
+
+namespace CategoryTheory.Preadditive
+
+variable {C : Type*} [Category* C] [Preadditive C]
+
+/-- For an involution `t` of an object and exponents `k` and `l` of different parity, `1 + (-1)^k t`
+and `1 + (-1)^l t` compose to `1 - t² = 0`. For `k` and `l` consecutive, these are consecutive
+differentials of the standard free resolution of `ℤ` over `ℤ[C₂]`, acting on the object. -/
+@[reassoc]
+theorem id_add_neg_one_pow_smul_comp_eq_zero {X : C} {t : X ⟶ X} (ht : t ≫ t = 𝟙 X) {k l : ℕ}
+    (h : Odd (k + l)) : (𝟙 X + (-1 : ℤ) ^ k • t) ≫ (𝟙 X + (-1 : ℤ) ^ l • t) = 0 := by
+  have hkl : (-1 : ℤ) ^ k * (-1) ^ l = -1 := by rw [← pow_add, h.neg_one_pow]
+  simp only [add_comp, comp_add, Category.comp_id, Category.id_comp, Linear.smul_comp,
+    Linear.comp_smul, ht]
+  match_scalars <;> rcases neg_one_pow_eq_or ℤ k with h | h <;> simp_all
+
+end CategoryTheory.Preadditive
 
 namespace CategoryTheory.Iso
 

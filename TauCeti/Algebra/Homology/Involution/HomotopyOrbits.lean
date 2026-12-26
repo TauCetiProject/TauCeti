@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Ring.NegOnePow
 public import Mathlib.CategoryTheory.Limits.Shapes.Products
 import Mathlib.CategoryTheory.Linear.Basic
 import TauCeti.Algebra.Homology.HomologicalComplex.Basic
+import TauCeti.CategoryTheory.Preadditive.Endomorphism
 
 /-!
 # Homotopy orbits of a chain complex with an involution
@@ -161,8 +162,9 @@ private lemma orbitsDesc_dCoeff_comp (hT : T ≫ T = 𝟙 X) (l : ℤ) :
       simp only [hsign, Preadditive.comp_add, Linear.comp_units_smul, X.d_comp_d_assoc,
         zero_comp, zero_add, HomologicalComplex.id_add_zsmul_f_comp_d_assoc, Units.neg_smul,
         Preadditive.comp_neg,
-        HomologicalComplex.id_add_neg_one_pow_smul_f_comp_eq_zero_assoc hT hodd, smul_zero,
-        add_zero, neg_add_cancel]
+        Preadditive.id_add_neg_one_pow_smul_comp_eq_zero_assoc
+          (HomologicalComplex.f_comp_f_of_comp_eq_id hT p) hodd, smul_zero, add_zero,
+        neg_add_cancel]
 
 /-- The **homotopy orbits** `X_{hC₂} = X ⊗_{ℤ[C₂]} W` of a chain complex `X` with an involution `T`,
 for the standard free resolution `W` of `ℤ` over `ℤ[C₂]`: the term in degree `n` is
