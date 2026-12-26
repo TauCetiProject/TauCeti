@@ -32,11 +32,15 @@ admitting a flow of positive strength bounded by `(t ^ |x|)⁻¹` at every non-r
   positive-strength flow bounded by `(t ^ |x|)⁻¹`.
 * `TauCeti.LocallyFiniteTree.IsFlow.le_branchingNumber`: a positive-strength flow bounded by
   `(t ^ |x|)⁻¹` witnesses `t ≤ br T`.
+* `TauCeti.LocallyFiniteTree.branchingNumber_eq_one_of_existsUnique_isRay`: a tree with exactly one
+  ray has branching number `1`.
+* `TauCeti.LocallyFiniteTree.branchingNumber_eq_iSup_child`: the branching number is the largest
+  of the branching numbers of the subtrees at the children of the root.
 
 ## References
 
 * R. Lyons and Y. Peres, *Probability on Trees and Networks*, Cambridge University Press, 2016,
-  §1.2 and (3.4).
+  §1.2, Example 1.3 and (3.4).
 -/
 
 public section
@@ -158,5 +162,94 @@ theorem IsFlow.le_branchingNumber {θ : List ℕ → ℝ≥0} {t : ℝ≥0}
     (t : ℝ≥0∞) ≤ T.branchingNumber := by
   rw [branchingNumber_eq_sSup_flow]
   exact le_sSup ⟨t, ⟨θ, hθ, hpos, hle⟩, rfl⟩
+
+/-- Below the branching number the cutset sums have a positive infimum. -/
+theorem iInf_isCutset_tsum_pos_of_lt_branchingNumber {t : ℝ≥0∞} (ht : t < T.branchingNumber) :
+    0 < ⨅ (C : Set (List ℕ)) (_ : T.IsCutset C), ∑' x : C, t⁻¹ ^ (x : List ℕ).length := by
+  rw [branchingNumber_def] at ht
+  obtain ⟨s, hs, hts⟩ := lt_sSup_iff.1 ht
+  refine (Set.mem_ofPred_eq.mp hs).trans_le (iInf₂_mono fun C _ ↦ tsum_le_tsum fun x ↦ ?_)
+  gcongr
+
+/-! ### Trees with at most one ray -/
+
+/-- A tree with at most one ray has branching number at most `1`. -/
+theorem branchingNumber_le_one_of_subsingleton_isRay (h : {r | T.IsRay r}.Subsingleton) :
+    T.branchingNumber ≤ 1 := by
+  by_cases hfin : T.IsFinite
+  · simp [branchingNumber_eq_zero_iff.2 hfin]
+  obtain ⟨r, hr⟩ := (exists_isRay_iff T).2 hfin
+  by_contra! hlt
+  obtain ⟨t, ht1, ht⟩ := exists_between hlt
+  have hzero := ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one (ENNReal.inv_lt_one.2 ht1)
+  refine (iInf_isCutset_tsum_pos_of_lt_branchingNumber ht).not_ge
+    (ge_of_tendsto (hzero.comp (Filter.tendsto_add_atTop_nat 1)) (.of_forall fun n ↦ ?_))
+  -- Each non-root vertex of the ray is a cutset on its own.
+  have hcut : T.IsCutset {r (n + 1)} := by
+    refine isCutset_iff.2 ⟨?_, fun r' hr' ↦ ⟨n + 1, congrFun (h hr' hr) _⟩⟩
+    rintro x rfl
+    exact ⟨hr.isVertex _, List.ne_nil_of_length_eq_add_one (hr.length_apply _)⟩
+  refine (iInf₂_le _ hcut).trans_eq ?_
+  rw [tsum_singleton (r (n + 1)) fun x ↦ t⁻¹ ^ x.length, hr.length_apply, Function.comp_apply]
+
+/-- A tree with exactly one ray has branching number `1`. -/
+theorem branchingNumber_eq_one_of_existsUnique_isRay (h : ∃! r, T.IsRay r) :
+    T.branchingNumber = 1 :=
+  (branchingNumber_le_one_of_subsingleton_isRay (subsingleton_setOf_isRay_iff.2 (.inr h))).antisymm
+    (one_le_branchingNumber ((exists_isRay_iff T).1 h.exists))
+
+/-! ### The subtrees at the children of the root -/
+
+variable (T) in
+/-- The branching number of the subtree at `[j]` is at most that of the tree. -/
+theorem branchingNumber_child_le (j : ℕ) : (T.child j).branchingNumber ≤ T.branchingNumber := by
+  refine ENNReal.le_of_forall_nnreal_lt fun t ht ↦ ?_
+  rw [branchingNumber_def (T := T)]
+  refine le_sSup (Set.mem_ofPred_eq.mpr ?_)
+  have ht0 : (t : ℝ≥0∞)⁻¹ ≠ 0 := ENNReal.inv_ne_zero.2 ENNReal.coe_ne_top
+  have hpos := iInf_isCutset_tsum_pos_of_lt_branchingNumber ht
+  refine (lt_min (pos_iff_ne_zero.2 ht0) (ENNReal.mul_pos ht0 hpos.ne')).trans_le
+    (le_iInf₂ fun C hC ↦ ?_)
+  -- Either `[j]` itself lies in `C`, or `C` restricts to a cutset of the subtree at `[j]`.
+  by_cases hj : [j] ∈ C
+  · refine (min_le_left _ _).trans ?_
+    simpa using le_tsum (fun x : C ↦ (t : ℝ≥0∞)⁻¹ ^ (x : List ℕ).length) ⟨_, hj⟩
+  · refine (min_le_right _ _).trans ?_
+    calc
+      _ ≤ (t : ℝ≥0∞)⁻¹ * ∑' u : {u | j :: u ∈ C}, (t : ℝ≥0∞)⁻¹ ^ (u : List ℕ).length := by
+        gcongr
+        exact iInf₂_le _ (hC.child hj)
+      _ = ∑' u : {u | j :: u ∈ C}, (t : ℝ≥0∞)⁻¹ ^ (j :: (u : List ℕ)).length := by
+        simp only [← ENNReal.tsum_mul_left, List.length_cons, pow_succ']
+      _ ≤ _ := tsum_comp_le_tsum_of_injective (f := fun u : {u | j :: u ∈ C} ↦
+          (⟨j :: u, u.property⟩ : C)) (fun u v h ↦ Subtype.ext (List.cons_injective
+            (congrArg Subtype.val h))) fun x : C ↦ (t : ℝ≥0∞)⁻¹ ^ (x : List ℕ).length
+
+variable (T) in
+/-- **The branching number and the subtrees at the root** (Lyons–Peres, Example 1.3). The branching
+number of a tree is the largest of the branching numbers of the subtrees at the children of the
+root; it is `0` when the root has no child. -/
+theorem branchingNumber_eq_iSup_child :
+    T.branchingNumber = ⨆ j ∈ Finset.Icc 1 T.rootDegree, (T.child j).branchingNumber := by
+  refine le_antisymm (ENNReal.le_of_forall_nnreal_lt fun t ht ↦ ?_)
+    (iSup₂_le fun j _ ↦ T.branchingNumber_child_le j)
+  rcases eq_or_ne t 0 with rfl | ht0
+  · simp
+  -- A flow of positive strength sends a positive amount into some child `[j]`.
+  obtain ⟨θ, hθ, hpos, hle⟩ := exists_isFlow_of_lt_branchingNumber (pos_iff_ne_zero.2 ht0) ht
+  rw [strength_eq] at hpos
+  obtain ⟨j, hj, hjpos⟩ := Finset.sum_pos_iff.1 hpos
+  have hjT : T.IsVertex [j] := isVertex_singleton.2 (Finset.mem_Icc.1 hj)
+  -- Its restriction to the subtree at `[j]`, multiplied by `t`, satisfies the bound there.
+  refine le_iSup₂_of_le j hj (((hθ.child j).const_mul t).le_branchingNumber ?_ fun u hu _ ↦ ?_)
+  · rw [strength_const_mul, hθ.strength_child hjT]
+    positivity
+  · have hju : T.IsVertex (j :: u) :=
+      isVertex_cons.2 ⟨(Finset.mem_Icc.1 hj).1, (Finset.mem_Icc.1 hj).2, hu⟩
+    calc
+      t * θ (j :: u) ≤ t * (t ^ (u.length + 1))⁻¹ := by
+        gcongr
+        exact hle _ hju (List.cons_ne_nil _ _)
+      _ = (t ^ u.length)⁻¹ := by rw [pow_succ', mul_inv, mul_inv_cancel_left₀ ht0]
 
 end TauCeti.LocallyFiniteTree

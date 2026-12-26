@@ -31,6 +31,8 @@ string from which the string map and the constant term are built.
 * `TauCeti.OneSidedBound.AdmissibleData.grade_lowerChainGrading`: the grade of an index of `Y_j` is
   `TauCeti.gradedGrade`, `0` on the definite block and `m - 1 - j - 1 - 2a` on the `a`-th
   string vector.
+* `TauCeti.OneSidedBound.AdmissibleData.besselGroup_lowerChainGrading_eq`: the Bessel subgroup of
+  `Y_j` does not depend on the constant `c` of the grading.
 * `TauCeti.OneSidedBound.AdmissibleData.besselGroup_lowerChainGrading_eq_top_of_le`: from the
   penultimate stage on (`m - 1 ≤ j`), where the string of `Y_j` is empty, the Bessel subgroup of
   `Y_j` is the whole adelic unitary group.
@@ -45,7 +47,7 @@ imaginary element of the Weil data `W`, `M = p₀ * p₁` is the product of the 
 `δ_E` is a purely imaginary generator of the different of `E` (such generators exist by
 `TauCeti.OneSidedBound.Parameters.exists_differentIdeal_hostField_eq_span`); `lastGrading`, for
 `Y_m`, has the constant `1`. Here `c` is an arbitrary parameter, since neither the identity of Gram
-matrices nor the Bessel subgroup depends on it.
+matrices nor the Bessel subgroup depends on it (`besselGroup_lowerChainGrading_eq`).
 
 [short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/UpperBound/Seesaw/EdgePairEvaluation.lean
 -/
@@ -90,6 +92,17 @@ theorem grade_lowerChainGrading (W : WeilData (P.hostCMType (22 * D.e))) (j : �
     (D.lowerChainGrading W j c).grade =
       gradedGrade (Fin (D.lowerChainDefiniteRank j)) (D.lowerChainStringLength j) := by
   rw [Matrix.Grading.grade_def, lowerChainGrading_indexEquiv, Equiv.coe_refl, Function.comp_id]
+
+/-- **The Bessel subgroup `R_j` of `Y_j` does not depend on the constant `c` of the grading**: the
+gradings at two constants share the identity identification, and the Bessel subgroup sees the
+grading only through it (`TauCeti.FramedHermitianSpace.besselGroup_congr`). -/
+theorem besselGroup_lowerChainGrading_eq (W : WeilData (P.hostCMType (22 * D.e))) (j : ℕ)
+    (c c' : E) :
+    (D.lowerChainSpace W j).besselGroup (D.lowerChainGrading W j c) =
+      (D.lowerChainSpace W j).besselGroup (D.lowerChainGrading W j c') :=
+  (D.lowerChainSpace W j).besselGroup_congr (D.lowerChainGrading W j c)
+    (D.lowerChainGrading W j c')
+    (by rw [lowerChainGrading_indexEquiv, lowerChainGrading_indexEquiv])
 
 /-- **From the penultimate stage on the Bessel subgroup is everything.** For `m - 1 ≤ j` the string
 of `Y_j` is empty, so the Bessel subgroup `R_j` of `Y_j` is the whole adelic unitary group. -/

@@ -34,7 +34,8 @@ included since all basic `L¹` and exponent-monotonicity properties hold for `1 
 * `TauCeti.isHardyAtom_zero_iff`, `isHardyAtom_measure_zero_iff`, `isHardyAtom_congr_ae`:
   characterizations for the zero function, the zero measure, and a.e.-equivalent functions.
 * `TauCeti.IsHardyAtom.one_le`, `memLp`, `aestronglyMeasurable`, `integral_eq_zero`, `congr_ae`,
-  `mono_exponent`, `eLpNorm_one_le_one`, `integrable`: basic `L¹`/measurability API.
+  `mono_exponent`, `eLpNorm_one_le_one`, `eLpNorm_one_const_mul_le`, `integrable`: basic
+  `L¹`/measurability API.
 
 ## References
 
@@ -155,6 +156,11 @@ theorem IsHardyAtom.eLpNorm_one_le_one (ha : IsHardyAtom a q μ) : eLpNorm a 1 �
   · simpa using hnorm
   · rw [eLpNorm_congr_ae hae]
     exact eLpNorm_const_inv_measure_univ_le.trans_eq (by simp)
+
+/-- A scalar multiple `c * a` of a `(1, q)`-atom `a` has `L¹` seminorm at most `‖c‖ₑ`. -/
+theorem IsHardyAtom.eLpNorm_one_const_mul_le (ha : IsHardyAtom a q μ) (c : 𝕜) :
+    eLpNorm (fun x ↦ c * a x) 1 μ ≤ ‖c‖ₑ :=
+  (eLpNorm_const_smul c a 1 μ).trans_le (mul_le_of_le_one_right' ha.eLpNorm_one_le_one)
 
 /-- Every `(1, q)`-atom is integrable. -/
 @[fun_prop]

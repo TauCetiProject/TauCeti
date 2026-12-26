@@ -25,6 +25,9 @@ rational points. The construction works over any commutative ring; smoothness an
 are not required. It supplies a represented normalizer for the character action and for
 normalizer quotients of split tori.
 
+By `BialgHom.ConjugatesBy.mem_universalNormalizerPoints` a point of `G` that acts on `D(X)` through
+an automorphism of `X` normalizes `D(X)` in this sense.
+
 The coefficient argument follows `TauCeti.Algebra.AlgebraicGroup.Center.Basic`, using the
 canonical basis of the group algebra in place of a chosen vector-space basis. The Hopf-ideal
 structure comes from `HopfIdeal.ofIdealOfPointsSubgroup`.
@@ -41,7 +44,7 @@ with the normalizer `TauCeti.HopfIdeal.normalizer` of an arbitrary closed subgro
 
 public section
 
-open WithConv TensorProduct
+open TauCeti.DiagonalizableGroup WithConv TensorProduct
 
 namespace BialgHom
 
@@ -85,6 +88,22 @@ theorem mapDomain_mem_universalNormalizerPoints (A : CommAlgCat.{u} R)
   intro B φ
   rw [← MonoidHom.comp_apply, ← BialgHom.mapValue_mapDomain, MonoidHom.comp_apply]
   exact Subgroup.le_normalizer ⟨AlgHom.mapValue φ t, rfl⟩
+
+variable {π} in
+/-- A point that acts on `D(X)` through an automorphism of the characters is a point of the
+normalizer of `D(X)`. Here `D(X) → G` need not be a closed immersion. -/
+theorem ConjugatesBy.mem_universalNormalizerPoints {A : CommAlgCat.{u} R}
+    {n : WithConv (H →ₐ[R] A)} {w : X ≃* X} (h : π.ConjugatesBy n w.toMonoidHom) :
+    n ∈ π.universalNormalizerPoints A := by
+  refine (π.mem_universalNormalizerPoints A n).mpr fun B φ ↦
+    Subgroup.mem_normalizer_iff.mpr fun g ↦ ⟨?_, ?_⟩
+  · rintro ⟨t, rfl⟩
+    exact ⟨pointsMap w.toMonoidHom t, by
+      rw [eq_mul_inv_iff_mul_eq, h.mapValue_mul_mapDomain]⟩
+  · rintro ⟨t, ht⟩
+    exact ⟨pointsMap w.symm.toMonoidHom t, by
+      rw [← mul_right_inj (AlgHom.mapValue φ n), ← (h.mapValue φ).mapDomain_mul, ht,
+        inv_mul_cancel_right]⟩
 
 /-- On base-valued points, universal normalization agrees with stabilization of the defining
 Hopf ideal, the existing rational normalizer interface. -/

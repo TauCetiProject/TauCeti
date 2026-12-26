@@ -6,14 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.SemiFredholm
-import TauCeti.Analysis.Calculus.Equicontinuity
 import TauCeti.Analysis.Calculus.PeriodicDeriv
-import TauCeti.Geometry.Symplectic.Floer.Compactness.Limit
 import TauCeti.Geometry.Symplectic.Floer.Compactness.NoBubbling
-import TauCeti.Geometry.Symplectic.Floer.Manifold.Regularity
+import TauCeti.Geometry.Symplectic.Floer.Compactness.NoBubbling.Subsequence
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
 import TauCeti.MeasureTheory.Integral.Lebesgue.ReProdIm
-import TauCeti.Topology.ContinuousMap.Ascoli
 
 /-!
 # Compactness of continuation cylinders in a symplectic vector space
@@ -300,51 +297,27 @@ theorem exists_subseq_tendstoLocallyUniformly_floerCylinderSet
       TendstoLocallyUniformly (fun n ↦ u (φ n)) v atTop ∧
       TendstoLocallyUniformly (fun n ↦ fderiv ℝ (u (φ n))) (fderiv ℝ v) atTop := by
   have htop : ((2 : ℕ∞) : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := WithTop.coe_le_coe.2 le_top
-  have hW : IsOpen (univ : Set ((ℝ × ℝ) × V)) := isOpen_univ
-  -- No energy concentrates, so the derivatives are bounded on compact sets.
-  have hbd (C : Set (ℝ × ℝ)) (hC : IsCompact C) (_ : C ⊆ univ) :
-      ∃ M, ∀ n, ∀ z ∈ C, ‖fderiv ℝ (u n) z‖ ≤ M :=
-    (exists_forall_norm_fderiv_le_of_isCompact (hKs.of_le htop) (hKt.of_le htop) (hJ.of_le htop)
-      hKsper hKtper hB hJt E hC).imp fun M hM n ↦ hM (u n) (hu n)
-  -- By Arzelà–Ascoli a subsequence converges to a map `v` with values in `B`.
-  obtain ⟨φ, hφ, v, -, hv⟩ := exists_strictMono_tendstoLocallyUniformlyOn_of_equicontinuousOn
-    isOpen_univ (equicontinuousOn_of_forall_isCompact_norm_fderiv_le isOpen_univ
-      (fun n ↦ ((contDiff_of_mem_floerCylinderSet (n := 1) (hu n)).differentiable
-        one_ne_zero).differentiableOn) hbd)
-    fun z _ ↦ ⟨B, hB, fun n ↦ mem_of_mem_floerCylinderSet (hu n) z⟩
-  have hpt (z : ℝ × ℝ) : Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z)) := hv.tendsto_at (mem_univ z)
-  -- The derivatives converge as well, and `v` solves the Floer equation.
-  obtain ⟨hv₁, hdv, hvF⟩ := ω.tendstoLocallyUniformlyOn_fderiv_of_floer hW
-    (hKs.of_le htop).contDiffOn (hKt.of_le htop).contDiffOn
-    (hJ.of_le (WithTop.coe_le_coe.2 le_top)).contDiffOn isOpen_univ (fun z _ ↦ mem_univ _)
-    (fun n ↦ (contDiff_of_mem_floerCylinderSet (hu (φ n))).contDiffOn)
-    (fun n z _ ↦ isComplexLinearMap_of_mem_floerCylinderSet (hu (φ n)) z)
-    (fun C hC hCU ↦ (hbd C hC hCU).imp fun M hM n ↦ hM (φ n)) fun z _ ↦ hpt z
-  have hX := ω.contDiffOn_uncurry_hamiltonianOneForm (n := ((⊤ : ℕ∞) : WithTop ℕ∞)) hW
-    (by simpa using hKs.contDiffOn) (by simpa using hKt.contDiffOn)
-  refine ⟨φ, hφ, v, ⟨?_, fun s t ↦ ?_, fun z ↦ ?_, fun z ↦ hvF z (mem_univ z), ?_⟩,
-    tendstoLocallyUniformlyOn_univ.1 hv, tendstoLocallyUniformlyOn_univ.1 hdv⟩
-  · -- Elliptic regularity makes the `C¹` solution `v` smooth.
-    exact contDiffOn_univ.1 (contDiffOn_of_fderiv_stdComplexLineImag_sub isOpen_univ hW
-      hJ.contDiffOn hX (fun _ _ ↦ mem_univ _) (fun z _ w ↦ AlmostComplexStructure.apply_apply _ w)
-      hv₁ fun z hz ↦ (ω.isComplexLinearMap_perturbedFDeriv_iff_fderiv_stdComplexLineImag_sub).1
-        (hvF z hz))
+  -- No energy concentrates, so the derivatives are bounded on compact sets, and a subsequence
+  -- converges in `C¹` to a smooth solution `v` with values in `B`.
+  obtain ⟨φ, v, hφ, hv, hvB, hvF, hvE, hconv, hdconv⟩ :=
+    ω.exists_subseq_tendstoLocallyUniformlyOn_fderiv_of_norm_fderiv_le isOpen_univ hB
+      hKs.contDiffOn hKt.contDiffOn hJ.contDiffOn
+      (fun n ↦ (contDiff_of_mem_floerCylinderSet (hu n)).contDiffOn)
+      (fun n z _ ↦ mem_of_mem_floerCylinderSet (hu n) z)
+      (fun n z _ ↦ isComplexLinearMap_of_mem_floerCylinderSet (hu n) z) fun C hC _ ↦
+        (exists_forall_norm_fderiv_le_of_isCompact (hKs.of_le htop) (hKt.of_le htop)
+          (hJ.of_le htop) hKsper hKtper hB hJt E hC).imp fun M hM n ↦ hM (u n) (hu n)
+  have hpt (z : ℝ × ℝ) : Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z)) :=
+    hconv.tendsto_at (mem_univ z)
+  refine ⟨φ, hφ, v, ⟨contDiffOn_univ.1 hv, fun s t ↦ ?_, fun z ↦ hvB (mem_univ z),
+    fun z ↦ hvF z (mem_univ z), ?_⟩,
+    tendstoLocallyUniformlyOn_univ.1 hconv, tendstoLocallyUniformlyOn_univ.1 hdconv⟩
   · exact tendsto_nhds_unique
       ((hpt (s, t + 1)).congr fun n ↦ periodic_of_mem_floerCylinderSet (hu (φ n)) s t) (hpt (s, t))
-  · exact hB.isClosed.mem_of_tendsto (hpt z)
-      (.of_forall fun n ↦ mem_of_mem_floerCylinderSet (hu (φ n)) z)
   · -- The energy is lower semicontinuous.
-    refine (ω.setLIntegral_floerEnergyDensity_le_liminf
-      (MeasurableSet.univ.prod measurableSet_Icc) (fun z _ ↦ ?_) (fun n ↦ ?_) (fun z _ ↦ hpt z)
-      fun z _ ↦ hdv.tendsto_at (mem_univ z)).trans
-        (liminf_le_of_frequently_le' (.of_forall fun n ↦
-          setLIntegral_floerEnergyDensity_le_of_mem_floerCylinderSet (hu (φ n))))
-    · exact (hX.continuousOn.continuousAt (hW.mem_nhds (mem_univ _))).comp
-        (f := fun x ↦ (z, x)) (Continuous.prodMk_right z).continuousAt
-    · exact ((continuousOn_univ.1 (ω.continuousOn_floerEnergyDensity isOpen_univ
-        (contDiff_of_mem_floerCylinderSet (n := 1) (hu (φ n))).contDiffOn
-        (hKs.of_le (by simp)).contDiffOn
-        (hKt.of_le (by simp)).contDiffOn)).measurable.ennreal_ofReal).aemeasurable
+    exact (hvE _ (subset_univ _) (MeasurableSet.univ.prod measurableSet_Icc)).trans
+      (liminf_le_of_frequently_le' (.of_forall fun n ↦
+        setLIntegral_floerEnergyDensity_le_of_mem_floerCylinderSet (hu (φ n))))
 
 end InnerProductSpace
 

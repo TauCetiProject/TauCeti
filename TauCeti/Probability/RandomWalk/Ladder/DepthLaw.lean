@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.RandomWalk.Ladder.Basic
-public import TauCeti.Probability.Renewal.Basic
 import TauCeti.Data.Nat.Cast.WithTop
 import TauCeti.MeasureTheory.Measure.Restrict
 import TauCeti.Probability.Independence.Restart
@@ -15,10 +14,6 @@ import TauCeti.Probability.ProductMeasure
 
 /-!
 # Laws of descending ladder depths
-
-When the first ladder epoch is almost surely finite, the successive depths have the
-convolution powers of the first depth law. These laws give the terms of the renewal
-series for descending records.
 
 A weak descent can have depth zero. The probability of such a tie is the same for a walk
 and its reflection when both first weak epochs are almost surely finite. When a strict
@@ -85,26 +80,6 @@ theorem measure_ladderDepth_preimage_eq_tsum {k : ℕ}
   simp [hm, and_comm]
 
 variable [IsProbabilityMeasure μ]
-
-/-- When the first ladder epoch is almost surely finite, the depth at the `k`-th epoch has
-the `k`-fold convolution power of the first depth law. -/
-theorem hasLaw_ladderDepth
-    (hfin : ∀ᵐ w ∂infinitePi fun _ : ℕ ↦ μ, ladderTime weak 1 w ≠ ⊤) (k : ℕ) :
-    HasLaw (ladderDepth weak k) ((μ.ladderDepthLaw weak).convolutionPower k)
-      (infinitePi fun _ : ℕ ↦ μ) := by
-  let X := fun i w ↦ (ladderIncrement weak i w).2
-  have hi : iIndepFun X (infinitePi fun _ : ℕ ↦ μ) :=
-    (iIndepFun_ladderIncrement hfin).comp (fun _ ↦ Prod.snd) (fun _ ↦ measurable_snd)
-  have hzero : X 0 = ladderDepth weak 1 := by ext w; simp [X]
-  rw [ladderDepthLaw_def, ← hzero]
-  apply (hasLaw_arrival hi (fun i ↦
-    (identDistrib_ladderIncrement hfin i).comp measurable_snd) k).congr
-  filter_upwards [ae_forall_ladderTime_ne_top hfin] with w hw
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [arrival_succ, ← ih]
-    exact (ladderDepth_add_snd_ladderIncrement (hw (k + 1))).symm
 
 /-- If a strict descent occurs almost surely, the increment law charges the negative half-line. -/
 theorem measure_Iio_pos_of_ae_ladderTime_false_one_ne_top
@@ -189,31 +164,16 @@ theorem ladderDepthLaw_true_singleton_zero_eq_neg
   congr 1
   exact Set.ext (ladderTime_true_one_eq_and_position_eq_zero_iff n)
 
-variable [IsProbabilityMeasure μ]
-
-/-- If the increment law charges the negative half-line, the first depth law assigns
-mass less than one to zero for either ladder. -/
-theorem ladderDepthLaw_singleton_zero_lt_one (h : 0 < μ (Iio 0)) (weak : Bool) :
-    μ.ladderDepthLaw weak {0} < 1 := by
-  rw [← tsub_pos_iff_lt, ← prob_compl_eq_one_sub (measurableSet_singleton _),
-    ladderDepthLaw_apply weak (measurableSet_singleton _).compl]
-  rw [← (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ μ) 0).measure_preimage
-    measurableSet_Iio.nullMeasurableSet] at h
-  refine h.trans_le (measure_mono fun w hw ↦ ?_)
-  have hw' : w 0 < 0 := hw
-  have ht : ladderTime weak 1 w = ↑(1 : ℕ) := by
-    rw [ladderTime_one_eq_natCast_iff]
-    cases weak <;> simp [position_eq_add_sum, hw', hw'.le]
-  simp only [mem_preimage, mem_compl_iff, mem_singleton_iff, ← NNReal.coe_eq_zero,
-    coe_ladderDepth_of_eq_natCast ht, position_succ, position_zero, zero_add, neg_eq_zero]
-  exact hw'.ne
-
 /-- At a tie the remaining strict depth has its original law, independently of the tie. -/
 private theorem measure_tie_inter_ladderDepth_false
     (hfin : ∀ᵐ w ∂infinitePi fun _ : ℕ ↦ μ, ladderTime true 1 w ≠ ⊤)
     {A : Set ℝ≥0} (hA : MeasurableSet A) :
     infinitePi (fun _ : ℕ ↦ μ) (ladderDepth true 1 ⁻¹' {0} ∩ ladderDepth false 1 ⁻¹' A) =
       μ.ladderDepthLaw true {0} * μ.ladderDepthLaw false A := by
+  by_cases hμ : IsProbabilityMeasure μ
+  swap
+  · simp [ladderDepthLaw_def, TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure
+      (μ := fun _ : ℕ ↦ μ) fun h ↦ hμ (h 0)]
   let tail := stoppedValue (fun n w ↦ (shift ℝ)^[n] w) (ladderTime true 1)
   have hτ := isStoppingTime_ladderTime true 1
   have hind := (hτ.indep_stoppedValue_shift_iterate hfin).symm.indepSet_of_measurableSet
@@ -240,6 +200,10 @@ theorem restrict_ladderDepthLaw_true_compl_zero
     (hfin : ∀ᵐ w ∂infinitePi fun _ : ℕ ↦ μ, ladderTime true 1 w ≠ ⊤) :
     (μ.ladderDepthLaw true).restrict {0}ᶜ =
       μ.ladderDepthLaw true {0}ᶜ • μ.ladderDepthLaw false := by
+  by_cases hμ : IsProbabilityMeasure μ
+  swap
+  · simp [ladderDepthLaw_def, TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure
+      (μ := fun _ : ℕ ↦ μ) fun h ↦ hμ (h 0)]
   ext A hA
   rw [restrict_apply hA, smul_apply, smul_eq_mul]
   apply (ENNReal.add_right_inj
@@ -271,6 +235,10 @@ theorem cond_ladderDepthLaw_true_compl_zero
     (hfin : ∀ᵐ w ∂infinitePi fun _ : ℕ ↦ μ, ladderTime true 1 w ≠ ⊤)
     (h : μ.ladderDepthLaw true {0} < 1) :
     (μ.ladderDepthLaw true)[|{0}ᶜ] = μ.ladderDepthLaw false := by
+  by_cases hμ : IsProbabilityMeasure μ
+  swap
+  · simp [ladderDepthLaw_def, TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure
+      (μ := fun _ : ℕ ↦ μ) fun h ↦ hμ (h 0)]
   have hq : μ.ladderDepthLaw true {0}ᶜ ≠ 0 := by
     rw [prob_compl_eq_one_sub (measurableSet_singleton _)]
     exact (tsub_pos_of_lt h).ne'
