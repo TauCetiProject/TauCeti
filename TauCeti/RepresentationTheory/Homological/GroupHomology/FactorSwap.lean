@@ -35,15 +35,16 @@ them in low degrees.
 ## Main definitions
 
 * `TauCeti.groupHomology.swapShortComplex`: the complex above.
-* `TauCeti.groupHomology.h2ProdSelfToExteriorAntisym`: the map from `H₂(A × A, ℤ)` to
-  `⋀²A × antisymSquare ℤ A`.
+* `TauCeti.groupHomology.h2ProdSelfToExteriorSquareProdAntisymSquare`: the map from
+  `H₂(A × A, ℤ)` to `⋀²A × antisymSquare ℤ A`.
 
 ## Main results
 
 * `TauCeti.groupHomology.exact_swapShortComplex_one`: the complex is exact in degree one.
 * `TauCeti.groupHomology.exact_swap_map_mulMonoidHom_one`: in degree one, the multiplication
   identifies the coinvariants with `H₁(A, V)`.
-* `TauCeti.groupHomology.exact_swap_h2ProdSelfToExteriorAntisym`: the coinvariants in degree two.
+* `TauCeti.groupHomology.exact_swap_h2ProdSelfToExteriorSquareProdAntisymSquare`: the coinvariants
+  in degree two.
 
 ## References
 
@@ -176,18 +177,19 @@ variable (A : Type) [CommGroup A]
 /-- The map `H₂(A × A, ℤ) → ⋀²A × antisymSquare ℤ A` which, in terms of the Künneth decomposition
 `H₂(A × A, ℤ) ≃ H₂(A, ℤ) × H₂(A, ℤ) × (A ⊗ A)` and of `⋀²A ≃ H₂(A, ℤ)`, adds the first two
 components and sends `a ⊗ b` to `a ∧ b`. It identifies its target with the coinvariants of the
-exchange of the factors (`TauCeti.groupHomology.exact_swap_h2ProdSelfToExteriorAntisym`). -/
-def h2ProdSelfToExteriorAntisym :
+exchange of the factors
+(`TauCeti.groupHomology.exact_swap_h2ProdSelfToExteriorSquareProdAntisymSquare`). -/
+def h2ProdSelfToExteriorSquareProdAntisymSquare :
     H2 (Rep.trivial ℤ (A × A) ℤ) →+ ⋀[ℤ]^2 (Additive A) × antisymSquare ℤ (Additive A) :=
   (((exteriorSquareEquivH2 A).symm.toAddMonoidHom.coprod
       ((exteriorSquareEquivH2 A).symm.toAddMonoidHom.comp (AddMonoidHom.fst _ _))).prod
     ((TensorProduct.lift (antisymSquare.mk ℤ (Additive A))).toAddMonoidHom.comp
       ((AddMonoidHom.snd _ _).comp (AddMonoidHom.snd _ _)))).comp (h2ProdEquiv A A).toAddMonoidHom
 
-/-- The map `TauCeti.groupHomology.h2ProdSelfToExteriorAntisym` in terms of the Künneth
-components. -/
-theorem h2ProdSelfToExteriorAntisym_apply (z : H2 (Rep.trivial ℤ (A × A) ℤ)) :
-    h2ProdSelfToExteriorAntisym A z =
+/-- The map `TauCeti.groupHomology.h2ProdSelfToExteriorSquareProdAntisymSquare` in terms of the
+Künneth components. -/
+theorem h2ProdSelfToExteriorSquareProdAntisymSquare_apply (z : H2 (Rep.trivial ℤ (A × A) ℤ)) :
+    h2ProdSelfToExteriorSquareProdAntisymSquare A z =
       ((exteriorSquareEquivH2 A).symm (h2ProdEquiv A A z).1 +
           (exteriorSquareEquivH2 A).symm (h2ProdEquiv A A z).2.1,
         TensorProduct.lift (antisymSquare.mk ℤ (Additive A)) (h2ProdEquiv A A z).2.2) :=
@@ -198,23 +200,23 @@ variable {A}
 /-- The homological commutator `⟨x, y⟩` of `A × A` goes to `x.1 ∧ y.1 + x.2 ∧ y.2` in `⋀²A` and to
 `x.1 ∧ y.2 + x.2 ∧ y.1` in `antisymSquare ℤ A`. -/
 @[simp]
-theorem h2ProdSelfToExteriorAntisym_homologicalCommutator (x y : A × A) :
-    h2ProdSelfToExteriorAntisym A (homologicalCommutator ℤ (Commute.all x y)) =
+theorem h2ProdSelfToExteriorSquareProdAntisymSquare_homologicalCommutator (x y : A × A) :
+    h2ProdSelfToExteriorSquareProdAntisymSquare A (homologicalCommutator ℤ (Commute.all x y)) =
       (exteriorPower.ιMulti ℤ 2 ![Additive.ofMul x.1, Additive.ofMul y.1] +
           exteriorPower.ιMulti ℤ 2 ![Additive.ofMul x.2, Additive.ofMul y.2],
         antisymSquare.mk ℤ (Additive A) (Additive.ofMul x.1) (Additive.ofMul y.2) +
           antisymSquare.mk ℤ (Additive A) (Additive.ofMul x.2) (Additive.ofMul y.1)) := by
-  rw [h2ProdSelfToExteriorAntisym_apply, h2ProdEquiv_homologicalCommutator]
+  rw [h2ProdSelfToExteriorSquareProdAntisymSquare_apply, h2ProdEquiv_homologicalCommutator]
   simp [antisymSquare.mk_swap (Additive.ofMul x.2), sub_eq_add_neg]
 
 /-- Every element of `⋀²A × antisymSquare ℤ A` comes from `H₂(A × A, ℤ)`. -/
-theorem h2ProdSelfToExteriorAntisym_surjective :
-    Function.Surjective (h2ProdSelfToExteriorAntisym A) := by
+theorem h2ProdSelfToExteriorSquareProdAntisymSquare_surjective :
+    Function.Surjective (h2ProdSelfToExteriorSquareProdAntisymSquare A) := by
   rintro ⟨ω, s⟩
   obtain ⟨t, rfl⟩ := Submodule.mkQ_surjective _ s
   refine ⟨(h2ProdEquiv A A).symm (exteriorSquareEquivH2 A ω, 0, t), ?_⟩
-  rw [h2ProdSelfToExteriorAntisym_apply, AddEquiv.apply_symm_apply, antisymSquare.lift_mk_eq_mkQ,
-    LinearEquiv.symm_apply_apply, map_zero, add_zero]
+  rw [h2ProdSelfToExteriorSquareProdAntisymSquare_apply, AddEquiv.apply_symm_apply,
+    antisymSquare.lift_mk_eq_mkQ, LinearEquiv.symm_apply_apply, map_zero, add_zero]
 
 /-- The Künneth components of `z - σ_*(z)`. -/
 private theorem h2ProdEquiv_swapShortComplex_g (z : H2 (Rep.trivial ℤ (A × A) ℤ)) :
@@ -232,13 +234,15 @@ private theorem h2ProdEquiv_swapShortComplex_g (z : H2 (Rep.trivial ℤ (A × A)
 /-- **The coinvariants in degree two.** For a commutative group `A`, the sequence
 `H₂(A × A, ℤ) --(1 - σ_*)--> H₂(A × A, ℤ) ⟶ ⋀²A × antisymSquare ℤ A` is exact, where `σ` exchanges
 the factors. As its second map is surjective
-(`TauCeti.groupHomology.h2ProdSelfToExteriorAntisym_surjective`), it identifies the coinvariants of
-`σ_*` with `⋀²A × antisymSquare ℤ A`. -/
-theorem exact_swap_h2ProdSelfToExteriorAntisym :
-    Function.Exact (swapShortComplex ℤ A ℤ 2).g (h2ProdSelfToExteriorAntisym A) := by
+(`TauCeti.groupHomology.h2ProdSelfToExteriorSquareProdAntisymSquare_surjective`), it identifies
+the coinvariants of `σ_*` with `⋀²A × antisymSquare ℤ A`. -/
+theorem exact_swap_h2ProdSelfToExteriorSquareProdAntisymSquare :
+    Function.Exact (swapShortComplex ℤ A ℤ 2).g
+      (h2ProdSelfToExteriorSquareProdAntisymSquare A) := by
   intro z
-  rw [h2ProdSelfToExteriorAntisym_apply, antisymSquare.lift_mk_eq_mkQ, Prod.mk_eq_zero, ← map_add,
-    EmbeddingLike.map_eq_zero_iff, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
+  rw [h2ProdSelfToExteriorSquareProdAntisymSquare_apply, antisymSquare.lift_mk_eq_mkQ,
+    Prod.mk_eq_zero, ← map_add, EmbeddingLike.map_eq_zero_iff, Submodule.mkQ_apply,
+    Submodule.Quotient.mk_eq_zero]
   constructor
   · rintro ⟨h₁, s, hs⟩
     refine ⟨(h2ProdEquiv A A).symm ((h2ProdEquiv A A z).1, 0, s), (h2ProdEquiv A A).injective ?_⟩

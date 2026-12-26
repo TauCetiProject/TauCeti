@@ -62,8 +62,8 @@ word `(0, ∞)` would give `σ_* - 1` in its place.
 * `TauCeti.projectiveLineSpectralSequence.mono_page_two_d_two_one`,
   `TauCeti.projectiveLineSpectralSequence.isZero_page_three_X_two`: the differential leaving the
   column `p = 2` is a monomorphism, and `E²_(2,q) = 0`.
-* `TauCeti.projectiveLineSpectralSequence.page_two_d_zero_neg_one`: the differential leaving the
-  column `p = 0` is zero.
+* `TauCeti.projectiveLineSpectralSequence.page_two_d_zero_neg_one_eq_zero`: the differential
+  leaving the column `p = 0` is zero.
 
 In Mathlib's numbering of the pages, `E¹` is the page `2` and `E²` the page `3`; the term at
 `(p, q)` sits at the position `(-q - 2p, p)`.
@@ -199,7 +199,7 @@ private lemma coe_stabilizerInftyZeroEquiv_symm_diag (x : Fin 3 ↪ ℙ F (Fin 2
 
 /-- The differential of the first page leaving the column `p = 0` is zero, since its target, in the
 column `p = -1`, is zero. -/
-theorem page_two_d_zero_neg_one (q : ℕ) :
+theorem page_two_d_zero_neg_one_eq_zero (q : ℕ) :
     ((projectiveLineSpectralSequence k F).page 2).d
       (-(q : ℤ) - 2 * (0 : ℕ), (0 : ℕ)) (-(q : ℤ) + 2, -1) = 0 :=
   (((configurationComplex k (GL (Fin 2) F) (ℙ F (Fin 2 → F))).groupHyperhomologyBicomplex.flip

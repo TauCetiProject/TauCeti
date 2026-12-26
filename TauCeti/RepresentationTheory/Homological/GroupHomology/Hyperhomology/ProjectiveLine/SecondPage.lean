@@ -61,7 +61,7 @@ All names are in the namespace `TauCeti.projectiveLineSpectralSequence`.
 
 ## Main results
 
-* `torusToSecondPage_eq`: the description of `torusToSecondPage` in terms of the first page.
+* `torusToSecondPage_def`: the description of `torusToSecondPage` in terms of the first page.
 * `exact_swap_torusToSecondPage`, `epi_torusToSecondPage`: the kernel of the map from the homology
   of the torus to `E²_(0,q)` is the image of `1 - σ_*`, and for infinite `F` the map is onto.
 * `isZero_page_three_X_one_one`, `isZero_page_three_X_one_zero`: `E²_(1,1) = 0` and
@@ -100,7 +100,7 @@ private def firstToSecondPageXZero (q : ℕ) :
     ((projectiveLineSpectralSequence k F).page 2).X (-(q : ℤ) - 2 * (0 : ℕ), (0 : ℕ)) ⟶
       ((projectiveLineSpectralSequence k F).page 3).X (-(q : ℤ) - 2 * (0 : ℕ), (0 : ℕ)) :=
   (projectiveLineSpectralSequence k F).pageXToNextPageX 2 3 rfl le_rfl
-    (ComplexShape.next_eq' _ (by ext <;> simp)) (page_two_d_zero_neg_one k q)
+    (ComplexShape.next_eq' _ (by ext <;> simp)) (page_two_d_zero_neg_one_eq_zero k q)
 
 /-- The differential into the column `p = 0`, followed by the quotient map, is zero. -/
 @[reassoc]
@@ -129,12 +129,12 @@ def torusToSecondPage (q : ℕ) :
 the map induced by the inclusion of the torus into the group of upper triangular matrices, the
 identification of the homology of that group with `E¹_(0,q)`, and the quotient map from `E¹_(0,q)`
 to `E²_(0,q)`. -/
-theorem torusToSecondPage_eq (q : ℕ) :
+theorem torusToSecondPage_def (q : ℕ) :
     torusToSecondPage k F q =
       groupHomology.map (GL2Borel.torusHom (R := F)) (Rep.isIntertwiningMap_trivial k _).toRes q ≫
         (firstPageXZeroIso k F q).inv ≫
           (projectiveLineSpectralSequence k F).pageXToNextPageX 2 3 rfl le_rfl
-            (ComplexShape.next_eq' _ (by ext <;> simp)) (page_two_d_zero_neg_one k q) :=
+            (ComplexShape.next_eq' _ (by ext <;> simp)) (page_two_d_zero_neg_one_eq_zero k q) :=
   (rfl)
 
 /-- The differential `E¹_(1,q) ⟶ E¹_(0,q)` in terms of the map `1 - σ_*` of
@@ -390,12 +390,13 @@ theorem secondPageXThreeZeroEquiv_apply
 `⋀²Fˣ × antisymSquare ℤ Fˣ` have the same kernel, the image of `1 - σ_*`. -/
 private theorem ker_torusToSecondPage_two :
     LinearMap.ker (torusToSecondPage ℤ F 2).hom.toAddMonoidHom.toNatLinearMap =
-      LinearMap.ker (h2ProdSelfToExteriorAntisym Fˣ).toNatLinearMap := by
+      LinearMap.ker (h2ProdSelfToExteriorSquareProdAntisymSquare Fˣ).toNatLinearMap := by
   ext z
   rw [LinearMap.mem_ker, LinearMap.mem_ker]
   -- `toNatLinearMap` does not change the underlying functions
   exact ((ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1
-    (exact_swap_torusToSecondPage ℤ F 2) z).trans (exact_swap_h2ProdSelfToExteriorAntisym z).symm
+    (exact_swap_torusToSecondPage ℤ F 2) z).trans
+      (exact_swap_h2ProdSelfToExteriorSquareProdAntisymSquare z).symm
 
 variable [Infinite F]
 
@@ -434,7 +435,7 @@ theorem secondPageXZeroOneEquiv_torusToSecondPage (a b : Fˣ) :
 
 /-- **The integral term `E²_(0,2)`.** For infinite `F`, it is
 `⋀²Fˣ × (Fˣ ⊗ Fˣ) / ⟨a ⊗ b + b ⊗ a⟩`. On classes coming from the torus the isomorphism is
-`TauCeti.groupHomology.h2ProdSelfToExteriorAntisym`
+`TauCeti.groupHomology.h2ProdSelfToExteriorSquareProdAntisymSquare`
 (`TauCeti.projectiveLineSpectralSequence.secondPageXZeroTwoEquiv_torusToSecondPage`). -/
 def secondPageXZeroTwoEquiv :
     ((projectiveLineSpectralSequence ℤ F).page 3).X (-((2 : ℕ) : ℤ) - 2 * (0 : ℕ), (0 : ℕ)) ≃+
@@ -442,16 +443,17 @@ def secondPageXZeroTwoEquiv :
   -- The two maps are compared over `ℕ`: over `ℤ`, the module structure of `groupHomology` as an
   -- object of `ModuleCat ℤ` is not definitionally the one of its underlying additive group.
   ((torusToSecondPage ℤ F 2).hom.toAddMonoidHom.toNatLinearMap.equivOfSurjectiveOfKerEq
-    (h2ProdSelfToExteriorAntisym Fˣ).toNatLinearMap
+    (h2ProdSelfToExteriorSquareProdAntisymSquare Fˣ).toNatLinearMap
     ((ModuleCat.epi_iff_surjective (torusToSecondPage ℤ F 2)).1 inferInstance)
-    h2ProdSelfToExteriorAntisym_surjective (ker_torusToSecondPage_two F)).toAddEquiv
+    h2ProdSelfToExteriorSquareProdAntisymSquare_surjective (ker_torusToSecondPage_two F)).toAddEquiv
 
 -- Not a `simp` lemma: `simp` first rewrites the numerals in the position of the term `E²_(0,2)`,
 -- and then the left-hand side no longer matches. Use it with `rw` or `simp only`.
 /-- The identification of the integral term `E²_(0,2)` on classes coming from the torus. -/
 theorem secondPageXZeroTwoEquiv_torusToSecondPage
     (z : groupHomology.H2 (Rep.trivial ℤ (Fˣ × Fˣ) ℤ)) :
-    secondPageXZeroTwoEquiv F (torusToSecondPage ℤ F 2 z) = h2ProdSelfToExteriorAntisym Fˣ z := by
+    secondPageXZeroTwoEquiv F (torusToSecondPage ℤ F 2 z) =
+      h2ProdSelfToExteriorSquareProdAntisymSquare Fˣ z := by
   rw [secondPageXZeroTwoEquiv]
   -- `toNatLinearMap` and `toAddEquiv` do not change the underlying functions
   exact LinearMap.equivOfSurjectiveOfKerEq_apply _ _ _ _ _ z
