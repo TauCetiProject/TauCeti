@@ -15,6 +15,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Projective
 import Mathlib.LinearAlgebra.Contraction
 import Mathlib.RingTheory.Flat.Equalizer
 import Mathlib.RingTheory.Localization.BaseChange
+import TauCeti.LinearAlgebra.Finsupp.Supported
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 import TauCeti.RingTheory.Ideal.Operations
@@ -49,6 +50,8 @@ is faithful, as recorded by `IsBaseChange.toDual_ne_zero`.
   `baseChangeEvaluation` with respect to dual maps.
 * `LinearMap.map_range_baseChange_dualMap_le`: `baseChangeEvaluation` maps the range of a
   base-changed dual map into the range of the dual of the base-changed map.
+* `LinearMap.map_range_baseChange_dualMap_eq_of_finite_domain`: these ranges agree for a linear map
+  from a finite module to a projective one.
 * `Module.Dual.baseChange_rTensor`: base change of a functional is compatible with a change of
   coefficients `A ⟶ B`.
 * `Module.Dual.baseChange_apply_one_tmul`, `Module.Dual.baseChange_apply_toAddMonoidHom_mk_one`,
@@ -226,6 +229,30 @@ theorem _root_.LinearMap.map_range_baseChange_dualMap_le
       LinearMap.range (f.baseChange A).dualMap := by
   rw [← LinearMap.range_comp, f.baseChangeEvaluation_comp_baseChange_dualMap]
   exact LinearMap.range_comp_le_range _ _
+
+/-- For a linear map from a finite module to a projective one, `baseChangeEvaluation` maps the range
+of the base-changed dual map onto the range of the dual of the base-changed map. If instead the
+target is finite and projective, then the source can be arbitrary
+(`LinearMap.map_range_baseChange_dualMap_eq`). -/
+theorem _root_.LinearMap.map_range_baseChange_dualMap_eq_of_finite_domain [Module.Finite R M]
+    {N : Type*} [AddCommMonoid N] [Module R N] [Module.Projective R N] (f : M →ₗ[R] N) :
+    (LinearMap.range (f.dualMap.baseChange A)).map
+        (baseChangeEvaluation (R := R) (M := M) (A := A)) =
+      LinearMap.range (f.baseChange A).dualMap := by
+  refine le_antisymm f.map_range_baseChange_dualMap_le ?_
+  rintro _ ⟨g, rfl⟩
+  -- coordinates `c` on `N`, of which only those in `T` are nonzero on the range of `f`
+  obtain ⟨c, hc⟩ := Module.projective_def'.1 ‹Module.Projective R N›
+  obtain ⟨T, hT⟩ := (c ∘ₗ f).exists_finset_support_subset
+  simp only [LinearMap.comp_apply] at hT
+  refine ⟨_, ⟨∑ v ∈ T, g (1 ⊗ₜ v) ⊗ₜ (FunLike.evalLinearMap R (N →₀ R) v ∘ₗ c), rfl⟩, ?_⟩
+  ext m
+  have hm : ∑ v ∈ T, c (f m) v • v = f m := by
+    rw [← Finsupp.sum_of_support_subset _ (hT m) (fun v r ↦ r • v) (by simp)]
+    simpa [Finsupp.linearCombination_apply] using congr($hc (f m))
+  have hg := congr(g (1 ⊗ₜ[R] $hm))
+  simp only [TensorProduct.tmul_sum, TensorProduct.tmul_smul, map_sum] at hg
+  simp [← hg, Algebra.smul_def, mul_comm]
 
 /-- The base change of a functional `φ` takes `1 ⊗ m` to the image of `φ m` in `A`. -/
 theorem _root_.Module.Dual.baseChange_apply_one_tmul (φ : Module.Dual R M) (m : M) :

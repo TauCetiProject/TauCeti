@@ -5,6 +5,7 @@ Authors: Codex
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Dimension
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.InvariantDerivation
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Basic
@@ -14,8 +15,8 @@ public import Mathlib.RingTheory.Bialgebra.TensorProduct
 public import TauCeti.Algebra.Bialgebra.BaseChange
 public import TauCeti.RingTheory.Derivation.BaseChange
 import Mathlib.RingTheory.Finiteness.Descent
-import TauCeti.Algebra.AlgebraicGroup.Tangent.BaseChange
 import TauCeti.Algebra.Lie.Basic
+import TauCeti.LinearAlgebra.Dual.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.Derivation.LocallyNilpotent
 
@@ -65,10 +66,20 @@ dual for `S ⊗[R] H`, again with no flatness assumption.
   extension of the Lie algebra of `Spec H`.
 * `Derivation.cotangentDualBaseChangeEquiv_tmul_apply_cotangentMap`: its value on the cotangent
   class of `1 ⊗ h`, which determines it (`TauCeti.Bialgebra.dual_ext_cotangentMap_one_tmul`).
+* `Derivation.cotangentDualBaseChangeEquiv_tmul_apply_cotangentSpaceBaseChangeEquiv`: under the
+  base change of cotangent spaces, `s ⊗ x` becomes `s` times the scalar extension of `x`.
 * `Derivation.dualCotangentMap_map_cotangentDualBaseChangeEquiv_tmul`,
   `Derivation.dualCotangentMap_lid_symm_cotangentDualBaseChangeEquiv` and
   `Derivation.dualCotangentMap_baseChangeTowerBialgEquiv_cotangentDualBaseChangeEquiv_tmul`: the
   comparison is natural in `H`, trivial along the identity of `R`, and composes in stages.
+* `Derivation.map_baseChange_range_dualCotangentMap_le` and
+  `Derivation.range_dualCotangentMap_baseChange`: for a bialgebra morphism `φ : H → L`, where the
+  cotangent space of `H` is finite projective, the image of the differential of `id ⊗ φ` contains
+  the scalar extension of the image of the differential of `φ`. Both agree if the cotangent space
+  of `L` is projective.
+* `Derivation.range_dualCotangentMap_baseChange_sup_iSup_eq_top`: if the images of the Lie
+  algebras of a monoid scheme and of a family of monoid schemes generate `Lie G` as a module, and
+  the cotangent space of `G` is finite projective, then this still holds after base change.
 
 ## References
 
@@ -524,6 +535,24 @@ theorem cotangentDualBaseChangeEquiv_tmul_apply_cotangentMap (s : S)
     LieEquiv.coe_toLinearEquiv, tangentBaseChangeLieEquiv_tmul, one_mul,
     Bialgebra.CounitAlgebra.algEquivSelf_symm_apply]
 
+/-- **The comparison of Lie algebras is dual to that of cotangent spaces.** If the cotangent
+space of `H` is finite projective, then the functional that `s ⊗ x` gives on the cotangent space of
+`S ⊗[R] H`, evaluated at the image of `c`, is `s` times the scalar extension of `x` at `c`. -/
+@[simp]
+theorem cotangentDualBaseChangeEquiv_tmul_apply_cotangentSpaceBaseChangeEquiv (s : S)
+    (x : Module.Dual R (Bialgebra.CotangentSpace R H))
+    (c : S ⊗[R] Bialgebra.CotangentSpace R H) :
+    cotangentDualBaseChangeEquiv R S H (s ⊗ₜ x) (Bialgebra.cotangentSpaceBaseChangeEquiv R S H c) =
+      s * x.baseChange S c := by
+  induction c with
+  | tmul t v =>
+    obtain ⟨h, rfl⟩ := Bialgebra.cotangentMap_surjective R H v
+    rw [Bialgebra.cotangentSpaceBaseChangeEquiv_tmul_cotangentMap, LinearMap.map_smul,
+      cotangentDualBaseChangeEquiv_tmul_apply_cotangentMap, Module.Dual.baseChange_apply_tmul,
+      smul_eq_mul, Algebra.smul_def]
+    ring
+  | add c c' hc hc' => simp only [map_add, hc, hc', mul_add]
+
 /-- The tangent vector of `Spec (S ⊗[R] H)` attached to the scalar extension `s ⊗ x` takes the
 value `s * x (dh)` on `1 ⊗ h`, after identifying counit-valued coefficients with `S`. -/
 theorem algEquivSelf_cotangentLinearEquiv_cotangentDualBaseChangeEquiv_tmul_apply (s : S)
@@ -591,5 +620,80 @@ theorem dualCotangentMap_baseChangeTowerBialgEquiv_cotangentDualBaseChangeEquiv_
       cotangentDualBaseChangeEquiv_tmul_apply_cotangentMap, smul_eq_mul, smul_eq_mul, one_mul,
       map_mul, IsScalarTower.coe_toAlgHom', IsScalarTower.algebraMap_apply R S T]
     ring
+
+variable (S) in
+/-- For a bialgebra morphism `φ : H →ₐc[R] L`, where the cotangent space of `H` is finite
+projective, the image of the differential of `φ`, extended to `S`, lies in the image of the
+differential of the base change of `φ`. The cotangent space of `L` can be arbitrary. If it is
+projective, then both images agree (`range_dualCotangentMap_baseChange`). -/
+theorem map_baseChange_range_dualCotangentMap_le {L : Type*} [CommRing L] [Bialgebra R L]
+    (φ : H →ₐc[R] L) :
+    ((LinearMap.range (dualCotangentMap φ)).baseChange S).map
+        (cotangentDualBaseChangeEquiv R S H).toLinearMap ≤
+      LinearMap.range (dualCotangentMap (Bialgebra.TensorProduct.map (BialgHom.id S S) φ)) := by
+  rw [Submodule.map_le_iff_le_comap, Submodule.baseChange_le_iff_le_comap]
+  rintro _ ⟨x, rfl⟩
+  -- the tangent vector `x` of `L`, extended `S`-linearly to `S ⊗ L`
+  refine ⟨(cotangentLinearEquiv (R := S) (A := S ⊗[R] L) (B := S)).symm
+    (tangentBaseChangeLieEquiv (mapValue (Algebra.ofId R S) (cotangentLinearEquiv x))), ?_⟩
+  apply (cotangentLinearEquiv (R := S) (A := S ⊗[R] H) (B := S)).injective
+  simp [← BialgHom.tangentBaseChangeLieEquiv_derivationComp]
+
+variable (S) in
+/-- **The image of the differential commutes with base change.** For a bialgebra morphism
+`φ : H →ₐc[R] L`, where the cotangent space of `H` is finite projective and that of `L` is
+projective, the image of the differential of `id ⊗ φ` is the scalar extension of the image of the
+differential of `φ`. -/
+theorem range_dualCotangentMap_baseChange {L : Type*} [CommRing L] [Bialgebra R L]
+    [Module.Projective R (Bialgebra.CotangentSpace R L)] (φ : H →ₐc[R] L) :
+    LinearMap.range (dualCotangentMap (Bialgebra.TensorProduct.map (BialgHom.id S S) φ)) =
+      ((LinearMap.range (dualCotangentMap φ)).baseChange S).map
+        (cotangentDualBaseChangeEquiv R S H).toLinearMap := by
+  refine le_antisymm ?_ (map_baseChange_range_dualCotangentMap_le S φ)
+  rintro _ ⟨g, rfl⟩
+  -- the statement for linear maps, applied to the cotangent map of `φ` and to `g`
+  obtain ⟨_, ⟨z, rfl⟩, hz⟩ :=
+    ((Bialgebra.cotangentSpaceMap φ).map_range_baseChange_dualMap_eq_of_finite_domain (A := S)).ge
+      ⟨g ∘ₗ (Bialgebra.cotangentSpaceBaseChangeEquiv R S L).toLinearMap, rfl⟩
+  rw [← LinearMap.range_baseChange]
+  refine ⟨_, ⟨z, rfl⟩, LinearMap.ext fun v ↦ ?_⟩
+  obtain ⟨c, rfl⟩ := (Bialgebra.cotangentSpaceBaseChangeEquiv R S H).surjective v
+  -- by linearity in `w`, the comparison of Lie algebras is the evaluation of functionals
+  have he (w : S ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) :
+      cotangentDualBaseChangeEquiv R S H w (Bialgebra.cotangentSpaceBaseChangeEquiv R S H c) =
+        Module.Dual.baseChangeEvaluation w c := by
+    induction w with
+    | tmul s x => simp [Module.Dual.baseChangeEvaluation_tmul_eq_smul]
+    | add w w' hw hw' => simp only [map_add, LinearMap.add_apply, hw, hw']
+  rw [LinearEquiv.coe_toLinearMap, he, dualCotangentMap_eq_dualMap, hz,
+    dualCotangentMap_eq_dualMap]
+  simp only [LinearMap.dualMap_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    Bialgebra.cotangentSpaceBaseChangeEquiv_baseChange_cotangentSpaceMap]
+
+variable (S) in
+/-- **Generation of the Lie algebra by a monoid scheme and a family of monoid schemes is
+preserved by base change.** Let `G`, `T` and `Kᵢ` be the spectra of `H`, `L` and `K i`, and let
+`T → G` and `Kᵢ → G` be the homomorphisms given by `π` and `x i`. Suppose that the cotangent space
+of `G` is finite projective and that the images of `Lie T` and of all `Lie Kᵢ` generate the module
+`Lie G`. Then the same holds for the base changes along `R → S`. There is no condition on `T` and
+`Kᵢ`. For example, if a split maximal torus and the root groups generate the Lie algebra over `ℤ`,
+then they generate it over every commutative ring. -/
+theorem range_dualCotangentMap_baseChange_sup_iSup_eq_top {L : Type*} [CommRing L] [Bialgebra R L]
+    {ι : Sort*} {K : ι → Type*} [∀ i, CommRing (K i)] [∀ i, Bialgebra R (K i)] {π : H →ₐc[R] L}
+    {x : ∀ i, H →ₐc[R] K i} (h : LinearMap.range (dualCotangentMap π) ⊔
+      ⨆ i, LinearMap.range (dualCotangentMap (x i)) = ⊤) :
+    LinearMap.range (dualCotangentMap (Bialgebra.TensorProduct.map (BialgHom.id S S) π)) ⊔
+      ⨆ i, LinearMap.range
+        (dualCotangentMap (Bialgebra.TensorProduct.map (BialgHom.id S S) (x i))) = ⊤ := by
+  rw [eq_top_iff]
+  calc ⊤ = ((LinearMap.range (dualCotangentMap π) ⊔
+          ⨆ i, LinearMap.range (dualCotangentMap (x i))).baseChange S).map
+        (cotangentDualBaseChangeEquiv R S H).toLinearMap := by
+        rw [h, Submodule.baseChange_top, Submodule.map_top, LinearEquiv.range]
+    _ ≤ _ := by
+        rw [Submodule.baseChange_sup, Submodule.baseChange_iSup, Submodule.map_sup,
+          Submodule.map_iSup]
+        exact sup_le_sup (map_baseChange_range_dualCotangentMap_le S π)
+          (iSup_mono fun i ↦ map_baseChange_range_dualCotangentMap_le S (x i))
 
 end Derivation
