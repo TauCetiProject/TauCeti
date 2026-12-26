@@ -31,9 +31,10 @@ is included. For zero sets of maps between Banach spaces, see also
 When the derivative is Fredholm, this is a finite-dimensional reduction: in the normal-form charts
 of `ContMDiffOn.exists_normalFormAt_of_isFredholm` the kernel of the linear part and the cokernel
 are finite-dimensional, and the difference of their dimensions is the index of the derivative. The
-Kuranishi map is then a `C^n` map between finite-dimensional spaces
-(`TauCeti.AbstractNormalForm.contDiffOn_kuranishiMap`), and the chart of `M` carries the level set
-onto its zero set.
+Kuranishi map then goes from the kernel to the cokernel, both finite-dimensional, and is `C^n` on
+the part of the kernel inside the source of the normal form
+(`TauCeti.AbstractNormalForm.contDiffOn_kuranishiMap`). On the source of the chart of `M`, the
+chart carries the level set onto the zero set of the Kuranishi map.
 
 ## Main results
 

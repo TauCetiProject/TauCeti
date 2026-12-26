@@ -18,7 +18,7 @@ import TauCeti.Geometry.Manifold.NormalForm.LevelSet
 import TauCeti.Geometry.Manifold.NormalForm.Theorem
 
 /-!
-# Checks of the local regular value theorem on Banach manifolds
+# Checks of level sets in normal-form charts
 
 * **Spheres.** On a real Hilbert space `V`, the sphere through `x ≠ 0` centred at `0` is a level
   set of `y ↦ ‖y‖²`. The derivative of this function at `x` is `v ↦ 2 ⟪x, v⟫`, so the local regular
