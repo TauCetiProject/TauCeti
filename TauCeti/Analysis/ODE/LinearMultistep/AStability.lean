@@ -10,6 +10,7 @@ public import TauCeti.Algebra.LinearRecurrence.NatShift
 public import TauCeti.Analysis.ODE.LinearMultistep.Basic
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Analysis.Polynomial.PowerRemainder
 
 /-!
@@ -153,9 +154,8 @@ theorem aeval_funLeft_succ_stabilityPolynomial_apply {E : Type*} [AddCommGroup E
 the recurrence `∑ j, (α j - μ β j) y (n + j) = 0`. -/
 theorem sum_smul_pow_eq_zero_of_isRoot {μ z : ℂ} (hz : (m.stabilityPolynomial μ).IsRoot z)
     (n : ℕ) : ∑ j : Fin (k + 1), ((m.α j : ℂ) - μ * m.β j) • z ^ (n + j) = 0 := by
-  rw [← aeval_funLeft_succ_stabilityPolynomial_apply, aeval_funLeft_succ_apply]
-  simp_rw [pow_add, smul_eq_mul, mul_left_comm _ (z ^ n), ← mul_sum, ← eval_eq_sum_range,
-    hz.eq_zero, mul_zero]
+  rw [← aeval_funLeft_succ_stabilityPolynomial_apply, aeval_funLeft_succ_apply_pow, hz.eq_zero,
+    zero_mul]
 
 /-- If `μ` lies in the region of absolute stability, every solution of the recurrence
 `∑ j, (α j - μ β j) • y (n + j) = 0` with values in a complex normed space is absolutely
@@ -163,19 +163,9 @@ summable. -/
 theorem summable_norm_of_mem_stabilityRegion {E : Type*} [SeminormedAddCommGroup E]
     [NormedSpace ℂ E] {μ : ℂ} (hμ : μ ∈ m.stabilityRegion) {y : ℕ → E}
     (hy : ∀ n, ∑ j : Fin (k + 1), ((m.α j : ℂ) - μ * m.β j) • y (n + j) = 0) :
-    Summable fun n ↦ ‖y n‖ := by
-  have hp : m.stabilityPolynomial μ ≠ 0 := fun h ↦ hμ.1 <| by
-    rw [← m.coeff_stabilityPolynomial μ (Fin.last k), h, coeff_zero]
-  have hsol : aeval (LinearMap.funLeft ℂ E Nat.succ) (m.stabilityPolynomial μ) y = 0 :=
+    Summable fun n ↦ ‖y n‖ :=
+  (IsAlgClosed.splits _).summable_norm_of_aeval_funLeft_succ_eq_zero hμ.2 <|
     funext fun n ↦ by rw [aeval_funLeft_succ_stabilityPolynomial_apply, hy, Pi.zero_apply]
-  have hs := (IsAlgClosed.splits (m.stabilityPolynomial μ)).summable_l1Norm_X_pow_mod hμ.2
-  refine Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun n ↦ ?_)
-    (hs.mul_right (∑ i ∈ range k, ‖y i‖))
-  rw [eq_sum_coeff_X_pow_mod_smul_of_aeval_funLeft_succ_eq_zero hp
-    (m.natDegree_stabilityPolynomial_le μ) hsol n, mul_sum]
-  refine (norm_sum_le _ _).trans (sum_le_sum fun i _ ↦ ?_)
-  rw [norm_smul]
-  exact mul_le_mul_of_nonneg_right (norm_coeff_le_l1Norm _ i) (norm_nonneg _)
 
 /-- If `μ` lies in the region of absolute stability, every solution of the recurrence
 `∑ j, (α j - μ β j) • y (n + j) = 0` with values in a complex normed space tends to `0`. -/
@@ -192,11 +182,9 @@ to `0`. -/
 theorem exists_not_tendsto_atTop_zero_of_isRoot {μ z : ℂ}
     (hz : (m.stabilityPolynomial μ).IsRoot z) (hz₁ : 1 ≤ ‖z‖) :
     ∃ y : ℕ → ℂ, (∀ n, ∑ j : Fin (k + 1), ((m.α j : ℂ) - μ * m.β j) • y (n + j) = 0) ∧
-      ¬Tendsto y atTop (𝓝 0) := by
-  refine ⟨fun n ↦ z ^ n, m.sum_smul_pow_eq_zero_of_isRoot hz, fun h ↦ ?_⟩
-  have h₁ : (1 : ℝ) ≤ 0 := ge_of_tendsto (tendsto_zero_iff_norm_tendsto_zero.1 h)
-    (Eventually.of_forall fun n ↦ by rw [norm_pow]; exact one_le_pow₀ hz₁)
-  exact absurd h₁ (by norm_num)
+      ¬Tendsto y atTop (𝓝 0) :=
+  ⟨fun n ↦ z ^ n, m.sum_smul_pow_eq_zero_of_isRoot hz,
+    fun h ↦ hz₁.not_gt (tendsto_pow_atTop_nhds_zero_iff_norm_lt_one.1 h)⟩
 
 /-- When `α k - μ β k ≠ 0`, the number `μ` lies in the region of absolute stability exactly when
 every complex solution of the recurrence `∑ j, (α j - μ β j) • y (n + j) = 0` tends to `0`. -/

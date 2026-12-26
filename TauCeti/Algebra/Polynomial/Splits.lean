@@ -124,9 +124,10 @@ theorem Splits.of_natDegree_lt_of_forall_irreducible_natDegree_eq_pow {p : ℕ}
 /-- **Induction along the roots of a split polynomial.** A property of the nonzero constants that
 passes from every nonzero split polynomial `q` to `(X - C z) * q` holds for every nonzero split
 polynomial. -/
-theorem Splits.induction_on_X_sub_C_mul {P : K[X] → Prop} (hC : ∀ c : K, c ≠ 0 → P (C c))
-    (hmul : ∀ (z : K) (q : K[X]), q ≠ 0 → q.Splits → P q → P ((X - C z) * q))
-    {p : K[X]} (hs : p.Splits) (hp : p ≠ 0) : P p := by
+theorem Splits.induction_on_X_sub_C_mul {motive : K[X] → Prop} {p : K[X]} (hs : p.Splits)
+    (hp : p ≠ 0) (hC : ∀ c : K, c ≠ 0 → motive (C c))
+    (hmul : ∀ (z : K) (q : K[X]), q ≠ 0 → q.Splits → motive q → motive ((X - C z) * q)) :
+    motive p := by
   induction hd : p.natDegree using Nat.strong_induction_on generalizing p with | _ d ih
   by_cases hd0 : p.natDegree = 0
   · obtain ⟨c, rfl⟩ := natDegree_eq_zero.mp hd0

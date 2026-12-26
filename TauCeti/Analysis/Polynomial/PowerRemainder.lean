@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.Splits
 public import Mathlib.Topology.Algebra.InfiniteSum.Defs
+public import TauCeti.Algebra.LinearRecurrence.NatShift
 public import TauCeti.Algebra.Polynomial.FieldDivision
 public import TauCeti.Analysis.Polynomial.L1Norm
 import Mathlib.Tactic.Linarith
@@ -36,6 +37,9 @@ passes summability from `q` to `(X - C z) q` (`TauCeti.summable_of_le_mul_add`).
   the unit circle, give uniformly bounded remainders.
 * `Polynomial.Splits.summable_l1Norm_X_pow_mod`: roots in the open unit disc give remainders
   with summable ℓ¹-norms.
+* `Polynomial.Splits.summable_norm_of_aeval_funLeft_succ_eq_zero`: if the roots of a split
+  polynomial `p` lie in the open unit disc, every sequence in a normed space killed by `p`
+  evaluated at the shift is absolutely summable.
 -/
 
 public section
@@ -43,10 +47,6 @@ public section
 namespace Polynomial
 
 variable {K : Type*} [NormedField K] {q : K[X]} {z : K} {B : ℝ}
-
-/-- The remainders of the powers of `X` modulo a nonzero constant vanish. -/
-private theorem X_pow_mod_C {c : K} (hc : c ≠ 0) (n : ℕ) : X ^ n % C c = 0 :=
-  EuclideanDomain.mod_eq_zero.mpr ((isUnit_iff_ne_zero.mpr hc).map C).dvd
 
 /-- Adjoining a root `z` to the divisor gives the recurrence
 `‖X ^ (n + 1) % ((X - C z) q)‖₁ ≤ (1 + ‖z‖) ‖X ^ n % q‖₁ + ‖z‖ ‖X ^ n % ((X - C z) q)‖₁`. -/
@@ -119,9 +119,9 @@ theorem Splits.exists_l1Norm_X_pow_mod_le {p : K[X]} (hs : p.Splits)
     rintro rfl
     simpa using (hr 1 (by simp)).2 norm_one
   revert hr
-  refine hs.induction_on_X_sub_C_mul (P := fun p ↦ (∀ z : K, p.IsRoot z → ‖z‖ ≤ 1 ∧
+  refine hs.induction_on_X_sub_C_mul hp (motive := fun p ↦ (∀ z : K, p.IsRoot z → ‖z‖ ≤ 1 ∧
     (‖z‖ = 1 → p.rootMultiplicity z = 1)) → ∃ M : ℝ, ∀ n : ℕ, (X ^ n % p).l1Norm ≤ M)
-    (fun c hc _ ↦ ⟨0, fun n ↦ by rw [X_pow_mod_C hc, l1Norm_zero]⟩) (fun z q hq _ ih hr ↦ ?_) hp
+    (fun c hc _ ↦ ⟨0, fun n ↦ by rw [mod_C hc, l1Norm_zero]⟩) (fun z q hq _ ih hr ↦ ?_)
   have hp : (X - C z) * q ≠ 0 := mul_ne_zero (X_sub_C_ne_zero z) hq
   have hdvd := dvd_mul_left q (X - C z)
   have hroots (w : K) (hw : q.IsRoot w) :
@@ -149,10 +149,31 @@ theorem Splits.summable_l1Norm_X_pow_mod {p : K[X]} (hs : p.Splits)
     rintro rfl
     simpa using hr 1 (by simp)
   revert hr
-  refine hs.induction_on_X_sub_C_mul (P := fun p ↦ (∀ z : K, p.IsRoot z → ‖z‖ < 1) →
+  refine hs.induction_on_X_sub_C_mul hp (motive := fun p ↦ (∀ z : K, p.IsRoot z → ‖z‖ < 1) →
     Summable fun n : ℕ ↦ (X ^ n % p).l1Norm)
-    (fun c hc _ ↦ by simp [X_pow_mod_C hc, l1Norm_zero]) (fun z q _ _ ih hr ↦ ?_) hp
+    (fun c hc _ ↦ by simp [mod_C hc, l1Norm_zero]) (fun z q _ _ ih hr ↦ ?_)
   exact summable_l1Norm_X_pow_mod_of_norm_lt_one (hr z (by simp))
     (ih fun w hw ↦ hr w (by simp [IsRoot.def, hw.eq_zero]))
+
+/-- If the roots of a split polynomial `p` lie in the open unit disc, every solution of the linear
+recurrence with characteristic polynomial `p`, that is every sequence killed by `p` evaluated at
+the shift of sequences, is absolutely summable. Its terms are combinations of the first terms
+weighted by the coefficients of the remainders of `X ^ n` modulo `p`
+(`TauCeti.eq_sum_coeff_X_pow_mod_smul_of_aeval_funLeft_succ_eq_zero`), whose ℓ¹-norms are
+summable by `Polynomial.Splits.summable_l1Norm_X_pow_mod`. -/
+theorem Splits.summable_norm_of_aeval_funLeft_succ_eq_zero {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace K E] {p : K[X]} (hs : p.Splits) (hr : ∀ z : K, p.IsRoot z → ‖z‖ < 1)
+    {f : ℕ → E} (h : aeval (LinearMap.funLeft K E Nat.succ) p f = 0) :
+    Summable fun n ↦ ‖f n‖ := by
+  have hp : p ≠ 0 := by
+    rintro rfl
+    simpa using hr 1 (by simp)
+  refine Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun n ↦ ?_)
+    ((hs.summable_l1Norm_X_pow_mod hr).mul_right (∑ i ∈ Finset.range p.natDegree, ‖f i‖))
+  rw [TauCeti.eq_sum_coeff_X_pow_mod_smul_of_aeval_funLeft_succ_eq_zero hp le_rfl h n,
+    Finset.mul_sum]
+  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
+  rw [norm_smul]
+  exact mul_le_mul_of_nonneg_right (norm_coeff_le_l1Norm _ i) (norm_nonneg _)
 
 end Polynomial
