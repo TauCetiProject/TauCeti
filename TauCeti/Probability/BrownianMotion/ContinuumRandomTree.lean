@@ -8,6 +8,8 @@ module
 public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Rooted.CodedTree
 public import TauCeti.Probability.BrownianMotion.Bridge.Standard
 public import TauCeti.Topology.ContinuousMap.Vervaat
+import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.RealTree
+import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Rooted.Polish
 
 /-!
 # The Brownian continuum random tree
@@ -43,6 +45,11 @@ calls CRT the tree `T_e`, in which all distances are half those of `T_{2e}`.
   continuous and Borel measurable.
 * `TauCeti.IsBrownianBridge.hasLaw_crtClass_vervaat`: for every Brownian bridge `b`, the random
   class `crtClass (vervaat b)` has law `crtMeasure`.
+* `ContinuousMap.isRealTree_rep_crtClass`, `ContinuousMap.isOpenPosMeasure_measure_crtClass`: for
+  every continuous `e`, the chosen space in the class of `T_{2e}` is a real tree, and its measure
+  has full support.
+* `TauCeti.ae_isRealTree_rep_crtMeasure`, `TauCeti.ae_isOpenPosMeasure_measure_crtMeasure`: the CRT
+  is almost surely a real tree, and its mass measure almost surely has full support.
 * `TauCeti.height_crtClass_vervaat`, `TauCeti.IsBrownianBridge.map_height_crtMeasure`: the height of
   the CRT is `2 max e`, for every path and hence in law.
 
@@ -94,6 +101,19 @@ theorem crtClass_eq_toRootedGHPSpace {e : C(I, ℝ)} {X : Type*} [MetricSpace X]
 @[simp]
 theorem crtClass_zero : crtClass 0 = toRootedGHPSpace Unit () (diracProba ()) := by
   rw [crtClass_def, smul_zero, codedTreeClass_zero]
+
+/-- The chosen space in the class of `T_{2e}` is a real tree, for every continuous `e`. -/
+theorem _root_.ContinuousMap.isRealTree_rep_crtClass (e : C(I, ℝ)) :
+    IsRealTree (crtClass e).Rep := by
+  rw [crtClass_def]
+  exact ((2 : ℝ) • e).isRealTree_rep_codedTreeClass
+
+/-- The measure of the chosen space in the class of `T_{2e}` charges every nonempty open set, for
+every continuous `e`. -/
+instance _root_.ContinuousMap.isOpenPosMeasure_measure_crtClass (e : C(I, ℝ)) :
+    ((crtClass e).measure : Measure (crtClass e).Rep).IsOpenPosMeasure := by
+  rw [crtClass_def]
+  infer_instance
 
 /-- When `e` is smallest at `0`, the height of the class of `T_{2e}` is `2 (max e - e 0)`. -/
 theorem height_crtClass {e : C(I, ℝ)} (h : ∀ s, e 0 ≤ e s) :
@@ -154,6 +174,20 @@ theorem IsBrownianBridge.hasLaw_crtClass_vervaat (hb : IsBrownianBridge b P) :
     HasLaw (fun ω ↦ crtClass (vervaat (b ω))) crtMeasure P := by
   rw [crtMeasure_def]
   exact (hasLaw_map measurable_crtClass_vervaat.aemeasurable).fun_comp hb.hasLaw
+
+/-- **The CRT is almost surely a real tree.** -/
+theorem ae_isRealTree_rep_crtMeasure : ∀ᵐ p ∂crtMeasure, IsRealTree p.Rep := by
+  rw [crtMeasure_def, ae_map_iff measurable_crtClass_vervaat.aemeasurable
+    isClosed_setOf_isRealTree_rootedGHPSpace.measurableSet]
+  exact .of_forall fun g ↦ (vervaat g).isRealTree_rep_crtClass
+
+/-- **The mass measure of the CRT has full support**: almost surely, it charges every nonempty open
+set of the tree. -/
+theorem ae_isOpenPosMeasure_measure_crtMeasure :
+    ∀ᵐ p ∂crtMeasure, (p.measure : Measure p.Rep).IsOpenPosMeasure := by
+  rw [crtMeasure_def, ae_map_iff measurable_crtClass_vervaat.aemeasurable
+    RootedGHPSpace.isGδ_setOf_isOpenPosMeasure.measurableSet]
+  exact .of_forall fun g ↦ (vervaat g).isOpenPosMeasure_measure_crtClass
 
 /-- **The height of the CRT** has the law of `2 max e`, where `e` is the Vervaat transform of a
 Brownian bridge. -/
