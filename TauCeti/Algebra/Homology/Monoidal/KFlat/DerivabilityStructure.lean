@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Homology.Monoidal.KFlat.Resolution
 public import TauCeti.CategoryTheory.Localization.DerivabilityStructure.OfFunctorialResolutions
 public import Mathlib.Algebra.Homology.DerivedCategory.Basic
 public import Mathlib.CategoryTheory.ObjectProperty.Shift
+import TauCeti.CategoryTheory.EssentialImage
 
 /-!
 # The K-flat left derivability structure from functorial flat covers
@@ -220,6 +221,15 @@ theorem exists_quasiIso_isKFlat_of_hasLeftResolutions
 
 end CochainComplex
 
+/-- If the K-flat localizer morphism has left resolutions, the functor from K-flat complexes to the
+derived category is essentially surjective. -/
+instance DerivedCategory.essSurj_kFlat_ι_comp_Q {C : Type*} [Category* C] [Abelian C]
+    [MonoidalCategory C] [MonoidalPreadditive C] [∀ K L : CochainComplex C ℤ, HasTensor K L]
+    [(CochainComplex.KFlat.localizerMorphism C).HasLeftResolutions] [HasDerivedCategory.{w} C] :
+    (CochainComplex.KFlat.ι C ⋙ Q).EssSurj := by
+  simpa only [CochainComplex.KFlat.localizerMorphism_functor] using
+    (CochainComplex.KFlat.localizerMorphism C).essSurj_of_hasLeftResolutions Q
+
 /-- If the K-flat localizer morphism has left resolutions, every object of the derived category is
 isomorphic to the image of a K-flat complex. -/
 theorem DerivedCategory.exists_isKFlat_Q_obj_iso {C : Type*} [Category* C] [Abelian C]
@@ -227,9 +237,6 @@ theorem DerivedCategory.exists_isKFlat_Q_obj_iso {C : Type*} [Category* C] [Abel
     [(CochainComplex.KFlat.localizerMorphism C).HasLeftResolutions] [HasDerivedCategory.{w} C]
     (X : DerivedCategory C) :
     ∃ P : CochainComplex C ℤ, P.IsKFlat ∧ Nonempty (Q.obj P ≅ X) := by
-  have : (CochainComplex.KFlat.ι C ⋙ Q).EssSurj := by
-    simpa only [CochainComplex.KFlat.localizerMorphism_functor] using
-      (CochainComplex.KFlat.localizerMorphism C).essSurj_of_hasLeftResolutions Q
   let P := (CochainComplex.KFlat.ι C ⋙ Q).objPreimage X
   exact ⟨P.obj, (CochainComplex.kFlat_iff _).1 P.property,
     ⟨(CochainComplex.KFlat.ι C ⋙ Q).objObjPreimageIso X⟩⟩
@@ -245,10 +252,10 @@ variable {C : Type*} [Category* C] [Abelian C] [MonoidalCategory C] [MonoidalPre
 complexes. -/
 theorem DerivedCategory.natTrans_ext_of_isKFlat {G₁ G₂ : DerivedCategory C ⥤ E} {τ₁ τ₂ : G₁ ⟶ G₂}
     (h : ∀ (P : CochainComplex C ℤ) [P.IsKFlat], τ₁.app (Q.obj P) = τ₂.app (Q.obj P)) :
-    τ₁ = τ₂ := by
-  ext X
-  obtain ⟨P, _, ⟨e⟩⟩ := X.exists_isKFlat_Q_obj_iso
-  rw [← cancel_epi (G₁.map e.hom), τ₁.naturality, τ₂.naturality, h P]
+    τ₁ = τ₂ :=
+  NatTrans.ext_of_essSurj (CochainComplex.KFlat.ι C ⋙ Q) fun P ↦
+    have := (CochainComplex.kFlat_iff _).1 P.property
+    h P.obj
 
 /-- Two natural transformations of bifunctors on the derived category agree if they agree on pairs
 of K-flat complexes. -/
