@@ -166,6 +166,14 @@ theorem TauCeti.grade_eq_add_of_forall_covBy {α : Type*} [Preorder α] [GradeOr
   | succ n ih =>
     rw [(h n (Nat.lt_succ_self n)).grade_eq_add_one, ih (fun t ht ↦ h t (by omega)), Nat.add_assoc]
 
+/-- In an `ℕ`-graded partial order, if `a ⩿ b` then the grade of `b` is at most one more than that
+of `a`. -/
+theorem WCovBy.grade_le_add_one {α : Type*} [PartialOrder α] [GradeOrder ℕ α] {a b : α}
+    (h : a ⩿ b) : grade ℕ b ≤ grade ℕ a + 1 := by
+  obtain h | rfl := h.covBy_or_eq
+  · exact h.grade_eq_add_one.le
+  · exact Nat.le_succ _
+
 /-- An injective map sending each element of grade `i` to an element covering it restricts
 to an embedding into grade `i + 1` with the same underlying values. -/
 theorem Function.Injective.exists_embedding_grade_add_one_of_covBy {α : Type*}
