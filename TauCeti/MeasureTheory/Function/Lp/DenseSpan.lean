@@ -31,7 +31,9 @@ classes already have dense span, in the form needed to identify continuous linea
 * The sets may be restricted to a π-system `𝒞` generating the σ-algebra and containing a
   countable cover of the space by sets of finite measure
   (`IsPiSystem.topologicalClosure_span_indicatorConstLp_eq_top`); only the members of `𝒞` of
-  finite measure are used.
+  finite measure are used. Consequently every vector space of functions that contains these
+  indicator functions up to null sets approximates each `Lᵖ` function
+  (`MeasureTheory.MemLp.exists_mem_eLpNorm_sub_lt_of_isPiSystem`).
 * On the real line, for a locally finite measure, the indicator classes of the bounded intervals
   `(a, b]` span a dense subspace, since they form a π-system generating the Borel sets
   (`MeasureTheory.Lp.topologicalClosure_span_indicatorConstLp_Ioc_eq_top`).
@@ -207,6 +209,42 @@ theorem _root_.IsPiSystem.topologicalClosure_span_indicatorConstLp_eq_top {𝒞 
     (ht' ▸ hμt) fun n ↦ indicatorConstLp_inter_mem hV hp h𝒞 hgen hgenP (S.set_mem n)
       (S.finite n).ne (hm n) _
   exact indicatorConstLp_mem_of_eq ht'.symm key
+
+/-- Let `1 ≤ p < ∞`, let `𝒞` be a generating π-system with countably many sets of finite measure
+that cover the space, and let `D` have dense span. A vector space `V` of functions that contains
+each `𝟙_s c`, for `s ∈ 𝒞` of finite measure and `c ∈ D`, up to a null set, approximates every `Lᵖ`
+function. The elements of `V` are functions, not classes modulo null sets, so this serves spaces
+whose elements carry more structure than their class. -/
+theorem MemLp.exists_mem_eLpNorm_sub_lt_of_isPiSystem {𝒞 : Set (Set α)} (h𝒞 : IsPiSystem 𝒞)
+    (hgen : m = MeasurableSpace.generateFrom 𝒞) (S : μ.FiniteSpanningSetsIn 𝒞) (hp : p ≠ ∞)
+    {D : Set E} (hD : (Submodule.span 𝕜 D).topologicalClosure = ⊤) {V : Submodule 𝕜 (α → E)}
+    (hV : ∀ s ∈ 𝒞, μ s ≠ ∞ → ∀ c ∈ D, ∃ f ∈ V, f =ᵐ[μ] s.indicator fun _ ↦ c) {g : α → E}
+    (hg : MemLp g p μ) {ε : ℝ≥0∞} (hε : 0 < ε) : ∃ f ∈ V, eLpNorm (f - g) p μ < ε := by
+  have hmem : hg.toLp g ∈ (Submodule.span 𝕜 {f : Lp E p μ | ∃ s ∈ 𝒞, ∃ (hs : MeasurableSet s)
+      (hμs : μ s ≠ ∞), ∃ c ∈ D, indicatorConstLp p hs hμs c = f}).topologicalClosure := by
+    rw [h𝒞.topologicalClosure_span_indicatorConstLp_eq_top hgen S hp hD]
+    exact Submodule.mem_top
+  obtain ⟨y, hy, hgy⟩ := EMetric.mem_closure_iff.1 hmem ε hε
+  -- every element of the span has a representative in `V`
+  suffices h : ∃ f ∈ V, f =ᵐ[μ] y by
+    obtain ⟨f, hf, hfy⟩ := h
+    refine ⟨f, hf, ?_⟩
+    rw [edist_comm, Lp.edist_def] at hgy
+    exact (eLpNorm_congr_ae (hfy.sub hg.coeFn_toLp.symm)).trans_lt hgy
+  clear hgy
+  induction hy using Submodule.span_induction with
+  | mem y hy =>
+    obtain ⟨s, hs, hsm, hμs, c, hc, rfl⟩ := hy
+    obtain ⟨f, hf, hfs⟩ := hV s hs hμs c hc
+    exact ⟨f, hf, hfs.trans indicatorConstLp_coeFn.symm⟩
+  | zero => exact ⟨0, zero_mem V, (Lp.coeFn_zero E p μ).symm⟩
+  | add y y' _ _ h h' =>
+    obtain ⟨f, hf, hfy⟩ := h
+    obtain ⟨f', hf', hfy'⟩ := h'
+    exact ⟨f + f', add_mem hf hf', (hfy.add hfy').trans (Lp.coeFn_add y y').symm⟩
+  | smul c y _ h =>
+    obtain ⟨f, hf, hfy⟩ := h
+    exact ⟨c • f, V.smul_mem c hf, (hfy.const_smul c).trans (Lp.coeFn_smul c y).symm⟩
 
 /-- Let `1 ≤ p < ∞` and let `ν` be a locally finite measure on `ℝ`. The indicator classes
 `𝟙_(a, b] c` of bounded intervals, with `c ∈ E`, span a dense subspace of `Lᵖ(ν; E)`. -/
