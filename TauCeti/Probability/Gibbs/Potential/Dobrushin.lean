@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Gibbs.Dobrushin
+public import TauCeti.Probability.Gibbs.Dobrushin.GeneralSpin
 public import TauCeti.Probability.Gibbs.Potential.Specification
 import TauCeti.Analysis.SpecialFunctions.Artanh
 import TauCeti.Probability.Gibbs.Potential.Oscillation
