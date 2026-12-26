@@ -12,6 +12,8 @@ public import Mathlib.MeasureTheory.Measure.Support
 public import TauCeti.Probability.Cdf
 import TauCeti.Probability.ConditionalProbability
 
+import TauCeti.MeasureTheory.Integral.Prod.Slice
+
 /-!
 # Uniform measures on finite types
 
@@ -246,12 +248,7 @@ theorem setIntegral_uniformOn_univ_prod [Fintype α] [NormedAddCommGroup E] [Nor
     (hh : IntegrableOn h A ((uniformOn (Set.univ : Set α)).prod μ)) :
     ∫ z in A, h z ∂(uniformOn Set.univ).prod μ =
       (Fintype.card α : ℝ)⁻¹ • ∑ a, ∫ b in Prod.mk a ⁻¹' A, h (a, b) ∂μ := by
-  rw [← integral_indicator hA, integral_prod _ (hh.integrable_indicator hA),
-    integral_uniformOn_univ]
-  congr 1
-  refine Finset.sum_congr rfl fun a _ ↦ ?_
-  rw [← integral_indicator (measurable_prodMk_left hA)]
-  exact integral_congr_ae (.of_forall fun b ↦ (Set.indicator_comp_right (Prod.mk a)).symm)
+  rw [← integral_setIntegral_preimage hA hh, integral_uniformOn_univ]
 
 end TauCeti.Probability
 
