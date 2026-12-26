@@ -20,7 +20,9 @@ restricts to a bijection is the range of a splitting, `GroupExtension.Splitting.
 Equivalences of extensions and compatible multiplicative equivalences on the middle and quotient
 groups transport splittings in both directions, and a homomorphism of extensions of the same
 quotient carries splittings to splittings, preserving kernel conjugacy
-(`GroupExtension.IsConj.map`). These results allow splitting criteria to be
+(`GroupExtension.IsConj.map`). A homomorphism of the middle groups that covers an isomorphism of the
+quotients does the same (`GroupExtension.Splitting.mapOfMulEquiv`,
+`GroupExtension.IsConj.mapOfMulEquiv`). These results allow splitting criteria to be
 interpreted as existence criteria for actual subgroup complements. An endomorphism of the middle
 group that is compatible with the inclusion of the kernel and with a splitting is compatible with
 the projection, `GroupExtension.Splitting.rightHom_comp_eq_comp_rightHom`. This file also supplies
@@ -235,6 +237,33 @@ theorem Equiv.nonempty_splitting_iff (e : S.Equiv S') :
     Nonempty S.Splitting ↔ Nonempty S'.Splitting :=
   e.splittingEquiv.nonempty_congr
 
+section MapOfMulEquiv
+
+variable {N' G' : Type*} [Group N'] [Group G'] {T : GroupExtension N' E' G'} (φ : E →* E')
+  (q : G ≃* G') (h : ∀ e, T.rightHom (φ e) = q (S.rightHom e))
+
+/-- A homomorphism `φ` of the middle groups of two extensions, covering an isomorphism `q` of the
+quotients, carries a splitting `s` to the splitting `φ ∘ s ∘ q⁻¹`. -/
+def Splitting.mapOfMulEquiv (s : S.Splitting) : T.Splitting where
+  toMonoidHom := (φ.comp s.toMonoidHom).comp q.symm.toMonoidHom
+  rightInverse_rightHom g := by simp [h]
+
+@[simp]
+theorem Splitting.mapOfMulEquiv_apply (s : S.Splitting) (g : G') :
+    s.mapOfMulEquiv φ q h g = φ (s (q.symm g)) :=
+  (rfl)
+
+/-- A homomorphism of extensions covering an isomorphism of the quotients preserves kernel
+conjugacy of splittings. -/
+theorem IsConj.mapOfMulEquiv {t u : S.Splitting} (htu : S.IsConj t u) :
+    T.IsConj (t.mapOfMulEquiv φ q h) (u.mapOfMulEquiv φ q h) := by
+  obtain ⟨n, hn⟩ := htu
+  obtain ⟨n', hn'⟩ : φ (S.inl n) ∈ T.inl.range := by
+    rw [T.range_inl_eq_ker_rightHom, MonoidHom.mem_ker, h, S.rightHom_inl, map_one]
+  exact ⟨n', funext fun g ↦ by simp [hn, hn']⟩
+
+end MapOfMulEquiv
+
 section Map
 
 variable {N' : Type*} [Group N'] {T : GroupExtension N' E' G} (φ : E →* E')
@@ -259,15 +288,17 @@ theorem Splitting.map_map {N'' E'' : Type*} [Group N''] [Group E''] {U : GroupEx
     (s.map φ hφ).map ψ hψ = s.map (ψ.comp φ) (fun e ↦ by simp [hψ, hφ]) :=
   (rfl)
 
+/-- Over the identity of the quotient, `GroupExtension.Splitting.mapOfMulEquiv` is
+`GroupExtension.Splitting.map`. -/
+theorem Splitting.mapOfMulEquiv_refl (s : S.Splitting) :
+    s.mapOfMulEquiv φ (.refl G) (fun e ↦ by simpa using hφ e) = s.map φ hφ :=
+  (rfl)
+
 /-- A homomorphism of extensions of `G` compatible with the projections preserves kernel conjugacy
 of splittings. -/
 theorem IsConj.map {t u : S.Splitting} (h : S.IsConj t u) :
-    T.IsConj (t.map φ hφ) (u.map φ hφ) := by
-  obtain ⟨n, hn⟩ := h
-  obtain ⟨n', hn'⟩ : φ (S.inl n) ∈ T.inl.range := by
-    rw [T.range_inl_eq_ker_rightHom, MonoidHom.mem_ker, hφ, S.rightHom_inl]
-  refine ⟨n', funext fun g ↦ ?_⟩
-  simp [hn, hn']
+    T.IsConj (t.map φ hφ) (u.map φ hφ) :=
+  h.mapOfMulEquiv φ (.refl G) fun e ↦ by simpa using hφ e
 
 end Map
 
