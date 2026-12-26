@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.MarkovChain.Inhomogeneous
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.MeasureTheory.Measure.TotalVariation.Limit
-import TauCeti.Probability.Kernel.Composition.TotalVariation
 
 /-!
 # Strong ergodicity of time-inhomogeneous Markov chains
@@ -83,37 +82,41 @@ theorem IsStronglyErgodic.isProbabilityMeasure {P : ℕ → Kernel S S} {π : Me
   h.1
 
 /-- **The chain started from the stationary laws.** If `π i` is invariant under the Markov kernel
-`P i` for every `i`, then the chain started at time `m` with the law `π m` is at time `m + n`
+`P i` for `m ≤ i < m + n`, then the chain started at time `m` with the law `π m` is at time `m + n`
 within `∑_{m ≤ i < m + n} ‖π i - π (i + 1)‖` of `π (m + n)`. -/
 theorem tvDist_inhomProd_comp_le_sum_tvDist {P : ℕ → Kernel S S} [∀ k, IsMarkovKernel (P k)]
-    {π : ℕ → Measure S} [∀ k, IsFiniteMeasure (π k)] (hinv : ∀ k, (P k).Invariant (π k))
-    (m n : ℕ) :
+    {π : ℕ → Measure S} [∀ k, IsFiniteMeasure (π k)] {m n : ℕ}
+    (hinv : ∀ k ∈ Ico m (m + n), (P k).Invariant (π k)) :
     tvDist (inhomProd P m n ∘ₘ π m) (π (m + n)) ≤
       ∑ i ∈ Ico m (m + n), tvDist (π i) (π (i + 1)) := by
   induction n with
   | zero => simp
   | succ n ih =>
+    replace ih := ih fun k hk ↦ hinv k (Ico_subset_Ico_right (by lia) hk)
     rw [← Nat.add_assoc, sum_Ico_succ_top (Nat.le_add_right m n), inhomProd_succ,
       ← Measure.comp_assoc]
     refine (tvDist_triangle _ (π (m + n)) _).trans (add_le_add_left ?_ _)
     calc tvDist (P (m + n) ∘ₘ (inhomProd P m n ∘ₘ π m)) (π (m + n))
         = tvDist (P (m + n) ∘ₘ (inhomProd P m n ∘ₘ π m)) (P (m + n) ∘ₘ π (m + n)) := by
-          rw [(hinv (m + n)).def]
+          rw [(hinv (m + n) (by simp)).def]
       _ ≤ _ := (Measure.tvDist_comp_le _ _ _).trans ih
 
-variable [Finite S] {P : ℕ → Kernel S S} {π : Measure S}
+variable {P : ℕ → Kernel S S} {π : Measure S}
 
-/-- In a strongly ergodic chain on a finite set the law converges to the limit in total variation
+/-- In a strongly ergodic chain of finite kernels the law converges to the limit in total variation
 from every initial state. -/
-theorem IsStronglyErgodic.tendsto_tvDist (h : IsStronglyErgodic P π) (m : ℕ) (x : S) :
+theorem IsStronglyErgodic.tendsto_tvDist [∀ k, IsFiniteKernel (P k)]
+    (h : IsStronglyErgodic P π) (m : ℕ) (x : S) :
     Tendsto (fun n ↦ tvDist (inhomProd P m n x) π) atTop (𝓝 0) := by
   have h₂ := (h.2 m).const_mul 2
   rw [mul_zero] at h₂
   refine squeeze_zero (fun _ ↦ tvDist_nonneg) (fun n ↦ ?_) h₂
-  have := le_ciSup (Set.finite_range fun x ↦ tvDist (inhomProd P m n x) π / 2).bddAbove x
+  have := (inhomProd P m n).tvDist_pow_apply_div_two_le_tvToStationary_of_isFiniteKernel (t := 1)
+    (π := π) x
+  rw [Kernel.tvToStationary_def, pow_one] at this
   linarith
 
-/-- The limit of a strongly ergodic chain of finite kernels on a finite set is unique. -/
+/-- The limit of a strongly ergodic chain of finite kernels is unique. -/
 theorem IsStronglyErgodic.unique [∀ k, IsFiniteKernel (P k)] {π' : Measure S}
     (h : IsStronglyErgodic P π) (h' : IsStronglyErgodic P π') : π = π' := by
   have := h.1
@@ -121,20 +124,15 @@ theorem IsStronglyErgodic.unique [∀ k, IsFiniteKernel (P k)] {π' : Measure S}
   obtain ⟨x⟩ := nonempty_of_isProbabilityMeasure π
   exact eq_of_tendsto_tvDist (h.tendsto_tvDist 0 x) (h'.tendsto_tvDist 0 x)
 
+variable [Finite S]
+
 /-- A strongly ergodic chain on a finite set is weakly ergodic. -/
 theorem IsStronglyErgodic.isWeaklyErgodic (h : IsStronglyErgodic P π) : IsWeaklyErgodic P := by
   have := h.1
   refine isWeaklyErgodic_iff.2 fun m ↦ squeeze_zero (fun _ ↦ Kernel.tvBetweenStarts_nonneg)
     (fun n ↦ ?_) (by simpa using (h.2 m).const_mul 2)
-  have hle (x : S) :=
-    le_ciSup (Set.finite_range fun x ↦ tvDist (inhomProd P m n x) π / 2).bddAbove x
-  rw [Kernel.dobrushinCoeff, Kernel.tvBetweenStarts_def, pow_one]
-  refine Real.iSup_le (fun z ↦ ?_)
-    (mul_nonneg zero_le_two (Real.iSup_nonneg fun _ ↦ div_nonneg tvDist_nonneg zero_le_two))
-  have h₁ := hle z.1
-  have h₂ := hle z.2
-  rw [tvDist_comm] at h₂
-  linarith [tvDist_triangle (inhomProd P m n z.1) π (inhomProd P m n z.2)]
+  simpa only [Kernel.tvToStationary_def, pow_one] using
+    (inhomProd P m n).tvBetweenStarts_le_two_mul_tvToStationary (t := 1) (π := π)
 
 variable [MeasurableSingletonClass S]
 
@@ -161,13 +159,13 @@ theorem IsStronglyErgodic.tendsto_measureReal_comp [∀ k, IsFiniteKernel (P k)]
 
 /-- **The Isaacson–Madsen theorem.** Let the Markov kernels `P k` on a finite set have the
 stationary probability measures `π k`, with summable total variation distances between `π k` and
-`π (k + 1)`. If the chain is weakly ergodic and the `π k` tend to the probability measure `π'` in
-total variation, then the chain is strongly ergodic with limit `π'`. -/
+`π (k + 1)`. If the chain is weakly ergodic and the `π k` tend to the finite measure `π'` in total
+variation, then the chain is strongly ergodic with limit `π'`. -/
 theorem IsWeaklyErgodic.isStronglyErgodic [∀ k, IsMarkovKernel (P k)] (hP : IsWeaklyErgodic P)
     {π : ℕ → Measure S} [∀ k, IsProbabilityMeasure (π k)] (hinv : ∀ k, (P k).Invariant (π k))
-    (hsum : Summable fun k ↦ tvDist (π k) (π (k + 1))) {π' : Measure S} [IsProbabilityMeasure π']
+    (hsum : Summable fun k ↦ tvDist (π k) (π (k + 1))) {π' : Measure S} [IsFiniteMeasure π']
     (hlim : Tendsto (fun k ↦ tvDist (π k) π') atTop (𝓝 0)) : IsStronglyErgodic P π' := by
-  refine ⟨inferInstance, fun m ↦ ?_⟩
+  refine ⟨isProbabilityMeasure_of_tendsto_tvDist hlim, fun m ↦ ?_⟩
   -- The distance at time `m + j + n` is at most the coefficient of the last `n` steps, plus the
   -- tail of the series from `m + j` on, plus the distance of the stationary law to the limit.
   have hle (j n : ℕ) : ⨆ x, tvDist (inhomProd P m (j + n) x) π' / 2 ≤
@@ -187,7 +185,8 @@ theorem IsWeaklyErgodic.isStronglyErgodic [∀ k, IsMarkovKernel (P k)] (hP : Is
     have h₁ : tvDist (Q ∘ₘ inhomProd P m j x) (Q ∘ₘ π (m + j)) / 2 ≤ Q.dobrushinCoeff := by
       simpa only [pow_one] using
         Q.tvDist_pow_comp_div_two_le_tvBetweenStarts (t := 1) (inhomProd P m j x) (π (m + j))
-    have h₂ := (tvDist_inhomProd_comp_le_sum_tvDist hinv (m + j) n).trans htail
+    have h₂ := (tvDist_inhomProd_comp_le_sum_tvDist (m := m + j) (n := n)
+      fun k _ ↦ hinv k).trans htail
     have h₃ := tvDist_triangle (Q ∘ₘ inhomProd P m j x) (Q ∘ₘ π (m + j)) π'
     have h₄ := tvDist_triangle (Q ∘ₘ π (m + j)) (π (m + j + n)) π'
     linarith

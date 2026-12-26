@@ -27,8 +27,8 @@ state.
 The constant is `c ≥ r L`. Here `L` bounds the increase of the energy along a proposal, and `r` the
 number of proposals that lead from any state to a fixed state `z`, the centre. The centre needs a
 proposal of strictly higher energy, so that the chain can stay there. In a block of `r` steps before
-time `k` the chain moves from every state to `z` with probability at least a constant times
-`exp (-(β k * (r * L))) ≥ exp (-(b * (r * L))) / k`. These probabilities have a divergent sum, so
+time `k` the chain moves from every state to `z` with probability at least a constant times `exp
+(-(β k * (r * L))) ≥ exp (-(b * (r * L))) / (k + 1)`. These probabilities have a divergent sum, so
 the chain is weakly ergodic by the block criterion. The stationary laws of the transitions are the
 Gibbs laws, which have summable variation for a monotone schedule and tend to the uniform law on the
 global minimizers. So the Isaacson–Madsen theorem applies.
@@ -114,12 +114,12 @@ private theorem exists_pos_eventually_dobrushinCoeff_metropolis_le (hq₀ : ∀ 
         field_simp
     _ ≤ _ := by gcongr
 
-/-- **Weak ergodicity under logarithmic cooling.** Let the proposal `q` have symmetric support and
-rows summing to at most `1`, let `z` have a proposal `y₀` of strictly higher energy and eccentricity
-at most `r` in the proposal graph, and let `L` bound the increase of the energy `U` along a
-proposal. If the inverse temperatures are nonnegative, bounded below by some `β₁ > 0` from some time
-on, and `β k ≤ log (k + 1) / c + b` from some time on for a constant `c ≥ r L`, then the annealing
-chain is weakly ergodic. -/
+/-- **Weak ergodicity under logarithmic cooling.** Let the proposal `q` be nonnegative with
+symmetric support and rows summing to at most `1`, let `z` have a proposal `y₀` of strictly higher
+energy and eccentricity at most `r` in the proposal graph, and let `L` bound the increase of the
+energy `U` along a proposal. If the inverse temperatures are nonnegative, bounded below by some `β₁
+> 0` from some time on, and `β k ≤ log (k + 1) / c + b` from some time on for a constant `c ≥ r L`,
+then the annealing chain is weakly ergodic. -/
 theorem isWeaklyErgodic_metropolis (hq₀ : ∀ x y, 0 ≤ q x y) (hq₁ : ∀ x, ∑ y, q x y ≤ 1)
     (hqs : ∀ x y, 0 < q x y → 0 < q y x) (hzy : 0 < q z y₀) (hU : U z < U y₀)
     (hr : (SimpleGraph.fromRel fun x y ↦ 0 < q x y).eccent z ≤ r)
@@ -128,13 +128,10 @@ theorem isWeaklyErgodic_metropolis (hq₀ : ∀ x y, 0 ≤ q x y) (hq₁ : ∀ x
     (hlog : ∀ᶠ k : ℕ in atTop, β k ≤ log (k + 1) / c + b) :
     IsWeaklyErgodic fun k ↦ metropolis q U (β k) := by
   have (k : ℕ) := isMarkovKernel_metropolis U hq₀ hq₁ (hβ₀ k)
+  have : Nontrivial S := ⟨z, y₀, fun h ↦ hU.ne (congrArg U h)⟩
   have hr₀ : r ≠ 0 := by
     rintro rfl
-    have hadj : (SimpleGraph.fromRel fun x y ↦ 0 < q x y).Adj z y₀ :=
-      (SimpleGraph.fromRel_adj _ _ _).2 ⟨fun h ↦ hU.ne (congrArg U h), .inl hzy⟩
-    have h := (SimpleGraph.edist_le_eccent (u := z) (v := y₀)).trans hr
-    rw [SimpleGraph.edist_eq_one_iff_adj.2 hadj] at h
-    simp at h
+    exact SimpleGraph.eccent_ne_zero z (nonpos_iff_eq_zero.1 (by simpa using hr))
   obtain ⟨C, hC, hle⟩ := exists_pos_eventually_dobrushinCoeff_metropolis_le hq₀ hq₁ hqs hzy hU hr₀
     hr hL hc hβ₁ hβ hlog
   refine IsWeaklyErgodic.of_not_summable (k := fun j ↦ j * r)
@@ -147,12 +144,12 @@ theorem isWeaklyErgodic_metropolis (hq₀ : ∀ x y, 0 ≤ q x y) (hq₁ : ∀ x
   push_cast
   rwa [one_div_mul_eq_div]
 
-/-- **Convergence of simulated annealing.** Let `q` be a symmetric proposal with rows summing to at
-most `1`, let `z` have a proposal `y₀` of strictly higher energy and eccentricity at most `r` in the
-proposal graph, and let `L` bound the increase of the energy `U` along a proposal. If the inverse
-temperatures are nonnegative and nondecreasing, tend to infinity and satisfy
-`β k ≤ log (k + 1) / c + b` for a constant `c ≥ r L`, then the annealing chain is strongly ergodic,
-and its limit is the uniform law on the global minimizers of `U`. -/
+/-- **Convergence of simulated annealing.** Let `q` be a nonnegative symmetric proposal with rows
+summing to at most `1`, let `z` have a proposal `y₀` of strictly higher energy and eccentricity at
+most `r` in the proposal graph, and let `L` bound the increase of the energy `U` along a proposal.
+If the inverse temperatures are nonnegative and nondecreasing, tend to infinity and, from some time
+on, satisfy `β k ≤ log (k + 1) / c + b` for a constant `c ≥ r L`, then the annealing chain is
+strongly ergodic, and its limit is the uniform law on the global minimizers of `U`. -/
 theorem isStronglyErgodic_metropolis (hq₀ : ∀ x y, 0 ≤ q x y) (hq₁ : ∀ x, ∑ y, q x y ≤ 1)
     (hqs : ∀ x y, q x y = q y x) (hzy : 0 < q z y₀) (hU : U z < U y₀)
     (hr : (SimpleGraph.fromRel fun x y ↦ 0 < q x y).eccent z ≤ r)

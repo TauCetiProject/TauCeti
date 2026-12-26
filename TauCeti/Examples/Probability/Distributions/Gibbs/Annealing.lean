@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Examples.Probability.Distributions.Gibbs.Metropolis
 public import TauCeti.Probability.Distributions.Gibbs.Metropolis.Annealing
+public import TauCeti.Probability.MarkovChain.Examples.Cycle
 import Mathlib.LinearAlgebra.Matrix.Notation
+import TauCeti.Examples.Probability.MarkovChain.Exchange
 import TauCeti.MeasureTheory.Measure.GiryMonad
-import TauCeti.MeasureTheory.Measure.TotalVariation.Limit
 
 /-!
 # Simulated annealing on two and three states
@@ -24,7 +26,7 @@ On two states with the exchange proposal:
 
 On the path `0 – 1 – 2` with the energies `0, 2, 1`, the state `2` is a local minimum. There
 `r L = 4` for the centre `2`. For the faster schedule `β k = 2 log (k + 2)`, that is `c = 1 / 2`,
-the chain that starts at `2` stays there forever with probability at least `1 / 2`
+the chain that starts at `2` is there at every time with probability at least `1 / 2`
 (`half_le_measureReal_two`), so it does not find the minimizer `0`.
 -/
 
@@ -34,13 +36,9 @@ open MeasureTheory ProbabilityTheory Real Filter Topology
 
 namespace TauCeti.Examples.Annealing
 
+open MetropolisTwoState TauCeti.Probability
+
 /-! ### Two states -/
-
-/-- The exchange proposal on two states. -/
-noncomputable abbrev q : Fin 2 → Fin 2 → ℝ := ![![0, 1], ![1, 0]]
-
-/-- The energy `(0, 1)` on two states. -/
-noncomputable abbrev U : Fin 2 → ℝ := ![0, 1]
 
 /-- Annealing with the schedule `log (k + 1)` on two states finds the minimizer `0`. -/
 theorem tendsto_measureReal_zero (μ : Measure (Fin 2)) [IsProbabilityMeasure μ] :
@@ -50,10 +48,8 @@ theorem tendsto_measureReal_zero (μ : Measure (Fin 2)) [IsProbabilityMeasure μ
     ext x
     fin_cases x <;> simp [Fin.forall_fin_two]
   have hecc : (SimpleGraph.fromRel fun x y ↦ 0 < q x y).eccent 0 ≤ (1 : ℕ) := by
-    refine iSup_le fun y ↦ ?_
-    fin_cases y
-    · simp
-    · exact (SimpleGraph.edist_eq_one_iff_adj.2 (by simp)).le
+    rw [Nat.cast_one, SimpleGraph.eccent_le_one_iff]
+    simp [Fin.forall_fin_two]
   have h := tendsto_measureReal_argmin_metropolis (q := q) (U := U) (z := 0) (y₀ := 1) (r := 1)
     (L := 1) (c := 1) (b := 0) (β := fun k ↦ log (k + 1)) (by simp [Fin.forall_fin_two])
     (by simp [Fin.forall_fin_two]) (by simp [Fin.forall_fin_two]) (by simp) (by simp) hecc
@@ -65,10 +61,11 @@ theorem tendsto_measureReal_zero (μ : Measure (Fin 2)) [IsProbabilityMeasure μ
 
 /-- If `β = 0` or the energy is constant, the Metropolis chain of the exchange proposal exchanges
 the two states. -/
-theorem metropolis_eq_dirac {V : Fin 2 → ℝ} {β : ℝ} (hβ : β = 0 ∨ V 0 = V 1) (x : Fin 2) :
-    metropolis q V β x = Measure.dirac (x + 1) := by
+theorem metropolis_eq_cycleKernel {V : Fin 2 → ℝ} {β : ℝ} (hβ : β = 0 ∨ V 0 = V 1) :
+    metropolis q V β = cycleKernel 2 := by
+  ext x : 1
   refine Measure.ext_of_singleton fun y ↦ ?_
-  rw [acceptRejectKernel_apply_singleton, acceptRejectMatrix_apply]
+  rw [acceptRejectKernel_apply_singleton, acceptRejectMatrix_apply, cycleKernel_apply]
   rcases hβ with rfl | hV <;> fin_cases x <;> fin_cases y <;> simp [*]
 
 /-- If at every time `β k = 0` or the energy is constant, then annealing with the exchange proposal
@@ -76,27 +73,10 @@ is not strongly ergodic. -/
 theorem not_isStronglyErgodic {V : Fin 2 → ℝ} {β : ℕ → ℝ} (hβ : ∀ k, β k = 0 ∨ V 0 = V 1)
     (ν : Measure (Fin 2)) : ¬IsStronglyErgodic (fun k ↦ metropolis q V (β k)) ν := by
   intro h
-  have h₀ := h.isProbabilityMeasure
-  have hlaw (n : ℕ) : inhomProd (fun k ↦ metropolis q V (β k)) 0 n 0 =
-      Measure.dirac (Fin.ofNat 2 n) := by
-    induction n with
-    | zero => simp [Kernel.id_apply]
-    | succ n ih =>
-      have hn : Fin.ofNat 2 (n + 1) = Fin.ofNat 2 n + 1 := Fin.ext (by simp [Fin.val_add])
-      rw [inhomProd_succ, Kernel.comp_apply, ih, Measure.dirac_bind (Kernel.measurable _),
-        zero_add, metropolis_eq_dirac (hβ n), hn]
-  have ht := h.tendsto_tvDist 0 0
-  simp only [hlaw] at ht
-  have htwo : Tendsto (fun n : ℕ ↦ n * 2) atTop atTop := tendsto_id.atTop_mul_const' two_pos
-  have he := ht.comp htwo
-  have ho := ht.comp ((tendsto_add_atTop_nat 1).comp htwo)
-  have hz (n : ℕ) : Fin.ofNat 2 (n * 2) = 0 := Fin.ext (by simp)
-  have ho' (n : ℕ) : Fin.ofNat 2 (n * 2 + 1) = 1 := Fin.ext (by simp [Nat.add_mod])
-  simp only [Function.comp_def, hz, ho'] at he ho
-  have h₁ : Measure.dirac 0 = ν := eq_of_tendsto_tvDist (by simp) he
-  have h₂ : Measure.dirac 1 = ν := eq_of_tendsto_tvDist (by simp) ho
-  have := congrArg (fun μ : Measure (Fin 2) ↦ μ {1}) (h₁.trans h₂.symm)
-  simp at this
+  have hw := h.isWeaklyErgodic
+  simp only [metropolis_eq_cycleKernel (hβ _), isWeaklyErgodic_const_iff,
+    funext ExchangeChain.tvBetweenStarts_eq_one, tendsto_const_nhds_iff] at hw
+  exact one_ne_zero hw
 
 /-- For a negative inverse temperature the Metropolis kernel is not Markov: the uphill move from
 the minimizer has the mass `exp (-β) > 1`. -/
