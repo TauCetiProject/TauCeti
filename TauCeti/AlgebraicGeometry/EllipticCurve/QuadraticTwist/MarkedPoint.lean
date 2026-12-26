@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.VariableChange
 public import TauCeti.AlgebraicGeometry.EllipticCurve.QuadraticTwist.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.MapAlong
 import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Basic
@@ -57,12 +58,14 @@ it, torsion of the marked point is torsion of a point of `E` of abscissa `t`.
 * `WeierstrassCurve.quadraticTwistAtPoint`: its marked point `(4dt, 4d²)`.
 * `WeierstrassCurve.quadraticTwistAtVariableChange`: over a field containing a square root of
   `Ψ₂Sq(t)`, the change of variables carrying `E` to the twist
-  (`quadraticTwistAtVariableChange_smul`), with its coordinates
-  `quadraticTwistAtVariableChange_eq`.
+  (`quadraticTwistAtVariableChange_smul`). Its coordinates are
+  `quadraticTwistAtVariableChange_u/_r/_s/_t`.
 * `WeierstrassCurve.quadraticTwistAtPointEquiv`: the isomorphism of `F`-points between the twist
   and `E` it induces, with `quadraticTwistAtPointEquiv_apply`, `quadraticTwistAtPointEquiv_some`,
   the nonsingularity of the image point `nonsingular_baseChange_of_nonsingular_quadraticTwistAt`,
   and the image of the marked point `quadraticTwistAtPointEquiv_mapAlong_quadraticTwistAtPoint`.
+* `WeierstrassCurve.pointMap_ofIsogeny_quadraticTwistAtVariableChange`: the point map of the
+  isogeny of `quadraticTwistAtVariableChange` is the inverse of `quadraticTwistAtPointEquiv`.
 * `WeierstrassCurve.quadraticTwistAtPointHom`: the injective homomorphism from the `K`-points of
   the twist to the `F`-points of `E`, with
   `quadraticTwistAtPointHom_quadraticTwistAtPoint`.
@@ -252,19 +255,42 @@ noncomputable def quadraticTwistAtVariableChange (ht : E.Ψ₂Sq.eval t ≠ 0)
     (Units.mk0 (2 * s) (mul_ne_zero (two_ne_zero_and_ne_zero_of_sq_eq ht hs).1
       (two_ne_zero_and_ne_zero_of_sq_eq ht hs).2)) (-s))⁻¹
 
-/-- The coordinates of `quadraticTwistAtVariableChange`. -/
-theorem quadraticTwistAtVariableChange_eq (ht : E.Ψ₂Sq.eval t ≠ 0)
+/-- The `u`-coordinate of `quadraticTwistAtVariableChange`. -/
+@[simp]
+theorem quadraticTwistAtVariableChange_u (ht : E.Ψ₂Sq.eval t ≠ 0)
     (hs : s ^ 2 = algebraMap K F (E.Ψ₂Sq.eval t)) :
-    ((E.quadraticTwistAtVariableChange t ht hs).u : F) = (2 * s)⁻¹ ∧
-      (E.quadraticTwistAtVariableChange t ht hs).r = 0 ∧
-      (E.quadraticTwistAtVariableChange t ht hs).s = -(algebraMap K F E.a₁ / 2) ∧
-      (E.quadraticTwistAtVariableChange t ht hs).t = -(algebraMap K F E.a₃ / 2) := by
+    ((E.quadraticTwistAtVariableChange t ht hs).u : F) = (2 * s)⁻¹ := by
+  simp [quadraticTwistAtVariableChange, VariableChange.inv_def]
+
+/-- The `r`-coordinate of `quadraticTwistAtVariableChange`. -/
+@[simp]
+theorem quadraticTwistAtVariableChange_r (ht : E.Ψ₂Sq.eval t ≠ 0)
+    (hs : s ^ 2 = algebraMap K F (E.Ψ₂Sq.eval t)) :
+    (E.quadraticTwistAtVariableChange t ht hs).r = 0 := by
+  simp [quadraticTwistAtVariableChange, VariableChange.inv_def]
+
+/-- The `s`-coordinate of `quadraticTwistAtVariableChange`. -/
+@[simp]
+theorem quadraticTwistAtVariableChange_s (ht : E.Ψ₂Sq.eval t ≠ 0)
+    (hs : s ^ 2 = algebraMap K F (E.Ψ₂Sq.eval t)) :
+    (E.quadraticTwistAtVariableChange t ht hs).s = -(algebraMap K F E.a₁ / 2) := by
+  obtain ⟨h2, hs0⟩ := two_ne_zero_and_ne_zero_of_sq_eq ht hs
+  simp only [quadraticTwistAtVariableChange, VariableChange.inv_def,
+    quadraticTwistOfVariableChange_u, quadraticTwistOfVariableChange_s, Units.val_inv_eq_inv_val,
+    Units.val_mk0, WeierstrassCurve.baseChange, map_a₁]
+  field_simp
+
+/-- The `t`-coordinate of `quadraticTwistAtVariableChange`. -/
+@[simp]
+theorem quadraticTwistAtVariableChange_t (ht : E.Ψ₂Sq.eval t ≠ 0)
+    (hs : s ^ 2 = algebraMap K F (E.Ψ₂Sq.eval t)) :
+    (E.quadraticTwistAtVariableChange t ht hs).t = -(algebraMap K F E.a₃ / 2) := by
   obtain ⟨h2, hs0⟩ := two_ne_zero_and_ne_zero_of_sq_eq ht hs
   simp only [quadraticTwistAtVariableChange, VariableChange.inv_def,
     quadraticTwistOfVariableChange_u, quadraticTwistOfVariableChange_r,
     quadraticTwistOfVariableChange_s, quadraticTwistOfVariableChange_t, Units.val_inv_eq_inv_val,
-    Units.val_mk0, WeierstrassCurve.baseChange, map_a₁, map_a₃]
-  refine ⟨trivial, by ring, ?_, ?_⟩ <;> field_simp
+    Units.val_mk0, WeierstrassCurve.baseChange, map_a₃]
+  field_simp
   ring
 
 /-- `quadraticTwistAtVariableChange` carries `E` to its twist at `t`. -/
@@ -306,11 +332,11 @@ theorem nonsingular_baseChange_of_nonsingular_quadraticTwistAt (ht : E.Ψ₂Sq.e
     (E.baseChange F).toAffine.Nonsingular (x / (2 * s) ^ 2)
       (y / (2 * s) ^ 3 - (algebraMap K F E.a₁ * (x / (2 * s) ^ 2) + algebraMap K F E.a₃) / 2) := by
   obtain ⟨h2, hs0⟩ := two_ne_zero_and_ne_zero_of_sq_eq ht hs
-  obtain ⟨hu, hr, hs', ht'⟩ := E.quadraticTwistAtVariableChange_eq ht hs
   have h' := (Affine.variableChange_nonsingular (E.baseChange F)
     (E.quadraticTwistAtVariableChange t ht hs) x y).mpr
       ((E.quadraticTwistAtVariableChange_smul ht hs).symm ▸ h)
-  rw [hu, hr, hs', ht'] at h'
+  rw [quadraticTwistAtVariableChange_u, quadraticTwistAtVariableChange_r,
+    quadraticTwistAtVariableChange_s, quadraticTwistAtVariableChange_t] at h'
   convert h' using 1 <;> field_simp <;> ring
 
 section DecidableEq
@@ -354,12 +380,27 @@ theorem quadraticTwistAtPointEquiv_some (ht : E.Ψ₂Sq.eval t ≠ 0)
         (y / (2 * s) ^ 3 - (algebraMap K F E.a₁ * (x / (2 * s) ^ 2) + algebraMap K F E.a₃) / 2)
         (nonsingular_baseChange_of_nonsingular_quadraticTwistAt ht hs h) := by
   obtain ⟨h2, hs0⟩ := two_ne_zero_and_ne_zero_of_sq_eq ht hs
-  obtain ⟨hu, hr, hs', ht'⟩ := E.quadraticTwistAtVariableChange_eq ht hs
   rw [quadraticTwistAtPointEquiv, AddEquiv.trans_apply, AddEquiv.cast_apply,
     Affine.Point.cast_some (E.quadraticTwistAtVariableChange_smul ht hs).symm,
     Affine.Point.coe_addEquivVariableChange, Affine.Point.equivVariableChange_some,
-    Affine.Point.some.injEq, hu, hr, hs', ht']
+    Affine.Point.some.injEq,
+    quadraticTwistAtVariableChange_u, quadraticTwistAtVariableChange_r,
+    quadraticTwistAtVariableChange_s, quadraticTwistAtVariableChange_t]
   constructor <;> field_simp <;> ring
+
+/-- **The isogeny of the change of variables realises `quadraticTwistAtPointEquiv`.** Over a
+square root `s` of `Ψ₂Sq(t)`, the isogeny of the change of variables
+`quadraticTwistAtVariableChange`, from `E⁄F` to the twist at `t` over `F`, acts on points as the
+inverse of `quadraticTwistAtPointEquiv`. -/
+theorem pointMap_ofIsogeny_quadraticTwistAtVariableChange [E.IsElliptic] (ht : E.Ψ₂Sq.eval t ≠ 0)
+    (hs : s ^ 2 = algebraMap K F (E.Ψ₂Sq.eval t)) (P : (E.baseChange F).toAffine.Point) :
+    haveI := E.isElliptic_quadraticTwistAt ht
+    (TauCeti.Isogeny.Hom.ofIsogeny (TauCeti.Isogeny.variableChangeIsogeny _
+        (E.quadraticTwistAtVariableChange_smul ht hs))).pointMap P =
+      (E.quadraticTwistAtPointEquiv t ht hs).symm P := by
+  rw [VariableChange.pointMap_ofIsogeny_variableChangeIsogeny, AddEquiv.eq_symm_apply,
+    quadraticTwistAtPointEquiv_apply, AddEquiv.cast_apply, AddEquiv.cast_apply,
+    cast_cast, cast_eq, AddEquiv.apply_symm_apply]
 
 /-- The image of the marked point over `F`, read on the base change `(E.quadraticTwistAt t)⁄F`.
 The point `mapAlong` produces lies on `(E.quadraticTwistAt t).map (algebraMap K F)`, which is

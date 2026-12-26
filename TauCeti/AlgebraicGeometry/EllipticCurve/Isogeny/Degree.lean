@@ -48,7 +48,8 @@ positive, composing on the left preserves the degree only if the left factor has
 * `TauCeti.Isogeny.finiteDimensional_functionField`: the function-field extension is finite, for
   any algebra structure whose structure map is the pullback.
 * `TauCeti.Isogeny.degree_pos`: an isogeny has positive degree.
-* `TauCeti.Isogeny.degree_eq_one_iff`: degree one means the function-field pullback is onto;
+* `TauCeti.Isogeny.degree_eq_one_iff`: degree one means the function-field pullback is onto,
+  equivalently bijective (`TauCeti.Isogeny.degree_eq_one_iff_bijective`);
   `TauCeti.Isogeny.degree_id` is the identity's case, and is the `@[simp]` normal form of a
   degree.
 * `TauCeti.Isogeny.finrank_map_ratFuncRange_fieldPullback`: the pulled-back coordinate subfield
@@ -178,6 +179,12 @@ everything. -/
 theorem degree_eq_one_iff (φ : Isogeny W₁ W₂) :
     φ.degree = 1 ↔ Function.Surjective φ.fieldPullback := by
   rw [degree_def, IntermediateField.finrank_eq_one_iff_eq_top, AlgHom.fieldRange_eq_top]
+
+/-- An isogeny has degree one exactly when its function-field pullback is bijective; injectivity
+is automatic. -/
+theorem degree_eq_one_iff_bijective (φ : Isogeny W₁ W₂) :
+    φ.degree = 1 ↔ Function.Bijective φ.fieldPullback :=
+  φ.degree_eq_one_iff.trans (and_iff_right φ.fieldPullback.injective).symm
 
 /-- The identity isogeny has degree one: its function-field pullback is the identity, so the
 extension it measures is trivial. -/

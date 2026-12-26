@@ -202,32 +202,32 @@ theorem fieldPullback_coverFunction_pointMap {W₁ W₂ : Affine F} [W₁.IsElli
     (φ : Isogeny W₁ W₂) (hφ : φ.degree = 1) (n : ℤ) (R : W₁.Point) :
     φ.fieldPullback (W₂.coverFunction n ((Isogeny.Hom.ofIsogeny φ).pointMap R) : W₂.FunctionField) =
       W₁.coverFunction n R := by
-  have hb : Function.Bijective φ.fieldPullback :=
-    ⟨φ.fieldPullback.injective, (Isogeny.degree_eq_one_iff φ).1 hφ⟩
+  have hb := φ.degree_eq_one_iff_bijective.1 hφ
   let τ := AlgEquiv.ofBijective φ.fieldPullback hb
   let e := Place.equivOfRingEquiv (RingEquiv.refl F) τ.toRingEquiv fun c ↦ by simp
-  let f := Units.map (τ.toRingEquiv : W₂.FunctionField →* W₁.FunctionField)
-    (W₂.coverFunction n ((Isogeny.Hom.ofIsogeny φ).pointMap R))
+  let g := W₂.coverFunction n ((Isogeny.Hom.ofIsogeny φ).pointMap R)
+  let f := Units.map (τ.toRingEquiv : W₂.FunctionField →* W₁.FunctionField) g
+  have hf : (f : W₁.FunctionField) = τ g := by simp [f]
   have hplace (P : W₁.Point) := Isogeny.Hom.map_pointEquivDegreeOnePlace_pointMap_ofIsogeny φ hb P
-  suffices f = W₁.coverFunction n R from congrArg Units.val this
+  suffices f = W₁.coverFunction n R by rw [← this, hf, AlgEquiv.ofBijective_apply]
   apply W₁.eq_coverFunction_of_principal_eq_of_valuation_sub_one_lt
-  · have he (P : W₁.Point) :
-        e (W₂.pointEquivDegreeOnePlace ((Isogeny.Hom.ofIsogeny φ).pointMap P)).val =
-          (W₁.pointEquivDegreeOnePlace P).val := by
+  · have hcomp :
+        e ∘ (fun P ↦ (W₂.pointEquivDegreeOnePlace P).val) ∘ (Isogeny.Hom.ofIsogeny φ).pointMap =
+          fun P ↦ (W₁.pointEquivDegreeOnePlace P).val := by
+      funext P
       simpa [e, Place.map_eq_equivOfRingEquiv] using hplace P
-    -- `τ` transports the divisor of the cover function of `φ R`; compare the two point by point
+    -- transport the divisor of the cover function of `φ R` along `τ`, and push the formal cover
+    -- divisor of `R` forward along the point map
     rw [← Divisor.domCongr_equivOfRingEquiv_principal (RingEquiv.refl F) τ.toRingEquiv
-      (fun c ↦ by simp) W₂.isFunctionField W₁.isFunctionField, W₂.principal_coverFunction]
-    simp only [WeilDivisor.coverDivisor_eq_sub, WeilDivisor.pointDifference, map_sub, map_zsmul,
-      WeilDivisor.pushforward_ofPoint, WeilDivisor.domCongr_ofPoint,
-      ← Isogeny.Hom.pointMap_zsmul, ← Isogeny.Hom.pointMap_neg, ← he, e]
+      (fun c ↦ by simp) W₂.isFunctionField W₁.isFunctionField, W₂.principal_coverFunction,
+      ← Isogeny.Hom.pointMap_zsmul,
+      ← WeilDivisor.pushforward_coverDivisor _ n (Isogeny.Hom.pointMap_neg _ R)
+        (Isogeny.Hom.pointMap_neg _ (n • R)), ← hcomp]
+    simp only [e, Finsupp.domCongr_apply, Finsupp.equivMapDomain_eq_mapDomain,
+      WeilDivisor.pushforward_apply, Finsupp.mapDomain_comp]
   · rw [← W₁.coe_pointEquivDegreeOnePlace_zero, ← Point.zero_def, ← hplace 0,
       Isogeny.Hom.pointMap_zero, Point.zero_def, W₂.coe_pointEquivDegreeOnePlace_zero,
-      Place.valuation_map]
-    have hf : τ.symm (f : W₁.FunctionField) =
-        W₂.coverFunction n ((Isogeny.Hom.ofIsogeny φ).pointMap R) :=
-      τ.symm_apply_apply _
-    rw [map_sub, map_one, hf]
+      Place.valuation_map, map_sub, map_one, hf, AlgEquiv.symm_apply_apply]
     exact W₂.valuation_coverFunction_sub_one_lt n _
 
 /-- The normalized cover function is carried to the normalized cover function on the new curve
@@ -237,8 +237,9 @@ theorem map_coverFunction {K : Type*} [Field K] [DecidableEq K] (σ : F →+* K)
     Units.map (FunctionField.map W σ).toMonoidHom (W.coverFunction n R) =
       (W.map σ).coverFunction n (R.mapAlong σ σ.injective) := by
   apply (W.map σ).eq_coverFunction_of_principal_eq_of_valuation_sub_one_lt
-  · simpa only [WeilDivisor.coverDivisor_eq_sub, map_sub, map_zsmul,
-      WeilDivisor.pushforward_pointDifference, Point.mapAlong_neg, Point.mapAlong_zsmul]
+  · rw [← Point.mapAlong_zsmul, ← WeilDivisor.pushforward_coverDivisor _ n
+      (Point.mapAlong_neg _ _ R) (Point.mapAlong_neg _ _ (n • R))]
+    simpa only [WeilDivisor.pushforward_apply, ← Finsupp.mapDomain_comp, Function.comp_def]
       using FunctionField.principal_map_eq_pushforward W σ (W.principal_coverFunction n R)
   · rw [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
       ← map_one (FunctionField.map W σ), ← map_sub, ← Valuation.comap_apply,

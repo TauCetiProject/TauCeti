@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.ModularityImaginaryQuadratic.Cover.Function
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.VariableChange
 public import TauCeti.AlgebraicGeometry.EllipticCurve.QuadraticTwist.MarkedPoint
 
 /-!
@@ -32,12 +31,11 @@ change of Weierstrass model of `WeierstrassCurve.quadraticTwistAt`, this compare
 `h(t) y² = h(x)` attached to `(t, 1)` with the function on `E` attached to the parameter point
 `(t, r)`.
 
-## Main results
+## Main result
 
-* `WeierstrassCurve.pointMap_ofIsogeny_quadraticTwistAtVariableChange`: the point map of the
-  isogeny of `quadraticTwistAtVariableChange` is the inverse of `quadraticTwistAtPointEquiv`.
-* `WeierstrassCurve.fieldPullback_map_coverFunction_quadraticTwistAtPoint`: this isogeny pulls the
-  cover function of the marked point of the twist back to the cover function of `R`.
+* `WeierstrassCurve.fieldPullback_map_coverFunction_quadraticTwistAtPoint`: the isogeny of
+  `quadraticTwistAtVariableChange` pulls the cover function of the marked point of the twist back
+  to the cover function of `R`.
 
 ## References
 
@@ -54,19 +52,6 @@ namespace WeierstrassCurve
 
 variable {K : Type*} [Field K] [NeZero (2 : K)] {E : WeierstrassCurve K} [E.IsElliptic] {t : K}
   {F : Type*} [Field F] [DecidableEq F] [Algebra K F] {s : F}
-
-/-- **The point map of the constant-family isomorphism.** Over a square root `s` of `Ψ₂Sq(t)`, the
-isogeny of the change of variables `quadraticTwistAtVariableChange`, from `E⁄F` to the twist at
-`t` over `F`, acts on points as the inverse of `quadraticTwistAtPointEquiv`. -/
-theorem pointMap_ofIsogeny_quadraticTwistAtVariableChange (ht : E.Ψ₂Sq.eval t ≠ 0)
-    (hs : s ^ 2 = algebraMap K F (E.Ψ₂Sq.eval t)) (P : (E.baseChange F).toAffine.Point) :
-    haveI := E.isElliptic_quadraticTwistAt ht
-    (Isogeny.Hom.ofIsogeny (Isogeny.variableChangeIsogeny _
-        (E.quadraticTwistAtVariableChange_smul ht hs))).pointMap P =
-      (E.quadraticTwistAtPointEquiv t ht hs).symm P := by
-  rw [VariableChange.pointMap_ofIsogeny_variableChangeIsogeny, AddEquiv.eq_symm_apply,
-    quadraticTwistAtPointEquiv_apply, AddEquiv.cast_apply, AddEquiv.cast_apply,
-    cast_cast, cast_eq, AddEquiv.apply_symm_apply]
 
 /-- **The twist-family cover function on the constant curve.** Let `s ∈ F` be a square root of
 `Ψ₂Sq(t)`. Extend the normalized cover function of the marked point `R_t` of the twist at `t` to
