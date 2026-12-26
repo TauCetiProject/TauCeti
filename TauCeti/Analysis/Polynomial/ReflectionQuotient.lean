@@ -196,6 +196,8 @@ private theorem integral_log_norm_eval_le_of_abs_le {k : ℕ} {L : ℝ} (hL : 0 
   have heval (t : ℝ) : ‖(p.map Complex.ofRealHom).eval (t : ℂ)‖ = |p.eval t| := by
     rw [← Complex.ofRealHom_eq_coe, eval_map_apply, Complex.ofRealHom_eq_coe, Complex.norm_real,
       norm_eq_abs]
+  have hne : ∀ᵐ t : ℝ, p.eval t ≠ 0 := ae_eval_ne_zero hp Function.injective_id
+  have hne' : ∀ᵐ t : ℝ, p.eval (-t) ≠ 0 := ae_eval_ne_zero hp neg_injective
   have h0 : (0 : ℝ) ∉ uIcc (exp (-L)) 1 := by
     rw [uIcc_of_le hδ1]
     exact fun h ↦ hδ.not_ge h.1
@@ -209,15 +211,12 @@ private theorem integral_log_norm_eval_le_of_abs_le {k : ℕ} {L : ℝ} (hL : 0 
   calc _ ≤ ∫ t in exp (-L)..1, (-(k * L) * (1 / t) - k * (log t ^ 1 / t)) := by
         refine intervalIntegral.integral_mono_ae_restrict hδ1
           (intervalIntegrable_log_norm_eval_sub_div hδ hδ1 _) (hint1.sub hint2) ?_
-        filter_upwards [ae_restrict_mem measurableSet_Icc,
-          ae_restrict_of_ae (ae_eval_ne_zero_and_eval_neg_ne_zero
-            ((Polynomial.map_ne_zero_iff Complex.ofRealHom.injective).2 hp))] with t ht hne
+        filter_upwards [ae_restrict_mem measurableSet_Icc, ae_restrict_of_ae hne,
+          ae_restrict_of_ae hne'] with t ht hpt hpt'
         have ht0 : 0 < t := hδ.trans_le ht.1
-        simp only [← Complex.ofReal_neg, ← norm_ne_zero_iff (a := eval _ (p.map _)), heval,
-          abs_ne_zero] at hne
-        have hnum : t ^ k * p.eval (-t) ≠ 0 := mul_ne_zero (pow_ne_zero k ht0.ne') hne.2
-        have hlog := log_le_log (abs_pos.2 (div_ne_zero hnum hne.1)) (h t ht hne.1)
-        rw [log_abs, log_div hnum hne.1, log_mul (pow_ne_zero k ht0.ne') hne.2, log_pow, log_pow,
+        have hnum : t ^ k * p.eval (-t) ≠ 0 := mul_ne_zero (pow_ne_zero k ht0.ne') hpt'
+        have hlog := log_le_log (abs_pos.2 (div_ne_zero hnum hpt)) (h t ht hpt)
+        rw [log_abs, log_div hnum hpt, log_mul (pow_ne_zero k ht0.ne') hpt', log_pow, log_pow,
           log_exp] at hlog
         rw [← Complex.ofReal_neg, heval, heval, log_abs, log_abs, pow_one, mul_one_div,
           mul_div_assoc', ← sub_div]
