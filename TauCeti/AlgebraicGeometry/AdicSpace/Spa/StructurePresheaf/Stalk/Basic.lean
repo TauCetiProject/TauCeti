@@ -268,6 +268,19 @@ theorem presentationLimitRationalGerm_res
 
 variable (hAplus : ∀ ⦃a⦄, a ∈ Aplus → IsPowerBounded a)
 
+/-- A germ at `x` of a section over an open set which contains the rational neighbourhood `R(p)`
+of `x` is the germ of an element of `A⟨p⟩`. -/
+theorem exists_presentationLimitRationalGerm_hom_eq_germ (x : spa Aplus) (p : Presentation P)
+    (hp : IsOpen (Ideal.span (p.num : Set A) : Set A)) (hx : x ∈ spaBasicOpen Aplus p.num p.den)
+    {U : Opens ↥(spa Aplus)} (hpU : spaBasicOpen Aplus p.num p.den ≤ U) (hxU : x ∈ U)
+    (s : (presentationLimitPresheafInCommRingCat P Aplus).obj (Opposite.op U)) :
+    ∃ a, (presentationLimitRationalGerm hAplus p hp x hx).hom a =
+      (presentationLimitPresheafInCommRingCat P Aplus).germ U x hxU s := by
+  refine ⟨(presentationLimitRationalIsoInCommRingCat hAplus p hp).hom
+    ((presentationLimitPresheafInCommRingCat P Aplus).map (homOfLE hpU).op s), ?_⟩
+  rw [presentationLimitRationalGerm_def, CommRingCat.comp_apply, Iso.hom_inv_id_apply,
+    TopCat.Presheaf.germ_res_apply]
+
 /-- **Every germ is a rational germ**: each element of the stalk at `x` is the germ of an
 element of the coordinate ring `A⟨p⟩` of some rational neighbourhood `R(p)` of `x`. -/
 theorem exists_presentationLimitRationalGerm_eq (x : spa Aplus)
@@ -277,10 +290,8 @@ theorem exists_presentationLimitRationalGerm_eq (x : spa Aplus)
       (presentationLimitRationalGerm hAplus p hp x hx).hom a = t := by
   obtain ⟨U, hxU, s, rfl⟩ := (presentationLimitPresheafInCommRingCat P Aplus).exists_germ_eq t
   obtain ⟨p, hp, hxp, hpU⟩ := exists_presentation_mem_spaBasicOpen_le P hxU
-  refine ⟨p, hp, hxp, (presentationLimitRationalIsoInCommRingCat hAplus p hp).hom
-    ((presentationLimitPresheafInCommRingCat P Aplus).map (homOfLE hpU).op s), ?_⟩
-  rw [presentationLimitRationalGerm_def, CommRingCat.comp_apply, Iso.hom_inv_id_apply,
-    TopCat.Presheaf.germ_res_apply]
+  exact ⟨p, hp, hxp,
+    exists_presentationLimitRationalGerm_hom_eq_germ hAplus x p hp hxp hpU hxU s⟩
 
 /-- **A rational germ vanishes only if a restriction does**: if an element of `A⟨p⟩` has zero
 germ at `x`, then its image in the coordinate ring of some smaller rational neighbourhood of `x`
