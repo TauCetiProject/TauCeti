@@ -438,7 +438,7 @@ theorem μᵣ_comp_app_hcomp (f : F₁ ⟶ F₂) (g : G₁ ⟶ G₂)
       (f ◫ g).app d ⊵ᵣ c ≫ μᵣ (F₂ ⋙ G₂) d c := by
   simp only [comp_μᵣ, Functor.comp_obj, NatTrans.hcomp_app, comp_actionHomLeft,
     Category.assoc]
-  rw [← reassoc_of% g.naturality (μᵣ F₁ d c), reassoc_of% hg (F₁.obj d) c]
+  rw [reassoc_of% g.naturality (μᵣ F₁ d c), reassoc_of% hg (F₁.obj d) c]
   simp only [Category.assoc, ← G₂.map_comp]
   rw [hf, G₂.map_comp, ← μᵣ_naturality_left_assoc]
   simp only [Category.assoc]
