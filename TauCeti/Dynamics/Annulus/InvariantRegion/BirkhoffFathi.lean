@@ -40,7 +40,8 @@ The hypothesis that `U` is a half-open annulus is used twice: for the first step
 `F` preserves the bottom line (`TauCeti.snd_apply_bot_of_homeomorph_halfOpenAnnulus`), so that `F`
 or `F⁻¹` deviates the verticals to the right (`TauCeti.DeviatesRight`). The last two steps are
 proved for every lift that deviates the verticals to the right and every region whose preimage has
-separating verticals (`TauCeti.HasSeparatingVerticals.exists_continuousMap_eq_setOfPred_lt`).
+separating verticals
+(`TauCeti.HasSeparatingVerticals.exists_continuousMap_eq_setOfPred_snd_lt_apply_fst`).
 
 As in `TauCeti.Dynamics.Annulus.Sides`, the interval is a linear order `Y` with an order embedding
 `j : Y ↪o ℝ` with order-connected range; here it has a least element and no greatest element, so it
@@ -169,7 +170,8 @@ theorem leftPart_eq_empty : leftPart (Prod.map ((↑) : ℝ → AddCircle ℓ) i
 lift that deviates the verticals to the right, and let `U` be an invariant set of non-wandering
 points, containing no whole vertical, whose preimage in the strip has separating verticals. Then `U`
 is the region below the graph of a continuous function. -/
-theorem HasSeparatingVerticals.exists_continuousMap_eq_setOfPred_lt (hne : ∀ θ, ∃ y, (θ, y) ∉ U) :
+theorem HasSeparatingVerticals.exists_continuousMap_eq_setOfPred_snd_lt_apply_fst
+    (hne : ∀ θ, ∃ y, (θ, y) ∉ U) :
     ∃ ψ : C(AddCircle ℓ, Y), (∀ θ, ⊥ < ψ θ) ∧ U = {z | z.2 < ψ z.1} := by
   set π : ℝ × Y → AddCircle ℓ × Y := Prod.map (↑) id
   have hUV : π ⁻¹' U ⊆ verticalPart (π ⁻¹' U) := by
@@ -234,13 +236,13 @@ theorem exists_continuousMap_frontier_eq_graph (hj : (range j).OrdConnected) (h�
     exact (F.annulusHomeomorphOfLift hd).injective.mem_set_image
   suffices h : ∃ ψ : C(AddCircle ℓ, Y), (∀ θ, ⊥ < ψ θ) ∧ U = {z | z.2 < ψ z.1} by
     obtain ⟨ψ, hψ, rfl⟩ := h
-    exact ⟨ψ, hψ, rfl, frontier_setOfPred_snd_lt ψ.continuous fun θ ↦ ⟨⊥, hψ θ⟩⟩
+    exact ⟨ψ, hψ, rfl, frontier_setOfPred_snd_lt_apply_fst ψ.continuous fun θ ↦ ⟨⊥, hψ θ⟩⟩
   rcases hF with hF | hF
-  · exact hreg.exists_continuousMap_eq_setOfPred_lt
+  · exact hreg.exists_continuousMap_eq_setOfPred_snd_lt_apply_fst
       (deviatesRight_of_strictMono hj hℓ hd hbot hF) hj hd hHU' hnw hne
   · -- Otherwise the inverse deviates the verticals to the right.
-    refine hreg.exists_continuousMap_eq_setOfPred_lt (deviatesRight_symm_of_strictAnti hj hℓ hd
-      hbot hF) hj (symm_apply_add_of_apply_add hd) (fun z ↦ ?_) ?_ hne
+    refine hreg.exists_continuousMap_eq_setOfPred_snd_lt_apply_fst
+      (deviatesRight_symm_of_strictAnti hj hℓ hd hbot hF) hj (symm_apply_add_of_apply_add hd) (fun z ↦ ?_) ?_ hne
     · rw [← F.annulusHomeomorphOfLift_symm hd]
       exact (F.annulusHomeomorphOfLift hd).toEquiv.symm_apply_mem_iff_of_forall_apply_mem_iff hHU' z
     · rwa [← F.annulusHomeomorphOfLift_symm hd, Homeomorph.nonwanderingSet_symm]

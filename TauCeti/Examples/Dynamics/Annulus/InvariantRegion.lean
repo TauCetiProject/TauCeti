@@ -130,7 +130,7 @@ example : frontier lowRegion = {z | (z.2 : ℝ) = 1} := by
   have : Fact ((0 : ℝ) < 2) := ⟨two_pos⟩
   have := (OrderEmbedding.subtype (· ∈ Ico (0 : ℝ) 2)).denselyOrdered_of_ordConnected
     (by rw [OrderEmbedding.coe_subtype, Subtype.range_coe]; exact ordConnected_Ico)
-  have h := frontier_setOfPred_snd_lt (X := AddCircle (1 : ℝ)) (Y := Ico (0 : ℝ) 2)
+  have h := frontier_setOfPred_snd_lt_apply_fst (X := AddCircle (1 : ℝ)) (Y := Ico (0 : ℝ) 2)
     (ψ := fun _ ↦ ⟨1, zero_le_one, one_lt_two⟩) continuous_const
     fun _ ↦ ⟨⟨0, le_rfl, two_pos⟩, Subtype.mk_lt_mk.2 one_pos⟩
   refine Eq.trans h (ext fun z ↦ Subtype.ext_iff)
