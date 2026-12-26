@@ -106,9 +106,7 @@ theorem exists_eLpNorm_restrict_le_mul_eLpNorm_restrict {V W : Set α} (hV : μ 
     ∃ c : NNReal, ∀ f : α → E, eLpNorm f p (μ.restrict V) ≤ c * eLpNorm f q (μ.restrict W) := by
   have : IsFiniteMeasure (μ.restrict V) := isFiniteMeasure_restrict.2 hV
   obtain ⟨c, hc⟩ := exists_eLpNorm_le_mul_eLpNorm_of_le (μ := μ.restrict V) (E := E) hpq
-  refine ⟨c, fun f => (hc f).trans ?_⟩
-  gcongr
-  exact eLpNorm_mono_measure f (Measure.restrict_mono_set μ hVW)
+  exact ⟨c, fun f => (hc f).trans (by gcongr)⟩
 
 /-- On a finite measure space, a family that tends to `0` in `L^q` tends to `0` in `Lᵖ` for every
 `p ≤ q`. No measurability hypothesis or finiteness assumption on the exponents is needed. -/
