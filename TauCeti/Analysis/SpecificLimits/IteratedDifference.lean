@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.SpecificLimits.Basic
 public import Mathlib.Data.Nat.Factorial.Basic
+import Mathlib.Analysis.Asymptotics.Arith
 import Mathlib.Data.Nat.Choose.Bounds
 import TauCeti.Data.Nat.Choose.Sum
 
@@ -25,6 +27,10 @@ difference relation. The conclusion computes the dimension of the quotient by `n
 from the leading coefficient of the Hilbert function of the algebra. The degrees may be real
 numbers, as for the Newton filtration of a Laurent polynomial.
 
+When the terms of the regular sequence are not homogeneous, only an inequality
+`g_{j+1}(t) + g_j(t - d) ≤ g_j(t)` survives. It still lowers the order of growth by one at each step
+(`TauCeti.isBigO_pow_of_add_le`), which is enough for finiteness of the quotient.
+
 ## Proof
 
 Summing the difference relation, `g_j(t) = ∑_{i ≥ 0} g_{j+1}(t - i)`, so `g_0(t)` is a sum of
@@ -36,7 +42,7 @@ eventually equal to its supremum `c`. An upper bound `c` for `g_n` gives
 
 public section
 
-open Filter Topology
+open Asymptotics Filter Topology
 open scoped Nat
 
 namespace TauCeti
@@ -173,5 +179,62 @@ theorem eventually_natCast_eq_factorial_mul_of_tendsto_div_pow (h0 : ∀ j, ∀ 
     (div_factorial_le_of_le h0 hdiff hlim (le_max_right _ _) hc_lower)
   filter_upwards [eventually_ge_atTop (max s₀ 0)] with t ht
   rw [hv, mul_div_cancel₀ _ hfact.ne', le_antisymm (hc_upper t) (hc_lower t ht)]
+
+/-- If `g` is monotone and `g(t) + f(t - d) ≤ f(t)` with `d ≤ 0`, then `g = 0`: the inequality can
+be iterated to the right of a fixed `t`. -/
+private theorem eq_zero_of_add_le {f g : ℝ → ℕ} {d : ℝ} (hd : d ≤ 0) (hg : Monotone g)
+    (h : ∀ t, g t + f (t - d) ≤ f t) (t : ℝ) : g t = 0 := by
+  have key : ∀ (N : ℕ) (t : ℝ), N * g t ≤ f t := by
+    intro N
+    induction N with
+    | zero => simp
+    | succ N ih =>
+      intro t
+      have h1 := Nat.mul_le_mul_left N (hg (show t ≤ t - d by linarith))
+      linarith [h t, ih (t - d)]
+  by_contra hne
+  have := Nat.le_mul_of_pos_right (f t + 1) (Nat.pos_of_ne_zero hne)
+  linarith [key (f t + 1) t]
+
+/-- If `g` is monotone and `g(t) + f(t - d) ≤ f(t)` with `0 ≤ d`, then summing the inequality over
+the `N` steps from `t` to `t + N d` gives `N g(t) ≤ f(t + N d)`. -/
+private theorem mul_le_of_add_le {f g : ℝ → ℕ} {d : ℝ} (hd : 0 ≤ d) (hg : Monotone g)
+    (h : ∀ t, g t + f (t - d) ≤ f t) (N : ℕ) (t : ℝ) : N * g t ≤ f (t + N * d) := by
+  induction N with
+  | zero => simp
+  | succ N ih =>
+    have h1 := h (t + (N + 1 : ℕ) * d)
+    rw [show t + (N + 1 : ℕ) * d - d = t + N * d by push_cast; ring] at h1
+    have h2 := hg (show t ≤ t + (N + 1 : ℕ) * d by
+      linarith [mul_nonneg (Nat.cast_nonneg (α := ℝ) (N + 1)) hd])
+    linarith
+
+/-- **A difference inequality lowers the order of growth by one.** If `g : ℝ → ℕ` is monotone,
+`g(t) + f(t - d) ≤ f(t)` for all `t`, and `f(t) = O(t^{m+1})` as `t → ∞`, then `g(t) = O(t^m)`. -/
+theorem isBigO_pow_of_add_le {f g : ℝ → ℕ} {d : ℝ} {m : ℕ} (hg : Monotone g)
+    (h : ∀ t, g t + f (t - d) ≤ f t)
+    (hf : (fun t ↦ (f t : ℝ)) =O[atTop] fun t ↦ t ^ (m + 1)) :
+    (fun t ↦ (g t : ℝ)) =O[atTop] fun t ↦ t ^ m := by
+  rcases le_total d 0 with hd | hd
+  · simpa [eq_zero_of_add_le hd hg h] using isBigO_zero _ _
+  obtain ⟨C, hC, hfC⟩ := hf.exists_nonneg
+  obtain ⟨T, hT⟩ := eventually_atTop.1 hfC.bound
+  refine IsBigO.of_bound (C * (1 + 2 * d) ^ (m + 1)) ?_
+  filter_upwards [eventually_ge_atTop T, eventually_ge_atTop 1] with t htT ht
+  -- compare `f` at `t` and at `t + N d`, with `N = ⌈t⌉₊` between `t` and `2 t`
+  have hN := Nat.le_ceil t
+  have hN' : (⌈t⌉₊ : ℝ) ≤ 2 * t := by linarith [Nat.ceil_lt_add_one (zero_le_one.trans ht)]
+  have hNd : 0 ≤ (⌈t⌉₊ : ℝ) * d := by positivity
+  have hbound := hT (t + ⌈t⌉₊ * d) (by linarith)
+  rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity)] at hbound
+  rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity)]
+  refine le_of_mul_le_mul_left ?_ (zero_lt_one.trans_le ht)
+  calc t * g t ≤ ⌈t⌉₊ * g t := by gcongr
+    _ ≤ f (t + ⌈t⌉₊ * d) := by exact_mod_cast mul_le_of_add_le hd hg h ⌈t⌉₊ t
+    _ ≤ C * (t + ⌈t⌉₊ * d) ^ (m + 1) := hbound
+    _ ≤ C * (t + 2 * t * d) ^ (m + 1) := by gcongr
+    _ = t * (C * (1 + 2 * d) ^ (m + 1) * t ^ m) := by
+      rw [show t + 2 * t * d = t * (1 + 2 * d) by ring, mul_pow]
+      ring
 
 end TauCeti
