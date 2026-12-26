@@ -98,7 +98,7 @@ submodule `Q` preserves `P`. -/
 theorem le_comap_of_scalar (hQP : Q ≤ P) (c : A)
     (hB : ∀ x ∈ P, B x - c • x ∈ Q) : P ≤ P.comap B := by
   intro x hx
-  change B x ∈ P
+  rw [Submodule.mem_comap]
   simpa only [sub_add_cancel] using P.add_mem (hQP (hB x hx)) (P.smul_mem c hx)
 
 /-- If `B` agrees with multiplication by a unit on `P` modulo `Q`, every element of
