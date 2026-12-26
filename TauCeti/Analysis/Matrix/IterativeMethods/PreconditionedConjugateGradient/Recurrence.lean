@@ -177,30 +177,6 @@ section ChangeOfVariables
 
 variable {A M C : Matrix ι ι 𝕜}
 
-/-- The form `u* (C Cᴴ)⁻¹ v` is the standard inner product of `C⁻¹ u` and `C⁻¹ v`. This holds for
-every `C`, with `C⁻¹ = 0` when `C` is singular. -/
-private theorem star_dotProduct_inv_mul_conjTranspose_mulVec (C : Matrix ι ι 𝕜) (u v : ι → 𝕜) :
-    star u ⬝ᵥ ((C * Cᴴ)⁻¹ *ᵥ v) = star (C⁻¹ *ᵥ u) ⬝ᵥ (C⁻¹ *ᵥ v) := by
-  rw [mul_inv_rev, ← conjTranspose_nonsing_inv, ← mulVec_mulVec, star_mulVec_dotProduct]
-
-/-- The change of variables carries the preconditioned direction `(C Cᴴ)⁻¹ r` to `C⁻¹ r`. For
-singular `C` both sides are zero. -/
-private theorem conjTranspose_mulVec_inv_mul_conjTranspose_mulVec (C : Matrix ι ι 𝕜) (v : ι → 𝕜) :
-    Cᴴ *ᵥ ((C * Cᴴ)⁻¹ *ᵥ v) = C⁻¹ *ᵥ v := by
-  by_cases hC : IsUnit C.det
-  · rw [mul_inv_rev, ← mulVec_mulVec,
-      mulVec_nonsing_inv_mulVec (by rwa [det_conjTranspose, isUnit_star])]
-  · simp [mul_inv_rev, nonsing_inv_apply_not_isUnit C hC]
-
-/-- The transformed matrix `C⁻¹ A C⁻ᴴ` acts on `Cᴴ v` as `C⁻¹ A` acts on `v`. For singular `C`
-both sides are zero. -/
-private theorem mulVec_conjTranspose_mulVec (A C : Matrix ι ι 𝕜) (v : ι → 𝕜) :
-    (C⁻¹ * A * (C⁻¹)ᴴ) *ᵥ (Cᴴ *ᵥ v) = C⁻¹ *ᵥ (A *ᵥ v) := by
-  by_cases hC : IsUnit C.det
-  · rw [conjTranspose_nonsing_inv, ← mulVec_mulVec,
-      nonsing_inv_mulVec_mulVec (by rwa [det_conjTranspose, isUnit_star]), mulVec_mulVec]
-  · simp [nonsing_inv_apply_not_isUnit C hC]
-
 /-- If `M = C Cᴴ`, the step size of the preconditioned recurrence at `(x, r, p)` is the
 Hestenes–Stiefel step size for `C⁻¹ A C⁻ᴴ` at `(Cᴴ x, C⁻¹ r, Cᴴ p)`. For singular `C` both are
 zero. -/
@@ -209,7 +185,8 @@ theorem pcgStepSize_eq_hsStepSize (hMC : M = C * Cᴴ) (s : (ι → 𝕜) × (ι
       hsStepSize (C⁻¹ * A * (C⁻¹)ᴴ) (Cᴴ *ᵥ s.1, C⁻¹ *ᵥ s.2.1, Cᴴ *ᵥ s.2.2) := by
   subst hMC
   rw [pcgStepSize_def, hsStepSize_def, star_dotProduct_inv_mul_conjTranspose_mulVec,
-    mulVec_conjTranspose_mulVec]
+    mulVec_mulVec _ (C⁻¹ * A * (C⁻¹)ᴴ) Cᴴ,
+    nonsing_inv_mul_mul_conjTranspose_nonsing_inv_mul_conjTranspose, ← mulVec_mulVec _ C⁻¹ A]
   by_cases hC : IsUnit C.det
   · rw [star_mulVec_dotProduct Cᴴ, conjTranspose_conjTranspose, mulVec_nonsing_inv_mulVec hC]
   · simp [nonsing_inv_apply_not_isUnit C hC]
@@ -227,11 +204,12 @@ theorem pcgStep_eq_hsStep (hMC : M = C * Cᴴ)
   have hr : C⁻¹ *ᵥ (pcgStep A (C * Cᴴ) s).2.1 =
       (hsStep (C⁻¹ * A * (C⁻¹)ᴴ) (Cᴴ *ᵥ s.1, C⁻¹ *ᵥ s.2.1, Cᴴ *ᵥ s.2.2)).2.1 := by
     rw [residual_pcgStep, residual_hsStep, hα, mulVec_sub, mulVec_smul,
-      mulVec_conjTranspose_mulVec]
+      mulVec_mulVec _ (C⁻¹ * A * (C⁻¹)ᴴ) Cᴴ,
+      nonsing_inv_mul_mul_conjTranspose_nonsing_inv_mul_conjTranspose, ← mulVec_mulVec _ C⁻¹ A]
   refine Prod.ext ?_ (Prod.ext hr ?_)
   · rw [fst_pcgStep, fst_hsStep, hα, mulVec_add, mulVec_smul]
   · rw [direction_pcgStep, direction_hsStep, ← hr, mulVec_add, mulVec_smul,
-      conjTranspose_mulVec_inv_mul_conjTranspose_mulVec,
+      mulVec_mulVec _ Cᴴ, conjTranspose_mul_nonsing_inv_mul_conjTranspose,
       star_dotProduct_inv_mul_conjTranspose_mulVec, star_dotProduct_inv_mul_conjTranspose_mulVec]
 
 /-- **The recurrence is transformed Hestenes–Stiefel.** If `M = C Cᴴ`, the change of variables
@@ -246,8 +224,10 @@ theorem pcgIterate_eq_hsIterate (hMC : M = C * Cᴴ) (b x₀ : ι → 𝕜) (k :
   induction k with
   | zero =>
     subst hMC
-    rw [pcgIterate_zero, hsIterate_zero, conjTranspose_mulVec_inv_mul_conjTranspose_mulVec,
-      mulVec_conjTranspose_mulVec, ← mulVec_sub]
+    rw [pcgIterate_zero, hsIterate_zero, mulVec_mulVec _ Cᴴ,
+      conjTranspose_mul_nonsing_inv_mul_conjTranspose, mulVec_mulVec _ (C⁻¹ * A * (C⁻¹)ᴴ) Cᴴ,
+      nonsing_inv_mul_mul_conjTranspose_nonsing_inv_mul_conjTranspose, ← mulVec_mulVec _ C⁻¹ A,
+      ← mulVec_sub]
   | succ k ih => rw [pcgIterate_succ, hsIterate_succ, pcgStep_eq_hsStep hMC, ih]
 
 end ChangeOfVariables
