@@ -15,6 +15,7 @@ import TauCeti.MeasureTheory.Measure.CharacteristicFunction.ConvergenceOfTypes
 import TauCeti.Probability.Distributions.Stable.Support
 import TauCeti.Probability.GaltonWatson.LocalLimit.Basic
 import TauCeti.Probability.GaltonWatson.SeveralAncestors
+import TauCeti.Probability.HasLaw
 import TauCeti.Probability.Independence.IdenticallyDistributed
 import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Norming
 import TauCeti.Probability.LocalLimit.FirstHit

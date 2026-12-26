@@ -14,6 +14,7 @@ import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.Distributions.Gaussian.CharFun
 import TauCeti.Probability.GaltonWatson.LocalLimit.Basic
 import TauCeti.Probability.GaltonWatson.TailBounds
+import TauCeti.Probability.HasLaw
 import TauCeti.Probability.Independence.IdenticallyDistributed
 import TauCeti.Probability.LocalLimit.FirstHit
 import TauCeti.Probability.LocalLimit.RealLattice
@@ -118,14 +119,6 @@ theorem localLimit_bgwForestLaw_sum_vertexCount_of_localLimit {a b : ℕ → ℝ
     (ae_of_all _ fun x ↦ by omega) (by simpa using hloc) ε hε] with n hn r hr
   have h := hn r (by simpa [← sub_eq_add_neg] using Nat.modEq_iff_dvd.1 hr)
   rwa [measureReal_def, bgwForestLaw_sum_vertexCount_eq_firstHit, ← measureReal_def]
-
-variable {ν} in
-omit [IsProbabilityMeasure ν] in
-/-- If the offspring law `ν` does not charge `0`, a random variable of law `ν` is almost surely at
-least `1`. -/
-theorem _root_.ProbabilityTheory.HasLaw.ae_one_le_of_apply_zero {Ω : Type*} [MeasurableSpace Ω]
-    {P : Measure Ω} {X : Ω → ℕ} (hX : HasLaw X ν P) (h0 : ν {0} = 0) : ∀ᵐ ω ∂P, 1 ≤ X ω :=
-  (hX.ae_iff .of_discrete).2 (by simpa [ae_iff] using h0)
 
 variable {ν} in
 omit [IsProbabilityMeasure ν] in
