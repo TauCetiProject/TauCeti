@@ -905,7 +905,7 @@ private theorem exists_continuousLinearEquiv_tubeDivisorCore_of_frame
       rw [hΦ, localTriv_tubeDivisorSection h hd hZ m (Z.mem_baseSet_at b)]
       exact hψs b hb
   have hΦc := VectorBundle.continuous_totalSpaceMk_of_eventually_apply_eq
-    (fun b ↦ ((Φ b : Z.Fiber b ≃ₗ[ℂ] E b) : Z.Fiber b →ₗ[ℂ] E b)) hframe
+    (Module.finrank_self ℂ) (fun b ↦ ((Φ b : Z.Fiber b ≃ₗ[ℂ] E b) : Z.Fiber b →ₗ[ℂ] E b)) hframe
   refine ⟨Φ, hΦc, continuous_bundle_symm Φ hΦc, fun b hb ↦ ?_⟩
   rw [hΦ, localTriv_tubeDivisorSection h hd hZ m (Z.mem_baseSet_at b)]
   exact hψs b hb
