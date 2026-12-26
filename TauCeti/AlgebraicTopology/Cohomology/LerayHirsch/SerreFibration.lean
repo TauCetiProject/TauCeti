@@ -185,7 +185,7 @@ private lemma lerayHirschRestrict_skeletonLT_succ_bijective (n : ℕ)
     ∀ m ≤ N, Function.Bijective
       (lerayHirschRestrict p e (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set B) m) := by
   have hcell (i : cell C n) : openCell n i ⊆ (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set B) :=
-    openCell_subset_skeletonLT n i
+    by simpa only [Nat.cast_succ] using openCell_subset_skeletonLT (C := C) n i
   have hdisj : Pairwise (Disjoint on fun i : cell C n ↦ openCell (C := C) n i) := fun i j hij ↦
     disjoint_openCell_of_ne fun h ↦ hij (eq_of_heq (Sigma.mk.inj_iff.1 h).2)
   -- The skeleton is the union of the neighbourhood of the lower skeleton and the open cells.
@@ -244,18 +244,25 @@ private lemma lerayHirsch_bijective_of_cwComplex [T2Space B]
       exact lerayHirschRestrict_empty_bijective p e m
     | succ s ih => exact lerayHirschRestrict_skeletonLT_succ_bijective hp hfin hb s ih
   -- The `(N + 1)`-skeleton carries the cohomology in degrees `≤ N`, in the base and in `E`.
-  let S : Set B := skeletonLT (Set.univ : Set B) ((N + 1 : ℕ) + 1)
+  let S : Set B := skeletonLT (Set.univ : Set B) ((N + 1 + 1 : ℕ) : ℕ∞)
   have hS : (ContinuousMap.inclusion (Set.subset_univ S)).IsNConnected (N + 1) :=
-    isNConnected_inclusion_skeletonLT rfl _
+    isNConnected_inclusion_skeletonLT (by unfold S; rw [Nat.cast_succ (N + 1)]) _
   have hE := TauCeti.TopCat.isNConnected_inclusion_preimage hp (Set.subset_univ S) hS
   refine (lerayHirschRestrict_univ_bijective_iff p e N).1 <|
     (lerayHirschRestrict_bijective_iff_of_bijective p e (Set.subset_univ S) N ?_ fun q hq ↦ ?_).1
       (hskel (N + 1 + 1) N le_rfl)
-  · have := hE.isIso_singularCohomologyMap k k (𝟙_ (ModuleCat.{w} k))
-      (Nat.lt_succ_self N)
+  · -- The tensor unit of ModuleCat is ModuleCat.of k k by definition.
+    have : IsIso (TopCat.singularCohomologyMap (R := 𝟙_ (ModuleCat.{w} k)) (k := k)
+        (M := 𝟙_ (ModuleCat.{w} k))
+        (TopCat.ofHom (ContinuousMap.inclusion
+          (Set.preimage_mono (f := p) (Set.subset_univ S)))) N) :=
+      hE.isIso_singularCohomologyMap k k (𝟙_ (ModuleCat.{w} k)) (Nat.lt_succ_self N)
     exact ConcreteCategory.bijective_of_isIso _
-  · have := hS.isIso_singularCohomologyMap k k (𝟙_ (ModuleCat.{w} k))
-      (Nat.lt_succ_of_le hq)
+  · -- The tensor unit of ModuleCat is ModuleCat.of k k by definition.
+    have : IsIso (TopCat.singularCohomologyMap (R := 𝟙_ (ModuleCat.{w} k)) (k := k)
+        (M := 𝟙_ (ModuleCat.{w} k))
+        (TopCat.ofHom (ContinuousMap.inclusion (Set.subset_univ S))) q) :=
+      hS.isIso_singularCohomologyMap k k (𝟙_ (ModuleCat.{w} k)) (Nat.lt_succ_of_le hq)
     exact ConcreteCategory.bijective_of_isIso _
 
 end CWComplex
@@ -289,8 +296,8 @@ theorem lerayHirsch_bijective_of_mem_serreFibrations (hp : TauCeti.TopCat.serreF
   · -- The fibres of the pullback are fibres of `p`.
     have h := (basis_comp_iff (p.fiberPullbackFstIso g b).hom (p.fiberι (g b)) d (e d)).2
       (hb (g b) d hd)
-    rw [Hom.fiberPullbackFstIso_hom_comp_fiberι, TopCat.singularCohomologyMap_comp] at h
-    exact h
+    simpa only [Hom.fiberPullbackFstIso_hom_comp_fiberι, TopCat.singularCohomologyMap_comp,
+      ConcreteCategory.comp_apply] using h
 
 /-- **The Leray–Hirsch theorem for fibre bundles**, over an arbitrary base. Let `p : E ⟶ B` be
 locally trivial with fibre `F`: every point of `B` lies in the base set of a trivialization of `p`.
