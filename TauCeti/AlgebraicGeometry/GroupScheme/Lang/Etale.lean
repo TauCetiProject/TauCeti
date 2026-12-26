@@ -167,6 +167,17 @@ theorem isIso_sigmaDesc_langKernelLift [LocallyOfFinitePresentation G.X.hom] :
   refine ⟨Sigma.ι (fun _ ↦ Spec (.of k)) x default, ?_⟩
   rw [← Scheme.Hom.comp_apply, Sigma.ι_comp_desc, h, hrz]
 
+/-- The disjoint union of the rational points of the group maps to the scheme-theoretic Lang
+kernel over `Spec k`: composed with the structure morphism of the kernel, it is the codiagonal of
+the copies of `Spec k`. -/
+theorem sigmaDesc_langKernelLift_comp_hom :
+    (Sigma.desc fun x : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ G.X ↦
+      (langKernelLift k a ha x (by simp)).left) ≫ (langKernel k a ha G).X.hom =
+      Sigma.desc fun _ ↦ 𝟙 (Spec (CommRingCat.of k)) := by
+  refine Sigma.hom_ext _ _ fun x ↦ ?_
+  rw [Sigma.ι_comp_desc_assoc, Sigma.ι_comp_desc]
+  exact (Over.w (langKernelLift k a ha x (by simp))).trans Over.tensorUnit_hom
+
 /-- The Lang kernel of a finite-type commutative group scheme over a finite field is finite. -/
 instance isFinite_langKernel [QuasiCompact G.X.hom] [LocallyOfFinitePresentation G.X.hom] :
     IsFinite (langKernel k a ha G).X.hom := by
@@ -184,13 +195,8 @@ instance isFinite_langKernel [QuasiCompact G.X.hom] [LocallyOfFinitePresentation
   let s (x : 𝟙_ (Over (Spec (.of k))) ⟶ G.X) : Spec (.of k) ⟶ H.left :=
     (langKernelLift k a ha x (by simp)).left
   have : IsIso (Sigma.desc s) := isIso_sigmaDesc_langKernelLift k a ha G
-  have hc : Sigma.desc s ≫ H.hom = Sigma.desc (fun _ ↦ 𝟙 (Spec (.of k))) := by
-    apply Sigma.hom_ext
-    intro x
-    rw [Sigma.ι_comp_desc_assoc, Sigma.ι_comp_desc]
-    exact Over.w (langKernelLift k a ha x (by simp))
   have : IsFinite (Sigma.desc s ≫ H.hom) := by
-    rw [hc]
+    rw [sigmaDesc_langKernelLift_comp_hom]
     exact TauCeti.IsFinite.sigmaDesc fun _ ↦ inferInstance
   exact (MorphismProperty.cancel_left_of_respectsIso (P := @IsFinite) (Sigma.desc s) H.hom).1
     inferInstance

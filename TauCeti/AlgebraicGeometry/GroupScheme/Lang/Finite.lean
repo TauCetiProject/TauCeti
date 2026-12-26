@@ -76,12 +76,11 @@ theorem finrank_langKernel [QuasiCompact G.X.hom] [LocallyOfFinitePresentation G
   have : IsIso (Sigma.desc t) := isIso_sigmaDesc_langKernelLift k a ha G
   have hc : Sigma.desc t ≫ H.hom = sigmaSpec (fun _ : P ↦ CommRingCat.of k) ≫
       Spec.map (CommRingCat.ofHom (algebraMap k (P → k))) := by
-    refine Sigma.hom_ext _ _ fun x ↦ ?_
+    refine (sigmaDesc_langKernelLift_comp_hom k a ha G).trans (Sigma.hom_ext _ _ fun x ↦ ?_)
     have : (Pi.evalRingHom (fun _ : P ↦ k) x).comp (algebraMap k (P → k)) = RingHom.id k := by
       ext; simp
-    rw [Sigma.ι_comp_desc_assoc, ι_sigmaSpec_assoc, ← Spec.map_comp, ← CommRingCat.ofHom_comp,
-      this, CommRingCat.ofHom_id, Spec.map_id]
-    exact (Over.w (langKernelLift k a ha x (by simp))).trans Over.tensorUnit_hom
+    rw [Sigma.ι_comp_desc, ι_sigmaSpec_assoc, ← Spec.map_comp, ← CommRingCat.ofHom_comp, this,
+      CommRingCat.ofHom_id, Spec.map_id]
   rw [← congrFun (Hom.finrank_comp_left_of_isIso (Sigma.desc t) H.hom) s, hc,
     Hom.finrank_comp_left_of_isIso]
   refine (Hom.finrank_SpecMap_algebraMap k (P → k) s).trans ?_
