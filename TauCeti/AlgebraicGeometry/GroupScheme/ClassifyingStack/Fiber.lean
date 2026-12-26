@@ -255,6 +255,13 @@ noncomputable def regular : (torsorPseudofunctor G).obj (.mk (op W)) :=
     (Scheme.fppfTopology.over W.left).isTorsor_self _⟩
 
 variable (W) in
+/-- The scheme with `G_W`-action underlying `regular G W` is `G_W` acting on itself. -/
+@[simp]
+theorem regular_obj :
+    (regular G W).obj = Mod.regular ((Over.pullback W.hom).mapGrp.obj G).X :=
+  (rfl)
+
+variable (W) in
 /-- **The trivial torsor is `G_W` acting on itself**, up to isomorphism: `G_W` has the unit section
 over `W`. -/
 theorem nonempty_trivial_iso_regular : Nonempty (trivial G W ≅ regular G W) :=
