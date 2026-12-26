@@ -117,7 +117,10 @@ injection on homology and the retraction `K ⟶ L` a surjection
 (`CategoryTheory.Retract.homologyMap_i_injective`,
 `CategoryTheory.Retract.homologyMap_r_surjective`), and the inclusion and the idempotent
 `K ⟶ L ⟶ K` induce maps on homology with the same image
-(`CategoryTheory.Retract.range_homologyMap_i_eq_range_homologyMap_comp`).  A family of chain
+(`CategoryTheory.Retract.range_homologyMap_i_eq_range_homologyMap_comp`).  More generally, if
+`v : L ⟶ K` is a left inverse of `u : K ⟶ L` on homology up to a scalar `r`, then `r` kills the
+kernel of the map induced by `u`
+(`HomologicalComplex.smul_eq_zero_of_homologyMap_comp_eq_smul_id`).  A family of chain
 endomorphisms that is locally nilpotent on the degree-`n` term is locally nilpotent on the
 degree-`n` homology
 (`HomologicalComplex.iSup_wordKer_homologyMap_eq_top`), since the homology is a quotient of the
@@ -462,6 +465,17 @@ lemma _root_.CategoryTheory.Retract.range_homologyMap_i_eq_range_homologyMap_com
     LinearMap.range (homologyMap h.i n).hom = LinearMap.range (homologyMap (h.r ≫ h.i) n).hom := by
   rw [homologyMap_comp, ModuleCat.hom_comp, LinearMap.range_comp_of_range_eq_top _
     (LinearMap.range_eq_top.2 (h.homologyMap_r_surjective n))]
+
+/-- If `homologyMap (u ≫ v) n = r • 𝟙 _`, then `r` kills every class that `homologyMap u n`
+kills. -/
+theorem smul_eq_zero_of_homologyMap_comp_eq_smul_id {R : Type*} [CommRing R]
+    {ι : Type*} {c : ComplexShape ι} {K L : HomologicalComplex (ModuleCat R) c}
+    (u : K ⟶ L) (v : L ⟶ K) (r : R) (n : ι) (huv : homologyMap (u ≫ v) n = r • 𝟙 _)
+    {z : K.homology n} (hz : (homologyMap u n).hom z = 0) : r • z = 0 := by
+  have h := congrArg (fun w ↦ w.hom z) huv
+  simp only [homologyMap_comp, ModuleCat.hom_comp, LinearMap.comp_apply, hz, map_zero,
+    ModuleCat.hom_smul, ModuleCat.hom_id, LinearMap.smul_apply, LinearMap.id_apply] at h
+  exact h.symm
 
 variable {n} in
 /-- A degree-`n` cycle of a homological complex of modules has zero homology class exactly when it
