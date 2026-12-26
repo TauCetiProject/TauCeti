@@ -21,6 +21,9 @@ matrix rings `Matrix (n k) (n k) (End (t k))`
 (`CategoryTheory.Limits.Bicone.IsBilimit.endRingEquivPiMatrix`). In an `R`-linear category this is
 an isomorphism of `R`-algebras (`CategoryTheory.Limits.Bicone.IsBilimit.endAlgEquivPiMatrix`).
 
+Every endomorphism is the sum of its components between equal summands
+(`CategoryTheory.Limits.Bicone.IsBilimit.eq_sum_components`).
+
 Multiplication in `End` is in operator order, so the entry at `(i, j)` is the component from the
 summand `j` to the summand `i`.
 
@@ -42,13 +45,15 @@ variable {C : Type*} [Category C] [Preadditive C]
 variable {κ : Type*} [Fintype κ] {n : κ → Type*} [∀ k, Fintype (n k)] {t : κ → C}
   {b : Bicone fun p : Σ k, n k ↦ t p.1}
 
-/-- An endomorphism is the sum of its components between summands equal to the same `t k`. -/
-private lemma eq_sum_components (hb : b.IsBilimit) (o : HomOrthogonal t) (φ : b.pt ⟶ b.pt) :
-    ∑ k, ∑ i, ∑ j, b.π ⟨k, j⟩ ≫ (b.ι ⟨k, j⟩ ≫ φ ≫ b.π ⟨k, i⟩) ≫ b.ι ⟨k, i⟩ = φ := by
-  conv_rhs => rw [← Category.id_comp φ, ← Category.comp_id φ, ← IsBilimit.total hb]
+/-- An endomorphism of the cone point of a bilimit bicone with `n k` summands equal to `t k`, and no
+nonzero morphisms between distinct `t k`, is the sum of its components between summands equal to
+the same `t k`. For one copy of each summand this is
+`CategoryTheory.Limits.Bicone.IsBilimit.eq_sum_diagonal`. -/
+lemma eq_sum_components (hb : b.IsBilimit) (o : HomOrthogonal t) (φ : b.pt ⟶ b.pt) :
+    φ = ∑ k, ∑ i, ∑ j, b.π ⟨k, j⟩ ≫ (b.ι ⟨k, j⟩ ≫ φ ≫ b.π ⟨k, i⟩) ≫ b.ι ⟨k, i⟩ := by
+  conv_lhs => rw [← Category.id_comp φ, ← Category.comp_id φ, ← IsBilimit.total hb]
   simp only [sum_comp, comp_sum, Category.assoc, Fintype.sum_sigma]
   refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun i _ ↦ ?_
-  symm
   refine Finset.sum_eq_single k (fun k' _ hk ↦ Finset.sum_eq_zero fun j _ ↦ ?_) (by simp)
   simp [reassoc_of% o.eq_zero hk (b.ι ⟨k', j⟩ ≫ φ ≫ b.π ⟨k, i⟩)]
 
@@ -61,7 +66,7 @@ def endRingEquivPiMatrix (hb : b.IsBilimit) (o : HomOrthogonal t) :
     End b.pt ≃+* ∀ k, Matrix (n k) (n k) (End (t k)) where
   toFun φ k := .of fun i j ↦ .of (b.ι ⟨k, j⟩ ≫ φ.asHom ≫ b.π ⟨k, i⟩)
   invFun M := .of (∑ k, ∑ i, ∑ j, b.π ⟨k, j⟩ ≫ (M k i j).asHom ≫ b.ι ⟨k, i⟩)
-  left_inv φ := End.ext (hb.eq_sum_components o φ.asHom)
+  left_inv φ := End.ext (hb.eq_sum_components o φ.asHom).symm
   right_inv M := by
     classical
     ext k i j
@@ -104,6 +109,15 @@ lemma endRingEquivPiMatrix_symm_apply_asHom (hb : b.IsBilimit) (o : HomOrthogona
     ((hb.endRingEquivPiMatrix o).symm M).asHom =
       ∑ k, ∑ i, ∑ j, b.π ⟨k, j⟩ ≫ (M k i j).asHom ≫ b.ι ⟨k, i⟩ :=
   (rfl)
+
+/-- In an `R`-linear category,
+`CategoryTheory.Limits.Bicone.IsBilimit.endRingEquivPiMatrix` commutes with scalars. -/
+lemma endRingEquivPiMatrix_smul {R : Type*} [Semiring R] [Linear R C] (hb : b.IsBilimit)
+    (o : HomOrthogonal t) (r : R) (φ : End b.pt) :
+    hb.endRingEquivPiMatrix o (r • φ) = r • hb.endRingEquivPiMatrix o φ := by
+  ext k i j
+  simp only [Pi.smul_apply, Matrix.smul_apply, End.smul_asHom, endRingEquivPiMatrix_apply_asHom,
+    Linear.smul_comp, Linear.comp_smul]
 
 /-- In an `R`-linear category, the ring isomorphism
 `CategoryTheory.Limits.Bicone.IsBilimit.endRingEquivPiMatrix` between the endomorphisms of a

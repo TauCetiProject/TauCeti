@@ -17,18 +17,30 @@ for a finite family `t` with no nonzero arrows between distinct members. The mat
 endomorphism ring of a biproduct (`CategoryTheory.Limits.Bicone.IsBilimit.endRingEquivPiMatrix`)
 is then compatible with the dagger: `End X` is isomorphic, as a star algebra, to the product over
 `k` of the matrix algebras `Matrix (n k) (n k) (End (t k))` with the conjugate transpose
-(`TauCeti.IsOrthogonalSum.endStarAlgEquivPiMatrix`).
+(`TauCeti.IsOrthogonalSum.endStarAlgEquivPiMatrix`). Its underlying ring isomorphism is the one for
+the bicone of the orthogonal sum (`TauCeti.IsOrthogonalSum.toRingEquiv_endStarAlgEquivPiMatrix`).
 -/
 
 public noncomputable section
 
-open CategoryTheory Limits
+open CategoryTheory Limits TauCeti
+
+variable {C : Type*} [Category C] [Preadditive C] [DaggerCategory C]
+variable {κ : Type*} [Fintype κ] {n : κ → Type*} [∀ k, Fintype (n k)] {t : κ → C}
+
+/-- For an orthogonal bicone, `CategoryTheory.Limits.Bicone.IsBilimit.endRingEquivPiMatrix` sends
+the dagger of an endomorphism to the conjugate transposes of its matrices. -/
+theorem CategoryTheory.Limits.Bicone.IsBilimit.endRingEquivPiMatrix_star
+    {b : Bicone fun p : Σ k, n k ↦ t p.1} (hb : b.IsBilimit) (hbo : b.IsOrthogonal)
+    (o : HomOrthogonal t) (φ : End b.pt) :
+    hb.endRingEquivPiMatrix o (star φ) = star (hb.endRingEquivPiMatrix o φ) := by
+  ext k i j
+  simp only [Pi.star_apply, Matrix.star_apply, End.star_asHom, endRingEquivPiMatrix_apply_asHom,
+    dagger_comp, hbo.dagger_π, hbo.dagger_ι, Category.assoc]
 
 namespace TauCeti.IsOrthogonalSum
 
-variable {C : Type*} [Category C] [Preadditive C] [DaggerCategory C]
-variable {κ : Type*} [Fintype κ] {n : κ → Type*} [∀ k, Fintype (n k)]
-  {t : κ → C} {X : C} {v : ∀ p : Σ k, n k, t p.1 ⟶ X}
+variable {X : C} {v : ∀ p : Σ k, n k, t p.1 ⟶ X}
 variable (R : Type*) [CommSemiring R] [Linear R C]
 
 /-- **Matrix form of the endomorphism star algebra of an orthogonal sum.** Let `X` be the
@@ -39,18 +51,16 @@ orthogonal sum of `n k` copies of `t k` for each `k`, with no nonzero arrows bet
 def endStarAlgEquivPiMatrix (h : IsOrthogonalSum v) (o : HomOrthogonal t) :
     End X ≃⋆ₐ[R] ∀ k, Matrix (n k) (n k) (End (t k)) where
   __ := h.isBilimitBicone.endRingEquivPiMatrix o
-  map_star' a := by
-    ext k i j
-    have h' (a : End X) (i j : n k) : (h.isBilimitBicone.endRingEquivPiMatrix o a k i j).asHom =
-      v ⟨k, j⟩ ≫ a.asHom ≫ dagger (v ⟨k, i⟩) :=
-        h.isBilimitBicone.endRingEquivPiMatrix_apply_asHom o a k i j
-    exact (h' _ i j).trans (.trans (by simp) (congrArg dagger (h' a j i)).symm)
-  map_smul' r a := by
-    ext k i j
-    have h' (a : End X) : (h.isBilimitBicone.endRingEquivPiMatrix o a k i j).asHom =
-      v ⟨k, j⟩ ≫ a.asHom ≫ dagger (v ⟨k, i⟩) :=
-        h.isBilimitBicone.endRingEquivPiMatrix_apply_asHom o a k i j
-    exact (h' _).trans (.trans (by simp) (congrArg (r • ·) (h' a)).symm)
+  map_star' := h.isBilimitBicone.endRingEquivPiMatrix_star h.isOrthogonal_bicone o
+  map_smul' := h.isBilimitBicone.endRingEquivPiMatrix_smul o
+
+/-- The underlying ring isomorphism of `TauCeti.IsOrthogonalSum.endStarAlgEquivPiMatrix` is
+`CategoryTheory.Limits.Bicone.IsBilimit.endRingEquivPiMatrix` for the bicone of the orthogonal
+sum. -/
+@[simp]
+theorem toRingEquiv_endStarAlgEquivPiMatrix (h : IsOrthogonalSum v) (o : HomOrthogonal t) :
+    (h.endStarAlgEquivPiMatrix R o).toRingEquiv = h.isBilimitBicone.endRingEquivPiMatrix o :=
+  (rfl)
 
 /-- The entry at `(i, j)` of the matrix at `k` of an endomorphism `a` under
 `TauCeti.IsOrthogonalSum.endStarAlgEquivPiMatrix` is `v ⟨k, j⟩ ≫ a ≫ dagger (v ⟨k, i⟩)`. -/

@@ -7,8 +7,7 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.CStarMatrix
 public import TauCeti.Analysis.CStarAlgebra.Category.Hom.Inner
-import TauCeti.Analysis.CStarAlgebra.Category.Idempotent
-import TauCeti.CategoryTheory.Dagger.Biproduct.EndMatrix
+public import TauCeti.CategoryTheory.Dagger.Biproduct.EndMatrix
 import TauCeti.CategoryTheory.Linear.Endomorphism
 
 /-!
@@ -18,7 +17,9 @@ Let an object `X` of a C*-category be the orthogonal sum of `n k` copies of `t k
 are finitely many pairwise non-isomorphic objects with scalar endomorphisms. Then `End X` is
 isomorphic, as a star algebra, to the product over `k` of the matrix algebras
 `CStarMatrix (n k) (n k) ℂ` (`TauCeti.IsOrthogonalSum.endStarAlgEquivPiCStarMatrix`). The entries
-of the matrices of `a` are the inner products `⟪v_i, a v_j⟫` in the space `t k ⟶ X`.
+of the matrices of `a` are the inner products `⟪v_i, a v_j⟫` in the space `t k ⟶ X`. They are the
+scalars of the entries, in `End (t k)`, of the matrix form in a dagger category
+(`TauCeti.IsOrthogonalSum.algebraMap_endStarAlgEquivPiCStarMatrix_apply`).
 
 The size of the matrix algebra at `k` is the multiplicity of `t k` in `X`, which is the dimension of
 `t k ⟶ X` (`TauCeti.IsOrthogonalSum.finrank_hom`). An object which is a finite orthogonal sum of
@@ -57,16 +58,29 @@ section Equiv
 variable {κ : Type*} [Fintype κ] {n : κ → Type*} [∀ k, Fintype (n k)]
   {t : κ → C} {v : ∀ p : Σ k, n k, t p.1 ⟶ X}
 
-/-- The inner product `⟪v_i, a v_j⟫` is the scalar giving the entry at `(i, j)` of the matrix of `a`
-with coefficients in `End (t k)`. -/
-private theorem algebraMap_inner_eq (h : IsOrthogonalSum v)
+/-- The matrix at `k` of an endomorphism `a`, with entries `⟪v_i, a v_j⟫`. -/
+private def innerMatrix (v : ∀ p : Σ k, n k, t p.1 ⟶ X)
+    (ht : ∀ k, Function.Bijective (algebraMap ℂ (End (t k)))) (a : End X) (k : κ) :
+    CStarMatrix (n k) (n k) ℂ :=
+  .ofMatrix <| .of fun i j ↦
+    letI := homInnerProductSpace X (ht k)
+    inner ℂ (v ⟨k, i⟩) (v ⟨k, j⟩ ≫ a.asHom)
+
+omit [Fintype κ] [∀ k, Fintype (n k)] in
+private theorem innerMatrix_apply (ht : ∀ k, Function.Bijective (algebraMap ℂ (End (t k))))
+    (a : End X) (k : κ) (i j : n k) :
+    letI := homInnerProductSpace X (ht k)
+    innerMatrix v ht a k i j = inner ℂ (v ⟨k, i⟩) (v ⟨k, j⟩ ≫ a.asHom) := by
+  rw [innerMatrix, CStarMatrix.ofMatrix_apply, Matrix.of_apply]
+
+private theorem algebraMap_innerMatrix_apply (h : IsOrthogonalSum v)
     (ht : ∀ k, Function.Bijective (algebraMap ℂ (End (t k)))) (o : HomOrthogonal t) (a : End X)
     (k : κ) (i j : n k) :
-    letI := homInnerProductSpace X (ht k)
-    algebraMap ℂ (End (t k)) (inner ℂ (v ⟨k, i⟩) (v ⟨k, j⟩ ≫ a.asHom)) =
+    algebraMap ℂ (End (t k)) (innerMatrix v ht a k i j) =
       h.endStarAlgEquivPiMatrix ℂ o a k i j := by
   ext
-  rw [End.algebraMap_asHom, homInner_smul_id, endStarAlgEquivPiMatrix_apply_asHom, Category.assoc]
+  rw [innerMatrix_apply, End.algebraMap_asHom, homInner_smul_id,
+    endStarAlgEquivPiMatrix_apply_asHom, Category.assoc]
 
 /-- **The endomorphism algebra of an orthogonal sum as a product of matrix algebras.** In a
 C*-category, let `X` be the orthogonal sum of `n k` copies of `t k` for each `k`, where the objects
@@ -76,38 +90,40 @@ is the product of the matrix algebras `CStarMatrix (n k) (n k) ℂ` as a star al
 def endStarAlgEquivPiCStarMatrix (h : IsOrthogonalSum v)
     (ht : ∀ k, Function.Bijective (algebraMap ℂ (End (t k)))) (o : HomOrthogonal t) :
     End X ≃⋆ₐ[ℂ] ∀ k, CStarMatrix (n k) (n k) ℂ where
-  toFun a k := .ofMatrix <| .of fun i j ↦
-    letI := homInnerProductSpace X (ht k)
-    inner ℂ (v ⟨k, i⟩) (v ⟨k, j⟩ ≫ a.asHom)
+  toFun := innerMatrix v ht
   invFun M := (h.endStarAlgEquivPiMatrix ℂ o).symm fun k ↦
     .of fun i j ↦ algebraMap ℂ (End (t k)) (M k i j)
   left_inv a := by
     rw [StarAlgEquiv.symm_apply_eq]
     ext1 k
     ext1 i j
-    exact h.algebraMap_inner_eq ht o a k i j
+    rw [Matrix.of_apply, h.algebraMap_innerMatrix_apply ht o]
   right_inv M := by
     ext k i j
-    refine (ht k).1 ((h.algebraMap_inner_eq ht o _ k i j).trans ?_)
-    rw [StarAlgEquiv.apply_symm_apply, Matrix.of_apply]
+    apply (ht k).1
+    rw [h.algebraMap_innerMatrix_apply ht o, StarAlgEquiv.apply_symm_apply, Matrix.of_apply]
   map_mul' a a' := by
     ext k i j
-    refine (ht k).1 ((h.algebraMap_inner_eq ht o _ k i j).trans ?_)
-    rw [map_mul, Pi.mul_apply, Matrix.mul_apply]
-    simp only [← h.algebraMap_inner_eq ht o, Pi.mul_apply, CStarMatrix.mul_apply, map_sum, map_mul,
-      CStarMatrix.ofMatrix_apply, Matrix.of_apply]
+    apply (ht k).1
+    simp only [h.algebraMap_innerMatrix_apply ht o, map_mul, Pi.mul_apply, Matrix.mul_apply,
+      CStarMatrix.mul_apply, map_sum]
   map_add' a a' := by
     ext k i j
-    simp [CStarMatrix.add_apply, inner_add_right]
+    apply (ht k).1
+    simp only [h.algebraMap_innerMatrix_apply ht o, map_add, Pi.add_apply, Matrix.add_apply,
+      CStarMatrix.add_apply]
   map_star' a := by
     ext k i j
-    refine (ht k).1 ((h.algebraMap_inner_eq ht o _ k i j).trans ?_)
-    rw [map_star, Pi.star_apply, Matrix.star_apply, ← h.algebraMap_inner_eq ht o]
-    exact (algebraMap_star_comm _).symm
+    apply (ht k).1
+    rw [h.algebraMap_innerMatrix_apply ht o, map_star, Pi.star_apply, Matrix.star_apply,
+      Pi.star_apply, CStarMatrix.star_apply, algebraMap_star_comm,
+      h.algebraMap_innerMatrix_apply ht o]
   map_smul' c a := by
     ext k i j
-    let := homInnerProductSpace X (ht k)
-    simpa [CStarMatrix.smul_apply] using inner_smul_right (𝕜 := ℂ) (v ⟨k, i⟩) (v ⟨k, j⟩ ≫ a.asHom) c
+    apply (ht k).1
+    rw [h.algebraMap_innerMatrix_apply ht o, map_smul, Pi.smul_apply, Matrix.smul_apply,
+      Pi.smul_apply, CStarMatrix.smul_apply, smul_eq_mul, map_mul, ← Algebra.smul_def,
+      h.algebraMap_innerMatrix_apply ht o]
 
 /-- The entry at `(i, j)` of the matrix at `k` of an endomorphism `a` under
 `TauCeti.IsOrthogonalSum.endStarAlgEquivPiCStarMatrix` is the inner product of `v ⟨k, i⟩` and
@@ -118,7 +134,16 @@ theorem endStarAlgEquivPiCStarMatrix_apply (h : IsOrthogonalSum v)
     (k : κ) (i j : n k) :
     letI := homInnerProductSpace X (ht k)
     h.endStarAlgEquivPiCStarMatrix ht o a k i j = inner ℂ (v ⟨k, i⟩) (v ⟨k, j⟩ ≫ a.asHom) :=
-  (rfl)
+  innerMatrix_apply ht a k i j
+
+/-- The entries of `TauCeti.IsOrthogonalSum.endStarAlgEquivPiCStarMatrix` are the scalars of the
+entries, in `End (t k)`, of `TauCeti.IsOrthogonalSum.endStarAlgEquivPiMatrix`. -/
+theorem algebraMap_endStarAlgEquivPiCStarMatrix_apply (h : IsOrthogonalSum v)
+    (ht : ∀ k, Function.Bijective (algebraMap ℂ (End (t k)))) (o : HomOrthogonal t) (a : End X)
+    (k : κ) (i j : n k) :
+    algebraMap ℂ (End (t k)) (h.endStarAlgEquivPiCStarMatrix ht o a k i j) =
+      h.endStarAlgEquivPiMatrix ℂ o a k i j :=
+  h.algebraMap_innerMatrix_apply ht o a k i j
 
 /-- The endomorphism with given matrices `M k` is the linear combination of the arrows
 `dagger (v ⟨k, j⟩) ≫ v ⟨k, i⟩` with coefficients `M k i j`. -/
