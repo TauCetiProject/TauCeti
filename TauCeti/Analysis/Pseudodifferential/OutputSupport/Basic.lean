@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.Support
 public import TauCeti.Analysis.Pseudodifferential.Quantization
 import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 import Mathlib.Analysis.Distribution.SchwartzSpace.CompactSupport
+import TauCeti.Analysis.Distribution.TestFunction.Inner
 
 /-!
 # The quantization determines the symbol, and output support
@@ -44,7 +45,9 @@ input but has output support in no proper subset
 * `TauCeti.Symbol.quantizeSchwartzValue_injective` and
   `TauCeti.Symbol.coefficient_eq_of_forall_quantizeSchwartzValue_eq`: a symbol is determined by
   its quantization, even across different orders, and already by its quantization on test
-  functions (`TauCeti.Symbol.coefficient_eq_of_forall_testFunction_quantizeSchwartzValue_eq`).
+  functions (`TauCeti.Symbol.coefficient_eq_of_forall_testFunction_quantizeSchwartzValue_eq`)
+  and, for values in a complex Hilbert space, by the pairings of its quantization
+  (`TauCeti.Symbol.coefficient_eq_of_forall_integral_inner_eq`).
 * `TauCeti.Symbol.hasCompactSpatialSupport_iff_exists_tsupport_quantizeSchwartzValue_subset`: a
   symbol has compact spatial support exactly when its quantization has output support in a
   compact set.
@@ -220,3 +223,27 @@ theorem hasCompactSpatialSupport_iff_exists_tsupport_quantizeSchwartzValue_subse
 end Symbol
 
 end TauCeti
+
+namespace TauCeti.Symbol
+
+variable {n : ℕ} {V W : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
+  [NormedAddCommGroup W] [NormedSpace ℂ W] [CompleteSpace W]
+
+/-- **A symbol is determined by the pairings of its quantization.** Two symbols `b` and `c`, of any
+orders, with `∫ ⟪u, Op(b) v⟫ = ∫ ⟪u, Op(c) v⟫` for all compactly supported Schwartz functions `u`
+and `v` have the same coefficient. -/
+theorem coefficient_eq_of_forall_integral_inner_eq {m' m'' : ℝ} {b : Symbol n W V m'}
+    {c : Symbol n W V m''}
+    (h : ∀ (u : 𝓢(CoordinateSpace n, V)) (v : 𝓢(CoordinateSpace n, W)), HasCompactSupport u →
+      HasCompactSupport v →
+        ∫ x, inner ℂ (u x) (quantizeSchwartzValue b.coefficient v x) =
+          ∫ x, inner ℂ (u x) (quantizeSchwartzValue c.coefficient v x)) :
+    b.coefficient = c.coefficient := by
+  refine coefficient_eq_of_forall_quantizeSchwartzValue_eq fun v hv ↦
+    eq_of_forall_integral_inner_eq_of_continuous (𝕜 := ℂ) (μ := volume)
+      (b.contDiff_quantizeSchwartzValue v).continuous
+      (c.contDiff_quantizeSchwartzValue v).continuous fun u ↦ ?_
+  have hu := u.hasCompactSupport
+  simpa only [HasCompactSupport.toSchwartzMap_toFun] using h (hu.toSchwartzMap u.contDiff) v hu hv
+
+end TauCeti.Symbol
