@@ -52,7 +52,7 @@ The names are in the namespace `TauCeti.MaxUnramifiedCompletion`.
 * `KottwitzSet.IsNewtonRepresentative.exists_comp_eq`: two rational representatives of one class are
   conjugate over `Breve E`.
 * `KottwitzSet.IsNewtonRepresentative.mapDomain`: functoriality in `G`.
-* `KottwitzSet.isBasic_iff_exists_isNewtonRepresentative`,
+* `KottwitzSet.isBasic_iff_exists_isNewtonRepresentative_isCentralPoint`,
   `KottwitzSet.IsBasic.existsUnique_isNewtonRepresentative`: a class is basic exactly when it has a
   central representative, and a basic class has exactly one representative.
 * `KottwitzSet.IsNewtonRepresentative.isBasic_iff_centralizerHopfIdeal_eq_bot`: the class is basic
@@ -66,6 +66,8 @@ The names are in the namespace `TauCeti.MaxUnramifiedCompletion`.
 
 ## References
 
+* M. Kisin, K. Madapusi Pera, S. W. Shin, *Honda–Tate theory for Shimura varieties*, §1.1.3,
+  condition (1.1.3.1), for rational Newton representatives.
 * R. E. Kottwitz, *Isocrystals with additional structure*, Compositio Math. 56 (1985), §§4–6.
 * R. E. Kottwitz, *Isocrystals with additional structure. II*, Compositio Math. 109 (1997), §§3–5.
 * M. Rapoport, M. Richartz, *On the classification and specialization of F-isocrystals with
@@ -250,7 +252,7 @@ theorem IsNewtonRepresentative.isBasic_iff_centralizerHopfIdeal_eq_bot
 
 /-- **A class is basic if and only if it has a central rational representative.** In particular the
 Newton morphisms of the elements of a basic class are defined over `E`. -/
-theorem isBasic_iff_exists_isNewtonRepresentative :
+theorem isBasic_iff_exists_isNewtonRepresentative_isCentralPoint :
     x.IsBasic ↔ ∃ ν, x.IsNewtonRepresentative ν ∧
       HopfAlgebra.IsCentralPoint (toConv ν.toAlgHom) := by
   refine ⟨fun hx ↦ ?_, fun ⟨ν, hν, h⟩ ↦ hν.isBasic_iff.2 h⟩
@@ -263,7 +265,7 @@ theorem isBasic_iff_exists_isNewtonRepresentative :
 /-- **A basic class has exactly one rational representative.** -/
 theorem IsBasic.existsUnique_isNewtonRepresentative (hx : x.IsBasic) :
     ∃! ν, x.IsNewtonRepresentative ν := by
-  obtain ⟨ν, hν, -⟩ := isBasic_iff_exists_isNewtonRepresentative.1 hx
+  obtain ⟨ν, hν, -⟩ := isBasic_iff_exists_isNewtonRepresentative_isCentralPoint.1 hx
   refine ⟨ν, hν, fun ν' ⟨b', hb', h'⟩ ↦ ?_⟩
   obtain ⟨b, rfl, h⟩ := hν
   exact BialgHom.monoidAlgebraBaseChange_injective (algebraMap E (Breve E)).injective
@@ -373,8 +375,7 @@ theorem isNewtonRepresentative_mk_diagonalCoordinateMap_iff (hπ : Irreducible �
   -- The slopes of `b` are those of `b'`, for which the `i`-th standard basis vector has slope
   -- `s i`.
   have hbb' := congrArg (GeneralLinear.twistedConjClassesEquiv n _) hb'
-  rw [GeneralLinear.twistedConjClassesEquiv_mk, GeneralLinear.twistedConjClassesEquiv_mk,
-    GeneralLinear.pointsMulEquiv_apply, GeneralLinear.pointsMulEquiv_apply] at hbb'
+  simp only [GeneralLinear.twistedConjClassesEquiv_mk, GeneralLinear.pointsMulEquiv_apply] at hbb'
   rw [← MonoidHom.TwistedConjClasses.hasNewtonSlopes_mk, ← hbb',
     MonoidHom.TwistedConjClasses.hasNewtonSlopes_mk,
     ← GeneralLinear.hasNewtonSlopes_semilinearEndOfPoint_iff]

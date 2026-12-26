@@ -104,16 +104,20 @@ theorem pointsHomOfBaseChange_monoidAlgebraBaseChange (ν₀ : H →ₐc[E] Mono
     (φ : L →ₐ[E] B) :
     pointsHomOfBaseChange (ν₀.monoidAlgebraBaseChange L) φ = BialgHom.mapDomain ν₀ := by
   refine MonoidHom.ext fun z ↦ ofConv_injective (AlgHom.ext fun h ↦ ?_)
-  have key (y : MonoidAlgebra E X) : ((MonoidAlgebra.mapAlgHom X (Algebra.ofId E L) y).coeff.sum
-      fun x a ↦ φ a * z.ofConv (MonoidAlgebra.single x 1)) = z.ofConv y := by
-    induction y using MonoidAlgebra.induction_linear with
-    | zero => simp
-    | add y y' hy hy' =>
-      rw [map_add, MonoidAlgebra.coeff_add, Finsupp.sum_add_index' (by simp) (by simp [add_mul]),
-        hy, hy', map_add]
-    | single x a =>
-      simp [Algebra.ofId_apply, ← Algebra.smul_def, ← map_smul]
-  simpa [pointsHomOfBaseChange_apply] using key (ν₀ h)
+  let := φ.toRingHom.toAlgebra
+  have : IsScalarTower E L B := .of_algebraMap_eq' φ.comp_algebraMap.symm
+  -- The point `z` is the evaluation of `E[X]` at a character `χ`, which extends to `L[X]`.
+  obtain ⟨χ, hχ⟩ := (MonoidAlgebra.lift E B X).surjective z.ofConv
+  have hz (x : X) : z.ofConv (MonoidAlgebra.single x 1) = χ x := by simp [← hχ]
+  -- The structure map of the algebra structure given by `φ` is `φ`.
+  have hφ (a : L) : φ a = algebraMap L B a := rfl
+  have hmap : MonoidAlgebra.mapAlgHom X (Algebra.ofId E L) (ν₀ h) =
+      MonoidAlgebra.mapRingHom X (algebraMap E L) (ν₀ h) := by
+    ext
+    simp [Algebra.ofId_apply]
+  have key := MonoidAlgebra.lift_mapRingHom_algebraMap (S := L) χ (ν₀ h)
+  rw [MonoidAlgebra.lift_apply', hχ, ← hmap] at key
+  simpa [pointsHomOfBaseChange_apply, hz, hφ] using key
 
 /-- **Naturality in the value algebra**: `ψ : B → B'` carries the value at `z` of the homomorphism
 for `φ` to the value at `ψ(z)` of the homomorphism for `ψ ∘ φ`. -/

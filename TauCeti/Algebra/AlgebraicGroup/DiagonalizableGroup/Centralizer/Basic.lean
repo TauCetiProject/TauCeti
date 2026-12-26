@@ -356,25 +356,34 @@ theorem mem_centralizerPointsSubgroup_iff_monoidAlgebraBaseChange_comp_eq {K : T
     g ∈ centralizerPointsSubgroup π (.of R K) ↔
       (π.monoidAlgebraBaseChange K).comp (HopfAlgebra.pointConjugationBialgEquiv
         (AlgHom.baseChangePointsMulEquiv (K := K) g)).toBialgHom = π.monoidAlgebraBaseChange K := by
+  -- The points `g` and `π` of `G_K` with values in `K[X]`.
+  let c : WithConv (K ⊗[R] H →ₐ[K] MonoidAlgebra K X) :=
+    AlgHom.mapValue (Algebra.ofId K (MonoidAlgebra K X)) (AlgHom.baseChangePointsMulEquiv g)
+  let ν : WithConv (K ⊗[R] H →ₐ[K] MonoidAlgebra K X) :=
+    toConv (π.monoidAlgebraBaseChange K).toAlgHom
+  have hconj : (π.monoidAlgebraBaseChange K).comp (HopfAlgebra.pointConjugationBialgEquiv
+      (AlgHom.baseChangePointsMulEquiv (K := K) g)).toBialgHom = π.monoidAlgebraBaseChange K ↔
+      Commute c ν := by
+    have h : toConv ((π.monoidAlgebraBaseChange K).comp (HopfAlgebra.pointConjugationBialgEquiv
+        (AlgHom.baseChangePointsMulEquiv (K := K) g)).toBialgHom).toAlgHom = c * ν * c⁻¹ := by
+      rw [← HopfAlgebra.mapDomain_pointConjugationBialgEquiv, mapDomain_apply, comp_toAlgHom]
+    rw [← (toConv_injective.comp coe_toAlgHom_injective).eq_iff, commute_iff_eq,
+      ← mul_inv_eq_iff_eq_mul]
+    exact Eq.congr_left h
+  -- As points of `G` they are the images of `g` and `π` under `K ⊗[R] R[X] ≃ K[X]`.
   let e := MonoidAlgebra.scalarTensorBialgEquiv R K (G := X)
   let ψ : K ⊗[R] MonoidAlgebra R X →ₐ[R] MonoidAlgebra K X :=
     (e : K ⊗[R] MonoidAlgebra R X →ₐ[K] MonoidAlgebra K X).restrictScalars R
-  rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker, AlgHom.toRingHom_eq_coe,
-    centralizerHopfIdeal_le_ker_iff_commute_of_injective π g ψ e.injective,
-    ← coe_toAlgHom_injective.eq_iff, comp_toAlgHom, HopfAlgebra.pointConjugationBialgEquiv_toAlgHom,
-    ← toConv_injective.eq_iff, ← ofConv_toConv (π.monoidAlgebraBaseChange K).toAlgHom,
-    HopfAlgebra.comp_pointConjugationAlgHom, mul_inv_eq_iff_eq_mul, ← commute_iff_eq]
   let E := AlgHom.baseChangePointsMulEquiv (k := R) (K := K) (A := H) (R := MonoidAlgebra K X)
-  have hleft : E (AlgHom.mapValue (ψ.comp Algebra.TensorProduct.includeLeft) g) =
-      AlgHom.mapValue (Algebra.ofId K (MonoidAlgebra K X))
-        (AlgHom.baseChangePointsMulEquiv (K := K) g) := by
+  have hc : E (AlgHom.mapValue (ψ.comp Algebra.TensorProduct.includeLeft) g) = c := by
     refine ofConv_injective (Algebra.TensorProduct.ext' fun s x ↦ ?_)
-    simp [E, ψ, e, Algebra.ofId_apply, MonoidAlgebra.one_def, MonoidAlgebra.coe_algebraMap]
-  have hright : E (mapDomain π (toConv (ψ.comp Algebra.TensorProduct.includeRight))) =
-      toConv (π.monoidAlgebraBaseChange K).toAlgHom := by
+    simp [E, c, ψ, e, Algebra.ofId_apply, MonoidAlgebra.one_def, MonoidAlgebra.coe_algebraMap]
+  have hν : E (mapDomain π (toConv (ψ.comp Algebra.TensorProduct.includeRight))) = ν := by
     refine ofConv_injective (Algebra.TensorProduct.ext' fun s x ↦ ?_)
-    simp [E, ψ, e]
-  rw [← hleft, ← hright, commute_map_iff E.injective]
+    simp [E, ν, ψ, e]
+  rw [hconj, ← hc, ← hν, commute_map_iff E.injective,
+    CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker]
+  exact centralizerHopfIdeal_le_ker_iff_commute_of_injective π g ψ e.injective
 
 /-! ## Rational points -/
 

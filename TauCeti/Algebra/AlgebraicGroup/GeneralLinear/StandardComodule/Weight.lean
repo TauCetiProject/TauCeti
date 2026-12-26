@@ -85,7 +85,9 @@ private theorem pointToGeneralLinear_eq_diagonal_iff
     ∀ j, 1 ⊗ₜ Pi.single j 1 ∈
       DiagonalizableGroup.weightSpace (L ⊗[E] (Fin n → E)) ν.toCoalgHom (wt j) := by
   set f := (AlgHom.liftEquiv E L (coordinateHopfAlgebra E n) (MonoidAlgebra L X)).symm
-    (ν : L ⊗[E] coordinateHopfAlgebra E n →ₐ[L] MonoidAlgebra L X) with hf
+    (ν : L ⊗[E] coordinateHopfAlgebra E n →ₐ[L] MonoidAlgebra L X)
+  have hf : AlgHom.liftEquiv E L (coordinateHopfAlgebra E n) (MonoidAlgebra L X) f = ν :=
+    Equiv.apply_symm_apply _ _
   let ε := TensorProduct.piScalarRight E (MonoidAlgebra L X) (MonoidAlgebra L X) (Fin n)
   have hε (j : Fin n) : ε (1 ⊗ₜ Pi.single j 1) = Pi.single j 1 :=
     (LinearEquiv.symm_apply_eq _).1 (TensorProduct.piScalarRight_symm_single ..) |>.symm
@@ -94,16 +96,15 @@ private theorem pointToGeneralLinear_eq_diagonal_iff
   -- Both sides say that `ν` acts on the `j`-th basis vector by the scalar `[wt j]`.
   have hact := Comodule.endOfPoint_liftEquiv_one_tmul_eq_tmul_iff (K := L) f
     (MonoidAlgebra.single (wt j) 1) (1 ⊗ₜ[E] (Pi.single j 1 : Fin n → E))
-  rw [hf, Equiv.apply_symm_apply, ← hf, LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply,
-    map_one] at hact
+  simp only [hf, LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply, map_one] at hact
   rw [DiagonalizableGroup.mem_weightSpace_iff_endOfPoint]
   refine Iff.trans ?_ hact.symm
-  rw [← ε.injective.eq_iff, map_smul, hε]
-  have hL := LinearMap.congr_fun (piScalarRight_comp_endOfPoint E n (toConv f))
-    (1 ⊗ₜ[E] (Pi.single j 1 : Fin n → E))
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hL
-  rw [hL, hε, Matrix.GeneralLinearGroup.toLin_apply, Matrix.mulVecLin_apply,
-    Matrix.mulVec_single_one]
+  -- In coordinates, `ν` maps the `j`-th basis vector to the `j`-th column of its matrix.
+  have hcol : ε (Comodule.endOfPoint (Fin n → E) f (1 ⊗ₜ Pi.single j 1)) =
+      (pointToGeneralLinear n (toConv f) : Matrix (Fin n) (Fin n) (MonoidAlgebra L X)).col j := by
+    simpa [ε, hε, -TensorProduct.piScalarRight_apply] using LinearMap.congr_fun
+      (piScalarRight_comp_endOfPoint E n (toConv f)) (1 ⊗ₜ[E] (Pi.single j 1 : Fin n → E))
+  rw [← ε.injective.eq_iff, map_smul, hε, hcol]
   refine Eq.congr_right (funext fun k ↦ ?_)
   by_cases hkj : k = j <;> simp [hkj]
 
@@ -116,17 +117,25 @@ theorem eq_monoidAlgebraBaseChange_diagonalCoordinateMap_iff
         (Pi.basisFun E (Fin n)) wt).monoidAlgebraBaseChange L ↔
       ∀ j, 1 ⊗ₜ Pi.single j 1 ∈
         DiagonalizableGroup.weightSpace (L ⊗[E] (Fin n → E)) ν.toCoalgHom (wt j) := by
-  rw [← pointToGeneralLinear_eq_diagonal_iff]
+  set D := DiagonalizableGroup.diagonalCoordinateMap (Pi.basisFun E (Fin n)) wt
+  -- A homomorphism `D(X) → GL_n` over `L` is determined by its matrix over `L[X]`.
+  let M (ν : L ⊗[E] coordinateHopfAlgebra E n →ₐc[L] MonoidAlgebra L X) :
+      Matrix.GeneralLinearGroup (Fin n) (MonoidAlgebra L X) :=
+    pointToGeneralLinear n (toConv ((AlgHom.liftEquiv E L _ _).symm (ν : _ →ₐ[L] _)))
+  have hM : Function.Injective M := by
+    simp only [M, ← pointsMulEquiv_apply]
+    exact (pointsMulEquiv n).injective.comp <| toConv_injective.comp <|
+      (AlgHom.liftEquiv E L _ _).symm.injective.comp BialgHom.coe_toAlgHom_injective
   -- The matrix of the diagonal homomorphism.
-  have hD := DiagonalizableGroup.pointToGeneralLinear_comp_diagonalCoordinateMap
-    (Pi.basisFun E (Fin n)) wt (toConv (MonoidAlgebra.mapAlgHom X (Algebra.ofId E L)))
-  simp only [DiagonalizableGroup.charOfPoint_apply_coe, MonoidAlgebra.mapAlgHom_single,
-    map_one] at hD
-  rw [← hD, Units.val_inj, ← pointsMulEquiv_apply, ← pointsMulEquiv_apply,
-    EquivLike.apply_eq_iff_eq, toConv_injective.eq_iff, Equiv.symm_apply_eq,
-    ← BialgHom.coe_toAlgHom_injective.eq_iff]
-  refine Eq.congr_right (Algebra.TensorProduct.ext' fun a x ↦ ?_)
-  simp
+  have hD : (M (D.monoidAlgebraBaseChange L) : Matrix (Fin n) (Fin n) (MonoidAlgebra L X)) =
+      Matrix.diagonal fun j ↦ MonoidAlgebra.single (wt j) 1 := by
+    have hlift : (AlgHom.liftEquiv E L _ _).symm (D.monoidAlgebraBaseChange L : _ →ₐ[L] _) =
+        (MonoidAlgebra.mapAlgHom X (Algebra.ofId E L)).comp D.toAlgHom :=
+      AlgHom.ext fun x ↦ by simp
+    simpa [M, hlift] using DiagonalizableGroup.pointToGeneralLinear_comp_diagonalCoordinateMap
+      (Pi.basisFun E (Fin n)) wt (toConv (MonoidAlgebra.mapAlgHom X (Algebra.ofId E L)))
+  rw [← pointToGeneralLinear_eq_diagonal_iff, ← hD, Units.val_inj]
+  exact hM.eq_iff.symm
 
 end Diagonal
 
