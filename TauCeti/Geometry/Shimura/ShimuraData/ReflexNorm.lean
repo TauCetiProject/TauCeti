@@ -43,7 +43,8 @@ special points of a Shimura variety is stated in terms of this homomorphism.
 * `TauCeti.Shimura.baseChangePointsMulEquiv_mapDomain_reflexNorm`: the product formula.
 * `TauCeti.Shimura.mapDomain_reflexNorm_of_eq_baseChangeCocharacter`: if `μ_h` is defined over `ℚ`,
   the reflex norm is `μ_h ∘ N_{E/ℚ}`.
-* `TauCeti.Shimura.finiteIdelicReflexNorm_unitEmbedding`: the reflex norm of a principal finite idele.
+* `TauCeti.Shimura.finiteIdelicReflexNorm_unitEmbedding`: the reflex norm of a principal finite
+  idele.
 
 ## References
 
