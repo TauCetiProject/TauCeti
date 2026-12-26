@@ -7,34 +7,35 @@ module
 
 public import TauCeti.Algebra.Category.EquivariantModuleCat.Basic
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
-public import Mathlib.CategoryTheory.Preadditive.Schur
+public import Mathlib.CategoryTheory.Linear.Basic
+public import Mathlib.CategoryTheory.Simple
+public import Mathlib.RingTheory.SimpleModule.Basic
 import Mathlib.Algebra.Category.ModuleCat.Simple
 import Mathlib.Algebra.SkewMonoidAlgebra.Lift
 public import Mathlib.CategoryTheory.Abelian.Transfer
 
 /-!
-# The abelian category of equivariant modules, and Schur's lemma
+# The linear and abelian structure of the category of equivariant modules
 
 Let a monoid `Γ` act on a ring `A`. The category `EquivariantModuleCat A Γ` of `Γ`-equivariant
 `A`-modules is abelian, because it is equivalent to the category of modules over the skew monoid
-algebra. Its simple objects are the nonzero equivariant modules without proper `Γ`-stable
-submodules. So Schur's lemma holds: a nonzero equivariant map between two such modules is bijective,
-and by Mathlib's `CategoryTheory.isIso_iff_ne_zero` the endomorphism ring of a simple object is a
-division ring. If `A` is a field, this is Schur's lemma for semilinear representations.
+algebra. If `A` is an algebra over a field `k` and `Γ` acts by `k`-linear maps, the category is
+`k`-linear. Its simple objects are the nonzero equivariant modules whose only `Γ`-stable submodules
+are `⊥` and `⊤`. If `A` is a field, these are the irreducible semilinear representations of `Γ`.
 
 ## Main results
 
 * `TauCeti.EquivariantModuleCat.simple_iff`: simple objects in terms of stable submodules.
-* `TauCeti.EquivariantModuleCat.bijective_of_ne_zero`: **Schur's lemma**.
 * `TauCeti.EquivariantModuleCat.mono_iff_injective`,
   `TauCeti.EquivariantModuleCat.epi_iff_surjective` and
   `TauCeti.EquivariantModuleCat.isIso_iff_bijective`: categorical properties of an equivariant map
   in terms of elements.
+* `TauCeti.EquivariantModuleCat.smul_hom_apply`: the scalars of `k` act on the values of a map.
 
 ## References
 
 * K. S. Kedlaya, *Local monodromy of p-adic differential equations: an overview* (2005),
-  Lemma 4.2.4.
+  Section 4.2.
 -/
 
 public noncomputable section
@@ -95,6 +96,40 @@ instance : Preadditive (EquivariantModuleCat.{v} A Γ) where
   add_comp _ _ _ _ _ _ := hom_ext <| LinearMap.ext fun x ↦ by simp
   comp_add _ _ _ _ _ _ := hom_ext <| LinearMap.ext fun x ↦ by simp
 
+section Linear
+
+/-! The scalars form a field, as in Mathlib's `ModuleCat.linearOverField`. For a general commutative
+ring, the case `ℤ` would compete with the `ℤ`-module structure of a preadditive category. -/
+
+variable {k : Type*} [Field k] [Algebra k A] [SMulCommClass Γ k A]
+
+instance (X Y : EquivariantModuleCat.{v} A Γ) : SMul k (X ⟶ Y) :=
+  ⟨fun c f ↦ homMk
+    { toFun := fun x ↦ algebraMap k A c • f.hom x
+      map_add' := fun x y ↦ by rw [map_add, smul_add]
+      map_smul' := fun a x ↦ by
+        rw [map_smul, RingHom.id_apply, smul_smul, smul_smul, Algebra.commutes] }
+    fun g x ↦ by simp [smul_distrib_smul]⟩
+
+/-- A scalar acts on a morphism through its action on the values. -/
+@[simp]
+theorem smul_hom_apply {X Y : EquivariantModuleCat.{v} A Γ} (c : k) (f : X ⟶ Y) (x : X) :
+    (c • f).hom x = algebraMap k A c • f.hom x := (rfl)
+
+/-- If `Γ` acts on `A` by `k`-linear maps, the category of equivariant modules is `k`-linear. -/
+instance : Linear k (EquivariantModuleCat.{v} A Γ) where
+  homModule X Y :=
+    { one_smul := fun f ↦ hom_ext <| LinearMap.ext fun x ↦ by simp
+      mul_smul := fun c d f ↦ hom_ext <| LinearMap.ext fun x ↦ by simp [mul_smul]
+      smul_zero := fun c ↦ hom_ext <| LinearMap.ext fun x ↦ by simp
+      smul_add := fun c f g ↦ hom_ext <| LinearMap.ext fun x ↦ by simp
+      add_smul := fun c d f ↦ hom_ext <| LinearMap.ext fun x ↦ by simp [add_smul]
+      zero_smul := fun f ↦ hom_ext <| LinearMap.ext fun x ↦ by simp }
+  smul_comp _ _ _ _ _ _ := hom_ext <| LinearMap.ext fun x ↦ by simp
+  comp_smul _ _ _ _ _ _ := hom_ext <| LinearMap.ext fun x ↦ by simp
+
+end Linear
+
 instance : (forget.{v} A Γ).Additive where
 
 instance : (toModuleSkewMonoidAlgebra.{v} A Γ).Additive where
@@ -152,10 +187,5 @@ theorem simple_iff (X : EquivariantModuleCat.{v} A Γ) :
   · refine (h (N.restrictScalars A) fun g x hx ↦ ?_).imp
       (Submodule.restrictScalars_eq_bot_iff ..).1 (Submodule.restrictScalars_eq_top_iff ..).1
     simpa using N.smul_mem (.single g 1) hx
-
-/-- **Schur's lemma**: a nonzero equivariant map between simple equivariant modules is bijective. -/
-theorem bijective_of_ne_zero {X Y : EquivariantModuleCat.{v} A Γ} [Simple X] [Simple Y] {f : X ⟶ Y}
-    (hf : f ≠ 0) : Function.Bijective f.hom :=
-  (isIso_iff_bijective f).1 (isIso_of_hom_simple hf)
 
 end TauCeti.EquivariantModuleCat
