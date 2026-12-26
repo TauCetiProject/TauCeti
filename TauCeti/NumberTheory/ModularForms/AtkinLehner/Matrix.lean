@@ -82,12 +82,14 @@ normalizes `Γ₁(N)` too, and acts on the diamond labels through `Nat.IsExactDi
   element of `Γ₀(N)` produced on the left and on the right respectively.
 * `TauCeti.IsAtkinLehnerMatrix.exists_mem_Gamma0_mul_self`: `W ^ 2 = Q • γ` with `γ ∈ Γ₀(N)`.
 * `TauCeti.IsAtkinLehnerMatrix.toHomUnits_gamma0Map_of_mul_self_eq`: the diamond label of that `γ`
-  is the unit that is `-1` modulo `Q` and satisfies `Q * u = W₁₁ ^ 2` modulo `N`; under the
-  Atkin–Li normalization it is `Q⁻¹` modulo `N / Q`
-  (`TauCeti.IsAtkinLehnerMatrix.unitsMap_div_toHomUnits_gamma0Map_of_mul_self_eq`), so a split
-  character takes the value `χ_Q(-1) χ_{N/Q}(Q)⁻¹` on it
-  (`TauCeti.IsAtkinLehnerMatrix.mul_comp_unitsMap_toHomUnits_gamma0Map_of_mul_self_eq`); under
-  Ribet's normalization `W₁₁ ≡ Q` modulo `N / Q` it is `Q` modulo `N / Q`
+  is the unit that is `-1` modulo `Q` and satisfies `Q * u = W₁₁ ^ 2` modulo `N`; if `W₁₁ ≡ u`
+  modulo `N / Q` it is `u ^ 2 Q⁻¹` modulo `N / Q`
+  (`TauCeti.IsAtkinLehnerMatrix.unitsMap_div_toHomUnits_gamma0Map_eq_sq_mul_inv`), so a split
+  character takes the value `χ_Q(-1) χ_{N/Q}(u) ^ 2 χ_{N/Q}(Q)⁻¹` on it
+  (`TauCeti.IsAtkinLehnerMatrix.mul_comp_unitsMap_toHomUnits_gamma0Map_of_mul_self_eq`). Under the
+  Atkin–Li normalization `u = 1` the label is `Q⁻¹` modulo `N / Q`
+  (`TauCeti.IsAtkinLehnerMatrix.unitsMap_div_toHomUnits_gamma0Map_of_mul_self_eq`); under Ribet's
+  normalization `u = Q` it is `Q` modulo `N / Q`
   (`TauCeti.IsAtkinLehnerMatrix.unitsMap_div_toHomUnits_gamma0Map_eq_unitOfCoprime`).
 * `TauCeti.IsAtkinLehnerMatrix.unitsMap_div_toHomUnits_gamma0Map_eq_one`: if `γ W` and `W` have the
   same lower-right entry modulo `N / Q`, the diamond label of `γ ∈ Γ₀(N)` is `1` modulo `N / Q`.
@@ -108,6 +110,8 @@ two do not interact.
 
 * [F. Diamond and J. Shurman, *A First Course in Modular Forms*][diamondshurman2005], §5.
 * A. O. L. Atkin and J. Lehner, *Hecke operators on `Γ₀(m)`*, Math. Ann. 185 (1970), 134–160.
+* K. A. Ribet, *Report on mod `ℓ` representations of `Gal(Qbar/Q)`*, in *Motives*, Proc. Sympos.
+  Pure Math. 55, Part 2 (1994), proof of Theorem 2.1, Step 4, for the normalization `W₁₁ ≡ Q`.
 -/
 
 public section
@@ -587,6 +591,24 @@ theorem IsAtkinLehnerMatrix.unitsMap_toHomUnits_gamma0Map_of_mul_self_eq (hQ : Q
       Units.val_neg, Units.val_one]
     exact h.intCast_apply_one_one_of_mul_self_eq hQ hsq
 
+/-- **The residue modulo `N / Q` of the diamond label of `W ^ 2 / Q`**: if the lower-right entry
+of `W` is a unit `u` modulo `N / Q` and `W * W = Q • γ` with `γ ∈ Γ₀(N)`, the diamond label of `γ`
+is `u ^ 2 Q⁻¹` modulo `N / Q`. -/
+theorem IsAtkinLehnerMatrix.unitsMap_div_toHomUnits_gamma0Map_eq_sq_mul_inv (hQ : Q ≠ 0)
+    (hQN : Q ∣ N) (h : IsAtkinLehnerMatrix N Q M) {u : (ZMod (N / Q))ˣ}
+    (hM : ((M 1 1 : ℤ) : ZMod (N / Q)) = u) {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma0 N)
+    (hsq : M * M = (Q : ℤ) • (γ : Matrix (Fin 2) (Fin 2) ℤ)) :
+    ZMod.unitsMap (Nat.div_dvd_of_dvd hQN) ((Gamma0Map N).toHomUnits ⟨γ, hγ⟩) =
+      u ^ 2 * (ZMod.unitOfCoprime Q (h.isExactDivisor hQ hQN).coprime)⁻¹ := by
+  rw [eq_mul_inv_iff_mul_eq, mul_comm]
+  refine Units.ext ?_
+  have key := congrArg (ZMod.castHom (Nat.div_dvd_of_dvd hQN) (ZMod (N / Q)))
+    (h.natCast_mul_intCast_apply_one_one_of_mul_self_eq hsq)
+  rw [map_mul, map_pow, map_natCast, map_intCast, map_intCast, hM] at key
+  rw [Units.val_mul, ZMod.coe_unitOfCoprime, ZMod.unitsMap_val, MonoidHom.coe_toHomUnits,
+    Gamma0Map_apply, ZMod.cast_intCast (Nat.div_dvd_of_dvd hQN), Units.val_pow_eq_pow_val]
+  exact key
+
 /-- **The residue modulo `N / Q` of the diamond label of `W ^ 2 / Q`, under the Atkin–Li
 normalization**: if the lower-right entry of `W` is `1` modulo `N / Q`, as for `atkinLiMatrix`,
 and `W * W = Q • γ` with `γ ∈ Γ₀(N)`, the diamond label of `γ` is `Q⁻¹` modulo `N / Q`. -/
@@ -595,14 +617,8 @@ theorem IsAtkinLehnerMatrix.unitsMap_div_toHomUnits_gamma0Map_of_mul_self_eq (hQ
     {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma0 N) (hsq : M * M = (Q : ℤ) • (γ : Matrix (Fin 2) (Fin 2) ℤ)) :
     ZMod.unitsMap (Nat.div_dvd_of_dvd hQN) ((Gamma0Map N).toHomUnits ⟨γ, hγ⟩) =
       (ZMod.unitOfCoprime Q (h.isExactDivisor hQ hQN).coprime)⁻¹ := by
-  rw [eq_inv_iff_mul_eq_one, mul_comm]
-  refine Units.ext ?_
-  have key := congrArg (ZMod.castHom (Nat.div_dvd_of_dvd hQN) (ZMod (N / Q)))
-    (h.natCast_mul_intCast_apply_one_one_of_mul_self_eq hsq)
-  rw [map_mul, map_pow, map_natCast, map_intCast, map_intCast, hM, one_pow] at key
-  rw [Units.val_mul, ZMod.coe_unitOfCoprime, ZMod.unitsMap_val, MonoidHom.coe_toHomUnits,
-    Gamma0Map_apply, ZMod.cast_intCast (Nat.div_dvd_of_dvd hQN), Units.val_one]
-  exact key
+  rw [h.unitsMap_div_toHomUnits_gamma0Map_eq_sq_mul_inv hQ hQN (u := 1)
+    (by rw [hM, Units.val_one]) hγ hsq, one_pow, one_mul]
 
 /-- **The diamond label of `W ^ 2 / Q`, under Ribet's normalization**: if the lower-right entry of
 `W` is `Q` modulo `N / Q` and `W * W = Q • γ` with `γ ∈ Γ₀(N)`, the diamond label of `γ` is `Q`
@@ -612,19 +628,15 @@ theorem IsAtkinLehnerMatrix.unitsMap_div_toHomUnits_gamma0Map_eq_unitOfCoprime (
     {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma0 N) (hsq : M * M = (Q : ℤ) • (γ : Matrix (Fin 2) (Fin 2) ℤ)) :
     ZMod.unitsMap (Nat.div_dvd_of_dvd hQN) ((Gamma0Map N).toHomUnits ⟨γ, hγ⟩) =
       ZMod.unitOfCoprime Q (h.isExactDivisor hQ hQN).coprime := by
-  have hunit : IsUnit ((Q : ℕ) : ZMod (N / Q)) :=
-    (ZMod.unitOfCoprime Q (h.isExactDivisor hQ hQN).coprime).isUnit
-  refine Units.ext (hunit.mul_left_cancel ?_)
-  have key := congrArg (ZMod.castHom (Nat.div_dvd_of_dvd hQN) (ZMod (N / Q)))
-    (h.natCast_mul_intCast_apply_one_one_of_mul_self_eq hsq)
-  rw [map_mul, map_pow, map_natCast, map_intCast, map_intCast, hM] at key
-  rw [ZMod.coe_unitOfCoprime, ZMod.unitsMap_val, MonoidHom.coe_toHomUnits, Gamma0Map_apply,
-    ZMod.cast_intCast (Nat.div_dvd_of_dvd hQN), key, sq]
+  rw [h.unitsMap_div_toHomUnits_gamma0Map_eq_sq_mul_inv hQ hQN
+    (u := ZMod.unitOfCoprime Q (h.isExactDivisor hQ hQN).coprime)
+    (by rw [hM, ZMod.coe_unitOfCoprime]) hγ hsq, sq, mul_inv_cancel_right]
 
 /-- **Left multiplication fixing the lower-right entry modulo `N / Q`**: if `γ ∈ Γ₀(N)` and `γ W`
 has the same lower-right entry as `W` modulo `N / Q`, then the diamond label of `γ` is `1` modulo
-`N / Q`. Every Atkin–Lehner matrix for `Q` is such a `γ W`
-(`IsAtkinLehnerMatrix.exists_mem_Gamma0_eq_mul_left`). -/
+`N / Q`. Every Atkin–Lehner matrix for `Q` is `γ W` for some `γ ∈ Γ₀(N)`
+(`IsAtkinLehnerMatrix.exists_mem_Gamma0_eq_mul_left`); this lemma applies when the two lower-right
+entries agree modulo `N / Q`. -/
 theorem IsAtkinLehnerMatrix.unitsMap_div_toHomUnits_gamma0Map_eq_one (hQ : Q ≠ 0) (hQN : Q ∣ N)
     (h : IsAtkinLehnerMatrix N Q M) {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma0 N)
     (hM : ((((γ : Matrix (Fin 2) (Fin 2) ℤ) * M) 1 1 : ℤ) : ZMod (N / Q)) =
@@ -672,19 +684,20 @@ theorem IsAtkinLehnerMatrix.natCast_mul_toHomUnits_gamma0Map_of_mul_self_eq
   rw [MonoidHom.coe_toHomUnits, Gamma0Map_apply]
   exact h.natCast_mul_intCast_apply_one_one_of_mul_self_eq hsq
 
-/-- **A split character on the diamond label of `W ^ 2 / Q`, under the Atkin–Li normalization**:
-if the lower-right entry of `W` is `1` modulo `N / Q` and `W * W = Q • γ` with `γ ∈ Γ₀(N)`, then
-`χ = χ_Q · χ_{N/Q}` split along `N = Q · (N / Q)` takes the value `χ_Q(-1) χ_{N/Q}(Q)⁻¹` on the
-diamond label of `γ`. -/
+/-- **A split character on the diamond label of `W ^ 2 / Q`**: if the lower-right entry of `W` is
+a unit `u` modulo `N / Q` and `W * W = Q • γ` with `γ ∈ Γ₀(N)`, then `χ = χ_Q · χ_{N/Q}` split
+along `N = Q · (N / Q)` takes the value `χ_Q(-1) χ_{N/Q}(u) ^ 2 χ_{N/Q}(Q)⁻¹` on the diamond label
+of `γ`. Under the Atkin–Li normalization `u = 1` this is `χ_Q(-1) χ_{N/Q}(Q)⁻¹`. -/
 theorem IsAtkinLehnerMatrix.mul_comp_unitsMap_toHomUnits_gamma0Map_of_mul_self_eq {G : Type*}
     [DivisionCommMonoid G] (hQ : Q ≠ 0) (hQN : Q ∣ N) (h : IsAtkinLehnerMatrix N Q M)
-    (hM : ((M 1 1 : ℤ) : ZMod (N / Q)) = 1) (ψ : (ZMod Q)ˣ →* G) (φ : (ZMod (N / Q))ˣ →* G)
-    {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma0 N) (hsq : M * M = (Q : ℤ) • (γ : Matrix (Fin 2) (Fin 2) ℤ)) :
+    {u : (ZMod (N / Q))ˣ} (hM : ((M 1 1 : ℤ) : ZMod (N / Q)) = u) (ψ : (ZMod Q)ˣ →* G)
+    (φ : (ZMod (N / Q))ˣ →* G) {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma0 N)
+    (hsq : M * M = (Q : ℤ) • (γ : Matrix (Fin 2) (Fin 2) ℤ)) :
     (ψ.comp (ZMod.unitsMap hQN) * φ.comp (ZMod.unitsMap (Nat.div_dvd_of_dvd hQN)))
         ((Gamma0Map N).toHomUnits ⟨γ, hγ⟩) =
-      ψ (-1) * (φ (ZMod.unitOfCoprime Q (h.isExactDivisor hQ hQN).coprime))⁻¹ := by
+      ψ (-1) * (φ u ^ 2 * (φ (ZMod.unitOfCoprime Q (h.isExactDivisor hQ hQN).coprime))⁻¹) := by
   rw [mul_apply, MonoidHom.comp_apply, MonoidHom.comp_apply,
     h.unitsMap_toHomUnits_gamma0Map_of_mul_self_eq hQ hQN hγ hsq,
-    h.unitsMap_div_toHomUnits_gamma0Map_of_mul_self_eq hQ hQN hM hγ hsq, map_inv]
+    h.unitsMap_div_toHomUnits_gamma0Map_eq_sq_mul_inv hQ hQN hM hγ hsq, map_mul, map_pow, map_inv]
 
 end TauCeti

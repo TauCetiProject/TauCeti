@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.ModularForms.AtkinLehner.OldSpace
 public import TauCeti.NumberTheory.ModularForms.Newforms.BadPrime.Descent
 public import TauCeti.NumberTheory.ModularForms.HeckeSlash.LevelSupported
 
@@ -22,7 +23,8 @@ Atkin–Lehner operator `W_p` at `Γ₁(N / p) ∩ Γ₀(p)`, the slash by a mat
 on these forms is that the lower-right entry is `p` modulo `N / p`
 (`atkinLehnerOperatorGamma1Cusp_eq_of_intCast_apply_one_one_eq`), and then
 `W_p (W_p f) = p ^ (k - 2) χ₀(p) f`
-(`atkinLehnerOperatorGamma1Cusp_atkinLehnerOperatorGamma1Cusp_of_intCast_apply_one_one_eq`).
+(`atkinLehnerOperatorGamma1Cusp_atkinLehnerOperatorGamma1Cusp_of_intCast_apply_one_one_eq` at
+`W₁₁ ≡ p`).
 
 The trace formula says that
 
@@ -38,7 +40,8 @@ Its `q`-expansion is `a_n(f) + p ^ (2 - k) χ₀(p)⁻¹ a_{p n}(W_p f)`; this i
 argument of Ribet's level removal consumes, once the coefficients of `W_p f` are shown to be
 divisible by a large power of `p`.
 
-On a form `g` of level `N / p`, `W_p g = p ^ (k - 1) χ₀(p) V_p g`, so the trace expression of `g`
+On a form `g` of level `N / p`, `W_p g = p ^ (k - 1) χ₀(p) V_p g`
+(`atkinLehnerOperatorGamma1Cusp_restrict`), so the trace expression of `g`
 is `(p + 1) g`, the index of `Γ₁(N / p) ∩ Γ₀(p)` in `Γ₁(N / p)` times `g`, as it must be for a
 trace.
 
@@ -48,8 +51,6 @@ trace.
   the trace formula.
 * `TauCeti.exists_qExpansion_coeff_eq_add_mul_atkinLehnerOperatorGamma1Cusp`:
   the trace formula on `q`-expansions.
-* `TauCeti.atkinLehnerOperatorGamma1Cusp_restrict`: `W_Q g = Q ^ (k - 1) χ₀(Q) V_Q g` for `g` of
-  level `N / Q`, under the normalization `W₁₁ ≡ Q` modulo `N / Q`.
 * `TauCeti.restrict_add_smul_heckeUCuspNat_atkinLehnerOperatorGamma1Cusp_restrict`: on forms of
   level `N / p` the trace expression is multiplication by `p + 1`.
 
@@ -68,59 +69,21 @@ open scoped MatrixGroups ModularForm TauCeti.ExactDivisor
 
 namespace TauCeti
 
-variable {p N Q : ℕ} {M : Matrix (Fin 2) (Fin 2) ℤ} {k : ℤ}
-
-/-- **An Atkin–Lehner matrix for `Q` factors through `diag(Q, 1)`**: `W = γ diag(Q, 1)` with
-`γ ∈ Γ₀(N / Q)` having the same lower-right entry as `W`. -/
-private theorem exists_mem_Gamma0_mapGL_mul_scaleGL_eq_atkinLehnerGL (hQ : 0 < Q) (hQN : Q ∣ N)
-    (h : IsAtkinLehnerMatrix N Q M) :
-    haveI : NeZero Q := ⟨hQ.ne'⟩
-    ∃ γ ∈ Gamma0 (N / Q), γ 1 1 = M 1 1 ∧ mapGL ℝ γ * scaleGL Q = atkinLehnerGL hQ h := by
-  have : NeZero Q := ⟨hQ.ne'⟩
-  obtain ⟨m, hm⟩ := hQN
-  have hmQ : N / Q = m := by rw [hm, Nat.mul_div_cancel_left m hQ]
-  obtain ⟨a, b, c, d, rfl, hred⟩ := h.exists_entries hQ.ne' hm
-  let γ : SL(2, ℤ) := ⟨!![a, b; (m : ℤ) * c, (Q : ℤ) * d], by
-    rw [Matrix.det_fin_two_of]; linear_combination hred⟩
-  refine ⟨γ, ?_, by simp [γ], ?_⟩
-  · rw [hmQ, mem_Gamma0_iff_dvd]
-    exact ⟨c, by simp [γ]⟩
-  · refine Units.ext ?_
-    rw [Matrix.GeneralLinearGroup.coe_mul, mapGL_coe_matrix, coe_scaleGL, coe_atkinLehnerGL]
-    ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [γ, Matrix.SpecialLinearGroup.map, Matrix.mul_apply, Fin.sum_univ_two, mul_comm,
-        mul_left_comm]
-
-/-- **`W_Q` on a form of level `N / Q`**: if the lower-right entry of the Atkin–Lehner matrix `W`
-for `Q` is `Q` modulo `N / Q`, then `W_Q` sends a cusp form `g ∈ S_k(Γ₁(N / Q), χ₀)`, read at
-level `N`, to `Q ^ (k - 1) χ₀(Q) V_Q g`. -/
-theorem atkinLehnerOperatorGamma1Cusp_restrict (hQ : 0 < Q) (hQN : Q ∣ N)
-    (h : IsAtkinLehnerMatrix N Q M) (hM : ((M 1 1 : ℤ) : ZMod (N / Q)) = Q)
-    {χ₀ : (ZMod (N / Q))ˣ →* ℂˣ} {g : CuspForm ((Gamma1 (N / Q)).map (mapGL ℝ)) k}
-    (hg : g ∈ cuspFormCharSpace k χ₀) :
-    haveI : NeZero Q := ⟨hQ.ne'⟩
-    atkinLehnerOperatorGamma1Cusp hQ hQN h k
-        (CuspForm.restrict (Gamma1_map_le_Gamma1_map_of_dvd (Nat.div_dvd_of_dvd hQN)) g) =
-      ((Q : ℂ) ^ (k - 1) *
-          ↑(χ₀ (ZMod.unitOfCoprime Q (h.isExactDivisor hQ.ne' hQN).coprime))) •
-        CuspForm.levelRaise Q
-          (Gamma1_map_le_conjAct_scaleGL_of_dvd (dvd_of_eq (Nat.mul_div_cancel' hQN))) g := by
-  have : NeZero Q := ⟨hQ.ne'⟩
-  obtain ⟨γ, hγ, h11, hGL⟩ := exists_mem_Gamma0_mapGL_mul_scaleGL_eq_atkinLehnerGL hQ hQN h
-  have hlabel : (Gamma0Map (N / Q)).toHomUnits ⟨γ, hγ⟩ =
-      ZMod.unitOfCoprime Q (h.isExactDivisor hQ.ne' hQN).coprime :=
-    Units.ext (by
-      rw [MonoidHom.coe_toHomUnits, Gamma0Map_apply, ZMod.coe_unitOfCoprime, h11]
-      exact hM)
-  refine DFunLike.coe_injective ?_
-  rw [coe_atkinLehnerOperatorGamma1Cusp, CuspForm.coe_restrict, ← hGL, SlashAction.slash_mul,
-    (mem_cuspFormCharSpace_iff_nebentypus k χ₀ g).mp hg ⟨γ, hγ⟩, hlabel, FunLike.coe_smul,
-    CuspForm.coe_levelRaise, smul_smul, mul_comm ((Q : ℂ) ^ (k - 1)), mul_assoc,
-    ← zpow_add₀ (Nat.cast_ne_zero.mpr hQ.ne'), show k - 1 + (1 - k) = 0 by ring, zpow_zero,
-    mul_one, ModularForm.smul_slash_of_det_pos k val_det_scaleGL_pos]
+variable {p N : ℕ} {M : Matrix (Fin 2) (Fin 2) ℤ} {k : ℤ}
 
 variable [NeZero N]
+
+/-- The `n`-th `q`-expansion coefficient of `F + c • U_p G` is `a_n(F) + c a_{p n}(G)`. -/
+private theorem qExpansion_coeff_add_smul_heckeUCuspNat (hp : p.Prime) (hpN : p ∣ N)
+    (F G : CuspForm ((Gamma1 N).map (mapGL ℝ)) k) (c : ℂ) (n : ℕ) :
+    (qExpansion 1 ⇑(F + c • heckeUCuspNat k p hp hpN G)).coeff n =
+      (qExpansion 1 F).coeff n + c * (qExpansion 1 G).coeff (p * n) := by
+  have : NeZero p := ⟨hp.ne_zero⟩
+  rw [FunLike.coe_add, ModularForm.qExpansion_add one_pos (one_mem_strictPeriods_Gamma1_map N),
+    FunLike.coe_smul, ModularForm.qExpansion_smul one_pos (one_mem_strictPeriods_Gamma1_map N),
+    map_add, PowerSeries.coeff_smul, smul_eq_mul, heckeUCuspNat_eq_heckeTCuspNat,
+    qExpansion_coeff_heckeTCuspNat_of_primeFactors_subset k p
+      (Nat.primeFactors_mono hpN (NeZero.ne N))]
 
 /-- **Ribet's trace formula at `Γ₁(N / p) ∩ Γ₀(p)`.** Let `p` be a prime, `W` an Atkin–Lehner
 matrix for `p` at level `N` whose lower-right entry is `p` modulo `N / p`, and `f` a cusp form on
@@ -151,7 +114,8 @@ theorem exists_restrict_eq_add_smul_heckeUCuspNat_atkinLehnerOperatorGamma1Cusp
       (isAtkinLehnerMatrix_descendExtra hp hpN hpsq)
       (intCast_descendExtra_apply_one_one.trans hM.symm) hWf,
     atkinLehnerOperatorGamma1Cusp_atkinLehnerOperatorGamma1Cusp_of_intCast_apply_one_one_eq hp.pos
-      hpN h hM 1 χ₀ (by convert hf using 2; ext; simp), one_apply, one_mul] at hres
+      hpN h (u := u) (by rw [hM, ZMod.coe_unitOfCoprime]) 1 χ₀
+      (by convert hf using 2; ext; simp), one_apply, one_mul, sq, mul_inv_cancel_right] at hres
   have hc1 : c * ((p : ℂ) ^ (k - 2) * ↑(χ₀ u)) = 1 := by
     rw [hc, mul_mul_mul_comm, ← zpow_add₀ (Nat.cast_ne_zero.mpr hp.ne_zero),
       show 2 - k + (k - 2) = 0 by ring, zpow_zero, one_mul, ← Units.val_mul, inv_mul_cancel,
@@ -172,7 +136,6 @@ theorem exists_qExpansion_coeff_eq_add_mul_atkinLehnerOperatorGamma1Cusp
       (qExpansion 1 g).coeff n = (qExpansion 1 f).coeff n + (p : ℂ) ^ (2 - k) *
         ↑(χ₀ (ZMod.unitOfCoprime p (h.isExactDivisor hp.ne_zero hpN).coprime))⁻¹ *
         (qExpansion 1 (atkinLehnerOperatorGamma1Cusp hp.pos hpN h k f)).coeff (p * n) := by
-  have : NeZero p := ⟨hp.ne_zero⟩
   obtain ⟨g, hg, hres⟩ :=
     exists_restrict_eq_add_smul_heckeUCuspNat_atkinLehnerOperatorGamma1Cusp
       hp hpN h hM hf
@@ -180,11 +143,7 @@ theorem exists_qExpansion_coeff_eq_add_mul_atkinLehnerOperatorGamma1Cusp
   have hq := congrArg (fun F : CuspForm ((Gamma1 N).map (mapGL ℝ)) k ↦ (qExpansion 1 F).coeff n)
     hres
   simp only [CuspForm.coe_restrict] at hq
-  rw [hq, FunLike.coe_add, ModularForm.qExpansion_add one_pos (one_mem_strictPeriods_Gamma1_map N),
-    FunLike.coe_smul, ModularForm.qExpansion_smul one_pos (one_mem_strictPeriods_Gamma1_map N),
-    map_add, PowerSeries.coeff_smul, smul_eq_mul, heckeUCuspNat_eq_heckeTCuspNat,
-    qExpansion_coeff_heckeTCuspNat_of_primeFactors_subset k p
-      (Nat.primeFactors_mono hpN (NeZero.ne N))]
+  rw [hq, qExpansion_coeff_add_smul_heckeUCuspNat]
 
 /-- **The trace formula on forms of level `N / p` is multiplication by the index `p + 1`.** For
 `g ∈ S_k(Γ₁(N / p), χ₀)` read at level `N` as `f`, the trace expression of
@@ -212,12 +171,9 @@ theorem restrict_add_smul_heckeUCuspNat_atkinLehnerOperatorGamma1Cusp_restrict (
   refine CuspForm.qExpansion_injective one_pos (one_mem_strictPeriods_Gamma1_map N)
     (PowerSeries.ext fun n ↦ ?_)
   dsimp only
-  rw [FunLike.coe_add, ModularForm.qExpansion_add one_pos (one_mem_strictPeriods_Gamma1_map N),
-    FunLike.coe_smul, ModularForm.qExpansion_smul one_pos (one_mem_strictPeriods_Gamma1_map N),
-    FunLike.coe_smul, ModularForm.qExpansion_smul one_pos (one_mem_strictPeriods_Gamma1_map N),
-    map_add, PowerSeries.coeff_smul, PowerSeries.coeff_smul, smul_eq_mul, smul_eq_mul,
-    qExpansion_coeff_heckeTCuspNat_of_primeFactors_subset k p
-      (Nat.primeFactors_mono hpN (NeZero.ne N)),
+  rw [qExpansion_coeff_add_smul_heckeUCuspNat, FunLike.coe_smul,
+    ModularForm.qExpansion_smul one_pos (one_mem_strictPeriods_Gamma1_map N),
+    PowerSeries.coeff_smul, smul_eq_mul,
     CuspForm.qExpansion_levelRaise_coeff (one_mem_strictPeriods_Gamma1_map (N / p))]
   simp only [dvd_mul_right, ite_true, Nat.mul_div_cancel_left n hp.pos, CuspForm.coe_restrict]
   ring
