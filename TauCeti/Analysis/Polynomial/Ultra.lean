@@ -14,6 +14,7 @@ public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.Analysis.Normed.MulAction
 public import Mathlib.Analysis.Normed.Ring.Basic
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Multiset
+import TauCeti.Algebra.Polynomial.Eval.Nonarchimedean
 import TauCeti.Algebra.Polynomial.Taylor
 import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Analysis.Normed.Ring.Basic
@@ -79,6 +80,13 @@ Over an ultrametric seminormed integral domain, if `y` satisfies `1 ≤ ‖y ^ j
 `1 ≤ ‖1 - y ^ i * μ‖` for every `μ ∈ p.roots`
 (`Polynomial.exists_le_natDegree_forall_mem_roots_one_le_norm_one_sub_pow_mul`); when `p ≠ 0`,
 this covers every root of `p`.
+
+For a nonzero polynomial `q` that splits over an ultrametric normed commutative ring with
+multiplicative norm, and `r ≥ 0`, all roots have distance at least `r` from `t` if
+and only if the Taylor coefficients `q_j` of `q` at `t` satisfy `‖q_j‖ * r ^ j ≤ ‖q(t)‖`
+(`Polynomial.Splits.norm_coeff_taylor_mul_pow_le_norm_eval` and
+`Polynomial.le_norm_sub_of_norm_coeff_taylor_mul_pow_le`). The second lemma, the `if` direction,
+does not need the multiplicative norm.
 
 ## References
 
@@ -433,5 +441,81 @@ theorem exists_le_natDegree_forall_mem_roots_one_le_norm_one_sub_pow_mul {E : Ty
   obtain ⟨i, hi, hμ⟩ := Finset.exists_le_card_forall_mem_one_le_norm_one_sub_pow_mul
     p.roots.toFinset fun j hj1 hjs ↦ hy j hj1 (hjs.trans hcard)
   exact ⟨i, hi.trans hcard, fun μ hroot ↦ hμ μ (Multiset.mem_toFinset.mpr hroot)⟩
+
+section Taylor
+
+variable {M : Type*}
+
+/-- The Taylor bound for a product of linear factors `X - C c` with `r ≤ ‖t - c‖`. -/
+private theorem norm_coeff_taylor_multiset_prod_mul_pow_le [SeminormedCommRing M]
+    [NormMulClass M] [IsUltrametricDist M] {t : M} {r : ℝ} (hr : 0 ≤ r)
+    (s : Multiset M) (hs : ∀ c ∈ s, r ≤ ‖t - c‖) (j : ℕ) :
+    ‖(taylor t (s.map (X - C ·)).prod).coeff j‖ * r ^ j ≤ ‖(s.map (X - C ·)).prod.eval t‖ := by
+  induction s using Multiset.induction_on generalizing j with
+  | empty => cases j <;> simp [taylor_one, coeff_one]
+  | cons c s ih =>
+    rw [Multiset.map_cons, Multiset.prod_cons, taylor_mul, eval_mul, norm_mul]
+    refine norm_coeff_mul_mul_pow_le hr (fun n ↦ ?_)
+      (ih fun d hd ↦ hs d (Multiset.mem_cons_of_mem hd)) j
+    have hc := hs c (Multiset.mem_cons_self c s)
+    rcases n with _ | _ | n
+    · simp
+    · -- Multiplicativity gives `‖1‖ = ‖1‖ * ‖1‖`, so `‖1‖ ≤ 1` also for the zero seminorm.
+      have h1 : ‖(1 : M)‖ ≤ 1 := by
+        have h := norm_mul (1 : M) 1
+        rw [mul_one] at h
+        nlinarith [norm_nonneg (1 : M)]
+      simpa [coeff_X, coeff_C, coeff_one] using (mul_le_of_le_one_left hr h1).trans hc
+    · simp [coeff_X]
+
+/-- If a polynomial `q` over an ultrametric seminormed integral domain with multiplicative norm
+splits, `0 ≤ r`, and every root `c` satisfies `r ≤ ‖t - c‖`, then the Taylor coefficients
+`q_j` of `q` at `t` satisfy `‖q_j‖ * r ^ j ≤ ‖q(t)‖`. -/
+theorem Splits.norm_coeff_taylor_mul_pow_le_norm_eval [SeminormedCommRing M] [IsDomain M]
+    [NormMulClass M] [IsUltrametricDist M] {q : M[X]} (hs : q.Splits) {t : M}
+    {r : ℝ}
+    (hr : 0 ≤ r) (hq : ∀ c ∈ q.roots, r ≤ ‖t - c‖) (j : ℕ) :
+    ‖(Polynomial.taylor t q).coeff j‖ * r ^ j ≤ ‖q.eval t‖ := by
+  have hsplit := hs.eq_prod_roots
+  have hcoeff : (Polynomial.taylor t q).coeff j =
+      q.leadingCoeff * (Polynomial.taylor t (q.roots.map (X - C ·)).prod).coeff j := by
+    conv_lhs => rw [hsplit, taylor_mul, taylor_C, coeff_C_mul]
+  have heval : q.eval t = q.leadingCoeff * (q.roots.map (X - C ·)).prod.eval t := by
+    conv_lhs => rw [hsplit, eval_mul, eval_C]
+  rw [hcoeff, heval, norm_mul, norm_mul, mul_assoc]
+  exact mul_le_mul_of_nonneg_left
+    (norm_coeff_taylor_multiset_prod_mul_pow_le hr q.roots hq j) (norm_nonneg _)
+
+/-- If the Taylor coefficients of a nonzero polynomial `q` at `t` satisfy
+`‖q_j‖ * r ^ j ≤ ‖q(t)‖`, then every root of `q` has distance at least `r` from `t`. -/
+theorem le_norm_sub_of_norm_coeff_taylor_mul_pow_le [NormedCommRing M]
+    [IsUltrametricDist M] {q : M[X]} (hq0 : q ≠ 0) {t c : M} {r : ℝ}
+    (hq : ∀ j, ‖(taylor t q).coeff j‖ * r ^ j ≤ ‖q.eval t‖) (hc : q.eval c = 0) :
+    r ≤ ‖t - c‖ := by
+  by_contra! hlt
+  rw [norm_sub_rev] at hlt
+  have hr : 0 < r := (norm_nonneg _).trans_lt hlt
+  rw [← taylor_coeff_zero] at hq
+  set Q := taylor t q
+  have h0 : Q.coeff 0 ≠ 0 := fun h0 ↦ hq0 <| taylor_injective t <| by
+    rw [map_zero]
+    ext j
+    have := hq j
+    rw [h0, norm_zero] at this
+    exact norm_le_zero_iff.mp (nonpos_of_mul_nonpos_left this (pow_pos hr j))
+  have hQ : Q.eval (c - t) = 0 := by rw [taylor_eval, sub_add_cancel, hc]
+  have key : ‖Q.eval (c - t)‖ = ‖Q.coeff 0 * (c - t) ^ 0‖ := by
+    refine (IsUltrametricDist.isNonarchimedean_norm (R := M)).apply_eval_eq_coeff_mul_pow
+      norm_neg fun i _ hi ↦ ?_
+    rw [pow_zero, mul_one]
+    rcases eq_or_ne (Q.coeff i) 0 with hi0 | hi0
+    · simpa [hi0] using h0
+    · refine (TauCeti.norm_mul_pow_le _ _ _).trans_lt ?_
+      exact (mul_lt_mul_of_pos_left (pow_lt_pow_left₀ hlt (norm_nonneg _) hi)
+        (norm_pos_iff.mpr hi0)).trans_le (hq i)
+  rw [hQ, norm_zero, pow_zero, mul_one] at key
+  exact h0 (norm_eq_zero.mp key.symm)
+
+end Taylor
 
 end Polynomial

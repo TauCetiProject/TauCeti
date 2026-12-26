@@ -23,6 +23,8 @@ fields on which perturbation results for valued field extensions act.
 * `IntermediateField.topologicalClosure_minimal`: it is the least closed intermediate field
   containing `F`.
 * `IntermediateField.denseRange_inclusion_topologicalClosure`: `F` is dense in its closure.
+* `IntermediateField.continuous_equivOfEq`: the isomorphism between equal intermediate fields is
+  continuous.
 * `AlgHom.ext_topologicalClosure`: continuous `K`-algebra maps out of the closure are determined
   by their restrictions to `F`.
 -/
@@ -70,6 +72,13 @@ theorem topologicalClosure_mono (h : F ≤ E) : F.topologicalClosure ≤ E.topol
 theorem denseRange_inclusion_topologicalClosure :
     DenseRange (inclusion F.le_topologicalClosure) :=
   (denseRange_inclusion_iff F.le_topologicalClosure).mpr subset_rfl
+
+omit [IsTopologicalDivisionRing L] in
+/-- The isomorphism between two equal intermediate fields is continuous. -/
+@[fun_prop]
+theorem continuous_equivOfEq (h : F = E) : Continuous (equivOfEq h) := by
+  subst h
+  exact continuous_id
 
 end IntermediateField
 
