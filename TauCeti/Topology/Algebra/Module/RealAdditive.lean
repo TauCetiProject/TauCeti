@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.LocallyConvex.Barrelled
 public import Mathlib.Analysis.Normed.Operator.Completeness
-public import Mathlib.Topology.Algebra.Module.Spaces.CompactConvergenceCLM
 public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 import Mathlib.Analysis.Normed.Operator.Bilinear
 import Mathlib.Topology.Instances.RealVectorSpace
@@ -18,22 +17,22 @@ import TauCeti.Topology.Algebra.OpenMapping.FSpace
 /-!
 # Automatic continuity of additive maps between real topological vector spaces
 
-A continuous additive map between real topological vector spaces is real linear (`map_real_smul`).
-So the automatic continuity theorems for linear maps, whose hypothesis is the continuity of certain
-composites of the map, hold for additive maps:
+A continuous additive map from a real topological vector space to a Hausdorff one is real linear
+(`map_real_smul`). So the automatic continuity theorems for linear maps, whose hypothesis is the
+continuity of certain composites of the map, hold for additive maps:
 
 * the **closed graph theorem** in the form `LinearMap.continuous_of_injective_comp_eq`: an additive
   map `e : E → F` between real F-spaces is continuous as soon as `g ∘ e` is, for one injective
   continuous additive map `g` into a Hausdorff real topological vector space
   (`AddMonoidHom.continuous_of_injective_comp`);
 * the **Banach–Steinhaus theorem** in the form `LinearMap.continuous_of_barrelledSpace`: an additive
-  map from a barrelled space to continuous linear maps `F → G` is continuous for the topology of
-  uniform convergence on bounded sets as soon as it is continuous pointwise
-  (`AddMonoidHom.continuous_of_barrelledSpace`).
+  map from a barrelled space to continuous linear maps `F → G` into a Hausdorff locally convex space
+  is continuous for the topology of uniform convergence on bounded sets as soon as it is continuous
+  pointwise (`AddMonoidHom.continuous_of_barrelledSpace`).
 
-In particular, a family `x ↦ L x` of bounded operators into a Banach space `Y`, additive in `x`, is
-continuous in the operator norm as soon as each `L x u` is continuous in `x` when tested against
-an injective family of functionals on `Y`
+In particular, a family `x ↦ L x` of bounded operators into a Banach space `Y`, additive in `x` from
+a real F-space, is continuous in the operator norm as soon as each `j (L x u)` is continuous in `x`,
+for one injective continuous additive map `j` from `Y` to a Hausdorff real topological vector space
 (`TauCeti.continuous_of_forall_continuous_apply_apply`).
 
 This saves checking homogeneity for maps, such as the passage from an operator to its action on a
@@ -47,7 +46,6 @@ space of distributions, whose compatibility with sums is known.
 public section
 
 open Topology
-open scoped CompactConvergenceCLM
 
 namespace AddMonoidHom
 
@@ -91,30 +89,28 @@ end AddMonoidHom
 
 namespace TauCeti
 
-/-- **Operator-norm continuity, tested on functionals.** Let `j` be an injective linear map from a
-Banach space `Y` to functionals on a space `D` of tests, with `v ↦ j v φ` continuous for every test
-`φ`. A family `x ↦ L x` of bounded operators `X → Y`, additive in `x` from a real F-space `E`, is
-continuous in the operator norm as soon as the functional `j (L x u)` depends continuously on `x`
-for every `u`. -/
-theorem continuous_of_forall_continuous_apply_apply {E X Y D : Type*}
+/-- **Operator-norm continuity, tested by an injective map.** Let `j` be an injective continuous
+additive map from a Banach space `Y` to a Hausdorff real topological vector space `G`, for instance
+the map sending an element of a space of distributions to its values on tests. A family `x ↦ L x` of
+bounded operators `X → Y`, additive in `x` from a real F-space `E`, is continuous in the operator
+norm as soon as `j (L x u)` depends continuously on `x` for every `u`. -/
+theorem continuous_of_forall_continuous_apply_apply {E X Y G : Type*}
     [AddCommGroup E] [Module ℝ E] [UniformSpace E] [IsUniformAddGroup E] [CompleteSpace E]
     [(𝓝 (0 : E)).IsCountablyGenerated] [T0Space E] [ContinuousSMul ℝ E]
     [NormedAddCommGroup X] [NormedSpace ℝ X]
     [NormedAddCommGroup Y] [NormedSpace ℝ Y] [CompleteSpace Y]
-    [AddCommGroup D] [Module ℝ D] [TopologicalSpace D]
-    {j : Y →ₗ[ℝ] (D →L_c[ℝ] ℝ)} (hj : Function.Injective j) (hj' : ∀ φ, Continuous fun v ↦ j v φ)
+    [AddCommGroup G] [Module ℝ G] [TopologicalSpace G] [ContinuousSMul ℝ G] [T2Space G]
+    {j : Y →+ G} (hj : Function.Injective j) (hj' : Continuous j)
     {L : E → X →L[ℝ] Y} (hadd : ∀ x x' u, j (L (x + x') u) = j (L x u) + j (L x' u))
     (hL : ∀ u, Continuous fun x ↦ j (L x u)) : Continuous L := by
   let e : E →+ X →L[ℝ] Y :=
     AddMonoidHom.mk' L fun x x' ↦ ContinuousLinearMap.ext fun u ↦ hj <| by
       rw [hadd, _root_.add_apply, map_add]
-  let g : (X →L[ℝ] Y) →+ X × D → ℝ :=
-    AddMonoidHom.mk' (fun S z ↦ j (S z.1) z.2) fun S S' ↦ funext fun z ↦ by
+  let g : (X →L[ℝ] Y) →+ X → G :=
+    AddMonoidHom.mk' (fun S u ↦ j (S u)) fun S S' ↦ funext fun u ↦ by
       simp
-  refine e.continuous_of_injective_comp g
-    (continuous_pi fun z ↦ (hj' z.2).comp (ContinuousLinearMap.apply ℝ Y z.1).continuous)
-    (fun S S' h ↦ ContinuousLinearMap.ext fun u ↦ hj <| DFunLike.ext _ _ fun φ ↦
-      congrFun h (u, φ)) (continuous_pi fun z ↦ ?_)
-  exact (ContinuousEvalConst.continuous_eval_const z.2).comp (hL z.1)
+  exact e.continuous_of_injective_comp g
+    (continuous_pi fun u ↦ hj'.comp (ContinuousLinearMap.apply ℝ Y u).continuous)
+    (fun S S' h ↦ ContinuousLinearMap.ext fun u ↦ hj (congrFun h u)) (continuous_pi hL)
 
 end TauCeti

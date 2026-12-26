@@ -18,8 +18,8 @@ The native pre/postcomposition operators preserve the topology of uniform conver
 sets. Their generated application rules return a continuous semilinear map through a native type
 copy; the pointwise rules here evaluate that map without unfolding those copies at call sites.
 They are intended for explicit rewriting: the generated map-valued rules fire first under `simp`.
-If continuous linear maps `L a` depend continuously on a parameter `a`, uniformly on bounded sets,
-then so does `T ∘ L a`, uniformly on compact sets, for a fixed `T`
+If continuous semilinear maps `L a` depend continuously on a parameter `a`, uniformly on bounded
+sets, then so does `T ∘ L a`, uniformly on compact sets, for a fixed `T`
 (`ContinuousLinearMap.continuous_precompCompactConvergenceCLM_apply`).
 
 Mathlib makes `E →SL_c[σ] F` a topological vector space over the field `𝕜₂` of `F` for which the
@@ -61,39 +61,31 @@ theorem postcompCompactConvergenceCLM_apply_apply
   -- The same type-copy reduction evaluates composition and leaves both map topologies intact.
   rfl
 
-end
-
-section Parameter
-
-variable {𝕜 A X Y Z : Type*} [NormedField 𝕜] [TopologicalSpace A]
-  [AddCommGroup X] [Module 𝕜 X] [TopologicalSpace X] [IsTopologicalAddGroup X] [ContinuousSMul 𝕜 X]
-  [AddCommGroup Y] [Module 𝕜 Y] [TopologicalSpace Y] [IsTopologicalAddGroup Y]
-  [AddCommGroup Z] [Module 𝕜 Z] [TopologicalSpace Z] [IsTopologicalAddGroup Z]
-  [ContinuousConstSMul 𝕜 Z]
-
-/-- **Precomposition is continuous in the operator.** If the continuous linear maps `L a : X → Y`
-depend continuously on a parameter `a`, uniformly on bounded sets, then so does `T ∘ L a`, uniformly
-on compact sets, for a fixed continuous linear map `T : Y → Z`. -/
-theorem continuous_precompCompactConvergenceCLM_apply {L : A → X →L[𝕜] Y} (hL : Continuous L)
-    (T : Y →L_c[𝕜] Z) : Continuous fun a ↦ (L a).precompCompactConvergenceCLM Z T := by
-  let : UniformSpace Y := IsTopologicalAddGroup.rightUniformSpace Y
-  have : IsUniformAddGroup Y := isUniformAddGroup_of_addCommGroup
-  let : UniformSpace Z := IsTopologicalAddGroup.rightUniformSpace Z
-  have : IsUniformAddGroup Z := isUniformAddGroup_of_addCommGroup
+/-- **Precomposition is continuous in the operator.** If the continuous semilinear maps
+`L a : E → F` depend continuously on a parameter `a`, uniformly on bounded sets, then so does
+`T ∘ L a`, uniformly on compact sets, for a fixed continuous semilinear map `T : F → G`. -/
+theorem continuous_precompCompactConvergenceCLM_apply {A : Type*} [TopologicalSpace A]
+    [IsTopologicalAddGroup E] [ContinuousSMul 𝕜₁ E] [IsTopologicalAddGroup F]
+    {L : A → E →SL[σ] F} (hL : Continuous L) (T : F →SL_c[τ] G) :
+    Continuous fun a ↦ (L a).precompCompactConvergenceCLM G T := by
+  let : UniformSpace F := IsTopologicalAddGroup.rightUniformSpace F
+  have : IsUniformAddGroup F := isUniformAddGroup_of_addCommGroup
+  let : UniformSpace G := IsTopologicalAddGroup.rightUniformSpace G
+  have : IsUniformAddGroup G := isUniformAddGroup_of_addCommGroup
   -- Composition with `T` is uniformly continuous for uniform convergence on bounded sets.
-  have h : Continuous fun a ↦ (T : Y →L[𝕜] Z) ∘L L a := by
-    refine (UniformConvergenceCLM.isEmbedding_coeFn (RingHom.id 𝕜) Z
-      {S : Set X | Bornology.IsVonNBounded 𝕜 S}).continuous_iff.2 ?_
+  have h : Continuous fun a ↦ (T : F →SL[τ] G).comp (L a) := by
+    refine (UniformConvergenceCLM.isEmbedding_coeFn ρ G
+      {S : Set E | Bornology.IsVonNBounded 𝕜₁ S}).continuous_iff.2 ?_
     exact (UniformOnFun.postcomp_uniformContinuous
-      (T : Y →L[𝕜] Z).uniformContinuous).continuous.comp
-        ((UniformConvergenceCLM.isEmbedding_coeFn (RingHom.id 𝕜) Y
-          {S : Set X | Bornology.IsVonNBounded 𝕜 S}).continuous.comp hL)
+      (T : F →SL[τ] G).uniformContinuous).continuous.comp
+        ((UniformConvergenceCLM.isEmbedding_coeFn σ F
+          {S : Set E | Bornology.IsVonNBounded 𝕜₁ S}).continuous.comp hL)
   -- Compact sets are bounded, so bounded convergence is finer than compact convergence.
-  exact continuous_le_rng (UniformConvergenceCLM.topologicalSpace_mono (RingHom.id 𝕜) Z
-    (𝔖₁ := {S | Bornology.IsVonNBounded 𝕜 S}) (𝔖₂ := {S | IsCompact S})
-    fun _ hs ↦ hs.isVonNBounded 𝕜) h
+  exact continuous_le_rng (UniformConvergenceCLM.topologicalSpace_mono ρ G
+    (𝔖₁ := {S | Bornology.IsVonNBounded 𝕜₁ S}) (𝔖₂ := {S | IsCompact S})
+    fun _ hs ↦ hs.isVonNBounded 𝕜₁) h
 
-end Parameter
+end
 
 end ContinuousLinearMap
 

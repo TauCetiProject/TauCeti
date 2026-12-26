@@ -13,16 +13,16 @@ import TauCeti.Geometry.Manifold.VectorBundle.Section.CompletelyMetrizable
 
 Over a compact manifold `M` every smooth section of a vector bundle `V` is compactly supported, and
 the test topology of the bundle tests `TauCeti.BundleTest I F V` is the `C^∞` topology of the smooth
-sections (`TauCeti.BundleTest.ofCompactSpaceCLE`). So the bundle tests are first countable and
-complete, hence, being locally convex and Hausdorff, a Fréchet space. This makes the closed graph
-theorem available for maps into the bundle tests.
+sections (`TauCeti.BundleTest.ofCompactSpaceCLE`). So the bundle tests are first countable and,
+when the model fibre `F` is a Banach space, complete, hence, being locally convex and Hausdorff, a
+Fréchet space. This makes the closed graph theorem available for maps into the bundle tests.
 
 ## Main results
 
 * `TauCeti.BundleTest.instFirstCountableTopologyOfCompactSpace`: the bundle tests over a compact
   manifold are first countable.
-* `TauCeti.BundleTest.completeSpace_rightUniformSpace`: they are complete, for the uniform structure
-  of their additive topological group.
+* `TauCeti.BundleTest.completeSpace_rightUniformSpace`: they are complete when the model fibre is
+  a Banach space, for the uniform structure of their additive topological group.
 
 ## References
 
