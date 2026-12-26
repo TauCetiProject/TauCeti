@@ -123,10 +123,9 @@ theorem toLineBundleClass_mumfordPicardMap_app_eq_pullback (L : InvertibleSheaf 
     (a : T ⟶ G) :
     RigidifiedLineBundleClass.toLineBundleClass ((mumfordPicardMap L).app (op T) ⟨a⟩) =
       LineBundleClass.pullback (a ▷ G).left (mumfordClass G (LineBundleClass.mk L)) := by
-  have hmap : ((Over.pullback G.hom).map a).left = (a ▷ G).left := by
-    apply pullback.hom_ext <;> simp
   rw [mumfordPicardMap_app, RigidifiedLineBundleClass.toLineBundleClass_pullback,
-    RigidifiedLineBundleClass.toLineBundleClass_mk, hmap]
+    RigidifiedLineBundleClass.toLineBundleClass_mk,
+    Over.pullback_map_left_eq_whiskerRight_left]
   exact congrArg (LineBundleClass.pullback (a ▷ G).left) (mk_mumfordLineBundle G L)
 
 /-- The underlying line-bundle class of the Mumford family at a point `a : T ⟶ G` is the
@@ -135,8 +134,7 @@ theorem toLineBundleClass_mumfordPicardMap_app_eq_pairing (L : InvertibleSheaf G
     {T : Over S} (a : T ⟶ G) :
     RigidifiedLineBundleClass.toLineBundleClass ((mumfordPicardMap L).app (op T) ⟨a⟩) =
       LineBundleClass.pairing (LineBundleClass.mk L) (fst T G ≫ a) (snd T G) := by
-  rw [toLineBundleClass_mumfordPicardMap_app_eq_pullback, mumfordClass_eq_pairing,
-    LineBundleClass.pullback_pairing, whiskerRight_fst, whiskerRight_snd]
+  rw [toLineBundleClass_mumfordPicardMap_app_eq_pullback, pullback_whiskerRight_mumfordClass]
 
 /-- Two line bundles have the same Mumford family exactly when they have the same normalized
 Mumford class on `G ×ₛ G`. -/

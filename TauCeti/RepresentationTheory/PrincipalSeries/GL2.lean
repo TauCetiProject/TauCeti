@@ -155,6 +155,12 @@ theorem weightVector_mem_principalSeries {ℓ : ℤ} (hℓ : ℓ ∈ principalSe
     weightVector k μ ℓ ∈ principalSeries ε k μ :=
   weightVector_mem_weightLieSubmodule hℓ
 
+/-- `v_ℓ` lies in the principal series exactly when `ℓ` is one of its weights. -/
+@[simp]
+theorem weightVector_mem_principalSeries_iff {ℓ : ℤ} :
+    weightVector k μ ℓ ∈ principalSeries ε k μ ↔ ℓ ∈ principalSeriesWeights ε :=
+  weightVector_mem_weightLieSubmodule_iff
+
 /-- The principal series is nonzero: it contains `v_ℓ` for any `ℓ ≡ ε mod 2`. -/
 instance nontrivial_principalSeries (ε : ZMod 2) (k μ : ℂ) :
     Nontrivial (principalSeries ε k μ) := by
@@ -166,6 +172,15 @@ instance nontrivial_principalSeries (ε : ZMod 2) (k μ : ℂ) :
 theorem one_lie_principalSeries (v : principalSeries ε k μ) :
     ⁅(1 : Matrix (Fin 2) (Fin 2) ℂ), v⁆ = μ • v :=
   one_lie_lieSubmodule _ v
+
+/-- The principal series is infinite-dimensional, since it has infinitely many weights. -/
+theorem not_finiteDimensional_principalSeries (ε : ZMod 2) (k μ : ℂ) :
+    ¬FiniteDimensional ℂ (principalSeries ε k μ) := fun _ ↦
+  Set.infinite_of_injective_forall_mem (f := fun n : ℕ ↦ (ε.val : ℤ) + 2 * n)
+    (fun _ _ h ↦ by simpa using h)
+    (fun n ↦ weightVector_mem_principalSeries
+      (mem_principalSeriesWeights_of_two_dvd_sub (ℓ := ε.val) (by simp) ⟨n, by ring⟩))
+    (principalSeries ε k μ).finite_setOf_weightVector_mem
 
 /-- **The Casimir operator of the principal series is `k (k - 2) / 4`**, that is `(ν² - 1) / 4`
 with `ν = k - 1`. -/

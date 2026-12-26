@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.InfiniteSum.Order
 public import Mathlib.Topology.LocallyConstant.Basic
 public import Mathlib.Topology.UnitInterval
 public import TauCeti.NumberTheory.ArithmeticStatistics.LocalConditions
+import TauCeti.Topology.Frontier
 
 /-!
 # Congruence weights
@@ -329,18 +330,9 @@ theorem indicatorWeight_isLocallyConstantAE_of_null_frontier [∀ p, Topological
   intro p
   refine ⟨frontier (C.cond p), isClosed_frontier, h p, ?_⟩
   intro x hx
-  by_cases hm : x ∈ C.cond p
-  · have hnhds : C.cond p ∈ 𝓝 x :=
-      mem_interior_iff_mem_nhds.mp ((mem_interior_iff_notMem_frontier hm).2 hx)
-    filter_upwards [hnhds] with y hy
-    simp only [indicatorWeight_factor, indicator_of_mem hm, indicator_of_mem hy, Pi.one_apply]
-  · have hc : x ∈ (C.cond p)ᶜ := hm
-    have hf : x ∉ frontier (C.cond p)ᶜ := by rwa [frontier_compl]
-    have hnhds : (C.cond p)ᶜ ∈ 𝓝 x :=
-      mem_interior_iff_mem_nhds.mp ((mem_interior_iff_notMem_frontier hc).2 hf)
-    filter_upwards [hnhds] with y hy
-    have hny : y ∉ C.cond p := hy
-    simp only [indicatorWeight_factor, indicator_of_notMem hm, indicator_of_notMem hny]
+  filter_upwards [notMem_frontier_iff_eventually.1 hx] with y hy
+  classical
+  simp only [indicatorWeight_factor, indicator_apply, hy, Pi.one_apply]
 
 /-- Regular local conditions have locally constant indicator factors off closed null sets. -/
 theorem IsRegular.indicatorWeight_isLocallyConstantAE [∀ p, TopologicalSpace (X p)]

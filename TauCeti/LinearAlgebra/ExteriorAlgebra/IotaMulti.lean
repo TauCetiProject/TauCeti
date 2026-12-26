@@ -13,6 +13,7 @@ import Mathlib.LinearAlgebra.Determinant
 import Mathlib.LinearAlgebra.ExteriorAlgebra.OfAlternating
 import TauCeti.Data.Fin.Interleave
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
+import TauCeti.Logic.Equiv.Prod
 
 /-!
 # Wedge products of families of vectors
@@ -25,6 +26,9 @@ gives `0`, since `v i` then occurs twice (`ExteriorAlgebra.ι_mul_ιMulti_comp_s
 
 These are the identities behind the expansion of a top-degree form `d(∑_p (-1)^p f_p v̂_p)`, as
 in the coordinate expression of the exterior derivative of an `(n - 1)`-form.
+
+Appending a vector `y` to `v : Fin n → M` multiplies the wedge product by `ι R y` on the right
+(`ExteriorAlgebra.ιMulti_snoc`).
 
 The wedge product of a basis `b` indexed by `Fin n` is a volume element: the coefficient `c` of
 `c • ιMulti R n b` is determined by the product (`Module.Basis.smul_ιMulti_injective`).
@@ -62,6 +66,12 @@ theorem ι_mul_ιMulti_comp_succAbove_of_ne {n : ℕ} (v : Fin (n + 1) → M) {i
   rw [ι_mul_ιMulti]
   exact ιMulti_eq_zero_of_not_inj fun hinj ↦ Fin.succ_ne_zero k (hinj (by simp)).symm
 
+/-- The wedge product of `v_1, …, v_n, y` is the wedge product of `v_1, …, v_n` times `y`. -/
+theorem ιMulti_snoc {n : ℕ} (v : Fin n → M) (y : M) :
+    ιMulti R (n + 1) (Fin.snoc v y) = ιMulti R n v * ι R y := by
+  rw [← mul_one (ι R y), ← ιMulti_zero_apply (R := R) (Matrix.vecTail fun _ : Fin 1 ↦ y),
+    ← ιMulti_succ_apply (fun _ : Fin 1 ↦ y), ιMulti_mul_ιMulti, Fin.append_right_eq_snoc]
+
 /-- The wedge product of a basis is a volume element whose multiples have a unique coefficient:
 `c • ιMulti R n b = d • ιMulti R n b` only if `c = d`. -/
 theorem _root_.Module.Basis.smul_ιMulti_injective {n : ℕ} (b : Module.Basis (Fin n) R M) :
@@ -84,11 +94,10 @@ theorem prod_ofFn_sum_smul_ι_mul_ι {N : ℕ} (C : Fin N → Fin (2 * N) → Fi
   set E := TauCeti.finSumFinInterleaveEquiv N
   -- Expand the product; a choice of a pair for each `j` is a function on the `2 N` positions.
   let F : (Fin (2 * N) → Fin (2 * N)) ≃ (Fin N → Fin (2 * N) × Fin (2 * N)) :=
-    ((E.symm.arrowCongr (Equiv.refl _)).trans (Equiv.sumArrowEquivProdArrow _ _ _)).trans
-      (Equiv.arrowProdEquivProdArrow _ _ _).symm
+    (E.symm.arrowCongr (Equiv.refl _)).trans (Equiv.sumArrowEquivArrowProd _ _)
   have hF (g : Fin (2 * N) → Fin (2 * N)) (j : Fin N) :
       F g j = (g (E (.inl j)), g (E (.inr j))) := by
-    simp [F, Equiv.sumArrowEquivProdArrow, Equiv.arrowProdEquivProdArrow]
+    simp [F]
   have key (g : Fin (2 * N) → Fin (2 * N)) :
       (List.ofFn fun j ↦ C j (F g j).1 (F g j).2 • (ι R (v (F g j).1) * ι R (v (F g j).2))).prod =
         (∏ j, C j (g (E (.inl j))) (g (E (.inr j)))) • ιMulti R (2 * N) (v ∘ g) := by

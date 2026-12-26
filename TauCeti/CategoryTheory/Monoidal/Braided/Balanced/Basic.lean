@@ -23,6 +23,7 @@ category whose twist is compatible with duals.
 ## Main declarations
 
 * `TauCeti.BalancedCategory`: a twist on a braided monoidal category;
+* `TauCeti.BalancedCategory.twist_hom_app_comp`: naturality of the twist, `θ_X ≫ f = f ≫ θ_Y`;
 * `TauCeti.BalancedCategory.twist_hom_app_unit`, `TauCeti.BalancedCategory.twist_inv_app_unit`:
   the twist and its inverse are trivial on the unit object;
 * `TauCeti.BalancedCategory.twist_inv_tensor`: the balancing axiom for the inverse twist.
@@ -64,6 +65,12 @@ attribute [reassoc] twist_tensor
 
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [BraidedCategory C]
   [BalancedCategory C]
+
+/-- **Naturality of the twist**, stated without the identity functor: `θ_X ≫ f = f ≫ θ_Y`. -/
+@[reassoc]
+theorem twist_hom_app_comp {X Y : C} (f : X ⟶ Y) :
+    (twist.hom.app X : X ⟶ X) ≫ f = f ≫ (twist.hom.app Y : Y ⟶ Y) :=
+  (twist.hom.naturality f).symm
 
 /-- The twist of the unit object is the identity. -/
 @[simp]

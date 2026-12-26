@@ -50,6 +50,8 @@ of `L`.
   lattice.
 * `Module.Basis.extendOfIsFullLattice_repr_coe`: the ambient coordinates of a lattice vector are
   the images of its lattice coordinates.
+* `Module.Basis.zpow_smul_coe_mem_iff`: for a nonzero nonunit `t` and a basis `b` of a submodule
+  `N`, the vector `t ^ k • b i` lies in `N` exactly when `0 ≤ k`.
 * `Module.Basis.toAddSubgroup_eq_closure_range_extendOfIsFullLattice`: the additive
   closure of an extended lattice basis is the lattice's underlying additive subgroup.
 * `Submodule.IsFullLattice.isFiniteRelIndex`: a full `ℤ`-lattice has finite relative index in
@@ -119,6 +121,12 @@ of `L`.
   extension and the base change of such a submodule.
 * `Submodule.IsLattice.exists_ne_zero_forall_smul_mem`: a single nonzero scalar multiplies a
   finitely generated submodule into a submodule spanning the ambient space over `K`.
+* `Submodule.exists_pow_smul_mem_of_span_eq_top`: if every scalar is moved into the coefficient
+  ring by a power of `u`, then every vector is moved into a given spanning submodule by a power of
+  `u`.
+* `Submodule.exists_sub_eq_zpow_smul_of_span_eq_top`: if `F = A + uⁿ O` for all `n`, then
+  `V = Q + uⁿ L` for all `n`, where `Q` is an `A`-submodule which spans `V` over `F`, and `L`
+  is an `O`-submodule into which every vector is moved by a power of `u`.
 * `Submodule.IsFullLattice.exists_maximalIdeal_pow_smul_le`: over a discrete valuation ring, a power
   of the maximal ideal multiplies a finitely generated submodule into a full lattice.
 * `Submodule.IsFullLattice.exists_span_pair_eq`: over a principal ideal domain, a full lattice in a
@@ -185,6 +193,17 @@ theorem _root_.Module.Basis.span_range_extendOfIsFullLattice {κ : Type*} {N : S
   rw [hrange, Set.range_comp, ← Submodule.map_span, b.span_eq,
     Submodule.map_top, Submodule.range_subtype]
 
+/-- A free full lattice is spanned by an ambient basis indexed like any given basis. -/
+theorem _root_.Submodule.exists_basis_eq_span {ι : Type*}
+    (L : Submodule R V) [L.IsFullLattice K] [Module.Free R L] (b : Basis ι K V) :
+    ∃ c : Basis ι K V, L = Submodule.span R (Set.range c) := by
+  cases subsingleton_or_nontrivial K
+  · have := Module.subsingleton K V
+    exact ⟨b, Subsingleton.elim _ _⟩
+  let a := Free.chooseBasis R L
+  let d := a.reindex ((a.extendOfIsFullLattice K).indexEquiv b)
+  exact ⟨d.extendOfIsFullLattice K, (d.span_range_extendOfIsFullLattice (K := K)).symm⟩
+
 variable (K) in
 /-- The coordinates of a lattice vector in the ambient basis extended from a lattice basis are the
 images of its lattice coordinates. -/
@@ -204,6 +223,30 @@ theorem _root_.Module.Basis.extendOfIsFullLattice_repr_coe {N : Submodule R V} [
       Algebra.linearMap_apply, Finsupp.single_apply]
     split_ifs <;> simp
   exact LinearMap.congr_fun h x
+
+/-- Let `b` be a basis of an `R`-submodule `N` of a `K`-vector space, and let `t : R` be nonzero and
+not a unit, such as a uniformizer. Then the vector `t ^ k • b i` lies in `N` exactly when
+`0 ≤ k`. -/
+theorem _root_.Module.Basis.zpow_smul_coe_mem_iff {R K V ι : Type*} [CommSemiring R]
+    [DivisionSemiring K] [Algebra R K] [AddCommMonoid V] [Module R V] [Module K V]
+    [IsScalarTower R K V] {N : Submodule R V} (b : Basis ι R N) {i : ι} {t : R} (ht₀ : t ≠ 0)
+    (ht : ¬ IsUnit t) {k : ℤ} : algebraMap R K t ^ k • (b i : V) ∈ N ↔ 0 ≤ k := by
+  -- An equation `r • y = s • b i` in `N` can be compared in the coordinate at `i`.
+  have coord {r s : R} {y : N} (h : r • y = s • b i) : r * b.repr y i = s := by
+    simpa using congrArg (b.repr · i) h
+  refine ⟨fun h ↦ ?_, fun hk ↦ ?_⟩
+  · by_contra! hk
+    obtain ⟨m, rfl⟩ : ∃ m : ℕ, k = -(m : ℤ) := ⟨(-k).toNat, by omega⟩
+    have htK : algebraMap R K t ≠ 0 := fun h₀ ↦ ht₀ <| by
+      have : t • b i = 0 := Subtype.ext <| by simp [← algebraMap_smul K t, h₀]
+      simpa using congrArg (b.repr · i) this
+    -- Multiplying `t ^ (-m) • b i` by `t ^ m` gives `b i`, so `t ^ m` is a unit of `R`.
+    refine ht ((isUnit_pow_iff (n := m) (by omega)).1 (.of_mul_eq_one _
+      (coord (y := ⟨_, h⟩) (s := 1) (Subtype.ext ?_))))
+    simp [← algebraMap_smul K (t ^ m), smul_smul, htK]
+  · lift k to ℕ using hk
+    rw [zpow_natCast, ← map_pow, algebraMap_smul]
+    exact N.smul_mem _ (b i).property
 
 /-- Extending two bases of the same full lattice applies the coefficient map to their
 change-of-basis matrix. -/
@@ -1338,3 +1381,74 @@ theorem _root_.Submodule.IsFullLattice.of_maximalIdeal_smul_le {L M : Submodule 
 end Pointwise
 
 end Submodule.IsLattice
+
+namespace Submodule
+
+section PowSMul
+
+variable {O F V : Type*} [CommRing O] [Field F] [Algebra O F] [AddCommGroup V] [Module F V]
+  [Module O V] [IsScalarTower O F V] {u : F}
+
+/-- If every scalar is moved into `O` by a power of `u`, then every vector is moved into a spanning
+`O`-submodule by a power of `u`. -/
+theorem exists_pow_smul_mem_of_span_eq_top [IsFractionRing O F]
+    (hu : ∀ f : F, ∃ n : ℕ, ∃ r : O, u ^ n * f = algebraMap O F r) (L : Submodule O V)
+    (hL : span F (L : Set V) = ⊤) (v : V) : ∃ n : ℕ, u ^ n • v ∈ L := by
+  obtain ⟨c, hc, hcv⟩ := IsLattice.exists_ne_zero_smul_mem F L hL v
+  have hc' : algebraMap O F c ≠ 0 := (map_ne_zero_iff _ (IsFractionRing.injective O F)).2 hc
+  obtain ⟨n, r, hr⟩ := hu (algebraMap O F c)⁻¹
+  refine ⟨n, ?_⟩
+  have h : u ^ n • v = r • c • v := by
+    rw [← algebraMap_smul F c v, ← algebraMap_smul F r, ← hr, smul_smul,
+      inv_mul_cancel_right₀ hc']
+  rw [h]
+  exact L.smul_mem r hcv
+
+/-- Let `Q` and `L` be submodules over algebras `A` and `O` in a field `F`, with `Q` spanning `V`.
+If every scalar lies in `A + uⁿ O` for all `n`, and every vector is moved into `L` by a power of
+`u`, then every vector lies in `Q + uⁿ L` for all `n`. -/
+theorem exists_sub_eq_zpow_smul_of_span_eq_top {A : Type*} [CommRing A] [Algebra A F] [Module A V]
+    [IsScalarTower A F V]
+    (happrox : ∀ (f : F) (n : ℤ), ∃ a : A, ∃ r : O,
+      f - algebraMap A F a = u ^ n * algebraMap O F r)
+    (Q : Submodule A V) (L : Submodule O V) (hQ : span F (Q : Set V) = ⊤)
+    (hL : ∀ v : V, ∃ m : ℤ, u ^ m • v ∈ L) (v : V) (n : ℤ) :
+    ∃ a ∈ Q, ∃ w ∈ L, v - a = u ^ n • w := by
+  rcases eq_or_ne u 0 with rfl | hu
+  · -- For `u = 0` the case `n = 1` of `happrox` says that `A → F` is surjective, so `Q = V`.
+    have hs : Function.Surjective (algebraMap A F) := fun f => by
+      obtain ⟨a, r, h⟩ := happrox f 1
+      exact ⟨a, by rwa [zpow_one, zero_mul, sub_eq_zero, eq_comm] at h⟩
+    have hQ' := restrictScalars_span A F hs (Q : Set V)
+    rw [hQ, span_eq, restrictScalars_top] at hQ'
+    exact ⟨v, hQ' ▸ mem_top, 0, L.zero_mem, by rw [sub_self, smul_zero]⟩
+  have hv : v ∈ span F (Q : Set V) := hQ ▸ mem_top
+  -- Include an arbitrary coefficient in the induction motive so that scalar multiplication
+  -- preserves the approximation property without requiring `Q` to be a vector subspace.
+  have h : ∀ c : F, ∀ n : ℤ, ∃ a ∈ Q, ∃ w ∈ L, c • v - a = u ^ n • w := by
+    induction hv using Submodule.span_induction with
+    | mem x hx =>
+      intro c n
+      obtain ⟨m, hm⟩ := hL x
+      obtain ⟨p, r, hp⟩ := happrox c (n + m)
+      refine ⟨p • x, Q.smul_mem p hx, r • (u ^ m • x), L.smul_mem r hm, ?_⟩
+      rw [← algebraMap_smul F p x, ← algebraMap_smul F r (u ^ m • x), ← sub_smul, hp, smul_smul,
+        smul_smul, zpow_add₀ hu]
+      congr 1
+      ring
+    | zero => intro c n; exact ⟨0, Q.zero_mem, 0, L.zero_mem, by simp⟩
+    | add x y _ _ hx hy =>
+      intro c n
+      obtain ⟨a, ha, w, hw, hwa⟩ := hx c n
+      obtain ⟨b, hb, z, hz, hzb⟩ := hy c n
+      refine ⟨a + b, Q.add_mem ha hb, w + z, L.add_mem hw hz, ?_⟩
+      rw [smul_add, smul_add, ← hwa, ← hzb]
+      abel
+    | smul d x _ hx =>
+      intro c n
+      simpa only [smul_smul] using hx (c * d) n
+  simpa only [one_smul] using h 1 n
+
+end PowSMul
+
+end Submodule

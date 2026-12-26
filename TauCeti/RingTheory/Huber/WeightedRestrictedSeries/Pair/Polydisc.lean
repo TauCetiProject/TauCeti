@@ -135,6 +135,16 @@ theorem toMvPowerSeries_polydiscVar {A : Type*} [CommRing A] [UniformSpace A]
     (i : Fin n) : toMvPowerSeries n A (Pair.polydiscVar n A i) = MvPowerSeries.X i := by
   rw [toMvPowerSeries_coe, coe_weightedX]
 
+/-- A polydisc variable divides another one precisely when their indices coincide. -/
+@[simp] theorem Pair.polydiscVar_dvd_polydiscVar {n : ℕ} {A : Type*} [CommRing A]
+    [Nontrivial A] [UniformSpace A] [IsUniformAddGroup A] [NonarchimedeanRing A] [CompleteSpace A]
+    [T0Space A] {i j : Fin n} : Pair.polydiscVar n A i ∣ Pair.polydiscVar n A j ↔ i = j := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ dvd_refl _⟩
+  have hd := map_dvd (toMvPowerSeries n A) h
+  rw [toMvPowerSeries_polydiscVar, toMvPowerSeries_polydiscVar, MvPowerSeries.X_dvd_iff] at hd
+  by_contra hij
+  simpa using hd (Finsupp.single j 1) (Finsupp.single_eq_of_ne hij)
+
 /-- **A continuous ring homomorphism `A⟨T₁, …, Tₖ⟩ → A⟨T₁, …, Tₗ⟩` that fixes the constants and
 sends each variable `Tᵢ` to `T_{e i}` renames power series along `e`**, over a complete Hausdorff
 base: on power series (`TauCeti.Huber.toMvPowerSeries`) it is `MvPowerSeries.rename e`. -/

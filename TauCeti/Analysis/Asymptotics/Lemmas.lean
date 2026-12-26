@@ -157,6 +157,8 @@ resolvent-type functions, which are `O(1 / y)` there.
   `t → 0+` hold with one constant on one interval `(0, b]`.
 * `Asymptotics.isBigO_const_div_pow_rpow_neg_atTop`: `(c / x) ^ n = O(x ^ (-β))` as `x → +∞` for
   `β ≤ n`.
+* `Asymptotics.IsBigO.const_div_ofReal_smul`: `f = O(x ^ e)` implies
+  `(c / x) • f x = O(x ^ (e - 1))` as `x → +∞`, for every complex `c`.
 * `Asymptotics.isBigO_pow_mul_inv_pow_atTop`: `sᵐ / sⁿ = O(s⁻¹)` as `s → +∞` for `m < n`.
 * `Asymptotics.IsBigO.comp_ofReal_of_norm_cexp_mul_rpow`: a bound `O(‖e^{s (z - a)}‖ ‖z‖ ^ p)`
   along a set containing all large positive reals, with `s` purely imaginary, restricts to
@@ -169,6 +171,8 @@ resolvent-type functions, which are `O(1 / y)` there.
 * `TauCeti.tendsto_add_div_add_atTop`: `(t + x) / (t + y) → 1` as `t → ∞`.
 * `TauCeti.tendsto_zero_of_eventually_mul_norm_le`: `f x ‖g x‖ ≤ K` eventually along a filter on
   which `f → ∞` implies `g → 0`.
+* `TauCeti.tendsto_mul_I_pow_mul_add_sum_of_tendsto` extracts a coefficient of a complex
+  expansion along the imaginary axis.
 * `TauCeti.eventually_mul_abs_im_le_of_mul_norm_le`: an eventual bound on `y ‖f y‖` bounds
   `y |Im f y|`.
 
@@ -576,6 +580,20 @@ theorem isBigO_const_div_pow_rpow_neg_atTop (c : ℂ) {β : ℝ} {n : ℕ} (hβn
   exact mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_le hx (neg_le_neg hβn))
     (by positivity)
 
+/-- **Multiplying a power bound by `c/x`.** If `f(x) = O(x^e)` as `x → ∞`, then
+`(c/x) f(x) = O(x^{e-1})` as `x → ∞`, for every complex `c`. -/
+theorem IsBigO.const_div_ofReal_smul {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℂ E]
+    {f : ℝ → E} {e : ℝ} (hf : f =O[atTop] fun x ↦ x ^ e) (c : ℂ) :
+    (fun x : ℝ ↦ (c / x) • f x) =O[atTop] fun x ↦ x ^ (e - 1) := by
+  have hpos := eventually_gt_atTop (0 : ℝ)
+  have hc : (fun x : ℝ ↦ c / x) =O[atTop] fun x ↦ x ^ (-1 : ℝ) :=
+    IsBigO.of_bound ‖c‖ (hpos.mono fun x hx ↦ by
+      rw [norm_div, Real.rpow_neg_one, Complex.norm_real, Real.norm_of_nonneg hx.le,
+        Real.norm_of_nonneg (inv_nonneg.2 hx.le), div_eq_mul_inv])
+  refine (hc.smul hf).congr' .rfl (hpos.mono fun x hx ↦ ?_)
+  dsimp only
+  rw [smul_eq_mul, ← Real.rpow_add hx, neg_add_eq_sub]
+
 /-- Shifting the variable does not change the order of `s⁻ᵏ` at `+∞`:
 `(s - s₁)⁻ᵏ = Θ(s⁻ᵏ)` as `s → +∞`. -/
 theorem isTheta_inv_sub_pow_atTop (s₁ : ℝ) (k : ℕ) :
@@ -680,5 +698,22 @@ theorem eventually_mul_abs_im_le_of_mul_norm_le {f : ℝ → ℂ} {C : ℝ}
     (h : ∀ᶠ y : ℝ in atTop, y * ‖f y‖ ≤ C) : ∀ᶠ y : ℝ in atTop, y * |(f y).im| ≤ C := by
   filter_upwards [h, eventually_gt_atTop 0] with y hy hy0
   exact (mul_le_mul_of_nonneg_left (Complex.abs_im_le_norm _) hy0.le).trans hy
+
+open Complex Finset in
+/-- Extract the coefficient of order `n` from a little-oh expansion along the imaginary axis. -/
+theorem tendsto_mul_I_pow_mul_add_sum_of_tendsto {s : ℕ → ℂ}
+    {F : ℂ → ℂ} {n : ℕ}
+    (h : Tendsto (fun y : ℝ ↦ (y : ℂ) ^ (n + 1) *
+      (F (y * I) + ∑ k ∈ range (n + 1), s k * (y * I)⁻¹ ^ (k + 1))) atTop (𝓝 0)) :
+    Tendsto (fun y : ℝ ↦ (y * I) ^ (n + 1) *
+      (F (y * I) + ∑ k ∈ range n, s k * (y * I)⁻¹ ^ (k + 1))) atTop (𝓝 (-s n)) := by
+  have ht := (h.const_mul (I ^ (n + 1))).sub_const (s n)
+  rw [mul_zero, zero_sub] at ht
+  refine ht.congr' ?_
+  filter_upwards [eventually_ne_atTop 0] with y hy
+  have hz : (y : ℂ) * I ≠ 0 := by simpa using hy
+  rw [sum_range_succ, ← add_assoc, ← mul_assoc, mul_comm (I ^ _), ← mul_pow]
+  rw [mul_add, mul_left_comm _ (s n), inv_pow, mul_inv_cancel₀ (pow_ne_zero _ hz)]
+  simp
 
 end TauCeti

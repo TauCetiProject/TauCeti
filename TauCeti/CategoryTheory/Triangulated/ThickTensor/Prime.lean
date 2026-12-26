@@ -71,10 +71,8 @@ lemma prop_of_prop_tensorPow [P.IsPrimeThickTensorIdeal] {X : C} {n : ℕ}
 /-- For `n ≠ 0`, a prime thick tensor ideal contains the `n`-th tensor power of an object exactly
 when it contains the object. -/
 lemma prop_tensorPow_iff [P.IsPrimeThickTensorIdeal] {X : C} {n : ℕ} (hn : n ≠ 0) :
-    P (tensorPow X n) ↔ P X := by
-  refine ⟨P.prop_of_prop_tensorPow, fun h ↦ ?_⟩
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
-  exact P.prop_of_iso (tensorPowSuccIso X n) (prop_tensor_of_tensorLE_top _ h)
+    P (tensorPow X n) ↔ P X :=
+  ⟨P.prop_of_prop_tensorPow, fun h ↦ P.prop_tensorPow h hn⟩
 
 /-- The inverse image of a prime thick tensor ideal along a monoidal triangle functor is prime. -/
 instance {D : Type*} [Category* D] [HasZeroObject D] [Preadditive D] [HasShift D ℤ]
@@ -85,6 +83,25 @@ instance {D : Type*} [Category* D] [HasZeroObject D] [Preadditive D] [HasShift D
     (P.inverseImage F).eq_top_iff_prop_unit.mp h
   prop_or_prop {X Y} h := IsPrimeThickTensorIdeal.prop_or_prop (P := P)
     (P.prop_of_iso (Functor.Monoidal.μIso F X Y).symm h)
+
+/-- For an essentially surjective monoidal triangle functor `F`, a thick subcategory is a prime
+thick tensor ideal exactly when its inverse image along `F` is a prime thick tensor ideal. -/
+lemma isPrimeThickTensorIdeal_inverseImage_iff {D : Type*} [Category* D] [HasZeroObject D]
+    [Preadditive D] [HasShift D ℤ] [∀ n : ℤ, (shiftFunctor D n).Additive] [Pretriangulated D]
+    [MonoidalCategory D] [P.IsTriangulated] [P.IsStableUnderRetracts] (F : D ⥤ C) [F.Monoidal]
+    [F.CommShift ℤ] [F.IsTriangulated] [F.EssSurj] :
+    (P.inverseImage F).IsPrimeThickTensorIdeal ↔ P.IsPrimeThickTensorIdeal := by
+  refine ⟨fun h ↦
+    { toIsThickTensorIdeal := (P.isThickTensorIdeal_inverseImage_iff F).1 h.toIsThickTensorIdeal
+      ne_top := ?_
+      prop_or_prop := fun {X Y} hXY ↦ ?_ }, fun _ ↦ inferInstance⟩
+  · rintro rfl
+    exact h.ne_top rfl
+  · let eX := F.objObjPreimageIso X
+    let eY := F.objObjPreimageIso Y
+    have := h.prop_or_prop (X := F.objPreimage X) (Y := F.objPreimage Y)
+      (P.prop_of_iso ((eX ⊗ᵢ eY).symm ≪≫ Functor.Monoidal.μIso F _ _) hXY)
+    exact this.imp (P.prop_of_iso eX) (P.prop_of_iso eY)
 
 section Filter
 
