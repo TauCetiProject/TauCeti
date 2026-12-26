@@ -34,9 +34,9 @@ is what allows one to compare the subdivisions of two overlapping discs of a sur
 
 ## Main results
 
-* `TauCeti.IsDiscSubdivision.exists_insert_arc`: refining a subdivision along one arc.
-* `TauCeti.IsDiscSubdivision.exists_insert_curves`: refining a subdivision along finitely many
-  curves that are cut into arcs by the grid.
+* `TauCeti.IsDiscSubdivision.exists_discGrid_eq_union`: refining a subdivision along one arc.
+* `TauCeti.IsDiscSubdivision.exists_forall_inter_subset_discGrid`: refining a subdivision along
+  finitely many curves that are cut into arcs by the grid.
 * `TauCeti.IsDiscSubdivision.exists_union`: combining the subdivisions of two overlapping sets.
 -/
 
@@ -139,7 +139,8 @@ theorem exists_mem_interior (h : IsDiscSubdivision 𝓕 D) (hx : x ∈ D) (hxg :
     fun hxf ↦ hxg (frontier_subset_discGrid hA hxf)⟩
 
 /-- The grid of a subdivision of `D` contains the frontier of `D`. -/
-theorem frontier_subset (h : IsDiscSubdivision 𝓕 D) : frontier D ⊆ discGrid 𝓕 := by
+protected theorem frontier_subset_discGrid (h : IsDiscSubdivision 𝓕 D) :
+    frontier D ⊆ discGrid 𝓕 := by
   intro x hx
   by_contra hxg
   obtain ⟨A, hA, hxA⟩ := h.exists_mem_interior (h.isClosed.frontier_subset hx) hxg
@@ -180,8 +181,8 @@ theorem exists_sdiff_subset_interior (h : IsDiscSubdivision 𝓕 D) (hσ : IsArc
 `D` exactly in its two endpoints, then some subdivision of `D` has the grid enlarged by `σ`. If `σ`
 and the frontiers of the discs are relatively open in a set `G` apart from finitely many points, so
 are the frontiers of the new discs. -/
-theorem exists_insert_arc (h : IsDiscSubdivision 𝓕 D) (hσ : IsArcBetween a b σ) (hσD : σ ⊆ D)
-    (hσg : σ ∩ discGrid 𝓕 = {a, b}) :
+theorem exists_discGrid_eq_union (h : IsDiscSubdivision 𝓕 D) (hσ : IsArcBetween a b σ)
+    (hσD : σ ⊆ D) (hσg : σ ∩ discGrid 𝓕 = {a, b}) :
     ∃ 𝓕', IsDiscSubdivision 𝓕' D ∧ discGrid 𝓕' = discGrid 𝓕 ∪ σ ∧
       ∀ G, IsRelOpenExceptFinite σ G → (∀ A ∈ 𝓕, IsRelOpenExceptFinite (frontier A) G) →
         ∀ A ∈ 𝓕', IsRelOpenExceptFinite (frontier A) G := by
@@ -228,7 +229,7 @@ theorem exists_insert_arc (h : IsDiscSubdivision 𝓕 D) (hσ : IsArcBetween a b
 
 /-- Refining a subdivision along finitely many arcs, each of which meets the grid exactly in its two
 endpoints, and which meet each other only in the grid. -/
-private theorem exists_insert_arcs (h𝒯 : 𝒯.Finite) (h : IsDiscSubdivision 𝓕 D)
+private theorem exists_discGrid_eq_union_sUnion (h𝒯 : 𝒯.Finite) (h : IsDiscSubdivision 𝓕 D)
     (hD : ∀ τ ∈ 𝒯, τ ⊆ D)
     (harc : ∀ τ ∈ 𝒯, ∃ a b, IsArcBetween a b τ ∧ τ ∩ discGrid 𝓕 = {a, b})
     (hpw : 𝒯.Pairwise fun τ τ' ↦ τ ∩ τ' ⊆ discGrid 𝓕) :
@@ -239,7 +240,7 @@ private theorem exists_insert_arcs (h𝒯 : 𝒯.Finite) (h : IsDiscSubdivision 
   | empty => exact ⟨𝓕, h, by simp, fun _ _ h ↦ h⟩
   | @insert τ 𝒯 hτ _ ih =>
     obtain ⟨a, b, hab, hg⟩ := harc τ (mem_insert τ 𝒯)
-    obtain ⟨𝓕₁, h₁, hg₁, hG₁⟩ := h.exists_insert_arc hab (hD τ (mem_insert τ 𝒯)) hg
+    obtain ⟨𝓕₁, h₁, hg₁, hG₁⟩ := h.exists_discGrid_eq_union hab (hD τ (mem_insert τ 𝒯)) hg
     have harc₁ : ∀ τ' ∈ 𝒯, ∃ a b, IsArcBetween a b τ' ∧ τ' ∩ discGrid 𝓕₁ = {a, b} := fun τ' hτ' ↦ by
       obtain ⟨c, d, hcd, hg'⟩ := harc τ' (mem_insert_of_mem τ hτ')
       have : τ' ∩ τ ⊆ discGrid 𝓕 := hpw (mem_insert_of_mem τ hτ') (mem_insert τ 𝒯)
@@ -256,7 +257,8 @@ private theorem exists_insert_arcs (h𝒯 : 𝒯.Finite) (h : IsDiscSubdivision 
 
 /-- Refining a subdivision of `D` along a curve `B` that is cut into arcs by the grid: the new grid
 contains the part of `B` in `D`. -/
-private theorem exists_insert_curve (h : IsDiscSubdivision 𝓕 D) (hfin : (B ∩ discGrid 𝓕).Finite)
+private theorem exists_inter_subset_discGrid (h : IsDiscSubdivision 𝓕 D)
+    (hfin : (B ∩ discGrid 𝓕).Finite)
     (hB : IsArcSubdivision 𝒯 B (B ∩ discGrid 𝓕)) :
     ∃ 𝓕', IsDiscSubdivision 𝓕' D ∧ discGrid 𝓕 ⊆ discGrid 𝓕' ∧ discGrid 𝓕' ⊆ discGrid 𝓕 ∪ B ∧
       B ∩ D ⊆ discGrid 𝓕' ∧
@@ -266,8 +268,8 @@ private theorem exists_insert_curve (h : IsDiscSubdivision 𝓕 D) (hfin : (B �
     obtain ⟨a, b, hab, hF⟩ := hB.exists_isArcBetween τ hτ
     exact ⟨a, b, hab, by rw [← hF, ← inter_assoc, inter_eq_left.2 (hB.subset hτ)]⟩
   -- Only the arcs inside `D` are used.
-  obtain ⟨𝓕', h', hg, hG⟩ := exists_insert_arcs (hB.finite.subset (sep_subset 𝒯 (· ⊆ D))) h
-    (fun τ hτ ↦ hτ.2) (fun τ hτ ↦ harc τ hτ.1)
+  obtain ⟨𝓕', h', hg, hG⟩ := exists_discGrid_eq_union_sUnion
+    (hB.finite.subset (sep_subset 𝒯 (· ⊆ D))) h (fun τ hτ ↦ hτ.2) (fun τ hτ ↦ harc τ hτ.1)
     fun τ hτ τ' hτ' hne ↦ (hB.pairwise_inter_subset hτ.1 hτ'.1 hne).trans inter_subset_right
   refine ⟨𝓕', h', hg ▸ subset_union_left, ?_, ?_, fun G hBG ↦ hG G fun τ hτ ↦
     (hB.isRelOpenExceptFinite hfin hτ.1).trans hBG⟩
@@ -282,7 +284,7 @@ private theorem exists_insert_curve (h : IsDiscSubdivision 𝓕 D) (hfin : (B �
   obtain ⟨a, b, hab, hτg⟩ := harc τ hτ
   have hin : τ \ {a, b} ⊆ D := by
     refine hab.isConnected_sdiff.isPreconnected.subset_of_disjoint_frontier
-      (disjoint_left.2 fun y hy hyD ↦ hy.2 (hτg.subset ⟨hy.1, h.frontier_subset hyD⟩))
+      (disjoint_left.2 fun y hy hyD ↦ hy.2 (hτg.subset ⟨hy.1, h.frontier_subset_discGrid hyD⟩))
       ⟨x, ⟨hxτ, fun hx ↦ hxg (hτg.symm.subset hx).2⟩, hxD⟩
   exact hab.closure_sdiff ▸ closure_minimal hin h.isClosed
 
@@ -291,7 +293,7 @@ finite pairwise intersections that also have finite intersection with the grid o
 of `D`. Suppose that every `B ∈ 𝓑` is cut into arcs by every finite set that contains the points of
 `B` in the grid. Then the subdivision can be refined so that its grid contains the parts in `D` of
 all these sets. -/
-theorem exists_insert_curves (h𝓑 : 𝓑.Finite) (h : IsDiscSubdivision 𝓕 D)
+theorem exists_forall_inter_subset_discGrid (h𝓑 : 𝓑.Finite) (h : IsDiscSubdivision 𝓕 D)
     (hfin : ∀ B ∈ 𝓑, (B ∩ discGrid 𝓕).Finite) (hpw : 𝓑.Pairwise fun B B' ↦ (B ∩ B').Finite)
     (hcut : ∀ B ∈ 𝓑, ∀ F : Set X, F.Finite → B ∩ discGrid 𝓕 ⊆ F → ∃ 𝒯, IsArcSubdivision 𝒯 B F) :
     ∃ 𝓕', IsDiscSubdivision 𝓕' D ∧ discGrid 𝓕 ⊆ discGrid 𝓕' ∧ discGrid 𝓕' ⊆ discGrid 𝓕 ∪ ⋃₀ 𝓑 ∧
@@ -303,7 +305,7 @@ theorem exists_insert_curves (h𝓑 : 𝓑.Finite) (h : IsDiscSubdivision 𝓕 D
   | @insert B 𝓑 hB _ ih =>
     have hB' := mem_insert B 𝓑
     obtain ⟨𝒯, h𝒯⟩ := hcut B hB' _ (hfin B hB') subset_rfl
-    obtain ⟨𝓕₁, h₁, hg₁, hg₁', hB₁, hG₁⟩ := h.exists_insert_curve (hfin B hB') h𝒯
+    obtain ⟨𝓕₁, h₁, hg₁, hg₁', hB₁, hG₁⟩ := h.exists_inter_subset_discGrid (hfin B hB') h𝒯
     have hfin₁ : ∀ C ∈ 𝓑, (C ∩ discGrid 𝓕₁).Finite := fun C hC ↦ by
       refine ((hfin C (mem_insert_of_mem B hC)).union
         (hpw (mem_insert_of_mem B hC) hB' fun h ↦ hB (h ▸ hC))).subset ?_

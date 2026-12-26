@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import Mathlib.Geometry.Manifold.ChartedSpace
 public import TauCeti.Topology.Arc.FiniteCrossing
 public import TauCeti.Topology.TameDisc.Basic
+public import TauCeti.Topology.TameDisc.LocallyPlanar
 import TauCeti.Analysis.Complex.PlaneSeparation.FiniteCrossing
-import TauCeti.Geometry.Manifold.CoordinateBall
 
 /-!
 # Covering a compact surface by discs whose boundaries meet finitely often
@@ -30,15 +28,8 @@ smaller disc and has finite intersection with `G`
 (`TauCeti.HasFiniteCrossings.exists_isJordanCurve`). By the Schoenflies theorem it bounds a tame
 disc. In this way no chosen disc has to be moved again.
 
-## Main definitions
-
-* `TauCeti.IsLocallyPlanar`: every point of the space is the centre of an openly embedded plane.
-  Topological surfaces without boundary have this property.
-
 ## Main results
 
-* `TauCeti.isLocallyPlanar_of_chartedSpace`: a space charted on the Euclidean plane is locally
-  planar.
 * `TauCeti.IsTameDisc.hasFiniteCrossings_frontier`: the frontier of a tame disc can be crossed
   finitely often.
 * `TauCeti.HasFiniteCrossings.exists_isTameDisc`: a tame disc around a given disc in a chart whose
@@ -52,29 +43,6 @@ public section
 open Metric Set Topology
 
 namespace TauCeti
-
-/-- The space `X` is **locally planar** if for every point `x` there is an open embedding of the
-plane into `X` that sends `0` to `x`. For Hausdorff second countable spaces this says that `X` is a
-topological surface without boundary. -/
-def IsLocallyPlanar (X : Type*) [TopologicalSpace X] : Prop :=
-  ∀ x : X, ∃ e : ℂ → X, IsOpenEmbedding e ∧ e 0 = x
-
-/-- The definition of locally planar spaces, as an equivalence. -/
-theorem isLocallyPlanar_iff {X : Type*} [TopologicalSpace X] :
-    IsLocallyPlanar X ↔ ∀ x : X, ∃ e : ℂ → X, IsOpenEmbedding e ∧ e 0 = x :=
-  Iff.rfl
-
-/-- A space charted on the Euclidean plane, that is, a topological surface without boundary, is
-locally planar. -/
-theorem isLocallyPlanar_of_chartedSpace (X : Type*) [TopologicalSpace X]
-    [ChartedSpace (EuclideanSpace ℝ (Fin 2)) X] : IsLocallyPlanar X := by
-  intro x
-  obtain ⟨κ, hκ, hκ0⟩ := isOpen_univ.exists_isOpenEmbedding_apply_zero_eq
-    (E := EuclideanSpace ℝ (Fin 2)) (mem_univ x)
-  let L : ℂ ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin 2) := Complex.orthonormalBasisOneI.repr
-  refine ⟨fun z ↦ κ (L z), isOpen_univ.isOpenEmbedding_subtypeVal.comp
-    (hκ.comp L.toHomeomorph.isOpenEmbedding), ?_⟩
-  simp only [L.map_zero, hκ0]
 
 variable {X : Type*} [TopologicalSpace X] {D G : Set X} {p : X}
 

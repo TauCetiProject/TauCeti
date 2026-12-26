@@ -176,14 +176,14 @@ theorem exists_split (h : IsArcBetween x y σ) (hz : z ∈ σ) (hzx : z ≠ x) (
   · rw [← image_inter hγ, Icc_inter_Icc_eq_singleton ht0 ht1, image_singleton]
 
 /-- **Arcs can be concatenated**, after cutting off a superfluous part: in a Hausdorff space the
-union of an arc from `x` to `y` and an arc from `y` to `z ≠ x` contains an arc from `x` to `z`. It
-follows the first arc until it hits the second, and then the second one. -/
+union of an arc from `x` to `y` and an arc from `y` to `z ≠ x` contains an arc from `x` to `z`. -/
 theorem exists_subset_union [T2Space X] (hσ : IsArcBetween x y σ) (hτ : IsArcBetween y z τ)
     (hxz : x ≠ z) : ∃ ρ ⊆ σ ∪ τ, IsArcBetween x z ρ := by
   by_cases hx : x ∈ τ
   · obtain ⟨ρ, hρ, h⟩ := hτ.exists_subset_of_mem hx hτ.right_mem hxz
     exact ⟨ρ, hρ.trans subset_union_right, h⟩
   obtain ⟨γ, hγ, rfl⟩ := hσ
+  -- Follow the first arc until it hits the second one at `w`, and then the second one.
   obtain ⟨w, hw, δ, hδ, hsub, hmeet⟩ := Path.exists_injective_path_range_subset_inter_eq_singleton
     hγ hτ.isClosed hx ⟨y, γ.target_mem_range, hτ.left_mem⟩
   by_cases hwz : w = z

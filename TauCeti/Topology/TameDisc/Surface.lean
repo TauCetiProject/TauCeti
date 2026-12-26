@@ -62,8 +62,8 @@ private theorem exists_isDiscSubdivision_of_crosscuts (h𝓓 : 𝓓.Finite)
     {σ | σ ∈ 𝒞 ∧ (∃ a ∈ frontier D, ∃ b ∈ frontier D, IsArcBetween a b σ) ∧ σ ⊆ D}
   have h𝓑𝒞 : 𝓑 ⊆ 𝒞 := fun σ hσ ↦ hσ.1
   obtain ⟨𝓕₁, h₁, hg₁, hg₁', hB₁, hG₁⟩ :=
-    (htame D hD).isDiscSubdivision_singleton.exists_insert_curves (h𝒞.subset h𝓑𝒞)
-      (fun σ hσ ↦ by simpa using h𝒞𝓓 σ hσ.1 D hD) (h𝒞pw.mono h𝓑𝒞) (by
+    (htame D hD).isDiscSubdivision_singleton.exists_forall_inter_subset_discGrid
+      (h𝒞.subset h𝓑𝒞) (fun σ hσ ↦ by simpa using h𝒞𝓓 σ hσ.1 D hD) (h𝒞pw.mono h𝓑𝒞) (by
         rintro σ ⟨-, ⟨a, ha, b, hb, hab⟩, -⟩ F hF hσF
         rw [discGrid_singleton] at hσF
         exact hab.exists_isArcSubdivision hF (hσF ⟨hab.left_mem, ha⟩) (hσF ⟨hab.right_mem, hb⟩))
@@ -75,7 +75,8 @@ private theorem exists_isDiscSubdivision_of_crosscuts (h𝓓 : 𝓓.Finite)
     rintro _ ⟨-, x, hx, hx'⟩ rfl
     exact disjoint_left.1 disjoint_interior_frontier hx' hx
   obtain ⟨𝓕₂, h₂, -, -, hB₂, hG₂⟩ :=
-    h₁.exists_insert_curves (𝓑 := frontier '' 𝓓') ((h𝓓.subset h𝓓').image _) (by
+    h₁.exists_forall_inter_subset_discGrid (𝓑 := frontier '' 𝓓')
+      ((h𝓓.subset h𝓓').image _) (by
         rintro _ ⟨D', hD', rfl⟩
         refine ((hpw hD'.1 hD (hne D' hD')).union
           ((h𝒞.subset h𝓑𝒞).biUnion fun σ hσ ↦ h𝒞𝓓 σ hσ.1 D' hD'.1)).subset ?_
@@ -93,7 +94,7 @@ private theorem exists_isDiscSubdivision_of_crosscuts (h𝓓 : 𝓓.Finite)
   · by_cases h : (frontier D' ∩ interior D).Nonempty
     · exact hB₂ _ ⟨D', ⟨hD', h⟩, rfl⟩
     · rintro x ⟨hx, hxD⟩
-      refine h₂.frontier_subset (by_contra fun hxf ↦ h ⟨x, hx, ?_⟩)
+      refine h₂.frontier_subset_discGrid (by_contra fun hxf ↦ h ⟨x, hx, ?_⟩)
       exact (mem_interior_iff_notMem_frontier hxD).2 hxf
   · rintro _ ⟨D', hD', rfl⟩
     exact hG𝓓 D' hD'.1

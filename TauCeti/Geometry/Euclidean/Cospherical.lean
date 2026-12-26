@@ -23,7 +23,7 @@ public section
 
 open Metric Set
 
-/-- A collinear set of points on a sphere is finite: it has at most two points. -/
+/-- A collinear set of points on a sphere is finite. -/
 theorem EuclideanGeometry.Cospherical.finite_of_collinear {V P : Type*} [NormedAddCommGroup V]
     [InnerProductSpace ℝ V] [MetricSpace P] [NormedAddTorsor V P] {s : Set P}
     (hs : EuclideanGeometry.Cospherical s) (hc : Collinear ℝ s) : s.Finite := by

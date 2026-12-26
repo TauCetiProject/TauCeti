@@ -12,6 +12,7 @@ import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Complex.ContinuousLog.Basic
 import TauCeti.Analysis.Complex.PlaneSeparation.Basic
+import TauCeti.Topology.Algebra.Module.AddSMul
 
 /-!
 # Jordan curves around a disc with finitely many crossings
@@ -98,10 +99,9 @@ private theorem exists_isArcBetween_halfAnnulus (h : HasFiniteCrossings G) (hG :
     have hO : IsOpen {z : ℂ | (1 < ‖z‖ ∧ ‖z‖ < 2) ∧ z ∉ G} :=
       ((isOpen_lt continuous_const continuous_norm).inter
         (isOpen_lt continuous_norm continuous_const)).inter hG.isOpen_compl
-    have hc : Continuous fun s : ℝ ↦ x + s • (u * Complex.I) := by fun_prop
-    have hev := hc.continuousAt.eventually_mem (x := 0)
-      (hO.mem_nhds (by simpa [hx] using ⟨⟨hu1, hu2⟩, hxG⟩))
-    filter_upwards [nhdsWithin_le_nhds hev, self_mem_nhdsWithin] with s hs hs0
+    have hev := tendsto_add_smul_nhdsWithin_zero (Ioi (0 : ℝ)) x (u * Complex.I)
+      (hO.mem_nhds ⟨⟨hx ▸ hu1, hx ▸ hu2⟩, hxG⟩)
+    filter_upwards [hev, self_mem_nhdsWithin] with s hs hs0
     refine ⟨⟨hs.1.1, hs.1.2, ?_⟩, hs.2⟩
     have : (x + s • (u * Complex.I)) / u = x / u + s * Complex.I := by
       rw [Complex.real_smul]
@@ -199,7 +199,7 @@ theorem HasFiniteCrossings.exists_isJordanCurve (h : HasFiniteCrossings G) (hG :
   obtain ⟨u, ⟨hu1, hu2⟩, huG, huG'⟩ :=
     (hd.inter_of_isOpen_left hd' hG.isOpen_compl).inter_open_nonempty _ hA
       ⟨(3 / 2 : ℝ), by rw [mem_ofPred_eq, Complex.norm_real]; norm_num⟩
-  replace huG' : -u ∉ G := huG'
+  replace huG' : -u ∉ G := by simpa using huG'
   -- Join `u` and `-u` in the two halves of the annulus.
   obtain ⟨σ, hσ, hσG, hσs⟩ := exists_isArcBetween_halfAnnulus h hG hu1 hu2 huG huG'
   obtain ⟨τ, hτ, hτG, hτs⟩ := exists_isArcBetween_halfAnnulus (u := -u) h hG (by rwa [norm_neg])

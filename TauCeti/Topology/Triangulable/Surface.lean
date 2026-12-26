@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.TameDisc.Cover
+public import TauCeti.Topology.TameDisc.LocallyPlanar
 public import TauCeti.Topology.Triangulable.Basic
 import TauCeti.AlgebraicTopology.SimplicialComplex.OrderComplex
 import TauCeti.Topology.TameDisc.RegularCell
@@ -15,8 +15,9 @@ import TauCeti.Topology.Triangulable.RegularCell
 # Compact surfaces can be triangulated
 
 This file proves that a compact Hausdorff surface without boundary is triangulable
-(`TauCeti.isTriangulable_of_compactSpace_of_chartedSpace`), the first part of Radó's theorem. No
-smooth structure, orientation, countability or connectedness is assumed.
+(`TauCeti.isTriangulable_of_compactSpace_of_chartedSpace`), the compact case
+without boundary of Radó's theorem. No smooth structure, orientation, countability or
+connectedness is assumed.
 
 The surface has a finite regular cell decomposition into points, arcs and discs
 (`TauCeti.IsLocallyPlanar.exists_regularCellDecomposition`), and a space with such a decomposition
@@ -75,20 +76,21 @@ theorem IsLocallyPlanar.isTriangulable [CompactSpace X] (hX : IsLocallyPlanar X)
   obtain ⟨ι, _, n, _, D, -⟩ := hX.exists_regularCellDecomposition
   exact D.isTriangulable
 
-/-- **Compact surfaces have finite triangulations** (Radó): a compact Hausdorff space charted on the
-Euclidean plane is homeomorphic to the geometric realization of a finite simplicial complex, all of
-whose simplices have at most three vertices. -/
-theorem exists_finite_realization_homeomorph_of_chartedSpace [CompactSpace X]
-    [ChartedSpace (EuclideanSpace ℝ (Fin 2)) X] :
+/-- **Compact surfaces have finite triangulations** (Radó): a compact Hausdorff space charted on a
+two-dimensional real normed space is homeomorphic to the geometric realization of a finite
+simplicial complex, all of whose simplices have at most three vertices. -/
+theorem exists_finite_realization_homeomorph_of_chartedSpace [CompactSpace X] {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] (hE : Module.finrank ℝ E = 2) [ChartedSpace E X] :
     ∃ (ι : Type u) (_ : Finite ι) (K : AbstractSimplicialComplex ι),
       (∀ s ∈ K, s.card ≤ 3) ∧ Nonempty (AbstractSimplicialComplex.Realization K ≃ₜ X) :=
-  (isLocallyPlanar_of_chartedSpace X).exists_finite_realization_homeomorph
+  (isLocallyPlanar_of_chartedSpace hE X).exists_finite_realization_homeomorph
 
 /-- **Compact surfaces without boundary are triangulable** (Radó): a compact Hausdorff space charted
-on the Euclidean plane is homeomorphic to the geometric realization of an abstract simplicial
-complex. -/
-theorem isTriangulable_of_compactSpace_of_chartedSpace [CompactSpace X]
-    [ChartedSpace (EuclideanSpace ℝ (Fin 2)) X] : IsTriangulable.{t} X :=
-  (isLocallyPlanar_of_chartedSpace X).isTriangulable
+on a two-dimensional real normed space, for instance a compact Riemann surface, is homeomorphic to
+the geometric realization of an abstract simplicial complex. -/
+theorem isTriangulable_of_compactSpace_of_chartedSpace [CompactSpace X] {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] (hE : Module.finrank ℝ E = 2) [ChartedSpace E X] :
+    IsTriangulable.{t} X :=
+  (isLocallyPlanar_of_chartedSpace hE X).isTriangulable
 
 end TauCeti

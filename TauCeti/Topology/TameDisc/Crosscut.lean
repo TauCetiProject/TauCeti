@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.TameDisc.Cover
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Complex.Sphere
+import TauCeti.Topology.Algebra.Module.AddSMul
 import TauCeti.Topology.Frontier
 import TauCeti.Topology.JordanCurve.Separation
 
@@ -77,21 +78,17 @@ private theorem exists_isArcBetween_half (h : HasFiniteCrossings G) (hG : IsClos
     simp at ha1
   -- The ray from `a` towards the centre of the disc, and the ray from `q` orthogonal to the line.
   have hray : ∀ᶠ s : ℝ in 𝓝[>] 0, a + s • -a ∈ W \ G := by
-    have hs : Continuous fun s : ℝ ↦ a + s • -a := by fun_prop
-    have h1 := hs.continuousAt.eventually_mem (x := 0)
-      (((isOpen_lt continuous_const hcont).inter hG.isOpen_compl).mem_nhds
-        (by simpa using ⟨hc, haG⟩))
-    filter_upwards [nhdsWithin_le_nhds h1, Ioo_mem_nhdsGT zero_lt_one] with s hs hs0
+    have h1 := tendsto_add_smul_nhdsWithin_zero (Ioi (0 : ℝ)) a (-a)
+      (((isOpen_lt continuous_const hcont).inter hG.isOpen_compl).mem_nhds ⟨hc, haG⟩)
+    filter_upwards [h1, Ioo_mem_nhdsGT zero_lt_one] with s hs hs0
     refine ⟨⟨?_, hs.1⟩, hs.2⟩
     have : a + s • -a = (1 - s) • a := by rw [smul_neg, sub_smul, one_smul, sub_eq_add_neg]
     rw [mem_ball_zero_iff, this, norm_smul, ha1, mul_one, Real.norm_eq_abs, abs_lt]
     constructor <;> linarith [hs0.1, hs0.2]
   have hray' : ∀ᶠ s : ℝ in 𝓝[>] 0, q + s • (c : ℂ) ∈ W \ G := by
-    have hs : Continuous fun s : ℝ ↦ q + s • (c : ℂ) := by fun_prop
-    have h1 := hs.continuousAt.eventually_mem (x := 0)
-      ((isOpen_ball.inter hG.isOpen_compl).mem_nhds
-        (by simpa only [zero_smul, add_zero] using ⟨hq, hqG⟩))
-    filter_upwards [nhdsWithin_le_nhds h1, self_mem_nhdsWithin] with s hs hs0
+    have h1 := tendsto_add_smul_nhdsWithin_zero (Ioi (0 : ℝ)) q (c : ℂ)
+      ((isOpen_ball.inter hG.isOpen_compl).mem_nhds ⟨hq, hqG⟩)
+    filter_upwards [h1, self_mem_nhdsWithin] with s hs hs0
     refine ⟨⟨hs.1, ?_⟩, hs.2⟩
     have : c * ((q + s • (c : ℂ)).re - q.re) = s * (c * c) := by
       simp only [Complex.add_re, Complex.real_smul, Complex.re_ofReal_mul, Complex.ofReal_re]
