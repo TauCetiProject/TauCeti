@@ -128,20 +128,6 @@ theorem norm_degenerateKernelOperator_le :
     (mul_le_of_le_one_left (integral_nonneg fun _ ↦ norm_nonneg _) ?_)) (norm_nonneg _)
   exact ContinuousLinearMap.opNorm_mul_le 𝕜 𝕜
 
-/-- The range of the integral operator of the degenerate kernel `∑ⱼ aⱼ(x) bⱼ(y)` lies in the span
-of the `aⱼ`. -/
-theorem range_degenerateKernelOperator_le :
-    LinearMap.range (degenerateKernelOperator μ a hb : C(G, 𝕜) →ₗ[𝕜] C(G, 𝕜)) ≤
-      Submodule.span 𝕜 (Set.range a) := by
-  rintro _ ⟨u, rfl⟩
-  simpa using Submodule.sum_mem _ fun j _ ↦
-    Submodule.smul_mem _ (∫ y, b j y * u y ∂μ) (Submodule.subset_span (Set.mem_range_self j))
-
-/-- The integral operator of a degenerate kernel has finite rank. -/
-theorem hasFiniteRange_degenerateKernelOperator :
-    LinearMap.HasFiniteRange (degenerateKernelOperator μ a hb : C(G, 𝕜) →ₗ[𝕜] C(G, 𝕜)) :=
-  (Submodule.fg_span (Set.finite_range a)).of_le (range_degenerateKernelOperator_le μ a hb)
-
 omit [Fintype ι] in
 /-- The functionals `u ↦ ∫ bⱼ u dμ` of the degenerate kernel. -/
 private def degenerateKernelFunctional (j : ι) : Dual 𝕜 C(G, 𝕜) :=
@@ -161,12 +147,33 @@ private theorem of_degenerateKernelFunctional :
   ext i j
   simp [degenerateKernelFunctional_apply]
 
+/-- `K` is the sum of the rank-one maps `u ↦ (∫ bⱼ u dμ) aⱼ`. -/
+private theorem toLinearMap_degenerateKernelOperator :
+    (degenerateKernelOperator μ a hb : C(G, 𝕜) →ₗ[𝕜] C(G, 𝕜)) =
+      ∑ j, (degenerateKernelFunctional μ hb j).smulRight (a j) := by
+  ext u : 1
+  simp [degenerateKernelOperator, degenerateKernelFunctional]
+
 /-- `u ↦ u + K u` is the perturbation of the identity by the functionals `u ↦ ∫ bⱼ u dμ`. -/
 private theorem toLinearMap_one_add_degenerateKernelOperator :
     ((1 + degenerateKernelOperator μ a hb : C(G, 𝕜) →L[𝕜] C(G, 𝕜)) : C(G, 𝕜) →ₗ[𝕜] C(G, 𝕜)) =
       1 + ∑ j, (degenerateKernelFunctional μ hb j).smulRight (a j) := by
   ext u : 1
   simp [degenerateKernelOperator, degenerateKernelFunctional]
+
+/-- The range of the integral operator of the degenerate kernel `∑ⱼ aⱼ(x) bⱼ(y)` lies in the span
+of the `aⱼ`. -/
+theorem range_degenerateKernelOperator_le :
+    LinearMap.range (degenerateKernelOperator μ a hb : C(G, 𝕜) →ₗ[𝕜] C(G, 𝕜)) ≤
+      Submodule.span 𝕜 (Set.range a) := by
+  rw [toLinearMap_degenerateKernelOperator]
+  exact range_sum_smulRight_le _ a
+
+/-- The integral operator of a degenerate kernel has finite rank. -/
+theorem hasFiniteRange_degenerateKernelOperator :
+    LinearMap.HasFiniteRange (degenerateKernelOperator μ a hb : C(G, 𝕜) →ₗ[𝕜] C(G, 𝕜)) := by
+  rw [toLinearMap_degenerateKernelOperator]
+  exact hasFiniteRange_sum_smulRight _ a
 
 variable [DecidableEq ι]
 

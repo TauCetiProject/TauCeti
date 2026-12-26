@@ -56,6 +56,9 @@ coefficients `cᵢ = φᵢ(u)` (`TauCeti.one_add_sum_smulRight_apply_eq_and_iff`
   injective if and only if it is surjective when `F` has finitely generated range.
 * `LinearMap.HasFiniteRange.injective_equiv_add_iff_surjective`: the same for `e + w` with `e` a
   linear equivalence and `w` of finitely generated range.
+* `TauCeti.range_sum_smulRight_le`, `TauCeti.isFiniteRank_sum_smulRight`,
+  `TauCeti.hasFiniteRange_sum_smulRight`: the map `u ↦ ∑ⱼ φⱼ(u) fⱼ` takes values in the span of
+  the `fⱼ`, so it has finite rank, and finitely generated range over a Noetherian ring.
 * `TauCeti.one_add_sum_smulRight_apply_eq_and_iff`, `TauCeti.mem_range_one_add_sum_smulRight_iff`,
   `TauCeti.finrank_ker_one_add_sum_smulRight`, `TauCeti.bijective_one_add_sum_smulRight_iff`: the
   linear system of `u + ∑ⱼ φⱼ(u) fⱼ = h` for linear functionals `φⱼ`, and what it says about
@@ -249,6 +252,30 @@ open Module
 open scoped Matrix
 
 /-! ### Reduction of finite-rank perturbations of the identity to linear systems -/
+
+section SumSmulRight
+
+variable {R M ι : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [Fintype ι]
+
+/-- The map `u ↦ ∑ⱼ φⱼ(u) fⱼ` takes values in the span of the `fⱼ`. -/
+theorem range_sum_smulRight_le (φ : ι → Module.Dual R M) (f : ι → M) :
+    LinearMap.range (∑ j, (φ j).smulRight (f j)) ≤ Submodule.span R (Set.range f) := by
+  rintro _ ⟨u, rfl⟩
+  simpa using Submodule.sum_mem _ fun j _ ↦
+    Submodule.smul_mem _ (φ j u) (Submodule.subset_span (Set.mem_range_self j))
+
+/-- The map `u ↦ ∑ⱼ φⱼ(u) fⱼ` has finite rank. -/
+theorem isFiniteRank_sum_smulRight (φ : ι → Module.Dual R M) (f : ι → M) :
+    (∑ j, (φ j).smulRight (f j)).IsFiniteRank :=
+  ⟨_, Submodule.fg_span (Set.finite_range f), range_sum_smulRight_le φ f⟩
+
+end SumSmulRight
+
+/-- Over a Noetherian ring, the map `u ↦ ∑ⱼ φⱼ(u) fⱼ` has finitely generated range. -/
+theorem hasFiniteRange_sum_smulRight {R M ι : Type*} [CommRing R] [IsNoetherianRing R]
+    [AddCommGroup M] [Module R M] [Fintype ι] (φ : ι → Module.Dual R M) (f : ι → M) :
+    (∑ j, (φ j).smulRight (f j)).HasFiniteRange :=
+  (isFiniteRank_sum_smulRight φ f).hasFiniteRange
 
 section Functional
 
