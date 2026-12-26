@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Pullbacks
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.CategoryTheory.Endomorphism
 public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
+import TauCeti.CategoryTheory.Comma.Over
 
 /-!
 # Translations of a group scheme as automorphisms of its underlying scheme
@@ -16,7 +17,8 @@ public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
 Let `G` be a group scheme over `S`. Left translation by an `S`-point `x` of `G` is an automorphism
 of `G` over `S`, and forgetting the structure morphism gives an automorphism `t_x` of the scheme
 `G`. This file packages `x ↦ t_x` as a group homomorphism from the `S`-points of `G` to the
-automorphisms of the underlying scheme of `G`, and shows that it is injective.
+automorphisms of the underlying scheme of `G`, and shows that it is injective. In particular `t_x`
+is a homeomorphism, so translating a morphism to `G` by `x` keeps its image open.
 
 ## Main declarations
 
@@ -25,6 +27,8 @@ automorphisms of the underlying scheme of `G`, and shows that it is injective.
   `leftTranslationAut_apply_asIso_hom` computing them.
 * `TauCeti.AlgebraicGeometry.leftTranslationAut_injective`: distinct `S`-points give distinct
   translations.
+* `TauCeti.AlgebraicGeometry.isOpen_range_toUnit_comp_mul_left_iff`: the image of `x * f` is open if
+  and only if the image of `f` is, for a morphism `f` to `G` and an `S`-point `x` of `G`.
 -/
 
 public section
@@ -58,5 +62,17 @@ theorem leftTranslationAut_apply_asIso_hom (x : 𝟙_ (Over S) ⟶ G) :
 theorem leftTranslationAut_injective : Function.Injective (leftTranslationAut G) := by
   unfold leftTranslationAut
   exact ((Over.forget S).mapAut_injective G).comp leftTranslationHom_injective
+
+/-- For a morphism `f : X ⟶ G` over `S` and an `S`-point `x` of `G`, the image of the translate
+`y ↦ x * f y` is open if and only if the image of `f` is. -/
+@[simp]
+theorem isOpen_range_toUnit_comp_mul_left_iff {X : Over S} (x : 𝟙_ (Over S) ⟶ G) (f : X ⟶ G) :
+    IsOpen (Set.range ((toUnit X ≫ x) * f).left) ↔ IsOpen (Set.range f.left) := by
+  have h : Set.range ((toUnit X ≫ x) * f).left =
+      (leftTranslation x).hom.left '' Set.range f.left := by
+    simp only [← comp_leftTranslation_hom, Over.comp_left, Scheme.Hom.comp_base, TopCat.hom_comp,
+      ContinuousMap.coe_comp, Set.range_comp]
+  rw [h]
+  exact (leftTranslation x).hom.left.isOpenEmbedding.isOpen_iff_image_isOpen.symm
 
 end TauCeti.AlgebraicGeometry
