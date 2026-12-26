@@ -22,7 +22,7 @@ space, is strongly progressive on its original filtration. No completeness or ri
 the filtration is required, and no separability is required on the state space. In particular, the
 result applies to adapted càdlàg processes and permits use of the progressive stopped-evaluation
 API. Restricting a strongly progressive process to an event measurable at every time also preserves
-strong progressivity.
+strong progressivity, and the extended norm of a strongly progressive process is progressive.
 
 On each fixed horizon `T`, the times are rounded up to the finite grids of `TauCeti.exists_grids`,
 which approximate every point of `Set.Iic T` from the right. These approximations are
@@ -66,6 +66,15 @@ theorem MeasureTheory.IsStronglyProgressive.indicator
     (hX : IsStronglyProgressive ℱ X) (hA : ∀ t, MeasurableSet[ℱ t] A) :
     IsStronglyProgressive ℱ (fun t ↦ A.indicator (X t)) :=
   fun T ↦ (hX T).indicator ((hA T).preimage measurable_snd)
+
+/-- The extended norm of a strongly progressive process is progressive. No topology on the time
+index is needed. -/
+theorem MeasureTheory.IsStronglyProgressive.isProgressive_eNorm
+    {ι Ω E : Type*} [Preorder ι] {m : MeasurableSpace Ω}
+    [MeasurableSpace ι] [TopologicalSpace E] [ContinuousENorm E]
+    {ℱ : Filtration ι m} {X : ι → Ω → E} (hX : IsStronglyProgressive ℱ X) :
+    IsProgressive ℱ (fun t ω ↦ ‖X t ω‖ₑ) :=
+  fun T ↦ (hX T).eNorm
 
 /-- A strongly adapted process on a second-countable order-topological time index with measurable
 open sets and everywhere right-continuous paths into a pseudometrizable space is strongly

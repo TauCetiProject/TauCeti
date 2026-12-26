@@ -406,7 +406,8 @@ private theorem IsPreLocalizingSequence.isPrelocalizingSequence_inf_extraction_o
     have hG (k : ℕ) : MeasurableSet (G n k) :=
       measurableSet_le ((hτ.isStoppingTime n).measurable'.min measurable_const)
         ((hσ n).isStoppingTime k).measurable'
-    have hlim := tendsto_measure_compl_of_ae_eventually_mem hG <| (hσ n).tendsto_top.mono
+    have hlim := tendsto_measure_compl_of_ae_eventually_mem
+      (.of_forall fun k ↦ (hG k).nullMeasurableSet) <| (hσ n).tendsto_top.mono
       fun ω hω ↦ (hω.eventually (hTle n)).mono fun k hk ↦ inf_le_right.trans hk
     exact (hlim.eventually_lt_const (ENNReal.pow_pos (by norm_num) n)).mono fun _ ↦ le_of_lt
   obtain ⟨nk, hnk, hP⟩ := extraction_forall_of_eventually hsmall
@@ -461,7 +462,8 @@ theorem IsPreLocalizingSequence.tendsto_measure_le [Preorder ι] [OrderTopology 
     (hτ : IsPreLocalizingSequence ℱ τ P) (T : ι) :
     Tendsto (fun n ↦ P {ω | τ n ω ≤ T}) atTop (𝓝 0) := by
   simpa only [compl_compl] using tendsto_measure_compl_of_ae_eventually_mem
-    (G := fun n ↦ {ω | τ n ω ≤ T}ᶜ) (fun n ↦ (ℱ.le T _ (hτ.isStoppingTime n T)).compl)
+    (G := fun n ↦ {ω | τ n ω ≤ T}ᶜ)
+    (.of_forall fun n ↦ (ℱ.le T _ (hτ.isStoppingTime n T)).compl.nullMeasurableSet)
     (hτ.tendsto_top.mono fun ω hω ↦
       (hω.eventually (lt_mem_nhds (WithTop.coe_lt_top T))).mono fun n hn ↦ not_le_of_gt hn)
 

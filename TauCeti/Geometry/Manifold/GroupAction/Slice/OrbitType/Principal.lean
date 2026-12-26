@@ -46,6 +46,10 @@ theorem: the principal points form a dense open `G`-invariant subset of `M`
   near such a point `x` every stabilizer is subconjugate to `G_x`, hence to `H`, and a compact
   principal stabilizer is the stabilizer of every point whose stabilizer it contains
   (`TauCeti.MulAction.IsPrincipalStabilizer.stabilizer_eq_of_le`).
+* **The slice representation at a principal point is trivial.** The points of a slice at a principal
+  point `x` have stabilizer `G_x` near `x`, so `G_x` fixes the tangent space of the slice pointwise
+  (`ProperSMul.exists_isCompl_orbitTangent_forall_mfderiv_smul_eq`) and acts trivially on the normal
+  space of the orbit (`ProperSMul.exists_mem_orbitTangent_mfderiv_smul_eq_add`).
 
 The second half of the principal orbit type theorem, that on a manifold with connected orbit space
 all principal points have conjugate stabilizers and the principal points have connected orbit
@@ -64,6 +68,9 @@ principal points the stabilizers are all conjugate
   with stabilizers contained in `G_x` arbitrarily close to it.
 * `TauCeti.MulAction.IsPrincipalStabilizer.isOpen_setOf_exists_stabilizer_smul_eq`: the points
   whose stabilizer is conjugate to a principal stabilizer form an open set.
+* `ProperSMul.exists_isCompl_orbitTangent_forall_mfderiv_smul_eq`,
+  `ProperSMul.exists_mem_orbitTangent_mfderiv_smul_eq_add`: the stabilizer of a principal point
+  acts trivially on the normal space of its orbit.
 
 ## References
 
@@ -166,5 +173,85 @@ theorem MulAction.IsPrincipalStabilizer.isOpen_setOf_exists_stabilizer_smul_eq {
   rw [← hg, mul_smul, stabilizer_smul_eq_stabilizer_map_conj,
     stabilizer_smul_eq_stabilizer_map_conj g x]
   exact Subgroup.map_mono ha
+
+include I I' in
+/-- **The stabilizer of a principal point fixes a complement of its orbit.** Let `x` be a principal
+point of a proper smooth action of a finite-dimensional real Lie group. The tangent space at `x` of
+the orbit of `x` has a complement in `T_x M` that the tangent maps at `x` of the elements of `G_x`
+fix pointwise: the tangent space of a slice, whose points near `x` have stabilizer `G_x`. -/
+theorem _root_.ProperSMul.exists_isCompl_orbitTangent_forall_mfderiv_smul_eq {x : M}
+    (hx : x ∈ principalPoints G M) :
+    ∃ V : Submodule ℝ (TangentSpace I' x),
+      IsCompl ((InfinitesimalAction.fundamental I G I' M).orbitTangent x) V ∧
+        ∀ k ∈ stabilizer G x, ∀ u ∈ V, mfderiv I' I' (fun y : M ↦ k • y) x u = u := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  have : IsClosed (stabilizer G x : Set G) := (ProperSMul.isCompact_stabilizer x).isClosed
+  let d := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) (K := stabilizer G x) this
+  let _ := d.chartedSpace
+  have := d.lieGroup
+  have : ContMDiffSMul 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) (stabilizer G x)).toSubmodule)
+      I ∞ (stabilizer G x) G :=
+    d.contMDiffSMul
+  obtain ⟨V, _, _, hVc, hVK, ι, W, Φ, hι, hι0, -, hW, h0W, -, hΦ, hsource, -, -⟩ :=
+    ProperSMul.exists_partialDiffeomorph_liftRightTranslation I I' (G := G) x
+      (F := (Lie.lieSubalgebraOfSubgroup (I := I) (stabilizer G x)).toSubmodule)
+  let _ := BalancedProduct.rightTranslationChartedSpace (stabilizer G x) V I 𝓘(ℝ, V)
+    (Lie.lieSubalgebraOfSubgroup (I := I) (stabilizer G x)).toSubmodule
+  have hinj : InjOn (BalancedProduct.liftRightTranslation ι) {y | ∃ g, ∃ z ∈ W,
+      y = BalancedProduct.mk (stabilizer G x) ((stabilizer G x).toRightTranslation g) z} :=
+    hΦ ▸ hsource ▸ Φ.injOn
+  refine ⟨_, hVc, ?_⟩
+  rintro k hk _ ⟨u, rfl⟩
+  -- Near `0` the points of the slice have stabilizer `G_x`, so `k` fixes them.
+  have hfix : ∀ᶠ u in 𝓝 (0 : V), (⟨k, hk⟩ : stabilizer G x) • u = u := by
+    have h : ∀ᶠ y in 𝓝 (ι 0), ¬stabilizer G y < stabilizer G x := by
+      rw [hι0]
+      exact (ProperSMul.mem_principalPoints_iff I I').mp hx
+    filter_upwards [(hι.continuous.tendsto 0).eventually h, hW.mem_nhds h0W] with u hu huW
+    have hstab := BalancedProduct.stabilizer_eq_map_subtype_stabilizer ι hinj huW
+    have hle : stabilizer G (ι u) ≤ stabilizer G x := hstab ▸ Subgroup.map_subtype_le _
+    have hku : k ∈ stabilizer G (ι u) := (hle.lt_or_eq.resolve_left hu).symm ▸ hk
+    rw [hstab] at hku
+    obtain ⟨k', hk', rfl⟩ := hku
+    exact hk'
+  -- The tangent map of `k` agrees with the inclusion of `V` near `0`, hence on all of `V`.
+  have htop : LinearMap.eqLocus
+      ((mfderiv I' I' (fun y : M ↦ k • y) x).toLinearMap ∘ₗ V.subtype : V →ₗ[ℝ] E') V.subtype =
+        ⊤ := by
+    refine Submodule.eq_top_of_nonempty_interior' _ ⟨0, mem_interior_iff_mem_nhds.2 ?_⟩
+    filter_upwards [hfix] with u hu
+    exact (hVK ⟨k, hk⟩ u).symm.trans (congrArg V.subtypeL hu)
+  exact LinearMap.mem_eqLocus.1 (Submodule.eq_top_iff'.1 htop u)
+
+include I I' in
+/-- **At a principal point the slice representation is trivial.** Let `x` be a principal point of a
+proper smooth action of a finite-dimensional real Lie group, and let `k` fix `x`. Then the tangent
+map of `k` at `x` moves every tangent vector by a vector tangent to the orbit of `x`: the stabilizer
+`G_x` acts trivially on the normal space `T_x M ⧸ T_x (G • x)` of the orbit. -/
+theorem _root_.ProperSMul.exists_mem_orbitTangent_mfderiv_smul_eq_add {x : M}
+    (hx : x ∈ principalPoints G M) {k : G} (hk : k ∈ stabilizer G x) (v : TangentSpace I' x) :
+    ∃ w ∈ (InfinitesimalAction.fundamental I G I' M).orbitTangent x,
+      mfderiv I' I' (fun y : M ↦ k • y) x v = v + w := by
+  have : ContMDiffSMul I I' 1 G M := ContMDiffSMul.of_le (M := M) ENat.LEInfty.out
+  obtain ⟨V, hVc, hV⟩ := ProperSMul.exists_isCompl_orbitTangent_forall_mfderiv_smul_eq I I' hx
+  obtain ⟨_, hw, u, hu, rfl⟩ :=
+    Submodule.mem_sup.mp (hVc.sup_eq_top.symm ▸ Submodule.mem_top : v ∈ _ ⊔ _)
+  obtain ⟨ξ, rfl⟩ := (InfinitesimalAction.mem_orbitTangent_iff _ x).mp hw
+  -- As `k` fixes `x`, its tangent map at `x` sends `ξ_M(x)` to `(Ad_k ξ)_M(x)`.
+  have hd (g : G) (_ : g ∈ stabilizer G x) : MDifferentiableAt I' I' (fun y : M ↦ g • y) x :=
+    (ContMDiffSMul.contMDiff_const_smul (I := I) (I' := I') (n := 1) g).mdifferentiableAt
+      one_ne_zero
+  have hξ : mfderiv I' I' (fun y : M ↦ k • y) x (InfinitesimalAction.fundamental I G I' M ξ x) =
+      (InfinitesimalAction.fundamental I G I' M (Lie.adjointContinuousLinearMap (I := I) k ξ) x :
+        E') := by
+    have h := tangentRepresentation_fundamentalVectorField hd ⟨k, hk⟩ ξ
+    rw [tangentRepresentation_apply] at h
+    simp only [InfinitesimalAction.fundamental_apply]
+    exact h
+  refine ⟨_, sub_mem (InfinitesimalAction.mem_orbitTangent _ x
+    (Lie.adjointContinuousLinearMap (I := I) k ξ)) hw, ?_⟩
+  refine (map_add _ _ _).trans ((congrArg₂ (fun a b : E' ↦ a + b) hξ (hV k hk u hu)).trans ?_)
+  have habel (a b c : E') : a + c = b + c + (a - b) := by abel
+  exact habel _ _ _
 
 end TauCeti

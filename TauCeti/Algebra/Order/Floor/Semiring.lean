@@ -23,6 +23,7 @@ follows from the bound `⌈y⌉₊ - m < y - z + 1` for natural numbers `m ≥ z
 
 ## Main results
 
+* `Nat.monotone_floor_const_mul`: `b ↦ ⌊a * b⌋₊` is monotone for `0 ≤ a`.
 * `Nat.floor_add_self_tsub_floor`: `⌊a⌋₊ + (a - ⌊a⌋₊) = a` for `0 ≤ a`.
 * `Nat.self_tsub_floor_lt_one`: `a - ⌊a⌋₊ < 1`.
 * `Nat.ceil_sub_one_eq_floor`: `⌈a⌉₊ - 1 = ⌊a⌋₊` if `a` is not a positive integer.
@@ -36,6 +37,11 @@ follows from the bound `⌈y⌉₊ - m < y - z + 1` for natural numbers `m ≥ z
 public section
 
 namespace Nat
+
+/-- The natural floor of `a * b` is monotone in `b`, for `a ≥ 0`. -/
+theorem monotone_floor_const_mul {R : Type*} [Semiring R] [LinearOrder R] [FloorSemiring R]
+    [PosMulMono R] {a : R} (ha : 0 ≤ a) : Monotone fun b ↦ ⌊a * b⌋₊ :=
+  fun _ _ h ↦ floor_mono (mul_le_mul_of_nonneg_left h ha)
 
 variable {R : Type*} [Semiring R] [LinearOrder R] [FloorSemiring R] [IsOrderedAddMonoid R] [Sub R]
   [OrderedSub R] [ExistsAddOfLE R]
