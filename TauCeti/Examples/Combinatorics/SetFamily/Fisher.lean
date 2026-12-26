@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SetFamily.Fisher
-import Mathlib.Data.Finset.Powerset
+import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+import TauCeti.Examples.Combinatorics.SetFamily.FranklWilson
 
 /-!
 # Examples for nonuniform Fisher's inequality
@@ -55,10 +56,9 @@ theorem exists_isIntersectingOf_one_with_singleton {α : Type*} [Fintype α] [De
   let through (y : α) : Finset α := {x, y}
   have hinj : Function.Injective through := by
     intro y z h
-    have hy : y ∈ through z := h ▸ (by simp [through] : y ∈ through y)
-    have hz : z ∈ through y := h.symm ▸ (by simp [through] : z ∈ through z)
-    simp only [through, mem_insert, mem_singleton] at hy hz
-    grind
+    dsimp only [through] at h
+    rw [← coe_inj, coe_pair, coe_pair, Set.pair_eq_pair_iff] at h
+    exact h.elim And.right fun h ↦ h.2.trans h.1
   refine ⟨univ.image through, ?_, ?_, ?_, by rw [card_image_of_injective _ hinj, card_univ]⟩
   · exact mem_image.mpr ⟨x, mem_univ _, by simp [through]⟩
   · intro h
@@ -70,9 +70,8 @@ theorem exists_isIntersectingOf_one_with_singleton {α : Type*} [Fintype α] [De
     obtain ⟨z, _, rfl⟩ := mem_image.mp (mem_coe.mp hB)
     have hyz : y ≠ z := fun h ↦ hAB (congrArg through h)
     have hinter : through y ∩ through z = {x} := by
-      ext w
-      simp only [through, mem_inter, mem_insert, mem_singleton]
-      grind
+      dsimp only [through]
+      rw [← insert_inter_distrib, singleton_inter_of_notMem (by simpa using hyz), insert_empty]
     simp [hinter]
 
 /-- The empty set and all singletons form a pairwise disjoint family with one more member than
@@ -80,21 +79,10 @@ the cardinality of the ground type. -/
 theorem exists_isIntersectingOf_zero_card_succ {α : Type*} [Fintype α] [DecidableEq α] :
     ∃ F : Finset (Finset α), ∅ ∈ F ∧ Set.IsIntersectingOf {0} (F : Set (Finset α)) ∧
       #F = Fintype.card α + 1 := by
-  let singles := powersetCard 1 (univ : Finset α)
-  have hne : (∅ : Finset α) ∉ singles := by simp [singles]
-  refine ⟨insert ∅ singles, mem_insert_self _ _, ?_, ?_⟩
-  · intro A hA B hB hAB
-    rcases mem_insert.mp (mem_coe.mp hA) with rfl | hA'
-    · simp
-    rcases mem_insert.mp (mem_coe.mp hB) with rfl | hB'
-    · simp
-    obtain ⟨a, rfl⟩ := card_eq_one.mp (mem_powersetCard.mp hA').2
-    obtain ⟨b, rfl⟩ := card_eq_one.mp (mem_powersetCard.mp hB').2
-    have hab : a ≠ b := fun h ↦ hAB (congrArg singleton h)
-    have hi : ({a} : Finset α) ∩ {b} = ∅ :=
-      disjoint_iff_inter_eq_empty.mp (by simpa using hab)
-    simp [hi]
-  · rw [card_insert_of_notMem hne]
-    simp [singles, card_powersetCard]
+  have h := FranklWilson.card_le_sum_choose_of_isIntersectingOf_sharp (α := α) 1
+  refine ⟨FranklWilson.subsetsCardMem α (range 2), by simp, ?_, ?_⟩
+  · simpa only [range_one, coe_singleton] using h.1
+  · rw [h.2, card_range, sum_range_succ]
+    simp [Nat.add_comm]
 
 end TauCeti.Examples.Fisher
