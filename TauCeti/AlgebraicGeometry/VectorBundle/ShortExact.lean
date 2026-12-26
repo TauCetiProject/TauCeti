@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.BicartesianSq
 public import Mathlib.CategoryTheory.ObjectProperty.Extensions
 public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.FiniteLocallyFree
@@ -12,6 +13,8 @@ import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Exact
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.WeakSerre
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 import TauCeti.AlgebraicGeometry.VectorBundle.Stalk
+import TauCeti.CategoryTheory.Abelian.CommSq.ShortExact
+import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 
 /-!
 # Extensions and kernels of finite locally free sheaves
@@ -43,7 +46,10 @@ the sum of the ranks.
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.rank_apply_of_shortExact`: the rank is additive
   on short exact sequences;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.FixedRank.ofShortExact`: the middle term of an
-  extension of fixed-rank sheaves, bundled with the sum of their ranks.
+  extension of fixed-rank sheaves, bundled with the sum of their ranks;
+* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.rank_apply_add_rank_apply_of_bicartesianSq_hom`
+  and `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.bicartesianSq_pullback_map_hom`: ranks and
+  pullback of the squares of finite locally free sheaves that are bicartesian as squares of modules.
 
 ## References
 
@@ -154,6 +160,57 @@ lemma ofShortExact_obj_obj (h : (ShortComplex.mk f g hz).ShortExact) :
   (rfl)
 
 end FixedRank
+
+section BicartesianSq
+
+/-! A commutative square of finite locally free sheaves whose underlying square of `𝒪_X`-modules is
+bicartesian is an exact sequence `0 → E₁ → E₂ ⊞ E₃ → E₄ → 0`. -/
+
+variable {E₁ E₂ E₃ E₄ : FiniteLocallyFreeSheaf X} {t : E₁ ⟶ E₂} {l : E₁ ⟶ E₃} {r : E₂ ⟶ E₄}
+  {b : E₃ ⟶ E₄}
+
+/-- A square of finite locally free sheaves is bicartesian if the underlying square of
+`𝒪_X`-modules is. -/
+theorem bicartesianSq_of_bicartesianSq_hom (sq : BicartesianSq t.hom l.hom r.hom b.hom) :
+    BicartesianSq t l r b :=
+  .of_isPullback_isPushout
+    (.of_map_of_faithful (ObjectProperty.ι (Scheme.Modules.isFiniteLocallyFree X)) sq.toIsPullback)
+    (.of_map_of_faithful (ObjectProperty.ι (Scheme.Modules.isFiniteLocallyFree X)) sq.toIsPushout)
+
+/-- The short complex of a bicartesian square of finite locally free sheaves is short exact as a
+sequence of `𝒪_X`-modules. -/
+theorem shortExact_map_shortComplex_of_bicartesianSq_hom
+    (sq : BicartesianSq t.hom l.hom r.hom b.hom) :
+    ((bicartesianSq_of_bicartesianSq_hom sq).toIsPushout.shortComplex.map
+      (ObjectProperty.ι (Scheme.Modules.isFiniteLocallyFree X))).ShortExact :=
+  ShortComplex.shortExact_of_iso
+    ((bicartesianSq_of_bicartesianSq_hom sq).toIsPushout.toCommSq.shortComplexMapIso
+      (F := ObjectProperty.ι (Scheme.Modules.isFiniteLocallyFree X))).symm
+    sq.shortExact_shortComplex
+
+/-- In a bicartesian square of finite locally free sheaves, the ranks of the two pairs of opposite
+corners have the same sum. -/
+theorem rank_apply_add_rank_apply_of_bicartesianSq_hom
+    (sq : BicartesianSq t.hom l.hom r.hom b.hom) (x : X) :
+    E₁.rank x + E₄.rank x = E₂.rank x + E₃.rank x := by
+  rw [← rank_biprod_apply E₂ E₃]
+  exact (rank_apply_of_shortExact (F := E₂ ⊞ E₃)
+    (shortExact_map_shortComplex_of_bicartesianSq_hom sq) x).symm
+
+/-- Pullback along any morphism of schemes preserves the squares of finite locally free sheaves
+that are bicartesian as squares of modules. -/
+theorem bicartesianSq_pullback_map_hom {Y : Scheme.{u}} (f : Y ⟶ X)
+    (sq : BicartesianSq t.hom l.hom r.hom b.hom) :
+    BicartesianSq ((pullback f).map t).hom ((pullback f).map l).hom ((pullback f).map r).hom
+      ((pullback f).map b).hom := by
+  have h := Scheme.Modules.shortExact_map_pullback_of_isFiniteLocallyFree_X₃ f
+    (shortExact_map_shortComplex_of_bicartesianSq_hom sq) E₄.property
+  let F := pullback f ⋙ ObjectProperty.ι (Scheme.Modules.isFiniteLocallyFree Y)
+  let sq' := (bicartesianSq_of_bicartesianSq_hom sq).toIsPushout.toCommSq
+  exact .of_shortExact_shortComplex (F.map_commSq sq') (ShortComplex.shortExact_of_iso
+    (sq'.shortComplex.mapNatIso (pullbackCompιIso f).symm ≪≫ sq'.shortComplexMapIso (F := F)) h)
+
+end BicartesianSq
 
 end FiniteLocallyFreeSheaf
 

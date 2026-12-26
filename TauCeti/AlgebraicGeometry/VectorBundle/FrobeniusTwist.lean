@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Frobenius.Partial.Basic
+public import TauCeti.AlgebraicGeometry.VectorBundle.ElementaryModification
 public import TauCeti.AlgebraicGeometry.VectorBundle.Functoriality
 
 /-!
@@ -28,6 +29,12 @@ identities and composites. A vector bundle pulled back from `X` is its own Frobe
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.frobeniusBaseChangeIso`: the Frobenius twist
   commutes with base change, compatibly with identities (`frobeniusBaseChangeIso_id`) and
   composites (`frobeniusBaseChangeIso_comp`).
+* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.frobeniusTwist`: the Frobenius twist, as an
+  endofunctor of the vector bundles on `S × X`.
+* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.frobeniusTwistIso`: the Frobenius twist is the
+  base change along the `q`-power Frobenius of `S`.
+* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.isElementaryModification_frobeniusTwist_map`:
+  the Frobenius twist moves the leg of an elementary modification by the Frobenius of `S`.
 -/
 
 public section
@@ -89,6 +96,61 @@ theorem frobeniusBaseChangeIso_comp (ψ : S'' ⟶ S') (φ : S' ⟶ S)
           (pullbackCompIsoOfEq (baseChangeMap_comp f ψ φ).symm).hom.app
             ((pullback (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)).obj E) :=
   pullbackCompIsoOfCommSq_hom_app_of_comp_eq _ _ _ _ _ E
+
+/-- The comparison of pullbacks around a commutative square whose horizontal and vertical maps are
+equal is the identity, up to the transport along that equality. -/
+private theorem map_eqToIso_hom_app_comp_pullbackCompIsoOfCommSq_hom_app {Z : Scheme.{u}}
+    {g g' : Z ⟶ Z} (h : g = g') (sq : CommSq g g' g' g) (E : FiniteLocallyFreeSheaf Z) :
+    (pullback g).map ((eqToIso (congrArg (fun g ↦ pullback g) h)).hom.app E) ≫
+        (pullbackCompIsoOfCommSq sq).hom.app E =
+      (eqToIso (congrArg (fun g ↦ pullback g) h)).hom.app ((pullback g).obj E) := by
+  subst h
+  ext1
+  simp [Scheme.Modules.pullbackCongr]
+
+variable (f S ha) in
+/-- The **Frobenius twist** of vector bundles on `S × X`: the pullback along `Frob_S × id_X`. -/
+abbrev frobeniusTwist :
+    FiniteLocallyFreeSheaf (Limits.pullback S.hom f) ⥤
+      FiniteLocallyFreeSheaf (Limits.pullback S.hom f) :=
+  pullback (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)
+
+variable (f S ha) in
+/-- The Frobenius twist is the base change along the `q`-power Frobenius `Frob_S : S ⟶ S`. -/
+def frobeniusTwistIso :
+    frobeniusTwist f S ha ≅ pullback (baseChangeMap f (qPowerFrobeniusOver k a ha S)) :=
+  eqToIso (congrArg (fun g ↦ pullback g) (partialFrobenius_eq_baseChangeMap ha S))
+
+variable (f S ha) in
+/-- The comparison `frobeniusTwistIso` is the transport along
+`Frob_S × id_X = baseChangeMap f Frob_S`. -/
+theorem frobeniusTwistIso_def :
+    frobeniusTwistIso f S ha =
+      eqToIso (congrArg (fun g ↦ pullback g) (partialFrobenius_eq_baseChangeMap ha S)) :=
+  (rfl)
+
+/-- For the base change along the `q`-power Frobenius of `S`, the comparison of the Frobenius twist
+with base change is the identity, once base change along Frobenius is identified with the Frobenius
+twist. -/
+@[reassoc]
+theorem map_frobeniusTwistIso_hom_app_comp_frobeniusBaseChangeIso_hom_app
+    (E : FiniteLocallyFreeSheaf (Limits.pullback S.hom f)) :
+    (frobeniusTwist f S ha).map ((frobeniusTwistIso f S ha).hom.app E) ≫
+        (frobeniusBaseChangeIso f ha (qPowerFrobeniusOver k a ha S)).hom.app E =
+      (frobeniusTwistIso f S ha).hom.app ((frobeniusTwist f S ha).obj E) := by
+  rw [frobeniusBaseChangeIso_def, frobeniusTwistIso_def]
+  exact map_eqToIso_hom_app_comp_pullbackCompIsoOfCommSq_hom_app
+    (partialFrobenius_eq_baseChangeMap ha S) _ E
+
+/-- The Frobenius twist of an elementary modification along the graph of `x : S ⟶ X` is one along
+the graph of `Frob_S ≫ x`. -/
+theorem isElementaryModification_frobeniusTwist_map [IsSeparated f]
+    {E E' : FiniteLocallyFreeSheaf (Limits.pullback S.hom f)} {φ : E ⟶ E'} {x x' : S ⟶ Over.mk f}
+    (hφ : φ.hom.IsElementaryModification (graphSection x))
+    (hx : qPowerFrobeniusOver k a ha S ≫ x = x') :
+    ((frobeniusTwist f S ha).map φ).hom.IsElementaryModification (graphSection x') := by
+  rw [frobeniusTwist, partialFrobenius_eq_baseChangeMap]
+  exact hφ.pullback_baseChangeMap _ hx
 
 end FiniteLocallyFreeSheaf
 
