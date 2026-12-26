@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.Algebra.Category.FiniteIsocrystal.Classification.Basic
 public import TauCeti.Algebra.Category.FiniteIsocrystal.Dual
 public import TauCeti.Algebra.Category.FiniteIsocrystal.ExtendScalars
-public import TauCeti.Algebra.Ring.Aut
 import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 import TauCeti.Algebra.Module.Equiv.Basic
 
@@ -33,7 +32,7 @@ nonarchimedean local field, see `TauCeti.Algebra.Category.FiniteIsocrystal.Stric
 
 * `TauCeti.FiniteIsocrystal.restrictScalarsOfRingEquiv`: restriction of scalars along `e`, a functor
   from finite isocrystals over `(L', σ')` to finite isocrystals over `(L, σ)`.
-* `TauCeti.FiniteIsocrystal.restrictScalarsOfRingEquivCarrier`: the identity map from the
+* `TauCeti.FiniteIsocrystal.restrictScalarsOfRingEquivSemilinearEquiv`: the identity map from the
   restriction of scalars of `D` to `D`, as an `e`-semilinear equivalence.
 * `TauCeti.FiniteIsocrystal.isoRestrictScalarsOfRingEquiv`: the isomorphism from `D` to the
   restriction of scalars of `D'` given by an `e`-semilinear equivalence `D ≃ D'` which intertwines
@@ -58,13 +57,13 @@ nonarchimedean local field, see `TauCeti.Algebra.Category.FiniteIsocrystal.Stric
 
 ## Implementation notes
 
-All statements about elements are phrased through `restrictScalarsOfRingEquivCarrier`, so that they
-never identify an element of `D` with an element of its restriction of scalars silently.
+All statements about elements are phrased through `restrictScalarsOfRingEquivSemilinearEquiv`, so
+that they never identify an element of `D` with an element of its restriction of scalars silently.
 
 `simp` rewrites the ring isomorphism `e.symm.symm` in the type of the semilinear equivalence
-`(restrictScalarsOfRingEquivCarrier e.symm _ D).symm` to `e`, after which lemmas on semilinear
-equivalences no longer apply to it. The proofs which compose the restrictions along `e` and `e.symm`
-therefore use `simp [-RingEquiv.symm_symm]`.
+`(restrictScalarsOfRingEquivSemilinearEquiv e.symm _ D).symm` to `e`, after which lemmas on
+semilinear equivalences no longer apply to it. The proofs which compose the restrictions along `e`
+and `e.symm` therefore use `simp [-RingEquiv.symm_symm]`.
 
 The functor follows Mathlib's `ModuleCat.restrictScalarsEquivalenceOfRingEquiv`, the corresponding
 equivalence for modules.
@@ -134,7 +133,7 @@ private theorem map_restrictFrobenius {D₁ D₂ : FiniteIsocrystal.{w} σ'} (f 
 /-- **Restriction of scalars of finite isocrystals along an isomorphism of fields** `e : L ≃ L'`
 with `e ∘ σ = σ' ∘ e`: the functor keeps the additive group and the Frobenius of an isocrystal over
 `(L', σ')`, and lets `a : L` act as `e a`. The identity map is the semilinear equivalence
-`restrictScalarsOfRingEquivCarrier`. -/
+`restrictScalarsOfRingEquivSemilinearEquiv`. -/
 noncomputable def restrictScalarsOfRingEquiv :
     FiniteIsocrystal.{w} σ' ⥤ FiniteIsocrystal.{w} σ where
   obj D :=
@@ -152,46 +151,48 @@ noncomputable def restrictScalarsOfRingEquiv :
 
 /-- The identity map from the restriction of scalars of `D` along `e` to `D`, as an `e`-semilinear
 equivalence. -/
-noncomputable def restrictScalarsOfRingEquivCarrier (D : FiniteIsocrystal.{w} σ') :
+noncomputable def restrictScalarsOfRingEquivSemilinearEquiv (D : FiniteIsocrystal.{w} σ') :
     (restrictScalarsOfRingEquiv e he).obj D ≃ₛₗ[(e : L →+* L')] D :=
   e.restrictScalarsSemilinearEquiv D.toModuleCat
 
 /-- The Frobenius of the restriction of scalars of `D` is the Frobenius of `D`. -/
 @[simp]
-theorem restrictScalarsOfRingEquivCarrier_frobenius (D : FiniteIsocrystal.{w} σ')
+theorem restrictScalarsOfRingEquivSemilinearEquiv_frobenius (D : FiniteIsocrystal.{w} σ')
     (x : (restrictScalarsOfRingEquiv e he).obj D) :
-    restrictScalarsOfRingEquivCarrier e he D
+    restrictScalarsOfRingEquivSemilinearEquiv e he D
         (((restrictScalarsOfRingEquiv e he).obj D).frobenius x) =
-      D.frobenius (restrictScalarsOfRingEquivCarrier e he D x) :=
+      D.frobenius (restrictScalarsOfRingEquivSemilinearEquiv e he D x) :=
   -- The Frobenius of the restriction of scalars is `restrictFrobenius` by definition.
   restrictScalarsSemilinearEquiv_restrictFrobenius e he D x
 
-/-- The inverse form of `restrictScalarsOfRingEquivCarrier_frobenius`. -/
+/-- The inverse form of `restrictScalarsOfRingEquivSemilinearEquiv_frobenius`. -/
 @[simp]
-theorem restrictScalarsOfRingEquivCarrier_symm_frobenius (D : FiniteIsocrystal.{w} σ') (x : D) :
-    (restrictScalarsOfRingEquivCarrier e he D).symm (D.frobenius x) =
+theorem restrictScalarsOfRingEquivSemilinearEquiv_symm_frobenius (D : FiniteIsocrystal.{w} σ')
+    (x : D) :
+    (restrictScalarsOfRingEquivSemilinearEquiv e he D).symm (D.frobenius x) =
       ((restrictScalarsOfRingEquiv e he).obj D).frobenius
-        ((restrictScalarsOfRingEquivCarrier e he D).symm x) := by
-  rw [LinearEquiv.symm_apply_eq, restrictScalarsOfRingEquivCarrier_frobenius,
+        ((restrictScalarsOfRingEquivSemilinearEquiv e he D).symm x) := by
+  rw [LinearEquiv.symm_apply_eq, restrictScalarsOfRingEquivSemilinearEquiv_frobenius,
     LinearEquiv.apply_symm_apply]
 
 /-- The restriction of scalars of a morphism is the same map. -/
 @[simp]
-theorem restrictScalarsOfRingEquivCarrier_map {D₁ D₂ : FiniteIsocrystal.{w} σ'} (f : D₁ ⟶ D₂)
-    (x : (restrictScalarsOfRingEquiv e he).obj D₁) :
-    restrictScalarsOfRingEquivCarrier e he D₂ (((restrictScalarsOfRingEquiv e he).map f).hom x) =
-      f.hom (restrictScalarsOfRingEquivCarrier e he D₁ x) :=
+theorem restrictScalarsOfRingEquivSemilinearEquiv_map {D₁ D₂ : FiniteIsocrystal.{w} σ'}
+    (f : D₁ ⟶ D₂) (x : (restrictScalarsOfRingEquiv e he).obj D₁) :
+    restrictScalarsOfRingEquivSemilinearEquiv e he D₂
+        (((restrictScalarsOfRingEquiv e he).map f).hom x) =
+      f.hom (restrictScalarsOfRingEquivSemilinearEquiv e he D₁ x) :=
   -- The restriction of scalars of `f` is that of its linear map by definition.
   restrictScalarsSemilinearEquiv_map e f x
 
-/-- The inverse form of `restrictScalarsOfRingEquivCarrier_map`. -/
+/-- The inverse form of `restrictScalarsOfRingEquivSemilinearEquiv_map`. -/
 @[simp]
-theorem restrictScalarsOfRingEquivCarrier_symm_map {D₁ D₂ : FiniteIsocrystal.{w} σ'}
+theorem restrictScalarsOfRingEquivSemilinearEquiv_symm_map {D₁ D₂ : FiniteIsocrystal.{w} σ'}
     (f : D₁ ⟶ D₂) (x : D₁) :
-    (restrictScalarsOfRingEquivCarrier e he D₂).symm (f.hom x) =
+    (restrictScalarsOfRingEquivSemilinearEquiv e he D₂).symm (f.hom x) =
       ((restrictScalarsOfRingEquiv e he).map f).hom
-        ((restrictScalarsOfRingEquivCarrier e he D₁).symm x) := by
-  rw [LinearEquiv.symm_apply_eq, restrictScalarsOfRingEquivCarrier_map,
+        ((restrictScalarsOfRingEquivSemilinearEquiv e he D₁).symm x) := by
+  rw [LinearEquiv.symm_apply_eq, restrictScalarsOfRingEquivSemilinearEquiv_map,
     LinearEquiv.apply_symm_apply]
 
 instance : (restrictScalarsOfRingEquiv e he : FiniteIsocrystal.{w} σ' ⥤ _).Additive where
@@ -201,16 +202,17 @@ theorem linear_restrictScalarsOfRingEquiv [Algebra E L'] {τ : L' ≃ₐ[E] L'} 
     (he : ∀ a, e.toRingEquiv (σ a) = τ (e.toRingEquiv a)) :
     (restrictScalarsOfRingEquiv e.toRingEquiv he : FiniteIsocrystal.{w} τ ⥤ _).Linear E where
   map_smul {D₁ D₂} f c := hom_ext <| LinearMap.ext fun x =>
-    (restrictScalarsOfRingEquivCarrier _ he D₂).injective <| by
-      simp only [restrictScalarsOfRingEquivCarrier_map, hom_smul, LinearMap.smul_apply, map_smulₛₗ]
+    (restrictScalarsOfRingEquivSemilinearEquiv _ he D₂).injective <| by
+      simp only [restrictScalarsOfRingEquivSemilinearEquiv_map, hom_smul,
+        LinearMap.smul_apply, map_smulₛₗ]
       simp
 
 /-- Restriction of scalars along an isomorphism of fields preserves the rank. -/
 @[simp]
 theorem finrank_restrictScalarsOfRingEquiv (D : FiniteIsocrystal.{w} σ') :
     Module.finrank L ((restrictScalarsOfRingEquiv e he).obj D) = Module.finrank L' D := by
-  have h := rank_eq_of_equiv_equiv e (restrictScalarsOfRingEquivCarrier e he D).toAddEquiv
-    e.bijective (restrictScalarsOfRingEquivCarrier e he D).map_smulₛₗ
+  have h := rank_eq_of_equiv_equiv e (restrictScalarsOfRingEquivSemilinearEquiv e he D).toAddEquiv
+    e.bijective (restrictScalarsOfRingEquivSemilinearEquiv e he D).map_smulₛₗ
   exact congrArg Cardinal.toNat h
 
 /-! ### Isomorphisms from semilinear equivalences -/
@@ -220,9 +222,10 @@ variable {e he}
 /-- Morphisms into a restriction of scalars agree once the maps to the original isocrystal do. -/
 theorem hom_restrictScalarsOfRingEquiv_ext {D : FiniteIsocrystal.{w} σ}
     {D' : FiniteIsocrystal.{w} σ'} {f g : D ⟶ (restrictScalarsOfRingEquiv e he).obj D'}
-    (h : ∀ x, restrictScalarsOfRingEquivCarrier e he D' (f.hom x) =
-      restrictScalarsOfRingEquivCarrier e he D' (g.hom x)) : f = g :=
-  hom_ext <| LinearMap.ext fun x => (restrictScalarsOfRingEquivCarrier e he D').injective (h x)
+    (h : ∀ x, restrictScalarsOfRingEquivSemilinearEquiv e he D' (f.hom x) =
+      restrictScalarsOfRingEquivSemilinearEquiv e he D' (g.hom x)) : f = g :=
+  hom_ext <| LinearMap.ext fun x =>
+    (restrictScalarsOfRingEquivSemilinearEquiv e he D').injective (h x)
 
 section
 
@@ -235,15 +238,15 @@ the semilinear equivalence need not be written as `e.symm`. -/
 noncomputable def isoRestrictScalarsOfRingEquiv (f : D ≃ₛₗ[(e : L →+* L')] D')
     (hf : ∀ x, f (D.frobenius x) = D'.frobenius (f x)) :
     D ≅ (restrictScalarsOfRingEquiv e he).obj D' :=
-  isoMk (f.trans (restrictScalarsOfRingEquivCarrier e he D').symm) fun x => by
+  isoMk (f.trans (restrictScalarsOfRingEquivSemilinearEquiv e he D').symm) fun x => by
     rw [LinearEquiv.trans_apply, LinearEquiv.trans_apply, hf,
-      restrictScalarsOfRingEquivCarrier_symm_frobenius]
+      restrictScalarsOfRingEquivSemilinearEquiv_symm_frobenius]
 
 /-- The isomorphism `isoRestrictScalarsOfRingEquiv` is given by the semilinear equivalence `f`. -/
 @[simp]
 theorem isoRestrictScalarsOfRingEquiv_hom_hom_apply (f : D ≃ₛₗ[(e : L →+* L')] D')
     (hf : ∀ x, f (D.frobenius x) = D'.frobenius (f x)) (x : D) :
-    restrictScalarsOfRingEquivCarrier e he D'
+    restrictScalarsOfRingEquivSemilinearEquiv e he D'
       ((isoRestrictScalarsOfRingEquiv f hf).hom.hom x) = f x := by
   rw [isoRestrictScalarsOfRingEquiv, isoMk_hom_hom]
   simp
@@ -254,7 +257,7 @@ theorem isoRestrictScalarsOfRingEquiv_inv_hom_apply (f : D ≃ₛₗ[(e : L →+
     (hf : ∀ x, f (D.frobenius x) = D'.frobenius (f x))
     (x : (restrictScalarsOfRingEquiv e he).obj D') :
     (isoRestrictScalarsOfRingEquiv f hf).inv.hom x =
-      f.symm (restrictScalarsOfRingEquivCarrier e he D' x) := by
+      f.symm (restrictScalarsOfRingEquivSemilinearEquiv e he D' x) := by
   rw [isoRestrictScalarsOfRingEquiv, isoMk_inv_hom]
   simp
 
@@ -266,8 +269,9 @@ Frobenii. -/
 theorem nonempty_iso_restrictScalarsOfRingEquiv_iff {D : FiniteIsocrystal.{w} σ}
     {D' : FiniteIsocrystal.{w} σ'} : Nonempty (D ≅ (restrictScalarsOfRingEquiv e he).obj D') ↔
       ∃ f : D ≃ₛₗ[(e : L →+* L')] D', ∀ x, f (D.frobenius x) = D'.frobenius (f x) := by
-  refine ⟨fun ⟨i⟩ => ⟨(isoEquivLinearEquiv i).val.trans (restrictScalarsOfRingEquivCarrier e he D'),
-    fun x => ?_⟩, fun ⟨f, hf⟩ => ⟨isoRestrictScalarsOfRingEquiv f hf⟩⟩
+  refine ⟨fun ⟨i⟩ => ⟨(isoEquivLinearEquiv i).val.trans
+    (restrictScalarsOfRingEquivSemilinearEquiv e he D'), fun x => ?_⟩,
+    fun ⟨f, hf⟩ => ⟨isoRestrictScalarsOfRingEquiv f hf⟩⟩
   simp
 
 /-! ### The equivalence of categories -/
@@ -277,17 +281,18 @@ variable (e he)
 /-- Restricting scalars along `e` and then along `e⁻¹` changes nothing: the identity map is an
 isomorphism from `D` to the isocrystal so obtained. -/
 noncomputable def restrictScalarsOfRingEquivUnit (D : FiniteIsocrystal.{w} σ') :
-    D ≅ (restrictScalarsOfRingEquiv e.symm (e.symm_apply_eq_of_semiconj he)).obj
+    D ≅ (restrictScalarsOfRingEquiv e.symm
+      (Semiconj.inverse_left he e.symm_apply_apply e.apply_symm_apply).eq).obj
       ((restrictScalarsOfRingEquiv e he).obj D) :=
-  isoRestrictScalarsOfRingEquiv (restrictScalarsOfRingEquivCarrier e he D).symm
-    (restrictScalarsOfRingEquivCarrier_symm_frobenius e he D)
+  isoRestrictScalarsOfRingEquiv (restrictScalarsOfRingEquivSemilinearEquiv e he D).symm
+    (restrictScalarsOfRingEquivSemilinearEquiv_symm_frobenius e he D)
 
 /-- The isomorphism `restrictScalarsOfRingEquivUnit` is the identity map. -/
 @[simp]
 theorem restrictScalarsOfRingEquivUnit_hom_hom_apply (D : FiniteIsocrystal.{w} σ') (x : D) :
     (restrictScalarsOfRingEquivUnit e he D).hom.hom x =
-      (restrictScalarsOfRingEquivCarrier e.symm _ _).symm
-        ((restrictScalarsOfRingEquivCarrier e he D).symm x) := by
+      (restrictScalarsOfRingEquivSemilinearEquiv e.symm _ _).symm
+        ((restrictScalarsOfRingEquivSemilinearEquiv e he D).symm x) := by
   rw [LinearEquiv.eq_symm_apply, restrictScalarsOfRingEquivUnit,
     isoRestrictScalarsOfRingEquiv_hom_hom_apply]
 
@@ -296,8 +301,9 @@ theorem restrictScalarsOfRingEquivUnit_hom_hom_apply (D : FiniteIsocrystal.{w} �
 theorem restrictScalarsOfRingEquivUnit_inv_hom_apply (D : FiniteIsocrystal.{w} σ')
     (x : (restrictScalarsOfRingEquiv e.symm _).obj ((restrictScalarsOfRingEquiv e he).obj D)) :
     (restrictScalarsOfRingEquivUnit e he D).inv.hom x =
-      restrictScalarsOfRingEquivCarrier e he D (restrictScalarsOfRingEquivCarrier e.symm
-        (e.symm_apply_eq_of_semiconj he) _ x) := by
+      restrictScalarsOfRingEquivSemilinearEquiv e he D
+        (restrictScalarsOfRingEquivSemilinearEquiv e.symm
+          (Semiconj.inverse_left he e.symm_apply_apply e.apply_symm_apply).eq _ x) := by
   rw [restrictScalarsOfRingEquivUnit, isoRestrictScalarsOfRingEquiv_inv_hom_apply,
     LinearEquiv.symm_symm]
 
@@ -305,18 +311,20 @@ theorem restrictScalarsOfRingEquivUnit_inv_hom_apply (D : FiniteIsocrystal.{w} �
 isomorphism from the isocrystal so obtained to `D`. -/
 noncomputable def restrictScalarsOfRingEquivCounit (D : FiniteIsocrystal.{w} σ) :
     (restrictScalarsOfRingEquiv e he).obj ((restrictScalarsOfRingEquiv e.symm
-      (e.symm_apply_eq_of_semiconj he)).obj D) ≅ D :=
+      (Semiconj.inverse_left he e.symm_apply_apply e.apply_symm_apply).eq).obj D) ≅ D :=
   -- The semilinear equivalence is given over `e.symm.symm`, which is `e` by definition.
-  (isoRestrictScalarsOfRingEquiv (e := e) (restrictScalarsOfRingEquivCarrier e.symm _ D).symm
-    (restrictScalarsOfRingEquivCarrier_symm_frobenius e.symm _ D)).symm
+  (isoRestrictScalarsOfRingEquiv (e := e)
+    (restrictScalarsOfRingEquivSemilinearEquiv e.symm _ D).symm
+    (restrictScalarsOfRingEquivSemilinearEquiv_symm_frobenius e.symm _ D)).symm
 
 /-- The isomorphism `restrictScalarsOfRingEquivCounit` is the identity map. -/
 @[simp]
 theorem restrictScalarsOfRingEquivCounit_hom_hom_apply (D : FiniteIsocrystal.{w} σ)
     (x : (restrictScalarsOfRingEquiv e he).obj ((restrictScalarsOfRingEquiv e.symm _).obj D)) :
     (restrictScalarsOfRingEquivCounit e he D).hom.hom x =
-      restrictScalarsOfRingEquivCarrier e.symm (e.symm_apply_eq_of_semiconj he) D
-        (restrictScalarsOfRingEquivCarrier e he _ x) := by
+      restrictScalarsOfRingEquivSemilinearEquiv e.symm
+        (Semiconj.inverse_left he e.symm_apply_apply e.apply_symm_apply).eq D
+        (restrictScalarsOfRingEquivSemilinearEquiv e he _ x) := by
   rw [restrictScalarsOfRingEquivCounit, Iso.symm_hom]
   -- `rw` does not identify `e.symm.symm` with `e`, although they are equal by definition.
   exact isoRestrictScalarsOfRingEquiv_inv_hom_apply _ _ x
@@ -325,8 +333,8 @@ theorem restrictScalarsOfRingEquivCounit_hom_hom_apply (D : FiniteIsocrystal.{w}
 @[simp]
 theorem restrictScalarsOfRingEquivCounit_inv_hom_apply (D : FiniteIsocrystal.{w} σ) (x : D) :
     (restrictScalarsOfRingEquivCounit e he D).inv.hom x =
-      (restrictScalarsOfRingEquivCarrier e he _).symm
-        ((restrictScalarsOfRingEquivCarrier e.symm _ D).symm x) := by
+      (restrictScalarsOfRingEquivSemilinearEquiv e he _).symm
+        ((restrictScalarsOfRingEquivSemilinearEquiv e.symm _ D).symm x) := by
   rw [LinearEquiv.eq_symm_apply, restrictScalarsOfRingEquivCounit, Iso.symm_inv]
   -- `rw` does not identify `e.symm.symm` with `e`, although they are equal by definition.
   exact isoRestrictScalarsOfRingEquiv_hom_hom_apply _ _ x
@@ -336,7 +344,8 @@ finite isocrystals; the inverse is restriction of scalars along `e⁻¹`. -/
 noncomputable abbrev restrictScalarsEquivalenceOfRingEquiv :
     FiniteIsocrystal.{w} σ' ≌ FiniteIsocrystal.{w} σ where
   functor := restrictScalarsOfRingEquiv e he
-  inverse := restrictScalarsOfRingEquiv e.symm (e.symm_apply_eq_of_semiconj he)
+  inverse := restrictScalarsOfRingEquiv e.symm
+    (Semiconj.inverse_left he e.symm_apply_apply e.apply_symm_apply).eq
   unitIso := NatIso.ofComponents (restrictScalarsOfRingEquivUnit e he) fun f => by
     ext x
     simp [-RingEquiv.symm_symm]
@@ -356,26 +365,34 @@ section ExtendScalars
 
 variable [Algebra L L'] (hal : ∀ a, algebraMap L L' a = e a)
 
+/-- The map `a ⊗ x ↦ e⁻¹ a • x` of `extendScalarsSemilinearEquiv`, as an `L`-linear equivalence. -/
+private noncomputable def extendScalarsLinearEquiv (D : FiniteIsocrystal.{w} σ) :
+    L' ⊗[L] D ≃ₗ[L] D :=
+  (TensorProduct.congr (AlgEquiv.ofCommutes e fun a => (hal a).symm).symm.toLinearEquiv
+    (.refl L D)).trans (TensorProduct.lid L D)
+
+private theorem extendScalarsLinearEquiv_tmul (D : FiniteIsocrystal.{w} σ) (a : L') (x : D) :
+    extendScalarsLinearEquiv e hal D (a ⊗ₜ x) = e.symm a • x := by
+  simp only [extendScalarsLinearEquiv, LinearEquiv.trans_apply, congr_tmul, TensorProduct.lid_tmul,
+    LinearEquiv.refl_apply, AlgEquiv.toLinearEquiv_apply]
+  -- The inverse of `AlgEquiv.ofCommutes e _` is `e.symm` by definition.
+  rfl
+
 /-- If the algebra map `L → L'` is the isomorphism `e`, then `a ⊗ x ↦ e⁻¹ a • x` is an
 `e⁻¹`-semilinear equivalence from `L' ⊗[L] D` to `D`. -/
 noncomputable def extendScalarsSemilinearEquiv (D : FiniteIsocrystal.{w} σ) :
     L' ⊗[L] D ≃ₛₗ[(e.symm : L' →+* L)] D :=
-  letI g : L ≃ₗ[L] L' := (AlgEquiv.ofCommutes e fun a => (hal a).symm).toLinearEquiv
-  letI h : L' ⊗[L] D ≃ₗ[L] D := (TensorProduct.congr g.symm (.refl L D)).trans
-    (TensorProduct.lid L D)
-  have hg (a : L') (x : D) : h (a ⊗ₜ x) = e.symm a • x := by
-    simp only [h, LinearEquiv.trans_apply, congr_tmul, TensorProduct.lid_tmul]
-    -- `g.symm a` is `e.symm a` by definition.
-    rfl
-  { h with
+  { extendScalarsLinearEquiv e hal D with
     map_smul' a x := by
       induction x with
-      | tmul b x => simp [hg, mul_smul, smul_tmul']
+      | tmul b x => simp [extendScalarsLinearEquiv_tmul, mul_smul, smul_tmul']
       | add x y hx hy => simp_all }
 
 @[simp]
 theorem extendScalarsSemilinearEquiv_tmul (D : FiniteIsocrystal.{w} σ) (a : L') (x : D) :
-    extendScalarsSemilinearEquiv e hal D (a ⊗ₜ x) = e.symm a • x := (rfl)
+    extendScalarsSemilinearEquiv e hal D (a ⊗ₜ x) = e.symm a • x :=
+  -- The underlying map is that of `extendScalarsLinearEquiv` by definition.
+  extendScalarsLinearEquiv_tmul e hal D a x
 
 @[simp]
 theorem extendScalarsSemilinearEquiv_symm_apply (D : FiniteIsocrystal.{w} σ) (x : D) :
@@ -397,46 +414,51 @@ theorem extendScalarsSemilinearEquiv_frobenius (D : FiniteIsocrystal.{w} σ) (x 
     extendScalarsSemilinearEquiv e hal D (extendScalarsFrobenius hσ D x) =
       D.frobenius (extendScalarsSemilinearEquiv e hal D x) := by
   induction x with
-  | tmul a x => simp [e.symm_apply_eq_of_semiconj (f := σ) fun a => by rw [← hal, ← hσ, hal]]
+  | tmul a x =>
+    have he : Semiconj e σ σ' := fun a => by rw [← hal, ← hσ, hal]
+    simp [(he.inverse_left e.symm_apply_apply e.apply_symm_apply).eq]
   | add x y hx hy => simp only [map_add, hx, hy]
 
 /-- The components of `extendScalarsIsoRestrictScalarsOfRingEquiv`. -/
 private noncomputable def extendScalarsObjIso (D : FiniteIsocrystal.{max v w} σ) :
     (extendScalars hσ).obj D ≅ (restrictScalarsOfRingEquiv e.symm
-      (e.symm_apply_eq_of_semiconj fun a => by rw [← hal, ← hσ, hal])).obj D :=
+      (Semiconj.inverse_left (fun a => by rw [← hal, ← hσ, hal]) e.symm_apply_apply
+        e.apply_symm_apply).eq).obj D :=
   isoRestrictScalarsOfRingEquiv (extendScalarsSemilinearEquiv e hal D)
     (extendScalarsSemilinearEquiv_frobenius e hal hσ D)
 
 private theorem extendScalarsObjIso_hom_hom_apply (D : FiniteIsocrystal.{max v w} σ)
     (x : (extendScalars hσ).obj D) :
-    restrictScalarsOfRingEquivCarrier e.symm _ D
+    restrictScalarsOfRingEquivSemilinearEquiv e.symm _ D
         ((extendScalarsObjIso.{v, w} e hal hσ D).hom.hom x) =
-      extendScalarsSemilinearEquiv e hal D x :=
-  isoRestrictScalarsOfRingEquiv_hom_hom_apply _ _ x
+      extendScalarsSemilinearEquiv e hal D x := by
+  rw [extendScalarsObjIso, isoRestrictScalarsOfRingEquiv_hom_hom_apply]
 
 private theorem extendScalarsObjIso_inv_hom_apply (D : FiniteIsocrystal.{max v w} σ)
     (x : (restrictScalarsOfRingEquiv e.symm _).obj D) :
     (extendScalarsObjIso.{v, w} e hal hσ D).inv.hom x =
-      (extendScalarsSemilinearEquiv e hal D).symm (restrictScalarsOfRingEquivCarrier e.symm
-        (e.symm_apply_eq_of_semiconj fun a => by rw [← hal, ← hσ, hal]) D x) :=
-  isoRestrictScalarsOfRingEquiv_inv_hom_apply _ _ x
+      (extendScalarsSemilinearEquiv e hal D).symm (restrictScalarsOfRingEquivSemilinearEquiv e.symm
+        (Semiconj.inverse_left (fun a => by rw [← hal, ← hσ, hal]) e.symm_apply_apply
+          e.apply_symm_apply).eq D x) := by
+  rw [extendScalarsObjIso, isoRestrictScalarsOfRingEquiv_inv_hom_apply]
 
 /-- **Extension of scalars along an isomorphism of fields `e`** is isomorphic to restriction of
 scalars along `e⁻¹`, through `a ⊗ x ↦ e⁻¹ a • x`. -/
 noncomputable def extendScalarsIsoRestrictScalarsOfRingEquiv :
     (extendScalars hσ : FiniteIsocrystal.{max v w} σ ⥤ FiniteIsocrystal.{max v w} σ') ≅
       restrictScalarsOfRingEquiv e.symm
-        (e.symm_apply_eq_of_semiconj fun a => by rw [← hal, ← hσ, hal]) :=
+        (Semiconj.inverse_left (fun a => by rw [← hal, ← hσ, hal]) e.symm_apply_apply
+          e.apply_symm_apply).eq :=
   NatIso.ofComponents (extendScalarsObjIso.{v, w} e hal hσ) fun f =>
     hom_restrictScalarsOfRingEquiv_ext fun x => by
       simp only [hom_comp, LinearMap.comp_apply, extendScalarsObjIso_hom_hom_apply.{v, w},
-        restrictScalarsOfRingEquivCarrier_map, extendScalarsSemilinearEquiv_baseChange]
+        restrictScalarsOfRingEquivSemilinearEquiv_map, extendScalarsSemilinearEquiv_baseChange]
 
 /-- The isomorphism `extendScalarsIsoRestrictScalarsOfRingEquiv` sends `a ⊗ x` to `e⁻¹ a • x`. -/
 @[simp]
 theorem extendScalarsIsoRestrictScalarsOfRingEquiv_hom_app_hom_tmul
     (D : FiniteIsocrystal.{max v w} σ) (a : L') (x : D) :
-    restrictScalarsOfRingEquivCarrier e.symm _ D
+    restrictScalarsOfRingEquivSemilinearEquiv e.symm _ D
       (((extendScalarsIsoRestrictScalarsOfRingEquiv.{v, w} e hal hσ).hom.app D).hom (a ⊗ₜ x)) =
         e.symm a • x := by
   rw [extendScalarsIsoRestrictScalarsOfRingEquiv]
@@ -448,8 +470,9 @@ theorem extendScalarsIsoRestrictScalarsOfRingEquiv_hom_app_hom_tmul
 theorem extendScalarsIsoRestrictScalarsOfRingEquiv_inv_app_hom_apply
     (D : FiniteIsocrystal.{max v w} σ) (x : (restrictScalarsOfRingEquiv e.symm _).obj D) :
     ((extendScalarsIsoRestrictScalarsOfRingEquiv.{v, w} e hal hσ).inv.app D).hom x =
-      1 ⊗ₜ restrictScalarsOfRingEquivCarrier e.symm
-        (e.symm_apply_eq_of_semiconj fun a => by rw [← hal, ← hσ, hal]) D x := by
+      1 ⊗ₜ restrictScalarsOfRingEquivSemilinearEquiv e.symm
+        (Semiconj.inverse_left (fun a => by rw [← hal, ← hσ, hal]) e.symm_apply_apply
+          e.apply_symm_apply).eq D x := by
   rw [extendScalarsIsoRestrictScalarsOfRingEquiv]
   simp only [NatIso.ofComponents_inv_app, extendScalarsObjIso_inv_hom_apply.{v, w},
     extendScalarsSemilinearEquiv_symm_apply]
@@ -474,20 +497,20 @@ variable (D : FiniteIsocrystal.{w} σ') {ι : Type*} {π : L}
 theorem hasNewtonSlopes_restrictScalarsOfRingEquiv_iff {s : ι → ℚ} :
     ((restrictScalarsOfRingEquiv e he).obj D).frobenius.HasNewtonSlopes π s ↔
       D.frobenius.HasNewtonSlopes (e π) s := by
-  refine ⟨fun h => h.of_semilinearEquiv (restrictScalarsOfRingEquivCarrier e he D)
-    (restrictScalarsOfRingEquivCarrier_frobenius e he D), fun h => ?_⟩
-  simpa using h.of_semilinearEquiv (restrictScalarsOfRingEquivCarrier e he D).symm
-    (restrictScalarsOfRingEquivCarrier_symm_frobenius e he D)
+  refine ⟨fun h => h.of_semilinearEquiv (restrictScalarsOfRingEquivSemilinearEquiv e he D)
+    (restrictScalarsOfRingEquivSemilinearEquiv_frobenius e he D), fun h => ?_⟩
+  simpa using h.of_semilinearEquiv (restrictScalarsOfRingEquivSemilinearEquiv e he D).symm
+    (restrictScalarsOfRingEquivSemilinearEquiv_symm_frobenius e he D)
 
 /-- Restriction of scalars along `e` has the same block slopes, with respect to `π` instead of
 `e π`. -/
 theorem hasBlockSlopes_restrictScalarsOfRingEquiv_iff {S : Multiset ℚ} :
     ((restrictScalarsOfRingEquiv e he).obj D).frobenius.HasBlockSlopes π S ↔
       D.frobenius.HasBlockSlopes (e π) S := by
-  refine ⟨fun h => h.of_semilinearEquiv (restrictScalarsOfRingEquivCarrier e he D)
-    (restrictScalarsOfRingEquivCarrier_frobenius e he D), fun h => ?_⟩
-  simpa using h.of_semilinearEquiv (restrictScalarsOfRingEquivCarrier e he D).symm
-    (restrictScalarsOfRingEquivCarrier_symm_frobenius e he D)
+  refine ⟨fun h => h.of_semilinearEquiv (restrictScalarsOfRingEquivSemilinearEquiv e he D)
+    (restrictScalarsOfRingEquivSemilinearEquiv_frobenius e he D), fun h => ?_⟩
+  simpa using h.of_semilinearEquiv (restrictScalarsOfRingEquivSemilinearEquiv e he D).symm
+    (restrictScalarsOfRingEquivSemilinearEquiv_symm_frobenius e he D)
 
 end Slopes
 
@@ -509,15 +532,15 @@ noncomputable def restrictScalarsOfRingEquivTensorUnitIso :
   isoRestrictScalarsOfRingEquiv (D := 𝟙_ (FiniteIsocrystal.{u} σ))
     (D' := 𝟙_ (FiniteIsocrystal.{u} σ')) e.toSemilinearEquiv he
 
-private theorem congr_carrier_frobenius (D₁ D₂ : FiniteIsocrystal.{u} σ')
+private theorem congr_semilinearEquiv_frobenius (D₁ D₂ : FiniteIsocrystal.{u} σ')
     (x : (restrictScalarsOfRingEquiv e he).obj D₁ ⊗[L] (restrictScalarsOfRingEquiv e he).obj D₂) :
-    TensorProduct.congr (restrictScalarsOfRingEquivCarrier e he D₁)
-        (restrictScalarsOfRingEquivCarrier e he D₂)
+    TensorProduct.congr (restrictScalarsOfRingEquivSemilinearEquiv e he D₁)
+        (restrictScalarsOfRingEquivSemilinearEquiv e he D₂)
         (TensorProduct.map ((restrictScalarsOfRingEquiv e he).obj D₁).frobenius
           ((restrictScalarsOfRingEquiv e he).obj D₂).frobenius x) =
       TensorProduct.map D₁.frobenius D₂.frobenius
-        (TensorProduct.congr (restrictScalarsOfRingEquivCarrier e he D₁)
-          (restrictScalarsOfRingEquivCarrier e he D₂) x) := by
+        (TensorProduct.congr (restrictScalarsOfRingEquivSemilinearEquiv e he D₁)
+          (restrictScalarsOfRingEquivSemilinearEquiv e he D₂) x) := by
   induction x using TensorProduct.inductionOn with
   | tmul x y => simp
   | add x y hx hy => simp_all
@@ -529,45 +552,52 @@ noncomputable def restrictScalarsOfRingEquivTensorIso (D₁ D₂ : FiniteIsocrys
   isoRestrictScalarsOfRingEquiv
     (D := (restrictScalarsOfRingEquiv e he).obj D₁ ⊗ (restrictScalarsOfRingEquiv e he).obj D₂)
     (D' := D₁ ⊗ D₂)
-    (TensorProduct.congr (restrictScalarsOfRingEquivCarrier e he D₁)
-      (restrictScalarsOfRingEquivCarrier e he D₂))
-    (congr_carrier_frobenius e he D₁ D₂)
+    (TensorProduct.congr (restrictScalarsOfRingEquivSemilinearEquiv e he D₁)
+      (restrictScalarsOfRingEquivSemilinearEquiv e he D₂))
+    (congr_semilinearEquiv_frobenius e he D₁ D₂)
 
 /-- The isomorphism `restrictScalarsOfRingEquivTensorUnitIso` is `e`. -/
 @[simp]
 theorem restrictScalarsOfRingEquivTensorUnitIso_hom_hom_apply (a : L) :
-    restrictScalarsOfRingEquivCarrier e he _
-      ((restrictScalarsOfRingEquivTensorUnitIso e he).hom.hom a) = e a :=
-  isoRestrictScalarsOfRingEquiv_hom_hom_apply _ _ _
+    restrictScalarsOfRingEquivSemilinearEquiv e he _
+      ((restrictScalarsOfRingEquivTensorUnitIso e he).hom.hom a) = e a := by
+  rw [restrictScalarsOfRingEquivTensorUnitIso]
+  -- The carriers of the unit isocrystals are `L` and `L'` by definition.
+  exact isoRestrictScalarsOfRingEquiv_hom_hom_apply _ _ _
 
 /-- The isomorphism `restrictScalarsOfRingEquivTensorIso` sends `x ⊗ y` to `x ⊗ y`. -/
 @[simp]
 theorem restrictScalarsOfRingEquivTensorIso_hom_hom_tmul (D₁ D₂ : FiniteIsocrystal.{u} σ')
     (x : (restrictScalarsOfRingEquiv e he).obj D₁) (y : (restrictScalarsOfRingEquiv e he).obj D₂) :
-    restrictScalarsOfRingEquivCarrier e he _
+    restrictScalarsOfRingEquivSemilinearEquiv e he _
         ((restrictScalarsOfRingEquivTensorIso e he D₁ D₂).hom.hom (x ⊗ₜ y)) =
-      restrictScalarsOfRingEquivCarrier e he D₁ x ⊗ₜ[L']
-        restrictScalarsOfRingEquivCarrier e he D₂ y :=
-  isoRestrictScalarsOfRingEquiv_hom_hom_apply _ _ _
+      restrictScalarsOfRingEquivSemilinearEquiv e he D₁ x ⊗ₜ[L']
+        restrictScalarsOfRingEquivSemilinearEquiv e he D₂ y := by
+  rw [restrictScalarsOfRingEquivTensorIso, isoRestrictScalarsOfRingEquiv_hom_hom_apply]
+  -- The carrier of `D₁ ⊗ D₂` is the tensor product of the carriers by definition.
+  exact TensorProduct.congr_tmul _ _ x y
 
 /-- The inverse of `restrictScalarsOfRingEquivTensorUnitIso` is `e⁻¹`. -/
 @[simp]
 theorem restrictScalarsOfRingEquivTensorUnitIso_inv_hom_apply
     (a : (restrictScalarsOfRingEquiv e he).obj (𝟙_ (FiniteIsocrystal.{u} σ'))) :
     (restrictScalarsOfRingEquivTensorUnitIso e he).inv.hom a =
-      e.symm (restrictScalarsOfRingEquivCarrier e he (𝟙_ (FiniteIsocrystal.{u} σ')) a) :=
-  isoRestrictScalarsOfRingEquiv_inv_hom_apply _ _ _
+      e.symm (restrictScalarsOfRingEquivSemilinearEquiv e he (𝟙_ (FiniteIsocrystal.{u} σ')) a) := by
+  rw [restrictScalarsOfRingEquivTensorUnitIso]
+  -- The carriers of the unit isocrystals are `L` and `L'` by definition.
+  exact isoRestrictScalarsOfRingEquiv_inv_hom_apply _ _ _
 
 /-- The inverse of `restrictScalarsOfRingEquivTensorIso` sends `x ⊗ y` to `x ⊗ y`. -/
 @[simp]
 theorem restrictScalarsOfRingEquivTensorIso_inv_hom_tmul (D₁ D₂ : FiniteIsocrystal.{u} σ')
     (x : D₁) (y : D₂) :
     (restrictScalarsOfRingEquivTensorIso e he D₁ D₂).inv.hom
-        ((restrictScalarsOfRingEquivCarrier e he (D₁ ⊗ D₂)).symm (x ⊗ₜ y)) =
-      (restrictScalarsOfRingEquivCarrier e he D₁).symm x ⊗ₜ[L]
-        (restrictScalarsOfRingEquivCarrier e he D₂).symm y := by
+        ((restrictScalarsOfRingEquivSemilinearEquiv e he (D₁ ⊗ D₂)).symm (x ⊗ₜ y)) =
+      (restrictScalarsOfRingEquivSemilinearEquiv e he D₁).symm x ⊗ₜ[L]
+        (restrictScalarsOfRingEquivSemilinearEquiv e he D₂).symm y := by
   rw [restrictScalarsOfRingEquivTensorIso, isoRestrictScalarsOfRingEquiv_inv_hom_apply,
     LinearEquiv.apply_symm_apply]
+  -- The carrier of `D₁ ⊗ D₂` is the tensor product of the carriers by definition.
   exact TensorProduct.congr_symm_tmul _ _ x y
 
 private theorem tensorIso_natural_left {D₁ D₂ : FiniteIsocrystal.{u} σ'} (f : D₁ ⟶ D₂)
@@ -576,10 +606,11 @@ private theorem tensorIso_natural_left {D₁ D₂ : FiniteIsocrystal.{u} σ'} (f
         (restrictScalarsOfRingEquivTensorIso e he D₂ D).hom =
       (restrictScalarsOfRingEquivTensorIso e he D₁ D).hom ≫
         (restrictScalarsOfRingEquiv e he).map (f ▷ D) := by
-  refine hom_tensorObj_ext fun x y => (restrictScalarsOfRingEquivCarrier e he _).injective ?_
+  refine hom_tensorObj_ext fun x y =>
+    (restrictScalarsOfRingEquivSemilinearEquiv e he _).injective ?_
   -- Both sides send `x ⊗ y` to `f x ⊗ y`.
   simp only [hom_comp, LinearMap.comp_apply, whiskerRight_hom_tmul,
-    restrictScalarsOfRingEquivTensorIso_hom_hom_tmul, restrictScalarsOfRingEquivCarrier_map]
+    restrictScalarsOfRingEquivTensorIso_hom_hom_tmul, restrictScalarsOfRingEquivSemilinearEquiv_map]
 
 private theorem tensorIso_natural_right (D : FiniteIsocrystal.{u} σ')
     {D₁ D₂ : FiniteIsocrystal.{u} σ'} (f : D₁ ⟶ D₂) :
@@ -587,10 +618,11 @@ private theorem tensorIso_natural_right (D : FiniteIsocrystal.{u} σ')
         (restrictScalarsOfRingEquivTensorIso e he D D₂).hom =
       (restrictScalarsOfRingEquivTensorIso e he D D₁).hom ≫
         (restrictScalarsOfRingEquiv e he).map (D ◁ f) := by
-  refine hom_tensorObj_ext fun x y => (restrictScalarsOfRingEquivCarrier e he _).injective ?_
+  refine hom_tensorObj_ext fun x y =>
+    (restrictScalarsOfRingEquivSemilinearEquiv e he _).injective ?_
   -- Both sides send `x ⊗ y` to `x ⊗ f y`.
   simp only [hom_comp, LinearMap.comp_apply, whiskerLeft_hom_tmul,
-    restrictScalarsOfRingEquivTensorIso_hom_hom_tmul, restrictScalarsOfRingEquivCarrier_map]
+    restrictScalarsOfRingEquivTensorIso_hom_hom_tmul, restrictScalarsOfRingEquivSemilinearEquiv_map]
 
 private theorem tensorIso_associativity (D₁ D₂ D₃ : FiniteIsocrystal.{u} σ') :
     (restrictScalarsOfRingEquivTensorIso e he D₁ D₂).hom ▷
@@ -602,11 +634,11 @@ private theorem tensorIso_associativity (D₁ D₂ D₃ : FiniteIsocrystal.{u} �
             (restrictScalarsOfRingEquivTensorIso e he D₂ D₃).hom ≫
           (restrictScalarsOfRingEquivTensorIso e he D₁ (D₂ ⊗ D₃)).hom := by
   refine hom_tensorObj_tensorObj_ext fun x y z =>
-    (restrictScalarsOfRingEquivCarrier e he _).injective ?_
+    (restrictScalarsOfRingEquivSemilinearEquiv e he _).injective ?_
   -- Both sides send `(x ⊗ y) ⊗ z` to `x ⊗ (y ⊗ z)`.
   simp only [hom_comp, LinearMap.comp_apply, whiskerRight_hom_tmul, whiskerLeft_hom_tmul,
     associator_hom_hom_tmul, restrictScalarsOfRingEquivTensorIso_hom_hom_tmul,
-    restrictScalarsOfRingEquivCarrier_map]
+    restrictScalarsOfRingEquivSemilinearEquiv_map]
 
 private theorem tensorUnitIso_left_unitality (D : FiniteIsocrystal.{u} σ') :
     (λ_ ((restrictScalarsOfRingEquiv e he).obj D)).hom =
@@ -614,10 +646,11 @@ private theorem tensorUnitIso_left_unitality (D : FiniteIsocrystal.{u} σ') :
           (restrictScalarsOfRingEquiv e he).obj D ≫
         (restrictScalarsOfRingEquivTensorIso e he _ D).hom ≫
           (restrictScalarsOfRingEquiv e he).map (λ_ D).hom := by
-  refine hom_tensorObj_ext fun a x => (restrictScalarsOfRingEquivCarrier e he _).injective ?_
+  refine hom_tensorObj_ext fun a x =>
+    (restrictScalarsOfRingEquivSemilinearEquiv e he _).injective ?_
   -- Both sides send `a ⊗ x` to `a • x`.
   simp only [hom_comp, LinearMap.comp_apply, whiskerRight_hom_tmul, leftUnitor_hom_hom_tmul,
-    restrictScalarsOfRingEquivTensorIso_hom_hom_tmul, restrictScalarsOfRingEquivCarrier_map,
+    restrictScalarsOfRingEquivTensorIso_hom_hom_tmul, restrictScalarsOfRingEquivSemilinearEquiv_map,
     restrictScalarsOfRingEquivTensorUnitIso_hom_hom_apply, map_smulₛₗ, RingHom.coe_coe]
 
 private theorem tensorUnitIso_right_unitality (D : FiniteIsocrystal.{u} σ') :
@@ -626,10 +659,11 @@ private theorem tensorUnitIso_right_unitality (D : FiniteIsocrystal.{u} σ') :
           (restrictScalarsOfRingEquivTensorUnitIso e he).hom ≫
         (restrictScalarsOfRingEquivTensorIso e he D _).hom ≫
           (restrictScalarsOfRingEquiv e he).map (ρ_ D).hom := by
-  refine hom_tensorObj_ext fun x a => (restrictScalarsOfRingEquivCarrier e he _).injective ?_
+  refine hom_tensorObj_ext fun x a =>
+    (restrictScalarsOfRingEquivSemilinearEquiv e he _).injective ?_
   -- Both sides send `x ⊗ a` to `a • x`.
   simp only [hom_comp, LinearMap.comp_apply, whiskerLeft_hom_tmul, rightUnitor_hom_hom_tmul,
-    restrictScalarsOfRingEquivTensorIso_hom_hom_tmul, restrictScalarsOfRingEquivCarrier_map,
+    restrictScalarsOfRingEquivTensorIso_hom_hom_tmul, restrictScalarsOfRingEquivSemilinearEquiv_map,
     restrictScalarsOfRingEquivTensorUnitIso_hom_hom_apply, map_smulₛₗ, RingHom.coe_coe]
 
 /-- The isomorphisms `restrictScalarsOfRingEquivTensorUnitIso` and
@@ -650,6 +684,8 @@ noncomputable instance :
     (restrictScalarsOfRingEquiv e he : FiniteIsocrystal.{u} σ' ⥤ FiniteIsocrystal.{u} σ).Monoidal :=
   (restrictScalarsOfRingEquivCoreMonoidal e he).toMonoidal
 
+-- The structure maps of `CoreMonoidal.toMonoidal` are `εIso` and `μIso` by definition, which proves
+-- the next four lemmas.
 @[simp]
 theorem restrictScalarsOfRingEquiv_ε :
     Functor.LaxMonoidal.ε (restrictScalarsOfRingEquiv e he) =
@@ -675,19 +711,21 @@ noncomputable instance :
     (restrictScalarsOfRingEquiv e he :
       FiniteIsocrystal.{u} σ' ⥤ FiniteIsocrystal.{u} σ).Braided where
   braided D₁ D₂ := by
-    refine hom_tensorObj_ext fun x y => (restrictScalarsOfRingEquivCarrier e he _).injective ?_
+    refine hom_tensorObj_ext fun x y =>
+      (restrictScalarsOfRingEquivSemilinearEquiv e he _).injective ?_
     -- Both sides send `x ⊗ y` to `y ⊗ x`.
     simp only [restrictScalarsOfRingEquiv_μ, hom_comp, LinearMap.comp_apply, braiding_hom_hom_tmul,
-      restrictScalarsOfRingEquivTensorIso_hom_hom_tmul, restrictScalarsOfRingEquivCarrier_map]
+      restrictScalarsOfRingEquivTensorIso_hom_hom_tmul,
+      restrictScalarsOfRingEquivSemilinearEquiv_map]
 
 /-! ### Duals -/
 
-private theorem arrowCongr_carrier_dualFrobenius (D : FiniteIsocrystal.{u} σ')
+private theorem arrowCongr_semilinearEquiv_dualFrobenius (D : FiniteIsocrystal.{u} σ')
     (ℓ : Module.Dual L ((restrictScalarsOfRingEquiv e he).obj D)) :
-    (restrictScalarsOfRingEquivCarrier e he D).arrowCongr e.toSemilinearEquiv
+    (restrictScalarsOfRingEquivSemilinearEquiv e he D).arrowCongr e.toSemilinearEquiv
         (((restrictScalarsOfRingEquiv e he).obj D).dualFrobenius ℓ) =
       D.dualFrobenius
-        ((restrictScalarsOfRingEquivCarrier e he D).arrowCongr e.toSemilinearEquiv ℓ) := by
+        ((restrictScalarsOfRingEquivSemilinearEquiv e he D).arrowCongr e.toSemilinearEquiv ℓ) := by
   rw [eq_dualFrobenius_iff]
   intro x
   simp [he]
@@ -698,20 +736,21 @@ noncomputable def restrictScalarsOfRingEquivDualIso (D : FiniteIsocrystal.{u} σ
     ((restrictScalarsOfRingEquiv e he).obj D).dual ≅
       (restrictScalarsOfRingEquiv e he).obj D.dual :=
   isoRestrictScalarsOfRingEquiv (D := ((restrictScalarsOfRingEquiv e he).obj D).dual)
-    (D' := D.dual) ((restrictScalarsOfRingEquivCarrier e he D).arrowCongr e.toSemilinearEquiv)
-    (arrowCongr_carrier_dualFrobenius e he D)
+    (D' := D.dual)
+    ((restrictScalarsOfRingEquivSemilinearEquiv e he D).arrowCongr e.toSemilinearEquiv)
+    (arrowCongr_semilinearEquiv_dualFrobenius e he D)
 
 /-- The isomorphism `restrictScalarsOfRingEquivDualIso` sends a linear form `ℓ` on the restriction
 of scalars of `D` to `e ∘ ℓ`. -/
 @[simp]
 theorem restrictScalarsOfRingEquivDualIso_hom_hom_apply (D : FiniteIsocrystal.{u} σ')
     (ℓ : Module.Dual L ((restrictScalarsOfRingEquiv e he).obj D)) :
-    restrictScalarsOfRingEquivCarrier e he D.dual
+    restrictScalarsOfRingEquivSemilinearEquiv e he D.dual
         ((restrictScalarsOfRingEquivDualIso e he D).hom.hom ℓ) =
-      (restrictScalarsOfRingEquivCarrier e he D).arrowCongr e.toSemilinearEquiv ℓ :=
-  isoRestrictScalarsOfRingEquiv_hom_hom_apply
-    (D := ((restrictScalarsOfRingEquiv e he).obj D).dual) (D' := D.dual) _
-    (arrowCongr_carrier_dualFrobenius e he D) ℓ
+      (restrictScalarsOfRingEquivSemilinearEquiv e he D).arrowCongr e.toSemilinearEquiv ℓ := by
+  rw [restrictScalarsOfRingEquivDualIso]
+  -- The carrier of the dual isocrystal is the dual vector space by definition.
+  exact isoRestrictScalarsOfRingEquiv_hom_hom_apply _ _ _
 
 /-- The inverse of `restrictScalarsOfRingEquivDualIso` sends a linear form `ℓ` on `D` to
 `e⁻¹ ∘ ℓ`. -/
@@ -719,11 +758,11 @@ theorem restrictScalarsOfRingEquivDualIso_hom_hom_apply (D : FiniteIsocrystal.{u
 theorem restrictScalarsOfRingEquivDualIso_inv_hom_apply (D : FiniteIsocrystal.{u} σ')
     (ℓ : (restrictScalarsOfRingEquiv e he).obj D.dual) :
     (restrictScalarsOfRingEquivDualIso e he D).inv.hom ℓ =
-      ((restrictScalarsOfRingEquivCarrier e he D).arrowCongr e.toSemilinearEquiv).symm
-        (restrictScalarsOfRingEquivCarrier e he D.dual ℓ) :=
-  isoRestrictScalarsOfRingEquiv_inv_hom_apply
-    (D := ((restrictScalarsOfRingEquiv e he).obj D).dual) (D' := D.dual) _
-    (arrowCongr_carrier_dualFrobenius e he D) ℓ
+      ((restrictScalarsOfRingEquivSemilinearEquiv e he D).arrowCongr e.toSemilinearEquiv).symm
+        (restrictScalarsOfRingEquivSemilinearEquiv e he D.dual ℓ) := by
+  rw [restrictScalarsOfRingEquivDualIso]
+  -- The carrier of the dual isocrystal is the dual vector space by definition.
+  exact isoRestrictScalarsOfRingEquiv_inv_hom_apply _ _ _
 
 /-! ### Standard blocks -/
 
@@ -753,9 +792,10 @@ noncomputable def standardBlockIsoRestrictScalarsOfRingEquiv (h : e π = π') (s
 @[simp]
 theorem standardBlockIsoRestrictScalarsOfRingEquiv_hom_hom_apply (h : e π = π') (s : ℤ) (r : ℕ)
     (x : Fin r → L) (i : Fin r) :
-    restrictScalarsOfRingEquivCarrier e he (standardBlock σ' hπ' s r)
+    restrictScalarsOfRingEquivSemilinearEquiv e he (standardBlock σ' hπ' s r)
       ((standardBlockIsoRestrictScalarsOfRingEquiv e he hπ hπ' h s r).hom.hom x) i = e (x i) := by
   rw [standardBlockIsoRestrictScalarsOfRingEquiv, isoRestrictScalarsOfRingEquiv_hom_hom_apply]
+  -- The carrier of a standard block is `Fin r → _` by definition.
   exact LinearEquiv.piCongrRightₛₗ_apply _ x i
 
 /-- The inverse of `standardBlockIsoRestrictScalarsOfRingEquiv` applies `e⁻¹` to each coordinate. -/
@@ -763,8 +803,9 @@ theorem standardBlockIsoRestrictScalarsOfRingEquiv_hom_hom_apply (h : e π = π'
 theorem standardBlockIsoRestrictScalarsOfRingEquiv_inv_hom_apply (h : e π = π') (s : ℤ) (r : ℕ)
     (x : (restrictScalarsOfRingEquiv e he).obj (standardBlock σ' hπ' s r)) (i : Fin r) :
     (standardBlockIsoRestrictScalarsOfRingEquiv e he hπ hπ' h s r).inv.hom x i =
-      e.symm (restrictScalarsOfRingEquivCarrier e he (standardBlock σ' hπ' s r) x i) := by
+      e.symm (restrictScalarsOfRingEquivSemilinearEquiv e he (standardBlock σ' hπ' s r) x i) := by
   rw [standardBlockIsoRestrictScalarsOfRingEquiv, isoRestrictScalarsOfRingEquiv_inv_hom_apply]
+  -- The carrier of a standard block is `Fin r → _` by definition.
   exact LinearEquiv.piCongrRightₛₗ_symm_apply _ _ i
 
 /-- An isocrystal is isomorphic to a direct sum of standard blocks exactly when its restriction of

@@ -131,8 +131,9 @@ theorem isocrystalEquivalenceStandardBlockIso_hom_hom_apply (hπ : algebraMap E 
     (i : Fin r) :
     (hρ.isocrystalEquivalenceStandardBlockIso hτ hπ hπF s r).hom.hom x i =
       (hρ.breveEquiv F).symm
-        (restrictScalarsOfRingEquivCarrier (hρ.breveEquiv F).toRingEquiv hτ _ x i) :=
-  standardBlockIsoRestrictScalarsOfRingEquiv_inv_hom_apply _ hτ hπF hπ
+        (restrictScalarsOfRingEquivSemilinearEquiv (hρ.breveEquiv F).toRingEquiv hτ _ x i) := by
+  rw [isocrystalEquivalenceStandardBlockIso, Iso.symm_hom]
+  exact standardBlockIsoRestrictScalarsOfRingEquiv_inv_hom_apply _ hτ hπF hπ
     (hρ.breveEquiv_algebraMap_integer π) s r x i
 
 /-- The inverse of `isocrystalEquivalenceStandardBlockIso` applies `F ≃ Breve E` to each
@@ -141,11 +142,12 @@ coordinate. -/
 theorem isocrystalEquivalenceStandardBlockIso_inv_hom_apply
     (hπ : algebraMap E (Breve E) π ≠ 0) (hπF : algebraMap 𝒪[E] F π ≠ 0) (s : ℤ) (r : ℕ)
     (x : Fin r → F) (i : Fin r) :
-    restrictScalarsOfRingEquivCarrier (hρ.breveEquiv F).toRingEquiv hτ
+    restrictScalarsOfRingEquivSemilinearEquiv (hρ.breveEquiv F).toRingEquiv hτ
         (standardBlock (frobenius E) hπ s r)
         ((hρ.isocrystalEquivalenceStandardBlockIso hτ hπ hπF s r).inv.hom x) i =
-      hρ.breveEquiv F (x i) :=
-  standardBlockIsoRestrictScalarsOfRingEquiv_hom_hom_apply _ hτ hπF hπ
+      hρ.breveEquiv F (x i) := by
+  rw [isocrystalEquivalenceStandardBlockIso, Iso.symm_inv]
+  exact standardBlockIsoRestrictScalarsOfRingEquiv_hom_hom_apply _ hτ hπF hπ
     (hρ.breveEquiv_algebraMap_integer π) s r x i
 
 include hρ hτ in
@@ -252,9 +254,12 @@ theorem wittIsocrystalEquivalenceStandardBlockOneIso_hom_hom_apply (hf : Nat.car
       (RingHom.congr_fun hτ)).functor.obj (standardBlock (frobenius E) hp m 1)) :
     (wittIsocrystalEquivalenceStandardBlockOneIso hρ hf hτ hp m).hom.hom x =
       ((WittVector.isStrictLift_constantCoeff hρ).breveEquiv K(p, 𝓀[Breve E])).symm
-        (restrictScalarsOfRingEquivCarrier _ _ (standardBlock (frobenius E) hp m 1) x 0) := by
+        (restrictScalarsOfRingEquivSemilinearEquiv _ _
+          (standardBlock (frobenius E) hp m 1) x 0) := by
   rw [wittIsocrystalEquivalenceStandardBlockOneIso, Iso.trans_hom, FiniteIsocrystal.hom_comp,
-    LinearMap.comp_apply, standardBlockOneIsoOfWitt_hom_hom]
+    LinearMap.comp_apply, standardBlockOneIsoOfWitt_hom_hom, Iso.symm_hom]
+  -- `LinearEquiv.funUnique` evaluates a vector at `default : Fin 1`, which is `0` by definition.
+  -- The carrier of the block is `Fin 1 → K(p, k)` only by definition, so `rw` cannot do this step.
   exact standardBlockIsoRestrictScalarsOfRingEquiv_inv_hom_apply _ _ _ _ _ _ _ x 0
 
 /-- The inverse of `wittIsocrystalEquivalenceStandardBlockOneIso` applies `K(p, k) ≃ Breve E` to
@@ -264,7 +269,7 @@ theorem wittIsocrystalEquivalenceStandardBlockOneIso_inv_hom_apply (hf : Nat.car
     {τ : K(p, 𝓀[Breve E]) ≃ₐ[E₀] K(p, 𝓀[Breve E])}
     (hτ : (τ : K(p, 𝓀[Breve E]) →+* K(p, 𝓀[Breve E])) = φ(p, 𝓀[Breve E]))
     (hp : (p : Breve E) ≠ 0) (m : ℤ) (a : K(p, 𝓀[Breve E])) (i : Fin 1) :
-    restrictScalarsOfRingEquivCarrier _ _ (standardBlock (frobenius E) hp m 1)
+    restrictScalarsOfRingEquivSemilinearEquiv _ _ (standardBlock (frobenius E) hp m 1)
         ((wittIsocrystalEquivalenceStandardBlockOneIso hρ hf hτ hp m).inv.hom a) i =
       (WittVector.isStrictLift_constantCoeff hρ).breveEquiv K(p, 𝓀[Breve E]) a := by
   rw [wittIsocrystalEquivalenceStandardBlockOneIso, Iso.trans_inv, FiniteIsocrystal.hom_comp,
