@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Determinant.Basic
-public import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.Algebra.Polynomial.Eval.SMul
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+import TauCeti.Algebra.Module.Projective.Schanuel
 
 /-!
 # Determinants of rank-one perturbations of scalars
@@ -43,13 +43,13 @@ multiplies that vector by its determinant. -/
 theorem apply_eq_det_smul_of_sub_mem_span (f : M →ₗ[R] M) {x : M}
     (hf : ∀ v, v - f v ∈ R ∙ x) : f x = LinearMap.det f • x := by
   -- `f - 1` has values in the span of `x`, so it factors through `a ↦ a • x`.
-  obtain ⟨ψ, hψ⟩ := Module.projective_lifting_property (toSpanSingleton R M x).rangeRestrict
-    ((f - 1).codRestrict _ fun v ↦ by
+  obtain ⟨ψ, hψ⟩ := TauCeti.exists_comp_eq_of_range_le (a := f - 1)
+    (b := toSpanSingleton R M x) (by
+      rintro _ ⟨v, rfl⟩
       rw [range_toSpanSingleton, ← Submodule.neg_mem_iff]
-      simpa using hf v) (toSpanSingleton R M x).surjective_rangeRestrict
+      simpa using hf v)
   have hrepr : f = 1 + (toSpanSingleton R M x).comp ψ := by
-    ext v
-    simpa [sub_eq_iff_eq_add'] using (congrArg Subtype.val (LinearMap.congr_fun hψ v)).symm
+    rw [hψ, add_sub_cancel]
   have hd : LinearMap.det f = 1 + ψ x := by
     rw [hrepr, det_one_add_comp_comm]
     simp

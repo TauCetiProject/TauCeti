@@ -34,7 +34,7 @@ public section
 
 namespace AlgHom
 
-variable {K A : Type*} [Field K] [CommRing A] [Algebra K A]
+variable {K A : Type*} [Field K] [Ring A] [Algebra K A]
 
 /-- If `σ` is the identity modulo `(x)`, scales `x` by a primitive `e`-th root `ζ`, and scales `p`
 by `ζ ^ a` with `a < e`, then `x ^ a` divides `p`. The element `x` may be a zero divisor. -/
@@ -53,9 +53,14 @@ theorem pow_dvd_of_apply_eq_pow_smul (σ : A →ₐ[K] A) {x : A}
     have hne : ζ ^ k - ζ ^ a ≠ 0 :=
       sub_ne_zero.2 fun h ↦ by have := hζ.pow_inj (by omega) ha h; omega
     -- Comparing `σ (x ^ k * q)` with `ζ ^ a • (x ^ k * q)` modulo `x ^ (k + 1)`.
+    have hσk : σ (x ^ k * q) = ζ ^ k • (x ^ k * σ q) := by
+      simp [hσx, smul_pow]
     have h : (ζ ^ k - ζ ^ a) • (x ^ k * q) = x ^ (k + 1) * ζ ^ k • r := by
-      rw [sub_smul, ← hp, map_mul, map_pow, hσx, smul_pow, smul_mul_assoc, ← smul_sub, ← mul_sub,
-        hr, ← mul_assoc, ← pow_succ, mul_smul_comm]
+      calc (ζ ^ k - ζ ^ a) • (x ^ k * q)
+          = ζ ^ k • (x ^ k * (q - σ q)) := by
+            rw [sub_smul, ← hp, hσk, mul_sub, smul_sub]
+        _ = x ^ (k + 1) * ζ ^ k • r := by
+            rw [hr, ← mul_assoc, ← pow_succ, mul_smul_comm]
     simpa [hne] using dvd_smul_of_dvd (ζ ^ k - ζ ^ a)⁻¹ (Dvd.intro _ h.symm)
 
 /-- An inverse normal character semi-invariant vanishes to order at least `e - 1`
