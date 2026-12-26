@@ -104,7 +104,7 @@ theorem newtonHom_mapDomain_eq_iff [Semiring H] [HopfAlgebra E H] {H' : Type*} [
   rw [← newtonHom_comp_map, BialgHom.monoidAlgebraBaseChange_comp]
   refine ⟨fun h ↦ BialgHom.ext fun x ↦ ?_, fun h ↦ by rw [h]⟩
   obtain ⟨y, rfl⟩ := hqL x
-  exact DFunLike.congr_fun h y
+  simpa only [BialgHom.comp_apply] using DFunLike.congr_fun h y
 
 section Newton
 
@@ -116,7 +116,7 @@ change of `ν : D → G`, then `b` lies in the centralizer of `ν`. -/
 theorem mem_centralizerPointsSubgroup_of_newtonHom_eq
     (hb : newtonHom b = ν.monoidAlgebraBaseChange (Breve E)) :
     b ∈ BialgHom.centralizerPointsSubgroup ν (.of E (Breve E)) := by
-  have h := newtonHom_mapValue_frobenius b
+  have h := newtonHom_mapValue_frobenius_eq_comp_pointConjugationBialgEquiv_inv b
   rw [(exists_monoidAlgebraBaseChange_eq_newtonHom_iff b).1 ⟨ν, hb.symm⟩, hb] at h
   exact inv_mem_iff.1 ((BialgHom.mem_centralizerPointsSubgroup_iff_monoidAlgebraBaseChange_comp_eq
     ν b⁻¹).2 h.symm)
@@ -299,14 +299,11 @@ theorem bijOn_mapDomain_centralizer :
       ((CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).1 hg)
   have hq := Bialgebra.Quotient.mkBialgHom_surjective (R := E)
     (BialgHom.centralizerHopfIdeal ν).toIdeal
-  have hν := BialgHom.toCentralizer_comp_mkBialgHom ν
-  revert hmem hq hν
-  generalize Bialgebra.Quotient.mkBialgHom (R := E) (BialgHom.centralizerHopfIdeal ν).toIdeal = q
-  intro hmem hq hν
-  have hrep (c) := hν ▸ newtonHom_mapDomain_eq_iff hq (c := c) (ν' := ν.toCentralizer)
+  have hrep (c) := newtonHom_mapDomain_eq_iff hq (c := c) (ν' := ν.toCentralizer)
+  simp only [BialgHom.toCentralizer_comp_mkBialgHom] at hrep
   refine ⟨fun y hy ↦ ?_, ?_, ?_⟩
-  · have h := IsNewtonRepresentative.mapDomain hy q
-    rwa [hν] at h
+  · simpa only [Set.mem_ofPred_eq, BialgHom.toCentralizer_comp_mkBialgHom] using
+      IsNewtonRepresentative.mapDomain hy (Bialgebra.Quotient.mkBialgHom _)
   · rintro _ ⟨c, rfl, hc⟩ _ ⟨c', rfl, hc'⟩ h
     rw [AlgHom.TwistedConjClasses.mapDomain_mk, AlgHom.TwistedConjClasses.mapDomain_mk,
       MonoidHom.TwistedConjClasses.mk_eq_mk_iff] at h
@@ -315,7 +312,7 @@ theorem bijOn_mapDomain_centralizer :
       (BialgHom.mem_centralizerPointsSubgroup_iff_monoidAlgebraBaseChange_comp_eq ν g).2 <| by
         rw [← (hrep c').2 hc', ← newtonHom_mul_mul_mapValue_inv, hg, (hrep c).2 hc, (hrep c').2 hc']
     refine MonoidHom.TwistedConjClasses.mk_eq_mk_iff.2
-      ⟨g, BialgHom.mapDomain_injective_of_surjective q hq ?_⟩
+      ⟨g, BialgHom.mapDomain_injective_of_surjective _ hq ?_⟩
     rw [map_mul, map_mul, map_inv, ← hg, BialgHom.mapDomain_mapValue_apply]
   · rintro _ ⟨b, rfl, hb⟩
     obtain ⟨c, rfl⟩ := hmem b (mem_centralizerPointsSubgroup_of_newtonHom_eq hb)

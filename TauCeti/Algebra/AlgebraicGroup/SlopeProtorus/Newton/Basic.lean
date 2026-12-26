@@ -66,12 +66,13 @@ field; see `TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.Existence`.
 * `TauCeti.SlopeProtorus.eq_newtonHom`: this determines `ν_b`.
 * `TauCeti.SlopeProtorus.newtonHom_mapDomain_apply`, `TauCeti.SlopeProtorus.newtonHom_comp_map`:
   `ν_b` is functorial in the group.
-* `TauCeti.SlopeProtorus.newtonHom_mapValue_apply`: `ν_b` is natural in the field `L`. In
+* `TauCeti.SlopeProtorus.newtonHom_mapValue_rTensor`: `ν_b` is natural in the field `L`. In
   particular `ν_{σ(b)} = σ(ν_b)`.
 * `TauCeti.SlopeProtorus.exists_monoidAlgebraBaseChange_eq_newtonHom_iff`: if `E` is the fixed field
   of `σ`, then `ν_b` is defined over `E` exactly when `ν_{σ(b)} = ν_b`.
 * `TauCeti.SlopeProtorus.newtonHom_mul_mul_mapValue_inv`: `ν_{g b σ(g)⁻¹} = g ν_b g⁻¹`.
-* `TauCeti.SlopeProtorus.newtonHom_mapValue`: `ν_{σ(b)} = b⁻¹ ν_b b`.
+* `TauCeti.SlopeProtorus.newtonHom_mapValue_eq_comp_pointConjugationBialgEquiv_inv`:
+  `ν_{σ(b)} = b⁻¹ ν_b b`.
 * `TauCeti.SlopeProtorus.newtonHom_comp_pointConjugationBialgEquiv_of_mul_mul_mapValue_inv_eq`:
   an element `g` with `g b σ(g)⁻¹ = b` centralizes `ν_b`.
 * `TauCeti.SlopeProtorus.newtonHom_one_tmul_of_isGroupLikeElem`: if a character `χ` of `G` satisfies
@@ -293,7 +294,7 @@ theorem newtonHom_mapDomain_apply {H' : Type*} [Semiring H'] [Bialgebra E H'] (f
 then the Newton morphism of the image `τ(b)` of `b` in `G(L')`, with respect to `π' = τ(π)`, is
 obtained from `ν_b` by applying `τ` to the coefficients. For `τ = σ` this says that
 `ν_{σ(b)} = σ(ν_b)`. -/
-theorem newtonHom_mapValue_apply {L' : Type*} [Field L'] [Algebra E L'] {σ' : L' →ₐ[E] L'}
+theorem newtonHom_mapValue_rTensor {L' : Type*} [Field L'] [Algebra E L'] {σ' : L' →ₐ[E] L'}
     {π' : L'} (τ : L →ₐ[E] L') (hτ : σ'.comp τ = τ.comp σ) (hτπ : τ π = π') (hπ' : π' ≠ 0)
     (hσ'π' : σ' π' = π')
     (h' : DirectSum.IsInternal
@@ -328,16 +329,15 @@ theorem exists_monoidAlgebraBaseChange_eq_newtonHom_iff
       ((Comodule.semilinearEndOfPoint H σ (AlgHom.mapValue σ b)).slopeSpace π)) :
     (∃ ν : H →ₐc[E] CoordinateRing E, ν.monoidAlgebraBaseChange L = newtonHom hπ hσπ h) ↔
       newtonHom hπ hσπ h' = newtonHom hπ hσπ h := by
-  have key (x : H) := newtonHom_mapValue_apply hπ hσπ h σ rfl hσπ hπ hσπ h' (1 ⊗ₜ x)
+  have key (x : H) := newtonHom_mapValue_rTensor hπ hσπ h σ rfl hσπ hπ hσπ h' (1 ⊗ₜ x)
   simp only [LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply, map_one] at key
   constructor
   · rintro ⟨ν, hν⟩
     refine BialgHom.coe_toAlgHom_injective (Algebra.TensorProduct.ext (Subsingleton.elim _ _) ?_)
-    ext x : 1
-    refine (key x).trans ?_
-    rw [← hν]
-    ext q
-    simp [Algebra.ofId_apply]
+    ext x q
+    have hx := congr(($(key x)).coeff q)
+    rw [← hν] at hx ⊢
+    simpa [Algebra.ofId_apply] using hx
   · intro heq
     rw [BialgHom.exists_monoidAlgebraBaseChange_eq_iff (algebraMap E L).injective]
     refine fun x q ↦ hσ _ ?_
@@ -456,7 +456,7 @@ theorem newtonHom_comp_pointConjugationBialgEquiv_of_mul_mul_mapValue_inv_eq
 
 /-- **The Newton morphism of the Frobenius twist**: `ν_{σ(b)} = b⁻¹ ν_b b`, since `σ(b)` is the
 `σ`-conjugate of `b` by `b⁻¹`. -/
-theorem newtonHom_mapValue
+theorem newtonHom_mapValue_eq_comp_pointConjugationBialgEquiv_inv
     (h' : DirectSum.IsInternal
       ((Comodule.semilinearEndOfPoint H σ (AlgHom.mapValue σ b)).slopeSpace π)) :
     newtonHom hπ hσπ h' = (newtonHom hπ hσπ h).comp

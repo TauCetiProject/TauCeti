@@ -182,7 +182,7 @@ theorem monoidAlgebraBaseChange_injective (hK : Function.Injective (algebraMap k
   intro f f' h
   ext c : 1
   have hφ : Function.Injective (MonoidAlgebra.mapAlgHom G (Algebra.ofId k K)) :=
-    MonoidAlgebra.mapRingHom_injective hK
+    MonoidAlgebra.mapAlgHom_injective hK
   exact hφ (by simpa using DFunLike.congr_fun h (1 ⊗ₜ c))
 
 /-- **Descent of morphisms to a monoid algebra.** Let `k → K` be injective. A bialgebra morphism
@@ -198,16 +198,20 @@ theorem exists_monoidAlgebraBaseChange_eq_iff (hK : Function.Injective (algebraM
     simp [Algebra.ofId_apply]
   · intro h
     let φ := MonoidAlgebra.mapAlgHom G (Algebra.ofId k K)
-    have hφ : Function.Injective φ := MonoidAlgebra.mapRingHom_injective hK
+    have hφ : Function.Injective φ := MonoidAlgebra.mapAlgHom_injective hK
     let F₀ : C →ₐ[k] MonoidAlgebra K G :=
       ((F : K ⊗[k] C →ₐ[K] MonoidAlgebra K G).restrictScalars k).comp
         Algebra.TensorProduct.includeRight
     have hF₀ (c : C) : F₀ c ∈ φ.range := by
-      obtain ⟨x, hx⟩ := (MonoidAlgebra.mem_rangeS_mapRingHom_iff (algebraMap k K) (F₀ c)).2 (h c)
+      obtain ⟨x, hx⟩ := (MonoidAlgebra.mem_rangeS_mapRingHom_iff (algebraMap k K) (F₀ c)).2
+        (by simpa [F₀] using h c)
+      rw [← Algebra.toRingHom_ofId, ← AlgHom.toRingHom_eq_coe,
+        ← MonoidAlgebra.toRingHom_mapAlgHom, AlgHom.coe_toRingHom] at hx
       exact ⟨x, hx⟩
     let f₀ := (AlgEquiv.ofInjective φ hφ).symm.toAlgHom.comp (F₀.codRestrict φ.range hF₀)
-    have hf₀ (c : C) : φ (f₀ c) = F (1 ⊗ₜ c) :=
-      congrArg Subtype.val ((AlgEquiv.ofInjective φ hφ).apply_symm_apply _)
+    have hf₀ (c : C) : φ (f₀ c) = F (1 ⊗ₜ c) := by
+      rw [← AlgEquiv.ofInjective_apply φ hφ]
+      simp [f₀, F₀]
     -- `f₀` is a morphism of bialgebras, as `F` is one and `K ⊗[k] k[G]` is `K[G]`.
     let e := MonoidAlgebra.scalarTensorBialgEquiv k K (G := G)
     refine ⟨ofBaseChange hK f₀ (e.symm.toBialgHom.comp F)

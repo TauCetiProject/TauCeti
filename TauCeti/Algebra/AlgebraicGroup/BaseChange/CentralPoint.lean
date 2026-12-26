@@ -112,7 +112,7 @@ theorem _root_.BialgHom.isCentralPoint_monoidAlgebraBaseChange_iff {H : Type v} 
     IsCentralPoint (toConv (ν.monoidAlgebraBaseChange K).toAlgHom) ↔
       IsCentralPoint (toConv ν.toAlgHom) := by
   have hφ : Function.Injective (MonoidAlgebra.mapAlgHom X (Algebra.ofId k K)) :=
-    MonoidAlgebra.mapRingHom_injective (FaithfulSMul.algebraMap_injective k K)
+    MonoidAlgebra.mapAlgHom_injective (FaithfulSMul.algebraMap_injective k K)
   rw [← isCentralPoint_baseChangePointsMulEquiv_symm_iff, ← isCentralPoint_mapValue_iff hφ]
   refine iff_of_eq (congrArg _ (ofConv_injective (AlgHom.ext fun x ↦ ?_)))
   simp [AlgHom.mapValue_apply]

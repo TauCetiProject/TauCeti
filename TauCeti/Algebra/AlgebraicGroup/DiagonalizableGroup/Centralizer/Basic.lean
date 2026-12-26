@@ -383,7 +383,7 @@ theorem mem_centralizerPointsSubgroup_iff_monoidAlgebraBaseChange_comp_eq {K : T
     simp [E, ν, ψ, e]
   rw [hconj, ← hc, ← hν, commute_map_iff E.injective,
     CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker]
-  exact centralizerHopfIdeal_le_ker_iff_commute_of_injective π g ψ e.injective
+  exact centralizerHopfIdeal_le_ker_iff_commute_of_injective π g ψ (by simpa [ψ] using e.injective)
 
 /-! ## Rational points -/
 

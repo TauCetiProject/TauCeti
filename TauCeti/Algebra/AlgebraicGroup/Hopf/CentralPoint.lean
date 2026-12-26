@@ -285,8 +285,11 @@ theorem isCentralPoint_mapValue_iff [Module.Flat R H] {B : Type x} [CommRing B] 
   refine ⟨fun h ↦ ?_, fun h ↦ h.mapValue φ⟩
   rw [isCentralPoint_iff_commute_includeRight] at h ⊢
   let ψ : A ⊗[R] H →ₐ[R] B ⊗[R] H := Algebra.TensorProduct.map φ (AlgHom.id R H)
-  have hψ : Function.Injective ψ :=
-    Module.Flat.rTensor_preserves_injective_linearMap φ.toLinearMap hφ
+  have hψ : Function.Injective ψ := by
+    have hmap : ψ.toLinearMap = φ.toLinearMap.rTensor H :=
+      TensorProduct.ext' fun a x ↦ by simp [ψ]
+    rw [← AlgHom.coe_toLinearMap, hmap]
+    exact Module.Flat.rTensor_preserves_injective_linearMap φ.toLinearMap hφ
   refine (commute_map_iff (AlgHom.mapValue_injective (H := H) hψ)).1 ?_
   convert h using 1 <;>
     exact ofConv_injective (AlgHom.ext fun x ↦ by simp [ψ, AlgHom.mapValue_apply])

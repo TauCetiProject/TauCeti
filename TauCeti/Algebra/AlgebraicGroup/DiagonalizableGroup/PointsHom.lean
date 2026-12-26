@@ -109,14 +109,10 @@ theorem pointsHomOfBaseChange_monoidAlgebraBaseChange (ν₀ : H →ₐc[E] Mono
   -- The point `z` is the evaluation of `E[X]` at a character `χ`, which extends to `L[X]`.
   obtain ⟨χ, hχ⟩ := (MonoidAlgebra.lift E B X).surjective z.ofConv
   have hz (x : X) : z.ofConv (MonoidAlgebra.single x 1) = χ x := by simp [← hχ]
-  -- The structure map of the algebra structure given by `φ` is `φ`.
-  have hφ (a : L) : φ a = algebraMap L B a := rfl
-  have hmap : MonoidAlgebra.mapAlgHom X (Algebra.ofId E L) (ν₀ h) =
-      MonoidAlgebra.mapRingHom X (algebraMap E L) (ν₀ h) := by
-    ext
-    simp [Algebra.ofId_apply]
+  have hφ (a : L) : φ a = algebraMap L B a := by simp [RingHom.algebraMap_toAlgebra]
   have key := MonoidAlgebra.lift_mapRingHom_algebraMap (S := L) χ (ν₀ h)
-  rw [MonoidAlgebra.lift_apply', hχ, ← hmap] at key
+  rw [MonoidAlgebra.lift_apply', hχ, ← Algebra.toRingHom_ofId, ← AlgHom.toRingHom_eq_coe,
+    ← MonoidAlgebra.toRingHom_mapAlgHom, AlgHom.coe_toRingHom] at key
   simpa [pointsHomOfBaseChange_apply, hz, hφ] using key
 
 /-- **Naturality in the value algebra**: `ψ : B → B'` carries the value at `z` of the homomorphism

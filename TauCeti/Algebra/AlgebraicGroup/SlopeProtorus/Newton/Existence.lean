@@ -44,7 +44,8 @@ slope decomposition of the regular representation, which is infinite-dimensional
 * `TauCeti.MaxUnramifiedCompletion.exists_monoidAlgebraBaseChange_eq_newtonHom_iff`: `ν_b` is
   defined over `E` exactly when `ν_{σ(b)} = ν_b`.
 * `TauCeti.MaxUnramifiedCompletion.newtonHom_mul_mul_mapValue_inv`: `ν_{g b σ(g)⁻¹} = g ν_b g⁻¹`.
-* `TauCeti.MaxUnramifiedCompletion.newtonHom_mapValue_frobenius`: `ν_{σ(b)} = b⁻¹ ν_b b`.
+* `newtonHom_mapValue_frobenius_eq_comp_pointConjugationBialgEquiv_inv` in the same namespace:
+  `ν_{σ(b)} = b⁻¹ ν_b b`.
 * `newtonHom_comp_pointConjugationBialgEquiv_of_mul_mul_mapValue_inv_eq` in the same namespace: an
   element `g` with `g b σ(g)⁻¹ = b` centralizes `ν_b`.
 
@@ -141,11 +142,11 @@ theorem newtonHom_comp_map {H' : Type*} [Semiring H'] [HopfAlgebra E H'] (f : H'
 
 /-- **Frobenius equivariance of the Newton morphism**: `ν_{σ(b)} = σ(ν_b)`, that is, `ν_{σ(b)}` is
 obtained from `ν_b` by applying `σ` to the coefficients. -/
-theorem newtonHom_mapValue_frobenius_apply (x : Breve E ⊗[E] H) :
+theorem newtonHom_mapValue_frobenius_rTensor (x : Breve E ⊗[E] H) :
     newtonHom (AlgHom.mapValue (frobenius E : Breve E →ₐ[E] Breve E) b)
         ((frobenius E : Breve E →ₐ[E] Breve E).toLinearMap.rTensor H x) =
       MonoidAlgebra.mapRingHom _ (frobenius E : Breve E →+* Breve E) (newtonHom b x) :=
-  SlopeProtorus.newtonHom_mapValue_apply _ _ _ _ rfl (AlgHomClass.commutes _ _) _ _ _ x
+  SlopeProtorus.newtonHom_mapValue_rTensor _ _ _ _ rfl (AlgHomClass.commutes _ _) _ _ _ x
 
 /-- **Descent of the Newton morphism**: `ν_b` is the base change of a homomorphism `ν : D → G` over
 `E` exactly when `ν_{σ(b)} = ν_b`. Such a `ν` is unique by
@@ -205,11 +206,11 @@ theorem newtonHom_comp_pointConjugationBialgEquiv_of_mul_mul_mapValue_inv_eq
 
 /-- **The Newton morphism of the Frobenius twist**: `ν_{σ(b)} = b⁻¹ ν_b b`, since `σ(b)` is the
 `σ`-conjugate of `b` by `b⁻¹`. -/
-theorem newtonHom_mapValue_frobenius :
+theorem newtonHom_mapValue_frobenius_eq_comp_pointConjugationBialgEquiv_inv :
     newtonHom (AlgHom.mapValue (frobenius E : Breve E →ₐ[E] Breve E) b) =
       (newtonHom b).comp (HopfAlgebra.pointConjugationBialgEquiv
         (AlgHom.baseChangePointsMulEquiv (K := Breve E) b⁻¹)).toBialgHom :=
-  SlopeProtorus.newtonHom_mapValue _ _ _ _
+  SlopeProtorus.newtonHom_mapValue_eq_comp_pointConjugationBialgEquiv_inv _ _ _ _
 
 end Conjugation
 
