@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Hom.Defs
 public import Mathlib.Algebra.Group.IsApply
 public import Mathlib.Algebra.Group.Semiconj.Defs
+public import Mathlib.Data.Set.Defs
 import Mathlib.Algebra.Group.Commute.Hom
 import Mathlib.Tactic.Group
 
@@ -35,6 +36,8 @@ with the `Commute` specialization `Commute.apply_apply`). When the maps also pre
   `(u, F)` is replaced by `(g * u * g⁻¹, g * F * (θ g)⁻¹)`.
 * `MonoidHom.semiconjBy_map_inv_of_map_conj_eq_pow`: if `u (φ τ φ⁻¹) = u τ ^ q` for a monoid
   hom `u` out of a group, then `u φ⁻¹` semiconjugates `u τ ^ q` to `u τ`.
+* `Set.pow_mul_mul_inv_mem_of_forall`, `Set.inv_pow_mul_mul_mem_of_forall`: a set stable under
+  conjugation by `t`, or by `t⁻¹`, is stable under conjugation by its powers.
 * `SemiconjBy.apply_apply`, `Commute.apply_apply`: pointwise form `g (A v) = B (g v)` (resp.
   `f (g v) = g (f v)`) of a semiconjugation or commutation of endomorphism-like maps.
 * `SemiconjBy.apply_eq_zero`: if `g * A = B * g` and `A v = 0`, then `B (g v) = 0`.
@@ -88,6 +91,20 @@ theorem MonoidHom.semiconjBy_map_inv_of_map_conj_eq_pow {G M : Type*} [Group G] 
   rw [SemiconjBy, ← h, ← map_mul, ← map_mul]
   congr 1
   group
+
+/-- A set stable under conjugation by `t` is stable under conjugation by the powers of `t`. -/
+theorem Set.pow_mul_mul_inv_mem_of_forall {G : Type*} [Group G] {s : Set G} {t : G}
+    (h : ∀ x ∈ s, t * x * t⁻¹ ∈ s) (k : ℕ) : ∀ x ∈ s, t ^ k * x * (t ^ k)⁻¹ ∈ s := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    intro x hx
+    simpa [pow_succ', mul_assoc] using h _ (ih x hx)
+
+/-- A set stable under conjugation by `t⁻¹` is stable under conjugation by the powers of `t⁻¹`. -/
+theorem Set.inv_pow_mul_mul_mem_of_forall {G : Type*} [Group G] {s : Set G} {t : G}
+    (h : ∀ x ∈ s, t⁻¹ * x * t ∈ s) (k : ℕ) : ∀ x ∈ s, (t ^ k)⁻¹ * x * t ^ k ∈ s := by
+  simpa using Set.pow_mul_mul_inv_mem_of_forall (t := t⁻¹) (by simpa using h) k
 
 /-- If `g * A = B * g` for endomorphism-like maps, then `g (A v) = B (g v)`. -/
 theorem SemiconjBy.apply_apply {F M : Type*} [Mul F] [FunLike F M M] [IsMulApplyEqComp F]
