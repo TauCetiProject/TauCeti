@@ -178,14 +178,14 @@ theorem lift_flip_baseChange_nilpotentConePointsAlgHomEquiv_symm
 
 /-- The description of the points of the cone by the coordinate ring is natural in the coefficient
 algebra. -/
+@[simp]
 theorem nilpotentConePointsAlgHomEquiv_rTensor {B : Type*} [CommRing B] [Algebra k B]
     (φ : A →ₐ[k] B) (z : nilpotentConePoints k H A) :
     nilpotentConePointsAlgHomEquiv k H B
         ⟨φ.toLinearMap.rTensor 𝔤 z.val, φ.rTensor_mem_nilpotentConePoints z.property⟩ =
       φ.comp (nilpotentConePointsAlgHomEquiv k H A z) := by
   refine Ideal.Quotient.algHom_ext _ (AlgHom.ext fun p ↦ ?_)
-  simp only [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, nilpotentConePointsAlgHomEquiv_mk,
-    φ.lift_flip_baseChange_rTensor]
+  simp
 
 variable (k H) in
 /-- **The universal point of the nilpotent cone**, with values in its coordinate ring. -/
@@ -210,11 +210,12 @@ theorem nilpotentConePointsAlgHomEquiv_genericNilpotentConePoint :
 
 /-- **Every point of the nilpotent cone is a specialization of the universal point**, along the
 homomorphism from the coordinate ring that corresponds to it. -/
+@[simp]
 theorem rTensor_genericNilpotentConePoint (z : nilpotentConePoints k H A) :
     (nilpotentConePointsAlgHomEquiv k H A z).toLinearMap.rTensor 𝔤
       (genericNilpotentConePoint k H).val = z := by
   refine SymmetricAlgebra.lift_flip_baseChange_injective k A (AlgHom.ext fun p ↦ ?_)
-  simp [AlgHom.lift_flip_baseChange_rTensor]
+  simp
 
 /-- **The nilpotent cone is stable under the adjoint action of `G(A)`.** A vector lies on the cone
 if and only if its translate by an `A`-valued point of the group does. -/

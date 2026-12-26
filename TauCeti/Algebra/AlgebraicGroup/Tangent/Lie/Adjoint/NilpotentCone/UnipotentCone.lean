@@ -183,6 +183,7 @@ theorem baseChange_dualCotangentMap_nilpotentConeExpEquiv_symm {K : Type u} [Com
 
 /-- **The logarithm on the unipotent cone is natural in the coefficient algebra**:
 `φ (log g) = log (φ g)`. -/
+@[simp]
 theorem _root_.AlgHom.rTensor_nilpotentConeExpEquiv_symm {B : Type*} [CommRing B] [Algebra k B]
     (φ : A →ₐ[k] B) (hH : Coalgebra.IsLinearlyReductive.{u, u, u} k H)
     (g : HopfAlgebra.unipotentConePoints k H A) :

@@ -154,6 +154,7 @@ theorem lift_flip_baseChange_map_dualMap {A : Type*} [CommSemiring A] [Algebra R
 
 /-- Evaluation of polynomial functions at a vector `z` of the scalar extension `A ⊗[R] M` is natural
 in `A`: the evaluation at the image of `z` along `f : A →ₐ[R] B` is `f` of the evaluation at `z`. -/
+@[simp]
 theorem _root_.AlgHom.lift_flip_baseChange_rTensor {A B : Type*} [CommSemiring A] [Algebra R A]
     [CommSemiring B] [Algebra R B] (f : A →ₐ[R] B) (z : A ⊗[R] M) :
     lift ((Module.Dual.baseChange B).flip (f.toLinearMap.rTensor M z)) =
