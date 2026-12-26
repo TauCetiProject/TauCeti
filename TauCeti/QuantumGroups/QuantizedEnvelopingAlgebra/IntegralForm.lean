@@ -60,7 +60,7 @@ generators is a module over `U_A` (`integralFormSubmodule`).
   `c ≥ 0`, and `toralBinomial_neg_simpleTorus_mem_integralForm`: so does `[Kᵢ⁻¹; 0 choose m]`.
 * `antipodeLinearEquiv_mem_integralForm`, `chevalleyInvolution_mem_integralForm`,
   `reverse_mem_integralForm`: `U_A` is stable under the antipode, the Chevalley involution and the
-  anti-involution `reverse`.
+  anti-involution `reverse`; `reverse_mem_integralFormPositive_iff`: so is `U_A^+` under `reverse`.
 * `rescale_mem_integralForm`: `U_A` is stable under rescaling the `Eᵢ` and `Fᵢ` by units of `A`.
 * `map_chevalleyInvolution_integralFormPositive`: the Chevalley involution maps `U_A^+` onto
   `U_A^-`; and `map_chevalleyInvolution_integralFormNegative`: it maps `U_A^-` onto `U_A^+`.
@@ -567,6 +567,26 @@ theorem reverse_mem_integralForm
     exact Subalgebra.algebraMap_mem _ a
   · rw [map_add]; exact add_mem hx hy
   · rw [reverse_mul]; exact mul_mem hy hx
+
+/-- The anti-involution `reverse` maps `U_A^+` into itself. -/
+theorem reverse_mem_integralFormPositive
+    {x : QuantizedEnvelopingAlgebra D (laurentParameter K)} (hx : x ∈ integralFormPositive D K) :
+    reverse D (laurentParameter K) x ∈ integralFormPositive D K := by
+  refine integralFormPositive_induction (fun i n => ?_) (fun a => ?_) (fun x y hx hy => ?_)
+    (fun x y hx hy => ?_) hx
+  · simpa using quantumDividedPower_e_mem_integralFormPositive (D := D) (K := K) i n
+  · rw [IsScalarTower.algebraMap_apply ℤ[T;T⁻¹] K, reverse_algebraMap,
+      ← IsScalarTower.algebraMap_apply]
+    exact Subalgebra.algebraMap_mem _ a
+  · rw [map_add]; exact add_mem hx hy
+  · rw [reverse_mul]; exact mul_mem hy hx
+
+/-- The anti-involution `reverse` preserves `U_A^+`. -/
+@[simp]
+theorem reverse_mem_integralFormPositive_iff
+    {x : QuantizedEnvelopingAlgebra D (laurentParameter K)} :
+    reverse D (laurentParameter K) x ∈ integralFormPositive D K ↔ x ∈ integralFormPositive D K :=
+  ⟨fun h => by simpa using reverse_mem_integralFormPositive h, reverse_mem_integralFormPositive⟩
 
 variable (D K) in
 /-- **The Chevalley involution maps `U_A^+` onto `U_A^-`.** -/
