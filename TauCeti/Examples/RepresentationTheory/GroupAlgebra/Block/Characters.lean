@@ -118,8 +118,8 @@ theorem apply_ρ_eq_one_of_asAlgebraHom_b₀_eq_one {V : Type*} [AddCommGroup V]
     abel
   have hof : mapRingHom S₃ (algebraMap O K) (of O S₃ ρ) = of K S₃ ρ := by
     rw [of_apply, mapRingHom_single, map_one, of_apply]
-  rw [← Representation.asAlgebraHom_of, ← hof, ← mul_one (ψ.asAlgebraHom _), ← h, ← map_mul,
-    ← map_mul, hb]
+  have := congrArg (fun x ↦ ψ.asAlgebraHom (mapRingHom S₃ (algebraMap O K) x)) hb
+  simpa only [map_mul, hof, h, mul_one, Representation.asAlgebraHom_of] using this
 
 /-- The characters of the block `b₀ = (1 + ρ + ρ²)/3` of `S₃` are the trivial character and the sign
 character. -/

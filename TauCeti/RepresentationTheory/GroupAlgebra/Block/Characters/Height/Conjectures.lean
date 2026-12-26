@@ -253,6 +253,13 @@ theorem IsBlockIdempotent.blockAlperinMcKayProperty_iff (hb : IsBlockIdempotent 
       (e : MonoidAlgebra (ResidueField O) G) = e := by
     rw [← conjRepresentation_apply]
     exact mem_conjInvariants_iff.1 (center_le_conjInvariants ⊤ e.property) g (Subgroup.mem_top g)
+  -- hence the Brauer correspondent at `gDg⁻¹` is the transport of the one at `D`
+  have hBr : brauerCorrespondent (Subgroup.centralizer_le_normalizer
+      (D.map (MulAut.conj g : G →* G) : Set G)) (e : MonoidAlgebra (ResidueField O) G) =
+        MonoidAlgebra.domCongr (ResidueField O) (ResidueField O) σ
+          (brauerCorrespondent (Subgroup.centralizer_le_normalizer (D : Set G)) e) := by
+    simpa only [he] using brauerCorrespondent_map_domCongr (D := D) (MulAut.conj g)
+      (e : MonoidAlgebra (ResidueField O) G)
   -- the transport `c` of `b'` to `N_G(D)` reduces to the Brauer correspondent at `D`
   let c := Subalgebra.centerCongr (MonoidAlgebra.domCongr O O σ.symm) b'
   have hc : (c : MonoidAlgebra O (Subgroup.normalizer (D : Set G))) =
@@ -260,8 +267,8 @@ theorem IsBlockIdempotent.blockAlperinMcKayProperty_iff (hb : IsBlockIdempotent 
     Subalgebra.centerCongr_apply_coe _ b'
   rw [h c (hb'.domCongr σ.symm) ?_, hc,
     hb'.centerMapRingHom_residue.ncard_heightZeroCharacters_domCongr]
-  rw [coe_centerMapRingHom, hc, mapRingHom_domCongr, ← coe_centerMapRingHom, hbr, ← he,
-    brauerCorrespondent_map_domCongr, he, ← MonoidAlgebra.domCongr_symm, AlgEquiv.symm_apply_apply]
+  rw [coe_centerMapRingHom, hc, mapRingHom_domCongr, ← coe_centerMapRingHom, hbr, hBr,
+    ← MonoidAlgebra.domCongr_symm, AlgEquiv.symm_apply_apply]
 
 /-- **The Alperin-McKay property for a normal defect group.** If a block of `O[G]` has a defect
 group `D` that is normal in `G`, then it has the Alperin-McKay property: here `N_G(D) = G`, and the

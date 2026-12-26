@@ -52,6 +52,7 @@ group `D`, `h(χ) = ν(χ(1)) - (ν |G| - ν |D|)` (`TauCeti.characterHeight_eq`
 * `TauCeti.characterHeight_eq`, `TauCeti.IsBlockIdempotent.characterHeight_eq`: the height in
   terms of any defect group, for a primitive idempotent of `k[G]^G` and for a block idempotent.
 * `TauCeti.characterHeight_eq_zero_iff`: `h(χ) = 0` exactly when `ν(χ(1)) ≤ a - d`.
+* `TauCeti.characterHeight_eq_zero_of_apply_one_eq_one`: `h(χ) = 0` if `χ(1) = 1`.
 * `TauCeti.characterHeight_le_blockDefect`: `h(χ) ≤ d`, if `ν(χ(1)) ≤ a`.
 * `TauCeti.characterDefect_add_degreeValuation`: `d(χ) + ν(χ(1)) = a`, if `ν(χ(1)) ≤ a`;
   `TauCeti.characterDefect_eq_zero_iff`: `d(χ) = 0` exactly when `a ≤ ν(χ(1))`.
@@ -153,17 +154,22 @@ theorem characterHeight_eq_zero_iff : characterHeight p e χ = 0 ↔
     degreeValuation p χ ≤ (Nat.card G).factorization p - blockDefect p e := by
   rw [characterHeight_def, Nat.sub_eq_zero_iff_le]
 
+/-- A character of degree `1` has height `0` in every block. -/
+theorem characterHeight_eq_zero_of_apply_one_eq_one [CharZero K] (h : χ 1 = 1) :
+    characterHeight p e χ = 0 := by
+  simp [characterHeight_def, degreeValuation_eq (n := 1) (by simpa using h)]
+
 /-- The trivial character has height `0` in every block. -/
 @[simp]
 theorem characterHeight_const_one [CharZero K] (p : ℕ) (e : MonoidAlgebra k G) :
-    characterHeight p e (fun _ : G ↦ (1 : K)) = 0 := by
-  rw [characterHeight_def, degreeValuation_const_one, Nat.zero_sub]
+    characterHeight p e (fun _ : G ↦ (1 : K)) = 0 :=
+  characterHeight_eq_zero_of_apply_one_eq_one rfl
 
 /-- A linear character has height `0` in every block. -/
 @[simp]
 theorem characterHeight_linear {K : Type*} [Semiring K] [CharZero K] (p : ℕ)
-    (e : MonoidAlgebra k G) (χ : G →* Kˣ) : characterHeight p e (fun g ↦ (χ g : K)) = 0 := by
-  rw [characterHeight_def, degreeValuation_linear, Nat.zero_sub]
+    (e : MonoidAlgebra k G) (χ : G →* Kˣ) : characterHeight p e (fun g ↦ (χ g : K)) = 0 :=
+  characterHeight_eq_zero_of_apply_one_eq_one (by simp)
 
 /-- **Defect zero.** In a block of defect zero every character whose degree has `ν(χ(1)) ≤ a` has
 height zero. -/
@@ -270,16 +276,12 @@ theorem heightZeroCharacters_eq_blockCharacters_of_isMulCommutative [CharZero K]
     [IsMulCommutative G] (hK : ∀ V : FDRep K G, Simple V → Module.finrank K (V ⟶ V) = 1) :
     heightZeroCharacters K p π b = blockCharacters K b := by
   refine (heightZeroCharacters_subset_blockCharacters K p π b).antisymm fun χ hχ ↦
-    mem_heightZeroCharacters_iff.2 ⟨hχ, ?_⟩
+    mem_heightZeroCharacters_iff.2 ⟨hχ, characterHeight_eq_zero_of_apply_one_eq_one ?_⟩
   have h : algebraMap K (AlgebraicClosure K) (χ 1) = 1 :=
     apply_one_eq_one_of_mem_irreducibleCharacters_of_isMulCommutative <|
       (algebraMap_comp_mem_irreducibleCharacters_iff (AlgebraicClosure K) hK).2
         (blockCharacters_subset_irreducibleCharacters K b hχ)
-  have h1 : χ 1 = (1 : ℕ) := by
-    rw [Nat.cast_one]
-    exact (algebraMap K (AlgebraicClosure K)).injective (h.trans (map_one _).symm)
-  rw [characterHeight_def, degreeValuation_eq h1, Nat.factorization_one, FunLike.coe_zero,
-    Pi.zero_apply, Nat.zero_sub]
+  exact (algebraMap K (AlgebraicClosure K)).injective (h.trans (map_one _).symm)
 
 end HeightZero
 
