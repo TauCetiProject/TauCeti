@@ -342,8 +342,8 @@ variable {S} in
 /-- An almost element of an almost algebra that is killed by `m` is zero. -/
 theorem eq_zero_of_forall_smul_eq_zero {A : Algebra S} {x : (elements S).obj A}
     (hx : ∀ ε ∈ S.ideal, ε • x = 0) : x = 0 :=
-  -- The module of the `V`-algebra `A_*` is `(Module.elements S).obj A.X` by unfolding `elements`.
-  Module.eq_zero_of_forall_smul_eq_zero (M := A.X) hx
+  -- By unfolding `elements`, `x` is a morphism `V^a ⟶ A.X` of almost modules.
+  Module.hom_eq_zero_of_ideal_smul S (N := A.X) x hx
 
 /-- For the classical setup `(V, V)`, almostification of algebras is an equivalence of
 categories. -/

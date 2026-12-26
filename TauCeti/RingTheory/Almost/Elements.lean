@@ -50,8 +50,7 @@ elements become `N ↦ Hom_V(m~, N)` and `M_!` becomes the inclusion of firm mod
   `ε • x` lifts along `φ_*` for each almost element `x` of the target.
 * `TauCeti.Almost.BasicSetup.IsAlmostIso.bijective_comp_elements`: precomposition with an almost
   isomorphism is bijective on maps into `M_*`. Hence every linear map `m → M_*` is `ε ↦ ε • x` for
-  some `x` (`TauCeti.Almost.Module.exists_elements_eq_smul`), and `x = 0` if `m` kills `x`
-  (`TauCeti.Almost.Module.eq_zero_of_forall_smul_eq_zero`).
+  some `x` (`TauCeti.Almost.Module.exists_elements_eq_smul`).
 * `TauCeti.Almost.Module.adjShriek`: `shriek` is left adjoint to almostification.
 * `TauCeti.Almost.Module.fullyFaithfulElements` and `TauCeti.Almost.Module.fullyFaithfulShriek`:
   both adjoints are fully faithful, so the counit `(M_*)^a → M` and the unit `M → (M_!)^a` are
@@ -273,16 +272,6 @@ theorem exists_elements_eq_smul (M : Module S) (f : S.ideal →ₗ[V] (elements 
   have h' := h.hom.map_smul (ε : V) (1 : V)
   rw [smul_eq_mul, mul_one] at h'
   exact congr($(hh).hom ε).symm.trans h'
-
-variable {S} in
-/-- An almost element that is killed by `m` is zero. -/
-theorem eq_zero_of_forall_smul_eq_zero {M : Module S} {x : (elements S).obj M}
-    (hx : ∀ ε ∈ S.ideal, ε • x = 0) : x = 0 := by
-  have h := (BasicSetup.IsAlmostIso.bijective_comp_elements S
-    (g := ModuleCat.ofHom S.ideal.subtype) S.isAlmostIso_subtype M).1
-    (a₁ := ModuleCat.ofHom (LinearMap.toSpanSingleton V _ x)) (a₂ := 0)
-    (ModuleCat.hom_ext (LinearMap.ext fun ε ↦ hx ε ε.property))
-  exact (one_smul V x).symm.trans congr($(h).hom (1 : V))
 
 /-- The almost-Hom formula for `Hom(V^a, N^a)`:
 `Hom(V^a, N^a) ≅ Hom_V(m~ ⊗[V] V, N) ≅ Hom_V(m~, N)`. -/

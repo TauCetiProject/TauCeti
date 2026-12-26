@@ -127,11 +127,27 @@ private noncomputable abbrev quotientMk (I : Ideal ((elements S).obj A)) :
 noncomputable def toQuotient (I : Ideal ((elements S).obj A)) : A ⟶ quotient S A I :=
   inv ((adj S).counit.app A) ≫ (toAlmost S).map (quotientMk S A I)
 
+/-- The linear map of almost modules underlying the projection `A ⟶ A / I` is an epimorphism. -/
+private theorem epi_toQuotient_hom_hom (I : Ideal ((elements S).obj A)) :
+    Epi (toQuotient S A I).hom.hom := by
+  have h : Epi ((Module.toAlmost S).map
+      (ModuleCat.ofHom (quotientMk S A I).hom.toLinearMap)) := by
+    rw [Module.epi_toAlmost_map_iff]
+    have : Subsingleton (((elements S).obj A ⧸ I) ⧸
+        LinearMap.range (quotientMk S A I).hom.toLinearMap) :=
+      Submodule.Quotient.subsingleton_iff.mpr
+        (LinearMap.range_eq_top.mpr (Ideal.Quotient.mkₐ_surjective V I))
+    exact S.isAlmostZero_of_subsingleton
+  have : Epi ((toAlmost S).map (quotientMk S A I)).hom.hom := by
+    rw [toAlmost_map_hom_hom]
+    exact h
+  exact epi_comp (inv ((adj S).counit.app A)).hom.hom
+    ((toAlmost S).map (quotientMk S A I)).hom.hom
+
 /-- The projection `A ⟶ A / I` is an epimorphism. -/
-instance epi_toQuotient (I : Ideal ((elements S).obj A)) : Epi (toQuotient S A I) := by
-  have : Epi (quotientMk S A I) :=
-    ConcreteCategory.epi_of_surjective _ (Ideal.Quotient.mkₐ_surjective V I)
-  exact epi_comp _ _
+instance epi_toQuotient (I : Ideal ((elements S).obj A)) : Epi (toQuotient S A I) :=
+  have := epi_toQuotient_hom_hom S A I
+  (CommMon.forget (Module S)).epi_of_epi_map this
 
 variable {S A}
 
@@ -186,12 +202,8 @@ theorem elements_map_toQuotient_eq_zero_iff {x : (elements S).obj A} :
 /-- For `ε ∈ m`, the multiple `ε • y` of an almost element `y` of `A / I` lifts to `A_*`. -/
 theorem exists_elements_map_toQuotient_eq_smul (y : (elements S).obj (quotient S A I)) {ε : V}
     (hε : ε ∈ S.ideal) : ∃ x, (elements S).map (toQuotient S A I) x = ε • y := by
-  have h := (BasicSetup.isAlmostIso_iff.mp
-    (isAlmostIso_adj_unit_app S (CommAlgCat.of V ((elements S).obj A ⧸ I)))).2
-  have hy := h.smul_eq_zero hε (Submodule.Quotient.mk y)
-  rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero] at hy
-  obtain ⟨z, hz⟩ := hy
-  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective z
-  exact ⟨x, (elements_map_toQuotient_apply x).trans hz⟩
+  have := epi_toQuotient_hom_hom S A I
+  -- By unfolding `elements`, `(elements S).map` is `Module.elements` on the underlying linear map.
+  exact Module.exists_elements_lift_smul S (toQuotient S A I).hom.hom y hε
 
 end TauCeti.Almost.Algebra
