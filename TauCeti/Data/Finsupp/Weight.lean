@@ -598,6 +598,15 @@ theorem ncard_setOf_degree_eq {σ : Type*} [Fintype σ] (n : ℕ) :
   simpa [Set.ncard_univ, Nat.card_eq_fintype_card] using
     ncard_setOf_support_subset_degree_eq (Set.univ : Set σ) n
 
+/-- The number of degree-`d` exponent vectors outside a homogeneous finset is the total
+number of degree-`d` vectors minus the size of that finset. -/
+theorem ncard_setOf_degree_eq_sdiff {σ : Type*} [Fintype σ] {d : ℕ} {A : Finset (σ →₀ ℕ)}
+    (hA : ∀ u ∈ A, u.degree = d) :
+    ({u : σ →₀ ℕ | u.degree = d} \ (A : Set (σ →₀ ℕ))).ncard =
+      (Fintype.card σ).multichoose d - A.card := by
+  rw [Set.ncard_sdiff' (fun u hu ↦ hA u hu) (finite_of_degree_eq d),
+    ncard_setOf_degree_eq, Set.ncard_coe_finset]
+
 /-- For a fintype of variables with decidable equality, the exponent vectors of degree at most `n`
 form a fintype, enumerated degree by degree by `Finset.finsuppAntidiag`. -/
 instance fintypeDegreeLe {σ : Type*} [Fintype σ] [DecidableEq σ] (n : ℕ) :
