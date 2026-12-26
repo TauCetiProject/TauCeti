@@ -13,6 +13,7 @@ import Mathlib.Order.Interval.Set.Infinite
 import Mathlib.Topology.Order.LeftRightNhds
 import TauCeti.Analysis.Calculus.ContDiff.PolynomialPieces
 import TauCeti.Data.Fin.Crossing
+import TauCeti.Order.Fin.Basic
 
 /-!
 # Splines as functions
@@ -58,59 +59,58 @@ open scoped Topology
 
 namespace TauCeti
 
+open scoped Classical in
 /-- The index of the piece used at `z`: the last `j` with `x j ≤ z`, and `0` if there is none. -/
-private def pieceIndex {α : Type*} [LinearOrder α] {K : ℕ} (x : Fin (K + 2) → α) (z : α) :
-    Fin (K + 1) :=
+private noncomputable def pieceIndex {α : Type*} [Preorder α] {K : ℕ} (x : Fin (K + 2) → α)
+    (z : α) : Fin (K + 1) :=
   (Finset.univ.filter fun j : Fin (K + 1) => x j.castSucc ≤ z).sup id
 
-private theorem pieceIndex_eq_last {α : Type*} [LinearOrder α] {K : ℕ} {x : Fin (K + 2) → α}
-    {z : α} (hz : x (Fin.last K).castSucc ≤ z) : pieceIndex x z = Fin.last K :=
-  (Fin.le_last _).antisymm
+private theorem pieceIndex_eq_last {α : Type*} [Preorder α] {K : ℕ} {x : Fin (K + 2) → α}
+    {z : α} (hz : x (Fin.last K).castSucc ≤ z) : pieceIndex x z = Fin.last K := by
+  classical
+  exact (Fin.le_last _).antisymm
     (Finset.le_sup (f := id) (Finset.mem_filter.2 ⟨Finset.mem_univ _, hz⟩))
 
-private theorem pieceIndex_eq {α : Type*} [LinearOrder α] {K : ℕ} {x : Fin (K + 2) → α}
+private theorem pieceIndex_eq {α : Type*} [Preorder α] {K : ℕ} {x : Fin (K + 2) → α}
     (hx : Monotone x) {j : Fin (K + 1)} {z : α} (hz : z ∈ Ico (x j.castSucc) (x j.succ)) :
     pieceIndex x z = j := by
+  classical
   refine le_antisymm (Finset.sup_le fun i hi => ?_)
     (Finset.le_sup (f := id) (Finset.mem_filter.2 ⟨Finset.mem_univ _, hz.1⟩))
-  by_contra! h
-  exact lt_irrefl z (hz.2.trans_le ((hx (Fin.succ_le_castSucc_iff.2 h)).trans
-    (Finset.mem_filter.1 hi).2))
+  exact Fin.castSucc_lt_succ_iff.1 (hx.reflect_lt ((Finset.mem_filter.1 hi).2.trans_lt hz.2))
 
-/-- The interval of a piece lies in `[x 0, x (K + 1)]`. -/
-private theorem mem_Icc_of_mem_Ico {α : Type*} [Preorder α] {K : ℕ} {x : Fin (K + 2) → α}
-    (hx : Monotone x) {j : Fin (K + 1)} {z : α} (hz : z ∈ Ico (x j.castSucc) (x j.succ)) :
-    z ∈ Icc (x 0) (x (Fin.last (K + 1))) :=
-  ⟨(hx (Fin.zero_le _)).trans hz.1, hz.2.le.trans (hx (Fin.le_last _))⟩
+variable {n K : ℕ} {mult : Fin K → ℕ}
 
-variable {R : Type*} [CommRing R] [LinearOrder R] {n K : ℕ} {x : Fin (K + 2) → R}
-  {mult : Fin K → ℕ}
+section Semiring
+
+variable {R : Type*} [Semiring R]
 
 /-- The function on `[x 0, x (K + 1)]` with the polynomial pieces `s 0, …, s K`: for nondecreasing
 breakpoints its value at `z` is that of `s j` for `z ∈ [x j, x (j + 1))`
 (`TauCeti.splineEval_apply_of_mem_Ico`), and that of the last piece `s K` for `x K ≤ z`
 (`TauCeti.splineEval_apply_of_le`), in particular at the right end point `x (K + 1)`. -/
-noncomputable def splineEval (x : Fin (K + 2) → R) :
+noncomputable def splineEval [Preorder R] (x : Fin (K + 2) → R) :
     (Fin (K + 1) → R[X]) →ₗ[R] (Icc (x 0) (x (Fin.last (K + 1))) → R) :=
   LinearMap.pi fun z => Polynomial.leval (z : R) ∘ₗ LinearMap.proj (pieceIndex x z)
 
 /-- On `[x j, x (j + 1))` the function with the pieces `s` is the polynomial function of `s j`. -/
-theorem splineEval_apply_of_mem_Ico (hx : Monotone x) (s : Fin (K + 1) → R[X]) {j : Fin (K + 1)}
+theorem splineEval_apply_of_mem_Ico [Preorder R] {x : Fin (K + 2) → R} (hx : Monotone x)
+    (s : Fin (K + 1) → R[X]) {j : Fin (K + 1)}
     {z : Icc (x 0) (x (Fin.last (K + 1)))} (hz : (z : R) ∈ Ico (x j.castSucc) (x j.succ)) :
     splineEval x s z = (s j).eval (z : R) := by
   simp [splineEval, pieceIndex_eq hx hz]
 
 /-- On `[x K, x (K + 1)]`, including the right end point, the function with the pieces `s` is the
 polynomial function of the last piece. -/
-theorem splineEval_apply_of_le (s : Fin (K + 1) → R[X])
+theorem splineEval_apply_of_le [Preorder R] {x : Fin (K + 2) → R} (s : Fin (K + 1) → R[X])
     {z : Icc (x 0) (x (Fin.last (K + 1)))} (hz : x (Fin.last K).castSucc ≤ z) :
     splineEval x s z = (s (Fin.last K)).eval (z : R) := by
   simp [splineEval, pieceIndex_eq_last hz]
 
 /-- A function on `[x 0, x (K + 1)]` has the polynomial pieces `s` if and only if it is given by
 `s j` on `[x j, x (j + 1))` for every `j` and by the last piece at the right end point. -/
-theorem splineEval_eq_iff (hx : Monotone x) {s : Fin (K + 1) → R[X]}
-    {f : Icc (x 0) (x (Fin.last (K + 1))) → R} :
+theorem splineEval_eq_iff [LinearOrder R] {x : Fin (K + 2) → R} (hx : Monotone x)
+    {s : Fin (K + 1) → R[X]} {f : Icc (x 0) (x (Fin.last (K + 1))) → R} :
     splineEval x s = f ↔
       (∀ (j : Fin (K + 1)) (z : Icc (x 0) (x (Fin.last (K + 1)))),
         (z : R) ∈ Ico (x j.castSucc) (x j.succ) → f z = (s j).eval (z : R)) ∧
@@ -127,6 +127,10 @@ theorem splineEval_eq_iff (hx : Monotone x) {s : Fin (K + 1) → R[X]}
         Subtype.ext hz
       rw [splineEval_apply_of_le s (hx (Fin.le_last _)), hlast]
 
+end Semiring
+
+variable {R : Type*} [CommRing R] [Preorder R] {x : Fin (K + 2) → R}
+
 /-- For strictly increasing breakpoints, the polynomial pieces are determined by the function. -/
 theorem splineEval_injective [IsDomain R] [DenselyOrdered R] (hx : StrictMono x) :
     Function.Injective (splineEval x) := by
@@ -134,7 +138,7 @@ theorem splineEval_injective [IsDomain R] [DenselyOrdered R] (hx : StrictMono x)
   ext1 j
   refine eq_of_infinite_eval_eq _ _ ((Ico_infinite (hx (Fin.castSucc_lt_succ (i := j)))).mono
     fun z hz => ?_)
-  have hs := congrFun h ⟨z, mem_Icc_of_mem_Ico hx.monotone hz⟩
+  have hs := congrFun h ⟨z, hx.monotone.Icc_castSucc_succ_subset j (Ico_subset_Icc_self hz)⟩
   rwa [splineEval_apply_of_mem_Ico hx.monotone s hz,
     splineEval_apply_of_mem_Ico hx.monotone s' hz] at hs
 
@@ -165,6 +169,14 @@ theorem coe_splineFunctionEquiv [IsDomain R] [DenselyOrdered R] (hx : StrictMono
     (splineFunctionEquiv n hx mult s : Icc (x 0) (x (Fin.last (K + 1))) → R) =
       splineEval x (s : Fin (K + 1) → R[X]) :=
   Submodule.coe_equivMapOfInjective_apply ..
+
+/-- The inverse of `TauCeti.splineFunctionEquiv` recovers the polynomial pieces: the function with
+the pieces `(splineFunctionEquiv n hx mult).symm f` is `f`. -/
+@[simp]
+theorem splineEval_splineFunctionEquiv_symm [IsDomain R] [DenselyOrdered R] (hx : StrictMono x)
+    (f : splineFunctionSpace n K x mult) :
+    splineEval x ((splineFunctionEquiv n hx mult).symm f : Fin (K + 1) → R[X]) = f := by
+  rw [← coe_splineFunctionEquiv hx, LinearEquiv.apply_symm_apply]
 
 /-- **Dimension of the space of spline functions.** For strictly increasing breakpoints and
 multiplicities `mult i ≤ n + 1`, the spline functions of degree `n` on `[x 0, x (K + 1)]` form a
@@ -204,7 +216,7 @@ theorem domRestrict_mem_splineFunctionSpace_iff {x : Fin (K + 2) → ℝ} (hx : 
   · rintro ⟨s, ⟨hdeg, hdvd⟩, hs, hlast⟩
     have hs' (j : Fin (K + 1)) :
         EqOn f (fun z => (s j).eval z) (Ico (x j.castSucc) (x j.succ)) :=
-      fun z hz => hs j ⟨z, mem_Icc_of_mem_Ico hx.monotone hz⟩ hz
+      fun z hz => hs j ⟨z, hx.monotone.Icc_castSucc_succ_subset j (Ico_subset_Icc_self hz)⟩ hz
     exact ⟨⟨s, hdeg, hs', hlast⟩, fun i hi => (hsmooth hs' i hi).2 (hdvd i)⟩
   · rintro ⟨⟨s, hdeg, hs, hlast⟩, hf⟩
     refine ⟨s, ⟨hdeg, fun i => ?_⟩, fun j z hz => hs j hz, hlast⟩
