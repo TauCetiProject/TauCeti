@@ -28,7 +28,7 @@ perturbation of `B`, whose determinant is given by the matrix determinant lemma
 of the identity.
 
 For a real positive definite matrix `B`, the quantity `trace B - log (det B)` is at least the
-dimension (`Matrix.PosDef.log_det_le_trace_sub_card`). Under the BFGS update along a step `s`
+dimension (`Matrix.PosDef.log_re_det_le_re_trace_sub_card`). Under the BFGS update along a step `s`
 with `yᵀ s > 0` it grows by at most
 
 `(yᵀ y)/(yᵀ s) - log ((yᵀ s)/(sᵀ s)) - 1 + log cos² θ`,
