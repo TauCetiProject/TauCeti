@@ -700,4 +700,46 @@ theorem toAMax_mapPeriodPDEnvelopeCompletion
 
 end Naturality
 
+section ChartNaturality
+
+open scoped ACris
+
+variable {R T : Type*} [CommRing R] [CommRing T]
+  [Fact ¬IsUnit (p : R)] [IsAdicComplete (span {(p : R)}) R]
+  [Fact ¬IsUnit (p : T)] [IsAdicComplete (span {(p : T)}) T]
+  {e : PreTilt R p} {e' : PreTilt T p}
+  (he : RingHom.ker (fontaineTheta R p) = span {xi p e})
+  (he' : RingHom.ker (fontaineTheta T p) = span {xi p e'}) (f : R →+* T)
+
+include he he' in
+/-- A map of untilts sends the source chart generator into the target chart ideal. -/
+theorem map_xi_mem_span_pair :
+    WittVector.map (PreTilt.map p f) (xi p e) ∈ span {(p : WittVector p (PreTilt T p)), xi p e'} :=
+  Ideal.span_mono (Set.subset_insert _ _) (Ideal.mem_span_singleton.mpr
+    (dvd_map_of_ker_fontaineTheta_eq_span p
+      (RingHom.mem_ker.mp (he ▸ mem_span_singleton_self _)) he' f))
+
+/-- The integral comparison is natural in the untilt and the choice of chart. -/
+theorem ACris.toAMax_map (x : ACris p R) :
+    ACris.toAMax p he' (ACris.map p f x) =
+      AMax.map (WittVector.map (PreTilt.map p f)) (map_xi_mem_span_pair p he he' f)
+        (ACris.toAMax p he x) := by
+  rw [ACris.toAMax_def, ACris.presentation_map p he he', ACris.Principal.map_def,
+    toAMax_mapPeriodPDEnvelopeCompletion, ACris.toAMax_def]
+
+/-- The rational comparison is natural in the untilt and the choice of chart. -/
+theorem BCrisPlus.toBMaxPlus_map (x : BCrisPlus p R) :
+    BCrisPlus.toBMaxPlus p he' (BCrisPlus.map p f x) =
+      BMaxPlus.map (WittVector.map (PreTilt.map p f)) (map_xi_mem_span_pair p he he' f)
+        (BCrisPlus.toBMaxPlus p he x) := by
+  refine RingHom.congr_fun
+    (f := (BCrisPlus.toBMaxPlus p he').comp (BCrisPlus.map p f))
+    (g := (BMaxPlus.map (WittVector.map (PreTilt.map p f))
+      (map_xi_mem_span_pair p he he' f)).comp (BCrisPlus.toBMaxPlus p he)) ?_ x
+  exact IsLocalization.ringHom_ext (Submonoid.powers (p : ACris p R))
+    (RingHom.ext fun a ↦ by simp only [RingHom.comp_apply, BCrisPlus.map_algebraMap,
+      BCrisPlus.toBMaxPlus_algebraMap, BMaxPlus.map_algebraMap, ACris.toAMax_map p he he'])
+
+end ChartNaturality
+
 end TauCeti.Perfectoid
