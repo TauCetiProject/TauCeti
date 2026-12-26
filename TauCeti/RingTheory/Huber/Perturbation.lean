@@ -6,29 +6,32 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Huber.OpenMapping
+public import TauCeti.Topology.Algebra.Module.Bounded
 
-import TauCeti.RingTheory.Huber.Matrix
-import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
+import TauCeti.Topology.Algebra.Nonarchimedean.GeometricSeries
+import TauCeti.Topology.Algebra.Nonarchimedean.Pi
 
 /-!
 # Small perturbations of surjections over a Tate ring
 
-Surjective linear maps of complete modules over a Tate ring stay surjective under small
-perturbations, and finite generating families of a module stay generating. These are the
-statements of Kiehl's Lemma 1.3.
+A continuous surjective linear map from a complete, first-countable nonarchimedean module over a
+Tate ring to a Hausdorff Baire module stays surjective under small perturbations. So a finite
+generating family of a Hausdorff Baire module over a complete Tate ring stays generating when its
+members move a little. These are analogues over a Tate ring of Kiehl's Lemma 1.3: smallness is
+expressed by a neighbourhood of `0` instead of a norm bound.
 
 ## Main results
 
-* `LinearMap.surjective_sub_of_forall_exists`: `f - ε` is surjective when `ε` is smaller than `f`
-  on a set `S` whose elements become small under powers of a unit `ϖ`.
-* `LinearMap.exists_mem_nhds_forall_surjective_sub`: over a Tate ring, the maps `ε` which send `S`
-  into a suitable neighbourhood of `0` satisfy this.
-* `TauCeti.Huber.IsTateRing.eventually_span_range_eq_top`: a family close to a finite generating
-  family generates.
+* `LinearMap.exists_mem_nhds_forall_surjective_sub`: for a surjection `f` as above and a bounded
+  neighbourhood `S` of `0`, the map `f - ε` is surjective for each linear `ε` which sends `S` into a
+  suitable neighbourhood of `0`.
+* `TauCeti.Huber.IsTateRing.eventually_span_range_eq_top`: over a complete Tate ring, a family
+  close to a finite generating family of a Hausdorff Baire module generates.
 
 ## References
 
-* R. Kiehl, *Theorem A und Theorem B in der nichtarchimedischen Funktionentheorie*, Lemma 1.3.
+* R. Kiehl, *Der Endlichkeitssatz für eigentliche Abbildungen in der nichtarchimedischen
+  Funktionentheorie*, Invent. Math. 2 (1967), 191–214, §1, Lemma 1.3, p. 198.
 -/
 
 public section
@@ -38,132 +41,88 @@ open scoped Topology
 
 namespace LinearMap
 
-section Series
-
-variable {A M N : Type*} [CommRing A] [AddCommGroup M] [UniformSpace M] [IsUniformAddGroup M]
-  [CompleteSpace M] [NonarchimedeanAddGroup M] [Module A M]
-  [AddCommGroup N] [TopologicalSpace N] [IsTopologicalAddGroup N] [T2Space N] [Module A N]
-
-/-- **A small perturbation of a surjection is surjective.** Let `ϖ` be a unit and `S` a set of
-elements with `ϖ ^ k • S → 0`, such that each element of `N` has a multiple by a power of `ϖ` in
-`f '' S`. If `ε` sends `S` into `ϖ • f '' S`, then `f - ε` is surjective. -/
-theorem surjective_sub_of_forall_exists (f ε : M →ₗ[A] N) (hf : Continuous f) (hε : Continuous ε)
-    {ϖ : A} (hϖ : IsUnit ϖ) {S : Set M}
-    (hS : ∀ U ∈ 𝓝 (0 : M), ∀ᶠ k in atTop, ∀ m ∈ S, ϖ ^ k • m ∈ U)
-    (hεS : ∀ m ∈ S, ∃ m' ∈ S, ε m = f (ϖ • m'))
-    (hgen : ∀ y : N, ∃ k : ℕ, ∃ m ∈ S, f m = ϖ ^ k • y) : Function.Surjective (f - ε) := by
-  intro y
-  obtain ⟨k, m, hm, hfm⟩ := hgen y
-  choose g hgS hg using hεS
-  let next : S → S := fun m ↦ ⟨g m m.property, hgS m m.property⟩
-  let x (n : ℕ) : M := ϖ ^ n • (next^[n] ⟨m, hm⟩ : M)
-  have hεx (n : ℕ) : ε (x n) = f (x (n + 1)) := by
-    simp only [x, Function.iterate_succ_apply', map_smul, pow_succ, mul_smul]
-    exact congrArg _ ((hg _ _).trans (map_smul _ _ _))
-  have hx : Summable x := by
-    refine NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero ?_
-    rw [Nat.cofinite_eq_atTop]
-    exact fun U hU ↦ (hS U hU).mono fun n hn ↦ hn _ (Subtype.coe_prop _)
-  have hfx := hx.hasSum.map f hf
-  have hsum := hfx.sub ((hasSum_nat_add_iff' 1).mpr hfx)
-  have hεsum : HasSum (fun n ↦ f (x n) - f (x (n + 1))) ((f - ε) (∑' n, x n)) := by
-    have h := hfx.sub (hx.hasSum.map ε hε)
-    rw [LinearMap.sub_apply]
-    simpa only [Function.comp_def, hεx] using h
-  have h0 : (f - ε) (∑' n, x n) = ϖ ^ k • y := by
-    refine hεsum.unique ?_
-    simpa [Function.comp_def, x, hfm] using hsum
-  obtain ⟨u, hu⟩ := hϖ.pow k
-  refine ⟨(↑u⁻¹ : A) • ∑' n, x n, ?_⟩
-  rw [map_smul, h0, ← hu, smul_smul, Units.inv_mul, one_smul]
-
-end Series
-
 variable {A M N : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsTateRing A]
   [AddCommGroup M] [UniformSpace M] [IsUniformAddGroup M] [CompleteSpace M]
   [NonarchimedeanAddGroup M] [(𝓝 (0 : M)).IsCountablyGenerated] [Module A M] [ContinuousSMul A M]
-  [AddCommGroup N] [TopologicalSpace N] [IsTopologicalAddGroup N] [T2Space N] [BaireSpace N]
-  [Module A N] [ContinuousSMul A N]
+  [AddCommGroup N] [TopologicalSpace N] [IsTopologicalAddGroup N] [T0Space N] [BaireSpace N]
+  [Module A N] [ContinuousConstSMul A N]
 
 /-- **Surjectivity is stable under small perturbations over a Tate ring**: let `f : M → N` be a
-continuous surjective linear map, `ϖ` a pseudouniformiser and `S` a neighbourhood of `0` in `M`
-with `ϖ ^ k • S → 0`. There is a neighbourhood `U` of `0` in `N` such that `f - ε` is surjective
-for each continuous linear `ε` with `ε '' S ⊆ U`. -/
+continuous surjective linear map and `S` a bounded neighbourhood of `0` in `M`. There is a
+neighbourhood `U` of `0` in `N` such that `f - ε` is surjective for each linear `ε` with
+`ε '' S ⊆ U`. Such an `ε` is automatically continuous. -/
 theorem exists_mem_nhds_forall_surjective_sub (f : M →ₗ[A] N) (hf : Continuous f)
-    (hsurj : Function.Surjective f) {ϖ : A} (hϖ : IsPseudoUniformizer ϖ) {S : Set M}
-    (hS₀ : S ∈ 𝓝 0) (hS : ∀ U ∈ 𝓝 (0 : M), ∀ᶠ k in atTop, ∀ m ∈ S, ϖ ^ k • m ∈ U) :
-    ∃ U ∈ 𝓝 (0 : N), ∀ ε : M →ₗ[A] N, Continuous ε → MapsTo ε S U →
-      Function.Surjective (f - ε) := by
-  have hopen := f.isOpenMap_of_isTateRing hsurj hf.continuousAt
-  have hfS : f '' S ∈ 𝓝 (0 : N) := map_zero f ▸ hopen.image_mem_nhds hS₀
-  obtain ⟨u, hu⟩ := hϖ.isUnit
-  refine ⟨u • f '' S, ?_, fun ε hε hεS ↦
-    surjective_sub_of_forall_exists f ε hf hε hϖ.isUnit hS (fun m hm ↦ ?_) fun y ↦ ?_⟩
-  · simpa using smul_mem_nhds_smul u hfS
-  · obtain ⟨_, ⟨m', hm', rfl⟩, h⟩ := hεS hm
-    exact ⟨m', hm', by
-      rw [← h, map_smul]
-      exact congrArg (· • f m') hu⟩
-  · have h : Tendsto (fun k ↦ ϖ ^ k • y) atTop (𝓝 0) := by
-      simpa using hϖ.isTopologicallyNilpotent.smul_const y
-    obtain ⟨k, m, hm, hfm⟩ := (h.eventually_mem hfS).exists
-    exact ⟨k, m, hm, hfm⟩
+    (hsurj : Function.Surjective f) {S : Set M} (hS₀ : S ∈ 𝓝 0)
+    (hS : TauCeti.IsModuleBounded A S) :
+    ∃ U ∈ 𝓝 (0 : N), ∀ ε : M →ₗ[A] N, MapsTo ε S U → Function.Surjective (f - ε) := by
+  obtain ⟨ϖ, hϖ⟩ := IsTateRing.exists_isPseudoUniformizer (A := A)
+  have hpow (U : Set M) (hU : U ∈ 𝓝 0) : ∀ᶠ k in atTop, ∀ m ∈ S, ϖ ^ k • m ∈ U :=
+    hS.eventually_smul_mem hϖ.isTopologicallyNilpotent hU
+  have hfS : f '' S ∈ 𝓝 (0 : N) :=
+    map_zero f ▸ (f.isOpenMap_of_isTateRing hsurj hf.continuousAt).image_mem_nhds hS₀
+  refine ⟨ϖ • f '' S, by simpa using hϖ.isUnit.smul_mem_nhds_smul_iff.mpr hfS, fun ε hεS ↦ ?_⟩
+  have hεf : ∀ m ∈ S, ∃ m' ∈ S, ε m = f (ϖ • m') := fun m hm ↦ by
+    obtain ⟨_, ⟨m', hm', rfl⟩, h⟩ := hεS hm
+    exact ⟨m', hm', by rw [map_smul, ← h]⟩
+  refine surjective_sub_of_forall_exists f ε hf ?_ hϖ.isUnit hpow hεf fun y ↦ ?_
+  · -- `ε` sends the neighbourhood `ϖ ^ k • S` of `0` into `f '' (ϖ ^ (k + 1) • S)`.
+    refine continuous_of_continuousAt_zero ε ?_
+    rw [ContinuousAt, map_zero]
+    intro W hW
+    have hfW : f ⁻¹' W ∈ 𝓝 0 := hf.continuousAt.preimage_mem_nhds (by rwa [map_zero])
+    obtain ⟨k, hk⟩ := ((tendsto_add_atTop_nat 1).eventually (hpow _ hfW)).exists
+    have hkS : ϖ ^ k • S ∈ 𝓝 0 := by simpa using (hϖ.isUnit.pow k).smul_mem_nhds_smul_iff.mpr hS₀
+    refine mem_map.mpr (mem_of_superset hkS ?_)
+    rintro _ ⟨m, hm, rfl⟩
+    obtain ⟨m', hm', h⟩ := hεf m hm
+    simpa only [mem_preimage, map_smul, h, pow_succ, mul_smul] using hk m' hm'
+  · obtain ⟨x, rfl⟩ := hsurj y
+    have hx : Tendsto (fun k ↦ ϖ ^ k • x) atTop (𝓝 0) := by
+      simpa using hϖ.isTopologicallyNilpotent.smul_const x
+    obtain ⟨k, hk⟩ := (hx.eventually_mem hS₀).exists
+    exact ⟨k, _, hk, map_smul f _ x⟩
 
 end LinearMap
 
 namespace TauCeti.Huber
 
 variable {A : Type*} [CommRing A] [UniformSpace A] [IsUniformAddGroup A] [CompleteSpace A]
-  [T2Space A] [IsTopologicalRing A] [IsTateRing A]
+  [IsTopologicalRing A] [IsTateRing A]
   {N : Type*} [AddCommGroup N] [TopologicalSpace N] [IsTopologicalAddGroup N]
   [T0Space N] [BaireSpace N] [Module A N] [ContinuousSMul A N]
   {ι : Type*} [Finite ι]
 
-/-- **A family close to a finite generating family generates.** -/
+/-- **A family close to a finite generating family generates**, for a Hausdorff Baire topological
+module over a complete Tate ring. -/
 theorem IsTateRing.eventually_span_range_eq_top (g : ι → N)
     (hg : Submodule.span A (range g) = ⊤) :
     ∀ᶠ g' in 𝓝 g, Submodule.span A (range g') = ⊤ := by
-  classical
   have := Fintype.ofFinite ι
-  obtain ⟨P⟩ := IsHuberRing.nonempty_pairOfDefinition (A := A)
-  have hnil : ∀ a ∈ P.idealImage 1, IsTopologicallyNilpotent a := by
-    intro a ha
-    obtain ⟨i, hi, rfl⟩ := (P.mem_idealImage _).mp ha
-    refine P.hasBasis_nhds_zero.tendsto_right_iff.mpr fun n _ ↦ ?_
-    filter_upwards [eventually_ge_atTop n] with k hk
-    exact (P.mem_idealImage _).mpr ⟨i ^ k,
-      Ideal.pow_le_pow_right hk (Ideal.pow_mem_pow (by simpa using hi) k), by simp⟩
-  set V : Set (ι → A) := univ.pi fun _ ↦ (P.idealImage 1 : Set A)
-  have hV : V ∈ 𝓝 0 :=
-    set_pi_mem_nhds finite_univ fun _ _ ↦ P.hasBasis_nhds_zero.mem_of_mem trivial
-  have hW : Fintype.linearCombination A g '' V ∈ 𝓝 (0 : N) :=
-    map_zero (Fintype.linearCombination A g) ▸
-      (IsTateRing.isOpenMap_linearCombination g hg).image_mem_nhds hV
-  have hev : ∀ᶠ g' in 𝓝 g, ∀ i, g' i - g i ∈ Fintype.linearCombination A g '' V := by
-    refine eventually_all.mpr fun i ↦ ?_
-    have h : Tendsto (fun g' : ι → N ↦ g' i - g i) (𝓝 g) (𝓝 0) := by
-      simpa using ((continuous_apply i).tendsto g).sub_const (g i)
-    exact h.eventually_mem hW
-  filter_upwards [hev] with g' hg'
-  choose B hBV hB using hg'
-  have hunit : IsUnit (1 + Matrix.of B) := by
-    rw [← sub_neg_eq_add]
-    exact isUnit_one_sub_of_isTopologicallyNilpotent_entries fun i j ↦
-      (hnil _ (hBV i j (mem_univ _))).neg
-  have hg'B (i : ι) : g' i = ∑ j, (1 + Matrix.of B) i j • g j := by
-    simp only [Matrix.add_apply, Matrix.of_apply, add_smul, Finset.sum_add_distrib,
-      Matrix.one_apply, ite_smul, one_smul, zero_smul, Finset.sum_ite_eq, Finset.mem_univ,
-      ite_true]
-    rw [← Fintype.linearCombination_apply, hB, add_sub_cancel]
-  rw [eq_top_iff, ← hg, Submodule.span_le]
-  rintro _ ⟨k, rfl⟩
-  obtain ⟨C, hC⟩ := hunit.exists_left_inv
-  have hk : g k = ∑ i, C k i • g' i := by
-    simp_rw [hg'B, Finset.smul_sum, smul_smul]
-    rw [Finset.sum_comm]
-    simp_rw [← Finset.sum_smul, ← Matrix.mul_apply, hC, Matrix.one_apply, ite_smul, one_smul,
-      zero_smul, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
-  rw [hk]
-  exact sum_mem fun i _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span (mem_range_self i))
+  obtain ⟨ϖ, P, hϖ, -⟩ := IsTateRing.exists_hasBasis_nhds_zero A
+  set S : Set (ι → A) := univ.pi fun _ ↦ (P.ringOfDefinition : Set A)
+  have hS₀ : S ∈ 𝓝 0 := set_pi_mem_nhds finite_univ fun _ _ ↦
+    P.isOpen_ringOfDefinition.mem_nhds P.ringOfDefinition.zero_mem
+  have hS : IsModuleBounded A S := isModuleBounded_univ_pi fun _ ↦
+    isModuleBounded_self_iff.mpr P.isBounded_ringOfDefinition
+  obtain ⟨U, hU, hsurj⟩ := (Fintype.linearCombination A g).exists_mem_nhds_forall_surjective_sub
+    (IsModuleTopology.continuous_of_linearMap _)
+    ((span_range_eq_top_iff_surjective_fintypeLinearCombination A g).mp hg) hS₀ hS
+  -- `(a, h) ↦ ∑ i, a i • h i` is continuous at zero, and `ϖ ^ k` moves `S` into any neighbourhood.
+  have hcont : Continuous fun p : (ι → A) × (ι → N) ↦ Fintype.linearCombination A p.2 p.1 := by
+    simp only [Fintype.linearCombination_apply]
+    fun_prop
+  obtain ⟨V, hV, W, hW, hVW⟩ := mem_nhds_prod_iff.mp
+    (hcont.continuousAt.preimage_mem_nhds (x := (0, 0)) (by simpa using hU))
+  obtain ⟨k, hk⟩ := (hS.eventually_smul_mem hϖ.isTopologicallyNilpotent hV).exists
+  have hsub : Tendsto (fun g' : ι → N ↦ g - g') (𝓝 g) (𝓝 0) :=
+    Continuous.tendsto' (by fun_prop) _ _ (sub_self g)
+  have hkW : ϖ ^ k • W ∈ 𝓝 0 := by simpa using (hϖ.isUnit.pow k).smul_mem_nhds_smul_iff.mpr hW
+  filter_upwards [hsub hkW] with g' ⟨h, hh, hgh⟩
+  rw [span_range_eq_top_iff_surjective_fintypeLinearCombination]
+  convert hsurj (Fintype.linearCombination A (g - g')) fun a ha ↦ ?_ using 2
+  · ext a
+    simp [Fintype.linearCombination_apply, smul_sub]
+  · have := hVW (mk_mem_prod (hk a ha) hh)
+    simpa [← hgh, Fintype.linearCombination_apply, smul_smul, mul_comm] using this
 
 end TauCeti.Huber

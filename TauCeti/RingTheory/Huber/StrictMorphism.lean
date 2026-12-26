@@ -28,7 +28,7 @@ localised topologically. The open mapping theorem it rests on is Henkel's, credi
 ## Main result
 
 * `LinearMap.isStrictMap_of_module_finite`: a linear map from a finite module to a noetherian
-  module, over a complete Hausdorff Tate ring, is strict.
+  module, over a complete Tate ring, is strict.
 
 ## References
 
@@ -43,8 +43,8 @@ open scoped Uniformity
 namespace LinearMap
 
 variable {A M N : Type*}
-  [CommRing A] [UniformSpace A] [IsUniformAddGroup A] [CompleteSpace A] [T0Space A]
-  [(𝓤 A).IsCountablyGenerated] [IsTopologicalRing A] [TauCeti.Huber.IsTateRing A]
+  [CommRing A] [UniformSpace A] [IsUniformAddGroup A] [CompleteSpace A]
+  [IsTopologicalRing A] [TauCeti.Huber.IsTateRing A]
   [AddCommGroup M] [UniformSpace M] [IsUniformAddGroup M] [CompleteSpace M]
   [(𝓤 M).IsCountablyGenerated] [T0Space M]
   [Module A M] [ContinuousSMul A M] [Module.Finite A M]

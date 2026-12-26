@@ -53,6 +53,10 @@ canonical norm.
   continuous additive endomorphism `N` of a complete nonarchimedean group. If the iterates `Nⁿ x`
   tend to zero then `y = ∑ Nⁿ x` solves `y - N y = x`. This is the operator form of the geometric
   series, for maps that are not multiplication by an element of a ring.
+* `LinearMap.surjective_sub_of_forall_exists` : for continuous linear maps `f` and `ε` from a
+  complete nonarchimedean module to a Hausdorff module, `f - ε` is surjective when `ε` is smaller
+  than `f` on a set `S` whose elements become uniformly small under powers of a unit `ϖ`, and `f`
+  maps `S` onto a set that contains a multiple `ϖ ^ k • y` of each `y`.
 
 ## Provenance
 
@@ -67,11 +71,16 @@ which hypotheses each proof uses. The two `hasSum_ringInverse` theorems and the 
 section (`NonarchimedeanAddGroup.tsum_iterate_sub_apply_tsum_iterate`) are not from AINTLIB: they
 were written for Tau Ceti, the latter as the operator form of the ported geometric-series identity.
 
+`LinearMap.surjective_sub_of_forall_exists` was also written for Tau Ceti; it is the successive
+approximation step behind Kiehl's Lemma 1.3 on small perturbations of surjections.
+'
 ## References
 
 * [T. Wedhorn, *Adic Spaces*][wedhorn_adic] (arXiv:1910.05934v1), Proposition 5.38.
 * [C. Birkbeck, *AINTLIB*](https://github.com/CBirkbeck/AINTLIB), branch `dev/adic-spaces`,
   commit `37bbdaeb`, `projects/AdicSpaces/Adic spaces/GeometricSeries.lean`.
+* R. Kiehl, *Der Endlichkeitssatz für eigentliche Abbildungen in der nichtarchimedischen
+  Funktionentheorie*, Invent. Math. 2 (1967), 191–214, §1, Lemma 1.3, p. 198.
 -/
 
 open Filter Topology
@@ -173,5 +182,46 @@ theorem AddMonoidHom.sub_id_bijective_of_tendsto_iterate_zero [UniformSpace G]
       NonarchimedeanAddGroup.tsum_iterate_sub_apply_tsum_iterate hN (h (-y)), neg_neg]
 
 end NeumannSeries
+
+namespace LinearMap
+
+variable {R M N : Type*} [Ring R] [AddCommGroup M] [UniformSpace M] [IsUniformAddGroup M]
+  [CompleteSpace M] [NonarchimedeanAddGroup M] [Module R M]
+  [AddCommGroup N] [TopologicalSpace N] [IsTopologicalAddGroup N] [T2Space N] [Module R N]
+
+/-- **A small perturbation of a surjection is surjective.** Let `ϖ` be a unit and `S` a set of
+elements with `ϖ ^ k • S → 0`, such that each element of `N` has a multiple by a power of `ϖ` in
+`f '' S`. If `ε` sends `S` into `ϖ • f '' S`, then `f - ε` is surjective. -/
+theorem surjective_sub_of_forall_exists (f ε : M →ₗ[R] N) (hf : Continuous f) (hε : Continuous ε)
+    {ϖ : R} (hϖ : IsUnit ϖ) {S : Set M}
+    (hS : ∀ U ∈ 𝓝 (0 : M), ∀ᶠ k in atTop, ∀ m ∈ S, ϖ ^ k • m ∈ U)
+    (hεS : ∀ m ∈ S, ∃ m' ∈ S, ε m = f (ϖ • m'))
+    (hgen : ∀ y : N, ∃ k : ℕ, ∃ m ∈ S, f m = ϖ ^ k • y) : Function.Surjective (f - ε) := by
+  intro y
+  obtain ⟨k, m, hm, hfm⟩ := hgen y
+  choose g hgS hg using hεS
+  let next : S → S := fun m ↦ ⟨g m m.property, hgS m m.property⟩
+  let x (n : ℕ) : M := ϖ ^ n • (next^[n] ⟨m, hm⟩ : M)
+  have hεx (n : ℕ) : ε (x n) = f (x (n + 1)) := by
+    simp only [x, Function.iterate_succ_apply', map_smul, pow_succ, mul_smul]
+    exact congrArg _ ((hg _ _).trans (map_smul _ _ _))
+  have hx : Summable x := by
+    refine NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero ?_
+    rw [Nat.cofinite_eq_atTop]
+    exact fun U hU ↦ (hS U hU).mono fun n hn ↦ hn _ (Subtype.coe_prop _)
+  have hfx := hx.hasSum.map f hf
+  have hsum := hfx.sub ((hasSum_nat_add_iff' 1).mpr hfx)
+  have hεsum : HasSum (fun n ↦ f (x n) - f (x (n + 1))) ((f - ε) (∑' n, x n)) := by
+    have h := hfx.sub (hx.hasSum.map ε hε)
+    rw [LinearMap.sub_apply]
+    simpa only [Function.comp_def, hεx] using h
+  have h0 : (f - ε) (∑' n, x n) = ϖ ^ k • y := by
+    refine hεsum.unique ?_
+    simpa [Function.comp_def, x, hfm] using hsum
+  obtain ⟨u, hu⟩ := hϖ.pow k
+  refine ⟨(↑u⁻¹ : R) • ∑' n, x n, ?_⟩
+  rw [map_smul, h0, ← hu, smul_smul, Units.inv_mul, one_smul]
+
+end LinearMap
 
 end

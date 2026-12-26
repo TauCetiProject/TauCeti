@@ -90,7 +90,7 @@ public section
 namespace TauCeti.Huber
 
 variable {A : Type*} [CommRing A] [UniformSpace A] [IsUniformAddGroup A] [CompleteSpace A]
-  [T2Space A] [IsTopologicalRing A] [IsTateRing A]
+  [IsTopologicalRing A] [IsTateRing A]
   {V : Type*} [AddCommGroup V] [UniformSpace V] [IsUniformAddGroup V] [CompleteSpace V]
   [(𝓤 V).IsCountablyGenerated] [T0Space V] [Module A V] [ContinuousSMul A V]
 
@@ -134,7 +134,7 @@ theorem isClosed_of_isNoetherian [IsNoetherian A V] (N : Submodule A V) :
   isClosed_of_module_finite_topologicalClosure N <|
     Module.Finite.iff_fg.mpr (IsNoetherian.noetherian _)
 
-/-- **A complete Hausdorff first-countable module over a complete Hausdorff Tate ring is noetherian
+/-- **A complete Hausdorff first-countable module over a complete Tate ring is noetherian
 if and only if all of its submodules are closed** ([Wedhorn, *Adic Spaces*][wedhorn_adic],
 Proposition 6.17). The forward direction is `TauCeti.Huber.isClosed_of_isNoetherian`; the converse,
 a Baire category argument, is `TauCeti.isNoetherian_of_forall_isClosed`. -/
@@ -144,7 +144,7 @@ theorem isNoetherian_iff_forall_isClosed :
 
 /-- **A complete Hausdorff Tate ring is noetherian if and only if all of its ideals are closed**
 ([Wedhorn, *Adic Spaces*][wedhorn_adic], Proposition 6.17, the case of the ring itself). -/
-theorem isNoetherianRing_iff_forall_isClosed :
+theorem isNoetherianRing_iff_forall_isClosed [T0Space A] :
     IsNoetherianRing A ↔ ∀ I : Ideal A, IsClosed (I : Set A) :=
   have : (𝓤 A).IsCountablyGenerated := IsUniformAddGroup.uniformity_countably_generated
   isNoetherian_iff_forall_isClosed
