@@ -78,6 +78,7 @@ variable {A : Type w} [Ring A] (M : ModuleCat.{u} A) {E₀ E₁ E' X B' : _root_
   {p₀ : E₀ ⟶ X} {p₁ : E₁ ⟶ X} {p' : E' ⟶ B'} {f₀ : E₀ ⟶ E'} {f₁ : E₁ ⟶ E'} {g₀ g₁ g : X ⟶ B'}
 
 open CartesianMonoidalCategory (lift)
+open scoped MonoidalCategory
 
 variable (H : _root_.TopCat.Homotopy g₀ g₁)
 
@@ -86,14 +87,31 @@ variable (H : _root_.TopCat.Homotopy g₀ g₁)
 def pullbackSlice {E : _root_.TopCat.{u}} {f : E ⟶ E'} {p : E ⟶ X}
     (sq : IsPullback f p p' g) (t : _root_.TopCat.I.{u})
     (ht : lift (𝟙 X) (_root_.TopCat.const t) ≫ H.h = g) :
-    E ⟶ _root_.TopCat.of {z : (X × _root_.TopCat.I.{u}) × E' // H.h z.1 = p' z.2} :=
+    E ⟶ _root_.TopCat.of {z : ↑(X ⊗ _root_.TopCat.I.{u}) × E' // H.h z.1 = p' z.2} :=
   _root_.TopCat.ofHom ⟨fun e ↦ ⟨((p e, t), f e), by
     have h₁ := ConcreteCategory.congr_hom ht (p e)
     have h₂ := ConcreteCategory.congr_hom sq.w e
     exact h₁.trans h₂.symm⟩, by fun_prop⟩
 
+/-- A point of the slice records the base point, the time and the image in the total space. -/
+@[simp↓]
+lemma coe_pullbackSlice_apply {E : _root_.TopCat.{u}} {f : E ⟶ E'} {p : E ⟶ X}
+    (sq : IsPullback f p p' g) (t : _root_.TopCat.I.{u})
+    (ht : lift (𝟙 X) (_root_.TopCat.const t) ≫ H.h = g) (e : E) :
+    (pullbackSlice H sq t ht e).val = ((p e, t), f e) :=
+  (rfl)
+
+/-- The first projection of the slice includes the base at time `t` in the cylinder. -/
+@[reassoc (attr := simp)]
+lemma pullbackSlice_comp_pullbackFst {E : _root_.TopCat.{u}} {f : E ⟶ E'} {p : E ⟶ X}
+    (sq : IsPullback f p p' g) (t : _root_.TopCat.I.{u})
+    (ht : lift (𝟙 X) (_root_.TopCat.const t) ≫ H.h = g) :
+    pullbackSlice H sq t ht ≫ _root_.TopCat.pullbackFst H.h p' =
+      p ≫ lift (𝟙 X) (_root_.TopCat.const t) :=
+  (rfl)
+
 /-- The inclusion of a slice is the base change of the inclusion of the slice of the cylinder. -/
-private lemma isPullback_pullbackSlice {E : _root_.TopCat.{u}} {f : E ⟶ E'} {p : E ⟶ X}
+lemma isPullback_pullbackSlice {E : _root_.TopCat.{u}} {f : E ⟶ E'} {p : E ⟶ X}
     (sq : IsPullback f p p' g) (t : _root_.TopCat.I.{u})
     (ht : lift (𝟙 X) (_root_.TopCat.const t) ≫ H.h = g) :
     IsPullback (pullbackSlice H sq t ht) p (_root_.TopCat.pullbackFst H.h p')
@@ -104,7 +122,7 @@ private lemma isPullback_pullbackSlice {E : _root_.TopCat.{u}} {f : E ⟶ E'} {p
   exact sq
 
 /-- The inclusion of a slice, followed by the projection to `E'`, is the map to `E'`. -/
-@[simp, reassoc]
+@[reassoc (attr := simp)]
 lemma pullbackSlice_comp_pullbackSnd {E : _root_.TopCat.{u}} {f : E ⟶ E'} {p : E ⟶ X}
     (sq : IsPullback f p p' g) (t : _root_.TopCat.I.{u})
     (ht : lift (𝟙 X) (_root_.TopCat.const t) ≫ H.h = g) :
@@ -116,7 +134,7 @@ variable {S : ℤ → Set X} (hS : Monotone S)
 /-- The filtration of the pullback along a homotopy by the preimages of the cylinders on the
 `S q`. -/
 abbrev cylinderPreimage (p' : E' ⟶ B') (S : ℤ → Set X) (q : ℤ) :
-    Set (_root_.TopCat.of {z : (X × _root_.TopCat.I.{u}) × E' // H.h z.1 = p' z.2}) :=
+    Set (_root_.TopCat.of {z : ↑(X ⊗ _root_.TopCat.I.{u}) × E' // H.h z.1 = p' z.2}) :=
   _root_.TopCat.pullbackFst H.h p' ⁻¹' (Prod.fst ⁻¹' S q)
 
 include hS in
@@ -185,7 +203,7 @@ def pullbackSpectralObjectIsoOfHomotopy :
 
 /-- The isomorphism of the pullbacks along `g₀` and `g₁`, followed by the map to the pullback along
 `H`, is the map from the pullback along `g₀`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma pullbackSpectralObjectIsoOfHomotopy_hom_comp_slice :
     (pullbackSpectralObjectIsoOfHomotopy M H hS hp' sq₀ sq₁).hom ≫
         CochainComplex.spectralObjectMap (chainFiltrationMap
@@ -200,7 +218,7 @@ lemma pullbackSpectralObjectIsoOfHomotopy_hom_comp_slice :
 
 /-- The inverse comparison, followed by the map to the pullback along
 `H`, is the map from the pullback along `g₁`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma pullbackSpectralObjectIsoOfHomotopy_inv_comp_slice :
     (pullbackSpectralObjectIsoOfHomotopy M H hS hp' sq₀ sq₁).inv ≫
         CochainComplex.spectralObjectMap (chainFiltrationMap

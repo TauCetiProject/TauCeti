@@ -83,7 +83,7 @@ theorem exists_homotopyInverse_mapsTo_skeletonLT {g : C(X, Y)} (hg : g.IsWeakHom
 /-- **Cellular lifts through a weak homotopy equivalence.** If `γ' : Y → B` is a weak homotopy
 equivalence from a CW complex, then every map `γ : X → B` from a CW complex is homotopic to `γ' ∘ ψ`
 for a map `ψ : X → Y` which carries skeleta into skeleta of the same dimension. -/
-theorem exists_comp_homotopic_mapsTo_skeletonLT {B : Type v} [TopologicalSpace B]
+theorem exists_comp_homotopic_mapsTo_skeletonLT {B : Type*} [TopologicalSpace B]
     {γ' : C(Y, B)} (hγ' : γ'.IsWeakHomotopyEquivalence) (γ : C(X, B)) :
     ∃ ψ : C(X, Y), (γ'.comp ψ).Homotopic γ ∧
       ∀ n : ℕ, MapsTo ψ (skeletonLT (univ : Set X) n) (skeletonLT (univ : Set Y) n) := by
