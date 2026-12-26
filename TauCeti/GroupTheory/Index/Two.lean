@@ -61,9 +61,9 @@ any subgroup `N ≤ G` of index `1` or `2`, as the preimage of `f(N)` in `S` has
   two elements of `K` lies in the subgroup exactly when both factors do or neither does.
 * `Subgroup.indexTwoCharacter`: the character `G →* Multiplicative (ZMod 2)` with kernel a given
   subgroup of index two (`Subgroup.ker_indexTwoCharacter`).
-* `MonoidHom.range_le_map_of_index_dvd_two`: if `S` has no subgroup of index two and the image of
+* `TauCeti.range_le_map_of_index_dvd_two`: if `S` has no subgroup of index two and the image of
   `g : S →* H` lies in the image of `f : G →* H`, then it lies in the image of every subgroup of
-  index `1` or `2`; consequently (`MonoidHom.range_le_range_iff_of_eqOn_of_index_dvd_two`) changing
+  index `1` or `2`; consequently (`TauCeti.range_le_range_iff_of_eqOn_of_index_dvd_two`) changing
   `f` off such a subgroup does not change whether its image contains that of `g`. This is why
   twisting a representation by a quadratic character does not change whether its image contains
   the special linear group.
@@ -248,7 +248,7 @@ theorem conj_mem_of_relIndex_eq_two {H K : Subgroup G} (hHK : H ≤ K)
 
 end Subgroup
 
-namespace MonoidHom
+namespace TauCeti
 
 /-! ### Images of groups without subgroups of index two -/
 
@@ -290,4 +290,4 @@ theorem range_le_range_iff_of_eqOn_of_index_dvd_two {f f' : G →* H} {g : S →
   · exact (hmap ▸ range_le_map_of_index_dvd_two hS hN h).trans (Subgroup.map_le_range f' N)
   · exact (hmap ▸ range_le_map_of_index_dvd_two hS hN h).trans (Subgroup.map_le_range f N)
 
-end MonoidHom
+end TauCeti

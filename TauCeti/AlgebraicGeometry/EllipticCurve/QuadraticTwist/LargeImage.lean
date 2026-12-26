@@ -31,13 +31,14 @@ that of `E` twisted by the quadratic character of `K(√d) / K`.
 
 The main result is that, for every prime `p`, the image of the Galois action on `B_t[p]` contains
 the special linear group of `B_t[p]` exactly when the image of the Galois action on `E[p]` contains
-that of `E[p]`
-(`WeierstrassCurve.range_toGeneralLinearGroup_le_range_asGroupHom_quadraticTwistAt_iff`).
+that of `E[p]`. This is the theorem
+`range_toGeneralLinearGroup_le_range_asGroupHom_torsionGaloisRepresentation_quadraticTwistAt_iff`
+of the namespace `WeierstrassCurve`.
 For `p` odd, the two actions agree, through the isomorphism, on the stabilizer of `s`, a subgroup of
 index at most two, and `SL(E[p])` has no subgroup of index two, even for `p = 3` where it is
 solvable (`Subgroup.index_specialLinearGroup_ne_two`). So its image lies in the image of the
 stabilizer as soon as it lies in the image of the whole group
-(`MonoidHom.range_le_map_of_index_dvd_two`). For `p = 2` the twist does not change the action at
+(`TauCeti.range_le_map_of_index_dvd_two`). For `p = 2` the twist does not change the action at
 all, as `-P = P` on `E[2]`.
 
 This is how the large image of `E[p]` given by Serre's open image theorem passes to every member
@@ -49,9 +50,9 @@ This is how the large image of `E[p]` given by Serre's open image theorem passes
   `WeierstrassCurve.quadraticTwistAtPointEquiv_torsionGaloisRepresentation_of_apply_eq_neg`:
   the isomorphism `B_t[n] ≃ₗ[ZMod n] E[n]` induced by `quadraticTwistAtPointEquiv` commutes with an
   automorphism fixing the square root, and anticommutes with one negating it.
-* `WeierstrassCurve.range_toGeneralLinearGroup_le_range_asGroupHom_quadraticTwistAt_iff`:
-  the mod `p` image of `B_t` contains `SL(B_t[p])` exactly when the mod `p` image of `E` contains
-  `SL(E[p])`.
+* `range_toGeneralLinearGroup_le_range_asGroupHom_torsionGaloisRepresentation_quadraticTwistAt_iff`:
+  in the namespace `WeierstrassCurve`, the mod `p` image of `B_t` contains `SL(B_t[p])` exactly
+  when the mod `p` image of `E` contains `SL(E[p])`.
 
 ## References
 
@@ -168,7 +169,9 @@ containing a square root `s` of `Ψ₂Sq(t)` and `p` a prime. The image of the G
 `K`-automorphisms of `Ω` on the `p`-torsion of the twist `E.quadraticTwistAt t` contains its
 special linear group exactly when the image of the Galois action on the `p`-torsion of `E`
 contains the special linear group of `E[p]`. -/
-theorem range_toGeneralLinearGroup_le_range_asGroupHom_quadraticTwistAt_iff [E.IsElliptic]
+theorem
+    range_toGeneralLinearGroup_le_range_asGroupHom_torsionGaloisRepresentation_quadraticTwistAt_iff
+    [E.IsElliptic]
     (ht : E.Ψ₂Sq.eval t ≠ 0) (hs : s ^ 2 = algebraMap K Ω (E.Ψ₂Sq.eval t)) (p : ℕ)
     [Fact p.Prime] :
     (SpecialLinearGroup.toGeneralLinearGroup (R := ZMod p)
@@ -188,7 +191,7 @@ theorem range_toGeneralLinearGroup_le_range_asGroupHom_quadraticTwistAt_iff [E.I
     exact fun h ↦ hp ((Nat.prime_dvd_prime_iff_eq Fact.out Nat.prime_two).1 h)⟩
   have : Finite (AddSubgroup.torsionBy (E⁄Ω).toAffine.Point (p : ℤ)) :=
     (E⁄Ω).toAffine.finite_torsionBy (Int.natCast_ne_zero.2 (Fact.out : p.Prime).ne_zero)
-  exact (MonoidHom.range_le_range_iff_of_eqOn_of_index_dvd_two
+  exact (TauCeti.range_le_range_iff_of_eqOn_of_index_dvd_two
     Subgroup.index_specialLinearGroup_ne_two
     (TauCeti.index_stabilizer_dvd_two_of_sq_eq (F := K) hs) (eqOn_stabilizer E ht hs p)).symm
 
