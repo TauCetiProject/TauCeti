@@ -14,10 +14,11 @@ import TauCeti.Analysis.PDE.SeibergWitten.Bundle.HodgeStar
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 import TauCeti.Geometry.Manifold.VectorBundle.Complexification
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.HilbertSchmidt
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
-# Nondegeneracy of the gauge-fixed linearized Seiberg–Witten equations at a large spinor
+# Injectivity of the gauge-fixed linearized Seiberg–Witten equations at a large spinor
 
 Let `B` be a closed Riemannian four-manifold with its Levi-Civita connection, `s` a smooth `Spinᶜ`
 structure on `TB` with half-spinor bundles `W⁺` and `W⁻`, `A` a connection on the determinant
@@ -28,11 +29,13 @@ equations at `(A, ψ)`, with the gauge-fixing row, consists of
 
 * the gauge row `d₀*(θ♯, φ) = 2 div θ♯ + Re⟪i ψ, φ⟫` (`TauCeti.SeibergWitten.gaugeAdjoint`);
 * the curvature row `d⁺θ - q'(ψ, φ)`, where `d⁺θ = (dθ + ⋆dθ) / 2` and `q'` is the polarization of
-  `q` (`TauCeti.SpinCStructure.quadraticTwoFormPolarBundle`);
-* the Dirac row `D_A⁺ φ + (i / 2) c(θ♯) ψ`.
+  `q` (`TauCeti.SpinCStructure.curvatureRow`);
+* the Dirac row `D_A⁺ φ + (i / 2) c(θ♯) ψ` (`TauCeti.SpinCStructure.diracRow`).
 
-It does not involve `η`. This file proves that the linearization is injective once `|ψ|²` is large
-compared with `|∇_A ψ|`: if `|ψ|² ≥ m` and `|∇_(A, v) ψ| ≤ κ |v|`, then
+It does not involve `η`. This file defines the linearization
+(`TauCeti.SpinCStructure.gaugeFixedLinearization`) and proves that it is injective on smooth
+variations once `|ψ|²` is large compared with `|∇_A ψ|`: if `|ψ|² ≥ m` and
+`|∇_(A, v) ψ| ≤ κ |v|`, then
 
 `(m / 4 - 3 κ) ∫ (|θ|² + |φ|²) ≤`
 `∫ (|d₀*(θ♯, φ)|² / 4 + |d⁺θ - q'(ψ, φ)|² + |D_A⁺ φ + (i / 2) c(θ♯) ψ|²)`
@@ -61,6 +64,12 @@ contain first derivatives of `θ` and `φ`. The formula for `D_A⁻ (c(θ♯) (i
 `D_A⁻` are formal adjoints, plus terms bounded by `6 κ |θ| |φ|`. No equation is imposed on
 `(A, ψ)`.
 
+## Main definitions
+
+* `TauCeti.SpinCStructure.curvatureRow`, `TauCeti.SpinCStructure.diracRow`: the linearizations of
+  the curvature and Dirac equations.
+* `TauCeti.SpinCStructure.gaugeFixedLinearization`: the gauge, curvature and Dirac rows together.
+
 ## Main results
 
 * `TauCeti.SpinCStructure.mul_integral_norm_sq_le_integral_gaugeFixedLinearization`: the `L²`
@@ -72,6 +81,8 @@ contain first derivatives of `θ` and `φ`. The formula for `D_A⁻ (c(θ♯) (i
   at `√r u` for large `r`, with a constant proportional to `r`.
 * `TauCeti.SpinCStructure.exists_forall_eq_zero_of_gaugeFixedLinearization_sqrt_smul_eq_zero`: the
   kernel at `√r u` is trivial for large `r`.
+* `TauCeti.SpinCStructure.contMDiff_diracRow`,
+  `TauCeti.SpinCStructure.continuous_norm_curvatureRow_sq`: regularity of the rows at smooth data.
 
 ## References
 
@@ -160,7 +171,26 @@ local notation "⋆[" s ", " x "]" =>
 local notation "q'[" s ", " ψ ", " φ "]" => LinearEquiv.symm (SpinCStructure.twoFormEquiv hQ b s _)
   (SpinCStructure.quadraticTwoFormPolarBundle o hQ b ρ hρ s _ ψ φ)
 
-/-- **The curvature row.** For a two-vector `α` at `x`, the norm of `(α + ⋆α) / 2 - q'(ψ, φ)`. -/
+/-- The exterior derivative `dθ` of a smooth one-form at `x`, as a two-vector. -/
+local notation "d♯[" θ ", " x "]" => LinearEquiv.symm (alternatingFormEquiv (TangentSpace IB x) 2)
+  (Subtype.val (mextDerivₗ IB 1 θ) x)
+
+/-- **The curvature row** `d⁺θ - q'(ψ, φ)` of the linearized Seiberg–Witten equations at a
+configuration with spinor `ψ`, in the direction `(i θ, φ)`: the derivative of `F_A⁺ - q(ψ)`, as a
+two-vector. Here `d⁺θ = (dθ + ⋆dθ) / 2` and `q'` is the polarization of `q`
+(`TauCeti.SpinCStructure.quadraticTwoFormPolarBundle`). -/
+def curvatureRow (ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y)
+    (p : SmoothForm IB B ℝ 1 × (∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y)) (x : B) :
+    ⋀[ℝ]^2 (TangentSpace IB x) :=
+  (2 : ℝ)⁻¹ • (d♯[p.1, x] + ⋆[s, x] d♯[p.1, x]) - q'[s, ψ x, p.2 x]
+
+theorem curvatureRow_apply (ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y)
+    (p : SmoothForm IB B ℝ 1 × (∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y)) (x : B) :
+    s.curvatureRow ψ p x =
+      (2 : ℝ)⁻¹ • (d♯[p.1, x] + ⋆[s, x] d♯[p.1, x]) - q'[s, ψ x, p.2 x] :=
+  (rfl)
+
+/-- For a two-vector `α` at `x`, the norm of `(α + ⋆α) / 2 - q'(ψ, φ)`. -/
 private theorem norm_sub_twoFormEquiv_symm_quadraticTwoFormPolarBundle_sq
     (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2) {x : B} (α : ⋀[ℝ]^2 (TangentSpace IB x))
     (ψ φ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
@@ -172,7 +202,7 @@ private theorem norm_sub_twoFormEquiv_symm_quadraticTwoFormPolarBundle_sq
     inner_twoFormEquiv_symm_quadraticTwoFormPolarBundle, cliffordRestriction_selfDualPart]
   ring
 
-/-! ### The pointwise estimate -/
+/-! ### The gauge-fixed linearization -/
 
 variable [T2Space B] [SigmaCompactSpace B] [ContinuousFiberNorm EB (fun x : B ↦ TangentSpace IB x)]
   [IsContMDiffRiemannianBundle IB ∞ EB (fun x : B ↦ TangentSpace IB x)]
@@ -209,9 +239,46 @@ local notation "c⁺[" x "]" => SpinCStructure.cliffordMul s o hQ b ρ hρ (Eq.r
 /-- The metric dual `θ♯` of a smooth one-form. -/
 local notation:max θ "♯" => RoughForm.metricDual (Subtype.val θ)
 
-/-- The exterior derivative `dθ` of a smooth one-form at `x`, as a two-vector. -/
-local notation "d♯[" θ ", " x "]" => LinearEquiv.symm (alternatingFormEquiv (TangentSpace IB x) 2)
-  (Subtype.val (mextDerivₗ IB 1 θ) x)
+variable (A') in
+/-- **The Dirac row** `D_A⁺ φ + (i / 2) c(θ♯) ψ` of the linearized Seiberg–Witten equations at
+`(A, ψ)`, in the direction `(i θ, φ)`: the derivative of `D_A⁺ ψ`. The connection on the tangent
+bundle is the Levi-Civita connection. -/
+def diracRow (ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y)
+    (p : SmoothForm IB B ℝ 1 × (∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y)) (x : B) :
+    s.halfSpinorBundle o hQ b ρ hρ (-1) x :=
+  (D⁺) p.2 x + (Complex.I / 2) • c⁺[x] (p.1♯ x) (ψ x)
+
+theorem diracRow_apply (ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y)
+    (p : SmoothForm IB B ℝ 1 × (∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y)) (x : B) :
+    s.diracRow hs A' ψ p x = (D⁺) p.2 x + (Complex.I / 2) • c⁺[x] (p.1♯ x) (ψ x) :=
+  (rfl)
+
+variable (A') in
+/-- **The gauge-fixed linearization of the Seiberg–Witten equations** at `(A, ψ)`, in the direction
+`(i θ, φ)`: the gauge row `d₀*(θ♯, φ)` (`TauCeti.SeibergWitten.gaugeAdjoint`), the curvature row
+`d⁺θ - q'(ψ, φ)` (`TauCeti.SpinCStructure.curvatureRow`) and the Dirac row
+`D_A⁺ φ + (i / 2) c(θ♯) ψ` (`TauCeti.SpinCStructure.diracRow`). -/
+def gaugeFixedLinearization (ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y)
+    (p : SmoothForm IB B ℝ 1 × (∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y)) (x : B) :
+    ℝ × ⋀[ℝ]^2 (TangentSpace IB x) × s.halfSpinorBundle o hQ b ρ hρ (-1) x :=
+  (SeibergWitten.gaugeAdjoint IB ψ (p.1♯, p.2) x, s.curvatureRow ψ p x, s.diracRow hs A' ψ p x)
+
+theorem gaugeFixedLinearization_apply (ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y)
+    (p : SmoothForm IB B ℝ 1 × (∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y)) (x : B) :
+    s.gaugeFixedLinearization hs A' ψ p x =
+      (SeibergWitten.gaugeAdjoint IB ψ (p.1♯, p.2) x, s.curvatureRow ψ p x,
+        s.diracRow hs A' ψ p x) :=
+  (rfl)
+
+/-- The gauge-fixed linearization vanishes at a point exactly when its three rows do. -/
+theorem gaugeFixedLinearization_eq_zero_iff {ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y}
+    {p : SmoothForm IB B ℝ 1 × (∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y)} {x : B} :
+    s.gaugeFixedLinearization hs A' ψ p x = 0 ↔
+      SeibergWitten.gaugeAdjoint IB ψ (p.1♯, p.2) x = 0 ∧ s.curvatureRow ψ p x = 0 ∧
+        s.diracRow hs A' ψ p x = 0 := by
+  rw [gaugeFixedLinearization_apply, Prod.mk_eq_zero, Prod.mk_eq_zero]
+
+/-! ### The pointwise estimate -/
 
 /-- The connection `∇_A` on `W⁺` is complex linear. -/
 private theorem covariantDerivative_I_smul
@@ -268,22 +335,13 @@ private theorem re_inner_halfSpinorDiracOperator_cliffordMul_I_smul
       (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) y (Complex.I • ψ y)) x := by
     simpa only [ContinuousLinearEquiv.coe_coe, Complex.smulIEquiv_apply] using
       ((contMDiff_smulIEquiv_bundle (n := 1) x).mdifferentiableAt one_ne_zero).clm_bundle_apply hψ
+  have hsymm : (⟪Complex.I • ψ x, φ⟫_ℂ).re = (⟪φ, Complex.I • ψ x⟫_ℂ).re :=
+    inner_re_symm (𝕜 := ℂ) _ _
   rw [s.halfSpinorDiracOperator_cliffordMul_metricDual hs hA' θ hχ,
-    covariantDerivative_I_smul s hs hψ, _root_.map_smul,
-    smul_smul Complex.I, Complex.I_mul_I, neg_one_smul, ← inner_conj_symm (Complex.I • ψ x),
-    Complex.conj_re, ← Complex.re_ofReal_mul, ← inner_smul_right, Complex.coe_smul,
-    ← Complex.sub_re, ← Complex.sub_re, ← inner_sub_right, ← inner_sub_right]
-  congr 2
-  have key {G : Type _} [AddCommGroup G] (p q r t : G) : -p - q - r - -t = t - r - (p + q) := by
-    abel
-  exact key _ _ _ _
-
-/-- Multiplication by `i / 2` is multiplication by `i` followed by the real scalar `1 / 2`. -/
-private theorem I_div_two_smul {G : Type*} [AddCommGroup G] [Module ℂ G] (v : G) :
-    (Complex.I / 2) • v = ((2⁻¹ : ℝ) : ℂ) • Complex.I • v := by
-  rw [smul_smul]
-  congr 1
-  push_cast
+    covariantDerivative_I_smul s hs hψ, hsymm]
+  simp only [_root_.map_smul, inner_sub_right, inner_add_right, inner_neg_right, inner_smul_right,
+    inner_smul_right_eq_smul, Complex.sub_re, Complex.add_re, Complex.neg_re, Complex.smul_re,
+    Complex.mul_re, Complex.mul_im, Complex.I_re, Complex.I_im, smul_eq_mul]
   ring
 
 /-- **The scalar algebra of the pointwise estimate.** The expansions of the three rows, with `Y`,
@@ -315,16 +373,17 @@ private theorem pointwise_estimate (h₂ : finrank ℂ (positiveHalfSpinors o ρ
         ((⟪(D⁺) φ x, c⁺[x] (θ♯ x) (Complex.I • ψ x)⟫_ℂ).re -
           (⟪φ x, (D⁻) (fun y ↦ c⁺[y] (θ♯ y) (Complex.I • ψ y)) x⟫_ℂ).re) ≤
       SeibergWitten.gaugeAdjoint IB ψ (θ♯, φ) x ^ 2 / 4 +
-        ‖(2 : ℝ)⁻¹ • (d♯[θ, x] + ⋆[s, x] d♯[θ, x]) - q'[s, ψ x, φ x]‖ ^ 2 +
-          ‖(D⁺) φ x + (Complex.I / 2) • c⁺[x] (θ♯ x) (ψ x)‖ ^ 2 := by
+        ‖s.curvatureRow ψ (θ, φ) x‖ ^ 2 +
+          ‖s.diracRow hs A' ψ (θ, φ) x‖ ^ 2 := by
   have hκ₀ := nonneg_of_forall_norm_covariantDerivative_le s hs hκ
   -- The Dirac row.
-  have hR₃ : ‖(D⁺) φ x + (Complex.I / 2) • c⁺[x] (θ♯ x) (ψ x)‖ ^ 2 =
+  have hR₃ : ‖s.diracRow hs A' ψ (θ, φ) x‖ ^ 2 =
       ‖(D⁺) φ x‖ ^ 2 + (⟪(D⁺) φ x, c⁺[x] (θ♯ x) (Complex.I • ψ x)⟫_ℂ).re +
         (‖θ♯ x‖ * ‖ψ x‖) ^ 2 / 4 := by
-    rw [I_div_two_smul, ← _root_.map_smul, @norm_add_sq ℂ, inner_smul_right, norm_smul,
-      norm_cliffordMul, norm_smul, Complex.norm_I, one_mul, Complex.norm_real,
-      Real.norm_of_nonneg (by norm_num), RCLike.re_to_complex, Complex.re_ofReal_mul]
+    rw [diracRow_apply, @norm_add_sq ℂ]
+    simp only [_root_.map_smul, inner_smul_right, norm_smul, norm_cliffordMul, norm_div,
+      Complex.norm_I, Complex.norm_ofNat, RCLike.re_to_complex, Complex.mul_re, Complex.I_re,
+      Complex.I_im, Complex.div_ofNat_re, Complex.div_ofNat_im]
     ring
   have hE : |(⟪φ x, s.cliffordMul o hQ b ρ hρ (neg_neg (1 : ℂ)).symm x (θ♯ x)
       ((D⁺) (fun y ↦ Complex.I • ψ y) x) + (2 : ℝ) • Complex.I • (∇⁺) ψ x (θ♯ x)⟫_ℂ).re| ≤
@@ -344,7 +403,7 @@ private theorem pointwise_estimate (h₂ : finrank ℂ (positiveHalfSpinors o ρ
     refine (Complex.abs_re_le_norm _).trans ((norm_inner_le_norm _ _).trans_eq ?_)
     rw [norm_smul, Complex.norm_I, one_mul]
   rw [re_inner_halfSpinorDiracOperator_cliffordMul_I_smul s hs hA' θ hψ,
-    SeibergWitten.gaugeAdjoint_apply]
+    SeibergWitten.gaugeAdjoint_apply, curvatureRow_apply]
   exact pointwise_estimate_aux
     (norm_sub_twoFormEquiv_symm_quadraticTwoFormPolarBundle_sq s h₂ _ _ _) hR₃ (sq_nonneg _)
     (sq_nonneg _) hg hE
@@ -355,7 +414,7 @@ private theorem pointwise_estimate (h₂ : finrank ℂ (positiveHalfSpinors o ρ
 omit [SigmaCompactSpace B] in
 include hs in
 /-- Clifford multiplication by the metric dual of a smooth one-form preserves smoothness. -/
-private theorem contMDiff_cliffordMul_metricDual {ε ε' : ℂ} (hε : ε' = -ε)
+theorem contMDiff_cliffordMul_metricDual {ε ε' : ℂ} (hε : ε' = -ε)
     (θ : SmoothForm IB B ℝ 1) {ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ ε y} (hψ : Smooth[ε] ψ) :
     Smooth[ε'] (fun y ↦ s.cliffordMul o hQ b ρ hρ hε y (θ♯ y) (ψ y)) := by
   simpa only [cliffordMulL_apply_apply] using
@@ -377,9 +436,12 @@ private theorem contMDiff_covariantDerivative_spinor (hA' : IsConnectionForm A')
 
 include hs in
 /-- The Clifford action of `dθ` on a smooth positive spinor is smooth. -/
-private theorem contMDiff_cliffordRestriction_mextDeriv (hA' : IsConnectionForm A')
+private theorem contMDiff_cliffordRestriction_mextDeriv
     (θ : SmoothForm IB B ℝ 1) {ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y} (hψ : Smooth[1] ψ) :
     Smooth[1] (fun y ↦ s.cliffordRestriction o hQ b ρ hρ y d♯[θ, y] (ψ y)) := by
+  -- The statement does not involve a determinant connection; choose one.
+  obtain ⟨A', hA'⟩ := exists_isConnectionForm (IB := IB) (IG := 𝓡 1) (G := Circle)
+    (P := spinCDetCircleBundle 4 hpos s.P)
   have hD := s.contMDiff_halfSpinorDiracOperator hs A' (leviCivitaConnection IB B) rfl
     (isMetricCompatible_leviCivitaConnection IB) hA' hψ
   have hDZ := s.contMDiff_halfSpinorDiracOperator hs A' (leviCivitaConnection IB B)
@@ -404,32 +466,58 @@ private theorem contMDiff_cliffordRestriction_mextDeriv (hA' : IsConnectionForm 
   simp only [Pi.add_apply, Pi.smul_apply, Pi.smul_apply', h]
   exact key _ _ _ _
 
-include hs in
-/-- The squared norm of the curvature row at a nowhere-vanishing smooth spinor is continuous. -/
-private theorem continuous_norm_curvatureRow_sq (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2)
-    (hA' : IsConnectionForm A') (θ : SmoothForm IB B ℝ 1)
-    {ψ φ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y} (hψ : Smooth[1] ψ) (hφ : Smooth[1] φ)
-    (hψ₀ : ∀ x, ψ x ≠ 0) :
-    Continuous fun x ↦ ‖(2 : ℝ)⁻¹ • (d♯[θ, x] + ⋆[s, x] d♯[θ, x]) - q'[s, ψ x, φ x]‖ ^ 2 := by
-  have hC := contMDiff_cliffordRestriction_mextDeriv s hs hA' θ hψ
-  have hne (x : B) : 2 * ‖ψ x‖ ^ 2 ≠ 0 := by simpa using hψ₀ x
-  -- The self-dual part of `dθ` has the norm of `C(dθ) ψ`, up to the factor `√2 ‖ψ‖`.
-  have hself (x : B) : ‖(2 : ℝ)⁻¹ • (d♯[θ, x] + ⋆[s, x] d♯[θ, x])‖ ^ 2 =
-      ‖s.cliffordRestriction o hQ b ρ hρ x d♯[θ, x] (ψ x)‖ ^ 2 / (2 * ‖ψ x‖ ^ 2) := by
-    have hmem := s.twoFormEquiv_symm_selfDualPartTwoFormBundle_mem_selfDualForms (o := o)
-      (hQ := hQ) (b := b) (s.twoFormEquiv hQ b x d♯[θ, x])
-    rw [selfDualPartTwoFormBundle_twoFormEquiv, LinearEquiv.symm_apply_apply] at hmem
-    rw [eq_div_iff (hne x), ← cliffordRestriction_selfDualPart,
-      s.norm_cliffordRestriction_apply_of_mem_selfDualForms hmem, mul_pow, mul_pow,
-      Real.sq_sqrt zero_le_two]
-    ring
-  simp only [norm_sub_twoFormEquiv_symm_quadraticTwoFormPolarBundle_sq s h₂, hself]
-  exact (((continuous_norm_sq s hC).div (continuous_const.mul (continuous_norm_sq s hψ)) hne).sub
-    (continuous_re_inner s hφ hC)).add ((((continuous_norm_sq s hψ).mul
-      (continuous_norm_sq s hφ)).sub ((continuous_re_inner s (contMDiff_I_smul s hψ) hφ).pow
-        2)).div_const 2)
+include hQ hρ hs in
+/-- The squared norm of the self-dual part of `dθ` is continuous. -/
+private theorem continuous_norm_selfDualPart_mextDeriv_sq
+    (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2) (θ : SmoothForm IB B ℝ 1) :
+    Continuous fun x ↦ ‖(2 : ℝ)⁻¹ • (d♯[θ, x] + ⋆[s, x] d♯[θ, x])‖ ^ 2 := by
+  refine continuous_iff_continuousAt.2 fun x₀ ↦ ?_
+  -- Choose a smooth positive spinor `χ` that does not vanish at `x₀`.
+  have : Nontrivial (positiveHalfSpinors o ρ) := nontrivial_of_finrank_eq_succ h₂
+  obtain ⟨v, hv⟩ := exists_ne (0 : positiveHalfSpinors o ρ)
+  obtain ⟨χ, hχ, hχ₀⟩ := FiberBundle.exists_contMDiff_section_eq IB (o.HalfSpinModel hQ b ρ hρ 1) ∞
+    (AssociatedBundle.mk SpinC (Classical.arbitrary (s.P x₀))
+      ((Orientation.HalfSpinModel.toPositiveHalfSpinors o hQ b ρ hρ).symm v))
+  have hχ₀ : χ x₀ ≠ 0 := by
+    rw [hχ₀, ← norm_ne_zero_iff, AssociatedBundle.norm_mk, LinearIsometryEquiv.norm_map]
+    exact norm_ne_zero_iff.2 hv
+  have hne : 2 * ‖χ x₀‖ ^ 2 ≠ 0 := by simpa using hχ₀
+  have hden : Continuous fun x ↦ 2 * ‖χ x‖ ^ 2 := continuous_const.mul (continuous_norm_sq s hχ)
+  -- Near `x₀` the self-dual part of `dθ` has the norm of `C(dθ) χ`, up to the factor `√2 ‖χ‖`.
+  have hnum := continuous_norm_sq s (contMDiff_cliffordRestriction_mextDeriv s hs θ hχ)
+  refine (hnum.continuousAt.div hden.continuousAt hne).congr ?_
+  filter_upwards [hden.continuousAt.eventually_ne hne] with x hx
+  have hmem := s.twoFormEquiv_symm_selfDualPartTwoFormBundle_mem_selfDualForms (o := o)
+    (hQ := hQ) (b := b) (s.twoFormEquiv hQ b x d♯[θ, x])
+  rw [selfDualPartTwoFormBundle_twoFormEquiv, LinearEquiv.symm_apply_apply] at hmem
+  rw [Pi.div_apply, div_eq_iff hx, ← cliffordRestriction_selfDualPart,
+    s.norm_cliffordRestriction_apply_of_mem_selfDualForms hmem, mul_pow, mul_pow,
+    Real.sq_sqrt zero_le_two]
+  ring
 
-/-! ### Nondegeneracy on a closed manifold -/
+include hs in
+/-- The squared norm of the curvature row is continuous for smooth `θ`, `ψ` and `φ`. -/
+theorem continuous_norm_curvatureRow_sq (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2)
+    (θ : SmoothForm IB B ℝ 1) {ψ φ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y} (hψ : Smooth[1] ψ)
+    (hφ : Smooth[1] φ) : Continuous fun x ↦ ‖s.curvatureRow ψ (θ, φ) x‖ ^ 2 := by
+  simp only [curvatureRow_apply, norm_sub_twoFormEquiv_symm_quadraticTwoFormPolarBundle_sq s h₂]
+  exact ((continuous_norm_selfDualPart_mextDeriv_sq (hQ := hQ) (hρ := hρ) s hs h₂ θ).sub
+    (continuous_re_inner s hφ (contMDiff_cliffordRestriction_mextDeriv s hs θ hψ))).add
+      ((((continuous_norm_sq s hψ).mul (continuous_norm_sq s hφ)).sub
+        ((continuous_re_inner s (contMDiff_I_smul s hψ) hφ).pow 2)).div_const 2)
+
+/-- The Dirac row is a smooth section of `W⁻` for smooth `θ`, `ψ` and `φ`. -/
+theorem contMDiff_diracRow (hA' : IsConnectionForm A') (θ : SmoothForm IB B ℝ 1)
+    {ψ φ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y} (hψ : Smooth[1] ψ) (hφ : Smooth[1] φ) :
+    Smooth[-1] (s.diracRow hs A' ψ (θ, φ)) := by
+  refine ((s.contMDiff_halfSpinorDiracOperator hs A' (leviCivitaConnection IB B) rfl
+    (isMetricCompatible_leviCivitaConnection IB) hA' hφ).add_section
+      ((contMDiff_I_smul s (contMDiff_cliffordMul_metricDual s hs rfl θ hψ)).const_smul_section
+        (a := (2⁻¹ : ℝ)))).congr fun x ↦ ?_
+  simp only [diracRow_apply, Pi.add_apply, Pi.smul_apply, div_eq_inv_mul, mul_smul,
+    ← Complex.coe_smul, Complex.ofReal_inv, Complex.ofReal_ofNat]
+
+/-! ### Injectivity on a closed manifold -/
 
 variable [IB.Boundaryless] [CompactSpace B] [MeasurableSpace B] [BorelSpace B]
 
@@ -452,33 +540,21 @@ private theorem integral_cross_eq_zero (hA' : IsConnectionForm A')
     isClosed_closure.isCompact
 
 omit [IB.Boundaryless] in
-/-- The sum of the squared rows of the linearization at a nowhere-vanishing smooth spinor is
-integrable. -/
+/-- The sum of the squared rows of the linearization is integrable for smooth data. -/
 private theorem integrable_gaugeFixedLinearization (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2)
     (hA' : IsConnectionForm A') (θ : SmoothForm IB B ℝ 1)
-    {ψ φ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y} (hψ : Smooth[1] ψ) (hφ : Smooth[1] φ)
-    (hψ₀ : ∀ x, ψ x ≠ 0) :
+    {ψ φ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y} (hψ : Smooth[1] ψ) (hφ : Smooth[1] φ) :
     Integrable (fun x ↦ SeibergWitten.gaugeAdjoint IB ψ (θ♯, φ) x ^ 2 / 4 +
-      ‖(2 : ℝ)⁻¹ • (d♯[θ, x] + ⋆[s, x] d♯[θ, x]) - q'[s, ψ x, φ x]‖ ^ 2 +
-        ‖(D⁺) φ x + (Complex.I / 2) • c⁺[x] (θ♯ x) (ψ x)‖ ^ 2)
+      ‖s.curvatureRow ψ (θ, φ) x‖ ^ 2 +
+        ‖s.diracRow hs A' ψ (θ, φ) x‖ ^ 2)
       (riemannianVolume IB B) := by
   have hgauge : Continuous (SeibergWitten.gaugeAdjoint IB ψ (θ♯, φ)) := by
     simp only [funext (SeibergWitten.gaugeAdjoint_apply ψ (θ♯, φ))]
     exact (continuous_const.mul (Manifold.continuous_divergence
       (θ.contMDiff_metricDual.of_le (by simp)))).add
         (continuous_re_inner s (contMDiff_I_smul s hψ) hφ)
-  have hdirac : Smooth[-1] (fun x ↦ (D⁺) φ x + (Complex.I / 2) • c⁺[x] (θ♯ x) (ψ x)) := by
-    refine ((s.contMDiff_halfSpinorDiracOperator hs A' (leviCivitaConnection IB B) rfl
-      (isMetricCompatible_leviCivitaConnection IB) hA' hφ).add_section
-        ((contMDiff_I_smul s (contMDiff_cliffordMul_metricDual s hs rfl θ hψ)).const_smul_section
-          (a := (2⁻¹ : ℝ)))).congr fun x ↦ ?_
-    simp only [Pi.add_apply, Pi.smul_apply]
-    congr 2
-    rw [I_div_two_smul]
-    exact Complex.coe_smul _ _
-  exact ((((hgauge.pow 2).div_const 4).add
-    (continuous_norm_curvatureRow_sq s hs h₂ hA' θ hψ hφ hψ₀)).add
-      (continuous_norm_sq s hdirac)).integrable_of_compactSpace
+  exact ((((hgauge.pow 2).div_const 4).add (continuous_norm_curvatureRow_sq s hs h₂ θ hψ hφ)).add
+    (continuous_norm_sq s (s.contMDiff_diracRow hs hA' θ hψ hφ))).integrable_of_compactSpace
 
 /-- **The `L²` estimate for the gauge-fixed linearized Seiberg–Witten equations.** On a closed
 Riemannian four-manifold let `ψ` be a smooth positive spinor with `|ψ|² ≥ m` and
@@ -497,16 +573,8 @@ theorem mul_integral_norm_sq_le_integral_gaugeFixedLinearization
     {m κ : ℝ} (hm : ∀ x, m ≤ ‖ψ x‖ ^ 2) (hκ : ∀ x v, ‖(∇⁺) ψ x v‖ ≤ κ * ‖v‖) :
     (m / 4 - 3 * κ) * ∫ x, (‖θ♯ x‖ ^ 2 + ‖φ x‖ ^ 2) ∂riemannianVolume IB B ≤
       ∫ x, (SeibergWitten.gaugeAdjoint IB ψ (θ♯, φ) x ^ 2 / 4 +
-        ‖(2 : ℝ)⁻¹ • (d♯[θ, x] + ⋆[s, x] d♯[θ, x]) - q'[s, ψ x, φ x]‖ ^ 2 +
-          ‖(D⁺) φ x + (Complex.I / 2) • c⁺[x] (θ♯ x) (ψ x)‖ ^ 2) ∂riemannianVolume IB B := by
-  obtain hle | hlt := le_or_gt (m / 4 - 3 * κ) 0
-  · exact (mul_nonpos_of_nonpos_of_nonneg hle (integral_nonneg fun x ↦ by positivity)).trans
-      (integral_nonneg fun x ↦ by positivity)
-  have hψ₀ (x : B) : ψ x ≠ 0 := fun h ↦ by
-    have := nonneg_of_forall_norm_covariantDerivative_le s hs (hκ x)
-    have := hm x
-    rw [h, norm_zero] at this
-    linarith
+        ‖s.curvatureRow ψ (θ, φ) x‖ ^ 2 +
+          ‖s.diracRow hs A' ψ (θ, φ) x‖ ^ 2) ∂riemannianVolume IB B := by
   have hZ := contMDiff_cliffordMul_metricDual s hs (Eq.refl (-(1 : ℂ))) θ (contMDiff_I_smul s hψ)
   obtain ⟨hTi, hT⟩ := integral_cross_eq_zero s hs hA' hφ hZ
   have hN : Integrable (fun x ↦ ‖θ♯ x‖ ^ 2 + ‖φ x‖ ^ 2) (riemannianVolume IB B) :=
@@ -521,7 +589,7 @@ theorem mul_integral_norm_sq_le_integral_gaugeFixedLinearization
         exact (add_zero _).symm.trans h.symm
     _ ≤ _ := by
         refine integral_mono ((hN.const_mul _).add hTi)
-          (integrable_gaugeFixedLinearization s hs h₂ hA' θ hψ hφ hψ₀) fun x ↦ le_trans ?_
+          (integrable_gaugeFixedLinearization s hs h₂ hA' θ hψ hφ) fun x ↦ le_trans ?_
           (pointwise_estimate s hs h₂ hA' θ φ ((hψ x).mdifferentiableAt (by simp)) (hκ x))
         dsimp only
         gcongr
@@ -534,44 +602,41 @@ private theorem eq_zero_of_mul_integral_le {θ : SmoothForm IB B ℝ 1}
     {ψ φ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y} (hφ : Smooth[1] φ) {c : ℝ} (hc : 0 < c)
     (hle : c * ∫ x, (‖θ♯ x‖ ^ 2 + ‖φ x‖ ^ 2) ∂riemannianVolume IB B ≤
       ∫ x, (SeibergWitten.gaugeAdjoint IB ψ (θ♯, φ) x ^ 2 / 4 +
-        ‖(2 : ℝ)⁻¹ • (d♯[θ, x] + ⋆[s, x] d♯[θ, x]) - q'[s, ψ x, φ x]‖ ^ 2 +
-          ‖(D⁺) φ x + (Complex.I / 2) • c⁺[x] (θ♯ x) (ψ x)‖ ^ 2) ∂riemannianVolume IB B)
-    (hgauge : ∀ x, SeibergWitten.gaugeAdjoint IB ψ (θ♯, φ) x = 0)
-    (hcurv : ∀ x, (2 : ℝ)⁻¹ • (d♯[θ, x] + ⋆[s, x] d♯[θ, x]) = q'[s, ψ x, φ x])
-    (hdirac : ∀ x, (D⁺) φ x + (Complex.I / 2) • c⁺[x] (θ♯ x) (ψ x) = 0) : θ = 0 ∧ φ = 0 := by
+        ‖s.curvatureRow ψ (θ, φ) x‖ ^ 2 +
+          ‖s.diracRow hs A' ψ (θ, φ) x‖ ^ 2) ∂riemannianVolume IB B)
+    (hzero : ∀ x, s.gaugeFixedLinearization hs A' ψ (θ, φ) x = 0) : θ = 0 ∧ φ = 0 := by
+  simp only [gaugeFixedLinearization_eq_zero_iff, forall_and] at hzero
+  obtain ⟨hgauge, hcurv, hdirac⟩ := hzero
   have hN := ((θ.isSmoothForm.of_le (by simp)).continuous_norm_metricDual.pow 2).add
     (continuous_norm_sq s hφ)
   have hN₀ : 0 ≤ fun x ↦ ‖θ♯ x‖ ^ 2 + ‖φ x‖ ^ 2 := fun x ↦ by positivity
-  simp only [hgauge, hcurv, hdirac, sub_self, norm_zero, ne_eq, OfNat.ofNat_ne_zero,
+  simp only [hgauge, hcurv, hdirac, norm_zero, ne_eq, OfNat.ofNat_ne_zero,
     not_false_eq_true, zero_pow, zero_div, add_zero, integral_zero] at hle
   have hint : ∫ x, (‖θ♯ x‖ ^ 2 + ‖φ x‖ ^ 2) ∂riemannianVolume IB B = 0 :=
     le_antisymm (nonpos_of_mul_nonpos_right hle hc) (integral_nonneg hN₀)
   have := isOpenPosMeasure_riemannianVolume (I := IB) (M := B)
-  have hzero := (hN.ae_eq_iff_eq (riemannianVolume IB B) continuous_const).1
+  have hN₁ := (hN.ae_eq_iff_eq (riemannianVolume IB B) continuous_const).1
     ((integral_eq_zero_iff_of_nonneg hN₀ hN.integrable_of_compactSpace).1 hint)
   have h (x : B) : ‖θ♯ x‖ ^ 2 = 0 ∧ ‖φ x‖ ^ 2 = 0 :=
-    (add_eq_zero_iff_of_nonneg_left (sq_nonneg _) (sq_nonneg _)).1 (congrFun hzero x)
+    (add_eq_zero_iff_of_nonneg_left (sq_nonneg _) (sq_nonneg _)).1 (congrFun hN₁ x)
   refine ⟨Subtype.ext (funext fun x ↦ RoughForm.metricDual_eq_zero_iff.1 ?_), funext fun x ↦ ?_⟩
   · simpa using (h x).1
   · simpa using (h x).2
 
 omit [MeasurableSpace B] [BorelSpace B] in
-/-- **Nondegeneracy at a large spinor.** Let `|ψ|² ≥ m` and `|∇_(A, v) ψ| ≤ κ |v|` with
-`12 κ < m`. If a smooth variation `(θ, φ)` satisfies the gauge-fixing equation `d₀*(θ♯, φ) = 0` and
-the linearized Seiberg–Witten equations `d⁺θ = q'(ψ, φ)` and `D_A⁺ φ + (i / 2) c(θ♯) ψ = 0` at
-`(A, ψ)`, then `θ = 0` and `φ = 0`. -/
+/-- **Injectivity at a large spinor.** Let `|ψ|² ≥ m` and `|∇_(A, v) ψ| ≤ κ |v|` with
+`12 κ < m`. If the gauge-fixed linearization at `(A, ψ)` vanishes on a smooth variation `(θ, φ)`,
+that is, `d₀*(θ♯, φ) = 0`, `d⁺θ = q'(ψ, φ)` and `D_A⁺ φ + (i / 2) c(θ♯) ψ = 0`, then `θ = 0` and
+`φ = 0`. -/
 theorem eq_zero_of_gaugeFixedLinearization_eq_zero (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2)
     (hA' : IsConnectionForm A') {θ : SmoothForm IB B ℝ 1}
     {ψ φ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y} (hψ : Smooth[1] ψ) (hφ : Smooth[1] φ)
     {m κ : ℝ} (hm : ∀ x, m ≤ ‖ψ x‖ ^ 2) (hκ : ∀ x v, ‖(∇⁺) ψ x v‖ ≤ κ * ‖v‖) (hκm : 12 * κ < m)
-    (hgauge : ∀ x, SeibergWitten.gaugeAdjoint IB ψ (θ♯, φ) x = 0)
-    (hcurv : ∀ x, (2 : ℝ)⁻¹ • (d♯[θ, x] + ⋆[s, x] d♯[θ, x]) = q'[s, ψ x, φ x])
-    (hdirac : ∀ x, (D⁺) φ x + (Complex.I / 2) • c⁺[x] (θ♯ x) (ψ x) = 0) : θ = 0 ∧ φ = 0 := by
+    (hzero : ∀ x, s.gaugeFixedLinearization hs A' ψ (θ, φ) x = 0) : θ = 0 ∧ φ = 0 := by
   let _ : MeasurableSpace B := borel B
   have : BorelSpace B := ⟨rfl⟩
   exact eq_zero_of_mul_integral_le s hs hφ (by linarith)
-    (s.mul_integral_norm_sq_le_integral_gaugeFixedLinearization hs h₂ hA' θ hψ hφ hm hκ) hgauge
-    hcurv hdirac
+    (s.mul_integral_norm_sq_le_integral_gaugeFixedLinearization hs h₂ hA' θ hψ hφ hm hκ) hzero
 
 /-! ### Large multiples of a nowhere-vanishing spinor -/
 
@@ -602,8 +667,7 @@ theorem exists_forall_mul_integral_norm_sq_le_integral_gaugeFixedLinearization_s
       (φ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y), (Smooth[1] φ) →
       c * r * ∫ x, (‖θ♯ x‖ ^ 2 + ‖φ x‖ ^ 2) ∂riemannianVolume IB B ≤
         ∫ x, (SeibergWitten.gaugeAdjoint IB (√r • u) (θ♯, φ) x ^ 2 / 4 +
-          ‖(2 : ℝ)⁻¹ • (d♯[θ, x] + ⋆[s, x] d♯[θ, x]) - q'[s, √r • u x, φ x]‖ ^ 2 +
-            ‖(D⁺) φ x + (Complex.I / 2) • c⁺[x] (θ♯ x) (√r • u x)‖ ^ 2)
+          ‖s.curvatureRow (√r • u) (θ, φ) x‖ ^ 2 + ‖s.diracRow hs A' (√r • u) (θ, φ) x‖ ^ 2)
           ∂riemannianVolume IB B := by
   obtain ⟨m, hm₀, hm⟩ := isCompact_univ.exists_forall_le' (continuous_norm_sq s hu).continuousOn
     (a := 0) fun x _ ↦ by have := hu₀ x; positivity
@@ -625,17 +689,15 @@ theorem exists_forall_mul_integral_norm_sq_le_integral_gaugeFixedLinearization_s
     exact mul_le_mul_of_nonneg_left (hK x v) (Real.sqrt_nonneg r)
 
 omit [MeasurableSpace B] [BorelSpace B] in
-/-- **Nondegeneracy at `√r u` for large `r`.** Let `u` be a nowhere-vanishing smooth positive
-spinor on a closed four-manifold. For every sufficiently large `r`, a smooth variation `(θ, φ)` that
-satisfies the gauge-fixing equation and the linearized Seiberg–Witten equations at `(A, √r u)` is
-zero. -/
+/-- **Injectivity at `√r u` for large `r`.** Let `u` be a nowhere-vanishing smooth positive
+spinor on a closed four-manifold. For every sufficiently large `r`, a smooth variation `(θ, φ)` on
+which the gauge-fixed linearization at `(A, √r u)` vanishes is zero. -/
 theorem exists_forall_eq_zero_of_gaugeFixedLinearization_sqrt_smul_eq_zero
     (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2) (hA' : IsConnectionForm A')
     {u : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y} (hu : Smooth[1] u) (hu₀ : ∀ x, u x ≠ 0) :
     ∃ R, ∀ r ≥ R, ∀ (θ : SmoothForm IB B ℝ 1) (φ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y),
-      (Smooth[1] φ) → (∀ x, SeibergWitten.gaugeAdjoint IB (√r • u) (θ♯, φ) x = 0) →
-      (∀ x, (2 : ℝ)⁻¹ • (d♯[θ, x] + ⋆[s, x] d♯[θ, x]) = q'[s, √r • u x, φ x]) →
-      (∀ x, (D⁺) φ x + (Complex.I / 2) • c⁺[x] (θ♯ x) (√r • u x) = 0) → θ = 0 ∧ φ = 0 := by
+      (Smooth[1] φ) → (∀ x, s.gaugeFixedLinearization hs A' (√r • u) (θ, φ) x = 0) →
+        θ = 0 ∧ φ = 0 := by
   let _ : MeasurableSpace B := borel B
   have : BorelSpace B := ⟨rfl⟩
   obtain ⟨c, hc, R, hR⟩ :=

@@ -84,8 +84,10 @@ theorem IsCliffordCompatibleAt.diracOperator_clifford_eq_add_sum
         map_smul' a v := by simp only [map_smul, smul_apply, RingHom.id_apply] })
     (ContinuousLinearMap.ext fun v ↦ hcomp.leibniz hY hσ v) e
 
-/-- **The Dirac operator of `c(Y) σ`.** Under the hypotheses of
-`CovariantDerivative.IsCliffordCompatibleAt.diracOperator_clifford_eq_add_sum`,
+/-- **The Dirac operator of `c(Y) σ`.** Let `∇` be Clifford compatible at `x` with `c` and a
+connection `∇ᵀ` on the tangent bundle, and let `c` satisfy the Clifford relation
+`c(u) c(w) + c(w) c(u) = -2 ⟪u, w⟫` for all tangent vectors `u` and `w` at `x`. For a vector field
+`Y` and a section `σ` differentiable at `x`, and every orthonormal basis `eᵢ` of the tangent space,
 
 `D (c(Y) σ) = -c(Y) D σ - 2 ∇_Y σ - (∑ᵢ ⟪∇ᵀ_{eᵢ} Y, eᵢ⟫) σ`
 `    + (1 / 2) ∑ᵢ ∑ⱼ (⟪∇ᵀ_{eᵢ} Y, eⱼ⟫ - ⟪∇ᵀ_{eⱼ} Y, eᵢ⟫) c(eᵢ) c(eⱼ) σ`

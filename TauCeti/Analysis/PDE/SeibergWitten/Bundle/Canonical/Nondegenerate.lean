@@ -9,7 +9,7 @@ public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SmoothCanonicalSpinor
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Linearization
 
 /-!
-# Nondegeneracy of Taubes's canonical solution for large `r`
+# Injectivity of the linearization at Taubes's canonical solution for large `r`
 
 Let `B` be a closed Riemannian four-manifold with an orthogonal almost complex structure `J`, and
 let `u₀` be the canonical spinor of its canonical `Spinᶜ` structure
@@ -19,14 +19,15 @@ canonical connection `A₀` satisfies `D_(A₀)⁺ u₀ = 0`
 `halfSpinorDiracOperator_canonicalSpinor_eq_zero_of_phaseForm_eq_zero`), so `(A₀, √r u₀)` solves the
 Seiberg–Witten equations with perturbation `F_(A₀)⁺ - q(√r u₀)`, for every `r ≥ 0`.
 
-This file proves that this solution is nondegenerate for large `r`: a smooth variation in the kernel
-of the gauge-fixed linearization at `(A₀, √r u₀)` is zero
+This file proves that for large `r` the gauge-fixed linearization at `(A₀, √r u₀)`
+(`TauCeti.SpinCStructure.gaugeFixedLinearization`) has trivial kernel on smooth variations
 (`TauCeti.OrthonormalFrameBundle.`
 `exists_forall_eq_zero_of_gaugeFixedLinearization_sqrt_smul_canonicalSpinor_eq_zero`). The
 canonical spinor has constant norm, so this is `TauCeti.SpinCStructure.`
 `exists_forall_eq_zero_of_gaugeFixedLinearization_sqrt_smul_eq_zero`. The argument uses neither the
 closedness of the Kähler form nor the choice of `A₀`, and the statement holds for every connection
-on the determinant circle bundle.
+on the determinant circle bundle. This is the kernel half of the nondegeneracy of the solution; the
+surjectivity of the linearization is not proved here.
 
 ## References
 
@@ -109,40 +110,24 @@ local notation "s_J" => canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂
 /-- The canonical spinor `u₀`. -/
 local notation "u₀" => canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u
 
--- The tangent spaces have the dimension of the model space.
-local instance (x : B) : Fact (finrank ℝ (TangentSpace IB x) = 4) :=
-  ⟨(Fact.out : finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ EB).symm.trans
-    finrank_euclideanSpace_fin⟩
-
 include hJV hu in
-/-- **Taubes's canonical solution is nondegenerate for large `r`.** On the canonical `Spinᶜ`
-structure of a closed almost Hermitian four-manifold let `u₀` be the canonical spinor of a nonzero
-model spinor `u` on the canonical line, and let `A` be a connection on the determinant circle
-bundle, for instance Taubes's `A₀`. For every sufficiently large `r`, the only smooth variation
-`(θ, φ)` with
+/-- **The linearization at Taubes's canonical solution is injective for large `r`.** On the
+canonical `Spinᶜ` structure of a closed almost Hermitian four-manifold let `u₀` be the canonical
+spinor of a nonzero model spinor `u` on the canonical line, and let `A` be a connection on the
+determinant circle bundle, for instance Taubes's `A₀`. For every sufficiently large `r`, the only
+smooth variation `(θ, φ)` with
 
 `2 div θ♯ + Re⟪i √r u₀, φ⟫ = 0`, `d⁺θ = q'(√r u₀, φ)` and `D_A⁺ φ + (i / 2) c(θ♯) (√r u₀) = 0`,
 
-the gauge-fixing equation and the Seiberg–Witten equations linearized at `(A, √r u₀)`, is zero. -/
+the kernel of the gauge-fixed linearization at `(A, √r u₀)`
+(`TauCeti.SpinCStructure.gaugeFixedLinearization`), is zero. -/
 theorem exists_forall_eq_zero_of_gaugeFixedLinearization_sqrt_smul_canonicalSpinor_eq_zero
     (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2) (hu₀ : u ≠ 0) (hA' : IsConnectionForm A') :
     ∃ R, ∀ r ≥ R, ∀ (θ : SmoothForm IB B ℝ 1) (φ : ∀ y, (s_J).halfSpinorBundle o hQ b ρ hρ 1 y),
       ContMDiff IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1)) ∞
         (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) y (φ y)) →
-      (∀ x, gaugeAdjoint IB (√r • u₀) (RoughForm.metricDual θ.val, φ) x = 0) →
-      (∀ x, (2 : ℝ)⁻¹ • ((alternatingFormEquiv (TangentSpace IB x) 2).symm
-            ((mextDerivₗ IB 1 θ).val x) +
-          ((s_J).fiberOrientation (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x).hodgeStar
-            (Fact.out : finrank ℝ (TangentSpace IB x) = 4).symm
-              ((alternatingFormEquiv (TangentSpace IB x) 2).symm ((mextDerivₗ IB 1 θ).val x))) =
-        ((s_J).twoFormEquiv hQ b x).symm
-          ((s_J).quadraticTwoFormPolarBundle o hQ b ρ hρ x (√r • u₀ x) (φ x))) →
-      (∀ x, (s_J).halfSpinorDiracOperator o hQ b ρ hρ hs A' (leviCivitaConnection IB B) rfl
-            (isMetricCompatible_leviCivitaConnection IB) φ x +
-          (Complex.I / 2) • (s_J).cliffordMul o hQ b ρ hρ rfl x (RoughForm.metricDual θ.val x)
-            (√r • u₀ x) = 0) →
-      θ = 0 ∧ φ = 0 := by
-  exact (s_J).exists_forall_eq_zero_of_gaugeFixedLinearization_sqrt_smul_eq_zero hs hW hA'
+      (∀ x, (s_J).gaugeFixedLinearization hs A' (√r • u₀) (θ, φ) x = 0) → θ = 0 ∧ φ = 0 :=
+  (s_J).exists_forall_eq_zero_of_gaugeFixedLinearization_sqrt_smul_eq_zero hs hW hA'
     (contMDiff_canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu)
     (canonicalSpinor_ne_zero hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hu₀)
 
