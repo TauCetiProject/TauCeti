@@ -149,6 +149,28 @@ theorem val_compress_mkAlgHom_e {ν : I →₀ ℕ} {i : Fin n → I} (hi : cont
     ((isMulCentral_mkAlgHom_contentIdempotent ν).comm _), ← map_mul, contentIdempotent_mul_e]
   simp only [hi, ite_true]
 
+/-- Sequence idempotents of other contents vanish when compressed to the content corner. -/
+@[simp]
+theorem compress_mkAlgHom_e_eq_zero_of_content_ne {ν : I →₀ ℕ} (i : Fin n → I)
+    (hi : content i ≠ ν) :
+    (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (Λ := Λ) ν).compress
+      (mkAlgHom (e i)) = 0 := by
+  apply Subtype.ext
+  rw [IsIdempotentElem.val_compress_of_commute _
+    ((isMulCentral_mkAlgHom_contentIdempotent _).comm _), ← map_mul,
+    contentIdempotent_mul_e, ite_eq_right hi, map_zero, IsIdempotentElem.Corner.val_zero]
+
+/-- The compressed generators satisfy the cyclotomic relation on the first strand. -/
+@[simp]
+theorem compress_mkAlgHom_y_pow_mul_compress_mkAlgHom_e (ν : I →₀ ℕ)
+    (r : Fin n) (hr : (r : ℕ) = 0) (i : Fin n → I) :
+    (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (Λ := Λ) ν).compress
+        (mkAlgHom (y r)) ^ Λ (i r) *
+      (isIdempotentElem_mkAlgHom_contentIdempotent ν).compress (mkAlgHom (e i)) = 0 := by
+  simp only [← IsIdempotentElem.compressAlgHom_apply _ k
+    (isMulCentral_mkAlgHom_contentIdempotent ν)]
+  rw [← map_pow, ← map_mul, mkAlgHom_y_pow_mul_mkAlgHom_e r hr, map_zero]
+
 /-- The images of the content idempotents of the sequences of length `n` form a complete
 family of orthogonal idempotents of the cyclotomic quotient. -/
 theorem completeOrthogonalIdempotents_mkAlgHom_contentIdempotent :

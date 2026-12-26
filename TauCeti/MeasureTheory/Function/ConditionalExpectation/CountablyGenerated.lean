@@ -58,7 +58,7 @@ open MeasureTheory Set TopologicalSpace
 open scoped ENNReal
 
 variable {α E : Type*} {m m0 : MeasurableSpace α} {μ : Measure α}
-  [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 namespace TauCeti
 

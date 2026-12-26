@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Scaling
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Albanese
 import TauCeti.AlgebraicGeometry.AbelianVariety.MorphismGroup
+import TauCeti.AlgebraicGeometry.Birational.RationalMap.IsoOfOpenImmersion
+import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.Basic
 import TauCeti.AlgebraicGeometry.Rigidity.Relative
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 
@@ -15,8 +17,10 @@ import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 # Rational curves in abelian varieties
 
 Every morphism from the native projective line over a field to an abelian variety is
-constant. Consequently, every pointed morphism is the identity section, and the trivial
-abelian variety has the Albanese property for the projective line with any rational base point.
+constant, and so is every morphism from the torus `Spec k[t, t⁻¹]`, which extends to the
+projective line by the valuative criterion of properness. Consequently, every pointed morphism
+from the projective line is the identity section, and the trivial abelian variety has the Albanese
+property for the projective line with any rational base point.
 
 For scaling `s`, rigidity makes the defect `(s ≫ f) * (pr₁ ≫ f)⁻¹` depend only on the Laurent
 parameter. The fixed section `[0 : 1]` makes that defect trivial. The dense orbit of `[1 : 1]`
@@ -26,6 +30,7 @@ no algebraic-closure descent is needed.
 ## Main declarations
 
 * `projectiveLine.eq_toUnit_comp`: a morphism equals its constant value at any rational point.
+* `projectiveLine.eq_toUnit_comp_torus`: the same for morphisms from the torus `Spec k[t, t⁻¹]`.
 * `projectiveLine.existsUnique_constant`: the unique constant through which a morphism factors.
 * `projectiveLine.eq_one_of_comp_eq_one`: a pointed morphism is trivial.
 * `projectiveLine.homEquiv_symm_map_comp_eq`: rational evaluations of a represented family over
@@ -56,7 +61,7 @@ section Ring
 variable {k : Type u} [CommRing k]
 
 /-- The Laurent-parameter scheme as an object over the coefficient scheme. -/
-private noncomputable abbrev torusOver (k : Type u) [CommRing k] : Over (Spec (.of k)) :=
+noncomputable abbrev torusOver (k : Type u) [CommRing k] : Over (Spec (.of k)) :=
   Over.mk (scalingToBase k)
 
 /-- The section `[1 : 1]` as a morphism in the over category. -/
@@ -66,9 +71,14 @@ private noncomputable def oneOver (k : Type u) [CommRing k] :
     simpa using polynomialPoint_over k (RingHom.id k) 1 1)
 
 /-- The parameter section at one as a morphism in the over category. -/
-private noncomputable def unitOver (k : Type u) [CommRing k] :
+noncomputable def unitOver (k : Type u) [CommRing k] :
     𝟙_ (Over (Spec (.of k))) ⟶ torusOver k :=
   Over.homMk (scalingUnit k) (scalingUnit_over k)
+
+/-- The underlying scheme morphism of `unitOver` is the parameter section `t = 1`. -/
+@[simp]
+lemma unitOver_left (k : Type u) [CommRing k] : (unitOver k).left = scalingUnit k := by
+  simp [unitOver]
 
 /-- The torus chart as a morphism in the over category. -/
 private noncomputable def torusInclusionOver (k : Type u) [CommRing k] :
@@ -148,6 +158,26 @@ lemma eq_toUnit_comp (A : AbelianVariety k) (f : toOver k ⟶ A.toOver)
     simpa only [← Category.assoc, comp_toUnit, toUnit_unit, Category.id_comp] using h
   rw [hp]
   exact hc
+
+/-- **Morphisms from the torus to an abelian variety are constant.** Every morphism over `k` from
+the torus `Spec k[t, t⁻¹]` to an abelian variety is its constant value at any rational point. -/
+lemma eq_toUnit_comp_torus (A : AbelianVariety k) (f : torusOver k ⟶ A.toOver)
+    (p : 𝟙_ (Over (Spec (.of k))) ⟶ torusOver k) :
+    f = toUnit (torusOver k) ≫ p ≫ f := by
+  -- `f` extends along the torus chart, since the local rings of the projective line are valuation
+  -- rings and `A` is proper
+  let : (scalingBase k).Over (Spec (.of k)) := ⟨scalingToBase k⟩
+  let : A.toScheme.Over (Spec (.of k)) := ⟨A.toOver.hom⟩
+  have : IsProper (A.toScheme ↘ Spec (.of k)) := A.isProper
+  have : (torusInclusion k).IsOver (Spec (.of k)) := ⟨torusInclusion_over k⟩
+  have : f.left.IsOver (Spec (.of k)) := ⟨Over.w f⟩
+  have hY := Scheme.IsCurveOver.valuationRing_stalk k (projectiveLine k)
+  obtain ⟨g, hg, hfg⟩ := Scheme.exists_isOver_and_comp_eq_of_isOpenImmersion
+    (S := Spec (.of k)) hY (torusInclusion k) f.left
+  let g' : toOver k ⟶ A.toOver := Over.homMk g hg.comp_over
+  have hf : f = torusInclusionOver k ≫ g' := Over.OverMorphism.ext hfg.symm
+  rw [hf, eq_toUnit_comp A g' (p ≫ torusInclusionOver k)]
+  simp
 
 /-- Every morphism from the native projective line to an abelian variety factors through a unique
 constant. -/
