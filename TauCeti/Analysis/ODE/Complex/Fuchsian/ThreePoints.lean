@@ -128,7 +128,14 @@ theorem fuchsian_coeffs_eq_riemann {α β γ a₁ a₂ b₁ b₂ c₁ c₂ : ℂ
   have hzβ' := sub_ne_zero.2 hzβ
   have hzγ' := sub_ne_zero.2 hzγ
   refine ⟨by simpa [Fin.sum_univ_three] using hfz, ?_⟩
-  simp [Fin.sum_univ_three, Fin.prod_univ_three, ← Finset.filter_ne', Finset.prod_filter] at hgz
+  have h0 : Finset.univ.erase (0 : Fin 3) = {1, 2} := by decide
+  have h1 : Finset.univ.erase (1 : Fin 3) = {0, 2} := by decide
+  have h2 : Finset.univ.erase (2 : Fin 3) = {0, 1} := by decide
+  simp only [Fin.sum_univ_three, Fin.prod_univ_three, h0, h1, h2,
+    Finset.prod_pair (show (1 : Fin 3) ≠ 2 by decide),
+    Finset.prod_pair (show (0 : Fin 3) ≠ 2 by decide),
+    Finset.prod_pair (show (0 : Fin 3) ≠ 1 by decide),
+    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] at hgz
   rw [eq_div_iff (by simp [hzα', hzβ', hzγ'])]
   linear_combination hgz
 
@@ -168,7 +175,10 @@ theorem fuchsian_coeffs_eq_riemann_infty {α β a₁ a₂ b₁ b₂ c₁ c₂ : 
   have hzα' := sub_ne_zero.2 hz.1
   have hzβ' := sub_ne_zero.2 hz.2
   refine ⟨by simpa [Fin.sum_univ_two] using hfz, ?_⟩
-  simp [Fin.sum_univ_two, Fin.prod_univ_two, ← Finset.filter_ne', Finset.prod_filter] at hgz
+  have h0 : Finset.univ.erase (0 : Fin 2) = {1} := by decide
+  have h1 : Finset.univ.erase (1 : Fin 2) = {0} := by decide
+  simp only [Fin.sum_univ_two, Fin.prod_univ_two, h0, h1, Finset.prod_singleton,
+    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one] at hgz
   rw [eq_div_iff (by simp [hzα', hzβ'])]
   linear_combination hgz
 
@@ -197,7 +207,8 @@ theorem fuchsian_coeffs_eq_euler {c ρ ρ' σ σ' : ℂ} {f g : ℂ → ℂ}
     Finset.sum_singleton] at hsum
   have hgeq (z : ℂ) (hz : z ≠ c) : g z = ρ * ρ' / (z - c) ^ 2 := by
     have h := (hfg z (by simpa using hz)).2
-    simp at h
+    simp only [Finset.univ_unique, Fin.default_eq_zero, Matrix.cons_val_fin_one,
+      Finset.prod_singleton, Finset.sum_singleton, Finset.erase_singleton, Finset.prod_empty] at h
     have hzc := sub_ne_zero.2 hz
     rw [eq_div_iff (pow_ne_zero 2 hzc)]
     field_simp at h
