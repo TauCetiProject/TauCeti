@@ -8,8 +8,9 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.ContinuousMultilinearMap
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Algebra
 public import TauCeti.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Analysis.Normed.Module.Multilinear.IteratedApply
 import TauCeti.Geometry.Manifold.VectorBundle.ContinuousMultilinearMap.Apply
-import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.SMul
 import TauCeti.Geometry.Manifold.VectorBundle.Section.FiniteSpan
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleDistribution.Duality
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleMap.Lp
@@ -104,33 +105,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   {κ κ₂ κr ν : Type*} [Fintype κ] [Fintype κ₂] [Fintype κr] [Fintype ν]
   {s : ℝ} {p : ℝ≥0} [Fact (1 ≤ (p : ℝ≥0∞))]
 
-/-! ### Expansions of multilinear maps in products -/
-
-section Expansion
-
-variable {X Y Z N : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [NormedAddCommGroup Y]
-  [NormedSpace ℝ Y] [NormedAddCommGroup Z] [NormedSpace ℝ Z] [NormedAddCommGroup N]
-  [NormedSpace ℝ N] {ι ι' : Type*} [Fintype ι] [Fintype ι'] (B : X →L[ℝ] Y →L[ℝ] Y)
-
-/-- For an action `B` of `X` on `Y` and continuous linear maps `C j l : Z → X` and `D j : N → Y`,
-the map sending `a : N` to the continuous multilinear map
-`z ↦ ∑ j, B (C j l₁ (z l₁)) (B (C j l₂ (z l₂)) (⋯ (D j a)))`, for a fixed enumeration `l₁, l₂, …` of
-the index type. -/
-private def expansionL (C : ι' → ι → Z →L[ℝ] X) (D : ι' → N →L[ℝ] Y) :
-    N →L[ℝ] ContinuousMultilinearMap ℝ (fun _ : ι ↦ Z) Y :=
-  ∑ j, (((ContinuousMultilinearMap.mkPiAlgebraFin ℝ (Fintype.card ι)
-    (Y →L[ℝ] Y)).compContinuousLinearMap fun k ↦
-      B ∘L C j ((Fintype.equivFin ι).symm k)).domDomCongr
-        (Fintype.equivFin ι).symm).flipLinear ∘L D j
-
-/-- The defining formula of `expansionL`. -/
-private theorem expansionL_apply (C : ι' → ι → Z →L[ℝ] X) (D : ι' → N →L[ℝ] Y) (a : N) (z : ι → Z) :
-    expansionL B C D a z = ∑ j, (List.ofFn fun k ↦
-      B (C j ((Fintype.equivFin ι).symm k) (z ((Fintype.equivFin ι).symm k)))).prod (D j a) := by
-  simp [expansionL]
-
-end Expansion
-
 /-! ### Products with scalar functions -/
 
 section Scalar
@@ -214,10 +188,11 @@ private def multilinearApplyOfCoframe (hp : 1 < p) (hsp : (finrank ℝ E : ℝ) 
     P.besselPotentialSpace s p →L[ℝ] ContinuousMultilinearMap ℝ
       (fun _ : ι ↦ A.besselPotentialSpace s p) (A₂.besselPotentialSpace s p) :=
   let _ := Classical.decEq ι
-  expansionL
-    (R.besselPotentialBilinOfFinrankLtL A₂ A₂ (ContMDiffSection.clmSMul 𝓘(ℝ, E) G₂ ∞ W₂) hp hsp)
-    (fun (J : ι → Fin m) l ↦ A.besselPotentialMapCLM R (c (J l)).contMDiff s
-      (by exact_mod_cast hp) ENNReal.coe_ne_top)
+  ContinuousMultilinearMap.sumIteratedApplyL (Fintype.equivFin ι).symm
+    (fun (J : ι → Fin m) l ↦ R.besselPotentialBilinOfFinrankLtL A₂ A₂
+      (ContMDiffSection.clmSMul 𝓘(ℝ, E) G₂ ∞ W₂) hp hsp ∘L
+        A.besselPotentialMapCLM R (c (J l)).contMDiff s (by exact_mod_cast hp)
+          ENNReal.coe_ne_top)
     fun J ↦ P.besselPotentialMapCLM A₂
       (ContMDiffSection.continuousMultilinearMapApply G₂ W₂ fun l ↦ t (J l)).contMDiff s
       (by exact_mod_cast hp) ENNReal.coe_ne_top
@@ -258,7 +233,9 @@ private theorem multilinearApplyOfCoframe_apply (htc : ∀ x v, ∑ j, (c j x v 
   simp only [hsum]
   refine ⟨.sum _ fun J _ ↦ (hterm J).1, ?_⟩
   rw [ofSection_sum _ fun J _ ↦ (hterm J).1, ← Finset.sum_congr rfl fun J _ ↦ (hterm J).2,
-    ← map_sum, multilinearApplyOfCoframe, expansionL_apply]
+    ← map_sum, multilinearApplyOfCoframe,
+    ContinuousMultilinearMap.sumIteratedApplyL_apply_apply]
+  simp only [ContinuousLinearMap.comp_apply]
 
 end Coframe
 
