@@ -31,12 +31,7 @@ fails when `p` is separable and `j ≠ 0` in `F` (`Polynomial.not_pow_dvd_deriva
 
 ## Main results
 
-* `Polynomial.C_leadingCoeff_mul_prod_squarefreeFactor_pow_sub_one`:
-  `lc(f) ∏_{1 ≤ i ≤ deg f} gᵢ^(i-1) = f / rad(f)`.
-* `Polynomial.mem_Icc_of_dvd_squarefreeFactor`: if a non-unit divides `gⱼ`, then
-  `1 ≤ j ≤ deg f`.
-* `Polynomial.exists_eq_pow_mul_of_dvd_squarefreeFactor`: an irreducible divisor `p` of `gⱼ`
-  divides `f` exactly `j` times.
+* `Polynomial.separable_of_squarefree_of_dvd`: every squarefree divisor of `f ≠ 0` is separable.
 * `Polynomial.separable_squarefreeFactor`: each `gᵢ` is separable.
 * `Polynomial.not_pow_dvd_derivative_of_dvd_squarefreeFactor`: for a non-unit divisor `p` of `gⱼ`,
   `pʲ ∤ f'`.
@@ -52,7 +47,6 @@ fails when `p` is separable and `j ≠ 0` in `F` (`Polynomial.not_pow_dvd_deriva
 The proofs are adapted from B. Braams, `lean-POLY` (<https://github.com/bjbraams/lean-POLY>),
 `POLY/Squarefree/Decomposition.lean` (`POLY.Polynomial.separable_squarefreeFactor`,
 `POLY.Polynomial.not_pow_dvd_derivative`,
-`POLY.Polynomial.exists_eq_pow_mul_of_dvd_squarefreeFactor`,
 `POLY.Polynomial.gcd_derivative_eq_prod_squarefreeFactor_pow`,
 `POLY.Polynomial.div_gcd_derivative_eq_prod_squarefreeFactor`), stated there for monic `f`.
 -/
@@ -65,51 +59,6 @@ namespace Polynomial
 
 variable {F : Type*} [Field F] [DecidableEq F]
 
-/-- The quotient of `f` by its radical is `lc(f) ∏_{1 ≤ i ≤ deg f} gᵢ^(i-1)`. Both sides vanish
-for `f = 0`. -/
-theorem C_leadingCoeff_mul_prod_squarefreeFactor_pow_sub_one (f : F[X]) :
-    C f.leadingCoeff * ∏ i ∈ Finset.Icc 1 f.natDegree, squarefreeFactor f i ^ (i - 1) =
-      EuclideanDomain.divRadical f := by
-  refine EuclideanDomain.eq_divRadical ?_
-  rw [← prod_squarefreeFactor_eq_radical, mul_left_comm, ← Finset.prod_mul_distrib]
-  conv_rhs => rw [← C_leadingCoeff_mul_prod_squarefreeFactor_pow f]
-  congr 1
-  refine Finset.prod_congr rfl fun i hi ↦ ?_
-  rw [← pow_succ', Nat.sub_add_cancel (Finset.mem_Icc.mp hi).1]
-
-/-- If a non-unit divides the `j`-th squarefree factor of `f`, then `1 ≤ j ≤ deg f`: otherwise
-that factor is `1`. In particular `f ≠ 0`. -/
-theorem mem_Icc_of_dvd_squarefreeFactor {f p : F[X]} (hp : ¬IsUnit p) {j : ℕ}
-    (hpj : p ∣ squarefreeFactor f j) : j ∈ Finset.Icc 1 f.natDegree := by
-  by_contra hj
-  rw [Finset.mem_Icc, not_and_or, not_le, not_le, Nat.lt_one_iff] at hj
-  exact hp (isUnit_of_dvd_one (squarefreeFactor_eq_one hj ▸ hpj))
-
-/-- An irreducible divisor `p` of the `j`-th squarefree factor of `f` divides `f` exactly `j`
-times: `f = pʲ h` with `p ∤ h`. (If `f = 0`, `j = 0` or `j > deg f`, then `gⱼ = 1` has no
-irreducible divisor.) -/
-theorem exists_eq_pow_mul_of_dvd_squarefreeFactor {f p : F[X]} (hp : Irreducible p) {j : ℕ}
-    (hpj : p ∣ squarefreeFactor f j) : ∃ h, f = p ^ j * h ∧ ¬p ∣ h := by
-  have hj := mem_Icc_of_dvd_squarefreeFactor hp.not_isUnit hpj
-  have hf : f ≠ 0 := ne_zero_of_natDegree_gt (n := 0) (by have := Finset.mem_Icc.mp hj; omega)
-  obtain ⟨r, hr⟩ := hpj
-  have hpr : ¬p ∣ r := fun ⟨t, ht⟩ ↦ hp.not_isUnit
-    (squarefree_squarefreeFactor f j p ⟨t, by rw [hr, ht, mul_assoc]⟩)
-  refine ⟨C f.leadingCoeff * r ^ j *
-    ∏ i ∈ (Finset.Icc 1 f.natDegree).erase j, squarefreeFactor f i ^ i, ?_, ?_⟩
-  · conv_lhs => rw [← C_leadingCoeff_mul_prod_squarefreeFactor_pow f,
-      ← Finset.mul_prod_erase _ _ hj, hr]
-    ring
-  · intro hdvd
-    rcases hp.prime.dvd_or_dvd hdvd with h1 | h1
-    · rcases hp.prime.dvd_or_dvd h1 with h2 | h2
-      · exact hp.not_isUnit (isUnit_of_dvd_unit h2
-          (isUnit_C.mpr (leadingCoeff_ne_zero.mpr hf).isUnit))
-      · exact hpr (hp.prime.dvd_of_dvd_pow h2)
-    · obtain ⟨i, hi, hpi⟩ := (hp.prime.dvd_finsetProd_iff _).mp h1
-      exact hp.not_isUnit ((isCoprime_squarefreeFactor f (Finset.mem_erase.mp hi).1).isUnit_of_dvd'
-        (hp.prime.dvd_of_dvd_pow hpi) (hr ▸ dvd_mul_right p r))
-
 omit [DecidableEq F] in
 /-- If `ringChar F = 0` or `deg f < ringChar F`, an irreducible divisor of `f ≠ 0` is separable:
 its degree is at most `deg f`, hence nonzero in `F`. -/
@@ -119,20 +68,33 @@ theorem separable_of_irreducible_of_dvd {f p : F[X]}
   hp.separable_of_natCast_natDegree_ne_zero <| Nat.cast_ne_zero_of_le_of_ringChar hchar
     hp.natDegree_pos.ne' (natDegree_le_of_dvd hpf hf)
 
+omit [DecidableEq F] in
+/-- If `ringChar F = 0` or `deg f < ringChar F`, each squarefree divisor of `f ≠ 0` is separable. -/
+theorem separable_of_squarefree_of_dvd {f p : F[X]}
+    (hchar : ringChar F = 0 ∨ f.natDegree < ringChar F) (hf : f ≠ 0) (hp : Squarefree p)
+    (hpf : p ∣ f) : p.Separable := by
+  induction p using WfDvdMonoid.induction_on_irreducible with
+  | zero => exact (hp.ne_zero rfl).elim
+  | unit u hu => exact separable_one.of_dvd hu.dvd
+  | mul r q _ hq ih =>
+    obtain ⟨hqr, _, hr⟩ := squarefree_mul_iff.mp hp
+    exact (separable_of_irreducible_of_dvd hchar hf hq ((dvd_mul_right q r).trans hpf)).mul
+      (ih hr ((dvd_mul_left r q).trans hpf)) hqr.isCoprime
+
 /-- If `ringChar F = 0` or `deg f < ringChar F`, each squarefree factor of `f` is separable.
 Some hypothesis is needed: over `F = 𝔽_ℓ(t)`, the polynomial `f = Xˡ - t` is irreducible, so
 `g₁ = f`, but `f' = 0`. -/
 theorem separable_squarefreeFactor {f : F[X]}
     (hchar : ringChar F = 0 ∨ f.natDegree < ringChar F) (i : ℕ) :
     (squarefreeFactor f i).Separable := by
-  rw [squarefreeFactor_def]
-  refine separable_prod' (fun p hp q hq hpq ↦ ?_) fun p hp ↦ ?_
-  · rw [Finset.mem_filter] at hp hq
-    exact (pairwise_primeFactors_isRelPrime hp.1 hq.1 hpq).isCoprime
-  · rw [Finset.mem_filter, mem_primeFactors] at hp
-    have hf : f ≠ 0 := fun h ↦ by simp [h] at hp
-    exact separable_of_irreducible_of_dvd hchar hf (irreducible_of_normalized_factor p hp.1)
-      (dvd_of_mem_normalizedFactors hp.1)
+  by_cases hi : i = 0 ∨ f.natDegree < i
+  · rw [squarefreeFactor_eq_one hi]
+    exact separable_one
+  have hf : f ≠ 0 := ne_zero_of_natDegree_gt (n := 0) (by omega)
+  apply separable_of_squarefree_of_dvd hchar hf (squarefree_squarefreeFactor f i)
+  apply dvd_trans _ radical_dvd_self
+  rw [← prod_squarefreeFactor_eq_radical]
+  exact Finset.dvd_prod_of_mem _ (Finset.mem_Icc.mpr (by omega))
 
 /-- If `ringChar F = 0` or `deg f < ringChar F` and the non-unit `p` divides the `j`-th
 squarefree factor of `f`, then `pʲ ∤ f'`. For an irreducible factor `q` of `p`, `f = qʲ h` with
@@ -147,7 +109,7 @@ theorem not_pow_dvd_derivative_of_dvd_squarefreeFactor {f p : F[X]}
   have hqj := hqp.trans hpj
   have hj := Finset.mem_Icc.mp (mem_Icc_of_dvd_squarefreeFactor hp hpj)
   have hf : f ≠ 0 := ne_zero_of_natDegree_gt (n := 0) (by omega)
-  obtain ⟨h, hfh, hqh⟩ := exists_eq_pow_mul_of_dvd_squarefreeFactor hq hqj
+  obtain ⟨h, hfh, hqh⟩ := exists_eq_pow_mul_of_dvd_squarefreeFactor hq.not_isUnit hqj
   have hsep := separable_of_irreducible_of_dvd hchar hf hq
     (hfh ▸ dvd_mul_of_dvd_left (dvd_pow_self q (by omega)) h)
   have hjF : ¬q ∣ C (j : F) := fun hd ↦ hq.not_isUnit (isUnit_of_dvd_unit hd
