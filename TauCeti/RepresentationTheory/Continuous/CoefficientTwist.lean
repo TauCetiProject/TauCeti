@@ -667,7 +667,7 @@ theorem baseChangeAlongCoeffTwistIso_symm_tmul (h : ∀ a, f (σ a) = τ (f a)) 
   have key : (TensorAlong.tmul c (TensorAlong.tmul b m) :
       TensorAlong (τ : B →+* B) (TensorAlong f M)) =
         TensorAlong.tmul ((τ : B →+* B) b * c) (TensorAlong.tmul 1 m) := by
-    rw [← TensorAlong.tmul_smul, TensorAlong.smul_tmul', mul_one]
+    rw [← TensorAlong.tmul_smul, TensorAlong.smul_tmul', smul_eq_mul, mul_one]
   rw [key, RingHom.coe_coe,
     ← Iso.symm_apply_apply (ρ.baseChangeAlongCoeffTwistIso σ hσ f hf τ hτ h)
       (TensorAlong.tmul (τ b * c) (TensorAlong.tmul 1 m)),

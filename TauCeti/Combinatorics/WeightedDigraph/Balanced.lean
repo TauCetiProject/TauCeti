@@ -17,7 +17,8 @@ weights. Thus the sums of arborescences converging to and diverging from a root 
 Neither connectivity nor positivity is required, and loop weights are arbitrary.
 
 The main identity `TauCeti.arborescenceSum_eq_transpose_of_sum_eq_sum` allows different roots
-on its two sides. `TauCeti.arborescenceSum_eq_of_sum_eq_sum` gives root independence.
+on its two sides. `TauCeti.arborescenceSum_eq_of_sum_eq_sum` gives root independence,
+and `TauCeti.sum_arborescenceSum_of_sum_eq_sum` the sum over all roots.
 These follow from the adjugate matrix-tree theorem, since the out-degree Laplacian of
 balanced transposed weights is the transpose of the original Laplacian.
 
@@ -54,5 +55,12 @@ theorem arborescenceSum_eq_of_sum_eq_sum {w : V → V → R}
     arborescenceSum w r = arborescenceSum w s :=
   (arborescenceSum_eq_transpose_of_sum_eq_sum h r s).trans
     (arborescenceSum_eq_transpose_of_sum_eq_sum h s s).symm
+
+/-- For balanced directed weights, summing the arborescence sums over all roots multiplies the sum
+at any one root by the number of vertices. -/
+theorem sum_arborescenceSum_of_sum_eq_sum {w : V → V → R}
+    (h : ∀ v, ∑ u, w v u = ∑ u, w u v) (r : V) :
+    ∑ s, arborescenceSum w s = Fintype.card V * arborescenceSum w r := by
+  simp [arborescenceSum_eq_of_sum_eq_sum h _ r, card_univ]
 
 end TauCeti

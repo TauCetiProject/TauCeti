@@ -22,11 +22,24 @@ index.
   splits as its sum over the first `i` indices plus its value at `i`.
 * `Fin.map_partialProd`, `Fin.comp_partialProd`: applying a monoid homomorphism entrywise commutes
   with `Fin.partialProd` (`Fin.map_partialSum` and `Fin.comp_partialSum` for `Fin.partialSum`).
+* `Fin.apply_partialProd_of_forall_comp_eq`: homomorphisms which intertwine two families of
+  endomorphisms step by step intertwine their partial composites.
 * `Fin.forall_eq_prod_Iio_iff`, `Fin.forall_eq_sum_Iio_iff`: a family on `Fin k` is the family of
   partial products (sums) over `Finset.Iio` of `f` exactly when it starts at `1` (`0`) and each
   step multiplies by (adds) the corresponding value of `f`.
+* `Fin.eq_partialProd_iff`, `Fin.eq_partialSum_iff`: a tuple is the tuple of partial products (sums)
+  of `f` exactly when it starts at `1` (`0`) and its `i`-th step multiplies by (adds) `f i` on the
+  right, in any monoid.
+* `Fin.partialProd_succ_div_partialProd_castSucc`, `Fin.partialSum_succ_sub_partialSum_castSucc`:
+  in a commutative group, the quotient (difference) of consecutive partial products (sums) is the
+  corresponding entry.
 * `Fin.partialProd_one`, `Fin.partialSum_one`: the first partial product (sum) of a tuple in a
   monoid is its first entry.
+* `Fin.cons_one_partialProd_succ`, `Fin.partialProd_inv_cons_one_mul`: a tuple with `1` in front
+  as the tuple of partial products of its successive quotients (`Fin.cons_zero_partialSum_succ`,
+  `Fin.partialSum_neg_cons_zero_add` for sums and differences).
+* `Fin.partialProd_const`, `Fin.partialSum_const`: the partial products (sums) of a constant tuple
+  are the powers (multiples) of its value.
 * `Fin.partialProd_last_eq_mul_tail`, `Fin.partialProd_last_eq_init_mul`: the final partial
   product of a tuple in a monoid, split at its first or its last entry.
 * `Fin.partialProd_last_eq_prod_ofFn` and `Fin.partialSum_last_eq_sum_ofFn`: the final partial
@@ -48,6 +61,36 @@ index.
 public section
 
 namespace Fin
+
+/-- A tuple `p` is the tuple of partial products of `f` exactly when it starts at `1` and each
+successive term is the previous one times the corresponding entry of `f`. -/
+@[to_additive /-- A tuple `p` is the tuple of partial sums of `f` exactly when it starts at `0` and
+each successive term is the previous one plus the corresponding entry of `f`. -/]
+theorem eq_partialProd_iff {M : Type*} [Monoid M] {n : ℕ} {p : Fin (n + 1) → M} {f : Fin n → M} :
+    p = partialProd f ↔ p 0 = 1 ∧ ∀ i : Fin n, p i.succ = p i.castSucc * f i := by
+  refine ⟨?_, fun ⟨h0, hs⟩ ↦ funext fun i ↦ ?_⟩
+  · rintro rfl
+    exact ⟨partialProd_zero f, partialProd_succ f⟩
+  · induction i using Fin.induction with
+    | zero => rw [h0, partialProd_zero]
+    | succ i ih => rw [hs, ih, partialProd_succ]
+
+/-- In a commutative group, the quotient of consecutive partial products of a tuple is its
+corresponding entry. -/
+@[to_additive (attr := simp) /-- In a commutative additive group, the difference of consecutive
+partial sums of a tuple is its corresponding entry. -/]
+theorem partialProd_succ_div_partialProd_castSucc {G : Type*} [CommGroup G] {n : ℕ} (f : Fin n → G)
+    (i : Fin n) : partialProd f i.succ / partialProd f i.castSucc = f i := by
+  rw [partialProd_succ, mul_div_cancel_left]
+
+/-- The partial products of a constant tuple are the powers of its value. -/
+@[to_additive (attr := simp) /-- The partial sums of a constant tuple are the multiples of its
+value. -/]
+theorem partialProd_const {M : Type*} [Monoid M] {n : ℕ} (x : M) (i : Fin (n + 1)) :
+    partialProd (fun _ : Fin n ↦ x) i = x ^ (i : ℕ) := by
+  induction i using Fin.induction with
+  | zero => simp
+  | succ i ih => rw [partialProd_succ, ih, val_castSucc, val_succ, pow_succ]
 
 /-- The final partial product is the ordered product of all the entries. -/
 @[to_additive /-- The final partial sum is the ordered sum of all the entries. -/]
@@ -95,6 +138,22 @@ theorem partialProd_one {M : Type*} [Monoid M] {n : ℕ} (g : Fin (n + 1) → M)
     partialProd g 1 = g 0 := by
   simpa using partialProd_succ g 0
 
+/-- The partial products of a tuple after the first one, with `1` in front, are all its partial
+products. -/
+@[to_additive (attr := simp) /-- The partial sums of a tuple after the first one, with `0` in
+front, are all its partial sums. -/]
+theorem cons_one_partialProd_succ {M : Type*} [Monoid M] {n : ℕ} (f : Fin n → M) :
+    (cons 1 fun i : Fin n ↦ partialProd f i.succ : Fin (n + 1) → M) = partialProd f := by
+  simpa [tail_def] using cons_self_tail (partialProd f)
+
+/-- A tuple `x` with `1` in front is the tuple of partial products of its successive quotients
+`xᵢ₋₁⁻¹ * xᵢ`, where the first quotient is the first entry of `x`. -/
+@[to_additive /-- A tuple `x` with `0` in front is the tuple of partial sums of its successive
+differences `-xᵢ₋₁ + xᵢ`, where the first difference is the first entry of `x`. -/]
+theorem partialProd_inv_cons_one_mul {G : Type*} [Group G] {n : ℕ} (x : Fin n → G) :
+    partialProd (fun i ↦ ((cons 1 x : Fin (n + 1) → G) i.castSucc)⁻¹ * x i) = cons 1 x := by
+  simpa using partialProd_left_inv (cons 1 x : Fin (n + 1) → G)
+
 /-- The final partial product of a tuple is its first entry times the final partial product of
 its tail. -/
 theorem partialProd_last_eq_mul_tail {M : Type*} [Monoid M] {n : ℕ} (y : Fin (n + 1) → M) :
@@ -138,6 +197,21 @@ theorem comp_partialProd {G H F : Type*} [Monoid G] [Monoid H] [FunLike F G H]
     [MonoidHomClass F G H] (φ : F) {n : ℕ} (x : Fin n → G) :
     φ ∘ partialProd x = partialProd (φ ∘ x) :=
   funext (map_partialProd φ x)
+
+/-- If the homomorphisms `κ` intertwine the endomorphisms `θ i` with the `θ' i` step by step, then
+they intertwine the partial composites: `κ 0` after the first `j` of the `θ i` is the composite of
+the first `j` of the `θ' i` after `κ j`. -/
+theorem apply_partialProd_of_forall_comp_eq {M N : Type*} [MulOne M] [MulOne N] {n : ℕ}
+    {κ : Fin (n + 1) → M →* N} {θ : Fin n → Monoid.End M} {θ' : Fin n → Monoid.End N}
+    (h : ∀ i, (κ i.castSucc).comp (θ i) = (θ' i).comp (κ i.succ)) (j : Fin (n + 1)) (x : M) :
+    κ 0 (partialProd θ j x) = partialProd θ' j (κ j x) := by
+  induction j using Fin.induction generalizing x with
+  | zero =>
+    rw [partialProd_zero, partialProd_zero, Monoid.End.coe_one, Monoid.End.coe_one, id_eq, id_eq]
+  | succ i ih =>
+    have hi : κ i.castSucc (θ i x) = θ' i (κ i.succ x) := DFunLike.congr_fun (h i) x
+    rw [partialProd_succ, partialProd_succ, Monoid.End.coe_mul, Monoid.End.coe_mul,
+      Function.comp_apply, Function.comp_apply, ih, hi]
 
 /-- A product over `Fin n` of a family equal to `1` beyond `i` is its product over the first
 `i` indices times its value at `i`. -/

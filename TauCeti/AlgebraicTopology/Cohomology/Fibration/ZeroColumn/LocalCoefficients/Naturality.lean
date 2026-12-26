@@ -265,7 +265,7 @@ theorem serreCohomologySpectralSequenceSecondPageXZeroIsoCohomology_hom_naturali
         (serreCohomologySpectralSequenceSecondPageXZeroIsoCohomology R k M hp q st hs ht).hom =
       (serreCohomologySpectralSequenceSecondPageXZeroIsoCohomology R k M hp' q st hs ht).hom ≫
         LocalCoefficientSystem.cohomologyCoefficientMap
-          (serreFiberCohomologyLocalSystemMapOver hp hp' hf (ModuleCat.of R R) k M q) 0 := by
+          (serreFiberCohomologyLocalSystemMapOver hp hp' (ModuleCat.of R R) k M hf q) 0 := by
   rw [serreFiberCohomologyLocalSystemMapOver_def]
   rw [LocalCoefficientSystem.cohomologyCoefficientMap_comp,
     ← LocalCoefficientSystem.cohomologyPullback_id]

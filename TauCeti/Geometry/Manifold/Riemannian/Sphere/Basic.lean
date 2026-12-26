@@ -49,6 +49,8 @@ Thurston's eight model geometries.
 * `TauCeti.mfderiv_subtypeVal_sphereTangentProj`, `TauCeti.sphereTangentProj_mfderiv_subtypeVal`,
   and `TauCeti.ker_sphereTangentProj`: ambient projection formula, left-inverse identity, and kernel
   characterization for `TauCeti.sphereTangentProj`.
+* `TauCeti.mvfderiv_subtypeVal_sphereTangentProj_of_inner_eq_zero`: the tangent vector projected
+  from a vector `u` orthogonal to the radius is `u` itself, read in `E`.
 * `TauCeti.edist_le_riemannianEDist_sphere`: the chordal distance in `E` is at most the round
   distance.
 
@@ -223,6 +225,14 @@ theorem mfderiv_subtypeVal_sphereTangentProj (x : sphere (0 : E) 1) (u : E) :
   simp only [sphereTangentEquiv_sphereTangentProj, Submodule.coe_orthogonalProjectionOnto_apply,
     Submodule.starProjection_orthogonal_val,
     Submodule.starProjection_unit_singleton ℝ (norm_eq_of_mem_sphere x)]
+
+/-- Read in `E`, the tangent vector that `TauCeti.sphereTangentProj` assigns to an ambient vector
+`u` orthogonal to the radius vector `x` is `u` itself. -/
+theorem mvfderiv_subtypeVal_sphereTangentProj_of_inner_eq_zero {x : sphere (0 : E) 1} {u : E}
+    (hu : inner ℝ (x : E) u = 0) :
+    mvfderiv (𝓡 n) ((↑) : sphere (0 : E) 1 → E) x (sphereTangentProj (n := n) x u) = u := by
+  rw [mvfderiv_subtypeVal_sphere_eq_sphereTangentEquiv, coe_sphereTangentEquiv_apply,
+    mfderiv_subtypeVal_sphereTangentProj, hu, zero_smul, sub_zero]
 
 /-- On an ambient vector already orthogonal to the radius vector `x`, `TauCeti.sphereTangentProj`
 agrees with `(TauCeti.sphereTangentEquiv x).symm`. -/

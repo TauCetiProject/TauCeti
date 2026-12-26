@@ -21,7 +21,7 @@ import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.Analysis.Complex.Polynomial.LowerHalfPlane
 import TauCeti.Analysis.Polynomial.RootLocation
 import TauCeti.LinearAlgebra.Matrix.MvPolynomial.RankOne
-import TauCeti.RingTheory.MvPolynomial.LineRestriction
+import TauCeti.RingTheory.MvPolynomial.Line.Restriction
 
 /-!
 # Real stable polynomials
@@ -190,15 +190,7 @@ theorem IsRealStable.splits_map_eval {τ : Type*} {p : MvPolynomial (Option τ) 
         (eventually_nhdsWithin_of_forall (s := Set.Ioi 0) hbound)
     rw [hq, ← norm_pos_iff]
     exact (pow_pos hx _).trans_le hlim
-  refine Polynomial.Splits.of_splits_algebraMap (A := ℂ) (IsAlgClosed.splits _) fun a ha ↦ ?_
-  rw [Polynomial.mem_rootSet'] at ha
-  have him : a.im = 0 := by
-    rcases lt_trichotomy a.im 0 with h | h | h
-    · refine absurd ?_ (hupper (conj a) (by simpa using h))
-      rw [Polynomial.aeval_conj, ha.2, map_zero]
-    · exact h
-    · exact absurd ha.2 (hupper a h)
-  exact ⟨a.re, Complex.ext (by simp) (by simp [him])⟩
+  exact Polynomial.splits_of_aeval_ne_zero_of_im_pos hupper
 
 end MvPolynomial
 

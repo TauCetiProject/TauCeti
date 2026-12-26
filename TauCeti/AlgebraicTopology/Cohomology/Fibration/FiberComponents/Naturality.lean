@@ -280,7 +280,7 @@ theorem serreCohomologySpectralSequenceSecondPageXIsoDirectCellularCohomology_ho
         HomologicalComplex.homologyMap (directCellularCochainComplexCoefficientMap C
           ((LocalCoefficientSystem.pullback (X := _root_.TopCat.of C)
             ⟨Subtype.val, continuous_subtypeVal⟩).map
-              (serreFiberCohomologyLocalSystemMapOver hp hp' hf (ModuleCat.of R R) R M 0))) n := by
+              (serreFiberCohomologyLocalSystemMapOver hp hp' (ModuleCat.of R R) R M hf 0))) n := by
   rw [serreFiberCohomologyLocalSystemMapOver_def]
   have sq := CommSq.mk (hf.trans (Category.comp_id p).symm)
   have h := serreCohomologySpectralSequenceSecondPageXIsoDirectCellularCohomology_hom_naturality C C

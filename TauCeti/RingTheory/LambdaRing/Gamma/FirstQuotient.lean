@@ -7,6 +7,8 @@ module
 
 public import TauCeti.RingTheory.LambdaRing.Adams
 public import TauCeti.RingTheory.LambdaRing.Gamma.Basic
+import TauCeti.Data.Nat.Choose.Sum
+import TauCeti.RingTheory.LambdaRing.Binomial
 
 /-!
 # The λ- and Adams operations on the first γ-graded quotient
@@ -22,6 +24,9 @@ on the elements of `I` by integers:
 written with the sign `(-1)^(k+1)` to avoid truncated subtraction. Neither congruence needs `Λ`
 to be special or `I` to be a λ-ideal.
 
+If moreover `1` is a line element, the λ-operations of a translate `x + n` by an integer `n ≥ 1`
+follow: `λᵏ (x + n) ≡ (n choose k) + (n - 1 choose k - 1) x`. For `k = n` this is `1 + x`.
+
 When `I` is the kernel of an augmentation, `F¹ = I`
 (`TauCeti.PreLambdaStructure.gammaFiltration_one`), so the congruences describe the operations on
 the first γ-graded quotient `F¹/F²`. For `K₀` of a commutative ring with its rank augmentation,
@@ -31,6 +36,9 @@ that quotient is the Picard group, on which `λᵏ` therefore acts by `(-1)^(k-1
 
 * `TauCeti.PreLambdaStructure.lambda_sub_neg_one_pow_mul_mem_gammaFiltration_two`:
   `λᵏ x - (-1)^(k+1) x ∈ F²` for `x ∈ I` and `k ≥ 1`.
+* `TauCeti.PreLambdaStructure.lambda_add_natCast_sub_mem_gammaFiltration_two`:
+  `λᵏ (x + n) - ((n choose k) + (n - 1 choose k - 1) x) ∈ F²` for `x ∈ I` and `k, n ≥ 1`, when
+  `1` is a line element.
 * `TauCeti.PreLambdaStructure.adams_sub_natCast_mul_mem_gammaFiltration_two`:
   `ψᵏ x - k x ∈ F²` for `x ∈ I`.
 * `TauCeti.PreLambdaStructure.lambda_mem_gammaFiltration_one`,
@@ -97,6 +105,22 @@ theorem lambda_mem_gammaFiltration_one (hx : x ∈ I) {k : ℕ} (hk : k ≠ 0) :
     Λ.lambda k x ∈ Λ.gammaFiltration I 1 :=
   Λ.mem_gammaFiltration_one_of_sub_mul_mem hx
     (Λ.lambda_sub_neg_one_pow_mul_mem_gammaFiltration_two hx hk)
+
+/-- **The λ-operations on translates of `I`, modulo `F²`**: if `1` is a line element, then
+`λᵏ (x + n) ≡ (n choose k) + (n - 1 choose k - 1) x` for `x ∈ I` and natural numbers
+`k, n ≥ 1`. -/
+theorem lambda_add_natCast_sub_mem_gammaFiltration_two (h : Λ.IsLine 1) (hx : x ∈ I) {k n : ℕ}
+    (hk : k ≠ 0) (hn : n ≠ 0) :
+    Λ.lambda k (x + n) - (n.choose k + (n - 1).choose (k - 1) * x) ∈ Λ.gammaFiltration I 2 := by
+  have hsum := Ideal.sum_mem _ fun i (_ : i ∈ range k) ↦ Ideal.mul_mem_left _
+    (n.choose (k - (i + 1)) : R)
+    (Λ.lambda_sub_neg_one_pow_mul_mem_gammaFiltration_two hx i.succ_ne_zero)
+  have hZ := congrArg (Int.cast : ℤ → R) (Int.sum_range_neg_one_pow_mul_choose_sub hn hk)
+  push_cast at hZ
+  convert hsum using 1
+  rw [lambda_add_natCast_of_isLine_one h, ← hZ, sum_mul, add_sub_add_left_eq_sub,
+    ← sum_sub_distrib]
+  exact sum_congr rfl fun i _ ↦ by rw [Nat.succ_eq_add_one]; ring
 
 /-- **The Adams operations on the first γ-graded quotient**: `ψᵏ x ≡ k x` modulo `F²` for
 `x ∈ I`. -/

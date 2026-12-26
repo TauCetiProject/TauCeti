@@ -17,9 +17,10 @@ The determinant `det Ē = ⋀^{rank Ē} Ē` of a hermitian vector bundle `Ē` ov
 hermitian line (`TauCeti.HermitianBundle.instInvertibleDet`), so it has an Arakelov degree
 (`TauCeti.HermitianMetric.lineDegree`). The **Arakelov degree** of `Ē` is that of its determinant,
 `deg^(Ē) = deg^(det Ē)`. Dividing by `[K : ℚ]` gives the **normalized degree**, which is
-invariant under base change, and dividing by the rank gives the **slope** `μ^(Ē)`.
+invariant under base change, and dividing by the rank gives the **slope** `μ^(Ē)`. The normalized
+degree divided by the rank is the **normalized slope**.
 
-This file defines the three invariants and proves the properties that do not need further
+This file defines the four invariants and proves the properties that do not need further
 operations on bundles: isometric bundles have the same degree, on a line the degree is the degree
 of the line, a bundle of rank zero has degree zero, and rescaling every norm by `e^{-c}` adds
 `rank Ē · [K : ℚ] · c` to the degree, because the determinant norm is rescaled by `e^{-(rank Ē) c}`.
@@ -30,6 +31,8 @@ of the line, a bundle of rank zero has degree zero, and rescaling every norm by 
 * `TauCeti.HermitianBundle.normalizedDegree`: the normalized degree `deg^(Ē) / [K : ℚ]`.
 * `TauCeti.HermitianBundle.slope`: the slope `μ^(Ē) = deg^(Ē) / rank Ē` of a bundle of positive
   rank. It takes a proof of `Ē.rank ≠ 0`, so the zero bundle, which has degree zero, has no slope.
+* `TauCeti.HermitianBundle.normalizedSlope`: the normalized slope `deg^(Ē) / ([K : ℚ] · rank Ē)`,
+  defined for every bundle. It is `0` in rank zero.
 
 ## Main results
 
@@ -40,6 +43,10 @@ of the line, a bundle of rank zero has degree zero, and rescaling every norm by 
   degree of the line.
 * `TauCeti.HermitianBundle.degree_eq_zero_of_rank_eq_zero`: a bundle of rank zero has degree zero.
 * `TauCeti.HermitianBundle.degree_rescale`: `deg^(Ē(c)) = deg^(Ē) + rank Ē · [K : ℚ] · c`.
+* `TauCeti.HermitianBundle.slope_eq_finrank_mul_normalizedSlope`: the slope is `[K : ℚ]` times the
+  normalized slope.
+* `TauCeti.HermitianMetric.IsometryEquiv.normalizedSlope_eq`: isometric bundles have the same
+  normalized slope.
 * `TauCeti.HermitianBundle.slope_rescale`: `μ^(Ē(c)) = μ^(Ē) + [K : ℚ] · c` in positive rank.
 
 ## References
@@ -96,6 +103,17 @@ def slope (_hĒ : Ē.rank ≠ 0) : ℝ :=
 theorem slope_def (hĒ : Ē.rank ≠ 0) : Ē.slope hĒ = Ē.degree / Ē.rank :=
   (rfl)
 
+/-- The **normalized slope** `deg^(Ē) / ([K : ℚ] · rank Ē)` of a hermitian vector bundle: its
+normalized degree divided by its rank. For a bundle of rank zero it is `0`, so it can be used
+without a proof that the rank is nonzero. In positive rank it is `TauCeti.HermitianBundle.slope`
+divided by `[K : ℚ]` (`TauCeti.HermitianBundle.slope_eq_finrank_mul_normalizedSlope`). -/
+def normalizedSlope : ℝ :=
+  Ē.normalizedDegree / Ē.rank
+
+/-- The normalized slope is the normalized degree divided by the rank. -/
+theorem normalizedSlope_def : Ē.normalizedSlope = Ē.normalizedDegree / Ē.rank :=
+  (rfl)
+
 end HermitianBundle
 
 namespace HermitianMetric.IsometryEquiv
@@ -111,6 +129,12 @@ theorem degree_eq {Ē : HermitianBundle.{u, v} K} {F : HermitianBundle.{u, w} K}
     exact e.toLinearEquiv.finrank_eq
   exact Ē.degree_eq_lineDegree_of_isometryEquiv
     ((e.exteriorPower Ē.rank).trans (F.metric.isometryEquivExteriorPowerOfEq hrank))
+
+/-- **Isometric bundles have the same normalized slope**. -/
+theorem normalizedSlope_eq {Ē : HermitianBundle.{u, v} K} {F : HermitianBundle.{u, w} K}
+    (e : IsometryEquiv Ē.metric F.metric) : Ē.normalizedSlope = F.normalizedSlope := by
+  simp only [HermitianBundle.normalizedSlope_def, HermitianBundle.normalizedDegree_def,
+    HermitianBundle.rank_def, e.degree_eq, e.toLinearEquiv.finrank_eq]
 
 end HermitianMetric.IsometryEquiv
 
@@ -143,9 +167,31 @@ variable (K) in
 theorem degree_zero : (zero.{u, v} K).degree = 0 :=
   degree_eq_zero_of_rank_eq_zero _ (rank_zero K)
 
+/-- **A bundle of rank zero has normalized slope zero**. -/
+theorem normalizedSlope_of_rank_eq_zero (hĒ : Ē.rank = 0) : Ē.normalizedSlope = 0 := by
+  rw [normalizedSlope_def, hĒ, Nat.cast_zero, div_zero]
+
+variable (K) in
+/-- The zero bundle has normalized slope `0`. -/
+@[simp]
+theorem normalizedSlope_zero : (zero.{u, v} K).normalizedSlope = 0 :=
+  normalizedSlope_of_rank_eq_zero _ (rank_zero K)
+
 /-- The degree is the rank times the slope. -/
 theorem rank_mul_slope (hĒ : Ē.rank ≠ 0) : Ē.rank * Ē.slope hĒ = Ē.degree := by
   rw [slope_def, mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr hĒ)]
+
+/-- The normalized degree is the rank times the normalized slope, also in rank zero. -/
+theorem rank_mul_normalizedSlope : Ē.rank * Ē.normalizedSlope = Ē.normalizedDegree := by
+  rw [normalizedSlope_def]
+  refine mul_div_cancel_of_imp' fun h ↦ ?_
+  rw [normalizedDegree_def, Ē.degree_eq_zero_of_rank_eq_zero (Nat.cast_eq_zero.1 h), zero_div]
+
+/-- The slope is `[K : ℚ]` times the normalized slope. -/
+theorem slope_eq_finrank_mul_normalizedSlope (hĒ : Ē.rank ≠ 0) :
+    Ē.slope hĒ = Module.finrank ℚ K * Ē.normalizedSlope := by
+  rw [slope_def, normalizedSlope_def, normalizedDegree_def, ← mul_div_assoc,
+    mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr Module.finrank_pos.ne')]
 
 /-- On a line, the slope is the degree. -/
 theorem slope_eq_degree (hĒ : Ē.rank = 1) : Ē.slope (hĒ.trans_ne one_ne_zero) = Ē.degree := by
@@ -190,6 +236,14 @@ theorem slope_rescale (hĒ : Ē.rank ≠ 0) (c : ℝ) :
   have : (Ē.rank : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hĒ
   rw [slope_def, slope_def, degree_rescale, rank_rescale]
   field_simp
+
+/-- **The normalized slope of a rescaled bundle**: in positive rank, rescaling every norm by
+`e^{-c}` adds `c`. -/
+@[simp]
+theorem normalizedSlope_rescale (hĒ : Ē.rank ≠ 0) (c : ℝ) :
+    (Ē.rescale c).normalizedSlope = Ē.normalizedSlope + c := by
+  rw [normalizedSlope_def, normalizedSlope_def, normalizedDegree_rescale, rank_rescale, add_div,
+    mul_div_cancel_left₀ _ (Nat.cast_ne_zero.mpr hĒ)]
 
 end HermitianBundle
 
