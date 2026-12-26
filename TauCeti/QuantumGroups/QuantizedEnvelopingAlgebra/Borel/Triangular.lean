@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.DegreeWeight
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Borel.Basic
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Grading
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
@@ -350,21 +351,18 @@ theorem negativeBorelEquiv_symm_one (hq : q ≠ 0) :
 
 /-! ### Products in coordinates -/
 
--- The weight `Σ νᵢ αᵢ` of a degree `ν`.
-local notation "wt" ν => Finsupp.linearCombination ℤ D.root
-  (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)
-
 /-- Products in `B₊` in coordinates:
 `E(z) K_w · E(z') K_w' = q^⟨|z'|, w⟩ E(z z') K_(w + w')` for `z'` of degree `ν`. -/
 theorem positiveBorelMap_mul_positiveBorelMap {ν : ι →₀ ℕ} (z : H) {z' : H}
     (hz' : z' ∈ halfGradedPiece (cartanBraiding D q) (cartanBraiding_symm D q) ν) (w w' : Y) :
     positiveBorelMap D q (z ⊗ₜ AddMonoidAlgebra.single w 1) *
         positiveBorelMap D q (z' ⊗ₜ AddMonoidAlgebra.single w' 1) =
-      q ^ D.pairing (wt ν) w •
+      q ^ D.pairing (D.degreeWeight ν) w •
         positiveBorelMap D q ((z * z') ⊗ₜ AddMonoidAlgebra.single (w + w') 1) := by
   have h := k_mul_of_mem_gradedPiece w (positiveHalf_mem_gradedPiece hz')
+  rw [D.linearCombination_root_mapRange_natCast] at h
   have h' (u : U) : k D q w * (positiveHalf D q z' * u) =
-      q ^ D.pairing (wt ν) w • (positiveHalf D q z' * (k D q w * u)) := by
+      q ^ D.pairing (D.degreeWeight ν) w • (positiveHalf D q z' * (k D q w * u)) := by
     rw [← mul_assoc, h, smul_mul_assoc, mul_assoc]
   simp [mul_assoc, h']
 
@@ -374,12 +372,12 @@ theorem negativeBorelMap_mul_negativeBorelMap {ν : ι →₀ ℕ} (z : H) {z' :
     (hz' : z' ∈ halfGradedPiece (cartanBraiding D q) (cartanBraiding_symm D q) ν) (w w' : Y) :
     negativeBorelMap D q (z ⊗ₜ AddMonoidAlgebra.single w 1) *
         negativeBorelMap D q (z' ⊗ₜ AddMonoidAlgebra.single w' 1) =
-      q ^ (-D.pairing (wt ν) w) •
+      q ^ (-D.pairing (D.degreeWeight ν) w) •
         negativeBorelMap D q ((z * z') ⊗ₜ AddMonoidAlgebra.single (w + w') 1) := by
   have h := k_mul_of_mem_gradedPiece w (negativeHalf_mem_gradedPiece hz')
-  rw [map_neg, map_neg, LinearMap.neg_apply] at h
+  rw [map_neg, map_neg, LinearMap.neg_apply, D.linearCombination_root_mapRange_natCast] at h
   have h' (u : U) : k D q w * (negativeHalf D q z' * u) =
-      q ^ (-D.pairing (wt ν) w) • (negativeHalf D q z' * (k D q w * u)) := by
+      q ^ (-D.pairing (D.degreeWeight ν) w) • (negativeHalf D q z' * (k D q w * u)) := by
     rw [← mul_assoc, h, smul_mul_assoc, mul_assoc]
   simp [mul_assoc, h']
 
@@ -388,7 +386,7 @@ theorem positiveBorelEquiv_mul_positiveBorelEquiv (hq : q ≠ 0) {ν : ι →₀
     (hz' : z' ∈ halfGradedPiece (cartanBraiding D q) (cartanBraiding_symm D q) ν) (w w' : Y) :
     positiveBorelEquiv hq (z ⊗ₜ AddMonoidAlgebra.single w 1) *
         positiveBorelEquiv hq (z' ⊗ₜ AddMonoidAlgebra.single w' 1) =
-      q ^ D.pairing (wt ν) w •
+      q ^ D.pairing (D.degreeWeight ν) w •
         positiveBorelEquiv hq ((z * z') ⊗ₜ AddMonoidAlgebra.single (w + w') 1) :=
   Subtype.ext <| by
     simpa only [Subalgebra.coe_mul, SetLike.val_smul, coe_positiveBorelEquiv_apply] using
@@ -399,7 +397,7 @@ theorem negativeBorelEquiv_mul_negativeBorelEquiv (hq : q ≠ 0) {ν : ι →₀
     (hz' : z' ∈ halfGradedPiece (cartanBraiding D q) (cartanBraiding_symm D q) ν) (w w' : Y) :
     negativeBorelEquiv hq (z ⊗ₜ AddMonoidAlgebra.single w 1) *
         negativeBorelEquiv hq (z' ⊗ₜ AddMonoidAlgebra.single w' 1) =
-      q ^ (-D.pairing (wt ν) w) •
+      q ^ (-D.pairing (D.degreeWeight ν) w) •
         negativeBorelEquiv hq ((z * z') ⊗ₜ AddMonoidAlgebra.single (w + w') 1) :=
   Subtype.ext <| by
     simpa only [Subalgebra.coe_mul, SetLike.val_smul, coe_negativeBorelEquiv_apply] using

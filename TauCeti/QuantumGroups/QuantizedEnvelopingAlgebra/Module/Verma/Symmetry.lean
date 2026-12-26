@@ -33,7 +33,7 @@ by Lusztig's operator `Tᵢ`, and `sᵢ λ = λ`.
 
 ## Main results
 
-* `TauCeti.QuantizedEnvelopingAlgebra.vermaMultiplicity_linearCombination`: `P γ = dim f_γ` for
+* `TauCeti.QuantizedEnvelopingAlgebra.vermaMultiplicity_degreeWeight`: `P γ = dim f_γ` for
   `γ ∈ Q⁺` and generic `q`.
 * `TauCeti.QuantizedEnvelopingAlgebra.VermaModule.finrank_weightSpace_eq_vermaMultiplicity`:
   `dim M(λ)_μ = P (λ - μ)` for `q ≠ 0`.
@@ -70,14 +70,14 @@ theorem vermaMultiplicity_def (ξ : X) :
     vermaMultiplicity D q ξ = finrank K (weightSpace D q (VermaModule D q 0) (-ξ)) := (rfl)
 
 /-- `P γ = dim f_γ` for `γ ∈ Q⁺` and generic `q`. -/
-theorem vermaMultiplicity_linearCombination (hq : IsGenericQuantumParameter q) (γ : ι →₀ ℕ) :
-    vermaMultiplicity D q (Finsupp.linearCombination ℕ D.root γ) = finrank K (𝒢 γ) := by
+theorem vermaMultiplicity_degreeWeight (hq : IsGenericQuantumParameter q) (γ : ι →₀ ℕ) :
+    vermaMultiplicity D q (D.degreeWeight γ) = finrank K (𝒢 γ) := by
   rw [vermaMultiplicity_def, VermaModule.finrank_weightSpace hq (neg_add_cancel _)]
 
 /-- For generic `q`, `P` is supported on `Q⁺`. -/
-theorem exists_linearCombination_eq_of_vermaMultiplicity_ne_zero
+theorem exists_degreeWeight_eq_of_vermaMultiplicity_ne_zero
     (hq : IsGenericQuantumParameter q) {ξ : X} (h : vermaMultiplicity D q ξ ≠ 0) :
-    ∃ γ : ι →₀ ℕ, Finsupp.linearCombination ℕ D.root γ = ξ := by
+    ∃ γ : ι →₀ ℕ, D.degreeWeight γ = ξ := by
   obtain ⟨γ, hγ⟩ := exists_add_eq_of_weightSpace_ne_bot hq vermaVector_mem_weightSpace
     e_smul_vermaVector span_vermaVector (mu := -ξ) fun hbot => h (by
       rw [vermaMultiplicity, hbot, finrank_bot])
@@ -106,7 +106,7 @@ private theorem vermaEquivZero_k_smul (hq : q ≠ 0) (lam : X) (y : Y) (m : Verm
   | add a b ha hb => simp only [map_add, smul_add, ha, hb]
   | @homogeneous γ x =>
     have h (mu : X) : k D q y • negativeHalf D q (x : Half _ _) • vermaVector D q mu =
-        q ^ D.pairing (mu - Finsupp.linearCombination ℕ D.root γ) y •
+        q ^ D.pairing (mu - D.degreeWeight γ) y •
           negativeHalf D q (x : Half _ _) • vermaVector D q mu :=
       mem_weightSpace.mp (negativeHalf_smul_mem_weightSpace vermaVector_mem_weightSpace x.property
         (sub_add_cancel mu _)) y
@@ -135,21 +135,21 @@ theorem VermaModule.finrank_weightSpace_eq_vermaMultiplicity (hq : q ≠ 0) (lam
 @[simp]
 theorem vermaMultiplicity_zero (hq : IsGenericQuantumParameter q) :
     vermaMultiplicity D q 0 = 1 := by
-  rw [← map_zero (Finsupp.linearCombination ℕ D.root), vermaMultiplicity_linearCombination hq,
+  rw [← map_zero D.degreeWeight, vermaMultiplicity_degreeWeight hq,
     halfGradedPiece_zero, finrank_span_singleton one_ne_zero]
 
 /-- `dim V(λ)_(λ - ξ) + P (ξ - αᵢ) = P ξ` for generic `q`, when `⟨λ, hᵢ⟩ = 0`
 and, if `ξ ∈ Q⁺`, the `⟨λ, hⱼ⟩` with `j ≠ i` are at least the coordinates of `ξ`. -/
 private theorem finrank_weightSpace_add_vermaMultiplicity (hq : IsGenericQuantumParameter q)
     {lam ξ : X} {i : ι} (hi : D.coweight lam i = 0)
-    (hξ : ∀ γ : ι →₀ ℕ, Finsupp.linearCombination ℕ D.root γ = ξ →
+    (hξ : ∀ γ : ι →₀ ℕ, D.degreeWeight γ = ξ →
       ∀ j ≠ i, (γ j : ℤ) ≤ D.coweight lam j) :
     finrank K (weightSpace D q (IrreducibleIntegrable D q lam) (lam - ξ)) +
       vermaMultiplicity D q (ξ - D.root i) = vermaMultiplicity D q ξ := by
-  have hsub {γ : ι →₀ ℕ} (h : Finsupp.linearCombination ℕ D.root γ = ξ - D.root i) :
-      Finsupp.linearCombination ℕ D.root (γ + Finsupp.single i 1) = ξ := by
-    rw [map_add, h, Finsupp.linearCombination_single, one_smul, sub_add_cancel]
-  by_cases h : ∃ γ : ι →₀ ℕ, Finsupp.linearCombination ℕ D.root γ = ξ
+  have hsub {γ : ι →₀ ℕ} (h : D.degreeWeight γ = ξ - D.root i) :
+      D.degreeWeight (γ + Finsupp.single i 1) = ξ := by
+    rw [map_add, h, D.degreeWeight_single, one_smul, sub_add_cancel]
+  by_cases h : ∃ γ : ι →₀ ℕ, D.degreeWeight γ = ξ
   · obtain ⟨γ, rfl⟩ := h
     have hγ := hξ γ rfl
     have hlam : D.IsDominant lam := D.isDominant_iff.mpr fun j => by
@@ -157,27 +157,23 @@ private theorem finrank_weightSpace_add_vermaMultiplicity (hq : IsGenericQuantum
       · exact hi.ge
       · exact (Nat.cast_nonneg _).trans (hγ j hj)
     rcases Nat.eq_zero_or_pos (γ i) with h0 | h0
-    · have hP : vermaMultiplicity D q
-          (Finsupp.linearCombination ℕ D.root γ - D.root i) = 0 := by
+    · have hP : vermaMultiplicity D q (D.degreeWeight γ - D.root i) = 0 := by
         by_contra hne
-        obtain ⟨δ, hδ⟩ := exists_linearCombination_eq_of_vermaMultiplicity_ne_zero hq hne
-        have h1 := DFunLike.congr_fun
-          ((D.linearIndependent_root.restrict_scalars' ℕ).finsuppLinearCombination_injective
-            (hsub hδ)) i
+        obtain ⟨δ, hδ⟩ := exists_degreeWeight_eq_of_vermaMultiplicity_ne_zero hq hne
+        have h1 := DFunLike.congr_fun (D.degreeWeight_injective (hsub hδ)) i
         simp [h0] at h1
-      rw [hP, add_zero, vermaMultiplicity_linearCombination hq,
+      rw [hP, add_zero, vermaMultiplicity_degreeWeight hq,
         finrank_weightSpace_irreducibleIntegrable_of_le hq (fun j => ?_) (sub_add_cancel lam _)]
       rcases eq_or_ne j i with rfl | hj
       · rw [h0, hi, Nat.cast_zero]
       · exact hγ j hj
     · have hδ : γ - Finsupp.single i 1 + Finsupp.single i 1 = γ :=
         tsub_add_cancel_of_le (Finsupp.single_le_iff.mpr h0)
-      have hroot : Finsupp.linearCombination ℕ D.root γ - D.root i =
-          Finsupp.linearCombination ℕ D.root (γ - Finsupp.single i 1) := by
+      have hroot : D.degreeWeight γ - D.root i = D.degreeWeight (γ - Finsupp.single i 1) := by
         rw [sub_eq_iff_eq_add]
         conv_lhs => rw [← hδ]
-        rw [map_add, Finsupp.linearCombination_single, one_smul]
-      rw [hroot, vermaMultiplicity_linearCombination hq, vermaMultiplicity_linearCombination hq]
+        rw [map_add, D.degreeWeight_single, one_smul]
+      rw [hroot, vermaMultiplicity_degreeWeight hq, vermaMultiplicity_degreeWeight hq]
       exact finrank_weightSpace_irreducibleIntegrable_add hq hlam hγ
         (by rw [hi, Int.toNat_zero, zero_add, hδ]) (sub_add_cancel lam _)
   · have h1 : weightSpace D q (IrreducibleIntegrable D q lam) (lam - ξ) = ⊥ := by
@@ -187,11 +183,11 @@ private theorem finrank_weightSpace_add_vermaMultiplicity (hq : IsGenericQuantum
       exact h ⟨γ, by rwa [sub_add_eq_add_sub, sub_eq_iff_eq_add, add_right_inj] at hγ⟩
     have h2 : vermaMultiplicity D q (ξ - D.root i) = 0 := by
       by_contra hne
-      obtain ⟨γ, hγ⟩ := exists_linearCombination_eq_of_vermaMultiplicity_ne_zero hq hne
+      obtain ⟨γ, hγ⟩ := exists_degreeWeight_eq_of_vermaMultiplicity_ne_zero hq hne
       exact h ⟨_, hsub hγ⟩
     have h3 : vermaMultiplicity D q ξ = 0 := by
       by_contra hne
-      exact h (exists_linearCombination_eq_of_vermaMultiplicity_ne_zero hq hne)
+      exact h (exists_degreeWeight_eq_of_vermaMultiplicity_ne_zero hq hne)
     rw [h1, h2, h3, finrank_bot]
 
 /-- **The multiplicities of Verma modules and simple reflections**: for generic `q` and finitely
@@ -201,12 +197,12 @@ theorem vermaMultiplicity_reflection_add [Finite ι] (hq : IsGenericQuantumParam
     vermaMultiplicity D q (D.reflection i ξ) + vermaMultiplicity D q (ξ - D.root i) =
       vermaMultiplicity D q ξ + vermaMultiplicity D q (D.reflection i ξ - D.root i) := by
   -- The coordinates of a weight in the simple roots, if it lies in `Q⁺`, are bounded.
-  have hbound (ξ : X) : ∃ N : ℕ, ∀ γ : ι →₀ ℕ, Finsupp.linearCombination ℕ D.root γ = ξ →
+  have hbound (ξ : X) : ∃ N : ℕ, ∀ γ : ι →₀ ℕ, D.degreeWeight γ = ξ →
       ∀ j, γ j ≤ N := by
-    by_cases h : ∃ γ : ι →₀ ℕ, Finsupp.linearCombination ℕ D.root γ = ξ
+    by_cases h : ∃ γ : ι →₀ ℕ, D.degreeWeight γ = ξ
     · obtain ⟨γ, rfl⟩ := h
       refine ⟨γ.degree, fun δ hδ j => ?_⟩
-      rw [(D.linearIndependent_root.restrict_scalars' ℕ).finsuppLinearCombination_injective hδ]
+      rw [D.degreeWeight_injective hδ]
       exact Finsupp.le_degree j γ
     · exact ⟨0, fun γ hγ => absurd ⟨γ, hγ⟩ h⟩
   obtain ⟨N₁, h₁⟩ := hbound ξ
