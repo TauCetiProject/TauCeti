@@ -1,0 +1,102 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Topology.Homotopy.HSpaces
+
+/-!
+# H-maps
+
+A continuous map `f : X → Y` between H-spaces is an **H-map** (`ContinuousMap.IsHMap`) when it
+respects the multiplications up to homotopy: the maps `(x, x') ↦ f (x ⋀ x')` and
+`(x, x') ↦ f x ⋀ f x'` from `X × X` to `Y` are homotopic. H-maps are the maps for which
+constructions that only see an H-space up to homotopy, such as the product on its homology, are
+functorial.
+
+Identities and composites of H-maps are H-maps, and a map homotopic to an H-map is an H-map. A
+continuous homomorphism of topological groups is an H-map. For a product of H-spaces, the two
+projections (`ContinuousMap.isHMap_fst`, `ContinuousMap.isHMap_snd`) and the two inclusions of the
+factors at the unit (`ContinuousMap.isHMap_prodMk_e`, `ContinuousMap.isHMap_e_prodMk`) are H-maps.
+
+No condition is imposed on the units: an H-map need not send the unit to the unit.
+
+## References
+
+* A. Hatcher, *Algebraic Topology*, Cambridge University Press, 2002, Section 3.C.
+-/
+
+public section
+
+open scoped HSpaces
+
+namespace ContinuousMap
+
+variable {X Y Z : Type*} [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace Z]
+  [HSpace X] [HSpace Y] [HSpace Z]
+
+/-- A continuous map `f` between H-spaces is an **H-map** if `(x, x') ↦ f (x ⋀ x')` and
+`(x, x') ↦ f x ⋀ f x'` are homotopic. -/
+def IsHMap (f : C(X, Y)) : Prop :=
+  (f.comp HSpace.hmul).Homotopic (HSpace.hmul.comp (f.prodMap f))
+
+/-- The defining homotopy of an H-map. -/
+theorem isHMap_iff {f : C(X, Y)} :
+    f.IsHMap ↔ (f.comp HSpace.hmul).Homotopic (HSpace.hmul.comp (f.prodMap f)) :=
+  Iff.rfl
+
+/-- A map that strictly respects the multiplications is an H-map. -/
+theorem IsHMap.of_map_hmul {f : C(X, Y)} (hf : ∀ x x' : X, f (x ⋀ x') = f x ⋀ f x') :
+    f.IsHMap :=
+  isHMap_iff.2 <| (ContinuousMap.ext fun x ↦ hf x.1 x.2 :
+    f.comp HSpace.hmul = HSpace.hmul.comp (f.prodMap f)) ▸ .refl _
+
+variable (X) in
+/-- The identity is an H-map. -/
+@[simp]
+theorem isHMap_id : (ContinuousMap.id X).IsHMap :=
+  .of_map_hmul fun _ _ ↦ rfl
+
+/-- Composites of H-maps are H-maps. -/
+theorem IsHMap.comp {g : C(Y, Z)} {f : C(X, Y)} (hg : g.IsHMap) (hf : f.IsHMap) :
+    (g.comp f).IsHMap :=
+  (Homotopic.comp (.refl g) hf).trans (Homotopic.comp hg (.refl (f.prodMap f)))
+
+/-- A map homotopic to an H-map is an H-map. -/
+theorem IsHMap.of_homotopic {f g : C(X, Y)} (hf : f.IsHMap) (h : f.Homotopic g) : g.IsHMap :=
+  ((Homotopic.comp h.symm (.refl _)).trans hf).trans (Homotopic.comp (.refl _) (h.prodMap h))
+
+variable (X Y) in
+/-- The first projection of a product of H-spaces is an H-map. -/
+@[simp]
+theorem isHMap_fst : (ContinuousMap.fst : C(X × Y, X)).IsHMap :=
+  .of_map_hmul fun _ _ ↦ rfl
+
+variable (X Y) in
+/-- The second projection of a product of H-spaces is an H-map. -/
+@[simp]
+theorem isHMap_snd : (ContinuousMap.snd : C(X × Y, Y)).IsHMap :=
+  .of_map_hmul fun _ _ ↦ rfl
+
+variable (X Y) in
+/-- The inclusion `x ↦ (x, e)` of the first factor of a product of H-spaces is an H-map. -/
+theorem isHMap_prodMk_e :
+    ((ContinuousMap.id X).prodMk (ContinuousMap.const X (HSpace.e : Y))).IsHMap :=
+  .of_map_hmul fun _ _ ↦ Prod.ext rfl HSpace.hmul_e_e.symm
+
+variable (X Y) in
+/-- The inclusion `y ↦ (e, y)` of the second factor of a product of H-spaces is an H-map. -/
+theorem isHMap_e_prodMk :
+    ((ContinuousMap.const Y (HSpace.e : X)).prodMk (ContinuousMap.id Y)).IsHMap :=
+  .of_map_hmul fun _ _ ↦ Prod.ext HSpace.hmul_e_e.symm rfl
+
+end ContinuousMap
+
+/-- A continuous homomorphism of topological groups is an H-map. -/
+@[to_additive /-- A continuous homomorphism of additive topological groups is an H-map. -/]
+theorem ContinuousMonoidHom.isHMap {G H : Type*} [TopologicalSpace G] [Group G]
+    [IsTopologicalGroup G] [TopologicalSpace H] [Group H] [IsTopologicalGroup H] (φ : G →ₜ* H) :
+    φ.toContinuousMap.IsHMap :=
+  .of_map_hmul (map_mul φ)
