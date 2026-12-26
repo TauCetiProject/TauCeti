@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.NumberField.Discriminant.RamifiedSupport.Basi
 public import TauCeti.NumberTheory.NumberField.Units.SUnit.Basic
 public import Mathlib.NumberTheory.NumberField.ClassNumber
 import TauCeti.NumberTheory.NumberField.SplitsCompletely.GaloisClosure
-import TauCeti.NumberTheory.RamificationInertia.Unramified
+import TauCeti.RingTheory.Invariant.Etale
 
 /-!
 # Unramified primes in Kummer fields
@@ -55,10 +55,10 @@ theorem isUnramifiedIn_kummerField_of_valuation_eq_one
     (hΔ : ∀ a ∈ Δ, v.valuation K (a : K) = 1) :
     Algebra.IsUnramifiedIn (𝓞 (kummerField E n Δ)) v.asIdeal := by
   let M := kummerField E n Δ
-  rw [Ideal.isUnramifiedIn_iff_forall_inertia_eq_bot (G := M ≃ₐ[K] M)]
-  intro Q hQ
-  apply eq_bot_iff.mpr
-  intro σ hσ
+  have : FaithfulSMul (M ≃ₐ[K] M) (𝓞 M) := IsGaloisGroup.faithful (𝓞 K)
+  rw [Ideal.isUnramifiedIn_iff_forall_inertia_le_of_isInvariant (C := 𝓞 M)
+    (⊥ : Subgroup (M ≃ₐ[K] M))]
+  intro Q hQ σ hσ
   rw [Subgroup.mem_bot]
   apply AlgEquiv.coe_toAlgHom_injective
   refine algHom_ext_of_eq_adjoin K kummerField_def fun x ⟨a, ha, hx⟩ ↦ ?_

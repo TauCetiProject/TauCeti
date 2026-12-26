@@ -58,7 +58,9 @@ number of ramified places is even.
   the failure of `B_v` to split, and is `B_v` being a division algebra; the real analogues are
   `isRamifiedAtReal_iff_isEmpty_algEquiv_matrix` and `isRamifiedAtReal_iff_forall_isUnit`.
 * `TauCeti.QuaternionAlgebra.isRamifiedAtReal_iff`: `B` is ramified at a real place exactly when
-  `a` and `b` are both negative there.
+  `a` and `b` are both negative there, and by
+  `TauCeti.QuaternionAlgebra.not_isRamifiedAtReal_iff_pos_or_pos` it is unramified exactly when
+  `a` or `b` is positive there.
 * `TauCeti.QuaternionAlgebra.nonempty_algEquiv_matrix_completion_iff`: the completion of `B` at an
   infinite place is split unless the place is real and `B` is ramified there.
 * `TauCeti.QuaternionAlgebra.isRamifiedAt_iff_of_nonempty_algEquiv`,
@@ -121,6 +123,12 @@ theorem isRamifiedAtReal_iff {w : {w : InfinitePlace F // w.IsReal}} :
       embedding_of_isReal w.property (a : F) < 0 ∧ embedding_of_isReal w.property (b : F) < 0 := by
   rw [isRamifiedAtReal_def, hilbertSymbol_real_eq_neg_one_iff, unitAtRealPlace_apply,
     unitAtRealPlace_apply]
+
+/-- `ℍ[F,a,b]` is unramified at a real place `w` exactly when `a` or `b` is positive at `w`. -/
+theorem not_isRamifiedAtReal_iff_pos_or_pos {w : {w : InfinitePlace F // w.IsReal}} :
+    ¬IsRamifiedAtReal a b w ↔
+      0 < embedding_of_isReal w.property (a : F) ∨ 0 < embedding_of_isReal w.property (b : F) :=
+  not_isRamifiedAtReal_iff.trans (hilbertSymbol_unitAtRealPlace_eq_one_iff w a b)
 
 /-- `ℍ[F,a,b]` is ramified at a real place `w` exactly when `ℍ[ℝ,a,b]`, its completion at `w`,
 is not isomorphic to `M₂(ℝ)`. -/

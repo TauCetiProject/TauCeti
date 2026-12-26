@@ -68,6 +68,7 @@ same way an action of a monoid on `K` by isometric ring endomorphisms, such as t
   products of `K` preserve and reflect bounded sets.
 * `TauCeti.isOpen_maximalIdeal_integer`: for any valued field `K`, the maximal ideal `𝓂[K]` of
   `𝒪[K]` is open.
+* `TauCeti.setOf_maximalIdeal_integer_mem_nhds_zero`: its image in `K` is a neighbourhood of `0`.
 * `TauCeti.isOpen_principalUnitGroup`: the principal units `1 + 𝓂` of a valued field form an open
   subgroup of its units.
 * `TauCeti.not_fg_maximalIdeal_integer`: for a densely normed field the maximal ideal of `𝒪[K]`
@@ -346,6 +347,15 @@ theorem isOpen_maximalIdeal_integer {K : Type*} [Field K] {Γ₀ : Type*}
   ext x
   simp [Valued.maximalIdeal, IsLocalRing.mem_maximalIdeal, mem_nonunits_iff,
     Valuation.Integer.not_isUnit_iff_valuation_lt_one]
+
+/-- The image in a valued field `K` of the maximal ideal of `𝒪[K]` is a neighbourhood of `0`. -/
+theorem setOf_maximalIdeal_integer_mem_nhds_zero {K : Type*} [Field K] {Γ₀ : Type*}
+    [LinearOrderedCommGroupWithZero Γ₀] [Valued K Γ₀] :
+    {x : K | ∃ c ∈ IsLocalRing.maximalIdeal (Valued.v : Valuation K Γ₀).integer, (c : K) = x} ∈
+      nhds (0 : K) :=
+  -- the set is the image of the open set `𝓂[K]` under the open embedding `𝒪[K] → K`
+  ((Valued.isOpen_integer K).isOpenMap_subtypeVal _ isOpen_maximalIdeal_integer).mem_nhds
+    ⟨0, zero_mem _, rfl⟩
 
 /-- The principal units `1 + 𝓂` of a valued field form an open subgroup of its units. -/
 theorem isOpen_principalUnitGroup {K : Type*} [Field K] {Γ₀ : Type*}

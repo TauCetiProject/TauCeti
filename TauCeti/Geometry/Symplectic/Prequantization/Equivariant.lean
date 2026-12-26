@@ -39,8 +39,8 @@ compares the two connections.
   of the Lie algebra of the circle, where `dπ (V_ξ) = 0` and `a(V_ξ) = ξ`, this is
   `V_ξ s♯ = c i s♯`, where `c` is the coordinate of `ξ` that sends the generator of
   `t ↦ exp (i t)` to `1` (`TauCeti.mvfderiv_circleEquivariantFunction_rightFundamentalVectorField`).
-  For the generator itself it is `V s♯ = i s♯`
-  (`TauCeti.mvfderiv_circleEquivariantFunction_rightFundamentalVectorField_mfderiv_circleExp`).
+  For the generator itself it is `V s♯ = i s♯`, in namespace `TauCeti`
+  (`mvfderiv_circleEquivariantFunction_rightFundamentalVectorField_circleGroupLieAlgebraGenerator`).
   On a horizontal vector, where `a(w) = 0`, it is `ds♯ (w) = z ∇_{dπ (w)} s`
   (`TauCeti.mvfderiv_circleEquivariantFunction_of_mem_horizontalDistribution`): covariant
   differentiation on the line is horizontal differentiation of equivariant functions.
@@ -379,16 +379,15 @@ omit [IsManifold I ∞ M] in
 /-- **The vertical derivative of an equivariant function, for the generator.** On the fundamental
 vector field `V` of the generator of `t ↦ exp (i t)`, the equivariant function of a section `s`
 differentiable at the base point satisfies `V s♯ = i s♯`. -/
-theorem mvfderiv_circleEquivariantFunction_rightFundamentalVectorField_mfderiv_circleExp
+theorem
+    mvfderiv_circleEquivariantFunction_rightFundamentalVectorField_circleGroupLieAlgebraGenerator
     {s : M → ℂ} {p : P} (hs : MDifferentiableAt I 𝓘(ℝ, ℂ) s (πP p)) :
     mvfderiv (I.prod (𝓡 1)) (circleEquivariantFunction s) p
         (rightFundamentalVectorField (I := 𝓡 1) (G := Circle) (I.prod (𝓡 1))
-          (mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 (1 : ℝ)) p) =
+          circleGroupLieAlgebraGenerator p) =
       Complex.I * circleEquivariantFunction s p := by
-  have hξ : circleGroupLieAlgebraEquiv (mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 (1 : ℝ)) = 1 := by
-    rw [← circleGroupLieAlgebraEquiv_symm_apply, ContinuousLinearEquiv.apply_symm_apply]
   refine (mvfderiv_circleEquivariantFunction_rightFundamentalVectorField hs _).trans ?_
-  rw [hξ, Complex.ofReal_one, one_mul]
+  rw [circleGroupLieAlgebraEquiv_circleGroupLieAlgebraGenerator, Complex.ofReal_one, one_mul]
 
 /-- **Covariant derivatives are horizontal derivatives.** On a vector `w` at `p = (x, z)` that is
 horizontal for the exact prequantum connection `a = dt - π^* θ / ℏ`, the derivative of the
