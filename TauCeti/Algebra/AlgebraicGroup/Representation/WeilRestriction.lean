@@ -114,10 +114,8 @@ noncomputable def lsmulHom (b : B) :
   { Algebra.lsmul A A M b with
     map_coact := LinearMap.ext fun m ↦ by
       have h (z : M ⊗[A] WeilRestriction A B H) :
-          TensorProduct.map (Algebra.lsmul A A M b) LinearMap.id z = b • z := by
-        induction z using TensorProduct.inductionOn with
-        | add x y hx hy => rw [map_add, hx, hy, smul_add]
-        | tmul x y => simp [TensorProduct.smul_tmul']
+          TensorProduct.map (Algebra.lsmul A A M b) LinearMap.id z = b • z :=
+        (TensorProduct.AlgebraTensorModule.smul_eq_lsmul_rTensor b z).symm
       rw [LinearMap.comp_apply, LinearMap.comp_apply, h, comodule_coact_apply, Algebra.lsmul_coe,
         comodule_coact_apply, map_smul, map_smul, map_smul] }
 
@@ -127,6 +125,14 @@ variable (A H) in
 theorem lsmulHom_toLinearMap (b : B) :
     letI := comodule A B H M
     (lsmulHom A H M b).toLinearMap = Algebra.lsmul A A M b :=
+  (rfl)
+
+variable (A H) in
+/-- `lsmulHom A H M b` sends `m` to `b • m`. -/
+@[simp]
+theorem lsmulHom_apply (b : B) (m : M) :
+    letI := comodule A B H M
+    lsmulHom A H M b m = b • m :=
   (rfl)
 
 variable {M} {T : Type*} [CommRing T] [Algebra A T]

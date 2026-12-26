@@ -71,12 +71,8 @@ theorem isIso_grassmannianOrbitClosureToSpec_of_mem_iff (W : G(k, M; R)) (c : B)
     (AlgHom.id R (WeilRestriction R B H))) (1 ⊗ₜ m)
   rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.baseChange_tmul,
     lsmulHom_toLinearMap, Algebra.lsmul_coe] at h
-  refine Set.mem_of_eq_of_mem h.symm ?_
-  generalize Comodule.endOfPoint M (AlgHom.id R (WeilRestriction R B H)) (1 ⊗ₜ m) = z
-  induction z using TensorProduct.inductionOn with
-  | add x y hx hy => rw [map_add]; exact add_mem hx hy
-  | tmul a x =>
-    rw [LinearMap.baseChange_tmul, Algebra.lsmul_coe]
-    exact Submodule.tmul_mem_baseChange_of_mem a ((hW _).2 ⟨x, rfl⟩)
+  have hr : W.toSubmodule = (Algebra.lsmul R R M c).range := Submodule.ext hW
+  rw [← h, hr, ← LinearMap.range_baseChange]
+  exact LinearMap.mem_range_self _ _
 
 end TauCeti.Algebra.WeilRestriction
