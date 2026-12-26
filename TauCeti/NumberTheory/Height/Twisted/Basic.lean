@@ -55,6 +55,8 @@ product. The definition does not assume these hypotheses: the product over the p
   the weights at each place by `θ v` multiplies the twisted height by `Q ^ (∑ᶠ v, θ v)`.
 * `TauCeti.exists_centered_weights_twistedHeight_eq`: subtracting the local means preserves the
   twisted height when the weights sum to zero globally.
+* `TauCeti.twistedHeight_perm`: permuting the forms and the weights simultaneously, independently
+  at every place, does not change the twisted height.
 * `TauCeti.twistedHeight_vecMul`: a common invertible change of variables of the forms is a change
   of variables of the point.
 * `TauCeti.twistedHeight_one`: for `Q = 1` the twisted height does not depend on the weights.
@@ -152,6 +154,15 @@ theorem twistedLocalHeight_coordForms_zero (v : Place K) (x : Fin n → K) :
 theorem twistedLocalHeight_vecMul (A : Matrix (Fin n) (Fin n) K) (v : Place K) (x : Fin n → K) :
     twistedLocalHeight (fun w i ↦ L w i ᵥ* A) c Q v x = twistedLocalHeight L c Q v (A *ᵥ x) := by
   simp [twistedLocalHeight_def, dotProduct_mulVec]
+
+/-- Permuting the forms and the weights simultaneously at a place does not change the local factor
+of the twisted height there. -/
+@[simp]
+theorem twistedLocalHeight_perm (σ : Place K → Equiv.Perm (Fin n)) (v : Place K)
+    (x : Fin n → K) :
+    twistedLocalHeight (fun w i ↦ L w (σ w i)) (fun w i ↦ c w (σ w i)) Q v x =
+      twistedLocalHeight L c Q v x :=
+  (σ v).iSup_comp (g := fun i ↦ normAbs v (L v i ⬝ᵥ x) * Q ^ (-c v i))
 
 /-- If the forms at every place are linearly independent, only finitely many distinct systems of
 forms occur and the weights `c v` vanish at all but finitely many places, then the local factors of
@@ -300,6 +311,16 @@ theorem exists_centered_weights_twistedHeight_eq (hn : 0 < n)
     simp_rw [hd_shift, twistedHeight_of_ne_zero hy, twistedLocalHeight_shift hQ θ]
     exact finprod_mul_eq_right_of_finprod_eq_one (hθ.hasFiniteMulSupport_fun_rpow fun _ ↦ Q)
       (by rw [← Real.rpow_finsum_of_pos hQ hθ, hθsum, Real.rpow_zero])
+
+/-- Permuting the forms and the weights simultaneously, independently at every place, does not
+change the twisted height. -/
+@[simp]
+theorem twistedHeight_perm (σ : Place K → Equiv.Perm (Fin n)) (Q : ℝ) (x : Fin n → K) :
+    twistedHeight (fun w i ↦ L w (σ w i)) (fun w i ↦ c w (σ w i)) Q x =
+      twistedHeight L c Q x := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp
+  simp only [twistedHeight_of_ne_zero hx, twistedLocalHeight_perm]
 
 /-- Composing every form with an invertible linear change of variables `y ↦ A *ᵥ y` is
 evaluating the twisted height at `A *ᵥ x`. -/
