@@ -12,6 +12,7 @@ public import Mathlib.AlgebraicTopology.AlternatingFaceMapComplex
 public import TauCeti.Algebra.Ring.NegOnePow
 public import TauCeti.AlgebraicTopology.CosimplicialObject.Op
 import TauCeti.Algebra.BigOperators.AlternatingSum
+import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 
 /-!
 # The alternating coface map complex: differential, augmentation and reversal
@@ -26,6 +27,9 @@ of cofaces as differentials.
   alternating coface map complex of a cosimplicial object in a preadditive category is the
   alternating sum `∑ᵢ (-1)ⁱ δⁱ` of the cofaces. For a cosimplicial abelian group it is evaluated
   at a cochain (`AlgebraicTopology.AlternatingCofaceMapComplex.obj_d_hom_apply`).
+* The alternating coface map complex of a cosimplicial complex is a bicomplex, whose rows are the
+  alternating coface map complexes of the cosimplicial objects of terms of a fixed degree
+  (`CategoryTheory.CosimplicialObject.alternatingCofaceMapComplex_obj_d_f`).
 * `AlgebraicTopology.AlternatingCofaceMapComplex.sum_zsmul_comp_sum_zsmul_eq_zero` shows that the
   alternating sums of any family of coface maps satisfying the first cosimplicial identity compose
   to zero, without codegeneracies. This builds cochain complexes, such as the Davydov–Yetter
@@ -99,6 +103,24 @@ theorem sum_zsmul_comp_sum_zsmul_eq_zero {C : Type*} [Category* C] [Preadditive 
   simp only [Preadditive.comp_zsmul, Preadditive.sum_comp, Preadditive.zsmul_comp]
 
 end AlgebraicTopology.AlternatingCofaceMapComplex
+
+namespace CategoryTheory.CosimplicialObject
+
+open AlgebraicTopology
+
+/-- The row `t` of the bicomplex of a cosimplicial cochain complex `A` is the alternating coface map
+complex of the cosimplicial object of the terms of degree `t`. -/
+theorem alternatingCofaceMapComplex_obj_d_f {C : Type*} [Category* C] [Preadditive C]
+    {ι : Type*} {c : ComplexShape ι} (A : CosimplicialObject (HomologicalComplex C c)) (s : ℕ)
+    (t : ι) :
+    (((alternatingCofaceMapComplex _).obj A).d s (s + 1)).f t =
+      ((alternatingCofaceMapComplex _).obj (A ⋙ HomologicalComplex.eval C c t)).d s (s + 1) := by
+  rw [AlternatingCofaceMapComplex.obj_d_eq, AlternatingCofaceMapComplex.obj_d_eq]
+  simp only [HomologicalComplex.sum_f, HomologicalComplex.zsmul_f_apply, CosimplicialObject.δ]
+  -- the cofaces of `A ⋙ eval C c t` are the components of those of `A` by definition of `⋙`
+  rfl
+
+end CategoryTheory.CosimplicialObject
 
 namespace AlgebraicTopology
 
