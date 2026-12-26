@@ -26,6 +26,8 @@ and completion equivalence in `TauCeti.RingTheory.PowerSeries.Expansion`.
 * `AdjoinRoot.evalJet` evaluates truncated polynomials at the chosen parameter.
 * `AlgHom.jetEquivOfKer` identifies jets with residues modulo powers of a regular
   generator of the kernel.
+* `AlgHom.jetBaseChange` compares these quotients after scalar extension, compatibly with
+  truncation and composition of scalar maps.
 * `AdjoinRoot.evalJet_injective` only requires regularity and injectivity of the scalar map
   modulo the parameter, even when no retraction exists.
 -/
@@ -155,5 +157,89 @@ theorem jetEquivOfKer_symm_mk_eq_mk_iff (ht : IsLeftRegular t) (n : ℕ) (x : A)
       t ^ n ∣ x - Polynomial.aeval t p := by
   rw [AlgEquiv.symm_apply_eq, coe_jetEquivOfKer, AdjoinRoot.evalJet_mk,
     Ideal.Quotient.mk_span_singleton_eq_iff_dvd]
+
+open scoped TensorProduct
+
+variable {S B : Type*} [CommRing S] [CommRing B] [Algebra S B] [Algebra R S]
+  (ht : IsLeftRegular t)
+  (δ : B →ₐ[S] S) {u : B} (k : RingHom.ker (δ : B →+* S) = Ideal.span {u})
+  (hu : IsLeftRegular u)
+
+/-- Extend coefficients of a finite jet, matching the two regular parameters. -/
+noncomputable def jetBaseChange (n : ℕ) :
+    S ⊗[R] (A ⧸ Ideal.span {t ^ n}) ≃ₐ[S] B ⧸ Ideal.span {u ^ n} :=
+  (Algebra.TensorProduct.congr (AlgEquiv.refl (R := S)) (ε.jetEquivOfKer h ht n).symm).trans
+    ((AlgEquiv.ofCommutes (R := S) (tensorXPowAlgEquiv' R S n).toRingEquiv
+      (fun s => tensorXPowAlgEquiv'_tmul_one s)).trans (δ.jetEquivOfKer k hu n))
+
+/-- In truncated polynomial coordinates the comparison is ordinary scalar extension. -/
+theorem jetEquivOfKer_symm_jetBaseChange_tmul (n : ℕ) (s : S) (x : A ⧸ Ideal.span {t ^ n}) :
+    (δ.jetEquivOfKer k hu n).symm (ε.jetBaseChange h ht δ k hu n (s ⊗ₜ[R] x)) =
+      tensorXPowAlgEquiv R S n ((ε.jetEquivOfKer h ht n).symm x ⊗ₜ[R] s) := by
+  rw [AlgEquiv.symm_apply_eq, jetBaseChange, AlgEquiv.trans_apply,
+    Algebra.TensorProduct.congr_apply, Algebra.TensorProduct.map_tmul]
+  change δ.jetEquivOfKer k hu n
+    (tensorXPowAlgEquiv' R S n (s ⊗ₜ[R] (ε.jetEquivOfKer h ht n).symm x)) = _
+  rw [← Algebra.TensorProduct.comm_tmul, tensorXPowAlgEquiv'_comm]
+
+/-- The comparison applies the scalar map to polynomial coefficients. -/
+@[simp] theorem jetBaseChange_tmul_mk_aeval (n : ℕ) (s : S) (p : R[X]) :
+    ε.jetBaseChange h ht δ k hu n (s ⊗ₜ[R] Ideal.Quotient.mk _ (Polynomial.aeval t p)) =
+      s • Ideal.Quotient.mk _ (Polynomial.aeval u (p.map (algebraMap R S))) := by
+  rw [← evalJet_jetEquivOfKer_symm δ k hu n (ε.jetBaseChange h ht δ k hu n _),
+    jetEquivOfKer_symm_jetBaseChange_tmul, jetEquivOfKer_symm_mk_aeval,
+    tensorXPowAlgEquiv_mk_tmul, map_mul, mk_C, map_mul, evalJet_of, evalJet_mk,
+    Algebra.smul_def]
+
+/-- For a parameter-preserving map of ambient rings over the scalar map, the comparison
+is induced by that map on representatives. -/
+theorem jetBaseChange_tmul_mk (f : A →+* B)
+    (hc : f.comp (algebraMap R A) = (algebraMap S B).comp (algebraMap R S))
+    (hf : f t = u) (n : ℕ) (s : S) (x : A) :
+    ε.jetBaseChange h ht δ k hu n (s ⊗ₜ[R] Ideal.Quotient.mk _ x) =
+      s • Ideal.Quotient.mk _ (f x) := by
+  obtain ⟨p, hp⟩ := AdjoinRoot.mk_surjective
+    ((ε.jetEquivOfKer h ht n).symm (Ideal.Quotient.mk _ x))
+  have hd := map_dvd f ((ε.jetEquivOfKer_symm_mk_eq_mk_iff h ht n x p).mp hp.symm)
+  rw [map_pow, hf, map_sub, Polynomial.aeval_def, Polynomial.hom_eval₂, hc, hf,
+    ← Polynomial.eval₂_map, ← Polynomial.aeval_def] at hd
+  rw [← evalJet_jetEquivOfKer_symm ε h ht n (Ideal.Quotient.mk _ x), ← hp, evalJet_mk,
+    jetBaseChange_tmul_mk_aeval]
+  exact congrArg (s • ·) (Ideal.Quotient.mk_span_singleton_eq_iff_dvd.mpr hd).symm
+
+/-- The comparisons intertwine the transition maps of the two systems of jets. -/
+theorem factor_jetBaseChange {m n : ℕ} (hn : n ≤ m) (x : S ⊗[R] (A ⧸ Ideal.span {t ^ m})) :
+    Ideal.Quotient.factorₐ S (Ideal.span_singleton_le_span_singleton.mpr (pow_dvd_pow u hn))
+      (ε.jetBaseChange h ht δ k hu m x) =
+    ε.jetBaseChange h ht δ k hu n (Algebra.TensorProduct.map (AlgHom.id S S)
+      (Ideal.Quotient.factorₐ R (Ideal.span_singleton_le_span_singleton.mpr
+        (pow_dvd_pow t hn))) x) := by
+  induction x with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul s y =>
+    obtain ⟨p, rfl⟩ := ((ε.jetEquivOfKer h ht m).surjective.comp AdjoinRoot.mk_surjective) y
+    simp only [Function.comp_apply, coe_jetEquivOfKer, evalJet_mk, jetBaseChange_tmul_mk_aeval,
+      map_smul, Algebra.TensorProduct.map_tmul, AlgHom.id_apply, Ideal.Quotient.factorₐ_apply_mk]
+
+variable {T C : Type*} [CommRing T] [CommRing C] [Algebra T C]
+  [Algebra S T] [Algebra R T] [IsScalarTower R S T]
+  (γ : C →ₐ[T] T) {v : C} (l : RingHom.ker (γ : C →+* T) = Ideal.span {v})
+  (hv : IsLeftRegular v)
+
+/-- Over a tower, comparing twice gives the direct comparison after identifying the
+iterated scalar extension with the single scalar extension. -/
+theorem jetBaseChange_trans (n : ℕ) (x : T ⊗[R] (A ⧸ Ideal.span {t ^ n})) :
+    δ.jetBaseChange k hu γ l hv n (Algebra.TensorProduct.map (AlgHom.id T T)
+      (ε.jetBaseChange h ht δ k hu n).toAlgHom
+      ((Algebra.TensorProduct.cancelBaseChange R S T T _).symm x)) =
+    ε.jetBaseChange h ht γ l hv n x := by
+  induction x with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul a y =>
+    obtain ⟨p, rfl⟩ := ((ε.jetEquivOfKer h ht n).surjective.comp AdjoinRoot.mk_surjective) y
+    simp only [Function.comp_apply, coe_jetEquivOfKer, evalJet_mk,
+      Algebra.TensorProduct.cancelBaseChange_symm_tmul, Algebra.TensorProduct.map_tmul,
+      AlgHom.id_apply, AlgEquiv.coe_toAlgHom, jetBaseChange_tmul_mk_aeval, one_smul,
+      Polynomial.map_map, ← IsScalarTower.algebraMap_eq R S T]
 
 end AlgHom
