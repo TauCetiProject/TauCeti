@@ -47,7 +47,8 @@ quotient `p(n) / q(n)` of polynomials in `n` alone.
   `TauCeti.RatFunc₂.shift_bijective`: shifts compose additively, the shift `(0, 0)` is the
   identity, and every shift is bijective.
 * `TauCeti.RatFunc₂.polyN_injective`, `TauCeti.RatFunc₂.shift_polyN`: `polyN` is injective, and
-  the shift of a polynomial in `n` is `p(n + s)`.
+  the shift of a polynomial in `n` is `p(n + s)`; in particular it is invariant under the shifts
+  in `k` (`TauCeti.RatFunc₂.shift_zero_polyN`).
 * `TauCeti.RatFunc₂.exists_eq_polyN_div_of_shift_eq`: over an integral domain of characteristic
   zero, a rational function invariant under `k ↦ k + 1` is a quotient of polynomials in `n`.
 
@@ -241,6 +242,11 @@ theorem shift_bijective (s t : ℤ) : Function.Bijective (shift (K := K) s t) :=
 theorem shift_polyN (s t : ℤ) (p : Polynomial K) :
     shift s t (polyN p) = polyN (p.comp (Polynomial.X + Polynomial.C (s : K))) := by
   rw [polyN_apply, polyN_apply, shift_algebraMap, polyShift_toMvPolynomial]
+
+/-- A polynomial in `n` alone is invariant under the shifts in `k`. Not `@[simp]`: `simp` proves
+it from `TauCeti.RatFunc₂.shift_polyN`. -/
+theorem shift_zero_polyN (t : ℤ) (p : Polynomial K) : shift 0 t (polyN p) = polyN p := by
+  simp
 
 /-- A rational function fixed by `k ↦ k + 1` is fixed by `k ↦ k + i` for every `i : ℕ`. -/
 theorem shift_zero_natCast_of_shift_eq {r : RatFunc₂ K} (hr : shift 0 1 r = r) (i : ℕ) :
