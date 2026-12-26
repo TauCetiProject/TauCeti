@@ -422,7 +422,7 @@ theorem exists_nhds_homeomorph_of_mem_morseTrajectoryPairs {p r : M}
     (hwP : w ∈ hX.morseTrajectoryPairs p r c₁ c₂) :
     ∃ N ∈ 𝓝 (⟨w, hw⟩ : closure (hX.morseTrajectoryPairs p r c₁ c₂)),
       ∃ V : Set ℝ, IsOpen V ∧ Nonempty (V ≃ₜ N) := by
-  have hpr : p ≠ r := by rintro rfl; omega
+  have hpr : p ≠ r := ne_of_manifoldMorseIndex_eq_add_two hind
   obtain ⟨Φ, _⟩ := hX.exists_homeomorph_morseTrajectoryPairs hr₂ (h₂₁.trans h₁p)
   -- The level slice is a manifold modelled on a line `L`.
   obtain ⟨L, hL, C, -, -⟩ := h.exists_unstableSet_inter_stableSet_level_isManifold hf hpr

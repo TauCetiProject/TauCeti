@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.Quiver.Kronecker.Indecomposable
 public import TauCeti.RepresentationTheory.Quiver.Kronecker.Irreducible
 public import TauCeti.RepresentationTheory.Quiver.Representation.IrreducibleMorphism
 import Mathlib.CategoryTheory.Preadditive.Schur
@@ -64,7 +65,7 @@ private theorem hom_S₁_P₁_eq_zero (f : S₁ (k := k) (A := A) ⟶ P₁) : f 
   apply ModuleCat.hom_ext
   apply LinearMap.ext
   intro x
-  apply indecProjRep_map_arrowPath_injective (default : A)
+  apply indecProjRep_map_injective src (arrowPath (default : A))
   have hn := ModuleCat.hom_ext_iff.mp (f.naturality (arrowPath (default : A)))
   simp only [S₁, ← toPath_arrow, simpleRep_map_toPath] at hn
   simpa using (LinearMap.congr_fun hn x).symm

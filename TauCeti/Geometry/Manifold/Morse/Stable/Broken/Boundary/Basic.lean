@@ -58,9 +58,9 @@ moduli spaces (`TauCeti.TwistingChainSystem.exists_isRepresenting_of_subsingleto
   the Morse–Smale condition this quotient is a manifold of dimension `ind x - ind y - 1`
   (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_isManifold_orbitQuotient`), so the
   unbroken trajectories form a topological manifold modelled on `ℝ^(ind x - ind y - 1)`
-  (`IsMorseSmale.nonempty_chartedSpace_compl_morseBrokenTrajectorySpaceBoundary`). When
-  `ind x ≤ ind y + 1` nothing is broken and this manifold has dimension zero, so `L(x, y)` is
-  discrete (`IsMorseSmale.discreteTopology_morseBrokenTrajectorySpace`).
+  (`IsMorseSmale.nonempty_chartedSpace_compl_morseBrokenTrajectorySpaceBoundary`). For any
+  points `x` and `y` with `ind x ≤ ind y + 1` the space `L(x, y)` is finite, hence discrete
+  (`IsMorseSmale.discreteTopology_morseBrokenTrajectorySpace`).
 * **The interior is a level slice.** For a level `c i` of the family strictly between `f y` and
   `f x`, reading an unbroken trajectory on that level is a homeomorphism from the complement of the
   boundary onto the level slice `W^u(x) ∩ W^s(y) ∩ {f = c i}`
@@ -456,22 +456,16 @@ theorem nonempty_chartedSpace_compl_morseBrokenTrajectorySpaceBoundary [Countabl
         exact ⟨v, hv⟩
     exact ⟨ChartedSpace.empty _ _⟩
 
-/-- **Between consecutive indices the trajectory space is discrete.** For critical points `x` and
-`y` with `ind x ≤ ind y + 1`, no trajectory of `L(x, y)` is broken
-(`IsMorseSmale.morseBrokenTrajectorySpaceBoundary_eq_empty`), and the unbroken
-trajectories form a manifold of dimension zero. So `L(x, y)` is discrete: in index difference one
-it is the finite set of rigid trajectories. -/
-theorem discreteTopology_morseBrokenTrajectorySpace [Countable ι]
-    {x y : criticalPoints 𝓘(ℝ, E) f}
+omit [Countable ι] hc hdense in
+/-- **Between consecutive indices the trajectory space is discrete.** For points `x` and `y` with
+`ind x ≤ ind y + 1`, the trajectory space `L(x, y)` is finite
+(`IsMorseSmale.finite_coe_morseBrokenTrajectorySpace`), hence discrete: between critical points in
+index difference one it is the finite set of rigid trajectories. -/
+theorem discreteTopology_morseBrokenTrajectorySpace {x y : M}
     (hxy : manifoldMorseIndex 𝓘(ℝ, E) f x ≤ manifoldMorseIndex 𝓘(ℝ, E) f y + 1) :
     DiscreteTopology (hX.morseBrokenTrajectorySpace c x y) := by
-  obtain ⟨C⟩ := h.nonempty_chartedSpace_compl_morseBrokenTrajectorySpaceBoundary hf hc hdense
-    (x := x) (y := y) (d := 0) fun _ ↦ by omega
-  have := ChartedSpace.discreteTopology (H := EuclideanSpace ℝ (Fin 0))
-    (M := ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ)
-  exact ((Homeomorph.setCongr (s := (hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ) (t := univ)
-    (by rw [h.morseBrokenTrajectorySpaceBoundary_eq_empty hf hxy, compl_empty])).trans
-    (Homeomorph.Set.univ _)).discreteTopology
+  have := h.finite_coe_morseBrokenTrajectorySpace (c := c) hf hxy
+  infer_instance
 
 end IsMorseSmale
 

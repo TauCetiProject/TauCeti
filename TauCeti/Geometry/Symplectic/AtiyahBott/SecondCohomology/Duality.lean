@@ -6,17 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.AtiyahBott.SecondCohomology
+import TauCeti.Geometry.Lie.Subgroup.Commutative
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative.Parallel
 import TauCeti.Geometry.Symplectic.AtiyahBott.TwoFormFunctional
 
 /-!
-# Duality `H²_A ≃ (H⁰_A)*` for a curvature fixed by the adjoint action over a closed surface
+# Duality `H²_A ≃ (H⁰_A)*` for a central curvature over a closed surface
 
 Let `P → Σ` be a smooth principal `G`-bundle over a closed oriented surface, `κ` a symmetric
 nondegenerate bilinear form on the Lie algebra `𝔤` invariant under the adjoint action, and `A` a
-connection form whose curvature `F_A` takes values fixed by the adjoint action of `G`, hence in the
-centre of `𝔤`: a flat connection, or a connection of constant central curvature
-`F_A = X ⊗ vol_Σ` with `X` fixed by the adjoint action. The second cohomology
+connection form whose curvature `F_A` takes values in the centre `𝔷` of `𝔤`: a flat connection, a
+connection of constant central curvature `F_A = X ⊗ vol_Σ`, or, for a disconnected `G`, one with
+curvature `(π^* vol_Σ) ξ` for a parallel section `ξ` of the flat bundle `P ×_Ad 𝔷`, whose values
+need not be fixed by the adjoint action. The second cohomology
 `H²_A(Σ; ad P) = Ω²(Σ; ad P) / im d_A` (`TauCeti.PrincipalBundle.adCohomologyTwo`) pairs with
 the parallel sections `H⁰_A(Σ; ad P) = ker d_A` by `([c], ξ) ↦ ∫_Σ κ(c, ξ)`
 (`TauCeti.PrincipalBundle.adCohomologyTwo.poincarePairing`). This file proves that the map
@@ -26,7 +28,7 @@ further hypothesis on the structure group
 `TauCeti.PrincipalBundle.adCohomologyTwo.poincarePairing_bijective`).
 The curvature of the connection that `A` induces on `ad P` is `[F_A, ·] = 0`, so this is twisted
 Poincaré duality in top degree for the flat local system `ad P`. For a commutative structure group
-the adjoint action is trivial, so it holds for every connection
+the Lie algebra is its own centre, so it holds for every connection
 (`TauCeti.PrincipalBundle.adCohomologyTwo.poincarePairing_bijective_of_isMulCommutative`).
 
 Surjectivity holds for every connection once `H⁰_A` is finite-dimensional, as it is over a
@@ -39,13 +41,10 @@ theorem is the case `a = 0` of `TauCeti.PrincipalBundle.exists_adCovariantDeriv_
 applied to the functional `c ↦ λ [c]` on the tensorial two-forms, which vanishes on the image of
 `d_A`.
 
-For a disconnected structure group the centre of `𝔤` need not consist of fixed vectors, and a
-curvature with central but not fixed values is not treated here.
-
 ## Main results
 
 All in the namespace `TauCeti.PrincipalBundle.adCohomologyTwo`, for a connection form whose
-curvature takes values fixed by the adjoint action.
+curvature takes central values.
 
 * `exists_mem_ker_forall_apply_mk_eq`: every functional on `H²_A` is integration against a
   parallel section.
@@ -98,14 +97,12 @@ variable {B G : Type*}
 namespace adCohomologyTwo
 
 /-- **Every functional on `H²_A` is integration against a parallel section.** For a connection
-form `A` over a closed oriented surface whose curvature takes values fixed by the adjoint action,
-for instance a flat connection, and for a symmetric nondegenerate invariant `κ`, every linear
-functional `λ` on `H²_A(Σ; ad P)` is `[c] ↦ ∫_Σ κ(c, ξ)` for a parallel section
-`ξ ∈ H⁰_A(Σ; ad P)`. -/
+form `A` over a closed oriented surface whose curvature takes central values, for instance a flat
+connection, and for a symmetric nondegenerate invariant `κ`, every linear functional `λ` on
+`H²_A(Σ; ad P)` is `[c] ↦ ∫_Σ κ(c, ξ)` for a parallel section `ξ ∈ H⁰_A(Σ; ad P)`. -/
 theorem exists_mem_ker_forall_apply_mk_eq (hκs : ∀ u v, κ u v = κ v u)
     (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0) (hA : IsConnectionForm A)
-    (hF : ∀ (g : G) x v, Lie.adjointContinuousLinearMap (I := IG) g
-      ((gaugeCurvature β A).val x v) = (gaugeCurvature β A).val x v)
+    (hF : ∀ x v z, β ((gaugeCurvature β A).val x v) z = 0)
     (l : Module.Dual ℝ (adCohomologyTwo hβ hA)) :
     ∃ ξ ∈ LinearMap.ker (adCovariantDeriv hβ hA), ∀ c : adTensorialForms G P IB IG 2,
       l (mk hβ hA c) = integralTopForm o (adPairing κ hκ c ξ).val := by
@@ -115,14 +112,13 @@ theorem exists_mem_ker_forall_apply_mk_eq (hκs : ∀ u v, κ u v = κ v u)
         LinearMap.zero_apply, neg_zero]
   exact ⟨ξ, hξ, fun c ↦ (hl c).trans (SmoothForm.integralTopFormₗ_apply _ _)⟩
 
-/-- **Injectivity of the pairing for a curvature fixed by the adjoint action.** For a connection
-form over a closed oriented surface whose curvature takes values fixed by the adjoint action, for
-instance a flat connection, and for a symmetric nondegenerate invariant `κ`, a class of
-`H²_A(Σ; ad P)` pairing to zero with every parallel section is zero. -/
+/-- **Injectivity of the pairing for a central curvature.** For a connection form over a closed
+oriented surface whose curvature takes central values, for instance a flat connection, and for a
+symmetric nondegenerate invariant `κ`, a class of `H²_A(Σ; ad P)` pairing to zero with every
+parallel section is zero. -/
 theorem poincarePairing_injective (hκs : ∀ u v, κ u v = κ v u)
     (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0) (hA : IsConnectionForm A)
-    (hF : ∀ (g : G) x v, Lie.adjointContinuousLinearMap (I := IG) g
-      ((gaugeCurvature β A).val x v) = (gaugeCurvature β A).val x v) :
+    (hF : ∀ x v z, β ((gaugeCurvature β A).val x v) z = 0) :
     Injective (poincarePairing hκ o hβ hκs hA) := by
   refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
   obtain ⟨c, rfl⟩ := mk_surjective hβ hA x
@@ -133,14 +129,13 @@ theorem poincarePairing_injective (hκs : ∀ u v, κ u v = κ v u)
   obtain ⟨ξ, hξ, hl⟩ := exists_mem_ker_forall_apply_mk_eq hκ o hβ hκs hκ' hA hF l
   rw [hl, ← poincarePairing_mk_apply hκ o hβ hκs hA c ⟨ξ, hξ⟩, hx, LinearMap.zero_apply]
 
-/-- **Duality `H²_A ≃ (H⁰_A)*` for a curvature fixed by the adjoint action**: over a closed
-preconnected oriented surface, for a connection form whose curvature takes values fixed by the
-adjoint action, for instance a flat connection, and for a symmetric nondegenerate invariant `κ`,
-the pairing `H²_A(Σ; ad P) → H⁰_A(Σ; ad P)*`, `[c] ↦ (ξ ↦ ∫_Σ κ(c, ξ))`, is bijective. -/
+/-- **Duality `H²_A ≃ (H⁰_A)*` for a central curvature**: over a closed preconnected oriented
+surface, for a connection form whose curvature takes central values, for instance a flat
+connection, and for a symmetric nondegenerate invariant `κ`, the pairing
+`H²_A(Σ; ad P) → H⁰_A(Σ; ad P)*`, `[c] ↦ (ξ ↦ ∫_Σ κ(c, ξ))`, is bijective. -/
 theorem poincarePairing_bijective [PreconnectedSpace B]
     (hκs : ∀ u v, κ u v = κ v u) (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0) (hA : IsConnectionForm A)
-    (hF : ∀ (g : G) x v, Lie.adjointContinuousLinearMap (I := IG) g
-      ((gaugeCurvature β A).val x v) = (gaugeCurvature β A).val x v) :
+    (hF : ∀ x v z, β ((gaugeCurvature β A).val x v) z = 0) :
     Bijective (poincarePairing hκ o hβ hκs hA) := by
   have := IG.t2Space_of_lieGroup (G := G) ∞
   have : FiniteDimensional ℝ (LinearMap.ker (adCovariantDeriv hβ hA)) :=
@@ -148,34 +143,32 @@ theorem poincarePairing_bijective [PreconnectedSpace B]
   exact ⟨poincarePairing_injective hκ o hβ hκs hκ' hA hF,
     poincarePairing_surjective hκ o hβ hκs hκ' hA⟩
 
-/-- The **duality isomorphism `H²_A ≃ (H⁰_A)*` for a curvature fixed by the adjoint action**,
-given by the pairing `[c] ↦ (ξ ↦ ∫_Σ κ(c, ξ))` over a closed preconnected oriented surface, for a
-connection form whose curvature takes values fixed by the adjoint action and a symmetric
-nondegenerate invariant `κ`. -/
+/-- The **duality isomorphism `H²_A ≃ (H⁰_A)*` for a central curvature**, given by the pairing
+`[c] ↦ (ξ ↦ ∫_Σ κ(c, ξ))` over a closed preconnected oriented surface, for a connection form whose
+curvature takes central values and a symmetric nondegenerate invariant `κ`. -/
 def poincarePairingEquiv [PreconnectedSpace B] (hκs : ∀ u v, κ u v = κ v u)
     (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0) (hA : IsConnectionForm A)
-    (hF : ∀ (g : G) x v, Lie.adjointContinuousLinearMap (I := IG) g
-      ((gaugeCurvature β A).val x v) = (gaugeCurvature β A).val x v) :
+    (hF : ∀ x v z, β ((gaugeCurvature β A).val x v) z = 0) :
     adCohomologyTwo hβ hA ≃ₗ[ℝ] Module.Dual ℝ (LinearMap.ker (adCovariantDeriv hβ hA)) :=
   .ofBijective _ (poincarePairing_bijective hκ o hβ hκs hκ' hA hF)
 
 @[simp]
 theorem poincarePairingEquiv_apply [PreconnectedSpace B]
     (hκs : ∀ u v, κ u v = κ v u) (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0) (hA : IsConnectionForm A)
-    (hF : ∀ (g : G) x v, Lie.adjointContinuousLinearMap (I := IG) g
-      ((gaugeCurvature β A).val x v) = (gaugeCurvature β A).val x v)
+    (hF : ∀ x v z, β ((gaugeCurvature β A).val x v) z = 0)
     (x : adCohomologyTwo hβ hA) :
     poincarePairingEquiv hκ o hβ hκs hκ' hA hF x = poincarePairing hκ o hβ hκs hA x :=
   (rfl)
 
-/-- **Duality `H²_A ≃ (H⁰_A)*` for a commutative structure group**: its adjoint action is trivial,
-so the curvature of every connection form takes fixed values, and over a closed preconnected
+/-- **Duality `H²_A ≃ (H⁰_A)*` for a commutative structure group**: its Lie algebra is abelian,
+so the curvature of every connection form takes central values, and over a closed preconnected
 oriented surface the pairing `H²_A(Σ; ad P) → H⁰_A(Σ; ad P)*` is bijective. -/
 theorem poincarePairing_bijective_of_isMulCommutative [PreconnectedSpace B] [IsMulCommutative G]
     (hκs : ∀ u v, κ u v = κ v u) (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0) (hA : IsConnectionForm A) :
-    Bijective (poincarePairing hκ o hβ hκs hA) :=
-  poincarePairing_bijective hκ o hβ hκs hκ' hA fun g _ _ ↦
-    Lie.adjointContinuousLinearMap_apply_of_isMulCommutative g _
+    Bijective (poincarePairing hκ o hβ hκs hA) := by
+  have := IG.t2Space_of_lieGroup (G := G) ∞
+  exact poincarePairing_bijective hκ o hβ hκs hκ' hA fun x v z ↦ by
+    simp [Lie.eq_zero_of_forall_eq_lie_of_isMulCommutative hβ]
 
 end adCohomologyTwo
 

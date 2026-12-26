@@ -72,6 +72,8 @@ finite type.
   `TauCeti.HopfAlgebra.isMixedPoint_mapValue_iff`,
   `TauCeti.HopfAlgebra.isMixedPoint_baseChangePointsMulEquiv_iff`: independence of the field of
   values and of the field of definition of the group.
+* `TauCeti.Comodule.isPure_endOfPoint_comp_iff`: purity of the action of a point on a comodule does
+  not depend on the field of values.
 * `TauCeti.Comodule.weightMultiset_endOfPoint_comp`,
   `TauCeti.Comodule.weightMultiset_endOfPoint_baseChangePointsMulEquiv`: the weights of a point are
   unchanged by extending the field of values or the field of definition of the group.
@@ -82,8 +84,8 @@ finite type.
 
 ## References
 
-* D. Ciubotaru, M. Harris, *Geometric local parameters and the purity of discrete series*,
-  §2.3, Definition 2.5.
+* D. Ciubotaru, M. Harris, *On the generalized Ramanujan and Arthur conjectures over function
+  fields*, arXiv:2311.15300, §2.3, Definition 2.5.
 * P. Deligne and J. S. Milne, *Tannakian categories*, Proposition 2.20.
 -/
 
@@ -115,6 +117,14 @@ theorem isMixed_endOfPoint_comp_iff {L : Type*} [Field L] [Algebra k L] [Algebra
     (f : K →ₐ[k] L) (g : H →ₐ[k] K) :
     IsMixed q (endOfPoint M (f.comp g)) ↔ IsMixed q (endOfPoint M g) :=
   isMixed_iff_of_charpoly_eq_map (f : K →+* L) (charpoly_endOfPoint_comp g f)
+
+/-- Extending the field of values of a point does not change whether it acts by a pure endomorphism
+of a given weight on a comodule. -/
+@[simp]
+theorem isPure_endOfPoint_comp_iff {L : Type*} [Field L] [Algebra k L] [Algebra ℚ L] {n : ℤ}
+    (f : K →ₐ[k] L) (g : H →ₐ[k] K) :
+    IsPure q n (endOfPoint M (f.comp g)) ↔ IsPure q n (endOfPoint M g) :=
+  isPure_iff_of_charpoly_eq_map (f : K →+* L) (charpoly_endOfPoint_comp g f)
 
 /-- Extending the field of values of a point does not change its weights on a comodule. -/
 @[simp]
@@ -194,12 +204,7 @@ theorem weightMultiset_endOfPoint_tensor {g : H →ₐ[k] K} (hM : IsMixed q (en
     weightMultiset q (endOfPoint (M ⊗[k] N) g) =
       (weightMultiset q (endOfPoint M g) ×ˢ weightMultiset q (endOfPoint N g)).map
         fun x ↦ x.1 + x.2 := by
-  have h : endOfPoint (M ⊗[k] N) g =
-      (TensorProduct.AlgebraTensorModule.distribBaseChange k K M N).symm.conj
-        (TensorProduct.map (endOfPoint M g) (endOfPoint N g)) := by
-    rw [LinearEquiv.conj_apply, LinearEquiv.eq_comp_toLinearMap_symm]
-    exact (endOfPoint_tensor g).symm
-  rw [h]
+  rw [endOfPoint_tensor_eq_conj]
   -- `rw [weightMultiset_conj]` does not see through the module structure on `(K ⊗ M) ⊗ (K ⊗ N)`.
   exact (weightMultiset_conj _).trans (weightMultiset_tensorProduct hM hN)
 
@@ -284,13 +289,8 @@ theorem IsMixedPoint.isMixed_endOfPoint (hg : IsMixedPoint q g) (M : Type*) [Add
     IsMixed q (Comodule.endOfPoint M g.ofConv) := by
   -- A finite-dimensional space has a copy in the universe of the base field.
   have : Small.{u} M := Module.Finite.small k M
-  let e : M ≃ₗ[k] Shrink.{u} M := (Shrink.linearEquiv k M).symm
-  let _ : Comodule k H (Shrink.{u} M) := Comodule.Transport (R := k) (C := H) e
-  have : Module.Finite k (Shrink.{u} M) := Module.Finite.equiv e
-  have he : ⇑(Comodule.transportToHom (R := k) (C := H) e) = e :=
-    funext (Comodule.transportToHom_apply e)
-  exact (Comodule.isMixed_endOfPoint_iff_of_bijective
-    (Comodule.transportToHom (R := k) (C := H) e) (he ▸ e.bijective) g.ofConv).mp (hg _)
+  exact (Comodule.isMixed_endOfPoint_iff_of_bijective (Comodule.toShrink k H M)
+    (Comodule.toShrink_bijective k H M) g.ofConv).mp (hg _)
 
 /-- Every element of the eigenvalue group `Λ_g` of a mixed rational point `g` is a Weil `q`-number
 of some integer weight. -/

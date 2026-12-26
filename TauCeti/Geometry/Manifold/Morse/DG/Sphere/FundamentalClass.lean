@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cubical
 public import TauCeti.Geometry.Manifold.Morse.DG.Sphere.Cell
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Sphere
 import TauCeti.Geometry.Manifold.Morse.Sphere.Sweep

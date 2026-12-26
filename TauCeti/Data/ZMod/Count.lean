@@ -17,6 +17,7 @@ public import TauCeti.Algebra.BigOperators.GroupWithZero.Finset
 
 import Mathlib.Data.Nat.Squarefree
 import Mathlib.NumberTheory.Harmonic.Bounds
+import TauCeti.Data.ZMod.Basic
 import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.Data.ZMod.LocalRing
 import TauCeti.Data.ZMod.MulCastHom
@@ -54,6 +55,7 @@ number `H_{n-1}`; the residue `0` contributes `0⁻¹ = 0`.
 * `ZMod.sum_comp_natCast_val`: summing a function of the reduction modulo `m ∣ n`.
 * `ZMod.sum_val_filter_castHom_eq_sum_range`: summing a function of the representatives over a
   fibre of the reduction `ZMod (k * m) → ZMod m`.
+* `ZMod.sum_val_sub_filter_cast_eq_sum_range`: the same for a shift `y - c`, with `n = k * m`.
 * `ZMod.sum_inv_val_eq_harmonic`: the reciprocals of the representatives sum to `H_{n-1}`, the
   residue `0` contributing `0⁻¹ = 0`.
 * `ZMod.sum_inv_val_le_one_add_log`: a logarithmic bound for reciprocal representatives.
@@ -153,6 +155,22 @@ theorem sum_val_filter_castHom_eq_sum_range {M : Type*} [AddCommMonoid M] {k : �
   · rw [← (mem_filter.1 hi).2, Nat.mod_add_div]
   · rw [Nat.add_mul_div_left _ _ hm, Nat.div_eq_of_lt x.val_lt, zero_add]
   · rw [← (mem_filter.1 hi).2, Nat.mod_add_div]
+
+/-- **Summing shifted representatives over a fibre of the reduction.** Let `n = k * m` with
+`n > 0`. As `y` runs through the residues modulo `n` that reduce to `x : ZMod m`, the
+representatives of `y - c` are `r + m * j` for `j < k`, where `r` is the representative of `x - c`
+modulo `m`. So a function of that representative summed over the fibre is its sum over these. -/
+theorem sum_val_sub_filter_cast_eq_sum_range {M : Type*} [AddCommMonoid M] {k : ℕ} [NeZero n]
+    (h : n = k * m) (c : ZMod n) (x : ZMod m) (f : ℕ → M) :
+    ∑ y : ZMod n with (cast y : ZMod m) = x, f (y - c).val =
+      ∑ j ∈ range k, f ((x - cast c).val + m * j) := by
+  subst h
+  have : NeZero k := ⟨left_ne_zero_of_mul (NeZero.ne (k * m))⟩
+  have : NeZero m := ⟨right_ne_zero_of_mul (NeZero.ne (k * m))⟩
+  rw [← sum_val_filter_castHom_eq_sum_range]
+  refine sum_equiv (Equiv.subRight c) (fun y ↦ ?_) fun y _ ↦ by rw [Equiv.subRight_apply]
+  simp only [mem_filter, mem_univ, true_and, Equiv.subRight_apply]
+  rw [map_sub, castHom_apply, castHom_apply, sub_left_inj]
 
 /-- **Summing the reciprocals of the representatives.** The reciprocals of the least nonnegative
 representatives of the residues modulo `n` sum to the harmonic number `H_{n-1}`; the residue `0`
@@ -441,14 +459,16 @@ theorem card_filter_range_natCast_add_one_eq (n : ℕ) (a : ZMod d) :
   rw [h, ← Nat.count_eq_card_filter_range, Nat.count_modEq_card n (NeZero.pos d),
     Nat.mod_eq_of_lt (val_lt _)]
 
-/-- For `r ≤ d`, exactly `r` residues `a` modulo `d` have `(a - 1).val < r`. -/
+/-- For `r ≤ d`, exactly `r` residues `a` modulo `d` have `(a - 1).val < r`: this is the translate
+by `1` of `ZMod.ncard_setOf_val_lt`. -/
 theorem card_filter_val_sub_one_lt {r : ℕ} (hr : r ≤ d) :
     #{a : ZMod d | (a - 1).val < r} = r := by
-  -- `a ↦ a - 1` permutes the residues, and the representatives are `0, …, d - 1`.
-  rw [card_filter, ← Equiv.sum_comp (Equiv.addRight (1 : ZMod d))]
-  simp only [Equiv.coe_addRight, add_sub_cancel_right]
-  rw [sum_val_eq_sum_range (fun i => if i < r then 1 else 0), ← card_filter,
-    range_eq_Ico, Ico_filter_lt_of_le_right hr, Nat.card_Ico, Nat.sub_zero]
+  -- `a ↦ a - 1` permutes the residues and carries these onto those with representative below `r`.
+  have h := Set.ncard_preimage_of_injective_subset_range (Equiv.subRight (1 : ZMod d)).injective
+    (s := {x : ZMod d | x.val < r}) (by simp)
+  rw [ncard_setOf_val_lt hr] at h
+  rw [← Set.ncard_coe_finset]
+  simpa using h
 
 /-- For `r ≤ d`, exactly `d - r` residues `a` modulo `d` have `r ≤ (a - 1).val`. -/
 theorem card_filter_not_val_sub_one_lt {r : ℕ} (hr : r ≤ d) :

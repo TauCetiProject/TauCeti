@@ -9,14 +9,16 @@ public import Mathlib.Algebra.Polynomial.Reverse
 public import TauCeti.Combinatorics.Matroid.CharacteristicPolynomial.Basic
 public import TauCeti.Combinatorics.Matroid.Flat.Interval
 import TauCeti.Algebra.Polynomial.Reverse
+import TauCeti.Combinatorics.Matroid.CharacteristicPolynomial.Flats
 
 /-!
 # Uniqueness of matroid Kazhdan–Lusztig polynomials
 
 `TauCeti.isKL_unique` shows that two families satisfying `TauCeti.IsKL` on the same
 ambient type agree at every finite loopless matroid. The ambient type may be infinite.
-Values on infinite matroids and on matroids with loops are unconstrained.
-This file proves only uniqueness.
+More generally, the value at a finite loopless matroid depends only on its lattice of flats, even
+across ambient types (`TauCeti.IsKL.eq_of_orderIso`). Values on infinite matroids and on matroids
+with loops are unconstrained. This file does not construct a family.
 
 For each flat `F`, the reflection identity in `TauCeti.isKL_iff` weights the family value on
 the contraction `M ／ F` by `Matroid.characteristicPolynomial` of the restriction `M ↾ F`.
@@ -81,22 +83,34 @@ theorem IsKL.reflect_sub_self_eq_sum (h : IsKL P) {M : Matroid α} [M.Finite] (h
   rw [h.reflect_eq_sum hM, ← Finset.sum_Ioc_add_eq_sum_Icc bot_le]
   simp
 
+/-- The value of a Kazhdan–Lusztig family at a finite loopless matroid depends only on the
+lattice of flats: two families, possibly on different ambient types, agree at matroids with
+isomorphic lattices of flats. -/
+theorem IsKL.eq_of_orderIso {β : Type*} {Q : Matroid β → ℤ[X]} (h : IsKL P) (h' : IsKL Q)
+    {M : Matroid α} {N : Matroid β} [hfin : M.Finite] [hfin' : N.Finite] (hM : M.Loopless)
+    (hN : N.Loopless) (e : M.Flat ≃o N.Flat) : P M = Q N := by
+  induction M using (measure fun N : Matroid α ↦ N.E.ncard).wf.induction
+    generalizing N hfin hfin' with
+  | h M ih =>
+    have hMN : M.eRank = N.eRank := Flat.eRank_eq_of_orderIso e
+    obtain hr | hr := eq_zero_or_pos M.eRank
+    · rw [h.eq_one_of_eRank_eq_zero hM hr, h'.eq_one_of_eRank_eq_zero hN (hMN ▸ hr)]
+    apply Polynomial.eq_of_reflect_sub_self_eq (h.two_mul_natDegree_lt hM hr)
+      (hMN ▸ h'.two_mul_natDegree_lt hN (hMN ▸ hr))
+    rw [h.reflect_sub_self_eq_sum hM, hMN, h'.reflect_sub_self_eq_sum hN]
+    refine Finset.sum_equiv e.toEquiv (by simp [bot_lt_iff_ne_bot]) fun F hF ↦ ?_
+    have := (M.restrict_isRestriction F F.coe_subset_ground).loopless
+    have := (N.restrict_isRestriction (e F) (e F).coe_subset_ground).loopless
+    rw [RelIso.coe_fn_toEquiv, characteristicPolynomial_eq_of_orderIso
+      ((Flat.iicOrderIso F).symm.trans ((e.Iic F).trans (Flat.iicOrderIso (e F)))),
+      ih (M ／ F) (Flat.ncard_ground_contract_lt (Finset.mem_Ioc.1 hF).1) F.isFlat.contract_loopless
+      (e F).isFlat.contract_loopless
+      ((Flat.iciOrderIso F).symm.trans ((e.Ici F).trans (Flat.iciOrderIso (e F))))]
+
 /-- Two Kazhdan–Lusztig families on the same ambient type agree at every finite
 loopless matroid. -/
-theorem isKL_unique (h : IsKL P) (h' : IsKL P') (M : Matroid α) [hfin : M.Finite]
-    (hM : M.Loopless) : P M = P' M := by
-  induction M using (measure fun N : Matroid α ↦ N.E.ncard).wf.induction generalizing hfin with
-  | h M ih =>
-    obtain hr | hr := eq_zero_or_pos M.eRank
-    · rw [h.eq_one_of_eRank_eq_zero hM hr, h'.eq_one_of_eRank_eq_zero hM hr]
-    apply Polynomial.eq_of_reflect_sub_self_eq (h.two_mul_natDegree_lt hM hr)
-      (h'.two_mul_natDegree_lt hM hr)
-    rw [h.reflect_sub_self_eq_sum hM, h'.reflect_sub_self_eq_sum hM]
-    refine Finset.sum_congr rfl fun F hF ↦ ?_
-    rw [ih (M ／ F) ?_ F.isFlat.contract_loopless]
-    refine Set.ncard_lt_ncard ?_ M.ground_finite
-    rw [contract_ground]
-    exact F.coe_subset_ground.sdiff_ssubset_of_nonempty
-      (Set.nonempty_of_ssubset' (SetLike.coe_ssubset_coe.mpr (Finset.mem_Ioc.mp hF).1))
+theorem isKL_unique (h : IsKL P) (h' : IsKL P') (M : Matroid α) [M.Finite]
+    (hM : M.Loopless) : P M = P' M :=
+  h.eq_of_orderIso h' hM hM (.refl _)
 
 end TauCeti

@@ -131,14 +131,6 @@ theorem exists_mem_criticalPoints_of_mem_morseBrokenTrajectoryRecords_of_notMem
 
 variable {c : ι → ℝ} {p r : criticalPoints 𝓘(ℝ, E) f} {j₁ j₂ : c ⁻¹' Ioo (f r) (f p)}
 
-omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
-/-- Points whose Morse indices differ by two are distinct. -/
-private theorem ne_of_manifoldMorseIndex_eq_add_two {p r : M}
-    (hind : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f r + 2) :
-    p ≠ r := fun hpr ↦ by
-  have := congrArg (manifoldMorseIndex 𝓘(ℝ, E) f) hpr
-  omega
-
 /-- In index difference two, the trajectory space is the closure of the records of unbroken
 trajectories. -/
 private theorem morseBrokenTrajectorySpace_eq_closure_of_add_two [Countable ι]

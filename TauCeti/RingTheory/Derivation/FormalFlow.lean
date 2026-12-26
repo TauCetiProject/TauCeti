@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Derivation.TaylorExp
-public import TauCeti.RingTheory.PowerSeries.Jet
+public import TauCeti.RingTheory.PowerSeries.Jet.Basic
 public import Mathlib.RingTheory.PowerSeries.Derivative
 import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.Algebra.Hom.Ker
@@ -113,6 +113,16 @@ theorem map_formalTaylor {S B : Type*} [CommSemiring S] [CommRing B] [Algebra S 
   rw [PowerSeries.coeff_map, coeff_formalTaylor, coeff_formalTaylor, map_rat_smul,
     Function.Semiconj.iterate_right (fun a ↦ (hφ a).symm) n a]
 
+/-- The formal Taylor expansion of a coordinate for `D`, an element with `D x = 1`, is the
+translate `x + X`. -/
+theorem formalTaylor_apply_of_apply_eq_one (D : Derivation R A A) {x : A} (hx : D x = 1) :
+    D.formalTaylor x = PowerSeries.C x + PowerSeries.X := by
+  ext n
+  rcases n with _ | _ | n
+  · simp
+  · simp [hx, PowerSeries.coeff_X]
+  · simp [Function.iterate_succ_apply, hx, iterate_map_zero, PowerSeries.coeff_X]
+
 end Taylor
 
 /-- **Taylor's formula for formal power series**: over a `ℚ`-algebra, the constant terms of the
@@ -215,14 +225,7 @@ theorem ker_curveJet_zero :
 /-- A slice coordinate centered at the point parametrizes its formal curve. -/
 theorem formalCurve_apply_of_apply_eq_one {x : A} (hx : D x = 1) (hε : ε x = 0) :
     D.formalCurve ε x = PowerSeries.X := by
-  ext n
-  cases n with
-  | zero => simp [hε]
-  | succ n =>
-    cases n with
-    | zero => simp [hx]
-    | succ n =>
-      simp [Function.iterate_succ_apply, hx, iterate_map_zero, PowerSeries.coeff_X]
+  simp [formalCurve, formalTaylor_apply_of_apply_eq_one, PowerSeries.mapAlgHom_apply, hx, hε]
 
 /-- A slice through the point makes every finite jet attainable. -/
 theorem curveJet_surjective {x : A} (hx : D x = 1) (N : ℕ) :
