@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Basic
+public import Mathlib.Analysis.Matrix.Normed
 public import TauCeti.Analysis.Matrix.EuclideanLin
 import Mathlib.Analysis.Normed.Module.Convex
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Schatten
 
 /-!
 # The operator-norm unit ball of real matrices
@@ -16,10 +19,12 @@ Let `B` be the set of real `m × n` matrices of Euclidean operator norm at most 
 (`TauCeti.opUnitBall`). It is convex (`TauCeti.convex_opUnitBall`), it is symmetric
 (`TauCeti.neg_mem_opUnitBall`), and it contains every matrix with orthonormal columns
 (`TauCeti.mem_opUnitBall_of_transpose_mul_self_eq_one`), so it contains the Stiefel manifold
-`{X | Xᵀ X = 1}` together with all segments between its points.
+`{X | Xᵀ X = 1}` together with all segments between its points. It also contains the Frobenius
+unit ball (`TauCeti.mem_opUnitBall_of_frobenius_norm_le_one`).
 
 The operator norm of a matrix `A` is `‖(toEuclideanLin A).toContinuousLinearMap‖`, the right side
-of Mathlib's `Matrix.l2_opNorm_def`; no matrix norm instance is opened.
+of Mathlib's `Matrix.l2_opNorm_def`; no operator-norm instance on matrices is opened, so the ball
+can be used together with the scoped Frobenius norm.
 -/
 
 public section
@@ -55,6 +60,14 @@ theorem convex_opUnitBall : Convex ℝ (opUnitBall m n) := by
   convert h using 1
   ext A
   simp [mem_opUnitBall]
+
+open scoped Matrix.Norms.Frobenius in
+/-- A real matrix of Frobenius norm at most one lies in the operator-norm unit ball. -/
+theorem mem_opUnitBall_of_frobenius_norm_le_one {A : Matrix m n ℝ} (hA : ‖A‖ ≤ 1) :
+    A ∈ opUnitBall m n := by
+  rw [mem_opUnitBall]
+  refine (LinearMap.norm_toContinuousLinearMap_le_frobenius _).trans ?_
+  rwa [frobenius_toEuclideanLin]
 
 /-- A real matrix with orthonormal columns lies in the operator-norm unit ball. -/
 theorem mem_opUnitBall_of_transpose_mul_self_eq_one {X : Matrix m n ℝ} (hX : Xᵀ * X = 1) :

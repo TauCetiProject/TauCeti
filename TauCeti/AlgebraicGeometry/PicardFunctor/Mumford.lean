@@ -109,7 +109,7 @@ private theorem toLineBundleClass_injective_baseChangeUnit (T : Over S) :
 bundle along the base change induced by `a`. -/
 theorem mumfordPicardMap_app (L : InvertibleSheaf G.left) {T : Over S} (a : T ⟶ G) :
     (mumfordPicardMap L).app (op T) ⟨a⟩ = RigidifiedLineBundleClass.pullback
-      (baseChangeSection_comp_pullback_map G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) a)
+      (baseChangeSection_comp_baseChangeMap G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) a)
       (RigidifiedLineBundleClass.mk (mumfordRigidifiedLineBundle L)) := by
   rw [← rigidifiedPicardFunctor_map_apply]
   have h := uliftYonedaEquiv_symm_apply_app.{u + 1}
@@ -124,8 +124,7 @@ theorem toLineBundleClass_mumfordPicardMap_app_eq_pullback (L : InvertibleSheaf 
     RigidifiedLineBundleClass.toLineBundleClass ((mumfordPicardMap L).app (op T) ⟨a⟩) =
       LineBundleClass.pullback (a ▷ G).left (mumfordClass G (LineBundleClass.mk L)) := by
   rw [mumfordPicardMap_app, RigidifiedLineBundleClass.toLineBundleClass_pullback,
-    RigidifiedLineBundleClass.toLineBundleClass_mk,
-    Over.pullback_map_left_eq_whiskerRight_left]
+    RigidifiedLineBundleClass.toLineBundleClass_mk, baseChangeMap_eq_whiskerRight_left]
   exact congrArg (LineBundleClass.pullback (a ▷ G).left) (mk_mumfordLineBundle G L)
 
 /-- The underlying line-bundle class of the Mumford family at a point `a : T ⟶ G` is the
@@ -134,8 +133,7 @@ theorem toLineBundleClass_mumfordPicardMap_app_eq_pairing (L : InvertibleSheaf G
     {T : Over S} (a : T ⟶ G) :
     RigidifiedLineBundleClass.toLineBundleClass ((mumfordPicardMap L).app (op T) ⟨a⟩) =
       LineBundleClass.pairing (LineBundleClass.mk L) (fst T G ≫ a) (snd T G) := by
-  rw [toLineBundleClass_mumfordPicardMap_app_eq_pullback, mumfordClass_eq_pairing,
-    LineBundleClass.pullback_pairing, whiskerRight_fst, whiskerRight_snd]
+  rw [toLineBundleClass_mumfordPicardMap_app_eq_pullback, pullback_whiskerRight_mumfordClass]
 
 /-- Two line bundles have the same Mumford family exactly when they have the same normalized
 Mumford class on `G ×ₛ G`. -/

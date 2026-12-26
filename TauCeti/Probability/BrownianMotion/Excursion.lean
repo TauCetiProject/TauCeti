@@ -57,6 +57,9 @@ tree, which is the tree coded by `2 e`; Vervaat's theorem obtains it from the Br
 * `TauCeti.integral_hittingDensity_mul_hittingDensity`:
   `∫_0^∞ q_s(x) q_u(x) dx = (2 √(2π (s + u)³))⁻¹`.
 * `TauCeti.lintegral_excursionDensity_fin_one`: the one-time marginal density has mass `1`.
+* `TauCeti.killedHeatKernel_lt_gaussianPDFReal`: `p*_t < p_t` for `t > 0`.
+* `TauCeti.killedHeatKernel_neg_right`, `TauCeti.hittingDensity_neg`: `p*_t(x, ·)` and `q_t` are
+  odd.
 * `TauCeti.IsNormalizedExcursion.isProbabilityMeasure`: a normalized excursion lives on a
   probability space.
 * `TauCeti.isNormalizedExcursion_id_map_iff`: `e` is a normalized excursion under `P` exactly
@@ -187,6 +190,13 @@ theorem killedHeatKernel_pos {t x y : ℝ} (ht : 0 < t) (hx : 0 < x) (hy : 0 < y
   rw [div_lt_div_iff_of_pos_right (by positivity)]
   nlinarith [mul_pos hx hy]
 
+/-- Killing at `0` strictly decreases the transition density at every starting point `x` and every
+end point `y`: `p*_t(x, y) < p_t(x, y)` for `t > 0`. -/
+theorem killedHeatKernel_lt_gaussianPDFReal {t : ℝ} (ht : 0 < t) (x y : ℝ) :
+    killedHeatKernel t x y < gaussianPDFReal x t.toNNReal y := by
+  rw [killedHeatKernel]
+  exact sub_lt_self _ (gaussianPDFReal_pos _ _ _ (toNNReal_pos.2 ht).ne')
+
 /-- The marginal density of the normalized excursion is positive on `(0, ∞)^(p+1)`. -/
 theorem excursionDensity_pos {p : ℕ} {t x : Fin (p + 1) → ℝ} (ht : StrictMono t)
     (ht0 : 0 < t 0) (ht1 : t (Fin.last p) < 1) (hx : ∀ i, 0 < x i) :
@@ -199,6 +209,36 @@ theorem excursionDensity_pos {p : ℕ} {t x : Fin (p + 1) → ℝ} (ht : StrictM
       killedHeatKernel_pos (sub_pos.2 (ht i.castSucc_lt_succ)) (hx _) (hx _)
   unfold excursionDensity
   positivity
+
+/-- The transition density of Brownian motion killed at `0` is odd in its end point. -/
+@[simp]
+theorem killedHeatKernel_neg_right (t x y : ℝ) :
+    killedHeatKernel t x (-y) = -killedHeatKernel t x y := by
+  rw [killedHeatKernel, killedHeatKernel, neg_neg, neg_sub]
+
+/-- The hitting-time density is odd in the starting point. -/
+@[simp]
+theorem hittingDensity_neg (t x : ℝ) : hittingDensity t (-x) = -hittingDensity t x := by
+  rw [hittingDensity, hittingDensity, neg_sq, neg_div, neg_mul]
+
+/-- The transition density of Brownian motion killed at `0` is jointly measurable in its starting
+point and its end point. -/
+@[fun_prop]
+theorem measurable_uncurry_killedHeatKernel (t : ℝ) :
+    Measurable (Function.uncurry (killedHeatKernel t)) := by
+  unfold Function.uncurry killedHeatKernel gaussianPDFReal
+  fun_prop
+
+@[fun_prop]
+theorem measurable_hittingDensity (t : ℝ) : Measurable (hittingDensity t) := by
+  unfold hittingDensity
+  fun_prop
+
+@[fun_prop]
+theorem measurable_excursionDensity {p : ℕ} (t : Fin (p + 1) → ℝ) :
+    Measurable (excursionDensity t) := by
+  unfold excursionDensity
+  fun_prop
 
 /-- The product of two hitting densities as a Gaussian moment integrand:
 `q_s(x) q_u(x) = (2π s³)^(-1/2) (2π u³)^(-1/2) x² exp(-(s + u)/(2su) x²)`. -/

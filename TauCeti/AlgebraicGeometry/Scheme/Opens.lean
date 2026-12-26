@@ -55,6 +55,8 @@ This file records general-purpose facts about open subsets of schemes.
 * `AlgebraicGeometry.Scheme.forall_affineOpens_map_of_le`: a condition on the restrictions of a
   section over `V` to all affine opens inside `V` is inherited by its restriction to any smaller
   open.
+* `AlgebraicGeometry.Scheme.Opens.isoOfLE_inv_preimage_ι`: for opens `U' ≤ U`, the inclusion
+  `U' ⟶ U` factors through the inverse image of `U'` in the open subscheme `U`.
 * `AlgebraicGeometry.Scheme.Opens.le_iSup_affineOpens`: every open is covered by the affine opens
   contained in it.
 * `AlgebraicGeometry.Scheme.existsUnique_gluing_affineOpens`: sections over the affine opens,
@@ -80,6 +82,11 @@ This file records general-purpose facts about open subsets of schemes.
   `f.resLE U V e` of a morphism to open subschemes is the section map `f.appLE U V e`.
 * `AlgebraicGeometry.Scheme.Opens.inf_preimage_eq_ι_image`: the part of `f ⁻¹ᵁ V` in an open `U`
   is the image of the preimage of `V` under the restriction of `f` to `U`.
+* `AlgebraicGeometry.Scheme.Hom.compactSpace_of_isCompact_opensRange`,
+  `AlgebraicGeometry.Scheme.Hom.isAffine_of_isAffineOpen_opensRange` and
+  `AlgebraicGeometry.Scheme.Hom.preimage_eq_top_of_opensRange_le`: an open immersion with
+  quasi-compact, respectively affine, image has quasi-compact, respectively affine, source, and
+  pulls back an open containing its image to the whole source.
 * `AlgebraicGeometry.Scheme.opensRange_homOfLE_sup_eq_top`: if `T ≤ V ⊔ W` for opens
   `V, W ≤ T`, the inclusions of `V` and `W` into `T` cover `T`.
 * `CategoryTheory.CommSq.preimage_preimage_eq` and
@@ -107,6 +114,8 @@ This file records general-purpose facts about open subsets of schemes.
   `Γ(X, V)`.
 * `AlgebraicGeometry.IsAffineOpen.exists_finset_sup_basicOpen_eq`: a quasi-compact open inside an
   affine open `U` is a finite union of basic opens of `U` contained in it.
+* `AlgebraicGeometry.Scheme.Opens.exists_fin_iSup_basicOpen_eq_of_isCompact`: a quasi-compact open
+  of `Spec A` is the union of the basic opens of finitely many elements of `A`.
 * `AlgebraicGeometry.Scheme.inf_mem_range_basicOpen` and
   `AlgebraicGeometry.IsAffineOpen.exists_mem_range_basicOpen_le_sup`: the basic opens of `U` are
   closed under intersections, and for `U` affine, a basic open covered by a basic open `A` and
@@ -550,6 +559,16 @@ theorem _root_.AlgebraicGeometry.IsAffineOpen.exists_finset_sup_basicOpen_eq (hU
   obtain ⟨i, hi, hxi⟩ := Set.mem_iUnion₂.mp (hs hx)
   exact (Finset.le_sup (f := fun i : {f : Γ(X, U) // X.basicOpen f ≤ W} ↦ X.basicOpen i.val) hi) hxi
 
+/-- A quasi-compact open `W` of `Spec A` is the union of the basic opens of a finite family of
+elements of `A`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Opens.exists_fin_iSup_basicOpen_eq_of_isCompact
+    {A : CommRingCat.{u}} (W : (Spec A).Opens) (hW : IsCompact (W : Set (Spec A))) :
+    ∃ (r : ℕ) (f : Fin r → A), ⨆ i, (Spec A).basicOpen ((Scheme.ΓSpecIso A).inv (f i)) = W := by
+  obtain ⟨s, hs⟩ := (isAffineOpen_top (Spec A)).exists_finset_sup_basicOpen_eq hW le_top
+  refine ⟨s.card, fun i ↦ (Scheme.ΓSpecIso A).hom (s.equivFin.symm i).val.val, Eq.trans ?_ hs⟩
+  rw [Finset.sup_eq_iSup, iSup_subtype', ← s.equivFin.symm.iSup_comp]
+  simp only [Iso.hom_inv_id_apply]
+
 /-- The basic opens `X.basicOpen f` of sections `f` over an open `U` are closed under binary
 intersections. -/
 theorem _root_.AlgebraicGeometry.Scheme.inf_mem_range_basicOpen :
@@ -864,6 +883,22 @@ theorem Scheme.Hom.congr_appLE {g : X ⟶ Y} (e : f = g) (U : Y.Opens) (V : X.Op
   subst e
   rfl
 
+/-- An open immersion with quasi-compact image has quasi-compact source. -/
+theorem Scheme.Hom.compactSpace_of_isCompact_opensRange {T : Scheme.{u}} (j : T ⟶ X)
+    [IsOpenImmersion j] (h : IsCompact (j.opensRange : Set X)) : CompactSpace T :=
+  ⟨j.isOpenEmbedding.isCompact_iff.2 (by rwa [Set.image_univ])⟩
+
+/-- An open immersion with affine image has affine source. -/
+theorem Scheme.Hom.isAffine_of_isAffineOpen_opensRange {T : Scheme.{u}} (j : T ⟶ X)
+    [IsOpenImmersion j] (h : IsAffineOpen j.opensRange) : IsAffine T :=
+  have : IsAffine j.opensRange.toScheme := h
+  IsAffine.of_isIso j.isoOpensRange.hom
+
+/-- The inverse image under an open immersion of an open containing its range is everything. -/
+theorem Scheme.Hom.preimage_eq_top_of_opensRange_le {T : Scheme.{u}} (j : T ⟶ X)
+    [IsOpenImmersion j] {W : X.Opens} (h : j.opensRange ≤ W) : j ⁻¹ᵁ W = ⊤ :=
+  top_le_iff.1 (j.preimage_opensRange.symm.trans_le (j.preimage_mono h))
+
 /-- If `T ≤ V ⊔ W` for opens `V, W ≤ T`, the inclusions of `V` and `W` into `T` cover `T`. -/
 lemma Scheme.opensRange_homOfLE_sup_eq_top {T V W : X.Opens} (hV : V ≤ T) (hW : W ≤ T)
     (h : T ≤ V ⊔ W) : (X.homOfLE hV).opensRange ⊔ (X.homOfLE hW).opensRange = ⊤ := by
@@ -913,6 +948,14 @@ theorem Scheme.Opens.le_ι_image_ι_preimage (U : X.Opens) {U' : X.Opens} (hU' :
     U' ≤ U.ι ''ᵁ U.ι ⁻¹ᵁ U' := by
   rw [Scheme.Hom.image_preimage_eq_opensRange_inf, Scheme.Opens.opensRange_ι]
   exact le_inf hU' le_rfl
+
+/-- For opens `U' ≤ U` of `X`, the inclusion `U' ⟶ U` is the isomorphism of `U'` with its inverse
+image in the open subscheme `U`, followed by the inclusion of that inverse image. -/
+@[reassoc (attr := simp)]
+theorem Scheme.Opens.isoOfLE_inv_preimage_ι {U U' : X.Opens} (hU' : U' ≤ U) :
+    (Scheme.Opens.isoOfLE hU').inv ≫ (U.ι ⁻¹ᵁ U').ι = X.homOfLE hU' := by
+  rw [← cancel_mono U.ι]
+  simp
 
 /-- Pulling a section of `X` over `U' ≤ U` back to the open subscheme `U` and pushing it forward
 again gives back the section. -/

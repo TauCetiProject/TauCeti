@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor
 public import TauCeti.CategoryTheory.Functor.OfSequence
 
 import TauCeti.CategoryTheory.Functor.InverseSystem
-import TauCeti.Topology.Algebra.PointTopology.Scheme.Basic
 
 /-!
 # The diagram of lattice charts and its functors of points
@@ -119,16 +118,8 @@ noncomputable def boundedLatticeSubfunctorIso (N : ℕ) :
     (boundedLatticeSubfunctor R n N).toFunctor ≅
       opOp (CommAlgCat.{u} R) ⋙
         (CommAlgCat.pointsFunctor R).obj (Over.mk (latticeChartToSpec R n N)) :=
-  NatIso.ofComponents
-    (fun A ↦ ((latticeChartEquiv R n N A).trans
-      (SchemePointTopology.overHomEquiv A (Over.mk (latticeChartToSpec R n N))).symm).toIso)
-    fun f ↦ ConcreteCategory.hom_ext _ _ fun Λ ↦
-      Over.OverMorphism.ext <|
-        (SchemePointTopology.overHomEquiv_symm_apply_left
-          (X := Over.mk (latticeChartToSpec R n N)) _).trans <|
-        (latticeChartEquiv_latticeMap n f Λ).trans <| congrArg (_ ≫ ·)
-          (SchemePointTopology.overHomEquiv_symm_apply_left
-            (X := Over.mk (latticeChartToSpec R n N)) (latticeChartEquiv R n N _ Λ)).symm
+  CommAlgCat.isoPointsFunctorOfEquiv _ (fun A ↦ latticeChartEquiv R n N A)
+    fun f Λ ↦ latticeChartEquiv_latticeMap n f Λ
 
 variable {R n} {N : ℕ}
 
@@ -138,8 +129,7 @@ theorem boundedLatticeSubfunctorIso_hom_app_left {A : CommAlgCat.{u} R}
     (Λ : (boundedLatticeSubfunctor R n N).toFunctor.obj A) :
     dsimp% Over.Hom.left ((boundedLatticeSubfunctorIso R n N).hom.app A Λ) =
       (latticeChartEquiv R n N A Λ).val :=
-  SchemePointTopology.overHomEquiv_symm_apply_left (X := Over.mk (latticeChartToSpec R n N))
-    (latticeChartEquiv R n N A Λ)
+  CommAlgCat.isoPointsFunctorOfEquiv_hom_app_left _ _ _ Λ
 
 /-- The bounded lattice of a point of the chart is the one given by the inverse of
 `latticeChartEquiv`. -/
@@ -148,9 +138,7 @@ theorem boundedLatticeSubfunctorIso_inv_app {A : CommAlgCat.{u} R}
     (x : (algSpec (.of R)).obj (.op A) ⟶ Over.mk (latticeChartToSpec R n N)) :
     dsimp% (boundedLatticeSubfunctorIso R n N).inv.app A x =
       (latticeChartEquiv R n N A).symm ⟨x.left, Over.w x⟩ :=
-  congrArg (latticeChartEquiv R n N A).symm <|
-    Subtype.ext (a1 := SchemePointTopology.overHomEquiv A (Over.mk (latticeChartToSpec R n N)) x)
-      (SchemePointTopology.overHomEquiv_apply_val x)
+  CommAlgCat.isoPointsFunctorOfEquiv_inv_app _ _ _ x
 
 /-- **The diagram of charts on functors of points.** For `N ≤ M`, the map of the diagram from the
 chart of pole order `N` to the chart of pole order `M` induces on points the inclusion of the

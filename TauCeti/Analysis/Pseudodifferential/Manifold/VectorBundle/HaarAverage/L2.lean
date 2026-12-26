@@ -157,7 +157,7 @@ theorem averageOperator_apply_eq_toLp_of_forall_apply_eq_integral [IsTopological
     (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
     ContRepresentation.averageOperator κ hκ (Ψ.lpSectionRepresentation hμG 2)
         (Ψ.continuous_lpSectionRepresentation_apply 𝓘(ℝ, CoordinateSpace n) hμG
-          ENNReal.ofNat_ne_top hcont) T (ι s) =
+          ENNReal.ofNat_ne_top (fun u ↦ hcont u u.contMDiff.continuous)) T (ι s) =
       ContMDiffSection.toLp 2 μ (Q s) := by
   rw [ContRepresentation.averageOperator_apply,
     Ψ.toLp_eq_integral_lpSectionRepresentation_of_forall_apply_eq_integral hμG (haarProb G) hP

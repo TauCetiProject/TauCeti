@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.CharP.Algebra
 public import Mathlib.RingTheory.Etale.Kaehler
 public import Mathlib.RingTheory.Localization.Module
 public import TauCeti.RingTheory.Derivation.DerivationIdeal
 import TauCeti.RingTheory.Derivation.Ideal
+import TauCeti.RingTheory.Derivation.MapCoeffs
 
 /-!
 # Derivations of a localization
@@ -37,6 +39,11 @@ the extension of `δ` to `A` equals `algebraMap R A s • D`: lifting `Ω[R⁄k]
 `A`. Under the same finite-presentation hypothesis on `Ω[R⁄k]`, taking derivative ideals therefore
 commutes with localization (`Ideal.map_derivativeIdeal`).
 
+A differential identity `e D x = 0` that is natural in the ring can be checked on units
+(`Derivation.eq_zero_of_semiconj_of_forall_unit`): it pulls back from the localization of `A[X]`
+at the monic
+polynomial `X + x`, with `D` acting coefficientwise, and specializes at `X = 0`.
+
 ## Main declarations
 
 * `IsLocalization.eq_of_leibniz`: two maps `T → N` satisfying the Leibniz rule and agreeing on
@@ -47,6 +54,9 @@ commutes with localization (`Ideal.map_derivativeIdeal`).
 * `Derivation.exists_extendOfIsLocalization_eq_smul`: when `Ω[R⁄k]` is finitely presented over
   `R`, for every derivation `D` of a localization `A` of `R`, there exist `s ∈ S` and a global
   derivation `δ` of `R` whose extension to `A` equals `algebraMap R A s • D`;
+* `Derivation.eq_zero_of_semiconj_of_forall_unit`: a natural differential identity in
+  characteristic `p` that
+  holds at units holds at every element;
 * `Ideal.map_derivativeIdeal_le`, `Ideal.map_derivativeIdeal`: unconditional inclusion and
   (under `[Module.FinitePresentation R Ω[R⁄k]]`) equality for derivative ideals under localization;
 * `Derivation.algebraMap_notMem_maximalIdeal_sq`: if `D f ∉ Q` for a prime `Q` of `A`, then the
@@ -163,6 +173,51 @@ theorem exists_extendOfIsLocalization_eq_smul {k R A : Type*} [CommRing k] [Comm
   have hg_r := LinearMap.congr_fun hg (KaehlerDifferential.D k R r)
   rw [LinearMap.smul_apply, hf, Submonoid.smul_def, Algebra.smul_def] at hg_r
   exact (hδ r).trans hg_r
+
+end Derivation
+
+namespace Derivation
+
+open Polynomial
+
+universe u
+
+/-- **Reduction to units.** Let `e f b` be an expression in a self-map `f` of a commutative ring and
+an element `b`, natural for ring homomorphisms intertwining the self-maps. If `e E u = 0` for
+every derivation `E` of a ring of characteristic `p` and every unit `u`, then `e D x = 0` for every
+derivation `D` of a ring of characteristic `p` and every element `x`. -/
+theorem eq_zero_of_semiconj_of_forall_unit (p : ℕ)
+    (e : ∀ (B : Type u) [CommRing B], (B → B) → B → B)
+    (he : ∀ {B C : Type u} [CommRing B] [CommRing C] (φ : B →+* C) {f : B → B} {g : C → C},
+      Function.Semiconj φ f g → ∀ b, φ (e B f b) = e C g (φ b))
+    (hunit : ∀ {B : Type u} [CommRing B] [Algebra ℤ B] [CharP B p]
+      (E : @Derivation ℤ B B _ _ _ _ _ Algebra.toModule) (v : Bˣ), e B E v = 0)
+    {R : Type*} {A : Type u} [CommSemiring R] [CommRing A] [Algebra R A] [CharP A p]
+    (D : Derivation R A A) (x : A) : e A D x = 0 := by
+  -- Pass to `A[X]` with `D` acting coefficientwise, where `y = X + C x` is monic, hence a
+  -- nonzerodivisor, and invert `y`. The identity for the unit `y` pulls back to `A[X]`, and
+  -- evaluating at `0` gives it for `x`.
+  let D' : Derivation ℤ A[X] A[X] := (D.restrictScalars ℤ).mapCoeffsToPolynomial
+  let y : A[X] := X + C x
+  let L := Localization.Away y
+  -- `E` must be a derivation for the `ℤ`-module structure of the `ℤ`-algebra `L`, which `hunit`
+  -- uses; the default `AddCommGroup.toIntModule L` is not definitionally equal to it here, since
+  -- the addition of a localization is not exposed.
+  let : Module ℤ L := Algebra.toModule
+  let E : Derivation ℤ L L :=
+    ((Algebra.linearMap A[X] L).compDer D').extendOfIsLocalization (Submonoid.powers y)
+  have hinj : Function.Injective (algebraMap A[X] L) :=
+    IsLocalization.injective L (Submonoid.powers_le.mpr (monic_X_add_C x).mem_nonZeroDivisors)
+  have : CharP L p := charP_of_injective_algebraMap hinj p
+  have hE : Function.Semiconj (algebraMap A[X] L) D' E := fun f ↦ by
+    simp [E]
+  have hD' : Function.Semiconj (constantCoeff (R := A)) D' D := fun f ↦ by
+    simp [D']
+  have hy := hunit E (IsLocalization.Away.algebraMap_isUnit (S := L) y).unit
+  rw [IsUnit.unit_spec, ← he _ hE, map_eq_zero_iff _ hinj] at hy
+  have h0 := congr(constantCoeff $hy)
+  rwa [he _ hD', map_zero, constantCoeff_apply, coeff_add, coeff_X_zero, coeff_C_zero,
+    zero_add] at h0
 
 end Derivation
 

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.Analysis.Matrix.Sqrt
+import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 import TauCeti.Analysis.Matrix.L2OpNorm
 
 /-!
@@ -53,7 +54,8 @@ unique (`Matrix.PosDef.existsUnique_forall_energyNorm_sub_le`).
   `x₀ + K` minimises `‖· − e‖_W` there if and only if `v* W (x − e) = 0` for every `v ∈ K`.
 * `Matrix.PosDef.existsUnique_forall_energyNorm_sub_le`: for positive definite `W`, the minimiser
   of `‖· − e‖_W` on `x₀ + K` exists and is unique.
-* `Matrix.energyNorm_mul_mul_conjTranspose`: `‖v‖_(P W Pᴴ) = ‖Pᴴ v‖_W`.
+* `Matrix.energyNorm_mul_mul_conjTranspose`: `‖v‖_(P W Pᴴ) = ‖Pᴴ v‖_W`, and
+  `Matrix.energyNorm_mulVec_of_conjTranspose_mul_mul_eq`: `‖M v‖_W = ‖v‖_W` if `Mᴴ W M = W`.
 * `Matrix.energyNorm_conjTranspose_mul_self`, `Matrix.PosSemidef.energyNorm_eq_norm_sqrt_mulVec`:
   the energy norm of `v` for `Lᴴ L` is `‖L v‖`, and for a positive semidefinite `A` it is
   `‖A^{1/2} v‖`.
@@ -61,6 +63,11 @@ unique (`Matrix.PosDef.existsUnique_forall_energyNorm_sub_le`).
   definite `A`, `‖M v‖_A ≤ ‖M‖_A ‖v‖_A` and `‖M‖_A = ‖A^{1/2} M A^{-1/2}‖`.
 * `Matrix.PosDef.energyOpNorm_mul_le`, `Matrix.PosDef.energyOpNorm_add_le`: for positive definite
   `A`, the energy operator norm is submultiplicative and satisfies the triangle inequality.
+* `Matrix.PosDef.isGreatest_energyOpNorm`: if `A` is positive definite and `A M` is Hermitian, then
+  on a nonempty index type `‖M‖_A` is the largest modulus of an eigenvalue of `M`.
+* `Matrix.energyOpNorm_le_of_posSemidef`: if `0 ≤ c` and `-c A ≤ A M ≤ c A` in the Loewner order,
+  then `‖M‖_A ≤ c`.
+* `Matrix.PosDef.energyNorm_pow_mulVec_le`: `‖M^k v‖_A ≤ ‖M‖_A^k ‖v‖_A` for positive definite `A`.
 -/
 
 public section
@@ -201,6 +208,11 @@ theorem energyNorm_mul_mul_conjTranspose {κ : Type*} [Fintype κ] (P : Matrix �
     (W : Matrix ι ι 𝕜) (v : κ → 𝕜) : energyNorm (P * W * Pᴴ) v = energyNorm W (Pᴴ *ᵥ v) := by
   rw [energyNorm_def, energyNorm_def, star_mulVec, conjTranspose_conjTranspose,
     ← dotProduct_mulVec, mulVec_mulVec, mulVec_mulVec]
+
+/-- A matrix preserving the sesquilinear form of `W` preserves the energy norm of `W`. -/
+theorem energyNorm_mulVec_of_conjTranspose_mul_mul_eq {M : Matrix ι ι 𝕜} (hM : Mᴴ * W * M = W)
+    (v : ι → 𝕜) : energyNorm W (M *ᵥ v) = energyNorm W v := by
+  simpa [hM] using (energyNorm_mul_mul_conjTranspose Mᴴ W v).symm
 
 /-- **Pythagoras for the energy norm.** If `W` is positive semidefinite and `y − x` is
 `W`-orthogonal to `x − e`, then `‖y − e‖_W² = ‖x − e‖_W² + ‖y − x‖_W²`. -/
@@ -363,6 +375,75 @@ theorem PosDef.energyOpNorm_add_le {A : Matrix ι ι 𝕜} (hA : A.PosDef) (M N 
   rw [add_mulVec, add_mul]
   exact (hA.posSemidef.energyNorm_add_le _ _).trans
     (add_le_add (hA.energyNorm_mulVec_le M v) (hA.energyNorm_mulVec_le N v))
+
+/-- For positive definite `A`, `‖M ^ k v‖_A ≤ ‖M‖_A ^ k ‖v‖_A`. -/
+theorem PosDef.energyNorm_pow_mulVec_le {A : Matrix ι ι 𝕜} (hA : A.PosDef) (M : Matrix ι ι 𝕜)
+    (k : ℕ) (v : ι → 𝕜) :
+    energyNorm A (M ^ k *ᵥ v) ≤ energyOpNorm A M ^ k * energyNorm A v := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [pow_succ', pow_succ', ← mulVec_mulVec, mul_assoc]
+    exact (hA.energyNorm_mulVec_le M _).trans
+      (mul_le_mul_of_nonneg_left ih (energyOpNorm_nonneg _ _))
+
+/-- **The energy norm is the spectral radius.** If `A` is positive definite and `A * M` is
+Hermitian, that is, `M` is self-adjoint for the energy inner product, then on a nonempty index
+type the energy operator norm of `M` is the largest modulus of an eigenvalue of `M`. -/
+theorem PosDef.isGreatest_energyOpNorm [Nonempty ι] {A M : Matrix ι ι 𝕜} (hA : A.PosDef)
+    (hM : (A * M).IsHermitian) :
+    IsGreatest ((fun μ : 𝕜 ↦ ‖μ‖) '' spectrum 𝕜 M) (energyOpNorm A M) := by
+  -- `M` is similar to the Hermitian matrix `A^{1/2} M A^{-1/2}`, whose spectral norm is `‖M‖_A`.
+  have hB : (CFC.sqrt A * M * (CFC.sqrt A)⁻¹).IsHermitian := by
+    convert isHermitian_inv_sqrt_mul_mul_inv_sqrt A hM using 2
+    calc
+      _ = (CFC.sqrt A)⁻¹ * (CFC.sqrt A * CFC.sqrt A * M) := by
+        simp only [Matrix.mul_assoc, nonsing_inv_mul_cancel_left _ _ hA.isUnit_det_sqrt]
+      _ = _ := by rw [CFC.sqrt_mul_sqrt_self A hA.posSemidef.nonneg]
+  have hu : IsUnit (CFC.sqrt A) := (isUnit_iff_isUnit_det _).2 hA.isUnit_det_sqrt
+  have hspec : spectrum 𝕜 M = spectrum 𝕜 (CFC.sqrt A * M * (CFC.sqrt A)⁻¹) := by
+    rw [← hu.unit_spec, ← coe_units_inv, spectrum.units_conjugate]
+  rw [hspec, hA.energyOpNorm_eq_l2_opNorm, hB.l2_opNorm_eq_norm_eigenvalues,
+    hB.spectrum_eq_image_range]
+  simpa only [← Set.range_comp, Function.comp_def, RCLike.norm_ofReal, Real.norm_eq_abs] using
+    IsGreatest.pi_norm hB.eigenvalues
+
+omit [DecidableEq ι] in
+/-- If `-c A ≤ A M ≤ c A` in the Loewner order, with `0 ≤ c`, then the energy operator norm of `M`
+is at most `c`. -/
+theorem energyOpNorm_le_of_posSemidef {A M : Matrix ι ι 𝕜} {c : ℝ} (hc : 0 ≤ c)
+    (hlower : (c • A + A * M).PosSemidef) (hupper : (c • A - A * M).PosSemidef) :
+    energyOpNorm A M ≤ c := by
+  refine energyOpNorm_le hc fun v ↦ ?_
+  set w := M *ᵥ v with hw
+  have hG : (A * M).IsHermitian := by
+    have h := (hlower.isHermitian.sub hupper.isHermitian).smul (IsSelfAdjoint.all (2⁻¹ : ℝ))
+    convert h using 1
+    module
+  -- `2 Re (w* A M y) ≤ c (w* A w + y* A y)`, by polarization of the form of `A M`.
+  have key (y : ι → 𝕜) : 2 * re (star w ⬝ᵥ ((A * M) *ᵥ y)) ≤
+      c * (re (star w ⬝ᵥ (A *ᵥ w)) + re (star y ⬝ᵥ (A *ᵥ y))) := by
+    have h₁ := hupper.re_dotProduct_nonneg (w + y)
+    have h₂ := hlower.re_dotProduct_nonneg (w - y)
+    have hsymm : re (star y ⬝ᵥ ((A * M) *ᵥ w)) = re (star w ⬝ᵥ ((A * M) *ᵥ y)) := by
+      rw [← hG.star_dotProduct_mulVec_comm w y, ← starRingEnd_apply, RCLike.conj_re]
+    simp only [sub_mulVec, add_mulVec, smul_mulVec, mulVec_add, mulVec_sub, star_add, star_sub,
+      dotProduct_add, dotProduct_sub, add_dotProduct, sub_dotProduct, dotProduct_smul, map_add,
+      map_sub, RCLike.smul_re] at h₁ h₂
+    linarith
+  have hself : re (star w ⬝ᵥ ((A * M) *ᵥ v)) = re (star w ⬝ᵥ (A *ᵥ w)) := by
+    rw [hw, mulVec_mulVec]
+  rw [energyNorm_def, energyNorm_def]
+  rcases hc.eq_or_lt with rfl | hc
+  · have h := key v
+    rw [hself] at h
+    rw [Real.sqrt_eq_zero'.2 (by linarith), zero_mul]
+  · -- Take `y = c v`.
+    have h := key (c • v)
+    simp only [mulVec_smul, dotProduct_smul, star_smul, star_trivial, smul_dotProduct,
+      RCLike.smul_re, hself] at h
+    rw [← Real.sqrt_sq hc.le, ← Real.sqrt_mul (sq_nonneg c)]
+    exact Real.sqrt_le_sqrt (le_of_mul_le_mul_left (by linarith) hc)
 
 end EnergyOpNorm
 

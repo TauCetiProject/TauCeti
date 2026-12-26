@@ -46,6 +46,10 @@ object with Mathlib's `CategoryTheory.Sheaf.H` is in
   `Hⁿ(u(V), F) ⟶ Hⁿ(V, u_* F)`;
 * `CategoryTheory.Adjunction.uliftFreeYonedaSheafIso`: a left adjoint `L` of `u_*` sends `ℤ_V` to
   `ℤ_{u(V)}`;
+* `CategoryTheory.Adjunction.isIso_uliftFreeYonedaSheafToPushforward`: `ℤ_V ⟶ u_* ℤ_{u(V)}` is an
+  isomorphism when `u_*` has a fully faithful left adjoint, with the instance
+  `CategoryTheory.Functor.isIso_uliftFreeYonedaSheafToPushforward` when `u_*` is an equivalence, for
+  instance when `u` is a dense subsite;
 * `CategoryTheory.Adjunction.extUliftFreeYonedaSheafPushforward_bijective`: the map on cohomology is
   bijective when `u_*` has an exact left adjoint;
 * `TauCeti.CategoryTheory.extUliftFreeYonedaSheafPushforward_bijective_overForget` and
@@ -267,6 +271,14 @@ lemma uliftFreeYonedaSheafIso_hom_naturality {V W : C} (i : V ⟶ W) :
     homEquiv_uliftFreeYonedaSheafIso_hom, homEquiv_uliftFreeYonedaSheafIso_hom,
     Functor.uliftFreeYonedaSheafToPushforward_naturality]
 
+include adj in
+/-- If restriction `u_*` along `u` has a fully faithful left adjoint, it sends `ℤ_{u(V)}` to `ℤ_V`:
+the canonical morphism `ℤ_V ⟶ u_* ℤ_{u(V)}` is an isomorphism. -/
+lemma isIso_uliftFreeYonedaSheafToPushforward [L.Full] [L.Faithful] (V : C) :
+    IsIso (u.uliftFreeYonedaSheafToPushforward.{w} J K V) := by
+  rw [← adj.homEquiv_uliftFreeYonedaSheafIso_hom, adj.homEquiv_unit]
+  infer_instance
+
 end
 
 variable [HasSheafify J AddCommGrpCat.{max w v}] [HasSheafify K AddCommGrpCat.{max w v}]
@@ -298,6 +310,28 @@ theorem extUliftFreeYonedaSheafPushforward_bijective [PreservesFiniteLimits L]
 end
 
 end CategoryTheory.Adjunction
+
+/-! ### Equivalent sites -/
+
+namespace CategoryTheory.Functor
+
+open TauCeti.CategoryTheory
+
+variable {C : Type u₁} [Category.{v} C] {D : Type u₂} [Category.{v} D]
+  (u : C ⥤ D) (J : GrothendieckTopology C) (K : GrothendieckTopology D) [u.IsContinuous J K]
+  [(u.sheafPushforwardContinuous AddCommGrpCat.{max w v} J K).IsEquivalence]
+
+/-- If restriction `u_*` of abelian sheaves along `u` is an equivalence, for instance if `u` is a
+dense subsite, it sends the free abelian sheaf `ℤ_{u(V)}` to `ℤ_V`: the canonical morphism
+`ℤ_V ⟶ u_* ℤ_{u(V)}` is an isomorphism. -/
+instance isIso_uliftFreeYonedaSheafToPushforward
+    [HasWeakSheafify J AddCommGrpCat.{max w v}] [HasWeakSheafify K AddCommGrpCat.{max w v}]
+    (V : C) :
+    IsIso (u.uliftFreeYonedaSheafToPushforward.{w} J K V) :=
+  (u.sheafPushforwardContinuous AddCommGrpCat.{max w v} J K).asEquivalence.symm.toAdjunction
+    |>.isIso_uliftFreeYonedaSheafToPushforward V
+
+end CategoryTheory.Functor
 
 namespace TauCeti.CategoryTheory
 
