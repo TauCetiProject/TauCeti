@@ -24,6 +24,10 @@ inside a single Berge block, as needed when deducing perfection from perfection 
 blocks. If a block spans a minimal imperfect graph and the replaced side has at least
 three vertices, the graph is an odd cycle.
 
+A 2-join is proper if every component of each side meets both of its attachment sets
+and any side that is an induced path between singleton attachment sets has odd length
+at least three. We show that each side of a proper 2-join has at least three vertices.
+
 ## References
 
 * G. Cornuéjols, *The strong perfect graph conjecture*, ICM 2002, vol. III, §3,
@@ -57,7 +61,9 @@ structure Set.TwoJoinSide (X : Set V) where
   disjoint : Disjoint A B
 
 /-- A 2-join with sides `X` and `Y`. The order of the attachment sets on the two sides
-specifies which pairs are complete to one another. -/
+specifies which pairs are complete to one another. We omit the requirement in
+Cornuéjols's Definition 3.1 that each side have at least three vertices. The spanning-block
+corollary assumes `3 ≤ Y.encard` separately, and properness implies the bound on both sides. -/
 @[ext]
 structure SimpleGraph.TwoJoin (G : SimpleGraph V) (X Y : Set V) where
   /-- The attachments on the first side. -/
@@ -139,7 +145,8 @@ structure IsMarkerPath (T : TwoJoinSide X) (p : G.Walk a b) : Prop
   shortest : ∀ ⦃c d⦄, c ∈ T.A → d ∈ T.B → ∀ q : G.Walk c d,
     (∀ x ∈ q.support, x ∈ X) → p.length ≤ q.length
 
-/-- Minimality between sets excludes internal attachments as well as chords. -/
+/-- A walk is a marker path if and only if it is a shortest walk from `T.A` to `T.B`
+within `X`. Such a walk is induced and has no internal attachments. -/
 theorem isMarkerPath_iff :
     T.IsMarkerPath p ↔ a ∈ T.A ∧ b ∈ T.B ∧ (∀ x ∈ p.support, x ∈ X) ∧
       ∀ ⦃c d⦄, c ∈ T.A → d ∈ T.B → ∀ q : G.Walk c d,
@@ -255,8 +262,10 @@ theorem isHole (hp : J.left.IsAttachmentPath p) (hq : J.right.IsAttachmentPath q
     rw [J.adj_iff_of_mem_support hp hq (hz.1.resolve_right hz.2.2) (hw.1.resolve_right hw.2.2)]
     exact fun h ↦ h.elim (fun e ↦ hz.2.1 e.1) (fun e ↦ hw.2.1 e.2)
 
-/-- The vertex set of a block for the left side. For blocks for the right side use
-`J.symm.IsBlock`. If the opposite attachments cannot be joined, keep one vertex of each. -/
+/-- A block `S` for the left side consists of `X` together with the vertices of a marker
+path on the right side. If no walk within `Y` joins its attachment sets, the block
+consists of `X` together with one vertex from each of those sets. For blocks for the
+right side use `J.symm.IsBlock`. -/
 def IsBlock (S : Set V) : Prop :=
   (∃ (c d : V) (q : G.Walk c d), J.right.IsMarkerPath q ∧ S = X ∪ {z | z ∈ q.support}) ∨
     (¬J.right.HasWalk G ∧ ∃ c ∈ J.right.A, ∃ d ∈ J.right.B, S = X ∪ {c, d})
@@ -298,8 +307,9 @@ theorem exists_isBlock (J : TwoJoin G X Y) : ∃ S, J.IsBlock S := by
 
 variable (J)
 
-/-- The parity comparison only needs the induced graph on the two paths to be Berge.
-In particular it works inside a Berge block containing the opposite marker path. -/
+/-- If `G.induce S` is Berge and `S` contains the vertices of attachment paths `p` and `q`
+on opposite sides of a 2-join, then their lengths have the same parity.
+In particular this holds inside a Berge block containing the opposite marker path. -/
 theorem even_length_iff_of_induce (hp : J.left.IsAttachmentPath p) (hq : J.right.IsAttachmentPath q)
     (hS : (G.induce S).IsBerge) (h₁ : ∀ z ∈ p.support, z ∈ S)
     (h₂ : ∀ z ∈ q.support, z ∈ S) :
@@ -328,7 +338,7 @@ theorem even_length_iff (hG : G.IsBerge)
 /-- In a Berge graph, all attachment paths on one side have the same length parity if
 the other side admits a walk between its attachments. Together with `TwoJoin.even_length_iff`
 this compares any two attachment paths when both sides admit such walks. -/
-theorem even_length_iff_of_hasWalk (hG : G.IsBerge) (hw : J.right.HasWalk G)
+theorem even_length_left_iff_of_hasWalk (hG : G.IsBerge) (hw : J.right.HasWalk G)
     (hp : J.left.IsAttachmentPath p) (hq : J.left.IsAttachmentPath q) :
     Even p.length ↔ Even q.length := by
   obtain ⟨_, _, r, hr⟩ := hw.exists_isMarkerPath
@@ -348,8 +358,8 @@ structure IsProper (T : TwoJoinSide X) (G : SimpleGraph V) : Prop where
   reachable : ∀ x : X, (∃ a : X, a.val ∈ T.A ∧ (G.induce X).Reachable x a) ∧
     ∃ b : X, b.val ∈ T.B ∧ (G.induce X).Reachable x b
   /-- Exclude short and even path sides. -/
-  path : ∀ ⦃a b⦄, T.A = {a} → T.B = {b} → ∀ p : G.Walk a b, p.IsInducedPath →
-    {x | x ∈ p.support} = X → Odd p.length ∧ 3 ≤ p.length
+  odd_and_three_le_length_of_eq_singleton : ∀ ⦃a b⦄, T.A = {a} → T.B = {b} →
+    ∀ p : G.Walk a b, p.IsInducedPath → {x | x ∈ p.support} = X → Odd p.length ∧ 3 ≤ p.length
 
 /-- On a proper side the attachments can always be joined. -/
 theorem IsProper.hasWalk (h : T.IsProper G) : T.HasWalk G := by
@@ -369,7 +379,8 @@ theorem IsAttachmentPath.eq_singletons (hp : T.IsAttachmentPath p) (hs : ∀ z �
 theorem IsProper.odd_and_three_le_length (h : T.IsProper G) (hp : T.IsAttachmentPath p)
     (hs : ∀ z ∈ X, z ∈ p.support) : Odd p.length ∧ 3 ≤ p.length := by
   obtain ⟨ha, hb⟩ := hp.eq_singletons hs
-  exact h.path ha hb p hp.isInducedPath (Set.ext fun z ↦ ⟨fun hz ↦ hp.mem hz, hs z⟩)
+  exact h.odd_and_three_le_length_of_eq_singleton ha hb p hp.isInducedPath
+    (Set.ext fun z ↦ ⟨fun hz ↦ hp.mem hz, hs z⟩)
 
 /-- A proper side has at least three vertices. -/
 theorem IsProper.three_le_encard (h : T.IsProper G) : 3 ≤ X.encard := by
