@@ -231,7 +231,9 @@ theorem eq_isotropicComplexStableMeasure_iff (hα : α ∈ Ioo 0 2) {μ : Measur
     constructor
     rw [← preimage_univ (f := fun z : ℂ ↦ (0 * z).re), ← Measure.map_apply (by fun_prop)
       MeasurableSet.univ, h0, measure_univ]
-  exact Measure.ext_of_map_re_mul fun w ↦ by rw [h, map_re_mul_isotropicComplexStableMeasure hα]
+  exact Measure.ext_of_map_re_mul fun w ↦ by
+    simp only [RCLike.re_to_complex]
+    rw [h, map_re_mul_isotropicComplexStableMeasure hα]
 
 /-- **Rotation invariance.** Multiplication by a complex number of modulus one preserves the
 isotropic complex symmetric `α`-stable law, `0 < α < 2`. -/
@@ -319,7 +321,7 @@ theorem hasLaw_sum_mul_isotropicComplexStableMeasure (hα : α ∈ Ioo 0 2)
   have h := hYInd.hasLaw_sum_mul_stableMeasure ⟨hα.1, hα.2.le⟩ hY fun _ ↦ 1
   rw [AEMeasurable.map_map_of_aemeasurable (by fun_prop) hmeas,
     Measure.map_map (by fun_prop) (by fun_prop)]
-  simp only [Function.comp_def, ← mul_assoc]
+  simp only [Function.comp_def, ← mul_assoc, RCLike.re_to_complex]
   rw [map_re_mul_isotropicComplexStableMeasure hα]
   have hsum : (fun ω ↦ (w * ∑ i ∈ s, a i * X i ω).re) =
       fun ω ↦ ∑ i ∈ s, 1 * ((w * a i) * X i ω).re := by

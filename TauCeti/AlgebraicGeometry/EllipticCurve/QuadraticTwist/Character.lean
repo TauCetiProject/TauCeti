@@ -25,12 +25,12 @@ norm `-d` of `√d`, which is the classical twist by `4d`, and `4d` differs from
 and square root `√d` on which `η` describes the Galois action.
 
 When `j(W) ∉ {0, 1728}` the twists of `W` are its quadratic twists, and the twisting character is
-determined by the twist. This file proves that an elliptic curve `E` over `K` is a quadratic twist
-of `W` by a character exactly when `j(E) = j(W)` (`exists_isQuadraticTwistBy_iff_j_eq`), and that
-the character is then unique (`existsUnique_isQuadraticTwistBy`). Uniqueness comes from the
-invariants: if `E` is isomorphic to the twists by `d` and by `d'`, comparing `c₄` and `c₆`, which
-are nonzero, gives `d' / d = w²` for some `w ∈ K`, so `√d'` and `w √d` agree up to sign and the two
-characters coincide.
+determined by the twist as soon as `j(W) ≠ 1728`. This file proves that an elliptic curve `E` over
+`K` is a quadratic twist of `W` by a character exactly when `j(E) = j(W)`
+(`exists_isQuadraticTwistBy_iff_j_eq`), and that the character is then unique
+(`existsUnique_isQuadraticTwistBy`). Uniqueness comes from the invariants: if `E` is isomorphic to
+the twists by `d` and by `d'`, comparing `c₆`, which is nonzero, gives `d' = w² d` for some `w ∈ K`,
+so `√d'` and `w √d` agree up to sign and the two characters coincide.
 
 The trivial character gives exactly the curves isomorphic to `W` over `K`
 (`isQuadraticTwistBy_one_iff`). Applied to a Tate curve, this presents a curve with nonintegral
@@ -58,8 +58,8 @@ The trivial character gives exactly the curves isomorphic to `W` over `K`
 * `WeierstrassCurve.IsQuadraticTwistBy.two_ne_zero`,
   `WeierstrassCurve.IsQuadraticTwistBy.two_ne_zero_algebraicClosure`: an elliptic curve is a twist
   by a character only in characteristic other than `2`.
-* `WeierstrassCurve.IsQuadraticTwistBy.unique`: for `j(W) ∉ {0, 1728}`, the twisting character of
-  an elliptic curve is unique.
+* `WeierstrassCurve.IsQuadraticTwistBy.unique`: for `j(W) ≠ 1728`, the twisting character of an
+  elliptic curve is unique.
 * `WeierstrassCurve.existsUnique_isQuadraticTwistBy`: for `j(W) ∉ {0, 1728}`, an elliptic curve
   with the `j`-invariant of `W` is the twist of `W` by exactly one character.
 
@@ -248,16 +248,16 @@ theorem IsQuadraticTwistBy.j_eq {E : WeierstrassCurve K} [E.IsElliptic]
   exact W.j_quadraticTwistOf _ _ this
 
 variable {W} in
-/-- **Uniqueness of the twisting character.** If `j(W) ∉ {0, 1728}`, an elliptic curve is the
-quadratic twist of `W` by at most one character. -/
-theorem IsQuadraticTwistBy.unique (hj₀ : W.j ≠ 0) (hj₁₇₂₈ : W.j ≠ 1728) {E : WeierstrassCurve K}
-    [E.IsElliptic] {η η' : Gal(AlgebraicClosure K/K) →ₜ* ℤˣ} (h : W.IsQuadraticTwistBy E η)
+/-- **Uniqueness of the twisting character.** If `j(W) ≠ 1728`, an elliptic curve is the quadratic
+twist of `W` by at most one character. -/
+theorem IsQuadraticTwistBy.unique (hj₁₇₂₈ : W.j ≠ 1728) {E : WeierstrassCurve K} [E.IsElliptic]
+    {η η' : Gal(AlgebraicClosure K/K) →ₜ* ℤˣ} (h : W.IsQuadraticTwistBy E η)
     (h' : W.IsQuadraticTwistBy E η') : η = η' := by
   have h2 := h.two_ne_zero
   have h2' := h.two_ne_zero_algebraicClosure
   obtain ⟨d, a, ha, hη, C, hC⟩ := h
   obtain ⟨d', a', ha', hη', C', hC'⟩ := h'
-  obtain ⟨w, hw⟩ := W.exists_eq_sq_mul_of_smul_quadraticTwistOf hj₀ hj₁₇₂₈ d.ne_zero h2
+  obtain ⟨w, hw⟩ := W.exists_eq_sq_mul_of_smul_quadraticTwistOf hj₁₇₂₈ h2
     (C := C'⁻¹ * C) (by rw [mul_smul, hC, ← hC', inv_smul_smul])
   -- `a'` and `w a` are square roots of `d'`, so they agree up to sign
   have hsq : a' ^ 2 = (algebraMap K (AlgebraicClosure K) w * a) ^ 2 := by
@@ -292,6 +292,6 @@ theorem existsUnique_isQuadraticTwistBy (h2 : (2 : K) ≠ 0) (hj₀ : W.j ≠ 0)
     (E : WeierstrassCurve K) [E.IsElliptic] (hj : E.j = W.j) :
     ∃! η : Gal(AlgebraicClosure K/K) →ₜ* ℤˣ, W.IsQuadraticTwistBy E η :=
   let ⟨η, hη⟩ := (W.exists_isQuadraticTwistBy_iff_j_eq h2 hj₀ hj₁₇₂₈ E).mpr hj
-  ⟨η, hη, fun _ hη' ↦ hη'.unique hj₀ hj₁₇₂₈ hη⟩
+  ⟨η, hη, fun _ hη' ↦ hη'.unique hj₁₇₂₈ hη⟩
 
 end WeierstrassCurve

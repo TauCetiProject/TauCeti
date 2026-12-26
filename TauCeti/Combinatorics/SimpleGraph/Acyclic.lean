@@ -38,6 +38,8 @@ its finite subgraphs are.
   not join.
 * `SimpleGraph.isAcyclic_fromEdgeSet_iff_forall_finite`: the graph with edge set `I` is acyclic
   exactly when the graph with edge set `J` is, for every finite `J ⊆ I`.
+* `SimpleGraph.isAcyclic_iff_induce_and_induce_compl`: a graph with no edge between `s` and its
+  complement is acyclic exactly when the graphs induced on `s` and on the complement are.
 * `SimpleGraph.IsAcyclic.exists_degree_le_one`: a nonempty finite forest has a vertex of degree
   at most one.
 * `SimpleGraph.IsAcyclic.exists_degree_eq_one_of_ne_bot`: a locally finite forest with finitely
@@ -73,6 +75,10 @@ its finite subgraphs are.
   neighbour closer to it, and every other vertex has exactly one.
 * `SimpleGraph.IsTree.card_filter_dist_lt_add_card_filter_dist_gt`: no neighbour of a vertex of a
   tree is at its distance from a root.
+* `SimpleGraph.childCount`: the number of children of a vertex in a rooted graph, that is, of
+  neighbours farther from the root.
+* `SimpleGraph.IsAcyclic.childCount_add_one`: in a forest, a vertex of finite degree reachable from
+  the root, other than the root itself, has one more neighbour than it has children.
 * `SimpleGraph.IsTree.sum_degrees_eq`: the degrees of a finite tree sum to `2 (n - 1)`.
 * `SimpleGraph.IsTree.induce_compl_singleton_of_degree_eq_one`: deleting a leaf of a tree leaves a
   tree.
@@ -476,6 +482,71 @@ theorem IsTree.card_filter_dist_lt_add_card_filter_dist_gt {V : Type*} {G : Simp
   have hne := hG.dist_ne_of_adj r ((mem_neighborFinset G x y).1 hy)
   omega
 
+/-- The number of children of the vertex `v` in the graph `G` rooted at `r`: the number of
+neighbours of `v` that are farther from `r` than `v`. It is `0` when there are infinitely many, and
+also when `v` is not reachable from `r`, since all the distances are then `0`. -/
+noncomputable def childCount {V : Type*} (G : SimpleGraph V) (r v : V) : ℕ :=
+  {u | G.Adj v u ∧ G.dist r v < G.dist r u}.ncard
+
+/-- The defining formula of `SimpleGraph.childCount`. -/
+theorem childCount_def {V : Type*} (G : SimpleGraph V) (r v : V) :
+    G.childCount r v = {u | G.Adj v u ∧ G.dist r v < G.dist r u}.ncard := (rfl)
+
+open Finset in
+/-- At a vertex of finite degree, the number of children is the cardinality of a finite set of
+neighbours. -/
+theorem childCount_eq_card_filter {V : Type*} (G : SimpleGraph V) (r v : V)
+    [Fintype (G.neighborSet v)] :
+    G.childCount r v = #{u ∈ G.neighborFinset v | G.dist r v < G.dist r u} := by
+  rw [childCount_def, ← Set.ncard_coe_finset]
+  congr 1
+  ext u
+  simp
+
+/-- The root has as many children as neighbours. -/
+theorem childCount_self {V : Type*} (G : SimpleGraph V) (r : V) :
+    G.childCount r r = (G.neighborSet r).ncard := by
+  rw [childCount_def]
+  congr 1
+  ext u
+  simp only [dist_self, Set.mem_ofPred_eq, mem_neighborSet, and_iff_left_iff_imp]
+  exact fun h ↦ h.reachable.pos_dist_of_ne h.ne
+
+/-- An isomorphism of graphs preserves the numbers of children. -/
+@[simp]
+theorem Iso.childCount_eq {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W} (f : G ≃g H)
+    (r v : V) : H.childCount (f r) (f v) = G.childCount r v := by
+  rw [childCount_def, childCount_def, ← Set.ncard_image_of_injective _ f.injective]
+  congr 1
+  ext w
+  obtain ⟨u, rfl⟩ := f.surjective w
+  simp [f.dist_eq, f.map_adj_iff]
+
+/-- Relabelling the vertices by a bijection preserves the numbers of children. -/
+@[simp]
+theorem childCount_map {V W : Type*} (G : SimpleGraph V) (e : V ≃ W) (r v : V) :
+    (G.map e).childCount (e r) (e v) = G.childCount r v :=
+  (Iso.map e G).childCount_eq r v
+
+/-- In a forest, a vertex `v ≠ r` of finite degree that is reachable from the root `r` has one
+neighbour, its parent, besides its children. When the degree is infinite, both numbers of vertices
+are `0` by convention and the equality fails. -/
+theorem IsAcyclic.childCount_add_one {V : Type*} {G : SimpleGraph V} (hG : G.IsAcyclic) {r v : V}
+    [Finite (G.neighborSet v)] (hrv : G.Reachable r v) (hv : v ≠ r) :
+    G.childCount r v + 1 = (G.neighborSet v).ncard := by
+  obtain ⟨y, hy, huniq⟩ := hG.existsUnique_adj_dist_lt hrv hv
+  have hnbr : G.neighborSet v = insert y {u | G.Adj v u ∧ G.dist r v < G.dist r u} := by
+    ext u
+    rw [mem_neighborSet, Set.mem_insert_iff, Set.mem_ofPred_eq]
+    refine ⟨fun h ↦ ?_, ?_⟩
+    · rcases (hG.dist_ne_of_adj h hrv).lt_or_gt with hlt | hlt
+      exacts [.inr ⟨h, hlt⟩, .inl (huniq u ⟨h, hlt⟩)]
+    · rintro (rfl | h)
+      exacts [hy.1, h.1]
+  have hfin : {u | G.Adj v u ∧ G.dist r v < G.dist r u}.Finite :=
+    (Set.toFinite (G.neighborSet v)).subset fun _ h ↦ h.1
+  rw [childCount_def, hnbr, Set.ncard_insert_of_notMem (fun h ↦ (h.2.trans hy.2).false) hfin]
+
 /-- **Edges and components.** A graph with `n` vertices, `m` edges and `c` connected components
 has `n ≤ m + c`: a spanning forest has the same components and `n - c` edges. On an infinite
 vertex type `n = 0`. -/
@@ -564,6 +635,24 @@ theorem isAcyclic_fromEdgeSet_iff_forall_finite {V : Type*} {I : Set (Sym2 V)} :
     (hc.transfer _)
   rw [edgeSet_fromEdgeSet]
   exact ⟨he, (edgeSet_fromEdgeSet I ▸ hsub e he).2⟩
+
+/-- A graph with no edge between `s` and its complement is acyclic exactly when the graphs induced
+on `s` and on the complement are. -/
+theorem isAcyclic_iff_induce_and_induce_compl {V : Type*} {G : SimpleGraph V} {s : Set V}
+    (h : ∀ v ∈ s, ∀ w ∉ s, ¬G.Adj v w) :
+    G.IsAcyclic ↔ (G.induce s).IsAcyclic ∧ (G.induce sᶜ).IsAcyclic := by
+  classical
+  -- A cycle that starts in a set `t` which no edge leaves is a cycle of the graph induced on `t`.
+  have key {t : Set V} (ht : ∀ v ∈ t, ∀ w ∉ t, ¬G.Adj v w) (hG : (G.induce t).IsAcyclic)
+      {v : V} (hv : v ∈ t) (c : G.Walk v v) : ¬c.IsCycle := by
+    have hc : ∀ x ∈ c.support, x ∈ t := fun x hx ↦
+      (c.takeUntil x hx).reachable.imp_of_adj (p := (· ∈ t))
+        (fun a b hab ha ↦ by_contra fun hb ↦ ht a ha b hb hab) hv
+    exact fun hcyc ↦ hG _ (Walk.isCycle_induce (hc := hc).mpr hcyc)
+  refine ⟨fun hG ↦ ⟨hG.induce s, hG.induce sᶜ⟩, fun hG v c ↦ ?_⟩
+  by_cases hv : v ∈ s
+  · exact key h hG.1 hv c
+  · exact key (fun x hx y hy hxy ↦ h y (Set.notMem_compl_iff.mp hy) x hx hxy.symm) hG.2 hv c
 
 /-! ### Deleting and adding a leaf -/
 

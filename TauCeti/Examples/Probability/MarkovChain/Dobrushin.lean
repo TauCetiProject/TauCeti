@@ -66,6 +66,12 @@ def threeTenths : unitInterval := ⟨3 / 10, by norm_num, by norm_num⟩
 /-- The switching probability `1/10`. -/
 def oneTenth : unitInterval := ⟨1 / 10, by norm_num, by norm_num⟩
 
+/-- The switching probability `threeTenths` is the real number `3/10`. -/
+@[simp] theorem coe_threeTenths : (threeTenths : ℝ) = 3 / 10 := (rfl)
+
+/-- The switching probability `oneTenth` is the real number `1/10`. -/
+@[simp] theorem coe_oneTenth : (oneTenth : ℝ) = 1 / 10 := (rfl)
+
 -- The two-state chain with `a = 3/10` and `b = 1/10` has coefficient `3/5`.
 example : (twoStateChain threeTenths oneTenth).dobrushinCoeff = 3 / 5 := by
   norm_num [threeTenths, oneTenth, abs_of_pos]

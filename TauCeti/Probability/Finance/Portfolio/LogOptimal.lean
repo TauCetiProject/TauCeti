@@ -276,6 +276,16 @@ theorem IsAdmissible.integrable_log_dotProduct_div (hX : ∀ᵐ ω ∂P, ∀ j, 
   (hb'.integrable.sub hb.integrable).congr
     (ae_eq_log_div_dotProduct hX hb.mem_simplex hb.ae_pos hb'.ae_pos).symm
 
+/-- If the price relatives are almost surely nonnegative and the logarithm of their total is
+integrable, then the logarithmic return of every admissible portfolio is integrable. -/
+theorem IsAdmissible.integrable_log_dotProduct (hb : IsAdmissible P X b)
+    (hX : ∀ᵐ ω ∂P, ∀ j, 0 ≤ X ω j) (hlog : Integrable (fun ω ↦ Real.log (∑ j, X ω j)) P) :
+    Integrable (fun ω ↦ Real.log (b ⬝ᵥ X ω)) P := by
+  refine (hb.integrable.add hlog).congr ?_
+  filter_upwards [hb.ae_pos, hX] with ω hpos hω
+  have hsum := hpos.trans_le (dotProduct_le_sum_of_mem_simplex hb.mem_simplex hω)
+  rw [Pi.add_apply, Real.log_div hpos.ne' hsum.ne', sub_add_cancel]
+
 /-- For admissible portfolios `b` and `b'`, the difference of the relative growth rates is the
 expected logarithm of the return ratio `b' ⬝ᵥ X / b ⬝ᵥ X`. -/
 theorem IsAdmissible.integral_log_dotProduct_div (hX : ∀ᵐ ω ∂P, ∀ j, 0 ≤ X ω j)

@@ -15,7 +15,9 @@ import TauCeti.Probability.Process.SkorokhodSpace.Separable
 import TauCeti.Probability.Process.StoppedValue
 import TauCeti.Probability.Process.StoppingApproximation
 import TauCeti.Topology.Order.Cadlag
+import TauCeti.Topology.Order.Monotone.Basic
 import TauCeti.MeasureTheory.MeasurableSpace.Comap
+import TauCeti.MeasureTheory.MeasurableSpace.StrictMono
 import TauCeti.Topology.Order.IsLUB
 import TauCeti.Topology.Order.SigmaCompact
 
@@ -45,6 +47,9 @@ products, and measure uniqueness assumes finiteness only of the first measure.
 * `TauCeti.Cadlag.measurable_eval`: measurability of evaluation at a fixed time.
 * `TauCeti.Cadlag.measurableSet_setOf_continuousAt`: the paths continuous at a fixed time form a
   Borel set.
+* `TauCeti.Cadlag.measurableSet_setOf_continuousAt₂`: the pairs of a path and a time at which it is
+  continuous form a measurable set.
+* `TauCeti.Cadlag.measurableSet_setOf_strictMono`: the strictly increasing paths form a Borel set.
 * `TauCeti.Cadlag.measurable_finsetRestrict_eval`: measurability of evaluation at finitely many
   times, from the J1 Borel σ-algebra to `MeasurableSpace.pi`, which can differ from
   `borel (J → E)` without second countability.
@@ -173,6 +178,33 @@ theorem measurable_eval [PseudoEMetricSpace E] [MeasurableSpace E] [BorelSpace E
 theorem measurableSet_setOf_continuousAt [PseudoEMetricSpace E] (t : ℝ≥0) :
     MeasurableSet {x : Cadlag E | ContinuousAt x t} := by
   simpa only [continuousAt_eval_iff] using measurableSet_of_continuousAt fun x : Cadlag E ↦ x t
+
+/-- The pairs of a path and a time at which the path is continuous form a measurable set. -/
+@[measurability]
+theorem measurableSet_setOf_continuousAt₂ [PseudoEMetricSpace E] :
+    MeasurableSet {p : Cadlag E × ℝ≥0 | ContinuousAt p.1 p.2} :=
+  (measurableSet_of_continuousAt fun p : Cadlag E × ℝ≥0 ↦ p.1 p.2).congr <|
+    Set.ext fun _ ↦ continuousAt_eval₂_iff
+
+/-- For second-countable values, the strictly increasing paths form a Borel set for the J1 topology.
+Unlike the monotone paths, they need not form a closed set. -/
+@[measurability]
+theorem measurableSet_setOf_strictMono [PseudoEMetricSpace E] [LinearOrder E]
+    [OrderClosedTopology E] [SecondCountableTopology E] :
+    MeasurableSet {y : Cadlag E | StrictMono y} := by
+  borelize E
+  obtain ⟨S, hSc, hS⟩ := exists_countable_dense ℝ≥0
+  -- Strict monotonicity of a monotone path can be tested on `S`.
+  have h : {y : Cadlag E | StrictMono y} =
+      {y : Cadlag E | Monotone y} ∩ (fun y (s : S) ↦ y s) ⁻¹' {x | StrictMono x} := by
+    ext y
+    simp only [mem_inter_iff, mem_preimage, mem_ofPred_eq]
+    exact ⟨fun hy ↦ ⟨hy.monotone, fun _ _ hpq ↦ hy hpq⟩, fun ⟨hm, hs⟩ ↦
+      hS.strictMono_of_monotone hm fun p hp q hq hpq ↦ hs (a := ⟨p, hp⟩) (b := ⟨q, hq⟩) hpq⟩
+  rw [h]
+  have := hSc.to_subtype
+  exact isClosed_setOf_monotone.measurableSet.inter <|
+    (Measurable.of_eval fun s : S ↦ measurable_eval s.val) TauCeti.measurableSet_setOf_strictMono
 
 /-- Finite evaluation is measurable from the J1 Borel σ-algebra to the product σ-algebra
 `MeasurableSpace.pi`, which can differ from `borel (J → E)` without second countability. -/

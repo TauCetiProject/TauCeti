@@ -38,7 +38,7 @@ center `Z(Û)` is strictly larger than the scalars
 * `TauCeti.CurrentAlgebra.sugawaraVacuum_notMem_span_vacuum`: `S₋₂ |0⟩` is nonscalar in `V` at
   every level when `2 ≠ 0` and `L` is nontrivial.
 * `TauCeti.CurrentAlgebra.center_completedEnveloping_ne_bot`: at the critical level
-  `2 a Φ = κ_L`, `Z(Û) ≠ ⊥` when `2 ≠ 0` and `L` is nontrivial.
+  `2 a Φ = κ_L`, `Z(Û) ≠ ⊥` when `L` is nontrivial.
 
 ## References
 
@@ -201,18 +201,13 @@ theorem sugawaraMode_neg_two_notMem_bot [NeZero (2 : K)] [Nontrivial L] :
     limSmul_toCompletedEnveloping, algebraMap_smul]
   exact Submodule.mem_span_singleton.2 ⟨r, rfl⟩
 
-/-- **Away from characteristic two, `S₋₂ ≠ 0` in `Û` when `L` is nontrivial**, at every level `Φ`
-and central value `a`. -/
-theorem sugawaraMode_neg_two_ne_zero [NeZero (2 : K)] [Nontrivial L] :
-    sugawaraMode Φ hΦ hΦs a (-2) ≠ 0 :=
-  fun h0 ↦ sugawaraMode_neg_two_notMem_bot (h0 ▸ Subalgebra.zero_mem ⊥)
-
 /-- **At the critical level `2 a Φ = κ_L`, the completed center `Z(Û)` is strictly larger than the
-scalars `K`** whenever `2 ≠ 0` in `K` and `L` is nontrivial, witnessed by `S₋₂ ∈ Z(Û) \ K`. -/
-theorem center_completedEnveloping_ne_bot [NeZero (2 : K)] [Nontrivial L]
+scalars `K`** whenever `L` is nontrivial, witnessed by `S₋₂ ∈ Z(Û) \ K`. -/
+theorem center_completedEnveloping_ne_bot [Nontrivial L]
     (h : (2 * a) • Φ = killingForm K L) :
     Subalgebra.center K Û ≠ ⊥ := by
   intro hbot
+  have := neZero_two_of_smul_eq_killingForm h
   exact sugawaraMode_neg_two_notMem_bot (hbot ▸ sugawaraMode_mem_center h (-2))
 
 end SugawaraVacuumPBW
