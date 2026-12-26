@@ -14,6 +14,8 @@ import TauCeti.Algebra.Order.Field.Power
 import TauCeti.Analysis.Normed.Lp.ProdLp
 import TauCeti.Analysis.Sobolev.LipschitzDomain.C2Domain.NormalEstimate
 import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure.Growth
+import TauCeti.MeasureTheory.Function.Lp.Duality
+import TauCeti.MeasureTheory.Integral.Kernel.Potential
 import TauCeti.NumericalAnalysis.BoundaryElement.BoundaryOperators
 
 /-!
@@ -361,30 +363,26 @@ private theorem integrable_doubleLayerKernel_of_mem_frontier (hΩ : Ω.IsC2Domai
     filter_upwards [ae_mem_frontier_boundaryMeasure Ω] with y hy
     exact hM x hx y hy
 
-/-- At a point `z` with positive distance from the boundary both kernels are bounded, hence
-integrable. -/
-private theorem integrable_doubleLayerKernel_of_le_norm_sub (hΩ : Ω.IsC2Domain)
-    (hc : IsCompact (frontier Ω)) {z : WithLp 2 (ℝ × E)} {ε : ℝ} (hε : 0 < ε)
-    (hz : ∀ y ∈ frontier Ω, ε ≤ ‖z - y‖) (n : WithLp 2 (ℝ × E)) :
+/-- At a point `z` off the boundary both kernels are integrable. -/
+private theorem integrable_doubleLayerKernel_of_notMem_frontier (hΩ : Ω.IsC2Domain)
+    (hc : IsCompact (frontier Ω)) {z : WithLp 2 (ℝ × E)} (hz : z ∉ frontier Ω)
+    (n : WithLp 2 (ℝ × E)) :
     Integrable (fun y ↦ doubleLayerKernel (fun _ ↦ n) y z) (boundaryMeasure Ω) ∧
       Integrable (doubleLayerKernel Ω.outerUnitNormal z) (boundaryMeasure Ω) := by
   have := (hΩ.isLipschitzDomainWith one_pos).isFiniteMeasure_boundaryMeasure hc
-  obtain ⟨M, hM⟩ : ∃ M : ℝ, ∀ y ∈ frontier Ω,
-      ‖divergenceKernel (volume : Measure (WithLp 2 (ℝ × E))) (z - y)‖ ≤ M := by
-    refine ⟨_, fun y hy ↦ (norm_divergenceKernel_le _ _).trans
-      (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_nonpos hε (hz y hy) ?_) (by positivity))⟩
-    exact sub_nonpos.2 (Nat.one_le_cast.2 finrank_pos)
+  have hG : Integrable (fun y ↦ divergenceKernel volume (z - y)) (boundaryMeasure Ω) := by
+    simpa only [one_smul] using
+      (integrable_const (1 : ℝ)).integrable_smul_comp_sub_of_continuousAt
+        (fun _ h ↦ (hasFDerivAt_divergenceKernel _ h).continuousAt) hc
+        (boundaryMeasure_compl_frontier Ω) hz
   constructor
-  · refine .of_bound (measurable_doubleLayerKernel_left _ z).aestronglyMeasurable (‖n‖ * M) ?_
-    filter_upwards [ae_mem_frontier_boundaryMeasure Ω] with y hy
-    rw [doubleLayerKernel_def, ← neg_sub, divergenceKernel_neg, inner_neg_right, norm_neg]
-    exact (norm_inner_le_norm _ _).trans (by gcongr; exact hM y hy)
-  · refine .of_bound (aestronglyMeasurable_doubleLayerKernel hΩ z) M ?_
+  · refine (hG.const_inner n).neg.congr (.of_forall fun y ↦ ?_)
+    simp only [Pi.neg_apply, doubleLayerKernel_def]
+    rw [← neg_sub z y, divergenceKernel_neg, inner_neg_right]
+  · refine hG.norm.mono' (aestronglyMeasurable_doubleLayerKernel hΩ z) ?_
     filter_upwards [ae_mem_frontier_boundaryMeasure Ω] with y hy
     rw [doubleLayerKernel_def]
-    refine (norm_inner_le_norm _ _).trans ?_
-    rw [hΩ.norm_outerUnitNormal hy, one_mul]
-    exact hM y hy
+    exact (norm_inner_le_norm _ _).trans_eq (by rw [hΩ.norm_outerUnitNormal hy, one_mul])
 
 /-! ### The estimate -/
 
@@ -396,23 +394,19 @@ private theorem abs_integral_add_sub_le {α : Type*} [MeasurableSpace α] {μ : 
     (h : ∫⁻ y, ‖k₁ y + k₂ y - (k₃ y + k₄ y)‖ₑ ∂μ ≤ ENNReal.ofReal B) :
     |∫ y, k₁ y * φ y ∂μ + ∫ y, k₂ y * φ y ∂μ - (∫ y, k₃ y * φ y ∂μ + ∫ y, k₄ y * φ y ∂μ)| ≤
       B * lpNorm φ ∞ μ := by
-  have hN : 0 ≤ lpNorm φ ∞ μ := lpNorm_nonneg
   have hint {k : α → ℝ} (hk : Integrable k μ) : Integrable (fun y ↦ k y * φ y) μ :=
     hk.mul_of_top_left hφ
   have h₁₂ : Integrable (fun y ↦ k₁ y * φ y + k₂ y * φ y) μ := (hint h₁).add (hint h₂)
   have h₃₄ : Integrable (fun y ↦ k₃ y * φ y + k₄ y * φ y) μ := (hint h₃).add (hint h₄)
+  have hk : AEStronglyMeasurable (fun y ↦ k₁ y + k₂ y - (k₃ y + k₄ y)) μ :=
+    ((h₁.add h₂).sub (h₃.add h₄)).aestronglyMeasurable
   rw [← integral_add (hint h₁) (hint h₂), ← integral_add (hint h₃) (hint h₄),
-    ← integral_sub h₁₂ h₃₄, ← ENNReal.ofReal_le_ofReal_iff (by positivity),
-    ← Real.eNorm_eq_ofReal_abs, mul_comm,
-    ENNReal.ofReal_mul hN]
-  refine (eNorm_integral_le_lintegral_eNorm _).trans (le_trans ?_ (mul_le_mul_right h _))
-  rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-  refine lintegral_mono_ae ?_
-  filter_upwards [ae_le_lpNorm_exponent_top hφ] with y hy
-  rw [← add_mul, ← add_mul, ← sub_mul, eNorm_mul, mul_comm]
+    ← integral_sub h₁₂ h₃₄, ← ENNReal.ofReal_le_ofReal_iff (mul_nonneg hB lpNorm_nonneg),
+    ← Real.eNorm_eq_ofReal_abs, ENNReal.ofReal_mul hB, ofReal_lpNorm hφ]
+  simp only [← add_mul, ← sub_mul]
+  refine (enorm_integral_mul_le (p := 1) (q := ∞)).trans ?_
+  rw [eLpNorm_one_eq_lintegral_eNorm hk]
   gcongr
-  rw [← ofReal_norm]
-  exact ENNReal.ofReal_le_ofReal hy
 
 /-- The integral over the boundary of the change of the kernel between `x` and `x + t ν(x)`. -/
 private theorem exists_lintegral_enorm_doubleLayerKernel_add_sub_le (hΩ : Ω.IsC2Domain)
@@ -500,11 +494,11 @@ theorem exists_abs_adjointDoubleLayer_add_doubleLayerPotential_sub_le (hΩ : Ω.
     by_contra hx
     exact right_ne_zero_of_smul h0 (outerUnitNormal_eq_zero_of_notMem_frontier hx)
   set z := x + t • Ω.outerUnitNormal x
-  have hz (y) (hy : y ∈ frontier Ω) : |t| ≤ ‖z - y‖ := by
-    refine (sq_le_sq₀ (abs_nonneg t) (norm_nonneg _)).1 ?_
-    rw [sq_abs]
-    linarith [hdist x hx y hy t (ht.trans (min_le_right _ _)), sq_nonneg ‖x - y‖]
-  obtain ⟨h1, h2⟩ := integrable_doubleLayerKernel_of_le_norm_sub hΩ hc ht0 hz (Ω.outerUnitNormal x)
+  have hz : z ∉ frontier Ω := fun hz ↦ by
+    have h := hdist x hx z hz t (ht.trans (min_le_right _ _))
+    rw [sub_self, norm_zero] at h
+    nlinarith [sq_pos_of_pos ht0, sq_abs t, sq_nonneg ‖x - z‖]
+  obtain ⟨h1, h2⟩ := integrable_doubleLayerKernel_of_notMem_frontier hΩ hc hz (Ω.outerUnitNormal x)
   obtain ⟨h3, h4⟩ := integrable_doubleLayerKernel_of_mem_frontier hΩ hc hx
   simp only [adjointDoubleLayer_def, doubleLayerPotential_def]
   exact abs_integral_add_sub_le h1 h2 h3 h4 hφ (by positivity)
