@@ -26,6 +26,8 @@ tensor-nilpotent, but the spectrum is empty, and the empty space is not local.
 
 ## Main declarations
 
+* `TauCeti.Spc.isClosed_singleton_iff_asIdeal_eq_supportedOn_empty`: the closed point of a local
+  spectrum consists of the objects with empty support;
 * `TauCeti.Spc.isLocalSpace_iff_isPrimeThickTensorIdeal`: the criterion by the radical of the zero
   ideal;
 * `TauCeti.Spc.isLocalSpace_iff_forall_isZero_tensorObj`: the criterion by tensor products.
@@ -45,18 +47,27 @@ open CategoryTheory Limits MonoidalCategory ObjectProperty Pretriangulated Set
 variable {C : Type*} [Category* C] [HasZeroObject C] [Preadditive C] [HasShift C ℤ]
   [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C] [MonoidalCategory C]
 
+/-- A prime is a specialization of every point exactly when it consists of the objects
+with empty support. -/
+theorem forall_specializes_iff_asIdeal_eq_supportedOn_empty {M : Spc C} :
+    (∀ P : Spc C, P ⤳ M) ↔ M.asIdeal = supportedOn ∅ := by
+  have hle (P : Spc C) : supportedOn ∅ ≤ P.asIdeal :=
+    supportedOn_compl_singleton P ▸ supportedOn_mono (empty_subset _)
+  refine ⟨fun h ↦ (hle M).antisymm' ?_, fun h P ↦ specializes_iff.2 (h ▸ hle P)⟩
+  rw [supportedOn_eq_iInf]
+  exact le_iInf fun P ↦ specializes_iff.1 (h P)
+
+/-- In a local spectrum, the closed point is the prime of objects with empty support.
+In particular it belongs to every nonempty object support. -/
+theorem isClosed_singleton_iff_asIdeal_eq_supportedOn_empty [IsLocalSpace (Spc C)] {M : Spc C} :
+    IsClosed ({M} : Set (Spc C)) ↔ M.asIdeal = supportedOn ∅ :=
+  IsLocalSpace.isClosed_singleton_iff.trans forall_specializes_iff_asIdeal_eq_supportedOn_empty
+
 /-- The Balmer spectrum is local exactly when the objects with empty support form a prime. -/
 theorem isLocalSpace_iff_isPrimeThickTensorIdeal_supportedOn_empty :
     IsLocalSpace (Spc C) ↔ (supportedOn (∅ : Set (Spc C))).IsPrimeThickTensorIdeal := by
-  have hle (P : Spc C) : supportedOn ∅ ≤ P.asIdeal :=
-    supportedOn_compl_singleton P ▸ supportedOn_mono (empty_subset _)
-  rw [isLocalSpace_iff]
-  refine ⟨fun ⟨M, hM⟩ ↦ ?_, fun h ↦ ⟨⟨_, h⟩, fun P ↦ specializes_iff.2 (hle P)⟩⟩
-  -- The point to which all points specialize is the smallest prime.
-  have : M.asIdeal = supportedOn ∅ := (hle M).antisymm' <| by
-    rw [supportedOn_eq_iInf]
-    exact le_iInf fun P ↦ specializes_iff.1 (hM P)
-  exact this ▸ M.isPrime
+  simp only [isLocalSpace_iff, forall_specializes_iff_asIdeal_eq_supportedOn_empty]
+  exact ⟨fun ⟨M, h⟩ ↦ h ▸ M.isPrime, fun h ↦ ⟨⟨_, h⟩, rfl⟩⟩
 
 variable [BraidedCategory C] [∀ X : C, (tensorLeft X).CommShift ℤ]
   [∀ X : C, (tensorLeft X).IsTriangulated]

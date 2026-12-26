@@ -19,7 +19,7 @@ public import Mathlib.Topology.DiscreteSubset
 import TauCeti.Analysis.Complex.Conformal.Inverse.Function
 public import TauCeti.Analysis.Complex.RealChart
 import TauCeti.Geometry.Manifold.Complex.Analytic
-import TauCeti.Geometry.Manifold.ExtChartAt
+import TauCeti.Geometry.Manifold.ExtChartAt.SelfModel
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 
@@ -281,12 +281,7 @@ theorem mfderiv_eq_zero_iff_deriv_chartAt_comp_comp_chartAt_symm_eq_zero
     (hf : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) f x) :
     mfderiv 𝓘(ℂ) 𝓘(ℂ) f x = 0 ↔
       deriv (fun z ↦ chartAt ℂ (f x) (f ((chartAt ℂ x).symm z))) (chartAt ℂ x x) = 0 := by
-  -- In the model `𝓘(ℂ)`, the extended charts are the charts themselves.
-  have hw : writtenInExtChartAt 𝓘(ℂ) 𝓘(ℂ) x f =
-      fun z ↦ chartAt ℂ (f x) (f ((chartAt ℂ x).symm z)) := by
-    simp only [writtenInExtChartAt, extChartAt_coe, extChartAt_coe_symm, modelWithCornersSelf_coe,
-      modelWithCornersSelf_coe_symm, Function.comp_def, id_eq]
-  rw [hf.mfderiv, hw]
+  rw [hf.mfderiv, writtenInExtChartAt_eq_chartAt_comp_comp_chartAt_symm]
   simp only [mfld_simps, fderivWithin_univ]
   -- The identifications `tangentSpaceCastModel` of the tangent spaces with `ℂ` are linear
   -- equivalences, so they do not affect vanishing.

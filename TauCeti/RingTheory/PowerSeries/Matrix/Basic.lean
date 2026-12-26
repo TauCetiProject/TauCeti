@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Matrix.Basic
+public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.RingTheory.PowerSeries.Basic
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
@@ -28,6 +29,9 @@ of completed chains: such a map is bijective exactly when its reduction modulo `
 * `PowerSeries.matrix_ext`: two matrices of power series with the same coefficient matrices are
   equal.
 * `PowerSeries.map_coeff_matrix_mul`: the coefficients of a product of matrices of power series.
+* `PowerSeries.finite_of_map_coeff_mul_eq_one`: over a semiring with the strong rank
+  condition, an identity coefficient in a product through a finite index type forces the outer
+  index type to be finite.
 * `PowerSeries.isUnit_matrix_iff_isUnit_map_constantCoeff`: a square matrix of power series is
   invertible exactly when its matrix of constant coefficients is.
 * `PowerSeries.mulVec_bijective_iff_mulVec_map_constantCoeff_bijective`: a rectangular matrix of
@@ -60,6 +64,29 @@ theorem map_coeff_matrix_mul [Fintype m] (M : Matrix l m R⟦X⟧) (N : Matrix m
   ext i j
   simp only [Matrix.map_apply, Matrix.mul_apply, map_sum, coeff_mul, Matrix.sum_apply]
   exact Finset.sum_comm
+
+/-- Over a semiring with the strong rank condition, if one coefficient of a product
+through a finite index type is the identity, the outer index type is finite. -/
+theorem finite_of_map_coeff_mul_eq_one [StrongRankCondition R]
+    [DecidableEq m] [Fintype n]
+    {A : Matrix m n R⟦X⟧} {B : Matrix n m R⟦X⟧} {d : ℕ}
+    (h : (A * B).map (coeff d) = 1) : Finite m := by
+  let v : ↥(Finset.antidiagonal d) × n → m → R :=
+    fun p j ↦ coeff p.1.val.2 (B p.2 j)
+  apply (Pi.linearIndependent_single_one m R).finite_of_le_span_finite _ (Set.range v)
+  rintro _ ⟨i, rfl⟩
+  have he : Pi.single i (1 : R) =
+      ∑ p : ↥(Finset.antidiagonal d), ∑ l : n, coeff p.val.1 (A i l) • v (p, l) := by
+    funext j
+    rw [map_coeff_matrix_mul] at h
+    have hij := congrArg (fun M ↦ M i j) h
+    simp only [Matrix.sum_apply, Matrix.mul_apply, Matrix.map_apply, Matrix.one_apply] at hij
+    rw [← Finset.sum_attach] at hij
+    simpa [Pi.single_apply, v, Finset.sum_apply, eq_comm] using hij.symm
+  dsimp only
+  rw [he]
+  exact Submodule.sum_mem _ fun p _ ↦ Submodule.sum_mem _ fun l _ ↦
+    Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_range_self (p, l)))
 
 /-- A square matrix of power series is invertible exactly when its matrix of constant coefficients
 is invertible. -/
