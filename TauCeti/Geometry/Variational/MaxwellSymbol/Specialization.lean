@@ -67,9 +67,10 @@ pointwise identities modulo the evaluations of polynomial identities. -/
 theorem finrank_ker_vecMulLinear_map_eval_maxwellSymbol_quotient_span_of_eval_eq_zero
     [CommRing K] [IsDomain K] (ε ξ : ι → K)
     (hq : eval ξ (waveSymbol ε) = 0) (hr : ε * ξ ≠ 0) :
-    let L := LinearMap.ker ((maxwellSymbol ε).map (eval ξ)).vecMulLinear
-    finrank K (L ⧸ (K ∙ ξ).comap L.subtype) = Fintype.card ι - 2 := by
-  intro L
+    finrank K (LinearMap.ker ((maxwellSymbol ε).map (eval ξ)).vecMulLinear ⧸
+      (K ∙ ξ).comap (LinearMap.ker ((maxwellSymbol ε).map (eval ξ)).vecMulLinear).subtype) =
+      Fintype.card ι - 2 := by
+  let L := LinearMap.ker ((maxwellSymbol ε).map (eval ξ)).vecMulLinear
   have hξ : ξ ≠ 0 := fun h ↦ hr (by rw [h, mul_zero])
   have hs : finrank K ((K ∙ ξ).comap L.subtype) = 1 :=
     (Submodule.comapSubtypeEquivOfLe
@@ -77,17 +78,10 @@ theorem finrank_ker_vecMulLinear_map_eval_maxwellSymbol_quotient_span_of_eval_eq
         ((LinearEquiv.toSpanNonzeroSingleton K _ ξ hξ).finrank_eq.symm.trans (finrank_self K))
   have hk : finrank K L = Fintype.card ι - 1 :=
     finrank_ker_vecMulLinear_map_eval_maxwellSymbol_of_eval_eq_zero ε ξ hq hr
-  -- Over a non-Noetherian domain, finite rank does not imply finite generation.
-  let N := (K ∙ ξ).comap L.subtype
-  have hN := N.rank_quotient_add_rank
-  have hlt := Cardinal.add_lt_aleph0_iff.mp
-    (hN.trans_lt (L.rank_le.trans_lt (rank_lt_aleph0 K _)))
-  have he := congrArg Cardinal.toNat hN
-  rw [Cardinal.toNat_add hlt.1 hlt.2] at he
-  change finrank K (L ⧸ N) + finrank K N = finrank K L at he
-  rw [show finrank K N = 1 from hs, hk] at he
-  change finrank K (L ⧸ N) = _
-  omega
+  have he := ((K ∙ ξ).comap L.subtype).finrank_quotient_add_finrank_of_rank_lt_aleph0
+    (L.rank_le.trans_lt (rank_lt_aleph0 K _))
+  rw [hs, hk] at he
+  exact (Nat.eq_sub_of_add_eq he).trans (Nat.sub_sub _ _ _)
 
 variable [Field K]
 

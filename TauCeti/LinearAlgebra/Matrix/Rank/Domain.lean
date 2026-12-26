@@ -7,13 +7,15 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.RingTheory.Localization.FractionRing
+public import Mathlib.LinearAlgebra.Dimension.RankNullity
 import Mathlib.LinearAlgebra.Dimension.Localization
+import Mathlib.LinearAlgebra.Dimension.Finite
 
 /-!
 # Matrix rank over a domain and its fraction field
 
 Passing to the fraction field preserves the rank of the column span. Consequently
-transposition preserves rank over a domain when both index types are finite.
+transposition preserves rank over a domain with arbitrary index types.
 This gives rank-nullity for the left kernel without a freeness assumption on the kernel.
 -/
 
@@ -25,10 +27,12 @@ namespace Matrix
 
 variable {R : Type*} [CommRing R] [IsDomain R] {m n : Type*}
 
-/-- Extending scalars to the fraction field preserves the rank of a matrix.
-The index types can be infinite. -/
-theorem rank_map_of_isFractionRing (K : Type*) [Field K] [Algebra R K] [IsFractionRing R K]
-    (A : Matrix m n R) : (A.map (algebraMap R K)).rank = A.rank := by
+omit [IsDomain R] in
+/-- Extending scalars to the fraction field preserves the extended rank of a matrix.
+The field embedding already forces the coefficient ring to be a domain. -/
+theorem eRank_map_of_isFractionRing (K : Type*) [Field K] [Algebra R K] [IsFractionRing R K]
+    (A : Matrix m n R) : (A.map (algebraMap R K)).eRank = A.eRank := by
+  have : IsDomain R := .of_faithfulSMul R K
   let f := (Algebra.linearMap R K).compLeft m
   have hf : Function.Injective f := by
     intro v w h
@@ -37,22 +41,78 @@ theorem rank_map_of_isFractionRing (K : Type*) [Field K] [Algebra R K] [IsFracti
     funext j i
     rw [col_map, Function.comp_apply, Function.comp_apply]
     exact (LinearMap.compLeft_apply (Algebra.linearMap R K) m (A.col j) i).symm
-  have he := (Submodule.equivMapOfInjective f hf (span R (Set.range A.col))).finrank_eq
+  have he := congrArg Cardinal.toENat
+    (Submodule.equivMapOfInjective f hf (span R (Set.range A.col))).lift_rank_eq
+  simp only [Cardinal.toENat_lift] at he
   rw [Submodule.map_span] at he
-  rw [← finrank_span_range_col, ← finrank_span_range_col, hc, Set.range_comp, he]
+  unfold eRank cRank
+  rw [hc, Set.range_comp, he]
   rw [← span_span_of_tower R K (f '' Set.range A.col)]
-  exact finrank_span_eq_finrank_of_linearIndepOn _ fun _ _ ↦
-    (LinearIndependent.iff_fractionRing R K).mp
+  exact congrArg Cardinal.toENat (rank_span_eq_rank_of_linearIndepOn _ fun _ _ ↦
+    (LinearIndependent.iff_fractionRing R K).mp)
 
-/-- A finite matrix over an integral domain and its transpose have equal rank. -/
-theorem rank_transpose_of_isDomain [Finite m] [Finite n] (A : Matrix m n R) :
-    Aᵀ.rank = A.rank := by
-  rw [← rank_map_of_isFractionRing (FractionRing R) Aᵀ, transpose_map, rank_transpose,
-    rank_map_of_isFractionRing]
+omit [IsDomain R] in
+/-- Passing to a fraction field also preserves the natural-number rank. -/
+theorem rank_map_of_isFractionRing (K : Type*) [Field K] [Algebra R K] [IsFractionRing R K]
+    (A : Matrix m n R) : (A.map (algebraMap R K)).rank = A.rank := by
+  rw [← eRank_toNat_eq_rank, eRank_map_of_isFractionRing, eRank_toNat_eq_rank]
 
-/-- The rank of the left kernel of a finite matrix over an integral domain is the number
-of rows minus the matrix rank. -/
-theorem finrank_ker_vecMulLinear [Fintype m] [Finite n] (A : Matrix m n R) :
+/-- A nonzero outer product has rank one over a domain. Neither index type
+has to be finite, and no entry has to be a unit. -/
+theorem rank_vecMulVec_eq_one_of_ne_zero {w : m → R} {v : n → R}
+    (hw : w ≠ 0) (hv : v ≠ 0) : (vecMulVec w v).rank = 1 := by
+  rw [← finrank_span_range_col, ← rank_eq_one_iff_finrank_eq_one]
+  have hsub : span R (Set.range (vecMulVec w v).col) ≤ R ∙ w := by
+    refine span_le.mpr ?_
+    rintro _ ⟨j, rfl⟩
+    exact mem_span_singleton.mpr ⟨v j, funext fun i ↦ mul_comm (v j) (w i)⟩
+  refine le_antisymm ((Submodule.rank_mono hsub).trans ?_) ?_
+  · simpa using rank_span_le (R := R) ({w} : Set (m → R))
+  · obtain ⟨i, hi⟩ := Function.ne_iff.mp hw
+    obtain ⟨j, hj⟩ := Function.ne_iff.mp hv
+    rw [Cardinal.one_le_iff_pos, rank_pos_iff_exists_ne_zero]
+    refine ⟨⟨_, subset_span (Set.mem_range_self j)⟩, ?_⟩
+    exact fun h ↦ mul_ne_zero hi hj (congrFun (congrArg Subtype.val h) i)
+
+/-- Evaluating functionals on the columns produces all rows. When the column space
+has finite dimension, its dual therefore bounds the dimension of the row space. -/
+private theorem eRank_transpose_le_of_field {K : Type*} [Field K] (A : Matrix m n K) :
+    Aᵀ.eRank ≤ A.eRank := by
+  by_cases h : A.eRank = ⊤
+  · exact h.symm ▸ le_top
+  let V := span K (Set.range A.col)
+  have : Module.Finite K V :=
+    Module.rank_lt_aleph0_iff.mp (Cardinal.toENat_lt_top.mp (lt_top_iff_ne_top.mpr h))
+  let c (j : n) : V := ⟨A.col j, subset_span (Set.mem_range_self j)⟩
+  let f : Dual K V →ₗ[K] (n → K) := LinearMap.pi fun j ↦ Dual.eval K V (c j)
+  have hrow : span K (Set.range Aᵀ.col) ≤ LinearMap.range f := by
+    refine span_le.mpr ?_
+    rintro _ ⟨i, rfl⟩
+    exact ⟨(LinearMap.proj i).comp V.subtype, rfl⟩
+  calc
+    Aᵀ.eRank ≤ (Module.rank K (LinearMap.range f)).toENat :=
+      Cardinal.toENat.monotone (Submodule.rank_mono hrow)
+    _ ≤ (Module.rank K (Dual K V)).toENat := by
+      simpa using! Cardinal.toENat.monotone (lift_rank_range_le f)
+    _ = A.eRank := by rw [dual_rank_eq, Cardinal.toENat_lift]; rfl
+
+/-- The extended rank of a matrix over a domain is invariant under transposition,
+even when both index types are infinite. -/
+@[simp]
+theorem eRank_transpose (A : Matrix m n R) : Aᵀ.eRank = A.eRank := by
+  let B := A.map (algebraMap R (FractionRing R))
+  rw [← eRank_map_of_isFractionRing (FractionRing R) Aᵀ, transpose_map,
+    ← eRank_map_of_isFractionRing (FractionRing R) A]
+  exact le_antisymm (eRank_transpose_le_of_field B) (eRank_transpose_le_of_field Bᵀ)
+
+/-- A matrix over a domain and its transpose have the same natural-number rank.
+In the infinite-rank case both sides are zero. -/
+theorem rank_transpose_of_isDomain (A : Matrix m n R) : Aᵀ.rank = A.rank := by
+  rw [← eRank_toNat_eq_rank, eRank_transpose, eRank_toNat_eq_rank]
+
+/-- For a matrix with finitely many rows over a domain, the rank of the left kernel
+is the number of rows minus the matrix rank. -/
+theorem finrank_ker_vecMulLinear [Fintype m] (A : Matrix m n R) :
     finrank R (LinearMap.ker A.vecMulLinear) = Fintype.card m - A.rank := by
   have h := A.vecMulLinear.finrank_range_add_finrank_ker
   rw [← mulVecLin_transpose, finrank_range_mulVecLin, rank_transpose_of_isDomain,
@@ -60,3 +120,17 @@ theorem finrank_ker_vecMulLinear [Fintype m] [Finite n] (A : Matrix m n R) :
   omega
 
 end Matrix
+
+universe u
+
+/-- Rank-nullity in natural numbers when the ambient rank is finite. In particular
+this applies to submodules of finite free modules over a non-Noetherian domain,
+where the submodule need not be finitely generated. -/
+theorem Submodule.finrank_quotient_add_finrank_of_rank_lt_aleph0
+    {R : Type*} [Ring R] [HasRankNullity.{u} R] {M : Type u} [AddCommGroup M] [Module R M]
+    (N : Submodule R M) (h : Module.rank R M < Cardinal.aleph0) :
+    finrank R (M ⧸ N) + finrank R N = finrank R M := by
+  have he := N.rank_quotient_add_rank
+  obtain ⟨hq, hn⟩ := Cardinal.add_lt_aleph0_iff.mp (he.trans_lt h)
+  unfold Module.finrank
+  rw [← Cardinal.toNat_add hq hn, he]

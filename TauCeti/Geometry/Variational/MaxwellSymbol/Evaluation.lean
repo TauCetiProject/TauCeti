@@ -40,6 +40,7 @@ variable [CommSemiring R] (ε ξ : ι → R)
 variable [Fintype ι]
 
 /-- The wave symbol evaluates to the contraction of the covector with its raised vector. -/
+@[simp]
 theorem eval_waveSymbol :
     eval ξ (waveSymbol ε) = ξ ⬝ᵥ (ε * ξ) := by
   rw [← X_dotProduct_raisedCovector, dotProduct, dotProduct]
@@ -48,7 +49,7 @@ theorem eval_waveSymbol :
 /-- Evaluation of the wave symbol commutes with a change of coefficients. -/
 theorem map_eval_waveSymbol {S : Type*} [CommSemiring S] (f : R →+* S) :
     f (eval ξ (waveSymbol ε)) = eval (f ∘ ξ) (waveSymbol (f ∘ ε)) := by
-  simp [eval_waveSymbol, dotProduct]
+  simp [dotProduct]
 
 end Evaluation
 
@@ -68,7 +69,7 @@ theorem map_map_eval_maxwellSymbol {S : Type*} [CommRing S] (f : R →+* S) :
     ((maxwellSymbol ε).map (eval ξ)).map f =
       (maxwellSymbol (f ∘ ε)).map (eval (f ∘ ξ)) := by
   ext i j
-  by_cases h : i = j <;> simp [h, map_eval_waveSymbol]
+  by_cases h : i = j <;> simp [h, dotProduct]
 
 /-- A row `v` times the evaluated Maxwell symbol is `q(ξ) v - (v · (ε * ξ)) ξ`. -/
 theorem vecMul_map_eval_maxwellSymbol (v : ι → R) :
@@ -122,8 +123,7 @@ theorem rank_map_eval_maxwellSymbol_of_eval_ne_zero (hq : eval ξ (waveSymbol ε
   let F := FractionRing K
   let f := algebraMap K F
   have hq' : eval (f ∘ ξ) (waveSymbol (f ∘ ε)) ≠ 0 := by
-    rw [← map_eval_waveSymbol]
-    exact fun h ↦ hq (IsFractionRing.injective K F (h.trans (map_zero f).symm))
+    rwa [← map_eval_waveSymbol, map_ne_zero_iff _ (IsFractionRing.injective K F)]
   have hξ : f ∘ ξ ≠ 0 := fun h ↦ hq' (by rw [eval_waveSymbol, h, zero_dotProduct])
   -- Over the fraction field the nonzero wave value is a unit.
   have hk := ((maxwellSymbol (f ∘ ε)).map (eval (f ∘ ξ))).finrank_ker_vecMulLinear
@@ -137,17 +137,8 @@ theorem rank_map_eval_maxwellSymbol_of_eval_ne_zero (hq : eval ξ (waveSymbol ε
 theorem rank_map_eval_maxwellSymbol_of_eval_eq_zero (hq : eval ξ (waveSymbol ε) = 0)
     (h : ε * ξ ≠ 0) :
     ((maxwellSymbol ε).map (eval ξ)).rank = 1 := by
-  let F := FractionRing K
-  let f := algebraMap K F
-  rw [← rank_map_of_isFractionRing F, map_map_eval_maxwellSymbol, map_eval_maxwellSymbol,
-    ← map_eval_waveSymbol, hq, map_zero, zero_smul, zero_sub, rank_neg]
-  obtain ⟨i, hi⟩ := Function.ne_iff.mp h
-  rw [Pi.mul_apply, Pi.zero_apply] at hi
-  apply rank_vecMulVec_eq_one_of_isUnit (i := i) (j := i)
-  rw [isUnit_iff_ne_zero, vecMulVec_apply, Pi.mul_apply, Function.comp_apply,
-    Function.comp_apply, ← map_mul, ← map_mul]
-  exact fun he ↦ mul_ne_zero hi (right_ne_zero_of_mul hi)
-    (IsFractionRing.injective K F (he.trans (map_zero f).symm))
+  rw [map_eval_maxwellSymbol, hq, zero_smul, zero_sub, rank_neg]
+  exact rank_vecMulVec_eq_one_of_ne_zero h fun he ↦ h (by rw [he, mul_zero])
 
 /-- The null kernel has codimension one if the raised vector is nonzero. -/
 theorem finrank_ker_vecMulLinear_map_eval_maxwellSymbol_of_eval_eq_zero
