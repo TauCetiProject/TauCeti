@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Valuation.Basic
 public import TauCeti.FieldTheory.Kummer.RadicalSubgroup
+import TauCeti.Algebra.GroupWithZero.Range
 
 /-!
 # Values of radicals
@@ -27,13 +28,12 @@ variable {K L Γ : Type*} [Field K] [Field L] [Algebra K L]
 /-- The valuation of the nonzero radicals of `L / K`, as a homomorphism to the value group. -/
 noncomputable def radicalValueGroupHom (w : Valuation L Γ) :
     radicalSubgroup K L →* w.valueGroup :=
-  ((Units.map w.toMonoidHom).comp (radicalSubgroup K L).subtype).codRestrict _
-    fun t ↦ MonoidWithZeroHom.mem_valueGroup _ ⟨(t.val : L), rfl⟩
+  w.toMonoidWithZeroHom.unitsToValueGroup.comp (radicalSubgroup K L).subtype
 
 /-- The value-group homomorphism sends a radical to its valuation. -/
 @[simp]
 theorem radicalValueGroupHom_apply_coe (w : Valuation L Γ) (t : radicalSubgroup K L) :
     ((w.radicalValueGroupHom t : Γˣ) : Γ) = w (t.val : L) :=
-  (rfl)
+  w.toMonoidWithZeroHom.coe_unitsToValueGroup t.val
 
 end Valuation
