@@ -26,6 +26,8 @@ univariate polynomial in the variable `Xᵢ`, on monomials.
   coefficient `1` at the multiplicity function of the multiset.
 * `MvPolynomial.prod_univ_X_pow_eq_monomial`: in finitely many variables, `∏ᵢ Xᵢ ^ eᵢ` is the
   monomial with exponent vector `e`.
+* `MvPolynomial.monomial_one_eq_prod_sigma_X`: in finitely many variables, a monomial is a product
+  of variables, with one factor for each unit of its exponents.
 * `TauCeti.prod_X_pow_eq_monomial_equivFunOnFinite_symm`: `(X₁ ⋯ Xₙ) ^ k` is the
   monomial with all exponents `k`.
 * `MvPolynomial.C_mul_X_add_C_mul_X_pow`: the binomial theorem for a linear form `x Xᵢ + y Xⱼ`,
@@ -72,6 +74,13 @@ theorem _root_.MvPolynomial.prod_univ_X_pow_eq_monomial {σ R : Type*} [CommSemi
   rw [prod_X_pow]
   exact congrArg (monomial · 1) <| Finsupp.ext fun i ↦ by
     rw [Finsupp.indicator_of_mem (Finset.mem_univ i), Finsupp.equivFunOnFinite_symm_apply_apply]
+
+/-- In finitely many variables, the monomial with exponent vector `s` is a product of variables
+indexed by the pairs `(i, k)` with `k < s i`: one factor for each unit of the exponents. -/
+theorem _root_.MvPolynomial.monomial_one_eq_prod_sigma_X {σ R : Type*} [CommSemiring R]
+    [Fintype σ] (s : σ →₀ ℕ) :
+    (monomial s 1 : MvPolynomial σ R) = ∏ a : Σ i, Fin (s i), X a.1 := by
+  simp [Fintype.prod_sigma, prod_univ_X_pow_eq_monomial]
 
 /-- A power of the product of all variables is the monomial with all exponents equal to that
 power. -/

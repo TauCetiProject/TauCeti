@@ -37,6 +37,7 @@ the coefficients (the augmentation), and the higher coefficients are the moments
 
 * `PowerSeries.rescale_exp_mul_rescale_neg_exp`, `PowerSeries.rescale_exp_mul_self`:
   `e^{aX} e^{-aX} = 1` and `e^{aX} e^{aX} = e^{2aX}`.
+* `PowerSeries.coeff_rescale_exp`: the coefficients `aⁿ / n!` of `e^{aX}`.
 * `PowerSeries.coeff_exp_eq_inv_factorial`: over a division ring, the coefficients `(n!)⁻¹` of
   `exp`.
 * `Polynomial.coeff_coe_mul_exp`: the coefficients of `q · exp` for a polynomial `q`.
@@ -96,6 +97,12 @@ theorem expMonoidHom_apply (a : Multiplicative R) :
 theorem expMonoidHom_ofAdd (a : R) :
     expMonoidHom R (Multiplicative.ofAdd a) = rescale a (exp R) :=
   (rfl)
+
+/-- The coefficient of `e^{aX}` in degree `n` is `aⁿ / n!`, written as a rational multiple of
+`aⁿ`. -/
+theorem coeff_rescale_exp (a : R) (n : ℕ) :
+    coeff n (rescale a (exp R)) = (1 / n.factorial : ℚ) • a ^ n := by
+  rw [coeff_rescale, coeff_exp, Algebra.smul_def, mul_comm]
 
 /-- Over a division ring, the coefficient of `exp` in degree `n` is `(n!)⁻¹`. -/
 theorem coeff_exp_eq_inv_factorial {k : Type*} [DivisionRing k] [Algebra ℚ k] (n : ℕ) :

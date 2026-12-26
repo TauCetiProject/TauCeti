@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.MvPolynomial.Harmonic
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
 import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.RingTheory.Derivation.Basic
+import TauCeti.RingTheory.MvPolynomial.Basic
 
 /-!
 # The formal Gaussian functional on polynomials
@@ -49,7 +50,7 @@ part `½ (C + Cᵀ)`, and the general form of integration by parts is stated wit
   `Matrix.map_formalGaussian`: linear changes of coordinates, renaming of variables, and change of
   coefficients.
 * `Matrix.formalGaussian_fromBlocks`: the functional of a direct sum is multiplicative.
-* `MvPolynomial.IsHomogeneous.formalGaussian_of_odd`: forms of odd degree have value zero.
+* `MvPolynomial.IsHomogeneous.formalGaussian_eq_zero_of_odd`: forms of odd degree have value zero.
 * `Matrix.formalGaussian_X_pow_two_mul`, `Matrix.formalGaussian_sum_smul_X_pow_two_mul`: the even
   moments of a variable and of a linear form.
 
@@ -354,9 +355,7 @@ theorem eq_formalGaussian_smul {N : Type*} [AddCommMonoid N] [Module R N] (C : M
       refine sum_congr rfl fun j _ ↦ ?_
       have hle : (s - Finsupp.single i 1 - Finsupp.single j 1).degree < n :=
         (Finsupp.degree_mono tsub_le_self).trans_lt hdeg
-      have hc (a : R) (t : σ →₀ ℕ) : (monomial t a : MvPolynomial σ R) = a • monomial t 1 := by
-        rw [smul_monomial, smul_eq_mul, mul_one]
-      rw [pderiv_monomial, hc, map_smul, map_smul, ih _ hle _ rfl, smul_eq_mul]
+      rw [pderiv_monomial, ← smul_monomial_one, map_smul, map_smul, ih _ hle _ rfl, smul_eq_mul]
       simp only [smul_smul, smul_mul_assoc, mul_assoc]
 
 /-- **Integration by parts characterises the formal Gaussian functional**, with the integration by
@@ -394,10 +393,8 @@ theorem formalGaussian_aeval_toMvPolynomial (C : Matrix τ τ R) (A : Matrix σ 
     C.formalGaussian (aeval A.toMvPolynomial P) = (A * C * Aᵀ).formalGaussian P := by
   have hpow (k : ℕ) : (C.wickContraction ^ k) (aeval A.toMvPolynomial P) =
       aeval A.toMvPolynomial (((A * C * Aᵀ).wickContraction ^ k) P) := by
-    induction k with
-    | zero => simp
-    | succ k ih => rw [pow_succ', mul_apply_eq_comp, ih, wickContraction_aeval_toMvPolynomial,
-        ← mul_apply_eq_comp, ← pow_succ']
+    simpa only [pow_apply_eq_iterate] using (Function.Semiconj.iterate_right
+      (fun P ↦ (C.wickContraction_aeval_toMvPolynomial A P).symm) k P).symm
   have h0 (Q : MvPolynomial σ R) :
       constantCoeff (aeval A.toMvPolynomial Q) = constantCoeff Q := by
     rw [← eval_zero, eval_aeval_toMvPolynomial, mulVec_zero, eval_zero]
@@ -427,10 +424,8 @@ theorem map_formalGaussian {S : Type*} [CommSemiring S] [Algebra ℚ S] (f : R �
     f (C.formalGaussian P) = (C.map f).formalGaussian (MvPolynomial.map f P) := by
   have hpow (k : ℕ) : MvPolynomial.map f ((C.wickContraction ^ k) P) =
       ((C.map f).wickContraction ^ k) (MvPolynomial.map f P) := by
-    induction k with
-    | zero => simp
-    | succ k ih => rw [pow_succ', mul_apply_eq_comp, map_wickContraction, ih,
-        ← mul_apply_eq_comp, ← pow_succ']
+    simpa only [pow_apply_eq_iterate] using
+      Function.Semiconj.iterate_right (map_wickContraction f C) k P
   have hdeg : (MvPolynomial.map f P).totalDegree ≤ P.totalDegree := totalDegree_map_le f P
   rw [C.formalGaussian_eq_sum (n := P.totalDegree + 1) (by omega),
     (C.map f).formalGaussian_eq_sum (n := P.totalDegree + 1) (by omega)]
@@ -440,8 +435,9 @@ theorem map_formalGaussian {S : Type*} [CommSemiring S] [Algebra ℚ S] (f : R �
     Subsingleton.elim (f.comp (algebraMap ℚ R)) (algebraMap ℚ S)]
 
 /-- The formal Gaussian functional vanishes on forms of odd degree. -/
-theorem _root_.MvPolynomial.IsHomogeneous.formalGaussian_of_odd {P : MvPolynomial σ R} {n : ℕ}
-    (hP : P.IsHomogeneous n) (hn : Odd n) (C : Matrix σ σ R) : C.formalGaussian P = 0 := by
+theorem _root_.MvPolynomial.IsHomogeneous.formalGaussian_eq_zero_of_odd {P : MvPolynomial σ R}
+    {n : ℕ} (hP : P.IsHomogeneous n) (hn : Odd n) (C : Matrix σ σ R) :
+    C.formalGaussian P = 0 := by
   rw [C.formalGaussian_eq_sum (n := P.totalDegree + 1) (by omega)]
   refine sum_eq_zero fun k _ ↦ ?_
   by_cases hk : n < 2 * k
@@ -470,15 +466,15 @@ theorem _root_.MvPolynomial.IsHomogeneous.formalGaussian_smul {P : MvPolynomial 
 /-- The variables have mean zero. -/
 @[simp]
 theorem formalGaussian_X (C : Matrix σ σ R) (i : σ) : C.formalGaussian (X i) = 0 :=
-  (isHomogeneous_X R i).formalGaussian_of_odd odd_one C
+  (isHomogeneous_X R i).formalGaussian_eq_zero_of_odd odd_one C
 
 /-- The recursion for the moments of one variable. -/
 theorem formalGaussian_X_pow_add_two (C : Matrix σ σ R) (i : σ) (n : ℕ) :
     C.formalGaussian (X i ^ (n + 2)) = (n + 1) * C i i * C.formalGaussian (X i ^ n) := by
   classical
   rw [pow_succ', formalGaussian_X_mul, sum_eq_single i]
-  · rw [pderiv_pow, pderiv_X_self, mul_one, Nat.add_sub_cancel, ← map_natCast MvPolynomial.C,
-      ← smul_eq_C_mul, map_smul, smul_eq_mul, add_mul, half_smul_add_self]
+  · have hder : pderiv i (X i ^ (n + 1) : MvPolynomial σ R) = (n + 1) • X i ^ n := by simp
+    rw [hder, map_nsmul, add_mul, half_smul_add_self, nsmul_eq_mul]
     push_cast
     ring
   · intro j _ hj
@@ -567,7 +563,7 @@ theorem IsSymm.formalGaussian_prod_X {ι : Type*} [Fintype ι] [DecidableEq ι]
       (by simp [and_comm]), ih _ hcard (fun x : {x : ι // x ≠ a ∧ x ≠ b.val} ↦ f x) rfl, mul_sum]
     refine sum_congr rfl fun D _ ↦ congrArg _ (prod_congr rfl fun e _ ↦ ?_)
     induction e using Sym2.inductionOn with
-    | _ x y => rfl
+    | _ x y => simp [w]
 
 end FormalGaussian
 

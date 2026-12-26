@@ -12,6 +12,7 @@ import TauCeti.Algebra.MvPolynomial.Monomial
 import TauCeti.Analysis.SpecialFunctions.Gaussian.QuadraticForm
 import TauCeti.Probability.Distributions.Gaussian.Coordinate
 import TauCeti.Probability.Distributions.Gaussian.Wick
+import TauCeti.RingTheory.MvPolynomial.Basic
 
 /-!
 # Gaussian integrals of polynomials and the formal Gaussian functional
@@ -50,13 +51,6 @@ namespace Matrix
 
 variable {ι 𝕜 : Type*} [Fintype ι] [DecidableEq ι] [RCLike 𝕜]
 
-omit [DecidableEq ι] in
-/-- A monomial as a product of variables, one factor for each unit of the exponents. -/
-private theorem monomial_eq_prod_X (s : ι →₀ ℕ) :
-    (monomial s 1 : MvPolynomial ι 𝕜) = ∏ a : (Σ i, Fin (s i)), X a.1 := by
-  rw [Fintype.prod_sigma]
-  simp [prod_univ_X_pow_eq_monomial]
-
 /-- **The expectation of a polynomial** under the centred Gaussian measure with covariance `S` is
 the value of the formal Gaussian functional of covariance `S`. The coefficients may be real or
 complex, and `S` may be singular. -/
@@ -64,13 +58,10 @@ theorem PosSemidef.integral_eval_multivariateGaussian {S : Matrix ι ι ℝ} (hS
     (P : MvPolynomial ι 𝕜) :
     ∫ x, eval (fun i ↦ algebraMap ℝ 𝕜 (x i)) P ∂multivariateGaussian 0 S =
       (S.map (algebraMap ℝ 𝕜)).formalGaussian P := by
-  have hmon (s : ι →₀ ℕ) (c : 𝕜) : (monomial s c : MvPolynomial ι 𝕜) = c • monomial s 1 := by
-    rw [smul_monomial, smul_eq_mul, mul_one]
   have heval (s : ι →₀ ℕ) (c : 𝕜) (x : EuclideanSpace ℝ ι) :
       eval (fun i ↦ algebraMap ℝ 𝕜 (x i)) (monomial s c) =
         c * algebraMap ℝ 𝕜 (∏ a : (Σ i, Fin (s i)), x a.1) := by
-    rw [hmon, monomial_eq_prod_X, smul_eval, map_prod, map_prod]
-    simp only [eval_X]
+    simp [← smul_monomial_one s c, monomial_one_eq_prod_sigma_X, smul_eval]
   have hint (P : MvPolynomial ι 𝕜) : Integrable
       (fun x : EuclideanSpace ℝ ι ↦ eval (fun i ↦ algebraMap ℝ 𝕜 (x i)) P)
       (multivariateGaussian 0 S) := by
@@ -87,8 +78,8 @@ theorem PosSemidef.integral_eval_multivariateGaussian {S : Matrix ι ι ℝ} (hS
     have h := integral_prod_multivariateGaussian_eq_sum_perfectMatching hS
       (fun a : (Σ i, Fin (s i)) ↦ a.1)
     simp only [heval, RCLike.algebraMap_eq_ofReal]
-    rw [integral_const_mul, integral_ofReal, h, hmon, map_smul, monomial_eq_prod_X,
-      hsymm.formalGaussian_prod_X, smul_eq_mul]
+    rw [integral_const_mul, integral_ofReal, h, ← smul_monomial_one, map_smul,
+      monomial_one_eq_prod_sigma_X, hsymm.formalGaussian_prod_X, smul_eq_mul]
     push_cast
     congr 1
     refine sum_congr rfl fun D _ ↦ prod_congr rfl fun e _ ↦ ?_

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.PowerSeries.Exp
 public import TauCeti.RingTheory.PowerSeries.Operator
+import TauCeti.RingTheory.PowerSeries.Exp.Basic
 
 /-!
 # Coefficientwise derivations of formal power series
@@ -104,18 +105,19 @@ coefficients: `D (exp (a X)) = D a X exp (a X)`. -/
 theorem mapCoeffsPowerSeries_rescale_exp {A : Type*} [CommRing A] [Algebra R A] [Algebra ℚ A]
     (D : Derivation R A A) (a : A) :
     D.mapCoeffsPowerSeries (rescale a (exp A)) = C (D a) * X * rescale a (exp A) := by
-  have hcoeff (n : ℕ) : coeff n (rescale a (exp A)) = (1 / n.factorial : ℚ) • a ^ n := by
-    rw [coeff_rescale, coeff_exp, mul_comm, ← Algebra.smul_def]
   ext n
-  rw [coeff_mapCoeffsPowerSeries, hcoeff, map_rat_smul, leibniz_pow, mul_assoc, coeff_C_mul]
+  rw [coeff_mapCoeffsPowerSeries, coeff_rescale_exp, map_rat_smul, leibniz_pow, mul_assoc,
+    coeff_C_mul]
   cases n with
   | zero => simp
   | succ n =>
-    rw [coeff_succ_X_mul, hcoeff, Nat.add_sub_cancel, ← Nat.cast_smul_eq_nsmul ℚ, smul_smul,
-      smul_eq_mul, mul_smul_comm, mul_comm (D a), Nat.factorial_succ]
-    congr 1
-    push_cast
-    field_simp
+    have hfac : (1 / (n + 1).factorial : ℚ) * (n + 1 : ℕ) = 1 / n.factorial := by
+      rw [Nat.factorial_succ]
+      push_cast
+      field_simp
+    simp only [coeff_succ_X_mul, coeff_rescale_exp, ← hfac, Nat.add_sub_cancel, smul_eq_mul,
+      mul_comm (D a), smul_mul_assoc]
+    module
 
 /-- The constant series `D` of operators acts on `A⟦X⟧` as the coefficientwise extension of the
 derivation `D`. -/

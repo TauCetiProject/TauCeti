@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.MvPolynomial.FormalGaussian.Basic
 public import TauCeti.RingTheory.PowerSeries.Derivation.MapCoeffs
 import TauCeti.Data.Nat.Factorial.DoubleFactorial
 import TauCeti.RingTheory.MvPowerSeries.BaseChange
+import TauCeti.RingTheory.PowerSeries.Exp.Basic
 
 /-!
 # Completing the square in the formal Gaussian functional
@@ -98,11 +99,8 @@ theorem formalGaussianSeries_rescale_exp (C : Matrix σ σ R) (v : σ → R) :
     C.formalGaussianSeries (PowerSeries.rescale (∑ i, v i • X i) (PowerSeries.exp _)) =
       PowerSeries.expand 2 two_ne_zero
         (PowerSeries.rescale ((2⁻¹ : ℚ) • (v ⬝ᵥ C *ᵥ v)) (PowerSeries.exp R)) := by
-  have hlin : (∑ i, v i • X i : MvPolynomial σ R).IsHomogeneous 1 := .sum _ _ _ fun i _ ↦ by
-    simpa [smul_eq_C_mul] using (isHomogeneous_C σ (v i)).mul (isHomogeneous_X R i)
   ext n
-  rw [coeff_formalGaussianSeries, PowerSeries.coeff_rescale, PowerSeries.coeff_exp, mul_comm,
-    ← Algebra.smul_def]
+  rw [coeff_formalGaussianSeries, PowerSeries.coeff_rescale_exp, map_rat_smul]
   obtain ⟨r, rfl | rfl⟩ := n.even_or_odd'
   · have hfac : (1 / (2 * r)! : ℚ) * (2 * r - 1)‼ = 2⁻¹ ^ r * (1 / r !) := by
       rw [Nat.factorial_two_mul_eq_mul_doubleFactorial]
@@ -110,12 +108,12 @@ theorem formalGaussianSeries_rescale_exp (C : Matrix σ σ R) (v : σ → R) :
       push_cast
       rw [inv_pow]
       field_simp
-    rw [PowerSeries.coeff_expand_mul, PowerSeries.coeff_rescale, PowerSeries.coeff_exp,
-      map_rat_smul, formalGaussian_sum_smul_X_pow_two_mul, smul_pow, smul_mul_assoc,
-      mul_comm _ (algebraMap ℚ R _), ← Algebra.smul_def, smul_smul, ← hfac, mul_smul,
-      Nat.cast_smul_eq_nsmul, nsmul_eq_mul]
-  · rw [PowerSeries.coeff_expand_of_not_dvd _ _ _ (by omega), map_rat_smul,
-      (hlin.pow _).formalGaussian_of_odd (by simp), smul_zero]
+    rw [PowerSeries.coeff_expand_mul, PowerSeries.coeff_rescale_exp, smul_pow, smul_smul,
+      mul_comm (1 / _), ← hfac, formalGaussian_sum_smul_X_pow_two_mul, ← nsmul_eq_mul]
+    module
+  · rw [PowerSeries.coeff_expand_of_not_dvd _ _ _ (by omega),
+      ((mem_homogeneousSubmodule _ _).1 (TauCeti.sum_smul_X_pow_mem_homogeneousSubmodule v _)
+        |>.formalGaussian_eq_zero_of_odd (by simp)), smul_zero]
 
 /-- **Completing the square**, in terms of the covariance: for symmetric `C`,
 `⟨exp (-u v · X) P(X + u C v)⟩ = exp (½ u² vᵀ C v) ⟨P⟩` as power series in `u`. -/
@@ -153,11 +151,12 @@ theorem IsSymm.formalGaussianSeries_exp_mul_shift {C : Matrix σ σ R} (hC : C.I
     simp only [Pi.neg_apply] at this
     rw [this, PowerSeries.smul_eq_C_mul, mul_comm]
     simp [mulVec_neg]
-  · have hTX : T (X i) = PowerSeries.C (X i) +
-        PowerSeries.map MvPolynomial.C (PowerSeries.C ((C *ᵥ v) i) * PowerSeries.X) := by
-      simp [hT]
-    rw [hg, map_mul T, hTX, mul_left_comm, add_mul, map_add, hC.formalGaussianSeries_C_X_mul,
-      formalGaussianSeries_map_C_mul]
+  · have hTX : E * T (X i * Q) = PowerSeries.C (X i) * (E * T Q) +
+        PowerSeries.map MvPolynomial.C (PowerSeries.C ((C *ᵥ v) i) * PowerSeries.X) *
+          (E * T Q) := by
+      simp only [hT, map_mul, aeval_X, PowerSeries.map_C, PowerSeries.map_X]
+      ring
+    rw [hg, hTX, map_add, hC.formalGaussianSeries_C_X_mul, formalGaussianSeries_map_C_mul]
     simp only [Derivation.leibniz, hdE, hdT, smul_eq_mul, map_add, hg, smul_add, sum_add_distrib,
       mul_left_comm (T Q), formalGaussianSeries_map_C_mul, mul_comm (T Q)]
     have hv : ∑ j, C i j • (PowerSeries.C (-v j) * PowerSeries.X *
