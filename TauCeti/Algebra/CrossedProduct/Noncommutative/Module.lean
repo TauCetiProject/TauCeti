@@ -110,6 +110,14 @@ noncomputable def ofAlgHom (F : Algebra c →ₐ[k] Module.End k M)
 theorem ofAlgHom_operator (F : Algebra c →ₐ[k] Module.End k M) (hF) (g : G) :
     (ofAlgHom F hF).operator g = F (Algebra.basis c g) := (rfl)
 
+/-- Recovering the operators of an algebra action and extending them again gives the same
+algebra action. -/
+@[simp]
+theorem toAlgHom_ofAlgHom (F : Algebra c →ₐ[k] Module.End k M)
+    (hF : ∀ d, F (Algebra.inc c d) = _root_.Algebra.lsmul k k M d) :
+    (ofAlgHom F hF).toAlgHom = F :=
+  Algebra.algHom_ext (fun d ↦ by simp [hF]) (fun g ↦ by simp)
+
 /-- Semilinear actions are exactly crossed-product algebra actions extending the coefficients. -/
 noncomputable def algHomEquiv :
     SemilinearAction c M ≃
@@ -118,9 +126,7 @@ noncomputable def algHomEquiv :
   toFun s := ⟨s.toAlgHom, s.toAlgHom_inc⟩
   invFun F := ofAlgHom F.val F.property
   left_inv s := by ext g; simp
-  right_inv F := by
-    apply Subtype.ext
-    exact Algebra.algHom_ext (fun d ↦ by simp [F.property]) (fun g ↦ by simp)
+  right_inv F := Subtype.ext (toAlgHom_ofAlgHom F.val F.property)
 
 /-- The correspondence sends a semilinear action to its extension on the algebra. -/
 @[simp]

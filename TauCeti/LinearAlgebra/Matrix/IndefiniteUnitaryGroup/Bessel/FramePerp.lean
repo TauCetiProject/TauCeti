@@ -52,6 +52,13 @@ adapted from
 in https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0,
 Copyright 2026 Anthropic, PBC), which descends from lsernau/grh-lean.
 
+For `N ≠ 0`, a vector is orthogonal to the frame `f` exactly when it has no `e*`- and no
+`z`-coordinates (`TauCeti.conjTranspose_besselFrameMatrix_mul_splitGram_mulVec_eq_zero_iff`), so
+for an isometry `γ` a vector `y` is orthogonal to `f` and to `γ f` exactly when neither `y` nor
+`γ⁻¹ y` has such coordinates (`TauCeti.mem_besselFramePerp_iff_apply_eq_zero`). These are adapted
+from `New.Filling.mem_framePerp` (`src/New/Spanning/Unfolding/TermStructure.lean`) in the same
+repository and commit.
+
 The products of the frame `f` with its image `γ f` are the frame Gram matrix of `γ`
 (`TauCeti.conjTranspose_besselFrameMatrix_mul_splitGram_mul`). For an isometry `k` of the split
 form `J` of any `T`, the Gram matrix of the frame pair `(f, k f)` has the frame Gram matrix of
@@ -679,6 +686,40 @@ theorem besselFramePerpToMiddle_injective {N : K}
     simpa only [A, C, besselFramePerp_eq_ker, LinearMap.mem_ker, mulVecLin_apply] using y.property
   apply Subtype.ext
   rw [← hC, mulVec_injective_of_det_ne_zero hdet hzero, mulVec_zero, Submodule.coe_zero]
+
+/-- For `N ≠ 0`, a vector is orthogonal to the frame `f` for the split form of `diag(1_κ, -N)`
+exactly when it has no `e*`- and no `z`-coordinates. -/
+theorem conjTranspose_besselFrameMatrix_mul_splitGram_mulVec_eq_zero_iff {N : K} (hN : N ≠ 0)
+    {w : BesselIndex ϱ κ → K} :
+    ((besselFrameMatrix (ϱ := ϱ) (κ := κ) (K := K))ᴴ * splitGram ϱ (middleGram N)) *ᵥ w = 0 ↔
+      (∀ a : Fin ϱ, w (.inr (.inr a)) = 0) ∧ w (BesselIndex.z ϱ κ) = 0 := by
+  rw [besselFrameMatrix_conjTranspose_mul, submatrix_id_mulVec, funext_iff, Fin.forall_fin_succ']
+  simp only [Function.comp_apply, Pi.zero_apply, besselFrame_castSucc, besselFrame_last,
+    splitGram_mulVec_apply_inl, splitGram_middleGram_mulVec_apply_z, mul_eq_zero, neg_eq_zero, hN,
+    false_or]
+
+/-- **The vectors orthogonal to both frames.** For an isometry `γ` of the split form of
+`diag(1_κ, -N)`, `N ≠ 0`, a vector `y` is orthogonal to `f` and to `γ f` exactly when `y` and
+`γ⁻¹ y` have no `e*`- and no `z`-coordinates. -/
+theorem mem_besselFramePerp_iff_apply_eq_zero {N : K} (hN : N ≠ 0) {γ : GL (BesselIndex ϱ κ) K}
+    (hγ : γ ∈ unitaryGroupOf (splitGram ϱ (middleGram N))) {y : BesselIndex ϱ κ → K} :
+    y ∈ besselFramePerp N (γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) ↔
+      ((∀ a : Fin ϱ, y (.inr (.inr a)) = 0) ∧ y (BesselIndex.z ϱ κ) = 0) ∧
+        (∀ a : Fin ϱ, (((γ⁻¹ : GL (BesselIndex ϱ κ) K) :
+          Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) *ᵥ y) (.inr (.inr a)) = 0) ∧
+        (((γ⁻¹ : GL (BesselIndex ϱ κ) K) :
+          Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) *ᵥ y) (BesselIndex.z ϱ κ) = 0 := by
+  -- The products of `y` with `γ f` are those of `γ⁻¹ y` with `f`, as `J γ⁻¹ = γᴴ J`.
+  have h : (((γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) *
+      besselFrameMatrix (ϱ := ϱ) (κ := κ) (K := K))ᴴ * splitGram ϱ (middleGram N)) *ᵥ y =
+      ((besselFrameMatrix (ϱ := ϱ) (κ := κ) (K := K))ᴴ * splitGram ϱ (middleGram N)) *ᵥ
+        (((γ⁻¹ : GL (BesselIndex ϱ κ) K) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) *ᵥ y) := by
+    have hJ := mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf hγ
+    rw [star_eq_conjTranspose] at hJ
+    rw [mulVec_mulVec, conjTranspose_mul, Matrix.mul_assoc, Matrix.mul_assoc, hJ]
+  rw [mem_besselFramePerp_iff, h,
+    conjTranspose_besselFrameMatrix_mul_splitGram_mulVec_eq_zero_iff hN,
+    conjTranspose_besselFrameMatrix_mul_splitGram_mulVec_eq_zero_iff hN]
 
 end NoZeroDivisors
 

@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.NumberField.DirichletDensity
 public import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.DirichletDensity.Negligible
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.DirichletDensity.PrimeDensity
+import TauCeti.NumberTheory.NumberField.CMField.Split.ImaginaryQuadratic
 
 /-!
 # Split places outside a finite set
@@ -105,11 +106,10 @@ theorem exists_liesOver_notMem_and_conjPlace_notMem
   have hv₀_S : v₀ ∉ S := fun h ↦ hv₀_T (Finset.mem_union_left _ h)
   have hv₀_cS : v₀.conjPlace ∉ S := fun h ↦
     hv₀_T (Finset.mem_union_right _ (Finset.mem_image.mpr ⟨_, h, conjPlace_conjPlace _⟩))
-  have : (P.under (𝓞 K)).LiesOver (u.asIdeal.under ℤ) :=
-    ⟨by rw [Ideal.under_under, ← Ideal.over_def P (u.asIdeal.under ℤ)]⟩
-  rcases eq_or_eq_conjPlace_of_finrank_eq_two hK u (Q := P.under (𝓞 K)) with hQ | hQ
-  · exact ⟨v₀, ⟨hQ.symm⟩, hv₀_S, hv₀_cS⟩
-  · have : v₀.asIdeal.LiesOver u.conjPlace.asIdeal := ⟨hQ.symm⟩
+  have : v₀.asIdeal.LiesOver (u.asIdeal.under ℤ) := hP_over
+  rcases under_eq_or_under_eq_conjPlace_of_finrank_eq_two hK u (v := v₀) with h | h
+  · exact ⟨v₀, under_eq_iff_liesOver.mp h, hv₀_S, hv₀_cS⟩
+  · have := under_eq_iff_liesOver.mp h
     exact ⟨v₀.conjPlace, by rw [← conjPlace_conjPlace u]; infer_instance,
       hv₀_cS, by simpa using hv₀_S⟩
 

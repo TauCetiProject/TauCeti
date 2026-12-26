@@ -7,9 +7,11 @@ module
 
 public import TauCeti.Probability.RandomSums.Norm.Endpoints
 public import TauCeti.Probability.RandomSums.Symmetry
+import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import TauCeti.Analysis.Normed.MulAction
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Function.Lp.Iterated
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Pi
 
 /-!
 # Random norms of arrays with product coefficients
@@ -35,7 +37,16 @@ of the double `u`-random norms of the array multiplied entrywise by independent 
 coefficients (`MeasureTheory.Measure.lawNorm_eq_eLpNorm_doubleNorm_smul`): given the row and
 column coefficients, the products `εᵢ ε'ⱼ θᵢⱼ` are again independent with law `g`. This
 compares the two random norms through entrywise multipliers; the integrand depends measurably on
-the multipliers (`MeasureTheory.Measure.measurable_doubleNorm_smul`).
+the multipliers (`MeasureTheory.Measure.measurable_doubleNorm_smul`). More generally, the double
+random norm is lower semicontinuous in the array for every coefficient law, by Fatou's lemma
+(`MeasureTheory.Measure.lowerSemicontinuous_doubleNorm`), so the double random norms of the values
+of strongly measurable functions depend measurably on the point
+(`MeasureTheory.Measure.measurable_doubleNorm_apply`), which allows pointwise estimates to be
+integrated in Bochner spaces.
+
+A linear map with an upper or a lower norm bound transfers that bound to double random norms
+(`LinearMap.doubleNorm_comp_le`, `LinearMap.doubleNorm_le_mul_comp`), for every coefficient law
+and at every exponent.
 
 ## References
 
@@ -45,7 +56,7 @@ the multipliers (`MeasureTheory.Measure.measurable_doubleNorm_smul`).
 
 public noncomputable section
 
-open MeasureTheory
+open Filter MeasureTheory Topology
 open scoped ENNReal
 
 namespace MeasureTheory.Measure
@@ -92,18 +103,41 @@ theorem doubleNorm_exponent_zero (x : ι × κ → E) : doubleNorm ν 0 x = 0 :=
   rw [doubleNorm_def,
     eLpNorm_exponent_zero (stronglyMeasurable_sum_sum_mul_smul x).aestronglyMeasurable]
 
+/-- The double random norm of an array is lower semicontinuous in the array, for every
+coefficient law and every exponent, including laws without finite moments. -/
+theorem lowerSemicontinuous_doubleNorm (ν : Measure 𝕜) (s : ℝ≥0∞) :
+    LowerSemicontinuous fun x : ι × κ → E ↦ doubleNorm ν s x := by
+  refine lowerSemicontinuous_iff_isClosed_preimage.2 fun b ↦ IsSeqClosed.isClosed
+    fun {x y} hx hxy ↦ ?_
+  have hlim : ∀ z : (ι → 𝕜) × (κ → 𝕜), Tendsto (fun n ↦ ∑ i, ∑ j, (z.1 i * z.2 j) • x n (i, j))
+      atTop (𝓝 (∑ i, ∑ j, (z.1 i * z.2 j) • y (i, j))) := fun z ↦
+    tendsto_finsetSum _ fun i _ ↦ tendsto_finsetSum _ fun j _ ↦
+      ((continuous_apply (i, j)).tendsto y |>.comp hxy).const_smul _
+  calc doubleNorm ν s y ≤ atTop.liminf fun n ↦ doubleNorm ν s (x n) := by
+        simp only [doubleNorm_def]
+        exact Lp.eLpNorm_lim_le_liminf_eLpNorm
+          (fun n ↦ (stronglyMeasurable_sum_sum_mul_smul (x n)).aestronglyMeasurable) _
+          (stronglyMeasurable_sum_sum_mul_smul y).aestronglyMeasurable (.of_forall hlim)
+    _ ≤ b := liminf_le_of_frequently_le' (.of_forall hx)
+
+/-- The double random norms of the values of an array of strongly measurable functions depend
+measurably on the point, for every coefficient law and every exponent. -/
+theorem measurable_doubleNorm_apply {T : Type*} [MeasurableSpace T]
+    {f : ι × κ → T → E} (hf : ∀ ij, StronglyMeasurable (f ij)) :
+    Measurable fun t ↦ doubleNorm ν s fun ij ↦ f ij t := by
+  borelize (ι × κ → E)
+  -- Elaborating the composition before matching it with the goal avoids a slow unification.
+  have h := (lowerSemicontinuous_doubleNorm (ι := ι) (κ := κ) (E := E) ν s).measurable.comp
+    (StronglyMeasurable.of_eval hf).measurable
+  exact h
+
 /-- The double random norms of an array multiplied entrywise by scalar coefficients depend
 measurably on those coefficients, at every exponent. -/
-theorem measurable_doubleNorm_smul [SigmaFinite ν] (x : ι × κ → E) :
+theorem measurable_doubleNorm_smul (x : ι × κ → E) :
     Measurable fun θ : ι × κ → 𝕜 ↦ doubleNorm ν s (θ • x) := by
-  have hf : Measurable fun w : (ι × κ → 𝕜) × ((ι → 𝕜) × (κ → 𝕜)) ↦
-      ‖∑ i, ∑ j, (w.2.1 i * w.2.2 j) • (w.1 • x) (i, j)‖ₑ :=
-    (by fun_prop : Continuous fun w : (ι × κ → 𝕜) × ((ι → 𝕜) × (κ → 𝕜)) ↦
-      ‖∑ i, ∑ j, (w.2.1 i * w.2.2 j) • (w.1 (i, j) • x (i, j))‖ₑ).measurable
-  convert hf.eLpNorm_prod_right (p := s)
-    (ν := (Measure.pi fun _ : ι ↦ ν).prod (Measure.pi fun _ : κ ↦ ν)) using 1
-  funext θ
-  rw [doubleNorm_def, eLpNorm_eNorm _ (by fun_prop)]
+  simp only [Pi.smul_def']
+  exact measurable_doubleNorm_apply fun ij ↦
+    (measurable_pi_apply ij).stronglyMeasurable.smul_const (x ij)
 
 variable [IsProbabilityMeasure ν]
 
@@ -239,3 +273,34 @@ theorem lawNorm_eq_eLpNorm_doubleNorm_smul (hsymm : TauCeti.SymmetricLaw 𝕜 id
 end UnitLaw
 
 end MeasureTheory.Measure
+
+namespace LinearMap
+
+open MeasureTheory.Measure
+
+variable {𝕜 E F ι κ : Type*} [NormedField 𝕜] [MeasurableSpace 𝕜]
+  [OpensMeasurableSpace 𝕜] [SecondCountableTopology 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  [Fintype ι] [Fintype κ] {ν : Measure 𝕜} {s : ℝ≥0∞} {C : ℝ}
+
+/-- An upper norm bound on a linear map bounds the double random norm of every array by the same
+factor, at every exponent and for every coefficient law. -/
+theorem doubleNorm_comp_le (f : E →ₗ[𝕜] F) (hf : ∀ v, ‖f v‖ ≤ C * ‖v‖) (x : ι × κ → E) :
+    doubleNorm ν s (fun ij ↦ f (x ij)) ≤ ENNReal.ofReal C * doubleNorm ν s x := by
+  rw [doubleNorm_def, doubleNorm_def]
+  refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul
+    (stronglyMeasurable_sum_sum_mul_smul (𝕜 := 𝕜) fun ij ↦ f (x ij)).aestronglyMeasurable
+    (.of_forall fun z ↦ ?_) s
+  simpa only [_root_.map_sum, map_smul] using hf (∑ i, ∑ j, (z.1 i * z.2 j) • x (i, j))
+
+/-- A lower norm bound on a linear map recovers the double random norm of every array in its
+domain, at every exponent and for every coefficient law. -/
+theorem doubleNorm_le_mul_comp (f : E →ₗ[𝕜] F) (hf : ∀ v, ‖v‖ ≤ C * ‖f v‖) (x : ι × κ → E) :
+    doubleNorm ν s x ≤ ENNReal.ofReal C * doubleNorm ν s (fun ij ↦ f (x ij)) := by
+  rw [doubleNorm_def, doubleNorm_def]
+  refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul
+    (stronglyMeasurable_sum_sum_mul_smul (𝕜 := 𝕜) x).aestronglyMeasurable
+    (.of_forall fun z ↦ ?_) s
+  simpa only [_root_.map_sum, map_smul] using hf (∑ i, ∑ j, (z.1 i * z.2 j) • x (i, j))
+
+end LinearMap

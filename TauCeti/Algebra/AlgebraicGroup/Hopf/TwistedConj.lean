@@ -27,11 +27,17 @@ A morphism of affine groups `G' → G` over `R` is a bialgebra morphism `φ : H 
 coordinate rings. It acts on points by pre-composition, which commutes with `σ`, so it induces a
 map on classes and a functor on groupoids, compatibly with identities and composites.
 
+If `H` is cocommutative, that is, if `G` is commutative, the classes form a commutative group and
+the induced maps are homomorphisms.
+
 ## Main definitions
 
 * `AlgHom.TwistedConjClasses σ H`: the `σ`-conjugacy classes of the `A`-valued points.
 * `AlgHom.TwistedConjGroupoid σ H`: the groupoid of `σ`-twisted conjugation of the points.
 * `AlgHom.TwistedConjClasses.mapDomain σ φ`: the map on classes induced by `φ`.
+* `AlgHom.TwistedConjClasses.instCommGroup`: the group structure on the classes when `H` is
+  cocommutative, with the projection `AlgHom.TwistedConjClasses.mkHom σ` and the induced
+  homomorphisms `AlgHom.TwistedConjClasses.mapDomainHom σ φ`.
 * `AlgHom.TwistedConjGroupoid.mapDomain σ φ`: the functor on groupoids induced by `φ`.
 
 ## References
@@ -73,6 +79,13 @@ noncomputable def mapDomain (φ : H →ₐc[R] H') :
     σ.TwistedConjClasses H' → σ.TwistedConjClasses H :=
   MonoidHom.TwistedConjClasses.map (BialgHom.mapDomain φ) (BialgHom.mapValue_mapDomain φ σ)
 
+/-- The map induced by a morphism of coordinate rings is the map induced by the homomorphism
+`BialgHom.mapDomain φ` of groups of points. -/
+theorem mapDomain_eq_map (φ : H →ₐc[R] H') :
+    mapDomain σ φ =
+      MonoidHom.TwistedConjClasses.map (BialgHom.mapDomain φ) (BialgHom.mapValue_mapDomain φ σ) :=
+  (rfl)
+
 /-- The induced map sends the class of a point `b` to the class of `b ∘ φ`. -/
 @[simp]
 theorem mapDomain_mk (φ : H →ₐc[R] H') (b : WithConv (H' →ₐ[R] A)) :
@@ -91,6 +104,41 @@ theorem mapDomain_comp (ψ : H' →ₐc[R] H'') (φ : H →ₐc[R] H') :
     mapDomain σ (ψ.comp φ) = mapDomain σ φ ∘ mapDomain σ ψ := by
   refine (MonoidHom.TwistedConjClasses.mk_surjective _).injective_comp_right (funext fun b ↦ ?_)
   simp only [Function.comp_apply, mapDomain_mk, BialgHom.mapDomain_comp, MonoidHom.comp_apply]
+
+section IsCocomm
+
+variable {σ} [Coalgebra.IsCocomm R H] [Coalgebra.IsCocomm R H']
+
+/-- The `σ`-conjugacy classes of the points of a commutative affine group form a commutative group.
+This is `MonoidHom.TwistedConjClasses.instCommGroup`, which is not found by unification over rings
+with several paths to their ring structure, such as completions. -/
+noncomputable instance instCommGroup : CommGroup (σ.TwistedConjClasses H) :=
+  inferInstance
+
+variable (σ) in
+/-- The projection of the points of a commutative affine group onto their `σ`-conjugacy classes, as
+a homomorphism. The group laws on classes are computed on representatives by `map_mul`, `map_one`
+and `map_inv` for this homomorphism. -/
+noncomputable def mkHom : WithConv (H →ₐ[R] A) →* σ.TwistedConjClasses H :=
+  MonoidHom.TwistedConjClasses.mkHom (A := WithConv (H →ₐ[R] A)) (mapValue σ)
+
+@[simp]
+theorem mkHom_apply (b : WithConv (H →ₐ[R] A)) : mkHom σ b = .mk _ b :=
+  MonoidHom.TwistedConjClasses.mkHom_apply (A := WithConv (H →ₐ[R] A)) b
+
+variable (σ) in
+/-- For commutative affine groups, the map on `σ`-conjugacy classes of points induced by a morphism
+of coordinate rings, as a homomorphism. -/
+noncomputable def mapDomainHom (φ : H →ₐc[R] H') :
+    σ.TwistedConjClasses H' →* σ.TwistedConjClasses H :=
+  MonoidHom.TwistedConjClasses.mapHom (BialgHom.mapDomain φ) (BialgHom.mapValue_mapDomain φ σ)
+
+@[simp]
+theorem mapDomainHom_apply (φ : H →ₐc[R] H') (c : σ.TwistedConjClasses H') :
+    mapDomainHom σ φ c = mapDomain σ φ c :=
+  MonoidHom.TwistedConjClasses.mapHom_apply _ (BialgHom.mapValue_mapDomain φ σ) c
+
+end IsCocomm
 
 end TwistedConjClasses
 

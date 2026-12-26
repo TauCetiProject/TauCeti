@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Subfunctor.Basic
+public import TauCeti.Algebra.Category.CommAlgCat.Perfect
 public import TauCeti.Algebra.Category.Ring.Perfect
 public import TauCeti.Algebra.Module.ProjectiveLattice.Determinant
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.FunctorOfLattices
@@ -27,6 +28,10 @@ Scholze.
 * `TauCeti.AffineGrassmannian.perfectWittLatticeFunctor p n`: the functor of `W(A)`-lattices in
   `W(A)[1/p]ⁿ` on perfect rings with `p = 0`.
 * `TauCeti.AffineGrassmannian.perfectWittLatticeFunctor_map_apply`: ring maps act by base change.
+* `TauCeti.AffineGrassmannian.perfectAlgebraWittLatticeFunctor p n k`: the same functor on perfect
+  `k`-algebras with `p = 0`, for a commutative ring `k`.
+* `TauCeti.AffineGrassmannian.perfectAlgebraWittLatticeFunctor_map_apply`: maps of `k`-algebras act
+  by base change.
 * `TauCeti.AffineGrassmannian.determinantWittLatticeSubfunctor p n N`: the lattices of determinant
   `p ^ N`.
 
@@ -44,7 +49,7 @@ open CategoryTheory
 
 namespace TauCeti.AffineGrassmannian
 
-universe u
+universe v u
 
 variable {p : ℕ} [Fact p.Prime]
 
@@ -109,5 +114,32 @@ noncomputable instance (n : ℕ) (A : (isPerfectFpAlgebra.{u} p).FullSubcategory
   inferInstanceAs (Unique (ProjectiveLattice (WittVector p A.obj)
     (Localization.Away (p : WittVector p A.obj))
     (Fin n → Localization.Away (p : WittVector p A.obj))))
+
+variable (p) (n : ℕ) (k : Type v) [CommRing k]
+
+/-- The Witt vector lattice functor of `GL_n` on perfect `k`-algebras: a perfect `k`-algebra `S` in
+which `p = 0` goes to the type of finite projective `W(S)`-lattices in `W(S)[1/p]ⁿ`, and a map of
+`k`-algebras to base change of lattices. This is
+`TauCeti.AffineGrassmannian.perfectWittLatticeFunctor` with the `k`-algebra structure forgotten.
+The value at `S` unfolds to the type of `W(S)`-lattices in `W(S)[1/p]ⁿ`; give its elements this type
+explicitly to use the lattice structure on them. -/
+noncomputable abbrev perfectAlgebraWittLatticeFunctor :
+    (CommAlgCat.isPerfectFpAlgebra.{u} (R := k) p).FullSubcategory ⥤ Type u :=
+  ObjectProperty.lift (isPerfectFpAlgebra.{u} p)
+    (ObjectProperty.ι _ ⋙ forget₂ (CommAlgCat.{u} k) CommRingCat.{u})
+    (fun S ↦ isPerfectFpAlgebra_iff.mpr (CommAlgCat.isPerfectFpAlgebra_iff.mp S.property)) ⋙
+      perfectWittLatticeFunctor p n
+
+variable {p n k}
+
+/-- A map of perfect `k`-algebras acts on Witt vector lattices by base change along the induced map
+of Witt vectors. -/
+theorem perfectAlgebraWittLatticeFunctor_map_apply
+    {S T : (CommAlgCat.isPerfectFpAlgebra.{u} (R := k) p).FullSubcategory} (f : S ⟶ T)
+    (Λ : ProjectiveLattice (WittVector p S.obj) (Localization.Away (p : WittVector p S.obj))
+      (Fin n → Localization.Away (p : WittVector p S.obj))) :
+    (perfectAlgebraWittLatticeFunctor p n k).map f Λ =
+      Λ.awayNatCastBaseChange (WittVector.map (f.hom.hom : S.obj →+* T.obj)) :=
+  (rfl)
 
 end TauCeti.AffineGrassmannian

@@ -8,14 +8,15 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Holder.BundleDistribution
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Besov
+import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
 import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.BaseSetChart
 import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.LocalRep
 import TauCeti.Geometry.Manifold.VectorBundle.Holder.Atlas
 import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalBesov.OfSection
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
-import TauCeti.Topology.VectorBundle.Section
+import TauCeti.Topology.Algebra.OpenMapping.FSpace
+import TauCeti.Topology.VectorBundle.Section.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection.Atlas
-import TauCeti.Analysis.Normed.Operator.Banach
 
 /-!
 # The Hölder–Zygmund spaces of sections are the Hölder spaces

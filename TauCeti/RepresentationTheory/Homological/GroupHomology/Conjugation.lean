@@ -49,7 +49,7 @@ public section
 open CategoryTheory Rep
 open scoped Pointwise
 
-universe u
+universe u v w
 
 namespace TauCeti.groupHomology
 
@@ -316,7 +316,10 @@ namespace TauCeti.groupHomology
 
 open _root_.groupHomology
 
-variable {k G : Type u} [CommRing k] [Group G] (N : Subgroup G) [N.Normal] (A : Rep k G)
+section Coefficients
+
+variable {k : Type u} {G : Type v} [CommRing k] [Group G] (N : Subgroup G) [N.Normal]
+  (A : Rep.{w} k G)
 
 /-- The coefficient morphism of conjugation by `g ∈ G` on the homology of the normal subgroup
 `N`: the action of `g`, from `A|_N` to the pullback of `A|_N` along `n ↦ g n g⁻¹`. -/
@@ -340,6 +343,10 @@ theorem conjNormalCoeff_hom_apply (g : G) (a : A) :
     (conjNormalCoeff N A g).hom a = A.ρ g a :=
   (rfl)
 
+end Coefficients
+
+variable {k G : Type u} [CommRing k] [Group G] (N : Subgroup G) [N.Normal] (A : Rep k G)
+
 /-- The action of `g ∈ G` on `Hₙ(N, A)` for a normal subgroup `N`: the map induced by the
 conjugation `n ↦ g n g⁻¹` of `N` and the action of `g` on coefficients. -/
 noncomputable def conjNormalMap (g : G) (n : ℕ) :
@@ -351,6 +358,21 @@ morphism `conjNormalCoeff`. -/
 theorem conjNormalMap_def (g : G) (n : ℕ) :
     conjNormalMap N A g n = map (MulAut.conjNormal g).toMonoidHom (conjNormalCoeff N A g) n :=
   (rfl)
+
+/-- With trivial coefficients, conjugation acts on homology by conjugating the group
+and leaving the coefficients unchanged. -/
+theorem conjNormalMap_trivial (V : Type u) [AddCommGroup V] [Module k V] (g : G) (n : ℕ) :
+    conjNormalMap N (Rep.trivial k G V) g n =
+      map (A := Rep.trivial k N V) (B := Rep.trivial k N V)
+        (MulAut.conjNormal g).toMonoidHom (Rep.ofHom ⟨LinearMap.id, by intro h; rfl⟩) n := by
+  -- Restriction preserves the trivial action, so the coefficient map is the identity.
+  have hcoeff : conjNormalCoeff N (Rep.trivial k G V) g =
+      Rep.ofHom ⟨LinearMap.id, by intro h; rfl⟩ := by
+    ext
+    rw [conjNormalCoeff_hom_toLinearMap]
+    rfl
+  rw [conjNormalMap_def, hcoeff]
+  rfl
 
 /-- The action of `g` on `Hₙ(N, A)` is conjugation-corestriction from `N` to itself for the
 inclusion of `N` and the conjugating element `g⁻¹`. -/

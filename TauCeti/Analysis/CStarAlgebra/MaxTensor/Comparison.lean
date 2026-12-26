@@ -34,8 +34,12 @@ pair of representations. For general `D`, the completion of `A ⊗[ℂ] B` in th
 homomorphisms of the unitizations into the unitization of `D`, where the bound above applies, and
 `A ⊗[ℂ] B → Unitization ℂ A ⊗[ℂ] Unitization ℂ B` is contractive for the maximal norms.
 
-The nonunital case of the bound for C*-seminorms, the lower bound by the minimal norm and the
-cross-norm property, which complete the comparison of C*-norms, are not in this file.
+For unital `A` and `B`, the lower bound by the minimal norm
+(`TauCeti.minTensorNorm_le_norm_apply_of_injective`, in
+`TauCeti.Analysis.CStarAlgebra.MinTensor.Least`) and the cross-norm property
+(`TauCeti.norm_apply_tmul_of_injective`, in `TauCeti.Analysis.CStarAlgebra.MinTensor.CrossNorm`)
+complete the comparison of C*-norms. The nonunital case of the bound for C*-seminorms is not in this
+file.
 
 ## Main declarations
 

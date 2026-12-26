@@ -13,6 +13,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.NumberTheory.Harmonic.Bounds
+import TauCeti.Topology.EMetricSpace.BoundedVariation
 
 /-!
 # A conditionally integrable derivative
@@ -180,12 +181,10 @@ theorem not_boundedVariationOn_oscillatoryPrimitive :
   have hsum (N : ℕ) :
       (∑ n ∈ Finset.range N,
         ‖oscillatoryPrimitive (sampleTime (n + 1)) - oscillatoryPrimitive (sampleTime n)‖) ≤ V := by
-    have h := (eVariationOn.sum_le (f := oscillatoryPrimitive ∘ sampleTime)
-      (n := N) (u := id) monotone_id (fun n ↦ mem_univ n)).trans hvar
-    have hr := ENNReal.toReal_mono hBV h
-    rw [ENNReal.toReal_sum (fun _ _ ↦ edist_ne_top _ _)] at hr
-    simp only [Function.comp_apply, id_eq, edist_dist, dist_eq_norm] at hr
-    simpa only [ENNReal.toReal_ofReal (norm_nonneg _)] using hr
+    have h := BoundedVariationOn.sum_dist_le (ne_top_of_le_ne_top hBV hvar) (n := N)
+      (u := id) (monotone_id.monotoneOn _) fun n _ ↦ mem_univ n
+    simp only [Function.comp_apply, id_eq, dist_eq_norm] at h
+    exact h.trans (ENNReal.toReal_mono hBV hvar)
   have hH (N : ℕ) : (harmonic N : ℝ) ≤ (2 * Real.pi) * V := by
     have hh := (Finset.sum_le_sum (fun n _ ↦ scaled_harmonic_le_sample_increment n)).trans (hsum N)
     have heq : ∑ n ∈ Finset.range N, ((n + 1 : ℕ) : ℝ)⁻¹ = (harmonic N : ℝ) := by

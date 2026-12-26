@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.Cyclotomic.CyclotomicCharacter
 public import TauCeti.Algebra.Algebra.Equiv
 public import TauCeti.NumberTheory.Padics.RingHoms
+public import TauCeti.RingTheory.RootsOfUnity.ZMod
 
 /-!
 # Naturality of the cyclotomic character
@@ -55,6 +56,9 @@ contain a primitive `pⁱ`-th root of unity for every `i`, even if `L` contains 
   `p`-power order to the `c`-th power has cyclotomic character `c`.
 * `TauCeti.cyclotomicCharacter_eq_neg_one`: an automorphism inverting every root of unity of
   `p`-power order has cyclotomic character `-1`.
+* `IsPrimitiveRoot.map_zmodEquivRootsOfUnity`: for a primitive `p ^ m`-th root of unity `ζ`, an
+  automorphism `σ` sends `ζ ^ x` to `ζ ^ (χ(σ) x)`, so the identification of `ℤ/p^m` with the
+  `p ^ m`-th roots of unity is equivariant for the cyclotomic character `χ` modulo `p ^ m`.
 * `TauCeti.cyclotomicCharacterModPow`: the cyclotomic character modulo `p ^ n`, with its comparison
   with Mathlib's `modularCyclotomicCharacter`
   (`TauCeti.cyclotomicCharacterModPow_eq_modularCyclotomicCharacter`), its action on
@@ -203,6 +207,29 @@ theorem cyclotomicCharacter_eq_neg_one [∀ i, HasEnoughRootsOfUnity A (p ^ i)] 
   rw [cyclotomicCharacter.spec p g ζ hζ.pow_eq_one, ← pow_succ, hζ.pow_eq_one_iff_dvd,
     ← ZMod.natCast_eq_zero_iff, Nat.cast_succ, ZMod.natCast_zmod_val] at h
   rw [Units.val_neg, Units.val_one, map_neg, map_one, eq_neg_iff_add_eq_zero, h]
+
+variable {p} in
+/-- **The cyclotomic character acts on `ℤ/p^m(1)`**: for a primitive `p ^ m`-th root of unity `ζ`,
+a ring automorphism `σ` sends `ζ ^ x` to `ζ ^ (χ(σ) x)`, where `χ` is the cyclotomic character
+modulo `p ^ m`. -/
+theorem _root_.IsPrimitiveRoot.map_zmodEquivRootsOfUnity [∀ i, HasEnoughRootsOfUnity A (p ^ i)]
+    {m : ℕ} {ζ : Aˣ}
+    (hζ : IsPrimitiveRoot ζ (p ^ m)) (σ : A ≃+* A) (x : ZMod (p ^ m)) :
+    Units.map σ ((hζ.zmodEquivRootsOfUnity x).toMul : Aˣ) =
+      ((hζ.zmodEquivRootsOfUnity
+        (PadicInt.toZModPow m (cyclotomicCharacter A p σ : ℤ_[p]) * x)).toMul : Aˣ) := by
+  obtain ⟨k, rfl⟩ := ZMod.natCast_zmod_surjective x
+  obtain ⟨c, hc⟩ := ZMod.natCast_zmod_surjective
+    (PadicInt.toZModPow m (cyclotomicCharacter A p σ : ℤ_[p]))
+  have hζA : IsPrimitiveRoot (ζ : A) (p ^ m) := IsPrimitiveRoot.coe_units_iff.mpr hζ
+  have hσ : σ (ζ : A) = (ζ : A) ^ c := by
+    rw [cyclotomicCharacter.spec p σ _ hζA.pow_eq_one, ← hc, ZMod.val_natCast,
+      ← pow_eq_pow_mod c hζA.pow_eq_one]
+  rw [← hc, ← Nat.cast_mul, IsPrimitiveRoot.coe_zmodEquivRootsOfUnity_apply_natCast,
+    IsPrimitiveRoot.coe_zmodEquivRootsOfUnity_apply_natCast]
+  ext
+  rw [Units.coe_map, Units.val_pow_eq_pow_val, map_pow, MonoidHom.coe_ofClass, hσ,
+    Units.val_pow_eq_pow_val, ← pow_mul, mul_comm]
 
 section ModPow
 
