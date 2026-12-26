@@ -9,8 +9,6 @@ public import Mathlib.Algebra.BigOperators.Finsupp.Basic
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Data.Int.Order.Units
 import Mathlib.Algebra.Ring.Int.Parity
-import Mathlib.Tactic.IntervalCases
-import Mathlib.Tactic.Linarith
 
 /-!
 # Sums of squares of integers
@@ -72,10 +70,7 @@ theorem finsuppSum_sq_eq_two_iff {ι : Type*} {z : ι →₀ ℤ} :
     have hnn : 0 ≤ (z.erase i).sum fun _ c ↦ c ^ 2 := sum_nonneg fun j _ ↦ sq_nonneg _
     rw [hsum i z] at hz
     -- The square of `z i` is a nonzero square at most two, so it is one.
-    have hsq : z i ^ 2 = 1 := by
-      have h1 : -2 < z i := by nlinarith
-      have h2 : z i < 2 := by nlinarith
-      interval_cases z i <;> simp_all
+    have hsq : z i ^ 2 = 1 := Int.sq_eq_one_of_sq_le_three (by omega) hi
     obtain ⟨a, ha⟩ : IsUnit (z i) := Int.isUnit_iff.2 (sq_eq_one_iff.1 hsq)
     have herase : ((z.erase i).sum fun _ c ↦ c ^ 2) = 1 := by omega
     obtain ⟨j, hj⟩ := finsuppSum_sq_eq_one_iff.1 herase
