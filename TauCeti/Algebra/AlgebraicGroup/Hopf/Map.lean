@@ -35,6 +35,8 @@ For a commutative Hopf algebra `H`, this is the contravariant functoriality of
 * `BialgHom.mapDomain_id` and `BialgHom.mapDomain_comp`: identity and composition laws.
 * `BialgHom.mapDomain_unitBialgHom_comp_counitBialgHom`: the trivial morphism induces the trivial
   map on points.
+* `BialgHom.mapDomain_mapDomain_eq_one`: a composite that is trivial on coordinate algebras is
+  trivial on points.
 * `BialgEquiv.mapDomainMulEquiv`: the equiv-version of `BialgHom.mapDomain`, turning a bialgebra
   isomorphism into a multiplicative equivalence of convolution monoids.
 * `BialgHom.mapValue_mapDomain`: pre-composition in the coordinate algebra commutes with
@@ -152,6 +154,13 @@ lemma _root_.BialgHom.mapDomain_unitBialgHom_comp_counitBialgHom (f : WithConv (
       (_root_.Bialgebra.counitBialgHom R H₁)) f = 1 := by
   ext x
   simp [AlgHom.convOne_apply, _root_.Bialgebra.unitBialgHom]
+
+/-- When the composite `ψ.comp φ` is the counit followed by the structure map, pulling a point
+back along `ψ` and then along `φ` gives the trivial point. -/
+lemma _root_.BialgHom.mapDomain_mapDomain_eq_one {φ : H₁ →ₐc[R] H₂} {ψ : H₂ →ₐc[R] H₃}
+    (h : ∀ x, ψ (φ x) = algebraMap R H₃ (Coalgebra.counit x)) (g : WithConv (H₃ →ₐ[R] A)) :
+    mapDomain φ (mapDomain ψ g) = 1 :=
+  WithConv.ofConv_injective <| AlgHom.ext fun x ↦ by simp [h]
 
 end BialgebraComp
 

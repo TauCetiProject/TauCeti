@@ -172,9 +172,10 @@ def wordAlgebraHomEquiv : (WordAlgebra O C Γ →ₐ[O] A) ≃ Pseudocharacter O
   toFun ψ := (universal O C Γ).map ψ
   invFun := desc
   left_inv ψ := InvariantWordAlgebra.hom_ext fun γ F ↦ by
-    rw [desc_ι, map_apply, universal_ofPointInvariants]
-  right_inv Θ := ext_apply fun _ f γ ↦ by
-    rw [map_apply, universal_apply, desc_ι, ofPointInvariants_toPointInvariants]
+    rw [desc_ι, RelativePseudocharacter.map_apply, universal_ofPointInvariants]
+  right_inv Θ := RelativePseudocharacter.ext_apply fun _ f γ ↦ by
+    rw [RelativePseudocharacter.map_apply, universal_apply, desc_ι,
+      ofPointInvariants_toPointInvariants]
 
 /-- The pseudocharacter of a homomorphism `ψ` is the image of the universal one under `ψ`. -/
 theorem wordAlgebraHomEquiv_apply (ψ : WordAlgebra O C Γ →ₐ[O] A) :
@@ -186,7 +187,7 @@ theorem wordAlgebraHomEquiv_apply (ψ : WordAlgebra O C Γ →ₐ[O] A) :
 theorem wordAlgebraHomEquiv_toAlgHom_apply (ψ : WordAlgebra O C Γ →ₐ[O] A)
     (f : tupleInvariants O C (Fin n)) (γ : Fin n → Γ) :
     (wordAlgebraHomEquiv ψ).toAlgHom n f γ = ψ ((universal O C Γ).toAlgHom n f γ) := by
-  rw [wordAlgebraHomEquiv_apply, map_apply]
+  rw [wordAlgebraHomEquiv_apply, RelativePseudocharacter.map_apply]
 
 /-- The homomorphism of `Θ` sends the universal evaluations to the values of `Θ`. -/
 @[simp]
@@ -208,13 +209,13 @@ theorem wordAlgebraHomEquiv_symm_ι (Θ : Pseudocharacter O C Γ A) (γ : Fin n 
 @[simp]
 theorem wordAlgebraHomEquiv_id :
     wordAlgebraHomEquiv (AlgHom.id O (WordAlgebra O C Γ)) = universal O C Γ := by
-  rw [wordAlgebraHomEquiv_apply, map_id]
+  rw [wordAlgebraHomEquiv_apply, RelativePseudocharacter.map_id]
 
 /-- The representing bijection is natural in the coefficient algebra. -/
 @[simp]
 theorem wordAlgebraHomEquiv_comp (φ : A →ₐ[O] B) (ψ : WordAlgebra O C Γ →ₐ[O] A) :
     wordAlgebraHomEquiv (φ.comp ψ) = (wordAlgebraHomEquiv ψ).map φ := by
-  rw [wordAlgebraHomEquiv_apply, wordAlgebraHomEquiv_apply, map_map]
+  rw [wordAlgebraHomEquiv_apply, wordAlgebraHomEquiv_apply, RelativePseudocharacter.map_map]
 
 /-- The inverse of the representing bijection is natural in the coefficient algebra. -/
 @[simp]
@@ -228,8 +229,9 @@ the universal pseudocharacter of `Γ'` along `g`. -/
 theorem wordAlgebraHomEquiv_invariantWordAlgebraMap (g : Γ →* Γ') :
     wordAlgebraHomEquiv (InvariantWordAlgebra.map _ _ _ g (MonoidHom.one_comp g)) =
       (universal O C Γ').comap g :=
-  ext_apply fun _ f γ ↦ by
-    rw [comap_apply, wordAlgebraHomEquiv_toAlgHom_apply, invariantWordAlgebraMap_universal]
+  RelativePseudocharacter.ext_apply fun _ f γ ↦ by
+    rw [RelativePseudocharacter.comap_apply, wordAlgebraHomEquiv_toAlgHom_apply,
+      invariantWordAlgebraMap_universal]
 
 /-- The representing bijection is natural in the group: the composite with the homomorphism of word
 algebras that `g : Γ →* Γ'` induces corresponds to the restriction of pseudocharacters along `g`. -/
@@ -237,7 +239,8 @@ theorem wordAlgebraHomEquiv_comp_invariantWordAlgebraMap (g : Γ →* Γ')
     (ψ : WordAlgebra O C Γ' →ₐ[O] A) :
     wordAlgebraHomEquiv (ψ.comp (InvariantWordAlgebra.map _ _ _ g (MonoidHom.one_comp g))) =
       (wordAlgebraHomEquiv ψ).comap g := by
-  rw [wordAlgebraHomEquiv_comp, wordAlgebraHomEquiv_invariantWordAlgebraMap, map_comap,
+  rw [wordAlgebraHomEquiv_comp, wordAlgebraHomEquiv_invariantWordAlgebraMap,
+    RelativePseudocharacter.map_comap,
     wordAlgebraHomEquiv_apply]
 
 /-- The inverse of the representing bijection is natural in the group. -/
