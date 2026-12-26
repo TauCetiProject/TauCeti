@@ -27,6 +27,8 @@ consists of the diagrams whose first `r` rows are strictly decreasing, and it ad
 
 ## Main results
 
+* `YoungDiagram.addStaircase_zero`, `YoungDiagram.addStaircase_one`: for `r = 0` and `r = 1` no
+  cells are added.
 * `YoungDiagram.addStaircase_injective`: the staircase can be removed.
 * `YoungDiagram.mem_range_addStaircase_iff`: the image is cut out by strict decrease of the first
   `r` rows.
@@ -51,6 +53,16 @@ theorem rowLen_addStaircase (μ : YoungDiagram) (r i : ℕ) :
   refine rowLen_ofRowLensFin_of_eq_zero_of_le _ (fun j hj ↦ ?_) i
   rw [betaNumber_def, rowLen_eq_zero_iff.mpr ((le_max_right _ _).trans hj)]
   omega
+
+/-- Adding the empty staircase changes nothing. -/
+@[simp]
+theorem addStaircase_zero (μ : YoungDiagram) : μ.addStaircase 0 = μ :=
+  rowLen_injective (funext fun i ↦ by simp [betaNumber_def])
+
+/-- Adding the staircase with one row changes nothing, because that row has no cells. -/
+@[simp]
+theorem addStaircase_one (μ : YoungDiagram) : μ.addStaircase 1 = μ :=
+  rowLen_injective (funext fun i ↦ by simp [betaNumber_def])
 
 /-- Adding the staircase `r - 1, …, 1, 0` adds `r.choose 2` cells. -/
 @[simp]

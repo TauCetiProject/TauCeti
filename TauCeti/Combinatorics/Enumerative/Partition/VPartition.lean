@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.Enumerative.Partition.GenFun
-public import Mathlib.Data.Set.Card
 public import TauCeti.Combinatorics.Enumerative.Partition.BoundedGenFun
 public import TauCeti.Combinatorics.Young.Diagram
 public import TauCeti.Combinatorics.Young.Staircase
@@ -45,6 +44,7 @@ Equivalently `∑ v(n) qⁿ = θ(q) P(q)²`, where `P` is the partition series a
   decrease.
 * `TauCeti.vPartitionMap i`: the sieve map from double partitions to V-partitions, which adds a
   staircase to the first `i + 1` rows of the left diagram and makes the larger first row the root.
+  For `i = 0` no cells are added.
 * `TauCeti.triangularSignSeries R`: the series `∑ (-1)^i X^(i (i + 1) / 2)`.
 
 ## Main results
@@ -139,6 +139,20 @@ theorem vPartitionMap_of_le (h : p.2.rowLen 0 ≤ p.1.rowLen 0 + i) :
 theorem vPartitionMap_of_lt (h : p.1.rowLen 0 + i < p.2.rowLen 0) :
     vPartitionMap i p = (p.2.rowLen 0, p.1.addStaircase (i + 1), p.2.dropRows 1) := by
   simp [vPartitionMap, YoungDiagram.betaNumber_def, h.not_ge]
+
+/-- The sieve map with index `0` adds no cells: when the root comes from the left diagram, it takes
+off the first row of that diagram. -/
+@[simp]
+theorem vPartitionMap_zero_of_le (h : p.2.rowLen 0 ≤ p.1.rowLen 0) :
+    vPartitionMap 0 p = (p.1.rowLen 0, p.1.dropRows 1, p.2) := by
+  simpa using vPartitionMap_of_le (i := 0) h
+
+/-- The sieve map with index `0` adds no cells: when the root comes from the right diagram, it takes
+off the first row of that diagram. -/
+@[simp]
+theorem vPartitionMap_zero_of_lt (h : p.1.rowLen 0 < p.2.rowLen 0) :
+    vPartitionMap 0 p = (p.2.rowLen 0, p.1, p.2.dropRows 1) := by
+  simpa using vPartitionMap_of_lt (i := 0) h
 
 private theorem surjOn_vPartitionMap_of_le (i n : ℕ) :
     Set.SurjOn (vPartitionMap i) {p ∈ doublePartitions n | p.2.rowLen 0 ≤ p.1.rowLen 0 + i}
