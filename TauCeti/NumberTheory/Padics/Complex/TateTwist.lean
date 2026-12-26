@@ -210,6 +210,23 @@ private theorem one_le_mul_norm_one_sub (σ : PadicAlgCl p ≃ₐ[ℚ_[p]] Padic
   have h := PadicAlgCl.norm_normalizedTrace_le h_mem
   rwa [h_trace, norm_one] at h
 
+/-- On the fixed field of the cyclotomic kernel, a Galois difference cannot equal one. -/
+theorem smul_sub_ne_one_of_forall_smul_eq_ratPadic
+    (σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) {z : ℂ_[p]}
+    (hz : ∀ τ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p,
+      cyclotomicCharacter (PadicAlgCl p) p τ.toRingEquiv = 1 → τ • z = z) :
+    σ • z - z ≠ 1 := by
+  intro h
+  have hz' := mem_closure_of_forall_smul_eq (E := ⊥) (x := z) fun τ _ ↦ hz τ
+  rw [bot_sup_eq] at hz'
+  have hb := closure_minimal (t := {x : ℂ_[p] | 1 ≤ p * ‖1 - (σ • x - x)‖})
+    (Set.range_subset_iff.mpr fun w ↦ by
+      simpa [Set.mem_ofPred_eq, algEquiv_smul_coe, ← coe_one, ← coe_sub]
+        using one_le_mul_norm_one_sub σ w.property)
+    (isClosed_le continuous_const (by fun_prop)) hz'
+  rw [Set.mem_ofPred_eq, h, sub_self, norm_zero, mul_zero] at hb
+  exact one_pos.not_ge hb
+
 /-- Suppose that the cyclotomic character is surjective on `G_E`. Then every `w ∈ E(μ_{p^∞})` is
 fixed by some `γ ∈ G_E` with `χ(γ) ^ i ≠ 1`, for `i ≠ 0`: if `w ∈ E(μ_{p^N})`, take
 `χ(γ) = 1 + p ^ (N + 1)`, which is not a root of unity. -/
