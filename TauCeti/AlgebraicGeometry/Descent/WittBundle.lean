@@ -76,6 +76,21 @@ theorem perfectWittVector_map_hom_apply {A B : (isPerfectFpAlgebra.{u} p).FullSu
     ((perfectWittVector p).map f).hom x = WittVector.map f.hom.hom x :=
   rfl
 
+/-- The presheaf of sets underlying `op A ↦ Wₙ(A)`, regarded as a presheaf of algebras, is the one
+underlying `op A ↦ Wₙ(A)`, regarded as a presheaf of commutative rings. -/
+theorem sectionsPresheaf_op_perfectTruncatedWittVector :
+    CommAlgCat.sectionsPresheaf (perfectTruncatedWittVector.{u} p n).op =
+      (unopUnop _ ⋙ (isPerfectFpAlgebra p).ι) ⋙
+        CommRingCat.truncatedWittVector p n ⋙ forget CommRingCat :=
+  rfl
+
+/-- The presheaf of sets underlying `op A ↦ W(A)`, regarded as a presheaf of algebras, is the one
+underlying `op A ↦ W(A)`, regarded as a presheaf of commutative rings. -/
+theorem sectionsPresheaf_op_perfectWittVector :
+    CommAlgCat.sectionsPresheaf (perfectWittVector.{u} p).op =
+      (unopUnop _ ⋙ (isPerfectFpAlgebra p).ι) ⋙ CommRingCat.wittVector p ⋙ forget CommRingCat :=
+  rfl
+
 section ObjectProperty
 
 variable (Q : (CommAlgCat.moduleFamily.{u} (ULift.{u} ℤ)).ObjectProperty) [Q.IsClosedUnderMapObj]
@@ -90,8 +105,9 @@ in which `p = 0`, form a prestack for the v-topology. -/
 theorem isPrestack_comp_perfectTruncatedWittVector :
     ((perfectTruncatedWittVector p n).op.op.toPseudofunctor.comp Q.fullsubcategory).IsPrestack
       (perfectVTopology p) :=
-  CommAlgCat.isPrestack_comp_fullsubcategory (perfectTruncatedWittVector p n).op Q hQ <|
-    (isSheaf_iff_isSheaf_of_type _ _).1 (isSheaf_perfectVTopology_truncatedWittVector p n)
+  CommAlgCat.isPrestack_comp_fullsubcategory (perfectTruncatedWittVector p n).op Q hQ <| by
+    rw [sectionsPresheaf_op_perfectTruncatedWittVector, ← isSheaf_iff_isSheaf_of_type]
+    exact isSheaf_perfectVTopology_truncatedWittVector p n
 
 /-- **v-descent of morphisms of Witt vector bundles with a given property.** Let `Q` be a property
 of modules which is stable under extension of scalars and implies that the module is finitely
@@ -100,8 +116,9 @@ generated and projective. The `W(A)`-modules with the property `Q`, for perfect 
 theorem isPrestack_comp_perfectWittVector :
     ((perfectWittVector p).op.op.toPseudofunctor.comp Q.fullsubcategory).IsPrestack
       (perfectVTopology p) :=
-  CommAlgCat.isPrestack_comp_fullsubcategory (perfectWittVector p).op Q hQ <|
-    (isSheaf_iff_isSheaf_of_type _ _).1 (isSheaf_perfectVTopology_wittVector p)
+  CommAlgCat.isPrestack_comp_fullsubcategory (perfectWittVector p).op Q hQ <| by
+    rw [sectionsPresheaf_op_perfectWittVector, ← isSheaf_iff_isSheaf_of_type]
+    exact isSheaf_perfectVTopology_wittVector p
 
 end ObjectProperty
 

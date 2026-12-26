@@ -165,18 +165,22 @@ theorem isSheaf_perfectVTopology_forget :
   have (i : Fin n) : IsReduced (B i).obj :=
     have := (isPerfectFpAlgebra_iff.1 (B i).property).1
     isReduced_of_perfectRing _ p
+  -- By definition, the sections of the presheaf over `op A` are the elements of `A`, and its
+  -- restriction map along `(f i).op` is the ring homomorphism `(f i).hom.hom`.
   refine RingHom.IsVCover.existsUnique_forall_apply_eq.{u, 0} hf p hA.2 fun i j K _ g₁ g₂ h ↦ ?_
   -- `x i` and `x j` agree in the pushout of `B i` and `B j` over `A`, through which `g₁` and `g₂`
   -- factor.
   have hP := IsPushout.map (isPerfectFpAlgebra p).ι (.of_hasPushout (f i) (f j))
-  have hij := hx i j _ (pushout.inl (f i) (f j)).op (pushout.inr (f i) (f j)).op
-    (congrArg Quiver.Hom.op pushout.condition)
-  let d := hP.desc (CommRingCat.ofHom g₁) (CommRingCat.ofHom g₂) (CommRingCat.hom_ext h)
-  have h₁ := RingHom.congr_fun (congrArg CommRingCat.Hom.hom (hP.inl_desc
-    (CommRingCat.ofHom g₁) (CommRingCat.ofHom g₂) (CommRingCat.hom_ext h))) (x i)
-  have h₂ := RingHom.congr_fun (congrArg CommRingCat.Hom.hom (hP.inr_desc
-    (CommRingCat.ofHom g₁) (CommRingCat.ofHom g₂) (CommRingCat.hom_ext h))) (x j)
-  exact h₁.symm.trans ((congrArg d.hom hij).trans h₂)
+  -- The restriction maps along the two coprojections are their underlying ring homomorphisms, again
+  -- by definition.
+  have hij : (pushout.inl (f i) (f j)).hom.hom (x i) = (pushout.inr (f i) (f j)).hom.hom (x j) :=
+    hx i j _ (pushout.inl (f i) (f j)).op (pushout.inr (f i) (f j)).op
+      (congrArg Quiver.Hom.op pushout.condition)
+  obtain ⟨d, h₁, h₂⟩ := hP.exists_desc (CommRingCat.ofHom g₁) (CommRingCat.ofHom g₂)
+    (CommRingCat.hom_ext h)
+  rw [← CommRingCat.hom_ofHom g₁, ← CommRingCat.hom_ofHom g₂, ← h₁, ← h₂, CommRingCat.hom_comp,
+    CommRingCat.hom_comp, RingHom.comp_apply, RingHom.comp_apply]
+  exact congrArg d.hom hij
 
 variable (p) in
 /-- **Witt vectors of finite length form a sheaf for the v-topology.** The presheaf `op A ↦ Wₙ(A)`

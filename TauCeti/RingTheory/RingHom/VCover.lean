@@ -279,6 +279,7 @@ theorem pi_sigma {A : Type max u w w'} [CommRing A] {ι : Type w} [_root_.Finite
     ψ'.comp (RingHom.pi fun j ↦ Pi.evalRingHom (fun p : Σ i, κ i ↦ C p.1 p.2) ⟨i, j⟩),
     he'.comp he, inferInstance, ?_⟩
   calc
+    -- Both sides send `a` to `ψ' fun j ↦ g i j (f i a)`, by the definition of `RingHom.pi`.
     _ = (ψ'.comp (RingHom.pi (g i))).comp (f i) := rfl
     _ = _ := by rw [hψ', RingHom.comp_assoc, hψ, RingHom.comp_assoc]
 

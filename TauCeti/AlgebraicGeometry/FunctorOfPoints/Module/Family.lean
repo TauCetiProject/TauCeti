@@ -103,6 +103,7 @@ lemma moduleFamily_mapComp'_hom_app
         fg.as.unop.unop.hom.toRingHom (by subst h; rfl)).hom.app N := by
   subst h
   rw [Pseudofunctor.mapComp'_eq_mapComp]
+  -- `mapComp f g` is `extendScalarsComp` by definition (`moduleFamily_mapComp`).
   exact (congrArg (fun e ↦ e.hom.app N)
     (extendScalarsComp'_rfl f.as.unop.unop.hom.toRingHom g.as.unop.unop.hom.toRingHom)).symm
 
@@ -117,6 +118,7 @@ lemma moduleFamily_mapComp'_inv_app
         fg.as.unop.unop.hom.toRingHom (by subst h; rfl)).inv.app N := by
   subst h
   rw [Pseudofunctor.mapComp'_eq_mapComp]
+  -- `mapComp f g` is `extendScalarsComp` by definition (`moduleFamily_mapComp`).
   exact (congrArg (fun e ↦ e.inv.app N)
     (extendScalarsComp'_rfl f.as.unop.unop.hom.toRingHom g.as.unop.unop.hom.toRingHom)).symm
 

@@ -91,9 +91,8 @@ theorem extendScalarsFunctional_extendScalarsComp'_inv_app (f : A →+* B) (g : 
       (ExtendScalars.oneTmul g _ (ExtendScalars.oneTmul f N n)) = ExtendScalars.oneTmul gf N n := by
     rw [ExtendScalars.oneTmul_apply, ExtendScalars.oneTmul_apply, ExtendScalars.oneTmul_apply]
     exact extendScalarsComp'_inv_app_one_tmul f g gf h N n
-  simp only [L, LinearMap.comp_apply, hn, extendScalarsFunctional_oneTmul]
-  -- `RingHom.toSemilinearMap` has no application lemma; both sides are `g (f (ε n))`.
-  exact RingHom.congr_fun h (ε n)
+  simp only [L, LinearMap.comp_apply, hn, extendScalarsFunctional_oneTmul,
+    RingHom.coe_toSemilinearMap, h, RingHom.comp_apply]
 
 /-- **Coordinates of the pullback of a morphism.** Let `φ : B ⊗ M ⟶ B ⊗ N` be a morphism between
 extensions of scalars along `f₁ : A₁ →+* B` and `f₂ : A₂ →+* B`, and `g : B →+* C`. The value of a

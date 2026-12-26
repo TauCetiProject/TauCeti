@@ -501,6 +501,7 @@ lemma pullHom_hom_eq_pullHom_hom {M N : F.obj (.mk (op S))}
     (q : Y ⟶ X i₁) (q' : Y ⟶ X i₂) (hq : q ≫ f i₁ = r) (hq' : q' ≫ f i₂ = r) :
     LocallyDiscreteOpToCat.pullHom (M₁ := M) (M₂ := N) (g.hom i₁) q r r hq hq =
       LocallyDiscreteOpToCat.pullHom (M₁ := M) (M₂ := N) (g.hom i₂) q' r r hq' hq' :=
+  -- The restriction maps of `F.presheafHom M N` are `pullHom` by definition.
   ((subtypeCompatibleHomEquiv F f).symm g).property i₁ i₂ (Over.mk r) (Over.homMk q hq)
     (Over.homMk q' hq') (by cat_disch)
 

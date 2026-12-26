@@ -160,6 +160,7 @@ theorem bijective_toDescentData_map {ι : Type*} {S : C} {X : ι → C} (f : ∀
         extendScalarsFunctional (P.map (f i)).unop.hom.toRingHom ε (ModuleCat.Hom.hom (g.hom i)
             (ExtendScalars.oneTmul (P.map (f i)).unop.hom.toRingHom M m)) := by
     intro i i' Z q q' hq
+    rw [sectionsPresheaf_map_apply, sectionsPresheaf_map_apply]
     have h := Pseudofunctor.DescentData.pullHom_hom_eq_pullHom_hom g (q ≫ f i) q q' rfl hq.symm
     refine (extendScalarsFunctional_pullHom P (M := M) (N := N) (g.hom i) q (q ≫ f i) (q ≫ f i)
       rfl rfl ε m).symm.trans (.trans ?_ (extendScalarsFunctional_pullHom P (M := M) (N := N)
@@ -167,6 +168,10 @@ theorem bijective_toDescentData_map {ι : Type*} {S : C} {X : ι → C} (f : ∀
     exact congrArg (fun k ↦ extendScalarsFunctional (N := N) (P.map (q ≫ f i)).unop.hom.toRingHom ε
       (ModuleCat.Hom.hom k
         (ExtendScalars.oneTmul (P.map (q ≫ f i)).unop.hom.toRingHom M m))) h
+  -- The restriction map of `sectionsPresheaf P` along `f i` is the ring map of `P.map (f i)`
+  -- (`sectionsPresheaf_map_apply`), and the component at `i` of the morphism of descent data
+  -- induced by `φ` is the extension of scalars of `φ` along it (`moduleFamily_map`). Both hold by
+  -- definition, and are used in this form below.
   obtain ⟨φ, hφ, hu⟩ := ModuleCat.existsUnique_extendScalars_map_eq (M := M) (N := N)
     (fun i ↦ (P.map (f i)).unop.hom.toRingHom)
     {x | Presieve.Arrows.Compatible (sectionsPresheaf P) f x}
