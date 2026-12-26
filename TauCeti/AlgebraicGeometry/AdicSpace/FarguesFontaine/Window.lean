@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.Y
 public import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.FractionalBound
 import TauCeti.AlgebraicGeometry.AdicSpace.Cont.DominatingUnit
-import TauCeti.Data.NNRat.CommonDenominator
 import TauCeti.RingTheory.Huber.Adic
 
 /-!
@@ -144,8 +143,10 @@ theorem isRadiusUpperBound_iff_of_eq_div {q : ℚ≥0} {a b : ℕ} (hb : b ≠ 0
 /-- A point that is not a lower bound `q ≤ κ(v)` satisfies the upper bound `κ(v) ≤ q`, since the
 value group is linearly ordered. -/
 theorem isRadiusUpperBound_of_not_isRadiusLowerBound {q : ℚ≥0} {v : Spv (WittVector p R)}
-    (h : ¬ IsRadiusLowerBound p ϖ q v) : IsRadiusUpperBound p ϖ q v :=
-  mem_fracPowGE_of_notMem_fracPowLE h
+    (h : ¬ IsRadiusLowerBound p ϖ q v) : IsRadiusUpperBound p ϖ q v := by
+  rw [isRadiusLowerBound_iff_mem_fracPowLE] at h
+  rw [isRadiusUpperBound_iff_mem_fracPowGE]
+  exact mem_fracPowGE_of_notMem_fracPowLE h
 
 section CharP
 
@@ -194,11 +195,14 @@ upper bound for `κ(v)`. This uses `0 < v(p) < 1`. -/
 theorem IsRadiusLowerBound.not_isRadiusUpperBound
     (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ}))
     {q q' : ℚ≥0} {v : Spv (WittVector p R)} (hv : v ∈ spaY p ϖ)
-    (h : IsRadiusLowerBound p ϖ q v) (hq : q' < q) : ¬ IsRadiusUpperBound p ϖ q' v :=
-  let ⟨hspa, hp, _⟩ := (mem_spaY_iff p ϖ v).mp hv
-  let ⟨h0, h1⟩ := ((mem_spa_iff _ v).mp hspa).1.valuation_pos_and_lt_one_of_isTopologicallyNilpotent
-    (hI.isTopologicallyNilpotent_of_mem (Ideal.subset_span (by simp))) hp
-  notMem_fracPowGE_of_mem_fracPowLE h0 h1 hq h
+    (h : IsRadiusLowerBound p ϖ q v) (hq : q' < q) : ¬ IsRadiusUpperBound p ϖ q' v := by
+  obtain ⟨hspa, hp, -⟩ := (mem_spaY_iff p ϖ v).mp hv
+  obtain ⟨h0, h1⟩ :=
+    ((mem_spa_iff _ v).mp hspa).1.valuation_pos_and_lt_one_of_isTopologicallyNilpotent
+      (hI.isTopologicallyNilpotent_of_mem (Ideal.subset_span (by simp))) hp
+  rw [isRadiusLowerBound_iff_mem_fracPowLE] at h
+  rw [isRadiusUpperBound_iff_mem_fracPowGE]
+  exact notMem_fracPowGE_of_mem_fracPowLE h0 h1 hq h
 
 /-- **The radius lies between consecutive powers of `p`**: every point of `𝒴` satisfies
 `p ^ n ≤ κ(v) ≤ p ^ (n + 1)` for some integer `n`. -/
@@ -209,6 +213,7 @@ theorem exists_isRadiusLowerBound_zpow
       IsRadiusUpperBound p ϖ ((p : ℚ≥0) ^ (n + 1)) v := by
   have hpow := exists_pow_vlt_of_mem_spaY hI hv 1
   rw [pow_one, pow_one] at hpow
+  simp only [isRadiusLowerBound_iff_mem_fracPowLE, isRadiusUpperBound_iff_mem_fracPowGE]
   exact exists_mem_fracPowLE_zpow_mem_fracPowGE_zpow
     (by exact_mod_cast (Fact.out : p.Prime).one_lt)
     (((mem_spa_iff _ v).mp ((mem_spaY_iff p ϖ v).mp hv).1).2 _ (Subring.mem_top _)) hpow.1 hpow.2

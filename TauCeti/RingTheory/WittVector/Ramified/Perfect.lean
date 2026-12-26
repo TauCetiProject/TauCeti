@@ -25,8 +25,10 @@ homeomorphism for the `(π, [ϖ])`-adic topology, for every `ϖ : A`, because it
 
 ## Main results
 
-The results are under the hypotheses above.
+The results on the automorphism are under the hypotheses above.
 
+* `TauCeti.RamifiedWittVector.continuous_frobenius`: for every `O`-algebra `A`, the Frobenius is
+  continuous for the `(π, [ϖ])`-adic topology.
 * `TauCeti.RamifiedWittVector.frobeniusEquiv_pow_smul_teichmuller`: the `n`-th power of the
   Frobenius automorphism sends `[a]` to `[a] ^ (q ^ n)`.
 * `TauCeti.RamifiedWittVector.continuous_frobeniusEquiv` and
@@ -80,15 +82,15 @@ theorem frobeniusEquiv_apply (hπ : algebraMap O A π = 0)
 @[simp]
 theorem frobenius_frobeniusEquiv_symm_apply (hπ : algebraMap O A π = 0)
     (hA : Function.Bijective fun a : A ↦ a ^ q) (x : W A) :
-    frobenius ((frobeniusEquiv hπ hA).symm x) = x :=
-  (frobeniusEquiv hπ hA).apply_symm_apply x
+    frobenius ((frobeniusEquiv hπ hA).symm x) = x := by
+  rw [← frobeniusEquiv_apply hπ hA, AlgEquiv.apply_symm_apply]
 
 /-- The Frobenius is a right inverse of the inverse Frobenius automorphism. -/
 @[simp]
 theorem frobeniusEquiv_symm_apply_frobenius (hπ : algebraMap O A π = 0)
     (hA : Function.Bijective fun a : A ↦ a ^ q) (x : W A) :
-    (frobeniusEquiv hπ hA).symm (frobenius x) = x :=
-  (frobeniusEquiv hπ hA).symm_apply_apply x
+    (frobeniusEquiv hπ hA).symm (frobenius x) = x := by
+  rw [← frobeniusEquiv_apply hπ hA, AlgEquiv.symm_apply_apply]
 
 /-- The natural powers of `frobeniusEquiv` are the iterates of the Frobenius. -/
 @[simp]
@@ -109,19 +111,24 @@ theorem frobeniusEquiv_pow_smul_teichmuller (hπ : algebraMap O A π = 0)
 
 variable [TopologicalSpace (RamifiedWittVector π A)] {ϖ : A}
 
-/-- The Frobenius automorphism is continuous for the `(π, [ϖ])`-adic topology: it fixes `π` and
-sends `[ϖ]` to `[ϖ] ^ q`, so it carries the ideal `(π, [ϖ])` into itself. -/
-theorem continuous_frobeniusEquiv
-    (hI : IsAdic (Ideal.span {algebraMap O (W A) π, teichmuller ϖ} : Ideal (W A)))
-    (hπ : algebraMap O A π = 0) (hA : Function.Bijective fun a : A ↦ a ^ q) :
-    Continuous (frobeniusEquiv (π := π) hπ hA) := by
+/-- The Frobenius of `W_π(A)` is continuous for the `(π, [ϖ])`-adic topology, for every `O`-algebra
+`A`: it fixes `π` and sends `[ϖ]` to `[ϖ] ^ q`, so it carries the ideal `(π, [ϖ])` into itself. -/
+theorem continuous_frobenius
+    (hI : IsAdic (Ideal.span {algebraMap O (W A) π, teichmuller ϖ} : Ideal (W A))) :
+    Continuous (frobenius : W A →ₐ[O] W A) := by
   refine hI.continuous_of_map_le_radical hI (Submodule.fg_span (by simp))
-    (f := ((frobeniusEquiv (π := π) hπ hA : W A ≃ₐ[O] W A) : W A →+* W A))
-    (le_trans ?_ Ideal.le_radical)
+    (f := ((frobenius : W A →ₐ[O] W A) : W A →+* W A)) (le_trans ?_ Ideal.le_radical)
   rw [Ideal.map_le_iff_le_comap, Ideal.span_le, Set.insert_subset_iff, Set.singleton_subset_iff]
   refine ⟨?_, ?_⟩
   · simpa using Ideal.subset_span (by simp)
   · simpa using Ideal.pow_mem_of_mem _ (Ideal.subset_span (by simp)) q Nat.card_pos
+
+/-- The Frobenius automorphism is continuous for the `(π, [ϖ])`-adic topology. -/
+theorem continuous_frobeniusEquiv
+    (hI : IsAdic (Ideal.span {algebraMap O (W A) π, teichmuller ϖ} : Ideal (W A)))
+    (hπ : algebraMap O A π = 0) (hA : Function.Bijective fun a : A ↦ a ^ q) :
+    Continuous (frobeniusEquiv (π := π) hπ hA) :=
+  (continuous_frobenius hI).congr fun x ↦ (frobeniusEquiv_apply hπ hA x).symm
 
 /-- The inverse of the Frobenius automorphism is continuous for the `(π, [ϖ])`-adic topology: it
 fixes `π` and sends `[ϖ]` to a `q`-th root of `[ϖ]`, so it carries the ideal `(π, [ϖ])` into its

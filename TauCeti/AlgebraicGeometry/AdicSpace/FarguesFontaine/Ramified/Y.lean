@@ -53,8 +53,10 @@ power map of `R`.
 * `TauCeti.FarguesFontaine.comap_ringEquivWittVector_mem_ramifiedSpaY_iff` : for `π = q = p`, the
   coordinate comparison with Mathlib's Witt vectors identifies `𝒴` with
   `TauCeti.FarguesFontaine.spaY`, when both rings have the `(p, [ϖ])`-adic topology.
-* `TauCeti.FarguesFontaine.smul_mem_ramifiedSpaY_iff` : `𝒴` is stable under Frobenius and its
-  inverse.
+* `TauCeti.FarguesFontaine.comap_frobenius_mem_ramifiedSpaY` : pullback along Frobenius maps `𝒴`
+  into itself, for the `(π, [ϖ])`-adic topology and every `O`-algebra `R`.
+* `TauCeti.FarguesFontaine.comap_frobenius_mem_ramifiedSpaY_iff` : `𝒴` is stable under Frobenius
+  and its inverse.
 * `TauCeti.FarguesFontaine.exists_opens_subsingleton_ramifiedFrobeniusHomeomorph_zpow` : any two
   points of `𝒴` have open neighbourhoods `U` and `V` such that at most one integer power of
   Frobenius carries a point of `U` into `V`.
@@ -112,6 +114,27 @@ private theorem comap_mem_fracPowGE_iff (hπ : algebraMap O R π = 0)
     MulSemiringAction.toRingHom_apply, frobeniusEquiv_pow_smul_teichmuller, smul_algebraMap,
     fracPowGE_pow _ _ _ (pow_pos Nat.card_pos n).ne']
 
+/-- Pullback along Frobenius does not change whether `π` and `[ϖ]` vanish. -/
+private theorem notMem_supp_comap_ramifiedFrobenius_iff (v : Spv (W R)) :
+    (algebraMap O (W R) π ∉ (comap (frobenius : W R →ₐ[O] W R).toRingHom v).supp ∧
+        teichmuller ϖ ∉ (comap (frobenius : W R →ₐ[O] W R).toRingHom v).supp) ↔
+      algebraMap O (W R) π ∉ v.supp ∧ teichmuller ϖ ∉ v.supp := by
+  rw [supp_comap, Ideal.mem_comap, Ideal.mem_comap, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+    AlgHom.commutes, frobenius_teichmuller, map_pow,
+    Ideal.IsPrime.pow_mem_iff_mem inferInstance q Nat.card_pos]
+
+/-- The inverse of the Frobenius automorphism acts on `Spv (W_π(R))` by pullback along
+Frobenius. -/
+private theorem frobeniusEquiv_inv_smul (hπ : algebraMap O R π = 0)
+    (hR : Function.Bijective fun a : R ↦ a ^ q) (v : Spv (W R)) :
+    (RamifiedWittVector.frobeniusEquiv (π := π) hπ hR)⁻¹ • v =
+      comap (frobenius : W R →ₐ[O] W R).toRingHom v := by
+  have h : MulSemiringAction.toRingHom _ (W R) (RamifiedWittVector.frobeniusEquiv hπ hR) =
+      (frobenius : W R →ₐ[O] W R).toRingHom := RingHom.ext fun x ↦ by
+    rw [MulSemiringAction.toRingHom_apply, AlgEquiv.smul_def,
+      RamifiedWittVector.frobeniusEquiv_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
+  rw [smul_def, inv_inv, h]
+
 end Frobenius
 
 section Definition
@@ -150,19 +173,6 @@ section PTypical
 
 variable {p : ℕ} [Fact p.Prime] [Fact (maximalIdeal O = Ideal.span {(p : O)})]
   [Fact ((p : O) ∈ nonZeroDivisors O)]
-
-/-- For uniformizer `p` and residue cardinality `p`, the coordinate comparison
-`ringEquivWittVector` carries Teichmüller representatives to Mathlib's `p`-typical ones. -/
-private theorem ringEquivWittVector_teichmuller (hq : Nat.card (ResidueField O) = p) (a : R) :
-    ringEquivWittVector hq (teichmuller a : RamifiedWittVector (p : O) R) =
-      _root_.WittVector.teichmuller p a := by
-  ext n
-  rw [coeff_ringEquivWittVector]
-  cases n with
-  | zero => rw [coeff_zero_teichmuller, _root_.WittVector.teichmuller_coeff_zero]
-  | succ n =>
-    rw [coeff_teichmuller_of_ne_zero a n.succ_ne_zero,
-      _root_.WittVector.teichmuller_coeff_pos p a _ n.succ_pos]
 
 variable [TopologicalSpace (RamifiedWittVector (p : O) R)] [TopologicalSpace (WittVector p R)]
   {ϖ : R}
@@ -206,27 +216,32 @@ end PTypical
 
 variable [TopologicalSpace (RamifiedWittVector π R)] {ϖ : R}
 
-/-- **`𝒴` is stable under Frobenius and its inverse**: the inverse of the Frobenius automorphism
-acts on `Spv (W_π(R))` by pullback along Frobenius, and a point lies in `𝒴` exactly when its image
-does. -/
-theorem smul_mem_ramifiedSpaY_iff
+/-- Pullback along Frobenius maps `𝒴` into itself, for every `O`-algebra `R`. -/
+theorem comap_frobenius_mem_ramifiedSpaY
+    (hI : IsAdic (Ideal.span {algebraMap O (W R) π, teichmuller ϖ} : Ideal (W R)))
+    {v : Spv (W R)} (hv : v ∈ ramifiedSpaY π ϖ) :
+    comap (frobenius : W R →ₐ[O] W R).toRingHom v ∈ ramifiedSpaY π ϖ := by
+  rw [mem_ramifiedSpaY_iff] at hv ⊢
+  exact ⟨comap_mem_spa (continuous_frobenius hI) (fun _ _ ↦ Subring.mem_top _) hv.1,
+    (notMem_supp_comap_ramifiedFrobenius_iff v).mpr hv.2⟩
+
+/-- **`𝒴` is stable under Frobenius and its inverse**: if `π = 0` in `R` and the `q`-th power map of
+`R` is bijective, a point lies in `𝒴` exactly when its pullback along Frobenius does. -/
+theorem comap_frobenius_mem_ramifiedSpaY_iff
     (hI : IsAdic (Ideal.span {algebraMap O (W R) π, teichmuller ϖ} : Ideal (W R)))
     (hπ : algebraMap O R π = 0) (hR : Function.Bijective fun a : R ↦ a ^ q)
     (v : Spv (W R)) :
-    (RamifiedWittVector.frobeniusEquiv (π := π) hπ hR)⁻¹ • v ∈ ramifiedSpaY π ϖ ↔
-      v ∈ ramifiedSpaY π ϖ := by
-  set φ := RamifiedWittVector.frobeniusEquiv (π := π) hπ hR
-  have hspa : φ⁻¹ • v ∈ spa (⊤ : Subring (W R)) ↔ v ∈ spa ⊤ := by
-    refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-    · rw [← smul_inv_smul φ v, smul_def]
-      exact comap_mem_spa (continuous_frobeniusEquiv_symm hI hπ hR) (fun _ _ ↦ Subring.mem_top _) h
-    · rw [smul_def, inv_inv]
-      exact comap_mem_spa (continuous_frobeniusEquiv hI hπ hR) (fun _ _ ↦ Subring.mem_top _) h
-  rw [mem_ramifiedSpaY_iff, mem_ramifiedSpaY_iff, hspa, smul_def, inv_inv, supp_comap,
-    Ideal.mem_comap, Ideal.mem_comap, MulSemiringAction.toRingHom_apply,
-    MulSemiringAction.toRingHom_apply, smul_algebraMap, ← pow_one φ,
-    frobeniusEquiv_pow_smul_teichmuller, pow_one,
-    Ideal.IsPrime.pow_mem_iff_mem inferInstance q Nat.card_pos]
+    comap (frobenius : W R →ₐ[O] W R).toRingHom v ∈ ramifiedSpaY π ϖ ↔ v ∈ ramifiedSpaY π ϖ := by
+  refine ⟨fun h ↦ ?_, comap_frobenius_mem_ramifiedSpaY hI⟩
+  rw [mem_ramifiedSpaY_iff, notMem_supp_comap_ramifiedFrobenius_iff] at h
+  refine (mem_ramifiedSpaY_iff ϖ v).mpr ⟨?_, h.2⟩
+  have hs := comap_mem_spa (φ := (((RamifiedWittVector.frobeniusEquiv (π := π) hπ hR).symm :
+    W R ≃ₐ[O] W R) : W R →+* W R)) (continuous_frobeniusEquiv_symm hI hπ hR)
+    (Aplus := ⊤) (fun _ _ ↦ Subring.mem_top _) h.1
+  have hid : (frobenius : W R →ₐ[O] W R).toRingHom.comp
+      (((RamifiedWittVector.frobeniusEquiv (π := π) hπ hR).symm : W R ≃ₐ[O] W R) : W R →+* W R) =
+        RingHom.id _ := RingHom.ext fun x ↦ by simp
+  rwa [comap_comap, hid, comap_id, id] at hs
 
 /-- Pullback along the ramified Frobenius, as a homeomorphism of `𝒴`. -/
 noncomputable def ramifiedFrobeniusHomeomorph
@@ -234,8 +249,8 @@ noncomputable def ramifiedFrobeniusHomeomorph
     (hπ : algebraMap O R π = 0) (hR : Function.Bijective fun a : R ↦ a ^ q) :
     ramifiedSpaY π ϖ ≃ₜ ramifiedSpaY π ϖ :=
   (Homeomorph.smul (RamifiedWittVector.frobeniusEquiv (π := π) hπ hR)⁻¹).subtype fun v ↦ by
-    rw [← smul_mem_ramifiedSpaY_iff hI hπ hR v]
-    exact Iff.rfl
+    rw [Homeomorph.smul_apply, frobeniusEquiv_inv_smul,
+      comap_frobenius_mem_ramifiedSpaY_iff hI hπ hR]
 
 /-- On underlying valuations, the Frobenius homeomorphism is pullback along Frobenius. -/
 @[simp]
@@ -245,10 +260,8 @@ theorem ramifiedFrobeniusHomeomorph_apply_val
     (y : ramifiedSpaY π ϖ) :
     (ramifiedFrobeniusHomeomorph hI hπ hR y).val =
       comap (RamifiedWittVector.frobenius : W R →ₐ[O] W R).toRingHom y.val := by
-  have h : (ramifiedFrobeniusHomeomorph hI hπ hR y).val =
-      (RamifiedWittVector.frobeniusEquiv (π := π) hπ hR)⁻¹ • y.val := rfl
-  rw [h, smul_def, inv_inv]
-  exact congrArg (comap · y.val) (RingHom.ext fun x ↦ frobeniusEquiv_apply hπ hR x)
+  rw [ramifiedFrobeniusHomeomorph, Homeomorph.subtype_apply_coe, Homeomorph.smul_apply,
+    frobeniusEquiv_inv_smul]
 
 /-- The inverse Frobenius homeomorphism is pullback along the inverse Frobenius. -/
 @[simp]
@@ -258,10 +271,11 @@ theorem ramifiedFrobeniusHomeomorph_symm_apply_val
     (y : ramifiedSpaY π ϖ) :
     ((ramifiedFrobeniusHomeomorph hI hπ hR).symm y).val =
       comap ((RamifiedWittVector.frobeniusEquiv hπ hR).symm : W R ≃ₐ[O] W R).toRingHom y.val := by
-  have h : ((ramifiedFrobeniusHomeomorph hI hπ hR).symm y).val =
-      (RamifiedWittVector.frobeniusEquiv (π := π) hπ hR)⁻¹⁻¹ • y.val := rfl
-  rw [h, smul_def, inv_inv]
-  exact congrArg (comap · y.val) (RingHom.ext fun _ ↦ rfl)
+  rw [ramifiedFrobeniusHomeomorph, Homeomorph.subtype_symm_apply_coe, Homeomorph.smul_symm,
+    Homeomorph.smul_apply, inv_inv, smul_def]
+  refine congrArg (comap · y.val) (RingHom.ext fun x ↦ ?_)
+  rw [MulSemiringAction.toRingHom_apply, AlgEquiv.smul_def, AlgEquiv.aut_inv,
+    RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, AlgEquiv.coe_toRingEquiv]
 
 /-- The integer powers of the Frobenius homeomorphism are given by the action of the powers of the
 Frobenius automorphism on `Spv (W_π(R))`. -/
@@ -273,7 +287,8 @@ theorem ramifiedFrobeniusHomeomorph_zpow_apply_val
       (RamifiedWittVector.frobeniusEquiv (π := π) hπ hR ^ k)⁻¹ • y.val := by
   rw [← inv_zpow]
   exact apply_zpow_smul (f := Subtype.val) (a := ramifiedFrobeniusHomeomorph hI hπ hR)
-    (b := (RamifiedWittVector.frobeniusEquiv (π := π) hπ hR)⁻¹) (fun _ ↦ rfl) k y
+    (b := (RamifiedWittVector.frobeniusEquiv (π := π) hπ hR)⁻¹) (fun z ↦ by
+      rw [Homeomorph.smul_def, ramifiedFrobeniusHomeomorph_apply_val, frobeniusEquiv_inv_smul]) k y
 
 /-- Two rational bounds on the radius cut out an open subset of `𝒴`. -/
 private theorem isOpen_setOf_mem_fracPowLE_mem_fracPowGE (ϖ : R) (r s : ℚ≥0) :
