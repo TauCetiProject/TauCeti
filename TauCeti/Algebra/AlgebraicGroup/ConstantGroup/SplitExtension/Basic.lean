@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SemidirectProduct.Points
-public import TauCeti.Algebra.AlgebraicGroup.Hopf.RestrictTranslation
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.RightTransversal
 
 /-!
 # Split extensions of a finite group by an affine group
@@ -30,6 +30,8 @@ coordinate ring `A ⊗[R] C` is not by definition that of a semidirect product.
 
 ## Main results
 
+* `TauCeti.ConstantGroup.IsSplitExtension.isRightTransversal`: the elements of `Γ` are a right
+  transversal of `N` in `L`.
 * `TauCeti.ConstantGroup.IsSplitExtension.baseChange`: stability under base change.
 * `TauCeti.ConstantGroup.isSplitExtension_semidirectProduct`: the semidirect product of an affine
   group scheme with a finite constant group is a split extension.
@@ -72,14 +74,19 @@ variable {R C D Γ : Type*} [CommSemiring R] [CommSemiring C] [HopfAlgebra R C]
     [CommSemiring D] [Bialgebra R D] [Monoid Γ] {f : C →ₐc[R] D} {s : Γ →* WithConv (C →ₐ[R] R)}
     {ρ : Representation R Γ D} (h : IsSplitExtension f s ρ)
 
+include h in
+/-- The elements of `Γ` are a right transversal of `N` in `L`. -/
+theorem isRightTransversal : f.IsRightTransversal s :=
+  BialgHom.isRightTransversal_iff.mpr h.bijective
+
 /-- A function on `L` is a family of functions on `N` indexed by `Γ`. -/
 noncomputable def algEquiv : C ≃ₐ[R] (Γ → D) :=
-  .ofBijective (AlgHom.pi fun γ ↦ f.restrictMulRight (s γ)) h.bijective
+  h.isRightTransversal.algEquiv
 
 /-- The component at `γ` of the function `x` on `L` is `n ↦ x (n * γ)`. -/
 @[simp]
 theorem algEquiv_apply (x : C) (γ : Γ) : h.algEquiv x γ = f.restrictMulRight (s γ) x :=
-  (rfl)
+  h.isRightTransversal.algEquiv_apply x γ
 
 include h in
 /-- The coordinate ring of `L` is free if that of `N` is. -/

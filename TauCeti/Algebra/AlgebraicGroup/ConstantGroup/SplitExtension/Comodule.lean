@@ -59,18 +59,14 @@ variable {R C D Γ : Type*} [CommSemiring R] [CommSemiring C] [HopfAlgebra R C]
 variable (M) in
 /-- An element of `M ⊗ C`, that is, a function on `L` with values in `M`, is a family of functions
 on `N` indexed by `Γ`. -/
-noncomputable def tensorEquiv : M ⊗[R] C ≃ₗ[R] (Γ → M ⊗[R] D) := by
-  classical
-  let := Fintype.ofFinite Γ
-  exact (h.algEquiv.toLinearEquiv.lTensor M).trans (piRight R R M fun _ : Γ ↦ D)
+noncomputable def tensorEquiv : M ⊗[R] C ≃ₗ[R] (Γ → M ⊗[R] D) :=
+  h.isRightTransversal.tensorEquiv M
 
 /-- The component at `γ` of a function `l ↦ t l` on `L` is `n ↦ t (n * γ)`. -/
 @[simp]
 theorem tensorEquiv_apply (t : M ⊗[R] C) (γ : Γ) :
-    h.tensorEquiv M t γ = (f.restrictMulRight (s γ)).toLinearMap.lTensor M t := by
-  induction t with
-  | add x y hx hy => simp only [map_add, Pi.add_apply, hx, hy]
-  | tmul m x => simp [tensorEquiv]
+    h.tensorEquiv M t γ = (f.restrictMulRight (s γ)).toLinearMap.lTensor M t :=
+  h.isRightTransversal.tensorEquiv_apply t γ
 
 include h in
 /-- Two functions on `L` with values in `M` are equal if they agree on each translate `N * γ`. -/

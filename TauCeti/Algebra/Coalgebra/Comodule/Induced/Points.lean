@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RepresentationTheory.Coinduced
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Algebra.Coalgebra.Comodule.Cofree.Points
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Basic
@@ -57,6 +58,8 @@ convention in which the induced modules of a reductive group are usually written
   every pair that identifies `D ⊗[R] C` with the value algebra, detects the induced comodule.
 * `TauCeti.Comodule.mem_induced_iff_forall_pointCochain`: the induced comodule consists of the
   functions that are equivariant at every pair of points with values in every commutative algebra.
+* `TauCeti.Comodule.inducedPointsHom`: the comparison map from the points of `Ind_f M` to the
+  representation coinduced from the points of `M`.
 * `TauCeti.Comodule.pointCochain_inducedLift`: the function attached to `u` by Frobenius
   reciprocity is `g ↦ u(g • n)`.
 * `TauCeti.Comodule.pointCochain_lTensor_antipode_convMul_mapDomain_of_mem_induced` and
@@ -271,5 +274,46 @@ theorem mem_induced_iff_forall_pointCochain_lTensor_antipode {t : M ⊗[R] C} :
     inv_inv, inv_inv] at key
 
 end AntipodeUniversal
+
+/-! ### Comparison with coinduction of the points -/
+
+section Coind
+
+variable [Semiring C] [Bialgebra R C] [Module.Flat R C] [Semiring D] [Bialgebra R D]
+variable [Comodule R D M] (f : C →ₐc[R] D)
+
+variable (M A) in
+/-- **Induction and coinduction on points.** The points of the scalar extension of `Ind_f M` are
+functions on the points of `C`: `x` in `A ⊗[R] Ind_f M` has a value in `A ⊗[R] M` at each point
+`g : C →ₐ[R] A`. This function is covariant under the points of `D`, and this gives an equivariant
+map from the points of `Ind_f M` to the coinduction of the points of `M`. -/
+noncomputable def inducedPointsHom :
+    Representation.IntertwiningMap
+      (pointsRepresentation (A := A) (induced f.toCoalgHom M) : Representation A _ _)
+      (Representation.coind f.mapDomain (pointsRepresentation (A := A) M)) where
+  toLinearMap := (LinearMap.pi fun g : WithConv (C →ₐ[R] A) ↦
+      (pointCochain M g.ofConv ∘ₗ
+        SMulMemClass.subtype (induced f.toCoalgHom M)).liftBaseChange A).codRestrict _ fun x ↦ by
+    refine Representation.mem_coindV.mpr fun h g ↦ ?_
+    simp only [LinearMap.pi_apply, pointsRepresentation_apply]
+    induction x with
+    | add x y hx hy => simp only [map_add, hx, hy]
+    | tmul a F =>
+      simp only [LinearMap.liftBaseChange_tmul, map_smul, LinearMap.comp_apply,
+        SMulMemClass.subtype_apply]
+      rw [pointCochain_mapDomain_convMul_of_mem_induced f F.property]
+  isIntertwining' a := LinearMap.ext fun x ↦ Subtype.ext <| funext fun g ↦ by
+    have h := LinearMap.congr_fun ((Subcomodule.subtype
+      (induced f.toCoalgHom M)).liftBaseChange_pointCochain_comp_endOfPoint g a) x
+    simpa [pointsRepresentation_apply] using h
+
+/-- The value at `g` of the function attached to `a ⊗ F` is `a • F(g)`. -/
+@[simp]
+theorem inducedPointsHom_tmul_apply (a : A) (F : induced f.toCoalgHom M)
+    (g : WithConv (C →ₐ[R] A)) :
+    (inducedPointsHom M A f (a ⊗ₜ F)).val g = a • pointCochain M g.ofConv (F : M ⊗[R] C) := by
+  simp [inducedPointsHom]
+
+end Coind
 
 end TauCeti.Comodule
