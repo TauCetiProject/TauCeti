@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Operator.RBounded.Basic
-public import TauCeti.Probability.RandomSums.Norm.Orthogonal
+public import TauCeti.Analysis.Normed.Operator.RBounded.Coordinate
 import TauCeti.Analysis.SpecialFunctions.Log.TwoAdd
 import TauCeti.Probability.RandomSums.Gaussian.Maximum
 
@@ -14,10 +13,10 @@ import TauCeti.Probability.RandomSums.Gaussian.Maximum
 # Lower Gaussian bounds for coordinate functionals
 
 On the finite supremum space `ι → 𝕜`, the Gaussian bound of the coordinate functionals
-weighted by `c` is at least `‖c‖₂ / √(2 log (card ι) + 1)`. Testing on the coordinate vectors
-gives the Euclidean norm of the weights on the output, while the input is the maximum of
-independent standard Gaussian moduli. The estimate holds for both real standard Gaussians
-and normalized circular complex Gaussians.
+weighted by `c` is at least `‖c‖₂ / √(log (card ι) / ((1 + ‖I‖) / 2) + 1)`. The denominator is
+`√(2 log (card ι) + 1)` for real standard Gaussians and `√(log (card ι) + 1)` for normalized
+circular complex Gaussians. Testing on the coordinate vectors gives the Euclidean norm of the
+weights on the output, while the input is the maximum of independent standard Gaussian moduli.
 
 In particular, for `n ≥ 1`, the unweighted coordinate family has Gaussian bound at least
 `√(n / (4 log (2n)))`. Together with the exact R-bound `√n`, these coordinate tests form
@@ -43,32 +42,19 @@ variable {𝕜 : Type*} [RCLike 𝕜] {ι : Type*} [Fintype ι]
 
 /-- **Weighted Gaussian coordinate lower bound.** The Gaussian bound of the coordinate
 functionals weighted by `c` is at least their Euclidean weight norm divided by
-`√(2 log (card ι) + 1)`. Empty index types and zero weights are allowed. -/
+`√(log (card ι) / ((1 + ‖I‖) / 2) + 1)`, which is `√(2 log (card ι) + 1)` over `ℝ` and
+`√(log (card ι) + 1)` over `ℂ`. Empty index types and zero weights are allowed. -/
 theorem div_sqrt_log_le_familyBound_range_smul_proj (hν : IsStandardGaussianLaw ν)
     (c : ι → 𝕜) :
-    ENNReal.ofReal (‖WithLp.toLp 2 c‖ / √(2 * Real.log (Fintype.card ι) + 1)) ≤
+    ENNReal.ofReal (‖WithLp.toLp 2 c‖ /
+        √(Real.log (Fintype.card ι) / ((1 + ‖(RCLike.I : 𝕜)‖) / 2) + 1)) ≤
       familyBound ν 2 2
         (range fun i ↦ c i • ContinuousLinearMap.proj (R := 𝕜) (φ := fun _ : ι ↦ 𝕜) i) := by
   classical
   have := hν.isProbabilityMeasure
-  let b : ι → ι → 𝕜 := fun i ↦ Pi.single i 1
-  have hout : lawNorm ν 2 (fun i ↦
-      (c i • ContinuousLinearMap.proj (R := 𝕜) (φ := fun _ : ι ↦ 𝕜) i) (b i)) =
-      ENNReal.ofReal ‖WithLp.toLp 2 c‖ := by
-    have heq : (fun i ↦ (c i • ContinuousLinearMap.proj (R := 𝕜)
-        (φ := fun _ : ι ↦ 𝕜) i) (b i)) = c := by ext i; simp [b]
-    rw [heq, lawNorm_two_eq_ofReal_sqrt hν.integral_id hν.integral_norm_sq,
-      PiLp.norm_eq_of_L2]
-  calc
-    ENNReal.ofReal (‖WithLp.toLp 2 c‖ / √(2 * Real.log (Fintype.card ι) + 1)) =
-        lawNorm ν 2 (fun i ↦ (c i • ContinuousLinearMap.proj (R := 𝕜)
-          (φ := fun _ : ι ↦ 𝕜) i) (b i)) /
-            ENNReal.ofReal √(2 * Real.log (Fintype.card ι) + 1) := by
-      rw [hout, ENNReal.ofReal_div_of_pos (by positivity)]
-    _ ≤ lawNorm ν 2 (fun i ↦ (c i • ContinuousLinearMap.proj (R := 𝕜)
-          (φ := fun _ : ι ↦ 𝕜) i) (b i)) / lawNorm ν 2 b :=
-      ENNReal.div_le_div_left hν.lawNorm_two_pi_single_le _
-    _ ≤ _ := div_le_familyBound_of_fintype (fun i ↦ mem_range_self i) b
+  rw [ENNReal.ofReal_div_of_pos (by positivity)]
+  exact (ENNReal.div_le_div_left hν.lawNorm_two_pi_single_le _).trans
+    (div_lawNorm_pi_single_le_familyBound_range_smul_proj hν.integral_id hν.integral_norm_sq c)
 
 /-- **Gaussian coordinate lower bound.** The Gaussian bound of the coordinate functionals
 on `ℓ∞ⁿ` is at least `√(n / (4 log (2n)))`, over either scalar field. At `n = 0` the
@@ -79,12 +65,14 @@ theorem sqrt_div_log_le_familyBound_range_proj (hν : IsStandardGaussianLaw ν) 
         (φ := fun _ : ι ↦ 𝕜))) := by
   rcases isEmpty_or_nonempty ι with _ | _
   · simp
-  have hn' : (1 : ℝ) ≤ Fintype.card ι := by
-    exact_mod_cast Nat.succ_le_of_lt (Fintype.card_pos (α := ι))
-  have hlog : 0 ≤ Real.log (Fintype.card ι) := Real.log_nonneg hn'
+  have hlog : 0 ≤ Real.log (Fintype.card ι) := Real.log_natCast_nonneg _
   have htwo : (1 : ℝ) / 2 ≤ Real.log 2 := Real.one_half_le_log_of_two_le le_rfl
-  have hden : 2 * Real.log (Fintype.card ι) + 1 ≤
+  have hden : Real.log (Fintype.card ι) / ((1 + ‖(RCLike.I : 𝕜)‖) / 2) + 1 ≤
       4 * Real.log (2 * Fintype.card ι) := by
+    have hdiv : Real.log (Fintype.card ι) / ((1 + ‖(RCLike.I : 𝕜)‖) / 2) ≤
+        Real.log (Fintype.card ι) / (1 / 2) := by
+      gcongr
+      linarith [norm_nonneg (RCLike.I : 𝕜)]
     rw [Real.log_mul (by norm_num) (by positivity)]
     linarith
   have h := div_sqrt_log_le_familyBound_range_smul_proj hν (1 : ι → 𝕜)
