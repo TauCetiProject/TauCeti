@@ -11,7 +11,6 @@ public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.Frobenius
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Map
 public import TauCeti.RingTheory.WittVector.PadicInt
 import TauCeti.RingTheory.WittVector.PadicConstants
-import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 
 /-!
 # Functorial crystalline plus periods
@@ -578,6 +577,24 @@ def theta (hp : IsRegular (p : R)) : ACris p R →+* R :=
 theorem theta_algebraMap (hp : IsRegular (p : R)) (x : W R) :
     theta p hp (algebraMap (W R) (ACris p R) x) = (θ R) x :=
   periodPDEnvelopeOfIdeal.Completion.augment_algebraMap p (θ R) le_rfl hp x
+
+local notation "Env" A => periodPDEnvelopeOfIdeal p (fontaineKernel A)
+
+/-- Crystalline theta kills positive divided powers of elements of Fontaine's kernel. -/
+@[simp]
+theorem theta_algebraMap_inclusion_dp (hp : IsRegular (p : R)) (x : fontaineKernel R)
+    {n : ℕ} (hn : n ≠ 0) :
+    theta p hp (algebraMap (Env R) (ACris p R)
+      (periodPDEnvelopeOfIdeal.inclusion p (fontaineKernel R) x
+        (periodPDEnvelope.dp p (W R) x n))) = 0 :=
+  periodPDEnvelopeOfIdeal.Completion.augment_algebraMap_inclusion_dp p (θ R) le_rfl hp x hn
+
+/-- Crystalline theta vanishes on the image of the augmentation ideal. -/
+theorem theta_algebraMap_eq_zero_of_mem_augmentationIdeal (hp : IsRegular (p : R)) {y : Env R}
+    (hy : y ∈ periodPDEnvelopeOfIdeal.augmentationIdeal p (fontaineKernel R)) :
+    theta p hp (algebraMap (Env R) (ACris p R) y) = 0 :=
+  periodPDEnvelopeOfIdeal.Completion.augment_algebraMap_eq_zero_of_mem_augmentationIdeal
+    p (θ R) le_rfl hp hy
 
 /-- Fontaine's map determines its extension to the crystalline ring. -/
 theorem theta_unique (hp : IsRegular (p : R)) (g : ACris p R →+* R)

@@ -164,6 +164,27 @@ theorem augment_algebraMap (a : A) : augment p f hf hp (algebraMap A Dhat a) = f
   simp [augment, IsScalarTower.algebraMap_apply T (periodPDEnvelope p T 0)
     (periodPDEnvelopeCompletion p T 0)]
 
+/-- Augmentation kills every positive divided power of an element of the ideal. -/
+@[simp]
+theorem augment_algebraMap_inclusion_dp (x : I) {n : ℕ} (hn : n ≠ 0) :
+    augment p f hf hp (algebraMap D Dhat (inclusion p I x (periodPDEnvelope.dp p A x n))) = 0 := by
+  let : Algebra ℤ_[p] T := (f.comp (algebraMap ℤ_[p] A)).toAlgebra
+  have hz (z : (⊥ : Ideal T)) :
+      inclusion p ⊥ z (periodPDEnvelope.dp p T z n) = 0 := by
+    obtain ⟨z, hz⟩ := z
+    obtain rfl := Ideal.mem_bot.mp hz
+    simp [hn]
+  simp only [augment, RingHom.comp_apply, map_of, RingHom.mapPeriodPDEnvelopeOfIdeal_inclusion,
+    RingHom.mapPeriodPDEnvelope_dp, hz, map_zero]
+
+/-- The augmentation vanishes on the image of the augmentation ideal in the completion. -/
+theorem augment_algebraMap_eq_zero_of_mem_augmentationIdeal {y : D}
+    (hy : y ∈ augmentationIdeal p I) : augment p f hf hp (algebraMap D Dhat y) = 0 := by
+  have h : augmentationIdeal p I ≤ RingHom.ker ((augment p f hf hp).comp (algebraMap D Dhat)) :=
+    (augmentationIdeal_le_iff p I).mpr fun x _ hn ↦
+      RingHom.mem_ker.mpr (augment_algebraMap_inclusion_dp p f hf hp x hn)
+  exact RingHom.mem_ker.mp (h hy)
+
 /-- The augmentation is determined by its values on the base ring. -/
 theorem augment_unique (g : Dhat →+* T) (hg : ∀ a, g (algebraMap A Dhat a) = f a) :
     g = augment p f hf hp := by
