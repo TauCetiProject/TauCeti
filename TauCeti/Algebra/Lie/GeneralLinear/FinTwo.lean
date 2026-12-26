@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Basic
 public import TauCeti.Algebra.Lie.GeneralLinear.QuantumMinor.MatrixUnitLieHom
 
 import Mathlib.Tactic.Module
+import TauCeti.Algebra.Ring.Commutator
 import TauCeti.Algebra.Ring.Units
 
 /-!
@@ -48,8 +49,6 @@ representations with Hodge–Tate weights `0` and `1`, the lowering operator is 
 
 ## Main results
 
-* `Matrix.hasMatrixUnitLieRelations_fin_two_iff`: the matrix-unit relations of a `2 × 2` family
-  are six commutation relations.
 * `TauCeti.glTwoLieHomOfEuler_one`: the identity matrix acts on the Euler representation by
   `k - 1`.
 * `TauCeti.lift_glCasimir_glTwoLieHomOfEuler` and `TauCeti.glTwoLieHomOfEuler_casimir`: the two
@@ -64,22 +63,6 @@ representations with Hodge–Tate weights `0` and `1`, the lowering operator is 
 
 public section
 
-namespace Matrix
-
-/-- The matrix-unit relations for a `2 × 2` family `!![a, u; w, d]` are the six commutation
-relations `[a, d] = 0`, `[a, u] = u`, `[d, u] = -u`, `[a, w] = -w`, `[d, w] = w` and
-`[u, w] = a - d` of the matrix units `E₀₀, E₁₁, E₀₁, E₁₀`. -/
-theorem hasMatrixUnitLieRelations_fin_two_iff {A : Type*} [Ring A] {a d u w : A} :
-    HasMatrixUnitLieRelations !![a, u; w, d] ↔
-      a * d = d * a ∧ a * u - u * a = u ∧ d * u - u * d = -u ∧ a * w - w * a = -w ∧
-        d * w - w * d = w ∧ u * w - w * u = a - d := by
-  simp only [hasMatrixUnitLieRelations_iff, Fin.forall_fin_two, of_apply, cons_val', cons_val_zero,
-    cons_val_one, empty_val', cons_val_fin_one, Fin.isValue, Fin.reduceEq, ite_true, ite_false,
-    sub_self, sub_zero, zero_sub, neg_zero, true_and, and_true]
-  grind
-
-end Matrix
-
 namespace TauCeti
 
 open Matrix
@@ -92,28 +75,16 @@ section Euler
 
 variable {N : A} {t : Aˣ}
 
-/-! ### Commuting `t` and `t⁻¹` past an Euler operator -/
-
-private theorem mul_units_eq (hN : N * t = t * (N + 1)) : N * t = t * N + t := by
-  rw [hN, mul_add, mul_one]
-
-private theorem mul_units_mul_eq (hN : N * t = t * (N + 1)) (y : A) :
-    N * (t * y) = t * (N * y) + t * y := by
-  rw [← mul_assoc, mul_units_eq hN, add_mul, mul_assoc]
-
-private theorem mul_units_inv_mul_eq (hN : N * t = t * (N + 1)) (y : A) :
-    N * (↑t⁻¹ * y) = ↑t⁻¹ * (N * y) - ↑t⁻¹ * y := by
-  rw [← mul_assoc, Units.mul_inv_eq_inv_mul_sub_inv (mul_units_eq hN), sub_mul, mul_assoc]
-
 private theorem glTwoLieHomOfEuler_hasMatrixUnitLieRelations (k e : R)
     (hN : N * t = t * (N + 1)) :
     HasMatrixUnitLieRelations
       !![N, (t : A); -(↑t⁻¹ * (N * N - k • N + e • 1)), (k - 1) • (1 : A) - N] := by
+  have hN' : N * t = t * N + t := by rw [hN, mul_add_one]
   rw [hasMatrixUnitLieRelations_fin_two_iff]
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
   simp only [mul_add, add_mul, mul_sub, sub_mul, mul_assoc, mul_neg, neg_mul,
-    mul_smul_comm, smul_mul_assoc, mul_one, one_mul, mul_units_eq hN, mul_units_mul_eq hN,
-    Units.mul_inv_eq_inv_mul_sub_inv (mul_units_eq hN), mul_units_inv_mul_eq hN,
+    mul_smul_comm, smul_mul_assoc, mul_one, one_mul, hN', mul_mul_eq_mul_mul_add_mul hN',
+    Units.mul_inv_eq_inv_mul_sub_inv hN', Units.mul_inv_mul_eq_inv_mul_mul_sub_inv_mul hN',
     Units.inv_mul_cancel_left, Units.mul_inv_cancel_left, Units.inv_mul, Units.mul_inv] <;>
   module
 
@@ -169,14 +140,17 @@ theorem glTwoLieHomOfEuler_one :
   simp [glTwoLieHomOfEuler_apply]
 
 /-- The trace-form Casimir element `∑ᵢⱼ EᵢⱼEⱼᵢ` of `gl 2` acts by the scalar `k² - k - 2e`. -/
+@[simp]
 theorem lift_glCasimir_glTwoLieHomOfEuler :
     UniversalEnvelopingAlgebra.lift R (glTwoLieHomOfEuler k e N t hN) (glCasimir R (Fin 2)) =
       (k ^ 2 - k - 2 * e) • 1 := by
+  have hN' : N * t = t * N + t := by rw [hN, mul_add_one]
   simp only [lift_glCasimir, Fin.sum_univ_two, glTwoLieHomOfEuler_single_zero_zero,
     glTwoLieHomOfEuler_single_one_one, glTwoLieHomOfEuler_single_zero_one,
     glTwoLieHomOfEuler_single_one_zero, mul_add, add_mul, mul_sub, sub_mul, mul_assoc, mul_neg,
-    neg_mul, mul_smul_comm, smul_mul_assoc, mul_one, one_mul, mul_units_eq hN, mul_units_mul_eq hN,
-    Units.inv_mul_cancel_left, Units.mul_inv_cancel_left, Units.inv_mul, Units.mul_inv]
+    neg_mul, mul_smul_comm, smul_mul_assoc, mul_one, one_mul, hN',
+    mul_mul_eq_mul_mul_add_mul hN', Units.inv_mul_cancel_left, Units.mul_inv_cancel_left,
+    Units.inv_mul, Units.mul_inv]
   module
 
 /-- **The Casimir operator of Dospinescu and Le Bras.** With `h = a⁺ - a⁻ = 2N - (k - 1)`, the
@@ -209,7 +183,8 @@ the lowering operator is `u⁻ = -t ∂²`, where `∂ = t⁻¹ N`. The other op
 theorem glTwoLieHomOfEuler_one_zero_single_one_zero :
     glTwoLieHomOfEuler (1 : R) 0 N t hN (single 1 0 1) = -(t * (↑t⁻¹ * N) ^ 2) := by
   rw [glTwoLieHomOfEuler_single_one_zero, sq, mul_assoc, Units.mul_inv_cancel_left,
-    mul_units_inv_mul_eq hN, one_smul, zero_smul, add_zero, mul_sub]
+    Units.mul_inv_mul_eq_inv_mul_mul_sub_inv_mul (hN.trans (mul_add_one _ _)), one_smul,
+    zero_smul, add_zero, mul_sub]
 
 end Euler
 
