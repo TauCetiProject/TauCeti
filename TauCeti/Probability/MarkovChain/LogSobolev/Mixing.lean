@@ -38,10 +38,6 @@ first by the Cauchy–Schwarz inequality.
 
 ## Main declarations
 
-* `ProbabilityTheory.Kernel.IsReversible.sum_measureReal_mul_heatSemigroup_div_sub_one_sq_eq`: the
-  chi-squared distance as a variance.
-* `ProbabilityTheory.Kernel.IsReversible.sum_abs_heatSemigroup_sub_sq_le`: the `ℓ¹` distance is at
-  most the square root of the chi-squared distance.
 * `ProbabilityTheory.Kernel.IsReversible.sum_measureReal_mul_heatSemigroup_div_sub_one_sq_le`: the
   bound on the chi-squared distance.
 * `ProbabilityTheory.Kernel.IsReversible.sum_abs_heatSemigroup_sub_div_two_le`: the bound on the
@@ -67,66 +63,27 @@ namespace ProbabilityTheory.Kernel
 variable {S : Type*} [Fintype S] [DecidableEq S] [MeasurableSpace S] [MeasurableSingletonClass S]
   {κ : Kernel S S} [IsMarkovKernel κ] {π : Measure S} [IsProbabilityMeasure π]
 
-/-- **The chi-squared distance as a variance.** For a Markov kernel reversible for a probability
-measure `π` and a state `x` with `π {x} ≠ 0`, the chi-squared distance
-`Σ_y π {y} (H_t(x, y) / π {y} - 1)²` from the row `H_t(x, ·)` to `π` is the variance under `π` of
-`H_t h`, where `h = 1_{x} / π {x}`. -/
-theorem IsReversible.sum_measureReal_mul_heatSemigroup_div_sub_one_sq_eq (hrev : κ.IsReversible π)
-    {x : S} (hx : π.real {x} ≠ 0) (t : ℝ) :
-    ∑ y, π.real {y} * (κ.heatSemigroup t x y / π.real {y} - 1) ^ 2 =
-      Var[κ.heatSemigroup t *ᵥ Pi.single x (π.real {x})⁻¹; π] := by
-  have hmean : ∫ y, (Pi.single x (π.real {x})⁻¹ : S → ℝ) y ∂π = 1 := by
-    simp [integral_fintype Integrable.of_finite, Pi.single_apply, hx]
-  rw [TauCeti.variance_fintype, hrev.invariant.integral_heatSemigroup_mulVec, hmean]
-  refine Finset.sum_congr rfl fun y _ => ?_
-  rcases eq_or_ne (π.real {y}) 0 with hy | hy
-  · rw [hy, zero_mul, zero_mul]
-  · have h := Matrix.hasDetailedBalance_iff.1 (hrev.hasDetailedBalance_heatSemigroup t) x y
-    rw [Matrix.mulVec_single, op_smul_eq_smul, Pi.smul_apply, Matrix.col_apply,
-      smul_eq_mul, ← div_eq_inv_mul, (div_eq_div_iff hy hx).2 (by linarith)]
-
-omit [IsMarkovKernel κ] in
-/-- For a kernel reversible for a probability measure `π` and a state `x` with `π {x} ≠ 0`, the
-square of `Σ_y |H_t(x, y) - π {y}|` is at most the chi-squared distance
-`Σ_y π {y} (H_t(x, y) / π {y} - 1)²`. -/
-theorem IsReversible.sum_abs_heatSemigroup_sub_sq_le (hrev : κ.IsReversible π)
-    {x : S} (hx : π.real {x} ≠ 0) (t : ℝ) :
-    (∑ y, |κ.heatSemigroup t x y - π.real {y}|) ^ 2 ≤
-      ∑ y, π.real {y} * (κ.heatSemigroup t x y / π.real {y} - 1) ^ 2 := by
-  refine (Finset.sum_sq_le_sum_mul_sum_of_sq_le_mul Finset.univ
-    (f := fun y => π.real {y})
-    (g := fun y => π.real {y} * (κ.heatSemigroup t x y / π.real {y} - 1) ^ 2)
-    (fun _ _ => measureReal_nonneg)
-    (fun _ _ => mul_nonneg measureReal_nonneg (sq_nonneg _)) fun y _ => le_of_eq ?_).trans_eq ?_
-  · rw [sq_abs]
-    rcases eq_or_ne (π.real {y}) 0 with hy | hy
-    · have h := Matrix.hasDetailedBalance_iff.1 (hrev.hasDetailedBalance_heatSemigroup t) x y
-      rw [hy, zero_mul] at h
-      simp [hy, (mul_eq_zero.1 h).resolve_left hx]
-    · field_simp
-  · rw [sum_measureReal_singleton, Finset.coe_univ, probReal_univ, one_mul]
-
-omit [Fintype S] in
+omit [Fintype S] [IsProbabilityMeasure π] in
 /-- The normalized point mass at a state `x` with `0 < π {x} < 1` has norm at most `e` in `L^p` for
 `p = 1 + 1 / log (1 / π {x})`. -/
-private theorem lpNorm_single_inv_le [Finite S] {x : S} (hx : 0 < π.real {x})
-    (hx1 : π.real {x} < 1) :
+private theorem lpNorm_single_inv_le {x : S} (hx : 0 < π.real {x}) (hx1 : π.real {x} < 1) :
     lpNorm (Pi.single x (π.real {x})⁻¹ : S → ℝ)
       (ENNReal.ofReal (1 + (Real.log (1 / π.real {x}))⁻¹)) π ≤ Real.exp 1 := by
-  have := Fintype.ofFinite S
   set L := Real.log (1 / π.real {x})
   have hL0 : 0 < L := Real.log_pos (one_lt_one_div hx hx1)
-  have hπ : π.real {x} = Real.exp (-L) := by
-    rw [← Real.log_inv, one_div, inv_inv, Real.exp_log hx]
   have hp : 0 < 1 + L⁻¹ := by positivity
-  rw [lpNorm_eq_sum_norm_rpow_toReal (by simpa using hp) ENNReal.ofReal_ne_top,
-    ENNReal.toReal_ofReal hp.le, Finset.sum_eq_single_of_mem x (Finset.mem_univ x) fun y _ hy => by
-      simp [hy, hp.ne'], Pi.single_eq_same, norm_inv, Real.norm_of_nonneg hx.le, hπ,
-    ← Real.exp_neg, ← Real.exp_mul, ← Real.exp_add, ← Real.exp_mul]
-  refine Real.exp_le_exp.2 ?_
-  have : (-L + - -L * (1 + L⁻¹)) = 1 := by field_simp; ring
-  rw [this, one_mul]
-  exact inv_le_one_of_one_le₀ (le_add_of_nonneg_right (inv_pos.2 hL0).le)
+  have hexp : Real.exp L = (π.real {x})⁻¹ := by rw [Real.exp_log (one_div_pos.2 hx), one_div]
+  have hexp_neg : Real.exp (-L) = π.real {x} := by rw [Real.exp_neg, hexp, inv_inv]
+  have hL : L + -L * (1 + L⁻¹)⁻¹ = (1 + L⁻¹)⁻¹ := by field_simp; ring
+  calc lpNorm (Pi.single x (π.real {x})⁻¹ : S → ℝ) (ENNReal.ofReal (1 + L⁻¹)) π
+      = (π.real {x})⁻¹ * π.real {x} ^ (1 + L⁻¹)⁻¹ := by
+        rw [lpNorm_single (by simpa using hp) ENNReal.ofReal_ne_top, ENNReal.toReal_ofReal hp.le,
+          Real.norm_of_nonneg (inv_nonneg.2 hx.le)]
+    _ = Real.exp (L + -L * (1 + L⁻¹)⁻¹) := by rw [Real.exp_add, Real.exp_mul, hexp, hexp_neg]
+    _ ≤ Real.exp 1 := by
+        rw [hL]
+        exact Real.exp_le_exp.2
+          (inv_le_one_of_one_le₀ (le_add_of_nonneg_right (inv_pos.2 hL0).le))
 
 /-- **Mixing from the logarithmic Sobolev constant, in chi-squared distance.** Let `κ` be a Markov
 kernel reversible for a probability measure `π`, with spectral gap `γ` and logarithmic Sobolev
@@ -189,8 +146,9 @@ theorem IsReversible.sum_abs_heatSemigroup_sub_div_two_le (hrev : κ.IsReversibl
     (ht : Real.log (Real.log (1 / π.real {x})) / (4 * κ.logSobolevConstant π) +
       c / κ.spectralGap π ≤ t) :
     (∑ y, |κ.heatSemigroup t x y - π.real {y}|) / 2 ≤ Real.exp (1 - c) / 2 := by
-  have h := (hrev.sum_abs_heatSemigroup_sub_sq_le hx.ne' t).trans
-    (hrev.sum_measureReal_mul_heatSemigroup_div_sub_one_sq_le hα hx hx1 hc ht)
+  have h := hrev.sum_abs_heatSemigroup_sub_sq_le hx.ne' t
+  rw [probReal_univ, one_mul] at h
+  replace h := h.trans (hrev.sum_measureReal_mul_heatSemigroup_div_sub_one_sq_le hα hx hx1 hc ht)
   rw [two_mul, Real.exp_add, ← sq] at h
   have := le_of_abs_le (abs_le_of_sq_le_sq h (Real.exp_pos _).le)
   linarith

@@ -13,13 +13,14 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.Deriv.Pow
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.Matrix.Exponential.DetailedBalance
 import TauCeti.Analysis.Matrix.Exponential.Metzler
 import TauCeti.Analysis.Matrix.Exponential.Uniformization
 import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Analysis.Normed.Algebra.MatrixExponential
+import TauCeti.Analysis.ODE.Gronwall
 import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
+import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
 import TauCeti.Probability.Moments.Variance
 
 /-!
@@ -65,6 +66,9 @@ semigroup of a Markov kernel is the identity.
   invariant under `H_t`.
 * `ProbabilityTheory.Kernel.IsReversible.sum_heatSemigroup_mulVec_mul`: for a reversible
   measure, `⟨H_t f, g⟩_π = ⟨f, H_t g⟩_π`.
+* `ProbabilityTheory.Kernel.IsReversible.sum_abs_heatSemigroup_sub_sq_le`: for a reversible
+  measure, the squared `ℓ¹` distance from a row of `H_t` to `π` is at most the total mass of `π`
+  times the chi-squared distance.
 * `ProbabilityTheory.Kernel.hasDerivAt_heatSemigroup_mulVec`: the backward equation.
 * `ProbabilityTheory.Kernel.Invariant.hasDerivAt_sum_measureReal_mul_heatSemigroup_mulVec_sq`:
   `d/dt ‖H_t f‖₂² = -2 E(H_t f)`.
@@ -72,6 +76,8 @@ semigroup of a Markov kernel is the identity.
   `‖H_t f‖₂ ≤ ‖f‖₂` for `t ≥ 0`.
 * `ProbabilityTheory.Kernel.Invariant.variance_heatSemigroup_mulVec_le`:
   `Var_π (H_t f) ≤ e ^ (-2 γ t) Var_π f` for `t ≥ 0`, where `γ` is the spectral gap.
+* `ProbabilityTheory.Kernel.IsReversible.sum_measureReal_mul_heatSemigroup_div_sub_one_sq_eq`: for
+  a reversible measure, the chi-squared distance from a row of `H_t` to `π` as a variance.
 * `ProbabilityTheory.Kernel.heatSemigroup_const`: the heat semigroup of the redrawing chain.
 
 ## References
@@ -231,6 +237,18 @@ theorem IsReversible.sum_heatSemigroup_mulVec_mul (h : κ.IsReversible π) (t : 
       ∑ x, f x * (κ.heatSemigroup t *ᵥ g) x * π.real {x} :=
   (h.hasDetailedBalance_heatSemigroup t).sum_mulVec_mul_mul f g
 
+/-- For a kernel reversible for a finite measure `π` and a state `x` with `π {x} ≠ 0`, the square
+of `Σ_y |H_t(x, y) - π {y}|` is at most the total mass of `π` times the chi-squared distance
+`Σ_y π {y} (H_t(x, y) / π {y} - 1)²`. -/
+theorem IsReversible.sum_abs_heatSemigroup_sub_sq_le [IsFiniteMeasure π] (h : κ.IsReversible π)
+    {x : S} (hx : π.real {x} ≠ 0) (t : ℝ) :
+    (∑ y, |κ.heatSemigroup t x y - π.real {y}|) ^ 2 ≤
+      π.real Set.univ * ∑ y, π.real {y} * (κ.heatSemigroup t x y / π.real {y} - 1) ^ 2 :=
+  sum_abs_sub_measureReal_sq_le π fun y hy => by
+    have hxy := hasDetailedBalance_iff.1 (h.hasDetailedBalance_heatSemigroup t) x y
+    rw [hy, zero_mul] at hxy
+    exact (mul_eq_zero.1 hxy).resolve_left hx
+
 end Invariant
 
 /-- **The backward equation.** For every kernel, `t ↦ H_t f` has derivative
@@ -309,20 +327,32 @@ gap `γ`, `Var_π (H_t f) ≤ e ^ (-2 γ t) Var_π f` for `t ≥ 0`. -/
 theorem Invariant.variance_heatSemigroup_mulVec_le (hπ : κ.Invariant π) (f : S → ℝ) {t : ℝ}
     (ht : 0 ≤ t) :
     Var[κ.heatSemigroup t *ᵥ f; π] ≤ Real.exp (-2 * κ.spectralGap π * t) * Var[f; π] := by
-  set γ := κ.spectralGap π
-  -- By the Poincaré inequality, `e ^ (2 γ s) Var_π (H_s f)` does not increase with `s`.
-  have hanti : Antitone fun s => Real.exp (2 * γ * s) * Var[κ.heatSemigroup s *ᵥ f; π] := by
-    refine antitone_of_hasDerivAt_nonpos (fun s =>
-      (((hasDerivAt_id s).const_mul (2 * γ)).exp.mul
-        (hπ.hasDerivAt_variance_heatSemigroup_mulVec f s))) fun s => ?_
-    have hP := κ.spectralGap_mul_variance_le_dirichletForm (π := π) (κ.heatSemigroup s *ᵥ f)
-    have := mul_nonneg (Real.exp_pos (2 * γ * s)).le (sub_nonneg.2 hP)
-    simp only [_root_.id, Pi.zero_apply]
-    linarith
-  have h := hanti ht
-  simp only [mul_zero, Real.exp_zero, one_mul, heatSemigroup_zero, one_mulVec] at h
-  rw [neg_mul, neg_mul, Real.exp_neg, ← div_eq_inv_mul, le_div_iff₀' (Real.exp_pos _)]
-  exact h
+  have hd := hπ.hasDerivAt_variance_heatSemigroup_mulVec f
+  -- By the Poincaré inequality, the derivative is at most `-2 γ Var_π (H_s f)`.
+  have h := TauCeti.le_mul_exp_of_hasDerivWithinAt_le_neg_mul (lam := 2 * κ.spectralGap π)
+    (fun s _ => (hd s).continuousAt.continuousWithinAt) (fun s _ => (hd s).hasDerivWithinAt)
+    (fun s _ => by
+      linarith [κ.spectralGap_mul_variance_le_dirichletForm (π := π) (κ.heatSemigroup s *ᵥ f)]) ht
+  rw [mul_comm (Real.exp _), neg_mul, neg_mul]
+  simpa only [heatSemigroup_zero, one_mulVec, sub_zero] using h
+
+/-- **The chi-squared distance as a variance.** For a Markov kernel reversible for a finite measure
+`π` and a state `x` with `π {x} ≠ 0`, the chi-squared distance
+`Σ_y π {y} (H_t(x, y) / π {y} - 1)²` from the row `H_t(x, ·)` to `π` is the variance under `π` of
+`H_t h`, where `h = 1_{x} / π {x}`. -/
+theorem IsReversible.sum_measureReal_mul_heatSemigroup_div_sub_one_sq_eq (hrev : κ.IsReversible π)
+    {x : S} (hx : π.real {x} ≠ 0) (t : ℝ) :
+    ∑ y, π.real {y} * (κ.heatSemigroup t x y / π.real {y} - 1) ^ 2 =
+      Var[κ.heatSemigroup t *ᵥ Pi.single x (π.real {x})⁻¹; π] := by
+  have hmean : ∫ y, (Pi.single x (π.real {x})⁻¹ : S → ℝ) y ∂π = 1 := by
+    simp [integral_fintype Integrable.of_finite, Pi.single_apply, hx]
+  rw [TauCeti.variance_fintype, hrev.invariant.integral_heatSemigroup_mulVec, hmean]
+  refine Finset.sum_congr rfl fun y _ => ?_
+  rcases eq_or_ne (π.real {y}) 0 with hy | hy
+  · rw [hy, zero_mul, zero_mul]
+  · have h := hasDetailedBalance_iff.1 (hrev.hasDetailedBalance_heatSemigroup t) x y
+    rw [mulVec_single, op_smul_eq_smul, Pi.smul_apply, col_apply,
+      smul_eq_mul, ← div_eq_inv_mul, (div_eq_div_iff hy hx).2 (by linarith)]
 
 end Energy
 
