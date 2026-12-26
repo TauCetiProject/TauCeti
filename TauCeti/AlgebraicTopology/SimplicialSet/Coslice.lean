@@ -204,6 +204,13 @@ lemma homEquiv_comp_coe (f : Y ⟶ X) (F : X ⟶ coslice p) :
     ← opIso_inv_comp_opFunctor_map_homEquiv_coe, join.opIso_inv_comp_opFunctor_map_map_assoc,
     CategoryTheory.Functor.map_id]
 
+/-- The map `K ⋆ X ⟶ C` corresponding to `f : X ⟶ C_{p/}` factors through the tautological map
+`K ⋆ C_{p/} ⟶ C`, which corresponds to the identity of the coslice. -/
+@[reassoc (attr := simp)]
+lemma join_map_comp_homEquiv_id (f : X ⟶ coslice p) :
+    join.map (𝟙 K) f ≫ (homEquiv (𝟙 (coslice p))).val = (homEquiv f).val := by
+  rw [← homEquiv_comp_coe, Category.comp_id]
+
 variable (p) in
 /-- The coslice `C_{p/}` represents the presheaf of maps `K ⋆ X ⟶ C` extending `p`. -/
 noncomputable def representableBy : (functor p).RepresentableBy (coslice p) where

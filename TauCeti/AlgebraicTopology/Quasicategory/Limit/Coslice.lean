@@ -31,13 +31,6 @@ open CategoryTheory Simplicial
 
 namespace SSet.coslice
 
-/-- The map `K ⋆ Y ⟶ B` of a map `f : Y ⟶ B_{p/}` factors through the tautological map
-`K ⋆ B_{p/} ⟶ B`. -/
-@[reassoc]
-lemma join_map_comp_homEquiv_id {K B Y : SSet.{u}} {p : K ⟶ B} (f : Y ⟶ coslice p) :
-    join.map (𝟙 K) f ≫ (homEquiv (𝟙 (coslice p))).val = (homEquiv f).val := by
-  rw [← homEquiv_comp_coe, Category.comp_id]
-
 variable {B C : SSet.{u}} (b : B _⦋0⦌) (G : B ⟶ C)
 
 /-- The tautological cone over `B_{b/} ⟶ B ⟶ C`, with apex the image of `b` under `G : B ⟶ C`. -/
