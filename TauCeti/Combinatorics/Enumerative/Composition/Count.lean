@@ -44,8 +44,9 @@ private theorem card_image_sizeUpTo {n : ℕ} (c : Composition n) :
   intro i hi j hj hij
   have hi' := (mem_Icc.mp hi).2
   have hj' := (mem_Icc.mp hj).2
-  exact congrArg Fin.val (c.boundary.injective
-    (show c.boundary ⟨i, by omega⟩ = c.boundary ⟨j, by omega⟩ from Fin.ext hij))
+  have hb : c.boundary ⟨i, by omega⟩ = c.boundary ⟨j, by omega⟩ :=
+    Fin.ext (by simpa only [Composition.val_boundary] using hij)
+  exact congrArg Fin.val (c.boundary.injective hb)
 
 /-- The proper partial sums identify compositions of `n` into `k` positive parts with
 the `(k - 1)`-element subsets of `{1, …, n - 1}`. -/
@@ -62,26 +63,25 @@ theorem exists_equiv_composition_powersetCard {n k : ℕ} (hn : 1 ≤ n) (hk : 1
       exact mem_Icc.mpr ⟨hi₀.trans (c.le_sizeUpTo (by omega)), by omega⟩)⟩
   have hf : Function.Injective f := by
     intro c d h
+    have h' : (Icc 1 (c.length - 1)).image c.sizeUpTo = (Icc 1 (d.length - 1)).image d.sizeUpTo :=
+      congrArg Subtype.val h
     refine Composition.eq_of_forall_castSucc_mem_boundaries_iff fun i j hij => ?_
     have hj : 0 < j.val := by omega
-    rw [← mem_image_sizeUpTo_iff c hj, ← mem_image_sizeUpTo_iff d hj]
-    change j.val ∈ (f c).val ↔ j.val ∈ (f d).val
-    rw [h]
+    rw [← mem_image_sizeUpTo_iff c hj, ← mem_image_sizeUpTo_iff d hj, h']
   -- Both sides have cardinality `2 ^ (n - 1)`, so injectivity gives the unrestricted bijection.
   let e := Equiv.ofBijective f ((Fintype.bijective_iff_injective_and_card f).mpr
     ⟨hf, by simp [composition_card]⟩)
+  have he (c : Composition n) : (e c : Finset ℕ) = (Icc 1 (c.length - 1)).image c.sizeUpTo := rfl
   -- Restrict to the compositions with exactly `k - 1` interior boundaries.
   refine ⟨(e.subtypeEquiv ?_).trans (Equiv.subtypeSubtypeEquivSubtype
     (fun h => mem_powerset.mpr (mem_powersetCard.mp h).1)), ?_⟩
   · intro c
-    change c.length = k ↔ (f c).val ∈ powersetCard _ _
-    rw [mem_powersetCard, and_iff_right (mem_powerset.mp (f c).property)]
-    have hcard : #(f c).val = c.length - 1 := card_image_sizeUpTo c
+    rw [mem_powersetCard, and_iff_right (mem_powerset.mp (e c).property), he, card_image_sizeUpTo]
     have := c.length_pos_of_pos hn
     omega
   · intro c
-    change (Icc 1 (c.val.length - 1)).image c.val.sizeUpTo = _
-    rw [c.property]
+    simp only [Equiv.trans_apply, Equiv.subtypeSubtypeEquivSubtype_apply_coe,
+      Equiv.subtypeEquiv_apply, he, c.property]
 
 /-- There are `(n - 1).choose (k - 1)` compositions of `n ≥ 1` into `k ≥ 1` positive parts. -/
 theorem card_composition_length {n k : ℕ} (hn : 1 ≤ n) (hk : 1 ≤ k) :
