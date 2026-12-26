@@ -22,7 +22,7 @@ an element of the smooth noncommutative torus (`TauCeti.SmoothNoncommutativeToru
 ## Main definitions
 
 * `TauCeti.HasRapidDecay H f`: `H x ^ r * ‖f x‖` is bounded for every `r`.
-* `TauCeti.rapidDecaySubmodule 𝕜 V H`: the space of functions `X → V` of rapid decay.
+* `TauCeti.rapidDecaySubmodule 𝕜 E H`: the space of functions `X → E` of rapid decay.
 
 ## Main results
 
@@ -224,27 +224,28 @@ end SeminormedAddGroup
 
 section Submodule
 
-variable (𝕜 V) [SeminormedRing 𝕜] [SeminormedAddCommGroup V] [Module 𝕜 V] [IsBoundedSMul 𝕜 V]
+variable (𝕜 E : Type*) [SeminormedRing 𝕜] [SeminormedAddCommGroup E] [Module 𝕜 E]
+  [IsBoundedSMul 𝕜 E]
 
-/-- The functions `f : X → V` of **rapid decay** with respect to the height `H`, as a submodule of
+/-- The functions `f : X → E` of **rapid decay** with respect to the height `H`, as a submodule of
 all functions. -/
-def rapidDecaySubmodule (H : X → ℝ) : Submodule 𝕜 (X → V) where
+def rapidDecaySubmodule (H : X → ℝ) : Submodule 𝕜 (X → E) where
   carrier := {f | HasRapidDecay H f}
   add_mem' hf hg := hf.add hg
   zero_mem' := hasRapidDecay_zero
   smul_mem' c _ hf := hf.const_smul c
 
-variable {𝕜 V}
+variable {𝕜 E}
 
 @[simp]
-theorem mem_rapidDecaySubmodule {f : X → V} :
-    f ∈ rapidDecaySubmodule 𝕜 V H ↔ HasRapidDecay H f :=
+theorem mem_rapidDecaySubmodule {f : X → E} :
+    f ∈ rapidDecaySubmodule 𝕜 E H ↔ HasRapidDecay H f :=
   Iff.rfl
 
 /-- **A larger height has fewer functions of rapid decay**: if `H'` has moderate growth with respect
 to `H`, the functions of rapid decay with respect to `H` have rapid decay with respect to `H'`. -/
 theorem rapidDecaySubmodule_le_of_hasModerateGrowth {H' : X → ℝ} (h : HasModerateGrowth H H') :
-    rapidDecaySubmodule 𝕜 V H ≤ rapidDecaySubmodule 𝕜 V H' :=
+    rapidDecaySubmodule 𝕜 E H ≤ rapidDecaySubmodule 𝕜 E H' :=
   fun _ hf ↦ HasRapidDecay.comp (φ := id) hf h
 
 end Submodule
