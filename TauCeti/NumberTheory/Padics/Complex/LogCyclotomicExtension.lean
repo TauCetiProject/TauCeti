@@ -9,7 +9,9 @@ public import TauCeti.NumberTheory.Padics.Complex.TateTwist
 public import TauCeti.NumberTheory.Padics.UnitsDecomposition.UnitLog
 public import TauCeti.RepresentationTheory.Continuous.BanachRep.CharacterExtension
 
-import TauCeti.NumberTheory.Padics.UnitsDecomposition.Quotient
+import TauCeti.FieldTheory.Galois.Restriction
+import TauCeti.NumberTheory.Padics.Exp.Disc
+import TauCeti.NumberTheory.Padics.UnitsDecomposition.Logarithm
 
 /-!
 # The `log χ` extension of `ℚ_p` by `ℚ_p`
@@ -21,10 +23,10 @@ representation `E(log χ)` is `ℚ_p²` with `σ` acting by `[[1, log χ(σ)], [
 the conflation `0 → ℚ_p → E(log χ) → ℚ_p → 0` of Banach representations of `G_K` over `ℚ_p`
 (`TauCeti.BanachRep.characterExtensionShortComplex_conflation`).
 
-For `K` finite over `ℚ_p` this conflation does not split equivariantly. Indeed `log χ` is not
-trivial: otherwise every `χ(σ)` would be a root of unity of `ℤ_p`, hence `χ(σ) ^ n = 1` for the
-order `n` of the finite group of these roots of unity, and the vector `1 ∈ ℂ_p` would be a nonzero
-invariant of the Tate twist `ℂ_p(n)`, against Tate's theorem.
+For `K` finite over `ℚ_p` this conflation does not split equivariantly, since `log χ` is not
+trivial. More is true: `log χ` is not a coboundary in `ℂ_p`. If `σ(c) - c = log χ(σ)` for `σ` near
+`1`, then for large `n` the exponential of `p ^ n c` converges to a nonzero element of `ℂ_p` that
+`σ` multiplies by `χ(σ) ^ (p ^ n)`, against Tate's theorem on the twist `ℂ_p(-p ^ n)`.
 
 ## Main definitions
 
@@ -33,6 +35,8 @@ invariant of the Tate twist `ℂ_p(n)`, against Tate's theorem.
 
 ## Main results
 
+* `PadicComplex.not_eventually_smul_sub_eq_padicUnitLog`: `log χ` is not a coboundary in `ℂ_p`, even
+  near `1`.
 * `TauCeti.padicAlgClLogCyclotomicCharacter_ne_one`: `log χ` is not trivial on `G_K` for `K`
   finite over `ℚ_p`.
 * `TauCeti.not_nonempty_splitting_characterExtensionShortComplex_padicAlgClLogCyclotomicCharacter`:
@@ -48,7 +52,57 @@ invariant of the Tate twist `ℂ_p(n)`, against Tate's theorem.
 
 public section
 
-open CategoryTheory
+open CategoryTheory Filter TauCeti
+open scoped Topology
+
+/-- **`log χ` is not a coboundary in `ℂ_p`**, even near `1`: no `c ∈ ℂ_p` satisfies
+`σ(c) - c = log χ(σ)` for every `σ` in some neighbourhood of `1` in `Gal(PadicAlgCl p / ℚ_p)`. -/
+theorem PadicComplex.not_eventually_smul_sub_eq_padicUnitLog {p : ℕ} [Fact p.Prime] (c : ℂ_[p]) :
+    ¬∀ᶠ σ in 𝓝 (1 : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p), σ • c - c =
+      algebraMap ℚ_[p] ℂ_[p]
+        (padicUnitLog p (cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv)) := by
+  intro h
+  -- For large `n` the exponential `y = exp (p ^ n c)` converges, and it is a nonzero element with
+  -- `σ(y) = χ(σ) ^ (p ^ n) y` for `σ` near `1`, against Tate's theorem.
+  obtain ⟨n, hn⟩ : ∃ n : ℕ, ‖(p ^ n) • c‖ < amiceRadius p 0 := by
+    have ht : Tendsto (fun n : ℕ ↦ ‖(p : ℚ_[p]) ^ n • c‖) atTop (𝓝 0) := by
+      simpa using ((tendsto_pow_atTop_nhds_zero_of_norm_lt_one
+        (Padic.norm_p_lt_one (p := p))).smul_const c).norm
+    obtain ⟨n, hn⟩ := (ht.eventually_lt_const (amiceRadius_pos (p := p) 0)).exists
+    exact ⟨n, by rwa [← Nat.cast_smul_eq_nsmul ℚ_[p], Nat.cast_pow]⟩
+  have hy : NormedSpace.exp ((p ^ n) • c) ≠ 0 := by
+    rw [← norm_ne_zero_iff, norm_exp_of_norm_lt hn]
+    exact one_ne_zero
+  refine hy (PadicComplex.eq_zero_of_eventually_twist_mul_smul_eq (u := 0) (v := (p ^ n : ℕ))
+    (by exact_mod_cast (pow_ne_zero n (Fact.out : p.Prime).ne_zero).symm) ?_)
+  have hχ : ∀ᶠ σ in 𝓝 (1 : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p),
+      cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv ∈
+        unitsPrincipal p (padicUnitsDepth p) := by
+    have hcont := (padicAlgClContinuousCyclotomicCharacter p ℚ_[p]).continuous_toFun
+    have ht := hcont.continuousAt.preimage_mem_nhds
+      ((isOpen_unitsPrincipal p (padicUnitsDepth p)).mem_nhds
+        ((map_one (padicAlgClContinuousCyclotomicCharacter p ℚ_[p])).symm ▸ one_mem _))
+    filter_upwards [ht] with σ hσ
+    rw [← padicAlgClContinuousCyclotomicCharacter_apply]
+    exact hσ
+  filter_upwards [h, hχ] with σ hσ hσχ
+  set x := cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv
+  have hx := norm_coe_sub_one_lt_amiceRadius_zero_of_mem_unitsPrincipal hσχ
+  rw [padicUnitLog_eq_log hσχ, sub_eq_iff_eq_add'] at hσ
+  set l := NormedSpace.log ((x : ℤ_[p]) : ℚ_[p])
+  have hl : ‖l‖ < amiceRadius p 0 := by rwa [norm_log_of_norm_sub_one_lt hx]
+  have hl' : ‖algebraMap ℚ_[p] ℂ_[p] l‖ < amiceRadius p 0 := by rwa [norm_algebraMap']
+  have hsmul : σ • NormedSpace.exp ((p ^ n) • c) = NormedSpace.exp (σ • ((p ^ n) • c)) :=
+    map_exp_of_norm_lt (MulSemiringAction.toRingHom _ ℂ_[p] σ) (continuous_const_smul σ) hn
+  have hpow : ‖(p ^ n) • algebraMap ℚ_[p] ℂ_[p] l‖ < amiceRadius p 0 := by
+    rw [nsmul_eq_mul, norm_mul]
+    exact (mul_le_of_le_one_left (norm_nonneg _)
+      (IsUltrametricDist.norm_natCast_le_one ℂ_[p] _)).trans_lt hl'
+  rw [PadicComplex.twist_zero, one_mul, hsmul, smul_comm σ, hσ, smul_add,
+    exp_add_of_norm_lt hn hpow, exp_nsmul_of_norm_lt _ hl',
+    ← map_exp_of_norm_lt _ (continuous_algebraMap ℚ_[p] ℂ_[p]) hl,
+    exp_log_of_norm_sub_one_lt hx, PadicComplex.twist_def, zpow_natCast, mul_comm,
+    Units.val_pow_eq_pow_val, PadicInt.coe_pow, map_pow]
 
 namespace TauCeti
 
@@ -70,23 +124,16 @@ theorem padicAlgClLogCyclotomicCharacter_apply (σ : PadicAlgCl p ≃ₐ[K] Padi
 /-- **`log χ` is not trivial on `G_K`** for `K` finite over `ℚ_p`. -/
 theorem padicAlgClLogCyclotomicCharacter_ne_one [FiniteDimensional ℚ_[p] K] :
     padicAlgClLogCyclotomicCharacter p K ≠ 1 := by
-  -- Otherwise every `χ(σ)` is a root of unity, so `χ(σ) ^ n = 1` for a fixed `n > 0`, and `1`
-  -- would be a nonzero invariant of the Tate twist `ℂ_p(n)`.
+  -- Otherwise `0 ∈ ℂ_p` would exhibit `log χ` as a coboundary on an open subgroup.
   intro h
-  set n := (p ^ padicUnitsDepth p).totient
-  have hn : (n : ℤ) ≠ 0 :=
-    Int.natCast_ne_zero.mpr (Nat.totient_pos.mpr (pow_pos (Fact.out : p.Prime).pos _)).ne'
-  refine one_ne_zero (PadicComplex.eq_zero_of_forall_cyclotomicCharacter_zpow_mul_smul_eq
-    (K := K) hn (y := 1) fun σ => ?_)
-  -- `χ(σ)` has trivial logarithm, so it is a root of unity, and its `n`-th power is `1`.
-  have hlog : padicUnitLog p (cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv) = 0 := by
+  refine PadicComplex.not_eventually_smul_sub_eq_padicUnitLog (0 : ℂ_[p]) <| eventually_of_mem
+    ((AlgEquiv.isOpenEmbedding_restrictScalarsHom ℚ_[p] K (PadicAlgCl p)).isOpen_range.mem_nhds
+      ⟨1, map_one _⟩) ?_
+  rintro _ ⟨σ, rfl⟩
+  have hσ : padicUnitLog p (cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv) = 0 := by
     simpa [h] using (padicAlgClLogCyclotomicCharacter_apply p K σ).symm
-  have htors := padicUnitLog_eq_zero_iff.mp hlog
-  rw [← CommGroup.mem_torsion, torsion_padicIntUnits_eq_range_section] at htors
-  obtain ⟨δ, hδ⟩ := htors
-  have hpow : cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv ^ (n : ℤ) = 1 := by
-    rw [zpow_natCast, ← hδ, padicUnitsSection_pow_totient]
-  simp [hpow]
+  exact (sub_eq_zero.mpr (smul_zero (σ.restrictScalars ℚ_[p]))).trans
+    ((congrArg (algebraMap ℚ_[p] ℂ_[p]) hσ).trans (map_zero _)).symm
 
 /-- **The `log χ` extension of `ℚ_p` by `ℚ_p` does not split** for `K` finite over `ℚ_p`: the
 conflation `0 → ℚ_p → E(log χ) → ℚ_p → 0` of Banach representations of `G_K` has no splitting,

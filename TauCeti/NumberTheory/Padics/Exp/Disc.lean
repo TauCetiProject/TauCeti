@@ -78,6 +78,7 @@ disc `‖x‖ ≤ p ^ (-i)` of the least depth `i` with `1 < (p - 1) i`
   functional equation for commuting elements, with the commutative forms
   `TauCeti.exp_add_of_norm_lt`, `TauCeti.exp_sum_of_norm_lt`.
 * `TauCeti.exp_nsmul_of_norm_lt`, `TauCeti.exp_zsmul_of_norm_lt`: `exp (n • x) = exp x ^ n`.
+* `TauCeti.map_exp_of_norm_lt`: continuous ring homomorphisms commute with `exp` on the disc.
 * `TauCeti.norm_exp_sub_exp_of_norm_lt`: `‖exp x - exp y‖ = ‖x - y‖` on the disc, without
   assuming that `x` and `y` commute.
 * `TauCeti.norm_exp_sub_one_of_norm_lt`: `‖exp x - 1‖ = ‖x‖`.
@@ -268,6 +269,13 @@ variable [CompleteSpace A]
 theorem expSeries_hasSum_exp_of_norm_lt {x : A} (hx : ‖x‖ < amiceRadius p 0) :
     HasSum (fun n ↦ (n ! : ℚ_[p])⁻¹ • x ^ n) (exp x) :=
   expSeries_hasSum_exp_of_mem_ball' x (mem_eball_radius_expSeries hx)
+
+/-- Continuous ring homomorphisms commute with the exponential on its disc: for `‖x‖ < r₀`,
+`f (exp x) = exp (f x)`. -/
+theorem map_exp_of_norm_lt {B F : Type*} [NormedRing B] [NormedAlgebra ℚ_[p] B] [FunLike F A B]
+    [RingHomClass F A B] (f : F) (hf : Continuous f) {x : A} (hx : ‖x‖ < amiceRadius p 0) :
+    f (exp x) = exp (f x) :=
+  map_exp_of_mem_ball f hf x (mem_eball_radius_expSeries hx)
 
 /-- **The functional equation of the `p`-adic exponential for commuting elements.** If `x` and `y`
 commute and `‖x‖, ‖y‖ < r₀`, then `exp (x + y) = exp x * exp y`. -/

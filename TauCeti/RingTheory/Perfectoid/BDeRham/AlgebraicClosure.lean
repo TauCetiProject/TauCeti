@@ -24,6 +24,7 @@ Galois group.
 * `PadicAlgCl.toBDeRhamPlus`: the embedding `PadicAlgCl p → B_dR⁺`.
 * `PadicAlgCl.bDeRhamPlusResidue_toBDeRhamPlus`, `PadicAlgCl.toBDeRhamPlus_padicInt`,
   `PadicAlgCl.eq_toBDeRhamPlus`: its two defining properties and its uniqueness.
+* `PadicAlgCl.toBDeRhamPlus_algebraMap_padic`: it extends the structure map `ℚ_p → B_dR⁺`.
 * `PadicAlgCl.smul_toBDeRhamPlus`: it commutes with `Gal(PadicAlgCl p / K)`.
 
 ## Provenance
@@ -110,6 +111,16 @@ theorem toBDeRhamPlus_padicInt (c : ℤ_[p]) :
     toBDeRhamPlus p (algebraMap ℚ_[p] (PadicAlgCl p) c) =
       TauCeti.toBDeRhamPlus O p (TauCeti.WittVector.padicIntHom p (PreTilt O p) c) :=
   (existsUnique_toBDeRhamPlus p).choose_spec.1.1 c
+
+-- Not `@[simp]`: on `ℤ_p` the simp normal form is that of `toBDeRhamPlus_padicInt`.
+/-- The embedding `PadicAlgCl p → B_dR⁺` is the structure map on `ℚ_p`. -/
+theorem toBDeRhamPlus_algebraMap_padic (x : ℚ_[p]) :
+    toBDeRhamPlus p (algebraMap ℚ_[p] (PadicAlgCl p) x) = algebraMap ℚ_[p] (BDeRhamPlus O p) x := by
+  have h : (toBDeRhamPlus p).comp (algebraMap ℚ_[p] (PadicAlgCl p)) =
+      algebraMap ℚ_[p] (BDeRhamPlus O p) :=
+    IsLocalization.ringHom_ext (nonZeroDivisors ℤ_[p]) <| RingHom.ext fun c ↦ by
+      simp [algebraMap_bDeRhamPlus_padicInt]
+  exact RingHom.congr_fun h x
 
 /-- The embedding into `B_dR⁺` lifts the inclusion of `PadicAlgCl p` in `ℂ_p` along `θ`. -/
 @[simp]
