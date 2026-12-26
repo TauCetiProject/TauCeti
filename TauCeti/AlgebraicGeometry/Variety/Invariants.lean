@@ -11,7 +11,6 @@ public import TauCeti.AlgebraicGeometry.Cohomology.Genus.GeometricallyIntegral
 public import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Power
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Forms.Pullback
-public import TauCeti.AlgebraicGeometry.Variety.SmoothProjective
 
 /-!
 # Plurigenera and Hodge numbers of type `(p, 0)`
@@ -20,11 +19,9 @@ Let `X` be a scheme smooth over a field `k`, with sheaf of differential `p`-form
 `Ωᵖ_{X/k} = ⋀ᵖ Ω_{X/k}` (`TauCeti.AlgebraicGeometry.differentialForms`). This file defines the
 numerical invariants of `X` that are read off from global differential forms:
 
-* the *canonical sheaf* `ω_X = det Ω_{X/k}`, the determinant of the finite locally free sheaf of
-  relative differentials; on a scheme smooth of relative dimension `n` it is the sheaf of top
-  forms `Ωⁿ_{X/k}` (`TauCeti.AlgebraicGeometry.differentialFormsIsoDet`);
 * the *plurigenera* `P_m(X) = h⁰(X, ω_X^{⊗m})` for `m ≥ 0`, with `ω_X^{⊗0} = 𝒪_X`, and the
-  *geometric genus* `p_g(X) = P_1(X)`;
+  *geometric genus* `p_g(X) = P_1(X)`, where `ω_X = det Ω_{X/k}` is the canonical sheaf
+  (`AlgebraicGeometry.Scheme.canonicalSheaf`);
 * the *Hodge numbers of type `(p, 0)`*, `h^{p,0}(X) = h⁰(X, Ωᵖ_{X/k})`, defined on every scheme
   over `k`;
 * the *irregularity* `q(X) = h¹(X, 𝒪_X)`.
@@ -54,7 +51,6 @@ positive plurigenera vanish on separably uniruled ones; neither fact is proved i
 
 ## Main declarations
 
-* `AlgebraicGeometry.Scheme.canonicalSheaf k X`: the canonical sheaf `ω_X = det Ω_{X/k}`;
 * `AlgebraicGeometry.Scheme.plurigenus k X m`: the plurigenus `P_m(X)`;
 * `AlgebraicGeometry.Scheme.geometricGenus k X`: the geometric genus `p_g(X)`;
 * `AlgebraicGeometry.Scheme.hodgeNumberZero k X p`: the Hodge number `h^{p,0}(X)`;
@@ -62,9 +58,9 @@ positive plurigenera vanish on separably uniruled ones; neither fact is proved i
 
 ## References
 
-* R. Hartshorne, *Algebraic Geometry*, GTM 52, Springer, 1977, Section II.8 (the canonical sheaf,
-  the geometric genus and the plurigenera, before Theorem II.8.19, and the Hodge numbers
-  `h⁰(Ωᵖ)` of Exercise II.8.8) and Remark III.7.12.3 (the irregularity).
+* R. Hartshorne, *Algebraic Geometry*, GTM 52, Springer, 1977, Section II.8 (the canonical sheaf
+  and the geometric genus, before Theorem II.8.19; the plurigenera and the Hodge numbers `h⁰(Ωᵖ)`,
+  Exercise II.8.8) and Remark III.7.12.3 (the irregularity).
 -/
 
 public section
@@ -82,20 +78,6 @@ noncomputable section
 variable (k : Type u) [Field k] (X : Scheme.{u}) [X.Over (Spec (.of k))]
 
 /-! ### Definitions -/
-
-/-- The **canonical sheaf** `ω_X = det Ω_{X/k}` of a scheme `X` smooth over a field `k`: the
-determinant of the finite locally free sheaf of relative differentials. On a scheme smooth of
-relative dimension `n` it is the sheaf of top-degree forms `Ωⁿ_{X/k}`
-(`TauCeti.AlgebraicGeometry.differentialFormsIsoDet`). -/
-def _root_.AlgebraicGeometry.Scheme.canonicalSheaf [Smooth (X ↘ Spec (.of k))] :
-    InvertibleSheaf X :=
-  FiniteLocallyFreeSheaf.det (FiniteLocallyFreeSheaf.relativeDifferentials k X)
-
-/-- The canonical sheaf is the determinant of the sheaf of relative differentials. -/
-lemma _root_.AlgebraicGeometry.Scheme.canonicalSheaf_def [Smooth (X ↘ Spec (.of k))] :
-    X.canonicalSheaf k =
-      FiniteLocallyFreeSheaf.det (FiniteLocallyFreeSheaf.relativeDifferentials k X) :=
-  (rfl)
 
 /-- The **`m`-th plurigenus** `P_m(X) = dim_k H⁰(X, ω_X^{⊗m})` of a scheme `X` smooth over a field
 `k`, where the tensor power is taken in `X.Modules`, with `ω_X^{⊗0} = 𝒪_X`. -/
@@ -221,14 +203,14 @@ theorem _root_.AlgebraicGeometry.Scheme.hodgeNumberZero_eq_zero_of_lt {n p : ℕ
 
 omit [Smooth (X ↘ Spec (.of k))] in
 /-- **`h^{n,0} = p_g`.** On a scheme smooth of relative dimension `n` over `k`, the global
-`n`-forms are the global sections of the canonical sheaf, since `Ωⁿ_{X/k} ≅ det Ω_{X/k}`. -/
+`n`-forms are the global sections of the canonical sheaf, since `Ωⁿ_{X/k} ≅ ω_X`. -/
 theorem _root_.AlgebraicGeometry.Scheme.hodgeNumberZero_eq_geometricGenus (n : ℕ)
     [SmoothOfRelativeDimension n (X ↘ Spec (.of k))] :
     haveI := SmoothOfRelativeDimension.smooth n (X ↘ Spec (.of k))
     X.hodgeNumberZero k n = X.geometricGenus k := by
   have := SmoothOfRelativeDimension.smooth n (X ↘ Spec (.of k))
   rw [Scheme.geometricGenus_def, Scheme.plurigenus_one, Scheme.hodgeNumberZero_def,
-    finrank_cohomology_congr k (differentialFormsIsoDet k X n) 0, Scheme.canonicalSheaf_def]
+    finrank_cohomology_congr k (differentialFormsIsoCanonicalSheaf k X n) 0]
 
 /-! ### Invariance under isomorphisms -/
 
@@ -249,9 +231,8 @@ identifies `f^* ω_Y` with `ω_X` through its cotangent map, hence `f^* ω_Y^{�
 theorem _root_.AlgebraicGeometry.Scheme.plurigenus_eq_of_isIso {Y : Scheme.{u}}
     [Y.Over (Spec (.of k))] [Smooth (Y ↘ Spec (.of k))] (f : X ⟶ Y) [IsIso f]
     [f.IsOver (Spec (.of k))] (m : ℕ) : X.plurigenus k m = Y.plurigenus k m := by
-  rw [Scheme.plurigenus_def, Scheme.plurigenus_def, Scheme.canonicalSheaf_def,
-    Scheme.canonicalSheaf_def, ← finrank_cohomology_congr k
-      (pullbackTensorPowIsoOfIso f (pullbackDetRelativeDifferentialsIso k f) m) 0,
+  rw [Scheme.plurigenus_def, Scheme.plurigenus_def, ← finrank_cohomology_congr k
+      (pullbackTensorPowIsoOfIso f (pullbackCanonicalSheafIso k f) m) 0,
     f.finrank_cohomology_pullback_of_isIso k]
 
 omit [Smooth (X ↘ Spec (.of k))] in
@@ -287,13 +268,12 @@ include H in
 sheaf commutes with base change. -/
 theorem plurigenus_eq_of_isPullback [Smooth (Y ↘ Spec (.of K))] [CompactSpace X]
     [QuasiSeparatedSpace X] (m : ℕ) : Y.plurigenus K m = X.plurigenus k m := by
-  rw [Scheme.plurigenus_def, Scheme.plurigenus_def, Scheme.canonicalSheaf_def,
-    Scheme.canonicalSheaf_def, ← finrank_cohomology_congr K
-      (pullbackTensorPowIsoOfIso g (detRelativeDifferentialsBaseChangeIso H) m) 0]
+  rw [Scheme.plurigenus_def, Scheme.plurigenus_def, ← finrank_cohomology_congr K
+      (pullbackTensorPowIsoOfIso g (canonicalSheafBaseChangeIso H) m) 0]
   -- The tensor power formed in `X.Modules` is the underlying sheaf of `objTensorPow`, which is
   -- quasi-coherent.
   exact finrank_cohomology_pullback_eq_of_isPullback H
-    (((FiniteLocallyFreeSheaf.relativeDifferentials k X).det.objTensorPow m).obj) 0
+    ((X.canonicalSheaf k).objTensorPow m).obj 0
 
 include H in
 omit [Smooth (X ↘ Spec (.of k))] in

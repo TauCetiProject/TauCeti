@@ -73,7 +73,10 @@ along any ring homomorphism `R → S`: `g^* det Ω_{X/R} ≅ det Ω_{X'/S}` for
 * `TauCeti.AlgebraicGeometry.pullbackDetRelativeDifferentialsIso`: the isomorphism
   `f^* det Ω_{Y/R} ≅ det Ω_{X/R}` along a morphism with invertible cotangent map;
 * `TauCeti.AlgebraicGeometry.detRelativeDifferentialsBaseChangeIso`: the isomorphism
-  `g^* det Ω_{X/R} ≅ det Ω_{X'/S}` for a base change `X' = X ×_{Spec R} Spec S`.
+  `g^* det Ω_{X/R} ≅ det Ω_{X'/S}` for a base change `X' = X ×_{Spec R} Spec S`;
+* `TauCeti.AlgebraicGeometry.pullbackCanonicalSheafIso` and
+  `TauCeti.AlgebraicGeometry.canonicalSheafBaseChangeIso`: the same two isomorphisms for the
+  canonical sheaf `AlgebraicGeometry.Scheme.canonicalSheaf`.
 
 ## References
 
@@ -302,6 +305,24 @@ lemma pullbackDetRelativeDifferentialsIso_def (f : X ⟶ Y) [f.IsOver (Spec (.of
             eqToIso (FiniteLocallyFreeSheaf.relativeDifferentials_obj R X).symm)) :=
   (rfl)
 
+variable (R) in
+/-- **Pullback of the canonical sheaf.** Along a morphism `f : X ⟶ Y` over `Spec R` whose cotangent
+map is an isomorphism, such as an isomorphism or an open immersion, `f^* ω_{Y/R} ≅ ω_{X/R}`. -/
+def pullbackCanonicalSheafIso (f : X ⟶ Y) [f.IsOver (Spec (.of R))] [IsIso (cotangentMap R f)] :
+    (InvertibleSheaf.pullback f).obj (Y.canonicalSheaf R) ≅ X.canonicalSheaf R :=
+  eqToIso (by rw [Scheme.canonicalSheaf_def]) ≪≫ pullbackDetRelativeDifferentialsIso R f ≪≫
+    eqToIso (Scheme.canonicalSheaf_def R X).symm
+
+variable (R) in
+/-- `pullbackCanonicalSheafIso` is `pullbackDetRelativeDifferentialsIso`, read through
+`AlgebraicGeometry.Scheme.canonicalSheaf_def`. -/
+lemma pullbackCanonicalSheafIso_def (f : X ⟶ Y) [f.IsOver (Spec (.of R))]
+    [IsIso (cotangentMap R f)] :
+    pullbackCanonicalSheafIso R f =
+      eqToIso (by rw [Scheme.canonicalSheaf_def]) ≪≫ pullbackDetRelativeDifferentialsIso R f ≪≫
+        eqToIso (Scheme.canonicalSheaf_def R X).symm :=
+  (rfl)
+
 variable {S : Type u} [CommRing S] [Algebra R S] {X' : Scheme.{u}} [X'.Over (Spec (.of S))]
   [Smooth (X' ↘ Spec (.of S))] {g : X' ⟶ X}
 
@@ -332,6 +353,25 @@ lemma detRelativeDifferentialsBaseChangeIso_def
               FiniteLocallyFreeSheaf.relativeDifferentials_obj]) ≪≫
           relativeDifferentialsBaseChangeIso H ≪≫
           eqToIso (FiniteLocallyFreeSheaf.relativeDifferentials_obj S X').symm)) :=
+  (rfl)
+
+/-- **The canonical sheaf commutes with base change.** For a cartesian square
+`X' = X ×_{Spec R} Spec S`, `g^* ω_{X/R} ≅ ω_{X'/S}`. -/
+def canonicalSheafBaseChangeIso
+    (H : IsPullback g (X' ↘ Spec (.of S)) (X ↘ Spec (.of R))
+      (Spec.map (CommRingCat.ofHom (algebraMap R S)))) :
+    (InvertibleSheaf.pullback g).obj (X.canonicalSheaf R) ≅ X'.canonicalSheaf S :=
+  eqToIso (by rw [Scheme.canonicalSheaf_def]) ≪≫ detRelativeDifferentialsBaseChangeIso H ≪≫
+    eqToIso (Scheme.canonicalSheaf_def S X').symm
+
+/-- `canonicalSheafBaseChangeIso` is `detRelativeDifferentialsBaseChangeIso`, read through
+`AlgebraicGeometry.Scheme.canonicalSheaf_def`. -/
+lemma canonicalSheafBaseChangeIso_def
+    (H : IsPullback g (X' ↘ Spec (.of S)) (X ↘ Spec (.of R))
+      (Spec.map (CommRingCat.ofHom (algebraMap R S)))) :
+    canonicalSheafBaseChangeIso H =
+      eqToIso (by rw [Scheme.canonicalSheaf_def]) ≪≫ detRelativeDifferentialsBaseChangeIso H ≪≫
+        eqToIso (Scheme.canonicalSheaf_def S X').symm :=
   (rfl)
 
 end CanonicalLine

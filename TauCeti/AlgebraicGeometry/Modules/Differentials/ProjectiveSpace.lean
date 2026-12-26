@@ -57,6 +57,8 @@ other charts, these local generators change exactly as the standard generators `
 * `Module.Basis.lineBundleClassMk_differentialForms`: the canonical class is `[𝒪(-n-1)]`;
 * `Module.Basis.lineBundleClassMk_det_relativeDifferentials_proj`: the class of `det Ω_{ℙ/R}` is
   `[𝒪(-n-1)]`;
+* `Module.Basis.lineBundleClassMk_canonicalSheaf`: the class of the canonical sheaf `ω_{ℙ/R}` is
+  `[𝒪(-n-1)]`;
 * `Module.Basis.picardTwistEquiv_mk_differentialForms`: over a field and for `n ≥ 1`, under
   `Pic ℙ ≃ ℤ` the canonical class is `-(n + 1)`.
 
@@ -536,6 +538,13 @@ theorem lineBundleClassMk_det_relativeDifferentials_proj [Module.Free R M] [Modu
     rw [over_eq_projToSpec]
     simpa using smoothOfRelativeDimension_projToSpec R b
   rw [← LineBundleClass.mk_canonicalBundle_eq_mk_det R n, b.lineBundleClassMk_canonicalBundle]
+
+include b in
+/-- **The canonical sheaf of projective space** `ω_{ℙ/R}` has the class of `𝒪(-n-1)`. -/
+theorem lineBundleClassMk_canonicalSheaf [Module.Free R M] [Module.Finite R M] :
+    LineBundleClass.mk ((ℙ).canonicalSheaf R) =
+      LineBundleClass.mk ⟨Proj.twistingSheaf 𝒮 (-((n : ℤ) + 1)), inferInstance⟩ := by
+  rw [Scheme.canonicalSheaf_def, b.lineBundleClassMk_det_relativeDifferentials_proj]
 
 /-- **The degree of the canonical class of projective space.** Over a field, under the
 identification `Pic ℙ ≃ ℤ` by the twisting degree, the canonical class of `ℙ = Proj (Sym V)` with

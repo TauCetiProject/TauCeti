@@ -10,6 +10,8 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Smooth
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.BaseChange
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.BaseChange
 
 /-!
 # Smooth projective varieties
@@ -40,6 +42,10 @@ projective variety is smooth and proper over `k`, by instances, and it is integr
   `X` is `n`;
 * `AlgebraicGeometry.Scheme.IsSmoothProjectiveVariety.of_isIso`: the condition transports along
   isomorphisms over `k`;
+* `AlgebraicGeometry.Scheme.IsSmoothProjectiveVariety.of_isPullback`: the condition is preserved by
+  extension of the base field;
+* `TauCeti.SymmetricAlgebra.isSmoothProjectiveVariety_proj`: the projective space `ℙ(V)` with
+  `dim V = n + 1` is a smooth projective variety of dimension `n`;
 * the instance `(projectiveLine k).IsSmoothProjectiveVariety k 1`: the projective line is a
   smooth projective curve.
 
@@ -112,15 +118,42 @@ theorem of_isIso {n : ℕ} {Y : Scheme.{u}} [Y.Over (Spec (.of k))] (f : X ⟶ Y
     X.IsSmoothProjectiveVariety k n := by
   refine (isSmoothProjectiveVariety_iff n).2 ⟨?_, IsProjectiveOver.of_isClosedImmersion k f, ?_⟩
   · rw [← comp_over f (Spec (.of k))]
-    -- The isomorphism contributes relative dimension zero.
-    have h : SmoothOfRelativeDimension (0 + n) (f ≫ (Y ↘ Spec (.of k))) := inferInstance
-    rwa [zero_add] at h
+    exact MorphismProperty.RespectsIso.precomp (@SmoothOfRelativeDimension n) f _ inferInstance
   · rw [← comp_over f (Spec (.of k))]
     exact MorphismProperty.RespectsIso.precomp _ f _ inferInstance
+
+/-- **Extension of the base field.** If `X` is a smooth projective variety of dimension `n` over
+`k` and `K` is an extension field of `k`, then `Y = X ×_k K` is a smooth projective variety of
+dimension `n` over `K`. -/
+theorem of_isPullback {n : ℕ} {K : Type u} [Field K] [Algebra k K] {Y : Scheme.{u}}
+    [Y.Over (Spec (.of K))] {g : Y ⟶ X}
+    (H : IsPullback g (Y ↘ Spec (.of K)) (X ↘ Spec (.of k))
+      (Spec.map (CommRingCat.ofHom (algebraMap k K)))) [X.IsSmoothProjectiveVariety k n] :
+    Y.IsSmoothProjectiveVariety K n :=
+  (isSmoothProjectiveVariety_iff n).2
+    ⟨MorphismProperty.of_isPullback (P := @SmoothOfRelativeDimension n) H inferInstance,
+      IsProjectiveOver.of_isPullback H,
+      MorphismProperty.of_isPullback (P := @GeometricallyIntegral) H inferInstance⟩
 
 end IsSmoothProjectiveVariety
 
 end AlgebraicGeometry.Scheme
+
+namespace TauCeti.SymmetricAlgebra
+
+universe u
+
+/-- **Projective space is a smooth projective variety**: for a vector space `V` of dimension `n + 1`
+over `k`, `ℙ(V) = Proj (Sym V)` is a smooth projective variety of dimension `n`. -/
+theorem isSmoothProjectiveVariety_proj {k V : Type u} [Field k] [AddCommGroup V] [Module k V]
+    {n : ℕ} (hV : Module.finrank k V = n + 1) :
+    (Proj (homogeneousSubmodule k V)).IsSmoothProjectiveVariety k n := by
+  have : FiniteDimensional k V := Module.finite_of_finrank_eq_succ hV
+  have : Nontrivial V := Module.nontrivial_of_finrank_eq_succ hV
+  exact (Scheme.isSmoothProjectiveVariety_iff n).2
+    ⟨smoothOfRelativeDimension_proj_of_finrank_eq_succ hV, inferInstance, inferInstance⟩
+
+end TauCeti.SymmetricAlgebra
 
 namespace TauCeti.AlgebraicGeometry.projectiveLine
 
@@ -129,6 +162,7 @@ universe u
 variable (k : Type u) [Field k]
 
 /-- **The projective line is a smooth projective curve** over every field `k`. -/
-instance isSmoothProjectiveVariety : (projectiveLine k).IsSmoothProjectiveVariety k 1 where
+instance isSmoothProjectiveVariety : (projectiveLine k).IsSmoothProjectiveVariety k 1 :=
+  SymmetricAlgebra.isSmoothProjectiveVariety_proj (by simp)
 
 end TauCeti.AlgebraicGeometry.projectiveLine
