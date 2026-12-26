@@ -98,7 +98,7 @@ theorem isSystemSolution_iff {M : Matrix ι ι A} {Y : Matrix ι τ B} :
   simp [isSystemSolution_def, ← Matrix.ext_iff, Matrix.mul_apply]
 
 /-- Multiplying both sides of a system by an element of `A` preserves its solutions. -/
-theorem IsSystemSolution.smul {M : Matrix ι ι A} {Y : Matrix ι τ B}
+theorem IsSystemSolution.mul_left {M : Matrix ι ι A} {Y : Matrix ι τ B}
     (hY : IsSystemSolution D φ q M Y) (r : A) : IsSystemSolution D φ (r * q) (r • M) Y := by
   rw [isSystemSolution_iff] at hY ⊢
   intro i t
@@ -106,10 +106,10 @@ theorem IsSystemSolution.smul {M : Matrix ι ι A} {Y : Matrix ι τ B}
 
 /-- Multiplying both sides of a system by an element of `A` preserves its solutions, with the new
 factor of the denominator on the right. -/
-theorem IsSystemSolution.smul_right {M : Matrix ι ι A} {Y : Matrix ι τ B}
+theorem IsSystemSolution.mul_right {M : Matrix ι ι A} {Y : Matrix ι τ B}
     (hY : IsSystemSolution D φ q M Y) (r : A) : IsSystemSolution D φ (q * r) (r • M) Y := by
   rw [mul_comm q r]
-  exact hY.smul r
+  exact hY.mul_left r
 
 /-- The zero matrix is a solution of every system. -/
 @[simp]

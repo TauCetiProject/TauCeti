@@ -134,7 +134,7 @@ theorem SolvesSystem.sum {κ : Type*} (s : Finset κ) (c : κ → R) {F : κ →
 /-- Multiplying `T` and `M` by a common polynomial keeps every solution. -/
 theorem SolvesSystem.mul_left (P : R[X]) (hF : SolvesSystem T M F) :
     SolvesSystem (P * T) (P • M) F :=
-  solvesSystem_iff_isSystemSolution.2 ((solvesSystem_iff_isSystemSolution.1 hF).smul P)
+  solvesSystem_iff_isSystemSolution.2 ((solvesSystem_iff_isSystemSolution.1 hF).mul_left P)
 
 end Semiring
 

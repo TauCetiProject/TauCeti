@@ -26,11 +26,13 @@ equation may have poles, and different equations may be used for different serie
 These series form a `K`-algebra (`PowerSeries.holonomicSubalgebra`), which is closed under
 multiplication by any rational function without a pole at the origin, even one with poles in `U`
 (`PowerSeries.IsHolonomicOn.of_smul_eq_smul`). In particular the expansions of such rational
-functions are holonomic on every set (`PowerSeries.isHolonomicOn_of_coe_eq`). To see this, replace the equations of `f` and `g` by
-first-order linear systems. An invertible matrix of meromorphic solutions exists for the direct sum
-and for the tensor product of two systems as soon as one exists for each of them, and it
-provides a full meromorphic solution basis for the scalar equation of `f + g` or `f * g` extracted
-from the system (`PowerSeries.IsHolonomicOn.of_isSystemSolution`).
+functions are holonomic on every set (`PowerSeries.isHolonomicOn_of_coe_eq`).
+
+To see that the sum and the product of two holonomic series `f` and `g` are holonomic, replace their
+equations by first-order linear systems. An invertible matrix of meromorphic solutions exists for
+the direct sum and for the tensor product of two systems as soon as one exists for each of them, and
+it provides a full meromorphic solution basis for the scalar equation of `f + g` or `f * g`
+extracted from the system (`PowerSeries.IsHolonomicOn.of_isSystemSolution`).
 
 The scalars `k` can be extended (`PowerSeries.IsHolonomicOn.tower_top`), and so can the
 coefficients `K` of the series (`PowerSeries.IsHolonomicOn.map`).
@@ -212,11 +214,11 @@ theorem IsHolonomicOn.add (hf : IsHolonomicOn k U f) (hg : IsHolonomicOn k U g) 
   obtain ⟨m, q, M, c, y, hq, hy, hfy, hU⟩ := hf.exists_isSystemSolution
   obtain ⟨n, r, N, d, z, hr, hz, hgz, hV⟩ := hg.exists_isSystemSolution
   refine .of_isSystemSolution (mul_ne_zero hr hq) (mul_ne_zero hr hq)
-    ((hy.smul r).fromRows (hz.smul_right q)) (fun α hα ↦ ?_)
+    ((hy.mul_left r).fromRows (hz.mul_right q)) (fun α hα ↦ ?_)
     (c := Sum.elim (r • c) (q • d)) ?_
   · obtain ⟨Y, hY, hYu⟩ := hU α hα
     obtain ⟨Z, hZ, hZu⟩ := hV α hα
-    exact ⟨_, (hY.smul r).fromBlocks (hZ.smul_right q), by
+    exact ⟨_, (hY.mul_left r).fromBlocks (hZ.mul_right q), by
       rw [Matrix.det_fromBlocks_zero₂₁]
       exact hYu.mul hZu⟩
   · simp only [Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, fromRows_apply_inl,
@@ -233,10 +235,10 @@ theorem IsHolonomicOn.mul (hf : IsHolonomicOn k U f) (hg : IsHolonomicOn k U g) 
       (1 : Matrix (Fin m) (Fin m) k[X]) ⊗ₖ (q • N))
     (y := (y ⊗ₖ z).submatrix id fun _ ↦ ((), ())) (c := fun i ↦ c i.1 * d i.2)
     ?_ (fun α hα ↦ ?_) ?_
-  · exact ((hy.smul r).kronecker (hz.smul_right q)).submatrix_right _
+  · exact ((hy.mul_left r).kronecker (hz.mul_right q)).submatrix_right _
   · obtain ⟨Y, hY, hYu⟩ := hU α hα
     obtain ⟨Z, hZ, hZu⟩ := hV α hα
-    refine ⟨_, (hY.smul r).kronecker (hZ.smul_right q), ?_⟩
+    refine ⟨_, (hY.mul_left r).kronecker (hZ.mul_right q), ?_⟩
     rw [Matrix.det_kronecker]
     exact (hYu.pow _).mul (hZu.pow _)
   · rw [Fintype.sum_prod_type]
@@ -244,8 +246,7 @@ theorem IsHolonomicOn.mul (hf : IsHolonomicOn k U f) (hg : IsHolonomicOn k U g) 
     simp only [← smul_mul_smul_comm, ← Finset.mul_sum, ← Finset.sum_mul, ← hfy, ← hgz]
     rw [smul_mul_smul_comm, smul_mul_smul_comm, mul_comm r q]
 
-/-- A constant multiple of a series that is holonomic on `U` is holonomic on `U`. The constant can be
-any element of `K`. -/
+/-- A multiple of a series that is holonomic on `U` by any constant in `K` is holonomic on `U`. -/
 protected theorem IsHolonomicOn.smul (hf : IsHolonomicOn k U f) (c : K) :
     IsHolonomicOn k U (c • f) := by
   rw [smul_eq_C_mul]
