@@ -86,8 +86,10 @@ open TauCeti
 
 universe u v w x
 
-variable {R : Type u} {H : Type v} {X : Type w} [CommRing R] [CommRing H] [Bialgebra R H]
-  [CommGroup X] (π : H →ₐc[R] MonoidAlgebra R X)
+section
+
+variable {R : Type u} {H : Type v} {X : Type w} [CommSemiring R] [Semiring H] [Bialgebra R H]
+  [Monoid X] (π : H →ₐc[R] MonoidAlgebra R X)
 
 /-- The cocharacter `𝔾ₘ → D(X) → G` given by a cocharacter `ψ` of the diagonalizable group
 `D(X)`, where `π` presents the group morphism `D(X) → G`. -/
@@ -123,7 +125,7 @@ theorem cocharacter_id_comp (ψ : X →* Multiplicative ℤ) :
 
 /-- Composition with a homomorphism `G → G'`, presented by `f`: the cocharacter `𝔾ₘ → D(X) → G`
 followed by `G → G'` is the cocharacter of `G'` through `D(X) → G → G'`. -/
-theorem cocharacter_comp {H' : Type*} [CommRing H'] [Bialgebra R H'] (f : H' →ₐc[R] H)
+theorem cocharacter_comp {H' : Type*} [Semiring H'] [Bialgebra R H'] (f : H' →ₐc[R] H)
     (ψ : X →* Multiplicative ℤ) :
     (π.cocharacter ψ).comp f = (π.comp f).cocharacter ψ := by
   rw [← cocharacter_id_comp, ← cocharacter_id_comp (π.comp f), BialgHom.comp_assoc]
@@ -135,6 +137,47 @@ theorem ker_le_ker_cocharacter (ψ : X →* Multiplicative ℤ) :
   intro h hh
   rw [RingHom.mem_ker] at hh ⊢
   simp_all [cocharacter]
+
+/-- The `n`-th power of a cocharacter of `D(X)` gives the `n`-th power `t ↦ λ(tⁿ)` of its
+cocharacter. -/
+theorem cocharacter_pow (ψ : X →* Multiplicative ℤ) (n : ℤ) :
+    π.cocharacter (ψ ^ n) = (π.cocharacter ψ).powCocharacter n := by
+  ext h : 1
+  rw [BialgHom.powCocharacter_apply]
+  simp only [cocharacter, BialgHom.comp_apply]
+  induction π h using MonoidAlgebra.induction_linear with
+  | zero => simp
+  | add x y hx hy => simp only [map_add, hx, hy, AddMonoidAlgebra.mapDomain_add]
+  | single χ a =>
+    simp only [MonoidAlgebra.mapDomainBialgHom_single, BialgEquiv.toBialgHom_eq_ofClass,
+      BialgHom.coe_ofClass, AddMonoidAlgebra.toMultiplicativeBialgEquiv_symm_single,
+      pow_apply, AddMonoidAlgebra.mapDomain_single,
+      toAdd_zpow, smul_eq_mul]
+    rw [mul_comm]
+
+/-- The inverse of a cocharacter of `D(X)` gives the opposite cocharacter `t ↦ λ(t⁻¹)`. -/
+@[simp]
+theorem cocharacter_inv (ψ : X →* Multiplicative ℤ) :
+    π.cocharacter ψ⁻¹ = (π.cocharacter ψ).oppositeCocharacter := by
+  rw [← zpow_neg_one, cocharacter_pow, powCocharacter_neg_one]
+
+/-- Distinct cocharacters of a closed diagonalizable subgroup `D(X)` of `G` give distinct
+cocharacters of `G`. -/
+theorem cocharacter_injective [Nontrivial R] {π : H →ₐc[R] MonoidAlgebra R X}
+    (hπ : Function.Surjective π) : Function.Injective π.cocharacter := by
+  intro ψ ψ' h
+  ext χ
+  obtain ⟨x, hx⟩ := hπ (MonoidAlgebra.single χ 1)
+  have hsingle (ψ : X →* Multiplicative ℤ) :
+      π.cocharacter ψ x = AddMonoidAlgebra.single (ψ χ).toAdd 1 := by
+    rw [← cocharacter_id_comp, comp_apply, hx, cocharacter_id_single]
+  exact Multiplicative.toAdd.injective (AddMonoidAlgebra.single_left_injective one_ne_zero
+    ((hsingle ψ).symm.trans ((DFunLike.congr_fun h x).trans (hsingle ψ'))))
+
+end
+
+variable {R : Type u} {H : Type v} {X : Type w} [CommRing R] [CommRing H] [Bialgebra R H]
+  [CommGroup X] (π : H →ₐc[R] MonoidAlgebra R X)
 
 /-! ### Points -/
 
@@ -193,29 +236,6 @@ theorem pointsHom_cocharacter_one (u : Aˣ) :
 
 end Points
 
-/-- The `n`-th power of a cocharacter of `D(X)` gives the `n`-th power `t ↦ λ(tⁿ)` of its
-cocharacter. -/
-theorem cocharacter_pow (ψ : X →* Multiplicative ℤ) (n : ℤ) :
-    π.cocharacter (ψ ^ n) = (π.cocharacter ψ).powCocharacter n := by
-  ext h : 1
-  rw [BialgHom.powCocharacter_apply]
-  simp only [cocharacter, BialgHom.comp_apply]
-  induction π h using MonoidAlgebra.induction_linear with
-  | zero => simp
-  | add x y hx hy => simp only [map_add, hx, hy, AddMonoidAlgebra.mapDomain_add]
-  | single χ a =>
-    simp only [MonoidAlgebra.mapDomainBialgHom_single, BialgEquiv.toBialgHom_eq_ofClass,
-      BialgHom.coe_ofClass, AddMonoidAlgebra.toMultiplicativeBialgEquiv_symm_single,
-      pow_apply, AddMonoidAlgebra.mapDomain_single,
-      toAdd_zpow, smul_eq_mul]
-    rw [mul_comm]
-
-/-- The inverse of a cocharacter of `D(X)` gives the opposite cocharacter `t ↦ λ(t⁻¹)`. -/
-@[simp]
-theorem cocharacter_inv (ψ : X →* Multiplicative ℤ) :
-    π.cocharacter ψ⁻¹ = (π.cocharacter ψ).oppositeCocharacter := by
-  rw [← zpow_neg_one, cocharacter_pow, powCocharacter_neg_one]
-
 /-- The weight-`n` space of a representation for the cocharacter of `ψ` is the sum of the
 `D(X)`-weight spaces of the characters `χ` with `⟨χ, ψ⟩ = n`. -/
 theorem cocharacterWeightSpace_cocharacter (V : Type*) [AddCommMonoid V] [Module R V]
@@ -228,19 +248,6 @@ theorem cocharacterWeightSpace_cocharacter (V : Type*) [AddCommMonoid V] [Module
   refine iSup_congr fun χ ↦ iSup_congr_Prop ?_ fun _ ↦ rfl
   rw [Set.mem_preimage, Set.mem_singleton_iff, DiagonalizableGroup.pairing_def]
   exact ⟨fun h ↦ by rw [h, toAdd_ofAdd], fun h ↦ by rw [← h, ofAdd_toAdd]⟩
-
-/-- Distinct cocharacters of a closed diagonalizable subgroup `D(X)` of `G` give distinct
-cocharacters of `G`. -/
-theorem cocharacter_injective [Nontrivial R] {π : H →ₐc[R] MonoidAlgebra R X}
-    (hπ : Function.Surjective π) : Function.Injective π.cocharacter := by
-  intro ψ ψ' h
-  ext χ
-  obtain ⟨x, hx⟩ := hπ (MonoidAlgebra.single χ 1)
-  have hsingle (ψ : X →* Multiplicative ℤ) :
-      π.cocharacter ψ x = AddMonoidAlgebra.single (ψ χ).toAdd 1 := by
-    rw [← cocharacter_id_comp, comp_apply, hx, cocharacter_id_single]
-  exact Multiplicative.toAdd.injective (AddMonoidAlgebra.single_left_injective one_ne_zero
-    ((hsingle ψ).symm.trans ((DFunLike.congr_fun h x).trans (hsingle ψ'))))
 
 /-- A vector of weight `χ` for `D(X)` has weight `⟨χ, ψ⟩` for the cocharacter of `ψ`. -/
 theorem weightSpace_le_cocharacterWeightSpace_cocharacter (V : Type*) [AddCommMonoid V]
