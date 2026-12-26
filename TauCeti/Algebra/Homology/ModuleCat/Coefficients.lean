@@ -180,9 +180,9 @@ theorem smul_homologyCoefficients_eq_zero {N : ModuleCat.{u} A} {f : A}
   rw [← homologyCoefficients_map_smul_id, h, Functor.map_zero]
   simp
 
-/-- **Change of rings.** Let `f : A → S` be a ring homomorphism and `N` an `S`-module. The cohomology
-of `P` with coefficients in the restriction of `N` to `A` vanishes in degree `n` if and only if the
-cohomology of the extension of scalars of `P` with coefficients in `N` does. -/
+/-- **Change of rings.** Let `f : A → S` be a ring homomorphism and `N` an `S`-module. The
+cohomology of `P` with coefficients in the restriction of `N` to `A` vanishes in degree `n` if and
+only if the cohomology of the extension of scalars of `P` with coefficients in `N` does. -/
 theorem isZero_homologyCoefficients_restrictScalars_iff {S : Type u} [CommRing S] (f : A →+* S)
     (N : ModuleCat.{u} S) (n : ℤ) :
     IsZero ((P.homologyCoefficients n).obj ((ModuleCat.restrictScalars f).obj N)) ↔
