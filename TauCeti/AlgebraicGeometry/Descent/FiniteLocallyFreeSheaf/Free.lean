@@ -85,6 +85,7 @@ lemma mapFreeVectorBundleIso_inv_iso_hom_hom_hom (f : X ⟶ Y) :
   (rfl)
 
 /-- The identifications of the pullbacks of free sheaves are compatible with composition. -/
+@[reassoc]
 theorem mapFreeVectorBundleIso_comp (f : X ⟶ Y) (g : Y ⟶ Z) (h : X ⟶ Z) (hh : f ≫ g = h) :
     ((vectorBundlePseudofunctor n).core.mapComp' g.op.toLoc f.op.toLoc h.op.toLoc
         (by rw [← hh]; rfl)).hom.toNatTrans.app (freeVectorBundle n Z) ≫
@@ -116,6 +117,7 @@ theorem mapFreeVectorBundleIso_id_hom (f : X ⟶ X) (hf : f = 𝟙 X) :
 
 /-- The identifications of the pullbacks of free sheaves are compatible with the isomorphism that
 the pseudofunctor assigns to a commutative square `f ≫ g = f' ≫ g'`. -/
+@[reassoc]
 theorem isoMapOfCommSq_hom_comp_mapFreeVectorBundleIso {Y' : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z)
     (f' : X ⟶ Y') (g' : Y' ⟶ Z) (h : f ≫ g = f' ≫ g')
     (sq : CommSq g.op.toLoc g'.op.toLoc f.op.toLoc f'.op.toLoc) :

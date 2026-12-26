@@ -75,6 +75,9 @@ noncomputable def fiberProductSnd (X T : Over S) : ((fiberProduct S).obj X).obj 
 lemma fiberProductSnd_eq (X T : Over S) : fiberProductSnd X T = pullback.snd T.hom X.hom :=
   (rfl)
 
+-- This lemma and the next are not `simp` lemmas: `simp` rewrites the maps on their left sides to
+-- `pullback.lift` and `pullback.map` first (`fiberProduct_obj_map`, `fiberProduct_map_app`), so the
+-- `simpNF` linter rejects them.
 /-- The projection `T ×_S X ⟶ X` is natural in `T`. -/
 @[reassoc]
 lemma fiberProduct_obj_map_comp_fiberProductSnd (X : Over S) {T T' : Over S} (g : T ⟶ T') :

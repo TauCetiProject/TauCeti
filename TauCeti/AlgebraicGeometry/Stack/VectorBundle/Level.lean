@@ -205,6 +205,7 @@ lemma objEquivTrivialBundleIso_inv_iso_hom_hom_hom (T : Over B) :
 variable (N) in
 /-- The identifications of the pullbacks of the trivial bundle along `T ×_B N ⟶ N` are compatible
 with base change along `g : T' ⟶ T`. -/
+@[reassoc]
 lemma mappingConstIso_hom_comp_mapFreeVectorBundleIso {T T' : Over B} (g : T' ⟶ T) :
     (Pseudofunctor.mappingConstIso (Descent.vectorBundlePseudofunctor n).core N
         (Descent.freeVectorBundle n N.left) g.op.toLoc).hom ≫
@@ -218,6 +219,7 @@ lemma mappingConstIso_hom_comp_mapFreeVectorBundleIso {T T' : Over B} (g : T' �
 
 /-- The identifications of the pullbacks of the trivial bundle along `T ×_B N ⟶ N` are compatible
 with restriction along `j : N' ⟶ N`. -/
+@[reassoc]
 lemma mappingConstRestrictIso_hom_comp_mapFreeVectorBundleIso {N' : Over B} (j : N' ⟶ N)
     (T : Over B) :
     (Pseudofunctor.mappingConstRestrictIso (Descent.vectorBundlePseudofunctor n).core j
@@ -359,6 +361,10 @@ lemma exists_map_eq_iff {x y : (vectorBundleLevelStack n i).obj (.mk (op T))}
         ((vectorBundleStack.objEquiv n X T).functor.map a) ≫ r.inv.app _ :=
     (r.inv.naturality a).symm
   rw [Category.assoc, reassoc_of% hr]
+  -- What remains is that morphisms of the core agree when their underlying morphisms of `FixedRank`
+  -- do. By definition, composition in the core, `Functor.core.map` and `≪≫` are given by those of
+  -- the underlying morphisms. `rw` with the projection lemmas (`coreCategory_comp_iso`) fails: the
+  -- objects between the factors are written once as values of `r` and once as values of `F`.
   exact Core.hom_ext_iff
 
 /-- An isomorphism of bundles with level structure, from an isomorphism of the underlying bundles
@@ -531,6 +537,7 @@ lemma levelGroupMulEquiv_apply (A : Matrix.GeneralLinearGroup (Fin n) Γ(pullbac
 
 /-- The automorphism of the pullback of the trivial bundle given by a matrix `A` is the
 automorphism of `𝒪^n` given by `A`, up to the identification of the pullback of `𝒪^n`. -/
+@[simp]
 lemma levelGroupMulEquiv_apply_asIso
     (A : Matrix.GeneralLinearGroup (Fin n) Γ(pullback T.hom N.hom, ⊤)) :
     (levelGroupMulEquiv n N T A).asIso =

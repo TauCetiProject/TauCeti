@@ -479,7 +479,7 @@ lemma framing_map_obj_hom_comp (g : T ⟶ T') (x : (framedMapping F i G).obj T)
   let e := mappingConstIso F N G g
   have h' {Z} (ν : Z ⟶ M.obj _) : (ν ≫ M.map (framing x).hom ≫ e.inv) ≫ e.hom ≫ M.map a ≫ b =
       ν ≫ M.map ((framing x).hom ≫ a) ≫ b := by simp
-  rw [← h]
+  rw [← h, framing_map_obj_hom]
   exact h' _
 
 /-- The automorphisms of the pullback of `G` to `T ×_B N` act on framed objects over `T` through

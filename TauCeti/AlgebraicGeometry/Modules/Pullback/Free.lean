@@ -33,6 +33,7 @@ variable {X Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z) (I : Type u)
 
 /-- The identification `𝒪_X^I ≅ (f ≫ g)^* 𝒪_Z^I` is the composite of `𝒪_X^I ≅ f^* 𝒪_Y^I` and
 `f^* (𝒪_Y^I ≅ g^* 𝒪_Z^I)`, through the composition isomorphism of pullback. -/
+@[reassoc]
 lemma pullbackObjFreeIso_inv_comp :
     (SheafOfModules.pullbackObjFreeIso f.toRingCatSheafHom I).inv ≫
         (pullback f).map (SheafOfModules.pullbackObjFreeIso g.toRingCatSheafHom I).inv ≫
@@ -57,6 +58,7 @@ lemma pullbackObjFreeIso_inv_comp :
 
 /-- The identification `(f ≫ g)^* 𝒪_Z^I ≅ 𝒪_X^I` is the composite of `f^* (g^* 𝒪_Z^I ≅ 𝒪_Y^I)` and
 `f^* 𝒪_Y^I ≅ 𝒪_X^I`, through the composition isomorphism of pullback. -/
+@[reassoc]
 lemma pullbackObjFreeIso_comp :
     (pullbackComp f g).inv.app (SheafOfModules.free (R := Z.ringCatSheaf) I) ≫
         (pullback f).map (SheafOfModules.pullbackObjFreeIso g.toRingCatSheafHom I).hom ≫
