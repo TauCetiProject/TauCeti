@@ -116,8 +116,8 @@ functions whose gradient vanishes outside a small ball, so the work is the local
   weak solution, tested against a test function supported in `U ⊆ Ω`, as integrals over `U`.
 * `TauCeti.PDE.exists_w1p_forall_setIntegral_eq`: the restriction of a local weak solution to an
   open `V ⊆ Ω` where it has another integrability solves the same equation there.
-* `TauCeti.PDE.forall_integral_smul_eq`: multiplying the coefficients and the data of a weak
-  solution by a constant.
+* `TauCeti.PDE.setIntegral_matrixBilinearForm_smul_eq`: multiplying the coefficients and the
+  data of a weak solution by a constant.
 * `TauCeti.PDE.setIntegral_matrixBilinearForm_cutoff_eq`: the weak equation of a cutoff of a local
   weak solution as integrals over the support of the cutoff, for test functions on any open set.
 * `TauCeti.PDE.integral_matrixBilinearForm_add_mul_cutoff_eq`: for a local weak solution
@@ -340,7 +340,7 @@ theorem exists_w1p_forall_setIntegral_eq {p s : ℝ≥0∞} [Fact (1 ≤ p)] [Fa
 
 /-- Multiplying the coefficients and the data of a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` by
 `c` gives a weak solution of the multiplied equation. -/
-theorem forall_integral_smul_eq {p : ℝ≥0∞} [Fact (1 ≤ p)] {u : W1p volume Ω p}
+theorem setIntegral_matrixBilinearForm_smul_eq {p : ℝ≥0∞} [Fact (1 ≤ p)] {u : W1p volume Ω p}
     {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
     {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
     (hu : ∀ φ : 𝓓(Ω, ℝ), ∫ x in Ω, matrixBilinearForm (a x) (∇ φ x) (W1p.gradient u x) =

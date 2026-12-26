@@ -801,7 +801,7 @@ theorem exists_memLp_gradient_ball_and_eLpNorm_le_of_vmoModulus_le_of_w1p_of_le_
       simp only [Pi.smul_apply, map_smul]
       exact vmoModulus_inv_smul_le hlam (hη.trans_eq (ENNReal.ofReal_mul hlam.le)))
     hRr hball u (lam⁻¹ • G) (lam⁻¹ • f) (hG.const_smul lam⁻¹) (hf.const_smul lam⁻¹)
-    (forall_integral_smul_eq hu lam⁻¹)
+    (setIntegral_matrixBilinearForm_smul_eq hu lam⁻¹)
   rwa [eLpNorm_const_smul, eLpNorm_const_smul, Real.eNorm_of_nonneg (inv_pos.2 hlam).le,
     mul_left_comm (ENNReal.ofReal R), ← mul_add] at key
 
