@@ -8,7 +8,9 @@ module
 public import Mathlib.LinearAlgebra.BilinearMap
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Antipode
 public import TauCeti.QuantumGroups.QuantumPlane.HomogeneousModule
+import Mathlib.LinearAlgebra.Basis.Bilinear
 import Mathlib.Tactic.Ring
+import TauCeti.Data.Fin.Antidiagonal
 
 /-!
 # The invariant form on the homogeneous parts of the quantum plane
@@ -69,10 +71,7 @@ theorem homogeneousForm_basis (j k : Fin (n + 1)) :
     homogeneousForm t n (homogeneousBasis t n j) (homogeneousBasis t n k) =
       if (j : ℕ) + k = n then (-1) ^ (j : ℕ) * t ^ ((j : ℤ) * (j + 1 - n)) *
         (quantumFactorial t j * quantumFactorial t (n - j)) else 0 := by
-  have h : j.rev = k ↔ (j : ℕ) + k = n := by
-    rw [Fin.ext_iff, Fin.val_rev]
-    omega
-  simp [homogeneousForm, Finsupp.single_apply, h]
+  simp [homogeneousForm, Finsupp.single_apply, Fin.rev_eq_iff_val_add_val_eq]
 
 end Form
 
@@ -166,7 +165,7 @@ theorem homogeneousForm_homogeneousAction_left (hα : D.root i = 2 • ω)
         homogeneousForm _ n a (homogeneousAction hq hω n u' b) := by
     have H : homogeneousForm _ n ∘ₗ homogeneousAction hq hω n u =
         (homogeneousForm _ n).compl₂ (homogeneousAction hq hω n u') :=
-      (homogeneousBasis _ n).ext fun j => (homogeneousBasis _ n).ext fun k => h j k
+      LinearMap.ext_basis (homogeneousBasis _ n) (homogeneousBasis _ n) h
     exact LinearMap.congr_fun (LinearMap.congr_fun H a) b
   induction u using QuantizedEnvelopingAlgebra.induction generalizing a b with
   | algebraMap' c => simp [Algebra.algebraMap_eq_smul_one]

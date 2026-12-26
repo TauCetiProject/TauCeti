@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dual.BaseChange
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Coproduct
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.WeylLattice.BaseChange
 public import TauCeti.QuantumGroups.QuantumPlane.MonomialLattice
+import Mathlib.LinearAlgebra.Basis.Bilinear
 import Mathlib.LinearAlgebra.Dual.Basis
+import TauCeti.Data.Fin.Antidiagonal
 import TauCeti.QuantumGroups.QuantumPlane.InvariantForm
 import Mathlib.Tactic.Ring
 
@@ -46,6 +49,8 @@ The equivariance is proved over `K`. There `[n]_(vᵢ)! T_n` is the invariant fo
   of `T_n⁻¹ φ`.
 * `TauCeti.QuantumPlane.monomialLatticeEquivDual_smul`: `T_n` is a map of `U_A`-modules, when
   `αᵢ = 2ω`.
+* `TauCeti.QuantumPlane.baseChangeMonomialLatticeEquivDual_homogeneousBasis`: the values of the
+  scalar extension of `T_n` on the bases `1 ⊗ w_j` and `1 ⊗ b_m`.
 * `TauCeti.QuantumPlane.baseChangeMonomialLatticeEquivDual_tmul_smul`: the scalar extension of `T_n`
   is a map of `R ⊗_A U_A`-modules, when `αᵢ = 2ω`.
 
@@ -135,10 +140,8 @@ private theorem dualityAux_basis (j m : Fin (n + 1)) :
     dualityAux K hω n (monomialLatticeBasis K hω n j) (weylBasis K hω n m) =
       if (j : ℕ) + m = n then (weylDualityScalar u n j : ℤ[T;T⁻¹]) else 0 := by
   intro _ _
-  have h : j.rev = m ↔ (j : ℕ) + m = n := by
-    rw [Fin.ext_iff, Fin.val_rev]
-    omega
-  simp [dualityAux, Basis.unitsSMul_apply, Units.smul_def, Finsupp.single_apply, h]
+  simp [dualityAux, Basis.unitsSMul_apply, Units.smul_def, Finsupp.single_apply,
+    Fin.rev_eq_iff_val_add_val_eq]
 
 /-- `T_n` is a multiple of the invariant form. -/
 private theorem algebraMap_dualityAux :
@@ -164,7 +167,7 @@ private theorem algebraMap_dualityAux :
     (by intros; simp) (by intros; simp [← algebraMap_smul K])
     (by intros; simp) (by intros; simp [← algebraMap_smul K])
   suffices h : g₁ = g₂ from LinearMap.congr_fun (LinearMap.congr_fun h w) z
-  refine (monomialLatticeBasis K hω n).ext fun j => (weylBasis K hω n).ext fun m => ?_
+  refine LinearMap.ext_basis (monomialLatticeBasis K hω n) (weylBasis K hω n) fun j m => ?_
   have hfac := quantumFactorial_ne_zero
     ((isGenericQuantumParameter_laurentParameter K).pow (D.symmetrizer_pos i))
   simp only [g₁, g₂, LinearMap.mk₂_apply]
@@ -209,6 +212,14 @@ private theorem monomialLatticeEquivDual_eq_dualityAux :
   -- `Submodule.restrictScalarsEquiv` does not change the underlying vectors.
   rfl
 
+/-- The vector `b_m` of the Weyl lattice is the basis vector `weylBasis K hω n m`. -/
+private theorem mk_quantumDividedPower_f_smul_highestVector (m : Fin (n + 1)) :
+    (⟨quantumDividedPower (v ^ D.symmetrizer i) (f D v i) m • highestVector D v (n • ω),
+      smul_mem_weylLattice (quantumDividedPower_f_mem_integralForm i m)
+        highestVector_mem_weylLattice⟩ : weylLattice D K (n • ω)) =
+      ⟨weylBasis K hω n m, (weylBasis K hω n m).property⟩ :=
+  Subtype.ext (coe_weylLatticeBasisOfSubsingleton_apply i _ m).symm
+
 /-- `[n]! T_n` is the invariant form on the degree-`n` part, through the map from `V(nω)`. -/
 private theorem algebraMap_monomialLatticeEquivDual :
     let _ := homogeneousModule (laurentParameter_ne_zero K) hω n
@@ -233,18 +244,12 @@ theorem monomialLatticeEquivDual_quantumDividedPower_f :
               highestVector_mem_weylLattice⟩ =
         weylDualityScalar u n m.rev * (monomialLatticeBasis K hω n).repr ⟨w, w.property⟩ m.rev := by
   intro _ _ w m
-  have hb : (⟨quantumDividedPower (v ^ D.symmetrizer i) (f D v i) m • highestVector D v (n • ω),
-      smul_mem_weylLattice (quantumDividedPower_f_mem_integralForm i m)
-        highestVector_mem_weylLattice⟩ : weylLattice D K (n • ω)) =
-      ⟨weylBasis K hω n m, (weylBasis K hω n m).property⟩ :=
-    Subtype.ext (coe_weylLatticeBasisOfSubsingleton_apply i _ m).symm
-  rw [hb, monomialLatticeEquivDual_eq_dualityAux]
+  rw [mk_quantumDividedPower_f_smul_highestVector hω, monomialLatticeEquivDual_eq_dualityAux]
   have h : (dualityAux K hω n).toLinearMap.flip (weylBasis K hω n m) =
       (weylDualityScalar u n m.rev : ℤ[T;T⁻¹]) • (monomialLatticeBasis K hω n).coord m.rev := by
     refine (monomialLatticeBasis K hω n).ext fun j => ?_
     have hj : j = m.rev ↔ (j : ℕ) + m = n := by
-      rw [Fin.ext_iff, Fin.val_rev]
-      omega
+      rw [← Fin.rev_eq_iff, Fin.rev_eq_iff_val_add_val_eq]
     rw [LinearMap.flip_apply, LinearEquiv.coe_toLinearMap, dualityAux_basis, LinearMap.smul_apply,
       Basis.coord_apply, Basis.repr_self]
     by_cases hjm : j = m.rev
@@ -254,6 +259,7 @@ theorem monomialLatticeEquivDual_quantumDividedPower_f :
 
 /-- `T_n w_j` takes the value `(-1)^j vᵢ^(j (j + 1 - n))` at `b_(n - j)` and `0` at the other
 `b_m`. -/
+@[simp]
 theorem monomialLatticeEquivDual_homogeneousBasis (j m : Fin (n + 1)) :
     let _ := homogeneousModule (laurentParameter_ne_zero K) hω n
     have _ := isScalarTower_laurentPolynomial_homogeneousModule (K := K) hω (n := n)
@@ -267,13 +273,8 @@ theorem monomialLatticeEquivDual_homogeneousBasis (j m : Fin (n + 1)) :
   have hw : (⟨homogeneousBasis _ n j, homogeneousBasis_mem_monomialLattice hω j⟩ :
       (monomialLattice K hω n).restrictScalars ℤ[T;T⁻¹]) = monomialLatticeBasis K hω n j :=
     Subtype.ext (coe_monomialLatticeBasis_apply hω j).symm
-  have hj : j = m.rev ↔ (j : ℕ) + m = n := by
-    rw [Fin.ext_iff, Fin.val_rev]
-    omega
-  rw [monomialLatticeEquivDual_quantumDividedPower_f, hw, Basis.repr_self]
-  by_cases hjm : j = m.rev
-  · simp [← hjm, hj.mp hjm]
-  · simp [hjm, mt hj.mpr hjm]
+  rw [mk_quantumDividedPower_f_smul_highestVector hω, monomialLatticeEquivDual_eq_dualityAux, hw]
+  exact dualityAux_basis hω j m
 
 /-- The coefficients of `T_n⁻¹ φ`: at `w_j` it is `(-1)^j vᵢ^(-j (j + 1 - n)) φ(b_(n - j))`. -/
 theorem monomialLatticeBasis_repr_monomialLatticeEquivDual_symm
@@ -300,14 +301,14 @@ theorem monomialLatticeEquivDual_smul (hα : D.root i = 2 • ω) (x : integralF
     ∀ (w : monomialLattice K hω n) (z : weylLattice D K (n • ω)),
       monomialLatticeEquivDual K hω n (x • w) z =
         monomialLatticeEquivDual K hω n w
-          ((⟨antipodeLinearEquiv D v x, antipodeLinearEquiv_mem_integralForm x.property⟩ :
-            integralForm D K) • z) := by
+          (isStableUnderHopfOps_integralForm.antipode x • z) := by
   intro _ _ w z
   have hn := quantumFactorial_ne_zero
     ((isGenericQuantumParameter_laurentParameter K).pow (D.symmetrizer_pos i)) n
   refine FaithfulSMul.algebraMap_injective ℤ[T;T⁻¹] K (mul_right_cancel₀ hn ?_)
   rw [algebraMap_monomialLatticeEquivDual, algebraMap_monomialLatticeEquivDual,
     Submodule.coe_smul, Submodule.coe_smul, Subalgebra.smul_def, Subalgebra.smul_def,
+    Subalgebra.IsStableUnderHopfOps.coe_antipode, hopfAlgebra_antipode, LinearEquiv.coe_toLinearMap,
     homogeneousModule_smul, homogeneousForm_homogeneousAction_left _ hω hα, map_smul,
     homogeneousModule_smul]
 
@@ -348,6 +349,30 @@ theorem baseChangeMonomialLatticeEquivDual_tmul_tmul (r s : R) :
   rw [hs, map_smul, IsBaseChange.toDualBaseChange_tmul, smul_eq_mul]
   ring
 
+/-- The scalar extension of `T_n` takes `1 ⊗ w_j` to the functional with value
+`(-1)^j uᵢ^(j (j + 1 - n))` at `1 ⊗ b_(n - j)` and `0` at the other `1 ⊗ b_m`, for the image `uᵢ` of
+`vᵢ` in `R`. -/
+theorem baseChangeMonomialLatticeEquivDual_homogeneousBasis (hn : D.coweight (n • ω) i = n)
+    (j m : Fin (n + 1)) :
+    let _ := homogeneousModule (laurentParameter_ne_zero K) hω n
+    have _ := isScalarTower_laurentPolynomial_homogeneousModule (K := K) hω (n := n)
+    baseChangeMonomialLatticeEquivDual K hω n R
+        (1 ⊗ₜ ⟨homogeneousBasis _ n j, homogeneousBasis_mem_monomialLattice hω j⟩)
+        (baseChangeWeylLatticeBasisOfSubsingleton R i hn m) =
+      if (j : ℕ) + m = n then
+        (weylDualityScalar (Units.map (algebraMap ℤ[T;T⁻¹] R : ℤ[T;T⁻¹] →* R) u) n j : R)
+      else 0 := by
+  intro _ _
+  have hb : (⟨_, quantumDividedPower_f_mem_integralForm i m⟩ : integralForm D K) •
+      weylLatticeHighestVector D K (n • ω) =
+        ⟨quantumDividedPower (v ^ D.symmetrizer i) (f D v i) m • highestVector D v (n • ω),
+          smul_mem_weylLattice (quantumDividedPower_f_mem_integralForm i m)
+            highestVector_mem_weylLattice⟩ :=
+    Subtype.ext (by rw [Submodule.coe_smul, coe_weylLatticeHighestVector, Subalgebra.smul_def])
+  rw [baseChangeWeylLatticeBasisOfSubsingleton_apply, baseChangeMonomialLatticeEquivDual_tmul_tmul,
+    hb, monomialLatticeEquivDual_homogeneousBasis, ← map_weylDualityScalar]
+  split_ifs <;> simp
+
 attribute [local instance low] CentralBaseChange.module
 
 /-- The scalar extension of `T_n` is a map of `R ⊗_A U_A`-modules, for the action on the dual
@@ -358,9 +383,8 @@ theorem baseChangeMonomialLatticeEquivDual_tmul_smul (hα : D.root i = 2 • ω)
     have _ := isScalarTower_laurentPolynomial_homogeneousModule (K := K) hω (n := n)
     ∀ (m : R ⊗[ℤ[T;T⁻¹]] monomialLattice K hω n) (y : R ⊗[ℤ[T;T⁻¹]] weylLattice D K (n • ω)),
       baseChangeMonomialLatticeEquivDual K hω n R ((r ⊗ₜ[ℤ[T;T⁻¹]] x) • m) y =
-        baseChangeMonomialLatticeEquivDual K hω n R m ((r ⊗ₜ[ℤ[T;T⁻¹]]
-          (⟨antipodeLinearEquiv D v x, antipodeLinearEquiv_mem_integralForm x.property⟩ :
-            integralForm D K)) • y) := by
+        baseChangeMonomialLatticeEquivDual K hω n R m
+          ((r ⊗ₜ[ℤ[T;T⁻¹]] isStableUnderHopfOps_integralForm.antipode x) • y) := by
   intro _ _ m y
   induction m using TensorProduct.inductionOn with
   | add m m' h h' => simp only [smul_add, map_add, LinearMap.add_apply, h, h']
