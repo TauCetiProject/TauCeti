@@ -9,8 +9,10 @@ public import Mathlib.RingTheory.LaurentSeries
 public import Mathlib.Topology.Algebra.Valued.NormedValued
 public import TauCeti.RingTheory.Robba.LaurentOn
 public import TauCeti.Topology.Algebra.Valued.ResidueField
+import TauCeti.Analysis.Normed.Module.InfiniteSum
 import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.RingTheory.Polynomial.Gauss.Valuation.ResidueField
+import TauCeti.Topology.Order.OrderClosed
 
 /-!
 # Evaluating Laurent series on an annulus at points
@@ -214,20 +216,12 @@ noncomputable def eval (w : L) (hw : ‖w‖ ∈ I) (hw₀ : w ≠ 0) : LaurentO
   map_mul' f g := by
     have hf := (laurentConvergesAt f hw hw₀).hasSum_laurentSeriesEval
     have hg := (laurentConvergesAt g hw hw₀).hasSum_laurentSeriesEval
-    -- the products of the terms of `f(w)` and `g(w)` are summable over `ℤ × ℤ`
-    have hprod := hf.mul_of_nonarchimedean hg
-    -- group them by total degree `n`; the `n`-th group sums to the `n`-th coefficient of `f g`
-    let e : ℤ × ℤ ≃ ℤ × ℤ :=
-      { toFun := fun p ↦ (p.1 - p.2, p.2)
-        invFun := fun p ↦ (p.1 + p.2, p.2)
-        left_inv := fun p ↦ by simp
-        right_inv := fun p ↦ by simp }
-    refine ((laurentConvergesAt (f * g) hw hw₀).hasSum_laurentSeriesEval).unique
-      (HasSum.prod_fiberwise ((e.hasSum_iff).2 hprod) fun n ↦ ?_)
-    convert (hasSum_coeff_mul f g n).smul_const (w ^ n) using 1
-    funext m
-    simp only [Function.comp_apply, e, Equiv.coe_fn_mk]
-    rw [smul_mul_smul_comm, ← zpow_add₀ hw₀, sub_add_cancel]
+    -- the Cauchy product of the two series; its `n`-th term is the `n`-th term of `(f g)(w)`
+    refine (((laurentConvergesAt (f * g) hw hw₀).hasSum_laurentSeriesEval).unique
+      ((hg.tsum_mul_sub hf).congr_fun fun n ↦ ?_)).trans (mul_comm _ _)
+    rw [← ((hasSum_coeff_mul f g n).smul_const (w ^ n)).tsum_eq]
+    congr 1 with m
+    rw [smul_mul_smul_comm, ← zpow_add₀ hw₀, add_sub_cancel, mul_comm ((g : ℤ → K) m)]
   map_zero' := by simp
   map_add' f g := (laurentConvergesAt f hw hw₀).laurentSeriesEval_add (laurentConvergesAt g hw hw₀)
   commutes' c := by
@@ -289,40 +283,6 @@ open scoped NormedField Valued
 
 variable {L : Type*} [NormedField L] [IsUltrametricDist L] [Infinite 𝓀[L]]
 
-/-- Over an ultrametric field with infinite residue field, a Laurent polynomial `∑_{n ∈ F} bₙ uⁿ`
-has at some `u` of norm one a value of norm at least that of any given coefficient. -/
-private theorem exists_norm_eq_one_and_norm_le_norm_sum_mul_zpow {F : Finset ℤ} (b : ℤ → L) {j : ℤ}
-    (hj : j ∈ F) : ∃ u : L, ‖u‖ = 1 ∧ ‖b j‖ ≤ ‖∑ n ∈ F, b n * u ^ n‖ := by
-  classical
-  set N := F.min' ⟨j, hj⟩
-  -- the polynomial `P = ∑ bₙ X^(n - N)` attains its Gauss norm at some `u` of norm one
-  let P : Polynomial L := ∑ n ∈ F, Polynomial.C (b n) * Polynomial.X ^ (n - N).toNat
-  have hPj : P.coeff (j - N).toNat = b j := by
-    simp only [P, Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul_X_pow]
-    refine (Finset.sum_eq_single j (fun n hn hnj ↦ ?_) fun h ↦ (h hj).elim).trans (by simp)
-    have := F.min'_le n hn
-    have := F.min'_le j hj
-    exact ite_eq_right_iff.2 fun h ↦ absurd (by omega) hnj
-  have : Infinite (IsLocalRing.ResidueField (NormedField.valuation (K := L)).valuationSubring) :=
-    ‹Infinite 𝓀[L]›
-  obtain ⟨u, hu, hP⟩ := Polynomial.exists_forall_valuation_eval_eq_gaussValuation
-    (NormedField.valuation (K := L)) {()} (fun _ ↦ P) 1
-  have hu1 : ‖u‖ = 1 := by simpa using congrArg NNReal.toReal hu
-  have hu0 : u ≠ 0 := norm_ne_zero_iff.1 (hu1 ▸ one_ne_zero)
-  -- `∑ bₙ uⁿ = uᴺ P(u)`
-  have hsum : ∑ n ∈ F, b n * u ^ n = u ^ N * P.eval u := by
-    simp only [P, Polynomial.eval_finsetSum, Polynomial.eval_mul, Polynomial.eval_C,
-      Polynomial.eval_pow, Polynomial.eval_X, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun n hn ↦ ?_
-    rw [← zpow_natCast, Int.toNat_of_nonneg (sub_nonneg.2 (F.min'_le n hn)), mul_left_comm,
-      ← zpow_add₀ hu0, add_sub_cancel]
-  refine ⟨u, hu1, ?_⟩
-  rw [hsum, norm_mul, norm_zpow, hu1, one_zpow, one_mul]
-  have h := Polynomial.le_gaussValuation (NormedField.valuation (K := L))
-    (NormedField.valuation (1 : L)) P (j - N).toNat
-  rw [← hP () (Finset.mem_singleton_self _), hPj] at h
-  simpa [← NNReal.coe_le_coe] using h
-
 variable {K : Type*} [NormedField K] [NormedAlgebra K L] [CompleteSpace L] {a : ℤ → K} {c : L}
 
 /-- **The maximum principle on a circle**: over a complete ultrametric field `L` with infinite
@@ -336,14 +296,19 @@ theorem LaurentConvergesAt.exists_norm_laurentSeriesEval_eq (ha : LaurentConverg
   -- the rescaled coefficients are `aₙ cⁿ`, the largest of which has norm `M`
   obtain ⟨j, hj⟩ := ha.exists_norm_mul_zpow_eq_laurentGaussNorm
   -- the finitely many indices `F` whose terms reach `M / 2`
-  have hS : {n | ¬‖a n‖ * ‖c‖ ^ n < M / 2}.Finite :=
-    eventually_cofinite.1 <| (laurentConvergesAt_iff.1 ha).eventually (gt_mem_nhds (half_pos hM))
+  have hS : {n | M / 2 ≤ ‖a n‖ * ‖c‖ ^ n}.Finite :=
+    (laurentConvergesAt_iff.1 ha).finite_setOf_le (half_pos hM)
   set F := hS.toFinset
   have hjF : j ∈ F := by
-    simp only [F, Set.Finite.mem_toFinset, Set.mem_ofPred_eq, hj, not_lt]
+    simp only [F, Set.Finite.mem_toFinset, Set.mem_ofPred_eq, hj]
     linarith
   -- the Laurent polynomial of these terms has a value of norm at least `M` on the unit circle
-  obtain ⟨u, hu1, hu⟩ := exists_norm_eq_one_and_norm_le_norm_sum_mul_zpow (fun n ↦ a n • c ^ n) hjF
+  have : Infinite (IsLocalRing.ResidueField (NormedField.valuation (K := L)).valuationSubring) :=
+    ‹Infinite 𝓀[L]›
+  obtain ⟨u, hu1, hu⟩ := NormedField.valuation.exists_map_eq_one_and_map_le_map_sum_mul_zpow
+    (fun n ↦ a n • c ^ n) hjF
+  simp only [NormedField.valuation_apply, ← NNReal.coe_inj, ← NNReal.coe_le_coe, coe_nnNorm,
+    NNReal.coe_one] at hu1 hu
   have hz1 : ‖c * u‖ = ‖c‖ := by rw [norm_mul, hu1, mul_one]
   have hz : LaurentConvergesAt ‖c * u‖ a := by rwa [hz1]
   refine ⟨c * u, hz1,
@@ -354,7 +319,7 @@ theorem LaurentConvergesAt.exists_norm_laurentSeriesEval_eq (ha : LaurentConverg
   have htail : ‖∑' n : ↥((F : Set ℤ)ᶜ), a n • (c * u) ^ (n : ℤ)‖ ≤ M / 2 := by
     refine IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg (half_pos hM).le fun n ↦ ?_
     have hn : (n : ℤ) ∉ F := n.property
-    simp only [F, Set.Finite.mem_toFinset, Set.mem_ofPred_eq, not_not] at hn
+    simp only [F, Set.Finite.mem_toFinset, Set.mem_ofPred_eq, not_le] at hn
     rw [norm_smul, norm_zpow, hz1]
     exact hn.le
   rw [laurentSeriesEval_def, ← hz.hasSum_laurentSeriesEval.summable.sum_add_tsum_compl (s := F),
