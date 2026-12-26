@@ -50,7 +50,7 @@ noncomputable section
 open CategoryTheory Module
 open scoped Manifold ContDiff
 
-universe u v w v' w'
+universe u v w u' v' w'
 
 namespace TauCeti.PairGroupoid
 
@@ -166,8 +166,8 @@ action `(n, m) · (m, f) = (n, f)` on the first projection `M × F → M`, and a
 `g : F → F'` to the equivariant map `(m, f) ↦ (m, g f)`. -/
 @[expose, simps obj]
 def prodFunctor :
-    ManifoldCat.{u, v', w'} ⥤
-      LieGroupoidActionCat.{u, max v v', max w w'} I (I.prod I) (Codiscrete M) where
+    ManifoldCat.{u', v', w'} ⥤
+      LieGroupoidActionCat.{max u u', max v v', max w w'} I (I.prod I) (Codiscrete M) where
   obj F := .of (I.prod F.modelWithCorners) fun q : M × F ↦ Codiscrete.mk q.1
   map g := ⟨⟨Prod.map id g, contMDiff_id.prodMap g.hom.contMDiff⟩,
     GroupoidAction.isEquivariant_prodMap _⟩
@@ -176,7 +176,7 @@ def prodFunctor :
 
 /-- The equivariant map of products given by a smooth map `g` is `(m, f) ↦ (m, g f)`. -/
 @[simp]
-theorem prodFunctor_map_apply {F F' : ManifoldCat.{u, v', w'}} (g : F ⟶ F') (q : M × F) :
+theorem prodFunctor_map_apply {F F' : ManifoldCat.{u', v', w'}} (g : F ⟶ F') (q : M × F) :
     (prodFunctor I).map g q = (q.1, g q.2) :=
   rfl
 
@@ -313,7 +313,7 @@ instance isEquivalence_fiberFunctor : (fiberFunctor.{u, v, w} I m₀).IsEquivale
 /-- Over a nonempty base, `F ↦ M × F` is an equivalence onto the smooth actions of the pair
 groupoid. -/
 instance isEquivalence_prodFunctor [Nonempty M] :
-    (prodFunctor.{u, v, w, 0, 0} (M := M) I).IsEquivalence :=
+    (prodFunctor (M := M) I : ManifoldCat.{u, 0, 0} ⥤ _).IsEquivalence :=
   (equivalence I (Classical.arbitrary M)).isEquivalence_inverse
 
 /-- **Equivariant maps of products are products of maps.** Over a nonempty base, the functor
@@ -321,17 +321,27 @@ instance isEquivalence_prodFunctor [Nonempty M] :
 map `M × F → M × F'` is `(m, f) ↦ (m, g f)` for a unique smooth map `g : F → F'`, namely the
 second component of its restriction to a slice `{m} × F`. -/
 def prodFunctorFullyFaithful [Nonempty M] :
-    (prodFunctor.{u, v, w, v', w'} (M := M) I).FullyFaithful where
+    (prodFunctor (M := M) I : ManifoldCat.{u', v', w'} ⥤ _).FullyFaithful where
   preimage φ := ManifoldCat.ofHom ⟨fun f ↦ (φ (Classical.arbitrary M, f)).2,
     contMDiff_snd.comp (φ.toContMDiffMap.contMDiff.comp (contMDiff_const.prodMk contMDiff_id))⟩
   map_preimage φ := LieGroupoidActionCat.hom_ext fun q ↦
     (φ.isEquivariant.apply_codiscreteProd (Classical.arbitrary M) q).symm
   preimage_map _ := rfl
 
+/-- Over a nonempty base, the functor `F ↦ M × F` is full. -/
+instance full_prodFunctor [Nonempty M] :
+    (prodFunctor (M := M) I : ManifoldCat.{u', v', w'} ⥤ _).Full :=
+  (prodFunctorFullyFaithful I).full
+
+/-- Over a nonempty base, the functor `F ↦ M × F` is faithful. -/
+instance faithful_prodFunctor [Nonempty M] :
+    (prodFunctor (M := M) I : ManifoldCat.{u', v', w'} ⥤ _).Faithful :=
+  (prodFunctorFullyFaithful I).faithful
+
 /-- A smooth equivariant map of products is `(m, f) ↦ (m, g f)` for the smooth map `g` given by
 `prodFunctorFullyFaithful`. -/
 theorem prodFunctorFullyFaithful_preimage_apply_snd [Nonempty M]
-    {F F' : ManifoldCat.{u, v', w'}}
+    {F F' : ManifoldCat.{u', v', w'}}
     (φ : (prodFunctor I).obj F ⟶ (prodFunctor (M := M) I).obj F') (q : M × F) :
     φ q = (q.1, (prodFunctorFullyFaithful I).preimage φ q.2) :=
   (congrArg (fun ψ : (prodFunctor I).obj F ⟶ (prodFunctor I).obj F' ↦ ψ q)
@@ -339,7 +349,7 @@ theorem prodFunctorFullyFaithful_preimage_apply_snd [Nonempty M]
 
 /-- The smooth map `g` with `φ = id × g` given by `prodFunctorFullyFaithful` is the second
 component of `φ` along any slice `{m} × F`. -/
-theorem prodFunctorFullyFaithful_preimage_apply [Nonempty M] {F F' : ManifoldCat.{u, v', w'}}
+theorem prodFunctorFullyFaithful_preimage_apply [Nonempty M] {F F' : ManifoldCat.{u', v', w'}}
     (φ : (prodFunctor I).obj F ⟶ (prodFunctor (M := M) I).obj F') (m : M) (f : F) :
     (prodFunctorFullyFaithful I).preimage φ f = (φ (m, f)).2 :=
   (congrArg Prod.snd (prodFunctorFullyFaithful_preimage_apply_snd I φ (m, f))).symm
