@@ -128,8 +128,8 @@ theorem norm_paleyWalshProcess_sup_le (n : ℕ) (w : Fin n → Bool) :
     (fun k _ ↦ by simpa only [one_mul, zero_add] using norm_sum_neg_one_pow_le k) n le_rfl w t).2
   simpa only [one_smul, zero_add, one_add_one_eq_two] using h
 
-/-- Starting the alternating leaf path at `-1/2` keeps every active coordinate at
-distance `1/2` from zero. The first disagreement can add at most one more. -/
+/-- Starting at the constant vector `-1/2`, the untransformed binary witness has terminal
+supremum norm at most `3/2`. -/
 theorem norm_paleyWalshProcess_sup_shift_le (n : ℕ) (w : Fin n → Bool) :
     ‖paleyWalshProcess (finiteWordBits n) (fun _ ↦ -(1 / 2 : ℝ))
       (paleyWalshSupAmplitudes n) n w‖ ≤ 3 / 2 := by
