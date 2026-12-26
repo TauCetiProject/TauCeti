@@ -39,6 +39,7 @@ only if it has a section over `L`.
 
 ## Main results
 
+* `TauCeti.FrobeniusTorsor.ofPointHom_comp`: the composite of two translations is a translation.
 * `TauCeti.FrobeniusTorsor.nonempty_iso_ofPoint_iff`: the torsors of `b` and `c` are isomorphic if
   and only if `b` and `c` are `σ`-conjugate.
 * `TauCeti.FrobeniusTorsor.exists_nonempty_iso_ofPoint_iff`: a torsor with a Frobenius is isomorphic
@@ -69,13 +70,14 @@ namespace FrobeniusTorsor
 open ComoduleAlgebra (cofree cofreeLift translate)
 
 variable {k : Type w} [CommRing k] {H : Type v} [CommRing H] [HopfAlgebra k H]
-  {L L' : Type u} [CommRing L] [Algebra k L] [CommRing L'] [Algebra k L']
+  {L L' L'' : Type u} [CommRing L] [Algebra k L] [CommRing L'] [Algebra k L']
+  [CommRing L''] [Algebra k L'']
 
 /-! ### The torsor of a point -/
 
 section OfPoint
 
-variable [Module.Flat k H] {σ : L →ₐ[k] L} {σ' : L' →ₐ[k] L'}
+variable [Module.Flat k H] {σ : L →ₐ[k] L} {σ' : L' →ₐ[k] L'} {σ'' : L'' →ₐ[k] L''}
 
 attribute [local instance] cofree
 
@@ -168,6 +170,53 @@ theorem ofPointHom_inj {θ : L →ₐ[k] L'} {hθ : σ'.comp θ = θ.comp σ}
   refine (ofPointEquiv σ' c).injective ?_
   rw [← ofPointHom_ofPointEquiv θ hθ g h, ← ofPointHom_ofPointEquiv θ hθ g' h', e]
 
+/-- The translation by the unit point over the identity of `L` is the identity. -/
+@[simp]
+theorem ofPointHom_one (b : WithConv (H →ₐ[k] L)) :
+    ofPointHom (b := b) (c := b) (AlgHom.id k L)
+        ((AlgHom.comp_id σ).trans (AlgHom.id_comp σ).symm) 1
+        (by rw [map_one, inv_one, mul_one, one_mul, AlgHom.mapValue_id, MonoidHom.id_apply]) =
+      .id (ofPoint σ b) :=
+  SemilinearHom.ofPoint_ext fun x ↦ by simp
+
+/-- **The composite of two translations** over `θ` and `θ'`, by `g` and by `g'`, is the translation
+by `θ'(g) * g'`. -/
+@[simp]
+theorem ofPointHom_comp {θ : L →ₐ[k] L'} {θ' : L' →ₐ[k] L''} {θ'' : L →ₐ[k] L''}
+    (hθ : σ'.comp θ = θ.comp σ) (hθ' : σ''.comp θ' = θ'.comp σ') (e : θ'.comp θ = θ'')
+    {b : WithConv (H →ₐ[k] L)} {c g : WithConv (H →ₐ[k] L')} {d g' : WithConv (H →ₐ[k] L'')}
+    (h : g * c * (AlgHom.mapValue σ' g)⁻¹ = AlgHom.mapValue θ b)
+    (h' : g' * d * (AlgHom.mapValue σ'' g')⁻¹ = AlgHom.mapValue θ' c) :
+    (ofPointHom θ' hθ' g' h').comp (ofPointHom θ hθ g h) e =
+      ofPointHom θ'' (by rw [← e, ← AlgHom.comp_assoc, hθ', AlgHom.comp_assoc, hθ,
+        AlgHom.comp_assoc]) (AlgHom.mapValue θ' g * g') (by
+          rw [← e, AlgHom.mapValue_comp, MonoidHom.comp_apply, ← h, map_mul, map_mul, map_mul,
+            map_inv, ← h', ← MonoidHom.comp_apply, ← MonoidHom.comp_apply,
+            ← AlgHom.mapValue_comp, ← AlgHom.mapValue_comp, hθ', mul_inv_rev]
+          simp only [mul_assoc]) :=
+  SemilinearHom.ofPoint_ext fun x ↦ by
+    simp [← AlgHom.comp_apply, ComoduleAlgebra.translate_comp_translate, e]
+
+/-- The inverse of the translation by `g` over the identity of `L` is the translation by `g⁻¹`. -/
+@[simp]
+theorem ofPointHom_symm {b c g : WithConv (H →ₐ[k] L)}
+    (h : g * c * (AlgHom.mapValue σ g)⁻¹ = AlgHom.mapValue (AlgHom.id k L) b) :
+    (ofPointHom (AlgHom.id k L) ((AlgHom.comp_id σ).trans (AlgHom.id_comp σ).symm) g h).symm =
+      ofPointHom (AlgHom.id k L) ((AlgHom.comp_id σ).trans (AlgHom.id_comp σ).symm) g⁻¹ (by
+        rw [AlgHom.mapValue_id, MonoidHom.id_apply] at h ⊢
+        rw [← h, map_inv]
+        group) :=
+  SemilinearHom.ofPoint_ext fun x ↦ (ofPointHom (AlgHom.id k L) _ g h).bijective.injective <| by
+    rw [SemilinearHom.toAlgHom_symm_toAlgHom_apply, ← AlgHom.comp_apply,
+      ← SemilinearHom.toAlgHom_comp _ _ (AlgHom.id_comp _), ofPointHom_comp]
+    simp [AlgHom.mapValue_id]
+
+/-- The Frobenius of the torsor of `b` is the translation by `b⁻¹` over `σ`. -/
+theorem frobenius_ofPoint (b : WithConv (H →ₐ[k] L)) :
+    SemilinearHom.frobenius (ofPoint σ b) = ofPointHom σ rfl b⁻¹
+      (by rw [map_inv, inv_inv, inv_mul_cancel, one_mul]) :=
+  SemilinearHom.ofPoint_ext fun x ↦ by simp
+
 /-- **The maps between the torsors of points are the translations** by the points that intertwine
 the Frobenii. -/
 theorem SemilinearHom.exists_eq_ofPointHom {θ : L →ₐ[k] L'} (hθ : σ'.comp θ = θ.comp σ)
@@ -245,6 +294,7 @@ theorem hom_ofPoint_ext {P : FrobeniusTorsor H σ} {c : WithConv (H →ₐ[k] L)
 
 /-- The isomorphism of the pullback of the torsor of a point with the torsor of the image point is
 natural for left translations. -/
+@[reassoc]
 theorem pullbackOfPoint_hom_naturality (θ : L →ₐ[k] L') (hθ : σ'.comp θ = θ.comp σ)
     {b₁ b₂ : WithConv (H →ₐ[k] L)} {c₁ c₂ : WithConv (H →ₐ[k] L')}
     (h₁ : AlgHom.mapValue θ b₁ = c₁) (h₂ : AlgHom.mapValue θ b₂ = c₂) (g : WithConv (H →ₐ[k] L))
@@ -272,7 +322,7 @@ theorem ofPointMap_inj {b c g g' : WithConv (H →ₐ[k] L)}
 @[simp]
 theorem ofPointMap_one (b : WithConv (H →ₐ[k] L)) :
     ofPointMap 1 (by rw [map_one, one_mul, inv_one, mul_one]) = 𝟙 (ofPoint σ b) :=
-  hom_ofPoint_ext fun x ↦ by simp
+  Hom.ext (ofPointHom_one b)
 
 /-- The composite of the left translations by `g` and by `g'` is the left translation by
 `g' * g`. -/
@@ -281,8 +331,15 @@ theorem ofPointMap_comp {b c d g g' : WithConv (H →ₐ[k] L)}
     (h : g * b * (AlgHom.mapValue σ g)⁻¹ = c) (h' : g' * c * (AlgHom.mapValue σ g')⁻¹ = d) :
     ofPointMap g h ≫ ofPointMap g' h' =
       ofPointMap (g' * g) (by rw [← h', ← h, map_mul, mul_inv_rev]; simp only [mul_assoc]) :=
-  hom_ofPoint_ext fun x ↦ by
-    simp [← AlgHom.comp_apply, ComoduleAlgebra.translate_comp_translate]
+  Hom.ext <| by
+    simp only [ofPointMap, comorphism_comp, ofPointHom_comp, AlgHom.mapValue_id, MonoidHom.id_apply]
+
+/-- The inverse of the left translation by `g` is the left translation by `g⁻¹`. -/
+@[simp]
+theorem ofPointMap_inv {b c g : WithConv (H →ₐ[k] L)}
+    (h : g * b * (AlgHom.mapValue σ g)⁻¹ = c) :
+    inv (ofPointMap g h) = ofPointMap g⁻¹ (by rw [← h, map_inv]; group) :=
+  Hom.ext <| by rw [comorphism_inv, ofPointMap, ofPointHom_symm, ofPointMap]
 
 /-- Equal points define equal morphisms, up to the identifications of the torsors of equal
 points. -/
@@ -383,14 +440,11 @@ noncomputable def ofPointFunctorCompPullbackIso (θ : L →ₐ[k] L') (hθ : σ'
       pullbackOfPoint θ hθ (objEquiv_symm_map_obj _ _ b).symm ≪≫
       eqToIso (ofPointFunctor_comp_pullbackFunctor_obj θ hθ b).symm)
     fun {b c} g ↦ by
-      have h : (AlgHom.mapValue (H := H) θ).comp (AlgHom.mapValue σ) =
-          (AlgHom.mapValue σ').comp (AlgHom.mapValue θ) := by
-        rw [← AlgHom.mapValue_comp, ← hθ, AlgHom.mapValue_comp]
-      have := pullbackOfPoint_hom_naturality θ hθ (objEquiv_symm_map_obj _ h b).symm
-        (objEquiv_symm_map_obj _ h c).symm (conjugator g) (conjugator_mul_mul_inv g)
       rw [Functor.comp_map, ofPointFunctor_map, ofPointFunctor_comp_pullbackFunctor_map]
       simp only [conjugator_map, Iso.trans_hom, eqToIso.hom, Category.assoc, eqToHom_trans_assoc,
-        eqToHom_refl, Category.id_comp, reassoc_of% this]
+        eqToHom_refl, Category.id_comp,
+        pullbackOfPoint_hom_naturality_assoc θ hθ (objEquiv_symm_map_obj _ _ b).symm
+          (objEquiv_symm_map_obj _ _ c).symm (conjugator g) (conjugator_mul_mul_inv g)]
 
 /-- The component at `b` of the isomorphism `ofPointFunctorCompPullbackIso` is `pullbackOfPoint`. -/
 @[simp]
