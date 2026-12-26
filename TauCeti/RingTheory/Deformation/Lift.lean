@@ -63,6 +63,8 @@ exactly when `ρbar` is continuous for the discrete topology on `k`.
 
 ## Main results
 
+* `TauCeti.Deformation.ArtinLocalAlg.exists_pow_pow_eq_one_of_mem_strictKernel`: if `m` vanishes
+  in `k`, every element of the strict kernel has order dividing a power of `m`.
 * `TauCeti.Deformation.ArtinLocalAlg.isOfFinOrder_map_augmentation_iff`: in positive
   characteristic, a matrix over `A` has finite order exactly when its reduction does.
 * `TauCeti.Deformation.Lift.isLocallyConstant_residual`: a residual representation with a lift is
@@ -141,20 +143,17 @@ theorem mem_strictKernel_iff_apply {A : ArtinLocalAlg Λ k} {a : GL n A.obj.left
   rw [mem_strictKernel_iff, GeneralLinearGroup.ext_iff]
   simp
 
-/-- If `k` has positive characteristic, an invertible matrix over an object `A` of `C_Λ` has finite
-order exactly when its reduction to `k` does. -/
-theorem isOfFinOrder_map_augmentation_iff {A : ArtinLocalAlg Λ k} {m : ℕ} (hm₀ : m ≠ 0)
-    (hm : (m : k) = 0) {a : GL n A.obj.left} :
-    IsOfFinOrder (GeneralLinearGroup.map (A.augmentation : A.obj.left →+* k) a) ↔
-      IsOfFinOrder a := by
-  refine ⟨fun h ↦ ?_, fun h ↦ MonoidHom.isOfFinOrder _ h⟩
-  obtain ⟨r, hr, ha⟩ := isOfFinOrder_iff_pow_eq_one.mp h
+/-- **The strict kernel is `m`-primary** when `m` vanishes in `k`: every matrix over an object `A`
+of `C_Λ` reducing to the identity has order dividing a power of `m`. -/
+theorem exists_pow_pow_eq_one_of_mem_strictKernel {A : ArtinLocalAlg Λ k} {m : ℕ}
+    (hm : (m : k) = 0) {a : GL n A.obj.left} (ha : a ∈ A.strictKernel n) :
+    ∃ s : ℕ, a ^ m ^ s = 1 := by
   have hI : IsNilpotent (IsLocalRing.maximalIdeal A.obj.left) :=
     (isArtinianRing_iff_isNilpotent_maximalIdeal _).mp inferInstance
-  -- The matrix `a ^ r` reduces to one, so `a ^ r - 1` has entries in the maximal ideal.
-  have hX : IsNilpotent (((a ^ r : GL n A.obj.left) : Matrix n n A.obj.left) - 1) := by
+  -- The matrix `a` reduces to one, so `a - 1` has entries in the maximal ideal.
+  have hX : IsNilpotent ((a : Matrix n n A.obj.left) - 1) := by
     refine isNilpotent_of_forall_apply_mem hI fun i j ↦ ?_
-    rw [← map_pow, ← mem_strictKernel_iff, mem_strictKernel_iff_apply] at ha
+    rw [mem_strictKernel_iff_apply] at ha
     rw [← augmentation_eq_zero_iff, Matrix.sub_apply, map_sub, ha, Matrix.one_apply,
       Matrix.one_apply]
     split_ifs <;> simp
@@ -164,9 +163,23 @@ theorem isOfFinOrder_map_augmentation_iff {A : ArtinLocalAlg Λ k} {m : ℕ} (hm
   obtain ⟨s, hs⟩ := hmA.map (Matrix.scalar n)
   obtain ⟨e, he⟩ := exists_one_add_pow_eq_one_of_natCast_eq_zero (p := m ^ s)
     (by simpa using hs) hX
-  have hfin := isOfFinOrder_iff_pow_eq_one.mpr ⟨_, by positivity, he⟩
-  rw [add_sub_cancel, Units.isOfFinOrder_val] at hfin
-  exact hfin.of_pow hr.ne'
+  refine ⟨s * e, Units.ext ?_⟩
+  rw [add_sub_cancel, ← pow_mul] at he
+  rw [Units.val_pow_eq_pow_val, he, Units.val_one]
+
+/-- If `k` has positive characteristic, an invertible matrix over an object `A` of `C_Λ` has finite
+order exactly when its reduction to `k` does. -/
+theorem isOfFinOrder_map_augmentation_iff {A : ArtinLocalAlg Λ k} {m : ℕ} (hm₀ : m ≠ 0)
+    (hm : (m : k) = 0) {a : GL n A.obj.left} :
+    IsOfFinOrder (GeneralLinearGroup.map (A.augmentation : A.obj.left →+* k) a) ↔
+      IsOfFinOrder a := by
+  refine ⟨fun h ↦ ?_, fun h ↦ MonoidHom.isOfFinOrder _ h⟩
+  obtain ⟨r, hr, ha⟩ := isOfFinOrder_iff_pow_eq_one.mp h
+  -- The matrix `a ^ r` lies in the strict kernel, which is `m`-primary.
+  obtain ⟨s, hs⟩ := exists_pow_pow_eq_one_of_mem_strictKernel hm (a := a ^ r)
+    (by rwa [mem_strictKernel_iff, map_pow])
+  rw [← pow_mul] at hs
+  exact isOfFinOrder_iff_pow_eq_one.mpr ⟨_, by positivity, hs⟩
 
 /-- A matrix over the source of a morphism `f` of `C_Λ` lies in the strict kernel exactly when
 its image along `f` does: both conditions say that it reduces to the identity over `k`. -/

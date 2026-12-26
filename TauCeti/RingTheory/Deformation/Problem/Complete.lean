@@ -44,6 +44,12 @@ the morphisms `R ⟶ A`: a continuous lift is a compatible family of lifts to th
 (`TauCeti.Deformation.ContinuousLift.truncationEquiv`), and a morphism `R ⟶ A` is a compatible
 family of morphisms to them (`TauCeti.Deformation.CompleteLocalAlg.isLimitTruncationCone`).
 
+Corepresentations descend along quotient maps of groups. Let `ι : Δ →ₜ* Γ` be a quotient map such
+that every lift of `ρ₀ ∘ ι` is trivial on the kernel of `ι`, so that restriction along `ι` is a
+bijection on lifts (`TauCeti.Deformation.Lift.restrictEquiv`). If `R` corepresents the continuous
+lifts of `ρ₀` satisfying the pullback of a problem `D₀` for `ρ₀ ∘ ι`, it corepresents the continuous
+lifts of `ρ₀ ∘ ι` satisfying `D₀`.
+
 ## Main definitions
 
 * `TauCeti.Deformation.DeformationProblem.continuousLiftSubfunctor D`: the continuous lifts
@@ -53,6 +59,10 @@ family of morphisms to them (`TauCeti.Deformation.CompleteLocalAlg.isLimitTrunca
   `\hat{C}_Λ`, then so do the continuous lifts satisfying `D` to every object `A` of `\hat{C}_Λ`.
   This correspondence is natural
   (`TauCeti.Deformation.DeformationProblem.continuousLiftHomEquiv_comp`).
+* `TauCeti.Deformation.DeformationProblem.comapHomEquiv hι hker hD c A` and
+  `TauCeti.Deformation.DeformationProblem.corepresentableByOfComap hι hker hD c`: a
+  corepresentation of the continuous lifts of `ρ₀` satisfying `D₀.comap ι` gives one of the
+  continuous lifts of `ρ₀ ∘ ι` satisfying `D₀`, for a quotient map `ι`.
 
 ## Main results
 
@@ -70,6 +80,8 @@ family of morphisms to them (`TauCeti.Deformation.CompleteLocalAlg.isLimitTrunca
   intersection, and
   `TauCeti.Deformation.DeformationProblem.map_mem_continuousLiftSubfunctor_obj_iff`: it descends
   along injective morphisms.
+* `TauCeti.Deformation.DeformationProblem.comapHomEquiv_apply`: the continuous lift of `ρ₀ ∘ ι`
+  attached to a morphism is the restriction of the continuous lift of `ρ₀` attached to it.
 
 ## References
 
@@ -314,6 +326,125 @@ theorem continuousLiftHomEquiv_comp (φ : R ⟶ A) (f : A ⟶ B) :
       CompleteLocalAlg.toTruncation_comp_truncationHom]
 
 end HomEquiv
+
+/-! ### Descending a corepresentation along a quotient map -/
+
+section Comap
+
+variable {Γ Δ : Type w} [Group Γ] [TopologicalSpace Γ] [Group Δ] [TopologicalSpace Δ]
+  {ι : Δ →ₜ* Γ} (hι : Topology.IsQuotientMap ι) {ρ₀ : Γ →* GL n k}
+  (hker : ∀ (B : ArtinLocalAlg Λ k) (ρ : Lift (ρ₀.comp (ι : Δ →* Γ)) B),
+    (ι : Δ →* Γ).ker ≤ ρ.toMonoidHom.ker)
+  {D₀ : DeformationProblem Λ (ρ₀.comp (ι : Δ →* Γ))} {D₁ : DeformationProblem Λ ρ₀}
+  (hD : D₀.comap ι = D₁) {R : CompleteLocalAlg Λ k}
+  (c : D₁.continuousLiftSubfunctor.toFunctor.CorepresentableBy R)
+
+include hD in
+private theorem restrict_equivContinuousLift_symm_mem {B : ArtinLocalAlg Λ k}
+    {ρ : ContinuousLift ρ₀ ((toCompleteLocalAlg Λ k).obj B)}
+    (hρ : ρ ∈ D₁.continuousLiftSubfunctor.obj ((toCompleteLocalAlg Λ k).obj B)) :
+    (Lift.equivContinuousLift.symm ρ).restrict ι ∈ D₀.obj B := by
+  rw [← Lift.equivContinuousLift.apply_symm_apply ρ,
+    equivContinuousLift_mem_continuousLiftSubfunctor_obj_iff, ← hD, mem_comap_obj_iff] at hρ
+  exact hρ
+
+include hD in
+private theorem equivContinuousLift_restrictEquiv_symm_mem {B : ArtinLocalAlg Λ k}
+    {ρ : Lift (ρ₀.comp (ι : Δ →* Γ)) B} (hρ : ρ ∈ D₀.obj B) :
+    Lift.equivContinuousLift ((Lift.restrictEquiv hι (hker B)).symm ρ) ∈
+      D₁.continuousLiftSubfunctor.obj ((toCompleteLocalAlg Λ k).obj B) := by
+  rw [equivContinuousLift_mem_continuousLiftSubfunctor_obj_iff, ← hD, mem_comap_obj_iff,
+    ← Lift.restrictEquiv_apply hι (hker B), Equiv.apply_symm_apply]
+  exact hρ
+
+/-- Over an object `B` of `C_Λ`, the morphisms `R ⟶ B` correspond to the lifts of `ρ₀` satisfying
+`D₁`, and by restriction along `ι` to the lifts of `ρ₀ ∘ ι` satisfying `D₀`. -/
+private noncomputable def comapArtinHomEquiv (B : ArtinLocalAlg Λ k) :
+    (R ⟶ (toCompleteLocalAlg Λ k).obj B) ≃ D₀.obj B where
+  toFun φ := ⟨_, restrict_equivContinuousLift_symm_mem hD (c.homEquiv φ).property⟩
+  invFun ρ := c.homEquiv.symm ⟨_, equivContinuousLift_restrictEquiv_symm_mem hι hker hD ρ.property⟩
+  left_inv φ := by
+    refine (Equiv.symm_apply_eq _).mpr (Subtype.ext ?_)
+    have h (ρ : ContinuousLift ρ₀ ((toCompleteLocalAlg Λ k).obj B)) :
+        Lift.equivContinuousLift ((Lift.restrictEquiv hι (hker B)).symm
+          ((Lift.equivContinuousLift.symm ρ).restrict ι)) = ρ := by
+      rw [← Lift.restrictEquiv_apply hι (hker B), Equiv.symm_apply_apply, Equiv.apply_symm_apply]
+    exact h _
+  right_inv ρ := by
+    refine Subtype.ext ?_
+    have h (ρ : Lift (ρ₀.comp (ι : Δ →* Γ)) B) :
+        (Lift.equivContinuousLift.symm (Lift.equivContinuousLift
+          ((Lift.restrictEquiv hι (hker B)).symm ρ))).restrict ι = ρ := by
+      rw [Equiv.symm_apply_apply, ← Lift.restrictEquiv_apply hι (hker B), Equiv.apply_symm_apply]
+    simp only [Equiv.apply_symm_apply]
+    exact h _
+
+private theorem coe_comapArtinHomEquiv_apply (B : ArtinLocalAlg Λ k)
+    (φ : R ⟶ (toCompleteLocalAlg Λ k).obj B) :
+    (comapArtinHomEquiv hι hker hD c B φ).val =
+      (Lift.equivContinuousLift.symm (c.homEquiv φ).val).restrict ι :=
+  (rfl)
+
+/-- The correspondence `comapArtinHomEquiv` is natural in the Artinian coefficient algebra. -/
+private theorem comapArtinHomEquiv_comp ⦃B B' : ArtinLocalAlg Λ k⦄ (f : B ⟶ B')
+    (φ : R ⟶ (toCompleteLocalAlg Λ k).obj B) :
+    (comapArtinHomEquiv hι hker hD c B' (φ ≫ (toCompleteLocalAlg Λ k).map f)).val =
+      Lift.map f (comapArtinHomEquiv hι hker hD c B φ).val := by
+  rw [coe_comapArtinHomEquiv_apply, coe_comapArtinHomEquiv_apply, ← Lift.restrict_map,
+    c.homEquiv_comp]
+  exact congrArg (Lift.restrict ι) (Lift.equivContinuousLift_symm_map f (c.homEquiv φ).val)
+
+/-- **Continuous lifts through a quotient map.** Let `ι : Δ →ₜ* Γ` be a quotient map of topological
+groups such that every lift of `ρ₀ ∘ ι` is trivial on the kernel of `ι`, and let `D₀` be a
+deformation problem for `ρ₀ ∘ ι`. If an object `R` of `\hat{C}_Λ` corepresents the continuous lifts
+of `ρ₀` whose restriction along `ι` satisfies `D₀`, then the morphisms `R ⟶ A` correspond to the
+continuous lifts of `ρ₀ ∘ ι` to `A` satisfying `D₀`: the lift attached to a morphism is the
+restriction along `ι` of the lift of `ρ₀` attached to it
+(`TauCeti.Deformation.DeformationProblem.comapHomEquiv_apply`). -/
+noncomputable def comapHomEquiv (A : CompleteLocalAlg Λ k) :
+    (R ⟶ A) ≃
+      {ρ : ContinuousLift (ρ₀.comp (ι : Δ →* Γ)) A // ρ ∈ D₀.continuousLiftSubfunctor.obj A} :=
+  D₀.continuousLiftHomEquiv (comapArtinHomEquiv hι hker hD c)
+    (comapArtinHomEquiv_comp hι hker hD c) A
+
+/-- The correspondence `comapHomEquiv` is natural: composing with a morphism `f : A ⟶ B` pushes the
+lift forward along `f`. -/
+theorem comapHomEquiv_comp (φ : R ⟶ A) (f : A ⟶ B) :
+    (comapHomEquiv hι hker hD c B (φ ≫ f)).val = (comapHomEquiv hι hker hD c A φ).val.map f :=
+  continuousLiftHomEquiv_comp _ _ _ φ f
+
+/-- The continuous lift attached by `comapHomEquiv` to a morphism `φ : R ⟶ A` is the restriction
+along `ι` of the continuous lift attached to `φ` by `c`. -/
+theorem comapHomEquiv_apply (φ : R ⟶ A) :
+    (comapHomEquiv hι hker hD c A φ).val = ContinuousLift.restrict ι (c.homEquiv φ).val := by
+  refine ContinuousLift.ext fun g ↦ GeneralLinearGroup.ext fun i j ↦
+    CompleteLocalAlg.eq_of_forall_toTruncation_eq fun m ↦ ?_
+  have h := congrArg (fun ρ : Lift (ρ₀.comp (ι : Δ →* Γ)) (A.truncation m) ↦ ρ g i j)
+    (truncation_continuousLiftHomEquiv_apply D₀ (comapArtinHomEquiv hι hker hD c)
+      (comapArtinHomEquiv_comp hι hker hD c) φ m)
+  rw [coe_comapArtinHomEquiv_apply, c.homEquiv_comp] at h
+  simp only [ContinuousLift.truncation_apply, Lift.restrict_apply] at h
+  have h' (ρ : ContinuousLift ρ₀ A) :
+      (Lift.equivContinuousLift.symm (ρ.map (A.toTruncation m))) (ι g) i j =
+        Ideal.Quotient.mk (maximalIdeal A.obj.left ^ (m + 1)) (ρ.restrict ι g i j) := by
+    rw [ContinuousLift.map_toTruncation, Equiv.symm_apply_apply, ContinuousLift.truncation_apply,
+      ContinuousLift.restrict_apply]
+  rw [A.toTruncation_hom_left_hom_apply, A.toTruncation_hom_left_hom_apply]
+  exact h.trans (h' _)
+
+/-- **Corepresentations descend along quotient maps**: the corepresentation of the continuous lifts
+of `ρ₀ ∘ ι` satisfying `D₀` whose bijections are `comapHomEquiv`. -/
+noncomputable def corepresentableByOfComap :
+    D₀.continuousLiftSubfunctor.toFunctor.CorepresentableBy R where
+  homEquiv {A} := comapHomEquiv hι hker hD c A
+  homEquiv_comp f φ := Subtype.ext (comapHomEquiv_comp hι hker hD c φ f)
+
+/-- The bijections of `corepresentableByOfComap` are `comapHomEquiv`. -/
+theorem corepresentableByOfComap_homEquiv_apply (φ : R ⟶ A) :
+    (corepresentableByOfComap hι hker hD c).homEquiv φ = comapHomEquiv hι hker hD c A φ :=
+  (rfl)
+
+end Comap
 
 end DeformationProblem
 

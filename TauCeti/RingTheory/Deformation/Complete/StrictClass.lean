@@ -225,41 +225,10 @@ theorem truncation_smul (a : A.strictKernel n) (ρ : ContinuousLift ρbar A) (m 
   simp only [map_mul, map_inv]
   rfl
 
-/-- Restriction of a continuous lift along a continuous homomorphism. -/
-def restrict (ι : H →ₜ* G) (ρ : ContinuousLift ρbar A) :
-    ContinuousLift (ρbar.comp (ι : H →* G)) A where
-  toMonoidHom := ρ.toMonoidHom.comp (ι : H →* G)
-  isLocallyConstant_map_mk' m :=
-    (ρ.isLocallyConstant_map_mk m).comp_continuous (map_continuous ι)
-  map_augmentation_comp' := MonoidHom.ext fun h ↦ by simp
-
-@[simp]
-theorem restrict_apply (ι : H →ₜ* G) (ρ : ContinuousLift ρbar A) (h : H) :
-    ρ.restrict ι h = ρ (ι h) :=
-  (rfl)
-
-/-- Restriction along the identity is the identity. -/
-@[simp]
-theorem restrict_id (ρ : ContinuousLift ρbar A) :
-    ρ.restrict (ContinuousMonoidHom.id G) = ρ :=
-  ext fun _ ↦ rfl
-
-/-- Restricting along `ι` and then along `ι'` is restricting along `ι ∘ ι'`. -/
-@[simp]
-theorem restrict_restrict {H' : Type*} [Monoid H'] [TopologicalSpace H']
-    (ι : H →ₜ* G) (ι' : H' →ₜ* H) (ρ : ContinuousLift ρbar A) :
-    (ρ.restrict ι).restrict ι' = ρ.restrict (ι.comp ι') :=
-  ext fun _ ↦ rfl
-
-/-- Restriction commutes with pushforward. -/
-theorem restrict_map (ι : H →ₜ* G) (f : A ⟶ B) (ρ : ContinuousLift ρbar A) :
-    (ρ.map f).restrict ι = (ρ.restrict ι).map f :=
-  ext fun _ ↦ by simp
-
 @[simp]
 theorem restrict_smul (ι : H →ₜ* G) (a : A.strictKernel n) (ρ : ContinuousLift ρbar A) :
     (a • ρ).restrict ι = a • ρ.restrict ι :=
-  ext fun _ ↦ rfl
+  ext fun _ ↦ by rw [restrict_apply, smul_apply, smul_apply, restrict_apply]
 
 @[simp]
 theorem truncation_restrict (ι : H →ₜ* G) (ρ : ContinuousLift ρbar A) (m : ℕ) :

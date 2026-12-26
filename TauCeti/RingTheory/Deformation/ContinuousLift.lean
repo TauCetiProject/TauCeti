@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import TauCeti.RingTheory.Deformation.CompleteLocalAlg
 public import TauCeti.RingTheory.Deformation.Lift
 public import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.LocallyConstant
@@ -53,6 +54,8 @@ truncations glues to a continuous lift: the continuous lifts to `A` are the comp
   `𝔪_A ^ (m + 1)`, a lift to the truncation `A ⧸ 𝔪_A ^ (m + 1)`.
 * `TauCeti.Deformation.ContinuousLift.truncationEquiv ρbar A`: continuous lifts to `A` are the
   families of lifts to the truncations of `A` compatible with the transition morphisms.
+* `TauCeti.Deformation.ContinuousLift.restrict ι ρ`: the restriction `ρ ∘ ι` of a continuous lift
+  along a continuous homomorphism `ι`.
 
 ## Main results
 
@@ -60,8 +63,9 @@ truncations glues to a continuous lift: the continuous lifts to `A` are the comp
   locally constant after any ring homomorphism killing a power of the maximal ideal.
 * `TauCeti.Deformation.ContinuousLift.continuous_apply`: the matrix entries of a continuous lift
   are continuous for the `𝔪_A`-adic topology.
-* `TauCeti.Deformation.Lift.equivContinuousLift_map`: the identification of lifts with continuous
-  lifts over an object of `C_Λ` commutes with pushforward.
+* `TauCeti.Deformation.Lift.equivContinuousLift_map` and
+  `TauCeti.Deformation.Lift.equivContinuousLift_symm_map`: the identification of lifts with
+  continuous lifts over an object of `C_Λ` commutes with pushforward.
 * `TauCeti.Deformation.ContinuousLift.map_truncationMap_truncation`: the truncations of a
   continuous lift are compatible with the transition morphisms, and
   `TauCeti.Deformation.ContinuousLift.map_toTruncation`: the truncation at level `m` is the
@@ -220,6 +224,44 @@ theorem map_comp (f : A ⟶ B) (f' : B ⟶ C) (ρ : ContinuousLift ρbar A) :
 
 end Map
 
+section Restrict
+
+variable {H : Type*} [Monoid H] [TopologicalSpace H]
+
+/-- The restriction `h ↦ ρ (ι h)` of a continuous lift `ρ` of `ρbar` along a continuous
+homomorphism `ι : H →ₜ* G`, a continuous lift of `ρbar ∘ ι`. -/
+def restrict (ι : H →ₜ* G) (ρ : ContinuousLift ρbar A) :
+    ContinuousLift (ρbar.comp (ι : H →* G)) A where
+  toMonoidHom := ρ.toMonoidHom.comp (ι : H →* G)
+  isLocallyConstant_map_mk' m := (ρ.isLocallyConstant_map_mk m).comp_continuous (map_continuous ι)
+  map_augmentation_comp' := MonoidHom.ext fun h ↦ by simp
+
+/-- The restriction of `ρ` along `ι` takes the value `ρ (ι h)` at `h`. -/
+@[simp]
+theorem restrict_apply (ι : H →ₜ* G) (ρ : ContinuousLift ρbar A) (h : H) :
+    ρ.restrict ι h = ρ (ι h) :=
+  (rfl)
+
+/-- Restriction along the identity is the identity. -/
+@[simp]
+theorem restrict_id (ρ : ContinuousLift ρbar A) :
+    ρ.restrict (ContinuousMonoidHom.id G) = ρ :=
+  ext fun _ ↦ rfl
+
+/-- Restricting along `ι` and then along `ι'` is restricting along `ι ∘ ι'`. -/
+@[simp]
+theorem restrict_restrict {H' : Type*} [Monoid H'] [TopologicalSpace H']
+    (ι : H →ₜ* G) (ι' : H' →ₜ* H) (ρ : ContinuousLift ρbar A) :
+    (ρ.restrict ι).restrict ι' = ρ.restrict (ι.comp ι') :=
+  ext fun _ ↦ rfl
+
+/-- Restriction commutes with pushforward along a morphism of `\hat{C}_Λ`. -/
+theorem restrict_map (ι : H →ₜ* G) (f : A ⟶ B) (ρ : ContinuousLift ρbar A) :
+    (ρ.map f).restrict ι = (ρ.restrict ι).map f :=
+  ext fun _ ↦ by simp
+
+end Restrict
+
 end ContinuousLift
 
 section Artinian
@@ -277,6 +319,14 @@ theorem Lift.equivContinuousLift_map (f : A ⟶ B) (ρ : Lift ρbar A) :
       ContinuousLift.map_apply, GeneralLinearGroup.map_apply, Lift.equivContinuousLift_apply]
     -- The inclusion `C_Λ ⥤ \hat{C}_Λ` does not change the underlying algebra map.
     exact (DFunLike.congr_fun (toCompleteLocalAlg_map_hom_left_hom f) (ρ g i j)).symm
+
+/-- The inverse identification of continuous lifts with lifts commutes with pushforward along a
+morphism of `C_Λ`. -/
+theorem Lift.equivContinuousLift_symm_map (f : A ⟶ B)
+    (ρ : ContinuousLift ρbar ((toCompleteLocalAlg Λ k).obj A)) :
+    Lift.equivContinuousLift.symm (ρ.map ((toCompleteLocalAlg Λ k).map f)) =
+      Lift.map f (Lift.equivContinuousLift.symm ρ) := by
+  rw [Equiv.symm_apply_eq, Lift.equivContinuousLift_map, Equiv.apply_symm_apply]
 
 end Artinian
 

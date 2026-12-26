@@ -21,6 +21,11 @@ equal to two, this is the condition that inertia acts unipotently on a rank-two 
 * `TauCeti.Deformation.DeformationProblem.unipotentAt g m h`: the lifts `ρ` with
   `(ρ g - 1) ^ m = 0`.
 
+## Main results
+
+* `TauCeti.Deformation.DeformationProblem.comap_unipotentAt`: pulling back the lifts unipotent at
+  `x` along `ι` gives the lifts unipotent at `ι x`.
+
 ## References
 
 * L. Clozel, M. Harris and R. Taylor, *Automorphy for some `l`-adic lifts of automorphic mod `l`
@@ -96,6 +101,13 @@ theorem mem_unipotentAt_obj_iff {g : G} {m : ℕ} {h : ((ρbar g : Matrix n n k)
     {ρ : Lift ρbar A} :
     ρ ∈ (unipotentAt Λ g m h).obj A ↔ ((ρ g : Matrix n n A.obj.left) - 1) ^ m = 0 :=
   mem_unipotentAtSubfunctor_obj_iff
+
+/-- Pulling back the lifts unipotent at `x` along `ι` gives the lifts unipotent at `ι x`. -/
+@[simp]
+theorem comap_unipotentAt {H : Type*} [Monoid H] [TopologicalSpace H] (ι : H →ₜ* G) (x : H)
+    (m : ℕ) (h : ((ρbar (ι x) : Matrix n n k) - 1) ^ m = 0) :
+    (unipotentAt Λ (ρbar := ρbar.comp (ι : H →* G)) x m h).comap ι = unipotentAt Λ (ι x) m h :=
+  ext fun _ _ ↦ by simp
 
 end DeformationProblem
 
