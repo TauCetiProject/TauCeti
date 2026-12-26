@@ -23,8 +23,8 @@ proves that normings exist, tend to `∞`, and are regularly varying with index 
 * `TauCeti.IsRegularlyVarying.exists_tendsto_mul_comp`: there is a positive function `a` with
   `t U (a t) → 1` as `t → ∞`, a generalized inverse of `1 / U`.
 * `TauCeti.IsRegularlyVarying.tendsto_atTop_of_tendsto_mul`: every norming tends to `∞`.
-* `TauCeti.IsRegularlyVarying.tendsto_div_of_antitone`: if `a → ∞` and `U b / U a → c > 0`, then
-  `b / a → c ^ (1 / ρ)`.
+* `TauCeti.IsRegularlyVarying.tendsto_div_of_tendsto_comp_div`: if `a → ∞` and
+  `U b / U a → c > 0`, then `b / a → c ^ (1 / ρ)`.
 * `TauCeti.IsRegularlyVarying.isRegularlyVarying_natCeil_of_tendsto_mul`: every norming, more
   generally every `a` with `n U (a n) → c ≠ 0`, is regularly varying with index `-1/ρ`.
   By `TauCeti.IsRegularlyVarying.tendsto_div_of_natCeil`, `a (m i) / a (n i) → r ^ (-1/ρ)` whenever
@@ -53,8 +53,8 @@ theorem IsRegularlyVarying.pos_of_antitone (h : IsRegularlyVarying ρ U) (hU : A
   exact hy.trans_le (hU hxy)
 
 /-- If `U` is nonincreasing and regularly varying and `U (a i) → 0`, then `a i → ∞`. -/
-theorem IsRegularlyVarying.tendsto_atTop_of_antitone (h : IsRegularlyVarying ρ U) (hU : Antitone U)
-    {a : ι → ℝ} (ha : Tendsto (fun i ↦ U (a i)) l (𝓝 0)) : Tendsto a l atTop := by
+theorem IsRegularlyVarying.tendsto_atTop_of_tendsto_comp_nhds_zero (h : IsRegularlyVarying ρ U)
+    (hU : Antitone U) {a : ι → ℝ} (ha : Tendsto (fun i ↦ U (a i)) l (𝓝 0)) : Tendsto a l atTop := by
   refine Filter.tendsto_atTop.2 fun M ↦ ?_
   filter_upwards [ha.eventually_lt_const (h.pos_of_antitone hU M)] with i hi
   exact (hU.reflect_lt hi).le
@@ -64,7 +64,7 @@ theorem IsRegularlyVarying.tendsto_atTop_of_antitone (h : IsRegularlyVarying ρ 
 theorem IsRegularlyVarying.tendsto_atTop_of_tendsto_mul (h : IsRegularlyVarying ρ U)
     (hU : Antitone U) {r a : ι → ℝ} {c : ℝ} (hr : Tendsto r l atTop)
     (ha : Tendsto (fun i ↦ r i * U (a i)) l (𝓝 c)) : Tendsto a l atTop := by
-  refine h.tendsto_atTop_of_antitone hU ?_
+  refine h.tendsto_atTop_of_tendsto_comp_nhds_zero hU ?_
   have := ha.mul hr.inv_tendsto_atTop
   rw [mul_zero] at this
   refine this.congr' ?_
@@ -74,8 +74,8 @@ theorem IsRegularlyVarying.tendsto_atTop_of_tendsto_mul (h : IsRegularlyVarying 
 
 /-- **Ratios of arguments from ratios of values.** Let `U` be nonincreasing and regularly varying
 with index `ρ < 0`. If `a i → ∞` and `U (b i) / U (a i) → c > 0`, then `b i / a i → c ^ (1 / ρ)`. -/
-theorem IsRegularlyVarying.tendsto_div_of_antitone (h : IsRegularlyVarying ρ U) (hU : Antitone U)
-    (hρ : ρ < 0) {a b : ι → ℝ} {c : ℝ} (hc : 0 < c) (ha : Tendsto a l atTop)
+theorem IsRegularlyVarying.tendsto_div_of_tendsto_comp_div (h : IsRegularlyVarying ρ U)
+    (hU : Antitone U) (hρ : ρ < 0) {a b : ι → ℝ} {c : ℝ} (hc : 0 < c) (ha : Tendsto a l atTop)
     (hab : Tendsto (fun i ↦ U (b i) / U (a i)) l (𝓝 c)) :
     Tendsto (fun i ↦ b i / a i) l (𝓝 (c ^ ρ⁻¹)) := by
   have hL : 0 < c ^ ρ⁻¹ := Real.rpow_pos_of_pos hc _
@@ -154,8 +154,8 @@ theorem IsRegularlyVarying.exists_tendsto_mul_comp (h : IsRegularlyVarying ρ U)
       filter_upwards [(hratio hw0).eventually_lt_const hwv, hq.eventually_gt_atTop 0,
         eventually_gt_atTop 0] with t ht hqt ht0
       refine lt_of_le_of_lt ((le_div_iff₀ (hpos _)).2 ?_) ht
-      have := (le_inv_comm₀ (hpos _) ht0).1 (habove t w ht0 hqt hw1)
-      rw [le_inv_comm₀ ht0 (hpos _), ← one_div, le_div_iff₀ ht0] at this
+      have := habove t w ht0 hqt hw1
+      rw [← one_div, le_div_iff₀ ht0] at this
       nlinarith [hpos (q t)]
   refine ⟨fun t ↦ if 0 < q t then q t else 1, fun t ↦ ?_, hlim.congr' ?_⟩
   · beta_reduce
@@ -188,6 +188,6 @@ theorem IsRegularlyVarying.isRegularlyVarying_natCeil_of_tendsto_mul
     simp only [Pi.div_apply, Function.comp_apply]
     field_simp
   rw [Real.rpow_neg hx.le, ← Real.inv_rpow hx.le]
-  exact h.tendsto_div_of_antitone hU hρ (inv_pos.2 hx) (hatop.comp hn) hU'
+  exact h.tendsto_div_of_tendsto_comp_div hU hρ (inv_pos.2 hx) (hatop.comp hn) hU'
 
 end TauCeti

@@ -54,25 +54,15 @@ namespace TauCeti.Probability
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
   {T : ℕ → Ω → ℝ≥0} {α : ℝ}
 
-/-- The Laplace transform on `ℝ≥0` of the positive stable law. -/
-private theorem laplaceTransform_map_toNNReal_positiveStableMeasure (hα : α ∈ Ioo 0 1) {c l : ℝ}
-    (hc : 0 ≤ c) (hl : 0 ≤ l) :
-    laplaceTransform ((positiveStableMeasure α c).map Real.toNNReal) l =
-      Real.exp (-(c * l ^ α)) := by
-  rw [laplaceTransform_apply, integral_map (by fun_prop) (by fun_prop),
-    ← integral_exp_neg_mul_positiveStableMeasure hα hc hl]
-  refine integral_congr_ae ?_
-  filter_upwards [ae_nonneg_positiveStableMeasure hα hc] with x hx
-  rw [Real.coe_toNNReal x hx]
-
 /-- The normed arrival times converge in distribution as random variables with values in `ℝ≥0`. -/
 private theorem tendstoInDistribution_toNNReal_mul_arrival (hindep : iIndepFun T P)
     (hid : ∀ n, IdentDistrib (T n) (T 0) P P) (hα : α ∈ Ioo 0 1)
     (hF : IsRegularlyVarying (-α) (tailFn (P.map (T 0)))) {a : ℕ → ℝ}
-    (ha : Tendsto (fun n : ℕ ↦ n * tailFn (P.map (T 0)) (a n)) atTop (𝓝 1))
-    [IsProbabilityMeasure (positiveStableMeasure α (Real.Gamma (1 - α)))] :
+    (ha : Tendsto (fun n : ℕ ↦ n * tailFn (P.map (T 0)) (a n)) atTop (𝓝 1)) :
+    haveI := isProbabilityMeasure_positiveStableMeasure hα (Real.Gamma (1 - α))
     TendstoInDistribution (fun n ω ↦ (a n)⁻¹.toNNReal * arrival T n ω) atTop Real.toNNReal
       (fun _ ↦ P) (positiveStableMeasure α (Real.Gamma (1 - α))) := by
+  have := isProbabilityMeasure_positiveStableMeasure hα (Real.Gamma (1 - α))
   have hT (n : ℕ) : AEMeasurable (T n) P := (hid n).aemeasurable_fst
   have hatop := hF.tendsto_atTop_of_tendsto_mul (antitone_tailFn _) tendsto_natCast_atTop_atTop ha
   refine (tendstoInDistribution_iff_tendsto_laplaceTransform
@@ -99,10 +89,11 @@ centering, to the positive `α`-stable law with Laplace transform `λ ↦ exp (-
 theorem tendstoInDistribution_arrival_div (hindep : iIndepFun T P)
     (hid : ∀ n, IdentDistrib (T n) (T 0) P P) (hα : α ∈ Ioo 0 1)
     (hF : IsRegularlyVarying (-α) (tailFn (P.map (T 0)))) {a : ℕ → ℝ}
-    (ha : Tendsto (fun n : ℕ ↦ n * tailFn (P.map (T 0)) (a n)) atTop (𝓝 1))
-    [IsProbabilityMeasure (positiveStableMeasure α (Real.Gamma (1 - α)))] :
+    (ha : Tendsto (fun n : ℕ ↦ n * tailFn (P.map (T 0)) (a n)) atTop (𝓝 1)) :
+    haveI := isProbabilityMeasure_positiveStableMeasure hα (Real.Gamma (1 - α))
     TendstoInDistribution (fun n ω ↦ (arrival T n ω : ℝ) / a n) atTop id (fun _ ↦ P)
       (positiveStableMeasure α (Real.Gamma (1 - α))) := by
+  have := isProbabilityMeasure_positiveStableMeasure hα (Real.Gamma (1 - α))
   have hT (n : ℕ) : AEMeasurable (T n) P := (hid n).aemeasurable_fst
   have hatop := hF.tendsto_atTop_of_tendsto_mul (antitone_tailFn _) tendsto_natCast_atTop_atTop ha
   have hlim := (tendstoInDistribution_toNNReal_mul_arrival hindep hid hα hF ha).continuous_comp

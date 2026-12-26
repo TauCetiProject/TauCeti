@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Support
+public import TauCeti.Analysis.CompletelyMonotone.Laplace.Representation
 public import TauCeti.Probability.Distributions.Stable.Basic
+import TauCeti.Analysis.CompletelyMonotone.Bernstein.LevyKhintchine.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Sector
 import TauCeti.Probability.Distributions.Stable.Laplace
 import TauCeti.Probability.Distributions.Stable.Support
 
@@ -32,6 +35,8 @@ This is the counterpart below shape one of the spectrally positive law of
 
 * `TauCeti.Probability.integral_exp_neg_mul_positiveStableMeasure`: the Laplace transform
   `exp (-c λ ^ α)`.
+* `TauCeti.Probability.laplaceTransform_map_toNNReal_positiveStableMeasure`: the same transform for
+  the law regarded as a measure on `ℝ≥0`.
 * `TauCeti.Probability.support_positiveStableMeasure`: for `c > 0` the support is `[0, ∞)`.
 * `TauCeti.Probability.ae_nonneg_positiveStableMeasure`: the law is carried by `[0, ∞)`.
 
@@ -74,18 +79,17 @@ theorem positiveStableMeasure_def (α c : ℝ) :
       stableMeasure α 1 (positiveStableScale α c) (positiveStableScale α c * tan (π * α / 2)) :=
   (rfl)
 
-private theorem cos_pi_mul_div_two_pos (hα : α ∈ Ioo 0 1) : 0 < cos (π * α / 2) :=
-  cos_pos_of_mem_Ioo ⟨by nlinarith [pi_pos, hα.1], by nlinarith [pi_pos, hα.2]⟩
-
 /-- The `α`-th power of the scale of the positive stable law is `c cos (π α / 2)`. -/
 theorem positiveStableScale_rpow (hα : α ∈ Ioo 0 1) (hc : 0 ≤ c) :
     (positiveStableScale α c : ℝ) ^ α = c * cos (π * α / 2) := by
-  have h : 0 ≤ c * cos (π * α / 2) := mul_nonneg hc (cos_pi_mul_div_two_pos hα).le
+  have h : 0 ≤ c * cos (π * α / 2) :=
+    mul_nonneg hc (mul_comm π α ▸ cos_mul_pi_div_two_pos hα.1.le hα.2).le
   rw [positiveStableScale, coe_toNNReal _ (rpow_nonneg h _), rpow_inv_rpow h hα.1.ne']
 
 /-- The scale of the positive stable law is positive for `c > 0`. -/
 theorem positiveStableScale_pos (hα : α ∈ Ioo 0 1) (hc : 0 < c) : 0 < positiveStableScale α c :=
-  toNNReal_pos.2 (rpow_pos_of_pos (mul_pos hc (cos_pi_mul_div_two_pos hα)) _)
+  toNNReal_pos.2 (rpow_pos_of_pos
+    (mul_pos hc (mul_comm π α ▸ cos_mul_pi_div_two_pos hα.1.le hα.2)) _)
 
 /-- The positive stable laws are probability measures. -/
 theorem isProbabilityMeasure_positiveStableMeasure (hα : α ∈ Ioo 0 1) (c : ℝ) :
@@ -105,13 +109,18 @@ private theorem stableS1Location_positiveStable (hα : α ≠ 1) (c : ℝ) :
 /-- **The Laplace transform of the positive stable law** is `λ ↦ exp (-c λ ^ α)`. -/
 theorem integral_exp_neg_mul_positiveStableMeasure (hα : α ∈ Ioo 0 1) (hc : 0 ≤ c) {l : ℝ}
     (hl : 0 ≤ l) : ∫ x, exp (-(l * x)) ∂positiveStableMeasure α c = exp (-(c * l ^ α)) := by
-  have hmgf := mgf_id_stableMeasure_of_ne_one (β := 1) (t := -l) ⟨hα.1, by linarith [hα.2]⟩
-    hα.2.ne (by simp) (positiveStableScale α c) (positiveStableScale α c * tan (π * α / 2))
-    (by linarith)
-  rw [stableS1Location_positiveStable hα.2.ne, abs_neg, abs_of_nonneg hl,
-    mul_rpow (NNReal.coe_nonneg _) hl, positiveStableScale_rpow hα hc, ← positiveStableMeasure_def,
-    mul_right_comm, mul_div_cancel_right₀ _ (cos_pi_mul_div_two_pos hα).ne'] at hmgf
-  simpa [mgf] using hmgf
+  have hcos : cos (π * α / 2) ≠ 0 :=
+    (mul_comm π α ▸ cos_mul_pi_div_two_pos hα.1.le hα.2 : 0 < cos (π * α / 2)).ne'
+  have hscale : (positiveStableScale α c * |(-l)|) ^ α / cos (π * α / 2) = c * l ^ α := by
+    rw [abs_neg, abs_of_nonneg hl, mul_rpow (NNReal.coe_nonneg _) hl,
+      positiveStableScale_rpow hα hc]
+    field_simp
+  calc ∫ x, exp (-(l * x)) ∂positiveStableMeasure α c
+      = mgf id (positiveStableMeasure α c) (-l) := by simp only [mgf, id_eq, neg_mul]
+    _ = exp (-(c * l ^ α)) := by
+      rw [positiveStableMeasure_def, mgf_id_stableMeasure_of_ne_one
+        ⟨hα.1, by linarith [hα.2]⟩ hα.2.ne (by simp) _ _ (by linarith),
+        stableS1Location_positiveStable hα.2.ne, hscale, zero_mul, zero_sub]
 
 /-- For `c > 0` the positive stable law has topological support `[0, ∞)`. -/
 @[simp]
@@ -136,5 +145,14 @@ theorem ae_nonneg_positiveStableMeasure (hα : α ∈ Ioo 0 1) (hc : 0 ≤ c) :
   · simp [positiveStableMeasure_zero_right hα, ae_dirac_eq]
   · filter_upwards [(positiveStableMeasure α c).support_mem_ae] with x hx
     rwa [support_positiveStableMeasure hα hc] at hx
+
+/-- **The Laplace transform of the positive stable law on `ℝ≥0`.** Regarded as a measure on `ℝ≥0`,
+the positive stable law has Laplace transform `λ ↦ exp (-c λ ^ α)`. -/
+theorem laplaceTransform_map_toNNReal_positiveStableMeasure (hα : α ∈ Ioo 0 1) (hc : 0 ≤ c) {l : ℝ}
+    (hl : 0 ≤ l) :
+    laplaceTransform ((positiveStableMeasure α c).map toNNReal) l = exp (-(c * l ^ α)) := by
+  rw [laplaceTransform_apply, integral_map_toNNReal_of_ae_nonneg
+    (ae_nonneg_positiveStableMeasure hα hc) (fun x ↦ exp (-(l * x))),
+    integral_exp_neg_mul_positiveStableMeasure hα hc hl]
 
 end TauCeti.Probability
