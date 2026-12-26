@@ -64,6 +64,8 @@ map of `g` and `h` on these degree bounds, in the explicit form consumed by Hens
 * `Polynomial.mul_mem_degreeLT_of_natDegree_le`: a product of degrees `≤ k` and `< m - k` has
   degree `< m`, and `Polynomial.mul_mem_degreeLT_iff`: without zero divisors, for `d ≠ 0`,
   `d * s` has degree `< m` exactly when `s` has degree `< m - deg d`.
+* `Polynomial.mul_mem_span_mul_X_pow`: the multiples `v * p` with `p` of degree `< n` are
+  combinations of the `v * X ^ i` with `i < n`.
 * `Polynomial.natCard_degreeLT`: there are `#R ^ n` polynomials of degree `< n`; over a finite
   semiring `R[X]_n` is a `Finite` type.
 * `Polynomial.finrank_degreeLT`: `R[X]_n` has rank `n`.
@@ -209,6 +211,20 @@ theorem mul_mem_degreeLT_iff [NoZeroDivisors R] {d s : R[X]} {n : ℕ} (hd : d �
   rw [mem_degreeLT, ← natDegree_lt_iff_degree_lt (mul_ne_zero hd hs), natDegree_mul hd hs] at h
   rw [mem_degreeLT, ← natDegree_lt_iff_degree_lt hs]
   omega
+
+/-- A multiple `v * p` with `p` of degree `< n` is a linear combination of the `v * X ^ i` with
+`i < n`. -/
+theorem mul_mem_span_mul_X_pow {R : Type*} [CommSemiring R] (v : R[X]) {p : R[X]} {n : ℕ}
+    (hp : p ∈ degreeLT R n) :
+    v * p ∈ Submodule.span R (Set.range fun i : Fin n ↦ v * X ^ (i : ℕ)) := by
+  classical
+  rw [degreeLT_eq_span_X_pow] at hp
+  have h := Submodule.mem_map_of_mem (f := LinearMap.mulLeft R v) hp
+  rw [Submodule.map_span] at h
+  refine Submodule.span_mono ?_ h
+  rintro _ ⟨_, hx, rfl⟩
+  obtain ⟨i, hi, rfl⟩ := by simpa using hx
+  exact ⟨⟨i, hi⟩, rfl⟩
 
 /-- There are `#R ^ n` polynomials of degree `< n` over `R`, one for each coefficient tuple. -/
 theorem natCard_degreeLT (n : ℕ) : Nat.card (degreeLT R n) = Nat.card R ^ n := by
