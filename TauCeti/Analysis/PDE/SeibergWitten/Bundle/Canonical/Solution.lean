@@ -373,11 +373,6 @@ theorem IsCanonicalConnection.norm_covariantDBar_le
   obtain rfl : (fun y ↦ (α y).re) • 𝔲[u] + (fun y ↦ (α y).im) • (fun y ↦ Complex.I • 𝔲[u] y) + β =
     χ := funext hχ
   obtain ⟨htor, hJT, hφ, hφJ, hdφ⟩ := diracHypotheses_kahlerTwoForm hj hω x
-  have hαd := (hα x).mdifferentiableAt (by simp)
-  have hre (w : TangentSpace IB x) : mvfderiv IB (fun y ↦ (α y).re) x w = (mvfderiv IB α x w).re :=
-    Complex.reCLM.mvfderiv_comp_apply hαd w
-  have him (w : TangentSpace IB x) : mvfderiv IB (fun y ↦ (α y).im) x w = (mvfderiv IB α x w).im :=
-    Complex.imCLM.mvfderiv_comp_apply hαd w
   set L : TangentSpace IB x →L[ℝ] ℂ :=
     (CovariantDerivative.addOneForm (CovariantDerivative.trivial (I := IB) (M := B) ℂ)
       (CovariantDerivative.smulRightOneForm θ (Trivial.complexStructure B))) α x
@@ -393,9 +388,8 @@ theorem IsCanonicalConnection.norm_covariantDBar_le
     (Complex.imCLM.contDiff.contMDiff.comp hα x |>.mdifferentiableAt (by simp))
     ((hβ x).mdifferentiableAt (by simp)) hD (L := L) (fun w ↦ ?_) (fun w ↦ ?_) e').trans
       (le_of_eq ?_)
-  · rw [hL, hre, him]
-    apply Complex.ext <;> simp
-    ring
+  · exact CovariantDerivative.trivial_addOneForm_smulRightOneForm_complexStructure_apply_eq_mk θ
+      ((hα x).mdifferentiableAt (by simp)) w
   · rw [CovariantDerivative.covariantDBar_trivial_addOneForm_smulRightOneForm_apply, hL, hL]
     simp
   · rw [CovariantDerivative.innerCovariantDerivative_eq_sum _ _ _ _ e']

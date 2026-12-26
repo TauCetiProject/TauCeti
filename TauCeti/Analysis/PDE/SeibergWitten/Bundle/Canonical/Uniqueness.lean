@@ -415,15 +415,13 @@ private theorem inner_kahlerTwoForm_neg_mextDeriv_div_two_eq (hA₀ : IsConnecti
     congr 1
     simp [mextDerivₗ_apply]
   have hG : G + ⋆[x] G = (t ^ 2 / 4) • (j.almostComplexStructureAt x).kahlerForm -
-      SpinCStructure.quadraticTwoForm o hQ b ρ hρ 𝔰 x (((√(t ^ 2) : ℝ) : ℂ) • χ x) - 0 := by
+      SpinCStructure.quadraticTwoForm o hQ b ρ hρ 𝔰 x (t • χ x) := by
     rw [canonicalPerturbation_def, hFA, map_sub, _root_.map_smul] at hcurv
-    have hq : ((√(t ^ 2) : ℝ) : ℂ) • χ x = t • χ x := by
-      rw [Real.sqrt_sq ht.le, RCLike.real_smul_eq_coe_smul (K := ℂ),
-        RCLike.ofReal_eq_complex_ofReal]
-    rw [hq, sub_zero, eq_sub_iff_add_eq, ← sub_eq_zero]
-    rw [← sub_eq_zero] at hcurv
-    rw [← neg_eq_zero, ← hcurv]
-    module
+    linear_combination (norm := module) -hcurv
+  -- The curvature lemma is stated for the spinor `√r χ` with `r = t²`, and a perturbation `η = 0`.
+  have hq : t • χ x = ((√(t ^ 2) : ℝ) : ℂ) • χ x := by
+    rw [Real.sqrt_sq ht.le, RCLike.real_smul_eq_coe_smul (K := ℂ), RCLike.ofReal_eq_complex_ofReal]
+  rw [hq, ← sub_zero (_ - _)] at hG
   have h := SpinCStructure.inner_div_two_eq_of_add_hodgeStar_eq 𝔰
     (hodgeStar_kahlerForm _ _ hJ₀ hF e h₀ h₂ o b hJV hself hJx)
     (norm_kahlerForm_sq_eq_two hF hJx) (sq_nonneg t) hG

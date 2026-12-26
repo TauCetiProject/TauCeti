@@ -136,10 +136,10 @@ private theorem norm_eq_zero_and_norm_eq_one_of_trivial
   · rw [Real.norm_of_nonneg (Real.sqrt_nonneg _),
       ContinuousLinearMap.hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm,
       Real.sqrt_sq (ContinuousLinearMap.hilbertSchmidtNorm_nonneg _)]
-    refine (ContinuousLinearMap.hilbertSchmidtNorm_le_mul_norm_of_finrank_le
-      (E := TangentSpace I y) hcE _).trans ?_
-    gcongr
-    exact (hdirac y).trans ((le_abs_self _).trans (le_add_of_nonneg_right (norm_nonneg _)))
+    refine (ContinuousLinearMap.hilbertSchmidtNorm_le_sqrt_finrank_mul_norm
+      (E := TangentSpace I y) _).trans (mul_le_mul ?_ ?_ (norm_nonneg _) hc0)
+    · exact (Real.sqrt_le_self_iff.2 (by exact_mod_cast Nat.eq_zero_or_pos _)).trans hcE
+    · exact (hdirac y).trans ((le_abs_self _).trans (le_add_of_nonneg_right (norm_nonneg _)))
   · simp only [norm_sqrt_innerCovariantDerivative_self_sq,
       hsq (ContinuousLinearMap.hilbertSchmidtInner_self_nonneg _), hGv, map_neg, neg_mul,
       MeasureTheory.integral_neg]
@@ -202,13 +202,9 @@ theorem eq_zero_and_norm_eq_one_of_roughLaplacian_add_eq_zero
   have hαn (y : M) : ‖(⟨f y, g y⟩ : ℂ)‖ ^ 2 = f y ^ 2 + g y ^ 2 := by
     rw [← Complex.normSq_eq_norm_sq, Complex.normSq_mk]; ring
   have hL (y : M) (w : TangentSpace I y) : (∇ₗ[θ]) (fun y ↦ (⟨f y, g y⟩ : ℂ)) y w =
-      ⟨mvfderiv I f y w - θ.val y ![w] * g y, mvfderiv I g y w + θ.val y ![w] * f y⟩ := by
-    have hd := (hα y).mdifferentiableAt (by simp)
-    have h₁ : mvfderiv I f y w = _ := Complex.reCLM.mvfderiv_comp_apply hd w
-    have h₂ : mvfderiv I g y w = _ := Complex.imCLM.mvfderiv_comp_apply hd w
-    rw [trivial_addOneForm_smulRightOneForm_complexStructure_apply, h₁, h₂]
-    apply Complex.ext <;> simp
-    ring
+      ⟨mvfderiv I f y w - θ.val y ![w] * g y, mvfderiv I g y w + θ.val y ![w] * f y⟩ :=
+    trivial_addOneForm_smulRightOneForm_complexStructure_apply_eq_mk θ
+      ((hα y).mdifferentiableAt (by simp)) w
   have hW (y : M) :=
     (neg_laplaceBeltrami_norm_sq_div_two_add_le_complement_of_roughLaplacian_add_eq_zero
       θ hcov hJs hJpar hJskew hu hf hg hβ (hJJ y) (hRJ y) (hu₁ y) (huβ y) (hJuβ y) (hc₀ y) (hR y)

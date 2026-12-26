@@ -23,8 +23,9 @@ complex line. For a real one-form `θ`, the twist of the flat connection `d` by 
 
 `(d + i θ)_v σ = dσ(v) + i θ(v) σ`
 
-(`CovariantDerivative.trivial_addOneForm_smulRightOneForm_complexStructure_apply`). It is a unitary
-connection on this Hermitian line
+(`CovariantDerivative.trivial_addOneForm_smulRightOneForm_complexStructure_apply`, and
+`CovariantDerivative.trivial_addOneForm_smulRightOneForm_complexStructure_apply_eq_mk` in real and
+imaginary parts). It is a unitary connection on this Hermitian line
 (`CovariantDerivative.isHermitianLine_trivial_addOneForm_smulRightOneForm`), and its curvature
 form is `dθ`, since the constant section `1` has unit length and phase form `θ`
 (`CovariantDerivative.lineCurvatureForm_trivial_addOneForm_smulRightOneForm`). Over an almost
@@ -106,6 +107,20 @@ theorem trivial_addOneForm_smulRightOneForm_complexStructure_apply (θ : SmoothF
   rw [addOneForm_smulRightOneForm_apply, trivial_apply, Trivial.complexStructure_apply,
     Complex.real_smul]
   ring
+
+/-- The connection `d + i θ` on `M × ℂ` in real and imaginary parts: for `α = f + i g`,
+`(d + i θ)_v α = (df(v) - θ(v) g) + i (dg(v) + θ(v) f)`. -/
+theorem trivial_addOneForm_smulRightOneForm_complexStructure_apply_eq_mk (θ : SmoothForm I M ℝ 1)
+    {α : M → ℂ} {x : M} (hα : MDifferentiableAt I 𝓘(ℝ, ℂ) α x) (v : TangentSpace I x) :
+    (trivial ℂ).addOneForm (smulRightOneForm θ (Trivial.complexStructure M)) α x v =
+      ⟨mvfderiv I (fun y ↦ (α y).re) x v - θ.val x ![v] * (α x).im,
+        mvfderiv I (fun y ↦ (α y).im) x v + θ.val x ![v] * (α x).re⟩ := by
+  have hre : mvfderiv I (fun y ↦ (α y).re) x v = (mvfderiv I α x v).re :=
+    Complex.reCLM.mvfderiv_comp_apply hα v
+  have him : mvfderiv I (fun y ↦ (α y).im) x v = (mvfderiv I α x v).im :=
+    Complex.imCLM.mvfderiv_comp_apply hα v
+  rw [trivial_addOneForm_smulRightOneForm_complexStructure_apply, hre, him]
+  apply Complex.ext <;> simp [sub_eq_add_neg]
 
 /-- **The antiholomorphic derivative on `M × ℂ` with the connection `d + i θ`.** Over an almost
 complex manifold `(M, j)`, for `L = dα + i θ α`,
