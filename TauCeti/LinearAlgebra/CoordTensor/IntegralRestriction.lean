@@ -52,6 +52,8 @@ prices are monotone.
 * `TauCeti.CoordTensor.entrySize_mul`, `TauCeti.CoordTensor.entrySize_smul`,
   `TauCeti.CoordTensor.entrySize_pad`, `TauCeti.CoordTensor.IsIntegralRestriction.entrySize_le`:
   the laws of a flexible price for the entry size.
+* `TauCeti.CoordTensor.entrySize_eq_zero_of_forall_coeff_eq_one`: a tensor whose nonzero
+  coordinates are all `1`, with at least one of them, has entry size `0`.
 * `TauCeti.CoordTensor.entrySize_add`: with at least one party, the entry size of a direct sum is
   the maximum of the entry sizes.
 
@@ -251,6 +253,19 @@ theorem entrySize_one [Nontrivial R] : (1 : CoordTensor R ι).entrySize v = 0 :=
   obtain ⟨x, -, -, hx⟩ := exists_entrySize_eq (v := v) (T := (1 : CoordTensor R ι)) fun h => by
     simpa using congrFun h fun _ => 0
   simpa using hx
+
+omit [Finite ι] in
+/-- A tensor with a coordinate `1` whose nonzero coordinates are all `1` has entry size `0`. -/
+theorem entrySize_eq_zero_of_forall_coeff_eq_one [Nontrivial R] {x₀ : ∀ p, Fin (T.dim p)}
+    (hx₀ : T.coeff x₀ = 1) (h : ∀ x, T.coeff x ≠ 0 → T.coeff x = 1) : T.entrySize v = 0 := by
+  -- Every entry has absolute value `0` or `1`, and `T_{x₀}` has absolute value `1`.
+  have hle (x : ∀ p, Fin (T.dim p)) : v (T.coeff x) ≤ 1 := by
+    by_cases hx : T.coeff x = 0 <;> simp [hx, h]
+  have : Nonempty (∀ p, Fin (T.dim p)) := ⟨x₀⟩
+  have hsup : ⨆ x, v (T.coeff x) = 1 :=
+    le_antisymm (ciSup_le hle) (le_ciSup_of_le ⟨1, Set.forall_mem_range.2 hle⟩ x₀ (by simp [hx₀]))
+  rw [entrySize_of_coeff_ne_zero (Function.ne_iff.2 ⟨x₀, by simp [hx₀]⟩), hsup, Real.logb_one,
+    WithBot.coe_zero]
 
 /-- The entry size is additive under the Kronecker product: the largest absolute value of an
 entry of `T * U` is the product of those of `T` and `U`. -/

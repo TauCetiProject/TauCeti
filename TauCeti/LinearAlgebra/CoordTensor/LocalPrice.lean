@@ -59,7 +59,7 @@ label `Δ_S(2)` and the two members of its block family all have entry size `0`.
   `TauCeti.cutPrice_eq_bot_iff`: the values of the cut price.
 * `TauCeti.cutPrice_of_forall`: on a set of sites on one side of the cut, the cut price of a
   nonzero tensor is `0`.
-* `TauCeti.cutPrice_zero`: for `g = 0`, the cut price of a nonzero tensor is `0`.
+* `TauCeti.cutPrice_eq_zero_of_eq_zero`: for `g = 0`, the cut price of a nonzero tensor is `0`.
 * `TauCeti.cutPrice_mul`, `TauCeti.cutPrice_smul`, `TauCeti.cutPrice_le_of_restrictLE`,
   `TauCeti.cutPrice_pad`: the cut price is additive under `⊗`, invariant under nonzero scaling and
   padding, and for `g ≥ 0` does not increase under restriction.
@@ -170,8 +170,8 @@ theorem cutPrice_of_forall (h : (∀ s ∈ S, s ∈ A) ∨ ∀ s ∈ S, s ∉ A)
   rw [cutPrice_of_coeff_ne_zero hT, h1, Nat.cast_one, Real.logb_one, mul_zero, WithBot.coe_zero]
 
 /-- For `g = 0`, the cut price of a nonzero tensor is `0`. -/
-theorem cutPrice_zero (hT : T.coeff ≠ 0) : cutPrice A 0 S T = 0 := by
-  rw [cutPrice_of_coeff_ne_zero hT, zero_mul, WithBot.coe_zero]
+theorem cutPrice_eq_zero_of_eq_zero (hg : g = 0) (hT : T.coeff ≠ 0) : cutPrice A g S T = 0 := by
+  rw [cutPrice_of_coeff_ne_zero hT, hg, zero_mul, WithBot.coe_zero]
 
 open scoped Classical in
 /-- For `g > 0`, `2 ^ (F / g)` of the cut price `F` of a tensor, read as `0` at `-∞`, is its
@@ -266,8 +266,8 @@ theorem cutPrice_sum_of_isBlockFamily (hg : 0 ≤ g) (hS : S.Nonempty) {d : S �
     rcases hg.eq_or_lt with rfl | hg
     · rw [softMax_zero]
       exact sup_eq_of_isBlockFamily hS hf (fun i hi => cutPrice_of_coeff_eq_zero hi)
-        (fun i hi => cutPrice_zero hi) (fun h => cutPrice_of_coeff_eq_zero h)
-        (fun h => cutPrice_zero h)
+        (fun i hi => cutPrice_eq_zero_of_eq_zero rfl hi) (fun h => cutPrice_of_coeff_eq_zero h)
+        (fun h => cutPrice_eq_zero_of_eq_zero rfl h)
     have hsum := hf.flatRank_sum (S := univ.filter fun s : S => (s : X) ∈ A)
       (a := ⟨a, ha⟩) (b := ⟨b, hb⟩) (by simpa using haA) (by simpa using hbA)
     rw [softMax_of_pos hg]
@@ -320,15 +320,6 @@ theorem IsLocalPrice.map_sum_of_fintype {v : AbsoluteValue K ℝ} {W : Finset X 
 
 section EntrySize
 
-/-- A nonzero tensor whose nonzero coordinates are all `1` has entry size `0`. -/
-private theorem entrySize_eq_zero_of_forall {ι : Type*} [Finite ι] {T : CoordTensor K ι}
-    (v : AbsoluteValue K ℝ) {x₀ : ∀ s, Fin (T.dim s)} (hx₀ : T.coeff x₀ = 1)
-    (h : ∀ x, T.coeff x ≠ 0 → T.coeff x = 1) : T.entrySize v = 0 := by
-  refine le_antisymm (entrySize_le_iff.2 fun x hx => ?_) ?_
-  · rw [h x hx, map_one, Real.logb_one, WithBot.coe_zero]
-  · have := logb_abv_coeff_le_entrySize (v := v) (T := T) (x := x₀) (by simp [hx₀])
-    simpa [hx₀] using this
-
 /-- **The entry size is a local price exactly at width `0`.** The entry size
 `e_v(T) = log₂ max_x v(T_x)` is a local price for `v` at the width function `W` exactly when `v` is
 nonarchimedean and `W` vanishes on nonempty sets: the label `Δ_S(2)`, of entry size `0`, is the sum
@@ -344,7 +335,7 @@ theorem isLocalPrice_entrySize_iff {v : AbsoluteValue K ℝ} {W : Finset X → �
     have h := hF.map_sum S hS _ 2 _ hf
     have hmem (j : Fin 2) : (⟨fun _ => 2, fun x => if ∀ s, x s = j then (1 : K) else 0⟩ :
         CoordTensor K S).entrySize v = 0 :=
-      entrySize_eq_zero_of_forall v (x₀ := fun _ => j) (by simp) fun x hx => by
+      entrySize_eq_zero_of_forall_coeff_eq_one (x₀ := fun _ => j) (by simp) fun x hx => by
         simpa using hx
     have hsum : (⟨fun _ => 2, ∑ j : Fin 2, fun x => if ∀ s, x s = j then (1 : K) else 0⟩ :
         CoordTensor K S).entrySize v = 0 := by
@@ -404,7 +395,7 @@ theorem abv_eq_one_of_isFlexiblePrice_cutPrice {v : AbsoluteValue K ℝ}
     (hF : IsFlexiblePrice v (cutPrice (K := K) A g)) {c : K} (hc : c ≠ 0) : v c = 1 := by
   have h := (hF.apply_smul_one ∅ hc).symm.trans ((cutPrice_smul 1 hc).trans (hF.apply_one ∅))
   have hl : Real.logb 2 (v c) = 0 := by exact_mod_cast h
-  rw [← Real.rpow_logb two_pos (by norm_num) (v.pos hc), hl, Real.rpow_zero]
+  exact Real.eq_one_of_pos_of_logb_eq_zero one_lt_two (v.pos hc) hl
 
 end CutPriceLocal
 

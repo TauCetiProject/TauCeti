@@ -37,7 +37,7 @@ does, the flattening has a single column or a single row, so the flattening rank
   indices of `s * t`, so the flattening rank is submultiplicative.
 * `TauCeti.CoordTensor.flatRank_mul`: over a field, the flattening rank is multiplicative under
   the Kronecker product.
-* `TauCeti.CoordTensor.flatRank_smul`: scaling every coordinate by a nonzero divisor does not
+* `TauCeti.CoordTensor.flatRank_smul`: scaling every coordinate by a non-zero-divisor does not
   change the flattening rank.
 * `TauCeti.CoordTensor.flatRank_pad`: padding with parties of dimension `1` does not change the
   flattening rank across a cut that restricts to the given cut.
@@ -181,6 +181,8 @@ theorem flatRank_mul [Field F] [Finite ι] (s t : CoordTensor F ι) :
     ext p <;> simp [e]
   rw [flatRank_def, flatRank_def, flatRank_def, ← rank_kronecker, flattening_mul,
     ← rank_submatrix _ (e (· ∈ S)) (e (· ∉ S)), he, he]
+  -- The two sides differ only in the row and column types `Fin ((s * t).dim p)` and
+  -- `Fin (s.dim p * t.dim p)`, which agree by definition (`dim_mul`).
   rfl
 
 /-- The flattening rank of the Kronecker power `npowRec n t` is at most the `n`-th power of the
