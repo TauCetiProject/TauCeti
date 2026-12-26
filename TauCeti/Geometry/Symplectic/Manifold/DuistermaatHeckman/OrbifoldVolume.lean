@@ -566,9 +566,9 @@ theorem duistermaatHeckmanMeasure_restrict_eq_smul_withDensity_weightedIntegral 
         (G ⧸ (toPermHom G M).ker) (Z c) ∧ (c ∈ C → ∀ (q : G ⧸ (toPermHom G M).ker) (z : Z c),
           i c (q • z) = q • i c z) := by
     by_cases hc : c ∈ C
-    · obtain ⟨a, ha, hia⟩ := (hi c hc).exists_mulAction_of_surjective
-        (I := 𝓘(ℝ, Subgroup.QuotientModelSpace I (toPermHom G M).ker)) hφs fun g z ↦
-          (hiG c hc g z).trans (hsmul g _)
+    · obtain ⟨a, ha, hia⟩ := (hi c hc).exists_mulAction_of_smul_mem_range
+        (I := 𝓘(ℝ, Subgroup.QuotientModelSpace I (toPermHom G M).ker)) <|
+          hφs.forall.2 fun g z ↦ ⟨g • z, (hiG c hc g z).trans (hsmul g _)⟩
       exact ⟨a, ha, fun _ ↦ hia⟩
     · -- Outside `C` any smooth action will do, such as the trivial one.
       let a : MulAction (G ⧸ (toPermHom G M).ker) (Z c) :=
