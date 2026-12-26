@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import TauCeti.RingTheory.Isocrystal.DecentBasis.BlockSlopes
 public import TauCeti.RingTheory.Isocrystal.DecentBasis.Fiber
 public import TauCeti.RingTheory.Isocrystal.SlopeSpace.Basic
 import TauCeti.Data.Rat.NumDenDvd
-import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
@@ -21,9 +19,6 @@ The period supplied by the definition of `LinearMap.HasNewtonSlopes` may be larg
 We use the cycles of the Dieudonné–Manin decomposition (`LinearMap.HasBlockSlopes`)
 to compute the span of the period-`r` fibre. It is exactly the sum of the slope spaces
 whose reduced denominators divide `r`.
-
-For a pair of Frobenius-equivariant maps, `LinearMap.exact_decentFiberMap_iff` uses
-naturality of scalar extension and faithfully flat descent to test exactness on the fibres.
 
 In particular, when the coefficient field is the fixed field of the `r`-th power of
 Frobenius, scalar extension recovers the original space if and only if all the denominators
@@ -43,15 +38,6 @@ namespace LinearMap
 
 variable {L V : Type*} [Field L] [AddCommGroup V] [Module L V] {σ : L →+* L}
   {Φ : V →ₛₗ[σ] V} {π : L} {S : Multiset ℚ} {r : ℕ}
-
-/-- A block decomposition gives a basis on which the denominator of each slope is already
-a period for the corresponding vector. -/
-theorem HasBlockSlopes.exists_basis_iterate_den (h : Φ.HasBlockSlopes π S) (hσπ : σ π = π) :
-    ∃ e : Basis (Σ q : S, Fin (q : ℚ).den) L V, ∀ i,
-      Φ^[(i.1 : ℚ).den] (e i) = π ^ (i.1 : ℚ).num • e i := by
-  obtain ⟨e, he⟩ := hasBlockSlopes_iff.mp h
-  exact ⟨e, fun ⟨q, j⟩ => TauCeti.iterate_apply_eq_smul_of_finRotate Φ
-    (v := fun j => e ⟨q, j⟩) (by rw [map_zpow₀, hσπ]) (he q) j⟩
 
 /-- If every block denominator divides `r`, there is a decent basis at this specified period.
 The exponent on a block of slope `q` is `q.num * (r / q.den)`. -/
@@ -129,40 +115,5 @@ theorem HasBlockSlopes.isBaseChange_decentFiber_subtype_iff (h : Φ.HasBlockSlop
     obtain ⟨e, he⟩ := h.exists_basis_iterate_of_den_dvd hσπ hd
     exact isBaseChange_decentFiber_subtype hv hπ hvπ hK
       (e := e) (a := fun i => (i.1 : ℚ).num * (r / (i.1 : ℚ).den : ℕ)) he
-
-section Exact
-
-variable {W U : Type*} [AddCommGroup W] [Module L W] [Module K W] [IsScalarTower K L W]
-  [AddCommGroup U] [Module L U] [Module K U] [IsScalarTower K L U]
-  {Ψ : W →ₛₗ[σ] W} {Θ : U →ₛₗ[σ] U}
-
-/-- The scalar extension maps of decent fibres are natural in Frobenius-equivariant maps,
-even at periods for which they are not isomorphisms. -/
-theorem comp_liftBaseChange_decentFiber_subtype (f : V →ₗ[L] W)
-    (hf : ∀ x, f (Φ x) = Ψ (f x)) :
-    f.comp ((Φ.decentFiber K π r).subtype.liftBaseChange L) =
-      ((Ψ.decentFiber K π r).subtype.liftBaseChange L).comp
-        ((decentFiberMap K π r f hf).baseChange L) :=
-  (liftBaseChange_comp_baseChange L (by ext; simp)).symm
-
-/-- **Exactness of the decent fibre.** Over a faithfully flat coefficient extension,
-if scalar extension recovers the three spaces, a pair of Frobenius-equivariant maps is
-exact on the fibres if and only if it is exact on the original spaces. -/
-theorem exact_decentFiberMap_iff [Module.FaithfullyFlat K L]
-    (hV : IsBaseChange L (Φ.decentFiber K π r).subtype)
-    (hW : IsBaseChange L (Ψ.decentFiber K π r).subtype)
-    (hU : IsBaseChange L (Θ.decentFiber K π r).subtype)
-    (f : V →ₗ[L] W) (g : W →ₗ[L] U)
-    (hf : ∀ x, f (Φ x) = Ψ (f x)) (hg : ∀ x, g (Ψ x) = Θ (g x)) :
-    Function.Exact (decentFiberMap K π r f hf) (decentFiberMap K π r g hg) ↔
-      Function.Exact f g := by
-  rw [← Module.FaithfullyFlat.lTensor_exact_iff_exact K L,
-    ← baseChange_eq_lTensor, ← baseChange_eq_lTensor]
-  exact exact_iff_of_surjective_of_bijective_of_injective _ _ f g _ _ _
-    (comp_liftBaseChange_decentFiber_subtype f hf) (comp_liftBaseChange_decentFiber_subtype g hg)
-    hV.liftBaseChange_bijective.surjective hW.liftBaseChange_bijective
-    hU.liftBaseChange_bijective.injective
-
-end Exact
 
 end LinearMap

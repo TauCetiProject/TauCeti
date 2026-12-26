@@ -234,16 +234,22 @@ theorem hasBlockSlopes_standardBlockFrobenius {σ : L ≃+* L} {s : ℤ} {r : �
   · simp only [Basis.reindex_apply, Equiv.symm_symm, Equiv.uniqueSigma_apply, Pi.basisFun_apply]
     rw [TauCeti.standardBlockFrobenius_single, map_one, mul_one, Pi.smul_single_one]
 
+/-- A block decomposition gives a basis on which the denominator of each slope is already
+a period for the corresponding vector. -/
+theorem HasBlockSlopes.exists_basis_iterate_den (h : Φ.HasBlockSlopes π S) (hσπ : σ π = π) :
+    ∃ e : Basis (Σ q : S, Fin (q : ℚ).den) L V, ∀ i,
+      Φ^[(i.1 : ℚ).den] (e i) = π ^ (i.1 : ℚ).num • e i := by
+  obtain ⟨e, he⟩ := hasBlockSlopes_iff.mp h
+  exact ⟨e, fun ⟨q, j⟩ => TauCeti.iterate_apply_eq_smul_of_finRotate Φ
+    (v := fun j => e ⟨q, j⟩) (by rw [map_zpow₀, hσπ]) (he q) j⟩
+
 /-- **The Newton slopes of a direct sum of blocks.** If `σ` fixes `π`, each basis vector of a block
 of slope `q` contributes the Newton slope `q`. -/
 theorem HasBlockSlopes.hasNewtonSlopes (hσπ : σ π = π) (h : Φ.HasBlockSlopes π S) :
     Φ.HasNewtonSlopes π fun x : Σ q : S, Fin (q : ℚ).den => (x.1 : ℚ) := by
-  obtain ⟨e, he⟩ := h
-  have := hasNewtonSlopes_of_forall_iterate_eq hσπ e
-    (n := fun x => (x.1 : ℚ).den) (c := fun x => (x.1 : ℚ).num) (fun x => Rat.den_pos _)
-    fun ⟨q, j⟩ => _root_.TauCeti.iterate_apply_eq_smul_of_finRotate Φ (v := fun j => e ⟨q, j⟩)
-      (by rw [map_zpow₀, hσπ]) (he q) j
-  simpa only [Rat.num_div_den] using this
+  obtain ⟨e, he⟩ := h.exists_basis_iterate_den hσπ
+  simpa only [Rat.num_div_den] using
+    hasNewtonSlopes_of_forall_iterate_eq hσπ e (fun _ => Rat.den_pos _) he
 
 /-- **Newton slopes and block slopes.** Let `σ` fix `π ≠ 0` and preserve a valuation `v` with
 `v π ≠ 1`. If `Φ` has block slopes `S`, then the multiplicity of `q` in any tuple of Newton slopes
