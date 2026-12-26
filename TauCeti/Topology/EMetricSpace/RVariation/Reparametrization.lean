@@ -13,7 +13,8 @@ import Mathlib.Topology.Order.IntermediateValue
 
 The variation of a path composed with a nondecreasing map is its variation on the image
 of that map. In particular, a continuous nondecreasing change of time preserves variation
-on closed real intervals, even if it has constant pieces. No regularity of the path is needed,
+on closed intervals, even if it has constant pieces; time may run in any densely ordered
+conditionally complete linear order, such as `ℝ`. No regularity of the path is needed,
 and the statements include the jump count and oscillation exponents `0` and `⊤`.
 
 This is the reparametrisation property of Lyons–Caruana–Lévy,
@@ -28,6 +29,8 @@ open Set
 open scoped ENNReal
 
 namespace TauCeti
+
+section Monotone
 
 variable {α β E : Type*} [LinearOrder α] [LinearOrder β] [EDist E]
 
@@ -68,13 +71,23 @@ theorem rEVariationOn.comp_eq_of_monotoneOn (r : ℝ≥0∞) (f : α → E) {t :
   rw [← rEVariationOn.eq_of_eqOn heq]
   exact rEVariationOn.comp_le_of_monotoneOn r (f ∘ φ) ψ hmono hmem
 
+end Monotone
+
+section Interval
+
+variable {α β E : Type*} [LinearOrder α] [TopologicalSpace α] [OrderClosedTopology α]
+  [ConditionallyCompleteLinearOrder β] [DenselyOrdered β] [TopologicalSpace β] [OrderTopology β]
+  [EDist E]
+
 /-- Continuous nondecreasing changes of time preserve variation between their endpoint
 values. Constant pieces of the change of time are allowed. -/
-theorem rEVariationOn.comp_Icc_eq_of_monotoneOn (r : ℝ≥0∞) (f : ℝ → E) {a b : ℝ}
-    (hab : a ≤ b) {φ : ℝ → ℝ} (hφ : ContinuousOn φ (Icc a b))
+theorem rEVariationOn.comp_Icc_eq_of_monotoneOn (r : ℝ≥0∞) (f : α → E) {a b : β}
+    (hab : a ≤ b) {φ : β → α} (hφ : ContinuousOn φ (Icc a b))
     (hmono : MonotoneOn φ (Icc a b)) :
     rEVariationOn r (f ∘ φ) (Icc a b) = rEVariationOn r f (Icc (φ a) (φ b)) := by
   rw [rEVariationOn.comp_eq_of_monotoneOn r f φ hmono,
     hφ.image_Icc_of_monotoneOn hab hmono]
+
+end Interval
 
 end TauCeti
