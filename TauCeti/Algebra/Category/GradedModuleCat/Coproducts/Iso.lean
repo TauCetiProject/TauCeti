@@ -14,7 +14,7 @@ import TauCeti.Algebra.DirectSum.Module
 Over finite index types a degreewise direct sum of internally graded modules has the product of
 the underlying modules as its underlying module. A linear equivalence of two such products which
 preserves and reflects componentwise degrees is therefore an isomorphism of the graded direct
-sums (`TauCeti.GradedModuleCat.directSumIsoMk`). The two index types may be different.
+sums (`LinearEquiv.toGradedDirectSumIso`). The two index types may be different.
 -/
 
 public section
@@ -23,7 +23,9 @@ noncomputable section
 
 open CategoryTheory
 
-namespace TauCeti.GradedModuleCat
+namespace LinearEquiv
+
+open TauCeti TauCeti.GradedModuleCat
 
 universe uk uA v w
 
@@ -35,7 +37,7 @@ variable {k : Type uk} {A : Type uA} [CommRing k] [Ring A] [Algebra k A]
 
 /-- An isomorphism of finite graded direct sums, from a linear equivalence of the products of the
 underlying modules which preserves and reflects componentwise degrees. -/
-def directSumIsoMk : directSumObj M ≅ directSumObj N := by
+def toGradedDirectSumIso : directSumObj M ≅ directSumObj N := by
   let e := (((DirectSum.linearEquivFunOnFintype A J fun j ↦ M j).trans Φ).trans
     (DirectSum.linearEquivFunOnFintype A J' fun j ↦ N j).symm)
   refine isoMk e fun p x ↦ ?_
@@ -47,11 +49,18 @@ def directSumIsoMk : directSumObj M ≅ directSumObj N := by
   simpa only [he] using hΦ p (fun j ↦ x j)
 
 @[simp]
-theorem directSumIsoMk_hom_apply (x : directSumObj M) (j' : J') :
-    (directSumIsoMk Φ hΦ).hom.hom x j' = Φ (fun j ↦ x j) j' := (rfl)
+theorem toGradedDirectSumIso_hom_apply (x : directSumObj M) (j' : J') :
+    (toGradedDirectSumIso Φ hΦ).hom.hom x j' = Φ (fun j ↦ x j) j' := by
+  rw [toGradedDirectSumIso, isoMk_hom_hom]
+  simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply]
+  exact DirectSum.linearEquivFunOnFintype_symm_apply (M := fun j ↦ N j) A J' _ j'
 
 @[simp]
-theorem directSumIsoMk_inv_apply (y : directSumObj N) (j : J) :
-    (directSumIsoMk Φ hΦ).inv.hom y j = Φ.symm (fun j' ↦ y j') j := (rfl)
+theorem toGradedDirectSumIso_inv_apply (y : directSumObj N) (j : J) :
+    (toGradedDirectSumIso Φ hΦ).inv.hom y j = Φ.symm (fun j' ↦ y j') j := by
+  rw [toGradedDirectSumIso, isoMk_inv_hom]
+  simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.trans_symm, LinearEquiv.trans_apply,
+    LinearEquiv.symm_symm]
+  exact DirectSum.linearEquivFunOnFintype_symm_apply (M := fun j ↦ M j) A J _ j
 
-end TauCeti.GradedModuleCat
+end LinearEquiv

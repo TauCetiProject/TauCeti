@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.BigOperators.Group.List.OrderedProd
 public import TauCeti.RepresentationTheory.KLR.CrossingDegree
 public import TauCeti.RepresentationTheory.KLR.Presentation
 public import TauCeti.RingTheory.GradedAlgebra.Generators
@@ -178,6 +179,31 @@ theorem y_pow_mul_e_mem_gradedPiece (r : Fin n) (i : Fin n → I) (m : ℕ) :
   | succ m =>
     simpa only [(commute_y_e r i).mul_pow, (isIdempotentElem_e P n i).pow_succ_eq]
       using SetLike.pow_mem_graded (m + 1) (y_mul_e_mem_gradedPiece P r i)
+
+/-- Homogeneity on a sequence idempotent is preserved by multiplication when the second factor
+commutes with the idempotent. -/
+theorem mul_mul_e_mem_gradedPiece {x z : QuiverHeckeAlgebra P n} {i : Fin n → I} {d d' : ℤ}
+    (hz : Commute z (e i)) (hx : x * e i ∈ gradedPiece P n d)
+    (hz' : z * e i ∈ gradedPiece P n d') : x * z * e i ∈ gradedPiece P n (d + d') := by
+  have he : (x * e i) * (z * e i) = x * z * e i := by
+    rw [mul_assoc x, ← mul_assoc (e i), ← hz.eq, mul_assoc z, ← mul_assoc x,
+      (isIdempotentElem_e P _ i).eq]
+  exact he ▸ SetLike.mul_mem_graded hx hz'
+
+/-- A descending product of elements which commute with a sequence idempotent and have the same
+degree on it is homogeneous on the idempotent. -/
+theorem descendingProd_mul_e_mem_gradedPiece {p : ℕ → QuiverHeckeAlgebra P n} {i : Fin n → I}
+    {d : ℤ} {t : ℕ} (hc : ∀ s < t, Commute (p s) (e i))
+    (hp : ∀ s < t, p s * e i ∈ gradedPiece P n d) :
+    descendingProd p t * e i ∈ gradedPiece P n (t * d) := by
+  induction t with
+  | zero => simpa using e_mem_gradedPiece P i
+  | succ t ih =>
+    have ht := ih (fun s hs => hc s (by omega)) fun s hs => hp s (by omega)
+    have hcomm : Commute (descendingProd p t) (e i) :=
+      (commute_descendingProd fun s hs => (hc s (by omega)).symm).symm
+    rw [descendingProd_succ, show ((t + 1 : ℕ) : ℤ) * d = d + t * d by push_cast; ring]
+    exact mul_mul_e_mem_gradedPiece P hcomm (hp t (Nat.lt_succ_self t)) ht
 
 /-! ### Degrees of the straightening elements -/
 

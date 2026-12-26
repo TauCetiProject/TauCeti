@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Idempotents.SpanSingletonMatrix
+import TauCeti.Algebra.BigOperators.Finset.Filter
 
 /-!
 # Split complexes of principal left ideals
@@ -51,7 +52,7 @@ theorem splitComplexEntry_eq_zero (d h : ℕ → A) {a b : ℕ} (h₁ : b ≠ a 
     splitComplexEntry d h a b = 0 := by simp [splitComplexEntry, h₁, h₂]
 
 variable (hd : ∀ l, d l * e (l + 1) = d l) (hh : ∀ l, h l * e l = h l)
-  (hm : ∀ l, m < l → e l = 0) (hdd : ∀ l, d l * d (l + 1) = 0) (hhh : ∀ l, h (l + 1) * h l = 0)
+  (hdm : d m = 0) (hdd : ∀ l, d l * d (l + 1) = 0) (hhh : ∀ l, h (l + 1) * h l = 0)
   (h₀ : d 0 * h 0 = e 0) (h₁ : ∀ l, d (l + 1) * h (l + 1) + h l * d l = e (l + 1))
 
 include hd hh in
@@ -63,11 +64,10 @@ private theorem splitComplexEntry_mul (a b : ℕ) :
   · rw [hh]
   · rw [zero_mul]
 
-include hd hm hdd hhh h₀ h₁ in
+include hdm hdd hhh h₀ h₁ in
 private theorem sum_splitComplexEntry_mul {a : ℕ} (ha : a ≤ m) (c : ℕ) :
     ∑ b ∈ Finset.range (m + 1), splitComplexEntry d h a b * splitComplexEntry d h b c =
       if a = c then e a else 0 := by
-  have hdm : d m = 0 := by rw [← hd, hm _ (Nat.lt_succ_self m), mul_zero]
   have hsum : ∑ b ∈ Finset.range (m + 1), splitComplexEntry d h a b * splitComplexEntry d h b c =
       ∑ b ∈ Finset.range (m + 2), splitComplexEntry d h a b * splitComplexEntry d h b c := by
     rw [Finset.sum_range_succ _ (m + 1)]
@@ -108,7 +108,7 @@ private theorem splitComplexEntry_eq_zero_of_parity (d h : ℕ → A) {a b : ℕ
   refine splitComplexEntry_eq_zero d h ?_ ?_ <;> rintro rfl <;>
     grind
 
-include hd hm hdd hhh h₀ h₁ in
+include hdm hdd hhh h₀ h₁ in
 /-- The matrix of the sum of the differential and the homotopy squares to the diagonal matrix of
 the idempotents, also when the intermediate positions are restricted to those of the parity opposite
 to the outer ones. -/
@@ -116,21 +116,20 @@ private theorem sum_subtype_splitComplexEntry_mul {p : ℕ → Prop} [DecidableP
     {a : ℕ} (ha : a ≤ m) (hp : ∀ b, ¬p b → (Even a ↔ Even b)) (c : ℕ) :
     ∑ b : {b : Fin (m + 1) // p b}, splitComplexEntry d h a b * splitComplexEntry d h b c =
       if a = c then e a else 0 := by
-  rw [← sum_splitComplexEntry_mul hd hm hdd hhh h₀ h₁ ha c, ← Fin.sum_univ_eq_sum_range
-    (fun b => splitComplexEntry d h a b * splitComplexEntry d h b c),
-    ← Finset.sum_subtype (Finset.univ.filter fun b : Fin (m + 1) => p b) (by simp)
-      (fun b => splitComplexEntry d h a b * splitComplexEntry d h b c)]
-  refine Finset.sum_filter_of_ne fun b _ hb => ?_
-  by_contra hpb
-  exact hb (by rw [splitComplexEntry_eq_zero_of_parity d h (hp b hpb), zero_mul])
+  rw [← sum_splitComplexEntry_mul hdm hdd hhh h₀ h₁ ha c, ← Fin.sum_univ_eq_sum_range
+    (fun b => splitComplexEntry d h a b * splitComplexEntry d h b c)]
+  exact Finset.sum_subtype_eq_sum_of_mem (p := fun b : Fin (m + 1) => p b) Finset.univ
+    (fun _ _ => Finset.mem_univ _)
+    (fun b => splitComplexEntry d h a b * splitComplexEntry d h b c) fun b _ hb => by
+      rw [splitComplexEntry_eq_zero_of_parity d h (hp b hb), zero_mul]
 
-include hd hh hm hdd hhh h₀ h₁ in
+include hd hh hdm hdd hhh h₀ h₁ in
 /-- **The even and odd parts of a split complex of principal left ideals are isomorphic.** Let
 `d_l ∈ A e_(l+1)` be a complex, `d_l d_(l+1) = 0`, with a contracting homotopy `h_l ∈ A e_l`,
 `d₀ h₀ = e₀` and `d_(l+1) h_(l+1) + h_l d_l = e_(l+1)`, such that `h_(l+1) h_l = 0`, and suppose
-that `e_l = 0` for `l > m`. Right multiplication by the sum of the differential and the homotopy
-is an isomorphism from the product of the `A e_l` for even `l ≤ m` to the product of those for odd
-`l ≤ m`, and its inverse is given by the same formula. -/
+that `d_m = 0`, so that the terms in positions `l ≤ m` split off. Right multiplication by the sum of
+the differential and the homotopy is an isomorphism from the product of the `A e_l` for even `l ≤ m`
+to the product of those for odd `l ≤ m`, and its inverse is given by the same formula. -/
 def evenOddSpanSingletonLinearEquiv :
     (∀ a : {a : Fin (m + 1) // Even (a : ℕ)}, (Ideal.span {e a} : Ideal A)) ≃ₗ[A]
       (∀ b : {b : Fin (m + 1) // Odd (b : ℕ)}, (Ideal.span {e b} : Ideal A)) :=
@@ -139,18 +138,18 @@ def evenOddSpanSingletonLinearEquiv :
     (fun _ _ => splitComplexEntry_mul hd hh _ _) (fun _ _ => splitComplexEntry_mul hd hh _ _)
     (fun a a' => by
       simpa only [Subtype.ext_iff, Fin.ext_iff] using
-        sum_subtype_splitComplexEntry_mul hd hm hdd hhh h₀ h₁ (p := fun b => Odd b) (by omega)
+        sum_subtype_splitComplexEntry_mul hdm hdd hhh h₀ h₁ (p := fun b => Odd b) (by omega)
           (fun b hb => iff_of_true a.property (Nat.not_odd_iff_even.mp hb)) a')
     (fun b b' => by
       simpa only [Subtype.ext_iff, Fin.ext_iff] using
-        sum_subtype_splitComplexEntry_mul hd hm hdd hhh h₀ h₁ (p := fun b => Even b) (by omega)
+        sum_subtype_splitComplexEntry_mul hdm hdd hhh h₀ h₁ (p := fun b => Even b) (by omega)
           (fun a ha => iff_of_false (Nat.not_even_iff_odd.mpr b.property) ha) b')
 
 @[simp]
 theorem coe_evenOddSpanSingletonLinearEquiv_apply
     (x : ∀ a : {a : Fin (m + 1) // Even (a : ℕ)}, (Ideal.span {e a} : Ideal A))
     (b : {b : Fin (m + 1) // Odd (b : ℕ)}) :
-    (evenOddSpanSingletonLinearEquiv hd hh hm hdd hhh h₀ h₁ x b : A) =
+    (evenOddSpanSingletonLinearEquiv hd hh hdm hdd hhh h₀ h₁ x b : A) =
       ∑ a, (x a : A) * splitComplexEntry d h a b :=
   coe_piSpanSingletonLinearEquivOfMatrix_apply _ _ _ _ x b
 
@@ -158,7 +157,7 @@ theorem coe_evenOddSpanSingletonLinearEquiv_apply
 theorem coe_evenOddSpanSingletonLinearEquiv_symm_apply
     (y : ∀ b : {b : Fin (m + 1) // Odd (b : ℕ)}, (Ideal.span {e b} : Ideal A))
     (a : {a : Fin (m + 1) // Even (a : ℕ)}) :
-    ((evenOddSpanSingletonLinearEquiv hd hh hm hdd hhh h₀ h₁).symm y a : A) =
+    ((evenOddSpanSingletonLinearEquiv hd hh hdm hdd hhh h₀ h₁).symm y a : A) =
       ∑ b, (y b : A) * splitComplexEntry d h b a :=
   coe_piSpanSingletonLinearEquivOfMatrix_symm_apply _ _ _ _ y a
 

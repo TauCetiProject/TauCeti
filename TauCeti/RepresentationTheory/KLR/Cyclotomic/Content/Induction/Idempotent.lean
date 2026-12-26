@@ -215,7 +215,8 @@ theorem idempotentInductionFunctor_map_idempotentInductionProdEquiv
 
 /-- For `a_ij = -1` the Serre complex has three terms, and its contraction identities are the
 hypotheses of `idempotentInductionProdEquiv`. -/
-private theorem serreSplitting {i j : I} (ha : A.cartan i j = -1) (hij : i ≠ j) :
+private theorem serreSplitting {i j : I} (ha : A.cartan i j = -1) :
+    have hij := A.ne_of_cartan_eq_neg_one ha
     serreDifferential P 2 i j 0 * serreIdempotent P 2 i j 1 = serreDifferential P 2 i j 0 ∧
     serreNormalizedHomotopy P 2 hij 1 * serreIdempotent P 2 i j 1 =
       serreNormalizedHomotopy P 2 hij 1 ∧
@@ -226,12 +227,13 @@ private theorem serreSplitting {i j : I} (ha : A.cartan i j = -1) (hij : i ≠ j
         serreIdempotent P 2 i j 1 ∧
     serreDifferential P 2 i j 0 * serreDifferential P 2 i j 1 = 0 ∧
     serreNormalizedHomotopy P 2 hij 1 * serreNormalizedHomotopy P 2 hij 0 = 0 := by
+  have hij := A.ne_of_cartan_eq_neg_one ha
   have ha' : A.cartan i j = 1 - (2 : ℕ) := by rw [ha]; norm_num
   exact ⟨serreDifferential_mul_serreIdempotent i j 0,
     serreNormalizedHomotopy_mul_serreIdempotent hij 1,
-    serreDifferential_zero_mul_serreNormalizedHomotopy_zero hij ha',
-    by simpa using serreDifferential_mul_serreNormalizedHomotopy_add (P := P) hij ha' 1,
-    (add_comm _ _).trans (serreDifferential_mul_serreNormalizedHomotopy_add hij ha' 0),
+    serreDifferential_zero_mul_serreNormalizedHomotopy_zero ha',
+    by simpa using serreDifferential_mul_serreNormalizedHomotopy_add (P := P) ha' 1,
+    (add_comm _ _).trans (serreDifferential_mul_serreNormalizedHomotopy_add ha' 0),
     serreDifferential_mul_serreDifferential i j 0,
     serreNormalizedHomotopy_mul_serreNormalizedHomotopy hij 0⟩
 
@@ -257,7 +259,7 @@ def serreInductionEquiv (ha : A.cartan i j = -1)
           (P := P) (n := β.degree + (2 + 1)) (Λ := Λ) (β + ν)).Corner]
       (idempotentInductionFunctor P Λ β ν
         (isIdempotentElem_serreIdempotent (P := P) (m := 2) i j 1)).obj N :=
-  let ⟨hd₀, hη₁, h₀, h₂, h₁, hdd, hηη⟩ := serreSplitting (P := P) ha (A.ne_of_cartan_eq_neg_one ha)
+  let ⟨hd₀, hη₁, h₀, h₂, h₁, hdd, hηη⟩ := serreSplitting (P := P) ha
   idempotentInductionProdEquiv Λ hd₀ hη₁ h₀ h₂ h₁ hdd hηη N
 
 section Serre
@@ -278,7 +280,6 @@ theorem serreInductionEquiv_apply_tmul
         IsIdempotentElem.Induction.tmul _ _ (b' * blockConcat P Λ β ν
           (serreNormalizedHomotopy P 2 (A.ne_of_cartan_eq_neg_one ha) 1)) n' := by
   obtain ⟨hd₀, hη₁, h₀, h₂, h₁, hdd, hηη⟩ := serreSplitting (P := P) ha
-    (A.ne_of_cartan_eq_neg_one ha)
   exact idempotentInductionProdEquiv_apply_tmul Λ hd₀ hη₁ h₀ h₂ h₁ hdd hηη b b' n n'
 
 /-- The equivalence on a pure tensor in the left summand. -/
@@ -324,7 +325,6 @@ theorem serreInductionEquiv_symm_apply_tmul
         IsIdempotentElem.Induction.tmul _ _
           (b * blockConcat P Λ β ν (serreDifferential P 2 i j 1)) n) := by
   obtain ⟨hd₀, hη₁, h₀, h₂, h₁, hdd, hηη⟩ := serreSplitting (P := P) ha
-    (A.ne_of_cartan_eq_neg_one ha)
   exact idempotentInductionProdEquiv_symm_apply_tmul Λ hd₀ hη₁ h₀ h₂ h₁ hdd hηη b n
 
 /-- The Serre equivalence commutes with induction of module maps. -/
@@ -344,7 +344,6 @@ theorem idempotentInductionFunctor_map_serreInductionEquiv
           (idempotentInductionFunctor P Λ β ν
             (isIdempotentElem_serreIdempotent (P := P) (m := 2) i j 2)).map u x.2) := by
   obtain ⟨hd₀, hη₁, h₀, h₂, h₁, hdd, hηη⟩ := serreSplitting (P := P) ha
-    (A.ne_of_cartan_eq_neg_one ha)
   exact idempotentInductionFunctor_map_idempotentInductionProdEquiv Λ hd₀ hη₁ h₀ h₂ h₁ hdd hηη u x
 
 end Serre

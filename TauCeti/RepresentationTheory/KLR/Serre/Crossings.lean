@@ -6,21 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Ring.Commute
-public import Mathlib.Algebra.BigOperators.Ring.Finset
-public import Mathlib.Data.List.Range
-public import Mathlib.Tactic.NoncommRing
+public import TauCeti.Algebra.BigOperators.Group.List.OrderedProd
+import Mathlib.Algebra.BigOperators.Ring.Finset
 
 /-!
 # Moving one strand across divided-power idempotents
 
-This file contains the computations in an arbitrary ring behind the Serre decomposition for quiver
-Hecke algebras. The crossings `p 0, …, p (m - 1)` of `m + 1` strands enter only through their
-relations, collected in `TauCeti.KLR.IsSerreCrossings`: one strand has a distinguished colour, `ε k`
-is the idempotent of the sequence with this strand in position `k`, and `E k` is an idempotent under
-`ε k` which behaves like a divided-power idempotent for the crossings of the other strands. These
-relations are symmetric under reading the strands from right to left
-(`TauCeti.KLR.IsSerreCrossings.reverse`), so each statement on the descending products
-`p k * ⋯ * p 0` has a mirror image for the ascending products `p k * ⋯ * p (m - 1)`.
+This file contains the computations in an arbitrary ring, or in a monoid with zero where no addition
+is involved, behind the Serre decomposition for quiver Hecke algebras. The crossings
+`p 0, …, p (m - 1)` of `m + 1` strands enter only through their relations, collected in
+`TauCeti.KLR.IsSerreCrossings`: one strand has a distinguished colour, `ε k` is the idempotent of
+the sequence with this strand in position `k`, and `E k` is an idempotent under `ε k` which behaves
+like a divided-power idempotent for the crossings of the other strands. These relations are
+symmetric under reading the strands from right to left (`TauCeti.KLR.IsSerreCrossings.reverse`), so
+each statement on the descending products `p k * ⋯ * p 0` has a mirror image for the ascending
+products `p k * ⋯ * p (m - 1)`.
 
 ## Main results
 
@@ -46,51 +46,35 @@ public section
 
 namespace TauCeti.KLR
 
-section Monoid
+section Semiring
 
-variable {M : Type*} [Monoid M]
+variable {R : Type*} [Semiring R]
 
-/-- The descending product `p (t - 1) * ⋯ * p 1 * p 0`. -/
-def descendingProd (p : ℕ → M) (t : ℕ) : M := ((List.range t).reverse.map p).prod
-
-theorem descendingProd_def (p : ℕ → M) (t : ℕ) :
-    descendingProd p t = ((List.range t).reverse.map p).prod := (rfl)
-
-@[simp]
-theorem descendingProd_zero (p : ℕ → M) : descendingProd p 0 = 1 := by
-  simp [descendingProd]
-
-theorem descendingProd_succ (p : ℕ → M) (t : ℕ) :
-    descendingProd p (t + 1) = p t * descendingProd p t := by
-  simp [descendingProd, List.range_succ]
-
-theorem commute_descendingProd {p : ℕ → M} {t : ℕ} {c : M} (h : ∀ s < t, Commute c (p s)) :
-    Commute c (descendingProd p t) := by
-  rw [descendingProd]
-  exact Commute.list_prod_right _ _ (by simpa using h)
-
-/-- The ascending product `p k * p (k + 1) * ⋯ * p (m - 1)`. -/
-def ascendingProd (p : ℕ → M) (m k : ℕ) : M := descendingProd (fun s => p (m - 1 - s)) (m - k)
-
-theorem ascendingProd_def (p : ℕ → M) (m k : ℕ) :
-    ascendingProd p m k = descendingProd (fun s => p (m - 1 - s)) (m - k) := (rfl)
-
-@[simp]
-theorem ascendingProd_self (p : ℕ → M) (m : ℕ) : ascendingProd p m m = 1 := by
-  simp [ascendingProd]
-
-theorem ascendingProd_of_lt (p : ℕ → M) {m k : ℕ} (hk : k < m) :
-    ascendingProd p m k = p k * ascendingProd p m (k + 1) := by
-  rw [ascendingProd, ascendingProd, show m - k = m - (k + 1) + 1 by omega, descendingProd_succ,
-    show m - 1 - (m - (k + 1)) = k by omega]
-
-theorem commute_ascendingProd {p : ℕ → M} {m k : ℕ} {c : M}
-    (h : ∀ s < m, k ≤ s → Commute c (p s)) : Commute c (ascendingProd p m k) :=
-  commute_descendingProd fun s hs => h _ (by omega) (by omega)
-
-end Monoid
-
-variable {R : Type*} [Ring R]
+/-- One crossing against a power of a dot: if `D` is killed by the crossing `P` and fixed by `K`,
+and `Q * P = P * Q' + σ * K` with `σ` central, then `D * Q ^ b * P` is `σ` times the complete
+homogeneous sum of degree `b - 1` in `Q'` and `Q`, placed to the right of `D`. -/
+private theorem mul_pow_mul_eq_mul_sum {P Q Q' K σ D : R} (hσ : ∀ x, Commute σ x)
+    (hQ : Commute Q' Q) (hK : Commute Q K) (hslide : Q * P = P * Q' + σ * K)
+    (hD : D * P = 0) (hDK : D * K = D) (b : ℕ) :
+    D * Q ^ b * P = σ * ∑ c ∈ Finset.range b, D * Q' ^ (b - 1 - c) * Q ^ c := by
+  induction b with
+  | zero => simp [hD]
+  | succ b ih =>
+    calc D * Q ^ (b + 1) * P = D * Q ^ b * P * Q' + D * Q ^ b * (σ * K) := by
+          rw [pow_succ, mul_assoc, mul_assoc, hslide]
+          simp only [mul_add, mul_assoc]
+      _ = σ * (∑ c ∈ Finset.range b, D * Q' ^ (b - c) * Q ^ c + D * Q ^ b) := by
+          have hKD : D * Q ^ b * (σ * K) = σ * (D * Q ^ b) := by
+            rw [(hσ K).eq, ← mul_assoc, mul_assoc D, (hK.pow_left b).eq, ← mul_assoc, hDK,
+              ← (hσ _).eq]
+          rw [ih, hKD, mul_add, mul_assoc σ, Finset.sum_mul]
+          congr 2
+          refine Finset.sum_congr rfl fun c hc => ?_
+          rw [mul_assoc, (hQ.pow_right c).symm.eq, ← mul_assoc, mul_assoc D, ← pow_succ]
+          congr 4
+          have := Finset.mem_range.mp hc
+          omega
+      _ = _ := by simp [Finset.sum_range_succ]
 
 /-- **Dots through a descending product of crossings.** Suppose `q (s + 1) * p s` and
 `p s * q s` differ by `σ * κ s` as in the nilHecke relation, and `D` is killed by the `p s` and
@@ -105,31 +89,10 @@ theorem mul_pow_mul_descendingProd {p q κ : ℕ → R} {σ D : R} {N : ℕ} (h�
   induction t generalizing a with
   | zero => simp [Nat.le_zero.mp ha]
   | succ t ih =>
-    have hstep (b : ℕ) : D * q (t + 1) ^ b * p t =
-        σ * ∑ c ∈ Finset.range b, D * q t ^ (b - 1 - c) * q (t + 1) ^ c := by
-      induction b with
-      | zero => simp [hD t ht]
-      | succ b ihb =>
-        calc D * q (t + 1) ^ (b + 1) * p t
-            = D * q (t + 1) ^ b * p t * q t + D * q (t + 1) ^ b * (σ * κ t) := by
-              rw [pow_succ, mul_assoc, mul_assoc, hslide t ht]; noncomm_ring
-          _ = σ * (∑ c ∈ Finset.range b, D * q t ^ (b - c) * q (t + 1) ^ c +
-                D * q (t + 1) ^ b) := by
-              have hκD : D * q (t + 1) ^ b * (σ * κ t) = σ * (D * q (t + 1) ^ b) := by
-                rw [(hσ (κ t)).eq, ← mul_assoc, mul_assoc D, ((hκ (t + 1) t).pow_left b).eq,
-                  ← mul_assoc, hDκ t ht, ← (hσ _).eq]
-              rw [ihb, hκD, mul_add, mul_assoc σ, Finset.sum_mul]
-              congr 2
-              refine Finset.sum_congr rfl fun c hc => ?_
-              rw [mul_assoc, ((hq t (t + 1)).pow_right c).symm.eq, ← mul_assoc, mul_assoc D,
-                ← pow_succ]
-              congr 4
-              have := Finset.mem_range.mp hc
-              omega
-          _ = _ := by simp [Finset.sum_range_succ]
     have hcomm (c : ℕ) : Commute (q (t + 1) ^ c) (descendingProd p t) :=
       (commute_descendingProd fun s hs => hqp _ _ (by omega) ht).pow_left c
-    rw [descendingProd_succ, ← mul_assoc, hstep, mul_assoc, Finset.sum_mul]
+    rw [descendingProd_succ, ← mul_assoc, mul_pow_mul_eq_mul_sum hσ (hq t (t + 1)) (hκ (t + 1) t)
+      (hslide t ht) (hD t ht) (hDκ t ht), mul_assoc, Finset.sum_mul]
     have hterm : ∀ c ∈ Finset.range a, D * q t ^ (a - 1 - c) * q (t + 1) ^ c *
         descendingProd p t = if c = 0 ∧ a = t + 1 then σ ^ t * D else 0 := fun c hc => by
       have hc := Finset.mem_range.mp hc
@@ -143,6 +106,12 @@ theorem mul_pow_mul_descendingProd {p q κ : ℕ → R} {σ D : R} {N : ℕ} (h�
     · subst h
       simp [pow_succ', mul_assoc]
     · simp [h]
+
+end Semiring
+
+section MonoidWithZero
+
+variable {R : Type*} [MonoidWithZero R]
 
 /-- The crossings `p s` of `m + 1` strands, of which one has a distinguished colour, together with
 the sequence idempotents `ε k` in which this strand is the one numbered `k`, and idempotents
@@ -240,11 +209,11 @@ private theorem descendingProd_mul_crossing {k r t : ℕ} (hk : k ≤ m) (ht : t
       ← mul_assoc, ← mul_assoc, ← mul_assoc, ((h.distant hrt (by omega)).symm).eq]
 
 private theorem descendingProd_mul_crossing_zero {k t : ℕ} (hk : k ≤ m) (h₂ : 2 ≤ k)
-    (h₁ : 1 ≤ t) (ht : t ≤ m) : descendingProd p t * p 0 * ε k = 0 := by
+    (h₁ : 1 ≤ t) : descendingProd p t * p 0 * ε k = 0 := by
   induction t, h₁ using Nat.le_induction with
   | base => simpa [descendingProd_succ] using h.square (s := 0) hk (by omega) (by omega) (by omega)
   | succ t _ ih =>
-    rw [descendingProd_succ, mul_assoc, mul_assoc, ← mul_assoc _ (p 0), ih (by omega), mul_zero]
+    rw [descendingProd_succ, mul_assoc, mul_assoc, ← mul_assoc _ (p 0), ih, mul_zero]
 
 /-- Two nested descending products vanish. -/
 private theorem descendingProd_mul_descendingProd {k s t : ℕ} (hk : k ≤ m) (h₂ : 2 ≤ k)
@@ -252,7 +221,7 @@ private theorem descendingProd_mul_descendingProd {k s t : ℕ} (hk : k ≤ m) (
     descendingProd p t * descendingProd p s * ε k = 0 := by
   induction s, hs using Nat.le_induction with
   | base =>
-    simpa [descendingProd_succ] using h.descendingProd_mul_crossing_zero hk h₂ hst (by omega)
+    simpa [descendingProd_succ] using h.descendingProd_mul_crossing_zero hk h₂ hst
   | succ s hs ih =>
     obtain ⟨r, rfl⟩ := Nat.exists_eq_add_of_le' hs
     have hε := h.commute_descendingProd_seq (t := r + 1) hk (by omega)
@@ -279,7 +248,7 @@ theorem mul_descendingProd_mul {k : ℕ} (hk : k < m) :
     rw [hc.left_comm, ← mul_assoc, h.mul_crossing hk.le hs (by omega) (by omega), zero_mul]
   · rw [← mul_assoc (descendingProd p _)]
     cases s with
-    | zero => rw [h.descendingProd_mul_crossing_zero hk (by omega) (by omega) hk, mul_zero]
+    | zero => rw [h.descendingProd_mul_crossing_zero hk (by omega) (by omega), mul_zero]
     | succ s =>
       rw [h.descendingProd_mul_crossing hk le_rfl (by omega), ← mul_assoc, ← mul_assoc,
         h.mul_crossing hk.le (by omega) (by omega) (by omega), zero_mul, zero_mul]
@@ -299,14 +268,14 @@ theorem mul_descendingProd_mul_descendingProd {k : ℕ} (hk : k + 2 ≤ m) :
 theorem mul_ascendingProd_mul {k : ℕ} (hk : k < m) :
     E (k + 1) * ascendingProd p m k * E k = E (k + 1) * ascendingProd p m k := by
   have := h.reverse.mul_descendingProd_mul (k := m - (k + 1)) (by omega)
-  simpa only [ascendingProd, show m - (k + 1) + 1 = m - k by omega,
+  simpa only [ascendingProd_def, show m - (k + 1) + 1 = m - k by omega,
     show m - (m - (k + 1)) = k + 1 by omega, show m - (m - k) = k by omega] using this
 
 /-- Two consecutive ascending products between the idempotents `E k` compose to zero. -/
 theorem mul_ascendingProd_mul_ascendingProd {k : ℕ} (hk : k + 2 ≤ m) :
     E (k + 2) * ascendingProd p m (k + 1) * (ascendingProd p m k * E k) = 0 := by
   have := h.reverse.mul_descendingProd_mul_descendingProd (k := m - (k + 2)) (by omega)
-  simpa only [ascendingProd, show m - (k + 2) + 1 = m - (k + 1) by omega,
+  simpa only [ascendingProd_def, show m - (k + 2) + 1 = m - (k + 1) by omega,
     show m - (k + 2) + 2 = m - k by omega,
     show m - (m - (k + 2)) = k + 2 by omega, show m - (m - k) = k by omega] using this
 
@@ -319,9 +288,36 @@ private theorem commute_descendingProd_ascendingProd {t r : ℕ} (hr : t < r) :
   commute_ascendingProd fun _ hs hrs =>
     (commute_descendingProd fun _ hs' => (h.distant (by omega) hs).symm).symm
 
+/-- At the left end only one composite of a descending and an ascending product occurs. -/
+theorem mul_descendingProd_mul_ascendingProd_zero (hm : 0 < m) :
+    E 0 * descendingProd p 1 * ascendingProd p m 0 =
+      E 0 * (p 0 * p 0 * ε 0) * ascendingProd p m 1 := by
+  rw [ascendingProd_of_lt p hm, mul_assoc (p 0), ← h.shift' hm, ← mul_assoc (p 0), ← h.shift hm]
+  simp only [← mul_assoc, h.mul_seq (Nat.zero_le m), descendingProd_succ, descendingProd_zero,
+    mul_one]
+
+/-- At the right end only one composite of a descending and an ascending product occurs. -/
+theorem mul_ascendingProd_mul_descendingProd_last {n : ℕ} (hm : m = n + 1) :
+    E (n + 1) * ascendingProd p m n * descendingProd p (n + 1) =
+      E (n + 1) * (p n * p n * ε (n + 1)) * descendingProd p n := by
+  subst hm
+  have hn := Nat.lt_succ_self n
+  rw [ascendingProd_of_lt p hn, ascendingProd_self, descendingProd_succ, mul_one,
+    mul_assoc (p n), ← h.shift hn, ← mul_assoc (p n), ← h.shift' hn]
+  simp only [← mul_assoc, h.mul_seq le_rfl]
+
+end IsSerreCrossings
+
+end MonoidWithZero
+
+section Ring
+
+variable {R : Type*} [Ring R]
+
 /-- At an interior position the two composites of a descending and an ascending product differ by
 the failure of the braid relation at the distinguished strand. -/
-theorem mul_descendingProd_mul_ascendingProd_sub {k : ℕ} (hk : k + 1 < m) :
+theorem IsSerreCrossings.mul_descendingProd_mul_ascendingProd_sub {m k : ℕ} {p ε E : ℕ → R}
+    (h : IsSerreCrossings m p ε E) (hk : k + 1 < m) :
     E (k + 1) * descendingProd p (k + 2) * ascendingProd p m (k + 1) -
       E (k + 1) * ascendingProd p m k * descendingProd p (k + 1) =
     E (k + 1) * ((p (k + 1) * p k * p (k + 1) - p k * p (k + 1) * p k) * ε (k + 1)) *
@@ -347,26 +343,6 @@ theorem mul_descendingProd_mul_ascendingProd_sub {k : ℕ} (hk : k + 1 < m) :
     ascendingProd_of_lt p hk, descendingProd_succ, descendingProd_succ]
   simp only [mul_assoc, hd.left_comm, hu.left_comm, hdu.eq]
 
-/-- At the left end only one composite of a descending and an ascending product occurs. -/
-theorem mul_descendingProd_mul_ascendingProd_zero (hm : 0 < m) :
-    E 0 * descendingProd p 1 * ascendingProd p m 0 =
-      E 0 * (p 0 * p 0 * ε 0) * ascendingProd p m 1 := by
-  rw [ascendingProd_of_lt p hm, mul_assoc (p 0), ← h.shift' hm, ← mul_assoc (p 0), ← h.shift hm]
-  simp only [← mul_assoc, h.mul_seq (Nat.zero_le m), descendingProd_succ, descendingProd_zero,
-    mul_one]
-
-/-- At the right end only one composite of a descending and an ascending product occurs. -/
-theorem mul_ascendingProd_mul_descendingProd_last {n : ℕ} (hm : m = n + 1) :
-    E (n + 1) * ascendingProd p m n * descendingProd p (n + 1) =
-      E (n + 1) * (p n * p n * ε (n + 1)) * descendingProd p n := by
-  subst hm
-  have hn := Nat.lt_succ_self n
-  rw [ascendingProd_of_lt p hn, ascendingProd_self, descendingProd_succ, mul_one,
-    mul_assoc (p n), ← h.shift hn, ← mul_assoc (p n), ← h.shift' hn]
-  simp only [← mul_assoc, h.mul_seq le_rfl]
-
-end IsSerreCrossings
-
 /-- The mirror image of `mul_pow_mul_descendingProd` for the ascending product
 `p r * p (r + 1) * ⋯ * p (m - 1)`. -/
 theorem mul_pow_mul_ascendingProd {m r : ℕ} {p q κ : ℕ → R} {D : R} (hr : r ≤ m)
@@ -385,7 +361,7 @@ theorem mul_pow_mul_ascendingProd {m r : ℕ} {p q κ : ℕ → R} {D : R} (hr :
       rw [show m - 1 - s + 1 = m - s by omega] at h
       rw [show m - (s + 1) = m - 1 - s by omega, h, neg_one_mul, sub_eq_add_neg])
     (fun _ _ => hD _ (by omega) (by omega)) (fun _ _ => hDκ _ (by omega) (by omega)) le_rfl ha
-  simpa only [ascendingProd, show m - (m - r) = r by omega] using this
+  simpa only [ascendingProd_def, show m - (m - r) = r by omega] using this
 
 /-- **Dots on both sides of the distinguished strand.** Under the hypotheses of a nilHecke action
 on the strands other than the distinguished strand `k` of `D`, the element
@@ -432,5 +408,7 @@ theorem mul_pow_mul_pow_mul_descendingProd_mul_ascendingProd {m k : ℕ} {p q κ
           · simp only [hbk, true_and, ite_true, one_pow, one_mul, ← mul_assoc]
             exact hU (by omega)
           · simp [hbk]
+
+end Ring
 
 end TauCeti.KLR

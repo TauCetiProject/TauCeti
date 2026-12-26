@@ -1,0 +1,114 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RepresentationTheory.KLR.Presentation
+
+/-!
+# Generators of quiver Hecke algebras indexed by natural numbers
+
+The dots and crossings of the quiver Hecke algebra on `m + 1` strands are indexed by finite types.
+Computations with products of consecutive crossings shift these indices, so this file extends the
+two families by zero to all natural numbers: `TauCeti.KLR.QuiverHeckeAlgebra.dotAt` and
+`TauCeti.KLR.QuiverHeckeAlgebra.crossingAt`, together with the equal-colour idempotents
+`TauCeti.KLR.QuiverHeckeAlgebra.sameColorAt` of the crossings. The commutation relations and the
+relations sliding a dot through a crossing are restated for them.
+-/
+
+public section
+
+noncomputable section
+
+namespace TauCeti.KLR.QuiverHeckeAlgebra
+
+variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
+  {A : SymmetrizableDatum I} (P : Parameters A k)
+
+/-- The crossing `ψ_s` on `m + 1` strands, for a natural number `s`; it is zero unless `s < m`. -/
+def crossingAt (m s : ℕ) : QuiverHeckeAlgebra P (m + 1) := if h : s < m then psi ⟨s, h⟩ else 0
+
+@[simp]
+theorem crossingAt_of_lt {m s : ℕ} (h : s < m) : crossingAt P m s = psi ⟨s, h⟩ :=
+  dite_eq_left h
+
+/-- A crossing at an out-of-range index is zero. -/
+@[simp]
+theorem crossingAt_of_le {m s : ℕ} (h : m ≤ s) : crossingAt P m s = 0 :=
+  dite_eq_right (not_lt.mpr h)
+
+/-- The dot `y_r` on `m + 1` strands, for a natural number `r`; it is zero unless `r < m + 1`. -/
+def dotAt (m r : ℕ) : QuiverHeckeAlgebra P (m + 1) := if h : r < m + 1 then y ⟨r, h⟩ else 0
+
+@[simp]
+theorem dotAt_of_lt {m r : ℕ} (h : r < m + 1) : dotAt P m r = y ⟨r, h⟩ := dite_eq_left h
+
+/-- A dot at an out-of-range index is zero. -/
+@[simp]
+theorem dotAt_of_le {m r : ℕ} (h : m + 1 ≤ r) : dotAt P m r = 0 := dite_eq_right (not_lt.mpr h)
+
+/-- The equal-colour idempotent of the crossing `ψ_s` on `m + 1` strands, for a natural number `s`;
+it is zero unless `s < m`. -/
+def sameColorAt (m s : ℕ) : QuiverHeckeAlgebra P (m + 1) :=
+  if h : s < m then sameColorIdempotent P ⟨s, h⟩ else 0
+
+@[simp]
+theorem sameColorAt_of_lt {m s : ℕ} (h : s < m) :
+    sameColorAt P m s = sameColorIdempotent P ⟨s, h⟩ := dite_eq_left h
+
+/-- The equal-colour idempotent of a crossing at an out-of-range index is zero. -/
+@[simp]
+theorem sameColorAt_of_le {m s : ℕ} (h : m ≤ s) : sameColorAt P m s = 0 :=
+  dite_eq_right (not_lt.mpr h)
+
+variable {P} {m : ℕ}
+
+/-- Dots commute. -/
+theorem commute_dotAt (r s : ℕ) : Commute (dotAt P m r) (dotAt P m s) := by
+  rw [dotAt, dotAt]
+  split_ifs <;> simp [commute_y]
+
+/-- Dots commute with the equal-colour idempotents. -/
+theorem commute_dotAt_sameColorAt (r s : ℕ) :
+    Commute (dotAt P m r) (sameColorAt P m s) := by
+  rw [dotAt, sameColorAt]
+  split_ifs
+  · rw [sameColorIdempotent_eq_diagonal]
+    exact (commute_diagonal_y _ _).symm
+  all_goals simp
+
+/-- A dot commutes with the crossings not involving its strand. -/
+theorem commute_dotAt_crossingAt (r s : ℕ) (hs : s < m) (h₀ : r ≠ s) (h₁ : r ≠ s + 1) :
+    Commute (dotAt P m r) (crossingAt P m s) := by
+  rw [dotAt, crossingAt_of_lt P hs]
+  split_ifs
+  · exact (commute_psi_y _ _ h₀ h₁).symm
+  · exact Commute.zero_left _
+
+/-- Dots commute with the sequence idempotents. -/
+theorem commute_dotAt_e (r : ℕ) (l : Fin (m + 1) → I) :
+    Commute (dotAt P m r) (e l) := by
+  rw [dotAt]
+  split_ifs
+  · exact commute_y_e _ _
+  · exact Commute.zero_left _
+
+/-- Sliding the dot on the right strand of a crossing through it. -/
+theorem dotAt_succ_mul_crossingAt (s : ℕ) (hs : s < m) :
+    dotAt P m (s + 1) * crossingAt P m s =
+      crossingAt P m s * dotAt P m s + sameColorAt P m s := by
+  rw [dotAt_of_lt P (by omega), dotAt_of_lt P (by omega), crossingAt_of_lt P hs, sameColorAt,
+    dite_eq_left hs]
+  exact y_succ_mul_psi (P := P) (n := m + 1) ⟨s, hs⟩
+
+/-- Sliding the dot on the left strand of a crossing through it. -/
+theorem dotAt_mul_crossingAt (s : ℕ) (hs : s < m) :
+    dotAt P m s * crossingAt P m s =
+      crossingAt P m s * dotAt P m (s + 1) - sameColorAt P m s := by
+  rw [dotAt_of_lt P (by omega), dotAt_of_lt P (by omega), crossingAt_of_lt P hs, sameColorAt,
+    dite_eq_left hs]
+  exact y_mul_psi_eq_sub (P := P) (n := m + 1) ⟨s, hs⟩
+
+end TauCeti.KLR.QuiverHeckeAlgebra

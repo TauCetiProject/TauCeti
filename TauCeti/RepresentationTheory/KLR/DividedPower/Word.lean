@@ -136,12 +136,9 @@ theorem blockMap_dividedPowerWordIdempotent_cons (a N : ℕ) (c : I) (m : ℕ) (
           (dividedPowerIdempotent P m c) *
         blockMap P (a + m) (dividedPowerWordLength w) N
           (by rw [dividedPowerWordLength_cons] at h; omega) (dividedPowerWordIdempotent P w) := by
-  rw [dividedPowerWordIdempotent_cons, concat_tmul]
-  -- The strand count of `(c, m) :: w` reduces to `m + dividedPowerWordLength w`, and the initial
-  -- position `a + 0` of the first block to `a`. The first reduction happens inside the type of the
-  -- algebra and of `h`, where `rw` cannot change it, so `map_mul` is applied as a term.
-  exact (map_mul (blockMap P a (m + dividedPowerWordLength w) N h) _ _).trans
-    (congrArg₂ (· * ·) (blockMap_blockMap _ _ _ _) (blockMap_blockMap _ _ _ _))
+  rw [dividedPowerWordIdempotent_cons]
+  exact blockMap_concat_tmul a m (dividedPowerWordLength w) N h (dividedPowerIdempotent P m c)
+    (dividedPowerWordIdempotent P w)
 
 /-- The idempotent of a one-letter word `i^(m)` is the divided-power idempotent `e(i^(m))`. -/
 @[simp]

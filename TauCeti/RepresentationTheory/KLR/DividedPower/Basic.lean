@@ -155,12 +155,12 @@ theorem exists_dividedPowerIdempotent_eq_mul_psi (r : Fin (n - 1)) :
   rw [dividedPowerIdempotent_def, hw, val_cornerNilHeckeEquiv_symm_mul,
     val_cornerNilHeckeEquiv_symm_d, mul_neg, neg_mul, mul_assoc]
 
-/-- **Absorption of the divided-power idempotent.** Along a ring homomorphism `φ` out of `Rₙ`, the
-elements absorbing `φ(e(c^(n)))` on the right are those absorbing `φ(e(cⁿ))` and killed by the image
-of every crossing. -/
-theorem mul_map_dividedPowerIdempotent_eq_self_iff {B F : Type*} [Ring B]
-    [FunLike F (QuiverHeckeAlgebra P n) B] [RingHomClass F (QuiverHeckeAlgebra P n) B] (φ : F)
-    {x : B} :
+/-- **Absorption of the divided-power idempotent.** Along a ring homomorphism `φ` out of `Rₙ`, not
+necessarily unital, the elements absorbing `φ(e(c^(n)))` on the right are those absorbing `φ(e(cⁿ))`
+and killed by the image of every crossing. -/
+theorem mul_map_dividedPowerIdempotent_eq_self_iff {B F : Type*}
+    [NonUnitalRing B] [FunLike F (QuiverHeckeAlgebra P n) B]
+    [NonUnitalRingHomClass F (QuiverHeckeAlgebra P n) B] (φ : F) {x : B} :
     x * φ (dividedPowerIdempotent P n c) = x ↔
       x * φ (e fun _ => c) = x ∧ ∀ r, x * φ (psi r) = 0 := by
   refine ⟨fun h => ⟨?_, fun r => ?_⟩, fun ⟨he, hψ⟩ => ?_⟩
@@ -171,7 +171,7 @@ theorem mul_map_dividedPowerIdempotent_eq_self_iff {B F : Type*} [Ring B]
         (((isIdempotentElem_e P n fun _ => c).cornerValLinearMap (R := k)).toAddMonoidHom.comp
           (cornerNilHeckeEquiv P n c).symm.toLinearMap.toAddMonoidHom))
     have hZ (z) : Z z = x * φ ((cornerNilHeckeEquiv P n c).symm z).val := by simp [Z]
-    have h := NilHeckeAlgebra.map_dividedPowerIdempotent_eq_map_one Z fun r a => by
+    have h := Z.map_dividedPowerIdempotent_eq_map_one fun r a => by
       rw [hZ, val_cornerNilHeckeEquiv_symm_mul, val_cornerNilHeckeEquiv_symm_d, map_mul,
         map_neg, map_mul, neg_mul, mul_neg, ← mul_assoc, ← mul_assoc, he, hψ, zero_mul, neg_zero]
     rw [hZ, hZ, map_one, IsIdempotentElem.Corner.val_one, he, ← dividedPowerIdempotent_def] at h

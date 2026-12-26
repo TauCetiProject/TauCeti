@@ -92,6 +92,33 @@ theorem braidPolynomial_of_cartan_ne_zero {i j : I} (h : i ≠ j)
   simp [braidPolynomial, Q_of_cartan_ne_zero P h hne, ← monomial_add_single,
     C_mul_X_pow_eq_monomial, firstDividedDifference_monomial]
 
+/-- A linear map on three-variable polynomials which sees only the monomials `X₁ ^ c * X₀ ^ b`
+with `b + c = m - 2`, among those with `b + c ≤ m - 2`, picks out the leading unit of the braid
+polynomial for `a_ij = 1 - m`. -/
+theorem map_braidPolynomial_eq_smul {M : Type*} [AddCommGroup M] [Module k M]
+    (Φ : MvPolynomial (Fin 3) k →ₗ[k] M) (z : ℕ → M)
+    {i j : I} {m l : ℕ} (hl : l + 2 ≤ m) (ha : A.cartan i j = 1 - m)
+    (hΦ : ∀ q c b, b + c + 2 ≤ m →
+      Φ (X 2 ^ q * (X 1 ^ c * X 0 ^ b)) = if b = l ∧ c = m - (l + 2) then z q else 0) :
+    Φ (P.braidPolynomial i j) = (P.t i j (A.ne_of_cartan_eq_one_sub ha) : k) • z 0 := by
+  have hij := A.ne_of_cartan_eq_one_sub ha
+  have hdeg := edgeDegree_eq_sub_one_of_cartan_eq_one_sub A ha
+  rw [P.braidPolynomial_of_cartan_ne_zero hij (by omega)]
+  simp only [← smul_eq_C_mul, smul_mul_assoc, map_add, map_sum, map_smul, hdeg, Finset.mul_sum]
+  refine (congrArg₂ (· + ·) ?_ (Finset.sum_eq_zero fun p _ => Finset.sum_eq_zero fun q _ =>
+    Finset.sum_eq_zero fun c hc => ?_)).trans (add_zero _)
+  · rw [← Finset.smul_sum]
+    congr 1
+    rw [Finset.sum_eq_single_of_mem (m - (l + 2)) (Finset.mem_range.mpr (by omega))]
+    · simpa [show m - 1 - 1 - (m - (l + 2)) = l by omega] using
+        hΦ 0 (m - (l + 2)) l (by omega)
+    · intro c hc hcl
+      have hc := Finset.mem_range.mp hc
+      simpa [hcl] using hΦ 0 c (m - 1 - 1 - c) (by omega)
+  · have := p.isLt
+    have hc := Finset.mem_range.mp hc
+    rw [hΦ _ _ _ (by omega), ite_eq_right (by omega), smul_zero]
+
 /-- When `a i j = -1`, the braid polynomial is the first leading unit. -/
 @[simp]
 theorem braidPolynomial_of_cartan_eq_neg_one {i j : I} (hij : A.cartan i j = -1) :

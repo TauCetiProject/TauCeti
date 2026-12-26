@@ -230,6 +230,32 @@ theorem Q_ne_zero [Nontrivial k] {i j : I} (h : i ≠ j) : P.Q i j ≠ 0 := by
   simp [hQ] at hc
   exact (Units.ne_zero (P.t i j h)) hc.symm
 
+/-- A linear map on two-variable polynomials which sees only the exponent `m - 1` of the first
+variable, among exponents at most `m - 1`, picks out the leading unit of `Q_ij` for
+`a_ij = 1 - m`. -/
+theorem map_Q_eq_smul {M : Type*} [AddCommGroup M] [Module k M]
+    (Φ : MvPolynomial (Fin 2) k →ₗ[k] M) (z : ℕ → M)
+    {i j : I} {m : ℕ} (ha : A.cartan i j = 1 - m)
+    (hΦ : ∀ a b, a ≤ m - 1 → Φ (X 0 ^ a * X 1 ^ b) = if a = m - 1 then z b else 0) :
+    Φ (P.Q i j) = (P.t i j (A.ne_of_cartan_eq_one_sub ha) : k) • z 0 := by
+  have hij := A.ne_of_cartan_eq_one_sub ha
+  have hm := A.pos_of_cartan_eq_one_sub ha
+  have hdeg := edgeDegree_eq_sub_one_of_cartan_eq_one_sub A ha
+  rcases Nat.eq_or_lt_of_le (show 1 ≤ m from hm) with rfl | hm₁
+  · have h := hΦ 0 0 le_rfl
+    rw [P.Q_of_cartan_eq_zero hij (by simpa using ha), ← mul_one (C _), ← smul_eq_C_mul, map_smul]
+    simpa using congrArg ((P.t i j (A.ne_of_cartan_eq_one_sub ha) : k) • ·) h
+  · have hX (a : ℕ) (ha : a ≤ m - 1) : Φ (X 0 ^ a) = if a = m - 1 then z 0 else 0 := by
+      simpa using hΦ a 0 ha
+    have hY (b : ℕ) : Φ (X 1 ^ b) = 0 := by
+      simpa [show 0 ≠ m - 1 by omega] using hΦ 0 b (Nat.zero_le _)
+    rw [P.Q_of_cartan_ne_zero hij (by omega)]
+    simp only [← smul_eq_C_mul, smul_mul_assoc, map_add, map_sum, map_smul, hdeg, hX _ le_rfl, hY,
+      ite_true, smul_zero, add_zero, add_eq_left]
+    refine Finset.sum_eq_zero fun p _ => Finset.sum_eq_zero fun q _ => ?_
+    have := p.isLt
+    rw [hΦ _ _ (by omega), ite_eq_right (by omega), smul_zero]
+
 /-- Change the coefficient ring of a parameter family. -/
 def map (f : k →+* k') : Parameters A k' where
   t i j h := Units.map f.toMonoidHom (P.t i j h)
