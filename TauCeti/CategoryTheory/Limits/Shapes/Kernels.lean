@@ -39,8 +39,8 @@ of kernels and of cokernels (`CategoryTheory.Limits.kernel.mapIsoOfHomotopy`,
 
 The file also records that the square of a cokernel against a zero object is a pushout
 (`CategoryTheory.IsPushout.of_isColimit_cokernelCofork`), and that so is the square comparing the
-cokernels of `i` and of `i ≫ j` (`CategoryTheory.IsPushout.of_isColimit_cokernelCofork_comp`). Dually,
-the square comparing the kernels of `p ≫ g` and of `g` is a pullback
+cokernels of `i` and of `i ≫ j` (`CategoryTheory.IsPushout.of_isColimit_cokernelCofork_comp`).
+Dually, the square comparing the kernels of `p ≫ g` and of `g` is a pullback
 (`CategoryTheory.IsPullback.of_isLimit_kernelFork_comp`).
 -/
 

@@ -39,9 +39,9 @@ closed under kernels, then it is closed under subobjects
 (`isClosedUnderSubobjects_of_hasFiniteFlag`). If `P` is closed under cokernels, then it is closed
 under quotients (`isClosedUnderQuotients_of_hasFiniteFlag`).
 
-Let `Q` be a full subcategory closed under kernels, cokernels and finite products. A finite flag of
-an object of `Q` whose factors lie in `Q` is a flag in `Q`, with the same factors
-(`FiniteFlag.exists_inverseImage_ι`, `hasFiniteFlag_inverseImage_ι`).
+Let `Q` be a full subcategory closed under kernels, cokernels and finite products. If an object of
+`Q` has a finite flag in the ambient category whose factors lie in `Q`, then it has a finite flag in
+`Q` with the same factors (`FiniteFlag.exists_inverseImage_ι`, `hasFiniteFlag_inverseImage_ι`).
 
 For a family `L` of objects of an abelian category and a set `s` of indices, `filteredBy L s` is the
 class of the objects with a finite filtration whose factors are isomorphic to objects `L σ` with
@@ -307,8 +307,8 @@ variable {A : Type*} [Category* A] [Abelian A] {P Q : ObjectProperty A} [Q.Conta
   [Q.IsClosedUnderKernels] [Q.IsClosedUnderCokernels] [Q.IsClosedUnderFiniteProducts]
 
 /-- Let a full subcategory of an abelian category be closed under kernels, cokernels and finite
-products. If the factors of a finite flag of one of its objects lie in the subcategory, then so do
-the stages, and the flag is a flag in the subcategory, with the same factors. -/
+products. If one of its objects has a finite flag in the ambient category whose factors lie in the
+subcategory, then it has a finite flag in the subcategory with the same factors. -/
 theorem FiniteFlag.exists_inverseImage_ι {X : Q.FullSubcategory} {n : ℕ}
     (F : FiniteFlag (abelian A) P X.obj n) (hF : ∀ i, Q (F.piece i)) :
     ∃ G : FiniteFlag (abelian Q.FullSubcategory) (P.inverseImage Q.ι) X n,
