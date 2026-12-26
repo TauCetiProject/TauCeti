@@ -15,7 +15,9 @@ import TauCeti.Probability.Distributions.Affine
 
 For independent identically distributed summands, the characteristic function of the normalized sum
 `(X 0 + ⋯ + X (n - 1) - b) / a` is `exp (-i (b / a) t) φ(t / a) ^ n`, where `φ` is that of `X 0`
-(`ProbabilityTheory.iIndepFun.charFun_map_sum_range_sub_div`).
+(`ProbabilityTheory.iIndepFun.charFun_map_sum_range_sub_div`). For any independent summands, the
+characteristic function of `∑ i ∈ s, c i • X i` is the product of those of the `X i` at `c i • t`
+(`ProbabilityTheory.iIndepFun.charFun_map_fun_finsetSum_smul_eq_prod`).
 
 ## Small balls
 
@@ -56,6 +58,20 @@ open MeasureTheory Metric
 namespace ProbabilityTheory
 
 variable {Ω ι : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+
+/-- The characteristic function of a linear combination `∑ i ∈ s, c i • X i` of independent random
+vectors is the product of the characteristic functions of the `X i`, evaluated at `c i • t`. -/
+theorem iIndepFun.charFun_map_fun_finsetSum_smul_eq_prod {E : Type*} [MeasurableSpace E]
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [BorelSpace E] [SecondCountableTopology E]
+    {X : ι → Ω → E} {s : Finset ι} (hX : iIndepFun (s.restrict X) P)
+    (hmeas : ∀ i ∈ s, AEMeasurable (X i) P) (c : ι → ℝ) (t : E) :
+    charFun (P.map fun ω ↦ ∑ i ∈ s, c i • X i ω) t =
+      ∏ i ∈ s, charFun (P.map (X i)) (c i • t) := by
+  have hcX : iIndepFun (s.restrict fun i ω ↦ c i • X i ω) P :=
+    hX.comp (fun i x ↦ c i • x) fun i ↦ measurable_const_smul (c i)
+  rw [hcX.charFun_map_fun_finsetSum_eq_prod fun i hi ↦ (hmeas i hi).fun_const_smul (c i),
+    Finset.prod_apply]
+  exact Finset.prod_congr rfl fun i hi ↦ charFun_map_smul_comp (hmeas i hi) (c i) t
 
 /-- The characteristic function of `(X 0 + ⋯ + X (n - 1) - b) / a`, for independent identically
 distributed `X i`, is `exp (-i (b / a) t) φ(t / a) ^ n`, where `φ` is the characteristic function of
