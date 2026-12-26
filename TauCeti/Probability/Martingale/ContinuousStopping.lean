@@ -54,6 +54,11 @@ regularity of the paths does not make the stopped process adapted. It is automat
 adapted process, in particular for a martingale, all of whose paths are right-continuous
 (`MeasureTheory.StronglyAdapted.isStronglyProgressive_of_isRightContinuous`).
 
+Without any regularity of the paths,
+`MeasureTheory.StronglyAdapted.martingale_stopIndicator_iff_setIntegral_eq` characterizes the
+processes `1_{⊥ < τ} X^τ` which are martingales by their integrals over the events `A ∩ {s < τ}`
+with `A` in `ℱ_s`.
+
 ## References
 
 * I. Karatzas and S. E. Shreve, *Brownian Motion and Stochastic Calculus*, second edition,
@@ -302,3 +307,31 @@ protected theorem stopIndicator [OrderBot ι] (hM : Martingale M ℱ μ)
 end Progressive
 
 end MeasureTheory.Martingale
+
+namespace MeasureTheory
+
+/-- Let `τ` be any function with values in `WithTop ι`, and let `X` be a process such that
+`1_{⊥ < τ} X^τ` is adapted. This stopped process is a martingale if and only if it is integrable
+and, for all `s ≤ t`, its values at `s` and at `t` have the same integral over `A ∩ {s < τ}` for
+every event `A` of time `s`. -/
+theorem StronglyAdapted.martingale_stopIndicator_iff_setIntegral_eq {Ω ι E : Type*}
+    {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [LinearOrder ι] [OrderBot ι] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {ℱ : Filtration ι mΩ} [SigmaFiniteFiltration μ ℱ]
+    {X : ι → Ω → E} {τ : Ω → WithTop ι} (hX : StronglyAdapted ℱ (stopIndicator τ X)) :
+    Martingale (stopIndicator τ X) ℱ μ ↔
+      (∀ t, Integrable (stopIndicator τ X t) μ) ∧
+        ∀ s t : ι, s ≤ t → ∀ A, MeasurableSet[ℱ s] A →
+          ∫ ω in A ∩ {ω | (s : WithTop ι) < τ ω}, stopIndicator τ X s ω ∂μ =
+            ∫ ω in A ∩ {ω | (s : WithTop ι) < τ ω}, stopIndicator τ X t ω ∂μ := by
+  rw [← and_iff_right_of_imp fun h : Martingale (stopIndicator τ X) ℱ μ ↦ h.integrable]
+  refine and_congr_right fun hi ↦ (hX.martingale_iff_setIntegral_eq hi).trans <|
+    forall₂_congr fun s t ↦ forall_congr' fun hst ↦ forall₂_congr fun A hA ↦ ?_
+  -- On the event `τ ≤ s` the two values are equal.
+  have h0 (ω : Ω) (hω : ω ∈ A \ (A ∩ {ω | (s : WithTop ι) < τ ω})) :
+      stopIndicator τ X s ω - stopIndicator τ X t ω = 0 :=
+    sub_eq_zero.2 (stopIndicator_apply_eq_of_le (not_lt.1 fun h ↦ hω.2 ⟨hω.1, h⟩) hst).symm
+  rw [← sub_eq_zero, ← integral_sub (hi s).integrableOn (hi t).integrableOn,
+    setIntegral_eq_of_subset_of_forall_sdiff_eq_zero (ℱ.le s A hA) inter_subset_left h0,
+    integral_sub (hi s).integrableOn (hi t).integrableOn, sub_eq_zero]
+
+end MeasureTheory
