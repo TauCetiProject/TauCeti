@@ -12,6 +12,7 @@ import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.MaximalTorus
 import TauCeti.Algebra.AlgebraicGroup.Borel.Dynamic
 import TauCeti.Algebra.AlgebraicGroup.Borel.Torus
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.WeylGroup
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
 import TauCeti.Algebra.BigOperators.Finset.Periodic
 
@@ -69,7 +70,7 @@ variable {k : Type u} [Field k] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k
 lattice of `T` such that all translates of the regular cocharacter `ψ` by powers of `w` are regular
 with the same dynamic parabolic. Then some regular cocharacter is fixed by `w`. -/
 private theorem exists_comp_eq_self_of_forall_parabolicDefiningHopfIdeal_eq
-    (T : SplitMaximalTorus k H r)
+    [Algebra.Smooth k H] [ConnectedSpace (PrimeSpectrum H)] (T : SplitMaximalTorus k H r)
     {ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ}
     {w : MulAut (Multiplicative (ULift.{u} (Fin r) →₀ ℤ))} (hw : IsOfFinOrder w)
     (hreg : ∀ (i : ℕ), ∀ α ∈ Derivation.nontrivialAdjointWeights T.coordinateMap.hom,
@@ -89,13 +90,11 @@ private theorem exists_comp_eq_self_of_forall_parabolicDefiningHopfIdeal_eq
   refine ⟨∏ i ∈ Finset.range (orderOf w), ψ.comp (w ^ i).toMonoidHom, fun α hα ↦ ?_, ?_⟩
   · -- All summands of `⟨α, μ⟩` are nonzero, with the sign of `⟨α, ψ⟩`.
     have hsign (i : ℕ) : 0 ≤ DiagonalizableGroup.pairing α (ψ.comp (w ^ i).toMonoidHom) ↔
-        0 ≤ DiagonalizableGroup.pairing α ψ := by
-      have h₁ := T.isPositiveRoot_parabolicDefiningHopfIdeal_cocharacter_iff
-        (ψ.comp (w ^ i).toMonoidHom) (α := Multiplicative.toAdd α)
-      have h₂ := T.isPositiveRoot_parabolicDefiningHopfIdeal_cocharacter_iff ψ
-        (α := Multiplicative.toAdd α)
-      rw [hP i] at h₁
-      exact and_congr_right_iff.mp (h₁.symm.trans h₂) hα
+        0 ≤ DiagonalizableGroup.pairing α ψ :=
+      ⟨(BialgHom.parabolicDefiningHopfIdeal_cocharacter_le_iff
+          (H := FiniteTypeCommHopfAlgCat.of k H) T.coordinateMap.hom _ ψ).mp (hP i).ge α hα,
+        (BialgHom.parabolicDefiningHopfIdeal_cocharacter_le_iff
+          (H := FiniteTypeCommHopfAlgCat.of k H) T.coordinateMap.hom ψ _).mp (hP i).le α hα⟩
     rw [hpair]
     have hne : (Finset.range (orderOf w)).Nonempty := Finset.nonempty_range_iff.mpr hm.ne'
     by_cases h : 0 ≤ DiagonalizableGroup.pairing α ψ
@@ -106,9 +105,9 @@ private theorem exists_comp_eq_self_of_forall_parabolicDefiningHopfIdeal_eq
     exact Finset.map_prod_range_eq_self_of_periodic (MonoidHom.compHom' w.toMonoidHom)
       (fun i ↦ ψ.comp (w ^ i).toMonoidHom) (by rw [pow_orderOf_eq_one, pow_zero])
       (fun i ↦ by
-        change ψ.comp (w ^ (i + 1)).toMonoidHom = (ψ.comp (w ^ i).toMonoidHom).comp w.toMonoidHom
         ext x : 1
-        simp only [MonoidHom.comp_apply, pow_succ, MulEquiv.coe_toMonoidHom, MulAut.mul_apply])
+        simp only [MonoidHom.compHom'_apply_apply, MonoidHom.comp_apply, pow_succ,
+          MulEquiv.coe_toMonoidHom, MulAut.mul_apply])
 
 variable [IsAlgClosed k] [CharZero k]
 
@@ -122,6 +121,8 @@ theorem mem_quotientPointsSubgroup_definingIdeal_of_conjugate_eq_self
     (hBT : B ≤ T.definingIdeal) {n : WithConv (H →ₐ[k] k)}
     (hnT : T.definingIdeal.conjugate n = T.definingIdeal) (hnB : B.conjugate n = B) :
     n ∈ CommHopfAlgCat.quotientPointsSubgroup H T.definingIdeal (CommAlgCat.of k k) := by
+  have := hH.smooth
+  have := hH.geometricallyConnected.connectedSpace
   obtain ⟨ψ, hψ, rfl⟩ := hB.exists_eq_parabolicDefiningHopfIdeal_cocharacter hH T hBT
   let g : BialgHom.normalizerPoints T.coordinateMap.hom T.surjective :=
     ⟨n, (BialgHom.mem_normalizerPoints _ T.surjective n).mpr

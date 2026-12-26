@@ -119,8 +119,7 @@ theorem exists_mem_adjointWeightSpace_neg_lie_ne_zero
     intro h
     apply hx₀
     apply Module.Flat.tensorProduct_mk_injective k _ K
-    change (1 : K) ⊗ₜ[k] x = 1 ⊗ₜ[k] 0
-    rw [TensorProduct.tmul_zero]
+    rw [TensorProduct.mk_apply, TensorProduct.mk_apply, TensorProduct.tmul_zero]
     exact e.injective (h.trans e.map_zero.symm)
   obtain ⟨y, hy, hxy⟩ :=
     (T.baseChange K).exists_mem_adjointWeightSpace_neg_lie_ne_zero_of_isAlgClosed
@@ -134,7 +133,9 @@ theorem exists_mem_adjointWeightSpace_neg_lie_ne_zero
       (Multiplicative.ofAdd (-α))).baseChange K ≤ LinearMap.ker bracket := by
     rw [Submodule.baseChange_le_iff_le_comap]
     intro v hv
-    change ⁅xK, e (1 ⊗ₜ[k] v)⁆ = 0
+    rw [Submodule.mem_comap, Submodule.restrictScalars_mem, LinearMap.mem_ker,
+      TensorProduct.mk_apply, LinearMap.comp_apply, LieAlgebra.ad_apply,
+      LinearEquiv.coe_toLinearMap]
     apply (Derivation.cotangentLinearEquiv (B := K)).injective
     simp only [map_zero, Derivation.cotangentLinearEquiv_bracket, xK, e,
       Derivation.cotangentLinearEquiv_cotangentDualBaseChangeEquiv, ← LieEquiv.map_lie,
