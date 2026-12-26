@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
+public import TauCeti.RingTheory.WittVector.FractionRing
 public import TauCeti.RingTheory.WittVector.Ramified.StrictLift.PTypical
 public import TauCeti.RingTheory.WittVector.ResidueField
 
@@ -50,6 +51,9 @@ structures, characterized by their constant coefficients.
 * `TauCeti.MaxUnramifiedCompletion.breveIntegerEquiv_one_tmul_teichmuller` and
   `TauCeti.MaxUnramifiedCompletion.breveEquiv_tensorFrobenius`: in mixed characteristic
   the comparison sends `1 ⊗ [a]` to `[a]`, and `id ⊗ φ ^ f` to the arithmetic Frobenius.
+* `TauCeti.MaxUnramifiedCompletion.breveEquiv_iterate_frobenius`: if `p` is a uniformizer of `E`,
+  for instance if `E = ℚ_p`, then `Breve E` is the fraction field of `W(k)`, and its arithmetic
+  Frobenius is `φ ^ f`.
 
 ## References
 
@@ -62,6 +66,7 @@ structures, characterized by their constant coefficients.
 public section
 
 open IsLocalRing TensorProduct ValuativeRel
+open scoped Isocrystal
 
 namespace TauCeti
 
@@ -182,6 +187,18 @@ theorem breveEquiv_symm_coe (hρ : IsStrictLift π ρ) (y : 𝒪[Breve E]) :
     (hρ.breveEquiv F).symm (y : Breve E) = algebraMap S F (hρ.breveIntegerEquiv.symm y) := by
   rw [AlgEquiv.symm_apply_eq, breveEquiv_algebraMap, AlgEquiv.apply_symm_apply]
 
+/-- If `S[1/π]` is an `E`-algebra, compatibly with its structure of an `𝒪[E]`-algebra, then
+`breveEquiv` is a map of `E`-algebras. -/
+@[simp]
+theorem breveEquiv_algebraMap_base [Algebra E F] [IsScalarTower 𝒪[E] E F] (hρ : IsStrictLift π ρ)
+    (c : E) : hρ.breveEquiv F (algebraMap E F c) = algebraMap E (Breve E) c := by
+  have h : (hρ.breveEquiv F : F →+* Breve E).comp (algebraMap E F) = algebraMap E (Breve E) := by
+    refine IsLocalization.ringHom_ext (nonZeroDivisors 𝒪[E]) (RingHom.ext fun a ↦ ?_)
+    rw [RingHom.comp_apply, RingHom.comp_apply, RingHom.comp_apply,
+      ← IsScalarTower.algebraMap_apply 𝒪[E] E F]
+    exact ((hρ.breveEquiv F).commutes a).trans (IsScalarTower.algebraMap_apply 𝒪[E] E (Breve E) a)
+  exact RingHom.congr_fun h c
+
 /-- `breveEquiv` is the only `𝒪[E]`-algebra map which extends `breveIntegerEquiv`. -/
 theorem eq_breveEquiv (hρ : IsStrictLift π ρ) {g : F →ₐ[𝒪[E]] Breve E}
     (hg : ∀ s, g (algebraMap S F s) = (hρ.breveIntegerEquiv s : Breve E)) :
@@ -210,6 +227,27 @@ end IsStrictLift
 /-! ### Mixed characteristic -/
 
 namespace MaxUnramifiedCompletion
+
+/-- **`Breve E` for an absolutely unramified field `E`.** Suppose that `p` is a uniformizer of `E`,
+and that the residue field of `E` has `p ^ f` elements. Let `k` be the residue field of `Breve E`,
+and let `W(k)` be an `𝒪[E]`-algebra, compatibly with the reductions to `k`. Then the isomorphism
+`W(k)[1/p] ≃ Breve E` carries the power `φ ^ f` of the Witt vector Frobenius to the arithmetic
+Frobenius. -/
+theorem breveEquiv_iterate_frobenius {p : ℕ} [Fact p.Prime] [CharP 𝓀[E] p]
+    [Fact (𝓂[E] = Ideal.span {(p : 𝒪[E])})] [Fact ((p : 𝒪[E]) ∈ nonZeroDivisors 𝒪[E])]
+    [Algebra 𝒪[E] (WittVector p 𝓀[Breve E])] {ρ : WittVector p 𝓀[Breve E] →ₐ[𝒪[E]] 𝓀[Breve E]}
+    (hρ : ∀ x, ρ x = x.coeff 0) {f : ℕ} (hf : Nat.card 𝓀[E] = p ^ f) (x : K(p, 𝓀[Breve E])) :
+    (WittVector.isStrictLift_constantCoeff hρ).breveEquiv K(p, 𝓀[Breve E])
+        (φ(p, 𝓀[Breve E])^[f] x) =
+      frobenius E ((WittVector.isStrictLift_constantCoeff hρ).breveEquiv K(p, 𝓀[Breve E]) x) := by
+  rw [← RingHom.coe_pow]
+  refine (WittVector.isStrictLift_constantCoeff hρ).breveEquiv_frobenius
+    (σ := (WittVector.frobeniusPowAlgEquiv 𝓀[Breve E] Fact.out hf).toAlgHom) (fun s ↦ ?_)
+    (fun s ↦ ?_) x
+  · rw [hρ, hρ, AlgEquiv.coe_toAlgHom, WittVector.coeff_frobeniusPowAlgEquiv]
+  · rw [RingHom.coe_pow, AlgEquiv.coe_toAlgHom, WittVector.frobeniusPowAlgEquiv_apply]
+    -- `φ(p, k)` is the ring homomorphism underlying `FractionRing.frobenius p k`.
+    exact _root_.WittVector.FractionRing.iterate_frobenius_algebraMap f s
 
 /-- If `𝒪[E] ⊗ W(k)`, over some ring `O₀`, is a strict lift of the residue field `k` of `Breve E`,
 then the isomorphism `𝒪[E] ⊗ W(k) ≃ 𝒪[Breve E]` carries `1 ⊗ [a]` to the Teichmüller representative

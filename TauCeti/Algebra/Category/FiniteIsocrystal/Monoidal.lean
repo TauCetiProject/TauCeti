@@ -43,6 +43,8 @@ in `TauCeti.Algebra.Category.FiniteIsocrystal.Dual`.
 * `TauCeti.FiniteIsocrystal.hom_tensorHom`, `TauCeti.FiniteIsocrystal.hom_hom_associator` and
   their companions: the underlying linear maps of the monoidal structure maps are those of
   `ModuleCat L`.
+* `TauCeti.FiniteIsocrystal.associator_hom_hom_tmul` and its companions for the unitors and the
+  braiding: their values on pure tensors.
 * `TauCeti.FiniteIsocrystal.finrank_tensorObj`: the rank of `D ⊗ D'` is the product of the ranks.
 
 ## Implementation notes
@@ -193,6 +195,22 @@ theorem hom_inv_rightUnitor (D : FiniteIsocrystal.{u} σ) :
     (ρ_ D).inv.hom = (TensorProduct.rid L D).symm.toLinearMap :=
   isoMk_inv_hom _ _
 
+/-- The associator sends `(x ⊗ y) ⊗ z` to `x ⊗ (y ⊗ z)`. -/
+theorem associator_hom_hom_tmul (x : D₁) (y : D₂) (z : D₃) :
+    (α_ D₁ D₂ D₃).hom.hom ((x ⊗ₜ y) ⊗ₜ z) = x ⊗ₜ (y ⊗ₜ z) := by
+  rw [hom_hom_associator]
+  exact TensorProduct.assoc_tmul x y z
+
+/-- The left unitor sends `a ⊗ x` to `a • x`. -/
+theorem leftUnitor_hom_hom_tmul (a : L) (x : D₁) : (λ_ D₁).hom.hom (a ⊗ₜ x) = a • x := by
+  rw [hom_hom_leftUnitor]
+  exact TensorProduct.lid_tmul x a
+
+/-- The right unitor sends `x ⊗ a` to `a • x`. -/
+theorem rightUnitor_hom_hom_tmul (x : D₁) (a : L) : (ρ_ D₁).hom.hom (x ⊗ₜ a) = a • x := by
+  rw [hom_hom_rightUnitor]
+  exact TensorProduct.rid_tmul x a
+
 end Hom
 
 /-! ### The monoidal structure -/
@@ -239,6 +257,11 @@ theorem hom_hom_braiding (D D' : FiniteIsocrystal.{u} σ) :
 theorem hom_inv_braiding (D D' : FiniteIsocrystal.{u} σ) :
     (β_ D D').inv.hom = (TensorProduct.comm L D D').symm.toLinearMap :=
   isoMk_inv_hom (D := D ⊗ D') (D' := D' ⊗ D) _ _
+
+/-- The braiding sends `x ⊗ y` to `y ⊗ x`. -/
+theorem braiding_hom_hom_tmul (x : D₁) (y : D₂) : (β_ D₁ D₂).hom.hom (x ⊗ₜ y) = y ⊗ₜ x := by
+  rw [hom_hom_braiding]
+  exact TensorProduct.comm_tmul L D₁ D₂ x y
 
 /-- The forgetful functor from finite isocrystals to `L`-vector spaces is braided. -/
 instance : (forget₂ (FiniteIsocrystal.{u} σ) (ModuleCat.{u} L)).Braided where
