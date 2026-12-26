@@ -25,7 +25,8 @@ We use Mathlib's signed words throughout. In particular a generator may be the i
 and a finite family may be empty. Successive word prefixes differ by at most one in the
 word metric, word lengths depend only on the set of generators and are preserved by group
 isomorphisms, and finite-index subgroups admit a uniform bound on the distance of group
-elements to the subgroup.
+elements to the subgroup. In a commutative group the product of a word over a finite family is a
+product of powers of the generators, with exponents bounded by the length of the word.
 -/
 
 public section
@@ -172,5 +173,36 @@ theorem finite_setOf_wordLength_le [Finite ι] (n : ℕ) :
   intro g hg
   obtain ⟨l, hl, rfl⟩ := (P.wordLength_le_iff g).mp hg
   exact ⟨l, hl, rfl⟩
+
+section CommGroup
+
+variable {A : Type*} [CommGroup A] (Q : Group.Generators A ι)
+
+/-- In a commutative group, the product of a word of length `m` over a finite family is a product
+of powers of the generators with exponents of absolute value at most `m`. -/
+@[to_additive /-- In a commutative additive group, the sum of a word of length `m` over a finite
+family is a combination of the generators with integer coefficients of absolute value at most
+`m`. -/]
+theorem exists_wordProd_eq_prod_zpow [Fintype ι] (l : List (ι × Bool)) :
+    ∃ c : ι → ℤ, (∀ i, |c i| ≤ l.length) ∧ ∏ i, Q.val i ^ c i = Q.wordProd l := by
+  classical
+  induction l with
+  | nil => exact ⟨0, by simp, by simp⟩
+  | cons x l ih =>
+    obtain ⟨c, hc, hl⟩ := ih
+    obtain ⟨i, b⟩ := x
+    refine ⟨fun j ↦ Pi.single (M := fun _ ↦ ℤ) i (cond b 1 (-1)) j + c j, fun j ↦ ?_, ?_⟩
+    · have hsingle : |Pi.single (M := fun _ ↦ ℤ) i (cond b 1 (-1)) j| ≤ 1 := by
+        rcases eq_or_ne j i with rfl | hj
+        · cases b <;> simp
+        · simp [hj]
+      have := (abs_add_le _ _).trans (add_le_add hsingle (hc j))
+      simpa [add_comm] using this
+    · simp only [zpow_add, Finset.prod_mul_distrib, hl, wordProd_cons]
+      congr 1
+      rw [Fintype.prod_eq_single i fun j hj ↦ by simp [hj]]
+      cases b <;> simp
+
+end CommGroup
 
 end Group.Generators

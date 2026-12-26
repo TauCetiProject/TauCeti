@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.Distributions.Uniform
 public import TauCeti.MeasureTheory.Group.Convolution.Power
 public import TauCeti.Probability.RandomWalk.Group.FreeGroup.Basic
+public import TauCeti.Probability.RandomWalk.Group.Speed
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.SetTheory.Cardinal.Free
 import TauCeti.GroupTheory.FreeGroup.StartsWith
@@ -56,6 +57,7 @@ probabilities are summable and `E|Xₙ|/n → (k - 1)/k`: the walk escapes to in
   return probabilities are summable.
 * `TauCeti.tendsto_integral_norm_mconvolutionPower_freeWalkStep_div`: for `k ≥ 2`,
   `E|Xₙ|/n → (k - 1)/k`.
+* `TauCeti.walkSpeed_freeWalkStep`: for `k ≥ 2` the speed of the walk is `(k - 1)/k`.
 
 ## References
 
@@ -399,5 +401,16 @@ theorem tendsto_integral_norm_mconvolutionPower_freeWalkStep_div [Nontrivial α]
   have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast hn
   simp only [k, p]
   field_simp
+
+/-- **The speed of the simple random walk on a free group**, as the rate of escape
+`MeasureTheory.Measure.walkSpeed` for the reduced word length: for `k = |α| ≥ 2` it is
+`(k - 1)/k`. -/
+theorem walkSpeed_freeWalkStep [Nontrivial α] :
+    (freeWalkStep α).walkSpeed (fun g ↦ (g.norm : ℝ)) =
+      (Fintype.card α - 1) / Fintype.card α := by
+  have : MeasurableMul₂ (FreeGroup α) := ⟨measurable_of_countable _⟩
+  exact tendsto_nhds_unique (tendsto_integral_div_walkSpeed (measurable_of_countable _)
+    (fun _ ↦ Nat.cast_nonneg _) (fun g h ↦ by exact_mod_cast norm_mul_le g h)
+    (integrable_freeWalkStep _)) tendsto_integral_norm_mconvolutionPower_freeWalkStep_div
 
 end TauCeti
