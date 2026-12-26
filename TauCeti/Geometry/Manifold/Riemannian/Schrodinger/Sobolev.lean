@@ -116,10 +116,6 @@ theorem sobolevSchrodinger_injective [PreconnectedSpace M]
     (hp₀ : ∀ x, 0 ≤ p x)
     (hP : A.toDistribution s P = ofSection I₀ ℝ (W := Trivial M ℝ) p) (hP₀ : P ≠ 0) :
     Function.Injective (sobolevSchrodinger A hs P) := by
-  have hp : LocallyIntegrableSection I₀ ℝ (W := Trivial M ℝ) p := by
-    by_contra hp
-    refine hP₀ (A.toDistribution_injective s ?_)
-    rw [hP, ofSection_eq_zero_of_not_locallyIntegrableSection hp, map_zero]
   refine (injective_iff_map_eq_zero _).2 fun f hf ↦ ?_
   rw [sobolevSchrodinger_apply] at hf
   -- The equation says `Δ⁺ f = -P f`, which is `H^s`, so `f` is `H^(s + 2)`.
@@ -132,19 +128,15 @@ theorem sobolevSchrodinger_injective [PreconnectedSpace M]
     rw [hLu, map_neg, map_neg, sobolevInnerL_sobolevSMulL_right, neg_nonpos]
     exact sobolevIntegralL_sobolevSMulL_sobolevInnerL_self_nonneg hs hp₀ hP _
   -- Hence `u` is a constant `c`, and `c P = 0`.
-  obtain ⟨v, rfl, hv⟩ := exists_eq_ofContMDiffSection_of_sobolevLaplacian_eq_zero _ hL0
+  obtain ⟨v, rfl, hv⟩ :=
+    exists_ofContMDiffSection_eq_and_forall_eq_of_sobolevLaplacian_eq_zero _ hL0
   suffices hv0 : v = 0 by simp [hv0]
   ext x
   by_contra hx
   refine hP₀ ((smul_eq_zero.1 (?_ : v x • P = 0)).resolve_left hx)
-  refine A.toDistribution_injective s ?_
   rw [hL0, inclusion_ofContMDiffSection, zero_eq_neg] at hLu
-  have h2 := toDistribution_sobolevSMulL hs hp
-    (v.contMDiff.continuous.locallyIntegrableSection _) hP (A.toDistribution_ofContMDiffSection s v)
-  rw [hLu] at h2
-  rw [map_smul, hP, ← ofSection_smul, map_zero]
-  refine Eq.trans (congrArg _ (funext fun y ↦ ?_)) (h2.symm.trans (map_zero _))
-  simp [hv x y, mul_comm]
+  rw [← sobolevSMulL_ofContMDiffSection_of_forall_eq (A := A) (B := A) hs fun y ↦ hv y x,
+    sobolevSMulL_comm, hLu]
 
 /-- For every potential `P ∈ H^s`, the operator `Δ⁺ + P : H^(s + 1) → H^(s - 1)` is Fredholm. -/
 theorem isFredholm_sobolevSchrodinger (hs : finrank ℝ (CoordinateSpace n) < 2 * s)

@@ -12,10 +12,12 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.InnerProduct
 /-!
 # Multiplication by `i` on Sobolev sections of a complex vector bundle
 
-Let `W → M` be a complex vector bundle over a compact manifold without boundary, smooth as a real
-bundle. Multiplication by `i` on the fibres is a smooth real bundle map, so it acts on the
-Sobolev spaces `H^s(W)` for every real order `s`, as a continuous real-linear map whose square
-is `-1`.
+Let `W → M` be a complex vector bundle over a manifold without boundary, smooth as a real bundle.
+Multiplication by `i` on the fibres is a smooth real bundle map, so it acts on the Sobolev spaces
+`H^s(W)` for every real order `s`, as a continuous real-linear map whose square is `-1`. This is
+the case `p = 2` of `TauCeti.SquareChartPartition.besselPotentialComplexStructureL`, stated on the
+spaces `H^s` of distributional sections, where the pointwise products of
+`TauCeti.SquareChartPartition.sobolevInnerL` live.
 
 ## Main definitions
 
@@ -43,38 +45,40 @@ open BundleDistribution
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
-  {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M] [T2Space M]
-  [CompactSpace M]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace ℂ F] [FiniteDimensional ℝ F]
+  {κ : Type*} [Fintype κ] {s : ℝ}
+
+section Boundaryless
+
+variable {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
+  [LindelofSpace M]
   {W : M → Type*} [TopologicalSpace (TotalSpace F W)] [∀ x, AddCommGroup (W x)]
   [∀ x, Module ℝ (W x)] [∀ x, Module ℂ (W x)] [∀ x, IsScalarTower ℝ ℂ (W x)]
   [∀ x, TopologicalSpace (W x)] [∀ x, IsTopologicalAddGroup (W x)]
   [∀ x, ContinuousSMul ℝ (W x)] [∀ x, ContinuousConstSMul ℂ (W x)]
-  [FiberBundle F W] [VectorBundle ℝ F W] [VectorBundle ℂ F W] [ContMDiffVectorBundle ∞ F W 𝓘(ℝ, E)]
-  {κ : Type*} [Fintype κ]
-  (A : SquareChartPartition κ 𝓘(ℝ, E) (F →L[ℝ] ℝ)
-    fun x : M ↦ W x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x) {s : ℝ}
+  [FiberBundle F W] [VectorBundle ℝ F W] [VectorBundle ℂ F W] [ContMDiffVectorBundle ∞ F W I]
+  (A : SquareChartPartition κ I (F →L[ℝ] ℝ) fun x : M ↦ W x →L[ℝ] DensityBundle I M x)
 
 variable (s) in
 /-- **Multiplication by `i` on Sobolev sections** of a complex vector bundle `W`, as a continuous
 real-linear map of `H^s(W)`. -/
 def sobolevSMulI : A.sobolevSpace s →L[ℝ] A.sobolevSpace s :=
-  A.sobolevMapCLM A (contMDiff_smulIEquiv_bundle (IB := 𝓘(ℝ, E)) (G := F) (n := ∞) (W := W)) s
+  A.sobolevMapCLM A (contMDiff_smulIEquiv_bundle (IB := I) (G := F) (n := ∞) (W := W)) s
 
-variable {A}
+variable {A} [SigmaCompactSpace M]
 
 /-- If `ψ ∈ H^s(W)` is given by a locally integrable section `u`, then `i ψ` is given by
 `x ↦ i u(x)`. -/
 theorem toDistribution_sobolevSMulI {ψ : A.sobolevSpace s} {u : ∀ x, W x}
-    (hu : LocallyIntegrableSection 𝓘(ℝ, E) F u)
-    (hψ : A.toDistribution s ψ = ofSection 𝓘(ℝ, E) F u) :
-    A.toDistribution s (A.sobolevSMulI s ψ) = ofSection 𝓘(ℝ, E) F fun x ↦ Complex.I • u x := by
+    (hu : LocallyIntegrableSection I F u) (hψ : A.toDistribution s ψ = ofSection I F u) :
+    A.toDistribution s (A.sobolevSMulI s ψ) = ofSection I F fun x ↦ Complex.I • u x := by
   rw [sobolevSMulI, A.toDistribution_sobolevMapCLM, hψ, mapCLM_ofSection _ hu]
   simp
 
 /-- On smooth sections, `TauCeti.SquareChartPartition.sobolevSMulI` is multiplication by `i`. -/
 @[simp]
-theorem sobolevSMulI_ofContMDiffSection (σ : Cₛ^∞⟮𝓘(ℝ, E); F, W⟯) :
+theorem sobolevSMulI_ofContMDiffSection (σ : Cₛ^∞⟮I; F, W⟯) :
     A.sobolevSMulI s (A.ofContMDiffSection s σ) = A.ofContMDiffSection s
       (ContMDiffSection.clmApply ⟨_, contMDiff_smulIEquiv_bundle⟩ σ) := by
   refine A.toDistribution_injective s ?_
@@ -102,9 +106,13 @@ theorem sobolevSMulI_eq_zero_iff {ψ : A.sobolevSpace s} : A.sobolevSMulI s ψ =
   refine ⟨fun h ↦ ?_, by rintro rfl; exact map_zero _⟩
   rw [← neg_eq_zero, ← sobolevSMulI_sobolevSMulI, h, map_zero]
 
+end Boundaryless
+
 /-- If the fibre metric of `W` is invariant under multiplication by `i`, then
 `⟪i χ, i φ⟫ = ⟪χ, φ⟫` for all `χ, φ ∈ H^s(W)`, where `n < 2 s`. -/
-theorem sobolevInnerL_sobolevSMulI_sobolevSMulI {W : M → Type*} [TopologicalSpace (TotalSpace F W)]
+theorem sobolevInnerL_sobolevSMulI_sobolevSMulI {M : Type*} [TopologicalSpace M]
+    [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M] [T2Space M] [CompactSpace M]
+    {W : M → Type*} [TopologicalSpace (TotalSpace F W)]
     [∀ x, NormedAddCommGroup (W x)] [∀ x, InnerProductSpace ℝ (W x)] [∀ x, Module ℂ (W x)]
     [∀ x, IsScalarTower ℝ ℂ (W x)] [∀ x, ContinuousConstSMul ℂ (W x)] [FiberBundle F W]
     [VectorBundle ℝ F W] [VectorBundle ℂ F W] [ContMDiffVectorBundle ∞ F W 𝓘(ℝ, E)]

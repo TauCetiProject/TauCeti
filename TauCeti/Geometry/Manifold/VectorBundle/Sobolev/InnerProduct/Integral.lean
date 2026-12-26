@@ -8,11 +8,9 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Density
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.InnerProduct
 import TauCeti.Geometry.Manifold.Density.Positivity
-import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Dual
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.DualDensity
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Trivial
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
-import TauCeti.Topology.Algebra.Module.BilinearForm
 
 /-!
 # The integral of Sobolev functions and the `L²` inner product of Sobolev sections
@@ -25,8 +23,8 @@ distribution at the Riemannian density.
 For a bundle `W` with a smooth fibre metric and `n < 2 s`, the form `(χ, φ) ↦ ∫ ⟪χ, φ⟫ dV` on
 `H^s(W)` is the `L²` inner product. It is positive semidefinite, and it is definite, since a section
 orthogonal to all smooth sections vanishes: every test of `W` with values in the densities is
-`⟪σ, ·⟫ dV` for a smooth section `σ`. By the Cauchy–Schwarz inequality `⟪χ, χ⟫ = 0`
-only for `χ = 0`.
+`⟪σ, ·⟫ dV` for a smooth section `σ`. Since a null vector of a positive semidefinite symmetric form
+lies in its kernel, `⟪χ, χ⟫ = 0` only for `χ = 0`.
 
 ## Main definitions
 
@@ -164,7 +162,8 @@ theorem sobolevIntegralL_sobolevSMulL_sobolevInnerL_self_nonneg (hs : finrank �
     (p := fun χ ↦ 0 ≤ A.sobolevIntegralL s (A.sobolevSMulL A hs P (A.sobolevInnerL B hs χ χ))) χ
     (isClosed_le continuous_const (by fun_prop)) fun σ ↦ ?_
   rw [sobolevInnerL_ofContMDiffSection]
-  set q := ((innerSLSection 𝓘(ℝ, E) F W ∞).clmApply σ).clmApply σ
+  set q := ((ContMDiffRiemannianMetric.ofInnerProductSpace 𝓘(ℝ, E) ∞ F
+    W).toBilinearSection.clmApply σ).clmApply σ
   refine sobolevIntegralL_nonneg (fun x ↦ ?_) (toDistribution_sobolevSMulL hs hp
     (q.contMDiff.continuous.locallyIntegrableSection _) hP
     (A.toDistribution_ofContMDiffSection s q))
@@ -186,14 +185,7 @@ theorem eq_zero_of_forall_sobolevIntegralL_sobolevInnerL_eq_zero (hs : finrank �
   refine B.toDistribution_injective s ?_
   rw [map_zero, ← hχ]
   -- Every dual-density test is `⟪σ, ·⟫ dV` for a smooth section `σ`.
-  let g : ContMDiffRiemannianMetric 𝓘(ℝ, E) ∞ F W :=
-    { inner := fun _ ↦ innerSL ℝ
-      symm := fun x v w ↦ real_inner_comm w v
-      pos := fun x v hv ↦ real_inner_self_pos.2 hv
-      isVonNBounded := fun x ↦ ((ContinuousLinearEquiv.refl ℝ
-        (W x)).mem_setOfPred_symm_pos_isVonNBounded_of_inner (g := innerSL ℝ)
-          (fun _ _ ↦ rfl)).2.2
-      contMDiff := IsContMDiffRiemannianBundle.contMDiff_innerSL }
+  let g := ContMDiffRiemannianMetric.ofInnerProductSpace 𝓘(ℝ, E) ∞ F W
   ext ψ
   obtain ⟨φ, rfl⟩ := (BundleTest.dualDensityCLE g riemannianDensitySection_ne_zero).surjective ψ
   obtain ⟨σ, rfl⟩ := (BundleTest.ofCompactSpace 𝓘(ℝ, E) F W).surjective φ
@@ -203,30 +195,25 @@ theorem eq_zero_of_forall_sobolevIntegralL_sobolevInnerL_eq_zero (hs : finrank �
     (toDistribution_sobolevInnerL hs (σ.contMDiff.continuous.locallyIntegrableSection _) hu
       (B.toDistribution_ofContMDiffSection s σ) hχ.symm)] at h1
   · refine Eq.trans (congrArg integralDensity (funext fun x ↦ ?_)) h1
-    rw [BundleTest.dualDensityCLE_apply_apply, BundleTest.ofCompactSpace_apply]
-    rfl
-  · simpa using hu.clm_bundle_apply
-      ((innerSLSection 𝓘(ℝ, E) F W ∞).clmApply σ).contMDiff.continuous
+    rw [BundleTest.dualDensityCLE_apply_apply, BundleTest.ofCompactSpace_apply,
+      ContMDiffRiemannianMetric.ofInnerProductSpace_inner]
+  · simpa [g] using hu.clm_bundle_apply (g.toBilinearSection.clmApply σ).contMDiff.continuous
 
 /-- **Definiteness**: `⟪χ, χ⟫` vanishes in `H^s` exactly when `χ` vanishes. -/
 @[simp]
 theorem sobolevInnerL_self_eq_zero_iff (hs : finrank ℝ E < 2 * s) {χ : B.sobolevSpace s} :
     A.sobolevInnerL B hs χ χ = 0 ↔ χ = 0 := by
   refine ⟨fun h ↦ ?_, by rintro rfl; exact (A.sobolevInnerL B hs 0).map_zero⟩
-  -- The integral of `⟪χ, φ⟫` is a nonnegative symmetric form, so the Cauchy–Schwarz inequality
-  -- makes `χ` orthogonal to every section.
+  -- The integral of `⟪χ, φ⟫` is a nonnegative symmetric form, so `χ` lies in its kernel.
   let G : LinearMap.BilinForm ℝ (B.sobolevSpace s) :=
-    LinearMap.mk₂ ℝ (fun χ φ ↦ A.sobolevIntegralL s (A.sobolevInnerL B hs χ φ))
-      (fun _ _ _ ↦ by simp only [map_add, add_apply])
-      (fun _ _ _ ↦ by simp only [map_smul, smul_apply])
-      (fun _ _ _ ↦ by simp only [map_add]) (fun _ _ _ ↦ by simp only [map_smul])
-  have hG (φ ψ : B.sobolevSpace s) :
-      G φ ψ = A.sobolevIntegralL s (A.sobolevInnerL B hs φ ψ) := rfl
+    (A.sobolevInnerL B hs).toLinearMap₁₂.compr₂ (A.sobolevIntegralL s).toLinearMap
+  have hχ := (G.apply_apply_same_eq_zero_iff (sobolevIntegralL_sobolevInnerL_self_nonneg hs)
+    (LinearMap.isSymm_def.2 fun φ ψ ↦
+      congrArg (A.sobolevIntegralL s) (sobolevInnerL_comm hs φ ψ))).1
+      (show A.sobolevIntegralL s (A.sobolevInnerL B hs χ χ) = 0 by rw [h, map_zero])
   refine eq_zero_of_forall_sobolevIntegralL_sobolevInnerL_eq_zero (A := A) hs fun σ ↦ ?_
-  have hle := G.apply_mul_apply_le_of_forall_zero_le
-    (sobolevIntegralL_sobolevInnerL_self_nonneg hs) (B.ofContMDiffSection s σ) χ
-  rw [hG _ χ, hG χ, hG χ, h, sobolevInnerL_comm hs χ, map_zero, mul_zero] at hle
-  exact mul_self_eq_zero.1 (le_antisymm hle (mul_self_nonneg _))
+  rw [sobolevInnerL_comm hs]
+  exact LinearMap.congr_fun hχ (B.ofContMDiffSection s σ)
 
 end Integral
 

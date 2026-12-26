@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.SmulInner
+public import TauCeti.Geometry.Manifold.Riemannian.Section
+public import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.SmulRight
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Algebra
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPotential.Smooth
 
@@ -21,8 +22,10 @@ maps
 `H^s × H^s(V) → H^s(V)`, `(f, χ) ↦ f χ`, and `H^s(W) × H^s(W) → H^s`, `(χ, φ) ↦ ⟪χ, φ⟫`,
 
 the cases of `TauCeti.SquareChartPartition.sobolevBilinOfFinrankLtTwoMulL` for the fibrewise
-bilinear maps `TauCeti.smulSection` and `TauCeti.innerSLSection`. Functions are sections of the
-trivial line bundle, so for `V` the trivial line the first map is the multiplication of `H^s`.
+bilinear maps `TauCeti.smulSection` and the fibre metric
+`Bundle.ContMDiffRiemannianMetric.ofInnerProductSpace`, as a bilinear section. Functions are
+sections of the trivial line bundle, so for `V` the trivial line the first map is the multiplication
+of `H^s`.
 Identities between them hold by density of the smooth sections.
 
 ## Main definitions
@@ -36,6 +39,9 @@ Identities between them hold by density of the smooth sections.
 * `TauCeti.SquareChartPartition.toDistribution_sobolevSMulL`,
   `TauCeti.SquareChartPartition.toDistribution_sobolevInnerL`: on Sobolev sections given by locally
   integrable sections, the two maps are the pointwise product and inner product.
+* `TauCeti.SquareChartPartition.sobolevSMulL_sobolevSMulL`,
+  `TauCeti.SquareChartPartition.sobolevSMulL_ofContMDiffSection_of_forall_eq`: `H^s(V)` is a module
+  over `H^s`, on which the constant functions act by scalar multiplication.
 * `TauCeti.SquareChartPartition.sobolevInnerL_sobolevSMulL_right`: `⟪χ, f φ⟫ = f ⟪χ, φ⟫`.
 
 ## References
@@ -114,6 +120,40 @@ theorem sobolevSMulL_comm (hs : finrank ℝ E < 2 * s) (f g : A.sobolevSpace s) 
     A.sobolevSMulL A hs f g = A.sobolevSMulL A hs g f :=
   A.sobolevBilinOfFinrankLtTwoMulL_comm A (fun x v w ↦ by simp [mul_comm]) hs f g
 
+/-- **Associativity**: `f (g χ) = (f g) χ` for `f, g ∈ H^s` and `χ ∈ H^s(V)`. -/
+theorem sobolevSMulL_sobolevSMulL (hs : finrank ℝ E < 2 * s) (f g : A.sobolevSpace s)
+    (χ : B.sobolevSpace s) :
+    A.sobolevSMulL B hs f (A.sobolevSMulL B hs g χ) =
+      A.sobolevSMulL B hs (A.sobolevSMulL A hs f g) χ := by
+  -- Both sides are continuous in the three variables, and agree on smooth sections.
+  set S := A.sobolevSMulL B hs
+  set S' := A.sobolevSMulL A hs
+  refine (B.denseRange_ofContMDiffSection s).induction_on
+    (p := fun χ ↦ S f (S g χ) = S (S' f g) χ) χ
+    (isClosed_eq ((S f).continuous.comp (S g).continuous) (S (S' f g)).continuous) fun σ ↦ ?_
+  refine (A.denseRange_ofContMDiffSection s).induction_on₂
+    (p := fun f g ↦ S f (S g (B.ofContMDiffSection s σ)) = S (S' f g) (B.ofContMDiffSection s σ))
+    (isClosed_eq (S.continuous₂.comp (continuous_fst.prodMk
+      ((S.flip _).continuous.comp continuous_snd)))
+      ((S.flip _).continuous.comp S'.continuous₂)) (fun u v ↦ ?_) f g
+  simp only [S, S', sobolevSMulL_ofContMDiffSection]
+  congr 1
+  ext x
+  simp [smul_smul, mul_comm]
+
+/-- **Constant functions** act by scalar multiplication: if the smooth function `v` takes the
+constant value `c`, then `v χ = c χ`. For `c = 1` this is the unit law. -/
+theorem sobolevSMulL_ofContMDiffSection_of_forall_eq (hs : finrank ℝ E < 2 * s)
+    {v : Cₛ^∞⟮𝓘(ℝ, E); ℝ, Trivial M ℝ⟯} {c : ℝ} (hv : ∀ x, v x = c) (χ : B.sobolevSpace s) :
+    A.sobolevSMulL B hs (A.ofContMDiffSection s v) χ = c • χ := by
+  refine (B.denseRange_ofContMDiffSection s).induction_on
+    (p := fun χ ↦ A.sobolevSMulL B hs (A.ofContMDiffSection s v) χ = c • χ) χ
+    (isClosed_eq (A.sobolevSMulL B hs _).continuous (continuous_const_smul c)) fun σ ↦ ?_
+  rw [sobolevSMulL_ofContMDiffSection, ← map_smul]
+  congr 1
+  ext x
+  simp [hv]
+
 end Smul
 
 /-! ### The pointwise inner product -/
@@ -132,7 +172,8 @@ for `n < 2 s`, the continuous bilinear map `H^s(W) × H^s(W) → H^s`, `(χ, φ)
 `W` with a smooth fibre metric. -/
 def sobolevInnerL (hs : finrank ℝ E < 2 * s) :
     B.sobolevSpace s →L[ℝ] B.sobolevSpace s →L[ℝ] A.sobolevSpace s :=
-  B.sobolevBilinOfFinrankLtTwoMulL B A (innerSLSection 𝓘(ℝ, E) F W ∞) hs
+  B.sobolevBilinOfFinrankLtTwoMulL B A
+    (ContMDiffRiemannianMetric.ofInnerProductSpace 𝓘(ℝ, E) ∞ F W).toBilinearSection hs
 
 variable {A B}
 
@@ -146,7 +187,8 @@ theorem toDistribution_sobolevInnerL (hs : finrank ℝ E < 2 * s) {χ φ : B.sob
     A.toDistribution s (A.sobolevInnerL B hs χ φ) =
       ofSection 𝓘(ℝ, E) ℝ (W := Trivial M ℝ) fun x ↦ ⟪u x, v x⟫ := by
   rw [sobolevInnerL, B.toDistribution_sobolevBilinOfFinrankLtTwoMulL B A _ hs hu hv hχ hφ]
-  simp only [innerSLSection_apply]
+  simp only [ContMDiffRiemannianMetric.toBilinearSection_apply,
+    ContMDiffRiemannianMetric.ofInnerProductSpace_inner]
 
 /-- On smooth sections, `TauCeti.SquareChartPartition.sobolevInnerL` is the pointwise inner
 product. -/
@@ -154,7 +196,8 @@ product. -/
 theorem sobolevInnerL_ofContMDiffSection (hs : finrank ℝ E < 2 * s)
     (σ τ : Cₛ^∞⟮𝓘(ℝ, E); F, W⟯) :
     A.sobolevInnerL B hs (B.ofContMDiffSection s σ) (B.ofContMDiffSection s τ) =
-      A.ofContMDiffSection s (((innerSLSection 𝓘(ℝ, E) F W ∞).clmApply σ).clmApply τ) := by
+      A.ofContMDiffSection s (((ContMDiffRiemannianMetric.ofInnerProductSpace 𝓘(ℝ, E) ∞ F
+        W).toBilinearSection.clmApply σ).clmApply τ) := by
   refine A.toDistribution_injective s ?_
   rw [toDistribution_sobolevInnerL hs (σ.contMDiff.continuous.locallyIntegrableSection _)
     (τ.contMDiff.continuous.locallyIntegrableSection _) (B.toDistribution_ofContMDiffSection s σ)
@@ -167,7 +210,8 @@ theorem sobolevInnerL_ofContMDiffSection (hs : finrank ℝ E < 2 * s)
 theorem sobolevInnerL_comm (hs : finrank ℝ E < 2 * s) (χ φ : B.sobolevSpace s) :
     A.sobolevInnerL B hs χ φ = A.sobolevInnerL B hs φ χ :=
   B.sobolevBilinOfFinrankLtTwoMulL_comm A
-    (fun x v w ↦ by simp only [innerSLSection_apply, real_inner_comm]) hs χ φ
+    (fun x v w ↦ by simp only [ContMDiffRiemannianMetric.toBilinearSection_apply,
+      ContMDiffRiemannianMetric.ofInnerProductSpace_inner, real_inner_comm]) hs χ φ
 
 /-- Functions come out of the second argument of the inner product: `⟪χ, f φ⟫ = f ⟪χ, φ⟫`. -/
 theorem sobolevInnerL_sobolevSMulL_right (hs : finrank ℝ E < 2 * s) (f : A.sobolevSpace s)

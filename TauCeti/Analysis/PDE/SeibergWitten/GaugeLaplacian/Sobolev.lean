@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Schrodinger.Sobolev
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.SMulI
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleMap.SMulI
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.LeftInverse
 
 /-!
 # Linear gauge slices of the Seiberg–Witten equations on Sobolev spaces
@@ -52,8 +53,8 @@ constants, the infinitesimal stabilizer of a reducible configuration.
 * `TauCeti.SeibergWitten.sobolevGaugeAdjoint_sobolevGaugeDirection`: the formula for `d₀* d₀`.
 * `TauCeti.SeibergWitten.isInvertible_sobolevGaugeAdjoint_comp_sobolevGaugeDirection`: for `ψ ≠ 0`
   on a connected manifold, `d₀* d₀ : H^(s + 1) → H^(s - 1)` is an isomorphism.
-* `TauCeti.SeibergWitten.isTopCompl_range_ker_sobolevGaugeDirection`: the splitting into the gauge
-  directions and the linear slice.
+* `TauCeti.SeibergWitten.isTopCompl_range_sobolevGaugeDirection_ker_sobolevGaugeAdjoint`: the
+  splitting into the gauge directions and the linear slice.
 * `TauCeti.SeibergWitten.existsUnique_sobolevGaugeAdjoint_sub_sobolevGaugeDirection_eq_zero`: every
   variation of the configuration is moved into the slice by exactly one gauge direction.
 
@@ -185,7 +186,8 @@ theorem isInvertible_sobolevGaugeAdjoint_comp_sobolevGaugeDirection [Preconnecte
   ext1 f
   refine Eq.trans ?_ (sobolevGaugeAdjoint_sobolevGaugeDirection hs ψ f).symm
   rw [← he]
-  rfl
+  simp only [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.trans_apply,
+    ContinuousLinearEquiv.smulLeft_apply_apply, Units.smul_mk0]
 
 /-- The infinitesimal gauge action at a spinor `ψ ≠ 0` on a connected manifold is injective. -/
 theorem sobolevGaugeDirection_injective [PreconnectedSpace M]
@@ -197,20 +199,11 @@ theorem sobolevGaugeDirection_injective [PreconnectedSpace M]
 /-- **The linear gauge slice on Sobolev spaces.** At a spinor `ψ ≠ 0` of class `H^s` on a connected
 manifold, `H^s(T*M) × H^s(W)` is the topological direct sum of the gauge directions
 `d₀ H^(s + 1)` and the slice `ker d₀*`. -/
-theorem isTopCompl_range_ker_sobolevGaugeDirection [PreconnectedSpace M]
+theorem isTopCompl_range_sobolevGaugeDirection_ker_sobolevGaugeAdjoint [PreconnectedSpace M]
     (hs : finrank ℝ (CoordinateSpace n) < 2 * s) {ψ : C.sobolevSpace s} (hψ : ψ ≠ 0) :
-    (sobolevGaugeDirection A B C hs ψ).range.IsTopCompl (sobolevGaugeAdjoint A B C hs ψ).ker := by
-  obtain ⟨e, he⟩ := isInvertible_sobolevGaugeAdjoint_comp_sobolevGaugeDirection
-    (A := A) (B := B) hs hψ
-  have h := (sobolevGaugeDirection A B C hs ψ).isTopCompl_range_ker_of_leftInverse
-    ((e.symm : A.sobolevSpace (s - 1) →L[ℝ] A.sobolevSpace (s + 1)) ∘L
-      sobolevGaugeAdjoint A B C hs ψ) fun f ↦ by
-        rw [ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.comp_apply (sobolevGaugeAdjoint
-          A B C hs ψ), ← he]
-        exact e.symm_apply_apply f
-  convert h using 1
-  ext p
-  simp
+    (sobolevGaugeDirection A B C hs ψ).range.IsTopCompl (sobolevGaugeAdjoint A B C hs ψ).ker :=
+  ContinuousLinearMap.isTopCompl_range_ker_of_isInvertible_comp
+    (isInvertible_sobolevGaugeAdjoint_comp_sobolevGaugeDirection hs hψ)
 
 /-- **Moving a variation into the slice.** At a spinor `ψ ≠ 0` of class `H^s` on a connected
 manifold, for every variation `p = (a, φ)` of class `H^s` there is exactly one `f ∈ H^(s + 1)` such
@@ -219,10 +212,12 @@ theorem existsUnique_sobolevGaugeAdjoint_sub_sobolevGaugeDirection_eq_zero [Prec
     (hs : finrank ℝ (CoordinateSpace n) < 2 * s) {ψ : C.sobolevSpace s} (hψ : ψ ≠ 0)
     (p : B.sobolevSpace s × C.sobolevSpace s) :
     ∃! f, sobolevGaugeAdjoint A B C hs ψ (p - sobolevGaugeDirection A B C hs ψ f) = 0 := by
-  obtain ⟨f, hf, huniq⟩ := (isInvertible_sobolevGaugeAdjoint_comp_sobolevGaugeDirection (A := A)
-    (B := B) hs hψ).bijective.existsUnique (sobolevGaugeAdjoint A B C hs ψ p)
-  refine ⟨f, ?_, fun g hg ↦ huniq g ?_⟩
-  · exact (map_sub _ _ _).trans (sub_eq_zero.2 hf.symm)
-  · exact (sub_eq_zero.1 ((map_sub _ _ _).symm.trans hg)).symm
+  -- The solution is `f = (d₀* d₀)⁻¹ d₀* p`: the left inverse of `d₀` along the slice, at `p`.
+  have h := isInvertible_sobolevGaugeAdjoint_comp_sobolevGaugeDirection (A := A) (B := B) hs hψ
+  refine ⟨_, ContinuousLinearMap.sub_apply_leftInverseAlong_mem_ker h p, fun g hg ↦ ?_⟩
+  have hg' : sobolevGaugeDirection A B C hs ψ g + -p ∈ (sobolevGaugeAdjoint A B C hs ψ).ker := by
+    rw [← sub_eq_add_neg, ← neg_sub p, neg_mem_iff]
+    exact hg
+  rw [(ContinuousLinearMap.apply_add_mem_ker_iff h).1 hg', map_neg, neg_neg]
 
 end TauCeti.SeibergWitten
