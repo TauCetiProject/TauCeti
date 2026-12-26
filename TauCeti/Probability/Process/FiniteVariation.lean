@@ -33,7 +33,9 @@ so the values of a process of integrable variation need not be integrable. The p
 `HasLocallyIntegrableVariation.sub_bot`).
 
 Integrable variation bounds the expected total variation over the whole time set, not over each
-`[⊥, t]`. A process with integrable variation on each `[⊥, t]` has locally integrable variation
+`[⊥, t]`. When the time set has a countable cofinal subset (`atTop` is countably generated), as `ℕ`
+and `ℝ≥0` do, a process of finite variation whose variation on each `[⊥, t]` has finite expectation
+has locally integrable variation
 (`HasFiniteVariation.hasLocallyIntegrableVariation_of_lintegral_eVariationOn_Iic_lt_top`).
 
 ## Main definitions
@@ -47,13 +49,14 @@ Integrable variation bounds the expected total variation over the whole time set
 ## Main statements
 
 * `ProbabilityTheory.isStable_hasFiniteVariation`,
-  `ProbabilityTheory.isStable_hasIntegrableVariation`,
-  `ProbabilityTheory.isStable_hasLocallyIntegrableVariation` and
-  `ProbabilityTheory.isStable_stronglyAdapted_hasFiniteVariation`: stability under stopping.
+  `ProbabilityTheory.isStable_hasIntegrableVariation` and
+  `ProbabilityTheory.isStable_hasLocallyIntegrableVariation`: stability under stopping.
+* `ProbabilityTheory.isStable_stronglyAdapted_hasFiniteVariation`: stability of the class `𝒱` under
+  stopping. Unlike the three previous results, it assumes that the time set is second-countable.
 * `ProbabilityTheory.HasFiniteVariation.isCadlag`: a process of finite variation with values in a
   complete space is càdlàg.
 * `ProbabilityTheory.hasFiniteVariation_of_monotone` and
-  `ProbabilityTheory.hasFiniteVariation_of_locallyFiniteOrder`: right-continuous increasing
+  `ProbabilityTheory.hasFiniteVariation_of_locallyFiniteOrder`: right-continuous increasing real
   processes, and all processes indexed by a locally finite order such as `ℕ`, have finite variation.
 * `LipschitzWith.comp_hasFiniteVariation` and its analogues for the two other classes: images by
   Lipschitz maps, from which follow negation, scalar multiples and continuous linear maps.
@@ -257,8 +260,9 @@ theorem isStable_hasLocallyIntegrableVariation :
     IsStable 𝓕 (HasLocallyIntegrableVariation (E := E) (ι := ι) (Ω := Ω) · 𝓕 P) :=
   isStable_hasIntegrableVariation.locally
 
-/-- If the variation of a process of finite variation on every `[⊥, t]` has finite expectation, then
-the process has locally integrable variation: deterministic times localize it. -/
+/-- On a time set with a countable cofinal subset (`atTop` is countably generated), such as `ℕ` or
+`ℝ≥0`, if the variation of a process of finite variation on every `[⊥, t]` has finite expectation,
+then the process has locally integrable variation: deterministic times localize it. -/
 theorem HasFiniteVariation.hasLocallyIntegrableVariation_of_lintegral_eVariationOn_Iic_lt_top
     [(atTop : Filter ι).IsCountablyGenerated] (hX : HasFiniteVariation X)
     (h : ∀ t, ∫⁻ ω, eVariationOn (X · ω) (Iic t) ∂P < ∞) :
@@ -276,7 +280,8 @@ theorem HasFiniteVariation.hasLocallyIntegrableVariation_of_lintegral_eVariation
 
 end Stopping
 
-/-- The class `𝒱` of adapted processes of finite variation is stable under stopping. -/
+/-- On a second-countable time set, the class `𝒱` of adapted processes of finite variation is stable
+under stopping. -/
 theorem isStable_stronglyAdapted_hasFiniteVariation [OrderBot ι] [OrderTopology ι]
     [SecondCountableTopology ι] [PseudoEMetricSpace E] [Zero E] {𝓕 : Filtration ι mΩ} :
     IsStable 𝓕 (fun X : ι → Ω → E ↦ StronglyAdapted 𝓕 X ∧ HasFiniteVariation X) := by
