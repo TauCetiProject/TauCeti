@@ -72,8 +72,12 @@ separates two zero-balanced series whose parameters are close.
 * `TauCeti.zeroBalancedTerm_zero`, `TauCeti.zeroBalancedSeries_eq_add_tsum`: the constant term
   `-log x - 2γ - 2ψ(a)`, and the series as that term plus the sum over `k ≥ 1`.
 * `TauCeti.analyticOnNhd_zeroBalancedSeries`: analyticity on `slitPlane ∩ ball 0 1`.
+* `TauCeti.continuousWithinAt_zeroBalancedSeries`: continuity from the closed upper half-plane at
+  every nonzero point of the unit disc, including the negative real axis.
 * `TauCeti.tendsto_zeroBalancedSeries_add_log`: the limit at `x = 0` after removing the
   logarithmic singularity.
+* `TauCeti.tendsto_zeroBalancedSeries_div_log`: the series is asymptotic to
+  `-Γ(2a) / Γ(a)² · log x` as `x → 0`.
 * `TauCeti.analyticOnNhd_zeroBalancedSeries_left`: analyticity in `a` away from the `a` with
   `2a ∈ -ℕ`, for fixed `x` in the unit disc.
 * `TauCeti.norm_tsum_zeroBalancedTerm_succ_le`: for `a ∈ [0, 1]`, the sum over `k ≥ 1` is at most
@@ -129,6 +133,12 @@ theorem zeroBalancedTerm_zero (a x : ℂ) :
   simp only [zeroBalancedTerm_def, ascPochhammer_zero, Polynomial.eval_one, Nat.factorial_zero,
     Nat.cast_one, one_pow, div_one, pow_zero, one_mul, Nat.cast_zero, zero_add, digamma_one]
   ring
+
+/-- At `x = 0` only the term `k = 0` survives. -/
+@[simp]
+theorem tsum_zeroBalancedTerm_zero_right (a : ℂ) :
+    ∑' k : ℕ, zeroBalancedTerm a 0 k = zeroBalancedTerm a 0 0 :=
+  tsum_eq_single 0 fun k hk ↦ by simp [zeroBalancedTerm_def, hk]
 
 /-! ### The power-series part -/
 
@@ -283,6 +293,25 @@ theorem analyticOnNhd_zeroBalancedSeries (a : ℂ) :
   exact analyticAt_const.mul (((analyticAt_clog hxs).neg.mul
     (analyticOnNhd_ordinaryHypergeometric ℂ a a 1 x hxb)).add (analyticOnNhd_digammaCoeff a x hxb))
 
+/-- At every nonzero point of the unit disc the zero-balanced series is continuous from the closed
+upper half-plane. On the negative real axis this says that it takes its limit from above, as the
+principal logarithm does. -/
+theorem continuousWithinAt_zeroBalancedSeries (a : ℂ) {x : ℂ} (hx₀ : x ≠ 0) (hx : ‖x‖ < 1) :
+    ContinuousWithinAt (zeroBalancedSeries a) {z : ℂ | 0 ≤ z.im} x := by
+  have hxb : x ∈ ball (0 : ℂ) 1 := mem_ball_zero_iff.mpr hx
+  by_cases hxs : x ∈ slitPlane
+  · exact (analyticOnNhd_zeroBalancedSeries a x ⟨hxs, hxb⟩).continuousAt.continuousWithinAt
+  obtain ⟨hre, him⟩ : x.re < 0 ∧ x.im = 0 := by
+    rw [mem_slitPlane_iff, not_or, not_lt, not_not] at hxs
+    exact ⟨hxs.1.lt_of_ne fun h ↦ hx₀ (Complex.ext h hxs.2), hxs.2⟩
+  refine ContinuousWithinAt.congr_of_eventuallyEq ?_
+    (Filter.eventuallyEq_of_mem (mem_nhdsWithin_of_mem_nhds (isOpen_ball.mem_nhds hxb))
+      (eqOn_zeroBalancedSeries a)) (eqOn_zeroBalancedSeries a hxb)
+  exact continuousWithinAt_const.mul
+    (((continuousWithinAt_log_of_re_neg_of_im_zero hre him).neg.mul
+      (analyticOnNhd_ordinaryHypergeometric ℂ a a 1 x hxb).continuousAt.continuousWithinAt).add
+        (analyticOnNhd_digammaCoeff a x hxb).continuousAt.continuousWithinAt)
+
 /-- After the logarithmic singularity `-Γ(2a) / Γ(a)² · log x` is removed, the zero-balanced
 series tends to `Γ(2a) / Γ(a)² (-2γ - 2ψ(a))`, the constant part of its term `k = 0`, as `x → 0`
 from any direction. -/
@@ -313,6 +342,19 @@ theorem tendsto_zeroBalancedSeries_add_log (a : ℂ) :
   rw [sub_zero, smul_eq_mul, ordinaryHypergeometric_zero] at hFx
   rw [eqOn_zeroBalancedSeries a hx]
   linear_combination (Gamma (2 * a) / Gamma a ^ 2 * Complex.log x) * hFx
+
+/-- The zero-balanced series is asymptotic to `-Γ(2a) / Γ(a)² · log x` as `x → 0`. -/
+theorem tendsto_zeroBalancedSeries_div_log (a : ℂ) :
+    Tendsto (fun x ↦ zeroBalancedSeries a x / Complex.log x) (𝓝[≠] 0)
+      (𝓝 (-(Gamma (2 * a) / Gamma a ^ 2))) := by
+  have h := (((tendsto_zeroBalancedSeries_add_log a).mono_left nhdsWithin_le_nhds).mul
+    (tendsto_inv₀_cobounded.comp tendsto_log_nhdsNE_zero)).sub_const (Gamma (2 * a) / Gamma a ^ 2)
+  rw [mul_zero, zero_sub] at h
+  refine h.congr' ?_
+  filter_upwards [tendsto_log_nhdsNE_zero.eventually (Bornology.eventually_ne_cobounded 0)]
+    with x hx
+  rw [Function.comp_apply, ← div_eq_mul_inv, add_div, mul_div_cancel_right₀ _ hx,
+    add_sub_cancel_right]
 
 /-! ### Analyticity in the parameter -/
 

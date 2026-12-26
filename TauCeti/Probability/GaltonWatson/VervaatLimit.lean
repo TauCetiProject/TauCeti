@@ -12,6 +12,7 @@ import Mathlib.Topology.ContinuousMap.SecondCountableSpace
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.Slutsky
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
+import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 
 /-!
 # Scaling limits of Łukasiewicz paths of size-conditioned trees
@@ -139,12 +140,9 @@ theorem tendsto_integral_interpolate_lukasiewiczPath_sizeConditionedLaw {ι Ω :
     rwa [integral_map measurable_from_top.aemeasurable (.of_discrete),
       integral_map (Measurable.of_discrete).aemeasurable (.of_discrete)] at hmap
   simp only [hword]
-  have hprob : ∀ᶠ i in l, IsProbabilityMeasure (κ i) := by
-    have h1 : Tendsto (fun i ↦ (κ i).real Set.univ) l (𝓝 1) := by
-      simpa using h (BoundedContinuousFunction.const _ 1)
-    filter_upwards [h1.eventually_ne one_ne_zero] with i hi
-    refine (eq_zero_or_isProbabilityMeasure (κ i)).resolve_left fun h0 ↦ hi ?_
-    rw [h0, measureReal_zero_apply]
+  have hprob : ∀ᶠ i in l, IsProbabilityMeasure (κ i) :=
+    eventually_isProbabilityMeasure_of_tendsto_measureReal_univ <| by
+      simpa using h (.const _ 1)
   let S : Set ι := {i | IsProbabilityMeasure (κ i)}
   have hS : Set.range ((↑) : S → ι) ∈ l := by rwa [Subtype.range_coe]
   have (j : S) : IsProbabilityMeasure (κ j) := j.property
