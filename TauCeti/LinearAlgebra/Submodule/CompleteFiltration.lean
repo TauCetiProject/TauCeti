@@ -293,7 +293,7 @@ theorem bijOn_of_graded {S N : Type*} [Ring S] [AddCommGroup N] [Module S N]
   rw [Set.injOn_iff_map_eq_zero]
   intro x hx he
   exact hF.eq_zero_of_forall_mem x fun n ↦
-    Submodule.mem_of_graded f hi hx n fun i _ ↦ by rw [he]; exact (G i).zero_mem
+    f.mem_of_graded hi hx n fun i _ ↦ by rw [he]; exact (G (i + 1)).zero_mem
 
 /-- An endomorphism acting by a unit scalar on each graded piece of a complete separated
 filtration is bijective on its initial submodule, which may be proper. -/
@@ -301,9 +301,9 @@ theorem bijOn_of_unit_scalar (B : Module.End R M) (c : ℕ → Rˣ)
     (hB : ∀ n, ∀ x ∈ F n, B x - (c n : R) • x ∈ F (n + 1)) :
     Set.BijOn B (F 0) (F 0) := by
   refine hF.bijOn_of_graded hF.eq_zero_of_forall_mem B
-    (B.le_comap_of_scalar hF.antitone (fun n ↦ (c n : R)) hB)
-    (B.mem_succ_of_unit_scalar c hB) fun n y hy ↦ ?_
-  obtain ⟨x, hx, hxy⟩ := B.exists_sub_mem_of_unit_scalar c hB n y hy
+    (fun n ↦ B.le_comap_of_scalar (hF.antitone (Nat.le_succ n)) (c n) (hB n))
+    (fun n ↦ B.mem_of_apply_mem_of_unit_scalar (c n) (hB n)) fun n y hy ↦ ?_
+  obtain ⟨x, hx, hxy⟩ := B.exists_sub_mem_of_unit_scalar (c n) (hB n) y hy
   exact ⟨x, hx, by simpa only [neg_sub] using (F (n + 1)).neg_mem hxy⟩
 
 include hT

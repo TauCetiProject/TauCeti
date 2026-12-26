@@ -173,26 +173,28 @@ variable (hi0 : (J 0).comap B ≤ J 0) (hs0 : ∀ y, ∃ x, B x - y ∈ J 0)
 and acting by a unit scalar on each successive quotient. -/
 noncomputable def limQuotientsEquivOfUnitScalar :
     (quotients J hJ).lim ≃ₗ[A] (quotients J hJ).lim :=
-  limQuotientsEquivOfGraded hJ hJ B (B.le_comap_of_scalar hJ (fun k ↦ (c k : A)) hB)
-    hi0 (B.mem_succ_of_unit_scalar c hB) hs0 (B.exists_sub_mem_of_unit_scalar c hB)
+  limQuotientsEquivOfGraded hJ hJ B
+    (fun n ↦ B.le_comap_of_scalar (hJ (Nat.le_succ n)) (c n) (hB n))
+    hi0 (fun n ↦ B.mem_of_apply_mem_of_unit_scalar (c n) (hB n)) hs0
+    (fun n ↦ B.exists_sub_mem_of_unit_scalar (c n) (hB n))
 
 @[simp] theorem limQuotientsEquivOfUnitScalar_apply (x : (quotients J hJ).lim) :
     limQuotientsEquivOfUnitScalar hJ B c hB hi0 hs0 x =
       limQuotientsMap hJ hJ B
-        (fun n ↦ ⟨n, B.le_comap_of_scalar hJ (fun k ↦ (c k : A)) hB n⟩) x := by
+        (fun n ↦ ⟨n, B.le_comap_of_scalar (hJ (Nat.le_succ n)) (c n) (hB n)⟩) x := by
   rfl
 
 @[simp] theorem limQuotientsEquivOfUnitScalar_symm_limQuotientsMap
     (x : (quotients J hJ).lim) :
     (limQuotientsEquivOfUnitScalar hJ B c hB hi0 hs0).symm
       (limQuotientsMap hJ hJ B
-        (fun n ↦ ⟨n, B.le_comap_of_scalar hJ (fun k ↦ (c k : A)) hB n⟩) x) = x :=
+        (fun n ↦ ⟨n, B.le_comap_of_scalar (hJ (Nat.le_succ n)) (c n) (hB n)⟩) x) = x :=
   LinearEquiv.symm_apply_apply _ x
 
 @[simp] theorem limQuotientsMap_limQuotientsEquivOfUnitScalar_symm
     (y : (quotients J hJ).lim) :
     limQuotientsMap hJ hJ B
-      (fun n ↦ ⟨n, B.le_comap_of_scalar hJ (fun k ↦ (c k : A)) hB n⟩)
+      (fun n ↦ ⟨n, B.le_comap_of_scalar (hJ (Nat.le_succ n)) (c n) (hB n)⟩)
       ((limQuotientsEquivOfUnitScalar hJ B c hB hi0 hs0).symm y) = y :=
   (limQuotientsEquivOfUnitScalar hJ B c hB hi0 hs0).apply_symm_apply y
 
@@ -208,8 +210,10 @@ theorem limπ_limQuotientsEquivOfUnitScalar_symm {n : ℕ} {y : (quotients J hJ)
     (hb : quotientsπ J hJ n (B b) = (quotients J hJ).limπ n y) :
     (quotients J hJ).limπ n ((limQuotientsEquivOfUnitScalar hJ B c hB hi0 hs0).symm y) =
       quotientsπ J hJ n b :=
-  limπ_limQuotientsEquivOfGraded_symm hJ hJ B (B.le_comap_of_scalar hJ (fun k ↦ (c k : A)) hB)
-    hi0 (B.mem_succ_of_unit_scalar c hB) hs0 (B.exists_sub_mem_of_unit_scalar c hB) hb
+  limπ_limQuotientsEquivOfGraded_symm hJ hJ B
+    (fun n ↦ B.le_comap_of_scalar (hJ (Nat.le_succ n)) (c n) (hB n))
+    hi0 (fun n ↦ B.mem_of_apply_mem_of_unit_scalar (c n) (hB n)) hs0
+    (fun n ↦ B.exists_sub_mem_of_unit_scalar (c n) (hB n)) hb
 
 end Scalar
 
