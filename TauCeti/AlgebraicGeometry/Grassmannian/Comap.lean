@@ -41,6 +41,8 @@ and `schemeRankLocusHomEquiv` to identify the schemes on arbitrary affine points
   along a surjection, composed with the isomorphism induced by a linear equivalence.
 * `IsBaseChange.grassmannianComap_comp_grassmannianSchemeHom`: the closed immersion commutes
   with base change along a ring map.
+* `IsBaseChange.grassmannianSchemeHom_eq_grassmannianComap`: for an isomorphism of modules the
+  closed immersion is the comparison of a base change along the identity.
 
 ## References
 
@@ -342,5 +344,14 @@ theorem grassmannianComap_comp_grassmannianSchemeHom (p : M →ₗ[R] P)
   | tmul a m =>
     rw [LinearMap.baseChange_tmul, h, cancelBaseChange_tmul, cancelBaseChange_tmul,
       LinearMap.baseChange_tmul]
+
+/-- For an isomorphism `f : M → P` of `R`-modules, seen as a base change along the identity of `R`,
+the comparison `G(k, P) ⟶ G(k, M)` is the closed immersion that `f` induces as a surjection. -/
+theorem grassmannianSchemeHom_eq_grassmannianComap {f : M →ₗ[R] P} (hf : IsBaseChange R f)
+    (hs : Function.Surjective f) (k : ℕ) :
+    hf.grassmannianSchemeHom k = f.grassmannianComap hs k := by
+  simpa only [LinearMap.grassmannianComap_id, grassmannianSchemeHom_refl, Category.id_comp] using
+    hf.grassmannianComap_comp_grassmannianSchemeHom (ofEquiv (LinearEquiv.refl R P)) f hs
+      LinearMap.id Function.surjective_id (fun _ ↦ rfl) k
 
 end IsBaseChange
