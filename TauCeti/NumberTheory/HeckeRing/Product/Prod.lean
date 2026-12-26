@@ -134,8 +134,7 @@ theorem toSet_prodEquiv (D : HeckeCoset Δ H₁ H₂ × HeckeCoset Δ' H₁' H�
   obtain ⟨D, D'⟩ := D
   induction D using HeckeCoset.induction with | h g =>
   induction D' using HeckeCoset.induction with | h g' =>
-  rw [prodEquiv_mk_mk, toSet_mk, toSet_mk, toSet_mk, Subgroup.coe_prod, Subgroup.coe_prod,
-    doubleCoset_prod]
+  simp [Subgroup.coe_prod, doubleCoset_prod]
 
 /-- If `(g, g')` and `(k, k')` have the same double coset for `H₁ × H'` and `H₂ × H'`, then `g'`
 lies in `H'` exactly when `k'` does. -/

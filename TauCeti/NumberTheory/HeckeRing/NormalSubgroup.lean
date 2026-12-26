@@ -64,8 +64,7 @@ namespace HeckeCoset
 def quotientEquiv (N : Subgroup G) [N.Normal] : HeckeCoset (⊤ : Submonoid G) N N ≃ G ⧸ N where
   toFun := Quotient.lift (fun g : (⊤ : Submonoid G) ↦ ((g : G) : G ⧸ N)) fun a b hab ↦ by
     obtain ⟨x, hx, y, hy, h⟩ := DoubleCoset.rel_iff.mp hab
-    rw [h, QuotientGroup.mk_mul, QuotientGroup.mk_mul, (QuotientGroup.eq_one_iff x).mpr hx,
-      (QuotientGroup.eq_one_iff y).mpr hy, one_mul, mul_one]
+    simp [h, (QuotientGroup.eq_one_iff x).mpr hx, (QuotientGroup.eq_one_iff y).mpr hy]
   invFun := Quotient.lift (fun g : G ↦ mk N N ⟨g, Submonoid.mem_top g⟩) fun a b hab ↦
     (mk_eq_mk_of_mem (mem_doubleCoset.mpr
       ⟨1, one_mem N, a⁻¹ * b, QuotientGroup.leftRel_apply.mp hab, by simp⟩)).symm
@@ -118,10 +117,8 @@ private theorem quotientLinearEquiv_mul (f g : 𝕋 (⊤ : Submonoid G) N R) :
   refine LinearMap.map_mul_of_basis (quotientLinearEquiv N R).toLinearMap (fun D E ↦ ?_) f g
   induction D using HeckeCoset.induction with | h x =>
   induction E using HeckeCoset.induction with | h y =>
-  simp only [LinearEquiv.coe_toLinearMap]
-  rw [single_mul_single_of_mem_normalizer R (N.normalizer_eq_top.ge (mem_top _)),
-    quotientLinearEquiv_single_mk, quotientLinearEquiv_single_mk, quotientLinearEquiv_single_mk,
-    MonoidAlgebra.single_mul_single, _root_.mul_one, Submonoid.coe_mul, QuotientGroup.mk_mul]
+  simp [single_mul_single_of_mem_normalizer R (N.normalizer_eq_top.ge (mem_top _)),
+    quotientLinearEquiv_single_mk]
 
 /-- **The Hecke ring of a normal subgroup `N` in the whole group `G` is the group algebra of
 `G ⧸ N`**, the double coset `N g N` corresponding to the class of `g`. -/
@@ -206,9 +203,9 @@ theorem coeff_laurentAlgEquiv_apply (hv : Function.Surjective v) (hN : v.ker = N
     (laurentAlgEquiv R hv hN f).coeff (v g).toAdd =
       f (HeckeCoset.mk N N ⟨g, Submonoid.mem_top g⟩) := by
   have : N.Normal := hN ▸ inferInstance
-  rw [laurentAlgEquiv, AlgEquiv.trans_apply, TauCeti.coeff_monoidAlgebraAlgEquivLaurentPolynomial,
-    ofAdd_toAdd, ← QuotientGroup.liftEquiv_coe N hv hN.symm, MulEquiv.symm_apply_apply,
-    coeff_quotientAlgEquiv_apply, HeckeCoset.quotientEquiv_symm_mk]
+  have h : (QuotientGroup.liftEquiv N hv hN.symm).symm (v g) = (g : G ⧸ N) := by
+    simp [MulEquiv.symm_apply_eq]
+  simp [laurentAlgEquiv, h]
 
 end Laurent
 

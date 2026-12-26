@@ -293,9 +293,8 @@ theorem prodQuotientAlgEquiv_single_mk (g : (⊤ : Submonoid (G × G'))) (a : R)
   have h := tensorTopAlgEquiv_single_mk_tmul_single_mk (H := H) (H' := H') R
     ⟨g.val.1, Submonoid.mem_top _⟩ ⟨g.val.2, Submonoid.mem_top _⟩ a 1
   rw [_root_.mul_one] at h
-  rw [← h, prodQuotientAlgEquiv_tensorTopAlgEquiv_tmul, quotientAlgEquiv_single_mk,
-    MonoidAlgebra.mapAlgHom_single, map_one, MonoidAlgebra.smul_single, smul_eq_mul,
-    _root_.mul_one]
+  rw [← h, prodQuotientAlgEquiv_tensorTopAlgEquiv_tmul]
+  simp
 
 /-- **The coefficients of the group algebra presentation**: the coefficient of `[H g H]` times the
 class of `g'` in the image of `F` is the value of `F` at `(g, g')`. -/
@@ -307,7 +306,7 @@ theorem coeff_prodQuotientAlgEquiv_apply_mk (F : 𝕋 (⊤ : Submonoid (G × G')
   obtain ⟨t, rfl⟩ := (tensorTopAlgEquiv (H := H) (H' := H') R).surjective F
   induction t using TensorProduct.inductionOn with
   | add _ _ ih₁ ih₂ =>
-    rw [map_add, map_add, MonoidAlgebra.coeff_add, _root_.add_apply, add_apply, ih₁, ih₂, add_apply]
+    simp [add_apply, ih₁, ih₂]
   | tmul f f' =>
     simp [prodQuotientAlgEquiv_tensorTopAlgEquiv_tmul, tensorTopAlgEquiv_tmul_apply_mk,
       MonoidAlgebra.coeff_mapAlgHom, Algebra.ofId_apply, ← Algebra.commutes, ← Algebra.smul_def,
@@ -317,8 +316,8 @@ theorem coeff_prodQuotientAlgEquiv_apply_mk (F : 𝕋 (⊤ : Submonoid (G × G')
 @[simp]
 theorem prodQuotientAlgEquiv_inlAlgHom (f : 𝕋 (⊤ : Submonoid G) H R) :
     prodQuotientAlgEquiv R (inlAlgHom H' R f) = MonoidAlgebra.single 1 f := by
-  rw [inlAlgHom_eq_tensorTopAlgEquiv, prodQuotientAlgEquiv_tensorTopAlgEquiv_tmul, map_one, map_one,
-    MonoidAlgebra.one_def, MonoidAlgebra.smul_single, smul_eq_mul, _root_.mul_one]
+  simp [inlAlgHom_eq_tensorTopAlgEquiv, prodQuotientAlgEquiv_tensorTopAlgEquiv_tmul,
+    MonoidAlgebra.one_def]
 
 end Quotient
 
@@ -355,10 +354,9 @@ theorem coeff_prodLaurentAlgEquiv_apply_mk (hv : Function.Surjective v) (hH' : v
     (prodLaurentAlgEquiv R hv hH' F).coeff (v g').toAdd (HeckeCoset.mk H H g) =
       F (HeckeCoset.mk (H.prod H') (H.prod H') ⟨(g, g'), Submonoid.mem_top _⟩) := by
   have : H'.Normal := hH' ▸ inferInstance
-  rw [prodLaurentAlgEquiv, AlgEquiv.trans_apply,
-    TauCeti.coeff_monoidAlgebraAlgEquivLaurentPolynomial, ofAdd_toAdd,
-    ← QuotientGroup.liftEquiv_coe H' hv hH'.symm, MulEquiv.symm_apply_apply,
-    coeff_prodQuotientAlgEquiv_apply_mk]
+  have h : (QuotientGroup.liftEquiv H' hv hH'.symm).symm (v g') = (g' : G' ⧸ H') := by
+    simp [MulEquiv.symm_apply_eq]
+  simp [prodLaurentAlgEquiv, h]
 
 /-- `prodLaurentAlgEquiv` sends the Hecke ring of the first factor to the constants. -/
 @[simp]
@@ -366,9 +364,7 @@ theorem prodLaurentAlgEquiv_inlAlgHom (hv : Function.Surjective v) (hH' : v.ker 
     (f : 𝕋 (⊤ : Submonoid G) H R) :
     prodLaurentAlgEquiv R hv hH' (inlAlgHom H' R f) = LaurentPolynomial.C f := by
   have : H'.Normal := hH' ▸ inferInstance
-  rw [prodLaurentAlgEquiv, AlgEquiv.trans_apply, prodQuotientAlgEquiv_inlAlgHom,
-    TauCeti.monoidAlgebraAlgEquivLaurentPolynomial_single, map_one, toAdd_one,
-    LaurentPolynomial.T_zero, _root_.mul_one]
+  simp [prodLaurentAlgEquiv]
 
 end Laurent
 
