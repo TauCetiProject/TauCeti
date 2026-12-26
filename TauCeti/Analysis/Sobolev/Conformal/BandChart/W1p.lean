@@ -448,13 +448,12 @@ theorem coeFn_areaTransfer (hρ : IsWeight U ρ) (hp : p ≠ ∞) {β : ℝ × �
   IsLpScale.coeFn_lpEquiv_jetOperator _ hN f
 
 /-- The transfer along the chart is bounded by any bound of its `W^{1,p}` jet coefficient. -/
-theorem norm_areaTransfer_apply_le (hρ : IsWeight U ρ) (hp : p ≠ ∞) {β : ℝ × ℝ → ℝ}
-    (hN : MemLp (Φ.areaTransferCoeff (V := V) p ρ β) ∞ StripSobolev.stripMeasure) {τ : ℝ}
+theorem norm_areaTransfer_apply_le (hρ : IsWeight U ρ) (hp : p ≠ ∞) {β : ℝ × ℝ → ℝ} {τ : ℝ}
     (hτ : ∀ᵐ ζ ∂StripSobolev.stripMeasure, ‖Φ.areaTransferCoeff (V := V) p ρ β ζ‖ ≤ τ)
     (f : Lp (V × V × V) p StripSobolev.stripMeasure) :
     ‖Φ.areaTransfer hρ hp β f‖ ≤ τ * ‖f‖ := by
   rw [areaTransfer_apply, LinearIsometryEquiv.norm_map]
-  exact norm_jetOperator_apply_le hN hτ f
+  exact norm_jetOperator_apply_le hτ f
 
 /-- **The transfer of the jet of a test section** is the orthonormal jet of the transferred
 section, if the test section read in the band coordinates is differentiable away from the

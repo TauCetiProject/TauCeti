@@ -478,8 +478,7 @@ theorem norm_restrictH1_apply_le (hρ : Measurable ρ) (hφ : ContDiff ℝ 2 Φ.
     (hB : ∀ s, |χ s| ≤ B) (hB' : ∀ s, |deriv χ s| ≤ B) (x : ConformalSobolev.H1 V U ρ) :
     ‖Φ.restrictH1 hρ hφ hχ hend hc hrc hB hB' x‖ ≤ B * (c⁻¹ + 2) * ‖x‖ := by
   have h := norm_jetOperator_apply_le
-    (Φ.memLp_restrictCoeff (V := V) hρ (hχ.of_le one_le_two) hc hrc hB hB')
-    (ae_of_all _ (Φ.norm_restrictCoeff_le hc hrc hB hB'))
+    (ae_of_all _ (Φ.norm_restrictCoeff_le (V := V) hc hrc hB hB'))
     (Φ.lpEquiv.symm (x : Lp (V × V × V) 2 (volume.restrict U)))
   rw [LinearIsometryEquiv.norm_map] at h
   rw [← Submodule.norm_coe, coe_restrictH1, restrict_apply, ← Submodule.norm_coe x]

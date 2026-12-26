@@ -249,7 +249,7 @@ theorem norm_cutoffL_apply_le (hρ : IsWeight U ρ) (hβ : ContDiff ℝ 2 β)
     filter_upwards [ae_restrict_mem hρ.isOpen.measurableSet] with z hz
     exact norm_cutoffCoeff_le (hβB z hz) (hdβB z hz)
   rw [← Submodule.norm_coe, coe_cutoffL, ← Submodule.norm_coe x]
-  exact norm_jetOperator_apply_le (memLp_cutoffCoeff hρ (hβ.of_le one_le_two) hβB hdβB) hb _
+  exact norm_jetOperator_apply_le hb _
 
 /-- Two cutoff operators on `W^{1,2}_0(U, V)` with `β₁ + β₂ = 1` add up to the identity. -/
 theorem cutoffL_add_cutoffL (hρ : IsWeight U ρ) {β₁ β₂ : ℝ × ℝ → ℝ} {B₁ B₂ : ℝ}

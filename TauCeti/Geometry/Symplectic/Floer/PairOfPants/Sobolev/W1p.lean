@@ -176,15 +176,14 @@ theorem coe_farEndTransferW1p (q : Puncture) (hp : 2 ≤ p) (hpt : p ≠ ∞)
 /-- The far-end transfer on `W^{1,p}`, `2 ≤ p < ∞`, is bounded by any bound of the jet coefficient
 of the `W^{1,2}` far-end transfer, independently of `p`. -/
 theorem norm_farEndTransferW1p_apply_le {q : Puncture} (hp : 2 ≤ p) (hpt : p ≠ ∞) {τ : ℝ}
-    (hτ : ∀ ζ,
+    (hτ : ∀ᵐ ζ ∂StripSobolev.stripMeasure,
       ‖(positiveEndBandChart q).transferCoeff (V := V) cylindricalWeight (endCutoff q 1) ζ‖ ≤ τ)
     (x : CylinderSobolev.W1p V p) :
     ‖farEndTransferW1p q hp hpt x‖ ≤ τ * ‖x‖ := by
   rw [← Submodule.norm_coe (farEndTransferW1p q hp hpt x), ← Submodule.norm_coe x,
     coe_farEndTransferW1p]
   exact (positiveEndBandChart q).norm_areaTransfer_apply_le isWeight_cylindricalWeight hpt
-    (memLp_areaTransferCoeff_endCutoff q hp le_rfl)
-    (ae_of_all _ fun ζ ↦ (norm_areaTransferCoeff_positiveEndBandChart_le q hp _ ζ).trans (hτ ζ)) _
+    (hτ.mono fun ζ h ↦ (norm_areaTransferCoeff_positiveEndBandChart_le q hp _ ζ).trans h) _
 
 end FarEndTransferW1p
 

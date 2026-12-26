@@ -360,14 +360,14 @@ private theorem endSplice_apply (Tr : CylinderSobolev.W1p V p →L[ℝ] E) (R : 
 
 /-- The right-hand side handed to the cylinder is bounded by `(1 + (B' + Kι) K₁) ‖η‖`. -/
 private theorem norm_endSpliceRhs_le {R : ℝ} {M' : ℝ × ℝ → V × V × V →L[ℝ] W}
-    (hM' : MemLp M' ∞ μ) {B' : ℝ} (hB' : 0 ≤ B') (hMB' : ∀ᵐ z ∂μ, ‖M' z‖ ≤ B')
+    {B' : ℝ} (hB' : 0 ≤ B') (hMB' : ∀ᵐ z ∂μ, ‖M' z‖ ≤ B')
     {ι₁ : S₁ →L[ℝ] Lp W p μ} {Kι : ℝ} (hKι : ‖ι₁‖ ≤ Kι) {Q₁ : Lp W p μ →L[ℝ] E × S₁} {K₁ : ℝ}
     (hK₁ : ‖Q₁‖ ≤ K₁) (η : Lp W p μ) :
     ‖ha.endSpliceRhs R M' ι₁ Q₁ η‖ ≤ (1 + (B' + Kι) * K₁) * ‖η‖ := by
   rw [endSpliceRhs_apply, LinearIsometryEquiv.norm_map]
   refine (Lp.norm_indicatorMultiplication_apply_le _ _).trans ?_
   have hQ : ‖Q₁ η‖ ≤ K₁ * ‖η‖ := (Q₁.le_opNorm η).trans (by gcongr)
-  have h₁ := norm_jetOperator_apply_le hM' hMB' ((Q₁ η).1 : Lp (V × V × V) p μ)
+  have h₁ := norm_jetOperator_apply_le hMB' ((Q₁ η).1 : Lp (V × V × V) p μ)
   rw [Submodule.norm_coe] at h₁
   have h₂ : ‖ι₁ (Q₁ η).2‖ ≤ Kι * ‖(Q₁ η).2‖ :=
     (ι₁.le_opNorm _).trans (mul_le_mul_of_nonneg_right hKι (norm_nonneg _))
@@ -382,22 +382,20 @@ private theorem norm_endSpliceRhs_le {R : ℝ} {M' : ℝ × ℝ → V × V × V 
 
 /-- A far-end transfer is bounded by any bound of its jet coefficient. -/
 private theorem norm_apply_le_of_coe_eq {Λ : ℝ × ℝ → V × V × V →L[ℝ] V × V × V}
-    (hΛ : MemLp Λ ∞ stripMeasure) {τ : ℝ} (hτ : ∀ ζ, ‖Λ ζ‖ ≤ τ)
-    {Tr : CylinderSobolev.W1p V p →L[ℝ] E}
+    {τ : ℝ} (hτ : ∀ᵐ ζ ∂stripMeasure, ‖Λ ζ‖ ≤ τ) {Tr : CylinderSobolev.W1p V p →L[ℝ] E}
     (hTr : ∀ x, (Tr x : Lp (V × V × V) p μ) =
       ha.lpEquiv (jetOperator p stripMeasure Λ (x : Lp (V × V × V) p stripMeasure)))
     (x : CylinderSobolev.W1p V p) : ‖Tr x‖ ≤ τ * ‖x‖ := by
   rw [← Submodule.norm_coe (Tr x), ← Submodule.norm_coe x, hTr, LinearIsometryEquiv.norm_map]
-  exact norm_jetOperator_apply_le hΛ (ae_of_all _ hτ) _
+  exact norm_jetOperator_apply_le hτ _
 
 /-- The bound of the spliced inverse. -/
 private theorem norm_endSplice_le {Λ : ℝ × ℝ → V × V × V →L[ℝ] V × V × V}
-    (hΛ : MemLp Λ ∞ stripMeasure) {τ : ℝ} (hτ0 : 0 ≤ τ) (hτ : ∀ ζ, ‖Λ ζ‖ ≤ τ)
+    {τ : ℝ} (hτ0 : 0 ≤ τ) (hτ : ∀ᵐ ζ ∂stripMeasure, ‖Λ ζ‖ ≤ τ)
     {Tr : CylinderSobolev.W1p V p →L[ℝ] E}
     (hTr : ∀ x, (Tr x : Lp (V × V × V) p μ) =
       ha.lpEquiv (jetOperator p stripMeasure Λ (x : Lp (V × V × V) p stripMeasure)))
-    {R : ℝ} {M' : ℝ × ℝ → V × V × V →L[ℝ] W} (hM' : MemLp M' ∞ μ) {B' : ℝ}
-    (hB'0 : 0 ≤ B') (hMB' : ∀ᵐ z ∂μ, ‖M' z‖ ≤ B')
+    {R : ℝ} {M' : ℝ × ℝ → V × V × V →L[ℝ] W} {B' : ℝ} (hB'0 : 0 ≤ B') (hMB' : ∀ᵐ z ∂μ, ‖M' z‖ ≤ B')
     {ι₁ : S₁ →L[ℝ] Lp W p μ} {Kι : ℝ} (hKι : ‖ι₁‖ ≤ Kι) {Q₁ : Lp W p μ →L[ℝ] E × S₁} {K₁ : ℝ}
     (hK₁ : ‖Q₁‖ ≤ K₁) {Q₂ : Lp W p stripMeasure →L[ℝ] CylinderSobolev.W1p V p × S₂} {K₂ : ℝ}
     (hK₂ : ‖Q₂‖ ≤ K₂) (hβ : ∀ s, |deriv (slowCutoff R) s| ≤ 1) :
@@ -408,13 +406,13 @@ private theorem norm_endSplice_le {Λ : ℝ × ℝ → V × V × V →L[ℝ] V �
   refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun η ↦ ?_
   set P := ha.endSpliceRhs R M' ι₁ Q₁ η
   have hξ : ‖Q₁ η‖ ≤ K₁ * ‖η‖ := (Q₁.le_opNorm η).trans (by gcongr)
-  have hP := ha.norm_endSpliceRhs_le (R := R) hM' hB'0 hMB' hKι hK₁ η
+  have hP := ha.norm_endSpliceRhs_le (R := R) hB'0 hMB' hKι hK₁ η
   have hx : ‖Q₂ P‖ ≤ K₂ * ((1 + (B' + Kι) * K₁) * ‖η‖) :=
     (Q₂.le_opNorm _).trans (mul_le_mul hK₂ hP (norm_nonneg _) hK₂0)
   have hy := (norm_cutoffL_apply_le (contDiff_slowCutoff R)
     (abs_slowCutoff_le_one R) hβ (Q₂ P).1).trans
       (mul_le_mul_of_nonneg_left ((norm_fst_le _).trans hx) (by norm_num))
-  have hz := (ha.norm_apply_le_of_coe_eq hΛ hτ hTr _).trans (mul_le_mul_of_nonneg_left hy hτ0)
+  have hz := (ha.norm_apply_le_of_coe_eq hτ hTr _).trans (mul_le_mul_of_nonneg_left hy hτ0)
   have hA : 0 ≤ K₂ * ((1 + (B' + Kι) * K₁) * ‖η‖) := by positivity
   rw [endSplice_apply, norm_prod_le_iff, norm_prod_le_iff]
   refine ⟨(norm_add_le _ _).trans ?_, ((norm_snd_le _).trans hξ).trans ?_,
@@ -567,7 +565,7 @@ private theorem norm_jetOperator_endSplice_sub_le {Λ : ℝ × ℝ → V × V ×
   have hξ : ‖(Q₁ η).1‖ ≤ K₁ * ‖η‖ := (norm_fst_le _).trans hQ
   have hx : ‖(Q₂ P).1‖ ≤ K₂ * ((1 + (B' + Kι) * K₁) * ‖η‖) :=
     (norm_fst_le _).trans ((Q₂.le_opNorm _).trans (mul_le_mul hK₂
-      (ha.norm_endSpliceRhs_le hM' hB' hMB' hKι hK₁ η) (norm_nonneg _)
+      (ha.norm_endSpliceRhs_le hB' hMB' hKι hK₁ η) (norm_nonneg _)
       (Q₂.opNorm_nonneg.trans hK₂)))
   have hc : 0 ≤ ε + 2 / R * L * (B' * τ) := hε.trans (le_add_of_nonneg_right (by
     have := (norm_nonneg _).trans (hL 0); have := (norm_nonneg _).trans (hτ 0); positivity))
@@ -717,7 +715,7 @@ theorem exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing
     exact glue_arith hK₁0 hA0 hτ0 hR0 hδ hε₀ hRB
   obtain ⟨Q, hQ, hQn⟩ :=
     ContinuousLinearMap.exists_rightInverse_of_norm_comp_sub_id_le_half _ _ hest
-  have hQ₀ := ha.norm_endSplice_le hΛ hτ0 hτ hTr hM' hB'0 hMB' hKι.ge hK₁.ge (hK₂ ▸ hQ₂'n) hβ
+  have hQ₀ := ha.norm_endSplice_le hτ0 (ae_of_all _ hτ) hTr hB'0 hMB' hKι.ge hK₁.ge (hK₂ ▸ hQ₂'n) hβ
   rw [← hA] at hQ₀
   exact ⟨Q, hQ, hQn.trans (by linarith)⟩
 

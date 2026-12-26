@@ -1149,13 +1149,12 @@ theorem coeFn_transfer {ρ β : ℝ × ℝ → ℝ}
   Φ.isLpScale_scale.coeFn_lpEquiv_jetOperator hN f
 
 /-- The transfer along the chart is bounded by any bound of its jet coefficient. -/
-theorem norm_transfer_apply_le {ρ β : ℝ × ℝ → ℝ}
-    (hN : MemLp (Φ.transferCoeff (V := V) ρ β) ∞ StripSobolev.stripMeasure) {τ : ℝ}
-    (hτ : ∀ ζ, ‖Φ.transferCoeff (V := V) ρ β ζ‖ ≤ τ)
+theorem norm_transfer_apply_le {ρ β : ℝ × ℝ → ℝ} {τ : ℝ}
+    (hτ : ∀ᵐ ζ ∂StripSobolev.stripMeasure, ‖Φ.transferCoeff (V := V) ρ β ζ‖ ≤ τ)
     (f : Lp (V × V × V) 2 StripSobolev.stripMeasure) :
     ‖Φ.transfer ρ β f‖ ≤ τ * ‖f‖ := by
   rw [transfer_apply, LinearIsometryEquiv.norm_map]
-  exact norm_jetOperator_apply_le hN (ae_of_all _ hτ) f
+  exact norm_jetOperator_apply_le hτ f
 
 /-- **The transfer of the jet of a test section** is the conformal jet of the transferred
 section, if the test section read in the band coordinates is differentiable away from the
