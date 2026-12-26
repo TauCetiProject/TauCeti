@@ -40,9 +40,14 @@ square energy or that the original driver remains Brownian.
 Time measure on `(0,T]` is written as the pullback of restricted real Lebesgue measure under
 `ℝ≥0 → ℝ`. By the native measurable-embedding restriction identity this is also the restriction
 of the pullback Lebesgue measure to `(0,T]`, that is `TauCeti.Probability.timeMeasure T`
-(`TauCeti.BrownianIntegrable.memLp_timeMeasure`). Pathwise membership uses native `MemLp`, so
+(`TauCeti.BrownianIntegrable.memLp_timeMeasure` and its converse
+`TauCeti.BrownianIntegrable.of_memLp_timeMeasure`). Pathwise membership uses native `MemLp`, so
 square energy means a finite nonnegative lower integral, never the default value of a divergent
 Bochner integral.
+
+If a predictable process with values in a real inner-product space has finite expected square
+energy, then its pairing with a fixed vector belongs to the expected-energy domain
+(`MeasureTheory.IsStronglyPredictable.brownianIntegrable_const_inner`).
 
 ## References
 
@@ -123,6 +128,17 @@ theorem BrownianIntegrable.memLp_timeMeasure (h : BrownianIntegrable ℱ P H) (T
     MemLp (Function.uncurry H) 2 ((Probability.timeMeasure T).prod P) := by
   simpa only [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc,
     Probability.timeMeasure_def] using h.memLp T
+
+/-- A predictable integrand with finite expected square energy for Lebesgue time
+`TauCeti.Probability.timeMeasure T` on `(0,T]` times `P`, on every finite horizon, is
+Brownian-integrable. -/
+theorem BrownianIntegrable.of_memLp_timeMeasure (hH : IsStronglyPredictable ℱ H)
+    (hH₂ : ∀ T : ℝ≥0, MemLp (Function.uncurry H) 2 ((Probability.timeMeasure T).prod P)) :
+    BrownianIntegrable ℱ P H where
+  isStronglyPredictable := hH
+  memLp T := by
+    simpa only [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc,
+      Probability.timeMeasure_def] using hH₂ T
 
 /-- Almost every path of a locally Brownian-integrable integrand is square integrable for
 `TauCeti.Probability.timeMeasure T` on every finite horizon. -/
@@ -364,6 +380,18 @@ theorem brownianIntegrable_fst [IsFiniteMeasure P] {h : ℝ≥0 → ℝ}
   memLp T := by
     rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← Probability.timeMeasure_def]
     simpa only [Function.uncurry_def] using (hLp T).comp_fst P
+
+open scoped InnerProductSpace in
+/-- If a predictable process `X` with values in a real inner-product space has finite expected
+square energy on every finite horizon, then its pairing `⟪v, X⟫` with a fixed vector `v` is
+Brownian-integrable. -/
+theorem _root_.MeasureTheory.IsStronglyPredictable.brownianIntegrable_const_inner {E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] {X : ℝ≥0 → Ω → E}
+    (hX : IsStronglyPredictable ℱ X)
+    (hX₂ : ∀ T : ℝ≥0, MemLp (Function.uncurry X) 2 ((Probability.timeMeasure T).prod P)) (v : E) :
+    BrownianIntegrable ℱ P fun t ω ↦ ⟪v, X t ω⟫_ℝ :=
+  .of_memLp_timeMeasure (hX.continuous_comp (continuous_const.inner continuous_id))
+    fun T ↦ (hX₂ T).const_inner v
 
 /-- Left-measurable `L²` heights on any finite deterministic grid produce an integrand in the
 expected-square-energy domain `BrownianIntegrable ℱ P`, for any `SFinite` measure `P` and with no
