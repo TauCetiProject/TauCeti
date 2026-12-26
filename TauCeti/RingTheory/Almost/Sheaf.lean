@@ -6,18 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
+public import Mathlib.CategoryTheory.Abelian.SerreClass.Localization
+public import Mathlib.CategoryTheory.Localization.Linear
 public import Mathlib.CategoryTheory.Sites.Abelian
 public import TauCeti.CategoryTheory.Abelian.SerreClass.Linear
 public import TauCeti.CategoryTheory.Sites.Linear
 public import TauCeti.RingTheory.Almost.BasicSetup
 
 /-!
-# The Serre class of almost zero sheaves
+# Sheaves of almost modules
 
 Let `S = (V, m)` be a basic setup. A sheaf of `V`-modules on a site is *almost zero* if the module
 of sections over every object is almost zero, that is, killed by the ideal `m`. The almost zero
 sheaves form a Serre class of the abelian category of sheaves of `V`-modules; the Serre quotient by
-this class is the category of sheaves of almost `V`-modules.
+this class is the category of sheaves of almost `V`-modules. It is abelian and `V`-linear, and the
+localization functor `F ↦ F^a` is exact.
 
 A quotient of a sheaf need not be surjective on sections, so the statement does not follow
 sectionwise from the one for modules. It is deduced from a statement in any `R`-linear abelian
@@ -26,12 +29,17 @@ category, `IsIdempotentElem.isSerreClass_smul_id_eq_zero`.
 ## Main definitions
 
 * `TauCeti.Almost.BasicSetup.sheafAlmostZero`: the property of a sheaf of being almost zero.
+* `TauCeti.Almost.Sheaf`: the category of sheaves of almost `V`-modules.
+* `TauCeti.Almost.Sheaf.toAlmost`: the localization functor `F ↦ F^a`.
 
 ## Main results
 
 * `TauCeti.Almost.BasicSetup.sheafAlmostZero_iff_smul_id_eq_zero`: a sheaf is almost zero iff every
   element of `m` acts on it by zero.
 * `TauCeti.Almost.BasicSetup.sheafAlmostZero_isSerreClass`: almost zero sheaves form a Serre class.
+* `TauCeti.Almost.Sheaf.isZero_toAlmost_obj_iff`: `F^a` is zero iff `F` is almost zero.
+* `TauCeti.Almost.Sheaf.mono_toAlmost_map_iff`: `f^a` is a monomorphism iff the kernel of `f` is
+  almost zero on every object.
 
 ## References
 
@@ -42,7 +50,7 @@ public section
 
 universe v u
 
-open CategoryTheory
+open CategoryTheory Limits
 
 namespace TauCeti
 
@@ -89,5 +97,103 @@ instance sheafAlmostZero_isSerreClass [HasSheafify J (ModuleCat.{v} V)] :
   exact S.isIdempotentElem.isSerreClass_smul_id_eq_zero
 
 end Almost.BasicSetup
+
+namespace Almost
+
+variable {V : Type u} [CommRing V] (S : BasicSetup V) {C : Type*} [Category* C]
+  (J : GrothendieckTopology C) [HasSheafify J (ModuleCat.{v} V)]
+
+/-- The category of **sheaves of almost `V`-modules** on a site, for a basic setup `S = (V, m)`
+(Gabber–Ramero §3.3): the Serre quotient of the sheaves of `V`-modules by the almost zero
+sheaves. -/
+def Sheaf : Type _ :=
+  (S.sheafAlmostZero J : ObjectProperty
+    (CategoryTheory.Sheaf J (ModuleCat.{v} V))).isoModSerre.Localization
+
+namespace Sheaf
+
+noncomputable instance : Category (Sheaf.{v} S J) :=
+  inferInstanceAs (Category (S.sheafAlmostZero J).isoModSerre.Localization)
+
+/-- The **almostification** functor `F ↦ F^a`, the localization functor from sheaves of
+`V`-modules to sheaves of almost `V`-modules. -/
+noncomputable def toAlmost : CategoryTheory.Sheaf J (ModuleCat.{v} V) ⥤ Sheaf.{v} S J :=
+  (S.sheafAlmostZero J).isoModSerre.Q
+
+instance isLocalization_toAlmost :
+    (toAlmost.{v} S J).IsLocalization (S.sheafAlmostZero J).isoModSerre :=
+  inferInstanceAs ((S.sheafAlmostZero J).isoModSerre.Q.IsLocalization _)
+
+/-- The preadditive structure on sheaves of almost modules, for which `toAlmost` is additive. -/
+noncomputable instance : Preadditive (Sheaf.{v} S J) :=
+  Localization.preadditive (toAlmost S J) (S.sheafAlmostZero J).isoModSerre
+
+instance : (toAlmost.{v} S J).Additive :=
+  Localization.functor_additive (toAlmost S J) (S.sheafAlmostZero J).isoModSerre
+
+/-- **Sheaves of almost modules form an abelian category.** -/
+noncomputable instance instAbelian : Abelian (Sheaf.{v} S J) :=
+  ObjectProperty.SerreClassLocalization.abelian (toAlmost S J) (S.sheafAlmostZero J)
+
+/-- The `V`-linear structure on sheaves of almost modules, for which `toAlmost` is `V`-linear. -/
+noncomputable instance : Linear V (Sheaf.{v} S J) :=
+  Localization.linear V (toAlmost S J) (S.sheafAlmostZero J).isoModSerre
+
+instance : (toAlmost.{v} S J).Linear V :=
+  Localization.functor_linear V (toAlmost S J) (S.sheafAlmostZero J).isoModSerre
+
+instance : PreservesFiniteLimits (toAlmost.{v} S J) :=
+  ObjectProperty.SerreClassLocalization.preservesFiniteLimits (toAlmost S J) (S.sheafAlmostZero J)
+
+instance : PreservesFiniteColimits (toAlmost.{v} S J) :=
+  ObjectProperty.SerreClassLocalization.preservesFiniteColimits (toAlmost S J)
+    (S.sheafAlmostZero J)
+
+instance : (toAlmost.{v} S J).EssSurj :=
+  Localization.essSurj (toAlmost S J) (S.sheafAlmostZero J).isoModSerre
+
+variable {J} {F G : CategoryTheory.Sheaf J (ModuleCat.{v} V)}
+
+/-- `F^a` is zero iff `F` is almost zero. -/
+@[simp]
+theorem isZero_toAlmost_obj_iff (F : CategoryTheory.Sheaf J (ModuleCat.{v} V)) :
+    IsZero ((toAlmost S J).obj F) ↔ S.sheafAlmostZero J F :=
+  ObjectProperty.SerreClassLocalization.isZero_obj_iff (toAlmost S J) (S.sheafAlmostZero J) F
+
+/-- `f^a` is an isomorphism iff `f` is an isomorphism modulo almost zero sheaves. -/
+@[simp]
+theorem isIso_toAlmost_map_iff (f : F ⟶ G) :
+    IsIso ((toAlmost S J).map f) ↔ (S.sheafAlmostZero J).isoModSerre f :=
+  ObjectProperty.SerreClassLocalization.isIso_map_iff (toAlmost S J) (S.sheafAlmostZero J) f
+
+/-- `f^a` is a monomorphism iff the kernel of `f` is almost zero on every object. -/
+@[simp]
+theorem mono_toAlmost_map_iff (f : F ⟶ G) :
+    Mono ((toAlmost S J).map f) ↔ ∀ U, S.IsAlmostZero (LinearMap.ker (f.hom.app U).hom) := by
+  rw [ObjectProperty.SerreClassLocalization.mono_map_iff (toAlmost S J) (S.sheafAlmostZero J),
+    ObjectProperty.monoModSerre_iff, S.sheafAlmostZero_iff]
+  refine forall_congr' fun U ↦ ?_
+  let E := sheafToPresheaf J (ModuleCat.{v} V) ⋙ (evaluation _ _).obj U
+  exact (S.almostZero_iff _).symm.trans <|
+    (S.almostZero.prop_iff_of_iso
+      (PreservesKernel.iso E f ≪≫ ModuleCat.kernelIsoKer (f.hom.app U))).trans
+      (S.almostZero_iff _)
+
+/-- `f^a` is an epimorphism iff the cokernel sheaf of `f` is almost zero. -/
+@[simp]
+theorem epi_toAlmost_map_iff (f : F ⟶ G) :
+    Epi ((toAlmost S J).map f) ↔ S.sheafAlmostZero J (cokernel f) :=
+  (ObjectProperty.SerreClassLocalization.epi_map_iff (toAlmost S J) (S.sheafAlmostZero J) f).trans
+    (ObjectProperty.epiModSerre_iff _ f)
+
+/-- `f^a` is zero iff the image sheaf of `f` is almost zero. -/
+@[simp]
+theorem toAlmost_map_eq_zero_iff (f : F ⟶ G) :
+    (toAlmost S J).map f = 0 ↔ S.sheafAlmostZero J (Abelian.image f) :=
+  ObjectProperty.SerreClassLocalization.map_eq_zero_iff (toAlmost S J) (S.sheafAlmostZero J) f
+
+end Sheaf
+
+end Almost
 
 end TauCeti
