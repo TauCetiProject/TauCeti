@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Restrict
 public import Mathlib.AlgebraicGeometry.Scheme
+public import Mathlib.AlgebraicGeometry.Stalk
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import TauCeti.RingTheory.KrullDimension.LocalRing
 public import TauCeti.RingTheory.LocalRing.Spectrum
@@ -34,6 +35,9 @@ by finitely many basic opens, so that covers can be described and glued chart by
   `x ∈ s`.
 * `TauCeti.IsLocalRing.exists_puncturedSpectrum_eq_basicOpen`: in a local domain of dimension at
   most one, the puncture is a single basic open `D(t)`.
+* `AlgebraicGeometry.Scheme.fromSpecStalk_preimage_eq_puncturedSpectrum`: the punctured spectrum of
+  `𝒪_{X,x}` is the preimage of any open of `X` which contains the proper generizations of `x` but
+  not `x`.
 * `TauCeti.IsLocalRing.isCompact_puncturedSpectrum`: the puncture is quasi-compact whenever the
   maximal ideal is the radical of a finitely generated ideal.
 * `TauCeti.IsLocalRing.isCompact_puncturedSpectrum_of_fg_maximalIdeal`: the special case of a
@@ -152,6 +156,27 @@ theorem exists_puncturedSpectrum_eq_basicOpen [IsDomain R] (hdim : ringKrullDim 
     obtain ⟨n, hn⟩ := (radical_span_singleton_eq_maximalIdeal_of_ringKrullDim_le_one hdim
       ((IsLocalRing.mem_maximalIdeal a).mpr hu) ha).ge ht
     exact ⟨n, Ideal.mem_span_singleton.mp hn⟩
+
+/-- If a point `x` of a scheme `X` lies outside an open `W` which contains all its proper
+generizations, then the preimage of `W` in the local scheme `Spec 𝒪_{X,x}` is the punctured
+spectrum. -/
+theorem _root_.AlgebraicGeometry.Scheme.fromSpecStalk_preimage_eq_puncturedSpectrum
+    {X : Scheme.{u}} {W : X.Opens} {x : X} (hxW : x ∉ W)
+    (hgen : ∀ y : X, y ∉ W → y ⤳ x → y = x) :
+    X.fromSpecStalk x ⁻¹ᵁ W = puncturedSpectrum (X.presheaf.stalk x) := by
+  ext p
+  rw [SetLike.mem_coe, SetLike.mem_coe, Scheme.Hom.mem_preimage]
+  refine Iff.trans ?_ (mem_puncturedSpectrum_iff _ p).symm
+  constructor
+  · rintro hp rfl
+    exact hxW (by rwa [Scheme.fromSpecStalk_closedPoint] at hp)
+  · intro hp
+    by_contra hpW
+    have hsp : X.fromSpecStalk x p ⤳ x := by
+      have : X.fromSpecStalk x p ∈ Set.range (X.fromSpecStalk x) := ⟨p, rfl⟩
+      rwa [Scheme.range_fromSpecStalk] at this
+    refine hp ((X.fromSpecStalk x).isEmbedding.injective ?_)
+    rw [hgen _ hpW hsp, Scheme.fromSpecStalk_closedPoint]
 
 /-- The punctured spectrum is quasi-compact when the maximal ideal is the radical of a finitely
 generated ideal. -/

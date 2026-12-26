@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 public import Mathlib.AlgebraicGeometry.Morphisms.FormallyUnramified
+public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 public import Mathlib.AlgebraicGeometry.ResidueField
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import TauCeti.AlgebraicGeometry.Scheme.CodimensionOnePoint
@@ -57,6 +58,9 @@ valuation ring are carried by the statements that use them, not by the definitio
 * `AlgebraicGeometry.Scheme.Hom.isUnramifiedInCodimOne_of_isOpenImmersion`: if the codimension
   one points outside `U` have regular local rings, every open subscheme of `U`, for instance the
   trivial cover `𝟙 U`, is unramified over `X` in codimension one.
+* `AlgebraicGeometry.Scheme.Hom.IsUnramifiedInCodimOne.of_comp`: being unramified in codimension
+  one descends along a surjection `Z ⟶ Y`; in particular it is invariant under isomorphisms of
+  covers.
 * `AlgebraicGeometry.Scheme.Hom.IsUnramifiedInCodimOne.baseChange` and
   `AlgebraicGeometry.Scheme.Hom.IsTamelyRamifiedInCodimOne.baseChange`: being unramified, resp.
   tamely ramified, in codimension one is stable under base change along `g : X' ⟶ X`, if `g` maps
@@ -160,6 +164,41 @@ theorem isUnramifiedInCodimOne_of_isOpenImmersion [IsOpenImmersion f]
     IsLocalization.isLocalization_of_algEquiv _ (AlgEquiv.ofCommutes
       (e := (asIso ((f ≫ U.ι).residueFieldMap y)).commRingCatIsoToRingEquiv) fun _ ↦ rfl)
   exact TauCeti.Algebra.isUnramifiedWRT_of_isFractionRing _ _
+
+/-- **Descent of unramifiedness in codimension one along a surjection.** Suppose that the
+codimension-one points of `X` outside `U` have regular local rings and that the residue fields of
+`f : Y ⟶ U` are finite. If `Z ⟶ Y` is surjective and `Z ⟶ Y ⟶ U` is unramified over `X` in
+codimension one, then so is `f`: the residue field of a point of `Y` embeds in that of a point of
+`Z` over it. For `p` an isomorphism, this says that being unramified in codimension one depends only
+on the isomorphism class of the cover. -/
+theorem IsUnramifiedInCodimOne.of_comp {Z : Scheme.{u}} (p : Z ⟶ Y) [Surjective p]
+    [LocallyQuasiFinite f]
+    (hX : ∀ ξ : CodimensionOnePoint X, (ξ : X) ∉ U → IsRegularLocalRing (X.presheaf.stalk ξ))
+    (h : (p ≫ f).IsUnramifiedInCodimOne) : f.IsUnramifiedInCodimOne := by
+  intro ξ hξ y hy
+  obtain ⟨z, rfl⟩ := p.surjective y
+  have := hX ξ hξ
+  have hne : (f ≫ U.ι) (p z) ≠ ξ := fun he ↦ hξ (he ▸ (f (p z)).property)
+  let A := X.presheaf.stalk ξ
+  let K := X.residueField ((f ≫ U.ι) (p z))
+  let : Algebra A K := (X.presheaf.stalkSpecializes hy ≫ X.residue _).hom.toAlgebra
+  have : IsFractionRing A K := Scheme.isFractionRing_residueField_of_specializes hy hne
+  let : Algebra K (Y.residueField (p z)) := ((f ≫ U.ι).residueFieldMap (p z)).hom.toAlgebra
+  let : Algebra A (Y.residueField (p z)) := (X.presheaf.stalkSpecializes hy ≫ X.residue _ ≫
+    (f ≫ U.ι).residueFieldMap (p z)).hom.toAlgebra
+  let : Algebra (Y.residueField (p z)) (Z.residueField z) := (p.residueFieldMap z).hom.toAlgebra
+  have hz : ((p ≫ f) ≫ U.ι) z ⤳ ξ := hy
+  let : Algebra A (Z.residueField z) := (X.presheaf.stalkSpecializes hz ≫ X.residue _ ≫
+    ((p ≫ f) ≫ U.ι).residueFieldMap z).hom.toAlgebra
+  have : IsScalarTower A K (Y.residueField (p z)) := .of_algebraMap_eq fun _ ↦ rfl
+  have hcomp : ((p ≫ f) ≫ U.ι).residueFieldMap z =
+      (f ≫ U.ι).residueFieldMap (p z) ≫ p.residueFieldMap z :=
+    Scheme.residueFieldMap_comp p (f ≫ U.ι) z
+  have : IsScalarTower A (Y.residueField (p z)) (Z.residueField z) :=
+    .of_algebraMap_eq fun a ↦ ConcreteCategory.congr_hom
+      (congrArg (fun k ↦ X.presheaf.stalkSpecializes hy ≫ X.residue _ ≫ k) hcomp) a
+  have : FiniteDimensional K (Y.residueField (p z)) := Scheme.Hom.finite_residueField (f ≫ U.ι) _
+  exact TauCeti.Algebra.IsUnramifiedWRT.tower_bot (K := K) (h ξ hξ z hz)
 
 variable {X' : Scheme.{u}} (g : X' ⟶ X)
 

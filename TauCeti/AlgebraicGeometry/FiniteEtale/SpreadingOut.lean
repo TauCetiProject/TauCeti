@@ -263,20 +263,8 @@ private lemma exists_extension_of_purityHolds {X : Scheme.{u}} {W : X.Opens}
     ∃ (W' : X.Opens) (hW : W ≤ W'), x ∈ W' ∧ ∃ V' : FiniteEtaleScheme W',
       Nonempty ((pullback (X.homOfLE hW)).obj V' ≅ V) := by
   -- The preimage of `W` in `Spec 𝒪_{X,x}` is the punctured spectrum.
-  have heq : X.fromSpecStalk x ⁻¹ᵁ W = IsLocalRing.puncturedSpectrum (X.presheaf.stalk x) := by
-    ext p
-    rw [SetLike.mem_coe, SetLike.mem_coe, Scheme.Hom.mem_preimage]
-    refine Iff.trans ?_ (IsLocalRing.mem_puncturedSpectrum_iff _ p).symm
-    constructor
-    · rintro hp rfl
-      exact hxW (by rwa [Scheme.fromSpecStalk_closedPoint] at hp)
-    · intro hp
-      by_contra hpW
-      have hsp : X.fromSpecStalk x p ⤳ x := by
-        have : X.fromSpecStalk x p ∈ Set.range (X.fromSpecStalk x) := ⟨p, rfl⟩
-        rwa [Scheme.range_fromSpecStalk] at this
-      refine hp ((X.fromSpecStalk x).isEmbedding.injective ?_)
-      rw [hgen _ hpW hsp, Scheme.fromSpecStalk_closedPoint]
+  have heq : X.fromSpecStalk x ⁻¹ᵁ W = IsLocalRing.puncturedSpectrum (X.presheaf.stalk x) :=
+    Scheme.fromSpecStalk_preimage_eq_puncturedSpectrum hxW hgen
   have hsq : IsPullback ((Scheme.isoOfEq _ heq).inv ≫ X.fromSpecStalk x ∣_ W)
       (IsLocalRing.puncturedSpectrum (X.presheaf.stalk x)).ι W.ι (X.fromSpecStalk x) :=
     (isPullback_morphismRestrict (X.fromSpecStalk x) W).of_iso (Scheme.isoOfEq _ heq)
