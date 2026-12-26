@@ -5,14 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.IsPerfectClosure
 public import Mathlib.RingTheory.RingHom.Etale
 
 import Mathlib.Algebra.Algebra.Epi
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import Mathlib.RingTheory.Smooth.Flat
-import Mathlib.RingTheory.Spectrum.Prime.Topology
-import Mathlib.RingTheory.Unramified.Finite
 import TauCeti.Algebra.CharP.Frobenius.PowRingHom
+import TauCeti.RingTheory.Perfect.IsPRadical.Basic
+import TauCeti.RingTheory.Unramified.Diagonal
 
 /-!
 # Étale algebras with `p`-power radicial structure map
@@ -20,14 +21,15 @@ import TauCeti.Algebra.CharP.Frobenius.PowRingHom
 Let `p` be a prime and let `S` be an `R`-algebra in which `p` vanishes, such that every element of
 `S` has a `p`-power that comes from `R`. If `S` is unramified over `R`, then `R → S` is surjective
 (`Algebra.FormallyUnramified.algebraMap_surjective_of_pow_mem_range`). If `S` is étale over `R` and
-the kernel of `R → S` consists of nilpotent elements, then `R → S` is bijective
-(`Algebra.Etale.algebraMap_bijective_of_pow_mem_range`). This is the affine case, in characteristic
+the kernel of `R → S` consists of nilpotent elements as well, that is, if `R → S` is `p`-radical
+(Mathlib's `IsPRadical`), then `R → S` is bijective
+(`Algebra.Etale.algebraMap_bijective_of_isPRadical`). This is the affine case, in characteristic
 `p`, of the statement that an étale universal homeomorphism is an isomorphism.
 
 Both conditions hold when the Frobenius of `R` and that of `S` factor through `f : R → S`, that is,
 when there is a map `v : S → R` with `v (f r) = r ^ p` and `f (v s) = s ^ p`. For instance, the
 relative Frobenius of an étale algebra is an isomorphism. The version for ring homomorphisms is
-`RingHom.Etale.bijective_of_pow_mem_range`.
+`RingHom.Etale.bijective_of_isPRadical`.
 
 Unramifiedness is needed: `𝔽_p[t ^ p] → 𝔽_p[t]` is not surjective. So is the condition on the
 kernel: the projection `𝔽_p × 𝔽_p → 𝔽_p` is étale and surjective.
@@ -71,37 +73,32 @@ theorem FormallyUnramified.algebraMap_surjective_of_pow_mem_range [FiniteType R 
       TauCeti.iterate_powRingHom, TensorProduct.tmul_pow, TensorProduct.tmul_pow, one_pow, ← hr,
       TensorProduct.tmul_one_eq_one_tmul, sub_self]
     exact Ideal.zero_mem _
-  -- An element `t` with `lmul' t = 1` is therefore a unit, and one such `t` kills all of them.
-  obtain ⟨t, ht, ht₁⟩ := FormallyUnramified.iff_exists_tensorProduct.mp ‹FormallyUnramified R S›
-  have htu : IsUnit t := by
-    have : IsNilpotent (t - 1) := hnil <| by
-      rw [KaehlerDifferential.ideal, RingHom.mem_ker, RingHom.coe_coe, map_sub, ht₁, map_one,
-        sub_self]
-    simpa using this.isUnit_add_one
-  exact fun s ↦ sub_eq_zero.mp (htu.mul_left_eq_zero.mp (ht s))
+  -- So the two maps `S → S ⊗[R] S` agree modulo a nil ideal, hence are equal as `S` is unramified.
+  have := TauCeti.Algebra.FormallyUnramified.ext_of_quotient_eq R S (KaehlerDifferential.ideal R S)
+    (hnil.trans (nilradical_le_jacobson _)) (f := TensorProduct.includeRight)
+    (g := TensorProduct.includeLeft) <| AlgHom.ext fun s ↦
+      Ideal.Quotient.eq.mpr (KaehlerDifferential.one_smul_sub_smul_one_mem_ideal R s)
+  exact fun s ↦ congr($this s)
 
-/-- Let `S` be an étale `R`-algebra in which the prime `p` vanishes. If every element of `S` has a
-`p`-power in the image of `R`, and the kernel of `R → S` consists of nilpotent elements, then
-`R → S` is bijective. -/
-theorem Etale.algebraMap_bijective_of_pow_mem_range [Etale R S] (hp : (p : S) = 0)
-    (h : ∀ s : S, ∃ n, s ^ p ^ n ∈ (algebraMap R S).range)
-    (hker : RingHom.ker (algebraMap R S) ≤ nilradical R) :
-    Function.Bijective (algebraMap R S) := by
-  have hsurj := FormallyUnramified.algebraMap_surjective_of_pow_mem_range hp h
-  have : Module.FaithfullyFlat R S := .of_comap_surjective <| Set.range_eq_univ.mp <| by
-    rw [range_comap_of_surjective _ _ hsurj, PrimeSpectrum.zeroLocus_eq_univ_iff]
-    exact hker
-  exact ⟨FaithfulSMul.algebraMap_injective R S, hsurj⟩
+/-- Let `S` be an étale `R`-algebra in which the prime `p` vanishes. If `R → S` is `p`-radical, that
+is, every element of `S` has a `p`-power in the image of `R` and the kernel of `R → S` consists of
+nilpotent elements, then `R → S` is bijective. -/
+theorem Etale.algebraMap_bijective_of_isPRadical [Etale R S] (hp : (p : S) = 0)
+    [IsPRadical (algebraMap R S) p] : Function.Bijective (algebraMap R S) := by
+  have : Module.FaithfullyFlat R S :=
+    .of_comap_surjective (IsPRadical.isHomeomorph_comap (algebraMap R S) p).surjective
+  exact ⟨FaithfulSMul.algebraMap_injective R S,
+    FormallyUnramified.algebraMap_surjective_of_pow_mem_range hp (IsPRadical.pow_mem _ p)⟩
 
 end Algebra
 
-/-- **An étale ring homomorphism which is radicial by `p`-powers is an isomorphism.** Let `p` be a
-prime which vanishes in `S`, and let `f : R →+* S` be étale. If every element of `S` has a `p`-power
-in the image of `f`, and the kernel of `f` consists of nilpotent elements, then `f` is bijective.
-This is the ring-homomorphism form of `Algebra.Etale.algebraMap_bijective_of_pow_mem_range`. -/
-theorem RingHom.Etale.bijective_of_pow_mem_range {R S : Type*} [CommRing R] [CommRing S] {p : ℕ}
-    [Fact p.Prime] {f : R →+* S} (hf : f.Etale) (hp : (p : S) = 0)
-    (h : ∀ s : S, ∃ n, s ^ p ^ n ∈ f.range) (hker : RingHom.ker f ≤ nilradical R) :
+/-- **An étale ring homomorphism which is `p`-radical is an isomorphism.** Let `p` be a prime which
+vanishes in `S`, and let `f : R →+* S` be étale. If every element of `S` has a `p`-power in the
+image of `f`, and the kernel of `f` consists of nilpotent elements, then `f` is bijective. This is
+the ring-homomorphism form of `Algebra.Etale.algebraMap_bijective_of_isPRadical`. -/
+theorem RingHom.Etale.bijective_of_isPRadical {R S : Type*} [CommRing R] [CommRing S] {p : ℕ}
+    [Fact p.Prime] {f : R →+* S} (hf : f.Etale) (hp : (p : S) = 0) [IsPRadical f p] :
     Function.Bijective f := by
   algebraize [f]
-  exact Algebra.Etale.algebraMap_bijective_of_pow_mem_range hp h hker
+  have : IsPRadical (algebraMap R S) p := by rwa [RingHom.algebraMap_toAlgebra]
+  exact Algebra.Etale.algebraMap_bijective_of_isPRadical hp

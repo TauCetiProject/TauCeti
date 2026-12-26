@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Ring.TransferInstance
+public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.LinearAlgebra.TensorProduct.Along
 
@@ -79,6 +80,8 @@ universal property for semilinear maps.
 * `TauCeti.AlgebraTwist.algHom_ext`: `k`-algebra homomorphisms out of `A^(φ)` are determined by
   their composites with `mk`; `TauCeti.AlgebraTwist.ringHom_ext` is the version for ring
   homomorphisms.
+* `TauCeti.AlgebraTwist.quotientMap_map_bijective`: a homomorphism which is bijective modulo an
+  ideal remains so after twisting.
 * `TauCeti.AlgebraTwist.mk_bijective`: for bijective `φ`, the tautological map is bijective.
 * `TauCeti.AlgebraTwist.linearize_map`, `TauCeti.AlgebraTwist.eq_linearize_iff`: the
   linearization `L` is the unique `k`-algebra homomorphism with `L ∘ (ψ ⊗ id) = f`.
@@ -380,6 +383,50 @@ theorem map_comp (g : A →ₐ[k] A') (g' : A' →ₐ[k] A'') :
     map φ (g'.comp g) = (map φ g').comp (map φ g) := by
   ext; simp
 
+/-- If a homomorphism `g : A →ₐ[k] A'` of algebras over a ring induces a bijection
+`A ⧸ I → A' ⧸ I'`, then the induced homomorphism of twists is bijective modulo the extensions `J`
+and `J'` of `I` and `I'`. -/
+theorem quotientMap_map_bijective {k A A' : Type*} [CommRing k] (φ : k →+* k) [CommRing A]
+    [Algebra k A] [CommRing A'] [Algebra k A'] (g : A →ₐ[k] A') {I : Ideal A} {I' : Ideal A'}
+    {hg : I ≤ I'.comap g.toRingHom}
+    (h : Function.Bijective (Ideal.quotientMap I' g.toRingHom hg))
+    {J : Ideal (AlgebraTwist φ A)} (hJ : I.map (mk φ A) = J)
+    {J' : Ideal (AlgebraTwist φ A')} (hJ' : I'.map (mk φ A') = J')
+    {H : J ≤ J'.comap (map φ g).toRingHom} :
+    Function.Bijective (Ideal.quotientMap J' (map φ g).toRingHom H) := by
+  let e := RingEquiv.ofBijective _ h
+  -- The inverse sends `μ ⊗ a'` to the class of `μ ⊗ a`, for `a` with `g a ≡ a'`.
+  let q : A' →+* AlgebraTwist φ A ⧸ J :=
+    (Ideal.quotientMap J (mk φ A) (Ideal.map_le_iff_le_comap.mp hJ.le)).comp
+      (e.symm.toRingHom.comp (Ideal.Quotient.mk I'))
+  have hq (a : A) : q (g a) = Ideal.Quotient.mk _ (mk φ A a) := by
+    have : e.symm (Ideal.Quotient.mk _ (g a)) = Ideal.Quotient.mk _ a :=
+      e.symm_apply_eq.mpr (Ideal.quotientMap_mk (H := hg)).symm
+    simp [q, this]
+  let v : AlgebraTwist φ A' →ₐ[k] AlgebraTwist φ A ⧸ J :=
+    lift φ A' q fun μ ↦ by rw [← g.commutes, hq, mk_algebraMap, Ideal.Quotient.mk_algebraMap]
+  have hv : v.comp (map φ g) = Ideal.Quotient.mkₐ k _ := algHom_ext _ _ fun a ↦ by simp [v, hq]
+  have hv' : J' ≤ RingHom.ker v.toRingHom := by
+    rw [← hJ', Ideal.map_le_iff_le_comap]
+    intro x hx
+    simp [v, q, Ideal.Quotient.eq_zero_iff_mem.mpr hx]
+  refine ⟨Ideal.quotientMap_injective' fun x hx ↦ ?_, fun y ↦ ?_⟩
+  · rw [← Ideal.Quotient.eq_zero_iff_mem, ← Ideal.Quotient.mkₐ_eq_mk k, ← hv]
+    exact hv' hx
+  · obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
+    induction y using induction_on with
+    | smul_mk μ a' =>
+      obtain ⟨x, hx⟩ := h.2 (Ideal.Quotient.mk _ a')
+      obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
+      refine ⟨Ideal.Quotient.mk _ (μ • mk φ A a), ?_⟩
+      have := congr(Ideal.quotientMap J' (mk φ A') (Ideal.map_le_iff_le_comap.mp hJ'.le) $hx)
+      simp only [Ideal.quotientMap_mk, AlgHom.toRingHom_eq_coe, RingHom.coe_coe] at this
+      simp [Algebra.smul_def, this]
+    | add x y hx hy =>
+      obtain ⟨x', hx⟩ := hx
+      obtain ⟨y', hy⟩ := hy
+      exact ⟨x' + y', by rw [map_add, map_add, hx, hy]⟩
+
 variable {φ} {θ χ σ : k →+* k}
 
 /-- A homomorphism that is semilinear on the algebras induces a `k`-algebra homomorphism of twists,
@@ -399,7 +446,7 @@ theorem mapSemilinear_mk (hφ : φ = θ.comp σ) (f : A →+* A')
 
 /-- The homomorphism of twists induced by a `k`-algebra homomorphism, regarded as semilinear over
 the identity, is `TauCeti.AlgebraTwist.map`. -/
-theorem mapSemilinear_id (g : A →ₐ[k] A') :
+theorem mapSemilinear_eq_map (g : A →ₐ[k] A') :
     mapSemilinear (θ.comp_id).symm (g : A →+* A') (fun μ ↦ g.commutes μ) = map θ g :=
   algHom_ext θ A fun a ↦ (mapSemilinear_mk _ _ _ a).trans (map_mk θ g a).symm
 

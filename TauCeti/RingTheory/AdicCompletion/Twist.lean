@@ -46,8 +46,6 @@ existence only that it is formally smooth (`TauCeti.AlgebraTwist.exists_completi
 
 ## Main results
 
-* `TauCeti.AlgebraTwist.quotientMap_map_bijective`: a homomorphism which is bijective modulo an
-  ideal remains so after twisting.
 * `TauCeti.AlgebraTwist.completion_ringHom_ext`, `TauCeti.AlgebraTwist.completion_algHom_ext`:
   homomorphisms to a separated ring are determined on the elements `a ⊗ s`.
 * `TauCeti.AlgebraTwist.completion_ringHom_ext_of_formallyUnramified`,
@@ -77,7 +75,8 @@ noncomputable def completionMk : S →+* Completion S θ n :=
 
 /-- The tautological map to the completed twist is that to the twist, followed by the completion
 map. -/
-theorem algebraMap_mk (s : S) :
+@[simp]
+theorem algebraMap_mk_eq_completionMk (s : S) :
     algebraMap (AlgebraTwist θ S) (Completion S θ n) (mk θ S s) = completionMk S θ n s :=
   (rfl)
 
@@ -85,48 +84,7 @@ theorem algebraMap_mk (s : S) :
 @[simp]
 theorem completionMk_algebraMap (a : A) :
     completionMk S θ n (algebraMap A S a) = algebraMap A _ (θ a) := by
-  rw [← algebraMap_mk, mk_algebraMap, ← IsScalarTower.algebraMap_apply]
-
-/-- If a homomorphism `g : S →ₐ[A] S'` induces a bijection `S ⧸ I → S' ⧸ I'`, then the induced
-homomorphism of twists is bijective modulo the extensions `J` and `J'` of `I` and `I'`. -/
-theorem quotientMap_map_bijective (g : S →ₐ[A] S') {I : Ideal S} {I' : Ideal S'}
-    {hg : I ≤ I'.comap g.toRingHom} (h : Function.Bijective (quotientMap I' g.toRingHom hg))
-    {J : Ideal (AlgebraTwist θ S)} (hJ : I.map (mk θ S) = J)
-    {J' : Ideal (AlgebraTwist θ S')} (hJ' : I'.map (mk θ S') = J')
-    {H : J ≤ J'.comap (map θ g).toRingHom} :
-    Function.Bijective (quotientMap J' (map θ g).toRingHom H) := by
-  let e := RingEquiv.ofBijective _ h
-  -- The inverse sends `a ⊗ s'` to the class of `a ⊗ s`, for `s` with `g s ≡ s'`.
-  let q : S' →+* AlgebraTwist θ S ⧸ J :=
-    (quotientMap J (mk θ S) (map_le_iff_le_comap.mp hJ.le)).comp
-      (e.symm.toRingHom.comp (Ideal.Quotient.mk I'))
-  have hq (s : S) : q (g s) = Ideal.Quotient.mk _ (mk θ S s) := by
-    have : e.symm (Ideal.Quotient.mk _ (g s)) = Ideal.Quotient.mk _ s :=
-      e.symm_apply_eq.mpr (quotientMap_mk (H := hg)).symm
-    simp [q, this]
-  let v : AlgebraTwist θ S' →ₐ[A] AlgebraTwist θ S ⧸ J :=
-    lift θ S' q fun a ↦ by rw [← g.commutes, hq, mk_algebraMap, Ideal.Quotient.mk_algebraMap]
-  have hv : v.comp (map θ g) = Ideal.Quotient.mkₐ A _ := algHom_ext _ _ fun s ↦ by simp [v, hq]
-  have hv' : J' ≤ RingHom.ker v.toRingHom := by
-    rw [← hJ', map_le_iff_le_comap]
-    intro x hx
-    simp [v, q, Ideal.Quotient.eq_zero_iff_mem.mpr hx]
-  refine ⟨quotientMap_injective' fun x hx ↦ ?_, fun y ↦ ?_⟩
-  · rw [← Ideal.Quotient.eq_zero_iff_mem, ← Ideal.Quotient.mkₐ_eq_mk A, ← hv]
-    exact hv' hx
-  · obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
-    induction y using induction_on with
-    | smul_mk a s' =>
-      obtain ⟨x, hx⟩ := h.2 (Ideal.Quotient.mk _ s')
-      obtain ⟨s, rfl⟩ := Ideal.Quotient.mk_surjective x
-      refine ⟨Ideal.Quotient.mk _ (a • mk θ S s), ?_⟩
-      have := congr(quotientMap J' (mk θ S') (map_le_iff_le_comap.mp hJ'.le) $hx)
-      simp only [quotientMap_mk, AlgHom.toRingHom_eq_coe, RingHom.coe_coe] at this
-      simp [Algebra.smul_def, this]
-    | add x y hx hy =>
-      obtain ⟨x', hx⟩ := hx
-      obtain ⟨y', hy⟩ := hy
-      exact ⟨x' + y', by rw [map_add, map_add, hx, hy]⟩
+  rw [← algebraMap_mk_eq_completionMk, mk_algebraMap, ← IsScalarTower.algebraMap_apply]
 
 variable (S) in
 /-- An algebra and its `n`-adic completion have the same reductions modulo the powers of `n`. -/
@@ -148,12 +106,20 @@ noncomputable def completionEquiv :
     fun m ↦ quotientMap_map_bijective θ _ (quotientMap_toAlgHom_bijective S n m)
       (by rw [Ideal.map_pow, map_span_natCast]) (by rw [Ideal.map_pow, map_span_natCast])
 
-/-- The isomorphism `completionEquiv` sends `a ⊗ s` to `a ⊗ s`. -/
+/-- The isomorphism `completionEquiv` sends `1 ⊗ s` to `1 ⊗ s`. -/
 @[simp]
 theorem completionEquiv_completionMk (s : S) :
     completionEquiv S θ n (completionMk S θ n s) = completionMk _ θ n (algebraMap S _ s) := by
-  rw [completionEquiv, AdicCompletion.mapEquivOfBijective_apply, ← algebraMap_mk]
-  exact (AdicCompletion.mapₐ_of _ _ _).trans (congrArg _ (map_mk θ _ s))
+  rw [completionEquiv, AdicCompletion.mapEquivOfBijective_apply, ← algebraMap_mk_eq_completionMk,
+    ← algebraMap_mk_eq_completionMk]
+  simp only [AdicCompletion.algebraMap_apply, Algebra.algebraMap_self_apply, AdicCompletion.mapₐ_of,
+    map_mk, IsScalarTower.coe_toAlgHom']
+
+/-- The inverse of `completionEquiv` sends `1 ⊗ s`, for `s` in `S`, to `1 ⊗ s`. -/
+@[simp]
+theorem completionEquiv_symm_completionMk (s : S) :
+    (completionEquiv S θ n).symm (completionMk _ θ n (algebraMap S _ s)) = completionMk S θ n s :=
+  (AlgEquiv.symm_apply_eq _).mpr (completionEquiv_completionMk θ n s).symm
 
 variable (A S) in
 /-- For an `n`-adically complete algebra `S`, the completed twist along the identity is `S`. -/
@@ -162,14 +128,19 @@ noncomputable def completionIdEquiv [IsAdicComplete (span {(n : S)}) S] :
   (AdicCompletion.congrₐ (idEquiv S) (by simp [Ideal.map_span])).trans
     ((AdicCompletion.ofAlgEquiv (span {(n : S)})).symm.restrictScalars A)
 
-/-- The isomorphism `completionIdEquiv` sends `a ⊗ s` to `a • s`. -/
+/-- The isomorphism `completionIdEquiv` sends `1 ⊗ s` to `s`. -/
 @[simp]
 theorem completionIdEquiv_completionMk [IsAdicComplete (span {(n : S)}) S] (s : S) :
     completionIdEquiv A S n (completionMk S (RingHom.id A) n s) = s := by
-  rw [completionIdEquiv, AlgEquiv.trans_apply, ← algebraMap_mk]
-  refine (congrArg _ ((AdicCompletion.congrₐ_of _ _ _).trans
-    (congrArg _ (idEquiv_mk S s)))).trans ?_
-  exact AdicCompletion.ofAlgEquiv_symm_of _ s
+  rw [completionIdEquiv, AlgEquiv.trans_apply, ← algebraMap_mk_eq_completionMk,
+    AdicCompletion.algebraMap_apply, Algebra.algebraMap_self_apply, AdicCompletion.congrₐ_of,
+    idEquiv_mk, AlgEquiv.restrictScalars_apply, AdicCompletion.ofAlgEquiv_symm_of]
+
+/-- The inverse of `completionIdEquiv` is the tautological map `s ↦ 1 ⊗ s`. -/
+@[simp]
+theorem completionIdEquiv_symm_apply [IsAdicComplete (span {(n : S)}) S] (s : S) :
+    (completionIdEquiv A S n).symm s = completionMk S (RingHom.id A) n s :=
+  (AlgEquiv.symm_apply_eq _).mpr (completionIdEquiv_completionMk n s).symm
 
 section HomExt
 
@@ -210,19 +181,28 @@ noncomputable def completionMapRingHom (f : A →+* A') (hf : ∀ a, f (θ a) = 
   AdicCompletion.liftOfComplete (J := span {(n : Completion B' θ' n)})
     ((algebraMap (AlgebraTwist θ' B') _).comp (mapRingHom f hf g hg)) (map_span_natCast _ n).le
 
+/-- On the uncompleted twist, `completionMapRingHom` is `TauCeti.AlgebraTwist.mapRingHom`. -/
+@[simp]
+theorem completionMapRingHom_algebraMap_algebraTwist (f : A →+* A')
+    (hf : ∀ a, f (θ a) = θ' (f a)) (g : S →+* B')
+    (hg : ∀ a, g (algebraMap A S a) = algebraMap A' B' (f a)) (x : AlgebraTwist θ S) :
+    completionMapRingHom n f hf g hg (algebraMap _ (Completion S θ n) x) =
+      algebraMap _ (Completion B' θ' n) (mapRingHom f hf g hg x) := by
+  rw [completionMapRingHom, AdicCompletion.liftOfComplete_algebraMap, RingHom.comp_apply]
+
 @[simp]
 theorem completionMapRingHom_completionMk (f : A →+* A') (hf : ∀ a, f (θ a) = θ' (f a))
     (g : S →+* B') (hg : ∀ a, g (algebraMap A S a) = algebraMap A' B' (f a)) (s : S) :
     completionMapRingHom n f hf g hg (completionMk S θ n s) = completionMk B' θ' n (g s) := by
-  rw [completionMapRingHom, ← algebraMap_mk, AdicCompletion.liftOfComplete_algebraMap,
-    RingHom.comp_apply, mapRingHom_mk, algebraMap_mk]
+  rw [← algebraMap_mk_eq_completionMk, completionMapRingHom_algebraMap_algebraTwist, mapRingHom_mk,
+    algebraMap_mk_eq_completionMk]
 
 @[simp]
 theorem completionMapRingHom_algebraMap (f : A →+* A') (hf : ∀ a, f (θ a) = θ' (f a))
     (g : S →+* B') (hg : ∀ a, g (algebraMap A S a) = algebraMap A' B' (f a)) (a : A) :
     completionMapRingHom n f hf g hg (algebraMap A _ a) = algebraMap A' _ (f a) := by
-  rw [completionMapRingHom, IsScalarTower.algebraMap_apply A (AlgebraTwist θ S),
-    AdicCompletion.liftOfComplete_algebraMap, RingHom.comp_apply, mapRingHom_algebraMap,
+  rw [IsScalarTower.algebraMap_apply A (AlgebraTwist θ S),
+    completionMapRingHom_algebraMap_algebraTwist, mapRingHom_algebraMap,
     ← IsScalarTower.algebraMap_apply]
 
 /-- The identity pair induces the identity of the completed twist. -/
@@ -284,10 +264,10 @@ theorem exists_completion_algHom [Algebra A T] [Algebra.FormallySmooth A S]
   let f' := lift θ _ f fun a ↦ congr($hfA a)
   refine ⟨((AdicCompletion.ofAlgEquiv (span {(n : T)})).symm.restrictScalars A).toAlgHom.comp
     (AdicCompletion.mapₐ f' span_natCast_le_comap), fun s ↦ ?_⟩
-  rw [← hf s]
-  congr 1
-  refine (congrArg _ (AdicCompletion.mapₐ_of _ _ _)).trans
-    ((AdicCompletion.ofAlgEquiv_symm_of _ _).trans (lift_mk θ _ _ _ _))
+  rw [← hf s, ← algebraMap_mk_eq_completionMk, AdicCompletion.algebraMap_apply,
+    Algebra.algebraMap_self_apply, AlgHom.comp_apply, AdicCompletion.mapₐ_of,
+    AlgEquiv.coe_toAlgHom, AlgEquiv.restrictScalars_apply, AdicCompletion.ofAlgEquiv_symm_of,
+    lift_mk]
 
 end Unramified
 

@@ -34,24 +34,20 @@ private theorem algebraMap_eq_comp :
         (algebraMap (Coeff φ) (Coeff φ ⊗[k] A))).comp (Coeff.ringEquiv φ : k →+* Coeff φ) :=
   RingHom.ext fun μ ↦ by simp [Algebra.TensorProduct.algebraMap_apply, Algebra.smul_def]
 
-/-- An isomorphism of rings is étale. -/
-private theorem etale_ringEquiv {R S : Type*} [CommRing R] [CommRing S] (e : R ≃+* S) :
-    (e : R →+* S).Etale :=
-  .of_bijective e.bijective
-
 /-- The twist of a formally étale algebra is formally étale. -/
 instance [Algebra.FormallyEtale k A] : Algebra.FormallyEtale k (AlgebraTwist φ A) := by
   have h : (algebraMap (Coeff φ) (Coeff φ ⊗[k] A)).FormallyEtale :=
     RingHom.formallyEtale_algebraMap.mpr inferInstance
   rw [← RingHom.formallyEtale_algebraMap, algebraMap_eq_comp]
-  exact .comp (etale_ringEquiv (Coeff.ringEquiv φ)).formallyEtale
-    (h.comp (etale_ringEquiv (tensorEquiv φ A)).formallyEtale)
+  exact .comp (RingHom.Etale.of_bijective (Coeff.ringEquiv φ).bijective).formallyEtale
+    (h.comp (RingHom.Etale.of_bijective (tensorEquiv φ A).bijective).formallyEtale)
 
 /-- The twist of an étale algebra is étale. -/
 instance [Algebra.Etale k A] : Algebra.Etale k (AlgebraTwist φ A) := by
   have h : (algebraMap (Coeff φ) (Coeff φ ⊗[k] A)).Etale :=
     RingHom.etale_algebraMap.mpr inferInstance
   rw [← RingHom.etale_algebraMap, algebraMap_eq_comp]
-  exact ((etale_ringEquiv (tensorEquiv φ A)).comp h).comp (etale_ringEquiv (Coeff.ringEquiv φ))
+  exact ((RingHom.Etale.of_bijective (tensorEquiv φ A).bijective).comp h).comp
+    (.of_bijective (Coeff.ringEquiv φ).bijective)
 
 end TauCeti.AlgebraTwist

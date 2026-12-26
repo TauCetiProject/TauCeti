@@ -107,7 +107,7 @@ theorem Etale.comp {f : R →+* S} {g : S →+* T} (hg : g.Etale) (hf : f.Etale)
   exact Algebra.Etale.comp R S T
 
 /-- If `g ∘ f` is étale and `f` is unramified, that is, formally unramified and of finite type, then
-`g` is étale. In particular, a ring homomorphism between étale algebras is étale. -/
+`g` is étale. In particular, an `R`-algebra homomorphism between étale `R`-algebras is étale. -/
 theorem Etale.of_comp {f : R →+* S} {g : S →+* T} (hf : f.FormallyUnramified)
     (hf' : f.FiniteType) (hgf : (g.comp f).Etale) : g.Etale := by
   algebraize [f, g, g.comp f]
