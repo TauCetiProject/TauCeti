@@ -8,9 +8,10 @@ module
 public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.Order.Interval.Finset.Defs
 public import TauCeti.Analysis.Multiresolution.Daubechies.Polynomial
--- Proof-only: integer intervals, the Fejér–Riesz theorem for real polynomials, and the
--- characterization of conjugate quadrature filters on the circle.
+-- Proof-only: integer intervals, degrees of compositions, the Fejér–Riesz theorem for real
+-- polynomials, and the characterization of conjugate quadrature filters on the circle.
 import TauCeti.Algebra.BigOperators.Intervals
+import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Analysis.Complex.Polynomial.Autocorrelation
 import TauCeti.Analysis.PositiveDefinite.FejerRiesz
@@ -206,8 +207,8 @@ theorem norm_sum_mul_pow_sq (hh : IsDaubechiesMask N h) (z : Circle) :
     omega
   have hPdeg : P.degree < N := by
     refine degree_le_natDegree.trans_lt (Nat.cast_lt.2 (lt_of_le_of_lt ?_ (hS.trans_lt hQdeg)))
-    refine (natDegree_C_mul_le _ _).trans (natDegree_comp_le.trans ?_)
-    exact (Nat.mul_le_mul_left _ (by compute_degree)).trans (mul_one _).le
+    exact (natDegree_C_mul_le _ _).trans
+      (natDegree_comp_le_of_natDegree_le_one (by compute_degree))
   have hbez : (1 - X) ^ N * P + X ^ N * P.comp (1 - X) = 1 := by
     refine eq_of_infinite_eval_eq _ _ ((Set.Icc_infinite zero_lt_one).mono fun y hy ↦ ?_)
     let w := Circle.upperSemicircle ⟨1 - 2 * y, by linarith [hy.2], by linarith [hy.1]⟩
@@ -294,10 +295,9 @@ theorem exists_isDaubechiesMask (hN : 1 ≤ N) : ∃ h, IsDaubechiesMask N h := 
     ring_nf
   have hP0 : daubechiesPolynomial ℝ N ≠ 0 := fun h0 ↦ by
     simpa [h0] using eval_zero_daubechiesPolynomial (R := ℝ) hN
-  have hSdeg : S.natDegree < N := by
-    refine lt_of_le_of_lt (natDegree_comp_le.trans ?_)
+  have hSdeg : S.natDegree < N :=
+    (natDegree_comp_le_of_natDegree_le_one (by compute_degree)).trans_lt
       ((natDegree_lt_iff_degree_lt hP0).2 (degree_daubechiesPolynomial_lt ℝ N))
-    exact (Nat.mul_le_mul_left _ (by compute_degree)).trans (mul_one _).le
   obtain ⟨q, hq, hqS⟩ := exists_norm_aeval_sq_eq_eval_re (S := S) fun x hx ↦ by
     rw [hSeval]
     exact zero_le_one.trans

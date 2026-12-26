@@ -28,6 +28,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Equiv
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.RingTheory.IntegralDomain
+import TauCeti.Analysis.Complex.NormSq
 import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
@@ -198,8 +199,7 @@ theorem coe_add_inv_coe (z : Circle) : (z : ℂ) + (z : ℂ)⁻¹ = 2 * (z : ℂ
 
 /-- The squared distance of a point of the circle to `-1` is `2 (1 + Re z)`. -/
 theorem norm_coe_add_one_sq (z : Circle) : ‖(z : ℂ) + 1‖ ^ 2 = 2 * (1 + (z : ℂ).re) := by
-  rw [← Complex.normSq_eq_norm_sq, Complex.normSq_add, normSq_coe]
-  simp
+  rw [← Complex.ofReal_one, Complex.norm_add_ofReal_sq, norm_coe]
   ring
 
 /-- Rotating both factors of the Hermitian product `conj z * w` by a point `a` of the circle does
