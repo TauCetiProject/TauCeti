@@ -27,8 +27,9 @@ records that the Eisenstein series `E₄` spans the modular forms of weight `4`,
   `k ≡ 2 (mod 12)` and `⌊k / 12⌋` otherwise.
 * `CuspForm.subsingleton_weight_fourteen`: there are no nonzero cusp forms of weight `14` on
   `SL(2, ℤ)`.
-* `ModularForm.eq_smul_E`: in an even weight `k ≥ 3` without nonzero cusp forms, every modular
-  form on `SL(2, ℤ)` is its constant term times the normalized Eisenstein series.
+* `ModularForm.eq_coeff_zero_smul`, `ModularForm.eq_smul_E`: in a weight without nonzero cusp
+  forms, every modular form on `SL(2, ℤ)` is its constant term times any given form with constant
+  term `1`, for example the normalized Eisenstein series in weight `k ≥ 3`.
 * `ModularForm.span_singleton_E₄_eq_top`: `E₄` spans the modular forms of weight `4` on
   `SL(2, ℤ)`.
 * `TauCeti.subsingleton_cuspForm_Gamma1_of_eq_one`: when there are no nonzero cusp forms of weight
@@ -82,21 +83,27 @@ theorem span_singleton_E₄_eq_top : ℂ ∙ E₄ = ⊤ :=
       (rank_eq_one_iff_finrank_eq_one.1 levelOne_weight_four_rank_one)
 
 open UpperHalfPlane in
-/-- **Weights without cusp forms**: if there are no nonzero cusp forms of even weight `k ≥ 3` on
-`SL(2, ℤ)`, then every modular form `f` of weight `k` is `a₀(f) E_k`, where `a₀(f)` is the constant
-term of its `q`-expansion and `E_k` is the normalized Eisenstein series. This applies in weights
-`4`, `6`, `8`, `10` and `14`. -/
-theorem eq_smul_E {k : ℕ} (hk : 3 ≤ k) (hk2 : Even k) [Subsingleton (CuspForm 𝒮ℒ k)]
+/-- **Weights without cusp forms**: if there are no nonzero cusp forms of weight `k` on `SL(2, ℤ)`
+and `g` is a modular form of weight `k` whose `q`-expansion has constant term `1`, then every
+modular form `f` of weight `k` is `a₀(f) g`, where `a₀(f)` is the constant term of its
+`q`-expansion. -/
+theorem eq_coeff_zero_smul {k : ℤ} [Subsingleton (CuspForm 𝒮ℒ k)] (f g : ModularForm 𝒮ℒ k)
+    (hg : (qExpansion 1 g).coeff 0 = 1) : f = (qExpansion 1 f).coeff 0 • g := by
+  obtain ⟨h, hh⟩ := sub_smul_isCuspForm f g hg
+  rw [Subsingleton.elim h 0, map_zero] at hh
+  exact sub_eq_zero.1 hh.symm
+
+open UpperHalfPlane in
+/-- If there are no nonzero cusp forms of weight `k ≥ 3` on `SL(2, ℤ)`, then every modular form `f`
+of weight `k` is `a₀(f) E_k`, where `a₀(f)` is the constant term of its `q`-expansion and `E_k` is
+the normalized Eisenstein series. This applies in weights `4`, `6`, `8`, `10` and `14`; in odd
+weights both sides vanish. -/
+theorem eq_smul_E {k : ℕ} (hk : 3 ≤ k) [Subsingleton (CuspForm 𝒮ℒ k)]
     (f : ModularForm 𝒮ℒ k) : f = (qExpansion 1 f).coeff 0 • E hk := by
-  have h : IsCuspForm (f - (qExpansion 1 f).coeff 0 • E hk) := by
-    rw [isCuspForm_iff_coeffZero_eq_zero, FunLike.coe_sub,
-      ModularForm.qExpansion_sub one_pos one_mem_strictPeriods_SL, FunLike.coe_smul,
-      ModularForm.qExpansion_smul one_pos one_mem_strictPeriods_SL, map_sub,
-      PowerSeries.coeff_smul, EisensteinSeries.E_qExpansion_coeff_zero hk hk2, smul_eq_mul,
-      mul_one, sub_self]
-  obtain ⟨g, hg⟩ := h
-  rw [Subsingleton.elim g 0, map_zero] at hg
-  exact sub_eq_zero.1 hg.symm
+  rcases Nat.even_or_odd k with hk2 | hk2
+  · exact eq_coeff_zero_smul f (E hk) (EisensteinSeries.E_qExpansion_coeff_zero hk hk2)
+  · rw [levelOne_odd_weight_eq_zero hk2.natCast (E hk), smul_zero]
+    exact levelOne_odd_weight_eq_zero hk2.natCast f
 
 end ModularForm
 

@@ -36,7 +36,7 @@ the squares `xᵢ²`, so that the `eᵢ` are the elementary symmetric polynomial
 is, the Pontryagin classes. This file develops the algebra that such definitions rest on: the
 root description of `Kₖ` in any commutative `R`-algebra, the Whitney (product) formula for roots,
 the normalization on a single root, stability under adjoining a zero root, the root description
-for even series, and the explicit polynomials `K₁`, `K₂` and `K₃`.
+for even series, and the explicit polynomials `K₁`, `K₂`, `K₃` and `K₄`.
 
 ## Main definitions
 
@@ -83,6 +83,7 @@ for even series, and the explicit polynomials `K₁`, `K₂` and `K₃`.
   `PowerSeries.multiplicativeSequence_three_right`: for `Q(0) = 1`, `K₁ = q₁ e₁`,
   `K₂ = q₂ e₁² + (q₁² - 2 q₂) e₂` and
   `K₃ = q₃ e₁³ + (q₁ q₂ - 3 q₃) e₁ e₂ + (q₁³ - 3 q₁ q₂ + 3 q₃) e₃`.
+* `PowerSeries.multiplicativeSequence_four_right`: the polynomial `K₄` for `Q(0) = 1`.
 
 ## References
 
@@ -331,9 +332,9 @@ section LowDegree
 
 variable {Q} {S : Type*} [CommRing S] [Algebra R S]
 
-/-- The coefficients of `∏_{x ∈ s} Q(x t)` in degrees `0` to `3`, for `Q(0) = 1`, as polynomials in
+/-- The coefficients of `∏_{x ∈ s} Q(x t)` in degrees `0` to `4`, for `Q(0) = 1`, as polynomials in
 the elementary symmetric functions of the roots. -/
-private theorem coeff_multiset_prod_rescale_le_three (hQ : constantCoeff Q = 1)
+private theorem coeff_multiset_prod_rescale_le_four (hQ : constantCoeff Q = 1)
     (s : Multiset S) :
     coeff 0 (s.map fun x => rescale x (Q.map (algebraMap R S))).prod = 1 ∧
     coeff 1 (s.map fun x => rescale x (Q.map (algebraMap R S))).prod =
@@ -345,18 +346,27 @@ private theorem coeff_multiset_prod_rescale_le_three (hQ : constantCoeff Q = 1)
       algebraMap R S (coeff 3 Q) * s.esymm 1 ^ 3 +
         algebraMap R S (coeff 1 Q * coeff 2 Q - 3 * coeff 3 Q) * s.esymm 1 * s.esymm 2 +
         algebraMap R S (coeff 1 Q ^ 3 - 3 * coeff 1 Q * coeff 2 Q + 3 * coeff 3 Q) *
-          s.esymm 3 := by
+          s.esymm 3 ∧
+    coeff 4 (s.map fun x => rescale x (Q.map (algebraMap R S))).prod =
+      algebraMap R S (coeff 4 Q) * s.esymm 1 ^ 4 +
+        algebraMap R S (coeff 1 Q * coeff 3 Q - 4 * coeff 4 Q) * s.esymm 1 ^ 2 * s.esymm 2 +
+        algebraMap R S (coeff 2 Q ^ 2 - 2 * coeff 1 Q * coeff 3 Q + 2 * coeff 4 Q) *
+          s.esymm 2 ^ 2 +
+        algebraMap R S (coeff 1 Q ^ 2 * coeff 2 Q - 2 * coeff 2 Q ^ 2 - coeff 1 Q * coeff 3 Q +
+          4 * coeff 4 Q) * s.esymm 1 * s.esymm 3 +
+        algebraMap R S (coeff 1 Q ^ 4 - 4 * coeff 1 Q ^ 2 * coeff 2 Q + 2 * coeff 2 Q ^ 2 +
+          4 * coeff 1 Q * coeff 3 Q - 4 * coeff 4 Q) * s.esymm 4 := by
   induction s using Multiset.induction_on with
   | empty => simp [Multiset.esymm, Multiset.powersetCard_zero_right]
   | cons x s ih =>
-    obtain ⟨h0, h1, h2, h3⟩ := ih
+    obtain ⟨h0, h1, h2, h3, h4⟩ := ih
     have hq0 : algebraMap R S (coeff 0 Q) = 1 := by
       rw [coeff_zero_eq_constantCoeff_apply, hQ, map_one]
     simp only [Multiset.map_cons, Multiset.prod_cons, coeff_mul, Finset.Nat.sum_antidiagonal_succ,
       Finset.Nat.antidiagonal_zero, Finset.sum_singleton, coeff_rescale, coeff_map, Nat.reduceAdd,
-      Multiset.esymm_cons, Multiset.esymm_zero, hq0, h0, h1, h2, h3, map_add, map_sub, map_mul,
-      map_pow, map_ofNat]
-    refine ⟨?_, ?_, ?_, ?_⟩ <;> ring
+      Multiset.esymm_cons, Multiset.esymm_zero, hq0, h0, h1, h2, h3, h4, map_add, map_sub,
+      map_mul, map_pow, map_ofNat]
+    refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> ring
 
 variable {n k} in
 /-- To identify `Kₖ` in `n` variables, it suffices to compute the value of a polynomial at the
@@ -375,7 +385,7 @@ private theorem eq_multiplicativeSequence_of_aeval {p : MvPolynomial (Fin n) R}
 theorem multiplicativeSequence_one_right (hQ : constantCoeff Q = 1) :
     Q.multiplicativeSequence (n + 1) 1 = MvPolynomial.C (coeff 1 Q) * MvPolynomial.X 0 := by
   refine (eq_multiplicativeSequence_of_aeval ?_).symm
-  rw [(coeff_multiset_prod_rescale_le_three hQ _).2.1]
+  rw [(coeff_multiset_prod_rescale_le_four hQ _).2.1]
   simp [MvPolynomial.algebraMap_eq]
 
 /-- **The quadratic term of a multiplicative sequence**: for `Q(0) = 1` and at least two variables,
@@ -385,7 +395,7 @@ theorem multiplicativeSequence_two_right (hQ : constantCoeff Q = 1) :
       MvPolynomial.C (coeff 2 Q) * MvPolynomial.X 0 ^ 2 +
         MvPolynomial.C (coeff 1 Q ^ 2 - 2 * coeff 2 Q) * MvPolynomial.X 1 := by
   refine (eq_multiplicativeSequence_of_aeval ?_).symm
-  rw [(coeff_multiset_prod_rescale_le_three hQ _).2.2.1]
+  rw [(coeff_multiset_prod_rescale_le_four hQ _).2.2.1]
   simp [MvPolynomial.algebraMap_eq]
 
 /-- **The cubic term of a multiplicative sequence**: for `Q(0) = 1` and at least three variables,
@@ -398,8 +408,27 @@ theorem multiplicativeSequence_three_right (hQ : constantCoeff Q = 1) :
         MvPolynomial.C (coeff 1 Q ^ 3 - 3 * coeff 1 Q * coeff 2 Q + 3 * coeff 3 Q) *
           MvPolynomial.X 2 := by
   refine (eq_multiplicativeSequence_of_aeval ?_).symm
-  rw [(coeff_multiset_prod_rescale_le_three hQ _).2.2.2]
+  rw [(coeff_multiset_prod_rescale_le_four hQ _).2.2.2.1]
   simp [MvPolynomial.algebraMap_eq, Nat.mod_eq_of_lt (show 2 < n + 3 by omega)]
+
+/-- **The quartic term of a multiplicative sequence**: for `Q(0) = 1` and at least four variables,
+`K₄ = q₄ e₁⁴ + (q₁ q₃ - 4 q₄) e₁² e₂ + (q₂² - 2 q₁ q₃ + 2 q₄) e₂² +
+(q₁² q₂ - 2 q₂² - q₁ q₃ + 4 q₄) e₁ e₃ + (q₁⁴ - 4 q₁² q₂ + 2 q₂² + 4 q₁ q₃ - 4 q₄) e₄`. -/
+theorem multiplicativeSequence_four_right (hQ : constantCoeff Q = 1) :
+    Q.multiplicativeSequence (n + 4) 4 =
+      MvPolynomial.C (coeff 4 Q) * MvPolynomial.X 0 ^ 4 +
+        MvPolynomial.C (coeff 1 Q * coeff 3 Q - 4 * coeff 4 Q) * MvPolynomial.X 0 ^ 2 *
+          MvPolynomial.X 1 +
+        MvPolynomial.C (coeff 2 Q ^ 2 - 2 * coeff 1 Q * coeff 3 Q + 2 * coeff 4 Q) *
+          MvPolynomial.X 1 ^ 2 +
+        MvPolynomial.C (coeff 1 Q ^ 2 * coeff 2 Q - 2 * coeff 2 Q ^ 2 - coeff 1 Q * coeff 3 Q +
+          4 * coeff 4 Q) * MvPolynomial.X 0 * MvPolynomial.X 2 +
+        MvPolynomial.C (coeff 1 Q ^ 4 - 4 * coeff 1 Q ^ 2 * coeff 2 Q + 2 * coeff 2 Q ^ 2 +
+          4 * coeff 1 Q * coeff 3 Q - 4 * coeff 4 Q) * MvPolynomial.X 3 := by
+  refine (eq_multiplicativeSequence_of_aeval ?_).symm
+  rw [(coeff_multiset_prod_rescale_le_four hQ _).2.2.2.2]
+  simp [MvPolynomial.algebraMap_eq, Nat.mod_eq_of_lt (show 2 < n + 4 by omega),
+    Nat.mod_eq_of_lt (show 3 < n + 4 by omega)]
 
 end LowDegree
 

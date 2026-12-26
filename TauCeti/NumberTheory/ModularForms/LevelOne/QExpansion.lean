@@ -20,6 +20,7 @@ import Mathlib.NumberTheory.ModularForms.QExpansionInjective
 import TauCeti.NumberTheory.ArithmeticFunction.Sigma.Congruence
 import TauCeti.NumberTheory.Bernoulli.Basic
 import TauCeti.NumberTheory.Bernoulli.Values
+import TauCeti.NumberTheory.ModularForms.LevelOne.DimensionFormula
 import TauCeti.NumberTheory.ModularForms.QExpansion.Order
 import TauCeti.RingTheory.HahnSeries.Multiplication
 import TauCeti.RingTheory.LaurentSeries.Basic
@@ -57,6 +58,8 @@ The Eisenstein coefficients are `240 σ₃(n)` and `-504 σ₅(n)` (Mathlib's
 * `TauCeti.ModularForm.eisensteinGSeries_eq_C_mul_eisensteinQExpansionRat`,
   `TauCeti.ModularForm.qExpansion_smul_E_eq_map_eisensteinGSeries`: `Gₖ = -(Bₖ / 2k) Eₖ`, for the
   rational series and for the analytic `q`-expansions.
+* `TauCeti.ModularForm.eq_C_mul_eisensteinQExpansionRat`: in a weight `k ≥ 3` without nonzero cusp
+  forms, a rational `q`-expansion is its constant term times that of `E_k`.
 * `ModularForm.qExpansion_mul_restrict_E`: multiplication by a restricted level-one Eisenstein
   series multiplies the rational `q`-expansion by the rational Eisenstein series.
 * `TauCeti.ModularForm.qExpansion_E_mem_range_map`: the `q`-expansion of a normalised Eisenstein
@@ -283,6 +286,27 @@ theorem map_eisensteinQExpansionRat_eq_qExpansion_E {k : ℕ} (hk : 3 ≤ k) (he
   ext n
   rw [PowerSeries.coeff_map, coeff_eisensteinQExpansionRat, E_qExpansion_coeff hk heven]
   split_ifs <;> simp [eisensteinMultiplier_def]
+
+/-- If there are no nonzero cusp forms of weight `k ≥ 3` on `SL(2, ℤ)`, then a rational power series
+that is the `q`-expansion of a modular form of weight `k` is its constant term times that of the
+normalized Eisenstein series. -/
+theorem eq_C_mul_eisensteinQExpansionRat {k : ℕ} (hk : 3 ≤ k) [Subsingleton (CuspForm 𝒮ℒ k)]
+    {a : PowerSeries ℚ} {f : ModularForm 𝒮ℒ k}
+    (h : qExpansion 1 f = PowerSeries.map (algebraMap ℚ ℂ) a) :
+    a = PowerSeries.C (PowerSeries.constantCoeff a) * eisensteinQExpansionRat k := by
+  refine PowerSeries.map_injective (algebraMap ℚ ℂ) (algebraMap ℚ ℂ).injective ?_
+  rcases Nat.even_or_odd k with he | ho
+  · have h' := congrArg (fun g : ModularForm 𝒮ℒ k ↦ qExpansion 1 g) (ModularForm.eq_smul_E hk f)
+    simp only [FunLike.coe_smul] at h'
+    rw [ModularForm.qExpansion_smul one_pos one_mem_strictPeriods_SL, h,
+      ← map_eisensteinQExpansionRat_eq_qExpansion_E hk he, PowerSeries.coeff_map,
+      PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.smul_eq_C_mul,
+      ← PowerSeries.map_C] at h'
+    rw [h', map_mul, RingHom.ext_rat (algebraMap ℚ ℂ) (Rat.castHom ℂ)]
+  · rw [levelOne_odd_weight_eq_zero ho.natCast f, FunLike.coe_zero, qExpansion_zero] at h
+    have ha : a = 0 := PowerSeries.map_injective (algebraMap ℚ ℂ) (algebraMap ℚ ℂ).injective
+      (by rw [← h, map_zero])
+    simp [ha]
 
 /-- **The two normalizations of the Eisenstein series**: `Gₖ = -(Bₖ / 2k) Eₖ` for even `k ≠ 0`, as
 rational power series. -/
