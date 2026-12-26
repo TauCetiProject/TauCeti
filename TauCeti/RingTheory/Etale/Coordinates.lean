@@ -13,6 +13,7 @@ import Mathlib.Algebra.TrivSqZeroExt.Ideal
 import Mathlib.RingTheory.Unramified.Finite
 import TauCeti.RingTheory.FinitePresentation.MvPolynomial
 import TauCeti.RingTheory.MvPolynomial.OrderAt
+import TauCeti.RingTheory.RingHom.Etale
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -34,7 +35,9 @@ coordinates form a basis of `Ω[R⁄k]` (`RingHom.FormallyEtale.kaehlerBasis`).
 Coordinates `x` of `R` and `y` of `S` give coordinates `xᵢ ⊗ 1`, `1 ⊗ yⱼ` of `R ⊗[k] S`, formally
 étale or étale if `x` and `y` are (`RingHom.FormallyEtale.aeval_sumElim_tmul`,
 `RingHom.Etale.aeval_sumElim_tmul`; the finitely presented case is
-`RingHom.FinitePresentation.aeval_sumElim_tmul`). For formally unramified coordinates of an algebra
+`RingHom.FinitePresentation.aeval_sumElim_tmul`). For single étale coordinates, given by étale maps
+out of `k[X]`, this is `TauCeti.etale_aeval_tmul_one_one_tmul`; `RingHom.Etale.aeval_const` makes
+such a coordinate a one-element family. For formally unramified coordinates of an algebra
 essentially of finite type over `k[X_i]`, a map out of `R ⊗[k] R` equalizes the two inclusions
 exactly when it sends a fixed element to a unit and kills every `xᵢ ⊗ 1 - 1 ⊗ xᵢ`
 (`RingHom.FormallyUnramified.exists_comp_includeLeft_eq_iff`).
@@ -272,6 +275,16 @@ theorem RingHom.Etale.aeval_add_algebraMap
   exact ⟨(RingHom.Etale.of_bijective hbij).formallyUnramified.comp hx.1,
     (RingHom.Smooth.of_bijective hbij).comp hx.2⟩
 
+/-- If `k[X] → R`, `X ↦ s` is étale and the index type `ι` has exactly one element, then the map
+`k[X_i] → R` sending the only variable to `s` is étale. -/
+theorem RingHom.Etale.aeval_const [Unique ι] {s : R}
+    (hs : (Polynomial.aeval s : Polynomial k →ₐ[k] R).toRingHom.Etale) :
+    (aeval (R := k) fun _ : ι ↦ s).toRingHom.Etale := by
+  have h : aeval (R := k) (fun _ : ι ↦ s) =
+      (Polynomial.aeval s).comp (uniqueAlgEquiv k ι).toAlgHom := algHom_ext fun i ↦ by simp
+  rw [h]
+  exact RingHom.Etale.comp hs (.of_bijective (uniqueAlgEquiv k ι).bijective)
+
 end Coordinates
 
 section Products
@@ -320,6 +333,22 @@ theorem RingHom.Etale.aeval_sumElim_tmul
   algebraize [(aeval (R := k)
     (Sum.elim (fun i ↦ x i ⊗ₜ[k] (1 : S)) fun j ↦ (1 : R) ⊗ₜ[k] y j)).toRingHom]
   exact etale_algebraMap.2 ⟨formallyEtale_algebraMap.1 h, finitePresentation_algebraMap.1 h'⟩
+
+/-- If `s` is an étale coordinate of `R` and `t` one of `S`, that is `k[X] → R`, `X ↦ s` and
+`k[X] → S`, `X ↦ t` are étale, then `s ⊗ 1` and `1 ⊗ t` are étale coordinates of `R ⊗[k] S`: the
+map `k[X₀, X₁] → R ⊗[k] S` sending `X₀` to `s ⊗ 1` and `X₁` to `1 ⊗ t` is étale. -/
+theorem TauCeti.etale_aeval_tmul_one_one_tmul (s : R) (t : S)
+    (hs : (Polynomial.aeval s : Polynomial k →ₐ[k] R).toRingHom.Etale)
+    (ht : (Polynomial.aeval t : Polynomial k →ₐ[k] S).toRingHom.Etale) :
+    (aeval (R := k) ![s ⊗ₜ[k] (1 : S), (1 : R) ⊗ₜ[k] t]).toRingHom.Etale := by
+  have h : aeval (R := k) ![s ⊗ₜ[k] (1 : S), (1 : R) ⊗ₜ[k] t] =
+      (aeval (Sum.elim (fun _ : Fin 1 ↦ s ⊗ₜ[k] (1 : S)) fun _ : Fin 1 ↦ (1 : R) ⊗ₜ[k] t)).comp
+        (renameEquiv k (finSumFinEquiv (m := 1) (n := 1)).symm).toAlgHom := by
+    refine algHom_ext fun i ↦ ?_
+    fin_cases i <;> simp [finSumFinEquiv, Fin.addCases]
+  rw [h]
+  exact RingHom.Etale.comp (hs.aeval_const.aeval_sumElim_tmul ht.aeval_const)
+    (.of_bijective (renameEquiv k _).bijective)
 
 end Products
 
