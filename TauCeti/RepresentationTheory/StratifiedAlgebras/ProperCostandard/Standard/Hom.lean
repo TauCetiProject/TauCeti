@@ -19,6 +19,7 @@ In the remaining case the standard has no map to the ambient envelope.
 Consequently maps vanish off the diagonal, even between distinct labels in the same
 stratum. On the diagonal, composing with the head projection and the socle inclusion
 identifies the Hom group with the additive group of endomorphisms of the simple.
+This identification is linear whenever composition is bilinear over the chosen scalars.
 Neither finite length nor a flag condition on the projectives is required.
 
 ## References
@@ -94,5 +95,27 @@ theorem standardHead_comp_standardProperCostandardHomEquiv_comp
     standardHead D i le_rfl ≫ standardProperCostandardHomEquiv hi f ≫
       properCostandardSocle ι i = f := by
   rw [← standardProperCostandardHomEquiv_symm_apply hi, AddEquiv.symm_apply_apply]
+
+variable (k : Type*) [Semiring k] [Linear k (ModuleCat.{v} R)]
+
+/-- The diagonal Hom from a standard to its proper costandard is linearly equivalent
+to the endomorphism space of the simple. -/
+noncomputable def standardProperCostandardHomLinearEquiv :
+    (standardQuotient D.P i ⟶ properCostandard ι i) ≃ₗ[k] (D.L i ⟶ D.L i) := by
+  refine LinearEquiv.symm ((standardProperCostandardHomEquiv hi).symm.toLinearEquiv ?_)
+  intro r a
+  simp
+
+@[simp]
+theorem standardProperCostandardHomLinearEquiv_apply
+    (f : standardQuotient D.P i ⟶ properCostandard ι i) :
+    standardProperCostandardHomLinearEquiv hi k f = standardProperCostandardHomEquiv hi f :=
+  by rfl
+
+@[simp]
+theorem standardProperCostandardHomLinearEquiv_symm_apply (a : D.L i ⟶ D.L i) :
+    (standardProperCostandardHomLinearEquiv hi k).symm a =
+      standardHead D i le_rfl ≫ a ≫ properCostandardSocle ι i :=
+  standardProperCostandardHomEquiv_symm_apply hi a
 
 end TauCeti.StratifiedAlgebras
