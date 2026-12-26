@@ -13,8 +13,8 @@ import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 /-!
 # Semisimple vector-valued Laurent expansions at a cusp
 
-For a vector-valued function satisfying the cusp translation law, the chosen eigenbasis
-gives scalar components. Multiplying the `j`-th component by `exp (-2π i r_j τ / w)`, where
+For a vector-valued function satisfying the cusp translation law, the chosen product
+coordinates give scalar components (eigenbasis components when the index type is finite). Multiplying the `j`-th component by `exp (-2π i r_j τ / w)`, where
 `r_j` is its normalized logarithmic shift and `w` is the cusp width, gives a periodic gauge.
 If the component is holomorphic sufficiently high in the upper half-plane and the gauge
 has exponential growth there, its descended cusp function is meromorphic at zero and its
@@ -98,6 +98,21 @@ theorem shift_eq_iff (j : ι) {s : ℂ} (h₀ : 0 ≤ s.re) (h₁ : s.re < 1) :
     Complex.exp (2 * Real.pi * Complex.I * D.shift j) = 1 ↔ D.shift j = 0 := by
   simpa only [Complex.zero_re, mul_zero, Complex.exp_zero] using
     (D.shift_eq_iff (s := 0) j (by simp) (by simp)).symm
+
+/-- A coordinate unit vector transported back to `V` is a monodromy eigenvector. -/
+theorem monodromy_eigenbasis_symm_single (j : ι) :
+    D.monodromy (D.eigenbasis.symm (Pi.single j 1)) =
+      Complex.exp (2 * Real.pi * Complex.I * D.shift j) •
+        D.eigenbasis.symm (Pi.single j 1) := by
+  classical
+  apply D.eigenbasis.injective
+  funext k
+  rw [D.eigenbasis_monodromy, map_smul]
+  simp only [LinearEquiv.apply_symm_apply, Pi.smul_apply, smul_eq_mul]
+  by_cases hjk : j = k
+  · subst k
+    simp
+  · simp [hjk]
 
 /-- The `j`-th component after applying the chosen eigenbasis. -/
 def component (F : ℍ → V) (j : ι) (τ : ℍ) : ℂ := D.eigenbasis (F τ) j
@@ -240,8 +255,7 @@ theorem eventually_hasSum_component_of_isBigO_exp_strip_component {F : ℍ → V
     ⟨C + 2 * Real.pi * (D.shift j).re / D.width,
       UpperHalfPlane.isBigO_exponentGauge_strip (D.shift j) hgrowth⟩
 
-/-- A uniform explicit lower support bound for all components.  The sum-of-absolute-orders choice
-is deliberately canonical and also works when the index type is empty. -/
+/-- A proof-specific common lower support witness, also valid for an empty index type. -/
 private def commonLowerBound [Fintype ι] (F : ℍ → V) : ℤ :=
   -∑ j, |(UpperHalfPlane.laurentQExpansion D.width
     (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j))).order|
@@ -318,16 +332,8 @@ theorem hasRealShifts_of_hasInvariantDefiniteNormSq
   have he_ne : e ≠ 0 := by simp [e]
   have hv_ne : v ≠ 0 := D.eigenbasis.symm.map_ne_zero_iff.mpr he_ne
   have heigen : D.monodromy v =
-      Complex.exp (2 * Real.pi * Complex.I * D.shift j) • v := by
-    apply D.eigenbasis.injective
-    funext k
-    rw [D.eigenbasis_monodromy]
-    rw [map_smul]
-    simp only [v, LinearEquiv.apply_symm_apply, Pi.smul_apply, smul_eq_mul]
-    by_cases hjk : j = k
-    · subst k
-      simp [e]
-    · simp [e, hjk]
+      Complex.exp (2 * Real.pi * Complex.I * D.shift j) • v :=
+    D.monodromy_eigenbasis_symm_single j
   have hH_ne : H v ≠ 0 := fun h ↦ hv_ne ((hdef v).mp h)
   have hH_pos : 0 < H v := lt_of_le_of_ne (hnonneg v) (Ne.symm hH_ne)
   have hsq : ‖Complex.exp (2 * Real.pi * Complex.I * D.shift j)‖ ^ 2 = 1 := by

@@ -412,12 +412,12 @@ theorem exists_isBigO_slash_apply {n : ℕ} [NeZero n] (hF : IsVectorWeakForm k 
     ∃ C : ℝ, ((fun τ ↦ F τ j) ∣[k] g) =O[atImInfty] fun τ ↦ Real.exp (C * τ.im) := by
   have hl (l : ι) : ∃ C : ℝ, (fun τ ↦ F τ l) =O[atImInfty] fun τ ↦ Real.exp (C * τ.im) := by
     obtain ⟨A, B, h⟩ := hF.exists_bound l 0 n 1 one_pos
-    exact ⟨B, isBigO_exp_of_isBigO_exp_strip (Nat.cast_pos.mpr (NeZero.pos n))
+    refine ⟨B, isBigO_exp_of_isBigO_exp_strip (Nat.cast_pos.mpr (NeZero.pos n))
       (hF.periodic_apply hT l) (Asymptotics.IsBigO.of_bound A ?_)⟩
-    filter_upwards [eventually_inf_principal.mpr
-      ((atImInfty_mem _).mpr ⟨1, fun _ hτ ↦ hτ⟩)] with τ hτ
-    rw [Real.norm_of_nonneg (Real.exp_pos _).le]
-    exact h τ hτ.2.1 hτ.2.2.le hτ.1
+    apply eventually_inf_principal.mpr
+    exact (atImInfty_mem _).mpr ⟨1, fun τ hτ hstrip ↦ by
+      rw [Real.norm_of_nonneg (Real.exp_pos _).le]
+      exact h τ hstrip.1 hstrip.2.le hτ⟩
   choose C hC using hl
   obtain ⟨M, hM⟩ := Finite.exists_le C
   refine ⟨M, ?_⟩
@@ -443,11 +443,10 @@ theorem exists_isBigO_gaugeComponent (hF : IsVectorWeakForm k ρ F) (hη : IsExp
   obtain ⟨A, B, hAB⟩ := hF.exists_bound j 0 1 1 one_pos
   have hstrip : (fun τ ↦ F τ j) =O[atImInfty ⊓
       𝓟 {τ : ℍ | τ.re ∈ Set.Ico 0 1}] fun τ ↦ Real.exp (B * τ.im) := by
-    refine Asymptotics.IsBigO.of_bound A ?_
-    filter_upwards [eventually_inf_principal.mpr
-      ((atImInfty_mem _).mpr ⟨1, fun _ hτ ↦ hτ⟩)] with τ hτ
-    rw [Real.norm_of_nonneg (Real.exp_pos _).le]
-    exact hAB τ hτ.2.1 hτ.2.2.le hτ.1
+    refine Asymptotics.IsBigO.of_bound A (eventually_inf_principal.mpr ?_)
+    exact (atImInfty_mem _).mpr ⟨1, fun τ hτ hstrip ↦ by
+      rw [Real.norm_of_nonneg (Real.exp_pos _).le]
+      exact hAB τ hstrip.1 hstrip.2.le hτ⟩
   refine ⟨B + 2 * π * (η j).re, isBigO_exp_of_isBigO_exp_strip one_pos
     (hF.periodic_gaugeComponent hη j) ?_⟩
   simpa only [gaugeComponent_def, div_one] using isBigO_exponentGauge_strip (η j) hstrip
