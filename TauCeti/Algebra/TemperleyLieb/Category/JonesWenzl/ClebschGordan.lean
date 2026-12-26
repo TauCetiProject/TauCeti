@@ -110,27 +110,11 @@ theorem jonesWenzlHom_whiskerRight_eq_add (n : ℕ) :
     simpa only [Category.assoc] using hr
   rw [hr', add_sub_cancel]
 
-/-- `f_(n+1) ⊗ 1` is idempotent when `[1], …, [n]` are units. If `[n + 1]` is not a unit, then
-`f_(n+1)` is `f_n ⊗ 1`, because division is `Ring.inverse`. -/
+/-- `f_(n+1) ⊗ 1` is idempotent when `[1], …, [n]` are units. -/
 private theorem whiskerRight_comp_self (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k)) :
     jonesWenzlHom δ (n + 1) ▷ of 1 ≫ jonesWenzlHom δ (n + 1) ▷ of 1 =
       jonesWenzlHom δ (n + 1) ▷ of 1 := by
-  rw [← comp_whiskerRight]
-  congr 1
-  by_cases hu : IsUnit (qInt R δ (n + 1))
-  · refine jonesWenzlHom_comp_self fun k hk ↦ ?_
-    obtain rfl | hk' := eq_or_ne k (n + 1)
-    · exact hu
-    · exact h k (by simp only [Finset.mem_Icc] at hk ⊢; omega)
-  cases n with
-  | zero => simp at hu
-  | succ m =>
-    have hf : jonesWenzlHom δ (m + 1) ▷ of 1 = jonesWenzlHom δ (m + 2) := by
-      rw [jonesWenzlHom_whiskerRight_eq_add, Ring.inverse_non_unit _ hu, mul_zero, zero_smul,
-        zero_add]
-    rw [← hf]
-    exact (comp_whiskerRight _ _ _).symm.trans
-      (congrArg (· ▷ of 1) (jonesWenzlHom_comp_self h))
+  rw [← comp_whiskerRight, jonesWenzlHom_succ_comp_self h]
 
 /-- `p` absorbs `f_(n+1) ⊗ 1`, when `[1], …, [n]` are units. -/
 @[reassoc]
@@ -159,34 +143,6 @@ theorem fusionCup_comp_fusionCap (h : ∀ k ∈ Finset.Icc 1 (n + 1), IsUnit (qI
   rw [← ht, fusionCup_def, Category.assoc,
     jonesWenzlHom_whiskerRight_comp_fusionCap (isUnit_qInt_of_le n.le_succ h), fusionCap_def]
 
-/-- `f_(n+1)` followed by `f_n ⊗ 1` is `f_(n+1)`, when `[1], …, [n]` are units. -/
-@[reassoc]
-theorem jonesWenzlHom_comp_jonesWenzlHom_whiskerRight
-    (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k)) :
-    jonesWenzlHom δ (n + 1) ≫ (jonesWenzlHom δ n ▷ of 1 : (of (n + 1) : TLCat R δ) ⟶ _) =
-      jonesWenzlHom δ (n + 1) := by
-  cases n with
-  | zero =>
-    rw [jonesWenzlHom_zero, id_whiskerRight]
-    exact Category.comp_id _
-  | succ m =>
-    simpa using congrArg (fun x ↦ (toTLAlg R δ (m + 2) x).asHom)
-      (strandIncl_jonesWenzl_mul_jonesWenzl h)
-
-/-- `f_n ⊗ 1` followed by `f_(n+1)` is `f_(n+1)`, when `[1], …, [n]` are units. -/
-@[reassoc]
-theorem jonesWenzlHom_whiskerRight_comp_jonesWenzlHom
-    (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k)) :
-    (jonesWenzlHom δ n ▷ of 1 : _ ⟶ (of (n + 1) : TLCat R δ)) ≫ jonesWenzlHom δ (n + 1) =
-      jonesWenzlHom δ (n + 1) := by
-  cases n with
-  | zero =>
-    rw [jonesWenzlHom_zero, id_whiskerRight]
-    exact Category.id_comp _
-  | succ m =>
-    simpa using congrArg (fun x ↦ (toTLAlg R δ (m + 2) x).asHom)
-      (jonesWenzl_mul_strandIncl_jonesWenzl h)
-
 /-- `p` absorbs `f_n`, when `[1], …, [n]` are units. -/
 @[reassoc]
 theorem fusionCap_comp_jonesWenzlHom (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k)) :
@@ -194,7 +150,7 @@ theorem fusionCap_comp_jonesWenzlHom (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt
   rw [fusionCap_def, Category.assoc, whiskerLeft_cap_comp, ← Category.assoc]
   congr 1
   exact (comp_whiskerRight _ _ _).symm.trans
-    (congrArg (· ▷ of 1) (jonesWenzlHom_comp_jonesWenzlHom_whiskerRight h))
+    (congrArg (· ▷ of 1) (jonesWenzlHom_comp_whiskerRight_jonesWenzlHom (b := 1) h))
 
 /-- `i` absorbs `f_n`, when `[1], …, [n]` are units. -/
 @[reassoc]
@@ -203,7 +159,7 @@ theorem jonesWenzlHom_comp_fusionCup (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt
   rw [fusionCup_def, ← Category.assoc, comp_whiskerLeft_cup, Category.assoc]
   congr 1
   exact (comp_whiskerRight _ _ _).symm.trans
-    (congrArg (· ▷ of 1) (jonesWenzlHom_whiskerRight_comp_jonesWenzlHom h))
+    (congrArg (· ▷ of 1) (whiskerRight_jonesWenzlHom_comp_jonesWenzlHom (b := 1) h))
 
 /-- The normalized inclusion `([n + 1] / [n + 2]) i` is a section of `p` onto `f_n`, when
 `[1], …, [n + 2]` are units. -/
@@ -259,7 +215,7 @@ noncomputable def clebschGordanSnd (n : ℕ)
   comm := by
     rw [jonesWenzlObj_tensorObj_one_p, jonesWenzlObj_p]
     exact (congrArg (_ ≫ ·) (jonesWenzlHom_comp_self h)).trans
-      (jonesWenzlHom_whiskerRight_comp_jonesWenzlHom (isUnit_qInt_of_le (by omega) h))
+      (whiskerRight_jonesWenzlHom_comp_jonesWenzlHom (b := 1) (isUnit_qInt_of_le (by omega) h))
 
 @[simp]
 theorem clebschGordanSnd_f (h : ∀ k ∈ Finset.Icc 1 (n + 2), IsUnit (qInt R δ k)) :
@@ -292,7 +248,7 @@ noncomputable def clebschGordanInr (n : ℕ)
   f := jonesWenzlHom δ (n + 2)
   comm := by
     rw [jonesWenzlObj_tensorObj_one_p, jonesWenzlObj_p]
-    exact (congrArg (_ ≫ ·) (jonesWenzlHom_comp_jonesWenzlHom_whiskerRight
+    exact (congrArg (_ ≫ ·) (jonesWenzlHom_comp_whiskerRight_jonesWenzlHom (b := 1)
       (isUnit_qInt_of_le (by omega) h))).trans (jonesWenzlHom_comp_self h)
 
 @[simp]

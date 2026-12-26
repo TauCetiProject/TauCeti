@@ -419,19 +419,19 @@ theorem whiskerRight_of_zero (x : (of n : TLCat R δ) ⟶ of m) : x ▷ of 0 = x
   simpa only [rightUnitor_hom, tensorObj_of, tensorUnit_eq, Nat.add_zero, eqToHom_refl,
     Category.id_comp, Category.comp_id] using rightUnitor_naturality x
 
-/-- Adding two strands on the right one at a time is adding them together. -/
-theorem whiskerRight_of_one_of_one (x : (of n : TLCat R δ) ⟶ of m) :
-    (x ▷ of 1) ▷ of 1 = x ▷ of 2 := by
+/-- Adding `b` strands on the right and then one more is adding `b + 1` strands. -/
+theorem whiskerRight_of_whiskerRight_of_one (x : (of n : TLCat R δ) ⟶ of m) (b : ℕ) :
+    (x ▷ of b) ▷ of 1 = x ▷ of (b + 1) := by
   -- Normalizing the objects makes the associators transports along `rfl`.
-  simpa only [associator_hom, associator_inv, tensorObj_of, Nat.reduceAdd, eqToHom_refl,
-    Category.id_comp, Category.comp_id] using (whiskerRight_tensor x (of 1) (of 1)).symm
+  simpa only [associator_hom, associator_inv, tensorObj_of, ← Nat.add_assoc, eqToHom_refl,
+    Category.id_comp, Category.comp_id] using (whiskerRight_tensor x (of b) (of 1)).symm
 
 /-- A morphism slides past a cap on two strands to its right. -/
 @[reassoc]
 theorem whiskerLeft_cap_comp (x : (of n : TLCat R δ) ⟶ of m) :
     (of n ◁ cap : (of (n + 2) : TLCat R δ) ⟶ of n) ≫ x =
       (x ▷ of 1) ▷ of 1 ≫ (of m ◁ cap : (of (m + 2) : TLCat R δ) ⟶ of m) := by
-  rw [whiskerRight_of_one_of_one]
+  rw [whiskerRight_of_whiskerRight_of_one]
   exact (congrArg (_ ≫ ·) (whiskerRight_of_zero x)).symm.trans (whisker_exchange x cap)
 
 /-- A morphism slides past a cup on two strands to its right. -/
@@ -439,7 +439,7 @@ theorem whiskerLeft_cap_comp (x : (of n : TLCat R δ) ⟶ of m) :
 theorem comp_whiskerLeft_cup (x : (of n : TLCat R δ) ⟶ of m) :
     x ≫ (of m ◁ cup : (of m : TLCat R δ) ⟶ of (m + 2)) =
       (of n ◁ cup : (of n : TLCat R δ) ⟶ of (n + 2)) ≫ (x ▷ of 1) ▷ of 1 := by
-  rw [whiskerRight_of_one_of_one]
+  rw [whiskerRight_of_whiskerRight_of_one]
   exact (congrArg (· ≫ _) (whiskerRight_of_zero x)).symm.trans (whisker_exchange x cup).symm
 
 /-- Adding a cup on the right and closing it by a cap multiplies by `δ`. -/
