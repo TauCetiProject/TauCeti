@@ -11,8 +11,8 @@ import Mathlib.Analysis.Matrix.Hermitian
 import TauCeti.Analysis.InnerProductSpace.QuadraticForm.Net
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.EuclideanLin.Transpose
+import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
-import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
 # Gram deviations from nets
@@ -60,19 +60,17 @@ theorem restrictedGramDeviation_le_of_isCover (A : Matrix m ι ℝ) (S : Finset 
   let E := LinearIsometry.piLpExtendByZero 2 ℝ ℝ f
   have hE0 (z : EuclideanSpace ℝ S) : ∀ i ∉ S, E z i = 0 := fun i hi ↦
     LinearIsometry.piLpExtendByZero_apply_eq_zero (by simpa [f] using hi) z
-  have hgram : (Aᴴ * A - 1).submatrix f f = Bᴴ * B - 1 := by
-    simpa only [B, f, Function.Embedding.coe_subtype] using
-      submatrix_conjTranspose_mul_self_sub_one A f
   have hherm : (Bᴴ * B - 1).IsHermitian :=
     (isHermitian_conjTranspose_mul_self B).sub isHermitian_one
-  rw [l2_opNorm_def]
+  rw [← norm_toContinuousLinearMap_toEuclideanLin]
   refine ContinuousLinearMap.norm_le_of_isSymmetric_of_abs_re_inner_map_self_le_of_isCover
-    _ (isSymmetric_toEuclideanLin_iff.mpr hherm) hη (N := E ⁻¹' N) ht
+    _ (by simpa only [LinearMap.coe_toContinuousLinearMap] using
+      isSymmetric_toEuclideanLin_iff.mpr hherm) hη (N := E ⁻¹' N) ht
     (fun z hz ↦ ?_) (fun z hz ↦ ?_) fun z hz ↦ ?_
   · simpa using (hN hz).1
   · have hz' := h _ hz
-    rw [norm_toEuclideanLin_sq_sub_norm_sq, inner_toEuclideanLin_piLpExtendByZero, hgram] at hz'
-    exact hz'
+    rw [norm_toEuclideanLin_piLpExtendByZero_sq_sub_norm_sq, Function.Embedding.coe_subtype] at hz'
+    simpa only [LinearMap.coe_toContinuousLinearMap'] using hz'
   · -- A net point near `E z` is supported on `S`, so it is the extension by zero of some `w`.
     obtain ⟨y, hyN, hy⟩ := hcover (show E z ∈ _ from ⟨by simpa using hz, hE0 z⟩)
     obtain ⟨w, rfl⟩ : y ∈ Set.range E := by

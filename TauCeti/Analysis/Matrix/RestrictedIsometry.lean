@@ -15,7 +15,6 @@ import TauCeti.Analysis.InnerProductSpace.QuadraticForm.OpNorm
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.EuclideanLin.Transpose
 import TauCeti.InformationTheory.Hamming
-import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
 # The restricted isometry property
@@ -494,11 +493,8 @@ theorem abs_norm_toEuclideanLin_sq_sub_norm_sq_le (A : Matrix m ι ℝ) (T : Fin
       rw [LinearIsometry.piLpExtendByZero_apply_apply]
       simp only [z, f, Function.Embedding.coe_subtype]
     · rw [LinearIsometry.piLpExtendByZero_apply_eq_zero (by simpa [f] using hj), hx j hj]
-  have hgram : (Aᴴ * A - 1).submatrix f f = Bᴴ * B - 1 := by
-    simpa only [B, f, Function.Embedding.coe_subtype] using
-      submatrix_conjTranspose_mul_self_sub_one A f
-  rw [norm_toEuclideanLin_sq_sub_norm_sq, ← hxz,
-    inner_toEuclideanLin_piLpExtendByZero, hgram, LinearIsometry.norm_map]
+  rw [← hxz, norm_toEuclideanLin_piLpExtendByZero_sq_sub_norm_sq, LinearIsometry.norm_map,
+    Function.Embedding.coe_subtype]
   simpa only [conjTranspose_eq_transpose_of_trivial, l2_opNorm_def, LinearEquiv.trans_apply] using
     (Bᴴ * B - 1).toEuclideanLin.toContinuousLinearMap.abs_re_inner_map_self_le_opNorm z
 
@@ -637,13 +633,11 @@ theorem HasRIP.restrictedGramDeviation_le {A : Matrix m ι ℝ} {s : ℕ} {δ : 
     refine Set.ncard_le_ncard (fun j hj ↦ ?_) S.finite_toSet
     by_contra hjS
     exact hj (LinearIsometry.piLpExtendByZero_apply_eq_zero (by simpa [f] using hjS) z)
-  have hgram : (Aᴴ * A - 1).submatrix f f = Bᴴ * B - 1 := by
-    simpa only [B, f, Function.Embedding.coe_subtype] using
-      submatrix_conjTranspose_mul_self_sub_one A f
+  have hform := A.norm_toEuclideanLin_piLpExtendByZero_sq_sub_norm_sq f z
+  rw [Function.Embedding.coe_subtype, ← hx] at hform
   have hnorm : ‖x‖ = ‖z‖ := LinearIsometry.norm_map _ z
   have h := hA x hsparse
-  rw [← hgram, ← inner_toEuclideanLin_piLpExtendByZero, ← hx,
-    ← norm_toEuclideanLin_sq_sub_norm_sq, ← hnorm, abs_le]
+  rw [← hform, ← hnorm, abs_le]
   constructor <;> linarith [h.1, h.2]
 
 /-- Every matrix has the restricted isometry property of order `s` with its restricted isometry
