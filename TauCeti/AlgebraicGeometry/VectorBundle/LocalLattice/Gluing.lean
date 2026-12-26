@@ -184,7 +184,7 @@ variable (h : ∀ x : X, ∃ U : X.Opens, x ∈ U ∧ ∃ (F : FiniteLocallyFree
       ∀ y ∈ U, L y = modelLattice F f y)
 
 /-- The bundle obtained by gluing the local models inside the sheaf of rational vectors. -/
-@[expose] def ofLocalLattices : FiniteLocallyFreeSheaf X :=
+def ofLocalLattices : FiniteLocallyFreeSheaf X :=
   ⟨(latticeSubmodule L).toSheafOfModules, isFiniteLocallyFree_latticeSubmodule L h⟩
 
 /-- The natural inclusion of the glued bundle into the sheaf of rational vectors. -/
@@ -194,10 +194,30 @@ def ofLocalLatticesι : (ofLocalLattices L h).obj ⟶ genericSkyscraper (X := X)
 instance : Mono (ofLocalLatticesι L h) :=
   inferInstanceAs (Mono (latticeSubmodule L).ι)
 
-/-- On sections the inclusion forgets the proof of the lattice conditions. -/
+/-- Regard a rational section satisfying the lattice conditions as a section of the bundle. -/
+def ofLocalLatticesSection (U : X.Opens) (s : Γ(genericSkyscraper (X := X) V, U))
+    (hs : s ∈ latticeSections L U) : Γ((ofLocalLattices L h).obj, U) :=
+  ⟨s, hs⟩
+
 @[simp]
-theorem ofLocalLatticesι_app (U : X.Opens) (s : Γ((ofLocalLattices L h).obj, U)) :
-    (ofLocalLatticesι L h).app U s = s.val := by rfl
+theorem ofLocalLatticesι_app_ofLocalLatticesSection (U : X.Opens)
+    (s : Γ(genericSkyscraper (X := X) V, U)) (hs : s ∈ latticeSections L U) :
+    (ofLocalLatticesι L h).app U (ofLocalLatticesSection L h U s hs) = s := by rfl
+
+theorem ofLocalLatticesι_app_injective (U : X.Opens) :
+    Function.Injective ((ofLocalLatticesι L h).app U) :=
+  fun _ _ he ↦ Subtype.ext he
+
+theorem ofLocalLatticesι_app_mem (U : X.Opens) (s : Γ((ofLocalLattices L h).obj, U)) :
+    (ofLocalLatticesι L h).app U s ∈ latticeSections L U :=
+  s.property
+
+@[simp]
+theorem range_ofLocalLatticesι_app (U : X.Opens) :
+    Set.range ((ofLocalLatticesι L h).app U) = latticeSections L U := by
+  ext s
+  exact ⟨by rintro ⟨t, rfl⟩; exact ofLocalLatticesι_app_mem L h U t,
+    fun hs ↦ ⟨_, ofLocalLatticesι_app_ofLocalLatticesSection L h U s hs⟩⟩
 
 private theorem image_localLattice_ofLocalLattices (x : X) :
     let F := ofLocalLattices L h
@@ -208,25 +228,20 @@ private theorem image_localLattice_ofLocalLattices (x : X) :
   rw [F.mem_genericFiberDesc_image_localLattice_iff φ]
   constructor
   · rintro ⟨U, hx, s, p, rfl⟩
-    rw [ofLocalLatticesι_app L h U s]
-    exact s.property x hx p
+    exact ofLocalLatticesι_app_mem L h U s x hx p
   · intro hv
     obtain ⟨U, hx, hU⟩ := exists_open_forall_mem_of_mem L x (h x) v hv
     have : Nonempty U := ⟨⟨x, hx⟩⟩
-    -- Sections of the glued bundle are rational sections satisfying the lattice conditions.
-    -- The constant section with value v satisfies them on U by hU.
-    let s : Γ(F.obj, U) := ⟨fun _ ↦ v, fun y hy _ ↦ hU y hy⟩
-    refine ⟨U, hx, s, ⟨Scheme.genericPoint_mem U⟩, ?_⟩
-    rw [ofLocalLatticesι_app L h U s]
+    let s : Γ(genericSkyscraper (X := X) V, U) := fun _ ↦ v
+    have hs : s ∈ latticeSections L U := fun y hy _ ↦ hU y hy
+    refine ⟨U, hx, ofLocalLatticesSection L h U s hs, ⟨Scheme.genericPoint_mem U⟩, ?_⟩
+    rw [ofLocalLatticesι_app_ofLocalLatticesSection]
 
 private theorem bijective_genericFiberDesc_ofLocalLatticesι :
     Function.Bijective ((ofLocalLattices L h).genericFiberDesc (ofLocalLatticesι L h)) := by
   let F := ofLocalLattices L h
   let φ := ofLocalLatticesι L h
-  have hi := F.genericFiberDesc_injective φ (fun U s t he ↦ by
-    apply Subtype.ext
-    rw [ofLocalLatticesι_app, ofLocalLatticesι_app] at he
-    exact he)
+  have hi := F.genericFiberDesc_injective φ (ofLocalLatticesι_app_injective L h)
   have hs : Function.Surjective (F.genericFiberDesc φ) := by
     obtain ⟨U, hx, E, f, hf⟩ := h (genericPoint X)
     have ht := image_localLattice_ofLocalLattices L h (genericPoint X)
