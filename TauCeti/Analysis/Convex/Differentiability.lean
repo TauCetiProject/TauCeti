@@ -60,7 +60,14 @@ semicontinuous at points of differentiability, again with no convexity assumptio
   there is at most one subgradient;
 * `TauCeti.mem_subdifferential_of_hasFDerivAt` and `TauCeti.gradient_toReal_mem_subdifferential`
   — for a convex function, the derivative, respectively the gradient, at a point of
-  differentiability in the effective domain is a subgradient.
+  differentiability in the effective domain is a subgradient;
+* `TauCeti.subdifferential_eq_singleton_of_hasFDerivAt` — for a convex function finite near a
+  point of differentiability, and a pairing that separates points, the subdifferential there is the
+  singleton of the representative of the derivative;
+* `TauCeti.subdifferential_topDualPairing_flip_eq_singleton_of_hasFDerivAt` and
+  `TauCeti.subdifferential_eq_singleton_of_hasGradientAt` — the same for the evaluation pairing,
+  where it is the singleton of the derivative, and for the inner product, where it is the singleton
+  of the gradient;
 * `TauCeti.continuousOn_gradient_toReal` — the gradient of a convex function is continuous on the
   set of interior points of the effective domain where the function is differentiable.
 * `TauCeti.tendsto_snd_subdifferentialNhds` — near a point where `f` is finite nearby and
@@ -171,6 +178,33 @@ theorem mem_subdifferential_of_hasFDerivAt (hf : Convex ℝ {p : E × ℝ | f p.
     div_one, hy] at hslope
   linarith
 
+/-- **The subdifferential at a point of differentiability is a singleton.** Let `f : E → EReal` have
+convex real epigraph, never take the value `⊥`, and be finite near `x`, where its real
+representative has derivative `f'`. If the pairing `B` separates the points of `F` and `y`
+represents `f'`, that is `f' v = B v y` for every `v`, then `y` is the only subgradient of `f` at
+`x` for `B`. -/
+theorem subdifferential_eq_singleton_of_hasFDerivAt (hB : Function.Injective B.flip)
+    (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hbot : ∀ x, f x ≠ ⊥)
+    (hdom : ∀ᶠ x' in 𝓝 x, f x' ≠ ⊤) {f' : E →L[ℝ] ℝ}
+    (hd : HasFDerivAt (fun x' => (f x').toReal) f' x) (hy : ∀ v, f' v = B v y) :
+    subdifferential B f x = {y} :=
+  eq_singleton_iff_unique_mem.2
+    ⟨mem_subdifferential_of_hasFDerivAt B hf hbot hdom.self_of_nhds hd hy,
+      fun _ hu => hB <| LinearMap.ext fun v =>
+        (hasFDerivAt_apply_eq_of_mem_subdifferential B hu hdom hd v).symm.trans (hy v)⟩
+
+/-- Let `f : E → EReal` have convex real epigraph, never take the value `⊥`, and be finite near `x`.
+If its real representative has derivative `f'` at `x`, then `f'` is the only continuous linear
+subgradient of `f` at `x`. -/
+theorem subdifferential_topDualPairing_flip_eq_singleton_of_hasFDerivAt
+    (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hbot : ∀ x, f x ≠ ⊥)
+    (hdom : ∀ᶠ x' in 𝓝 x, f x' ≠ ⊤) {f' : StrongDual ℝ E}
+    (hd : HasFDerivAt (fun x' => (f x').toReal) f' x) :
+    subdifferential (topDualPairing ℝ E).flip f x = {f'} :=
+  subdifferential_eq_singleton_of_hasFDerivAt _
+    (by simpa only [LinearMap.flip_flip] using topDualPairing_injective) hf hbot hdom hd
+    fun _ => by rw [LinearMap.flip_apply, topDualPairing_apply]
+
 end Normed
 
 section InnerProduct
@@ -229,6 +263,19 @@ theorem gradient_toReal_mem_subdifferential (hf : Convex ℝ {p : E × ℝ | f p
     gradient (fun x' => (f x').toReal) x ∈ subdifferential (innerₗ E) f x :=
   mem_subdifferential_of_hasFDerivAt (innerₗ E) hf hbot hx hd.hasFDerivAt fun v => by
     rw [← toDual_gradient, toDual_apply_apply, innerₗ_apply_apply, real_inner_comm]
+
+/-- Let `f : E → EReal` have convex real epigraph, never take the value `⊥`, and be finite near `x`.
+If its real representative has gradient `y` at `x`, then `y` is the only subgradient of `f` at `x`
+for the inner product. -/
+theorem subdifferential_eq_singleton_of_hasGradientAt (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2})
+    (hbot : ∀ x, f x ≠ ⊥) (hdom : ∀ᶠ x' in 𝓝 x, f x' ≠ ⊤)
+    (hd : HasGradientAt (fun x' => (f x').toReal) y x) :
+    subdifferential (innerₗ E) f x = {y} :=
+  subdifferential_eq_singleton_of_hasFDerivAt (innerₗ E)
+    (fun _ _ h => ext_inner_left ℝ fun v => by
+      simpa only [LinearMap.flip_apply, innerₗ_apply_apply] using LinearMap.congr_fun h v)
+    hf hbot hdom hd.hasFDerivAt fun v => by
+      rw [toDual_apply_apply, innerₗ_apply_apply, real_inner_comm]
 
 /-- **The gradient of a convex function is continuous where it exists.** If `f : E → EReal` has
 convex real epigraph and never takes the value `⊥`, then the gradient of its real representative is
