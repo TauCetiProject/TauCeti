@@ -17,6 +17,7 @@ import Mathlib.Algebra.Order.Floor.Ring
 import Mathlib.Topology.Algebra.InfiniteSum.Real
 import Mathlib.Topology.Order.IsLUB
 import TauCeti.Order.Fin.Clamp
+import TauCeti.Topology.Order.LeftRightLim
 
 /-!
 # Limits of total variation bounds
@@ -69,6 +70,8 @@ interval, a `C`-Lipschitz map of total variation `C` has variation `C * (t - s)`
   function is at most the supremum of its norm.
 * `TauCeti.eVariationOn_IccExtend` and `TauCeti.boundedVariationOn_IccExtend_iff`: constant
   extension from a closed interval does not change the variation.
+* `eVariationOn.rightLim_Icc_le`: the variation of `f.rightLim` on `[a, b]` is at most that of `f`,
+  if `f` is right-continuous at `b`.
 * `LipschitzOnWith.eVariationOn_Icc_le`: a `C`-Lipschitz map on `[a, b]` has total variation at
   most `C * (b - a)` there.
 * `eVariationOn.Icc_add_Icc_add_Icc`: for `a ≤ s ≤ t ≤ b`, the variation on `[a, b]` splits at `s`
@@ -361,6 +364,32 @@ outside the interval has bounded variation. -/
 end IccExtend
 
 end TauCeti
+
+open scoped Topology in
+/-- If `f` is right-continuous at `b`, then the variation of `f.rightLim` on `[a, b]` is at most the
+variation of `f`. Mathlib's `eVariationOn.eVariationOn_rightLim_le` is the bound on an open set, for
+which no continuity is needed. -/
+theorem eVariationOn.rightLim_Icc_le {α E : Type*} [LinearOrder α] [TopologicalSpace α]
+    [OrderTopology α] [EMetricSpace E] {f : α → E} {a b : α}
+    (hb : ContinuousWithinAt f (Ici b) b) :
+    eVariationOn f.rightLim (Icc a b) ≤ eVariationOn f (Icc a b) := by
+  rcases lt_or_ge b a with hab | hab
+  · simp [hab]
+  -- On `[a, b]`, the right limits of `f` are those of its constant extension from `[a, b]`.
+  have heq : EqOn f.rightLim (IccExtend hab (f ∘ Subtype.val)).rightLim (Icc a b) := by
+    intro x hx
+    obtain hxb | rfl := hx.2.lt_or_eq
+    · refine TauCeti.rightLim_eq_of_map_eq (map_congr ?_)
+        (IccExtend_of_mem hab (f ∘ Subtype.val) hx).symm
+      filter_upwards [Ioo_mem_nhdsGT hxb] with y hy
+      exact (IccExtend_of_mem hab (f ∘ Subtype.val) ⟨hx.1.trans hy.1.le, hy.2.le⟩).symm
+    · have hext (y : α) (hy : y ∈ Ici x) : IccExtend hab (f ∘ Subtype.val) y = f x := by
+        rw [IccExtend_of_right_le _ _ hy, Function.comp_apply]
+      have hc : ContinuousWithinAt (IccExtend hab (f ∘ Subtype.val)) (Ici x) x :=
+        continuousWithinAt_const.congr hext (hext x self_mem_Ici)
+      rw [hb.rightLim_eq, hc.rightLim_eq, hext x self_mem_Ici]
+  rw [eVariationOn.congr heq, ← TauCeti.eVariationOn_IccExtend f hab]
+  exact (eVariationOn.mono _ (subset_univ _)).trans (eVariationOn_rightLim_le isOpen_univ)
 
 section Congruence
 

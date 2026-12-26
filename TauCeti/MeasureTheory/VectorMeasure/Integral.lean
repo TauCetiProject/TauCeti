@@ -50,6 +50,14 @@ this set against `ν i` converge to its integral against `μ`
   approximating measures, when the vector measures converge in variation.
 * `MeasureTheory.VectorMeasure.lipschitzWith_integral_of_lintegral_edist_le`: Lipschitz dependence
   of the integral on a parameter, from a Lipschitz bound in L¹ for the variation measure.
+
+## Provenance
+
+`MeasureTheory.VectorMeasure.tendsto_setIntegral_of_tendsto_variation_sub` generalises
+`tendsto_stieltjesIntegral_of_tendsto_eVariationOn` of brownian-motion
+(https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
+`BrownianMotion/Ito/SecondOrder.lean`.
 -/
 
 public section

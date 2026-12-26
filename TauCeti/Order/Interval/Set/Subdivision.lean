@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Finset.Indicator
 public import Mathlib.Data.Finset.Max
 public import Mathlib.Data.Fintype.Basic
 public import Mathlib.Order.Interval.Set.Basic
@@ -21,12 +22,15 @@ and `d`, then `[c, d]` lies in a single cell. No monotonicity of `s` is needed. 
 family from `a` to `b`, every point of the family lies in `[a, b]`.
 
 Points in `(τ 0, τ n]` likewise lie in one of the cells `(τ j, τ (j + 1)]`, `j < n`,
-even when the sequence `τ` is not monotone.
+even when the sequence `τ` is not monotone. If `τ` is monotone up to `n`, this cell is unique, so a
+function constant on the cells, written as a sum of indicators, takes the value of that cell.
 
 ## Main results
 
 * `TauCeti.exists_lt_mem_Ioc_of_mem_Ioc`: a point between the first and last entries of a
   finite sequence lies in a successive half-open cell.
+* `MonotoneOn.exists_mem_Ioc_sum_indicator_eq`: a function constant on the cells of a monotone
+  sequence takes at a point the value given by the cell of this point.
 * `TauCeti.exists_Icc_subset_Icc_castSucc_succ`: an interval meeting no point of the family in
   its interior lies in a single cell;
 * `TauCeti.ne_zero_of_map_zero_of_map_last`: a family from `a` to `b ≠ a` has at least one cell;
@@ -68,6 +72,20 @@ theorem _root_.MonotoneOn.notMem_Ioc_of_mem_Ioc_of_ne {α : Type*} [Preorder α]
   rcases lt_or_gt_of_ne hij with hij | hij
   · exact (hit.2.trans (hτ (hij.trans hj) hj.le hij)).not_gt ht.1
   · exact (ht.2.trans (hτ (hij.trans hi) hi.le hij)).not_gt hit.1
+
+/-- A point `t` of `(τ 0, τ n]` lies in exactly one cell `(τ i, τ (i + 1)]` of a sequence `τ`
+monotone up to `n`, so that a function which is constant on the cells takes at `t` the value given
+by that cell. -/
+theorem _root_.MonotoneOn.exists_mem_Ioc_sum_indicator_eq {α M : Type*} [LinearOrder α]
+    [AddCommMonoid M] {τ : ℕ → α} {n : ℕ} (hτ : MonotoneOn τ (Iic n)) (y : ℕ → M) {t : α}
+    (ht : t ∈ Ioc (τ 0) (τ n)) :
+    ∃ i < n, t ∈ Ioc (τ i) (τ (i + 1)) ∧
+      ∑ j ∈ Finset.range n, (Ioc (τ j) (τ (j + 1))).indicator (fun _ ↦ y j) t = y i := by
+  obtain ⟨i, hin, hi⟩ := exists_lt_mem_Ioc_of_mem_Ioc ht
+  refine ⟨i, hin, hi, ?_⟩
+  rw [Finset.sum_eq_single_of_mem i (Finset.mem_range.2 hin) fun j hj hji ↦
+    indicator_of_notMem (hτ.notMem_Ioc_of_mem_Ioc_of_ne (Finset.mem_range.1 hj) hin hji hi) _,
+    indicator_of_mem hi]
 
 /-- If `s 0 ≤ c < d ≤ s (Fin.last N)` and no point of the family `s` lies strictly between `c` and
 `d`, then `[c, d]` lies in a single cell `[s i.castSucc, s i.succ]`. -/

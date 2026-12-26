@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.VectorMeasure.BoundedVariation
+public import Mathlib.MeasureTheory.VectorMeasure.SetIntegral
 public import TauCeti.MeasureTheory.Measure.Stieltjes.Gaps
+public import TauCeti.Topology.EMetricSpace.BoundedVariation
 import Mathlib.MeasureTheory.VectorMeasure.AddContent
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
 import TauCeti.MeasureTheory.VectorMeasure.DistributionFunction
+import TauCeti.MeasureTheory.VectorMeasure.Integral
 import TauCeti.Topology.EMetricSpace.VariationOnFromTo
 
 /-!
@@ -45,6 +48,11 @@ measure on `(a, b]` is the variation of `f.rightLim` on the closed interval `[a,
   `f.rightLim`.
 * `BoundedVariationOn.stieltjesMeasure_eq_vectorMeasure`: in a dense order, the measure is
   Mathlib's `BoundedVariationOn.vectorMeasure`.
+* `BoundedVariationOn.stieltjesMeasure_sub`: the Stieltjes vector measure of a difference.
+* `BoundedVariationOn.variation_stieltjesMeasure_Ioc_le_eVariationOn`: the variation of the measure
+  on `(a, b]` is at most the variation of `f` on `[a, b]`, if `f` is right-continuous at `b`.
+* `BoundedVariationOn.tendsto_setIntegral_stieltjesMeasure_of_tendsto_eVariationOn`: convergence of
+  the integrals of a bounded function when the integrators converge in variation.
 
 ## Implementation
 
@@ -66,6 +74,10 @@ construction there follows Mathlib's `Mathlib/MeasureTheory/VectorMeasure/Bounde
 construction does not need density is due to Rémy Degenne, who removed the assumption from Mathlib's
 file in commit `e8b8be42accc1531903ec603f41f6e39dce12083` of the branch `RD_stieltjesGaps` of his
 Mathlib fork (https://github.com/RemyDegenne/mathlib4), Apache 2.0, Copyright (c) 2026 Rémy Degenne.
+
+The convergence of the integrals when the integrators converge in variation is adapted from the same
+commit of brownian-motion, file `BrownianMotion/Ito/SecondOrder.lean`, declaration
+`tendsto_stieltjesIntegral_of_tendsto_eVariationOn`.
 -/
 
 public section
@@ -247,5 +259,50 @@ theorem stieltjesMeasure_eq_vectorMeasure [DenselyOrdered α] (hf : BoundedVaria
     hf.stieltjesMeasure = hf.vectorMeasure :=
   (hf.eq_stieltjesMeasure_of_apply_Ioc (fun _ _ hab ↦ hf.vectorMeasure_Ioc hab)
     fun a ha ↦ by rw [hf.vectorMeasure_singleton, leftLim_eq_of_isBot ha]).symm
+
+/-- The Stieltjes vector measure of a difference of functions of bounded variation is the
+difference of their Stieltjes vector measures. -/
+theorem stieltjesMeasure_sub {g : α → E} (hf : BoundedVariationOn f univ)
+    (hg : BoundedVariationOn g univ) :
+    (hf.sub hg).stieltjesMeasure = hf.stieltjesMeasure - hg.stieltjesMeasure := by
+  refine ((hf.sub hg).eq_stieltjesMeasure_of_apply_Ioc (fun a b hab ↦ ?_) fun a ha ↦ ?_).symm
+  · rw [_root_.sub_apply, hf.stieltjesMeasure_Ioc hab, hg.stieltjesMeasure_Ioc hab,
+      rightLim_sub hf hg, rightLim_sub hf hg, sub_sub_sub_comm]
+  · rw [_root_.sub_apply, hf.stieltjesMeasure_singleton_of_isBot ha,
+      hg.stieltjesMeasure_singleton_of_isBot ha, rightLim_sub hf hg, Pi.sub_apply,
+      sub_sub_sub_comm]
+
+/-- The variation on `(a, b]` of the Stieltjes vector measure of a function of bounded variation
+which is right-continuous at `b` is at most the variation of the function on `[a, b]`. On an order
+with gaps, the variation of the function on `(a, b]` is not a bound. -/
+theorem variation_stieltjesMeasure_Ioc_le_eVariationOn (hf : BoundedVariationOn f univ)
+    (hb : ContinuousWithinAt f (Ici b) b) :
+    hf.stieltjesMeasure.variation (Ioc a b) ≤ eVariationOn f (Icc a b) :=
+  hf.variation_stieltjesMeasure_Ioc.trans_le (eVariationOn.rightLim_Icc_le hb)
+
+/-- **Stieltjes integrals against integrators converging in variation**, on an order which may have
+gaps. Let `h i` and `g` have bounded variation, with `h i - g` eventually right-continuous at `b`,
+and let `v` be bounded on `(a, b]` and integrable there against `g` and eventually against `h i`. If
+the variation of `h i - g` on `[a, b]` tends to `0`, then the Stieltjes integrals of `v` on `(a, b]`
+against `h i` converge to its integral against `g`. In a dense order, the variation on `(a, b]`
+suffices, see `BoundedVariationOn.tendsto_setIntegral_vectorMeasure_of_tendsto_eVariationOn`. -/
+theorem tendsto_setIntegral_stieltjesMeasure_of_tendsto_eVariationOn [NormedSpace ℝ E]
+    {ι H G : Type*} [NormedAddCommGroup H] [NormedSpace ℝ H]
+    [NormedAddCommGroup G] [NormedSpace ℝ G] {l : Filter ι} {h : ι → α → E} {g : α → E}
+    {v : α → H} {C : ℝ} (hg : BoundedVariationOn g univ)
+    (hh : ∀ i, BoundedVariationOn (h i) univ)
+    (hb : ∀ᶠ i in l, ContinuousWithinAt (h i - g) (Ici b) b)
+    (hC : ∀ x ∈ Ioc a b, ‖v x‖ ≤ C) (hvg : hg.stieltjesMeasure.IntegrableOn v (Ioc a b))
+    (hvh : ∀ᶠ i in l, (hh i).stieltjesMeasure.IntegrableOn v (Ioc a b))
+    (hlim : Tendsto (fun i ↦ eVariationOn (h i - g) (Icc a b)) l (𝓝 0))
+    (B : H →L[ℝ] E →L[ℝ] G) :
+    Tendsto (fun i ↦ ∫ᵛ x in Ioc a b, v x ∂[B; (hh i).stieltjesMeasure]) l
+      (𝓝 (∫ᵛ x in Ioc a b, v x ∂[B; hg.stieltjesMeasure])) := by
+  refine VectorMeasure.tendsto_setIntegral_of_tendsto_variation_sub B hC hvg hvh
+    (tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim
+      (.of_forall fun _ ↦ zero_le) ?_)
+  filter_upwards [hb] with i hi
+  rw [← stieltjesMeasure_sub]
+  exact ((hh i).sub hg).variation_stieltjesMeasure_Ioc_le_eVariationOn hi
 
 end BoundedVariationOn

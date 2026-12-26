@@ -15,7 +15,7 @@ import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
 import TauCeti.Algebra.Notation.Indicator
 import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
-import TauCeti.Topology.Order.LeftStep
+import TauCeti.Topology.Order.LeftStep.Basic
 
 /-!
 # Elementary predictable sets and predictability of strongly adapted processes

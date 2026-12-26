@@ -32,6 +32,14 @@ of a function which is right-continuous at `b` is at most the variation of the f
 integrators converge in variation, so do the Stieltjes integrals of a bounded function which is
 integrable against the limiting integrator and eventually against the approximating ones
 (`BoundedVariationOn.tendsto_setIntegral_vectorMeasure_of_tendsto_eVariationOn`).
+
+## Provenance
+
+`BoundedVariationOn.tendsto_setIntegral_vectorMeasure_of_tendsto_eVariationOn` is adapted from
+brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
+`BrownianMotion/Ito/SecondOrder.lean`, declaration
+`tendsto_stieltjesIntegral_of_tendsto_eVariationOn`.
 -/
 
 public section

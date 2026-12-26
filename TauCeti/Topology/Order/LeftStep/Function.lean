@@ -25,8 +25,6 @@ is the left limit of `f` at `s`. So it is the right notion on an order which may
   extended by `0`, is left-continuous.
 * `TauCeti.norm_le_of_tendsto_coe_Iio_atTop`: a bound on the norm of `f` on `[a, b)` also bounds its
   left values on `(a, b]`.
-* `MonotoneOn.exists_mem_Ioc_sum_indicator_eq`: a function constant on the cells of a grid takes at
-  a point the value given by the cell of this point.
 * `TauCeti.tendsto_sum_indicator_Ioc`: for finer and finer grids `a = u 0 ≤ ⋯ ≤ u N = b`, the step
   functions equal to `f (u i)` on the cell `(u i, u (i + 1)]` converge to the left values of `f` at
   every point of `(a, b]`. Here the grids become fine in the sense that every interval `[c, d)` with
@@ -84,18 +82,6 @@ theorem norm_le_of_tendsto_coe_Iio_atTop [SeminormedAddGroup E] {f : X → E} {a
   filter_upwards [eventually_ge_atTop (⟨a, hs.1⟩ : Iio s)] with x hx
   exact hC x ⟨hx, x.property.trans_le hs.2⟩
 
-/-- A point `s` of `(u 0, u N]` lies in exactly one cell `(u i, u (i + 1)]` of the grid `u`, so that
-a function which is constant on the cells takes at `s` the value given by that cell. -/
-theorem _root_.MonotoneOn.exists_mem_Ioc_sum_indicator_eq [AddCommMonoid E] {N : ℕ} {u : ℕ → X}
-    (hu : MonotoneOn u (Iic N)) (y : ℕ → E) {s : X} (hs : s ∈ Ioc (u 0) (u N)) :
-    ∃ i < N, s ∈ Ioc (u i) (u (i + 1)) ∧
-      ∑ j ∈ Finset.range N, (Ioc (u j) (u (j + 1))).indicator (fun _ ↦ y j) s = y i := by
-  obtain ⟨i, hiN, hi⟩ := exists_lt_mem_Ioc_of_mem_Ioc hs
-  refine ⟨i, hiN, hi, ?_⟩
-  rw [Finset.sum_eq_single_of_mem i (Finset.mem_range.2 hiN) fun j hj hji ↦
-    indicator_of_notMem (hu.notMem_Ioc_of_mem_Ioc_of_ne (Finset.mem_range.1 hj) hiN hji hi) _,
-    indicator_of_mem hi]
-
 variable {l : Filter κ} {N : κ → ℕ} {u : κ → ℕ → X} {a b : X}
 
 /-- **Left-endpoint step functions converge to the left values.** Let the grids `u k` of `[a, b]`
@@ -114,7 +100,7 @@ theorem tendsto_sum_indicator_Ioc [AddCommMonoid E] [TopologicalSpace E] {f : X 
   filter_upwards [hfine (max a c) s (le_max_left _ _) (max_lt hs.1 c.property) hs.2]
     with k ⟨j, hjN, hj⟩
   obtain ⟨i, hiN, hi, hsum⟩ := (hu k).exists_mem_Ioc_sum_indicator_eq (fun i ↦ f (u k i))
-    (s := s) (by rwa [h0, hN])
+    (t := s) (by rwa [h0, hN])
   -- The grid point `u k j ∈ [c, s)` is at most the left end `u k i` of the cell containing `s`.
   have hji : j ≤ i := not_lt.1 fun h ↦
     (hi.2.trans (hu k (mem_Iic.2 hiN) (mem_Iic.2 hjN) h)).not_gt hj.2
