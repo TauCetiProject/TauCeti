@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Finiteness.Projective
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 public import TauCeti.LinearAlgebra.Dual.Basis
+import TauCeti.Algebra.Module.Projective.Complement
 
 /-!
 # Opposite duals of finite projective modules
@@ -42,13 +43,10 @@ variable {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
 finite projective modules they can be chosen uniformly, see `TauCeti.exists_sum_dual_smul_eq`. -/
 theorem exists_sum_dual_smul_eq_self [Module.Projective R M] (x : M) :
     ∃ (n : ℕ) (b : Fin n → M) (φ : Fin n → Module.Dual R M), ∑ j, φ j x • b j = x := by
-  obtain ⟨s, hs⟩ := Module.projective_def'.1 ‹Module.Projective R M›
-  let e := (s x).support.equivFin
-  refine ⟨_, fun j ↦ e.symm j, fun j ↦ FunLike.evalLinearMap R (M →₀ R) (e.symm j : M) ∘ₗ s, ?_⟩
-  have hx := LinearMap.congr_fun hs x
-  simp only [LinearMap.comp_apply, Finsupp.linearCombination_apply, Finsupp.sum, id_eq,
-    LinearMap.id_apply, ← Finset.sum_coe_sort (s x).support] at hx
-  simpa [e.symm.sum_comp fun m : (s x).support ↦ s x m • (m : M)] using hx
+  obtain ⟨n, b, a, h⟩ := (LinearMap.toSpanSingleton R M x).exists_comp_comp_eq_self_of_projective
+  refine ⟨n, fun j ↦ a (Pi.single j 1), fun j ↦ LinearMap.proj j ∘ₗ b, ?_⟩
+  simpa only [LinearMap.comp_apply, LinearMap.proj_apply, LinearMap.toSpanSingleton_apply,
+    one_smul, ← map_smul, ← map_sum, ← pi_eq_sum_univ'] using LinearMap.congr_fun h 1
 
 -- The free case transports the coordinates `Module.Basis.oppositeDualEquiv`. The other cases use
 -- `Module.Finite.exists_comp_eq_id_of_projective`, following the retract argument of
