@@ -10,6 +10,8 @@ public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Weyl
 import TauCeti.Algebra.LinearRecurrence.Alternating
 import TauCeti.GroupTheory.Coxeter.Dihedral
 import TauCeti.GroupTheory.Coxeter.Length
+import TauCeti.LinearAlgebra.Reflection
+import TauCeti.QuantumGroups.QuantumInteger.TwoColored
 
 /-!
 # The sign criterion for the Weyl group of a realization
@@ -41,11 +43,13 @@ Cartan product larger than `4`. One inducts on the length of `w`
 factors `w = u v` with `u` a minimal coset representative for the standard parabolic subgroup on
 `{i, j}` and `v` in it, the lengths adding, and the induction hypothesis applies to `u` at `i` and
 at `j`. The rank-two input is that an alternating word `⋯ sᵢ sⱼ` shorter than `mᵢⱼ` sends `αᵢ` to
-an integral combination `c αᵢ + c' αⱼ` with `c, c' ≥ 0`. The coefficients satisfy
-`cₙ₊₂ = bₙ cₙ₊₁ - cₙ` with multipliers `bₙ` alternating between `-A j i` and `-A i j`, so they
-are the sequence `TauCeti.rankTwoDenom` starting from `0` and `1`. They are checked directly for the
-four finite Cartan products, and for a Cartan product at least `4` the two-step
-recurrence `cₙ₊₄ = (A i j A j i - 2) cₙ₊₂ - cₙ` keeps the coefficients of each parity nondecreasing
+an integral combination `c αᵢ + c' αⱼ` with `c, c' ≥ 0`. By
+`Module.preReflection_mul_preReflection_pow_apply_self` the coefficients are two-colored quantum
+numbers at `A i j` and `A j i`, up to sign. With the signs they satisfy `cₙ₊₂ = bₙ cₙ₊₁ - cₙ` with
+multipliers `bₙ` alternating between `-A j i` and `-A i j`, so they are the sequence
+`TauCeti.rankTwoDenom` starting from `0` and `1`. They are checked directly for the four finite
+Cartan products, and for a Cartan product at least `4` the two-step recurrence
+`cₙ₊₄ = (A i j A j i - 2) cₙ₊₂ - cₙ` keeps the coefficients of each parity nondecreasing
 (`cₙ ≤ cₙ₊₂`), hence nonnegative (`TauCeti.rankTwoDenom_second_nonneg`).
 
 ## Main results
@@ -131,6 +135,20 @@ variable {K H : Type*} [Field K] [AddCommGroup H] [Module K H]
   (R : CartanRealization (A.map (Int.cast : ℤ → K)) H) (hA : ∀ i, A.map (Int.cast : ℤ → K) i i = 2)
   (hzero : ∀ i j, A i j = 0 ↔ A j i = 0) (hneg : ∀ i j, i ≠ j → A i j ≤ 0)
 
+/-- For integers `a` and `b`, the terms of `rankTwoDenom (-b) (-a) 0 1` are the two-colored quantum
+numbers at `a` and `b` in odd degree, and the negatives of those at `b` and `a` in even degree. -/
+private theorem intCast_rankTwoDenom_neg_neg (a b : ℤ) (n : ℕ) :
+    ((rankTwoDenom (-b) (-a) 0 1 n : ℤ) : K) =
+      if Even n then -twoColoredQInt (b : K) (a : K) n else twoColoredQInt (a : K) (b : K) n := by
+  rw [← twoColoredQInt_eq_rankTwoDenom,
+    ← eq_intCast (Int.castRingHom K) (twoColoredQInt (-b) (-a) n), RingHom.map_twoColoredQInt]
+  simp only [eq_intCast, Int.cast_neg, twoColoredQInt_neg_neg]
+  split_ifs with hn
+  · rw [hn.add_one.neg_one_pow, neg_one_mul]
+  · have hn := Nat.not_even_iff_odd.mp hn
+    rw [hn.add_one.neg_one_pow, one_mul]
+    exact twoColoredQInt_comm_of_odd _ _ hn
+
 /-- The alternating word of length `k` ending in `j` sends `αᵢ` to an explicit integral combination
 of `αᵢ` and `αⱼ`, whose two coefficients are consecutive terms of the alternating sequence
 `TauCeti.rankTwoDenom` starting from `0` and `1`, and exchange places at each step. -/
@@ -144,22 +162,36 @@ private theorem coxeterHom_wordProd_alternatingWord_root (i j : I) (k : ℕ) :
       else
         rankTwoDenom (-A j i) (-A i j) 0 1 k • R.root i +
           rankTwoDenom (-A j i) (-A i j) 0 1 (k + 1) • R.root j := by
-  induction k with
-  | zero => simp [CoxeterSystem.alternatingWord]
-  | succ k ih =>
-    rw [CoxeterSystem.alternatingWord_succ', CoxeterSystem.wordProd_cons, map_mul,
-      mul_apply_eq_comp, ih, rankTwoDenom_add_two]
-    by_cases hk : Even k
-    · have hk' : ¬Even (k + 1) := Nat.not_even_iff_odd.mpr hk.add_one
-      simp only [hk, hk', ↓reduceIte, CoxeterMatrix.toCoxeterSystem_simple, coxeterHom_simple,
-        map_add, map_zsmul, simpleReflection_root_self]
-      simp only [simpleReflection_root, Matrix.map_apply]
-      module
-    · have hk' : Even (k + 1) := Nat.even_add_one.mpr hk
-      simp only [hk, hk', ↓reduceIte, CoxeterMatrix.toCoxeterSystem_simple, coxeterHom_simple,
-        map_add, map_zsmul, simpleReflection_root_self]
-      simp only [simpleReflection_root, Matrix.map_apply]
-      module
+  -- In the endomorphism ring of `H*` the simple reflections act as pre-reflections.
+  obtain ⟨ψ, hψ⟩ : ∃ ψ : (coxeterMatrixOfGeneralizedCartanMatrix A).Group →*
+      Module.End K (Dual K H), ∀ w v, R.coxeterHom hA hzero w v = ψ w v :=
+    ⟨LinearEquiv.automorphismGroup.toLinearMapMonoidHom.comp (R.coxeterHom hA hzero),
+      fun _ _ ↦ rfl⟩
+  have hs (i : I) : ψ ((coxeterMatrixOfGeneralizedCartanMatrix A).toCoxeterSystem.simple i) =
+      preReflection (R.root i) (Dual.eval K H (R.coroot i)) := LinearMap.ext fun v ↦ by
+    rw [← hψ, CoxeterMatrix.toCoxeterSystem_simple, coxeterHom_simple, simpleReflection_apply,
+      preReflection_apply, Dual.eval_apply]
+  have hval (i j : I) : Dual.eval K H (R.coroot i) (R.root j) = (A i j : K) := by
+    rw [Dual.eval_apply, R.root_coroot, Matrix.map_apply]
+  have htwo (i : I) : Dual.eval K H (R.coroot i) (R.root i) = 2 := by
+    rw [Dual.eval_apply, R.root_coroot_two hA]
+  rw [CoxeterSystem.prod_alternatingWord_eq_mul_pow, hψ]
+  obtain ⟨n, rfl | rfl⟩ := k.even_or_odd'
+  · have hodd : ¬Even (2 * n + 1) := Nat.not_even_two_mul_add_one n
+    have hdiv : 2 * n / 2 = n := by omega
+    simp only [even_two_mul, ↓reduceIte, one_mul, hdiv, map_pow, map_mul, hs]
+    rw [preReflection_mul_preReflection_pow_apply_self (htwo i) (htwo j), hval, hval]
+    simp only [← Int.cast_smul_eq_zsmul K, intCast_rankTwoDenom_neg_neg, even_two_mul, hodd,
+      ↓reduceIte, neg_smul, sub_eq_add_neg]
+  · have hodd : ¬Even (2 * n + 1) := Nat.not_even_two_mul_add_one n
+    have heven : Even (2 * n + 2) := (even_two_mul n).add even_two
+    have hdiv : (2 * n + 1) / 2 = n := by omega
+    rw [show 2 * n + 1 + 1 = 2 * n + 2 from rfl]
+    simp only [hodd, ↓reduceIte, hdiv, map_pow, map_mul, hs]
+    rw [mul_apply_eq_comp,
+      preReflection_preReflection_mul_preReflection_pow_apply_self (htwo i) (htwo j), hval, hval]
+    simp only [← Int.cast_smul_eq_zsmul K, intCast_rankTwoDenom_neg_neg, heven, hodd,
+      ↓reduceIte, neg_smul, sub_eq_add_neg]
 
 include hneg in
 /-- **The rank-two case of the sign criterion.** An element `v` of the standard parabolic subgroup

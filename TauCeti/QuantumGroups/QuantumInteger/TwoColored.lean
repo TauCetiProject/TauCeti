@@ -43,8 +43,8 @@ a Coxeter system.
   odd `n`, and `[2]_t [n]_s = [2]_s [n]_t` for even `n`.
 * `TauCeti.twoColoredQInt_add_two_eq_ite`: the recursion within one color, whose multiplier
   alternates between `[2]_s` and `[2]_t`.
-* `TauCeti.twoColoredQInt_eq_rankTwoDenom`: over `ℤ` these are the solution `TauCeti.rankTwoDenom`
-  of the alternating recurrence with initial values `0` and `1`.
+* `TauCeti.twoColoredQInt_eq_rankTwoDenom`: these are the solution `TauCeti.rankTwoDenom` of the
+  alternating recurrence with initial values `0` and `1`.
 * `TauCeti.twoColoredQInt_neg_neg`: the effect of the sign change of `[2]_s` and `[2]_t` that
   relates the two conventions in the literature.
 * `RingHom.map_twoColoredQInt`: compatibility with ring homomorphisms.
@@ -139,12 +139,12 @@ theorem twoColoredQInt_add_two_eq_ite (x y : R) (n : ℕ) :
   · rw [twoColoredQInt_comm_of_odd y x hn.add_one]
   · rw [mul_twoColoredQInt_of_even x y (Nat.not_even_iff_odd.mp hn).add_one]
 
-/-- Over `ℤ` the two-colored quantum numbers are the solution of the alternating rank-two
-recurrence with initial values `0` and `1`. -/
-theorem twoColoredQInt_eq_rankTwoDenom (b c : ℤ) :
-    twoColoredQInt b c = rankTwoDenom b c 0 1 :=
-  eq_rankTwoDenom (twoColoredQInt_zero b c) (twoColoredQInt_one b c)
-    (twoColoredQInt_add_two_eq_ite b c)
+/-- The two-colored quantum numbers are the solution of the alternating rank-two recurrence with
+initial values `0` and `1`. -/
+theorem twoColoredQInt_eq_rankTwoDenom (x y : R) :
+    twoColoredQInt x y = rankTwoDenom x y 0 1 :=
+  eq_rankTwoDenom (twoColoredQInt_zero x y) (twoColoredQInt_one x y)
+    (twoColoredQInt_add_two_eq_ite x y)
 
 /-- Negating both `[2]_s` and `[2]_t` multiplies `[n]_s` by `(-1) ^ (n + 1)`. -/
 theorem twoColoredQInt_neg_neg (x y : R) (n : ℕ) :

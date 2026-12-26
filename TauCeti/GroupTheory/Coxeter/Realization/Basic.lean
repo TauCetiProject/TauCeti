@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.Coxeter.Basic
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
 public import TauCeti.LinearAlgebra.Reflection
 public import TauCeti.RepresentationTheory.BaseChange
+import TauCeti.GroupTheory.Coxeter.Basic
 
 /-!
 # Realizations of a Coxeter matrix
@@ -82,12 +83,6 @@ structure Realization where
   isLiftable : M.IsLiftable fun s ↦ preReflection (root s) (coroot s)
 
 variable {M k X}
-
-/-- The images of the simple reflections under a homomorphism out of the group of a Coxeter system
-satisfy the Coxeter relations. -/
-private theorem isLiftable_of_monoidHom {W G : Type*} [Group W] [Monoid G] (cs : CoxeterSystem M W)
-    (φ : W →* G) {f : B → G} (h : ∀ s, φ (cs.simple s) = f s) : M.IsLiftable f := fun s t ↦ by
-  rw [← h, ← h, ← map_mul, ← map_pow, cs.simple_mul_simple_pow, map_one]
 
 namespace Realization
 
@@ -191,7 +186,7 @@ def dual : Realization M k (Dual k X) where
   root := P.coroot
   coroot s := Dual.eval k X (P.root s)
   coroot_root := P.coroot_root
-  isLiftable := isLiftable_of_monoidHom M.toCoxeterSystem _
+  isLiftable := M.toCoxeterSystem.isLiftable_of_monoidHom _
     (P.dual_representation_simple M.toCoxeterSystem)
 
 /-- The roots of the dual realization are the coroots. -/
@@ -236,7 +231,7 @@ def baseChange : Realization M A (A ⊗[k] X) where
   coroot s := (P.coroot s).baseChange A
   coroot_root s := by
     rw [Dual.baseChange_apply_tmul, coroot_root, ofNat_smul_eq_nsmul, nsmul_one, Nat.cast_ofNat]
-  isLiftable := isLiftable_of_monoidHom M.toCoxeterSystem
+  isLiftable := M.toCoxeterSystem.isLiftable_of_monoidHom
     ((P.representation M.toCoxeterSystem).baseChange A) fun s ↦ by
       rw [Representation.baseChange_apply, representation_simple, reflection_def,
         baseChange_preReflection]
@@ -275,6 +270,9 @@ theorem representation_baseChange :
 def IsSymmetric : Prop :=
   P.cartanMatrix.IsSymm
 
+/-- A realization is symmetric exactly when its Cartan matrix is a symmetric matrix. -/
+theorem isSymmetric_def : P.IsSymmetric ↔ P.cartanMatrix.IsSymm := Iff.rfl
+
 /-- A realization is symmetric exactly when `α_s^∨(α_t) = α_t^∨(α_s)` for all `s` and `t`. -/
 theorem isSymmetric_iff :
     P.IsSymmetric ↔ ∀ s t, P.coroot s (P.root t) = P.coroot t (P.root s) := by
@@ -290,6 +288,9 @@ theorem isSymmetric_dual_iff : P.dual.IsSymmetric ↔ P.IsSymmetric := by
 /-- A realization is **faithful** if the group of the Coxeter system acts faithfully on `X`. -/
 def IsFaithful : Prop :=
   Function.Injective (P.representation cs)
+
+/-- A realization is faithful exactly when its representation is injective. -/
+theorem isFaithful_def : P.IsFaithful cs ↔ Function.Injective (P.representation cs) := Iff.rfl
 
 /-- A realization is faithful exactly when only the identity of `W` acts as the identity. -/
 theorem isFaithful_iff :
