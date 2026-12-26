@@ -47,9 +47,10 @@ Weil restriction, and of the morphism forgetting the level structure, is not tre
   restrict it along `N' ⟶ N`, functorially up to the isomorphisms
   `TauCeti.AlgebraicGeometry.vectorBundleLevelStack.restrictId` and
   `TauCeti.AlgebraicGeometry.vectorBundleLevelStack.restrictComp`;
-* `TauCeti.AlgebraicGeometry.vectorBundleLevelStack.trivialization_map_obj`,
-  `TauCeti.AlgebraicGeometry.vectorBundleLevelStack.trivialization_restrict`: the trivializations of
-  a base change along `T' ⟶ T`, and of a restriction along `N' ⟶ N`, are pullbacks;
+* `TauCeti.AlgebraicGeometry.vectorBundleLevelStack.trivialization_map_obj_hom`,
+  `TauCeti.AlgebraicGeometry.vectorBundleLevelStack.trivialization_restrict_app_obj_hom`: the
+  trivializations of a base change along `T' ⟶ T`, and of a restriction along `N' ⟶ N`, are
+  pullbacks;
 * `TauCeti.AlgebraicGeometry.vectorBundleLevelStack.levelGroupMulEquiv`: the group acting on level
   structures over `T` is `GL_n(Γ(T ×_B N, 𝒪))`, compatibly with base change
   (`TauCeti.AlgebraicGeometry.vectorBundleLevelStack.mappingConstAutMap_levelGroupMulEquiv`), and
@@ -61,8 +62,9 @@ Weil restriction, and of the morphism forgetting the level structure, is not tre
   transitive on the level structures of a fixed bundle;
 * `TauCeti.AlgebraicGeometry.vectorBundleLevelStack.isLocallyEssSurj_forget`: for `N` finite over
   `B`, level structures exist Zariski locally on `T`;
-* `TauCeti.AlgebraicGeometry.vectorBundleLevelStack.isEquivalence_forget_app`: for `N = ∅` there is
-  nothing to choose, and forgetting the level structure is an equivalence.
+* `TauCeti.AlgebraicGeometry.vectorBundleLevelStack.isEquivalence_forget_app`: if `T ×_B N` is
+  empty, for instance for `N = ∅`, there is nothing to choose, and forgetting the level structure is
+  an equivalence over `T`.
 
 ## References
 
@@ -324,7 +326,9 @@ lemma trivialization_mk (E : (vectorBundleStack n X).obj (.mk (op T)))
       ((vectorBundleStack.objEquiv n X T).functor.obj E).of ≅
         FixedRank.free (pullback T.hom N.hom) n) :
     trivialization (mk E φ) = φ :=
-  (framingEquiv i E).apply_symm_apply φ
+  (congrArg (framingEquiv i E)
+    (Pseudofunctor.framedMapping.framing_mk E ((framingEquiv i E).symm φ))).trans
+      ((framingEquiv i E).apply_symm_apply φ)
 
 /-- A vector bundle with level structure is given by its bundle and its trivialization. -/
 @[simp]
@@ -431,7 +435,7 @@ lemma trivialization_hom (x : (vectorBundleLevelStack n i).obj (.mk (op T))) :
 `g : T' ⟶ T` is the pullback of the trivialization of `x` along `T' ×_B N ⟶ T ×_B N`, through the
 identifications of the pullbacks of the underlying bundle and of the free sheaf. -/
 @[simp]
-theorem trivialization_map_obj {T' : Over B} (g : T' ⟶ T)
+theorem trivialization_map_obj_hom {T' : Over B} (g : T' ⟶ T)
     (x : (vectorBundleLevelStack n i).obj (.mk (op T))) :
     (trivialization (((vectorBundleLevelStack n i).map g.op.toLoc).toFunctor.obj x)).hom =
       (FixedRank.pullback (((Over.fiberProduct B).map i).app T')).map
@@ -460,6 +464,10 @@ theorem trivialization_map_obj {T' : Over B} (g : T' ⟶ T)
     (trivialization_hom x)
   rw [Descent.vectorBundlePseudofunctorCoreEquivPullbackIso_hom_app] at h'
   rw [vectorBundleStack.mapObjEquivIso_hom_app]
+  -- `h'` is about `Descent.vectorBundlePseudofunctorEquiv`, whose core is
+  -- `vectorBundleStack.objEquiv` by definition, and about the fibres and pullback functors of the
+  -- stack over `T' ×_B X`, which are those of the mapping pseudofunctor by definition. `rw` does
+  -- not see through either.
   refine (trivialization_hom (((vectorBundleLevelStack n i).map g.op.toLoc).toFunctor.obj x)).trans
     (Eq.trans ?_ h')
   exact congrArg (fun f ↦ ((Descent.vectorBundlePseudofunctorCoreEquivPullbackIso n
@@ -470,7 +478,7 @@ theorem trivialization_map_obj {T' : Over B} (g : T' ⟶ T)
 `j : N' ⟶ N` is the pullback of the trivialization of `x` along `T ×_B N' ⟶ T ×_B N`, through the
 identifications of the pullbacks of the underlying bundle and of the free sheaf. -/
 @[simp]
-theorem trivialization_restrict {N' : Over B} (j : N' ⟶ N) (k : N' ⟶ X) (h : j ≫ i = k)
+theorem trivialization_restrict_app_obj_hom {N' : Over B} (j : N' ⟶ N) (k : N' ⟶ X) (h : j ≫ i = k)
     (x : (vectorBundleLevelStack n i).obj (.mk (op T))) :
     (trivialization (((restrict n i j k h).app (.mk (op T))).toFunctor.obj x)).hom =
       eqToHom (congrArg (fun p ↦ (FixedRank.pullback p).obj ((vectorBundleStack.objEquiv n X
@@ -487,6 +495,8 @@ theorem trivialization_restrict {N' : Over B} (j : N' ⟶ N) (k : N' ⟶ X) (h :
     (Descent.mapFreeVectorBundleIso n (Over.fiberProductSnd N' T)).hom
     (mappingConstRestrictIso_hom_comp_mapFreeVectorBundleIso n j T)
   rw [Pseudofunctor.mappingRestrictComp_hom_as_app] at h'
+  -- As in `trivialization_map_obj_hom`, `vectorBundleStack.objEquiv` and the mapping pseudofunctor
+  -- are unfolded here, by definition.
   refine (trivialization_hom (((restrict n i j k h).app (.mk (op T))).toFunctor.obj x)).trans
     (Eq.trans ?_ (Descent.vectorBundlePseudofunctorEquiv_map_mapComp'_comp_iso_hom n
       (((Over.fiberProduct B).map j).app T) (((Over.fiberProduct B).map i).app T)
@@ -630,6 +640,9 @@ theorem trivialization_smul_hom_hom_hom
       (trivialization x).hom.hom.hom ≫
         (freeMatrixHom (A.val.submatrix ULift.down ULift.down)).hom := by
   rw [trivialization_smul, ← Descent.autFreeVectorBundleMulEquiv_apply_asIso_hom_iso_hom_hom_hom]
+  -- Composition in the full subcategory `FixedRank` is that of the underlying modules by
+  -- definition. `rw` with the projection lemmas fails, because the modules are free sheaves only by
+  -- definition.
   exact congrArg (_ ≫ ·) (vectorBundleStack.objEquiv_functor_map_iso_hom_hom_hom n N T _)
 
 /-- **Level structures on a fixed bundle are simply transitively permuted by the level group.** For
@@ -686,15 +699,14 @@ theorem isLocallyEssSurj_forget [IsFinite N.hom] {J : GrothendieckTopology Schem
       (Descent.vectorBundlePseudofunctor n).core i).naturality g.op.toLoc)).app E ≪≫ φ),
       ⟨Iso.refl _⟩⟩
 
-/-- **Empty level.** If `N` is empty, forgetting the level structure is an equivalence over every
-`T`. -/
-theorem isEquivalence_forget_app [IsEmpty N.left] (T : LocallyDiscrete (Over B)ᵒᵖ) :
+/-- **Empty level.** If `T ×_B N` is empty, forgetting the level structure is an equivalence over
+`T`. In particular it is an equivalence over every `T` if `N` is empty. -/
+theorem isEquivalence_forget_app (T : LocallyDiscrete (Over B)ᵒᵖ)
+    [IsEmpty ↥(pullback T.as.unop.hom N.hom)] :
     ((forget n i).app T).toFunctor.IsEquivalence := by
   refine Pseudofunctor.isEquivalence_framedMappingForget_app.{u, u, u + 1, u + 1} _ _ _ T
     fun x y ↦ ?_
   let e := vectorBundleStack.objEquiv n N T.as.unop
-  have : IsEmpty ↥(pullback T.as.unop.hom N.hom) :=
-    Function.isEmpty (pullback.snd T.as.unop.hom N.hom)
   have : Unique (e.functor.obj x ⟶ e.functor.obj y) :=
     { default := ⟨default, default, Subsingleton.elim _ _, Subsingleton.elim _ _⟩
       uniq _ := Core.hom_ext (Subsingleton.elim _ _) }

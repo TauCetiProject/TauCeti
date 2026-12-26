@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Descent.FiniteLocallyFreeSheaf.FixedRank
 public import TauCeti.AlgebraicGeometry.VectorBundle.Free.Basic
+import TauCeti.AlgebraicGeometry.Modules.Pullback.Free
 import TauCeti.CategoryTheory.Bicategory.Functor.Cat
 import TauCeti.CategoryTheory.EqToHom
 
@@ -96,7 +97,7 @@ theorem mapFreeVectorBundleIso_comp (f : X ⟶ Y) (g : Y ⟶ Z) (h : X ⟶ Z) (h
       Pseudofunctor.mapComp'_eq_mapComp _ _ _]
   refine Core.hom_ext (ObjectProperty.hom_ext _ (ObjectProperty.hom_ext _ ?_))
   -- On underlying modules this is the compatibility of the pullbacks of `𝒪^n`.
-  exact pullbackObjFreeIso_comp f g (ULift.{u} (Fin n))
+  exact Scheme.Modules.pullbackObjFreeIso_comp f g (ULift.{u} (Fin n))
 
 /-- For a morphism `f` equal to an identity, the identification of the pullback of the free sheaf
 along `f` is the unit comparison of the stack of vector bundles. -/
@@ -256,6 +257,8 @@ theorem vectorBundlePseudofunctorEquiv_map_isoMapOfCommSq_comp_iso_hom {Y' : Sch
       ← cancel_epi ((vectorBundlePseudofunctorEquiv n X).functor.core.map (c.hom.toNatTrans.app E)),
       Iso.hom_inv_id_app_assoc, ← Functor.map_comp, Cat.Hom.hom_inv_id_toNatTrans_app,
       CategoryTheory.Functor.map_id, reassoc_of% h₂, Iso.inv_hom_id_app_assoc, Iso.hom_inv_id_app]
+    -- Both sides are the identity of the same object, spelled through the two pullback functors of
+    -- the pseudofunctor and through `FixedRank.pullback`, which agree by definition.
     rfl
   have h₃ := vectorBundlePseudofunctorEquiv_map_mapComp'_comp_iso_hom n f' g' (f ≫ g) h.symm E t hτ
   rw [Pseudofunctor.isoMapOfCommSq_eq _ sq (f ≫ g).op.toLoc rfl, Iso.trans_hom, Iso.symm_hom,
@@ -315,6 +318,10 @@ theorem map_autFreeVectorBundleMulEquiv (f : X ⟶ Y)
   have h := pullback_map_freeMatrixHom_comp_pullbackObjFreeIso_hom f
     (A.val.submatrix (ULift.down.{u}) ULift.down)
   rw [← autFreeVectorBundleMulEquiv_apply_asIso_hom_iso_hom_hom_hom] at h
+  -- On modules, the pullback functor of the stack is `Scheme.Modules.pullback f` and composition in
+  -- the core and in the full subcategories is that of modules, by definition. `rw` with the
+  -- projection lemmas fails, because the modules of the goal are the free sheaves of `h` only by
+  -- definition.
   exact h.trans (congrArg (_ ≫ ·)
     (autFreeVectorBundleMulEquiv_apply_asIso_hom_iso_hom_hom_hom n (A.map f.appTop.hom)).symm)
 

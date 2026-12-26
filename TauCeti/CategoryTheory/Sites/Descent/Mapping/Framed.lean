@@ -77,19 +77,14 @@ over `T` of the mapping pseudofunctor out of `N`. -/
 noncomputable def mappingConst (T : LocallyDiscrete (Over B)ᵒᵖ) : (mapping F N).obj T :=
   (F.map (Over.fiberProductSnd N T.as.unop).op.toLoc).toFunctor.obj G
 
-private lemma fiberProductSnd_comp {T T' : LocallyDiscrete (Over B)ᵒᵖ} (g : T ⟶ T') :
-    (Over.fiberProductSnd N T.as.unop).op.toLoc ≫
-        (((Over.fiberProduct B).obj N).map g.as.unop).op.toLoc =
-      (Over.fiberProductSnd N T'.as.unop).op.toLoc := by
-  rw [← Quiver.Hom.comp_toLoc, ← op_comp, Over.fiberProduct_obj_map_comp_fiberProductSnd]
-
 /-- The pullback of `G` to `T' ×_B N` is the pullback along `T' ⟶ T` of its pullback to `T ×_B N`,
 by the composition comparison of `F`. -/
 noncomputable def mappingConstIso {T T' : LocallyDiscrete (Over B)ᵒᵖ} (g : T ⟶ T') :
     mappingConst F N G T' ≅ ((mapping F N).map g).toFunctor.obj (mappingConst F N G T) :=
   (Cat.Hom.toNatIso (F.mapComp' (Over.fiberProductSnd N T.as.unop).op.toLoc
     (((Over.fiberProduct B).obj N).map g.as.unop).op.toLoc
-    (Over.fiberProductSnd N T'.as.unop).op.toLoc (fiberProductSnd_comp N g))).app G
+    (Over.fiberProductSnd N T'.as.unop).op.toLoc
+    (Over.toLoc_op_fiberProductSnd_comp N g.as.unop))).app G
 
 /-- The comparison `mappingConstIso` is a composition comparison of `F`. -/
 lemma mappingConstIso_hom {T T' : LocallyDiscrete (Over B)ᵒᵖ} (g : T ⟶ T') :
@@ -97,8 +92,7 @@ lemma mappingConstIso_hom {T T' : LocallyDiscrete (Over B)ᵒᵖ} (g : T ⟶ T')
       (F.mapComp' (Over.fiberProductSnd N T.as.unop).op.toLoc
         (((Over.fiberProduct B).obj N).map g.as.unop).op.toLoc
         (Over.fiberProductSnd N T'.as.unop).op.toLoc
-        (by rw [← Quiver.Hom.comp_toLoc, ← op_comp,
-          Over.fiberProduct_obj_map_comp_fiberProductSnd])).hom.toNatTrans.app G :=
+        (Over.toLoc_op_fiberProductSnd_comp N g.as.unop)).hom.toNatTrans.app G :=
   (rfl)
 
 /-- The inverse of `mappingConstIso` is an inverse composition comparison of `F`. -/
@@ -107,8 +101,7 @@ lemma mappingConstIso_inv {T T' : LocallyDiscrete (Over B)ᵒᵖ} (g : T ⟶ T')
       (F.mapComp' (Over.fiberProductSnd N T.as.unop).op.toLoc
         (((Over.fiberProduct B).obj N).map g.as.unop).op.toLoc
         (Over.fiberProductSnd N T'.as.unop).op.toLoc
-        (by rw [← Quiver.Hom.comp_toLoc, ← op_comp,
-          Over.fiberProduct_obj_map_comp_fiberProductSnd])).inv.toNatTrans.app G :=
+        (Over.toLoc_op_fiberProductSnd_comp N g.as.unop)).inv.toNatTrans.app G :=
   (rfl)
 
 /-- The point of the mapping pseudofunctor out of `N` given by an object `G` of `F` over `N`: over
@@ -122,13 +115,20 @@ noncomputable def mappingPoint : Stack.terminal ⟶ mapping F N :=
     (fun f g ↦ by
       rw [mapping_mapComp]
       exact (F.mapComp'_hom_app_comp_map_mapComp'_hom_app _ _ _ _ _ _
-        (fiberProductSnd_comp N f) _ (fiberProductSnd_comp N g) G).symm)
+        (Over.toLoc_op_fiberProductSnd_comp N f.as.unop) _
+        (Over.toLoc_op_fiberProductSnd_comp N g.as.unop) G).symm)
 
 /-- Over `T`, the point given by `G` is the constant functor at the pullback of `G`. -/
 @[simp]
 lemma mappingPoint_app_toFunctor (T : LocallyDiscrete (Over B)ᵒᵖ) :
     ((mappingPoint F N G).app T).toFunctor = (Functor.const _).obj (mappingConst F N G T) :=
   Stack.terminal.point_app_toFunctor _ _ _ _ T
+
+/-- Over `T`, the point given by `G` takes every morphism to an identity. -/
+lemma mappingPoint_app_map (T : LocallyDiscrete (Over B)ᵒᵖ)
+    {x y : (Stack.terminal (C := Over B)).obj T} (f : x ⟶ y) :
+    ((mappingPoint F N G).app T).toFunctor.map f = 𝟙 (mappingConst F N G T) :=
+  (rfl)
 
 /-- The naturality isomorphisms of the point given by `G` are the comparisons `mappingConstIso`. -/
 @[simp]
@@ -181,29 +181,18 @@ section Restrict
 variable {N} {N' : Over B} (j : N' ⟶ N) {G} {G' : F.obj (.mk (op N'.left))}
   (e : (F.map j.left.op.toLoc).toFunctor.obj G ≅ G')
 
-private lemma commSq_fiberProductSnd (T : LocallyDiscrete (Over B)ᵒᵖ) :
-    CommSq (Over.fiberProductSnd N T.as.unop).op.toLoc j.left.op.toLoc
-      (((Over.fiberProduct B).map j).app T.as.unop).op.toLoc
-      (Over.fiberProductSnd N' T.as.unop).op.toLoc :=
-  ⟨by rw [← Quiver.Hom.comp_toLoc, ← Quiver.Hom.comp_toLoc, ← op_comp, ← op_comp,
-    Over.fiberProduct_map_app_comp_fiberProductSnd]⟩
-
 /-- The restriction along `j : N' ⟶ N` of the pullback of `G` to `T ×_B N` is the pullback of `G'`
 to `T ×_B N'`, for an identification `e` of the pullback of `G` along `j` with `G'`. -/
 noncomputable def mappingConstRestrictIso (T : LocallyDiscrete (Over B)ᵒᵖ) :
     ((mappingRestrict F j).app T).toFunctor.obj (mappingConst F N G T) ≅ mappingConst F N' G' T :=
-  (Cat.Hom.toNatIso (F.isoMapOfCommSq (commSq_fiberProductSnd j T))).app G ≪≫
+  (Cat.Hom.toNatIso (F.isoMapOfCommSq (Over.commSq_toLoc_op_fiberProductSnd j T.as.unop))).app G ≪≫
     (F.map (Over.fiberProductSnd N' T.as.unop).op.toLoc).toFunctor.mapIso e
 
 /-- The identification `mappingConstRestrictIso` is the comparison of `F` for the commutative square
 formed by the projections to `N` and `N'`, followed by the pullback of `e`. -/
 lemma mappingConstRestrictIso_hom (T : LocallyDiscrete (Over B)ᵒᵖ) :
     (mappingConstRestrictIso F j e T).hom =
-      (F.isoMapOfCommSq (t := (Over.fiberProductSnd N T.as.unop).op.toLoc) (l := j.left.op.toLoc)
-        (r := (((Over.fiberProduct B).map j).app T.as.unop).op.toLoc)
-        (b := (Over.fiberProductSnd N' T.as.unop).op.toLoc)
-        ⟨by rw [← Quiver.Hom.comp_toLoc, ← Quiver.Hom.comp_toLoc, ← op_comp, ← op_comp,
-          Over.fiberProduct_map_app_comp_fiberProductSnd]⟩).hom.toNatTrans.app G ≫
+      (F.isoMapOfCommSq (Over.commSq_toLoc_op_fiberProductSnd j T.as.unop)).hom.toNatTrans.app G ≫
         (F.map (Over.fiberProductSnd N' T.as.unop).op.toLoc).toFunctor.map e.hom :=
   (rfl)
 
@@ -212,11 +201,8 @@ inverse comparison of `F` for the commutative square formed by the projections t
 lemma mappingConstRestrictIso_inv (T : LocallyDiscrete (Over B)ᵒᵖ) :
     (mappingConstRestrictIso F j e T).inv =
       (F.map (Over.fiberProductSnd N' T.as.unop).op.toLoc).toFunctor.map e.inv ≫
-        (F.isoMapOfCommSq (t := (Over.fiberProductSnd N T.as.unop).op.toLoc) (l := j.left.op.toLoc)
-          (r := (((Over.fiberProduct B).map j).app T.as.unop).op.toLoc)
-          (b := (Over.fiberProductSnd N' T.as.unop).op.toLoc)
-          ⟨by rw [← Quiver.Hom.comp_toLoc, ← Quiver.Hom.comp_toLoc, ← op_comp, ← op_comp,
-            Over.fiberProduct_map_app_comp_fiberProductSnd]⟩).inv.toNatTrans.app G :=
+        (F.isoMapOfCommSq
+          (Over.commSq_toLoc_op_fiberProductSnd j T.as.unop)).inv.toNatTrans.app G :=
   (rfl)
 
 /-- The identifications `mappingConstRestrictIso` are compatible with base change in `T`. -/
@@ -225,10 +211,14 @@ lemma mappingConstRestrictIso_naturality {T T' : LocallyDiscrete (Over B)ᵒᵖ}
       (((mappingRestrict F j).app T').toFunctor.map (mappingConstIso F N G g).hom ≫
         ((mappingRestrict F j).naturality g).hom.toNatTrans.app (mappingConst F N G T)) ≫
           ((mapping F N').map g).toFunctor.map (mappingConstRestrictIso F j e T).hom := by
-  have h := F.isoMapOfCommSq_hom_whiskerLeft_mapComp'_app (commSq_fiberProductSnd j T)
+  have h := F.isoMapOfCommSq_hom_whiskerLeft_mapComp'_app
+    (Over.commSq_toLoc_op_fiberProductSnd j T.as.unop)
     (CommSq.mk ((NatTrans.op ((Over.fiberProduct B).map j)).naturality g.as)).toLoc
-    (commSq_fiberProductSnd j T') (fiberProductSnd_comp N g) (fiberProductSnd_comp N' g) G
-  have h' := (F.mapComp' _ _ _ (fiberProductSnd_comp N' g)).hom.toNatTrans.naturality e.hom
+    (Over.commSq_toLoc_op_fiberProductSnd j T'.as.unop)
+    (Over.toLoc_op_fiberProductSnd_comp N g.as.unop)
+    (Over.toLoc_op_fiberProductSnd_comp N' g.as.unop) G
+  have h' := (F.mapComp' _ _ _
+    (Over.toLoc_op_fiberProductSnd_comp N' g.as.unop)).hom.toNatTrans.naturality e.hom
   have key := h =≫ (F.map _).toFunctor.map ((F.map _).toFunctor.map e.hom)
   simp only [Cat.Hom.comp_toFunctor, CategoryTheory.Functor.comp_map] at h' key
   simp only [Category.assoc, ← CategoryTheory.Functor.map_comp] at key
@@ -263,10 +253,13 @@ lemma mappingConstRestrictIso_comp_hom {N'' : Over B} {G'' : F.obj (.mk (op N''.
       ((mappingRestrictComp F j' j l hl).hom.as.app T).toNatTrans.app (mappingConst F N G T) ≫
         ((mappingRestrict F j').app T).toFunctor.map (mappingConstRestrictIso F j e T).hom ≫
           (mappingConstRestrictIso F j' e' T).hom := by
-  have h := F.isoMapOfCommSq_hom_whiskerRight_mapComp'_app (commSq_fiberProductSnd j T)
-    (commSq_fiberProductSnd j' T) (commSq_fiberProductSnd l T) (by rw [← hl]; rfl)
+  have h := F.isoMapOfCommSq_hom_whiskerRight_mapComp'_app
+    (Over.commSq_toLoc_op_fiberProductSnd j T.as.unop)
+    (Over.commSq_toLoc_op_fiberProductSnd j' T.as.unop)
+    (Over.commSq_toLoc_op_fiberProductSnd l T.as.unop) (by rw [← hl]; rfl)
     (by rw [← Quiver.Hom.comp_toLoc, ← op_comp, ← NatTrans.comp_app, ← Functor.map_comp, hl]) G
-  have h' := (F.isoMapOfCommSq (commSq_fiberProductSnd j' T)).hom.toNatTrans.naturality e.hom
+  have h' := (F.isoMapOfCommSq
+    (Over.commSq_toLoc_op_fiberProductSnd j' T.as.unop)).hom.toNatTrans.naturality e.hom
   simp only [Cat.Hom.comp_toFunctor, CategoryTheory.Functor.comp_map] at h h'
   have key := h =≫ (F.map _).toFunctor.map ((F.map j'.left.op.toLoc).toFunctor.map e.hom ≫ e'.hom)
   simp only [Category.assoc, CategoryTheory.Functor.map_comp, ← reassoc_of% h'] at key
@@ -385,7 +378,6 @@ instance isStack [F.IsStack J] : (framedMapping F i G).IsStack (J.over B) :=
 variable {F i G} {T T' : LocallyDiscrete (Over B)ᵒᵖ}
 
 /-- The framing of a framed object. -/
-@[expose]
 noncomputable def framing (x : (framedMapping F i G).obj T) :
     ((mappingRestrict F i).app T).toFunctor.obj
         (((framedMappingForget F i G).app T).toFunctor.obj x) ≅ mappingConst F N G T :=
@@ -437,8 +429,10 @@ lemma exists_map_eq_iff {x y : (framedMapping F i G).obj T}
       ((mappingRestrict F i).app T).toFunctor.map a ≫ (framing y).hom = (framing x).hom := by
   refine ⟨?_, fun h ↦ ⟨⟨a, eqToHom (Subsingleton.elim _ _), ?_⟩, rfl⟩⟩
   · rintro ⟨f, rfl⟩
-    exact f.w.trans (Category.comp_id _)
-  · exact h.trans (Category.comp_id _).symm
+    exact f.w.trans ((congrArg (_ ≫ ·) (mappingPoint_app_map F N G T f.snd)).trans
+      (Category.comp_id _))
+  · exact h.trans ((Category.comp_id _).symm.trans
+      (congrArg (_ ≫ ·) (mappingPoint_app_map F N G T (eqToHom _)).symm))
 
 /-- The object underlying the pullback of a framed object is the pullback of the underlying
 object. -/
@@ -464,15 +458,16 @@ lemma framedMappingForget_app_map_map_map (g : T ⟶ T') {x y : (framedMapping F
 /-- The framing of the pullback of a framed object along `T' ⟶ T` is the pullback of its framing, up
 to the comparisons of the restriction to `N` and of the pullbacks of `G`. -/
 @[simp]
-lemma framing_map_obj (g : T ⟶ T') (x : (framedMapping F i G).obj T) :
+lemma framing_map_obj_hom (g : T ⟶ T') (x : (framedMapping F i G).obj T) :
     (framing (((framedMapping F i G).map g).toFunctor.obj x)).hom =
       ((mappingRestrict F i).naturality g).hom.toNatTrans.app _ ≫
         ((mapping F N).map g).toFunctor.map (framing x).hom ≫ (mappingConstIso F N G g).inv :=
   (rfl)
 
-/-- `framing_map_obj`, for framings read through identifications `a` and `c` of the pullbacks of `G`
-to `T ×_B N` and `T' ×_B N` with other objects. If `b` compares `a` with `c`, then the framing of
-the pullback, followed by `c`, is the pullback of the framing followed by `a`, followed by `b`. -/
+/-- `framing_map_obj_hom`, for framings read through identifications `a` and `c` of the pullbacks
+of `G` to `T ×_B N` and `T' ×_B N` with other objects. If `b` compares `a` with `c`, then the
+framing of the pullback, followed by `c`, is the pullback of the framing followed by `a`, followed
+by `b`. -/
 lemma framing_map_obj_hom_comp (g : T ⟶ T') (x : (framedMapping F i G).obj T)
     {W : (mapping F N).obj T} {W' : (mapping F N).obj T'} (a : mappingConst F N G T ⟶ W)
     (b : ((mapping F N).map g).toFunctor.obj W ⟶ W') (c : mappingConst F N G T' ⟶ W')
@@ -492,7 +487,8 @@ their action on the framing by composition. -/
 noncomputable instance : MulAction (Aut (mappingConst F N G T)) ((framedMapping F i G).obj T) where
   smul g x := mk _ (g • framing x)
   one_smul x := (congrArg (mk _) (one_smul _ (framing x))).trans (mk_framing x)
-  mul_smul g g' x := congrArg (mk _) (mul_smul g g' (framing x))
+  mul_smul g g' x := congrArg (mk _) ((mul_smul g g' (framing x)).trans
+    (congrArg (g • ·) (framing_mk _ (g' • framing x)).symm))
 
 /-- The action changes the framing and keeps the underlying object. -/
 lemma smul_def (g : Aut (mappingConst F N G T)) (x : (framedMapping F i G).obj T) :
@@ -537,8 +533,8 @@ lemma map_obj_smul (g : T ⟶ T') (a : Aut (mappingConst F N G T)) (x : (framedM
       (ν ≫ M.map (framing x).hom ≫ c.inv) ≫ c.hom ≫ M.map a.asIso.hom ≫ c.inv := by simp
   -- The objects underlying both sides are the pullback of the object underlying `x`.
   refine (mk_framing _).symm.trans (congrArg (mk _) (Iso.ext ?_))
-  exact (framing_map_obj g (a • x)).trans ((h _).trans
-    (congrArg (· ≫ _) (framing_map_obj g x)).symm)
+  exact (framing_map_obj_hom g (a • x)).trans ((h _).trans
+    (congrArg (· ≫ _) (framing_map_obj_hom g x)).symm)
 
 /-- An isomorphism of framed objects, from an isomorphism of the underlying objects which is
 compatible with the framings. -/
@@ -547,7 +543,9 @@ noncomputable def isoMk {x y : (framedMapping F i G).obj T}
       ((framedMappingForget F i G).app T).toFunctor.obj y)
     (h : ((mappingRestrict F i).app T).toFunctor.map a.hom ≫ (framing y).hom = (framing x).hom) :
     x ≅ y :=
-  CategoricalPullback.mkIso a (eqToIso (Subsingleton.elim _ _)) (h.trans (Category.comp_id _).symm)
+  CategoricalPullback.mkIso a (eqToIso (Subsingleton.elim _ _))
+    (h.trans ((Category.comp_id _).symm.trans
+      (congrArg (_ ≫ ·) (mappingPoint_app_map F N G T (eqToIso _).hom).symm)))
 
 /-- The isomorphism underlying `isoMk a h` is `a`. -/
 @[simp]
@@ -644,8 +642,9 @@ lemma framedMappingForget_app_map_strongTransIsoMk_inv
 end framedMapping
 
 /-- If the fibre over `T` of the mapping pseudofunctor out of `N` has exactly one morphism between
-any two objects, then forgetting the framing is an equivalence over `T`. This applies when
-`T ×_B N` is empty and `F` is a stack. -/
+any two objects, then forgetting the framing is an equivalence over `T`. This applies when `F` is a
+stack for a topology in which the empty sieve covers `T ×_B N`, for instance for the empty scheme
+and the Zariski topology. -/
 lemma isEquivalence_framedMappingForget_app (T : LocallyDiscrete (Over B)ᵒᵖ)
     (h : ∀ x y : (mapping F N).obj T, Nonempty (Unique (x ⟶ y))) :
     ((framedMappingForget F i G).app T).toFunctor.IsEquivalence :=

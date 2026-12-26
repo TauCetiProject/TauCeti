@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Module.StableEquivalent
 public import TauCeti.RingTheory.Spectrum.Prime.FreeLocus
 import Mathlib.RingTheory.LocalRing.Module
+import Mathlib.RingTheory.Localization.AtPrime.Extension
 import Mathlib.RingTheory.Localization.Free
 import TauCeti.Algebra.Module.Projective.Reduction.Basic
 import TauCeti.RingTheory.Ideal.Quotient.ChineseRemainder
@@ -134,14 +135,10 @@ theorem exists_notMem_nonempty_basis_tensorProduct_away {A S : Type*} [CommRing 
   obtain ⟨b⟩ := nonempty_basis_of_flat_of_finrank_eq Sₚ (Sₚ ⊗[S] M) n fun P ↦ by
     rw [finrank_quotient_tensorProduct_eq_rankAtStalk, rankAtStalk_baseChange]
     -- `P` lies over the maximal ideal of `A_p`, hence over `p`.
-    refine hn _ (PrimeSpectrum.ext ?_)
-    have : (P.asIdeal.under Aₚ).IsMaximal := .under Aₚ P.asIdeal
-    have hP : P.toPrimeSpectrum.asIdeal.under Aₚ = IsLocalRing.maximalIdeal Aₚ :=
-      IsLocalRing.eq_maximalIdeal this
-    rw [PrimeSpectrum.comap_asIdeal, PrimeSpectrum.comap_asIdeal, ← Ideal.under_def,
-      ← Ideal.under_def]
-    rw [Ideal.under_under, ← Ideal.under_under (B := Aₚ), hP]
-    exact IsLocalization.AtPrime.under_maximalIdeal Aₚ p.asIdeal
+    have : P.asIdeal.LiesOver (IsLocalRing.maximalIdeal Aₚ) :=
+      (IsLocalization.AtPrime.mem_primesOver_of_isPrime Aₚ Sₚ).2
+    have := IsLocalization.AtPrime.liesOver_comap_of_liesOver (S := S) p.asIdeal Aₚ P.asIdeal
+    exact hn _ (PrimeSpectrum.ext this.over.symm)
   obtain ⟨_, ⟨a, ha, rfl⟩, b', -⟩ := FinitePresentation.exists_basis_localizedModule_powers U
     (TensorProduct.mk S Sₚ M 1) Sₚ b
   exact ⟨a, ha, ⟨b'.map (LocalizedModule.equivTensorProduct _ M)⟩⟩

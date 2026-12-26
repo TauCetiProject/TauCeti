@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Bicategory.LocallyDiscrete
 public import Mathlib.CategoryTheory.IsConnected
 public import Mathlib.CategoryTheory.Limits.Preserves.Basic
 public import TauCeti.CategoryTheory.Comma.Over.Pullback
@@ -20,7 +21,10 @@ morphism `f : X ⟶ Y` over `S` it gives the morphisms `T ×_S X ⟶ T ×_S Y`, 
 
 The projection to the factor `X` is `CategoryTheory.Over.fiberProductSnd`. It is natural in `T`
 (`CategoryTheory.Over.fiberProduct_obj_map_comp_fiberProductSnd`) and in `X`
-(`CategoryTheory.Over.fiberProduct_map_app_comp_fiberProductSnd`).
+(`CategoryTheory.Over.fiberProduct_map_app_comp_fiberProductSnd`). For pseudofunctors on the locally
+discrete bicategory of `Cᵒᵖ`, the same facts are
+`CategoryTheory.Over.toLoc_op_fiberProductSnd_comp` and
+`CategoryTheory.Over.commSq_toLoc_op_fiberProductSnd`.
 -/
 
 public section
@@ -83,5 +87,20 @@ lemma fiberProduct_map_app_comp_fiberProductSnd {X Y : Over S} (f : X ⟶ Y) (T 
     ((fiberProduct S).map f).app T ≫ fiberProductSnd Y T = fiberProductSnd X T ≫ f.left :=
   (congrArg (· ≫ pullback.snd T.hom Y.hom) (fiberProduct_map_app f T)).trans
     (pullback.lift_snd _ _ _)
+
+/-- Naturality in `T` of the projection `T ×_S X ⟶ X`, in the locally discrete bicategory of
+`Cᵒᵖ`. -/
+lemma toLoc_op_fiberProductSnd_comp (X : Over S) {T T' : Over S} (g : T ⟶ T') :
+    (fiberProductSnd X T').op.toLoc ≫ (((fiberProduct S).obj X).map g).op.toLoc =
+      (fiberProductSnd X T).op.toLoc := by
+  rw [← Quiver.Hom.comp_toLoc, ← op_comp, fiberProduct_obj_map_comp_fiberProductSnd]
+
+/-- Naturality in `X` of the projection `T ×_S X ⟶ X`, as a commutative square in the locally
+discrete bicategory of `Cᵒᵖ`. -/
+lemma commSq_toLoc_op_fiberProductSnd {X Y : Over S} (f : X ⟶ Y) (T : Over S) :
+    CommSq (fiberProductSnd Y T).op.toLoc f.left.op.toLoc (((fiberProduct S).map f).app T).op.toLoc
+      (fiberProductSnd X T).op.toLoc :=
+  ⟨by rw [← Quiver.Hom.comp_toLoc, ← Quiver.Hom.comp_toLoc, ← op_comp, ← op_comp,
+    fiberProduct_map_app_comp_fiberProductSnd]⟩
 
 end CategoryTheory.Over
