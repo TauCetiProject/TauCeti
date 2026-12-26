@@ -48,24 +48,6 @@ open Complex ComplexConjugate Real Filter Set Topology
 
 namespace TauCeti
 
-/-- The weight `(1 + |y|) ^ K e^{r |y|}` at an affine height `y = a + d t`, compared with the weight
-`(1 + |t|) ^ K e^{r |d| |t|}`: the shift `a` is absorbed by `one_add_abs_add_rpow_mul_exp_le`, the
-slope `d` by `1 + |d t| ≤ (1 + |d|) (1 + |t|)`. -/
-private theorem one_add_abs_add_mul_pow_mul_exp_le (a d r t : ℝ) (K : ℕ) :
-    (1 + |a + d * t|) ^ K * Real.exp (r * |a + d * t|) ≤
-      ((1 + |a|) * (1 + |d|)) ^ K * Real.exp (|r| * |a|) * (1 + |t|) ^ K *
-        Real.exp (r * |d| * |t|) := by
-  have h := one_add_abs_add_rpow_mul_exp_le (le_refl |a|) K r (d * t)
-  simp only [Nat.abs_cast, Real.rpow_natCast, abs_mul, ← mul_assoc] at h
-  have hd : 1 + |d| * |t| ≤ (1 + |d|) * (1 + |t|) := by
-    nlinarith [abs_nonneg d, abs_nonneg t]
-  calc (1 + |a + d * t|) ^ K * Real.exp (r * |a + d * t|)
-      ≤ (1 + |a|) ^ K * Real.exp (|r| * |a|) * (1 + |d| * |t|) ^ K *
-          Real.exp (r * |d| * |t|) := h
-    _ ≤ (1 + |a|) ^ K * Real.exp (|r| * |a|) * ((1 + |d|) * (1 + |t|)) ^ K *
-          Real.exp (r * |d| * |t|) := by gcongr
-    _ = _ := by rw [mul_pow, mul_pow]; ring
-
 /-- The real part of `c + d s` lies within `|d| max |u| |v|` of `Re c` when `u ≤ Re s ≤ v`. -/
 private theorem re_add_mul_mem_Icc (c : ℂ) (d : ℝ) {u v : ℝ} {s : ℂ} (hu : u ≤ s.re)
     (hv : s.re ≤ v) :
