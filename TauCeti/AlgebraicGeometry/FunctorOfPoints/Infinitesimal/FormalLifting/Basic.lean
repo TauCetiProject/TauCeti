@@ -47,6 +47,8 @@ locally ringed spaces.
 * `formallySmooth_yoneda_map_iff` and its companions: for an `A`-algebra `B`, the morphism
   `h_B ⟶ h_A` of representable presheaves has a formal property exactly when Mathlib's
   `Algebra.FormallySmooth A B` (respectively `FormallyUnramified`, `FormallyEtale`) holds.
+* `AlgHom.formallyEtale_iff_existsUnique_lift_quotient`: a homomorphism of `R`-algebras is
+  formally étale exactly when it has unique infinitesimal lifts among `R`-algebra homomorphisms.
 * `formallyUnramified_of_mono`: monomorphisms of presheaves are formally unramified, so
   `formallyUnramified_yoneda_map_of_epi`: for an epimorphism `A ⟶ B` of algebras, `h_B ⟶ h_A` is
   formally unramified.
@@ -500,6 +502,20 @@ lemma liftingMap_yoneda_map_injective_iff (φ : A ⟶ B) (C : CommAlgCat.{u} R) 
   · exact Quiver.Hom.unop_inj (H x₁.unop x₂.unop (congr_arg Quiver.Hom.unop hφ)
       (congr_arg Quiver.Hom.unop hI))
 
+/-- For `φ : A ⟶ B`, the lifting maps of `h_B ⟶ h_A` are bijective exactly when every
+commutative square of algebra maps from `A → B` to `C → C ⧸ I` has a unique diagonal filler. -/
+lemma liftingMap_yoneda_map_bijective_iff (φ : A ⟶ B) (C : CommAlgCat.{u} R) (I : Ideal C) :
+    Function.Bijective (liftingMap (yoneda.map φ.op) C I) ↔
+      ∀ (f : A ⟶ C) (g : B ⟶ CommAlgCat.of R (C ⧸ I)), f ≫ quotientMk I = φ ≫ g →
+        ∃! h : B ⟶ C, φ ≫ h = f ∧ h ≫ quotientMk I = g := by
+  rw [Function.Bijective, liftingMap_yoneda_map_injective_iff,
+    liftingMap_yoneda_map_surjective_iff]
+  refine ⟨fun ⟨hinj, hsurj⟩ f g hfg ↦ ?_, fun H ↦ ⟨fun h₁ h₂ hφ hI ↦ ?_, fun f g hfg ↦
+    (H f g hfg).exists⟩⟩
+  · obtain ⟨h, hf, hg⟩ := hsurj f g hfg
+    exact ⟨h, ⟨hf, hg⟩, fun h' hh' ↦ hinj h' h (hh'.1.trans hf.symm) (hh'.2.trans hg.symm)⟩
+  · exact (H (φ ≫ h₂) (h₂ ≫ quotientMk I) (Category.assoc _ _ _)).unique ⟨hφ, hI⟩ ⟨rfl, rfl⟩
+
 variable [Algebra A B] [IsScalarTower R A B]
 
 section Tower
@@ -595,6 +611,32 @@ theorem formallyEtale_yoneda_map_iff :
       Algebra.FormallyEtale A B := by
   rw [formallyEtale_iff, formallySmooth_yoneda_map_iff, formallyUnramified_yoneda_map_iff,
     Algebra.FormallyEtale.iff_formallyUnramified_and_formallySmooth, and_comm]
+
+/-- A homomorphism `μ : S → T` of `R`-algebras is formally étale if and only if it has unique
+infinitesimal lifts, tested on homomorphisms of `R`-algebras: for every `R`-algebra `C` with a
+square-zero ideal `I`, every `g : S → C` and every `f₀ : T → C ⧸ I` that agrees with `g` on `S`
+modulo `I`, there is a unique `f : T → C` that restricts to `g` and reduces to `f₀`. -/
+theorem _root_.AlgHom.formallyEtale_iff_existsUnique_lift_quotient {S T : Type u} [CommRing S]
+    [CommRing T] [Algebra R S] [Algebra R T] (μ : S →ₐ[R] T) :
+    μ.toRingHom.FormallyEtale ↔
+      ∀ (C : Type u) [CommRing C] [Algebra R C] (I : Ideal C), I ^ 2 = ⊥ →
+        ∀ (g : S →ₐ[R] C) (f₀ : T →ₐ[R] C ⧸ I), f₀.comp μ = (Ideal.Quotient.mkₐ R I).comp g →
+          ∃! f : T →ₐ[R] C, f.comp μ = g ∧ (Ideal.Quotient.mkₐ R I).comp f = f₀ := by
+  algebraize [μ.toRingHom]
+  have : IsScalarTower R S T := .of_algebraMap_eq' μ.comp_algebraMap.symm
+  -- `μ` is the structure map of the `S`-algebra `T`, by the definition of that algebra.
+  refine RingHom.formallyEtale_algebraMap.trans ?_
+  refine (formallyEtale_yoneda_map_iff (A := .of R S) (B := .of R T)).symm.trans ?_
+  have hφ : ofHom (IsScalarTower.toAlgHom R S T) = ofHom μ := rfl
+  rw [hφ, formallyEtale_def]
+  simp only [liftingMap_yoneda_map_bijective_iff, CommAlgCat.hom_ext_iff, CommAlgCat.hom_comp,
+    hom_quotientMk, CommAlgCat.hom_ofHom]
+  -- Both sides now speak of the same algebra maps, on the left through `CommAlgCat.Hom.hom`.
+  refine ⟨fun H C _ _ I hI g f₀ h ↦ ?_, fun H C I hI g f₀ h ↦ ?_⟩
+  · obtain ⟨f, hf, huniq⟩ := H (.of R C) I hI (ofHom g) (ofHom f₀) h.symm
+    exact ⟨f.hom, hf, fun f' hf' ↦ congrArg CommAlgCat.Hom.hom (huniq (ofHom f') hf')⟩
+  · obtain ⟨f, hf, huniq⟩ := H C I hI g.hom f₀.hom h.symm
+    exact ⟨ofHom f, hf, fun f' hf' ↦ CommAlgCat.hom_ext (huniq f'.hom hf')⟩
 
 end Affine
 

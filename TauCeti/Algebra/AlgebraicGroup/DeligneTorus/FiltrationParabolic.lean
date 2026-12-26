@@ -97,8 +97,7 @@ theorem toIdeal_filtrationParabolic_le_ker_iff_mem_parabolic {A : Type*} [CommRi
     {g : ℂ ⊗[ℝ] H →ₐ[ℂ] A} :
     (filtrationParabolic h).toIdeal ≤ RingHom.ker g.toRingHom ↔
       toConv g ∈ parabolic A (cocharacter h).hom.oppositeCocharacter := by
-  rw [← quotientPointsSubgroup_filtrationParabolic h (.of ℂ A),
-    CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker]
+  rw [filtrationParabolic_def, mem_parabolic_iff_toIdeal_le_ker]
 
 section Faithful
 
