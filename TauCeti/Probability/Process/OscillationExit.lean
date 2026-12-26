@@ -11,6 +11,7 @@ public import TauCeti.Topology.Order.Cadlag.OscillationExit
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import Mathlib.Topology.Metrizable.Urysohn
 import TauCeti.Probability.Process.HittingTime
+import TauCeti.Probability.Process.HittingTime.InverseClock
 import TauCeti.Probability.Process.Stopping
 
 /-!
@@ -154,16 +155,15 @@ theorem StronglyAdapted.exists_isStoppingTime_rightCont_le_dist
       WithTop.untopA, WithTop.untopD_coe]
   have hle : Function.hittingAfter (Y · ω) (Ioi c) ⊥ ≤ (t : WithTop ι) :=
     Function.hittingAfter_le_of_mem bot_le (by rwa [mem_Ioi, hYs hst])
-  obtain ⟨p, hp, -, hpc⟩ := (hYrc ω).exists_hittingAfter_eq_and_mem_closure
-    (ne_top_of_le_ne_top WithTop.coe_ne_top hle)
-  rw [closure_Ioi, mem_Ici] at hpc
+  obtain ⟨p, hp⟩ := WithTop.ne_top_iff_exists.1 (ne_top_of_le_ne_top WithTop.coe_ne_top hle)
+  have hpc := (hYrc ω).le_apply_of_hittingAfter_Ioi_eq hp.symm
   have hsp : s ≤ p := by
     by_contra! hps
     have hzero : Y p ω = 0 := by
       simp only [Y, dist_self,
         MeasureTheory.stoppedProcess_eq_of_le (hs.ge.trans' (WithTop.coe_le_coe.2 hps.le))]
     exact (hc0.trans_le hpc).ne' hzero
-  exact ⟨p, ⟨hsp, WithTop.coe_le_coe.1 (hp ▸ hle)⟩, hp, hYs hsp ▸ hpc⟩
+  exact ⟨p, ⟨hsp, WithTop.coe_le_coe.1 (hp ▸ hle)⟩, hp.symm, hYs hsp ▸ hpc⟩
 
 /-- **A large move before an oscillation exit, at a stopping time.** Let `X` be a strongly adapted
 process with càdlàg paths, `σ` a stopping time and `c < r`. For any horizons `T` and `T'` there are
