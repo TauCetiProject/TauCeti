@@ -54,8 +54,9 @@ decomposition of the whole object.
 * `TauCeti.idempotent_eq_zero_or_id_of_indecomposable`: the converse of the first criterion, over
   an idempotent-complete category, packaged with it as
   `TauCeti.indecomposable_iff_idempotent_eq_zero_or_id`.
-* `TauCeti.indecomposable_iff_of_bijective_of_map_comp`: indecomposability transfers along an
-  anti-isomorphism of endomorphisms, as given by a contravariant fully faithful functor.
+* `TauCeti.indecomposable_iff_of_bijective_of_map_comp`: between idempotent-complete categories,
+  indecomposability transfers along an anti-isomorphism of endomorphisms, as given by a
+  contravariant fully faithful functor.
 * `TauCeti.isLocalRing_end_of_idempotent_eq_zero_or_id`: in a linear category over a commutative
   Artinian ring, a nonzero object whose endomorphisms are finitely generated over the base and whose
   only idempotent endomorphisms are `0` and the identity has a local endomorphism ring.
@@ -64,8 +65,8 @@ decomposition of the whole object.
   category over a field.
 * `TauCeti.indecomposable_of_isLocalRing_end`: conversely, an object with a local endomorphism ring
   is indecomposable.
-* `TauCeti.isIso_of_isIso_comp`: an invertible composite `f ≫ g` through an object with only
-  trivial idempotent endomorphisms has `f` invertible.
+* `TauCeti.isIso_of_isIso_comp`: an invertible composite `f ≫ g` from a nonzero object, through an
+  object with only trivial idempotent endomorphisms, has `f` invertible.
 * `CategoryTheory.Functor.indecomposable_obj_of_map_bijective`: a functor bijective on the
   endomorphisms of an indecomposable object carries it to an indecomposable object when
   idempotents split in the source; in particular a fully faithful one does.
