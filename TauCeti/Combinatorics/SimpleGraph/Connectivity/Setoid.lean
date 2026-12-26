@@ -41,6 +41,12 @@ theorem SimpleGraph.reachableSetoid_rel_eq (G : SimpleGraph V) :
     G.reachableSetoid u v ↔ G.Reachable u v := by
   rw [reachableSetoid_rel_eq]
 
+/-- The reachability setoid has as many classes as the graph has connected components. -/
+theorem SimpleGraph.card_quotient_reachableSetoid (G : SimpleGraph V) :
+    Nat.card (Quotient G.reachableSetoid) = Nat.card G.ConnectedComponent :=
+  -- Both types unfold to `Quot G.Reachable`.
+  (rfl)
+
 /-- The empty graph has the discrete partition into components. -/
 @[simp] theorem SimpleGraph.reachableSetoid_bot :
     (⊥ : SimpleGraph V).reachableSetoid = ⊥ := by
