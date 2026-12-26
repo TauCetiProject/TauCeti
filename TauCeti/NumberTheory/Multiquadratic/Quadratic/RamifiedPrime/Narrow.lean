@@ -119,9 +119,6 @@ theorem exists_nonempty_prod_narrowMk0_eq_one_of_unit
       rw [← hzeq]
       exact Ideal.mem_span_singleton_self z
     exact Ideal.mem_span_singleton'.mp (Ideal.mul_le_left hzmem)
-  have hγ0 : γ ≠ 0 := by
-    rintro rfl
-    exact hz0 (by rw [← hγ, zero_mul])
   have hprodeq : (∏ p ∈ S, (Q p : Ideal (𝓞 K))) = Ideal.span {γ} := by
     refine mul_left_cancel₀ hspanm ?_
     rw [← hzeq, Ideal.span_singleton_mul_span_singleton, ← hγ, mul_comm]
@@ -131,7 +128,7 @@ theorem exists_nonempty_prod_narrowMk0_eq_one_of_unit
     exact mul_right_cancel₀ hm0' (by rw [mul_assoc]; exact h)
   have hone : ∏ p ∈ S, NarrowClassGroup.mk0 (Q p) = 1 := by
     rw [← map_prod]
-    exact NarrowClassGroup.mk0_eq_one_of_eq_span hmin hgen hpos hγ0 hσγ
+    exact NarrowClassGroup.mk0_eq_one_of_eq_span hmin hgen hpos hσγ
       (by rw [Submonoid.coe_finsetProd]; exact hprodeq)
   refine ⟨S, ?_, hS, hone⟩
   rcases S.eq_empty_or_nonempty with rfl | hSne

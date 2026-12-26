@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Contact.Symplectization.Energy
+import TauCeti.Analysis.Calculus.PeriodicDeriv
+import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Periodic
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
+import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
 
 /-!
 # Holomorphic cylinders in `ℝ × V`
@@ -29,7 +32,18 @@ The energy densities of `(a, f)` (`TauCeti.SmoothForm.omegaEnergyDensity`,
 `da ∧ f^*α` (`TauCeti.SmoothForm.omegaEnergyDensity_cylinderMapDeriv_eq_mpullback`,
 `TauCeti.SmoothForm.endEnergyDensity_cylinderMapDeriv_eq_mpullback`), so they are continuous on a
 cylinder (`TauCeti.SmoothForm.continuousOn_omegaEnergyDensity_cylinderMapDeriv`,
-`TauCeti.SmoothForm.continuousOn_endEnergyDensity_cylinderMapDeriv`).
+`TauCeti.SmoothForm.continuousOn_endEnergyDensity_cylinderMapDeriv`). So where `f` is `C¹` and
+the ω-energy density is nonnegative, the ω-energy over an open set vanishes exactly when the
+density vanishes there (`TauCeti.SmoothForm.omegaEnergy_restrict_eq_zero_iff`). By periodicity,
+both energies of a cylinder over `ℝ` are the same over every period of `t`
+(`TauCeti.IsContDiffCylinderOn.omegaEnergy_restrict_Icc_add`,
+`TauCeti.IsContDiffCylinderOn.endEnergy_restrict_Icc_add`).
+
+Where `(a, f)` is holomorphic for a cylindrical `J`, the `ℝ`-component of the Cauchy–Riemann
+equation and its value under `α` are `α(∂_s f) = -∂_t a` and `α(∂_t f) = ∂_s a`
+(`TauCeti.SmoothForm.apply_mfderiv_real_eq_neg_fderiv`,
+`TauCeti.SmoothForm.apply_mfderiv_imag_eq_fderiv`), so the end-energy density is
+`(∂_s a)² + (∂_t a)²` (`TauCeti.SmoothForm.endEnergyDensity_cylinderMapDeriv_eq_sq_add_sq`).
 
 The trivial cylinder over a closed orbit of the characteristic vector field is a holomorphic
 cylinder over `ℝ` for every cylindrical `J`
@@ -45,7 +59,7 @@ public section
 
 noncomputable section
 
-open Set Module
+open MeasureTheory Set Module
 open scoped Manifold
 
 namespace TauCeti
@@ -107,6 +121,22 @@ theorem IsContDiffCylinderOn.mono {a : ℝ × ℝ → ℝ} {f : ℝ × ℝ → M
   contMDiffAt s hs := h.contMDiffAt s (hST hs)
   periodic_fst s hs := h.periodic_fst s (hST hs)
   periodic_snd s hs := h.periodic_snd s (hST hs)
+
+/-- The `ℝ`-component of a cylinder over the whole line is `C¹`. -/
+theorem IsContDiffCylinderOn.contDiff_fst {a : ℝ × ℝ → ℝ} {f : ℝ × ℝ → M}
+    (h : IsContDiffCylinderOn I a f univ) : ContDiff ℝ 1 a :=
+  contDiff_iff_contDiffAt.2 fun z ↦ h.contDiffAt z.1 (mem_univ _) z.2
+
+/-- The `M`-component of a cylinder over the whole line is `C²`. -/
+theorem IsContDiffCylinderOn.contMDiff_snd {a : ℝ × ℝ → ℝ} {f : ℝ × ℝ → M}
+    (h : IsContDiffCylinderOn I a f univ) : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 f :=
+  fun z ↦ h.contMDiffAt z.1 (mem_univ _) z.2
+
+/-- The `M`-component of a cylinder over the whole line is periodic of period `(0, 1)`. -/
+theorem IsContDiffCylinderOn.function_periodic_snd {a : ℝ × ℝ → ℝ} {f : ℝ × ℝ → M}
+    (h : IsContDiffCylinderOn I a f univ) : Function.Periodic f (0, 1) := fun z ↦ by
+  rw [show z + (0, 1) = (z.1, z.2 + 1) from Prod.ext (add_zero _) rfl]
+  exact h.periodic_snd z.1 (mem_univ _) z.2
 
 variable (I) in
 /-- `u = (a, f)` is a **holomorphic cylinder over `S`** for a family `J` of complex structures on
@@ -221,6 +251,115 @@ theorem continuousOn_endEnergyDensity_cylinderMapDeriv (h : IsContDiffCylinderOn
     ContinuousOn (α.endEnergyDensity f (cylinderMapDeriv I a f)) (S ×ˢ univ) := fun z hz ↦
   (continuousAt_endEnergyDensity_cylinderMapDeriv (h.contDiffAt z.1 hz.1 z.2)
     ((h.contMDiffAt z.1 hz.1 z.2).of_le one_le_two)).continuousWithinAt
+
+/-- **Vanishing of the ω-energy.** Over an open set `U` on which `f` is `C¹` and the ω-energy
+density of `(a, f)` is nonnegative, the ω-energy vanishes exactly when the density vanishes on
+`U`. -/
+theorem omegaEnergy_restrict_eq_zero_iff {U : Set (ℝ × ℝ)} (hU : IsOpen U)
+    (hf : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 f U)
+    (hnonneg : ∀ z ∈ U, 0 ≤ ω.omegaEnergyDensity f (cylinderMapDeriv I a f) z) :
+    ω.omegaEnergy f (cylinderMapDeriv I a f) (volume.restrict U) = 0 ↔
+      ∀ z ∈ U, ω.omegaEnergyDensity f (cylinderMapDeriv I a f) z = 0 := by
+  have hc : ContinuousOn
+      (fun z ↦ ENNReal.ofReal (ω.omegaEnergyDensity f (cylinderMapDeriv I a f) z)) U :=
+    fun z hz ↦ ENNReal.continuous_ofReal.continuousAt.comp_continuousWithinAt
+      (continuousAt_omegaEnergyDensity_cylinderMapDeriv
+        (hf.contMDiffAt (hU.mem_nhds hz))).continuousWithinAt
+  rw [omegaEnergy_def]
+  refine ⟨fun h z hz ↦ ?_, fun h ↦
+    setLIntegral_eq_zero hU.measurableSet fun z hz ↦ by simp [h z hz]⟩
+  rw [lintegral_eq_zero_iff' (hc.aemeasurable hU.measurableSet)] at h
+  have := Measure.prod.instIsAddHaarMeasure (volume : Measure ℝ) (volume : Measure ℝ)
+  exact (ENNReal.ofReal_eq_zero.1 (Measure.eqOn_open_of_ae_eq h hU hc
+    continuous_zero.continuousOn hz)).antisymm (hnonneg z hz)
+
+/-! ### The energies over a period -/
+
+/-- **The ω-energy of a cylinder does not depend on the choice of a period.** -/
+theorem _root_.TauCeti.IsContDiffCylinderOn.omegaEnergy_restrict_Icc_add
+    (hu : IsContDiffCylinderOn I a f univ) (τ : ℝ) :
+    ω.omegaEnergy f (cylinderMapDeriv I a f) (volume.restrict (univ ×ˢ Icc τ (τ + 1))) =
+      ω.omegaEnergy f (cylinderMapDeriv I a f) (volume.restrict (univ ×ˢ Icc 0 1)) := by
+  rw [omegaEnergy_def, omegaEnergy_def, Measure.volume_eq_prod]
+  refine setLIntegral_univ_prod_Icc_add_eq_of_periodic one_pos
+    (ENNReal.continuous_ofReal.comp (continuous_omegaEnergyDensity_cylinderMapDeriv ω a
+      (hu.contMDiff_snd.of_le one_le_two))).measurable (fun s t ↦ ?_) τ
+  have hω := hu.function_periodic_snd.mpullback_apply ω.val ![(1, 0), (0, 1)] (s, t)
+  rw [Prod.mk_add_mk, add_zero] at hω
+  simp only [Function.comp_apply, omegaEnergyDensity_cylinderMapDeriv_eq_mpullback]
+  exact congrArg ENNReal.ofReal hω
+
+/-- **The end energy of a cylinder does not depend on the choice of a period.** -/
+theorem _root_.TauCeti.IsContDiffCylinderOn.endEnergy_restrict_Icc_add
+    (hu : IsContDiffCylinderOn I a f univ) (τ : ℝ) :
+    α.endEnergy f (cylinderMapDeriv I a f) a (volume.restrict (univ ×ˢ Icc τ (τ + 1))) =
+      α.endEnergy f (cylinderMapDeriv I a f) a (volume.restrict (univ ×ˢ Icc 0 1)) := by
+  rw [endEnergy_def, endEnergy_def, Measure.volume_eq_prod]
+  refine biSup_congr fun φ hφ ↦ setLIntegral_univ_prod_Icc_add_eq_of_periodic one_pos
+    (ENNReal.continuous_ofReal.comp
+      (((mem_endEnergyTestFunctions.1 hφ).1.continuous.comp hu.contDiff_fst.continuous).mul
+        (continuous_endEnergyDensity_cylinderMapDeriv α hu.contDiff_fst
+          (hu.contMDiff_snd.of_le one_le_two)))).measurable (fun s t ↦ ?_) τ
+  have hα (v : ℝ × ℝ) : α.val (f (s, t + 1)) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I f (s, t + 1) v] =
+      α.val (f (s, t)) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I f (s, t) v] := by
+    have h := hu.function_periodic_snd.apply_mfderiv (α := α.val) v (s, t)
+    rwa [Prod.mk_add_mk, add_zero] at h
+  simp only [Pi.mul_apply, Function.comp_apply, endEnergyDensity_cylinderMapDeriv, hα,
+    fderiv_add_snd_of_periodic_snd (𝕜 := ℝ) (fun s t ↦ hu.periodic_fst s (mem_univ _) t) s t,
+    hu.periodic_fst s (mem_univ _) t]
+
+/-! ### The Cauchy–Riemann equations -/
+
+section CauchyRiemann
+
+variable [FiniteDimensional ℝ E] {z : ℝ × ℝ} {J : AlmostComplexStructure (ℝ × TangentSpace I (f z))}
+
+/-- The Cauchy–Riemann equations of a map `(a, f)` which is holomorphic at `z`, for the function
+`a`: `α(∂_s f) = -∂_t a`. -/
+theorem apply_mfderiv_real_eq_neg_fderiv
+    (hc : Module.Dual.IsContact (degreeOneEquiv α (f z) : TangentSpace I (f z) →ₗ[ℝ] ℝ)
+      (ω.bilinFormAt (f z)))
+    (hJ : Module.Dual.IsCylindricalComplexStructure
+      (degreeOneEquiv α (f z) : TangentSpace I (f z) →ₗ[ℝ] ℝ) (ω.bilinFormAt (f z)) J)
+    (hu : cylinderMapDeriv I a f z stdComplexLineImag =
+      J (cylinderMapDeriv I a f z stdComplexLineReal)) :
+    α.val (f z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I f z ((1, 0) : ℝ × ℝ)] = -fderiv ℝ a z (0, 1) := by
+  have h1 := congrArg Prod.fst hu
+  rw [cylinderMapDeriv_apply, cylinderMapDeriv_apply, hJ.fst_apply hc] at h1
+  rw [stdComplexLineReal_eq, stdComplexLineImag_eq, degreeOneEquiv_coe_apply] at h1
+  exact neg_eq_iff_eq_neg.1 h1.symm
+
+/-- The Cauchy–Riemann equations of a map `(a, f)` which is holomorphic at `z`, for the function
+`a`: `α(∂_t f) = ∂_s a`. -/
+theorem apply_mfderiv_imag_eq_fderiv
+    (hc : Module.Dual.IsContact (degreeOneEquiv α (f z) : TangentSpace I (f z) →ₗ[ℝ] ℝ)
+      (ω.bilinFormAt (f z)))
+    (hJ : Module.Dual.IsCylindricalComplexStructure
+      (degreeOneEquiv α (f z) : TangentSpace I (f z) →ₗ[ℝ] ℝ) (ω.bilinFormAt (f z)) J)
+    (hu : cylinderMapDeriv I a f z stdComplexLineImag =
+      J (cylinderMapDeriv I a f z stdComplexLineReal)) :
+    α.val (f z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I f z ((0, 1) : ℝ × ℝ)] = fderiv ℝ a z (1, 0) := by
+  have h2 := congrArg (fun x ↦ (degreeOneEquiv α (f z) : TangentSpace I (f z) →ₗ[ℝ] ℝ) x.2) hu
+  simp only [cylinderMapDeriv_apply, hJ.apply_snd_apply hc] at h2
+  rw [stdComplexLineReal_eq, stdComplexLineImag_eq] at h2
+  rw [← degreeOneEquiv_coe_apply, h2]
+
+/-- The end-energy density of a map `(a, f)` which is holomorphic at `z` is
+`(∂_s a)² + (∂_t a)²`. -/
+theorem endEnergyDensity_cylinderMapDeriv_eq_sq_add_sq
+    (hc : Module.Dual.IsContact (degreeOneEquiv α (f z) : TangentSpace I (f z) →ₗ[ℝ] ℝ)
+      (ω.bilinFormAt (f z)))
+    (hJ : Module.Dual.IsCylindricalComplexStructure
+      (degreeOneEquiv α (f z) : TangentSpace I (f z) →ₗ[ℝ] ℝ) (ω.bilinFormAt (f z)) J)
+    (hu : cylinderMapDeriv I a f z stdComplexLineImag =
+      J (cylinderMapDeriv I a f z stdComplexLineReal)) :
+    α.endEnergyDensity f (cylinderMapDeriv I a f) z =
+      fderiv ℝ a z (1, 0) ^ 2 + fderiv ℝ a z (0, 1) ^ 2 := by
+  rw [endEnergyDensity_cylinderMapDeriv, apply_mfderiv_real_eq_neg_fderiv hc hJ hu,
+    apply_mfderiv_imag_eq_fderiv hc hJ hu]
+  ring
+
+end CauchyRiemann
 
 end SmoothForm
 

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Norm.Basic
 import TauCeti.NumberTheory.NumberField.LocalGlobal.Completion
-import TauCeti.Topology.Algebra.Algebra.Norm
+import TauCeti.Topology.Algebra.Algebra.Norm.Basic
 import TauCeti.Topology.Algebra.RestrictedProduct.ContinuousRng
 
 /-!

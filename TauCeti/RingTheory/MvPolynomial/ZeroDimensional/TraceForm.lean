@@ -63,17 +63,6 @@ theorem traceFormOf_one {σ R : Type*} [CommRing R] (I : Ideal (MvPolynomial σ 
   ext α β
   simp [Algebra.traceForm_apply]
 
-/-- The `ℝ`-algebra maps from the quotient by `I` at which the class of `h` satisfies `P` are
-counted by the real points of `I` at which `h` satisfies `P`. -/
-private theorem natCard_algHom_eq_ncard {σ : Type*} (I : Ideal (MvPolynomial σ ℝ))
-    (h : MvPolynomial σ ℝ) (P : ℝ → Prop) :
-    Nat.card {φ : MvPolynomial σ ℝ ⧸ I →ₐ[ℝ] ℝ // P (φ (Ideal.Quotient.mk I h))} =
-      {a ∈ zeroLocus ℝ I | P (eval a h)}.ncard := by
-  rw [← Nat.card_coe_set_eq]
-  refine Nat.card_congr ((Equiv.Set.sep _ _).trans ?_).symm
-  refine (zeroLocusEquivAlgHom I).subtypeEquiv fun a ↦ ?_
-  rw [Set.mem_ofPred_eq, zeroLocusEquivAlgHom_apply_mk, aeval_eq_eval]
-
 /-- **Counting real solutions.** If the quotient of `MvPolynomial σ ℝ` by `I` is
 finite-dimensional, the signature of the trace form of `h` is the number of real points of `I` at
 which `h` is positive minus the number at which `h` is negative. Each real point is counted once,
@@ -84,6 +73,8 @@ theorem signature_traceFormOf {σ : Type*} (I : Ideal (MvPolynomial σ ℝ))
       ({a ∈ zeroLocus ℝ I | 0 < eval a h}.ncard : ℤ) -
         {a ∈ zeroLocus ℝ I | eval a h < 0}.ncard := by
   rw [traceFormOf, TauCeti.sigPos_sub_sigNeg_traceForm_compl₂_lmul,
-    natCard_algHom_eq_ncard I h (0 < ·), natCard_algHom_eq_ncard I h (· < 0)]
+    card_algHom_quotient_eq_ncard_zeroLocus I (fun v ↦ 0 < v h),
+    card_algHom_quotient_eq_ncard_zeroLocus I (fun v ↦ v h < 0)]
+  simp only [aeval_eq_eval]
 
 end Ideal

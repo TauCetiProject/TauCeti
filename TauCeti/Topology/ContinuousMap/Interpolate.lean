@@ -41,6 +41,9 @@ is affine on each interval `[k / n, (k + 1) / n]` and takes the value `f k` at `
   converge to it uniformly.
 * `TauCeti.interpolate_apply_eq_linearInterpolate`: the interpolation at speed `n` is the
   interpolation `TauCeti.linearInterpolate` of the sequence on the real line, at the time `n s`.
+* `TauCeti.interpolate_apply_congr`: the value at `s` depends only on the `f k` with `k ≤ ⌈n s⌉`.
+* `TauCeti.abs_interpolate_apply_sub_ceil_le`: the interpolation at `s` is within one increment of
+  the value at the first grid point from `s` on.
 * `TauCeti.interpolate_congr`, `TauCeti.interpolate_mono`: the interpolation depends only on
   `f 0, …, f n`, and is monotone in these values.
 -/
@@ -252,12 +255,30 @@ theorem interpolate_apply_eq_linearInterpolate (n : ℕ) (f : ℕ → ℝ) (s : 
   rw [linearInterpolate_def]
   exact interpolate_apply_of_mem_Icc f (Ico_subset_Icc_self (natCast_mul_mem_Ico_floor n s))
 
+/-- The value of the interpolation at `s` depends only on the values `f k` at the grid points
+`k ≤ ⌈n s⌉`. -/
+theorem interpolate_apply_congr {n : ℕ} {f g : ℕ → ℝ} {s : I}
+    (h : ∀ k ≤ ⌈(n : ℝ) * s⌉₊, f k = g k) : interpolate n f s = interpolate n g s := by
+  have hs : 0 ≤ (n : ℝ) * s := mul_nonneg n.cast_nonneg s.property.1
+  have hfloor := h _ (Nat.floor_le_ceil _)
+  have hceil := h _ le_rfl
+  rw [interpolate_apply_eq_linearInterpolate, interpolate_apply_eq_linearInterpolate]
+  exact (linearInterpolate_le_linearInterpolate hs hfloor.le hceil.le).antisymm
+    (linearInterpolate_le_linearInterpolate hs hfloor.ge hceil.ge)
+
+/-- The interpolation at `s` differs from the value `f ⌈n s⌉` at the first grid point from `s` on by
+at most the increment of `f` between `⌊n s⌋` and `⌈n s⌉`. At a grid point both sides are `0`. -/
+theorem abs_interpolate_apply_sub_ceil_le (n : ℕ) (f : ℕ → ℝ) (s : I) :
+    |interpolate n f s - f ⌈(n : ℝ) * s⌉₊| ≤ |f ⌈(n : ℝ) * s⌉₊ - f ⌊(n : ℝ) * s⌋₊| := by
+  rw [interpolate_apply_eq_linearInterpolate]
+  exact abs_linearInterpolate_sub_le (mul_nonneg n.cast_nonneg s.property.1)
+    (abs_sub_comm _ _).le (by simp)
+
 /-- The interpolation at speed `n` depends only on the values `f 0, …, f n`. -/
 theorem interpolate_congr {n : ℕ} {f g : ℕ → ℝ} (h : ∀ k ≤ n, f k = g k) :
-    interpolate n f = interpolate n g := by
-  ext s
-  simp only [interpolate_apply]
-  exact Finset.sum_congr rfl fun k hk ↦ by rw [h k (Finset.mem_range_succ_iff.1 hk)]
+    interpolate n f = interpolate n g :=
+  ContinuousMap.ext fun s ↦ interpolate_apply_congr fun k hk ↦
+    h k (hk.trans (Nat.ceil_le.2 (mul_le_of_le_one_right n.cast_nonneg s.property.2)))
 
 /-- The interpolation at speed `n` is monotone in the values `f 0, …, f n`. -/
 theorem interpolate_mono {n : ℕ} {f g : ℕ → ℝ} (h : ∀ k ≤ n, f k ≤ g k) :
@@ -272,6 +293,12 @@ theorem interpolate_mono {n : ℕ} {f g : ℕ → ℝ} (h : ∀ k ≤ n, f k ≤
     interpolate 0 f = ContinuousMap.const I (f 0) := by
   ext s
   exact interpolate_apply_of_mul_eq f (by simp)
+
+/-- The interpolation of the negated sequence is the negated interpolation. -/
+@[simp] theorem interpolate_neg (n : ℕ) (f : ℕ → ℝ) :
+    interpolate n (fun k ↦ -f k) = -interpolate n f := by
+  ext s
+  simp only [interpolate_apply, neg_apply, neg_mul, Finset.sum_neg_distrib]
 
 /-- The interpolation of a constant sequence is constant. -/
 @[simp] theorem interpolate_const (n : ℕ) (a : ℝ) :
