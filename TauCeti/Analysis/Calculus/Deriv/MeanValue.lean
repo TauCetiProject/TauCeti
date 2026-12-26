@@ -64,6 +64,8 @@ equating it with a derivative value, and covers `u = v`.
 * `TauCeti.exists_mem_sub_eq_mul_sub_of_hasDerivAt`: if `f` is continuous on `[a, b]` with
   derivative in a nonempty set `s` at every point of `(a, b)`, then for all `u, v ∈ [a, b]` some
   `d ∈ s` satisfies `f v - f u = d * (v - u)`.
+* `TauCeti.mul_abs_sub_le_abs_sub_of_le_abs_deriv`: if `|f'| ≥ m` on the line, then
+  `m |x - y| ≤ |f x - f y|`.
 * `TauCeti.exists_abs_deriv_le_of_abs_le`: a function bounded by `C` at both endpoints of
   `[p, q]` has a derivative bounded by `2 C / (q - p)` somewhere in `(p, q)`.
 * `TauCeti.eqOn_Iio_of_deriv_eq`: two functions differentiable on `(-∞, a)` with equal derivatives
@@ -376,6 +378,20 @@ theorem exists_mem_sub_eq_mul_sub_of_hasDerivAt {f : ℝ → ℝ} {s : Set ℝ} 
     exact ⟨d, hd, by simp⟩
   · obtain ⟨d, hd, h⟩ := hlt hv hu hvu
     exact ⟨d, hd, by linarith⟩
+
+/-- A function on the line whose derivative is at least `m` in absolute value changes by at least
+`m |x - y|` between `x` and `y`. If `m > 0`, the bound implies differentiability. -/
+theorem mul_abs_sub_le_abs_sub_of_le_abs_deriv {f : ℝ → ℝ} {m : ℝ} (hf : ∀ t, m ≤ |deriv f t|)
+    (x y : ℝ) : m * |x - y| ≤ |f x - f y| := by
+  rcases le_or_gt m 0 with hm | hm
+  · exact (mul_nonpos_of_nonpos_of_nonneg hm (abs_nonneg _)).trans (abs_nonneg _)
+  have hd (t : ℝ) : HasDerivAt f (deriv f t) t :=
+    (differentiableAt_of_deriv_ne_zero (abs_pos.1 (hm.trans_le (hf t)))).hasDerivAt
+  obtain ⟨d, hdm, h⟩ := exists_mem_sub_eq_mul_sub_of_hasDerivAt (s := {d | m ≤ |d|}) ⟨_, hf 0⟩
+    (fun t _ ↦ (hd t).continuousAt.continuousWithinAt) (fun t _ ↦ ⟨_, hf t, hd t⟩)
+    (right_mem_uIcc : y ∈ uIcc x y) left_mem_uIcc
+  rw [h, abs_mul]
+  exact mul_le_mul_of_nonneg_right hdm (abs_nonneg _)
 
 /-- **A derivative bound from endpoint values.** If `f` is continuous on `[p, q]`, `p < q`, has
 derivative `f'` on `(p, q)`, and `|f p| ≤ C` and `|f q| ≤ C`, then `|f' ξ| ≤ 2 C / (q - p)` at

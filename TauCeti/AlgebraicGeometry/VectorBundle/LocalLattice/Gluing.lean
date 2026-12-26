@@ -196,8 +196,7 @@ def modelHom : E.obj ⟶ genericSkyscraper (X := X) V :=
 theorem modelHom_app_apply (U : X.Opens) [Nonempty U] (s : Γ(E.obj, U))
     (p : PLift (genericPoint X ∈ U)) :
     (modelHom E f).app U s p = f (E.sectionsToGenericFiber U s) := by
-  rw [← E.stalkToGenericFiber_germ (genericPoint X) U p.down,
-    ← E.genericStalkEquiv_apply]
+  rw [← E.genericStalkEquiv_germ U s]
   -- Scheme.Modules.Hom.app on U evaluates the underlying morphism at op U.
   exact TauCeti.SheafOfModules.skyscraperHomEquiv_apply_val_app_apply
     (R := X.sheaf) _ V E.obj (f.comp E.genericStalkEquiv.toLinearMap) (op U) s p
@@ -284,8 +283,7 @@ private theorem genericFiberDesc_genericStalkEquiv (m : E.obj.presheaf.stalk (ge
 theorem genericFiberDesc_sectionsToGenericFiber (U : X.Opens) [Nonempty U] (s : Γ(E.obj, U)) :
     E.genericFiberDesc φ (E.sectionsToGenericFiber U s) =
       φ.app U s ⟨Scheme.genericPoint_mem U⟩ := by
-  rw [← E.stalkToGenericFiber_germ (genericPoint X) U (Scheme.genericPoint_mem U),
-    ← E.genericStalkEquiv_apply, E.genericFiberDesc_genericStalkEquiv]
+  rw [← E.genericStalkEquiv_germ U s, E.genericFiberDesc_genericStalkEquiv]
   -- Here φ.app U unfolds to φ.val.app (op U).
   exact TauCeti.SheafOfModules.skyscraperHomEquiv_symm_apply_germ
     (R := X.sheaf) _ V E.obj φ U (Scheme.genericPoint_mem U) s
