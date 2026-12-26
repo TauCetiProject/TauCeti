@@ -36,9 +36,8 @@ theorem isCombinatorialSphere_circle : IsCombinatorialSphere circle 1 :=
 
 /-- The cone on the circle is a combinatorial `2`-ball. -/
 theorem isCombinatorialBall_cone : IsCombinatorialBall cone 2 := by
-  rw [cone, ← map_join_swap]
-  exact (isCombinatorialSphere_circle.join_ball
-    (isCombinatorialBall_simplex (V := {()}) (n := 0) (by simp))).map _ Sum.swap_injective
+  exact (isCombinatorialBall_simplex (V := {()}) (n := 0) (by simp)).join_sphere
+    isCombinatorialSphere_circle
 
 /-- The boundary of the cone on the circle is the circle. -/
 theorem manifoldBoundary_cone : manifoldBoundary cone = circle.map Sum.inr :=

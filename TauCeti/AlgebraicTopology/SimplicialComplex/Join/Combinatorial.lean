@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.AlgebraicTopology.SimplicialComplex.CombinatorialManifold.Map
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Simplex.Join
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Stellar.Join
 
@@ -54,6 +55,14 @@ theorem IsCombinatorialSphere.join_ball (hK : IsCombinatorialSphere K m)
   obtain ⟨W, hW, heL⟩ := isCombinatorialBall_iff.mp hL
   exact .of_stellarEquivalentUpToRelabeling (heK.join heL)
     (isCombinatorialBall_join_simplexBoundary_simplex hV hW)
+
+/-- The join of a combinatorial `m`-ball and a combinatorial `n`-sphere is a combinatorial
+`(m + n + 1)`-ball. -/
+theorem IsCombinatorialBall.join_sphere (hK : IsCombinatorialBall K m)
+    (hL : IsCombinatorialSphere L n) :
+    IsCombinatorialBall (PreAbstractSimplicialComplex.join K L) (m + n + 1) := by
+  rw [← map_join_swap]
+  simpa [Nat.add_comm] using (hL.join_ball hK).map _ Sum.swap_injective
 
 /-- The join of combinatorial `m`- and `n`-balls is a combinatorial `(m + n + 1)`-ball. -/
 theorem IsCombinatorialBall.join (hK : IsCombinatorialBall K m)

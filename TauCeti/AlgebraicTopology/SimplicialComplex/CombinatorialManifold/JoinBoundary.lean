@@ -12,7 +12,7 @@ public import TauCeti.AlgebraicTopology.SimplicialComplex.Join.Link
 # Boundaries of joins of balls and spheres
 
 The join of a combinatorial ball `L` and a combinatorial sphere `K` is a combinatorial ball
-(`IsCombinatorialSphere.join_ball` transported along `map_join_swap`), and its boundary is the
+(`IsCombinatorialBall.join_sphere`), and its boundary is the
 join of the boundary of `L` with `K`:
 `manifoldBoundary (join L K) = join (manifoldBoundary L) K`. Here `join` denotes
 `PreAbstractSimplicialComplex.join`. The proof reads the boundary off the
@@ -81,7 +81,7 @@ private theorem join_ball_of_sphere_or_bot {e : ℕ} (hA : IsCombinatorialBall A
     (hB : (∃ d, IsCombinatorialSphere B d) ∨ B = ⊥) :
     ∃ d, IsCombinatorialBall (PreAbstractSimplicialComplex.join A B) d := by
   rcases hB with ⟨d, hd⟩ | rfl
-  · exact ⟨_, by rw [← map_join_swap]; exact (hd.join_ball hA).map _ Sum.swap_injective⟩
+  · exact ⟨_, hA.join_sphere hd⟩
   · exact ⟨e, by rw [join_bot]; exact hA.map _ Sum.inl_injective⟩
 
 /-- A combinatorial sphere or the void complex is not a combinatorial ball. -/
@@ -239,9 +239,9 @@ theorem IsCombinatorialManifold.manifoldBoundary_map_closedStar_of_notMem {ι : 
   · rw [hbot, join_bot, ← map_manifoldBoundary _ Sum.inl_injective,
       manifoldBoundary_simplex, join_bot]
 
-/-- The boundary of the closed star of a boundary face is the union of the join with the face's
-simplex boundary and the join with the link's manifold boundary.
-No manifold hypothesis is needed. -/
+/-- The boundary of the closed star of a boundary face is the union of the join of the face's
+simplex boundary with its link and the join of the face's simplex with the manifold boundary of
+its link, with vertices tagged by membership in the face. No manifold hypothesis is needed. -/
 theorem manifoldBoundary_map_closedStar_of_mem {ι : Type*} [DecidableEq ι]
     {P : PreAbstractSimplicialComplex ι} {σ : Finset ι} (hb : σ ∈ manifoldBoundary P) :
     manifoldBoundary ((closedStar P σ).map (partitionEmbedding (· ∈ σ))) =
@@ -255,8 +255,10 @@ theorem manifoldBoundary_map_closedStar_of_mem {ι : Type*} [DecidableEq ι]
   rw [map_closedStar_eq_join hσ, hS.manifoldBoundary_join hd, manifoldBoundary_simplex]
 
 /-- **The relative closed-star boundary formula.** In a combinatorial manifold, the intrinsic
-boundary of the tagged closed star of any face is the union of its exit part and the tagged closed
-star in the ambient manifold boundary. -/
+boundary of the tagged closed star of any face `σ` is the union of the join of `simplexBoundary σ`
+with `link P σ` (the faces of the closed star not containing `σ`) and the closed star of `σ` in
+the manifold boundary, with vertices tagged by membership in `σ`. The second part is void when
+`σ` is not a boundary face. -/
 theorem IsCombinatorialManifold.manifoldBoundary_map_closedStar {ι : Type*} [DecidableEq ι]
     {P : PreAbstractSimplicialComplex ι} {σ : Finset ι} (hP : IsCombinatorialManifold P n)
     (hσ : σ ∈ P) :

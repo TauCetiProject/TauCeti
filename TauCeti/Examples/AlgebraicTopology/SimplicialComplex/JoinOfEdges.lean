@@ -64,8 +64,9 @@ theorem univ_notMem_manifoldBoundary :
     · exact absurd hr (by decide)
     · exact (mem_simplexBoundary.mp hr).2.ne (by decide)
 
-/-- The intrinsic boundary of a face's closed star is the union of its exit part and the
-closed star in the ambient boundary, with vertices tagged by membership in the face. -/
+/-- For a face `σ` of the join of two edges, the boundary of its closed star is the union of the
+join of `simplexBoundary σ` with its link and the closed star of `σ` in the boundary of the
+tetrahedron, with vertices tagged by membership in `σ`. -/
 theorem manifoldBoundary_map_closedStar {σ : Finset (Fin 2 ⊕ Fin 2)} (hσ : σ ∈ joinEdges) :
     manifoldBoundary ((closedStar joinEdges σ).map (TauCeti.partitionEmbedding (· ∈ σ))) =
       join (simplexBoundary σ) (link joinEdges σ) ⊔
