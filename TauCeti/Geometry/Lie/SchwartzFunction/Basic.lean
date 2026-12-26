@@ -79,7 +79,7 @@ functions: `H g ^ r * ‖L_w R_v f g‖` is bounded for every `r` and all words 
 algebra. -/
 def schwartzSubmodule : Submodule ℂ C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ where
   carrier := {f | ∀ w v : List (GroupLieAlgebra I G),
-    invariantDeriv w v f ∈ H.rapidlyDecreasing ℂ ℂ}
+    invariantDeriv w v f ∈ rapidDecaySubmodule ℂ ℂ H}
   add_mem' {f f'} hf hf' w v := by
     rw [ContMDiffMap.coe_add, invariantDeriv_add f.contMDiff w v f'.contMDiff]
     exact add_mem (hf w v) (hf' w v)
@@ -93,14 +93,14 @@ def schwartzSubmodule : Submodule ℂ C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ where
 theorem mem_schwartzSubmodule {f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯} :
     f ∈ schwartzSubmodule I H ↔ ∀ (r : ℕ) (w v : List (GroupLieAlgebra I G)),
       ∃ C : ℝ, ∀ g, H g ^ r * ‖invariantDeriv w v f g‖ ≤ C :=
-  ⟨fun h r w v ↦ hasRapidDecay_iff.1 (GroupHeight.mem_rapidlyDecreasing.1 (h w v)) r,
-    fun h w v ↦ GroupHeight.mem_rapidlyDecreasing.2 <| hasRapidDecay_iff.2 fun r ↦ h r w v⟩
+  ⟨fun h r w v ↦ hasRapidDecay_iff.1 (mem_rapidDecaySubmodule.1 (h w v)) r,
+    fun h w v ↦ mem_rapidDecaySubmodule.2 <| hasRapidDecay_iff.2 fun r ↦ h r w v⟩
 
 /-- **A larger height has fewer Schwartz functions**: if the height `H'` is polynomially dominated
 by `H`, the Schwartz functions relative to `H` are Schwartz functions relative to `H'`. -/
 theorem schwartzSubmodule_le_of_hasModerateGrowth {H' : GroupHeight G}
     (h : HasModerateGrowth ⇑H ⇑H') : schwartzSubmodule I H ≤ schwartzSubmodule I H' :=
-  fun _ hf w v ↦ GroupHeight.rapidlyDecreasing_le_of_hasModerateGrowth h (hf w v)
+  fun _ hf w v ↦ rapidDecaySubmodule_le_of_hasModerateGrowth h (hf w v)
 
 variable (I H) in
 /-- The space of **Schwartz functions** on the Lie group `G` relative to the height `H`. It is a

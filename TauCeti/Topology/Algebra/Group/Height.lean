@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Module.Basic
+public import Mathlib.Analysis.Normed.Ring.Basic
 public import Mathlib.Topology.Algebra.Group.Basic
 public import TauCeti.Analysis.Asymptotics.RapidDecay
 import Mathlib.Analysis.Normed.Group.Continuity
@@ -18,8 +18,8 @@ import Mathlib.Topology.Order.Compact
 A *height* on a topological group `G` is a continuous function `H : G → ℝ` with `1 ≤ H` which is
 submultiplicative up to a constant, `H (x * y) ≤ C * (H x * H y)`, and polynomially bounded under
 inversion, `H x⁻¹ ≤ C * H x ^ N`. Heights measure growth and decay of functions on `G`: a
-function has moderate growth if it is bounded by a power of `H`, and it is rapidly decreasing if its
-product with every power of `H` is bounded.
+function has moderate growth (`TauCeti.HasModerateGrowth`) if it is bounded by a power of `H`, and
+it has rapid decay (`TauCeti.HasRapidDecay`) if its product with every power of `H` is bounded.
 
 The main source of heights is `TauCeti.GroupHeight.ofMonoidHom`: a continuous homomorphism
 `ρ : G → R` into the multiplicative monoid of a seminormed ring gives the height
@@ -37,20 +37,14 @@ heights are equivalent (`TauCeti.GroupHeight.hasModerateGrowth_of_compactSpace`)
 * `TauCeti.GroupHeight G`: heights on a topological group `G`.
 * `TauCeti.GroupHeight.ofMonoidHom`: the height of a continuous homomorphism into a seminormed
   ring.
-* `TauCeti.GroupHeight.rapidlyDecreasing`: the space of functions which decrease faster than every
-  power of a height.
 
 ## Main results
 
 * `TauCeti.GroupHeight.hasModerateGrowth_comp_mul_right`,
   `TauCeti.GroupHeight.hasModerateGrowth_comp_mul_left`,
   `TauCeti.GroupHeight.hasModerateGrowth_comp_inv`: a height is polynomially dominated by its
-  translates and by its composition with inversion.
-* `TauCeti.GroupHeight.rapidlyDecreasing_le_of_hasModerateGrowth`: the rapidly decreasing functions
-  depend on the height only up to polynomial equivalence. They are preserved by translations and
-  inversion (`TauCeti.GroupHeight.comp_mul_right_mem_rapidlyDecreasing`,
-  `TauCeti.GroupHeight.comp_mul_left_mem_rapidlyDecreasing`,
-  `TauCeti.GroupHeight.comp_inv_mem_rapidlyDecreasing`).
+  translates and by its composition with inversion. By `TauCeti.HasRapidDecay.comp`, translations
+  and inversion therefore preserve the functions of rapid decay with respect to a height.
 -/
 
 public section
@@ -177,50 +171,6 @@ theorem hasModerateGrowth_of_compactSpace [CompactSpace G] (H H' : GroupHeight G
     HasModerateGrowth ⇑H ⇑H' := by
   obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn H'.continuous.continuousOn
   exact .of_bounded fun x ↦ hC x (Set.mem_univ x)
-
-/-! ### Rapidly decreasing functions -/
-
-section RapidlyDecreasing
-
-variable (𝕜 F : Type*) [NormedField 𝕜] [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
-
-/-- The functions `f : G → F` which are **rapidly decreasing** relative to the height `H`: the
-function `H x ^ r * ‖f x‖` is bounded for every `r` (`TauCeti.HasRapidDecay`). -/
-def rapidlyDecreasing : Submodule 𝕜 (G → F) where
-  carrier := {f | HasRapidDecay H f}
-  add_mem' hf hf' := hf.add hf'
-  zero_mem' := hasRapidDecay_zero
-  smul_mem' c _ hf := hf.const_smul c
-
-variable {𝕜 F H}
-
-@[simp]
-theorem mem_rapidlyDecreasing {f : G → F} :
-    f ∈ H.rapidlyDecreasing 𝕜 F ↔ HasRapidDecay H f :=
-  Iff.rfl
-
-/-- Right translates of rapidly decreasing functions are rapidly decreasing. -/
-theorem comp_mul_right_mem_rapidlyDecreasing {f : G → F} (hf : f ∈ H.rapidlyDecreasing 𝕜 F)
-    (y : G) : (fun x ↦ f (x * y)) ∈ H.rapidlyDecreasing 𝕜 F :=
-  HasRapidDecay.comp hf (H.hasModerateGrowth_comp_mul_right y)
-
-/-- Left translates of rapidly decreasing functions are rapidly decreasing. -/
-theorem comp_mul_left_mem_rapidlyDecreasing {f : G → F} (hf : f ∈ H.rapidlyDecreasing 𝕜 F)
-    (y : G) : (fun x ↦ f (y * x)) ∈ H.rapidlyDecreasing 𝕜 F :=
-  HasRapidDecay.comp hf (H.hasModerateGrowth_comp_mul_left y)
-
-/-- Inversion preserves the rapidly decreasing functions. -/
-theorem comp_inv_mem_rapidlyDecreasing {f : G → F} (hf : f ∈ H.rapidlyDecreasing 𝕜 F) :
-    (fun x ↦ f x⁻¹) ∈ H.rapidlyDecreasing 𝕜 F :=
-  HasRapidDecay.comp hf H.hasModerateGrowth_comp_inv
-
-/-- **A larger height has fewer rapidly decreasing functions**: if `H'` is polynomially dominated by
-`H`, the functions rapidly decreasing relative to `H` are so relative to `H'`. -/
-theorem rapidlyDecreasing_le_of_hasModerateGrowth {H' : GroupHeight G}
-    (h : HasModerateGrowth ⇑H ⇑H') : H.rapidlyDecreasing 𝕜 F ≤ H'.rapidlyDecreasing 𝕜 F :=
-  fun _ hf ↦ HasRapidDecay.comp (φ := id) hf h
-
-end RapidlyDecreasing
 
 end GroupHeight
 
