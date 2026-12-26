@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ContMDiffSection
 import TauCeti.Analysis.Sobolev.Wkp.Restriction
@@ -63,6 +64,10 @@ the readings in a chart of the source with larger image acts continuously on the
   `TauCeti.SobolevSection.tangentHomEquivL_symm_apply`: the inverses are the actions of `Φ⁻¹`
   (`TauCeti.FiniteBundleAtlas.isCoeffMap_ofBaseSet_bundleMap`,
   `TauCeti.FiniteBundleAtlas.isCoeffMap_ofBaseSet_tangentHomMap`).
+* `TauCeti.SobolevSection.coe_bundleEquivL_eq_bundleMapL`,
+  `TauCeti.SobolevSection.coe_tangentHomEquivL_eq_tangentHomMapL`,
+  `TauCeti.SobolevSection.coe_tangentHomEquivL_symm_eq_mapL`: for complex linear isomorphisms
+  `Φ x`, these isomorphisms are the maps induced by the complex linear maps `Φ x` and `(Φ x)⁻¹`.
 -/
 
 public section
@@ -352,6 +357,12 @@ variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDi
 def bundleMapL : SobolevSection A μ p k →L[ℝ] SobolevSection (A.ofBaseSet h) μ p k :=
   (A.isCoeffMap_bundleMap h hΦ).mapL μ p k
 
+/-- The action of a smooth bundle map on Sobolev sections is that of the map of sections
+`s ↦ Φ s`, whose chart readings are smooth operator coefficients. -/
+theorem bundleMapL_eq_mapL :
+    bundleMapL A h hΦ μ p k = (A.isCoeffMap_bundleMap h hΦ).mapL μ p k :=
+  (rfl)
+
 variable [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] in
 /-- **Smooth bundle morphisms act on Sobolev one-forms.** The continuous linear map from `W^{k,p}`
 `V`-valued one-forms to `W^{k,p}` `W`-valued one-forms induced by a smooth bundle morphism `Φ`,
@@ -360,6 +371,13 @@ sending an element with one-form `θ` to the element with one-form `Φ ∘ θ`
 def tangentHomMapL [IsManifold 𝓘(ℝ, E) 1 M] :
     SobolevSection A.tangentHom μ p k →L[ℝ] SobolevSection (A.ofBaseSet h).tangentHom μ p k :=
   (A.isCoeffMap_tangentHomMap h hΦ).mapL μ p k
+
+variable [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] in
+/-- The action of a smooth bundle map on Sobolev one-forms is that of the map of one-forms
+`θ ↦ Φ ∘ θ`, whose chart readings are smooth operator coefficients. -/
+theorem tangentHomMapL_eq_mapL [IsManifold 𝓘(ℝ, E) 1 M] :
+    tangentHomMapL A h hΦ μ p k = (A.isCoeffMap_tangentHomMap h hΦ).mapL μ p k :=
+  (rfl)
 
 variable {A h hΦ μ p k}
 
@@ -511,6 +529,44 @@ theorem chartValueL_tangentHomEquivL_symm_ae_coord [IsManifold 𝓘(ℝ, E) 1 M]
     SectionChartData.IsCoeffMap.chartValueL_mapL_ae_coord
       (hf := A.isCoeffMap_ofBaseSet_tangentHomMap h hΦ.clm_bundle_equiv_symm)
       (fun i ↦ ((A.ofBaseSet h).tangentHom.ae_eq_sectionChartData_coord_iff μ).2 (hθ i)) i
+
+/-! ### Complex linear bundle isomorphisms -/
+
+variable [∀ x, Module ℂ (V x)] [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, Module ℂ (W x)]
+  [∀ x, IsScalarTower ℝ ℂ (W x)] {Φ : ∀ x, V x ≃L[ℂ] W x}
+  (hΦ : ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F →L[ℝ] G)) ∞ fun x ↦
+    TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) x
+      ((Φ x).restrictScalars' ℝ : V x →L[ℝ] W x))
+
+/-- The isomorphism `TauCeti.SobolevSection.bundleEquivL` induced by the real isomorphisms
+`(Φ x).restrictScalars' ℝ` is the map `TauCeti.SobolevSection.bundleMapL` induced by the complex
+linear maps `Φ x`. -/
+theorem coe_bundleEquivL_eq_bundleMapL :
+    (bundleEquivL A h μ p k hΦ :
+      SobolevSection A μ p k →L[ℝ] SobolevSection (A.ofBaseSet h) μ p k) =
+      bundleMapL A h hΦ.clm_bundle_coe_restrictScalars μ p k := by
+  simp only [coe_bundleEquivL,
+    ContinuousLinearEquiv.toContinuousLinearMap_restrictScalars']
+
+/-- The isomorphism `TauCeti.SobolevSection.tangentHomEquivL` induced by the real isomorphisms
+`(Φ x).restrictScalars' ℝ` is the map `TauCeti.SobolevSection.tangentHomMapL` induced by the
+complex linear maps `Φ x`. -/
+theorem coe_tangentHomEquivL_eq_tangentHomMapL :
+    (tangentHomEquivL A h μ p k hΦ :
+      SobolevSection A.tangentHom μ p k →L[ℝ] SobolevSection (A.ofBaseSet h).tangentHom μ p k) =
+      tangentHomMapL A h hΦ.clm_bundle_coe_restrictScalars μ p k := by
+  simp only [coe_tangentHomEquivL,
+    ContinuousLinearEquiv.toContinuousLinearMap_restrictScalars']
+
+/-- The inverse of `TauCeti.SobolevSection.tangentHomEquivL` is the map of one-forms induced by
+the complex linear maps `(Φ x).symm`. -/
+theorem coe_tangentHomEquivL_symm_eq_mapL :
+    ((tangentHomEquivL A h μ p k hΦ).symm :
+      SobolevSection (A.ofBaseSet h).tangentHom μ p k →L[ℝ] SobolevSection A.tangentHom μ p k) =
+      (A.isCoeffMap_ofBaseSet_tangentHomMap h hΦ.clm_bundle_coe_symm_restrictScalars).mapL
+        μ p k := by
+  simp only [coe_tangentHomEquivL_symm, ContinuousLinearEquiv.restrictScalars'_symm,
+    ContinuousLinearEquiv.toContinuousLinearMap_restrictScalars']
 
 end Equiv
 
