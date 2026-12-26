@@ -15,8 +15,8 @@ Let `f : A → X` be a map with dense range into a Hausdorff space. A point of `
 the trace of its neighbourhood filter on `A`, so `X` has at most `2 ^ 2 ^ #A` points,
 `DenseRange.lift_mk_le_two_pow_two_pow`.
 
-The stronger bound `#A ^ ℵ₀` for a Fréchet–Urysohn space is `DenseRange.lift_mk_le_pow_aleph0` in
-`TauCeti.Topology.Sequences.Small`.
+For a Fréchet–Urysohn space there is also the bound `#A ^ ℵ₀`, which is stronger when `A` is
+infinite: `DenseRange.lift_mk_le_pow_aleph0` in `TauCeti.Topology.Sequences.Small`.
 -/
 
 public section

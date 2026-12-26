@@ -16,7 +16,8 @@ Let `α` be a uniform space and `s` a dense subset of it. If the uniformity of `
 generated, then each point of the separated completion of `α` is the limit of a sequence in `s`,
 so the completion has cardinality at most `c ^ ℵ₀` whenever `#s ≤ c`. For an arbitrary uniform
 space, if `κ` is a strong limit cardinal and `#s < κ`, then the completion has cardinality less
-than `κ`, by the bound `2 ^ 2 ^ #s` for a Hausdorff space with a dense subset `s`.
+than `κ`, by the bound `2 ^ 2 ^ #s` for a Hausdorff space that receives a map with dense range
+from `s`.
 
 A first-countable uniform additive group has a countably generated uniformity, so both bounds apply
 to it.

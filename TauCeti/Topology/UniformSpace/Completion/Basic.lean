@@ -16,11 +16,11 @@ The neighbourhood filter of a point of a uniform space is countably generated ex
 neighbourhood filter of its image in the separated completion is. Nothing is assumed of the space
 beyond its uniformity — no separation, no completeness, no algebraic structure.
 
-If the whole uniformity of a space is countably generated, then so is the uniformity of its
-separated completion.
-
 `TauCeti.Topology.Algebra.GroupCompletion` specialises this to the zero of a uniform
 space with a zero, which is the form typeclass resolution consumes.
+
+If the whole uniformity of a space is countably generated, then so is the uniformity of its
+separated completion.
 
 Two points of a uniform space have the same image in the separated completion exactly when they
 are inseparable. Mathlib's `UniformSpace.Completion.coe_inj` is the case of a `T0Space`, where
