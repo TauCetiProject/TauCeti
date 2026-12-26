@@ -123,7 +123,8 @@ private theorem expand_eq_mapDomainRingHom (d : ℕ) :
 all polynomials in the `Tᵢ ^ pᵏ` is a polynomial in the `[Tᵢ]` with coefficients in `Wₙ(S)`. -/
 theorem mem_range_mvPolynomialHom_of_forall_coeff_mem_adjoin {k : ℕ} (hk : n ≤ k + 1)
     {x : TruncatedWittVector p n (MvPolynomial σ S)}
-    (hx : ∀ j, x.coeff j ∈ Algebra.adjoin S (Set.range fun i : σ ↦ (X i : MvPolynomial σ S) ^ p ^ k)) :
+    (hx : ∀ j, x.coeff j ∈
+      Algebra.adjoin S (Set.range fun i : σ ↦ (X i : MvPolynomial σ S) ^ p ^ k)) :
     x ∈ (mvPolynomialHom p n S σ).range := by
   rw [mvPolynomialHom_eq_monoidAlgebraHom]
   refine mem_range_monoidAlgebraHom_of_forall_coeff_mem_range hk fun j ↦ ?_
@@ -210,9 +211,9 @@ theorem monoidAlgebraHom_laurentRing_injective :
 
 variable {p n}
 
-/-- The inclusion `Wₙ(S[Tᵢ^{±pᵏ}]) ⊆ Wₙ(S)[Uᵢ^{±1}]` for `n ≤ k + 1`: a Witt vector whose coordinates
-are all Laurent polynomials in the `Tᵢ ^ pᵏ` is a Laurent polynomial in the `[Tᵢ]` with
-coefficients in `Wₙ(S)`. -/
+/-- The inclusion `Wₙ(S[Tᵢ^{±pᵏ}]) ⊆ Wₙ(S)[Uᵢ^{±1}]` for `n ≤ k + 1`: a Witt vector whose
+coordinates are all Laurent polynomials in the `Tᵢ ^ pᵏ` is a Laurent polynomial in the `[Tᵢ]`
+with coefficients in `Wₙ(S)`. -/
 theorem mem_range_monoidAlgebraHom_laurentRing_of_forall_coeff_mem_adjoin {k : ℕ}
     (hk : n ≤ k + 1) {x : TruncatedWittVector p n (LaurentRing S σ)}
     (hx : ∀ j, x.coeff j ∈ Algebra.adjoin S
