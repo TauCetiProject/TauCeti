@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.PatternRace.Race
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Order.SuccPred.IntervalSucc
+import TauCeti.MeasureTheory.Measure.ListProd
 import TauCeti.Probability.Independence.DisjointBlocks
 
 /-!
@@ -34,8 +35,18 @@ The finiteness of `E τ` is what lets Li's linear system be obtained from the fa
 `TauCeti.Probability.PatternRace.integral_correlation_stopped` by letting the horizon tend to
 infinity.
 
+## Main definitions
+
+* `TauCeti.Probability.PatternRace.blockSpells`: the event that the `r`-th block of `w.length` draws
+  spells the word `w`.
+
 ## Main statements
 
+* `TauCeti.Probability.PatternRace.observed_eq_append_of_mem_blockSpells`: if the `r`-th block
+  spells `w`, then the word seen at the end of that block is the word seen before it followed by
+  `w`.
+* `TauCeti.Probability.PatternRace.measure_blockSpells`: a block spells `w` with probability
+  `Π_{a ∈ w} μ {a}`.
 * `TauCeti.Probability.PatternRace.measure_lt_raceTime_le_pow`: the geometric tail bound
   `P(τ > j L) ≤ (1 - p) ^ j`, and `TauCeti.Probability.PatternRace.measureReal_lt_raceTime_le_pow`
   its real-valued form.
@@ -71,23 +82,30 @@ variable {X : ℕ → Ω → α}
 
 /-- The event that the `r`-th block of `w.length` draws, `X (r * |w|), …, X (r * |w| + |w| - 1)`,
 spells the word `w`. -/
-private def blockSpells (X : ℕ → Ω → α) (w : List α) (r : ℕ) : Set Ω :=
+def blockSpells (X : ℕ → Ω → α) (w : List α) (r : ℕ) : Set Ω :=
   ⋂ k : Fin w.length, X (r * w.length + k) ⁻¹' {w[(k : ℕ)]}
+
+/-- The `r`-th block spells `w` iff its `k`-th letter is the `k`-th letter of `w` for every `k`. -/
+theorem mem_blockSpells {w : List α} {r : ℕ} {ω : Ω} :
+    ω ∈ blockSpells X w r ↔ ∀ k : Fin w.length, X (r * w.length + k) ω = w[(k : ℕ)] := by
+  simp only [blockSpells, Set.mem_iInter, Set.mem_preimage, Set.mem_singleton_iff]
 
 /-- The event that none of the first `r` blocks of `w.length` draws spells `w`. -/
 private def noBlockSpells (X : ℕ → Ω → α) (w : List α) (r : ℕ) : Set Ω :=
   ⋂ r' ∈ Finset.range r, (blockSpells X w r')ᶜ
 
+/-- If the `r`-th block spells `w`, then the word seen at the end of that block is the word seen
+before the block followed by `w`. -/
+theorem observed_eq_append_of_mem_blockSpells {w : List α} {r : ℕ} {ω : Ω} (h : List α)
+    (hω : ω ∈ blockSpells X w r) :
+    observed h X ω (r * w.length + w.length) = observed h X ω (r * w.length) ++ w := by
+  rw [observed_add, funext (mem_blockSpells.1 hω), List.ofFn_getElem]
+
 /-- If the `r`-th block spells `w`, then `w` is a suffix of the word seen at the end of that
 block. -/
 private theorem isSuffix_observed_of_mem_blockSpells {w : List α} {r : ℕ} {ω : Ω} (h : List α)
-    (hω : ω ∈ blockSpells X w r) : w <:+ observed h X ω (r * w.length + w.length) := by
-  have hblock : (List.ofFn fun k : Fin w.length ↦ X (r * w.length + k) ω) = w :=
-    (congrArg List.ofFn (funext fun k ↦
-      Set.mem_singleton_iff.1 (Set.mem_preimage.1 (Set.mem_iInter.1 hω k)))).trans
-      List.ofFn_getElem
-  rw [observed_add, hblock]
-  exact List.suffix_append _ _
+    (hω : ω ∈ blockSpells X w r) : w <:+ observed h X ω (r * w.length + w.length) :=
+  ⟨_, (observed_eq_append_of_mem_blockSpells h hω).symm⟩
 
 section Race
 
@@ -162,7 +180,7 @@ private theorem measurableSet_blockSigma_blockSpells (w : List α) (r : ℕ) :
 variable [MeasurableSpace Ω] {P : Measure Ω} {μ : Measure α}
 
 /-- For measurable letters, the event that a block spells `w` is measurable. -/
-private theorem measurableSet_blockSpells (hX : ∀ n, Measurable (X n)) (w : List α) (r : ℕ) :
+theorem measurableSet_blockSpells (hX : ∀ n, Measurable (X n)) (w : List α) (r : ℕ) :
     MeasurableSet (blockSpells X w r) :=
   TauCeti.Probability.blockSigma_le _ (fun n _ ↦ hX n) _
     (measurableSet_blockSigma_blockSpells w r)
@@ -180,7 +198,7 @@ private theorem ofReal_prod_measureReal_singleton [IsFiniteMeasure μ] (w : List
   induction w <;> simp [*, ENNReal.ofReal_mul]
 
 /-- A block of draws spells `w` with probability `Π_{a ∈ w} μ {a}`. -/
-private theorem measure_blockSpells (hX : IsIIDLetters P X μ) (w : List α) (r : ℕ) :
+theorem measure_blockSpells (hX : IsIIDLetters P X μ) (w : List α) (r : ℕ) :
     P (blockSpells X w r) = (w.map fun a ↦ μ {a}).prod := by
   have := hX.isProbabilityMeasure
   have : IsProbabilityMeasure μ := (hX.hasLaw 0).isProbabilityMeasure_iff.mp this
@@ -266,14 +284,6 @@ theorem lintegral_raceTime_le (hX : IsIIDLetters P X μ) (A : ι → List α) (h
     ∫⁻ ω, (raceTime A h X ω : ℝ≥0∞) ∂P ≤ (A i).length / ((A i).map fun a ↦ μ {a}).prod :=
   (lintegral_mono fun ω ↦ raceTime_le_mul_tsum hne ω).trans_eq (lintegral_mul_tsum hX (A i))
 
-omit [MeasurableSingletonClass α] [MeasurableSpace Ω] in
-/-- If every letter of `w` has positive probability, so does the word `w`. -/
-private theorem prod_measure_singleton_ne_zero {w : List α} (hpos : ∀ a ∈ w, 0 < μ.real {a}) :
-    (w.map fun a ↦ μ {a}).prod ≠ 0 := by
-  refine List.prod_ne_zero fun h0 ↦ ?_
-  obtain ⟨a, ha, h0⟩ := List.mem_map.1 h0
-  exact (hpos a ha).ne' (by simp [measureReal_def, h0])
-
 /-- **Mean length of the race**, in terms of the fair payoff. Let the letters be drawn independently
 with law `μ`, and let `A i` be a nonempty pattern of an arbitrary family whose letters have positive
 probability. The mean length of the race is at most `(A i).length` times the fair payoff
@@ -303,7 +313,8 @@ theorem ae_raceTime_ne_top (hX : IsIIDLetters P X μ) (A : ι → List α) (h : 
   · have hmeas := measurableSet_noBlockSpells (w := A i) hX.measurable
     have hfin : ∫⁻ ω, (A i).length * ∑' r, (noBlockSpells X (A i) r).indicator 1 ω ∂P ≠ ⊤ := by
       rw [lintegral_mul_tsum hX (A i)]
-      exact ENNReal.div_ne_top (ENNReal.natCast_ne_top _) (prod_measure_singleton_ne_zero hpos)
+      exact ENNReal.div_ne_top (ENNReal.natCast_ne_top _)
+        (list_prod_measure_ne_zero_of_measureReal_pos hpos)
     filter_upwards [ae_lt_top (Measurable.const_mul (Measurable.tsum
       fun r ↦ measurable_one.indicator (hmeas r)) _) hfin] with ω hω
     exact ENat.toENNReal_ne_top.1 ((raceTime_le_mul_tsum hne ω).trans_lt hω).ne
@@ -320,7 +331,8 @@ theorem lintegral_raceTime_lt_top (hX : IsIIDLetters P X μ) (A : ι → List α
     exact (ENat.toENNReal_le_natCast.2
       (raceTime_le le_rfl (i := i) (hne ▸ List.nil_suffix))).trans_eq Nat.cast_one
   · exact (lintegral_raceTime_le hX A h hne).trans_lt
-      (ENNReal.div_lt_top (ENNReal.natCast_ne_top _) (prod_measure_singleton_ne_zero hpos))
+      (ENNReal.div_lt_top (ENNReal.natCast_ne_top _)
+        (list_prod_measure_ne_zero_of_measureReal_pos hpos))
 
 end Termination
 

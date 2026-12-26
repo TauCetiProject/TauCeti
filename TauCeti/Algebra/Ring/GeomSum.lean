@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Algebra.Group.Action.Defs
 public import Mathlib.Algebra.Ring.GeomSum
-import Mathlib.Data.Nat.ModEq
 import TauCeti.Algebra.BigOperators.Finset.Periodic
+import TauCeti.Algebra.BigOperators.ModEq
 import Mathlib.Tactic.Ring
 
 /-!
@@ -28,7 +28,8 @@ split-semisimplicity product `∏_{d=1}^{n} [d]_x` of a Hecke algebra, is nonzer
 `1 - x ^ dᵢ` is `(1 - x) ^ #s` times the product of the `x`-integers `[dᵢ]_x`.
 
 In any ring, the `x`-integers satisfy `[m]_x ∣ [n]_{x ^ m} - n`, `[m]_x ^ 2 ∣ [m n]_x - n [m]_x`,
-and `[n]_x ∣ [n]_{x ^ c}` for `c` coprime to `n`.
+and, for `c` coprime to `n`, `[n]_x ∣ [n]_{x ^ c}` and `[n k]_{x ^ c} ≡ k [n]_x` modulo
+`x ^ n - 1`.
 
 ## Main results
 
@@ -62,6 +63,10 @@ and `[n]_x ∣ [n]_{x ^ c}` for `c` coprime to `n`.
   and `∑_{j < n} [j]_x`, in either order, is `n - [n]_x`, in any ring.
 * `TauCeti.geom_sum_dvd_geom_sum_pow_sub`: `[m]_x` divides `[n]_{x ^ m} - n` in any ring.
 * `TauCeti.sq_geom_sum_dvd_geom_sum_range_mul_sub`: `[m]_x ^ 2` divides `[m n]_x - n [m]_x` in
+  any ring.
+* `TauCeti.pow_sub_one_dvd_geom_sum_pow_sub_of_coprime`,
+  `TauCeti.pow_sub_one_dvd_geom_sum_range_mul_pow_sub_of_coprime`: `x ^ n - 1` divides
+  `[n]_{x ^ c} - [n]_x`, and more generally `[n k]_{x ^ c} - k [n]_x`, for `c` coprime to `n`, in
   any ring.
 * `TauCeti.geom_sum_dvd_geom_sum_pow_of_coprime`: `[n]_x` divides `[n]_{x ^ c}` for `c` coprime
   to `n`, in any ring.
@@ -302,28 +307,47 @@ theorem sq_geom_sum_dvd_geom_sum_range_mul_sub {R : Type*} [Ring R] (x : R) (m n
   rw [geom_sum_range_mul, sq, Nat.cast_comm, ← mul_sub]
   exact mul_dvd_mul_left _ (geom_sum_dvd_geom_sum_pow_sub x m n)
 
-/-- For `c` coprime to `n`, the `x`-integer `[n]_x` divides `[n]_{x ^ c}`, in any ring:
-`x ^ n ≡ 1` modulo `[n]_x`, and multiplication by `c` permutes the residues modulo `n`. -/
-theorem geom_sum_dvd_geom_sum_pow_of_coprime {R : Type*} [Ring R] (x : R) {n c : ℕ}
-    (h : c.Coprime n) : ∑ i ∈ range n, x ^ i ∣ ∑ i ∈ range n, (x ^ c) ^ i := by
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · simp
-  have hmaps : Set.MapsTo (fun i ↦ c * i % n) (range n : Set ℕ) (range n : Set ℕ) :=
-    fun i _ ↦ mem_range.mpr (Nat.mod_lt _ hn)
-  have hinj : Set.InjOn (fun i ↦ c * i % n) (range n : Set ℕ) := fun i hi j hj hij ↦
-    (Nat.ModEq.cancel_left_of_coprime h.symm hij).eq_of_lt_of_lt (mem_range.mp hi)
-      (mem_range.mp hj)
+/-- For `c` coprime to `n`, the `x`-integers `[n]_{x ^ c}` and `[n]_x` agree modulo `x ^ n - 1`, in
+any ring: multiplication by `c` permutes the residues modulo `n`. -/
+theorem pow_sub_one_dvd_geom_sum_pow_sub_of_coprime {R : Type*} [Ring R] (x : R) {n c : ℕ}
+    (h : c.Coprime n) : x ^ n - 1 ∣ ∑ i ∈ range n, (x ^ c) ^ i - ∑ i ∈ range n, x ^ i := by
   have hperm : ∑ i ∈ range n, x ^ (c * i % n) = ∑ i ∈ range n, x ^ i :=
-    sum_nbij _ hmaps hinj (surjOn_of_injOn_of_card_le _ hmaps hinj le_rfl) fun _ _ ↦ rfl
-  -- Each `x ^ (c i)` differs from `x ^ (c i % n)` by a multiple of `x ^ n - 1 = [n]_x (x - 1)`.
-  have hdiff : ∑ i ∈ range n, x ^ i ∣ ∑ i ∈ range n, ((x ^ c) ^ i - x ^ (c * i % n)) := by
-    refine dvd_sum fun i _ ↦ ?_
-    have hi : (x ^ c) ^ i - x ^ (c * i % n) = ((x ^ n) ^ (c * i / n) - 1) * x ^ (c * i % n) := by
-      rw [sub_mul, one_mul, ← pow_mul, ← pow_mul, ← pow_add, Nat.div_add_mod]
-    rw [hi]
-    exact dvd_mul_of_dvd_left
-      ((Dvd.intro _ (geom_sum_mul x n)).trans (sub_one_dvd_pow_sub_one _ _)) _
-  simpa [hperm] using dvd_add hdiff (dvd_refl (∑ i ∈ range n, x ^ i))
+    h.sum_range_mul_mod (x ^ ·)
+  -- Each `x ^ (c i)` differs from `x ^ (c i % n)` by a multiple of `x ^ n - 1`.
+  rw [← hperm, ← sum_sub_distrib]
+  refine dvd_sum fun i _ ↦ ?_
+  have hi : (x ^ c) ^ i - x ^ (c * i % n) = ((x ^ n) ^ (c * i / n) - 1) * x ^ (c * i % n) := by
+    rw [sub_mul, one_mul, ← pow_mul, ← pow_mul, ← pow_add, Nat.div_add_mod]
+  rw [hi]
+  exact dvd_mul_of_dvd_left (sub_one_dvd_pow_sub_one _ _) _
+
+/-- For `c` coprime to `n`, the `x`-integer `[n]_x` divides `[n]_{x ^ c}`, in any ring, since the
+two agree modulo `x ^ n - 1 = [n]_x (x - 1)`. -/
+theorem geom_sum_dvd_geom_sum_pow_of_coprime {R : Type*} [Ring R] (x : R) {n c : ℕ}
+    (h : c.Coprime n) : ∑ i ∈ range n, x ^ i ∣ ∑ i ∈ range n, (x ^ c) ^ i :=
+  (dvd_iff_dvd_of_dvd_sub ((Dvd.intro _ (geom_sum_mul x n)).trans
+    (pow_sub_one_dvd_geom_sum_pow_sub_of_coprime x h))).2 dvd_rfl
+
+/-- For `c` coprime to `n`, the `x`-integers satisfy `[n k]_{x ^ c} ≡ k [n]_x` modulo `x ^ n - 1`,
+in any ring: the powers of `x ^ c` run `k` times through the powers of `x`. -/
+theorem pow_sub_one_dvd_geom_sum_range_mul_pow_sub_of_coprime {R : Type*} [Ring R] (x : R)
+    {n c : ℕ} (h : c.Coprime n) (k : ℕ) :
+    x ^ n - 1 ∣ ∑ i ∈ range (n * k), (x ^ c) ^ i - k * ∑ i ∈ range n, x ^ i := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    have hshift : ∑ i ∈ range n, (x ^ c) ^ (n * k + i) - ∑ i ∈ range n, (x ^ c) ^ i =
+        ((x ^ n) ^ (c * k) - 1) * ∑ i ∈ range n, (x ^ c) ^ i := by
+      rw [sub_mul, one_mul, mul_sum]
+      congr 1
+      refine sum_congr rfl fun i _ ↦ ?_
+      rw [pow_add, pow_mul, pow_right_comm x c n, pow_mul (x ^ n)]
+    have h1 : x ^ n - 1 ∣
+        ∑ i ∈ range n, (x ^ c) ^ (n * k + i) - ∑ i ∈ range n, (x ^ c) ^ i :=
+      hshift ▸ dvd_mul_of_dvd_left (sub_one_dvd_pow_sub_one _ _) _
+    convert dvd_add ih (dvd_add h1 (pow_sub_one_dvd_geom_sum_pow_sub_of_coprime x h)) using 1
+    rw [Nat.mul_add_one, sum_range_add, Nat.cast_succ, add_one_mul, sub_add_sub_cancel,
+      add_sub_add_comm]
 
 /-! ### Derivatives of geometric sums -/
 
