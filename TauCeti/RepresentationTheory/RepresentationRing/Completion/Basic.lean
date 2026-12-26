@@ -207,6 +207,8 @@ def completedRepRingEquivProd :
 @[simp]
 theorem completedRepRingEquivProd_apply_fst (x : completedRepRing k G) :
     (completedRepRingEquivProd k G x).1 = completedRepRingFinrank k G x :=
+  -- This is `ContinuousLinearEquiv.fst_equivOfRightInverse`, which holds by definition. It does not
+  -- rewrite here, because the splitting identifies `C_G` with its restriction of scalars to `ℤ`.
   (rfl)
 
 /-- The second component of the splitting is the difference with the virtual dimension. -/
@@ -214,14 +216,18 @@ theorem completedRepRingEquivProd_apply_fst (x : completedRepRing k G) :
 theorem coe_completedRepRingEquivProd_apply_snd (x : completedRepRing k G) :
     ((completedRepRingEquivProd k G x).2 : completedRepRing k G) =
       x - completedRepRingFinrank k G x :=
+  -- This is `ContinuousLinearEquiv.snd_equivOfRightInverse`, which holds by definition:
+  -- `ContinuousLinearEquiv.ofEq` and restriction of scalars do not change the underlying element.
   (rfl)
 
 /-- The inverse of the splitting is addition. -/
 @[simp]
 theorem completedRepRingEquivProd_symm_apply (p : ℤ × completedRepRingAugmentationIdeal k G) :
     (completedRepRingEquivProd k G).symm p =
-      (p.1 : completedRepRing k G) + (p.2 : completedRepRing k G) :=
-  (rfl)
+      (p.1 : completedRepRing k G) + (p.2 : completedRepRing k G) := by
+  apply (completedRepRingEquivProd k G).injective
+  rw [ContinuousAddEquiv.apply_symm_apply]
+  ext <;> simp [mem_completedRepRingAugmentationIdeal_iff.1 p.2.property]
 
 end Monoid
 
