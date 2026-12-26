@@ -360,11 +360,25 @@ theorem decodeName_mem_groundNames (hxM : x ∈ M) (hx : P.IsNameCode x) :
     P.decodeName x ∈ P.groundNames :=
   ⟨x, ⟨hxM, hx⟩, rfl⟩
 
+variable (P) in
+/-- The name coded by a name code `x` that is an element of `M`, as a member of the canonical
+ground-name domain. This is how a ground name is assigned to a variable of a formula from its
+code. -/
+-- Exposed so that, in other modules, it unfolds to the anonymous constructor, whose value is
+-- `P.decodeName x` by definition.
+@[expose]
+noncomputable def groundName (x : M) (hx : P.IsNameCode x) : P.groundNames :=
+  ⟨P.decodeName x, decodeName_mem_groundNames x.prop hx⟩
+
+@[simp]
+theorem coe_groundName (x : M) (hx : P.IsNameCode x) :
+    (P.groundName x hx : PName.{u + 1, u} P.Cond) = P.decodeName x :=
+  (rfl)
+
 /-- A universal quantifier over the ground names is a universal quantifier over the name codes in
 `M`. -/
 theorem forall_groundNames_iff {Φ : P.groundNames → Prop} :
-    (∀ τ, Φ τ) ↔ ∀ x : M, ∀ hx : P.IsNameCode x,
-      Φ ⟨P.decodeName x, decodeName_mem_groundNames x.prop hx⟩ := by
+    (∀ τ, Φ τ) ↔ ∀ x : M, ∀ hx : P.IsNameCode x, Φ (P.groundName x hx) := by
   refine ⟨fun h x hx ↦ h _, fun h ⟨τ, hτ⟩ ↦ ?_⟩
   obtain ⟨x, hxM, hx, rfl⟩ := mem_groundNames_iff.1 hτ
   exact h ⟨x, hxM⟩ hx
@@ -372,8 +386,7 @@ theorem forall_groundNames_iff {Φ : P.groundNames → Prop} :
 /-- An existential quantifier over the ground names is an existential quantifier over the name
 codes in `M`. -/
 theorem exists_groundNames_iff {Φ : P.groundNames → Prop} :
-    (∃ τ, Φ τ) ↔ ∃ x : M, ∃ hx : P.IsNameCode x,
-      Φ ⟨P.decodeName x, decodeName_mem_groundNames x.prop hx⟩ := by
+    (∃ τ, Φ τ) ↔ ∃ x : M, ∃ hx : P.IsNameCode x, Φ (P.groundName x hx) := by
   refine ⟨fun ⟨⟨τ, hτ⟩, h⟩ ↦ ?_, fun ⟨x, hx, h⟩ ↦ ⟨_, h⟩⟩
   obtain ⟨x, hxM, hx, rfl⟩ := mem_groundNames_iff.1 hτ
   exact ⟨⟨x, hxM⟩, hx, h⟩

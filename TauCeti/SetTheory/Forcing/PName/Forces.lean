@@ -54,6 +54,8 @@ truth in the extension by a filter meeting suitable dense sets, is
 * `TauCeti.Forcing.PName.isCoinitial_setOf_forces_or_forces_not`: the conditions deciding a
   formula are dense; `TauCeti.Forcing.PName.isCoinitial_setOf_forces_all_or_exists_forces_not`:
   so are the conditions forcing a universal formula or the negation of one of its instances.
+* `TauCeti.Forcing.PName.forces_congr`: forcing a formula without bound variables depends only on
+  the names assigned to its free variables.
 * `TauCeti.Forcing.PName.Forces.of_forall_forcesEq`: substitution of names forced to be equal.
 
 ## References
@@ -396,6 +398,12 @@ theorem forces_ex (φ : Language.set.BoundedFormula α (n + 1)) :
   simp only [BoundedFormula.ex, forces_not, forces_all, not_forall, not_not, exists_prop]
   exact forall₂_congr fun r _ ↦ ⟨fun ⟨τ, q, hqr, hq⟩ ↦ ⟨q, hqr, τ, hq⟩,
     fun ⟨q, hqr, τ, hq⟩ ↦ ⟨τ, q, hqr, hq⟩⟩
+
+/-- Forcing a formula without bound variables depends only on the names assigned to its free
+variables. -/
+theorem forces_congr {φ : Language.set.Formula α} {v w : α → N} {xs ys : Fin 0 → N}
+    (h : ∀ a, v a = w a) : Forces N φ v xs p ↔ Forces N φ w ys p := by
+  rw [funext h, Subsingleton.elim xs ys]
 
 /-! ### Substitution of names forced to be equal -/
 
