@@ -638,8 +638,7 @@ theorem isTopologicallyNilpotent_toCompletion_iff (a : A) :
     letI := residueNormedCommRing K A
     IsTopologicallyNilpotent (toCompletion K A a) ↔ IsTopologicallyNilpotent a := by
   let := residueNormedCommRing K A
-  exact isTopologicallyNilpotent_map_iff_of_isInducing
-    (isometry_toCompletion K A).isEmbedding.isInducing
+  exact (isometry_toCompletion K A).isEmbedding.isInducing.isTopologicallyNilpotent_map_iff
 
 /-- **The integral subring is the ring of power-bounded elements**: in the canonical residue-norm
 topology on a dagger algebra `A`, the power-bounded elements are exactly those of `A^int`. -/

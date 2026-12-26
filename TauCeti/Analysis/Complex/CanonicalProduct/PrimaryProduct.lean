@@ -112,7 +112,10 @@ theorem tendsto_norm_cofinite_atTop_of_summable_div_pow (ha : ∀ i, a i ≠ 0)
   have hR_lt : R < ‖a i‖ := by simpa using (div_lt_iff₀ ha_pos).mp hi
   exact (le_max_left B 1).trans hR_lt.le
 
-private theorem summableUniformlyOn_norm_weierstrassFactor_div_sub_one
+/-- If `∑ i, (R / ‖a i‖) ^ (p i + 1)` converges for every `R > 0`, then on every compact set the
+deviations `‖weierstrassFactor (p i) (z / a i) - 1‖` of the primary factors from one are uniformly
+summable: the product converges absolutely and uniformly there. -/
+theorem summableUniformlyOn_norm_weierstrassFactor_div_sub_one
     (hsum : ∀ R : ℝ, 0 < R → Summable fun i ↦ (R / ‖a i‖) ^ (p i + 1))
     {K : Set ℂ} (hK : IsCompact K) :
     SummableUniformlyOn (fun i z ↦ ‖weierstrassFactor (p i) (z / a i) - 1‖) K := by

@@ -299,7 +299,8 @@ variable {M N F : Type*} [MonoidWithZero M] [MonoidWithZero N] [TopologicalSpace
 
 /-- Along a homomorphism which induces the topology, an element is topologically nilpotent exactly
 when its image is. -/
-theorem isTopologicallyNilpotent_map_iff_of_isInducing {φ : F} (hφ : Topology.IsInducing φ)
+theorem _root_.Topology.IsInducing.isTopologicallyNilpotent_map_iff {φ : F}
+    (hφ : Topology.IsInducing φ)
     {a : M} : IsTopologicallyNilpotent (φ a) ↔ IsTopologicallyNilpotent a := by
   rw [IsTopologicallyNilpotent, IsTopologicallyNilpotent, hφ.tendsto_nhds_iff, map_zero]
   simp only [Function.comp_def, map_pow]

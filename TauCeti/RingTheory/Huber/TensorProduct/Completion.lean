@@ -163,7 +163,7 @@ theorem isTopologicallyNilpotent_toCompletion_iff (z : B ⊗[A] C) :
       letI := tensorTopology A B C
       IsTopologicallyNilpotent z := by
   let := tensorTopology A B C
-  exact isTopologicallyNilpotent_map_iff_of_isInducing (isInducing_toCompletion A B C)
+  exact (isInducing_toCompletion A B C).isTopologicallyNilpotent_map_iff
 
 /-- An element of `B` is topologically nilpotent in `B ⊗̂[A] C` exactly when `b ⊗ 1` is
 topologically nilpotent for the tensor topology. -/
