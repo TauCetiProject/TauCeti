@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Group.Integral
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.L1Inversion
 import TauCeti.MeasureTheory.Function.Lp.Duality.Norming
+import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.MeasureTheory.Function.LpSeminorm.LimitBound
 import TauCeti.MeasureTheory.Integral.Bochner.OperatorField
 
@@ -29,10 +30,9 @@ dual-valued inverse Fourier transforms of integrable data lying in `L¹ ∩ L^q`
 pairings, `MeasureTheory.Integrable.integral_bilin_fourierInv_fourierInv_eq` gives Parseval's
 identity `∫ M (𝓕⁻ w x) (𝓕⁻ a x) dx = ∫ M (w ξ) (a (-ξ)) dξ` for integrable data whose inverse
 transforms lie in conjugate Lebesgue spaces, with `w` essentially bounded. Neither inverse
-transform need be integrable; the proof approximates `a` by Schwartz data. As a consequence,
-restricting the data `v` of a test to a reflected set `-B` does not change its pairing with
-`𝓕⁻ a` when `a` vanishes off `B`
-(`MeasureTheory.Integrable.integral_fourierInv_apply_eq_indicator`).
+transform need be integrable; the proof approximates `a` by Schwartz data. A bounded scalar
+frequency weight moves from the second argument to the first with reflected frequency
+(`MeasureTheory.Integrable.integral_bilin_fourierInv_smul_eq`).
 
 ## References
 
@@ -171,31 +171,32 @@ theorem integral_bilin_fourierInv_fourierInv_eq {E F G : Type*}
   conv_rhs => rw [← integral_neg_eq_self]
   simpa only [neg_neg] using tendsto_nhds_unique (hL.congr heq) hR
 
-/-- Restricting integrable, essentially bounded dual-valued frequency data `v` of an inverse
-Fourier test to the reflected set `-B` does not change its pairing with the inverse transform of
-integrable data `a` vanishing almost everywhere off `B`, provided the inverse transforms lie in
-conjugate Lebesgue spaces. By Parseval's identity, the pairing matches the frequency `ξ` of the
-test with the frequency `-ξ` of `𝓕⁻ a`. -/
-theorem integral_fourierInv_apply_eq_indicator {X : Type*} [NormedAddCommGroup X]
-    [NormedSpace ℂ X] [CompleteSpace X] {p q : ℝ≥0∞} [q.HolderConjugate p]
-    {v : V → StrongDual ℂ X} (hv : Integrable v) {K : ℝ} (hvK : ∀ᵐ ξ, ‖v ξ‖ ≤ K)
-    (hvq : MemLp (𝓕⁻ v) q volume) {B : Set V} (hB : MeasurableSet B)
-    (hBq : MemLp (𝓕⁻ ((-B).indicator v)) q volume)
-    {a : V → X} (ha : Integrable a) (hs : ∀ᵐ ξ, ξ ∉ B → a ξ = 0)
-    (hap : MemLp (𝓕⁻ a) p volume) :
-    ∫ x, 𝓕⁻ v x (𝓕⁻ a x) = ∫ x, 𝓕⁻ ((-B).indicator v) x (𝓕⁻ a x) := by
-  let M := ContinuousLinearMap.id ℂ (StrongDual ℂ X)
-  have hBK : ∀ᵐ ξ, ‖(-B).indicator v ξ‖ ≤ K := hvK.mono fun ξ hξ ↦
-    (norm_indicator_le_norm_self v ξ).trans hξ
-  have h₁ := hv.integral_bilin_fourierInv_fourierInv_eq hvK hvq ha hap M
-  have h₂ := (hv.indicator hB.neg).integral_bilin_fourierInv_fourierInv_eq hBK hBq ha hap M
-  simp only [M, ContinuousLinearMap.id_apply] at h₁ h₂
-  rw [h₁, h₂]
-  refine integral_congr_ae ?_
-  filter_upwards [(Measure.measurePreserving_neg (volume : Measure V)).quasiMeasurePreserving.ae
-    hs] with ξ hξ
-  by_cases hmem : ξ ∈ -B
-  · rw [Set.indicator_of_mem hmem]
-  · simp [Set.indicator_of_notMem hmem, hξ (by simpa using hmem)]
+/-- A bounded scalar frequency weight moves across a bounded bilinear pairing `M` with
+reflected frequency. For integrable `v` and `a` with `v` and `w` essentially bounded,
+`∫ x, M (𝓕⁻ v x) (𝓕⁻ (w • a) x) = ∫ x, M (𝓕⁻ (w(-·) • v) x) (𝓕⁻ a x)`.
+The two inverse transforms on each side must lie in conjugate Lebesgue spaces. The exponents
+`q', p'` on the left may differ from `q, p` on the right. -/
+theorem integral_bilin_fourierInv_smul_eq {E F G : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
+    [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+    [NormedAddCommGroup G] [NormedSpace ℂ G]
+    {p q p' q' : ℝ≥0∞} [q.HolderConjugate p] [q'.HolderConjugate p']
+    {v : V → E} (hv : Integrable v) {K : ℝ} (hvK : ∀ᵐ ξ, ‖v ξ‖ ≤ K)
+    (hvq : MemLp (𝓕⁻ v) q' volume) {w : V → ℂ} (hw : MemLp w ∞ volume)
+    (hwvq : MemLp (𝓕⁻ (fun ξ ↦ w (-ξ) • v ξ)) q volume)
+    {a : V → F} (ha : Integrable a) (hap : MemLp (𝓕⁻ a) p volume)
+    (hwap : MemLp (𝓕⁻ (fun ξ ↦ w ξ • a ξ)) p' volume) (M : E →L[ℂ] F →L[ℂ] G) :
+    ∫ x, M (𝓕⁻ v x) (𝓕⁻ (fun ξ ↦ w ξ • a ξ) x) =
+      ∫ x, M (𝓕⁻ (fun ξ ↦ w (-ξ) • v ξ) x) (𝓕⁻ a x) := by
+  have hwneg := hw.comp_measurePreserving (Measure.measurePreserving_neg volume)
+  have hwv : Integrable (fun ξ ↦ w (-ξ) • v ξ) := hv.smul_of_top_right hwneg
+  have hwvtop : MemLp (fun ξ ↦ w (-ξ) • v ξ) ∞ volume :=
+    hwneg.smul (memLp_top_of_bound hv.aestronglyMeasurable K hvK)
+  have hwvK : ∀ᵐ ξ, ‖w (-ξ) • v ξ‖ ≤ lpNorm (fun ξ ↦ w (-ξ) • v ξ) ∞ volume :=
+    ae_le_lpNorm_exponent_top hwvtop
+  have hwa : Integrable (fun ξ ↦ w ξ • a ξ) := ha.smul_of_top_right hw
+  rw [hv.integral_bilin_fourierInv_fourierInv_eq hvK hvq hwa hwap M,
+    hwv.integral_bilin_fourierInv_fourierInv_eq hwvK hwvq ha hap M]
+  simp only [map_smul, FunLike.coe_smul, Pi.smul_apply]
 
 end MeasureTheory.Integrable

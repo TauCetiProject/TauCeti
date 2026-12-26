@@ -57,33 +57,31 @@ theorem frobeniusAddAut_apply (M : PhiNGModule σ c G D) (x : D) :
 
 variable (M : PhiNGModule σ c G D)
 
+/-- The action of `φ` as an element of the multiplicatively written automorphism group. -/
+private theorem ofAdd_frobeniusAddAut_smul (x : D) :
+    ofAdd M.frobeniusAddAut • x = M.frobenius x := by
+  rw [ofAdd_smul, AddAut.vadd_def, frobeniusAddAut_apply]
+
+/-- The action of `φ ^ n` in the multiplicatively written automorphism group. -/
+private theorem ofAdd_frobeniusAddAut_zpow_smul (n : ℤ) (x : D) :
+    ofAdd M.frobeniusAddAut ^ n • x = (n • M.frobeniusAddAut) x := by
+  rw [← ofAdd_zsmul, ofAdd_smul, AddAut.vadd_def]
+
 /-- The power `φ ^ n` is semilinear for `σ ^ n`. -/
 theorem zsmul_frobeniusAddAut_apply_smul (n : ℤ) (a : L) (x : D) :
     (n • M.frobeniusAddAut) (a • x) = (σ ^ n) a • (n • M.frobeniusAddAut) x := by
-  -- The integers act on the scalars through `σ` and on `D` through `φ`.
-  let : MulAction (Multiplicative ℤ) L := MulAction.compHom L (zpowersHom (L ≃ₐ[F] L) σ)
-  let : MulAction (Multiplicative ℤ) D :=
-    MulAction.compHom D (zpowersHom (Multiplicative (AddAut D)) (ofAdd M.frobeniusAddAut))
-  have hL (b : L) : ofAdd (1 : ℤ) • b = σ b := by
-    change (σ ^ (1 : ℤ)) b = σ b
-    rw [zpow_one]
-  have hD (y : D) : ofAdd (1 : ℤ) • y = M.frobenius y := by
-    change (ofAdd M.frobeniusAddAut) ^ (1 : ℤ) • y = M.frobenius y
-    rw [zpow_one]
-    rfl
-  have h (p : L × D) :
-      (ofAdd (1 : ℤ) • p).1 • (ofAdd (1 : ℤ) • p).2 = ofAdd (1 : ℤ) • (p.1 • p.2) := by
-    rw [Prod.smul_fst, Prod.smul_snd, hL, hD, hD, map_smulₛₗ, RingHom.coe_coe]
-  have key := apply_smul_of_apply_ofAdd_one_smul (f := fun p : L × D ↦ p.1 • p.2) h
-    (ofAdd n) (a, x)
-  simp only [Prod.smul_fst, Prod.smul_snd] at key
-  exact key.symm
+  have h := zpow_smul_smul (a := σ) (b := ofAdd M.frobeniusAddAut) (fun (b : L) (y : D) ↦ by
+    rw [ofAdd_frobeniusAddAut_smul, ofAdd_frobeniusAddAut_smul, map_smulₛₗ, RingHom.coe_coe,
+      AlgEquiv.smul_def]) n a x
+  simpa only [ofAdd_frobeniusAddAut_zpow_smul, AlgEquiv.smul_def] using h
 
 /-- The powers of the Frobenius commute with the action of `G`. -/
 theorem smul_zsmul_frobeniusAddAut_apply (g : G) (n : ℤ) (x : D) :
-    g • (n • M.frobeniusAddAut) x = (n • M.frobeniusAddAut) (g • x) :=
-  apply_zpow_smul (a := ofAdd M.frobeniusAddAut) (b := ofAdd M.frobeniusAddAut)
-    (f := fun y : D ↦ g • y) (M.smul_frobenius g) n x
+    g • (n • M.frobeniusAddAut) x = (n • M.frobeniusAddAut) (g • x) := by
+  simpa only [ofAdd_frobeniusAddAut_zpow_smul] using
+    apply_zpow_smul (a := ofAdd M.frobeniusAddAut) (b := ofAdd M.frobeniusAddAut)
+      (f := fun y : D ↦ g • y)
+      (fun y ↦ by simpa only [ofAdd_frobeniusAddAut_smul] using M.smul_frobenius g y) n x
 
 /-- If `c = 0`, then the monodromy vanishes, since `N φ = c φ N` and `φ` is surjective. -/
 theorem monodromy_eq_zero_of_eq_zero (hc : c = 0) : M.monodromy = 0 := by
@@ -123,7 +121,9 @@ theorem monodromy_zsmul_frobeniusAddAut_apply (hc : σ c = c) (n : ℤ) (x : D) 
 /-- A map that commutes with the Frobenii commutes with their powers. -/
 theorem map_zsmul_frobeniusAddAut_apply {M : PhiNGModule σ c G D} {M' : PhiNGModule σ c G D'}
     {f : D →ₗ[L] D'} (hf : ∀ x, f (M.frobenius x) = M'.frobenius (f x)) (n : ℤ) (x : D) :
-    f ((n • M.frobeniusAddAut) x) = (n • M'.frobeniusAddAut) (f x) :=
-  apply_zpow_smul (a := ofAdd M.frobeniusAddAut) (b := ofAdd M'.frobeniusAddAut) (f := f) hf n x
+    f ((n • M.frobeniusAddAut) x) = (n • M'.frobeniusAddAut) (f x) := by
+  simpa only [ofAdd_frobeniusAddAut_zpow_smul] using
+    apply_zpow_smul (a := ofAdd M.frobeniusAddAut) (b := ofAdd M'.frobeniusAddAut) (f := f)
+      (fun y ↦ by simpa only [ofAdd_frobeniusAddAut_smul] using hf y) n x
 
 end TauCeti.PhiNGModule
