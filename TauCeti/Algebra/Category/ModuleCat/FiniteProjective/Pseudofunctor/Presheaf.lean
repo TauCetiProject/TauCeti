@@ -345,7 +345,8 @@ theorem hom_ext_pullbackObj {u : Y ⟶ X} {g : Z ⟶ Y} {M : Fiber R X} {N : Fib
       linearMap ψ (oneTmul g _ (oneTmul u M x))) : φ = ψ :=
   hom_ext fun y ↦ comp_ext (oneTmul g _) (linearMap φ) (oneTmul g _) (linearMap ψ) rfl h y
 
-theorem _root_.CategoryTheory.Functor.map_map_apply_op (R : Cᵒᵖ ⥤ CommRingCat.{u}) {u : Y ⟶ X} {g : Z ⟶ Y} {gu : Z ⟶ X}
+theorem _root_.CategoryTheory.Functor.map_map_apply_op (R : Cᵒᵖ ⥤ CommRingCat.{u})
+    {u : Y ⟶ X} {g : Z ⟶ Y} {gu : Z ⟶ X}
     (h : g ≫ u = gu) (a : R.obj (op X)) :
     (R.map g.op).hom ((R.map u.op).hom a) = (R.map gu.op).hom a := by
   rw [← h, op_comp, R.map_comp, CommRingCat.hom_comp, RingHom.comp_apply]

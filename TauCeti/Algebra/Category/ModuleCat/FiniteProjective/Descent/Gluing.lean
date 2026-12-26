@@ -30,7 +30,8 @@ fibre products, so `C` need not have fibre products.
 * `TauCeti.finiteProjectiveOver.IsSheafFor.exists_oneTmul_eq`,
   `TauCeti.finiteProjectiveOver.IsSheafFor.eq_of_forall`: gluing of elements of a finite projective
   module.
-* `TauCeti.finiteProjectiveOver.IsSheafFor.full`, `TauCeti.finiteProjectiveOver.IsSheafFor.faithful`:
+* `TauCeti.finiteProjectiveOver.IsSheafFor.full`,
+  `TauCeti.finiteProjectiveOver.IsSheafFor.faithful`:
   descent
   of morphisms.
 * `TauCeti.finiteProjectiveOver.isEquivalence_toDescentData_of_subsingleton`: the case of zero

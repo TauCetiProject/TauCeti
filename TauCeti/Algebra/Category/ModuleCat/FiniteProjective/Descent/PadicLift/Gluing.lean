@@ -50,7 +50,8 @@ private theorem eq_zero_of_map_eq_zero (hρ : IsPadicLift ρ p) (hf : IsSheafFor
         (fun i ↦ ?_) (fun _ ↦ map_zero _)
       obtain ⟨z, hz⟩ := hk (X i) ((R.map (f i).op).hom b) (by
         simpa only [hb, map_mul, map_pow, map_natCast] using ha i)
-      rw [← NatTrans.naturality_hom_apply_op, hz, map_mul, map_natCast, hρ.natCast_eq_zero, zero_mul]
+      rw [← NatTrans.naturality_hom_apply_op, hz, map_mul, map_natCast,
+        hρ.natCast_eq_zero, zero_mul]
     obtain ⟨z, hz⟩ := hρ.dvd S b h
     exact ⟨z, by rw [hb, hz, pow_succ, mul_assoc]⟩
 
@@ -73,7 +74,8 @@ private theorem exists_correction (hρ : IsPadicLift ρ p) (hf : IsSheafFor R' f
     obtain ⟨z, hz⟩ := hk Y ((R.map u.op).hom (y i) - (R.map v.op).hom (y j)) (by
       rw [mul_sub, sub_eq_zero]
       simpa only [hy, map_mul, map_pow, map_natCast] using hc u v huv)
-    rw [← NatTrans.naturality_hom_apply_op, ← NatTrans.naturality_hom_apply_op, ← sub_eq_zero, ← map_sub, hz,
+    rw [← NatTrans.naturality_hom_apply_op, ← NatTrans.naturality_hom_apply_op,
+      ← sub_eq_zero, ← map_sub, hz,
       map_mul, map_natCast, hρ.natCast_eq_zero, zero_mul]
   obtain ⟨a, ha, -⟩ := hf _ hcompat
   obtain ⟨b, rfl⟩ := hρ.surjective S a
@@ -89,7 +91,8 @@ theorem isSheafFor (hρ : IsPadicLift ρ p) (hf : IsSheafFor R' f) : IsSheafFor 
     c i - (R.map (f i).op).hom a = (p : R.obj (op (X i))) ^ k * z}
   choose b hb using fun k (a : Approx k) ↦ hρ.exists_correction hf
     (fun i ↦ c i - (R.map (f i).op).hom a.val) (fun Y i j u v huv ↦ by
-      rw [map_sub, map_sub, hc u v huv, Functor.map_map_apply_op R rfl, Functor.map_map_apply_op R huv.symm]) a.property
+      rw [map_sub, map_sub, hc u v huv, Functor.map_map_apply_op R rfl,
+        Functor.map_map_apply_op R huv.symm]) a.property
   let a (k : ℕ) : Approx k :=
     Nat.rec (motive := Approx) ⟨0, fun i ↦ ⟨c i, by simp⟩⟩
       (fun k x ↦ ⟨x.val + (p : R.obj (op S)) ^ k * b k x, fun i ↦ by

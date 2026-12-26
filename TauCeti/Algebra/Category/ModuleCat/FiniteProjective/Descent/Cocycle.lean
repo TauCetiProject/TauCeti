@@ -142,7 +142,8 @@ private noncomputable def twistMap {Y : C} (q : Y ⟶ S) {j : ι} (v : Y ⟶ X j
     (c * (R.map q.op).hom (l x)) • oneTmul v _ (oneTmul (f j) N e)
   map_add' x x' := by simp only [map_add, mul_add, add_smul]; abel
   map_smul' a x := by
-    rw [(oneTmul (f j) N).map_smulₛₗ, (oneTmul v _).map_smulₛₗ, Functor.map_map_apply_op R hv, map_smul,
+    rw [(oneTmul (f j) N).map_smulₛₗ, (oneTmul v _).map_smulₛₗ, Functor.map_map_apply_op R hv,
+      map_smul,
       smul_eq_mul, map_mul, smul_add, smul_smul, mul_left_comm]
 
 /-- The transition morphism `1 + c (e ⊗ l)` between the restrictions of `N`. -/
