@@ -60,23 +60,6 @@ variable {O K G : Type*} [CommRing O] [IsLocalRing O] [HenselianRing O (maximalI
   [CharZero K] [Algebra O K] [FaithfulSMul O K] [Group G] [Finite G] {p : ℕ} [Fact p.Prime]
   [CharP (ResidueField O) p] {b : Subalgebra.center O (MonoidAlgebra O G)} {χ : G → K}
 
-/-- A block of `O[G]` has a defect group `D`, of order `p ^ d`, and the exponent of `p` in `|G : D|`
-is `a - d`. -/
-private theorem exists_isDefectGroup_factorization_index (hb : IsBlockIdempotent b) :
-    ∃ D : Subgroup G,
-      IsDefectGroup (ResidueField O) p
-        (centerMapRingHom G (residue O) b : MonoidAlgebra (ResidueField O) G) D ∧
-      D.index.factorization p = (Nat.card G).factorization p -
-        blockDefect p (mapRingHom G (residue O) (b : MonoidAlgebra O G)) := by
-  have hbk : IsBlockIdempotent (centerMapRingHom G (residue O) b) :=
-    (isBlockIdempotent_centerMapRingHom_iff (maximalIdeal O) residue_surjective ker_residue
-      hb.isIdempotentElem).2 hb
-  obtain ⟨D, hD⟩ := hbk.exists_isDefectGroup p
-  refine ⟨D, hD, ?_⟩
-  rw [← D.card_mul_index, Nat.factorization_mul Nat.card_pos.ne'
-    Subgroup.FiniteIndex.index_ne_zero, add_apply, hbk.card_eq_pow_blockDefect hD,
-    Nat.factorization_pow_self Fact.out, coe_centerMapRingHom, Nat.add_sub_cancel_left]
-
 /-! ### Characters over any field -/
 
 /-- **Brauer's theorem on heights, divisibility**: `a - d ≤ ν(χ(1))` for every ordinary character
@@ -85,10 +68,13 @@ theorem sub_blockDefect_le_degreeValuation (hb : IsBlockIdempotent b)
     (hχ : χ ∈ blockCharacters K (b : MonoidAlgebra O G)) :
     (Nat.card G).factorization p -
       blockDefect p (mapRingHom G (residue O) (b : MonoidAlgebra O G)) ≤ degreeValuation p χ := by
-  obtain ⟨D, hD, hi⟩ := hb.exists_isDefectGroup_factorization_index (p := p)
+  have hbk := (bijOn_centerMapRingHom_isBlockIdempotent (maximalIdeal O) residue_surjective
+    ker_residue).mapsTo hb
+  obtain ⟨D, hD⟩ := hbk.exists_isDefectGroup p
   obtain ⟨n, ρ, hρ, rfl, -⟩ := mem_blockCharacters_iff.1 hχ
   have := hρ.nontrivial
-  rw [← hi, degreeValuation_character]
+  rw [← coe_centerMapRingHom, ← hbk.factorization_index_eq_sub_blockDefect hD,
+    degreeValuation_character]
   exact ((Fact.out : p.Prime).pow_dvd_iff_le_factorization Module.finrank_pos.ne').1
     (hb.ordProj_index_dvd_of_mem_blockCharacters hD hχ ρ.char_one)
 
@@ -164,10 +150,13 @@ theorem mem_heightZeroCharacters_iff_characterDefect_eq (hb : IsBlockIdempotent 
 p. 18). -/
 theorem heightZeroCharacters_nonempty (hb : IsBlockIdempotent b) :
     (heightZeroCharacters K p (residue O) (b : MonoidAlgebra O G)).Nonempty := by
-  obtain ⟨D, hD, hi⟩ := hb.exists_isDefectGroup_factorization_index (p := p)
+  have hbk := (bijOn_centerMapRingHom_isBlockIdempotent (maximalIdeal O) residue_surjective
+    ker_residue).mapsTo hb
+  obtain ⟨D, hD⟩ := hbk.exists_isDefectGroup p
   obtain ⟨χ, hχ, n, hn, h⟩ := hb.exists_mem_blockCharacters_factorization_eq hK hD
   refine ⟨χ, mem_heightZeroCharacters_iff.2 ⟨hχ, ?_⟩⟩
-  rw [hb.characterHeight_eq_zero_iff_degreeValuation_eq hχ, degreeValuation_eq hn, h, hi]
+  rw [hb.characterHeight_eq_zero_iff_degreeValuation_eq hχ, degreeValuation_eq hn, h,
+    hbk.factorization_index_eq_sub_blockDefect hD, coe_centerMapRingHom]
 
 /-- **The defect of a block is the largest defect of its ordinary characters**, when `K` splits `G`
 (Martínez, §3.2, p. 18). -/

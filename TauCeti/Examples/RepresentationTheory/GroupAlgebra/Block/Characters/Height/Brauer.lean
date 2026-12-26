@@ -44,10 +44,10 @@ theorem characterHeight_b₁_add_one {χ : S₃ → ℚ_[2]}
 /-- **Check: a block without characters of height zero over a field that does not split the
 group.** The block `(2 - r - r²)/3` of `ℤ₂[C₃]` (here `u = 1/3`) has no character of height zero
 over `ℚ₂`. -/
-theorem heightZeroCharacters_smul_two_sub_r_sub_r_sq_eq_empty {u : ℤ_[2]} (hu : 3 * u = 1)
-    (hb : IsBlockIdempotent (toCenter (u • (2 - of ℤ_[2] C₃ r - of ℤ_[2] C₃ (r ^ 2))))) :
+theorem heightZeroCharacters_smul_two_sub_r_sub_r_sq_eq_empty {u : ℤ_[2]} (hu : 3 * u = 1) :
     heightZeroCharacters ℚ_[2] 2 (residue ℤ_[2])
       (toCenter (u • (2 - of ℤ_[2] C₃ r - of ℤ_[2] C₃ (r ^ 2))) : MonoidAlgebra ℤ_[2] C₃) = ∅ := by
+  have hb := isBlockIdempotent_smul_two_sub_r_sub_r_sq hu
   refine Set.eq_empty_of_forall_notMem fun χ hχ ↦ ?_
   obtain ⟨hχb, h0⟩ := mem_heightZeroCharacters_iff.1 hχ
   have hbk := (isBlockIdempotent_centerMapRingHom_iff (IsLocalRing.maximalIdeal ℤ_[2])

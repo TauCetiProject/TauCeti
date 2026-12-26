@@ -29,17 +29,6 @@ namespace TauCeti.Examples.HeightSpecialLinearTwoThree
 /-- The group `SL(2, 3)`. -/
 local notation "H" => SpecialLinearGroup (Fin 2) (ZMod 3)
 
-/-- The quaternion subgroup of `SL(2, 3)` contains its centralizer. -/
-theorem centralizer_sl2ZModThreeQuaternionSubgroup_le :
-    Subgroup.centralizer (sl2ZModThreeQuaternionSubgroup : Set H) ≤
-      sl2ZModThreeQuaternionSubgroup := by
-  intro g hg
-  by_contra hgQ
-  refine (conj_ne_and_ne_neg_of_notMem_sl2ZModThreeQuaternionSubgroup hgQ
-    sl2ZModThreeI_mem_sl2ZModThreeQuaternionSubgroup (by decide) (by decide)).1 ?_
-  rw [← Subgroup.mem_centralizer_iff.1 hg _ sl2ZModThreeI_mem_sl2ZModThreeQuaternionSubgroup,
-    mul_inv_cancel_right]
-
 /-- **`1` is the only block idempotent of `𝔽₂[SL(2, 3)]`.** -/
 theorem isBlockIdempotent_iff_eq_one {b : Subalgebra.center (ZMod 2) (MonoidAlgebra (ZMod 2) H)} :
     IsBlockIdempotent b ↔ b = 1 :=
@@ -61,24 +50,11 @@ theorem characterHeight_specialLinearTwoThreeCharacter (i : SpecialLinearTwoThre
       if (i : ℕ) < 4 then 0 else 1 := by
   rw [characterHeight_one, degreeValuation_eq (specialLinearTwoThreeCharacter_one i),
     specialLinearTwoThreeCharacterDegrees_apply]
-  have h1 : (1 : ℕ).factorization 2 = 0 := by simp
-  have h2 : (2 : ℕ).factorization 2 = 1 := Nat.prime_two.factorization_self
-  have h3 : (3 : ℕ).factorization 2 = 0 := Nat.factorization_eq_zero_of_not_dvd (by decide)
-  fin_cases i
-  exacts [h1, h1, h1, h3, h2, h2, h2]
-
-/-- The rows of the character table of `SL(2, 3)` are distinct: their values at the element `t` of
-order three are `1, ω, ω², 0, -1, -ω, -ω²`. -/
-theorem specialLinearTwoThreeCharacter_injective :
-    Function.Injective specialLinearTwoThreeCharacter := by
-  have htable : ∀ i j : SpecialLinearTwoThreeClassIndex,
-      specialLinearTwoThreeExactCharacterTable i ⟨3, by decide⟩ =
-        specialLinearTwoThreeExactCharacterTable j ⟨3, by decide⟩ → i = j := by
-    simp only [specialLinearTwoThreeExactCharacterTable_apply]
-    decide +kernel
-  refine fun i j hij ↦ htable i j (Cyclotomic.complexEmbedding_injective ?_)
-  simpa only [specialLinearTwoThreeCharacter_apply, ClassData.index_rep] using
-    congrFun hij (specialLinearTwoThreeClassData.rep ⟨3, by decide⟩)
+  -- `simp` evaluates the degree vector at the numerals of `Fin 7`, the type of the class indices.
+  have h (j : Fin 7) : (![1, 1, 1, 3, 2, 2, 2] j : ℕ).factorization 2 =
+      if (j : ℕ) < 4 then 0 else 1 := by
+    fin_cases j <;> simp [Nat.prime_two.factorization_self, Nat.factorization_eq_zero_of_not_dvd]
+  exact h i
 
 /-- **`|Irr₀(B)| = 4` for the block of `SL(2, 3)` at `p = 2`**: the characters of height zero are
 the three linear characters and the character of degree `3`. Here `O` is any ring of coefficients in
