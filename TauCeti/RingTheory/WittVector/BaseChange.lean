@@ -626,19 +626,15 @@ private theorem rTensor_injective_of_eq_map_of_isReduced {k : Type*} [Field k] [
 
 omit [IsReduced T] in
 attribute [local instance] mapAlgebra in
-/-- **Injective maps stay injective on Witt vectors after tensoring over a field.** Let `f : S → T`
-be an injective map of algebras over a field `k`, with `S` perfect of characteristic `p`, and let
-`g : W(S) → W(T)` be `W(f)`, as a `W(k)`-linear map. Then `W(S) ⊗[W(k)] Q → W(T) ⊗[W(k)] Q` is
-injective for every `W(k)`-module `Q`.
-
-If `k` is perfect and `T` is reduced, this is because the cokernel of `W(S) → W(T)` is torsion-free,
-hence flat, over the discrete valuation ring `W(k)`. For general `k`, the rings `W(S)` and `W(T)`
-are algebras over `W` of the perfect closure of `k`. For general `T`, the map from `S` to the
-reduced quotient of `T` is still injective, because `S` is reduced. -/
+/-- **Injective maps stay injective on Witt vectors after tensoring over `W(k)`, for a field `k`.**
+Let `f : S → T` be an injective map of algebras over a field `k`, with `S` perfect of characteristic
+`p`, and let `g : W(S) → W(T)` be `W(f)`, as a `W(k)`-linear map. Then
+`W(S) ⊗[W(k)] Q → W(T) ⊗[W(k)] Q` is injective for every `W(k)`-module `Q`. -/
 theorem rTensor_injective_of_eq_map {k : Type*} [Field k] [Algebra k S] [Algebra k T]
     (hS : (p : S) = 0) (hf : Function.Injective f)
     {g : WittVector p S →ₗ[WittVector p k] WittVector p T} (hg : ∀ x, g x = map f x) (Q : Type*)
     [AddCommGroup Q] [Module (WittVector p k) Q] : Function.Injective (g.rTensor Q) := by
+  -- The map from `S` to the reduced quotient of `T` is still injective, because `S` is reduced.
   let π : T →+* T ⧸ nilradical T := Ideal.Quotient.mk _
   have : IsReduced (T ⧸ nilradical T) :=
     (Ideal.isRadical_iff_quotient_reduced _).1 (Ideal.radical_isRadical _)

@@ -16,6 +16,7 @@ import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.LinearAlgebra.Dimension.Torsion.Finite
 import Mathlib.Data.Fin.Tuple.Sort
 import TauCeti.Algebra.Module.Torsion.Basic
+import TauCeti.LinearAlgebra.End.SquareZero
 import TauCeti.LinearAlgebra.Submodule.Fin
 import TauCeti.RingTheory.Valuation.ValuationRing.Free
 
@@ -50,8 +51,10 @@ and free over the local Bézout domain `V`, and of rank `n` because `M` has rank
   isomorphic to `∏ i : Fin n, V ⧸ (x i)`.
 * `TauCeti.exists_linearEquiv_pi_quotient_span_singleton_of_isTorsion`: a finitely presented
   torsion `V`-module is isomorphic to `∏ i : Fin n, V ⧸ (x i)` with all `x i ≠ 0`.
-* `TauCeti.exists_reflTransGen_submodule_eq`: two incomparable submodules containing `𝔪 M` of a
-  finitely presented module `M` become equal after moves by square-zero endomorphisms.
+* `TauCeti.exists_reflTransGen_submodule_eq`: in a family of submodules `⊇ 𝔪 M` of a finitely
+  presented module `M`, no two of them strictly comparable, which is closed under moves by
+  square-zero endomorphisms, any two members are linked by chains of moves to members which are
+  equal as submodules.
 
 ## References
 
@@ -99,10 +102,8 @@ private theorem exists_linearEquiv_pivot {n : ℕ} {N : Submodule V (Fin (n + 1)
   choose u hu using hdvd k₀ hk₀
   have hu₀ : u j₀ = 1 := mul_left_cancel₀ ha (by rw [mul_one, ← hu])
   -- The transvection `y ↦ y + y j₀ • (e_{j₀} - u)` sends `u` to `e_{j₀}`.
-  let T : (Fin (n + 1) → V) ≃ₗ[V] (Fin (n + 1) → V) := .ofLinearMap
-    (LinearMap.id + (proj j₀).smulRight (Pi.single j₀ 1 - u))
-    (LinearMap.id + (proj j₀).smulRight (u - Pi.single j₀ 1))
-    (by ext y j; simp [hu₀]; ring) (by ext y j; simp [hu₀]; ring)
+  let T : (Fin (n + 1) → V) ≃ₗ[V] (Fin (n + 1) → V) :=
+    ((proj j₀).smulRight (Pi.single j₀ 1 - u)).idAddEquiv (by ext; simp [hu₀])
   have hT (y : Fin (n + 1) → V) (j) :
       T y j = y j + y j₀ * ((Pi.single j₀ (1 : V) : Fin (n + 1) → V) j - u j) := by
     simp [T]

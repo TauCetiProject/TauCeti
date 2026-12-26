@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Demazure.Fiber
 import TauCeti.RingTheory.Grassmannian.ValuationRing
-import TauCeti.RingTheory.WittVector.BaseChange
 
 /-!
 # The valuative criterion for the Demazure functor of a Witt vector module
@@ -15,7 +14,7 @@ import TauCeti.RingTheory.WittVector.BaseChange
 Let `R` be a commutative ring and `Q` a finite module over the Witt vectors `W(R)`. For a perfect
 `R`-algebra `V` which is a valuation ring, with field of fractions `T`, every point over `T` of the
 Demazure functor `Dem_μ(Q)` extends to `V`, provided that `W(V) ⊗ Q → W(T) ⊗ Q` is injective. This
-holds for instance when `R` is a field.
+holds for instance when `R` is a field (`TauCeti.CommAlgCat.rTensor_wittVector_map_injective`).
 
 The proof is by induction on the parts of `μ`. The first step of a filtration over `T` is a point
 of a Grassmannian, which extends to `V` by the valuative criterion for Grassmannians, and the
@@ -28,8 +27,6 @@ a finite `W(V)`-module.
   `Dem_μ(Q)` extend from the field of fractions `T` to `V`.
 * `TauCeti.AffineGrassmannian.rTensor_mem_wittDemazureFunctor_map_N_one_iff`: along an injective map
   `S → T`, the step `N 1` over `S` is the preimage of the step `N 1` over `T`.
-* `TauCeti.AffineGrassmannian.rTensor_wittVector_map_injective`: over a field `k`, the map
-  `W(S) ⊗ Q → W(T) ⊗ Q` is injective for an injective map `S → T`.
 
 ## References
 
@@ -74,6 +71,8 @@ theorem rTensor_mem_wittDemazureFunctor_map_N_one_iff {S T : PerfectFpAlgCat.{u}
   let f' := ((CommAlgCat.restrictScalars (WittVector.constantCoeff : 𝕎 R →+* R)).map f.hom).hom
   refine Iff.trans (iff_of_eq ?_)
     (Grassmannian.rTensor_mem_map_iff_of_injective (R := 𝕎 R) (M := Q) (f := f') hf)
+  -- By definition the target of `wittDemazureToGrassmannian p μ Q` acts on `f` by
+  -- `Grassmannian.map f'`.
   exact (congrArg (_ ∈ Grassmannian.toSubmodule ·) hnat).trans
     (congrArg (· ∈ (Grassmannian.map f' _).toSubmodule) hcoeff)
 
@@ -105,6 +104,10 @@ private theorem surjective_grassmannian_map_perfectStructureMap [Module.Finite (
   let _ : Field T' := IsFractionRing.toField V'
   obtain ⟨N₀, hN₀⟩ :=
     Grassmannian.exists_map_eq_of_valuationRing (R := 𝕎 R) (M := Q) (V := V') (K := T') N
+  have hf' : IsScalarTower.toAlgHom (𝕎 R) V' T' = f := AlgHom.ext fun _ ↦ rfl
+  rw [hf'] at hN₀
+  -- By definition the composite functor in the goal acts on `perfectStructureMap T` by
+  -- `Grassmannian.map f`.
   exact ⟨N₀, hN₀⟩
 
 attribute [local instance] WittVector.mapAlgebra in
@@ -187,15 +190,5 @@ theorem surjective_wittDemazureFunctor_map_perfectStructureMap [Module.Finite (�
     rw [← Functor.map_comp_apply, ← perfectStructureMap_comp_map (σ ≫ κ.hom),
       IsIso.inv_hom_id_assoc, ← hz₀']
     exact (NatTrans.naturality_apply j (σ ≫ κ.hom) z₀).symm
-
-/-- Over a field `k`, an injective map `S → T` of perfect `k`-algebras of characteristic `p` induces
-an injective map `W(S) ⊗ Q → W(T) ⊗ Q` for every `W(k)`-module `Q`. -/
-theorem rTensor_wittVector_map_injective {k : Type u} [Field k] {S T : PerfectFpAlgCat.{u} p k}
-    {f : S ⟶ T} (hf : Injective f.hom.hom) (Q : Type*) [AddCommGroup Q] [Module (𝕎 k) Q] :
-    Injective (((wittVector p k).map f.hom).hom.toLinearMap.rTensor Q) := by
-  have := S.property.perfectRing
-  exact WittVector.rTensor_injective_of_eq_map S.property.natCast_eq_zero
-    (f := (f.hom.hom : S.obj →+* T.obj)) hf (g := ((wittVector p k).map f.hom).hom.toLinearMap)
-    (wittVector_map_hom_apply p f.hom) Q
 
 end TauCeti.AffineGrassmannian

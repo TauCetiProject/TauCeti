@@ -10,8 +10,11 @@ public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Demazure.BaseCha
 public import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.FilteredColimit
 import Mathlib.RingTheory.WittVector.DiscreteValuationRing
 import Mathlib.RingTheory.WittVector.Teichmuller
+import TauCeti.Algebra.Category.CommAlgCat.Perfect.WittVector
 import TauCeti.Algebra.Module.ValuationRing
 import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Demazure.ValuativeCriterion
+import TauCeti.LinearAlgebra.End.SquareZero
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.Perfect.PerfectClosure
 import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.AlgHom
 
@@ -102,17 +105,11 @@ private theorem extend_id {S : PerfectFpAlgCat.{u} p R} (x) : extend Q (𝟙 S) 
     rw [ObjectProperty.FullSubcategory.id_hom, CategoryTheory.Functor.map_id, CommAlgCat.hom_id]
   rw [extend, this, AlgHom.toLinearMap_id, LinearMap.rTensor_id, LinearMap.id_apply]
 
-private theorem extend_smul {S T : PerfectFpAlgCat.{u} p R} (f : S ⟶ T)
-    (a : (wittVector p R).obj S.obj) (x) :
-    extend Q f (a • x) = ((wittVector p R).map f.hom).hom a • extend Q f x := by
-  induction x with
-  | add x y hx hy => simp only [smul_add, map_add, hx, hy]
-  | tmul b q => simp [smul_tmul']
-
 private theorem extend_mem_stepOne {S T : PerfectFpAlgCat.{u} p R} (f : S ⟶ T)
     {G : (wittDemazureFunctor p μ Q).obj S} {x} (hx : x ∈ stepOne G) :
-    extend Q f x ∈ stepOne ((wittDemazureFunctor p μ Q).map f G) :=
-  Ideal.DemazureFiltration.rTensor_mem_map_N hx
+    extend Q f x ∈ stepOne ((wittDemazureFunctor p μ Q).map f G) := by
+  rw [wittDemazureFunctor_map_apply]
+  exact Ideal.DemazureFiltration.rTensor_mem_map_N hx
 
 /-- The Teichmüller representative of `s` in `W(S)`. -/
 private noncomputable def teich {S : PerfectFpAlgCat.{u} p R} (s : S.obj) :
@@ -132,25 +129,19 @@ private theorem teich_mul_teich_eq_one {S : PerfectFpAlgCat.{u} p R} {s t : S.ob
   ((WittVector.teichmuller p).map_mul s t).symm.trans
     ((congrArg _ h).trans (WittVector.teichmuller p).map_one)
 
-/-- For an endomorphism `ψ` with `ψ ∘ ψ = 0`, the automorphism `1 + ψ`, with inverse `1 - ψ`. -/
-private def idAdd {A M : Type*} [CommRing A] [AddCommGroup M] [Module A M] (ψ : M →ₗ[A] M)
-    (hψ : ψ ∘ₗ ψ = 0) : M ≃ₗ[A] M :=
-  .ofLinearMap (.id + ψ) (.id - ψ) (by simp [LinearMap.add_comp, LinearMap.comp_sub, hψ])
-    (by simp [LinearMap.sub_comp, LinearMap.comp_add, hψ])
-
 variable {φ : Q →ₗ[WittVector p R] Q} (hφ : φ ∘ₗ φ = 0)
 
 /-- For `φ ∘ φ = 0`, the automorphism `1 + [s] φ` of `W(S) ⊗ Q`, with inverse `1 - [s] φ`. -/
 private noncomputable def shearEquiv {S : PerfectFpAlgCat.{u} p R} (s : S.obj) :
     ((wittVector p R).obj S.obj ⊗[𝕎 R] Q) ≃ₗ[(wittVector p R).obj S.obj]
       ((wittVector p R).obj S.obj ⊗[𝕎 R] Q) :=
-  idAdd (teich s • φ.baseChange ((wittVector p R).obj S.obj)) <| by
+  (teich s • φ.baseChange ((wittVector p R).obj S.obj)).idAddEquiv <| by
     simp only [LinearMap.smul_comp, LinearMap.comp_smul, ← LinearMap.baseChange_comp, hφ,
       LinearMap.baseChange_zero, smul_zero]
 
 private theorem shearEquiv_apply {S : PerfectFpAlgCat.{u} p R} (s : S.obj) (x) :
-    shearEquiv hφ s x = x + teich s • φ.baseChange _ x :=
-  (rfl)
+    shearEquiv hφ s x = x + teich s • φ.baseChange _ x := by
+  rw [shearEquiv, LinearMap.idAddEquiv_apply, LinearMap.smul_apply]
 
 /-- The image of a filtration of `W(S) ⊗ Q` under `1 + [s] φ`. -/
 private noncomputable def shear {S : PerfectFpAlgCat.{u} p R} (s : S.obj) :
@@ -161,10 +152,10 @@ private theorem map_shear {S T : PerfectFpAlgCat.{u} p R} (f : S ⟶ T) (s : S.o
     (G : (wittDemazureFunctor p μ Q).obj S) :
     (wittDemazureFunctor p μ Q).map f (shear hφ s G) =
       shear hφ (f.hom.hom s) ((wittDemazureFunctor p μ Q).map f G) := by
+  rw [wittDemazureFunctor_map_apply, wittDemazureFunctor_map_apply]
   refine Ideal.DemazureFiltration.map_congr _ _ _ _ _ (fun x ↦ ?_)
-  rw [shearEquiv_apply, shearEquiv_apply]
-  exact (map_add _ _ _).trans (congrArg _ ((extend_smul f _ _).trans
-    (congrArg₂ _ (map_teich f s) (LinearMap.rTensor_baseChange _ x φ))))
+  rw [shearEquiv_apply, shearEquiv_apply, map_add, AlgHom.rTensor_toLinearMap_apply_smul,
+    map_teich, LinearMap.rTensor_baseChange]
 
 private theorem shear_zero {S : PerfectFpAlgCat.{u} p R} (G : (wittDemazureFunctor p μ Q).obj S) :
     shear hφ (0 : S.obj) G = G :=
@@ -177,6 +168,39 @@ private theorem add_smul_mem_stepOne_shear {S : PerfectFpAlgCat.{u} p R} {s : S.
   have := (Ideal.DemazureFiltration.apply_mem_congr_N_iff (h := rfl)
     (e := shearEquiv hφ s)).2 hx
   rwa [shearEquiv_apply] at this
+
+/-- Let `z` over `V` extend the generic fibre over `E` of the family `(1 + [t] φ) G` over `A`, and
+let `v` be a map out of `V` that sends `s = t⁻¹` to `0`. If `w` over `V` and an element `x` of `N 1`
+of `G` agree over `E`, then the image of `φ w` under `v` lies in `N 1` of the image of `z`, and so
+does that of `w` when `φ w = 0`. -/
+private theorem extend_mem_stepOne_of_map_eq_shear {A V T : PerfectFpAlgCat.{u} p R}
+    {E : PerfectFpAlgCat.{u} p V.obj} (hE : Function.Injective (perfectStructureMap E).hom.hom)
+    {α : A ⟶ (perfectRestrictScalars (algebraMap R V.obj)).obj E} {t : A.obj} {s : V.obj}
+    (hts : α.hom.hom t * (perfectStructureMap E).hom.hom s = 1) {v : V ⟶ T} (hs : v.hom.hom s = 0)
+    {G : (wittDemazureFunctor p μ Q).obj A} {z : (wittDemazureFunctor p μ Q).obj V}
+    (hz : (wittDemazureFunctor p μ Q).map (perfectStructureMap E) z =
+      (wittDemazureFunctor p μ Q).map α (shear hφ t G))
+    {x} (hx : x ∈ stepOne G) {w} (hw : extend Q (perfectStructureMap E) w = extend Q α x) :
+    extend Q v (φ.baseChange _ w) ∈ stepOne ((wittDemazureFunctor p μ Q).map v z) ∧
+      (φ.baseChange _ w = 0 → extend Q v w ∈ stepOne ((wittDemazureFunctor p μ Q).map v z)) := by
+  -- An element of `W(V) ⊗ Q` lies in `N 1` of `z` if its image over `E` is in `N 1` of the family.
+  have key (u : (wittVector p R).obj V.obj ⊗[𝕎 R] Q) (hu : extend Q (perfectStructureMap E) u ∈
+      stepOne ((wittDemazureFunctor p μ Q).map α (shear hφ t G))) :
+      extend Q v u ∈ stepOne ((wittDemazureFunctor p μ Q).map v z) :=
+    extend_mem_stepOne v ((rTensor_mem_wittDemazureFunctor_map_N_one_iff (Q := Q) hE).1 (hz ▸ hu))
+  -- Over `E`, the element `w + t φ w` lies in `N 1` of the family.
+  have hwG := extend_mem_stepOne α (add_smul_mem_stepOne_shear hφ (s := t) hx)
+  rw [map_add, AlgHom.rTensor_toLinearMap_apply_smul, map_teich, LinearMap.rTensor_baseChange,
+    ← hw] at hwG
+  refine ⟨?_, fun h ↦ key w ?_⟩
+  · -- Multiply by `s = t⁻¹`, and set `s = 0` in `s w + φ w`.
+    have hsw := key (teich s • w + φ.baseChange _ w) <| by
+      have := Submodule.smul_mem _ (teich ((perfectStructureMap E).hom.hom s)) hwG
+      rw [smul_add, smul_smul, teich_mul_teich_eq_one ((mul_comm _ _).trans hts), one_smul] at this
+      rwa [map_add, AlgHom.rTensor_toLinearMap_apply_smul, map_teich, LinearMap.rTensor_baseChange]
+    rwa [map_add, AlgHom.rTensor_toLinearMap_apply_smul, map_teich, hs, teich_zero, zero_smul,
+      zero_add] at hsw
+  · rwa [← LinearMap.rTensor_baseChange, h, map_zero, smul_zero, add_zero] at hwG
 
 end Shear
 
@@ -233,38 +257,21 @@ private theorem exists_limit {φ : Q →ₗ[WittVector p k] Q} (hφ : φ ∘ₗ 
   obtain ⟨z, hz⟩ := surjective_wittDemazureFunctor_map_perfectStructureMap μ E
     (rTensor_wittVector_map_injective hE Q) (D.map α G)
   refine ⟨D.map v₀ z, fun f ↦ ?_, fun w hw ↦ ?_⟩
-  · -- The values of `f` on `G` and on `z` agree over `E`.
+  · -- The values of `f` on `G` and on `z` agree over `E`. By definition `affineLine p k` acts on a
+    -- map of algebras by its underlying function.
     have h : a₀.hom.hom (f.app A G) = v₀.hom.hom (f.app V z) := hc _ _ <|
       (NatTrans.naturality_apply f α G).symm.trans <|
         (congrArg _ hz).symm.trans (NatTrans.naturality_apply f (perfectStructureMap E) z)
     exact (congrArg _ hG).symm.trans <| (NatTrans.naturality_apply f a₀ G).trans <|
       h.trans (NatTrans.naturality_apply f v₀ z).symm
-  -- An element of `W(V) ⊗ Q` lies in `N 1` of `z` if its image over `E` lies in `N 1` of `G`.
-  have key (u : (wittVector p k).obj V.obj ⊗[𝕎 k] Q)
-      (hu : extend Q (perfectStructureMap E) u ∈ stepOne (D.map α G)) :
-      extend Q v₀ u ∈ stepOne (D.map v₀ z) :=
-    extend_mem_stepOne v₀ ((rTensor_mem_wittDemazureFunctor_map_N_one_iff (Q := Q) hE).1 (hz ▸ hu))
-  have hφe {S T : PerfectFpAlgCat.{u} p k} (f : S ⟶ T) (x) :
-      extend Q f (φ.baseChange _ x) = φ.baseChange _ (extend Q f x) :=
-    LinearMap.rTensor_baseChange _ x φ
   let w' := extend Q (hk.to V) w
   have hw' : extend Q v₀ w' = w := by
     rw [← extend_comp, hk.to_comp, hk.to_self, extend_id]
   have hwα : extend Q (perfectStructureMap E) w' = extend Q α (extend Q (hk.to A) w) := by
     rw [← extend_comp, ← extend_comp, hk.to_comp, hk.to_comp]
-  -- Over `E`, the element `w + t φ w` lies in `N 1` of `G`.
-  have hwG := extend_mem_stepOne α
-    (add_smul_mem_stepOne_shear hφ (s := t) (extend_mem_stepOne (hk.to A) hw))
-  rw [map_add, extend_smul, map_teich, hφe, ← hwα] at hwG
-  refine ⟨?_, fun h ↦ ?_⟩
-  · -- Multiply by `s = t⁻¹`, and set `s = 0` in `s w + φ w`.
-    have hsw := key (teich s • w' + φ.baseChange _ w') <| by
-      have := Submodule.smul_mem _ (teich ((perfectStructureMap E).hom.hom s)) hwG
-      rw [smul_add, smul_smul, teich_mul_teich_eq_one ((mul_comm _ _).trans hts), one_smul] at this
-      rwa [map_add, extend_smul, map_teich, hφe]
-    rwa [map_add, extend_smul, map_teich, hs, hφe, hw', teich_zero, zero_smul, zero_add] at hsw
-  · rw [← hφe, ← hφe, h, map_zero, map_zero, smul_zero, add_zero] at hwG
-    exact hw' ▸ key w' hwG
+  have h := extend_mem_stepOne_of_map_eq_shear hφ hE hts hs hz (extend_mem_stepOne (hk.to A) hw) hwα
+  rw [LinearMap.rTensor_baseChange, hw'] at h
+  exact ⟨h.1, fun h0 ↦ h.2 (by rw [← LinearMap.rTensor_baseChange, h0, map_zero])⟩
 
 /-! ### Linking -/
 
@@ -287,7 +294,7 @@ private theorem stepOne_le_of_stepOneComap_le
     {F G : (wittDemazureFunctor p μ Q).obj k₀} (h : stepOneComap F ≤ stepOneComap G) :
     stepOne F ≤ stepOne G := fun z hz ↦ by
   obtain ⟨n, rfl⟩ := exists_one_tmul_eq z
-  exact h hz
+  exact mem_stepOneComap.1 (h (mem_stepOneComap.2 hz))
 
 /-- Any two points of `Dem_μ(Q)(k)` can be replaced by points with the same step `N 1`, without
 changing the values of the regular functions. -/
@@ -451,6 +458,7 @@ theorem existsUnique_wittDemazureFunctor_app_eq_const {T : Type u}
         exact (PrimeSpectrum.algHom_locallyConstantAlgHom ψ.hom.hom
           (LocallyConstant.map χ a)).symm }
   obtain ⟨c, hc, -⟩ := existsUnique_wittDemazureFunctor_app_eq_algebraMap ⟨F⟩ e
+  -- By definition `e` sends `x` over `S` to the element of `S` defined by `(g.app S x).map χ`.
   have hc1 : c = 1 := by
     have h : PrimeSpectrum.locallyConstantAlgHom k k (gF.map χ) = c :=
       hc _ F

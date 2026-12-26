@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Demazure.BaseChange
+public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Demazure.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.Fibration
-import TauCeti.LinearAlgebra.TensorProduct.Tower
+import TauCeti.Algebra.Category.CommAlgCat.Perfect.WittVector
 import TauCeti.RingTheory.Filtration.Demazure.Fiber
 import TauCeti.RingTheory.Grassmannian.BaseChange
 
