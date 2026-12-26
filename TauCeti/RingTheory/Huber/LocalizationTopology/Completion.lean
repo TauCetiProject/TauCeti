@@ -563,6 +563,24 @@ theorem continuousSMul_locUniformSpace [IsTopologicalRing A] (P : PairOfDefiniti
     rw [locUniformSpace_toTopologicalSpace]
     exact continuous_algebraMap_locTopology P T s S hden)
 
+/-- The structure map of `A` to the completed localization is `toCompletionLoc`. -/
+theorem algebraMap_completion_eq_toCompletionLoc [IsTopologicalRing A] (P : PairOfDefinition A)
+    (T : Set A) (s : A) (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away s S]
+    (hden : HasDenominatorPower P T s S) (a : A) :
+    letI := locUniformSpace P T s S hden
+    letI := isUniformAddGroup_locUniformSpace P T s S hden
+    letI := isTopologicalRing_locUniformSpace P T s S hden
+    letI := continuousSMul_locUniformSpace P T s S hden
+    letI := uniformContinuousConstSMul_of_continuousConstSMul A S
+    algebraMap A (UniformSpace.Completion S) a = toCompletionLoc P T s S hden a := by
+  let _ := locUniformSpace P T s S hden
+  let _ := isUniformAddGroup_locUniformSpace P T s S hden
+  let _ := isTopologicalRing_locUniformSpace P T s S hden
+  let _ := continuousSMul_locUniformSpace P T s S hden
+  let _ := uniformContinuousConstSMul_of_continuousConstSMul A S
+  exact (UniformSpace.Completion.algebraMap_def S A a).trans
+    (toCompletionLoc_apply P T s S hden a).symm
+
 /-- The action of `A` on the completion of a localization piece `Aₛ`, for the packaged uniformity
 `locUniformSpace`, is continuous. -/
 theorem continuousSMul_completion_locUniformSpace [IsTopologicalRing A] (P : PairOfDefinition A)
@@ -581,8 +599,7 @@ theorem continuousSMul_completion_locUniformSpace [IsTopologicalRing A] (P : Pai
   let _ := uniformContinuousConstSMul_of_continuousConstSMul A S
   exact continuousSMul_of_algebraMap A (UniformSpace.Completion S) <|
     (continuous_toCompletionLoc P T s S hden).congr fun a ↦
-      (toCompletionLoc_apply P T s S hden a).trans
-        (UniformSpace.Completion.algebraMap_def S A a).symm
+      (algebraMap_completion_eq_toCompletionLoc P T s S hden a).symm
 
 /-- A topologically nilpotent denominator becomes a pseudouniformiser in the completed
 localization: it is inverted by localization and remains topologically nilpotent under the

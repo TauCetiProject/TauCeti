@@ -65,6 +65,11 @@ The denominator need not be listed even when it is a numerator: `({f, 1}, 1)` wi
   presentation map is the relation ideal, as an iff usable in both directions. Together with the
   bullet above these characterise a map out of `A⟨T/s⟩` without mentioning the quotient.
 
+* `TauCeti.Huber.PairOfDefinition.isOpenQuotientMap_of_map_weightedC_of_map_weightedX` and
+  `TauCeti.Huber.PairOfDefinition.ker_eq_closure_rationalRelationIdeal`: without the closedness
+  hypothesis, a continuous homomorphism with the values of the presentation map is an open
+  quotient map, and its kernel is the closure of the relation ideal.
+
 ## References
 
 * [T. Wedhorn, *Adic Spaces*][wedhorn_adic] (arXiv:1910.05934v1), Example 6.38.
@@ -138,19 +143,44 @@ theorem isUnit_rationalRelationIdeal_quotientMk_weightedC {t : Fin k → A} {s :
   exact ⟨Ideal.mem_span_singleton_self _, fun i ↦ Ideal.mem_span_singleton.2 <| Dvd.intro _ <|
     rationalRelationIdeal_quotientMk_weightedC_mul_weightedX t s i⟩
 
+-- The relations hold modulo every ideal `I` that contains the relation ideal.
+private theorem quotientMk_weightedC_mul_weightedX_of_le {t : Fin k → A} {s : A}
+    {I : Ideal (weightedRestrictedSubring (fun _ : Fin k ↦ ({1} : Set A))
+      isWeightFamily_one_weight)} (hI : rationalRelationIdeal t s ≤ I) (i : Fin k) :
+    Ideal.Quotient.mk I (weightedC _ isWeightFamily_one_weight s) *
+        Ideal.Quotient.mk I (weightedX _ isWeightFamily_one_weight i) =
+      Ideal.Quotient.mk I (weightedC _ isWeightFamily_one_weight (t i)) := by
+  simpa only [map_mul, Ideal.Quotient.factor_mk] using congrArg (Ideal.Quotient.factor hI)
+    (rationalRelationIdeal_quotientMk_weightedC_mul_weightedX t s i)
+
+private theorem isUnit_quotientMk_weightedC_of_le {t : Fin k → A} {s : A}
+    {I : Ideal (weightedRestrictedSubring (fun _ : Fin k ↦ ({1} : Set A))
+      isWeightFamily_one_weight)} (hI : rationalRelationIdeal t s ≤ I)
+    (hspan : Ideal.span (insert s (Set.range t)) = ⊤) :
+    IsUnit (Ideal.Quotient.mk I (weightedC _ isWeightFamily_one_weight s)) := by
+  simpa only [Ideal.Quotient.factor_mk] using
+    (isUnit_rationalRelationIdeal_quotientMk_weightedC hspan).map (Ideal.Quotient.factor hI)
+
 -- In the quotient, `u/s` for `u = s` or `u = tᵢ` is `1` or the class of a variable, so it is
 -- power-bounded.
 private theorem isPowerBounded_quotientMk_weightedC_mul_unit_inv {t : Fin k → A} {s : A}
-    (hunit : IsUnit ((Ideal.Quotient.mk (rationalRelationIdeal t s)).comp
-      (weightedC _ isWeightFamily_one_weight) s)) {u : A} (hu : u = s ∨ u ∈ Set.range t) :
-    IsPowerBounded ((Ideal.Quotient.mk (rationalRelationIdeal t s)).comp
-      (weightedC _ isWeightFamily_one_weight) u * ↑hunit.unit⁻¹) := by
+    {I : Ideal (weightedRestrictedSubring (fun _ : Fin k ↦ ({1} : Set A))
+      isWeightFamily_one_weight)} (hI : rationalRelationIdeal t s ≤ I)
+    (hunit : IsUnit ((Ideal.Quotient.mk I).comp (weightedC _ isWeightFamily_one_weight) s)) {u : A}
+    (hu : u = s ∨ u ∈ Set.range t) : IsPowerBounded
+      ((Ideal.Quotient.mk I).comp (weightedC _ isWeightFamily_one_weight) u * ↑hunit.unit⁻¹) := by
   rcases hu with rfl | ⟨i, rfl⟩
   · simp
   -- `tᵢ/s` is the class of `Xᵢ`
-  · convert (isPowerBounded_weightedX_one_weight i).quotientMk (rationalRelationIdeal t s) using 1
+  · convert (isPowerBounded_weightedX_one_weight i).quotientMk I using 1
     exact (Units.mul_inv_eq_iff_eq_mul _).2 <|
-      (rationalRelationIdeal_quotientMk_weightedC_mul_weightedX t s i).symm.trans (mul_comm _ _)
+      (quotientMk_weightedC_mul_weightedX_of_le hI i).symm.trans (mul_comm _ _)
+
+private theorem rationalRelationIdeal_eq_closure {t : Fin k → A} {s : A}
+    (hcl : IsClosed (rationalRelationIdeal t s : Set (weightedRestrictedSubring
+      (fun _ : Fin k ↦ ({1} : Set A)) isWeightFamily_one_weight))) :
+    rationalRelationIdeal t s = (rationalRelationIdeal t s).closure :=
+  (Ideal.closure_eq_of_isClosed _ hcl).symm
 
 end RelationIdeal
 
@@ -161,9 +191,13 @@ section ToCompletion
 variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
   (P : PairOfDefinition A) (T : Set A) (s : A) (S : Type*) [CommRing S] [Algebra A S]
   [IsLocalization.Away s S] (hden : HasDenominatorPower P T s S) {k : ℕ} (t : Fin k → A)
-  (ht : ∀ i, t i ∈ T)
+  (ht : ∀ i, t i ∈ T) {I : Ideal (weightedRestrictedSubring (fun _ : Fin k ↦ ({1} : Set A))
+    isWeightFamily_one_weight)} (hI : I = (rationalRelationIdeal t s).closure)
 
-include ht
+include ht hI
+
+-- The private maps below are between `A⟨T/s⟩` and the quotient by the closure `I` of the relation
+-- ideal. The public identification is the case in which the relation ideal is closed.
 
 -- The map out of the quotient: constants go through the structure map, and `Xᵢ` goes to `tᵢ/s`.
 private theorem existsUnique_continuous_ringHom_rationalQuotient_toCompletion :
@@ -171,7 +205,7 @@ private theorem existsUnique_continuous_ringHom_rationalQuotient_toCompletion :
     letI := isUniformAddGroup_locUniformSpace P T s S hden
     letI := isTopologicalRing_locUniformSpace P T s S hden
     ∃! ψ : (weightedRestrictedSubring (fun _ : Fin k ↦ ({1} : Set A)) isWeightFamily_one_weight ⧸
-        rationalRelationIdeal t s) →+* UniformSpace.Completion S, Continuous ψ ∧
+        I) →+* UniformSpace.Completion S, Continuous ψ ∧
       (∀ a, ψ (Ideal.Quotient.mk _ (weightedC _ isWeightFamily_one_weight a)) =
         toCompletionLoc P T s S hden a) ∧
       ∀ i, ψ (Ideal.Quotient.mk _ (weightedX _ isWeightFamily_one_weight i)) =
@@ -186,7 +220,10 @@ private theorem existsUnique_continuous_ringHom_rationalQuotient_toCompletion :
     ((isWeightBounded_one_weight_iff_forall_isPowerBounded _ _).2 fun i ↦
       isPowerBounded_completion_coe_of_isPowerBounded
         (isPowerBounded_divBy_locUniformSpace P T s S hden (ht i))) ?_
-  -- the evaluation kills each `tᵢ - s Xᵢ`, so the relation ideal lies in its kernel
+  -- the evaluation is continuous and kills each `tᵢ - s Xᵢ`, so the closure of the relation ideal
+  -- lies in its kernel
+  rw [hI]
+  refine Ideal.closure_le_ker_of_continuous (continuous_weightedEvalHom _ _ _) ?_
   simp [rationalRelationIdeal_def, Ideal.span_le, Set.range_subset_iff, -coe_weightedEvalHom,
     weightedEvalHom_weightedC, weightedEvalHom_weightedX, ← UniformSpace.Completion.coe_mul]
 
@@ -196,49 +233,71 @@ private noncomputable def rationalQuotientToCompletion :
     letI := isUniformAddGroup_locUniformSpace P T s S hden
     letI := isTopologicalRing_locUniformSpace P T s S hden
     (weightedRestrictedSubring (fun _ : Fin k ↦ ({1} : Set A)) isWeightFamily_one_weight ⧸
-      rationalRelationIdeal t s) →+* UniformSpace.Completion S :=
-  (existsUnique_continuous_ringHom_rationalQuotient_toCompletion P T s S hden t ht).choose
+      I) →+* UniformSpace.Completion S :=
+  (existsUnique_continuous_ringHom_rationalQuotient_toCompletion P T s S hden t ht hI).choose
 
 private theorem continuous_rationalQuotientToCompletion :
     letI := locUniformSpace P T s S hden
     letI := isUniformAddGroup_locUniformSpace P T s S hden
     letI := isTopologicalRing_locUniformSpace P T s S hden
-    Continuous (rationalQuotientToCompletion P T s S hden t ht) :=
-  (existsUnique_continuous_ringHom_rationalQuotient_toCompletion P T s S hden t ht).choose_spec.1.1
+    Continuous (rationalQuotientToCompletion P T s S hden t ht hI) :=
+  (existsUnique_continuous_ringHom_rationalQuotient_toCompletion P T s S hden t ht
+    hI).choose_spec.1.1
 
 private theorem rationalQuotientToCompletion_quotientMk_weightedC (a : A) :
     letI := locUniformSpace P T s S hden
     letI := isUniformAddGroup_locUniformSpace P T s S hden
     letI := isTopologicalRing_locUniformSpace P T s S hden
-    rationalQuotientToCompletion P T s S hden t ht
+    rationalQuotientToCompletion P T s S hden t ht hI
         (Ideal.Quotient.mk _ (weightedC _ isWeightFamily_one_weight a)) =
       toCompletionLoc P T s S hden a :=
   (existsUnique_continuous_ringHom_rationalQuotient_toCompletion P T s S hden t
-    ht).choose_spec.1.2.1 a
+    ht hI).choose_spec.1.2.1 a
 
 private theorem rationalQuotientToCompletion_quotientMk_weightedX (i : Fin k) :
     letI := locUniformSpace P T s S hden
     letI := isUniformAddGroup_locUniformSpace P T s S hden
     letI := isTopologicalRing_locUniformSpace P T s S hden
-    rationalQuotientToCompletion P T s S hden t ht
+    rationalQuotientToCompletion P T s S hden t ht hI
         (Ideal.Quotient.mk _ (weightedX _ isWeightFamily_one_weight i)) =
       ((divBy (t i) s : S) : UniformSpace.Completion S) :=
   (existsUnique_continuous_ringHom_rationalQuotient_toCompletion P T s S hden t
-    ht).choose_spec.1.2.2 i
+    ht hI).choose_spec.1.2.2 i
+
+-- A continuous homomorphism with the values of the presentation map factors through the quotient.
+private theorem eq_rationalQuotientToCompletion_comp :
+    letI := locUniformSpace P T s S hden
+    letI := isUniformAddGroup_locUniformSpace P T s S hden
+    letI := isTopologicalRing_locUniformSpace P T s S hden
+    ∀ φ : weightedRestrictedSubring (fun _ : Fin k ↦ ({1} : Set A)) isWeightFamily_one_weight →+*
+      UniformSpace.Completion S, Continuous φ →
+      (∀ a, φ (weightedC _ isWeightFamily_one_weight a) = toCompletionLoc P T s S hden a) →
+      (∀ i, φ (weightedX _ isWeightFamily_one_weight i) =
+        ((divBy (t i) s : S) : UniformSpace.Completion S)) →
+      φ = (rationalQuotientToCompletion P T s S hden t ht hI).comp (Ideal.Quotient.mk I) := by
+  let _ := locUniformSpace P T s S hden
+  have _ := isUniformAddGroup_locUniformSpace P T s S hden
+  have _ := isTopologicalRing_locUniformSpace P T s S hden
+  intro φ hφ hC hX
+  refine weightedRestrictedSubring_ringHom_ext_of_continuous isWeightFamily_one_weight hφ
+    ((continuous_rationalQuotientToCompletion P T s S hden t ht hI).comp continuous_quot_mk)
+    (fun a ↦ ?_) fun i ↦ ?_
+  · rw [hC, RingHom.comp_apply, rationalQuotientToCompletion_quotientMk_weightedC]
+  · rw [hX, RingHom.comp_apply, rationalQuotientToCompletion_quotientMk_weightedX]
 
 end ToCompletion
 
-section Identification
+section Closure
 
 variable {A : Type*} [CommRing A] [UniformSpace A] [IsUniformAddGroup A] [IsTopologicalRing A]
   [IsHuberRing A] [CompleteSpace A] (P : PairOfDefinition A) (T : Set A) (s : A) (S : Type*)
   [CommRing S] [Algebra A S] [IsLocalization.Away s S] (hden : HasDenominatorPower P T s S)
   {k : ℕ} (t : Fin k → A) (ht : ∀ i, t i ∈ T) (hsplit : ∀ u ∈ T, u = s ∨ u ∈ Set.range t)
   (hspan : Ideal.span (insert s T) = ⊤)
-  (hcl : IsClosed (rationalRelationIdeal t s : Set (weightedRestrictedSubring
-    (fun _ : Fin k ↦ ({1} : Set A)) isWeightFamily_one_weight)))
+  {I : Ideal (weightedRestrictedSubring (fun _ : Fin k ↦ ({1} : Set A)) isWeightFamily_one_weight)}
+  (hI : I = (rationalRelationIdeal t s).closure)
 
-include hsplit hspan hcl
+include hsplit hspan hI
 
 -- The map into the quotient, from the universal property of `A⟨T/s⟩`: in the quotient `s` is a
 -- unit and each `u/s` for `u ∈ T` is power-bounded.
@@ -247,23 +306,26 @@ private theorem existsUnique_continuous_ringHom_completion_rationalQuotient :
     letI := isUniformAddGroup_locUniformSpace P T s S hden
     letI := isTopologicalRing_locUniformSpace P T s S hden
     ∃! g : UniformSpace.Completion S →+* (weightedRestrictedSubring (fun _ : Fin k ↦ ({1} : Set A))
-        isWeightFamily_one_weight ⧸ rationalRelationIdeal t s), Continuous g ∧
-      g.comp (toCompletionLoc P T s S hden) = (Ideal.Quotient.mk (rationalRelationIdeal t s)).comp
+        isWeightFamily_one_weight ⧸ I), Continuous g ∧
+      g.comp (toCompletionLoc P T s S hden) = (Ideal.Quotient.mk I).comp
         (weightedC _ isWeightFamily_one_weight) := by
+  have hle : rationalRelationIdeal t s ≤ I := hI ▸ subset_closure
+  have hcl : IsClosed (I : Set (weightedRestrictedSubring (fun _ : Fin k ↦ ({1} : Set A))
+      isWeightFamily_one_weight)) := hI ▸ isClosed_closure
   -- the quotient is complete, and separated because the ideal is closed, as the universal
   -- property asks of its target
-  let _ : UniformSpace (_ ⧸ rationalRelationIdeal t s) := IsTopologicalAddGroup.rightUniformSpace _
-  have _ : IsUniformAddGroup (_ ⧸ rationalRelationIdeal t s) := isUniformAddGroup_of_addCommGroup
-  have _ : CompleteSpace (_ ⧸ rationalRelationIdeal t s) := QuotientAddGroup.completeSpace_right _ _
+  let _ : UniformSpace (_ ⧸ I) := IsTopologicalAddGroup.rightUniformSpace _
+  have _ : IsUniformAddGroup (_ ⧸ I) := isUniformAddGroup_of_addCommGroup
+  have _ : CompleteSpace (_ ⧸ I) := QuotientAddGroup.completeSpace_right _ _
   -- `T` is finite, as it lies in `{s} ∪ range t`
   have hT : T.Finite := ((Set.finite_range t).insert s).subset fun u hu ↦ hsplit u hu
   exact existsUnique_continuous_ringHom_completion_locTopology_of_isBounded_submonoidClosure P T
     s S hden
     (continuous_quot_mk.comp (continuous_weightedC isWeightFamily_one_weight)).continuousAt
-    (isUnit_rationalRelationIdeal_quotientMk_weightedC <| Ideal.span_insert_eq_top_of_subset
+    (isUnit_quotientMk_weightedC_of_le hle <| Ideal.span_insert_eq_top_of_subset
       (fun u hu ↦ Set.mem_insert_iff.mpr (hsplit u hu)) hspan)
     (isBounded_submonoidClosure (hT.image _) fun _ ⟨u, hu, h⟩ ↦
-      h ▸ isPowerBounded_quotientMk_weightedC_mul_unit_inv _ (hsplit u hu))
+      h ▸ isPowerBounded_quotientMk_weightedC_mul_unit_inv hle _ (hsplit u hu))
 
 -- The map `A⟨T/s⟩ → A⟨X₁, …, Xₖ⟩ ⧸ (tᵢ - s Xᵢ)` into the quotient.
 private noncomputable def completionToRationalQuotient :
@@ -271,26 +333,26 @@ private noncomputable def completionToRationalQuotient :
     letI := isUniformAddGroup_locUniformSpace P T s S hden
     letI := isTopologicalRing_locUniformSpace P T s S hden
     UniformSpace.Completion S →+* (weightedRestrictedSubring (fun _ : Fin k ↦ ({1} : Set A))
-      isWeightFamily_one_weight ⧸ rationalRelationIdeal t s) :=
+      isWeightFamily_one_weight ⧸ I) :=
   (existsUnique_continuous_ringHom_completion_rationalQuotient P T s S hden t hsplit hspan
-    hcl).choose
+    hI).choose
 
 private theorem continuous_completionToRationalQuotient :
     letI := locUniformSpace P T s S hden
     letI := isUniformAddGroup_locUniformSpace P T s S hden
     letI := isTopologicalRing_locUniformSpace P T s S hden
-    Continuous (completionToRationalQuotient P T s S hden t hsplit hspan hcl) :=
+    Continuous (completionToRationalQuotient P T s S hden t hsplit hspan hI) :=
   (existsUnique_continuous_ringHom_completion_rationalQuotient P T s S hden t hsplit hspan
-    hcl).choose_spec.1.1
+    hI).choose_spec.1.1
 
 private theorem completionToRationalQuotient_toCompletionLoc (a : A) :
     letI := locUniformSpace P T s S hden
     letI := isUniformAddGroup_locUniformSpace P T s S hden
     letI := isTopologicalRing_locUniformSpace P T s S hden
-    completionToRationalQuotient P T s S hden t hsplit hspan hcl (toCompletionLoc P T s S hden a) =
+    completionToRationalQuotient P T s S hden t hsplit hspan hI (toCompletionLoc P T s S hden a) =
       Ideal.Quotient.mk _ (weightedC _ isWeightFamily_one_weight a) :=
   DFunLike.congr_fun (existsUnique_continuous_ringHom_completion_rationalQuotient P T s S hden t
-    hsplit hspan hcl).choose_spec.1.2 a
+    hsplit hspan hI).choose_spec.1.2 a
 
 include ht
 
@@ -299,12 +361,12 @@ private theorem rationalQuotientToCompletion_comp_completionToRationalQuotient :
     letI := locUniformSpace P T s S hden
     letI := isUniformAddGroup_locUniformSpace P T s S hden
     letI := isTopologicalRing_locUniformSpace P T s S hden
-    (rationalQuotientToCompletion P T s S hden t ht).comp
-      (completionToRationalQuotient P T s S hden t hsplit hspan hcl) = RingHom.id _ := by
+    (rationalQuotientToCompletion P T s S hden t ht hI).comp
+      (completionToRationalQuotient P T s S hden t hsplit hspan hI) = RingHom.id _ := by
   -- a continuous map out of `A⟨T/s⟩` is determined on `A`
   refine eq_id_of_comp_toCompletionLoc_eq_self P T s S hden _
-    ((continuous_rationalQuotientToCompletion P T s S hden t ht).comp
-      (continuous_completionToRationalQuotient P T s S hden t hsplit hspan hcl)) <|
+    ((continuous_rationalQuotientToCompletion P T s S hden t ht hI).comp
+      (continuous_completionToRationalQuotient P T s S hden t hsplit hspan hI)) <|
     RingHom.ext fun a ↦ ?_
   rw [RingHom.comp_apply, RingHom.comp_apply, completionToRationalQuotient_toCompletionLoc,
     rationalQuotientToCompletion_quotientMk_weightedC]
@@ -314,24 +376,99 @@ private theorem completionToRationalQuotient_comp_rationalQuotientToCompletion :
     letI := locUniformSpace P T s S hden
     letI := isUniformAddGroup_locUniformSpace P T s S hden
     letI := isTopologicalRing_locUniformSpace P T s S hden
-    (completionToRationalQuotient P T s S hden t hsplit hspan hcl).comp
-      (rationalQuotientToCompletion P T s S hden t ht) = RingHom.id _ := by
+    (completionToRationalQuotient P T s S hden t hsplit hspan hI).comp
+      (rationalQuotientToCompletion P T s S hden t ht hI) = RingHom.id _ := by
   have _ := isTopologicalRing_locUniformSpace P T s S hden
-  have hC := completionToRationalQuotient_toCompletionLoc P T s S hden t hsplit hspan hcl
+  have hle : rationalRelationIdeal t s ≤ I := hI ▸ subset_closure
+  have hcl : IsClosed (I : Set (weightedRestrictedSubring (fun _ : Fin k ↦ ({1} : Set A))
+      isWeightFamily_one_weight)) := hI ▸ isClosed_closure
+  have hC := completionToRationalQuotient_toCompletionLoc P T s S hden t hsplit hspan hI
   -- a continuous map out of the quotient is determined on constants and on the variables; on `Xᵢ`
   -- it is the image of `tᵢ/s`, and it and the class of `Xᵢ` solve `[s] x = [tᵢ]` with `[s]` a unit
   refine Ideal.Quotient.ringHom_ext <| weightedRestrictedSubring_ringHom_ext_of_continuous
     isWeightFamily_one_weight (((continuous_completionToRationalQuotient P T s S hden t hsplit
-      hspan hcl).comp (continuous_rationalQuotientToCompletion P T s S hden t ht)).comp
+      hspan hI).comp (continuous_rationalQuotientToCompletion P T s S hden t ht hI)).comp
       continuous_quot_mk) continuous_quot_mk (fun a ↦ ?_) fun i ↦ ?_
   · rw [RingHom.comp_apply, RingHom.comp_apply, rationalQuotientToCompletion_quotientMk_weightedC,
       hC, RingHom.id_comp]
-  · refine (isUnit_rationalRelationIdeal_quotientMk_weightedC
+  · refine (isUnit_quotientMk_weightedC_of_le hle
       (Ideal.span_insert_eq_top_of_subset
         (fun u hu ↦ Set.mem_insert_iff.mpr (hsplit u hu)) hspan)).mul_left_cancel ?_
-    rw [RingHom.id_comp, rationalRelationIdeal_quotientMk_weightedC_mul_weightedX, ← hC, ← hC]
+    rw [RingHom.id_comp, quotientMk_weightedC_mul_weightedX_of_le hle, ← hC, ← hC]
     simp [rationalQuotientToCompletion_quotientMk_weightedX, ← map_mul,
       ← UniformSpace.Completion.coe_mul]
+
+end Closure
+
+section Identification
+
+variable {A : Type*} [CommRing A] [UniformSpace A] [IsUniformAddGroup A] [IsTopologicalRing A]
+  [IsHuberRing A] [CompleteSpace A] (P : PairOfDefinition A) (T : Set A) (s : A) (S : Type*)
+  [CommRing S] [Algebra A S] [IsLocalization.Away s S] (hden : HasDenominatorPower P T s S)
+  {k : ℕ} (t : Fin k → A) (ht : ∀ i, t i ∈ T) (hsplit : ∀ u ∈ T, u = s ∨ u ∈ Set.range t)
+  (hspan : Ideal.span (insert s T) = ⊤)
+
+include ht hsplit hspan
+
+/-- **`A⟨T/s⟩` as a quotient of `A⟨X₁, …, Xₖ⟩`, without a closedness hypothesis**: a continuous
+ring homomorphism `A⟨X₁, …, Xₖ⟩ → A⟨T/s⟩` that is the structure map on constants and sends `Xᵢ` to
+`tᵢ/s` is an open quotient map. Its kernel is given by
+`ker_eq_closure_rationalRelationIdeal`. -/
+theorem isOpenQuotientMap_of_map_weightedC_of_map_weightedX :
+    letI := locUniformSpace P T s S hden
+    letI := isUniformAddGroup_locUniformSpace P T s S hden
+    letI := isTopologicalRing_locUniformSpace P T s S hden
+    ∀ φ : weightedRestrictedSubring (fun _ : Fin k ↦ ({1} : Set A)) isWeightFamily_one_weight →+*
+      UniformSpace.Completion S, Continuous φ →
+      (∀ a, φ (weightedC _ isWeightFamily_one_weight a) = toCompletionLoc P T s S hden a) →
+      (∀ i, φ (weightedX _ isWeightFamily_one_weight i) =
+        ((divBy (t i) s : S) : UniformSpace.Completion S)) → IsOpenQuotientMap φ := by
+  let _ := locUniformSpace P T s S hden
+  have _ := isUniformAddGroup_locUniformSpace P T s S hden
+  have _ := isTopologicalRing_locUniformSpace P T s S hden
+  intro φ hφ hC hX
+  let e : (_ ⧸ (rationalRelationIdeal t s).closure) ≃ₜ UniformSpace.Completion S :=
+    { toFun := rationalQuotientToCompletion P T s S hden t ht rfl
+      invFun := completionToRationalQuotient P T s S hden t hsplit hspan rfl
+      left_inv := RingHom.congr_fun
+        (completionToRationalQuotient_comp_rationalQuotientToCompletion P T s S hden t ht hsplit
+          hspan rfl)
+      right_inv := RingHom.congr_fun
+        (rationalQuotientToCompletion_comp_completionToRationalQuotient P T s S hden t ht hsplit
+          hspan rfl)
+      continuous_toFun := continuous_rationalQuotientToCompletion P T s S hden t ht rfl
+      continuous_invFun := continuous_completionToRationalQuotient P T s S hden t hsplit hspan rfl }
+  rw [eq_rationalQuotientToCompletion_comp P T s S hden t ht rfl φ hφ hC hX, RingHom.coe_comp]
+  exact e.isOpenQuotientMap.comp (QuotientRing.isOpenQuotientMap_mk _)
+
+/-- **The kernel of the presentation of `A⟨T/s⟩`**, without a closedness hypothesis: a continuous
+ring homomorphism `A⟨X₁, …, Xₖ⟩ → A⟨T/s⟩` that is the structure map on constants and sends `Xᵢ` to
+`tᵢ/s` has the closure of `(t₁ - s X₁, …, tₖ - s Xₖ)` as its kernel. -/
+theorem ker_eq_closure_rationalRelationIdeal :
+    letI := locUniformSpace P T s S hden
+    letI := isUniformAddGroup_locUniformSpace P T s S hden
+    letI := isTopologicalRing_locUniformSpace P T s S hden
+    ∀ φ : weightedRestrictedSubring (fun _ : Fin k ↦ ({1} : Set A)) isWeightFamily_one_weight →+*
+      UniformSpace.Completion S, Continuous φ →
+      (∀ a, φ (weightedC _ isWeightFamily_one_weight a) = toCompletionLoc P T s S hden a) →
+      (∀ i, φ (weightedX _ isWeightFamily_one_weight i) =
+        ((divBy (t i) s : S) : UniformSpace.Completion S)) →
+      RingHom.ker φ = (rationalRelationIdeal t s).closure := by
+  let _ := locUniformSpace P T s S hden
+  have _ := isUniformAddGroup_locUniformSpace P T s S hden
+  have _ := isTopologicalRing_locUniformSpace P T s S hden
+  intro φ hφ hC hX
+  have hinj : Function.Injective (rationalQuotientToCompletion P T s S hden t ht rfl) :=
+    Function.LeftInverse.injective (RingHom.congr_fun
+      (completionToRationalQuotient_comp_rationalQuotientToCompletion P T s S hden t ht hsplit
+        hspan rfl))
+  rw [eq_rationalQuotientToCompletion_comp P T s S hden t ht rfl φ hφ hC hX,
+    RingHom.ker_comp_of_injective _ hinj, Ideal.mk_ker]
+
+variable (hcl : IsClosed (rationalRelationIdeal t s : Set (weightedRestrictedSubring
+  (fun _ : Fin k ↦ ({1} : Set A)) isWeightFamily_one_weight)))
+
+include hcl
 
 /-- **Wedhorn's Example 6.38**: over a complete Huber ring `A`, for a presentation `(T, s)` and a
 listing `t : Fin k → A` of numerators, the ring isomorphism
@@ -355,12 +492,14 @@ noncomputable def rationalQuotientRingEquiv :
   have _ := isUniformAddGroup_locUniformSpace P T s S hden
   have _ := isTopologicalRing_locUniformSpace P T s S hden
   -- the two maps are mutually inverse, so they assemble into the identification
-  RingEquiv.ofRingHom (rationalQuotientToCompletion P T s S hden t ht)
-    (completionToRationalQuotient P T s S hden t hsplit hspan hcl)
+  RingEquiv.ofRingHom
+    (rationalQuotientToCompletion P T s S hden t ht (rationalRelationIdeal_eq_closure hcl))
+    (completionToRationalQuotient P T s S hden t hsplit hspan
+      (rationalRelationIdeal_eq_closure hcl))
     (rationalQuotientToCompletion_comp_completionToRationalQuotient P T s S hden t ht hsplit hspan
-      hcl)
+      (rationalRelationIdeal_eq_closure hcl))
     (completionToRationalQuotient_comp_rationalQuotientToCompletion P T s S hden t ht hsplit hspan
-      hcl)
+      (rationalRelationIdeal_eq_closure hcl))
 
 /-- **On constants the identification is the structure map** `A → A⟨T/s⟩`. The values on the
 variables are given by `rationalQuotientRingEquiv_quotientMk_weightedX`, and
@@ -373,7 +512,8 @@ theorem rationalQuotientRingEquiv_quotientMk_weightedC (a : A) :
     rationalQuotientRingEquiv P T s S hden t ht hsplit hspan hcl
         (Ideal.Quotient.mk _ (weightedC _ isWeightFamily_one_weight a)) =
       toCompletionLoc P T s S hden a :=
-  rationalQuotientToCompletion_quotientMk_weightedC P T s S hden t ht a
+  rationalQuotientToCompletion_quotientMk_weightedC P T s S hden t ht
+      (rationalRelationIdeal_eq_closure hcl) a
 
 /-- **The identification is compatible with the structure maps from `A`**: it sends the image of
 `a` under `algebraMap A (A⟨X₁, …, Xₖ⟩ ⧸ (tᵢ - s Xᵢ))` to the image of `a` in `A⟨T/s⟩`. This is
@@ -399,7 +539,8 @@ theorem rationalQuotientRingEquiv_quotientMk_weightedX (i : Fin k) :
     rationalQuotientRingEquiv P T s S hden t ht hsplit hspan hcl
         (Ideal.Quotient.mk _ (weightedX _ isWeightFamily_one_weight i)) =
       ((divBy (t i) s : S) : UniformSpace.Completion S) :=
-  rationalQuotientToCompletion_quotientMk_weightedX P T s S hden t ht i
+  rationalQuotientToCompletion_quotientMk_weightedX P T s S hden t ht
+      (rationalRelationIdeal_eq_closure hcl) i
 
 /-- **The inverse identification on `A`**: it sends the image of `a` in `A⟨T/s⟩` to the class of
 the constant `a`. Use it with `rw`: `simp` first rewrites `toCompletionLoc` by
@@ -411,7 +552,8 @@ theorem rationalQuotientRingEquiv_symm_toCompletionLoc (a : A) :
     (rationalQuotientRingEquiv P T s S hden t ht hsplit hspan hcl).symm
         (toCompletionLoc P T s S hden a) =
       Ideal.Quotient.mk _ (weightedC _ isWeightFamily_one_weight a) :=
-  completionToRationalQuotient_toCompletionLoc P T s S hden t hsplit hspan hcl a
+  completionToRationalQuotient_toCompletionLoc P T s S hden t hsplit hspan
+      (rationalRelationIdeal_eq_closure hcl) a
 
 /-- **The inverse identification sends `tᵢ/s` to `Xᵢ`**: the image in `A⟨T/s⟩` of the fraction
 `divBy (t i) s` goes to the class of the variable. `simp` and `rw` find it only while the numerator
@@ -435,7 +577,7 @@ theorem continuous_rationalQuotientRingEquiv :
     letI := isUniformAddGroup_locUniformSpace P T s S hden
     letI := isTopologicalRing_locUniformSpace P T s S hden
     Continuous (rationalQuotientRingEquiv P T s S hden t ht hsplit hspan hcl) :=
-  continuous_rationalQuotientToCompletion P T s S hden t ht
+  continuous_rationalQuotientToCompletion P T s S hden t ht (rationalRelationIdeal_eq_closure hcl)
 
 /-- The inverse of the identification `A⟨X₁, …, Xₖ⟩ ⧸ (tᵢ - s Xᵢ) ≃+* A⟨T/s⟩` is continuous. With
 `continuous_rationalQuotientRingEquiv` this makes it an isomorphism of topological rings. -/
@@ -444,7 +586,8 @@ theorem continuous_rationalQuotientRingEquiv_symm :
     letI := isUniformAddGroup_locUniformSpace P T s S hden
     letI := isTopologicalRing_locUniformSpace P T s S hden
     Continuous (rationalQuotientRingEquiv P T s S hden t ht hsplit hspan hcl).symm :=
-  continuous_completionToRationalQuotient P T s S hden t hsplit hspan hcl
+  continuous_completionToRationalQuotient P T s S hden t hsplit hspan
+      (rationalRelationIdeal_eq_closure hcl)
 
 /-- **The presentation map `A⟨X₁, …, Xₖ⟩ → A⟨T/s⟩`**: the quotient map by the relation ideal
 `(tᵢ - s Xᵢ)` followed by `rationalQuotientRingEquiv`. It exhibits the completed rational

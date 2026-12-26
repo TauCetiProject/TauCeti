@@ -439,10 +439,10 @@ variable {A B : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
   (T : Finset B) (s : B) (S : Type*) [CommRing S] [Algebra B S]
   [IsLocalization.Away s S] (hden : HasDenominatorPower P T s S)
 
--- A rational presentation is a quotient mapping when it retains a quotient presentation of the
--- coefficient plus ring and lifts the rational fractions. This criterion is specific to refining
--- a finite-type presentation; intermediate coefficient maps need not be quotient mappings.
-private theorem isQuotientMapping_of_presentation {C : Type*} [CommRing C] [TopologicalSpace C]
+/-- A presentation `σ` of the rational localisation of `V` is a quotient mapping when it is an open
+quotient map, lifts a quotient mapping `π` of the coefficient pairs, and its plus ring reaches the
+rational fractions. The coefficient map `ι` need not be a quotient mapping. -/
+theorem isQuotientMapping_of_presentation {C : Type*} [CommRing C] [TopologicalSpace C]
     [IsTopologicalRing C] [IsHuberRing C] {W : Pair A} {Z : Pair C}
     (π : Pair.Hom W V) (hπ : π.IsQuotientMapping) :
     letI := locUniformSpace P T s S hden
