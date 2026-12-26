@@ -62,14 +62,13 @@ theorem norm_sq_eq_sum_of_ae_eq [NeZero d] {F : Type*} [NormedAddCommGroup F]
     (g : ∀ i, Lp F 2 (volume.restrict ((M.cell i).cellOpen : Set (EuclideanSpace ℝ (Fin d)))))
     (hg : ∀ i, g i =ᵐ[volume.restrict ((M.cell i).cellOpen : Set _)] f) :
     ‖f‖ ^ 2 = ∑ i, ‖g i‖ ^ 2 := by
-  have hμ := M.restrict_domainOpens.trans M.restrict_domain
+  have hμ := M.restrict_domainOpens_eq_sum_cellOpen
   have hi := (Lp.memLp f).integrable_norm_pow two_ne_zero
   rw [← Lp.integral_norm_sq_eq_norm_sq]
   simp only [hμ] at hi ⊢
   rw [integral_sum_measure hi, tsum_fintype]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [(M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume,
-    ← (M.cell i).coe_cellOpen, ← Lp.integral_norm_sq_eq_norm_sq]
+  rw [← Lp.integral_norm_sq_eq_norm_sq]
   exact integral_congr_ae ((hg i).symm.fun_comp fun y ↦ ‖y‖ ^ 2)
 
 /-- On a mesh of positive dimension, the squared `L²` norm of the value of a function in

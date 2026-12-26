@@ -6,7 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Element
-public import TauCeti.NumericalAnalysis.FiniteElement.Mesh
+public import TauCeti.NumericalAnalysis.FiniteElement.Refinement
 import TauCeti.Analysis.Convex.Topology
 
 /-!
@@ -17,8 +17,10 @@ the mesh region and are polynomial of degree at most `k` on each closed cell. Co
 the mesh region follows from continuity on the finitely many closed cells. Each cell polynomial
 is uniquely determined, even at degree zero, since the cells have nonempty topological interior.
 For the same reason a Lagrange function is determined by its values almost everywhere on the open
-mesh domain (`TauCeti.SimplicialMesh.eq_of_ae_eq_of_mem_lagrangeSpace`). A polynomial of degree at
-most `k`, cut off outside the mesh region, is a Lagrange function
+mesh domain (`TauCeti.SimplicialMesh.eq_of_ae_eq_of_mem_lagrangeSpace`). The Lagrange spaces
+increase with the degree and under refinement of the mesh
+(`TauCeti.SimplicialMesh.IsRefinement.lagrangeSpace_le`). A polynomial of degree at most `k`, cut
+off outside the mesh region, is a Lagrange function
 (`TauCeti.SimplicialMesh.lagrangeOfPolynomial`).
 
 For positive degree the global degrees of freedom are evaluations at the union of all local
@@ -26,7 +28,9 @@ Lagrange nodes. The local interpolants of common nodal data agree on cell inters
 face unisolvence and conformity. Consequently the global Lagrange element, the Ciarlet element
 with the Lagrange space as shape functions and evaluations at the global nodes as degrees of
 freedom, is unisolvent. Its nodal equivalence, nodal basis and interpolation operator are those
-of `TauCeti.CiarletElement`, and the dimension of the space is the number of global nodes.
+of `TauCeti.CiarletElement`, and the dimension of the space is the number of global nodes. The nodes
+off the boundary of the mesh region are `TauCeti.SimplicialMesh.interiorNodes`; they are the degrees
+of freedom of the functions with zero boundary values.
 
 ## References
 
@@ -81,6 +85,15 @@ theorem mem_lagrangeSpace_iff {f : EuclideanSpace ℝ (Fin d) → ℝ} :
 theorem lagrangeSpace_mono : Monotone M.lagrangeSpace := fun _ _ h _ hf ↦
   (M.mem_lagrangeSpace_iff).2 ⟨((M.mem_lagrangeSpace_iff).1 hf).1, fun i ↦
     (((M.mem_lagrangeSpace_iff).1 hf).2 i).imp fun _ hq ↦ ⟨polynomialsDegLE_mono _ h hq.1, hq.2⟩⟩
+
+/-- The Lagrange space of a mesh is contained in the Lagrange space of the same degree of every
+refinement. -/
+theorem IsRefinement.lagrangeSpace_le {M M' : SimplicialMesh d} (h : M'.IsRefinement M) :
+    M.lagrangeSpace k ≤ M'.lagrangeSpace k := fun _ hf ↦
+  M'.mem_lagrangeSpace_iff.2 ⟨h.domain_eq ▸ (M.mem_lagrangeSpace_iff.1 hf).1, fun i ↦ by
+    obtain ⟨j, hj⟩ := h.exists_closedInterior_subset i
+    obtain ⟨q, hq, hfq⟩ := (M.mem_lagrangeSpace_iff.1 hf).2 j
+    exact ⟨q, hq, hfq.mono hj⟩⟩
 
 /-- Every piecewise polynomial function is continuous on the mesh region, including its
 boundary. -/
@@ -229,6 +242,22 @@ theorem finite_globalNodes : (M.globalNodes k).Finite := by
   exact finite_iUnion fun _ ↦ finite_range _
 
 instance : Finite (M.globalNodes k) := (M.finite_globalNodes k).to_subtype
+
+/-- The global Lagrange nodes of degree `k` that do not lie on the boundary of the mesh region. -/
+def interiorNodes : Set (EuclideanSpace ℝ (Fin d)) :=
+  M.globalNodes k \ frontier M.domain
+
+@[simp]
+theorem mem_interiorNodes {a : EuclideanSpace ℝ (Fin d)} :
+    a ∈ M.interiorNodes k ↔ a ∈ M.globalNodes k ∧ a ∉ frontier M.domain :=
+  Iff.rfl
+
+/-- Every interior node is a global node. -/
+theorem interiorNodes_subset_globalNodes : M.interiorNodes k ⊆ M.globalNodes k :=
+  sdiff_subset
+
+instance : Finite (M.interiorNodes k) :=
+  ((M.finite_globalNodes k).subset (M.interiorNodes_subset_globalNodes k)).to_subtype
 
 /-- At positive degree all global nodes lie in the mesh region. -/
 theorem globalNodes_subset_domain (hk : 0 < k) : M.globalNodes k ⊆ M.domain := by

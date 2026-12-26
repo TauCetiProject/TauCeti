@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Sobolev.Wkp.Seminorm
 import TauCeti.Analysis.PDE.EnergyForm.Poincare
 import TauCeti.Analysis.Normed.Operator.Coercive
 import TauCeti.Analysis.PDE.EnergyForm.Garding
+import TauCeti.Analysis.Sobolev.W1p.ConnectedComponents
 import TauCeti.LinearAlgebra.BilinearForm.Restrict
 
 /-!
@@ -47,6 +48,9 @@ the gradient seminorm, and that its error in `L²(Ω)` is controlled by duality:
   is of the order of the mesh size `h` (Brenner–Scott, Section 4.8), which is how the `L²` error
   gains a power of `h` over the energy error.
 
+It also defines the Dirichlet form `∫_Ω ∇u · ∇v` on `H¹₀(Ω)`, the energy form of `-Δ`, and proves
+that it is symmetric and, in dimension at least one, positive definite.
+
 ## Main definitions and results
 
 * `TauCeti.IsGalerkinSolution a b c f V_h u_h`: `u_h` solves the Galerkin problem in `V_h`.
@@ -83,6 +87,17 @@ the gradient seminorm, and that its error in `L²(Ω)` is controlled by duality:
   regularity of the adjoint problem.
 * `TauCeti.IsGalerkinSolution.norm_value_sub_le_of_hasAdjointH2Regularity`: the Aubin–Nitsche
   estimate under `H²` regularity of the adjoint problem.
+* `TauCeti.dirichletFormH1L0 Ω`: the Dirichlet form on `H¹₀(Ω)`.
+* `TauCeti.dirichletFormH1L0_apply`: the Dirichlet form is the energy form with coefficient matrix
+  `1` and no lower-order terms.
+* `TauCeti.dirichletFormH1L0_apply_eq_inner`: `a(u, v) = ⟪∇u, ∇v⟫`; hence `a` is symmetric
+  (`TauCeti.dirichletFormH1L0_comm`, `TauCeti.isSymm_dirichletFormH1L0`), `a(u, u) = ‖∇u‖²`
+  (`TauCeti.dirichletFormH1L0_self`) and `|a(u, v)| ≤ ‖∇u‖ ‖∇v‖`
+  (`TauCeti.abs_dirichletFormH1L0_le`).
+* `TauCeti.dirichletFormH1L0_self_nonneg`, `TauCeti.dirichletFormH1L0_self_eq_zero_iff`,
+  `TauCeti.dirichletFormH1L0_self_pos`: `a(u, u) ≥ 0`, with equality only for `u = 0` when `d ≥ 1`;
+  under `H²` regularity this holds in every dimension
+  (`TauCeti.dirichletFormH1L0_self_eq_zero_iff_of_hasAdjointH2Regularity`).
 
 ## References
 
@@ -508,5 +523,97 @@ theorem IsGalerkinSolution.norm_value_sub_le_of_hasAdjointH2Regularity (hLam : 0
 end Duality
 
 end Domain
+
+section DirichletForm
+
+open scoped InnerProductSpace
+
+variable {d : ℕ} {Ω : Opens (EuclideanSpace ℝ (Fin d))}
+
+variable (Ω) in
+/-- The **Dirichlet form** `a(u, v) = ∫_Ω ∇u · ∇v` on `H¹₀(Ω)`: the energy form with coefficient
+matrix `1` and no lower-order terms, the weak form of `-Δ`. -/
+noncomputable def dirichletFormH1L0 :
+    W1p0 volume Ω 2 →L[ℝ] W1p0 volume Ω 2 →L[ℝ] ℝ :=
+  energyFormH1L0 (a := fun _ ↦ (1 : Matrix (Fin d) (Fin d) ℝ)) (b := 0) (c := 0)
+    (memLp_top_const (μ := volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d))))
+      (energyIntegrand (1 : Matrix (Fin d) (Fin d) ℝ) (0 : EuclideanSpace ℝ (Fin d)) (0 : ℝ)))
+
+/-- The Dirichlet form is the energy form on `H¹₀(Ω)` with coefficient matrix `1`. -/
+theorem dirichletFormH1L0_def :
+    dirichletFormH1L0 Ω = energyFormH1L0 (a := fun _ ↦ (1 : Matrix (Fin d) (Fin d) ℝ)) (b := 0)
+      (c := 0) (memLp_top_const (μ := volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d))))
+        (energyIntegrand (1 : Matrix (Fin d) (Fin d) ℝ) (0 : EuclideanSpace ℝ (Fin d)) (0 : ℝ))) :=
+  (rfl)
+
+/-- The Dirichlet form is the energy form of `-Δ` on the underlying Sobolev functions. -/
+theorem dirichletFormH1L0_apply (u v : W1p0 volume Ω 2) :
+    dirichletFormH1L0 Ω u v = energyFormH1 (fun _ ↦ (1 : Matrix (Fin d) (Fin d) ℝ)) 0 0
+      (u : W1p volume Ω 2) (v : W1p volume Ω 2) :=
+  energyFormH1L0_apply _ u v
+
+/-- The Dirichlet form is the `L²` inner product of the gradients: `a(u, v) = ⟪∇u, ∇v⟫`. -/
+theorem dirichletFormH1L0_apply_eq_inner (u v : W1p0 volume Ω 2) :
+    dirichletFormH1L0 Ω u v =
+      ⟪W1p.gradient (u : W1p volume Ω 2), W1p.gradient (v : W1p volume Ω 2)⟫_ℝ := by
+  rw [dirichletFormH1L0_apply, energyFormH1_one_zero_zero_eq_inner]
+
+/-- The Dirichlet form is symmetric. -/
+theorem dirichletFormH1L0_comm (u v : W1p0 volume Ω 2) :
+    dirichletFormH1L0 Ω u v = dirichletFormH1L0 Ω v u := by
+  rw [dirichletFormH1L0_apply, dirichletFormH1L0_apply, energyFormH1_one_zero_zero_comm]
+
+/-- The Dirichlet form, as an algebraic bilinear form, is symmetric. -/
+theorem isSymm_dirichletFormH1L0 :
+    LinearMap.BilinForm.IsSymm (dirichletFormH1L0 Ω).toLinearMap₁₂ :=
+  ⟨fun u v ↦ dirichletFormH1L0_comm u v⟩
+
+/-- The Dirichlet form is bounded by the gradients: `|a(u, v)| ≤ ‖∇u‖ ‖∇v‖`. -/
+theorem abs_dirichletFormH1L0_le (u v : W1p0 volume Ω 2) :
+    |dirichletFormH1L0 Ω u v| ≤
+      ‖W1p.gradient (u : W1p volume Ω 2)‖ * ‖W1p.gradient (v : W1p volume Ω 2)‖ := by
+  rw [dirichletFormH1L0_apply_eq_inner]
+  exact abs_real_inner_le_norm _ _
+
+/-- The Dirichlet form of `u` with itself is the squared `L²` norm of the gradient of `u`. -/
+@[simp]
+theorem dirichletFormH1L0_self (u : W1p0 volume Ω 2) :
+    dirichletFormH1L0 Ω u u = ‖W1p.gradient (u : W1p volume Ω 2)‖ ^ 2 := by
+  rw [dirichletFormH1L0_apply_eq_inner, real_inner_self_eq_norm_sq]
+
+/-- The Dirichlet form is nonnegative on the diagonal: `0 ≤ a(u, u)`. -/
+theorem dirichletFormH1L0_self_nonneg (u : W1p0 volume Ω 2) : 0 ≤ dirichletFormH1L0 Ω u u := by
+  rw [dirichletFormH1L0_self]
+  positivity
+
+/-- **The Dirichlet form is positive definite** on `H¹₀(Ω)` in dimension at least one:
+`a(u, u) = 0` only for `u = 0`, since an element of `H¹₀(Ω)` with zero gradient vanishes. -/
+theorem dirichletFormH1L0_self_eq_zero_iff [NeZero d] (u : W1p0 volume Ω 2) :
+    dirichletFormH1L0 Ω u u = 0 ↔ u = 0 := by
+  refine ⟨fun h ↦ W1p0.eq_zero_of_gradient_eq_zero ENNReal.ofNat_ne_top ?_, fun h ↦ by simp [h]⟩
+  rwa [dirichletFormH1L0_self, sq_eq_zero_iff, norm_eq_zero] at h
+
+/-- Under `H²` regularity of the Dirichlet problem **the Dirichlet form is positive definite** on
+`H¹₀(Ω)`, in every dimension. Regularity includes solvability for every right side, and the weak
+equation with right side `u`, tested with `u`, reads `⟪∇z, ∇u⟫ = ‖u‖²`; so `∇u = 0` forces
+`u = 0`. -/
+theorem dirichletFormH1L0_self_eq_zero_iff_of_hasAdjointH2Regularity {Creg : ℝ}
+    (hreg : HasAdjointH2Regularity volume Ω (fun _ ↦ (1 : Matrix (Fin d) (Fin d) ℝ)) Creg)
+    (u : W1p0 volume Ω 2) : dirichletFormH1L0 Ω u u = 0 ↔ u = 0 := by
+  refine ⟨fun hgrad ↦ ?_, fun h ↦ by simp [h]⟩
+  obtain ⟨z, hz, -⟩ := hasAdjointH2Regularity_iff.1 hreg (W1p0.valueL u)
+  simp only [Matrix.transpose_one] at hz
+  have hzu := hz.inner_gradient_eq u
+  rw [dirichletFormH1L0_self, sq_eq_zero_iff, norm_eq_zero] at hgrad
+  rw [hgrad, inner_zero_right, W1p0.valueL_apply, eq_comm, inner_self_eq_zero] at hzu
+  exact W1p0.valueL_injective (by rw [W1p0.valueL_apply, hzu, map_zero])
+
+/-- The Dirichlet form is positive on the nonzero elements of `H¹₀(Ω)`, in dimension at least
+one. -/
+theorem dirichletFormH1L0_self_pos [NeZero d] {u : W1p0 volume Ω 2} (hu : u ≠ 0) :
+    0 < dirichletFormH1L0 Ω u u :=
+  (dirichletFormH1L0_self_nonneg u).lt_of_ne' ((dirichletFormH1L0_self_eq_zero_iff u).not.2 hu)
+
+end DirichletForm
 
 end TauCeti

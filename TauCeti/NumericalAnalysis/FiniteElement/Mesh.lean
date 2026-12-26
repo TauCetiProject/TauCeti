@@ -482,6 +482,16 @@ theorem restrict_domainOpens :
   refine measure_mono_null hsub (measure_iUnion_null fun i => ?_)
   exact (M.cell i).convex_closedInterior.addHaar_frontier volume
 
+/-- In positive dimension, Lebesgue measure on the open mesh domain is the sum of the restricted
+measures on the open cells. -/
+theorem restrict_domainOpens_eq_sum_cellOpen :
+    volume.restrict (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))) =
+      Measure.sum fun i ↦ volume.restrict ((M.cell i).cellOpen : Set _) := by
+  rw [M.restrict_domainOpens, M.restrict_domain]
+  refine congrArg Measure.sum (funext fun i ↦ ?_)
+  rw [(M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume,
+    ← (M.cell i).coe_cellOpen]
+
 omit [NeZero d] in
 /-- A function is integrable on the mesh region iff it is integrable on every closed cell. -/
 @[simp]

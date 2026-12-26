@@ -27,6 +27,10 @@ This is the positivity needed in the energy-norm analysis of symmetric multigrid
 * `TauCeti.LevelHierarchy.IsGalerkinProduct.coarseCorrection_mul_prol` and
   `TauCeti.LevelHierarchy.IsGalerkinProduct.coarseCorrection_mul_self`: the coarse correction
   annihilates the range of prolongation and is idempotent.
+* `TauCeti.LevelHierarchy.IsGalerkinProduct.inv_sub_coarse_mul_mul_self`: the inverse defect
+  `Q = A⁻¹ - p A_c⁻¹ r` satisfies `Q A Q = Q`.
+* `TauCeti.LevelHierarchy.IsGalerkinProduct.restr_mul_mul_inv_sub_coarse`: the inverse defect
+  satisfies `r A Q = 0`.
 * `TauCeti.LevelHierarchy.IsGalerkinLevel`: the symmetric Galerkin setting at a single fine level.
 * `TauCeti.LevelHierarchy.IsGalerkinLevel.posDef_coarse`: the coarse matrix is positive definite.
 * `TauCeti.LevelHierarchy.posSemidef_inv_sub_coarse`: the Galerkin inverse defect is positive
@@ -97,6 +101,29 @@ theorem IsGalerkinProduct.coarseCorrection_mul_self {ℓ : ℕ} (hG : H.IsGalerk
     _ = _ := by
       simp only [Matrix.mul_sub, Matrix.mul_one, ← Matrix.mul_assoc, hG.coarseCorrection_mul_prol,
         Matrix.zero_mul, sub_zero]
+
+/-- If the fine matrix `A` of a Galerkin level is invertible, the inverse defect
+`Q = A⁻¹ - p A_c⁻¹ r` satisfies `Q A Q = Q`. -/
+theorem IsGalerkinProduct.inv_sub_coarse_mul_mul_self {ℓ : ℕ} (hG : H.IsGalerkinProduct ℓ)
+    (hA : IsUnit (H.A (ℓ + 1))) :
+    ((H.A (ℓ + 1))⁻¹ - H.prol ℓ * (H.A ℓ)⁻¹ * H.restr ℓ) * H.A (ℓ + 1) *
+        ((H.A (ℓ + 1))⁻¹ - H.prol ℓ * (H.A ℓ)⁻¹ * H.restr ℓ) =
+      (H.A (ℓ + 1))⁻¹ - H.prol ℓ * (H.A ℓ)⁻¹ * H.restr ℓ := by
+  -- `Q A` is the coarse correction, which is idempotent; cancel the last factor `A`.
+  refine hA.mul_right_cancel ?_
+  rw [Matrix.mul_assoc _ _ (H.A (ℓ + 1)), ← H.coarseCorrection_eq_sub_mul ℓ hA,
+    hG.coarseCorrection_mul_self]
+
+/-- If the fine matrix `A` of a Galerkin level is invertible, then `r A (A⁻¹ - p A_c⁻¹ r) = 0`: the
+restricted residual of every vector in the range of the inverse defect is zero. If `r = pᴴ`, this
+range is `A`-orthogonal to the range of the prolongation. -/
+theorem IsGalerkinProduct.restr_mul_mul_inv_sub_coarse {ℓ : ℕ} (hG : H.IsGalerkinProduct ℓ)
+    (hA : IsUnit (H.A (ℓ + 1))) :
+    H.restr ℓ * H.A (ℓ + 1) *
+      ((H.A (ℓ + 1))⁻¹ - H.prol ℓ * (H.A ℓ)⁻¹ * H.restr ℓ) = 0 := by
+  rw [Matrix.mul_sub, mul_nonsing_inv_cancel_right _ _ ((isUnit_iff_isUnit_det _).1 hA),
+    ← Matrix.mul_assoc, ← Matrix.mul_assoc, ← hG.coarse_eq,
+    mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).1 hG.isUnit_coarse), Matrix.one_mul, sub_self]
 
 end CommRing
 

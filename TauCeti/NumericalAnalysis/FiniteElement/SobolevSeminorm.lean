@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Analysis.Sobolev.Wkp.Seminorm
 public import TauCeti.NumericalAnalysis.FiniteElement.Mesh
-import TauCeti.Analysis.Convex.Combination
-import TauCeti.Analysis.Convex.Measure
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -45,12 +43,8 @@ theorem norm_rpow_eq_sum_of_ae_eq {F : Type*} [NormedAddCommGroup F] (hp₀ : p 
     (f : Lp F p (volume.restrict M.domainOpens))
     (g : ∀ i : Fin M.numCells, Lp F p (volume.restrict ((M.cell i).cellOpen : Set _)))
     (hg : ∀ i, g i =ᵐ[volume.restrict ((M.cell i).cellOpen : Set (EuclideanSpace ℝ (Fin d)))] f) :
-    ‖f‖ ^ p.toReal = ∑ i, ‖g i‖ ^ p.toReal := by
-  refine Lp.norm_rpow_eq_sum_of_ae_eq ?_ hp₀ hp f g hg
-  rw [M.restrict_domainOpens, M.restrict_domain]
-  refine congrArg Measure.sum (funext fun i ↦ ?_)
-  rw [(M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume,
-    ← (M.cell i).coe_cellOpen]
+    ‖f‖ ^ p.toReal = ∑ i, ‖g i‖ ^ p.toReal :=
+  Lp.norm_rpow_eq_sum_of_ae_eq M.restrict_domainOpens_eq_sum_cellOpen hp₀ hp f g hg
 
 variable [Fact (1 ≤ p)]
 

@@ -138,7 +138,7 @@ theorem hasSmoothingProperty_richardson (hA : ∀ ℓ, (H.A (ℓ + 1)).PosSemide
   tendsto := tendsto_richardsonEta
   norm_mul_smoother_pow_le ν ℓ := by
     rw [smoother_def, hN, Matrix.smul_mul, Matrix.one_mul]
-    exact (hA ℓ).norm_mul_one_sub_inv_norm_smul_pow_le ν
+    exact (hA ℓ).norm_mul_one_sub_inv_smul_pow_le le_rfl ν
 
 end LevelHierarchy
 
