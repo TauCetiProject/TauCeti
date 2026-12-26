@@ -31,6 +31,8 @@ nonzero subobject with the property.
 * `CategoryTheory.ShortComplex.ShortExact.isNoetherianObject_X₂`: an extension of Noetherian
   objects is Noetherian.
 * `CategoryTheory.isNoetherianObject` is a Serre class (`ObjectProperty.IsSerreClass`).
+* `CategoryTheory.isNoetherianObject_induction`: **Noetherian induction**, for a statement about
+  Noetherian objects that holds for `X` when it holds for the proper quotients of `X`.
 * `CategoryTheory.ObjectProperty.prop_of_forall_epi_exists_mono` and
   `CategoryTheory.ObjectProperty.prop_of_forall_epi_exists_ne_zero`: dévissage for Noetherian
   objects.
@@ -86,6 +88,29 @@ instance : (isNoetherianObject (C := C)).IsSerreClass where
   prop_X₂_of_shortExact hS h₁ h₃ := by
     rw [← isNoetherianObject.is_iff] at h₁ h₃ ⊢
     exact hS.isNoetherianObject_X₂
+
+/-- **Noetherian induction.** A statement holds for every Noetherian object if it holds for a
+Noetherian object `X` whenever it holds for every proper quotient of `X`. -/
+theorem isNoetherianObject_induction {motive : C → Prop}
+    (quotient : ∀ (X : C) [IsNoetherianObject X],
+      (∀ ⦃Y : C⦄ (q : X ⟶ Y) [Epi q], ¬ IsIso q → motive Y) → motive X)
+    (E : C) [IsNoetherianObject E] : motive E := by
+  -- Induct on the kernel of the quotient map from `E`, which grows along a proper quotient.
+  suffices ∀ (K : Subobject E) ⦃X : C⦄ (p : E ⟶ X) [Epi p], kernelSubobject p = K → motive X from
+    this _ (𝟙 E) rfl
+  intro K
+  induction K using WellFoundedGT.induction with | _ K ih
+  rintro X p _ rfl
+  have := isNoetherianObject_of_epi p
+  refine quotient X fun Y q _ hq ↦ ih (kernelSubobject (p ≫ q)) (lt_of_le_of_ne
+    (kernelSubobject_comp_le p q) fun h ↦ hq ?_) (p ≫ q) rfl
+  -- The preimage of `ker q` under `p` is `ker (p ≫ q)`, so with equal kernels `ker q = ⊥`.
+  have hq' : kernelSubobject q = ⊥ :=
+    (TauCeti.SubquotientPresentation.ofEpiTop p).preimage_eq_B_iff.1 (by
+      rw [TauCeti.SubquotientPresentation.preimage_ofEpiTop, Subobject.pullback_kernelSubobject,
+        TauCeti.SubquotientPresentation.ofEpiTop_B, h])
+  have := Abelian.mono_of_kernel_ι_eq_zero q (Subobject.mk_eq_bot_iff_zero.1 hq')
+  exact isIso_of_mono_of_epi q
 
 namespace ObjectProperty
 

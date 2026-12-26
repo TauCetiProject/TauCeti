@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Abelian.StabilityFunction.HNProperty
 public import TauCeti.CategoryTheory.Abelian.WeakStabilityFunction.StabilityFunction
 public import Mathlib.Order.ConditionallyCompleteLattice.WithTop
+import TauCeti.CategoryTheory.GrothendieckGroup.SubquotientPresentation
 
 /-!
 # Harder–Narasimhan filtrations for weak stability functions
@@ -24,6 +25,11 @@ we define the extreme slopes by nonzero morphisms to and from semistable objects
 them independent of any choice of filtration. For a nonzero object admitting a filtration they
 are attained by the first and last factors. Thus a bound on all the factor slopes, as used to
 cut out a torsion pair at a slope, can be tested at one extreme.
+
+The first step of a filtration has the slope of the first factor
+(`CategoryTheory.WeakStabilityFunction.slope_chain_one`), and it contains the image of every
+morphism from an object of slope `⊤`
+(`CategoryTheory.WeakStabilityFunction.factors_chain_one_of_slope_eq_top`).
 
 ## References
 
@@ -63,6 +69,32 @@ instance : ObjectProperty.NotIsZero W.IsSemistable :=
 /-- Hom-vanishing gives uniqueness via `Abelian.HNFiltration.instSubsingleton`. -/
 instance : ObjectProperty.HomVanishing W.IsSemistable W.slope :=
   ⟨fun _ _ f hX hY h ↦ hX.hom_eq_zero_of_slope_lt hY h f⟩
+
+/-- The first step of a Harder–Narasimhan filtration has the slope of the first factor. -/
+@[simp]
+theorem slope_chain_one (F : W.HNFiltration X) :
+    W.slope (F.chain 1 : C) = W.slope (F.factor 0) := by
+  have h₀ : TauCeti.AbelianK0.of (F.chain 0 : C) = 0 :=
+    TauCeti.AbelianK0.of_eq_zero_of_isZero (by
+      rw [F.chain_zero]
+      exact (isZero_zero C).of_iso Subobject.botCoeIsoZero)
+  rw [W.slope_def, W.slope_def, TauCeti.AbelianK0.of_cokernel_ofLE, h₀, sub_zero]
+
+/-- A morphism to `X` from an object of slope `⊤` factors through the first step of any
+Harder–Narasimhan filtration of `X`. -/
+theorem factors_chain_one_of_slope_eq_top (F : W.HNFiltration X) {A : C} (hA : W.slope A = ⊤)
+    (f : A ⟶ X) : (F.chain 1).Factors f := by
+  by_cases hA₀ : IsZero A
+  · rw [hA₀.eq_of_src f 0]
+    exact Subobject.factors_zero
+  have hA' : W.IsSemistable A := isSemistable_of_im_eq_zero hA₀ (W.slope_eq_top_iff.1 hA)
+  -- The slope `⊤` of `A` is larger than that of every later factor of `F`.
+  have h := (Abelian.HNFiltration.single (φ := W.slope) hA').factors_chain_comp_of_phase_lt F f
+    (k := 1) (l := 1) fun i _ hi j hj hjn ↦ by
+      rw [Abelian.HNFiltration.phase_factor_eq_of_isSemistable _ hA' hi, hA]
+      exact lt_top_of_lt (F.phase_factor_lt (i := 0) (by omega) hjn)
+  rw [Abelian.HNFiltration.single_chain_succ] at h
+  simpa using Subobject.factors_of_factors_right (inv (⊤ : Subobject A).arrow) h
 
 /-- The upper extreme slope `μ⁺(X)` is the supremum of the slopes of semistable objects
 admitting a nonzero morphism to `X`. -/
