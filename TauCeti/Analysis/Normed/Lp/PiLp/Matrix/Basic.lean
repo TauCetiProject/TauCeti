@@ -8,12 +8,13 @@ module
 public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 
 /-!
-# Finite matrix norms with a supremum coordinate
+# Finite matrix norms and coordinate unit vectors
 
 The counting ℓᵖ norm of the row supremum norms is bounded by the counting ℓᵖ norm
 of the column ℓᵖ norms. In particular, a common bound on the column norms gives a
 bound with the number of columns raised to the reciprocal exponent. This permits
 scalar random-sum estimates to control sums in finite supremum-norm spaces.
+We also compute the norms of the coordinate unit families in finite `ℓʳ` spaces.
 
 A scalar matrix `k : κ → ι → 𝕜` acts on finite families by `x ↦ (∑ i, k j i • x i)ⱼ`; between
 finite `ℓᵖ` sums this is the continuous linear map `PiLp.matrixCLM`.
@@ -38,6 +39,26 @@ theorem norm_toLp_pi_single_one {κ E : Type*} [Fintype κ] [DecidableEq κ] [No
     _ = _ := by
       simpa [Function.const_def, ENNReal.toReal_div] using
         norm_toLp_const' (ι := κ) (1 : ℝ)
+
+/-- The family of coordinate unit vectors in finite `ℓʳ`, measured in `ℓᵖ` over the index,
+has norm `(card κ) ^ (1 / p.toReal)` for every positive finite exponent `p`. -/
+theorem norm_toLp_piLp_single_one {κ E : Type*} [Fintype κ] [DecidableEq κ]
+    [SeminormedAddCommGroup E] [One E] [NormOneClass E]
+    {p r : ℝ≥0∞} (hp : 0 < p.toReal) [Fact (1 ≤ r)] :
+    ‖WithLp.toLp p (fun i : κ ↦ (single r i (1 : E) : PiLp r (fun _ : κ ↦ E)))‖ =
+      (Fintype.card κ : ℝ) ^ (1 / p.toReal) := by
+  simp [norm_eq_sum hp]
+
+/-- On a nonempty finite index type, the `ℓᵖ` norm of the coordinate unit family in `ℓʳ`
+is `(card κ) ^ (1 / p.toReal)`, including the infinite exponent. -/
+@[simp]
+theorem norm_toLp_piLp_single_one' {κ E : Type*} [Fintype κ] [DecidableEq κ] [Nonempty κ]
+    [SeminormedAddCommGroup E] [One E] [NormOneClass E]
+    {p r : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ r)] :
+    ‖WithLp.toLp p (fun i : κ ↦ (single r i (1 : E) : PiLp r (fun _ : κ ↦ E)))‖ =
+      (Fintype.card κ : ℝ) ^ (1 / p.toReal) := by
+  exact (norm_eq_of_forall_norm_eq fun i ↦ by simp [Pi.norm_single]).trans
+    (norm_toLp_pi_single_one (κ := κ) (E := ℝ))
 
 variable {ι κ E : Type*} [Fintype ι] [Fintype κ] [SeminormedAddCommGroup E]
   {p : ℝ≥0∞} [Fact (1 ≤ p)]
