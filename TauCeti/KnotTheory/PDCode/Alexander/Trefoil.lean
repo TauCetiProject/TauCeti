@@ -55,11 +55,6 @@ local notation "trefoilIdeal" => Ideal.span {(T 1 - 1 + T (-1) : ℤ[T;T⁻¹])}
 local notation "gen" p:max =>
   rightHandedTrefoilPDCode.alexanderGenerator (Sum.inl (PDCode.crossingSlotEquiv 3 p))
 
-/-- The crossing of the trefoil code at a slot is that slot. -/
-private theorem crossing_rightHandedTrefoilPDCode (i : Fin 3) (slot : Fin 4) :
-    rightHandedTrefoilPDCode.crossing i slot = PDCode.crossingSlotEquiv 3 (i, slot) := by
-  simp
-
 /-- The values of the trefoil's weights, which depend only on the slot. -/
 private theorem alexanderWeight_rightHandedTrefoilPDCode (i : Fin 3) (slot : Fin 4) :
     rightHandedTrefoilPDCode.alexanderWeight i slot = ![1, T 1, 1, T (-1)] slot := by
@@ -68,12 +63,6 @@ private theorem alexanderWeight_rightHandedTrefoilPDCode (i : Fin 3) (slot : Fin
     | rw [alexanderWeight_of_not_isOver _ (by simp), crossing_rightHandedTrefoilPDCode,
         rightHandedTrefoilPDCode_orientation_crossing, rightHandedTrefoilPDCode_crossingSign]
       simp
-
-/-- The Wirtinger arc through each crossing slot of the trefoil code: arc `0` runs from slot
-`(2, 3)` over crossing `0` to slot `(1, 1)`, arc `1` from `(0, 3)` over crossing `1` to `(2, 1)`,
-and arc `2` from `(1, 3)` over crossing `2` to `(0, 1)`. -/
-private def trefoilArc (p : Fin 3 × Fin 4) : Fin 3 :=
-  ![![0, 2, 0, 1], ![1, 0, 1, 2], ![2, 1, 2, 0]] p.1 p.2
 
 /-- In the trefoil's Alexander module, the generator of a slot is the generator of its Wirtinger
 arc where that arc passes over its crossing. -/

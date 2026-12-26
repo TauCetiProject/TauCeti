@@ -283,16 +283,6 @@ section ReidemeisterOne
 
 variable (D : OrientedPDCode n) (h : Fin (4 * n)) (b : Bool)
 
-private theorem crossing_reidemeisterOne_castSucc (i : Fin n) (slot : Fin 4) :
-    (D.reidemeisterOne h b).crossing i.castSucc slot =
-      PDCode.halfEdgeSuccEquiv n (.inl (D.crossing i slot)) := by
-  simp
-
-private theorem crossing_reidemeisterOne_last (slot : Fin 4) :
-    (D.reidemeisterOne h b).crossing (Fin.last n) slot =
-      PDCode.halfEdgeSuccEquiv n (.inr slot) := by
-  simp
-
 /-- The old crossings keep their weights. -/
 @[simp]
 theorem alexanderWeight_reidemeisterOne_castSucc (i : Fin n) (slot : Fin 4) :
