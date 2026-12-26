@@ -48,6 +48,9 @@ general case follows by testing membership modulo the minimal primes.
   `a ∈ I`, for every valuation `v` of `R`.
 * `Ideal.integralClosure_eq_self_of_valuationRing`: every ideal of a valuation domain is integrally
   closed.
+* `Ideal.mem_integralClosure_of_aeval_inv_eq_one`: an element `x ≠ 0` of a subring of a field is
+  integral over `I` if `p(x⁻¹) = 1` for some `p` in the Rees algebra of `I` with constant
+  coefficient `0`.
 * `Ideal.mem_integralClosure_iff_forall_valuationSubring` and
   `Ideal.integralClosure_eq_iInf_valuationSubring`: the criterion for a subring of a field.
 * `Ideal.mem_integralClosure_iff_forall_minimalPrimes_valuationSubring`: the criterion through the
@@ -132,9 +135,10 @@ section Field
 
 variable {K : Type*} [Field K] [Algebra R K]
 
-/-- If a polynomial `p` in the Rees algebra of `I` has constant coefficient `0` and takes the value
-`1` at `x⁻¹`, then `x` is integral over `I`: the reverse of `1 - p` is an integral equation. -/
-private theorem mem_integralClosure_of_aeval_inv_eq_one [FaithfulSMul R K]
+/-- Let `R` be a subring of a field `K`, and let `x ∈ R` be nonzero in `K`. If a polynomial `p` in
+the Rees algebra of `I` has constant coefficient `0` and takes the value `1` at `x⁻¹`, then `x` is
+integral over `I`: the reverse of `1 - p` is an integral equation. -/
+theorem mem_integralClosure_of_aeval_inv_eq_one [FaithfulSMul R K]
     (hx : algebraMap R K x ≠ 0) {p : R[X]} (hp : p ∈ reesAlgebra I) (hp0 : p.coeff 0 = 0)
     (hpx : aeval (algebraMap R K x)⁻¹ p = 1) : x ∈ I.integralClosure := by
   have : Nontrivial R := ⟨x, 0, fun h ↦ hx (by rw [h, map_zero])⟩
