@@ -259,6 +259,19 @@ end Map
 
 section Iso
 
+/-- If two isomorphisms commute with the clutching isomorphisms, then so do their inverses. This is
+`CategoryTheory.CommSq.vert_inv`, stated for `pullbackMap` in place of `pullbackFunctor`. -/
+private theorem pullbackMap_inv_comp_eq_comp_pullbackMap_inv (α : E ≅ E') (β : F ≅ F')
+    (h : pullbackMap m.hom α.hom ≫ φ'.hom = φ.hom ≫ pullbackMap g.hom β.hom) :
+    pullbackMap m.hom α.inv ≫ φ.hom = φ'.hom ≫ pullbackMap g.hom β.inv := by
+  have hsq : CommSq φ.hom ((pullbackFunctor 𝕜 m.hom).mapIso α).hom
+      ((pullbackFunctor 𝕜 g.hom).mapIso β).hom φ'.hom := ⟨by
+    dsimp only [Functor.mapIso_hom, pullbackFunctor_obj, pullbackFunctor_map]
+    exact h.symm⟩
+  have hinv := hsq.vert_inv.w
+  dsimp only [Functor.mapIso_inv, pullbackFunctor_obj, pullbackFunctor_map] at hinv
+  exact hinv.symm
+
 variable (sq : IsPushout m g i j) (G : Clutching i j φ) (G' : Clutching i j φ')
 
 /-- **Changes of trivialization.** Isomorphisms `α : E ≅ E'` and `β : F ≅ F'` that carry the
@@ -267,11 +280,7 @@ noncomputable def mapIso (α : E ≅ E') (β : F ≅ F')
     (h : pullbackMap m.hom α.hom ≫ φ'.hom = φ.hom ≫ pullbackMap g.hom β.hom) :
     G.bundle ≅ G'.bundle where
   hom := map sq G G' α.hom β.hom h
-  -- `as_aux_lemma` hides that `vert_inv` states the square through `pullbackFunctor`.
-  inv := map sq G' G α.inv β.inv
-    (by as_aux_lemma => exact ((CommSq.mk h.symm).vert_inv
-      (g := (pullbackFunctor 𝕜 m.hom).mapIso α)
-      (h := (pullbackFunctor 𝕜 g.hom).mapIso β)).w.symm)
+  inv := map sq G' G α.inv β.inv (pullbackMap_inv_comp_eq_comp_pullbackMap_inv α β h)
   hom_inv_id := by simp
   inv_hom_id := by simp
 
@@ -280,10 +289,9 @@ noncomputable def mapIso (α : E ≅ E') (β : F ≅ F')
 
 @[simp] theorem mapIso_inv (α : E ≅ E') (β : F ≅ F') (h) :
     (mapIso sq G G' α β h).inv =
-      map sq G' G α.inv β.inv
-        (by as_aux_lemma => exact ((CommSq.mk h.symm).vert_inv
-          (g := (pullbackFunctor 𝕜 m.hom).mapIso α)
-          (h := (pullbackFunctor 𝕜 g.hom).mapIso β)).w.symm) := (rfl)
+      -- `by exact` lets this public statement use the private lemma.
+      map sq G' G α.inv β.inv (by exact pullbackMap_inv_comp_eq_comp_pullbackMap_inv α β h) :=
+  (rfl)
 
 /-- **Uniqueness of clutching.** Two clutchings of the same bundles along the same isomorphism are
 isomorphic, compatibly with their identifications with `E` and `F`. -/
