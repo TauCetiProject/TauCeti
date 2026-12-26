@@ -9,6 +9,8 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.Normed.Affine.Isometry
 import Mathlib.Analysis.InnerProductSpace.Continuous
 import Mathlib.Analysis.InnerProductSpace.LinearMap
+import Mathlib.Analysis.Normed.Module.Convex
+import TauCeti.Topology.Frontier
 import TauCeti.Analysis.Normed.Affine.Isometry.Basic
 import TauCeti.Topology.Algebra.Module.AddSMul
 
@@ -39,6 +41,11 @@ two facts pin the outer unit normal down. Outer unit normals are transported by 
 charts. The outer unit normal of a ball at a point of its sphere is the radial unit vector
 (`TauCeti.isOuterUnitNormalAt_ball`).
 
+A quadratic bound `|⟪n, x - z⟫| ≤ L ‖x - z‖²` on nearby frontier points gives tangent balls on
+both sides. A frontier point `z` inside either ball would satisfy
+`‖x - z‖² < 2 R |⟪n, x - z⟫| ≤ 2 R L ‖x - z‖²`, impossible for `2 R L ≤ 1`. Connectedness then
+places each ball on the side determined by points close to `x` along the normal.
+
 ## Main declarations
 
 * `Set.IsOuterUnitNormalAt`: `n` is an outer unit normal of `Ω` at `x`.
@@ -51,6 +58,8 @@ charts. The outer unit normal of a ball at a point of its sphere is the radial u
   tangent vectors of the frontier.
 * `Set.IsOuterUnitNormalAt.eq_one_of_smul`: an outer unit normal is the only outer unit normal in
   its own direction.
+* `Set.IsOuterUnitNormalAt.exists_ball_subset_of_abs_inner_le`: interior and exterior balls
+  under a local quadratic bound on the normal component of boundary chords.
 * `AffineIsometryEquiv.isOuterUnitNormalAt_preimage_iff`: transport by affine isometries.
 
 ## References
@@ -198,6 +207,79 @@ theorem inner_eq_zero_of_tendsto (hn : Ω.IsOuterUnitNormalAt x n) {c : ℝ → 
       mul_div_mul_left _ _ (inv_ne_zero hs.ne')]
   have := tendsto_nhds_unique hlim hlim'
   rwa [div_eq_zero_iff, or_iff_left (norm_ne_zero_iff.2 hd0)] at this
+
+open Metric
+
+/-- For a unit vector `n` and `|σ| = 1`, the ball of radius `R` about `x + (σ R) • n` misses the
+frontier of `Ω` if `|⟪n, x - y⟫| ≤ L ‖x - y‖²` at the frontier points `y` of `Ω` in `ball x r`,
+`2 R ≤ r` and `2 R L ≤ 1`. -/
+private theorem notMem_frontier_of_mem_ball (hn : ‖n‖ = 1) {r L R σ : ℝ}
+    (hL : ∀ y ∈ frontier Ω ∩ ball x r, |⟪n, x - y⟫| ≤ L * ‖x - y‖ ^ 2) (hRr : 2 * R ≤ r)
+    (hRL : 2 * R * L ≤ 1) (hσ : |σ| = 1) {z : F} (hz : z ∈ ball (x + (σ * R) • n) R) :
+    z ∉ frontier Ω := by
+  intro hzf
+  have hR : 0 < R := pos_of_mem_ball hz
+  have hnR : ‖(σ * R) • n‖ = R := by
+    simp [norm_smul, hn, hσ, abs_of_pos hR]
+  have hlt : ‖x - z + (σ * R) • n‖ < R := by
+    rw [mem_ball, dist_eq_norm] at hz
+    rwa [← norm_neg, show -(x - z + (σ * R) • n) = z - (x + (σ * R) • n) by abel]
+  have hzx : ‖x - z‖ < r := by
+    have h := norm_sub_le (x - z + (σ * R) • n) ((σ * R) • n)
+    rw [add_sub_cancel_right, hnR] at h
+    linarith
+  have hb := hL z ⟨hzf, by rwa [mem_ball, dist_eq_norm, norm_sub_rev]⟩
+  -- Expanding `‖(x - z) + σ R n‖² < R²` gives `‖x - z‖² < -2 σ R ⟪n, x - z⟫ ≤ 2 R L ‖x - z‖²`.
+  have hexp : ‖x - z + (σ * R) • n‖ ^ 2 = ‖x - z‖ ^ 2 + 2 * (σ * R) * ⟪n, x - z⟫ + R ^ 2 := by
+    rw [norm_add_sq_real, hnR, inner_smul_right, real_inner_comm]
+    ring
+  have hsq : ‖x - z + (σ * R) • n‖ ^ 2 < R ^ 2 := pow_lt_pow_left₀ hlt (norm_nonneg _) two_ne_zero
+  have hσa : -(σ * ⟪n, x - z⟫) ≤ |⟪n, x - z⟫| := by
+    simpa only [abs_mul, hσ, one_mul] using neg_le_abs (σ * ⟪n, x - z⟫)
+  nlinarith [mul_le_mul_of_nonneg_left hb (by positivity : (0 : ℝ) ≤ 2 * R)]
+
+/-- **Interior and exterior balls at a boundary point.** Let `n` be an outer unit normal of a set
+`Ω` at `x`, and suppose that `|⟪n, x - y⟫| ≤ L ‖x - y‖²` for the frontier points `y` of `Ω` in a
+ball `ball x r` with `r > 0`. Then for some `R > 0` the ball of radius `R` about `x - R • n` lies
+in the interior of `Ω` and the ball of radius `R` about `x + R • n` lies outside the closure of
+`Ω`. Both balls have `x` on their bounding spheres. -/
+theorem exists_ball_subset_of_abs_inner_le (hn : Ω.IsOuterUnitNormalAt x n) {r L : ℝ}
+    (hr : 0 < r) (hL : ∀ y ∈ frontier Ω ∩ ball x r, |⟪n, x - y⟫| ≤ L * ‖x - y‖ ^ 2) :
+    ∃ R > 0, ball (x - R • n) R ⊆ interior Ω ∧ ball (x + R • n) R ⊆ (closure Ω)ᶜ := by
+  set R := min (r / 2) (2 * (|L| + 1))⁻¹
+  have hR : 0 < R := by positivity
+  have hRr : 2 * R ≤ r := by linarith [min_le_left (r / 2) (2 * (|L| + 1))⁻¹]
+  have hRL : 2 * R * L ≤ 1 := by
+    have h1 : 2 * R * (|L| + 1) ≤ 1 := by
+      calc 2 * R * (|L| + 1) ≤ 2 * (2 * (|L| + 1))⁻¹ * (|L| + 1) := by
+            gcongr
+            exact min_le_right _ _
+        _ = 1 := by field_simp
+    nlinarith [le_abs_self L]
+  -- Each connected ball misses the frontier, so it lies entirely on one side.
+  have hside (σ : ℝ) (hσ : |σ| = 1) :
+      ball (x + (σ * R) • n) R ⊆ interior Ω ∨ ball (x + (σ * R) • n) R ⊆ (closure Ω)ᶜ :=
+    (convex_ball _ R).isPreconnected.subset_interior_or_subset_compl_closure
+      (disjoint_left.2 fun _ hz ↦ notMem_frontier_of_mem_ball hn.norm_eq_one hL hRr hRL hσ hz)
+  -- The points `x ∓ t • n` with `0 < t < 2 R` lie in the respective balls.
+  have h2R : (0 : ℝ) < 2 * R := by positivity
+  obtain ⟨t, htin, htout, htR⟩ := (hn.eventually_sub_smul_mem.and
+    (hn.eventually_add_smul_notMem_closure.and (Ioo_mem_nhdsGT h2R))).exists
+  have hdist (σ : ℝ) (hσ : |σ| = 1) : x + (σ * t) • n ∈ ball (x + (σ * R) • n) R := by
+    rw [mem_ball, dist_eq_norm, add_sub_add_left_eq_sub, ← sub_smul, ← mul_sub]
+    simp [norm_smul, hn.norm_eq_one, hσ, abs_lt]
+    constructor <;> linarith [htR.1, htR.2]
+  have hneg : ∀ s : ℝ, x - s • n = x + (-1 * s) • n := fun s ↦ by
+    rw [neg_one_mul, neg_smul, sub_eq_add_neg]
+  have hσneg : |(-1 : ℝ)| = 1 := by norm_num
+  refine ⟨R, hR, ?_, ?_⟩
+  · rw [hneg]
+    rw [hneg] at htin
+    exact (hside (-1) hσneg).resolve_right fun h ↦ h (hdist _ hσneg) (subset_closure htin)
+  · have h1 := hside 1 abs_one
+    have h2 := hdist 1 abs_one
+    simp only [one_mul] at h1 h2
+    exact h1.resolve_left fun h ↦ htout (interior_subset_closure (h h2))
 
 end IsOuterUnitNormalAt
 

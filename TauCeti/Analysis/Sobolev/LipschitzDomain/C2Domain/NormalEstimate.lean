@@ -28,6 +28,10 @@ estimate by Taylor's formula and the second one because normalisation is Lipschi
 norm at least `1`. A finite cover of the compact boundary by such charts and a Lebesgue number of
 the cover glue the local constants; boundary points far apart are handled by `‖ν‖ = 1`.
 
+The first estimate gives the **interior and exterior ball conditions**: at every boundary point
+`x` there is `R > 0` such that the ball of radius `R` about `x - R ν(x)` lies in `Ω` and the ball
+of radius `R` about `x + R ν(x)` lies outside the closure of `Ω`.
+
 ## Main results
 
 * `Set.IsC2Domain.exists_forall_mem_ball_abs_inner_outerUnitNormal_le`: the two estimates near
@@ -36,6 +40,8 @@ the cover glue the local constants; boundary points far apart are handled by `�
   on the whole boundary of a `C²` domain with compact boundary.
 * `Set.IsC2Domain.exists_abs_inner_outerUnitNormal_le`: the two estimates on the whole boundary of
   a `C²` domain with bounded boundary, `E` finite-dimensional.
+* `Set.IsC2Domain.exists_ball_subset`: interior and exterior balls at every boundary point of a
+  `C²` domain.
 * `Set.IsC2Domain.exists_abs_inner_outerUnitNormal_sub_le`: for a compact boundary, the bound
   `|⟪ν(y), z - y⟫| ≤ dist(z, ∂Ω) + L ‖z - y‖²` for a boundary point `y` and any point `z`.
 
@@ -173,6 +179,20 @@ theorem exists_abs_inner_outerUnitNormal_le [FiniteDimensional ℝ E]
         ‖Ω.outerUnitNormal x - Ω.outerUnitNormal y‖ ≤ L * ‖x - y‖ :=
   hΩ.exists_abs_inner_outerUnitNormal_le_of_isCompact_frontier
     (Metric.isCompact_of_isClosed_isBounded isClosed_frontier hb)
+
+/-- **Interior and exterior balls of a `C²` domain.** At every boundary point `x` of a `C²` domain
+`Ω ⊆ ℝ × E` with outer unit normal `ν`, there is `R > 0` such that the ball of radius `R` about
+`x - R • ν(x)` lies in `Ω` and the ball of radius `R` about `x + R • ν(x)` lies outside the closure
+of `Ω`. -/
+theorem exists_ball_subset [CompleteSpace E] {Ω : Set (WithLp 2 (ℝ × E))} (hΩ : Ω.IsC2Domain)
+    {x : WithLp 2 (ℝ × E)} (hx : x ∈ frontier Ω) :
+    ∃ R > 0, ball (x - R • Ω.outerUnitNormal x) R ⊆ Ω ∧
+      ball (x + R • Ω.outerUnitNormal x) R ⊆ (closure Ω)ᶜ := by
+  obtain ⟨r, hr, L, -, hL⟩ := hΩ.exists_forall_mem_ball_abs_inner_outerUnitNormal_le x
+  obtain ⟨R, hR, hin, hout⟩ :=
+    (hΩ.isOuterUnitNormalAt_outerUnitNormal hx).exists_ball_subset_of_abs_inner_le hr
+      fun y hy ↦ (hL x ⟨hx, mem_ball_self hr⟩ y hy).1
+  exact ⟨R, hR, hin.trans interior_subset, hout⟩
 
 /-- **The normal component of `z - y` for a point `z` off the boundary.** On a `C²` domain with
 compact boundary there is a constant `L` such that `|⟪ν y, z - y⟫| ≤ dist(z, ∂Ω) + L |z - y|²` for
