@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.Connected.SublevelSaturated
 public import TauCeti.Topology.PathSpace.Moore
 
 /-!
@@ -15,12 +14,6 @@ A Moore path `γ` of a space `X` all of whose points lie in a subset `W` is a Mo
 subspace `W`, of the same length (`TauCeti.MoorePath.codRestrict`). Corestriction is compatible with
 concatenation, and applied to a continuous family `e : Z → MoorePath X` of such paths it gives a
 continuous family of Moore paths of `W` (`TauCeti.MoorePath.codRestrictFamily`).
-
-A Moore path starting in a set `W` saturated for the sublevels of a function `f`
-(`TauCeti.IsSublevelSaturated`), along which `f` is at most its value at the start, stays in `W`
-(`TauCeti.MoorePath.apply_mem_of_isSublevelSaturated`). This is how the trajectories of a negative
-pseudo-gradient of `f` are evaluated into the Moore paths of a sublevel, or of a union of path
-components of a sublevel.
 
 ## Main definitions
 
@@ -33,10 +26,6 @@ components of a sublevel.
   Moore path of a subspace is determined by its image in the ambient space, which for a
   corestriction is the given path.
 * `TauCeti.MoorePath.codRestrict_trans`: corestriction takes concatenations to concatenations.
-* `TauCeti.MoorePath.joinedIn_source_apply`: the points of a Moore path in `F` are joined to its
-  source in `F`.
-* `TauCeti.MoorePath.apply_mem_of_isSublevelSaturated`: a Moore path which does not rise above its
-  source stays in every saturated set containing its source.
 -/
 
 public section
@@ -115,25 +104,6 @@ def codRestrictFamily (e : C(Z, MoorePath X)) (W : Set X) (h : ∀ z t, e z t �
 theorem codRestrictFamily_apply (e : C(Z, MoorePath X)) (h : ∀ z t, e z t ∈ W) (z : Z) :
     codRestrictFamily e W h z = (e z).codRestrict W (h z) :=
   (rfl)
-
-/-! ### Moore paths in a set saturated for the sublevels of a function -/
-
-/-- If a Moore path stays in `F`, its points are joined to its source in `F`. -/
-theorem joinedIn_source_apply {F : Set X} (γ : MoorePath X) (h : ∀ t, γ t ∈ F) (t : ℝ≥0) :
-    JoinedIn F γ.source (γ t) := by
-  refine ⟨{ toFun := fun s ↦ γ (unitInterval.toNNReal s * t)
-            continuous_toFun := γ.continuous.comp
-              (unitInterval.toNNReal_continuous.mul continuous_const)
-            source' := by simp [source_def]
-            target' := by simp }, fun s ↦ h _⟩
-
-/-- **A Moore path which does not rise above its source stays in every saturated set containing
-its source**: if `f` is at most `f γ.source` along `γ`, and `W` is saturated for the sublevels of
-`f`, then `γ` stays in `W` once it starts there. -/
-theorem apply_mem_of_isSublevelSaturated {α : Type*} [Preorder α] {f : X → α}
-    (hW : IsSublevelSaturated f W) {γ : MoorePath X} (hγ : γ.source ∈ W)
-    (hf : ∀ t, f (γ t) ≤ f γ.source) (t : ℝ≥0) : γ t ∈ W :=
-  hW.mem_of_joinedIn hγ (γ.joinedIn_source_apply hf t)
 
 end MoorePath
 

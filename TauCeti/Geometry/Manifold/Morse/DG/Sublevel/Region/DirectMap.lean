@@ -53,9 +53,6 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
-* `regionContinuationPath_morseContinuationSpaceSourceComp`,
-  `regionContinuationPath_morseContinuationSpaceTargetComp`: the Moore paths of the configurations
-  between the regions concatenate along the composition maps.
 * `dgMorseRegionComplexDirectHom_naturality`: the direct map is natural in the coefficients.
 * `quasiIso_dgMorseRegionComplexDirectHom_iff`: it is a quasi-isomorphism exactly when the
   continuation map along `φ` is.
@@ -107,40 +104,6 @@ variable [Countable ι] (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale)
   (hc₁ : ∀ i (x : criticalPoints 𝓘(ℝ, E') f₁), c₁ i ≠ f₁ x)
   (hdense₀ : ∀ x y : criticalPoints 𝓘(ℝ, E) f₀, Ioo (f₀ y) (f₀ x) ⊆ closure (range c₀))
   (hdense₁ : ∀ x y : criticalPoints 𝓘(ℝ, E') f₁, Ioo (f₁ y) (f₁ x) ⊆ closure (range c₁))
-
-/-- **The Moore paths in `W₁` concatenate when a configuration breaks at the source.** -/
-theorem regionContinuationPath_morseContinuationSpaceSourceComp
-    (x y : criticalPointsIn (E := E) f₀ W₀) (r : criticalPointsIn (E := E') f₁ W₁)
-    (a : hX₀.morseBrokenTrajectorySpace c₀ x y)
-    (w : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ y r) :
-    hX₀.regionContinuationPath φ hX₁ hf₁ hW₀ hW₁ hφ h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ x r
-        (hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x y r (a, w)) =
-      ((hX₀.regionLevelPath hf₀ hdense₀ hW₀ x y a).map (φ.restrictMapsTo hφ)).trans
-        (hX₀.regionContinuationPath φ hX₁ hf₁ hW₀ hW₁ hφ h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ y r w)
-        (by rw [MoorePath.target_map, target_regionLevelPath, source_regionContinuationPath]) := by
-  refine MoorePath.map_subtypeVal_injective ?_
-  rw [MoorePath.map_trans]
-  simp only [map_subtypeVal_regionContinuationPath, MoorePath.map_map,
-    ContinuousMap.subtypeVal_comp_restrictMapsTo]
-  simp only [← MoorePath.map_map, map_subtypeVal_regionLevelPath]
-  exact hX₀.morseContinuationPath_morseContinuationSpaceSourceComp φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁
-    hdense₀ hdense₁ x y r a w
-
-/-- **The Moore paths in `W₁` concatenate when a configuration breaks at the target.** -/
-theorem regionContinuationPath_morseContinuationSpaceTargetComp
-    (p : criticalPointsIn (E := E) f₀ W₀) (y z : criticalPointsIn (E := E') f₁ W₁)
-    (w : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p y)
-    (b : hX₁.morseBrokenTrajectorySpace c₁ y z) :
-    hX₀.regionContinuationPath φ hX₁ hf₁ hW₀ hW₁ hφ h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ p z
-        (hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ p y z (w, b)) =
-      (hX₀.regionContinuationPath φ hX₁ hf₁ hW₀ hW₁ hφ h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ p y
-          w).trans (hX₁.regionLevelPath hf₁ hdense₁ hW₁ y z b)
-        (by rw [target_regionContinuationPath, source_regionLevelPath]) := by
-  refine MoorePath.map_subtypeVal_injective ?_
-  rw [MoorePath.map_trans]
-  simp only [map_subtypeVal_regionContinuationPath, map_subtypeVal_regionLevelPath]
-  exact hX₀.morseContinuationPath_morseContinuationSpaceTargetComp φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁
-    hdense₀ hdense₁ p y z w b
 
 variable {Y : Type*} [TopologicalSpace Y] {θ : C(W₁, Y)} {y₀ : Y}
   (hθφ : ∀ x : criticalPointsIn (E := E) f₀ W₀,

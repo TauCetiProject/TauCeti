@@ -14,12 +14,20 @@ A continuous map `f : C(X, Y)` taking all its values in a set `s ⊆ Y` restrict
 map `f.codRestrict s hs : C(X, s)`, the bundled form of `Set.codRestrict` and
 `Continuous.codRestrict`. Followed by the inclusion `ContinuousMap.subtypeVal s`, it is `f` again.
 
+A continuous map `f : C(X, Y)` which maps `s ⊆ X` into `t ⊆ Y` restricts to a continuous map
+`f.restrictMapsTo h : C(s, t)`, the bundled form of `Set.MapsTo.restrict`. It is the restriction
+`f.restrict s` of the domain followed by the restriction of the codomain.
+
 ## Main declarations
 
 * `ContinuousMap.codRestrict`: the restriction of the codomain of a continuous map to a set
   containing its range.
 * `ContinuousMap.subtypeVal_comp_codRestrict`: the restriction followed by the inclusion of the
   set is the original map.
+* `ContinuousMap.restrictMapsTo`: the restriction `C(s, t)` of a continuous map which maps `s` into
+  `t`.
+* `ContinuousMap.subtypeVal_comp_restrictMapsTo`: followed by the inclusion of `t`, it is the
+  inclusion of `s` followed by the original map.
 -/
 
 public section
@@ -44,5 +52,30 @@ theorem coe_codRestrict_apply (f : C(X, Y)) (s : Set Y) (hs : ∀ x, f x ∈ s) 
 theorem subtypeVal_comp_codRestrict (f : C(X, Y)) (s : Set Y) (hs : ∀ x, f x ∈ s) :
     (subtypeVal s).comp (f.codRestrict s hs) = f :=
   ext fun _ ↦ rfl
+
+section RestrictMapsTo
+
+variable {s : Set X} {t : Set Y}
+
+/-- The restriction `C(s, t)` of a continuous map `f : C(X, Y)` which maps `s` into `t`. -/
+def restrictMapsTo (f : C(X, Y)) (h : Set.MapsTo f s t) : C(s, t) :=
+  (f.restrict s).codRestrict t fun x ↦ by
+    rw [restrict_apply]
+    exact h x.property
+
+/-- The values of the restriction of `f` to a map from `s` to `t` are those of `f`. -/
+@[simp]
+theorem coe_restrictMapsTo_apply (f : C(X, Y)) (h : Set.MapsTo f s t) (x : s) :
+    (f.restrictMapsTo h x : Y) = f x := by
+  rw [restrictMapsTo, coe_codRestrict_apply, restrict_apply]
+
+/-- The restriction of `f` to a map from `s` to `t`, followed by the inclusion of `t`, is the
+inclusion of `s` followed by `f`. -/
+@[simp]
+theorem subtypeVal_comp_restrictMapsTo (f : C(X, Y)) (h : Set.MapsTo f s t) :
+    (subtypeVal t).comp (f.restrictMapsTo h) = f.comp (subtypeVal s) :=
+  ext fun x ↦ coe_restrictMapsTo_apply f h x
+
+end RestrictMapsTo
 
 end ContinuousMap

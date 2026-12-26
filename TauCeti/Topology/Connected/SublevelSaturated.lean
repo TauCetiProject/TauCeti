@@ -16,11 +16,11 @@ its points `x`, every point joined to `x` by a path along which `f` stays at mos
 and strict sublevels have this property, as do all unions of path components of a sublevel or of a
 strict sublevel.
 
-In Morse theory these are the sets which the trajectories of a negative pseudo-gradient never leave:
-`f` decreases along a trajectory. The critical points in `W` and the trajectories between them
-therefore only depend on the restriction to `W`. The energy sublevels of the finite-dimensional
-approximations of a free loop space, and the parts of these sublevels over a union of path
-components of the loop space, are of this kind.
+In Morse theory, the trajectories of a negative pseudo-gradient never leave such a set, since `f`
+decreases along them. The critical points in `W` and the trajectories between them therefore only
+depend on the restriction to `W`. The energy sublevels of the finite-dimensional approximations of
+a free loop space, and the parts of these sublevels over a union of path components of the loop
+space, are of this kind.
 
 ## Main definitions
 
