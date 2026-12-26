@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.Lp.OfMeasureLE
+public import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
 public import TauCeti.Probability.Process.Predictable.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.Trim
+import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.SetLIntegral
 
 /-!
@@ -31,6 +33,7 @@ so operator-valued integrands are covered.
 * `TauCeti.L2Predictable E 𝓕 ν`: the `L²` space of predictable processes for `ν`.
 * `TauCeti.L2Predictable.ofMeasureLE`: the contraction to a smaller measure, preserving
   representatives and compatible with successive changes of measure.
+* `TauCeti.L2Predictable.indicatorCLM`: multiplication by the indicator of a predictable set.
 * `MeasureTheory.IsStronglyPredictable.toL2Predictable`: the class of a square-integrable
   predictable process.
 
@@ -44,6 +47,8 @@ so operator-valued integrands are covered.
   process.
 * `TauCeti.L2Predictable.continuous_setLIntegral_eNorm_sq`: the integral of `‖V‖²` over a
   predictable set is a continuous function of `V`.
+* `TauCeti.L2Predictable.tendsto_indicatorCLM`: the cut-offs of `V` to a converging sequence of
+  predictable sets converge in `L²(ν)`.
 
 ## References
 
@@ -60,8 +65,8 @@ Adapted from brownian-motion (https://github.com/RemyDegenne/brownian-motion), c
 
 public section
 
-open MeasureTheory Function
-open scoped ENNReal
+open Filter MeasureTheory Function
+open scoped ENNReal Topology
 
 variable {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι]
   [OrderClosedTopology ι] [MeasurableSpace ι] [OpensMeasurableSpace ι] {mΩ : MeasurableSpace Ω}
@@ -203,6 +208,66 @@ theorem continuous_setLIntegral_eNorm_sq {S : Set (ι × Ω)} (hS : MeasurableSe
   exact Lp.continuous_setLIntegral_eNorm_sq S
 
 variable [NormedSpace ℝ E] {μ : Measure (ι × Ω)}
+
+/-- Multiply a predictable process by the indicator of a predictable set, as a continuous linear map
+of `L²(ν)`. For the stochastic interval `⟦⊥, τ⟧` of a stopping time `τ` this cuts an integrand off
+after `τ`. -/
+noncomputable abbrev indicatorCLM {S : Set (ι × Ω)} (hS : MeasurableSet[𝓕.predictable] S) :
+    L2Predictable E 𝓕 ν →L[ℝ] L2Predictable E 𝓕 ν :=
+  letI := 𝓕.predictable
+  Lp.indicatorMultiplication ℝ 2 hS
+
+/-- The product of a predictable process by the indicator of a predictable set is represented by
+the pointwise product. -/
+theorem coeFn_indicatorCLM {S : Set (ι × Ω)} (hS : MeasurableSet[𝓕.predictable] S)
+    (V : L2Predictable E 𝓕 ν) :
+    indicatorCLM hS V =ᵐ[ν.trim 𝓕.predictable_le_prod] S.indicator V := by
+  let := 𝓕.predictable
+  exact Lp.indicatorMultiplication_ae hS V
+
+/-- Multiplication by the indicator of a predictable set commutes with forming the class of a
+predictable process. -/
+theorem indicatorCLM_toL2Predictable {S : Set (ι × Ω)} (hS : MeasurableSet[𝓕.predictable] S)
+    (hV : IsStronglyPredictable 𝓕 V) (hV_mem : MemLp (uncurry V) 2 ν)
+    (hW : IsStronglyPredictable 𝓕 W) (hW_mem : MemLp (uncurry W) 2 ν)
+    (h : uncurry W = S.indicator (uncurry V)) :
+    indicatorCLM hS (hV.toL2Predictable hV_mem) = hW.toL2Predictable hW_mem := by
+  refine Lp.ext ((coeFn_indicatorCLM hS _).trans ?_)
+  exact (hV.coeFn_toL2Predictable hV_mem).indicator.trans
+    (h ▸ (hW.coeFn_toL2Predictable hW_mem).symm)
+
+/-- Multiplication by the indicator of a predictable set does not increase the norm. -/
+theorem norm_indicatorCLM_apply_le {S : Set (ι × Ω)} (hS : MeasurableSet[𝓕.predictable] S)
+    (V : L2Predictable E 𝓕 ν) : ‖indicatorCLM hS V‖ ≤ ‖V‖ := by
+  let := 𝓕.predictable
+  exact Lp.norm_indicatorMultiplication_apply_le hS V
+
+/-- The cut-offs of a predictable process to a predictable set and to its complement add up to the
+process. -/
+theorem indicatorCLM_add_compl {S : Set (ι × Ω)} (hS : MeasurableSet[𝓕.predictable] S)
+    (V : L2Predictable E 𝓕 ν) : indicatorCLM hS V + indicatorCLM hS.compl V = V := by
+  let := 𝓕.predictable
+  exact Lp.indicatorMultiplication_add_compl hS V
+
+/-- If almost every point belongs to `S n` for large `n` if and only if it belongs to `T`, then the
+cut-offs of `V ∈ L²(ν)` to the predictable sets `S n` converge in `L²(ν)` to the cut-off to `T`. -/
+theorem tendsto_indicatorCLM {S : ℕ → Set (ι × Ω)} {T : Set (ι × Ω)}
+    (hS : ∀ n, MeasurableSet[𝓕.predictable] (S n)) (hT : MeasurableSet[𝓕.predictable] T)
+    (h : ∀ᵐ q ∂ν.trim 𝓕.predictable_le_prod, ∀ᶠ n in atTop, q ∈ S n ↔ q ∈ T)
+    (V : L2Predictable E 𝓕 ν) :
+    Tendsto (fun n ↦ indicatorCLM (hS n) V) atTop (𝓝 (indicatorCLM hT V)) := by
+  let := 𝓕.predictable
+  rw [Lp.tendsto_Lp_iff_tendsto_eLpNorm']
+  refine tendsto_eLpNorm_sub_of_ae_tendsto_of_eNorm_le ENNReal.ofNat_ne_top
+    (.of_forall fun n ↦ Lp.aestronglyMeasurable _) (Lp.memLp V).eNorm (.of_forall fun n ↦ ?_) ?_
+  · filter_upwards [coeFn_indicatorCLM (hS n) V] with q hq
+    exact hq ▸ eNorm_indicator_le_eNorm_self _ _
+  · filter_upwards [ae_all_iff.2 fun n ↦ coeFn_indicatorCLM (hS n) V, coeFn_indicatorCLM hT V, h]
+      with q hq hqT hqS
+    refine tendsto_const_nhds.congr' ?_
+    filter_upwards [hqS] with n hn
+    rw [hq n, hqT]
+    exact Set.indicator_eq_indicator hn.symm rfl
 
 variable (E 𝓕) in
 /-- Pass to a smaller measure on time × sample space, keeping the same predictable process.
