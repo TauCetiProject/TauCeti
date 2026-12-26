@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Basic
-public import TauCeti.Geometry.Symplectic.Floer.Compactness.Closed
+public import TauCeti.Geometry.Symplectic.Floer.Compactness.CompactSet
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.RemovableSingularity
 public import TauCeti.Geometry.Symplectic.JHolomorphic.RealChart
 import Mathlib.Analysis.Calculus.Deriv.Inv
@@ -81,8 +81,8 @@ differentiable map `e : M → F`, such as the Whitney embedding.
   the namespace `TauCeti.SmoothTwoForm`): as above, with no condition on where the maps take
   their values; the maps converge locally uniformly after applying `e`, and pointwise in `M`.
   This is the compactness theorem in a closed manifold
-  (`TauCeti.Geometry.Symplectic.Floer.Compactness.Closed`) for the unperturbed equation of `J₀` on
-  the closed disc of radius `T⁻¹`.
+  (`TauCeti.Geometry.Symplectic.Floer.Compactness.CompactSet`) for the unperturbed equation of `J₀`
+  on the closed disc of radius `T⁻¹`.
 * Bubbling data in the chart at `∞` carry back to the exterior `‖z‖ > r` of the plane chart along
   the inversion, which exchanges it with the punctured disc `0 < ‖y‖ < r⁻¹`: concentration of
   area at finitely many points, local bounds on the area densities, and local uniform convergence

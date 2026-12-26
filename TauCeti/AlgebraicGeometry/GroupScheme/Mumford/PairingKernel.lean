@@ -15,6 +15,7 @@ import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Ample
 import TauCeti.AlgebraicGeometry.LineBundle.FieldExtension
 import TauCeti.AlgebraicGeometry.LineBundle.TrivialLocus
 import TauCeti.AlgebraicGeometry.Morphisms.Epi
+import TauCeti.AlgebraicGeometry.Pullback.Over
 import TauCeti.AlgebraicGeometry.RationalPoint.Finite.Affine
 
 /-!
@@ -188,10 +189,6 @@ private theorem finite_pairingKernel_of_isAmple_of_baseChange {K : Type u} [Fiel
   have : IsAffineHom (Limits.pullback.fst G.hom s) :=
     MorphismProperty.of_isPullback (P := @IsAffineHom)
       (IsPullback.of_hasPullback G.hom s).flip (isAffineHom_of_isAffine s)
-  have : IsProper ((Over.pullback s).obj G).hom :=
-    inferInstanceAs (IsProper (Limits.pullback.snd G.hom s))
-  have : GeometricallyIntegral ((Over.pullback s).obj G).hom :=
-    inferInstanceAs (GeometricallyIntegral (Limits.pullback.snd G.hom s))
   have := hL ((Over.pullback s).obj G) (hc.pullback (Limits.pullback.fst G.hom s))
   -- The `L`-points of `G` over `K` are the rational points of the base change of `G` to `L`.
   let e : (Over.map s).obj (𝟙_ (Over (Spec (.of L)))) ≅ Over.mk s :=

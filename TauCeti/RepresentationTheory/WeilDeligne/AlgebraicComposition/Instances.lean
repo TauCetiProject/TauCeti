@@ -50,6 +50,7 @@ noncomputable section
 namespace TauCeti.WeilDeligneParameter
 
 open GeneralLinear Comodule
+open GroupWeilDeligneParameter (ofLinear ofLinear_algebraicComp_r ofLinear_algebraicComp_N)
 open scoped TensorProduct
 
 universe u
@@ -68,14 +69,14 @@ variable {V : Type*} [AddCommGroup V] [Module E V] {n : ℕ} (D : WeilDelignePar
 monodromy is zero, because the trace of the nilpotent endomorphism `N` is zero. -/
 theorem algebraicComp_determinantComodule :
     letI : Comodule E (coordinateHopfAlgebra E n) E := determinantComodule E n E
-    D.algebraicComp b E = D.det := by
+    (ofLinear D b).algebraicComp E = D.det := by
   let _ : Comodule E (coordinateHopfAlgebra E n) E := determinantComodule E n E
   refine WeilDeligneParameter.ext (MonoidHom.ext fun w ↦ LinearMap.ext fun x ↦ ?_) ?_
-  · rw [algebraicComp_r, matrixAction_determinantComodule, coe_matrixHom, LinearMap.det_toMatrix,
-      det_r_apply, LinearMap.smul_apply, one_apply_eq_self, smul_eq_mul]
+  · rw [ofLinear_algebraicComp_r, matrixAction_determinantComodule, coe_matrixHom,
+      LinearMap.det_toMatrix, det_r_apply, LinearMap.smul_apply, one_apply_eq_self, smul_eq_mul]
   · have hN : IsNilpotent (LinearMap.toMatrix b b D.N) :=
       D.isNilpotent_N.map (LinearMap.toMatrixAlgEquiv b)
-    rw [algebraicComp_N, matrixDifferential_determinantComodule, det_N,
+    rw [ofLinear_algebraicComp_N, matrixDifferential_determinantComodule, det_N,
       (Matrix.isNilpotent_trace_of_isNilpotent hN).eq_zero, zero_smul]
 
 end Determinant
@@ -105,13 +106,14 @@ attribute [local instance] standardFactorComodule
 parameter at `i` with the standard representation of `GLₙᵢ`. -/
 theorem algebraicCompPi_standardFactorComodule :
     letI : Comodule E (coordinateHopfAlgebra E (n i)) (Fin (n i) → E) := standardComodule E (n i)
-    algebraicCompPi D b (Fin (n i) → E) = (D i).algebraicComp (b i) (Fin (n i) → E) :=
+    algebraicCompPi D b (Fin (n i) → E) = (ofLinear (D i) (b i)).algebraicComp (Fin (n i) → E) :=
   WeilDeligneParameter.ext
     (MonoidHom.ext fun w ↦ by
-      rw [algebraicCompPi_r, algebraicComp_r, matrixActionPi_standardFactorComodule,
+      rw [algebraicCompPi_r, ofLinear_algebraicComp_r, matrixActionPi_standardFactorComodule,
         matrixAction_standardComodule])
-    (by rw [algebraicCompPi_N, algebraicComp_N, matrixDifferentialPi_standardFactorComodule,
-      matrixDifferential_standardComodule])
+    (by
+      rw [algebraicCompPi_N, ofLinear_algebraicComp_N, matrixDifferentialPi_standardFactorComodule,
+        matrixDifferential_standardComodule])
 
 /-- **Composition with the standard representation of the factor `i`** is the parameter at `i`: the
 coordinates in the basis are an isomorphism onto the composite. -/
