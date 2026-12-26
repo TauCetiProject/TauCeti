@@ -335,7 +335,10 @@ theorem not_connectedSpace_quotient_normalizer_diagonalTorusDefiningIdeal_one
 /-! ### The coordinate matrix -/
 
 variable (k) in
-/-- The coordinate Hopf algebra of the normalizer `N(T)` of the diagonal torus of `SL₂`. -/
+/-- The coordinate Hopf algebra of the normalizer `N(T)` of the diagonal torus of `SL₂`: the
+quotient of that of `SL₂` by the ideal `(diagonalTorusDefiningIdeal 1 k).normalizer`. The quotient
+map is `torusNormalizerRestrict k`. It is surjective (`torusNormalizerRestrict_surjective`), and its
+kernel is this ideal (`torusNormalizerRestrict_eq_zero_iff`). -/
 noncomputable def diagonalTorusNormalizerCoordinateHopfAlgebra : CommHopfAlgCat.{u} k :=
   CommHopfAlgCat.quotient (coordinateHopfAlgebra k 2) (diagonalTorusDefiningIdeal 1 k).normalizer
 
