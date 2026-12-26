@@ -34,11 +34,10 @@ theorem inner_mul_sub_mul_le {ν : ℝ} (hν : μ ≤ ν) (u v : ℝ) :
   rw [Real.inner_apply, Real.norm_eq_abs, sq_abs, ← mul_sub, mul_assoc, ← sq]
   gcongr
 
-/-- A field with a constant `μ ≤ 0` also has the constant `0`, for which the factor of the bound
-is `1`. -/
-theorem inner_mul_sub_mul_nonpos (hμ : μ ≤ 0) (u v : ℝ) :
-    ⟪μ * u - μ * v, u - v⟫_ℝ ≤ 0 * ‖u - v‖ ^ 2 :=
-  inner_mul_sub_mul_le hμ u v
+/-- For `μ ≤ 0` the field `u ↦ μ u` is dissipative: it satisfies the one-sided Lipschitz condition
+with constant `0`, for which the factor of the bound is `1`. -/
+theorem inner_mul_sub_mul_nonpos (hμ : μ ≤ 0) (u v : ℝ) : ⟪μ * u - μ * v, u - v⟫_ℝ ≤ 0 := by
+  simpa using inner_mul_sub_mul_le hμ u v
 
 /-- For `h μ ≠ 2` the field `f r u = μ u` has the stage `μ y / (1 - h μ / 2)`. -/
 theorem isStage_mul (hhμ : h * μ ≠ 2) (t y : ℝ) :

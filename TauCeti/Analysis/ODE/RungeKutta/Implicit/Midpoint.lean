@@ -60,9 +60,10 @@ dissipative, `μ = 0`, however large `h` is. The existence of the steps is a hyp
 * `TauCeti.one_sub_mul_norm_sub_le_of_eq_add_smul_midpoint`: the estimate for one step, without a
   condition on the sign of `1 - h μ / 2`.
 * `TauCeti.implicitMidpoint_norm_sub_le`: the bound for two steps under a one-sided Lipschitz
-  condition; `TauCeti.implicitMidpoint_norm_sub_le_of_dissipative`: the case `μ = 0`.
-* `TauCeti.implicitMidpoint_isStage_unique`: under this condition and `h μ < 2`, the stage equation
-  has at most one solution.
+  condition with `μ ≥ 0`, for `h ≥ 0` and `h μ < 2`;
+  `TauCeti.implicitMidpoint_norm_sub_le_of_dissipative`: the case `μ = 0`, for every `h ≥ 0`.
+* `TauCeti.implicitMidpoint_isStage_unique`: under the one-sided Lipschitz condition,
+  `h ≥ 0` and `h μ < 2`, the stage equation has at most one solution; here `μ` may be negative.
 
 ## References
 
