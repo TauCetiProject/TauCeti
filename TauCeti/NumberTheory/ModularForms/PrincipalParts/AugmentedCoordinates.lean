@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Dual.Lemmas
 
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.RingTheory.Artinian.Module
+import TauCeti.LinearAlgebra.LinearMap.Ker
 
 /-!
 # A finite positive-index coefficient cutoff
@@ -104,12 +105,10 @@ theorem exists_positive_coefficient_cutoff
   obtain ⟨L, hL⟩ := IsArtinian.monotone_stabilizes
     (R := 𝕜) (M := W) ⟨fun n ↦ OrderDual.toDual (K n), hanti⟩
   refine ⟨L, fun F G hP hC ↦ sub_eq_zero.mp ?_⟩
-  have hdiff : P (F - G) = 0 := by
-    rw [sub_eq_add_neg, map_add, hP, ← map_add, add_neg_cancel, map_zero]
-  let x : W := ⟨F - G, LinearMap.mem_ker.mpr hdiff⟩
+  let x : W := ⟨F - G, (LinearMap.sub_mem_ker_iff_eq P).mpr hP⟩
   have hx : x ∈ K L := (hmem L x).mpr fun j n hn hnL ↦ by
     simp [x, map_sub, hC j n hn hnL]
-  refine hsep (F - G) hdiff fun j n hn ↦ ?_
+  refine hsep x x.2 fun j n hn ↦ ?_
   have heq : K L = K (max L n) := hL (max L n) (le_max_left _ _)
   exact (hmem (max L n) x).mp (heq ▸ hx) j n hn (le_max_right _ _)
 
