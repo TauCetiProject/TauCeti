@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Derivation.MapCoeffs
-import TauCeti.Algebra.Polynomial.Module.Regular
-import TauCeti.RingTheory.Invariant.Basic
+public import Mathlib.RingTheory.Derivation.Basic
+public import Mathlib.RingTheory.Ideal.Pointwise
+import TauCeti.RingTheory.Derivation.FormallyEtale
+import TauCeti.RingTheory.Invariant.Etale
 
 /-!
 # Derivations vanish over the invariants away from the inertia
@@ -25,17 +26,13 @@ For `S = B` and `I = 1` the hypothesis says that `Q` has trivial inertia group
 the derivations of `B` over its invariants into the residue field at `Q`, the infinitesimal form of
 the unramifiedness of `B` at `Q` over the invariants.
 
-The proof is the orbit polynomial argument, run over polynomial rings. Suppose first that `c ∈ S`
-has `c - c' ∉ Q` for each of its conjugates `c' ≠ c`. The orbit polynomial `p = ∏ (X - c')`, over
-the distinct conjugates (Mathlib's `prodXSubSMul`), has invariant coefficients, so applying `δ` to
-`p (c) = 0` gives `φ (p' (c)) δ c = 0` with `p' (c) = ∏_{c' ≠ c} (c - c') ∉ Q`, so `δ c = 0`. A
-single such element need not exist near a given `b₀ : S` when the residue field is small, but one
-exists in `S[t]`: for elements `b γ : S` moved off themselves modulo `Q` by `γ ∉ I`, the polynomial
-`c = b₀ + ∑ γ, b γ t ^ (k γ)` with distinct exponents `k γ ≥ 1` is fixed by `I`, and for `γ ∉ I`
-its displacement `c - γ • c` has the coefficient `b γ - γ • b γ` at `t ^ (k γ)`. The derivation
-extends coefficientwise to `S[t]` (Mathlib's `Derivation.mapCoeffs`), and polynomials with
-coefficients in a domain act injectively on polynomials (McCoy's theorem,
-`PolynomialModule.isSMulRegular_iff`). The constant coefficient of `δ c = 0` is `δ b₀ = 0`.
+The proof reads the result off from étaleness. The ring `S` is étale over the ring `R'` of invariant
+elements at the prime `Q ∩ S`
+(`Ideal.isEtaleAt_under_of_forall_exists_smul_algebraMap_sub_notMem`). Elements of `S` outside
+`Q ∩ S` are not zero in `L`, so the fraction field of `L` is an algebra over the localization of `S`
+at `Q ∩ S`, and `δ` extends to a derivation of this localization
+(`Derivation.extendOfFormallyEtale`). The extension vanishes on `R'`, over which the localization is
+formally unramified, so it is zero (`Derivation.eq_of_formallyUnramified`).
 
 ## Main results
 
@@ -51,77 +48,21 @@ coefficients in a domain act injectively on polynomials (McCoy's theorem,
   § 5.4 and the second proof of Theorem 7.2.1, where the triviality of the inertia groups at the
   primes of height one makes the different trivial. Here derivations take the place of the
   different.
-* [Stacks Project, Group actions and integral closure](https://stacks.math.columbia.edu/tag/0BRE)
-  for the orbit polynomial.
-* For a prior formalization by the same route see B. Braams, `lean-POLY` (Apache-2.0),
+* For a prior formalization see B. Braams, `lean-POLY` (Apache-2.0),
   <https://github.com/bjbraams/lean-POLY>, revision `460a073`,
   `POLY/Invariants/ShephardToddDerivation.lean`,
   `POLY.Leibniz.eq_zero_of_forall_exists_smul_sub_notMem`. It is stated for additive maps that
-  satisfy the Leibniz rule along a ring map; here the statement is for Mathlib's `Derivation`.
+  satisfy the Leibniz rule along a ring map; here the statement is for Mathlib's `Derivation`. The
+  proof there differentiates an orbit polynomial over `S[t]`; the proof here uses the étaleness of
+  `S` over the invariants.
 -/
 
 public section
-
-open Polynomial
 
 namespace Derivation
 
 variable {R S B L G : Type*} [CommRing R] [CommRing S] [Algebra R S] [CommRing B] [Algebra S B]
   [CommRing L] [Algebra S L] [Module R L] [Group G] [MulSemiringAction G B]
-
-/-- The orbit polynomial step. Let `c` be a polynomial over `S` whose conjugates `γ • c ≠ c` over
-`B` all differ from `c` modulo the prime `Q`. Then a derivation vanishing on the invariant elements
-kills `c` once extended coefficientwise to polynomials: the orbit polynomial of `c` has invariant
-coefficients and its derivative at `c` is the product of the displacements `c - c'` over the
-conjugates `c' ≠ c`, which acts injectively. -/
-private theorem mapCoeffs_eq_zero_of_forall_map_sub_smul_ne_zero [Finite G] [IsDomain L]
-    [FaithfulSMul S B] (hS : ∀ b : B, (∀ g : G, g • b = b) → b ∈ (algebraMap S B).range)
-    (Q : Ideal B) [Q.IsPrime] (hL : ∀ s : S, algebraMap S L s = 0 → algebraMap S B s ∈ Q)
-    (δ : Derivation R S L)
-    (hδ : ∀ s : S, (∀ g : G, g • algebraMap S B s = algebraMap S B s) → δ s = 0) {c : S[X]}
-    (hc : ∀ γ : G, γ • c.map (algebraMap S B) ≠ c.map (algebraMap S B) →
-      (c.map (algebraMap S B) - γ • c.map (algebraMap S B)).map (Ideal.Quotient.mk Q) ≠ 0) :
-    δ.mapCoeffs c = 0 := by
-  classical
-  cases nonempty_fintype G
-  let f := mapRingHom (algebraMap S B)
-  have hf : Function.Injective f := map_injective _ (FaithfulSMul.algebraMap_injective S B)
-  set x : B[X] := c.map (algebraMap S B)
-  have hx : f c = x := rfl
-  -- The orbit polynomial of `x` has coefficients invariant under `G`, so it comes from `S[t]`.
-  obtain ⟨p, hp⟩ : prodXSubSMul G B[X] x ∈ lifts f := by
-    refine (lifts_iff_coeff_lifts _).2 fun n ↦ (mem_lifts _).1 ?_
-    refine (lifts_iff_coeff_lifts _).2 fun m ↦ hS _ fun g ↦ ?_
-    rw [← AddMonoidAlgebra.coeff_smul_apply, prodXSubSMul.coeff]
-  rw [coe_mapRingHom] at hp
-  have hpc : p.eval c = 0 := hf <| by
-    rw [map_zero, ← eval_map_apply, hp, hx, prodXSubSMul.eval]
-  have hcoeff : δ.mapCoeffs.mapCoeffs p = 0 := by
-    ext n m
-    rw [mapCoeffs_apply, mapCoeffs_apply]
-    refine hδ _ fun g ↦ ?_
-    have h : algebraMap S B ((p.coeff n).coeff m) = ((prodXSubSMul G B[X] x).coeff n).coeff m := by
-      rw [← hp, coeff_map, coe_mapRingHom, coeff_map]
-    rw [h, ← AddMonoidAlgebra.coeff_smul_apply, prodXSubSMul.coeff]
-  have h := δ.mapCoeffs.apply_eval_eq c p
-  rw [hpc, map_zero, hcoeff, map_zero, zero_add] at h
-  -- The derivative at `x` is the product of the displacements, which is nonzero modulo `Q`.
-  have hprod : (f (p.derivative.eval c)).map (Ideal.Quotient.mk Q) ≠ 0 := by
-    rw [← eval_map_apply, ← derivative_map, hp, hx,
-      TauCeti.MulSemiringAction.eval_derivative_prodXSubSMul, Polynomial.map_prod]
-    refine Finset.prod_ne_zero_iff.2 fun q hq ↦ ?_
-    induction q using QuotientGroup.induction_on with | H γ =>
-    refine hc γ fun hγ ↦ Finset.ne_of_mem_erase hq ?_
-    exact MulAction.injective_ofQuotientStabilizer G x (hγ.trans (one_smul G x).symm)
-  obtain ⟨i, hi⟩ : ∃ i, algebraMap S L ((p.derivative.eval c).coeff i) ≠ 0 := by
-    by_contra! h
-    refine hprod ?_
-    ext i
-    rw [coeff_map, coe_mapRingHom, coeff_map, coeff_zero]
-    exact Ideal.Quotient.eq_zero_iff_mem.2 (hL _ (h i))
-  have hreg : IsSMulRegular (PolynomialModule S L) (p.derivative.eval c) :=
-    PolynomialModule.isSMulRegular_iff.2 fun m hm ↦ by simpa [Algebra.smul_def, hi] using hm i
-  exact hreg (h.symm.trans (smul_zero _).symm)
 
 /-- **Derivations vanish over the invariants away from the inertia.** Let a finite group `G` act on
 `B`, and let `S ⊆ B` be a ring containing the invariant elements of `B` and fixed elementwise by a
@@ -135,25 +76,43 @@ theorem eq_zero_of_forall_exists_smul_sub_notMem [Finite G] [IsDomain L] [Faithf
     (hQ : ∀ g ∉ I, ∃ s : S, g • algebraMap S B s - algebraMap S B s ∉ Q)
     (hL : ∀ s : S, algebraMap S L s = 0 → algebraMap S B s ∈ Q) (δ : Derivation R S L)
     (hδ : ∀ s : S, (∀ g : G, g • algebraMap S B s = algebraMap S B s) → δ s = 0) : δ = 0 := by
-  classical
-  cases nonempty_fintype G
-  choose! b hb using hQ
-  ext b₀
-  -- The polynomial `b₀ + ∑ γ, b γ t ^ (k γ)` with distinct exponents `k γ ≥ 1`.
-  let k : G → ℕ := fun γ ↦ Fintype.equivFin G γ + 1
-  let c : S[X] := C b₀ + ∑ γ, monomial (k γ) (b γ)
-  have hck (γ : G) : c.coeff (k γ) = b γ := by
-    simp [c, k, coeff_monomial, Finsupp.single_apply, Fin.val_inj]
-  have hc (γ : G) (hγ : γ • c.map (algebraMap S B) ≠ c.map (algebraMap S B)) :
-      (c.map (algebraMap S B) - γ • c.map (algebraMap S B)).map (Ideal.Quotient.mk Q) ≠ 0 := by
-    have hγI : γ ∉ I := fun h ↦ hγ <| by
-      ext n
-      rw [AddMonoidAlgebra.coeff_smul_apply, coeff_map, hI γ h]
-    refine fun h ↦ hb γ hγI ?_
-    rw [← neg_sub, Q.neg_mem_iff, ← Ideal.Quotient.eq_zero_iff_mem]
-    simpa [hck] using congr(($h).coeff (k γ))
-  have h := congr(($(mapCoeffs_eq_zero_of_forall_map_sub_smul_ne_zero hS Q hL δ hδ hc)).coeff 0)
-  simpa [c, coeff_monomial] using h
+  -- `S` is étale at `Q ∩ S` over its subring `R'` of invariant elements.
+  let R' : Subring S := (FixedPoints.subring B G).comap (algebraMap S B)
+  have hR' {s : S} : s ∈ R' ↔ ∀ g : G, g • algebraMap S B s = algebraMap S B s :=
+    Subring.mem_comap.trans FixedPoints.mem_subring
+  have hB (r : R') : algebraMap R' B r = algebraMap S B r := by
+    rw [IsScalarTower.algebraMap_apply R' S B, Algebra.algebraMap_ofSubsemiring_apply]
+  have : Algebra.IsInvariant R' B G := ⟨fun b hb ↦ by
+    obtain ⟨s, rfl⟩ := hS b hb
+    exact ⟨⟨s, hR'.mpr hb⟩, hB _⟩⟩
+  have : SMulCommClass G R' B := ⟨fun g r b ↦ by
+    rw [Algebra.smul_def, Algebra.smul_def, smul_mul', hB, hR'.mp r.property]⟩
+  have : SMulCommClass I S B := ⟨fun g s b ↦ by
+    rw [Algebra.smul_def, Algebra.smul_def, smul_mul']
+    exact congr($(hI g g.property s) * g • b)⟩
+  have : Algebra.IsEtaleAt R' (Q.under S) :=
+    Ideal.isEtaleAt_under_of_forall_exists_smul_algebraMap_sub_notMem I Q hQ
+  -- Elements outside `Q ∩ S` are nonzero in `L`, so the localization at `Q ∩ S` maps to `Frac L`.
+  let : Algebra (Localization.AtPrime (Q.under S)) (FractionRing L) :=
+    (IsLocalization.lift (M := (Q.under S).primeCompl) (g := algebraMap S (FractionRing L))
+      fun s ↦ IsUnit.mk0 _ fun h ↦ s.property <| Ideal.mem_comap.mpr <| hL s <|
+        (IsFractionRing.to_map_eq_zero_iff (K := FractionRing L)).mp <| by
+          rwa [← IsScalarTower.algebraMap_apply S L]).toAlgebra
+  have : IsScalarTower S (Localization.AtPrime (Q.under S)) (FractionRing L) :=
+    .of_algebraMap_eq fun s ↦ (IsLocalization.lift_eq _ s).symm
+  -- The extension of `δ` to the localization vanishes on `R'`, so it is zero.
+  let D : Derivation ℤ S (FractionRing L) :=
+    ((Algebra.linearMap L (FractionRing L)).restrictScalars S).compDer (δ.restrictScalars ℤ)
+  have hD (s : S) : D s = algebraMap L (FractionRing L) (δ s) := rfl
+  have h0 : D.extendOfFormallyEtale (Localization.AtPrime (Q.under S)) = 0 :=
+    eq_of_formallyUnramified (S := R') fun r ↦ by
+      rw [IsScalarTower.algebraMap_apply R' S, extendOfFormallyEtale_algebraMap, hD,
+        Algebra.algebraMap_ofSubsemiring_apply, hδ _ (hR'.mp r.property), map_zero,
+        Derivation.zero_apply]
+  ext s
+  refine IsFractionRing.injective L (FractionRing L) ?_
+  rw [← hD, ← extendOfFormallyEtale_algebraMap (T := Localization.AtPrime (Q.under S)) D, h0,
+    Derivation.zero_apply, Derivation.zero_apply, map_zero]
 
 /-- **Derivations over the invariants vanish at an ideal with trivial inertia.** Let a finite group
 `G` act on `B`, let `B → L` be a ring map to a domain whose kernel lies in an ideal `Q` with trivial
