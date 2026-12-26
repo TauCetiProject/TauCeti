@@ -5,6 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.ModuleCat.FilteredColimits
+public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
+public import TauCeti.Topology.Sheaves.Stalks
+public import Mathlib.CategoryTheory.Sites.Abelian
+public import Mathlib.CategoryTheory.Sites.LeftExact
 public import Mathlib.Algebra.Category.Grp.Colimits
 import Mathlib.Algebra.Category.Grp.FilteredColimits
 import Mathlib.CategoryTheory.Sites.EpiMono
@@ -36,6 +41,15 @@ says that a section of `F₂` killed by `F₂ ⟶ F₃` comes from `F₁` locall
 This is how a sheaf defined as the homology of a complex of sheaves is shown to vanish, for
 instance a higher direct image computed from an injective resolution: it suffices that the
 complexes of sections are exact over a basis, where they compute sheaf cohomology.
+
+For short complexes of presheaves of `k`-modules, if every section over a neighbourhood of `x`
+killed by the second map lifts along the first map after restriction to a smaller neighbourhood,
+then the stalk complex at `x` is exact
+(`CategoryTheory.ShortComplex.stalkFunctor_map_exact_of_locally_exact_moduleCat`). For
+presheaves valued in a concrete abelian category with limits and colimits, if the forgetful functor
+preserves limits and filtered colimits and sheafification exists, exactness after sheafification is
+equivalent to exactness on every stalk
+(`CategoryTheory.ShortComplex.presheafToSheaf_map_exact_iff_stalkFunctor_map_exact`).
 
 In the other direction, an epimorphism of sheaves is only locally surjective on sections: a section
 of the target over an open `Y` lifts near every point, on a member of any set of opens which
@@ -236,3 +250,52 @@ noncomputable def isLimitKernelForkOfApp (f : F ⟶ G) (g : G ⟶ H) (w : f ≫ 
 end Modules
 
 end TopCat.Sheaf
+
+
+namespace CategoryTheory.ShortComplex
+
+/-- For a short complex of presheaves of `k`-modules, if every section killed by the second map
+over a neighbourhood of `x` lifts along the first map after restriction to a smaller neighbourhood,
+then the stalk complex at `x` is exact. -/
+theorem stalkFunctor_map_exact_of_locally_exact_moduleCat
+    {X : TopCat.{u}} {k : Type*} [Ring k]
+    (S : ShortComplex (X.Presheaf (ModuleCat.{u} k))) (x : X)
+    (hlocal : ∀ (U : Opens X), x ∈ U →
+      ∀ s : S.X₂.obj (Opposite.op U), S.g.app (Opposite.op U) s = 0 →
+        ∃ (V : Opens X), x ∈ V ∧ ∃ (i : V ⟶ U) (t : S.X₁.obj (Opposite.op V)),
+          S.f.app (Opposite.op V) t = S.X₂.map i.op s) :
+    (S.map (TopCat.Presheaf.stalkFunctor (ModuleCat.{u} k) x)).Exact := by
+  let G := forget₂ (ModuleCat.{u} k) AddCommGrpCat.{u}
+  let F := (Functor.whiskeringRight (Opens X)ᵒᵖ _ _).obj G
+  have h : ((S.map F).map (TopCat.Presheaf.stalkFunctor AddCommGrpCat.{u} x)).Exact := by
+    apply ShortComplex.stalkFunctor_map_exact_of_locally_exact
+    intro U hxU φ hφ
+    -- Forgetting scalars preserves the underlying sections and restriction functions.
+    exact hlocal U hxU φ hφ
+  let e : TopCat.Presheaf.stalkFunctor (ModuleCat.{u} k) x ⋙ G ≅
+      F ⋙ TopCat.Presheaf.stalkFunctor AddCommGrpCat.{u} x :=
+    Functor.isoWhiskerLeft ((Functor.whiskeringLeft _ _ _).obj (OpenNhds.inclusion x).op)
+      (preservesColimitNatIso G)
+  apply ((S.map (TopCat.Presheaf.stalkFunctor (ModuleCat.{u} k) x)).exact_map_iff_of_faithful G).1
+  exact ShortComplex.exact_of_iso (S.mapNatIso e).symm h
+
+
+/-- Exactness after sheafification is equivalent to stalkwise exactness. -/
+theorem presheafToSheaf_map_exact_iff_stalkFunctor_map_exact
+    {C : Type*} [Category.{u} C] [HasColimits C] [HasLimits C]
+    {FC : C → C → Type*} {CC : C → Type u}
+    [∀ X Y, FunLike (FC X Y) (CC X) (CC Y)] [ConcreteCategory C FC]
+    [PreservesFilteredColimits (CategoryTheory.forget C)]
+    [PreservesLimits (CategoryTheory.forget C)] [Abelian C]
+    {X : TopCat.{u}} [HasSheafify (Opens.grothendieckTopology X) C]
+    (S : ShortComplex (X.Presheaf C)) :
+    (S.map (presheafToSheaf (Opens.grothendieckTopology X) C)).Exact ↔
+      ∀ x : X, (S.map (TopCat.Presheaf.stalkFunctor C x)).Exact := by
+  rw [TopCat.Sheaf.exact_iff_stalkFunctor_map_exact]
+  constructor
+  · intro h x
+    exact ShortComplex.exact_of_iso (S.stalkSheafificationIso x).symm (h x)
+  · intro h x
+    exact ShortComplex.exact_of_iso (S.stalkSheafificationIso x) (h x)
+
+end CategoryTheory.ShortComplex
