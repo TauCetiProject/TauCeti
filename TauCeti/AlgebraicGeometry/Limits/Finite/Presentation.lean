@@ -133,12 +133,6 @@ theorem exists_π_app_comp_eq_of_locallyOfFinitePresentation {i : I} [CompactSpa
     [QuasiSeparatedSpace (D.obj i)] {Y : Scheme.{u}} (f : Y ⟶ D.obj i)
     [LocallyOfFinitePresentation f] (a : c.pt ⟶ Y) (ha : a ≫ f = c.π.app i) :
     ∃ (j : I) (g : j ⟶ i) (b : D.obj j ⟶ Y), c.π.app j ≫ b = a ∧ b ≫ f = D.map g := by
-  have {j k : Over i} (f : j ⟶ k) : IsAffineHom ((Over.forget i ⋙ D).map f) :=
-    inferInstanceAs (IsAffineHom (D.map f.left))
-  have (j : Over i) : CompactSpace ((Over.forget i ⋙ D).obj j) :=
-    QuasiCompact.compactSpace_of_compactSpace (D.map j.hom)
-  have (j : Over i) : QuasiSeparatedSpace ((Over.forget i ⋙ D).obj j) :=
-    quasiSeparatedSpace_of_quasiSeparated (D.map j.hom)
   let q : Over.forget i ⋙ D ⟶ (Functor.const _).obj (D.obj i) :=
     { app j := D.map j.hom
       naturality j k f := by simp [← D.map_comp] }
