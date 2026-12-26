@@ -37,7 +37,8 @@ give residue-field generators even after restricting the source to an open subsc
 ## Main results
 
 * `AlgebraicGeometry.Scheme.Hom.natCast_residueField_ne_zero_iff`: `N` is invertible in the
-  residue field at `x` iff it is invertible in the residue field at `f x`, for any morphism `f`.
+  residue field at `x` iff it is invertible in the residue field at `f x`, for any morphism `f`;
+  `AlgebraicGeometry.Scheme.Hom.intCast_residueField_ne_zero_iff` is the same for an integer.
 * `AlgebraicGeometry.Spec.natCast_residueField_ne_zero_iff`: `N` is invertible in the residue field
   of `Spec K` at any point iff it is invertible in the field `K`.
 * `AlgebraicGeometry.Scheme.intCast_residueField_ne_zero_of_isUnit`: an integer invertible on `X`
@@ -137,12 +138,18 @@ namespace AlgebraicGeometry
 
 universe u
 
+/-- An integer `m` is nonzero in the residue field at `x` iff it is nonzero in the residue field at
+`f x`. -/
+theorem Scheme.Hom.intCast_residueField_ne_zero_iff {X Y : Scheme.{u}} (f : X ⟶ Y) {x : X}
+    {m : ℤ} : (m : X.residueField x) ≠ 0 ↔ (m : Y.residueField (f x)) ≠ 0 := by
+  rw [← map_intCast (f.residueFieldMap x).hom]
+  exact map_ne_zero _
+
 /-- `N` is invertible in the residue field at `x` iff it is invertible in the residue field at
 `f x`. -/
 theorem Scheme.Hom.natCast_residueField_ne_zero_iff {X Y : Scheme.{u}} (f : X ⟶ Y) {x : X}
     {N : ℕ} : (N : X.residueField x) ≠ 0 ↔ (N : Y.residueField (f x)) ≠ 0 := by
-  rw [← map_natCast (f.residueFieldMap x).hom]
-  exact map_ne_zero _
+  exact_mod_cast f.intCast_residueField_ne_zero_iff (x := x) (m := N)
 
 /-- `N` is invertible in the residue field of `Spec K` iff it is invertible in the field `K`. -/
 theorem Spec.natCast_residueField_ne_zero_iff {K : Type u} [Field K] {N : ℕ}
