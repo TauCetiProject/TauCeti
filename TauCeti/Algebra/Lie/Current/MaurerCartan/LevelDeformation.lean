@@ -138,6 +138,25 @@ theorem levelDeformationAut_toLevelDeformation (g : Γ) (x : UE) :
       toLevelDeformation Φ hΦ hΦs a (ρ.universalEnvelopingAut hΦ hΦs g x) :=
   levelDeformationAutHom_toLevelDeformation _ _ _ _ g x
 
+variable {ρ hΦ hΦs a} in
+/-- **The coordinates of the action on the deformation.** If `g` carries the left ideal
+`J_m + ℏᵐ U(ĝ)` into `J_n + ℏⁿ U(ĝ)`, and `b ∈ U(ĝ)` represents the coordinate of `x` of index `m`,
+the coordinate of `g x` of index `n` is the class of `g b`. For every `n` there is such an `m`, by
+`TauCeti.CurrentAlgebra.MaurerCartanAction.exists_forall_universalEnvelopingAut_mem_sup_span_pow`.
+-/
+theorem limπ_levelDeformationAut {g : Γ} {x : LevelDeformation Φ hΦ hΦs a} {n m : ℕ}
+    (hm : ModuleTower.supPow (fun k : ℕ ↦ extensionOrderLeftIdeal Φ hΦ hΦs k) (ℏ) m ≤
+      (ModuleTower.supPow (fun k : ℕ ↦ extensionOrderLeftIdeal Φ hΦ hΦs k) (ℏ) n).comap
+        ((ρ.universalEnvelopingAut hΦ hΦs g : UE →ₐ[R] UE) : UE →+* UE).toSemilinearMap)
+    {b : UE} (hb : ModuleTower.quotientsπ _ (ModuleTower.supPow_antitone (ℏ)
+      (extensionOrderLeftIdeal_natCast_antitone Φ hΦ hΦs)) m b =
+        (levelDeformationTower Φ hΦ hΦs a).limπ m x) :
+    (levelDeformationTower Φ hΦ hΦs a).limπ n (ρ.levelDeformationAut hΦ hΦs a g x) =
+      ModuleTower.quotientsπ _ (ModuleTower.supPow_antitone (ℏ)
+        (extensionOrderLeftIdeal_natCast_antitone Φ hΦ hΦs)) n
+          (ρ.universalEnvelopingAut hΦ hΦs g b) :=
+  limπ_levelDeformationAutHom hm hb
+
 /-- The action fixes the deformation parameter. -/
 @[simp]
 theorem levelDeformationAut_levelParameter (g : Γ) :

@@ -101,6 +101,23 @@ theorem levelDeformationAutHom_toLevelDeformation (g : G) (x : UE) :
       toLevelDeformation Φ hΦ hΦs a (ρ g x) := by
   simp only [coe_toLevelDeformation, levelDeformationAutHom_toLimQuotients]
 
+variable {a ρ hK hρ} in
+/-- **The coordinates of the action on the deformation.** If `g` carries the left ideal
+`J_m + ℏᵐ U(ĝ)` into `J_n + ℏⁿ U(ĝ)`, and `b ∈ U(ĝ)` represents the coordinate of `x` of index `m`,
+the coordinate of `g x` of index `n` is the class of `g b`. -/
+theorem limπ_levelDeformationAutHom {g : G} {x : LevelDeformation Φ hΦ hΦs a} {n m : ℕ}
+    (hm : ModuleTower.supPow (fun k : ℕ ↦ extensionOrderLeftIdeal Φ hΦ hΦs k) (ℏ) m ≤
+      (ModuleTower.supPow (fun k : ℕ ↦ extensionOrderLeftIdeal Φ hΦ hΦs k) (ℏ) n).comap
+        ((ρ g : UE →ₐ[R] UE) : UE →+* UE).toSemilinearMap)
+    {b : UE} (hb : ModuleTower.quotientsπ _ (ModuleTower.supPow_antitone (ℏ)
+      (extensionOrderLeftIdeal_natCast_antitone Φ hΦ hΦs)) m b =
+        (levelDeformationTower Φ hΦ hΦs a).limπ m x) :
+    (levelDeformationTower Φ hΦ hΦs a).limπ n (levelDeformationAutHom a ρ hK hρ g x) =
+      ModuleTower.quotientsπ _ (ModuleTower.supPow_antitone (ℏ)
+        (extensionOrderLeftIdeal_natCast_antitone Φ hΦ hΦs)) n (ρ g b) := by
+  rw [levelDeformationAutHom, ModuleTower.coe_limQuotientsAutHom]
+  exact ModuleTower.limπ_limQuotientsMap _ _ _ _ hm hb
+
 /-- The action fixes the deformation parameter. -/
 @[simp]
 theorem levelDeformationAutHom_levelParameter (g : G) :
