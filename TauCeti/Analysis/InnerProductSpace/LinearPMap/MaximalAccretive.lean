@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Defs
-public import Mathlib.LinearAlgebra.LinearPMap
+public import TauCeti.Analysis.Normed.Operator.Resolvent.LowerBound
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
+import TauCeti.Analysis.Normed.Operator.Resolvent.Unbounded
 import TauCeti.LinearAlgebra.LinearPMap.Basic
 
 /-!
@@ -18,8 +19,23 @@ import TauCeti.LinearAlgebra.LinearPMap.Basic
 domain onto `H`. The corresponding notion on real Banach spaces, with the opposite sign, is
 `TauCeti.Semigroups.IsMDissipative`.
 
-`LinearPMap.IsMaximalAccretive.eq_of_le` justifies the name: such an operator has no proper
-accretive extension.
+## Main results
+
+* `LinearPMap.IsMaximalAccretive.eq_of_le` justifies the name: such an operator has no proper
+  accretive extension.
+* `LinearPMap.IsMaximalAccretive.neg_one_mem_continuousResolventSet`: `-1` is in the resolvent
+  set of a maximal accretive operator.
+* `LinearPMap.IsMaximalAccretive.isClosed`: a maximal accretive operator is closed.
+* `LinearPMap.IsMaximalAccretive.dense_domain`: a maximal accretive operator in a Hilbert space is
+  densely defined.
+* `LinearPMap.IsMaximalAccretive.neg_mem_continuousResolventSet` and
+  `LinearPMap.IsMaximalAccretive.norm_resolvent_neg_le_inv_re`: for a maximal accretive operator in
+  a Hilbert space and `0 < re z`, the number `-z` is in the resolvent set and
+  `‖(A + z)⁻¹‖ ≤ (re z)⁻¹`.
+
+## References
+
+* T. Kato, *Perturbation Theory for Linear Operators*, Springer (1995), Chapter V, §3.10.
 -/
 
 public section
@@ -54,5 +70,58 @@ theorem eq_of_le (hA : A.IsMaximalAccretive)
     simpa only [one_smul] using hA.surjective_add_self
   · simpa only [zero_sub, neg_neg, RCLike.ofReal_neg, RCLike.ofReal_one] using
       sub_mul_norm_le_norm_smul_sub (γ := 0) (by simpa only [zero_mul] using hB) (-1) x
+
+/-- The number `-1` is in the resolvent set of a maximal accretive operator `A`: `A + 1` has a
+bounded inverse on the whole space. The space need not be complete. -/
+theorem neg_one_mem_continuousResolventSet (hA : A.IsMaximalAccretive) :
+    -(1 : 𝕜) ∈ A.continuousResolventSet := by
+  -- `A + 1` is onto, and it is bounded below by `1`.
+  refine mem_continuousResolventSet_of_surjective_of_norm_le ?_ one_pos fun x => ?_
+  · rw [surjective_neg_smul_sub_iff_surjective_add_smul]
+    simpa only [one_smul] using hA.surjective_add_self
+  · simpa using sub_mul_norm_le_norm_smul_sub (γ := 0)
+      (by simpa only [zero_mul] using hA.re_inner_nonneg) (-1) x
+
+/-- A maximal accretive operator in an inner-product space is closed. -/
+protected theorem isClosed (hA : A.IsMaximalAccretive) : A.IsClosed :=
+  isClosed_of_mem_continuousResolventSet hA.neg_one_mem_continuousResolventSet
+
+/-- A maximal accretive operator in a Hilbert space is densely defined. -/
+theorem dense_domain [CompleteSpace H] (hA : A.IsMaximalAccretive) :
+    Dense (A.domain : Set H) := by
+  rw [Submodule.dense_iff_topologicalClosure_eq_top, Submodule.topologicalClosure_eq_top_iff,
+    Submodule.eq_bot_iff]
+  intro y hy
+  -- Write `y = A x + x`; then `0 = re ⟪y, x⟫ ≥ ‖x‖ ^ 2`.
+  obtain ⟨x, rfl⟩ := hA.surjective_add_self y
+  have h0 : ⟪A x + (x : H), (x : H)⟫_𝕜 = 0 :=
+    Submodule.inner_left_of_mem_orthogonal x.property hy
+  have hsum : RCLike.re ⟪A x, (x : H)⟫_𝕜 + ‖(x : H)‖ ^ 2 = 0 := by
+    simpa only [inner_add_left, _root_.map_add, inner_self_eq_norm_sq, _root_.map_zero] using
+      congrArg RCLike.re h0
+  have hx : x = 0 := by
+    rw [← Submodule.coe_eq_zero, ← norm_eq_zero, ← sq_eq_zero_iff]
+    exact le_antisymm (by linarith [hA.re_inner_nonneg x]) (sq_nonneg _)
+  simp [hx]
+
+/-- If `A` is a maximal accretive operator in a Hilbert space, then `-z` is in the resolvent set of
+`A` for every `z` with `0 < re z`. -/
+theorem neg_mem_continuousResolventSet [CompleteSpace H] (hA : A.IsMaximalAccretive) {z : 𝕜}
+    (hz : 0 < RCLike.re z) : -z ∈ A.continuousResolventSet := by
+  -- `w • I - A` is bounded below by `-re w` on the half-plane `re w < 0`, which contains `-1`.
+  refine IsPreconnected.subset_continuousResolventSet (s := {w : 𝕜 | RCLike.re w < 0})
+    (convex_halfSpace_lt RCLike.reLm.isLinear 0).isPreconnected
+    (fun w hw => ⟨-RCLike.re w, neg_pos.mpr hw, fun x => ?_⟩)
+    ⟨-1, by simp, hA.neg_one_mem_continuousResolventSet⟩ (by simpa using hz)
+  simpa using sub_re_mul_norm_le_norm_smul_sub (γ := 0) (x := x)
+    (by simpa only [zero_mul] using hA.re_inner_nonneg x) w
+
+/-- The resolvent of a maximal accretive operator `A` in a Hilbert space satisfies
+`‖(A + z)⁻¹‖ ≤ (re z)⁻¹` for every `z` with `0 < re z`. Here `(A + z)⁻¹ = -A.resolvent (-z)`. -/
+theorem norm_resolvent_neg_le_inv_re [CompleteSpace H] (hA : A.IsMaximalAccretive) {z : 𝕜}
+    (hz : 0 < RCLike.re z) : ‖A.resolvent (-z)‖ ≤ (RCLike.re z)⁻¹ :=
+  (isResolventAt_resolvent (hA.neg_mem_continuousResolventSet hz)).norm_le_inv hz fun x => by
+    simpa using sub_re_mul_norm_le_norm_smul_sub (γ := 0) (x := x)
+      (by simpa only [zero_mul] using hA.re_inner_nonneg x) (-z)
 
 end LinearPMap.IsMaximalAccretive

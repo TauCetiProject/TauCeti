@@ -218,9 +218,8 @@ variable {ι κ : Type*} [Finite ι] [DecidableEq ι] [Finite κ] [DecidableEq �
 bases under `TensorProduct.dualDistrib`. -/
 theorem dualBasis_tensorProduct_apply (b : Basis ι R M) (c : Basis κ R N) (i : ι) (j : κ) :
     (b.tensorProduct c).dualBasis (i, j) =
-      TensorProduct.dualDistrib R M N (b.dualBasis i ⊗ₜ c.dualBasis j) :=
-  (b.tensorProduct c).ext fun ⟨k, l⟩ ↦ by
-    simp [mul_comm]
+      TensorProduct.dualDistrib R M N (b.dualBasis i ⊗ₜ c.dualBasis j) := by
+  simp only [coe_dualBasis, coord_tensorProduct]
 
 end DualBasis
 

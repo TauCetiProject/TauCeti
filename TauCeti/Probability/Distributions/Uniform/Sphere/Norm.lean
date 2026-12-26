@@ -24,7 +24,7 @@ average:
 
 `∫ x, f x ∂stdGaussian E = (∫ r, r ∂chiMeasure d 1) • ∫ u, f u ∂uniformSphereMeasure E`.
 
-For `d ≥ 1` and a nonnegative positively `1`-homogeneous real function `f` (in particular any real
+For a nonnegative positively `1`-homogeneous real function `f` (in particular any real
 seminorm `p : Seminorm ℝ E`), the two-sided chi mean bounds `√(d / 2) ≤ 𝔼 ‖g‖ ≤ √d` from
 `TauCeti.Probability.Distributions.Chi.Moments` yield the comparison
 
@@ -75,12 +75,12 @@ variable {E G : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
   [MeasurableSpace E] [BorelSpace E]
 
 /-- **Polar factorization of Gaussian expectations.** For any positively `1`-homogeneous map
-`f : E → G` into a real normed space whose restriction to the unit sphere is a.e. strongly
-measurable, the standard Gaussian integral of `f` factors into the first moment of
-`chiMeasure (finrank ℝ E) 1` times the uniform spherical integral of `f`. Neither completeness of
-`G` nor nontriviality of `E` is required. -/
+`f : E → G` into a real normed space, the standard Gaussian integral of `f` factors into the first
+moment of `chiMeasure (finrank ℝ E) 1` times the uniform spherical integral of `f`. Neither
+completeness of `G` nor nontriviality of `E` is required, and no measurability of `f` is assumed:
+if `f` is not a.e. strongly measurable for `stdGaussian E` (equivalently, on the unit sphere for
+`uniformSphereMeasure E`), both integrals are `0`. -/
 theorem integral_stdGaussian_of_posHomog [NormedAddCommGroup G] [NormedSpace ℝ G] {f : E → G}
-    (hf_meas : AEStronglyMeasurable (fun u : sphere (0 : E) 1 ↦ f u) (uniformSphereMeasure E))
     (hf_homog : ∀ {r : ℝ}, 0 < r → ∀ x : E, f (r • x) = r • f x) :
     ∫ x, f x ∂stdGaussian E =
       (∫ r, r ∂chiMeasure (Module.finrank ℝ E) 1) •
@@ -92,11 +92,15 @@ theorem integral_stdGaussian_of_posHomog [NormedAddCommGroup G] [NormedSpace ℝ
   rcases subsingleton_or_nontrivial E with hE | hE
   · have hzero : ∀ x : E, f x = 0 := fun x ↦ Subsingleton.elim x 0 ▸ hf0
     simp [hzero]
+  by_cases hf_meas :
+      AEStronglyMeasurable (fun u : sphere (0 : E) 1 ↦ f u) (uniformSphereMeasure E)
+  swap
+  · rw [integral_non_aestronglyMeasurable hf_meas, smul_zero, integral_non_aestronglyMeasurable
+      fun h ↦ hf_meas (h.uniformSphereMeasure_of_posHomog hf_homog)]
   · have : IsProbabilityMeasure (chiMeasure (Module.finrank ℝ E) 1) :=
       isProbabilityMeasure_chiMeasure (Nat.cast_nonneg _) one_pos
-    obtain ⟨v, hv⟩ := exists_ne (0 : E)
-    let e : sphere (0 : E) 1 :=
-      ⟨NormedSpace.normalize v, mem_sphere_zero_iff_norm.2 (NormedSpace.norm_normalize hv)⟩
+    obtain ⟨e⟩ : Nonempty (sphere (0 : E) 1) :=
+      (NormedSpace.sphere_nonempty.2 zero_le_one).to_subtype
     have hdecomp (x : E) : f x = ‖x‖ • f (sphereDirection e x) := by
       rcases eq_or_ne x 0 with rfl | hx
       · simp [hf0]
@@ -115,46 +119,48 @@ theorem integral_stdGaussian_of_posHomog [NormedAddCommGroup G] [NormedSpace ℝ
     rw [hmap, stdGaussian_map_sphereDirection_prod_norm e, ← integral_prod_swap]
     exact integral_prod_smul id (fun u : sphere (0 : E) 1 ↦ f u)
 
-/-- In positive dimension, the uniform spherical integral of a positively `1`-homogeneous map is its
-standard Gaussian integral divided by the chi radius mean. -/
-theorem integral_uniformSphereMeasure_of_posHomog [Nontrivial E]
+/-- The uniform spherical integral of a positively `1`-homogeneous map is its standard Gaussian
+integral divided by the chi radius mean. In dimension zero both sides are `0`. -/
+theorem integral_uniformSphereMeasure_of_posHomog
     [NormedAddCommGroup G] [NormedSpace ℝ G] {f : E → G}
-    (hf_meas : AEStronglyMeasurable (fun u : sphere (0 : E) 1 ↦ f u) (uniformSphereMeasure E))
     (hf_homog : ∀ {r : ℝ}, 0 < r → ∀ x : E, f (r • x) = r • f x) :
     ∫ u : sphere (0 : E) 1, f u ∂uniformSphereMeasure E =
       (∫ r, r ∂chiMeasure (Module.finrank ℝ E) 1)⁻¹ • ∫ x, f x ∂stdGaussian E := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · simp [integral_stdGaussian_of_posHomog hf_homog]
   have hpos : 0 < ∫ r, r ∂chiMeasure (Module.finrank ℝ E) 1 :=
     integral_id_chiMeasure_pos (Nat.cast_pos.2 Module.finrank_pos) one_pos
-  rw [integral_stdGaussian_of_posHomog hf_meas hf_homog, inv_smul_smul₀ hpos.ne']
+  rw [integral_stdGaussian_of_posHomog hf_homog, inv_smul_smul₀ hpos.ne']
 
-/-- For a nonnegative positively `1`-homogeneous real function on a nontrivial space `E`, dividing
-its standard Gaussian expectation by `√(finrank ℝ E)` bounds its uniform spherical expectation from
-below. -/
-theorem div_sqrt_finrank_le_integral_uniformSphereMeasure_of_posHomog [Nontrivial E] {f : E → ℝ}
-    (hf_meas : AEStronglyMeasurable (fun u : sphere (0 : E) 1 ↦ f u) (uniformSphereMeasure E))
+/-- For a nonnegative positively `1`-homogeneous real function on `E`, dividing its standard
+Gaussian expectation by `√(finrank ℝ E)` bounds its uniform spherical expectation from below. In
+dimension zero both sides are `0`. -/
+theorem div_sqrt_finrank_le_integral_uniformSphereMeasure_of_posHomog {f : E → ℝ}
     (hf_homog : ∀ {r : ℝ}, 0 < r → ∀ x : E, f (r • x) = r * f x)
     (hf_nonneg : ∀ u : sphere (0 : E) 1, 0 ≤ f u) :
     (∫ x, f x ∂stdGaussian E) / √(Module.finrank ℝ E) ≤
       ∫ u : sphere (0 : E) 1, f u ∂uniformSphereMeasure E := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · simp [integral_stdGaussian_of_posHomog hf_homog]
   have hd : 0 < (Module.finrank ℝ E : ℝ) := Nat.cast_pos.2 Module.finrank_pos
   have hle : ∫ r, r ∂chiMeasure (Module.finrank ℝ E) 1 ≤ √(Module.finrank ℝ E) := by
     simpa using integral_id_chiMeasure_le (k := Module.finrank ℝ E) zero_le_one
   have hsph0 : 0 ≤ ∫ u : sphere (0 : E) 1, f u ∂uniformSphereMeasure E :=
     integral_nonneg hf_nonneg
-  rw [integral_stdGaussian_of_posHomog hf_meas hf_homog, smul_eq_mul,
+  rw [integral_stdGaussian_of_posHomog hf_homog, smul_eq_mul,
     div_le_iff₀ (Real.sqrt_pos.2 hd), mul_comm]
   exact mul_le_mul_of_nonneg_left hle hsph0
 
-/-- For a nonnegative positively `1`-homogeneous real function on a nontrivial space `E`, its
-uniform spherical expectation is at most `√(2 / finrank ℝ E)` times its standard Gaussian
-expectation. -/
-theorem integral_uniformSphereMeasure_le_mul_sqrt_two_div_finrank_of_posHomog [Nontrivial E]
-    {f : E → ℝ}
-    (hf_meas : AEStronglyMeasurable (fun u : sphere (0 : E) 1 ↦ f u) (uniformSphereMeasure E))
+/-- For a nonnegative positively `1`-homogeneous real function on `E`, its uniform spherical
+expectation is at most `√(2 / finrank ℝ E)` times its standard Gaussian expectation. In dimension
+zero both sides are `0`. -/
+theorem integral_uniformSphereMeasure_le_mul_sqrt_two_div_finrank_of_posHomog {f : E → ℝ}
     (hf_homog : ∀ {r : ℝ}, 0 < r → ∀ x : E, f (r • x) = r * f x)
     (hf_nonneg : ∀ u : sphere (0 : E) 1, 0 ≤ f u) :
     ∫ u : sphere (0 : E) 1, f u ∂uniformSphereMeasure E ≤
       √(2 / (Module.finrank ℝ E : ℝ)) * ∫ x, f x ∂stdGaussian E := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · simp [integral_stdGaussian_of_posHomog hf_homog]
   have hd : 0 < (Module.finrank ℝ E : ℝ) := Nat.cast_pos.2 Module.finrank_pos
   have hd1 : (1 : ℝ) ≤ Module.finrank ℝ E := Nat.one_le_cast.2 Module.finrank_pos
   have hge : √((Module.finrank ℝ E : ℝ) / 2) ≤ ∫ r, r ∂chiMeasure (Module.finrank ℝ E) 1 := by
@@ -167,7 +173,7 @@ theorem integral_uniformSphereMeasure_le_mul_sqrt_two_div_finrank_of_posHomog [N
             div_self two_ne_zero, Real.sqrt_one]
       _ ≤ √(2 / (Module.finrank ℝ E : ℝ)) * ∫ r, r ∂chiMeasure (Module.finrank ℝ E) 1 :=
           mul_le_mul_of_nonneg_left hge (Real.sqrt_nonneg _)
-  rw [integral_stdGaussian_of_posHomog hf_meas hf_homog, smul_eq_mul, ← mul_assoc]
+  rw [integral_stdGaussian_of_posHomog hf_homog, smul_eq_mul, ← mul_assoc]
   simpa using mul_le_mul_of_nonneg_right h1 hsph0
 
 end PosHomog
@@ -199,37 +205,31 @@ theorem integral_seminorm_stdGaussian (p : Seminorm ℝ E) :
       (∫ r, r ∂chiMeasure (Module.finrank ℝ E) 1) *
         ∫ u : sphere (0 : E) 1, p u ∂uniformSphereMeasure E :=
   integral_stdGaussian_of_posHomog
-    (p.continuous_of_finiteDimensional.comp continuous_subtypeVal).aestronglyMeasurable
     fun hr x ↦ by rw [map_smul_eq_mul, Real.norm_of_nonneg hr.le, smul_eq_mul]
 
-/-- In positive dimension, the uniform spherical expectation of a real seminorm equals its standard
-Gaussian expectation divided by the chi radius mean. -/
-theorem integral_seminorm_uniformSphereMeasure [Nontrivial E] (p : Seminorm ℝ E) :
+/-- The uniform spherical expectation of a real seminorm equals its standard Gaussian expectation
+divided by the chi radius mean. In dimension zero both sides are `0`. -/
+theorem integral_seminorm_uniformSphereMeasure (p : Seminorm ℝ E) :
     ∫ u : sphere (0 : E) 1, p u ∂uniformSphereMeasure E =
       (∫ r, r ∂chiMeasure (Module.finrank ℝ E) 1)⁻¹ * ∫ x, p x ∂stdGaussian E :=
   integral_uniformSphereMeasure_of_posHomog
-    (p.continuous_of_finiteDimensional.comp continuous_subtypeVal).aestronglyMeasurable
     fun hr x ↦ by rw [map_smul_eq_mul, Real.norm_of_nonneg hr.le, smul_eq_mul]
 
 /-- Dividing the standard Gaussian expectation of a seminorm by `√(finrank ℝ E)` bounds its uniform
 spherical expectation from below. -/
-theorem div_sqrt_finrank_le_integral_seminorm_uniformSphereMeasure [Nontrivial E]
-    (p : Seminorm ℝ E) :
+theorem div_sqrt_finrank_le_integral_seminorm_uniformSphereMeasure (p : Seminorm ℝ E) :
     (∫ x, p x ∂stdGaussian E) / √(Module.finrank ℝ E) ≤
       ∫ u : sphere (0 : E) 1, p u ∂uniformSphereMeasure E :=
   div_sqrt_finrank_le_integral_uniformSphereMeasure_of_posHomog
-    (p.continuous_of_finiteDimensional.comp continuous_subtypeVal).aestronglyMeasurable
     (fun hr x ↦ by rw [map_smul_eq_mul, Real.norm_of_nonneg hr.le])
     fun u ↦ apply_nonneg p (u : E)
 
 /-- The uniform spherical expectation of a seminorm is at most `√(2 / finrank ℝ E)` times its
 standard Gaussian expectation. -/
-theorem integral_seminorm_uniformSphereMeasure_le_mul_sqrt_two_div_finrank [Nontrivial E]
-    (p : Seminorm ℝ E) :
+theorem integral_seminorm_uniformSphereMeasure_le_mul_sqrt_two_div_finrank (p : Seminorm ℝ E) :
     ∫ u : sphere (0 : E) 1, p u ∂uniformSphereMeasure E ≤
       √(2 / (Module.finrank ℝ E : ℝ)) * ∫ x, p x ∂stdGaussian E :=
   integral_uniformSphereMeasure_le_mul_sqrt_two_div_finrank_of_posHomog
-    (p.continuous_of_finiteDimensional.comp continuous_subtypeVal).aestronglyMeasurable
     (fun hr x ↦ by rw [map_smul_eq_mul, Real.norm_of_nonneg hr.le])
     fun u ↦ apply_nonneg p (u : E)
 

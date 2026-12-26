@@ -150,7 +150,7 @@ theorem powerSeriesMk_card_filter_sup_eq_mul_qPochhammer {R : Type*} [CommRing R
     rw [pow_zero, ← hB 0]
     congr 1
     ext N
-    simp [card_filter_sup_eq_zero_eq_card_restricted]
+    simp [card_filter_sup_eq_zero_eq_card_restricted, -boundedPartGenFun_zero_right]
   | succ k =>
     -- `f_{k+1}` is the difference of the series of partitions with parts at most `k + 1` and `k`.
     have hF : PowerSeries.mk (fun N ↦ (#{ν : N.Partition | ν.parts.sup = k + 1} : R)) =
