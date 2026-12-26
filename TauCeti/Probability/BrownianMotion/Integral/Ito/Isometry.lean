@@ -306,11 +306,12 @@ theorem integral_mul (hW : IsFilteredPreBrownianReal ℱ W P)
     (hH : BrownianIntegrable ℱ P H) (hK : BrownianIntegrable ℱ P K)
     (hI : IsItoIntegral ℱ P W H I) (hJ : IsItoIntegral ℱ P W K J) (T : ℝ≥0) :
     ∫ ω, I T ω * J T ω ∂P = ∫ p, H p.1 p.2 * K p.1 p.2 ∂(timeMeasure T).prod P := by
-  rw [hI.integral_mul_eq_inner_l2Integral hW hW hH hK hJ T, real_inner_comm,
-    (hW.l2Integral T).inner_map_map, L2.inner_def]
-  simp only [RCLike.inner_apply, conj_trivial]
-  rw [integral_congr_ae (((hH.memLp_predictableMeasure T).coeFn_toLp.and
-      (hK.memLp_predictableMeasure T).coeFn_toLp).mono fun _ ⟨h1, h2⟩ ↦ congrArg₂ (· * ·) h1 h2)]
+  rw [hI.integral_mul_eq_inner_l2Integral hW hW hH hK hJ T, (hW.l2Integral T).inner_map_map]
+  -- The predictable measure lives on the predictable σ-algebra, not the product instance.
+  let := ℱ.predictable
+  rw [L2.toLp_inner_of_ae_eq (hH.memLp_predictableMeasure T)
+    (hK.memLp_predictableMeasure T).coeFn_toLp]
+  simp only [RCLike.inner_apply, conj_trivial, mul_comm]
   exact ℱ.integral_predictableMeasure P (hH.isStronglyPredictable.mul hK.isStronglyPredictable) T
 
 /-- **`(s, t]`-increment Bochner-integral Itô isometry**: for `s ≤ t`,
