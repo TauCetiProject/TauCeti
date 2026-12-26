@@ -19,12 +19,13 @@ holds for a Jordan curve with at least two points in `F`. The predicate
 
 The pieces are used as edges of finite graphs `G` in a surface. What matters there is that a piece
 `S`, or a union of pieces, is relatively open in `G` apart from finitely many points; this is the
-predicate `TauCeti.HasFiniteBoundaryIn S G`. It is transitive and passes to unions of two sets.
+predicate `TauCeti.IsRelOpenExceptFinite S G`. It is reflexive and transitive, and passes to unions
+of two sets.
 
 ## Main definitions
 
 * `TauCeti.IsArcSubdivision`: a finite family of arcs cutting a set at a set of points.
-* `TauCeti.HasFiniteBoundaryIn`: `S ⊆ G`, and only finitely many points of `S` are limits of
+* `TauCeti.IsRelOpenExceptFinite`: `S ⊆ G`, and only finitely many points of `S` are limits of
   `G \ S`.
 
 ## Main results
@@ -32,9 +33,10 @@ predicate `TauCeti.HasFiniteBoundaryIn S G`. It is transitive and passes to unio
 * `TauCeti.IsArcBetween.exists_isArcSubdivision` and
   `TauCeti.IsJordanCurve.exists_isArcSubdivision`: cutting an arc or a Jordan curve at finitely many
   points.
-* `TauCeti.IsArcSubdivision.hasFiniteBoundaryIn`: a piece has finite boundary in the whole set.
-* `TauCeti.hasFiniteBoundaryIn_sUnion`: a member of a finite family of closed sets with finite
-  pairwise intersections has finite boundary in the union.
+* `TauCeti.IsArcSubdivision.isRelOpenExceptFinite`: a piece is relatively open in the
+  whole set apart from finitely many points.
+* `TauCeti.isRelOpenExceptFinite_sUnion`: a member of a finite family of closed sets with
+  finite pairwise intersections is relatively open in the union apart from finitely many points.
 -/
 
 public section
@@ -102,22 +104,21 @@ theorem IsArcBetween.exists_isArcSubdivision (h : IsArcBetween x y σ) (hF : F.F
   obtain ⟨hzx, hzy⟩ := not_or.1 hz
   obtain ⟨σ₁, σ₂, h₁, h₂, rfl, hi⟩ := h.exists_split hzσ hzx hzy
   have hfin : (((σ₁ ∪ σ₂) ∩ F) \ {x, y}).Finite := (hF.subset inter_subset_right).sdiff
+  have hz' : z ∈ ((σ₁ ∪ σ₂) ∩ F) \ {x, y} := ⟨⟨hzσ, hzF⟩, hz⟩
   have hy₁ : y ∉ σ₁ := fun hy₁ ↦ hzy (hi.subset ⟨hy₁, h₂.right_mem⟩).symm
   have hx₂ : x ∉ σ₂ := fun hx₂ ↦ hzx (hi.subset ⟨h₁.left_mem, hx₂⟩).symm
-  have hlt₁ : ((σ₁ ∩ F) \ {x, z}).ncard < n := by
-    refine hn ▸ ncard_lt_ncard ⟨?_, fun hsub ↦ ?_⟩ hfin
-    · rintro w ⟨⟨hw, hwF⟩, hwn⟩
-      refine ⟨⟨Or.inl hw, hwF⟩, ?_⟩
-      rintro (rfl | rfl)
-      exacts [hwn (Or.inl rfl), hy₁ hw]
-    · exact (hsub ⟨⟨hzσ, hzF⟩, hz⟩).2 (Or.inr rfl)
-  have hlt₂ : ((σ₂ ∩ F) \ {z, y}).ncard < n := by
-    refine hn ▸ ncard_lt_ncard ⟨?_, fun hsub ↦ ?_⟩ hfin
-    · rintro w ⟨⟨hw, hwF⟩, hwn⟩
-      refine ⟨⟨Or.inr hw, hwF⟩, ?_⟩
-      rintro (rfl | rfl)
-      exacts [hx₂ hw, hwn (Or.inr rfl)]
-    · exact (hsub ⟨⟨hzσ, hzF⟩, hz⟩).2 (Or.inl rfl)
+  -- A piece that misses one of the endpoints has fewer points of `F` in its interior.
+  have hlt : ∀ ρ ⊆ σ₁ ∪ σ₂, ∀ p q, ({x, y} : Set X) = {p, q} → q ∉ ρ →
+      ((ρ ∩ F) \ {p, z}).ncard < n := by
+    intro ρ hρ p q hpq hq
+    rw [hpq] at hn hfin hz'
+    refine hn ▸ ncard_lt_ncard ⟨?_, fun hsub ↦ (hsub hz').2 (Or.inr rfl)⟩ hfin
+    rintro w ⟨⟨hw, hwF⟩, hwn⟩
+    refine ⟨⟨hρ hw, hwF⟩, ?_⟩
+    rintro (rfl | rfl)
+    exacts [hwn (Or.inl rfl), hq hw]
+  have hlt₁ := hlt σ₁ subset_union_left x y rfl hy₁
+  have hlt₂ := pair_comm y z ▸ hlt σ₂ subset_union_right y x (pair_comm x y) hx₂
   obtain ⟨𝒯₁, h𝒯₁⟩ := ih _ hlt₁ h₁ hx hzF rfl
   obtain ⟨𝒯₂, h𝒯₂⟩ := ih _ hlt₂ h₂ hzF hy rfl
   exact ⟨_, h𝒯₁.union h𝒯₂ (hi ▸ singleton_subset_iff.2 hzF)⟩
@@ -132,31 +133,37 @@ theorem IsJordanCurve.exists_isArcSubdivision (hC : IsJordanCurve C) (hF : F.Fin
   obtain ⟨𝒯₂, h₂⟩ := hτ.exists_isArcSubdivision hF hx.2 hy.2
   exact ⟨_, h₁.union h₂ (hi ▸ Set.pair_subset hx.2 hy.2)⟩
 
-/-! ### Subsets with finite relative boundary -/
+/-! ### Subsets that are relatively open apart from finitely many points -/
 
-/-- The subset `S` of `G` **has finite boundary in `G`**: only finitely many points of `S` are
-limits of points of `G \ S`. Apart from these points, `S` is relatively open in `G`. -/
-def HasFiniteBoundaryIn (S G : Set X) : Prop :=
+/-- The subset `S` of `G` is **relatively open in `G` apart from finitely many points**: only
+finitely many points of `S` are limits of points of `G \ S`. -/
+def IsRelOpenExceptFinite (S G : Set X) : Prop :=
   S ⊆ G ∧ (closure (G \ S) ∩ S).Finite
 
-/-- The definition of having finite boundary, as an equivalence. -/
-theorem hasFiniteBoundaryIn_iff :
-    HasFiniteBoundaryIn S G ↔ S ⊆ G ∧ (closure (G \ S) ∩ S).Finite :=
+/-- The definition of being relatively open apart from finitely many points, as an equivalence. -/
+theorem isRelOpenExceptFinite_iff :
+    IsRelOpenExceptFinite S G ↔ S ⊆ G ∧ (closure (G \ S) ∩ S).Finite :=
   Iff.rfl
 
-namespace HasFiniteBoundaryIn
+namespace IsRelOpenExceptFinite
 
-/-- A set with finite boundary in `G` is a subset of `G`. -/
-theorem subset (h : HasFiniteBoundaryIn S G) : S ⊆ G :=
+/-- A set that is relatively open in `G` apart from finitely many points is a subset of `G`. -/
+theorem subset (h : IsRelOpenExceptFinite S G) : S ⊆ G :=
   h.1
 
 /-- Only finitely many points of `S` are limits of points of `G \ S`. -/
-theorem finite (h : HasFiniteBoundaryIn S G) : (closure (G \ S) ∩ S).Finite :=
+theorem finite (h : IsRelOpenExceptFinite S G) : (closure (G \ S) ∩ S).Finite :=
   h.2
 
-/-- Having finite boundary is transitive. -/
-theorem trans (hST : HasFiniteBoundaryIn S T) (hTG : HasFiniteBoundaryIn T G) :
-    HasFiniteBoundaryIn S G := by
+/-- Every set is relatively open in itself. -/
+@[refl]
+theorem refl (G : Set X) : IsRelOpenExceptFinite G G :=
+  ⟨subset_rfl, by simp⟩
+
+/-- Being relatively open apart from finitely many points is transitive. -/
+@[trans]
+theorem trans (hST : IsRelOpenExceptFinite S T) (hTG : IsRelOpenExceptFinite T G) :
+    IsRelOpenExceptFinite S G := by
   refine ⟨hST.1.trans hTG.1, (hTG.2.union hST.2).subset ?_⟩
   rintro z ⟨hz, hzS⟩
   have hsub : G \ S ⊆ G \ T ∪ T \ S := fun w hw ↦
@@ -164,21 +171,22 @@ theorem trans (hST : HasFiniteBoundaryIn S T) (hTG : HasFiniteBoundaryIn T G) :
   rcases closure_union.subset (closure_mono hsub hz) with h | h
   exacts [Or.inl ⟨h, hST.1 hzS⟩, Or.inr ⟨h, hzS⟩]
 
-/-- The union of two sets with finite boundary has finite boundary. -/
-theorem union (hS : HasFiniteBoundaryIn S G) (hT : HasFiniteBoundaryIn T G) :
-    HasFiniteBoundaryIn (S ∪ T) G := by
+/-- The union of two sets that are relatively open in `G` apart from finitely many points has the
+same property. -/
+theorem union (hS : IsRelOpenExceptFinite S G) (hT : IsRelOpenExceptFinite T G) :
+    IsRelOpenExceptFinite (S ∪ T) G := by
   refine ⟨union_subset hS.1 hT.1, (hS.2.union hT.2).subset ?_⟩
   rintro z ⟨hz, h | h⟩
   · exact Or.inl ⟨closure_mono (sdiff_subset_sdiff_right subset_union_left) hz, h⟩
   · exact Or.inr ⟨closure_mono (sdiff_subset_sdiff_right subset_union_right) hz, h⟩
 
-end HasFiniteBoundaryIn
+end IsRelOpenExceptFinite
 
-/-- In a finite family of closed sets with finite pairwise intersections, every member has finite
-boundary in the union of the family. -/
-theorem hasFiniteBoundaryIn_sUnion {𝒜 : Set (Set X)} (h𝒜 : 𝒜.Finite)
+/-- In a finite family of closed sets with finite pairwise intersections, every member is relatively
+open in the union of the family apart from finitely many points. -/
+theorem isRelOpenExceptFinite_sUnion {𝒜 : Set (Set X)} (h𝒜 : 𝒜.Finite)
     (hcl : ∀ A ∈ 𝒜, IsClosed A) (hpw : 𝒜.Pairwise fun A B ↦ (A ∩ B).Finite) (hS : S ∈ 𝒜) :
-    HasFiniteBoundaryIn S (⋃₀ 𝒜) := by
+    IsRelOpenExceptFinite S (⋃₀ 𝒜) := by
   refine ⟨subset_sUnion_of_mem hS, ((h𝒜.sdiff (t := {S})).biUnion
     (t := fun A ↦ A ∩ S) fun A hA ↦ hpw hA.1 hS hA.2).subset ?_⟩
   have hclosed : IsClosed (⋃ A ∈ 𝒜 \ {S}, A) := h𝒜.sdiff.isClosed_biUnion fun A hA ↦ hcl A hA.1
@@ -189,17 +197,19 @@ theorem hasFiniteBoundaryIn_sUnion {𝒜 : Set (Set X)} (h𝒜 : 𝒜.Finite)
   obtain ⟨A, hA, hzA⟩ := mem_iUnion₂.1 (closure_minimal hsub hclosed hz)
   exact mem_iUnion₂.2 ⟨A, hA, hzA, hzS⟩
 
-/-- A piece of a subdivision at a finite set of points has finite boundary in the whole set. -/
-theorem IsArcSubdivision.hasFiniteBoundaryIn [T2Space X] (h : IsArcSubdivision 𝒯 B F)
-    (hF : F.Finite) (hτ : τ ∈ 𝒯) : HasFiniteBoundaryIn τ B :=
-  h.sUnion_eq ▸ hasFiniteBoundaryIn_sUnion h.finite (fun _ ↦ h.isClosed)
+/-- A piece of a subdivision at a finite set of points is relatively open in the whole set apart
+from finitely many points. -/
+theorem IsArcSubdivision.isRelOpenExceptFinite [T2Space X] (h : IsArcSubdivision 𝒯 B F)
+    (hF : F.Finite) (hτ : τ ∈ 𝒯) : IsRelOpenExceptFinite τ B :=
+  h.sUnion_eq ▸ isRelOpenExceptFinite_sUnion h.finite (fun _ ↦ h.isClosed)
     (fun _ hρ _ hρ' hne ↦ hF.subset (h.pairwise_inter_subset hρ hρ' hne)) hτ
 
 /-- Let `S ∪ σ` be the union of two sets `J₁` and `J₂` that meet only in `σ ⊆ J₁`, where `S` and
-`J₂` are closed. If `S ∩ σ` is finite, then `J₁` has finite boundary in the union. -/
-theorem hasFiniteBoundaryIn_of_union_eq {J₁ J₂ : Set X} (hJ : J₁ ∪ J₂ = S ∪ σ) (hσJ : σ ⊆ J₁)
+`J₂` are closed. If `S ∩ σ` is finite, then `J₁` is relatively open in the union apart from finitely
+many points. -/
+theorem isRelOpenExceptFinite_of_union_eq {J₁ J₂ : Set X} (hJ : J₁ ∪ J₂ = S ∪ σ) (hσJ : σ ⊆ J₁)
     (hJσ : J₁ ∩ J₂ ⊆ σ) (hS : IsClosed S) (hcl : IsClosed J₂) (hfin : (S ∩ σ).Finite) :
-    HasFiniteBoundaryIn J₁ (S ∪ σ) := by
+    IsRelOpenExceptFinite J₁ (S ∪ σ) := by
   refine ⟨hJ ▸ subset_union_left, hfin.subset ?_⟩
   rintro x ⟨hx, hx₁⟩
   have hsub : (S ∪ σ) \ J₁ ⊆ S ∩ J₂ := fun y hy ↦
@@ -208,8 +218,8 @@ theorem hasFiniteBoundaryIn_of_union_eq {J₁ J₂ : Set X} (hJ : J₁ ∪ J₂ 
   exact ⟨hxS, hJσ ⟨hx₁, hx₂⟩⟩
 
 /-- Let the closed set `B ⊆ G` have only points of `F` as limits of `G \ B`, and let `𝒯` be a family
-of arcs that cuts `B` at `F`. If another arc `τ` in `G` meets `F` at most in its endpoints and has a
-point outside `F` in common with a member `τ'` of `𝒯`, then `τ ⊆ τ'`. -/
+of arcs that cuts `B` at `F`. If another arc `τ` in `G` meets `F` exactly in its two endpoints and
+has a point outside `F` in common with a member `τ'` of `𝒯`, then `τ ⊆ τ'`. -/
 theorem IsArcSubdivision.subset_of_mem_of_mem [T2Space X] {τ' : Set X}
     (h : IsArcSubdivision 𝒯 B F) (hB : closure (G \ B) ∩ B ⊆ F) (hτ : IsArcBetween x y τ)
     (hτF : τ ∩ F ⊆ {x, y}) (hxy : {x, y} ⊆ F) (hτG : τ ⊆ G) (hτ' : τ' ∈ 𝒯) {z : X} (hz : z ∈ τ)

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import TauCeti.Topology.CWComplex.Regular
+public import TauCeti.Topology.CWComplex.Regular.Basic
 import Mathlib.Analysis.Normed.Module.RCLike.Real
 
 /-!
@@ -18,10 +18,9 @@ builds the structure `TauCeti.RegularCellDecomposition` from such data. A pair o
 closed `n`-cell with boundary `B`, `TauCeti.IsClosedCell n K B`, if `K` is an embedded closed unit
 ball of the Euclidean `n`-space and `B` corresponds to the unit sphere.
 
-Let `(K i, B i)` be a family of closed cells in a Hausdorff space, indexed by a finite type, such
-that the sets `K i \ B i` are disjoint and cover the space, up to the inclusion of boundaries, and
-every point of `B i` lies in some `K j ⊆ B i`. Then the family is a regular cell decomposition
-(`TauCeti.exists_regularCellDecomposition`).
+Let `(K i, B i)` be a family of closed cells in a Hausdorff space such that the sets `K i \ B i` are
+disjoint, the sets `K i` cover the space, and every point of `B i` lies in some `K j ⊆ B i`. Then
+the family is a regular cell decomposition (`TauCeti.exists_regularCellDecomposition`).
 
 ## Main definitions
 
@@ -70,6 +69,15 @@ theorem singleton (x : X) : IsClosedCell 0 {x} ∅ := by
 theorem boundary_subset (h : IsClosedCell n K B) : B ⊆ K := by
   obtain ⟨f, -, -, rfl, rfl⟩ := h
   exact image_subset_range _ _
+
+/-- A closed cell is compact. -/
+theorem isCompact (h : IsClosedCell n K B) : IsCompact K := by
+  obtain ⟨f, hf, -, rfl, -⟩ := h
+  exact isCompact_range hf
+
+/-- A closed cell in a Hausdorff space is closed. -/
+theorem isClosed [T2Space X] (h : IsClosedCell n K B) : IsClosed K :=
+  h.isCompact.isClosed
 
 /-- The boundary of a closed cell in a Hausdorff space is closed. -/
 theorem isClosed_boundary [T2Space X] (h : IsClosedCell n K B) : IsClosed B := by

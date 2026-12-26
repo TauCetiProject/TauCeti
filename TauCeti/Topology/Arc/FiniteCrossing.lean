@@ -297,22 +297,19 @@ private theorem exists_joined_of_eventually (hv : v ≠ 0)
     ∃ x' ∈ W \ G, FiniteCrossingJoined G (insert x W) x x' := by
   obtain ⟨t, ht, hsub⟩ := mem_nhdsGT_iff_exists_Ioc_subset.1 h
   have ht0 : (0 : ℝ) < t := ht
-  refine ⟨x + t • v, hsub ⟨ht0, le_rfl⟩, Or.inr ⟨segment ℝ x (x + t • v), ?_, ?_, ?_⟩⟩
-  · rw [segment_eq_image']
+  -- The whole segment lies in `W \ G`, apart from its first endpoint.
+  have hseg : segment ℝ x (x + t • v) ⊆ insert x (W \ G) := by
+    rw [segment_eq_image']
     rintro _ ⟨θ, hθ, rfl⟩
     rcases hθ.1.eq_or_lt with rfl | hθ0
     · simp
-    · have := (hsub ⟨mul_pos hθ0 ht0, mul_le_of_le_one_left ht0.le hθ.2⟩ : _ ∈ W \ G).1
-      simpa [mul_smul] using Or.inr this
+    · have := hsub ⟨mul_pos hθ0 ht0, mul_le_of_le_one_left ht0.le hθ.2⟩
+      exact Or.inr (by simpa [mul_smul] using this)
+  refine ⟨x + t • v, hsub ⟨ht0, le_rfl⟩, Or.inr ⟨segment ℝ x (x + t • v),
+    hseg.trans (insert_subset_insert sdiff_subset), ?_, ?_⟩⟩
   · rw [← Path.range_segment]
     exact isArcBetween_range (Path.segment_injective_of_ne (by simpa using ⟨ht0.ne', hv⟩))
-  · refine (finite_singleton x).subset ?_
-    rw [segment_eq_image']
-    rintro _ ⟨⟨θ, hθ, rfl⟩, hG⟩
-    rcases hθ.1.eq_or_lt with rfl | hθ0
-    · simp
-    · refine absurd ?_ (hsub ⟨mul_pos hθ0 ht0, mul_le_of_le_one_left ht0.le hθ.2⟩ : _ ∈ W \ G).2
-      simpa [mul_smul] using hG
+  · exact (finite_singleton x).subset fun z hz ↦ (hseg hz.1).resolve_right fun h ↦ h.2 hz.2
 
 /-- **Arcs with finitely many crossings and endpoints on the boundary.** Let `W` be a connected open
 subset of a normed space of dimension greater than one, and let `G` be a closed set with only

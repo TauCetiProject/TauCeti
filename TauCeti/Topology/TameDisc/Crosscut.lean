@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.TameDisc.Cover
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import TauCeti.Analysis.Complex.Sphere
 import TauCeti.Topology.Frontier
 import TauCeti.Topology.JordanCurve.Separation
 
@@ -103,16 +104,6 @@ private theorem exists_isArcBetween_half (h : HasFiniteCrossings G) (hG : IsClos
   exact h.exists_isArcBetween (by simp [Complex.rank_real_complex]) hG hWo hWc haq
     (neg_ne_zero.2 ha0) (Complex.ofReal_ne_zero.2 hc0) hray hray'
 
-/-- The unit circle has infinitely many points with real part in a given interval. -/
-private theorem exists_mem_sphere_re {s t : ℝ} (hs : -1 ≤ s) (hst : s < t) (ht : t ≤ 1)
-    {F : Set ℂ} (hF : F.Finite) : ∃ a ∈ sphere (0 : ℂ) 1, a ∉ F ∧ s < a.re ∧ a.re < t := by
-  obtain ⟨r, ⟨hr1, hr2⟩, hrF⟩ := (Ioo_infinite hst).exists_notMem_finite (hF.image Complex.re)
-  refine ⟨⟨r, √(1 - r ^ 2)⟩, ?_, fun h ↦ hrF (mem_image_of_mem Complex.re h), hr1, hr2⟩
-  have hr : 0 ≤ 1 - r ^ 2 := by nlinarith
-  rw [mem_sphere_zero_iff_norm, ← sq_eq_sq₀ (norm_nonneg _) zero_le_one,
-    ← Complex.normSq_eq_norm_sq, Complex.normSq_mk, Real.mul_self_sqrt hr]
-  ring
-
 /-- A crosscut of the unit disc through a given point `q`: two arcs from `q` to the unit circle that
 meet only in `q`, and otherwise stay in the open disc. -/
 private theorem exists_isArcBetween_isArcBetween (h : HasFiniteCrossings G) (hG : IsClosed G)
@@ -121,8 +112,10 @@ private theorem exists_isArcBetween_isArcBetween (h : HasFiniteCrossings G) (hG 
       (σ ∪ τ) ∩ sphere 0 1 = {a, b} ∧ σ ∪ τ ⊆ closedBall 0 1 ∧ ((σ ∪ τ) ∩ G).Finite := by
   have hq1 : |q.re| < 1 := (Complex.abs_re_le_norm q).trans_lt (mem_ball_zero_iff.1 hq)
   obtain ⟨hql, hqr⟩ := abs_lt.1 hq1
-  obtain ⟨a, ha, haG, -, haq⟩ := exists_mem_sphere_re le_rfl hql hqr.le hfin
-  obtain ⟨b, hb, hbG, hbq, -⟩ := exists_mem_sphere_re hql.le hqr le_rfl hfin
+  obtain ⟨a, ⟨ha, -, haq⟩, haG⟩ := (infinite_sphere_re_mem_Ioo (c := 0) one_pos hql (by simp)
+    (by simpa using hql)).exists_notMem_finite hfin
+  obtain ⟨b, ⟨hb, hbq, -⟩, hbG⟩ := (infinite_sphere_re_mem_Ioo (c := 0) one_pos hqr
+    (by simpa using hqr) (by simp)).exists_notMem_finite hfin
   replace haG : a ∉ G := fun h ↦ haG ⟨h, ha⟩
   replace hbG : b ∉ G := fun h ↦ hbG ⟨h, hb⟩
   obtain ⟨σ, hσ, hσs, hσG⟩ :=
@@ -163,6 +156,34 @@ private theorem exists_isArcBetween_isArcBetween (h : HasFiniteCrossings G) (hG 
 
 end Plane
 
+/-! ### Frontiers together with further curves -/
+
+section Family
+
+variable {X : Type*} [TopologicalSpace X] {𝓓 𝒞 : Set (Set X)}
+
+/-- The frontiers of the members of a family together with a family of closed sets are closed. -/
+theorem isClosed_of_mem_image_frontier_union (h𝒞 : ∀ σ ∈ 𝒞, IsClosed σ) :
+    ∀ A ∈ frontier '' 𝓓 ∪ 𝒞, IsClosed A := by
+  rintro _ (⟨D, -, rfl⟩ | hσ)
+  exacts [isClosed_frontier, h𝒞 _ hσ]
+
+/-- If the frontiers of the members of a family `𝓓` have finite pairwise intersections, and so have
+the members of a family `𝒞`, and if each member of `𝒞` meets each of the frontiers in finitely many
+points, then the frontiers and the members of `𝒞` together have finite pairwise intersections. -/
+theorem pairwise_finite_inter_image_frontier_union
+    (h𝓓 : 𝓓.Pairwise fun D D' ↦ (frontier D ∩ frontier D').Finite)
+    (h𝒞 : 𝒞.Pairwise fun σ τ ↦ (σ ∩ τ).Finite)
+    (h𝒞𝓓 : ∀ σ ∈ 𝒞, ∀ D ∈ 𝓓, (σ ∩ frontier D).Finite) :
+    (frontier '' 𝓓 ∪ 𝒞).Pairwise fun A B ↦ (A ∩ B).Finite := by
+  rintro _ (⟨D, hD, rfl⟩ | hσ) _ (⟨D', hD', rfl⟩ | hτ) hne
+  · exact h𝓓 hD hD' fun h ↦ hne (h ▸ rfl)
+  · exact inter_comm _ (frontier D) ▸ h𝒞𝓓 _ hτ D hD
+  · exact h𝒞𝓓 _ hσ D' hD'
+  · exact h𝒞 hσ hτ hne
+
+end Family
+
 /-! ### Crosscuts in a surface -/
 
 variable {X : Type*} [TopologicalSpace X] [T2Space X] {D D' G σ : Set X} {a b : X}
@@ -187,7 +208,7 @@ theorem IsTameDisc.hasFiniteCrossings_of_isArcBetween (hX : IsLocallyPlanar X) (
   have hJ' : IsJordanCurve (e ⁻¹' (σ ∪ α)) :=
     .of_image ((he.isEmbedding.isInducing.isCompact_preimage_iff (union_subset hσe hαe)).2
       hJ.isCompact) he.continuous.continuousOn he.injective.injOn (himg.symm ▸ hJ)
-  obtain ⟨h₁, h₂⟩ := isTameDisc_image_filledHull he hJ'
+  obtain ⟨h₁, h₂⟩ := he.isTameDisc_image_filledHull hJ'
   have h := h₁.hasFiniteCrossings_frontier hX
   rw [h₂, himg] at h
   exact h.mono subset_union_left
@@ -296,23 +317,19 @@ private theorem IsLocallyPlanar.exists_crosscut_of_family (hX : IsLocallyPlanar 
   -- The new crosscut has to meet all the other curves finitely often.
   let 𝒜 : Set (Set X) := frontier '' (𝓓 \ {D}) ∪ 𝒞
   have h𝒜 : 𝒜.Finite := (h𝓓.sdiff.image _).union hfin
-  have h𝒜c : ∀ A ∈ 𝒜, IsClosed A := by
-    rintro A (⟨E, -, rfl⟩ | hA)
-    exacts [isClosed_frontier, (hcl A hA).1]
+  have h𝒜c : ∀ A ∈ 𝒜, IsClosed A :=
+    isClosed_of_mem_image_frontier_union fun σ hσ ↦ (hcl σ hσ).1
   have h𝒜D : (⋃₀ 𝒜 ∩ frontier D).Finite := by
     rw [sUnion_eq_biUnion, iUnion₂_inter]
     refine h𝒜.biUnion ?_
     rintro A (⟨E, hE, rfl⟩ | hA)
     exacts [hpw hE.1 hD hE.2, h𝒞𝓓 A hA D hD]
   have h𝒜f : HasFiniteCrossings (⋃₀ 𝒜) := by
-    refine .sUnion h𝒜 hX.hasFiniteCrossings_empty h𝒜c ?_ ?_
-    · rintro _ (⟨E, hE, rfl⟩ | hA) _ (⟨E', hE', rfl⟩ | hB) hAB
-      · exact hpw hE.1 hE'.1 fun h ↦ hAB (h ▸ rfl)
-      · exact inter_comm _ (frontier E) ▸ h𝒞𝓓 _ hB E hE.1
-      · exact h𝒞𝓓 _ hA E' hE'.1
-      · exact hpw𝒞 hA hB hAB
-    · rintro A (⟨E, hE, rfl⟩ | hA)
-      exacts [(htame E hE.1).hasFiniteCrossings_frontier hX, (hcl A hA).2]
+    refine .sUnion h𝒜 hX.hasFiniteCrossings_empty h𝒜c
+      (pairwise_finite_inter_image_frontier_union (hpw.mono sdiff_subset) hpw𝒞
+        fun σ hσ E hE ↦ h𝒞𝓓 σ hσ E hE.1) ?_
+    rintro A (⟨E, hE, rfl⟩ | hA)
+    exacts [(htame E hE.1).hasFiniteCrossings_frontier hX, (hcl A hA).2]
   obtain ⟨a, b, σ, hσ, hσf, hσD, hσG, hσn⟩ := (htame D hD).exists_crosscut (htame D' hD') h𝒜f
     (h𝒜.isClosed_sUnion h𝒜c) (subset_sUnion_of_mem (Or.inl ⟨D', ⟨hD', hDD'⟩, rfl⟩)) h𝒜D
     (inter_comm (frontier D') _ ▸ not_nontrivial_iff.1 hnt) hne

@@ -55,8 +55,8 @@ private theorem exists_isDiscSubdivision_of_crosscuts (h𝓓 : 𝓓.Finite)
         ∃ σ ∈ 𝒞, (∃ a ∈ frontier D, ∃ b ∈ frontier D, IsArcBetween a b σ) ∧ σ ⊆ D ∧
           (σ ∩ frontier D').Nontrivial) :
     ∃ 𝓕, IsDiscSubdivision 𝓕 D ∧ (∀ D' ∈ 𝓓, frontier D' ∩ D ⊆ discGrid 𝓕) ∧
-      ∀ G, (∀ D' ∈ 𝓓, HasFiniteBoundaryIn (frontier D') G) →
-        (∀ σ ∈ 𝒞, HasFiniteBoundaryIn σ G) → ∀ A ∈ 𝓕, HasFiniteBoundaryIn (frontier A) G := by
+      ∀ G, (∀ D' ∈ 𝓓, IsRelOpenExceptFinite (frontier D') G) →
+        (∀ σ ∈ 𝒞, IsRelOpenExceptFinite σ G) → ∀ A ∈ 𝓕, IsRelOpenExceptFinite (frontier A) G := by
   -- First subdivide along the crosscuts.
   let 𝓑 : Set (Set X) :=
     {σ | σ ∈ 𝒞 ∧ (∃ a ∈ frontier D, ∃ b ∈ frontier D, IsArcBetween a b σ) ∧ σ ⊆ D}
@@ -102,32 +102,27 @@ private theorem exists_isDiscSubdivision_of_crosscuts (h𝓓 : 𝓓.Finite)
 
 /-- **A compact surface is subdivided into finitely many discs.** A compact Hausdorff space `X` that
 is locally planar is the union of finitely many tame discs with disjoint interiors, whose frontiers
-lie in a set `G` and have finite boundary in `G` in the sense of `TauCeti.HasFiniteBoundaryIn`. -/
+are relatively open in a set `G` apart from finitely many points, in the sense of
+`TauCeti.IsRelOpenExceptFinite`. -/
 theorem IsLocallyPlanar.exists_isDiscSubdivision_univ [CompactSpace X] (hX : IsLocallyPlanar X) :
     ∃ (𝓕 : Set (Set X)) (G : Set X), IsDiscSubdivision 𝓕 univ ∧
-      ∀ A ∈ 𝓕, HasFiniteBoundaryIn (frontier A) G := by
+      ∀ A ∈ 𝓕, IsRelOpenExceptFinite (frontier A) G := by
   obtain ⟨𝓓, h𝓓, htame, hpw, hcov⟩ := hX.exists_finite_isTameDisc_cover
   obtain ⟨𝒞, h𝒞, h𝒞c, h𝒞pw, h𝒞𝓓, hcross⟩ := hX.exists_crosscuts h𝓓 htame hpw
   -- The ambient graph consists of all frontiers and all crosscuts.
   let 𝒜 : Set (Set X) := frontier '' 𝓓 ∪ 𝒞
-  have h𝒜 : ∀ A ∈ 𝒜, HasFiniteBoundaryIn A (⋃₀ 𝒜) := by
-    refine fun A hA ↦ hasFiniteBoundaryIn_sUnion ((h𝓓.image _).union h𝒞) ?_ ?_ hA
-    · rintro _ (⟨D, -, rfl⟩ | hσ)
-      exacts [isClosed_frontier, h𝒞c _ hσ]
-    · rintro _ (⟨D, hD, rfl⟩ | hσ) _ (⟨D', hD', rfl⟩ | hτ) hne
-      · exact hpw hD hD' fun h ↦ hne (h ▸ rfl)
-      · exact inter_comm _ (frontier D) ▸ h𝒞𝓓 _ hτ D hD
-      · exact h𝒞𝓓 _ hσ D' hD'
-      · exact h𝒞pw hσ hτ hne
+  have h𝒜 : ∀ A ∈ 𝒜, IsRelOpenExceptFinite A (⋃₀ 𝒜) := fun A hA ↦
+    isRelOpenExceptFinite_sUnion ((h𝓓.image _).union h𝒞) (isClosed_of_mem_image_frontier_union h𝒞c)
+      (pairwise_finite_inter_image_frontier_union hpw h𝒞pw h𝒞𝓓) hA
   have hsub : ∀ D ∈ 𝓓, ∃ 𝓕, IsDiscSubdivision 𝓕 D ∧ (∀ D' ∈ 𝓓, frontier D' ∩ D ⊆ discGrid 𝓕) ∧
-      ∀ A ∈ 𝓕, HasFiniteBoundaryIn (frontier A) (⋃₀ 𝒜) := by
+      ∀ A ∈ 𝓕, IsRelOpenExceptFinite (frontier A) (⋃₀ 𝒜) := by
     intro D hD
     obtain ⟨𝓕, h, hg, hG⟩ := exists_isDiscSubdivision_of_crosscuts h𝓓 htame hpw h𝒞 h𝒞pw h𝒞𝓓 hD
       (hcross D hD)
     exact ⟨𝓕, h, hg, hG _ (fun D' hD' ↦ h𝒜 _ (Or.inl ⟨D', hD', rfl⟩)) fun σ hσ ↦ h𝒜 σ (Or.inr hσ)⟩
   -- Add the discs of the covering one after the other.
   suffices h : ∀ 𝓢 : Set (Set X), 𝓢.Finite → 𝓢 ⊆ 𝓓 → ∃ 𝓕, IsDiscSubdivision 𝓕 (⋃₀ 𝓢) ∧
-      ∀ A ∈ 𝓕, HasFiniteBoundaryIn (frontier A) (⋃₀ 𝒜) by
+      ∀ A ∈ 𝓕, IsRelOpenExceptFinite (frontier A) (⋃₀ 𝒜) by
     obtain ⟨𝓕, h𝓕, hG⟩ := h 𝓓 h𝓓 subset_rfl
     have : ⋃₀ 𝓓 = univ := univ_subset_iff.1 <| by
       rw [← hcov, sUnion_eq_biUnion]

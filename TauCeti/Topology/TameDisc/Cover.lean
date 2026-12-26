@@ -23,9 +23,10 @@ Radó's theorem that such a surface can be triangulated.
 The discs are chosen one after the other. Suppose that finitely many discs have been chosen, and let
 `G` be the union of their frontiers. Given a chart, we need a disc that contains a given smaller
 disc and whose frontier meets `G` finitely often. Away from the finitely many intersection points,
-`G` looks locally like a round circle in the plane, by the Schoenflies theorem used to define tame
-discs. So `G` can be crossed finitely often in the sense of `TauCeti.HasFiniteCrossings`, and there
-is a Jordan curve in the chart that encloses the smaller disc and has finite intersection with `G`
+`G` looks locally like a round circle in the plane, by the definition of tame discs as images of the
+closed unit disc under open embeddings of the plane. So `G` can be crossed finitely often in the
+sense of `TauCeti.HasFiniteCrossings`, and there is a Jordan curve in the chart that encloses the
+smaller disc and has finite intersection with `G`
 (`TauCeti.HasFiniteCrossings.exists_isJordanCurve`). By the Schoenflies theorem it bounds a tame
 disc. In this way no chosen disc has to be moved again.
 
@@ -113,7 +114,7 @@ theorem HasFiniteCrossings.exists_isTameDisc (h : HasFiniteCrossings G) (hG : Is
     {e : ℂ → X} (he : IsOpenEmbedding e) :
     ∃ D, IsTameDisc D ∧ e '' closedBall 0 1 ⊆ interior D ∧ (frontier D ∩ G).Finite := by
   obtain ⟨C, hC, hball, hfin⟩ := (h.preimage he).exists_isJordanCurve (hG.preimage he.continuous)
-  obtain ⟨hD, hDf⟩ := isTameDisc_image_filledHull he hC
+  obtain ⟨hD, hDf⟩ := he.isTameDisc_image_filledHull hC
   refine ⟨_, hD, ?_, ?_⟩
   · rintro _ ⟨z, hz, rfl⟩
     refine (mem_interior_iff_notMem_frontier (mem_image_of_mem e (hball hz).1)).2 ?_

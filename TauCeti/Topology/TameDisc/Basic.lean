@@ -24,9 +24,10 @@ are then the images of the open unit disc and of the unit circle, so that the fr
 curve.
 
 By the Schoenflies theorem every Jordan curve `C` in a chart bounds a tame disc
-(`TauCeti.isTameDisc_image_filledHull`). Together with the theorem on crosscuts of a Jordan domain
-this shows that an arc in a tame disc `D` with only its endpoints on the frontier cuts `D` into two
-tame discs (`TauCeti.IsTameDisc.exists_split`). This is the step used to subdivide a surface.
+(`Topology.IsOpenEmbedding.isTameDisc_image_filledHull`). Together with the theorem on crosscuts of
+a Jordan domain this shows that an arc in a tame disc `D` with only its endpoints on the frontier
+cuts `D` into two tame discs (`TauCeti.IsTameDisc.exists_split`). This is the step used to subdivide
+a surface.
 
 ## Main definitions
 
@@ -35,7 +36,8 @@ tame discs (`TauCeti.IsTameDisc.exists_split`). This is the step used to subdivi
 ## Main results
 
 * `TauCeti.IsTameDisc.isJordanCurve_frontier`: the frontier of a tame disc is a Jordan curve.
-* `TauCeti.isTameDisc_image_filledHull`: a Jordan curve in a chart bounds a tame disc.
+* `Topology.IsOpenEmbedding.isTameDisc_image_filledHull`: a Jordan curve in a chart bounds a tame
+  disc.
 * `TauCeti.IsTameDisc.exists_split`: a crosscut divides a tame disc into two tame discs.
 -/
 
@@ -69,7 +71,8 @@ theorem _root_.Topology.IsOpenEmbedding.interior_image_closedBall {e : ℂ → X
 /-- The frontier of a tame disc in a Hausdorff space is the image of the unit circle. -/
 theorem _root_.Topology.IsOpenEmbedding.frontier_image_closedBall [T2Space X] {e : ℂ → X}
     (he : IsOpenEmbedding e) : frontier (e '' closedBall 0 1) = e '' sphere 0 1 := by
-  rw [he.frontier_image (isCompact_closedBall 0 1), frontier_closedBall _ one_ne_zero]
+  rw [he.frontier_image ((isCompact_closedBall 0 1).image he.continuous).isClosed,
+    frontier_closedBall _ one_ne_zero]
 
 namespace IsTameDisc
 
@@ -110,8 +113,8 @@ end IsTameDisc
 /-- **A Jordan curve in a chart bounds a tame disc**, by the Schoenflies theorem: for an open
 embedding `e` of the plane and a Jordan curve `C` in the plane, `e '' filledHull C` is a tame disc
 with frontier `e '' C`. -/
-theorem isTameDisc_image_filledHull [T2Space X] {e : ℂ → X} (he : IsOpenEmbedding e) {C : Set ℂ}
-    (hC : IsJordanCurve C) :
+theorem _root_.Topology.IsOpenEmbedding.isTameDisc_image_filledHull [T2Space X] {e : ℂ → X}
+    (he : IsOpenEmbedding e) {C : Set ℂ} (hC : IsJordanCurve C) :
     IsTameDisc (e '' filledHull C) ∧ frontier (e '' filledHull C) = e '' C := by
   obtain ⟨h, hs, -, hb⟩ := hC.exists_homeomorph_image_sphere
   have he' : IsOpenEmbedding (e ∘ h) := he.comp h.isOpenEmbedding
@@ -149,12 +152,9 @@ theorem IsTameDisc.exists_split [T2Space X] (hD : IsTameDisc D) (hσ : IsArcBetw
     rw [← image_pair, he.injective.mem_set_image]
     exact ht'.2
   obtain ⟨α, β, -, -, hu, -, hJα, hJβ, hcup, hcap⟩ :=
-    hγc.exists_filledHull_union_filledHull_eq_closure isOpen_ball isBounded_ball
-      (by rw [frontier_ball _ one_ne_zero]; exact isJordanCurve_sphere 0 one_pos)
-  rw [frontier_ball _ one_ne_zero] at hu
-  rw [closure_ball _ one_ne_zero] at hcup
-  obtain ⟨h₁, h₁'⟩ := isTameDisc_image_filledHull he hJα
-  obtain ⟨h₂, h₂'⟩ := isTameDisc_image_filledHull he hJβ
+    hγc.exists_filledHull_union_filledHull_eq_closedBall
+  obtain ⟨h₁, h₁'⟩ := he.isTameDisc_image_filledHull hJα
+  obtain ⟨h₂, h₂'⟩ := he.isTameDisc_image_filledHull hJβ
   refine ⟨_, _, h₁, h₂, ?_, ?_, ?_, ?_, ?_⟩
   · rw [← image_union, hcup]
   · rw [← image_inter he.injective, hcap, hγσ']

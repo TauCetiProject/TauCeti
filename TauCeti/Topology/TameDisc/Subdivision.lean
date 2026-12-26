@@ -14,17 +14,17 @@ import TauCeti.Topology.Frontier
 
 A *subdivision* of a set `D` into tame discs is a finite family `𝓕` of tame discs with disjoint
 interiors and union `D` (`TauCeti.IsDiscSubdivision`). Its *grid* is the union of the frontiers of
-its members (`TauCeti.discGrid`), a finite graph that contains the frontier of `D`.
+its members (`TauCeti.discGrid`), a closed set that contains the frontier of `D`.
 
 An arc in `D` that meets the grid exactly in its two endpoints runs through the interior of a single
 member, and divides that member into two tame discs. So the subdivision can be refined to have the
 arc in its grid. Repeating this, we refine it to have in its grid the part in `D` of any curve that
 is cut into arcs by the grid, and of finitely many such curves.
 
-We also keep track of the relation of the frontiers of the discs to an ambient graph `G` that
-contains all the curves: these frontiers have finite boundary in `G`
-(`TauCeti.HasFiniteBoundaryIn`) if the curves do. This is what allows one to compare the
-subdivisions of two overlapping discs of a surface.
+We also keep track of the relation of the frontiers of the discs to an ambient set `G` that contains
+all the curves: these frontiers are relatively open in `G` apart from finitely many points
+(`TauCeti.IsRelOpenExceptFinite`) if the curves are. In this case the grid is a finite graph. This
+is what allows one to compare the subdivisions of two overlapping discs of a surface.
 
 ## Main definitions
 
@@ -103,6 +103,10 @@ theorem subset (h : IsDiscSubdivision 𝓕 D) (hA : A ∈ 𝓕) : A ⊆ D :=
 
 variable [T2Space X]
 
+/-- A set that is subdivided into tame discs is closed. -/
+theorem isClosed (h : IsDiscSubdivision 𝓕 D) : IsClosed D :=
+  h.sUnion_eq ▸ h.finite.isClosed_sUnion fun A hA ↦ (h.isTameDisc A hA).isClosed
+
 /-- The interior of a member of a subdivision does not meet the frontier of a member. -/
 theorem disjoint_interior_frontier (h : IsDiscSubdivision 𝓕 D) (hA : A ∈ 𝓕) (hB : B ∈ 𝓕) :
     Disjoint (interior A) (frontier B) := by
@@ -138,9 +142,7 @@ theorem exists_mem_interior (h : IsDiscSubdivision 𝓕 D) (hx : x ∈ D) (hxg :
 theorem frontier_subset (h : IsDiscSubdivision 𝓕 D) : frontier D ⊆ discGrid 𝓕 := by
   intro x hx
   by_contra hxg
-  have hD : IsClosed D :=
-    h.sUnion_eq ▸ h.finite.isClosed_sUnion fun A hA ↦ (h.isTameDisc A hA).isClosed
-  obtain ⟨A, hA, hxA⟩ := h.exists_mem_interior (hD.frontier_subset hx) hxg
+  obtain ⟨A, hA, hxA⟩ := h.exists_mem_interior (h.isClosed.frontier_subset hx) hxg
   exact disjoint_left.1 _root_.disjoint_interior_frontier (interior_mono (h.subset hA) hxA) hx
 
 /-- An arc in `D` that meets the grid of a subdivision of `D` exactly in its two endpoints runs
@@ -176,13 +178,13 @@ theorem exists_sdiff_subset_interior (h : IsDiscSubdivision 𝓕 D) (hσ : IsArc
 
 /-- **Refining a subdivision along an arc.** If an arc `σ` in `D` meets the grid of a subdivision of
 `D` exactly in its two endpoints, then some subdivision of `D` has the grid enlarged by `σ`. If `σ`
-and the frontiers of the discs have finite boundary in a set `G`, so do the frontiers of the new
-discs. -/
+and the frontiers of the discs are relatively open in a set `G` apart from finitely many points, so
+are the frontiers of the new discs. -/
 theorem exists_insert_arc (h : IsDiscSubdivision 𝓕 D) (hσ : IsArcBetween a b σ) (hσD : σ ⊆ D)
     (hσg : σ ∩ discGrid 𝓕 = {a, b}) :
     ∃ 𝓕', IsDiscSubdivision 𝓕' D ∧ discGrid 𝓕' = discGrid 𝓕 ∪ σ ∧
-      ∀ G, HasFiniteBoundaryIn σ G → (∀ A ∈ 𝓕, HasFiniteBoundaryIn (frontier A) G) →
-        ∀ A ∈ 𝓕', HasFiniteBoundaryIn (frontier A) G := by
+      ∀ G, IsRelOpenExceptFinite σ G → (∀ A ∈ 𝓕, IsRelOpenExceptFinite (frontier A) G) →
+        ∀ A ∈ 𝓕', IsRelOpenExceptFinite (frontier A) G := by
   obtain ⟨A, hA, hint, hend⟩ := h.exists_sdiff_subset_interior hσ hσD hσg
   have hAt := h.isTameDisc A hA
   -- Divide this member along the arc.
@@ -208,12 +210,13 @@ theorem exists_insert_arc (h : IsDiscSubdivision 𝓕 D) (hσ : IsArcBetween a b
     · exact (h.pairwise_disjoint_interior hA hB.1 (Ne.symm hB.2)).mono_left hA₁
   · rw [discGrid_insert, discGrid_insert, ← union_assoc, hfr, union_right_comm, ← discGrid_insert,
       hsub]
-  -- The new frontiers have finite boundary in the union of the old frontier and the arc.
+  -- The new frontiers are relatively open in the union of the old frontier and the arc, apart from
+  -- finitely many points.
   · have hAσ : (frontier A ∩ σ).Finite := (toFinite ({a, b} : Set X)).subset fun x hx ↦
       hσg.subset ⟨hx.2, frontier_subset_discGrid hA hx.1⟩
     have key : ∀ J₁ J₂ : Set X, J₁ ∪ J₂ = frontier A ∪ σ → σ ⊆ J₁ → J₁ ∩ J₂ ⊆ σ → IsClosed J₂ →
-        HasFiniteBoundaryIn J₁ (frontier A ∪ σ) := fun J₁ J₂ hJ hσJ hJσ hcl ↦
-      hasFiniteBoundaryIn_of_union_eq hJ hσJ hJσ isClosed_frontier hcl hAσ
+        IsRelOpenExceptFinite J₁ (frontier A ∪ σ) := fun J₁ J₂ hJ hσJ hJσ hcl ↦
+      isRelOpenExceptFinite_of_union_eq hJ hσJ hJσ isClosed_frontier hcl hAσ
     have hJσ : frontier A₁ ∩ frontier A₂ ⊆ σ :=
       hcap ▸ inter_subset_inter h₁.frontier_subset h₂.frontier_subset
     intro G hσG hG
@@ -225,13 +228,13 @@ theorem exists_insert_arc (h : IsDiscSubdivision 𝓕 D) (hσ : IsArcBetween a b
 
 /-- Refining a subdivision along finitely many arcs, each of which meets the grid exactly in its two
 endpoints, and which meet each other only in the grid. -/
-theorem exists_insert_arcs (h𝒯 : 𝒯.Finite) (h : IsDiscSubdivision 𝓕 D)
+private theorem exists_insert_arcs (h𝒯 : 𝒯.Finite) (h : IsDiscSubdivision 𝓕 D)
     (hD : ∀ τ ∈ 𝒯, τ ⊆ D)
     (harc : ∀ τ ∈ 𝒯, ∃ a b, IsArcBetween a b τ ∧ τ ∩ discGrid 𝓕 = {a, b})
     (hpw : 𝒯.Pairwise fun τ τ' ↦ τ ∩ τ' ⊆ discGrid 𝓕) :
     ∃ 𝓕', IsDiscSubdivision 𝓕' D ∧ discGrid 𝓕' = discGrid 𝓕 ∪ ⋃₀ 𝒯 ∧
-      ∀ G, (∀ τ ∈ 𝒯, HasFiniteBoundaryIn τ G) → (∀ A ∈ 𝓕, HasFiniteBoundaryIn (frontier A) G) →
-        ∀ A ∈ 𝓕', HasFiniteBoundaryIn (frontier A) G := by
+      ∀ G, (∀ τ ∈ 𝒯, IsRelOpenExceptFinite τ G) → (∀ A ∈ 𝓕, IsRelOpenExceptFinite (frontier A) G) →
+        ∀ A ∈ 𝓕', IsRelOpenExceptFinite (frontier A) G := by
   induction 𝒯, h𝒯 using Set.Finite.induction_on generalizing 𝓕 with
   | empty => exact ⟨𝓕, h, by simp, fun _ _ h ↦ h⟩
   | @insert τ 𝒯 hτ _ ih =>
@@ -253,12 +256,12 @@ theorem exists_insert_arcs (h𝒯 : 𝒯.Finite) (h : IsDiscSubdivision 𝓕 D)
 
 /-- Refining a subdivision of `D` along a curve `B` that is cut into arcs by the grid: the new grid
 contains the part of `B` in `D`. -/
-theorem exists_insert_curve (h : IsDiscSubdivision 𝓕 D) (hfin : (B ∩ discGrid 𝓕).Finite)
+private theorem exists_insert_curve (h : IsDiscSubdivision 𝓕 D) (hfin : (B ∩ discGrid 𝓕).Finite)
     (hB : IsArcSubdivision 𝒯 B (B ∩ discGrid 𝓕)) :
     ∃ 𝓕', IsDiscSubdivision 𝓕' D ∧ discGrid 𝓕 ⊆ discGrid 𝓕' ∧ discGrid 𝓕' ⊆ discGrid 𝓕 ∪ B ∧
       B ∩ D ⊆ discGrid 𝓕' ∧
-      ∀ G, HasFiniteBoundaryIn B G → (∀ A ∈ 𝓕, HasFiniteBoundaryIn (frontier A) G) →
-        ∀ A ∈ 𝓕', HasFiniteBoundaryIn (frontier A) G := by
+      ∀ G, IsRelOpenExceptFinite B G → (∀ A ∈ 𝓕, IsRelOpenExceptFinite (frontier A) G) →
+        ∀ A ∈ 𝓕', IsRelOpenExceptFinite (frontier A) G := by
   have harc : ∀ τ ∈ 𝒯, ∃ a b, IsArcBetween a b τ ∧ τ ∩ discGrid 𝓕 = {a, b} := fun τ hτ ↦ by
     obtain ⟨a, b, hab, hF⟩ := hB.exists_isArcBetween τ hτ
     exact ⟨a, b, hab, by rw [← hF, ← inter_assoc, inter_eq_left.2 (hB.subset hτ)]⟩
@@ -267,7 +270,7 @@ theorem exists_insert_curve (h : IsDiscSubdivision 𝓕 D) (hfin : (B ∩ discGr
     (fun τ hτ ↦ hτ.2) (fun τ hτ ↦ harc τ hτ.1)
     fun τ hτ τ' hτ' hne ↦ (hB.pairwise_inter_subset hτ.1 hτ'.1 hne).trans inter_subset_right
   refine ⟨𝓕', h', hg ▸ subset_union_left, ?_, ?_, fun G hBG ↦ hG G fun τ hτ ↦
-    (hB.hasFiniteBoundaryIn hfin hτ.1).trans hBG⟩
+    (hB.isRelOpenExceptFinite hfin hτ.1).trans hBG⟩
   · exact hg ▸ union_subset_union_right _ (sUnion_subset fun τ hτ ↦ hB.subset hτ.1)
   rintro x ⟨hxB, hxD⟩
   rw [hg]
@@ -277,13 +280,11 @@ theorem exists_insert_curve (h : IsDiscSubdivision 𝓕 D) (hfin : (B ∩ discGr
   refine Or.inr ⟨τ, ⟨hτ, ?_⟩, hxτ⟩
   -- The arc through `x` does not meet the frontier of `D` except in its endpoints.
   obtain ⟨a, b, hab, hτg⟩ := harc τ hτ
-  have hD : IsClosed D :=
-    h.sUnion_eq ▸ h.finite.isClosed_sUnion fun A hA ↦ (h.isTameDisc A hA).isClosed
   have hin : τ \ {a, b} ⊆ D := by
     refine hab.isConnected_sdiff.isPreconnected.subset_of_disjoint_frontier
       (disjoint_left.2 fun y hy hyD ↦ hy.2 (hτg.subset ⟨hy.1, h.frontier_subset hyD⟩))
       ⟨x, ⟨hxτ, fun hx ↦ hxg (hτg.symm.subset hx).2⟩, hxD⟩
-  exact hab.closure_sdiff ▸ closure_minimal hin hD
+  exact hab.closure_sdiff ▸ closure_minimal hin h.isClosed
 
 /-- **Refining a subdivision along finitely many curves.** Let `𝓑` be a finite family of sets with
 finite pairwise intersections that also have finite intersection with the grid of a subdivision
@@ -295,8 +296,8 @@ theorem exists_insert_curves (h𝓑 : 𝓑.Finite) (h : IsDiscSubdivision 𝓕 D
     (hcut : ∀ B ∈ 𝓑, ∀ F : Set X, F.Finite → B ∩ discGrid 𝓕 ⊆ F → ∃ 𝒯, IsArcSubdivision 𝒯 B F) :
     ∃ 𝓕', IsDiscSubdivision 𝓕' D ∧ discGrid 𝓕 ⊆ discGrid 𝓕' ∧ discGrid 𝓕' ⊆ discGrid 𝓕 ∪ ⋃₀ 𝓑 ∧
       (∀ B ∈ 𝓑, B ∩ D ⊆ discGrid 𝓕') ∧
-      ∀ G, (∀ B ∈ 𝓑, HasFiniteBoundaryIn B G) → (∀ A ∈ 𝓕, HasFiniteBoundaryIn (frontier A) G) →
-        ∀ A ∈ 𝓕', HasFiniteBoundaryIn (frontier A) G := by
+      ∀ G, (∀ B ∈ 𝓑, IsRelOpenExceptFinite B G) → (∀ A ∈ 𝓕, IsRelOpenExceptFinite (frontier A) G) →
+        ∀ A ∈ 𝓕', IsRelOpenExceptFinite (frontier A) G := by
   induction 𝓑, h𝓑 using Set.Finite.induction_on generalizing 𝓕 with
   | empty => exact ⟨𝓕, h, subset_rfl, by simp, by simp, fun _ _ h ↦ h⟩
   | @insert B 𝓑 hB _ ih =>
@@ -324,8 +325,6 @@ theorem exists_union {𝓖 : Set (Set X)} {T : Set X} (h : IsDiscSubdivision �
     (hT : IsDiscSubdivision 𝓖 T)
     (hside : ∀ A ∈ 𝓕, interior A ⊆ T ∨ Disjoint (interior A) T) :
     ∃ 𝓗 ⊆ 𝓕 ∪ 𝓖, IsDiscSubdivision 𝓗 (D ∪ T) := by
-  have hTc : IsClosed T :=
-    hT.sUnion_eq ▸ hT.finite.isClosed_sUnion fun A hA ↦ (hT.isTameDisc A hA).isClosed
   let 𝓕' : Set (Set X) := {A | A ∈ 𝓕 ∧ Disjoint (interior A) T}
   have h𝓕' : 𝓕' ⊆ 𝓕 := fun A hA ↦ hA.1
   refine ⟨𝓕' ∪ 𝓖, union_subset_union_left 𝓖 h𝓕', (h.finite.subset h𝓕').union hT.finite, ?_, ?_, ?_⟩
@@ -338,7 +337,7 @@ theorem exists_union {𝓖 : Set (Set X)} {T : Set X} (h : IsDiscSubdivision �
     · exact Or.inr hxT
     obtain ⟨A, hA, hxA⟩ := h.sUnion_eq.symm ▸ hx
     refine Or.inl ⟨A, ⟨hA, (hside A hA).resolve_left fun hAT ↦ hxT ?_⟩, hxA⟩
-    exact closure_minimal hAT hTc ((h.isTameDisc A hA).closure_interior.symm ▸ hxA)
+    exact closure_minimal hAT hT.isClosed ((h.isTameDisc A hA).closure_interior.symm ▸ hxA)
   · have hdisj : ∀ A ∈ 𝓕', ∀ B ∈ 𝓖, Disjoint (interior A) (interior B) := fun A hA B hB ↦
       hA.2.mono_right (interior_subset.trans (hT.subset hB))
     exact pairwise_union.2 ⟨h.pairwise_disjoint_interior.mono h𝓕', hT.pairwise_disjoint_interior,
