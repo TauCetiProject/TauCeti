@@ -67,12 +67,14 @@ with `σ_ℓ` restricted to the real field.
 
 For an automorphism `σ` of `K(ζ_m) / K`, the **smoothed** number `σ(c_m) / c_m`, written
 multiplicatively `c_m ^ (σ - 1)`, is the value of a unit of the ring of integers of `K(ζ_m)` (the
-integral closure of `ℤ`) unless `m = p = 1`, even when `c_m` itself is not a unit. If `σ` raises
-`ζ_m` to the power `a` and `p ∣ m`, it is the cyclotomic ratio `(ζ_m ^ a - 1) / (ζ_m - 1)`. Since
+integral closure of `ℤ`) unless `m = p = 1`, even when `c_m` itself is not a unit; this needs no
+irreducibility of a cyclotomic polynomial. If `σ` raises `ζ_m` to the power `a`, `p ∣ m` and
+`Φ_{mp}` is irreducible over `K`, it is the cyclotomic ratio `(ζ_m ^ a - 1) / (ζ_m - 1)`. Since
 the norms between levels commute with restriction of automorphisms, the smoothed numbers attached
 to an automorphism `τ` of `K(ζ_{mℓ}) / K` and to its restriction `σ` to `K(ζ_m)` satisfy the norm
-relations of `c`, with the same Euler factor `1 - σ_ℓ⁻¹` at a prime `ℓ ∤ mp`. This applies to the
-automorphisms raising `ζ_{mℓ}` and `ζ_m` to the same power `a`.
+relations of `c` when `Φ_{mℓp}` is irreducible over `K`, with the same Euler factor `1 - σ_ℓ⁻¹`
+at a prime `ℓ ∤ mp`. This applies to the automorphisms raising `ζ_{mℓ}` and `ζ_m` to the same
+power `a`.
 
 ## Main definitions
 
@@ -118,8 +120,8 @@ automorphisms raising `ζ_{mℓ}` and `ζ_m` to the same power `a`.
   `norm_realExtendedCyclotomicNumber_mul_eq_div_restrictNormal_apply` (in the namespace
   `TauCeti.CompatibleCyclotomicTower`): the norm relations of `c^+`.
 * `apply_extendedCyclotomicNumber_div_eq_cyclotomicRatio_of_dvd` (in the namespace
-  `TauCeti.CompatibleCyclotomicTower`): `σ(c_m) / c_m = (ζ_m ^ a - 1) / (ζ_m - 1)` if `p ∣ m` and
-  `σ ζ_m = ζ_m ^ a`.
+  `TauCeti.CompatibleCyclotomicTower`): `σ(c_m) / c_m = (ζ_m ^ a - 1) / (ζ_m - 1)` if `p ∣ m`,
+  `σ ζ_m = ζ_m ^ a` and `Φ_{mp}` is irreducible over `K`.
 * `TauCeti.CompatibleCyclotomicTower.isIntegral_apply_extendedCyclotomicNumber_div` and
   `TauCeti.CompatibleCyclotomicTower.exists_unit_eq_apply_extendedCyclotomicNumber_div`: the
   smoothed numbers are integral over `ℤ`, and unless `m = p = 1` they are units of the ring of
@@ -476,12 +478,13 @@ theorem norm_realExtendedCyclotomicNumber_mul_eq_div_restrictNormal_apply {ℓ :
 /-! ### The smoothed cyclotomic numbers
 
 For an automorphism `σ` of `K(ζ_m) / K`, the quotient `σ(c_m) / c_m` is the smoothing
-`c_m ^ (σ - 1)` of `c_m`. When `σ` raises `ζ_m` to the power `a` and `p ∣ m`, it is the cyclotomic
-ratio `(ζ_m ^ a - 1) / (ζ_m - 1)`. Unless `m = p = 1` it is a unit of the integral closure of `ℤ`,
-and the smoothed numbers attached to an automorphism of `K(ζ_{mℓ}) / K` and to its restriction to
-`K(ζ_m)` satisfy the same norm relations as `c`, since the norm commutes with restriction. By
-`TauCeti.CompatibleCyclotomicTower.restrictNormal_eq_of_apply_zeta`, this covers the automorphisms
-raising `ζ_{mℓ}` and `ζ_m` to the same power `a`. -/
+`c_m ^ (σ - 1)` of `c_m`. When `σ` raises `ζ_m` to the power `a`, `p ∣ m` and `Φ_{mp}` is
+irreducible over `K`, it is the cyclotomic ratio `(ζ_m ^ a - 1) / (ζ_m - 1)`. Unless `m = p = 1` it
+is a unit of the integral closure of `ℤ`, with no irreducibility hypothesis. When `Φ_{mℓp}` is
+irreducible over `K`, the smoothed numbers attached to an automorphism of `K(ζ_{mℓ}) / K` and to its
+restriction to `K(ζ_m)` satisfy the same norm relations as `c`, since the norm commutes with
+restriction. By `TauCeti.CompatibleCyclotomicTower.restrictNormal_eq_of_apply_zeta`, this covers
+the automorphisms raising `ζ_{mℓ}` and `ζ_m` to the same power `a`. -/
 
 /-- **The smoothed number when `p ∣ m`.** If `p` divides `m` and `σ` is an automorphism of
 `K(ζ_m) / K` with `σ ζ_m = ζ_m ^ a`, then `σ(c_m) / c_m` is the cyclotomic ratio
