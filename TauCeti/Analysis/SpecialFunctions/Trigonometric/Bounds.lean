@@ -74,6 +74,15 @@ This gives the uniform vertical-line bound `‖Complex.cot z‖ ≤ 2 / |Real.si
 `|Real.sinh z.im| ≤ ‖Complex.sin z‖` (`Complex.abs_sinh_im_le_norm_sin`), and
 `‖Complex.cos z‖ ^ 2 + ‖Complex.sin z‖ ^ 2 = Real.cosh (2 * z.im)`
 (`Complex.sq_norm_cos_add_sq_norm_sin`).
+Both norms are at most `Real.cosh z.im` (`Complex.norm_cos_le_cosh_im`,
+`Complex.norm_sin_le_cosh_im`).
+For real `b` and positive `a`, the supremum of `‖Complex.cos (b * z)‖` on `|Im z| < a` is
+`Real.cosh (a * b)` (`Real.isLUB_norm_cos_mul_strip`). This gives the strip norm in the
+sharpness example of Trefethen and Weideman, *The exponentially convergent trapezoidal rule*,
+following Theorem 2.2.
+For `c : ℂ` and `|Im z| ≤ a`, the lower bound `‖c‖ - Real.cosh a ≤ ‖c - Complex.cos z‖`
+bounds the norm of `1 / (c - Complex.cos z)` by `1 / (‖c‖ - Real.cosh a)` when
+`Real.cosh a < ‖c‖`.
 -/
 
 public section
@@ -556,6 +565,14 @@ theorem abs_sinh_im_le_norm_sin (z : ℂ) : |Real.sinh z.im| ≤ ‖sin z‖ := 
   rw [cos_pi_div_two_sub] at h
   simpa using h
 
+/-- The norm of the complex cosine is at most `Real.cosh z.im`. -/
+theorem norm_cos_le_cosh_im (z : ℂ) : ‖cos z‖ ≤ Real.cosh z.im := by
+  simpa [cosh_mul_I, norm_exp, Real.cosh_eq, add_comm] using norm_cosh_le (z * I)
+
+/-- The norm of the complex sine is at most `Real.cosh z.im`. -/
+theorem norm_sin_le_cosh_im (z : ℂ) : ‖sin z‖ ≤ Real.cosh z.im := by
+  simpa [cos_pi_div_two_sub] using norm_cos_le_cosh_im (π / 2 - z)
+
 /-- On a vertical line with `Real.sin z.re ≠ 0`, the norm of cotangent is bounded independently
 of the imaginary part. -/
 theorem norm_cot_le_two_div_abs_sin_re {z : ℂ} (hz : Real.sin z.re ≠ 0) :
@@ -566,5 +583,41 @@ theorem norm_cot_le_two_div_abs_sin_re {z : ℂ} (hz : Real.sin z.re ≠ 0) :
       mul_le_mul (norm_cos_le_exp_abs_im z) (norm_inv_sin_le hz) (norm_nonneg _)
         (Real.exp_pos _).le
     _ = 2 / |Real.sin z.re| := by rw [mul_left_comm, ← Real.exp_add]; simp
+
+end Complex
+
+open Complex Filter Set Topology in
+/-- For real frequency `b` the norm of `cos (b z)` has supremum `cosh (a b)` on
+the open strip `|Im z| < a` of positive half-width `a`. -/
+theorem Real.isLUB_norm_cos_mul_strip (b : ℝ) {a : ℝ} (ha : 0 < a) :
+    IsLUB ((fun z : ℂ ↦ ‖Complex.cos (b * z)‖) '' {z | |z.im| < a}) (Real.cosh (a * b)) := by
+  refine isLUB_of_mem_closure ?_ ?_
+  · rintro _ ⟨z, hz, rfl⟩
+    refine (norm_cos_le_cosh_im (b * z)).trans ?_
+    rw [Real.cosh_le_cosh, im_ofReal_mul, abs_mul, abs_mul, abs_of_pos ha, mul_comm]
+    exact mul_le_mul_of_nonneg_right (le_of_lt hz) (abs_nonneg b)
+  · -- Approach the boundary along the imaginary axis from inside the strip.
+    have h : Continuous (fun t : ℝ ↦ Real.cosh (t * b)) := by fun_prop
+    refine mem_closure_of_tendsto (h.continuousWithinAt (s := Iio a)) ?_
+    filter_upwards [Ioo_mem_nhdsLT ha] with t ht
+    refine ⟨t * I, by simpa [abs_of_pos ht.1] using ht.2, ?_⟩
+    dsimp only
+    rw [← mul_assoc, ← ofReal_mul, mul_comm b, cos_mul_I, ← ofReal_cosh,
+      Complex.norm_of_nonneg (Real.cosh_pos _).le]
+
+namespace Complex
+
+/-- On the strip `|Im z| ≤ a`, the denominator `c - cos z` has norm at least `‖c‖ - cosh a`. -/
+theorem norm_sub_cosh_le_norm_sub_cos (c : ℂ) {a : ℝ} {z : ℂ} (hz : |z.im| ≤ a) :
+    ‖c‖ - Real.cosh a ≤ ‖c - cos z‖ :=
+  (sub_le_sub_left ((norm_cos_le_cosh_im z).trans
+    (Real.cosh_le_cosh.mpr (hz.trans (le_abs_self a)))) _).trans (norm_sub_norm_le _ _)
+
+/-- For `cosh a < ‖c‖`, the norm of `1 / (c - cos z)` is at most `1 / (‖c‖ - cosh a)`
+throughout the strip `|Im z| ≤ a`. -/
+theorem norm_one_div_sub_cos_le {c : ℂ} {a : ℝ} (ha : Real.cosh a < ‖c‖) {z : ℂ}
+    (hz : |z.im| ≤ a) : ‖1 / (c - cos z)‖ ≤ 1 / (‖c‖ - Real.cosh a) := by
+  rw [norm_div, norm_one]
+  exact one_div_le_one_div_of_le (sub_pos.mpr ha) (norm_sub_cosh_le_norm_sub_cos c hz)
 
 end Complex

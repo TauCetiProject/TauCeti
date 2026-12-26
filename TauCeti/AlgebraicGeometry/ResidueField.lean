@@ -74,8 +74,17 @@ give residue-field generators even after restricting the source to an open subsc
 * `AlgebraicGeometry.Scheme.Hom.isIso_residueFieldMap_of_lift`: a lift along `f` of a morphism
   `Spec A ⟶ X` from a local ring, inducing an isomorphism of residue fields, sends the closed point
   to a preimage of `x` at which `f` induces an isomorphism of residue fields.
+* `AlgebraicGeometry.Scheme.evaluation_res_apply`: the value of a section at a point does not
+  change under restriction to a smaller open set containing the point.
 * `AlgebraicGeometry.Scheme.Spec.closure_range_Γevaluation_eq_top`: affine coordinate values
-  generate the residue field.
+  generate the residue field; `AlgebraicGeometry.Scheme.Spec.exists_Γevaluation_eq_div` writes each
+  of its elements as a quotient of two such values.
+* `AlgebraicGeometry.Scheme.Spec.Γevaluation_eq_zero_iff`: an element of `R` vanishes at a point of
+  `Spec R` iff it lies in the corresponding prime ideal.
+* `AlgebraicGeometry.Scheme.Spec.exists_evaluation_mul_pow_eq`: sections of `Spec R` are locally
+  fractions, expressed through their values.
+* `AlgebraicGeometry.Scheme.Hom.residueFieldMap_evaluation_appIso_inv`: along an open immersion,
+  corresponding sections of the source and of its image have the same values.
 * `AlgebraicGeometry.Scheme.Hom.Γevaluation_naturality_of_Spec`: affine coordinate values
   commute with the induced maps on residue fields.
 * `AlgebraicGeometry.Scheme.Hom.ker_Γevaluation_residueFieldMap` and
@@ -298,6 +307,15 @@ theorem Scheme.residueField_hom_ext {X : Scheme.{u}} [X.IsQuasiAffine] {x : X}
 
 namespace Scheme
 
+/-- The value of a section at `x` does not change when the section is restricted to a smaller open
+set containing `x`. -/
+@[simp]
+theorem evaluation_res_apply (X : Scheme.{u}) {U V : X.Opens} (i : Opposite.op U ⟶ Opposite.op V)
+    (x : X) (hx : x ∈ V) (s : Γ(X, U)) :
+    X.evaluation V x hx (X.presheaf.map i s) = X.evaluation U x (i.unop.le hx) s := by
+  rw [← germ_residue, ← germ_residue, CommRingCat.comp_apply, CommRingCat.comp_apply,
+    TopCat.Presheaf.germ_res_apply']
+
 /-- A section is a unit exactly when it is nonzero in each residue field of its domain. -/
 theorem isUnit_iff_forall_evaluation_ne_zero (X : Scheme.{u})
     {U : X.Opens} (s : Γ(X, U)) : IsUnit s ↔ ∀ x : U, X.evaluation U x x.property s ≠ 0 := by
@@ -338,7 +356,68 @@ theorem Spec.closure_range_Γevaluation_eq_top (R : CommRingCat.{u}) (x : Spec R
   exact RingHom.fieldRange_eq_top_iff.mpr
     (ConcreteCategory.bijective_of_isIso e).surjective
 
+/-- The residue field of `Spec R` at `x` consists of the quotients `a(x) / b(x)` of values of
+elements of `R`. -/
+theorem Spec.exists_Γevaluation_eq_div {R : CommRingCat.{u}} (x : Spec R)
+    (z : (Spec R).residueField x) :
+    ∃ a b, z = (Spec R).Γevaluation x ((ΓSpecIso R).inv a) /
+      (Spec R).Γevaluation x ((ΓSpecIso R).inv b) := by
+  have hz : z ∈ Subfield.closure (Set.range ((ΓSpecIso R).inv ≫ (Spec R).Γevaluation x).hom) :=
+    (Spec.closure_range_Γevaluation_eq_top R x).symm ▸ Subfield.mem_top z
+  obtain ⟨_, ha, _, hb, rfl⟩ := Subfield.mem_closure_iff.mp hz
+  rw [← RingHom.coe_range, Subring.closure_eq] at ha hb
+  obtain ⟨a, rfl⟩ := ha
+  obtain ⟨b, rfl⟩ := hb
+  exact ⟨a, b, by simp only [CommRingCat.hom_comp, RingHom.comp_apply]⟩
+
+/-- An element of `R` vanishes at a point `x` of `Spec R` exactly when it lies in the prime
+ideal `x`. -/
+@[simp]
+theorem Spec.Γevaluation_eq_zero_iff {R : CommRingCat.{u}} {x : Spec R} {a : R} :
+    (Spec R).Γevaluation x ((ΓSpecIso R).inv a) = 0 ↔ a ∈ x.asIdeal := by
+  refine ((Spec R).evaluation_eq_zero_iff_notMem_basicOpen x trivial _).trans ?_
+  rw [basicOpen_eq_of_affine]
+  exact (PrimeSpectrum.mem_basicOpen a x).not.trans not_not
+
+/-- The value at `x` of an element of `R`, seen as a section of `Spec R` over an open set `U`
+containing `x`, does not depend on `U`. Not a simp lemma: `simp` already proves it through
+`AlgebraicGeometry.IsAffineOpen.algebraMap_Spec_obj`. -/
+theorem Spec.evaluation_algebraMap {R : CommRingCat.{u}} (U : (Spec R).Opens) (x : Spec R)
+    (hx : x ∈ U) (a : R) :
+    (Spec R).evaluation U x hx (algebraMap R Γ(Spec R, U) a) =
+      (Spec R).Γevaluation x ((ΓSpecIso R).inv a) := by
+  rw [IsAffineOpen.algebraMap_Spec_obj, CommRingCat.comp_apply, evaluation_res_apply]
+
+/-- **Sections of `Spec R` are locally fractions.** Near a point `x` of an open set `V`, a section
+`f` over `V` is a fraction `a / h ^ n` of elements of `R`: there is `h ∉ x` such that every point
+`y` of `D(h)` lies in `V` and satisfies `f(y) h(y) ^ n = a(y)`. -/
+theorem Spec.exists_evaluation_mul_pow_eq {R : CommRingCat.{u}} {V : (Spec R).Opens}
+    (f : Γ(Spec R, V)) {x : Spec R} (hx : x ∈ V) :
+    ∃ (h a : R) (n : ℕ), h ∉ x.asIdeal ∧ ∀ y : Spec R, h ∉ y.asIdeal →
+      ∃ hy : y ∈ V, (Spec R).evaluation V y hy f *
+        (Spec R).Γevaluation y ((ΓSpecIso R).inv h) ^ n =
+          (Spec R).Γevaluation y ((ΓSpecIso R).inv a) := by
+  obtain ⟨_, ⟨h, rfl⟩, hxh, hle⟩ :=
+    PrimeSpectrum.isTopologicalBasis_basic_opens.exists_subset_of_mem_open hx V.isOpen
+  let D : (Spec R).Opens := PrimeSpectrum.basicOpen h
+  have hDV : D ≤ V := hle
+  obtain ⟨n, a, hg⟩ := IsLocalization.Away.surj h ((Spec R).presheaf.map (homOfLE hDV).op f)
+  refine ⟨h, a, n, hxh, fun y hyh ↦ ?_⟩
+  have hyD : y ∈ D := (PrimeSpectrum.mem_basicOpen h y).mpr hyh
+  refine ⟨hDV hyD, ?_⟩
+  have := congrArg ((Spec R).evaluation D y hyD) hg
+  rwa [map_mul, map_pow, evaluation_res_apply, Spec.evaluation_algebraMap,
+    Spec.evaluation_algebraMap] at this
+
 namespace Hom
+
+/-- The section over `g ''ᵁ U` corresponding to a section `f` over `U` along an open immersion `g`
+has the same values as `f`, through the maps of residue fields. -/
+theorem residueFieldMap_evaluation_appIso_inv {X Y : Scheme.{u}} (g : X ⟶ Y) [IsOpenImmersion g]
+    {U : X.Opens} (f : Γ(X, U)) (x : X) (hx : x ∈ U) (hgx : g x ∈ g ''ᵁ U) :
+    g.residueFieldMap x (Y.evaluation _ _ hgx ((g.appIso U).inv f)) = X.evaluation U x hx f := by
+  rw [evaluation_naturality_apply, appIso_inv_app_apply]
+  exact evaluation_res_apply _ _ x hgx f
 
 /-- Affine coordinate values commute with the induced maps on residue fields. -/
 theorem Γevaluation_naturality_of_Spec {R S : CommRingCat.{u}} {Y : Scheme.{u}}

@@ -8,6 +8,7 @@ public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 public import Mathlib.Topology.ContinuousMap.LocallyConstant
 public import TauCeti.RingTheory.AdicCompletion.AlgHom
 public import TauCeti.Topology.ContinuousMap.LocallyConstant
+import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.LocallyConstant
 import Mathlib.Tactic.LinearCombination
 
@@ -48,7 +49,7 @@ variable {X R : Type*} [TopologicalSpace X] [CommRing R] [TopologicalSpace R]
 @[simp]
 theorem C_pow_dvd_iff_of_isAdic (hR : IsAdic (span {π})) (hπ : π ∈ R⁰) {n : ℕ} {f : C(X, R)} :
     ContinuousMap.C π ^ n ∣ f ↔ ∀ x, π ^ n ∣ f x := by
-  refine ⟨fun ⟨g, hg⟩ x ↦ ⟨g x, by simp [hg]⟩, fun h ↦ ?_⟩
+  refine ⟨fun h x ↦ by simpa using map_dvd (ContinuousMap.evalAlgHom R R x) h, fun h ↦ ?_⟩
   choose g hg using h
   have hcont : Continuous g := hR.continuous_iff_forall_isLocallyConstant.2 fun m ↦
     (IsLocallyConstant.iff_exists_open _).2 fun x ↦ by
@@ -77,14 +78,14 @@ omit [IsTopologicalRing R] in
 `X`, has a continuous limit. -/
 private theorem exists_continuousMap_forall_sub_mem [IsAdicComplete (span {π}) R]
     (hR : IsAdic (span {π})) (d : ℕ → C(X, R))
-    (hd : ∀ m k, m ≤ k → ∀ x, d m x - d k x ∈ span {π} ^ m) :
+    (hd : ∀ m x, d (m + 1) x - d m x ∈ span {π} ^ m) :
     ∃ L : C(X, R), ∀ m x, d m x - L x ∈ span {π} ^ m := by
-  have hpt (x : X) : ∃ l : R, ∀ m, d m x ≡ l [SMOD (span {π} ^ m • ⊤ : Submodule R R)] :=
-    IsPrecomplete.prec (I := span {π}) inferInstance (f := fun m ↦ d m x) fun hmk ↦
-      SModEq.sub_mem.2 <| by simpa only [smul_eq_mul, mul_top] using hd _ _ hmk x
-  choose L hL using hpt
+  have hlim (x : X) : ∃ l : R, ∀ m, d m x - l ∈ (span {π} ^ m • ⊤ : Submodule R R) :=
+    IsPrecomplete.exists_forall_sub_mem_of_succ_sub_mem fun m ↦ by
+      simpa only [smul_eq_mul, mul_top] using hd m x
+  choose L hL using hlim
   have hsub (m : ℕ) (x : X) : d m x - L x ∈ span {π} ^ m := by
-    simpa only [smul_eq_mul, mul_top] using SModEq.sub_mem.1 (hL x m)
+    simpa only [smul_eq_mul, mul_top] using hL x m
   have hcont : Continuous L := hR.continuous_iff_forall_isLocallyConstant.2 fun m ↦ by
     have heq : (fun x ↦ Ideal.Quotient.mk (span {π} ^ (m + 1)) (L x)) =
         fun x ↦ Ideal.Quotient.mk (span {π} ^ (m + 1)) (d (m + 1) x) :=
@@ -136,22 +137,17 @@ divisor. -/
 @[simp]
 theorem C_pow_dvd_iff_of_isAdicComplete [IsAdicComplete (span {π}) R] (hR : IsAdic (span {π}))
     {n : ℕ} {f : C(X, R)} : ContinuousMap.C π ^ n ∣ f ↔ ∀ x, π ^ n ∣ f x := by
-  refine ⟨fun ⟨g, hg⟩ x ↦ ⟨g x, by simp [hg]⟩, fun h ↦ ?_⟩
+  refine ⟨fun h x ↦ by simpa using map_dvd (ContinuousMap.evalAlgHom R R x) h, fun h ↦ ?_⟩
   -- Improve an approximate quotient by one power of `π`, changing it only modulo `π ^ k`.
   choose next hnext₁ hnext₂ using
     exists_continuousMap_dvd_sub_succ (X := X) (π := π) hR (n := n) (f := f)
   let d : ∀ k, {d : C(X, R) // ∀ x, π ^ (n + k) ∣ f x - π ^ n * d x} :=
     Nat.rec ⟨0, fun x ↦ by simpa using h x⟩ fun k d ↦
       ⟨next k d.val d.property, hnext₂ k d.val d.property⟩
-  have hstep (k : ℕ) (x : X) : (d k).val x - (d (k + 1)).val x ∈ span {π} ^ k := by
-    rw [span_singleton_pow, mem_span_singleton, dvd_sub_comm]
+  have hstep (k : ℕ) (x : X) : (d (k + 1)).val x - (d k).val x ∈ span {π} ^ k := by
+    rw [span_singleton_pow, mem_span_singleton]
     exact hnext₁ k (d k).val (d k).property x
-  have hcauchy (m k : ℕ) (hmk : m ≤ k) (x : X) : (d m).val x - (d k).val x ∈ span {π} ^ m := by
-    induction k, hmk using Nat.le_induction with
-    | base => simp
-    | succ k hmk ih =>
-      simpa only [sub_add_sub_cancel] using add_mem ih (Ideal.pow_le_pow_right hmk (hstep k x))
-  obtain ⟨L, hL⟩ := exists_continuousMap_forall_sub_mem hR (fun k ↦ (d k).val) hcauchy
+  obtain ⟨L, hL⟩ := exists_continuousMap_forall_sub_mem hR (fun k ↦ (d k).val) hstep
   refine ⟨L, ContinuousMap.ext fun x ↦ ?_⟩
   have hx : f x - π ^ n * L x = 0 :=
     IsHausdorff.haus (I := span {π}) inferInstance _ fun m ↦ SModEq.zero.2 <| by
@@ -195,9 +191,9 @@ theorem isAdicComplete_span_C_of_isAdic [IsAdicComplete (span {π}) R] (hR : IsA
   · ext x
     exact IsHausdorff.haus (I := span {π}) inferInstance (f x) fun n ↦
       SModEq.zero.2 <| (hmem n f).1 (SModEq.zero.1 (hf n)) x
-  · obtain ⟨L, hL⟩ := exists_continuousMap_forall_sub_mem hR f fun m k hmk x ↦ by
+  · obtain ⟨L, hL⟩ := exists_continuousMap_forall_sub_mem hR f fun m x ↦ by
       simpa only [smul_eq_mul, mul_top, sub_apply] using
-        (hmem _ _).1 (SModEq.sub_mem.1 (hf hmk)) x
+        (hmem _ _).1 (SModEq.sub_mem.1 (hf (Nat.le_succ m)).symm) x
     refine ⟨L, fun n ↦ SModEq.sub_mem.2 <| (hmem _ _).2 fun x ↦ ?_⟩
     simpa only [smul_eq_mul, mul_top, sub_apply] using hL n x
 
@@ -206,7 +202,7 @@ private theorem isAdicComplete_span_toContinuousMapAlgHom_const [IsAdicComplete 
     (hR : IsAdic (span {π})) :
     IsAdicComplete (span {(LocallyConstant.toContinuousMapAlgHom R :
       LocallyConstant X R →ₐ[R] C(X, R)) (LocallyConstant.const X π)}) C(X, R) := by
-  rw [LocallyConstant.toContinuousMapAlgHom_const]
+  rw [LocallyConstant.toContinuousMapAlgHom_apply, LocallyConstant.toContinuousMap_const]
   exact isAdicComplete_span_C_of_isAdic hR
 
 /-- If `R` has the `π`-adic topology and is `π`-adically complete and separated, then `C(X, R)` is
@@ -222,12 +218,11 @@ noncomputable def adicCompletionLocallyConstantEquiv [IsAdicComplete (span {π})
       obtain ⟨l, hl⟩ := exists_locallyConstant_C_pow_dvd_sub hR 1 g
       rw [pow_one] at hl
       exact ⟨l, by
-        rwa [LocallyConstant.toContinuousMapAlgHom_const,
-          LocallyConstant.toContinuousMapAlgHom_apply]⟩)
+        rwa [LocallyConstant.toContinuousMapAlgHom_apply,
+          LocallyConstant.toContinuousMapAlgHom_apply, LocallyConstant.toContinuousMap_const]⟩)
     (fun n l hl ↦ by
       have hdvd (x : X) : π ^ n ∣ l x := by
-        obtain ⟨g, hg⟩ := hl
-        exact ⟨g x, by simpa using DFunLike.congr_fun hg x⟩
+        simpa using map_dvd (ContinuousMap.evalAlgHom R R x) hl
       -- A quotient chosen as a function of the value stays locally constant.
       classical
       let d : R → R := fun r ↦ if h : π ^ n ∣ r then h.choose else 0
@@ -269,7 +264,7 @@ theorem mk_adicCompletionLocallyConstantEquiv [IsAdicComplete (span {π}) R]
         (Ideal.map_le_iff_le_comap.1 <| le_of_eq <| by
           rw [Ideal.map_pow, Ideal.map_span, Set.image_singleton]
           exact congrArg (fun g : C(X, R) ↦ span {g} ^ n)
-            (LocallyConstant.toContinuousMapAlgHom_const π))
+            (LocallyConstant.toContinuousMap_const π))
         (AdicCompletion.evalₐ _ n z) := by
   have := isAdicComplete_span_toContinuousMapAlgHom_const (X := X) hR
   -- Prove the statement for the image ideal, then replace it by the ideal of the constant `π`.
@@ -278,7 +273,7 @@ theorem mk_adicCompletionLocallyConstantEquiv [IsAdicComplete (span {π}) R]
       ∀ h : span {LocallyConstant.const X π} ^ n ≤ (J ^ n).comap f.toRingHom,
       Ideal.Quotient.mk (J ^ n) (adicCompletionLocallyConstantEquiv hR z) =
         Ideal.quotientMap (J ^ n) f.toRingHom h (AdicCompletion.evalₐ _ n z) from
-    H _ (congrArg (fun g : C(X, R) ↦ span {g}) (LocallyConstant.toContinuousMapAlgHom_const π)) _
+    H _ (congrArg (fun g : C(X, R) ↦ span {g}) (LocallyConstant.toContinuousMap_const π)) _
   rintro J rfl h
   rw [adicCompletionLocallyConstantEquiv, AlgEquiv.trans_apply]
   rw [AlgEquiv.symm_restrictScalars, AlgEquiv.restrictScalars_apply,
