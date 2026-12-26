@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Order.Interval.Set.ProjIcc
 public import Mathlib.Order.SuccPred.Limit
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import Mathlib.Topology.Order.Cadlag
 public import Mathlib.Topology.Order.LiminfLimsup
+import Mathlib.Analysis.Normed.Group.Bounded
 import Mathlib.Topology.Instances.Nat
 import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Topology.Order.AtTopBotIxx
@@ -50,6 +52,9 @@ the function on some lower ray `(-∞, k]`
 (`TauCeti.exists_forall_eqOn_Iic_continuousWithinAt_and_tendsto_nhdsLT`). It can be tested after
 composing with a map of closed range that induces the topology of its domain, for instance a closed
 embedding (`Topology.IsInducing.isCadlag_comp_iff`).
+
+A càdlàg path into a seminormed group is bounded in norm on compact sets
+(`IsCadlag.exists_norm_le_of_isCompact`).
 
 A càdlàg function into a preregular (R₁) space is continuous at `t` exactly when its left limit
 there is inseparable from its value (`IsCadlag.inseparable_leftLim_iff`).
@@ -259,6 +264,13 @@ theorem tendsto_coe_Iio_atTop_leftLim {X Y : Type*} [LinearOrder X] [Topological
     (hs : Order.IsSuccPrelimit s := by exact .of_dense _) :
     Tendsto (fun v : Iio s ↦ f v) atTop (𝓝 (f.leftLim s)) :=
   (tendsto_comp_coe_Iio_atTop hs).2 (hf.tendsto_nhdsLT_leftLim s)
+
+/-- A càdlàg function into a seminormed group is bounded in norm on every compact set. -/
+theorem exists_norm_le_of_isCompact {X E : Type*} [LinearOrder X] [TopologicalSpace X]
+    [SeminormedAddGroup E] {f : X → E} (hf : IsCadlag f) {s : Set X} (hs : IsCompact s) :
+    ∃ C, ∀ x ∈ s, ‖f x‖ ≤ C := by
+  simpa only [forall_mem_image] using
+    (isBounded_image_of_isCadlag_of_isCompact hf hs).exists_norm_le
 
 /-- A càdlàg path has a left value `f' s` at every time `s`: its limit along `atTop` on `Iio s`,
 which is the value at the predecessor of `s` when there is one. Mathlib's `Function.leftLim` is

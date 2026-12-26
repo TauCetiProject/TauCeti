@@ -18,6 +18,7 @@ import Mathlib.Algebra.Order.Floor.Ring
 import Mathlib.Topology.Algebra.InfiniteSum.Real
 import Mathlib.Topology.Order.IsLUB
 import TauCeti.Order.Fin.Clamp
+import TauCeti.Topology.Order.LeftRightLim
 
 /-!
 # Limits of total variation bounds
@@ -59,6 +60,8 @@ interval, a `C`-Lipschitz map of total variation `C` has variation `C * (t - s)`
   bounded variation add up to at most its variation.
 * `BoundedVariationOn.summable_dist`: along a monotone sequence, the consecutive increments of a
   function of bounded variation are summable.
+* `BoundedVariationOn.leftLim_sub` and `BoundedVariationOn.rightLim_sub`: one-sided limits of a
+  difference of functions of bounded variation.
 * `LocallyBoundedVariationOn.exists_tendsto_nhdsLT`: a function of locally bounded variation with
   values in a complete space has left limits.
 * `TauCeti.eVariationOn_le_liminf_of_eventually_le`: an eventual bound on the total variations of
@@ -72,6 +75,8 @@ interval, a `C`-Lipschitz map of total variation `C` has variation `C * (t - s)`
 * `TauCeti.eVariationOn_sign_Icc`: the sign function has variation `2` on `[a, b]`, `a < 0 < b`.
 * `TauCeti.eVariationOn_IccExtend` and `TauCeti.boundedVariationOn_IccExtend_iff`: constant
   extension from a closed interval does not change the variation.
+* `eVariationOn.rightLim_Icc_le`: the variation of `f.rightLim` on `[a, b]` is at most that of `f`,
+  if `f` is right-continuous at `b`.
 * `LipschitzOnWith.eVariationOn_Icc_le`: a `C`-Lipschitz map on `[a, b]` has total variation at
   most `C * (b - a)` there.
 * `eVariationOn.Icc_add_Icc_add_Icc`: for `a ≤ s ≤ t ≤ b`, the variation on `[a, b]` splits at `s`
@@ -377,6 +382,32 @@ end IccExtend
 
 end TauCeti
 
+open scoped Topology in
+/-- If `f` is right-continuous at `b`, then the variation of `f.rightLim` on `[a, b]` is at most the
+variation of `f`. Mathlib's `eVariationOn.eVariationOn_rightLim_le` is the bound on an open set, for
+which no continuity is needed. -/
+theorem eVariationOn.rightLim_Icc_le {α E : Type*} [LinearOrder α] [TopologicalSpace α]
+    [OrderTopology α] [EMetricSpace E] {f : α → E} {a b : α}
+    (hb : ContinuousWithinAt f (Ici b) b) :
+    eVariationOn f.rightLim (Icc a b) ≤ eVariationOn f (Icc a b) := by
+  rcases lt_or_ge b a with hab | hab
+  · simp [hab]
+  -- On `[a, b]`, the right limits of `f` are those of its constant extension from `[a, b]`.
+  have heq : EqOn f.rightLim (IccExtend hab (f ∘ Subtype.val)).rightLim (Icc a b) := by
+    intro x hx
+    obtain hxb | rfl := hx.2.lt_or_eq
+    · refine TauCeti.rightLim_eq_of_map_eq (map_congr ?_)
+        (IccExtend_of_mem hab (f ∘ Subtype.val) hx).symm
+      filter_upwards [Ioo_mem_nhdsGT hxb] with y hy
+      exact (IccExtend_of_mem hab (f ∘ Subtype.val) ⟨hx.1.trans hy.1.le, hy.2.le⟩).symm
+    · have hext (y : α) (hy : y ∈ Ici x) : IccExtend hab (f ∘ Subtype.val) y = f x := by
+        rw [IccExtend_of_right_le _ _ hy, Function.comp_apply]
+      have hc : ContinuousWithinAt (IccExtend hab (f ∘ Subtype.val)) (Ici x) x :=
+        continuousWithinAt_const.congr hext (hext x self_mem_Ici)
+      rw [hb.rightLim_eq, hc.rightLim_eq, hext x self_mem_Ici]
+  rw [eVariationOn.congr heq, ← TauCeti.eVariationOn_IccExtend f hab]
+  exact (eVariationOn.mono _ (subset_univ _)).trans (eVariationOn_rightLim_le isOpen_univ)
+
 section Congruence
 
 variable {α E : Type*} [LinearOrder α] [TopologicalSpace E] [WeakPseudoEMetricSpace E]
@@ -498,6 +529,19 @@ theorem LocallyBoundedVariationOn.sub
 end AddGroup
 
 end AdditionSubtraction
+
+open scoped Topology in
+/-- The left limit of a difference of functions of bounded variation is the difference of their left
+limits. -/
+@[to_dual /-- The right limit of a difference of functions of bounded variation is the difference of
+their right limits. -/]
+theorem BoundedVariationOn.leftLim_sub {α E : Type*} [LinearOrder α] [TopologicalSpace α]
+    [OrderTopology α] [EMetricSpace E] [CompleteSpace E] [Sub E] [ContinuousSub E] {f g : α → E}
+    (hf : BoundedVariationOn f univ) (hg : BoundedVariationOn g univ) (x : α) :
+    (f - g).leftLim x = f.leftLim x - g.leftLim x := by
+  obtain hx | hx := (𝓝[<] x).eq_or_neBot
+  · simp [leftLim_eq_of_eq_bot _ hx]
+  · exact leftLim_eq_of_tendsto ((hf.tendsto_leftLim x).sub (hg.tendsto_leftLim x))
 
 namespace eVariationOn
 

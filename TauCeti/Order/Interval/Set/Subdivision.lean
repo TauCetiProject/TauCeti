@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Algebra.BigOperators.Group.Finset.Indicator
 public import Mathlib.Data.Finset.Max
 public import Mathlib.Data.Fintype.Basic
 public import Mathlib.Order.Interval.Set.Basic
@@ -22,8 +22,9 @@ and `d`, then `[c, d]` lies in a single cell. No monotonicity of `s` is needed. 
 family from `a` to `b`, every point of the family lies in `[a, b]`.
 
 Points in `(τ 0, τ n]` likewise lie in one of the cells `(τ j, τ (j + 1)]`, `j < n`,
-even when the sequence `τ` is not monotone; when `τ` is monotone up to `n` this cell is unique, so
-finite sums over such points split along the cells.
+even when the sequence `τ` is not monotone. If `τ` is monotone up to `n`, this cell is unique, so
+finite sums over such points split along the cells, and a function constant on the cells, written as
+a sum of indicators, takes the value of that cell.
 
 ## Main results
 
@@ -33,6 +34,8 @@ finite sums over such points split along the cells.
   unique;
 * `MonotoneOn.sum_eq_sum_range_sum_filter_mem_Ioc`: for a sequence monotone up to `n`, finite sums
   over points of `(τ 0, τ n]` split along the cells;
+* `MonotoneOn.exists_mem_Ioc_sum_indicator_eq`: a function constant on the cells of a monotone
+  sequence takes at a point the value given by the cell of this point;
 * `TauCeti.exists_Icc_subset_Icc_castSucc_succ`: an interval meeting no point of the family in
   its interior lies in a single cell;
 * `TauCeti.ne_zero_of_map_zero_of_map_last`: a family from `a` to `b ≠ a` has at least one cell;
@@ -41,7 +44,9 @@ finite sums over such points split along the cells.
 * `Monotone.mem_Icc_of_map_zero_of_map_last`: every point of a monotone subdivision from `a` to
   `b` lies in `Icc a b`;
 * `Monotone.mem_uIcc_of_map_zero_of_map_last`: every point of a monotone subdivision from `a` to
-  `b` lies in `uIcc a b`.
+  `b` lies in `uIcc a b`;
+* `MonotoneOn.mem_Icc_of_map_zero_of_map_last`: for a sequence `τ : ℕ → α` monotone up to `n`, from
+  `τ 0 = a` to `τ n = b`, the points `τ i` with `i ≤ n` lie in `Icc a b`.
 -/
 
 public section
@@ -99,6 +104,20 @@ theorem _root_.MonotoneOn.prod_eq_prod_range_prod_filter_mem_Ioc {α M : Type*} 
   rw [← Finset.prod_filter, Finset.prod_const, hτ.card_filter_range_mem_Ioc_eq_one (hs x hx),
     pow_one]
 
+/-- A point `t` of `(τ 0, τ n]` lies in exactly one cell `(τ i, τ (i + 1)]` of a sequence `τ`
+monotone up to `n`, so that a function which is constant on the cells takes at `t` the value given
+by that cell. -/
+theorem _root_.MonotoneOn.exists_mem_Ioc_sum_indicator_eq {α M : Type*} [LinearOrder α]
+    [AddCommMonoid M] {τ : ℕ → α} {n : ℕ} (hτ : MonotoneOn τ (Iic n)) (y : ℕ → M) {t : α}
+    (ht : t ∈ Ioc (τ 0) (τ n)) :
+    ∃ i < n, t ∈ Ioc (τ i) (τ (i + 1)) ∧
+      ∑ j ∈ Finset.range n, (Ioc (τ j) (τ (j + 1))).indicator (fun _ ↦ y j) t = y i := by
+  obtain ⟨i, hin, hi⟩ := exists_lt_mem_Ioc_of_mem_Ioc ht
+  refine ⟨i, hin, hi, ?_⟩
+  rw [Finset.sum_eq_single_of_mem i (Finset.mem_range.2 hin) fun j hj hji ↦
+    indicator_of_notMem (hτ.notMem_Ioc_of_mem_Ioc_of_ne (Finset.mem_range.1 hj) hin hji hi) _,
+    indicator_of_mem hi]
+
 /-- If `s 0 ≤ c < d ≤ s (Fin.last N)` and no point of the family `s` lies strictly between `c` and
 `d`, then `[c, d]` lies in a single cell `[s i.castSucc, s i.succ]`. -/
 theorem exists_Icc_subset_Icc_castSucc_succ {α : Type*} [LinearOrder α] {N : ℕ}
@@ -152,5 +171,12 @@ theorem _root_.Monotone.mem_uIcc_of_map_zero_of_map_last {α : Type*} [Lattice �
     {a b : α} {N : ℕ} {s : Fin (N + 1) → α} (hs : Monotone s) (ha : s 0 = a)
     (hb : s (Fin.last N) = b) (i : Fin (N + 1)) : s i ∈ uIcc a b :=
   Icc_subset_uIcc (hs.mem_Icc_of_map_zero_of_map_last ha hb i)
+
+/-- If a sequence `τ` is monotone up to `n`, with `τ 0 = a` and `τ n = b`, then `τ i` lies in
+`[a, b]` for every `i ≤ n`. The later entries of the sequence are arbitrary. -/
+theorem _root_.MonotoneOn.mem_Icc_of_map_zero_of_map_last {α : Type*} [Preorder α]
+    {a b : α} {τ : ℕ → α} {n i : ℕ} (hτ : MonotoneOn τ (Iic n)) (ha : τ 0 = a) (hb : τ n = b)
+    (hi : i ≤ n) : τ i ∈ Icc a b :=
+  ha ▸ hb ▸ ⟨hτ (mem_Iic.2 n.zero_le) (mem_Iic.2 hi) i.zero_le, hτ (mem_Iic.2 hi) self_mem_Iic hi⟩
 
 end TauCeti

@@ -25,6 +25,11 @@ indefinite integral, including all its observation times, with one error estimat
 Likewise, the integral of a family of functions is Lipschitz in the parameter when the family is
 Lipschitz in L¹ of the variation measure (`lipschitzWith_integral_of_lintegral_edist_le`).
 
+The measure can also vary: if the variation of `ν i - μ` on a set tends to `0`, and `f` is bounded
+on this set and integrable there against `μ` and eventually against `ν i`, then its integrals over
+this set against `ν i` converge to its integral against `μ`
+(`tendsto_setIntegral_of_tendsto_variation_sub`).
+
 ## Main declarations
 
 * `MeasureTheory.VectorMeasure.map_integral_comp_eq_integral_mapRangeL`: naturality of the
@@ -40,8 +45,19 @@ Lipschitz in L¹ of the variation measure (`lipschitzWith_integral_of_lintegral_
   simple function as a finite sum.
 * `MeasureTheory.VectorMeasure.tendstoUniformly_setIntegral_of_L1`: uniform convergence of
   set integrals under L¹ convergence for the variation measure.
+* `MeasureTheory.VectorMeasure.tendsto_setIntegral_of_tendsto_variation_sub`: convergence of the
+  integrals of a bounded function, integrable against the limit and eventually against the
+  approximating measures, when the vector measures converge in variation.
 * `MeasureTheory.VectorMeasure.lipschitzWith_integral_of_lintegral_edist_le`: Lipschitz dependence
   of the integral on a parameter, from a Lipschitz bound in L¹ for the variation measure.
+
+## Provenance
+
+`MeasureTheory.VectorMeasure.tendsto_setIntegral_of_tendsto_variation_sub` generalises
+`tendsto_stieltjesIntegral_of_tendsto_eVariationOn` of brownian-motion
+(https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
+`BrownianMotion/Ito/SecondOrder.lean`.
 -/
 
 public section
@@ -200,5 +216,31 @@ theorem tendstoUniformly_setIntegral_of_L1
   simp_rw [eDist_eq_eNorm_sub]
   gcongr
   exact variation_restrict_le.trans Measure.restrict_le_self
+
+/-- **Convergence of integrals against measures converging in variation.** If the variation of
+`ν i - μ` on `s` tends to `0`, and `f` is bounded on `s` and integrable on `s` against `μ` and
+eventually against `ν i`, then the integrals of `f` on `s` against `ν i` converge to its integral
+against `μ`. -/
+theorem tendsto_setIntegral_of_tendsto_variation_sub
+    {X E F G ι : Type*} [MeasurableSpace X]
+    [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [NormedAddCommGroup G] [NormedSpace ℝ G]
+    {μ : VectorMeasure X F} {ν : ι → VectorMeasure X F} (B : E →L[ℝ] F →L[ℝ] G)
+    {f : X → E} {s : Set X} {C : ℝ} {l : Filter ι} (hC : ∀ x ∈ s, ‖f x‖ ≤ C)
+    (hμ : μ.IntegrableOn f s) (hν : ∀ᶠ i in l, (ν i).IntegrableOn f s)
+    (hlim : Tendsto (fun i ↦ (ν i - μ).variation s) l (𝓝 0)) :
+    Tendsto (fun i ↦ ∫ᵛ x in s, f x ∂[B; ν i]) l (𝓝 (∫ᵛ x in s, f x ∂[B; μ])) := by
+  rw [tendsto_iff_edist_tendsto_0]
+  have hbound := ENNReal.Tendsto.const_mul (a := ENNReal.ofReal C * ‖B‖ₑ) hlim
+    (Or.inr (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (by simp)))
+  rw [mul_zero] at hbound
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hbound
+    (.of_forall fun _ ↦ zero_le) ?_
+  filter_upwards [hν] with i hi
+  rw [eDist_eq_eNorm_sub, ← integral_sub_vectorMeasure hi hμ, ← restrict_sub]
+  refine eNorm_setIntegral_le_of_eNorm_le_const fun x hx ↦ ?_
+  rw [← ofReal_norm]
+  exact ENNReal.ofReal_le_ofReal (hC x hx)
 
 end MeasureTheory.VectorMeasure
