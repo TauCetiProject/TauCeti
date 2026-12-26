@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Geometrically.Connected
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Exactness
 import Mathlib.CategoryTheory.Functor.ReflectsIso.Balanced
 import TauCeti.AlgebraicGeometry.FiniteEtale.MorphismProperty
+import TauCeti.AlgebraicGeometry.Pullback.Carrier
 import TauCeti.CategoryTheory.Functor.FullOfGraph
 import TauCeti.Topology.Connected.Clopen
 
@@ -79,9 +80,8 @@ theorem exists_mono_pullback_iso_of_geometricallyConnected (f : T ⟶ S) [Geomet
   let i := clopenSubschemeι (Y := Y) ⟨U, hU.isOpen⟩ hU.isClosed
   -- The base change of `i` is an open immersion with image `g ⁻¹' U`, the image of `j`.
   have hrange : Set.range ((pullback f).map i).hom.left = Set.range j.hom.left := by
-    have h := Scheme.image_preimage_eq_of_isPullback
-      (Over.isPullback_pullback_map_left f i.hom).flip Set.univ
-    rw [Set.preimage_univ, Set.image_univ, Set.image_univ, range_clopenSubschemeι_hom_left] at h
+    have h := Scheme.Pullback.range_fst_of_isPullback (Over.isPullback_pullback_map_left f i.hom)
+    rw [range_clopenSubschemeι_hom_left] at h
     rw [pullback_map_hom, ← hUj]
     exact h
   let e := IsOpenImmersion.isoOfRangeEq ((pullback f).map i).hom.left j.hom.left hrange
