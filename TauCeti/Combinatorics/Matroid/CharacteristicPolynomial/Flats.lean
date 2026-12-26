@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.CharPoly
 public import TauCeti.Combinatorics.Matroid.CharacteristicPolynomial.Basic
 public import TauCeti.Combinatorics.Matroid.Flat.Mobius
 
@@ -14,7 +15,9 @@ public import TauCeti.Combinatorics.Matroid.Flat.Mobius
 For a finite loopless matroid `M`, the signs of all ground subsets with closure `F` sum to the
 Möbius value `μ(⊥, F)` in the lattice of flats (`Matroid.Flat.mu_bot_eq_sum`). Since closure
 preserves rank, each flat contributes `μ(⊥, F) X^(r(M) - r(F))` to the polynomial
-(`Matroid.characteristicPolynomial_eq_sum_flats`).
+(`Matroid.characteristicPolynomial_eq_sum_flats`). So the polynomial of `M` is the characteristic
+polynomial `TauCeti.charPoly` of the lattice of flats, graded by the rank
+(`Matroid.characteristicPolynomial_eq_charPoly_flat`).
 
 For a matroid consisting of a single loop, the two subsets cancel in Whitney's sum, whereas
 the only flat contributes one to the sum over flats.
@@ -50,5 +53,13 @@ theorem characteristicPolynomial_eq_sum_flats [M.Loopless] [DecidableEq M.Flat] 
   refine sum_congr rfl fun A hA ↦ ?_
   -- Replacing F by the closure of A leaves the rank of A unchanged.
   simp [← (mem_filter.mp hA).2]
+
+/-- The characteristic polynomial of a finite loopless matroid is the characteristic polynomial of
+its lattice of flats, graded by the rank. -/
+theorem characteristicPolynomial_eq_charPoly_flat [M.Loopless] [Fintype M.Flat] :
+    M.characteristicPolynomial = TauCeti.charPoly M.Flat := by
+  classical
+  rw [characteristicPolynomial_eq_sum_flats, TauCeti.charPoly_def, Icc_bot_top]
+  simp only [Flat.grade_eq_toNat_eRk, Flat.coe_top, eRk_ground]
 
 end Matroid

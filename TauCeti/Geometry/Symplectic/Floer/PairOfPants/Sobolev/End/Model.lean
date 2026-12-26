@@ -74,7 +74,10 @@ contribute to a parametrix of `D_u` spliced from inverses of its end models.
   (`TauCeti.Floer.endModelRotation_eq_of_snd_eq`), and so does the end model
   (`TauCeti.Floer.endModelCoeff_eq_of_snd_eq`). For loops of period one, both are therefore
   uniformly continuous in `exp (2π i t)`
-  (`TauCeti.Floer.exists_pos_forall_norm_endModelCoeff_sub_lt`).
+  (`TauCeti.Floer.exists_pos_forall_norm_endModelCoeff_sub_lt`). A coefficient field continuous on
+  `S` which in the positive end charts approaches end models of continuous loops is therefore
+  essentially bounded
+  (`TauCeti.Floer.memLp_top_of_continuousOn_of_forall_norm_comp_transferCoeff_sub_lt`).
 * **Invertibility.** Since `a² + b² = r²` and `J_t² = -1`, the rotation is invertible with inverse
   `r⁻¹ (a - b J_t)`, the rotation of `-J_t` (`TauCeti.Floer.isInvertible_endModelRotation`,
   `TauCeti.Floer.endModelRotation_comp_endModelRotation_neg`,
@@ -397,6 +400,44 @@ theorem memLp_endModelCoeff (q : Puncture) {J : ℝ → AlmostComplexStructure V
   memLp_top_of_eq_comp_snd (((continuous_endModelRotation q hJ).clm_comp
     (continuous_stationaryJetCoeff hJ hS)).comp (continuous_const.prodMk continuous_id))
     fun _ ↦ endModelCoeff_eq_of_snd_eq q J S rfl
+
+/-- **A coefficient field with end models as limits is bounded.** Let `N` be a field of operators on
+conformal jets over the pair of pants `S`, continuous on `S`, which in the positive end chart of
+every end `q` approaches the end model of continuous loops `J_q`, `S_q`, uniformly over
+`t ∈ [0, 1]`. Then `N` is essentially bounded on `S`. -/
+theorem memLp_top_of_continuousOn_of_forall_norm_comp_transferCoeff_sub_lt
+    {N : ℝ × ℝ → V × V × V →L[ℝ] V} (hN : ContinuousOn N thricePuncturedSphereReal)
+    {J : Puncture → ℝ → AlmostComplexStructure V} {S : Puncture → ℝ → V →L[ℝ] V}
+    (hJ : ∀ q, Continuous fun t ↦ (J q t).toLinearMap.toContinuousLinearMap)
+    (hS : ∀ q, Continuous (S q))
+    (hend : ∀ q, ∀ ε > 0, ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖(N (positiveEndChart q (s, t))).comp
+          ((positiveEndBandChart q).transferCoeff cylindricalWeight (fun _ ↦ 1) (s, t)) -
+        endModelCoeff q (J q) (S q) (s, t)‖ < ε) :
+    MemLp N ∞ (volume.restrict thricePuncturedSphereReal) := by
+  -- The end models depend only on `t`, so they are bounded over `t ∈ [0, 1]`.
+  have hb (q : Puncture) : ∃ A, ∀ t ∈ Icc (0 : ℝ) 1, ‖endModelCoeff q (J q) (S q) (0, t)‖ ≤ A := by
+    refine isCompact_Icc.exists_bound_of_continuousOn (Continuous.continuousOn ?_)
+    simp only [endModelCoeff_def]
+    exact ((continuous_endModelRotation q (hJ q)).clm_comp
+      (continuous_stationaryJetCoeff (hJ q) (hS q))).comp (continuous_const.prodMk continuous_id)
+  choose A hA using hb
+  obtain ⟨A', hA'⟩ := (Set.finite_range A).bddAbove
+  obtain ⟨T, hT⟩ := eventually_atTop.1 (eventually_all.2 fun q ↦ hend q 1 one_pos)
+  refine memLp_top_of_continuousOn_of_norm_positiveEndChart_le hN (T := T) (M := 2 * (1 + A'))
+    fun q ζ hζ₁ hζ₂ ↦ ?_
+  have ht := Ico_subset_Icc_self hζ₂
+  have h₁ := hT ζ.1 hζ₁.le q ζ.2 ht
+  have h₂ := (hA q ζ.2 ht).trans (hA' (mem_range_self q))
+  rw [endModelCoeff_eq_of_snd_eq q (J q) (S q) (ζ := (0, ζ.2)) (ζ' := ζ) rfl] at h₂
+  -- The transfer loses at most a factor `2`.
+  refine ((positiveEndBandChart q).norm_le_two_mul_norm_comp_transferCoeff_one
+    (one_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ) _).trans ?_
+  have h₃ := norm_sub_norm_le ((N (positiveEndChart q ζ)).comp
+    ((positiveEndBandChart q).transferCoeff cylindricalWeight (fun _ ↦ 1) ζ))
+    (endModelCoeff q (J q) (S q) ζ)
+  rw [Prod.mk.eta] at h₁
+  linarith
 
 /-- **The end model is uniformly continuous in the angle.** For continuous loops `L_t` and `S_t` of
 period one and every `η > 0`, two points of the strip whose angular coordinates `t`, `t'` have

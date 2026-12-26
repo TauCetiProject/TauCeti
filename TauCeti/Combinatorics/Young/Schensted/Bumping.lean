@@ -50,17 +50,9 @@ theorem rowInsertIndex_le_of_le {rows : List (List α)}
   | cons row rows ih =>
     cases hx : (rowBump x row).2 with
     | none =>
-      have hle := (rowBump_snd_eq_none_iff x row).mp hx
-      have hy : (rowBump y (rowBump x row).1).2 = none := by
-        rw [rowBump_of_forall_le x row hle]
-        apply (rowBump_snd_eq_none_iff _ _).mpr
-        intro z hz
-        rcases mem_append.mp hz with hz | hz
-        · exact (hle z hz).trans hxy
-        · exact (mem_singleton.mp hz) ▸ hxy
       simp [rowInsert_cons_of_eq_none rows hx,
         rowInsertIndex_cons_of_eq_none rows hx,
-        rowInsertIndex_cons_of_eq_none rows hy]
+        rowInsertIndex_cons_of_eq_none rows (rowBump_snd_eq_none_of_le hxy hx)]
     | some a =>
       rw [rowInsert_cons_of_eq_some rows hx, rowInsertIndex_cons_of_eq_some rows hx]
       cases hy : (rowBump y (rowBump x row).1).2 with

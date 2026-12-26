@@ -34,6 +34,13 @@ relations on the subtype `s`.
 * `Setoid.card_parts_blocks`: the partition into classes has as many parts as there are classes.
 * `Finpartition.equivSetoidCoe`: the order isomorphism `Finpartition s ≃o Setoid s` for a finite set
   `s` of points of any type.
+* `Finpartition.ofSetoid_eq_iff`: when the partition into the classes of a setoid is a given
+  partition.
+
+`Finpartition.ofSetoid_eq_iff` generalizes `permCyclePartition_eq_iff` of
+`EnumerativeCombinatorics/ExponentialFormula/PermutationFormula.lean` in
+<https://github.com/AxiomMath/EnumerativeCombinatorics> (Apache-2.0, C. Defant), commit
+`21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`, from the cycles of a permutation to any setoid.
 -/
 
 public section
@@ -98,6 +105,13 @@ theorem le_iff_forall_part_eq_part :
     (h a ha b (P.part_subset a hb) (P.part_eq_of_mem (P.part_mem.2 ha) hb).symm)
 
 end Part
+
+/-- The partition of a finite type into the classes of a setoid `r` is `P` exactly when, for every
+point `x`, the points related to `x` are those of the part of `P` through `x`. -/
+theorem ofSetoid_eq_iff {r : Setoid α} [DecidableRel r.r] {P : Finpartition (univ : Finset α)} :
+    ofSetoid r = P ↔ ∀ x y, r x y ↔ y ∈ P.part x := by
+  refine ⟨fun h x y => by rw [← h, mem_part_ofSetoid_iff_rel], fun h => ?_⟩
+  exact ext_of_part fun x _ => Finset.ext fun y => mem_part_ofSetoid_iff_rel.trans (h x y)
 
 /-- The finite partitions of a finite type `α`, ordered by refinement, correspond to the equivalence
 relations on `α`: a partition `P` goes to the relation `Setoid.ker P.part` of lying in the same
