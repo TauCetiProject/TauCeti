@@ -55,9 +55,11 @@ theorem rootTransition_mk (n : ℕ) (h : b ^ n = a) (f : MvPolynomial σ R) :
   rw [rootTransition_rfl, rootMap_mk]
 
 /-- Successive root transitions multiply the exponents. -/
-theorem rootTransition_rootTransition (m n : ℕ) (h : b ^ m = a) (k : c ^ n = b) (x : B a) :
+theorem rootTransition_rootTransition (m n l : ℕ)
+    (h : b ^ m = a) (k : c ^ n = b) (hl : c ^ l = a) (hmul : n * m = l) (x : B a) :
     rootTransition n k (rootTransition m h x) =
-      rootTransition (n * m) (by rw [pow_mul, k, h] : c ^ (n * m) = a) x := by
+      rootTransition l hl x := by
+  subst l
   obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective x
   simp only [rootTransition_mk, expand_mul]
 
@@ -111,10 +113,12 @@ theorem transitionTrace_one_apply (x : B a) : transitionTrace 1 (pow_one a) x = 
   simp [hzero]
 
 /-- Projection traces compose in a tower, over an arbitrary coefficient ring. -/
-theorem transitionTrace_transitionTrace (m n : ℕ) [NeZero m] [NeZero n]
-    (h : b ^ m = a) (k : c ^ n = b) (x : B c) :
+theorem transitionTrace_transitionTrace (m n l : ℕ)
+    [NeZero m] [NeZero n] [NeZero l]
+    (h : b ^ m = a) (k : c ^ n = b) (hl : c ^ l = a) (hmul : n * m = l) (x : B c) :
     transitionTrace m h (transitionTrace n k x) =
-      transitionTrace (n * m) (by rw [pow_mul, k, h] : c ^ (n * m) = a) x := by
+      transitionTrace l hl x := by
+  subst l
   obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective x
   rw [transitionTrace_mk, transitionTrace_mk, transitionTrace_mk, ← k]
   congr 1
@@ -146,14 +150,14 @@ theorem transitionTrace_one [Nonempty σ] (n : ℕ) [NeZero n] (h : b ^ n = a) :
   simpa only [map_one] using transitionTrace_rootTransition n h (1 : B a)
 
 /-- The trace to the base restricts to the intermediate trace on the intermediate block. -/
-@[simp]
-theorem transitionTrace_comp_rootTransition [Nonempty σ] (m n : ℕ) [NeZero m] [NeZero n]
-    (h : b ^ m = a) (k : c ^ n = b) :
-    transitionTrace (n * m) (by rw [pow_mul, k, h] : c ^ (n * m) = a)
+theorem transitionTrace_comp_rootTransition [Nonempty σ] (m n l : ℕ)
+    [NeZero m] [NeZero n] [NeZero l]
+    (h : b ^ m = a) (k : c ^ n = b) (hl : c ^ l = a) (hmul : n * m = l) :
+    transitionTrace l hl
       ∘ₗ (rootTransition (σ := σ) n k).toLinearMap = transitionTrace m h := by
   apply LinearMap.ext
   intro x
   rw [LinearMap.comp_apply, AlgHom.toLinearMap_apply,
-    ← transitionTrace_transitionTrace m n h k, transitionTrace_rootTransition]
+    ← transitionTrace_transitionTrace m n l h k hl hmul, transitionTrace_rootTransition]
 
 end TauCeti.PolystableBlock
