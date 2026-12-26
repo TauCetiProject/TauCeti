@@ -17,6 +17,8 @@ import Mathlib.Algebra.Homology.HomologySequence
 import Mathlib.CategoryTheory.Monoidal.Closed.Braided
 import Mathlib.RingTheory.Flat.CategoryTheory
 import TauCeti.LinearAlgebra.Dual.FiniteProjective
+import TauCeti.LinearAlgebra.TensorProduct.Basis
+import TauCeti.RingTheory.Ideal.Dual
 
 /-!
 # Tensoring a complex of modules with a module of coefficients
@@ -49,6 +51,8 @@ For any `P` and a module `N` over an `A`-algebra `S`, the complex `N ⊗_A P` ca
   through the coefficients.
 * `HomologicalComplex.homologyCoefficients_map_subtype_mem_smul_top`: for a finitely generated
   projective ideal `I`, the image of `Hᵢ(I ⊗_A P)` in `Hᵢ(A ⊗_A P)` lies in `I Hᵢ(A ⊗_A P)`.
+* `HomologicalComplex.lTensor_subtype_injective_homologyCoefficients`: for a projective ideal `I`,
+  if `Hᵢ(I ⊗_A P) → Hᵢ(A ⊗_A P)` is injective, then so is `Hᵢ(A ⊗_A P) ⊗ I → Hᵢ(A ⊗_A P)`.
 * `HomologicalComplex.isZero_homologyCoefficients_restrictScalars_iff`: vanishing under change of
   rings.
 * `HomologicalComplex.exact_homologyCoefficients` and
@@ -217,6 +221,31 @@ theorem homologyCoefficients_map_subtype_mem_smul_top {I : Ideal A} [Module.Fini
   simp only [Functor.map_smul, ModuleCat.hom_sum, ModuleCat.hom_smul, LinearMap.sum_apply,
     LinearMap.smul_apply]
   exact Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem_smul (b i).property Submodule.mem_top
+
+variable {P} in
+/-- Let `I` be a projective ideal. If the map `Hᵢ(I ⊗ P) → Hᵢ(A ⊗ P)` is injective, then so is
+`Hᵢ(A ⊗ P) ⊗ I → Hᵢ(A ⊗ P)`. -/
+theorem lTensor_subtype_injective_homologyCoefficients {I : Ideal A} [Module.Projective A I] {i : ι}
+    (h : Function.Injective ((P.homologyCoefficients i).map (ModuleCat.ofHom I.subtype))) :
+    Function.Injective (I.subtype.lTensor ((P.homologyCoefficients i).obj (.of A A))) := by
+  let H := P.homologyCoefficients i
+  -- The class `z` of `t` with coefficients in `I` has the contractions of `t` as its images.
+  have hz (t : H.obj (.of A A) ⊗[A] I) : ∃ z : H.obj (.of A I), ∀ φ : I →ₗ[A] A,
+      H.map (ModuleCat.ofHom φ) z = LinearMap.tensorComponent φ t := by
+    induction t with
+    | add s t hs ht =>
+      obtain ⟨y, hy⟩ := hs
+      obtain ⟨z, hz⟩ := ht
+      exact ⟨y + z, fun φ ↦ by rw [map_add, map_add, hy, hz]⟩
+    | tmul x a =>
+      refine ⟨H.map (ModuleCat.ofHom (LinearMap.toSpanSingleton A I a)) x, fun φ ↦ ?_⟩
+      rw [LinearMap.tensorComponent_tmul]
+      exact homologyCoefficients_map_map_eq_smul (by ext; simp) x
+  refine Ideal.tensorComponent_subtype_injective_iff.1 <| (injective_iff_map_eq_zero _).2
+    fun t ht ↦ TensorProduct.tensor_eq_of_forall_tensorComponent_eq fun φ ↦ ?_
+  obtain ⟨z, hz⟩ := hz t
+  obtain rfl : z = 0 := h (by rw [hz, ht, map_zero])
+  rw [← hz, map_zero, map_zero]
 
 variable {P} in
 /-- If `f` acts as zero on `N`, it acts as zero on homology with coefficients in `N`. -/

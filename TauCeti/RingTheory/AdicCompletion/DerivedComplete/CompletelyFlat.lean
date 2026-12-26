@@ -16,7 +16,6 @@ import TauCeti.Algebra.Homology.ModuleCat.CompletelyFlat.Coefficients
 import TauCeti.Algebra.Homology.ModuleCat.CompletelyFlat.Tor
 import TauCeti.Algebra.Homology.ModuleCat.KFlat.Resolution
 import TauCeti.Algebra.Module.Torsion.IdealPower
-import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Coefficients
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.ProjectiveIdeal
 import TauCeti.RingTheory.Ideal.Dual
@@ -151,34 +150,6 @@ private lemma homologyCoefficients_of_bounded_torsion {N : ModuleCat.{u} A}
   rw [← map_smul, HomologicalComplex.smul_homologyCoefficients_eq_zero
     (fun x ↦ Submodule.smul_torsionBy _ x), map_zero]
 
-/-- The map `A → I`, `1 ↦ a`, as a morphism of `A`-modules. -/
-private abbrev ofElem (a : I) : ModuleCat.of A A ⟶ .of A I :=
-  ModuleCat.ofHom (LinearMap.toSpanSingleton A I a)
-
-/-- For `I` projective, let `H` be the cohomology with coefficients in `A`. If cohomology with
-coefficients in `I` embeds in `H`, then `H ⊗ I → H` is injective. -/
-private lemma lTensor_subtype_injective_homologyCoefficients [Module.Projective A I] {n : ℤ}
-    (h : Function.Injective ((P.homologyCoefficients n).map (ModuleCat.ofHom I.subtype))) :
-    Function.Injective (I.subtype.lTensor ((P.homologyCoefficients n).obj (.of A A))) := by
-  let H := P.homologyCoefficients n
-  -- The class `z` of `t` with coefficients in `I` has the contractions of `t` as its images.
-  have hz (t : H.obj (.of A A) ⊗[A] I) : ∃ z : H.obj (.of A I), ∀ φ : I →ₗ[A] A,
-      H.map (ModuleCat.ofHom φ) z = LinearMap.tensorComponent φ t := by
-    induction t with
-    | add s t hs ht =>
-      obtain ⟨y, hy⟩ := hs
-      obtain ⟨z, hz⟩ := ht
-      exact ⟨y + z, fun φ ↦ by rw [map_add, map_add, hy, hz]⟩
-    | tmul x a =>
-      refine ⟨H.map (ofElem a) x, fun φ ↦ ?_⟩
-      rw [LinearMap.tensorComponent_tmul]
-      exact HomologicalComplex.homologyCoefficients_map_map_eq_smul (by ext; simp) x
-  refine Ideal.tensorComponent_subtype_injective_iff.1 <| (injective_iff_map_eq_zero _).2
-    fun t ht ↦ TensorProduct.tensor_eq_of_forall_tensorComponent_eq fun φ ↦ ?_
-  obtain ⟨z, hz⟩ := hz t
-  obtain rfl : z = 0 := h (by rw [hz, ht, map_zero])
-  rw [← hz, map_zero, map_zero]
-
 include hP in
 /-- The cohomology of a K-flat complex of flat modules which is derived `(r, I)`-complete and
 `(r, I)`-completely flat, where `I` is finitely generated projective and `r ^ k` kills the `r`-power
@@ -222,7 +193,7 @@ private lemma homologyCoefficients_self_of_isCompletelyFlat [P.IsKFlat] [Module.
         obtain ⟨y, rfl⟩ := (P.exact_homologyCoefficients hP hS n x).1 (Subsingleton.elim _ _)
         exact HomologicalComplex.homologyCoefficients_map_subtype_mem_smul_top y
     exact ModuleCat.isZero_of_subsingleton _
-  refine ⟨hzero, lTensor_subtype_injective_homologyCoefficients
+  refine ⟨hzero, HomologicalComplex.lTensor_subtype_injective_homologyCoefficients
     (P.homologyCoefficients_map_f_injective hP hS (i := -1) (by simp) (h₁ (-1) (by simp))),
     fun m x hx ↦ ?_⟩
   · -- Multiples of `I` die with coefficients in `A ⧸ I`, and conversely.
