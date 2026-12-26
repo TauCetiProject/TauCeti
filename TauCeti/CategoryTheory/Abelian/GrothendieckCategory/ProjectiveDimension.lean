@@ -7,8 +7,10 @@ module
 
 public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.Basic
 public import Mathlib.CategoryTheory.Abelian.Projective.Dimension
+public import Mathlib.SetTheory.Cardinal.Aleph
 
 import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.EnoughInjectives
+import Mathlib.SetTheory.Ordinal.Arithmetic
 import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.Subobject
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.Abelian.GrothendieckCategory.Subobject
@@ -17,7 +19,7 @@ import TauCeti.CategoryTheory.Subobject.Cokernel
 import TauCeti.Order.CompleteLattice.Basic
 
 /-!
-# Auslander's lemma on well-ordered unions of subobjects
+# Auslander's lemma on well-ordered unions of subobjects, and Pierce's lemma
 
 Let `X` be an object of a Grothendieck abelian category, for instance a module over a ring or over
 a preadditive category, and let `(A i)` be an increasing family of subobjects of `X`, indexed by a
@@ -26,7 +28,10 @@ dimension at most `n`, then `X` has projective dimension at most `n`
 (`CategoryTheory.IsGrothendieckAbelian.hasProjectiveDimensionLE_of_iSup_eq_top`). This is
 Auslander's Proposition 3 in [Au], stated there for modules over a ring. More generally, a
 subobject `S` of `X` which is the union of such a family has projective dimension at most `n`
-(`CategoryTheory.IsGrothendieckAbelian.hasProjectiveDimensionLE_of_iSup_eq`).
+(`CategoryTheory.IsGrothendieckAbelian.hasProjectiveDimensionLE_of_iSup_eq`). For an arbitrary
+family `(φ i)` indexed by a well-ordered type, the union `⋃_i φ i` has projective dimension at most
+`n` when every quotient `⋃_{j ≤ i} φ j / ⋃_{j < i} φ j` does
+(`CategoryTheory.IsGrothendieckAbelian.hasProjectiveDimensionLE_iSup`).
 
 The subobjects `B i = ⋃_{j < i} A j` form a continuous chain starting at `0` whose successive
 quotients are the `A i / B i`, as unions of subobjects are directed colimits in a Grothendieck
@@ -41,10 +46,20 @@ follows Mathlib's continuity instance for
 `CategoryTheory.IsGrothendieckAbelian.generatingMonomorphisms.functor` in
 `Mathlib.CategoryTheory.Abelian.GrothendieckCategory.EnoughInjectives` (Joël Riou).
 
+**Pierce's lemma**
+(`CategoryTheory.IsGrothendieckAbelian.hasProjectiveDimensionLE_iSup_of_mk_le_aleph`) follows: if
+the union of every countable subfamily of a family of subobjects has projective dimension at most
+`m`, then the union of a family of at most `ℵₙ` subobjects has projective dimension at most
+`m + n`. Index the family by the initial ordinal of its cardinality; each proper initial segment
+has at most `ℵₙ₋₁` elements, so induction on `n` and the family version of Auslander's lemma
+apply. This is Lemma 2.1 of [Pi], stated there for left ideals of a ring.
+
 ## References
 
 * [Au] M. Auslander, *On the dimension of modules and algebras III. Global dimension*, Nagoya Math.
   J. 9 (1955), 67–77, Proposition 3, p. 68.
+* [Pi] R. S. Pierce, *The global dimension of Boolean rings*, J. Algebra 7 (1967), 91–99, §2,
+  Lemma 2.1, p. 92.
 -/
 
 public section
@@ -195,6 +210,70 @@ theorem hasProjectiveDimensionLE_of_iSup_eq {J : Type w} [LinearOrder J] [WellFo
       e.symm.monotone (Subtype.mk_le_mk.mpr (iSup₂_le fun _ hj ↦ hA hj.le))
     exact hasProjectiveDimensionLT_of_iso
       (Subobject.cokernelOfLEIsoOfEq ((hlt' i).trans (he _)) (he _) _ (by rwa [← he, ← he]) ≪≫
-        Subobject.cokernelOfLEMkOfLEIso (hle i) (hlt i) _ _).symm (n + 1)
+        Subobject.cokernelOfLEIsoOfLE (hle i) (hlt i) _ _).symm (n + 1)
+
+/-- **Auslander's lemma for a family of subobjects.** In a Grothendieck abelian category, let
+`(φ i)` be a family of subobjects of `X` indexed by a well-ordered type. If every quotient
+`⋃_{j ≤ i} φ j / ⋃_{j < i} φ j` has projective dimension at most `n`, then so does the union
+`⋃_i φ i`. This is `CategoryTheory.IsGrothendieckAbelian.hasProjectiveDimensionLE_of_iSup_eq` for
+the increasing family `i ↦ ⋃_{j ≤ i} φ j`. [Au, Prop. 3, p. 68] -/
+theorem hasProjectiveDimensionLE_iSup {J : Type w} [LinearOrder J] [WellFoundedLT J]
+    (φ : J → Subobject X) {n : ℕ}
+    (h : ∀ i, HasProjectiveDimensionLE (cokernel (Subobject.ofLE (⨆ (j) (_ : j < i), φ j)
+      (⨆ (j) (_ : j ≤ i), φ j) (biSup_mono fun _ hj ↦ hj.le))) n) :
+    HasProjectiveDimensionLE ((⨆ i, φ i : Subobject X) : C) n := by
+  let A (i : J) : Subobject X := ⨆ (j) (_ : j ≤ i), φ j
+  have hlt (i : J) : ⨆ (j) (_ : j < i), A j = ⨆ (j) (_ : j < i), φ j :=
+    le_antisymm (iSup₂_le fun _ hj ↦ biSup_mono fun _ hk ↦ hk.trans_lt hj)
+      (iSup₂_mono fun j _ ↦ le_iSup₂_of_le (f := fun k (_ : k ≤ j) ↦ φ k) j le_rfl le_rfl)
+  refine hasProjectiveDimensionLE_of_iSup_eq A (fun i i' hi ↦ biSup_mono fun _ hj ↦ hj.trans hi)
+    biSup_le_eq_iSup fun i ↦ ?_
+  exact hasProjectiveDimensionLT_of_iso (Subobject.cokernelOfLEIsoOfEq (hlt i).symm rfl _ _) _
+
+open Cardinal in
+/-- **Pierce's lemma.** In a Grothendieck abelian category, let `(B i)` be a family of at most
+`ℵₙ` subobjects of `X`. If the union of every countable subfamily has projective dimension at most
+`m`, then the union `⋃_i B i` has projective dimension at most `m + n`. [Pi, Lemma 2.1, p. 92] -/
+theorem hasProjectiveDimensionLE_iSup_of_mk_le_aleph {m : ℕ} (n : ℕ) {ι : Type w}
+    (B : ι → Subobject X)
+    (h : ∀ (κ : Type w) [Countable κ] (f : κ → ι),
+      HasProjectiveDimensionLE ((⨆ k, B (f k) : Subobject X) : C) m)
+    (hι : #ι ≤ ℵ_ n) :
+    HasProjectiveDimensionLE ((⨆ i, B i : Subobject X) : C) (m + n) := by
+  induction n generalizing ι with
+  | zero =>
+    have : Countable ι := mk_le_aleph0_iff.1 (by simpa using hι)
+    exact h ι id
+  | succ n ih =>
+    -- Index the family by the initial ordinal `J` of its cardinality.
+    let J := (#ι).ord.ToType
+    have hJ : #J = #ι := mk_ord_toType _
+    obtain ⟨e⟩ : Nonempty (J ≃ ι) := Cardinal.eq.1 hJ
+    -- Every proper initial segment of `J` has at most `ℵₙ` elements.
+    have hIio (j : J) : #(Set.Iio j) ≤ ℵ_ n := by
+      have hj := mk_Iio_lt j (by rw [hJ, Ordinal.type_toType])
+      rw [hJ] at hj
+      rw [← Order.lt_succ_iff, succ_aleph]
+      exact hj.trans_le (by exact_mod_cast hι)
+    have hIic (j : J) : #(Set.Iic j) ≤ ℵ_ n := by
+      rw [← Set.insert_Iio]
+      exact mk_insert_le.trans ((add_le_add_left (hIio j) 1).trans
+        (add_one_of_aleph0_le (aleph0_le_aleph n)).le)
+    rw [← e.iSup_comp]
+    refine hasProjectiveDimensionLE_iSup (fun j ↦ B (e j)) fun j ↦ ?_
+    -- Both `⋃_{k < j} B (e k)` and `⋃_{k ≤ j} B (e k)` have projective dimension at most `m + n`.
+    have hlt : HasProjectiveDimensionLE ((⨆ (k) (_ : k < j), B (e k) : Subobject X) : C)
+        (m + n) := by
+      rw [iSup_subtype']
+      exact ih (fun k : Set.Iio j ↦ B (e k)) (fun κ _ f ↦ h κ fun k ↦ e (f k)) (hIio j)
+    have hle : HasProjectiveDimensionLE ((⨆ (k) (_ : k ≤ j), B (e k) : Subobject X) : C)
+        (m + n) := by
+      rw [iSup_subtype']
+      exact ih (fun k : Set.Iic j ↦ B (e k)) (fun κ _ f ↦ h κ fun k ↦ e (f k)) (hIic j)
+    have : HasProjectiveDimensionLT ((⨆ (k) (_ : k ≤ j), B (e k) : Subobject X) : C)
+        (m + n + 1 + 1) :=
+      hasProjectiveDimensionLT_of_ge _ (m + n + 1) _ (by lia)
+    exact (TauCeti.cokernelSequence_shortExact (Subobject.ofLE _ _
+      (biSup_mono fun _ hk ↦ hk.le))).hasProjectiveDimensionLT_X₃ (m + n + 1) hlt this
 
 end CategoryTheory.IsGrothendieckAbelian
