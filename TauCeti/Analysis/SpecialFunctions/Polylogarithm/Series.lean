@@ -18,6 +18,7 @@ import Mathlib.Analysis.Normed.Ring.Ultra
 import TauCeti.Analysis.Normed.Ring.Ultra
 import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Analysis.Normed.Field.NatCast
+import TauCeti.RingTheory.PowerSeries.Derivative
 import TauCeti.RingTheory.PowerSeries.HasFPowerSeriesOnBall
 import TauCeti.RingTheory.PowerSeries.Log.Eval
 import TauCeti.RingTheory.PowerSeries.OpenDisc.Eval
@@ -215,6 +216,11 @@ private theorem onOpenDisc_map_rationalPolylogSeries (k : ℤ) :
     ((rationalPolylogSeries k).map (algebraMap ℚ K)).OnOpenDisc 1 :=
   onOpenDisc_iff_ofReal_le_radius.mpr (by simp [radius_map_rationalPolylogSeries])
 
+/-- The points of the open unit disc lie inside the radius of `q_k`. -/
+private theorem eNorm_lt_radius_map_rationalPolylogSeries (k : ℤ) {z : K} (hz : ‖z‖ < 1) :
+    ‖z‖ₑ < ((rationalPolylogSeries k).map (algebraMap ℚ K)).radius := by
+  rwa [radius_map_rationalPolylogSeries, ← ofReal_norm, ENNReal.ofReal_lt_one]
+
 /-- **Weight zero**: `Li_0(z) = z / (1 - z)` on the open unit disc. No completeness is needed: the
 geometric series converges in every normed field. -/
 theorem polylogSer_weight_zero {z : K} (hz : ‖z‖ < 1) : polylogSer 0 z = z / (1 - z) := by
@@ -279,53 +285,44 @@ theorem map_polylogSer {L : Type*} [Field L] [CharZero L] [TopologicalSpace L] [
   ext n
   simp [map_div₀, map_zpow₀]
 
-/-- On the open unit disc, `z ∑_{n ≥ 0} zⁿ / (n + 1) ^ k = Li_k(z)`. -/
-private theorem mul_tsum_eq_polylogSer (k : ℤ) {z : K} (hz : ‖z‖ < 1) :
-    z * ∑' n : ℕ, z ^ n / ((n + 1 : ℕ) : K) ^ k = polylogSer k z := by
-  rw [← tsum_mul_left, polylogSer_eq_tsum k hz]
-  exact tsum_congr fun n ↦ by rw [pow_succ', mul_div_assoc]
-
 end NormedField
 
 section NontriviallyNormedField
 
 variable {K : Type*} [NontriviallyNormedField K] [CharZero K] [CompleteSpace K]
 
-/-- The derivative of `Li_{k+1}` on the open unit disc is `∑_{n ≥ 0} zⁿ / (n + 1) ^ k`. -/
-private theorem hasDerivAt_polylogSer_tsum (k : ℤ) {z : K} (hz : ‖z‖ < 1) :
-    HasDerivAt (polylogSer (k + 1)) (∑' n : ℕ, z ^ n / ((n + 1 : ℕ) : K) ^ k) z := by
-  have hrad : ‖z‖ₑ < ((rationalPolylogSeries (k + 1)).map (algebraMap ℚ K)).radius := by
-    rw [radius_map_rationalPolylogSeries, ← ofReal_norm, ENNReal.ofReal_lt_one]
-    exact hz
-  have h := hasDerivAt_evalAt hrad
-  simp only [← polylogSer_eq_evalAt_map] at h
-  convert h using 1
-  rw [evalAt_def]
-  refine tsum_congr fun n ↦ ?_
-  have hn : ((n + 1 : ℕ) : K) ≠ 0 := Nat.cast_ne_zero.mpr n.succ_ne_zero
-  simp only [coeff_derivative, coeff_map_rationalPolylogSeries, Nat.add_one_ne_zero, ↓reduceIte,
-    smul_eq_mul, neg_add, zpow_add₀ hn, zpow_neg]
-  push_cast
-  field_simp
+/-- On the open unit disc, `Li_k` has derivative the value of the formal derivative of `q_k`. -/
+private theorem hasDerivAt_polylogSer_evalAt (k : ℤ) {z : K} (hz : ‖z‖ < 1) :
+    HasDerivAt (polylogSer k)
+      ((d⁄dX ((rationalPolylogSeries k).map (algebraMap ℚ K))).evalAt z) z := by
+  simpa only [← polylogSer_eq_evalAt_map] using
+    hasDerivAt_evalAt (eNorm_lt_radius_map_rationalPolylogSeries k hz)
 
 /-- **The differential recursion** `z Li_{k+1}'(z) = Li_k(z)` on the open unit disc, in every
-integer weight `k`. -/
+integer weight `k`: the value of the formal recursion `X q_{k+1}' = q_k`. -/
 theorem mul_deriv_polylogSer (k : ℤ) {z : K} (hz : ‖z‖ < 1) :
     z * deriv (polylogSer (k + 1)) z = polylogSer k z := by
-  rw [(hasDerivAt_polylogSer_tsum k hz).deriv, mul_tsum_eq_polylogSer k hz]
+  rw [(hasDerivAt_polylogSer_evalAt (k + 1) hz).deriv]
+  set f := (rationalPolylogSeries (k + 1)).map (algebraMap ℚ K) with hf
+  have hX : f.radius ≤ (X : K⟦X⟧).radius := by
+    rw [← Polynomial.coe_X, radius_coe]
+    exact le_top
+  have hmul : (X * d⁄dX f).evalAt z = z * (d⁄dX f).evalAt z := by
+    rw [evalAt_mul_of_le_radius hX (radius_le_radius_derivative f)
+      (eNorm_lt_radius_map_rationalPolylogSeries (k + 1) hz), evalAt_X]
+  rw [← hmul, polylogSer_eq_evalAt_map, hf, derivative_map, ← map_X (algebraMap ℚ K), ← map_mul,
+    X_mul_derivative_rationalPolylogSeries, add_sub_cancel_right]
 
 /-- On the punctured open unit disc, `Li_{k+1}` has derivative `Li_k(z) / z`. -/
 theorem hasDerivAt_polylogSer (k : ℤ) {z : K} (hz : ‖z‖ < 1) (hz₀ : z ≠ 0) :
     HasDerivAt (polylogSer (k + 1)) (polylogSer k z / z) z := by
-  convert hasDerivAt_polylogSer_tsum k hz using 1
-  rw [← mul_tsum_eq_polylogSer k hz, mul_div_cancel_left₀ _ hz₀]
+  rw [← mul_deriv_polylogSer k hz, mul_div_cancel_left₀ _ hz₀]
+  exact (hasDerivAt_polylogSer_evalAt (k + 1) hz).differentiableAt.hasDerivAt
 
 /-- Every polylogarithm has derivative `1` at `0`. -/
 theorem hasDerivAt_polylogSer_zero (k : ℤ) : HasDerivAt (polylogSer k) 1 (0 : K) := by
-  have h := hasDerivAt_polylogSer_tsum (k - 1) (z := (0 : K)) (by simp)
-  rw [sub_add_cancel] at h
-  convert h using 1
-  rw [tsum_eq_single 0 fun n hn ↦ by simp [zero_pow hn]]
+  convert hasDerivAt_polylogSer_evalAt k (z := (0 : K)) (by simp) using 1
+  rw [evalAt_at_zero, ← coeff_zero_eq_constantCoeff_apply, coeff_derivative]
   simp
 
 /-- **The power series of `Li_k`.** Over a complete nontrivially normed field of characteristic

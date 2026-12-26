@@ -14,6 +14,7 @@ import Mathlib.Analysis.Normed.Unbundled.RingSeminorm
 import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.NumberTheory.Ostrowski
+import TauCeti.Algebra.Order.Field.Power
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
@@ -138,19 +139,6 @@ theorem exists_norm_inv_natCast_le_rpow :
       rw [AbsoluteValue.not_isNontrivial_iff] at hnt
       rw [hnt n (by exact_mod_cast hn.ne'), neg_zero, Real.rpow_zero]
 
-/-- The integer powers `(a ^ |j|)⁻¹ ≤ x ^ j ≤ a ^ |j|` of a positive real `x` with `x ≤ a` and
-`x⁻¹ ≤ a`. -/
-private theorem zpow_mem_Icc_of_le_of_inv_le {x a : ℝ} (hx : 0 < x) (hxa : x ≤ a)
-    (hxa' : x⁻¹ ≤ a) (j : ℤ) : x ^ j ∈ Set.Icc (a ^ j.natAbs)⁻¹ (a ^ j.natAbs) := by
-  have hax : a⁻¹ ≤ x := inv_le_of_inv_le₀ hx hxa'
-  obtain ⟨m, rfl | rfl⟩ := Int.eq_nat_or_neg j
-  · simp only [zpow_natCast, Int.natAbs_natCast]
-    exact ⟨inv_pow a m ▸ pow_le_pow_left₀ (inv_nonneg.mpr (hx.le.trans hxa)) hax m,
-      pow_le_pow_left₀ hx.le hxa m⟩
-  · simp only [zpow_neg, zpow_natCast, Int.natAbs_neg, Int.natAbs_natCast]
-    exact ⟨inv_anti₀ (pow_pos hx m) (pow_le_pow_left₀ hx.le hxa m),
-      inv_pow x m ▸ pow_le_pow_left₀ (inv_nonneg.mpr hx.le) hxa' m⟩
-
 /-- **Integer powers of positive integers have polynomial size.** In a normed field of
 characteristic zero, for every integer `k` there is `N` with `(n ^ N)⁻¹ ≤ ‖(n : K) ^ k‖ ≤ n ^ N`
 for every positive integer `n`. -/
@@ -171,7 +159,7 @@ theorem exists_norm_natCast_zpow_mem_Icc [CharZero K] (k : ℤ) :
         rw [Real.rpow_natCast]
         exact pow_le_pow_right₀ hn1 (by omega)
   rw [norm_zpow, pow_mul]
-  exact zpow_mem_Icc_of_le_of_inv_le hpos hle hinv k
+  exact TauCeti.zpow_mem_Icc_of_le_of_inv_le hpos hle hinv k
 
 /-- In a normed field, `‖(n : K)⁻¹‖ * q ^ n → 0` for every `0 ≤ q < 1`:
 the inverses of the natural numbers grow more slowly than any exponential. -/

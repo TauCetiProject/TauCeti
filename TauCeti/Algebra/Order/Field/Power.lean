@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors, Codex
 module
 
 public import Mathlib.Algebra.Order.Field.Power
+public import Mathlib.Order.Interval.Set.Defs
 import Mathlib.Algebra.Ring.Int.Parity
 import Mathlib.Algebra.Order.Ring.Abs
 import Mathlib.Tactic.Linarith
@@ -24,6 +25,9 @@ It also bounds how many natural powers of a base `0 ≤ a < 1` exceed a level `c
 Two integer powers of `-1` that differ by a positive factor have the same parity,
 and the factor is `1`.
 
+If `0 < x`, `x ≤ a` and `x⁻¹ ≤ a`, then every integer power `x ^ j` lies between
+`(a ^ |j|)⁻¹` and `a ^ |j|`.
+
 ## Main results
 
 * `TauCeti.one_sub_le_pow_of_le`: if `-1 ≤ c` and `1 - p / (N + 1) ≤ c` with `0 ≤ p`, then
@@ -32,6 +36,8 @@ and the factor is `1`.
   gives `d ≤ (1 - a)⁻¹ c⁻¹`.
 * `TauCeti.eq_one_and_eq_add_two_mul_of_neg_one_zpow_eq_mul`: a positive factor between
   integer powers of `-1` is `1`, and the exponents differ by an even integer.
+* `TauCeti.zpow_mem_Icc_of_le_of_inv_le`: for `0 < x` with `x ≤ a` and `x⁻¹ ≤ a`,
+  `(a ^ |j|)⁻¹ ≤ x ^ j ≤ a ^ |j|` for every integer `j`.
 -/
 
 public section
@@ -82,5 +88,19 @@ theorem eq_one_and_eq_add_two_mul_of_neg_one_zpow_eq_mul
     by_cases ha : Even a <;> by_cases hb : Even b <;> simp [ha, hb] at heq ⊢ <;> linarith
   obtain ⟨k, hk⟩ := even_iff_two_dvd.mp (Int.even_sub.mpr hparity)
   exact ⟨hr₁, k, by omega⟩
+
+/-- The integer powers of a positive `x` with `x ≤ a` and `x⁻¹ ≤ a` satisfy
+`(a ^ |j|)⁻¹ ≤ x ^ j ≤ a ^ |j|`. -/
+theorem zpow_mem_Icc_of_le_of_inv_le {𝕜 : Type*} [Semifield 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] {x a : 𝕜} (hx : 0 < x) (hxa : x ≤ a) (hxa' : x⁻¹ ≤ a) (j : ℤ) :
+    x ^ j ∈ Set.Icc (a ^ j.natAbs)⁻¹ (a ^ j.natAbs) := by
+  have hax : a⁻¹ ≤ x := inv_le_of_inv_le₀ hx hxa'
+  obtain ⟨m, rfl | rfl⟩ := Int.eq_nat_or_neg j
+  · simp only [zpow_natCast, Int.natAbs_natCast]
+    exact ⟨inv_pow a m ▸ pow_le_pow_left₀ (inv_nonneg.mpr (hx.le.trans hxa)) hax m,
+      pow_le_pow_left₀ hx.le hxa m⟩
+  · simp only [zpow_neg, zpow_natCast, Int.natAbs_neg, Int.natAbs_natCast]
+    exact ⟨inv_anti₀ (pow_pos hx m) (pow_le_pow_left₀ hx.le hxa m),
+      inv_pow x m ▸ pow_le_pow_left₀ (inv_nonneg.mpr hx.le) hxa' m⟩
 
 end TauCeti
