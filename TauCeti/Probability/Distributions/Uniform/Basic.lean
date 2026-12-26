@@ -15,6 +15,7 @@ public import Mathlib.Probability.Moments.IntegrableExpMul
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Measure.Real
 
 /-!
@@ -60,6 +61,7 @@ probability-normalized statements use `a < b`.
 * `uniformPDF_eq_ofReal_uniformPDFReal` — the bridge between that density and the real-valued one;
 * `integrable_uniformMeasure` and `integral_uniformMeasure` — integrability on the interval gives
   integrability for the uniform law, and integrals against it are interval averages;
+* `memLp_uniformMeasure_of_continuous` — continuous functions are in every `Lᵖ` for the uniform law;
 * `cdf_uniformMeasure` — the cdf is `0` below `a`, `1` above `b`, and `(x - a) / (b - a)` between;
 * `integral_id_uniformMeasure` — the mean is `(a + b) / 2`;
 * `variance_id_uniformMeasure` — the variance is `(b - a) ^ 2 / 12`;
@@ -311,6 +313,15 @@ theorem integrable_uniformMeasure {E : Type*} [NormedAddCommGroup E] {a b : ℝ}
   rcases lt_or_ge a b with hab | hba
   · rw [uniformMeasure_eq_smul]
     exact hg.smul_measure (by simpa using hab)
+  · simp [uniformMeasure_eq_zero_of_le hba]
+
+/-- A continuous function is in every `Lᵖ` for the uniform measure on an interval. No hypothesis on
+the endpoints is needed. -/
+theorem memLp_uniformMeasure_of_continuous {E : Type*} [NormedAddCommGroup E] {a b : ℝ} {g : ℝ → E}
+    (hg : Continuous g) (p : ℝ≥0∞) : MemLp g p (uniformMeasure a b) := by
+  rcases lt_or_ge a b with hab | hba
+  · rw [uniformMeasure_eq_smul]
+    exact (hg.memLp_restrict_Ioc p).smul_measure (by simpa using hab)
   · simp [uniformMeasure_eq_zero_of_le hba]
 
 /-- The integral against the uniform measure on `Set.Ioc a b` is the average

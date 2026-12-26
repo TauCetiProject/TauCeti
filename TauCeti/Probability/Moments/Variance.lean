@@ -27,6 +27,7 @@ import TauCeti.MeasureTheory.Measure.Bool
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 import TauCeti.Probability.ConditionalProbability
 import TauCeti.Probability.Moments.Covariance.Basic
+import TauCeti.Probability.Moments.Covariance.Chebyshev
 
 /-!
 # The mean squared distance between two independent copies and nonzero-variance bounds
@@ -361,29 +362,9 @@ theorem integral_norm_sub_sq_prod [IsFiniteMeasure μ] {f : α → E} (hf : MemL
     ∫ z, ‖f z.1 - f z.2‖ ^ 2 ∂μ.prod μ =
       2 * (μ.real univ * ∫ x, ‖f x‖ ^ 2 ∂μ - ‖∫ x, f x ∂μ‖ ^ 2) := by
   have hf₁ : Integrable f μ := hf.integrable one_le_two
-  have hsq : Integrable (fun x ↦ ‖f x‖ ^ 2) μ :=
-    (memLp_two_iff_integrable_sq_norm hf.aestronglyMeasurable).1 hf
-  have hinner : Integrable (fun z : α × α ↦ ⟪f z.1, f z.2⟫) (μ.prod μ) :=
-    (hf₁.norm.mul_prod hf₁.norm).mono' (hf₁.1.comp_fst.inner hf₁.1.comp_snd)
-      (.of_forall fun z ↦ by simpa using abs_real_inner_le_norm (f z.1) (f z.2))
-  -- The cross term integrates to the squared norm of the mean.
-  have hcross : ∫ z, ⟪f z.1, f z.2⟫ ∂μ.prod μ = ‖∫ x, f x ∂μ‖ ^ 2 := by
-    have h (x : α) : ∫ y, ⟪f x, f y⟫ ∂μ = ⟪∫ y, f y ∂μ, f x⟫ := by
-      rw [integral_inner hf₁, real_inner_comm]
-    rw [integral_prod _ hinner]
-    simp only [h]
-    rw [integral_inner hf₁, real_inner_self_eq_norm_sq]
-  have hexp : (fun z : α × α ↦ ‖f z.1 - f z.2‖ ^ 2) =
-      fun z ↦ (‖f z.1‖ ^ 2 + ‖f z.2‖ ^ 2) - 2 * ⟪f z.1, f z.2⟫ := by
-    ext z
-    rw [norm_sub_sq_real]
-    ring
-  have hsum : Integrable (fun z : α × α ↦ ‖f z.1‖ ^ 2 + ‖f z.2‖ ^ 2) (μ.prod μ) :=
-    (hsq.comp_fst μ).add (hsq.comp_snd μ)
-  rw [hexp, integral_sub hsum (hinner.const_mul 2),
-    integral_add (hsq.comp_fst μ) (hsq.comp_snd μ), integral_const_mul, hcross,
-    integral_fun_fst (fun x ↦ ‖f x‖ ^ 2), integral_fun_snd (fun x ↦ ‖f x‖ ^ 2)]
-  ring
+  simpa only [real_inner_self_eq_norm_sq] using integral_inner_sub_sub_prod hf₁ hf₁
+    (by simpa only [real_inner_self_eq_norm_sq] using
+      (memLp_two_iff_integrable_sq_norm hf.aestronglyMeasurable).1 hf)
 
 end InnerProductSpace
 

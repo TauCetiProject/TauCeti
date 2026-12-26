@@ -10,8 +10,10 @@ public import Mathlib.Probability.Moments.Covariance
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Algebra.Order.Group.MinMax
+import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 import TauCeti.Probability.Moments.Covariance.Basic
 import TauCeti.Probability.Moments.Covariance.Chebyshev
+import TauCeti.Probability.Moments.Covariance.Pseudo
 
 /-!
 # Monotone functions of independent coordinates are nonnegatively correlated
@@ -122,8 +124,9 @@ private theorem boundedHarris_pi_fin : ∀ (n : ℕ) {α : Fin n → Type*} [∀
     simp
   | n + 1, _, _, _, _, ν, _ =>
     ((boundedHarris_pi_fin n fun j ↦ ν (Fin.succAbove 0 j)).prod (ν 0)).of_measurePreserving
-      _ (measurePreserving_piFinSuccAbove ν 0) fun _ _ h ↦
-        Fin.forall_fin_succ.mpr ⟨h.1, fun j ↦ h.2 j⟩
+      _ (measurePreserving_piFinSuccAbove ν 0) fun _ _ h ↦ by
+        rw [MeasurableEquiv.coe_piFinSuccAbove_zero_symm]
+        exact Fin.cons_le_cons.mpr ⟨h.1, h.2⟩
 
 end Bounded
 
@@ -193,23 +196,12 @@ theorem covariance_nonneg_of_monotone (hf : Monotone f) (hg : Monotone g)
     (hfm : AEStronglyMeasurable f (Measure.pi ν)) (hgi : Integrable g (Measure.pi ν)) :
     0 ≤ cov[f, g; Measure.pi ν] := by
   set μ := Measure.pi ν
-  rw [covariance]
-  by_cases hint : Integrable (fun x ↦ (f x - ∫ y, f y ∂μ) * (g x - ∫ y, g y ∂μ)) μ
+  rw [← TauCeti.Probability.pseudoCovariance_eq_covariance,
+    TauCeti.Probability.pseudoCovariance_eq_integral_mul_sub f hgi]
+  by_cases hfgc : Integrable (fun x ↦ f x * (g x - ∫ y, g y ∂μ)) μ
   swap
-  · rw [integral_undef hint]
+  · rw [integral_undef hfgc]
   have hgc : Integrable (fun x ↦ g x - ∫ y, g y ∂μ) μ := hgi.sub (integrable_const _)
-  have hgc0 : ∫ x, g x - ∫ y, g y ∂μ ∂μ = 0 := by
-    rw [integral_sub hgi (integrable_const _)]
-    simp
-  have hfgc : Integrable (fun x ↦ f x * (g x - ∫ y, g y ∂μ)) μ :=
-    (hint.add (hgc.const_mul (∫ y, f y ∂μ))).congr (ae_of_all _ fun x ↦ by
-      simp only [Pi.add_apply]
-      ring)
-  have heq : ∫ x, (f x - ∫ y, f y ∂μ) * (g x - ∫ y, g y ∂μ) ∂μ =
-      ∫ x, f x * (g x - ∫ y, g y ∂μ) ∂μ := by
-    simp only [sub_mul (f _)]
-    rw [integral_sub hfgc (hgc.const_mul _), integral_const_mul, hgc0, mul_zero, sub_zero]
-  rw [heq]
   -- Truncate `f`.
   refine ge_of_tendsto' (tendsto_integral_of_dominated_convergence
     (F := fun n x ↦ clamp n (f x) * (g x - ∫ y, g y ∂μ)) _

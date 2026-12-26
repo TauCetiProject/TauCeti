@@ -44,16 +44,12 @@ example {ι : Type*} [Fintype ι] {f : (ι → ℝ) → ℝ} (hf : Monotone f)
   variance_antithetic_le _ (T := fun _ x ↦ 1 - x) (fun _ _ _ h ↦ sub_le_sub_left h 1)
     (fun _ ↦ by simpa using measurePreserving_add_sub_uniformMeasure 0 1) hf hf2
 
-/-- A continuous function is square integrable for the uniform law. -/
-theorem memLp_uniform {f : ℝ → ℝ} (hf : Continuous f) : MemLp f 2 (uniformMeasure 0 1) := by
-  rw [memLp_two_iff_integrable_sq hf.aestronglyMeasurable, uniformMeasure_zero_one_eq_restrict_Ioc]
-  exact (hf.pow 2).integrableOn_Ioc
-
 /-! ### The identity -/
 
 /-- `Cov(f, f ∘ S) = -1/12` for `f x = x`. -/
 example : cov[fun x ↦ x, fun x ↦ 1 - x; uniformMeasure 0 1] = -1 / 12 := by
-  rw [covariance_const_sub_right ((memLp_uniform continuous_id').integrable one_le_two),
+  rw [covariance_const_sub_right
+      ((memLp_uniformMeasure_of_continuous continuous_id' 2).integrable one_le_two),
     covariance_self aemeasurable_id', ← Function.id_def, variance_id_uniformMeasure zero_le_one]
   norm_num
 
@@ -71,7 +67,7 @@ theorem variance_exp_uniform :
     rw [intervalIntegral.integral_comp_mul_left (fun x ↦ Real.exp x) (by norm_num), integral_exp]
     simp
     ring
-  rw [variance_eq_sub (memLp_uniform Real.continuous_exp)]
+  rw [variance_eq_sub (memLp_uniformMeasure_of_continuous Real.continuous_exp 2)]
   simp only [Pi.pow_apply, integral_uniformMeasure zero_le_one, sub_zero, inv_one, one_smul, h,
     integral_exp, Real.exp_zero]
 
@@ -83,7 +79,8 @@ theorem covariance_exp_uniform :
   have h' : ∫ x in (0 : ℝ)..1, Real.exp (1 - x) = Real.exp 1 - 1 := by
     rw [intervalIntegral.integral_comp_sub_left Real.exp 1, integral_exp]
     simp
-  rw [covariance_eq_sub (memLp_uniform Real.continuous_exp) (memLp_uniform (by fun_prop))]
+  rw [covariance_eq_sub (memLp_uniformMeasure_of_continuous Real.continuous_exp 2)
+    (memLp_uniformMeasure_of_continuous (by fun_prop) 2)]
   simp only [Pi.mul_apply, h, integral_uniformMeasure zero_le_one, sub_zero, inv_one, one_smul,
     h', integral_exp, Real.exp_zero]
   simp
@@ -93,7 +90,8 @@ theorem covariance_exp_uniform :
 example : Var[fun x ↦ (Real.exp x + Real.exp (1 - x)) / 2; uniformMeasure 0 1] =
     ((Real.exp 1 ^ 2 - 1) + 2 * Real.exp 1) / 4 - (Real.exp 1 - 1) ^ 2 := by
   rw [variance_add_comp_div_two (by simpa using measurePreserving_add_sub_uniformMeasure 0 1)
-    (memLp_uniform Real.continuous_exp), variance_exp_uniform, covariance_exp_uniform]
+    (memLp_uniformMeasure_of_continuous Real.continuous_exp 2), variance_exp_uniform,
+    covariance_exp_uniform]
   ring
 
 /-! ### A function that is not monotone -/
@@ -104,7 +102,7 @@ example :
     Var[fun x ↦ ((x - 1 / 2) ^ 2 + ((1 - x) - 1 / 2) ^ 2) / 2; uniformMeasure 0 1] = 1 / 180 ∧
     Var[fun x ↦ (x - 1 / 2) ^ 2; uniformMeasure 0 1] = 1 / 180 := by
   have h : Var[fun x ↦ (x - 1 / 2) ^ 2; uniformMeasure 0 1] = 1 / 180 := by
-    rw [variance_eq_sub (memLp_uniform (by fun_prop))]
+    rw [variance_eq_sub (memLp_uniformMeasure_of_continuous (by fun_prop) 2)]
     simp only [Pi.pow_apply, integral_uniformMeasure zero_le_one, sub_zero, inv_one, one_smul,
       ← pow_mul]
     rw [intervalIntegral.integral_comp_sub_right (fun x ↦ x ^ 2),
