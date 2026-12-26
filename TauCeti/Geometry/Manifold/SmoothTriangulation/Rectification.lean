@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.SmoothTriangulation.Perturbation
+public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.LinearExtension.HalfSpace
 
 import Mathlib.Geometry.Manifold.PartitionOfUnity
 import Mathlib.Topology.MetricSpace.Thickening
@@ -28,7 +29,10 @@ an injective star immersion `g` of the subdivision, of class `min n ∞`, which
   as weights, and
 * keeps every convex set `S` that `f` meets in whole closed simplices near `U`: if `f` sends
   the closed carrier simplex of every point it maps into `S ∩ U` into `S`, then `g` sends every
-  point that `f ∘ π` maps into `S` into `S`.
+  point that `f ∘ π` maps into `S` into `S`, and
+* preserves the inverse image of each supporting hyperplane exactly, provided membership in
+  that hyperplane under `f` is equivalent to membership of all carrier vertices. In particular,
+  rectification creates no new boundary points under this stronger hypothesis.
 
 So every point of `A` in the image of `g` lies in the image of a closed simplex on which `g` is
 linear, the convex hull of the images of its vertices, while `g` equals `f ∘ π` wherever `f ∘ π`
@@ -98,7 +102,10 @@ of class `min n ∞` with the following properties, where `π` is the canonical 
   simplex, with the barycentric coordinates as weights;
 * for every convex set `S` such that `f` sends the closed carrier simplex of each point that it
   maps into `S ∩ U` into `S` (every point whose barycentric support lies in the support of that
-  point), `g` sends every point that `f ∘ π` maps into `S` into `S`. -/
+  point), `g` sends every point that `f ∘ π` maps into `S` into `S`;
+* for every half-space containing the image of `f`, if `f` meets its supporting hyperplane
+  exactly when all carrier vertices do, then `g` meets the hyperplane exactly where `f ∘ π`
+  does. -/
 theorem eventually_exists_isStarImmersion_and_injective_and_eq_sum
     [Finite ι] [LinearOrder ι] [FiniteDimensional ℝ E] (h : IsStarImmersion n f) (hn : 1 ≤ n)
     (hf : Injective f) {A U : Set E} (hA : IsCompact A) (hU : IsOpen U) (hAU : A ⊆ U) {ε : ℝ}
@@ -112,10 +119,13 @@ theorem eventually_exists_isStarImmersion_and_injective_and_eq_sum
         (∃ x : StandardSimplex ρ.val, g (faceInclusion _ ρ x) ∈ A) →
         ∀ x : StandardSimplex ρ.val,
           g (faceInclusion _ ρ x) = ∑ a : ρ.val, x.val a • g (vertex _ a)) ∧
-      ∀ S : Set E, Convex ℝ S →
+      (∀ S : Set E, Convex ℝ S →
         (∀ x x' : Realization K, f x ∈ U → f x ∈ S → x'.val.support ⊆ x.val.support →
           f x' ∈ S) →
-        ∀ x, f (edgewiseSubdivisionRealizationMap K k x) ∈ S → g x ∈ S := by
+        ∀ x, f (edgewiseSubdivisionRealizationMap K k x) ∈ S → g x ∈ S) ∧
+      ∀ (ℓ : E →ₗ[ℝ] ℝ) (c : ℝ), (∀ x, c ≤ ℓ (f x)) →
+        (∀ x, ℓ (f x) = c ↔ ∀ v ∈ x.val.support, ℓ (f (vertex K v)) = c) →
+        ∀ x, ℓ (g x) = c ↔ ℓ (f (edgewiseSubdivisionRealizationMap K k x)) = c := by
   -- A smooth cut-off `ψ` with support `U`, equal to one exactly on a closed neighbourhood
   -- `cthickening r A` of `A`.
   obtain ⟨r, hr, hrU⟩ := hA.exists_cthickening_subset_open hU hAU
@@ -152,7 +162,7 @@ theorem eventually_exists_isStarImmersion_and_injective_and_eq_sum
   refine ⟨g, by rwa [← min_assoc, min_self] at hsi, hinj,
     fun x => (hclose x).trans_le (min_le_right _ _), hout,
     fun ρ ⟨x₀, hx₀⟩ => lineMap_secantMap_faceInclusion_eq_sum (f := f ∘ π)
-      (φ := fun y => ψ (f (π y))) ρ ?_, fun S hS hfS x hx => ?_⟩
+      (φ := fun y => ψ (f (π y))) ρ ?_, (fun S hS hfS x hx => ?_), ?_⟩
   · -- On a closed simplex whose image under `g` meets `A`, `f ∘ π` stays within `2 * δ ≤ r`
     -- of `A`, where `ψ = 1`.
     rintro _ ⟨y, rfl⟩
@@ -170,6 +180,11 @@ theorem eventually_exists_isStarImmersion_and_injective_and_eq_sum
       exact hfS _ _ hxU hx (support_edgewiseSubdivisionRealizationMap_vertex_subset hu)
     · rw [hout x hxU]
       exact hx
+  · intro ℓ c hfhalf hfface x
+    exact ℓ.lineMap_secantMap_comp_eq_iff f hfhalf hfface π
+      (fun y => by simpa only [π, linearExtension_apply,
+        edgewiseSubdivisionRealizationMap_vertex] using
+          edgewiseSubdivisionRealizationMap_val y) x (hψ01 (mem_range_self _))
 
 end IsStarImmersion
 
