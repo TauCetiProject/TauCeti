@@ -55,17 +55,15 @@ covariant derivatives of a connection it makes the `p`-curvature `p`-linear in `
 Over any commutative semiring `R` and commutative `R`-semiring `A` of exponential characteristic
 `p`, this file proves homogeneity for scalars of `R` (`Derivation.pPow_const_smul`), compatibility
 with scalar extension (`Derivation.pPow_baseChange`), Hochschild's formula for scalars of `A` in
-prime characteristic `p` (`Derivation.pPow_smul`), and the `D a = 0` scaling identity
-(`Derivation.pPow_smul_of_apply_eq_zero`).
+prime characteristic `p` (`Derivation.pPow_smul`), the `D a = 0` scaling identity
+(`Derivation.pPow_smul_of_apply_eq_zero`), and the Leibniz rule along `D^[p]` for the `p`-th power
+of an operator with the Leibniz rule along `D` (`Derivation.pow_expChar_apply_smul_of_leibniz`, via
+the general characteristic-`p` Leibniz rule `Module.End.pow_apply_of_leibniz_of_nsmul_eq_zero`).
 
 Over commutative rings `R` and `A`, the `p`-th power is the `p`-map making `Derivation R A A` a
 restricted Lie algebra in the sense of Jacobson (`Derivation.instRestrictedLieAlgebra`), and it is
 the correction term in the `p`-curvature `(∇_D)^p - ∇_{D^[p]}` of a connection (Katz). This
-file proves `ad (D^[p]) = (ad D)^p` (`Derivation.ad_pPow`), the Leibniz rule along `D^[p]` for
-the `p`-th power of an operator with the Leibniz rule along `D`
-(`Derivation.pow_expChar_apply_smul_of_leibniz`, from the iterated commutators
-`Derivation.ad_pow_apply_smul_one_of_leibniz` of such an operator with scalar multiplication,
-which hold in any characteristic), and Jacobson's formula
+file proves `ad (D^[p]) = (ad D)^p` (`Derivation.ad_pPow`) and Jacobson's formula
 `(D + E)^[p] = D^[p] + E^[p] + Λ_p(D, E)` (`Derivation.pPow_add`), shows that the inclusion into
 `Module.End R A` is a restricted morphism (`Derivation.toLinearMapRestrictedLieHom`), and proves
 compatibility with localization (`Derivation.pPow_extendOfIsLocalization`). For a commutative
@@ -95,12 +93,9 @@ section `u` has vanishing `p`-curvature). Finally, over commutative rings in pri
 * `Derivation.pPow_smul_of_apply_eq_zero`: `(a • D).pPow p = a ^ p • D.pPow p` when `D a = 0`.
 * `Derivation.ad_pPow`: `ad (D^[p]) = (ad D) ^ p` in the Lie algebra `Derivation R A A` (for
   commutative rings `R` and `A`).
-* `Derivation.ad_pow_apply_smul_one_of_leibniz`: if an operator `X` on an `A`-module satisfies the
-  Leibniz rule along `D`, then `(ad X) ^ n` sends multiplication by `c` to multiplication by
-  `D^[n] c` (for a commutative ring `R`, in any characteristic).
 * `Derivation.pow_expChar_apply_smul_of_leibniz`: if an operator `X` on an `A`-module satisfies the
-  Leibniz rule along `D`, then `X ^ p` satisfies it along `D.pPow p` (for a commutative ring `R`
-  and a commutative semiring `A`), as for the `p`-th power of a covariant or Lie derivative.
+  Leibniz rule along `D`, then `X ^ p` satisfies it along `D.pPow p` (over commutative semirings
+  `R` and `A`), as for the `p`-th power of a covariant or Lie derivative.
 * `Derivation.pPow_add`: Jacobson's formula `(D + E)^[p] = D^[p] + E^[p] + Λ_p(D, E)` (for
   commutative rings `R` and `A`).
 * `Derivation.instRestrictedLieAlgebra`: `Derivation R A A` is a restricted Lie algebra under
@@ -325,56 +320,28 @@ end Hochschild
 
 end CommSemiring
 
-section LeibnizCommutator
-
-attribute [local instance 100] LieRing.ofAssociativeRing
-
-variable {R A M : Type*} [CommRing R] [CommSemiring A] [Algebra R A] [AddCommGroup M] [Module A M]
-  [Module R M]
-
-/-- **Iterated commutators with a Leibniz operator.** If an operator `X` on an `A`-module
-satisfies the Leibniz rule `X (c • m) = c • X m + D c • m` along a derivation `D`, then the
-commutator of `X` with multiplication by `c` is multiplication by `D c`, so the `n`-fold iterated
-commutator is multiplication by `D^[n] c`. Examples of `X` are covariant derivatives of a
-connection and Lie derivatives on Kähler differentials. -/
-theorem ad_pow_apply_smul_one_of_leibniz [SMulCommClass R A M] (D : Derivation R A A)
-    {X : Module.End R M} (hX : ∀ (c : A) (m : M), X (c • m) = c • X m + D c • m) (n : ℕ) (c : A) :
-    (LieAlgebra.ad R _ X ^ n) (c • (1 : Module.End R M)) = D^[n] c • (1 : Module.End R M) := by
-  induction n generalizing c with
-  | zero => simp
-  | succ n ih =>
-    have h1 : LieAlgebra.ad R _ X (c • (1 : Module.End R M)) = D c • (1 : Module.End R M) := by
-      rw [LieAlgebra.ad_apply, Ring.lie_def]
-      refine LinearMap.ext fun m ↦ ?_
-      simp only [LinearMap.sub_apply, mul_apply_eq_comp, LinearMap.smul_apply,
-        one_apply_eq_self, hX, add_sub_cancel_left]
-    rw [pow_succ, mul_apply_eq_comp, h1, ih, Function.iterate_succ_apply]
-
 /-- **The Leibniz rule for the `p`-th power of an operator.** In exponential characteristic `p`,
 if an operator `X` on an `A`-module satisfies the Leibniz rule `X (c • m) = c • X m + D c • m`
-along a derivation `D`, then `X ^ p` satisfies the Leibniz rule along `D.pPow p`. The commutator
-of `X` with multiplication by `c` is multiplication by `D c`, so the Frobenius commutator identity
-`TauCeti.LieAlgebra.ad_pow_expChar_pow_apply` in `Module.End R M` gives the commutator of `X ^ p`
-with it. Examples of `X` are covariant derivatives and Lie derivatives on Kähler differentials. -/
-theorem pow_expChar_apply_smul_of_leibniz (p : ℕ) [ExpChar A p] [SMulCommClass R A M]
+along a derivation `D`, then `X ^ p` satisfies the Leibniz rule along `D.pPow p`. In prime
+characteristic `p`, this is `Module.End.pow_apply_of_leibniz_of_nsmul_eq_zero` applied to scalar
+multiplication `(c, m) ↦ c • m`. Examples of `X` are covariant derivatives and Lie derivatives on
+Kähler differentials. -/
+theorem pow_expChar_apply_smul_of_leibniz {R A M : Type*} [CommSemiring R] [CommSemiring A]
+    [Algebra R A] [AddCommMonoid M] [Module A M] [Module R M] (p : ℕ) [ExpChar A p]
     (D : Derivation R A A) {X : Module.End R M}
     (hX : ∀ (c : A) (m : M), X (c • m) = c • X m + D c • m) (a : A) (m : M) :
     (X ^ p) (a • m) = a • (X ^ p) m + D.pPow p a • m := by
-  rcases subsingleton_or_nontrivial M with _ | _
-  · exact Subsingleton.elim _ _
   rcases expChar_is_prime_or_one A p with hp | rfl
-  · have : CharP A p := (expChar_prime_iff A hp).mp ‹ExpChar A p›
-    have : CharP (Module.End R M) p := Module.charP_end_of_nsmul_eq_zero hp
-      (Module.nsmul_eq_zero_of_natCast_eq_zero (CharP.cast_eq_zero A p))
-    have : ExpChar (Module.End R M) p := ExpChar.prime hp
-    have h := LinearMap.congr_fun (TauCeti.LieAlgebra.ad_pow_expChar_pow_apply (R := R) p X
-      (a • (1 : Module.End R M)) 1) m
-    simp only [pow_one, ad_pow_apply_smul_one_of_leibniz D hX, LinearMap.sub_apply,
-      mul_apply_eq_comp, LinearMap.smul_apply, one_apply_eq_self] at h
-    rw [pPow_apply, h, add_sub_cancel]
+  · have : Fact p.Prime := ⟨hp⟩
+    have : CharP A p := (expChar_prime_iff A hp).mp ‹ExpChar A p›
+    have h := Module.End.pow_apply_of_leibniz_of_nsmul_eq_zero
+      (f := X) (g := D.toLinearMap) (h := X) (B := fun (c : A) (m : M) ↦ c • m)
+      (fun c m ↦ (hX c m).trans (add_comm _ _))
+      (Module.nsmul_eq_zero_of_natCast_eq_zero (CharP.cast_eq_zero A p)) a m
+    rw [h, add_comm, pPow_apply]
+    congr 2
+    exact _root_.pow_apply_eq_iterate _ _ _
   · simpa using hX a m
-
-end LeibnizCommutator
 
 section CommRing
 
