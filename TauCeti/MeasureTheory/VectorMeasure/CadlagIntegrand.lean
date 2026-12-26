@@ -43,14 +43,14 @@ formulas of stochastic calculus. Sums for a continuous `f`, with arbitrary tags,
 The time set may have gaps, as `ℕ` does. The left value at a time with a predecessor is the value at
 the predecessor, while `Function.leftLim` is then the value at the time itself. To cover both cases,
 the statements for general time sets take a function `f'` with
-`Tendsto (fun x : Iio s ↦ f x) atTop (𝓝 (f' s))` on `(a, b]`. In a densely ordered time set one can
-take `f' = f.leftLim` for a càdlàg path `f`. The statements in the namespace `BoundedVariationOn`
-are for that case: they assume in addition that the order is dense, that its closed intervals are
-compact and that the measurable sets are the Borel sets, as the finite-horizon Stieltjes measure
-`BoundedVariationOn.vectorMeasureIcc` does. On a time set with gaps, the statements for general
-vector measures can be applied to the Stieltjes measure `BoundedVariationOn.stieltjesMeasure` of a
-right-continuous path, whose values on the cells are given by
-`BoundedVariationOn.stieltjesMeasure_Ioc`.
+`Tendsto (fun x : Iio s ↦ f x) atTop (𝓝 (f' s))` on `(a, b]`. A càdlàg path has such left values by
+`IsCadlag.exists_forall_tendsto_coe_Iio_atTop`, and in a densely ordered time set one can take
+`f' = f.leftLim`, by `IsCadlag.tendsto_coe_Iio_atTop_leftLim`.
+
+The statements in the namespace `BoundedVariationOn` are about the finite-horizon Stieltjes measure
+`BoundedVariationOn.vectorMeasureIcc` of a path of bounded variation. As its definition does, they
+assume that the closed intervals of the time set are compact and that the measurable sets are the
+Borel sets. The time set may still have gaps.
 
 The grids become fine in the sense that every `[c, d)` with `a ≤ c < d ≤ b` eventually contains a
 grid point. On the real line, this holds as soon as the mesh tends to `0`.
@@ -70,12 +70,12 @@ path in `TauCeti.Analysis.QuadraticSums.Jumps`.
 * `MeasureTheory.VectorMeasure.tendstoUniformlyOn_sum_left_min_sub`: convergence of the
   Riemann–Stieltjes sums for a vector measure with cumulative function `g`, on a time set which may
   have gaps.
-* `BoundedVariationOn.integrable_leftLim_vectorMeasureIcc`,
+* `BoundedVariationOn.integrable_vectorMeasureIcc_of_tendsto_coe_Iio_atTop`,
   `BoundedVariationOn.tendstoUniformlyOn_sum_left_min_sub` and
-  `BoundedVariationOn.tendsto_sum_left_sub`: the case of a càdlàg path and the Stieltjes measure of
-  a path of bounded variation, on a densely ordered time set.
-* `BoundedVariationOn.tendstoUniformlyOn_setIntegral_leftLim_of_tendsto_eVariationOn`: continuity
-  of the integral of the left limits for the convergence in variation of the integrator.
+  `BoundedVariationOn.tendsto_sum_left_sub`: the case of a càdlàg path and the finite-horizon
+  Stieltjes measure of a path of bounded variation.
+* `BoundedVariationOn.tendstoUniformlyOn_setIntegral_of_tendsto_eVariationOn`: continuity of the
+  integral of the left values for the convergence in variation of the integrator.
 
 ## References
 
@@ -288,41 +288,45 @@ end MeasureTheory.VectorMeasure
 
 namespace BoundedVariationOn
 
-variable [DenselyOrdered X] [TopologicalSpace X] [OrderTopology X] [SecondCountableTopology X]
-  [CompactIccSpace X] [MeasurableSpace X] [BorelSpace X]
+variable [TopologicalSpace X] [OrderTopology X] [SecondCountableTopology X] [CompactIccSpace X]
+  [MeasurableSpace X] [BorelSpace X]
   [NormedAddCommGroup E] [NormedAddCommGroup F] [CompleteSpace F]
-  {g : X → F} {y : X → E} {a b : X}
+  {g : X → F} {y y' : X → E} {a b : X}
 
-/-- The left limit of a càdlàg path is integrable against the Stieltjes measure of a path of
-bounded variation on `[a, b]`. -/
-theorem integrable_leftLim_vectorMeasureIcc (hg : BoundedVariationOn g (Icc a b)) (hab : a ≤ b)
-    (hy : IsCadlag y) : (hg.vectorMeasureIcc hab).Integrable y.leftLim := by
+/-- The left values of a càdlàg path are integrable against the finite-horizon Stieltjes measure of
+a path of bounded variation on `[a, b]`. -/
+theorem integrable_vectorMeasureIcc_of_tendsto_coe_Iio_atTop (hg : BoundedVariationOn g (Icc a b))
+    (hab : a ≤ b) (hy : IsCadlag y)
+    (hy' : ∀ s ∈ Ioc a b, Tendsto (fun x : Iio s ↦ y x) atTop (𝓝 (y' s))) :
+    (hg.vectorMeasureIcc hab).Integrable y' := by
   rw [← hg.vectorMeasureIcc_restrict hab]
   exact VectorMeasure.integrableOn_Ioc_of_tendsto_coe_Iio_atTop (measure_ne_top _ _)
-    (isBounded_image_of_isCadlag_of_isCompact hy isCompact_Icc)
-    fun s _ ↦ hy.tendsto_coe_Iio_atTop_leftLim (.of_dense s)
+    (isBounded_image_of_isCadlag_of_isCompact hy isCompact_Icc) hy'
 
 variable [NormedSpace ℝ E] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
   {l : Filter κ}
 
 /-- **Continuity in the integrator.** If the variation of `g k - h` on `[a, b]` tends to `0`, then
-the integrals of the left limit of a càdlàg path against the Stieltjes measures of `g k` converge
+the integrals of the left values of a càdlàg path against the Stieltjes measures of `g k` converge
 to the integral against the Stieltjes measure of `h`, uniformly over the subsets of `(a, b]`. The
 paths `g k` and `h` need not be right-continuous. -/
-theorem tendstoUniformlyOn_setIntegral_leftLim_of_tendsto_eVariationOn
+theorem tendstoUniformlyOn_setIntegral_of_tendsto_eVariationOn
     {g : κ → X → F} {h : X → F} (hg : ∀ k, BoundedVariationOn (g k) (Icc a b))
     (hh : BoundedVariationOn h (Icc a b)) (hab : a ≤ b)
     (hlim : Tendsto (fun k ↦ eVariationOn (g k - h) (Icc a b)) l (𝓝 0))
-    (hy : IsCadlag y) (B : E →L[ℝ] F →L[ℝ] G) :
-    TendstoUniformlyOn (fun k S ↦ ∫ᵛ s in S, y.leftLim s ∂[B; (hg k).vectorMeasureIcc hab])
-      (fun S ↦ ∫ᵛ s in S, y.leftLim s ∂[B; hh.vectorMeasureIcc hab]) l (𝒫 (Ioc a b)) := by
+    (hy : IsCadlag y)
+    (hy' : ∀ s ∈ Ioc a b, Tendsto (fun x : Iio s ↦ y x) atTop (𝓝 (y' s)))
+    (B : E →L[ℝ] F →L[ℝ] G) :
+    TendstoUniformlyOn (fun k S ↦ ∫ᵛ s in S, y' s ∂[B; (hg k).vectorMeasureIcc hab])
+      (fun S ↦ ∫ᵛ s in S, y' s ∂[B; hh.vectorMeasureIcc hab]) l (𝒫 (Ioc a b)) := by
   obtain ⟨C, hC⟩ := isBounded_iff_forall_norm_le.1
     (isBounded_image_of_isCadlag_of_isCompact hy (isCompact_Icc (a := a) (b := b)))
   refine VectorMeasure.tendstoUniformlyOn_setIntegral_of_tendsto_variation_sub measurableSet_Ioc
-    (.of_forall fun k ↦ ((hg k).integrable_leftLim_vectorMeasureIcc hab hy).integrableOn)
-    (hh.integrable_leftLim_vectorMeasureIcc hab hy).integrableOn
+    (.of_forall fun k ↦
+      ((hg k).integrable_vectorMeasureIcc_of_tendsto_coe_Iio_atTop hab hy hy').integrableOn)
+    (hh.integrable_vectorMeasureIcc_of_tendsto_coe_Iio_atTop hab hy hy').integrableOn
     (isBounded_iff_forall_norm_le.2 ⟨C, forall_mem_image.2 fun s hs ↦
-      TauCeti.norm_le_of_tendsto_coe_Iio_atTop hs.1 (hy.tendsto_coe_Iio_atTop_leftLim (.of_dense s))
+      TauCeti.norm_le_of_tendsto_coe_Iio_atTop hs.1 (hy' s hs)
         fun x hx ↦ hC _ (mem_image_of_mem y ⟨hx.1, hx.2.le.trans hs.2⟩)⟩)
     (tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim
       (fun _ ↦ zero_le) fun k ↦ ?_)
@@ -334,34 +338,36 @@ variable [CompleteSpace G]
 
 /-- **Riemann–Stieltjes sums of a càdlàg path** `y` against a right-continuous path `g` of bounded
 variation on `[a, b]`. Over finer and finer grids, the sums of
-`B (y (τ i)) (g (τ (i + 1)) - g (τ i))` stopped at `t` converge to the integral of the left limit
-`y.leftLim` over `(a, t]`, uniformly in `t ∈ [a, b]`. -/
+`B (y (τ i)) (g (τ (i + 1)) - g (τ i))` stopped at `t` converge to the integral of the left values
+`y'` of `y` over `(a, t]`, uniformly in `t ∈ [a, b]`. -/
 theorem tendstoUniformlyOn_sum_left_min_sub (hg : BoundedVariationOn g (Icc a b)) (hab : a ≤ b)
     (hgr : ∀ x ∈ Icc a b, ContinuousWithinAt g (Icc x b) x) (hy : IsCadlag y)
+    (hy' : ∀ s ∈ Ioc a b, Tendsto (fun x : Iio s ↦ y x) atTop (𝓝 (y' s)))
     (B : E →L[ℝ] F →L[ℝ] G) {n : κ → ℕ} {τ : κ → ℕ → X}
     (hτ : ∀ k, Monotone (τ k)) (h₀ : ∀ k, τ k 0 = a) (hn : ∀ k, τ k (n k) = b)
     (hfine : ∀ c d, a ≤ c → c < d → d ≤ b → ∀ᶠ k in l, ∃ i, τ k i ∈ Ico c d) :
     TendstoUniformlyOn (fun k t ↦ ∑ i ∈ Finset.range (n k),
       B (y (τ k i)) (g (min (τ k (i + 1)) t) - g (min (τ k i) t)))
-      (fun t ↦ ∫ᵛ s in Ioc a t, y.leftLim s ∂[B; hg.vectorMeasureIcc hab]) l (Icc a b) := by
+      (fun t ↦ ∫ᵛ s in Ioc a t, y' s ∂[B; hg.vectorMeasureIcc hab]) l (Icc a b) := by
   refine VectorMeasure.tendstoUniformlyOn_sum_left_min_sub (fun c d hac hcd hdb ↦ ?_)
     (measure_ne_top _ _) (isBounded_image_of_isCadlag_of_isCompact hy isCompact_Icc)
-    (fun s _ ↦ hy.tendsto_coe_Iio_atTop_leftLim (.of_dense s)) hτ h₀ hn hfine
+    hy' hτ h₀ hn hfine
   have hc : c ∈ Icc a b := ⟨hac, hcd.trans hdb⟩
   have hd : d ∈ Icc a b := ⟨hac.trans hcd, hdb⟩
   exact hg.vectorMeasureIcc_Ioc hab (hgr c hc) (hgr d hd) hc hd hcd
 
 /-- **Riemann–Stieltjes sums of a càdlàg path** against a right-continuous path of bounded
 variation, at the final time: the sums of `B (y (τ i)) (g (τ (i + 1)) - g (τ i))` over finer and
-finer grids of `[a, b]` converge to the integral of `y.leftLim` over `(a, b]`. -/
+finer grids of `[a, b]` converge to the integral of the left values `y'` of `y` over `(a, b]`. -/
 theorem tendsto_sum_left_sub (hg : BoundedVariationOn g (Icc a b)) (hab : a ≤ b)
     (hgr : ∀ x ∈ Icc a b, ContinuousWithinAt g (Icc x b) x) (hy : IsCadlag y)
+    (hy' : ∀ s ∈ Ioc a b, Tendsto (fun x : Iio s ↦ y x) atTop (𝓝 (y' s)))
     (B : E →L[ℝ] F →L[ℝ] G) {n : κ → ℕ} {τ : κ → ℕ → X}
     (hτ : ∀ k, Monotone (τ k)) (h₀ : ∀ k, τ k 0 = a) (hn : ∀ k, τ k (n k) = b)
     (hfine : ∀ c d, a ≤ c → c < d → d ≤ b → ∀ᶠ k in l, ∃ i, τ k i ∈ Ico c d) :
     Tendsto (fun k ↦ ∑ i ∈ Finset.range (n k), B (y (τ k i)) (g (τ k (i + 1)) - g (τ k i))) l
-      (𝓝 (∫ᵛ s in Ioc a b, y.leftLim s ∂[B; hg.vectorMeasureIcc hab])) := by
-  refine ((hg.tendstoUniformlyOn_sum_left_min_sub hab hgr hy B hτ h₀ hn hfine).tendsto_at
+      (𝓝 (∫ᵛ s in Ioc a b, y' s ∂[B; hg.vectorMeasureIcc hab])) := by
+  refine ((hg.tendstoUniformlyOn_sum_left_min_sub hab hgr hy hy' B hτ h₀ hn hfine).tendsto_at
     (right_mem_Icc.2 hab)).congr fun k ↦ Finset.sum_congr rfl fun i hi ↦ ?_
   have hle {j : ℕ} (hj : j ≤ n k) : τ k j ≤ b := hn k ▸ hτ k hj
   have hi := Finset.mem_range.1 hi

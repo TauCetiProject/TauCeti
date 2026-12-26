@@ -33,6 +33,9 @@ equivalence, and level-hitting distributions on native `ProbabilityTheory.IsBrow
 * `ProbabilityTheory.IsBrownianReal.measure_exists_le_ge` and `measure_exists_le_gt`:
   `P {ω | ∃ s ≤ t, a ≤ B s ω} = 2 * P {ω | a ≤ B t ω}` for `a > 0` and strict exceedance for
   `a ≥ 0`, together with their real-valued and negative-level counterparts.
+* `ProbabilityTheory.IsBrownianReal.measure_exists_le_eq`: for every level `y`, the path takes the
+  value `y` by time `t` with probability `P(|y| ≤ |Z|)`, where `Z` is centred Gaussian of variance
+  `t`.
 * `ProbabilityTheory.IsBrownianReal.measure_exists_le_ge_le_ofReal_exp`: the Gaussian bound
   `exp (-a² / (2 t))` on the probability that the running maximum up to `t` reaches `a > 0`.
 * `ProbabilityTheory.IsBrownianReal.hittingAfter_Ioi_zero_ae_eq_zero` and
@@ -377,6 +380,31 @@ theorem measure_exists_le_lt (hB : IsBrownianReal B P) (t : ℝ≥0) {a : ℝ} (
 theorem measureReal_exists_le_lt (hB : IsBrownianReal B P) (t : ℝ≥0) {a : ℝ} (ha : a ≤ 0) :
     P.real {ω | ∃ s ≤ t, B s ω < a} = 2 * P.real {ω | B t ω < a} := by
   simp [measureReal_def, hB.measure_exists_le_lt t ha]
+
+/-- **Reflection principle for the values of Brownian motion.** A real Brownian motion takes the
+value `y` by time `t` with the probability that a centred Gaussian variable of variance `t` has
+absolute value at least `|y|`. -/
+theorem measure_exists_le_eq (hB : IsBrownianReal B P) (t : ℝ≥0) (y : ℝ) :
+    P {ω | ∃ s ≤ t, B s ω = y} = gaussianReal 0 t {z | |y| ≤ |z|} := by
+  have := (hB.hasLaw_eval 0).isProbabilityMeasure
+  -- By symmetry it is enough to treat positive levels.
+  have hpos {W : ℝ≥0 → Ω → ℝ} (hW : IsBrownianReal W P) {x : ℝ} (hx : 0 < x) :
+      P {ω | ∃ s ≤ t, W s ω = x} = gaussianReal 0 t {z | |x| ≤ |z|} := by
+    have hhit : P {ω | ∃ s ≤ t, W s ω = x} = P {ω | ∃ s ≤ t, x ≤ W s ω} := by
+      refine measure_congr ?_
+      filter_upwards [hW.cont, hW.eval_zero_ae_eq_zero] with ω hc h0
+      refine ⟨fun ⟨s, hs, h⟩ ↦ ⟨s, hs, h.ge⟩, fun ⟨s, hs, h⟩ ↦ ?_⟩
+      obtain ⟨u, hu, hux⟩ := intermediate_value_Icc (zero_le (a := s)) hc.continuousOn
+        ⟨h0.trans_le hx.le, h⟩
+      exact ⟨u, hu.2.trans hs, hux⟩
+    rw [hhit, hW.measure_exists_le_ge t hx, (hW.hasLaw_eval t).measure_eq (p := (x ≤ ·))
+      measurableSet_Ici, abs_of_pos hx, Measure.measure_setOf_le_abs _ hx, Ici_def]
+  rcases lt_trichotomy y 0 with hy | rfl | hy
+  · simpa [neg_eq_iff_eq_neg] using hpos hB.neg (neg_pos.2 hy)
+  · have h : ∀ᵐ ω ∂P, ∃ s ≤ t, B s ω = 0 := hB.eval_zero_ae_eq_zero.mono fun _ h ↦ ⟨0, zero_le, h⟩
+    rw [measure_congr (Filter.eventuallyEqSet_univ.2 h)]
+    simp
+  · exact hpos hB hy
 
 /-- **Immediate positive crossing**: a real Brownian motion enters `(0, ∞)` immediately after `0`
 almost surely. -/

@@ -15,6 +15,12 @@ finite-edge minimum spanning forest weighs at most as much as some edge of any a
 between the same ends, provided addition reflects weight comparisons. If the weights are also
 linearly ordered, a nonempty forest path thus minimizes the maximum edge weight among such walks.
 
+`SimpleGraph.IsMinSpanningForest.exists_le_of_mem_edgeSet` is the consequence for whole forests:
+under the same assumptions, each edge of a minimum spanning forest weighs at most as much as some
+edge of any subgraph with the same reachability as the ambient graph, in particular of any other
+spanning forest. If the weights are linearly ordered, a minimum spanning forest thus minimizes the
+maximum edge weight among the finite-edge spanning forests with at least one edge.
+
 ## References
 
 * Alexander Schrijver, *A Course in Combinatorial Optimization*, lecture notes, 2017,
@@ -26,7 +32,7 @@ public section
 
 namespace SimpleGraph
 
-variable {V R : Type*} {F G : SimpleGraph V} {w : Sym2 V → R}
+variable {V R : Type*} {F G H : SimpleGraph V} {w : Sym2 V → R}
 
 /-- If the forest has finitely many edges and weight comparisons are reflected by addition, each
 edge `f` of a path `p` in a minimum spanning forest weighs at most as much as some edge of any
@@ -46,5 +52,24 @@ theorem IsMinSpanningForest.exists_le_of_mem_edges [Finite F.edgeSet] [AddCommMo
       (fun _ _ hab _ hr _ hmem ↦ hF.le_of_mem_path hab hr hmem))
       f (p.edges_subset_edgeSet hf) hxy hxysep
   exact ⟨s(x, y), q.edge_mem_edges_of_mem_darts hd, hweight⟩
+
+/-- Let `F` be a minimum spanning forest of `G` with finitely many edges, for weights whose
+comparisons are reflected by addition, and let `H` be a subgraph of `G` that joins the same vertices
+as `G`, for example another spanning forest. Then each edge of `F` weighs at most as much as some
+edge of `H`. So, for linearly ordered weights, no such `H` with finitely many edges has a smaller
+largest edge weight than `F`. -/
+theorem IsMinSpanningForest.exists_le_of_mem_edgeSet [Finite F.edgeSet] [AddCommMonoid R]
+    [LE R] [AddLeftReflectLE R] (hF : IsMinSpanningForest w F G) (hHG : H ≤ G)
+    (hH : H.Reachable = G.Reachable) {f : Sym2 V} (hf : f ∈ F.edgeSet) :
+    ∃ g ∈ H.edgeSet, w f ≤ w g := by
+  induction f using Sym2.ind with
+  | _ u v =>
+    have huv : F.Adj u v := (mem_edgeSet _).mp hf
+    -- Compare the edge `uv`, as a path of `F`, with a walk of `H` from `u` to `v`.
+    obtain ⟨q⟩ : H.Reachable u v := hH ▸ (hF.isSpanningForest.le huv).reachable
+    obtain ⟨g, hg, hle⟩ := hF.exists_le_of_mem_edges (.of_adj huv) (q.mapLe hHG)
+      (f := s(u, v)) (by simp)
+    rw [Walk.edges_mapLe_eq_edges] at hg
+    exact ⟨g, q.edges_subset_edgeSet hg, hle⟩
 
 end SimpleGraph

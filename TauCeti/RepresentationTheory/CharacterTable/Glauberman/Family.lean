@@ -35,8 +35,8 @@ law.
 
 ## Main results
 
-* `TauCeti.isGlaubermanFamily_glaubermanCorrespondent`: the Glauberman correspondence satisfies the
-  laws.
+* `TauCeti.isGlaubermanFamily_glaubermanCorrespondent` and `TauCeti.exists_isGlaubermanFamily`: the
+  Glauberman correspondence satisfies the laws, so a family satisfying them exists.
 * `TauCeti.IsGlaubermanFamily.apply_eq_glaubermanCorrespondent` and
   `TauCeti.IsGlaubermanFamily.apply_eq`: every family satisfying the laws is the Glauberman
   correspondence, so any two agree on invariant irreducible characters.
@@ -117,13 +117,23 @@ theorem isGlaubermanFamily_glaubermanCorrespondent :
   apply_apply _ _ _ _ _ _ _ _ hcop T _ _ hχ x :=
     glaubermanCorrespondent_glaubermanCorrespondent T hcop hχ x
 
+/-- **A Glauberman family exists** (Glauberman 1968, Theorem 4 and Corollaries 7–8), over any
+algebraically closed field of characteristic zero;
+`TauCeti.isGlaubermanFamily_glaubermanCorrespondent` gives the witness `χ ↦ χ*`. -/
+theorem exists_isGlaubermanFamily :
+    ∃ π : ∀ (Γ : Type u) (S : Type v) [Group Γ] [Group S] [MulDistribMulAction S Γ],
+      (Γ → k) → FixedPoints.subgroup S Γ → k, IsGlaubermanFamily π :=
+  ⟨_, isGlaubermanFamily_glaubermanCorrespondent⟩
+
 namespace IsGlaubermanFamily
 
 variable {π π' : ∀ (Γ : Type u) (S : Type v) [Group Γ] [Group S] [MulDistribMulAction S Γ],
   (Γ → k) → FixedPoints.subgroup S Γ → k}
 
-/-- For a `p`-group, the multiplicity law determines the family. -/
-private theorem apply_eq_glaubermanCorrespondent_of_isPGroup (hπ : IsGlaubermanFamily π)
+/-- **Uniqueness for a `p`-group**: every Glauberman family is the Glauberman correspondence on the
+`S`-invariant irreducible characters of `Γ`, for `S` a `p`-group of order coprime to `|Γ|`. Here
+bijectivity and the multiplicity law determine the family, without the laws for normal subgroups. -/
+theorem apply_eq_glaubermanCorrespondent_of_isPGroup (hπ : IsGlaubermanFamily π)
     {Γ : Type u} {S : Type v} [Group Γ] [Group S] [MulDistribMulAction S Γ] [Finite Γ] [Finite S]
     {p : ℕ} (hp : p.Prime) (hS : IsPGroup p S) (hcop : (Nat.card Γ).Coprime (Nat.card S))
     {χ : Γ → k} (hχ : χ ∈ invariantIrreducibleCharacters k S Γ) :
