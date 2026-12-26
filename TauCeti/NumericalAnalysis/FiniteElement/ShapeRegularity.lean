@@ -33,6 +33,9 @@ patches of cells into global estimates.
   `d ≥ 2`, and every edge of `K` is at least `ρ_K` long, so `h_K ≤ σ h_{K'}`
   (`TauCeti.SimplicialMesh.SharesFacet.cellDiam_le_mul_cellDiam`); a path of cells through a
   common point visits each cell of its star at most once, which bounds its length by the overlap.
+  For estimates whose constants are fixed before the mesh,
+  `TauCeti.SimplicialMesh.exists_cellDiam_le_mul_cellDiam_of_inter_nonempty` states the comparison
+  with one constant `κ ≥ 1` depending only on `d` and `σ`.
 
 In dimension one the comparison of neighbouring cells fails: every mesh of intervals satisfies
 `h_K = ρ_K`, while the adjacent cells `[0, 1]` and `[1, 1 + ε]` have diameters in ratio `1 / ε`.
@@ -198,5 +201,21 @@ theorem cellDiam_le_pow_mul_cellDiam_of_inter_nonempty (hd : 2 ≤ d)
       exacts [h.cellDiam_le_mul_cellDiam hd (hσ a),
         h.symm.cellDiam_le_mul_cellDiam hd (hσ a)]) p
   exact hstep.trans (by gcongr; exact Simplex.cellDiam_nonneg _)
+
+/-- **Neighbouring cells, uniformly.** For every `d ≥ 1` and `σ` there is `κ ≥ 1` such that on every
+mesh of dimension `d` with connected stars whose cells satisfy `h_K ≤ σ ρ_K`, two cells that meet
+have `h_{K_i} ≤ κ h_{K_j}`, provided that `d ≥ 2` or the two cells are the same. The second case
+lets estimates that involve only one cell in dimension one use the same constant. -/
+theorem exists_cellDiam_le_mul_cellDiam_of_inter_nonempty (σ : ℝ) :
+    ∃ κ : ℝ, 1 ≤ κ ∧ ∀ M : SimplicialMesh d,
+      (∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) → M.HasConnectedStars →
+      ∀ {i j : Fin M.numCells}, i = j ∨ 2 ≤ d →
+        ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty →
+        (M.cell i).cellDiam ≤ κ * (M.cell j).cellDiam := by
+  refine ⟨max (σ ^ (⌊(1 + 2 * σ) ^ d⌋₊ - 1)) 1, le_max_right _ _, fun M hσ hM i j h hij ↦ ?_⟩
+  obtain rfl | hd := h
+  · exact le_mul_of_one_le_left (M.cell i).cellDiam_nonneg (le_max_right _ _)
+  · exact (M.cellDiam_le_pow_mul_cellDiam_of_inter_nonempty hd hσ hM hij).trans
+      (mul_le_mul_of_nonneg_right (le_max_left _ _) (M.cell j).cellDiam_nonneg)
 
 end TauCeti.SimplicialMesh
