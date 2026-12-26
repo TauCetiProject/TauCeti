@@ -228,6 +228,20 @@ variable {Y : Scheme.{u}} [IrreducibleSpace Y] (p : Y ⟶ X) [IsDominant p] [IsI
 instance (y : Y) [IsDomain (Y.presheaf.stalk y)] : IsDomain (p.stalkSubringOver y) :=
   (p.stalkEquivStalkSubringOver y).symm.injective.isDomain (p.stalkEquivStalkSubringOver y).symm
 
+/-- The image of a Noetherian stalk is Noetherian. -/
+instance (y : Y) [IsNoetherianRing (Y.presheaf.stalk y)] :
+    IsNoetherianRing (p.stalkSubringOver y) :=
+  isNoetherianRing_of_surjective _ _ (p.stalkToBaseFunctionField y).rangeRestrict
+    (p.stalkToBaseFunctionField y).rangeRestrict_surjective
+
+/-- The stalk image inherits every upper bound on the Krull dimension of the stalk. -/
+instance (y : Y) (n : ℕ) [Ring.KrullDimLE n (Y.presheaf.stalk y)] :
+    Ring.KrullDimLE n (p.stalkSubringOver y) := by
+  rw [Ring.krullDimLE_iff, stalkSubringOver_def]
+  apply (ringKrullDim_le_of_surjective _
+    (p.stalkToBaseFunctionField y).rangeRestrict_surjective).trans
+  exact Ring.krullDimLE_iff.mp inferInstance
+
 /-- The image of a discrete valuation stalk is a discrete valuation ring. -/
 instance (y : Y) [IsDomain (Y.presheaf.stalk y)] [IsDiscreteValuationRing (Y.presheaf.stalk y)] :
     IsDiscreteValuationRing (p.stalkSubringOver y) :=

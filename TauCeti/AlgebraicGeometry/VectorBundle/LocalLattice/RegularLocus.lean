@@ -148,6 +148,20 @@ theorem finite_setOfPred_image_localLattice_ne
   rw [E.localLattice_eq_top_of_coheight_eq_zero h, F.localLattice_eq_top_of_coheight_eq_zero h]
   simp
 
+/-- A generic isomorphism identifies the local lattices at all but finitely many
+codimension-one points. -/
+theorem finite_setOfPred_map_localLattice_ne {E F : FiniteLocallyFreeSheaf X}
+    (g : (genericFiber X).obj E ≅ (genericFiber X).obj F) :
+    {p : CodimensionOnePoint X |
+      (E.localLattice p).map (g.hom.hom.hom.restrictScalars (X.stalkSubring p)) ≠
+        F.localLattice p}.Finite := by
+  have he : ⇑((finiteProjectiveModules _).ι.mapIso g).toLinearEquiv = ⇑g.hom.hom := by
+    funext v
+    rw [Iso.toLinearEquiv_apply, Functor.mapIso_hom, ObjectProperty.ι_map]
+  simpa only [ne_eq, ← SetLike.coe_set_eq, Submodule.map_coe, LinearMap.coe_restrictScalars,
+    he] using E.finite_setOfPred_image_localLattice_ne F
+      ((finiteProjectiveModules _).ι.mapIso g).toLinearEquiv
+
 /-- Any finite generating set of the generic fiber spans all but finitely many of the
 codimension-one lattices. -/
 theorem finite_setOfPred_localLattice_ne_span {s : Set ((genericFiber X).obj E).obj} (hs : s.Finite)
