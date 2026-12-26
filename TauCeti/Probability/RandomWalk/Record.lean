@@ -215,7 +215,7 @@ theorem map_restrict_record_eq_killedWalk (weak : Bool) (n : ℕ) :
   have hset : (fun w i ↦ -w i) ⁻¹' survives (!weak) 0 n =
       {w | ∀ j ∈ Icc 1 n, position 0 j w ∉ allowed weak} := by
     ext w
-    exact neg_mem_survives_not_iff
+    simpa using neg_mem_survives_not_iff (x := 0)
   have hpos : position 0 n ∘ (fun w i ↦ -w i) = fun w ↦ -position 0 n w := by
     ext w
     have h := position_neg 0 n w

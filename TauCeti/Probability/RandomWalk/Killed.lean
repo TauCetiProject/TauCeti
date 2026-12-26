@@ -282,15 +282,14 @@ theorem position_neg (x : ℝ) (n : ℕ) (w : ℕ → ℝ) :
   simp only [position_eq_add_sum, Finset.sum_neg_distrib]
   abel
 
-/-- Negating the increments, the walk survives `n` steps from zero under the other test exactly
-when the original walk is outside the allowed half-line at each of the times `1, …, n`. -/
-theorem neg_mem_survives_not_iff {strict : Bool} {n : ℕ} {w : ℕ → ℝ} :
-    (fun i ↦ -w i) ∈ survives (!strict) 0 n ↔ ∀ j ∈ Icc 1 n, position 0 j w ∉ allowed strict := by
+/-- Negating the start and the increments, the walk survives `n` steps under the other test
+exactly when the original walk is outside the allowed half-line at each of the times `1, …, n`. -/
+theorem neg_mem_survives_not_iff {strict : Bool} {x : ℝ} {n : ℕ} {w : ℕ → ℝ} :
+    (fun i ↦ -w i) ∈ survives (!strict) (-x) n ↔
+      ∀ j ∈ Icc 1 n, position x j w ∉ allowed strict := by
   simp only [mem_survives]
   refine forall₂_congr fun j _ ↦ ?_
-  have h := position_neg 0 j w
-  rw [neg_zero] at h
-  rw [h, neg_mem_allowed_not]
+  rw [position_neg x j w, neg_mem_allowed_not]
 
 end TauCeti.Probability.RandomWalk
 
