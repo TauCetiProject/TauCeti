@@ -37,6 +37,8 @@ Nothing is assumed of `q` or of `2`.
 * `TauCeti.QuadraticSimilitude.multiplierKernelPointsIso`: the functor of points of `ker ν` is
   that of `O(q)`.
 * `TauCeti.QuadraticSimilitude.multiplierKernelCoordinateIso`: `O(O(q)) ≅ O(GO(q)) ⧸ I_{ker ν}`.
+* `TauCeti.QuadraticSimilitude.orthogonalCoordinateMap`: the coordinate morphism of the inclusion
+  `O(q) → GO(q)`, `g ↦ (g, 1)`.
 
 ## References
 
@@ -50,7 +52,7 @@ open CategoryTheory WithConv
 
 namespace TauCeti.QuadraticSimilitude
 
-universe u
+universe u w
 
 variable (R : Type u) [CommRing R] (n : ℕ) (q : QuadraticForm R (Fin n → R))
 
@@ -215,5 +217,54 @@ theorem mapPointsFunctor_multiplierKernelCoordinateIso_inv :
     CommHopfAlgCat.Hom.mapPointsFunctor.{u, u, u} (multiplierKernelCoordinateIso R n q).inv =
       (multiplierKernelPointsIso R n q).inv :=
   CommHopfAlgCat.mapPointsFunctor_isoQuotientOfMulEquiv_inv ..
+
+/-- **The inclusion `O(q) → GO(q)`**, `g ↦ (g, 1)`, on coordinate Hopf algebras: the quotient
+morphism onto the coordinate Hopf algebra of the kernel of the multiplier, followed by the
+identification of that kernel with `O(q)`. -/
+noncomputable def orthogonalCoordinateMap :
+    coordinateHopfAlgebra R n q ⟶ QuadraticOrthogonal.coordinateHopfAlgebra R n q :=
+  CommHopfAlgCat.mkQuotient _ (multiplierKernelHopfIdeal R n q) ≫
+    (multiplierKernelCoordinateIso R n q).inv
+
+/-- The inclusion `O(q) → GO(q)` factors through the kernel of the multiplier, on coordinate Hopf
+algebras. -/
+theorem orthogonalCoordinateMap_def :
+    orthogonalCoordinateMap R n q =
+      CommHopfAlgCat.mkQuotient _ (multiplierKernelHopfIdeal R n q) ≫
+        (multiplierKernelCoordinateIso R n q).inv :=
+  (rfl)
+
+variable {R n q}
+
+/-- The similitude attached to a point `g` of `O(q)` along the inclusion is `(g, 1)`. The attribute
+is `simp↓` so that `simp` applies it before `BialgHom.mapDomain_apply` rewrites the left side. -/
+@[simp↓]
+theorem coe_pointsMulEquiv_mapDomain_orthogonalCoordinateMap {A : Type w} [CommRing A] [Algebra R A]
+    (g : HopfAlgebra.points (R := R) (H := QuadraticOrthogonal.coordinateHopfAlgebra R n q)
+      (CommAlgCat.of R A)) :
+    (pointsMulEquiv R n q (A := A)
+        (BialgHom.mapDomain (A := A) (orthogonalCoordinateMap R n q).hom g) :
+          GL (Fin n) A × Aˣ) =
+      ((QuadraticOrthogonal.pointsMulEquiv R n q A g : GL (Fin n) A), 1) := by
+  -- it is enough to consider the generic point
+  let H := QuadraticOrthogonal.coordinateHopfAlgebra R n q
+  let g₀ : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R H) := toConv (AlgHom.id R H)
+  have hg : AlgHom.mapValue (H := H) g.ofConv g₀ = g := by
+    rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_id, toConv_ofConv]
+  have hinv : BialgHom.mapDomain (A := H) (multiplierKernelCoordinateIso R n q).inv.hom g₀ =
+      (multiplierKernelPointsIso R n q).inv.app (CommAlgCat.of R H) g₀ := by
+    rw [BialgHom.mapDomain_apply, ← CommHopfAlgCat.Hom.mapPointsFunctor_app_apply,
+      mapPointsFunctor_multiplierKernelCoordinateIso_inv]
+  have h₀ : BialgHom.mapDomain (A := H) (orthogonalCoordinateMap R n q).hom g₀ =
+      CommHopfAlgCat.quotientPointsHom _ (multiplierKernelHopfIdeal R n q) (CommAlgCat.of R H)
+        ((multiplierKernelPointsIso R n q).inv.app (CommAlgCat.of R H) g₀) := by
+    rw [← hinv, orthogonalCoordinateMap, _root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp,
+      MonoidHom.comp_apply, CommHopfAlgCat.quotientPointsHom_apply, BialgHom.mapDomain_apply]
+  have key := coe_pointsMulEquiv_quotientPointsHom_multiplierKernelPointsIso_inv_app_apply R n q
+    (CommAlgCat.of R H) g₀
+  rw [← hg, BialgHom.mapDomain_mapValue_apply, pointsMulEquiv_mapValue, coe_pointsSubgroupMap, h₀]
+  refine (congrArg _ key).trans ?_
+  rw [QuadraticOrthogonal.coe_pointsMulEquiv_mapValue]
+  exact Prod.ext rfl (map_one _)
 
 end TauCeti.QuadraticSimilitude

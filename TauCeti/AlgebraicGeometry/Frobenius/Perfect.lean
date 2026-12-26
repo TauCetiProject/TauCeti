@@ -11,6 +11,9 @@ public import Mathlib.AlgebraicGeometry.Properties
 public import Mathlib.FieldTheory.PerfectClosure
 public import TauCeti.AlgebraicGeometry.Frobenius.Etale
 public import TauCeti.AlgebraicGeometry.Frobenius.Iterate
+import Mathlib.RingTheory.Finiteness.Small
+import TauCeti.RingTheory.Etale.Basic
+import TauCeti.RingTheory.Perfect.Basic
 
 /-!
 # Perfect schemes
@@ -46,6 +49,7 @@ of `R` to be bijective and so applies to every ring of sections, including the z
 * `AlgebraicGeometry.Scheme.IsPerfect.isReduced`: a perfect scheme is reduced.
 * `AlgebraicGeometry.Scheme.IsPerfect.of_etale`: a scheme étale over a perfect scheme is perfect;
   in particular open subschemes of a perfect scheme are perfect.
+* `Algebra.Etale.perfectRing`: an étale algebra over a perfect ring in which `p = 0` is perfect.
 * `AlgebraicGeometry.Scheme.IsPerfect.of_openCover`: a scheme covered by perfect open subschemes
   is perfect.
 * `AlgebraicGeometry.Scheme.IsPerfect.pullback`: a fibre product of perfect schemes over a perfect
@@ -65,7 +69,7 @@ public section
 
 open CategoryTheory Limits MorphismProperty Polynomial
 
-universe u
+universe u v
 
 namespace AlgebraicGeometry.Scheme
 
@@ -225,6 +229,19 @@ theorem isPerfect_Spec_iff (R : Type u) [CommRing R] :
 instance isPerfect_Spec (R : Type u) [CommRing R] [CharP R p] [PerfectRing R p] :
     IsPerfect (Spec (.of R)) p :=
   (isPerfect_Spec_iff R).2 ⟨CharP.cast_eq_zero R p, inferInstance⟩
+
+/-- **An étale algebra over a perfect ring in which `p = 0` is perfect.** This is
+`AlgebraicGeometry.Scheme.IsPerfect.of_etale` for affine schemes, with the algebra in any
+universe. -/
+theorem _root_.Algebra.Etale.perfectRing {R : Type u} (S : Type v) [CommRing R] [CommRing S]
+    [Algebra R S] [Algebra.Etale R S] (hR : (p : R) = 0) [PerfectRing R p] : PerfectRing S p := by
+  -- `S` is of finite type over `R`, so it is isomorphic to an algebra in the universe of `R`
+  have : Small.{u} S := Algebra.FiniteType.small (R := R)
+  have := (isPerfect_Spec_iff (p := p) R).2 ⟨hR, ‹_›⟩
+  let f := Spec.map (CommRingCat.ofHom (algebraMap R (Shrink.{u} S)))
+  have : Etale f := HasRingHomProperty.Spec_iff.2 (RingHom.etale_algebraMap.2 inferInstance)
+  have := ((isPerfect_Spec_iff (p := p) (Shrink.{u} S)).1 (.of_etale f)).2
+  exact (Shrink.ringEquiv S).toMulEquiv.perfectRing p
 
 /-- **The affine line `Spec R[X]` over a nonzero ring `R` is not perfect**: if `X = q ^ p` with
 `p = 0`, differentiating gives `1 = p • q ^ (p - 1) * q' = 0`. -/

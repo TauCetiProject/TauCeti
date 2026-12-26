@@ -25,6 +25,9 @@ at most `D`. No dominating function is needed, so integrability of the limit is 
   nonnegative functions `Fᵢ` integrable on domains `Uᵢ` that eventually contain almost every point
   of `s`, with `∫_{Uᵢ} Fᵢ` frequently at most `D`, the limit on `s` is integrable on `s` with
   integral at most `D`.
+* `TauCeti.ae_liminf_ofReal_eq_zero_of_frequently_integral_lt`: nonnegative functions whose
+  integrals are frequently arbitrarily small have lower limit zero almost everywhere. No limit of
+  the functions is assumed.
 -/
 
 public section
@@ -113,5 +116,29 @@ theorem integrableOn_and_setIntegral_le_of_tendsto {U : ι → Set α} {s : Set 
   have hF₀s := hFU.mono fun _ hi ↦ ae_restrict_of_ae (s := s) hi.2
   exact ⟨integrable_of_tendsto_of_integral_le hFs hF₀s hlim' hD',
     integral_le_of_tendsto_of_integral_le hFs hF₀s hlim' hD'⟩
+
+/-- If eventually nonnegative, integrable functions have integrals which are frequently smaller than
+any `ε > 0` along a countably generated filter, then their lower limit is zero almost everywhere. -/
+theorem ae_liminf_ofReal_eq_zero_of_frequently_integral_lt (hF : ∀ᶠ i in l, Integrable (F i) μ)
+    (hF₀ : ∀ᶠ i in l, 0 ≤ᵐ[μ] F i) (h : ∀ ε > 0, ∃ᶠ i in l, ∫ x, F i x ∂μ < ε) :
+    ∀ᵐ x ∂μ, liminf (fun i ↦ ENNReal.ofReal (F i x)) l = 0 := by
+  -- Along a sequence `u` tending to `l` the integrals tend to zero, and Fatou's lemma applies.
+  obtain ⟨B, hB⟩ := l.exists_antitone_basis
+  choose u hu hFu hF₀u huB using fun n : ℕ ↦
+    ((h (1 / (n + 1)) Nat.one_div_pos_of_nat).and_eventually
+      (hF.and (hF₀.and (hB.mem n)))).exists
+  have hm (n : ℕ) : AEMeasurable (fun x ↦ ENNReal.ofReal (F (u n) x)) μ :=
+    (hFu n).aemeasurable.ennreal_ofReal
+  have hlim : Tendsto (fun n ↦ ∫⁻ x, ENNReal.ofReal (F (u n) x) ∂μ) atTop (𝓝 0) := by
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+      (by simpa only [ENNReal.ofReal_zero] using
+        ENNReal.tendsto_ofReal (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)))
+      (fun _ ↦ zero_le) fun n ↦ ?_
+    rw [← ofReal_integral_eq_lintegral_ofReal (hFu n) (hF₀u n)]
+    exact ENNReal.ofReal_le_ofReal (hu n).le
+  have hzero := (lintegral_eq_zero_iff' (.liminf hm)).1
+    (le_antisymm ((lintegral_liminf_le' hm).trans_eq hlim.liminf_eq) zero_le)
+  filter_upwards [hzero] with x hx
+  exact le_antisymm ((liminf_le_liminf_of_le (hB.tendsto huB)).trans_eq hx) zero_le
 
 end TauCeti

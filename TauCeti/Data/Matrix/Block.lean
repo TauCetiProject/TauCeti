@@ -101,6 +101,7 @@ them.
   of the pairings through its blocks.
 * `Matrix.toBlocks₁₁_mulVec_comp_inl`, `Matrix.vecMul_toBlocks₁₁_comp_inl`: on vectors vanishing
   on the second summand, a matrix acts on the first summand through its upper-left block.
+* `Matrix.mul_fromBlocks_one_zero_mul_mulVec`: the action of `A diag(1, 0) B` on a vector.
 * `Matrix.toBlocks₁₁_add`, `Matrix.toBlocks₁₁_sub`, `Matrix.toBlocks₁₁_smul` and their analogues
   for the other three blocks: taking a block is linear.
 * `Matrix.toBlocks₁₁_one`, `Matrix.toBlocks₁₁_map` and their companions: the blocks of the
@@ -330,6 +331,16 @@ public theorem vecMul_toBlocks₁₁_comp_inl [Fintype m] [Fintype n] (M : Matri
   have hw' (j : n) : w (Sum.inr j) = 0 := congrFun hw j
   funext j
   simp [vecMul, dotProduct, Fintype.sum_sum_type, hw', toBlocks₁₁]
+
+/-- The product `A diag(1, 0) B` applied to `w` keeps the first block of `B w`, discards the second
+and applies `A`. For `B = A⁻¹` this is the projection onto the image of the first block of columns
+of `A`. -/
+public theorem mul_fromBlocks_one_zero_mul_mulVec {R k l m n : Type*} [Semiring R] [Fintype l]
+    [Fintype m] [Fintype n] [DecidableEq n] (A : Matrix k (n ⊕ m) R) (B : Matrix (n ⊕ m) l R)
+    (w : l → R) :
+    (A * fromBlocks 1 0 0 0 * B) *ᵥ w = A *ᵥ Sum.elim ((B *ᵥ w) ∘ Sum.inl) 0 := by
+  rw [← mulVec_mulVec, ← mulVec_mulVec, fromBlocks_mulVec]
+  simp
 
 end ToBlocksMulVec
 

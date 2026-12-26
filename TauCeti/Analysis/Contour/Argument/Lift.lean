@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 public import Mathlib.Analysis.SpecialFunctions.Complex.Log
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.Topology.UnitInterval
+import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.Contour.Curve.Distance
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Topology.Circle.Degree
@@ -58,6 +59,12 @@ API does not expose.
   exactly `± 2π`.
 * `ContinuousOn.apply_eq_apply_of_injOn_Ioo_of_image_eq_sphere` — a continuous parametrization of
   a circle that is injective on `(a, b)` is closed.
+
+* `TauCeti.Contour.sub_eq_sub_add_arg_div_sub_arg_div` compares the endpoint variations of
+  arguments `θ` and `φ` of `W` and `z` on a preconnected set where `W / z` is nonzero. It assumes
+  only that `θ - φ - arg (W / z)` is continuous, so jumps of `θ - φ` and of the principal argument
+  may cancel. The case of a continuous `θ - φ` and a quotient in the slit plane is
+  `TauCeti.Contour.sub_eq_sub_add_arg_div_sub_arg_div_of_mem_slitPlane`.
 
 ## Provenance
 
@@ -532,6 +539,60 @@ theorem sub_eq_sub_of_eq_norm_mul_exp {X : Type*} [TopologicalSpace X] {s : Set 
   have hb := hk ⟨y, hy⟩
   simp only [domRestrict_apply] at ha hb
   linarith
+
+/-- Let `θ` and `φ` be arguments of `W` and `z` on a preconnected set where `W / z` is nonzero. If
+the difference of `θ - φ` and the principal argument of `W / z` is continuous, the variations of
+`θ` and `φ` differ by the variation of that principal argument. -/
+theorem sub_eq_sub_add_arg_div_sub_arg_div {X : Type*} [TopologicalSpace X] {s : Set X}
+    {W z : X → ℂ} {θ φ : X → ℝ} {x y : X} (hs : IsPreconnected s) (hx : x ∈ s) (hy : y ∈ s)
+    (hdiff : ContinuousOn (fun p ↦ θ p - φ p - (W p / z p).arg) s)
+    (hW : ∀ p ∈ s, W p = ‖W p‖ * exp (I * θ p))
+    (hz : ∀ p ∈ s, z p = ‖z p‖ * exp (I * φ p))
+    (hne : ∀ p ∈ s, W p / z p ≠ 0) :
+    θ y - θ x = φ y - φ x + (W y / z y).arg - (W x / z x).arg := by
+  -- `θ - φ` and the principal argument are both arguments of `W / z`, so their difference is a
+  -- continuous argument of the constant function `1`.
+  have hone (p : X) (hp : p ∈ s) :
+      (1 : ℂ) = ‖(1 : ℂ)‖ * exp (I * (θ p - φ p - (W p / z p).arg : ℝ)) := by
+    have hpolar : W p / z p = ‖W p / z p‖ * exp (I * (W p / z p).arg) := by
+      rw [mul_comm I]
+      exact (norm_mul_exp_arg_mul_I (W p / z p)).symm
+    rw [← div_self (hne p hp)]
+    exact Complex.div_eq_norm_mul_exp_sub (Complex.div_eq_norm_mul_exp_sub (hW p hp) (hz p hp))
+      hpolar
+  have h := sub_eq_sub_of_eq_norm_mul_exp (f := fun _ ↦ 1) (φ' := fun _ ↦ 0) hs hx hy
+    (fun _ _ ↦ one_ne_zero) hdiff continuousOn_const hone (fun _ _ ↦ by simp)
+  linarith
+
+/-- If `θ` and `φ` are arguments of `W` and `z` with continuous difference on a preconnected
+set, the variations differ by the variation of the principal argument of `W / z` whenever
+`W / z` stays in the slit plane. -/
+theorem sub_eq_sub_add_arg_div_sub_arg_div_of_mem_slitPlane {X : Type*} [TopologicalSpace X]
+    {s : Set X} {W z : X → ℂ} {θ φ : X → ℝ} {x y : X}
+    (hs : IsPreconnected s) (hx : x ∈ s) (hy : y ∈ s)
+    (hdiff : ContinuousOn (θ - φ) s)
+    (hW : ∀ p ∈ s, W p = ‖W p‖ * exp (I * θ p))
+    (hz : ∀ p ∈ s, z p = ‖z p‖ * exp (I * φ p))
+    (hslit : ∀ p ∈ s, W p / z p ∈ slitPlane) :
+    θ y - θ x = φ y - φ x + (W y / z y).arg - (W x / z x).arg := by
+  let q : X → ℂ := fun p ↦ exp (I * ((θ - φ) p : ℝ))
+  have hne (p : X) (hp : p ∈ s) : W p / z p ≠ 0 := slitPlane_ne_zero (hslit p hp)
+  have hpos (p : X) (hp : p ∈ s) : 0 < ‖W p / z p‖ := norm_pos_iff.mpr (hne p hp)
+  have hnormalize (p : X) (hp : p ∈ s) : W p / z p / (‖W p / z p‖ : ℂ) = q p := by
+    apply (div_eq_iff (ofReal_ne_zero.mpr (hpos p hp).ne')).2
+    rw [mul_comm]
+    simpa only [q, Pi.sub_apply] using
+      Complex.div_eq_norm_mul_exp_sub (hW p hp) (hz p hp)
+  have hq : MapsTo q s slitPlane := fun p hp ↦ by
+    rw [← hnormalize p hp]
+    exact TauCeti.div_ofReal_mem_slitPlane (hslit p hp) (hpos p hp)
+  have hqc : ContinuousOn q s :=
+    continuous_exp.comp_continuousOn (continuousOn_const.mul
+      (continuous_ofReal.comp_continuousOn hdiff))
+  have harg : ContinuousOn (fun p ↦ (W p / z p).arg) s :=
+    (continuousOn_arg.comp hqc hq).congr fun p hp ↦ by
+      rw [Function.comp_apply, ← hnormalize p hp, arg_div_ofReal _ (hpos p hp)]
+  exact sub_eq_sub_add_arg_div_sub_arg_div hs hx hy (hdiff.sub harg) hW hz hne
 
 end ContinuousArgument
 

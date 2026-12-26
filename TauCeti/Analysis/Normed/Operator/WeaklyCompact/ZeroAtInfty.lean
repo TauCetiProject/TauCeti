@@ -14,15 +14,18 @@ import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Dual
 /-!
 # Weakly compact operators into `c₀`
 
-A weakly null sequence `f` of continuous linear functionals on a real or complex normed space `E`
-defines a bounded operator `E →L[𝕜] C₀(ℕ, 𝕜)`, sending `y` to the sequence of values `f n y`.
-This operator is weakly compact (`TauCeti.exists_isWeaklyCompact_apply_eq`): by Gantmacher's
-criterion it suffices that its bidual adjoint sends each `Φ ∈ E**` to the canonical image of the
-sequence `n ↦ Φ (f n)`, which is checked against the coordinate series of functionals on `c₀`,
-using the duality `c₀* = ℓ¹`.
+Let `ι` be a discrete index type and `E` a real or complex normed space. A bounded operator
+`T : E →L[𝕜] C₀(ι, 𝕜)` is determined by its coordinate functionals `y ↦ T y i`. It is weakly
+compact if and only if these functionals tend weakly to zero in the dual of `E` along the cofinite
+filter. By Gantmacher's criterion, weak compactness means that the bidual adjoint sends each
+`Φ ∈ E**` to the canonical image of an element of `C₀(ι, 𝕜)`. That element can only be the family
+of values of `Φ` at the coordinate functionals, and the duality `C₀(ι, 𝕜)* = ℓ¹(ι)` shows that it
+works as soon as this family tends to zero.
 
 ## Main results
 
+* `ContinuousLinearMap.isWeaklyCompact_iff_tendsto_evalCLM_comp`: an operator into `C₀(ι, 𝕜)` is
+  weakly compact iff its coordinate functionals are weakly null.
 * `TauCeti.exists_isWeaklyCompact_apply_eq`: a weakly null sequence of functionals defines a
   weakly compact operator into `c₀`.
 
@@ -36,11 +39,44 @@ public section
 open Filter Function NormedSpace Set Topology
 open scoped ZeroAtInfty
 
-namespace TauCeti
-
-variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+variable {𝕜 E ι : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [TopologicalSpace ι] [DiscreteTopology ι]
 
 open ZeroAtInftyContinuousMap in
+/-- A bounded operator into `C₀(ι, 𝕜)`, for a discrete index type `ι`, is weakly compact if and
+only if its coordinate functionals tend weakly to zero along the cofinite filter. -/
+theorem ContinuousLinearMap.isWeaklyCompact_iff_tendsto_evalCLM_comp {T : E →L[𝕜] C₀(ι, 𝕜)} :
+    T.IsWeaklyCompact ↔
+      Tendsto (fun i ↦ toWeakSpace 𝕜 (StrongDual 𝕜 E) ((evalCLM 𝕜 i).comp T)) cofinite (𝓝 0) := by
+  classical
+  rw [isWeaklyCompact_iff_range_subset, ← map_zero (toWeakSpace 𝕜 (StrongDual 𝕜 E)),
+    TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto]
+  simp only [map_zero]
+  refine ⟨fun h Φ ↦ ?_, fun h ↦ ?_⟩
+  · obtain ⟨z, hz⟩ := h ⟨Φ, rfl⟩
+    have hΦ (i : ι) : Φ ((evalCLM 𝕜 i).comp T) = z i := by
+      simpa using (congrArg (fun Ψ ↦ Ψ (evalCLM 𝕜 i)) hz).symm
+    simpa only [hΦ] using z.tendsto_cofinite
+  · rintro _ ⟨Φ, rfl⟩
+    refine ⟨mkOfDiscrete _ (h Φ), ContinuousLinearMap.ext fun Λ ↦ ?_⟩
+    -- The functional `Λ ∘ T` is the norm-convergent series of the multiples `c i • (evalᵢ ∘ T)`.
+    let c (i : ι) : 𝕜 := Λ (ZeroAtInftyContinuousMap.single i 1)
+    have hs : Summable fun i ↦ c i • (evalCLM 𝕜 i).comp T :=
+      .of_norm_bounded ((summable_norm_apply_single_one Λ).mul_right ‖T‖) fun i ↦ by
+        rw [norm_smul]
+        gcongr
+        simpa [opNorm_evalCLM] using (evalCLM 𝕜 i).opNorm_comp_le T
+    have hsum : HasSum (fun i ↦ c i • (evalCLM 𝕜 i).comp T) (Λ.comp T) := by
+      convert hs.hasSum
+      refine ContinuousLinearMap.ext fun y ↦ (hasSum_apply_single_one_mul Λ (T y)).unique ?_
+      simpa using hs.hasSum.mapL (ContinuousLinearMap.apply 𝕜 𝕜 y)
+    have h₁ := hsum.mapL Φ
+    have h₂ := hasSum_apply_single_one_mul Λ (mkOfDiscrete _ (h Φ))
+    simp only [map_smul, smul_eq_mul, coe_mkOfDiscrete] at h₁ h₂
+    simpa using (h₁.unique h₂).symm
+
+namespace TauCeti
+
 /-- A weakly null sequence of functionals defines a weakly compact operator into `c₀`, sending
 `y` to the sequence of values `f n y`. -/
 theorem exists_isWeaklyCompact_apply_eq {f : ℕ → StrongDual 𝕜 E}
@@ -49,38 +85,15 @@ theorem exists_isWeaklyCompact_apply_eq {f : ℕ → StrongDual 𝕜 E}
   have hf' : Tendsto (fun n ↦ toWeakSpace 𝕜 (StrongDual 𝕜 E) (f n)) atTop
       (𝓝 (toWeakSpace 𝕜 (StrongDual 𝕜 E) 0)) := by
     simpa using hf
-  have hev (Φ : StrongDual 𝕜 (StrongDual 𝕜 E)) : Tendsto (fun n ↦ Φ (f n)) cofinite (𝓝 0) := by
-    simpa [Nat.cofinite_eq_atTop] using tendsto_toWeakSpace_iff_forall_eval_tendsto.1 hf' Φ
-  obtain ⟨C, hC₀, hC⟩ := hf'.isBounded_range_of_toWeakSpace.exists_pos_norm_le
-  replace hC (n : ℕ) : ‖f n‖ ≤ C := hC _ (mem_range_self n)
   have hy (y : E) : Tendsto (fun n ↦ f n y) cofinite (𝓝 0) := by
-    simpa using hev (inclusionInDoubleDual 𝕜 E y)
-  let L : E →ₗ[𝕜] C₀(ℕ, 𝕜) :=
-    { toFun y := mkOfDiscrete (fun n ↦ f n y) (hy y)
-      map_add' _ _ := by ext; simp
-      map_smul' _ _ := by ext; simp }
-  have hL (y : E) (n : ℕ) : L y n = f n y := by simp [L]
-  let T : E →L[𝕜] C₀(ℕ, 𝕜) := L.mkContinuous C fun y ↦ (norm_le (by positivity)).2 fun n ↦ by
-    rw [hL]
-    exact ((f n).le_opNorm y).trans (mul_le_mul_of_nonneg_right (hC n) (norm_nonneg y))
-  have hT (y : E) (n : ℕ) : T y n = f n y := by simp [T, hL]
-  refine ⟨T, ?_, hT⟩
-  -- Gantmacher's criterion: `T** Φ` is the canonical image of the sequence `n ↦ Φ (f n)`.
-  rw [ContinuousLinearMap.isWeaklyCompact_iff_range_subset]
-  rintro _ ⟨Φ, rfl⟩
-  refine ⟨mkOfDiscrete (fun n ↦ Φ (f n)) (hev Φ), ContinuousLinearMap.ext fun Λ ↦ ?_⟩
-  -- The functional `Λ ∘ T` is the norm-convergent series `∑ Λ (single n 1) • f n`.
-  have hs : Summable fun n ↦ Λ (single n 1) • f n :=
-    Summable.of_norm_bounded ((summable_norm_apply_single_one Λ).mul_right C) fun n ↦ by
-      rw [norm_smul]
-      exact mul_le_mul_of_nonneg_left (hC n) (norm_nonneg _)
-  have hsum : HasSum (fun n ↦ Λ (single n 1) • f n) (Λ.comp T) := by
-    convert hs.hasSum
-    refine ContinuousLinearMap.ext fun y ↦ (hasSum_apply_single_one_mul Λ (T y)).unique ?_
-    simpa [hT] using hs.hasSum.mapL (ContinuousLinearMap.apply 𝕜 𝕜 y)
-  have h₁ := hsum.mapL Φ
-  have h₂ := hasSum_apply_single_one_mul Λ (mkOfDiscrete (fun n ↦ Φ (f n)) (hev Φ))
-  simp only [map_smul, smul_eq_mul, coe_mkOfDiscrete] at h₁ h₂
-  simpa using (h₁.unique h₂).symm
+    simpa [Nat.cofinite_eq_atTop] using
+      tendsto_toWeakSpace_iff_forall_eval_tendsto.1 hf' (inclusionInDoubleDual 𝕜 E y)
+  obtain ⟨C, -, hC⟩ := hf'.isBounded_range_of_toWeakSpace.exists_pos_norm_le
+  obtain ⟨T, hT⟩ := ZeroAtInftyContinuousMap.exists_continuousLinearMap_apply_eq
+    ⟨C, forall_mem_range.2 fun n ↦ hC _ (mem_range_self n)⟩ hy
+  refine ⟨T, ContinuousLinearMap.isWeaklyCompact_iff_tendsto_evalCLM_comp.2 ?_, hT⟩
+  have hTf (n : ℕ) : (ZeroAtInftyContinuousMap.evalCLM 𝕜 n).comp T = f n :=
+    ContinuousLinearMap.ext fun y ↦ by simp [hT]
+  simpa only [hTf, Nat.cofinite_eq_atTop] using hf
 
 end TauCeti

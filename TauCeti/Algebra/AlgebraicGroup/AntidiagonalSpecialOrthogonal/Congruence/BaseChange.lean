@@ -57,7 +57,7 @@ theorem map_congrUnit (hi : i * i = -1) :
   rw [GeneralLinearGroup.map_apply, coe_congrUnit, coe_congrUnit, congrMatrix_apply,
     congrMatrix_apply]
   simp only [map_add, apply_ite (algebraMap R K), map_mul, map_sub, map_one, map_zero,
-    map_invOf_two]
+    map_invOf_ofNat]
 
 /-- **The identification `O(SO_l^J) ≅ O(SO_l)` is natural in the base ring.** Along the
 base-change isomorphisms of `SO_l^J` and `SO_l`, the scalar extension of the identification over

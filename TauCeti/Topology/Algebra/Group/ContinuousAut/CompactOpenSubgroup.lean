@@ -31,6 +31,8 @@ tower over level `K₀`.
 
 * The action of `TauCeti.ContinuousAut G` on `TauCeti.CompactOpenSubgroup G` by images, with
   `TauCeti.ContinuousAut.smul_compactOpenSubgroup_toSubgroup` computing the underlying subgroup.
+* `TauCeti.CompactOpenSubgroup.rightConjEquivalence`: the automorphism `U ↦ g⁻¹ U g` of the
+  refinement index, regarded as a category with an arrow `U ⟶ V` for each inclusion `U ≤ V`.
 
 ## Main results
 
@@ -38,6 +40,9 @@ tower over level `K₀`.
   subgroup is Mathlib's pointwise conjugation `ConjAct.toConjAct g • U` of the underlying subgroup.
 * `TauCeti.ContinuousAut.conj_smul_compactOpenSubgroup_eq_self_iff_mem_normalizer`: conjugation
   by `g` fixes a compact open subgroup exactly when `g` normalizes it.
+* `TauCeti.CompactOpenSubgroup.rightConjEquivalence_functor_one`,
+  `TauCeti.CompactOpenSubgroup.rightConjEquivalence_functor_comp`: conjugation by `1` is the
+  identity functor, and conjugation by `g` followed by conjugation by `h` is conjugation by `g * h`.
 * `TauCeti.CompactOpenSubgroup.conj_smul_mapOpenSubgroup_eq_self`: the image in `G` of an open
   normal subgroup of a compact open `K₀` is normalized by `K₀`.
 * `TauCeti.CompactOpenSubgroup.exists_le_conj_smul_eq`: every open subgroup contains a compact
@@ -56,7 +61,7 @@ tower over level `K₀`.
 
 public section
 
-open Filter Topology
+open CategoryTheory Filter Topology
 open scoped Pointwise
 
 namespace TauCeti
@@ -158,6 +163,64 @@ end Conj
 end ContinuousAut
 
 namespace CompactOpenSubgroup
+
+/-! ### Conjugation as an automorphism of the index category -/
+
+section ConjEquivalence
+
+variable [SeparatelyContinuousMul G]
+
+/-- **Right conjugation of levels.** The automorphism `U ↦ g⁻¹ U g` of the category of compact open
+subgroups of `G`, in which there is an arrow `U ⟶ V` exactly when `U ≤ V`. It is transport along
+`ContinuousAut.conj g⁻¹`, so that `g ↦ rightConjEquivalence g` is a right action. -/
+def rightConjEquivalence (g : G) : CompactOpenSubgroup G ≌ CompactOpenSubgroup G :=
+  (ContinuousAut.conj g⁻¹).compactOpenSubgroupOrderIso.equivalence
+
+/-- Conjugation by `g` sends the level `U` to `g⁻¹ U g`, the image of `U` under the inner
+automorphism `x ↦ g⁻¹ x g`. -/
+theorem rightConjEquivalence_functor_obj (g : G) (U : CompactOpenSubgroup G) :
+    (rightConjEquivalence g).functor.obj U = ContinuousAut.conj g⁻¹ • U :=
+  (ContinuousAut.smul_compactOpenSubgroup_def _ U).symm
+
+/-- An element `x` lies in the level `g⁻¹ U g` exactly when `g x g⁻¹` lies in `U`. -/
+@[simp]
+theorem mem_rightConjEquivalence_functor_obj {g x : G} {U : CompactOpenSubgroup G} :
+    x ∈ (rightConjEquivalence g).functor.obj U ↔ g * x * g⁻¹ ∈ U := by
+  rw [rightConjEquivalence_functor_obj, ContinuousAut.mem_conj_smul_compactOpenSubgroup_iff,
+    inv_inv]
+
+/-- The conjugate `g⁻¹ x g` lies in the level `g⁻¹ U g` exactly when `x` lies in `U`. -/
+theorem inv_mul_mul_mem_rightConjEquivalence_functor_obj {g x : G} {U : CompactOpenSubgroup G} :
+    g⁻¹ * x * g ∈ (rightConjEquivalence g).functor.obj U ↔ x ∈ U := by
+  simp [mul_assoc]
+
+/-- The inverse of conjugation by `g` is conjugation by `g⁻¹`. -/
+@[simp]
+theorem rightConjEquivalence_inverse (g : G) :
+    (rightConjEquivalence g).inverse = (rightConjEquivalence g⁻¹).functor := by
+  refine CategoryTheory.Functor.ext (fun U ↦ CompactOpenSubgroup.ext fun x ↦ ?_) fun _ _ _ ↦
+    Subsingleton.elim _ _
+  rw [mem_rightConjEquivalence_functor_obj, rightConjEquivalence, OrderIso.equivalence_inverse,
+    Monotone.functor_obj, ContinuousMulEquiv.mem_compactOpenSubgroupOrderIso_symm,
+    ContinuousAut.conj_apply]
+
+/-- Conjugation by `1` is the identity on levels and on inclusions. -/
+@[simp]
+theorem rightConjEquivalence_functor_one :
+    (rightConjEquivalence (1 : G)).functor = 𝟭 (CompactOpenSubgroup G) :=
+  CategoryTheory.Functor.ext (fun U ↦ by simp [rightConjEquivalence_functor_obj]) fun _ _ _ ↦
+    Subsingleton.elim _ _
+
+/-- Conjugation by `g` followed by conjugation by `h` is conjugation by `g * h`, on levels and on
+inclusions. -/
+@[simp]
+theorem rightConjEquivalence_functor_comp (g h : G) :
+    (rightConjEquivalence g).functor ⋙ (rightConjEquivalence h).functor =
+      (rightConjEquivalence (g * h)).functor :=
+  CategoryTheory.Functor.ext (fun U ↦ by simp [rightConjEquivalence_functor_obj, smul_smul])
+    fun _ _ _ ↦ Subsingleton.elim _ _
+
+end ConjEquivalence
 
 /-! ### Normal bases below a level -/
 

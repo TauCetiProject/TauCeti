@@ -11,7 +11,8 @@ import TauCeti.Algebra.Regular.NatCast
 import TauCeti.RingTheory.Regular.TensorProduct
 import TauCeti.RingTheory.Flat.TorsionFree
 public import TauCeti.RingTheory.Valuation.AdicSeparated
-import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
+import TauCeti.RingTheory.Perfect.Basic
+import TauCeti.RingTheory.WittVector.Units
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
 
 /-!
@@ -62,13 +63,14 @@ theorem isSMulRegular_p_tensor [Module.Flat A B] {M : Type*} [AddCommGroup M]
   have hsmul (a : WittVector p A) (b : WittVector p B) : (a • b).coeff 0 = a • b.coeff 0 := by
     simp only [Algebra.smul_def, hB, mul_coeff_zero, map_coeff,
       IsScalarTower.algebraMap_apply (WittVector p A) A B, hA, constantCoeff_apply]
-  have hWB : IsSMulRegular (WittVector p B) (p : WittVector p A) := by
-    rw [← isSMulRegular_algebraMap_iff (WittVector p B), map_natCast]
-    exact (isRegular_natCast (p := p) (R := B)).left.isSMulRegular
+  have hWB : IsSMulRegular (WittVector p B) (p : WittVector p A) :=
+    have := TauCeti.isReduced_of_perfectRing B p
+    isSMulRegular_p_of_isReduced (WittVector p A)
   have hpA : (fun x : WittVector p A ↦ (p : WittVector p A) • x) = (p • ·) :=
     funext fun x ↦ Nat.cast_smul_eq_nsmul _ p x
   obtain ⟨hsurj, hexact⟩ := (TauCeti.isSMulReductionMod_iff _ _).1
-    (isSMulReductionMod_constantCoeffLinearMap p hsmul (surjective_frobenius B p))
+    (isSMulReductionMod_constantCoeffLinearMap (R := WittVector p A) p hsmul
+      (surjective_frobenius B p))
   rw [← TauCeti.isSMulRegular_natCast_iff (R := WittVector p A)] at hM ⊢
   refine hWB.tensorProduct_of_flat_quotient (O := A) (f := constantCoeffLinearMap p hsmul)
     ?_ ?_ hexact hsurj hM

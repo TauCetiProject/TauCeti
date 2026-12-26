@@ -65,7 +65,7 @@ private theorem integral_mul_massRestrict_lt_apply [FiniteDimensional ℝ E]
     ∫ t, g t * massRestrict T (measurableSet_lt hu (measurable_const (a := t))) φ =
       ∫ x, (∫ t in Ioi (u x), g t) * polarDensity T x (φ x) ∂massMeasure T := by
   have := Ω.isOpen.locallyCompactSpace
-  have hφ := integrable_polarDensity_apply hT φ
+  have hφ := integrable_polarDensity_apply (T := T) φ
   have hset : MeasurableSet {p : ℝ × Ω | u p.2 < p.1} :=
     measurableSet_lt (hu.comp measurable_snd) measurable_fst
   have hint : Integrable (uncurry fun t (x : Ω) ↦ {p : ℝ × Ω | u p.2 < p.1}.indicator

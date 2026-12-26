@@ -62,7 +62,7 @@ noncomputable section
 
 open CategoryTheory Bicategory MonoidalCategory
 -- The bicategory of pseudofunctors, strong transformations and modifications.
-open scoped Pseudofunctor.StrongTrans
+open scoped Pseudofunctor.StrongTrans LaurentSeries
 
 -- The coefficientwise algebra structure matches the module used by the tensor product, and is the
 -- algebra structure on loops of `TauCeti.HopfAlgebra.loopGroup`.
@@ -79,7 +79,7 @@ variable {K H : Type*} [Field K] [CommRing H] [HopfAlgebra K H]
 
 /-- The semidirect product of the loops preserving `Φ` and the formal coordinates. -/
 local notation "LS" =>
-  loopFormStabilizer K H Φ ⋊[MulDistribMulAction.toMulAut _ _] FormalCoordinate K
+  Derivation.adjointFormStabilizer K⸨X⸩ Φ ⋊[MulDistribMulAction.toMulAut _ _] FormalCoordinate K
 
 variable {X : Type*} [MulAction (FormalCoordinate K) X]
 
@@ -102,11 +102,12 @@ lemma loopSemidirectMulAction_smul_def (p : LS) (x : X) : p • x = p.right • 
 variable (K H Φ) in
 /-- The loops as automorphisms of `x` in the action groupoid of the semidirect product: the functor
 sending a loop `g` to the arrow `x ⟶ x` labelled `(g, 1)`. -/
-abbrev loopFunctor (x : X) : SingleObj (loopFormStabilizer K H Φ) ⥤ ActionCategory LS X :=
+abbrev loopFunctor (x : X) : SingleObj (Derivation.adjointFormStabilizer K⸨X⸩ Φ) ⥤
+    ActionCategory LS X :=
   ActionCategory.singleObjFunctor SemidirectProduct.inl x fun g ↦ by simp
 
 /-- The arrow `x ⟶ x` of a loop `g`, labelled `(g, 1)`. -/
-abbrev loopArrow (g : loopFormStabilizer K H Φ) (x : X) :
+abbrev loopArrow (g : Derivation.adjointFormStabilizer K⸨X⸩ Φ) (x : X) :
     ActionCategory.objEquiv LS X x ⟶ ActionCategory.objEquiv LS X x :=
   Functor.Elements.homMk (SemidirectProduct.inl g) (one_smul (FormalCoordinate K) x)
 
@@ -118,15 +119,15 @@ abbrev coordinateArrow (φ : FormalCoordinate K) (x : X) :
 
 /-- The arrow of the pair `(g, φ)` is the arrow of the coordinate `φ` followed by that of the loop
 `g`. -/
-lemma coordinateArrow_comp_loopArrow (g : loopFormStabilizer K H Φ) (φ : FormalCoordinate K)
-    (x : X) :
+lemma coordinateArrow_comp_loopArrow (g : Derivation.adjointFormStabilizer K⸨X⸩ Φ)
+    (φ : FormalCoordinate K) (x : X) :
     coordinateArrow H Φ φ x ≫ loopArrow g (φ • x) = Functor.Elements.homMk (⟨g, φ⟩ : LS) rfl :=
   Functor.Elements.hom_ext (SemidirectProduct.mk_eq_inl_mul_inr φ g).symm
 
 /-- **Loops and coordinates commute up to the action of coordinates on loops**: the loop `g`
 followed by the coordinate `φ` is the coordinate `φ` followed by the loop `φ • g`. -/
-theorem commSq_loopArrow_coordinateArrow (g : loopFormStabilizer K H Φ) (φ : FormalCoordinate K)
-    (x : X) :
+theorem commSq_loopArrow_coordinateArrow (g : Derivation.adjointFormStabilizer K⸨X⸩ Φ)
+    (φ : FormalCoordinate K) (x : X) :
     CommSq (loopArrow g x) (coordinateArrow H Φ φ x) (coordinateArrow H Φ φ x)
       (loopArrow (φ • g) (φ • x)) :=
   ActionCategory.commSq_inl_inr rfl rfl rfl rfl
@@ -134,8 +135,9 @@ theorem commSq_loopArrow_coordinateArrow (g : loopFormStabilizer K H Φ) (φ : F
 /-! ### The family of discrete modules -/
 
 variable (χ : X → (Subalgebra.center K (CompletedEnveloping Φ hΦ hΦs a) →ₐ[K] K))
-  (hL : ∀ (g : loopFormStabilizer K H Φ) (x : X),
-    (χ x).comp (Subalgebra.centerCongr (loopCompletedEnvelopingAut hΦ hΦs a g).symm).toAlgHom = χ x)
+  (hL : ∀ (g : Derivation.adjointFormStabilizer K⸨X⸩ Φ) (x : X),
+    (χ x).comp (Subalgebra.centerCongr
+      ((loopMaurerCartanAction K H Φ).completedEnvelopingAut hΦ hΦs a g).symm).toAlgHom = χ x)
   (hC : ∀ (φ : FormalCoordinate K) (x : X), χ (φ • x) =
     (χ x).comp (Subalgebra.centerCongr
       (coordinateCompletedEnvelopingAut Φ hΦ hΦs a φ⁻¹.substAlgEquiv).symm).toAlgHom)
@@ -160,11 +162,13 @@ abbrev loopSemidirectDiscreteFamily : LocallyDiscrete (ActionCategory LS X) ⥤�
     (smul_eq_comp_centerCongr_loopSemidirectCompletedEnvelopingAut_symm χ hL hC)
 
 /-- On underlying modules, a loop `g` acts by restriction of scalars along `a_g⁻¹`. -/
-theorem loopSemidirectDiscreteFamily_map_loopArrow_comp_ι (g : loopFormStabilizer K H Φ) (x : X) :
+theorem loopSemidirectDiscreteFamily_map_loopArrow_comp_ι
+    (g : Derivation.adjointFormStabilizer K⸨X⸩ Φ) (x : X) :
     ((loopSemidirectDiscreteFamily.{v} χ hL hC).map (loopArrow g x).toLoc).toFunctor ⋙
         (discreteCentralCharacterModules (χ x)).ι =
       (discreteCentralCharacterModules (χ x)).ι ⋙
-        ModuleCat.restrictScalars (loopCompletedEnvelopingAut hΦ hΦs a g).symm.toRingHom := by
+        ModuleCat.restrictScalars
+          ((loopMaurerCartanAction K H Φ).completedEnvelopingAut hΦ hΦs a g).symm.toRingHom := by
   rw [← loopSemidirectCompletedEnvelopingAut_inl]
   exact discreteCentralCharacterFamily_map_toFunctor_comp_ι _
 
@@ -185,8 +189,10 @@ associators and unitors. -/
 theorem monoidalLeftAction_loopFunctor_comp_loopSemidirectDiscreteFamily (x : X) :
     ((loopFunctor K H Φ x).toPseudofunctor.comp
         (loopSemidirectDiscreteFamily.{v} χ hL hC)).monoidalLeftAction =
-      (loopCompletedEnvelopingAut hΦ hΦs a).discreteCentralCharacterMonoidalLeftAction (χ x)
-        continuous_loopCompletedEnvelopingAut_symm (hL · x) := by
+      ((loopMaurerCartanAction K H Φ).completedEnvelopingAut hΦ hΦs a
+        ).discreteCentralCharacterMonoidalLeftAction (χ x)
+        ((loopMaurerCartanAction K H Φ).continuous_completedEnvelopingAut_symm hΦ hΦs a)
+        (hL · x) := by
   rw [monoidalLeftAction_comp_discreteCentralCharacterFamily]
   congr 1
   ext
@@ -197,7 +203,8 @@ the modules with central character `χ x` to those with central character `χ (�
 comparison of the family at the two factorizations of the arrow labelled `(φ • g, φ)`, and its
 underlying maps are identities
 (`TauCeti.discreteCentralCharacterFamily_isoMapOfCommSq_hom_app_hom_hom_apply`). -/
-abbrev loopSemidirectCovarianceIso (g : loopFormStabilizer K H Φ) (φ : FormalCoordinate K) (x : X) :
+abbrev loopSemidirectCovarianceIso (g : Derivation.adjointFormStabilizer K⸨X⸩ Φ)
+    (φ : FormalCoordinate K) (x : X) :
     (loopSemidirectDiscreteFamily.{v} χ hL hC).map (loopArrow g x).toLoc ≫
         (loopSemidirectDiscreteFamily.{v} χ hL hC).map (coordinateArrow H Φ φ x).toLoc ≅
       (loopSemidirectDiscreteFamily.{v} χ hL hC).map (coordinateArrow H Φ φ x).toLoc ≫
@@ -222,11 +229,13 @@ abbrev loopSemidirectSmoothFamily : LocallyDiscrete (ActionCategory LS X) ⥤ᵖ
 
 /-- On underlying modules, a loop `g` acts by restriction of scalars along the inverse of its action
 on `U`. -/
-theorem loopSemidirectSmoothFamily_map_loopArrow_comp_ι (g : loopFormStabilizer K H Φ) (x : X) :
+theorem loopSemidirectSmoothFamily_map_loopArrow_comp_ι
+    (g : Derivation.adjointFormStabilizer K⸨X⸩ Φ) (x : X) :
     ((loopSemidirectSmoothFamily.{v} χ hL hC).map (loopArrow g x).toLoc).toFunctor ⋙
         (smoothCentralCharacterModules (χ x)).ι =
       (smoothCentralCharacterModules (χ x)).ι ⋙
-        ModuleCat.restrictScalars (loopEnvelopingAut hΦ hΦs a g).symm.toRingHom := by
+        ModuleCat.restrictScalars
+          ((loopMaurerCartanAction K H Φ).envelopingAut hΦ hΦs a g).symm.toRingHom := by
   rw [← loopSemidirectEnvelopingAut_inl]
   exact ModuleTower.smoothCentralCharacterFamily_map_toFunctor_comp_ι _
 
@@ -245,10 +254,12 @@ central character `χ x` by the coherent twisting action of loops. -/
 theorem monoidalLeftAction_loopFunctor_comp_loopSemidirectSmoothFamily (x : X) :
     ((loopFunctor K H Φ x).toPseudofunctor.comp
         (loopSemidirectSmoothFamily.{v} χ hL hC)).monoidalLeftAction =
-      smoothCentralCharacterMonoidalLeftAction (χ x) (loopEnvelopingAut hΦ hΦs a)
-        (loopCompletedEnvelopingAut hΦ hΦs a)
-        (loopCompletedEnvelopingAut_toCompletedEnveloping hΦ hΦs a)
-        continuous_loopCompletedEnvelopingAut_symm (hL · x) := by
+      smoothCentralCharacterMonoidalLeftAction (χ x)
+        ((loopMaurerCartanAction K H Φ).envelopingAut hΦ hΦs a)
+        ((loopMaurerCartanAction K H Φ).completedEnvelopingAut hΦ hΦs a)
+        ((loopMaurerCartanAction K H Φ).completedEnvelopingAut_toCompletedEnveloping hΦ hΦs a)
+        ((loopMaurerCartanAction K H Φ).continuous_completedEnvelopingAut_symm hΦ hΦs a)
+        (hL · x) := by
   rw [ModuleTower.monoidalLeftAction_comp_smoothCentralCharacterFamily]
   congr 1 <;> ext <;> simp
 

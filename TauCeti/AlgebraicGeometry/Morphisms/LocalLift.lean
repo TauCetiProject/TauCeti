@@ -43,6 +43,8 @@ every local ring `A` over `Y` that maps to `k`, in place of `κ(x)` and `𝒪_{Y
 * `AlgebraicGeometry.Scheme.Hom.universally_generalizingMap_of_forall_exists_lift`: every base
   change of `f : X ⟶ Y` is generalizing if each `Spec k ⟶ X`, for `k` a field, lifts to domains over
   the local rings `A` over `Y` that map to `k`, with arbitrary kernel below that of `A → k`.
+* `AlgebraicGeometry.Scheme.Hom.universally_generalizingMap_of_forall_exists_algHom_lift`: the same
+  criterion for a scheme over `Spec O`, in terms of algebras over `O`.
 -/
 
 public section
@@ -160,5 +162,38 @@ theorem Scheme.Hom.universally_generalizingMap_of_forall_exists_lift (f : X ⟶ 
     (by rw [Category.assoc, hpb]), hφ, hf.hom_ext ?_ ?_, hf.lift_fst _ _ _⟩
   · rw [Category.assoc, hf.lift_fst, ← Spec.map_comp_assoc, hψ, hx]
   · rw [Category.assoc, hf.lift_snd, hp]
+
+/-- **Universally generalizing schemes over an affine base.** All base changes of a scheme `X` over
+`Spec O` are generalizing over the base if the points of `X` with values in fields lift to domains
+as follows. Let `A` be a local `O`-algebra, `k` a field over `A` and `g` a point of `X` over `k`.
+Then for every prime `𝔮` of `A` in the kernel of `A → k` there are a domain `R` over `A`, in which
+the kernel of `A → R` is `𝔮`, a homomorphism `f : R → k` of `A`-algebras, and a point of `X` over
+`R` whose base change along `f` is `g`. -/
+theorem Scheme.Hom.universally_generalizingMap_of_forall_exists_algHom_lift {O : Type u}
+    [CommRing O] {X : Over (Spec (.of O))}
+    (H : ∀ {A k : Type u} [CommRing A] [IsLocalRing A] [Field k] [Algebra O A] [Algebra A k]
+      [Algebra O k] [IsScalarTower O A k] (𝔮 : Ideal A) [𝔮.IsPrime],
+      𝔮 ≤ RingHom.ker (algebraMap A k) →
+      ∀ g : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap O k))) ⟶ X,
+      ∃ (R : Type u) (_ : CommRing R) (_ : IsDomain R) (_ : Algebra A R) (_ : Algebra O R)
+        (_ : IsScalarTower O A R) (f : R →ₐ[A] k)
+        (p : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap O R))) ⟶ X),
+        RingHom.ker (algebraMap A R) = 𝔮 ∧
+          Spec.map (CommRingCat.ofHom (f : R →+* k)) ≫ p.left = g.left) :
+    (topologically GeneralizingMap).universally X.hom := by
+  refine X.hom.universally_generalizingMap_of_forall_exists_lift
+    fun {A _ k _} κ g b hg 𝔮 _ h𝔮 ↦ ?_
+  obtain ⟨α, rfl⟩ := Spec.map_surjective b
+  let : Algebra O A := α.hom.toAlgebra
+  let : Algebra A k := κ.hom.toAlgebra
+  let : Algebra O k := (κ.hom.comp α.hom).toAlgebra
+  have : IsScalarTower O A k := .of_algebraMap_eq' rfl
+  obtain ⟨R, _, _, _, _, _, f, p, hker, hp⟩ := H 𝔮 h𝔮 (Over.homMk g (by
+    simp only [hg, Over.mk_hom, ← Spec.map_comp, RingHom.algebraMap_toAlgebra,
+      CommRingCat.ofHom_comp, CommRingCat.ofHom_hom]))
+  refine ⟨.of R, inferInstance, CommRingCat.ofHom (algebraMap A R), CommRingCat.ofHom f, p.left,
+    hker, CommRingCat.hom_ext f.comp_algebraMap, hp, (Over.w p).trans ?_⟩
+  simp only [Over.mk_hom, ← Spec.map_comp, IsScalarTower.algebraMap_eq O A R,
+    CommRingCat.ofHom_comp, RingHom.algebraMap_toAlgebra α.hom, CommRingCat.ofHom_hom]
 
 end AlgebraicGeometry
