@@ -18,16 +18,17 @@ containing a pseudouniformiser `ϖ`, and let `A⁺` be an open subring of `A`. E
 R(T₀/s₀) = R((T ∪ {ϖ ^ N}) / s)   with T ⊆ A⁺, ϖ ^ N ∈ A⁺, s ∈ A⁺.
 ```
 
-Two elementary steps produce this presentation without needing quasi-compactness or a Huber-ring
-structure (Scholze, *Perfectoid spaces*, Remark 2.8 and proof of Theorem 6.3):
-1. **Clearing denominators into `A⁺`** (`exists_subset_rationalSubset_eq_of_isPseudoUniformizer`):
-   because `A⁺` is open and `ϖ` is topologically nilpotent, a common power `ϖ ^ M` multiplies all
-   of `T₀` and `s₀` into `A⁺`; because `ϖ ^ M` is a unit, scaling by it leaves both `R(T₀/s₀)` and
-   its numerator ideal unchanged (`rationalSubset_image_mul_right`).
-2. **Inserting a high power of `ϖ`**
-   (`exists_rationalSubset_eq_insert_pow_of_isPseudoUniformizer`): this is
-   `Subring.exists_rationalSubset_eq_insert_pseudoUniformizer_pow`, which adjoins to the numerators
-   a power of `ϖ` in `A⁺` without changing the rational subset.
+This presentation is `Subring.exists_rationalSubset_eq_insert_pseudoUniformizer_pow`, restated
+below as `exists_rationalSubset_eq_insert_pow_of_isPseudoUniformizer`. That theorem does the whole
+normalisation: it replaces `(T₀, s₀)` by a scaled pair `(T, s)` in `A⁺` and inserts a power `ϖ ^ N`
+that lies in `A⁺` among the numerators. It needs neither quasi-compactness nor a Huber-ring
+structure (Scholze, *Perfectoid spaces*, Remark 2.8 and proof of Theorem 6.3).
+
+A separate statement, `exists_subset_rationalSubset_eq_of_isPseudoUniformizer`, is the scaling
+alone. It does not assume that the numerator ideal is open, and it also preserves that ideal:
+because `A⁺` is open and `ϖ` is topologically nilpotent, a common power `ϖ ^ M` multiplies all of
+`T₀` and `s₀` into `A⁺`; because `ϖ ^ M` is a unit, scaling by it changes neither `R(T₀/s₀)`
+(`rationalSubset_image_mul_right`) nor the numerator ideal.
 
 Conversely, any presentation `R((T ∪ {ϖ ^ N}) / s)` contains the unit `ϖ ^ N` among its numerators
 and therefore belongs to `spaRationalFamily A⁺`
