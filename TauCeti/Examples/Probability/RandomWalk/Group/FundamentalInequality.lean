@@ -8,10 +8,10 @@ module
 public import TauCeti.Geometry.Group.WordMetric.Growth
 public import TauCeti.Probability.RandomWalk.Group.AvezEntropy
 public import TauCeti.Probability.RandomWalk.Group.FreeGroup.Speed
-import Mathlib.Analysis.Normed.Group.Int
 import Mathlib.SetTheory.Cardinal.Free
 import TauCeti.Algebra.Group.TypeTags.Countable
 import TauCeti.Geometry.Group.WordMetric.Free
+import TauCeti.GroupTheory.FreeGroup.Basic
 import TauCeti.Probability.RandomWalk.Group.FundamentalInequality
 
 /-!
@@ -54,32 +54,28 @@ def intGenerators : Group.Generators (Multiplicative ℤ) Unit where
 theorem intGenerators_val (i : Unit) : intGenerators.val i = Multiplicative.ofAdd 1 :=
   (rfl)
 
+/-- The generator `1` is a free basis of `ℤ`: the induced homomorphism is the isomorphism
+`FreeGroup.mulEquivIntOfUnique` from the free group on one letter. -/
+private theorem lift_intGenerators_injective : Function.Injective intGenerators.lift := by
+  have h : intGenerators.lift = (FreeGroup.mulEquivIntOfUnique (α := Unit)).toMonoidHom :=
+    FreeGroup.ext_hom _ _ fun i ↦ by simp
+  rw [h]
+  exact FreeGroup.mulEquivIntOfUnique.injective
+
 /-- The word length of an integer for the generator `1` is its absolute value. -/
 @[simp]
 theorem wordLength_intGenerators (g : Multiplicative ℤ) :
     intGenerators.wordLength g = g.toAdd.natAbs := by
-  refine le_antisymm ?_ ?_
-  · have h := intGenerators.wordLength_zpow_le (Multiplicative.ofAdd 1) g.toAdd
-    rw [← ofAdd_zsmul, smul_eq_mul, mul_one, ofAdd_toAdd] at h
-    exact h.trans (mul_le_of_le_one_right' (intGenerators.wordLength_val_le_one ()))
-  · have h := intGenerators.norm_map_le_mul_wordLength (MonoidHom.id _) (M := 1)
-      (fun _ ↦ by simp) g
-    rw [one_mul, MonoidHom.id_apply, ← norm_toAdd, Int.norm_eq_abs, ← Int.cast_abs,
-      ← Int.natCast_natAbs, Int.cast_natCast] at h
-    exact_mod_cast h
+  have h := intGenerators.wordLength_lift_of_lift_injective lift_intGenerators_injective
+    (FreeGroup.of () ^ g.toAdd)
+  simpa [FreeGroup.norm_of_zpow, ← ofAdd_zsmul] using h
 
 /-- **Growth of the integers.** For the generator `1` of `ℤ`, the ball of radius `n` has `2n + 1`
 elements. -/
 theorem growth_int (n : ℕ) : intGenerators.growth n = 2 * n + 1 := by
-  have hball : {g : Multiplicative ℤ | intGenerators.wordLength g ≤ n} =
-      Multiplicative.ofAdd '' (Finset.Icc (-n : ℤ) n) := by
-    ext g
-    simp only [wordLength_intGenerators, Set.mem_ofPred_eq, Finset.coe_Icc, Set.mem_image,
-      Set.mem_Icc]
-    exact ⟨fun h ↦ ⟨g.toAdd, by omega, ofAdd_toAdd g⟩, by rintro ⟨m, hm, rfl⟩; simp; omega⟩
-  rw [Group.Generators.growth_def, hball,
-    Set.ncard_image_of_injective _ Multiplicative.ofAdd.injective, Set.ncard_coe_finset,
-    Int.card_Icc]
+  rw [intGenerators.growth_of_lift_injective lift_intGenerators_injective]
+  simp only [Fintype.card_unique, mul_one, Nat.add_one_sub_one, one_pow, Finset.sum_const,
+    Finset.card_range, smul_eq_mul]
   omega
 
 /-- **Random walks on `ℤ` with finite first moment have entropy zero**, including walks with
@@ -106,13 +102,8 @@ theorem avezEntropy_freeWalkStep_le {α : Type*} [Fintype α] [Nontrivial α]
   have hinj : Function.Injective P.lift := hP ▸ Function.injective_id
   have hlen (g : FreeGroup α) : P.wordLength g = g.norm := by
     simpa [hP] using P.wordLength_lift_of_lift_injective hinj g
-  have hspeed : (freeWalkStep α).walkSpeed (fun g ↦ (g.norm : ℝ)) =
-      (Fintype.card α - 1) / Fintype.card α :=
-    tendsto_nhds_unique (Measure.tendsto_integral_div_walkSpeed (measurable_of_countable _)
-      (fun _ ↦ Nat.cast_nonneg _) (fun g h ↦ by exact_mod_cast FreeGroup.norm_mul_le g h)
-      (integrable_freeWalkStep _)) tendsto_integral_norm_mconvolutionPower_freeWalkStep_div
   have h := P.avezEntropy_le_walkSpeed_mul_growthExponent (freeWalkStep α)
     (integrable_freeWalkStep _)
-  simpa only [hlen, hspeed, P.growthExponent_of_lift_injective hinj] using h
+  simpa only [hlen, walkSpeed_freeWalkStep, P.growthExponent_of_lift_injective hinj] using h
 
 end TauCeti.Examples.RandomWalk

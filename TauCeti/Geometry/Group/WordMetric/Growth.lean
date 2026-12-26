@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.Subadditive
 public import Mathlib.Geometry.Group.WordMetric
 import Mathlib.Data.Fintype.BigOperators
+import TauCeti.Analysis.SpecialFunctions.Log.Limits
 import TauCeti.Geometry.Group.WordMetric.Basic
 
 /-!
@@ -223,10 +224,8 @@ theorem growthExponent_le_log_of_growth_le {C r : ℝ} {d : ℕ} (hr : 1 ≤ r)
     P.growthExponent ≤ Real.log r := by
   have hC : 1 ≤ C := by simpa using h 0
   -- `log (n + 1) / n → 0`, so the logarithm of the bound divided by `n` tends to `log r`.
-  have hlog : Tendsto (fun n : ℕ ↦ Real.log ((n : ℝ) + 1) / n) atTop (𝓝 0) := by
-    simpa [Function.comp_def] using
-      (Real.tendsto_pow_log_div_mul_add_atTop 1 (-1) 1 one_ne_zero).comp
-        (tendsto_atTop_add_const_right _ (1 : ℝ) tendsto_natCast_atTop_atTop)
+  have hlog : Tendsto (fun n : ℕ ↦ Real.log ((n : ℝ) + 1) / n) atTop (𝓝 0) :=
+    Real.tendsto_log_add_one_div_atTop.comp tendsto_natCast_atTop_atTop
   have hlim : Tendsto (fun n : ℕ ↦ Real.log C / n + d * (Real.log ((n : ℝ) + 1) / n) + Real.log r)
       atTop (𝓝 (Real.log r)) := by
     simpa using ((tendsto_const_div_atTop_nhds_zero_nat (Real.log C)).add
@@ -259,33 +258,11 @@ section CommGroup
 
 variable {A : Type*} [CommGroup A] (Q : Group.Generators A ι)
 
-/-- In a commutative group, the product of a word of length `m` over a finite family is a product
-of powers of the generators with exponents of absolute value at most `m`. -/
-@[to_additive]
-private theorem exists_wordProd_eq_prod_zpow [Fintype ι] (l : List (ι × Bool)) :
-    ∃ c : ι → ℤ, (∀ i, |c i| ≤ l.length) ∧ ∏ i, Q.val i ^ c i = Q.wordProd l := by
-  classical
-  induction l with
-  | nil => exact ⟨0, by simp, by simp⟩
-  | cons x l ih =>
-    obtain ⟨c, hc, hl⟩ := ih
-    obtain ⟨i, b⟩ := x
-    refine ⟨fun j ↦ Pi.single (M := fun _ ↦ ℤ) i (cond b 1 (-1)) j + c j, fun j ↦ ?_, ?_⟩
-    · have hsingle : |Pi.single (M := fun _ ↦ ℤ) i (cond b 1 (-1)) j| ≤ 1 := by
-        rcases eq_or_ne j i with rfl | hj
-        · cases b <;> simp
-        · simp [hj]
-      have := (abs_add_le _ _).trans (add_le_add hsingle (hc j))
-      simpa [add_comm] using this
-    · simp only [zpow_add, Finset.prod_mul_distrib, hl, wordProd_cons]
-      congr 1
-      rw [Fintype.prod_eq_single i fun j hj ↦ by simp [hj]]
-      cases b <;> simp
-
 /-- **Growth of a commutative group is polynomial**: for a finite family of `d` generators the ball
 of radius `n` has at most `(2n + 1)ᵈ` elements, one for each choice of exponents between `-n`
 and `n`. -/
-@[to_additive /-- **Growth of a commutative additive group is polynomial**: for a finite family of
+@[to_additive growth_le_two_mul_add_one_pow_card
+/-- **Growth of a commutative additive group is polynomial**: for a finite family of
 `d` generators the ball of radius `n` has at most `(2n + 1)ᵈ` elements, one for each choice of
 coefficients between `-n` and `n`. -/]
 theorem growth_le_two_mul_add_one_pow_card [Finite ι] (n : ℕ) :
