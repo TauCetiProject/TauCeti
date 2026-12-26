@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Analysis.SpecificLimits.Normed
 public import TauCeti.Topology.Algebra.Group.SplitCoordinates.Basic
 
 /-!
@@ -77,19 +78,8 @@ theorem tendsto_iterate_nhds_one_iff_coord_eq_zero (g : G) :
     Tendsto (fun n ↦ D^[n] g) atTop (𝓝 1) ↔
       ∀ i, 1 ≤ |C.scale i| → C.coord g i = 0 := by
   rw [C.isEmbedding_coord.tendsto_nhds_iff, C.coord_one, tendsto_pi_nhds]
-  constructor
-  · intro h i hi
-    have ht : Tendsto (fun n ↦ ‖C.coord (D^[n] g) i‖) atTop (𝓝 0) := by
-      simpa using (h i).norm
-    apply norm_le_zero_iff.mp
-    apply ge_of_tendsto ht
-    exact Eventually.of_forall fun n ↦ by
-      rw [C.norm_coord_iterate]
-      exact le_mul_of_one_le_left (norm_nonneg _) (one_le_pow₀ hi)
-  · intro h i
-    rcases lt_or_ge (|C.scale i|) 1 with hi | hi
-    · exact C.tendsto_coord_iterate_of_abs_scale_lt_one g hi
-    · simp [h i hi]
+  simp only [Function.comp_apply, C.coord_iterate, Pi.zero_apply, tendsto_pow_mul_nhds_zero_iff,
+    Real.norm_eq_abs]
 
 /-- One exponential rate works for every contracting displacement. -/
 theorem exists_norm_coord_iterate_le_pow :
