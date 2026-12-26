@@ -136,9 +136,10 @@ private theorem span_latticeSections_eq_top_of_isBaseChange (h : IsBaseChange O 
 
 /-- If a basis of `V` which is a `K`-basis of `E` spans one of `Q`, `L₀` and `L_∞`, then this member
 is the scalar extension of `E`. -/
-private theorem isBaseChange_of_span_range_eq [IsDomain O] [FaithfulSMul O (RatFunc K)]
+private theorem isBaseChange_of_span_range_eq [FaithfulSMul O (RatFunc K)]
     (b : Module.Basis ι K (latticeSections Q L₀ L_inf)) (B : Module.Basis ι (RatFunc K) V)
     (hB : ∀ i, B i = b i) (hL : Submodule.span O (Set.range B) = L) : IsBaseChange O f :=
+  have : IsDomain O := (FaithfulSMul.algebraMap_injective O (RatFunc K)).isDomain
   b.isBaseChange_of_map_basis ((B.restrictScalars O).map (LinearEquiv.ofEq _ _ hL)) f fun i =>
     Subtype.ext (by simp [hf, hB])
 
