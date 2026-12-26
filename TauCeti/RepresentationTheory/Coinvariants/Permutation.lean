@@ -93,8 +93,13 @@ theorem linearIndependent_coinvariantsMk [ρ.ker.FiniteIndex]
   -- Points of distinct orbits are independent in `k[X]_G`, which is free on the orbits.
   have h := (((MonoidAlgebra.basis _ k).map (ofMulActionCoinvariantsEquiv k G X).symm
     ).linearIndependent.comp _ hs).map' (Coinvariants.map _ _ f) (LinearMap.ker_eq_bot.2 hf)
+  have hf_apply (x : X) : f (MonoidAlgebra.single x 1) = e x := by
+    change linearCombination k e (coeffLinearEquiv k (MonoidAlgebra.single x 1)) = e x
+    rw [coeffLinearEquiv_apply, MonoidAlgebra.coeff_single, linearCombination_single, one_smul]
   convert h using 1
   funext i
-  simp [f, MonoidAlgebra.basis_apply]
+  rw [Function.comp_apply, Function.comp_apply, Module.Basis.map_apply,
+    MonoidAlgebra.basis_apply, ofMulActionCoinvariantsEquiv_symm_single, Coinvariants.map_mk,
+    hf_apply]
 
 end Representation
