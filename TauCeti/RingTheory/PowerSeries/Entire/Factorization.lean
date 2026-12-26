@@ -17,10 +17,10 @@ complete normed field extension of `K`, the zeros of a nonzero `f` in each close
 finite multiset `PowerSeries.zeroMultiset`, so the zeros of `f` form a countable set and any family
 listing zeros with at most their multiplicities satisfies `‖α i‖ → ∞` cofinitely.
 
-Suppose now that `K` is complete and algebraically closed and `f(0) = 1`. The polynomial factor `P_r` of the
-normalised preparation of `f` on the closed disc of radius `r` is then the product of the factors
-`1 - α⁻¹ X` over the zeros `α` of `f` with `‖α‖ ≤ r`, counted with multiplicity, and these
-polynomials converge to `f` in every Gauss norm as `r → ∞`. This is the product expansion
+Suppose now that `K` is complete and algebraically closed and `f(0) = 1`. The polynomial factor
+`P_r` of the normalised preparation of `f` on the closed disc of radius `r` is then the product of
+the factors `1 - α⁻¹ X` over the zeros `α` of `f` with `‖α‖ ≤ r`, counted with multiplicity, and
+these polynomials converge to `f` in every Gauss norm as `r → ∞`. This is the product expansion
 
 ```text
 f = ∏ (1 - X / α)

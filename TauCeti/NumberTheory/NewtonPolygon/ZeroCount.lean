@@ -32,9 +32,9 @@ exact counts with multiplicity on spheres and open discs:
 * when the Newton polygon of `f` has a finite face of slope `σ` and `P` splits, the multiplicity
   of the slope `σ` is the number of roots of `P` on the sphere `‖a‖ = b ^ σ`, counted with
   multiplicity (`PowerSeries.newtonSlopeMultiplicity_eq_card_filter_roots_of_isUnit_mul`). Over a
-  complete algebraically closed `K` it is therefore the number of zeros of `f` of norm `b ^ σ`, counted
-  with multiplicity (`PowerSeries.exists_card_eq_newtonSlopeMultiplicity_isGoodZero`). If that
-  face runs from `l` to `j` and `P` splits, then `P` has exactly `l` roots in the open disc
+  complete algebraically closed `K` it is therefore the number of zeros of `f` of norm `b ^ σ`,
+  counted with multiplicity (`PowerSeries.exists_card_eq_newtonSlopeMultiplicity_isGoodZero`). If
+  that face runs from `l` to `j` and `P` splits, then `P` has exactly `l` roots in the open disc
   `‖a‖ < b ^ σ` (`PowerSeries.card_filter_roots_norm_lt_of_isUnit_mul`), so over a complete
   algebraically closed `K` the zeros of `f` there number `l`, counted with multiplicity
   (`PowerSeries.exists_card_eq_isGoodZero_of_isFiniteFace`).

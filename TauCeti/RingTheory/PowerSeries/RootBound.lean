@@ -26,11 +26,11 @@ radius `c` count its roots, with multiplicity: the distinguished degree (the las
 attaining the Gauss norm) bounds the number of roots in the closed disc `‖x‖ ≤ c`, and the
 lowest dominant degree (the first such index) bounds the number in the open disc `‖x‖ < c`.
 These two upper bounds hold at every radius `c`. If `c ≥ 0` and `P` splits, both bounds are
-equalities, so their difference counts the roots on the sphere `‖x‖ = c`. The linear factor `X - b` has distinguished degree `1` or `0` according as `‖b‖ ≤ c`
-or not, and lowest dominant degree `1` or `0` according as `‖b‖ < c` or not; both degrees add
-under products, and the factor of `P` without roots contributes nonnegative degrees. No
-valuation, Newton polygon or completeness is involved; the counts in terms of the endpoints of a
-finite Newton face for a real additive valuation are
+equalities, so their difference counts the roots on the sphere `‖x‖ = c`. The linear factor `X - b`
+has distinguished degree `1` or `0` according as `‖b‖ ≤ c` or not, and lowest dominant degree `1` or
+`0` according as `‖b‖ < c` or not; both degrees add under products, and the factor of `P` without
+roots contributes nonnegative degrees. No valuation, Newton polygon or completeness is involved; the
+counts in terms of the endpoints of a finite Newton face for a real additive valuation are
 `Polynomial.card_filter_roots_lt_addValuation` and `Polynomial.card_filter_roots_le_addValuation`.
 
 ## Main results
