@@ -71,6 +71,8 @@ of `TauCeti.finiteIntermediateFieldValuativeRel`.
   determined by its values on the roots of `X^{q^f} − X`.
 * `TauCeti.unramifiedExtensionFrobenius_apply_of_pow_natCard_pow_eq_self`: its Frobenius raises the
   roots of the polynomials `X^{q^g} − X` (`g ≠ 0`) in it to the `q`-th power.
+* `TauCeti.eq_unramifiedExtensionFrobenius_iff`: for `f ≠ 0` its Frobenius is the only
+  `K`-automorphism raising the roots of `X^{q^f} − X` to the `q`-th power.
 * `TauCeti.unramifiedExtensionFrobenius_eq_frobeniusAlgEquiv`: its Frobenius is
   `TauCeti.frobeniusAlgEquiv` for every compatible structure of local field.
 * `TauCeti.mem_zpowers_unramifiedExtensionFrobenius`,
@@ -494,6 +496,19 @@ theorem unramifiedExtensionFrobenius_apply_of_pow_natCard_pow_eq_self {f g : ℕ
   have := finiteIntermediateField_valuativeExtension K Ω L
   have : IsUnramified K L := isUnramified_unramifiedExtension
   exact frobeniusAlgEquiv_apply_of_pow_natCard_pow_eq_self (K := K) (L := L) hg hx
+
+variable {K Ω} in
+/-- **Characterization of the Frobenius of `K_f`.** For `f ≠ 0` it is the only `K`-automorphism that
+raises the roots of `X^{q^f} − X` to the `q`-th power. -/
+theorem eq_unramifiedExtensionFrobenius_iff {f : ℕ} (hf : f ≠ 0)
+    {σ : unramifiedExtension K Ω f ≃ₐ[K] unramifiedExtension K Ω f} :
+    σ = unramifiedExtensionFrobenius K Ω f ↔
+      ∀ x : unramifiedExtension K Ω f, x ^ Nat.card 𝓀[K] ^ f = x → σ x = x ^ Nat.card 𝓀[K] := by
+  refine ⟨fun h x hx ↦ h ▸ unramifiedExtensionFrobenius_apply_of_pow_natCard_pow_eq_self hf hx,
+    fun h ↦ AlgEquiv.coe_toAlgHom_injective (algHom_ext_unramifiedExtension fun x hx ↦ ?_)⟩
+  have hx' : x ^ Nat.card 𝓀[K] ^ f = x := Subtype.ext (by rw [SubmonoidClass.coe_pow, hx])
+  exact (h x hx').trans
+    (unramifiedExtensionFrobenius_apply_of_pow_natCard_pow_eq_self hf hx').symm
 
 variable {K Ω} in
 /-- `unramifiedExtensionFrobenius` is the arithmetic Frobenius for every structure of

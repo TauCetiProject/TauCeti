@@ -50,6 +50,8 @@ series `C c + a` for the fixed points `a` of `a ↦ ∫ Φ(C c + a)`.
 * `PowerSeries.eq_of_derivative_eq_subst`,
   `PowerSeries.existsUnique_zero_constant_derivative_eq_subst`: the autonomous equation
   `y' = g(y)` with `y(0) = 0`.
+* `PowerSeries.eq_zero_of_X_pow_mul_derivative_eq_coe_mul`: an equation `X^(r+1) t′ = c t` with
+  `c` a polynomial of degree at most `r` and `t(0)` regular forces `c = 0`.
 
 ## References
 
@@ -185,5 +187,38 @@ theorem existsUnique_derivative_eq_eval (F : Polynomial A⟦X⟧) (c : A) :
     hyz.trans (Polynomial.sub_dvd_eval_sub _ _ F)
 
 end CommSemiring
+
+section Irregular
+
+open scoped Polynomial
+
+variable {A : Type*} [CommSemiring A]
+
+/-- If `X^(r+1) t′ = c t` for a polynomial `c` of degree at most `r` and a power series `t` whose
+constant coefficient is not a zero divisor, then `c = 0`. -/
+theorem eq_zero_of_X_pow_mul_derivative_eq_coe_mul {r : ℕ} {c : A[X]} (hc : c.natDegree ≤ r)
+    {t : A⟦X⟧} (ht : IsLeftRegular (constantCoeff t)) (h : X ^ (r + 1) * d⁄dX t = (c : A⟦X⟧) * t) :
+    c = 0 := by
+  ext k
+  rw [Polynomial.coeff_zero]
+  rcases lt_or_ge r k with hk | hk
+  · exact Polynomial.coeff_eq_zero_of_natDegree_lt (hc.trans_lt hk)
+  induction k using Nat.strong_induction_on with
+  | _ k ih =>
+    have hk' := congrArg (coeff k) h
+    simp only [coeff_X_pow_mul', show ¬r + 1 ≤ k by omega, ↓reduceIte] at hk'
+    rw [coeff_mul, Finset.sum_eq_single (k, 0)] at hk'
+    · rw [Polynomial.coeff_coe, coeff_zero_eq_constantCoeff_apply, mul_comm] at hk'
+      exact ht (hk'.symm.trans (mul_zero _).symm)
+    · rintro ⟨i, j⟩ hij hne
+      rw [Finset.HasAntidiagonal.mem_antidiagonal] at hij
+      have hi : i < k := by
+        rcases Nat.eq_zero_or_pos j with rfl | hj
+        · exact absurd (by rw [Prod.mk.injEq]; omega) hne
+        · omega
+      rw [Polynomial.coeff_coe, ih i hi (by omega), zero_mul]
+    · simp
+
+end Irregular
 
 end PowerSeries

@@ -182,12 +182,7 @@ theorem equivPerfection_apply (x : T) :
 @[simp]
 theorem coeff_equivPerfection (x : T) (n : ℕ) :
     Perfection.coeff (R ⧸ I) p (n * f) (equivPerfection x) = res (x.coeff n) := by
-  calc
-    _ = Perfection.coeffMonoidHom (R ⧸ I) (p ^ f) n
-        (Perfection.powIndexEquiv (Fact.out : f ≠ 0) (equivPerfection x)) := by
-      rw [Perfection.coeffMonoidHom_powIndexEquiv, Perfection.coeffMonoidHom_eq_coeff]
-    _ = res (x.coeff n) := by
-      rw [equivPerfection_apply, MulEquiv.apply_symm_apply, coeffMonoidHom_toResidue]
+  rw [equivPerfection_apply, Perfection.coeff_mul_powIndexEquiv_symm, coeffMonoidHom_toResidue]
 
 instance : CharP T p := charP_of_injective_ringHom
   (f := (equivPerfection : T ≃+* Perfection (R ⧸ I) p).symm.toRingHom)

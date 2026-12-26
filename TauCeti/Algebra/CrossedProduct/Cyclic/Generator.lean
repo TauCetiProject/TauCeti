@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.CrossedProduct.Cyclic.Basic
+import TauCeti.Algebra.Group.Pow
 import TauCeti.Algebra.Group.Semiconj
 
 /-!
@@ -150,20 +151,6 @@ theorem cyclic_algHom_ext {F G : CrossedProduct (TwoCocycle.cyclic hg b) →ₐ[
 variable (f : L →ₐ[K] R) (u : R) (hu : ∀ x, u * f x = f (g x) * u)
   (hd : u ^ d = algebraMap K R b)
 
-omit [NeZero d] in
-include ho hd in
-private theorem pow_mul_pow_carry {i j : ℕ} (hi : i < orderOf g) (hj : j < orderOf g) :
-    u ^ i * u ^ j =
-      f ((TwoCocycle.cyclic hg b).toFun (g ^ i) (g ^ j)) * u ^ ((i + j) % orderOf g) := by
-  subst ho
-  rw [TwoCocycle.cyclic_toFun_pow hg b hi hj, ← pow_add]
-  split_ifs with hij
-  · have hm : (i + j) % orderOf g = i + j - orderOf g := by
-      rw [Nat.mod_eq_sub_mod hij, Nat.mod_eq_of_lt (by omega)]
-    have hb : f (Units.map (algebraMap K L : K →* L) b : Lˣ) = algebraMap K R b := by simp
-    rw [hb, ← hd, hm, ← pow_add, Nat.add_sub_cancel' hij]
-  · rw [Nat.mod_eq_of_lt (by omega), Units.val_one, map_one, one_mul]
-
 /-- **The universal property of the cyclic algebra `(L/K, g, b)`**: a `K`-algebra homomorphism
 `f : L → R` and an element `u ∈ R` with `u f(x) = f(g x) u` and `u ^ d = b` give the homomorphism
 that is `f` on `L` and sends `Π` to `u`. Here `d` is the order of `g`. -/
@@ -171,8 +158,15 @@ def cyclicLift : CrossedProduct (TwoCocycle.cyclic hg b) →ₐ[K] R :=
   have : Finite (L ≃ₐ[K] L) := .of_equiv _ (cyclicPowEquiv g hg ho)
   have hcarry (σ τ : L ≃ₐ[K] L) : u ^ cyclicLog g hg σ * u ^ cyclicLog g hg τ =
       f ((TwoCocycle.cyclic hg b).toFun σ τ) * u ^ cyclicLog g hg (σ * τ) := by
-    simpa only [pow_cyclicLog, ← cyclicLog_mul] using
-      pow_mul_pow_carry hg ho f u hd (cyclicLog_lt g hg σ) (cyclicLog_lt g hg τ)
+    have h := pow_mul_mul_pow_mul_eq (ho ▸ hd) (Nat.one_mul (orderOf g)) (cyclicLog_lt g hg σ)
+      (cyclicLog_lt g hg τ)
+    have hc := TwoCocycle.cyclic_toFun_pow hg b (cyclicLog_lt g hg σ) (cyclicLog_lt g hg τ)
+    simp only [one_mul] at h
+    rw [pow_cyclicLog, pow_cyclicLog] at hc
+    rw [h, hc, cyclicLog_mul]
+    split_ifs
+    · simpa using (Algebra.commutes (b : K) _).symm
+    · simp
   have hcomm (σ : L ≃ₐ[K] L) (x : L) :
       u ^ cyclicLog g hg σ * f x = f (σ x) * u ^ cyclicLog g hg σ := by
     have h := (SemiconjBy.pow_left_iterate (f := f) hu (cyclicLog g hg σ) x).eq
