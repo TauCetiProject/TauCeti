@@ -23,8 +23,8 @@ import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 Let `E` be a Euclidean space of dimension `n > 2`, let `1/q + 1/n = 1/2`, and let `V` be a real
 finite-dimensional space. The space `\dot H^1(E; V) = {u ∈ L^q : ∇u ∈ L²}` is
-`TauCeti.VectorD1p volume V q 2`. This file maps it to the homogeneous Besov scale and proves that a
-bilinear map `B : V₁ × V₂ → F` of the values gives a bounded product
+`TauCeti.VectorD1p volume ⊤ V q 2`. This file maps it to the homogeneous Besov scale and proves that
+a bilinear map `B : V₁ × V₂ → F` of the values gives a bounded product
 
 `\dot H^1(E; V₁) × \dot H^1(E; V₂) → \dot B^{2-n/2}_{2,r}(E; F)`, `1 ≤ r ≤ ∞`,
 
@@ -85,7 +85,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 /-- The scalar case of `TauCeti.VectorD1p.toHomogeneousBesovSpace`: a real function in
 `\dot H^1(E)`, read as a complex function in `\dot B^1_{2,2}(E)`. -/
 private def scalarBesovL (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) :
-    VectorD1p (volume : Measure E) ℝ q 2 →L[ℝ] HomogeneousBesovSpace ℂ φ 1 2 2 :=
+    VectorD1p (volume : Measure E) ⊤ ℝ q 2 →L[ℝ] HomogeneousBesovSpace ℂ φ 1 2 2 :=
   (((HomogeneousSobolevSpace.toHomogeneousBesovSpaceTwo ℂ φ 1).comp
     (HomogeneousH1.equivHomogeneousSobolevSpace φ
       (two_lt_of_inv_add_inv_eq_inv_two hq hexp)).toContinuousLinearEquiv.toContinuousLinearMap
@@ -94,7 +94,7 @@ private def scalarBesovL (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank ℝ E : ℝ�
     (ofD1p0 volume hq hexp).symm.toContinuousLinearMap
 
 private theorem scalarBesovL_apply (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹)
-    (u : VectorD1p (volume : Measure E) ℝ q 2) :
+    (u : VectorD1p (volume : Measure E) ⊤ ℝ q 2) :
     scalarBesovL φ hq hexp u =
       HomogeneousSobolevSpace.toHomogeneousBesovSpaceTwo ℂ φ 1
         (HomogeneousH1.equivHomogeneousSobolevSpace φ (two_lt_of_inv_add_inv_eq_inv_two hq hexp)
@@ -105,22 +105,22 @@ private theorem scalarBesovL_apply (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank �
     LinearIsometry.coe_toContinuousLinearMap]
 
 private theorem toDistr_scalarBesovL (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹)
-    (u : VectorD1p (volume : Measure E) ℝ q 2) :
+    (u : VectorD1p (volume : Measure E) ⊤ ℝ q 2) :
     (scalarBesovL φ hq hexp u).toDistr =
-      (Complex.ofRealCLM.compLp (valueL volume ℝ q 2 u) : 𝓢'(E, ℂ)) := by
+      (Complex.ofRealCLM.compLp (valueTopL volume ℝ q 2 u) : 𝓢'(E, ℂ)) := by
   rw [scalarBesovL_apply, HomogeneousSobolevSpace.toDistr_toHomogeneousBesovSpaceTwo,
     HomogeneousH1.toDistr_equivHomogeneousSobolevSpace φ hq hexp]
   congr 1
   refine Lp.ext ?_
   filter_upwards [HomogeneousH1.coeFn_sobolevEmbeddingL hexp
     (WithLp.complexificationOfRealₗᵢ _ ((ofD1p0 volume hq hexp).symm u)),
-    Complex.ofRealCLM.coeFn_compLp (valueL volume ℝ q 2 u),
+    Complex.ofRealCLM.coeFn_compLp (valueTopL volume ℝ q 2 u),
     Lp.coeFn_zero ℝ q ((volume : Measure E).restrict (⊤ : Opens E))
       |>.filter_mono Measure.ae_le_ae_restrict_coe_opens_top] with x h₁ h₂ h₃
   refine h₁.trans ?_
   rw [h₂, WithLp.complexificationOfRealₗᵢ_apply]
   simp only [Complexification.ofReal_re, Complexification.ofReal_im, map_zero, h₃,
-    ← D1p0.coeFn_sobolevEmbeddingTopL, sobolevEmbeddingTopL_ofD1p0_symm, Pi.zero_apply,
+    sobolevEmbeddingL_ofD1p0_symm, coeFn_valueTopL, Pi.zero_apply,
     Complex.ofReal_zero, mul_zero, add_zero, Complex.ofRealCLM_apply]
 
 /-- **The energy space in the homogeneous Besov scale.** For a real-linear map `T : V →L[ℝ] F` into
@@ -129,26 +129,26 @@ a complex Banach space, the bounded map `u ↦ T ∘ u` from `\dot H^1(E; V)` to
 it does not depend on the basis of `V` used to define it. -/
 def toHomogeneousBesovSpace (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹)
     (T : V →L[ℝ] F) :
-    VectorD1p (volume : Measure E) V q 2 →L[ℝ] HomogeneousBesovSpace F φ 1 2 2 :=
+    VectorD1p (volume : Measure E) ⊤ V q 2 →L[ℝ] HomogeneousBesovSpace F φ 1 2 2 :=
   ∑ i, ((HomogeneousBesovSpace.postcomp φ 1 2 2 (ContinuousLinearMap.toSpanSingleton ℂ
     (T (Module.finBasis ℝ V i)))).restrictScalars ℝ).comp
       ((scalarBesovL φ hq hexp).comp
-        (((Module.finBasis ℝ V).coord i).toContinuousLinearMap.compVectorD1pL volume q 2))
+        (((Module.finBasis ℝ V).coord i).toContinuousLinearMap.compVectorD1pL volume ⊤ q 2))
 
 /-- The image of `u` in `\dot B^1_{2,2}(E; F)` is the tempered distribution of the function
 `T ∘ u ∈ L^q`. -/
 @[simp]
 theorem toDistr_toHomogeneousBesovSpace (hq : q ≠ ∞)
     (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) (T : V →L[ℝ] F)
-    (u : VectorD1p (volume : Measure E) V q 2) :
+    (u : VectorD1p (volume : Measure E) ⊤ V q 2) :
     (toHomogeneousBesovSpace φ hq hexp T u).toDistr =
-      (T.compLp (valueL volume V q 2 u) : 𝓢'(E, F)) := by
+      (T.compLp (valueTopL volume V q 2 u) : 𝓢'(E, F)) := by
   set b := Module.finBasis ℝ V
-  have hsum : T.compLp (valueL volume V q 2 u) = ∑ i,
+  have hsum : T.compLp (valueTopL volume V q 2 u) = ∑ i,
       (ContinuousLinearMap.toSpanSingleton ℂ (T (b i))).compLp
         (Complex.ofRealCLM.compLp ((b.coord i).toContinuousLinearMap.compLp
-          (valueL volume V q 2 u))) := by
-    have h := congrArg (T.compLpL q volume) (eq_sum_basis_compLpL b (valueL volume V q 2 u))
+          (valueTopL volume V q 2 u))) := by
+    have h := congrArg (T.compLpL q volume) (eq_sum_basis_compLpL b (valueTopL volume V q 2 u))
     rw [map_sum] at h
     refine h.trans (Finset.sum_congr rfl fun i _ ↦ ?_)
     rw [← (ContinuousLinearMap.toSpanSingleton ℂ (T (b i))).restrictScalars_compLp (𝕜 := ℝ)]
@@ -162,7 +162,7 @@ theorem toDistr_toHomogeneousBesovSpace (hq : q ≠ ∞)
   ext ψ
   simp only [HomogeneousBesovSpace.toDistrₗ_apply, ContinuousLinearMap.comp_apply,
     ContinuousLinearMap.coe_restrictScalars', HomogeneousBesovSpace.toDistr_postcomp_apply,
-    toDistr_scalarBesovL, ContinuousLinearMap.valueL_compVectorD1pL,
+    toDistr_scalarBesovL, ContinuousLinearMap.valueTopL_compVectorD1pL,
     Lp.toTemperedDistributionCLM_apply, Lp.toTemperedDistribution_compLp_apply, b]
 
 /-- `T ↦ T ∘ u` is additive in `T`. -/
@@ -196,7 +196,7 @@ common form of `TauCeti.VectorD1p.productL` and `TauCeti.VectorD1p.productBesovL
 private def coordProductL (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹)
     (hs : 1 + s₂ = s + (finrank ℝ E : ℝ) / 2) (h₂ : s₂ < (finrank ℝ E : ℝ) / 2) (h₀ : 0 < 1 + s₂)
     (r : ℝ≥0∞) [Fact (1 ≤ r)] (T : V₁ → W →L[ℝ] HomogeneousBesovSpace F φ s₂ 2 2) :
-    VectorD1p (volume : Measure E) V₁ q 2 →L[ℝ] W →L[ℝ] HomogeneousBesovSpace F φ s 2 r :=
+    VectorD1p (volume : Measure E) ⊤ V₁ q 2 →L[ℝ] W →L[ℝ] HomogeneousBesovSpace F φ s 2 r :=
   ∑ i, ((HomogeneousBesovSpace.smulL (F := F) (φ := φ) hs
     (one_lt_natCast_div_two_of_inv_add_inv_eq_inv_two hq hexp) h₂ h₀ r).bilinearRestrictScalars
       ℝ ℝ).bilinearComp
@@ -207,7 +207,7 @@ private def coordProductL (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank ℝ E : ℝ
 private theorem coordProductL_apply (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹)
     (hs : 1 + s₂ = s + (finrank ℝ E : ℝ) / 2) (h₂ : s₂ < (finrank ℝ E : ℝ) / 2) (h₀ : 0 < 1 + s₂)
     (r : ℝ≥0∞) [Fact (1 ≤ r)] (T : V₁ → W →L[ℝ] HomogeneousBesovSpace F φ s₂ 2 2)
-    (u : VectorD1p (volume : Measure E) V₁ q 2) (w : W) :
+    (u : VectorD1p (volume : Measure E) ⊤ V₁ q 2) (w : W) :
     coordProductL φ hq hexp hs h₂ h₀ r T u w =
       ∑ i, HomogeneousBesovSpace.smulL hs
           (one_lt_natCast_div_two_of_inv_add_inv_eq_inv_two hq hexp) h₂ h₀ r
@@ -225,11 +225,11 @@ private theorem toDistr_coordProductL (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank
     {p₂ m : ℝ≥0∞} [Fact (1 ≤ p₂)] [Fact (1 ≤ m)] [q.HolderTriple p₂ m]
     (hp₂ : p₂ ≠ ∞) {g : Lp X p₂ (volume : Measure E)} {w : W}
     (hT : ∀ x, (T x w).toDistr = ((B x).compLp g : 𝓢'(E, F)))
-    (u : VectorD1p (volume : Measure E) V₁ q 2) :
+    (u : VectorD1p (volume : Measure E) ⊤ V₁ q 2) :
     (coordProductL φ hq hexp hs h₂ h₀ r T u w).toDistr =
-      (B.holder m (valueL volume V₁ q 2 u) g : 𝓢'(E, F)) := by
+      (B.holder m (valueTopL volume V₁ q 2 u) g : 𝓢'(E, F)) := by
   set b := Module.finBasis ℝ V₁
-  set f := valueL volume V₁ q 2 u
+  set f := valueTopL volume V₁ q 2 u
   have hq1 : 1 < q := ENNReal.one_lt_two.trans
     (ENNReal.lt_of_inv_add_inv_eq_inv two_ne_zero (ENNReal.natCast_ne_top _) hexp)
   have hm : 1 ≤ m := Fact.out
@@ -255,7 +255,7 @@ the function `x ↦ B (u x) (v x)` (`TauCeti.VectorD1p.toDistr_productL`). -/
 def productL (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹)
     (hs : (1 : ℝ) + 1 = s + (finrank ℝ E : ℝ) / 2) (r : ℝ≥0∞) [Fact (1 ≤ r)]
     (B : V₁ →L[ℝ] V₂ →L[ℝ] F) :
-    VectorD1p (volume : Measure E) V₁ q 2 →L[ℝ] VectorD1p (volume : Measure E) V₂ q 2 →L[ℝ]
+    VectorD1p (volume : Measure E) ⊤ V₁ q 2 →L[ℝ] VectorD1p (volume : Measure E) ⊤ V₂ q 2 →L[ℝ]
       HomogeneousBesovSpace F φ s 2 r :=
   coordProductL φ hq hexp hs (one_lt_natCast_div_two_of_inv_add_inv_eq_inv_two hq hexp)
     (by norm_num) r fun x ↦ toHomogeneousBesovSpace φ hq hexp (B x)
@@ -265,9 +265,9 @@ def productL (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹
 theorem toDistr_productL (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹)
     (hs : (1 : ℝ) + 1 = s + (finrank ℝ E : ℝ) / 2) (r : ℝ≥0∞) [Fact (1 ≤ r)]
     (B : V₁ →L[ℝ] V₂ →L[ℝ] F) {m : ℝ≥0∞} [Fact (1 ≤ m)] [q.HolderTriple q m]
-    (u : VectorD1p (volume : Measure E) V₁ q 2) (v : VectorD1p (volume : Measure E) V₂ q 2) :
+    (u : VectorD1p (volume : Measure E) ⊤ V₁ q 2) (v : VectorD1p (volume : Measure E) ⊤ V₂ q 2) :
     (productL φ hq hexp hs r B u v).toDistr =
-      (B.holder m (valueL volume V₁ q 2 u) (valueL volume V₂ q 2 v) : 𝓢'(E, F)) := by
+      (B.holder m (valueTopL volume V₁ q 2 u) (valueTopL volume V₂ q 2 v) : 𝓢'(E, F)) := by
   exact toDistr_coordProductL φ hq hexp hs _ _ r B hq
     (fun x ↦ toDistr_toHomogeneousBesovSpace φ hq hexp (B x) v) u
 
@@ -285,7 +285,7 @@ a constant vanish, so a constant second factor has product zero. -/
 def productBesovL (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹)
     (hs : 1 + s₂ = s + (finrank ℝ E : ℝ) / 2) (h₂ : s₂ < (finrank ℝ E : ℝ) / 2) (h₀ : 0 < 1 + s₂)
     (r : ℝ≥0∞) [Fact (1 ≤ r)] (B : V₁ →L[ℝ] F₂ →L[ℂ] F) :
-    VectorD1p (volume : Measure E) V₁ q 2 →L[ℝ] HomogeneousBesovSpace F₂ φ s₂ 2 2 →L[ℝ]
+    VectorD1p (volume : Measure E) ⊤ V₁ q 2 →L[ℝ] HomogeneousBesovSpace F₂ φ s₂ 2 2 →L[ℝ]
       HomogeneousBesovSpace F φ s 2 r :=
   coordProductL φ hq hexp hs h₂ h₀ r
     fun x ↦ (HomogeneousBesovSpace.postcomp φ s₂ 2 2 (B x)).restrictScalars ℝ
@@ -297,7 +297,7 @@ theorem productBesovL_apply {ι : Type*} [Fintype ι] (b : Module.Basis ι ℝ V
     (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) (hs : 1 + s₂ = s + (finrank ℝ E : ℝ) / 2)
     (h₂ : s₂ < (finrank ℝ E : ℝ) / 2) (h₀ : 0 < 1 + s₂) (r : ℝ≥0∞) [Fact (1 ≤ r)]
     (B : V₁ →L[ℝ] F₂ →L[ℂ] F)
-    (u : VectorD1p (volume : Measure E) V₁ q 2) (v : HomogeneousBesovSpace F₂ φ s₂ 2 2) :
+    (u : VectorD1p (volume : Measure E) ⊤ V₁ q 2) (v : HomogeneousBesovSpace F₂ φ s₂ 2 2) :
     productBesovL φ hq hexp hs h₂ h₀ r B u v =
       ∑ i, HomogeneousBesovSpace.smulL hs
           (one_lt_natCast_div_two_of_inv_add_inv_eq_inv_two hq hexp) h₂ h₀ r
@@ -343,10 +343,10 @@ theorem toDistr_productBesovL (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank ℝ E :
     (hs : 1 + s₂ = s + (finrank ℝ E : ℝ) / 2) (h₂ : s₂ < (finrank ℝ E : ℝ) / 2) (h₀ : 0 < 1 + s₂)
     (r : ℝ≥0∞) [Fact (1 ≤ r)] (B : V₁ →L[ℝ] F₂ →L[ℂ] F) {p₂ m : ℝ≥0∞} [Fact (1 ≤ p₂)]
     [Fact (1 ≤ m)] [q.HolderTriple p₂ m] (hp₂ : p₂ ≠ ∞)
-    (u : VectorD1p (volume : Measure E) V₁ q 2) {v : HomogeneousBesovSpace F₂ φ s₂ 2 2}
+    (u : VectorD1p (volume : Measure E) ⊤ V₁ q 2) {v : HomogeneousBesovSpace F₂ φ s₂ 2 2}
     {g : Lp F₂ p₂ (volume : Measure E)} (hv : v.toDistr = g) :
     (productBesovL φ hq hexp hs h₂ h₀ r B u v).toDistr =
-      ((B.bilinearRestrictScalars ℝ ℝ).holder m (valueL volume V₁ q 2 u) g : 𝓢'(E, F)) := by
+      ((B.bilinearRestrictScalars ℝ ℝ).holder m (valueTopL volume V₁ q 2 u) g : 𝓢'(E, F)) := by
   refine toDistr_coordProductL φ hq hexp hs h₂ h₀ r (B.bilinearRestrictScalars ℝ ℝ) hp₂
     (fun x ↦ ?_) u
   rw [ContinuousLinearMap.coe_restrictScalars', HomogeneousBesovSpace.toDistr_postcomp, hv]
@@ -359,12 +359,12 @@ derivative of the first factor. -/
 private theorem exists_norm_le_of_bilinear {Y Z : Type*} [SeminormedAddCommGroup Y]
     [NormedSpace ℝ Y] [SeminormedAddCommGroup Z] [NormedSpace ℝ Z] (hq : q ≠ ∞)
     (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹)
-    (P : VectorD1p (volume : Measure E) V₁ q 2 →L[ℝ] Y →L[ℝ] Z) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ u y, ‖P u y‖ ≤ C * ‖weakFDerivL volume V₁ q 2 u‖ * ‖y‖ := by
+    (P : VectorD1p (volume : Measure E) ⊤ V₁ q 2 →L[ℝ] Y →L[ℝ] Z) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ u y, ‖P u y‖ ≤ C * ‖weakFDerivTopL volume V₁ q 2 u‖ * ‖y‖ := by
   refine ⟨‖P‖ * (SNormLESNormFDerivOfEqConst V₁ (volume : Measure E) (2 : ℝ≥0∞).toReal + 1),
     by positivity, fun u y ↦ (P.le_opNorm₂ u y).trans ?_⟩
-  have := norm_le_mul_norm_weakFDerivL hq hexp u
-  rw [mul_assoc ‖P‖ _ ‖weakFDerivL volume V₁ q 2 u‖]
+  have := norm_le_mul_norm_weakFDerivTopL hq hexp u
+  rw [mul_assoc ‖P‖ _ ‖weakFDerivTopL volume V₁ q 2 u‖]
   gcongr
 
 /-- **The product estimate** `‖B(u, v)‖ ≤ C ‖∇u‖₂ ‖v‖` from `\dot H^1 × \dot B^{s₂}_{2,2}` to
@@ -372,10 +372,10 @@ private theorem exists_norm_le_of_bilinear {Y Z : Type*} [SeminormedAddCommGroup
 theorem exists_norm_productBesovL_le (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹)
     (hs : 1 + s₂ = s + (finrank ℝ E : ℝ) / 2) (h₂ : s₂ < (finrank ℝ E : ℝ) / 2) (h₀ : 0 < 1 + s₂)
     (r : ℝ≥0∞) [Fact (1 ≤ r)] (B : V₁ →L[ℝ] F₂ →L[ℂ] F) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ (u : VectorD1p (volume : Measure E) V₁ q 2)
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (u : VectorD1p (volume : Measure E) ⊤ V₁ q 2)
       (v : HomogeneousBesovSpace F₂ φ s₂ 2 2),
         ‖productBesovL φ hq hexp hs h₂ h₀ r B u v‖ ≤
-          C * ‖weakFDerivL volume V₁ q 2 u‖ * ‖v‖ :=
+          C * ‖weakFDerivTopL volume V₁ q 2 u‖ * ‖v‖ :=
   exists_norm_le_of_bilinear hq hexp _
 
 /-- **The product estimate** `‖B(u, v)‖ ≤ C ‖∇u‖₂ ‖∇v‖₂` in `\dot B^{2-n/2}_{2,r}`, with a constant
@@ -383,14 +383,14 @@ that does not depend on `u` and `v`. -/
 theorem exists_norm_productL_le (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹)
     (hs : (1 : ℝ) + 1 = s + (finrank ℝ E : ℝ) / 2) (r : ℝ≥0∞) [Fact (1 ≤ r)]
     (B : V₁ →L[ℝ] V₂ →L[ℝ] F) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ (u : VectorD1p (volume : Measure E) V₁ q 2)
-      (v : VectorD1p (volume : Measure E) V₂ q 2),
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (u : VectorD1p (volume : Measure E) ⊤ V₁ q 2)
+      (v : VectorD1p (volume : Measure E) ⊤ V₂ q 2),
         ‖productL φ hq hexp hs r B u v‖ ≤
-          C * ‖weakFDerivL volume V₁ q 2 u‖ * ‖weakFDerivL volume V₂ q 2 v‖ := by
+          C * ‖weakFDerivTopL volume V₁ q 2 u‖ * ‖weakFDerivTopL volume V₂ q 2 v‖ := by
   obtain ⟨C, hC, h⟩ := exists_norm_le_of_bilinear hq hexp (productL φ hq hexp hs r B)
   refine ⟨C * (SNormLESNormFDerivOfEqConst V₂ (volume : Measure E) (2 : ℝ≥0∞).toReal + 1),
     by positivity, fun u v ↦ (h u v).trans ?_⟩
-  have hv := norm_le_mul_norm_weakFDerivL hq hexp v
+  have hv := norm_le_mul_norm_weakFDerivTopL hq hexp v
   refine (mul_le_mul_of_nonneg_left hv (by positivity)).trans_eq ?_
   ring
 
@@ -404,10 +404,11 @@ the function `x ↦ B (u x) (v x)`, which is in `L²`, belongs to `\dot B^0_{2,1
 bracket of a Lie algebra it bounds the quadratic term `[A, A]` of the curvature of a connection. -/
 theorem exists_toDistr_eq_holder_and_norm_le_of_finrank_eq_four (hE : finrank ℝ E = 4)
     (B : V₁ →L[ℝ] V₂ →L[ℝ] F) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ (u : VectorD1p (volume : Measure E) V₁ 4 2)
-      (v : VectorD1p (volume : Measure E) V₂ 4 2), ∃ w : HomogeneousBesovSpace F φ 0 2 1,
-        w.toDistr = (B.holder 2 (valueL volume V₁ 4 2 u) (valueL volume V₂ 4 2 v) : 𝓢'(E, F)) ∧
-          ‖w‖ ≤ C * ‖weakFDerivL volume V₁ 4 2 u‖ * ‖weakFDerivL volume V₂ 4 2 v‖ := by
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (u : VectorD1p (volume : Measure E) ⊤ V₁ 4 2)
+      (v : VectorD1p (volume : Measure E) ⊤ V₂ 4 2), ∃ w : HomogeneousBesovSpace F φ 0 2 1,
+        w.toDistr =
+            (B.holder 2 (valueTopL volume V₁ 4 2 u) (valueTopL volume V₂ 4 2 v) : 𝓢'(E, F)) ∧
+          ‖w‖ ≤ C * ‖weakFDerivTopL volume V₁ 4 2 u‖ * ‖weakFDerivTopL volume V₂ 4 2 v‖ := by
   have hexp : (4 : ℝ≥0∞)⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹ := by
     rw [hE, Nat.cast_ofNat, ENNReal.inv_four_add_inv_four]
   have hs : (1 : ℝ) + 1 = 0 + (finrank ℝ E : ℝ) / 2 := by rw [hE]; norm_num
