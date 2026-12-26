@@ -55,7 +55,11 @@ namespace TauCeti
 
 open Finset _root_.Submodule
 
-variable {K A : Type*} [Field K] [Ring A] [Algebra K A] {u : K} {a b t : A}
+variable {K A : Type*} [Field K]
+
+section Semiring
+
+variable [Semiring A] [Algebra K A] {u : K} {a b : A}
 
 /-- The product of divided powers in `u` at `(x, y, z)`: it is `a^(x) b^(y + z) a^(y)` if `x ≤ z`,
 and `b^(y) a^(x + y) b^(z)` if `z < x`. -/
@@ -67,11 +71,15 @@ noncomputable def typeATwoMonomial (u : K) (a b : A) (p : ℕ × ℕ × ℕ) : A
     quantumDividedPower u b p.2.1 * quantumDividedPower u a (p.1 + p.2.1) *
       quantumDividedPower u b p.2.2
 
+/-- The product at `(x, y, z)` for `x ≤ z` is `a^(x) b^(y + z) a^(y)`. -/
+@[simp]
 theorem typeATwoMonomial_of_le (u : K) (a b : A) {x y z : ℕ} (h : x ≤ z) :
     typeATwoMonomial u a b (x, y, z) =
       quantumDividedPower u a x * quantumDividedPower u b (y + z) * quantumDividedPower u a y :=
   ite_eq_left h
 
+/-- The product at `(x, y, z)` for `z < x` is `b^(y) a^(x + y) b^(z)`. -/
+@[simp]
 theorem typeATwoMonomial_of_lt (u : K) (a b : A) {x y z : ℕ} (h : z < x) :
     typeATwoMonomial u a b (x, y, z) =
       quantumDividedPower u b y * quantumDividedPower u a (x + y) * quantumDividedPower u b z :=
@@ -131,6 +139,12 @@ theorem range_typeATwoMonomial
       · rw [Nat.add_sub_cancel_left, typeATwoMonomial_of_le u a b le_rfl, add_comm l n, h]
       · rw [typeATwoMonomial_of_lt u a b (by omega), Nat.sub_add_cancel (by omega)]
 
+end Semiring
+
+section Ring
+
+variable [Ring A] [Algebra K A] {u : K} {a b t : A}
+
 /-- **The triangular expansion.** If `b a = u a b + t`, `t a = u⁻¹ a t` and `b t = u⁻¹ t b`, and
 the quantum factorials of `x + y` and `y + z` are not zero, then the product at `(x, y, z)` is
 `a^(x) t^(y) b^(z)` plus a combination of the `a^(x') t^(y') b^(z')` with `y' < y`. -/
@@ -178,5 +192,7 @@ theorem span_range_typeATwoMonomial_eq_adjoin (hba : b * a = u • (a * b) + t)
       (fun p => Units.mk0 (quantumFactorial u p.1 * quantumFactorial u p.2.1 *
         quantumFactorial u p.2.2)⁻¹ (inv_ne_zero (mul_ne_zero (mul_ne_zero (hu _) (hu _)) (hu _))))
       Set.univ
+
+end Ring
 
 end TauCeti
