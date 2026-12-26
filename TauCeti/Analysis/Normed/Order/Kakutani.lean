@@ -8,7 +8,6 @@ module
 public import Mathlib.Topology.ContinuousMap.StoneWeierstrass
 public import TauCeti.Analysis.Normed.Order.StateSpace.Extreme
 import TauCeti.Algebra.Order.Group.DimensionGroup.OrderIdeal
-import TauCeti.Algebra.Order.Group.Lattice
 import TauCeti.Analysis.Normed.Order.PositiveDual
 
 /-!
@@ -56,12 +55,10 @@ private theorem apply_eq_zero_or_apply_eq_zero_of_inf_eq_zero (he : IsOrderUnitN
     {φ : WeakDual ℝ E} (hφ : φ ∈ extremePoints ℝ (OrderUnit.stateSpace e))
     {p q : E} (hpq : p ⊓ q = 0) : φ p = 0 ∨ φ q = 0 := by
   have hp : 0 ≤ p := hpq.ge.trans inf_le_left
-  have hq : 0 ≤ q := hpq.ge.trans inf_le_right
   let : HasSolidNorm E := he.hasSolidNorm
   let J := OrderIdeal.closure {p} (by simp [hp])
   let I := J.toAddSubgroup.toAddSubmonoid
-  have hI : IsHereditary I :=
-    (isHereditary_congr (s₁ := J) (s₂ := I) rfl).1 J.isHereditary
+  have hI : IsHereditary I := J.isHereditary_toAddSubmonoid
   have hpI : p ∈ I := OrderIdeal.subset_closure (by simp [hp] : ∀ s ∈ ({p} : Set E), 0 ≤ s) rfl
   set g := (toStrongDual φ).posPartOn hI with hg
   have hmono := OrderUnit.monotone_of_mem_stateSpace hφ.1
@@ -71,15 +68,9 @@ private theorem apply_eq_zero_or_apply_eq_zero_of_inf_eq_zero (he : IsOrderUnitN
       fun y _ hyx _ ↦ hmono hyx
   have hgp : g p = φ p :=
     le_antisymm (hle p hp) ((toStrongDual φ).le_posPartOn_apply hI hp hpI)
-  have hgq : g q = 0 := by
-    rw [hg, StrongDual.posPartOn_apply_of_nonneg _ hI hq]
-    refine le_antisymm (AddMonoidHom.posPartSupOn_le (φ := (toStrongDual φ).toAddMonoidHom) hq
-      (fun y hy hyq hyI ↦ ?_))
-      (StrongDual.posPartSupOn_nonneg hq)
-    obtain ⟨n, _, hn⟩ := (OrderIdeal.mem_closure_singleton hp).1 hyI
-    have hy₀ := le_antisymm ((le_inf hn hyq).trans_eq
-      (nsmul_inf_eq_zero_of_inf_eq_zero hpq n)) hy
-    rw [hy₀, map_zero]
+  have hgq : g q = 0 :=
+    (toStrongDual φ).posPartOn_closure_singleton_apply_eq_zero (inf_comm p q ▸ hpq)
+      (OrderIdeal.subset_closure _ rfl)
   have hmul (x : E) : g x = g e * φ x :=
     he.apply_eq_mul_of_mem_extremePoints_stateSpace hφ
       (g := g.toContinuousLinearMap) g.monotone hle x
