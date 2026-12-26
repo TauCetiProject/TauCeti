@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.GiryMonad
 public import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+public import TauCeti.MeasureTheory.MeasurableSpace.Option
 -- Non-public: measurability of the sections `ν.map (Prod.mk a)`, Weierstrass approximation,
 -- integrability of continuous maps on compact spaces and integration against the sampling kernel
 -- are used inside proofs only.
@@ -40,6 +41,8 @@ of measures.
   fixed atoms is measurable when each weight is measurable.
 * `TauCeti.MeasureTheory.measurable_sum_dirac` — the counting measure of a countable tuple is
   measurable in the tuple, with repeated entries counted separately.
+* `TauCeti.MeasureTheory.measurable_sum_elim_dirac` — the counting measure of the present entries
+  of a countable optional tuple is measurable in the tuple.
 * `TauCeti.MeasureTheory.measurable_probabilityMeasure_map` — pushing forward along a fixed
   measurable map is measurable on `ProbabilityMeasure`.
 * `TauCeti.MeasureTheory.measurable_map_of_measurable_uncurry` — pushing a fixed s-finite measure
@@ -120,6 +123,14 @@ theorem measurable_sum_smul_dirac {β ι α : Type*} [MeasurableSpace β] [Measu
   refine Measure.measurable_measure.2 fun s hs => ?_
   simp only [Measure.sum_apply _ hs, _root_.smul_apply, smul_eq_mul, Measure.dirac_apply' _ hs]
   exact Measurable.tsum fun i => (hf i).mul_const _
+
+/-- The counting measure of the present entries of a countable optional tuple is measurable in the
+tuple; an absent entry `none` contributes the zero measure. -/
+@[fun_prop]
+theorem measurable_sum_elim_dirac {ι α : Type*} [Countable ι] [MeasurableSpace α] :
+    Measurable fun x : ι → Option α => Measure.sum fun i => (x i).elim 0 Measure.dirac :=
+  Measure.measurable_sum.comp <| Measurable.of_eval fun i =>
+    (Option.measurable_elim _ Measure.measurable_dirac).comp (measurable_pi_apply i)
 
 /-- The counting measure of a countable tuple is measurable in the tuple. Repeated entries
 contribute separate Dirac occurrences. -/
