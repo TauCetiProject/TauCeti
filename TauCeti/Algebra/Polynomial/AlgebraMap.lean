@@ -26,6 +26,10 @@ import TauCeti.Algebra.Ring.Idempotent.Units
 Irreducibility of a polynomial after extending its coefficients is invariant under an
 isomorphism of algebras over the coefficient ring.
 
+For a regular parameter `t` killed by an algebra map `ε : A →ₐ[R] B` with injective
+scalar map `R → B`, evaluation at `t` reflects divisibility by powers of `X`
+(`AlgHom.pow_dvd_aeval_iff`).
+
 Since `x - c` divides `p(x) - p(c)`, a congruence `(x - c) e ≡ 0` modulo an ideal gives
 `(p(x) - p(c)) e ≡ 0` for every polynomial `p` (`Polynomial.aeval_sub_algebraMap_eval_mul_mem`).
 For an idempotent `e` commuting with `u`, evaluating a polynomial `P` at `u e` or `u (1 - e)`
@@ -98,7 +102,8 @@ theorem irreducible_map_iff_of_algEquiv {F K K' : Type*} [CommSemiring F] [Semir
 end TauCeti
 
 open Polynomial in
-/-- Evaluation at a regular element in the kernel reflects divisibility by powers of `X`. -/
+/-- If `ε : A →ₐ[R] B` kills a regular element `t` and `algebraMap R B` is injective, then
+`t ^ n` divides `aeval t p` exactly when `X ^ n` divides `p`. -/
 theorem AlgHom.pow_dvd_aeval_iff {R A B : Type*} [CommSemiring R] [CommSemiring A]
     [Semiring B] [Algebra R A] [Algebra R B] (ε : A →ₐ[R] B)
     (hi : Function.Injective (algebraMap R B)) {t : A} (he : ε t = 0)

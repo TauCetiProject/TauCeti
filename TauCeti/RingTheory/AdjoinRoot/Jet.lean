@@ -107,7 +107,8 @@ open AdjoinRoot
 variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
   (ε : A →ₐ[R] R) {t : A} (h : RingHom.ker (ε : A →+* R) = Ideal.span {t})
 
-/-- The order-`n` quotient at a regular generator is the truncated polynomial algebra. -/
+/-- If `t` is a regular generator of the kernel of `ε : A →ₐ[R] R`, evaluation identifies
+the truncated polynomial algebra of order `n` with the quotient of `A` by `(t ^ n)`. -/
 noncomputable def jetEquivOfKer (h : RingHom.ker (ε : A →+* R) = Ideal.span {t})
     (ht : IsLeftRegular t) (n : ℕ) :
     AdjoinRoot (Polynomial.X ^ n : R[X]) ≃ₐ[R] A ⧸ Ideal.span ({t ^ n} : Set A) :=

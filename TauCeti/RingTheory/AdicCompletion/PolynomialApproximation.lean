@@ -28,7 +28,8 @@ variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A] {t : A}
   (hs : Function.Surjective ((Ideal.Quotient.mk (Ideal.span {t})).comp (algebraMap R A)))
 
 include hs in
-/-- Every element has polynomial approximations in the parameter to all orders. -/
+/-- If scalars represent every class modulo `t`, then for any `x` and any `n` there is a
+polynomial in `t` congruent to `x` modulo `t ^ n`. -/
 theorem Polynomial.exists_pow_dvd_sub_aeval_of_surjective (x : A) (n : ℕ) :
     ∃ p : R[X], t ^ n ∣ x - Polynomial.aeval t p := by
   have hpoly : Function.Surjective ((Ideal.Quotient.mk (Ideal.span {t})).comp
