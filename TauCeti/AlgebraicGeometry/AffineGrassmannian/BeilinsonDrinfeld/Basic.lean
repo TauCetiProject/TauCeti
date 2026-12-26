@@ -38,8 +38,8 @@ lattices is in `TauCeti/AlgebraicGeometry/AffineGrassmannian/Polynomial`.
 
 ## Main declarations
 
-* `TauCeti.AlgebraicGeometry.legsCompl`: the complement of the closures of the graphs of the legs
-  in a block, which are the graphs themselves when `f` is separated;
+* `TauCeti.AlgebraicGeometry.legsCompl`: the complement of the scheme-theoretic images of the graphs
+  of the legs in a block, which is the complement of the graphs themselves when `f` is separated;
 * `TauCeti.AlgebraicGeometry.bdGrassmannian`: the Beilinson–Drinfeld Grassmannian;
 * `TauCeti.AlgebraicGeometry.bdGrassmannianLegs`, `TauCeti.AlgebraicGeometry.bdGrassmannianUnit`:
   the projection to the legs and its unit section;
@@ -74,8 +74,10 @@ section LegsCompl
 
 open Classical in
 /-- For `T`-points `(x_i)_{i ∈ I}` of `X` over `B` and a map `p : I → Fin k`, the open subscheme of
-`T ×_B X` which is the complement of the closures of the graphs of the `x_i` with `p i = j`. If `f`
-is separated the graphs are closed, so this is the complement of the graphs themselves, see
+`T ×_B X` which is the complement of the supports of the kernel ideal sheaves of the graphs of the
+`x_i` with `p i = j`, that is, of the scheme-theoretic images of these graphs. If `f` is
+quasi-separated the graphs are quasi-compact, so this is the complement of their closures. If `f` is
+separated the graphs are closed, so it is the complement of the graphs themselves, see
 `mem_legsCompl_iff`. -/
 def legsCompl (p : I → Fin k) {T : Over B} (x : I → (T ⟶ Over.mk f)) (j : Fin k) :
     (pullback T.hom f).Opens :=
@@ -108,7 +110,8 @@ lemma legsCompl_comp [IsSeparated f] (p : I → Fin k) {T T' : Over B} (φ : T' 
   simp only [legsCompl, ker_graphSection_comp, ← Scheme.IdealSheafData.comap_prod,
     Scheme.IdealSheafData.compl_support_comap]
 
-/-- Repeating legs does not change the complement of the closures of their graphs. -/
+/-- Repeating legs does not change the complement `legsCompl` of the scheme-theoretic images of their
+graphs. -/
 lemma legsCompl_comp_surjective {ζ : I → J} (hζ : ζ.Surjective) (q : J → Fin k)
     {T : Over B} (y : J → (T ⟶ Over.mk f)) (j : Fin k) :
     legsCompl (q ∘ ζ) (y ∘ ζ) j = legsCompl q y j := by
@@ -149,8 +152,9 @@ variable {n} {p}
 variable (f p n) in
 /-- The `T`-points of the Beilinson–Drinfeld Grassmannian: a family of legs `(x_i)_{i ∈ I}` and an
 isomorphism class of framed chains of modifications on `T ×_B X`, the `j`-th modification being
-defined on `legsCompl p x j`. This open is the complement of the closures of the graphs of the legs
-`x_i` with `p i = j`, hence the complement of the graphs themselves when `f` is separated. -/
+defined on `legsCompl p x j`. This open is the complement of the scheme-theoretic images of the
+graphs of the legs `x_i` with `p i = j`, hence the complement of the graphs themselves when `f` is
+separated. -/
 def Point (T : Over B) : Type (max w (u + 1)) :=
   Σ x : I → (T ⟶ Over.mk f),
     Quotient (isIsomorphicSetoid (FramedModificationChain n (legsCompl p x)))
