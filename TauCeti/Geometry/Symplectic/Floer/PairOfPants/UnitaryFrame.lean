@@ -42,7 +42,7 @@ linearized Floer equation on `S`.
   `S`, and it has a continuous frame which is `ψ_0` and `ψ_1` near the punctures `0` and `1`
   (`TauCeti.ThricePuncturedSphere.exists_continuous_frame_eq_of_ends_up_to_loop`), since two of
   the three boundary loops of `S` can be prescribed freely.
-* **Smoothing.** The corrected frame is smoothed relative to the input ends, where it is already
+* **Smoothing.** This continuous frame is smoothed relative to the input ends, where it is already
   smooth, and normalized fibrewise to a unitary frame, which does not change it where it is unitary
   (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_contMDiff_unitary_frame_eqOn_of_frame`).
 * **The output end.** There the result is `ψ_∞ z ∘ k(s, t)` for a `Cⁿ` family `k` of unitary
@@ -258,9 +258,9 @@ private theorem exists_continuousOn_complex_frame_eq_input
 /-! ### Smooth unitary frames with prescribed inputs -/
 
 /-- **Smooth unitary frames along a pair of pants with prescribed inputs.** Given `Cⁿ` unitary
-frames `ψ_q` along the ends of `u : S → M` beyond the height `T`, there is a `Cⁿ` unitary frame
-along all of `u` which agrees with `ψ_0` and `ψ_1` beyond the height `T' > T` of the two input ends.
--/
+frames `ψ_q` along the ends of `u : S → M` beyond the height `T ≥ 0`, for every `T' > T` there is a
+`Cⁿ` unitary frame along all of `u` which agrees with `ψ_0` and `ψ_1` beyond the height `T'` of the
+two input ends. -/
 private theorem exists_contMDiffOn_unitary_frame_eq_input
     (h : σ.IsNondegenerate)
     (hJ : ∀ z ∈ thricePuncturedSphereReal, (h.symplecticFormAt (u z)).Compatible (J z))
@@ -390,9 +390,10 @@ private theorem contMDiffOn_of_eq_of_eq_comp (q : Puncture) (hT : 0 ≤ T) {b c 
 
 omit [FiniteDimensional ℝ E] in
 /-- **Matching a unitary frame on one end up to a loop.** Let `χ₁` be a `Cⁿ` unitary frame along
-`u : S → M`, and `ψ` a `Cⁿ` unitary frame beyond the height `T` of the end `q`. Then `χ₁` can be
-changed beyond the height `T` of that end to a `Cⁿ` unitary frame `χ` with `χ z = ψ z ∘ g(t)` beyond
-the height `T' > T`, for the angular coordinate `t` and a `Cⁿ` loop `g` of unitary automorphisms. -/
+`u : S → M`, and `ψ` a `Cⁿ` unitary frame beyond the height `T ≥ 0` of the end `q`. Then, for every
+`T' > T`, `χ₁` can be changed beyond the height `T` of that end to a `Cⁿ` unitary frame `χ` with
+`χ z = ψ z ∘ g(t)` beyond the height `T'`, for the angular coordinate `t` and a `Cⁿ` loop `g` of
+unitary automorphisms. -/
 private theorem exists_contMDiffOn_unitary_frame_eq_comp_loop (q : Puncture)
     (hT : 0 ≤ T) (hTT' : T < T') {χ₁ ψ : ∀ z, F ≃L[ℝ] TangentSpace I (u z)}
     (hχ₁ : ContMDiffOn (𝓘(ℝ, ℝ × ℝ).prod 𝓘(ℝ, F)) I.tangent n

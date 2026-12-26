@@ -224,9 +224,8 @@ variable {V : Type*} [AddCommGroup V] [Module ℝ V]
 /-- **Two unitary frames differ by a unitary automorphism.** If `φ` and `ψ` are real-linear
 isomorphisms `G ≃ V`, both carrying multiplication by `i` to the same map `K` of `V` and the
 standard symplectic form `Im ⟪·, ·⟫` of `G` to the same form `ω` on `V`, then `φ = ψ ∘ k` for a
-unitary automorphism `k` of `G`. Neither `K` nor `ω` needs any structure: `k = ψ⁻¹ ∘ φ` is complex
-linear because it commutes with `i`, it preserves `Im ⟪·, ·⟫` by hypothesis, and so it preserves
-`Re ⟪v, w⟫ = Im ⟪v, i w⟫` too. -/
+unitary automorphism `k` of `G`. Here `K` and `ω` are arbitrary functions, with no linearity or
+other structure assumed. -/
 theorem exists_unitary_frame_change {ω : V → V → ℝ} {K : V → V} {φ ψ : G ≃ₗ[ℝ] V}
     (hφK : ∀ v, φ (Complex.I • v) = K (φ v)) (hψK : ∀ v, ψ (Complex.I • v) = K (ψ v))
     (hφω : ∀ v w, ω (φ v) (φ w) = (inner ℂ v w).im)
