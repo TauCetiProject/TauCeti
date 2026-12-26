@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.DenoisingDiffusion.NoiseKernel
 public import TauCeti.Probability.Kernel.Invariance
+import Mathlib.Analysis.Convex.Integral
 import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 import TauCeti.Analysis.SpecialFunctions.Exp.Half
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
@@ -260,6 +261,15 @@ theorem ouSemigroup_mono {t : ℝ} {f g : EuclideanSpace ℝ ι → ℝ} {x : Eu
     (hf : Integrable f (ouKernel t x)) (hg : Integrable g (ouKernel t x)) (hfg : f ≤ g) :
     ouSemigroup t f x ≤ ouSemigroup t g x :=
   integral_mono hf hg hfg
+
+/-- If `f` takes its values in an interval `[a, b]`, so does its image under the Ornstein–Uhlenbeck
+semigroup. -/
+theorem ouSemigroup_mem_Icc {t a b : ℝ} {f : EuclideanSpace ℝ ι → ℝ} {x : EuclideanSpace ℝ ι}
+    (hf : AEMeasurable f (ouKernel t x)) (hab : ∀ y, f y ∈ Set.Icc a b) :
+    ouSemigroup t f x ∈ Set.Icc a b := by
+  rw [ouSemigroup_def]
+  exact (convex_Icc a b).integral_mem isClosed_Icc (ae_of_all _ hab)
+    (.of_mem_Icc a b hf (ae_of_all _ hab))
 
 /-- For `t ≥ 0` the Ornstein–Uhlenbeck semigroup preserves the mean under the standard Gaussian
 law. -/
