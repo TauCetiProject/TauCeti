@@ -49,7 +49,8 @@ of irreducible representations, `TauCeti.SimpleFDRepClasses k (GL n k)`
 * `TauCeti.rationalWeylRep_apply_transvectionUnit_eq_self`: over `ℂ`, the vectors of weight `λ`
   in `V_λ` are fixed by every transvection `xᵢⱼ(c)` with `i < j`, so they are highest weight
   vectors; `TauCeti.weylRepOfShape_apply_transvectionUnit_eq_self` is the same for the vectors of
-  weight `μ` in the Weyl module `𝕊^μ(ℂⁿ)` of a Young diagram `μ`.
+  weight `μ` in the Weyl module `𝕊^μ(kⁿ)` of a Young diagram `μ`, over any field `k` that is a
+  `ℚ`-algebra.
 * `TauCeti.nonempty_equiv_rationalWeylRep_iff` and `TauCeti.nonempty_iso_rationalWeylFDRep_iff`:
   **rational Weyl modules of distinct dominant weights are not isomorphic.**
 * `TauCeti.rationalWeylFDRepClass` and `TauCeti.rationalWeylFDRepClass_injective`: the
@@ -118,14 +119,23 @@ theorem rationalWeylRep_apply_transvectionUnit_eq_self (l : DominantWeight n)
   (isRationalRep_rationalWeylRep n l).apply_transvectionUnit_eq_self_of_forall_sum_le
     (fun _ ha ↦ sum_le_sum_of_weightSpace_rationalWeylRep_ne_bot ha) hij hv c
 
-/-- **The vectors of weight `μ` in the Weyl module `𝕊^μ(ℂⁿ)` are highest weight vectors**: every
-transvection `xᵢⱼ(c)` with `i < j` fixes each vector of the weight of the shape `μ`. -/
-theorem weylRepOfShape_apply_transvectionUnit_eq_self (μ : YoungDiagram)
-    {i j : Fin n} (hij : i < j) {v : (weylModuleOfShape ℂ n μ).toSubmodule}
-    (hv : v ∈ weightSpace (weylRepOfShape ℂ n μ) (weightOfShape n μ).val) (c : ℂ) :
-    weylRepOfShape ℂ n μ (transvectionUnit hij.ne c) v = v :=
-  (isPolynomialRep_weylRepOfShape n μ).isRationalRep.apply_transvectionUnit_eq_self_of_forall_sum_le
-    (fun _ ha ↦ sum_le_sum_weightOfShape_of_weightSpace_weylRepOfShape_ne_bot ha) hij hv c
+/-- **The vectors of weight `μ` in the Weyl module `𝕊^μ(kⁿ)` are highest weight vectors**: over
+a field `k` that is a `ℚ`-algebra, every transvection `xᵢⱼ(c)` with `i < j` fixes each vector of
+the weight of the shape `μ`. The action of `xᵢⱼ(c)` on the tensor power is polynomial in `c`, so
+its coefficients carry a vector of weight `μ` to weights above `μ`, which do not occur. -/
+theorem weylRepOfShape_apply_transvectionUnit_eq_self {k : Type u} [Field k] [Algebra ℚ k]
+    (μ : YoungDiagram) {i j : Fin n} (hij : i < j) {v : (weylModuleOfShape k n μ).toSubmodule}
+    (hv : v ∈ weightSpace (weylRepOfShape k n μ) (weightOfShape n μ).val) (c : k) :
+    weylRepOfShape k n μ (transvectionUnit hij.ne c) v = v := by
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ k).injective
+  have : Infinite k := CharZero.infinite k
+  obtain ⟨D, A, hA⟩ := exists_forall_tensorPowerRep_transvectionUnit_eq_sum_smul
+    (k := k) (d := μ.card) hij.ne
+  obtain ⟨A', hA'⟩ :=
+    (weylModuleOfShape k n μ).exists_forall_toRepresentation_transvectionUnit_eq_sum_smul hij.ne hA
+  exact apply_transvectionUnit_eq_self_of_forall_transvectionUnit_eq_sum_smul hij.ne hA' hv
+    (fun _ hm ↦ weightSpace_add_nsmul_single_sub_single_eq_bot_of_forall_sum_le
+      (fun _ ha ↦ sum_le_sum_weightOfShape_of_weightSpace_weylRepOfShape_ne_bot ha) hij hm) c
 
 section Field
 

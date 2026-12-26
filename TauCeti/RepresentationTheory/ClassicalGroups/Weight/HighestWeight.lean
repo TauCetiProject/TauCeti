@@ -7,9 +7,11 @@ module
 
 public import TauCeti.LinearAlgebra.PolynomialFamily
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 public import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Decomposition
 public import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Weyl
 import TauCeti.Algebra.Lie.GeneralLinear.Uniqueness
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Commutator
 import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Differential
 
 /-!
@@ -59,6 +61,16 @@ height while permutations of a weight are again weights
   over `ℂ`.
 * `TauCeti.IsRationalRep.exists_forall_transvectionUnit_eq_sum_smul`: the action along a root
   subgroup is polynomial in the parameter.
+* `TauCeti.apply_transvectionUnit_eq_self_of_forall_transvectionUnit_eq_sum_smul`: over an
+  infinite field, a weight vector all of whose raised weight spaces vanish is fixed by a root
+  subgroup along which the action is polynomial, and
+  `Subrepresentation.exists_forall_toRepresentation_transvectionUnit_eq_sum_smul`: such a
+  polynomial action restricts to every subrepresentation.
+* `TauCeti.weightSpace_add_nsmul_single_sub_single_eq_bot_of_forall_sum_le`: the raised weights
+  of a weight dominating every weight do not occur.
+* `TauCeti.apply_eq_weightChar_diag_smul`: over any commutative ring, a weight vector fixed by
+  the positive root subgroups is an eigenvector of the Borel subgroup of upper triangular
+  matrices, with the weight character of the diagonal as eigenvalue.
 * `TauCeti.IsRationalRep.apply_transvectionUnit_eq_self`: a weight vector all of whose raised
   weight spaces vanish is fixed by the root subgroup.
 * `TauCeti.IsRationalRep.apply_transvectionUnit_eq_self_of_forall_sum_le`: a vector of a weight
@@ -164,7 +176,141 @@ theorem apply_mem_weightSpace_of_forall_transvectionUnit_eq_sum_smul
     ring
   rw [hlhs, hrhs]
 
+/-- **A weight vector all of whose raised weight spaces vanish is fixed by the root subgroup**,
+once the action along that root subgroup is a polynomial `∑ m < d, c ^ m • A m` in its
+parameter. This is the group-level form of a vector annihilated by a raising operator: the
+coefficient `A m w` has the weight `l + m (εᵢ - εⱼ)`, so it vanishes for `m > 0`, and evaluating
+at `c = 0` shows `A 0 w = w`. -/
+theorem apply_transvectionUnit_eq_self_of_forall_transvectionUnit_eq_sum_smul
+    {i j : Fin n} (hij : i ≠ j) {d : ℕ} {A : ℕ → Module.End K W}
+    (hA : ∀ c : K, ρ (transvectionUnit hij c) = ∑ m ∈ Finset.range d, c ^ m • A m)
+    {l : Fin n → ℤ} {w : W} (hw : w ∈ weightSpace ρ l)
+    (hbot : ∀ m : ℕ, 0 < m → weightSpace ρ (l + m • (Pi.single i 1 - Pi.single j 1)) = ⊥)
+    (c : K) : ρ (transvectionUnit hij c) w = w := by
+  have hexpand : ∀ e : K, ρ (transvectionUnit hij e) w
+      = ∑ m ∈ Finset.range d, e ^ m • A m w := by
+    intro e
+    rw [hA e, LinearMap.sum_apply]
+    exact Finset.sum_congr rfl fun m _ ↦ rfl
+  rcases Nat.eq_zero_or_pos d with rfl | hd
+  · have hw0 : w = 0 := by
+      have h1 := hexpand 0
+      rw [transvectionUnit_zero, map_one, one_apply_eq_self, Finset.range_zero,
+        Finset.sum_empty] at h1
+      exact h1
+    rw [hw0, map_zero]
+  · have hzero : ∀ m ∈ Finset.range d, m ≠ 0 → c ^ m • A m w = 0 := by
+      intro m hm hm0
+      rw [(Submodule.eq_bot_iff _).mp (hbot m (Nat.pos_of_ne_zero hm0)) _
+        (apply_mem_weightSpace_of_forall_transvectionUnit_eq_sum_smul hij hA hw
+          (Finset.mem_range.mp hm)), smul_zero]
+    have hA0 : A 0 w = w := by
+      have h1 := hexpand 0
+      rw [transvectionUnit_zero, map_one, one_apply_eq_self,
+        Finset.sum_eq_single_of_mem 0 (Finset.mem_range.mpr hd)
+          (fun m _ hm ↦ by rw [zero_pow hm, zero_smul]), pow_zero, one_smul] at h1
+      exact h1.symm
+    rw [hexpand c, Finset.sum_eq_single_of_mem 0 (Finset.mem_range.mpr hd) hzero, pow_zero,
+      one_smul, hA0]
+
+
+/-- **The action along a root subgroup stays polynomial on a subrepresentation.** If the action
+of `xᵢⱼ(c)` is a power sum `∑ m < d, c ^ m • A m` in its parameter, then each coefficient `A m`
+preserves every subrepresentation `W'`, since the values at `d` distinct parameters lie in `W'`;
+so the action on `W'` is the power sum of the restricted coefficients. -/
+theorem _root_.Subrepresentation.exists_forall_toRepresentation_transvectionUnit_eq_sum_smul
+    (W' : Subrepresentation ρ) {i j : Fin n} (hij : i ≠ j) {d : ℕ} {A : ℕ → Module.End K W}
+    (hA : ∀ c : K, ρ (transvectionUnit hij c) = ∑ m ∈ Finset.range d, c ^ m • A m) :
+    ∃ A' : ℕ → Module.End K W'.toSubmodule, ∀ c : K,
+      W'.toRepresentation (transvectionUnit hij c) = ∑ m ∈ Finset.range d, c ^ m • A' m := by
+  have hmem {m : ℕ} (hm : m < d) {v : W} (hv : v ∈ W'.toSubmodule) :
+      A m v ∈ W'.toSubmodule :=
+    mem_of_forall_sum_range_pow_smul_mem W'.toSubmodule
+      (x := fun a : Fin d ↦ Infinite.natEmbedding K a)
+      ((Infinite.natEmbedding K).injective.comp Fin.val_injective) (u := fun m ↦ A m v)
+      (fun a ↦ by
+        simpa only [hA, LinearMap.sum_apply, LinearMap.smul_apply] using
+          W'.apply_mem_toSubmodule (transvectionUnit hij _) hv) hm
+  refine ⟨fun m ↦ if hm : m < d then (A m).restrict fun _ hv ↦ hmem hm hv else 0,
+    fun c ↦ LinearMap.ext fun v ↦ Subrepresentation.toRepresentation_apply_coe.mpr ?_⟩
+  rw [hA c, LinearMap.sum_apply, LinearMap.sum_apply, Submodule.coe_sum]
+  refine Finset.sum_congr rfl fun m hm ↦ ?_
+  simp [Finset.mem_range.mp hm]
+
 end InfiniteField
+
+/-! ## Raised weights above a dominating weight, and Borel eigenvectors -/
+
+section CommRing
+
+variable {R : Type v} [CommRing R] {V : Type u} [AddCommGroup V] [Module R V]
+  {σ : Representation R (GL (Fin n) R) V}
+
+/-- **The raised weights of a dominating weight do not occur.** If every weight `a` of `σ` is
+dominated by `l`, in the sense that each initial partial sum of `a` is at most the corresponding
+partial sum of `l`, then for `i < j` and `m > 0` the weight `l + m (εᵢ - εⱼ)` does not occur:
+its partial sum through `i` exceeds that of `l` by `m`. -/
+theorem weightSpace_add_nsmul_single_sub_single_eq_bot_of_forall_sum_le {l : Fin n → ℤ}
+    (hl : ∀ a : Fin n → ℤ, weightSpace σ a ≠ ⊥ → ∀ m : ℕ,
+      ∑ k ∈ Finset.univ.filter fun k : Fin n ↦ (k : ℕ) < m, a k ≤
+        ∑ k ∈ Finset.univ.filter fun k : Fin n ↦ (k : ℕ) < m, l k)
+    {i j : Fin n} (hij : i < j) {m : ℕ} (hm : 0 < m) :
+    weightSpace σ (l + m • (Pi.single i 1 - Pi.single j 1)) = ⊥ := by
+  classical
+  by_contra hne
+  have hsum := hl _ hne ((i : ℕ) + 1)
+  have hsingle (a : Fin n) :
+      ∑ k ∈ Finset.univ.filter fun k : Fin n ↦ (k : ℕ) < (i : ℕ) + 1,
+        (Pi.single a (1 : ℤ) : Fin n → ℤ) k = if (a : ℕ) < (i : ℕ) + 1 then 1 else 0 := by
+    rw [Finset.sum_pi_single']
+    simp
+  have hj : ¬ (j : ℕ) < (i : ℕ) + 1 := by have := Fin.lt_def.mp hij; omega
+  simp only [Pi.add_apply, Pi.smul_apply, Pi.sub_apply, smul_sub, Finset.sum_add_distrib,
+    Finset.sum_sub_distrib, ← Finset.smul_sum, hsingle, Nat.lt_succ_self, ite_true, hj,
+    ite_false] at hsum
+  rw [nsmul_zero, sub_zero, Int.nsmul_eq_mul, mul_one] at hsum
+  omega
+
+/-- **A vector fixed by the positive root subgroups is fixed by the upper unitriangular group**,
+which the transvections `xᵢⱼ(c)` with `i < j` generate
+(`TauCeti.UpperUnitriangularGroup.superdiagonalSubgroup_eq_closure`). -/
+theorem apply_eq_self_of_mem_upperUnitriangularGroup {w : V}
+    (hfix : ∀ (i j : Fin n) (hij : i < j) (c : R), σ (transvectionUnit hij.ne c) w = w)
+    {u : GL (Fin n) R} (hu : u ∈ upperUnitriangularGroup (Fin n) R) : σ u w = w := by
+  suffices h : ∀ x ∈ Subgroup.closure (UpperUnitriangularGroup.superdiagonalTransvections
+      (R := R) (n := n) 1), σ (x : GL (Fin n) R) w = w by
+    refine h ⟨u, hu⟩ ?_
+    rw [← UpperUnitriangularGroup.superdiagonalSubgroup_eq_closure,
+      UpperUnitriangularGroup.superdiagonalSubgroup_one]
+    exact Subgroup.mem_top _
+  intro x hx
+  induction hx using Subgroup.closure_induction with
+  | mem x hx =>
+    obtain ⟨i, j, hij, -, c, rfl⟩ :=
+      UpperUnitriangularGroup.mem_superdiagonalTransvections_iff.mp hx
+    rw [UpperUnitriangularGroup.coe_transvection]
+    exact hfix i j hij c
+  | one => rw [OneMemClass.coe_one, map_one, one_apply_eq_self]
+  | mul x y _ _ hx hy => rw [Subgroup.coe_mul, map_mul, mul_apply_eq_comp, hy, hx]
+  | inv x _ hx =>
+    conv_lhs => rw [← hx]
+    rw [← mul_apply_eq_comp, ← map_mul, Subgroup.coe_inv, inv_mul_cancel, map_one,
+      one_apply_eq_self]
+
+/-- **A highest weight vector is an eigenvector of the Borel subgroup.** A vector of weight `l`
+that every transvection `xᵢⱼ(c)` with `i < j` fixes is scaled by each invertible upper triangular
+matrix `b` by the value `∏ᵢ bᵢᵢ ^ lᵢ` of the weight character on the diagonal of `b`. -/
+theorem apply_eq_weightChar_diag_smul {l : Fin n → ℤ} {w : V} (hw : w ∈ weightSpace σ l)
+    (hfix : ∀ (i j : Fin n) (hij : i < j) (c : R), σ (transvectionUnit hij.ne c) w = w)
+    (b : upperTriangularGroup (Fin n) R) :
+    σ b w = ((weightChar R l (UpperTriangularGroup.diag b) : Rˣ) : R) • w := by
+  set D := GeneralLinearGroup.diagonal (UpperTriangularGroup.diag b)
+  have hu : (b : GL (Fin n) R) * D⁻¹ ∈ upperUnitriangularGroup (Fin n) R :=
+    (UpperTriangularGroup.mul_inv_diagGL_mem_upperUnitriangularGroup_iff b _).mpr rfl
+  rw [← inv_mul_cancel_right (b : GL (Fin n) R) D, map_mul, mul_apply_eq_comp,
+    apply_of_mem_weightSpace hw, map_smul, apply_eq_self_of_mem_upperUnitriangularGroup hfix hu]
+
+end CommRing
 
 /-! ## The action along a root subgroup is polynomial -/
 
@@ -210,31 +356,7 @@ theorem IsRationalRep.apply_transvectionUnit_eq_self (h : IsRationalRep ρ) {i j
     (hbot : ∀ m : ℕ, 0 < m → weightSpace ρ (l + m • (Pi.single i 1 - Pi.single j 1)) = ⊥)
     (c : ℂ) : ρ (transvectionUnit hij c) w = w := by
   obtain ⟨d, A, hA⟩ := h.exists_forall_transvectionUnit_eq_sum_smul hij
-  have hexpand : ∀ e : ℂ, ρ (transvectionUnit hij e) w
-      = ∑ m ∈ Finset.range d, e ^ m • A m w := by
-    intro e
-    rw [hA e, LinearMap.sum_apply]
-    exact Finset.sum_congr rfl fun m _ ↦ rfl
-  rcases Nat.eq_zero_or_pos d with rfl | hd
-  · have hw0 : w = 0 := by
-      have h1 := hexpand 0
-      rw [transvectionUnit_zero, map_one, one_apply_eq_self, Finset.range_zero,
-        Finset.sum_empty] at h1
-      exact h1
-    rw [hw0, map_zero]
-  · have hzero : ∀ m ∈ Finset.range d, m ≠ 0 → c ^ m • A m w = 0 := by
-      intro m hm hm0
-      rw [(Submodule.eq_bot_iff _).mp (hbot m (Nat.pos_of_ne_zero hm0)) _
-        (apply_mem_weightSpace_of_forall_transvectionUnit_eq_sum_smul hij hA hw
-          (Finset.mem_range.mp hm)), smul_zero]
-    have hA0 : A 0 w = w := by
-      have h1 := hexpand 0
-      rw [transvectionUnit_zero, map_one, one_apply_eq_self,
-        Finset.sum_eq_single_of_mem 0 (Finset.mem_range.mpr hd)
-          (fun m _ hm ↦ by rw [zero_pow hm, zero_smul]), pow_zero, one_smul] at h1
-      exact h1.symm
-    rw [hexpand c, Finset.sum_eq_single_of_mem 0 (Finset.mem_range.mpr hd) hzero, pow_zero,
-      one_smul, hA0]
+  exact apply_transvectionUnit_eq_self_of_forall_transvectionUnit_eq_sum_smul hij hA hw hbot c
 
 /-- **A vector of a weight dominating every weight is fixed by the positive root subgroups.** If
 every weight `a` of `ρ` is dominated by `l`, in the sense that each initial partial sum of `a` is
@@ -247,22 +369,9 @@ theorem IsRationalRep.apply_transvectionUnit_eq_self_of_forall_sum_le (h : IsRat
       ∑ k ∈ Finset.univ.filter fun k : Fin n ↦ (k : ℕ) < m, a k ≤
         ∑ k ∈ Finset.univ.filter fun k : Fin n ↦ (k : ℕ) < m, l k)
     {i j : Fin n} (hij : i < j) {w : W} (hw : w ∈ weightSpace ρ l) (c : ℂ) :
-    ρ (transvectionUnit hij.ne c) w = w := by
-  classical
-  refine h.apply_transvectionUnit_eq_self hij.ne hw (fun m hm ↦ ?_) c
-  by_contra hne
-  have hsum := hl _ hne ((i : ℕ) + 1)
-  have hsingle (a : Fin n) :
-      ∑ k ∈ Finset.univ.filter fun k : Fin n ↦ (k : ℕ) < (i : ℕ) + 1,
-        (Pi.single a (1 : ℤ) : Fin n → ℤ) k = if (a : ℕ) < (i : ℕ) + 1 then 1 else 0 := by
-    rw [Finset.sum_pi_single']
-    simp
-  have hj : ¬ (j : ℕ) < (i : ℕ) + 1 := by have := Fin.lt_def.mp hij; omega
-  simp only [Pi.add_apply, Pi.smul_apply, Pi.sub_apply, smul_sub, Finset.sum_add_distrib,
-    Finset.sum_sub_distrib, ← Finset.smul_sum, hsingle, Nat.lt_succ_self, ite_true, hj,
-    ite_false] at hsum
-  rw [nsmul_zero, sub_zero, Int.nsmul_eq_mul, mul_one] at hsum
-  omega
+    ρ (transvectionUnit hij.ne c) w = w :=
+  h.apply_transvectionUnit_eq_self hij.ne hw
+    (fun _ hm ↦ weightSpace_add_nsmul_single_sub_single_eq_bot_of_forall_sum_le hl hij hm) c
 
 /-! ## The highest weight -/
 
