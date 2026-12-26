@@ -28,7 +28,8 @@ projected squares are (`CategoryTheory.IsPushout.fst`, `CategoryTheory.IsPushout
 `CategoryTheory.IsPushout.prod`, and their pullback counterparts). Epimorphisms and monomorphisms
 in `C × D` are likewise characterized componentwise (`CategoryTheory.Prod.epi_iff`,
 `CategoryTheory.Prod.mono_iff`), and the projections `Prod.fst C D` and `Prod.snd C D` preserve
-epimorphisms, monomorphisms, limits of arbitrary size, and colimits of arbitrary size.
+epimorphisms, monomorphisms, limits of arbitrary size, and colimits of arbitrary size. They also
+jointly reflect colimits (`CategoryTheory.Limits.Cocone.isColimitOfProd`).
 
 Products of natural transformations compose componentwise
 (`CategoryTheory.NatTrans.prod_comp_prod`).
@@ -260,6 +261,20 @@ instance preservesColimitsOfSize_snd : Limits.PreservesColimitsOfSize.{w', w} (P
     (NatIso.ofComponents fun _ ↦ Iso.refl _)
 
 end Prod
+
+/-- The two projections jointly reflect colimits: a cocone in a product of two categories is a
+colimit as soon as both of its projections are. This is the binary analogue of
+`CategoryTheory.Limits.Cocone.isColimitOfPiEval`. -/
+def Limits.Cocone.isColimitOfProd {J : Type*} [Category* J] {F : J ⥤ C × D} (c : Limits.Cocone F)
+    (h₁ : Limits.IsColimit ((Prod.fst C D).mapCocone c))
+    (h₂ : Limits.IsColimit ((Prod.snd C D).mapCocone c)) : Limits.IsColimit c where
+  desc s := Prod.mkHom (h₁.desc ((Prod.fst C D).mapCocone s))
+    (h₂.desc ((Prod.snd C D).mapCocone s))
+  fac s j := Prod.hom_ext (h₁.fac ((Prod.fst C D).mapCocone s) j)
+    (h₂.fac ((Prod.snd C D).mapCocone s) j)
+  uniq s m hm := Prod.hom_ext
+    (h₁.uniq ((Prod.fst C D).mapCocone s) m.1 fun j ↦ congrArg _root_.Prod.fst (hm j))
+    (h₂.uniq ((Prod.snd C D).mapCocone s) m.2 fun j ↦ congrArg _root_.Prod.snd (hm j))
 
 end CategoryTheory
 
