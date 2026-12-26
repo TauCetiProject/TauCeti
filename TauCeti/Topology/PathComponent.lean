@@ -41,6 +41,9 @@ gives local path connectedness of the subspace.
   points of its component (`TauCeti.PathComponentBasepoints.joined_point_mk`).
 * `Continuous.pathComponent_subset_preimage`: the preimage of a union of path components under a
   continuous map is a union of path components.
+* `ContinuousMap.finite_zerothHomotopy_of_finite_image_preimage_pathComponent`: a space has
+  finitely many path components if the target does and only finitely many source components
+  map into each target component.
 * `IsClopen.pathComponent_subset`: a clopen set is a union of path components.
 * `IsClopen.isPathConnected_iff_subset_pathComponent`: a clopen set containing `y` is
   path-connected exactly when it lies in the path component of `y`.
@@ -247,6 +250,28 @@ theorem Continuous.pathComponent_subset_preimage {X Y : Type*} [TopologicalSpace
     (ht : ∀ y ∈ t, pathComponent y ⊆ t) {x : X} (hx : x ∈ f ⁻¹' t) :
     pathComponent x ⊆ f ⁻¹' t :=
   fun _ hz ↦ ht _ hx (hf.mapsTo_pathComponent x hz)
+
+open Set in
+/-- If the target has finitely many path components and only finitely many components
+of the source map into each of them, the source has finitely many path components.
+It suffices to check target components meeting the image. -/
+theorem ContinuousMap.finite_zerothHomotopy_of_finite_image_preimage_pathComponent
+    {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] (f : C(X, Y))
+    [Finite (ZerothHomotopy Y)]
+    (h : ∀ x, (ZerothHomotopy.mk '' (f ⁻¹' pathComponent (f x))).Finite) :
+    Finite (ZerothHomotopy X) := by
+  let q : ZerothHomotopy X → ZerothHomotopy Y :=
+    ZerothHomotopy.lift (fun x ↦ .mk (f x))
+      fun _ _ γ ↦ ZerothHomotopy.sound (γ.map f.continuous)
+  refine finite_univ_iff.mp (Finite.of_finite_fibers q (toFinite _) ?_)
+  rintro _ ⟨c, -, rfl⟩
+  obtain ⟨x, rfl⟩ := ZerothHomotopy.mk_surjective c
+  refine (h x).subset ?_
+  rintro c ⟨-, hc⟩
+  obtain ⟨y, rfl⟩ := ZerothHomotopy.mk_surjective c
+  have heq := mem_singleton_iff.mp hc
+  simp only [q, ZerothHomotopy.lift_mk] at heq
+  exact ⟨y, mem_pathComponent_iff.mpr (ZerothHomotopy.mk_eq_mk_iff.mp heq.symm), rfl⟩
 
 /-- **A clopen set is a union of path components.** A clopen set contains the connected component,
 hence the path component, of each of its points. -/
