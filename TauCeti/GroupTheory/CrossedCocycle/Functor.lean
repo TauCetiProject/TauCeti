@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.Grp.Basic
 public import Mathlib.CategoryTheory.Types.Basic
+public import Mathlib.CategoryTheory.Yoneda
 public import TauCeti.GroupTheory.CrossedCocycle.Basic
 
 /-!
@@ -34,6 +35,11 @@ crossed cocycles for the pulled-back actions `φ_X ∘ η`, with its value on a 
   cocycles for `φ X`.
 * `TauCeti.crossedCocycleFunctor_map_eq_map`: a morphism `f` acts by the change of coefficients
   along `P f`.
+* `TauCeti.crossedCocycleFunctor.homEquiv_comp_apply`: the values of the crossed cocycle that a
+  composite classifies, if the functor is corepresentable.
+* `TauCeti.crossedCocycleFunctor.homEquiv_comp_apply_of_homEquiv_apply_eq`: if `t` classifies the
+  restriction along `f` of the universal crossed cocycle, then `t ≫ p` classifies the restriction
+  of the crossed cocycle of `p`.
 * `TauCeti.crossedCocycleFunctorComap_app_apply`: the restriction at `X` sends `c` to `c.comap η`.
 
 ## References
@@ -46,7 +52,7 @@ public section
 
 open CategoryTheory
 
-universe v u u₁ w
+universe v u u₁ w w' w''
 
 namespace TauCeti
 
@@ -88,6 +94,39 @@ lemma crossedCocycleFunctor_obj (X : C) :
 lemma crossedCocycleFunctor_map_eq_map {X Y : C} (f : X ⟶ Y) (c : CrossedCocycle (φ X)) :
     (crossedCocycleFunctor P φ hφ).map f c = c.map (P.map f).hom (hφ f) :=
   (rfl)
+
+/-- If `A` corepresents the crossed cocycles, then the crossed cocycle classified by `p ≫ g` has
+the values of the crossed cocycle classified by `p`, mapped along `P g`. -/
+theorem crossedCocycleFunctor.homEquiv_comp_apply {A S T : C}
+    (e : (crossedCocycleFunctor P φ hφ).CorepresentableBy A) (p : A ⟶ S) (g : S ⟶ T) (γ : Γ) :
+    DFunLike.coe (F := CrossedCocycle (φ T)) (e.homEquiv (p ≫ g)) γ =
+      P.map g (DFunLike.coe (F := CrossedCocycle (φ S)) (e.homEquiv p) γ) :=
+  (congrArg (fun c : CrossedCocycle (φ T) ↦ c γ)
+    ((e.homEquiv_comp g p).trans (crossedCocycleFunctor_map_eq_map _ _ _ g _))).trans
+      (CrossedCocycle.map_apply _ _ _ γ)
+
+/-- Let `A` and `A'` corepresent the crossed cocycles of `Δ` and of `Δ'` with values in `P`, and let
+`f : Δ → Δ'` be a map. Suppose that the crossed cocycle classified by `t : A ⟶ A'` takes at `δ` the
+value of the universal crossed cocycle of `Δ'` at `f δ`. Then the same holds for the crossed
+cocycles classified by `t ≫ p` and `p`. -/
+theorem crossedCocycleFunctor.homEquiv_comp_apply_of_homEquiv_apply_eq
+    {Δ : Type w'} [Monoid Δ] {Δ' : Type w''} [Monoid Δ']
+    (ψ : ∀ X, Δ →* MulAut (P.obj X))
+    (hψ : ∀ ⦃X Y : C⦄ (f : X ⟶ Y) (δ : Δ) (n : P.obj X), P.map f (ψ X δ n) = ψ Y δ (P.map f n))
+    (ψ' : ∀ X, Δ' →* MulAut (P.obj X))
+    (hψ' : ∀ ⦃X Y : C⦄ (f : X ⟶ Y) (δ : Δ') (n : P.obj X),
+      P.map f (ψ' X δ n) = ψ' Y δ (P.map f n))
+    {A A' S : C} (e : (crossedCocycleFunctor P ψ hψ).CorepresentableBy A)
+    (e' : (crossedCocycleFunctor P ψ' hψ').CorepresentableBy A') {f : Δ → Δ'} {t : A ⟶ A'}
+    (ht : ∀ δ, DFunLike.coe (F := CrossedCocycle (ψ A')) (e.homEquiv t) δ =
+      DFunLike.coe (F := CrossedCocycle (ψ' A')) (e'.homEquiv (𝟙 A')) (f δ))
+    (p : A' ⟶ S) (δ : Δ) :
+    DFunLike.coe (F := CrossedCocycle (ψ S)) (e.homEquiv (t ≫ p)) δ =
+      DFunLike.coe (F := CrossedCocycle (ψ' S)) (e'.homEquiv p) (f δ) := by
+  refine (homEquiv_comp_apply _ _ _ e t p δ).trans ?_
+  refine (congrArg (P.map p) (ht δ)).trans ?_
+  refine (homEquiv_comp_apply _ _ _ e' (𝟙 A') p (f δ)).symm.trans ?_
+  rw [Category.id_comp]
 
 section Comap
 

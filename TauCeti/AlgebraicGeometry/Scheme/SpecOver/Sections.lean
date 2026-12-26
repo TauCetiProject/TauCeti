@@ -13,12 +13,20 @@ public import Mathlib.AlgebraicGeometry.Group.Affine
 The self-algebra of a commutative ring `R` gives the tensor unit over `Spec R`
 (`Scheme.Spec_asOver_self_eq_tensorUnit`). For a monoid scheme over this base,
 `specSectionsMulEquiv` identifies its monoid of sections with its monoid of
-`R`-valued points.
+`R`-valued points. `algSpec` maps rational points as composition of the corresponding
+algebra maps does.
+
+## Main results
+
+* `AlgebraicGeometry.specSectionsMulEquiv`: sections of a monoid scheme over `Spec R` and its
+  points with values in the identity `R`-algebra.
+* `TauCeti.comp_algSpec_map_eq_of_comp_eq`: if `p` is the composite of `t` with `p'`, then `Spec t`
+  maps the rational point of `p'` to the rational point of `p`.
 -/
 
 public section
 
-open CategoryTheory MonoidalCategory CartesianMonoidalCategory
+open CategoryTheory MonoidalCategory CartesianMonoidalCategory Opposite
 open scoped MonObj
 
 universe u
@@ -69,3 +77,35 @@ theorem toUnit_comp_specSectionsMulEquiv_symm
   rw [← specSectionsMulEquiv_apply R, MulEquiv.apply_symm_apply]
 
 end AlgebraicGeometry
+
+namespace TauCeti
+
+open AlgebraicGeometry
+
+variable (R : Type u) [CommRing R]
+
+/-- Let the rational points `x` and `x'` of `Spec A` and `Spec A'` correspond to the algebra maps
+`p` and `p'`. If `p` is the composite of `t : A ⟶ A'` with `p'`, then `Spec t` maps `x'` to `x`. -/
+lemma comp_algSpec_map_eq_of_comp_eq {A A' : CommAlgCat.{u} R} {t : A ⟶ A'} {p : A ⟶ .of R R}
+    {p' : A' ⟶ .of R R} (h : t ≫ p' = p)
+    {x : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ (algSpec (CommRingCat.of R)).obj (op A)}
+    {x' : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ (algSpec (CommRingCat.of R)).obj (op A')}
+    (hx : toUnit ((algSpec (CommRingCat.of R)).obj (op (.of R R))) ≫ x =
+      (algSpec (CommRingCat.of R)).map p.op)
+    (hx' : toUnit ((algSpec (CommRingCat.of R)).obj (op (.of R R))) ≫ x' =
+      (algSpec (CommRingCat.of R)).map p'.op) :
+    x' ≫ (algSpec (CommRingCat.of R)).map t.op = x := by
+  -- The structure morphism of `Spec R` is inverse to the unit isomorphism, so it can be cancelled.
+  have hm : toUnit ((algSpec (CommRingCat.of R)).obj (op (.of R R))) ≫
+      x' ≫ (algSpec (CommRingCat.of R)).map t.op = toUnit _ ≫ x := by
+    rw [hx, ← Category.assoc, hx']
+    exact ((algSpec (CommRingCat.of R)).map_comp _ _).symm.trans
+      (congrArg (fun q : A ⟶ .of R R ↦ (algSpec (CommRingCat.of R)).map q.op) h)
+  -- Instance search does not find Mathlib's `braidedAlgSpec` at the base `CommRingCat.of R`.
+  let : (algSpec (CommRingCat.of R)).Braided := braidedAlgSpec
+  let e := Functor.Monoidal.εIso (algSpec (CommRingCat.of R))
+  have he : toUnit ((algSpec (CommRingCat.of R)).obj (op (.of R R))) = e.inv := toUnit_unique _ _
+  rw [he] at hm
+  exact (cancel_epi e.inv).1 hm
+
+end TauCeti
