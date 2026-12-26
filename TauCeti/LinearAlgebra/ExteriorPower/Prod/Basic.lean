@@ -42,6 +42,8 @@ three modules does not depend on the bracketing. Compatibility with scalar exten
   `⋀ⁿ (M × N) ≃ ⨁ᵢ ⋀ⁱ M ⊗ ⋀ⁿ⁻ⁱ N`, `i = 0, …, n`.
 * `TauCeti.exteriorPower.prodEquivTensor_symm_lof_tmul_ιMulti`: its inverse sends a tensor of
   pure wedges to the concatenated wedge, the `M` factors first.
+* `TauCeti.exteriorPower.wedgeTensor_injective`: the wedge product `⋀ᵖ M ⊗ ⋀^q N → ⋀ⁿ (M × N)` is
+  injective.
 * `TauCeti.exteriorPower.prodEquivTensor_map_prodMap`: naturality in both modules.
 * `TauCeti.exteriorPower.prodEquivTensor_zero_ιMulti`, `prodEquivTensor_one_ιMulti`: in degrees
   zero and one it is the unit comparison and the direct sum comparison.
@@ -375,6 +377,20 @@ theorem prodEquivTensor_ιMulti_append (n : ℕ) (i : Fin (n + 1)) (m : Fin i �
       DirectSum.lof R _ _ i
         (_root_.exteriorPower.ιMulti R i m ⊗ₜ _root_.exteriorPower.ιMulti R (n - i) m') := by
   rw [← prodEquivTensor_symm_lof_tmul_ιMulti, LinearEquiv.apply_symm_apply]
+
+/-- For `p + q = n`, the wedge product `⋀ᵖ M ⊗ ⋀^q N → ⋀ⁿ (M × N)` is injective: it is the
+inclusion of a summand of the exterior sum comparison. -/
+theorem wedgeTensor_injective {p q n : ℕ} (h : p + q = n) :
+    Function.Injective (wedgeTensor R M N p q n h) := by
+  obtain rfl : q = n - p := by omega
+  have hp : p < n + 1 := by omega
+  intro x y hxy
+  have hlof := (prodEquivTensor R M N n).symm.injective
+    ((prodEquivTensor_symm_lof n ⟨p, hp⟩ x).trans
+      (hxy.trans (prodEquivTensor_symm_lof n ⟨p, hp⟩ y).symm))
+  rw [DirectSum.lof_eq_of, DirectSum.lof_eq_of] at hlof
+  exact DirectSum.of_injective
+    (β := fun i : Fin (n + 1) ↦ ⋀[R]^(i : ℕ) M ⊗[R] ⋀[R]^(n - i) N) ⟨p, hp⟩ hlof
 
 section map
 
