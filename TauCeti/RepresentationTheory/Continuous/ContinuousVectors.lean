@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Basic
 public import TauCeti.RepresentationTheory.Continuous.Basic
+public import TauCeti.RepresentationTheory.Continuous.LinHom
+import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
+import Mathlib.Topology.Baire.LocallyCompactRegular
 
 /-!
 # Continuous vectors of a representation
@@ -25,7 +28,9 @@ limit of continuous vectors is then a locally uniform limit of continuous maps.
 The main example is conjugation of operators. If `π` and `ρ` are strongly continuous
 representations on Banach spaces `V` and `W`, then `T ↦ ρ g ∘ T ∘ π g⁻¹` is in general not strongly
 continuous on `V →L[𝕜] W` with the operator norm, and its continuous vectors are the operators `T`
-whose conjugates depend continuously on `g` in the operator norm.
+whose conjugates depend continuously on `g` in the operator norm. When `G` is locally compact they
+form a closed subspace (`ContRepresentation.isClosed_continuousVectors_linHom`), since the
+operators `π g` and `ρ g` are then bounded uniformly near each point.
 -/
 
 public section
@@ -57,7 +62,7 @@ theorem mem_continuousVectors {v : V} :
   Iff.rfl
 
 /-- The continuous vectors form a `G`-stable submodule. -/
-theorem apply_mem_continuousVectors [ContinuousMul G] (h : G) {v : V}
+theorem apply_mem_continuousVectors [SeparatelyContinuousMul G] (h : G) {v : V}
     (hv : v ∈ π.continuousVectors) : π h v ∈ π.continuousVectors :=
   ((mem_continuousVectors.1 hv).comp (continuous_mul_const h)).congr fun g ↦ by
     simp only [Function.comp_apply, map_mul, mul_apply_eq_comp]
@@ -94,5 +99,34 @@ theorem isClosed_continuousVectors
     _ < ε := by rwa [lt_div_iff₀' hC'] at hvw
 
 end Normed
+
+section LinHom
+
+variable {𝕜 G V W : Type*} [RCLike 𝕜] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+  [NormedAddCommGroup V] [NormedSpace 𝕜 V] [NormedAddCommGroup W] [NormedSpace 𝕜 W]
+  {π : ContRepresentation 𝕜 G V} {ρ : ContRepresentation 𝕜 G W}
+
+/-- **Norm continuity of conjugates is a closed condition.** For strongly continuous representations
+`π` and `ρ` of a locally compact group, the operators `T` for which `g ↦ ρ g ∘ T ∘ π g⁻¹` is
+continuous in the operator norm are closed in the operator norm. -/
+theorem isClosed_continuousVectors_linHom [WeaklyLocallyCompactSpace G]
+    (hπ : ∀ v, Continuous fun g ↦ π g v) (hρ : ∀ w, Continuous fun g ↦ ρ g w) :
+    IsClosed ((linHom π ρ).continuousVectors : Set (V →L[𝕜] W)) := by
+  let : NormedSpace ℝ V := NormedSpace.restrictScalars ℝ 𝕜 V
+  let : NormedSpace ℝ W := NormedSpace.restrictScalars ℝ 𝕜 W
+  refine isClosed_continuousVectors fun g₀ ↦ ?_
+  obtain ⟨K, hK, hKg⟩ := exists_compact_mem_nhds g₀
+  obtain ⟨Cπ, hCπ0, hCπ⟩ := exists_norm_apply_le_of_isCompact_of_baire hπ hK.inv
+  obtain ⟨Cρ, hCρ0, hCρ⟩ := exists_norm_apply_le_of_isCompact_of_baire hρ hK
+  refine ⟨Cρ * Cπ, eventually_of_mem hKg fun g hg T ↦
+    ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_⟩
+  rw [linHom_apply_apply]
+  calc ‖ρ g (T (π g⁻¹ v))‖ ≤ Cρ * ‖T (π g⁻¹ v)‖ := hCρ g hg _
+    _ ≤ Cρ * (‖T‖ * (Cπ * ‖v‖)) := by
+      gcongr
+      exact (T.le_opNorm _).trans (by gcongr; exact hCπ _ (Set.inv_mem_inv.2 hg) v)
+    _ = Cρ * Cπ * ‖T‖ * ‖v‖ := by ring
+
+end LinHom
 
 end ContRepresentation

@@ -103,23 +103,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
   {m s q : ℝ}
 
-/-- **The conjugate of an extension is the extension of the conjugate.** Let a group `G` act on the
-smooth sections of `E` and `F` by representations `σ` and `τ` covering diffeomorphisms of `M`, and
-let `P : Γ(E) → Γ(F)` be a classical pseudodifferential operator of order `m`. For `q ≤ s - m`, the
-conjugate by `g` of the extension `H^s(M; E) → H^q(M; F)` of `P` is the extension of
-`τ g ∘ P ∘ σ g⁻¹`. -/
-theorem linHom_sectionChartSobolevExtension
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hq : q ≤ s - m) (g : G) :
-    linHom (sectionChartSobolevRepresentation he ψ t ρ hρ b hψ hρψ σ hσ s)
-        (sectionChartSobolevRepresentation he' φ t' χ hχ b' hφ hχφ τ hτ q) g
-        (sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s q) =
-      sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' (τ g ∘ₗ P ∘ₗ σ g⁻¹) s q :=
-  (LinearMap.rangeClosureExtension_eq _ fun u ↦ by
-    rw [linHom_apply_apply]
-    simp only [sectionChartSobolevRepresentation_toSectionChartSobolevSpace,
-      sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hP hψ hρψ hq,
-      LinearMap.comp_apply]).symm
-
 /-- **Continuous families of conjugates are norm continuous.** Let a topological group `G` act on
 the smooth sections of `E` and `F` by representations `σ` and `τ` covering diffeomorphisms of `M`.
 If the conjugates `τ g ∘ P ∘ σ g⁻¹` of a classical pseudodifferential operator `P` of order `m` are
