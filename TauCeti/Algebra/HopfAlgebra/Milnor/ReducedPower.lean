@@ -14,6 +14,7 @@ import Mathlib.Data.List.Lex
 import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.CharP.Lemmas
+import TauCeti.Algebra.Polynomial.BigOperators
 import TauCeti.Data.Finsupp.Weight
 import TauCeti.LinearAlgebra.Dual.Basis
 import TauCeti.LinearAlgebra.LinearIndependent.Lemmas
@@ -266,21 +267,16 @@ private theorem totalPower_prod (c : ℕ →₀ ℕ) :
     (totalPower R p (c.prod fun s k ↦ xi (s + 1) ^ k)).natDegree ≤ c.weight (fun s ↦ p ^ s) ∧
       (totalPower R p (c.prod fun s k ↦ xi (s + 1) ^ k)).coeff (c.weight fun s ↦ p ^ s) =
         c.prod fun s k ↦ xi s ^ k := by
-  induction c using Finsupp.induction_linear with
-  | zero => simp
-  | add c d hc hd =>
-    rw [Finsupp.prod_add_index' (by simp) fun _ _ _ ↦ pow_add _ _ _,
-      Finsupp.prod_add_index' (by simp) fun _ _ _ ↦ pow_add _ _ _, map_mul, map_add]
-    exact ⟨natDegree_mul_le_of_le hc.1 hd.1,
-      by rw [coeff_mul_add_eq_of_natDegree_le hc.1 hd.1, hc.2, hd.2]⟩
-  | single s k =>
-    have h : (C (xi (s + 1)) + C (xi s) * X ^ p ^ s : (MilnorHopfAlgebra R p)[X]).natDegree ≤
-        p ^ s := by compute_degree
-    rw [Finsupp.prod_single_index (by simp), Finsupp.prod_single_index (by simp), map_pow,
-      totalPower_xi_succ, Finsupp.weight_single, smul_eq_mul]
-    refine ⟨natDegree_pow_le_of_le k h, ?_⟩
-    rw [coeff_pow_of_natDegree_le h]
-    simp [coeff_C, (expChar_pos R p).ne']
+  have h (s : ℕ) : (C (xi (s + 1)) + C (xi s) * X ^ p ^ s : (MilnorHopfAlgebra R p)[X]).natDegree ≤
+      p ^ s := by compute_degree
+  have hpow (s : ℕ) (_ : s ∈ c.support) := natDegree_pow_le_of_le (c s) (h s)
+  simp only [Finsupp.prod, Finsupp.weight_apply, Finsupp.sum, smul_eq_mul, map_prod, map_pow,
+    totalPower_xi_succ]
+  refine ⟨(natDegree_prod_le _ _).trans (Finset.sum_le_sum hpow), ?_⟩
+  rw [coeff_prod_sum_eq_of_natDegree_le _ _ _ hpow]
+  refine Finset.prod_congr rfl fun s _ ↦ ?_
+  rw [coeff_pow_of_natDegree_le (h s)]
+  simp [coeff_C, (expChar_pos R p).ne']
 
 /-- The value of `P^i φ` on the monomial of an admissible sequence `j, j₁, …` with `j ≤ i`: it is
 the value of `φ` on the monomial of `j₁, …` if `i = j`, and zero otherwise. -/
