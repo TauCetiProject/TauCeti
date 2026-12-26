@@ -16,8 +16,15 @@ A differentiable map whose derivative satisfies `‖f′ x‖ ≤ C` for a real 
 bounds usually arise; it saves converting the bound to an `ℝ≥0` constant at each use.
 
 The `HasFDerivAt` form with an `ℝ≥0` constant is `TauCeti.lipschitzWith_of_norm_hasFDerivAt_le` in
-`TauCeti.Analysis.Calculus.MeanValue`. This lemma is kept in a separate module depending only on
-Mathlib's mean value theorem, so that its users need not import that larger file.
+`TauCeti.Analysis.Calculus.MeanValue`.
+
+Likewise, a map differentiable on an open convex set `U`, with derivative of norm at most `C`
+there, is `C`-Lipschitz on `U` (`DifferentiableOn.lipschitzOnWith_of_norm_fderiv_le`): this is
+Mathlib's `Convex.lipschitzOnWith_of_nnNorm_fderiv_le`, with the pointwise differentiability read
+off from differentiability on the open set and the bound stated on the real norm.
+
+These lemmas are kept in a separate module depending only on Mathlib's mean value theorem, so that
+their users need not import that larger file.
 -/
 
 public section
@@ -36,3 +43,13 @@ theorem lipschitzWith_of_norm_fderiv_le {𝕜 E F : Type*} [NontriviallyNormedFi
     exact le_max_of_le_left (hC x)
 
 end TauCeti
+
+/-- **A map with bounded derivative is Lipschitz.** On an open convex set `U`, a map that is
+differentiable on `U` with derivative of norm at most `C` there is `C`-Lipschitz on `U`. -/
+theorem DifferentiableOn.lipschitzOnWith_of_norm_fderiv_le {𝕜 E F : Type*}
+    [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F] {f : E → F} {U : Set E} {C : NNReal}
+    (hf : DifferentiableOn 𝕜 f U) (hU : IsOpen U) (hUc : Convex ℝ U)
+    (hb : ∀ x ∈ U, ‖fderiv 𝕜 f x‖ ≤ C) : LipschitzOnWith C f U :=
+  hUc.lipschitzOnWith_of_nnNorm_fderiv_le (𝕜 := 𝕜)
+    (fun _ hx ↦ hf.differentiableAt (hU.mem_nhds hx)) fun x hx ↦ NNReal.coe_le_coe.1 (hb x hx)
