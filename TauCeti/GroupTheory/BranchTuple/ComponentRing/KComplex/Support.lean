@@ -139,9 +139,10 @@ theorem kHomologyGrading_piece_eq_bot_of_bijOn_stabilizationSum_mul
   · exact (hU p (by omega)).surjOn.congr fun x _ ↦ hc x
   · exact fun _ ↦ (hU (p + 1) (by omega)).injOn.congr fun x _ ↦ hc x
 
-/-- For a finite group and a nonsplitting class, a single threshold works for all chain
-degrees, positive block lengths divisible by the class order, and commutative coefficient
-rings in which the group order is a unit. -/
+/-- For a finite group and a nonsplitting class `c`, there is a single `A₁` such that
+`H_q K(R)` vanishes in internal degrees above `A₁ + m + q` for every chain degree `q`,
+every positive block length `m` satisfying `a ^ m = 1` for all `a ∈ c`, and every commutative
+coefficient ring in which the group order is a unit. -/
 theorem exists_kHomologyGrading_piece_eq_bot [Finite G] (hc : c.IsNonsplitting) :
     ∃ A₁ : ℕ, ∀ m : ℕ, m ≠ 0 → (∀ a ∈ c.carrier, a ^ m = 1) →
       ∀ (k : Type v) [CommRing k], IsUnit (Nat.card G : k) →
