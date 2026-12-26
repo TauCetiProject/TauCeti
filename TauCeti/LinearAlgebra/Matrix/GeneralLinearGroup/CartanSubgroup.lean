@@ -101,9 +101,9 @@ namespace MulAut
 variable {R : Type*} [CommRing R] [NoZeroDivisors R]
   {C H : Subgroup (GL (Fin 2) R)} {x : GL (Fin 2) R}
 
-/-- **Cartan rigidity.** If an automorphism sends even one element of a
-self-centralizing subgroup with nonscalar square into a Cartan normalizer,
-it sends the whole subgroup onto the Cartan. -/
+/-- **Cartan rigidity.** Let `C` and `H` be self-centralizing subgroups, with
+`C` of index two in its normalizer. If an automorphism sends even one element
+of `H` with nonscalar square into the normalizer of `C`, it sends `H` onto `C`. -/
 theorem smul_eq_of_smul_mem_normalizer_of_sq_notMem_center_GL_fin_two
     (e : MulAut (GL (Fin 2) R))
     (hC : centralizer (C : Set (GL (Fin 2) R)) = C)
@@ -190,8 +190,9 @@ theorem smul_diagonalTorus_eq_of_forall_mem_normalizer
   exact e.smul_eq_of_smul_mem_normalizer_of_sq_notMem_center_GL_fin_two hC hi
     centralizer_diagonalTorus (mem_diagonalTorus_iff_exists_diagGL.mpr ⟨_, rfl⟩) ha (h a)
 
-/-- **Serre's Proposition 14, non-split case.** A conjugate of the non-split
-torus of a separable quadratic extension inside a Cartan normalizer is the Cartan. -/
+/-- **Serre's Proposition 14, non-split case.** Let `C` be a self-centralizing
+subgroup of index two in its normalizer. If a conjugate of the non-split torus
+of a separable quadratic extension lies in the normalizer of `C`, it equals `C`. -/
 theorem smul_gl2NonSplitTorus_eq_of_le_normalizer [Algebra.IsSeparable K E]
     (e : MulAut (GL (Fin 2) K))
     (hC : centralizer (C : Set (GL (Fin 2) K)) = C)
