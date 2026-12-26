@@ -371,6 +371,17 @@ class ExportTests(unittest.TestCase):
         self.assertEqual(gamma["type"], plain)
         self.assertEqual([a["binder"] for a in gamma["args"]], [binder])
 
+    def test_greater_than_in_a_page_attribute_is_not_text(self):
+        doc, db = self.ws.docs()
+        page = doc / "Demo" / "Sub" / "B.html"
+        text = page.read_text()
+        start = text.index('<span class="decl_args">', text.index('id="Demo.Sub.gamma"'))
+        end = text.index('<span class="decl_args"> :</span>', start)
+        shown = '<span class="fn" title="i ∈ t.bind fun p => {p.1}">n</span>'
+        page.write_text(text[:start] + f'<span class="decl_args">({shown} : Nat)</span>' + text[end:])
+        gamma = statements.collect(doc, db, self.ws.repo, "Demo", self.ws.analyzed)["declarations"]["Demo.Sub.gamma"]
+        self.assertEqual(gamma["args"], [{"binder": "(n : Nat)", "implicit": False}])
+
     def test_literal_contents_are_compared_with_the_page(self):
         def collect(database_type, page_type):
             doc, db = self.ws.docs()
