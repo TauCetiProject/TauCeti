@@ -174,7 +174,7 @@ theorem intCast_gramDet_eq_form_gramDet {ι : Type v} [Fintype ι] [DecidableEq 
   rw [gramDet_def, Int.cast_det, LinearMap.BilinForm.gramDet_def]
   congr 1
   ext i j
-  exact L.intCast_gramMatrix_apply e i j
+  simpa only [Matrix.map_apply, Matrix.of_apply] using L.intCast_gramMatrix_apply e i j
 
 /-- Reindexing a carrier basis simultaneously reindexes the rows and columns of its Gram matrix. -/
 theorem gramMatrix_reindex {ι : Type v} {κ : Type w}

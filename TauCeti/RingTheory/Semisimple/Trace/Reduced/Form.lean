@@ -192,14 +192,15 @@ theorem regularDiscr_eq_deg_pow_mul_semisimpleReducedTraceDiscr [Algebra.IsCentr
     [IsSimpleRing B] [FiniteDimensional F B] (v : ι → B) :
     Algebra.regularDiscr F v =
       (deg F B : F) ^ Fintype.card ι * semisimpleReducedTraceDiscr F v := by
-  rw [Algebra.regularDiscr_def, semisimpleReducedTraceDiscr_def, ← Matrix.det_smul]
-  congr 1
-  ext i j
-  rw [Matrix.smul_apply, Matrix.of_apply, Matrix.of_apply, smul_eq_mul,
-    Algebra.regularTraceForm_apply_eq_trace_mulLeft, trace_mulLeft_eq_deg_mul_reducedTrace]
-  by_cases hdeg : (deg F B : F) = 0
-  · rw [hdeg, zero_mul, zero_mul]
-  · rw [semisimpleReducedTrace_eq_reducedTrace_of_ne_zero hdeg]
+  have hform : Algebra.regularTraceForm F B = (deg F B : F) • semisimpleReducedTraceForm F B := by
+    refine LinearMap.ext₂ fun x y ↦ ?_
+    rw [LinearMap.smul_apply, LinearMap.smul_apply, semisimpleReducedTraceForm_apply, smul_eq_mul,
+      Algebra.regularTraceForm_apply_eq_trace_mulLeft, trace_mulLeft_eq_deg_mul_reducedTrace]
+    by_cases hdeg : (deg F B : F) = 0
+    · rw [hdeg, zero_mul, zero_mul]
+    · rw [semisimpleReducedTrace_eq_reducedTrace_of_ne_zero hdeg]
+  rw [Algebra.regularDiscr_eq_gramDet, semisimpleReducedTraceDiscr_eq_gramDet, hform,
+    LinearMap.BilinForm.gramDet_smul_left]
 
 /-- **The reduced trace discriminant of a basis is nonzero**, for a semisimple algebra over a field
 of characteristic zero. -/

@@ -107,20 +107,14 @@ theorem discr_sum_smul {S : Type*} [CommRing S] [Algebra S R] (b : ι → ℍ[R,
 the family in `b`. -/
 theorem exists_discr_eq_sq_mul_of_mem_span {S : Type*} [CommRing S] [Algebra S R]
     {b x : ι → ℍ[R,c₁,c₂,c₃]} (hx : ∀ i, x i ∈ Submodule.span S (Set.range b)) :
-    ∃ c : S, discr x = algebraMap S R c ^ 2 * discr b := by
-  choose p hp using fun i => (Submodule.mem_span_range_iff_exists_fun S).1 (hx i)
-  refine ⟨(Matrix.of fun i j => p j i).det, ?_⟩
-  rw [← discr_sum_smul]
-  simp only [Matrix.of_apply, hp]
+    ∃ c : S, discr x = algebraMap S R c ^ 2 * discr b :=
+  BilinForm.exists_gramDet_eq_sq_mul_of_mem_span _ hx
 
 /-- Scaling a family by `s` multiplies its discriminant by `s ^ (2 n)`, where `n` is the size of
 the family. -/
 theorem discr_smul {S : Type*} [CommRing S] [Algebra S R] (s : S) (b : ι → ℍ[R,c₁,c₂,c₃]) :
-    discr (s • b) = algebraMap S R s ^ (2 * Fintype.card ι) * discr b := by
-  have hb : s • b = fun j => ∑ i, diagonal (fun _ => s) i j • b i :=
-    funext fun j => by simp [diagonal_apply]
-  rw [hb, discr_sum_smul, det_diagonal, Finset.prod_const, Finset.card_univ, map_pow, ← pow_mul,
-    mul_comm (Fintype.card ι)]
+    discr (s • b) = algebraMap S R s ^ (2 * Fintype.card ι) * discr b :=
+  BilinForm.gramDet_smul _ s b
 
 /-- **The discriminant of the basis `1, i, j, k`** is `-(c₃ (c₂² + 4 c₁))²`. -/
 theorem discr_basisOneIJK :
@@ -138,13 +132,11 @@ multiplication by `x` is `2 trd x`, so the regular discriminant of a family of `
 `2 ^ n` times its reduced trace discriminant. -/
 theorem regularDiscr_eq_two_pow_mul_discr (b : ι → ℍ[R,c₁,c₂,c₃]) :
     Algebra.regularDiscr R b = 2 ^ Fintype.card ι * discr b := by
-  have hgram : (Matrix.of fun i j => Algebra.regularTraceForm R ℍ[R,c₁,c₂,c₃] (b i) (b j)) =
-      (2 : R) • Matrix.of fun i j => reducedTraceForm c₁ c₂ c₃ (b i) (b j) := by
-    refine Matrix.ext fun i j => ?_
-    rw [of_apply, Algebra.regularTraceForm_apply, Matrix.smul_apply, of_apply,
-      reducedTraceForm_apply, smul_eq_mul, ← trace_mulLeft]
-    exact congrArg _ (LinearMap.ext fun _ => by simp [mul_assoc])
-  rw [Algebra.regularDiscr_def, hgram, det_smul, discr, BilinForm.gramDet_def]
+  have hform : Algebra.regularTraceForm R ℍ[R,c₁,c₂,c₃] = (2 : R) • reducedTraceForm c₁ c₂ c₃ := by
+    refine LinearMap.ext₂ fun x y => ?_
+    rw [Algebra.regularTraceForm_apply_eq_trace_mulLeft, trace_mulLeft, LinearMap.smul_apply,
+      LinearMap.smul_apply, reducedTraceForm_apply, smul_eq_mul]
+  rw [Algebra.regularDiscr_eq_gramDet, discr_eq_gramDet, hform, BilinForm.gramDet_smul_left]
 
 /-- **Algebra equivalences preserve discriminants**, once `2` is regular. -/
 theorem discr_comp_algEquiv {d₁ d₂ d₃ : R} (h2 : IsRegular (2 : R))

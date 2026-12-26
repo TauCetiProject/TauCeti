@@ -35,6 +35,10 @@ the square of the index.
 
 * `LinearMap.BilinForm.gramDet_eq_det_toMatrix`: on a basis it is the determinant of the form.
 * `LinearMap.BilinForm.gramDet_sum_smul`: the change of family formula.
+* `LinearMap.BilinForm.exists_gramDet_eq_sq_mul_of_mem_span`: the Gram determinant of a family in
+  the span over a subring is a square in that subring times the Gram determinant of the generators.
+* `LinearMap.BilinForm.gramDet_smul_left`: scaling the form by `c` multiplies the Gram determinant
+  of a family of `n` elements by `c ^ n`.
 * `LinearMap.BilinForm.gramDet_smul`: scaling a family of `n` elements by `t` multiplies its Gram
   determinant by `t ^ (2 * n)`.
 * `LinearMap.BilinForm.gramDet_comp_isometryEquiv`: isometries preserve Gram determinants.
@@ -75,8 +79,15 @@ theorem gramDet_eq_det_toMatrix (B : BilinForm R M) (b : Basis ι R M) :
 /-- Reindexing a family does not change its Gram determinant. -/
 @[simp]
 theorem gramDet_comp_equiv {κ : Type*} [Fintype κ] [DecidableEq κ] (B : BilinForm R M) (v : ι → M)
-    (e : κ ≃ ι) : B.gramDet (v ∘ e) = B.gramDet v :=
-  det_submatrix_equiv_self e (Matrix.of fun i j ↦ B (v i) (v j))
+    (e : κ ≃ ι) : B.gramDet (v ∘ e) = B.gramDet v := by
+  rw [gramDet_def, gramDet_def, ← det_submatrix_equiv_self e]
+  exact congrArg det (Matrix.ext fun i j ↦ by simp)
+
+/-- Scaling the form by `c` multiplies the Gram determinant of a family by `c ^ Fintype.card ι`. -/
+theorem gramDet_smul_left (c : R) (B : BilinForm R M) (v : ι → M) :
+    (c • B).gramDet v = c ^ Fintype.card ι * B.gramDet v := by
+  rw [gramDet_def, gramDet_def, ← Matrix.det_smul]
+  exact congrArg det (Matrix.ext fun i j ↦ by simp)
 
 /-- Isometries of bilinear forms preserve Gram determinants. -/
 @[simp]
@@ -105,6 +116,17 @@ theorem gramDet_sum_smul (B : BilinForm R M) (v : ι → M) (P : Matrix ι ι S)
   rw [gramDet_def, hgram, det_mul, det_mul, det_transpose, gramDet_def, RingHom.map_det,
     RingHom.mapMatrix_apply]
   ring
+
+/-- The Gram determinant of a family in the `S`-span of a family `v` is the square of an element of
+`S` times that of `v`: the square of the determinant of a matrix over `S` expressing the family in
+`v`. -/
+theorem exists_gramDet_eq_sq_mul_of_mem_span (B : BilinForm R M) {v x : ι → M}
+    (hx : ∀ i, x i ∈ Submodule.span S (Set.range v)) :
+    ∃ c : S, B.gramDet x = algebraMap S R c ^ 2 * B.gramDet v := by
+  choose p hp using fun i ↦ (Submodule.mem_span_range_iff_exists_fun S).1 (hx i)
+  refine ⟨(Matrix.of fun i j ↦ p j i).det, ?_⟩
+  rw [← gramDet_sum_smul]
+  simp only [Matrix.of_apply, hp]
 
 /-- Scaling a family by `t` multiplies its Gram determinant by `t ^ (2 * Fintype.card ι)`. -/
 theorem gramDet_smul (B : BilinForm R M) (t : S) (v : ι → M) :

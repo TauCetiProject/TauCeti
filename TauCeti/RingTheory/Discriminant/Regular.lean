@@ -46,8 +46,8 @@ trace form has Gram matrix `diag(2, 0)`, so the discriminant vanishes. Its sign 
 * `Algebra.regularDiscr_smul`: scaling `b` by `t ∈ R` multiplies the regular discriminant by
   `t ^ (2 * Fintype.card ι)`.
 * `Algebra.regularDiscr_eq_regularDiscr`: two `ℤ`-bases have the same regular discriminant.
-* `Algebra.regularDiscr_algHom_comp`: an injective algebra map between algebras with bases of the
-  same size preserves the regular discriminant of a basis.
+* `Algebra.regularDiscr_algHom_comp`: an injective algebra map between finite free algebras of the
+  same rank preserves the regular discriminant of every finite family.
 * `Algebra.regularDiscr_eq_det_toMatrix_comp_sq_mul`: along an injective algebra map `f`, the
   regular discriminant of a basis `b'` is `det (b.toMatrix (f ∘ b')) ^ 2` times that of `b`.
 * `Subring.regularDiscr_eq_relIndex_sq_mul`: if `O' ≤ O` are subrings with `ℤ`-bases of the same
@@ -155,18 +155,12 @@ section AlgHom
 
 variable {S' : Type*} [Ring S'] [Algebra R S']
 
-/-- An injective algebra map `f : S' → S` between algebras with bases of the same size preserves the
-regular discriminant of a basis of `S'`. -/
-theorem regularDiscr_algHom_comp (f : S' →ₐ[R] S) (hf : Function.Injective f)
-    (b' : Basis ι R S') (b : Basis ι R S) : regularDiscr R (f ∘ b') = regularDiscr R b' := by
-  rcases subsingleton_or_nontrivial R with hR | hR
-  · exact Subsingleton.elim _ _
-  have := Free.of_basis b
-  have := Free.of_basis b'
-  have := Module.Finite.of_basis b
-  have := Module.Finite.of_basis b'
-  have hrank : finrank R S' = finrank R S := by
-    rw [finrank_eq_card_basis b', finrank_eq_card_basis b]
+/-- An injective algebra map `f : S' → S` between finite free algebras of the same rank preserves
+the regular discriminant of every finite family in `S'`. -/
+theorem regularDiscr_algHom_comp [Module.Free R S] [Module.Finite R S] [Module.Free R S']
+    [Module.Finite R S'] (f : S' →ₐ[R] S) (hf : Function.Injective f)
+    (hrank : finrank R S' = finrank R S) (v : ι → S') :
+    regularDiscr R (f ∘ v) = regularDiscr R v := by
   rw [regularDiscr_def, regularDiscr_def]
   simp [regularTraceForm_algHom_apply f hf hrank]
 
@@ -175,7 +169,14 @@ of a basis `b` of `S`, for an injective algebra map `f : S' → S`. -/
 theorem regularDiscr_eq_det_toMatrix_comp_sq_mul (f : S' →ₐ[R] S) (hf : Function.Injective f)
     (b' : Basis ι R S') (b : Basis ι R S) :
     regularDiscr R b' = (b.toMatrix (f ∘ b')).det ^ 2 * regularDiscr R b := by
-  rw [← regularDiscr_eq_det_toMatrix_sq_mul, regularDiscr_algHom_comp f hf b' b]
+  rcases subsingleton_or_nontrivial R with hR | hR
+  · exact Subsingleton.elim _ _
+  have := Free.of_basis b
+  have := Free.of_basis b'
+  have := Module.Finite.of_basis b
+  have := Module.Finite.of_basis b'
+  rw [← regularDiscr_eq_det_toMatrix_sq_mul, regularDiscr_algHom_comp f hf
+    (by rw [finrank_eq_card_basis b', finrank_eq_card_basis b])]
 
 end AlgHom
 
@@ -268,7 +269,12 @@ theorem regularDiscr_eq_relIndex_sq_mul {O' O : Subring D} (h : O' ≤ O) (b' : 
   have hb' : e O ∘ Submodule.inclusion hle ∘ b'.map (e O').symm = f ∘ b' := by
     ext i
     simp [he, he_symm, f]
-  rw [← Algebra.regularDiscr_algHom_comp f (Subring.inclusion_injective h) b' b,
+  have := Module.Free.of_basis b
+  have := Module.Free.of_basis b'
+  have := Module.Finite.of_basis b
+  have := Module.Finite.of_basis b'
+  rw [← Algebra.regularDiscr_algHom_comp f (Subring.inclusion_injective h)
+      (by rw [Module.finrank_eq_card_basis b', Module.finrank_eq_card_basis b]),
     Algebra.regularDiscr_eq_gramDet, Algebra.regularDiscr_eq_gramDet, ← hb', ← hb]
   simpa only [LinearEquiv.coe_toLinearMap, AddSubgroup.toIntSubmodule_toAddSubgroup] using
     BilinForm.gramDet_comp_eq_relIndex_sq_mul (Algebra.regularTraceForm ℤ O)
