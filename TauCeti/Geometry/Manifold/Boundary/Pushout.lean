@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.Instances.Real
 public import TauCeti.Topology.Category.TopCat.OpenEmbedding
 import TauCeti.Geometry.Manifold.Boundary.Invariance
 import TauCeti.Topology.Category.TopCat.DisjointOpens
+import TauCeti.Topology.Category.TopCat.Normal
 import TauCeti.Topology.Category.TopCat.Pushout
 import TauCeti.Topology.Connected.Clopen
 
@@ -217,6 +218,13 @@ theorem image_inr_connectedComponent_of_disjoint_boundary (y : N)
     (isOpenEmbedding_inr_interior e).isOpenMap y isOpen_connectedComponent ?_
   rw [← ModelWithCorners.compl_boundary]
   exact fun _ hy ↦ Set.disjoint_left.1 h hy
+
+/-- A boundary pushout is `T₁` because its charted pieces are locally Hausdorff. -/
+instance : T1Space (BoundaryPushout e) := by
+  let : T1Space M := (𝓡∂ (n + 1)).t1Space M
+  let : T1Space N := (𝓡∂ (n + 1)).t1Space N
+  exact TauCeti.TopCat.t1Space_of_isPushout (IsPushout.of_hasPushout _ _)
+    (isClosedEmbedding_seamInr e)
 
 /-- Gluing two Hausdorff manifolds along their boundaries gives a Hausdorff space. -/
 instance [T2Space M] [T2Space N] : T2Space (BoundaryPushout e) :=

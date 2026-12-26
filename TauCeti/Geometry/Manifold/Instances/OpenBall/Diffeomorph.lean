@@ -12,6 +12,7 @@ public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 public import TauCeti.Analysis.Normed.Module.Ball.Opens
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
+import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.Diffeomorph.NormedSpace
 import TauCeti.Geometry.Manifold.Diffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
@@ -32,6 +33,8 @@ the whole model vector space, sending the point to `0`.
 ## Main definitions
 
 * `TauCeti.unitBallDiffeomorph`: the diffeomorphism between the open unit ball and the whole space.
+* `TauCeti.doubleBallDiffeomorph`: a radial diffeomorphism to the open ball of radius two
+  fixing the unit sphere.
 
 ## Main results
 
@@ -84,6 +87,113 @@ theorem coe_unitBallDiffeomorph_symm_apply (v : F) :
     ((unitBallDiffeomorph F).symm v : F) = univUnitBall v := by
   rw [unitBallDiffeomorph]
   rfl
+
+section
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
+/-- A radial diffeomorphism onto the open ball of radius two fixing the unit sphere. -/
+def doubleBallDiffeomorph : E ≃ₘ^∞⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ ballOpens E 2 :=
+  ((Diffeomorph.smulAdd ∞ (Real.sqrt 3)⁻¹ 0 (by positivity)).trans
+    (unitBallDiffeomorph E).symm).trans
+    ((Diffeomorph.smulAdd ∞ (2 : ℝ) 0 two_ne_zero).subtype fun x ↦ by
+      simp only [mem_unitBallOpens, mem_ballOpens, Diffeomorph.smulAdd_apply, add_zero,
+        norm_smul, Real.norm_of_nonneg (by norm_num : (0 : ℝ) ≤ 2)]
+      exact (mul_lt_mul_iff_right₀ (by norm_num : (0 : ℝ) < 2)).symm.trans
+        (by rw [mul_one]))
+
+/-- The radial formula for the diffeomorphism onto the ball of radius two. -/
+theorem coe_doubleBallDiffeomorph_apply (v : E) :
+    (doubleBallDiffeomorph v : E) = (2 / Real.sqrt (3 + ‖v‖ ^ 2)) • v := by
+  have h₃ : 0 < Real.sqrt (3 : ℝ) := Real.sqrt_pos.2 (by norm_num)
+  have hnorm : ‖(Real.sqrt 3)⁻¹ • v‖ ^ 2 = ‖v‖ ^ 2 / 3 := by
+    rw [norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.2 h₃), mul_pow, inv_pow,
+      Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 3), inv_mul_eq_div]
+  have hsqrt : Real.sqrt (1 + ‖v‖ ^ 2 / 3) * Real.sqrt 3 = Real.sqrt (3 + ‖v‖ ^ 2) := by
+    rw [← Real.sqrt_mul (by positivity)]
+    congr 1
+    ring
+  simp only [doubleBallDiffeomorph, Diffeomorph.coe_trans, Function.comp_apply,
+    Diffeomorph.subtype_apply_coe,
+    Diffeomorph.smulAdd_apply, add_zero, coe_unitBallDiffeomorph_symm_apply, univUnitBall_apply,
+    hnorm, smul_smul]
+  rw [← hsqrt]
+  congr 1
+  simp only [div_eq_mul_inv, mul_inv_rev]
+  rw [mul_comm (Real.sqrt 3)⁻¹]
+
+/-- The radial diffeomorphism fixes the origin. -/
+@[simp]
+theorem coe_doubleBallDiffeomorph_zero : (doubleBallDiffeomorph (0 : E) : E) = 0 := by
+  rw [coe_doubleBallDiffeomorph_apply, smul_zero]
+
+/-- The radial diffeomorphism fixes every point of the unit sphere. -/
+@[simp]
+theorem coe_doubleBallDiffeomorph_of_mem_sphere (u : sphere (0 : E) 1) :
+    (doubleBallDiffeomorph (u : E) : E) = (u : E) := by
+  rw [coe_doubleBallDiffeomorph_apply, mem_sphere_zero_iff_norm.1 u.property]
+  have hs : Real.sqrt (4 : ℝ) = 2 := by
+    rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
+  norm_num [hs]
+
+/-- The radius of the image under the radial diffeomorphism onto the ball of radius two. -/
+theorem norm_doubleBallDiffeomorph (v : E) :
+    ‖(doubleBallDiffeomorph v : E)‖ = 2 * ‖v‖ / Real.sqrt (3 + ‖v‖ ^ 2) := by
+  rw [coe_doubleBallDiffeomorph_apply, norm_smul, Real.norm_of_nonneg (by positivity),
+    div_mul_eq_mul_div]
+
+/-- The squared radius after radial rescaling. -/
+theorem norm_doubleBallDiffeomorph_sq (v : E) :
+    ‖(doubleBallDiffeomorph v : E)‖ ^ 2 = 4 * ‖v‖ ^ 2 / (3 + ‖v‖ ^ 2) := by
+  have h : 0 < 3 + ‖v‖ ^ 2 := by positivity
+  rw [norm_doubleBallDiffeomorph, div_pow, mul_pow, Real.sq_sqrt h.le]
+  ring
+
+/-- The inverse radial diffeomorphism scales a point of the ball of radius two by the
+factor `√3 / √(4 - ‖w‖²)`. -/
+theorem doubleBallDiffeomorph_symm_apply (w : ballOpens E 2) :
+    doubleBallDiffeomorph.symm w = (Real.sqrt 3 / Real.sqrt (4 - ‖(w : E)‖ ^ 2)) • (w : E) := by
+  have hf : 0 ≤ 4 - ‖(w : E)‖ ^ 2 := by
+    nlinarith [mem_ballOpens.1 w.property, norm_nonneg (w : E)]
+  have hn : ‖(2 : ℝ)⁻¹ • (w : E)‖ ^ 2 = ‖(w : E)‖ ^ 2 / 4 := by
+    rw [norm_smul, Real.norm_of_nonneg (by norm_num : 0 ≤ (2 : ℝ)⁻¹)]; ring
+  have hs : Real.sqrt (1 - ‖(w : E)‖ ^ 2 / 4) * 2 = Real.sqrt (4 - ‖(w : E)‖ ^ 2) := by
+    rw [show (1 : ℝ) - ‖(w : E)‖ ^ 2 / 4 = (4 - ‖(w : E)‖ ^ 2) / 4 by ring,
+      Real.sqrt_div hf, show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num),
+      div_mul_cancel₀ _ two_ne_zero]
+  simp only [doubleBallDiffeomorph, Diffeomorph.symm_trans', Diffeomorph.coe_trans,
+    Function.comp_apply,
+    Diffeomorph.subtype_symm_apply_coe, Diffeomorph.smulAdd_symm_apply, sub_zero,
+    Diffeomorph.symm_symm,
+    unitBallDiffeomorph_apply, univUnitBall_symm_apply, inv_inv,
+    hn, smul_smul]
+  rw [← hs, div_eq_mul_inv (Real.sqrt 3), mul_inv_rev, mul_comm (2 : ℝ)⁻¹]
+
+/-- Radial rescaling preserves the closed unit ball. -/
+@[simp]
+theorem norm_doubleBallDiffeomorph_le_one_iff {v : E} :
+    ‖(doubleBallDiffeomorph v : E)‖ ≤ 1 ↔ ‖v‖ ≤ 1 := by
+  have hp : 0 < 3 + ‖v‖ ^ 2 := by positivity
+  rw [← sq_le_one_iff₀ (norm_nonneg _), norm_doubleBallDiffeomorph_sq, div_le_one hp,
+    ← sq_le_one_iff₀ (norm_nonneg v)]
+  constructor <;> intro h <;> linarith
+
+/-- Radial rescaling preserves the exterior of the open unit ball. -/
+@[simp]
+theorem one_le_norm_doubleBallDiffeomorph_iff {v : E} :
+    1 ≤ ‖(doubleBallDiffeomorph v : E)‖ ↔ 1 ≤ ‖v‖ := by
+  have hp : 0 < 3 + ‖v‖ ^ 2 := by positivity
+  rw [← one_le_sq_iff₀ (norm_nonneg _), norm_doubleBallDiffeomorph_sq, le_div_iff₀ hp,
+    one_mul, ← one_le_sq_iff₀ (norm_nonneg v)]
+  constructor <;> intro h <;> linarith
+
+/-- Radial rescaling preserves the open unit ball. -/
+@[simp]
+theorem norm_doubleBallDiffeomorph_lt_one_iff {v : E} :
+    ‖(doubleBallDiffeomorph v : E)‖ < 1 ↔ ‖v‖ < 1 := by
+  simpa only [not_le] using not_congr (one_le_norm_doubleBallDiffeomorph_iff (v := v))
+
+end
 
 /-- The centre of the ball goes to `0`. -/
 @[simp]

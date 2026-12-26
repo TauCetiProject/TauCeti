@@ -22,7 +22,7 @@ also bundled as open subsets.
 
 ## Main declarations
 
-* `TauCeti.unitBallOpens`: the open unit ball, as an open subset.
+* `TauCeti.unitBallOpens`, `TauCeti.ballOpens`: the open unit ball and open balls of any radius.
 * `TauCeti.normExterior`: the complement of a closed ball about the origin.
 * `TauCeti.puncturedSpace`: the complement of the origin.
 * `TauCeti.sphereWithoutPoles`: the unit sphere with an antipodal pair removed.
@@ -135,6 +135,36 @@ variable {F} in
 @[simp]
 theorem mem_unitBallOpens {v : F} : v ∈ unitBallOpens F ↔ ‖v‖ < 1 := by
   rw [← SetLike.mem_coe, coe_unitBallOpens, mem_ball_zero_iff]
+
+/-- The open ball of radius `r` about the origin. -/
+def ballOpens (E : Type*) [NormedAddCommGroup E] (r : ℝ) : Opens E :=
+  ⟨ball 0 r, isOpen_ball⟩
+
+/-- The underlying set of the open ball of radius `r`. -/
+@[simp]
+theorem coe_ballOpens (E : Type*) [NormedAddCommGroup E] (r : ℝ) :
+    (ballOpens E r : Set E) = ball 0 r := (rfl)
+
+/-- Membership in the open ball of radius `r`. -/
+@[simp]
+theorem mem_ballOpens {E : Type*} [NormedAddCommGroup E] {v : E} {r : ℝ} :
+    v ∈ ballOpens E r ↔ ‖v‖ < r :=
+  mem_ball_zero_iff
+
+/-- The open ball of radius one is the open unit ball. -/
+@[simp]
+theorem ballOpens_one (E : Type*) [NormedAddCommGroup E] :
+    ballOpens E 1 = unitBallOpens E := (rfl)
+
+/-- Opening the ball about the origin is monotone in the radius. -/
+theorem ballOpens_mono {E : Type*} [NormedAddCommGroup E] {r s : ℝ} (h : r ≤ s) :
+    ballOpens E r ≤ ballOpens E s :=
+  fun _ hx ↦ mem_ballOpens.2 ((mem_ballOpens.1 hx).trans_le h)
+
+/-- The open unit ball is contained in every open ball of radius at least one about the origin. -/
+theorem unitBallOpens_le_ballOpens {E : Type*} [NormedAddCommGroup E] {r : ℝ} (hr : 1 ≤ r) :
+    unitBallOpens E ≤ ballOpens E r := by
+  simpa only [ballOpens_one] using (ballOpens_mono (E := E) hr)
 
 variable {F} in
 /-- A point lies in the open unit ball, as an open subset, exactly when it lies in `ball 0 1`. -/
