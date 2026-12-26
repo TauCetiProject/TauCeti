@@ -118,8 +118,7 @@ private theorem tendsto_derivTerm (f : ClassC p E (r + 1)) (m : ℕ) :
       atTop (𝓝 0) := by
     simpa using (f.tendsto_weight_mul_norm_mahlerEquiv.comp
       ((tendsto_add_atTop_nat (m + 1)).congr fun k ↦ by ring)).const_mul (p : ℝ)⁻¹
-  refine tendsto_zero_iff_norm_tendsto_zero.2 <| squeeze_zero (fun _ ↦ norm_nonneg _)
-    (fun k ↦ ?_) hlim
+  refine squeeze_zero_norm (fun k ↦ ?_) hlim
   exact (le_mul_of_one_le_left (norm_nonneg _) (one_le_weight r m)).trans
     (weight_mul_norm_derivTerm_le _ m k)
 
@@ -170,8 +169,7 @@ private theorem derivCoeff_add (f g : ClassC p E (r + 1)) (m : ℕ) :
 private def derivSeq (f : ClassC p E (r + 1)) : C₀(ℕ, E) :=
   ZeroAtInftyContinuousMap.mkOfDiscrete (derivCoeff f.toContinuousMap) <| by
     rw [Nat.cofinite_eq_atTop]
-    refine tendsto_zero_iff_norm_tendsto_zero.2 <| squeeze_zero (fun _ ↦ norm_nonneg _)
-      (fun m ↦ ?_) (tendsto_weight_mul_norm_derivCoeff f)
+    refine squeeze_zero_norm (fun m ↦ ?_) (tendsto_weight_mul_norm_derivCoeff f)
     exact le_mul_of_one_le_left (norm_nonneg _) (one_le_weight r m)
 
 private theorem mahlerEquiv_symm_derivSeq (f : ClassC p E (r + 1)) (m : ℕ) :
@@ -322,8 +320,7 @@ private theorem norm_mahlerTerm_sub_sub_smul_derivative_le (a : E) (n : ℕ) (x 
   rw [mahlerTerm_sub_sub_smul_derivative]
   refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (by positivity) fun j hj ↦ ?_
   rw [norm_smul]
-  exact mul_le_mul (h j (Finset.mem_range.1 hj)) ((norm_smul_le _ _).trans
-    (mul_le_of_le_one_left (norm_nonneg a) (norm_le_one _))) (norm_nonneg _) hC
+  exact mul_le_mul (h j (Finset.mem_range.1 hj)) (PadicInt.norm_smul_le_norm _ _) (norm_nonneg _) hC
 
 /-- The first-order remainder of `x ↦ binom(x, n) • a` is quadratic in the increment `d`. -/
 private theorem norm_mahlerTerm_sub_sub_smul_derivative_le_sq (a : E) (n : ℕ) (x d : ℤ_[p]) :

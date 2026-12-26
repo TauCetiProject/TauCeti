@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.Padics.MahlerBasis
 import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.NumberTheory.Padics.Choose.Basic
+import TauCeti.RingTheory.Binomial
 
 /-!
 # Binomial coefficients of small `p`-adic integers
@@ -40,10 +41,7 @@ theorem norm_natCast_mul_norm_choose_le (y : ℤ_[p]) (n : ℕ) :
     ‖(n : ℤ_[p])‖ * ‖Ring.choose y n‖ ≤ ‖y‖ := by
   rcases n with _ | k
   · simp
-  have h := Ring.choose_smul_choose y (show 1 ≤ k + 1 by omega)
-  rw [Nat.choose_one_right, Nat.cast_one, Ring.choose_one_right, Nat.add_sub_cancel,
-    nsmul_eq_mul] at h
-  rw [← norm_mul, h, norm_mul]
+  rw [← norm_mul, Nat.cast_add_one, TauCeti.Ring.add_one_mul_choose_add_one, norm_mul]
   exact mul_le_of_le_one_right (norm_nonneg _) (norm_le_one _)
 
 /-- The first-order remainder of `binom(y, j + 1)` at `y = 0` is at most the size of its linear
