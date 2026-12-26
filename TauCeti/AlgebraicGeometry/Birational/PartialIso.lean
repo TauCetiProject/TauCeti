@@ -184,11 +184,11 @@ theorem transSourceRestrict_ι (φ : X.PartialIso Y) (ψ : Y.PartialIso Z) :
 theorem transSourceRestrict_iso_hom (φ : X.PartialIso Y) (ψ : Y.PartialIso Z) :
     transSourceRestrict φ ψ ≫ ψ.iso.hom ≫ ψ.target.ι =
       (φ.trans ψ).iso.hom ≫ (φ.trans ψ).target.ι := by
-  have : Y.homOfLE (inf_le_right : φ.target ⊓ ψ.source ≤ ψ.source) =
-      (Opens.isoOfLE inf_le_right).inv ≫ (ψ.source.ι ⁻¹ᵁ (φ.target ⊓ ψ.source)).ι :=
-    (Opens.isoOfLE_inv_preimage_ι inf_le_right).symm
-  simp only [transSourceRestrict, this]
-  simp [trans_iso, restrictSource_iso]
+  rw [transSourceRestrict, ← Opens.isoOfLE_inv_preimage_ι inf_le_right]
+  simp only [trans_target, trans_iso, Iso.trans_hom, Iso.symm_hom, restrictSource_source,
+    restrictSource_target, restrictSource_iso, Iso.trans_inv, Iso.symm_inv, Category.assoc,
+    Opens.isoOfLE_inv_preimage_ι, Iso.hom_inv_id_assoc, Iso.inv_hom_id_assoc,
+    Hom.isoImage_hom_ι, Hom.isoImage_hom_ι_assoc, Opens.isoOfLE_inv_preimage_ι_assoc]
 
 end Trans
 
