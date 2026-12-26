@@ -79,6 +79,8 @@ Gram matrix of at most `s` columns from the identity, in the Euclidean operator 
   `s` with constant `δₛ`.
 * `Matrix.hasRIP_iff_restrictedIsometryConstant_le`: for `δ ≥ 0`, the restricted isometry
   property of order `s` with constant `δ` is `δₛ ≤ δ` (Foucart–Rauhut, (6.2)).
+* `Matrix.restrictedIsometryConstant_le_iff_of_le_card`: when there are at least `s` columns, only
+  the sets of exactly `s` columns matter for `δₛ`.
 * `Matrix.abs_inner_le_restrictedIsometryConstant`: `|⟪A u, A v⟫| ≤ δₛ₊ₜ ‖u‖ ‖v‖` for an
   `s`-sparse `u` and a `t`-sparse `v` with disjoint supports
   (Foucart–Rauhut, Prop 6.3).
@@ -648,6 +650,27 @@ theorem hasRIP_iff_restrictedIsometryConstant_le {A : Matrix m ι ℝ} {s : ℕ}
   ⟨fun hA ↦ restrictedIsometryConstant_le_iff.mpr fun _ hS ↦
       hA.restrictedGramDeviation_le hδ hS,
     fun h ↦ (A.hasRIP_restrictedIsometryConstant s).mono le_rfl h⟩
+
+/-- For `s` at most the number of columns, the restricted isometry constant of order `s` is at most
+`δ` exactly when the Gram deviation of every set of exactly `s` columns is at most `δ`: smaller sets
+of columns have smaller Gram deviations. -/
+theorem restrictedIsometryConstant_le_iff_of_le_card {A : Matrix m ι ℝ} {s : ℕ} {δ : ℝ}
+    (hs : s ≤ Fintype.card ι) :
+    A.restrictedIsometryConstant s ≤ δ ↔
+      ∀ S : Finset ι, S.card = s → (A.restrictedGramDeviation S : ℝ) ≤ δ := by
+  refine ⟨fun h S hS ↦ restrictedIsometryConstant_le_iff.mp h S hS.le, fun h ↦ ?_⟩
+  obtain ⟨S₀, -, hS₀⟩ := Finset.exists_superset_card_eq (Finset.card_empty.trans_le s.zero_le) hs
+  rw [← hasRIP_iff_restrictedIsometryConstant_le ((NNReal.coe_nonneg _).trans (h S₀ hS₀))]
+  intro x hx
+  -- Enlarge the support of `x` to a set `T` of exactly `s` columns.
+  obtain ⟨T, hxT, hT⟩ := Finset.exists_superset_card_eq (s := {j | x j ≠ 0})
+    (by simpa [hammingNorm] using hx) hs
+  have hle := (A.abs_norm_toEuclideanLin_sq_sub_norm_sq_le T (x := x) fun j hj ↦ by
+    by_contra hxj
+    exact hj (hxT (by simpa using hxj))).trans
+      (mul_le_mul_of_nonneg_right (A.coe_restrictedGramDeviation T ▸ h T hT) (sq_nonneg _))
+  rw [abs_le] at hle
+  constructor <;> linarith [hle.1, hle.2]
 
 /-- The restricted isometry constant of order `0` is `0`: only the zero vector is `0`-sparse. -/
 @[simp]
