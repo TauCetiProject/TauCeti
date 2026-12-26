@@ -12,6 +12,7 @@ import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.InvariantWord.Points
 import TauCeti.Algebra.Algebra.Subalgebra.Matrix
 import TauCeti.GroupTheory.FreeGroup.Basic
 import TauCeti.GroupTheory.SemidirectProduct
+import TauCeti.GroupTheory.SemidirectProduct.Coordinates
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MonoidHomConj
 import TauCeti.RepresentationTheory.Symmetric.TensorAction.TraceInvariants
 import TauCeti.RingTheory.PiTensorProduct.FiniteType
@@ -112,15 +113,12 @@ theorem wordTrace_apply (w : FreeGroup (Fin n)) (R : CommAlgCat.{a} k)
         (fun _ ↦ (1 : Q →* MulAut _)) (map_one_apply _)).obj R) :
     (wordTrace (k := k) (Q := Q) (d := d) w).val R x =
       (FreeGroup.lift (fun i ↦ pointsMulEquiv d (x i).left) w).val.trace := by
-  -- For the trivial action the first projection is a homomorphism of groups.
-  let l : (points (pointsFunctor (H := coordinateHopfAlgebra k d))
-      (fun _ ↦ (1 : Q →* MulAut _)) (map_one_apply _)).obj R →*
-      GL (Fin d) R :=
-    (pointsMulEquiv d).toMonoidHom.comp
-      ((MonoidHom.fst _ Q).comp SemidirectProduct.mulEquivProd.toMonoidHom)
   rw [wordTrace_def, substitute_apply]
   -- `exact`, because the tuple belongs to the semidirect product only after unfolding `obj R`.
-  exact congrArg (fun g ↦ g.val.trace) (FreeGroup.hom_map_lift l x w)
+  exact congrArg (fun g ↦ g.val.trace)
+    ((congrArg (fun y ↦ pointsMulEquiv d y.left)
+      (SemidirectProduct.freeGroupLift_mk (fun i ↦ (x i).left) (fun i ↦ (x i).right) w)).trans
+      (FreeGroup.hom_map_lift (pointsMulEquiv d).toMonoidHom _ w))
 
 /-- The class of the trace of the word `w` at `γ` is the class of the trace at the value of `w`
 at `γ`. -/

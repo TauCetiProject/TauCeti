@@ -12,9 +12,9 @@ import TauCeti.GroupTheory.SemidirectProduct
 /-!
 # Matrices of the points of `GL_d ⋊ Q`
 
-Let `Q` act trivially on `GL_d` over a commutative ring `k`. This file computes the matrix of the
-normal coordinate of a point of `GL_d ⋊ Q` after a change of the value algebra, and after a
-conjugation by a point of `GL_d`.
+Let `Q` act on `GL_d` over a commutative ring `k`. This file computes the matrix of the normal
+coordinate of a point of `GL_d ⋊ Q` after a change of the value algebra, for every action, and
+after a conjugation by a point of `GL_d`, for the trivial action.
 
 ## Main results
 
@@ -31,18 +31,19 @@ universe u v a
 namespace TauCeti.GeneralLinear
 
 variable {k : Type u} [CommRing k] {Q : Type v} [Group Q] {d : ℕ}
-  {hφ : ∀ ⦃R S : CommAlgCat.{a} k⦄ (f : R ⟶ S) (q : Q)
-    (n : (pointsFunctor (H := coordinateHopfAlgebra k d)).obj R),
-    (pointsFunctor (H := coordinateHopfAlgebra k d)).map f ((1 : Q →* MulAut _) q n) =
-      (1 : Q →* MulAut _) q ((pointsFunctor (H := coordinateHopfAlgebra k d)).map f n)}
 
-/-- The matrix of the normal coordinate is natural in the value algebra. -/
-theorem pointsMulEquiv_points_map_left {R S : CommAlgCat.{a} k} (f : R ⟶ S)
-    (y : (points (pointsFunctor (H := coordinateHopfAlgebra k d))
-        (fun _ ↦ (1 : Q →* MulAut _)) hφ).obj R) :
+/-- The matrix of the normal coordinate is natural in the value algebra, for every action of `Q`. -/
+theorem pointsMulEquiv_points_map_left
+    {φ : ∀ R : CommAlgCat.{a} k,
+      Q →* MulAut ((pointsFunctor (H := coordinateHopfAlgebra k d)).obj R)}
+    {hφ : ∀ ⦃R S : CommAlgCat.{a} k⦄ (f : R ⟶ S) (q : Q)
+      (n : (pointsFunctor (H := coordinateHopfAlgebra k d)).obj R),
+      (pointsFunctor (H := coordinateHopfAlgebra k d)).map f (φ R q n) =
+        φ S q ((pointsFunctor (H := coordinateHopfAlgebra k d)).map f n)}
+    {R S : CommAlgCat.{a} k} (f : R ⟶ S)
+    (y : (points (pointsFunctor (H := coordinateHopfAlgebra k d)) φ hφ).obj R) :
     pointsMulEquiv d
-        (((points (pointsFunctor (H := coordinateHopfAlgebra k d))
-        (fun _ ↦ (1 : Q →* MulAut _)) hφ).map f y).left) =
+        (((points (pointsFunctor (H := coordinateHopfAlgebra k d)) φ hφ).map f y).left) =
       Matrix.GeneralLinearGroup.map (f.hom : R →+* S) (pointsMulEquiv d y.left) :=
   -- A term, because `rw` cannot see that the objects of `points` are semidirect products.
   (congrArg (pointsMulEquiv d) (points_map_left _ _ _ f y)).trans

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Pi
 public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.Colimit
 public import TauCeti.GroupTheory.CrossedCocycle.FreeGroup.Basic
 public import TauCeti.GroupTheory.FreeGroup.Basic
+import TauCeti.GroupTheory.SemidirectProduct
 
 /-!
 # Invariant functions on tuples as invariant functions on crossed cocycles
@@ -85,12 +86,12 @@ private theorem tupleValue_mem
   refine mem_invariants.mpr ⟨fun {R S} a x ↦ ?_, fun R g x ↦ ?_⟩ <;>
     obtain ⟨f, hf⟩ := toCocycleInvariants_surjective N φ hφ _ (F fun i ↦ (x i).right)
   · have h (i : Fin n) : ((points N φ hφ).map a (x i)).right = (x i).right :=
-      congrArg SemidirectProduct.right (GrpCat.semidirectProductFunctor_map_apply ..)
+      points_map_right N φ hφ a (x i)
     rw [tupleValue_eq N φ hφ hf x fun _ ↦ rfl,
       tupleValue_eq N φ hφ hf ((points N φ hφ).map a ∘ x) h]
     exact (mem_invariants.mp f.property).1 a x
-  · have h (y : N.obj R ⋊[φ R] Q) : (MulAut.conj (SemidirectProduct.inl g) y).right = y.right := by
-      simp
+  · have h (y : N.obj R ⋊[φ R] Q) : (MulAut.conj (SemidirectProduct.inl g) y).right = y.right :=
+      SemidirectProduct.conj_inl_right g y
     rw [tupleValue_eq N φ hφ hf x fun _ ↦ rfl,
       tupleValue_eq N φ hφ hf (MulAut.conj (SemidirectProduct.inl g) ∘ x) fun i ↦ h (x i)]
     exact (mem_invariants.mp f.property).2 R g x
