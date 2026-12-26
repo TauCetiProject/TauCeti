@@ -25,6 +25,7 @@ together with its exact domain of summability and truncated power-series remaind
 
 * `Real.neg_log_one_sub_sub_pos` and `Real.neg_log_one_sub_sub_le`: for nonzero `x < 1` the
   remainder is strictly positive, and for `0 ≤ x < 1` it is at most `x² / (2 (1 - x))`.
+* `Real.sum_le_log_prod_inv_one_sub`: `∑ f i ≤ log ∏ (1 - f i)⁻¹` over a finset on which `f < 1`.
 * `Real.neg_log_one_sub_rpow_sub_le_div`: for `2 ≤ y` and `0 < s`, it is at most
   `y ^ (-2s) / (2 (1 - 2 ^ (-s)))`.
 * `Real.neg_log_one_sub_rpow_sub_le` and `Real.neg_log_one_sub_inv_sub_inv_le`: for `2 ≤ y` and
@@ -69,6 +70,15 @@ namespace Real
 theorem neg_log_one_sub_sub_nonneg {x : ℝ} (hx1 : x < 1) :
     0 ≤ -log (1 - x) - x := by
   linarith [log_le_sub_one_of_pos (sub_pos.mpr hx1)]
+
+/-- A finite sum of real numbers less than `1` is at most the logarithm of the product of the
+factors `(1 - f i)⁻¹`, since `x ≤ -log (1 - x)`. -/
+theorem sum_le_log_prod_inv_one_sub {ι : Type*} {s : Finset ι} {f : ι → ℝ}
+    (hf : ∀ i ∈ s, f i < 1) : ∑ i ∈ s, f i ≤ log (∏ i ∈ s, (1 - f i)⁻¹) := by
+  rw [log_prod fun i hi ↦ (inv_pos.2 (sub_pos.2 (hf i hi))).ne']
+  refine Finset.sum_le_sum fun i hi ↦ ?_
+  rw [log_inv]
+  exact sub_nonneg.1 (neg_log_one_sub_sub_nonneg (hf i hi))
 
 /-- The quadratic remainder of `-log (1 - x)` is strictly positive for nonzero `x < 1`. -/
 theorem neg_log_one_sub_sub_pos {x : ℝ} (hx0 : x ≠ 0) (hx1 : x < 1) :
