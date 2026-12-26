@@ -34,6 +34,10 @@ preconditioned residual `R (b - A x)`.
 * `Matrix.det_ne_zero_and_norm_inv_mulVec_sub_le`: invertibility and the residual bound for
   square matrices over a normed field in the `∞`-norm.
 
+`Matrix.coefficient_enclosure_of_approximate_system` transfers matrix and right-hand-side
+perturbation bounds to an exact system. Its defect and residual estimates hold independently
+of contraction; a strict defect bound gives the final coefficient enclosure.
+
 The operator forms are in `TauCeti.Analysis.Normed.Operator.ApproximateInverse`.
 
 ## References
@@ -118,5 +122,103 @@ theorem det_ne_zero_and_norm_inv_mulVec_sub_le {𝕜 n : Type*} [NormedField �
   have hA := right_ne_zero_of_mul hdet
   refine ⟨hA, left_ne_zero_of_mul hdet, norm_sub_le_of_norm_one_sub_mul_lt_one A R ?_ h⟩
   rw [mulVec_mulVec, mul_nonsing_inv A (isUnit_iff_ne_zero.2 hA), one_mulVec]
+
+end Matrix
+
+namespace Matrix
+
+open scoped Matrix.Norms.Operator
+
+/-- Approximate rectangular matrix data transfer a preconditioner defect bound to the exact
+matrix. -/
+theorem norm_one_sub_mul_le_of_approximate_matrix
+    {𝕜 m n : Type*} [SeminormedRing 𝕜] [Fintype m] [Fintype n] [DecidableEq n]
+    (A A₀ : Matrix m n 𝕜) (R : Matrix n m 𝕜) (a η₀ σ : ℝ)
+    (hA : ‖A - A₀‖ ≤ a) (hdefect : ‖1 - R * A₀‖ ≤ η₀) (hR : ‖R‖ ≤ σ) :
+    ‖1 - R * A‖ ≤ η₀ + σ * a := by
+  have hσ0 : 0 ≤ σ := (norm_nonneg R).trans hR
+  have hA' : ‖A₀ - A‖ ≤ a := by rwa [norm_sub_rev]
+  calc
+    ‖(1 : Matrix n n 𝕜) - R * A‖ =
+        ‖((1 : Matrix n n 𝕜) - R * A₀) + R * (A₀ - A)‖ := by
+          congr 1
+          rw [Matrix.mul_sub]
+          abel
+    _ ≤ ‖(1 : Matrix n n 𝕜) - R * A₀‖ + ‖R * (A₀ - A)‖ := norm_add_le _ _
+    _ ≤ η₀ + ‖R‖ * ‖A₀ - A‖ := add_le_add hdefect (Matrix.linfty_opNorm_mul _ _)
+    _ ≤ η₀ + σ * a := by
+      gcongr
+
+/-- Matrix and right-hand-side perturbations transfer a preconditioned residual bound. -/
+theorem norm_mulVec_residual_le_of_approximate_system
+    {𝕜 m n : Type*} [SeminormedRing 𝕜] [Fintype m] [Fintype n]
+    (A A₀ : Matrix m n 𝕜) (R : Matrix n m 𝕜) (b b₀ : m → 𝕜) (c₀ : n → 𝕜)
+    (a β δ₀ σ : ℝ)
+    (hA : ‖A - A₀‖ ≤ a) (hb : ‖b - b₀‖ ≤ β)
+    (hresidual : ‖R *ᵥ (b₀ - A₀ *ᵥ c₀)‖ ≤ δ₀) (hR : ‖R‖ ≤ σ) :
+    ‖R *ᵥ (b - A *ᵥ c₀)‖ ≤ δ₀ + σ * (β + a * ‖c₀‖) := by
+  have hσ0 : 0 ≤ σ := (norm_nonneg R).trans hR
+  have hA' : ‖A₀ - A‖ ≤ a := by rwa [norm_sub_rev]
+  have herr : ‖(b - b₀) + (A₀ - A) *ᵥ c₀‖ ≤ β + a * ‖c₀‖ := by
+    calc
+      ‖(b - b₀) + (A₀ - A) *ᵥ c₀‖ ≤
+          ‖b - b₀‖ + ‖(A₀ - A) *ᵥ c₀‖ := norm_add_le _ _
+      _ ≤ β + ‖A₀ - A‖ * ‖c₀‖ :=
+        add_le_add hb (Matrix.linfty_opNorm_mulVec (A₀ - A) c₀)
+      _ ≤ β + a * ‖c₀‖ := by
+        gcongr
+  have hsplit :
+      R *ᵥ (b - A *ᵥ c₀) =
+        R *ᵥ (b₀ - A₀ *ᵥ c₀) + R *ᵥ ((b - b₀) + (A₀ - A) *ᵥ c₀) := by
+    simp only [Matrix.mulVec_add, Matrix.mulVec_sub, Matrix.sub_mulVec]
+    abel
+  rw [hsplit]
+  calc
+    ‖R *ᵥ (b₀ - A₀ *ᵥ c₀) + R *ᵥ ((b - b₀) + (A₀ - A) *ᵥ c₀)‖ ≤
+        ‖R *ᵥ (b₀ - A₀ *ᵥ c₀)‖ + ‖R *ᵥ ((b - b₀) + (A₀ - A) *ᵥ c₀)‖ := norm_add_le _ _
+    _ ≤ δ₀ + ‖R‖ * ‖(b - b₀) + (A₀ - A) *ᵥ c₀‖ :=
+      add_le_add hresidual (Matrix.linfty_opNorm_mulVec R _)
+    _ ≤ δ₀ + σ * (β + a * ‖c₀‖) := by
+      gcongr
+
+/-- Given an exact solution `A *ᵥ c = b` and approximate data `A₀`, `b₀`, `c₀`, the first two
+conclusions bound the preconditioned defect and residual. If that defect bound is strictly below
+one, the third conclusion encloses the exact coefficient vector `c` around `c₀`. The matrices may
+be rectangular, with `A : Matrix m n 𝕜` and `R : Matrix n m 𝕜`. -/
+theorem coefficient_enclosure_of_approximate_system
+    {𝕜 m n : Type*} [SeminormedRing 𝕜] [Fintype m] [Fintype n] [DecidableEq n]
+    (A A₀ : Matrix m n 𝕜) (R : Matrix n m 𝕜)
+    (b b₀ : m → 𝕜) (c c₀ : n → 𝕜)
+    (a β η₀ δ₀ σ : ℝ)
+    (hc : A *ᵥ c = b)
+    (hA : ‖A - A₀‖ ≤ a) (hb : ‖b - b₀‖ ≤ β)
+    (hdefect : ‖(1 : Matrix n n 𝕜) - R * A₀‖ ≤ η₀)
+    (hresidual : ‖R *ᵥ (b₀ - A₀ *ᵥ c₀)‖ ≤ δ₀)
+    (hR : ‖R‖ ≤ σ) :
+    ‖(1 : Matrix n n 𝕜) - R * A‖ ≤ η₀ + σ * a ∧
+    ‖R *ᵥ (b - A *ᵥ c₀)‖ ≤ δ₀ + σ * (β + a * ‖c₀‖) ∧
+    (η₀ + σ * a < 1 →
+      ‖c - c₀‖ ≤ (δ₀ + σ * (β + a * ‖c₀‖)) / (1 - (η₀ + σ * a))) := by
+  have ha0 : 0 ≤ a := (norm_nonneg (A - A₀)).trans hA
+  have hβ0 : 0 ≤ β := (norm_nonneg (b - b₀)).trans hb
+  have hδ0 : 0 ≤ δ₀ := (norm_nonneg (R *ᵥ (b₀ - A₀ *ᵥ c₀))).trans hresidual
+  have hσ0 : 0 ≤ σ := (norm_nonneg R).trans hR
+  have hdefectA := norm_one_sub_mul_le_of_approximate_matrix A A₀ R a η₀ σ hA hdefect hR
+  have hresidualA := norm_mulVec_residual_le_of_approximate_system
+    A A₀ R b b₀ c₀ a β δ₀ σ hA hb hresidual hR
+  refine ⟨hdefectA, hresidualA, ?_⟩
+  intro hcontract
+  have hstrict : ‖(1 : Matrix n n 𝕜) - R * A‖ < 1 :=
+    lt_of_le_of_lt hdefectA hcontract
+  calc
+    ‖c - c₀‖ ≤ ‖R *ᵥ (b - A *ᵥ c₀)‖ / (1 - ‖(1 : Matrix n n 𝕜) - R * A‖) :=
+      Matrix.norm_sub_le_of_norm_one_sub_mul_lt_one A R hc hstrict
+    _ ≤ (δ₀ + σ * (β + a * ‖c₀‖)) / (1 - ‖(1 : Matrix n n 𝕜) - R * A‖) := by
+      exact div_le_div_of_nonneg_right hresidualA (sub_nonneg.mpr (le_of_lt hstrict))
+    _ ≤ (δ₀ + σ * (β + a * ‖c₀‖)) / (1 - (η₀ + σ * a)) := by
+      exact div_le_div_of_nonneg_left (by positivity)
+        (sub_pos.mpr hcontract)
+        (sub_le_sub_left hdefectA 1)
+
 
 end Matrix

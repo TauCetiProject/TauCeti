@@ -11,8 +11,10 @@ public import Mathlib.Analysis.Calculus.FDeriv.Prod
 /-!
 # Maps that are differentiable on a domain and continuous on its closure
 
-Precomposing with multiplication by a scalar `a` with `‖a‖ ≤ 1` preserves being differentiable on
-the ball `ball 0 R` and continuous on its closure (`DiffContOnCl.comp_const_mul`).
+Multiplication by `a` maps `ball 0 R` into `ball 0 S` when `0 < S` and `‖a‖ * R ≤ S`
+(`Metric.mapsTo_mul_ball`). Precomposition preserves differentiability on the source ball and
+continuity on its closure (`DiffContOnCl.comp_mul_ball`), over any nontrivially normed field.
+The equal-radius result for `‖a‖ ≤ 1` is `DiffContOnCl.comp_const_mul`.
 
 A map `Φ : E → Π i, F' i` is differentiable on `s` and continuous on `closure s` exactly when each
 coordinate is (`TauCeti.diffContOnCl_pi`). The assembly lemma
@@ -60,13 +62,34 @@ theorem forall_exists_diffContOnCl_iff [Fintype ι] {s t b : Set E} (P : ι → 
 
 end TauCeti
 
+/-- Multiplication by `a` maps `ball 0 R` into `ball 0 S` when `0 < S` and `‖a‖ * R ≤ S`. -/
+theorem Metric.mapsTo_mul_ball {𝕜 : Type*} [NormedField 𝕜] {a : 𝕜} {R S : ℝ}
+    (hS : 0 < S) (ha : ‖a‖ * R ≤ S) :
+    Set.MapsTo (fun z : 𝕜 ↦ a * z) (Metric.ball 0 R) (Metric.ball 0 S) := by
+  intro z hz
+  rw [mem_ball_zero_iff] at hz ⊢
+  rw [norm_mul]
+  rcases eq_or_lt_of_le (norm_nonneg a) with hzero | hpos
+  · rw [← hzero, zero_mul]
+    exact hS
+  · exact (mul_lt_mul_of_pos_left hz hpos).trans_le ha
+
+/-- If `f` is differentiable on `ball 0 S` and continuous on its closure, then so is
+`z ↦ f (a * z)` on `ball 0 R` whenever `0 < S` and `‖a‖ * R ≤ S`. -/
+theorem DiffContOnCl.comp_mul_ball {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {f : 𝕜 → E} {R S : ℝ}
+    (hf : DiffContOnCl 𝕜 f (Metric.ball 0 S)) {a : 𝕜} (hS : 0 < S)
+    (ha : ‖a‖ * R ≤ S) :
+    DiffContOnCl 𝕜 (fun z ↦ f (a * z)) (Metric.ball 0 R) :=
+  hf.comp ((differentiable_id.const_mul a).diffContOnCl) (Metric.mapsTo_mul_ball hS ha)
+
 /-- Precomposing with multiplication by `a`, for `‖a‖ ≤ 1`, preserves being differentiable on the
-ball `ball 0 R` and continuous on its closure. -/
+ball `ball 0 R` and continuous on its closure, including when that ball is empty. -/
 theorem DiffContOnCl.comp_const_mul {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] {f : 𝕜 → E} {R : ℝ}
     (hf : DiffContOnCl 𝕜 f (Metric.ball 0 R)) {a : 𝕜} (ha : ‖a‖ ≤ 1) :
-    DiffContOnCl 𝕜 (fun z ↦ f (a * z)) (Metric.ball 0 R) :=
-  hf.comp ((differentiable_id.const_mul a).diffContOnCl) fun z hz ↦ by
-    rw [mem_ball_zero_iff] at hz ⊢
-    rw [norm_mul]
-    exact (mul_le_of_le_one_left (norm_nonneg z) ha).trans_lt hz
+    DiffContOnCl 𝕜 (fun z ↦ f (a * z)) (Metric.ball 0 R) := by
+  by_cases hR : 0 < R
+  · exact hf.comp_mul_ball hR (mul_le_of_le_one_left hR.le ha)
+  · rw [Metric.ball_eq_empty.mpr (le_of_not_gt hR)]
+    exact ⟨differentiableOn_empty, by simp⟩

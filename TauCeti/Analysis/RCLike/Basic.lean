@@ -28,6 +28,7 @@ public import Mathlib.Analysis.RCLike.Basic
   `conj ω * ω = 1` and `conj ω * z = conj z * ω = ‖z‖`.
 * `RCLike.norm_le_abs_re_add_abs_im`: `‖z‖ ≤ |re z| + |im z|`, the `RCLike` counterpart of
   `Complex.norm_le_abs_re_add_abs_im`.
+* `RCLike.abs_re_add_abs_im_le_sqrt_two_mul_norm`: `|re z| + |im z| ≤ √2 * ‖z‖`.
 * `RCLike.continuousSMul_of_continuousConstSMul`: on an `RCLike`-module with continuous addition
   and real scalar multiplication, continuous constant `K`-scalar multiplication upgrades to
   jointly continuous `K`-scalar multiplication.
@@ -103,6 +104,13 @@ theorem norm_le_abs_re_add_abs_im (z : K) : ‖z‖ ≤ |re z| + |im z| := by
   rw [norm_sq_eq_def]
   nlinarith [abs_mul_abs_self (re z), abs_mul_abs_self (im z), abs_nonneg (re z),
     abs_nonneg (im z)]
+
+/-- The sum of the absolute real and imaginary parts is at most `√2` times the norm. -/
+theorem abs_re_add_abs_im_le_sqrt_two_mul_norm {𝕜 : Type*} [RCLike 𝕜] (z : 𝕜) :
+    |re z| + |im z| ≤ Real.sqrt 2 * ‖z‖ := by
+  rw [← sq_le_sq₀ (by positivity) (by positivity)]
+  rw [mul_pow, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2), RCLike.norm_sq_eq_def]
+  nlinarith [sq_nonneg (|re z| - |im z|), sq_abs (re z), sq_abs (im z)]
 
 /-- The imaginary unit has norm at most `1`: it is either `0` (as over `ℝ`) or of norm `1` (as over
 `ℂ`). -/
