@@ -9,7 +9,6 @@ public import TauCeti.RingTheory.Huber.StandardEtale.Basic
 public import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.TateSeries.Split
 
 import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.GaussValuation
-import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.TateSeries.Eval
 
 /-!
 # Composites of standard étale presentations
@@ -151,7 +150,7 @@ theorem map_tateSeriesHom_tateSeriesPlus :
       tateSeriesPlus M C
         ((tateSeriesPlus P.N A Aplus.plus).map (P.π : tateSeries P.N A →+* C)) := by
   rw [tateSeriesHom, ← Subring.map_map, tateSeries.map_splitRingEquiv_tateSeriesPlus]
-  exact tateSeries.map_mapRingHom_tateSeriesPlus (φ := (P.π : tateSeries P.N A →+* C))
+  exact IsOpenQuotientMap.map_mapRingHom_tateSeriesPlus (φ := (P.π : tateSeries P.N A →+* C))
     P.isOpenQuotientMap_π (isOpen_weightedSubring _ Aplus.isRingOfIntegralElements.isOpen)
 
 /-- The kernel of the induced map is the closure of the ideal of the equations of `P`. -/
@@ -227,10 +226,6 @@ theorem isIntegral_of_mem_tateSeriesPlus {g : tateSeries M C}
   have hR : IsClosed (R : Set (tateSeries M C)) :=
     R.toAddSubgroup.isClosed_of_isOpen (isOpen_integralClosure_toSubring
       (isOpen_weightedSubring _ P.isOpen_map_π_tateSeriesPlus))
-  -- `R` is the subring underlying the subalgebra `integralClosure`.
-  have : IsIntegrallyClosedIn R (tateSeries M C) :=
-    inferInstanceAs (IsIntegrallyClosedIn
-      (integralClosure (tateSeriesPlus M C S) (tateSeries M C)) (tateSeries M C))
   let c : C →+* tateSeries M C := algebraMap C (tateSeries M C)
   let d : S →+* tateSeriesPlus M C S :=
     c.restrict _ _ fun _ ha ↦ algebraMap_mem_tateSeriesPlus_iff.mpr ha

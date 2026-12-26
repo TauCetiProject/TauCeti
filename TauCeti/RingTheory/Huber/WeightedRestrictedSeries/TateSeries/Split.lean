@@ -44,8 +44,6 @@ restricted power series.
 * `TauCeti.Huber.tateSeries.splitRingEquiv_mem_tateSeriesPlus_iff`: it respects the subrings of
   series with coefficients in a subring of `A`, and
   `TauCeti.Huber.tateSeries.map_splitRingEquiv_tateSeriesPlus` states this for the image.
-* `TauCeti.Huber.tateSeries.jacobian_append_renameAlgHom`: the Jacobian determinant of a family of
-  series in the first block, followed by a family of series in all variables.
 
 ## References
 
@@ -178,11 +176,8 @@ theorem splitRingEquiv_mem_weightedNhd_iff {U : AddSubgroup A} {f : tateSeries (
 /-- The splitting identifies `R⟨X, Y⟩` with `R⟨X⟩⟨Y⟩` for a subring `R` of `A`. -/
 theorem splitRingEquiv_mem_tateSeriesPlus_iff {R : Subring A} {f : tateSeries (N + M) A} :
     splitRingEquiv f ∈ tateSeriesPlus M (tateSeries N A) (tateSeriesPlus N A R) ↔
-      f ∈ tateSeriesPlus (N + M) A R := by
-  simp only [mem_tateSeriesPlus_iff, coeff_coeff_splitRingEquiv]
-  exact ⟨fun h ν ↦ by
-    obtain ⟨p, rfl⟩ := blockExponent.surjective ν
-    exact h p.2 p.1, fun h b a ↦ h _⟩
+      f ∈ tateSeriesPlus (N + M) A R :=
+  splitRingEquiv_mem_weightedNhd_iff (U := R.toAddSubgroup) (f := f)
 
 /-- The splitting maps the subring `R⟨X, Y⟩` onto `R⟨X⟩⟨Y⟩` for a subring `R` of `A`. -/
 theorem map_splitRingEquiv_tateSeriesPlus (R : Subring A) :
@@ -285,13 +280,10 @@ theorem splitRingEquiv_symm_algebraMap_X (i : Fin N) :
 @[simp]
 theorem splitRingEquiv_X_natAdd (j : Fin M) :
     splitRingEquiv (X (N + M) A (Fin.natAdd N j)) = X M (tateSeries N A) j := by
-  refine Subtype.ext <| MvPowerSeries.ext fun b ↦ Subtype.ext <| MvPowerSeries.ext fun a ↦ ?_
-  have h : blockExponent ((0 : Fin N →₀ ℕ), Finsupp.single j 1) =
-      Finsupp.single (Fin.natAdd N j) 1 := by
-    simp [blockExponent_zero_left, Finsupp.embDomain_single]
-  simp only [coeff_coeff_splitRingEquiv, coe_X, MvPowerSeries.coeff_X]
-  simp only [← h, blockExponent.injective.eq_iff]
-  by_cases hb : b = Finsupp.single j 1 <;> simp [hb, MvPowerSeries.coeff_one]
+  refine Subtype.ext <| map_subtype_injective ?_
+  change MvPowerSeries.map toFormal (slices (X (N + M) A (Fin.natAdd N j))) =
+    MvPowerSeries.map toFormal (X M (tateSeries N A) j : MvPowerSeries (Fin M) (tateSeries N A))
+  rw [map_slices, coe_X, MvPowerSeries.finAddAlgEquiv_X_natAdd, coe_X, MvPowerSeries.map_X]
 
 /-- Joining a variable over `A⟨X₁, …, X_N⟩` gives the corresponding variable of the last block. -/
 @[simp]
@@ -313,24 +305,5 @@ theorem splitRingEquiv_pderiv_natAdd (j : Fin M) (f : tateSeries (N + M) A) :
     ← coeff_coeff_splitRingEquiv]
   simp only [← Nat.cast_succ, mul_comm _ ((_ : ℕ) : A), mul_comm _ ((_ : ℕ) : tateSeries N A),
     ← nsmul_eq_mul, AddSubmonoidClass.coe_nsmul, map_nsmul]
-
-/-- The Jacobian matrix of `N` series in the first block of variables and `M` arbitrary series is
-block triangular, so its determinant is the product of the two diagonal determinants. -/
-theorem jacobian_append_renameAlgHom (F : Fin N → tateSeries N A)
-    (H : Fin M → tateSeries (N + M) A) :
-    jacobian (Fin.append (fun i ↦ renameAlgHom (Fin.castAddEmb M) (F i)) H) =
-      renameAlgHom (Fin.castAddEmb M) (jacobian F) *
-        (Matrix.of fun i j ↦ pderiv (Fin.natAdd N j) (H i)).det := by
-  rw [jacobian_def, ← Matrix.det_submatrix_equiv_self finSumFinEquiv, jacobian_def,
-    AlgHom.map_det, ← Matrix.det_fromBlocks_zero₁₂ _
-      (Matrix.of fun i j ↦ pderiv (Fin.castAdd M j) (H i))]
-  refine congrArg Matrix.det (Matrix.ext fun i j ↦ ?_)
-  rcases i with i | i <;> rcases j with j | j
-  · simpa using pderiv_renameAlgHom_apply (Fin.castAddEmb M) j (F i)
-  · have hj : Fin.natAdd N j ∉ Set.range (Fin.castAddEmb M) := fun ⟨l, hl⟩ ↦
-      Fin.castAdd_ne_natAdd l j hl
-    simpa using pderiv_renameAlgHom_of_notMem_range (Fin.castAddEmb M) hj (F i)
-  · simp
-  · simp
 
 end TauCeti.Huber.tateSeries
