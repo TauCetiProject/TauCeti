@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.CyclicObject.Bar.Weight
+public import TauCeti.AlgebraicTopology.CyclicObject.Bar.CoordinateAxes
 import Mathlib.Tactic.DeriveFintype
 import Mathlib.Tactic.FinCases
 
@@ -17,6 +17,9 @@ import Mathlib.Tactic.FinCases
 * For the monoid with zero `Π₂ = {0, 1, x}`, `x² = 0`, which has the dual numbers as pointed monoid
   algebra, the weight with `w x = 1` is not a homomorphism to a monoid. The `1`-simplex `(x, x)` of
   `TauCeti.reducedCyclicBar` has weight `2` and is not the basepoint, while its faces are.
+* For the two axes in the plane, `(x₀, x₁)` and `(x₁, x₀)` have the same cyclic word. The cyclic
+  word `x₀ x₀` has a cyclic repetition, and its part contains the `0`-simplex `(x₀²)`: the
+  description of the parts below degree `m - 1` fails without the hypothesis on repetitions.
 -/
 
 public section
@@ -107,5 +110,27 @@ example (i : Fin 2) : ((reducedCyclicBar DualNumberMonoid).map
     | last => rw [hochschildFace_last]; rfl
     | cast i => rw [hochschildFace_castSucc, Subsingleton.elim i 0]; rfl
   exact (map_δ_mk i _).trans (mk_eq_point_iff.2 ⟨0, h⟩)
+
+/-! ### Coordinate axes -/
+
+open CoordinateAxesMonoid (X wordPartι tupleWord_def tupleWord_X mk_mem_range_wordPartι_iff)
+
+example : mk (a := .mk 1) (fun i ↦ X (![0, 1] i)) ∈
+    Set.range ((wordPartι (([0, 1] : List (Fin 2)) : Cycle (Fin 2))).app (op (.mk 1))).toFun :=
+  mk_mem_range_wordPartι_iff.2 (.inr (congrArg _ (tupleWord_X _)))
+
+example : mk (a := .mk 1) (fun i ↦ X (![1, 0] i)) ∈
+    Set.range ((wordPartι (([0, 1] : List (Fin 2)) : Cycle (Fin 2))).app (op (.mk 1))).toFun :=
+  mk_mem_range_wordPartι_iff.2 (.inr ((congrArg _ (tupleWord_X _)).trans
+    (Cycle.coe_eq_coe.2 ⟨1, rfl⟩)))
+
+example : mk (a := .mk 0) (fun _ ↦ X (0 : Fin 2) ^ 2) ∈
+    Set.range ((wordPartι (([0, 0] : List (Fin 2)) : Cycle (Fin 2))).app (op (.mk 0))).toFun :=
+  mk_mem_range_wordPartι_iff.2 (.inr (congrArg _ (by simp [tupleWord_def, List.replicate_succ])))
+
+example : mk (a := .mk 0) (fun _ ↦ X (0 : Fin 2) ^ 2) ≠
+    ((reducedCyclicBar (CoordinateAxesMonoid (Fin 2))).obj _).point := by
+  rw [ne_eq, mk_eq_point_iff]
+  simp
 
 end TauCeti.Examples.CyclicBar
