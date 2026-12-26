@@ -11,6 +11,7 @@ public import Mathlib.GroupTheory.SemidirectProduct
 public import TauCeti.Data.ZMod.MonoidHomEquiv
 public import TauCeti.Data.ZMod.Two
 public import TauCeti.GroupTheory.SemidirectProduct.CyclicTwo
+import TauCeti.GroupTheory.SemidirectProduct
 
 /-!
 # The swap wreath product and its sum-kernel, anti-diagonal and graph models
@@ -145,16 +146,16 @@ theorem sq_eq_one_iff_of_right_ne_one {G : Type*} [Group G] {x : SwapWreath G}
 /-- The homomorphism `W(G) → Gᵃᵇ`, `((a, b), t) ↦ [a][b]`. It is well defined because the swap
 does not change the product in the commutative group `Gᵃᵇ`. -/
 noncomputable def abelianizedSum : SwapWreath G →* Group.Abelianization G :=
-  SemidirectProduct.lift (MonoidHom.coprod Group.Abelianization.of Group.Abelianization.of)
-    (1 : Multiplicative (ZMod 2) →* Group.Abelianization G) fun t ↦ by
-      rcases t.eq_one_or_eq_ofAdd_one with rfl | rfl <;> ext x <;> simp [mul_comm]
+  SemidirectProduct.liftOfInvariant
+    (MonoidHom.coprod Group.Abelianization.of Group.Abelianization.of) fun t x ↦ by
+      rcases t.eq_one_or_eq_ofAdd_one with rfl | rfl <;> simp [mul_comm]
 
 variable {G} in
 /-- The value of `SwapWreath.abelianizedSum` on `((a, b), t)` is `[a][b]`. -/
 @[simp]
 theorem abelianizedSum_apply (x : SwapWreath G) :
     abelianizedSum G x = Group.Abelianization.of x.left.1 * Group.Abelianization.of x.left.2 := by
-  simp [abelianizedSum, SemidirectProduct.lift]
+  simp [abelianizedSum]
 
 /-- Every class of `Gᵃᵇ` is the image of an element `((a, 1), 1)` of `W(G)`. -/
 theorem abelianizedSum_surjective : Function.Surjective (abelianizedSum G) := by

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Continuous.MatrixCoefficient.Basic
 public import Mathlib.Analysis.InnerProductSpace.l2Space
-import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
+import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Projection
 import TauCeti.Analysis.InnerProductSpace.Parseval
 
 /-!
@@ -80,6 +80,19 @@ noncomputable def matrixElement (U : ContRepresentation 𝕜 G H) (e : HilbertBa
 theorem matrixElement_def (U : ContRepresentation 𝕜 G H) (e : HilbertBasis ι 𝕜 H) (m n : ι)
     (g : G) : matrixElement U e m n g = ⟪e m, U g (e n)⟫_𝕜 :=
   (rfl)
+
+/-- A representation preserves the span of a finite family of Hilbert basis vectors at `g`
+if the corresponding columns of its matrix vanish outside the family's index set. -/
+theorem apply_mem_span_image_of_matrixElement_eq_zero (U : ContRepresentation 𝕜 G H)
+    (e : HilbertBasis ι 𝕜 H) {s : Set ι} (hs : s.Finite) {g : G}
+    (h : ∀ n ∈ s, ∀ m ∉ s, matrixElement U e m n g = 0)
+    {v : H} (hv : v ∈ Submodule.span 𝕜 (e '' s)) :
+    U g v ∈ Submodule.span 𝕜 (e '' s) := by
+  have hle : Submodule.span 𝕜 (e '' s) ≤
+      (Submodule.span 𝕜 (e '' s)).comap (U g).toLinearMap :=
+    Submodule.span_le.mpr <| Set.image_subset_iff.mpr fun n hn ↦
+      (e.mem_span_image_iff hs).mpr (h n hn)
+  exact hle hv
 
 /-- For a representation continuous in operator norm, the matrix element `D_{mn}` is the
 conjugate of the matrix coefficient `g ↦ ⟪U g (e n), e m⟫`. -/

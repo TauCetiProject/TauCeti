@@ -74,7 +74,8 @@ normality of `H` in the ambient group (`SemidirectProduct.mulEquivSup`).
 * `SemidirectProduct.lift_apply`: the external lift evaluates a pair by multiplying the
   images of its components.
 * `SemidirectProduct.liftOfInvariant`: extend an invariant homomorphism from the normal factor
-  trivially across the acting group.
+  trivially across the acting group. `SemidirectProduct.liftOfInvariant_unique` characterizes
+  the extension by its restrictions to the two factors.
 * `SemidirectProduct.range_monoidHomSubgroup`: the range of the semidirect-product
   multiplication homomorphism is `H ⊔ K`.
 * `SemidirectProduct.ker_rightHom_sup_range_inr`: the kernel of the projection to the acting group
@@ -284,18 +285,43 @@ theorem lift_apply {N D : Type*} [Group N] [Group D] {φ : G →* MulAut N}
       rw [inl_left_mul_inr_right]
     _ = f x.left * g x.right := by rw [map_mul, lift_inl, lift_inr]
 
+section LiftOfInvariant
+
+variable {N D : Type*} [Group N] [Monoid D] {φ : G →* MulAut N}
+  (f : N →* D) (hf : ∀ g n, f (φ g n) = f n)
+
 /-- Extend an invariant homomorphism on the normal factor trivially across the acting group. -/
-def liftOfInvariant {N D : Type*} [Group N] [Monoid D] {φ : G →* MulAut N}
-    (f : N →* D) (hf : ∀ g n, f (φ g n) = f n) : N ⋊[φ] G →* D where
+def liftOfInvariant : N ⋊[φ] G →* D where
   toFun x := f x.left
   map_one' := by simp
   map_mul' x y := by simp [hf]
 
 /-- The extension of an invariant homomorphism uses only the normal coordinate. -/
 @[simp]
-theorem liftOfInvariant_apply {N D : Type*} [Group N] [Monoid D] {φ : G →* MulAut N}
-    (f : N →* D) (hf : ∀ g n, f (φ g n) = f n) (x : N ⋊[φ] G) :
+theorem liftOfInvariant_apply (x : N ⋊[φ] G) :
     liftOfInvariant f hf x = f x.left := (rfl)
+
+/-- Restriction to the normal factor recovers the given homomorphism. -/
+@[simp]
+theorem liftOfInvariant_comp_inl : (liftOfInvariant f hf).comp inl = f :=
+  MonoidHom.ext fun n ↦ by simp
+
+/-- The extension is trivial on the acting group. -/
+@[simp]
+theorem liftOfInvariant_comp_inr : (liftOfInvariant f hf).comp inr = 1 :=
+  MonoidHom.ext fun g ↦ by simp
+
+/-- The two restrictions determine the extension, also for a monoid target. -/
+theorem liftOfInvariant_unique (F : N ⋊[φ] G →* D) (hl : F.comp inl = f)
+    (hr : F.comp inr = 1) : F = liftOfInvariant f hf := by
+  refine MonoidHom.ext fun x ↦ ?_
+  calc
+    F x = F (inl x.left * inr x.right) := by rw [inl_left_mul_inr_right]
+    _ = liftOfInvariant f hf x := by
+      rw [map_mul, ← MonoidHom.comp_apply, hl, ← MonoidHom.comp_apply, hr, one_apply,
+        mul_one, liftOfInvariant_apply]
+
+end LiftOfInvariant
 
 section ComapRightHomMap
 
@@ -866,11 +892,9 @@ open SemidirectProduct
 theorem inl_mul_inr_pow {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N} (n : N) (g : Q)
     (k : ℕ) :
     (inl n * inr g : N ⋊[φ] Q) ^ k = inl ((φ g).toMonoidHom.twistedNorm k n) * inr (g ^ k) := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [pow_succ', ih]
-    ext <;> simp [MonoidHom.twistedNorm_succ, pow_succ', mul_assoc, -map_pow]
+  rw [map_pow]
+  exact MonoidHom.map_mul_pow_eq_map_twistedNorm_mul_pow (fun x ↦ by
+    rw [inr_mul_inl, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]) n k
 
 /-- Conjugating `inl a * inr g` by `inl x` twists `a` by `x`:
 `inl x * (inl a * inr g) * (inl x)⁻¹ = inl (x * a * (φ g x)⁻¹) * inr g`. -/

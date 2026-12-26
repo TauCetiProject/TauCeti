@@ -10,8 +10,11 @@ public import TauCeti.Probability.GaltonWatson.Kernel
 public import TauCeti.Probability.GaltonWatson.Tree
 public import Mathlib.Algebra.Order.Antidiag.Pi
 public import Mathlib.Probability.Distributions.Geometric
+public import Mathlib.Probability.Distributions.Poisson.Basic
 import TauCeti.Probability.Distributions.Geometric.Basic
-import TauCeti.Probability.Independence.ConvolutionPower
+import TauCeti.Probability.GaltonWatson.Forest
+import TauCeti.Probability.GaltonWatson.GenerationSize
+import TauCeti.Probability.GaltonWatson.TotalProgeny
 
 /-!
 # The number of vertices of a Bienaymé–Galton–Watson tree
@@ -30,11 +33,14 @@ and when `ν {0} ≠ 0` all large `n ≡ 1 (mod d)` occur.
 * `MeasureTheory.Measure.natCast_mul_bgwLaw_vertexCount`: **Kemperman's formula**
   `n P(|T| = n) = P(ξ₁ + ⋯ + ξₙ = n - 1)` for `n ≥ 1` and independent `ξᵢ` of law `ν`;
   `MeasureTheory.Measure.natCast_mul_bgwLaw_vertexCount_eq_sum` writes the right side as a finite
-  sum.
+  sum, and `MeasureTheory.Measure.natCast_mul_measureReal_bgwLaw_vertexCount` is the formula for
+  real-valued probabilities.
 * `MeasureTheory.Measure.bgwLaw_vertexCount_of_forall_two_le`: `P(|T| = n) = ν {0} ν {1}ⁿ⁻¹` for
   `n ≥ 1` when `ν` charges no `k ≥ 2`.
 * `MeasureTheory.Measure.bgwLaw_geometricMeasure_vertexCount`: with geometric offspring of
   parameter `p ≠ 0`, `P(|T| = n) = catalan (n - 1) (1 - p)^(n - 1) p^n` for `n ≥ 1`.
+* `MeasureTheory.Measure.bgwLaw_poissonMeasure_vertexCount`: **Borel's law**: with Poisson offspring
+  of mean `c`, `P(|T| = n) = e^{-cn} (cn)^(n - 1) / n!` for `n ≥ 1`.
 * `MeasureTheory.Measure.bgwLaw_vertexCount_ne_zero_iff`: `P(|T| = n) ≠ 0` exactly when there
   are `n` values charged by `ν` whose sum plus one is `n`. In particular
   `MeasureTheory.Measure.bgwLaw_vertexCount_eq_zero_of_apply_zero`: `P(|T| = n) = 0` for every `n`
@@ -51,19 +57,22 @@ and when `ν {0} ≠ 0` all large `n ≡ 1 (mod d)` occur.
   (6.14), p. 128.
 * R. Abraham, J.-F. Delmas, *An introduction to Galton–Watson trees and their local limits*,
   arXiv:1506.05571, Lemma 3.22, p. 24, and (35), p. 23.
+* R. van der Hofstad, *Random Graphs and Complex Networks, Volume 1*, Cambridge University Press
+  (2017), Theorem 3.13, the law of the total progeny, of which Borel's law is the Poisson case.
 * I. Kortchemski, *random-trees-lean* v1.0.1, github.com/igor-kortchemski/random-trees-lean: an
   earlier Lean formalization, in the modules `BGW.LocallyFinite.SizeConditioning` (theorems
   `bienaymeLaw_sizeEvent`, the counterpart of `bgwLaw_vertexCount`, and
   `bienaymeLaw_sizeEvent_ne_zero_iff`, where the sizes of positive probability are those of the
   trees of nonzero weight) and `BGW.LocallyFinite.WalkLaw` (theorem
   `natCast_mul_bienaymeLaw_sizeEvent_eq_pi`, Kemperman's formula with the product measure, as in
-  `natCast_mul_partitionFunction_eq_pi`).
+  `natCast_mul_partitionFunction_eq_pi`). In v1.1.3, the module `BGW.Spine.SizeLocalLimit` (theorem
+  `bienaymeLaw_poisson_one_sizeEvent_toReal`) proves Borel's law for Poisson offspring of mean `1`.
 -/
 
 public section
 
 open MeasureTheory ProbabilityTheory TauCeti
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace MeasureTheory.Measure
 
@@ -122,13 +131,17 @@ theorem natCast_mul_bgwLaw_vertexCount (ν : Measure ℕ) [IsProbabilityMeasure 
     (hn : 1 ≤ n) :
     (n : ℝ≥0∞) * bgwLaw ν {T : LocallyFiniteTree | T.vertexCount = n} =
       ν.convolutionPower n {n - 1} := by
-  rw [bgwLaw_vertexCount, natCast_mul_partitionFunction_eq_pi,
-    ← (hasLaw_sum_pi_convolutionPower ν n).map_eq,
-    map_apply (Finset.measurable_sum _ fun i _ ↦ measurable_pi_apply i) (measurableSet_singleton _)]
-  congr 1
-  ext x
-  simp only [Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_singleton_iff]
-  omega
+  rw [← bgwForestLaw_one_preimage]
+  simpa using natCast_mul_bgwForestLaw_sum_vertexCount ν hn
+
+/-- **Kemperman's formula**, for real-valued probabilities: for `n ≥ 1`, `n P(|T| = n)` is the
+probability that `n` independent offspring numbers add up to `n - 1`. -/
+theorem natCast_mul_measureReal_bgwLaw_vertexCount (ν : Measure ℕ) [IsProbabilityMeasure ν] {n : ℕ}
+    (hn : 1 ≤ n) :
+    n * (bgwLaw ν).real {T : LocallyFiniteTree | T.vertexCount = n} =
+      (ν.convolutionPower n).real {n - 1} := by
+  rw [measureReal_def, measureReal_def, ← natCast_mul_bgwLaw_vertexCount ν hn, ENNReal.toReal_mul,
+    ENNReal.toReal_natCast]
 
 /-- **Kemperman's formula**, as a finite sum: for `n ≥ 1`, `n` times the probability that the BGW
 tree has `n` vertices is the sum of `∏ i, ν {x i}` over the words `x` of `n` numbers adding up to
@@ -200,6 +213,18 @@ theorem bgwLaw_geometricMeasure_vertexCount {p : unitInterval} (hp : p ≠ 0) {n
   rw [bgwLaw_vertexCount, hw, PlaneTree.partitionFunction_tilt (fun _ ↦ 1),
     PlaneTree.partitionFunction_one hn]
   ring
+
+/-- **Borel's law.** With Poisson offspring of mean `c`, the BGW tree has `n ≥ 1` vertices with
+probability `e^{-cn} (cn)^(n - 1) / n!`. The hypothesis excludes `n = 0`, where the left side is `0`
+and the right side is `1`. For `c = 0` the tree has one vertex: the right side is `1` at `n = 1` and
+`0` for `n ≥ 2`. -/
+theorem bgwLaw_poissonMeasure_vertexCount (c : ℝ≥0) {n : ℕ} (hn : 1 ≤ n) :
+    bgwLaw (poissonMeasure c) {T : LocallyFiniteTree | T.vertexCount = n} =
+      ENNReal.ofReal (Real.exp (-(n * c)) * (n * c) ^ (n - 1) / n.factorial) := by
+  -- the number of vertices is the total progeny of the process of generation sizes
+  have h := isGaltonWatson_generationSize (poissonMeasure c)
+  simpa only [Probability.totalProgeny_def, ← LocallyFiniteTree.vertexCount_eq_tsum_generationSize]
+    using h.measure_totalProgeny_eq_of_poissonMeasure hn
 
 /-- The BGW tree has `n` vertices with positive probability exactly when there are `n` values
 charged by `ν` whose sum plus one is `n`. For `n = 0` both sides are false. -/

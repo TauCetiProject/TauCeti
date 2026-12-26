@@ -118,36 +118,18 @@ theorem exists_ofArms_eq (μ : YoungDiagram) (hμ : μ.transpose = μ) : ∃ T, 
 
 /-! ### The Frobenius coordinates of `ofArms T` -/
 
-/-- The arm coordinates of `ofArms T` are the elements of `T`. Not `@[simp]`: the simp lemma
-`frobeniusCoordinates_ofArms` already rewrites its left-hand side. -/
-theorem toFinset_map_fst_frobeniusCoordinates_ofArms (T : Finset ℕ) :
-    ((ofArms T).frobeniusCoordinates.map Prod.fst).toFinset = T := by
-  rw [toFinset_map_fst_frobeniusCoordinates, frobeniusArms_ofArms]
-
 /-- The Durfee size of `ofArms T` is the number of elements of `T`. -/
 @[simp]
 theorem durfeeSize_ofArms (T : Finset ℕ) : (ofArms T).durfeeSize = #T := by
   rw [← card_frobeniusArms, frobeniusArms_ofArms]
-
-/-- In the symmetric diagram `ofArms T`, the leg of a diagonal cell is as long as its arm. -/
-private theorem legLength_ofArms_diag (T : Finset ℕ) (k : ℕ) :
-    legLength (ofArms T) (k, k) = armLength (ofArms T) (k, k) := by
-  have h := legLength_transpose (μ := ofArms T) (c := (k, k))
-  rwa [transpose_ofArms, Prod.swap_prod_mk] at h
 
 /-- The Frobenius coordinates of `ofArms T` are the pairs `(t, t)` for `t ∈ T`, in decreasing
 order. -/
 @[simp]
 theorem frobeniusCoordinates_ofArms (T : Finset ℕ) :
     (ofArms T).frobeniusCoordinates = (T.sort (· ≥ ·)).map fun t ↦ (t, t) := by
-  have hfst : (ofArms T).frobeniusCoordinates.map Prod.fst = T.sort (· ≥ ·) :=
-    (sortedGT_map_fst_frobeniusCoordinates _).eq_of_mem_iff (sortedGT_sort T) fun t ↦ by
-      rw [← List.mem_toFinset, toFinset_map_fst_frobeniusCoordinates_ofArms, mem_sort]
-  rw [← hfst, List.map_map]
-  conv_lhs => rw [← List.map_id (ofArms T).frobeniusCoordinates]
-  refine List.map_congr_left fun p hp ↦ ?_
-  obtain ⟨k, -, rfl⟩ := (mem_frobeniusCoordinates _).mp hp
-  simp [legLength_ofArms_diag]
+  rw [frobeniusCoordinates_eq_zip, frobeniusArms_ofArms, frobeniusLegs_ofArms,
+    List.zip_eq_zipWith, List.zipWith_self]
 
 /-- The number of cells of `ofArms T` is `∑_{t ∈ T} (2t + 1)`. -/
 @[simp]
