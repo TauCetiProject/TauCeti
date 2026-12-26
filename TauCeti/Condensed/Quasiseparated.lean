@@ -234,7 +234,7 @@ theorem isQuasicompact_pullback_of_isClosed {X : CondensedSet.{u}} {S S' : CompH
       exact compHausToCondensed.map_preimage _
     · simp only [Category.assoc, ψ, pullback.lift_snd, ← Functor.map_comp]
       exact compHausToCondensed.map_preimage _
-  exact isQuasicompact_of_epi K.isQuasicompact_toCondensed ψ
+  exact IsQuasicompact.of_epi ψ K.isQuasicompact_toCondensed
 
 /-- A product of quasiseparated condensed sets is quasiseparated. -/
 theorem isQuasiseparated_pi {ι : Type (u + 1)} (X : ι → CondensedSet.{u})
@@ -291,7 +291,7 @@ theorem quasicompact_ι_of_isLimit {Y Z : CondensedSet.{u}} (hZ : IsQuasiseparat
     refine ⟨compHausToCondensed.map γ, pullback.hom_ext ?_ (Fork.IsLimit.hom_ext hc ?_)⟩
     · simp only [Category.assoc, ψ, pullback.lift_fst, hγ, α, Functor.map_preimage]
     · simp only [Category.assoc, ψ, pullback.lift_snd, Fork.IsLimit.lift_ι', reassoc_of% hγ, hα]
-  exact isQuasicompact_of_epi K.isQuasicompact_toCondensed ψ
+  exact IsQuasicompact.of_epi ψ K.isQuasicompact_toCondensed
 
 end CondensedSet
 
