@@ -31,7 +31,7 @@ nonempty.
 
 * `Rep.groupCohomologyIhomOfMulActionEquiv`: the equivalence above.
 * `Rep.groupCohomologyIhomOfMulActionEquiv_apply`: its components.
-* `Rep.groupCohomologyIhomOfMulActionEquiv_map_ihom_map`: its naturality in the representation.
+* `Rep.groupCohomologyIhomOfMulActionEquiv_naturality`: its naturality in the representation.
 * `Rep.groupCohomologyIhom_eq_zero_iff_of_surjective`: the components detect whether a class
   vanishes as soon as the family meets every orbit.
 * `Rep.resStabilizers`: the restrictions to the stabilizers of a family of points.
@@ -130,7 +130,7 @@ theorem _root_.Rep.groupCohomologyIhomOfMulActionEquiv_symm_eval
 /-- The equivalence `Rep.groupCohomologyIhomOfMulActionEquiv` is natural in the representation: the
 map that `f : M ⟶ M'` induces on `Hⁿ(G, Hom(k[X], M))` is, in the component at `i`, the map that `f`
 induces on the cohomology of the stabilizer of `x i`. -/
-theorem _root_.Rep.groupCohomologyIhomOfMulActionEquiv_map_ihom_map {M' : Rep.{u} k G}
+theorem _root_.Rep.groupCohomologyIhomOfMulActionEquiv_naturality {M' : Rep.{u} k G}
     (f : M ⟶ M') (z : groupCohomology ((Rep.ihom (Rep.ofMulAction k G X)).obj M) n) (i : ι) :
     M'.groupCohomologyIhomOfMulActionEquiv hx n
         (map (MonoidHom.id G) ((Rep.ihom (Rep.ofMulAction k G X)).map f) n z) i =

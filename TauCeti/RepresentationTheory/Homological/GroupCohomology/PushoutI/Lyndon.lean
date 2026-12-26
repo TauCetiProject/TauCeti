@@ -49,11 +49,12 @@ edge `H` are the images of the factors.
   pulled back from the stabilizer of the base edge.
 * `Rep.exact_amalgamRes_amalgamDiff`, `Rep.exact_amalgamDiff_amalgamδ`,
   `Rep.exact_amalgamδ_amalgamRes`: exactness at the factors, at `H` and at `G`.
-* `Rep.exists_map_eq_iff_map_eq_map`: two classes on the factors come from one class on `G` exactly
+* `Rep.exists_map_amalgam_eq_iff`: two classes on the factors come from one class on `G` exactly
   when their restrictions to `H` agree.
 * `Rep.amalgamRes_zero_injective`: in degree zero the restriction to the factors is injective, so
   that `H⁰(G, M)` is the kernel of the difference.
-* `Rep.map_amalgamRes`, `Rep.map_amalgamDiff`, `Rep.amalgamδ_naturality`: naturality in `M`.
+* `Rep.amalgamRes_naturality`, `Rep.amalgamDiff_naturality`, `Rep.amalgamδ_naturality`: naturality
+  in `M`.
 
 ## References
 
@@ -112,7 +113,7 @@ theorem _root_.Rep.amalgamDiff_apply (hj : (j false).comp (φ false) = (j true).
 /-! ### Naturality of the restrictions -/
 
 /-- `Rep.amalgamRes` is natural in the representation. -/
-theorem _root_.Rep.map_amalgamRes {M' : Rep.{u} k G} (f : M ⟶ M') (z : groupCohomology M n) :
+theorem _root_.Rep.amalgamRes_naturality {M' : Rep.{u} k G} (f : M ⟶ M') (z : groupCohomology M n) :
     (map (MonoidHom.id _) ((resFunctor (j false)).map f) n (M.amalgamRes n j z).1,
       map (MonoidHom.id _) ((resFunctor (j true)).map f) n (M.amalgamRes n j z).2) =
       M'.amalgamRes n j (map (MonoidHom.id G) f n z) :=
@@ -120,7 +121,7 @@ theorem _root_.Rep.map_amalgamRes {M' : Rep.{u} k G} (f : M ⟶ M') (z : groupCo
     congr(($((resNatTrans k (j true) n).naturality f)).hom z).symm
 
 /-- `Rep.amalgamDiff` is natural in the representation. -/
-theorem _root_.Rep.map_amalgamDiff (hj : (j false).comp (φ false) = (j true).comp (φ true))
+theorem _root_.Rep.amalgamDiff_naturality (hj : (j false).comp (φ false) = (j true).comp (φ true))
     {M' : Rep.{u} k G} (f : M ⟶ M')
     (z : groupCohomology (res (j false) M) n × groupCohomology (res (j true) M) n) :
     map (MonoidHom.id H) ((resFunctor (φ false)).map ((resFunctor (j false)).map f)) n
@@ -177,13 +178,16 @@ private theorem vertexRep_bijective : Function.Bijective fun b ↦
   constructor
   · intro b b' hb
     obtain ⟨g, hg⟩ := Quotient.exact' hb
+    have hg : g • vertexRep j b' = vertexRep j b := hg
+    rw [vertexRep, vertexRep, Sigma.smul_mk] at hg
     exact ULift.ext (congrArg Sigma.fst hg).symm
   · intro q
     induction q using Quotient.inductionOn with | h v => ?_
     obtain ⟨b, x⟩ := v
     induction x using QuotientGroup.induction_on with | H g => ?_
-    refine ⟨⟨b⟩, Quotient.sound' ⟨g⁻¹, ?_⟩⟩
-    exact congrArg (Sigma.mk b) (congrArg _ (inv_mul_cancel g))
+    have hg : g⁻¹ • (⟨b, g⟩ : Σ b, G ⧸ (j b).range) = vertexRep j ⟨b⟩ := by
+      rw [vertexRep, Sigma.smul_mk, MulAction.Quotient.smul_coe, smul_eq_mul, inv_mul_cancel]
+    exact ⟨⟨b⟩, Quotient.sound' ⟨g⁻¹, hg⟩⟩
 
 private theorem edgeRep_bijective : Function.Bijective fun i ↦
     (Quotient.mk'' (edgeRep c i) : orbitRel.Quotient G (G ⧸ c.range)) :=
@@ -355,15 +359,12 @@ variable {c : H →* G} {hjc : ∀ b, (j b).comp (φ b) = c} (hφ : ∀ b, Funct
 
 include hφ h
 
-private theorem injective_base : Function.Injective c :=
-  hjc false ▸ (PushoutI.injective_of_injective_lift hφ h.injective false).comp (hφ false)
-
 /-- The connecting map `Hⁿ(H, M) → Hⁿ⁺¹(G, M)` of the Lyndon sequence of the amalgam
 `G = K false ∗_H K true`. -/
 def _root_.Rep.amalgamδ :
     groupCohomology (res (φ false) (res (j false) M)) n →ₗ[k] groupCohomology M (n + 1) :=
   M.treeδ n (graphChainSequence_amalgamEndpoint_shortExact hjc k h) (edgeRep_bijective (c := c)) ∘ₗ
-    (edgeEquiv M n hjc (injective_base hφ h)).symm.toLinearMap
+    (edgeEquiv M n hjc (PushoutI.base_injective_of_injective_lift hφ h.injective)).symm.toLinearMap
 
 /-- The connecting map of an amalgam is the connecting map `Rep.treeδ` of its tree. Let `θ` be the
 homomorphism `c : H →* G` with values in the stabilizer of the base coset of `G ⧸ c.range`, and let
@@ -380,7 +381,8 @@ theorem _root_.Rep.amalgamδ_map_eq_treeδ (θ : H →* stabilizer G ((1 : G) : 
     MonoidHom.ext fun x ↦ Subtype.ext <|
       (DFunLike.congr_fun (subtype_comp_toStab (stabilizer_edgeRep hjc PUnit.unit)) x).trans
         (DFunLike.congr_fun hθ x)
-  have hz : edgeEquiv M n hjc (injective_base hφ h) (fun _ ↦ z) =
+  have hz : edgeEquiv M n hjc (PushoutI.base_injective_of_injective_lift hφ h.injective)
+      (fun _ ↦ z) =
       map θ (Rep.isIntertwiningMap_res_res M hθ).toRes n z :=
     congr(($(map_congr hθ' (Representation.IsIntertwiningMap.toRes_hom_toLinearMap
       (Rep.isIntertwiningMap_res_res M hθ)).symm n)).hom z)
@@ -392,7 +394,8 @@ theorem _root_.Rep.amalgamδ_naturality {M' : Rep.{u} k G} (f : M ⟶ M')
     map (MonoidHom.id G) f (n + 1) (M.amalgamδ n hφ h z) =
       M'.amalgamδ n hφ h
         (map (MonoidHom.id H) ((resFunctor (φ false)).map ((resFunctor (j false)).map f)) n z) := by
-  obtain ⟨z, rfl⟩ := (edgeEquiv M n hjc (injective_base hφ h)).surjective z
+  obtain ⟨z, rfl⟩ :=
+    (edgeEquiv M n hjc (PushoutI.base_injective_of_injective_lift hφ h.injective)).surjective z
   refine (congrArg _ (congrArg _ (LinearEquiv.symm_apply_apply _ z))).trans ?_
   refine (M.treeδ_naturality n _ _ f z).trans (congrArg (M'.treeδ n _ _) ?_)
   exact (LinearEquiv.eq_symm_apply _).2 (edgeMap_naturality M n hjc f z).symm
@@ -404,7 +407,7 @@ theorem _root_.Rep.exact_amalgamRes_amalgamDiff :
       (M.amalgamDiff n ((hjc false).trans (hjc true).symm)) :=
   Function.Exact.of_ladder_linearEquiv_of_exact (e₁ := LinearEquiv.refl k _)
     (e₂ := vertexEquiv M n (PushoutI.injective_of_injective_lift hφ h.injective))
-    (e₃ := edgeEquiv M n hjc (injective_base hφ h))
+    (e₃ := edgeEquiv M n hjc (PushoutI.base_injective_of_injective_lift hφ h.injective))
     (LinearMap.ext fun z ↦ (vertexMap_resStabilizers M n z).symm)
     (LinearMap.ext fun z ↦ (edgeMap_baseDiff M n hjc z).symm)
     (M.exact_resStabilizers_stabilizerDiff n
@@ -415,7 +418,7 @@ theorem _root_.Rep.exact_amalgamRes_amalgamDiff :
 /-- **Descent of an agreeing pair of classes.** Classes `x` and `y` on the two factors of an amalgam
 `G = K false ∗_H K true` are the restrictions of one class in `Hⁿ(G, M)` exactly when their
 restrictions to `H` agree. -/
-theorem _root_.Rep.exists_map_eq_iff_map_eq_map
+theorem _root_.Rep.exists_map_amalgam_eq_iff
     (x : groupCohomology (res (j false) M) n) (y : groupCohomology (res (j true) M) n) :
     (∃ z : groupCohomology M n, map (j false) (𝟙 _) n z = x ∧ map (j true) (𝟙 _) n z = y) ↔
       map (φ false) (𝟙 _) n x = map (φ true) (Rep.isIntertwiningMap_res_res M
@@ -430,7 +433,8 @@ theorem _root_.Rep.exact_amalgamDiff_amalgamδ :
       (M.amalgamδ n hφ h) :=
   Function.Exact.of_ladder_linearEquiv_of_exact
     (e₁ := vertexEquiv M n (PushoutI.injective_of_injective_lift hφ h.injective))
-    (e₂ := edgeEquiv M n hjc (injective_base hφ h)) (e₃ := LinearEquiv.refl k _)
+    (e₂ := edgeEquiv M n hjc (PushoutI.base_injective_of_injective_lift hφ h.injective))
+    (e₃ := LinearEquiv.refl k _)
     (LinearMap.ext fun z ↦ (edgeMap_baseDiff M n hjc z).symm)
     (LinearMap.ext fun z ↦ congrArg (M.treeδ n _ _) (LinearEquiv.symm_apply_apply _ z))
     (M.exact_stabilizerDiff_treeδ n (σ := fun _ ↦ ⟨true⟩) (τ := fun _ ↦ ⟨false⟩)
@@ -442,7 +446,8 @@ theorem _root_.Rep.exact_amalgamDiff_amalgamδ :
 theorem _root_.Rep.exact_amalgamδ_amalgamRes :
     Function.Exact (M.amalgamδ n hφ h) (M.amalgamRes (n + 1) j) :=
   Function.Exact.of_ladder_linearEquiv_of_exact
-    (e₁ := edgeEquiv M n hjc (injective_base hφ h)) (e₂ := LinearEquiv.refl k _)
+    (e₁ := edgeEquiv M n hjc (PushoutI.base_injective_of_injective_lift hφ h.injective))
+    (e₂ := LinearEquiv.refl k _)
     (e₃ := vertexEquiv M (n + 1) (PushoutI.injective_of_injective_lift hφ h.injective))
     (LinearMap.ext fun z ↦ congrArg (M.treeδ n _ _) (LinearEquiv.symm_apply_apply _ z))
     (LinearMap.ext fun z ↦ (vertexMap_resStabilizers M (n + 1) z).symm)

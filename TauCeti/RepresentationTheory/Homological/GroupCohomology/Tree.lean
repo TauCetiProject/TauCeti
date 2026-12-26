@@ -171,7 +171,7 @@ theorem _root_.Rep.treeδ_naturality {M' : Rep.{u} k G} (f : M ⟶ M')
   refine congr(($hδ).hom ((M.groupCohomologyIhomOfMulActionEquiv he n).symm z)).trans
     (congrArg (δ (graphCoefficientSequence_shortExact k h M') n (n + 1) rfl) ?_)
   refine (LinearEquiv.eq_symm_apply _).2 (funext fun j ↦ ?_)
-  exact (M.groupCohomologyIhomOfMulActionEquiv_map_ihom_map he n f _ j).trans
+  exact (M.groupCohomologyIhomOfMulActionEquiv_naturality he n f _ j).trans
     (congrArg _ (congrFun (LinearEquiv.apply_symm_apply _ z) j))
 
 include hv he in

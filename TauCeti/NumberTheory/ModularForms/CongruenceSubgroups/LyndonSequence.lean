@@ -22,21 +22,14 @@ The first map is `Rep.amalgamRes` for the two embeddings `TauCeti.gammaAwayVerte
 inclusion and `g ↦ A⁻¹ g A` for `A = diag(p, 1)`. The second is `Rep.amalgamDiff` for the two
 embeddings `TauCeti.gammaAwayEdgeHom` of `Γ(N) ∩ Γ₀(p)`, the inclusion and `g ↦ A g A⁻¹`: it sends
 `(x, y)` to the difference of the two degeneracy pullbacks of `x` and `y`. The third is the
-connecting map `Rep.gammaAwayδ`. In degree zero the sequence starts with the inclusion of
-invariants, which is injective by `Rep.amalgamRes_zero_injective`. The naturality in `M` of the
-first two maps is `Rep.map_amalgamRes` and `Rep.map_amalgamDiff`.
-
-## Main definitions
-
-* `Rep.gammaAwayδ`: the connecting map of the sequence.
+connecting map `Rep.amalgamδ` of the amalgam. In degree zero the sequence starts with the inclusion
+of invariants, which is injective by `Rep.amalgamRes_zero_injective`. The three maps are natural in
+`M` by `Rep.amalgamRes_naturality`, `Rep.amalgamDiff_naturality` and `Rep.amalgamδ_naturality`.
 
 ## Main results
 
-* `Rep.exact_amalgamRes_amalgamDiff_gammaAway`, `Rep.exact_amalgamDiff_gammaAwayδ` and
-  `Rep.exact_gammaAwayδ_amalgamRes`: exactness of the sequence.
-* `Rep.gammaAwayδ_eq_amalgamδ`: `Rep.gammaAwayδ` is the connecting map `Rep.amalgamδ` of the
-  amalgam.
-* `Rep.gammaAwayδ_naturality`: naturality of the connecting map.
+* `Rep.exact_amalgamRes_amalgamDiff_gammaAway`, `Rep.exact_amalgamDiff_amalgamδ_gammaAway` and
+  `Rep.exact_amalgamδ_amalgamRes_gammaAway`: exactness of the sequence.
 * `Rep.exists_map_gammaAwayVertexHom_eq_iff`: two classes on `Γ(N)` come from one class on
   `Γ_N(ℤ[1/p])` exactly when their degeneracy pullbacks to `Γ(N) ∩ Γ₀(p)` agree.
 
@@ -62,30 +55,6 @@ variable {N p : ℕ} [Fact p.Prime] {R : Type} [CommRing R] [Algebra ℤ R]
   [IsLocalization.Away (p : ℤ) R] (hpN : p.Coprime N) {k : Type} [CommRing k]
   (M : Rep.{0} k (GammaOver N R)) (n : ℕ)
 
-/-- The connecting map `Hⁿ(Γ(N) ∩ Γ₀(p), M) → Hⁿ⁺¹(Γ_N(ℤ[1/p]), M)` of the Lyndon sequence of the
-amalgam `Γ_N(ℤ[1/p]) = Γ(N) ∗_{Γ(N) ∩ Γ₀(p)} Γ(N)`. -/
-def _root_.Rep.gammaAwayδ :
-    groupCohomology
-        (res (gammaAwayEdgeHom hpN false) (res (gammaAwayVertexHom N p R false) M)) n →ₗ[k]
-      groupCohomology M (n + 1) :=
-  M.amalgamδ n (gammaAwayEdgeHom_injective hpN) (lift_gammaAwayVertexHom_bijective hpN)
-
-/-- `Rep.gammaAwayδ` is the connecting map `Rep.amalgamδ` of the amalgam `Γ_N(ℤ[1/p])`. -/
-theorem _root_.Rep.gammaAwayδ_eq_amalgamδ :
-    M.gammaAwayδ hpN n = M.amalgamδ n (gammaAwayEdgeHom_injective hpN)
-      (lift_gammaAwayVertexHom_bijective hpN) :=
-  (rfl)
-
-/-- The connecting map `Rep.gammaAwayδ` is natural in the representation. -/
-theorem _root_.Rep.gammaAwayδ_naturality {M' : Rep.{0} k (GammaOver N R)} (f : M ⟶ M')
-    (z : groupCohomology
-      (res (gammaAwayEdgeHom hpN false) (res (gammaAwayVertexHom N p R false) M)) n) :
-    map (MonoidHom.id _) f (n + 1) (M.gammaAwayδ hpN n z) =
-      M'.gammaAwayδ hpN n (map (MonoidHom.id _) ((resFunctor (gammaAwayEdgeHom hpN false)).map
-        ((resFunctor (gammaAwayVertexHom N p R false)).map f)) n z) :=
-  M.amalgamδ_naturality n (gammaAwayEdgeHom_injective hpN)
-    (lift_gammaAwayVertexHom_bijective hpN) f z
-
 /-- **The Lyndon sequence of `Γ_N(ℤ[1/p])` is exact at the two copies of `Γ(N)`.** -/
 theorem _root_.Rep.exact_amalgamRes_amalgamDiff_gammaAway :
     Function.Exact (M.amalgamRes n (gammaAwayVertexHom N p R))
@@ -94,16 +63,18 @@ theorem _root_.Rep.exact_amalgamRes_amalgamDiff_gammaAway :
     (lift_gammaAwayVertexHom_bijective hpN)
 
 /-- **The Lyndon sequence of `Γ_N(ℤ[1/p])` is exact at `Hⁿ(Γ(N) ∩ Γ₀(p), M)`.** -/
-theorem _root_.Rep.exact_amalgamDiff_gammaAwayδ :
+theorem _root_.Rep.exact_amalgamDiff_amalgamδ_gammaAway :
     Function.Exact
       (M.amalgamDiff n (gammaAwayVertexHom_comp_gammaAwayEdgeHom_false_eq_true p R hpN))
-      (M.gammaAwayδ hpN n) :=
+      (M.amalgamδ n (gammaAwayEdgeHom_injective hpN) (lift_gammaAwayVertexHom_bijective hpN)) :=
   M.exact_amalgamDiff_amalgamδ n (gammaAwayEdgeHom_injective hpN)
     (lift_gammaAwayVertexHom_bijective hpN)
 
 /-- **The Lyndon sequence of `Γ_N(ℤ[1/p])` is exact at `Hⁿ⁺¹(Γ_N(ℤ[1/p]), M)`.** -/
-theorem _root_.Rep.exact_gammaAwayδ_amalgamRes :
-    Function.Exact (M.gammaAwayδ hpN n) (M.amalgamRes (n + 1) (gammaAwayVertexHom N p R)) :=
+theorem _root_.Rep.exact_amalgamδ_amalgamRes_gammaAway :
+    Function.Exact
+      (M.amalgamδ n (gammaAwayEdgeHom_injective hpN) (lift_gammaAwayVertexHom_bijective hpN))
+      (M.amalgamRes (n + 1) (gammaAwayVertexHom N p R)) :=
   M.exact_amalgamδ_amalgamRes n (gammaAwayEdgeHom_injective hpN)
     (lift_gammaAwayVertexHom_bijective hpN)
 
@@ -119,7 +90,7 @@ theorem _root_.Rep.exists_map_gammaAwayVertexHom_eq_iff
       map (gammaAwayEdgeHom hpN false) (𝟙 _) n x =
         map (gammaAwayEdgeHom hpN true) (Rep.isIntertwiningMap_res_res M
           (gammaAwayVertexHom_comp_gammaAwayEdgeHom_false_eq_true p R hpN)).toRes n y :=
-  M.exists_map_eq_iff_map_eq_map n (gammaAwayEdgeHom_injective hpN)
+  M.exists_map_amalgam_eq_iff n (gammaAwayEdgeHom_injective hpN)
     (lift_gammaAwayVertexHom_bijective hpN) x y
 
 end TauCeti
