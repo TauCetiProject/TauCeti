@@ -5,13 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Basic
+public import Mathlib.Topology.Clopen
 
 /-!
-# Clopen sets from finite closed covers
+# Clopen sets from finite closed covers and quotient maps
 
 Every member of a finite pairwise disjoint closed cover is clopen
-(`TauCeti.isClopen_of_finite_pairwiseDisjoint_closed_cover`).
+(`TauCeti.isClopen_of_finite_pairwiseDisjoint_closed_cover`). A clopen subset of the source of a
+quotient map which is a union of fibres is the preimage of a clopen subset of the target
+(`Topology.IsQuotientMap.exists_isClopen_preimage_eq`).
 
 ## Applications
 
@@ -43,3 +45,12 @@ theorem isClopen_of_finite_pairwiseDisjoint_closed_cover {ι : Type*} [Finite ι
   · simpa only [(hdisj hne).sdiff_eq_left] using hclosed j
 
 end TauCeti
+
+/-- A clopen subset of the source of a quotient map which is a union of fibres is the preimage of a
+clopen subset of the target. -/
+theorem Topology.IsQuotientMap.exists_isClopen_preimage_eq {X Y : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] {q : X → Y} (hq : IsQuotientMap q) {W : Set X} (hW : IsClopen W)
+    (hWq : ∀ x y, q x = q y → (x ∈ W ↔ y ∈ W)) : ∃ W₀, IsClopen W₀ ∧ q ⁻¹' W₀ = W := by
+  have h : q ⁻¹' (q '' W) = W :=
+    (subset_preimage_image q W).antisymm' fun x ⟨y, hy, hyx⟩ ↦ (hWq y x hyx).mp hy
+  exact ⟨q '' W, hq.isClopen_preimage.mp (h.symm ▸ hW), h⟩

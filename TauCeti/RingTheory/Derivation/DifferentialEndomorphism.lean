@@ -49,6 +49,7 @@ variable {R A : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A] (D : Deri
 /-- **The chain rule in one variable.** An endomorphism `σ` of `A` with `D (σ a) = u * σ (D a)` for
 a derivation `D` of `A` is a differential endomorphism with `dσ a = u * σ a`. For `D = d/dt` the
 element `u` is the derivative of `σ t`. -/
+@[expose]
 def ofDerivation : DifferentialEndomorphism D where
   ringHom := σ
   formMap := u • σ.toSemilinearMap

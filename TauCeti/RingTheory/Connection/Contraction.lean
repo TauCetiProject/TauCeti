@@ -61,16 +61,6 @@ variable {S B Ω' Q : Type*} [CommSemiring S] [CommSemiring B] [Algebra S B] [Ad
   [Module S Q] [IsScalarTower S B Q] {c : ModuleConnection d M} {c' : ModuleConnection d' Q}
   {φ : Ω →ₛₗ[g] Ω'} {f : M →ₛₗ[g] Q} {ψ : Ω →ₗ[A] A} {u : B}
 
-omit [Module R Ω] [Module S Ω'] [Module R M] [IsScalarTower R A M] [Module S Q]
-  [IsScalarTower S B Q] in
-private theorem tensorComponent_map_of_eq_mul {ψ' : Ω' →ₗ[B] B}
-    (hψ : ∀ ω, ψ' (φ ω) = u * g (ψ ω)) (f : M →ₛₗ[g] Q) (z : M ⊗[A] Ω) :
-    LinearMap.tensorComponent ψ' (TensorProduct.map f φ z) =
-      u • f (LinearMap.tensorComponent ψ z) := by
-  induction z using TensorProduct.inductionOn with
-  | tmul m ω => simp [hψ, mul_smul]
-  | add x y hx hy => simp only [map_add, hx, hy, smul_add]
-
 /-- Let `f : M → Q` be horizontal along `φ : Ω → Ω'`, and let the linear forms `ψ` on `Ω` and `ψ'`
 on `Ω'` satisfy `ψ' (φ ω) = u * g (ψ ω)`. Then the contracted connections satisfy
 `∇'_ψ' (f m) = u • f (∇_ψ m)`. For `ψ` and `ψ'` dual to `dt` this is the chain rule, with `u` the
@@ -79,7 +69,7 @@ theorem IsSemilinearHorizontal.contract (hf : c.IsSemilinearHorizontal c' φ f) 
     (hψ : ∀ ω, ψ' (φ ω) = u * g (ψ ω)) (m : M) :
     c'.contract ψ' (f m) = u • f (c.contract ψ m) := by
   rw [contract_apply, contract_apply, (isSemilinearHorizontal_iff c c' φ f).mp hf m,
-    tensorComponent_map_of_eq_mul hψ]
+    LinearMap.tensorComponent_map_of_eq_mul hψ]
 
 /-- **Horizontality in rank one.** Let `ψ' : Ω' ≃ B` be an isomorphism, and let `ψ` be a linear form
 on `Ω` with `ψ' (φ ω) = u * g (ψ ω)`. Then `f : M → Q` is horizontal along `φ` if and only if the
@@ -93,7 +83,8 @@ theorem isSemilinearHorizontal_iff_contract (ψ' : Ω' ≃ₗ[B] B)
     rw [LinearMap.tensorComponent_def, LinearMap.coe_comp]
     exact (TensorProduct.rid B Q).injective.comp (ψ'.lTensor Q).injective
   apply hinj
-  rw [← contract_apply, h, contract_apply, tensorComponent_map_of_eq_mul (ψ' := ψ'.toLinearMap) hψ]
+  rw [← contract_apply, h, contract_apply,
+    LinearMap.tensorComponent_map_of_eq_mul (psi := ψ'.toLinearMap) hψ]
 
 end Semilinear
 
