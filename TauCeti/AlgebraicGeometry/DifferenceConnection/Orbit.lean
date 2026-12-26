@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.DifferenceConnection.LocalLattice
-import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice.RegularLocus
+import TauCeti.Dynamics.PeriodicPts.Finite
 
 /-!
 # Extending rational horizontal maps along orbits
@@ -76,8 +76,8 @@ theorem mapsTo_localLattice_of_forall_mem
       (WithRationalHom.fiberMap f).hom v ∈ F.bundle.localLattice p := by
   let T := {x : CodimensionOnePoint X | ¬ ∀ v ∈ E.bundle.localLattice x,
     (WithRationalHom.fiberMap f).hom v ∈ F.bundle.localLattice x}
-  have : Finite T := (E.bundle.finite_setOfPred_not_mapsTo_localLattice F.bundle
-    (WithRationalHom.fiberMap f).hom.hom).to_subtype
+  have hT : T.Finite := E.bundle.finite_setOfPred_not_mapsTo_localLattice F.bundle
+    (WithRationalHom.fiberMap f).hom.hom
   let e := CodimensionOnePoint.isoCongr σ
   have hd : ∀ x ∈ T, x ∉ S := fun x hx hs ↦ hx (h x hs)
   have he : Set.MapsTo e T T := by
@@ -87,14 +87,14 @@ theorem mapsTo_localLattice_of_forall_mem
     exact hx (mapsTo_localLattice_of_mapsTo_shift f x (hE x (hd x hx)) (hF x (hd x hx)) hfx)
   suffices p ∉ T from not_not.mp this
   intro hp
-  have hi := he.restrict_inj.mpr e.injective.injOn
-  have hc : Function.Semiconj Subtype.val (he.restrict e T T) e := fun _ ↦ rfl
-  obtain ⟨n, hn⟩ := hS p (hc.mapsTo_periodicPts (hi.mem_periodicPts ⟨p, hp⟩))
+  obtain ⟨n, hn⟩ := hS p (he.mem_periodicPts hT e.injective.injOn hp)
   exact hd _ (he.iterate n hp) hn
 
 include hS in
-/-- Test a rational horizontal morphism on a set meeting every periodic orbit and containing
-the poles of the source connection and the inverse of the target connection. -/
+/-- On a Noetherian integral scheme of dimension at most one, a rational horizontal
+morphism extends uniquely to a regular one iff it preserves the lattices on `S`. The set
+must meet every periodic orbit of codimension-one points and contain the poles of the
+source connection and the inverse target connection. -/
 theorem existsUnique_toWithRationalHom_map_eq_iff_forall_mem
     (hX : ∀ y : X, Order.coheight y ≤ 1)
     (f : (toWithRationalHom σ).obj E ⟶ (toWithRationalHom σ).obj F)
@@ -109,8 +109,10 @@ theorem existsUnique_toWithRationalHom_map_eq_iff_forall_mem
   exact ⟨fun h p _ ↦ h p, mapsTo_localLattice_of_forall_mem hS f hE hF⟩
 
 include hS in
-/-- For a horizontal isomorphism it suffices to check equality of the lattice images at
-the singular points of both connections and on a set meeting every periodic orbit. -/
+/-- On a Noetherian integral scheme of dimension at most one, a rational horizontal
+isomorphism extends uniquely to a regular isomorphism iff it identifies the lattices
+at each point of `S`. The set must contain the singular points of both connections and
+meet every periodic orbit of codimension-one points. -/
 theorem existsUnique_toWithRationalHom_mapIso_eq_iff_forall_mem
     (hX : ∀ y : X, Order.coheight y ≤ 1)
     (e : (toWithRationalHom σ).obj E ≅ (toWithRationalHom σ).obj F)

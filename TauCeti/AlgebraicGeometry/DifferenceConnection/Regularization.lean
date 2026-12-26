@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.DifferenceConnection.Modification
+public import TauCeti.AlgebraicGeometry.DifferenceConnection.Orbit
 import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice.Gluing
 
 /-!
@@ -88,29 +89,6 @@ theorem RegularizesOn.trans {f : (toWithRationalHom σ).obj B ≅ (toWithRationa
   rw [modifiedLattice_connectionIso_eq_iff f, hf.1 _ (h x hs ht), hf.1 x ht,
     image_frobenius_localLattice, he.2 x hs]
 
-/-- If every nonempty subset has a point whose successor lies outside that
-subset, all regularizations have the same lattices in the original generic fiber. -/
-theorem RegularizesOn.modifiedLattice_eq
-    {f : (toWithRationalHom σ).obj A ≅ (toWithRationalHom σ).obj C}
-    (he : RegularizesOn e s) (hf : RegularizesOn f s)
-    (hexit : ∀ t ⊆ s, t.Nonempty → ∃ x ∈ t, σ.hom x ∉ t) (x : X) :
-    modifiedLattice (WithRationalHom.fiberIso e) x =
-      modifiedLattice (WithRationalHom.fiberIso f) x := by
-  let t := {y : X | modifiedLattice (WithRationalHom.fiberIso e) y ≠
-    modifiedLattice (WithRationalHom.fiberIso f) y}
-  have ht : t ⊆ s := by
-    intro y hy
-    by_contra hn
-    exact hy ((he.1 y hn).trans (hf.1 y hn).symm)
-  by_contra hx
-  obtain ⟨y, hy, hn⟩ := hexit t ht ⟨x, hx⟩
-  have h : modifiedLattice (WithRationalHom.fiberIso e) (σ.hom y) =
-      modifiedLattice (WithRationalHom.fiberIso f) (σ.hom y) := not_not.mp hn
-  apply hy
-  apply SetLike.coe_injective
-  rw [← (modifiedLattice_connectionIso_eq_iff e y).mp (he.2 y (ht hy)),
-    ← (modifiedLattice_connectionIso_eq_iff f y).mp (hf.2 y (ht hy)), h]
-
 /-- If the successor is outside the support of the modification, the only
 possible lattice at a point of regularization is the inverse image under the
 original connection of the local lattice of the pullback. -/
@@ -121,17 +99,29 @@ theorem RegularizesOn.modifiedLattice_eq_of_notMem
   rw [he.1 _ hn, image_frobenius_localLattice] at h
   exact SetLike.coe_injective h.symm
 
-/-- The rational comparison of two regularizations extends uniquely to a
-regular horizontal isomorphism whenever the support contains no complete orbit. -/
-theorem RegularizesOn.existsUnique_mapIso
+/-- The rational comparison of two regularizations extends uniquely to a regular
+horizontal isomorphism if each periodic orbit leaves the support. The support may
+contain entire infinite orbits. -/
+theorem RegularizesOn.existsUnique_mapIso [NoetherianSpace X]
     {f : (toWithRationalHom σ).obj A ≅ (toWithRationalHom σ).obj C}
     (he : RegularizesOn e s) (hf : RegularizesOn f s)
-    (hexit : ∀ t ⊆ s, t.Nonempty → ∃ x ∈ t, σ.hom x ∉ t) :
+    (hX : ∀ y : X, Order.coheight y ≤ 1)
+    (hexit : ∀ p ∈ Function.periodicPts (CodimensionOnePoint.isoCongr σ),
+      ∃ n : ℕ, ((CodimensionOnePoint.isoCongr σ)^[n] p : X) ∉ s) :
     ∃! φ : B ≅ C, (toWithRationalHom σ).mapIso φ = e.symm ≪≫ f := by
-  rw [existsUnique_toWithRationalHom_mapIso_eq_iff_existsUnique_genericFiber_mapIso_eq,
-    WithRationalHom.fiberIso_trans, WithRationalHom.fiberIso_symm,
-    existsUnique_genericFiber_mapIso_eq_iff_forall_modifiedLattice_eq]
-  exact he.modifiedLattice_eq hf hexit
+  let S := {p : CodimensionOnePoint X | (p : X) ∉ s}
+  apply (existsUnique_toWithRationalHom_mapIso_eq_iff_forall_mem (S := S)
+    hexit hX (e.symm ≪≫ f) ?_ ?_).mpr
+  · intro p hp
+    rw [← WithRationalHom.fiberIso_hom, WithRationalHom.fiberIso_trans,
+      WithRationalHom.fiberIso_symm]
+    exact (map_localLattice_eq_iff_modifiedLattice_eq
+      (WithRationalHom.fiberIso e) (WithRationalHom.fiberIso f) p).mpr
+      ((he.1 p hp).trans (hf.1 p hp).symm)
+  · intro p hp
+    rw [image_frobenius_localLattice, he.2 p (not_not.mp hp)]
+  · intro p hp
+    rw [image_frobenius_localLattice, hf.2 p (not_not.mp hp)]
 
 variable (A) [NoetherianSpace X]
 
@@ -164,13 +154,13 @@ theorem exists_regularizesOn_singleton (hX : topologicalKrullDim X ≤ 1) (a : X
       exact Function.update_of_ne hx _ _)
   let g : (genericFiber X).obj A.bundle ≅ (genericFiber X).obj F :=
     (finiteProjectiveModules _).isoMk f.symm.toModuleIso
+  have hg' (x : X) : modifiedLattice g x = L x := by
+    rw [modifiedLattice_eq_modelLattice]
+    exact h x
   let e := A.modifyIso g
   have hg (x : X) : modifiedLattice (WithRationalHom.fiberIso e) x = L x := by
-    have hg : modifiedLattice g x = L x := by
-      rw [modifiedLattice_eq_modelLattice]
-      exact h x
     rw [show WithRationalHom.fiberIso e = g from A.fiberIso_modifyIso g]
-    exact hg
+    exact hg' x
   refine ⟨_, e, fun x hx ↦ (hg x).trans (Function.update_of_ne hx _ _), ?_⟩
   rintro x (rfl : x = a)
   rw [modifiedLattice_connectionIso_eq_iff e, hg, hg]
@@ -200,5 +190,26 @@ theorem exists_regularizesOn (A : RationalDifferenceConnection σ)
   rw [WithRationalHom.fiberIso_refl, modifiedLattice_refl]
 termination_by s.ncard
 decreasing_by exact Set.ncard_sdiff_singleton_lt_of_mem hx hs
+
+/-- If every periodic orbit leaves the support, the two orders of
+regularizing in stages give the same model up to a unique horizontal comparison.
+A second stage must not change the successor of a point regularized only in
+the first stage. -/
+theorem RegularizesOn.existsUnique_mapIso_trans
+    {A B C D E : RationalDifferenceConnection σ}
+    {e : (toWithRationalHom σ).obj A ≅ (toWithRationalHom σ).obj B}
+    {f : (toWithRationalHom σ).obj B ≅ (toWithRationalHom σ).obj C}
+    {g : (toWithRationalHom σ).obj A ≅ (toWithRationalHom σ).obj D}
+    {h : (toWithRationalHom σ).obj D ≅ (toWithRationalHom σ).obj E}
+    (he : RegularizesOn e s) (hf : RegularizesOn f t)
+    (hg : RegularizesOn g t) (hh : RegularizesOn h s)
+    (hX : ∀ y : X, Order.coheight y ≤ 1)
+    (hst : ∀ x ∈ s, x ∉ t → σ.hom x ∉ t) (hts : ∀ x ∈ t, x ∉ s → σ.hom x ∉ s)
+    (hexit : ∀ p ∈ Function.periodicPts (CodimensionOnePoint.isoCongr σ),
+      ∃ n : ℕ, ((CodimensionOnePoint.isoCongr σ)^[n] p : X) ∉ s ∪ t) :
+    ∃! φ : C ≅ E, (toWithRationalHom σ).mapIso φ = (e ≪≫ f).symm ≪≫ (g ≪≫ h) := by
+  have hgh := hg.trans hh hts
+  rw [Set.union_comm] at hgh
+  exact (he.trans hf hst).existsUnique_mapIso hgh hX hexit
 
 end TauCeti.AlgebraicGeometry.RationalDifferenceConnection
