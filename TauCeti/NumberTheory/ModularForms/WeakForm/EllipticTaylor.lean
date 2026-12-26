@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.DiscPullback
 public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Rho
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.MapGL
+import TauCeti.RingTheory.RootsOfUnity.ZMod
 
 /-!
 # Disc pullbacks at the level-one elliptic points
@@ -57,13 +58,6 @@ private theorem discPullback_eventuallyEq_smul_of_int_slash {γ : SL(2, ℤ)} {z
   simpa only [hGL] using UpperHalfPlane.discPullback_eventuallyEq_smul hfix
     ((Matrix.SpecialLinearGroup.slash_mapGL_eq_self_iff g k f).mp hslashR)
 
-private theorem dvd_sub_of_primitiveRoot_zpow_eq {ζ : ℂ} {m : ℕ}
-    (hζ : IsPrimitiveRoot ζ m) (hm : m ≠ 0) {a b : ℤ} (h : ζ ^ a = ζ ^ b) :
-    (m : ℤ) ∣ a - b := by
-  have hne := hζ.ne_zero hm
-  apply (hζ.zpow_eq_one_iff_dvd _).mp
-  rw [zpow_sub₀ hne, h, div_self (zpow_ne_zero _ hne)]
-
 /-- The disc pullback at `i` transforms under `S` by the weight character. -/
 theorem discPullback_I_eventuallyEq_smul {k : ℤ} {f : ℍ → ℂ}
     (hslash : f ∣[k] mapGL ℝ S = f) :
@@ -101,10 +95,8 @@ theorem iteratedDeriv_discPullback_I_eq_zero_of_not_dvd {k : ℤ} {f : ℍ → �
   have heqz : Complex.I ^ (2 * (n : ℤ)) = Complex.I ^ k := by
     rw [← heq, show (-1 : ℂ) = Complex.I ^ (2 : ℤ) by norm_num [Complex.I_sq],
       ← zpow_natCast, ← zpow_mul]
-  have hd := dvd_sub_of_primitiveRoot_zpow_eq Complex.isPrimitiveRoot_I (by norm_num) heqz
-  apply hn
-  rcases hd with ⟨c, hc⟩
-  exact ⟨-c, by linear_combination -hc⟩
+  exact hn ((ZMod.intCast_eq_intCast_iff_dvd_sub _ _ _).mp
+    ((Complex.isPrimitiveRoot_I.zpow_eq_zpow_iff_intCast_eq (by norm_num) _ _).mp heqz))
 
 /-- The `n`-th disc-pullback coefficient at `ρ` vanishes unless
 `(((ρ : ℂ) + 1) ^ (-2 : ℤ)) ^ n = ((ρ : ℂ) + 1) ^ k`. -/
@@ -125,10 +117,9 @@ theorem iteratedDeriv_discPullback_ρ_eq_zero_of_not_dvd {k : ℤ} {f : ℍ → 
   intro heq
   have heqz : ((ρ : ℂ) + 1) ^ (-2 * (n : ℤ)) = ((ρ : ℂ) + 1) ^ k := by
     rw [← heq, ← zpow_natCast, ← zpow_mul]
-  have hd := dvd_sub_of_primitiveRoot_zpow_eq isPrimitiveRoot_ρ_add_one (by norm_num) heqz
-  apply hn
-  rcases hd with ⟨c, hc⟩
-  exact ⟨-c, by linear_combination -hc⟩
+  have hd := (ZMod.intCast_eq_intCast_iff_dvd_sub _ _ _).mp
+    ((isPrimitiveRoot_ρ_add_one.zpow_eq_zpow_iff_intCast_eq (by norm_num) _ _).mp heqz)
+  exact hn (by simpa only [neg_mul, sub_neg_eq_add] using hd)
 
 /-- For a level-one weak form of weight `k`, the `n`-th disc-pullback coefficient at `i`
 vanishes unless `4 ∣ k - 2n`. -/
