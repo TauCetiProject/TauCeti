@@ -28,6 +28,8 @@ centralizer* of `δ`, which is a functor in `A` because the inner twist is natur
 * `AlgHom.innerTwist`: the inner twist of `σ` by `δ`.
 * `AlgHom.mem_fixedSubgroup_innerTwist_iff`: its fixed points are the `x` with `δ * σ x = x * δ`.
 * `AlgHom.mapValue_map_comp_innerTwist`: functoriality of the inner twist in `A` and `S`.
+* `AlgHom.mapValue_twistedNorm`: functoriality of the twisted norm `δ * σ δ * ⋯ * σ^(n - 1) δ`
+  (`MonoidHom.twistedNorm`) in `S`.
 -/
 
 public section
@@ -35,6 +37,17 @@ public section
 open AlgHom (mapValue mapValue_mapValue)
 open Algebra.TensorProduct TauCeti WithConv
 open scoped TensorProduct
+
+/-- **Functoriality of the twisted norm.** If `ψ : S → S'` intertwines the endomorphisms `σ` and
+`σ'`, then `G₀(S) → G₀(S')` carries the twisted norm `δ * σ δ * ⋯ * σ^(n - 1) δ` to the twisted norm
+of the image of `δ` for `σ'`. -/
+theorem AlgHom.mapValue_twistedNorm {R H S S' : Type*} [CommSemiring R] [Semiring H]
+    [_root_.Bialgebra R H] [CommSemiring S] [Algebra R S] [CommSemiring S'] [Algebra R S']
+    {ψ : S →ₐ[R] S'} {σ : S →ₐ[R] S} {σ' : S' →ₐ[R] S'} (hψ : ψ.comp σ = σ'.comp ψ) (n : ℕ)
+    (δ : WithConv (H →ₐ[R] S)) :
+    mapValue ψ ((mapValue σ).twistedNorm n δ) = (mapValue σ').twistedNorm n (mapValue ψ δ) := by
+  refine MonoidHom.map_twistedNorm _ (fun x ↦ ?_) n δ
+  rw [mapValue_mapValue, mapValue_mapValue, hψ]
 
 variable {R H S : Type*} [CommSemiring R] [Semiring H] [HopfAlgebra R H] [CommSemiring S]
   [Algebra R S]
@@ -58,6 +71,7 @@ theorem AlgHom.innerTwist_def (σ : S →ₐ[R] S) (δ : WithConv (H →ₐ[R] S
       (MulAut.conj (incl[R, S, A] δ) : _ →* _).comp (mapValue (map (.id R A) σ)) := (rfl)
 
 /-- The inner twist of `σ` by `δ` sends `x` to `δ * σ x * δ⁻¹`. -/
+@[simp]
 theorem AlgHom.innerTwist_apply (σ : S →ₐ[R] S) (δ : WithConv (H →ₐ[R] S))
     (x : WithConv (H →ₐ[R] A ⊗[R] S)) :
     σ.innerTwist A δ x =

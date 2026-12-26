@@ -158,9 +158,8 @@ theorem iterate_mapValue_map_toAlgHom_of_pow_eq_one {σ : G} {n : ℕ} (hσ : σ
 /-- The map `G₀(S) → G₀(A ⊗[R] S)` commutes with twisted norms along `σ`. -/
 theorem mapValue_includeRight_twistedNorm (σ : G) (n : ℕ) (δ : WithConv (H →ₐ[R] S)) :
     incl[R, S, A] (act[R, S, σ].twistedNorm n δ) =
-      act[R, S, A, σ].twistedNorm n (incl[R, S, A] δ) := by
-  refine MonoidHom.map_twistedNorm _ (fun x ↦ ?_) n δ
-  rw [mapValue_mapValue, mapValue_mapValue, map_comp_includeRight]
+      act[R, S, A, σ].twistedNorm n (incl[R, S, A] δ) :=
+  AlgHom.mapValue_twistedNorm (map_comp_includeRight _ _).symm n δ
 
 end Iterate
 
@@ -178,14 +177,8 @@ theorem twistedNorm_mapValue_eq_mapValue_twistedNorm_pow
     (δ : WithConv (H →ₐ[R] S)) :
     act[R, S', σ'].twistedNorm (r * n) (base[R, S, S'] δ) =
       base[R, S, S'] (act[R, S, σ].twistedNorm r δ) ^ n := by
-  have hbase (y : WithConv (H →ₐ[R] S)) :
-      base[R, S, S'] (act[R, S, σ] y) = act[R, S', σ'] (base[R, S, S'] y) := by
-    rw [mapValue_mapValue, mapValue_mapValue]
-    congr 2
-    ext s
-    simp [hσσ']
-  rw [← MonoidHom.map_twistedNorm _ hbase, MonoidHom.twistedNorm_mul_eq_pow _
-    (iterate_mapValue_toAlgHom_of_pow_eq_one hr δ), map_pow]
+  rw [← AlgHom.mapValue_twistedNorm (σ := MulSemiringAction.toAlgHom R S σ) (by ext; simp [hσσ']),
+    MonoidHom.twistedNorm_mul_eq_pow _ (iterate_mapValue_toAlgHom_of_pow_eq_one hr δ), map_pow]
 
 end Norm
 

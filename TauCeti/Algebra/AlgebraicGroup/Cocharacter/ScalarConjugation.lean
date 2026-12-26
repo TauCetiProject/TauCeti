@@ -30,11 +30,7 @@ The compatibility with the weight projections on a representation is
 `TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.BaseChange`.
 
 A cocharacter is fixed by `σ` if and only if it is defined over the subring of `S` fixed by `σ`
-(`BialgHom.scalarConjCocharacter_eq_self_iff_exists_baseChangeCocharacter`). For any `K`-algebra
-`S`, the base change of cocharacters from `K` to `S` is compatible with their values
-(`BialgHom.mapValue_baseChangePointsMulEquiv_symm_pointsHom_tower`) and with automorphisms of `K`
-that extend to `S` (`BialgHom.scalarConjCocharacter_baseChangeCocharacter_tower`). It is injective
-if `K → S` is (`BialgHom.baseChangeCocharacter_tower_injective`).
+(`BialgHom.scalarConjCocharacter_eq_self_iff_exists_baseChangeCocharacter`).
 
 The main result is a rigidity statement for an automorphism `σ` of an algebra `L` and a unit `u` of
 `L` such that, for `n ≠ 0`, the equation `σ c = uⁿ c` has only the solution `c = 0` in `L`. This
@@ -140,19 +136,6 @@ section Descent
 variable [Semiring H] [Bialgebra R H]
 variable (K : Type*) [CommSemiring K] [Algebra R K] [Algebra K S] [IsScalarTower R K S]
 
-/-- If the automorphism `σ` of `S` extends the automorphism `τ` of `K`, then the base change of
-cocharacters from `K` to `S` carries the action of `τ` to that of `σ`. -/
-theorem scalarConjCocharacter_baseChangeCocharacter_tower {τ : K ≃ₐ[R] K} {σ : S ≃ₐ[R] S}
-    (hσ : ∀ x, σ (algebraMap K S x) = algebraMap K S (τ x))
-    (l : K ⊗[R] H →ₐc[K] LaurentPolynomial K) :
-    ((l.baseChangeCocharacter S).comp (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv
-        R K H S).symm.toBialgHom).scalarConjCocharacter σ =
-      ((l.scalarConjCocharacter τ).baseChangeCocharacter S).comp
-        (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R K H S).symm.toBialgHom := by
-  refine coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun x ↦ ?_))
-  ext n
-  simp [Algebra.ofId_apply, hσ]
-
 /-- **Descent of cocharacters to a fixed ring.** Let `K` be the subring of `S` fixed by an
 automorphism `σ`. A cocharacter of `G_S` is fixed by `σ` if and only if it is the base change of a
 cocharacter of `G_K`. -/
@@ -186,38 +169,6 @@ theorem scalarConjCocharacter_eq_self_iff_exists_baseChangeCocharacter {σ : S �
   · rintro ⟨l₀, rfl⟩
     rw [scalarConjCocharacter_baseChangeCocharacter_tower K (τ := 1)
       fun x ↦ hσ.ge (Set.mem_range_self x), scalarConjCocharacter_one]
-
-variable (S) in
-/-- **The values of a cocharacter under base change.** For a cocharacter `l` of `G_K` and a unit `u`
-of `K`, the image of `l(u)` in `G(S)` is the value of the base change of `l` to `S` at the image of
-`u`. -/
-theorem mapValue_baseChangePointsMulEquiv_symm_pointsHom_tower
-    (l : K ⊗[R] H →ₐc[K] LaurentPolynomial K) (u : Kˣ) :
-    AlgHom.mapValue (IsScalarTower.toAlgHom R K S)
-        ((AlgHom.baseChangePointsMulEquiv (k := R)).symm (pointsHom K l u)) =
-      (AlgHom.baseChangePointsMulEquiv (k := R)).symm (pointsHom S
-        ((l.baseChangeCocharacter S).comp
-          (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R K H S).symm.toBialgHom)
-        (Units.map (algebraMap K S) u)) := by
-  ext h
-  have key := LaurentPolynomial.hom_eval₂ (l (1 ⊗ₜ h)) (algebraMap K K) (algebraMap K S) u
-  have hmap : AddMonoidAlgebra.mapAlgHom ℤ (Algebra.ofId K S) (l (1 ⊗ₜ h)) =
-      AddMonoidAlgebra.mapRingHom ℤ (algebraMap K S) (l (1 ⊗ₜ h)) := by
-    ext n
-    simp [Algebra.ofId_apply]
-  simpa [pointsHom_apply, BialgHom.mapDomain_apply, laurentEval_eq_eval₂, hmap,
-    LaurentPolynomial.eval₂_mapRingHom] using key
-
-/-- If `K → S` is injective, a cocharacter of `G_K` is determined by its base change to `S`. -/
-theorem baseChangeCocharacter_tower_injective (hK : Function.Injective (algebraMap K S)) :
-    Function.Injective fun l : K ⊗[R] H →ₐc[K] LaurentPolynomial K ↦
-      (l.baseChangeCocharacter S).comp
-        (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R K H S).symm.toBialgHom := by
-  intro l l' h
-  refine coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun x ↦ ?_))
-  ext n
-  apply hK
-  simpa [Algebra.ofId_apply] using congrArg (fun p ↦ p.coeff n) (DFunLike.congr_fun h (1 ⊗ₜ x))
 
 end Descent
 
