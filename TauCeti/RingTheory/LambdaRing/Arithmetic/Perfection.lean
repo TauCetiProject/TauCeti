@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Colimit.Ring.PNatColimit
-public import TauCeti.RingTheory.LambdaRing.Arithmetic.Basic
+public import TauCeti.RingTheory.LambdaRing.Arithmetic.FrobeniusLift
 
 import TauCeti.Data.PNat.PrimesLift
 
@@ -32,7 +32,8 @@ initial among `Λ`-maps to perfect `Λ`-rings: restriction along it is a bijecti
 `A` and in `B`. Finally `A → A^perf` is bijective exactly when `A` is perfect.
 
 Arithmetic perfection is not characteristic `p` perfection: on `ℤ` every Adams operation is the
-identity, so `ℤ` is perfect and is its own arithmetic perfection.
+identity, so `ℤ` is perfect (`TauCeti.ArithmeticLambdaStructure.isPerfect_int`) and is its own
+arithmetic perfection.
 
 ## Main definitions
 
@@ -109,6 +110,11 @@ theorem isPerfect_iff_prime :
     have hmn : ⇑(Λ.adams (m * n)) = Λ.adams m ∘ Λ.adams n :=
       funext fun a ↦ (Λ.adams_adams m n a).symm
     exact hmn ▸ hm.comp hn
+
+/-- The `Λ`-ring `ℤ` is perfect. -/
+@[simp]
+theorem isPerfect_int : int.IsPerfect :=
+  isPerfect_iff.2 fun n ↦ by simpa using Function.bijective_id
 
 namespace IsPerfect
 

@@ -7,10 +7,12 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Tangent
-public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.Basic
+public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.ClosedImmersion
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Tangent.Basic
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Differential
+import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.Maximal
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 /-!
 # Simple-coroot cocharacters of the special linear group
@@ -21,7 +23,11 @@ Restricting to the `i`-th torus coordinate defines `simpleCorootCocharacter r R 
 O(SL_{r+1}) →ₐc[R] R[T;T⁻¹]` over any commutative ring `R`, sending `u : Aˣ` on `A`-points to
 `Matrix.SpecialLinearGroup.diag2nUnit _ u` (`pointsMulEquiv_pointsHom_simpleCorootCocharacter`) and
 sending a tangent vector `d` of `𝔾ₘ` to `singleSubSingle i.castSucc i.succ _`
-(`tangentMatrix_derivationComp_simpleCorootCocharacter`). Downstream,
+(`tangentMatrix_derivationComp_simpleCorootCocharacter`, `derivationComp_simpleCorootCocharacter`).
+For `SL₂` the value at `u` is `diag(u, u⁻¹)`
+(`pointsMulEquiv_pointsHom_simpleCorootCocharacter_zero`), and these values are exactly the points
+of the diagonal torus
+(`mem_quotientPointsSubgroup_diagonalTorusDefiningIdeal_one_iff_exists_pointsHom`). Downstream,
 `TauCeti/Algebra/AlgebraicGroup/Tangent/Lie/Sl2Triple/Cocharacter.lean` specializes `r = 1, i = 0`
 to attach the neutral cocharacter `𝔾ₘ ⟶ G` to an integrated `sl₂` triple.
 
@@ -106,6 +112,29 @@ private theorem weight_eq_ite (r : ℕ) (a : Fin (r + 1)) (i : Fin r) :
     simp only [↓reduceIte, one_mul]; rw [weight_eq_ite]; split_ifs <;> simp
   exact fun a b ↦ congr_fun (congr_fun (congrArg (Units.val : GL (Fin (r + 1)) A → _) hGL) a) b
 
+/-- The points of the diagonal torus of `SL₂` are the values `diag(s, s⁻¹)` of the coroot
+cocharacter. -/
+theorem mem_quotientPointsSubgroup_diagonalTorusDefiningIdeal_one_iff_exists_pointsHom
+    {A : Type v} [CommRing A] [Algebra R A]
+    {g : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R 2) (CommAlgCat.of R A)} :
+    g ∈ CommHopfAlgCat.quotientPointsSubgroup (coordinateHopfAlgebra R 2)
+        (diagonalTorusDefiningIdeal 1 R) (CommAlgCat.of R A) ↔
+      ∃ s : Aˣ, g = Cocharacter.pointsHom A (simpleCorootCocharacter 1 R 0) s := by
+  rw [mem_quotientPointsSubgroup_diagonalTorusDefiningIdeal_one_iff]
+  constructor
+  · intro hg
+    let M := pointsMulEquiv (R := R) (A := A) 2 g
+    have hdet : M 0 0 * M 1 1 = 1 := by
+      linear_combination Matrix.SpecialLinearGroup.fin_two_mul_sub_mul_eq_one M + M 1 0 * hg.1
+    refine ⟨⟨M 0 0, M 1 1, hdet, by rw [mul_comm, hdet]⟩,
+      (pointsMulEquiv (R := R) (A := A) 2).injective ?_⟩
+    rw [pointsMulEquiv_pointsHom_simpleCorootCocharacter]
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [M, hg.1, hg.2]
+  · rintro ⟨s, rfl⟩
+    rw [pointsMulEquiv_pointsHom_simpleCorootCocharacter]
+    simp
+
 /-- Differential of `simpleCorootCocharacter r R i` on tangent vectors of `𝔾ₘ`. -/
 @[simp] theorem tangentMatrix_derivationComp_simpleCorootCocharacter {B : Type v} [CommRing B]
     [Algebra R B] (i : Fin r)
@@ -132,5 +161,25 @@ private theorem weight_eq_ite (r : ℕ) (a : Fin (r + 1)) (i : Fin r) :
       · simp only [↓reduceIte, h1, h2, h1.symm, h2.symm, sub_zero, zero_zsmul]
   · have hno (x) : ¬(x = a ∧ x = b) := fun ⟨ha, hb⟩ ↦ hab (ha.symm.trans hb)
     simp only [hab, hno i.castSucc, hno i.succ, ↓reduceIte, sub_zero]
+
+/-- On `A`-points, the simple coroot of `SL₂` sends `u : Aˣ` to `diag(u, u⁻¹)`: the form of
+`pointsMulEquiv_pointsHom_simpleCorootCocharacter` with the indices `0` and `1` of `Fin 2`. -/
+theorem pointsMulEquiv_pointsHom_simpleCorootCocharacter_zero {A : Type v} [CommRing A]
+    [Algebra R A] (u : Aˣ) : pointsMulEquiv (R := R) (A := A) 2
+      (Cocharacter.pointsHom A (simpleCorootCocharacter 1 R 0) u) =
+      Matrix.SpecialLinearGroup.diag2nUnit zero_ne_one u := by
+  simpa only [Fin.castSucc_zero, Fin.succ_zero_eq_one] using
+    pointsMulEquiv_pointsHom_simpleCorootCocharacter (R := R) (0 : Fin 1) u
+
+/-- The differential of `simpleCorootCocharacter r R i` sends a tangent vector of `𝔾ₘ` with
+parameter `c` to `c` times the tangent vector of `SL_{r+1}` with matrix
+`singleSubSingle i.castSucc i.succ 1`. -/
+theorem derivationComp_simpleCorootCocharacter {B : Type v} [CommRing B] [Algebra R B] (i : Fin r)
+    (d : Derivation R (LaurentPolynomial R) (Bialgebra.CounitAlgebra R (LaurentPolynomial R) B)) :
+    derivationComp (B := B) (simpleCorootCocharacter r R i) d =
+      MultiplicativeGroup.tangentLinearEquiv d • (tangentLieEquivSl (R := R) (B := B) (r + 1)).symm
+        (LieAlgebra.SpecialLinear.singleSubSingle i.castSucc i.succ 1) := by
+  rw [← map_smul, ← map_smul, smul_eq_mul, mul_one, LieEquiv.eq_symm_apply, tangentLieEquivSl_apply,
+    tangentMatrix_derivationComp_simpleCorootCocharacter]
 
 end TauCeti.SpecialLinear

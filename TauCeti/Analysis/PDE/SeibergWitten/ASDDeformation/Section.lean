@@ -8,13 +8,14 @@ module
 public import TauCeti.Algebra.Module.LinearMap.Index
 public import TauCeti.Analysis.PDE.SeibergWitten.ASDDeformation.Basic
 public import TauCeti.Geometry.Manifold.DifferentialOperator.Elliptic
+public import TauCeti.Geometry.Manifold.DifferentialOperator.PrincipalSymbol.BundleMap
 public import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Eigenbundle
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Prod
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
 /-!
-# The Atiyah–Hitchin–Singer operator is elliptic
+# The Atiyah–Hitchin–Singer operator and the abelian deformation operator are elliptic
 
 On an oriented Riemannian four-manifold `(M, g, o)`, Taubes's deformation operator
 `δ₀(a) = (-d*a, √2 (da)⁺)` (`TauCeti.SeibergWitten.asdDeformationOperator`) maps smooth one-forms
@@ -61,6 +62,14 @@ on sections it is `TauCeti.SeibergWitten.asdDeformationSection`. For every such 
 operator of order zero
 (`deformationOperatorSection_sub_asdDeformationSection_mem_differentialOperators_zero`).
 
+The Seiberg–Witten abelian deformation operator `T(a) = (-2 d*a, (da)⁺)` does not have the
+commutator of `δ₀`, but on sections it is `R ∘ δ₀`
+(`TauCeti.SeibergWitten.abelianDeformationSection_eq`) for the target rescaling
+`R (g, η) = (2 g, (√2 / 2) η)` read on sections
+(`TauCeti.SeibergWitten.deformationTargetRescaleSection`), an operator of order zero acting on each
+fibre through a bijection. So `T` is a first-order elliptic operator as well
+(`TauCeti.SeibergWitten.isSectionElliptic_abelianDeformationSection`).
+
 ## Main definitions
 
 * `TauCeti.SeibergWitten.DeformationTargetSection o`: the smooth sections of `Λ⁰ T*M ⊕ Λ⁺`.
@@ -73,11 +82,16 @@ operator of order zero
 * `TauCeti.SeibergWitten.deformationOperatorSection o L`: an operator `Ω¹ → Ω⁰ × Ω⁺` on smooth
   forms, read on sections.
 * `TauCeti.SeibergWitten.asdDeformationSection`: `δ₀` on sections.
+* `TauCeti.SeibergWitten.deformationTargetRescaleSection`: the target rescaling `R` on sections.
+* `TauCeti.SeibergWitten.abelianDeformationSection`: `T` on sections.
 
 ## Main results
 
 * `TauCeti.SeibergWitten.index_deformationOperatorSection`: an operator `Ω¹ → Ω⁰ × Ω⁺` read on
   sections has the same index.
+* `TauCeti.SeibergWitten.ker_deformationOperatorSection`,
+  `TauCeti.SeibergWitten.range_deformationOperatorSection`: its kernel and range are those of the
+  operator on forms, carried to sections.
 * `TauCeti.SeibergWitten.isSectionElliptic_deformationOperatorSection`: an operator with the
   commutator of `δ₀` is a first-order elliptic operator.
 * `TauCeti.SeibergWitten.sectionPrincipalSymbol_asdDeformationSection`: the principal symbol of
@@ -85,6 +99,7 @@ operator of order zero
 * `TauCeti.SeibergWitten.isSectionElliptic_asdDeformationSection`: `δ₀` is elliptic.
 * `deformationOperatorSection_sub_asdDeformationSection_mem_differentialOperators_zero`:
   for an operator `L` with the commutator of `δ₀`, `L - δ₀` has order zero.
+* `TauCeti.SeibergWitten.isSectionElliptic_abelianDeformationSection`: `T` is elliptic.
 
 ## References
 
@@ -238,6 +253,27 @@ theorem index_deformationOperatorSection
       SmoothForm I M ℝ 0 × SmoothForm.selfDualForms (I := I) (M := M) o) :
     (deformationOperatorSection o L).index = L.index := by
   rw [deformationOperatorSection, LinearMap.index_equiv_comp, LinearMap.index_comp_equiv]
+
+/-- The kernel of an operator `L : Ω¹(M) → Ω⁰(M) × Ω⁺(M)` read on sections consists of the
+sections of the one-forms in the kernel of `L`. -/
+theorem ker_deformationOperatorSection
+    (L : SmoothForm I M ℝ 1 →ₗ[ℝ]
+      SmoothForm I M ℝ 0 × SmoothForm.selfDualForms (I := I) (M := M) o) :
+    LinearMap.ker (deformationOperatorSection o L) =
+      (LinearMap.ker L).map
+        (SmoothBundleForm.toContMDiffSectionEquiv I ℝ (Trivial M ℝ) 1).toLinearMap := by
+  rw [deformationOperatorSection, LinearEquiv.ker_comp, LinearMap.ker_comp,
+    Submodule.map_equiv_eq_comap_symm]
+
+/-- The range of an operator `L : Ω¹(M) → Ω⁰(M) × Ω⁺(M)` read on sections consists of the
+sections of the pairs of forms in the range of `L`. -/
+theorem range_deformationOperatorSection
+    (L : SmoothForm I M ℝ 1 →ₗ[ℝ]
+      SmoothForm I M ℝ 0 × SmoothForm.selfDualForms (I := I) (M := M) o) :
+    LinearMap.range (deformationOperatorSection o L) =
+      (LinearMap.range L).map (deformationTargetSectionEquiv o).toLinearMap := by
+  rw [deformationOperatorSection, LinearMap.range_comp, LinearMap.range_comp_of_range_eq_top _
+    (LinearEquiv.range _)]
 
 variable {o}
 
@@ -442,6 +478,114 @@ theorem isSectionElliptic_asdDeformationSection :
       ⟨asdDeformationSection o, asdDeformationSection_mem_differentialOperators_one o⟩ :=
   isSectionElliptic_deformationOperatorSection
     (hasAsdDeformationCommutator_asdDeformationOperator o)
+
+/-! ### The target rescaling on sections -/
+
+/-- **The target rescaling on sections**: the rescaling `(g, η) ↦ (2 g, (√2 / 2) η)` of
+`Ω⁰(M) × Ω⁺(M)` (`TauCeti.SeibergWitten.deformationTargetRescale`), which carries `δ₀` to the
+abelian deformation operator `T`, read on the smooth sections of `Λ⁰ T*M ⊕ Λ⁺`. -/
+def deformationTargetRescaleSection :
+    DeformationTargetSection o ≃ₗ[ℝ] DeformationTargetSection o :=
+  (deformationTargetSectionEquiv o).symm.trans
+    ((deformationTargetRescale o).trans (deformationTargetSectionEquiv o))
+
+omit [T2Space M] in
+/-- The target rescaling acts on each fibre by `(g, η) ↦ (2 g, (√2 / 2) η)`. -/
+@[simp]
+theorem deformationTargetRescaleSection_apply (s : DeformationTargetSection o) (x : M) :
+    deformationTargetRescaleSection o s x = ((2 : ℝ) • (s x).1, (√2 / 2 : ℝ) • (s x).2) := by
+  refine Prod.ext ?_ (Subtype.ext ?_)
+  · simp [deformationTargetRescaleSection]
+  · simp [deformationTargetRescaleSection]
+
+omit [T2Space M] in
+/-- The inverse of the target rescaling acts on each fibre by `(g, η) ↦ (2⁻¹ g, √2 η)`. -/
+@[simp]
+theorem deformationTargetRescaleSection_symm_apply (s : DeformationTargetSection o) (x : M) :
+    (deformationTargetRescaleSection o).symm s x = ((2⁻¹ : ℝ) • (s x).1, √2 • (s x).2) := by
+  refine Prod.ext ?_ (Subtype.ext ?_)
+  · simp [deformationTargetRescaleSection]
+  · simp [deformationTargetRescaleSection]
+
+omit [T2Space M] in
+/-- The target rescaling commutes with multiplication by smooth functions: it is a differential
+operator of order zero, a bundle map. -/
+theorem deformationTargetRescaleSection_mem_differentialOperators_zero :
+    (deformationTargetRescaleSection o).toLinearMap ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯
+      (DeformationTargetSection o) (DeformationTargetSection o) 0 := by
+  refine mem_differentialOperators_zero_iff.2 fun g s ↦ ContMDiffSection.ext fun x ↦ ?_
+  refine Prod.ext ?_ (Subtype.ext ?_) <;> simp [smul_comm (g x)]
+
+/-! ### The abelian deformation operator on sections -/
+
+/-- **The abelian deformation operator on sections**, `T : Γ(Λ¹ T*M) → Γ(Λ⁰ T*M ⊕ Λ⁺)`,
+`T(a) = (-2 d*a, (da)⁺)`. -/
+def abelianDeformationSection :
+    Cₛ^∞⟮I; E [⋀^Fin 1]→L[ℝ] ℝ, fun x : M ↦ TangentSpace I x [⋀^Fin 1]→L[ℝ] Trivial M ℝ x⟯ →ₗ[ℝ]
+      DeformationTargetSection o :=
+  deformationOperatorSection o (abelianDeformationOperator o)
+
+omit [T2Space M] in
+/-- `T` on sections is the operator `T` on smooth forms, read on sections. -/
+theorem abelianDeformationSection_def :
+    abelianDeformationSection o = deformationOperatorSection o (abelianDeformationOperator o) :=
+  (rfl)
+
+omit [T2Space M] in
+/-- `T` on sections is `T` of the corresponding smooth forms. -/
+@[simp]
+theorem abelianDeformationSection_apply
+    (s : Cₛ^∞⟮I; E [⋀^Fin 1]→L[ℝ] ℝ, fun x : M ↦ TangentSpace I x [⋀^Fin 1]→L[ℝ] Trivial M ℝ x⟯) :
+    abelianDeformationSection o s =
+      deformationTargetSectionEquiv o
+        (abelianDeformationOperator o (SmoothBundleForm.ofContMDiffSection s)) :=
+  deformationOperatorSection_apply o _ s
+
+omit [T2Space M] in
+/-- On sections, `T = R ∘ δ₀` for the target rescaling `R`. -/
+theorem abelianDeformationSection_eq :
+    abelianDeformationSection o =
+      (deformationTargetRescaleSection o).toLinearMap ∘ₗ asdDeformationSection o := by
+  ext s : 1
+  simp [deformationTargetRescaleSection, ← deformationTargetRescale_comp_asdDeformationOperator]
+
+omit [T2Space M] in
+/-- `T` on sections is a differential operator of order at most one. -/
+theorem abelianDeformationSection_mem_differentialOperators_one :
+    abelianDeformationSection o ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯
+      Cₛ^∞⟮I; E [⋀^Fin 1]→L[ℝ] ℝ, fun x : M ↦ TangentSpace I x [⋀^Fin 1]→L[ℝ] Trivial M ℝ x⟯
+      (DeformationTargetSection o) 1 := by
+  rw [abelianDeformationSection_eq]
+  exact comp_mem_differentialOperators
+    (deformationTargetRescaleSection_mem_differentialOperators_zero o)
+    (asdDeformationSection_mem_differentialOperators_one o)
+
+omit [T2Space M] in
+/-- The abelian deformation operator on sections has the index of `T` on smooth forms. -/
+@[simp]
+theorem index_abelianDeformationSection :
+    (abelianDeformationSection o).index = (abelianDeformationOperator o).index :=
+  index_deformationOperatorSection o _
+
+/-- **The target rescaling is elliptic**: an operator of order zero acting on each fibre through
+the bijection `(g, η) ↦ (2 g, (√2 / 2) η)`. -/
+theorem isSectionElliptic_deformationTargetRescaleSection :
+    IsSectionElliptic
+      ⟨(deformationTargetRescaleSection o).toLinearMap,
+        deformationTargetRescaleSection_mem_differentialOperators_zero o⟩ :=
+  isSectionElliptic_iff.2 fun x ↦ isSectionEllipticAt_of_apply_eq
+    ((LinearEquiv.smulOfNeZero ℝ _ (2 : ℝ) two_ne_zero).prodCongr
+      (LinearEquiv.smulOfNeZero ℝ _ (√2 / 2 : ℝ) (by positivity))).bijective fun s ↦ by simp
+
+/-- **The abelian deformation operator is elliptic**: it is `δ₀` followed by the target rescaling,
+an elliptic operator of order zero. -/
+theorem isSectionElliptic_abelianDeformationSection :
+    IsSectionElliptic
+      ⟨abelianDeformationSection o, abelianDeformationSection_mem_differentialOperators_one o⟩ := by
+  have h := (isSectionElliptic_deformationTargetRescaleSection o).comp
+    (isSectionElliptic_asdDeformationSection o)
+  convert h using 2
+  exact abelianDeformationSection_eq o
 
 end SeibergWitten
 

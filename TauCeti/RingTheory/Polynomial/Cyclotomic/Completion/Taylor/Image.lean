@@ -68,7 +68,7 @@ completion `R[q]^S`, `S` the set of all positive orders, is not surjective. It i
 theorem taylorAt_pos_not_surjective [IsDomain R] (hS : IsCycloAdjConnected R {m | 0 < m})
     [FaithfulSMul R B] (hn : 0 < n) {ζ : B} (hζ : aeval ζ (cyclotomic n R) = 0) :
     ¬Function.Surjective (taylorAt (S := {m | 0 < m}) hn ζ hζ) := by
-  have hsep := isCycloAdjConnected_pos_iff.1 hS
+  have hsep := (isCycloAdjConnected_pos_iff (R := R)).1 hS
   -- No natural number other than `1` is a unit, as its least prime factor is not.
   have hunit {m : ℕ} (hm : m ≠ 1) : ¬IsUnit (m : R) := fun h ↦
     (hsep _ (Nat.minFac_prime hm)).not_isUnit_of_span_singleton

@@ -27,19 +27,26 @@ open TauCeti.ElectricalNetwork ElectricalNetworkEdgeResistance
 
 /-- On the unit complete graph on four vertices the walk hits `1` before returning to
 `0` with probability `2/3`. -/
-theorem escapeProb_complete_four : (complete (Fin 4)).escapeProb {0} {1} 0 = 2 / 3 := by
-  rw [escapeProb_eq preconnected_complete (by decide), weight_complete,
-    effResistance_complete (by decide)]
+theorem escapeProb_complete_four :
+    (⊤ : SimpleGraph (Fin 4)).unitNetwork.escapeProb {0} {1} 0 = 2 / 3 := by
+  have h : (⊤ : SimpleGraph (Fin 4)).unitNetwork.graph.Preconnected := by
+    rw [SimpleGraph.graph_unitNetwork]
+    exact SimpleGraph.preconnected_top
+  rw [escapeProb_eq h (by decide),
+    weight_unitNetwork_top, SimpleGraph.effResistance_unitNetwork_top (by decide)]
   norm_num
 
 /-- On the unit complete graph on four vertices the mean round trip from `0` to `1`
 and back takes six steps. -/
 theorem meanHittingTime_add_meanHittingTime_complete_four :
-    (complete (Fin 4)).walk.meanHittingTime (Measure.dirac 0) {1} +
-      (complete (Fin 4)).walk.meanHittingTime (Measure.dirac 1) {0} = 6 := by
-  rw [meanHittingTime_add_meanHittingTime _ preconnected_complete,
-    effResistance_complete (by decide)]
-  norm_num [totalWeight_def, weight_complete]
+    (⊤ : SimpleGraph (Fin 4)).unitNetwork.walk.meanHittingTime (Measure.dirac 0) {1} +
+      (⊤ : SimpleGraph (Fin 4)).unitNetwork.walk.meanHittingTime (Measure.dirac 1) {0} = 6 := by
+  have h : (⊤ : SimpleGraph (Fin 4)).unitNetwork.graph.Preconnected := by
+    rw [SimpleGraph.graph_unitNetwork]
+    exact SimpleGraph.preconnected_top
+  rw [meanHittingTime_add_meanHittingTime _ h,
+    SimpleGraph.effResistance_unitNetwork_top (by decide)]
+  norm_num [totalWeight_def, weight_unitNetwork_top]
 
 /-- The mean time from `0` to `2` on the unit triangle is two steps. -/
 theorem meanHittingTime_unitTriangle_zero_two :

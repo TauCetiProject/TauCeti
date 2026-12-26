@@ -44,13 +44,15 @@ supported exactly at `x` (`TauCeti.BundleTest.dsupport_delta`).
   `TauCeti.BundleTest.map_eq_zero_of_disjoint_dsupport` and
   `TauCeti.BundleTest.map_eq_map_of_eventuallyEq`.
 * `TauCeti.BundleTest.dsupport_eq_empty_iff`, `TauCeti.BundleTest.dsupport_add_subset`,
-  `TauCeti.BundleTest.dsupport_neg`, `TauCeti.BundleTest.dsupport_smul_subset`,
-  `TauCeti.BundleTest.dsupport_smul_of_ne_zero`,
+  `TauCeti.BundleTest.dsupport_sum_subset`, `TauCeti.BundleTest.dsupport_neg`,
+  `TauCeti.BundleTest.dsupport_smul_subset`, `TauCeti.BundleTest.dsupport_smul_of_ne_zero`,
   `TauCeti.BundleTest.dsupport_comp_smulLeftCLM_subset`,
   `TauCeti.BundleTest.dsupport_smulLeftDualCLM_subset`, `TauCeti.BundleTest.dsupport_delta_subset`
   and `TauCeti.BundleTest.dsupport_delta`.
 * `TauCeti.BundleTest.isCompact_dsupport_smulLeftDualCLM`: the product `ρ T` has compact support
   when `ρ` has.
+* `TauCeti.BundleTest.notMem_dsupport_sub_smulLeftDualCLM`: `ρ T` agrees with `T` near every point
+  near which `ρ` is one.
 * `TauCeti.BundleTest.exists_eventually_eq_one_smulLeftDualCLM_eq_zero`: a smooth cutoff equal to
   one near a compact set off the support of a functional kills the functional.
 
@@ -185,6 +187,17 @@ theorem dsupport_add_subset [AddZeroClass W] (T T' : BundleTest I F V → W) :
   refine notMem_dsupport_iff.2 ⟨U ∩ U', hU.inter hU', ⟨hxU, hxU'⟩, fun s hs ↦ ?_⟩ hx
   simp [hTU s (hs.trans inter_subset_left), hTU' s (hs.trans inter_subset_right)]
 
+/-- The support of a finite sum of maps on bundle tests lies in the union of their supports. -/
+theorem dsupport_sum_subset [AddCommMonoid W] {ι : Type*} (s : Finset ι)
+    (T : ι → BundleTest I F V → W) :
+    dsupport (∑ i ∈ s, T i) ⊆ ⋃ i ∈ s, dsupport (T i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert i s hi ih =>
+    rw [Finset.sum_insert hi, Finset.set_biUnion_insert]
+    exact (dsupport_add_subset _ _).trans (union_subset_union_right _ ih)
+
 /-- The support of a scalar multiple of a map lies in the support of the map. -/
 theorem dsupport_smul_subset {R : Type*} [Zero W] [SMulZeroClass R W] (c : R)
     (T : BundleTest I F V → W) : dsupport (c • T) ⊆ dsupport T :=
@@ -303,6 +316,16 @@ theorem dsupport_smulLeftDualCLM_subset (ρ : C^∞⟮I, M; ℝ⟯) (T : BundleT
   have h : ⇑(smulLeftDualCLM ρ T) = T ∘ smulLeftCLM ρ := funext (smulLeftDualCLM_apply ρ T)
   rw [h, inter_comm]
   exact dsupport_comp_smulLeftCLM_subset T ρ
+
+omit [FiniteDimensional ℝ E] [T2Space M] in
+/-- A functional `T` agrees with its product `ρ T` near every point near which `ρ` is `1`. -/
+theorem notMem_dsupport_sub_smulLeftDualCLM {ρ : C^∞⟮I, M; ℝ⟯} {x : M}
+    (hρ : ∀ᶠ y in 𝓝 x, ρ y = 1) (T : BundleTest I F V →L_c[ℝ] W) :
+    x ∉ dsupport ⇑(T - smulLeftDualCLM ρ T) := by
+  obtain ⟨U, hU, hUo, hxU⟩ := eventually_nhds_iff.1 hρ
+  refine notMem_dsupport_iff.2 ⟨U, hUo, hxU, isVanishingOn_iff.2 fun φ hφ ↦ ?_⟩
+  rw [_root_.sub_apply, smulLeftDualCLM_apply,
+    smulLeftCLM_eq_self_of_forall_ne_zero fun y hy ↦ hU y (hφ (subset_closure hy)), sub_self]
 
 /-- **A cutoff killing a functional.** For a compact set `L` off the support of `T`, there is a
 smooth function `ρ` equal to one near `L` whose product `ρ T` with `T` vanishes. -/
