@@ -25,8 +25,9 @@ type.
 
 In the symplectic case the isometry group acts by inner automorphisms, so this is also inner
 conjugacy; see `TauCeti/Algebra/Lie/Sl2/TripleOrZero/Recognition.lean`. In the orthogonal case it is
-not: an isometry of determinant `-1` need not act by an inner automorphism, and for Jordan types
-with only even parts the class under `O(V, B)` splits into two classes under `SO(V, B)`.
+not: an isometry of determinant `-1` need not act by an inner automorphism. In positive dimension,
+for Jordan types with only even parts the class under `O(V, B)` splits into two classes under
+`SO(V, B)`. On the zero space the zero triple forms a single class.
 
 ## References
 
