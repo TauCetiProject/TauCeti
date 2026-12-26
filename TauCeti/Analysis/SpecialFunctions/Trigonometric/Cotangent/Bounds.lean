@@ -6,16 +6,30 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Basic
 
 /-!
-# A lower bound for the real cotangent
+# Bounds for the real cotangent
+
+On `(0, π]` the cotangent is less than `1/x` (`Real.cot_lt_inv`): on `(0, π/2)` this is Mathlib's
+`x < tan x` (`Real.lt_tan`), and on `[π/2, π]` the cotangent is not positive.
 
 On `(0, π/2]` the cotangent is at least `1/x - x/2` (`Real.inv_sub_div_two_le_cot`): the first
 two terms of its Laurent expansion `1/x - x/3 - ⋯` at `0`, with the second weakened. It follows
 from `cos x ≥ 1 - x²/2` and `0 < sin x ≤ x` when `x² ≤ 2`, and from `cot x ≥ 0` otherwise. Summed
 over the half angles of the Chebyshev points, it bounds their Lebesgue function at `1` from below
-by a multiple of `log n`.
+by a multiple of `log n`, while `Real.cot_lt_inv` bounds it from above by a multiple of
+`log n` plus a constant.
+
+The non-strict bound `cot x ≤ 1/x` holds on `[0, π]` (`Real.cot_le_inv`), and the first two terms
+of the expansion are an upper bound on `(-π, π)`: `x cot x ≤ 1 - x²/3`
+(`Real.mul_cot_le_one_sub_sq_div_three`), because `(1 - x²/3) sin x - x cos x` increases on
+`[0, π]`. At a cut radius `π δ / 2`, the first gives `(2 / π) cot (π δ / 2) ≤ 4 / (π² δ)`
+(`Real.two_div_pi_mul_cot_le`). These bound the cut integrals of squared and fourth
+powers of cosecant, such as those in the weighted Hilbert inequality.
 -/
 
 public section
@@ -23,6 +37,25 @@ public section
 open Set
 
 namespace Real
+
+/-- On `(0, π]`, the cotangent is less than `1/x`. At `π` the cotangent takes the junk value
+`cos π / sin π = 0`. -/
+theorem cot_lt_inv {x : ℝ} (hx₀ : 0 < x) (hx : x ≤ π) : cot x < x⁻¹ := by
+  rcases lt_or_ge x (π / 2) with hx2 | hx2
+  · rw [← tan_inv_eq_cot]
+    exact inv_strictAnti₀ hx₀ (lt_tan hx₀ hx2)
+  · -- Here `cos x ≤ 0 ≤ sin x`, so `cot x ≤ 0 < 1/x`.
+    rw [cot_eq_cos_div_sin]
+    exact (div_nonpos_of_nonpos_of_nonneg (cos_nonpos_of_pi_div_two_le_of_le hx2
+      (by linarith [pi_pos])) (sin_nonneg_of_nonneg_of_le_pi hx₀.le hx)).trans_lt
+      (inv_pos.2 hx₀)
+
+/-- On `[0, π]`, the cotangent is at most `1/x`. At the endpoints both sides take their junk
+values, `cot 0 = 0⁻¹ = 0` and `cot π = 0`. -/
+theorem cot_le_inv {x : ℝ} (hx₀ : 0 ≤ x) (hx : x ≤ π) : cot x ≤ x⁻¹ := by
+  rcases hx₀.eq_or_lt with rfl | hx₀
+  · simp [cot_eq_cos_div_sin]
+  exact (cot_lt_inv hx₀ hx).le
 
 /-- On `(0, π/2]`, the cotangent is at least `1/x - x/2`. -/
 theorem inv_sub_div_two_le_cot {x : ℝ} (hx₀ : 0 < x) (hx : x ≤ π / 2) : x⁻¹ - x / 2 ≤ cot x := by
@@ -41,5 +74,54 @@ theorem inv_sub_div_two_le_cot {x : ℝ} (hx₀ : 0 < x) (hx : x ≤ π / 2) : x
       nlinarith
     exact (mul_nonpos_of_nonpos_of_nonneg hneg hsin.le).trans
       (cos_nonneg_of_mem_Icc ⟨by linarith [pi_pos], hx⟩)
+
+/-- At a cut radius `π δ / 2` with `0 < δ ≤ 2`, the cotangent bound `cot y ≤ 1 / y` gives
+`(2 / π) cot (π δ / 2) ≤ 4 / (π² δ)`. -/
+theorem two_div_pi_mul_cot_le {δ : ℝ} (hδ : 0 < δ) (hδ₂ : δ ≤ 2) :
+    2 / π * cot (π * δ / 2) ≤ 4 / (π ^ 2 * δ) := by
+  have hcot := cot_le_inv (by positivity : 0 ≤ π * δ / 2) (by nlinarith [pi_pos])
+  calc
+    _ ≤ 2 / π * (π * δ / 2)⁻¹ := by gcongr
+    _ = _ := by field_simp; ring
+
+/-- The function `(1 - t²/3) sin t - t cos t` has derivative `t (sin t - t cos t) / 3`. -/
+private theorem hasDerivAt_one_sub_sq_div_three_mul_sin_sub_mul_cos (t : ℝ) :
+    HasDerivAt (fun t ↦ (1 - t ^ 2 / 3) * sin t - t * cos t) (t / 3 * (sin t - t * cos t)) t := by
+  have h := ((((hasDerivAt_pow 2 t).div_const 3).const_sub 1).mul (hasDerivAt_sin t)).sub
+    ((hasDerivAt_id t).mul (hasDerivAt_cos t))
+  convert h using 1
+  · ext y
+    simp only [Pi.sub_apply, Pi.mul_apply, id]
+  · norm_num
+    ring
+
+/-- On `(-π, π)`, `x cot x` is at most `1 - x²/3`, the first two terms of its Taylor expansion
+at `0`. At `x = 0` the left side is `0`, since `cot 0 = 0` by totalized division. -/
+theorem mul_cot_le_one_sub_sq_div_three {x : ℝ} (hx : |x| < π) : x * cot x ≤ 1 - x ^ 2 / 3 := by
+  wlog hx₀ : 0 < x generalizing x
+  · rcases (not_lt.mp hx₀).eq_or_lt with rfl | hneg
+    · simp
+    have h := this (x := -x) (by rwa [abs_neg]) (by linarith)
+    rwa [cot_neg, neg_mul_neg, neg_sq] at h
+  have hxπ : x < π := (abs_lt.mp hx).2
+  have hsin : 0 < sin x := sin_pos_of_pos_of_lt_pi hx₀ hxπ
+  -- `(1 - t²/3) sin t - t cos t` vanishes at `0` and increases on `[0, π]`.
+  have hmono : MonotoneOn (fun t ↦ (1 - t ^ 2 / 3) * sin t - t * cos t) (Icc 0 π) := by
+    refine monotoneOn_of_deriv_nonneg (convex_Icc 0 π)
+      (fun t _ ↦ (hasDerivAt_one_sub_sq_div_three_mul_sin_sub_mul_cos t).continuousAt
+        |>.continuousWithinAt)
+      (fun t _ ↦ (hasDerivAt_one_sub_sq_div_three_mul_sin_sub_mul_cos t).differentiableAt
+        |>.differentiableWithinAt) fun t ht ↦ ?_
+    rw [interior_Icc] at ht
+    rw [(hasDerivAt_one_sub_sq_div_three_mul_sin_sub_mul_cos t).deriv]
+    have h := cot_le_inv ht.1.le ht.2.le
+    rw [cot_eq_cos_div_sin, div_le_iff₀ (sin_pos_of_pos_of_lt_pi ht.1 ht.2), inv_mul_eq_div,
+      le_div_iff₀ ht.1] at h
+    exact mul_nonneg (by linarith [ht.1]) (by linarith)
+  have h := hmono ⟨le_rfl, pi_pos.le⟩ ⟨hx₀.le, hxπ.le⟩ hx₀.le
+  simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_div, sub_zero,
+    sin_zero, mul_zero, zero_mul] at h
+  rw [cot_eq_cos_div_sin, mul_div_assoc', div_le_iff₀ hsin]
+  linarith
 
 end Real

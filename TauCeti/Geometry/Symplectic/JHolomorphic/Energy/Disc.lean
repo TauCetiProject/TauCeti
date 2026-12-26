@@ -205,9 +205,7 @@ theorem exists_eqOn_const_of_mpullback_radialPrimitive_eq_mextDeriv
   · -- A closed disc of nonpositive radius is at most a point.
     exact (Function.IsConstOn.of_subsingleton (subsingleton_closedBall z₀ hb) u).exists_eqOn_const
   refine (pathIntegral_radialPrimitive_circleMap_eq_zero_iff hb.le hu hu₁ hhol htame).mp ?_
-  rw [pathIntegral_congr_of_eqOn_uIoo (γ' := i ∘ c) fun θ hθ ↦
-      hbd θ (uIoo_subset_uIcc_self hθ),
-    pathIntegral_comp_eq_sub_of_mpullback_eq hi hh hexact hc, hloop, sub_self]
+  exact pathIntegral_eq_zero_of_eqOn_comp_of_mpullback_eq hi hh hexact hc hloop hbd
 
 end LiftedBoundary
 

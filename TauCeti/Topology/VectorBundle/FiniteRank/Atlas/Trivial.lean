@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Preadditive
+public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.ZeroObjects
 public import Mathlib.Topology.LocallyConstant.Algebra
 
@@ -18,6 +19,9 @@ identity transition maps everywhere. `FiniteRankAtlas.continuous_mk_trivial_iff`
 continuity of maps into its reconstructed total space in terms of continuity of coordinate vectors
 on each clopen rank stratum, and `FiniteRankAtlas.trivialConstTotalSpaceHomeomorph` identifies the
 reconstructed total space of a constant-rank trivial atlas with `X × (Fin n → 𝕜)`.
+
+Bundle morphisms between trivial atlases of constant ranks `m` and `n` are the continuous families
+of operators `X → (Fin m → 𝕜) →L[𝕜] (Fin n → 𝕜)` (`FiniteRankAtlas.trivialConstHomAddEquiv`).
 
 `FiniteRankAtlas.isZero_iff_rank_eq_zero` proves unconditionally (including when `X` is empty) that
 a variable-rank atlas `A` is a categorical zero object in `FiniteRankAtlas 𝕜 X` if and only if
@@ -129,6 +133,66 @@ theorem trivialConstTotalSpaceHomeomorph_apply (n : ℕ)
 @[simp]
 theorem trivialConstTotalSpaceHomeomorph_symm_apply (n : ℕ) (p : X × (Fin n → 𝕜)) :
     (trivialConstTotalSpaceHomeomorph (𝕜 := 𝕜) (X := X) n).symm p = ⟨p.1, p.2⟩ := (rfl)
+
+/-- The fibre maps of a bundle morphism between trivial atlases of constant ranks form a continuous
+family of operators. -/
+private theorem continuous_fiberCLM_trivial_const {m n : ℕ}
+    (f : trivial 𝕜 X (.const X m) ⟶ trivial 𝕜 X (.const X n)) :
+    Continuous (Y := (Fin m → 𝕜) →L[𝕜] (Fin n → 𝕜)) fun x : X ↦ f.fiberCLM x := by
+  refine (continuous_pi_clm_iff_apply_single_one
+    (𝕜 := 𝕜) (ι := Fin m) (G := Fin n → 𝕜)).2 fun i ↦ ?_
+  have h : Continuous fun x : X ↦ (⟨x, f.fiberMap x (Pi.single i 1 : Fin m → 𝕜)⟩ :
+      TotalSpace Unit (trivial 𝕜 X (.const X n)).Fiber) :=
+    f.continuous_totalSpaceMap.comp
+      (continuous_mk_trivial_const_iff.2 ⟨continuous_id, continuous_const⟩)
+  exact (continuous_mk_trivial_const_iff.1 h).2.congr fun x ↦ (f.fiberCLM_apply x _).symm
+
+/-- Bundle morphisms between the trivial atlases of constant ranks `m` and `n` correspond additively
+to the continuous families of linear maps `(Fin m → 𝕜) →L[𝕜] (Fin n → 𝕜)`. -/
+def trivialConstHomAddEquiv (m n : ℕ) :
+    (trivial 𝕜 X (.const X m) ⟶ trivial 𝕜 X (.const X n)) ≃+
+      C(X, (Fin m → 𝕜) →L[𝕜] (Fin n → 𝕜)) where
+  toFun f := ⟨fun x ↦ f.fiberCLM x, continuous_fiberCLM_trivial_const f⟩
+  invFun g :=
+    { fiberMap := fun x ↦ (g x).toLinearMap
+      continuous_totalSpaceMap := continuous_mk_trivial_const_iff.2
+        ⟨continuous_proj _, (g.continuous.comp (continuous_proj _)).clm_apply
+          (continuous_mk_trivial_const_iff.1 continuous_id).2⟩ }
+  left_inv f := hom_ext f.coe_fiberCLM
+  right_inv _ := ContinuousMap.ext fun x ↦ ContinuousLinearMap.coe_injective <|
+    Hom.coe_fiberCLM _ x
+  map_add' f g := ContinuousMap.ext fun x ↦ fiberCLM_add f g x
+
+/-- The operator family of a morphism consists of its fibre maps. -/
+@[simp] theorem trivialConstHomAddEquiv_apply {m n : ℕ}
+    (f : trivial 𝕜 X (.const X m) ⟶ trivial 𝕜 X (.const X n)) (x : X) :
+    trivialConstHomAddEquiv m n f x = f.fiberCLM x := (rfl)
+
+/-- The linear maps underlying the operator family of a morphism are its fibre maps. -/
+theorem coe_trivialConstHomAddEquiv_apply {m n : ℕ}
+    (f : trivial 𝕜 X (.const X m) ⟶ trivial 𝕜 X (.const X n)) (x : X) :
+    ((trivialConstHomAddEquiv m n f x : (Fin m → 𝕜) →L[𝕜] (Fin n → 𝕜)) :
+      (Fin m → 𝕜) →ₗ[𝕜] (Fin n → 𝕜)) = f.fiberMap x :=
+  f.coe_fiberCLM x
+
+/-- The operator family of an identity morphism is constantly the identity. -/
+@[simp] theorem trivialConstHomAddEquiv_id (n : ℕ) :
+    trivialConstHomAddEquiv n n (𝟙 (trivial 𝕜 X (.const X n))) =
+      .const X (ContinuousLinearMap.id 𝕜 (Fin n → 𝕜)) :=
+  ContinuousMap.ext fun x ↦ fiberCLM_id (trivial 𝕜 X (.const X n)) x
+
+/-- The operator family of a composite is the pointwise composite of the operator families. -/
+theorem trivialConstHomAddEquiv_comp_apply {l m n : ℕ}
+    (f : trivial 𝕜 X (.const X l) ⟶ trivial 𝕜 X (.const X m))
+    (g : trivial 𝕜 X (.const X m) ⟶ trivial 𝕜 X (.const X n)) (x : X) :
+    trivialConstHomAddEquiv l n (f ≫ g) x =
+      (trivialConstHomAddEquiv m n g x).comp (trivialConstHomAddEquiv l m f x) :=
+  fiberCLM_comp f g x
+
+/-- The fibre maps of the morphism of an operator family are the operators of the family. -/
+@[simp] theorem fiberMap_trivialConstHomAddEquiv_symm {m n : ℕ}
+    (g : C(X, (Fin m → 𝕜) →L[𝕜] (Fin n → 𝕜))) (x : X) :
+    ((trivialConstHomAddEquiv m n).symm g).fiberMap x = (g x).toLinearMap := (rfl)
 
 /-- A variable-rank bundle atlas is a categorical zero object if and only if its locally constant
 rank vanishes identically. This holds unconditionally, including when `X` is empty. -/

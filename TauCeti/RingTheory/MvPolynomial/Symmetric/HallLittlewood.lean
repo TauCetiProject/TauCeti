@@ -33,7 +33,10 @@ unity `t` where `v_λ(t) = 0`.
 
 ## Main definitions
 
-* `TauCeti.hallLittlewood t λ`: the Hall–Littlewood polynomial `P_λ(x; t)`.
+* `TauCeti.hallLittlewoodNumerator t λ`: the polynomial
+  `x^λ ∏_{i < j, λᵢ = λⱼ} xᵢ ∏_{i < j, λᵢ ≠ λⱼ} (xᵢ - t xⱼ)`.
+* `TauCeti.hallLittlewood t λ`: the Hall–Littlewood polynomial `P_λ(x; t)`, the symmetrization of
+  the numerator.
 
 ## Main results
 
@@ -62,14 +65,52 @@ namespace TauCeti
 
 variable {R : Type*} [CommRing R] {N : ℕ}
 
+/-- The polynomial `x^λ ∏_{i < j, λᵢ = λⱼ} xᵢ ∏_{i < j, λᵢ ≠ λⱼ} (xᵢ - t xⱼ)`, whose symmetrization
+is the Hall–Littlewood polynomial `P_λ(x; t)` (`TauCeti.hallLittlewood`). -/
+noncomputable def hallLittlewoodNumerator (t : R) (lam : Fin N → ℕ) : MvPolynomial (Fin N) R :=
+  (∏ i, X i ^ lam i) * ∏ i, ∏ j ∈ Ioi i, if lam i = lam j then X i else X i - C t * X j
+
+/-- The defining formula of the numerator of a Hall–Littlewood polynomial. -/
+theorem hallLittlewoodNumerator_def (t : R) (lam : Fin N → ℕ) :
+    hallLittlewoodNumerator t lam = (∏ i, X i ^ lam i) *
+      ∏ i, ∏ j ∈ Ioi i, if lam i = lam j then X i else X i - C t * X j :=
+  (rfl)
+
+/-- The numerator of the Hall–Littlewood polynomial of `λ` is homogeneous of degree
+`N(N - 1)/2 + ∑ᵢ λᵢ`. -/
+theorem isHomogeneous_hallLittlewoodNumerator (t : R) (lam : Fin N → ℕ) :
+    (hallLittlewoodNumerator t lam).IsHomogeneous (N.choose 2 + ∑ i, lam i) := by
+  have hpairs : ∑ i : Fin N, ∑ _j ∈ Ioi i, 1 = N.choose 2 := by
+    rw [← sum_finset_product' {p : Fin N × Fin N | p.1 < p.2} univ Ioi (by simp),
+      ← card_eq_sum_ones, Fintype.card_product_filter_lt, Fintype.card_fin]
+  rw [hallLittlewoodNumerator_def, add_comm, ← hpairs]
+  refine (IsHomogeneous.prod _ _ _ fun i _ ↦ isHomogeneous_X_pow i _).mul
+    (IsHomogeneous.prod _ _ _ fun i _ ↦ IsHomogeneous.prod _ _ _ fun j _ ↦ ?_)
+  split_ifs
+  · exact isHomogeneous_X R i
+  · exact (isHomogeneous_X R i).sub ((isHomogeneous_X R j).C_mul t)
+
+/-- The numerators of the Hall–Littlewood polynomials specialize along homomorphisms of the
+coefficient ring: `t` is replaced by `f t`. -/
+@[simp]
+theorem _root_.RingHom.map_hallLittlewoodNumerator {S : Type*} [CommRing S] (f : R →+* S) (t : R)
+    (lam : Fin N → ℕ) :
+    MvPolynomial.map f (hallLittlewoodNumerator t lam) = hallLittlewoodNumerator (f t) lam := by
+  simp only [hallLittlewoodNumerator_def, map_mul, map_prod, map_pow, map_X, apply_ite, map_sub,
+    map_C]
+
 /-- The **Hall–Littlewood polynomial** `P_λ(x; t)` of a weight `λ : Fin N → ℕ`, over any commutative
 ring: the symmetrization `∑_w w(p / ∏_{i < j} (xᵢ - xⱼ))` of the polynomial
 `p = x^λ ∏_{i < j, λᵢ = λⱼ} xᵢ ∏_{i < j, λᵢ ≠ λⱼ} (xᵢ - t xⱼ)`. For decreasing `λ` this is
 Macdonald's `P_λ(x; t)`, by `TauCeti.prod_qFactorial_smul_hallLittlewood`; no denominators in `t`
 occur in this form. -/
 noncomputable def hallLittlewood (t : R) (lam : Fin N → ℕ) : MvPolynomial (Fin N) R :=
-  symmetrizer N R ((∏ i, X i ^ lam i) *
-    ∏ i, ∏ j ∈ Ioi i, if lam i = lam j then X i else X i - C t * X j)
+  symmetrizer N R (hallLittlewoodNumerator t lam)
+
+/-- The Hall–Littlewood polynomial is the symmetrization of its numerator. -/
+theorem hallLittlewood_eq_symmetrizer (t : R) (lam : Fin N → ℕ) :
+    hallLittlewood t lam = symmetrizer N R (hallLittlewoodNumerator t lam) :=
+  (rfl)
 
 /-- The defining formula of the Hall–Littlewood polynomials. -/
 theorem hallLittlewood_def (t : R) (lam : Fin N → ℕ) :
@@ -92,17 +133,8 @@ theorem rename_hallLittlewood (t : R) (lam : Fin N → ℕ) (w : Perm (Fin N)) :
 /-- The Hall–Littlewood polynomial of `λ` is homogeneous of degree `∑ᵢ λᵢ`. -/
 theorem isHomogeneous_hallLittlewood (t : R) (lam : Fin N → ℕ) :
     (hallLittlewood t lam).IsHomogeneous (∑ i, lam i) := by
-  rw [hallLittlewood_def]
-  refine IsHomogeneous.symmetrizer ?_
-  have hpairs : ∑ i : Fin N, ∑ _j ∈ Ioi i, 1 = N.choose 2 := by
-    rw [← sum_finset_product' {p : Fin N × Fin N | p.1 < p.2} univ Ioi (by simp),
-      ← card_eq_sum_ones, Fintype.card_product_filter_lt, Fintype.card_fin]
-  rw [add_comm, ← hpairs]
-  refine (IsHomogeneous.prod _ _ _ fun i _ ↦ isHomogeneous_X_pow i _).mul
-    (IsHomogeneous.prod _ _ _ fun i _ ↦ IsHomogeneous.prod _ _ _ fun j _ ↦ ?_)
-  split_ifs
-  · exact isHomogeneous_X R i
-  · exact (isHomogeneous_X R i).sub ((isHomogeneous_X R j).C_mul t)
+  rw [hallLittlewood_eq_symmetrizer]
+  exact (isHomogeneous_hallLittlewoodNumerator t lam).symmetrizer
 
 /-- Hall–Littlewood polynomials specialize along homomorphisms of the coefficient ring: `P_λ(x; t)`
 is sent to `P_λ(x; f t)`. -/
@@ -110,8 +142,7 @@ is sent to `P_λ(x; f t)`. -/
 theorem _root_.RingHom.map_hallLittlewood {S : Type*} [CommRing S] (f : R →+* S) (t : R)
     (lam : Fin N → ℕ) :
     MvPolynomial.map f (hallLittlewood t lam) = hallLittlewood (f t) lam := by
-  simp only [hallLittlewood_def, map_symmetrizer, map_mul, map_prod, map_pow, map_X, apply_ite,
-    map_sub, map_C]
+  simp only [hallLittlewood_eq_symmetrizer, map_symmetrizer, RingHom.map_hallLittlewoodNumerator]
 
 /-- Adding a constant `c` to every entry of `λ` multiplies `P_λ` by `(x₀ ⋯ x_{N-1}) ^ c`. -/
 theorem hallLittlewood_add_const (t : R) (lam : Fin N → ℕ) (c : ℕ) :

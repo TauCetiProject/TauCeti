@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Continuous.Schur
-public import TauCeti.RepresentationTheory.Continuous.Transport
+public import TauCeti.RepresentationTheory.Continuous.Unitary.UnitarilyEquivalent
 
 /-!
 # Equivalent irreducible unitary representations are unitarily equivalent
@@ -24,9 +24,8 @@ preserving inner products.
 
 ## Main statements
 
-* `ContRepresentation.exists_linearIsometryEquiv_congr_eq`: an equivalence between
-  finite-dimensional irreducible unitary continuous representations can be replaced by a linear
-  isometry equivalence transporting one onto the other.
+* `ContRepresentation.unitarilyEquivalent_of_equiv`: equivalent finite-dimensional irreducible
+  unitary continuous representations are unitarily equivalent.
 
 The mathematical argument follows Daniel Bump, *Lie Groups*, second edition, Chapter 2.
 -/
@@ -89,13 +88,13 @@ private theorem exists_norm_toContIntertwiningMap_eq {π : ContRepresentation �
     ← Real.sqrt_sq (norm_nonneg (T v)), hnormSq v,
     Real.sqrt_mul (norm_nonneg c), Real.sqrt_sq (norm_nonneg v)]
 
-/-- An equivalence between unitary continuous representations, with finite-dimensional irreducible
-source, can be replaced by a linear isometry equivalence transporting the source onto the target.
-The target is automatically finite-dimensional because it is equivalent to the source. -/
-theorem exists_linearIsometryEquiv_congr_eq {π : ContRepresentation 𝕜 G V}
+/-- Equivalent unitary continuous representations, with finite-dimensional irreducible source, are
+unitarily equivalent: the equivalence can be replaced by a linear isometry equivalence transporting
+the source onto the target. The target is automatically finite-dimensional because it is
+equivalent to the source. -/
+theorem unitarilyEquivalent_of_equiv {π : ContRepresentation 𝕜 G V}
     {ρ : ContRepresentation 𝕜 G W} (hπu : IsUnitary π) (hρu : IsUnitary ρ)
-    (hirr : π.toRepresentation.IsIrreducible) (φ : Equiv π ρ) :
-    ∃ e : V ≃ₗᵢ[𝕜] W, ContinuousLinearEquiv.congr e.toContinuousLinearEquiv π = ρ := by
+    (hirr : π.toRepresentation.IsIrreducible) (φ : Equiv π ρ) : π.UnitarilyEquivalent ρ := by
   let : FiniteDimensional 𝕜 W := φ.toLinearEquiv.finiteDimensional
   set T : V →L[𝕜] W := φ.toContIntertwiningMap.toContinuousLinearMap with hTdef
   have hTapp : ∀ (g : G) (v : V), T (π g v) = ρ g (T v) := fun g v ↦ by
@@ -126,8 +125,6 @@ theorem exists_linearIsometryEquiv_congr_eq {π : ContRepresentation 𝕜 G V}
   have he : ∀ v : V, e v = b • T v := hL
   have key : ∀ (g : G) (v : V), e (π g v) = ρ g (e v) := fun g v ↦ by
     simp only [he, hTapp, map_smul]
-  refine ⟨e, DFunLike.ext _ _ fun g ↦ ContinuousLinearMap.ext fun x ↦ ?_⟩
-  simp only [ContinuousLinearEquiv.congr_apply, LinearIsometryEquiv.coe_toContinuousLinearEquiv,
-    LinearIsometryEquiv.coe_symm_toContinuousLinearEquiv, key, e.apply_symm_apply]
+  exact unitarilyEquivalent_iff.2 ⟨e, key⟩
 
 end ContRepresentation

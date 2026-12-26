@@ -9,6 +9,8 @@ public import TauCeti.Probability.Kernel.Composition.Power
 public import TauCeti.Probability.Process.MarkovChain
 public import TauCeti.Probability.Process.PathLaw.ProcessShift
 public import TauCeti.Probability.Process.PathLaw.Filtration
+import TauCeti.MeasureTheory.Function.ConditionalExpectation
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 
 /-!
 # The Markov property of a homogeneous chain at a fixed time
@@ -35,12 +37,21 @@ This file proves it in the following forms.
   (`MeasureTheory.Measure.condExp_comp_eval_eval_succ_markovChainLaw`); in integral form,
   `E[H (X 0, …, X n) K (X n, X (n + 1))] = E[H (X 0, …, X n) ∫ K (X n, y) dκ (X n) y]`
   (`MeasureTheory.Measure.integral_mul_comp_eval_succ_markovChainLaw`).
+  Integrated over an event `{(X (n + k))ₖ ∈ B}` of the future, a function `f` of the history
+  satisfies `∫_{(X (n + k))ₖ ∈ B} f = E[ℙ_{X n}(B) • f]`
+  (`MeasureTheory.Measure.setIntegral_preimage_shift_iterate_markovChainLaw`).
+* Read backwards in time: for an integrable function `f` of the history and a σ-algebra `m`
+  between the one of `X n` and the one of the future path, `𝔼[f | m] = 𝔼[f | X n]` almost surely
+  (`MeasureTheory.Measure.condExp_markovChainLaw_of_le_comap_shift_iterate`); for an event `A` of
+  the history, `ℙ[A | m] = ℙ[A | X n]`
+  (`MeasureTheory.Measure.condExp_indicator_markovChainLaw_of_le_comap_shift_iterate`).
 * Without conditioning, the future path is again a chain, started from the time-`n` law:
   `(markovChainLaw ν κ).map (shift α)^[n] = markovChainLaw ((κ ^ n) ∘ₘ ν) κ`
   (`MeasureTheory.Measure.markovChainLaw_map_shift_iterate`); from a state `x`, the probability
   that the future path lies in a set `E` is `∫ ℙ_y(E) d(κ ^ n) x`
   (`TauCeti.Probability.markovChainLaw_dirac_preimage_shift_iterate`; the law of that future path
-  is `TauCeti.Probability.markovChainLaw_dirac_map_shift_iterate`). On an event
+  is `TauCeti.Probability.markovChainLaw_dirac_map_shift_iterate`, and the mean of a function of it
+  is `TauCeti.Probability.integral_markovChainLaw_dirac_comp_shift_iterate`). On an event
   `{(X 0, …, X n) ∈ A}` of the history, the future path has the law of the chain started from
   the law of `X n` restricted to that event
   (`MeasureTheory.Measure.markovChainLaw_restrict_map_shift_iterate`).
@@ -165,6 +176,21 @@ theorem lintegral_markovChainLaw_dirac_comp_shift_iterate (n : ℕ) {f : (ℕ �
       ∫⁻ y, ∫⁻ ω, f ω ∂markovChainLaw (Measure.dirac y) κ ∂(κ ^ n) x := by
   rw [← lintegral_map hf (measurable_shift_iterate n), markovChainLaw_dirac_map_shift_iterate,
     Measure.lintegral_bind (Kernel.aemeasurable _) hf.aemeasurable]
+  simp only [Kernel.markovChainKernel_apply]
+
+/-- **The future path from a state, for Bochner integrals.** For the chain started at `x` and a
+function `f` of paths integrable for the law `κ.markovChainKernel ∘ₘ (κ ^ n) x` of the path seen
+from time `n`, the mean of `f` of that path is the mean of `f` for the chain started at the
+time-`n` state, averaged over the `n`-step transition law from `x`. -/
+theorem integral_markovChainLaw_dirac_comp_shift_iterate {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (n : ℕ) (x : α) {f : (ℕ → α) → E}
+    (hf : Integrable f (κ.markovChainKernel ∘ₘ (κ ^ n) x)) :
+    ∫ ω, f ((shift α)^[n] ω) ∂markovChainLaw (Measure.dirac x) κ =
+      ∫ y, ∫ ω, f ω ∂markovChainLaw (Measure.dirac y) κ ∂(κ ^ n) x := by
+  rw [← integral_map (measurable_shift_iterate n).aemeasurable
+      (by rw [markovChainLaw_dirac_map_shift_iterate]; exact hf.1),
+    markovChainLaw_dirac_map_shift_iterate, ← Kernel.comp_apply,
+    Kernel.integral_comp (by rwa [Kernel.comp_apply])]
   simp only [Kernel.markovChainKernel_apply]
 
 /-- **The future path from a state.** For the chain started at `x`, the probability that the path
@@ -357,6 +383,94 @@ theorem _root_.MeasureTheory.Measure.condExp_indicator_shift_iterate_markovChain
     (f := B.indicator (1 : (ℕ → α) → ℝ)) ((integrable_const (1 : ℝ)).indicator hB)
   simp_rw [integral_indicator_one hB] at h
   exact h
+
+omit [CompleteSpace E] in
+/-- **The Markov property at time `n`, integrated over a future event.** For a finite initial
+measure, a function `f` of the history `X 0, …, X n` that is integrable, and a measurable set `B`
+of paths, integrating `f` over the event that the future path `(X (n + k))ₖ` lies in `B` is the
+same as integrating `f` weighted by `ℙ_{X n}(B)`. -/
+theorem _root_.MeasureTheory.Measure.setIntegral_preimage_shift_iterate_markovChainLaw
+    [IsFiniteMeasure ν] (n : ℕ) {f : (ℕ → α) → E}
+    (hf : AEStronglyMeasurable[Filtration.piLE n] f (markovChainLaw ν κ))
+    (hfi : Integrable f (markovChainLaw ν κ)) {B : Set (ℕ → α)} (hB : MeasurableSet B) :
+    ∫ x in (shift α)^[n] ⁻¹' B, f x ∂markovChainLaw ν κ =
+      ∫ x, (markovChainLaw (Measure.dirac (x n)) κ).real B • f x ∂markovChainLaw ν κ := by
+  set S := (shift α)^[n] ⁻¹' B
+  have hS : MeasurableSet S := measurable_shift_iterate n hB
+  have heq : S.indicator (1 : (ℕ → α) → ℝ) • f = S.indicator f := by
+    ext x
+    by_cases hx : x ∈ S <;> simp [hx]
+  have h := TauCeti.MeasureTheory.integral_condExp_smul (f := S.indicator 1) (g := f)
+    (Filtration.le _ n) ((integrable_const (1 : ℝ)).indicator hS) hf (heq ▸ hfi.indicator hS)
+  calc ∫ x in S, f x ∂markovChainLaw ν κ
+      = ∫ x, S.indicator 1 x • f x ∂markovChainLaw ν κ :=
+        (TauCeti.integral_indicator_one_smul (𝕜 := ℝ) hS).symm
+    _ = ∫ x, (markovChainLaw ν κ)[S.indicator 1 | Filtration.piLE n] x • f x
+          ∂markovChainLaw ν κ := h.symm
+    _ = _ := integral_congr_ae
+        ((Measure.condExp_indicator_shift_iterate_markovChainLaw ν κ n hB).mono fun x hx =>
+          congrArg (· • f x) hx)
+
+/-- **The past given the future is the past given the present.** For a finite initial measure, an
+integrable function `f` of the history `X 0, …, X n` and a σ-algebra `m` that contains the
+information of `X n` and is contained in that of the future path `(X (n + k))ₖ`, the conditional
+expectation of `f` given `m` is its conditional expectation given `X n` alone. With `m` the future
+σ-algebra this is the Markov property read backwards in time; intermediate choices of `m` include
+`X n` together with the tail σ-algebra. -/
+theorem _root_.MeasureTheory.Measure.condExp_markovChainLaw_of_le_comap_shift_iterate
+    [IsFiniteMeasure ν] {n : ℕ} {m : MeasurableSpace (ℕ → α)}
+    (hnm : MeasurableSpace.comap (fun x : ℕ → α => x n) inferInstance ≤ m)
+    (hm : m ≤ MeasurableSpace.comap ((shift α)^[n]) MeasurableSpace.pi) {f : (ℕ → α) → E}
+    (hf : AEStronglyMeasurable[Filtration.piLE n] f (markovChainLaw ν κ))
+    (hfi : Integrable f (markovChainLaw ν κ)) :
+    (markovChainLaw ν κ)[f | m] =ᵐ[markovChainLaw ν κ]
+      (markovChainLaw ν κ)[f | MeasurableSpace.comap (fun x : ℕ → α => x n) inferInstance] := by
+  set P := markovChainLaw ν κ
+  set mₙ := MeasurableSpace.comap (fun x : ℕ → α => x n) inferInstance
+  have hmP : m ≤ MeasurableSpace.pi := hm.trans (measurable_shift_iterate (α := α) n).comap_le
+  -- `P[f | X n]` is `m`-measurable; check its integrals over the sets `{(shift α)^[n] ∈ B}`.
+  refine (ae_eq_condExp_of_forall_setIntegral_eq hmP hfi
+    (fun _ _ _ => integrable_condExp.integrableOn) ?_
+    (stronglyMeasurable_condExp.aestronglyMeasurable.mono hnm)).symm
+  intro S hSm _
+  obtain ⟨B, hB, rfl⟩ := hm S hSm
+  -- `φ x = ℙ_{x n}(B)` depends on `x` only through `x n`.
+  set φ : (ℕ → α) → ℝ := fun x => (markovChainLaw (Measure.dirac (x n)) κ).real B
+  have hφ : AEStronglyMeasurable[mₙ] φ P := by
+    have h : Measurable fun y : α => (markovChainLaw (Measure.dirac y) κ).real B := by
+      simpa only [Kernel.markovChainKernel_apply, measureReal_def] using
+        (κ.markovChainKernel.measurable_coe hB).ennreal_toReal
+    exact (h.comp (comap_measurable _)).stronglyMeasurable.aestronglyMeasurable
+  have hφf : Integrable (φ • f) P :=
+    hfi.bdd_smul 1 (hφ.mono (hnm.trans hmP)) (ae_of_all _ fun x => by
+      rw [Real.norm_of_nonneg measureReal_nonneg]
+      exact measureReal_le_one)
+  calc ∫ x in (shift α)^[n] ⁻¹' B, (P[f | mₙ]) x ∂P
+      = ∫ x, φ x • (P[f | mₙ]) x ∂P :=
+        Measure.setIntegral_preimage_shift_iterate_markovChainLaw ν κ n
+          (stronglyMeasurable_condExp.aestronglyMeasurable.mono
+            (Filtration.adapted_piLE n).comap_le) integrable_condExp hB
+    _ = ∫ x, (P[φ • f | mₙ]) x ∂P :=
+        integral_congr_ae (condExp_smul_of_aestronglyMeasurable_left hφ hφf hfi).symm
+    _ = ∫ x, φ x • f x ∂P := integral_condExp (hnm.trans hmP)
+    _ = ∫ x in (shift α)^[n] ⁻¹' B, f x ∂P :=
+        (Measure.setIntegral_preimage_shift_iterate_markovChainLaw ν κ n hf hfi hB).symm
+
+/-- **The past given the future is the past given the present, for events.** For a finite initial
+measure, an event `A` of the history `X 0, …, X n` and a σ-algebra `m` that contains the
+information of `X n` and is contained in that of the future path `(X (n + k))ₖ`, conditioning `A`
+on `m` is the same as conditioning it on `X n` alone. -/
+theorem _root_.MeasureTheory.Measure.condExp_indicator_markovChainLaw_of_le_comap_shift_iterate
+    [IsFiniteMeasure ν] {n : ℕ} {m : MeasurableSpace (ℕ → α)}
+    (hnm : MeasurableSpace.comap (fun x : ℕ → α => x n) inferInstance ≤ m)
+    (hm : m ≤ MeasurableSpace.comap ((shift α)^[n]) MeasurableSpace.pi) {A : Set (ℕ → α)}
+    (hA : MeasurableSet[Filtration.piLE n] A) :
+    (markovChainLaw ν κ)[A.indicator (1 : (ℕ → α) → ℝ) | m] =ᵐ[markovChainLaw ν κ]
+      (markovChainLaw ν κ)[A.indicator 1 |
+        MeasurableSpace.comap (fun x : ℕ → α => x n) inferInstance] :=
+  Measure.condExp_markovChainLaw_of_le_comap_shift_iterate ν κ hnm hm
+    (stronglyMeasurable_const.indicator hA).aestronglyMeasurable
+    ((integrable_const (1 : ℝ)).indicator (Filtration.piLE.le n _ hA))
 
 /-- Started at `a`, the first two states of the chain have joint law `(κ a).map (Prod.mk a)`. -/
 theorem markovChainLaw_dirac_map_eval_zero_eval_one (a : α) :

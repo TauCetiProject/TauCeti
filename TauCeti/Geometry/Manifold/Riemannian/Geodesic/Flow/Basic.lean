@@ -91,6 +91,7 @@ theorem exists_contMDiffAt_localGeodesicFlow (z : TangentBundle I M) :
 
 /-! ### The maximal geodesic flow -/
 
+omit [I.Boundaryless] in
 /-- The domain of the maximal flow of the geodesic spray consists of the pairs `(z, t)` for which
 `t` lies in the maximal geodesic interval of the initial data encoded by `z`. -/
 theorem maximalIntegralCurveFlowDomain_geodesicSpray :
