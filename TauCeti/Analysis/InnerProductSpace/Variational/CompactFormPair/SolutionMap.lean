@@ -60,12 +60,10 @@ passed to `IsCoercive` and `IsCoercive.formSolutionMap` below.
   eigenvector `u` of eigenvalue `λ`.
 * `InnerProductSpace.isCompactOperator_formSolutionMap`: the Lax--Milgram solution map
   `B♯⁻¹ ∘ j†` along a compact operator `j` between Hilbert spaces is compact.
-* `TauCeti.CompactFormPair.IsSolutionMap.isUnit_continuousLinearMapOfBilin`: if there is a solution
-  map on the Hilbert space `V`, then the Fréchet--Riesz operator of the form is invertible.
-* `TauCeti.CompactFormPair.IsSolutionMap.eq_formSolutionMap`: the solution map on `V` is then the
-  Lax--Milgram map `InnerProductSpace.formSolutionMap`; hence it has dense range
-  (`TauCeti.CompactFormPair.IsSolutionMap.denseRange`), and it is compact when `H` is complete
-  (`TauCeti.CompactFormPair.IsSolutionMap.isCompactOperator`).
+* `TauCeti.CompactFormPair.IsSolutionMap.eq_formSolutionMap`: when the form is invertible, the
+  solution map on `V` is the Lax--Milgram map `InnerProductSpace.formSolutionMap`; hence it has
+  dense range (`TauCeti.CompactFormPair.IsSolutionMap.denseRange`), and it is compact when `H` is
+  complete (`TauCeti.CompactFormPair.IsSolutionMap.isCompactOperator`).
 
 ## References
 
@@ -237,30 +235,6 @@ theorem existsUnique_isSolutionMap (P : CompactFormPair ℝ V H) {α : ℝ} (hα
       simpa [B, J] using hB.apply_formSolutionMap J f ⟨v, hv⟩
   exact ⟨_, hsol, fun S hS ↦ hS.unique hsol hα hcoer⟩
 
-/-- If a compact form pair has a solution map on the whole Hilbert space `V`, then the
-Fréchet--Riesz operator of its form is invertible. -/
-theorem IsSolutionMap.isUnit_continuousLinearMapOfBilin {P : CompactFormPair ℝ V H}
-    {S₀ : H →L[ℝ] V} (h₀ : P.IsSolutionMap ⊤ S₀) :
-    IsUnit (InnerProductSpace.continuousLinearMapOfBilin P.form) := by
-  obtain ⟨c, hc, ω, hcoer⟩ := P.exists_shifted_coercive
-  have hunit := ContinuousLinearMap.isUnit_continuousLinearMapOfBilin_shiftedForm P.inclusion hc
-    le_rfl hcoer
-  rw [ContinuousLinearMap.isUnit_iff_bijective]
-  refine ⟨(injective_iff_map_eq_zero _).2 fun u hu ↦ P.injective ?_, fun y ↦ ?_⟩
-  · -- If `a(u, ·) = 0`, then `⟪j u, j u⟫ = a(S₀ (j u), u) = a(u, S₀ (j u)) = 0`.
-    rw [map_zero, ← inner_self_eq_zero (𝕜 := ℝ), ← h₀.form_apply _ Submodule.mem_top,
-      P.hermitian, ← InnerProductSpace.continuousLinearMapOfBilin_apply, hu, inner_zero_left,
-      star_zero]
-  · -- Solve the coercive shifted equation `a(u, v) + ω ⟪j u, j v⟫ = ⟪y, v⟫` and correct `u` by
-    -- `S₀ (ω j u)`.
-    let u := (InnerProductSpace.continuousLinearEquivOfBilin _ hunit).symm y
-    refine ⟨u + S₀ (ω • P.inclusion u), ext_inner_right ℝ fun v ↦ ?_⟩
-    have h : ContinuousLinearMap.shiftedForm P.inclusion P.form ω u v = ⟪y, v⟫_ℝ :=
-      InnerProductSpace.apply_continuousLinearEquivOfBilin_symm _ hunit y v
-    rw [ContinuousLinearMap.shiftedForm_apply] at h
-    rw [InnerProductSpace.continuousLinearMapOfBilin_apply, map_add, add_apply,
-      h₀.form_apply _ Submodule.mem_top, real_inner_smul_left, ← h, RCLike.ofReal_real_eq_id, id]
-
 /-- When the Fréchet--Riesz operator of the form is invertible, a solution map on `V` is the
 Lax--Milgram solution map `InnerProductSpace.formSolutionMap` of the form along the inclusion. -/
 theorem IsSolutionMap.eq_formSolutionMap {P : CompactFormPair ℝ V H} {S₀ : H →L[ℝ] V}
@@ -270,18 +244,24 @@ theorem IsSolutionMap.eq_formSolutionMap {P : CompactFormPair ℝ V H} {S₀ : H
   ContinuousLinearMap.ext fun f ↦ InnerProductSpace.eq_formSolutionMap P.form hB P.inclusion
     fun _ ↦ h₀.form_apply f Submodule.mem_top
 
-/-- A solution map on the whole Hilbert space `V` is a compact operator `H → V` when `H` is
-complete: it factors as `B♯⁻¹ ∘ j†` with `j† : H → V` compact. -/
+/-- When the Fréchet--Riesz operator of the form is invertible, for instance when the form is
+coercive, and `H` is complete, the solution map on `V` is a compact operator `H → V`: it factors
+as `B♯⁻¹ ∘ j†` with `j† : H → V` compact. -/
 theorem IsSolutionMap.isCompactOperator [CompleteSpace H] {P : CompactFormPair ℝ V H}
-    {S₀ : H →L[ℝ] V} (h₀ : P.IsSolutionMap ⊤ S₀) : IsCompactOperator S₀ := by
-  rw [h₀.eq_formSolutionMap h₀.isUnit_continuousLinearMapOfBilin]
-  exact InnerProductSpace.isCompactOperator_formSolutionMap P.form _ P.isCompactOperator
+    {S₀ : H →L[ℝ] V} (h₀ : P.IsSolutionMap ⊤ S₀)
+    (hB : IsUnit (InnerProductSpace.continuousLinearMapOfBilin P.form)) :
+    IsCompactOperator S₀ := by
+  rw [h₀.eq_formSolutionMap hB]
+  exact InnerProductSpace.isCompactOperator_formSolutionMap P.form hB P.isCompactOperator
 
-/-- A solution map on the whole Hilbert space `V` has dense range in `V`. -/
+/-- When the Fréchet--Riesz operator of the form is invertible, for instance when the form is
+coercive, the solution map on `V` has dense range in `V`. -/
 theorem IsSolutionMap.denseRange {P : CompactFormPair ℝ V H} {S₀ : H →L[ℝ] V}
-    (h₀ : P.IsSolutionMap ⊤ S₀) : DenseRange S₀ := by
-  rw [h₀.eq_formSolutionMap h₀.isUnit_continuousLinearMapOfBilin]
-  exact InnerProductSpace.denseRange_formSolutionMap P.form _ P.injective
+    (h₀ : P.IsSolutionMap ⊤ S₀)
+    (hB : IsUnit (InnerProductSpace.continuousLinearMapOfBilin P.form)) :
+    DenseRange S₀ := by
+  rw [h₀.eq_formSolutionMap hB]
+  exact InnerProductSpace.denseRange_formSolutionMap P.form hB P.injective
 
 end CompactFormPair
 

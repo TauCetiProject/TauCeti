@@ -148,6 +148,9 @@ theorem tendsto_iff_forall_tendsto_inclusion_apply (P : CompactFormPair ℝ V H)
       ∀ f, Tendsto (fun i ↦ P.inclusion (S i f)) l (𝓝 (P.inclusion (S₀ f))) := by
   refine ⟨fun h f ↦ ((P.inclusion.comp (ContinuousLinearMap.apply ℝ V f)).continuous.tendsto
     S₀).comp h, fun hpt ↦ ?_⟩
+  have hB : IsUnit (InnerProductSpace.continuousLinearMapOfBilin P.form) :=
+    InnerProductSpace.isUnit_continuousLinearMapOfBilin_of_coercive P.form hα
+      fun u ↦ (hcoer u).trans_eq (energy_def P u)
   -- `A i` is the orthogonal projection onto the complement of the closure of `L i`; it measures
   -- the distance to `L i` and kills `L i`.
   let A : ι → V →L[ℝ] V := fun i ↦ (L i).topologicalClosureᗮ.starProjection
@@ -163,10 +166,10 @@ theorem tendsto_iff_forall_tendsto_inclusion_apply (P : CompactFormPair ℝ V H)
       _ ≤ ‖S₀ f - S i f‖ := Submodule.norm_starProjection_apply_le _ _
   -- The `A i` are uniformly bounded and tend to zero on the dense range of `S₀`.
   have hAall : ∀ u, Tendsto (fun i ↦ A i u) l (𝓝 0) := fun u ↦ by
-    simpa using ContinuousLinearMap.tendsto_apply_of_dense h₀.denseRange (g := 0)
+    simpa using ContinuousLinearMap.tendsto_apply_of_dense (h₀.denseRange hB) (g := 0)
       (Eventually.of_forall hA) (by rintro _ ⟨f, rfl⟩; simpa using hAS f) u
   have hcomp := ContinuousLinearMap.tendsto_comp_zero_of_isCompactOperator hA hAall S₀
-    h₀.isCompactOperator
+    (h₀.isCompactOperator hB)
   have hbound : ∀ i, ‖S i - S₀‖ ≤ √(‖P.form‖ / α) * ‖A i ∘L S₀‖ := fun i ↦
     ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun f ↦ by
       have hdist : infDist (S₀ f) (L i : Set V) ≤ ‖A i (S₀ f)‖ := by
