@@ -52,36 +52,8 @@ variable {p : ℕ} [Fact p.Prime] {B : Type*} [CommRing B] [UniformSpace B]
   [IsUniform B] [Fact (IsTopologicallyNilpotent (p : B))] [IsTateRing (uniformTilt p B)]
   [IsPerfectoidTateRing p B]
 
-/-- The first coordinate of a generator of the kernel of `θ` has cofinal powers at every point of
-the tilt: some power of it is divisible by a given pseudouniformiser. -/
-private theorem exists_pow_eq_mul_of_ker_fontaineTheta [Nontrivial B] (P : Pair B)
-    {ξ : WittVector p (PreTilt P.plus p)} (hξ : WittVector.fontaineTheta P.plus p ξ = 0)
-    {ϖ : uniformTilt p B} (hϖ : IsPseudoUniformizer ϖ) :
-    ∃ n : ℕ, ∃ z ∈ (P.tilt (p := p)).plus,
-      (((Pair.tiltPlusEquivPreTilt p P).symm (ξ.coeff 0) : (P.tilt (p := p)).plus) :
-        uniformTilt p B) ^ n = ϖ * z := by
-  have hdvd : (p : P.plus) ∣ (ξ.coeff 0).untilt := by
-    simpa [hξ] using WittVector.natCast_dvd_fontaineTheta_sub_untilt ξ
-  obtain ⟨c, hc⟩ := hdvd
-  set x := (Pair.tiltPlusEquivPreTilt p P).symm (ξ.coeff 0) with hx
-  have hx0 : uniformTilt.coeff p B 0 x = p * c := by
-    rw [← Pair.untilt_tiltPlusEquivPreTilt, hx, RingEquiv.apply_symm_apply, hc]
-    simp
-  obtain ⟨u, hu⟩ := hϖ.isUnit.exists_right_inv
-  obtain ⟨n, hn⟩ := exists_mul_pow_mem_of_isTopologicallyNilpotent
-    (Fact.out : IsTopologicallyNilpotent (p : B))
-    (P.isRingOfIntegralElements.isOpen.mem_nhds P.plus.zero_mem) (uniformTilt.coeff p B 0 u)
-  refine ⟨n, u * (x : uniformTilt p B) ^ n, ?_, by rw [← mul_assoc, hu, one_mul]⟩
-  have hmem {z : uniformTilt p B} (h : uniformTilt.coeff p B 0 z ∈ P.plus) :
-      z ∈ (P.tilt (p := p)).plus := by
-    rw [Pair.tilt_plus]
-    exact uniformTilt.mem_plusSubring_iff_coeff_zero.mpr h
-  refine hmem ?_
-  rw [map_mul, map_pow, hx0, mul_pow, ← mul_assoc]
-  exact P.plus.mul_mem hn (pow_mem c.property n)
-
 /-- At a point of the tilt, the powers of the first coordinate of a generator of the kernel of `θ`
-tend to zero. -/
+fall below every nonzero value. -/
 private theorem exists_valuation_coeff_zero_pow_lt [Nontrivial B] (P : Pair B)
     (y : spa (P.tilt (p := p)).plus) {ξ : WittVector p (PreTilt P.plus p)}
     (hξ : WittVector.fontaineTheta P.plus p ξ = 0) {x : uniformTilt p B}
@@ -89,15 +61,19 @@ private theorem exists_valuation_coeff_zero_pow_lt [Nontrivial B] (P : Pair B)
     ∃ n : ℕ, y.val.valuation ((Pair.tiltPlusEquivPreTilt p P).symm (ξ.coeff 0)) ^ n <
       y.val.valuation x := by
   have hy := (isContinuous_def y.val).mp ((mem_spa_iff _ _).mp y.property).1
-  obtain ⟨ϖ, hϖ⟩ := IsTateRing.exists_isPseudoUniformizer (A := uniformTilt p B)
-  obtain ⟨k, z, hz, hkz⟩ := exists_pow_eq_mul_of_ker_fontaineTheta P hξ hϖ
-  obtain ⟨n, hn⟩ :=
-    (hy.cofinalValue_of_isTopologicallyNilpotent hϖ.isTopologicallyNilpotent).exists_pow_lt hx
-  refine ⟨k * n, (?_ : _ ≤ _).trans_lt hn⟩
-  rw [pow_mul]
-  refine pow_le_pow_left₀ zero_le ?_ n
-  rw [← map_pow, hkz, map_mul]
-  exact mul_le_of_le_one_right' (valuation_le_one_of_mem_spa y.property hz)
+  have hdvd : (p : P.plus) ∣ (ξ.coeff 0).untilt := by
+    simpa [hξ] using WittVector.natCast_dvd_fontaineTheta_sub_untilt ξ
+  obtain ⟨c, hc⟩ := hdvd
+  set z := (Pair.tiltPlusEquivPreTilt p P).symm (ξ.coeff 0) with hz
+  have hz0 : uniformTilt.coeff p B 0 z = p * c := by
+    rw [← Pair.untilt_tiltPlusEquivPreTilt, hz, RingEquiv.apply_symm_apply, hc]
+    simp
+  have hnil : IsTopologicallyNilpotent (z : uniformTilt p B) := by
+    refine uniformTilt.isTopologicallyNilpotent_iff_coeff_zero.mpr ?_
+    rw [hz0, mul_comm]
+    exact (mem_powerBoundedSubring.mp (P.isRingOfIntegralElements.le_powerBoundedSubring
+      c.property)).isTopologicallyNilpotent_mul Fact.out
+  exact (hy.cofinalValue_of_isTopologicallyNilpotent hnil).exists_pow_lt hx
 
 /-- A point of `Spa(B♭, B♭⁺)` comes from a point of `Spa(B, B⁺)` on the elements of `B♭⁺`. -/
 private theorem exists_valuation_coeff_zero_le_iff [Nontrivial B] (P : Pair B)

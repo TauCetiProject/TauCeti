@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.AdicCompletion.Algebra
 public import Mathlib.RingTheory.Valuation.ValuationRing
-import Mathlib.RingTheory.AdicCompletion.LocalRing
 import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.Pi
 import TauCeti.RingTheory.AdicCompletion.SpanSingleton

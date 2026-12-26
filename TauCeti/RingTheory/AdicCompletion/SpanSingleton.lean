@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.Perfect
 public import Mathlib.RingTheory.AdicCompletion.Algebra
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.AdicCompletion.Algebra
+import TauCeti.RingTheory.AdicCompletion.Frobenius
 import TauCeti.RingTheory.AdicCompletion.Pi
 import TauCeti.RingTheory.Perfect.Basic
 
@@ -25,10 +26,8 @@ also inherits total divisibility is in `TauCeti.RingTheory.AdicCompletion.Valuat
 
 * `AdicCompletion.algebraMap_dvd_algebraMap_iff`: divisibility by a divisor of a power of `t` is
   the same in `R` and in `S`.
-* `AdicCompletion.isReduced_span_singleton`: the completion of a perfect ring of prime
-  characteristic is reduced.
 * `AdicCompletion.perfectRing_span_singleton`: the completion of a perfect ring of prime
-  characteristic is perfect.
+  characteristic is perfect, hence reduced.
 -/
 
 public section
@@ -60,7 +59,7 @@ theorem algebraMap_dvd_algebraMap_iff {a b : R} (ha : ∃ n : ℕ, a ∣ t ^ n) 
 section PerfectRing
 
 /-- The `(t)`-adic completion of a perfect ring of characteristic `p` is reduced. -/
-theorem isReduced_span_singleton (p : ℕ) [Fact p.Prime] [CharP R p] [PerfectRing R p] :
+private theorem isReduced_span_singleton (p : ℕ) [Fact p.Prime] [CharP R p] [PerfectRing R p] :
     IsReduced (AdicCompletion (span {t}) R) := by
   rcases subsingleton_or_nontrivial (AdicCompletion (span {t}) R) with _ | _
   · infer_instance
@@ -85,33 +84,18 @@ theorem perfectRing_span_singleton (p : ℕ) [Fact p.Prime] [CharP R p] [Perfect
   · exact ⟨⟨fun _ _ _ ↦ Subsingleton.elim _ _, fun y ↦ ⟨y, Subsingleton.elim _ _⟩⟩⟩
   have := TauCeti.charP_of_ringHom_of_prime
     (algebraMap R (AdicCompletion (span {t}) R)) p
-  have hp : p.Prime := Fact.out
   have := isReduced_span_singleton (t := t) p
   refine PerfectRing.ofSurjective _ p fun x ↦ ?_
-  have hle (n : ℕ) : n ≤ p * n := Nat.le_mul_of_pos_left n hp.pos
-  -- the roots `b n` of approximations of `x` modulo `t ^ (p * n)` converge to a root of `x`
-  choose a ha using fun n ↦ exists_algebraMap_pow_dvd_sub x (p * n)
-  choose b hb using fun n ↦ surjective_frobenius R p (a n)
-  simp only [frobenius_def] at hb
-  obtain ⟨y, hy⟩ := IsPrecomplete.prec
-    (I := span {algebraMap R (AdicCompletion (span {t}) R) t}) inferInstance
-    (f := fun n ↦ algebraMap R (AdicCompletion (span {t}) R) (b n)) fun {m n} hmn ↦ by
-      rw [SModEq.sub_mem, smul_eq_mul, mul_top, span_singleton_pow, mem_span_singleton, ← map_sub,
-        algebraMap_pow_dvd_algebraMap_iff]
-      rw [← PerfectRing.pow_dvd_pow_iff (p := p), ← pow_mul, mul_comm m p]
-      simp only [sub_pow_char, hb]
-      rw [← algebraMap_pow_dvd_algebraMap_iff, map_sub]
-      simpa using dvd_sub ((pow_dvd_pow _ (Nat.mul_le_mul_left p hmn)).trans (ha n)) (ha m)
-  refine ⟨y, sub_eq_zero.mp (IsHausdorff.eq_zero_of_forall_pow_dvd (algebraMap R _ t) fun n ↦ ?_)⟩
-  have hn := hy n
-  rw [SModEq.sub_mem, smul_eq_mul, mul_top, span_singleton_pow, mem_span_singleton] at hn
-  have h₁ := hn.trans (dvd_pow_self _ hp.ne_zero)
-  rw [sub_pow_char, ← map_pow (algebraMap R _) (b n), hb] at h₁
-  rw [frobenius_def]
-  have h₂ := dvd_add h₁ ((pow_dvd_pow _ (hle n)).trans (ha n))
-  rw [← dvd_neg]
-  convert h₂ using 1
-  ring
+  -- a root of `x` modulo `t ^ p` can be improved to a root modulo `t * p`, and `p = 0`
+  have hroot (x : AdicCompletion (span {t}) R) :
+      ∃ y, algebraMap R (AdicCompletion (span {t}) R) t ^ p ∣ x - y ^ p := by
+    obtain ⟨a, ha⟩ := exists_algebraMap_pow_dvd_sub x p
+    obtain ⟨b, hb⟩ := surjective_frobenius R p a
+    rw [frobenius_def] at hb
+    exact ⟨algebraMap R _ b, by rwa [← map_pow (algebraMap R _) b, hb]⟩
+  obtain ⟨y, hy⟩ := TauCeti.exists_mul_dvd_sub_pow hroot x
+  rw [CharP.cast_eq_zero, mul_zero, zero_dvd_iff, sub_eq_zero] at hy
+  exact ⟨y, by rw [frobenius_def, hy]⟩
 
 end PerfectRing
 
