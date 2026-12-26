@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.FlatDescent
 public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 import Mathlib.CategoryTheory.Sites.EffectiveEpimorphic
+import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
 
 /-!
 # Fpqc covers by a single morphism
@@ -27,6 +28,8 @@ together.
   morphisms which by themselves are coverings for Mathlib's fpqc precoverage.
 * `TauCeti.AlgebraicGeometry.IsFpqcCover.of_quasiCompact` and
   `TauCeti.AlgebraicGeometry.IsFpqcCover.of_universallyOpen`: the two sources of fpqc covers.
+* `TauCeti.AlgebraicGeometry.IsFpqcCover.sigmaDesc`: the coproduct of the members of an open cover
+  is an fpqc cover.
 * `TauCeti.AlgebraicGeometry.IsFpqcCover.isStableUnderBaseChange`: fpqc covers are stable under base
   change.
 * `TauCeti.AlgebraicGeometry.IsFpqcCover.effectiveEpi`: fpqc covers are effective epimorphisms.
@@ -79,6 +82,11 @@ flat morphisms locally of finite presentation, by `AlgebraicGeometry.Universally
 instance (priority := low) of_universallyOpen (f : X ⟶ Y) [Surjective f] [Flat f]
     [UniversallyOpen f] : IsFpqcCover f :=
   ⟨‹_›, ‹_›, .of_isOpenMap (𝒰 := f.cover (P := ⊤) trivial) fun _ ↦ f.isOpenMap⟩
+
+/-- The morphism from the coproduct of the members of an open cover is an fpqc cover. -/
+instance sigmaDesc (𝒰 : X.OpenCover) [Small.{u} 𝒰.I₀] : IsFpqcCover (Sigma.desc 𝒰.f) := by
+  have : Surjective (Sigma.desc 𝒰.f) := .sigmaDesc_of_union_range_eq_univ 𝒰.iUnion_range
+  infer_instance
 
 /-- A morphism is an fpqc cover if and only if it is, by itself, a covering for Mathlib's fpqc
 precoverage. -/
