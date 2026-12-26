@@ -106,11 +106,8 @@ theorem IsAttractor.hausdorffMeasure_wordMap_image (hK : F.IsAttractor K)
   have hs₀ : 0 ≤ s := NNReal.nonneg_of_sum_rpow_eq_one F.ratio_lt_one hs
   refine le_antisymm ((F.lipschitzWith_wordMap w).hausdorffMeasure_image_le hs₀ K) ?_
   have hw : (w.map fun i ↦ (F.ratio i : ℝ≥0∞) ^ s).prod = (F.wordRatio w : ℝ≥0∞) ^ s := by
-    induction w with
-    | nil => simp
-    | cons i w ih =>
-      rw [List.map_cons, List.prod_cons, ih, wordRatio_cons, ENNReal.coe_mul,
-        ENNReal.mul_rpow_of_nonneg _ _ hs₀]
+    simp only [← ENNReal.coe_rpow_of_nonneg _ hs₀, F.wordRatio_rpow w s]
+    exact List.prod_map_hom w (fun i ↦ F.ratio i ^ s) ENNReal.ofNNRealHom
   have h := (hK.isSelfSimilarMeasure_hausdorffMeasure_restrict hs).prod_mul_le_measure_wordMap_image
     w K
   rwa [hw, Measure.restrict_apply_self,
