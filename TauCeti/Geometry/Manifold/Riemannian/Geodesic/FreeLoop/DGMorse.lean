@@ -21,10 +21,9 @@ domain. For a cut-off `c` with `√(2c) < r`, a tuple `q` of the energy carrier 
 where `E(q) = ½ ∑ᵢ d(qᵢ, qᵢ₋₁)²`, is the tuple of vertices of a closed broken geodesic, and this
 defines a map from the carrier to the free loop space `𝓛M`
 (`TauCeti.Manifold.cyclicDiscreteEnergyCocone`). The carrier is empty unless `c > 0`. For positive
-cut-offs, these carriers are the finite-dimensional approximations through which the DG Morse
-homology of `𝓛M`, with coefficients in a DG local system on `𝓛M`, is to be computed. This file
-supplies the Morse data on each carrier; passing to the colimit over the approximations and
-comparing homology are left to subsequent work.
+cut-offs, these carriers are the finite-dimensional approximations of `𝓛M` whose colimit is used to
+compute the DG Morse homology of `𝓛M`, with coefficients in a DG local system on `𝓛M`. This file
+supplies the Morse data on each carrier.
 
 A DG local system on `(𝓛M, γ₀)` sees only the path component of `γ₀`, for instance the contractible
 loops. So the relevant part of the carrier is the set of tuples whose broken geodesic lies in that
@@ -218,10 +217,11 @@ theorem exists_dgMorseRegionDatum_freeLoopRegion {c : ℝ} (hc : √(2 * c) < r)
   exact ⟨D, by rw [hD]; exact hf'⟩
 
 /-- **DG Morse data on all finite approximations of the free loop space, at one level.** On a closed
-Riemannian manifold, every interval `(a, b)` with `2 b ≤ r²` contains a level `t` such that, for
-every number `n + 1` of vertices, the region of the energy carrier `{E < t} ⊆ Mⁿ⁺¹` over the path
-component of `γ₀` has a DG Morse datum for the closed broken geodesic map to `(𝓛M, γ₀)`, whose Morse
-function has the energy carrier as strict sublevel at `t`. -/
+Riemannian manifold, with coefficients in a ring whose only unit is `1`, such as `ZMod 2`, every
+interval `(a, b)` with `2 b ≤ r²` contains a level `t` such that, for every number `n + 1` of
+vertices, the region of the energy carrier `{E < t} ⊆ Mⁿ⁺¹` over the path component of `γ₀` has a
+DG Morse datum for the closed broken geodesic map to `(𝓛M, γ₀)`, whose Morse function has the
+energy carrier as strict sublevel at `t`. -/
 theorem exists_forall_exists_dgMorseRegionDatum_freeLoopRegion {a b : ℝ}
     (hab : a < b) (hb : 2 * b ≤ r ^ 2) :
     ∃ t ∈ Ioo a b, ∃ ht : √(2 * t) < r, ∀ n : ℕ,

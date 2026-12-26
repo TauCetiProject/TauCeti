@@ -47,7 +47,7 @@ theorem IsMorse.exists_homotopic_forall_criticalPointsIn_eq {M : Type*} [Topolog
   -- An open subset is charted on the model space of the manifold.
   let : ChartedSpace E W := inferInstanceAs (ChartedSpace E (⟨W, hW⟩ : TopologicalSpace.Opens M))
   obtain ⟨θ, hθ, hθy⟩ := (hf.finite_criticalPoints.preimage
-    (Subtype.val_injective (p := (· ∈ W))).injOn).exists_homotopic_forall_eq E φ (y₀ := y₀)
+    (Subtype.val_injective (p := (· ∈ W))).injOn).exists_homotopic_forall_eq E φ (y := fun _ ↦ y₀)
       fun x hx ↦ h ⟨⟨x, hx⟩, x.property⟩
   exact ⟨θ, hθ, fun x ↦ hθy _ x.val.property⟩
 

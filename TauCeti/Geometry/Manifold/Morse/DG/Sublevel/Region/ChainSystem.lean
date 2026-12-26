@@ -16,8 +16,8 @@ satisfying the Morse–Smale condition, and let `W` be a region of `M` saturated
 `f`, such as a strict sublevel or a union of path components of one. The DG Morse complex of `W`
 (`TauCeti.IsAdaptedPseudoGradient.dgMorseRegionComplex`), with coefficients in a DG local system on
 `(Y, y₀)`, is built from two choices: a twisting chain system on the trajectory spaces, and a map
-`θ : W → Y` sending the critical points in `W` to `y₀`. This file shows that both choices exist, and
-that the homology does not depend on them.
+`θ : W → Y` sending the critical points in `W` to `y₀`. This file shows that the homology does not
+depend on these choices. Both choices exist, by results proved elsewhere and recalled below.
 
 * **The chain system.** A homotopy of twisting chain systems restricts to the critical points in
   `W`, and gives an isomorphism of the DG Morse complexes of `W`, natural in the DG local system
@@ -29,7 +29,9 @@ that the homology does not depend on them.
   the fundamental classes of the trajectory spaces
   (`TauCeti.IsAdaptedPseudoGradient.RepresentsFundamentalClasses`, in
   `TauCeti.Geometry.Manifold.Morse.Stable.Broken.Representing`) are homotopic, so they give
-  isomorphic complexes.
+  isomorphic complexes. Such chain systems exist
+  (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_representsFundamentalClasses`, in the same
+  module).
 * **The evaluation map.** Usually a map `φ : W → Y` is given which does not collapse the critical
   points. If `W` is open and the images of its critical points can be joined to `y₀`, then `φ` is
   homotopic to a map `θ` sending all of them to `y₀`
@@ -38,8 +40,11 @@ that the homology does not depend on them.
   manifold has the homotopy extension property. Two such maps are homotopic to each other, through
   a homotopy which moves the base point along loops.
 
-Together, the DG Morse homology of `W` depends only on the homotopy class of `φ`, on the function,
-on the pseudo-gradient and on the levels recording the trajectories
+Together, the DG Morse homology of `W` depends only on the homotopy class of `φ`, on the homotopy
+class of the chain system, on the function, on the pseudo-gradient and on the levels recording the
+trajectories
+(`IsAdaptedPseudoGradient.IsMorseSmale.nonempty_homology_dgMorseRegionComplex_iso_of_homotopy`),
+and with coefficients in a ring whose only unit is `1` not even on the chain system
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.nonempty_homology_dgMorseRegionComplex_iso`).
 
 ## Main definitions
@@ -58,9 +63,12 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `TauCeti.IsAdaptedPseudoGradient.dgMorseRegionComplexFunctorIsoOfHomotopy_refl`,
   `TauCeti.IsAdaptedPseudoGradient.dgMorseRegionComplexFunctorIsoOfHomotopy_trans`: the
   corresponding identity and composition laws of the isomorphisms of DG Morse complexes.
+* `IsAdaptedPseudoGradient.IsMorseSmale.nonempty_homology_dgMorseRegionComplex_iso_of_homotopy`:
+  independence of a homotopy class of chain systems and of the evaluation map.
 * `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.nonempty_dgMorseRegionComplexFunctor_iso`,
   `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.nonempty_homology_dgMorseRegionComplex_iso`:
-  independence of the chain system, and of the chain system and the evaluation map.
+  with coefficients in a ring whose only unit is `1`, independence of the chain system, and of the
+  chain system and the evaluation map.
 
 ## References
 
@@ -80,7 +88,7 @@ open scoped ContDiff Manifold
 
 namespace TauCeti
 
-universe uM
+universe u uM
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
 
@@ -197,6 +205,19 @@ theorem dgMorseRegionComplexFunctorIsoOfHomotopy_hom_app (hMS : hX.IsMorseSmale)
       (hX.regionHomotopyCocycle hf hdense hW hc hθ T).continuationHom 𝓕.isDGRightModule :=
   ContinuationCocycle.continuationIsoOfIsUnit_hom ..
 
+/-- The inverse of the isomorphism of DG Morse complexes of a saturated region given by a homotopy
+of chain systems is the continuation map of the inverse of its continuation cocycle. -/
+@[simp]
+theorem dgMorseRegionComplexFunctorIsoOfHomotopy_inv_app (hMS : hX.IsMorseSmale)
+    (T : S.Homotopy S') (𝓕 : DGLocalSystem.{uM} Y y₀ R) :
+    (hX.dgMorseRegionComplexFunctorIsoOfHomotopy hf hdense hW hc hθ hMS T).inv.app 𝓕 =
+      ((hX.regionHomotopyCocycle hf hdense hW hc hθ T).inverse (loopChain_isDGAlgebra Y y₀ R)
+        ↑(hX.isUnit_regionHomotopyCocycle hf hdense hW hc hθ hMS T).unit⁻¹
+        (hX.isUnit_regionHomotopyCocycle hf hdense hW hc hθ hMS T).mul_val_inv
+        (hX.isUnit_regionHomotopyCocycle hf hdense hW hc hθ hMS T).val_inv_mul).continuationHom
+          𝓕.isDGRightModule :=
+  ContinuationCocycle.continuationIsoOfIsUnit_inv ..
+
 variable (S) in
 /-- The isomorphism of DG Morse complexes of a saturated region given by the zero homotopy is the
 identity. -/
@@ -229,6 +250,37 @@ theorem dgMorseRegionComplexFunctorIsoOfHomotopy_trans (hMS : hX.IsMorseSmale)
 
 end Homotopy
 
+/-! ### Independence of a homotopy class of chain systems and of the evaluation map -/
+
+section Invariance
+
+variable {Y R : Type u} [TopologicalSpace Y] [CommRing R] [Fintype (criticalPoints 𝓘(ℝ, E) f)]
+  [DecidablePred (· ∈ W)]
+  {S S' : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
+    (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) R}
+
+variable {hX hc} in
+/-- **The DG Morse homology of a saturated region depends neither on the chain system up to
+homotopy nor on the evaluation map up to homotopy.** Let `S` and `S'` be homotopic chain systems,
+and let `θ` and `θ'` be homotopic maps on the region, both sending its critical points to `y₀`.
+Then the DG Morse complexes built from `(θ, S)` and from `(θ', S')` have isomorphic homology, for
+every DG local system, over any commutative ring. -/
+theorem IsMorseSmale.nonempty_homology_dgMorseRegionComplex_iso_of_homotopy
+    (h : hX.IsMorseSmale) (T : S.Homotopy S') {θ θ' : C(W, Y)} {y₀ : Y}
+    (hθ : ∀ x : criticalPointsIn 𝓘(ℝ, E) f W, θ ⟨x, x.property⟩ = y₀)
+    (hθ' : ∀ x : criticalPointsIn 𝓘(ℝ, E) f W, θ' ⟨x, x.property⟩ = y₀) (hθθ' : θ.Homotopic θ')
+    (𝓕 : DGLocalSystem.{uM} Y y₀ R) (n : ℤ) :
+    Nonempty ((hX.dgMorseRegionComplex hf hdense hW hc hθ S 𝓕).homology n ≅
+      (hX.dgMorseRegionComplex hf hdense hW hc hθ' S' 𝓕).homology n) := by
+  classical
+  obtain ⟨H⟩ := hθθ'
+  obtain ⟨T₀⟩ := hX.nonempty_regionChainSystem_markedHomotopy hf hdense hW hc (S := S)
+  exact ⟨hX.dgMorseRegionHomologyCollapseIso hf hdense hW hc hθ hθ' H T₀ h 𝓕 n ≪≫
+    (HomologicalComplex.homologyFunctor _ _ n).mapIso
+      ((hX.dgMorseRegionComplexFunctorIsoOfHomotopy hf hdense hW hc hθ' h T).app 𝓕)⟩
+
+end Invariance
+
 end IsAdaptedPseudoGradient
 
 namespace IsAdaptedPseudoGradient
@@ -255,9 +307,9 @@ variable {S S' : TwistingChainSystem
   {W : Set M} (hW : IsSublevelSaturated f W) [DecidablePred (· ∈ W)]
 include hS hS'
 
-/-- **The DG Morse complex of a saturated region does not depend on the chain system**: two chain
-systems representing the fundamental classes give isomorphic DG Morse complexes, naturally in the DG
-local system. -/
+/-- **The DG Morse complex of a saturated region does not depend on the chain system**: with
+coefficients in a ring whose only unit is `1`, such as `ZMod 2`, two chain systems representing the
+fundamental classes give isomorphic DG Morse complexes, naturally in the DG local system. -/
 theorem nonempty_dgMorseRegionComplexFunctor_iso {Y : Type*} [TopologicalSpace Y] {θ : C(W, Y)}
     {y₀ : Y} (hθ : ∀ x : criticalPointsIn 𝓘(ℝ, E) f W, θ ⟨x, x.property⟩ = y₀) :
     Nonempty (hX.dgMorseRegionComplexFunctor.{uM} hf hdense hW hc hθ S ≅
@@ -269,10 +321,11 @@ theorem nonempty_dgMorseRegionComplexFunctor_iso {Y : Type*} [TopologicalSpace Y
     (hX.dgMorseRegionComplexFunctorIsoOfHomotopy hf hdense hW hc hθ h)
 
 /-- **The DG Morse homology of a saturated region depends neither on the chain system nor on the
-evaluation map up to homotopy.** Let `S` and `S'` be chain systems representing the fundamental
-classes, and let `θ` and `θ'` be homotopic maps on the region, both sending its critical points to
-`y₀`. Then the DG Morse complexes built from `(θ, S)` and from `(θ', S')` have isomorphic homology,
-for every DG local system. -/
+evaluation map up to homotopy.** Let the coefficient ring have `1` as its only unit, such as
+`ZMod 2`. Let `S` and `S'` be chain systems representing the fundamental classes, and let `θ` and
+`θ'` be homotopic maps on the region, both sending its critical points to `y₀`. Then the DG Morse
+complexes built from `(θ, S)` and from `(θ', S')` have isomorphic homology, for every DG local
+system. -/
 theorem nonempty_homology_dgMorseRegionComplex_iso {Y : Type} [TopologicalSpace Y]
     {θ θ' : C(W, Y)} {y₀ : Y} (hθ : ∀ x : criticalPointsIn 𝓘(ℝ, E) f W, θ ⟨x, x.property⟩ = y₀)
     (hθ' : ∀ x : criticalPointsIn 𝓘(ℝ, E) f W, θ' ⟨x, x.property⟩ = y₀) (hθθ' : θ.Homotopic θ')
@@ -280,11 +333,10 @@ theorem nonempty_homology_dgMorseRegionComplex_iso {Y : Type} [TopologicalSpace 
     Nonempty ((hX.dgMorseRegionComplex hf hdense hW hc hθ S 𝓕).homology n ≅
       (hX.dgMorseRegionComplex hf hdense hW hc hθ' S' 𝓕).homology n) := by
   classical
-  obtain ⟨H⟩ := hθθ'
-  obtain ⟨T⟩ := hX.nonempty_regionChainSystem_markedHomotopy hf hdense hW hc (S := S)
-  obtain ⟨e⟩ := h.nonempty_dgMorseRegionComplexFunctor_iso.{uM} hf hdense hS hS' hW hθ'
-  exact ⟨hX.dgMorseRegionHomologyCollapseIso hf hdense hW hc hθ hθ' H T h 𝓕 n ≪≫
-    (HomologicalComplex.homologyFunctor _ _ n).mapIso (e.app 𝓕)⟩
+  obtain ⟨μ, hμ, hS⟩ := (hX.representsFundamentalClasses_iff hc).1 hS
+  obtain ⟨μ', hμ', hS'⟩ := (hX.representsFundamentalClasses_iff hc).1 hS'
+  obtain ⟨T⟩ := h.nonempty_homotopy_of_subsingleton_units hf hc hdense k hμ hμ' hS hS'
+  exact h.nonempty_homology_dgMorseRegionComplex_iso_of_homotopy hf hdense hW T hθ hθ' hθθ' 𝓕 n
 
 end IsMorseSmale
 

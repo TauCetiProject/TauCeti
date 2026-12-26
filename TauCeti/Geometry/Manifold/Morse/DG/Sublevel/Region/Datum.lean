@@ -134,7 +134,7 @@ variable (D : DGMorseRegionDatum E φ y₀ k) [DecidablePred (· ∈ W)]
 
 /-- **The DG Morse complex of a DG Morse datum**, as a functor of the DG local system on
 `(Y, y₀)`. -/
-def complexFunctor : DGLocalSystem.{uM} Y y₀ k ⥤ CochainComplex (ModuleCat k) ℤ :=
+@[expose] def complexFunctor : DGLocalSystem.{uM} Y y₀ k ⥤ CochainComplex (ModuleCat k) ℤ :=
   D.isAdapted.dgMorseRegionComplexFunctor D.isMorse D.subset_closure_range_level
     D.isSublevelSaturated D.level_ne D.eval_eq D.chainSystem
 
@@ -143,6 +143,25 @@ theorem complexFunctor_def :
     D.complexFunctor =
       D.isAdapted.dgMorseRegionComplexFunctor.{uM} D.isMorse D.subset_closure_range_level
         D.isSublevelSaturated D.level_ne D.eval_eq D.chainSystem :=
+  (rfl)
+
+/-- The DG Morse complex of a DG Morse datum at a DG local system is the DG Morse complex of its
+saturated region. -/
+@[simp]
+theorem complexFunctor_obj (𝓕 : DGLocalSystem.{uM} Y y₀ k) :
+    D.complexFunctor.obj 𝓕 =
+      D.isAdapted.dgMorseRegionComplex D.isMorse D.subset_closure_range_level
+        D.isSublevelSaturated D.level_ne D.eval_eq D.chainSystem 𝓕 :=
+  (rfl)
+
+/-- A morphism of DG local systems acts on the DG Morse complexes of a DG Morse datum through the
+morphism of twisted complexes of the Barraud–Cornea cocycle of its region. -/
+@[simp]
+theorem complexFunctor_map {𝓕 𝓖 : DGLocalSystem.{uM} Y y₀ k} (ψ : 𝓕 ⟶ 𝓖) :
+    D.complexFunctor.map ψ =
+      (D.isAdapted.regionBarraudCorneaCocycle D.isMorse D.subset_closure_range_level
+        D.isSublevelSaturated D.level_ne D.eval_eq D.chainSystem).twistedCochainComplexMap
+          𝓕.isDGRightModule 𝓖.isDGRightModule ψ :=
   (rfl)
 
 /-- A quasi-isomorphism of DG local systems induces a quasi-isomorphism of the DG Morse complexes of
@@ -154,9 +173,10 @@ theorem quasiIso_complexFunctor_map {𝓕 𝓖 : DGLocalSystem.{uM} Y y₀ k} {�
 end
 
 /-- **The DG Morse homology of a DG Morse datum depends only on its Morse function, its
-pseudo-gradient and its levels**: replacing the evaluation map by any map `θ` homotopic to `φ` and
-sending the critical points in `W` to `y₀`, and the chain system by any one representing the
-fundamental classes, gives isomorphic homology for every DG local system. -/
+pseudo-gradient and its levels**: with coefficients in a ring whose only unit is `1`, such as
+`ZMod 2`, replacing the evaluation map by any map `θ` homotopic to `φ` and sending the critical
+points in `W` to `y₀`, and the chain system by any one representing the fundamental classes, gives
+isomorphic homology for every DG local system. -/
 theorem nonempty_homology_complexFunctor_iso [Subsingleton kˣ] {Y : Type} [TopologicalSpace Y]
     {φ : C(W, Y)} {y₀ : Y} (D : DGMorseRegionDatum E φ y₀ k) [DecidablePred (· ∈ W)] {θ : C(W, Y)}
     (hθ : φ.Homotopic θ)

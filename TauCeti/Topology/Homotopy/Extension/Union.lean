@@ -11,17 +11,18 @@ import TauCeti.Topology.Homotopy.Extension.NDRPair
 /-!
 # Disjoint unions of cofibrations
 
-In a Hausdorff space, the union of two disjoint subsets which have the homotopy extension property
-has it as well (`TauCeti.HasHomotopyExtensionProperty.union_of_disjoint`), the disjoint case of
-Lillig's union theorem for closed cofibrations. Both subsets are closed, so they carry NDR data
-(`TauCeti.nonempty_ndrPair_iff`), and their control functions `u` and `v`, which vanish exactly on
-the two subsets, never vanish together. Two homotopies which extend the given ones can then be
-slowed down to the constant homotopy according to the value of `u / (u + v)`, and glued.
+The union of two disjoint closed subsets which have the homotopy extension property has it as well
+(`TauCeti.HasHomotopyExtensionProperty.union_of_disjoint`), the disjoint case of Lillig's union
+theorem for closed cofibrations. In a Hausdorff space, every subset with the homotopy extension
+property is closed. Both subsets carry NDR data (`TauCeti.nonempty_ndrPair_iff`), and their control
+functions `u` and `v`, which vanish exactly on the two subsets, never vanish together. Two
+homotopies which extend the given ones can then be slowed down to the constant homotopy according
+to the value of `u / (u + v)`, and glued.
 
 ## Main results
 
-* `TauCeti.HasHomotopyExtensionProperty.union_of_disjoint`: the union of two disjoint subsets with
-  the homotopy extension property has it.
+* `TauCeti.HasHomotopyExtensionProperty.union_of_disjoint`: the union of two disjoint closed subsets
+  with the homotopy extension property has it.
 
 ## References
 
@@ -38,12 +39,13 @@ universe u
 
 variable {X : Type u} [TopologicalSpace X] {A B : Set X}
 
-/-- **Disjoint unions of cofibrations** (the disjoint case of Lillig's union theorem). In a
-Hausdorff space, the union of two disjoint subsets which have the homotopy extension property has
-the homotopy extension property. -/
-theorem HasHomotopyExtensionProperty.union_of_disjoint [T2Space X]
+/-- **Disjoint unions of closed cofibrations** (the disjoint case of Lillig's union theorem). The
+union of two disjoint closed subsets which have the homotopy extension property has the homotopy
+extension property. In a Hausdorff space, the closedness hypotheses follow from the homotopy
+extension property (`TauCeti.HasHomotopyExtensionProperty.isClosed`). -/
+theorem HasHomotopyExtensionProperty.union_of_disjoint
     (hA : HasHomotopyExtensionProperty A) (hB : HasHomotopyExtensionProperty B)
-    (hAB : Disjoint A B) :
+    (hAc : IsClosed A) (hBc : IsClosed B) (hAB : Disjoint A B) :
     HasHomotopyExtensionProperty (A ∪ B) := by
   classical
   refine hasHomotopyExtensionProperty_iff.2 fun f H hH ↦ ?_
@@ -53,8 +55,8 @@ theorem HasHomotopyExtensionProperty.union_of_disjoint [T2Space X]
     (H.comp ((ContinuousMap.id I).prodMap (.inclusion subset_union_right))) fun b ↦ hH _
   -- The control functions of NDR data for `A` and `B` vanish exactly there, so never together,
   -- and `w = u / (u + v)` is `0` on `A` and `1` on `B`.
-  obtain ⟨NA⟩ := nonempty_ndrPair_iff.2 ⟨hA.isClosed, hA⟩
-  obtain ⟨NB⟩ := nonempty_ndrPair_iff.2 ⟨hB.isClosed, hB⟩
+  obtain ⟨NA⟩ := nonempty_ndrPair_iff.2 ⟨hAc, hA⟩
+  obtain ⟨NB⟩ := nonempty_ndrPair_iff.2 ⟨hBc, hB⟩
   have hpos (x : X) : 0 < (NA.control x : ℝ) + NB.control x := by
     have hu₀ := unitInterval.nonneg (NA.control x)
     have hv₀ := unitInterval.nonneg (NB.control x)
