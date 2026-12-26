@@ -124,6 +124,19 @@ theorem bottomHalf_apply_eq_self_iff (D : TLDiagram n m) (i : Fin n) :
     D.bottomHalf.val i = i ↔ n ≤ (D.matching.val.val (i.castAdd m) : ℕ) :=
   D.bottomPartner_eq_self_iff i
 
+/-- If every bottom point of `D` lies on a through strand, each of them is joined to a top point. -/
+theorem exists_rowMatching_val_inl_eq_inr {D : TLDiagram n m} (h : D.through = n)
+    (i : Fin n) : ∃ j, D.rowMatching.val (.inl i) = .inr j := by
+  have hi := (D.bottomHalf_apply_eq_self_iff i).mp (by
+    rw [HalfDiagram.val_eq_one_iff.mpr h, Equiv.Perm.one_apply])
+  rcases hD : D.rowMatching.val (.inl i) with i' | j
+  · have he := congrArg Fin.val (D.finSumFinRevEquiv_rowMatching_val (.inl i))
+    have hc : finSumFinRevEquiv n m (n + m) rfl (.inl i) = i.castAdd m := Fin.ext (by simp)
+    rw [hD, finSumFinRevEquiv_inl_val, hc] at he
+    have := i'.isLt
+    omega
+  · exact ⟨j, rfl⟩
+
 /-- A cap keeps its partner when the diagram is cut. -/
 theorem castAdd_bottomHalf_apply (D : TLDiagram n m) (i : Fin n)
     (h : (D.matching.val.val (i.castAdd m) : ℕ) < n) :
