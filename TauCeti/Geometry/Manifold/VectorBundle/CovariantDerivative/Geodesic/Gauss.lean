@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Geodesic.Normal
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Gradient
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Basic
+import TauCeti.Analysis.Calculus.Bilinear
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.NondegenerateMetric.Variation
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Regularity
 
@@ -231,8 +232,7 @@ theorem contMDiffAt_normalQuadratic (g : ContMDiffNondegenerateMetric (I := I) (
   -- In the model space `q` is the quadratic polynomial `e ↦ g_p(e, e)` of the logarithm.
   let B : E →L[ℝ] E →L[ℝ] ℝ :=
     (L.symm.toContinuousLinearMap.precomp ℝ).comp ((g p).comp L.symm.toContinuousLinearMap)
-  have hB : ContDiff ℝ n fun e : E ↦ B e e := B.contDiff.clm_apply contDiff_id
-  refine (hB.contMDiff.contMDiffAt.comp _
+  refine (B.contDiff_apply_self.contMDiff.contMDiffAt.comp _
     (hU.contMDiffAt_log hn hv hinv)).congr_of_eventuallyEq (.of_forall fun x ↦ ?_)
   simp [normalQuadratic_apply, B, L]
 

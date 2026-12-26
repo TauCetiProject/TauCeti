@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Geodesic
 import TauCeti.Geometry.Manifold.Flow.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.IntegralCurve
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 
 /-!
 # Geodesics of the flat connection on a normed space
@@ -53,11 +54,9 @@ theorem contMDiffCovariantDerivative_of_eq_fderiv
     have hV' : ContDiff ℝ (n + 1) V := contMDiff_vectorSpace_iff_contDiff.1 (contMDiffOn_univ.1 hV)
     have hcovV : cov V = fderiv ℝ V := funext fun x ↦ ContinuousLinearMap.ext fun v ↦
       hcov V x v (hV'.differentiable (by simp) x)
-    refine contMDiffOn_univ.2 fun x ↦ (contMDiffAt_hom_bundle _).2 ⟨contMDiffAt_id, ?_⟩
-    refine (hV'.fderiv_right (m := n) le_rfl).contMDiff.contMDiffAt.congr_of_eventuallyEq
-      (.of_forall fun y ↦ ?_)
-    exact (inCoordinates_tangent_bundle_core_model_space (I := 𝓘(ℝ, E)) (I' := 𝓘(ℝ, E))
-      x y x y (cov V y :)).trans (congrFun hcovV y)⟩
+    rw [hcovV]
+    simpa only [tangentEndomorphismOfModel_apply] using (tangentEndomorphismOfModel (fderiv ℝ V)
+      (hV'.fderiv_right le_rfl)).contMDiff.contMDiffOn⟩
 
 variable [FiniteDimensional ℝ E]
 
@@ -72,6 +71,7 @@ theorem isGeodesicOn_add_smul_of_eq_fderiv
   refine isGeodesicOn_of_isMIntegralCurveOn hX uniqueDiffOn_univ
     (fun _ _ ↦ contMDiffAt_vectorSpace_iff_contDiffAt.2 contDiffAt_const) fun t _ ↦ ?_
   rw [hcov X _ _ (differentiableAt_const v)]
+  -- All tangent spaces of `E` are `E`.
   exact congrArg (· v) (fderiv_const_apply (𝕜 := ℝ) (x := p + t • v) v)
 
 end CovariantDerivative

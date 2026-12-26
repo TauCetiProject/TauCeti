@@ -120,6 +120,9 @@ theorem curveVelocity_exp_add_smul {u : ℝ} (hu : v + u • w ∈ cov.expDomain
       fun s : ℝ ↦ cov.exp p (v + s • w) :=
     funext fun s ↦ by rw [Function.comp_apply, L.symm_apply_apply]
   rw [hcurve] at h
+  rw [mfderivExp_apply]
+  -- `h` has the tangent space at `exp_p (L.symm (L (v + u w)))` for that at `exp_p (v + u w)`; both
+  -- are the model space.
   exact h
 
 /-- **The velocity of a geodesic is the radial differential of the exponential map**:
@@ -162,8 +165,11 @@ theorem isLocalDiffeomorphAt_exp {n : ℕ∞} (hn : 1 ≤ n) [ContMDiffCovariant
     ((cov.isOpen_expDomain p).preimage (tangentSpaceCastModel I p).symm.continuous)
     (by simpa using hv) BoundarylessManifold.isInteriorPoint (mod_cast hn)
     (e := (tangentSpaceCastModel I p).symm.trans e) (ContinuousLinearMap.ext fun w ↦ ?_)
-  exact (DFunLike.congr_fun he ((tangentSpaceCastModel I p).symm w)).trans
-    (congrArg _ ((tangentSpaceCastModel I p).apply_symm_apply w))
+  -- The tangent spaces at `exp_p v` and at `exp_p (L.symm (L v))`, for `L = tangentSpaceCastModel`,
+  -- are both the model space.
+  exact ((DFunLike.congr_fun he ((tangentSpaceCastModel I p).symm w)).trans
+    (cov.mfderivExp_apply p v _)).trans
+      (congrArg _ ((tangentSpaceCastModel I p).apply_symm_apply w))
 
 omit [ContMDiffCovariantDerivative cov 1] [T2Space M] [I.Boundaryless] in
 /-- Where the exponential map is a local diffeomorphism, its differential is invertible. -/

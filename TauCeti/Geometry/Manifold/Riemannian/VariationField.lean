@@ -68,6 +68,27 @@ variable [FiniteDimensional ℝ E] [IsManifold I 2 M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
 
+omit [FiniteDimensional ℝ E] in
+/-- The metric pairing of two differentiable vector fields, written with `innerSL`, is
+differentiable. -/
+private theorem mdifferentiableAt_innerSL_apply {x : M} {Y Z : Π x : M, TangentSpace I x}
+    (hY : MDiffAt (T% Y) x) (hZ : MDiffAt (T% Z) x) :
+    MDiffAt (fun y ↦ innerSL ℝ (E := TangentSpace I y) (Y y) (Z y)) x := by
+  simp only [innerSL_apply_apply]
+  exact MDifferentiableAt.inner_bundle (IB := I) (F := E) (E := fun x : M ↦ TangentSpace I x)
+    (b := id) hY hZ
+
+/-- The product rule of the Levi-Civita connection for the metric pairing, written with
+`innerSL`. -/
+private theorem mvfderiv_innerSL_apply {x : M} {Y Z : Π x : M, TangentSpace I x}
+    (hY : MDiffAt (T% Y) x) (hZ : MDiffAt (T% Z) x) (v : TangentSpace I x) :
+    mvfderiv I (fun y ↦ innerSL ℝ (E := TangentSpace I y) (Y y) (Z y)) x v =
+      innerSL ℝ (E := TangentSpace I x) (leviCivitaConnection I M Y x v) (Z x) +
+        innerSL ℝ (E := TangentSpace I x) (Y x) (leviCivitaConnection I M Z x v) := by
+  simp only [innerSL_apply_apply]
+  exact (isMetricCompatible_leviCivitaConnection (I := I) (M := M)).mvfderiv_inner_eq
+    (fun _ ↦ v) hY hZ
+
 /-- At a slice `s` where the family is `C²` at `(s, t)`, the transverse derivative of
 squared speed is twice the pairing of the covariant derivative of the transverse velocity with
 the curve velocity, `2 ⟪D_t ∂_s F(s,t), ∂_t F(s,t)⟫`.
@@ -77,12 +98,11 @@ theorem hasDerivAt_norm_sq_curveVelocity {s t : ℝ}
     HasDerivAt (fun q ↦ ‖curveVelocity I (F q) t‖ ^ 2)
       (2 * inner ℝ (alongCurve (leviCivitaConnection I M) (F s)
         (fun x ↦ curveVelocity I (fun q ↦ F q x) s) t) (curveVelocity I (F s) t)) s := by
+  -- By definition `innerSL ℝ v w` is `inner ℝ v w` (`innerSL_apply_apply`). The proof uses this for
+  -- the symmetry of the pairing, and to read `hself` as a statement about `inner`.
   have hself := CovariantDerivative.hasDerivAt_apply_curveVelocity_self
     (cov := leviCivitaConnection I M) (b := fun x ↦ innerSL ℝ (E := TangentSpace I x))
-    (fun _ _ hY hZ ↦ MDifferentiableAt.inner_bundle (IB := I) (F := E)
-      (E := fun x : M ↦ TangentSpace I x) (b := id) hY hZ)
-    (fun _ _ hY hZ v ↦ (isMetricCompatible_leviCivitaConnection (I := I) (M := M))
-      |>.mvfderiv_inner_eq (fun _ ↦ v) hY hZ)
+    (fun _ _ ↦ mdifferentiableAt_innerSL_apply) (fun _ _ ↦ mvfderiv_innerSL_apply)
     (fun v w ↦ real_inner_comm w v)
     ((isTorsionFree_iff_torsion_eq_zero _).2 (torsion_leviCivitaConnection_eq_zero I)) hf
   exact hself.congr_of_eventuallyEq
@@ -117,12 +137,11 @@ theorem hasDerivAt_inner_variationField_curveVelocity {t : ℝ}
           (curveVelocity I (F 0) t) +
         inner ℝ (variationField I F t)
           (acceleration (leviCivitaConnection I M) (F 0) t)) t :=
+  -- By definition `innerSL ℝ v w` is `inner ℝ v w` (`innerSL_apply_apply`), so the general formula
+  -- for the pairing `innerSL` is the one stated.
   CovariantDerivative.hasDerivAt_apply_variationField_curveVelocity
     (cov := leviCivitaConnection I M) (b := fun x ↦ innerSL ℝ (E := TangentSpace I x))
-    (fun _ _ hY hZ ↦ MDifferentiableAt.inner_bundle (IB := I) (F := E)
-      (E := fun x : M ↦ TangentSpace I x) (b := id) hY hZ)
-    (fun _ _ hY hZ v ↦ (isMetricCompatible_leviCivitaConnection (I := I) (M := M))
-      |>.mvfderiv_inner_eq (fun _ ↦ v) hY hZ) hf
+    (fun _ _ ↦ mdifferentiableAt_innerSL_apply) (fun _ _ ↦ mvfderiv_innerSL_apply) hf
 
 end TauCeti.Manifold
 

@@ -500,12 +500,14 @@ variable {p : M} {U : Set (TangentSpace I p)} {q : M}
 theorem riemannianLog_mem (hq : q ∈ riemannianExp I M p '' U) :
     riemannianLog I M p U q ∈ U := by
   rw [riemannianExp_eq_exp_leviCivitaConnection] at hq
+  rw [riemannianLog_eq_log_leviCivitaConnection]
   exact CovariantDerivative.log_mem hq
 
 /-- **The exponential map inverts the logarithm** on `exp_p '' U`. -/
 @[simp] theorem riemannianExp_riemannianLog (hq : q ∈ riemannianExp I M p '' U) :
     riemannianExp I M p (riemannianLog I M p U q) = q := by
   rw [riemannianExp_eq_exp_leviCivitaConnection] at hq ⊢
+  rw [riemannianLog_eq_log_leviCivitaConnection]
   exact CovariantDerivative.exp_log hq
 
 end
@@ -519,6 +521,7 @@ variable {p : M} {U : Set (TangentSpace I p)} {v : TangentSpace I p} {q : M}
     riemannianLog I M p U (riemannianExp I M p v) = v := by
   have hinj := h.injOn
   rw [riemannianExp_eq_exp_leviCivitaConnection] at hinj ⊢
+  rw [riemannianLog_eq_log_leviCivitaConnection]
   exact CovariantDerivative.log_exp_of_injOn hinj hv
 
 /-- The logarithm does not depend on the normal domain: on the normal neighbourhood of a smaller
@@ -528,6 +531,7 @@ theorem riemannianLog_eq_of_subset {V : Set (TangentSpace I p)} (h : IsNormalDom
     riemannianLog I M p U q = riemannianLog I M p V q := by
   have hinj := h.injOn
   rw [riemannianExp_eq_exp_leviCivitaConnection] at hinj hq
+  simp only [riemannianLog_eq_log_leviCivitaConnection]
   exact CovariantDerivative.log_eq_of_subset_of_injOn hinj hUV hq
 
 /-- **The Riemannian logarithm is smooth** on the normal neighbourhood it inverts. -/

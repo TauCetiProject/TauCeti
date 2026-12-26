@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Geodesic.Gauss
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.ModelSpace
+import TauCeti.Analysis.Calculus.Bilinear
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Geodesic.Flat.Exponential
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.ModelSpace
 
@@ -64,6 +65,7 @@ theorem IsLeviCivitaConnection.normalQuadratic_const
     (const B hsymm hnd : ContMDiffNondegenerateMetric (M := E) k).normalQuadratic cov p univ x =
       B (x - p) (x - p) := by
   rw [normalQuadratic_apply, const_apply]
+  -- All tangent spaces of `E` are `E`.
   exact congrArg (fun v : E ↦ B v v) (log_of_eq_fderiv h.eq_fderiv_const p x)
 
 /-- **The Gauss lemma for a constant metric**: the differential of `x ↦ B (x - p) (x - p)` at `x`
@@ -74,12 +76,13 @@ theorem IsLeviCivitaConnection.mvfderiv_normalQuadratic_const
     mvfderiv 𝓘(ℝ, E)
       ((const B hsymm hnd : ContMDiffNondegenerateMetric (M := E) k).normalQuadratic cov p univ)
         x a = 2 * B (x - p) a := by
-  have hsub : HasFDerivAt (fun y : E ↦ y - p) (.id ℝ E) x := (hasFDerivAt_id x).sub_const p
-  have hquad := (B.hasFDerivAt.comp x hsub).clm_apply hsub
+  have hquad : HasFDerivAt (fun y : E ↦ B (y - p) (y - p)) (B.flip (x - p) + B (x - p)) x :=
+    (hasFDerivAt_comp_sub p).2 (B.hasFDerivAt_apply_self (x - p))
   have hcomm : B a (x - p) = B (x - p) a := (hsymm.eq (x - p) a).symm
-  rw [funext (h.normalQuadratic_const p), mvfderiv_eq_fderiv, two_mul]
-  -- The derivative of `B (y - p) (y - p)` in the direction `a` is `B (x - p) a + B a (x - p)`.
-  exact (DFunLike.congr_fun hquad.fderiv a).trans (congrArg (B (x - p) a + ·) hcomm)
+  rw [funext (h.normalQuadratic_const p), mvfderiv_eq_fderiv, hquad.fderiv, two_mul]
+  -- All tangent spaces of `E` are `E`, so by definition of `ContinuousLinearMap.flip` the
+  -- derivative in the direction `a` is `B a (x - p) + B (x - p) a`.
+  exact congrArg (· + B (x - p) a) hcomm
 
 end TauCeti.Manifold.ContMDiffNondegenerateMetric
 

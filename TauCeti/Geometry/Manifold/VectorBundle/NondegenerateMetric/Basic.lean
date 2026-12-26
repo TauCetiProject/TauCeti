@@ -12,7 +12,8 @@ public import TauCeti.Geometry.Manifold.Riemannian.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.Topology.VectorBundle.FiniteDimensional
-import Mathlib.Analysis.Calculus.Deriv.Mul
+import TauCeti.Analysis.Calculus.Bilinear
+import TauCeti.Analysis.Calculus.LineDeriv.Basic
 import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.OpensModelSpace
 import TauCeti.Topology.VectorBundle.Riemannian.Basic
@@ -200,12 +201,11 @@ theorem hasDerivAt_apply_add_smul_self
   let B : E →L[ℝ] E →L[ℝ] ℝ := g p
   let a : E := v
   let b : E := w
-  have hline : HasDerivAt (fun u : ℝ ↦ a + u • b) b 0 := by
-    simpa using ((hasDerivAt_id' (0 : ℝ)).smul_const b).const_add a
-  have hB : HasDerivAt (fun u : ℝ ↦ B (a + u • b) (a + u • b)) (B a b + B b a) 0 := by
-    simpa using B.hasDerivAt_of_bilinear (fun _ ↦ hline) (fun _ ↦ hline)
+  have hB : HasDerivAt (fun u : ℝ ↦ B (a + u • b) (a + u • b)) (B b a + B a b) 0 := by
+    simpa only [add_apply, ContinuousLinearMap.flip_apply] using
+      (B.hasFDerivAt_apply_self a).hasDerivAt_add_smul_zero b
   rw [two_mul]
-  nth_rw 2 [g.apply_comm p v w]
+  nth_rw 1 [g.apply_comm p v w]
   exact hB
 
 /-- Nondegenerate metrics of the same class are equal when all their fibrewise pairings agree. -/
