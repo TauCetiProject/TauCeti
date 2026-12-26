@@ -29,13 +29,13 @@ finite field with `q` elements it therefore divides `q - 1` (if the roots lie in
 characteristic, not by the eigenvalue `±1`: it is `ringChar R` for `a = 2` and
 `lcm 2 (ringChar R)` for `a = -2`. Finally `traceOrder 0 = 4` when `2 ≠ 0`.
 
-Every point of a level-zero conic section `markoffHurwitzConic c 0 i a` with `(c a)² ≠ 4` has
-period exactly `traceOrder (c * a)` under the rotation about `i`; this is the starting point for
-counting rotation orbits on `X(𝔽_p)`. At an arbitrary level `k` the same holds for every triple
-whose two moving coordinates are not both zero, provided `c² k ≠ 4`, including the
-repeated-root traces `c * x i = ±2`: there the rotation matrix is a nontrivial Jordan block, and
-`c² k ≠ 4` keeps the moving coordinates off its eigenline, since `x i ^ 2 - k` is the determinant
-of those coordinates and their image.
+Every point of a level-zero conic section `markoffHurwitzConic c 0 i a` with `a ≠ 0` (or
+`a = 0` and `4 ≠ 0`) has period exactly `traceOrder (c * a)` under the rotation about `i`; this
+is the starting point for counting rotation orbits on `X(𝔽_p)`. At an arbitrary level `k` the
+same holds for every triple whose two moving coordinates are not both zero, provided `c² k ≠ 4`,
+including the repeated-root traces `c * x i = ±2`: there the rotation matrix is a nontrivial
+Jordan block, and `c² k ≠ 4` keeps the moving coordinates off its eigenline, since `x i ^ 2 - k`
+is the determinant of those coordinates and their image.
 
 The period results hold over any domain; only the eigenvector case for distinct roots
 (`a² ≠ 4`) passes through the fraction field. The trace order is also the order of every
@@ -68,7 +68,7 @@ the trace transformation of `(A, B) ↦ (A, A B)` (both facts are in
 * `TauCeti.traceOrder_two`, `TauCeti.traceOrder_neg_two`, `TauCeti.traceOrder_zero`: the
   repeated-root and zero traces.
 * `TauCeti.minimalPeriod_markoffHurwitzRotation_of_mem_markoffHurwitzConic`: every point of a
-  level-zero conic section with `(c a)² ≠ 4` has rotation period `traceOrder (c * a)`.
+  level-zero conic section with `a ≠ 0` or `4 ≠ 0` has rotation period `traceOrder (c * a)`.
 * `TauCeti.minimalPeriod_markoffHurwitzRotation_of_sq_ne`: a triple of level `k` with
   `x i ^ 2 ≠ k` has rotation period `traceOrder (c * x i)`, whatever the trace.
 * `TauCeti.minimalPeriod_markoffHurwitzRotation_of_mem_markoffHurwitzSet`: **the exact rotation
@@ -373,18 +373,22 @@ theorem minimalPeriod_markoffHurwitzRotation {c : R} {i : Fin 3} {x : Fin 3 → 
   rw [← isPeriodicPt_iff_minimalPeriod_dvd, isPeriodicPt_markoffHurwitzRotation_iff,
     markoffHurwitzRotationMatrix_pow_mulVec_eq_self_iff ha hv, traceOrder_dvd_iff_pow_eq_one]
 
-/-- Every point of the level-zero conic section with `x i = a` and `(c a)² ≠ 4` has period
-exactly `traceOrder (c * a)` under the rotation about `i`. -/
+/-- Every point of the level-zero conic section with `x i = a` has period exactly
+`traceOrder (c * a)` under the rotation about `i`, provided `a ≠ 0` or `4 ≠ 0`. No condition on
+the trace `c * a` is needed when `a ≠ 0`; in particular this covers the repeated-root traces
+`c * a = ±2`. -/
 theorem minimalPeriod_markoffHurwitzRotation_of_mem_markoffHurwitzConic {c : R} {i : Fin 3}
-    {a : R} {x : Fin 3 → R} (hx : x ∈ markoffHurwitzConic c 0 i a) (ha : (c * a) ^ 2 ≠ 4) :
+    {a : R} {x : Fin 3 → R} (hx : x ∈ markoffHurwitzConic c 0 i a) (ha : a ≠ 0 ∨ (4 : R) ≠ 0) :
     minimalPeriod (markoffHurwitzRotation c i) x = traceOrder (c * a) := by
   obtain ⟨hX, hx0, rfl⟩ := mem_markoffHurwitzConic_iff.1 hx
-  refine minimalPeriod_markoffHurwitzRotation ha ?_
-  by_contra! h
-  obtain ⟨h₁, h₂⟩ := h
-  -- At level zero, the Markoff equation with the two other coordinates zero forces `x i ^ 2 = 0`.
-  have hi : x i = 0 := by simpa [h₁, h₂] using (mem_markoffHurwitzSet_three_iff i).1 hX
-  exact hx0 (funext_fin_three i hi h₁ h₂)
+  by_cases hi : x i = 0
+  · -- The trace `c * x i = 0` has distinct roots, since `4 ≠ 0`.
+    have h4 : (c * x i) ^ 2 ≠ 4 := by
+      simpa [hi, eq_comm] using ha.resolve_left (not_not.2 hi)
+    refine minimalPeriod_markoffHurwitzRotation h4 ?_
+    by_contra! h
+    exact hx0 (funext_fin_three i hi h.1 h.2)
+  · exact minimalPeriod_markoffHurwitzRotation_of_sq_ne hX (pow_ne_zero 2 hi)
 
 /-- **The exact rotation order at every level.** On the Markoff–Hurwitz surface of coefficient
 `c` and level `k` with `c ^ 2 * k ≠ 4`, a triple whose two coordinates other than the `i`-th are not
