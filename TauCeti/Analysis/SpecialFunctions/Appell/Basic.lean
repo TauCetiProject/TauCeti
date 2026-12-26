@@ -65,7 +65,8 @@ neither the sums of the double series nor their analytic continuations.
   in `n` and in `m`, for all parameters.
 * `Complex.add_one_mul_appellF1Coeff_add_one_left` and its analogues: the coefficient form of
   the derivative in `x`, for example `(m + 1) c_{m+1,n}(α; β, β′; γ) = α β c_{m,n}(α + 1; β + 1,
-  β′; γ + 1)` for `𝐅₁`.
+  β′; γ + 1)` for `𝐅₁`, and `Complex.add_one_mul_appellF1Coeff_add_one_right`: the derivative in
+  `y` for `𝐅₁`.
 * `Complex.appellF1Coeff_swap` and its analogues: exchanging the two variables.
 * `Complex.appellF3Coeff_comm_left`, `Complex.appellF3Coeff_comm_right`,
   `Complex.appellF4Coeff_comm`: the symmetries of the coefficients of `𝐅₃` in `α ↔ β` and in
@@ -512,7 +513,7 @@ theorem appellF4Coeff_recurrence_right (a b c c' : ℂ) (m n : ℕ) :
   rw [appellF4Coeff_swap a b c' c (n + 1) m, appellF4Coeff_swap a b c' c n m] at h
   linear_combination h
 
-/-! ### Differentiation in `x` -/
+/-! ### Differentiation -/
 
 /-- The coefficients of `∂ₓ 𝐅₁`, for all parameters:
 `(m + 1) c_{m+1,n}(α; β, β′; γ) = α β c_{m,n}(α + 1; β + 1, β′; γ + 1)`. -/
@@ -525,6 +526,13 @@ theorem add_one_mul_appellF1Coeff_add_one_left (a b b' c : ℂ) (m n : ℕ) :
     Nat.factorial_succ]
   push_cast
   field_simp
+
+/-- The coefficients of `∂ᵧ 𝐅₁`, for all parameters:
+`(n + 1) c_{m,n+1}(α; β, β′; γ) = α β′ c_{m,n}(α + 1; β, β′ + 1; γ + 1)`. -/
+theorem add_one_mul_appellF1Coeff_add_one_right (a b b' c : ℂ) (m n : ℕ) :
+    (n + 1) * appellF1Coeff a b b' c m (n + 1) =
+      a * b' * appellF1Coeff (a + 1) b (b' + 1) (c + 1) m n := by
+  rw [appellF1Coeff_swap, add_one_mul_appellF1Coeff_add_one_left, appellF1Coeff_swap]
 
 /-- The coefficients of `∂ₓ 𝐅₂`, for all parameters:
 `(m + 1) c_{m+1,n}(α; β, β′; γ, γ′) = α β c_{m,n}(α + 1; β + 1, β′; γ + 1, γ′)`. -/
