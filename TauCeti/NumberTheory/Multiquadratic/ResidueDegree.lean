@@ -117,12 +117,13 @@ theorem isGalois_rat (hr : ∀ i, r i ^ 2 = algebraMap ℤ K (d i))
 
 /-- **Bounding a decomposition exponent by the number of radicands.** Under square-class
 independence, an identity `g * 2 ^ k = [K : ℚ]` forces `k ≤ Nat.card ι`. -/
-theorem le_card_of_mul_two_pow_eq_finrank [Finite ι]
+theorem le_card_of_mul_two_pow_eq_finrank
     (hr : ∀ i, r i ^ 2 = algebraMap ℤ K (d i))
     (htop : IntermediateField.adjoin ℚ (Set.range r) = ⊤)
     (hindep : ∀ S : Finset ι, S.Nonempty → ¬ IsSquare (∏ i ∈ S, (d i : ℚ)))
     {g k : ℕ} (h : g * 2 ^ k = finrank ℚ K) : k ≤ Nat.card ι := by
   have hr' (i : ι) : r i ^ 2 = algebraMap ℚ K (d i : ℚ) := by rw [hr i]; simp
+  have := finite_of_forall_not_isSquare_prod (d := fun i => (d i : ℚ)) hr' hindep
   have hdeg := finrank_adjoin_range (K := ℚ) (L := K) (d := fun i => (d i : ℚ)) hr' hindep
   rw [htop, IntermediateField.finrank_top'] at hdeg
   rw [hdeg] at h
@@ -132,13 +133,14 @@ theorem le_card_of_mul_two_pow_eq_finrank [Finite ι]
 `[K : ℚ] = 2 ^ n`, so a number `g` with `g * 2 ^ k = [K : ℚ]` is `2 ^ (n - k)`; the equation itself
 forces `k ≤ n`. This is how the decomposition formulas `g · f · e = [K : ℚ]` are solved for the
 number `g` of primes above a rational prime. -/
-theorem eq_two_pow_sub_of_mul_two_pow_eq_finrank [Finite ι]
+theorem eq_two_pow_sub_of_mul_two_pow_eq_finrank
     (hr : ∀ i, r i ^ 2 = algebraMap ℤ K (d i))
     (htop : IntermediateField.adjoin ℚ (Set.range r) = ⊤)
     (hindep : ∀ S : Finset ι, S.Nonempty → ¬ IsSquare (∏ i ∈ S, (d i : ℚ)))
     {g k : ℕ} (h : g * 2 ^ k = finrank ℚ K) : g = 2 ^ (Nat.card ι - k) := by
   have hk := le_card_of_mul_two_pow_eq_finrank hr htop hindep h
   have hr' (i : ι) : r i ^ 2 = algebraMap ℚ K (d i : ℚ) := by rw [hr i]; simp
+  have := finite_of_forall_not_isSquare_prod (d := fun i => (d i : ℚ)) hr' hindep
   have hdeg := finrank_adjoin_range (K := ℚ) (L := K) (d := fun i => (d i : ℚ)) hr' hindep
   rw [htop, IntermediateField.finrank_top'] at hdeg
   rw [hdeg] at h
@@ -292,8 +294,6 @@ theorem ncard_primesOver_eq_two_pow_sub_one
     (hindep : ∀ S : Finset ι, S.Nonempty → ¬ IsSquare (∏ i ∈ S, (d i : ℚ)))
     (hodd : p ≠ 2) (hcop : ∀ i, ¬ (p : ℤ) ∣ d i) (hnr : ∃ i, legendreSym p (d i) = -1) :
     (primesOver (span {(p : ℤ)}) (𝓞 K)).ncard = 2 ^ (Nat.card ι - 1) := by
-  have := finite_of_forall_not_isSquare_prod (K := ℚ) (d := fun i => (d i : ℚ)) (root := r)
-    (fun i => by rw [hr i]; simp) hindep
   exact eq_two_pow_sub_of_mul_two_pow_eq_finrank hr htop hindep (k := 1)
     (by rw [pow_one]; exact ncard_primesOver_mul_two_eq_finrank hr htop hodd hcop hnr)
 
@@ -486,7 +486,7 @@ theorem ncard_primesOver_two_mul_two_eq_finrank
 be generated over `ℚ` by square roots of `n` square-class independent integers `d i ≡ 1 (mod 4)`
 (no nonempty subset product is a square), some `d i` being `5` modulo `8`. Then there are exactly
 `2 ^ (n - 1)` primes of `𝓞 K` above `2`. -/
-theorem ncard_primesOver_two_eq_two_pow_sub_one [Finite ι]
+theorem ncard_primesOver_two_eq_two_pow_sub_one
     (hr : ∀ i, r i ^ 2 = algebraMap ℤ K (d i))
     (htop : IntermediateField.adjoin ℚ (Set.range r) = ⊤)
     (hindep : ∀ S : Finset ι, S.Nonempty → ¬ IsSquare (∏ i ∈ S, (d i : ℚ)))

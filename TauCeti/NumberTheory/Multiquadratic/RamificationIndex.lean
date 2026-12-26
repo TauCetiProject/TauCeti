@@ -443,7 +443,7 @@ nonempty subset product is a square), and let `p` be an odd prime dividing some 
 criterion of `TauCeti.Multiquadratic.inertiaDeg_eq_one_iff_of_squarefree` holds. Then there are
 exactly `2 ^ (n - 1)` primes of `𝓞 K` above `p`: the decomposition type is `e = 2`, `f = 1`,
 `g = 2 ^ (n - 1)`. -/
-theorem ncard_primesOver_eq_two_pow_sub_one_of_dvd [Finite ι]
+theorem ncard_primesOver_eq_two_pow_sub_one_of_dvd
     (hr : ∀ i, r i ^ 2 = algebraMap ℤ K (d i))
     (htop : IntermediateField.adjoin ℚ (Set.range r) = ⊤) (hodd : p ≠ 2)
     (hsf : ∀ i, Squarefree (d i))
@@ -462,7 +462,7 @@ nonempty subset product is a square), and let `p` be an odd prime dividing some 
 criterion of `TauCeti.Multiquadratic.inertiaDeg_eq_one_iff_of_squarefree` fails. Then there are
 exactly `2 ^ (n - 2)` primes of `𝓞 K` above `p`: the decomposition type is `e = 2`, `f = 2`,
 `g = 2 ^ (n - 2)`. -/
-theorem ncard_primesOver_eq_two_pow_sub_two [Finite ι]
+theorem ncard_primesOver_eq_two_pow_sub_two
     (hr : ∀ i, r i ^ 2 = algebraMap ℤ K (d i))
     (htop : IntermediateField.adjoin ℚ (Set.range r) = ⊤) (hodd : p ≠ 2)
     (hsf : ∀ i, Squarefree (d i))
