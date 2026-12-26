@@ -85,8 +85,7 @@ theorem not_isBalancedTriple_X_smul_one
   obtain ⟨r, hr, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hw
   obtain ⟨r, rfl⟩ := Submodule.mem_one.1 hr
   -- Here `T = T² r` with `r` regular at zero.
-  have hT : (RatFunc.X : RatFunc K)⁻¹ ∉ regularSubring (0 : K) := by simp
-  refine hT ?_
+  refine inv_X_notMem_regularSubring_zero K ?_
   have hr' : (r : RatFunc K) = RatFunc.X⁻¹ := by
     rw [he, zero_add, smul_eq_mul, smul_eq_mul] at hX
     refine eq_inv_of_mul_eq_one_right (mul_left_cancel₀ (RatFunc.X_ne_zero (K := K)) ?_)
