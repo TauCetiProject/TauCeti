@@ -53,9 +53,10 @@ condition fails by a nonzero multiple of `∫_(k-1)^k ω`, where `ω` is the nod
 (`Lagrange.sum_pow_card_mul_integral_basis`). On `(k - 1, k)` the node polynomial is positive
 for the Adams-Bashforth method and negative for the Adams-Moulton method.
 
-A solution of the homogeneous recurrence `y (n + k) = y (n + k - 1)` is constant from the index
-`k - 1` on, so every value is one of the starting values; this gives the zero-stability constant
-`1` without locating the roots of `ρ`.
+For `0 < k`, a solution of the homogeneous recurrence `y (n + k) = y (n + k - 1)` is constant
+from the index `k - 1` on, so every value is one of the starting values; this gives the
+zero-stability constant `1` without locating the roots of `ρ`. For `k = 0` the only solution
+is `0`.
 
 ## References
 
@@ -272,19 +273,13 @@ theorem adamsMoulton_orderConditions {k : ℕ} (hk : 0 < k) :
 
 /-- For `0 < k`, the first characteristic polynomial of the Adams-Bashforth method is
 `ρ = X ^ k - X ^ (k - 1)`. -/
-theorem rho_adamsBashforth {k : ℕ} (hk : 0 < k) :
+@[simp] theorem rho_adamsBashforth {k : ℕ} (hk : 0 < k) :
     (adamsBashforth k).rho = X ^ k - X ^ (k - 1) := by
-  obtain ⟨k, rfl⟩ : ∃ i, k = i + 1 := ⟨k - 1, by omega⟩
-  rw [LinearMultistepMethod.rho_eq_sum_monomial, Fin.sum_univ_castSucc, Fin.sum_univ_castSucc,
-    sum_eq_zero fun j _ ↦ ?_]
-  · simp [sub_eq_neg_add, ← C_mul_X_pow_eq_monomial]
-  · have hj := j.isLt
-    simp only [adamsBashforth_α, Fin.val_castSucc]
-    rw [ite_eq_right (by omega), ite_eq_right (by omega), monomial_zero_right]
+  rw [← aeval_X_left_apply (adamsBashforth k).rho, LinearMultistepMethod.aeval_rho]
+  simpa using sum_adamsBashforth_α_smul hk (fun i : ℕ ↦ (X : ℝ[X]) ^ i) 0
 
-/-- The Adams-Bashforth method has the zero-stability constant `1`: a solution of
-`∑ j, α j y (n + j) = 0` is constant from the index `k - 1` on, so each of its values is one of
-its starting values. -/
+/-- The Adams-Bashforth method has the zero-stability constant `1`: for every `k`, every real
+solution of `∑ j, α j y (n + j) = 0` satisfies `|y n| ≤ ∑ s < k, |y s|`. -/
 theorem adamsBashforth_isZeroStableWith_one (k : ℕ) :
     (adamsBashforth k).IsZeroStableWith 1 := by
   refine (LinearMultistepMethod.isZeroStableWith_iff _).2 fun y hy n ↦ ?_
@@ -329,7 +324,7 @@ theorem adamsBashforth_isConvergent {k : ℕ} (hk : 0 < k) (E : Type*) [NormedAd
 
 /-- For `0 < k`, the first characteristic polynomial of the Adams-Moulton method is
 `ρ = X ^ k - X ^ (k - 1)`. -/
-theorem rho_adamsMoulton {k : ℕ} (hk : 0 < k) :
+@[simp] theorem rho_adamsMoulton {k : ℕ} (hk : 0 < k) :
     (adamsMoulton k).rho = X ^ k - X ^ (k - 1) := by
   rw [← rho_adamsBashforth hk, LinearMultistepMethod.rho_eq_sum_monomial,
     LinearMultistepMethod.rho_eq_sum_monomial, adamsMoulton_α]
