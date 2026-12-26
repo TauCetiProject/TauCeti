@@ -96,7 +96,7 @@ theorem isInvariant_nonwanderingSet [AddCommMonoid τ] [Preorder τ] (φ : Flow 
 
 /-- Every ω-limit point of a point is non-wandering. -/
 theorem omegaLimit_subset_nonwanderingSet [AddCommMonoid τ] [Preorder τ]
-    [IsOrderedCancelAddMonoid τ] [ExistsAddOfLE τ] [IsDirectedOrder τ] (φ : Flow τ X) (x : X) :
+    [AddLeftReflectLE τ] [ExistsAddOfLE τ] [IsDirectedOrder τ] (φ : Flow τ X) (x : X) :
     ω atTop φ {x} ⊆ φ.nonwanderingSet := by
   intro p hp
   rw [mem_nonwanderingSet_iff_exists_apply_mem]
@@ -107,7 +107,8 @@ theorem omegaLimit_subset_nonwanderingSet [AddCommMonoid τ] [Preorder τ]
   refine frequently_atTop.2 fun T ↦ ?_
   obtain ⟨b, hb, hbU⟩ := frequently_atTop.1 h (a + T)
   obtain ⟨c, rfl⟩ := exists_add_of_le hb
-  refine ⟨T + c, le_add_of_nonneg_right ((le_add_iff_nonneg_right (a + T)).1 hb), φ a x, ha, ?_⟩
+  have hTc : T ≤ T + c := le_of_add_le_add_left (by simpa only [add_assoc] using hb)
+  refine ⟨T + c, hTc, φ a x, ha, ?_⟩
   rwa [← map_add, add_comm, ← add_assoc]
 
 /-- A point that returns to itself at a positive time is non-wandering, for a directed Archimedean
