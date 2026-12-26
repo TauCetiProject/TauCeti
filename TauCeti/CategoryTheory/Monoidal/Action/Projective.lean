@@ -219,6 +219,7 @@ theorem projective_of_injective [RigidCategory C] [EnoughProjectives C] (m : M)
     [Injective m] [(MonoidalLeftAction.actionRight C m).PreservesMonomorphisms] :
     Projective m := by
   obtain ⟨Q, i, _, _⟩ := RigidCategory.exists_mono_projective (𝟙_ C)
+  -- The map of `actionRight C m` is left action on morphisms by definition.
   have : Mono (i ⊵ₗ m) := (MonoidalLeftAction.actionRight C m).map_mono i
   have : Projective (Q ⊙ₗ m) := projective_actionObj Q m
   exact Retract.projective ⟨(λₗ m).inv ≫ i ⊵ₗ m,
