@@ -16,7 +16,10 @@ public import TauCeti.Analysis.Normed.Ring.InfiniteProd.Basic
 public import TauCeti.Analysis.Normed.Ring.Basic
 import Mathlib.Analysis.Normed.Field.Instances
 import Mathlib.Analysis.Normed.Module.Completion
+import Mathlib.RingTheory.RootsOfUnity.Lemmas
 import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
+import TauCeti.Algebra.Ring.QPochhammer.Order
+import TauCeti.Analysis.SpecialFunctions.Log.Summable
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
@@ -75,6 +78,8 @@ convergence and holomorphy argument is adapted from `Mathlib.NumberTheory.Modula
   power of `q`.
 * `TauCeti.prod_qTheta_pow_mul`: the distribution relation `∏_{j < n} θ_q(ζʲ w) = θ_{qⁿ}(wⁿ)` for a
   primitive `n`-th root of unity `ζ`.
+* `TauCeti.prod_qTheta_pow_succ_mul_tprod_sq`: its value at the nontrivial roots of unity,
+  `∏_{0 < k < n} θ_q(ζᵏ) (∏_{m ≥ 1} (1 - qᵐ))² = n (∏_{m ≥ 1} (1 - q^{n m}))²`.
 * `TauCeti.qTheta_one`, `TauCeti.differentiableOn_qTheta`, `TauCeti.hasDerivAt_qTheta_one`:
   `θ_q(1) = 0`, and for `‖q‖ < 1` the theta product is holomorphic on `ℂ \ {0}` with derivative
   `-(∏_{n ≥ 1} (1 - qⁿ))²` at `w = 1`.
@@ -95,7 +100,9 @@ convergence and holomorphy argument is adapted from `Mathlib.NumberTheory.Modula
   gives `∏_{n ≥ 1} (1 - q^{2n})`.
 * `TauCeti.tprod_one_add_pow_mul_tprod_one_sub_pow_odd`: **Euler's identity**
   `∏_{n ≥ 1} (1 + qⁿ) ∏_{n ≥ 0} (1 - q^{2n+1}) = 1` for `‖q‖ < 1`, the analytic form of the
-  equinumerosity of partitions into distinct parts and into odd parts.
+  equinumerosity of partitions into distinct parts and into odd parts;
+  `TauCeti.tprod_one_add_pow_odd_mul_tprod_one_add_pow_even_mul_tprod_one_sub_pow_odd` is the same
+  identity with `∏_{n ≥ 1} (1 + qⁿ)` split into its odd and even factors.
 * `TauCeti.tprod_one_sub_pow_odd_ne_zero`, `TauCeti.tprod_one_add_pow_ne_zero`,
   `TauCeti.tprod_one_add_pow_odd_ne_zero`: `∏_{n ≥ 0} (1 ∓ q^{2n+1}) ≠ 0` and
   `∏_{n ≥ 1} (1 + qⁿ) ≠ 0` for `‖q‖ < 1`.
@@ -124,6 +131,9 @@ convergence and holomorphy argument is adapted from `Mathlib.NumberTheory.Modula
 * `TauCeti.tprod_one_add_pow_zero_eq_two_mul`, `TauCeti.tprod_one_add_pow_zero_pos`: for `‖q‖ < 1`
   the product `∏_{n ≥ 0} (1 + qⁿ)`, starting at `n = 0`, equals `2 ∏_{n ≥ 1} (1 + qⁿ)`, which is
   positive for real `q`.
+* `TauCeti.one_sub_mul_one_sub_div_le_tprod_one_sub_mul_pow`, `TauCeti.tprod_one_sub_mul_pow_pos`:
+  for real `0 ≤ q < 1`, `(1 - x) (1 - x q / (1 - q)) ≤ (x; q)_∞` when `x ≤ 1`, and `0 < (x; q)_∞`
+  when `x < 1`.
 * `TauCeti.hasSum_tprod_one_sub_mul_pow`, `TauCeti.hasSum_inv_tprod_one_sub_mul_pow`: **Euler's
   expansions** `(z; q)_∞ = ∑_{k ≥ 0} (-1)ᵏ q^{k(k-1)/2} zᵏ / (q; q)_k` for every `z`, and
   `1 / (z; q)_∞ = ∑_{k ≥ 0} zᵏ / (q; q)_k` for `‖z‖ < 1`, the latter absolutely convergent
@@ -472,6 +482,45 @@ theorem prod_qTheta_pow_mul {q ζ : 𝕜} {n : ℕ} (hq : ‖q‖ < 1) (hζ : Is
   rw [h₁, h₂, hζ.prod_one_sub_pow_mul hn, hζ.inv.prod_one_sub_pow_mul hn]
   simp only [mul_pow, ← pow_mul, inv_pow, mul_comm (k + 1) n]
 
+/-- **The theta product at the nontrivial `n`-th roots of unity**: if `ζ` is a primitive `n`-th
+root of unity and `‖q‖ < 1`, then
+`∏_{0 < k < n} θ_q(ζᵏ) · (∏_{m ≥ 1} (1 - qᵐ))² = n (∏_{m ≥ 1} (1 - q^{n m}))²`. This is the
+distribution relation `TauCeti.prod_qTheta_pow_mul` at `w = 1`, where its factor `θ_q(1) = 0` has
+been removed. It is stated with `n + 1` in place of `n` to avoid the condition `n ≠ 0`. -/
+theorem prod_qTheta_pow_succ_mul_tprod_sq {q ζ : 𝕜} {n : ℕ} (hq : ‖q‖ < 1)
+    (hζ : IsPrimitiveRoot ζ (n + 1)) :
+    (∏ k ∈ Finset.range n, qTheta q (ζ ^ (k + 1))) * (∏' m : ℕ, (1 - q ^ (m + 1))) ^ 2 =
+      (n + 1) * (∏' m : ℕ, (1 - (q ^ (n + 1)) ^ (m + 1))) ^ 2 := by
+  have h₁ : Multipliable fun m : ℕ ↦ 1 - q ^ (m + 1) := by
+    simpa using multipliable_one_sub_pow_mul hq 1
+  have hₙ : Multipliable fun m : ℕ ↦ 1 - (q ^ (n + 1)) ^ (m + 1) := by
+    simpa using multipliable_one_sub_pow_mul (norm_pow_lt_one hq n.succ_ne_zero) 1
+  have hG : Multipliable fun m : ℕ ↦ ∏ k ∈ Finset.range n,
+      (1 - q ^ (m + 1) * ζ ^ (k + 1)) * (1 - q ^ (m + 1) * (ζ ^ (k + 1))⁻¹) :=
+    multipliable_prod fun k _ ↦ multipliable_qTheta hq _
+  -- the factor `∏_{0 < k < n} (1 - ζᵏ)` is `n`, and for each `m` the factors `1 - qᵐ ζ^{±k}`
+  -- multiply to `(1 - q^{n m}) / (1 - qᵐ)`, by the identity
+  -- `∏_{k < n} (1 - x ξᵏ⁺¹) (1 - x) = 1 - xⁿ⁺¹`
+  have hfac (ξ : 𝕜) (hξ : IsPrimitiveRoot ξ (n + 1)) (x : 𝕜) :
+      (∏ k ∈ Finset.range n, (1 - x * ξ ^ (k + 1))) * (1 - x) = 1 - x ^ (n + 1) := by
+    have h := hξ.prod_one_sub_pow_mul n.succ_pos x
+    rw [Finset.prod_range_succ', pow_zero, one_mul] at h
+    simp_rw [mul_comm x]
+    exact h
+  simp_rw [qTheta_def]
+  rw [Finset.prod_mul_distrib, hζ.prod_one_sub_pow_eq_order,
+    ← Multipliable.tprod_finsetProd fun k _ ↦ multipliable_qTheta hq _, mul_assoc,
+    ← h₁.tprod_pow, ← hG.tprod_mul (h₁.pow 2), ← hₙ.tprod_pow]
+  congr 1
+  refine tprod_congr fun m ↦ ?_
+  rw [Finset.prod_mul_distrib, ← pow_mul, mul_comm (n + 1), pow_mul]
+  simp_rw [← inv_pow]
+  have h₁ := hfac ζ hζ (q ^ (m + 1))
+  have h₂ := hfac ζ⁻¹ hζ.inv (q ^ (m + 1))
+  linear_combination
+    ((∏ k ∈ Finset.range n, (1 - q ^ (m + 1) * ζ⁻¹ ^ (k + 1))) * (1 - q ^ (m + 1))) * h₁ +
+      (1 - (q ^ (m + 1)) ^ (n + 1)) * h₂
+
 /-- For `‖q‖ < 1` the product `∏_{n ≥ 0} (1 - q^{2n+1})` over the odd powers of `q` converges. -/
 theorem multipliable_one_sub_pow_odd {q : 𝕜} (hq : ‖q‖ < 1) :
     Multipliable fun n : ℕ ↦ 1 - q ^ (2 * n + 1) := by
@@ -531,6 +580,16 @@ theorem tprod_one_add_pow_mul_tprod_one_sub_pow_odd {q : 𝕜} (hq : ‖q‖ < 1
   rw [tprod_one_sub_pow_eq_tprod_one_sub_pow_odd_mul hq, ← mul_assoc] at hmul
   exact mul_right_cancel₀ (tprod_one_sub_pow_ne_zero (norm_pow_lt_one hq two_ne_zero))
     (hmul.trans (one_mul _).symm)
+
+/-- Euler's identity with `∏_{n ≥ 1} (1 + qⁿ)` split into its odd and even factors:
+`∏_{n ≥ 0} (1 + q^{2n+1}) ∏_{n ≥ 1} (1 + q^{2n}) ∏_{n ≥ 0} (1 - q^{2n+1}) = 1` for `‖q‖ < 1`. -/
+theorem tprod_one_add_pow_odd_mul_tprod_one_add_pow_even_mul_tprod_one_sub_pow_odd {q : 𝕜}
+    (hq : ‖q‖ < 1) :
+    ((∏' n : ℕ, (1 + q ^ (2 * n + 1))) * ∏' n : ℕ, (1 + q ^ (2 * n + 2))) *
+      ∏' n : ℕ, (1 - q ^ (2 * n + 1)) = 1 := by
+  have h := tprod_one_add_pow_mul_tprod_one_sub_pow_odd hq
+  rw [tprod_one_add_pow_eq_tprod_one_add_pow_odd_mul hq] at h
+  simpa only [← pow_mul, mul_add, mul_one] using h
 
 /-- For `‖q‖ < 1` the product `∏_{n ≥ 0} (1 - q^{2n+1})` over the odd powers of `q` does not
 vanish: by Euler's identity it is the inverse of `∏_{n ≥ 1} (1 + qⁿ)`. -/
@@ -744,6 +803,29 @@ theorem tprod_one_add_pow_zero_pos {q : ℝ} (hq : ‖q‖ < 1) : 0 < ∏' n : �
   have h : ‖q ^ (n + 1)‖ < 1 := norm_pow_lt_one hq n.succ_ne_zero
   rw [Real.norm_eq_abs, abs_lt] at h
   linarith [h.1]
+
+/-- For real `x ≤ 1` and `0 ≤ q < 1`,
+`(1 - x) (1 - x q / (1 - q)) ≤ (x; q)_∞ = ∏_{n ≥ 0} (1 - x qⁿ)`. -/
+theorem one_sub_mul_one_sub_div_le_tprod_one_sub_mul_pow {x q : ℝ} (hx : x ≤ 1) (hq₀ : 0 ≤ q)
+    (hq₁ : q < 1) : (1 - x) * (1 - x * q / (1 - q)) ≤ ∏' n : ℕ, (1 - x * q ^ n) := by
+  have hq : ‖q‖ < 1 := by rwa [Real.norm_of_nonneg hq₀]
+  rw [tprod_one_sub_mul_pow_eq_qPochhammer_mul hq x 1, qPochhammer_one, pow_one, div_eq_mul_inv]
+  refine mul_le_mul_of_nonneg_left ?_ (sub_nonneg.2 hx)
+  exact le_of_tendsto_of_tendsto' (tendsto_const_nhds.sub
+    ((hasSum_geometric_of_lt_one hq₀ hq₁).mul_left (x * q)).tendsto_sum_nat)
+    (tendsto_qPochhammer_atTop hq (x * q)) fun n ↦ sub_le_comm.1 <|
+      one_sub_qPochhammer_le_sum ((mul_le_of_le_one_left hq₀ hx).trans hq₁.le) hq₀ hq₁.le n
+
+/-- For real `x < 1` and `0 ≤ q < 1`, the infinite product `(x; q)_∞ = ∏_{n ≥ 0} (1 - x qⁿ)` is
+positive. -/
+theorem tprod_one_sub_mul_pow_pos {x q : ℝ} (hx : x < 1) (hq₀ : 0 ≤ q) (hq₁ : q < 1) :
+    0 < ∏' n : ℕ, (1 - x * q ^ n) := by
+  refine tprod_pos_of_summable_abs_sub_one (fun n ↦ sub_pos.2 ?_) ?_
+  · rcases le_total 0 x with hx₀ | hx₀
+    · exact (mul_le_of_le_one_right hx₀ (pow_le_one₀ hq₀ hq₁.le)).trans_lt hx
+    · exact (mul_nonpos_of_nonpos_of_nonneg hx₀ (pow_nonneg hq₀ n)).trans_lt one_pos
+  · simpa only [sub_sub_cancel_left, abs_neg, abs_mul, abs_pow, abs_of_nonneg hq₀] using
+      (summable_geometric_of_lt_one hq₀ hq₁).mul_left |x|
 
 omit [CompleteSpace 𝕜] in
 /-- The ratio of consecutive terms of Euler's expansion of `(z; q)_∞`. -/

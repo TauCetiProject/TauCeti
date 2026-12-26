@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.EquivariantTransport
 public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Pullback.Comp
 public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Pullback.Hom
 public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Pullback.NatIso
@@ -47,6 +48,10 @@ categories with loop group action over it descends to one over the groupoid of l
 
 * `TauCeti.EquivariantGroupoidLift.pullbackInverseFunctorHom`: the morphism of lifts from the
   pullback of the descent to the original lift;
+* `TauCeti.EquivariantGroupoidLift.pullbackInverseFiberEquivalence`: the equivariant equivalence of
+  the fiber of the descent at `l` with `actions p`, for `e.functor.obj p ≅ l`, and
+  `TauCeti.EquivariantGroupoidLift.pullbackInverseFiberEquivalenceTransportIso`, its compatibility
+  with transport;
 * `TauCeti.EquivariantGroupoidLift.pullbackFunctorInverseHom`: the morphism of lifts from a lift
   along `Λ` to its pullback along `e.functor` and then along `e.inverse`;
 * `TauCeti.EquivariantGroupoidLift.pullbackInverseHomOfHom`: the morphism of lifts to the descent
@@ -134,6 +139,47 @@ lemma pullbackInverseFunctorHom_fiberFunctorIso_inv_app (p : Γ)
     ((L.fiberEquivalence p).functor.mapIso ((L.jointMap (e.unitInv.app p)).mapIso
       ((L.fiberEquivalence (e.inverse.obj (e.functor.obj p))).unitIso.app Y)))).mpr
         (L.pullbackInverseFunctorHom_fiberFunctorIso_hom_app e p Y)
+
+/-! ### The fibers of the descent -/
+
+/-- **Fibers of the descent.** An isomorphism `f : e.functor.obj p ≅ l` identifies the prescribed
+action `actions (e.inverse l)` of the descent at `l` with the action `actions p`, by an equivariant
+equivalence: the transport of `L` along the isomorphism `e.inverse l ≅ p` corresponding to `f`. -/
+noncomputable def pullbackInverseFiberEquivalence {p : Γ} {l : Λ} (f : e.functor.obj p ≅ l) :
+    Bicategory.Equivalence (actions (e.inverse.obj l)) (actions p) :=
+  L.normalizedTransport.equivariantTransportEquivalence
+    (e.inverse.mapIso f.symm ≪≫ (e.unitIso.app p).symm)
+
+@[simp]
+lemma pullbackInverseFiberEquivalence_hom {p : Γ} {l : Λ} (f : e.functor.obj p ≅ l) :
+    (L.pullbackInverseFiberEquivalence e f).hom =
+      L.normalizedTransport.transportStrongTrans (e.inverse.map f.inv ≫ e.unitInv.app p) :=
+  (rfl)
+
+@[simp]
+lemma pullbackInverseFiberEquivalence_inv {p : Γ} {l : Λ} (f : e.functor.obj p ≅ l) :
+    (L.pullbackInverseFiberEquivalence e f).inv =
+      L.normalizedTransport.transportStrongTrans (e.unit.app p ≫ e.inverse.map f.hom) :=
+  (rfl)
+
+/-- The identifications of the fibers of the descent commute with transport. Let `h : p ⟶ p'` and
+`g : l ⟶ l'` correspond to each other under `f : e.functor.obj p ≅ l` and
+`f' : e.functor.obj p' ≅ l'`. Then the transport of the descent along `g`, which is that of `L`
+along `e.inverse.map g`, corresponds to the transport of `L` along `h`, by an invertible
+modification. -/
+noncomputable def pullbackInverseFiberEquivalenceTransportIso {p p' : Γ} {l l' : Λ}
+    (f : e.functor.obj p ≅ l) (f' : e.functor.obj p' ≅ l') (h : p ⟶ p') (g : l ⟶ l')
+    (w : f.hom ≫ g = e.functor.map h ≫ f'.hom) :
+    L.normalizedTransport.transportStrongTrans (e.inverse.map g) ≫
+        (L.pullbackInverseFiberEquivalence e f').hom ≅
+      (L.pullbackInverseFiberEquivalence e f).hom ≫
+        L.normalizedTransport.transportStrongTrans h :=
+  (L.normalizedTransport.transportStrongTransComp (e.inverse.map g)
+      (e.inverse.map f'.inv ≫ e.unitInv.app p') _ rfl).symm ≪≫
+    L.normalizedTransport.transportStrongTransComp
+      (e.inverse.map f.inv ≫ e.unitInv.app p) h _ (by
+        obtain rfl : g = f.inv ≫ e.functor.map h ≫ f'.hom := by rw [← w, Iso.inv_hom_id_assoc]
+        simp)
 
 /-! ### Uniqueness -/
 

@@ -6,6 +6,7 @@ Authors: Weiyi Wang, Jonathan Ho, The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.Topology.Algebra.Group.Pointwise
 
 /-!
@@ -77,15 +78,12 @@ theorem volume_add_volume_le {A B : Set ℝ} (hAn : A.Nonempty) (hAm : Measurabl
   obtain ⟨a, ha⟩ := hAn
   obtain ⟨b, hb⟩ := hBn
   by_cases hA : volume A = ∞
-  · trans volume (A + {b})
-    · simp [hA]
-    · gcongr
-      simpa using hb
+  · simpa [hA] using
+      (Measure.measure_le_measure_add_of_nonempty (μ := volume) (A := A) ⟨b, hb⟩).trans_eq
+        (by rw [add_comm])
   by_cases hB : volume B = ∞
-  · trans volume ({a} + B)
-    · simp [hB]
-    · gcongr
-      simpa using ha
+  · simpa [hB] using
+      (Measure.measure_le_measure_add_of_nonempty (μ := volume) ⟨a, ha⟩ : volume B ≤ volume (A + B))
   calc
     _ = (⨆ (K) (_ : K ⊆ A) (_ : IsCompact K), volume K) +
         (⨆ (K) (_ : K ⊆ B) (_ : IsCompact K), volume K) := by

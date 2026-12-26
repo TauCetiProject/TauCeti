@@ -67,18 +67,9 @@ operator norm at most `R` at every infinite place form a compact set. -/
 theorem isCompact_setOf_finitePart_eq_one_and_norm_archMatrixAt_le (R : ℝ) :
     IsCompact {k : adelicUnitaryGroup E s | adelicUnitaryGroup.finitePart E s k = 1 ∧
       ∀ w, ‖adelicUnitaryGroup.archMatrixAt w k‖ ≤ R} := by
-  let e := (adelicUnitaryGroup.prodEquiv E s).toHomeomorph.trans
-    ((infiniteAdelicUnitaryGroup.placeEquiv E s).toHomeomorph.prodCongr (Homeomorph.refl _))
-  have hset : {k : adelicUnitaryGroup E s | adelicUnitaryGroup.finitePart E s k = 1 ∧
-      ∀ w, ‖adelicUnitaryGroup.archMatrixAt w k‖ ≤ R} =
-      e ⁻¹' ((Set.univ.pi fun _ ↦
-        {u : unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ)) |
-          ‖((u : GL ι ℂ) : Matrix ι ι ℂ)‖ ≤ R}) ×ˢ {(1 : finiteAdelicUnitaryGroup E ι)}) := by
-    ext k
-    simp [e, adelicUnitaryGroup.archMatrixAt_eq_coe_proj_infinitePart, and_comm]
-  rw [hset, e.isCompact_preimage]
-  exact (isCompact_univ_pi fun _ ↦ unitaryGroupOf.isCompact_setOf_norm_le
-    (isUnit_diagonal_intCast_units s) R).prod isCompact_singleton
+  simpa only [Set.mem_singleton_iff] using
+    adelicUnitaryGroup.isCompact_setOf_finitePart_mem_and_norm_archMatrixAt_le s
+      isCompact_singleton (C := {1}) R
 
 /-! ### One step of reduction -/
 

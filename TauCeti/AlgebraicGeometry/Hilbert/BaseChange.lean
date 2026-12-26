@@ -100,7 +100,7 @@ variable {X S S' : Scheme.{u}} {f : X ⟶ S} {d : ℕ} {H : Over S}
 functor. -/
 def hilbertBaseChange :
     (hilbertFunctor (pullback.fst g f) d).RepresentableBy ((Over.pullback g).obj H) :=
-  ((Over.mapPullbackAdj g).representableByComp e).ofIso (hilbertFunctorBaseChangeIso f g d).symm
+  (Over.mapPullbackAdj g).representableByCompOfTypeIso (hilbertFunctorBaseChangeIso f g d) e
 
 /-- The ideal classified after base change is the ideal classified by the adjoint morphism,
 pulled back along the comparison of the two ambient schemes. -/
@@ -109,8 +109,7 @@ theorem hilbertBaseChange_homEquiv_val {T : Over S'} (t : T ⟶ (Over.pullback g
     ((e.hilbertBaseChange g).homEquiv t).val =
       (e.homEquiv (((Over.mapPullbackAdj g).homEquiv T H).symm t)).val.comap
         (pullbackRightPullbackFstIso g f T.hom).hom := by
-  simp only [hilbertBaseChange, Functor.RepresentableBy.ofIso, Equiv.trans_apply,
-    Adjunction.representableByComp_homEquiv_apply]
+  rw [hilbertBaseChange, Adjunction.representableByCompOfTypeIso_homEquiv_apply]
   exact hilbertFunctorBaseChangeIso_inv_app_val f g d T _
 
 /-- The universal ideal of the base-changed representation is the pullback of the original

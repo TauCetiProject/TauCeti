@@ -46,8 +46,8 @@ theorem card_sizes [Finite α] {m : Multiset ℕ} (hm : 0 ∉ m) (hs : m.sum = N
   rw [← Finpartition.card_filter_map_card_parts_eq_bell (Finset.univ : Finset α) hm
     (by rw [hs, Finset.card_univ, Nat.card_eq_fintype_card]), ← Fintype.card_subtype,
     ← Nat.card_eq_fintype_card]
-  exact Nat.card_congr (Finpartition.equivSetoid.symm.subtypeEquiv fun p => by
-    rw [sizes_def, Finpartition.equivSetoid_symm_apply])
+  exact Nat.card_congr (Finpartition.equivSetoid.symm.toEquiv.subtypeEquiv fun p => by
+    rw [sizes_def, OrderIso.coe_toEquiv, Finpartition.equivSetoid_symm_apply])
 
 /-- A multiset is the size multiset of a partition of `α` exactly when its entries are positive
 and add up to `Nat.card α`. -/

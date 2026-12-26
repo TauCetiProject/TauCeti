@@ -166,7 +166,7 @@ theorem chartComponent_tensorProductWithLp (hc : ContMDiffOn I 𝓘(ℝ, E) ∞ 
   refine (Distribution.tensorProduct_eq _ _ rfl fun φ ψ ↦ ?_).symm
   simp only [Distribution.transportCLM_apply, Trivialization.chartComponent_apply,
     tensorProductWithLp_apply]
-  rw [← Complex.ofReal_mul, ← tensorProduct_tensor]
+  rw [← map_mul, ← tensorProduct_tensor]
   congr 2
   -- The test of `M × N` extended from `φ ⊗ ψ` through the product chart is the tensor product of
   -- the tests extended from `φ` and `ψ`.

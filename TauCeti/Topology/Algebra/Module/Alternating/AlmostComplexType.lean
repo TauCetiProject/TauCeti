@@ -1145,16 +1145,19 @@ theorem IsOfType.map_update_smul (h : ω.IsOfType (I • ContinuousLinearMap.id 
 conjugate-linear in all arguments at once. -/
 theorem IsOfType.map_smul_univ_conj (h : ω.IsOfType (I • ContinuousLinearMap.id ℝ U) 0 k)
     (c : Fin k → ℂ) (v : Fin k → U) :
-    ω (fun a ↦ c a • v a) = (∏ a, conj (c a)) • ω v := by
-  classical
-  have key (s : Finset (Fin k)) :
-      ω (s.piecewise (fun a ↦ c a • v a) v) = (∏ a ∈ s, conj (c a)) • ω v := by
-    induction s using Finset.induction_on with
-    | empty => simp
-    | insert a s ha ih =>
-      rw [Finset.piecewise_insert, Finset.prod_insert ha, mul_smul, ← ih,
-        ← Finset.piecewise_eq_of_notMem s (fun a ↦ c a • v a) v ha, h.map_update_smul_conj]
-  simpa using key Finset.univ
+    ω (fun a ↦ c a • v a) = (∏ a, conj (c a)) • ω v :=
+  (MultilinearMap.mk' (σ := starRingEnd ℂ) ω (fun m i x y ↦ ω.map_update_add m i x y)
+    fun m i a x ↦ by
+      simpa using h.map_update_smul_conj (Function.update m i x) i a).map_smul_univ c v
+
+/-- On a complex vector space, a form of type `(k,0)` for multiplication by `i` is complex-linear
+in all arguments at once. -/
+theorem IsOfType.map_smul_univ (h : ω.IsOfType (I • ContinuousLinearMap.id ℝ U) k 0)
+    (c : Fin k → ℂ) (v : Fin k → U) :
+    ω (fun a ↦ c a • v a) = (∏ a, c a) • ω v :=
+  (MultilinearMap.mk' (σ := RingHom.id ℂ) ω (fun m i x y ↦ ω.map_update_add m i x y)
+    fun m i a x ↦ by
+      simpa using h.map_update_smul (Function.update m i x) i a).map_smul_univ c v
 
 /-- A form of type `(0,k)` on a finite complex coordinate space is determined by its values on
 families of coordinate vectors: its value on `v` is the sum, over all families `f` of

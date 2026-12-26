@@ -377,10 +377,7 @@ theorem projModelPoint_projModelMulBy_of_zsmul_eq_zero [DecidableEq L] {x y : L}
       Spec.map (CommRingCat.ofHom g) ≫ W.projModelZero := by
   rw [← projModelPointsEquiv_symm_some_projModelBaseChange W g h, Category.assoc,
     projModelPointsEquiv_symm_projModelBaseChange_projModelMulBy, hn,
-    ← projModelZero_projModelBaseChange]
-  congr 2
-  exact congrArg Subtype.val
-    ((Equiv.symm_apply_eq _).mpr (projModelPointsEquiv_projModelZero _).symm)
+    projModelPointsEquiv_symm_zero, projModelZero_projModelBaseChange]
 
 end FieldPoints
 
