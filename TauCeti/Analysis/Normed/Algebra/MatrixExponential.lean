@@ -74,7 +74,8 @@ exponential of its eigenvalue.
 
 * `Matrix.exp_series_hasSum_exp_apply`: the rational exponential series at a matrix entry.
 * `Matrix.exp_map`: applying a continuous ring homomorphism entrywise commutes with the
-  exponential.
+  exponential; `Matrix.exp_smul_map`: applying a continuous `𝕜`-algebra homomorphism entrywise
+  commutes with `M ↦ exp (c • M)` for `c : 𝕜`.
 * `Matrix.IsUpperTriangular.exp_submatrix`: restriction to order-connected index sets.
 * `Matrix.exp_apply_eq_of_forall_pow_apply_eq`: comparison of exponential entries through powers.
 * `Matrix.exp_mul_eq_mul_exp_of_mul_eq_mul`: a rectangular intertwiner also intertwines the
@@ -311,6 +312,16 @@ theorem exp_reindex {p q : Type*} [Fintype p] [Fintype q] [DecidableEq p] [Decid
   (NormedSpace.map_exp (Matrix.reindexRingEquiv R e) (continuous_id.matrix_reindex e e) M).symm
 
 end EntrySeries
+
+/-- Applying a continuous `𝕜`-algebra homomorphism to the entries of a matrix commutes with
+`M ↦ exp (c • M)`, for every scalar `c : 𝕜`. -/
+theorem exp_smul_map {𝕜 R S F l : Type*} [NormedField 𝕜] [NormedAlgebra ℚ 𝕜] [NormedRing R]
+    [NormedAlgebra 𝕜 R] [CompleteSpace R] [Ring S] [TopologicalSpace S] [IsTopologicalRing S]
+    [T2Space S] [Algebra 𝕜 S] [FunLike F R S] [AlgHomClass F 𝕜 R S] [Fintype l] [DecidableEq l]
+    (f : F) (hf : Continuous f) (c : 𝕜) (M : Matrix l l R) :
+    exp (c • M.map f) = (exp (c • M)).map f := by
+  let +nondep : NormedAlgebra ℚ R := .restrictScalars ℚ 𝕜 R
+  rw [← Matrix.map_smul _ _ fun a ↦ map_smul f c a, exp_map f hf]
 
 section StrictBlockTriangular
 

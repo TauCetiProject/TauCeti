@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
+import TauCeti.MeasureTheory.Function.L1Space.CenteredMoment
 import TauCeti.MeasureTheory.Group.Convolution.LIntegral
 
 /-!
@@ -30,7 +31,9 @@ measurable (`[OpensMeasurableSpace E]`), the characteristic function of every me
 continuous (`TauCeti.continuous_charFun_of_opensMeasurableSpace`), so the product of one
 characteristic function with the conjugate of another, and the squared distance between two
 characteristic functions, are integrable against every finite measure
-(`TauCeti.integrable_charFun_mul_conj_charFun`, `TauCeti.integrable_norm_charFun_sub_sq`).
+(`TauCeti.integrable_charFun_mul_conj_charFun`, `TauCeti.integrable_norm_charFun_sub_sq`), and a
+characteristic function `φ` is integrable against a locally finite measure as soon as
+`t ↦ ‖t‖ * ‖φ t‖` is (`MeasureTheory.Integrable.integrable_charFun_of_norm_mul`).
 There, the integral of `cos ⟪x, t⟫` against a finite measure is the real part of its
 characteristic function at `t` (`TauCeti.integral_cos_inner_eq_re_charFun`). On the real line,
 this reads `∫ x, cos (t * x) ∂μ = Re (charFun μ t)` (`TauCeti.integral_cos_mul_eq_re_charFun`),
@@ -160,6 +163,16 @@ theorem continuous_charFun_of_opensMeasurableSpace : Continuous (charFun μ) := 
     · fun_prop
   · rw [charFun_of_not_isFiniteMeasure hμ]
     exact continuous_zero
+
+/-- A characteristic function `φ` is integrable against a locally finite measure `ρ` as soon as
+`t ↦ ‖t‖ * ‖φ t‖` is: it is continuous, so integrable near the origin. The measure `μ` with
+characteristic function `φ` need not be finite. -/
+theorem _root_.MeasureTheory.Integrable.integrable_charFun_of_norm_mul {ρ : Measure E}
+    [IsLocallyFiniteMeasure ρ] (h : Integrable (fun t ↦ ‖t‖ * ‖charFun μ t‖) ρ) :
+    Integrable (charFun μ) ρ :=
+  have hφ : Continuous (charFun μ) := continuous_charFun_of_opensMeasurableSpace
+  (hφ.locallyIntegrable 0).integrable_of_integrable_dist_mul_norm hφ.aestronglyMeasurable
+    (by simpa using h)
 
 /-- The product of a characteristic function with the conjugate of another is integrable against
 every finite measure: it is continuous and bounded by `μ(E) ν(E)`. Neither `μ` nor `ν` needs to
