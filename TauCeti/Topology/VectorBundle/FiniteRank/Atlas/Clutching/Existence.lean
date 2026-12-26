@@ -22,7 +22,11 @@ vector bundle `F` over `B` can be clutched along every isomorphism `φ` of their
 they are the pullbacks of a bundle over `X`, compatibly with `φ`
 (`TauCeti.FiniteRankAtlas.essSurj_patchingFunctor_of_isPushout`). So bundles over `X` are equivalent
 to clutching data (`TauCeti.FiniteRankAtlas.clutchingEquivalence`). The inverse of this equivalence
-sends a clutching datum to the clutched bundle, functorially in `E`, `F` and `φ`.
+sends a clutching datum to the clutched bundle, functorially in `E`, `F` and `φ`. The natural
+isomorphisms `TauCeti.FiniteRankAtlas.clutchingInverseCompPullbackInlIso` and
+`TauCeti.FiniteRankAtlas.clutchingInverseCompPullbackInrIso` identify its pullbacks with `E` and
+`F`, and they differ by `φ` over `S`
+(`TauCeti.FiniteRankAtlas.pullbackMap_clutchingInverseCompPullbackInlIso_hom_app_comp`).
 
 The fibre of the clutched bundle at a point of `X` is the fibre of `F` or of `E` at a point over it,
 and the work is to find local frames. At a point that does not come from `B`, a local frame of `E`
@@ -316,11 +320,9 @@ variable (𝕜) in
 embedding, `A` is normal and paracompact and `B` is regular. Then real or complex bundles over `X`
 are equivalent to clutching data: triples of a bundle over `A`, a bundle over `B` and an isomorphism
 of their pullbacks to `S`. The inverse functor sends a clutching datum `(E, F, φ)` to the clutched
-bundle. The counit identifies the pullbacks of this bundle to `A` and `B` with `E` and `F`,
-compatibly with `φ` over `S` and naturally in the datum. -/
--- Expose the body, so that the functor is the patching functor by definition and the counit is a
--- family of isomorphisms from the pullbacks of the clutched bundles.
-@[expose] noncomputable def clutchingEquivalence [NormalSpace A] [ParacompactSpace A]
+bundle. Its pullbacks to `A` and `B` are `E` and `F`, by `clutchingInverseCompPullbackInlIso` and
+`clutchingInverseCompPullbackInrIso`, compatibly with `φ`. -/
+noncomputable def clutchingEquivalence [NormalSpace A] [ParacompactSpace A]
     [RegularSpace B] (sq : IsPushout m g i j) (hm : IsClosedEmbedding m) :
     FiniteRankAtlas 𝕜 X ≌ (pullbackFunctor 𝕜 m.hom) ⊡ (pullbackFunctor 𝕜 g.hom) :=
   have : (CategoricalPullback.patchingFunctor
@@ -337,6 +339,47 @@ compatibly with `φ` over `S` and naturally in the datum. -/
     (clutchingEquivalence 𝕜 sq hm).functor =
       CategoricalPullback.patchingFunctor
         (pullbackFunctorCompIsoOfCommSq 𝕜 sq.toCommSq.hom_comp_eq) := (rfl)
+
+variable (𝕜) in
+/-- The pullback to `A` of the bundle clutched from `(E, F, φ)` is `E`, naturally in the datum. -/
+noncomputable def clutchingInverseCompPullbackInlIso [NormalSpace A] [ParacompactSpace A]
+    [RegularSpace B] (sq : IsPushout m g i j) (hm : IsClosedEmbedding m) :
+    (clutchingEquivalence 𝕜 sq hm).inverse ⋙ pullbackFunctor 𝕜 i.hom ≅
+      CategoricalPullback.π₁ (pullbackFunctor 𝕜 m.hom) (pullbackFunctor 𝕜 g.hom) :=
+  Functor.isoWhiskerRight (clutchingEquivalence 𝕜 sq hm).counitIso (CategoricalPullback.π₁ _ _)
+
+variable (𝕜) in
+/-- The pullback to `B` of the bundle clutched from `(E, F, φ)` is `F`, naturally in the datum. -/
+noncomputable def clutchingInverseCompPullbackInrIso [NormalSpace A] [ParacompactSpace A]
+    [RegularSpace B] (sq : IsPushout m g i j) (hm : IsClosedEmbedding m) :
+    (clutchingEquivalence 𝕜 sq hm).inverse ⋙ pullbackFunctor 𝕜 j.hom ≅
+      CategoricalPullback.π₂ (pullbackFunctor 𝕜 m.hom) (pullbackFunctor 𝕜 g.hom) :=
+  Functor.isoWhiskerRight (clutchingEquivalence 𝕜 sq hm).counitIso (CategoricalPullback.π₂ _ _)
+
+/-- Over the attaching space, the identifications of the pullbacks of the clutched bundle with the
+two given bundles differ by the given isomorphism. -/
+theorem pullbackMap_clutchingInverseCompPullbackInlIso_hom_app_comp [NormalSpace A]
+    [ParacompactSpace A] [RegularSpace B] (sq : IsPushout m g i j) (hm : IsClosedEmbedding m)
+    (P : (pullbackFunctor 𝕜 m.hom) ⊡ (pullbackFunctor 𝕜 g.hom)) :
+    pullbackMap m.hom ((clutchingInverseCompPullbackInlIso 𝕜 sq hm).hom.app P) ≫ P.iso.hom =
+      (pullbackFunctorCompIsoOfCommSq 𝕜 sq.toCommSq.hom_comp_eq).hom.app
+          ((clutchingEquivalence 𝕜 sq hm).inverse.obj P) ≫
+        pullbackMap g.hom ((clutchingInverseCompPullbackInrIso 𝕜 sq hm).hom.app P) :=
+  -- The two isomorphisms are by definition the components of the counit.
+  ((clutchingEquivalence 𝕜 sq hm).counit.app P).w
+
+/-- Over the attaching space, the inverse identifications of the two given bundles with the
+pullbacks of the clutched bundle differ by the given isomorphism. By
+`pullbackMap_comp_hom_app_eq_iff`, this describes the gluing on the vectors of the bundles. -/
+theorem pullbackMap_clutchingInverseCompPullbackInlIso_inv_app_comp [NormalSpace A]
+    [ParacompactSpace A] [RegularSpace B] (sq : IsPushout m g i j) (hm : IsClosedEmbedding m)
+    (P : (pullbackFunctor 𝕜 m.hom) ⊡ (pullbackFunctor 𝕜 g.hom)) :
+    pullbackMap m.hom ((clutchingInverseCompPullbackInlIso 𝕜 sq hm).inv.app P) ≫
+        (pullbackFunctorCompIsoOfCommSq 𝕜 sq.toCommSq.hom_comp_eq).hom.app
+          ((clutchingEquivalence 𝕜 sq hm).inverse.obj P) =
+      P.iso.hom ≫ pullbackMap g.hom ((clutchingInverseCompPullbackInrIso 𝕜 sq hm).inv.app P) :=
+  -- The two isomorphisms are by definition the components of the counit.
+  ((clutchingEquivalence 𝕜 sq hm).counitInv.app P).w
 
 end RCLike
 
