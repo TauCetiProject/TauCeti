@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.PiTensorProduct.Finite
 public import TauCeti.LinearAlgebra.TensorPower.Basic
 public import TauCeti.RepresentationTheory.FDRep.Basic
 public import TauCeti.RepresentationTheory.Tensor.Pi.Basic
+import TauCeti.LinearAlgebra.PiTensorProduct.Basic
 import TauCeti.LinearAlgebra.PiTensorProduct.Trace
 import TauCeti.LinearAlgebra.TensorSquare
 
@@ -213,14 +214,9 @@ theorem addMonoidHom_ext {N : Type*} [AddCommGroup N] {φ ψ : DiagonalTensorPow
 /-- If `n` kills `M`, then it kills every positive tensor power of `M`. -/
 theorem nsmul_eq_zero {n : ℕ} (hM : ∀ x : M, n • x = 0) (hh : h ≠ 0)
     (t : DiagonalTensorPower G M h) : n • t = 0 := by
-  refine DFunLike.congr_fun (addMonoidHom_ext (φ := nsmulAddMonoidHom n) (ψ := 0) fun x ↦ ?_) t
-  let i : Fin h := ⟨0, Nat.pos_of_ne_zero hh⟩
-  -- a pure tensor is linear in its factor `x i`, so `n` can be moved there, where it gives `0`
-  have hx : n • PiTensorProduct.tprod ℤ x =
-      PiTensorProduct.tprod ℤ (Function.update x i (n • x i)) := by
-    simp [← natCast_zsmul]
-  rw [nsmulAddMonoidHom_apply, zero_apply, ← equiv_tprod, ← map_nsmul, hx, hM,
-    MultilinearMap.map_update_zero, map_zero]
+  obtain ⟨t, rfl⟩ := (equiv G M h).surjective t
+  rw [← map_nsmul, ← natCast_zsmul, PiTensorProduct.smul_eq_zero_of_forall_smul_eq_zero t
+    ⟨0, Nat.pos_of_ne_zero hh⟩ fun x ↦ by rw [natCast_zsmul, hM], map_zero]
 
 /-! ### The diagonal action -/
 
