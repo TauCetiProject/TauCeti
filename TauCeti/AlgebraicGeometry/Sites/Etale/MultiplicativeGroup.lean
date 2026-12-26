@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Sites.AffineEtale
+public import Mathlib.CategoryTheory.Sites.SheafCohomology.Basic
 public import TauCeti.AlgebraicGeometry.Sites.Big.GmGrp
 public import TauCeti.AlgebraicGeometry.Sites.Big.StructureSheaf
 public import TauCeti.AlgebraicGeometry.Sites.Fpqc
@@ -33,6 +35,9 @@ is not invertible on `S`.
 
 * `AlgebraicGeometry.Scheme.GmEtale S`, `AlgebraicGeometry.Scheme.muEtale S n`: the sheaves `𝔾_m`
   and `μ_n` on the small étale site of `S`, written additively.
+* `AlgebraicGeometry.Scheme.unitsEquivGmEtaleH0` identifies the global units of `S` with
+  `H⁰(S_ét, 𝔾_m)`. Its inverse evaluates a class at the terminal object. For the default
+  `HasExt` instance, import `Mathlib.CategoryTheory.Abelian.GrothendieckCategory.HasExt`.
 * `AlgebraicGeometry.Scheme.restrictSmallEtaleGmGrpIso`: the big étale group sheaf `𝔾_m`
   restricts to the group sheaf underlying `GmEtale S`.
 * `AlgebraicGeometry.Scheme.muToGmEtale`, `AlgebraicGeometry.Scheme.powHomEtale`: the inclusion
@@ -70,6 +75,35 @@ of `𝔾_m` to the small étale site is `U ↦ Γ(U, 𝒪_U)ˣ`. -/
 lemma GmEtale_obj (U : S.Etale) :
     (GmEtale S).obj.obj (op U) = AddCommGrpCat.of (Additive Γ(U.left, ⊤)ˣ) :=
   rfl
+
+section DegreeZero
+
+universe w
+
+variable (X : Scheme.{u}) [HasExt.{w} (Sheaf (smallEtaleTopology X) AddCommGrpCat.{u})]
+
+/-- Global units identify with degree-zero cohomology of the small étale sheaf of units. -/
+noncomputable def unitsEquivGmEtaleH0 : Γ(X, ⊤)ˣ ≃* Multiplicative ((GmEtale X).H 0) :=
+  -- By `GmEtale_obj` (rfl), sections over the terminal object `Etale.mk (𝟙 X)`
+  -- are definitionally `Additive Γ(X, ⊤)ˣ`.
+  AddEquiv.toMultiplicativeRight (Sheaf.H.equiv₀ (GmEtale X) (Etale.mkIdTerminal X)).symm
+
+/-- The class of a global unit corresponds to its section over the terminal object. -/
+@[simp]
+lemma unitsEquivGmEtaleH0_apply (x : Γ(X, ⊤)ˣ) :
+    unitsEquivGmEtaleH0 X x =
+      .ofAdd ((Sheaf.H.equiv₀ (GmEtale X) (Etale.mkIdTerminal X)).symm (Additive.ofMul x)) :=
+  AddEquiv.toMultiplicativeRight_apply_apply _ x
+
+/-- A class in degree zero corresponds to the unit given by its section over the terminal object. -/
+@[simp]
+lemma unitsEquivGmEtaleH0_symm_apply (y : Multiplicative ((GmEtale X).H 0)) :
+    (unitsEquivGmEtaleH0 X).symm y =
+      (Sheaf.H.equiv₀ (GmEtale X) (Etale.mkIdTerminal X) y.toAdd : Additive Γ(X, ⊤)ˣ).toMul :=
+  -- By `GmEtale_obj` (rfl), sections over the terminal object are `Additive Γ(X, ⊤)ˣ`.
+  (rfl)
+
+end DegreeZero
 
 /-- The value of `μ_n` on an étale `U ⟶ S` is the group of `n`-th roots of unity of
 `Γ(U, 𝒪_U)`. -/
@@ -164,6 +198,11 @@ lemma muToGmEtale_app_apply (n : ℕ) (U : S.Etale) (u : Additive (rootsOfUnity 
 lemma powHomEtale_app_apply (n : ℕ) (U : S.Etale) (t : Additive Γ(U.left, ⊤)ˣ) :
     (powHomEtale S n).hom.app (op U) t = Additive.ofMul (t.toMul ^ n) :=
   powHom_app_apply S n ((Etale.forget S).obj U) t
+
+/-- On the small étale site, raising units to the `n`-th power is multiplication by `n`
+in additive notation. -/
+lemma powHomEtale_eq_nsmul_id (n : ℕ) : powHomEtale S n = n • 𝟙 (GmEtale S) := by
+  rw [powHomEtale, powHom_eq_nsmul_id, Functor.map_nsmul, CategoryTheory.Functor.map_id]
 
 /-- The inclusion `μ_n ⟶ 𝔾_m` followed by the `n`-th power map is zero. -/
 @[reassoc (attr := simp)]
