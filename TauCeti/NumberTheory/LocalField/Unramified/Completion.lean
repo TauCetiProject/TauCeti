@@ -126,6 +126,15 @@ instance unramifiedUniformContinuousConstSMul : UniformContinuousConstSMul E (Un
   haveI := IsScalarTower.continuousConstSMul E (Unramified E) (Unramified E)
   uniformContinuousConstSMul_of_continuousConstSMul E (Unramified E)
 
+/-- For an extension `E'` of `E`, multiplication by a scalar of `E` is uniformly continuous on the
+maximal unramified extension of `E'`, which makes `Breve E'` an algebra over `E`. -/
+instance unramifiedUniformContinuousConstSMulOfAlgebra (E' : Type*) [Field E'] [ValuativeRel E']
+    [TopologicalSpace E'] [IsNonarchimedeanLocalField E'] [Algebra E E'] :
+    UniformContinuousConstSMul E (Unramified E') where
+  uniformContinuous_const_smul c := by
+    simpa only [algebraMap_smul] using
+      uniformContinuous_const_smul (M := E') (X := Unramified E') (algebraMap E E' c)
+
 /-- **The arithmetic Frobenius of `E^{ur}/E`**: the automorphism raising every root of every
 polynomial `X^{q^n} − X`, `n ≠ 0`, to the `q`-th power (see
 `TauCeti.maximalUnramifiedFrobenius_apply_of_pow_natCard_pow_eq_self`). -/
