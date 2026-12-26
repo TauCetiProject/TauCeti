@@ -9,6 +9,8 @@ public import TauCeti.Algebra.Module.ZLattice.FiniteQuotient
 public import TauCeti.Algebra.Module.ZLattice.Family.LogGauge.ContMDiff
 public import TauCeti.Algebra.Module.ZLattice.Family.MultipleFiber
 public import TauCeti.Geometry.Manifold.Algebra.Quotient.OrbitRel
+import TauCeti.RingTheory.RootsOfUnity.Basic
+import TauCeti.RingTheory.RootsOfUnity.Complex.Exp
 
 /-!
 # The central fibre of a logarithmic transform is a torus
@@ -121,14 +123,8 @@ theorem mk_mem_orbit_logTranslationFiberMulAction_iff (v w : E) :
   · intro hw
     obtain ⟨ζ, hζw⟩ := mem_orbit_iff.1 hw
     -- Write `ζ = exp (2πik/m)`.
-    obtain ⟨i, -, hi⟩ := (Complex.mem_rootsOfUnity m _).1 ζ.property
-    have hk : exp ((i : ℤ) * (2 * π * I / m)) = ((ζ : ℂˣ) : ℂ) := by
-      rw [← hi]
-      congr 1
-      push_cast
-      ring
-    generalize (i : ℤ) = k at hk
-    rw [logTranslationFiberMulAction_smul_mk P l hu₀ hk,
+    obtain ⟨k, rfl⟩ := (isPrimitiveRoot_exp m (NeZero.ne m)).toRootsOfUnity_zpow_surjective ζ
+    rw [logTranslationFiberMulAction_smul_mk P l hu₀ (coe_toRootsOfUnity_exp_zpow m k).symm,
       Submodule.orbitRelQuotient_mk_eq_mk_iff] at hζw
     rw [show w - v = -(v + k • u - w) + k • u by abel]
     exact Submodule.add_mem _ (Submodule.mem_sup_left (Submodule.neg_mem _ hζw))
@@ -137,12 +133,8 @@ theorem mk_mem_orbit_logTranslationFiberMulAction_iff (v w : E) :
     obtain ⟨a, ha, b, hb, hab⟩ := Submodule.mem_sup.1 h
     obtain ⟨k, rfl⟩ := Submodule.mem_span_singleton.1 hb
     -- The root of unity `exp (2πik/m)` translates by `k • u`.
-    have hζ : exp (k * (2 * π * I / m)) =
-        (((isPrimitiveRoot_exp m (NeZero.ne m)).toRootsOfUnity ^ k : rootsOfUnity m ℂ) : ℂˣ) := by
-      rw [exp_intCast_mul, Subgroup.coe_zpow, Units.val_zpow_eq_zpow_val,
-        IsPrimitiveRoot.val_toRootsOfUnity_coe]
     refine mem_orbit_iff.2 ⟨(isPrimitiveRoot_exp m (NeZero.ne m)).toRootsOfUnity ^ k, ?_⟩
-    rw [logTranslationFiberMulAction_smul_mk P l hu₀ hζ,
+    rw [logTranslationFiberMulAction_smul_mk P l hu₀ (coe_toRootsOfUnity_exp_zpow m k).symm,
       Submodule.orbitRelQuotient_mk_eq_mk_iff,
       show v + k • u - w = -a by
         rw [← sub_eq_zero, show v + k • u - w - -a = a + k • u - (w - v) by abel, hab, sub_self]]

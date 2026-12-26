@@ -10,6 +10,8 @@ public import TauCeti.Algebra.Module.ZLattice.Family.CyclicQuotient
 public import TauCeti.Algebra.Module.ZLattice.Family.Gauge
 public import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Deriv
+import TauCeti.RingTheory.RootsOfUnity.Basic
+import TauCeti.RingTheory.RootsOfUnity.Complex.Exp
 
 /-!
 # The logarithmic gauge of a cyclic quotient of a family of tori
@@ -52,6 +54,12 @@ quotient need not be locally a family of tori there.
 * `TauCeti.torusFamilyLogGauge`: the logarithmic gauge `X → Y`, meaningful over `z ≠ 0`.
 * `TauCeti.torusFamilyLogGaugeEquiv`: the equivalence `Q* ≃ Y*` over `D_t*`.
 * `TauCeti.torusFamilyLogGaugeHomeomorph`: the same equivalence as a homeomorphism.
+* `TauCeti.torusFamilyLogGaugeSymmInclusion`: its inverse, as a continuous map `Y* → Q`.
+
+## Main results
+
+* `TauCeti.logTranslationQuotient_mk_eq_mk_iff`: when two points of `D_z × E` have the same image
+  in `Q`.
 
 ## References
 
@@ -220,6 +228,48 @@ theorem logTranslationMulAction_smul_mk_of_exp_two_pi_I_div_eq {ζ : rootsOfUnit
     ζ • (Quotient.mk _ (z, e) : AddAction.orbitRel.Quotient Λ (rootsOfUnityBall m r × E)) =
       Quotient.mk _ (ζ • z, e + (m : ℂ)⁻¹ • P (rootsOfUnityBall.powMap m r z) l) := by
   rw [logTranslationMulAction_smul_mk_of_exp_eq P l hζ, div_div_cancel_left₀ two_pi_I_ne_zero]
+
+/-- **The rotations on representatives.** The rotation by `ζ = exp (2πik / m)` sends `[z, v]` to
+`[z', v']` exactly when `z' = ζ z` and `v'` differs from `v` by a period at `z ^ m` plus
+`k · P (z ^ m) l / m`. -/
+private theorem logTranslationMulAction_smul_mk_eq_mk_iff {ζ : rootsOfUnity m ℂ} {k : ℤ}
+    (hk : exp (k * (2 * π * I / m)) = ((ζ : ℂˣ) : ℂ)) (z z' : rootsOfUnityBall m r) (v v' : E) :
+    letI := periodAddAction (powPullbackPeriod m r P)
+    letI := logTranslationMulAction P l
+    ζ • (Quotient.mk _ (z, v) : AddAction.orbitRel.Quotient Λ (rootsOfUnityBall m r × E)) =
+        Quotient.mk _ (z', v') ↔
+      z' = ζ • z ∧ ∃ μ, v' = v + powPullbackPeriod m r P z μ +
+        k • ((m : ℂ)⁻¹ • powPullbackPeriod m r P z l) := by
+  let _ := periodAddAction (powPullbackPeriod m r P)
+  let _ := logTranslationMulAction P l
+  rw [logTranslationMulAction_smul_mk_of_exp_eq P l hk, eq_comm, Quotient.eq,
+    AddAction.orbitRel_apply, mem_orbit_periodAddAction_iff,
+    show k * (2 * π * I / m) / (2 * π * I) = k * (m : ℂ)⁻¹ by field_simp [two_pi_I_ne_zero],
+    mul_smul, Int.cast_smul_eq_zsmul]
+  simp only [powPullbackPeriod_apply, rootsOfUnityBall.powMap_smul, LinearMap.mem_range]
+  refine and_congr_right fun _ ↦ exists_congr fun μ ↦ ?_
+  rw [eq_sub_iff_add_eq', eq_comm, add_right_comm]
+
+/-- **The orbit relation of the cyclic quotient.** Two points `(z, v)` and `(z', v')` of `D_z × E`
+have the same image in `Q = X / C_m` exactly when `z'` is the rotation of `z` by the `k`-th power of
+`exp (2πi / m)`, and `v'` differs from `v` by a period at `z ^ m` plus `k · P (z ^ m) l / m`, for
+some integer `k`. -/
+theorem logTranslationQuotient_mk_eq_mk_iff (z z' : rootsOfUnityBall m r) (v v' : E) :
+    letI := periodAddAction (powPullbackPeriod m r P)
+    letI := logTranslationMulAction P l
+    (Quotient.mk _ (Quotient.mk _ (z', v')) : orbitRel.Quotient (rootsOfUnity m ℂ)
+        (AddAction.orbitRel.Quotient Λ (rootsOfUnityBall m r × E))) =
+      Quotient.mk _ (Quotient.mk _ (z, v)) ↔
+    ∃ (k : ℤ) (μ : Λ), (z' : ℂ) = exp (k * (2 * π * I / m)) * z ∧
+      v' = v + powPullbackPeriod m r P z μ + k • ((m : ℂ)⁻¹ • powPullbackPeriod m r P z l) := by
+  let _ := periodAddAction (powPullbackPeriod m r P)
+  let _ := logTranslationMulAction P l
+  rw [Quotient.eq, orbitRel_apply, mem_orbit_iff,
+    (isPrimitiveRoot_exp m (NeZero.ne m)).toRootsOfUnity_zpow_surjective.exists]
+  refine exists_congr fun k ↦ ?_
+  have hk := coe_toRootsOfUnity_exp_zpow m k
+  rw [logTranslationMulAction_smul_mk_eq_mk_iff P l hk.symm, exists_and_left, Subtype.ext_iff,
+    SubMulAction.val_smul, rootsOfUnity.smul_eq_mul, hk]
 
 /-! ### The logarithmic gauge -/
 
@@ -539,7 +589,7 @@ variable [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul ℂ E]
 
 include hcont in
 /-- The orbit map `D_z × E → Q` of the cyclic quotient is an open quotient map. -/
-private theorem isOpenQuotientMap_logTranslationQuotient_mk :
+theorem isOpenQuotientMap_logTranslationQuotient_mk :
     letI := periodAddAction (powPullbackPeriod m r P)
     letI := logTranslationMulAction P l
     IsOpenQuotientMap (fun p : rootsOfUnityBall m r × E ↦
@@ -707,6 +757,33 @@ noncomputable def torusFamilyLogGaugeHomeomorph :
 @[simp] theorem coe_torusFamilyLogGaugeHomeomorph_symm :
     ⇑(torusFamilyLogGaugeHomeomorph P l hr hcont).symm = (torusFamilyLogGaugeEquiv P l hr).symm :=
   (rfl)
+
+/-- **The punctured family inside the cyclic quotient.** The continuous map `Y* → Q` which is the
+inverse of the identification `G : Q* ≃ Y*` of `TauCeti.torusFamilyLogGaugeEquiv`, followed by the
+inclusion `Q* ⊆ Q`, where `Y` is the family with periods `P` over the disc of radius `r ^ m`. -/
+noncomputable def torusFamilyLogGaugeSymmInclusion :
+    letI := periodAddAction P
+    letI := periodAddAction (powPullbackPeriod m r P)
+    letI := logTranslationMulAction P l
+    C({y : AddAction.orbitRel.Quotient Λ (Metric.ball (0 : ℂ) (r ^ m) × E) //
+        ((torusFamilyProjection P y : Metric.ball (0 : ℂ) (r ^ m)) : ℂ) ≠ 0},
+      orbitRel.Quotient (rootsOfUnity m ℂ)
+        (AddAction.orbitRel.Quotient Λ (rootsOfUnityBall m r × E))) :=
+  letI := periodAddAction P
+  letI := periodAddAction (powPullbackPeriod m r P)
+  letI := logTranslationMulAction P l
+  ⟨fun y ↦ ((torusFamilyLogGaugeHomeomorph P l hr hcont).symm y).val,
+    continuous_subtypeVal.comp (torusFamilyLogGaugeHomeomorph P l hr hcont).symm.continuous⟩
+
+/-- The inclusion of the punctured family is the inverse of the gauge identification. -/
+@[simp]
+theorem torusFamilyLogGaugeSymmInclusion_apply
+    (y : letI := periodAddAction P
+      {y : AddAction.orbitRel.Quotient Λ (Metric.ball (0 : ℂ) (r ^ m) × E) //
+        ((torusFamilyProjection P y : Metric.ball (0 : ℂ) (r ^ m)) : ℂ) ≠ 0}) :
+    torusFamilyLogGaugeSymmInclusion P l hr hcont y =
+      ((torusFamilyLogGaugeEquiv P l hr).symm y).val :=
+  congrArg Subtype.val (congrFun (coe_torusFamilyLogGaugeHomeomorph_symm P l hr hcont) y)
 
 end Topology
 
