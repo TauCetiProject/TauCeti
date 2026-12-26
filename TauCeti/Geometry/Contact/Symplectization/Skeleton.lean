@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Geometry.Contact.Symplectization.Basic
 public import TauCeti.Geometry.Symplectic.Liouville.Skeleton
-import TauCeti.Geometry.Manifold.Flow.NormedSpace
-import TauCeti.Geometry.Manifold.IntegralCurve.Prod
+import TauCeti.Geometry.Manifold.Flow.Prod
+import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 
 /-!
 # Escape on a symplectization
@@ -16,7 +16,6 @@ import TauCeti.Geometry.Manifold.IntegralCurve.Prod
 The Liouville field of the symplectization form translates the real coordinate. Forward
 escape makes the skeleton empty. Every orbit meets the strip $[0,1] × M$, compact for
 compact $M$, but backward escape excludes a Liouville completion when $M$ is nonempty.
-See Wrapped Fukaya Categories Dictionary §1.1.
 -/
 
 public section
@@ -27,47 +26,27 @@ open scoped Manifold ContDiff
 namespace TauCeti
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
-  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [T2Space M]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
 
-section Translation
-
-variable [IsManifold I 1 M] [BoundarylessManifold I M]
-
-/-- The flow of the Liouville field of a symplectization is translation in the real factor. -/
-theorem flowOf_symplectization (t : ℝ) (p : ℝ × M) :
-    flowOf (Manifold.prodVectorField (constVectorField (1 : ℝ))
-      (0 : (x : M) → TangentSpace I x)) t p = (p.1 + t, p.2) := by
-  have hγ : IsMIntegralCurve (fun s : ℝ ↦ (p.1 + s • (1 : ℝ), p.2))
-      (Manifold.prodVectorField (constVectorField (1 : ℝ)) (0 : (x : M) → TangentSpace I x)) :=
-    Manifold.isMIntegralCurve_prodVectorField_iff.mpr
-      ⟨by rw [constVectorField_eq]; exact isMIntegralCurve_translation 1 p.1,
-        isMIntegralCurve_const rfl⟩
-  simpa only [smul_eq_mul, mul_one, add_zero, Prod.mk.eta] using!
-    flowOf_eq_of_isMIntegralCurve (Manifold.contMDiff_prodVectorField
-      (contMDiff_constVectorField 1) (Bundle.contMDiff_zeroSection ℝ (TangentSpace I))) hγ t
-
-/-- Every orbit meets the unit strip, even though no compact domain traps its negative end. -/
-theorem exists_flowOf_symplectization_mem_strip (p : ℝ × M) :
+/-- Every orbit of the unit translation field meets the strip `[0, 1] × M`. -/
+theorem exists_flowOf_prodVectorField_constVectorField_one_zero_mem_Icc_prod_univ (p : ℝ × M) :
     ∃ t : ℝ, flowOf (Manifold.prodVectorField (constVectorField (1 : ℝ))
       (0 : (x : M) → TangentSpace I x)) t p ∈ Icc (0 : ℝ) 1 ×ˢ univ := by
-  exact ⟨-p.1, by rw [flowOf_symplectization]; simp⟩
+  exact ⟨-p.1, by constructor <;> simp⟩
 
 /-- The skeleton of the symplectization is empty, since every point escapes forwards. -/
-theorem liouvilleSkeleton_symplectization :
+theorem liouvilleSkeleton_prodVectorField_constVectorField_one_zero :
     liouvilleSkeleton (Manifold.prodVectorField (constVectorField (1 : ℝ))
       (0 : (x : M) → TangentSpace I x)) = ∅ := by
   refine eq_empty_of_forall_notMem fun p ↦ notMem_liouvilleSkeleton_of_tendsto_atTop
     continuous_fst ?_
-  simp only [flowOf_symplectization]
+  simp only [fst_flowOf_prodVectorField_constVectorField_one_zero]
   exact tendsto_atTop_add_const_left _ _ tendsto_id
 
-end Translation
-
-/-- A nonempty symplectization cannot be a Liouville completion with its standard primitive.
-At a minimum of the real coordinate on the domain, backward invariance would give a
-point with strictly smaller coordinate. -/
+/-- For nonempty `M`, no subset of `ℝ × M` has the symplectization as its Liouville
+completion with the standard primitive, for any two-form. -/
 theorem SmoothForm.not_isLiouvilleCompletion_symplectization [IsManifold I ∞ M]
-    [BoundarylessManifold I M] [Nonempty M] (α : SmoothForm I M ℝ 1)
+    [Nonempty M] (α : SmoothForm I M ℝ 1)
     (σ : SmoothTwoForm (𝓘(ℝ).prod I) (ℝ × M)) (W : Set (ℝ × M)) :
     ¬IsLiouvilleCompletion σ α.symplectization W := by
   intro h
@@ -78,8 +57,13 @@ theorem SmoothForm.not_isLiouvilleCompletion_symplectization [IsManifold I ∞ M
   obtain ⟨y⟩ := ‹Nonempty M›
   obtain ⟨t, ht⟩ := h.exists_flowOf_mem hZ (0, y)
   obtain ⟨p, hp, hmin⟩ := h.isCompact.exists_isMinOn ⟨_, ht⟩ continuous_fst.continuousOn
-  have hm := h.flowOf_neg_mem hZ (h.isCompleteVectorField hZ) hp zero_le_one
-  rw [flowOf_symplectization] at hm
-  exact (add_lt_of_neg_right p.1 (neg_lt_zero.mpr zero_lt_one)).not_ge (hmin hm)
+  obtain ⟨f, c, hf, rfl, hfc⟩ := h.toIsLiouvilleDomain.exists_sublevel_of_interior_eq hZ
+  have hγ := Manifold.isMIntegralCurve_prodVectorField_constVectorField_one_zero (I := I) p
+  have hm := (hγ.isMIntegralCurveOn univ).apply_lt_of_apply_le (f := f) (c := c)
+    (a := -1) (b := 0) isOpen_univ (subset_univ _) (hf.comp hγ.continuous).continuousOn
+    (fun _ _ he ↦ ⟨(hfc _ he).1.mdifferentiableAt (by simp), (hfc _ he).2⟩)
+    (by simpa using (show f p ≤ c from hp)) (t := -1) ⟨le_rfl, neg_one_lt_zero⟩
+  exact (add_lt_of_neg_right p.1 neg_one_lt_zero).not_ge (hmin (show
+    (p.1 + -1, p.2) ∈ {x | f x ≤ c} from hm.le))
 
 end TauCeti

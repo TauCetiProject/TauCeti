@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Contact.Symplectization.Basic
 public import TauCeti.Geometry.Manifold.Flow.NormedSpace
+import TauCeti.Geometry.Manifold.Flow.Prod
 public import TauCeti.Geometry.Manifold.IntegralCurve.Prod
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
@@ -239,11 +240,7 @@ theorem isMIntegralCurve_glueInr
         (Φ.glueForm hl hr α β.symplectization hαβ).val)
     (y : ℝ × S) :
     IsMIntegralCurve (fun τ ↦ Φ.toOpenPartialHomeomorph.glueInr (y.1 + τ, y.2)) Z := by
-  have hline : IsMIntegralCurve (fun τ : ℝ ↦ ((y.1 + τ, y.2) : ℝ × S))
-      (prodVectorField (constVectorField (1 : ℝ)) (0 : (s : S) → TangentSpace J s)) := by
-    refine isMIntegralCurve_prodVectorField_iff.2 ⟨?_, isMIntegralCurve_const rfl⟩
-    rw [constVectorField_eq]
-    simpa only [smul_eq_mul, mul_one] using isMIntegralCurve_translation (1 : ℝ) y.1
+  have hline := isMIntegralCurve_prodVectorField_constVectorField_one_zero (I := J) y
   rw [isMIntegralCurve_iff_isMIntegralCurveOn] at hline ⊢
   exact hline.map_of_mfderiv_eq (fun _ _ ↦ (hr _).mdifferentiableAt (by simp))
     fun τ _ ↦ mfderiv_glueInr_apply_prodVectorField hω hZ _
