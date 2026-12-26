@@ -72,7 +72,8 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 /-- **The slicing inequality as an inequality of measures.** For a locally normal `(k + 1)`-current
 `T` and a function `u` that is `L`-Lipschitz on `Ω`, such that the image `u_* ‖T‖` of the mass
 measure is locally finite, the measure on the levels with density `t ↦ M(⟨T, u, t⟩)` is at most
-`(k + 1) L` times `u_* ‖T‖`. If `T` has finite mass, `u_* ‖T‖` is finite. -/
+`(k + 1) L` times `u_* ‖T‖`. If `T` has finite mass, `u_* ‖T‖` is finite
+(`Distribution.isFiniteMeasure_massMeasure_iff`). -/
 theorem withDensity_mass_slice_le_of_lipschitzOnWith
     [IsLocallyFiniteMeasure ((massMeasure T).map fun x : Ω ↦ u x)] (hT : IsLocallyNormal T)
     (hu : LipschitzOnWith L u Ω) :
@@ -91,8 +92,7 @@ private theorem lintegral_mul_mass_slice_le_of_mass_ne_top [SecondCountableTopol
     (hh : Measurable h) :
     ∫⁻ t, h t * mass (slice T u t) ≤ (k + 1) * L * ∫⁻ x, h (u x) ∂massMeasure T := by
   have hum : Measurable fun x : Ω ↦ u x := hu.continuousOn.domRestrict.measurable
-  have : IsFiniteMeasure (massMeasure T) :=
-    ⟨by rw [massMeasure_univ hT.hasLocallyFiniteMass]; exact hfin.lt_top⟩
+  have := (isFiniteMeasure_massMeasure_iff hT.hasLocallyFiniteMass).2 hfin
   calc ∫⁻ t, h t * mass (slice T u t)
       = ∫⁻ t, h t ∂volume.withDensity fun t ↦ mass (slice T u t) := by
         rw [lintegral_withDensity_eq_lintegral_mul _ (measurable_mass_slice T u) hh]
@@ -138,9 +138,9 @@ theorem lintegral_mul_mass_slice_le_of_lipschitzOnWith [SecondCountableTopology 
   -- The mass measure of `S n` is that of `T` restricted to `V n`.
   have hmap : (massMeasure (S n)).map (inclusion (hle n)) =
       (massMeasure T).restrict ((↑) ⁻¹' (V n : Set E)) := by
-    rw [← massMeasure_congr (T := T.toLinearMap) (S := T) rfl,
-      ← map_massMeasure_comp_monoCLM hT.hasLocallyFiniteMass (hle n)]
-    exact congrArg (Measure.map _) (massMeasure_congr rfl)
+    rw [massMeasure_clm_comp_monoCLM hT.hasLocallyFiniteMass (hle n),
+      (Opens.isOpenEmbedding_of_le (hle n)).measurableEmbedding.map_comap]
+    exact congrArg _ (range_inclusion (hle n))
   calc ∫⁻ x, h (u x) ∂massMeasure (S n)
       = ∫⁻ x, h (u x) ∂(massMeasure T).restrict ((↑) ⁻¹' (V n : Set E)) := by
         rw [← hmap]
