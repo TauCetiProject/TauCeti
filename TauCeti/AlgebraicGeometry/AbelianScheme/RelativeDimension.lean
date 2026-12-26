@@ -52,6 +52,8 @@ one) is an isomorphism (`AlgebraicGeometry.Scheme.Hom.isIso_of_comp_eq_id_of_unr
   the fibre of `A` over `s` has relative dimension `A.relativeDimension s` at every point.
 * `AbelianScheme.smoothOfRelativeDimension_baseChange_fromSpecResidueField`: the fibre of `A` over
   `s`, its base change to `Spec κ(s)`, is smooth of relative dimension `A.relativeDimension s`.
+* `TauCeti.AlgebraicGeometry.AbelianScheme.smoothOfRelativeDimension_closedPoint`: an abelian
+  scheme over a field is smooth of relative dimension its relative dimension at the unique point.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.relativeDimension_identity`: the identity abelian
   scheme has relative dimension zero.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.relativeDimension_eq_of_iso`: abelian schemes with
@@ -135,6 +137,15 @@ theorem smoothOfRelativeDimension_baseChange_fromSpecResidueField (A : AbelianSc
     SmoothOfRelativeDimension (A.relativeDimension s)
       (A.baseChange (S.fromSpecResidueField s)).toOver.hom :=
   (smoothOfRelativeDimension_iff _ _).mpr (A.relativeDimension_baseChange_fromSpecResidueField s)
+
+/-- An abelian scheme `A` over a field `K` is smooth over `Spec K` of relative dimension its
+relative dimension at the point of `Spec K`. -/
+instance smoothOfRelativeDimension_closedPoint {K : Type u} [Field K]
+    (A : AbelianScheme (Spec (.of K))) :
+    SmoothOfRelativeDimension (A.relativeDimension (IsLocalRing.closedPoint K)) A.toOver.hom := by
+  have : Subsingleton (Spec (.of K)) := inferInstanceAs (Subsingleton (PrimeSpectrum K))
+  exact (A.smoothOfRelativeDimension_iff _).mpr fun s ↦
+    congrArg A.relativeDimension (Subsingleton.elim s (IsLocalRing.closedPoint K))
 
 /-- The identity abelian scheme has relative dimension zero. -/
 @[simp]
