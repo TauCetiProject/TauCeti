@@ -9,7 +9,8 @@ public import TauCeti.Algebra.Category.CommAlgCat.FinitePresentation
 public import TauCeti.RingTheory.Syntomic.IndSyntomic
 import Mathlib.Algebra.MvPolynomial.Supported
 import TauCeti.RingTheory.Flat.AlgHomFactorization
-import TauCeti.RingTheory.Flat.FaithfullyFlat.Algebra
+import TauCeti.RingTheory.MvPolynomial.Flat
+import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
 # Ind-fppf algebras
@@ -37,10 +38,10 @@ flat but not ind-fppf (an example recorded in Česnavičius–Scholze, footnote 
   if and only if it is faithfully flat and every map from a finitely presented algebra to `S`
   factors through a flat finitely presented algebra.
 * `TauCeti.Algebra.IsIndFppf.of_isIndSyntomic`: a faithfully flat ind-syntomic algebra is ind-fppf.
-* `TauCeti.Algebra.IsIndFppf.of_isColimit`: a small filtered colimit of ind-fppf algebras, in
-  particular of faithfully flat finitely presented algebras, is ind-fppf.
-* `TauCeti.Algebra.IsIndFppf.of_isColimit_of_faithfullyFlat`: a faithfully flat small filtered
-  colimit of flat finitely presented algebras is ind-fppf.
+* `TauCeti.Algebra.IsIndFppf.of_isColimit`: an essentially small filtered colimit of ind-fppf
+  algebras, in particular of faithfully flat finitely presented algebras, is ind-fppf.
+* `TauCeti.Algebra.IsIndFppf.of_isColimit_of_faithfullyFlat`: a faithfully flat essentially small
+  filtered colimit of flat finitely presented algebras is ind-fppf.
 * `TauCeti.Algebra.IsIndFppf.mvPolynomial`: polynomial algebras in any set of variables are
   ind-fppf.
 
@@ -61,7 +62,7 @@ definition.
 
 public section
 
-universe u
+universe u v w
 
 open CategoryTheory Limits
 
@@ -118,7 +119,14 @@ theorem iff_faithfullyFlat_and_exists_flat_factorization :
   · obtain ⟨T, _, _, _, hTfp, hf⟩ := exists_factorization B f
     exact ⟨T, inferInstance, inferInstance, inferInstance, hTfp, hf⟩
   · obtain ⟨T, _, _, _, hTfp, g, h, hgh⟩ := H B f
-    exact ⟨T, inferInstance, inferInstance, .of_algHom h, hTfp, g, h, hgh⟩
+    -- `T` is faithfully flat: `Spec S → Spec R` is surjective and factors through `Spec T`.
+    have hT : Module.FaithfullyFlat R T := RingHom.faithfullyFlat_algebraMap_iff.mp <|
+      .of_flat_of_comap_comp_surjective (g := (h : T →+* S))
+        (RingHom.flat_algebraMap_iff.mpr inferInstance) <| by
+          rw [h.comp_algebraMap]
+          exact (RingHom.FaithfullyFlat.iff_flat_and_comap_surjective.mp
+            (RingHom.faithfullyFlat_algebraMap_iff.mpr inferInstance)).2
+    exact ⟨T, inferInstance, inferInstance, hT, hTfp, g, h, hgh⟩
 
 /-- A faithfully flat ind-syntomic algebra is ind-fppf (Česnavičius–Scholze §2.3.3). -/
 instance of_isIndSyntomic [IsIndSyntomic R S] [Module.FaithfullyFlat R S] : IsIndFppf R S := by
@@ -128,29 +136,32 @@ instance of_isIndSyntomic [IsIndSyntomic R S] [Module.FaithfullyFlat R S] : IsIn
 
 section Colimit
 
-variable {J : Type u} [SmallCategory J] [IsFiltered J] {D : J ⥤ CommAlgCat.{u} R}
-  {c : Cocone D}
+variable {J : Type v} [Category.{w} J] [IsFiltered J] [EssentiallySmall.{u} J]
+  {D : J ⥤ CommAlgCat.{u} R} {c : Cocone D}
 
-/-- The colimit of a small filtered diagram of ind-fppf `R`-algebras is ind-fppf. In particular a
-small filtered colimit of faithfully flat finitely presented `R`-algebras is ind-fppf. -/
+/-- The colimit of an essentially small filtered diagram of ind-fppf `R`-algebras is ind-fppf. In
+particular such a colimit of faithfully flat finitely presented `R`-algebras is ind-fppf. The index
+category may live in any universe, so `ℕ`-indexed towers are covered. -/
 theorem of_isColimit (hc : IsColimit c) [∀ j, IsIndFppf R (D.obj j)] : IsIndFppf R c.pt := by
+  have := (isCardinalFiltered_aleph0_iff.{u} J).2 inferInstance
   refine ⟨fun B _ _ _ f ↦ ?_⟩
   -- `f` factors through a stage, as `B` is a finitely presentable object of `CommAlgCat R`.
-  obtain ⟨j, g, hg⟩ :=
-    IsFinitelyPresentable.exists_hom_of_isColimit hc (X := CommAlgCat.of R B) (CommAlgCat.ofHom f)
+  obtain ⟨j, g, hg⟩ := IsCardinalPresentable.exists_hom_of_isColimit Cardinal.aleph0 hc
+    (X := CommAlgCat.of R B) (CommAlgCat.ofHom f)
   obtain ⟨T, _, _, hT, hTfp, g', h, hgh⟩ := exists_factorization B g.hom
   refine ⟨T, inferInstance, inferInstance, hT, hTfp, g', (c.ι.app j).hom.comp h, ?_⟩
   rw [AlgHom.comp_assoc, hgh]
   exact congrArg CommAlgCat.Hom.hom hg
 
-/-- A faithfully flat `R`-algebra that is the colimit of a small filtered diagram of flat finitely
-presented `R`-algebras is ind-fppf. -/
+/-- A faithfully flat `R`-algebra that is the colimit of an essentially small filtered diagram of
+flat finitely presented `R`-algebras is ind-fppf. -/
 theorem of_isColimit_of_faithfullyFlat (hc : IsColimit c) [∀ j, Module.Flat R (D.obj j)]
     [∀ j, _root_.Algebra.FinitePresentation R (D.obj j)] [Module.FaithfullyFlat R c.pt] :
     IsIndFppf R c.pt := by
+  have := (isCardinalFiltered_aleph0_iff.{u} J).2 inferInstance
   refine iff_faithfullyFlat_and_exists_flat_factorization.mpr ⟨inferInstance, fun B _ _ _ f ↦ ?_⟩
-  obtain ⟨j, g, hg⟩ :=
-    IsFinitelyPresentable.exists_hom_of_isColimit hc (X := CommAlgCat.of R B) (CommAlgCat.ofHom f)
+  obtain ⟨j, g, hg⟩ := IsCardinalPresentable.exists_hom_of_isColimit Cardinal.aleph0 hc
+    (X := CommAlgCat.of R B) (CommAlgCat.ofHom f)
   exact ⟨D.obj j, inferInstance, inferInstance, inferInstance, inferInstance, g.hom, _,
     congrArg CommAlgCat.Hom.hom hg⟩
 
@@ -174,10 +185,8 @@ instance mvPolynomial (σ : Type u) : IsIndFppf R (MvPolynomial σ R) := by
     exact fun b ↦ hrange (f.mem_range_self b)
   -- So `f` factors through the polynomial algebra in the variables `s`.
   let e := MvPolynomial.supportedEquivMvPolynomial (R := R) s
-  have : Module.FaithfullyFlat R (MvPolynomial s R) := by
-    cases subsingleton_or_nontrivial R
-    · exact ⟨fun m hm ↦ (hm.ne_top (Subsingleton.elim _ _)).elim⟩
-    · infer_instance
+  have : Module.FaithfullyFlat R (MvPolynomial s R) :=
+    RingHom.faithfullyFlat_algebraMap_iff.mp (MvPolynomial.faithfullyFlat_C s R)
   refine ⟨MvPolynomial s R, inferInstance, inferInstance, inferInstance, inferInstance,
     (e : MvPolynomial.supported R s →ₐ[R] MvPolynomial s R).comp (f.codRestrict _ hf),
     (MvPolynomial.supported R s).val.comp (e.symm : MvPolynomial s R →ₐ[R] _), ?_⟩
