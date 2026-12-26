@@ -76,6 +76,11 @@ locally flat embedded discs are the objects used to define topological sliceness
   linear form nonzero on the line is injective on the set, read in the chart.
 * `TauCeti.IsSliceChart.exists_target_eq`: a slice chart can be shrunk to have any prescribed open
   subset of its target as its target.
+* `TauCeti.IsSliceChart.preimage_of_eqOn_add`: if `ρ ∘ f ∘ φ⁻¹ = a + b` with `a` valued in a
+  submodule `W` and `b` in a submodule `Z` disjoint from it, and `ρ` flattens `B` onto `Z`, then
+  `φ` flattens `f⁻¹ B` onto the zeros of `a`.
+* `TauCeti.isSliceChart_singleton`: a chart flattens each point of its source onto its
+  coordinates.
 * `TauCeti.isLocallyFlat_iff_isSliceEmbedding`, `TauCeti.isLocallyFlat_iff` and
   `TauCeti.IsLocallyFlat.exists_isSliceChart`: the defining flattening charts, as the slice
   embedding for the standard slice, in pointwise form, and as an eliminator.
@@ -354,6 +359,23 @@ theorem prod {ψ : OpenPartialHomeomorph N F'} {S' : Set F'} {B : Set N}
   rw [OpenPartialHomeomorph.prod_source] at hp
   rw [OpenPartialHomeomorph.prod_apply, mem_prod, mem_prod, h.mem_iff hp.1, h'.mem_iff hp.2]
 
+/-- **Slice charts of preimages.** Let `ρ` be a slice chart of `B` onto a submodule `Z` of its
+model space, and let `W` be a submodule disjoint from `Z`. If `f` maps the source of a chart `φ`
+into that of `ρ`, and `ρ ∘ f ∘ φ⁻¹ = a + b` on the target of `φ` for maps `a` into `W` and `b`
+into `Z`, then `φ` is a slice chart of `f⁻¹ B` onto the zeros of `a`. -/
+theorem preimage_of_eqOn_add {R : Type*} [Ring R] [AddCommGroup F'] [Module R F']
+    {W Z : Submodule R F'} {ρ : OpenPartialHomeomorph N F'} {B : Set N}
+    (h : IsSliceChart ρ (Z : Set F') B) (hWZ : Disjoint W Z) {f : M → N}
+    (hf : MapsTo f φ.source ρ.source) {a : F → W} {b : F → Z}
+    (heq : EqOn (ρ ∘ f ∘ φ.symm) (fun v ↦ (a v : F') + b v) φ.target) :
+    IsSliceChart φ {v | a v = 0} (f ⁻¹' B) := by
+  refine isSliceChart_iff.2 fun y hy ↦ ?_
+  have hy' := heq (φ.map_source hy)
+  rw [Function.comp_apply, Function.comp_apply, φ.left_inv hy] at hy'
+  rw [mem_preimage, h.mem_iff (hf hy), hy', SetLike.mem_coe, add_mem_cancel_right (b _).property,
+    mem_ofPred_eq, ← ZeroMemClass.coe_eq_zero]
+  exact ⟨Submodule.disjoint_def.1 hWZ _ (a _).property, fun h0 ↦ h0 ▸ Z.zero_mem⟩
+
 section Parametrization
 
 open Filter
@@ -521,6 +543,13 @@ set: this is the codimension-zero case. -/
 @[simp]
 theorem isSliceChart_univ_iff : IsSliceChart φ (univ : Set F) A ↔ φ.source ⊆ A := by
   simp [isSliceChart_iff, subset_def]
+
+/-- A chart is a slice chart of each point of its source onto the coordinates of that point, since
+it is injective on its source. -/
+theorem isSliceChart_singleton {p : M} (hp : p ∈ φ.source) : IsSliceChart φ {φ p} {p} :=
+  isSliceChart_iff.2 fun _ hy ↦ by
+    rw [mem_singleton_iff, mem_singleton_iff]
+    exact (φ.injOn.eq_iff hy hp).symm
 
 /-- A topological embedding `f : N → M` is a *slice embedding* for the model slice `S ⊆ F` if
 around every point of its image there is a chart of `M` with values in the model space `F` carrying
