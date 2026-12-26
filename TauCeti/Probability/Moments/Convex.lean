@@ -14,6 +14,7 @@ import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Probability.Moments.MGFAnalytic
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
+import TauCeti.MeasureTheory.Integral.Bochner.StrictMono
 import TauCeti.MeasureTheory.Integral.MeanInequalities
 import TauCeti.Probability.Moments.IntegrableExpMul
 
@@ -64,19 +65,11 @@ theorem strictConvexOn_mgf (hX : ¬ X =ᵐ[μ] 0) :
     filter_upwards with ω
     simpa only [smul_eq_mul, add_mul, mul_assoc] using
       convexOn_exp.2 (mem_univ (s * X ω)) (mem_univ (t * X ω)) ha.le hb.le hab
-  have hne : (∫ ω, exp ((a • s + b • t) * X ω) ∂μ) ≠
-      ∫ ω, (a * exp (s * X ω) + b * exp (t * X ω)) ∂μ := by
-    intro heq
-    have heqae := (integral_eq_iff_of_ae_le hi hj hle).mp heq
-    apply hX
-    filter_upwards [heqae] with ω hω
-    by_contra hx
-    have hst' : s * X ω ≠ t * X ω := fun h ↦ hst (mul_right_cancel₀ hx h)
-    have hlt := strictConvexOn_exp.2 (mem_univ (s * X ω)) (mem_univ (t * X ω))
-      hst' ha hb hab
-    simp only [smul_eq_mul, ← mul_assoc, ← add_mul] at hlt
-    exact hlt.ne hω
-  have hlt := lt_of_le_of_ne (integral_mono_ae hi hj hle) hne
+  have hlt := integral_strict_mono_of_ae_le_of_frequently_ae_lt hi hj hle
+    ((not_eventually.1 hX).mono fun ω hx ↦ by
+      simpa only [Pi.add_apply, smul_eq_mul, add_mul, mul_assoc] using
+        strictConvexOn_exp.2 (mem_univ (s * X ω)) (mem_univ (t * X ω))
+          (fun h ↦ hst (mul_right_cancel₀ hx h)) ha hb hab)
   simp only [Pi.add_apply] at hlt
   rw [integral_add (hs.const_mul a) (ht.const_mul b), integral_const_mul,
     integral_const_mul] at hlt

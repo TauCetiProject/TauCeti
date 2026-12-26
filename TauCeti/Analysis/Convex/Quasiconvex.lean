@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.EvenFunction
 public import Mathlib.Analysis.Convex.Quasiconvex
 public import TauCeti.Order.Filter.Extr
+import TauCeti.Algebra.Order.Group.EvenFunction
 import TauCeti.Analysis.Convex.Segment.Basic
 
 /-!
@@ -18,6 +20,15 @@ field likewise on each interval `[x, z]` with `x, z ∈ s` (`QuasiconvexOn.le_ma
 These are the quasiconvex counterparts of Mathlib's `ConvexOn.le_max_of_mem_segment` and
 `ConvexOn.le_max_of_mem_Icc`.
 
+The value at `x + a • v`, for `|a| ≤ |b|`, is at most the larger of the values at `x ± b • v`
+(`QuasiconvexOn.apply_add_smul_le_max`).
+
+An even quasiconvex function increases along rays from the origin
+(`QuasiconvexOn.apply_smul_le_apply_smul`), so it is smallest there
+(`QuasiconvexOn.apply_zero_le_apply`).
+On a linearly ordered field, an even function that is nondecreasing on `[0, ∞)` is quasiconvex
+(`Function.Even.quasiconvexOn_univ`).
+
 For a codirected target, quasiconcavity forces the domain to be convex, so it fails on every
 finite set with at least two points (`Set.Nontrivial.not_quasiconcaveOn_of_finite`). The feasible
 maximizers of a quasiconcave payoff form a convex set (`QuasiconcaveOn.convex_argmaxCorr`).
@@ -27,6 +38,9 @@ public section
 
 /-- A quasiconvex function is bounded on a segment by the larger of its values at the
 endpoints. -/
+@[to_dual (dont_translate := 𝕜) min_le_of_mem_segment
+/-- A quasiconcave function is bounded below on a segment by the smaller of its values at the
+endpoints. -/]
 theorem QuasiconvexOn.le_max_of_mem_segment {𝕜 E β : Type*} [Semiring 𝕜] [PartialOrder 𝕜]
     [AddCommMonoid E] [SMul 𝕜 E] [LinearOrder β] {s : Set E} {f : E → β} {x y z : E}
     (hf : QuasiconvexOn 𝕜 s f) (hx : x ∈ s) (hz : z ∈ s) (hy : y ∈ segment 𝕜 x z) :
@@ -40,6 +54,58 @@ theorem QuasiconvexOn.le_max_of_mem_Icc {𝕜 β : Type*} [Field 𝕜] [LinearOr
     (hf : QuasiconvexOn 𝕜 s f) (hx : x ∈ s) (hz : z ∈ s) (hy : y ∈ Set.Icc x z) :
     f y ≤ max (f x) (f z) :=
   hf.le_max_of_mem_segment hx hz (Icc_subset_segment hy)
+
+/-- An even function on a linearly ordered field that is nondecreasing on `[0, ∞)` is
+quasiconvex. -/
+theorem Function.Even.quasiconvexOn_univ {𝕜 β : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [LinearOrder β] {f : 𝕜 → β} (hf : f.Even)
+    (hmono : MonotoneOn f (Set.Ici 0)) : QuasiconvexOn 𝕜 Set.univ f := by
+  refine quasiconvexOn_iff_le_max.2 ⟨convex_univ, fun x _ y _ a b ha hb hab ↦ ?_⟩
+  rw [← hf.apply_abs x, ← hf.apply_abs y, ← hmono.map_max (abs_nonneg x) (abs_nonneg y),
+    ← hf.apply_abs]
+  refine hmono (abs_nonneg _) ((abs_nonneg x).trans (le_max_left _ _)) ?_
+  calc |a • x + b • y| ≤ a * |x| + b * |y| := by
+        simpa only [smul_eq_mul, abs_mul, abs_of_nonneg ha, abs_of_nonneg hb] using
+          abs_add_le (a • x) (b • y)
+    _ ≤ a * max |x| |y| + b * max |x| |y| := by gcongr <;> simp
+    _ = max |x| |y| := by rw [← add_mul, hab, one_mul]
+
+/-- For `|a| ≤ |b|`, the value of a quasiconvex function at `x + a • v` is at most the larger of its
+values at `x - b • v` and `x + b • v`. -/
+@[to_dual (dont_translate := 𝕜) min_le_apply_add_smul
+/-- For `|a| ≤ |b|`, the value of a quasiconcave function at `x + a • v` is at least the smaller of
+its values at `x - b • v` and `x + b • v`. -/]
+theorem QuasiconvexOn.apply_add_smul_le_max {𝕜 E β : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [AddCommGroup E] [Module 𝕜 E] [LinearOrder β] {f : E → β}
+    (hf : QuasiconvexOn 𝕜 Set.univ f) {a b : 𝕜} (hab : |a| ≤ |b|) (x v : E) :
+    f (x + a • v) ≤ max (f (x + -b • v)) (f (x + b • v)) := by
+  refine hf.le_max_of_mem_segment (Set.mem_univ _) (Set.mem_univ _)
+    (TauCeti.add_smul_mem_segment (Set.mem_uIcc.2 ?_))
+  rcases le_total 0 b with hb | hb
+  · rw [abs_of_nonneg hb] at hab
+    exact .inl (abs_le.1 hab)
+  · rw [abs_of_nonpos hb, abs_le, neg_neg] at hab
+    exact .inr hab
+
+/-- **An even quasiconvex function increases along rays from the origin.** Its value at `a • x` is
+at most its value at `b • x` when `|a| ≤ |b|`. -/
+@[to_dual (dont_translate := 𝕜)
+/-- **An even quasiconcave function decreases along rays from the origin.** Its value at `b • x` is
+at most its value at `a • x` when `|a| ≤ |b|`. -/]
+theorem QuasiconvexOn.apply_smul_le_apply_smul {𝕜 E β : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [AddCommGroup E] [Module 𝕜 E] [LinearOrder β] {f : E → β}
+    (hf : QuasiconvexOn 𝕜 Set.univ f) (hfe : f.Even) {a b : 𝕜} (hab : |a| ≤ |b|) (x : E) :
+    f (a • x) ≤ f (b • x) := by
+  simpa only [zero_add, neg_smul, hfe (b • x), max_self] using
+    hf.apply_add_smul_le_max hab 0 x
+
+/-- An even quasiconvex function is smallest at the origin. -/
+@[to_dual (dont_translate := 𝕜) apply_le_apply_zero
+/-- An even quasiconcave function is largest at the origin. -/]
+theorem QuasiconvexOn.apply_zero_le_apply {𝕜 E β : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [AddCommGroup E] [Module 𝕜 E] [LinearOrder β] {f : E → β}
+    (hf : QuasiconvexOn 𝕜 Set.univ f) (hfe : f.Even) (x : E) : f 0 ≤ f x := by
+  simpa using hf.apply_smul_le_apply_smul hfe (a := 0) (b := 1) (by simp) x
 
 /-- The feasible maximizers of a payoff that is quasiconcave on the feasible set form a convex
 set. -/

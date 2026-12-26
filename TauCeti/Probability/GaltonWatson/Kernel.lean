@@ -11,6 +11,7 @@ public import TauCeti.Probability.Process.MarkovChain
 public import Mathlib.NumberTheory.FrobeniusNumber
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.MeasureTheory.Group.Convolution.MeasureSupport
+import TauCeti.MeasureTheory.Integral.Bochner.StrictMono
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.NumberTheory.FrobeniusNumber
 
@@ -315,23 +316,17 @@ theorem _root_.TauCeti.Probability.pgf_lt_one_of_offspringMean_ne_zero [IsProbab
     pgf id ν s < 1 := by
   have hint : Integrable (fun k : ℕ ↦ s ^ k) ν :=
     integrable_pow_of_abs_le_one (μ := ν) (X := id) aemeasurable_id hs.le
-  have hmass : 0 < ν {k | k ≠ 0} :=
-    pos_iff_ne_zero.2 (mt offspringMean_eq_zero_iff.2 hm)
+  have hmass : ν {k | k ≠ 0} ≠ 0 := mt offspringMean_eq_zero_iff.2 hm
   have hsNorm : ‖s‖ < 1 := by simpa only [Real.norm_eq_abs] using hs
   have hsBall : s ∈ Metric.closedBall (0 : ℝ) 1 := mem_closedBall_zero_iff.mpr hsNorm.le
-  have hn : 0 ≤ (fun k : ℕ ↦ 1 - s ^ k) := fun k ↦
-    sub_nonneg.mpr <|
-      (Real.le_norm_self _).trans ((TauCeti.norm_pow_le_of_mem_closedBall hsBall k).trans_eq
-        (one_pow k))
-  have hint' : Integrable (fun k : ℕ ↦ 1 - s ^ k) ν := (integrable_const 1).sub hint
-  have hsubset : {k : ℕ | k ≠ 0} ⊆ Function.support (fun k : ℕ ↦ 1 - s ^ k) := by
-    intro k hk
-    exact (sub_pos.mpr ((Real.le_norm_self _).trans_lt (TauCeti.norm_pow_lt_one hsNorm hk))).ne'
-  have h := (integral_pos_iff_support_of_nonneg hn hint').mpr
-    (hmass.trans_le (measure_mono hsubset))
-  rw [integral_sub (integrable_const 1) hint, ← pgf_def, integral_const, probReal_univ,
-    smul_eq_mul, one_mul] at h
-  exact sub_pos.mp h
+  have hle (k : ℕ) : s ^ k ≤ 1 :=
+    (Real.le_norm_self _).trans ((TauCeti.norm_pow_le_of_mem_closedBall hsBall k).trans_eq
+      (one_pow k))
+  have hlt : ∃ᵐ k ∂ν, s ^ k < 1 := (frequently_ae_iff.2 hmass).mono fun k hk ↦
+    (Real.le_norm_self _).trans_lt (TauCeti.norm_pow_lt_one hsNorm hk)
+  have h := integral_strict_mono_of_ae_le_of_frequently_ae_lt hint (integrable_const 1)
+    (.of_forall hle) hlt
+  rwa [← pgf_def, integral_const, probReal_univ, one_smul] at h
 
 /-- For an offspring law of nonzero mean, the iterates `f^[n] 0` of its generating function lie in
 `[0, 1)`. -/

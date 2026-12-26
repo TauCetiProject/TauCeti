@@ -27,6 +27,10 @@ So `(cosh x)⁻¹` is square integrable (`TauCeti.memLp_inv_cosh`), which makes 
 solution of `v' = -tanh(s) v`. This scalar equation describes both the kernel of `d/ds + tanh` and
 the cokernel (the kernel of the formal adjoint) of `d/ds - tanh`.
 
+Since `|tanh| ≤ 1`, every power of `tanh ∘ f` is integrable for a finite measure
+(`AEMeasurable.integrable_tanh_pow`). The integral of `tanh² ∘ f` vanishes only if `f` vanishes
+almost everywhere (`TauCeti.integral_tanh_sq_eq_zero_iff`).
+
 For `b > 0` and `a > -b`, `(a + b * cosh u)⁻¹` is integrable on `(0, ∞)`
 (`TauCeti.integrableOn_Ioi_inv_add_mul_cosh`). Its integral is evaluated for `0 ≤ b < a` by
 `TauCeti.integral_Ioi_inv_add_mul_cosh`.
@@ -103,6 +107,37 @@ theorem integral_one_div_cosh_sq : ∫ x : ℝ, 1 / Real.cosh x ^ 2 = 2 := by
 theorem memLp_inv_cosh : MemLp (fun x : ℝ ↦ (Real.cosh x)⁻¹) 2 :=
   (memLp_two_iff_integrable_sq (by fun_prop)).2 <| by
     simpa [inv_pow, one_div] using integrable_one_div_cosh_sq
+
+section Tanh
+
+variable {α : Type*} [MeasurableSpace α] {μ : Measure α} [IsFiniteMeasure μ] {f : α → ℝ}
+
+/-- Every power of the hyperbolic tangent of an almost everywhere measurable function is integrable
+for a finite measure. -/
+theorem _root_.AEMeasurable.integrable_tanh_pow (hf : AEMeasurable f μ) (n : ℕ) :
+    Integrable (fun x ↦ Real.tanh (f x) ^ n) μ :=
+  .of_bound
+    ((Real.continuous_tanh.measurable.comp_aemeasurable hf).pow_const n).aestronglyMeasurable 1
+    (.of_forall fun x ↦ by
+      rw [norm_pow, Real.norm_eq_abs]
+      exact pow_le_one₀ (abs_nonneg _) (Real.abs_tanh_lt_one _).le)
+
+/-- For a finite measure and an almost everywhere measurable function `f`, the integral of
+`tanh² ∘ f` vanishes exactly when `f` vanishes almost everywhere. -/
+theorem integral_tanh_sq_eq_zero_iff (hf : AEMeasurable f μ) :
+    ∫ x, Real.tanh (f x) ^ 2 ∂μ = 0 ↔ f =ᵐ[μ] 0 := by
+  rw [integral_eq_zero_iff_of_nonneg (fun _ ↦ sq_nonneg _) (hf.integrable_tanh_pow 2)]
+  exact Filter.eventually_congr (.of_forall fun x ↦ by
+    simpa using Real.tanh_strictMono.injective.eq_iff (a := f x) (b := 0))
+
+/-- A probability measure on `ℝ` for which `tanh²` has integral `0` is the point mass at `0`. -/
+theorem integral_tanh_sq_eq_zero_iff_eq_dirac {κ : Measure ℝ} [IsProbabilityMeasure κ] :
+    ∫ x, Real.tanh x ^ 2 ∂κ = 0 ↔ κ = .dirac 0 := by
+  refine ⟨fun h ↦ ?_, by rintro rfl; simp⟩
+  have h₀ : (fun x : ℝ ↦ x) =ᵐ[κ] fun _ ↦ 0 := (integral_tanh_sq_eq_zero_iff aemeasurable_id').1 h
+  simpa using Measure.map_congr h₀
+
+end Tanh
 
 section AddMulCosh
 

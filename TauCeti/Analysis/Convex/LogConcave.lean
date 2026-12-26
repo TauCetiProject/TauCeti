@@ -13,6 +13,7 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 -- Proof-only: convexity of powers of a nonnegative convex function.
 import Mathlib.Analysis.Convex.Mul
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
+import TauCeti.Analysis.Convex.Quasiconvex
 
 /-!
 # Log-concave functions
@@ -47,6 +48,8 @@ the slices of a convex body, and are the objects of Vaaler's cube-slicing theore
   are convex.
 * `TauCeti.LogConcave.mul`, `TauCeti.LogConcave.comp_affineMap`: products and affine
   substitutions (in particular linear maps and translations) preserve log-concavity.
+* `TauCeti.LogConcave.apply_smul_le_apply_smul`: an even log-concave function decreases along rays
+  from the origin.
 * `TauCeti.LogConcave.apply_le_apply_zero`: an even log-concave function is largest at the
   origin.
 * `TauCeti.LogConcave.mul_le_mul_add_sub`: on `ℝ`, `f s * f t ≤ f u * f (s + t - u)` for
@@ -129,13 +132,18 @@ theorem comp_affineMap {G H : Type*} [AddCommGroup G] [Module ℝ G] [AddCommGro
   simpa only [Function.comp_apply, Convex.combo_affine_apply hab] using
     hf (x := L x) (y := L y) ha hb hab
 
+/-- **An even log-concave function decreases along rays from the origin.** Its value at `b • x` is
+at most its value at `a • x` when `|a| ≤ |b|`. -/
+theorem apply_smul_le_apply_smul {G : Type*} [AddCommGroup G] [Module ℝ G] {f : G → ℝ≥0∞}
+    (hf : LogConcave f) (hfe : f.Even) {a b : ℝ} (hab : |a| ≤ |b|) (x : G) :
+    f (b • x) ≤ f (a • x) :=
+  (convex_univ.quasiconcaveOn_of_convex_ge hf.convex_ge).apply_smul_le_apply_smul hfe hab x
+
 /-- **An even log-concave function is largest at the origin.** Applied to the measures of the
 parallel slices of a symmetric convex body, this says that the central slice is the largest. -/
 theorem apply_le_apply_zero {G : Type*} [AddCommGroup G] [Module ℝ G] {f : G → ℝ≥0∞}
     (hf : LogConcave f) (hfe : f.Even) (x : G) : f x ≤ f 0 := by
-  have h := hf.ge_on_segment' (x := x) (y := -x) (a := 1 / 2) (b := 1 / 2) (by norm_num)
-    (by norm_num) (by norm_num)
-  rwa [hfe x, min_self, show (1 / 2 : ℝ) • x + (1 / 2 : ℝ) • -x = 0 by module] at h
+  simpa using hf.apply_smul_le_apply_smul hfe (a := 0) (b := 1) (by simp) x
 
 end LogConcave
 

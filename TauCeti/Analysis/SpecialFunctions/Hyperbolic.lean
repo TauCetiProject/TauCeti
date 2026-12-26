@@ -111,6 +111,7 @@ derivative. These facts support changes of variable in hypergeometric differenti
 * `Real.one_add_sq_div_two_le_cosh` — `1 + x ^ 2 / 2 ≤ cosh x`, the lower companion of
   Mathlib's `Real.cosh_le_exp_half_sq`, which bounds Laplace-type integrals of `exp (-c cosh x)`
   by Gaussian ones.
+* `Real.sq_div_one_add_sq_le_tanh_sq` — the lower bound `x² / (1 + x²) ≤ tanh² x`.
 * `Real.one_le_sinh_div_self` — `1 ≤ sinh u / u` for `u ≠ 0`.
 * `Real.one_lt_cosh_div_sinh` — `1 < cosh x / sinh x`, the hyperbolic cotangent, for `x > 0`.
 * `Real.sinh_le_mul_exp_sq_div_six` — `sinh x ≤ x * exp (x ^ 2 / 6)` for `0 ≤ x`. It bounds the
@@ -387,6 +388,15 @@ theorem one_add_sq_div_two_le_cosh (x : ℝ) : 1 + x ^ 2 / 2 ≤ cosh x := by
   rw [sq_abs, sq_abs] at hsq
   rw [cosh_eq_one_add_two_mul_sinh_half_sq]
   nlinarith
+
+/-- The lower bound `x² / (1 + x²) ≤ tanh² x`. -/
+theorem sq_div_one_add_sq_le_tanh_sq (x : ℝ) : x ^ 2 / (1 + x ^ 2) ≤ tanh x ^ 2 := by
+  -- `t / (1 + t)` is increasing, and `x² ≤ sinh² x`.
+  have h : x ^ 2 ≤ sinh x ^ 2 := by
+    rw [← sq_abs x, ← sq_abs (sinh x), abs_sinh]
+    exact pow_le_pow_left₀ (abs_nonneg x) (self_le_sinh_iff.2 (abs_nonneg x)) 2
+  rw [tanh_eq_sinh_div_cosh, div_pow, cosh_sq', div_le_div_iff₀ (by positivity) (by positivity)]
+  linarith
 
 /-- `sinh u / u ≥ 1` for `u ≠ 0`. -/
 theorem one_le_sinh_div_self {u : ℝ} (hu : u ≠ 0) : 1 ≤ sinh u / u := by
