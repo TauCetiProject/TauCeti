@@ -154,20 +154,9 @@ variable [IsGalois K L]
 /-! ### Finite layers
 
 For an open normal subgroup `U` of `Gal(L/K)`, the fixed field `L^U` is finite Galois over `K`
-with group `Gal(L/K) ⧸ U`, and the `U`-invariants of the discrete module `L` are its additive
-group. These identifications carry the finite-layer cocycles to cocycles of a finite extension. -/
-
-/-- The finite quotient `Gal(L/K) ⧸ U` is the Galois group of the fixed field `L^U`. -/
-private noncomputable def quotientMulEquiv (U : OpenNormalSubgroup Gal(L/K)) :
-    Gal(L/K) ⧸ U.toSubgroup ≃* Gal(IntermediateField.fixedField U.toSubgroup/K) :=
-  InfiniteGalois.normalAutEquivQuotient ⟨U.toSubgroup, U.toOpenSubgroup.isClosed⟩
-
-/-- The class of `σ` acts on the fixed field `L^U` as `σ` does. -/
-private theorem coe_quotientMulEquiv_apply (U : OpenNormalSubgroup Gal(L/K)) (σ : Gal(L/K))
-    (x : IntermediateField.fixedField U.toSubgroup) :
-    ((quotientMulEquiv U σ x : IntermediateField.fixedField U.toSubgroup) : L) = σ x := by
-  rw [quotientMulEquiv, InfiniteGalois.normalAutEquivQuotient_apply]
-  exact AlgEquiv.restrictNormal_commutes σ _ x
+with group `Gal(L/K) ⧸ U` (`InfiniteGalois.quotientOpenNormalSubgroupEquiv`), and the
+`U`-invariants of the discrete module `L` are its additive group. These identifications carry the
+finite-layer cocycles to cocycles of a finite extension. -/
 
 /-- The `U`-invariants of the discrete module `L` are the additive group of the fixed field. -/
 private noncomputable def fixedPointsAddEquiv (U : OpenNormalSubgroup Gal(L/K)) :
@@ -181,19 +170,21 @@ private noncomputable def fixedPointsAddEquiv (U : OpenNormalSubgroup Gal(L/K)) 
   invFun x := ⟨ForcedDiscrete.addEquiv L x, fun σ ↦ by
     rw [Subgroup.smul_def, ForcedDiscrete.smul_addEquiv, AlgEquiv.smul_def,
       (IntermediateField.mem_fixedField_iff _ _).1 x.property σ σ.property]⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-  map_add' _ _ := rfl
+  left_inv _ := Subtype.ext ((ForcedDiscrete.addEquiv L).apply_symm_apply _)
+  right_inv _ := Subtype.ext ((ForcedDiscrete.addEquiv L).symm_apply_apply _)
+  map_add' _ _ := Subtype.ext (map_add (ForcedDiscrete.addEquiv L).symm _ _)
 
 /-- The identification of the `U`-invariants with the fixed field intertwines the actions of
 `Gal(L/K) ⧸ U` and of `Gal(L^U/K)`. -/
 private theorem fixedPointsAddEquiv_smul (U : OpenNormalSubgroup Gal(L/K))
     (q : Gal(L/K) ⧸ U.toSubgroup) (m : FixedPoints.addSubgroup U.toSubgroup (ForcedDiscrete L)) :
-    fixedPointsAddEquiv U (q • m) = quotientMulEquiv U q • fixedPointsAddEquiv U m := by
+    fixedPointsAddEquiv U (q • m) =
+      InfiniteGalois.quotientOpenNormalSubgroupEquiv U q • fixedPointsAddEquiv U m := by
   induction q using QuotientGroup.induction_on with
   | H σ =>
     refine Subtype.ext ?_
-    rw [AlgEquiv.smul_def, coe_quotientMulEquiv_apply, coe_quotient_smul_fixedPoints_addSubgroup]
+    rw [AlgEquiv.smul_def, InfiniteGalois.coe_quotientOpenNormalSubgroupEquiv_apply,
+      coe_quotient_smul_fixedPoints_addSubgroup]
     have h := map_smul (ForcedDiscrete.addEquivSymmHom (G := Gal(L/K)) L) σ (m : ForcedDiscrete L)
     simp only [ForcedDiscrete.addEquivSymmHom_apply, AlgEquiv.smul_def] at h
     exact h.symm
@@ -209,7 +200,7 @@ theorem isCoboundary₁_of_isCocycle₁_of_quotient_to_fixedPoints_forcedDiscret
   have := IntermediateField.finiteDimensional_fixedField_of_isOpen U.isOpen
   have hφ := fixedPointsAddEquiv_smul U
   set φ := fixedPointsAddEquiv U
-  set e := quotientMulEquiv U
+  set e := InfiniteGalois.quotientOpenNormalSubgroupEquiv U
   -- The cocycle `f`, transported to the finite extension `L^U / K`.
   obtain ⟨β, hβ⟩ := isCoboundary₁_of_isCocycle₁_of_aut (fun τ ↦ φ (f (e.symm τ))) fun τ₁ τ₂ ↦ by
     obtain ⟨q₁, rfl⟩ := e.surjective τ₁
@@ -231,7 +222,7 @@ theorem isCoboundary₂_of_isCocycle₂_of_quotient_to_fixedPoints_forcedDiscret
   have := IntermediateField.finiteDimensional_fixedField_of_isOpen U.isOpen
   have hφ := fixedPointsAddEquiv_smul U
   set φ := fixedPointsAddEquiv U
-  set e := quotientMulEquiv U
+  set e := InfiniteGalois.quotientOpenNormalSubgroupEquiv U
   -- The cocycle `f`, transported to the finite extension `L^U / K`.
   obtain ⟨β, hβ⟩ := isCoboundary₂_of_isCocycle₂_of_aut (fun τ ↦ φ (f (e.symm τ.1, e.symm τ.2)))
     fun τ₁ τ₂ τ₃ ↦ by

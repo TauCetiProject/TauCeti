@@ -83,39 +83,41 @@ private theorem subsingleton_H2_zmod_of_charP [DistribMulAction Gal(L/K) (ZMod p
   have hι (σ : Gal(L/K)) (m : ZMod p) : σ (ι m) = ι m :=
     congrArg (· m) (Subsingleton.elim ((σ : L →+* L).comp ι) ι)
   let e := ForcedDiscrete.addEquiv L
-  -- The Artin–Schreier map `x ↦ x ^ p - x` on the discrete module `L`.
+  -- The inclusion `𝔽_p → L` and the Artin–Schreier map `x ↦ x ^ p - x`, on the discrete module `L`.
+  let incl : ZMod p →+ ForcedDiscrete L := e.toAddMonoidHom.comp ι.toAddMonoidHom
+  have hincl (m : ZMod p) : incl m = e (ι m) := by simp [incl]
   let ℘ : ForcedDiscrete L →+ ForcedDiscrete L :=
     { toFun x := e (e.symm x ^ p - e.symm x)
       map_zero' := by simp [zero_pow (Fact.out : p.Prime).ne_zero]
       map_add' x y := by rw [map_add, ← pow_sub_self_add_pow_sub_self, map_add] }
+  have h℘ (y : L) : ℘ (e y) = e (y ^ p - y) := by simp [℘]
   let S : DiscreteShortExact Gal(L/K) (ZMod p) (ForcedDiscrete L) (ForcedDiscrete L) :=
-    { incl := e.toAddMonoidHom.comp ι.toAddMonoidHom
+    { incl := incl
       proj := ℘
       incl_equivariant σ m := by
-        change e (ι (σ • m)) = σ • e (ι m)
-        rw [htriv, ForcedDiscrete.smul_addEquiv, AlgEquiv.smul_def, hι]
+        rw [hincl, hincl, htriv, ForcedDiscrete.smul_addEquiv, AlgEquiv.smul_def, hι]
       proj_equivariant σ x := by
         obtain ⟨y, rfl⟩ := e.surjective x
-        change e (e.symm (σ • e y) ^ p - e.symm (σ • e y)) =
-          σ • e (e.symm (e y) ^ p - e.symm (e y))
-        rw [ForcedDiscrete.smul_addEquiv, ForcedDiscrete.smul_addEquiv, e.symm_apply_apply,
-          e.symm_apply_apply, AlgEquiv.smul_def, AlgEquiv.smul_def, map_sub σ, map_pow σ]
-      incl_injective := e.injective.comp ι.injective
+        rw [ForcedDiscrete.smul_addEquiv, h℘, h℘, ForcedDiscrete.smul_addEquiv, AlgEquiv.smul_def,
+          AlgEquiv.smul_def, map_sub σ, map_pow σ]
+      incl_injective := by
+        intro m₁ m₂ h
+        rw [hincl, hincl] at h
+        exact ι.injective (e.injective h)
       proj_surjective x := by
         obtain ⟨y, hy⟩ := hsurj (e.symm x)
         refine ⟨e y, ?_⟩
-        change e (e.symm (e y) ^ p - e.symm (e y)) = x
-        rw [e.symm_apply_apply, ← e.apply_symm_apply x]
+        rw [h℘, ← e.apply_symm_apply x]
         exact congrArg e hy
       exact x := by
         obtain ⟨y, rfl⟩ := e.surjective x
-        change e (e.symm (e y) ^ p - e.symm (e y)) = 0 ↔ ∃ c, e (ι c) = e y
-        rw [e.symm_apply_apply, map_eq_zero_iff e e.injective, sub_eq_zero]
+        rw [h℘, map_eq_zero_iff e e.injective, sub_eq_zero, Set.mem_range]
+        simp_rw [hincl, e.injective.eq_iff]
         refine ⟨fun hy ↦ ?_, ?_⟩
         · obtain ⟨c, rfl⟩ := ArtinSchreier.exists_zmod_eq_of_pow_eq_self ι y hy
           exact ⟨c, rfl⟩
-        · rintro ⟨c, hc⟩
-          rw [← e.injective hc, ← map_pow, ZMod.pow_card] }
+        · rintro ⟨c, rfl⟩
+          rw [← map_pow, ZMod.pow_card] }
   have := subsingleton_H1_forcedDiscrete (K := K) (L := L)
   have := subsingleton_H2_forcedDiscrete (K := K) (L := L)
   exact S.explicitDelta1_bijective_of_subsingleton.surjective.subsingleton

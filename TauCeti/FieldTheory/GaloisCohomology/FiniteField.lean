@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.FiniteQuot
 public import Mathlib.RepresentationTheory.Homological.ContCohomology.Basic
 import Mathlib.Algebra.Group.Submonoid.BigOperators
 import Mathlib.FieldTheory.Finite.GaloisField
+import TauCeti.FieldTheory.Galois.OpenSubgroup
 import TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologyComparison
 
 /-!
@@ -57,10 +58,10 @@ private theorem invariants_mem_range_groupNorm {U : OpenNormalSubgroup Gal(L/K)}
     refine (InfiniteGalois.isOpen_iff_finite F).1 ?_
     rw [InfiniteGalois.fixingSubgroup_fixedField H]
     exact U.isOpen
-  let e : Gal(L/K) ⧸ U.toSubgroup ≃* Gal(F/K) := InfiniteGalois.normalAutEquivQuotient H
-  have he (σ : Gal(L/K)) (x : F) : ((e σ x : F) : L) = σ x := by
-    rw [InfiniteGalois.normalAutEquivQuotient_apply]
-    exact AlgEquiv.restrictNormal_commutes σ F x
+  let e : Gal(L/K) ⧸ U.toSubgroup ≃* Gal(F/K) :=
+    InfiniteGalois.quotientOpenNormalSubgroupEquiv U
+  have he (σ : Gal(L/K)) (x : F) : ((e σ x : F) : L) = σ x :=
+    InfiniteGalois.coe_quotientOpenNormalSubgroupEquiv_apply U σ x
   have : Finite F := Finite.of_injective _ (Module.finBasis K F).equivFun.injective
   obtain ⟨a, ha⟩ := (InfiniteGalois.mem_bot_iff_fixed (k := K)
     (((m : FixedPoints.addSubgroup U.toSubgroup (Additive Lˣ)) : Additive Lˣ).toMul : L)).2
@@ -107,7 +108,8 @@ theorem subsingleton_H2_quotient_additive_units_of_finite {U : OpenNormalSubgrou
     refine (InfiniteGalois.isOpen_iff_finite F).1 ?_
     rw [InfiniteGalois.fixingSubgroup_fixedField H]
     exact U.isOpen
-  let e : Gal(L/K) ⧸ U.toSubgroup ≃* Gal(F/K) := InfiniteGalois.normalAutEquivQuotient H
+  let e : Gal(L/K) ⧸ U.toSubgroup ≃* Gal(F/K) :=
+    InfiniteGalois.quotientOpenNormalSubgroupEquiv U
   have : Finite F := Finite.of_injective _ (Module.finBasis K F).equivFun.injective
   have : IsCyclic (Gal(L/K) ⧸ U.toSubgroup) := e.isCyclic.mpr inferInstance
   let := Fintype.ofFinite (Gal(L/K) ⧸ U.toSubgroup)
