@@ -133,7 +133,7 @@ theorem isDecentPoint_pointsMulEquiv_symm_zpow (σ : L ≃ₐ[E] L) (π : Lˣ) (
 theorem isDecentPoint_one (σ : L ≃ₐ[E] L) (π : Lˣ) (hr : 0 < r) :
     IsDecentPoint (H := H) σ π 1 r (trivialCocharacter L (L ⊗[E] H)) where
   pos := hr
-  scalarConjCocharacter_pow_eq := BialgHom.scalarConjCocharacter_trivialCocharacter _
+  scalarConjCocharacter_pow_eq := BialgHom.scalarConjCocharacter_convOne _
   twistedNorm_eq := by
     rw [MonoidHom.twistedNorm_one, map_one]
     ext h

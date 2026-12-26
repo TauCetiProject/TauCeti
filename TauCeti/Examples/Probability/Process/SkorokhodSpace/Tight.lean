@@ -57,8 +57,9 @@ example (n : ℕ) (t : ℝ≥0) : spike n t ∈ Icc (0 : ℝ) 1 := by
   rw [spike_apply, unitStep_apply]
   split_ifs <;> simp
 
--- So they are not tight.
-example : ¬IsTightMeasureSet (range fun n ↦ Measure.dirac (spike n)) := fun h ↦ by
+/-- The point masses at the spikes `1_{[1, 1 + 1 / (n + 1))}` are not tight. -/
+theorem not_isTightMeasureSet_range_dirac_spike :
+    ¬IsTightMeasureSet (range fun n ↦ Measure.dirac (spike n)) := fun h ↦ by
   obtain ⟨δ, hδ, hδn⟩ := (isTightMeasureSet_iff.1 h).2 2 two_pos 1 (1 / 2) one_pos (by simp)
   obtain ⟨n, hn⟩ := exists_nat_one_div_lt hδ
   have hle := hδn _ (mem_range_self n)

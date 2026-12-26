@@ -214,7 +214,7 @@ theorem isBasic_of_newton_eq_mk_trivialCocharacter {x : AlgebraicH1 S H}
     (hx : x.newton = Quotient.mk _ (trivialCocharacter L (L ⊗[k] H))) : x.IsBasic := by
   obtain ⟨b, rfl⟩ := mk_surjective x
   rw [isBasic_mk_iff, newton_mk_eq_mk_trivialCocharacter_iff.mp hx]
-  rw [toConv_trivialCocharacter]
+  rw [BialgHom.toAlgHom_convOne]
   exact HopfAlgebra.isCentralPoint_one
 
 variable (S H) in

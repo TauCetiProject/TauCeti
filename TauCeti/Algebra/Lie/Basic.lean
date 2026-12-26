@@ -90,8 +90,11 @@ missing from Mathlib.
   `TauCeti.ad_neg_pow_apply_eq_zero_iff`, and `LieSubalgebra.engel_neg`: basic identities for
   iterated adjoint actions and Engel subalgebras.
 * `LieHom.map_ad_pow`, `LieEquiv.map_engel`, `LieEquiv.ker_ad_apply`,
-  `LieHom.isNilpotent_ad_of_surjective`, and `LieEquiv.isNilpotent_ad_apply_iff`: transport of
+  `LieHom.isNilpotent_ad_of_surjective`, `LieHom.isNilpotent_ad_of_ker_le_center`,
+  `LieHom.isNilpotent_ad_of_injective`, and `LieEquiv.isNilpotent_ad_apply_iff`: transport of
   iterated adjoint actions, Engel subalgebras, centralizers, and ad-nilpotence.
+* `TauCeti.restrictScalars_ad`: the adjoint action is compatible with restriction of
+  scalars.
 
 ### Centres and basis coordinates
 * `LieIdeal.center_eq_comap_incl_of_codisjoint` and `LieIdeal.center_eq_bot_of_isCompl_center`:
@@ -661,6 +664,14 @@ section Adjoint
 variable {R : Type*} {L : Type u} {L' : Type v} [CommRing R] [LieRing L] [LieAlgebra R L]
   [LieRing L'] [LieAlgebra R L']
 
+/-- Restricting the scalars of the adjoint action of `x` over `S` gives its adjoint action
+over `R`. -/
+@[simp]
+theorem restrictScalars_ad {S : Type*} [CommRing S] [LieAlgebra S L]
+    [LinearMap.CompatibleSMul L L R S] (x : L) :
+    (LieAlgebra.ad S L x).restrictScalars R = LieAlgebra.ad R L x :=
+  LinearMap.ext fun y ↦ by simp
+
 /-- An additional adjoint action can be applied to the argument before the preceding powers. -/
 theorem ad_pow_succ_apply (x y : L) (n : ℕ) :
     (LieAlgebra.ad R L x ^ (n + 1)) y = (LieAlgebra.ad R L x ^ n) ⁅x, y⁆ := by
@@ -748,14 +759,32 @@ theorem _root_.LieHom.isNilpotent_ad_of_surjective
   rw [← f.map_ad_pow, hn]
   simp
 
+/-- **Adjoint nilpotence lifts along central extensions.** If the kernel of a Lie homomorphism `f`
+is central and `f x` is ad-nilpotent, then `x` is ad-nilpotent. Surjectivity of `f` is not
+needed. -/
+theorem _root_.LieHom.isNilpotent_ad_of_ker_le_center (f : L →ₗ⁅R⁆ L')
+    (hf : f.ker ≤ LieAlgebra.center R L) {x : L} (hx : IsNilpotent (LieAlgebra.ad R L' (f x))) :
+    IsNilpotent (LieAlgebra.ad R L x) := by
+  obtain ⟨n, hn⟩ := hx
+  refine ⟨n + 1, LinearMap.ext fun y ↦ ?_⟩
+  rw [pow_succ', _root_.mul_apply_eq_comp, LieAlgebra.ad_apply]
+  exact (LieModule.mem_maxTrivSubmodule R L L _).1
+    (hf (by rw [LieHom.mem_ker, f.map_ad_pow, hn, LinearMap.zero_apply])) x
+
+/-- Adjoint nilpotence is reflected by an injective Lie homomorphism. -/
+theorem _root_.LieHom.isNilpotent_ad_of_injective
+    (f : L →ₗ⁅R⁆ L') (hf : Function.Injective f) {x : L}
+    (hx : IsNilpotent (LieAlgebra.ad R L' (f x))) :
+    IsNilpotent (LieAlgebra.ad R L x) :=
+  f.isNilpotent_ad_of_ker_le_center (by rw [f.ker_eq_bot.2 hf]; exact bot_le) hx
+
 /-- A Lie algebra isomorphism preserves and reflects ad-nilpotence, without finiteness or
 characteristic assumptions. -/
 @[simp]
 theorem _root_.LieEquiv.isNilpotent_ad_apply_iff (e : L ≃ₗ⁅R⁆ L') (x : L) :
-    IsNilpotent (LieAlgebra.ad R L' (e x)) ↔ IsNilpotent (LieAlgebra.ad R L x) := by
-  refine ⟨fun h ↦ ?_, e.toLieHom.isNilpotent_ad_of_surjective e.surjective⟩
-  simpa only [LieEquiv.coe_toLieHom, LieEquiv.symm_apply_apply] using
-    e.symm.toLieHom.isNilpotent_ad_of_surjective e.symm.surjective h
+    IsNilpotent (LieAlgebra.ad R L' (e x)) ↔ IsNilpotent (LieAlgebra.ad R L x) :=
+  ⟨e.toLieHom.isNilpotent_ad_of_injective e.injective,
+    e.toLieHom.isNilpotent_ad_of_surjective e.surjective⟩
 
 end Adjoint
 

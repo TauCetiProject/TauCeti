@@ -256,10 +256,9 @@ theorem IntermediateField.restrictNormalHom_inclusion
     {M N : IntermediateField F K} [Normal F M] [Normal F N] (h : M ≤ N) (σ : Gal(K/F)) :
     (IntermediateField.inclusion h).restrictNormalHom (AlgEquiv.restrictNormalHom N σ) =
       AlgEquiv.restrictNormalHom M σ := by
-  have hcomp : N.val.comp (IntermediateField.inclusion h) = M.val :=
-    Subalgebra.val_comp_inclusion (S := M.toSubalgebra) (T := N.toSubalgebra) h
   rw [← IntermediateField.restrictNormalHom_val N,
-    AlgHom.restrictNormalHom_restrictNormalHom, hcomp, IntermediateField.restrictNormalHom_val]
+    AlgHom.restrictNormalHom_restrictNormalHom, IntermediateField.val_comp_inclusion,
+    IntermediateField.restrictNormalHom_val]
 
 /-- **Restriction along inclusions is transitive**: for normal intermediate fields `E₁ ≤ E₂ ≤ E₃`
 of `K / F`, restricting from `E₃` to `E₂` and then to `E₁` is restricting from `E₃` to `E₁`. -/

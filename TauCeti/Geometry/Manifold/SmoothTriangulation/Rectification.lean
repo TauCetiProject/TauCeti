@@ -22,10 +22,13 @@ an injective star immersion `g` of the subdivision, of class `min n ∞`, which
 
 * is uniformly as close to `f` as desired,
 * equals `f ∘ π` wherever `f ∘ π` lands outside `U`, where `π` is the canonical map from the
-  realization of the subdivision onto `|K|`, and
+  realization of the subdivision onto `|K|`,
 * is rectilinear on every closed simplex of the subdivision whose image meets `A`: on such a
   simplex, `g` is the combination of its values at the vertices, with the barycentric coordinates
-  as weights.
+  as weights, and
+* keeps every convex set `S` that `f` meets in whole closed simplices near `U`: if `f` sends
+  the closed carrier simplex of every point it maps into `S ∩ U` into `S`, then `g` sends every
+  point that `f ∘ π` maps into `S` into `S`.
 
 So every point of `A` in the image of `g` lies in the image of a closed simplex on which `g` is
 linear, the convex hull of the images of its vertices, while `g` equals `f ∘ π` wherever `f ∘ π`
@@ -44,12 +47,24 @@ simplices of fine subdivisions are small, so `f ∘ π` varies little on each of
 meets `A` is therefore sent by `f ∘ π` into the neighbourhood of `A` where `ψ = 1`, and there `g`
 is the secant map (`AbstractSimplicialComplex.lineMap_secantMap_faceInclusion_eq_sum`).
 
+The last property is what makes the perturbation usable in a chart at a boundary point of a
+manifold, where the model is a closed half-space `{y | c ≤ ℓ y}`. Taking for `S` the half-space,
+the perturbation stays in the range of the model. Taking for `S` the hyperplane `ℓ = c`, it keeps
+the boundary, provided `f` meets the boundary in whole closed simplices. Without that, secant maps
+leave the boundary: the edge `t ↦ (t, t ^ 2)`, `-1 ≤ t ≤ 1`, meets the boundary of the upper
+half-plane only at its midpoint, and its secant map is the segment at height `1`. The value of
+`g` at `x` lies on the segment from `f (π x)` to the secant map at `x`, a convex combination of
+the values of `f ∘ π` at the vertices of the carrier of `x`, and these are mapped by `π` into the
+closed carrier simplex of `π x`
+(`AbstractSimplicialComplex.support_edgewiseSubdivisionRealizationMap_vertex_subset`).
+
 ## Main results
 
 * `TauCeti.IsStarImmersion.eventually_exists_isStarImmersion_and_injective_and_eq_sum`: an
   injective star immersion can be made rectilinear near a compact set, on all fine edgewise
   subdivisions, by a small perturbation which equals `f ∘ π` wherever `f ∘ π` lands outside a
-  prescribed neighbourhood of that set.
+  prescribed neighbourhood of that set, and which keeps the convex sets that `f` meets in whole
+  closed simplices.
 
 ## References
 
@@ -80,7 +95,10 @@ of class `min n ∞` with the following properties, where `π` is the canonical 
 * `g` agrees with `f ∘ π` at every point that `f ∘ π` sends outside `U`;
 * on every closed simplex of the subdivision whose image under `g` meets `A`, `g` is linear in
   barycentric coordinates: it is the combination of the values of `g` at the vertices of the
-  simplex, with the barycentric coordinates as weights. -/
+  simplex, with the barycentric coordinates as weights;
+* for every convex set `S` such that `f` sends the closed carrier simplex of each point that it
+  maps into `S ∩ U` into `S` (every point whose barycentric support lies in the support of that
+  point), `g` sends every point that `f ∘ π` maps into `S` into `S`. -/
 theorem eventually_exists_isStarImmersion_and_injective_and_eq_sum
     [Finite ι] [LinearOrder ι] [FiniteDimensional ℝ E] (h : IsStarImmersion n f) (hn : 1 ≤ n)
     (hf : Injective f) {A U : Set E} (hA : IsCompact A) (hU : IsOpen U) (hAU : A ⊆ U) {ε : ℝ}
@@ -90,10 +108,14 @@ theorem eventually_exists_isStarImmersion_and_injective_and_eq_sum
       (∀ x, ‖g x - f (edgewiseSubdivisionRealizationMap K k x)‖ < ε) ∧
       (∀ x, f (edgewiseSubdivisionRealizationMap K k x) ∉ U →
         g x = f (edgewiseSubdivisionRealizationMap K k x)) ∧
-      ∀ ρ : Face (K.edgewiseSubdivision k),
+      (∀ ρ : Face (K.edgewiseSubdivision k),
         (∃ x : StandardSimplex ρ.val, g (faceInclusion _ ρ x) ∈ A) →
         ∀ x : StandardSimplex ρ.val,
-          g (faceInclusion _ ρ x) = ∑ a : ρ.val, x.val a • g (vertex _ a) := by
+          g (faceInclusion _ ρ x) = ∑ a : ρ.val, x.val a • g (vertex _ a)) ∧
+      ∀ S : Set E, Convex ℝ S →
+        (∀ x x' : Realization K, f x ∈ U → f x ∈ S → x'.val.support ⊆ x.val.support →
+          f x' ∈ S) →
+        ∀ x, f (edgewiseSubdivisionRealizationMap K k x) ∈ S → g x ∈ S := by
   -- A smooth cut-off `ψ` with support `U`, equal to one exactly on a closed neighbourhood
   -- `cthickening r A` of `A`.
   obtain ⟨r, hr, hrU⟩ := hA.exists_cthickening_subset_open hU hAU
@@ -123,20 +145,31 @@ theorem eventually_exists_isStarImmersion_and_injective_and_eq_sum
     rw [hg, ← vsub_eq_sub, AffineMap.lineMap_vsub_left, vsub_eq_sub, norm_smul,
       Real.norm_of_nonneg h01.1]
     exact (mul_le_of_le_one_left (norm_nonneg _) h01.2).trans_lt (happrox x)
-  refine ⟨g, by rwa [← min_assoc, min_self] at hsi, hinj,
-    fun x => (hclose x).trans_le (min_le_right _ _), fun x hx => ?_,
-    fun ρ ⟨x₀, hx₀⟩ => lineMap_secantMap_faceInclusion_eq_sum (f := f ∘ π)
-      (φ := fun y => ψ (f (π y))) ρ ?_⟩
-  · have h0 : ψ (f (π x)) = 0 := notMem_support.mp (hψU ▸ hx)
+  -- Outside `U` the cut-off vanishes, so `g` is `f ∘ π`.
+  have hout (x) (hx : f (π x) ∉ U) : g x = f (π x) := by
+    have h0 : ψ (f (π x)) = 0 := notMem_support.mp (hψU ▸ hx)
     simp [hg, h0]
-  -- On a closed simplex whose image under `g` meets `A`, `f ∘ π` stays within `2 * δ ≤ r` of `A`,
-  -- where `ψ = 1`.
-  rintro _ ⟨y, rfl⟩
-  refine (hψ1 _).mp (mem_cthickening_of_dist_le _ _ _ _ hx₀ ?_)
-  rw [dist_eq_norm, ← sub_add_sub_cancel _ (f (π (faceInclusion _ ρ x₀)))]
-  refine (norm_add_le _ _).trans ?_
-  rw [norm_sub_rev (f (π (faceInclusion _ ρ x₀)))]
-  linarith [hsmall ρ y x₀, hclose (faceInclusion _ ρ x₀), min_le_left (r / 2) ε]
+  refine ⟨g, by rwa [← min_assoc, min_self] at hsi, hinj,
+    fun x => (hclose x).trans_le (min_le_right _ _), hout,
+    fun ρ ⟨x₀, hx₀⟩ => lineMap_secantMap_faceInclusion_eq_sum (f := f ∘ π)
+      (φ := fun y => ψ (f (π y))) ρ ?_, fun S hS hfS x hx => ?_⟩
+  · -- On a closed simplex whose image under `g` meets `A`, `f ∘ π` stays within `2 * δ ≤ r`
+    -- of `A`, where `ψ = 1`.
+    rintro _ ⟨y, rfl⟩
+    refine (hψ1 _).mp (mem_cthickening_of_dist_le _ _ _ _ hx₀ ?_)
+    rw [dist_eq_norm, ← sub_add_sub_cancel _ (f (π (faceInclusion _ ρ x₀)))]
+    refine (norm_add_le _ _).trans ?_
+    rw [norm_sub_rev (f (π (faceInclusion _ ρ x₀)))]
+    linarith [hsmall ρ y x₀, hclose (faceInclusion _ ρ x₀), min_le_left (r / 2) ε]
+  · -- In `U`, the secant map at `x` is a convex combination of points of the closed carrier
+    -- simplex of `π x`, which `f` maps into `S`; so is the point `g x` of the segment from
+    -- `f (π x)` to it.
+    by_cases hxU : f (π x) ∈ U
+    · refine hS.lineMap_mem hx (hS.secantMap_mem fun u hu => ?_)
+        (hψ01 (mem_range_self _))
+      exact hfS _ _ hxU hx (support_edgewiseSubdivisionRealizationMap_vertex_subset hu)
+    · rw [hout x hxU]
+      exact hx
 
 end IsStarImmersion
 

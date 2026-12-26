@@ -47,7 +47,8 @@ The antipode gives inverses of points and hence conjugation by the generic point
   order (`BialgHom.eq_of_pointsHom_eq`). The value of the generic point at a unit `u` is
   `BialgHom.mapValue_laurentEval_genericPoint`, and rescaling its variable by `u` multiplies it
   by `l(u)` (`BialgHom.mapValue_rescale_genericPoint`).
-* `BialgHom.oppositeCocharacter`: the opposite cocharacter, with its point formulas
+* `BialgHom.oppositeCocharacter`: the opposite cocharacter, compatible with composition
+  (`BialgHom.oppositeCocharacter_comp`), with its point formulas
   `TauCeti.Cocharacter.pointsHom_oppositeCocharacter` and
   `TauCeti.Cocharacter.genericPoint_oppositeCocharacter`. For a bialgebra, its generic
   point is a left inverse of the generic point of the original cocharacter
@@ -88,6 +89,14 @@ theorem oppositeCocharacter_eq_comp_domCongrBialgEquiv_neg
     l.oppositeCocharacter =
       (AddMonoidAlgebra.domCongrBialgEquiv R R (AddEquiv.neg ℤ)).toBialgHom.comp l :=
   (rfl)
+
+/-- The opposite of a composite cocharacter `λ ∘ φ` is the opposite of `λ` composed with `φ`. -/
+@[simp]
+theorem oppositeCocharacter_comp {K : Type*} [Semiring K] [Bialgebra R K]
+    (l : H →ₐc[R] LaurentPolynomial R) (φ : K →ₐc[R] H) :
+    (l.comp φ).oppositeCocharacter = l.oppositeCocharacter.comp φ := by
+  rw [oppositeCocharacter_eq_comp_domCongrBialgEquiv_neg,
+    oppositeCocharacter_eq_comp_domCongrBialgEquiv_neg, BialgHom.comp_assoc]
 
 /-- On coordinates the opposite cocharacter inverts the Laurent variable. -/
 @[simp]
@@ -150,9 +159,10 @@ section Trivial
 
 variable (R H : Type*) [CommSemiring R] [Semiring H] [Bialgebra R H]
 
-/-- The trivial cocharacter of the affine monoid with coordinate algebra `H` over `R`. -/
-noncomputable def trivialCocharacter : H →ₐc[R] LaurentPolynomial R :=
-  (Bialgebra.unitBialgHom R (LaurentPolynomial R)).comp (Bialgebra.counitBialgHom R H)
+/-- The trivial cocharacter of the affine monoid with coordinate algebra `H` over `R`. It is the
+unit for the convolution product of bialgebra morphisms. -/
+noncomputable abbrev trivialCocharacter : H →ₐc[R] LaurentPolynomial R :=
+  (1 : WithConv (H →ₐc[R] LaurentPolynomial R)).ofConv
 
 /-- The trivial cocharacter is the counit followed by the unit. -/
 theorem trivialCocharacter_def : trivialCocharacter R H =
@@ -165,14 +175,8 @@ variable {R H}
 @[simp]
 theorem trivialCocharacter_apply (h : H) :
     trivialCocharacter R H h = LaurentPolynomial.C (Coalgebra.counit h) := by
-  rw [trivialCocharacter, BialgHom.comp_apply, Bialgebra.unitBialgHom_apply,
-    Bialgebra.counitBialgHom_apply, LaurentPolynomial.C_eq_algebraMap]
-
-/-- As a point with values in the Laurent polynomials, the trivial cocharacter is the identity. -/
-@[simp]
-theorem toConv_trivialCocharacter : toConv (trivialCocharacter R H).toAlgHom = 1 := by
-  ext h
-  simp [AlgHom.convOne_apply]
+  rw [LaurentPolynomial.C_eq_algebraMap]
+  exact BialgHom.convOne_apply h
 
 /-- The image of the trivial cocharacter under a homomorphism is trivial. -/
 @[simp]
