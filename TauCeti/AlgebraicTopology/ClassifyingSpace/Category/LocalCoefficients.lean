@@ -19,9 +19,10 @@ which invert all arrows (`TauCeti.LocalCoefficientSystem.classifyingSpaceEquival
 natural in `C` (`TauCeti.LocalCoefficientSystem.pullbackMapOfFunctorIso`).
 
 This is the universal property of the fundamental groupoid of `BC` as the localization of `C` at all
-arrows (`TauCeti.CategoryTheory.classifyingSpace.isLocalization_toFundamentalGroupoid`). It compares
-homology of `BC` with local coefficients with homology of the category `C`; there the coefficients
-may be arbitrary functors, and only those which invert all arrows come from local systems.
+arrows (`TauCeti.CategoryTheory.classifyingSpace.isLocalization_toFundamentalGroupoid`). It
+identifies the coefficients for twisted homology of `BC` with the functors on `C` which invert all
+arrows, whereas homology of the category `C` allows arbitrary functors as coefficients. No
+comparison of homology is proved here.
 
 ## References
 
@@ -79,6 +80,24 @@ noncomputable def classifyingSpaceEquivalenceInverseIso :
       ObjectProperty.ι (fun M : C ⥤ ModuleCat.{w} R ↦ (⊤ : MorphismProperty C).IsInvertedBy M) :=
   Functor.isoWhiskerRight (classifyingSpaceEquivalence R C).counitIso (ObjectProperty.ι _)
 
+/-- The components of `classifyingSpaceEquivalenceInverseIso` are those of the counit of
+`classifyingSpaceEquivalence R C`. -/
+@[simp]
+theorem classifyingSpaceEquivalenceInverseIso_hom_app
+    (M : (⊤ : MorphismProperty C).FunctorsInverting (ModuleCat.{w} R)) :
+    classifyingSpaceEquivalenceInverseIso.hom.app M =
+      ((classifyingSpaceEquivalence R C).counitIso.hom.app M).hom :=
+  (rfl)
+
+/-- The components of the inverse of `classifyingSpaceEquivalenceInverseIso` are those of the
+inverse of the counit of `classifyingSpaceEquivalence R C`. -/
+@[simp]
+theorem classifyingSpaceEquivalenceInverseIso_inv_app
+    (M : (⊤ : MorphismProperty C).FunctorsInverting (ModuleCat.{w} R)) :
+    classifyingSpaceEquivalenceInverseIso.inv.app M =
+      ((classifyingSpaceEquivalence R C).counitIso.inv.app M).hom :=
+  (rfl)
+
 /-- Restriction of local systems to vertices and edges is natural in the category: the restriction
 to `C` of the pullback along `BF` of a local system is the composite of its restriction to `D` with
 the functor `F : C ⥤ D`. -/
@@ -98,5 +117,15 @@ theorem pullbackMapOfFunctorIso_hom_app_app {C : Type u₁} [Category.{v₁} C] 
     ((pullbackMapOfFunctorIso F).hom.app L).app X =
       eqToHom (congrArg (fun p ↦ L.obj (.mk p)) (mapOfFunctor_vertex F X)) :=
   (congrArg L.map (toFundamentalGroupoidMapOfFunctorNatIso_inv_app F X)).trans (eqToHom_map L _)
+
+/-- The components of the inverse of `pullbackMapOfFunctorIso F` identify the fibres of `L` at two
+equal points. -/
+@[simp]
+theorem pullbackMapOfFunctorIso_inv_app_app {C : Type u₁} [Category.{v₁} C] {D : Type u₂}
+    [Category.{v₂} D] (F : C ⥤ D)
+    (L : LocalCoefficientSystem.{r, max u₂ v₂, w} R (CategoryTheory.classifyingSpace D)) (X : C) :
+    ((pullbackMapOfFunctorIso F).inv.app L).app X =
+      eqToHom (congrArg (fun p ↦ L.obj (.mk p)) (mapOfFunctor_vertex F X).symm) :=
+  (congrArg L.map (toFundamentalGroupoidMapOfFunctorNatIso_hom_app F X)).trans (eqToHom_map L _)
 
 end TauCeti.LocalCoefficientSystem

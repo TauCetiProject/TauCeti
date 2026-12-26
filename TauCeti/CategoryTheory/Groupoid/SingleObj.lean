@@ -154,10 +154,10 @@ theorem functorOfEndHom_map (τ : ∀ y : C, x₀ ⟶ y) {G : Type*} [Monoid G] 
 
 open Classical in
 /-- The morphisms out of an object `x₀` of a groupoid are separated by a functor to the one-object
-category of the vertex group at `x₀`. The groupoid need not be connected: the functor sends a
-morphism which is not in the component of `x₀` to `1`. -/
+category of the vertex group at `x₀`. The groupoid need not be connected. -/
 theorem exists_functor_singleObj_map_injective :
     ∃ F : C ⥤ SingleObj (End x₀), ∀ y : C, Function.Injective fun f : x₀ ⟶ y ↦ F.map f := by
+  -- As in `functorOfEndHom` on the component of `x₀`; all other morphisms are sent to `1`.
   let τ (y : C) (h : Nonempty (x₀ ⟶ y)) : x₀ ⟶ y := h.some
   let m {y z : C} (g : y ⟶ z) : End x₀ := if h : Nonempty (x₀ ⟶ y) then
     .of (τ y h ≫ g ≫ inv (τ z (h.map (· ≫ g)))) else 1

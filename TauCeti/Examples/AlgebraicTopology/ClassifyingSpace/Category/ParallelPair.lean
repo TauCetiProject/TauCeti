@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.Equalizers
+public import Mathlib.GroupTheory.SpecificGroups.Cyclic
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Localization
 
 /-!
@@ -34,6 +35,12 @@ noncomputable def loop :
   .of ((toFundamentalGroupoid _).map WalkingParallelPairHom.left ≫
     Groupoid.inv ((toFundamentalGroupoid _).map WalkingParallelPairHom.right))
 
+/-- The definition of `loop`, as an equation. -/
+theorem loop_def :
+    loop = .of ((toFundamentalGroupoid _).map WalkingParallelPairHom.left ≫
+      Groupoid.inv ((toFundamentalGroupoid _).map WalkingParallelPairHom.right)) :=
+  (rfl)
+
 /-- The object `0` has no endomorphism except the identity. -/
 instance : Subsingleton (End WalkingParallelPair.zero) :=
   ⟨by rintro ⟨⟨⟩⟩ ⟨⟨⟩⟩; rfl⟩
@@ -45,11 +52,11 @@ private def winding : WalkingParallelPair ⥤ SingleObj (Multiplicative ℤ) :=
 
 private theorem fundamentalGroupLift_winding_loop :
     fundamentalGroupLift winding .zero loop = Multiplicative.ofAdd 1 := by
-  -- By definition `winding` sends `left` to the generator and `right` to the unit.
-  have hl : winding.map WalkingParallelPairHom.left = Multiplicative.ofAdd (1 : ℤ) := rfl
-  have hr : winding.map WalkingParallelPairHom.right = (1 : Multiplicative ℤ) := rfl
-  refine (fundamentalGroupLift_map_comp_inv winding _ _).trans ?_
-  rw [hl, hr, inv_one, one_mul]
+  have hl : winding.map WalkingParallelPairHom.left = Multiplicative.ofAdd (1 : ℤ) :=
+    parallelPair_map_left ..
+  have hr : winding.map WalkingParallelPairHom.right = (1 : Multiplicative ℤ) :=
+    (parallelPair_map_right ..).trans (SingleObj.id_as_one _ _)
+  rw [loop_def, fundamentalGroupLift_map_comp_inv, hl, hr, inv_one, one_mul]
 
 /-- The loop along `left` and back along `right` generates the fundamental group. -/
 theorem zpowers_loop : Subgroup.zpowers loop = ⊤ := by
@@ -60,8 +67,9 @@ theorem zpowers_loop : Subgroup.zpowers loop = ⊤ := by
   refine subgroup_eq_top_of_map_mem γ _ fun X Y f ↦ ?_
   match X, Y, f with
   | _, _, .left =>
-    have h : γ .zero ≫ T.map WalkingParallelPairHom.left ≫ Groupoid.inv (γ .one) = loop.asHom :=
-      Category.id_comp _
+    have h : γ .zero ≫ T.map WalkingParallelPairHom.left ≫ Groupoid.inv (γ .one) = loop.asHom := by
+      rw [loop_def]
+      exact Category.id_comp _
     rw [h]
     exact Subgroup.mem_zpowers loop
   | _, _, .right =>
@@ -72,35 +80,48 @@ theorem zpowers_loop : Subgroup.zpowers loop = ⊤ := by
   | _, _, .id X =>
     have h : γ X ≫ T.map (𝟙 X) ≫ Groupoid.inv (γ X) = 𝟙 _ := by
       rw [T.map_id, Category.id_comp, Groupoid.comp_inv]
-    -- The constructor `id X` is the identity of `X` by definition.
-    rw [show WalkingParallelPairHom.id X = 𝟙 X from rfl, h]
+    rw [walkingParallelPairHom_id, h]
     exact Subgroup.one_mem _
+
+instance : Infinite
+    (FundamentalGroup (CategoryTheory.classifyingSpace WalkingParallelPair) (vertex .zero)) :=
+  .of_surjective (fundamentalGroupLift winding .zero) fun n ↦ ⟨loop ^ n.toAdd, by
+    rw [map_zpow, fundamentalGroupLift_winding_loop, ← ofAdd_zsmul, smul_eq_mul, mul_one,
+      ofAdd_toAdd]⟩
 
 /-- **The fundamental group of `BC` is infinite cyclic.** -/
 noncomputable def fundamentalGroupMulEquiv :
     FundamentalGroup (CategoryTheory.classifyingSpace WalkingParallelPair) (vertex .zero) ≃*
       Multiplicative ℤ :=
-  MulEquiv.ofBijective (fundamentalGroupLift winding .zero) <| by
-    have h (n : ℤ) : fundamentalGroupLift winding .zero (loop ^ n) = Multiplicative.ofAdd n := by
-      rw [map_zpow, fundamentalGroupLift_winding_loop, ← ofAdd_zsmul, smul_eq_mul, mul_one]
-    have hl (x) : ∃ n : ℤ, loop ^ n = x :=
-      Subgroup.mem_zpowers_iff.1 (zpowers_loop ▸ Subgroup.mem_top x)
-    refine ⟨fun x y hxy ↦ ?_, fun n ↦ ⟨loop ^ n.toAdd, h _⟩⟩
-    obtain ⟨m, rfl⟩ := hl x
-    obtain ⟨n, rfl⟩ := hl y
-    rw [h, h] at hxy
-    rw [Multiplicative.ofAdd.injective hxy]
+  (intEquivOfZPowersEqTop loop zpowers_loop).symm
 
 /-- The isomorphism sends the loop along `left` and back along `right` to the generator `1`. -/
 @[simp]
 theorem fundamentalGroupMulEquiv_loop :
     fundamentalGroupMulEquiv loop = Multiplicative.ofAdd 1 :=
-  fundamentalGroupLift_winding_loop
+  intEquivOfZPowersEqTop_symm_self zpowers_loop
 
 /-- **The automorphism group of `0` in the localization of `C` at all arrows is infinite cyclic**,
 although `0` has only one endomorphism in `C`. -/
 noncomputable def endFreeGroupoidMulEquivInt :
     End (FreeGroupoid.mk WalkingParallelPair.zero) ≃* Multiplicative ℤ :=
   (endFreeGroupoidMulEquiv _).trans fundamentalGroupMulEquiv
+
+/-- The isomorphism sends the composite of `left` and the inverse of `right` to the generator
+`1`. -/
+@[simp]
+theorem endFreeGroupoidMulEquivInt_homMk_left_comp_inv_homMk_right :
+    endFreeGroupoidMulEquivInt (.of (FreeGroupoid.homMk WalkingParallelPairHom.left ≫
+      inv (FreeGroupoid.homMk WalkingParallelPairHom.right))) = Multiplicative.ofAdd 1 := by
+  have h : endFreeGroupoidMulEquiv WalkingParallelPair.zero
+      (.of (FreeGroupoid.homMk WalkingParallelPairHom.left ≫
+        inv (FreeGroupoid.homMk WalkingParallelPairHom.right))) = loop := by
+    ext
+    rw [endFreeGroupoidMulEquiv_apply_asHom, Functor.map_comp, Functor.map_inv, loop_def]
+    -- By definition `(freeGroupoidFunctor _).obj (.mk X)` is the vertex of `X`
+    -- (`freeGroupoidFunctor_obj_mk`).
+    exact (congrArg₂ (· ≫ inv ·) (freeGroupoidFunctor_map_homMk _)
+      (freeGroupoidFunctor_map_homMk _)).trans (congrArg (_ ≫ ·) (Groupoid.inv_eq_inv _).symm)
+  rw [endFreeGroupoidMulEquivInt, MulEquiv.trans_apply, h, fundamentalGroupMulEquiv_loop]
 
 end TauCeti.Examples.ClassifyingSpaceParallelPair

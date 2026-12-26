@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.FundamentalGro
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Properties
 import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.PiZero
 import TauCeti.AlgebraicTopology.FundamentalGroupoid.Basic
-import TauCeti.AlgebraicTopology.SimplicialSet.Realization.CWComplex
+import TauCeti.CategoryTheory.Endomorphism
 import TauCeti.CategoryTheory.Groupoid.FreeGroupoidOfCategory
 import TauCeti.CategoryTheory.Groupoid.SingleObj
 import TauCeti.CategoryTheory.Localization.Predicate
@@ -108,10 +108,17 @@ noncomputable def mapCompFreeGroupoidFunctorIso {C : Type u₁} [Category.{v₁}
     FreeGroupoid.map F ⋙ freeGroupoidFunctor D ≅
       freeGroupoidFunctor C ⋙ FundamentalGroupoid.map (mapOfFunctor F) :=
   FreeGroupoid.liftNatIso _ _ <| NatIso.ofComponents
-    (toFundamentalGroupoidMapOfFunctorNatIso F).app fun f ↦
-      (congrArg (· ≫ _) (freeGroupoidFunctor_map_homMk (F.map f))).trans <|
-        ((toFundamentalGroupoidMapOfFunctorNatIso F).hom.naturality f).trans <|
-          congrArg (_ ≫ (FundamentalGroupoid.map _).map ·) (freeGroupoidFunctor_map_homMk f).symm
+    (toFundamentalGroupoidMapOfFunctorNatIso F).app fun f ↦ by
+      have h := (toFundamentalGroupoidMapOfFunctorNatIso F).hom.naturality f
+      rw [Functor.comp_map, Functor.comp_map] at h
+      -- By definition `(FreeGroupoid.map F).map (homMk f)` is `homMk (F.map f)`. The lemma
+      -- `FreeGroupoid.map_map_homMk` cannot rewrite it, as the types of the two arrows differ
+      -- syntactically.
+      have hF : (freeGroupoidFunctor D).map ((FreeGroupoid.map F).map (FreeGroupoid.homMk f)) =
+          (toFundamentalGroupoid D).map (F.map f) := freeGroupoidFunctor_map_homMk (F.map f)
+      rw [Functor.comp_map, Functor.comp_map, Functor.comp_map, Functor.comp_map,
+        freeGroupoidFunctor_map_homMk, hF]
+      exact h
 
 @[simp]
 theorem mapCompFreeGroupoidFunctorIso_hom_app {C : Type u₁} [Category.{v₁} C] {D : Type u₂}
@@ -143,23 +150,6 @@ instance faithful_freeGroupoidFunctor : (freeGroupoidFunctor C).Faithful where
     rw [← freeGroupoidFunctor_comp_groupoidLift F]
     exact congrArg (groupoidLift _).map h
 
-/-- A path of `BC` between the vertices of two objects of a connected component of `C` is the image
-of a path in the classifying space of the component. -/
-theorem exists_path_map_component_ι_eq {j : CategoryTheory.ConnectedComponents C}
-    {X Y : j.Component} (p : Path (vertex X.obj) (vertex Y.obj)) :
-    ∃ q : Path (vertex X) (vertex Y), ∀ t, j.ι.classifyingSpaceMap (q t) = p t := by
-  have : Mono (nerveMap j.ι) := j.ι.mono_nerveMap fun _ _ h ↦ ObjectProperty.FullSubcategory.ext h
-  have hp : Set.range p.toContinuousMap ⊆ Set.range j.ι.classifyingSpaceMap := by
-    rw [range_classifyingSpaceMap_component_ι]
-    rintro _ ⟨t, rfl⟩
-    exact (congrArg _ (Quotient.sound (p.mem_pathComponent t))).symm.trans
-      ((zerothHomotopyEquiv_mk_vertex X.obj).trans X.property)
-  obtain ⟨q, hq⟩ := SSet.exists_toTop_map_comp_eq_of_range_subset _ p.toContinuousMap hp
-  have hq' (t) : j.ι.classifyingSpaceMap (q t) = p t := DFunLike.congr_fun hq t
-  have hinj := (SSet.isClosedEmbedding_toTop_map (nerveMap j.ι)).injective
-  exact ⟨⟨q, hinj ((hq' 0).trans (p.source.trans (j.ι.classifyingSpaceMap_vertex X).symm)),
-    hinj ((hq' 1).trans (p.target.trans (j.ι.classifyingSpaceMap_vertex Y).symm))⟩, hq'⟩
-
 /-- For a connected category `C`, every path of `BC` between vertices comes from `C[C⁻¹]`, because
 the arrows of `C` generate the fundamental group. -/
 private theorem exists_freeGroupoidFunctor_map_eq [IsPreconnected C] {X Y : C}
@@ -167,10 +157,18 @@ private theorem exists_freeGroupoidFunctor_map_eq [IsPreconnected C] {X Y : C}
     ∃ f : FreeGroupoid.mk X ⟶ .mk Y, (freeGroupoidFunctor C).map f = p := by
   have γ (Z : C) : FreeGroupoid.mk X ⟶ .mk Z :=
     (FreeGroupoid.nonempty_hom_iff_zigzag.2 (isPreconnected_zigzag X Z)).some
-  refine FreeGroupoid.exists_map_eq_of_subgroup_eq_top _ γ (fun H hH ↦ ?_) p
-  exact subgroup_eq_top_of_map_mem (C := C) (X₀ := X)
-    (fun Z ↦ (freeGroupoidFunctor C).map (Y := .mk Z) (γ Z)) H fun Z Z' f ↦
-      freeGroupoidFunctor_map_homMk f ▸ hH f
+  have hinv {x y : FreeGroupoid C} (g : x ⟶ y) : (freeGroupoidFunctor C).map (Groupoid.inv g) =
+      Groupoid.inv ((freeGroupoidFunctor C).map g) := by simp
+  have h : ((freeGroupoidFunctor C).mapEnd (.mk X)).range = ⊤ :=
+    subgroup_eq_top_of_map_mem (fun Z ↦ (freeGroupoidFunctor C).map (γ Z)) _ fun Z Z' f ↦
+      ⟨.of (γ Z ≫ FreeGroupoid.homMk f ≫ Groupoid.inv (γ Z')), End.ext <| by
+        rw [Functor.mapEnd_apply_asHom, Functor.map_comp, Functor.map_comp, hinv,
+          freeGroupoidFunctor_map_homMk]
+        -- By definition `(freeGroupoidFunctor C).obj (.mk Z)` is the vertex of `Z`
+        -- (`freeGroupoidFunctor_obj_mk`).
+        rfl⟩
+  exact (freeGroupoidFunctor C).map_surjective_of_mapEnd_surjective (asIso (γ Y))
+    (MonoidHom.range_eq_top.1 h) p
 
 instance full_freeGroupoidFunctor : (freeGroupoidFunctor C).Full where
   map_surjective {X Y} p := by
@@ -181,7 +179,8 @@ instance full_freeGroupoidFunctor : (freeGroupoidFunctor C).Full where
     let j : CategoryTheory.ConnectedComponents C := .mk X
     let X' : j.Component := ⟨X, rfl⟩
     let Y' : j.Component := ⟨Y, (Quotient.sound (joined_vertex_iff.1 ⟨p⟩)).symm⟩
-    obtain ⟨q, hq⟩ := exists_path_map_component_ι_eq (X := X') (Y := Y') p
+    obtain ⟨q, hq⟩ := exists_path_map_component_ι_eq
+      (p.cast (j.ι.classifyingSpaceMap_vertex X') (j.ι.classifyingSpaceMap_vertex Y'))
     obtain ⟨f, hf⟩ := exists_freeGroupoidFunctor_map_eq (X := X') (Y := Y')
       (FundamentalGroupoid.fromPath (.mk q))
     refine ⟨(FreeGroupoid.map j.ι).map f, ?_⟩
@@ -250,9 +249,23 @@ theorem mapOfEq_endFreeGroupoidMulEquiv {C : Type u₁} [Category.{v₁} C] {D :
         (endFreeGroupoidMulEquiv X f) =
       endFreeGroupoidMulEquiv (F.obj X) ((FreeGroupoid.map F).mapEnd _ f) := by
   have h := NatIso.naturality_2 (mapCompFreeGroupoidFunctorIso F) f.asHom
-  rw [mapCompFreeGroupoidFunctorIso_hom_app, mapCompFreeGroupoidFunctorIso_inv_app] at h
-  exact End.ext <| (congrArg End.asHom (FundamentalGroup.mapOfEq_apply ..)).trans <|
-    (_root_.FundamentalGroupoid.conj_eqToHom ..).symm.trans h
+  rw [mapCompFreeGroupoidFunctorIso_hom_app, mapCompFreeGroupoidFunctorIso_inv_app,
+    Functor.comp_map, Functor.comp_map] at h
+  -- The functor `FundamentalGroupoid.map` acts on arrows by `Path.Homotopic.Quotient.map`, by
+  -- definition (`FundamentalGroupoid.map_map`).
+  have h' (γ : FundamentalGroup (classifyingSpace C) (vertex X)) :
+      (FundamentalGroup.mapOfEq (mapOfFunctor F) (mapOfFunctor_vertex F X) γ).asHom =
+        eqToHom (_root_.FundamentalGroupoid.ext (mapOfFunctor_vertex F X).symm) ≫
+          (FundamentalGroupoid.map (mapOfFunctor F)).map γ.asHom ≫
+            eqToHom (_root_.FundamentalGroupoid.ext (mapOfFunctor_vertex F X)) :=
+    (congrArg End.asHom (FundamentalGroup.mapOfEq_apply ..)).trans
+      (_root_.FundamentalGroupoid.conj_eqToHom ..).symm
+  refine End.ext ?_
+  rw [h', endFreeGroupoidMulEquiv_apply_asHom]
+  -- The object `(FreeGroupoid.map F).obj (.mk X)` is `.mk (F.obj X)` by definition
+  -- (`FreeGroupoid.map_obj_mk`).
+  exact h.trans <| (congrArg (freeGroupoidFunctor D).map (Functor.mapEnd_apply_asHom ..)).symm.trans
+    (endFreeGroupoidMulEquiv_apply_asHom ..).symm
 
 /-- **The fundamental group of the classifying space of a groupoid** at the vertex of `X` is the
 automorphism group of `X`, by sending an arrow to the class of its edge. -/
@@ -273,7 +286,13 @@ theorem mapOfEq_endMulEquiv {C : Type u₁} [Category.{v₁} C] [IsGroupoid C] {
     FundamentalGroup.mapOfEq (mapOfFunctor F) (mapOfFunctor_vertex F X) (endMulEquiv X f) =
       endMulEquiv (F.obj X) (F.mapEnd X f) := by
   have h := mapOfEq_endFreeGroupoidMulEquiv F (.of (FreeGroupoid.homMk f.asHom))
-  rw [endFreeGroupoidMulEquiv_of_homMk] at h
+  have hF : (FreeGroupoid.map F).mapEnd _ (.of (FreeGroupoid.homMk f.asHom)) =
+      .of (FreeGroupoid.homMk (F.map f.asHom)) :=
+    End.ext ((Functor.mapEnd_apply_asHom ..).trans (FreeGroupoid.map_map_homMk ..))
+  rw [endFreeGroupoidMulEquiv_of_homMk, hF] at h
+  rw [endMulEquiv_apply, endMulEquiv_apply, Functor.mapEnd_apply_asHom]
+  -- The object `(FreeGroupoid.map F).obj (.mk X)` is `.mk (F.obj X)` by definition
+  -- (`FreeGroupoid.map_obj_mk`).
   exact h.trans (endFreeGroupoidMulEquiv_of_homMk (F.map f.asHom))
 
 end TauCeti.CategoryTheory.classifyingSpace

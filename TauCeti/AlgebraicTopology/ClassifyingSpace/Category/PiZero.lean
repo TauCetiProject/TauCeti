@@ -7,7 +7,10 @@ module
 
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.PiZero
+import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Basic
 import TauCeti.AlgebraicTopology.SimplicialSet.Realization.Basic
+import TauCeti.AlgebraicTopology.SimplicialSet.Realization.CWComplex
+import TauCeti.Topology.Homotopy.Path
 
 /-!
 # Path components of the classifying space of a category
@@ -27,7 +30,9 @@ those of the category (`CategoryTheory.nerve.π₀Equiv`). Consequently:
 * the identification is natural in functors
   (`TauCeti.CategoryTheory.classifyingSpace.zerothHomotopyEquiv_mk_classifyingSpaceMap`);
 * the inclusion of a connected component `j` of `C` maps `Bj` onto the corresponding path component
-  of `BC` (`TauCeti.CategoryTheory.classifyingSpace.range_classifyingSpaceMap_component_ι`).
+  of `BC` (`TauCeti.CategoryTheory.classifyingSpace.range_classifyingSpaceMap_component_ι`), and
+  every path of `BC` between two points of the image of `Bj` lifts to `Bj`
+  (`TauCeti.CategoryTheory.classifyingSpace.exists_path_map_component_ι_eq`).
 
 Directed reachability does not describe the path components: in the span `left ← zero → right`
 there is no arrow between `left` and `right`, in either direction, yet their vertices are joined
@@ -137,6 +142,23 @@ theorem range_classifyingSpaceMap_component_ι (j : CategoryTheory.ConnectedComp
     rfl
   obtain rfl : j' = j := by rw [← hj j', h]; exact hp
   exact ⟨_, h⟩
+
+/-- A path of `BC` between the images of two points of the classifying space of a connected
+component of `C` is the image of a path between these points. -/
+theorem exists_path_map_component_ι_eq {j : CategoryTheory.ConnectedComponents C}
+    {a b : classifyingSpace j.Component}
+    (p : Path (j.ι.classifyingSpaceMap a) (j.ι.classifyingSpaceMap b)) :
+    ∃ q : Path a b, ∀ t, j.ι.classifyingSpaceMap (q t) = p t := by
+  have : Mono (nerveMap j.ι) := j.ι.mono_nerveMap fun _ _ h ↦ ObjectProperty.FullSubcategory.ext h
+  have hp : Set.range p.toContinuousMap ⊆ Set.range j.ι.classifyingSpaceMap := by
+    have ha := (range_classifyingSpaceMap_component_ι j).subset (Set.mem_range_self a)
+    rw [range_classifyingSpaceMap_component_ι]
+    rintro _ ⟨t, rfl⟩
+    exact (congrArg _ (Quotient.sound (p.mem_pathComponent t))).symm.trans ha
+  obtain ⟨q, hq⟩ := SSet.exists_toTop_map_comp_eq_of_range_subset _ p.toContinuousMap hp
+  have hq' (t) : j.ι.classifyingSpaceMap (q t) = p t := DFunLike.congr_fun hq t
+  have hinj := (SSet.isClosedEmbedding_toTop_map (nerveMap j.ι)).injective
+  exact ⟨⟨q, hinj ((hq' 0).trans p.source), hinj ((hq' 1).trans p.target)⟩, hq'⟩
 
 /-- Directed reachability does not describe the path components of a classifying space: in the
 span `left ← zero → right`, neither of `left` and `right` has an arrow to the other, yet their
