@@ -21,7 +21,8 @@ spectrum. The point set identifies two such objects if their restrictions to a c
 extension are isomorphic. Transitivity uses a common overfield of the two witness fields over the
 field of the middle object. A strong transformation induces a function on point sets, and
 invertible modifications induce equal functions. A strong transformation which is fully faithful
-over the spectrum of every field is injective on point sets. For stacks this is the carrier of the
+over the spectrum of every field is injective on point sets, and one which is essentially surjective
+over the spectrum of every field is surjective. For stacks this is the carrier of the
 underlying topological space.
 
 For a fixed field `k`, sending the isomorphism class of an object over `Spec k` to the point it
@@ -353,6 +354,32 @@ theorem toPoint_mem_range_pointSetMap_of_essImage (f : X ⟶ Y) (y : Y.FieldValu
   refine ⟨X.pointOfObject y.K (X.moduliClass x), ?_⟩
   rw [pointSetMap_pointOfObject, StrongTrans.moduliFunctorMap_app_moduliClass,
     Y.moduliClass_eq_iff.mpr ⟨e⟩, pointOfObject_moduliClass]
+
+/-- Isomorphic objects over the spectrum of a field represent the same point. -/
+theorem FieldValuedObject.toPoint_eq_of_iso {K : Type u} [Field K]
+    {x y : X.obj (.mk (op (Spec (.of K))))} (e : x ≅ y) :
+    toPoint (X := X) ⟨K, x⟩ = toPoint ⟨K, y⟩ := by
+  rw [← pointOfObject_moduliClass, X.moduliClass_eq_iff.2 ⟨e⟩, pointOfObject_moduliClass]
+
+/-- The pullback of a field-valued object to an extension of its field represents the same point.
+This is `FieldValuedObject.toPoint_extend` for the object `(L, x.restrict i)` written out. -/
+theorem FieldValuedObject.toPoint_restrict (x : X.FieldValuedObject) {L : Type u} [Field L]
+    (i : x.K →+* L) : toPoint (X := X) ⟨L, x.restrict i⟩ = x.toPoint := by
+  rw [← pointOfObject_moduliClass, pointOfObject_moduliClass_restrict]
+
+/-- A morphism which is essentially surjective over the spectrum of every field is surjective on
+points. -/
+theorem pointSetMap_surjective_of_essSurj  {Y : SchPseudofunctor.{u}} (f : X ⟶ Y)
+    (hf : ∀ (K : Type u) [Field K], (f.app (.mk (op (Spec (.of K))))).toFunctor.EssSurj) :
+    Function.Surjective (pointSetMap f) := fun p ↦ by
+  induction p using pointSetInductionOn with | _ y =>
+  exact toPoint_mem_range_pointSetMap_of_essImage f y ((hf y.K).mem_essImage y.obj)
+
+/-- A morphism whose components are equivalences is bijective on points. -/
+theorem pointSetMap_bijective_of_isEquivalence  {Y : SchPseudofunctor.{u}} (f : X ⟶ Y)
+    [∀ S, (f.app S).toFunctor.IsEquivalence] : Function.Bijective (pointSetMap f) :=
+  ⟨pointSetMap_injective f fun _ _ ↦ ⟨inferInstance, inferInstance⟩,
+    pointSetMap_surjective_of_essSurj f fun _ _ ↦ inferInstance⟩
 
 /-- **The image.** A point of `X` is the image of an isomorphism class of objects over `Spec k`
 exactly when it has a field-valued representative whose field of definition is isomorphic to
