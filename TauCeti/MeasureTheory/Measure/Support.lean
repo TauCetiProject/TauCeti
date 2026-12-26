@@ -37,8 +37,6 @@ contains two distinct points.
   membership is equivalent to positive singleton mass.
 * `MeasureTheory.Measure.support_eq_setOf_singleton_ne_zero` — on a discrete space, the support
   consists exactly of the points with nonzero singleton mass.
-* `MeasureTheory.Measure.measure_singleton_eq_zero_of_notMem_support` — a point outside the
-  support has mass zero.
 * `Set.Nontrivial.lt_of_ae_mem_Icc` — strict order of the endpoints of an interval carrying a
   measure with nontrivial support in a partially ordered T₁ space.
 * `MeasureTheory.Measure.support_pi`, `MeasureTheory.Measure.support_prod` — the support of a
@@ -119,13 +117,6 @@ theorem support_eq_setOf_singleton_ne_zero {X : Type*} [TopologicalSpace X]
     μ.support = {x | μ {x} ≠ 0} :=
   Set.ext fun _ ↦
     (mem_support_iff_measure_singleton_pos (isOpen_discrete _)).trans pos_iff_ne_zero
-
-/-- A point outside the support of a measure has mass zero. The converse fails, for instance for
-Lebesgue measure. -/
-theorem measure_singleton_eq_zero_of_notMem_support {X : Type*} [TopologicalSpace X]
-    [MeasurableSpace X] {μ : Measure X} {x : X} (hx : x ∉ μ.support) : μ {x} = 0 := by
-  obtain ⟨U, hU, hμU⟩ := notMem_support_iff_exists.1 hx
-  exact measure_mono_null (singleton_subset_iff.2 (mem_of_mem_nhds hU)) hμU
 
 /-- In a partially ordered T₁ space, if a measure with two distinct support points is concentrated
 on `[a, b]`, then `a < b`. No compatibility between the order and topology is required. -/

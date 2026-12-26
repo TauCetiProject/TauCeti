@@ -12,7 +12,6 @@ import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Converse
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Superharmonic.KernelPotential
 import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.BallPotential
 import TauCeti.MeasureTheory.Measure.OpenPos
-import TauCeti.MeasureTheory.Measure.Support
 import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 
 /-!
@@ -82,10 +81,12 @@ finite on bounded sets.
 * `TauCeti.newtonianPotential_dirac`: the potential of a point mass is the fundamental solution
   with that pole; `TauCeti.newtonianPotential_add_measure` and
   `TauCeti.newtonianPotential_smul_measure` give additivity and homogeneity in the measure.
-* `TauCeti.isSuperharmonicOn_newtonianPotential`: for `n ≥ 3`, `U^μ` is superharmonic.
+* `TauCeti.isSuperharmonicOn_newtonianPotential`: for `n ≥ 3` and
+  `∫ (1 + ‖y‖)^(2 - n) dμ(y) < ∞`, `U^μ` is superharmonic on every open set.
 * `TauCeti.integrable_newtonianKernel_sub_iff`: for `n ≥ 3`, the potential converges absolutely
   off the support exactly under the integrability condition.
-* `TauCeti.newtonianPotential_eq_coe_integral`: off the support, `U^μ` is a real integral.
+* `TauCeti.newtonianPotential_eq_coe_integral`: for `n ≥ 3` and under the integrability
+  condition, off the support `U^μ` is the real integral `∫ Gₙ(x - y) dμ(y)`.
 * `TauCeti.harmonicOnNhd_integral_newtonianKernel_sub`: for `n ≥ 3`, that integral is harmonic off
   the support of `μ`.
 
@@ -439,8 +440,8 @@ theorem newtonianPotential_eq_coe_integral (hn : 3 ≤ n) {μ : Measure E}
     rw [EReal.coe_ennreal_ofReal,
       max_eq_left (integral_nonneg fun y ↦ newtonianKernel_nonneg n hn (x - y))]
   have hne : ∀ᵐ y ∂μ, x - y ≠ 0 := by
-    filter_upwards [compl_mem_ae_iff.2 (Measure.measure_singleton_eq_zero_of_notMem_support hx)]
-      with y hy
+    filter_upwards [compl_mem_ae_iff.2 (Measure.measure_eq_zero_of_isCompact_subset_compl_support
+      isCompact_singleton (singleton_subset_iff.2 hx))] with y hy
     exact sub_ne_zero.2 (Ne.symm hy)
   rw [← hcoe, newtonianPotential_eq_lintegral hn,
     lintegral_toENNReal_fundamentalSolution_comp hn hne,
