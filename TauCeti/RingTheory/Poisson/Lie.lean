@@ -51,6 +51,10 @@ variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
 
 /-- The **Lie algebra of a Poisson bracket** `π` on `A`: a type synonym of `A` whose Lie bracket
 is `⁅a, b⁆ = π a b = {a, b}`. The identification with `A` is `TauCeti.PoissonBracket.toLie`. -/
+-- `@[expose]` is mandated by the compiler for a type synonym carrying computable instances under
+-- the module system: without it, the instances and `toLie` below are rejected because their
+-- locally inferred compilation type differs from the type that would be inferred in other
+-- modules. Consumers should still go through `toLie` rather than through the body.
 @[expose] def Lie (_π : PoissonBracket R A) : Type _ := A
 
 variable (π : PoissonBracket R A)
