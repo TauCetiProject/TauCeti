@@ -64,12 +64,8 @@ theorem isBoundedAtImInfty_mul_discriminant_pow_of_cuspPoleBound
     w p m hfmer hpole hclear
   have hΔper : Periodic (discriminant ∘ ofComplex) (w : ℝ) :=
     ModularForm.periodic_natCast_discriminant_comp_ofComplex w
-  have hΔpowper : Periodic (((discriminant ^ m : ℍ → ℂ) ∘ ofComplex)) (w : ℝ) := by
-    intro z
-    exact congrArg (· ^ m) (hΔper z)
-  have hprodper : Periodic (((f * discriminant ^ m) : ℍ → ℂ) ∘ ofComplex) (w : ℝ) := by
-    intro z
-    exact congrArg₂ (· * ·) (hfper z) (hΔpowper z)
+  have hprodper : Periodic (((f * discriminant ^ m) : ℍ → ℂ) ∘ ofComplex) (w : ℝ) :=
+    hfper.mul (hΔper.comp (· ^ m))
   have hprodmer : MeromorphicAt (cuspFunction (w : ℝ) (f * discriminant ^ m)) 0 :=
     UpperHalfPlane.meromorphicAt_cuspFunction_mul hfmer
       (ModularForm.meromorphicAt_cuspFunction_discriminant_pow m)

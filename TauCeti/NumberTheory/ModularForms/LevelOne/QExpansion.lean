@@ -485,16 +485,10 @@ theorem orderTop_laurentQExpansion_discriminant_pow (m : ℕ) :
 /-- At positive natural period `N`, the discriminant's Laurent leading coefficient is one. -/
 @[simp] theorem leadingCoeff_laurentQExpansion_discriminant :
     (UpperHalfPlane.laurentQExpansion (N : ℝ) discriminant).leadingCoeff = 1 := by
-  let D := UpperHalfPlane.laurentQExpansion (N : ℝ) discriminant
-  have htop : D.orderTop = (N : ℤ) := by
-    simpa [D] using orderTop_laurentQExpansion_discriminant_pow (N := N) 1
-  have hDne : D ≠ 0 := HahnSeries.orderTop_ne_top.mp (htop.trans_ne WithTop.coe_ne_top)
-  have horder : D.order = (N : ℤ) := by
-    apply WithTop.coe_injective
-    rw [HahnSeries.order_eq_orderTop_of_ne_zero hDne, htop]
-  rw [HahnSeries.leadingCoeff_eq, horder, UpperHalfPlane.laurentQExpansion_of_analyticAt
-    (analyticAt_cuspFunction_discriminant (N := N)), HahnSeries.ofPowerSeries_apply_coeff]
-  exact qExpansion_natCast_discriminant_coeff_self (N := N)
+  rw [UpperHalfPlane.laurentQExpansion_of_analyticAt
+    (analyticAt_cuspFunction_discriminant (N := N)), HahnSeries.leadingCoeff_eq,
+    PowerSeries.order_coe, qExpansion_natCast_discriminant_order]
+  simp
 
 omit [NeZero N] in
 /-- **Multiplication by `Δᵐ` in an exponential gauge.** Suppose the gauge of `f` with exponent `r`
