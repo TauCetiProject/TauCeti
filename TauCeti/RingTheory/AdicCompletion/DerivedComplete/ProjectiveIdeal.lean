@@ -28,14 +28,14 @@ classically `(r, I)`-adically complete if it is derived `(r, I)`-complete.
 
 ## Main results
 
-* `TauCeti.IsDerivedComplete.isAdicComplete_of_injective_lTensor`: a module derived complete for
-  `I`, with `M ⊗ I → M` injective, is classically complete for `I`.
+* `TauCeti.IsDerivedComplete.isAdicComplete_of_lTensor_subtype_injective`: a module derived
+  complete for `I`, with `M ⊗ I → M` injective, is classically complete for `I`.
 * `TauCeti.IsDerivedComplete.isAdicComplete_span_singleton_quotient_pow_smul_top`: `M ⧸ I ^ n M` is
   classically `(r)`-adically complete if `M` is derived `(r)`-complete and `M ⧸ I M` has bounded
   `r`-power torsion.
-* `TauCeti.IsDerivedComplete.isAdicComplete_span_singleton_sup_of_injective_lTensor`: a derived
-  `(r, I)`-complete module is classically `(r, I)`-adically complete if `M ⧸ I M` has bounded
-  `r`-power torsion.
+* `TauCeti.IsDerivedComplete.isAdicComplete_span_singleton_sup_of_lTensor_subtype_injective`: a
+  derived `(r, I)`-complete module is classically `(r, I)`-adically complete if `M ⧸ I M` has
+  bounded `r`-power torsion.
 * `TauCeti.IsDerivedComplete.isAdicComplete_of_projective`,
   `TauCeti.IsDerivedComplete.isAdicComplete_span_singleton_quotient_pow`,
   `TauCeti.IsDerivedComplete.isAdicComplete_span_singleton_sup`: the case `M = R`.
@@ -59,7 +59,7 @@ variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {I : Ideal R} 
 
 /-- Let `I` be a finitely generated projective ideal and `M` a derived `I`-complete module with
 `M ⊗ I → M` injective. Then `M` is `I`-adically Hausdorff. -/
-theorem isHausdorff_of_injective_lTensor (hM : IsDerivedComplete I M) (hI : I.FG)
+theorem isHausdorff_of_lTensor_subtype_injective (hM : IsDerivedComplete I M) (hI : I.FG)
     [Module.Projective R I] (hinj : Function.Injective (I.subtype.lTensor M)) :
     IsHausdorff I M := by
   rw [← AdicCompletion.of_injective_iff, ← LinearMap.ker_eq_bot]
@@ -84,11 +84,11 @@ theorem isHausdorff_of_injective_lTensor (hM : IsDerivedComplete I M) (hI : I.FG
 
 /-- Let `I` be a finitely generated projective ideal and `M` a derived `I`-complete module with
 `M ⊗ I → M` injective. Then `M` is classically `I`-adically complete. -/
-theorem isAdicComplete_of_injective_lTensor (hM : IsDerivedComplete I M) (hI : I.FG)
+theorem isAdicComplete_of_lTensor_subtype_injective (hM : IsDerivedComplete I M) (hI : I.FG)
     [Module.Projective R I] (hinj : Function.Injective (I.subtype.lTensor M)) :
     IsAdicComplete I M :=
   (isAdicComplete_iff_isDerivedComplete_and_isHausdorff hI).2
-    ⟨hM, hM.isHausdorff_of_injective_lTensor hI hinj⟩
+    ⟨hM, hM.isHausdorff_of_lTensor_subtype_injective hI hinj⟩
 
 /-- Let `I` be a finitely generated projective ideal and `M` a derived `(r)`-complete module with
 `M ⊗ I → M` injective, such that `r ^ k` kills the `r`-power torsion of `M ⧸ I M`. Then
@@ -109,7 +109,7 @@ theorem isAdicComplete_span_singleton_quotient_pow_smul_top
 /-- **Classical completeness from bounded torsion.** Let `I` be a finitely generated projective
 ideal and `M` a derived `(r, I)`-complete module with `M ⊗ I → M` injective, such that `r ^ k` kills
 the `r`-power torsion of `M ⧸ I M`. Then `M` is classically `(r, I)`-adically complete. -/
-theorem isAdicComplete_span_singleton_sup_of_injective_lTensor
+theorem isAdicComplete_span_singleton_sup_of_lTensor_subtype_injective
     (hM : IsDerivedComplete (Ideal.span {r} ⊔ I) M) (hI : I.FG) [Module.Projective R I]
     (hinj : Function.Injective (I.subtype.lTensor M))
     (ht : ∀ m (x : M), r ^ m • x ∈ I • (⊤ : Submodule R M) →
@@ -118,7 +118,8 @@ theorem isAdicComplete_span_singleton_sup_of_injective_lTensor
   refine (isAdicComplete_iff_isDerivedComplete_and_isHausdorff
     ((Submodule.fg_span_singleton r).sup hI)).2 ⟨hM, ⟨fun x hx ↦ ?_⟩⟩
   -- Modulo `I ^ n M`, `x` is divisible by all powers of `r`, so `x ∈ I ^ n M`.
-  refine ((hM.of_le le_sup_right).isHausdorff_of_injective_lTensor hI hinj).haus x fun n ↦ ?_
+  refine ((hM.of_le le_sup_right).isHausdorff_of_lTensor_subtype_injective hI hinj).haus x
+    fun n ↦ ?_
   have hr := (hM.of_le le_sup_left).isAdicComplete_span_singleton_quotient_pow_smul_top hI hinj ht n
   rw [SModEq.zero, ← Submodule.Quotient.mk_eq_zero, ← Submodule.mkQ_apply]
   refine hr.toIsHausdorff.haus _ fun m ↦ ?_
@@ -141,7 +142,7 @@ variable {R : Type*} [CommRing R] {I : Ideal R} {r : R} {k : ℕ}
 Hausdorff. -/
 theorem isHausdorff_of_projective (hR : IsDerivedComplete I R) (hI : I.FG) [Module.Projective R I] :
     IsHausdorff I R :=
-  hR.isHausdorff_of_injective_lTensor hI
+  hR.isHausdorff_of_lTensor_subtype_injective hI
     (Module.Flat.lTensor_preserves_injective_linearMap _ I.injective_subtype)
 
 /-- A ring that is derived complete for a finitely generated projective ideal `I` is classically
@@ -167,7 +168,7 @@ ideal of `R` such that `r ^ k` kills the `r`-power torsion of `R ⧸ I`. If `R` 
 theorem isAdicComplete_span_singleton_sup (hR : IsDerivedComplete (Ideal.span {r} ⊔ I) R)
     (hI : I.FG) [Module.Projective R I] (ht : ∀ m x, r ^ m * x ∈ I → r ^ k * x ∈ I) :
     IsAdicComplete (Ideal.span {r} ⊔ I) R :=
-  hR.isAdicComplete_span_singleton_sup_of_injective_lTensor hI
+  hR.isAdicComplete_span_singleton_sup_of_lTensor_subtype_injective hI
     (Module.Flat.lTensor_preserves_injective_linearMap _ I.injective_subtype)
     (by simpa only [smul_eq_mul, Ideal.mul_top] using ht)
 

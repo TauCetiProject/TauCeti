@@ -97,7 +97,7 @@ private lemma homologyCoefficients_of_isSMulRegular {N : ModuleCat.{u} A} (hr : 
       (P.homologyCoefficients n).map (ModuleCat.smulShortComplex N r).f y = r • y := by
     rw [ModuleCat.smulShortComplex_f_eq_smul_id]
     exact HomologicalComplex.homologyCoefficients_map_smul_id _ r y
-  refine ⟨fun n hn ↦ ?_, fun y z hyz ↦ P.injective_homologyCoefficients_map_f hP hS
+  refine ⟨fun n hn ↦ ?_, fun y z hyz ↦ P.homologyCoefficients_map_f_injective hP hS
     (i := -1) (by simp) (h (-1) (by simp)) (by rw [hmap, hmap]; exact hyz)⟩
   -- `r` acts surjectively on `Hⁿ(N ⊗ P)`, which is therefore zero.
   have : Subsingleton ((P.homologyCoefficients n).obj (ModuleCat.smulShortComplex N r).X₃) :=
@@ -223,7 +223,7 @@ private lemma homologyCoefficients_self_of_isCompletelyFlat [P.IsKFlat] [Module.
         exact HomologicalComplex.homologyCoefficients_map_subtype_mem_smul_top y
     exact ModuleCat.isZero_of_subsingleton _
   refine ⟨hzero, lTensor_subtype_injective_homologyCoefficients
-    (P.injective_homologyCoefficients_map_f hP hS (i := -1) (by simp) (h₁ (-1) (by simp))),
+    (P.homologyCoefficients_map_f_injective hP hS (i := -1) (by simp) (h₁ (-1) (by simp))),
     fun m x hx ↦ ?_⟩
   · -- Multiples of `I` die with coefficients in `A ⧸ I`, and conversely.
     have h0 (y : (P.homologyCoefficients 0).obj (.of A A))
@@ -381,8 +381,9 @@ complete. Here `I` is finitely generated projective and `r ^ k` kills the `r`-po
 theorem isAdicComplete (h : IsCompletelyFlatModule A (Ideal.span {r} ⊔ I) M)
     (hM : IsDerivedComplete (Ideal.span {r} ⊔ I) M)
     (hk : ∀ m x, r ^ m * x ∈ I → r ^ k * x ∈ I) : IsAdicComplete (Ideal.span {r} ⊔ I) M :=
-  hM.isAdicComplete_span_singleton_sup_of_injective_lTensor (Module.Finite.iff_fg.1 inferInstance)
-    (h.lTensor_subtype_injective hM hk) (torsion_of_isDerivedComplete h hM hk).2
+  hM.isAdicComplete_span_singleton_sup_of_lTensor_subtype_injective
+    (Module.Finite.iff_fg.1 inferInstance) (h.lTensor_subtype_injective hM hk)
+    (torsion_of_isDerivedComplete h hM hk).2
 
 end IsCompletelyFlatModule
 

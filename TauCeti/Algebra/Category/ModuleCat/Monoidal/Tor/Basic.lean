@@ -296,7 +296,7 @@ theorem isZero_Tor_succ_X₃ {n : ℕ}
 omit hS in
 /-- In degree zero, the homology of `X ⊗ P` is isomorphic to `X ⊗ M` through
 `fromLeftDerivedZero'`, so `H₀(S.f ⊗ P)` is injective precisely when `S.f ⊗ M` is. -/
-private lemma injective_homologyCoefficients_zero_map_iff (P : ProjectiveResolution M) :
+private lemma homologyCoefficients_zero_map_injective_iff (P : ProjectiveResolution M) :
     Function.Injective ((P.complex.homologyCoefficients 0).map S.f) ↔
       Function.Injective (S.f.hom.rTensor M) := by
   let p : P.complex.X 0 ⟶ M := P.π.f 0
@@ -340,7 +340,7 @@ theorem isZero_Tor_one_X₃ (h₂ : IsZero (((Tor (ModuleCat.{u} A) 1).obj S.X�
   let P := CategoryTheory.projectiveResolution M
   rw [P.isZero_Tor_iff] at h₂ ⊢
   exact P.complex.isZero_homologyCoefficients_X₃_of_injective (fun _ ↦ .of_projective) hS
-    (j := 0) rfl h₂ ((injective_homologyCoefficients_zero_map_iff M P).2 h₁)
+    (j := 0) rfl h₂ ((homologyCoefficients_zero_map_injective_iff M P).2 h₁)
 
 /-- **Injectivity of a tensor product from `Tor₁` of the cokernel**: for a short exact sequence
 `0 → X₁ → X₂ → X₃ → 0`, if `Tor₁(X₃, M)` vanishes then `X₁ ⊗ M → X₂ ⊗ M` is injective. -/
@@ -349,8 +349,8 @@ theorem rTensor_injective_of_isZero_Tor_one
     Function.Injective (S.f.hom.rTensor M) := by
   let P := CategoryTheory.projectiveResolution M
   rw [P.isZero_Tor_iff] at h₃
-  exact (injective_homologyCoefficients_zero_map_iff M P).1 <|
-    P.complex.injective_homologyCoefficients_map_f (fun _ ↦ .of_projective) hS (i := 1) rfl h₃
+  exact (homologyCoefficients_zero_map_injective_iff M P).1 <|
+    P.complex.homologyCoefficients_map_f_injective (fun _ ↦ .of_projective) hS (i := 1) rfl h₃
 
 end CategoryTheory.ShortComplex.ShortExact
 

@@ -56,7 +56,7 @@ For any `P` and a module `N` over an `A`-algebra `S`, the complex `N ⊗_A P` ca
 * `HomologicalComplex.isZero_homologyCoefficients_X₁`,
   `HomologicalComplex.isZero_homologyCoefficients_X₂`,
   `HomologicalComplex.isZero_homologyCoefficients_X₃` and
-  `HomologicalComplex.injective_homologyCoefficients_map_f`: consequences of vanishing.
+  `HomologicalComplex.homologyCoefficients_map_f_injective`: consequences of vanishing.
 -/
 
 public section
@@ -279,7 +279,7 @@ theorem isZero_homologyCoefficients_X₂ {i : ι}
 /-- If homology with coefficients in the last term of a short exact sequence vanishes in degree
 `i`, then homology with coefficients in the first term embeds in that with coefficients in the
 middle term in the next degree `j`. -/
-theorem injective_homologyCoefficients_map_f {i j : ι} (h : c.Rel i j)
+theorem homologyCoefficients_map_f_injective {i j : ι} (h : c.Rel i j)
     (h₃ : IsZero ((P.homologyCoefficients i).obj S.X₃)) :
     Function.Injective ((P.homologyCoefficients j).map S.f) := by
   obtain ⟨δ, -, hδ⟩ := P.exists_exact_exact_homologyCoefficients hP hS h
@@ -296,7 +296,7 @@ theorem isZero_homologyCoefficients_X₁ {i j : ι} (h : c.Rel i j)
     (h₂ : IsZero ((P.homologyCoefficients j).obj S.X₂)) :
     IsZero ((P.homologyCoefficients j).obj S.X₁) :=
   have := ModuleCat.subsingleton_of_isZero h₂
-  have := (P.injective_homologyCoefficients_map_f hP hS h h₃).subsingleton
+  have := (P.homologyCoefficients_map_f_injective hP hS h h₃).subsingleton
   ModuleCat.isZero_of_subsingleton _
 
 /-- If homology with coefficients in the middle term of a short exact sequence vanishes in degree
