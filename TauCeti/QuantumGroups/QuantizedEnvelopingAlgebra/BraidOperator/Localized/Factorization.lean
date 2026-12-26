@@ -14,6 +14,7 @@ import TauCeti.Algebra.Algebra.Subalgebra.Range
 import TauCeti.Algebra.Group.Units.Hom
 import TauCeti.QuantumGroups.HalfAlgebra.RankOne
 import TauCeti.QuantumGroups.HalfAlgebra.SkewDerivative.BaseChange
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidOperator.ChevalleyInvolution
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidOperator.SimpleRootFactorization
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
 
@@ -88,11 +89,6 @@ local notation "T" =>
 
 variable {D K}
 
-private theorem algebraMap_smul_mem {S : Subalgebra 𝓡 U} (c : 𝓡) {u : U} (hu : u ∈ S) :
-    algebraMap 𝓡 K c • u ∈ S := by
-  rw [algebraMap_smul]
-  exact S.smul_mem hu c
-
 /-! ### The braid operator and the localized positive part -/
 
 variable {i : ι}
@@ -106,10 +102,10 @@ private theorem braidOperator_symm_e_mem_localizedFormPositive {j : ι} (hij : i
     rw [map_mul, map_units_zpow]
     simp
   have hE := e_mem_localizedFormPositive D K
-  rw [hc]
-  exact algebraMap_smul_mem _ (mul_mem (mul_mem
-    (quantumDividedPower_mem _ (hE i) (D.symmetrizer_pos i) _) (hE j))
-    (quantumDividedPower_mem _ (hE i) (D.symmetrizer_pos i) _))
+  rw [hc, algebraMap_smul]
+  exact Subalgebra.smul_mem _ (mul_mem (mul_mem
+    (Subalgebra.quantumDividedPower_mem_of_parameter_pow _ (hE i) (D.symmetrizer_pos i) _) (hE j))
+    (Subalgebra.quantumDividedPower_mem_of_parameter_pow _ (hE i) (D.symmetrizer_pos i) _)) _
 
 /-- If `Lᵢ` vanishes on `w`, then `Kᵢ⁻¹` times the commutator of the image of `w` with `Fᵢ` lies in
 `U_R⁺`: it is a multiple of the image of `Rᵢ w`, conjugated by `Kᵢ⁻¹`. -/
@@ -121,8 +117,9 @@ private theorem simpleKInv_mul_commutator_mem {w : H₀}
     mul_zero, sub_zero, mul_smul_comm,
     ← algebraMap_inv_parameter_pow_sub_inv (D.symmetrizer_pos i),
     halfRemoveRight_map_of_generator (fun i j => (map_braiding D _ i j).symm)
-      (halfSpecialize_generator D K), ← localizedPositiveHalf_apply, ← mul_assoc]
-  refine algebraMap_smul_mem _ ?_
+      (halfSpecialize_generator D K), ← localizedPositiveHalf_apply, ← mul_assoc,
+    algebraMap_smul]
+  refine Subalgebra.smul_mem _ ?_ _
   simpa [simpleK_def, simpleKInv_def] using
     (k_mul_mul_k_neg_mem_localizedFormPositive_iff (-D.simpleTorus i)).2
       (localizedPositiveHalf_mem_localizedFormPositive D K _)

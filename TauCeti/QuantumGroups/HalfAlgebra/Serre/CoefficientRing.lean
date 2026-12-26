@@ -308,8 +308,8 @@ theorem map_laurentEval_laurentQuantumFactorial {K : Type*} [Field K]
 
 /-- A subalgebra over the localized coefficient ring contains the quantum divided powers of its
 elements at every positive power of `v`, because the quantum factorials there are units. -/
-theorem quantumDividedPower_mem {K A : Type*} [Field K] [Algebra SerreCoefficientRing K]
-    [Ring A] [Algebra K A] [Algebra SerreCoefficientRing A]
+theorem _root_.Subalgebra.quantumDividedPower_mem_of_parameter_pow {K A : Type*} [Field K]
+    [Algebra SerreCoefficientRing K] [Ring A] [Algebra K A] [Algebra SerreCoefficientRing A]
     [IsScalarTower SerreCoefficientRing K A] (S : Subalgebra SerreCoefficientRing A) {x : A}
     (hx : x ∈ S) {d : ℕ} (hd : 0 < d) (n : ℕ) :
     quantumDividedPower (algebraMap SerreCoefficientRing K (parameter : SerreCoefficientRing) ^ d)

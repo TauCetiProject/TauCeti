@@ -8,10 +8,8 @@ module
 public import TauCeti.QuantumGroups.HalfAlgebra.Serre.Integral.Specialization
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Basic
 
-import TauCeti.Algebra.Algebra.Subalgebra.Basic
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Algebra.Group.Units.Hom
-import TauCeti.QuantumGroups.HalfAlgebra.BaseChange
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.HalfReversal
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
 import TauCeti.RingTheory.TensorProduct.BaseChange.Range

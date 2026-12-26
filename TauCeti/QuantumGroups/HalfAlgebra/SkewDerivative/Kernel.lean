@@ -38,6 +38,8 @@ Lusztig's form are not zero divisors.
   hypothesis on the norms.
 * `isCompl_halfRemoveRightKer_range_mulRight`: `f` is the direct sum of `ker Rᵢ` and `f θᵢ`, with no
   hypothesis on the norms.
+* `isCompl_halfRemoveKer_range_mulLeft`: `f` is the direct sum of `ker Lᵢ` and `θᵢ f`, with no
+  hypothesis on the norms.
 
 ## References
 
@@ -103,13 +105,20 @@ theorem halfReverse_mem_halfRemoveRightKer_iff {x : Half χ hχ} :
   simp
 
 variable (χ hχ i) in
+/-- The kernel of `Lᵢ` is the image of the kernel of `Rᵢ` under the reversal. -/
+theorem map_halfReverse_toSubmodule_halfRemoveRightKer :
+    (Subalgebra.toSubmodule (halfRemoveRightKer χ hχ i)).map (halfReverse χ hχ).toLinearMap =
+      Subalgebra.toSubmodule (halfRemoveKer χ hχ i) := by
+  ext x
+  rw [Submodule.mem_map_equiv, halfReverse_symm, Subalgebra.mem_toSubmodule,
+    Subalgebra.mem_toSubmodule, halfReverse_mem_halfRemoveRightKer_iff]
+
+variable (χ hχ i) in
 /-- The reversal, as a linear equivalence from the kernel of `Rᵢ` to the kernel of `Lᵢ`. -/
 def halfRemoveRightKerEquiv : halfRemoveRightKer χ hχ i ≃ₗ[R] halfRemoveKer χ hχ i :=
   (halfReverse χ hχ).ofSubmodules (Subalgebra.toSubmodule (halfRemoveRightKer χ hχ i))
-    (Subalgebra.toSubmodule (halfRemoveKer χ hχ i)) <| by
-      ext x
-      rw [Submodule.mem_map_equiv, halfReverse_symm, Subalgebra.mem_toSubmodule,
-        Subalgebra.mem_toSubmodule, halfReverse_mem_halfRemoveRightKer_iff]
+    (Subalgebra.toSubmodule (halfRemoveKer χ hχ i))
+    (map_halfReverse_toSubmodule_halfRemoveRightKer χ hχ i)
 
 @[simp]
 theorem coe_halfRemoveRightKerEquiv (x : halfRemoveRightKer χ hχ i) :
@@ -288,6 +297,22 @@ theorem isCompl_halfRemoveRightKer_range_mulRight :
   · obtain ⟨a, ha, z, rfl⟩ := Submodule.exists_add_mul_eq
       ((halfRemoveRightKer_mul_adjoin_halfGenerator_eq_top χ hχ i).ge (Submodule.mem_top (x := x)))
     exact Submodule.add_mem_sup ha ⟨z, rfl⟩
+
+variable (χ hχ i) in
+/-- The half algebra is the direct sum of the kernel of `Lᵢ` and the right ideal `θᵢ f`. In
+particular, the kernel of `Lᵢ` is a direct summand. -/
+theorem isCompl_halfRemoveKer_range_mulLeft :
+    IsCompl (Subalgebra.toSubmodule (halfRemoveKer χ hχ i))
+      (LinearMap.range (LinearMap.mulLeft R (θ i))) := by
+  have hr : (LinearMap.range (LinearMap.mulRight R (θ i))).map (halfReverse χ hχ).toLinearMap =
+      LinearMap.range (LinearMap.mulLeft R (θ i)) := by
+    have h : (halfReverse χ hχ).toLinearMap ∘ₗ LinearMap.mulRight R (θ i) =
+        LinearMap.mulLeft R (θ i) ∘ₗ (halfReverse χ hχ).toLinearMap :=
+      LinearMap.ext fun x => by simp [halfReverse_mul]
+    rw [← LinearMap.range_comp, h, LinearMap.range_comp_of_range_eq_top _ (LinearEquiv.range _)]
+  rw [← map_halfReverse_toSubmodule_halfRemoveRightKer, ← hr]
+  exact (Submodule.orderIsoMapComap (halfReverse χ hχ)).isCompl_iff.1
+    (isCompl_halfRemoveRightKer_range_mulRight χ hχ i)
 
 /-- If a subalgebra `A` of `ker Rᵢ` contains the generators other than `θᵢ`, and for every `x ∈ A`
 there is `y ∈ A` with `θᵢ x - y θᵢ ∈ A`, then `A` is all of `ker Rᵢ`. -/

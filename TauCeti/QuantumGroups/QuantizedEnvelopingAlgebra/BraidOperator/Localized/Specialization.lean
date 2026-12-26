@@ -76,12 +76,6 @@ omit [DecidableEq ι] in
 private theorem cartanBraiding_eq (i j : ι) :
     cartanBraiding D q i j = algebraMap 𝓡 k (braiding D i j) := (map_braiding D _ i j).symm
 
-/-- If `S` is the image of a subalgebra `A` under `φ`, then it is the range of `φ` on `A`. -/
-private theorem range_comp_val {R H B : Type*} [CommRing R] [Ring H] [Algebra R H] [Ring B]
-    [Algebra R B] {φ : H →ₐ[R] B} {A : Subalgebra R H} {S : Subalgebra R B} (hS : S = A.map φ) :
-    (φ.comp A.val).range = S := by
-  rw [AlgHom.range_comp, Subalgebra.range_val, hS]
-
 variable {D K k} in
 omit [FaithfulSMul SerreCoefficientRing K] in
 /-- Let `g` be a map on `P` which sends `ψ x` to `φ (ρ x)`, where `ρ` is the specialization of the
@@ -110,8 +104,10 @@ def localizedFormPositiveInfMapBraidOperatorSpecialize (i : ι) :
         (T' i : U' →ₐ[k] U')) :=
   (halfRemoveRightKerMap (cartanBraiding_eq D k) (halfSpecialize_generator D k) i).mapOfRangeEq
     ((localizedPositiveHalf_injective D K).comp Subtype.val_injective)
-    (range_comp_val (localizedFormPositive_inf_map_braidOperator D K i))
-    (range_comp_val (range_positiveHalf_inf_map_braidOperator _ i))
+    ((Subalgebra.range_comp_val _ _).trans
+      (localizedFormPositive_inf_map_braidOperator D K i).symm)
+    ((Subalgebra.range_comp_val _ _).trans
+      (range_positiveHalf_inf_map_braidOperator _ i).symm)
 
 @[simp]
 theorem coe_localizedFormPositiveInfMapBraidOperatorSpecialize (i : ι)
@@ -140,8 +136,10 @@ def localizedFormPositiveInfMapBraidOperatorSymmSpecialize (i : ι) :
         ((T' i).symm : U' →ₐ[k] U')) :=
   (halfRemoveKerMap (cartanBraiding_eq D k) (halfSpecialize_generator D k) i).mapOfRangeEq
     ((localizedPositiveHalf_injective D K).comp Subtype.val_injective)
-    (range_comp_val (localizedFormPositive_inf_map_braidOperator_symm D K i))
-    (range_comp_val (range_positiveHalf_inf_map_braidOperator_symm _ i))
+    ((Subalgebra.range_comp_val _ _).trans
+      (localizedFormPositive_inf_map_braidOperator_symm D K i).symm)
+    ((Subalgebra.range_comp_val _ _).trans
+      (range_positiveHalf_inf_map_braidOperator_symm _ i).symm)
 
 @[simp]
 theorem coe_localizedFormPositiveInfMapBraidOperatorSymmSpecialize (i : ι)
@@ -170,8 +168,10 @@ def localizedFormNegativeInfMapBraidOperatorSpecialize (i : ι) :
         (T' i : U' →ₐ[k] U')) :=
   (halfRemoveRightKerMap (cartanBraiding_eq D k) (halfSpecialize_generator D k) i).mapOfRangeEq
     ((localizedNegativeHalf_injective D K).comp Subtype.val_injective)
-    (range_comp_val (localizedFormNegative_inf_map_braidOperator D K i))
-    (range_comp_val (range_negativeHalf_inf_map_braidOperator _ i))
+    ((Subalgebra.range_comp_val _ _).trans
+      (localizedFormNegative_inf_map_braidOperator D K i).symm)
+    ((Subalgebra.range_comp_val _ _).trans
+      (range_negativeHalf_inf_map_braidOperator _ i).symm)
 
 @[simp]
 theorem coe_localizedFormNegativeInfMapBraidOperatorSpecialize (i : ι)
@@ -200,8 +200,10 @@ def localizedFormNegativeInfMapBraidOperatorSymmSpecialize (i : ι) :
         ((T' i).symm : U' →ₐ[k] U')) :=
   (halfRemoveKerMap (cartanBraiding_eq D k) (halfSpecialize_generator D k) i).mapOfRangeEq
     ((localizedNegativeHalf_injective D K).comp Subtype.val_injective)
-    (range_comp_val (localizedFormNegative_inf_map_braidOperator_symm D K i))
-    (range_comp_val (range_negativeHalf_inf_map_braidOperator_symm _ i))
+    ((Subalgebra.range_comp_val _ _).trans
+      (localizedFormNegative_inf_map_braidOperator_symm D K i).symm)
+    ((Subalgebra.range_comp_val _ _).trans
+      (range_negativeHalf_inf_map_braidOperator_symm _ i).symm)
 
 @[simp]
 theorem coe_localizedFormNegativeInfMapBraidOperatorSymmSpecialize (i : ι)

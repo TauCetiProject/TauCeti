@@ -15,6 +15,7 @@ import TauCeti.LinearAlgebra.TensorProduct.Contraction
 import TauCeti.QuantumGroups.HalfAlgebra.RankOne
 import TauCeti.QuantumGroups.HalfAlgebra.SkewDerivative.Strings
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.AdString
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidOperator.ChevalleyInvolution
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidOperator.RankTwo
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.HalfReversal
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
@@ -36,8 +37,6 @@ factorization of the half algebra at a generator this gives `U⁺ ≃ (U⁺ ∩ 
   `braidOperator_symm_negativeHalf_mem_range_negativeHalf_iff`,
   `braidOperator_negativeHalf_mem_range_negativeHalf_iff`:
   membership of `Tᵢ^(∓1)(x)` in the same half, in terms of the skew derivatives of `x`.
-* `braidOperator_negativeHalf`: `Tᵢ` on `U⁻` is the Chevalley conjugate of `Tᵢ` on `U⁺`, up to a
-  diagonal scaling.
 * `positiveSimpleRootEquiv`, `positiveSimpleRootEquivLeft`, `negativeSimpleRootEquiv`,
   `negativeSimpleRootEquivLeft`: the four tensor product factorizations.
 
@@ -194,24 +193,6 @@ theorem braidOperator_positiveHalf_mem_range_positiveHalf_iff {x : H} :
     reverse_mem_range_positiveHalf_iff, halfRemoveRight_halfReverse,
     LinearEquiv.map_eq_zero_iff] at h
   exact h
-
-/-- `Tᵢ` on `U⁻` is the Chevalley conjugate of `Tᵢ` on `U⁺`, up to the diagonal scaling which
-multiplies `θᵢ` by `qᵢ⁻²` and `θₗ`, for `l ≠ i`, by `(-qᵢ)^(-aᵢₗ)`. -/
-theorem braidOperator_negativeHalf (i : ι) (x : H) :
-    braidOperator hgen i (negativeHalf D q x) =
-      chevalleyInvolution D q (braidOperator hgen i (positiveHalf D q (halfScale χ hχ
-        (fun l => if l = i then (q ^ D.symmetrizer i) ^ (-2 : ℤ) else
-          (-q ^ D.symmetrizer i) ^ (-D.cartan i l).toNat) x))) := by
-  have h : (braidOperator hgen i : U →ₐ[K] U).comp (negativeHalf D q) =
-      (chevalleyInvolution D q : U →ₐ[K] U).comp ((braidOperator hgen i : U →ₐ[K] U).comp
-        ((positiveHalf D q).comp (halfScale χ hχ fun l =>
-          if l = i then (q ^ D.symmetrizer i) ^ (-2 : ℤ) else
-            (-q ^ D.symmetrizer i) ^ (-D.cartan i l).toNat))) :=
-    half_algHom_ext_generators χ hχ fun l => by
-      simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, negativeHalf_generator,
-        halfScale_generator, map_smul, positiveHalf_generator, braidOperator_f, braidOperator_e]
-      exact braidImage_f_eq_smul_chevalleyInvolution (hgen i).ne_zero l
-  exact DFunLike.congr_fun h x
 
 /-- **The part of `U⁻` in `Tᵢ⁻¹(U⁻)`.** For `x` in the half algebra, `Tᵢ` sends the image of `x` in
 `U⁻` into `U⁻` exactly when the left skew derivative `Lᵢ(x)` vanishes. -/

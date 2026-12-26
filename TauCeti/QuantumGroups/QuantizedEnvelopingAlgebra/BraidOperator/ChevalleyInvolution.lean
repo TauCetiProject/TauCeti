@@ -25,6 +25,8 @@ So for a word `T` in the braid operators, `T Fₗ` is a nonzero multiple of `ω 
 * `exists_list_prod_map_braidOperator_chevalleyInvolution`: a word in the braid operators commutes
   with `ω` up to a nonzero scalar on every graded piece, the same scalar for all elements of the
   piece.
+* `braidOperator_negativeHalf`: `Tᵢ` on the negative half of `U` is the Chevalley conjugate of `Tᵢ`
+  on the positive half, up to a diagonal scaling of Lusztig's half algebra.
 
 ## References
 
@@ -114,5 +116,30 @@ theorem exists_list_prod_map_braidOperator_chevalleyInvolution (w : List ι)
     simp only [List.map_cons, List.prod_cons, AlgEquiv.mul_apply]
     rw [h u hu, map_smul, braidOperator_chevalleyInvolution hgen i
       (list_prod_map_braidOperator_mem_gradedPiece hgen w hu), smul_smul]
+
+/-! ### The braid operator on the negative half -/
+
+local notation "χ" => cartanBraiding D q
+local notation "hχ" => cartanBraiding_symm D q
+local notation "H" => Half χ hχ
+local notation "U" => QuantizedEnvelopingAlgebra D q
+
+/-- `Tᵢ` on the negative half is the Chevalley conjugate of `Tᵢ` on the positive half, up to the
+diagonal scaling which multiplies `θᵢ` by `qᵢ⁻²` and `θₗ`, for `l ≠ i`, by `(-qᵢ)^(-aᵢₗ)`. -/
+theorem braidOperator_negativeHalf (i : ι) (x : H) :
+    braidOperator hgen i (negativeHalf D q x) =
+      chevalleyInvolution D q (braidOperator hgen i (positiveHalf D q (halfScale χ hχ
+        (fun l => if l = i then (q ^ D.symmetrizer i) ^ (-2 : ℤ) else
+          (-q ^ D.symmetrizer i) ^ (-D.cartan i l).toNat) x))) := by
+  have h : (braidOperator hgen i : U →ₐ[K] U).comp (negativeHalf D q) =
+      (chevalleyInvolution D q : U →ₐ[K] U).comp ((braidOperator hgen i : U →ₐ[K] U).comp
+        ((positiveHalf D q).comp (halfScale χ hχ fun l =>
+          if l = i then (q ^ D.symmetrizer i) ^ (-2 : ℤ) else
+            (-q ^ D.symmetrizer i) ^ (-D.cartan i l).toNat))) :=
+    half_algHom_ext_generators χ hχ fun l => by
+      simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, negativeHalf_generator,
+        halfScale_generator, map_smul, positiveHalf_generator, braidOperator_f, braidOperator_e]
+      exact braidImage_f_eq_smul_chevalleyInvolution (hgen i).ne_zero l
+  exact DFunLike.congr_fun h x
 
 end TauCeti.QuantizedEnvelopingAlgebra

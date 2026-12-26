@@ -10,6 +10,7 @@ public import TauCeti.QuantumGroups.HalfAlgebra.SkewDerivative.Kernel
 
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Algebra.Algebra.Subalgebra.MulAdjoin
+import TauCeti.LinearAlgebra.TensorProduct.Range
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
@@ -18,7 +19,8 @@ import TauCeti.RingTheory.TensorProduct.IsBaseChange
 Let `f_R` be Lusztig's half algebra over a commutative ring `R` at parameters `χ`, and let `f_S` be
 the half algebra over an `R`-algebra `S` at the images of `χ`. An algebra map `f_R → f_S` which
 preserves the generators commutes with the skew derivatives `Rᵢ` and `Lᵢ`, so it induces maps of
-their kernels. The image of `ker Rᵢ` over `R` spans `ker Rᵢ` over `S`.
+their kernels. The image of `ker Rᵢ` over `R` spans `ker Rᵢ` over `S`, and the same holds for
+`ker Lᵢ`.
 
 The kernel of `Rᵢ` is a direct summand of `f_R`. Consequently, if `f_S` is the scalar extension of
 `f_R`, then the kernel of `Rᵢ` on `f_S` is the scalar extension of the kernel of `Rᵢ` on `f_R`. The
@@ -32,8 +34,8 @@ same holds for `ker Lᵢ`.
   `f_R → f_S` which preserves the generators.
 * `map_halfRemoveRightKer`, `map_halfRemoveKer`: the image of the kernel over `R` is the
   intersection of the kernel over `S` with the image of `f_R`.
-* `toSubmodule_halfRemoveRightKer_eq_span_image`: `ker Rᵢ` over `S` is the `S`-span of the image of
-  `ker Rᵢ` over `R`.
+* `toSubmodule_halfRemoveRightKer_eq_span_image`, `toSubmodule_halfRemoveKer_eq_span_image`: the
+  kernel over `S` is the `S`-span of the image of the kernel over `R`.
 * `isBaseChange_halfRemoveRightKerMap`, `isBaseChange_halfRemoveKerMap`: these maps are scalar
   extensions when `f_R → f_S` is.
 -/
@@ -166,25 +168,33 @@ theorem toSubmodule_halfRemoveRightKer_eq_span_image (i : I) :
   · intro x hx
     exact ⟨_, (hskew x hx).1, by simpa only [halfAd_apply] using (hskew x hx).2⟩
 
+/-- Let the parameters over `S` be the images of the parameters over `R`. Then the kernel of `Lᵢ`
+over `S` is spanned over `S` by the image of the kernel of `Lᵢ` over `R` under an algebra map which
+preserves the generators. -/
+theorem toSubmodule_halfRemoveKer_eq_span_image (i : I) :
+    Subalgebra.toSubmodule (halfRemoveKer χ' hχ' i) =
+      Submodule.span S (ρ '' halfRemoveKer χ hχ i) := by
+  have hker : halfReverse χ hχ '' halfRemoveRightKer χ hχ i = halfRemoveKer χ hχ i :=
+    congrArg SetLike.coe (map_halfReverse_toSubmodule_halfRemoveRightKer χ hχ i)
+  rw [← map_halfReverse_toSubmodule_halfRemoveRightKer,
+    toSubmodule_halfRemoveRightKer_eq_span_image hχχ' hρ, Submodule.map_span, ← hker,
+    Set.image_image, Set.image_image]
+  simp only [LinearEquiv.coe_toLinearMap, halfReverse_map_of_generator hρ]
+
 /-- Let the parameters over `S` be the images of the parameters over `R`. If the half algebra over
 `S` is the scalar extension of the half algebra over `R`, then the kernel of `Rᵢ` over `S` is the
 scalar extension of the kernel of `Rᵢ` over `R`. -/
 theorem isBaseChange_halfRemoveRightKerMap {i : I}
     (hb : IsBaseChange S ρ.toLinearMap) :
     IsBaseChange S (halfRemoveRightKerMap hχχ' hρ i).toLinearMap := by
-  have hc := isCompl_halfRemoveRightKer_range_mulRight χ hχ i
-  have hr : Submodule.projectionOnto _ _ hc ∘ₗ
-      (Subalgebra.toSubmodule (halfRemoveRightKer χ hχ i)).subtype = LinearMap.id :=
-    LinearMap.ext (Submodule.projectionOnto_apply_left hc)
   refine (IsBaseChange.restrict_iff_injective_and_injOn_and_eq_span
     (P := Subalgebra.toSubmodule (halfRemoveRightKer χ hχ i))
     (Q := Subalgebra.toSubmodule (halfRemoveRightKer χ' hχ' i))
     (f := ρ.toLinearMap) (g := (halfRemoveRightKerMap hχχ' hρ i).toLinearMap)
     fun x => coe_halfRemoveRightKerMap hχχ' hρ i x).2 ⟨?_, ?_, ?_⟩
-  · refine Function.LeftInverse.injective
-      (g := (Submodule.projectionOnto _ _ hc).lTensor S) fun x => ?_
-    rw [← LinearMap.comp_apply, ← LinearMap.lTensor_comp, hr, LinearMap.lTensor_id,
-      LinearMap.id_apply]
+  · rw [← LinearMap.baseChange_eq_lTensor]
+    exact Submodule.baseChange_subtype_injective_of_isComplemented _
+      ⟨_, isCompl_halfRemoveRightKer_range_mulRight χ hχ i⟩
   · exact hb.liftBaseChange_bijective.1.injOn
   · exact toSubmodule_halfRemoveRightKer_eq_span_image hχχ' hρ i
 
