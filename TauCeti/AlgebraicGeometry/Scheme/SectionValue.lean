@@ -7,7 +7,9 @@ module
 
 public import Mathlib.AlgebraicGeometry.Properties
 public import Mathlib.AlgebraicGeometry.ResidueField
+public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 import TauCeti.AlgebraicGeometry.ResidueField
+import TauCeti.AlgebraicGeometry.Scheme.AffinePoints
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
@@ -49,6 +51,8 @@ the value is the image of the germ of `s` under Mathlib's
 * `AlgebraicGeometry.Scheme.Hom.sectionValue_app_ΓSpecIso_inv`: for a morphism `g : X ⟶ Spec A`,
   the value at `x` of the pull-back along `g` of the function of `c : A` is the image of `c` under
   the ring homomorphism of `x ≫ g`.
+* `AlgebraicGeometry.Scheme.Hom.sectionValue_baseRingToGlobalSections`: on a scheme over `Spec k`,
+  the function of a constant `c : k` takes the value `c` at every section of the structure morphism.
 * `AlgebraicGeometry.Scheme.Hom.sectionValue_specMap_comp`: for a ring homomorphism `φ : R ⟶ S`,
   the value at the image point `Spec.map φ ≫ x` is the image under `φ` of the value at `x`, when
   `x` factors through the open.
@@ -71,6 +75,9 @@ the value is the image of the germ of `s` under Mathlib's
   which the value of a regular function `s` is a unit factors through the basic open of `s`.
 * `AlgebraicGeometry.Scheme.Hom.isUnit_appLE_of_le_preimage_basicOpen`: conversely, a regular
   function `a` pulls back to a unit on every open that a morphism maps into the basic open of `a`.
+* `AlgebraicGeometry.IsAffineOpen.exists_specMap_comp_eq_of_mem_basicOpen`: a point with values
+  in a local ring whose closed point lies in a basic open `D(f)` of an affine open `W` factors
+  through `Spec Γ(X, W)[1/f]`.
 * `AlgebraicGeometry.IsAffineOpen.exists_sectionValue_mul_pow_eq`: near a point of an affine open
   `U`, the values of a regular function are quotients `b / a ^ n` of values of regular functions
   on `U`.
@@ -217,6 +224,16 @@ theorem sectionValue_app_ΓSpecIso_inv {A : CommRingCat.{u}} (g : X ⟶ Spec A) 
   obtain ⟨φ, hφ⟩ := Spec.map_surjective (x ≫ g)
   rw [← sectionValue_comp, ← hφ, sectionValue_specMap, Iso.inv_hom_id_apply, Spec.preimage_map]
 
+/-- On a scheme over `Spec k`, the function of a constant `c : k` takes the value `c` at every
+`k`-valued point over `Spec k`. -/
+theorem sectionValue_baseRingToGlobalSections {k : Type u} [CommRing k] [X.Over (Spec (.of k))]
+    {x : Spec (.of k) ⟶ X} (hx : x ≫ X ↘ Spec (.of k) = 𝟙 _) (c : k) :
+    x.sectionValue (Scheme.Modules.baseRingToGlobalSections k X c) = c := by
+  rw [Scheme.Modules.baseRingToGlobalSections_apply]
+  refine (sectionValue_app_ΓSpecIso_inv x (X ↘ Spec (.of k)) c).trans ?_
+  rw [hx, Spec.preimage_id]
+  simp
+
 /-- **Change of ring.** For a ring homomorphism `φ : R ⟶ S` and a point `x` with values in `R`
 that factors through `U`, the value of a regular function on `U` at the point `Spec.map φ ≫ x`
 with values in `S` is the image under `φ` of its value at `x`. -/
@@ -334,6 +351,28 @@ theorem eq_specMap_comp_fromSpec (hU : IsAffineOpen U) (h : x ⁻¹ᵁ U = ⊤) 
   rw [Spec.map_comp, Category.assoc, hU.SpecMap_appLE_fromSpec x (isAffineOpen_top _) h.ge,
     IsAffineOpen.fromSpec_top, Scheme.isoSpec_Spec_inv, ← Spec.map_comp_assoc]
   simp
+
+/-- A point `y` of `X` with values in a local ring whose closed point lies in the basic open of a
+function `f` on an affine open `W` factors through `Spec Γ(X, W)[1/f]`. -/
+theorem _root_.AlgebraicGeometry.IsAffineOpen.exists_specMap_comp_eq_of_mem_basicOpen
+    {W : X.Opens} (hW : IsAffineOpen W) (f : Γ(X, W)) {T : CommRingCat.{u}} [IsLocalRing T]
+    (y : Spec T ⟶ X) (hy : y (closedPoint T) ∈ X.basicOpen f) :
+    ∃ θ : CommRingCat.of (Localization.Away f) ⟶ T,
+      Spec.map θ ≫ Spec.map (CommRingCat.ofHom (algebraMap Γ(X, W) (Localization.Away f))) ≫
+        hW.fromSpec = y := by
+  let c := Spec.map (CommRingCat.ofHom (algebraMap Γ(X, W) (Localization.Away f))) ≫ hW.fromSpec
+  have hc : c.opensRange = X.basicOpen f := by
+    rw [Scheme.Hom.opensRange_comp, Scheme.Hom.opensRange_localizationAway,
+      hW.fromSpec_image_basicOpen]
+  have h_range : Set.range y ⊆ Set.range c := by
+    have h_top := Scheme.preimage_eq_top_of_closedPoint_mem y hy
+    rintro _ ⟨p, rfl⟩
+    have hp : p ∈ y ⁻¹ᵁ X.basicOpen f := by
+      rw [h_top]
+      trivial
+    exact (SetLike.ext_iff.mp hc _).mpr hp
+  obtain ⟨θ, hθ⟩ := Scheme.Hom.exists_specMap_comp_eq_of_range_subset c y h_range
+  exact ⟨CommRingCat.ofHom θ, hθ⟩
 
 /-- Two points at which every regular function on an affine open `U` has the same value are equal,
 if one of them factors through `U`. -/

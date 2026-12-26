@@ -43,7 +43,8 @@ only that `R` is dense in `Ô` and that `aÔ` is open in the finite adeles for e
 * `IsDedekindDomain.FiniteAdeleRing.quotientEquivQuotientCompletedIdeal`: the diagonal ring
   isomorphism `R ⧸ N ≃ Ô ⧸ NÔ` for `N ≠ ⊥`.
 * `IsDedekindDomain.FiniteAdeleRing.integralAdelesToQuotient`: the reduction `Ô → R ⧸ N`
-  extending `R → R ⧸ N`, with kernel `NÔ`, for `N ≠ ⊥`.
+  extending `R → R ⧸ N`, with kernel `NÔ`, for `N ≠ ⊥`. Two residues agree precisely when
+  the difference belongs to `NÔ`, and reduction commutes with quotient maps for divisors.
 * `IsDedekindDomain.FiniteAdeleRing.cardQuot_completedIdeal`: `[Ô : NÔ] = [R : N]` for `N ≠ ⊥`.
 * `IsDedekindDomain.FiniteAdeleRing.natCard_quotient_completedIdeal`: `#(Ô ⧸ NÔ) = N(N)` for
   `N ≠ ⊥`.
@@ -55,6 +56,9 @@ only that `R` is dense in `Ô` and that `aÔ` is open in the finite adeles for e
   `IsDedekindDomain.FiniteAdeleRing.mem_completedIdeal_finsuppProd_iff`: the completion of a prime
   power `vᵉ` is the bound `exp (-e)` at `v` alone, and the completion of `∏_v vⁿᵛ` is the bound
   `exp (-n v)` at every `v`.
+* `IsDedekindDomain.FiniteAdeleRing.mem_completedIdeal_iff_forall_mul_mem`: for `N ≠ ⊥`, an
+  element `c` of `Ô` lies in `NÔ` exactly when `c y` is integral for every finite adele `y` with
+  `N y` integral.
 * `IsDedekindDomain.FiniteAdeleRing.hasBasis_nhds_zero_completedIdeal`: the ideals `NÔ`, `N ≠ ⊥`,
   form a basis of neighbourhoods of `0` in `Ô`.
 * `IsDedekindDomain.FiniteAdeleRing.isOpen_span_natCast` and
@@ -76,6 +80,8 @@ only that `R` is dense in `Ô` and that `aÔ` is open in the finite adeles for e
   https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0,
   descended from https://github.com/lsernau/grh-lean), built here on
   `quotientEquivQuotientCompletedIdeal`.
+* The criterion for equality of residues and the compatibility with quotient maps are
+  from Tau Ceti PR #65190.
 -/
 
 public section
@@ -327,6 +333,26 @@ theorem ker_integralAdelesToQuotient {N : Ideal R} (hN : N ≠ ⊥) :
   rw [RingHom.mem_ker, ← (quotientEquivQuotientCompletedIdeal K hN).injective.eq_iff, map_zero,
     quotientEquivQuotientCompletedIdeal_integralAdelesToQuotient, Ideal.Quotient.eq_zero_iff_mem]
 
+/-- Two integral adeles have the same residue precisely when their difference
+belongs to the completed ideal. -/
+theorem integralAdelesToQuotient_eq_iff {I : Ideal R} (hi : I ≠ ⊥)
+    {x y : integralAdeles R K} :
+    integralAdelesToQuotient K hi x = integralAdelesToQuotient K hi y ↔
+      x - y ∈ completedIdeal K I := by
+  rw [← RingHom.sub_mem_ker_iff, ker_integralAdelesToQuotient]
+
+/-- Reduction modulo a smaller divisor factors through reduction modulo the original ideal. -/
+@[simp]
+theorem factor_integralAdelesToQuotient {I J : Ideal R} (h : I ≤ J)
+    (hi : I ≠ ⊥) (x : integralAdeles R K) :
+    Ideal.Quotient.factor h (integralAdelesToQuotient K hi x) =
+      integralAdelesToQuotient K (ne_bot_of_le_ne_bot hi h) x := by
+  obtain ⟨a, ha⟩ := exists_sub_mem_completedIdeal hi x
+  have hb := completedIdeal_mono K h ha
+  rw [← integralAdelesToQuotient_eq_iff hi] at ha
+  rw [← integralAdelesToQuotient_eq_iff (ne_bot_of_le_ne_bot hi h)] at hb
+  simp only [ha, hb, integralAdelesToQuotient_algebraMap, Ideal.Quotient.factor_mk]
+
 /-- The reduction `Ô → R ⧸ N` is surjective. -/
 theorem integralAdelesToQuotient_surjective {N : Ideal R} (hN : N ≠ ⊥) :
     Function.Surjective (integralAdelesToQuotient K hN) := fun x ↦ by
@@ -453,6 +479,43 @@ theorem mem_completedIdeal_finsuppProd_iff {n : HeightOneSpectrum R →₀ ℕ}
   · -- away from the support the bound is `1`, which integrality gives
     rw [Finsupp.notMem_support_iff.1 hv, Nat.cast_zero, neg_zero, WithZero.exp_zero]
     exact (mem_adicCompletionIntegers R K v).1 (mem_integralAdeles.1 x.property v)
+
+/-! ### Multipliers -/
+
+/-- An element `c ∈ NÔ` times an adele `y` with `N y` integral is integral. -/
+theorem mul_mem_integralAdeles_of_mem_completedIdeal {N : Ideal R} {c : integralAdeles R K}
+    (hc : c ∈ completedIdeal K N) {y : 𝔸ᶠ[R, K]}
+    (hy : ∀ b ∈ N, algebraMap R 𝔸ᶠ[R, K] b * y ∈ integralAdeles R K) :
+    (c : 𝔸ᶠ[R, K]) * y ∈ integralAdeles R K := by
+  rw [completedIdeal_def, Ideal.map, Ideal.span] at hc
+  induction hc using Submodule.span_induction with
+  | mem x hx =>
+    obtain ⟨b, hb, rfl⟩ := hx
+    simpa using hy b hb
+  | zero => simp
+  | add x x' _ _ hx hx' =>
+    rw [Subalgebra.coe_add, add_mul]
+    exact add_mem hx hx'
+  | smul o x _ hx =>
+    rw [smul_eq_mul, Subalgebra.coe_mul, mul_assoc]
+    exact mul_mem o.prop hx
+
+/-- **Completed ideals by multipliers.** For `N ≠ ⊥`, an element `c` of `Ô` lies in `NÔ` exactly
+when `c y` is integral for every adele `y` with `N y` integral. -/
+theorem mem_completedIdeal_iff_forall_mul_mem {N : Ideal R} (hN : N ≠ ⊥)
+    {c : integralAdeles R K} :
+    c ∈ completedIdeal K N ↔ ∀ y : 𝔸ᶠ[R, K],
+      (∀ b ∈ N, algebraMap R 𝔸ᶠ[R, K] b * y ∈ integralAdeles R K) →
+        (c : 𝔸ᶠ[R, K]) * y ∈ integralAdeles R K := by
+  refine ⟨fun hc y hy ↦ mul_mem_integralAdeles_of_mem_completedIdeal hc hy, fun hc ↦ ?_⟩
+  -- `NÔ` is `tÔ` for a finite idele `t` with fractional ideal `N`; test on `y = t⁻¹`
+  obtain ⟨t, ht⟩ := toFractionalIdeal_surjective (R := R) (K := K)
+    (FractionalIdeal.mk0 K ⟨N, mem_nonZeroDivisors_of_ne_zero hN⟩)
+  rw [← coe_mem_finiteAdelicIdeal_iff_mem_completedIdeal hN, mem_finiteAdelicIdeal_iff t ht,
+    mul_comm]
+  refine hc _ fun b hb ↦ ?_
+  rw [mul_comm, ← mem_finiteAdelicIdeal_iff t ht]
+  exact (algebraMap_mem_finiteAdelicIdeal_mk0_iff hN b).2 hb
 
 /-! ### Neighbourhoods of zero -/
 

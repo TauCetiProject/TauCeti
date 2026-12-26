@@ -51,25 +51,11 @@ vector. -/
 theorem weightFiltration_oppositeCocharacter_weightCocharacter_zero :
     (weightCocharacter (R := R) ![0, 1]).oppositeCocharacter.weightFiltration (Fin 2 → R) 0 =
       Submodule.span R {Pi.single 0 1} := by
-  have h₀ : (Pi.single 0 1 : Fin 2 → R) ∈
-      (weightCocharacter ![0, -1]).cocharacterWeightSpace (Fin 2 → R) 0 :=
-    single_mem_cocharacterWeightSpace_weightCocharacter ![0, -1] 0
-  have h₁ : (Pi.single 1 1 : Fin 2 → R) ∈
-      (weightCocharacter ![0, -1]).cocharacterWeightSpace (Fin 2 → R) (-1) :=
-    single_mem_cocharacterWeightSpace_weightCocharacter ![0, -1] 1
-  rw [oppositeCocharacter_weightCocharacter_zero_one]
-  refine le_antisymm (fun v hv ↦ ?_) ?_
-  · have hdecomp : v = v 0 • Pi.single 0 1 + v 1 • Pi.single 1 1 := by
-      simpa only [Fin.sum_univ_two] using pi_eq_sum_univ' v
-    -- The component of `v` of weight `-1` is `v₁ e₁`, and it vanishes.
-    have h := (BialgHom.mem_weightFiltration_iff _).mp hv (-1) (by decide)
-    rw [hdecomp, map_add, map_smul, map_smul,
-      BialgHom.cocharacterWeightProj_of_mem_of_ne _ (by decide) h₀,
-      BialgHom.cocharacterWeightProj_of_mem _ h₁, smul_zero, zero_add] at h
-    rw [hdecomp, h, add_zero]
-    exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)
-  · rw [Submodule.span_singleton_le_iff_mem]
-    exact BialgHom.cocharacterWeightSpace_le_weightFiltration _ _ le_rfl h₀
+  have h : {i : Fin 2 | (0 : ℤ) ≤ ![0, -1] i} = {0} := by
+    ext i
+    fin_cases i <;> simp
+  rw [oppositeCocharacter_weightCocharacter_zero_one, weightFiltration_weightCocharacter, h,
+    Set.image_singleton]
 
 variable {A : Type*} [CommRing A] [Algebra R A]
 

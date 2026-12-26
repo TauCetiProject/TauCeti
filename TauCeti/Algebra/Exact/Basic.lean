@@ -17,7 +17,16 @@ For a monoid homomorphism `f : G →* M` out of a group `G`, the kernel inclusio
 and `f` form an exact pair (`MonoidHom.mulExact_subtype_ker_map`), with additive counterpart
 `AddMonoidHom.exact_subtype_ker_map`. Exactness, stated as `range g = ker h'`, transports along a
 surjection `e` with `f = e ∘ g` and `h' = h ∘ e` to `range f = ker h`
-(`MonoidHom.range_eq_ker_of_comp_eq`, `AddMonoidHom.range_eq_ker_of_comp_eq`).
+(`MonoidHom.range_eq_ker_of_comp_eq`, `AddMonoidHom.range_eq_ker_of_comp_eq`). In an exact sequence
+of four groups the first map is surjective exactly when the last one is injective
+(`Function.MulExact.surjective_iff_injective`, `Function.Exact.surjective_iff_injective`).
+An exact pair stays exact when its second map is restricted to a submonoid containing its values
+(`Function.MulExact.codRestrict`), and a map exact before `g` is onto `ker g`
+(`Function.MulExact.surjective_codRestrict_ker`). An exact sequence `A' → A → C → B → B'` with first
+map `α` and last map `β` gives the short exact sequence `1 → A/α(A') → C → ker β → 1`
+(`Function.MulExact.quotientLift_shortExact`). `Function.Exact.toMultiplicative` transports an
+exact pair of additive homomorphisms to the multiplicative copies of their source, middle and
+target types.
 
 An exact pair of linear maps `M₁ → M₂ → M₃` stays exact after conjugating each term by a
 semilinear equivalence over a ring isomorphism (`Function.Exact.conj_semilinearEquiv`); this
@@ -61,7 +70,66 @@ theorem range_eq_ker_of_comp_eq {G H K L : Type*} [Group G] [Group H] [Group K] 
 
 end MonoidHom
 
+/-- In an exact sequence of groups `G → H → K → L`, the first map is surjective exactly when the
+last one is injective: both say that the middle map is trivial. -/
+@[to_additive /-- In an exact sequence of additive groups `G → H → K → L`, the first map is
+surjective exactly when the last one is injective: both say that the middle map is zero. -/]
+theorem Function.MulExact.surjective_iff_injective {G H K L : Type*} [MulOneClass H] [Group K]
+    [MulOneClass L] {f : G → H} {g : H →* K} {h : K →* L} (hfg : Function.MulExact f g)
+    (hgh : Function.MulExact g h) : Function.Surjective f ↔ Function.Injective h := by
+  rw [injective_iff_map_eq_one]
+  constructor
+  · intro hf z hz
+    obtain ⟨y, rfl⟩ := (hgh z).1 hz
+    exact (hfg y).2 (hf y)
+  · exact fun hh y ↦ (hfg y).1 (hh _ (hgh.apply_apply_eq_one y))
+
+namespace Function.MulExact
+
+/-- An exact pair stays exact when the target of its second map is replaced by a submonoid
+containing the values of that map. -/
+@[to_additive /-- An exact pair stays exact when the target of its second map is replaced by an
+additive submonoid containing the values of that map. -/]
+theorem codRestrict {M N P S : Type*} [MulOneClass M] [MulOneClass N] [MulOneClass P]
+    [SetLike S P] [SubmonoidClass S P] {f : M →* N} {g : N →* P} (h : MulExact f g) (s : S)
+    (hs : ∀ x, g x ∈ s) : MulExact f (g.codRestrict s hs) :=
+  fun y ↦ Subtype.ext_iff.trans (h y)
+
+/-- The first map of an exact pair is onto the kernel of the second. -/
+@[to_additive /-- The first map of an exact pair is onto the kernel of the second. -/]
+theorem surjective_codRestrict_ker {M N P : Type*} [MulOneClass M] [Group N] [MulOneClass P]
+    {f : M →* N} {g : N →* P} (h : MulExact f g) :
+    Surjective (f.codRestrict g.ker fun x ↦ MonoidHom.mem_ker.2 (h.apply_apply_eq_one x)) :=
+  fun y ↦ ((h y).1 y.property).imp fun _ ↦ Subtype.ext
+
+/-- **A five-term exact sequence splits off a short one.** If `A' → A → C → B → B'` is exact with
+maps `α`, `δ`, `p` and `β`, then `1 → A/α(A') → C → ker β → 1` is exact. -/
+@[to_additive /-- **A five-term exact sequence splits off a short one.** If `A' → A → C → B → B'`
+is exact with maps `α`, `δ`, `p` and `β`, then `0 → A/α(A') → C → ker β → 0` is exact. -/]
+theorem quotientLift_shortExact {A' A C B B' : Type*} [Group A'] [Group A] [Group C] [Group B]
+    [MulOneClass B'] {α : A' →* A} {δ : A →* C} {p : C →* B} {β : B →* B'} [α.range.Normal]
+    (hα : MulExact α δ) (hδ : MulExact δ p) (hp : MulExact p β) :
+    Injective (QuotientGroup.lift α.range δ hα.monoidHom_ker_eq.ge) ∧
+      MulExact (QuotientGroup.lift α.range δ hα.monoidHom_ker_eq.ge)
+        (p.codRestrict β.ker fun x ↦ MonoidHom.mem_ker.2 (hp.apply_apply_eq_one x)) ∧
+      Surjective (p.codRestrict β.ker
+        fun x ↦ MonoidHom.mem_ker.2 (hp.apply_apply_eq_one x)) := by
+  refine ⟨(QuotientGroup.injective_lift_iff _ _ _).2 hα.monoidHom_ker_eq.symm, fun x ↦ ?_,
+    hp.surjective_codRestrict_ker⟩
+  rw [← (QuotientGroup.mk_surjective (s := α.range)).range_comp]
+  simp only [comp_def, QuotientGroup.lift_mk']
+  exact hδ.codRestrict _ _ x
+
+end Function.MulExact
+
 namespace Function.Exact
+
+/-- An exact pair of additive homomorphisms stays exact in multiplicative notation. -/
+theorem toMultiplicative {M N P : Type*} [AddZeroClass M] [AddZeroClass N] [AddZeroClass P]
+    {f : M →+ N} {g : N →+ P} (h : Exact f g) :
+    MulExact (AddMonoidHom.toMultiplicative f) (AddMonoidHom.toMultiplicative g) :=
+  -- The type tag leaves the underlying functions unchanged and interprets additive zero as one.
+  fun y ↦ h y.toAdd
 
 variable {R S : Type*} [Semiring R] [Semiring S] {σ : R →+* S} {τ : S →+* R}
   [RingHomInvPair σ τ] [RingHomInvPair τ σ] {M₁ M₂ M₃ N₁ N₂ N₃ : Type*}

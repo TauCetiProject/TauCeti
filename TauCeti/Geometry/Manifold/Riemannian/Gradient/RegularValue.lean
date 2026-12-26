@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
 public import TauCeti.Geometry.Manifold.RegularValue
+public import Mathlib.Analysis.Normed.Module.Normalize
+import TauCeti.Geometry.Manifold.Riemannian.Gradient.Unit
 
 /-!
 # Gradients at regular points and regular values
@@ -17,6 +19,11 @@ At a regular point `x` of a function `f : M → ℝ`, the Riemannian gradient is
 (`TauCeti.IsRegularPoint.mvfderiv_apply_mgradient_pos`): `f` strictly increases along its gradient
 there. Every scalar value is regular for a function with unit Riemannian gradient
 (`TauCeti.Manifold.isRegularValue_of_unit_mgradient`).
+
+Let `a` be a regular value of `f`. The unit gradient `grad f / |grad f|` has norm one on the level
+set `f⁻¹(a)` (`TauCeti.IsRegularValue.norm_normalize_mgradient`), and it is smooth along every
+smooth map with values in `f⁻¹(a)`
+(`TauCeti.Manifold.contMDiff_normalize_mgradient_of_forall_eq`).
 -/
 
 public section
@@ -59,6 +66,25 @@ theorem _root_.TauCeti.IsRegularPoint.mvfderiv_apply_mgradient_pos {x : M}
     (hx : IsRegularPoint I 𝓘(ℝ) f x) : 0 < mvfderiv I f x (mgradient I f x) := by
   rw [mvfderiv_apply_mgradient, real_inner_self_pos]
   exact hx.mgradient_ne_zero
+
+/-- The unit gradient of `f` has norm one at every point where `f` takes a given regular value. -/
+theorem _root_.TauCeti.IsRegularValue.norm_normalize_mgradient {a : ℝ}
+    (hreg : IsRegularValue I 𝓘(ℝ) f a) {x : M} (hx : f x = a) :
+    ‖NormedSpace.normalize (mgradient I f x)‖ = 1 :=
+  NormedSpace.norm_normalize (hreg.isRegularPoint hx).mgradient_ne_zero
+
+/-- For a `C^k` metric, the unit gradient of a `C^{k+1}` function `f` is `C^k` along every `C^k`
+map `ι` with values in the level set of a regular value of `f`. -/
+theorem contMDiff_normalize_mgradient_of_forall_eq {E' H' M' : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace M']
+    [ChartedSpace H' M'] {k : ℕ∞ω} [IsManifold I (k + 1) M]
+    [IsContMDiffRiemannianBundle I k E (fun x : M ↦ TangentSpace I x)] {ι : M' → M} {a : ℝ}
+    (hι : ContMDiff I' I k ι) (hf : ContMDiff I 𝓘(ℝ) (k + 1) f)
+    (hreg : IsRegularValue I 𝓘(ℝ) f a) (hlevel : ∀ y, f (ι y) = a) :
+    ContMDiff I' I.tangent k fun y ↦
+      (⟨ι y, NormedSpace.normalize (mgradient I f (ι y))⟩ : TangentBundle I M) := fun y ↦
+  (contMDiffAt_normalize_mgradient (hf (ι y))
+    (hreg.isRegularPoint (hlevel y)).mgradient_ne_zero).comp y (hι y)
 
 end Level
 

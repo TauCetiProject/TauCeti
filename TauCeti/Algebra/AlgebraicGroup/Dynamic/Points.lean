@@ -5,10 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Basic
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
+public import TauCeti.Algebra.Polynomial.Laurent.Polynomial
 import Mathlib.Algebra.Group.End
+import TauCeti.Algebra.Polynomial.Laurent.Detection
+import TauCeti.Algebra.Polynomial.Laurent.Coeff
 
 /-!
 # Polynomial and Laurent-valued points of a bialgebra
@@ -31,15 +35,21 @@ The antipode gives inverses of points and hence conjugation by the generic point
 
 * `TauCeti.Cocharacter.constPoint` and `TauCeti.Cocharacter.constPolyPoint`: constant points.
 * `TauCeti.Cocharacter.ofPolyPoint`: inclusion of polynomial-valued points into Laurent-valued
-  points, with injectivity given by `TauCeti.Cocharacter.ofPolyPoint_injective`.
-* `TauCeti.Cocharacter.evalZeroPoint`: evaluation of polynomial-valued points at the origin.
+  points, with injectivity given by `TauCeti.Cocharacter.ofPolyPoint_injective` and image by
+  `TauCeti.Cocharacter.exists_ofPolyPoint_eq_iff`.
+* `TauCeti.Cocharacter.evalZeroPoint`: evaluation of polynomial-valued points at the origin, which
+  is the constant Laurent coefficient (`WithConv.coeff_zero_ofPolyPoint_ofConv_apply`).
 * `TauCeti.Cocharacter.pointsHom` and `TauCeti.Cocharacter.genericPoint`: the map from
   multiplicative-group points and its generic value, which determines the cocharacter
-  (`TauCeti.Cocharacter.genericPoint_injective`). Its value at a unit `u` is
-  `BialgHom.mapValue_laurentEval_genericPoint`.
+  (`TauCeti.Cocharacter.genericPoint_injective`). Over a domain, so does its value at one unit of
+  infinite order (`BialgHom.eq_of_pointsHom_eq`). The value of the generic point at a unit `u` is
+  `BialgHom.mapValue_laurentEval_genericPoint`, and rescaling its variable by `u` multiplies it
+  by `l(u)` (`BialgHom.mapValue_rescale_genericPoint`).
 * `BialgHom.oppositeCocharacter`: the opposite cocharacter, with its point formulas
   `TauCeti.Cocharacter.pointsHom_oppositeCocharacter` and
-  `TauCeti.Cocharacter.genericPoint_oppositeCocharacter`.
+  `TauCeti.Cocharacter.genericPoint_oppositeCocharacter`. For a bialgebra, its generic
+  point is a left inverse of the generic point of the original cocharacter
+  (`TauCeti.Cocharacter.genericPoint_oppositeCocharacter_mul_genericPoint`).
 * `BialgHom.powCocharacter`: the power `t ↦ λ(tⁿ)` of a cocharacter, with
   `BialgHom.powCocharacter_one`, `BialgHom.powCocharacter_powCocharacter`,
   `BialgHom.powCocharacter_neg_one` (the power `λ⁻¹` is the opposite cocharacter),
@@ -50,6 +60,8 @@ The antipode gives inverses of points and hence conjugation by the generic point
   (`BialgHom.conjugate_ofConv_groupLike`).
 * `TauCeti.Cocharacter.mapValue_ofPolyPoint` and `TauCeti.Cocharacter.mapValue_evalZeroPoint`:
   naturality of inclusion and evaluation.
+* `WithConv.comap_antipodeAlgHom_polynomialSubalgebra`: the inverse image under the antipode
+  of the polynomial locus of a point is the polynomial locus of its inverse.
 -/
 
 public section
@@ -233,6 +245,28 @@ theorem ofPolyPoint_injective :
     Function.Injective (ofPolyPoint (R := R) (H := H) A) :=
   AlgHom.mapValue_injective Polynomial.toLaurent_injective
 
+/-- A point over `A[T;T⁻¹]` comes from a point over `A[X]` exactly when all its negative
+coefficients vanish. -/
+theorem exists_ofPolyPoint_eq_iff {p : WithConv (H →ₐ[R] LaurentPolynomial A)} :
+    (∃ F : WithConv (H →ₐ[R] Polynomial A), ofPolyPoint A F = p) ↔
+      ∀ h : H, ∀ n : ℤ, n < 0 → (p.ofConv h).coeff n = 0 := by
+  rw [← exists_algHom_toLaurent_comp_eq_iff]
+  constructor
+  · rintro ⟨F, rfl⟩
+    exact ⟨F.ofConv, by rw [ofPolyPoint_apply, ofConv_toConv]⟩
+  · rintro ⟨F, hF⟩
+    exact ⟨toConv F, by rw [ofPolyPoint_apply, ofConv_toConv, hF, toConv_ofConv]⟩
+
+/-- The constant coefficient of the point over `A[T;T⁻¹]` induced by a point over `A[X]` is the
+value of that point at the origin. -/
+@[simp]
+theorem _root_.WithConv.coeff_zero_ofPolyPoint_ofConv_apply (F : WithConv (H →ₐ[R] Polynomial A))
+    (h : H) : ((ofPolyPoint A F).ofConv h).coeff 0 = (evalZeroPoint A F).ofConv h := by
+  simp only [ofPolyPoint_apply, evalZeroPoint_apply, ofConv_toConv, AlgHom.comp_apply,
+    AlgHom.restrictScalars_apply, Polynomial.coe_toLaurentAlg, Polynomial.coe_aeval_eq_eval,
+    ← Polynomial.coeff_zero_eq_eval_zero]
+  exact LaurentPolynomial.coeff_toLaurent_natCast (F.ofConv h) 0
+
 variable (A) in
 /-- A constant point over `A[X]` induces the constant point over `A[T;T⁻¹]`. -/
 @[simp]
@@ -336,6 +370,18 @@ theorem genericPoint_injective :
     AddMonoidAlgebra.mapAlgHom_id] at h
   exact BialgHom.ext fun x ↦ DFunLike.congr_fun h x
 
+/-- **A cocharacter is determined by one value.** Over a domain `A` containing `R`, two
+cocharacters with the same value at a unit of infinite order are equal. -/
+theorem _root_.BialgHom.eq_of_pointsHom_eq {A : Type*} [CommRing A] [IsDomain A] [Algebra R A]
+    (hA : Function.Injective (algebraMap R A)) {l l' : H →ₐc[R] LaurentPolynomial R} {u : Aˣ}
+    (hu : ¬IsOfFinOrder u) (h : pointsHom A l u = pointsHom A l' u) : l = l' := by
+  ext x : 1
+  refine RingHom.laurent_eval₂_family_injective (algebraMap R A) hA (fun n : ℕ ↦ u ^ n)
+    (Set.infinite_range_of_injective (injective_pow_iff_not_isOfFinOrder.2 hu)) (funext fun n ↦ ?_)
+  have hn : pointsHom A l (u ^ n) = pointsHom A l' (u ^ n) := by rw [map_pow, map_pow, h]
+  simpa [pointsHom_apply, BialgHom.mapDomain_apply, laurentEval_eq_eval₂] using
+    DFunLike.congr_fun (congrArg WithConv.ofConv hn) x
+
 /-! ### Naturality in the value algebra -/
 
 section Naturality
@@ -358,6 +404,37 @@ theorem _root_.BialgHom.mapValue_laurentEval_genericPoint (u : Aˣ) :
   congr 1
   ext
   simp
+
+/-- Evaluating a constant point at any unit gives the point back. -/
+theorem mapValue_laurentEval_constPoint (u : Aˣ) (g : WithConv (H →ₐ[R] A)) :
+    AlgHom.mapValue ((laurentEval (R := A) u).restrictScalars R) (constPoint A g) = g := by
+  ext h
+  simp [constPoint_apply]
+
+/-- Rescaling the variable of the generic point multiplies it by a constant point:
+`l(u T) = l(u) l(T)`. -/
+theorem _root_.BialgHom.mapValue_rescale_genericPoint (u : Aˣ) :
+    AlgHom.mapValue ((LaurentPolynomial.rescale A u).restrictScalars R) (genericPoint A l) =
+      constPoint A (pointsHom A l u) * genericPoint A l := by
+  rw [genericPoint_eq_pointsHom, constPoint, mapValue_pointsHom, mapValue_pointsHom, ← map_mul]
+  refine congrArg _ (Units.ext ?_)
+  simp only [Units.coe_map, Units.val_mul, LaurentPolynomial.genericUnit_val,
+    AlgHom.toRingHom_eq_coe, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, RingHom.coe_coe,
+    AlgHom.restrictScalars_apply, IsScalarTower.toAlgHom_apply, LaurentPolynomial.rescale_T,
+    zpow_one, LaurentPolynomial.C_eq_algebraMap]
+
+/-- The constant point `l(u)` commutes with the generic point `l(T)`. -/
+theorem _root_.BialgHom.constPoint_pointsHom_commute_genericPoint (u : Aˣ) :
+    Commute (constPoint A (pointsHom A l u)) (genericPoint A l) := by
+  rw [genericPoint_eq_pointsHom, constPoint, mapValue_pointsHom]
+  exact pointsHom_commute l _ _
+
+/-- Rescaling the variable does not change a constant point. -/
+theorem mapValue_rescale_constPoint (u : Aˣ) (g : WithConv (H →ₐ[R] A)) :
+    AlgHom.mapValue ((LaurentPolynomial.rescale A u).restrictScalars R) (constPoint A g) =
+      constPoint A g := by
+  ext h
+  simp [constPoint_apply, ← LaurentPolynomial.C_eq_algebraMap]
 
 /-- The constant-point inclusion is natural in the value algebra. -/
 theorem mapValue_constPoint (g : WithConv (H →ₐ[R] A)) :
@@ -392,6 +469,13 @@ theorem mapValue_evalZeroPoint (F : WithConv (H →ₐ[R] Polynomial A)) :
 
 end Naturality
 
+/-- The generic point of the opposite cocharacter is a left inverse of the generic point. -/
+@[simp]
+theorem genericPoint_oppositeCocharacter_mul_genericPoint (l : H →ₐc[R] LaurentPolynomial R) :
+    genericPoint A l.oppositeCocharacter * genericPoint A l = 1 := by
+  rw [genericPoint_eq_pointsHom, genericPoint_eq_pointsHom, pointsHom_oppositeCocharacter,
+    ← map_mul, inv_mul_cancel, map_one]
+
 end Bialgebra
 
 section HopfAlgebra
@@ -401,8 +485,8 @@ variable [HopfAlgebra R H]
 /-- The generic value of the opposite cocharacter is the inverse generic value. -/
 @[simp]
 theorem genericPoint_oppositeCocharacter (l : H →ₐc[R] LaurentPolynomial R) :
-    genericPoint A l.oppositeCocharacter = (genericPoint A l)⁻¹ := by
-  simp only [genericPoint_eq_pointsHom, pointsHom_oppositeCocharacter, map_inv]
+    genericPoint A l.oppositeCocharacter = (genericPoint A l)⁻¹ :=
+  eq_inv_of_mul_eq_one_left (genericPoint_oppositeCocharacter_mul_genericPoint l)
 
 variable (A) in
 /-- **Conjugation by the generic point of a cocharacter**: the group homomorphism
@@ -456,3 +540,20 @@ theorem mapDomain_evalZeroPoint (φ : H →ₐc[R] K)
   simp [evalZeroPoint_apply, BialgHom.mapDomain_apply]
 
 end BialgHom
+
+namespace WithConv
+
+variable {R H A : Type*} [CommSemiring R] [CommSemiring H] [HopfAlgebra R H]
+  [CommSemiring A] [Algebra R A]
+
+/-- The antipode pulls the subalgebra where a Laurent-valued point takes polynomial values
+back to the corresponding subalgebra for its inverse. -/
+@[simp]
+theorem comap_antipodeAlgHom_polynomialSubalgebra (f : WithConv (H →ₐ[R] LaurentPolynomial A)) :
+    f.ofConv.polynomialSubalgebra.comap (HopfAlgebra.antipodeAlgHom R H) =
+      (f⁻¹).ofConv.polynomialSubalgebra := by
+  ext h
+  simp only [Subalgebra.mem_comap, AlgHom.mem_polynomialSubalgebra,
+    HopfAlgebra.antipodeAlgHom_apply, algHom_inv_apply]
+
+end WithConv

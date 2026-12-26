@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convex.MeanWidth
+public import TauCeti.Analysis.InnerProductSpace.Cube
 public import TauCeti.Probability.Distributions.Uniform.Sphere.AbsInner
 
 /-!
@@ -20,13 +21,16 @@ of nonempty bounded sets, so its mean width is the sum `m_d ∑ i ∈ s, ‖x i 
 widths of its segments (`Set.meanWidth_sum_segment`). For the zonotope `∑ i ∈ s, [-w i, w i]`
 this is `2 m_d ∑ i ∈ s, ‖w i‖` (`Set.meanWidth_sum_segment_neg`).
 
-For example, the cube `[-1, 1]^d`, the zonotope of an orthonormal basis, has mean width `2 d m_d`.
+For example, the cube `{x | ∀ j, |⟪b j, x⟫| ≤ 1}` of an orthonormal basis `b`, the zonotope of
+that basis, has mean width `2 d m_d` (`Set.meanWidth_setOf_abs_inner_le_one`).
 
 ## Main statements
 
 * `Set.meanWidth_segment`: `meanWidth [x, y] = m_d ‖x - y‖`.
 * `Set.meanWidth_sum_segment`: `meanWidth (∑ i ∈ s, [x i, y i]) = m_d ∑ i ∈ s, ‖x i - y i‖`.
 * `Set.meanWidth_sum_segment_neg`: `meanWidth (∑ i ∈ s, [-w i, w i]) = 2 m_d ∑ i ∈ s, ‖w i‖`.
+* `Set.meanWidth_setOf_abs_inner_le_one`: the cube of an orthonormal basis has mean width
+  `2 d m_d`.
 
 -/
 
@@ -35,7 +39,7 @@ public section
 noncomputable section
 
 open Bornology Module TauCeti.Probability
-open scoped Pointwise
+open scoped Pointwise RealInnerProductSpace
 
 namespace Set
 
@@ -69,6 +73,22 @@ theorem meanWidth_sum_segment_neg {ι : Type*} (s : Finset ι) (w : ι → E) :
   have hnorm (i : ι) : ‖-w i - w i‖ = 2 * ‖w i‖ := by
     rw [show -w i - w i = -((2 : ℝ) • w i) by module, norm_neg, norm_smul, Real.norm_two]
   rw [meanWidth_sum_segment, Finset.sum_congr rfl fun i _ ↦ hnorm i, ← Finset.mul_sum]
+  ring
+
+/-- **The mean width of a cube.** The cube `{x | ∀ j, |⟪b j, x⟫| ≤ 1}` of an orthonormal basis
+`b` of a `d`-dimensional space has mean width `2 d m_d`, where `m_d = sphereAbsMean d`. -/
+@[simp] theorem meanWidth_setOf_abs_inner_le_one {ι : Type*} [Fintype ι]
+    (b : OrthonormalBasis ι ℝ E) :
+    meanWidth {x | ∀ j, |⟪b j, x⟫| ≤ 1} = 2 * finrank ℝ E * sphereAbsMean (finrank ℝ E) := by
+  have hbdd : IsBounded {x : E | ∀ j, |⟪b j, x⟫| ≤ 1} :=
+    Metric.isBounded_closedBall.subset fun x hx ↦
+      b.setOf_forall_abs_inner_sub_le_subset_closedBall 0 1 (by simpa using hx)
+  have hint := integral_sum_mul_abs_inner_uniformSphereMeasure (E := E) Finset.univ b
+    (fun _ ↦ 1)
+  simp only [one_mul, b.orthonormal.1, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
+    mul_one] at hint
+  simp only [meanWidth_eq_two_mul_integral_realSupportFunction hbdd,
+    realSupportFunction_setOf_abs_inner_le_one, hint, ← finrank_eq_card_basis b.toBasis]
   ring
 
 end Set
