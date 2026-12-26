@@ -40,10 +40,10 @@ deduced from bounds on the corresponding untruncated operators, for instance the
 Strichartz estimates with two different admissible pairs from the homogeneous ones. The functions
 `f` and `g` take values in any type with an extended norm, such as a normed group or `ℝ≥0∞`, so
 mixed norms `L^p_t L^a_x` are covered by taking `f : ℝ → Lᵃ` or `f(s) = ‖F(s)‖_{L^a}`. For
-`p ≥ r'` the constant is infinite and the bound says nothing, and no finite constant works in
-general: the Hilbert transform, with kernel `1 / (π (t - s))`, is
-bounded on `L²(ℝ)`, while its truncation `∫_{s < t} f(s) / (π (t - s)) ds` diverges at every
-`t ∈ (0, 1)` for `f = 1_{[0, 1]}`.
+`p ≥ r'` the constant is infinite, so the bound only says that the integral vanishes when
+`A ‖f‖_p ‖g‖_r = 0`. No finite constant works in general: the Hilbert transform, with kernel
+`1 / (π (t - s))`, is bounded on `L²(ℝ)`, while its truncation `∫_{s < t} f(s) / (π (t - s)) ds`
+diverges at every `t ∈ (0, 1)` for `f = 1_{[0, 1]}`.
 
 ## The argument
 
@@ -384,8 +384,9 @@ private theorem eNorm_setIntegral_fst_lt_snd_eq_zero {E F G : Type*} [Topologica
 `‖∫_{I × J} β‖ ≤ A ‖1_I f‖_p ‖1_J g‖_r`.
 
 Then `‖∫_{s < t} β‖ ≤ (1 - 2^{-δ})⁻¹ A ‖f‖_p ‖g‖_r`, where `δ = 1 / p + 1 / r - 1`. The
-constant is finite when `1 / p + 1 / r > 1` (`TauCeti.inv_one_sub_two_rpow_neg_ne_top`). Otherwise
-the truncated difference `δ` is `0`, the constant is infinite and the bound is empty.
+constant is finite when `p ≠ 0` and `1 / p + 1 / r > 1` (`TauCeti.inv_one_sub_two_rpow_neg_ne_top`).
+Otherwise the real exponent `δ` is `0` and the constant is infinite, so the bound only says that
+the integral vanishes when `A ‖f‖_p ‖g‖_r = 0`.
 
 For `β (s, t) = ⟪K(t, s) f(s), g(t)⟫`, the hypothesis follows from boundedness of the operator
 `f ↦ ∫ K(·, s) f(s) ds` from `Lᵖ` to `L^{r'}`, and the conclusion is the boundedness of its

@@ -58,7 +58,7 @@ The mixed norm of a function `F : ℝ → L²(X, μ)` is written
 * `TauCeti.enorm_integral_setIntegral_Iio_inner_adjoint_le`: the retarded estimate from the two
   dual estimates.
 * `TauCeti.one_lt_inv_add_inv_of_holderConjugate`: two time exponents, at most one of them at
-  the endpoint `2`, satisfy the Christ–Kiselev condition `q₁' < q`.
+  the endpoint `2`, satisfy the condition `q₁' < q` for a finite Christ–Kiselev constant.
 * `TauCeti.enorm_integral_setIntegral_Iio_inner_adjoint_le_of_holderConjugate`: the retarded
   estimate for the Hölder conjugates of two such time exponents, with a finite constant.
 
@@ -81,9 +81,10 @@ variable {𝕜 X E H : Type*} [RCLike 𝕜] {mX : MeasurableSpace X} {μ : Measu
   [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
   [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H] [NormedSpace ℝ H]
 
-/-- Time exponents `2 ≤ q, q₁ ≤ ∞`, at most one of them at the endpoint `2`, satisfy the
-Christ–Kiselev condition of `TauCeti.enorm_integral_setIntegral_Iio_inner_adjoint_le` for their
-Hölder conjugates `p = q'` and `p₁ = q₁'`: `1 / p₁ + 1 / p > 1`, that is `q₁' < q`. -/
+/-- Time exponents `2 ≤ q, q₁ ≤ ∞`, at most one of them at the endpoint `2`, have Hölder conjugates
+`p = q'` and `p₁ = q₁'` with `1 / p₁ + 1 / p > 1`, that is `q₁' < q`. For `p₁ ≠ 0` this is the
+condition under which the constant of `TauCeti.enorm_integral_setIntegral_Iio_inner_adjoint_le`
+is finite. -/
 theorem one_lt_inv_add_inv_of_holderConjugate {p q p₁ q₁ : ℝ≥0∞} [p.HolderConjugate q]
     [p₁.HolderConjugate q₁] (hq : 2 ≤ q) (hq₁ : 2 ≤ q₁) (h2 : 2 < q ∨ 2 < q₁) :
     1 < p₁⁻¹ + p⁻¹ := by
@@ -219,8 +220,8 @@ integrable, and let `1 ≤ p`. Then for all such `F` and `G`,
 `|∫ ∫_{s < t} ⟪U(s)* F(s), U(t)* G(t)⟫ ds dt|
   ≤ (1 - 2^{-δ})⁻¹ C₁ C ‖F‖_{L^{p₁} L^{a₁}} ‖G‖_{L^p L^a}`,
 
-where `δ = 1 / p₁ + 1 / p - 1`. The constant is finite when `1 / p₁ + 1 / p > 1`, and infinite
-otherwise. When `U(t)` is a unitary group, the pairing is the Duhamel
+where `δ = 1 / p₁ + 1 / p - 1`. The constant is finite when `p₁ ≠ 0` and `1 / p₁ + 1 / p > 1`,
+and infinite otherwise. When `U(t)` is a unitary group, the pairing is the Duhamel
 pairing `⟪U(t - s) F(s), G(t)⟫`, and this is the inhomogeneous Strichartz estimate
 `‖∫_{s < t} U(t - s) F(s) ds‖_{L^{p'}_t L^{a'}_x} ≤ C' ‖F‖_{L^{p₁}_t L^{a₁}_x}` tested against
 `G`. -/
@@ -263,7 +264,7 @@ theorem enorm_integral_setIntegral_Iio_inner_adjoint_le {p₁ p a₁ a : ℝ≥0
 `U(t) : H → L²(X, μ)` satisfy the dual estimates of
 `TauCeti.enorm_integral_setIntegral_Iio_inner_adjoint_le` with time exponents
 `p₁ = q₁'` and `p = q'`, the Hölder conjugates of `2 ≤ q, q₁ ≤ ∞`, at most one of them equal to
-`2`. Then the Christ–Kiselev condition holds (`TauCeti.one_lt_inv_add_inv_of_holderConjugate`), the
+`2`. Then `1 / p₁ + 1 / p > 1` (`TauCeti.one_lt_inv_add_inv_of_holderConjugate`), the
 constant `K = (1 - 2^{-δ})⁻¹`, `δ = 1 / p₁ + 1 / p - 1`, is finite, and
 
 `|∫ ∫_{s < t} ⟪U(s)* F(s), U(t)* G(t)⟫ ds dt| ≤ K C₁ C ‖F‖_{L^{p₁} L^{a₁}} ‖G‖_{L^p L^a}`. -/
