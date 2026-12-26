@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Center.Preadditive
-public import Mathlib.CategoryTheory.Conj
-public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import TauCeti.CategoryTheory.Center.Nilpotent
-public import TauCeti.CategoryTheory.Linear.Endomorphism
+public import TauCeti.CategoryTheory.Linear.Conj
 public import TauCeti.CategoryTheory.Monoidal.Scalar
 public import TauCeti.CategoryTheory.Preadditive.Endomorphism
 
@@ -197,23 +195,15 @@ theorem coe_mapEndTensorUnit (F : C ⥤ D) [F.Monoidal] [F.Additive] :
 /-- The homomorphism of algebras between central rings that a linear monoidal functor induces. -/
 def mapEndTensorUnitAlgHom (R : Type*) [CommSemiring R] [CategoryTheory.Linear R C]
     [CategoryTheory.Linear R D] (F : C ⥤ D) [F.Monoidal] [F.Additive] [F.Linear R] :
-    End (𝟙_ C) →ₐ[R] End (𝟙_ D) where
-  __ := F.mapEndTensorUnit
-  commutes' r := by
-    refine End.ext ?_
-    -- the underlying functions of the bundled maps agree definitionally
-    change (F.mapEndTensorUnit (algebraMap R (End (𝟙_ C)) r)).asHom =
-      (algebraMap R (End (𝟙_ D)) r).asHom
-    rw [F.mapEndTensorUnit_apply_asHom, End.algebraMap_asHom, End.algebraMap_asHom, F.map_smul,
-      F.map_id]
-    simp
+    End (𝟙_ C) →ₐ[R] End (𝟙_ D) :=
+  ((Monoidal.εIso F).symm.conjAlgEquiv R).toAlgHom.comp (F.mapEndAlgHom R (𝟙_ C))
 
 /-- The homomorphism of algebras is `F.mapEndTensorUnit` as a function. -/
 @[simp]
 theorem coe_mapEndTensorUnitAlgHom (R : Type*) [CommSemiring R] [CategoryTheory.Linear R C]
     [CategoryTheory.Linear R D] (F : C ⥤ D) [F.Monoidal] [F.Additive] [F.Linear R] :
     ⇑(F.mapEndTensorUnitAlgHom R) = F.mapEndTensorUnit :=
-  (rfl)
+  funext fun r ↦ End.ext <| by simp [mapEndTensorUnitAlgHom, -Iso.symm_conjAlgEquiv]
 
 /-- The identity functor induces the identity of the central ring. -/
 @[simp]
