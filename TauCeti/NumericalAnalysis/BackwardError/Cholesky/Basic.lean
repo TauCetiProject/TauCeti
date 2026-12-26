@@ -40,6 +40,9 @@ quotient `rᵢᵢ rᵢⱼ (1 + η) = aᵢⱼ - ∑_{p<i} rₚᵢ rₚⱼ (1 + θ
 * `TauCeti.IsRoundedCholeskyUpTo.diag_pos`: computed diagonal entries are positive for `u < 1`.
 * `TauCeti.IsRoundedCholesky.abs_residual_le`: **backward error of Cholesky factorization**,
   for symmetric `A` and `(n + 1) u < 1`, `|R̂ᵀ R̂ - A| ≤ γ_(n+1) |R̂ᵀ| |R̂|`.
+* `TauCeti.IsRoundedCholesky.one_sub_roundingGamma_mul_sum_sq_le`: the diagonal of that bound,
+  `(1 - γ_(n+1)) ∑ₚ r̂ₚⱼ² ≤ aⱼⱼ` for every column `j`, which controls the size of `R̂` by the
+  diagonal of `A`.
 
 ## References
 
@@ -210,5 +213,19 @@ theorem IsRoundedCholesky.abs_residual_le (h : IsRoundedCholesky rnd u A R) (hA 
     rw [← Matrix.transpose_map] at h₂
     rw [← h₁, ← h₂, ← hA.apply i j]
     exact hrun.abs_residual_le_of_le hn (fun _ hp ↦ hT hp) hji j.isLt i.isLt.le
+
+/-- **The size of a computed Cholesky factor.** For `(n + 1) u < 1`, every column `j` of a
+computed Cholesky factor `R̂` of `A` satisfies `(1 - γ_(n+1)) ∑ₚ r̂ₚⱼ² ≤ aⱼⱼ`: this is the
+diagonal entry of `|R̂ᵀ R̂ - A| ≤ γ_(n+1) |R̂ᵀ| |R̂|`, where both `R̂ᵀ R̂` and `|R̂ᵀ| |R̂|` have
+`∑ₚ r̂ₚⱼ²` as their `(j, j)` entry. No symmetry of `A` is needed. -/
+theorem IsRoundedCholesky.one_sub_roundingGamma_mul_sum_sq_le (h : IsRoundedCholesky rnd u A R)
+    (hn : ((n + 1 : ℕ) : ℝ) * u < 1) (j : Fin n) :
+    (1 - roundingGamma u (n + 1)) * ∑ p, R p j ^ 2 ≤ A j j := by
+  obtain ⟨hT, hrun⟩ := isRoundedCholesky_iff.mp h
+  have hj := (abs_le.1 (hrun.abs_residual_le_of_le hn (fun _ hp ↦ hT hp) le_rfl j.isLt
+    j.isLt.le)).2
+  simp only [Matrix.mul_apply, transpose_apply, map_apply, ← sq, sq_abs] at hj
+  rw [sub_mul, one_mul]
+  linarith
 
 end TauCeti
