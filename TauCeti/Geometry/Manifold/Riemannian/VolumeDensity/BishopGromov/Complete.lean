@@ -303,7 +303,7 @@ theorem riemannianVolume_ball_le_model_of_ricci [CompleteSpace M] (p : M)
   have hmodel := modelBallVolume_pos (κ := κ) n hr hb
   rw [ENNReal.ofReal_mul hn.le, mul_right_comm, ← ENNReal.div_le_iff_le_mul
     (.inl (ENNReal.ofReal_pos.mpr hmodel).ne') (.inl ENNReal.ofReal_ne_top)]
-  have hlim := (tendsto_modelBallVolume_div_pow_zero κ hdim.ne').mono_left
+  have hlim := (tendsto_modelBallVolume_div_pow_zero κ n).mono_left
     (nhdsWithin_mono (0 : ℝ) (show Ioi 0 ⊆ {0}ᶜ from fun _ hx ↦ ne_of_gt hx))
   have hmodelLim := (ENNReal.continuous_ofReal.tendsto _).comp hlim
   have hquot := ENNReal.Tendsto.div (tendsto_riemannianVolume_ball_div_pow_nhdsGT_zero (I := I) p)
