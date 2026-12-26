@@ -429,9 +429,11 @@ theorem exists_isTorsor_overPullback {i : I} (G : Grp (Over (D.obj i))) (X : Ove
   -- `((Over.pullback _).mapGrp.obj G).X` by `Functor.mapGrp_obj_X`.
   let _ : ModObj ((Over.pullback (c.π.app i)).obj G.X) ((Over.pullback (c.π.app i)).obj X) := ‹_›
   have : Flat (pullback.snd X.hom (c.π.app i)) := by
-    simpa only [Over.pullback_obj_hom] using TauCeti.GroupScheme.flat_of_isTorsor hX
+    simpa only [Over.pullback_obj_hom] using
+      TauCeti.GroupScheme.flat_of_isTorsor Scheme.fppfTopology_le_fpqcTopology hX
   have : Surjective (pullback.snd X.hom (c.π.app i)) := by
-    simpa only [Over.pullback_obj_hom] using TauCeti.GroupScheme.surjective_of_isTorsor hX
+    simpa only [Over.pullback_obj_hom] using
+      TauCeti.GroupScheme.surjective_of_isTorsor Scheme.fppfTopology_le_fpqcTopology hX
   -- A property of the structure morphism stable under base change persists along `h`.
   have hbc (P : MorphismProperty Scheme.{u}) [P.IsStableUnderBaseChange] {j k : I} {g : j ⟶ i}
       (h : k ⟶ j) (hP : P ((Over.pullback (D.map g)).obj X).hom) :
