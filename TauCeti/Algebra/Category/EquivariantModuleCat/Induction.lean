@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Category.EquivariantModuleCat.Basic
 public import TauCeti.Algebra.Category.ModuleCat.BalancedExtension
+import TauCeti.Algebra.Algebra.SMulDistribClass
+import TauCeti.Algebra.SkewMonoidAlgebra.Basic
 public import Mathlib.GroupTheory.Index
 
 /-!
@@ -34,8 +36,11 @@ The right adjoint of restriction to a submonoid is the coinduction `TauCeti.Semi
 
 ## Main results
 
-* `TauCeti.EquivariantModuleCat.restrictAddEquiv_toInduce`: the unit of the adjunction is
-  `x ↦ 1 ⊗ x`.
+* `TauCeti.EquivariantModuleCat.restrictAddEquiv_induceAdjunction_unit` and
+  `TauCeti.EquivariantModuleCat.induceAdjunction_counit_app_induceMk`: the unit of the adjunction is
+  `x ↦ 1 ⊗ x`, and the counit sends `1 ⊗ y` to `y`.
+* `TauCeti.EquivariantModuleCat.induce_hom_ext`: maps from an induction agree if they agree on the
+  elements `1 ⊗ x`.
 * `TauCeti.EquivariantModuleCat.module_finite_induce`: if finitely many left translates of the image
   of `φ` cover `H`, the induction of a finitely generated `A`-module is finitely generated.
 
@@ -90,12 +95,6 @@ theorem restrictAddEquiv_map_hom {X Y : EquivariantModuleCat.{v} A H} (f : X ⟶
     restrictAddEquiv hφ Y (((restrict hφ).map f).hom x) = f.hom (restrictAddEquiv hφ X x) :=
   (rfl)
 
-/-- The ring homomorphism `mapDomainRingHom` acts as `mapDomain`. -/
-private theorem mapDomainRingHom_apply (f : SkewMonoidAlgebra A G) :
-    SkewMonoidAlgebra.mapDomainRingHom hφ f = SkewMonoidAlgebra.mapDomain φ f :=
-  -- Mathlib defines the function of `mapDomainRingHom` as `mapDomain`, without a lemma.
-  rfl
-
 /-- An element `f` of `A{G}` acts on the restriction along `φ` as its image in `A{H}`. -/
 theorem restrictAddEquiv_skewMonoidAlgebra_smul (X : EquivariantModuleCat.{v} A H)
     (f : SkewMonoidAlgebra A G) (x : (restrict hφ).obj X) :
@@ -103,7 +102,7 @@ theorem restrictAddEquiv_skewMonoidAlgebra_smul (X : EquivariantModuleCat.{v} A 
       SkewMonoidAlgebra.mapDomainRingHom hφ f • restrictAddEquiv hφ X x := by
   induction f using SkewMonoidAlgebra.induction_on with
   | zero => simp
-  | single g a => simp [mapDomainRingHom_apply, SkewMonoidAlgebra.mapDomain_single]
+  | single g a => simp [SkewMonoidAlgebra.mapDomain_single]
   | add f₁ f₂ h₁ h₂ => simp only [map_add, add_smul, h₁, h₂]
 
 /-- The component of `restrictCompIso` at `X`. -/
@@ -160,10 +159,14 @@ private theorem restrictAddEquiv_restrictIso (Y : EquivariantModuleCat.{v} A H)
     (m : (ofModuleSkewMonoidAlgebra A G).obj
       ((ModuleCat.restrictScalars (SkewMonoidAlgebra.mapDomainRingHom hφ)).obj (.of _ Y))) :
     restrictAddEquiv hφ Y (((restrictIso hφ).hom.app Y).hom m) = ofModuleAddEquiv m := by
+  -- By definition, the component of `restrictIso` at `Y` is the image of the inverse of
+  -- `restrictCompIso` followed by the inverse unit of the equivalence. The types agree only by
+  -- unfolding `equivalenceModuleSkewMonoidAlgebra`, so `Iso.compInverseIso_hom_app` does not
+  -- rewrite here, and the steps are composed as terms.
   have h : ((restrictIso hφ).hom.app Y).hom m =
       ((restrictCompIso hφ).inv.app Y).hom (ofModuleAddEquiv (M := (ModuleCat.restrictScalars
-        (SkewMonoidAlgebra.mapDomainRingHom hφ)).obj (.of _ Y)) m) := by
-    exact (unitIso_inv_hom_apply _ _).trans
+        (SkewMonoidAlgebra.mapDomainRingHom hφ)).obj (.of _ Y)) m) :=
+    (unitIso_inv_hom_apply _ _).trans
       (ofModuleSkewMonoidAlgebra_map_hom_apply ((restrictCompIso hφ).inv.app Y) m)
   exact (congrArg _ h).trans (restrictCompIso_inv_app_apply hφ Y _)
 
@@ -194,7 +197,7 @@ private theorem induceAddEquiv_symm_one_tmul_smul (X : EquivariantModuleCat.{v} 
       SkewMonoidAlgebra.mapDomain φ f •
         (induceAddEquiv hφ X).symm (BalancedExtension.tmul _ 1 x) :=
   (induceAddEquiv hφ X).injective <| by
-    simp [BalancedExtension.one_tmul_smul, ← mapDomainRingHom_apply hφ]
+    simp [BalancedExtension.one_tmul_smul]
 
 /-- The map `x ↦ 1 ⊗ x` from `X` to its induction. -/
 noncomputable def induceMk (X : EquivariantModuleCat.{v} A G) : X →ₗ[A] (induce hφ).obj X where
@@ -210,6 +213,7 @@ theorem induceAddEquiv_induceMk (X : EquivariantModuleCat.{v} A G) (x : X) :
   (induceAddEquiv hφ X).apply_symm_apply _
 
 /-- The map `x ↦ 1 ⊗ x` turns the action of `g` into the action of `φ g`. -/
+@[simp]
 theorem induceMk_monoid_smul (X : EquivariantModuleCat.{v} A G) (g : G) (x : X) :
     induceMk hφ X (g • x) = φ g • induceMk hφ X x := by
   simpa [induceMk, SkewMonoidAlgebra.mapDomain_single] using
@@ -254,27 +258,25 @@ noncomputable def induceAdjunction : induce.{max v u w₂} hφ ⊣ restrict.{max
     ((BalancedExtension.adjunction.{_, _, max v u w₂} (SkewMonoidAlgebra.mapDomainRingHom hφ)).comp
       (adjunctionOfModuleSkewMonoidAlgebra A H))).ofNatIsoRight (restrictIso hφ)
 
-/-- The unit of Frobenius reciprocity, the equivariant map from `X` to its induction. -/
-noncomputable def toInduce (X : EquivariantModuleCat.{max v u w₂} A G) :
-    X ⟶ (restrict.{max v u w₂} hφ).obj ((induce.{max v u w₂} hφ).obj X) :=
-  (induceAdjunction.{v} hφ).unit.app X
+/-- The unit of `induceAdjunction` in terms of the units of the three adjunctions. -/
+private theorem induceAdjunction_unit_app (X : EquivariantModuleCat.{max v u w₂} A G) :
+    (induceAdjunction.{v} hφ).unit.app X =
+      ((adjunctionModuleSkewMonoidAlgebra A G).unit.app X ≫
+        (ofModuleSkewMonoidAlgebra A G).map ((BalancedExtension.adjunction.{_, _, max v u w₂}
+          (SkewMonoidAlgebra.mapDomainRingHom hφ)).unit.app (.of _ X)) ≫
+        (ofModuleSkewMonoidAlgebra A G).map
+          ((ModuleCat.restrictScalars (SkewMonoidAlgebra.mapDomainRingHom hφ)).map
+            ((adjunctionOfModuleSkewMonoidAlgebra A H).unit.app
+              (.of _ (BalancedExtension (SkewMonoidAlgebra.mapDomainRingHom hφ) X))))) ≫
+        (restrictIso hφ).hom.app ((induce hφ).obj X) := by
+  simp [induceAdjunction, Adjunction.ofNatIsoRight]
+  rfl
 
-/-- The map `toInduce` is the unit of Frobenius reciprocity. -/
+/-- The unit of Frobenius reciprocity is `x ↦ 1 ⊗ x`. -/
 @[simp]
-theorem induceAdjunction_unit_app (X : EquivariantModuleCat.{max v u w₂} A G) :
-    (induceAdjunction.{v} hφ).unit.app X = toInduce.{v} hφ X :=
-  (rfl)
-
-/-- The map `X → Ind X` is natural in `X`. -/
-@[reassoc (attr := simp)]
-theorem toInduce_naturality {X Y : EquivariantModuleCat.{max v u w₂} A G} (f : X ⟶ Y) :
-    toInduce.{v} hφ X ≫ (restrict hφ).map ((induce.{max v u w₂} hφ).map f) =
-      f ≫ toInduce.{v} hφ Y :=
-  (induceAdjunction.{v} hφ).unit_naturality f
-
-/-- The map `X → Ind X` is `x ↦ 1 ⊗ x`. -/
-theorem restrictAddEquiv_toInduce (X : EquivariantModuleCat.{max v u w₂} A G) (x : X) :
-    restrictAddEquiv hφ _ ((toInduce.{v} hφ X).hom x) = induceMk hφ X x := by
+theorem restrictAddEquiv_induceAdjunction_unit (X : EquivariantModuleCat.{max v u w₂} A G) (x : X) :
+    dsimp% restrictAddEquiv hφ _ (((induceAdjunction.{v} hφ).unit.app X).hom x) =
+      induceMk hφ X x := by
   refine (induceAddEquiv hφ X).injective (Eq.trans ?_ (induceAddEquiv_induceMk hφ X x).symm)
   let φ' := SkewMonoidAlgebra.mapDomainRingHom hφ
   let M : ModuleCat (SkewMonoidAlgebra A H) := .of _ (BalancedExtension φ' X)
@@ -284,42 +286,42 @@ theorem restrictAddEquiv_toInduce (X : EquivariantModuleCat.{max v u w₂} A G) 
   have hv : ofModuleAddEquiv (v.hom x) = x :=
     (congrArg (fun k ↦ ofModuleAddEquiv (Hom.hom k x))
       (adjunctionModuleSkewMonoidAlgebra_unit_app X)).trans (unitIso_hom_hom_apply X x)
-  -- The unit of `induceAdjunction` is a composite of the units of the three adjunctions and of an
-  -- isomorphism. All of them except `u` are the identity on elements.
+  -- By `induceAdjunction_unit_app` the unit is a composite. All its factors except `u` are the
+  -- identity on elements, by the lemma which each step names. The modules in these lemmas agree
+  -- with the ones here only by unfolding `ofModule`, so the steps are terms and not rewrites.
+  refine (congrArg (fun k ↦ induceAddEquiv hφ X (restrictAddEquiv hφ _ (Hom.hom k x)))
+    (induceAdjunction_unit_app.{v} hφ X)).trans ?_
   refine (congrArg (induceAddEquiv hφ X) ((restrictAddEquiv_restrictIso hφ _ _).trans
-    (ofModuleSkewMonoidAlgebra_map_hom_apply (u ≫ (ModuleCat.restrictScalars φ').map w)
-      (v.hom x)))).trans ?_
+    ((ofModuleSkewMonoidAlgebra_map_hom_apply ((ModuleCat.restrictScalars φ').map w)
+      (((ofModuleSkewMonoidAlgebra A G).map u).hom (v.hom x))).trans
+        (congrArg (fun z ↦ w.hom z)
+          (ofModuleSkewMonoidAlgebra_map_hom_apply u (v.hom x)))))).trans ?_
   refine (congrArg (fun z : X ↦ induceAddEquiv hφ X (w.hom (u.hom z))) hv).trans ?_
   refine (congrArg (fun k : M ⟶ .of _ (ofModule A H M) ↦ induceAddEquiv hφ X (k.hom (u.hom x)))
     (adjunctionOfModuleSkewMonoidAlgebra_unit_app M)).trans ?_
   exact (counitIso_inv_hom_apply M (u.hom x)).trans
     (BalancedExtension.adjunction_unit_app_apply φ' (.of _ X) x)
 
-/-- An `H`-equivariant map from the induction of `X` corresponds to its composite with `X → Ind X`.
--/
-theorem induceAdjunction_homEquiv_apply (X : EquivariantModuleCat.{max v u w₂} A G)
-    (Y : EquivariantModuleCat.{max v u w₂} A H) (f : (induce.{max v u w₂} hφ).obj X ⟶ Y) :
-    (induceAdjunction.{v} hφ).homEquiv X Y f = toInduce.{v} hφ X ≫ (restrict hφ).map f :=
-  Adjunction.homEquiv_unit ..
-
 /-- The map from the induction of `X` that corresponds to `f` extends `f`. -/
 @[simp]
-theorem induceAdjunction_homEquiv_symm_toInduce (X : EquivariantModuleCat.{max v u w₂} A G)
+theorem induceAdjunction_homEquiv_symm_induceMk (X : EquivariantModuleCat.{max v u w₂} A G)
     (Y : EquivariantModuleCat.{max v u w₂} A H) (f : X ⟶ (restrict hφ).obj Y) (x : X) :
-    (((induceAdjunction.{v} hφ).homEquiv X Y).symm f).hom
-        (restrictAddEquiv hφ _ ((toInduce.{v} hφ X).hom x)) = restrictAddEquiv hφ Y (f.hom x) := by
-  rw [← restrictAddEquiv_map_hom, ← LinearMap.comp_apply, ← comp_hom,
-    ← induceAdjunction_homEquiv_apply, Equiv.apply_symm_apply]
+    (((induceAdjunction.{v} hφ).homEquiv X Y).symm f).hom (induceMk hφ X x) =
+      restrictAddEquiv hφ Y (f.hom x) := by
+  have h := (induceAdjunction.{v} hφ).homEquiv_unit X Y
+    (((induceAdjunction.{v} hφ).homEquiv X Y).symm f)
+  rw [Equiv.apply_symm_apply] at h
+  rw [← restrictAddEquiv_induceAdjunction_unit.{v}, ← restrictAddEquiv_map_hom]
+  exact congrArg (fun k ↦ restrictAddEquiv hφ Y (Hom.hom k x)) h.symm
 
-/-- Two maps from an induction agree if they agree on the image of `X`. -/
-theorem induce_hom_ext {X : EquivariantModuleCat.{max v u w₂} A G}
-    {Y : EquivariantModuleCat.{max v u w₂} A H} {f g : (induce.{max v u w₂} hφ).obj X ⟶ Y}
-    (h : ∀ x : X, f.hom (restrictAddEquiv hφ _ ((toInduce.{v} hφ X).hom x)) =
-      g.hom (restrictAddEquiv hφ _ ((toInduce.{v} hφ X).hom x))) : f = g := by
-  refine ((induceAdjunction.{v} hφ).homEquiv X Y).injective ?_
-  ext x
-  refine (restrictAddEquiv hφ Y).injective ?_
-  simpa [induceAdjunction_homEquiv_apply] using h x
+/-- The counit of Frobenius reciprocity sends `1 ⊗ y` to `y`. -/
+@[simp]
+theorem induceAdjunction_counit_app_induceMk (Y : EquivariantModuleCat.{max v u w₂} A H)
+    (y : (restrict hφ).obj Y) :
+    dsimp% ((induceAdjunction.{v} hφ).counit.app Y).hom (induceMk hφ _ y) =
+      restrictAddEquiv hφ Y y := by
+  rw [← Adjunction.homEquiv_symm_id, induceAdjunction_homEquiv_symm_induceMk]
+  rfl
 
 /-- The induction of `X` is generated over `A` by the products `t • (1 ⊗ x)`, where `x` runs through
 generators of `X` and `t` through elements whose translates of the image of `φ` cover `H`. -/
@@ -328,11 +330,11 @@ theorem span_image2_smul_induceMk_eq_top (X : EquivariantModuleCat.{v} A G) {s :
     Submodule.span A (Set.image2 (fun (t : H) x ↦ t • induceMk hφ X x) s S) = ⊤ := by
   set T := Set.image2 (fun (t : H) x ↦ t • induceMk hφ X x) s S
   have hT (t : H) (ht : t ∈ s) (x : X) : t • induceMk hφ X x ∈ Submodule.span A T := by
-    induction (hS ▸ Submodule.mem_top : x ∈ Submodule.span A S) using Submodule.span_induction with
-    | mem x hx => exact Submodule.subset_span ⟨t, ht, x, hx, rfl⟩
-    | zero => simp
-    | add x y _ _ hx hy => simpa using add_mem hx hy
-    | smul a x _ hx => simpa [smul_distrib_smul] using Submodule.smul_mem _ (t • a) hx
+    have h : Submodule.span A S ≤ (Submodule.span A T).comap
+        ((TauCeti.DistribMulAction.toSemilinearMap A _ t).comp (induceMk hφ X)) :=
+      Submodule.span_le.2 fun x hx ↦ by
+        simpa using Submodule.subset_span (Set.mem_image2_of_mem ht hx)
+    simpa using h (hS ▸ Submodule.mem_top : x ∈ Submodule.span A S)
   refine (Submodule.eq_top_iff').2 fun z ↦ ?_
   obtain ⟨z, rfl⟩ := (induceAddEquiv hφ X).symm.surjective z
   induction z using BalancedExtension.induction_on with
@@ -349,6 +351,17 @@ theorem span_image2_smul_induceMk_eq_top (X : EquivariantModuleCat.{v} A G) {s :
       obtain ⟨t, ht, g, rfl⟩ := hs h
       rw [single_smul, mul_smul, ← induceMk_monoid_smul]
       exact Submodule.smul_mem _ a (hT t ht _)
+
+/-- Two maps from an induction agree if they agree on the elements `1 ⊗ x`. -/
+@[ext]
+theorem induce_hom_ext {X : EquivariantModuleCat.{v} A G}
+    {Y : EquivariantModuleCat.{max v u w₂} A H} {f g : (induce.{v} hφ).obj X ⟶ Y}
+    (h : ∀ x : X, f.hom (induceMk hφ X x) = g.hom (induceMk hφ X x)) : f = g := by
+  have hs := span_image2_smul_induceMk_eq_top hφ X (s := Set.univ)
+    (fun h ↦ ⟨h, trivial, 1, by simp⟩) Submodule.span_univ
+  refine hom_ext (LinearMap.ext_on hs ?_)
+  rintro _ ⟨t, -, x, -, rfl⟩
+  rw [f.comm, g.comm, h]
 
 /-- If finitely many left translates of the image of `φ` cover `H`, the induction of a module that
 is finitely generated over `A` is finitely generated over `A`. -/
