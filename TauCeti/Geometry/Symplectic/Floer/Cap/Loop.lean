@@ -740,9 +740,9 @@ theorem congrLoop_vadd {x' : X} (hx : x = x') {γ' : Ω X x'} (hγ : ∀ t, γ t
   obtain rfl : γ = γ' := Path.ext (funext hγ)
   rw [congrLoop_refl, congrLoop_refl]
 
-/-- The class `A = D₀ + u − D₁ − D₂` of a pair of pants `u` relative to caps `D₁`, `D₂` of its
-inputs and `D₀` of its output is the class of the sphere `D₀ -ᵥ RawCap.glue₂ u D₁ D₂` by which
-the output cap differs from the glued cap. -/
+/-- The class `D₀ − u − D₁ − D₂` of a pair of pants `u` relative to caps `D₁`, `D₂` of its inputs
+and `D₀` of its output, oriented from the loop to the centre, is the class of the sphere
+`D₀ -ᵥ RawCap.glue₂ u D₁ D₂` by which the output cap differs from the glued cap. -/
 @[simp]
 theorem productClass_glue₂_mk [Nonempty (RawCap γ₀)]
     (u : (⟨γ₀⟩ : FundamentalGroupoid (Ω X x)) ⟶ ⟨γ₁.trans γ₂⟩) (D₁ : RawCap γ₁) (D₂ : RawCap γ₂)
