@@ -51,8 +51,9 @@ Mathlib's universal Witt addition polynomial `WittVector.wittAdd p 1`. Truncatio
 coordinate formulas for sums and products of truncated Witt vectors of every length at least
 two.
 
-These are the length-two arithmetic and unit criterion used in Bhatt and Scholze,
-*Prisms and prismatic cohomology*, Remark 2.4 and Lemma 2.15.
+These are the length-two arithmetic formulas used in Bhatt and Scholze,
+*Prisms and prismatic cohomology*, Remark 2.4; for the unit criterion see
+`TruncatedWittVector.isUnit_iff_forall_isUnit_ghostComponent`.
 -/
 
 public section

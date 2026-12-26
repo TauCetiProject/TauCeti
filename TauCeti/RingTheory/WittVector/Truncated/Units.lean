@@ -20,6 +20,7 @@ is positive, so `W_n(R)` is a `ℤ_(p)`-algebra whenever `R` is one.
 
 ## References
 
+* B. Bhatt and P. Scholze, *Prisms and prismatic cohomology*, Lemma 2.15 (length-two case).
 * Langer and Zink, *De Rham–Witt cohomology for a proper and smooth morphism*, §1.1.
 -/
 
