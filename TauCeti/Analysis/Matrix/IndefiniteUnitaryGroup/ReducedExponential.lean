@@ -156,9 +156,10 @@ theorem trace_blockStrictUpperPart_cross_sum_eq_frobenius_norm_lie_sq_div_four
 
 end Asymm
 
-/-- Let `Q` be block diagonal for `ε`, and `o` injective. Inside the blocks `A + Z + B` is the
-diagonal of `Z`, so `tr (Q A) + tr (Q Z) + tr (Q B)` differs from `tr (P Z)` for a diagonal star
-projection `P` by `tr ((Q - P) D)`, with `D` the diagonal of `Z`, which commutes with `P`. -/
+/-- Let `Q` be idempotent and block diagonal for `ε`, let `o` be injective, let `P` be a diagonal
+star projection, and let `A` and `B` be the negatives of the strictly upper and strictly lower parts
+of `Z` inside the blocks. Then `tr (Q A) + tr (Q Z) + tr (Q B)` differs from `tr (P Z)` by at most
+`‖Z‖ ‖Q - P‖²`. -/
 private theorem norm_trace_mul_reducedExp_exponents_sub_le [Std.Asymm ((· < ·) : α → α → Prop)]
     [Std.Trichotomous ((· < ·) : α → α → Prop)] {ε : ι → β} {o : ι → α} (ho : o.Injective)
     (Z : Matrix ι ι 𝕜) {d : ι → 𝕜} (hP : IsStarProjection (diagonal d)) {Q : Matrix ι ι 𝕜}
@@ -167,7 +168,8 @@ private theorem norm_trace_mul_reducedExp_exponents_sub_le [Std.Asymm ((· < ·)
         (Q * -Z.blockStrictUpperPart ε (OrderDual.toDual ∘ o)).trace - (diagonal d * Z).trace‖ ≤
       ‖Z‖ * ‖Q - diagonal d‖ ^ 2 := by
   set D : Matrix ι ι 𝕜 := diagonal Z.diag with hD_def
-  have htrace (X : Matrix ι ι 𝕜) : (Q * X).trace = ∑ i, ∑ j, Q i j * X j i := rfl
+  have htrace (X : Matrix ι ι 𝕜) : (Q * X).trace = ∑ i, ∑ j, Q i j * X j i := by
+    simp only [trace, diag_apply, Matrix.mul_apply]
   have hfirst : (Q * -Z.blockStrictUpperPart ε o).trace + (Q * Z).trace +
       (Q * -Z.blockStrictUpperPart ε (OrderDual.toDual ∘ o)).trace = (Q * D).trace := by
     simp only [htrace, ← sum_add_distrib]
@@ -228,9 +230,9 @@ private theorem isStarProjection_conj_diagonal {ε : ι → β} {k : Matrix ι �
       ‖k * P * kᴴ - P‖ = ‖⁅P, k⁆‖ := by
   intro P
   have hkk : kᴴ * k = 1 := mem_unitaryGroup_iff'.1 hk
-  have hP : IsStarProjection P := isStarProjection_diagonal_iff.2 fun i ↦ by
-    split_ifs
-    exacts [IsStarProjection.one _, IsStarProjection.zero _]
+  have hP : IsStarProjection P := by
+    simpa [P, Set.indicator_apply] using
+      isStarProjection_diagonal_indicator_one (R := 𝕜) (s : Set ι)
   refine ⟨hP, hP.conjugate (by rw [star_eq_conjTranspose, hkk, mul_one]),
     ?_, UnitaryGroup.frobenius_norm_conj_sub_eq_norm_lie ⟨k, hk⟩ P⟩
   rw [Matrix.mul_assoc, compactPart_mul_of_compactPart_eq_left hkε,
@@ -257,12 +259,14 @@ private theorem mul_sq_add_mul_add_mul_sq_le {δ x κ : ℝ} (hδ0 : 0 ≤ δ) (
 numbering of the indices, `s` a set of indices on which `o` is smaller than off `s`, and `P` the
 coordinate projection onto `s`. Let `Z` lie in the Lie algebra of the unitary group of the signs
 `ε`, with Frobenius norm `‖Z‖ ≤ δ ≤ 1 / 20`, and let `k` be unitary and block diagonal for `ε`.
-Then the principal minor on `s` of `kᴴ ĝ k`, for the reduced exponential
-`ĝ = exp (-u) exp Z exp (-v)` (`Matrix.reducedExp`), is
+Then the principal minor on `s` of `kᴴ ĝ k`, for the reduced exponential `ĝ = exp A exp Z exp B`
+(`Matrix.reducedExp`), where `A` and `B` are the negatives of the strictly upper and strictly lower
+parts of `Z` for the order `o` inside the blocks of `ε`, is
 `exp (tr (P Z) + ‖[P, Z]‖² / 4 + R)` with `‖R‖ ≤ 10⁵ δ (‖[P, Z]‖² + ‖[P, k]‖²)`, in Frobenius
 norms. -/
-theorem exists_principalMinor_conjTranspose_mul_reducedExp_mul_eq_exp {γ : Type*} [LinearOrder γ]
-    {ε : ι → ℤˣ} {o : ι → γ} (ho : o.Injective) {s : Finset ι}
+theorem exists_principalMinor_conjTranspose_mul_reducedExp_mul_eq_exp
+    [Std.Asymm ((· < ·) : α → α → Prop)] [Std.Trichotomous ((· < ·) : α → α → Prop)]
+    {ε : ι → ℤˣ} {o : ι → α} (ho : o.Injective) {s : Finset ι}
     (hs : ∀ i ∈ s, ∀ j ∉ s, o i < o j) {Z : Matrix ι ι ℂ}
     (hZ : Zᴴ * diagonal (fun i ↦ (ε i : ℂ)) + diagonal (fun i ↦ (ε i : ℂ)) * Z = 0)
     {δ : ℝ} (hδ : δ ≤ 1 / 20) (hZδ : ‖Z‖ ≤ δ) {k : Matrix ι ι ℂ} (hk : k ∈ unitaryGroup ι ℂ)
