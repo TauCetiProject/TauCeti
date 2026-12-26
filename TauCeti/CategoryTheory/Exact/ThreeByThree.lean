@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.ShortComplex.Basic
 public import TauCeti.CategoryTheory.Exact.Bicartesian
+import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 
 /-!
 # The `3 × 3` lemma for exact categories
@@ -28,6 +29,11 @@ conflations.
 The second statement needs the middle row to have zero composite; in the formalization this is
 part of the data of the short complex `D.X₂`. Applied to the transposed diagram, it shows that if
 all three rows and the two outer columns are conflations, then so is the middle column.
+
+In an abelian category the file also constructs such diagrams: two short exact sequences with the
+same middle term are the middle row and the middle column of a `3 × 3` diagram all of whose rows and
+columns are short exact. Its corners are the subquotients in the Zassenhaus comparison of two
+filtrations of length two.
 
 ## Implementation notes
 
@@ -60,6 +66,8 @@ column `D.map ShortComplex.πᵢ` is the short complex `ShortComplex.mk D.f.τ�
   and outer rows force the middle row to be a conflation.
 * `TauCeti.ExactStructure.conflation_map_π₂_of_conflation_map_π₁_of_conflation_map_π₃`:
   conflation rows and outer columns force the middle column to be a conflation.
+* `CategoryTheory.ShortComplex.ShortExact.exists_shortExact_of_shortExact`: in an abelian category,
+  two short exact sequences with the same middle term cross in a `3 × 3` diagram.
 
 ## References
 
@@ -310,3 +318,50 @@ theorem conflation_map_π₂_of_conflation_map_π₁_of_conflation_map_π₃
 end ExactStructure
 
 end TauCeti
+
+namespace CategoryTheory.ShortComplex
+
+open Limits
+
+variable {C : Type*} [Category* C] [Abelian C]
+
+/-- **Two short exact sequences with the same middle term cross in a `3 × 3` diagram.** Let
+`0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0` be a short exact sequence `S` in an abelian category, and let
+`0 ⟶ K ⟶ X₂ ⟶ Q ⟶ 0` be another one through its middle term. Then `S` is the middle row of a
+`3 × 3` diagram with short exact rows and columns whose middle column is the second sequence: the
+top row `S₁` is `0 ⟶ K ∩ X₁ ⟶ K ⟶ K / (K ∩ X₁) ⟶ 0`, and the bottom row `S₃` is the quotient. -/
+theorem ShortExact.exists_shortExact_of_shortExact {S : ShortComplex C} (hS : S.ShortExact)
+    {K Q : C} {i : K ⟶ S.X₂} {p : S.X₂ ⟶ Q} {w : i ≫ p = 0}
+    (h : (ShortComplex.mk i p w).ShortExact) :
+    ∃ (S₁ S₃ : ShortComplex C) (φ : S₁ ⟶ S) (ψ : S ⟶ S₃) (hφψ : φ ≫ ψ = 0) (e₁ : S₁.X₂ ≅ K)
+      (e₃ : S₃.X₂ ≅ Q), S₁.ShortExact ∧ S₃.ShortExact ∧ (ShortComplex.mk φ ψ hφψ).ShortExact ∧
+        φ.τ₂ = e₁.hom ≫ i ∧ ψ.τ₂ ≫ e₃.hom = p := by
+  have := hS.mono_f
+  have : Mono i := h.mono_f
+  let S₁ := ShortComplex.mk _ _ (comp_factorThruImage_eq_zero (kernel.condition (i ≫ S.g)))
+  have hS₁ : S₁.ShortExact := (exact_kernel (i ≫ S.g)).shortExact_factorThruImage
+  have hk : (kernel.ι (i ≫ S.g) ≫ i) ≫ S.g = 0 := by simp
+  let φ : S₁ ⟶ S :=
+    { τ₁ := hS.exact.lift _ hk
+      τ₂ := i
+      τ₃ := image.ι (i ≫ S.g)
+      comm₁₂ := hS.exact.lift_f _ hk
+      comm₂₃ := (image.fac (i ≫ S.g)).symm }
+  have : Mono φ.τ₃ := inferInstanceAs (Mono (image.ι _))
+  have : Mono φ.τ₁ := by
+    have := hS₁.mono_f
+    have : Mono (φ.τ₁ ≫ S.f) := by rw [φ.comm₁₂]; infer_instance
+    exact mono_of_mono _ S.f
+  have : Mono φ := ⟨fun a b h ↦ hom_ext _ _
+    ((cancel_mono φ.τ₁).1 congr(($h).τ₁)) ((cancel_mono i).1 congr(($h).τ₂))
+    ((cancel_mono φ.τ₃).1 congr(($h).τ₃))⟩
+  have := hS₁.epi_g
+  -- The bottom row is the cokernel of `φ`; its middle term is the cokernel `Q` of `i`.
+  have hφ := TauCeti.cokernelSequence_shortExact φ
+  have hφ₂ := (hφ.map_of_exact π₂).gIsCokernel
+  exact ⟨S₁, cokernel φ, φ, cokernel.π φ, cokernel.condition φ, Iso.refl _,
+    hφ₂.coconePointUniqueUpToIso h.gIsCokernel, hS₁,
+    hS.of_isColimit_cokernelCofork hS₁.exact φ _ (cokernel.condition φ) (cokernelIsCokernel φ),
+    hφ, (Category.id_comp i).symm, hφ₂.comp_coconePointUniqueUpToIso_hom h.gIsCokernel .one⟩
+
+end CategoryTheory.ShortComplex
