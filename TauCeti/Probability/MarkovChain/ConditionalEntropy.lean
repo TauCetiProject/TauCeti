@@ -9,6 +9,7 @@ public import TauCeti.InformationTheory.CondExpPartitionEntropy.Countable
 public import TauCeti.Probability.MarkovChain.MarkovProperty
 public import TauCeti.Probability.Process.Tail.Basic
 import TauCeti.InformationTheory.CondExpPartitionEntropy.ReverseFiltration
+import TauCeti.InformationTheory.PartitionEntropy.Conditional
 import TauCeti.Probability.Process.Tail.ShiftInvariant
 
 /-!
@@ -29,6 +30,12 @@ the Markov property, the future after time `n` carries no information about the 
 * `MeasureTheory.Measure.tendsto_condExpCountablePartitionEntropy_comap_eval_markovChainLaw`:
   for a label of the history up to some time `k` with finite entropy, `H(a | X n) → H(a | 𝒯)` as
   `n → ∞`, where `𝒯` is the tail σ-algebra.
+* `MeasureTheory.Measure.conditionalPartitionEntropy_eval_add_markovChainLaw`: if `a` is
+  a countable label of the history `X 0, …, X k` that determines `X k`, then
+  `H(X (k + d) | a)` is the mean entropy of the `d`-step transition law from `X k`.
+* `MeasureTheory.Measure.condExpCountablePartitionEntropy_comap_eval_add_markovChainLaw`: the
+  resulting chain rule on a countable state space, which expresses
+  `H(a | X (k + d)) + H(X (k + d))` as `H(a)` plus that mean entropy.
 
 These are the steps through which the entropy of a random walk is related to its tail
 σ-algebra: they reduce conditioning on the future or on the tail to conditioning on a single
@@ -110,5 +117,65 @@ theorem tendsto_condExpCountablePartitionEntropy_comap_eval_markovChainLaw
     le_rfl fun i => Filtration.piLE.mono hn _ (ha i)
   rw [← tailFamily_coord_eq_comap_shift_iterate]
   exact (measurable_tailFamily_of_le (X := fun k (x : ℕ → α) => x k) le_rfl).comap_le
+
+section LaterState
+
+variable [MeasurableSingletonClass α]
+
+/-- **The entropy of a later state given the history.** Let `a` be a countable label of the history
+`X 0, …, X k` of a Markov chain started from a finite initial measure, whose states are measurable
+points, and suppose that `a` determines `X k`. Then the conditional entropy of `X (k + d)` given
+`a` is the mean, over the state `X k`, of the entropy of the `d`-step transition law from that
+state. -/
+theorem conditionalPartitionEntropy_eval_add_markovChainLaw [IsFiniteMeasure ν] {k : ℕ} (d : ℕ)
+    {a : (ℕ → α) → ι} (ha : ∀ i, MeasurableSet[Filtration.piLE k] (a ⁻¹' {i})) {f : ι → α}
+    (hf : ∀ x, f (a x) = x k) :
+    conditionalPartitionEntropy (markovChainLaw ν κ) (fun x => x (k + d)) a =
+      ∫⁻ x, countablePartitionEntropy ((κ ^ d) (x k)) id ∂markovChainLaw ν κ := by
+  let : MeasurableSpace ι := ⊤
+  have ham : Measurable a :=
+    measurable_to_countable' fun i => Filtration.piLE.le k _ (ha i)
+  -- Both sides are sums over the atoms of `a`, on each of which `X k` is constant.
+  simp_rw [← hf]
+  rw [conditionalPartitionEntropy_eq_tsum_cond _ ham,
+    ← lintegral_map (f := fun i => countablePartitionEntropy ((κ ^ d) (f i)) id)
+      (measurable_of_countable _) ham, lintegral_countable']
+  refine tsum_congr fun i => ?_
+  rw [Measure.map_apply ham (measurableSet_singleton i), mul_comm]
+  rcases eq_or_ne (markovChainLaw ν κ (a ⁻¹' {i})) 0 with h0 | h0
+  · simp [h0]
+  congr 1
+  simp only [countablePartitionEntropy_def, measureReal_def, Set.preimage_id_eq, id_eq]
+  refine tsum_congr fun y => ?_
+  rw [cond_apply (Filtration.piLE.le k _ (ha i)),
+    Measure.markovChainLaw_inter_preimage_eval_add_of_const ν κ (ha i)
+      (fun x hx => by rw [← hf x, show a x = i from hx]) (measurableSet_singleton y),
+    ← mul_assoc, ENNReal.inv_mul_cancel h0 (measure_ne_top _ _), one_mul]
+
+/-- **The chain rule between the history and a later state.** Let `a` be a countable label of the
+history `X 0, …, X k` of a Markov chain on a countable state space, started from a probability
+measure, and suppose that `a` determines `X k`. Then `H(a | X (k + d)) + H(X (k + d))` is `H(a)`
+plus the mean, over the state `X k`, of the entropy of the `d`-step transition law from that
+state. -/
+theorem condExpCountablePartitionEntropy_comap_eval_add_markovChainLaw [Countable α]
+    [IsProbabilityMeasure ν] {k : ℕ} (d : ℕ) {a : (ℕ → α) → ι}
+    (ha : ∀ i, MeasurableSet[Filtration.piLE k] (a ⁻¹' {i})) {f : ι → α} (hf : ∀ x, f (a x) = x k) :
+    condExpCountablePartitionEntropy (markovChainLaw ν κ)
+        (MeasurableSpace.comap (fun x : ℕ → α => x (k + d)) inferInstance) a +
+      countablePartitionEntropy (markovChainLaw ν κ) (fun x => x (k + d)) =
+    countablePartitionEntropy (markovChainLaw ν κ) a +
+      ∫⁻ x, countablePartitionEntropy ((κ ^ d) (x k)) id ∂markovChainLaw ν κ := by
+  let : MeasurableSpace ι := ⊤
+  have hai (i : ι) : MeasurableSet (a ⁻¹' {i}) := Filtration.piLE.le k _ (ha i)
+  have hX : Measurable fun x : ℕ → α => x (k + d) := measurable_pi_apply _
+  -- Expand the entropy of the pair `(a, X (k + d))` in both orders.
+  rw [condExpCountablePartitionEntropy_comap_eq_conditionalPartitionEntropy hX
+      fun i => (hai i).nullMeasurableSet, add_comm,
+    ← countablePartitionEntropy_pair_eq_add (measurable_to_countable' hai),
+    ← Measure.conditionalPartitionEntropy_eval_add_markovChainLaw ν κ d ha hf,
+    ← countablePartitionEntropy_pair_eq_add hX]
+  exact countablePartitionEntropy_comp_of_injective (fun x => (x (k + d), a x)) Prod.swap_injective
+
+end LaterState
 
 end MeasureTheory.Measure

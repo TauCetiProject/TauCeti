@@ -7,18 +7,25 @@ module
 
 public import Mathlib.Probability.ProductMeasure
 public import TauCeti.InformationTheory.CondExpPartitionEntropy.Countable
+public import TauCeti.Probability.MarkovChain.RandomWalk
+public import TauCeti.Probability.Process.PathLaw.Filtration
 public import TauCeti.Probability.Process.Tail.Basic
+public import TauCeti.Probability.RandomWalk.Group.AvezEntropy
 import TauCeti.Algebra.BigOperators.Group.List
 import TauCeti.Data.List.ProdOfFn
 import TauCeti.InformationTheory.CondExpPartitionEntropy.IndepSup
+import TauCeti.InformationTheory.CondExpPartitionEntropy.Independence
+import TauCeti.InformationTheory.CondExpPartitionEntropy.Trivial
 import TauCeti.InformationTheory.PartitionEntropy.Conditional
+import TauCeti.InformationTheory.PartitionEntropy.Convolution
 import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.Independence.InfinitePi
+import TauCeti.Probability.MarkovChain.ConditionalEntropy
 import TauCeti.Probability.ProductMeasure
 
 /-!
-# The entropy of a random walk given its future
+# The entropy of a random walk given its future and its tail
 
 Let `M` be a countable discrete monoid and let `X 0, X 1, …` be a random walk on `M` that moves by
 right multiplication, `X (n + 1) = X n * U n`, whose increments after each time `n` are
@@ -42,10 +49,18 @@ As `n → ∞` the future σ-algebras decrease to the tail σ-algebra `𝒯` of 
 (`TauCeti.Probability.tendsto_condExpCountablePartitionEntropy_tailFamily`).
 
 For the walk with independent steps of law `μ` started at the identity, `X n` has law the
-convolution power `μ^{*n}`, and these are the identities from which Kaimanovich, Vershik and
-Derriennic derive `H(X k | 𝒯) + k h(μ) = H(μ^{*k})`, with `h` the Avez entropy
-(`MeasureTheory.Measure.avezEntropy`). The last section states the identity on the space of
-step sequences with the product law, where `Y` has the law of `X d`.
+convolution power `μ^{*n}`. The identity is stated for this walk on the space of step sequences
+with the product law, where `Y` has the law of `X d`.
+
+The last section works with the path law of the walk with step law `μ` started at any point `x`,
+the Markov chain law `markovChainLaw (dirac x) μ.multiplicativeWalk` on `ℕ → M`, and lets
+`d → ∞`. For left-cancellative `M` the entropy increments `H(μ^{*(d+k)}) - H(μ^{*d})` tend to
+`k h(μ)`, with `h` the Avez entropy (`MeasureTheory.Measure.avezEntropy`), so
+`H(X k | 𝒯) + k h(μ) = H(μ^{*k})`, and likewise for the whole history `(X 0, …, X k)` in place of
+`X k`. When `H(μ) < ∞` it follows that `𝒯` is trivial exactly when `h(μ) = 0`: if `h(μ) = 0`, then
+conditioning on `𝒯` does not lower the entropy of any history, so `𝒯` is independent of every
+history and hence of itself. Finiteness of `H(μ)` is only needed to deduce `h(μ) = 0` from
+triviality of the tail.
 
 ## Main results
 
@@ -57,6 +72,15 @@ step sequences with the product law, where `Y` has the law of `X d`.
 * `MeasureTheory.Measure.condExpCountablePartitionEntropy_tailFamily_prod_ofFn_add`: for
   left-cancellative `M` and the walk `g₀ ⋯ g_{n-1}` of independent steps of law `μ`,
   `H(X k | 𝓕_{k+d}) + H(X (k + d)) = H(X k) + H(X d)`.
+* `MeasureTheory.Measure.condExpCountablePartitionEntropy_pathTail_add_mul_avezEntropy`:
+  `H(a | 𝒯) + k h(μ) = H(a)` for a countable label `a` of the history up to time `k` that
+  determines `X k`.
+* `MeasureTheory.Measure.condExpCountablePartitionEntropy_pathTail_eval_add_mul_avezEntropy`:
+  `H(X k | 𝒯) + k h(μ) = H(μ^{*k})`.
+* `MeasureTheory.Measure.markovChainLaw_eq_zero_or_one_of_avezEntropy_eq_zero`: if `h(μ) = 0`,
+  every tail event has probability `0` or `1`.
+* `MeasureTheory.Measure.forall_pathTail_markovChainLaw_eq_zero_or_one_iff_avezEntropy_eq_zero`:
+  if `H(μ) < ∞`, the tail σ-algebra is trivial exactly when `h(μ) = 0`.
 
 ## References
 
@@ -70,7 +94,7 @@ step sequences with the product law, where `Y` has the law of `X d`.
 
 public section
 
-open MeasureTheory ProbabilityTheory
+open MeasureTheory ProbabilityTheory Filter Topology
 open scoped ENNReal
 
 namespace TauCeti.Probability
@@ -214,5 +238,197 @@ theorem condExpCountablePartitionEntropy_tailFamily_prod_ofFn_add [IsLeftCancelM
   rw [condExpCountablePartitionEntropy_tailFamily_add_countablePartitionEntropy hX
     (fun n ↦ measurable_pi_apply n) hXU hind k d]
   exact congrArg _ (countablePartitionEntropy_comp_of_measurePreserving hshift (hX d))
+
+/-! ### The tail of the path law -/
+
+section PathLaw
+
+variable [IsLeftCancelMul M] (μ : Measure M) [IsProbabilityMeasure μ] (x : M)
+
+/-- On a countable discrete left-cancellative monoid, the position at time `n` of the walk with
+step law `μ` started at `x` has entropy `H(μ^{*n})`. -/
+theorem countablePartitionEntropy_eval_markovChainLaw_multiplicativeWalk (n : ℕ) :
+    countablePartitionEntropy (markovChainLaw (dirac x) μ.multiplicativeWalk) (fun ω ↦ ω n) =
+      countablePartitionEntropy (μ.mconvolutionPower n) id := by
+  have hX : MeasurePreserving (fun ω : ℕ → M ↦ ω n)
+      (markovChainLaw (dirac x) μ.multiplicativeWalk)
+      ((μ.mconvolutionPower n).multiplicativeWalk x) :=
+    ⟨measurable_pi_apply n, by
+      rw [markovChainLaw_multiplicativeWalk_map_eval, multiplicativeWalk_apply]⟩
+  exact (countablePartitionEntropy_comp_of_measurePreserving hX measurable_id).trans
+    (countablePartitionEntropy_multiplicativeWalk_apply _ x)
+
+variable {ι : Type*} [Countable ι]
+
+/-- **The entropy of the history of a walk given a later position.** On a countable discrete
+left-cancellative monoid, consider the walk with step law `μ` started at `x`, and let `a` be a
+countable label of its history `X 0, …, X k` that determines `X k`. Then
+`H(a | X (k + d)) + H(μ^{*(k + d)}) = H(a) + H(μ^{*d})`. -/
+theorem condExpCountablePartitionEntropy_comap_eval_add_markovChainLaw_multiplicativeWalk {k : ℕ}
+    (d : ℕ) {a : (ℕ → M) → ι} (ha : ∀ i, MeasurableSet[Filtration.piLE k] (a ⁻¹' {i}))
+    {f : ι → M} (hf : ∀ ω, f (a ω) = ω k) :
+    condExpCountablePartitionEntropy (markovChainLaw (dirac x) μ.multiplicativeWalk)
+        (MeasurableSpace.comap (fun ω : ℕ → M ↦ ω (k + d)) inferInstance) a +
+      countablePartitionEntropy (μ.mconvolutionPower (k + d)) id =
+    countablePartitionEntropy (markovChainLaw (dirac x) μ.multiplicativeWalk) a +
+      countablePartitionEntropy (μ.mconvolutionPower d) id := by
+  have h := condExpCountablePartitionEntropy_comap_eval_add_markovChainLaw (dirac x)
+    μ.multiplicativeWalk d ha hf
+  simpa only [countablePartitionEntropy_eval_markovChainLaw_multiplicativeWalk,
+    multiplicativeWalk_pow, countablePartitionEntropy_multiplicativeWalk_apply, lintegral_const,
+    measure_univ, mul_one] using h
+
+/-- The history of the walk up to time `k` has entropy at most `∑ j ≤ k, H(μ^{*j})`. -/
+private theorem countablePartitionEntropy_prefix_le_sum (k : ℕ) :
+    countablePartitionEntropy (markovChainLaw (dirac x) μ.multiplicativeWalk)
+        (fun ω (i : Fin (k + 1)) ↦ ω i) ≤
+      ∑ j ∈ Finset.range (k + 1), countablePartitionEntropy (μ.mconvolutionPower j) id := by
+  set P := markovChainLaw (dirac x) μ.multiplicativeWalk
+  induction k with
+  | zero =>
+    rw [Finset.sum_range_one, ← countablePartitionEntropy_eval_markovChainLaw_multiplicativeWalk
+      μ x 0]
+    refine le_of_eq_of_le (congrArg _ ?_)
+      (countablePartitionEntropy_comp_le (μ := P) (fun ω ↦ ω 0) fun y (_ : Fin 1) ↦ y)
+    ext ω i
+    simp [Fin.fin_one_eq_zero i]
+  | succ k ih =>
+    rw [Finset.sum_range_succ, ← countablePartitionEntropy_eval_markovChainLaw_multiplicativeWalk
+      μ x (k + 1)]
+    -- The longer prefix is a function of the shorter one and the last state.
+    refine le_trans (le_of_eq_of_le (congrArg _ ?_) (countablePartitionEntropy_comp_le (μ := P)
+      (fun ω ↦ ((fun i : Fin (k + 1) ↦ ω i), ω (k + 1)))
+      fun p ↦ (Fin.snoc p.1 p.2 : Fin (k + 1 + 1) → M)))
+      ((countablePartitionEntropy_pair_le_add (by fun_prop) (by fun_prop)).trans
+        (add_le_add_left ih _))
+    ext ω i
+    refine Fin.lastCases ?_ (fun j ↦ ?_) i <;> simp
+
+/-- Every countable label of the history up to time `k` has entropy at most
+`∑ j ≤ k, H(μ^{*j})`. -/
+private theorem countablePartitionEntropy_le_sum {k : ℕ} {a : (ℕ → M) → ι}
+    (ha : ∀ i, MeasurableSet[Filtration.piLE k] (a ⁻¹' {i})) :
+    countablePartitionEntropy (markovChainLaw (dirac x) μ.multiplicativeWalk) a ≤
+      ∑ j ∈ Finset.range (k + 1), countablePartitionEntropy (μ.mconvolutionPower j) id := by
+  let : MeasurableSpace ι := ⊤
+  set P := markovChainLaw (dirac x) μ.multiplicativeWalk
+  set b : (ℕ → M) → Fin (k + 1) → M := fun ω i ↦ ω i
+  have hai (i : ι) : MeasurableSet (a ⁻¹' {i}) := Filtration.piLE.le k _ (ha i)
+  have hb : Measurable b := by fun_prop
+  -- The prefix determines the label.
+  have h0 : conditionalPartitionEntropy P a b = 0 := by
+    rw [← condExpCountablePartitionEntropy_comap_eq_conditionalPartitionEntropy hb
+      fun i ↦ (hai i).nullMeasurableSet]
+    exact condExpCountablePartitionEntropy_eq_zero_of_measurableSet fun i ↦
+      Filtration.piLE_eq_comap_prefix (α := M) k ▸ ha i
+  calc countablePartitionEntropy P a
+      ≤ countablePartitionEntropy P (fun ω ↦ (b ω, a ω)) := countablePartitionEntropy_le_pair b a
+    _ = countablePartitionEntropy P (fun ω ↦ (a ω, b ω)) :=
+      countablePartitionEntropy_comp_of_injective (fun ω ↦ (a ω, b ω)) Prod.swap_injective
+    _ = countablePartitionEntropy P b := by
+      rw [countablePartitionEntropy_pair_eq_add (measurable_to_countable' hai), h0, add_zero]
+    _ ≤ _ := countablePartitionEntropy_prefix_le_sum μ x k
+
+/-- **The entropy of the history of a walk given its tail.** On a countable discrete
+left-cancellative monoid, consider the walk with step law `μ` started at `x`, and let `a` be a
+countable label of its history `X 0, …, X k` that determines `X k`. Then
+`H(a | 𝒯) + k h(μ) = H(a)` with values in `[0, ∞]`, where `𝒯` is the tail σ-algebra and `h` the
+Avez entropy. -/
+theorem condExpCountablePartitionEntropy_pathTail_add_mul_avezEntropy {k : ℕ} {a : (ℕ → M) → ι}
+    (ha : ∀ i, MeasurableSet[Filtration.piLE k] (a ⁻¹' {i})) {f : ι → M}
+    (hf : ∀ ω, f (a ω) = ω k) :
+    condExpCountablePartitionEntropy (markovChainLaw (dirac x) μ.multiplicativeWalk)
+        (pathTail M) a + k * μ.avezEntropy =
+      countablePartitionEntropy (markovChainLaw (dirac x) μ.multiplicativeWalk) a := by
+  set P := markovChainLaw (dirac x) μ.multiplicativeWalk
+  have hsum := countablePartitionEntropy_le_sum μ x ha
+  rcases Nat.eq_zero_or_pos k with rfl | hk
+  · -- At time `0` the walk is at `x`, so the label has no entropy.
+    have h0 : countablePartitionEntropy P a = 0 := by simpa using hsum
+    simpa [h0] using condExpCountablePartitionEntropy_le (μ := P) (pathTail M) a
+  by_cases hH : countablePartitionEntropy μ id = ∞
+  · -- Both sides are infinite, as `H(a) ≥ H(X k) ≥ k h(μ)`.
+    have hh : (k : ℝ≥0∞) * μ.avezEntropy = ∞ := by
+      rw [avezEntropy_eq_top_iff.2 hH, ENNReal.mul_top (by exact_mod_cast hk.ne')]
+    have hXk : (k : ℝ≥0∞) * μ.avezEntropy ≤ countablePartitionEntropy P a := by
+      calc (k : ℝ≥0∞) * μ.avezEntropy ≤ countablePartitionEntropy (μ.mconvolutionPower k) id :=
+            ENNReal.mul_le_of_le_div' (μ.avezEntropy_le_div hk)
+        _ = countablePartitionEntropy P (f ∘ a) := by
+            rw [← countablePartitionEntropy_eval_markovChainLaw_multiplicativeWalk μ x k]
+            exact congrArg _ (funext fun ω ↦ (hf ω).symm)
+        _ ≤ _ := countablePartitionEntropy_comp_le a f
+    rw [hh, top_le_iff.1 (hh.symm.trans_le hXk), _root_.add_top]
+  have hfin (n : ℕ) : countablePartitionEntropy (μ.mconvolutionPower n) id ≠ ∞ :=
+    countablePartitionEntropy_mconvolutionPower_ne_top μ hH n
+  have haH : countablePartitionEntropy P a ≠ ∞ :=
+    ne_top_of_le_ne_top (ENNReal.sum_ne_top.2 fun j _ ↦ hfin j) hsum
+  -- Let `d → ∞` in `H(a | X (k + d)) + (H(μ^{*(k + d)}) - H(μ^{*d})) = H(a)`.
+  have hlim := ((tendsto_condExpCountablePartitionEntropy_comap_eval_markovChainLaw (dirac x)
+    μ.multiplicativeWalk ha haH).comp (tendsto_add_atTop_nat k)).add
+      (tendsto_countablePartitionEntropy_mconvolutionPower_add_sub μ hH k)
+  refine tendsto_nhds_unique hlim (tendsto_const_nhds.congr fun d ↦ ?_)
+  have h := condExpCountablePartitionEntropy_comap_eval_add_markovChainLaw_multiplicativeWalk
+    μ x d ha hf
+  rw [Function.comp_apply, add_comm d k, ← ENNReal.add_right_inj (hfin d), add_comm, ← h,
+    add_left_comm, add_tsub_cancel_of_le
+      (monotone_countablePartitionEntropy_mconvolutionPower μ (Nat.le_add_left d k))]
+
+/-- **Entropy and the tail.** On a countable discrete left-cancellative monoid, the position `X k`
+of the walk with step law `μ`, started at any point, satisfies `H(X k | 𝒯) + k h(μ) = H(μ^{*k})`
+with values in `[0, ∞]`, where `𝒯` is the tail σ-algebra and `h` the Avez entropy. -/
+theorem condExpCountablePartitionEntropy_pathTail_eval_add_mul_avezEntropy (k : ℕ) :
+    condExpCountablePartitionEntropy (markovChainLaw (dirac x) μ.multiplicativeWalk)
+        (pathTail M) (fun ω ↦ ω k) + k * μ.avezEntropy =
+      countablePartitionEntropy (μ.mconvolutionPower k) id := by
+  rw [← countablePartitionEntropy_eval_markovChainLaw_multiplicativeWalk μ x k]
+  exact condExpCountablePartitionEntropy_pathTail_add_mul_avezEntropy μ x (f := id)
+    (fun i ↦ Filtration.adapted_piLE k (measurableSet_singleton i)) fun _ ↦ rfl
+
+/-- **Zero entropy makes the tail trivial.** On a countable discrete left-cancellative monoid, if
+the Avez entropy of `μ` is zero, then every tail event of the walk with step law `μ`, started at any
+point, has probability `0` or `1`. -/
+theorem markovChainLaw_eq_zero_or_one_of_avezEntropy_eq_zero (h : μ.avezEntropy = 0)
+    {A : Set (ℕ → M)} (hA : MeasurableSet[pathTail M] A) :
+    markovChainLaw (dirac x) μ.multiplicativeWalk A = 0 ∨
+      markovChainLaw (dirac x) μ.multiplicativeWalk A = 1 := by
+  have hH : countablePartitionEntropy μ id ≠ ∞ := fun hH ↦ by
+    simp [avezEntropy_eq_top_iff.2 hH] at h
+  have hpre (k : ℕ) (w : Fin (k + 1) → M) : MeasurableSet[Filtration.piLE k]
+      ((fun (ω : ℕ → M) (i : Fin (k + 1)) ↦ ω i) ⁻¹' {w}) := by
+    rw [Filtration.piLE_eq_comap_prefix]
+    exact ⟨{w}, measurableSet_singleton w, rfl⟩
+  -- Conditioning on the tail lowers the entropy of no prefix, and the prefixes generate.
+  refine measure_eq_zero_or_one_of_condExpCountablePartitionEntropy_eq
+    (b := fun k (ω : ℕ → M) (i : Fin (k + 1)) ↦ ω i) (fun k ↦ by fun_prop) ?_ ?_ (fun k ↦ ?_)
+    (fun k ↦ ?_) hA
+  · simp_rw [← Filtration.piLE_eq_comap_prefix]
+    exact directed_of_isDirected_le fun _ _ hij ↦ Filtration.piLE.mono hij
+  · simp_rw [← Filtration.piLE_eq_comap_prefix, Filtration.iSup_piLE]
+    exact (pathTail_le_tailFamily 0).trans (tailFamily_le_ambient 0 fun j _ ↦ measurable_pi_apply j)
+  · exact ne_top_of_le_ne_top (ENNReal.sum_ne_top.2 fun j _ ↦
+      countablePartitionEntropy_mconvolutionPower_ne_top μ hH j)
+      (countablePartitionEntropy_prefix_le_sum μ x k)
+  · simpa [h] using condExpCountablePartitionEntropy_pathTail_add_mul_avezEntropy μ x (hpre k)
+      (f := fun w ↦ w (Fin.last k)) fun _ ↦ rfl
+
+/-- **The entropy criterion for the tail** (Kaimanovich–Vershik, Derriennic). On a countable
+discrete left-cancellative monoid, let the step law `μ` have finite entropy. Then the tail
+σ-algebra of the walk started at `x` is trivial exactly when the Avez entropy of `μ` is zero. -/
+theorem forall_pathTail_markovChainLaw_eq_zero_or_one_iff_avezEntropy_eq_zero
+    (hH : countablePartitionEntropy μ id ≠ ∞) :
+    (∀ A, MeasurableSet[pathTail M] A → markovChainLaw (dirac x) μ.multiplicativeWalk A = 0 ∨
+        markovChainLaw (dirac x) μ.multiplicativeWalk A = 1) ↔ μ.avezEntropy = 0 := by
+  refine ⟨fun htriv ↦ ?_, fun h A hA ↦
+    markovChainLaw_eq_zero_or_one_of_avezEntropy_eq_zero μ x h hA⟩
+  -- If the tail is trivial, then `H(X 1 | 𝒯) = H(X 1) = H(μ)`, which is finite.
+  have h := condExpCountablePartitionEntropy_pathTail_eval_add_mul_avezEntropy μ x 1
+  rw [condExpCountablePartitionEntropy_of_forall_zero_or_one
+    ((pathTail_le_tailFamily 0).trans (tailFamily_le_ambient 0 fun j _ ↦ measurable_pi_apply j))
+    htriv fun i ↦ (measurable_pi_apply 1 (measurableSet_singleton i)).nullMeasurableSet,
+    countablePartitionEntropy_eval_markovChainLaw_multiplicativeWalk, mconvolutionPower_one,
+    Nat.cast_one, one_mul] at h
+  exact (ENNReal.add_right_inj hH).1 (h.trans (add_zero _).symm)
+
+end PathLaw
 
 end MeasureTheory.Measure
