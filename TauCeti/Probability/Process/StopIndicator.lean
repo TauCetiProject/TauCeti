@@ -145,6 +145,44 @@ theorem stopIndicator_apply_eq_of_le {s : ι} (hs : τ ω ≤ s) (hst : s ≤ t)
 theorem stopIndicator_apply_of_eq_bot (h : τ ω = ⊥) : stopIndicator τ X t ω = 0 := by
   simp [stopIndicator_apply, h]
 
+/-- The value in `ι` of `min t x` is at most `x`. -/
+private theorem coe_untopA_min_le (t : ι) (x : WithTop ι) :
+    ((min (t : WithTop ι) x).untopA : WithTop ι) ≤ x := by
+  rw [WithTop.untopA_eq_untop (ne_top_of_le_ne_top WithTop.coe_ne_top (min_le_left _ _)),
+    WithTop.coe_untop]
+  exact min_le_right _ _
+
+/-- The value of `stopIndicator τ X` at time `t` is `0` or a value of the path of `X` at a time
+which is at most `t` and at most `τ`. -/
+theorem stopIndicator_apply_eq_zero_or_exists (τ : Ω → WithTop ι) (X : ι → Ω → E) (t : ι) (ω : Ω) :
+    stopIndicator τ X t ω = 0 ∨
+      ∃ s ≤ t, (s : WithTop ι) ≤ τ ω ∧ stopIndicator τ X t ω = X s ω := by
+  rw [stopIndicator_apply]
+  split_ifs with h
+  · exact .inr ⟨_, WithTop.untopA_le (min_le_left _ _), coe_untopA_min_le _ _, rfl⟩
+  · exact .inl rfl
+
+/-- The value at time `t` of `stopIndicator τ X` stopped at `σ` is `0` or a value of the path of `X`
+at a time which is at most `t`, at most `σ` and at most `τ`. -/
+theorem stoppedProcess_stopIndicator_apply_eq_zero_or_exists (τ σ : Ω → WithTop ι)
+    (X : ι → Ω → E) (t : ι) (ω : Ω) :
+    stoppedProcess (stopIndicator τ X) σ t ω = 0 ∨
+      ∃ s ≤ t, (s : WithTop ι) ≤ σ ω ∧ (s : WithTop ι) ≤ τ ω ∧
+        stoppedProcess (stopIndicator τ X) σ t ω = X s ω := by
+  rw [stopIndicator_eq_indicator', stoppedProcess_indicator_comm, stoppedProcess_stoppedProcess,
+    indicator_apply]
+  split_ifs with h
+  · have hle := coe_untopA_min_le t ((σ ⊓ τ) ω)
+    exact .inr ⟨_, WithTop.untopA_le (min_le_left _ _), hle.trans inf_le_left,
+      hle.trans inf_le_right, rfl⟩
+  · exact .inl rfl
+
+/-- Up to and including both times `σ` and `τ`, if `τ` is not `⊥`, the process `stopIndicator τ X`
+stopped at `σ` is `X`. -/
+theorem stoppedProcess_stopIndicator_apply_of_le (hτ : ⊥ < τ ω) (h : t ≤ τ ω) (h' : t ≤ σ ω) :
+    stoppedProcess (stopIndicator τ X) σ t ω = X t ω := by
+  rw [stoppedProcess_eq_of_le h', stopIndicator_apply_of_le hτ h]
+
 /-- If a property of paths holds for the zero path and is preserved by stopping a path at a
 deterministic positive time, then it passes from the path `X · ω` to the path
 `stopIndicator τ X · ω`. Stopping at `⊥` need not preserve the property, since `stopIndicator`
