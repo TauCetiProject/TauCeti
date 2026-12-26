@@ -28,16 +28,14 @@ principle: if `h(x, ·)` is strictly increasing for every `x`, a subsolution
 `Δ u = h(x, u)` with strictly increasing nonlinearity has at most one `C²` solution. This is the
 uniqueness mechanism for the curvature equation of conformal metrics on closed surfaces.
 
-Let `K` be a compact subset of a boundaryless Riemannian manifold. Its *boundary part*
-`K \ interior K` plays the role of the boundary of a domain. This file proves the classical weak
-maximum principle on `K` for the Laplace–Beltrami operator `Δ = div ∘ grad`.
-If `Δ w > 0` on the interior of `K`, then `w` attains its maximum over `K` at a point of
-`K \ interior K`, because at an interior maximum the Laplacian is nonpositive. If moreover
-`Δ u ≥ 0` on the interior of `K`, then the same holds for `u + ε w` for every `ε > 0`, and letting
-`ε → 0` shows that `u` is bounded on `K` by its bounds on `K \ interior K`. In Euclidean space
-`w = |x|²` is such a strict subsolution; on a general manifold one has to be supplied.
-The dual minimum principles give boundary minima for negative Laplacian and lower bounds for
-superharmonic functions, using the same strictly subharmonic barrier.
+Let `K` be compact and let `U ⊆ K` be an open set consisting of manifold-interior points.
+If `Δ w > 0` on `U`, the maximum of `w` on `K` is attained on `K \ U`. The weak maximum
+principle assumes such a strictly subharmonic barrier `w`, continuous on `K` and `C²` on `U`. On a
+general manifold it is an extra hypothesis which the user must supply; in Euclidean space one can
+take `w = |x|²`. If `Δ u ≥ 0` on `U`, applying the first statement to `u + ε • w` and sending `ε` to
+zero shows that an upper bound for `u` on `K \ U` holds on `K`. The weak minimum principle follows
+by negation. On a boundaryless manifold one can take `U = interior K`. With `K = closure U` and
+`interior U` in place of `U`, this gives the frontier forms, for any set `U` with compact closure.
 
 The second-derivative test also applies to functions that are only lower semicontinuous,
 through smooth barriers. Two `C²` functions `f ≤ g` touching at `x` satisfy `Δ f x ≤ Δ g x`.
@@ -75,19 +73,24 @@ part of the curvature of large-parameter Seiberg–Witten solutions.
 * `TauCeti.Manifold.le_of_le_laplaceBeltrami_of_laplaceBeltrami_le`: the comparison principle.
 * `TauCeti.Manifold.le_max_div_zero_of_mul_sq_sub_mul_le_laplaceBeltrami`: the bound
   `u ≤ max (b / a) 0` for a subsolution of `a u² - b u ≤ Δu` with `a > 0`.
-* `TauCeti.Manifold.exists_mem_sdiff_interior_isMaxOn_of_laplaceBeltrami_pos`: a function with
-  positive Laplacian on the interior of a nonempty compact set `K` attains its maximum over `K`
-  on `K \ interior K`.
-* `TauCeti.Manifold.exists_mem_sdiff_interior_isMinOn_of_laplaceBeltrami_neg`: a function with
-  negative Laplacian on the interior of a nonempty compact set `K` attains its minimum over `K`
-  on `K \ interior K`.
-* `TauCeti.Manifold.nonpos_of_forall_mem_sdiff_interior_nonpos_of_laplaceBeltrami_nonpos_imp_neg`:
-  a function on a compact set `K` which is nonpositive on `K \ interior K`, and negative at every
-  interior point where its Laplacian is nonpositive, is nonpositive on `K`.
-* `TauCeti.Manifold.le_of_laplaceBeltrami_nonneg_of_forall_mem_sdiff_interior_le`:
-  the weak maximum principle for subharmonic functions, in the presence of a strict subsolution.
-* `TauCeti.Manifold.ge_of_laplaceBeltrami_nonpos_of_forall_mem_sdiff_interior_ge`:
-  the weak minimum principle for superharmonic functions, in the presence of a strict subsolution.
+* `IsCompact.exists_mem_sdiff_isMaxOn_of_laplaceBeltrami_pos`: a function with positive
+  Laplacian on `U` attains its maximum over a nonempty compact set `K` on `K \ U`, for an open
+  set `U ⊆ K` of manifold-interior points.
+* `IsCompact.exists_mem_sdiff_isMinOn_of_laplaceBeltrami_neg`: a function with negative
+  Laplacian on `U` attains its minimum over a nonempty compact set `K` on `K \ U`.
+* `IsCompact.nonpos_of_forall_mem_sdiff_nonpos_of_laplaceBeltrami_nonpos_imp_neg`:
+  a function on a compact set `K` which is nonpositive on `K \ U`, and negative at every point of
+  `U` where its Laplacian is nonpositive, is nonpositive on `K`.
+* `IsCompact.le_of_laplaceBeltrami_nonneg_of_forall_mem_sdiff_le`: the weak maximum
+  principle for functions subharmonic on `U`, in the presence of a strict subsolution: an upper
+  bound on `K \ U` holds on `K`.
+* `IsCompact.ge_of_laplaceBeltrami_nonpos_of_forall_mem_sdiff_ge`: the weak minimum
+  principle for functions superharmonic on `U`, in the presence of a strict subsolution: a lower
+  bound on `K \ U` holds on `K`.
+* `IsCompact.le_of_laplaceBeltrami_nonneg_of_forall_mem_frontier_le` and
+  `IsCompact.ge_of_laplaceBeltrami_nonpos_of_forall_mem_frontier_ge`: the same principles
+  on a set `U` of manifold-interior points with compact closure, with bounds on the frontier of
+  `U`, again in the presence of a strict subsolution.
 
 ## References
 
@@ -202,6 +205,8 @@ theorem laplaceBeltrami_le_laplaceBeltrami_of_eventuallyLE {g : M → ℝ}
     rw [heq]
     linarith)
   linarith
+
+section BoundarylessModel
 
 variable [I.Boundaryless]
 
@@ -341,87 +346,114 @@ theorem le_max_div_zero_of_mul_sq_sub_mul_le_laplaceBeltrami [CompactSpace M] {u
   have hle : u x₀ * a * u x₀ ≤ b * u x₀ := by linarith [h x₀]
   exact le_max_of_le_left ((le_div_iff₀ ha).2 (le_of_mul_le_mul_right hle hu₀))
 
-variable {K : Set M}
+end BoundarylessModel
 
-/-- **Strict weak maximum principle.** A function that is continuous on a nonempty compact set
-`K`, and `C²` with positive Laplacian on the interior of `K`, attains its maximum over `K` at a
-point of `K \ interior K`. -/
-theorem exists_mem_sdiff_interior_isMaxOn_of_laplaceBeltrami_pos (hK : IsCompact K)
-    (hne : K.Nonempty) {w : M → ℝ} (hcont : ContinuousOn w K)
-    (hw : ∀ x ∈ interior K, ContMDiffAt I 𝓘(ℝ) 2 w x)
-    (hpos : ∀ x ∈ interior K, 0 < laplaceBeltrami I w x) :
-    ∃ x ∈ K \ interior K, IsMaxOn w K x := by
+variable {K U : Set M}
+
+/-- The maximum of a continuous function on a nonempty compact set `K` lies outside an open
+subset `U ⊆ K` of manifold-interior points where the function is `C²` with positive Laplacian. -/
+theorem _root_.IsCompact.exists_mem_sdiff_isMaxOn_of_laplaceBeltrami_pos (hK : IsCompact K)
+    (hne : K.Nonempty) (hU : IsOpen U) (hUK : U ⊆ K) (hUint : ∀ x ∈ U, I.IsInteriorPoint x)
+    {w : M → ℝ} (hcont : ContinuousOn w K) (hw : ∀ x ∈ U, ContMDiffAt I 𝓘(ℝ) 2 w x)
+    (hpos : ∀ x ∈ U, 0 < laplaceBeltrami I w x) : ∃ x ∈ K \ U, IsMaxOn w K x := by
   obtain ⟨x, hxK, hmax⟩ := hK.exists_isMaxOn hne hcont
   refine ⟨x, ⟨hxK, fun hx ↦ ?_⟩, hmax⟩
   exact (hpos x hx).not_ge (laplaceBeltrami_nonpos_of_isLocalMax (hw x hx)
-    BoundarylessManifold.isInteriorPoint (hmax.isLocalMax (mem_interior_iff_mem_nhds.1 hx)))
+    (hUint x hx) (hmax.isLocalMax (mem_of_superset (hU.mem_nhds hx) hUK)))
 
-/-- **Strict weak minimum principle.** A function that is continuous on a nonempty compact set
-`K`, and `C²` with negative Laplacian on the interior of `K`, attains its minimum over `K` at a
-point of `K \ interior K`. -/
-theorem exists_mem_sdiff_interior_isMinOn_of_laplaceBeltrami_neg (hK : IsCompact K)
-    (hne : K.Nonempty) {w : M → ℝ} (hcont : ContinuousOn w K)
-    (hw : ∀ x ∈ interior K, ContMDiffAt I 𝓘(ℝ) 2 w x)
-    (hneg : ∀ x ∈ interior K, laplaceBeltrami I w x < 0) :
-    ∃ x ∈ K \ interior K, IsMinOn w K x := by
+/-- The minimum of a continuous function on a nonempty compact set `K` lies outside an open
+subset `U ⊆ K` of manifold-interior points where the function is `C²` with negative Laplacian. -/
+theorem _root_.IsCompact.exists_mem_sdiff_isMinOn_of_laplaceBeltrami_neg (hK : IsCompact K)
+    (hne : K.Nonempty) (hU : IsOpen U) (hUK : U ⊆ K) (hUint : ∀ x ∈ U, I.IsInteriorPoint x)
+    {w : M → ℝ} (hcont : ContinuousOn w K) (hw : ∀ x ∈ U, ContMDiffAt I 𝓘(ℝ) 2 w x)
+    (hneg : ∀ x ∈ U, laplaceBeltrami I w x < 0) : ∃ x ∈ K \ U, IsMinOn w K x := by
   obtain ⟨x, hxK, hmin⟩ := hK.exists_isMinOn hne hcont
   refine ⟨x, ⟨hxK, fun hx ↦ ?_⟩, hmin⟩
   exact (hneg x hx).not_ge (laplaceBeltrami_nonneg_of_isLocalMin (hw x hx)
-    BoundarylessManifold.isInteriorPoint (hmin.isLocalMin (mem_interior_iff_mem_nhds.1 hx)))
+    (hUint x hx) (hmin.isLocalMin (mem_of_superset (hU.mem_nhds hx) hUK)))
 
-/-- **Weak maximum principle with a strict interior condition.** Let `w` be continuous on a compact
-set `K` and `C²` on its interior. If `w ≤ 0` on `K \ interior K`, and `w < 0` at every interior
-point where `Δ w ≤ 0`, then `w ≤ 0` on `K`. -/
-theorem nonpos_of_forall_mem_sdiff_interior_nonpos_of_laplaceBeltrami_nonpos_imp_neg
-    (hK : IsCompact K) {w : M → ℝ} (hcont : ContinuousOn w K)
-    (hw : ∀ x ∈ interior K, ContMDiffAt I 𝓘(ℝ) 2 w x)
-    (hint : ∀ x ∈ interior K, laplaceBeltrami I w x ≤ 0 → w x < 0)
-    (hbdry : ∀ x ∈ K \ interior K, w x ≤ 0) {z : M} (hz : z ∈ K) : w z ≤ 0 := by
-  obtain ⟨x₀, hx₀, hmax⟩ := hK.exists_isMaxOn ⟨z, hz⟩ hcont
+/-- If `w ≤ 0` on `K \ U` and `w < 0` at points of `U` where its Laplacian is nonpositive,
+then `w ≤ 0` on `K`, provided `U ⊆ K` is open and consists of manifold-interior points. -/
+theorem _root_.IsCompact.nonpos_of_forall_mem_sdiff_nonpos_of_laplaceBeltrami_nonpos_imp_neg
+    (hK : IsCompact K) (hU : IsOpen U) (hUK : U ⊆ K) (hUint : ∀ x ∈ U, I.IsInteriorPoint x)
+    {w : M → ℝ} (hcont : ContinuousOn w K) (hw : ∀ x ∈ U, ContMDiffAt I 𝓘(ℝ) 2 w x)
+    (hint : ∀ x ∈ U, laplaceBeltrami I w x ≤ 0 → w x < 0)
+    (hbdry : ∀ x ∈ K \ U, w x ≤ 0) {z : M} (hz : z ∈ K) : w z ≤ 0 := by
+  obtain ⟨x, hxK, hmax⟩ := hK.exists_isMaxOn ⟨z, hz⟩ hcont
   refine (hmax hz).trans ?_
-  by_cases hx₀i : x₀ ∈ interior K
-  · exact (hint x₀ hx₀i (laplaceBeltrami_nonpos_of_isLocalMax (hw x₀ hx₀i)
-      BoundarylessManifold.isInteriorPoint
-      (hmax.isLocalMax (mem_interior_iff_mem_nhds.mp hx₀i)))).le
-  · exact hbdry x₀ ⟨hx₀, hx₀i⟩
+  by_cases hx : x ∈ U
+  · exact (hint x hx (laplaceBeltrami_nonpos_of_isLocalMax (hw x hx) (hUint x hx)
+      (hmax.isLocalMax (mem_of_superset (hU.mem_nhds hx) hUK)))).le
+  · exact hbdry x ⟨hxK, hx⟩
 
-/-- **Weak maximum principle.** Let `K` be compact and let `u` and `w` be continuous on
-`K` and `C²` on its interior. If `Δ u ≥ 0` and `Δ w > 0` on the interior of `K`, then every
-upper bound of `u` on `K \ interior K` is an upper bound of `u` on `K`. -/
-theorem le_of_laplaceBeltrami_nonneg_of_forall_mem_sdiff_interior_le (hK : IsCompact K)
+/-- **Weak maximum principle.** Let `K` be compact and let `U ⊆ K` be an open set of
+manifold-interior points. Let `u` be continuous on `K` and `C²` with `Δ u ≥ 0` on `U`. Assume given
+a strictly subharmonic barrier: a function `w`, continuous on `K` and `C²` on `U`, with `Δ w > 0`
+there. Then every upper bound of `u` on `K \ U` is an upper bound of `u` on `K`. -/
+theorem _root_.IsCompact.le_of_laplaceBeltrami_nonneg_of_forall_mem_sdiff_le (hK : IsCompact K)
+    {U : Set M} (hU : IsOpen U) (hUK : U ⊆ K) (hUint : ∀ x ∈ U, I.IsInteriorPoint x)
     {u w : M → ℝ} (hcu : ContinuousOn u K) (hcw : ContinuousOn w K)
-    (hu : ∀ x ∈ interior K, ContMDiffAt I 𝓘(ℝ) 2 u x)
-    (hw : ∀ x ∈ interior K, ContMDiffAt I 𝓘(ℝ) 2 w x)
-    (hΔu : ∀ x ∈ interior K, 0 ≤ laplaceBeltrami I u x)
-    (hΔw : ∀ x ∈ interior K, 0 < laplaceBeltrami I w x) {c : ℝ}
-    (hc : ∀ x ∈ K \ interior K, u x ≤ c) {x : M} (hx : x ∈ K) : u x ≤ c := by
+    (hu : ∀ x ∈ U, ContMDiffAt I 𝓘(ℝ) 2 u x) (hw : ∀ x ∈ U, ContMDiffAt I 𝓘(ℝ) 2 w x)
+    (hΔu : ∀ x ∈ U, 0 ≤ laplaceBeltrami I u x) (hΔw : ∀ x ∈ U, 0 < laplaceBeltrami I w x)
+    {c : ℝ} (hc : ∀ x ∈ K \ U, u x ≤ c) {x : M} (hx : x ∈ K) : u x ≤ c := by
   refine (hK.bddAbove_image hcw).le_of_forall_pos_exists_add_mul_le fun ε hε ↦ ?_
-  have hεw (y : M) (hy : y ∈ interior K) : ContMDiffAt I 𝓘(ℝ) 2 (ε • w) y :=
+  have hεw (y : M) (hy : y ∈ U) : ContMDiffAt I 𝓘(ℝ) 2 (ε • w) y :=
     (contMDiffAt_const (c := ε)).mul (hw y hy)
-  have hv (y : M) (hy : y ∈ interior K) : ContMDiffAt I 𝓘(ℝ) 2 (u + ε • w) y :=
-    (hu y hy).add (hεw y hy)
-  obtain ⟨z, hz, hmax⟩ := exists_mem_sdiff_interior_isMaxOn_of_laplaceBeltrami_pos hK
-    ⟨x, hx⟩ (hcu.add (hcw.const_smul ε)) hv fun y hy ↦ by
-      rw [laplaceBeltrami_add_of_contMDiffAt I (hu y hy) (hεw y hy),
-        laplaceBeltrami_smul_of_contMDiffAt I ε (hw y hy)]
-      exact add_pos_of_nonneg_of_pos (hΔu y hy) (mul_pos hε (hΔw y hy))
+  have hpos (y : M) (hy : y ∈ U) : 0 < laplaceBeltrami I (u + ε • w) y := by
+    rw [laplaceBeltrami_add_of_contMDiffAt I (hu y hy) (hεw y hy),
+      laplaceBeltrami_smul_of_contMDiffAt I ε (hw y hy)]
+    exact add_pos_of_nonneg_of_pos (hΔu y hy) (mul_pos hε (hΔw y hy))
+  obtain ⟨z, hz, hmax⟩ := hK.exists_mem_sdiff_isMaxOn_of_laplaceBeltrami_pos ⟨x, hx⟩
+    hU hUK hUint (hcu.add (hcw.const_smul ε)) (fun y hy ↦ (hu y hy).add (hεw y hy)) hpos
   exact ⟨z, hz.1, isMaxOn_iff.1 hmax x hx, hc z hz⟩
 
-/-- **Weak minimum principle.** Let `K` be compact and let `u` and `w` be continuous on
-`K` and `C²` on its interior. If `Δ u ≤ 0` and `Δ w > 0` on the interior of `K`, then every
-lower bound of `u` on `K \ interior K` is a lower bound of `u` on `K`. -/
-theorem ge_of_laplaceBeltrami_nonpos_of_forall_mem_sdiff_interior_ge (hK : IsCompact K)
+/-- **Weak minimum principle.** Let `K` be compact and let `U ⊆ K` be an open set of
+manifold-interior points. Let `u` be continuous on `K` and `C²` with `Δ u ≤ 0` on `U`. Assume given
+a strictly subharmonic barrier: a function `w`, continuous on `K` and `C²` on `U`, with `Δ w > 0`
+there. Then every lower bound of `u` on `K \ U` is a lower bound of `u` on `K`. -/
+theorem _root_.IsCompact.ge_of_laplaceBeltrami_nonpos_of_forall_mem_sdiff_ge (hK : IsCompact K)
+    {U : Set M} (hU : IsOpen U) (hUK : U ⊆ K) (hUint : ∀ x ∈ U, I.IsInteriorPoint x)
     {u w : M → ℝ} (hcu : ContinuousOn u K) (hcw : ContinuousOn w K)
-    (hu : ∀ x ∈ interior K, ContMDiffAt I 𝓘(ℝ) 2 u x)
-    (hw : ∀ x ∈ interior K, ContMDiffAt I 𝓘(ℝ) 2 w x)
-    (hΔu : ∀ x ∈ interior K, laplaceBeltrami I u x ≤ 0)
-    (hΔw : ∀ x ∈ interior K, 0 < laplaceBeltrami I w x) {c : ℝ}
-    (hc : ∀ x ∈ K \ interior K, c ≤ u x) {x : M} (hx : x ∈ K) : c ≤ u x := by
+    (hu : ∀ x ∈ U, ContMDiffAt I 𝓘(ℝ) 2 u x) (hw : ∀ x ∈ U, ContMDiffAt I 𝓘(ℝ) 2 w x)
+    (hΔu : ∀ x ∈ U, laplaceBeltrami I u x ≤ 0) (hΔw : ∀ x ∈ U, 0 < laplaceBeltrami I w x)
+    {c : ℝ} (hc : ∀ x ∈ K \ U, c ≤ u x) {x : M} (hx : x ∈ K) : c ≤ u x := by
   apply neg_le_neg_iff.mp
-  refine le_of_laplaceBeltrami_nonneg_of_forall_mem_sdiff_interior_le hK hcu.neg hcw
+  refine hK.le_of_laplaceBeltrami_nonneg_of_forall_mem_sdiff_le hU hUK hUint hcu.neg hcw
     (fun y hy ↦ (hu y hy).neg) hw ?_ hΔw (fun y hy ↦ neg_le_neg (hc y hy)) hx
   intro y hy
   rw [← neg_one_smul ℝ u, laplaceBeltrami_smul_of_contMDiffAt I (-1) (hu y hy)]
   simpa only [neg_one_mul, neg_nonneg] using hΔu y hy
+
+/-- **Weak maximum principle, frontier form.** Let `U` be a set of manifold-interior points with
+compact closure. Let `u` be continuous on `closure U` and `C²` with `Δ u ≥ 0` on `U`. Assume
+given a strictly subharmonic barrier: a function `w`, continuous on `closure U` and `C²` on `U`,
+with `Δ w > 0` there. Then every upper bound of `u` on the frontier of `U` is an upper bound of
+`u` on `closure U`. -/
+theorem _root_.IsCompact.le_of_laplaceBeltrami_nonneg_of_forall_mem_frontier_le {U : Set M}
+    (hUc : IsCompact (closure U)) (hUint : ∀ x ∈ U, I.IsInteriorPoint x)
+    {u w : M → ℝ} (hcu : ContinuousOn u (closure U)) (hcw : ContinuousOn w (closure U))
+    (hu : ∀ x ∈ U, ContMDiffAt I 𝓘(ℝ) 2 u x) (hw : ∀ x ∈ U, ContMDiffAt I 𝓘(ℝ) 2 w x)
+    (hΔu : ∀ x ∈ U, 0 ≤ laplaceBeltrami I u x) (hΔw : ∀ x ∈ U, 0 < laplaceBeltrami I w x)
+    {c : ℝ} (hc : ∀ x ∈ frontier U, u x ≤ c) {x : M} (hx : x ∈ closure U) : u x ≤ c :=
+  hUc.le_of_laplaceBeltrami_nonneg_of_forall_mem_sdiff_le isOpen_interior
+    (interior_subset.trans subset_closure) (fun y hy ↦ hUint y (interior_subset hy)) hcu hcw
+    (fun y hy ↦ hu y (interior_subset hy)) (fun y hy ↦ hw y (interior_subset hy))
+    (fun y hy ↦ hΔu y (interior_subset hy)) (fun y hy ↦ hΔw y (interior_subset hy)) hc hx
+
+/-- **Weak minimum principle, frontier form.** Let `U` be a set of manifold-interior points with
+compact closure. Let `u` be continuous on `closure U` and `C²` with `Δ u ≤ 0` on `U`. Assume
+given a strictly subharmonic barrier: a function `w`, continuous on `closure U` and `C²` on `U`,
+with `Δ w > 0` there. Then every lower bound of `u` on the frontier of `U` is a lower bound of
+`u` on `closure U`. -/
+theorem _root_.IsCompact.ge_of_laplaceBeltrami_nonpos_of_forall_mem_frontier_ge {U : Set M}
+    (hUc : IsCompact (closure U)) (hUint : ∀ x ∈ U, I.IsInteriorPoint x)
+    {u w : M → ℝ} (hcu : ContinuousOn u (closure U)) (hcw : ContinuousOn w (closure U))
+    (hu : ∀ x ∈ U, ContMDiffAt I 𝓘(ℝ) 2 u x) (hw : ∀ x ∈ U, ContMDiffAt I 𝓘(ℝ) 2 w x)
+    (hΔu : ∀ x ∈ U, laplaceBeltrami I u x ≤ 0) (hΔw : ∀ x ∈ U, 0 < laplaceBeltrami I w x)
+    {c : ℝ} (hc : ∀ x ∈ frontier U, c ≤ u x) {x : M} (hx : x ∈ closure U) : c ≤ u x :=
+  hUc.ge_of_laplaceBeltrami_nonpos_of_forall_mem_sdiff_ge isOpen_interior
+    (interior_subset.trans subset_closure) (fun y hy ↦ hUint y (interior_subset hy)) hcu hcw
+    (fun y hy ↦ hu y (interior_subset hy)) (fun y hy ↦ hw y (interior_subset hy))
+    (fun y hy ↦ hΔu y (interior_subset hy)) (fun y hy ↦ hΔw y (interior_subset hy)) hc hx
 
 end TauCeti.Manifold
