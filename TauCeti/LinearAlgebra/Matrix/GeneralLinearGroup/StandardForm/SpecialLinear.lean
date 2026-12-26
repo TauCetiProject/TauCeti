@@ -10,7 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Congruence.Transve
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Corner.Conjugation
 
 /-!
-# Generation of `SLₙ(A, I)` by the upper left copy of `SL₂(A, I)`
+# Generation of `SLₙ(A, I)` by `SL₂(A, I)` up to elementary conjugation
 
 Let `A` be a commutative ring of Bass stable range at most two, `I` an ideal of `A` and `n ≥ 2`. A
 subgroup of `GLₙ(A)` that is stable under conjugation by elementary matrices and contains the
@@ -104,9 +104,9 @@ theorem Ideal.StandardForm.exists_det_eq_one (hn : 2 ≤ n) {g : GL (Fin (n + 1)
 
 namespace TauCeti
 
-/-- **Generation by the upper left copy of `SL₂(A, I)`**: over a commutative ring of stable range
-at most two, a subgroup of `GL_{k+2}(A)` that is stable under conjugation by elementary matrices
-and contains the stabilizations of the matrices of `SL₂(A, I)` contains every matrix of
+/-- **Generation by `SL₂(A, I)` up to elementary conjugation**: over a commutative ring of stable
+range at most two, a subgroup of `GL_{k+2}(A)` that is stable under conjugation by elementary
+matrices and contains the stabilizations of the matrices of `SL₂(A, I)` contains every matrix of
 `GL_{k+2}(A, I)` of determinant one. -/
 theorem HasStableRangeLE.mem_of_det_eq_one (hA : HasStableRangeLE A 2) {k : ℕ}
     {H : Subgroup (GL (Fin (k + 2)) A)}
