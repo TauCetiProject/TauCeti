@@ -41,21 +41,22 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
   {T : ℕ → Ω → ℝ≥0} {r : ℝ≥0}
 
 /-- On each completed-prefix count slice, the residual waiting time and the unused increments
-have the product of the exponential law and the original increment-sequence law, scaled by
-the probability of the slice. This identity also applies to null slices. -/
+have the product of the exponential law and the law of `T (n + 1), T (n + 2), …`, scaled by
+the probability of the slice. Only the straddling increment `T n` needs to be exponential, and
+the increments need not be identically distributed. This identity also applies to null
+slices. -/
 theorem map_renewalExcess_renewalUnusedTail_restrict_prefix_count_of_expMeasure
     (hT : ∀ n, Measurable (T n)) (hindep : iIndepFun T P)
-    (hlaw : ∀ n, HasLaw (fun ω ↦ (T n ω : ℝ)) (expMeasure r) P)
-    (n : ℕ) {B : Set (Fin n → ℝ≥0)} (hB : MeasurableSet B) (t : ℝ≥0) :
+    (hP : ∀ᵐ ω ∂P, Tendsto (fun k ↦ arrival T k ω) atTop atTop) (n : ℕ)
+    (hlaw : HasLaw (fun ω ↦ (T n ω : ℝ)) (expMeasure r) P)
+    {B : Set (Fin n → ℝ≥0)} (hB : MeasurableSet B) (t : ℝ≥0) :
     (P.restrict {ω | (fun i : Fin n ↦ T i ω) ∈ B ∧ renewalCountNat T t ω = n}).map
         (fun ω ↦ ((renewalExcess T t ω : ℝ), renewalUnusedTail T t ω)) =
       P {ω | (fun i : Fin n ↦ T i ω) ∈ B ∧ renewalCountNat T t ω = n} •
-        (expMeasure r).prod (Measure.infinitePi (fun _ : ℕ ↦ P.map (T 0))) := by
+        (expMeasure r).prod (P.map (fun ω k ↦ T (n + 1 + k) ω)) := by
   have := hindep.isProbabilityMeasure
-  have hr : 0 < (r : ℝ) := by exact_mod_cast pos_of_hasLaw_expMeasure (hlaw 0)
+  have hr : 0 < (r : ℝ) := by exact_mod_cast pos_of_hasLaw_expMeasure hlaw
   have := isProbabilityMeasure_expMeasure hr
-  have hid (n : ℕ) := (hlaw n).identDistrib_nnreal (hlaw 0)
-  have hzero := measure_eq_zero_lt_one_of_hasLaw_expMeasure (hlaw 0)
   let H := {ω | (fun i : Fin n ↦ T i ω) ∈ B ∧ renewalCountNat T t ω = n}
   have hE := (measurable_renewalExcess hT t).coe_nnreal_real
   have hU := measurable_renewalUnusedTail hT t
@@ -78,10 +79,10 @@ theorem map_renewalExcess_renewalUnusedTail_restrict_prefix_count_of_expMeasure
     by_cases hn : renewalCountNat T t ω = n <;>
       simp [A, H, renewalExcess_def, hn, and_comm]
   have htail := measure_preimage_inter_eq_of_map_restrict_eq_smul hU hD
-    (map_renewalUnusedTail_restrict_renewalCountNat hT hindep hid hzero t n hA)
+    (map_renewalUnusedTail_restrict_renewalCountNat hT hindep hP t n hA)
   rw [heq] at htail
   have hexcess := measure_preimage_inter_eq_of_map_restrict_eq_smul hE hC
-    (map_renewalExcess_restrict_prefix_count_of_expMeasure hT hindep hlaw n hB t)
+    (map_renewalExcess_restrict_prefix_count_of_expMeasure hT hindep hP n hlaw hB t)
   simp only [Measure.map_apply (hE.prodMk hU) (hC.prod hD),
     Measure.restrict_apply ((hE.prodMk hU) (hC.prod hD)),
     smul_apply, smul_eq_mul, Measure.prod_prod]
@@ -102,6 +103,7 @@ theorem indepFun_renewalExcess_renewalUnusedTail_history_of_expMeasure
   have := hindep.isProbabilityMeasure
   have hr : 0 < (r : ℝ) := by exact_mod_cast pos_of_hasLaw_expMeasure (hlaw 0)
   have := isProbabilityMeasure_expMeasure hr
+  have hid (n : ℕ) := (hlaw n).identDistrib_nnreal (hlaw 0)
   let Y := fun ω ↦ ((renewalExcess T t ω : ℝ), renewalUnusedTail T t ω)
   let L := (expMeasure r).prod (Measure.infinitePi (fun _ : ℕ ↦ P.map (T 0)))
   have hY : Measurable Y :=
@@ -113,10 +115,11 @@ theorem indepFun_renewalExcess_renewalUnusedTail_history_of_expMeasure
       P (A ∩ Y ⁻¹' C) = P A * L C := by
     apply measure_inter_eq_mul_of_renewal_prefix_slices hT t (hY hC) _ ?_ hA
     intro n B hB
-    simpa only [inter_comm, and_comm] using
+    simpa only [inter_comm, and_comm, L, map_add_eq_infinitePi hindep hid n] using
       measure_preimage_inter_eq_of_map_restrict_eq_smul hY hC
         (map_renewalExcess_renewalUnusedTail_restrict_prefix_count_of_expMeasure
-          hT hindep hlaw n hB t)
+          hT hindep (ae_tendsto_arrival_atTop_of_expMeasure_of_le hlaw fun _ ↦ le_rfl) n
+          (hlaw n) hB t)
   have hmarg {C : Set (ℝ × (ℕ → ℝ≥0))} (hC : MeasurableSet C) :
       P (Y ⁻¹' C) = L C := by simpa using hfactor MeasurableSet.univ hC
   rw [indepFun_iff_measure_inter_preimage_eq_mul]

@@ -84,8 +84,7 @@ the `a = 1` cases of the Gamma results in `TauCeti.Probability.Distributions.Gam
   rate `d * r`.
 * `nnrealExpMeasure`, `hasLaw_nnrealExpMeasure_iff` — the exponential measure transported to `ℝ≥0`
   and its law equivalence with `expMeasure`; `lintegral_coe_nnrealExpMeasure` — its mean `r⁻¹`;
-  `nnrealExpMeasure_setOf_lt` — its tail probabilities;
-  `nnrealExpMeasure_Ioi_inter_preimage_tsub` — its memorylessness as a product of measures.
+  `nnrealExpMeasure_setOf_lt` — its tail probabilities.
 
 ## References
 
@@ -689,27 +688,6 @@ theorem nnrealExpMeasure_setOf_lt {r : ℝ} (hr : 0 < r) (t : ℝ) :
   rw [← measure_Ioi_expMeasure hr, ← nnrealExpMeasure_map_coe,
     Measure.map_apply measurable_coe_nnreal_real measurableSet_Ioi]
   simp only [preimage, mem_Ioi]
-
-/-- **Memorylessness on `ℝ≥0` as a product of measures.** For the exponential law on `ℝ≥0`, the
-event of exceeding `d` by an amount lying in `C` has the probability of exceeding `d` times the
-probability of `C`. This holds for every rate `r`; for `r ≤ 0` both sides vanish. -/
-theorem nnrealExpMeasure_Ioi_inter_preimage_tsub (r : ℝ) (d : ℝ≥0) {C : Set ℝ≥0}
-    (hC : MeasurableSet C) :
-    nnrealExpMeasure r (Ioi d ∩ (fun x => x - d) ⁻¹' C) =
-      nnrealExpMeasure r (Ioi d) * nnrealExpMeasure r C := by
-  have hm := measurable_real_toNNReal
-  have hset : Real.toNNReal ⁻¹' (Ioi d ∩ (fun x => x - d) ⁻¹' C) =
-      Ioi (d : ℝ) ∩ (fun x => x - d) ⁻¹' (Real.toNNReal ⁻¹' C) := by
-    ext x
-    simp only [mem_preimage, mem_inter_iff, mem_Ioi, Real.lt_toNNReal_iff_coe_lt]
-    refine and_congr_right fun hx => ?_
-    rw [NNReal.sub_def, Real.coe_toNNReal _ ((d.coe_nonneg).trans hx.le)]
-  rw [nnrealExpMeasure_def, Measure.map_apply hm (measurableSet_Ioi.inter
-      (measurable_sub_const d hC)), hset, expMeasure_Ioi_inter_preimage_sub d.coe_nonneg (hm hC),
-    Measure.map_apply hm measurableSet_Ioi, Measure.map_apply hm hC]
-  congr 2
-  ext x
-  simp [Real.lt_toNNReal_iff_coe_lt]
 
 /-- Coercing `nnrealExpMeasure r` to `ℝ≥0∞` agrees with pushing `expMeasure r` forward by
 `ENNReal.ofReal`, for every rate `r`. -/

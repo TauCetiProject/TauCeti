@@ -17,11 +17,13 @@ For independent exponential increments, the residual waiting time at any determi
 has the original exponential law. More precisely, on each event that the count equals `n`,
 its law factors from every measurable event of the first `n` increments. These are the
 completed increments, not the increment straddling the observation time. The factorization
-retains the information about completed arrivals needed to restart a renewal process.
+retains the information about completed arrivals needed to restart a renewal process. For it
+only the straddling increment `T n` needs to be exponential.
 
-The assertions hold on arbitrary probability realizations. Nonexplosion is deduced from
-the increment laws, so the exceptional convention in the natural-valued count does not
-affect any of the identities. Time zero and an empty completed prefix are included.
+The assertions hold on arbitrary probability realizations. The slice results assume
+nonexplosion, so the exceptional convention in the natural-valued count does not affect any of
+the identities; for i.i.d. exponential increments it is deduced from the increment laws. Time zero
+and an empty completed prefix are included.
 
 ## References
 
@@ -43,15 +45,16 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
 
 private lemma measure_prefix_count_excess_integral
     (hT : ∀ n, Measurable (T n)) (hindep : iIndepFun T P)
-    (hlaw : ∀ n, HasLaw (fun ω ↦ (T n ω : ℝ)) (expMeasure r) P)
-    (n : ℕ) {A : Set (Fin n → ℝ≥0)} (hA : MeasurableSet A) (t x : ℝ≥0) :
+    (hP : ∀ᵐ ω ∂P, Tendsto (fun k ↦ arrival T k ω) atTop atTop) (n : ℕ)
+    (hlaw : HasLaw (fun ω ↦ (T n ω : ℝ)) (expMeasure r) P) {A : Set (Fin n → ℝ≥0)}
+    (hA : MeasurableSet A) (t x : ℝ≥0) :
     P {ω | (fun i : Fin n ↦ T i ω) ∈ A ∧ renewalCountNat T t ω = n ∧
       x < renewalExcess T t ω} =
       ∫⁻ z in A ∩ {z | ∑ i, z i ≤ t},
         ENNReal.ofReal (Real.exp (-((r : ℝ) * ((t : ℝ) - (∑ i, z i : ℝ≥0) + x))))
         ∂P.map (fun ω (i : Fin n) ↦ T i ω) := by
   have := hindep.isProbabilityMeasure
-  have hr : 0 < (r : ℝ) := by exact_mod_cast pos_of_hasLaw_expMeasure (hlaw 0)
+  have hr : 0 < (r : ℝ) := by exact_mod_cast pos_of_hasLaw_expMeasure hlaw
   have := isProbabilityMeasure_expMeasure hr
   -- The next increment is independent of the entire completed prefix, not just its sum.
   have hp : Measurable (fun ω (i : Fin n) ↦ T i ω) := by fun_prop
@@ -72,7 +75,7 @@ private lemma measure_prefix_count_excess_integral
   have hevent : {ω | (fun i : Fin n ↦ T i ω) ∈ A ∧ renewalCountNat T t ω = n ∧
       x < renewalExcess T t ω} =ᵐ[P]
       (fun ω ↦ ((fun i : Fin n ↦ T i ω), (T n ω : ℝ))) ⁻¹' B := by
-    filter_upwards [ae_tendsto_arrival_atTop_of_expMeasure_of_le hlaw fun _ ↦ le_rfl] with ω hω
+    filter_upwards [hP] with ω hω
     simp only [mem_ofPred_eq, mem_preimage, B, hsum,
       renewalCountNat_eq_and_lt_renewalExcess_iff hω, arrival_succ]
     norm_cast
@@ -80,7 +83,7 @@ private lemma measure_prefix_count_excess_integral
   -- Outside the allowed prefixes the fiber is empty.
   rw [measure_congr hevent, ← Measure.map_apply (hp.prodMk (hT n).coe_nnreal_real) hB,
     hi.map_prod_eq_prod_map_map hp.aemeasurable ((hT n).coe_nnreal_real.aemeasurable),
-    (hlaw n).map_eq, Measure.prod_apply hB, ← lintegral_indicator
+    hlaw.map_eq, Measure.prod_apply hB, ← lintegral_indicator
       (hA.inter (measurableSet_le (by fun_prop) measurable_const))]
   apply lintegral_congr
   intro z
@@ -103,11 +106,13 @@ private lemma measure_prefix_count_excess_integral
     rw [hfiber, measure_empty]
 
 /-- The residual exponential tail factors from every completed-prefix event on each count
-slice. In particular, observing the completed increments does not change the waiting-time law. -/
+slice. In particular, observing the completed increments does not change the waiting-time law.
+Only the straddling increment `T n` needs to be exponential. -/
 theorem measure_prefix_count_lt_renewalExcess_of_expMeasure
     (hT : ∀ n, Measurable (T n)) (hindep : iIndepFun T P)
-    (hlaw : ∀ n, HasLaw (fun ω ↦ (T n ω : ℝ)) (expMeasure r) P)
-    (n : ℕ) {A : Set (Fin n → ℝ≥0)} (hA : MeasurableSet A) (t x : ℝ≥0) :
+    (hP : ∀ᵐ ω ∂P, Tendsto (fun k ↦ arrival T k ω) atTop atTop) (n : ℕ)
+    (hlaw : HasLaw (fun ω ↦ (T n ω : ℝ)) (expMeasure r) P) {A : Set (Fin n → ℝ≥0)}
+    (hA : MeasurableSet A) (t x : ℝ≥0) :
     P {ω | (fun i : Fin n ↦ T i ω) ∈ A ∧ renewalCountNat T t ω = n ∧
       x < renewalExcess T t ω} =
       ENNReal.ofReal (Real.exp (-(r * x : ℝ))) *
@@ -115,10 +120,10 @@ theorem measure_prefix_count_lt_renewalExcess_of_expMeasure
   have hzero : {ω | (fun i : Fin n ↦ T i ω) ∈ A ∧ renewalCountNat T t ω = n ∧
       0 < renewalExcess T t ω} =ᵐ[P]
       {ω | (fun i : Fin n ↦ T i ω) ∈ A ∧ renewalCountNat T t ω = n} := by
-    filter_upwards [ae_tendsto_arrival_atTop_of_expMeasure_of_le hlaw fun _ ↦ le_rfl] with ω hω
+    filter_upwards [hP] with ω hω
     simp [renewalExcess_pos hω t]
-  rw [← measure_congr hzero, measure_prefix_count_excess_integral hT hindep hlaw n hA t x,
-    measure_prefix_count_excess_integral hT hindep hlaw n hA t 0,
+  rw [← measure_congr hzero, measure_prefix_count_excess_integral hT hindep hP n hlaw hA t x,
+    measure_prefix_count_excess_integral hT hindep hP n hlaw hA t 0,
     ← lintegral_const_mul'' _ (by fun_prop)]
   apply lintegral_congr
   intro z
@@ -127,16 +132,18 @@ theorem measure_prefix_count_lt_renewalExcess_of_expMeasure
 
 /-- On a count slice and any measurable completed-prefix event, the residual waiting-time
 measure is the original exponential law multiplied by the probability of that event.
-This includes null events, without requiring a choice of conditional law there. -/
+This includes null events, without requiring a choice of conditional law there. Only the
+straddling increment `T n` needs to be exponential. -/
 theorem map_renewalExcess_restrict_prefix_count_of_expMeasure
     (hT : ∀ n, Measurable (T n)) (hindep : iIndepFun T P)
-    (hlaw : ∀ n, HasLaw (fun ω ↦ (T n ω : ℝ)) (expMeasure r) P)
-    (n : ℕ) {A : Set (Fin n → ℝ≥0)} (hA : MeasurableSet A) (t : ℝ≥0) :
+    (hP : ∀ᵐ ω ∂P, Tendsto (fun k ↦ arrival T k ω) atTop atTop) (n : ℕ)
+    (hlaw : HasLaw (fun ω ↦ (T n ω : ℝ)) (expMeasure r) P) {A : Set (Fin n → ℝ≥0)}
+    (hA : MeasurableSet A) (t : ℝ≥0) :
     (P.restrict {ω | (fun i : Fin n ↦ T i ω) ∈ A ∧ renewalCountNat T t ω = n}).map
       (fun ω ↦ (renewalExcess T t ω : ℝ)) =
       P {ω | (fun i : Fin n ↦ T i ω) ∈ A ∧ renewalCountNat T t ω = n} • expMeasure r := by
   have := hindep.isProbabilityMeasure
-  have hr : 0 < (r : ℝ) := by exact_mod_cast pos_of_hasLaw_expMeasure (hlaw 0)
+  have hr : 0 < (r : ℝ) := by exact_mod_cast pos_of_hasLaw_expMeasure hlaw
   have := isProbabilityMeasure_expMeasure hr
   let H := {ω | (fun i : Fin n ↦ T i ω) ∈ A ∧ renewalCountNat T t ω = n}
   have hE : Measurable (fun ω ↦ (renewalExcess T t ω : ℝ)) :=
@@ -156,7 +163,7 @@ theorem map_renewalExcess_restrict_prefix_count_of_expMeasure
         simp only [mem_inter_iff, mem_preimage, mem_Ioi, H, mem_ofPred_eq,
           NNReal.coe_lt_coe]
         tauto
-      rw [hset, measure_prefix_count_lt_renewalExcess_of_expMeasure hT hindep hlaw n hA t y]
+      rw [hset, measure_prefix_count_lt_renewalExcess_of_expMeasure hT hindep hP n hlaw hA t y]
       exact mul_comm _ _
     · rw [ite_eq_right hx]
       have hset : (fun ω ↦ (renewalExcess T t ω : ℝ)) ⁻¹' Ioi x ∩ H = H := by
@@ -199,7 +206,8 @@ theorem hasLaw_renewalExcess_expMeasure
       P {ω | renewalCountNat T t ω = n} * expMeasure r B := by
     simpa only [mem_univ, true_and, inter_comm] using
       measure_preimage_inter_eq_of_map_restrict_eq_smul hE hB
-        (map_renewalExcess_restrict_prefix_count_of_expMeasure hT hindep hlaw n
+        (map_renewalExcess_restrict_prefix_count_of_expMeasure hT hindep
+          (ae_tendsto_arrival_atTop_of_expMeasure_of_le hlaw fun _ ↦ le_rfl) n (hlaw n)
           MeasurableSet.univ t)
   simp_rw [hslice]
   have htotal : (∑' n, P {ω | renewalCountNat T t ω = n}) = 1 := by

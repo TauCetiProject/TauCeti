@@ -12,13 +12,16 @@ import TauCeti.Analysis.Matrix.Exponential.StochasticSemigroup
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.Calculus.TangentCone.Real
 import TauCeti.Analysis.Calculus.Deriv.Slope
+import TauCeti.MeasureTheory.Measure.Real
+import TauCeti.MeasureTheory.Measure.Restrict
 
 /-!
 # The two-state Markov chain built from exponential holding times
 
 Let `T 0, T 1, …` be holding times and `N_t = renewalCountNat T t` the number of renewals up to
 time `t`. The two-state process `TauCeti.Probability.twoStateProcess T t` is the parity of `N_t`,
-an element of `Fin 2`: it starts in state `0` and changes state at every renewal. When the holding
+an element of `Fin 2`: it is in state `0` before the first renewal and changes state at every
+renewal. When the holding
 times are independent, exponential of rate `a` at even and of rate `b` at odd indices, this is the
 construction of the continuous-time Markov chain on two states from its jump chain and holding
 times, and its finite-dimensional laws are given by the transition matrices
@@ -26,14 +29,13 @@ times, and its finite-dimensional laws are given by the transition matrices
 `0 ≤ t₀ ≤ ⋯ ≤ tₙ` is `exp(t₀ Q)_(0 i₀) ∏_k exp((t_(k+1) - t_k) Q)_(i_k i_(k+1))`
 (`TauCeti.Probability.measureReal_twoStateProcess_eq`).
 
-The proof restarts the holding times at the first observation time `t₀`. On the event that `m`
-renewals have occurred by `t₀`, the restarted holding times have the law of `T m, T (m + 1), …`,
-independently of the event
-(`TauCeti.Probability.map_renewalRestart_restrict_renewalCountNat_of_expMeasure`), and those are
-the holding times of the chain started in the state `m mod 2`. This reduces the finite-dimensional
-laws to the laws at one time, and shows that the matrices `P(t)` of these one-time laws form a
-semigroup. Comparing the probability of an odd number of renewals by a small time `h` with that of
-`T 0 ≤ h` shows that the right derivative of `P` at `0` is the rate matrix
+The proof restarts the holding times at the first observation time `t₀`. Conditionally on the event
+that `m` renewals have occurred by `t₀`, the restarted holding times have the law of
+`T m, T (m + 1), …` (`TauCeti.Probability.map_renewalRestart_restrict_prefix_count_of_expMeasure`),
+and those are the holding times of the chain started in the state `m mod 2`. This reduces the
+finite-dimensional laws to the laws at one time, and shows that the matrices `P(t)` of these
+one-time laws form a semigroup. Comparing the probability of an odd number of renewals by a small
+time `h` with that of `T 0 ≤ h` shows that the right derivative of `P` at `0` is the rate matrix
 `twoStateGenerator a b`; since a continuous matrix semigroup is the exponential of its generator
 (`Matrix.existsUnique_forall_eq_exp_smul`), `P(t) = exp (t • twoStateGenerator a b)`.
 
@@ -69,8 +71,9 @@ namespace TauCeti.Probability
 variable {Ω : Type*}
 
 /-- The two-state process driven by the holding times `T`: the parity, in `Fin 2`, of the number
-of renewals up to time `t`. It starts in state `0` and changes state at every renewal. The real
-time `t` is passed to the count through `Real.toNNReal`. -/
+of renewals up to time `t`. It is in state `0` before the first renewal, so at time `0` when
+`0 < T 0 ω` (`TauCeti.Probability.twoStateProcess_eq_zero_of_lt`), and changes state at every
+renewal. The real time `t` is passed to the count through `Real.toNNReal`. -/
 def twoStateProcess (T : ℕ → Ω → ℝ≥0) (t : ℝ) (ω : Ω) : Fin 2 :=
   (renewalCountNat T t.toNNReal ω : Fin 2)
 
@@ -82,6 +85,21 @@ lemma twoStateProcess_def (T : ℕ → Ω → ℝ≥0) (t : ℝ) (ω : Ω) :
 lemma val_twoStateProcess (T : ℕ → Ω → ℝ≥0) (t : ℝ) (ω : Ω) :
     (twoStateProcess T t ω : ℕ) = renewalCountNat T t.toNNReal ω % 2 :=
   Fin.val_natCast _ _
+
+/-- The process is in state `0` exactly when the number of renewals is even. -/
+lemma twoStateProcess_eq_zero_iff {T : ℕ → Ω → ℝ≥0} {t : ℝ} {ω : Ω} :
+    twoStateProcess T t ω = 0 ↔ Even (renewalCountNat T t.toNNReal ω) := by
+  rw [twoStateProcess_def, Fin.natCast_eq_zero, even_iff_two_dvd]
+
+/-- The process is in state `1` exactly when the number of renewals is odd. -/
+lemma twoStateProcess_eq_one_iff {T : ℕ → Ω → ℝ≥0} {t : ℝ} {ω : Ω} :
+    twoStateProcess T t ω = 1 ↔ Odd (renewalCountNat T t.toNNReal ω) := by
+  rw [Fin.ext_iff, val_twoStateProcess, Fin.val_one, Nat.odd_iff]
+
+/-- Before the first renewal the process is in state `0`. -/
+lemma twoStateProcess_eq_zero_of_lt {T : ℕ → Ω → ℝ≥0} {t : ℝ} {ω : Ω}
+    (ht : t.toNNReal < T 0 ω) : twoStateProcess T t ω = 0 := by
+  simp [twoStateProcess_def, renewalCountNat_eq_zero_of_lt ht]
 
 /-- Forming the two-state process commutes with a change of sample space. -/
 @[simp]
@@ -145,10 +163,11 @@ private lemma measure_preimage_eq (h : IsTwoStateClock P a b s T)
   (IdentDistrib.pi (fun n ↦ (h.hasLaw n).identDistrib_nnreal (h'.hasLaw n)) h.indep
     h'.indep).measure_mem_eq hG
 
-/-- **Restart at a fixed time: the restarted holding times are independent of the current
-state.** The event that the chain started in `s` is in the state `i` at time `t` and the holding
-times restarted at `t` lie in `G` has the probability of the first event times the probability that
-the holding times of a chain started in `i` lie in `G`. -/
+/-- **Markov property at a fixed time: given the current state `i`, the restarted holding times
+are distributed as those of the chain started in `i`.** The event that the chain started in `s` is
+in the state `i` at time `t` and the holding times restarted at `t` lie in `G` has the probability
+of the first event times the probability that the holding times of a chain started in `i` lie in
+`G`. -/
 private lemma measure_inter_preimage_renewalRestart {i : Fin 2} (h : IsTwoStateClock P a b s T)
     (h' : IsTwoStateClock P a b i T') (t : ℝ≥0) {G : Set (ℕ → ℝ≥0)} (hG : MeasurableSet G) :
     P ({ω | s + (renewalCountNat T t ω : Fin 2) = i} ∩
@@ -158,36 +177,31 @@ private lemma measure_inter_preimage_renewalRestart {i : Fin 2} (h : IsTwoStateC
   have hN := measurable_renewalCountNat h.measurable t
   have hR : Measurable fun ω n ↦ renewalRestart T t n ω :=
     Measurable.of_eval fun n ↦ measurable_renewalRestart h.measurable t n
-  have hF : MeasurableSet F :=
-    (measurable_from_nat (f := fun m : ℕ ↦ s + (m : Fin 2))).comp hN (measurableSet_singleton i)
   -- Split along the value of the count at `t`.
-  have hsum {D : Set Ω} (hD : MeasurableSet D) :
-      P D = ∑' m, P ({ω | renewalCountNat T t ω = m} ∩ D) := by
-    rw [← measure_iUnion]
-    · congr 1
-      ext ω
-      simp
-    · exact fun m m' hmm' ↦ disjoint_left.2 fun ω hm hm' ↦ hmm' (hm.1.symm.trans hm'.1)
-    · exact fun m ↦ (hN (measurableSet_singleton m)).inter hD
-  have hslice (m : ℕ) : P ({ω | renewalCountNat T t ω = m} ∩ (F ∩
-      (fun ω n ↦ renewalRestart T t n ω) ⁻¹' G)) =
-      P ({ω | renewalCountNat T t ω = m} ∩ F) * P ((fun ω n ↦ T' n ω) ⁻¹' G) := by
+  have hsum (D : Set Ω) : P D = ∑' m, P (D ∩ renewalCountNat T t ⁻¹' {m}) :=
+    (tsum_measure_inter_preimage_singleton hN D).symm
+  have hslice (m : ℕ) : P (F ∩ (fun ω n ↦ renewalRestart T t n ω) ⁻¹' G ∩
+      renewalCountNat T t ⁻¹' {m}) =
+      P (F ∩ renewalCountNat T t ⁻¹' {m}) * P ((fun ω n ↦ T' n ω) ⁻¹' G) := by
     by_cases hm : s + (m : Fin 2) = i
-    · have hsub : {ω | renewalCountNat T t ω = m} ∩ F = {ω | renewalCountNat T t ω = m} :=
-        inter_eq_left.2 fun ω hω ↦ by simp_all [F]
-      have hres := congrArg (· G) (map_renewalRestart_restrict_renewalCountNat_of_expMeasure
-        h.measurable h.indep h.ae_tendsto t m (h.hasLaw m))
-      simp only [Measure.map_apply hR hG, Measure.restrict_apply (hR hG), smul_apply,
-        smul_eq_mul, Measure.map_apply (Measurable.of_eval fun n ↦ h.measurable (m + n))
-          hG] at hres
+    · have hsub : F ∩ renewalCountNat T t ⁻¹' {m} = renewalCountNat T t ⁻¹' {m} :=
+        inter_eq_right.2 fun ω hω ↦ by simp_all [F]
+      have hH : {ω | (fun j : Fin m ↦ T j ω) ∈ univ ∧ renewalCountNat T t ω = m} =
+          renewalCountNat T t ⁻¹' {m} := by
+        ext ω
+        simp
+      have hres := measure_preimage_inter_eq_of_map_restrict_eq_smul hR hG
+        (map_renewalRestart_restrict_prefix_count_of_expMeasure h.measurable h.indep
+          h.ae_tendsto m (h.hasLaw m) MeasurableSet.univ t)
+      rw [hH, Measure.map_apply (Measurable.of_eval fun n ↦ h.measurable (m + n)) hG] at hres
       have hs : IsTwoStateClock P a b i (fun n ↦ T (m + n)) := hm ▸ h.shift m
-      rw [← inter_assoc, hsub, inter_comm, hres, hs.measure_preimage_eq h' hG]
-    · have hempty : {ω | renewalCountNat T t ω = m} ∩ F = ∅ :=
+      rw [inter_right_comm, hsub, inter_comm, hres, hs.measure_preimage_eq h' hG]
+    · have hempty : F ∩ renewalCountNat T t ⁻¹' {m} = ∅ :=
         eq_empty_of_forall_notMem fun ω ⟨h1, h2⟩ ↦ hm (by
-          simp only [F, mem_ofPred_eq] at h1 h2
-          rwa [h1] at h2)
-      rw [← inter_assoc, hempty, empty_inter, measure_empty, zero_mul]
-  rw [hsum (hF.inter (hR hG)), hsum hF, ← ENNReal.tsum_mul_right]
+          simp only [F, mem_ofPred_eq, mem_preimage, mem_singleton_iff] at h1 h2
+          rwa [h2] at h1)
+      rw [inter_right_comm, hempty, empty_inter, measure_empty, zero_mul]
+  rw [hsum (F ∩ _), hsum F, ← ENNReal.tsum_mul_right]
   exact tsum_congr hslice
 
 /-- The real form of the restart at a fixed time. -/
@@ -245,8 +259,7 @@ private lemma measureReal_zero (h : IsTwoStateClock P a b s T) (j : Fin 2) :
   have := h.indep.isProbabilityMeasure
   have hae : {ω | s + twoStateProcess T 0 ω = j} =ᵐ[P] {_ω | s = j} := by
     filter_upwards [ae_pos_of_hasLaw_expMeasure (h.hasLaw 0)] with ω hω
-    have hN : renewalCountNat T 0 ω = 0 := renewalCountNat_eq_zero_of_lt (by simpa using hω)
-    simp [twoStateProcess_def, hN]
+    simp [twoStateProcess_eq_zero_of_lt (t := 0) (by simpa using hω)]
   rw [measureReal_congr hae, Matrix.one_apply]
   by_cases hsj : s = j <;> simp [hsj]
 
@@ -263,31 +276,18 @@ private lemma measureReal_add {C : Fin 2 → ℕ → Ω → ℝ≥0}
   have hset (v : ℝ) (i : Fin 2) : MeasurableSet {ω | k + twoStateProcess (C k) v ω = i} :=
     ((Measurable.of_discrete (f := fun l : Fin 2 ↦ k + l)).comp (hY v)) (measurableSet_singleton i)
   -- Split along the state at time `t`.
-  have hsplit : P.real {ω | k + twoStateProcess (C k) (t + u) ω = j} =
-      ∑ i, P.real ({ω | k + twoStateProcess (C k) t ω = i} ∩
-        {ω | k + twoStateProcess (C k) (t + u) ω = j}) := by
-    rw [Fin.sum_univ_two, ← measureReal_union _ ((hset t 1).inter (hset (t + u) j))]
-    · congr 1
-      ext ω
-      simp only [mem_ofPred_eq, mem_union, mem_inter_iff]
-      constructor
-      · intro hω
-        rcases Fin.exists_fin_two.1 ⟨_, rfl⟩ with h0 | h1
-        · exact Or.inl ⟨h0, hω⟩
-        · exact Or.inr ⟨h1, hω⟩
-      · rintro (hω | hω) <;> exact hω.2
-    · exact disjoint_left.2 fun ω h0 h1 ↦ zero_ne_one (h0.1.symm.trans h1.1)
-  rw [hsplit]
+  rw [← sum_measureReal_preimage_singleton_inter (X := fun ω ↦ k + twoStateProcess (C k) t ω)
+    (hset t)]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   -- On the event that the chain is in `i` at time `t`, it moves on as the chain started in `i`
   -- driven by the restarted holding times.
-  have hslice : {ω | k + twoStateProcess (C k) t ω = i} ∩
+  have hslice : (fun ω ↦ k + twoStateProcess (C k) t ω) ⁻¹' {i} ∩
       {ω | k + twoStateProcess (C k) (t + u) ω = j} =ᵐ[P]
       {ω | k + (renewalCountNat (C k) t.toNNReal ω : Fin 2) = i} ∩
         (fun ω n ↦ renewalRestart (C k) t.toNNReal n ω) ⁻¹'
           {w | i + twoStateProcess (fun n w ↦ w n) u w = j} := by
     filter_upwards [(hC k).ae_add_twoStateProcess_add ht hu] with ω hω
-    simp only [mem_ofPred_eq, mem_inter_iff, mem_preimage]
+    simp only [mem_ofPred_eq, mem_inter_iff, mem_preimage, mem_singleton_iff]
     rw [hω, twoStateProcess_def (C k) t]
     constructor
     · rintro ⟨hi, hj⟩
@@ -303,13 +303,8 @@ private lemma measureReal_le_eq (h : IsTwoStateClock P a b s T) (n : ℕ) {x : �
     P.real {ω | (T n ω : ℝ) ≤ x} = 1 - Real.exp (-((![a, b] (s + n) : ℝ≥0) * x)) := by
   have := h.indep.isProbabilityMeasure
   have hr : (0 : ℝ) < (![a, b] (s + n) : ℝ≥0) := pos_of_hasLaw_expMeasure (h.hasLaw n)
-  have hc : {ω | (T n ω : ℝ) ≤ x} = {ω | x < (T n ω : ℝ)}ᶜ := by
-    ext ω
-    simp
-  rw [hc, probReal_compl_eq_one_sub (measurableSet_lt measurable_const
-      (h.measurable n).coe_nnreal_real), (h.hasLaw n).measureReal_eq measurableSet_Ioi]
-  -- `Ioi x` is by definition the set `{y | x < y}`.
-  exact congrArg (1 - ·) ((measureReal_Ioi_expMeasure hr x).trans (ite_eq_left hx))
+  have := isProbabilityMeasure_expMeasure hr
+  rw [(h.hasLaw n).measureReal_le_eq_cdf x, cdf_expMeasure_eq hr, ite_eq_left hx]
 
 /-- An odd number of renewals by time `x` needs `T 0 ≤ x`. -/
 private lemma measureReal_twoStateProcess_eq_one_le (h : IsTwoStateClock P a b s T) {x : ℝ}
@@ -318,11 +313,10 @@ private lemma measureReal_twoStateProcess_eq_one_le (h : IsTwoStateClock P a b s
   have := h.indep.isProbabilityMeasure
   refine measureReal_mono fun ω hω ↦ ?_
   by_contra hlt
-  have hN : renewalCountNat T x.toNNReal ω = 0 :=
-    renewalCountNat_eq_zero_of_lt (by
-      rw [← NNReal.coe_lt_coe, Real.coe_toNNReal _ hx]
-      exact lt_of_not_ge hlt)
-  simp [twoStateProcess_def, hN] at hω
+  have h0 : twoStateProcess T x ω = 0 := twoStateProcess_eq_zero_of_lt (by
+    rw [← NNReal.coe_lt_coe, Real.coe_toNNReal _ hx]
+    exact lt_of_not_ge hlt)
+  simp [h0] at hω
 
 /-- If `T 0 ≤ x`, then either exactly one renewal occurred by `x`, or `T 1 ≤ x`; so the
 probability of an odd number of renewals by `x` is at least `P(T 0 ≤ x) - P(T 0 ≤ x) P(T 1 ≤ x)`.
@@ -336,10 +330,11 @@ private lemma measureReal_sub_le_measureReal_twoStateProcess_eq_one
       P.real {ω | (T 0 ω : ℝ) ≤ x} * P.real {ω | (T 1 ω : ℝ) ≤ x} := by
     have hi := (h.indep.indepFun (show (0 : ℕ) ≠ 1 by decide)).comp
       measurable_coe_nnreal_real measurable_coe_nnreal_real
-    have hm := hi.measure_inter_preimage_eq_mul (Iic x) (Iic x) measurableSet_Iic
-      measurableSet_Iic
-    simp only [measureReal_def]
-    exact (congrArg ENNReal.toReal hm).trans (ENNReal.toReal_mul ..)
+    have hset (k : ℕ) : {ω | (T k ω : ℝ) ≤ x} = (NNReal.toReal ∘ T k) ⁻¹' Iic x := by
+      ext ω
+      simp
+    simp only [hset, measureReal_def, hi.measure_inter_preimage_eq_mul (Iic x) (Iic x)
+      measurableSet_Iic measurableSet_Iic, ENNReal.toReal_mul]
   have hsub : ∀ᵐ ω ∂P, (T 0 ω : ℝ) ≤ x →
       twoStateProcess T x ω = 1 ∨ ((T 0 ω : ℝ) ≤ x ∧ (T 1 ω : ℝ) ≤ x) := by
     filter_upwards [h.ae_tendsto] with ω hω hle
@@ -348,7 +343,7 @@ private lemma measureReal_sub_le_measureReal_twoStateProcess_eq_one
       (le_renewalCountNat_iff hω).2 (by simpa [arrival_succ] using hx')
     rcases h1.eq_or_lt with h1 | h2
     · left
-      simp [twoStateProcess_def, ← h1]
+      exact twoStateProcess_eq_one_iff.2 (h1 ▸ odd_one)
     · right
       have h2' := (le_renewalCountNat_iff hω).1 h2
       simp only [arrival_succ, arrival_zero, zero_add] at h2'

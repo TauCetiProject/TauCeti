@@ -87,11 +87,10 @@ theorem ae_tendsto_arrival_atTop_of_expMeasure_of_le {ρ : ℕ → ℝ≥0} {M :
     · simp [← h0]
     have hpos' : (0 : ℝ) < ρ n := NNReal.coe_pos.2 hpos
     have := isProbabilityMeasure_expMeasure hpos'
-    calc expMeasure (ρ n) {x | x < a} ≤ expMeasure (ρ n) (Ioi a)ᶜ :=
-          measure_mono fun x hx ↦ not_lt.2 (le_of_lt hx)
+    calc expMeasure (ρ n) {x | x < a} ≤ expMeasure (ρ n) (Iic a) :=
+          measure_mono fun x hx ↦ le_of_lt hx
       _ = ENNReal.ofReal (1 - Real.exp (-(ρ n * a))) := by
-          rw [prob_compl_eq_one_sub measurableSet_Ioi, measure_Ioi_expMeasure hpos',
-            ite_eq_left ha, ← ENNReal.ofReal_one, ← ENNReal.ofReal_sub _ (Real.exp_nonneg _)]
+          rw [← ofReal_cdf, cdf_expMeasure_eq hpos', ite_eq_left ha]
       _ ≤ ENNReal.ofReal (1 - Real.exp (-(M * a))) := by
           gcongr
           exact_mod_cast hρ n
