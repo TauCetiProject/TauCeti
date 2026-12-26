@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Data.Int.WithBot
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.BaseEquiv
+public import TauCeti.RepresentationTheory.Crystal.Component
+public import TauCeti.RepresentationTheory.Crystal.Kashiwara.Component
 public import TauCeti.RepresentationTheory.Crystal.Kashiwara.Dual
 public import TauCeti.RepresentationTheory.Crystal.Tensor
 
@@ -118,6 +120,13 @@ theorem isSeminormal_toKashiwaraCrystal : (c.toKashiwaraCrystal σ).IsSeminormal
       toKashiwaraCrystal_f, ← c.ε_eq_zero_iff, ← c.φ_eq_zero_iff]
     norm_cast
     simp
+
+/-- The crystal graph of a normal crystal is that of its Kashiwara crystal. -/
+@[simp]
+theorem graph_toKashiwaraCrystal : (c.toKashiwaraCrystal σ).graph = c.graph := by
+  ext x y
+  simp only [KashiwaraCrystal.graph_adj_iff, graph_adj_iff, toKashiwaraCrystal_e,
+    (EquivLike.surjective σ).exists]
 
 end ToKashiwara
 

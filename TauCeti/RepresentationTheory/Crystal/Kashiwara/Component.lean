@@ -26,6 +26,8 @@ symmetrizable Cartan datum of `TauCeti.NormalCrystal.component`.
   with its inclusion `TauCeti.KashiwaraCrystal.restrictHom`.
 * `TauCeti.KashiwaraCrystal.component`: a connected component of the crystal graph as a crystal,
   with its inclusion `TauCeti.KashiwaraCrystal.componentHom`.
+* `TauCeti.KashiwaraCrystal.Hom.IsStrict.componentIso`: an injective strict morphism on a
+  connected crystal is a strict isomorphism onto a connected component.
 
 ## Main results
 
@@ -36,6 +38,8 @@ symmetrizable Cartan datum of `TauCeti.NormalCrystal.component`.
   crystals are seminormal.
 * `TauCeti.KashiwaraCrystal.unattach_component_fWord`: lowering words in a component are those of
   the ambient crystal.
+* `TauCeti.KashiwaraCrystal.Hom.IsStrict.reachable_iff`: under a strict morphism with `x ↦ y`, the
+  component of `y` is the image of the component of `x`.
 
 ## References
 
@@ -295,6 +299,102 @@ theorem isEmbedding_componentHom (C : c.graph.ConnectedComponent) :
   isEmbedding_restrictHom
 
 end Component
+
+/-! ### Strict morphisms and components -/
+
+section Strict
+
+variable {B' : Type*} {c} {c' : KashiwaraCrystal D B'} {ψ : Hom c c'} {x : B} {y z : B'}
+
+/-- Let `ψ` be a strict morphism with `ψ x = y`. Every element connected to `y` is the value of `ψ`
+at an element connected to `x`. -/
+theorem Hom.IsStrict.exists_reachable_of_reachable (hψ : ψ.IsStrict) (hxy : ψ x = some y)
+    (h : c'.graph.Reachable y z) : ∃ x', c.graph.Reachable x x' ∧ ψ x' = some z := by
+  rw [SimpleGraph.reachable_iff_reflTransGen] at h
+  induction h with
+  | refl => exact ⟨x, .rfl, hxy⟩
+  | @tail u v _ huv ih =>
+    obtain ⟨a, hxa, ha⟩ := ih
+    obtain ⟨i, hi | hi⟩ := c'.graph_adj_iff.1 huv
+    · have h := hψ.map_e i a
+      rw [ha, Option.bind_some, hi, Option.bind_eq_some_iff] at h
+      obtain ⟨a', haa', ha'⟩ := h
+      exact ⟨a', hxa.trans (c.graph_adj_of_e_eq_some haa').reachable, ha'⟩
+    · have h := hψ.map_f i a
+      rw [ha, Option.bind_some, c'.f_eq_some_iff.2 hi, Option.bind_eq_some_iff] at h
+      obtain ⟨a', haa', ha'⟩ := h
+      exact ⟨a', hxa.trans (c.graph_adj_of_f_eq_some haa').reachable, ha'⟩
+
+/-- Let `ψ` be a strict morphism with `ψ x = y`. No element connected to `x` is sent to `0`, and
+their values are connected to `y`. -/
+theorem Hom.IsStrict.exists_apply_eq_some_of_reachable (hψ : ψ.IsStrict) (hxy : ψ x = some y)
+    {x' : B} (h : c.graph.Reachable x x') : ∃ z, ψ x' = some z ∧ c'.graph.Reachable y z := by
+  rw [SimpleGraph.reachable_iff_reflTransGen] at h
+  induction h with
+  | refl => exact ⟨y, hxy, .rfl⟩
+  | @tail a a' _ haa' ih =>
+    obtain ⟨u, hu, hyu⟩ := ih
+    obtain ⟨i, hi | hi⟩ := c.graph_adj_iff.1 haa'
+    · have h := hψ.map_f i a'
+      rw [c.f_eq_some_iff.2 hi, Option.bind_some, hu, eq_comm, Option.bind_eq_some_iff] at h
+      obtain ⟨v, hv, hvu⟩ := h
+      exact ⟨v, hv, hyu.trans (c'.graph_adj_of_f_eq_some hvu).symm.reachable⟩
+    · have h := hψ.map_e i a'
+      rw [hi, Option.bind_some, hu, eq_comm, Option.bind_eq_some_iff] at h
+      obtain ⟨v, hv, hvu⟩ := h
+      exact ⟨v, hv, hyu.trans (c'.graph_adj_of_e_eq_some hvu).symm.reachable⟩
+
+/-- Let `ψ` be a strict morphism with `ψ x = y`. The component of `y` is the image of the component
+of `x`. -/
+theorem Hom.IsStrict.reachable_iff (hψ : ψ.IsStrict) (hxy : ψ x = some y) :
+    c'.graph.Reachable y z ↔ ∃ x', c.graph.Reachable x x' ∧ ψ x' = some z := by
+  refine ⟨hψ.exists_reachable_of_reachable hxy, fun ⟨x', h, hz⟩ => ?_⟩
+  obtain ⟨z', hz', hy⟩ := hψ.exists_apply_eq_some_of_reachable hxy h
+  rwa [Option.some_injective _ (hz.symm.trans hz')]
+
+/-- **An injective strict morphism on a connected crystal is a strict isomorphism onto a connected
+component**, that of the image `y` of any element `x` not sent to `0`. For a crystal that need not
+be connected, apply this to the composite with the inclusion
+`TauCeti.KashiwaraCrystal.componentHom` of a component. -/
+noncomputable def Hom.IsStrict.componentIso (hψ : ψ.IsStrict) (hinj : Function.Injective ψ)
+    (hc : c.graph.Connected) (hxy : ψ x = some y) :
+    StrictIso c (c'.component (c'.graph.connectedComponentMk y)) :=
+  have hsome (a : B) : (ψ a).isSome := by
+    obtain ⟨z, hz, -⟩ := hψ.exists_apply_eq_some_of_reachable hxy (hc.preconnected x a)
+    rw [hz, Option.isSome_some]
+  have hg (a : B) : ψ a = some ((ψ a).get (hsome a)) := (Option.some_get _).symm
+  { toEquiv := Equiv.ofBijective
+      (fun a => ⟨(ψ a).get (hsome a), SimpleGraph.ConnectedComponent.sound
+        ((hψ.reachable_iff hxy).2 ⟨a, hc.preconnected x a, hg a⟩).symm⟩)
+      ⟨fun a a' h => hinj <| (hg a).trans <|
+          (congrArg (fun z => some z.val) h).trans (hg a').symm, fun z => by
+        obtain ⟨a, -, ha⟩ := (hψ.reachable_iff hxy).1
+          (SimpleGraph.ConnectedComponent.exact z.property).symm
+        exact ⟨a, Subtype.ext (Option.get_of_eq_some _ ha)⟩⟩
+    wt_toFun := fun a => by
+      rw [component_wt]
+      exact ψ.wt_of_apply_eq_some (hg a)
+    ε_toFun := fun i a => by
+      rw [component_ε]
+      exact ψ.ε_of_apply_eq_some (hg a)
+    e_toFun := fun i a => by
+      refine Option.map_injective Subtype.val_injective ?_
+      have h := hψ.map_e i a
+      rw [hg a, Option.bind_some] at h
+      rw [← Option.unattach, unattach_component_e, Option.map_map]
+      refine h.symm.trans ?_
+      rw [Option.map_eq_bind]
+      exact Option.bind_congr fun b _ => hg b }
+
+/-- The isomorphism onto a component has the values of the morphism. -/
+@[simp]
+theorem Hom.IsStrict.some_componentIso_apply (hψ : ψ.IsStrict) (hinj : Function.Injective ψ)
+    (hc : c.graph.Connected) (hxy : ψ x = some y) (a : B) :
+    some (hψ.componentIso hinj hc hxy a).val = ψ a :=
+  -- `componentIso` is defined by the value `(ψ a).get _`.
+  Option.some_get _
+
+end Strict
 
 end KashiwaraCrystal
 
