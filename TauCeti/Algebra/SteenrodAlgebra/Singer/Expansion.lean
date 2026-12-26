@@ -118,14 +118,15 @@ theorem expansion_single_sub_apply_sub (hc : c ≠ 0) (e : ℤ) (j n : ℕ) (a :
 /-- The coefficient of `t_(e - c n)` in the expansion of a sum with the coefficients of Singer's
 formula, `∑_{j ≤ s / p} (r - (p - 1) j choose s - p j) t_(e - c j) ⊗ S j`. It is the sum of the
 terms `(-1)^i (r - (p - 1) j choose s - p j) T_i (S j)` with `i + j = n` and `p j ≤ s`. -/
-theorem expansion_sum_choose_smul_single_apply_sub {p : ℕ} (hp : 0 < p) (hc : c ≠ 0) (S : ℕ → M) (r e : ℤ)
-    (s n : ℕ) :
+theorem expansion_sum_choose_smul_single_apply_sub {p : ℕ} (hp : 0 < p) (hc : c ≠ 0)
+    (S : ℕ → M) (r e : ℤ) (s n : ℕ) :
     expansion c T (∑ j ∈ range (s / p + 1),
         Ring.choose (r - (p - 1) * j) (s - p * j) • single (e - c * j) (S j)) (e - c * n) =
       ∑ kl ∈ antidiagonal n, (if p * kl.2 ≤ s then
         (-1) ^ kl.1 * Ring.choose (r - (p - 1) * kl.2) (s - p * kl.2) else 0) •
           T kl.1 (S kl.2) := by
-  simp only [map_sum, map_zsmul, Finset.sum_apply, Pi.smul_apply, expansion_single_sub_apply_sub T hc]
+  simp only [map_sum, map_zsmul, Finset.sum_apply, Pi.smul_apply,
+    expansion_single_sub_apply_sub T hc]
   have hle (j : ℕ) : j ∈ range (s / p + 1) ↔ p * j ≤ s := by
     rw [mem_range, Nat.lt_succ_iff, Nat.le_div_iff_mul_le hp, mul_comm]
   rw [← sum_filter_of_ne (p := (· ≤ n)) fun j _ hj ↦ by

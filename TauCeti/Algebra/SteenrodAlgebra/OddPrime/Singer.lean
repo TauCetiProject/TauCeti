@@ -332,8 +332,8 @@ private theorem step_ne_zero (p : ℕ) [Fact p.Prime] : 2 * (p - 1) ≠ 0 :=
   mul_ne_zero two_ne_zero (Nat.sub_pos_of_lt (Fact.out : p.Prime).one_lt).ne'
 
 /-- The second Adem relation in terms of the expansion of `t_d ⊗ a`, for even `d`. For odd `m` it
-compares the coefficients of `t_m` in the two expressions for `P^(s + 1) (t_d ⊗ a)`; for even `m` all
-terms vanish. -/
+compares the coefficients of `t_m` in the two expressions for `P^(s + 1) (t_d ⊗ a)`; for even `m`
+all terms vanish. -/
 private theorem expansion_powerBocksteinHom_add {d : ℤ} (hd : Even d) (m : ℤ) (s : ℕ)
     (a : M) :
     expansion (2 * (p - 1)) (powerAddHom p M) (powerBocksteinHom p s (single d a)) m +
@@ -725,7 +725,8 @@ private theorem augmentation_single (d : ℤ) (a : M) : augmentation p (single d
 theorem augmentation_single_two_mul_sub_one (n : ℕ) (a : M) :
     augmentation p (single (2 * ((p - 1) * n) - 1) a) =
       (-1 : ℤ) ^ n • (reducedPower n : OddPrimeSteenrodAlgebra p) • a := by
-  have h := expansion_single_apply_sub (powerAddHom p M) (step_ne_zero p) (2 * ((p - 1) * n) - 1) n a
+  have h := expansion_single_apply_sub (powerAddHom p M) (step_ne_zero p)
+    (2 * ((p - 1) * n) - 1) n a
   rw [show 2 * (((p : ℤ) - 1) * n) - 1 - (2 * (p - 1) : ℕ) * n = -1 by
     rw [natCast_step]; ring] at h
   rw [augmentation_single, h, expansion_single_of_parity (by simp), map_zero,
