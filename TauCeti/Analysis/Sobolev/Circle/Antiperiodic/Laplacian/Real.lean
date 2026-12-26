@@ -13,7 +13,7 @@ import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 
 In the real Fourier eigenspace the two opposite coefficients are conjugate. Either coefficient
 therefore gives two real coordinates, and the continuous representative is
-`x ↦ e_n(x) z + e_{-n}(x) z̄`, where `z` is the coefficient at the positive frequency `n`
+`x ↦ e_n(x) z + e_{-n}(x) star z`, where `z` is the coefficient at the positive frequency `n`
 (`TauCeti.CircleSobolev.toContinuousMap_apply_of_mem_realAntiperiodicLaplacianEigenspace`). In
 particular it is real-valued.
 -/
