@@ -8,8 +8,10 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Bruhat
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.FiniteWeyl
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Basic
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.DominantRepresentative
 import TauCeti.Algebra.BigOperators.Finset.Involution
 import TauCeti.Data.Set.Card
+import TauCeti.LinearAlgebra.RootSystem.Indivisible
 
 /-!
 # Length and Bruhat order on the Iwahori–Weyl group of a root datum
@@ -56,6 +58,10 @@ the length is the dimension of the Iwahori orbit in the affine flag variety inde
 * `RootPairing.Base.iwahoriWeylLength_mul_le` and
   `RootPairing.Base.iwahoriWeylLength_cocharacterTranslation_nsmul`: the length is subadditive, and
   additive on the multiples of a translation.
+* `RootPairing.Base.iwahoriWeylLength_cocharacterTranslation_eq_zero_iff`: `tₓ` has length zero
+  exactly when all roots vanish on `x`.
+* `RootPairing.Base.conjExtendedAffineWeylGroup_mem_componentAlcoveStabilizer`: conjugation by an
+  automorphism which preserves the base preserves `Ω`.
 * `RootPairing.Base.iwahoriWeylBruhatLE_iff_of_length_eq_add_one`: below an element one longer, the
   Bruhat order is multiplication by a single affine reflection.
 * `RootPairing.Base.iwahoriWeylBruhatLE_inv_iff`: inversion preserves the Bruhat order.
@@ -404,6 +410,56 @@ theorem iwahoriWeylLength_cocharacterTranslation_coweightEquiv_symm (w : P.weylG
       b.iwahoriWeylLength (P.cocharacterTranslation (.ofAdd x)) :=
   b.iwahoriWeylLength_cocharacterTranslation_of_mem_orbit
     ⟨⟨_, P.mem_closure_range_coreflection_iff.mpr ⟨w, w.property, rfl⟩⟩, rfl⟩
+
+/-- The translation by `x` has the same length as the translation by the dominant element of the
+Weyl orbit of `x`. -/
+@[simp]
+theorem iwahoriWeylLength_cocharacterTranslation_dominantRepresentative [P.flip.IsReduced] (x : N) :
+    b.iwahoriWeylLength (P.cocharacterTranslation
+      (.ofAdd (P.flip.dominantRepresentative b.flip x))) =
+      b.iwahoriWeylLength (P.cocharacterTranslation (.ofAdd x)) := by
+  obtain ⟨u, hu⟩ := P.flip.dominantRepresentative_mem_orbit b.flip x
+  obtain ⟨w, rfl⟩ := (weylGroupFlipEquiv P).surjective u
+  beta_reduce at hu
+  rw [← hu, weylGroupFlipEquiv_smul, iwahoriWeylLength_cocharacterTranslation_coweightEquiv_symm]
+
+/-- **A translation `tₓ` has length zero exactly when all roots vanish on `x`.** -/
+theorem iwahoriWeylLength_cocharacterTranslation_eq_zero_iff (x : N) :
+    b.iwahoriWeylLength (P.cocharacterTranslation (.ofAdd x)) = 0 ↔ ∀ i, P.root' i x = 0 := by
+  rw [iwahoriWeylLength_cocharacterTranslation_eq_sum_natAbs, Finset.sum_eq_zero_iff]
+  refine ⟨fun h i ↦ ?_, fun h i _ ↦ by rw [h i, Int.natAbs_zero]⟩
+  rcases mem_posRoots_or_mem_negRoots P b i with hi | hi
+  · simpa using h i (by simpa using hi)
+  · simpa using h (P.reflectionPerm i i)
+      (by simpa using (reflectionPerm_self_mem_posRoots_iff_mem_negRoots P b i).mpr hi)
+
+omit [P.IsReduced] [DecidableEq ι] [Fintype P.rationalRootSystem.Component]
+  [DecidableEq P.rationalRootSystem.Component] in
+/-- **A based automorphism preserves the length-zero subgroup `Ω`**, acting on `N ⋊ W` by
+conjugation. -/
+theorem conjExtendedAffineWeylGroup_mem_componentAlcoveStabilizer {δ : P.Aut} (hδ : δ ∈ b.basedAut)
+    {f : P.extendedAffineWeylGroup} (hf : f.val ∈ P.componentAlcoveStabilizer b) :
+    (P.conjExtendedAffineWeylGroup δ f).val ∈ P.componentAlcoveStabilizer b := by
+  classical
+  have := b.isReduced
+  have := Fintype.ofFinite P.rationalRootSystem.Component
+  obtain ⟨w, x, rfl⟩ := exists_weylGroupToExtendedAffine_mul_cocharacterTranslation_eq f
+  have hx : P.conjExtendedAffineWeylGroup δ (P.cocharacterTranslation (.ofAdd x)) =
+      P.cocharacterTranslation (.ofAdd (δ.coweightEquiv.symm x)) :=
+    Subtype.ext (by simp)
+  have hpos := b.isPos_indexEquiv_iff (mem_basedAut_iff_forall_mem_support.mp hδ)
+  rw [← iwahoriWeylLength_eq_zero_iff,
+    iwahoriWeylLength_weylGroupToExtendedAffine_mul_cocharacterTranslation,
+    Finset.sum_eq_zero_iff] at hf
+  rw [← iwahoriWeylLength_eq_zero_iff, map_mul, hx,
+    ← P.weylGroupToExtendedAffine_conjWeylGroup ⟨δ, hδ⟩,
+    iwahoriWeylLength_weylGroupToExtendedAffine_mul_cocharacterTranslation,
+    Finset.sum_eq_zero_iff]
+  -- The term of `δ i` for `δ f δ⁻¹` is the term of `i` for `f`.
+  refine (δ.indexEquiv.forall_congr_right (q := fun i ↦ i ∈ posRootsFinset P b → _)).mp
+    fun i hi ↦ ?_
+  rw [b.weylGroupToPerm_conjWeylGroup ⟨δ, hδ⟩ w]
+  simpa [hpos, Equiv.root'_coweightEquiv_symm_apply] using hf i (by simpa [hpos] using hi)
 
 /-- **The length is additive on the multiples of a translation**: `ℓ(tₙₓ) = n ℓ(tₓ)`. -/
 theorem iwahoriWeylLength_cocharacterTranslation_nsmul (n : ℕ) (x : N) :
