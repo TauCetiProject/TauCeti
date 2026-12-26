@@ -29,6 +29,8 @@ point either preserves or reverses orientations there
 (`IsLocalDiffeomorphAt.isOrientationPreservingAt_or_isOrientationReversingAt`), so it fails to
 preserve them exactly when it reverses them
 (`IsLocalDiffeomorphAt.not_isOrientationPreservingAt_iff`).
+A continuous local right inverse preserves orientation at a point if the forward map preserves it
+at the inverse image (`IsOrientationPreservingAt.local_right_inverse`).
 The inverse of a diffeomorphism preserves orientation wherever the diffeomorphism does
 (`IsOrientationPreservingAt.diffeomorph_symm`), so a diffeomorphism of `M` preserving an
 orientation everywhere has all its integer powers orientation preserving
@@ -561,7 +563,7 @@ theorem IsOrientationPreservingAt.of_comp_right [IsManifold I 1 M] [IsManifold I
 
 /-- A continuous local right inverse preserves orientations at `y` when the forward map preserves
 them at the inverse image. -/
-private theorem IsOrientationPreservingAt.local_right_inverse [IsManifold I 1 M]
+theorem IsOrientationPreservingAt.local_right_inverse [IsManifold I 1 M]
     [IsManifold I' 1 M'] {o : Manifold.Orientation I M ι} {o' : Manifold.Orientation I' M' ι}
     {f : M → M'} {g : M' → M} {y : M'} (h : IsOrientationPreservingAt o o' f (g y))
     (hg : ContinuousAt g y) (heq : f ∘ g =ᶠ[𝓝 y] id) : IsOrientationPreservingAt o' o g y := by

@@ -234,26 +234,22 @@ theorem contMDiff_coverSection {n : ℕ∞ω} (o : Orientation I M (Fin (finrank
   exact ⟨(o.toVectorBundleOrientation.coverSection _).continuous, hπs ▸ contMDiff_id⟩
 
 /-- The section `x ↦ (x, oₓ)` of the orientation cover given by an orientation `o` of `M` preserves
-orientations, from `o` to the canonical orientation: it is smooth (`contMDiff_coverSection`), its
-composite with the projection is the identity, and the projection carries the canonical
-orientation at `(x, oₓ)` to `oₓ`. -/
+orientations from `o` to the canonical orientation. It is a continuous right inverse of the
+projection, which carries the canonical orientation at `(x, oₓ)` to `oₓ`. -/
 theorem isOrientationPreservingAt_coverSection (o : Orientation I M (Fin (finrank ℝ E))) (x : M) :
     IsOrientationPreservingAt o canonicalOrientation
       (o.toVectorBundleOrientation.coverSection (Fintype.card_fin _)) x := by
   set s := o.toVectorBundleOrientation.coverSection (Fintype.card_fin _)
   have hπs : VectorBundleOrientationCover.proj ∘ ⇑s = id :=
     funext (o.toVectorBundleOrientation.proj_coverSection _)
-  have hs : ContMDiff I I 1 s := contMDiff_coverSection o
-  obtain ⟨D, hD⟩ := (isLocalDiffeomorph_proj (I := I) (M := M) (n := 1)).isInvertible_mfderiv
-    one_ne_zero (s x)
   have hsx : (s x).orientation = o.orientationAt (s x).proj := by
     rw [VectorBundleOrientation.coverSection_apply]
     exact o.toVectorBundleOrientation_apply x
-  refine IsOrientationPreservingAt.of_comp (g := VectorBundleOrientationCover.proj)
-    ((isOrientationPreservingAt_iff_of_coe_eq _ _ _ _ D hD).2
-      ((map_orientationAt_canonicalOrientation _ D hD).trans hsx))
-    ?_ (hs.mdifferentiableAt one_ne_zero)
-  rw [hπs]
-  exact isOrientationPreservingAt_id o x
+  have hproj :
+      IsOrientationPreservingAt canonicalOrientation o VectorBundleOrientationCover.proj (s x) :=
+    (isOrientationPreservingAt_iff_of_coe_eq _ _ _ _ (projDerivEquiv (s x))
+      (projDerivEquiv_coe (s x))).2
+        ((map_orientationAt_canonicalOrientation _ _ (projDerivEquiv_coe (s x))).trans hsx)
+  exact hproj.local_right_inverse s.continuous.continuousAt (Filter.EventuallyEq.of_eq hπs)
 
 end TauCeti.Manifold.OrientationCover
