@@ -33,6 +33,7 @@ times, and continuity in probability extends it to all times.
 * `TauCeti.IsLevyProcessInLaw.charFun_map_add`: `φ (s + t) = φ s * φ t`.
 * `TauCeti.IsLevyProcessInLaw.continuous_charFun_map`: `t ↦ φ t u` is continuous.
 * `TauCeti.IsLevyProcessInLaw.charFun_map_ne_zero`: `φ t u ≠ 0`.
+* `TauCeti.IsLevyProcessInLaw.charFun_map_div_pow`: `φ (t / n) ^ n = φ t` for `n ≠ 0`.
 * `TauCeti.IsLevyProcessInLaw.charFun_map_eq_cexp_mul_distLog`:
   `φ t u = exp (t * distLog (φ 1) u)`.
 * `TauCeti.IsLevyProcessInLaw.map_eval_eq`: two Lévy processes in law whose values at time `1`
@@ -75,6 +76,11 @@ lemma charFun_map_nsmul (hX : IsLevyProcessInLaw X P) (n : ℕ) (t : ℝ≥0) :
   | zero => simp [hX.charFun_map_zero]
   | succ n ih => rw [succ_nsmul, hX.charFun_map_add, ih, pow_succ]
 
+/-- The characteristic function of `X (t / n)` is an `n`-th root of that of `X t`, for `n ≠ 0`. -/
+lemma charFun_map_div_pow (hX : IsLevyProcessInLaw X P) (t : ℝ≥0) {n : ℕ} (hn : n ≠ 0) :
+    charFun (P.map (X (t / n))) ^ n = charFun (P.map (X t)) := by
+  rw [← hX.charFun_map_nsmul, nsmul_eq_mul, mul_div_cancel₀ _ (Nat.cast_ne_zero.2 hn)]
+
 /-- For fixed `u`, the characteristic function of `X t` at `u` depends continuously on `t`. -/
 lemma continuous_charFun_map (hX : IsLevyProcessInLaw X P) (u : ℝ) :
     Continuous fun t ↦ charFun (P.map (X t)) u := by
@@ -96,8 +102,7 @@ lemma charFun_map_ne_zero (hX : IsLevyProcessInLaw X P) (t : ℝ≥0) (u : ℝ) 
     simpa [hX.charFun_map_zero, Function.comp_def] using
       ((hX.continuous_charFun_map u).tendsto 0).comp (tendsto_const_div_atTop_nhds_zero_nat t)
   obtain ⟨n, hn, hne⟩ := ((eventually_ne_atTop 0).and (h.eventually_ne one_ne_zero)).exists
-  have ht : n • (t / n) = t := by rw [nsmul_eq_mul, mul_div_cancel₀ _ (Nat.cast_ne_zero.2 hn)]
-  rw [← ht, hX.charFun_map_nsmul, Pi.pow_apply]
+  rw [← congrFun (hX.charFun_map_div_pow t hn) u, Pi.pow_apply]
   exact pow_ne_zero n hne
 
 /-- **The law at time `t`.** For a Lévy process in law, the characteristic function of `X t` is
@@ -111,8 +116,7 @@ theorem charFun_map_eq_cexp_mul_distLog (hX : IsLevyProcessInLaw X P) (t : ℝ�
   have hroot (n : ℕ) (hn : n ≠ 0) : charFun (P.map (X (1 / n))) = fun u ↦ cexp (L u / n) := by
     refine eq_cexp_distLog_div (hX.charFun_map_ne_zero 1) continuous_charFun (by simp) hn
       fun u ↦ ?_
-    rw [← Pi.pow_apply, ← hX.charFun_map_nsmul, nsmul_eq_mul,
-      mul_one_div_cancel (Nat.cast_ne_zero.2 hn)]
+    rw [← Pi.pow_apply, hX.charFun_map_div_pow 1 hn]
   -- Hence the formula holds at rational times, and by continuity at all times.
   have hrat (q : ℚ≥0) : charFun (P.map (X q)) u = cexp ((q : ℝ≥0) * L u) := by
     have hq : (q : ℝ≥0) = q.num • (1 / q.den : ℝ≥0) := by
