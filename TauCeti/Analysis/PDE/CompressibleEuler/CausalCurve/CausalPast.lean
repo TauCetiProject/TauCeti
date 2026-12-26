@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.CompressibleEuler.CausalCurve.Limit
 public import TauCeti.Analysis.PDE.CompressibleEuler.CausalPast
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.Order.Interval.Set.Piecewise
+import TauCeti.Topology.Order.Interval.Basic
 
 /-!
 # Causal pasts of a sound-cone field: transitivity and compactness
@@ -21,12 +22,16 @@ set of points of the past causal curves in `D` ending at `p`. The curves have to
 ## Main results
 
 * `TauCeti.CompressibleEuler.causalPast_subset_causalPast`: transitivity.
+* `TauCeti.CompressibleEuler.causalPast_mono_cone`: causal pasts grow with the cones.
 * `TauCeti.CompressibleEuler.causalPast_eq_of_subset` and
   `TauCeti.CompressibleEuler.futureDomainOfDependence_inter_subset`: restriction to a subset which
   contains the causal pasts of its points.
 * `TauCeti.CompressibleEuler.isCompact_causalPast`: let `E` be finite-dimensional, `D` a locally
   closed subset of the half-space `[t₀, ∞) × E`, and `κ` continuous on `D`. If `p` lies in the
   domain of dependence in `D` of a subset of the slice at the time `t₀`, then `J⁻_D(p)` is compact.
+* `TauCeti.CompressibleEuler.exists_causalPast_add_subset`: in the same setting, the causal pasts of
+  `p` for the wider cone fields `(c + ε, v)` lie in any given neighbourhood of `J⁻_D(p)` for small
+  `ε > 0`.
 * `TauCeti.CompressibleEuler.causalPast_const`: the causal pasts of a constant cone field on a
   half-space.
 
@@ -40,7 +45,7 @@ set of points of the past causal curves in `D` ending at `p`. The curves have to
 
 public section
 
-open Set Filter Topology
+open Set Filter Topology Metric
 
 namespace TauCeti.CompressibleEuler
 
@@ -77,6 +82,15 @@ theorem causalPast_mono (h : D ⊆ D') : causalPast κ D p ⊆ causalPast κ D' 
   intro q hq
   obtain ⟨J, x, hx, hq⟩ := mem_causalPast.1 hq
   exact mem_causalPast.2 ⟨J, x, hx.mono h (eqOn_refl _ _), hq⟩
+
+/-- The causal past grows with the cones: the cone `(c', v')` contains the cone `(c, v)` when
+`c + ‖v - v'‖ ≤ c'`. -/
+theorem causalPast_mono_cone {κ' : ℝ × E → ℝ × E}
+    (h : ∀ q ∈ D, (κ q).1 + ‖(κ q).2 - (κ' q).2‖ ≤ (κ' q).1) :
+    causalPast κ D p ⊆ causalPast κ' D p := by
+  intro q hq
+  obtain ⟨J, x, hx, hq⟩ := mem_causalPast.1 hq
+  exact mem_causalPast.2 ⟨J, x, ⟨hx.toIsCausalCurve.mono_cone h, hx.isGreatest, hx.apply_fst⟩, hq⟩
 
 /-- The causal past in `D` only depends on the values of the cone field on `D`. -/
 theorem causalPast_congr (h : EqOn κ κ' D) : causalPast κ D p = causalPast κ' D p := by
@@ -153,6 +167,83 @@ theorem isCompact_causalPast [FiniteDimensional ℝ E] (hDc : IsLocallyClosed D)
     (hlim.comp hψ.tendsto_atTop)
   simp only [hxq] at h
   exact (hlim.comp hψ.tendsto_atTop).prodMk_nhds h
+
+omit [NormedSpace ℝ E] in
+/-- A curve on `[a, b]` in a closed set `Z`, ending in `K` and starting outside the closed
+`r`-thickening of `K`, has a last entry time `σ` into that thickening: from `σ` on it stays in the
+thickening and in `Z`, and at `σ` it is not in the open `r`-thickening of `K`. -/
+private theorem exists_last_entry_cthickening {K Z : Set (ℝ × E)} (hZ : IsClosed Z) {r a b : ℝ}
+    (hab : a ≤ b) (hx : ContinuousOn x (Icc a b)) (hxZ : ∀ t ∈ Icc a b, (t, x t) ∈ Z)
+    (hb : (b, x b) ∈ K) (ha : (a, x a) ∉ cthickening r K) :
+    ∃ σ ∈ Icc a b, (∀ t ∈ Icc σ b, (t, x t) ∈ cthickening r K ∩ Z) ∧
+      (σ, x σ) ∉ thickening r K := by
+  obtain ⟨σ, hσI, hσC, -, hσ⟩ := (isClosed_cthickening.inter hZ).exists_last_entry
+    (γ := fun t ↦ (t, x t)) (continuousOn_id.prodMk hx) hab
+    ⟨self_subset_cthickening _ hb, hxZ b ⟨hab, le_rfl⟩⟩
+  refine ⟨σ, hσI, hσC, fun hmem ↦ ?_⟩
+  rcases hσI.1.eq_or_lt with h | h
+  · exact ha (h ▸ (hσC σ ⟨le_rfl, hσI.2⟩).1)
+  · refine hσ h (mem_nhdsWithin.2 ⟨_, isOpen_thickening, hmem, ?_⟩)
+    rintro z ⟨hz, t, ht, rfl⟩
+    exact ⟨thickening_subset_cthickening _ _ hz, hxZ t ht⟩
+
+/-- **Causal pasts for slightly wider cones.** Let `κ = (c, v)` be a continuous cone field on a
+locally closed subset `D` of `[t₀, ∞) × E`, with `E` finite-dimensional, and let `p` lie in the
+domain of dependence in `D` of a subset of the slice at the time `t₀`. Then every neighbourhood of
+the causal past of `p` contains the causal past of `p` for the wider cone field `(c + ε, v)`, once
+`ε > 0` is small enough. -/
+theorem exists_causalPast_add_subset [FiniteDimensional ℝ E] (hDc : IsLocallyClosed D)
+    (hD : D ⊆ Ici t₀ ×ˢ univ) (hκ : ContinuousOn κ D) (hS : S ⊆ {t₀} ×ˢ univ)
+    (hp : p ∈ futureDomainOfDependence κ D S) {N : Set (ℝ × E)}
+    (hN : N ∈ 𝓝ˢ (causalPast κ D p)) : ∃ ε > 0, causalPast (fun q ↦ κ q + (ε, 0)) D p ⊆ N := by
+  have := FiniteDimensional.proper ℝ E
+  have hK := isCompact_causalPast hDc hD hκ hS hp
+  have hpD : p ∈ D := futureDomainOfDependence_subset hp
+  obtain ⟨U, Z, hU, hZ, hDUZ⟩ := hDc
+  -- A compact neighbourhood `C` of the causal past within `D`, contained in `N`.
+  obtain ⟨r, hr, hrK⟩ := hK.exists_cthickening_subset_open (hU.inter isOpen_interior)
+    (subset_inter (fun q hq ↦ (hDUZ ▸ causalPast_subset hq).1)
+      (subset_interior_iff_mem_nhdsSet.2 hN))
+  set C := cthickening r (causalPast κ D p) ∩ Z
+  have hC : IsCompact C := hK.cthickening.inter_right hZ
+  have hCD : C ⊆ D := fun q hq ↦ hDUZ ▸ ⟨(hrK hq.1).1, hq.2⟩
+  by_contra! hcon
+  -- Points `q m ∉ N` on past causal curves `x m` of the cone fields `(c + ε m, v)`, `ε m → 0`,
+  -- which stay in `C` from a time `σ m` on, at which they are outside the `r`-thickening.
+  set ε : ℕ → ℝ := fun m ↦ 1 / (m + 1)
+  have hε : Tendsto ε atTop (𝓝 0) := tendsto_one_div_add_atTop_nhds_zero_nat
+  choose q hq hqN using fun m ↦ not_subset.1 (hcon (ε m) Nat.one_div_pos_of_nat)
+  choose hqp x hx hxq hxp using fun m ↦ mem_causalPast_iff_exists_Icc.1 (hq m)
+  choose σ hσI hσC hσout using fun m ↦ exists_last_entry_cthickening
+    (K := causalPast κ D p) (r := r) hZ (hqp m)
+    (hx m).continuousOn (fun t ht ↦ (hDUZ ▸ (hx m).mem t ht).2)
+    (by simpa only [hxp m, Prod.mk.eta] using self_mem_causalPast.2 hpD)
+    (by simpa only [hxq m, Prod.mk.eta] using fun h ↦ hqN m (interior_subset (hrK h).2))
+  -- Along a subsequence the curves converge to a past causal curve `y` of `κ` in `C`.
+  obtain ⟨α, hα, φ, hφ, hlim⟩ := isCompact_Icc.tendsto_subseq fun m ↦
+    (⟨(hD ((hx m).mem _ (hσI m))).1, (hσI m).2⟩ : σ m ∈ Icc t₀ p.1)
+  obtain ⟨ψ, hψ, J, y, hy, hJ, hconv, hinext⟩ := exists_strictMono_tendsto_of_isPastCausalCurve_add
+    hC (hκ.mono hCD) (hε.comp hφ.tendsto_atTop) hlim
+    ⟨self_subset_cthickening _ (self_mem_causalPast.2 hpD), (hDUZ ▸ hpD).2⟩
+    (x := fun m ↦ x (φ m)) fun m ↦ ⟨(hx (φ m)).restrict ordConnected_Icc
+      (Icc_subset_Icc_left (hσI _).1) (hσC _) fun _ _ ↦ rfl, isGreatest_Icc (hσI _).2, hxp _⟩
+  have hyD : IsPastCausalCurve κ D p J y := hy.mono hCD (eqOn_refl _ _)
+  by_cases hαJ : α ∈ J
+  · -- The points at the times `σ m` converge to a point of the causal past, which they avoid
+    -- the `r`-thickening of.
+    have hσψ := hlim.comp hψ.tendsto_atTop
+    have h := hconv α hαJ (fun m ↦ σ (φ (ψ m))) (fun m ↦ ⟨le_rfl, (hσI _).2⟩) hσψ
+    exact isOpen_thickening.isClosed_compl.mem_of_tendsto (hσψ.prodMk_nhds h)
+      (.of_forall fun m ↦ hσout _) (self_subset_thickening hr _ (hyD.mem_causalPast hαJ))
+  · -- A past-inextendible extension of `y` in `D` is defined on `[t₀, p.1]`, and on `[α, p.1]`
+    -- it extends `y` within `C`.
+    obtain ⟨J', z, hJJ', hzy, hz, hzinext⟩ := hyD.exists_isPastInextendible
+    obtain ⟨rfl, -⟩ := hzinext.eq_Icc_and_mem_of_mem_futureDomainOfDependence hz hD hS hp
+    have hsub : Icc α p.1 ⊆ Icc t₀ p.1 := Icc_subset_Icc_left hα.1
+    have hzC : IsPastCausalCurve κ C p (Icc α p.1) z :=
+      hz.restrict ordConnected_Icc hsub ⟨hα.2, le_rfl⟩ (fun t ht ↦ ⟨self_subset_cthickening _
+        (hz.mem_causalPast (hsub ht)), (hDUZ ▸ hz.mem t (hsub ht)).2⟩) fun _ _ ↦ rfl
+    exact hαJ (isPastInextendible_iff.1 (hinext hαJ) _ _ hzC hJ hzy ▸ left_mem_Icc.2 hα.2)
 
 /-! ### Dilations and translations -/
 

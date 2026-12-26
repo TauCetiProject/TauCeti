@@ -29,12 +29,16 @@ The curves `x m` are defined on different intervals, so convergence to `y` at a 
 ## Main results
 
 * `TauCeti.CompressibleEuler.isCausalCurve_of_tendsto`: a limit of causal curves in a compact set,
-  on intervals with convergent ends, is causal.
+  on intervals with convergent ends, is causal. More generally, by
+  `TauCeti.CompressibleEuler.isCausalCurve_of_tendsto_add`, so is a limit of causal curves of cone
+  fields `(c + ε m, v)` with `ε m → 0`.
 * `TauCeti.CompressibleEuler.exists_strictMono_tendstoUniformlyOn_of_isCausalCurve`: a sequence of
   causal curves on `[a, b]` in a compact set has a subsequence converging uniformly to a causal
   curve.
 * `TauCeti.CompressibleEuler.exists_strictMono_tendsto_of_isPastCausalCurve`: the limit curve
   theorem for past causal curves with convergent end points and starting times.
+* `TauCeti.CompressibleEuler.exists_strictMono_tendsto_of_isPastCausalCurve_add`: the limit curve
+  theorem in a compact set for past causal curves of cone fields `(c + ε m, v)` with `ε m → 0`.
 
 ## References
 
@@ -55,13 +59,15 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 /-! ### Limits in a compact set -/
 
-/-- **Limits of causal curves are causal.** Let the cone field be continuous on the compact set `K`,
-and let `x m` be causal curves in `K` on intervals `[a m, b m]` whose ends converge to `α` and `β`.
-If `x m (u m) → y s` whenever `u m ∈ [a m, b m]` and `u m → s ∈ [α, β]`, then `y` is a causal curve
-in `K` on `[α, β]`. -/
-theorem isCausalCurve_of_tendsto (hK : IsCompact K) (hκ : ContinuousOn κ K) {a b : ℕ → ℝ}
-    {α β : ℝ} (ha : Tendsto a atTop (𝓝 α)) (hb : Tendsto b atTop (𝓝 β)) (hab : ∀ m, a m ≤ b m)
-    {x : ℕ → ℝ → E} (hx : ∀ m, IsCausalCurve κ K (Icc (a m) (b m)) (x m)) {y : ℝ → E}
+/-- **Limits of causal curves for shrinking cones are causal.** Let the cone field `κ = (c, v)` be
+continuous on the compact set `K`, let `ε m → 0`, and let `x m` be causal curves in `K` for the
+wider cone fields `(c + ε m, v)`, on intervals `[a m, b m]` whose ends converge to `α` and `β`. If
+`x m (u m) → y s` whenever `u m ∈ [a m, b m]` and `u m → s ∈ [α, β]`, then `y` is a causal curve of
+`κ` in `K` on `[α, β]`. -/
+theorem isCausalCurve_of_tendsto_add (hK : IsCompact K) (hκ : ContinuousOn κ K) {ε : ℕ → ℝ}
+    (hε : Tendsto ε atTop (𝓝 0)) {a b : ℕ → ℝ} {α β : ℝ} (ha : Tendsto a atTop (𝓝 α))
+    (hb : Tendsto b atTop (𝓝 β)) (hab : ∀ m, a m ≤ b m) {x : ℕ → ℝ → E}
+    (hx : ∀ m, IsCausalCurve (fun q ↦ κ q + (ε m, 0)) K (Icc (a m) (b m)) (x m)) {y : ℝ → E}
     (hy : ∀ s ∈ Icc α β, ∀ u : ℕ → ℝ, (∀ m, u m ∈ Icc (a m) (b m)) → Tendsto u atTop (𝓝 s) →
       Tendsto (fun m ↦ x m (u m)) atTop (𝓝 (y s))) : IsCausalCurve κ K (Icc α β) y := by
   have := FiniteDimensional.completeSpace ℝ E
@@ -85,7 +91,7 @@ theorem isCausalCurve_of_tendsto (hK : IsCompact K) (hκ : ContinuousOn κ K) {a
     filter_upwards [ha.eventually_lt_const (hs.1.trans_lt hr.1),
       hb.eventually_const_lt (hr.2.trans_le ht.2)] with m h₁ h₂
     simp only [u, projIcc_of_mem (hab m) ⟨h₁.le, h₂.le⟩]
-  -- The integral inequalities pass to the limit.
+  -- The integral inequalities, with the error `ε m (u t m - u s m)`, pass to the limit.
   have hcont := Eventually.of_forall (f := atTop) fun m ↦ (hx m).continuousOn.mono (hsub m)
   have hmem := Eventually.of_forall (f := atTop) fun m r hr ↦ (hx m).mem r (hsub m hr)
   have hmem' (r : ℝ) (hr : r ∈ Ioo s t) := hyK r (hsub' (Ioo_subset_Icc_self hr))
@@ -93,8 +99,30 @@ theorem isCausalCurve_of_tendsto (hK : IsCompact K) (hκ : ContinuousOn κ K) {a
     (hut t ht) (.of_forall hmono) hcont hmem hmem' hpt
   have hc := tendsto_intervalIntegral_comp_of_tendsto_endpoints (μ := volume) hK hκ.fst (hut s hs)
     (hut t ht) (.of_forall hmono) hcont hmem hmem' hpt
-  exact le_of_tendsto_of_tendsto' (((hlim t ht).sub (hlim s hs)).sub hv).norm hc
-    fun m ↦ (hx m).norm_sub_sub_integral_le hκ (hu s m) (hu t m) (hmono m)
+  have hbound (m : ℕ) : ‖x m (u t m) - x m (u s m) - ∫ r in u s m..u t m, (κ (r, x m r)).2‖ ≤
+      (∫ r in u s m..u t m, (κ (r, x m r)).1) + (u t m - u s m) * ε m := by
+    have h := (hx m).norm_sub_sub_integral_le (hκ.add continuousOn_const) (hu s m) (hu t m)
+      (hmono m)
+    have hcm : ContinuousOn (fun r ↦ (κ (r, x m r)).1) (Icc (u s m) (u t m)) :=
+      (hκ.comp (continuousOn_id.prodMk (hx m).continuousOn) (hx m).mem).fst.mono (hsub m)
+    simp only [Prod.snd_add, add_zero, Prod.fst_add] at h
+    rwa [intervalIntegral.integral_add (hcm.intervalIntegrable_of_Icc (hmono m))
+      intervalIntegrable_const, intervalIntegral.integral_const, smul_eq_mul] at h
+  have herr := hc.add (((hut t ht).sub (hut s hs)).mul hε)
+  rw [mul_zero, add_zero] at herr
+  exact le_of_tendsto_of_tendsto' (((hlim t ht).sub (hlim s hs)).sub hv).norm herr hbound
+
+/-- **Limits of causal curves are causal.** Let the cone field be continuous on the compact set `K`,
+and let `x m` be causal curves in `K` on intervals `[a m, b m]` whose ends converge to `α` and `β`.
+If `x m (u m) → y s` whenever `u m ∈ [a m, b m]` and `u m → s ∈ [α, β]`, then `y` is a causal curve
+in `K` on `[α, β]`. -/
+theorem isCausalCurve_of_tendsto (hK : IsCompact K) (hκ : ContinuousOn κ K) {a b : ℕ → ℝ}
+    {α β : ℝ} (ha : Tendsto a atTop (𝓝 α)) (hb : Tendsto b atTop (𝓝 β)) (hab : ∀ m, a m ≤ b m)
+    {x : ℕ → ℝ → E} (hx : ∀ m, IsCausalCurve κ K (Icc (a m) (b m)) (x m)) {y : ℝ → E}
+    (hy : ∀ s ∈ Icc α β, ∀ u : ℕ → ℝ, (∀ m, u m ∈ Icc (a m) (b m)) → Tendsto u atTop (𝓝 s) →
+      Tendsto (fun m ↦ x m (u m)) atTop (𝓝 (y s))) : IsCausalCurve κ K (Icc α β) y :=
+  isCausalCurve_of_tendsto_add hK hκ tendsto_const_nhds ha hb hab
+    (fun m ↦ by simpa only [Prod.mk_zero_zero, add_zero] using hx m) hy
 
 /-- Let `x m` be causal curves whose restrictions to `[a j m, b j m]` lie in a compact set `K j`,
 for each `j : ℕ`. Then a subsequence of the restrictions converges locally uniformly for every `j`,
@@ -376,5 +404,52 @@ theorem exists_strictMono_tendsto_of_isPastCausalCurve (hD : IsLocallyClosed D)
   exact ⟨fun m ↦ φ m + N, fun _ _ hij ↦ Nat.add_lt_add_right (hφ hij) N, _, y, hyc,
     iUnion_subset fun j ↦ Icc_subset_Icc_left (h.mem_Icc_lim j).1,
     fun s hs u hu hus ↦ h.tendsto_apply_of_mem_iUnion hy hs hu hus, h.isPastInextendible hy⟩
+
+/-- **The limit curve theorem for shrinking cones in a compact set.** Let `κ = (c, v)` be continuous
+on the compact set `K`, let `ε m → 0`, and let `x m` be past causal curves in `K` of the wider cone
+fields `(c + ε m, v)`, on `[a m, p.1]` and ending at `p`, with `a m → α`. Then there are a
+subsequence `φ`, an interval `J ⊆ [α, p.1]` containing `p.1` and a past causal curve `y` of `κ` in
+`K` on `J` ending at `p` such that `x (φ m) (u m) → y s` whenever `u m ∈ [a (φ m), p.1]` and
+`u m → s ∈ J`. If `α ∉ J`, then `y` is past-inextendible in `K`. -/
+theorem exists_strictMono_tendsto_of_isPastCausalCurve_add (hK : IsCompact K)
+    (hκ : ContinuousOn κ K) {ε : ℕ → ℝ} (hε : Tendsto ε atTop (𝓝 0)) {a : ℕ → ℝ} {α : ℝ}
+    (ha : Tendsto a atTop (𝓝 α)) {p : ℝ × E} (hp : p ∈ K) {x : ℕ → ℝ → E}
+    (hx : ∀ m, IsPastCausalCurve (fun q ↦ κ q + (ε m, 0)) K p (Icc (a m) p.1) (x m)) :
+    ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ (J : Set ℝ) (y : ℝ → E), IsPastCausalCurve κ K p J y ∧
+      J ⊆ Icc α p.1 ∧
+      (∀ s ∈ J, ∀ u : ℕ → ℝ, (∀ m, u m ∈ Icc (a (φ m)) p.1) → Tendsto u atTop (𝓝 s) →
+        Tendsto (fun m ↦ x (φ m) (u m)) atTop (𝓝 (y s))) ∧
+      (α ∉ J → IsPastInextendible κ K p J y) := by
+  -- All the curves, and those of `κ`, are causal for one wider cone field `(c + B, v)`.
+  obtain ⟨B, hB⟩ := hε.bddAbove_range
+  have hcone {e : ℝ} (he : e ≤ max B 0) (z : ℝ × E) : (κ z + (e, 0)).1 +
+      ‖(κ z + (e, 0)).2 - (κ z + (max B 0, 0)).2‖ ≤ (κ z + (max B 0, 0)).1 := by
+    simp only [Prod.fst_add, Prod.snd_add, add_zero, sub_self, norm_zero]
+    linarith
+  obtain ⟨φ, hφ, J, y, hy, hJ, hconv, hinext⟩ := exists_strictMono_tendsto_of_isPastCausalCurve
+    (κ := fun q ↦ κ q + (max B 0, 0)) (p := fun _ ↦ p) hK.isClosed.isLocallyClosed
+    (hκ.add continuousOn_const) ha tendsto_const_nhds hp fun m ↦
+      ⟨(hx m).toIsCausalCurve.mono_cone fun z _ ↦
+        hcone ((hB (mem_range_self m)).trans (le_max_left _ _)) z, (hx m).isGreatest,
+        (hx m).apply_fst⟩
+  -- On each compact subinterval of `J` the limit is causal for `κ` itself.
+  have hyκ : IsCausalCurve κ K J y := by
+    refine isCausalCurve_of_forall_Icc hy.ordConnected fun s hs t ht hst ↦ ?_
+    have ht' : t ≤ p.1 := (hJ ht).2
+    have hmax {b : ℝ} (hb : α ≤ b) : Tendsto (fun m ↦ max b (a (φ m))) atTop (𝓝 b) := by
+      have h := (tendsto_const_nhds (x := b)).max (ha.comp hφ.tendsto_atTop)
+      rwa [max_eq_left hb] at h
+    have hsub (m : ℕ) : Icc (max s (a (φ m))) (max t (a (φ m))) ⊆ Icc (a (φ m)) p.1 :=
+      Icc_subset_Icc (le_max_right _ _) (max_le ht' (hx (φ m)).isGreatest.1.1)
+    refine isCausalCurve_of_tendsto_add hK hκ (hε.comp hφ.tendsto_atTop) (hmax (hJ hs).1)
+      (hmax ((hJ hs).1.trans hst)) (fun m ↦ max_le_max hst le_rfl) (x := fun m ↦ x (φ m))
+      (fun m ↦ (hx (φ m)).toIsCausalCurve.restrict ordConnected_Icc (hsub m)
+        (fun r hr ↦ (hx (φ m)).mem r (hsub m hr)) fun _ _ ↦ rfl) fun r hr u hu hur ↦ ?_
+    exact hconv r (hy.ordConnected.out hs ht hr) u (fun m ↦ hsub m (hu m)) hur
+  refine ⟨φ, hφ, J, y, ⟨hyκ, hy.isGreatest, hy.apply_fst⟩, hJ, hconv, fun hα ↦ ?_⟩
+  exact isPastInextendible_iff.2 fun J' z hz ↦ isPastInextendible_iff.1 (hinext hα) J' z
+    ⟨hz.toIsCausalCurve.mono_cone fun w _ ↦ by
+      simpa only [Prod.mk_zero_zero, add_zero] using hcone (le_max_right B 0) w, hz.isGreatest,
+      hz.apply_fst⟩
 
 end TauCeti.CompressibleEuler
