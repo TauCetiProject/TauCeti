@@ -50,8 +50,10 @@ any `p > p₀` with `p > n / 2`, not even for `p = n`: the interior `W^{2,p}` re
 strong solutions needs a regularity hypothesis on the coefficients, such as continuity, under
 which the interior estimate of
 `TauCeti/Analysis/PDE/Regularity/Hessian/ContinuousCoefficient/Basic.lean` holds, or vanishing mean
-oscillation. The ellipticity ratio `1 + b` of the counterexample tends to infinity as
-`n / (2 - γ)` approaches `n`.
+oscillation, under which, for `p₀ > 1` and `p < ∞`, local `W^{2,p₀}` strong solutions with data
+locally in `Lᵖ` are locally in `W^{2,p}`
+(`TauCeti/Analysis/PDE/Regularity/Hessian/VanishingMeanOscillation/Bootstrap.lean`). The ellipticity
+ratio `1 + b` of the counterexample tends to infinity as `n / (2 - γ)` approaches `n`.
 
 The counterexample refutes regularity, not the a priori estimate
 `‖D²u‖_{Lᵖ} ≤ C₀ (‖∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu‖_{Lᵖ} + ⋯)` for functions already in `W^{2,p}`. Its smooth

@@ -100,6 +100,15 @@ theorem smoothL_apply (s : Cₛ^∞⟮𝓘(ℝ, ℂ); F, V⟯) (x : M) :
     (hD.smoothL hDs s).val x = D s x := by
   simp [smoothL]
 
+/-- A smooth section `s` solves `D s = 0` as an equation of smooth `(0,1)`-forms if and only if it
+does so pointwise. -/
+@[simp]
+theorem smoothL_eq_zero_iff (s : Cₛ^∞⟮𝓘(ℝ, ℂ); F, V⟯) : hD.smoothL hDs s = 0 ↔ D s = 0 := by
+  refine ⟨fun h ↦ funext fun x ↦ ?_, fun h ↦ Subtype.ext (ContMDiffSection.ext fun x ↦ ?_)⟩
+  · rw [← hD.smoothL_apply hDs s x, h, ZeroMemClass.coe_zero, ContMDiffSection.coe_zero,
+      Pi.zero_apply]
+  · rw [smoothL_apply, h, ZeroMemClass.coe_zero, ContMDiffSection.coe_zero, Pi.zero_apply]
+
 end IsRealCauchyRiemannOperator
 
 end TauCeti
