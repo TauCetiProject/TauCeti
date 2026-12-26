@@ -142,7 +142,6 @@ variable (E) in
 theorem isPerfectFpAlgebra_residueField (p : ℕ) [CharP 𝓀[E] p] :
     CommAlgCat.isPerfectFpAlgebra p (.of 𝓀[E] 𝓀[Breve E]) := by
   have : Fact p.Prime := ⟨CharP.char_is_prime 𝓀[E] p⟩
-  have : CharP 𝓀[Breve E] p := charP_of_injective_algebraMap (algebraMap 𝓀[E] _).injective p
   exact CommAlgCat.isPerfectFpAlgebra_iff_perfectRing.2 (inferInstanceAs (PerfectRing 𝓀[Breve E] p))
 
 variable (E) in
@@ -170,7 +169,7 @@ theorem geometricPointResidueEquiv_apply (a : 𝓀[Breve E]) :
 /-- **The coefficient ring of a geometric point is `Breve E`.** -/
 noncomputable def coefficientEquiv :
     (coefficientFunctor.{u, u} π).obj (geometricPoint E) ≃ₐ[E] Breve E :=
-  tensorWittEquiv π (geometricPointResidueEquiv E)
+  (isStrictLift_comp_ghostComponent π (geometricPointResidueEquiv E)).tensorEquiv
 
 /-- The isomorphism `L_R ≃ Breve E` extends the isomorphism of `W_π(R)` with the ring of integers of
 `Breve E`, for the residue field `R` of `Breve E`. -/
@@ -182,7 +181,7 @@ theorem coefficientEquiv_tmul (c : E) (x : RamifiedWittVector π
       c • ((isStrictLift_comp_ghostComponent π
         (geometricPointResidueEquiv E)).breveIntegerEquiv x : Breve E) := by
   rw [coefficientEquiv]
-  exact tensorWittEquiv_tmul π (geometricPointResidueEquiv E) c x
+  exact IsStrictLift.tensorEquiv_tmul _ c x
 
 /-- The isomorphism `L_R ≃ Breve E` carries the Frobenius to the arithmetic Frobenius. -/
 theorem coefficientEquiv_frobenius
@@ -190,7 +189,8 @@ theorem coefficientEquiv_frobenius
     coefficientEquiv π (((coefficientFrobenius π).app (geometricPoint E)).hom x) =
       frobenius E (coefficientEquiv π x) := by
   rw [coefficientFrobenius_app_hom, coefficientEquiv]
-  exact tensorWittEquiv_frobenius π (geometricPointResidueEquiv E) x
+  exact IsStrictLift.tensorEquiv_frobenius _
+    (comp_ghostComponent_frobenius π (geometricPointResidueEquiv E)) x
 
 end MaxUnramifiedCompletion
 

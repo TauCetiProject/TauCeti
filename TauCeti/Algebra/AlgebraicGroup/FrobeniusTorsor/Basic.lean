@@ -11,11 +11,11 @@ public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Galois.Torsor
 /-!
 # Torsors with a Frobenius
 
-Let `G = Spec H` be an affine group over `k`, let `L` be a commutative `k`-algebra and let `σ` be a
-`k`-algebra endomorphism of `L`. A **`σ`-torsor** is a `G`-torsor `P` over `Spec L` together with an
-isomorphism `P ≅ σ^* P` of `G`-torsors. For a nonarchimedean local field `k` with uniformizer `π`,
-the case `L = k ⊗ W_π(R)`, for a perfect algebra `R` over the residue field of `k`, with its
-Frobenius `σ`, gives the families of `G`-isocrystals over `R`.
+Let `G = Spec H` be a flat affine group over `k`, let `L` be a commutative `k`-algebra and let `σ`
+be a `k`-algebra endomorphism of `L`. A **`σ`-torsor** is a `G`-torsor `P` over `Spec L` together
+with an isomorphism `P ≅ σ^* P` of `G`-torsors. For a nonarchimedean local field `k` with
+uniformizer `π`, the case `L = k ⊗ W_π(R)`, for a perfect algebra `R` over the residue field of `k`,
+with its Frobenius `σ`, gives the families of `G`-isocrystals over `R`.
 
 On coordinate rings, `P` is a comodule algebra `A` with `TauCeti.ComoduleAlgebra.IsTorsor k H L A`,
 and a map `P → σ^* P` is a `σ`-semilinear endomorphism `frob` of the `k`-algebra `A` that
@@ -55,7 +55,7 @@ universe u v w
 
 variable {k : Type w} [CommSemiring k]
 
-/-- **A `G`-torsor with a Frobenius**, for the affine group `G = Spec H` over `k`, and for an
+/-- **A `G`-torsor with a Frobenius**, for a flat affine group `G = Spec H` over `k`, and for an
 endomorphism `σ` of a `k`-algebra `L`: a `G`-torsor `P` over `Spec L` with an isomorphism
 `P ≅ σ^* P`. It is given by the coordinate ring of `P` and the `σ`-semilinear endomorphism of it
 whose linearization is the map of coordinate rings of the isomorphism. -/

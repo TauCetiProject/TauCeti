@@ -7,18 +7,23 @@ module
 
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.BaseChange
 
+import TauCeti.Algebra.Bialgebra.FaithfullyFlat
+import TauCeti.LinearAlgebra.TensorProduct.Tower
+import TauCeti.RingTheory.TensorProduct.Maps
+
 /-!
 # Affine torsors as comodule algebras
 
 Let `H` be an `R`-bialgebra, let `A` be a commutative `H`-comodule algebra and let `B` be an
-algebra over which `A` is an algebra. If `H` is the coordinate ring of an affine group `G`, then
-`X = Spec A` is a `G`-torsor over `Y = Spec B` for the faithfully flat topology exactly when `B`
-acts on `A` by coinvariants, `A` is faithfully flat over `B`, and the Galois map
-`A ⊗[B] A → A ⊗[R] H` is bijective. This file bundles the three conditions as
-`TauCeti.ComoduleAlgebra.IsTorsor`.
+algebra over which `A` is an algebra. If `H` is the coordinate ring of a flat affine group `G`, for
+instance of any affine group over a field, then `X = Spec A` is a `G`-torsor over `Y = Spec B` for
+the faithfully flat topology exactly when `B` acts on `A` by coinvariants, `A` is faithfully flat
+over `B`, and the Galois map `A ⊗[B] A → A ⊗[R] H` is bijective. This file bundles the three
+conditions as `TauCeti.ComoduleAlgebra.IsTorsor`. If `G` is not flat, they are sufficient but not
+necessary: the trivial torsor `G` is then not flat over the base.
 
-Torsors are stable under base change, the group itself is a torsor over the base ring, and an
-equivariant morphism between two torsors over the same base is an isomorphism. For the last
+Torsors are stable under base change, a flat affine group is itself a torsor over the base ring, and
+an equivariant morphism between two torsors over the same base is an isomorphism. For the last
 statement let `f : A → A'` be the algebra map of the morphism. The base change along `f` of the
 Galois map of `A` is the composite of the base change `A' ⊗[B] A → A' ⊗[B] A'` of `f` and the Galois
 map of `A'`. So the base change of `f` along the faithfully flat map `B → A'` is bijective.
@@ -30,8 +35,8 @@ map of `A'`. So the base change of `f` along the faithfully flat map `B → A'` 
 ## Main results
 
 * `TauCeti.ComoduleAlgebra.IsTorsor.baseChange`: the base change of a torsor is a torsor.
-* `TauCeti.ComoduleAlgebra.isTorsor_self`: a faithfully flat commutative Hopf algebra is a torsor
-  over the base ring.
+* `TauCeti.ComoduleAlgebra.isTorsor_self`: a flat commutative Hopf algebra is a torsor over the base
+  ring.
 * `TauCeti.ComoduleAlgebra.IsTorsor.bijective_of_coact_eq`: a map of torsors over the same base
   is bijective.
 
@@ -53,7 +58,7 @@ variable (R H B A : Type*) [CommSemiring R] [Semiring H] [Bialgebra R H] [CommRi
 
 /-- The comodule algebra `A` over `H` is a **torsor over `B`**: the algebra `B` acts on `A` by
 coinvariants, `A` is faithfully flat over `B`, and the Galois map `A ⊗[B] A → A ⊗[R] H` is
-bijective. For `H` the coordinate ring of an affine group `G`, this says that `Spec A` is a
+bijective. For `H` the coordinate ring of a flat affine group `G`, this says that `Spec A` is a
 `G`-torsor over `Spec B` for the faithfully flat topology. -/
 structure IsTorsor : Prop where
   /-- The base acts by coinvariants. -/
@@ -110,28 +115,28 @@ theorem bijective_of_coact_eq (hA' : IsTorsor R H B A')
   have hcancel (x : A ⊗[R] H) :
       TensorProduct.AlgebraTensorModule.cancelBaseChange R A A' A' H (1 ⊗ₜ x) =
         Algebra.TensorProduct.map (f.restrictScalars R) (AlgHom.id R H) x := by
-    induction x with
-    | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
-    | tmul a h => simp [Algebra.smul_def, RingHom.algebraMap_toAlgebra]
+    have hA : IsScalarTower.toAlgHom R A A' = f.restrictScalars R := by
+      ext
+      simp [RingHom.algebraMap_toAlgebra]
+    rw [TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul_eq_smul_rTensor, one_smul,
+      AlgHom.rTensor_toLinearMap_apply, hA]
   have he : e.toLinearMap =
       (galoisMap B hA'.algebraMap_mem).toLinearMap ∘ₗ f.toLinearMap.baseChange A' := by
     ext a
     simp [e, hcancel, hβ', hf, ← Algebra.TensorProduct.one_def]
-  have hF : Function.Bijective (f.toLinearMap.lTensor A') := by
-    refine (Function.Bijective.of_comp_iff' hA'.bijective_galoisMap _).1 ?_
-    have := e.bijective
-    rwa [← LinearEquiv.coe_toLinearMap, he] at this
-  exact ⟨(Module.FaithfullyFlat.lTensor_injective_iff_injective B A' _).1 hF.1,
-    (Module.FaithfullyFlat.lTensor_surjective_iff_surjective B A' _).1 hF.2⟩
+  refine (Module.FaithfullyFlat.lTensor_bijective_iff_bijective B A' f.toLinearMap).1 <|
+    (Function.Bijective.of_comp_iff' hA'.bijective_galoisMap _).1 ?_
+  have := e.bijective
+  rwa [← LinearEquiv.coe_toLinearMap, he] at this
 
 end IsTorsor
 
-/-- **The trivial torsor over the base ring.** A faithfully flat commutative Hopf algebra is a
-torsor over the base ring for the coaction by its comultiplication. -/
+/-- **The trivial torsor over the base ring.** A flat commutative Hopf algebra is a torsor over the
+base ring for the coaction by its comultiplication. -/
 theorem isTorsor_self (R H : Type*) [CommRing R] [CommRing H] [HopfAlgebra R H]
-    [Module.FaithfullyFlat R H] : IsTorsor R H R H where
+    [Module.Flat R H] : IsTorsor R H R H where
   algebraMap_mem r := (coinvariants R H H).algebraMap_mem r
-  faithfullyFlat := inferInstance
+  faithfullyFlat := Bialgebra.faithfullyFlat_of_flat
   bijective_galoisMap := galoisMap_self_bijective
 
 end TauCeti.ComoduleAlgebra

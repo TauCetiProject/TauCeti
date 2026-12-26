@@ -9,10 +9,12 @@ public import Mathlib.Algebra.Category.CommAlgCat.Basic
 public import TauCeti.Algebra.AlgebraicGroup.FrobeniusTorsor.Basic
 public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
 
+import TauCeti.RingTheory.TensorProduct.Maps
+
 /-!
 # Pullback of torsors with a Frobenius
 
-Let `G = Spec H` be an affine group over `k`, and let `θ : L → L'` be a map of commutative
+Let `G = Spec H` be a flat affine group over `k`, and let `θ : L → L'` be a map of commutative
 `k`-algebras that intertwines the endomorphisms `σ` of `L` and `σ'` of `L'`. The pullback along `θ`
 of a `G`-torsor `P` over `L` with a Frobenius over `σ` is a `G`-torsor over `L'` with a Frobenius
 over `σ'`. Its coordinate ring is `L' ⊗[L, θ] A`, for `A` that of `P`, and its Frobenius is
@@ -92,12 +94,15 @@ private noncomputable def baseChange (P : FrobeniusTorsor H σ) (σ' : L' →ₐ
       induction x with
       | add x y hx hy => simp only [map_add, hx, hy]
       | tmul l a =>
-        rw [baseChangeFrob_tmul]
-        simp only [ComoduleAlgebra.coact_baseChange,
-          ComoduleAlgebra.baseChangeCoact_tmul_eq_rTensor, P.coact_frob]
-        induction Comodule.coact (R := k) (C := H) a with
-        | add x y hx hy => simp only [map_add, hx, hy]
-        | tmul a h => simp [baseChangeFrob_tmul] }
+        have hfrob : (TensorProduct.mk L L' P.carrier (σ' l)).restrictScalars k ∘ₗ
+            P.frob.toLinearMap = (P.baseChangeFrob σ' h).toLinearMap ∘ₗ
+              (TensorProduct.mk L L' P.carrier l).restrictScalars k :=
+          LinearMap.ext fun a ↦ (P.baseChangeFrob_tmul σ' h l a).symm
+        rw [baseChangeFrob_tmul, ComoduleAlgebra.coact_baseChange,
+          ComoduleAlgebra.coact_baseChange, ComoduleAlgebra.baseChangeCoact_tmul_eq_rTensor,
+          ComoduleAlgebra.baseChangeCoact_tmul_eq_rTensor, P.coact_frob,
+          ← AlgHom.rTensor_toLinearMap_apply, ← AlgHom.rTensor_toLinearMap_apply,
+          ← LinearMap.rTensor_comp_apply, ← LinearMap.rTensor_comp_apply, hfrob] }
 
 /-- The map `a ↦ 1 ⊗ a`, as a map of algebras over `k`. -/
 private noncomputable def baseChangeInclude (P : FrobeniusTorsor H σ) :
@@ -119,11 +124,10 @@ private theorem coact_baseChangeInclude (P : FrobeniusTorsor H σ) (a : P.carrie
     Comodule.coact (R := k) (C := H) (P.baseChangeInclude (L' := L') a) =
       Algebra.TensorProduct.map P.baseChangeInclude (AlgHom.id k H)
         (Comodule.coact (R := k) (C := H) a) := by
-  simp only [baseChangeInclude_apply, ComoduleAlgebra.coact_baseChange,
-    ComoduleAlgebra.baseChangeCoact_tmul_eq_rTensor]
-  induction Comodule.coact (R := k) (C := H) a with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul a h => simp [baseChangeInclude_apply]
+  have h : (TensorProduct.mk L L' P.carrier 1).restrictScalars k =
+      P.baseChangeInclude.toLinearMap := LinearMap.ext fun a ↦ (P.baseChangeInclude_apply a).symm
+  rw [baseChangeInclude_apply, ComoduleAlgebra.coact_baseChange,
+    ComoduleAlgebra.baseChangeCoact_tmul_eq_rTensor, h, AlgHom.rTensor_toLinearMap_apply]
 
 private theorem baseChangeInclude_frob (P : FrobeniusTorsor H σ) (σ' : L' →ₐ[k] L')
     (h : ∀ l, σ' (algebraMap L L' l) = algebraMap L L' (σ l)) (a : P.carrier) :
@@ -167,14 +171,13 @@ private noncomputable def baseChangeDescAlgHom {P : FrobeniusTorsor H σ} {σ' :
     (h : ∀ l, σ' (algebraMap L L' l) = algebraMap L L' (σ l)) {B : Type*} [CommRing B]
     [Algebra k B] (u : L' →ₐ[k] B) (v : P.carrier →ₐ[k] B)
     (huv : ∀ l, u (algebraMap L L' l) = v (algebraMap L P.carrier l)) :
-    (P.baseChange σ' h).carrier →ₐ[k] B :=
-  letI := (u.toRingHom.comp (algebraMap L L')).toAlgebra
-  haveI : IsScalarTower k L B := .of_algebraMap_eq fun r ↦ by
-    simp [RingHom.algebraMap_toAlgebra, ← IsScalarTower.algebraMap_apply]
-  (Algebra.TensorProduct.lift (R := L) (S := L)
-    { u.toRingHom with commutes' := fun l ↦ by simp [RingHom.algebraMap_toAlgebra] }
-    { v.toRingHom with commutes' := fun l ↦ by simp [RingHom.algebraMap_toAlgebra, huv] }
-    fun _ _ ↦ Commute.all _ _).restrictScalars k
+    (P.baseChange σ' h).carrier →ₐ[k] B where
+  toRingHom := Algebra.TensorProduct.liftRingHom u.toRingHom v.toRingHom (RingHom.ext huv)
+  commutes' r := by
+    have : Algebra.TensorProduct.liftRingHom u.toRingHom v.toRingHom (RingHom.ext huv)
+        (algebraMap k (L' ⊗[L] P.carrier) r) = algebraMap k B r := by
+      simp [Algebra.TensorProduct.algebraMap_apply]
+    exact this
 
 private theorem baseChangeDescAlgHom_mul {P : FrobeniusTorsor H σ} {σ' : L' →ₐ[k] L'}
     (h : ∀ l, σ' (algebraMap L L' l) = algebraMap L L' (σ l)) {B : Type*} [CommRing B]
@@ -182,11 +185,10 @@ private theorem baseChangeDescAlgHom_mul {P : FrobeniusTorsor H σ} {σ' : L' �
     (huv : ∀ l, u (algebraMap L L' l) = v (algebraMap L P.carrier l)) (l : L') (a : P.carrier) :
     baseChangeDescAlgHom h u v huv (algebraMap L' _ l * (P.toBaseChange σ' h).toAlgHom a) =
       u l * v a := by
-  let := (u.toRingHom.comp (algebraMap L L')).toAlgebra
   rw [algebraMap_mul_toBaseChange]
-  -- `baseChangeDescAlgHom` is by definition the lift of `u` and `v` to `L' ⊗[L] P.carrier`. This is
-  -- not a rewriting step, since the lift is not stated for the ring of `P.baseChange σ' h`.
-  exact Algebra.TensorProduct.lift_tmul (R := L) (S := L) _ _ (fun _ _ ↦ Commute.all _ _) l a
+  -- `baseChangeDescAlgHom` is by definition `liftRingHom` on `L' ⊗[L] P.carrier`. This is not a
+  -- rewriting step, since `liftRingHom` is not stated for the ring of `P.baseChange σ' h`.
+  exact Algebra.TensorProduct.liftRingHom_tmul u.toRingHom v.toRingHom (RingHom.ext huv) l a
 
 private theorem baseChangeDescAlgHom_algebraMap {P : FrobeniusTorsor H σ} {σ' : L' →ₐ[k] L'}
     (h : ∀ l, σ' (algebraMap L L' l) = algebraMap L L' (σ l)) {B : Type*} [CommRing B]
