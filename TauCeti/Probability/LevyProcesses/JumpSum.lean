@@ -9,7 +9,7 @@ public import TauCeti.Probability.LevyProcesses.SmallTime
 import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
 import Mathlib.Probability.Independence.Integration
 import Mathlib.Probability.Moments.Variance
-import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
+import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.UniformIntegrable
 import TauCeti.Topology.Order.Cadlag.GridSum
 
@@ -68,10 +68,10 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X : ℝ≥0 �
 
 namespace IsLevyProcessInLaw
 
-/-- A bounded continuous function of a random variable is integrable under a Lévy process in
-law, whose measure is a probability measure. -/
-private lemma integrable_comp (hX : IsLevyProcessInLaw X P) (g : ℝ →ᵇ ℝ) {Y : Ω → ℝ}
-    (hY : Measurable Y) : Integrable (fun ω ↦ g (Y ω)) P :=
+/-- A bounded continuous function of a random variable is square-integrable under a Lévy process
+in law, whose measure is a probability measure. -/
+private lemma memLp_two_comp (hX : IsLevyProcessInLaw X P) (g : ℝ →ᵇ ℝ) {Y : Ω → ℝ}
+    (hY : Measurable Y) : MemLp (fun ω ↦ g (Y ω)) 2 P :=
   have := hX.isProbabilityMeasure
   .of_bound (g.continuous.measurable.comp hY).aestronglyMeasurable ‖g‖
     (ae_of_all _ fun _ ↦ g.norm_coe_le_norm _)
@@ -90,9 +90,10 @@ private lemma integral_sum_grid (hX : IsLevyProcessInLaw X P) (g : ℝ →ᵇ �
     (n : ℕ) :
     ∫ ω, ∑ i ∈ range n, g (X (a + ((i + 1 : ℕ) : ℝ≥0) * c) ω - X (a + i * c) ω) ∂P =
       n * ∫ ω, g (X c ω) ∂P := by
-  rw [integral_finsetSum _ fun i _ ↦ hX.integrable_comp g
+  have := hX.isProbabilityMeasure
+  rw [integral_finsetSum _ fun i _ ↦ (hX.memLp_two_comp g
     (Y := fun ω ↦ X (a + ((i + 1 : ℕ) : ℝ≥0) * c) ω - X (a + i * c) ω)
-    ((hX.measurable _).sub (hX.measurable _))]
+    ((hX.measurable _).sub (hX.measurable _))).integrable one_le_two]
   simp only [hX.integral_comp_grid g a c, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
 
 /-- The second moment of the sum of `g` over the increments of `X` along the grid `a + i c`,
@@ -107,9 +108,7 @@ private lemma integral_sum_grid_sq_le (hX : IsLevyProcessInLaw X P) (g : ℝ →
   have hDm (i : ℕ) : Measurable (D i) := (hX.measurable _).sub (hX.measurable _)
   have hind := hX.hasIndepIncrements.nat (t := fun i : ℕ ↦ a + i * c)
     fun i j hij ↦ by dsimp only; gcongr
-  have hL2 (i : ℕ) : MemLp (fun ω ↦ g (D i ω)) 2 P :=
-    .of_bound (g.continuous.measurable.comp (hDm i)).aestronglyMeasurable ‖g‖
-      (ae_of_all _ fun _ ↦ g.norm_coe_le_norm _)
+  have hL2 (i : ℕ) : MemLp (fun ω ↦ g (D i ω)) 2 P := hX.memLp_two_comp g (hDm i)
   have hsum : (fun ω ↦ ∑ i ∈ range n, g (D i ω)) = ∑ i ∈ range n, fun ω ↦ g (D i ω) := by
     ext ω; simp only [Finset.sum_apply]
   have hvar : variance (fun ω ↦ ∑ i ∈ range n, g (D i ω)) P ≤ n * ∫ ω, (g * g) (X c ω) ∂P := by
@@ -148,13 +147,12 @@ private lemma tendsto_mul_integral_div (hX : IsLevyProcessInLaw X P)
 
 /-- The sums of a bounded continuous `f`, zero near `0`, over the increments of `X` along the
 uniform grids of `[a, b]`, `a < b`, are bounded in `L²`. -/
-private lemma exists_eLpNorm_sum_grid_le (hX : IsLevyProcessInLaw X P)
-    (hT : HasLevyTriplet (P.map (X 1)) T) (f : ℝ →ᵇ ℝ) (hf : ∃ ε > 0, ∀ x, |x| < ε → f x = 0)
-    {a b : ℝ≥0} (hab : a < b) :
+private lemma exists_eLpNorm_sum_grid_le (hX : IsLevyProcessInLaw X P) (f : ℝ →ᵇ ℝ)
+    (hf : ∃ ε > 0, ∀ x, |x| < ε → f x = 0) {a b : ℝ≥0} (hab : a < b) :
     ∃ M : ℝ, ∀ n : ℕ, eLpNorm (fun ω ↦ ∑ i ∈ range n,
       f (X (a + ((i + 1 : ℕ) : ℝ≥0) * ((b - a) / n)) ω - X (a + i * ((b - a) / n)) ω)) 2 P ≤
         ENNReal.ofReal M := by
-  have := hX.isProbabilityMeasure
+  obtain ⟨T, hT⟩ := hX.exists_hasLevyTriplet
   obtain ⟨ε, hε, hf0⟩ := hf
   -- `n E f²(X ((b - a) / n))` and `n E f(X ((b - a) / n))` converge, hence are bounded.
   obtain ⟨A, hA⟩ := (hX.tendsto_mul_integral_div hT (f * f)
@@ -164,24 +162,12 @@ private lemma exists_eLpNorm_sum_grid_le (hX : IsLevyProcessInLaw X P)
   refine ⟨√(A + B ^ 2), fun n ↦ ?_⟩
   set S : Ω → ℝ := fun ω ↦ ∑ i ∈ range n,
     f (X (a + ((i + 1 : ℕ) : ℝ≥0) * ((b - a) / n)) ω - X (a + i * ((b - a) / n)) ω)
-  have hSm : Measurable S := Finset.measurable_sum _ fun i _ ↦
-    f.continuous.measurable.comp ((hX.measurable _).sub (hX.measurable _))
+  have hS : MemLp S 2 P := memLp_finsetSum _ fun i _ ↦
+    hX.memLp_two_comp f ((hX.measurable _).sub (hX.measurable _))
   have hle : ∫ ω, S ω ^ 2 ∂P ≤ A + B ^ 2 :=
     (hX.integral_sum_grid_sq_le f a ((b - a) / n) n).trans (add_le_add (hA ⟨n, rfl⟩)
       (by rw [← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg _) (hB ⟨n, rfl⟩) 2))
-  -- `|S| ≤ n ‖f‖`, so `S²` is integrable.
-  have hint : Integrable (fun ω ↦ S ω ^ 2) P :=
-    .of_bound (hSm.pow_const 2).aestronglyMeasurable ((n * ‖f‖) ^ 2) (ae_of_all _ fun ω ↦ by
-      rw [Real.norm_eq_abs, abs_pow]
-      refine pow_le_pow_left₀ (abs_nonneg _) ((Finset.abs_sum_le_sum_abs _ _).trans ?_) 2
-      simpa using Finset.sum_le_card_nsmul (range n) _ ‖f‖ fun i _ ↦
-        (Real.norm_eq_abs _ ▸ f.norm_coe_le_norm _))
-  refine (memLp_two_and_eLpNorm_le_of_lintegral_sq_le hSm.aestronglyMeasurable
-    (Real.sqrt_nonneg _) ?_).2
-  rw [Real.sq_sqrt ((integral_nonneg fun _ ↦ sq_nonneg _).trans hle)]
-  simp only [Real.norm_eq_abs, sq_abs]
-  rw [← ofReal_integral_eq_lintegral_ofReal hint (ae_of_all _ fun _ ↦ sq_nonneg _)]
-  exact ENNReal.ofReal_le_ofReal hle
+  simpa using hS.eLpNorm_two_le_ofReal_mul_sqrt zero_le_one (c := A + B ^ 2) (by simpa using hle)
 
 end IsLevyProcessInLaw
 
@@ -213,7 +199,7 @@ private lemma integrable_and_integral_finsum_mem_jump (hX : IsLevyProcess X P)
     simp [Ioc_eq_empty (not_lt.2 hba), tsub_eq_zero_of_le hba]
   -- The sums of `f` over the increments along the uniform grids converge to the sum over the
   -- jumps almost surely and stay bounded in `L²`, so their expectations converge.
-  obtain ⟨M, hM⟩ := hX.exists_eLpNorm_sum_grid_le hT f hf hab
+  obtain ⟨M, hM⟩ := hX.exists_eLpNorm_sum_grid_le f hf hab
   obtain ⟨hint, hconv⟩ := integrable_and_tendsto_integral_of_eLpNorm_le ENNReal.one_lt_two
     ENNReal.ofReal_ne_top hM (hX.ae_tendsto_sum_grid f hf hab.le)
   -- Their expectations are `n E f(X ((b - a) / n))`, which tend to `(b - a) ∫ f dν`.
@@ -222,10 +208,10 @@ private lemma integrable_and_integral_finsum_mem_jump (hX : IsLevyProcess X P)
 
 /-- The sum `∑_{a < s ≤ b} f(ΔX_s)` of a bounded continuous `f`, zero near `0`, over the jumps of
 a Lévy process in a window is integrable. -/
-theorem integrable_finsum_mem_jump (hX : IsLevyProcess X P)
-    (hT : HasLevyTriplet (P.map (X 1)) T) (f : ℝ →ᵇ ℝ) (hf : ∃ ε > 0, ∀ x, |x| < ε → f x = 0)
-    (a b : ℝ≥0) :
+theorem integrable_finsum_mem_jump (hX : IsLevyProcess X P) (f : ℝ →ᵇ ℝ)
+    (hf : ∃ ε > 0, ∀ x, |x| < ε → f x = 0) (a b : ℝ≥0) :
     Integrable (fun ω ↦ ∑ᶠ s ∈ Ioc a b, f (X s ω - leftLim (X · ω) s)) P :=
+  let ⟨_, hT⟩ := hX.exists_hasLevyTriplet
   (hX.integrable_and_integral_finsum_mem_jump hT f hf a b).1
 
 /-- **The jumps of a Lévy process have intensity `ν` per unit time.** For `f` bounded, continuous
@@ -275,7 +261,7 @@ theorem integral_mul_finsum_mem_jump (hX : IsLevyProcess X P)
     ∫ ω, Z ω * ∑ᶠ s ∈ Ioc a b, f (X s ω - leftLim (X · ω) s) ∂P =
       (∫ ω, Z ω ∂P) * (((b - a : ℝ≥0) : ℝ) * ∫ x, f x ∂T.levyMeasure) := by
   rw [(hX.indepFun_finsum_mem_jump f hf a b hZ).integral_fun_mul_eq_mul_integral hZm
-    (hX.integrable_finsum_mem_jump hT f hf a b).aestronglyMeasurable,
+    (hX.integrable_finsum_mem_jump f hf a b).aestronglyMeasurable,
     hX.integral_finsum_mem_jump hT f hf a b]
 
 end IsLevyProcess
