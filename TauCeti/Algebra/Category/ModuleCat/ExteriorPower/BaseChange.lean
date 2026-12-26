@@ -199,19 +199,8 @@ theorem extendScalarsProjectiveDeterminantIso_hom_tmul_ofExteriorPower (n : ℕ)
       projectiveDeterminantOfExteriorPower n
         ((extendScalarsExteriorPowerIso.{u₁, u₂, v} f n M).hom (s ⊗ₜ[R, f] x)) := by
   let _ := f.toAlgebra
-  apply Subtype.ext
-  -- Both sides lie in `ExteriorAlgebra S ((extendScalars f).obj M)`, which equals
-  -- `ExteriorAlgebra S (S ⊗[R] M)` only after unfolding `extendScalars`.
-  change (projectiveDeterminantBaseChangeEquiv R M S
-      (s ⊗ₜ[R] projectiveDeterminantOfExteriorPower n x) : ExteriorAlgebra S (S ⊗[R] M)) =
-    (projectiveDeterminantOfExteriorPower n
-      (_root_.exteriorPower.baseChangeEquiv R M S n (s ⊗ₜ[R] x)) :
-      ExteriorAlgebra S (S ⊗[R] M))
-  rw [coe_projectiveDeterminantBaseChangeEquiv_tmul, coe_projectiveDeterminantOfExteriorPower,
-    coe_projectiveDeterminantOfExteriorPower, TensorProduct.tmul_smul,
-    ← algebraMap_smul S (rankIdempotent R M n) (s ⊗ₜ[R] (x : ExteriorAlgebra R M)),
-    map_smul, algebraMap_rankIdempotent (A := S) n,
-    TauCeti.exteriorPower.coe_baseChangeEquiv_tmul S n s x]
+  -- The value of `extendScalars f` at `M` is `S ⊗[R] M` by definition.
+  exact projectiveDeterminantBaseChangeEquiv_tmul_ofExteriorPower S n s x
 
 /-- `extendScalarsProjectiveDeterminantIso` intertwines the degree-`n` component projection with
 `extendScalarsExteriorPowerIso f n M`. -/

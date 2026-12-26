@@ -267,6 +267,12 @@ theorem character_apply_injective {q : ℚ} (hq : q ≠ 0) : Function.Injective 
     ((AddMonoidHom.toMultiplicative_injective_iff _).mpr (smul_left_injective ℤ hq))).comp
       (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).injective
 
+/-- A cocharacter `l` of `G` is determined by the homomorphism `D → 𝔾ₘ → G` through the character of
+a nonzero slope. -/
+theorem character_comp_injective {q : ℚ} (hq : q ≠ 0) {H : Type*} [Semiring H] [Bialgebra R H] :
+    Function.Injective fun l : H →ₐc[R] R[T;T⁻¹] ↦ (character R q).comp l := fun _ _ h ↦
+  BialgHom.ext fun x ↦ character_apply_injective R hq (DFunLike.congr_fun h x)
+
 /-- Characters of different slopes are different. In particular a character whose slope is not an
 integer differs from every character of integral slope. -/
 theorem character_injective [Nontrivial R] : Function.Injective (character R) := fun q r h ↦ by

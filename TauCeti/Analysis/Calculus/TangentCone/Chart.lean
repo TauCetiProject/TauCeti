@@ -187,8 +187,8 @@ theorem eventually_forall_mem_span_tangentConeAt_inner_nonneg {H : Type*} [Norme
     ((heCs _ (e.map_source hz)).differentiableAt one_ne_zero)
   rw [hS.span_tangentConeAt_eq_comap hLc hz hzS hA] at hv
   -- The vector `A v` lies in `L` and is `δ`-close to `v`.
-  refine ContinuousLinearMap.re_inner_apply_nonneg_of_norm_sub_le (𝕜 := ℝ) (u := A v) hc.le
-    hδpos.le (min_le_left _ _) hδ₂ (hL _ hv) ?_
+  refine ContinuousLinearMap.re_inner_apply_nonneg_of_norm_sub_le (𝕜 := ℝ) (δ := δ) (u := A v)
+    (min_le_left _ _) hδ₂ (hL _ hv) ?_
   have h : A v - v = (fderiv ℝ e z - ContinuousLinearMap.id ℝ H) v := by
     rw [hA.fderiv, sub_apply, ContinuousLinearMap.id_apply, ContinuousLinearEquiv.coe_coe]
   rw [h]

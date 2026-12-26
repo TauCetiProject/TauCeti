@@ -144,20 +144,13 @@ theorem span_C_cyclotomic_sup_span_C_cyclotomic_eq_top {p d d' : ℕ} (hp : p.Pr
     (hd : ¬p ∣ d) (hd' : ¬p ∣ d') (hne : d ≠ d') :
     Ideal.span {C (p : R), cyclotomic d R} ⊔ Ideal.span {C (p : R), cyclotomic d' R} = ⊤ := by
   set R' := R ⧸ Ideal.span {(p : R)}
-  -- Over `R / p`, the adjacency index of `d` and `d'` is one or a prime other than `p`, hence a
-  -- unit, so `Φ_d` and `Φ_{d'}` are coprime there.
+  -- The adjacency index of `d` and `d'` is prime to `p`, hence a unit of `R / p`, so `Φ_d` and
+  -- `Φ_{d'}` are coprime there.
   have hunit : IsUnit (cycloAdjIndex d d' : R') := by
-    rcases cycloAdjIndex_eq_zero_or_eq_one_or_prime d d' with h0 | h1 | hℓ
-    · exact absurd (cycloAdjIndex_eq_zero_iff.1 h0) hne
-    · simp [h1]
-    · have hℓp : cycloAdjIndex d d' ≠ p := fun h ↦ by
-        obtain ⟨-, a, ha, rfl | rfl⟩ := (cycloAdjIndex_eq_iff_of_prime hp).1 h
-        · exact hd (dvd_mul_of_dvd_right (dvd_pow_self p ha.ne') _)
-        · exact hd' (dvd_mul_of_dvd_right (dvd_pow_self p ha.ne') _)
-      have hcop : IsCoprime (cycloAdjIndex d d' : R') (p : R') :=
-        ((Nat.coprime_primes hℓ hp).2 hℓp).cast
-      have hp0 : (p : R') = 0 := Ideal.Quotient.natCast_singleton_self p
-      rwa [hp0, isCoprime_zero_right] at hcop
+    have hcop : IsCoprime (cycloAdjIndex d d' : R') (p : R') := Nat.Coprime.cast <| by
+      simpa using (coprime_cycloAdjIndex_prime_pow_mul hp hd hd' hne 0 0).symm
+    have hp0 : (p : R') = 0 := Ideal.Quotient.natCast_singleton_self p
+    rwa [hp0, isCoprime_zero_right] at hcop
   -- Reduction modulo `p` maps `(Φ_d, Φ_{d'})` onto the unit ideal of `(R / p)[X]`, so this ideal
   -- and the kernel `(p)` of the reduction generate `R[X]`.
   set f := mapRingHom (Ideal.Quotient.mk (Ideal.span {(p : R)}))
