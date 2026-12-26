@@ -33,6 +33,8 @@ intervals. Along a monotone grid, the distances between consecutive values of a 
 bounded variation add up to at most its variation, so along a monotone sequence they form a
 summable series. A function of locally bounded variation with values in
 a complete space has a left limit at every point.
+Stopping a function of locally bounded variation at a point gives a function of locally bounded
+variation.
 Total variation on continuous maps is lower semicontinuous for the compact-open topology,
 allowing measurable path-space applications. Nested finite subsets recover the full extended
 variation, while containing any prescribed sequence of finite subsets. The variation is also the
@@ -72,6 +74,10 @@ interval, a `C`-Lipschitz map of total variation `C` has variation `C * (t - s)`
 * `TauCeti.eVariationOn_sign_Icc`: the sign function has variation `2` on `[a, b]`, `a < 0 < b`.
 * `TauCeti.eVariationOn_IccExtend` and `TauCeti.boundedVariationOn_IccExtend_iff`: constant
   extension from a closed interval does not change the variation.
+* `LocallyBoundedVariationOn.comp_min_const` and
+  `LocallyBoundedVariationOn.boundedVariationOn_comp_min`: a function of locally bounded variation
+  stopped at a point has locally bounded variation, and bounded variation if the order has a bottom
+  element.
 * `LipschitzOnWith.eVariationOn_Icc_le`: a `C`-Lipschitz map on `[a, b]` has total variation at
   most `C * (b - a)` there.
 * `eVariationOn.Icc_add_Icc_add_Icc`: for `a ≤ s ≤ t ≤ b`, the variation on `[a, b]` splits at `s`
@@ -90,14 +96,17 @@ interval, a `C`-Lipschitz map of total variation `C` has variation `C * (t - s)`
 
 ## Provenance
 
-Two results come from brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
+Three results come from brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
 `3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0:
 
 * the statement of `eVariationOn.eq_iSup_fin` follows `eVariationOn_eq_iSup_fin` in
   `BrownianMotion/Auxiliary/EVariationOn.lean` by Yongxi Lin; no code was copied from that file;
 * `MonotoneOn.eVariationOn_le_iSup_eNorm` is adapted from
   `eVariationOn_univ_le_iSup_enorm_of_monotone` in `BrownianMotion/FiniteVariation/Process.lean`,
-  Copyright (c) 2026 Rémy Degenne, by Rémy Degenne.
+  Copyright (c) 2026 Rémy Degenne, by Rémy Degenne;
+* the statement of `LocallyBoundedVariationOn.boundedVariationOn_comp_min` follows the declaration
+  of the same name in `BrownianMotion/FiniteVariation/StieltjesIntegral.lean`, Copyright (c) 2026
+  Rémy Degenne, by Rémy Degenne.
 -/
 
 public section
@@ -376,6 +385,30 @@ outside the interval has bounded variation. -/
 end IccExtend
 
 end TauCeti
+
+section Stopping
+
+variable {α E : Type*} [LinearOrder α] [TopologicalSpace E] [WeakPseudoEMetricSpace E]
+  {f : α → E}
+
+/-- A function of locally bounded variation still has locally bounded variation once stopped at
+`t`. -/
+theorem LocallyBoundedVariationOn.comp_min_const (hf : LocallyBoundedVariationOn f univ) (t : α) :
+    LocallyBoundedVariationOn (fun s ↦ f (min s t)) univ :=
+  fun a b _ _ ↦ ne_top_of_le_ne_top (hf (min a t) (min b t) (mem_univ _) (mem_univ _)) <|
+    eVariationOn.comp_le_of_monotoneOn f (min · t) ((monotone_id.min monotone_const).monotoneOn _)
+      fun _ hs ↦ ⟨mem_univ _, min_le_min_right t hs.2.1, min_le_min_right t hs.2.2⟩
+
+/-- A function of locally bounded variation on an order with a bottom element has bounded variation
+once stopped at `t`. -/
+theorem LocallyBoundedVariationOn.boundedVariationOn_comp_min [OrderBot α]
+    (hf : LocallyBoundedVariationOn f univ) (t : α) :
+    BoundedVariationOn (fun s ↦ f (min s t)) univ :=
+  ne_top_of_le_ne_top (hf ⊥ t (mem_univ _) (mem_univ _)) <|
+    eVariationOn.comp_le_of_monotoneOn f (min · t) ((monotone_id.min monotone_const).monotoneOn _)
+      fun _ _ ↦ ⟨mem_univ _, bot_le, min_le_right _ _⟩
+
+end Stopping
 
 section Congruence
 
