@@ -7,11 +7,9 @@ module
 
 public import TauCeti.Probability.RandomSums.CoefficientLaw
 import TauCeti.MeasureTheory.Constructions.Pi
-import TauCeti.MeasureTheory.Function.EssSup.Basic
-import TauCeti.MeasureTheory.Measure.Support
-import TauCeti.Probability.RandomSums.Norm.Endpoints
+import TauCeti.MeasureTheory.Function.EssSup.Pi
 import TauCeti.Probability.RandomSums.Norm.Semicontinuity
-import TauCeti.Probability.RandomSums.UnitRandomization
+import TauCeti.Probability.RandomSums.Norm.Symmetric
 
 /-!
 # Essential suprema of symmetric random sums
@@ -60,13 +58,9 @@ private theorem eLpNorm_top_mul_le_essSup_pi {ν : Measure 𝕜} [SigmaFinite ν
     (hC : ∀ a : 𝕜, ‖a‖ₑ * C ≤ F fun _ ↦ a) :
     eLpNorm id ∞ ν * C ≤ essSup F (Measure.pi fun _ ↦ ν) := by
   rw [eLpNorm_exponent_top aestronglyMeasurable_id, eLpNormEssSup_eq_essSup_eNorm]
-  simp only [id_eq]
-  rw [TauCeti.essSup_eq_iSup_support _ continuous_eNorm.lowerSemicontinuous support_mem_ae]
-  simp only [ENNReal.iSup_mul]
-  refine iSup₂_le fun a ha ↦ (hC a).trans ?_
-  refine TauCeti.le_essSup_of_lowerSemicontinuousAt (hF _) ?_
-  rw [support_pi]
-  exact fun _ _ ↦ ha
+  rw [mul_comm, ← ENNReal.essSup_const_mul]
+  refine le_trans (essSup_mono_ae ?_) (hF.essSup_diagonal_le_essSup_pi support_mem_ae)
+  exact Filter.Eventually.of_forall fun a ↦ (mul_comm C ‖a‖ₑ).le.trans (hC a)
 
 /-- The scalar essential supremum times the random norm for almost surely unimodular
 coefficients is a lower bound for the random norm of a field-symmetric law.
@@ -143,11 +137,9 @@ theorem lawNorm_top_eq_mul_sum_eNorm_of_symmetricLaw {ν : Measure 𝕜} [IsProb
         ENNReal.ofReal_sum_of_nonneg fun i _ ↦ norm_nonneg (c i)]
       simp only [ofReal_norm]
     _ ≤ ν.lawNorm ∞ a := eLpNorm_top_mul_eNorm_sum_le_lawNorm_top a
-    -- by symmetry, the random norm depends only on the moduli of the coefficients
-    _ ≤ ν.lawNorm ∞ c := by
-      have h := lawNorm_smul_mono hν le_top (a := a) (b := c) (by simp [a]) fun _ ↦ (1 : 𝕜)
-      have hone (b : ι → 𝕜) : b • (fun _ : ι ↦ (1 : 𝕜)) = b := funext fun i ↦ mul_one (b i)
-      rwa [hone, hone] at h
+    _ = ν.lawNorm ∞ c := by
+      simpa only [smul_eq_mul, Pi.mul_def, mul_one, a] using
+        lawNorm_ofReal_norm_smul (s := ∞) hν c (fun _ ↦ (1 : 𝕜))
 
 /-- **The scalar supremum endpoint.** For independent real signs, or independent uniform complex
 phases, the essential supremum of a finite scalar sum is the `ℓ¹` norm of its coefficients. -/

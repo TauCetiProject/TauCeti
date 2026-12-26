@@ -8,19 +8,16 @@ module
 public import TauCeti.Probability.RandomSums.Norm
 public import TauCeti.Probability.RandomSums.CoefficientLaw
 public import TauCeti.Probability.Distributions.Steinhaus.Moment
-import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.Probability.Independence.Sign
 
 /-!
 # Endpoint estimates for unimodular random sums
 
 For coefficients of modulus at most one, the random norm is bounded by the sum of the
-coordinate norms, at every moment. For an arbitrary coefficient law and a moment at least one,
-the sum of the coordinate norms is multiplied by the scalar moment of the law. For a
-sign-symmetric unimodular coefficient law, every coordinate norm is bounded by the random norm at
-every moment at least one, including infinity. These are the finite-tuple estimates behind type
-one and cotype infinity. In particular, for such a law a tuple whose random sum vanishes almost
-surely is zero.
+coordinate norms, at every moment. For a sign-symmetric unimodular coefficient law, every
+coordinate norm is bounded by the random norm at every moment at least one, including infinity.
+These are the finite-tuple estimates behind type one and cotype infinity. In particular, for such
+a law a tuple whose random sum vanishes almost surely is zero.
 
 The lower estimate uses sign randomization, so it applies to real signs and complex Haar
 phases alike. `MeasureTheory.Measure.IsUnitLaw.norm_le_toReal_lawNorm` gives the
@@ -61,24 +58,6 @@ theorem lawNorm_le_sum_norm_of_ae_norm_le_one (hν : ∀ᵐ z ∂ν, ‖z‖ ≤
     (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ by
       simpa only [one_mul] using (norm_smul_le (z i) (x i)).trans
         (mul_le_mul_of_nonneg_right (hz i) (norm_nonneg _))))
-
-/-- At every moment at least one, including infinity, the random norm of a tuple is at most the
-scalar moment of the coefficient law times the sum of the norms of the vectors. Neither
-symmetry nor finiteness of the scalar moment is assumed. -/
-theorem lawNorm_le_eLpNorm_mul_sum_eNorm (hs : 1 ≤ s) (x : ι → E) :
-    lawNorm ν s x ≤ eLpNorm id s ν * ∑ i, ‖x i‖ₑ := by
-  have hm (i : ι) : AEStronglyMeasurable (fun z : ι → 𝕜 ↦ z i) (Measure.pi fun _ ↦ ν) :=
-    (measurable_pi_apply i).aestronglyMeasurable
-  calc
-    lawNorm ν s x = eLpNorm (∑ i, fun z : ι → 𝕜 ↦ z i • x i) s (Measure.pi fun _ ↦ ν) := by
-      rw [lawNorm_def, Finset.sum_fn]
-    _ ≤ ∑ i, eLpNorm (fun z : ι → 𝕜 ↦ z i • x i) s (Measure.pi fun _ ↦ ν) := eLpNorm_sum_le hs
-    _ = eLpNorm id s ν * ∑ i, ‖x i‖ₑ := by
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [(hm i).eLpNorm_smul_const]
-      exact congrArg (· * ‖x i‖ₑ) (eLpNorm_comp_measurePreserving
-        measurable_id.aestronglyMeasurable (measurePreserving_eval (fun _ : ι ↦ ν) i))
 
 end Upper
 
