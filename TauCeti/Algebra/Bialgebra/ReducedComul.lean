@@ -20,6 +20,8 @@ commute with it.
 
 * `TauCeti.Bialgebra.reducedComul`: the reduced coproduct defect, as a linear map.
 * `TauCeti.Bialgebra.reducedComul_apply`: its value as an explicit formula.
+* `TauCeti.Bialgebra.map_sub_counit_comul`: it is the image of `Δ x` under the square of the
+  projection `y ↦ y - ε(y) 1` to the augmentation ideal.
 * `TauCeti.Bialgebra.reducedComul_algebraMap`, `Bialgebra.IsPrimitiveElem.reducedComul_eq_zero`:
   it vanishes on scalars and on primitive elements.
 * `BialgHom.map_reducedComul`: bialgebra maps commute with it.
@@ -46,6 +48,39 @@ theorem reducedComul_apply {B : Type*} [Ring B] [Bialgebra k B] (x : B) :
     reducedComul k B x = Coalgebra.comul x - x ⊗ₜ[k] 1 - 1 ⊗ₜ[k] x +
       algebraMap k (B ⊗[k] B) (Coalgebra.counit (R := k) x) := by
   simp [reducedComul, Algebra.algebraMap_eq_smul_one, Algebra.TensorProduct.one_def]
+
+/-- The reduced coproduct defect of `x` is the image of `Δ x` under the tensor square of the
+projection `y ↦ y - ε(y) 1` of `B` to its augmentation ideal. -/
+theorem map_sub_counit_comul {B : Type*} [Ring B] [Bialgebra k B] (x : B) :
+    TensorProduct.map (.id - Algebra.linearMap k B ∘ₗ Coalgebra.counit)
+        (.id - Algebra.linearMap k B ∘ₗ Coalgebra.counit) (Coalgebra.comul (R := k) x) =
+      reducedComul k B x := by
+  let e : B →ₗ[k] B := Algebra.linearMap k B ∘ₗ Coalgebra.counit
+  have hl : TensorProduct.map e .id (Coalgebra.comul (R := k) x) = 1 ⊗ₜ[k] x := by
+    have h : TensorProduct.map e .id =
+        TensorProduct.map (Algebra.linearMap k B) .id ∘ₗ Coalgebra.counit.rTensor B := by
+      ext; simp [e]
+    rw [h, LinearMap.comp_apply, Coalgebra.rTensor_counit_comul]
+    simp
+  have hr : TensorProduct.map .id e (Coalgebra.comul (R := k) x) = x ⊗ₜ[k] 1 := by
+    have h : TensorProduct.map .id e =
+        TensorProduct.map .id (Algebra.linearMap k B) ∘ₗ Coalgebra.counit.lTensor B := by
+      ext; simp [e]
+    rw [h, LinearMap.comp_apply, Coalgebra.lTensor_counit_comul]
+    simp
+  have hlr : TensorProduct.map e e (Coalgebra.comul (R := k) x) =
+      algebraMap k (B ⊗[k] B) (Coalgebra.counit (R := k) x) := by
+    have h : TensorProduct.map e e = TensorProduct.map .id e ∘ₗ TensorProduct.map e .id := by
+      ext; simp
+    rw [h, LinearMap.comp_apply, hl, Algebra.TensorProduct.algebraMap_apply']
+    simp [e]
+  have h (t : B ⊗[k] B) : TensorProduct.map (.id - e) (.id - e) t =
+      t - TensorProduct.map .id e t - TensorProduct.map e .id t + TensorProduct.map e e t := by
+    induction t using TensorProduct.inductionOn with
+    | add s t hs ht => simp only [map_add, hs, ht]; abel
+    | tmul a b => simp only [TensorProduct.map_tmul, LinearMap.sub_apply, LinearMap.id_apply,
+        TensorProduct.sub_tmul, TensorProduct.tmul_sub]; abel
+  rw [h, hl, hr, hlr, reducedComul_apply]
 
 /-- The reduced coproduct defect vanishes on scalars. -/
 @[simp]
