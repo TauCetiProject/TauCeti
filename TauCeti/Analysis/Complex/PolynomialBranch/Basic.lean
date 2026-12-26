@@ -26,11 +26,12 @@ Micallef–White theorem on branches `z ↦ (z ^ m, f z)`.
   `Df = o(‖z‖ ^ (m - 1))`. This is what the difference of a branch and its leading polynomial of
   degree `m` satisfies. These functions form a complex vector space, stable under rotations and
   under substitution of a power of the variable (`TauCeti.IsC1LittleOPow.comp_pow`).
-* `TauCeti.HasLeadingMonomialOrEqZero f`: the function `f` vanishes near `0` or has a nonzero
-  leading monomial `z ^ n • a`, in this sense. This is the hypothesis on differences of branches.
-  Such a function is either `o(‖z‖ ^ m)`, and then a multiple of `z ^ (m + 1)` to leading order
-  (`TauCeti.HasLeadingMonomialOrEqZero.exists_isC1LittleOPow_sub_pow_smul`), or bounded below by a
-  multiple of `‖z‖ ^ m` (`TauCeti.HasLeadingMonomialOrEqZero.exists_pos_mul_norm_pow_le`).
+* `TauCeti.HasLeadingMonomialOrEventuallyEqZero f`: the function `f` vanishes near `0` or has a
+  nonzero leading monomial `z ^ n • a`, in this sense. This is the hypothesis on differences of
+  branches. Such a function is either `o(‖z‖ ^ m)`, and then a multiple of `z ^ (m + 1)` to leading
+  order (`TauCeti.HasLeadingMonomialOrEventuallyEqZero.exists_isC1LittleOPow_sub_pow_smul`), or
+  bounded below by a multiple of `‖z‖ ^ m`
+  (`TauCeti.HasLeadingMonomialOrEventuallyEqZero.exists_pos_mul_norm_pow_le`).
 
 ## References
 
@@ -212,38 +213,42 @@ end IsC1LittleOPow
 /-- The function `f` either vanishes near the origin or has a nonzero **leading monomial**
 `z ^ n • a`, up to an error which is `o(‖z‖ ^ n)` to first order. The pair `(n, a)` is then unique
 (`Asymptotics.eq_and_eq_of_isLittleO_sub_pow_smul`). By the Hartman–Wintner theorem
-this holds for solutions of a Cauchy–Riemann inequality; see
+`TauCeti.eventually_eq_zero_or_exists_isLittleO_sub_pow_smul_of_norm_conjWirtingerDeriv_le`,
+this holds for a `C²` map `u` with `‖Δu‖ ≤ K (‖u‖ + ‖Du‖)` vanishing at `0` and satisfying the
+Cauchy–Riemann coefficient-order estimate there; its expansion is turned into this predicate by
 `TauCeti.IsC1LittleOPow.of_isLittleO_sub_pow_smul`. -/
-def HasLeadingMonomialOrEqZero (f : ℂ → W) : Prop :=
+def HasLeadingMonomialOrEventuallyEqZero (f : ℂ → W) : Prop :=
   (∀ᶠ z in 𝓝 0, f z = 0) ∨
     ∃ (n : ℕ) (a : W), a ≠ 0 ∧ IsC1LittleOPow (fun z ↦ f z - z ^ n • a) n
 
 /-- A function vanishes near the origin or has a leading monomial if and only if its germ at the
 origin is zero or it has an expansion `z ^ n • a + o(‖z‖ ^ n)` to first order with `a ≠ 0`. -/
-theorem hasLeadingMonomialOrEqZero_iff {f : ℂ → W} :
-    HasLeadingMonomialOrEqZero f ↔ (∀ᶠ z in 𝓝 0, f z = 0) ∨
+theorem hasLeadingMonomialOrEventuallyEqZero_iff {f : ℂ → W} :
+    HasLeadingMonomialOrEventuallyEqZero f ↔ (∀ᶠ z in 𝓝 0, f z = 0) ∨
       ∃ (n : ℕ) (a : W), a ≠ 0 ∧ IsC1LittleOPow (fun z ↦ f z - z ^ n • a) n :=
   .rfl
 
-namespace HasLeadingMonomialOrEqZero
+namespace HasLeadingMonomialOrEventuallyEqZero
 
 variable {f : ℂ → W} {m n : ℕ} {a : W}
 
-/-- A function vanishing near the origin satisfies `TauCeti.HasLeadingMonomialOrEqZero`. -/
-theorem of_eventually_eq_zero (hf : ∀ᶠ z in 𝓝 0, f z = 0) : HasLeadingMonomialOrEqZero f :=
-  hasLeadingMonomialOrEqZero_iff.2 (.inl hf)
+/-- A function vanishing near the origin satisfies
+`TauCeti.HasLeadingMonomialOrEventuallyEqZero`. -/
+theorem of_eventually_eq_zero (hf : ∀ᶠ z in 𝓝 0, f z = 0) :
+    HasLeadingMonomialOrEventuallyEqZero f :=
+  hasLeadingMonomialOrEventuallyEqZero_iff.2 (.inl hf)
 
 /-- A function with a nonzero leading monomial satisfies
-`TauCeti.HasLeadingMonomialOrEqZero`. -/
+`TauCeti.HasLeadingMonomialOrEventuallyEqZero`. -/
 theorem of_isC1LittleOPow (ha : a ≠ 0) (hf : IsC1LittleOPow (fun z ↦ f z - z ^ n • a) n) :
-    HasLeadingMonomialOrEqZero f :=
-  hasLeadingMonomialOrEqZero_iff.2 (.inr ⟨n, a, ha, hf⟩)
+    HasLeadingMonomialOrEventuallyEqZero f :=
+  hasLeadingMonomialOrEventuallyEqZero_iff.2 (.inr ⟨n, a, ha, hf⟩)
 
 /-- Having a leading monomial is invariant under multiplication of the variable by a nonzero
 constant. -/
-theorem comp_const_mul (hf : HasLeadingMonomialOrEqZero f) {c : ℂ} (hc : c ≠ 0) :
-    HasLeadingMonomialOrEqZero fun z ↦ f (c * z) := by
-  obtain hf | ⟨n, a, ha, hf⟩ := hasLeadingMonomialOrEqZero_iff.1 hf
+theorem comp_const_mul (hf : HasLeadingMonomialOrEventuallyEqZero f) {c : ℂ} (hc : c ≠ 0) :
+    HasLeadingMonomialOrEventuallyEqZero fun z ↦ f (c * z) := by
+  obtain hf | ⟨n, a, ha, hf⟩ := hasLeadingMonomialOrEventuallyEqZero_iff.1 hf
   · have ht : Tendsto (fun z : ℂ ↦ c * z) (𝓝 0) (𝓝 0) := by
       simpa using (continuous_const_mul c).tendsto 0
     exact .of_eventually_eq_zero (ht.eventually hf)
@@ -256,10 +261,10 @@ theorem comp_const_mul (hf : HasLeadingMonomialOrEqZero f) {c : ℂ} (hc : c ≠
 
 /-- If `f` vanishes near `0` or has a leading monomial, and `f = o(‖z‖ ^ m)`, then `f` is a
 multiple of `z ^ (m + 1)` to leading order. -/
-theorem exists_isC1LittleOPow_sub_pow_smul (hf : HasLeadingMonomialOrEqZero f)
+theorem exists_isC1LittleOPow_sub_pow_smul (hf : HasLeadingMonomialOrEventuallyEqZero f)
     (h : f =o[𝓝 0] fun z ↦ ‖z‖ ^ m) :
     ∃ c, IsC1LittleOPow (fun z ↦ f z - z ^ (m + 1) • c) (m + 1) := by
-  obtain hf | ⟨n, a, ha, hf⟩ := hasLeadingMonomialOrEqZero_iff.1 hf
+  obtain hf | ⟨n, a, ha, hf⟩ := hasLeadingMonomialOrEventuallyEqZero_iff.1 hf
   · exact ⟨0, (IsC1LittleOPow.zero _).congr' (hf.mono fun z hz ↦ by simp [hz])⟩
   have hmn := (isLittleO_norm_pow_iff_lt_of_isLittleO_sub_pow_smul ha hf.isLittleO).1 h
   obtain rfl | hlt := (Nat.succ_le_of_lt hmn).eq_or_lt
@@ -270,9 +275,9 @@ theorem exists_isC1LittleOPow_sub_pow_smul (hf : HasLeadingMonomialOrEqZero f)
 
 /-- If `f` vanishes near `0` or has a leading monomial, and `f` is not `o(‖z‖ ^ m)`, then `f` is
 bounded below by a multiple of `‖z‖ ^ m`. -/
-theorem exists_pos_mul_norm_pow_le (hf : HasLeadingMonomialOrEqZero f)
+theorem exists_pos_mul_norm_pow_le (hf : HasLeadingMonomialOrEventuallyEqZero f)
     (h : ¬ f =o[𝓝 0] fun z ↦ ‖z‖ ^ m) : ∃ c > 0, ∀ᶠ z in 𝓝 0, c * ‖z‖ ^ m ≤ ‖f z‖ := by
-  obtain hf | ⟨n, a, ha, hf⟩ := hasLeadingMonomialOrEqZero_iff.1 hf
+  obtain hf | ⟨n, a, ha, hf⟩ := hasLeadingMonomialOrEventuallyEqZero_iff.1 hf
   · exact absurd ((isLittleO_zero _ _).congr' (hf.mono fun z hz ↦ hz.symm) .rfl) h
   rw [isLittleO_norm_pow_iff_lt_of_isLittleO_sub_pow_smul ha hf.isLittleO, not_lt] at h
   have ha' := norm_pos_iff.2 ha
@@ -289,15 +294,15 @@ theorem exists_pos_mul_norm_pow_le (hf : HasLeadingMonomialOrEqZero f)
 
 /-- If `f` vanishes near `0` or has a leading monomial, then it vanishes near `0` as soon as it is
 `o(‖z‖ ^ m)` for one large `m`. -/
-theorem eventually_atTop_eventually_eq_zero (hf : HasLeadingMonomialOrEqZero f) :
+theorem eventually_atTop_eventually_eq_zero (hf : HasLeadingMonomialOrEventuallyEqZero f) :
     ∀ᶠ m : ℕ in atTop, (f =o[𝓝 0] fun z ↦ ‖z‖ ^ m) → ∀ᶠ z in 𝓝 0, f z = 0 := by
-  obtain hf | ⟨n, a, ha, hf⟩ := hasLeadingMonomialOrEqZero_iff.1 hf
+  obtain hf | ⟨n, a, ha, hf⟩ := hasLeadingMonomialOrEventuallyEqZero_iff.1 hf
   · exact .of_forall fun _ _ ↦ hf
   · filter_upwards [eventually_ge_atTop n] with m hm h
     exact absurd ((isLittleO_norm_pow_iff_lt_of_isLittleO_sub_pow_smul ha hf.isLittleO).1 h)
       hm.not_gt
 
-end HasLeadingMonomialOrEqZero
+end HasLeadingMonomialOrEventuallyEqZero
 
 end Complex
 

@@ -167,7 +167,7 @@ private theorem Contact.sub_contactAverage_isLittleO (h : Contact f m x y) :
   rw [← neg_sub, contactAverage_sub]
   simp
 
-variable (hlead : ∀ x y, HasLeadingMonomialOrEqZero fun z ↦ f x z - f y z)
+variable (hlead : ∀ x y, HasLeadingMonomialOrEventuallyEqZero fun z ↦ f x z - f y z)
 include hlead
 
 /-- The average over a class for `m ≥ l` differs from each of its members by a multiple of
@@ -384,7 +384,7 @@ private theorem sum_branchCorrection_norm_le {χ : ContDiffBump (0 : W)} (hχ' :
   linarith
 
 variable (hf : ∀ x, IsC1LittleOPow (f x) K)
-  (hlead : ∀ x y, HasLeadingMonomialOrEqZero fun z ↦ f x z - f y z)
+  (hlead : ∀ x y, HasLeadingMonomialOrEventuallyEqZero fun z ↦ f x z - f y z)
   (hrot : ∀ ζ : rootsOfUnity K ℂ, ∃ σ : Equiv.Perm I, ∀ x z, f (σ x) z = f x (ζ • z))
 include hf hlead hrot
 
@@ -418,7 +418,8 @@ private theorem exists_isConeCorrection_sub {l : ℕ} (hKl : K ≤ l) (hδ : 0 <
     fun x ↦ sum_branchCorrection_apply_branch hχ hχ' hs0 l.succ_ne_zero hc hrc x hsep⟩
   obtain ⟨σ, hσ⟩ := hrot ζ
   have hζ := Complex.norm_eq_one_of_mem_rootsOfUnity ζ.property
-  have hσ' (x : I) (z : ℂ) : f (σ x) z = f x (((ζ : ℂˣ) : ℂ) * z) := hσ x z
+  have hσ' (x : I) (z : ℂ) : f (σ x) z = f x (((ζ : ℂˣ) : ℂ) * z) := by
+    simpa only [Subgroup.smul_def, Units.smul_def, smul_eq_mul] using hσ x z
   have hcσ (x : I) : c (σ x) = ((ζ : ℂˣ) : ℂ) ^ (l + 1) • c x := by
     have ht : Tendsto (fun z : ℂ ↦ ((ζ : ℂˣ) : ℂ) * z) (𝓝 0) (𝓝 0) := by
       simpa using (continuous_const_mul ((ζ : ℂˣ) : ℂ)).tendsto 0
@@ -469,7 +470,7 @@ in `z` with exponents greater than `K`, for every `x`. It can be supported in an
 cone `‖w‖ ≤ δ ‖z‖ ^ K`. -/
 theorem exists_isC1LittleOPowProd_apply_eq_sub_sum [FiniteDimensional ℂ W] {I : Type*} [Finite I]
     {K : ℕ} [NeZero K] {f : I → ℂ → W} (hf : ∀ x, IsC1LittleOPow (f x) K)
-    (hlead : ∀ x y, HasLeadingMonomialOrEqZero fun z ↦ f x z - f y z)
+    (hlead : ∀ x y, HasLeadingMonomialOrEventuallyEqZero fun z ↦ f x z - f y z)
     (hrot : ∀ ζ : rootsOfUnity K ℂ, ∃ σ : Equiv.Perm I, ∀ x z, f (σ x) z = f x (ζ • z))
     {δ : ℝ} (hδ : 0 < δ) :
     ∃ (G : ℂ × W → W) (N : ℕ) (c : I → ℕ → W), IsC1LittleOPowProd K G ∧

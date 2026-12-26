@@ -16,9 +16,12 @@ import TauCeti.Analysis.Normed.Module.ThinCones
 /-!
 # The Micallef–White theorem: polynomial normal form for finitely many branches
 
-Let `V` be a real Banach space with finitely many branched discs through the origin, each given in
-some real linear coordinates `L : ℂ × W ≃L[ℝ] V` by `z ↦ L (z ^ k, F z)` with `F = o(‖z‖ ^ k)` to
-first order. For branches with a common tangent line, substitute powers of the variable which give
+Let `V` be a real Banach space with finitely many branched discs through the origin. The branches
+are written in finitely many real linear coordinate systems `L e : ℂ × W ≃L[ℝ] V`, for `e` in a
+finite type `D`: each branch is `z ↦ L e (z ^ k, F z)` with `F = o(‖z‖ ^ k)` to first order, its
+tangent line is `L e (ℂ × 0)`, branches with a common tangent line use the same `L e`, and the
+lines `L e (ℂ × 0)` for distinct `e` meet only in the origin. For branches with a common tangent
+line, substitute powers of the variable which give
 them a common order `K`, and consider the differences between every rotation of one branch by a
 `K`-th root of unity and every branch, the rotations of a branch itself included. This file shows
 that if each of these differences vanishes near `0` or has a nonzero leading monomial, then **one**
@@ -124,7 +127,7 @@ variable {ι D : Type*} [Finite ι] {K : ℕ} {k : ι → ℕ} {F : ι → ℂ �
 /-- The correction for the branches with a given tangent line. -/
 private theorem exists_correction_of_line (hK : K ≠ 0) (hk : ∀ i, k i ∣ K)
     (hF : ∀ i, IsC1LittleOPow (F i) (k i))
-    (hlead : ∀ i j, d i = d j → ∀ ζ : ℂ, ζ ^ K = 1 → HasLeadingMonomialOrEqZero
+    (hlead : ∀ i j, d i = d j → ∀ ζ : ℂ, ζ ^ K = 1 → HasLeadingMonomialOrEventuallyEqZero
       fun z ↦ F i ((ζ * z) ^ (K / k i)) - F j (z ^ (K / k j))) {δ : ℝ} (hδ : 0 < δ) (e : D) :
     ∃ h : ℂ × W → W, (∃ ρ > 0, ContDiffOn ℝ 1 h (Metric.ball 0 ρ ×ˢ Set.univ)) ∧
       HasFDerivAt h (0 : ℂ × W →L[ℝ] W) 0 ∧ (∀ w, h (0, w) = 0) ∧
@@ -152,7 +155,7 @@ theorem exists_openPartialHomeomorph_apply_branch_eq_sum [CompleteSpace V] [Fini
     (L : D → (ℂ × W) ≃L[ℝ] V)
     (hL : ∀ e e', e ≠ e' → ∀ x x', L e (x, 0) = L e' (x', 0) → x = 0)
     (hK : K ≠ 0) (hk : ∀ i, k i ∣ K) (hF : ∀ i, IsC1LittleOPow (F i) (k i))
-    (hlead : ∀ i j, d i = d j → ∀ ζ : ℂ, ζ ^ K = 1 → HasLeadingMonomialOrEqZero
+    (hlead : ∀ i j, d i = d j → ∀ ζ : ℂ, ζ ^ K = 1 → HasLeadingMonomialOrEventuallyEqZero
       fun z ↦ F i ((ζ * z) ^ (K / k i)) - F j (z ^ (K / k j))) :
     ∃ Ψ : OpenPartialHomeomorph V V, 0 ∈ Ψ.source ∧ Ψ 0 = 0 ∧ HasFDerivAt Ψ (.id ℝ V) 0 ∧
       ContDiffOn ℝ 1 Ψ Ψ.source ∧ ContDiffOn ℝ 1 Ψ.symm Ψ.target ∧
