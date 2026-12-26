@@ -94,6 +94,17 @@ noncomputable def principalDecalageChangeGeneratorIso :
     rw [← mul_smul, ← Units.val_mul, ← mul_zpow]
     simp
 
+@[simp]
+lemma principalDecalageChangeGeneratorIso_hom :
+    (principalDecalageChangeGeneratorIso hf hg u h).hom =
+      principalDecalageChangeGenerator hf hg u h := (rfl)
+
+@[simp]
+lemma principalDecalageChangeGeneratorIso_inv :
+    (principalDecalageChangeGeneratorIso hf hg u h).inv =
+      principalDecalageChangeGenerator hg hf u⁻¹ (by rw [← h, mul_assoc, u.mul_inv, mul_one]) :=
+  (rfl)
+
 @[reassoc]
 lemma principalDecalageChangeGenerator_naturality
     (hf' : ∀ n, IsSMulRegular (D.X n) f) (hg' : ∀ n, IsSMulRegular (D.X n) g) (φ : C ⟶ D) :
