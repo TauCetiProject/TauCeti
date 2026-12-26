@@ -351,8 +351,10 @@ theorem injective_mfderiv_orderedFlowOf_zero
     (hc : ∀ i, IsCompleteVectorField (v i)) {x : M} (hli : LinearIndependent ℝ fun i ↦ v i x) :
     Function.Injective (mfderiv 𝓘(ℝ, Fin k → ℝ) I (fun t ↦ orderedFlowOf v t x) 0) := by
   refine (injective_iff_map_eq_zero _).2 fun τ hτ ↦ funext fun i ↦ ?_
-  exact Fintype.linearIndependent_iff.1 hli τ
-    ((mfderiv_orderedFlowOf_zero_apply hv hc x τ).symm.trans hτ) i
+  -- The tangent spaces at `orderedFlowOf v 0 x` and at `x` are both the model space `E`.
+  have h0 : (∑ i, τ i • v i x : E) = 0 := (mfderiv_orderedFlowOf_zero_apply hv hc x τ).symm.trans hτ
+  exact Fintype.linearIndependent_iff.1 hli τ h0 i
+
 /-- `TauCeti.mfderiv_orderedFlowOf_comp_apply_mem` for a map `f` differentiable at `z`. -/
 private theorem mfderiv_orderedFlowOf_comp_apply_mem_of_mdifferentiableAt
     (hv : ∀ i, CMDiff 1 (fun y ↦ (⟨y, v i y⟩ : TangentBundle I M)))
@@ -376,11 +378,8 @@ private theorem mfderiv_orderedFlowOf_comp_apply_mem_of_mdifferentiableAt
     -- remaining fields.
     let f' : N → M := fun n ↦ orderedFlowOf (fun i ↦ v i.succ) (fun i ↦ g n i.succ) (f n)
     have hg' : MDifferentiableAt J 𝓘(ℝ, Fin k → ℝ) (fun n (i : Fin k) ↦ g n i.succ) z :=
-      ((contDiff_pi.2 fun i : Fin k ↦ contDiff_apply ℝ (fun _ ↦ ℝ) i.succ).contMDiff
-        (n := 1)).mdifferentiableAt one_ne_zero |>.comp z hg
-    have hg₀ : MDifferentiableAt J 𝓘(ℝ) (fun n ↦ g n 0) z :=
-      ((contDiff_apply ℝ (fun _ ↦ ℝ) (0 : Fin (k + 1))).contMDiff
-        (n := 1)).mdifferentiableAt one_ne_zero |>.comp z hg
+      mdifferentiableAt_pi_space.2 fun i ↦ mdifferentiableAt_pi_space.1 hg i.succ
+    have hg₀ : MDifferentiableAt J 𝓘(ℝ) (fun n ↦ g n 0) z := mdifferentiableAt_pi_space.1 hg 0
     have hf' : MDifferentiableAt J I f' z :=
       ((contMDiff_orderedFlowOf_uncurry le_rfl (fun i ↦ hv i.succ) fun i ↦ hc i.succ)
         (_, f z)).mdifferentiableAt one_ne_zero |>.comp z (hg'.prodMk hf)
@@ -413,8 +412,7 @@ theorem mfderiv_orderedFlowOf_comp_apply_mem
   rw [mfderiv_zero_of_not_mdifferentiableAt fun hF ↦ hf ?_]
   · exact zero_mem _
   have hg' : MDifferentiableAt J 𝓘(ℝ, Fin k → ℝ) (fun n (i : Fin k) ↦ -g n i.rev) z :=
-    ((contDiff_pi.2 fun i : Fin k ↦ (contDiff_apply ℝ (fun _ ↦ ℝ) i.rev).neg).contMDiff
-      (n := 1)).mdifferentiableAt one_ne_zero |>.comp z hg
+    mdifferentiableAt_pi_space.2 fun i ↦ (mdifferentiableAt_pi_space.1 hg i.rev).neg
   have hΨ : MDifferentiableAt (𝓘(ℝ, Fin k → ℝ).prod I) I
       (fun p : (Fin k → ℝ) × M ↦ orderedFlowOf (fun i ↦ v i.rev) p.1 p.2)
       (fun i ↦ -g z i.rev, orderedFlowOf v (g z) (f z)) :=
