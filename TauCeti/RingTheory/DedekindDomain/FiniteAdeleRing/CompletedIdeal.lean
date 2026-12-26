@@ -360,6 +360,20 @@ theorem integralAdelesToQuotient_surjective {N : Ideal R} (hN : N ≠ ⊥) :
   exact ⟨_, integralAdelesToQuotient_algebraMap hN r⟩
 
 variable (K) in
+/-- The reduction `Ô → R ⧸ N` of the integral finite adeles modulo a nonzero ideal `N`, as a
+homomorphism of `R`-algebras. -/
+noncomputable def integralAdelesToQuotientₐ {N : Ideal R} (hN : N ≠ ⊥) :
+    integralAdeles R K →ₐ[R] R ⧸ N :=
+  { integralAdelesToQuotient K hN with
+    commutes' := fun r ↦ integralAdelesToQuotient_algebraMap hN r }
+
+/-- The underlying function of `integralAdelesToQuotientₐ` is `integralAdelesToQuotient`. -/
+@[simp]
+theorem integralAdelesToQuotientₐ_apply {N : Ideal R} (hN : N ≠ ⊥) (x : integralAdeles R K) :
+    integralAdelesToQuotientₐ K hN x = integralAdelesToQuotient K hN x :=
+  (rfl)
+
+variable (K) in
 /-- For `N ≠ ⊥`, the completion `NÔ` has the same index in `Ô` as `N` has in `R`. -/
 @[simp]
 theorem cardQuot_completedIdeal {N : Ideal R} (hN : N ≠ ⊥) :
