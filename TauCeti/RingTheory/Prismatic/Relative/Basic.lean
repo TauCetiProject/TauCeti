@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
-public import TauCeti.RingTheory.Prismatic.Bounded
 public import TauCeti.RingTheory.Prismatic.Category
 
 /-!
@@ -157,10 +156,8 @@ theorem reductionPresheaf_map_siteMap (f : X ⟶ Y) (r : R) :
 `p`. In particular the boundedness condition imposes no restriction. -/
 theorem bounded_of_isNilpotent (X : Relative P R) (hp : IsNilpotent (p : R)) : bounded P R X := by
   obtain ⟨n, hn⟩ := hp
-  refine X.D.prism.isBounded_iff_exists_forall_pow_mul_mem.mpr ⟨n, fun _ x _ ↦ ?_⟩
-  apply Ideal.mul_mem_right
-  rw [← Ideal.Quotient.eq_zero_iff_mem, map_pow, map_natCast, ← map_natCast X.siteMap,
-    ← map_pow, hn, map_zero]
+  apply X.D.prism.isBounded_of_pow_eq_zero (n := n)
+  rw [← map_natCast X.siteMap, ← map_pow, hn, map_zero]
 
 variable (P) {S : Type*} [CommRing S] [Algebra A S]
 
