@@ -466,24 +466,31 @@ private theorem eigenvectorMatrix_transpose_mul_krylov (a : Fin (n + 1) → ℝ)
         Matrix.vandermonde (jacobiEigenvalues a b) := by
   let lam := jacobiEigenvalues a b
   let v := jacobiEigenvectorBasis a b
-  ext k m
-  rw [Matrix.mul_apply, Matrix.diagonal_mul, Matrix.vandermonde_apply]
-  have hJm : ∀ r : ℕ, ∑ i, v k i * (symmJacobi a b ^ r) i 0 = lam k ^ r * v k 0 := by
-    intro r
-    have hp := congrFun
-      (Matrix.pow_mulVec_eq_pow_smul (mulVec_jacobiEigenvectorBasis a b k) r) 0
-    simp only [mulVec, dotProduct, Pi.smul_apply, smul_eq_mul] at hp
+  let U : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ := Matrix.of fun i k => v k i
+  change Uᵀ * krylovMatrix (symmJacobi a b) (Pi.single 0 1) =
+    Matrix.diagonal (fun k => v k 0) * Matrix.vandermonde lam
+  have hIntertwining :
+      Uᵀ * symmJacobi a b = Matrix.diagonal lam * Uᵀ := by
+    ext k i
+    simp only [Matrix.mul_apply, transpose_apply, U]
+    have hEig := congrFun (mulVec_jacobiEigenvectorBasis a b k) i
+    simp only [mulVec, dotProduct, Pi.smul_apply, smul_eq_mul] at hEig
+    have hSymm (j : Fin (n + 1)) : symmJacobi a b j i = symmJacobi a b i j := by
+      simpa only [transpose_apply] using
+        congrFun (congrFun (symmJacobi_transpose a b) i) j
     calc
-      ∑ i, v k i * (symmJacobi a b ^ r) i 0 =
-          ∑ i, (symmJacobi a b ^ r) 0 i * v k i := by
-        refine Finset.sum_congr rfl fun i _ => ?_
-        have hsym : (symmJacobi a b ^ r) i 0 = (symmJacobi a b ^ r) 0 i := by
-          have htrans : (symmJacobi a b ^ r)ᵀ = symmJacobi a b ^ r := by
-            rw [transpose_pow, symmJacobi_transpose]
-          simpa only [transpose_apply] using congrFun (congrFun htrans 0) i
-        rw [hsym, mul_comm]
-      _ = lam k ^ r * v k 0 := hp
-  simpa [krylovMatrix_apply, mulVec_single_one, col_apply, mul_comm] using hJm m.val
+      ∑ j, v k j * symmJacobi a b j i =
+          ∑ j, symmJacobi a b i j * v k j := by
+        refine Finset.sum_congr rfl fun j _ => ?_
+        rw [hSymm, mul_comm]
+      _ = lam k * v k i := hEig
+      _ = ∑ j, Matrix.diagonal lam k j * Uᵀ j i := by
+        simp [Matrix.diagonal_apply, U]
+  rw [Matrix.mul_krylovMatrix hIntertwining]
+  ext k m
+  simp [U, lam, v, krylovMatrix_apply, diagonal_pow, mulVec_diagonal,
+    vandermonde_apply, Function.swap]
+  ring
 
 /-- **Vandermonde–weight identity**: for a Jacobi matrix with strictly positive subdiagonal
 entries, `∏ j, b j ^ (n - j)` equals the product of the square roots of its spectral weights
