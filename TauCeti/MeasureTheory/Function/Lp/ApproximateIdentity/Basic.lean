@@ -550,8 +550,7 @@ theorem exists_contDiff_eLpNorm_le_tendsto_eLpNorm_sub [CompleteSpace F] {q : �
   refine ⟨fun k ↦ (φ k).normed mu ⋆[lsmul ℝ ℝ, mu] g, hsmooth,
     fun k ↦ ((φ k).eLpNorm_normed_convolution_le g).trans_eq
       (eLpNorm_indicator_eq_eLpNorm_restrict ht.nullMeasurableSet),
-    fun k ↦ (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hq1).ne'
-      (hsmooth k).continuous.aestronglyMeasurable).2
+    fun k ↦ (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hq1).ne').2
       (((φ k).eLpNorm_normed_convolution_le g).trans_lt hgq.eLpNorm_lt_top),
     ?_⟩
   -- On `t`, `fₖ - f = fₖ - g`, and `fₖ → g` in `Lᵠ`.
