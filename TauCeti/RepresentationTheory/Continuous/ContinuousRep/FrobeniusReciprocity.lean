@@ -34,6 +34,8 @@ The names follow Mathlib's `Rep.resCoindHomEquiv` and `Rep.indResHomEquiv`.
   `Hom_H(Res M, U) ≃ Hom_Γ(M, Ind U)`.
 * `TauCeti.ContinuousRep.indResHomEquiv`: Frobenius reciprocity
   `Hom_Γ(Ind U, M) ≃ Hom_H(U, Res M)` for `H` open of finite index.
+* `TauCeti.ContinuousRep.indResHomLinearEquiv`: over a commutative ring, the same correspondence
+  is linear.
 -/
 
 public section
@@ -240,6 +242,41 @@ theorem indResHomEquiv_symm_apply_apply
   indHomOfHomRes_apply f φ
 
 end Induction
+
+end ContinuousRep
+
+namespace ContinuousRep
+
+section InductionLinear
+
+variable {Γ A U M : Type*} [Group Γ] [TopologicalSpace Γ] [IsTopologicalGroup Γ]
+  [LocallyCompactSpace Γ] [CommRing A] [TopologicalSpace A] [AddCommGroup U] [Module A U]
+  [TopologicalSpace U] [IsTopologicalAddGroup U] [ContinuousSMul A U] {H : Subgroup Γ}
+  [H.FiniteIndex] [AddCommMonoid M] [Module A M] [TopologicalSpace M] [ContinuousAdd M]
+  [ContinuousConstSMul A M] {ρ : ContinuousRep Γ A M} {σ : ContinuousRep H A U}
+  (hH : IsOpen (H : Set Γ))
+
+/-- **Frobenius reciprocity is linear.** Over a commutative ring, the correspondence
+`indResHomEquiv` between morphisms `ind H σ ⟶ ρ` and morphisms from `σ` to the restriction of `ρ`
+is an `A`-linear equivalence. -/
+noncomputable def indResHomLinearEquiv :
+    Hom (ind H σ) ρ ≃ₗ[A] Hom σ (ρ.res (ContinuousMonoidHom.subgroupSubtype H)) where
+  __ := indResHomEquiv hH
+  map_add' _ _ := Hom.ext fun _ => by simp
+  map_smul' _ _ := Hom.ext fun _ => by simp
+
+@[simp]
+theorem indResHomLinearEquiv_apply (F : Hom (ind H σ) ρ) :
+    indResHomLinearEquiv hH F = indResHomEquiv hH F :=
+  (rfl)
+
+@[simp]
+theorem indResHomLinearEquiv_symm_apply
+    (f : Hom σ (ρ.res (ContinuousMonoidHom.subgroupSubtype H))) :
+    (indResHomLinearEquiv hH).symm f = (indResHomEquiv hH).symm f :=
+  (rfl)
+
+end InductionLinear
 
 end ContinuousRep
 
