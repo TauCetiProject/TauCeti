@@ -55,6 +55,8 @@ multiplication by `p` has `lim = 0` and `lim¹ ≃ ℤ_[p] ⧸ ℤ`, so it is no
   Hausdorff abelian groups with continuous transitions have vanishing `lim¹`.
 * `TauCeti.CompactCoefficients.Tower.connecting`: the connecting map `lim C → lim¹ A`, with the
   exactness statements of the six-term sequence.
+* `TauCeti.CompactCoefficients.Tower.subsingleton_limOne_of_exact`: `lim¹ B = 0` when `lim¹ A = 0`
+  and `lim¹ C = 0`.
 * `TauCeti.CompactCoefficients.mulTower`, `TauCeti.CompactCoefficients.limOneMulTowerEquiv`: the
   multiplication-by-`p` tower and its first derived limit `ℤ_[p] ⧸ ℤ`.
 
@@ -657,6 +659,17 @@ theorem exact_limOneMap (hfg : ∀ n, Function.Exact (f.app n) (g.app n))
     (limOneComparison_comp_limOneMap g).symm).1
     (ModuleTower.exact_limOneMap (f.exact_toNatTrans_app g hfg)
       (g.toNatTrans_app_surjective hg))
+
+/-- **`lim¹` of an extension.** For a levelwise exact sequence `A → B → C → 0` of towers, if
+`lim¹ A` and `lim¹ C` vanish then so does `lim¹ B`. -/
+theorem subsingleton_limOne_of_exact (hfg : ∀ n, Function.Exact (f.app n) (g.app n))
+    (hg : ∀ n, Function.Surjective (g.app n)) [Subsingleton A.limOne] [Subsingleton C.limOne] :
+    Subsingleton B.limOne :=
+  have := A.limOneComparison.symm.toEquiv.subsingleton
+  have := C.limOneComparison.symm.toEquiv.subsingleton
+  have := ModuleTower.subsingleton_limOne_of_exact (f.exact_toNatTrans_app g hfg)
+    (g.toNatTrans_app_surjective hg)
+  B.limOneComparison.toEquiv.subsingleton
 
 /-- `lim¹ B → lim¹ C` is surjective when every `Bₙ → Cₙ` is. -/
 theorem limOneMap_surjective (hg : ∀ n, Function.Surjective (g.app n)) :

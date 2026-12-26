@@ -66,13 +66,6 @@ theorem hasBasis_nhds_adicModule (I : Ideal R) (x : M) :
   have h := (I.hasBasis_nhds_zero_adicModule (M := M)).map (fun y ↦ x + y)
   rwa [map_add_left_nhds_zero x] at h
 
-/-- The adic module topology is a topology of additive groups. -/
-theorem isTopologicalAddGroup_adicModuleTopology (I : Ideal R) :
-    @IsTopologicalAddGroup M (I.adicModuleTopology M) _ := by
-  let := I.adicModuleTopology M
-  -- `adicModuleTopology` is reducible for instances: it is the topology of a module filter basis.
-  infer_instance
-
 /-- For an `R`-algebra `S`, the adic topology of the extended ideal `I S` is the `I`-adic module
 topology of `S`. -/
 theorem adicTopology_map_algebraMap {S : Type*} [CommRing S] [Algebra R S] (I : Ideal R) :
@@ -81,7 +74,10 @@ theorem adicTopology_map_algebraMap {S : Type*} [CommRing S] [Algebra R S] (I : 
     let := (I.map (algebraMap R S)).adicTopology
     have := (I.map (algebraMap R S)).nonarchimedean
     infer_instance
-  refine h.ext I.isTopologicalAddGroup_adicModuleTopology ?_
+  have h' : @IsTopologicalAddGroup S (I.adicModuleTopology S) _ := by
+    let := I.adicModuleTopology S
+    infer_instance
+  refine h.ext h' ?_
   refine (hasBasis_nhds_zero_adic _).eq_of_same_basis ?_
   simpa [smul_top_eq_map, Ideal.map_pow] using I.hasBasis_nhds_zero_adicModule (M := S)
 
