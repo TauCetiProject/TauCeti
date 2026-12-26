@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.RankOne
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.Exact
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.GroupLike
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Conjugation
-import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Hom
 import TauCeti.Algebra.Coalgebra.Comodule.Schur
 import TauCeti.LinearAlgebra.TensorProduct.Prod
 
@@ -47,9 +46,8 @@ All of the following are in the namespace `TauCeti.SpecialLinear`.
   weights.
 * `torusNormalizer_coact_of_mem_cocharacterWeightSpace`: the coaction on vectors of weight `n ≥ 1`.
 * `torusNormalizerPowerRepresentationLift`: the morphism `W_n → V` given by a vector of weight `n`.
-* `torusNormalizerPowerRepresentation_hom_ext`: a morphism out of `W_n` is determined by that
-  vector.
-* `isSimpleOrder_torusNormalizerPowerRepresentation`: `W_n` is simple.
+* `isSimpleOrder_torusNormalizerPowerRepresentation`: `W_n` is simple. So a morphism out of `W_n` is
+  determined by the image of the first basis vector (`Comodule.Hom.eq_of_apply_eq`).
 * `torusNormalizer_exists_hom_bijective_of_isSimpleOrder`: the classification.
 * `torusNormalizer_existsUnique_cocharacterWeightSpace_ne_bot`: a simple representation has a single
   highest weight.
@@ -237,40 +235,6 @@ theorem torusNormalizerPowerRepresentationLift_torusNormalizerPowerRepresentatio
   (torusNormalizerPowerRepresentationBasis k n).constr_basis k _ 1
 
 end Coaction
-
-/-- The Weyl point sends the first basis vector of `W_n` to the second. -/
-@[simp]
-theorem basePointsRepresentation_torusNormalizerPowerRepresentationBasis_zero (n : ℕ+) :
-    Comodule.basePointsRepresentation (torusNormalizerPowerRepresentation k n)
-      (torusNormalizerWeylPoint k) (torusNormalizerPowerRepresentationBasis k n 0) =
-        torusNormalizerPowerRepresentationBasis k n 1 := by
-  rw [Comodule.basePointsRepresentation_apply, Comodule.endOfPoint_tmul,
-    coact_torusNormalizerPowerRepresentationBasis]
-  simp [Fin.sum_univ_two, zero_pow n.ne_zero]
-
-/-- The Weyl point sends the second basis vector of `W_n` to `(-1)ⁿ` times the first. -/
-@[simp]
-theorem basePointsRepresentation_torusNormalizerPowerRepresentationBasis_one (n : ℕ+) :
-    Comodule.basePointsRepresentation (torusNormalizerPowerRepresentation k n)
-      (torusNormalizerWeylPoint k) (torusNormalizerPowerRepresentationBasis k n 1) =
-        (-1 : k) ^ (n : ℕ) • torusNormalizerPowerRepresentationBasis k n 0 := by
-  rw [Comodule.basePointsRepresentation_apply, Comodule.endOfPoint_tmul,
-    coact_torusNormalizerPowerRepresentationBasis]
-  simp [Fin.sum_univ_two, zero_pow n.ne_zero]
-
-/-- A morphism out of `W_n` is determined by its value on the first basis vector. -/
-@[ext high]
-theorem torusNormalizerPowerRepresentation_hom_ext {V : Type v} [AddCommMonoid V] [Module k V]
-    [Comodule k (diagonalTorusNormalizerCoordinateHopfAlgebra k) V] {n : ℕ+}
-    {f g : Comodule.Hom k (diagonalTorusNormalizerCoordinateHopfAlgebra k)
-      (torusNormalizerPowerRepresentation k n) V}
-    (h : f (torusNormalizerPowerRepresentationBasis k n 0) =
-      g (torusNormalizerPowerRepresentationBasis k n 0)) : f = g := by
-  refine Comodule.Hom.toLinearMap_injective ((torusNormalizerPowerRepresentationBasis k n).ext
-    (Fin.forall_fin_two.mpr ⟨h, ?_⟩))
-  rw [← basePointsRepresentation_torusNormalizerPowerRepresentationBasis_zero,
-    Comodule.Hom.coe_toLinearMap, Comodule.Hom.coe_toLinearMap,
-    Comodule.Hom.map_basePointsRepresentation, Comodule.Hom.map_basePointsRepresentation, h]
 
 /-! ### Simplicity -/
 

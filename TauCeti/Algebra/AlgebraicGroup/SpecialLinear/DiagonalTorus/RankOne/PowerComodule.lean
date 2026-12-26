@@ -32,6 +32,9 @@ in `TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.RankOne.Normalize
 All of the following are in the namespace `TauCeti.SpecialLinear`.
 
 * `torusNormalizerPowerRepresentation`: the representation `W_n`, for `n ≥ 1`.
+* `basePointsRepresentation_torusNormalizerPowerRepresentationBasis_zero`,
+  `basePointsRepresentation_torusNormalizerPowerRepresentationBasis_one`: the action of the Weyl
+  point on the standard basis of `W_n`.
 * `torusNormalizerSign`: the sign character `a d + b c`.
 * `finrank_cocharacterWeightSpace_torusNormalizerPowerRepresentation`,
   `cocharacterWeightSpace_torusNormalizerPowerRepresentation_eq_bot_iff`: the weights of `W_n`.
@@ -108,6 +111,26 @@ theorem coact_torusNormalizerPowerRepresentationBasis (n : ℕ+) (j : Fin 2) :
   let := torusNormalizerPowerComodule k n
   exact (LinearMap.congr_fun (Comodule.matrixComodule_coact k _ _ _) _).trans
     (Comodule.matrixCoact_apply_basisFun k ((torusNormalizerMatrix k).map (· ^ (n : ℕ))) j)
+
+/-- The Weyl point sends the first basis vector of `W_n` to the second. -/
+@[simp]
+theorem basePointsRepresentation_torusNormalizerPowerRepresentationBasis_zero (n : ℕ+) :
+    Comodule.basePointsRepresentation (torusNormalizerPowerRepresentation k n)
+      (torusNormalizerWeylPoint k) (torusNormalizerPowerRepresentationBasis k n 0) =
+        torusNormalizerPowerRepresentationBasis k n 1 := by
+  rw [Comodule.basePointsRepresentation_apply, Comodule.endOfPoint_tmul,
+    coact_torusNormalizerPowerRepresentationBasis]
+  simp [Fin.sum_univ_two, zero_pow n.ne_zero]
+
+/-- The Weyl point sends the second basis vector of `W_n` to `(-1)ⁿ` times the first. -/
+@[simp]
+theorem basePointsRepresentation_torusNormalizerPowerRepresentationBasis_one (n : ℕ+) :
+    Comodule.basePointsRepresentation (torusNormalizerPowerRepresentation k n)
+      (torusNormalizerWeylPoint k) (torusNormalizerPowerRepresentationBasis k n 1) =
+        (-1 : k) ^ (n : ℕ) • torusNormalizerPowerRepresentationBasis k n 0 := by
+  rw [Comodule.basePointsRepresentation_apply, Comodule.endOfPoint_tmul,
+    coact_torusNormalizerPowerRepresentationBasis]
+  simp [Fin.sum_univ_two, zero_pow n.ne_zero]
 
 /-- The representation `W_n` is two-dimensional. -/
 @[simp]
