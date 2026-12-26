@@ -1,0 +1,151 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+import TauCeti.Topology.ContinuousMap.Compact
+import Mathlib.GroupTheory.Coset.Defs
+public import Mathlib.Topology.Algebra.Group.Pointwise
+public import Mathlib.Topology.MetricSpace.Basic
+public import Mathlib.Topology.Connected.Basic
+import TauCeti.Topology.Algebra.Monoid
+import TauCeti.Topology.Frontier
+
+/-!
+# First exit from a neighborhood of the identity coset
+
+Let `q` be a continuous map whose fibers are the left cosets of `U`.
+A compact set of representatives `W` contains a neighborhood of the identity.
+For words in a compact set of generators, the first exit from `W * U` has
+a uniform positive distance from `q 1` in the target of `q`.
+A preconnected set that meets both `W * U` and its complement has a similar bound.
+
+These bounds give a nonconstant limit in the rescaling argument for
+unipotent actions. See Margulis and Tomanov, *Invariant measures for actions
+of unipotent groups over local fields on homogeneous spaces*, Invent. Math.
+116 (1994), Basic Lemma 7.5, pp. 372–376.
+-/
+
+public section
+
+open Set Filter
+open scoped Pointwise Topology
+
+namespace TauCeti
+
+variable {G Y ι : Type*} [Group G] [TopologicalSpace G] [ContinuousMul G]
+  {U : Subgroup G} {W : Set G} {l : Filter ι} {g : ι → G}
+
+/-- Small right perturbations of a compact subset of a subgroup eventually
+lie in any given identity neighborhood times the subgroup. -/
+theorem eventually_mul_mem_mul_of_isCompact (hg : Tendsto g l (𝓝 1)) (hw : W ∈ 𝓝 1)
+    {K : Set U} (hk : IsCompact K) :
+    ∀ᶠ i in l, ∀ u ∈ K, u.val * g i ∈ W * (U : Set G) := by
+  obtain ⟨V, hV, hKV⟩ := compact_open_separated_mul_right (hk.image continuous_subtypeVal)
+    (isOpen_interior.mul_right (s := interior W) (t := (U : Set G))) (by
+      rintro _ ⟨u, -, rfl⟩
+      exact ⟨1, mem_interior_iff_mem_nhds.mpr hw, u.val, u.property, one_mul _⟩)
+  filter_upwards [hg hV] with i hi u hu
+  exact mul_subset_mul_right interior_subset (hKV (mul_mem_mul (mem_image_of_mem _ hu) hi))
+
+variable [MetricSpace Y] {q : G → Y}
+
+/-- Among cosets with a representative in `K`, those without a representative
+in `W` stay a positive distance from the identity coset. -/
+theorem exists_pos_le_dist_of_notMem_mul (hq : Continuous q)
+    (hsep : ∀ x y : G, q x = q y ↔ x⁻¹ * y ∈ U) {K : Set G} (hk : IsCompact K)
+    (hw : W ∈ 𝓝 1) :
+    ∃ δ : ℝ, 0 < δ ∧ ∀ z ∈ K * (U : Set G), z ∉ W * (U : Set G) →
+      δ ≤ dist (q 1) (q z) := by
+  let L := K \ (interior W * (U : Set G))
+  have hl : IsCompact L := hk.diff isOpen_interior.mul_right
+  have h : q 1 ∉ q '' L := by
+    rintro ⟨y, hy, he⟩
+    have hyU : y ∈ U := by simpa using (hsep 1 y).mp he.symm
+    exact hy.2 ⟨1, mem_interior_iff_mem_nhds.mpr hw, y, hyU, one_mul _⟩
+  have := isCompact_iff_compactSpace.mp hl
+  obtain ⟨δ, hd, hs⟩ := ContinuousMap.exists_pos_le_dist_of_notMem_range
+    (⟨L.domRestrict q, hq.comp continuous_subtypeVal⟩ : C(↥L, _)) (y := q 1) (by
+      rintro ⟨y, hy⟩
+      exact h ⟨y, y.property, hy⟩)
+  refine ⟨δ, hd, ?_⟩
+  rintro _ ⟨w, hK, v, hv, rfl⟩ he
+  have hm : w ∈ L := by
+    refine ⟨hK, ?_⟩
+    rintro ⟨a, ha, b, hb, hab⟩
+    exact he ⟨a, interior_subset ha, b * v, U.mul_mem hb hv,
+      (mul_assoc a b v).symm.trans (congrArg (· * v) hab)⟩
+  have hv' : q w = q (w * v) := (hsep _ _).mpr (by rw [inv_mul_cancel_left]; exact hv)
+  rw [← hv', dist_comm]
+  exact hs ⟨w, hm⟩
+
+/-- A preconnected set that meets both the union of cosets `W * U` and its
+complement contains a point a fixed positive distance from the identity coset. -/
+theorem exists_pos_le_dist_of_isPreconnected (hq : Continuous q)
+    (hsep : ∀ x y : G, q x = q y ↔ x⁻¹ * y ∈ U) (hw : IsCompact W) (h1 : W ∈ 𝓝 1) :
+    ∃ δ : ℝ, 0 < δ ∧ ∀ C : Set G, IsPreconnected C → (C ∩ (W * (U : Set G))).Nonempty →
+      ¬ C ⊆ W * (U : Set G) → ∃ z ∈ C, δ ≤ dist (q 1) (q z) := by
+  obtain ⟨δ, hd, he⟩ := exists_pos_le_dist_of_notMem_mul hq hsep hw
+    (isOpen_interior.mem_nhds (mem_interior_iff_mem_nhds.mpr h1))
+  have hs : IsClosed (W * (U : Set G)) := by
+    have heq : W * (U : Set G) = q ⁻¹' (q '' W) := by
+      rw [← QuotientGroup.preimage_image_mk_eq_mul]
+      ext x
+      simp only [mem_preimage, mem_image, hsep, QuotientGroup.eq]
+    rw [heq]
+    exact (hw.image hq).isClosed.preimage hq
+  refine ⟨δ, hd, ?_⟩
+  intro C hc hmeet hexit
+  obtain ⟨z, hz, hzf⟩ := hc.inter_frontier_nonempty hmeet (not_subset.mp hexit)
+  exact ⟨z, hz, he z (hs.frontier_subset hzf) fun h ↦
+    hzf.2 (interior_maximal (mul_subset_mul_right interior_subset) isOpen_interior.mul_right h)⟩
+
+/-- Suppose `g` tends to the identity and a word in the compact set `B` eventually
+moves each `g i` outside `W * U`. The last length before the first exit tends to
+infinity. At the next length some word moves `g i` a uniform positive distance from
+the identity coset. The set `B` need not contain the identity. -/
+theorem exists_tendsto_atTop_and_le_dist_of_eventually_notMem_mul (hq : Continuous q)
+    (hsep : ∀ x y : G, q x = q y ↔ x⁻¹ * y ∈ U) {B : Set U} (hb : IsCompact B)
+    (hw : IsCompact W) (hw1 : W ∈ 𝓝 1) (hg : Tendsto g l (𝓝 1))
+    (he : ∀ᶠ i in l, ∃ n : ℕ, ∃ u ∈ B ^ n, u.val * g i ∉ W * (U : Set G)) :
+    ∃ (T : ι → ℕ) (δ : ℝ), Tendsto T l atTop ∧ 0 < δ ∧ ∀ᶠ i in l,
+      (∀ n ≤ T i, ∀ u ∈ B ^ n, u.val * g i ∈ W * (U : Set G)) ∧
+      ∃ u ∈ B ^ (T i + 1), u.val * g i ∉ W * (U : Set G) ∧
+        δ ≤ dist (q 1) (q (u.val * g i)) := by
+  let E (i : ι) (n : ℕ) := ∃ u ∈ B ^ n, u.val * g i ∉ W * (U : Set G)
+  let N (i : ι) := sInf {n | E i n}
+  have hmin : ∀ᶠ i in l, E i (N i) ∧ ∀ n < N i, ¬ E i n := by
+    filter_upwards [he] with i hi
+    change Set.Nonempty {n | E i n} at hi
+    exact ⟨Nat.sInf_mem hi, fun _ hn ↦ Nat.notMem_of_lt_sInf hn⟩
+  have hn : Tendsto N l atTop := by
+    let : ContinuousMul U := U.toSubmonoid.continuousMul
+    refine tendsto_atTop.2 fun n ↦ ?_
+    have hs : ∀ᶠ i in l, ∀ j ∈ Iio n, ¬ E i j := by
+      refine (eventually_all_finite (finite_Iio n)).mpr fun j _ ↦ ?_
+      filter_upwards [eventually_mul_mem_mul_of_isCompact hg hw1 (hb.pow j)] with i hi
+      rintro ⟨u, hu, hx⟩
+      exact hx (hi u hu)
+    filter_upwards [hmin, hs] with i hi hi'
+    exact le_of_not_gt fun h ↦ hi' _ h hi.1
+  obtain ⟨δ, hd, hdist⟩ := exists_pos_le_dist_of_notMem_mul hq hsep
+    ((hb.image continuous_subtypeVal).mul hw) hw1
+  let T := fun i ↦ N i - 1
+  have ht : Tendsto T l atTop := (tendsto_sub_atTop_nat 1).comp hn
+  refine ⟨T, δ, ht, hd, ?_⟩
+  filter_upwards [hmin, hn.eventually (eventually_gt_atTop 0)] with i hi hi'
+  have hN : N i = T i + 1 := by dsimp [T]; omega
+  have hlow (n) (hn : n ≤ T i) (u : U) (hu : u ∈ B ^ n) : u.val * g i ∈ W * (U : Set G) := by
+    by_contra hx
+    exact hi.2 n (by omega) ⟨u, hu, hx⟩
+  obtain ⟨u, hu, hx⟩ := hi.1
+  rw [hN] at hu
+  refine ⟨hlow, u, hu, hx, hdist _ ?_ hx⟩
+  rw [pow_succ'] at hu
+  obtain ⟨v, hv, w, hw', rfl⟩ := hu
+  rw [Subgroup.coe_mul, mul_assoc, mul_assoc]
+  exact mul_mem_mul (mem_image_of_mem _ hv) (hlow _ le_rfl _ hw')
+
+end TauCeti
