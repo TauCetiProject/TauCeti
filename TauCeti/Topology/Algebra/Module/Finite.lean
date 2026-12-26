@@ -54,6 +54,8 @@ topology on `M` from typeclass search.
   topology on a finite projective module is Hausdorff.
 * `TauCeti.t2Space_moduleTopology_of_compactSpace`: over a compact Hausdorff topological ring the
   module topology on a finitely presented module is Hausdorff.
+* `TauCeti.t2Space_of_isModuleTopology_of_isNoetherianRing`: over a noetherian compact Hausdorff
+  topological ring a finitely generated module with the module topology is Hausdorff.
 
 ## References
 
@@ -140,6 +142,15 @@ theorem t2Space_moduleTopology_of_compactSpace [TopologicalSpace A] [IsTopologic
   obtain ⟨n, m, f, g, hf, hfg⟩ := Module.FinitePresentation.exists_fin' A M
   rw [t2Space_moduleTopology_iff_isClosed_ker hf, hfg.linearMap_ker_eq, LinearMap.coe_range]
   exact (isCompact_range g.continuous_on_pi).isClosed
+
+variable (A) in
+/-- **A finitely generated module with the module topology over a noetherian compact Hausdorff
+topological ring is Hausdorff.** -/
+theorem t2Space_of_isModuleTopology_of_isNoetherianRing [TopologicalSpace A] [IsTopologicalRing A]
+    [CompactSpace A] [T2Space A] [IsNoetherianRing A] [TopologicalSpace M] [IsModuleTopology A M] :
+    T2Space M := by
+  have := Module.finitePresentation_of_finite A M
+  exact eq_moduleTopology A M ▸ t2Space_moduleTopology_of_compactSpace (A := A)
 
 end TauCeti
 

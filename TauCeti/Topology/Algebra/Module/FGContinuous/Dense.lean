@@ -9,8 +9,6 @@ public import TauCeti.Topology.Algebra.Module.FGContinuous.Basic
 import Mathlib.Topology.Algebra.IsUniformGroup.Basic
 import Mathlib.Topology.Separation.Connected
 import TauCeti.Topology.Algebra.Module.Compact
-import TauCeti.Topology.Algebra.Module.Finite
-import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
 # Extending FG-continuous functions from a dense domain
@@ -22,15 +20,13 @@ about the elements `u` of `D` for which `ι u` is close to `1`.
 
 ## Main results
 
-* `IsModuleTopology.exists_ne_zero_forall_pow_apply_sub_mem`: for an open submodule `W` of a
-  finitely generated module, a common power of all automorphisms is the identity modulo `W`.
 * `DenseRange.exists_fgContinuous_forall_eq`: a function on `D` with values in a finitely generated
   submodule extends if it is uniformly continuous.
 * `DenseRange.exists_monoidHom_fgContinuous_comp_eq`: a homomorphism `ψ` from `D` to a finite
   algebra extends if, for each `N ≠ 0`, the elements of `D` close to `1` have the same value as an
   `N`-th power.
 
-The extensions are unique by `TauCeti.FGContinuous.isClosed_setOf_eq`.
+The extensions are unique by `TauCeti.FGContinuous.isClosed_eq`.
 
 ## References
 
@@ -43,46 +39,6 @@ public section
 open Filter Topology
 
 open TauCeti
-
-/-- **Uniform powers of automorphisms are close to the identity.** Let `M` be a finitely generated
-module over a noetherian profinite ring, with its module topology, and `W` an open submodule. There
-is an `N ≠ 0` such that `u ^ N` is the identity modulo `W` for every automorphism `u` of `M`: the
-module `M` has a finite quotient by a submodule of `W` on which all endomorphisms act. -/
-theorem IsModuleTopology.exists_ne_zero_forall_pow_apply_sub_mem {R M : Type*} [CommRing R]
-    [TopologicalSpace R] [IsTopologicalRing R] [CompactSpace R] [TotallyDisconnectedSpace R]
-    [IsNoetherianRing R] [AddCommGroup M] [Module R M] [Module.Finite R M] [TopologicalSpace M]
-    [IsModuleTopology R M] {W : Submodule R M} (hW : IsOpen (W : Set M)) :
-    ∃ N ≠ 0, ∀ (u : (Module.End R M)ˣ) (m : M), ((u : Module.End R M) ^ N) m - m ∈ W := by
-  have := Module.finitePresentation_of_finite R M
-  have : ContinuousAdd M := IsModuleTopology.toContinuousAdd R M
-  have : T2Space M := (eq_moduleTopology R M).symm ▸
-    t2Space_moduleTopology_of_compactSpace (A := R)
-  have hcpt : IsCompactModule R M := .of_finite
-  have := hcpt.isTopologicalAddGroup
-  have := hcpt.compactSpace
-  have := (IsCompactModule.self (R := R)).isLinearTopology
-  obtain ⟨U, V, hU, -, h0, hV, hUV⟩ := generalized_tube_lemma (s := {(0 : R)}) isCompact_singleton
-    (t := (Set.univ : Set M)) isCompact_univ (n := (fun p : R × M ↦ p.1 • p.2) ⁻¹' W)
-    (hW.preimage continuous_smul) (by rintro ⟨r, m⟩ ⟨rfl, -⟩; simp)
-  obtain ⟨a, ha, haU⟩ := (IsLinearTopology.hasBasis_open_ideal (R := R)).mem_iff.1
-    (hU.mem_nhds (h0 rfl))
-  have haW : a • (⊤ : Submodule R M) ≤ W :=
-    Submodule.smul_le.2 fun r hr m _ ↦ hUV (Set.mk_mem_prod (haU hr) (hV trivial))
-  have hfin : Finite (M ⧸ a • (⊤ : Submodule R M)) :=
-    AddSubgroup.quotient_finite_of_isOpen (a • (⊤ : Submodule R M)).toAddSubgroup
-      (IsModuleTopology.isOpen_smul_top ha)
-  have : Finite (Module.End R (M ⧸ a • (⊤ : Submodule R M))) :=
-    .of_injective _ DFunLike.coe_injective
-  let π : Module.End R M →* Module.End R (M ⧸ a • (⊤ : Submodule R M)) :=
-    { toFun f := Submodule.mapQ _ _ f (Submodule.smul_top_le_comap_smul_top a f)
-      map_one' := Submodule.mapQ_id _
-      map_mul' f g := Submodule.mapQ_comp _ _ _ g f _ _ }
-  refine ⟨Nat.card (Module.End R (M ⧸ a • (⊤ : Submodule R M)))ˣ, Nat.card_pos.ne',
-    fun u m ↦ haW ?_⟩
-  rw [← Submodule.Quotient.eq]
-  have h := congrArg Units.val (pow_card_eq_one' (x := Units.map π u))
-  simp only [Units.val_pow_eq_pow_val, Units.coe_map, Units.val_one, ← map_pow] at h
-  exact LinearMap.congr_fun h (Submodule.Quotient.mk m)
 
 namespace DenseRange
 
@@ -101,13 +57,10 @@ theorem exists_fgContinuous_forall_eq {M : Type*} [Ring R] [IsTopologicalRing R]
     ∃ F : Γ → M, FGContinuous R F ∧ ∀ d, F (ι d) = f d := by
   let _ : TopologicalSpace N := moduleTopology R N
   have : Module.Finite R N := .of_fg hN
-  have := Module.finitePresentation_of_finite R N
-  have : ContinuousAdd N := ModuleTopology.continuousAdd R N
-  have : ContinuousSMul R N := ModuleTopology.continuousSMul R N
-  have : T2Space N := t2Space_moduleTopology_of_compactSpace (A := R)
-  have hcpt : IsCompactModule R N := .of_finite
+  have hcpt : IsCompactModule R N := .of_isModuleTopology
   have := hcpt.isTopologicalAddGroup
   have := hcpt.compactSpace
+  have := hcpt.t2Space
   have := hcpt.isLinearTopology
   let _ : UniformSpace N := IsTopologicalAddGroup.rightUniformSpace N
   let _ : UniformSpace Γ := IsTopologicalGroup.rightUniformSpace Γ
@@ -146,18 +99,13 @@ theorem exists_monoidHom_fgContinuous_comp_eq {B : Type*} [CommRing R] [IsTopolo
     let ψ' : D →* S := ψ.codRestrict S hψ
     let L : D →* Module.End R S := (Algebra.lmul R S).toMonoidHom.comp ψ'
     filter_upwards [h N hN] with u ⟨y, hy⟩ d
+    have hL (z : D) (s : S) : (L z s : B) = ψ z * s := by simp [L, ψ']
     convert hNW (L.toHomUnits y) (ψ' d) using 1
-    rw [MonoidHom.coe_toHomUnits]
-    refine Subtype.ext ?_
-    have : ((L y ^ N) (ψ' d) : B) = ψ y ^ N * ψ d := by
-      rw [← map_pow, ← map_pow ψ]
-      rfl
-    simp only [map_mul, hy, ← this]
-    rfl
-  have hT : T2Space R := inferInstance
+    rw [MonoidHom.coe_toHomUnits, ← map_pow, Subtype.ext_iff, Submodule.coe_sub, hL]
+    simp [ψ', hy]
   have hmul (x y : Γ) : F (x * y) = F x * F y := by
     have hcl : IsClosed {p : Γ × Γ | F (p.1 * p.2) = F p.1 * F p.2} :=
-      (hF.comp continuous_mul).isClosed_setOf_eq
+      (hF.comp continuous_mul).isClosed_eq
         ((hF.comp continuous_fst).mul (hF.comp continuous_snd))
     exact (hι.prodMap hι).induction_on (p := fun p ↦ F (p.1 * p.2) = F p.1 * F p.2) (x, y) hcl
       fun d ↦ by simp [← map_mul, hFι]

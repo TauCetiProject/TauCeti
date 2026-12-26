@@ -24,8 +24,8 @@ An L-parameter is determined by its restriction. A crossed cocycle on `D` is the
 L-parameter as soon as this is so on an open subgroup `N` of `Γ` on which the action is trivial.
 On the preimage of `N` the cocycle is a homomorphism. If the affine group is a closed
 subgroup of `GLₙ`, this homomorphism extends to `N` if its values are conjugates `F⁻ⁱ * T ^ k * Fⁱ`
-for two points with `F * T * F⁻¹ = T ^ q`, where `q` is invertible in `R`, and its values near `1`
-are `m`-th powers of values for each `m ≠ 0`.
+for two points with `F * T * F⁻¹ = T ^ q`, where `q > 1` is invertible in `R`, and its values near
+`1` are `m`-th powers of values for each `m ≠ 0`.
 
 ## Main results
 
@@ -58,7 +58,7 @@ variable {R : Type*} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R] [Co
 theorem eq_of_denseRange {D : Type*} {ι : D → Γ} (hι : DenseRange ι) {φ ψ : LParameter ρ η A}
     (h : ∀ d, φ (ι d) = ψ (ι d)) : φ = ψ :=
   ext fun γ ↦ hι.induction_on (p := fun γ ↦ φ γ = ψ γ) γ
-    (φ.isCondensedFamily.isClosed_setOf_eq ψ.isCondensedFamily) h
+    (φ.isCondensedFamily.isClosed_eq ψ.isCondensedFamily) h
 
 /-- **Extension of an L-parameter from a dense subgroup.** Let `ι : D →* Γ` have dense image, and
 let `N` be an open subgroup of `Γ` in the kernel of `η`. A crossed cocycle `c` on `D` is the
@@ -71,7 +71,7 @@ theorem exists_forall_apply_eq [IsTopologicalGroup Γ] {D : Type*} [Group D] {ι
     (hΦc : ∀ d (hd : ι d ∈ N), Φ ⟨ι d, hd⟩ = c d) :
     ∃ φ : LParameter ρ η A, ∀ d, φ (ι d) = c d := by
   have hη (g : Γ) {n : Γ} (hn : n ∈ N) : η (g * n) = η g := by
-    have h : η n = 1 := hNη hn
+    have h : η n = 1 := by simpa using hNη hn
     rw [map_mul, h, mul_one]
   -- The extension `x` is given on the coset `ι d * N` by `c d * η (ι d) • Φ`.
   choose d n hn hdn using hι.exists_mul_eq hN
@@ -87,8 +87,8 @@ theorem exists_forall_apply_eq [IsTopologicalGroup Γ] {D : Type*} [Group D] {ι
       exact congrArg Φ (Subtype.ext (by simp [hιk]))
     have hηd : η (ι (d g)) = η (ι e) := by rw [hk, map_mul, hη _ hkN]
     simp only [x, hηd]
-    rw [hk, c.apply_mul, ← hΦk, map_mul, mul_assoc]
-    rfl
+    rw [hk, c.apply_mul, ← hΦk, map_mul, mul_assoc, MonoidHom.comp_apply, MonoidHom.comp_apply,
+      MonoidHom.coe_ofClass]
   have hxι (e : D) : x (ι e) = c e := by simpa using hx e 1
   have hxc : IsCondensedFamily x := isCondensedFamily_iff.2 fun h ↦
     (fgContinuousOnCompacts_iff_openSubgroup ⟨N, hN⟩).2 fun g ↦ by
@@ -106,13 +106,13 @@ theorem exists_forall_apply_eq [IsTopologicalGroup Γ] {D : Type*} [Group D] {ι
     filter_upwards [this] with y hy
     simpa using hη g hy
   have hmul (g h : Γ) : x (g * h) = x g * pointsAction ρ A (η g) (x h) := by
-    have hcl := (hxc.comp (g := fun p : Γ × Γ ↦ p.1 * p.2) (by fun_prop)).isClosed_setOf_eq
+    have hcl := (hxc.comp (g := fun p : Γ × Γ ↦ p.1 * p.2) (by fun_prop)).isClosed_eq
       ((hxc.comp continuous_fst).mul ((hxc.comp continuous_snd).pointsAction ρ
         (hηc.comp_continuous continuous_fst)))
     refine (hι.prodMap hι).induction_on (p := fun p ↦ x (p.1 * p.2) =
       x p.1 * pointsAction ρ A (η p.1) (x p.2)) (g, h) hcl fun p ↦ ?_
-    simp only [Prod.map_fst, Prod.map_snd, ← map_mul ι, hxι, c.apply_mul]
-    rfl
+    simp only [Prod.map_fst, Prod.map_snd, ← map_mul ι, hxι, c.apply_mul, MonoidHom.comp_apply,
+      MonoidHom.coe_ofClass]
   exact ⟨⟨⟨x, hmul⟩, hxc⟩, hxι⟩
 
 omit [T2Space R] in
@@ -140,17 +140,21 @@ theorem exists_forall_apply_eq_of_tame [TotallyDisconnectedSpace R] [IsTopologic
     (Subgroup.isClosed_of_isOpen N hN).isClosedEmbedding_subtypeVal.weaklyLocallyCompactSpace
   -- On the preimage of `N`, the cocycle is a homomorphism.
   let g : N.comap ι →* WithConv (H →ₐ[R] A) := MonoidHom.mk' (fun d ↦ c d) fun d e ↦ by
-    have h : η (ι d) = 1 := hNη d.property
+    have h : η (ι d) = 1 := by simpa using hNη d.property
     simp [c.apply_mul, h]
-  obtain ⟨Φ, hΦ, hΦg⟩ := GeneralLinear.exists_monoidHom_isCondensedFamily_of_tame hf
+  -- By definition: the generated simp lemma for `MonoidHom.subgroupComap` is about the preimage of
+  -- `N` as a submonoid, so it does not apply here.
+  have hιN (d : D) (hd : ι d ∈ N) : ι.subgroupComap N ⟨d, hd⟩ = ⟨ι d, hd⟩ := rfl
+  obtain ⟨Φ, hΦ, hΦg⟩ := GeneralLinear.exists_monoidHom_isCondensedFamily_comp_eq_of_tame hf
     (ι := ι.subgroupComap N) (g := g) (hι.subgroupComap hN) hq hq1 hFT
     (fun d ↦ hcN d d.property) fun m hm ↦ by
       have h := hpow m hm
       rw [eventually_comap] at h ⊢
       rw [nhds_subtype_eq_comap, eventually_comap]
       filter_upwards [h] with γ hγ n hn d hd
-      obtain ⟨e, he, hde⟩ := hγ d (by rw [← hn, ← hd]; rfl)
+      obtain ⟨e, he, hde⟩ := hγ d (by rw [← hn, ← hd, hιN d d.property])
       exact ⟨⟨e, he⟩, hde⟩
-  exact exists_forall_apply_eq hι hN hNη c hΦ fun d hd ↦ DFunLike.congr_fun hΦg ⟨d, hd⟩
+  exact exists_forall_apply_eq hι hN hNη c hΦ fun d hd ↦ by
+    simpa [g, hιN] using DFunLike.congr_fun hΦg ⟨d, hd⟩
 
 end TauCeti.LParameter

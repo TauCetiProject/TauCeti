@@ -42,10 +42,10 @@ the condensed group of points of `G` in the relatively discrete condensed algebr
 * `TauCeti.isCondensedFamily_iff_isLocallyConstant_of_isOpen_torsionOf`: if the coordinate ring is
   of finite type and each element of `A` has an open annihilator in `R`, the condensed families on a
   weakly locally compact space are the locally constant ones.
-* `TauCeti.IsCondensedFamily.isClosed_setOf_eq`: over a noetherian compact Hausdorff ring, two
+* `TauCeti.IsCondensedFamily.isClosed_eq`: over a noetherian compact Hausdorff ring, two
   condensed families on a weakly locally compact space agree on a closed set.
 * `TauCeti.IsCondensedFamily.exists_monoidHom_mapDomain_eq`: a condensed homomorphism that lands in
-  a closed subgroup on a dense subgroup does so everywhere.
+  a closed subgroup on a dense subset does so everywhere.
 * `TauCeti.IsCondensedFamily.pointsAction`: condensed families are stable under a locally constant
   family of automorphisms of the group.
 
@@ -136,13 +136,13 @@ theorem isCondensedFamily_iff_isLocallyConstant_of_isOpen_torsionOf [ContinuousA
 
 /-- Over a noetherian compact Hausdorff ring, two condensed families on a weakly locally compact
 space agree on a closed set. -/
-theorem IsCondensedFamily.isClosed_setOf_eq [IsTopologicalRing R] [CompactSpace R] [T2Space R]
+protected theorem IsCondensedFamily.isClosed_eq [IsTopologicalRing R] [CompactSpace R] [T2Space R]
     [IsNoetherianRing R] [WeaklyLocallyCompactSpace X] {x y : X → WithConv (H →ₐ[R] A)}
     (hx : IsCondensedFamily x) (hy : IsCondensedFamily y) : IsClosed {t | x t = y t} := by
   have h : {t | x t = y t} = ⋂ h, {t | (x t).ofConv h = (y t).ofConv h} := by
     ext t
     simp [WithConv.ext_iff, AlgHom.ext_iff]
-  exact h ▸ isClosed_iInter fun h ↦ (hx h).isClosed_setOf_eq (hy h)
+  exact h ▸ isClosed_iInter fun h ↦ (hx h).isClosed_eq (hy h)
 
 variable (R H A) in
 /-- **Condensed families on a compact space.** For a compact space `S`, a point of an affine scheme
@@ -202,22 +202,22 @@ theorem mul [IsTopologicalRing R] (hx : IsCondensedFamily x) (hy : IsCondensedFa
     simp
   simpa only [h'] using .sum fun i _ ↦ (hx _).mul (hy _)
 
-/-- **Condensed homomorphisms that land in a closed subgroup on a dense subgroup.** Let `f` be a
+/-- **Condensed homomorphisms that land in a closed subgroup on a dense subset.** Let `f` be a
 surjective homomorphism of coordinate rings, that is, a closed embedding `G → G'` of affine monoids,
 over a noetherian compact Hausdorff ring. Let `x : Γ →* G'(A)` be a condensed homomorphism on a
-weakly locally compact monoid whose restriction along `ι : D →* Γ`, with dense image, has values in
-`G(A)`. Then `x` has values in `G(A)`, and it is condensed as a homomorphism to `G(A)`. -/
+weakly locally compact monoid whose restriction along a map `ι : D → Γ` with dense image has values
+in `G(A)`. Then `x` has values in `G(A)`, and it is condensed as a homomorphism to `G(A)`. -/
 theorem exists_monoidHom_mapDomain_eq [IsTopologicalRing R] [CompactSpace R] [T2Space R]
-    [IsNoetherianRing R] {K D Γ : Type*} [CommRing K] [Bialgebra R K] [Monoid D] [Monoid Γ]
+    [IsNoetherianRing R] {K D Γ : Type*} [CommRing K] [Bialgebra R K] [Monoid Γ]
     [TopologicalSpace Γ] [WeaklyLocallyCompactSpace Γ] {f : K →ₐc[R] H}
-    (hf : Function.Surjective f) {ι : D →* Γ} (hι : DenseRange ι)
-    {x : Γ →* WithConv (K →ₐ[R] A)} (hx : IsCondensedFamily x) {g : D →* WithConv (H →ₐ[R] A)}
+    (hf : Function.Surjective f) {ι : D → Γ} (hι : DenseRange ι)
+    {x : Γ →* WithConv (K →ₐ[R] A)} (hx : IsCondensedFamily x) {g : D → WithConv (H →ₐ[R] A)}
     (hg : ∀ d, BialgHom.mapDomain f (g d) = x (ι d)) :
-    ∃ Φ : Γ →* WithConv (H →ₐ[R] A), IsCondensedFamily Φ ∧ Φ.comp ι = g ∧
+    ∃ Φ : Γ →* WithConv (H →ₐ[R] A), IsCondensedFamily Φ ∧ (∀ d, Φ (ι d) = g d) ∧
       ∀ γ, BialgHom.mapDomain f (Φ γ) = x γ := by
   have hker (γ : Γ) (a : K) (ha : f a = 0) : (x γ).ofConv a = 0 := by
     refine hι.induction_on (p := fun γ ↦ (x γ).ofConv a = 0) γ
-      ((isCondensedFamily_iff.1 hx a).isClosed_setOf_eq (.const 0)) fun d ↦ ?_
+      ((isCondensedFamily_iff.1 hx a).isClosed_eq (.const 0)) fun d ↦ ?_
     simp [← hg, ha]
   have hlift (γ : Γ) : ∃ y, BialgHom.mapDomain f y = x γ := by
     refine ⟨toConv (AlgHom.liftOfSurjective (f : K →ₐ[R] H) hf (x γ).ofConv fun a ha ↦
@@ -233,11 +233,9 @@ theorem exists_monoidHom_mapDomain_eq [IsTopologicalRing R] [CompactSpace R] [T2
   choose Φ hΦ using hlift
   refine ⟨⟨⟨Φ, hinj (by rw [hΦ, map_one, map_one])⟩,
     fun a b ↦ hinj (by simp only [map_mul, hΦ])⟩, ?_,
-    MonoidHom.ext fun d ↦ hinj ((hΦ _).trans (hg d).symm), hΦ⟩
+    fun d ↦ hinj ((hΦ _).trans (hg d).symm), hΦ⟩
   refine isCondensedFamily_iff.2 (hf.forall.2 fun b ↦ ?_)
-  have h : FGContinuousOnCompacts R fun γ ↦ (Φ γ).ofConv (f b) := by
-    simpa [← hΦ] using isCondensedFamily_iff.1 hx b
-  exact h
+  simpa [← hΦ] using isCondensedFamily_iff.1 hx b
 
 end Bialgebra
 

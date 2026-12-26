@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CondensedFamily
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.EntryFamily
-import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
 import Mathlib.Topology.Separation.Connected
 import TauCeti.LinearAlgebra.Matrix.Charpoly.ConjugatePow
+import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 import TauCeti.RingTheory.Nilpotent.UnipotentRoot
 import TauCeti.Topology.Algebra.Module.FGContinuous.Dense
 
@@ -24,18 +24,18 @@ exactly when the entries of its matrices and of their inverses are FG-continuous
 Let now `R` be noetherian and profinite, and let `ι : D →* Γ` be a homomorphism with dense image
 into a locally compact group. We give conditions under which a homomorphism `g : D →* G(A)` extends
 to a condensed homomorphism `Γ →* G(A)`: the matrices of `g` lie in a finite `R`-algebra, and for
-each `N ≠ 0` the values of `g` near `1` are `N`-th powers. If the values of `g` are conjugates `F⁻ⁱ
-* T ^ k * Fⁱ` with `F * T * F⁻¹ = T ^ q` and `q` is invertible in `R`, then the first condition
-holds: `T` is quasi-unipotent, hence integral over `R`, and the conjugates lie in the algebra that
-it generates.
+each `N ≠ 0` the values of `g` near `1` are `N`-th powers. If the values of `g` are conjugates
+`F⁻ⁱ * T ^ k * Fⁱ` with `F * T * F⁻¹ = T ^ q`, where `q > 1` is invertible in `R`, then the first
+condition holds: `T` is quasi-unipotent, hence integral over `R`, and the conjugates lie in the
+algebra that it generates.
 
 ## Main results
 
 * `TauCeti.GeneralLinear.isCondensedFamily_iff_forall_entriesAndInv`: the criterion by entries.
-* `TauCeti.GeneralLinear.exists_monoidHom_isCondensedFamily`: the extension if the matrices lie in a
-  finite algebra.
-* `TauCeti.GeneralLinear.exists_monoidHom_isCondensedFamily_of_tame`: the extension under the tame
-  relation.
+* `TauCeti.GeneralLinear.exists_monoidHom_isCondensedFamily_comp_eq`: the extension if the
+  matrices lie in a finite algebra.
+* `TauCeti.GeneralLinear.exists_monoidHom_isCondensedFamily_comp_eq_of_tame`: the extension under
+  the tame relation.
 
 ## References
 
@@ -71,7 +71,7 @@ image and let `g : D →* G(A)` be a homomorphism whose matrices lie in a subalg
 finitely generated as an `R`-module. If, for each `N ≠ 0`, the value `g u` at each `u` with `ι u`
 close to `1` is an `N`-th power of a value of `g`, then `g` extends to a condensed homomorphism on
 `Γ`. -/
-theorem exists_monoidHom_isCondensedFamily (hf : Function.Surjective f) (hι : DenseRange ι)
+theorem exists_monoidHom_isCondensedFamily_comp_eq (hf : Function.Surjective f) (hι : DenseRange ι)
     {g : D →* WithConv (H →ₐ[R] A)} {S : Subalgebra R (Matrix (Fin n) (Fin n) A)}
     (hS : S.toSubmodule.FG)
     (hgS : ∀ d, (pointsMulEquiv n (BialgHom.mapDomain f (g d)) : Matrix (Fin n) (Fin n) A) ∈ S)
@@ -98,14 +98,14 @@ theorem exists_monoidHom_isCondensedFamily (hf : Function.Surjective f) (hι : D
   obtain ⟨Φ, hΦ, hΦι, -⟩ := hx.exists_monoidHom_mapDomain_eq hf hι (g := g) fun d ↦ by
     simp only [x, MonoidHom.comp_apply, hΨι', r, MulEquiv.coe_toMonoidHom,
       MulEquiv.symm_apply_apply]
-  exact ⟨Φ, hΦ, hΦι⟩
+  exact ⟨Φ, hΦ, MonoidHom.ext hΦι⟩
 
 /-- **Extension of a homomorphism under the tame relation.** Let `F` and `T` be points of a closed
 subgroup `G` of `GLₙ` with `F * T * F⁻¹ = T ^ q`, where `q > 1` is invertible in `R`. Let
 `ι : D →* Γ` have dense image and let `g : D →* G(A)` be a homomorphism whose values are conjugates
 `F⁻ⁱ * T ^ k * Fⁱ`. If, for each `N ≠ 0`, the value `g u` at each `u` with `ι u` close to `1` is an
 `N`-th power of a value of `g`, then `g` extends to a condensed homomorphism on `Γ`. -/
-theorem exists_monoidHom_isCondensedFamily_of_tame (hf : Function.Surjective f)
+theorem exists_monoidHom_isCondensedFamily_comp_eq_of_tame (hf : Function.Surjective f)
     (hι : DenseRange ι) {g : D →* WithConv (H →ₐ[R] A)} {q : ℕ} (hq : IsUnit (q : R)) (hq1 : 1 < q)
     {F T : WithConv (H →ₐ[R] A)} (hFT : F * T * F⁻¹ = T ^ q)
     (hg : ∀ d, ∃ (i : ℕ) (k : ℤ), g d = (F ^ i)⁻¹ * T ^ k * F ^ i)
@@ -119,7 +119,7 @@ theorem exists_monoidHom_isCondensedFamily_of_tame (hf : Function.Surjective f)
   have hT := Matrix.isNilpotent_pow_sub_one_of_mul_eq_pow_mul (r F).isUnit (r T).isUnit hmat
   have hN : q ^ (Fintype.card (Fin n)).factorial - 1 ≠ 0 :=
     Nat.sub_ne_zero_of_lt (Nat.one_lt_pow (Nat.factorial_ne_zero _) hq1)
-  refine exists_monoidHom_isCondensedFamily hf hι
+  refine exists_monoidHom_isCondensedFamily_comp_eq hf hι
     (IsIntegral.of_isNilpotent_pow_sub_one (R := R) hN hT).fg_adjoin_singleton (fun d ↦ ?_) h
   obtain ⟨i, k, hd⟩ := hg d
   have := Algebra.inv_pow_mul_zpow_mul_pow_mem_adjoin hq hq1 hr (Nat.factorial_ne_zero _) hT i k

@@ -8,8 +8,10 @@ module
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.Finiteness.Basic
+public import Mathlib.RingTheory.Noetherian.Defs
 public import Mathlib.Topology.Algebra.IsUniformGroup.Basic
 public import Mathlib.Topology.Algebra.LinearTopology
+public import Mathlib.Topology.Algebra.Module.ModuleTopology
 public import Mathlib.Topology.Algebra.Nonarchimedean.TotallyDisconnected
 public import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 public import TauCeti.Topology.Algebra.Module.Quotient
@@ -17,6 +19,7 @@ public import TauCeti.Topology.Algebra.Nonarchimedean.Quotient
 import Mathlib.Topology.Separation.Connected
 import TauCeti.Topology.Algebra.Module.AutomaticContinuity
 import TauCeti.Topology.Algebra.Module.Finite
+import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
 # Compact modules over a compact ring
@@ -75,6 +78,11 @@ over itself.
   quotients by closed submodules, and the self-module witness.
 * `TauCeti.IsCompactModule.of_finite`: a finitely generated Hausdorff topological module over a
   compact totally disconnected ring is a compact module.
+* `TauCeti.IsCompactModule.of_isModuleTopology`: a finitely generated module with the module
+  topology over a noetherian compact totally disconnected ring is a compact module.
+* `IsModuleTopology.exists_ne_zero_forall_pow_apply_sub_mem`: for an open submodule `W` of a
+  finitely generated module over a noetherian profinite ring, a common power of all automorphisms
+  is the identity modulo `W`.
 * `TauCeti.IsCompactModule.pi`: a product of compact modules is a compact module.
 * `TotallyBounded.span`: over a compact ring, the span of a totally bounded subset of a
   nonarchimedean module is totally bounded.
@@ -332,6 +340,15 @@ theorem of_finite [IsTopologicalRing R] [CompactSpace R] [TotallyDisconnectedSpa
   refine ⟨inferInstance, inferInstance, ⟨?_⟩, inferInstance⟩
   simpa using (Module.Finite.fg_top (R := R) (M := M)).isCompact
 
+/-- **Finitely generated modules over noetherian rings are compact modules for the module
+topology.** Over a noetherian compact totally disconnected ring the module topology of a finitely
+generated module is Hausdorff. -/
+theorem of_isModuleTopology [IsTopologicalRing R] [CompactSpace R] [TotallyDisconnectedSpace R]
+    [IsNoetherianRing R] [Module.Finite R M] [IsModuleTopology R M] : IsCompactModule R M :=
+  have := IsModuleTopology.toContinuousAdd R M
+  have := t2Space_of_isModuleTopology_of_isNoetherianRing R (M := M)
+  .of_finite
+
 /-- **Products of compact modules are compact modules.** By Tychonoff's theorem, the product of
 any family of compact modules, with the product topology, is a compact module. -/
 theorem pi {ι : Type*} {M : ι → Type*} [∀ i, AddCommGroup (M i)] [∀ i, Module R (M i)]
@@ -406,6 +423,44 @@ theorem quotient (N : Submodule R M) (hN : IsClosed (N : Set M)) : IsCompactModu
 end IsCompactModule
 
 end TauCeti
+
+open TauCeti in
+/-- **Uniform powers of automorphisms are close to the identity.** Let `M` be a finitely generated
+module over a noetherian profinite ring, with its module topology, and `W` an open submodule. There
+is an `N ≠ 0` such that `u ^ N` is the identity modulo `W` for every automorphism `u` of `M`: the
+module `M` has a finite quotient by a submodule of `W` on which all endomorphisms act. -/
+theorem IsModuleTopology.exists_ne_zero_forall_pow_apply_sub_mem {R M : Type*} [CommRing R]
+    [TopologicalSpace R] [IsTopologicalRing R] [CompactSpace R] [TotallyDisconnectedSpace R]
+    [IsNoetherianRing R] [AddCommGroup M] [Module R M] [Module.Finite R M] [TopologicalSpace M]
+    [IsModuleTopology R M] {W : Submodule R M} (hW : IsOpen (W : Set M)) :
+    ∃ N ≠ 0, ∀ (u : (Module.End R M)ˣ) (m : M), ((u : Module.End R M) ^ N) m - m ∈ W := by
+  have hcpt : IsCompactModule R M := .of_isModuleTopology
+  have := hcpt.isTopologicalAddGroup
+  have := hcpt.continuousSMul
+  have := hcpt.compactSpace
+  have := (IsCompactModule.self (R := R)).isLinearTopology
+  obtain ⟨U, V, hU, -, h0, hV, hUV⟩ := generalized_tube_lemma (s := {(0 : R)}) isCompact_singleton
+    (t := (Set.univ : Set M)) isCompact_univ (n := (fun p : R × M ↦ p.1 • p.2) ⁻¹' W)
+    (hW.preimage continuous_smul) (by rintro ⟨r, m⟩ ⟨rfl, -⟩; simp)
+  obtain ⟨a, ha, haU⟩ := (IsLinearTopology.hasBasis_open_ideal (R := R)).mem_iff.1
+    (hU.mem_nhds (h0 rfl))
+  have haW : a • (⊤ : Submodule R M) ≤ W :=
+    Submodule.smul_le.2 fun r hr m _ ↦ hUV (Set.mk_mem_prod (haU hr) (hV trivial))
+  have hfin : Finite (M ⧸ a • (⊤ : Submodule R M)) :=
+    AddSubgroup.quotient_finite_of_isOpen (a • (⊤ : Submodule R M)).toAddSubgroup
+      (IsModuleTopology.isOpen_smul_top ha)
+  have : Finite (Module.End R (M ⧸ a • (⊤ : Submodule R M))) :=
+    .of_injective _ DFunLike.coe_injective
+  let π : Module.End R M →* Module.End R (M ⧸ a • (⊤ : Submodule R M)) :=
+    { toFun f := Submodule.mapQ _ _ f (Submodule.smul_top_le_comap_smul_top a f)
+      map_one' := Submodule.mapQ_id _
+      map_mul' f g := Submodule.mapQ_comp _ _ _ g f _ _ }
+  refine ⟨Nat.card (Module.End R (M ⧸ a • (⊤ : Submodule R M)))ˣ, Nat.card_pos.ne',
+    fun u m ↦ haW ?_⟩
+  rw [← Submodule.Quotient.eq]
+  have h := congrArg Units.val (pow_card_eq_one' (x := Units.map π u))
+  simp only [Units.val_pow_eq_pow_val, Units.coe_map, Units.val_one, ← map_pow] at h
+  exact LinearMap.congr_fun h (Submodule.Quotient.mk m)
 
 section TotallyBoundedSpan
 

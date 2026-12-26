@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.Hom.Defs
 public import Mathlib.Algebra.Group.IsApply
 public import Mathlib.Algebra.Group.Semiconj.Defs
 import Mathlib.Algebra.Group.Commute.Hom
+import Mathlib.Algebra.Group.Conj
 import Mathlib.Tactic.Group
 
 /-!
@@ -29,6 +30,8 @@ with the `Commute` specialization `Commute.apply_apply`). When the maps also pre
 * `Commute.of_mul_eq`: if `a * b = c` and `b * a = c` in a semigroup, then `Commute a c`.
 * `SemiconjBy.pow_left_pow_pow`: if `F` semiconjugates `T ^ q` to `T`, then `F ^ k`
   semiconjugates `T ^ q ^ k` to `T`.
+* `TauCeti.pow_pow_inv_pow_mul_mul_pow_of_mul_mul_inv_eq_pow`: if `s * t * s⁻¹ = t ^ q` in a group,
+  then `s⁻⁽ⁱ⁺ʲ⁾ * t * sⁱ⁺ʲ` is a `q ^ j`-th root of `s⁻ⁱ * t * sⁱ`.
 * `SemiconjBy.exists_iterate_pow_pow`: if `F * θ u = u ^ q * F` for an endomorphism `θ`, then some
   `F'` satisfies `F' * θ^[k] u = u ^ q ^ k * F'`.
 * `SemiconjBy.conj_map_pow`: in a group, the relation `F * θ u = u ^ q * F` is preserved when
@@ -56,6 +59,18 @@ theorem SemiconjBy.pow_left_pow_pow {M : Type*} [Monoid M] {T F : M} {q : ℕ}
   | succ k ih =>
     rw [pow_succ' F, Nat.pow_succ, pow_mul]
     exact h.mul_left (ih.pow_right q)
+
+/-- **Roots from iterated conjugation.** If `s * t * s⁻¹ = t ^ q` in a group, then
+`s⁻⁽ⁱ⁺ʲ⁾ * t * sⁱ⁺ʲ` is a `q ^ j`-th root of `s⁻ⁱ * t * sⁱ`. -/
+theorem TauCeti.pow_pow_inv_pow_mul_mul_pow_of_mul_mul_inv_eq_pow {G : Type*} [Group G] {s t : G}
+    {q : ℕ} (h : s * t * s⁻¹ = t ^ q) (i j : ℕ) :
+    ((s ^ (i + j))⁻¹ * t * s ^ (i + j)) ^ q ^ j = (s ^ i)⁻¹ * t * s ^ i := by
+  have hs : SemiconjBy s⁻¹ (t ^ q) t := by simp [SemiconjBy, ← h, mul_assoc]
+  have hj := (hs.pow_left_pow_pow j).eq
+  have hc := conj_pow (i := q ^ j) (a := (s ^ (i + j))⁻¹) (b := t)
+  rw [inv_inv] at hc
+  rw [hc, add_comm, pow_add, mul_inv_rev, mul_assoc _ _ (t ^ q ^ j), ← inv_pow s j, hj]
+  group
 
 /-- **Iterating a twisted semiconjugation onto a power.** Let `θ` be an endomorphism of a monoid. If
 `F * θ u = u ^ q * F`, then some `F'` satisfies `F' * θ^[k] u = u ^ q ^ k * F'`. -/

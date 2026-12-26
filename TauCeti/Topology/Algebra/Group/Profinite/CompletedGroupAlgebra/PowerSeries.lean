@@ -153,6 +153,13 @@ theorem isTopologicallyNilpotent_of_sub_one (hΓ : IsProP p Γ) (γ : Γ) :
     IsTopologicallyNilpotent (of ℤ_[p] Γ γ - 1) :=
   isTopologicallyNilpotent_of_map hΓ (ContinuousMonoidHom.id Γ) γ
 
+/-- For compact `Γ`, the completed group algebra `ℤ_p[[Γ]]` is linearly topologized. This is a case
+of `TauCeti.NonarchimedeanAddGroup.isLinearTopology`, stated as an instance because for
+`Γ = Multiplicative ℤ_[p]` the search for it exceeds the size limit. -/
+instance instIsLinearTopology [SeparatelyContinuousMul Γ] [CompactSpace Γ] :
+    IsLinearTopology (completedGroupAlgebra ℤ_[p] Γ) (completedGroupAlgebra ℤ_[p] Γ) :=
+  NonarchimedeanAddGroup.isLinearTopology _ _
+
 section
 
 variable [SeparatelyContinuousMul Γ] [CompactSpace Γ] [IsMulCommutative Γ]
