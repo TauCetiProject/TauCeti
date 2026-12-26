@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Connected.TotallyDisconnected
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.Galois
 public import TauCeti.Topology.Algebra.Group.Semidirect.Product
+public import TauCeti.Topology.Connected.TotallyDisconnected
 import Mathlib.Analysis.Complex.Convex
 import Mathlib.Data.Set.Card
 import TauCeti.FieldTheory.Galois.Basic
@@ -63,7 +63,7 @@ theorem galoisAction_conjAe : galoisAction Complex.conjAe = MulEquiv.inv ℂˣ :
 theorem fixedDualCenter_eq :
     {z : ℂˣ | ∀ σ, galoisAction σ z = z} = {1, -1} := by
   ext z
-  change (∀ σ, galoisAction σ z = z) ↔ z = 1 ∨ z = -1
+  simp only [Set.mem_ofPred_eq, Set.mem_insert_iff, Set.mem_singleton_iff]
   rw [← Units.inv_eq_self_iff]
   constructor
   · intro h
@@ -80,11 +80,8 @@ theorem card_connectedComponents_fixedDualCenter :
   let X := ↥({1, -1} : Set ℂˣ)
   have : DiscreteTopology X :=
     ((Set.finite_singleton (-1 : ℂˣ)).insert 1).isDiscrete.to_subtype
-  have h : Function.Bijective (ConnectedComponents.mk : X → ConnectedComponents X) :=
-    ⟨Function.LeftInverse.injective
-      (show Function.LeftInverse (continuous_id (X := X)).connectedComponentsLift
-        ConnectedComponents.mk from fun _ ↦ rfl), ConnectedComponents.surjective_coe⟩
-  rw [← Nat.card_congr (Equiv.ofBijective _ h)]
+  rw [← Nat.card_eq_of_bijective (ConnectedComponents.mk : X → ConnectedComponents X)
+    ⟨ConnectedComponents.mk_injective, ConnectedComponents.surjective_coe⟩, Nat.card_coe_set_eq]
   exact Set.ncard_pair (fun he ↦ by have := congrArg Units.val he; norm_num at this)
 
 /-- Passing to the full dual centre forgets the distinction between the two components. -/
