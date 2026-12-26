@@ -28,9 +28,9 @@ subgroup unless `s` is trivial: a nontrivial Mennicke symbol gives a subgroup of
 not a congruence subgroup.
 
 The homomorphism `κ` inverts under transposition, kills the matrices of `GL₂(A, I)` which are
-triangular, is invariant under conjugation by elementary and by diagonal matrices of `GL₂(A)`, and
-takes equal values on matrices in oriented relation. These are the hypotheses under which Bass,
-Milnor and Serre extend a homomorphism from `GLₙ(A, I)` to `GLₙ₊₁(A, I)`.
+triangular, is invariant under conjugation by elementary, diagonal and permutation matrices of
+`GL₂(A)`, and takes equal values on matrices in oriented relation. These are the hypotheses under
+which Bass, Milnor and Serre extend a homomorphism from `GLₙ(A, I)` to `GLₙ₊₁(A, I)`.
 
 ## The proof
 
@@ -65,9 +65,12 @@ passing to a deeper principal level; here the level is kept, and row operations 
   multiplicative (Bass–Milnor–Serre, Theorem 6.1).
 * `Ideal.IsMennickeSymbol.kubotaGL_unop_transposeMulEquivKerMap`: `κ gᵀ = (κ g)⁻¹`.
 * `Ideal.IsMennickeSymbol.kubotaGL_eq_one_of_apply_zero_one`,
-  `Ideal.IsMennickeSymbol.kubotaGL_eq_one_of_apply_one_zero`: `κ` kills triangular matrices.
+  `Ideal.IsMennickeSymbol.kubotaGL_eq_one_of_apply_one_zero`,
+  `Ideal.IsMennickeSymbol.kubotaGL_eq_one_of_coe_eq_conj_transvectionUnit`: `κ` kills triangular
+  matrices and `E₂(A)`-conjugates of level-`I` elementary matrices.
 * `Ideal.IsMennickeSymbol.kubotaGL_conj_of_mem_elementarySubgroup`,
-  `Ideal.IsMennickeSymbol.kubotaGL_conj_diagonal`: conjugation invariance.
+  `Ideal.IsMennickeSymbol.kubotaGL_conj_diagonal`,
+  `Ideal.IsMennickeSymbol.kubotaGL_conj_permutationGL`: conjugation invariance.
 * `Ideal.IsMennickeSymbol.kubotaGL_eq_of_orientedRel`: invariance under the oriented relation.
 * `Ideal.IsMennickeSymbol.kubotaGL_eq_of_coe_eq_map`: naturality in the ring and the ideal.
 * `Ideal.IsMennickeSymbol.coe_range_kubotaGL`, `Ideal.IsMennickeSymbol.coe_range_kubotaSL`: the
@@ -339,6 +342,14 @@ theorem kubotaGL_eq_one_of_coe_eq_transvectionUnit {i j : Fin 2} (hij : i ≠ j)
   rw [← one_mul g, kubotaGL_apply, hs.map_ofGL_mul_transvectionUnit 1 g hij hg, ofGL_one,
     hs.map_one]
 
+/-- Kubota's homomorphism kills every `E₂(A)`-conjugate of an elementary matrix of `GL₂(A, I)`. -/
+theorem kubotaGL_eq_one_of_coe_eq_conj_transvectionUnit {e : GL (Fin 2) A}
+    (he : e ∈ elementarySubgroup (Fin 2) A) {i j : Fin 2} (hij : i ≠ j) {c : A}
+    (g : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker)
+    (hg : (g : GL (Fin 2) A) = e * transvectionUnit hij c * e⁻¹) : hs.kubotaGL g = 1 := by
+  rw [← mul_one g, kubotaGL_apply, hs.map_ofGL_conj_transvectionUnit_mul he hij g 1 hg,
+    ofGL_one, hs.map_one]
+
 /-- Kubota's homomorphism on `SL₂(A, I)` kills the elementary matrices `eᵢⱼ(t)` with `t ∈ I`. -/
 @[simp]
 theorem kubotaSL_transvectionKer {i j : Fin 2} (hij : i ≠ j) {t : A} (ht : t ∈ I) :
@@ -362,6 +373,15 @@ theorem kubotaGL_conj_diagonal (d : Fin 2 → Aˣ)
       GeneralLinearGroup.diagonal d * x * (GeneralLinearGroup.diagonal d)⁻¹) :
     hs.kubotaGL x' = hs.kubotaGL x := by
   rw [kubotaGL_apply, kubotaGL_apply, hs.map_ofGL_conj_diagonal d x x' hx']
+
+/-- Kubota's homomorphism is invariant under conjugation by the permutation matrices of `GL₂(A)`,
+in particular by `permutationGL (finRotate 2)`. -/
+theorem kubotaGL_conj_permutationGL (σ : Equiv.Perm (Fin 2))
+    (x x' : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker)
+    (hx' : (x' : GL (Fin 2) A) =
+      permutationGL σ * (x : GL (Fin 2) A) * (permutationGL σ)⁻¹) :
+    hs.kubotaGL x' = hs.kubotaGL x := by
+  rw [kubotaGL_apply, kubotaGL_apply, hs.map_ofGL_conj_permutationGL σ x x' hx']
 
 /-- Kubota's homomorphism takes equal values on matrices of `GL₂(A, I)` in oriented relation. The
 parameter `t` of the relation is an arbitrary element of `A`. -/

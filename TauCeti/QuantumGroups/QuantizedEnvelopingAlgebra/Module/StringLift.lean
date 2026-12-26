@@ -30,8 +30,13 @@ by its values on these vectors, and for linear maps `G λ n : M → P` there is 
 
 * `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrableAlong.linearMap_ext`: a linear map on `M` is
   determined by its values on the vectors `Fᵢ^(n) u`.
-* `TauCeti.QuantizedEnvelopingAlgebra.stringLift_quantumDividedPower_f_smul`: the values of
-  `stringLift`.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.apply_eq_of_e_smul_eq_zero`: linear
+  maps which agree on the weight vectors killed by `Eᵢ` agree on the kernel of `Eᵢ`.
+* `TauCeti.QuantizedEnvelopingAlgebra.stringLift_quantumDividedPower_f_smul`,
+  `TauCeti.QuantizedEnvelopingAlgebra.stringLift_apply_of_e_smul_eq_zero`,
+  `TauCeti.QuantizedEnvelopingAlgebra.IsStringDecomposition.stringLift_apply`: the values of
+  `stringLift` on the vectors `Fᵢ^(n) u`, on the kernel of `Eᵢ` and on string decompositions.
+* `TauCeti.QuantizedEnvelopingAlgebra.map_stringLift`: compatibility with `U`-linear maps.
 * `TauCeti.QuantizedEnvelopingAlgebra.stringReversal_comp_stringReversal`: string reversals with
   inverse coefficients are inverse to each other.
 * `TauCeti.QuantizedEnvelopingAlgebra.stringReversal_mem_weightSpace`: string reversals reflect
@@ -71,6 +76,27 @@ theorem IsIntegrableAlong.linearMap_ext (hM : IsIntegrableAlong D q M {i})
   refine Finsupp.sum_congr fun n hn => ?_
   obtain ⟨m, hm⟩ := Int.le.dest (hus.le_pairing (Finsupp.mem_support_iff.mp hn))
   exact H _ _ n m (hus.mem_weightSpace n) (hus.e_smul_eq_zero n) hm.symm
+
+/-- Two linear maps on a type-1 weight module which agree on the weight vectors killed by `Eᵢ` agree
+on every vector killed by `Eᵢ`, since the weight components of such a vector are killed by `Eᵢ`.
+Here `q` is arbitrary. -/
+theorem IsTypeOneWeightModule.apply_eq_of_e_smul_eq_zero (hM : IsTypeOneWeightModule D q M)
+    {g h : M →ₗ[K] P}
+    (H : ∀ (lam : X) (w : M), w ∈ weightSpace D q M lam → e D q i • w = 0 → g w = h w)
+    {u : M} (he : e D q i • u = 0) : g u = h u := by
+  let p : Submodule K M := LinearMap.ker (Algebra.lsmul K K M (e D q i))
+  have mem_p (w : M) : w ∈ p ↔ e D q i • w = 0 := by
+    simp only [p, LinearMap.mem_ker, Algebra.lsmul_coe]
+  have hp (y : Y) : Set.MapsTo (DistribSMul.toLinearMap K M (k D q y)) p p := fun w hw => by
+    rw [SetLike.mem_coe, mem_p] at hw ⊢
+    rw [DistribSMul.toLinearMap_apply, ← mul_smul, e_mul_k, smul_assoc, mul_smul, hw, smul_zero,
+      smul_zero]
+  have hdec := p.inf_iSup_iInf_eigenspace hp fun (lam : X) y => q ^ D.pairing lam y
+  simp_rw [← weightSpace_eq_iInf_eigenspace, isTypeOneWeightModule_iff.mp hM, inf_top_eq] at hdec
+  have hu : u ∈ ⨆ lam, p ⊓ weightSpace D q M lam := hdec ▸ (mem_p u).mpr he
+  refine Submodule.eqOn_iSup_iff.mpr (fun lam w hw => ?_) hu
+  obtain ⟨hwp, hw⟩ := Submodule.mem_inf.mp hw
+  exact H lam w hw ((mem_p w).mp hwp)
 
 variable (G : X → ℕ → M →ₗ[K] P) (hM : IsIntegrableAlong D q M {i})
   (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i))
@@ -115,6 +141,41 @@ theorem stringLift_quantumDividedPower_f_smul {lam : X} {u : M} {n : ℕ}
   let := (hM.isTypeOneWeightModule.isInternal_weightSpace hgen.of_pow).chooseDecomposition
   rw [stringLift, homogeneousExtend_of_mem _ _ hv, LinearMap.comp_apply, strings_eq hM hgen hdec,
     Finsupp.lsum_single, hlam]
+
+/-- If `G λ 0 = g` for all `λ`, then `stringLift G` agrees with `g` on the vectors killed by
+`Eᵢ`. -/
+theorem stringLift_apply_of_e_smul_eq_zero {g : M →ₗ[K] P} (hG : ∀ lam, G lam 0 = g) {u : M}
+    (he : e D q i • u = 0) : stringLift G hM hgen u = g u := by
+  refine hM.isTypeOneWeightModule.apply_eq_of_e_smul_eq_zero (fun lam w hw hew => ?_) he
+  rcases lt_or_ge (D.pairing lam (D.coroot i)) 0 with hp | hp
+  · rw [eq_zero_of_e_smul_eq_zero_of_pairing_neg i hgen hw hew
+      (hM.exists_pow_f_smul_eq_zero rfl w) hp, map_zero, map_zero]
+  · rw [← hG lam, ← stringLift_quantumDividedPower_f_smul G hM hgen hw hew (by simpa),
+      quantumDividedPower_zero, one_smul]
+
+/-- `stringLift G` sends `Σ Fᵢ^(n) uₙ` to `Σ G (μ + n αᵢ) n uₙ`, for a string decomposition of a
+vector of `M_μ`. -/
+theorem IsStringDecomposition.stringLift_apply {mu : X} {u : M} {us : ℕ →₀ M}
+    (h : IsStringDecomposition D q i (f D q i) mu u us) :
+    stringLift G hM hgen u = us.sum fun n w => G (mu + n • D.root i) n w := by
+  rw [h.eq_sum, map_finsuppSum]
+  exact Finsupp.sum_congr fun n hn => stringLift_quantumDividedPower_f_smul G hM hgen
+    (h.mem_weightSpace n) (h.e_smul_eq_zero n) (h.le_pairing (Finsupp.mem_support_iff.mp hn))
+
+/-- Let `g : M → N` be `U`-linear and `φ : P → Q` linear. If `φ ∘ G λ n = G' λ n ∘ g` for all `λ`
+and `n`, then `φ ∘ stringLift G = stringLift G' ∘ g`. -/
+theorem map_stringLift {N Q : Type*} [AddCommGroup N] [Module K N]
+    [Module (QuantizedEnvelopingAlgebra D q) N] [IsScalarTower K (QuantizedEnvelopingAlgebra D q) N]
+    [AddCommMonoid Q] [Module K Q] (G' : X → ℕ → N →ₗ[K] Q) (hN : IsIntegrableAlong D q N {i})
+    (g : M →ₗ[QuantizedEnvelopingAlgebra D q] N) (φ : P →ₗ[K] Q)
+    (H : ∀ lam n w, φ (G lam n w) = G' lam n (g w)) (u : M) :
+    φ (stringLift G hM hgen u) = stringLift G' hN hgen (g u) := by
+  refine LinearMap.congr_fun (hM.linearMap_ext hgen (g := φ ∘ₗ stringLift G hM hgen)
+    (h := stringLift G' hN hgen ∘ₗ g.restrictScalars K) fun lam w n m hw he hnm => ?_) u
+  simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply]
+  rw [stringLift_quantumDividedPower_f_smul G hM hgen hw he (by omega), map_smul,
+    stringLift_quantumDividedPower_f_smul G' hN hgen (map_mem_weightSpace g hw)
+      (by rw [← map_smul, he, map_zero]) (by omega), H]
 
 /-! ### Reversing strings -/
 

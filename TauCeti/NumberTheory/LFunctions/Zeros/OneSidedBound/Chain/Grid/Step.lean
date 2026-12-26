@@ -60,14 +60,6 @@ local notation "E" => P.hostField (22 * D.e)
 
 /-! ### Ranks of the nodes -/
 
-/-- The base rank `k - 1 + m` of the grids of `D`, for `k = 3 ^ D.e' + 1 - 2 ^ D.e` and
-`m = 2 ^ D.e`, is `3 ^ D.e'`. -/
-theorem three_pow_add_one_sub_two_pow_sub_one_add_two_pow :
-    3 ^ D.e' + 1 - 2 ^ D.e - 1 + 2 ^ D.e = 3 ^ D.e' := by
-  have hm := D.chainLength_le_rank
-  generalize (2 : ℕ) ^ D.e = M at hm ⊢
-  omega
-
 /-- The rank of a node of a grid of `D` with both indices at most `2 ^ D.e` is at most
 `14 (3 ^ D.e') ^ 2`. -/
 theorem card_gridIndex_le_fourteen_mul {z : Bool} {i j : ℕ} (hi : i ≤ 2 ^ D.e)

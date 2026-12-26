@@ -50,7 +50,7 @@ open scoped ContDiff Manifold
 
 namespace TauCeti
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M]
   [BoundarylessManifold I M] {v : (x : M) → TangentSpace I x}
@@ -62,7 +62,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 /-- **The differential of the flow-out.** For a complete `C¹` vector field `v` with flow `ψ` and
 a map `ι : S → M` differentiable at `s`, the map `(t, s) ↦ ψₜ (ι s)` has differential
 `(a, w) ↦ dψₜ (a v (ι s) + dι w)` at `(t, s)`. -/
-theorem mfderiv_globalFlow_comp_apply [IsManifold I 1 M] (hv : ContMDiff I I.tangent 1 (T% v))
+theorem mfderiv_globalFlow_comp_apply [CompleteSpace E] [IsManifold I 1 M]
+    (hv : ContMDiff I I.tangent 1 (T% v))
     (p : ℝ × S) (hι : MDifferentiableAt J I ι p.2) (a : ℝ) (w : TangentSpace J p.2) :
     mfderiv (𝓘(ℝ).prod J) I (fun p : ℝ × S ↦ globalFlow v hv hc p.1 (ι p.2))
         p ((Manifold.tangentSpaceProdEquiv p).symm (a, w)) =
@@ -86,15 +87,16 @@ theorem mfderiv_globalFlow_comp_apply [IsManifold I 1 M] (hv : ContMDiff I I.tan
 include hc in
 /-- The flow-out `(t, s) ↦ ψₜ (ι s)` of a continuous map `ι` along a complete `C¹` vector field
 is continuous. -/
-theorem continuous_flowOf_comp [IsManifold I 1 M] (hv : ContMDiff I I.tangent 1 (T% v))
-    (hι : Continuous ι) : Continuous fun p : ℝ × S ↦ flowOf v p.1 (ι p.2) := by
+theorem continuous_flowOf_comp [CompleteSpace E] [IsManifold I 1 M]
+    (hv : ContMDiff I I.tangent 1 (T% v)) (hι : Continuous ι) :
+    Continuous fun p : ℝ × S ↦ flowOf v p.1 (ι p.2) := by
   rw [flowOf_eq_globalFlow hv hc]
   exact (globalFlow v hv hc).continuous continuous_fst (hι.comp continuous_snd)
 
-variable [BoundarylessManifold J S]
+variable [CompleteSpace E] [BoundarylessManifold J S]
 
 /-- **The flow-out theorem.** Let `v` be a complete `C^n` vector field, `1 ≤ n`, on a
-finite-dimensional boundaryless `C^n` manifold `M`, with flow `ψ`, and let `ι : S → M` be a `C^n`
+boundaryless `C^n` manifold `M`, with flow `ψ`, and let `ι : S → M` be a `C^n`
 immersion of a boundaryless `C^n` manifold of one dimension less, with `v` transverse to it:
 `v (ι s)` is never in the image of `dι` at `s`. Then the flow-out `(t, s) ↦ ψₜ (ι s)` is a `C^n`
 local diffeomorphism `ℝ × S → M`. -/
@@ -105,6 +107,7 @@ theorem isLocalDiffeomorph_globalFlow_comp {n : ℕ∞} (hn : 1 ≤ n) [IsManifo
     (hdim : finrank ℝ E = finrank ℝ E' + 1) :
     IsLocalDiffeomorph (𝓘(ℝ).prod J) I n
       (fun p : ℝ × S ↦ globalFlow v (hv.of_le (by exact_mod_cast hn)) hc p.1 (ι p.2)) := by
+  have : FiniteDimensional ℝ E := Module.finite_of_finrank_eq_succ hdim
   have hn' : (1 : WithTop ℕ∞) ≤ n := by exact_mod_cast hn
   have hn0 : (n : WithTop ℕ∞) ≠ 0 := (one_pos.trans_le hn').ne'
   set ψ := globalFlow v (hv.of_le hn') hc

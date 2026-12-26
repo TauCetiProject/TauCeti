@@ -647,6 +647,22 @@ theorem coe_entry_apply
     (entry t ψ hψ v t' χ hχ ℓ P).val = sectionEntry t ψ hψ v t' χ hχ ℓ P.val :=
   (rfl)
 
+/-- Cutoffs equal to `1` on the supports of `χ` and `ψ` do not change the entry. -/
+theorem mul_entry_apply_mul {f g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
+    (hf : EqOn f 1 (tsupport χ)) (hg : EqOn g 1 (tsupport ψ))
+    (P : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F) m)
+    (h : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) (x : M) :
+    f x * (entry t ψ hψ v t' χ hχ ℓ P).val (g * h) x = (entry t ψ hψ v t' χ hχ ℓ P).val h x := by
+  have hgh : (g * h) • t.cutoffFrameSection ψ hψ v = h • t.cutoffFrameSection ψ hψ v :=
+    ContMDiffSection.ext fun z ↦ by
+      by_cases hz : ψ z = 0
+      · simp [hz]
+      · simp [hg (subset_tsupport _ hz)]
+  rw [coe_entry_apply, sectionEntry_apply, sectionEntry_apply, hgh]
+  by_cases hx : χ x = 0
+  · simp [hx]
+  · simp [hf (subset_tsupport _ hx)]
+
 end sectionClassicalPseudodifferentialOperators
 
 /-- **Inclusion of orders.** A classical pseudodifferential operator between bundles of order
@@ -1058,21 +1074,9 @@ private theorem cutoffFrameCoeff_comp_comp_toSpanSingleton_mem_of_isCompact
     t'.cutoffFrameCoeff χ hχ ℓ ∘ₗ P ∘ₗ (LinearMap.toSpanSingleton _ _ s).restrictScalars ℂ ∈
       classicalPseudodifferentialOperators m := by
   set b := Module.finBasis ℂ V
-  obtain ⟨ι, _, c, ρ, ψ, hρ, hψ, hsum⟩ :=
-    hs.exists_sum_sum_cutoffFrameCoeff_smul_cutoffFrameSection_apply
-      (I := 𝓘(ℝ, CoordinateSpace n)) (F := E) b
-  -- `s` is the sum of the cut-off frame sections `ψᵢ tᵢ⁻¹ bⱼ` with the coefficients
-  -- `ρᵢ bⱼ*(tᵢ s)`, so reading `P` along `s` is a sum of entries of `P` composed with
-  -- multiplications by these coefficients.
-  set a : ι → Fin (Module.finrank ℂ V) → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ :=
-    fun i j ↦ (trivializationAt V E (c i)).cutoffFrameCoeff (ρ i) (hρ i)
-      (b.coord j).toContinuousLinearMap s
-  have hs' : s = ∑ i, ∑ j, a i j •
-      (trivializationAt V E (c i)).cutoffFrameSection (ψ i) (hψ i) (b j) := by
-    ext x
-    by_cases hx : x ∈ s.tsupport
-    · exact (hsum s x hx).symm
-    · simp [a, s.eq_zero_of_notMem_tsupport hx]
+  -- `s` is a sum of cut-off frame sections `ψᵢ tᵢ⁻¹ bⱼ` with coefficients `aᵢⱼ`, so reading `P`
+  -- along `s` is a sum of entries of `P` composed with multiplications by these coefficients.
+  obtain ⟨ι, _, c, ψ, hψ, a, hs'⟩ := ContMDiffSection.exists_eq_sum_sum_smul_cutoffFrameSection hs b
   have heq : t'.cutoffFrameCoeff χ hχ ℓ ∘ₗ P ∘ₗ
       (LinearMap.toSpanSingleton _ _ s).restrictScalars ℂ =
       ∑ i, ∑ j, sectionEntry (trivializationAt V E (c i)) (ψ i) (hψ i) (b j) t' χ hχ ℓ P ∘ₗ

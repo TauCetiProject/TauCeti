@@ -9,7 +9,7 @@ public import TauCeti.FieldTheory.FunctionField.Consequences.BasePointFree
 public import TauCeti.FieldTheory.FunctionField.Consequences.Nonspecial
 import TauCeti.FieldTheory.FunctionField.Place.ConstantField
 import TauCeti.FieldTheory.FunctionField.RiemannRoch.Pencil
-import TauCeti.FieldTheory.FunctionField.RiemannRoch.SectionRing
+import TauCeti.FieldTheory.FunctionField.RiemannRoch.SectionRing.Basic
 
 /-!
 # Normal generation of linear systems of degree at least `3g`

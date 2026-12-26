@@ -131,12 +131,7 @@ private theorem le_of_isQuasiregularOn_norm_rpow_smul_self [Nontrivial E] {a c K
     filter_upwards [hf.ae_norm_pow_le_mul_det hDu,
       ae_restrict_of_ae (Measure.ae_ne volume (0 : E))] with x hle hx
     rw [← fderiv_norm_rpow_smul_self_of_ne (a - 1) hx, hc x hx] at hle
-    have hdet : 0 < LinearMap.det
-        (fderiv ℝ (fun y : E ↦ ‖y‖ ^ (a - 1) • y) x : E →ₗ[ℝ] E) := by
-      rw [det_fderiv_norm_rpow_smul_self a hx]
-      have := norm_pos_iff.mpr hx
-      positivity
-    exact le_of_mul_le_mul_right hle hdet
+    exact le_of_mul_le_mul_right hle (det_fderiv_norm_rpow_smul_self_pos ha hx)
   have := ae_restrict_neBot.2 (Ω.isOpen.measure_pos volume hΩ).ne'
   exact hmain.exists.choose_spec
 

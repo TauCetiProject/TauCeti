@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.TotalSpac
 public import TauCeti.Analysis.Complex.RiemannSurface.Degree
 import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Descent
+import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ZeroOneForm.Basic
 
 /-!
@@ -64,6 +65,9 @@ the `J_N`-holomorphic graphs with the solutions of `D`.
   projects to a holomorphic map `X → M`. When that map has degree one it is a biholomorphism `φ`,
   and `u` is the graph of a section `s` with `J_N`-holomorphic graph, `u x = (φ x, s (φ x))`
   (`TauCeti.FiniteBundleAtlas.exists_diffeomorph_and_eq_mk_of_degree_eq_one`).
+* **Vertical curves.** A closed `J_N`-curve lying in one fibre is constant
+  (`TauCeti.FiniteBundleAtlas.apply_eq_of_proj_eq`), so a nonconstant closed `J_N`-curve has
+  nonconstant projection (`TauCeti.FiniteBundleAtlas.exists_proj_ne`).
 
 Applied to the normal line of an embedded curve, presented with model fibre `ℂ`, and its normal
 operator `TauCeti.SmoothEmbedding.normalCauchyRiemannOperator`, this identifies a component of a
@@ -84,6 +88,8 @@ Taubes's analysis of curves of multiplicity one; this is done in
   to the base is holomorphic.
 * `TauCeti.FiniteBundleAtlas.exists_diffeomorph_and_eq_mk_of_degree_eq_one`: a curve whose
   projection has degree one is the graph of a section read through a biholomorphism.
+* `TauCeti.FiniteBundleAtlas.apply_eq_of_proj_eq`, `TauCeti.FiniteBundleAtlas.exists_proj_ne`:
+  there are no nonconstant closed vertical curves.
 
 ## References
 
@@ -310,7 +316,7 @@ theorem exists_isNormalModelAtlas_totalSpaceChart
 
 end CauchyRiemann
 
-/-! ### The projection and curves of degree one over the base -/
+/-! ### The projection to the base -/
 
 section Projection
 
@@ -357,7 +363,76 @@ theorem isPseudoholomorphic_proj_smoothNormalModelStructure
     (A.image_subset_target_inter_preimage_baseSet i hp.1).1).comp hfst
 
 variable {X : Type*} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ, ℂ) ∞ X]
-  [CompactSpace X] [T2Space X] [PreconnectedSpace X] [T2Space M] [PreconnectedSpace M]
+  [CompactSpace X] [T2Space X] [PreconnectedSpace X]
+
+/-! ### Vertical curves -/
+
+/-- **Closed vertical curves are constant.** Let `u : X → TotalSpace ℂ V` be a `C¹` map from a
+closed connected Riemann surface, pseudoholomorphic for the normal model structure. If its
+projection to the base is constant, then `u` is constant: in a bundle chart it is a closed
+holomorphic curve in one fibre `ℂ`. -/
+theorem apply_eq_of_proj_eq
+    (h : letI := chartedSpaceTotalSpaceProd ℂ ℂ V
+      IsNormalModelAtlas A.totalSpaceChart (fun i ↦ (A.image i : Set ℂ) ×ˢ univ) ν μ)
+    {u : X → TotalSpace ℂ V} (hu : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) 1 u)
+    (hhol : letI := chartedSpaceTotalSpaceProd ℂ ℂ V
+      haveI := isManifold_chartedSpaceOfModelProd (𝕜 := ℝ) (E := ℂ) (E' := ℂ) (n := ∞)
+        (M := TotalSpace ℂ V)
+      IsPseudoholomorphic (ofComplexManifold ℂ X) h.smoothNormalModelStructure u)
+    (hproj : ∀ x x', (u x).proj = (u x').proj) (x x' : X) : u x = u x' := by
+  let _ := chartedSpaceTotalSpaceProd ℂ ℂ V
+  have _ := isManifold_chartedSpaceOfModelProd (𝕜 := ℝ) (E := ℂ) (E' := ℂ) (n := ∞)
+      (M := TotalSpace ℂ V)
+  have : IsManifold 𝓘(ℝ, ℂ) ∞ X :=
+    IsManifold.restrictScalars ℝ (inferInstance : IsManifold 𝓘(ℂ, ℂ) ∞ X)
+  have : IsManifold 𝓘(ℝ, ℂ) ∞ M :=
+    IsManifold.restrictScalars ℝ (inferInstance : IsManifold 𝓘(ℂ, ℂ) ∞ M)
+  have hu' : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ × ℂ) ∞ u := by
+    refine hhol.contMDiff ?_
+    rwa [modelWithCornersSelf_prod]
+  have hus : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ u := by
+    rwa [modelWithCornersSelf_prod] at hu'
+  obtain ⟨i, hi⟩ := A.exists_mem_dom (u x).proj
+  have hdom (y : X) : (u y).proj ∈ A.dom i := hproj x y ▸ hi
+  -- The curve in the bundle chart `i`, where its base coordinate is constant.
+  let v : X → ℂ × ℂ := fun y ↦ (A.chart i (u x).proj, (A.triv i (u y)).2)
+  have huv : u = A.totalSpaceChart i ∘ v := funext fun y ↦ by
+    have := A.totalSpaceChart_chart_triv (hdom y)
+    rw [hproj y x] at this
+    exact this.symm
+  have hv : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ × ℂ) ∞ v := fun y ↦ contMDiffAt_const.prodMk_space
+    (((A.triv i).contMDiffAt_iff (IB := 𝓘(ℝ, ℂ))
+      ((A.triv i).mem_source.2 (A.dom_subset_baseSet i (hdom y)))).1 (hus y)).2
+  have hmem (y : X) : v y ∈ (A.image i : Set ℂ) ×ˢ (univ : Set ℂ) :=
+    ⟨A.mem_image.2 ⟨_, hi, rfl⟩, trivial⟩
+  have hvhol (y : X) : IsPseudoholomorphicAt (ofComplexManifold ℂ X) (h.chartStructure i) v y :=
+    (h.isPseudoholomorphicAt_comp_iff ((hv y).mdifferentiableAt (by simp)) (hmem y)).1
+      (huv ▸ hhol.isPseudoholomorphicAt y)
+  have hvc := apply_eq_of_isPseudoholomorphicAt_smoothNormalModelStructure
+    (h.contDiff_coeff i).1 (h.contDiff_coeff i).2
+    (o := (complexManifoldOrientation ℂ X).reindex
+      (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)))
+    hv (orientation_eq_orientationAt_of_apply_one_eq_ofComplexManifold _) hvhol x x'
+  rw [huv, Function.comp_apply, Function.comp_apply, hvc]
+
+/-- A nonconstant closed `J_N`-curve in the total space has nonconstant projection to the base,
+since a closed curve in one fibre is constant (`TauCeti.FiniteBundleAtlas.apply_eq_of_proj_eq`). -/
+theorem exists_proj_ne
+    (h : letI := chartedSpaceTotalSpaceProd ℂ ℂ V
+      IsNormalModelAtlas A.totalSpaceChart (fun i ↦ (A.image i : Set ℂ) ×ˢ univ) ν μ)
+    {u : X → TotalSpace ℂ V} (hu : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) 1 u)
+    (hhol : letI := chartedSpaceTotalSpaceProd ℂ ℂ V
+      haveI := isManifold_chartedSpaceOfModelProd (𝕜 := ℝ) (E := ℂ) (E' := ℂ) (n := ∞)
+        (M := TotalSpace ℂ V)
+      IsPseudoholomorphic (ofComplexManifold ℂ X) h.smoothNormalModelStructure u)
+    (hne : ∃ x x', u x ≠ u x') : ∃ x x', (u x).proj ≠ (u x').proj := by
+  by_contra! hc
+  obtain ⟨x, x', hxx'⟩ := hne
+  exact hxx' (A.apply_eq_of_proj_eq h hu hhol hc x x')
+
+/-! ### Curves of degree one over the base -/
+
+variable [T2Space M] [PreconnectedSpace M]
 
 /-- **A curve of degree one over the base is the graph of a section.** Let `A` be a finite bundle
 atlas of a line bundle `V` over a connected Riemann surface `M`, whose bundle charts form a normal

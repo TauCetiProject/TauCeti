@@ -16,6 +16,10 @@ Preservation is stable under identity, composition, and natural isomorphism. In 
 no additional equation on a monoidal natural isomorphism is needed to compare balanced
 functors: ordinary naturality already intertwines the twists.
 
+A balanced structure on the target of a fully faithful braided functor `F` restricts to its source:
+the twist at `X` is the preimage of the twist at `F.obj X`. It is the only balanced structure on the
+source for which `F` is balanced.
+
 Bundling twist-preserving strong braided functors gives the category `TauCeti.BalancedFunctor C D`
 with monoidal natural transformations as morphisms, and its maximal subgroupoid
 `Core (BalancedFunctor C D)` of twist-preserving strong braided functors and monoidal natural
@@ -33,6 +37,9 @@ groupoids as well.
   functor, stable under identity (`CategoryTheory.Functor.isBalanced_id`, with
   `CategoryTheory.Functor.isBalanced_id_iff_eq` characterizing identity preservation between two
   balanced structures), composition, and natural isomorphism;
+* `CategoryTheory.Functor.balancedCategoryOfFullyFaithful`: the balanced structure restricted along
+  a fully faithful braided functor `F`, which is the only one for which `F` is balanced
+  (`CategoryTheory.Functor.isBalanced_iff_eq_balancedCategoryOfFullyFaithful`);
 * `TauCeti.BalancedFunctor`: bundled twist-preserving strong braided functors, with category
   structure induced from `TauCeti.BraidedFunctor C D` and extensionality
   `TauCeti.BalancedFunctor.ext`;
@@ -117,6 +124,60 @@ theorem IsBalanced.of_iso (e : F ≅ G) [F.IsBalanced] : G.IsBalanced where
 /-- Naturally isomorphic braided functors preserve twists simultaneously. -/
 theorem isBalanced_iff_of_iso (e : F ≅ G) : F.IsBalanced ↔ G.IsBalanced :=
   ⟨fun _ => IsBalanced.of_iso e, fun _ => IsBalanced.of_iso e.symm⟩
+
+section FullyFaithful
+
+/-! ### Restriction along a fully faithful functor -/
+
+variable {A : Type u₃} [Category.{v₃} A] [MonoidalCategory A] [BraidedCategory A]
+  (F : A ⥤ D) [F.Braided] [F.Full] [F.Faithful]
+
+/-- A balanced structure restricts along a fully faithful braided monoidal functor. This is not an
+instance, because it depends on the functor. -/
+@[instance_reducible]
+noncomputable def balancedCategoryOfFullyFaithful : BalancedCategory A where
+  twist := Functor.fullyFaithfulCancelRight (F := 𝟭 A) (G := 𝟭 A) F
+    (Functor.isoWhiskerLeft F BalancedCategory.twist)
+  twist_tensor X Y := F.map_injective (by
+    simp only [Functor.fullyFaithfulCancelRight_hom_app, Functor.isoWhiskerLeft_hom,
+      Functor.whiskerLeft_app, Functor.map_preimage, Functor.map_comp, Functor.map_braiding,
+      Functor.Monoidal.map_tensor]
+    -- Naturality of the twist at the comparison `F X ⊗ F Y ≅ F (X ⊗ Y)`.
+    have h := BalancedCategory.twist.hom.naturality (μ F X Y)
+    simp only [Functor.id_map, Functor.id_obj, BalancedCategory.twist_tensor] at h
+    rw [← cancel_epi (μ F X Y), h]
+    simp)
+
+/-- The image under `F` of the restricted twist at `X` is the twist at `F X`. -/
+@[simp]
+theorem map_balancedCategoryOfFullyFaithful_twist_hom_app (X : A) :
+    F.map (F.balancedCategoryOfFullyFaithful.twist.hom.app X) =
+      BalancedCategory.twist.hom.app (F.obj X) := by
+  -- The defining equation of the restricted twist.
+  have h : F.balancedCategoryOfFullyFaithful.twist = Functor.fullyFaithfulCancelRight (F := 𝟭 A)
+      (G := 𝟭 A) F (Functor.isoWhiskerLeft F BalancedCategory.twist) := rfl
+  simp only [h, Functor.fullyFaithfulCancelRight_hom_app, Functor.map_preimage,
+    Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app]
+
+/-- A fully faithful braided functor `F` is balanced for the restricted balanced structure. -/
+theorem isBalanced_balancedCategoryOfFullyFaithful :
+    letI := F.balancedCategoryOfFullyFaithful
+    F.IsBalanced :=
+  letI := F.balancedCategoryOfFullyFaithful
+  ⟨F.map_balancedCategoryOfFullyFaithful_twist_hom_app⟩
+
+/-- A fully faithful braided functor `F` is balanced for a balanced structure `B` on its source if
+and only if `B` is the restricted balanced structure. -/
+theorem isBalanced_iff_eq_balancedCategoryOfFullyFaithful (B : BalancedCategory A) :
+    F.IsBalanced ↔ B = F.balancedCategoryOfFullyFaithful := by
+  refine ⟨fun h => BalancedCategory.ext ?_, ?_⟩
+  · ext X
+    exact F.map_injective ((h.map_twist_hom_app X).trans
+      (F.map_balancedCategoryOfFullyFaithful_twist_hom_app X).symm)
+  · rintro rfl
+    exact F.isBalanced_balancedCategoryOfFullyFaithful
+
+end FullyFaithful
 
 end CategoryTheory.Functor
 

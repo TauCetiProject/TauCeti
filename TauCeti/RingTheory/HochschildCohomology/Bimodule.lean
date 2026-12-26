@@ -84,6 +84,9 @@ coboundaries the inner derivations `a ↦ a m - m a`.
   `TauCeti.hochschildBimoduleCohomology.mk_eq_zero_iff`,
   `TauCeti.hochschildBimoduleCohomology.mk_eq_mk_iff`: the classes are the cocycles modulo the
   coboundaries.
+* `TauCeti.zsmul_mem_hochschildBimoduleCoboundaries`,
+  `TauCeti.neg_mem_hochschildBimoduleCoboundaries`: the coboundaries are closed under integer
+  multiples and negation, even over a semiring of scalars.
 * `TauCeti.mem_hochschildBimoduleCocycles_zero_iff`: the degree-zero cocycles are the central
   elements.
 * `TauCeti.map_hochschildBimoduleCocycles_zero_self`: with coefficients in `A`, the degree-zero
@@ -164,6 +167,27 @@ theorem mem_hochschildBimoduleCoboundaries_succ_iff {n : ℕ}
     ψ ∈ hochschildBimoduleCoboundaries R A M (n + 1) ↔
       ∃ φ, hochschildBimoduleCoboundary R A M n φ = ψ :=
   LinearMap.mem_range
+
+variable {R A M} in
+/-- Integer multiples of Hochschild coboundaries are coboundaries. Over a semiring `R` this is not
+an instance of `zsmul_mem`, since a submodule need not be closed under negation. -/
+theorem zsmul_mem_hochschildBimoduleCoboundaries {n : ℕ} {ψ : (Fin n → A) →ₘₗ[R] M}
+    (hψ : ψ ∈ hochschildBimoduleCoboundaries R A M n) (z : ℤ) :
+    z • ψ ∈ hochschildBimoduleCoboundaries R A M n := by
+  cases n with
+  | zero =>
+    rw [hochschildBimoduleCoboundaries_zero, Submodule.mem_bot] at hψ ⊢
+    rw [hψ, smul_zero]
+  | succ n =>
+    obtain ⟨φ, rfl⟩ := mem_hochschildBimoduleCoboundaries_succ_iff.1 hψ
+    exact mem_hochschildBimoduleCoboundaries_succ_iff.2 ⟨z • φ, map_zsmul _ z φ⟩
+
+variable {R A M} in
+/-- The Hochschild coboundaries are closed under negation, even when `R` is only a semiring. -/
+theorem neg_mem_hochschildBimoduleCoboundaries {n : ℕ} {ψ : (Fin n → A) →ₘₗ[R] M}
+    (hψ : ψ ∈ hochschildBimoduleCoboundaries R A M n) :
+    -ψ ∈ hochschildBimoduleCoboundaries R A M n := by
+  simpa only [neg_smul, one_smul] using zsmul_mem_hochschildBimoduleCoboundaries hψ (-1)
 
 /-- Every Hochschild coboundary is a cocycle. -/
 theorem hochschildBimoduleCoboundaries_le_hochschildBimoduleCocycles [SMulCommClass A Aᵐᵒᵖ M]

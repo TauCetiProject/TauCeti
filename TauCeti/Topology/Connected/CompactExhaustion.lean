@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Connected.LocallyConnected
 public import Mathlib.Topology.Separation.Hausdorff
 import TauCeti.Topology.Compactness.Compact
+import TauCeti.Topology.Connected.Basic
 
 /-!
 # Compact exhaustions with preconnected interiors
@@ -17,6 +18,9 @@ compact exhaustion whose interiors are preconnected and all contain a prescribed
 The construction takes components of the interiors of an internally chosen compact exhaustion.
 In a noncompact space these give open preconnected stages with compact proper closures, each
 closure strictly inside the next stage.
+Conversely, if every stage interior of a compact exhaustion is preconnected, then the ambient
+space is preconnected; this converse holds in any topological space, with no separation or local
+connectedness assumption.
 
 ## Main results
 
@@ -28,6 +32,9 @@ closure strictly inside the next stage.
   interior of the next component.
 * `TauCeti.exists_compactExhaustion_isPreconnected_interior`: a compact exhaustion whose
   preconnected interiors contain a prescribed point.
+* `CompactExhaustion.preconnectedSpace_of_isPreconnected_interior`: if every stage interior of a
+  compact exhaustion is preconnected, then the ambient space is preconnected, with no separation
+  or local connectedness assumption.
 
 Adapted from Otis Chodosh's original formalization in
 `ForTauCeti.Topology.Connected.CompactExhaustion`:
@@ -176,3 +183,21 @@ theorem exists_isOpen_isPreconnected_exhaustion (p : X) :
     exact iUnion_mono' fun n ↦ ⟨n + 1, L.subset_interior_succ n⟩
 
 end TauCeti
+
+namespace CompactExhaustion
+
+variable {X : Type*} [TopologicalSpace X]
+
+/-- If every stage interior `interior (K n)` of a compact exhaustion `K` is preconnected, the
+ambient space is preconnected: the interiors form a directed cover. -/
+theorem preconnectedSpace_of_isPreconnected_interior (K : CompactExhaustion X)
+    (hInt : ∀ n, IsPreconnected (interior (K n))) : PreconnectedSpace X := by
+  have hmono : Monotone (fun n => interior (K n)) :=
+    fun m n hmn => interior_mono (K.subset hmn)
+  refine TauCeti.preconnectedSpace_of_directed_iUnion hmono.directed_le hInt ?_
+  apply Set.eq_univ_of_univ_subset
+  intro x _
+  obtain ⟨n, hn⟩ := K.exists_mem_nhds x
+  exact Set.mem_iUnion.mpr ⟨n, mem_interior_iff_mem_nhds.mpr hn⟩
+
+end CompactExhaustion
