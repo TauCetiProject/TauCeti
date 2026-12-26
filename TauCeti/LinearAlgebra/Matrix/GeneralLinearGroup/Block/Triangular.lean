@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.LinearAlgebra.StdBasis
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
@@ -17,6 +18,7 @@ public import TauCeti.Algebra.Module.Submodule.Pointwise
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 public import TauCeti.Data.Set.BoolIndicator
 import TauCeti.LinearAlgebra.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.RaisesDegree.SpanFiltration
 
 /-!
 # Block triangular, unitriangular, Levi, and parahoric subgroups of `GL n R`
@@ -66,6 +68,9 @@ standard subgroups of `GL n R` cut out by entry conditions.
 * `Matrix.GeneralLinearGroup.smul_pi_le_pi_iff`: `g ∈ GL n R` maps the vectors with coordinates
   in `I` on `s` into those with coordinates in `I` on `t` exactly when `g_{ab} ∈ I` for `a ∈ t`,
   `b ∉ s` (the case of `Matrix.map_mulVecLin_pi_le_pi_iff` for a square invertible matrix).
+* `Matrix.GeneralLinearGroup.smul_spanSubset_le_spanSubset_iff`: `g ∈ GL n R` maps the span of the
+  standard basis vectors in `s` into the span of those in `t` exactly when `g_{ij} = 0` for `i ∉ t`,
+  `j ∈ s`.
 * `TauCeti.exists_mem_unitriangularSubgroup_mul_map_apply_mem`: if `N - 1` is strictly block
   upper triangular and every `a : S` is moved into `A` by adding an element of the image of `f`,
   some block upper unitriangular `r` puts every entry of `N * r.map f` in `{0, 1} ∪ A`.
@@ -386,6 +391,15 @@ theorem smul_pi_le_pi_iff (g : GL n R) {s t : Set n} {I : Ideal R} :
   convert Iff.rfl using 2
   ext x
   simp [Submodule.mem_smul_pointwise_iff_exists, Units.smul_def, Matrix.smul_eq_mulVec]
+
+/-- An invertible matrix maps the coordinate subspace of `s` into that of `t` exactly when its
+entries `g i j` with `j ∈ s` and `i ∉ t` vanish. -/
+theorem smul_spanSubset_le_spanSubset_iff (g : GL n R) {s t : Set n} :
+    g • Pi.spanSubset R s ≤ Pi.spanSubset R t ↔
+      ∀ i j, j ∈ s → i ∉ t → (g : Matrix n n R) i j = 0 := by
+  rw [← forall_mulVec_mem_spanSubset_iff (p := (· ∈ s)) (q := (· ∈ t))]
+  simp [IsMemLE.le_iff_mem_imp_mem, Submodule.mem_smul_pointwise_iff_exists, Units.smul_def,
+    Matrix.smul_eq_mulVec]
 
 end GeneralLinearGroup
 

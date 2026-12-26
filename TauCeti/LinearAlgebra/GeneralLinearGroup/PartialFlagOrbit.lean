@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.Submodule.Pointwise
 public import Mathlib.GroupTheory.Index
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+import TauCeti.LinearAlgebra.Dimension.Monotone
 import TauCeti.LinearAlgebra.FiniteDimensional.Extension
 import TauCeti.LinearAlgebra.GeneralLinearGroup.SubmoduleOrbit
 
@@ -48,17 +49,7 @@ open scoped Pointwise
 namespace Monotone
 
 variable {K V ι : Type*} [DivisionRing K] [AddCommGroup V] [Module K V]
-  [LinearOrder ι] {W : ι → Submodule K V}
-
-/-- In a monotone family of subspaces, a finite-dimensional member of dimension at most that of
-another member is contained in it. -/
-theorem le_of_finrank_le (hW : Monotone W) {i j : ι} [FiniteDimensional K (W i)]
-    (h : finrank K (W i) ≤ finrank K (W j)) : W i ≤ W j := by
-  obtain hij | hji := le_total i j
-  · exact hW hij
-  · exact (Submodule.eq_of_le_of_finrank_le (hW hji) h).ge
-
-variable [FiniteDimensional K V]
+  [FiniteDimensional K V] [LinearOrder ι] {W : ι → Submodule K V}
 
 /-- **Partial flags of the same type are isomorphic.** Let `V` and `V₂` have the same dimension, and
 let `W` and `W'` be monotone families of subspaces of `V` and of `V₂` with
@@ -119,8 +110,10 @@ theorem mem_orbit_units_iff_finrank_eq (hW : Monotone W) {W' : ι → Submodule 
     exact Submodule.map_mono (hW hij)
   · obtain ⟨e, he⟩ := hW.exists_linearEquiv_map_eq hW' rfl fun i ↦ (h i).symm
     refine ⟨LinearMap.GeneralLinearGroup.ofLinearEquiv e, funext fun i ↦ ?_⟩
-    simp only [Pi.smul_apply, Submodule.units_smul_eq_map_toLinearEquiv, ← he i]
-    congr 1
+    have hte : LinearMap.GeneralLinearGroup.toLinearEquiv (.ofLinearEquiv e) = e := by
+      ext
+      simp
+    simp only [Pi.smul_apply, Submodule.units_smul_eq_map_toLinearEquiv, hte, he i]
 
 /-- **The index of the stabilizer of a partial flag** in `GL(V)` is the number of partial flags of
 the same type. If these are infinitely many, both sides are `0`. -/

@@ -10,10 +10,11 @@ public import Mathlib.LinearAlgebra.Matrix.Action
 public import Mathlib.LinearAlgebra.StdBasis
 public import TauCeti.LinearAlgebra.GeneralLinearGroup.PartialFlagOrbit
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
+import Mathlib.Algebra.BigOperators.Ring.Nat
 import TauCeti.Algebra.Module.Submodule.Pointwise
 import TauCeti.LinearAlgebra.Basis.Flag
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SubspaceOrbit
-import TauCeti.LinearAlgebra.Matrix.RaisesDegree.SpanFiltration
 
 /-!
 # Block triangular groups as stabilizers of partial flags
@@ -56,21 +57,6 @@ public section
 
 open Matrix Module MulAction
 open scoped Pointwise
-
-namespace Matrix.GeneralLinearGroup
-
-variable {R m : Type*} [CommRing R] [Fintype m] [DecidableEq m]
-
-/-- An invertible matrix maps the coordinate subspace of `s` into that of `t` exactly when its
-entries `g i j` with `j ∈ s` and `i ∉ t` vanish. -/
-theorem smul_spanSubset_le_spanSubset_iff (g : GL m R) {s t : Set m} :
-    g • Pi.spanSubset R s ≤ Pi.spanSubset R t ↔
-      ∀ i j, j ∈ s → i ∉ t → (g : Matrix m m R) i j = 0 := by
-  rw [← forall_mulVec_mem_spanSubset_iff (p := (· ∈ s)) (q := (· ∈ t))]
-  simp [IsMemLE.le_iff_mem_imp_mem, Submodule.mem_smul_pointwise_iff_exists, Units.smul_def,
-    Matrix.smul_eq_mulVec]
-
-end Matrix.GeneralLinearGroup
 
 namespace TauCeti
 
@@ -180,17 +166,11 @@ theorem index_blockTriangularGroup_eq_natCard {m : Type*} [Fintype m] [Decidable
       hx.trans (Fin.castSucc_le_castSucc_iff.2 hij))
   have hdim (i : Fin k) : finrank K (Pi.spanSubset K {x | b x ≤ i.castSucc}) =
       ∑ j ∈ Finset.Iic i.castSucc, Nat.card {x // b x = j} := by
-    rw [Pi.dim_spanSubset, Set.ncard_eq_toFinset_card',
-      Finset.card_eq_sum_card_fiberwise (f := b) (t := Finset.Iic i.castSucc)
-        (by simp [Set.MapsTo])]
-    refine Finset.sum_congr rfl fun j hj ↦ ?_
-    rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
-    congr 1
-    ext x
-    simp only [Finset.mem_filter, Set.mem_toFinset, Set.mem_ofPred_eq, Finset.mem_univ, true_and,
-      and_iff_right_iff_imp]
-    rintro rfl
-    exact Finset.mem_Iic.1 hj
+    have hpre : {x | b x ≤ i.castSucc} = b ⁻¹' (Finset.Iic i.castSucc : Finset (Fin (k + 1))) := by
+      ext x
+      simp
+    rw [Pi.dim_spanSubset, hpre, ← Nat.card_coe_set_eq,
+      Finset.card_preimage_eq_sum_card_image_eq fun _ _ ↦ Set.toFinite _]
   rw [← stabilizer_spanSubset_le_castSucc_eq_blockTriangularGroup,
     hmono.index_stabilizer_GL_eq_natCard]
   simp only [hdim]
