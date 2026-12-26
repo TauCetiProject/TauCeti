@@ -65,7 +65,9 @@ namespace TauCeti
 
 namespace TensorWords
 
-variable {R : Type uR} {M : Type uM} [CommRing R] [AddCommGroup M] [Module R M]
+section Semiring
+
+variable {R : Type uR} {M : Type uM} [CommSemiring R] [AddCommMonoid M] [Module R M]
 
 variable (R) in
 /-- The **energy filtration** of the coaugmented tensor words: the span of the pure words
@@ -86,7 +88,7 @@ theorem of_tprod_mem_energyFiltration {n : ℕ} {x : Fin n → M} {e : Fin n →
 
 /-- **Induction on the energy filtration.** A linear map sends the words of energy at least `c`
 into a submodule `S` as soon as it does so on the generating pure words. -/
-theorem apply_mem_of_mem_energyFiltration {N : Type*} [AddCommGroup N] [Module R N]
+theorem apply_mem_of_mem_energyFiltration {N : Type*} [AddCommMonoid N] [Module R N]
     {f : TensorWords R M →ₗ[R] N} {S : Submodule R N} {c : ℝ}
     (h : ∀ (n : ℕ) (x : Fin n → M) (e : Fin n → ℝ), (∀ i, x i ∈ F (e i)) → c ≤ ∑ i, e i →
       f (of R M n (PiTensorProduct.tprod R x)) ∈ S)
@@ -208,58 +210,37 @@ theorem twistedInsert_mem_energyFiltration {τ : M →ₗ[R] M} (hτ : ∀ c x, 
   exact apply_mem_of_mem_energyFiltration (f := twistedInsert R τ y) (fun n x e hx hc ↦
     energyFiltration_antitone (by linarith) (key n x e hx)) hw
 
-/-- Collapsing a block of a pure word of energy-bounded letters into a single letter: if the
-twisted letters before the block keep their energies and the new letter has energy at least the
-energy of the block plus `δ`, the spliced word has energy at least the energy of the word plus
-`δ`. -/
-private theorem reducedInclusion_splice_mem_energyFiltration {n : ℕ} {x x' : Fin n → M}
-    {e : Fin n → ℝ} (hx : ∀ i, x i ∈ F (e i)) (hx' : ∀ i, x' i ∈ F (e i)) (p d : ℕ) {δ : ℝ}
-    {y : M} (hy : 0 < d → ∀ hpd : p + d ≤ n,
-      y ∈ F (∑ j : Fin d, e ⟨p + j.val, by omega⟩ + δ)) :
-    reducedInclusion R M (ReducedTensorWords.splice R
-        (fun i ↦ if i.val < p then x' i else x i) 0 n p d y) ∈
+/-- Collapsing a block of a pure word into a single letter of energy at least the energy of the
+block plus `δ` gives a word of energy at least the energy of the word plus `δ`. -/
+private theorem reducedInclusion_splice_mem_energyFiltration {n : ℕ} {x : Fin n → M}
+    {e : Fin n → ℝ} (hx : ∀ i, x i ∈ F (e i)) (p d : ℕ) {δ : ℝ} {y : M}
+    (hy : 0 < d → ∀ hpd : p + d ≤ n, y ∈ F (∑ j : Fin d, e ⟨p + j.val, by omega⟩ + δ)) :
+    reducedInclusion R M (ReducedTensorWords.splice R x 0 n p d y) ∈
       energyFiltration R F (∑ i, e i + δ) := by
   by_cases hfit : 0 < d ∧ p + d ≤ n
   swap
   · rw [ReducedTensorWords.splice_eq_zero R _ y (by tauto), map_zero]
     exact zero_mem _
   obtain ⟨hd, hpd⟩ := hfit
-  -- Energies indexed by absolute position, so that the splice can shift them.
-  set g : ℕ → ℝ := fun k ↦ if h : k < n then e ⟨k, h⟩ else 0 with hg
-  have hge (i : Fin n) : g i.val = e i := by simp [hg]
-  rw [ReducedTensorWords.splice_eq_of_tprod R _ y hd hpd (by omega), reducedInclusion_of]
-  refine of_tprod_mem_energyFiltration (e := fun j : Fin (n + 1 - d) ↦ if j.val < p then g j.val
-    else if j.val = p then ∑ j : Fin d, e ⟨p + j.val, by omega⟩ + δ else g (j.val + d - 1))
-    (fun j ↦ ?_) (le_of_eq ?_)
-  · by_cases h₁ : j.val < p
-    · simpa [h₁, ← hge] using hx' ⟨j.val, by omega⟩
-    · by_cases h₂ : j.val = p
-      · simpa [h₁, h₂] using hy hd hpd
-      · simpa [h₁, h₂, ← hge, show ¬(j.val + d - 1 < p) by omega] using
-          hx ⟨j.val + d - 1, by omega⟩
-  · -- Both sides split into the prefix, the block and the suffix.
-    have hsum : ∑ i, e i = ∑ k ∈ Finset.range n, g k := by
-      rw [← Fin.sum_univ_eq_sum_range g]
-      exact Finset.sum_congr rfl fun i _ ↦ (hge i).symm
-    have hblock : ∑ j : Fin d, e ⟨p + j.val, by omega⟩ = ∑ k ∈ Finset.range d, g (p + k) := by
-      rw [← Fin.sum_univ_eq_sum_range (fun k ↦ g (p + k))]
-      exact Finset.sum_congr rfl fun j _ ↦ (hge ⟨p + j.val, by omega⟩).symm
-    rw [hsum, sum_range_add_add g hpd, Fin.sum_univ_eq_sum_range (fun k ↦ if k < p then g k
-      else if k = p then ∑ j : Fin d, e ⟨p + j.val, by omega⟩ + δ else g (k + d - 1)),
-      show n + 1 - d = p + (1 + (n - p - d)) by omega, Finset.sum_range_add,
-      Finset.sum_range_add, Finset.sum_range_one, hblock]
-    have s1 : ∑ k ∈ Finset.range p, (if k < p then g k else if k = p then
-        ∑ k ∈ Finset.range d, g (p + k) + δ else g (k + d - 1)) = ∑ k ∈ Finset.range p, g k :=
-      Finset.sum_congr rfl fun k hk ↦ by simp [Finset.mem_range.1 hk]
-    have s2 : ∑ k ∈ Finset.range (n - p - d), (if p + (1 + k) < p then g (p + (1 + k))
-        else if p + (1 + k) = p then ∑ k ∈ Finset.range d, g (p + k) + δ
-        else g (p + (1 + k) + d - 1)) = ∑ k ∈ Finset.range (n - p - d), g (p + d + k) :=
-      Finset.sum_congr rfl fun k _ ↦ by
-        simp [show p + (1 + k) + d - 1 = p + d + k by omega]
-    simp only [s1, s2, add_zero, lt_irrefl, ite_false, ite_true]
-    ring
+  -- The spliced word is the word of a natural-indexed family with a block replaced.
+  obtain ⟨x, rfl⟩ := Fin.val_injective.surjective_comp_right x
+  obtain ⟨g, rfl⟩ := Fin.val_injective.surjective_comp_right e
+  have hword := ReducedTensorWords.splice_eq_of_tprod_replaceBlock R x hd hpd y
+  simp only [Function.comp_def] at hx hy ⊢
+  rw [hword, reducedInclusion_of]
+  refine of_tprod_mem_energyFiltration (fun j ↦ replaceBlock_mem F (fun i hi ↦ hx ⟨i, hi⟩)
+    (hy hd hpd) hpd j.isLt) (le_of_eq ?_)
+  rw [Fin.sum_univ_eq_sum_range (replaceBlock g p d _), sum_range_replaceBlock,
+    Fin.sum_univ_eq_sum_range g, Fin.sum_univ_eq_sum_range (fun j ↦ g (p + j)),
+    sum_range_add_add g hpd]
+  ring
 
-variable (G : InternalGrading R M ℤ) (q : ℤ)
+end Semiring
+
+section Ring
+
+variable {R : Type uR} {M : Type uM} [CommRing R] [AddCommGroup M] [Module R M]
+  {F : ℝ → Submodule R M} (G : InternalGrading R M ℤ) (q : ℤ)
 
 /-- **Graded coderivations respect energy.** If the Koszul twist of parameter `q` preserves the
 filtration and the Taylor map `f` raises energy by `δ`, its value on the empty word included, then
@@ -281,17 +262,16 @@ theorem gradedCoderiv_mem_energyFiltration (hτ : ∀ c x, x ∈ F c → G.koszu
   refine Submodule.sum_mem _ fun p _ ↦ ?_
   rw [map_sum]
   refine Submodule.sum_mem _ fun d _ ↦ ?_
-  have htw : InternalGrading.twistedTuple G q x 0 p =
-      fun i ↦ if i.val < p then G.koszulTwist q (x i) else x i := by
-    funext i
-    simp [InternalGrading.twistedTuple_apply]
-  rw [htw]
-  refine reducedInclusion_splice_mem_energyFiltration hx (fun i ↦ hτ _ _ (hx i)) p d
-    fun hd hpd ↦ ?_
+  refine reducedInclusion_splice_mem_energyFiltration (fun i ↦ ?_) p d fun hd hpd ↦ ?_
+  · rw [InternalGrading.twistedTuple_apply]
+    split_ifs
+    exacts [hτ _ _ (hx i), hx i]
   rw [LinearMap.comp_apply, reducedInclusion_subword R x hd]
   refine hf _ _ ?_
   rw [subword_eq_of_tprod R x hpd]
   exact of_tprod_mem_energyFiltration (fun j ↦ hx _) le_rfl
+
+end Ring
 
 end TensorWords
 

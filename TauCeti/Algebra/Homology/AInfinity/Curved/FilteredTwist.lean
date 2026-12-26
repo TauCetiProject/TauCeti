@@ -134,21 +134,6 @@ theorem antitone : Antitone F :=
 theorem exists_mem (x : A) : ∃ c, x ∈ F c :=
   h.isEnergyFiltration.exists_mem x
 
-/-- The Koszul twists preserve the filtration. -/
-theorem koszulTwist_mem (q : ℤ) {c : ℝ} {x : A} (hx : x ∈ F c) :
-    𝒜.grading.koszulTwist q x ∈ F c := by
-  classical
-  rw [← DirectSum.sum_support_decompose 𝒜.grading.piece x, map_sum]
-  refine Submodule.sum_mem _ fun p _ ↦ ?_
-  rw [𝒜.grading.koszulTwist_apply_of_mem (DirectSum.decompose 𝒜.grading.piece x p).property q]
-  exact Submodule.smul_mem _ _ (h.isHomogeneous c p hx)
-
-/-- The Koszul twists of the shifted gradings preserve the filtration. -/
-theorem shift_koszulTwist_mem (s q : ℤ) {c : ℝ} {x : A} (hx : x ∈ F c) :
-    (𝒜.grading.shift s).koszulTwist q x ∈ F c := by
-  rw [InternalGrading.koszulTwist_shift, LinearMap.smul_apply]
-  exact Submodule.smul_mem _ _ (h.koszulTwist_mem q hx)
-
 /-- The homogeneous pieces are closed. -/
 theorem isClosed_piece [IsTopologicalAddGroup A] [T1Space A] (p : ℤ) :
     IsClosed (𝒜.grading.piece p : Set A) := by
@@ -179,7 +164,8 @@ theorem taylor_mem {c : ℝ} {w : TensorWords R A} (hw : w ∈ energyFiltration 
   refine apply_mem_of_mem_energyFiltration (fun n x e hx hc ↦ ?_) hw
   rw [taylor_of_tprod]
   have hm := (h.isHomogeneous_m n).map_mem e
-    (fun i ↦ 𝒜.grading.koszulTwist ((n : ℤ) - 1 - i) (x i)) fun i ↦ h.koszulTwist_mem _ (hx i)
+    (fun i ↦ 𝒜.grading.koszulTwist ((n : ℤ) - 1 - i) (x i)) fun i ↦
+      𝒜.grading.koszulTwist_mem_of_isHomogeneous (h.isHomogeneous _) _ (hx i)
   rw [add_zero] at hm
   exact h.antitone hc hm
 
@@ -211,18 +197,18 @@ private theorem twistTaylor_gradedCoderiv_twistTaylor_mem {b : A} {ε : ℝ} (h�
   set E : ℕ → TensorWords R A →ₗ[R] TensorWords R A :=
     fun v ↦ gradedCoderiv G (𝒜.insertionTaylor b v) 1 with hE
   set g : ℕ → ℕ → A := fun u v ↦ 𝒜.insertionTaylor b u (E v w) with hg
-  have hτ : ∀ c x, x ∈ F c → G.koszulTwist 1 x ∈ F c := fun _ _ hx ↦ h.shift_koszulTwist_mem 1 1 hx
+  have hτ : ∀ c x, x ∈ F c → G.koszulTwist 1 x ∈ F c := fun c _ hx ↦
+    𝒜.grading.shift_koszulTwist_mem_of_isHomogeneous (h.isHomogeneous c) 1 1 hx
   have hb₀ : G.koszulTwist 1 b = b :=
     G.koszulTwist_apply_of_mem_zero (by rwa [InternalGrading.shift_piece, zero_add]) 1
-  -- The bar coderivation passes through the insertions.
-  have key := 𝒜.isGradedCoderivation_barDifferential.comp_insertions (E := E) hb₀
-    (fun v ↦ isGradedCoderivation_gradedCoderiv G _ 1) fun v w ↦ by
-      rw [hE, letter_reducedProjection_gradedCoderiv,
-        letter_reducedProjection_barDifferential_eq_taylor, insertionTaylor_apply]
+  have hins (v : ℕ) : 𝒜.insertionTaylor b v = 𝒜.taylor ∘ₗ insertions R b v :=
+    LinearMap.ext (𝒜.insertionTaylor_apply b v)
+  -- The terms with `k` insertions in all cancel.
   have hanti (k : ℕ) : ∑ p ∈ Finset.antidiagonal k, g p.1 p.2 = 0 := by
-    have hk := LinearMap.congr_fun (key k) w
-    simp only [LinearMap.comp_apply, LinearMap.sum_apply] at hk
-    simp only [hg, insertionTaylor_apply, ← map_sum, ← hk, taylor_barDifferential]
+    simpa only [hg, hE, hins, LinearMap.comp_apply] using
+      𝒜.isGradedCoderivation_barDifferential.sum_antidiagonal_insertions_gradedCoderiv_eq_zero hb₀
+        𝒜.letter_reducedProjection_barDifferential_eq_taylor
+        (LinearMap.ext 𝒜.taylor_barDifferential) k w
   have htw : 𝒜.twistTaylor b T = ∑ t ∈ Finset.range T, 𝒜.insertionTaylor b t :=
     LinearMap.ext fun w' ↦ by rw [twistTaylor_apply, LinearMap.sum_apply]
   have hexp : 𝒜.twistTaylor b T (gradedCoderiv G (𝒜.twistTaylor b T) 1 w) =
@@ -343,7 +329,8 @@ private theorem filteredTwistTaylor_gradedCoderiv_mem (hb : b ∈ 𝒜.grading.p
       (filteredTwistTaylor h hε hbε) 1 w) ∈ F (c + T * ε) := by
   set G := 𝒜.grading.shift 1
   set Φ := filteredTwistTaylor h hε hbε
-  have hτ : ∀ c x, x ∈ F c → G.koszulTwist 1 x ∈ F c := fun _ _ hx ↦ h.shift_koszulTwist_mem 1 1 hx
+  have hτ : ∀ c x, x ∈ F c → G.koszulTwist 1 x ∈ F c := fun c _ hx ↦
+    𝒜.grading.shift_koszulTwist_mem_of_isHomogeneous (h.isHomogeneous c) 1 1 hx
   -- Split `Φ` into its truncation `twistTaylor b T` and a tail of energy at least `T ε`.
   have hsplit : gradedCoderiv G Φ 1 =
       gradedCoderiv G (Φ - 𝒜.twistTaylor b T) 1 + gradedCoderiv G (𝒜.twistTaylor b T) 1 := by
@@ -477,7 +464,8 @@ theorem isEnergyFiltered_filteredTwist (hb : b ∈ 𝒜.grading.piece 1) :
   isHomogeneous_m n := MultilinearMap.isHomogeneous_def.2 fun e x hx ↦ by
     rw [filteredTwist_m_apply, add_zero]
     exact filteredTwistTaylor_mem h hε hbε
-      (of_tprod_mem_energyFiltration (fun i ↦ h.koszulTwist_mem _ (hx i)) le_rfl)
+      (of_tprod_mem_energyFiltration (fun i ↦
+        𝒜.grading.koszulTwist_mem_of_isHomogeneous (h.isHomogeneous _) _ (hx i)) le_rfl)
   isHomogeneous c := by
     rw [filteredTwist_grading]
     exact h.isHomogeneous c
@@ -491,7 +479,8 @@ theorem filteredTwist_m_sub_m_mem (hb : b ∈ 𝒜.grading.piece 1) {n : ℕ} {x
     rw [twistTaylor_apply, Finset.sum_range_one, insertionTaylor_zero]
   rw [filteredTwist_m_apply, m_apply_eq_taylor_of_tprod_koszulTwist 𝒜, ← h₁]
   simpa using filteredTwistTaylor_sub_twistTaylor_mem h hε hbε 1
-    (of_tprod_mem_energyFiltration (fun i ↦ h.koszulTwist_mem _ (hx i)) le_rfl)
+    (of_tprod_mem_energyFiltration (fun i ↦
+      𝒜.grading.koszulTwist_mem_of_isHomogeneous (h.isHomogeneous _) _ (hx i)) le_rfl)
 
 end CurvedAInfinityAlgebra
 
