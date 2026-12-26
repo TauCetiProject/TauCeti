@@ -675,12 +675,8 @@ theorem tendsto_laurentQExpansion_coeff_zero (hh : 0 < h) (hfper : Periodic (f â
 /-- Functions which agree sufficiently high in the upper half-plane have the same Laurent
 `q`-expansion. -/
 theorem laurentQExpansion_eq_of_eventuallyEq (hh : 0 < h) (hfg : f =á¶ [atImInfty] g) :
-    laurentQExpansion h f = laurentQExpansion h g := by
-  refine laurentQExpansion_congr ?_
-  filter_upwards [self_mem_nhdsWithin,
-    (tendsto_comap_im_ofComplex.comp (Periodic.invQParam_tendsto hh)).eventually hfg] with q hq hq'
-  rw [cuspFunction_of_ne_zero hq, cuspFunction_of_ne_zero hq]
-  exact hq'
+    laurentQExpansion h f = laurentQExpansion h g :=
+  laurentQExpansion_congr (cuspFunction_eventuallyEq_of_eventuallyEq_atImInfty hh hfg)
 
 /-- **The `q`-expansion principle.** Two periodic functions whose cusp functions are meromorphic
 at `0` have the same Laurent `q`-expansion exactly when they agree sufficiently high in the upper
