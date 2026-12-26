@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.Basic
 public import TauCeti.Analysis.InnerProductSpace.Variational.Spectrum
 public import TauCeti.Analysis.InnerProductSpace.Variational.Form.Eigenspace
+import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.Spectrum
 import TauCeti.Analysis.Normed.Operator.Compact.HilbertAdjoint
 import Mathlib.Analysis.Normed.Operator.Bilinear
 
@@ -58,6 +59,8 @@ passed to `IsCoercive` and `IsCoercive.formSolutionMap` below.
 * `TauCeti.CompactFormPair.IsSolutionMap.apply_smul_inclusion_of_mem_formEigenspace`: for a
   coercive pair, the solution map on `V` sends `λ j u` back to `u` for every variational
   eigenvector `u` of eigenvalue `λ`.
+* `TauCeti.CompactFormPair.IsSolutionMap.inner_inclusion_apply_inclusion_of_mem_formEigenspace`:
+  `⟪j u, j (S₀ (j u))⟫ = ‖j u‖² / λ` for such an eigenvector, without coercivity.
 * `InnerProductSpace.isCompactOperator_formSolutionMap`: the Lax--Milgram solution map
   `B♯⁻¹ ∘ j†` along a compact operator `j` between Hilbert spaces is compact.
 * `TauCeti.CompactFormPair.IsSolutionMap.eq_formSolutionMap`: when the form is invertible, the
@@ -201,6 +204,21 @@ theorem IsSolutionMap.apply_smul_inclusion_of_mem_formEigenspace {P : CompactFor
       simpa only [ContinuousLinearMap.comp_apply, innerSL_apply_apply] using
         h₀.form_apply _ Submodule.mem_top)
     Submodule.mem_top
+
+/-- **The solution operator on an eigenvector.** If `S₀` is the solution map on `V` and `u` is a
+variational eigenvector of eigenvalue `λ`, then `⟪j u, j (S₀ (j u))⟫ = ‖j u‖² / λ`. If `λ = 0`, then
+`j u = 0` and the value `0 / 0 = 0` is correct. -/
+theorem IsSolutionMap.inner_inclusion_apply_inclusion_of_mem_formEigenspace
+    {P : CompactFormPair ℝ V H} {S₀ : H →L[ℝ] V} (h₀ : P.IsSolutionMap ⊤ S₀) {lam : ℝ} {u : V}
+    (hu : u ∈ P.formEigenspace lam) :
+    ⟪P.inclusion u, P.inclusion (S₀ (P.inclusion u))⟫_ℝ = ‖P.inclusion u‖ ^ 2 / lam := by
+  have h := inner_inclusion_eq_mul_inner_of_forall_form_apply_eq hu
+    fun v ↦ h₀.form_apply (P.inclusion u) (Submodule.mem_top (x := v))
+  rw [real_inner_self_eq_norm_sq, RCLike.ofReal_real_eq_id, id_eq] at h
+  rcases eq_or_ne lam 0 with rfl | hlam
+  · have hu0 : P.inclusion u = 0 := by simpa using h
+    simp [hu0]
+  · rw [h, mul_div_cancel_left₀ _ hlam]
 
 variable [CompleteSpace V]
 
