@@ -12,7 +12,9 @@ public import TauCeti.Topology.Algebra.PointTopology.Separation
 public import TauCeti.Topology.Algebra.PointTopology.Zariski
 import TauCeti.Algebra.Algebra.Pi
 import TauCeti.Geometry.Manifold.ChartedSpace
+import TauCeti.Geometry.Manifold.Complex.StructureSheaf.GlobalMaximalIdeal
 import TauCeti.Geometry.Manifold.ContMDiff.Analytic
+import TauCeti.Geometry.Manifold.ModelWithCorners.Perfect
 import TauCeti.Topology.Algebra.PointTopology.Functoriality
 import TauCeti.Topology.Perfect
 
@@ -297,16 +299,11 @@ theorem topology_lt_zariskiTopology_of_isSteinManifold
     (PointTopology.topology_le_zariskiTopology isClosed_singleton) fun hle ↦ ?_
   obtain ⟨x₀⟩ := ‹Nonempty X›
   have : LocallyConnectedSpace H := I.toHomeomorph.locallyConnectedSpace
-  have : PerfectSpace H := I.toHomeomorph.symm.perfectSpace
   have : LocallyConnectedSpace X := ChartedSpace.locallyConnectedSpace H X
-  have : PerfectSpace X := ChartedSpace.perfectSpace (H := H)
+  have : PerfectSpace X := I.perfectSpace X
   obtain ⟨x₁, hx₁_ne, hx₁_conn⟩ := exists_ne_mem_connectedComponent x₀
-  obtain ⟨f, hf, hfx⟩ := IsSteinManifold.exists_mdifferentiable_apply_ne (I := I) hx₁_ne
-  let s : (holomorphicStructureSheaf I X).obj.obj (op ⊤) :=
-    ofContMDiff (fun x : (⊤ : Opens X) ↦ f x.val) (hf.contMDiff.comp contMDiff_subtypeVal)
-  have hs (x : X) : s ⟨x, trivial⟩ = f x := ofContMDiff_apply _ _ ⟨x, trivial⟩
-  have hd : 0 < dist (s ⟨x₁, trivial⟩) (s ⟨x₀, trivial⟩) :=
-    dist_pos.2 (by rwa [hs, hs])
+  obtain ⟨s, hs⟩ := exists_apply_ne_of_isSteinManifold I hx₁_ne
+  have hd : 0 < dist (s ⟨x₁, trivial⟩) (s ⟨x₀, trivial⟩) := dist_pos.2 hs
   refine not_isOpen_zariskiTopology_setOf_dist_lt_of_forall (s := s)
     (c := s ⟨x₀, trivial⟩) (r := dist (s ⟨x₁, trivial⟩) (s ⟨x₀, trivial⟩) / 2)
     (x₀ := x₀) (x₁ := x₁)
