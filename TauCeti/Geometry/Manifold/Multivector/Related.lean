@@ -81,6 +81,7 @@ theorem contMDiffAt_pushforward {EX HX X : Type*} [NormedAddCommGroup EX] [Norme
   refine ContMDiffAt.compContinuousLinearMap_bundle
     (V₁ := fun y : N ↦ TangentSpace J y →L[ℝ] ℝ) (V₂ := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ)
     (P.contMDiff.contMDiffAt.comp z₀ ha) hfa (hd.congr_of_eventuallyEq (.of_forall fun z ↦ ?_))
+  simp only [inTangentCoordinates]
   exact ContinuousLinearMap.inCoordinates_precomp _ _ _ _ (mfderiv I J (f z) (a z))
 
 /-! ### Related multivector fields -/
