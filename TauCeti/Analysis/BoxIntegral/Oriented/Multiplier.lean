@@ -48,7 +48,7 @@ statements are its cases `μ = volume`, `h = g'` and `μ = dg`, `h = 1`.
 
 public section
 
-open Set MeasureTheory BoxIntegral Metric
+open Set MeasureTheory BoxIntegral
 
 namespace TauCeti.BoxIntegral
 
@@ -126,17 +126,14 @@ private theorem exists_gauge_sum_le_and_abs_sub_le (hab : a < b)
     (isCompact_Icc.uniformContinuousOn_of_continuous (continuousOn_henstockPrimitive hF)) ε hε
   refine ⟨fun x ↦ min (r x) ⟨δ / 2, half_pos hδ⟩, fun π hH hs ↦
     ⟨hr π hH (hs.mono' fun _ _ ↦ min_le_left ..), fun J hJ ↦ ?_⟩⟩
-  have hle := π.le_of_mem hJ
-  rw [J.eq_intervalBox_lower_upper, intervalBox_le_intervalBox_iff] at hle
-  have ht := hH J hJ
-  rw [Box.Icc_def] at ht
-  refine ⟨hle.1, hle.2, ⟨ht.1 0, ht.2 0⟩, fun x hx y hy ↦ hFδ x (Icc_subset_Icc hle.1 hle.2 hx) y
-    (Icc_subset_Icc hle.1 hle.2 hy) ((Real.dist_le_of_mem_Icc hx hy).trans ?_)⟩
-  have hdist {z : Fin 1 → ℝ} (hz : z ∈ Box.Icc J) : |z 0 - π.tag J 0| ≤ δ / 2 :=
-    (dist_le_pi_dist z (π.tag J) 0).trans
-      ((mem_closedBall.1 (hs J hJ hz)).trans (min_le_right (r (π.tag J) : ℝ) (δ / 2)))
-  linarith [neg_abs_le (J.lower 0 - π.tag J 0), hdist J.lower_mem_Icc,
-    le_abs_self (J.upper 0 - π.tag J 0), hdist J.upper_mem_Icc]
+  obtain ⟨hac, hdb, ht, hl, hu⟩ := hH.bounds_fin_one hs hJ
+  rw [intervalBox_lower] at hac
+  rw [intervalBox_upper] at hdb
+  refine ⟨hac, hdb, ht, fun x hx y hy ↦ hFδ x (Icc_subset_Icc hac hdb hx) y
+    (Icc_subset_Icc hac hdb hy) ((Real.dist_le_of_mem_Icc hx hy).trans ?_)⟩
+  have hmin : ((min (r (π.tag J)) ⟨δ / 2, half_pos hδ⟩ : Ioi (0 : ℝ)) : ℝ) ≤ δ / 2 :=
+    min_le_right ..
+  linarith
 
 /-- **Integration by parts for the Henstock–Kurzweil integral**, general form. Let `F x` be the
 integral of `f` on `[a, x]` for every `x ∈ [a, b]`, and let the increments of `g` on `[a, b]` be the
@@ -219,9 +216,7 @@ theorem hasHenstockIntervalIntegral_mul_stieltjesFunction (hab : a ≤ b)
       (F b * g b - ∫ x in a..b, F x ∂g.measure) := by
   simpa only [mul_one] using hasHenstockIntervalIntegral_mul_of_integral_eq_sub
     (h := fun _ ↦ 1) (μ := g.measure) hab hF intervalIntegrable_const
-    fun x hx ↦ by
-      rw [intervalIntegral.integral_of_le hx.1, setIntegral_const, measureReal_def, g.measure_Ioc,
-        ENNReal.toReal_ofReal (sub_nonneg.2 (g.mono hx.1)), smul_eq_mul, mul_one]
+    fun x hx ↦ by simp [intervalIntegral.integral_of_le hx.1, measureReal_def, g.mono hx.1]
 
 /-- A function that is monotone on the interval between `a` and `b` is a multiplier for the
 Henstock–Kurzweil integral from `a` to `b`. -/
