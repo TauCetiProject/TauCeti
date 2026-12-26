@@ -17,14 +17,14 @@ import TauCeti.RingTheory.Flat.CoefficientDescent
 
 Let `A` be an `R`-algebra. A flat `A`-algebra `B` of finite presentation is the base change
 `A ⊗[A₀] B₀` of a flat `A₀`-algebra `B₀` of finite presentation, for a finitely generated
-`R`-subalgebra `A₀` of `A` (`Module.Flat.exists_subalgebra_fg_of_finitePresentation`). The
-finitely presented algebra `B` first descends to some `B₁` over a finitely generated, hence
-Noetherian, subring `A₁ ⊆ A`
-(`Algebra.FinitePresentation.exists_subalgebra_fg_isPushout_and_subset_range`). Flatness of
-`A ⊗[A₁] B₁` over `A` then descends to `A₂ ⊗[A₁] B₁` over a finitely generated `A₁`-subalgebra
-`A₂ ⊆ A` (`Module.Flat.exists_fg_forall_flat_baseChange`), and `A₂` is a finitely generated
-ring. Base change along `A₂ ⊆ R[A₂]` gives the model over an `R`-subalgebra. The statement is
-the analogue for flat algebras of finite presentation of Mathlib's
+`R`-subalgebra `A₀` of `A`, and the model `B₀` can be chosen such that its image in `B` contains a
+given finite set (`Module.Flat.exists_subalgebra_fg_of_finitePresentation`). The finitely
+presented algebra `B` first descends to some `B₁` over a finitely generated, hence Noetherian,
+subring `A₁ ⊆ A` (`Algebra.FinitePresentation.exists_subalgebra_fg_isPushout_and_subset_range`).
+Flatness of `A ⊗[A₁] B₁` over `A` then descends to `A₂ ⊗[A₁] B₁` over a finitely generated
+`A₁`-subalgebra `A₂ ⊆ A` (`Module.Flat.exists_fg_forall_flat_baseChange`), and `A₂` is a finitely
+generated ring. Base change along `A₂ ⊆ R[A₂]` gives the model over an `R`-subalgebra. The
+statement is the analogue for flat algebras of finite presentation of Mathlib's
 `Algebra.Smooth.exists_subalgebra_fg` (Judith Ludwig and Christian Merten).
 
 For `R = ℤ` this is the input that
@@ -41,7 +41,8 @@ Conversely, a flat model `B₀` over `A₀` of an `A`-algebra `B` gives models o
 ## Main results
 
 * `Module.Flat.exists_subalgebra_fg_of_finitePresentation`: models of flat finitely presented
-  algebras over finitely generated subalgebras.
+  algebras over finitely generated subalgebras, with a given finite set of elements in the image of
+  the model.
 * `Module.Flat.exists_subalgebra_toSubmodule_eq_span`: for a flat model `B₀` of `B` over `A₀`, the
   subalgebra `A₁ ⊗[A₀] B₀` of `B` over a ring `A₁` between `A₀` and `A`, with explicit generators.
 * `RingHom.preIndSpreads_flat_and_finitePresentation`: flat ring maps of finite presentation
@@ -64,13 +65,14 @@ attribute [local instance] Algebra.TensorProduct.rightAlgebra
 
 /-- The case `R = ℤ` of `Module.Flat.exists_subalgebra_fg_of_finitePresentation`. -/
 private theorem exists_subalgebra_fg_of_finitePresentation_int (A : Type u) (B : Type*)
-    [CommRing A] [CommRing B] [Algebra A B] [Module.Flat A B] [Algebra.FinitePresentation A B] :
-    ∃ (A₀ : Subalgebra ℤ A) (B₀ : Type u) (_ : CommRing B₀) (_ : Algebra A₀ B₀),
-      A₀.FG ∧ Module.Flat A₀ B₀ ∧ Algebra.FinitePresentation A₀ B₀ ∧
-        Nonempty (B ≃ₐ[A] A ⊗[A₀] B₀) := by
+    [CommRing A] [CommRing B] [Algebra A B] [Module.Flat A B] [Algebra.FinitePresentation A B]
+    (s : Finset B) :
+    ∃ (A₀ : Subalgebra ℤ A) (B₀ : Type u) (_ : CommRing B₀) (_ : Algebra A₀ B₀)
+      (e : B ≃ₐ[A] A ⊗[A₀] B₀), A₀.FG ∧ Module.Flat A₀ B₀ ∧ Algebra.FinitePresentation A₀ B₀ ∧
+        ∀ x ∈ s, ∃ b, e x = 1 ⊗ₜ b := by
   -- A finitely presented model `B₁` over a Noetherian subring `A₁`.
-  obtain ⟨A₁, B₁, _, _, _, _, hA₁, _, _, -⟩ :=
-    Algebra.FinitePresentation.exists_subalgebra_fg_isPushout_and_subset_range ℤ A B ∅
+  obtain ⟨A₁, B₁, _, _, _, _, hA₁, _, _, hs⟩ :=
+    Algebra.FinitePresentation.exists_subalgebra_fg_isPushout_and_subset_range ℤ A B s
   have : IsNoetherianRing A₁ := isNoetherianRing_of_fg hA₁
   let e : A ⊗[A₁] B₁ ≃ₐ[A] B := Algebra.IsPushout.equiv A₁ A B₁ B
   have : Module.Flat A ((A ⊗[A₁] B₁) ⊗[B₁] B₁) := Module.Flat.of_linearEquiv
@@ -84,30 +86,39 @@ private theorem exists_subalgebra_fg_of_finitePresentation_int (A : Type u) (B :
     ((AlgebraTensorModule.rid B₁ (A₂ ⊗[A₁] B₁) (A₂ ⊗[A₁] B₁)).restrictScalars A₂).symm
   have : Algebra.FiniteType ℤ A₂ := .trans (S := A₁) ((Subalgebra.fg_iff_finiteType _).mp hA₁)
     ((Subalgebra.fg_iff_finiteType _).mp hA₂)
+  let e₂ : B ≃ₐ[A] A ⊗[A₂] (A₂ ⊗[A₁] B₁) :=
+    e.symm.trans (Algebra.TensorProduct.cancelBaseChange A₁ A₂ A A B₁).symm
+  have he₂ (x : B) (hx : x ∈ s) : ∃ b, e₂ x = 1 ⊗ₜ b := by
+    obtain ⟨b, rfl⟩ := hs hx
+    exact ⟨1 ⊗ₜ b, by simp [e₂, e, Algebra.IsPushout.equiv_symm_algebraMap_right]⟩
   -- The subring `A₂.restrictScalars ℤ` has the same elements as `A₂`.
-  exact ⟨A₂.restrictScalars ℤ, A₂ ⊗[A₁] B₁, inferInstance, inferInstanceAs (Algebra A₂ _),
+  exact ⟨A₂.restrictScalars ℤ, A₂ ⊗[A₁] B₁, inferInstance, inferInstanceAs (Algebra A₂ _), e₂,
     (Subalgebra.fg_iff_finiteType _).mpr this, hflat₂,
-    inferInstanceAs (Algebra.FinitePresentation A₂ _),
-    ⟨e.symm.trans (Algebra.TensorProduct.cancelBaseChange A₁ A₂ A A B₁).symm⟩⟩
+    inferInstanceAs (Algebra.FinitePresentation A₂ _), he₂⟩
 
 /-- Let `A` be an `R`-algebra. A flat `A`-algebra `B` of finite presentation is, up to
 `A`-isomorphism, the base change `A ⊗[A₀] B₀` of a flat `A₀`-algebra `B₀` of finite presentation
-over a finitely generated `R`-subalgebra `A₀` of `A`. -/
+over a finitely generated `R`-subalgebra `A₀` of `A`. Given a finite set `s` of elements of
+`B`, the model can be chosen such that `s` lies in the image of `B₀`. -/
 theorem exists_subalgebra_fg_of_finitePresentation (R : Type*) [CommRing R] (A : Type u)
     (B : Type*) [CommRing A] [CommRing B] [Algebra R A] [Algebra A B] [Module.Flat A B]
-    [Algebra.FinitePresentation A B] :
-    ∃ (A₀ : Subalgebra R A) (B₀ : Type u) (_ : CommRing B₀) (_ : Algebra A₀ B₀),
-      A₀.FG ∧ Module.Flat A₀ B₀ ∧ Algebra.FinitePresentation A₀ B₀ ∧
-        Nonempty (B ≃ₐ[A] A ⊗[A₀] B₀) := by
-  obtain ⟨A₁, B₁, _, _, ⟨s, hs⟩, _, _, ⟨e⟩⟩ := exists_subalgebra_fg_of_finitePresentation_int A B
-  -- Extend the scalars of the model from `A₁ = ℤ[s]` to `A₀ = R[s]`.
-  let A₀ : Subalgebra R A := Algebra.adjoin R s
+    [Algebra.FinitePresentation A B] (s : Finset B) :
+    ∃ (A₀ : Subalgebra R A) (B₀ : Type u) (_ : CommRing B₀) (_ : Algebra A₀ B₀)
+      (e : B ≃ₐ[A] A ⊗[A₀] B₀), A₀.FG ∧ Module.Flat A₀ B₀ ∧ Algebra.FinitePresentation A₀ B₀ ∧
+        ∀ x ∈ s, ∃ b, e x = 1 ⊗ₜ b := by
+  obtain ⟨A₁, B₁, _, _, e, ⟨t, ht⟩, _, _, he⟩ :=
+    exists_subalgebra_fg_of_finitePresentation_int A B s
+  -- Extend the scalars of the model from `A₁ = ℤ[t]` to `A₀ = R[t]`.
+  let A₀ : Subalgebra R A := Algebra.adjoin R t
   have hle : A₁ ≤ A₀.restrictScalars ℤ :=
-    hs ▸ Algebra.adjoin_le (Algebra.subset_adjoin (R := R))
+    ht ▸ Algebra.adjoin_le (Algebra.subset_adjoin (R := R))
   let : Algebra A₁ A₀ := (Subalgebra.inclusion hle).toRingHom.toAlgebra
   have : IsScalarTower A₁ A₀ A := .of_algebraMap_eq fun _ ↦ rfl
-  exact ⟨A₀, A₀ ⊗[A₁] B₁, inferInstance, inferInstance, ⟨s, rfl⟩, inferInstance, inferInstance,
-    ⟨e.trans (Algebra.TensorProduct.cancelBaseChange A₁ A₀ A A B₁).symm⟩⟩
+  refine ⟨A₀, A₀ ⊗[A₁] B₁, inferInstance, inferInstance,
+    e.trans (Algebra.TensorProduct.cancelBaseChange A₁ A₀ A A B₁).symm, ⟨t, rfl⟩, inferInstance,
+    inferInstance, fun x hx ↦ ?_⟩
+  obtain ⟨b, hb⟩ := he x hx
+  exact ⟨1 ⊗ₜ b, by simp [hb]⟩
 
 /-- Let `A₀ → A₁ → A` be ring homomorphisms with `A₁ → A` injective, and let the `A`-algebra `B` be
 the base change of a flat `A₀`-algebra `B₀`. The `A₁`-span of the image of `B₀` is a subalgebra of
@@ -149,11 +160,11 @@ instance preIndSpreads_flat_and_finitePresentation :
     |>.preIndSpreads_of_exists_finiteType fun {A B} _ _ _ h ↦ by
       have : Module.Flat A B := flat_algebraMap_iff.mp h.1
       have : Algebra.FinitePresentation A B := finitePresentation_algebraMap.mp h.2
-      obtain ⟨A₀, B₀, _, _, hA₀, _, _, e⟩ :=
-        Module.Flat.exists_subalgebra_fg_of_finitePresentation ℤ A B
+      obtain ⟨A₀, B₀, _, _, e, hA₀, _, _, -⟩ :=
+        Module.Flat.exists_subalgebra_fg_of_finitePresentation ℤ A B ∅
       exact ⟨A₀, B₀, inferInstance, inferInstance, inferInstance, inferInstance,
         (Subalgebra.fg_iff_finiteType A₀).mp hA₀,
         ⟨flat_algebraMap_iff.mpr inferInstance, finitePresentation_algebraMap.mpr inferInstance⟩,
-        e⟩
+        ⟨e⟩⟩
 
 end RingHom
