@@ -7,7 +7,7 @@ module
 
 import TauCeti.Combinatorics.Enumerative.CdIndex.Existence
 public import TauCeti.Combinatorics.Enumerative.CdIndex.FlagHSpan
-public import TauCeti.Combinatorics.Enumerative.CdIndex.FlagPolynomial
+public import TauCeti.Combinatorics.Enumerative.CdIndex.AbIndex
 public import TauCeti.Combinatorics.Enumerative.CdIndex.Substitution
 
 /-!
