@@ -135,6 +135,26 @@ theorem localHomologySdiffCross_zsmul_right (hIJ : I ⊆ J) (hJK : J ⊆ K) {s r
     localHomologySdiffCross hIJ hJK o' (c • o) = c • localHomologySdiffCross hIJ hJK o' o := by
   simp only [localHomologySdiffCross_def, map_zsmul]
 
+/-- The product of normal classes vanishes when its first factor does. -/
+@[simp]
+theorem localHomologySdiffCross_zero_left (hIJ : I ⊆ J) (hJK : J ⊆ K) {s r : ℕ}
+    (o : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ))
+      ({0} : Set ((α : ↥(J \ I)) → E α)) r) :
+    localHomologySdiffCross hIJ hJK
+      (0 : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ))
+        ({0} : Set ((α : ↥(K \ J)) → E α)) s) o = 0 := by
+  simpa using localHomologySdiffCross_zsmul_left hIJ hJK (s := s) 0 0 o
+
+/-- The product of normal classes vanishes when its second factor does. -/
+@[simp]
+theorem localHomologySdiffCross_zero_right (hIJ : I ⊆ J) (hJK : J ⊆ K) {s r : ℕ}
+    (o' : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ))
+      ({0} : Set ((α : ↥(K \ J)) → E α)) s) :
+    localHomologySdiffCross hIJ hJK o'
+      (0 : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ))
+        ({0} : Set ((α : ↥(J \ I)) → E α)) r) = 0 := by
+  simp only [localHomologySdiffCross_def, map_zero]
+
 /-- Reversing the first factor reverses the product of normal classes. -/
 @[simp]
 theorem localHomologySdiffCross_neg_left (hIJ : I ⊆ J) (hJK : J ⊆ K) {s r : ℕ}
@@ -220,7 +240,7 @@ private theorem localHomologyIso_inv_comp_localHomologyMap_preimageVal {I J K : 
   have hiz (z) : i z = ⟨(z : kuranishiZeroSet 𝒜.kuranishi J K).val, z.property⟩ := by simp [i]
   rw [eqToHom_refl, Category.id_comp, Iso.inv_comp_eq, Iso.inv_comp_eq, ← Category.assoc,
     Iso.eq_comp_inv, ← i.localHomologyIso_hom_eq_localHomologyMap _ hxi
-      (hiz x) (Filter.Eventually.of_forall fun _ ↦ rfl) hi k,
+      (hiz x) (Filter.Eventually.of_forall fun _ ↦ by simp [i]) hi k,
     ← Iso.trans_hom, ← Iso.trans_hom, ← OpenPartialHomeomorph.localHomologyIso_trans,
     ← OpenPartialHomeomorph.localHomologyIso_trans]
   refine congrArg Iso.hom (OpenPartialHomeomorph.localHomologyIso_congr _ ?_ _ _ _ _)
@@ -278,9 +298,9 @@ private theorem localHomologySliceCross_comp_inv_comp_localHomologySliceCross {F
   let e₁' := Ψ.trans e₁
   have he₁s (z) (hz : z ∈ e₁'.source) : z ∈ Ψ.source ∧ Ψ z ∈ e₁.source := by simpa [e₁'] using hz
   have hC₁ := 𝒜.mem_kuranishiZeroSet_iff_fst_eq_zero he₁
-  have hC₁' := fun z hz ↦ (hD.apply_mem_iff (he₁s z hz).1).symm.trans (hC₁ _ (he₁s z hz).2)
-  have hxe₁' : (x : kuranishiZeroSet 𝒜.kuranishi J K) ∈ e₁'.source := by
-    simpa [e₁', hΨx] using ⟨hxΨ, hye₁⟩
+  have hC₁' := hD.mem_iff_fst_trans_eq_zero hC₁
+  have hxe₁' : (x : kuranishiZeroSet 𝒜.kuranishi J K) ∈ e₁'.source :=
+    OpenPartialHomeomorph.mem_trans_source_of_apply_eq hxΨ hΨx hye₁
   -- The slices in the charts `e₁'` and `e₂` compose to the slice in the chart `e`.
   have hslice := e.localHomologySliceCross_comp_localHomologySliceCross e₂
     (kuranishiZeroSet_mono 𝒜.kuranishi hIJ K) (𝒜.mem_kuranishiZeroSet_iff_fst_eq_zero he₂)

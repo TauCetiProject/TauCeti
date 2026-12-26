@@ -8,7 +8,8 @@ module
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cross.Assoc
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Slice.Basic
 public import TauCeti.Topology.Homeomorph.SetCongr
-public import TauCeti.Topology.OpenPartialHomeomorph.SubtypeMap
+public import TauCeti.Topology.OpenPartialHomeomorph.Constructions
+import TauCeti.Topology.Homeomorph.Prod
 
 /-!
 # Iterated cross products with normal classes
@@ -77,9 +78,8 @@ theorem localHomologySliceCross_comp_localHomologyIso_hom (Ψ : OpenPartialHomeo
   let e₀ := Ψ.trans e'
   have he₀ (y : T) (hy : y ∈ e₀.source) : y ∈ Ψ.source ∧ Ψ y ∈ e'.source := by
     simpa [e₀] using hy
-  have hC₀ : ∀ y ∈ e₀.source, y ∈ C ↔ (e₀ y).1 = 0 := fun y hy ↦
-    (hΨ.apply_mem_iff (he₀ y hy).1).symm.trans (hC' _ (he₀ y hy).2)
-  have hx₀ : (x : T) ∈ e₀.source := by simpa [e₀, hxx] using ⟨hxΨ, hx'⟩
+  have hC₀ := hΨ.mem_iff_fst_trans_eq_zero hC'
+  have hx₀ : (x : T) ∈ e₀.source := mem_trans_source_of_apply_eq hxΨ hxx hx'
   rw [e.localHomologySliceCross_eq e₀ hC hC₀ hx hx₀
     (fun y hy hy' ↦ hν y hy (he₀ y hy').1 (he₀ y hy').2), localHomologySliceCross_def,
     localHomologySliceCross_def, Category.assoc,
@@ -124,33 +124,6 @@ private theorem localHomologyIso_hom_comp_eq {Z₁ Z₂ Z₃ Z₄ : Type} [Topol
     ← localHomologyIso_trans]
   exact congrArg Iso.hom (localHomologyIso_congr _ h _ _ _ _)
 
-section prodAssoc
-
-omit [T1Space T] [NormedSpace ℝ V] [NormedSpace ℝ W]
-
-/-! A chart `e` with values in `(V × W) × F`, read in `V × (W × F)`. `Homeomorph.prodAssoc`
-reassociates the coordinates by definition. -/
-
-variable (e : OpenPartialHomeomorph T ((V × W) × F))
-
-private theorem transHomeomorph_prodAssoc_apply (y : T) :
-    e.transHomeomorph (Homeomorph.prodAssoc V W F) y = ((e y).1.1, (e y).1.2, (e y).2) := by
-  rw [transHomeomorph_apply]
-  rfl
-
-private theorem mem_transHomeomorph_prodAssoc_target {v : V} {w : W} {f : F} :
-    (v, w, f) ∈ (e.transHomeomorph (Homeomorph.prodAssoc V W F)).target ↔
-      ((v, w), f) ∈ e.target := by
-  rw [transHomeomorph_target]
-  rfl
-
-private theorem transHomeomorph_prodAssoc_symm_apply (v : V) (w : W) (f : F) :
-    (e.transHomeomorph (Homeomorph.prodAssoc V W F)).symm (v, w, f) = e.symm ((v, w), f) := by
-  rw [transHomeomorph_symm_apply]
-  rfl
-
-end prodAssoc
-
 omit [T1Space T] [NormedSpace ℝ V] [NormedSpace ℝ W] in
 /-- Let `a` be the chart `e` of `T` with values in `(V × W) × F`, read in `V × (W × F)`, and `b` the
 chart with values in `W × F` which it induces on the slice `C`. Near `((0, 0), x)`, the point of
@@ -179,16 +152,16 @@ private theorem eventually_zeroSliceProdChart_eq (e : OpenPartialHomeomorph T ((
     exact hc.eventually_mem (e.open_target.mem_nhds (h0 ▸ e.map_source hx))
   filter_upwards [hxZ] with ⟨⟨v, w⟩, c⟩ hw
   have hw' : ((0 : V), w, (e (c : T)).2) ∈ a.target := by
-    rw [haa, mem_transHomeomorph_prodAssoc_target]
-    exact hw
+    simpa [haa] using hw
   have hac : (a (c : T)).2.2 = (e (c : T)).2 := by
-    rw [haa, transHomeomorph_prodAssoc_apply]
+    simp [haa]
   have key : a ((a.zeroSliceChart ha).symm (w, (e (c : T)).2)) = (0, w, (e (c : T)).2) := by
     rw [a.coe_zeroSliceChart_symm_apply ha hw', a.right_inv hw']
   rw [zeroSliceProdChart_apply, zeroSliceProdChart_apply, zeroSliceProdChart_apply,
     zeroSliceChart_apply]
   dsimp only
-  rw [hac, key, haa, transHomeomorph_prodAssoc_symm_apply]
+  rw [hac, key, haa]
+  simp
 
 omit [NormedSpace ℝ V] [NormedSpace ℝ W] in
 /-- Iterated cross products in the two charts obtained from one chart with values in
@@ -218,12 +191,10 @@ private theorem localHomologySliceCross_comp_of_prodAssoc
   let i := Homeomorph.Set.preimageVal hDC
   have : Nonempty (Subtype.val ⁻¹' D : Set C) := ⟨x⟩
   have : Nonempty D := ⟨⟨x, x.property⟩⟩
-  have hV : ContinuousMap.id (V × W) ⁻¹' {0} ⊆ {0} := subset_rfl
-  have hJ := localHomologyCrossLeft_comp_localHomologyMap (0 : V × W) (ContinuousMap.id (V × W))
-    i.toContinuousMap hV hi (localHomologyCrossLeft 0 o q 0 o') k
-  rw [localHomologyMap_eq_id _ rfl hV, ConcreteCategory.id_apply] at hJ
   rw [localHomologySliceCross_def, localHomologySliceCross_def, localHomologySliceCross_def,
-    Category.assoc, Category.assoc, ← reassoc_of% hJ,
+    Category.assoc, Category.assoc,
+    ← localHomologyCrossLeft_comp_localHomologyMap_prodMap_id_assoc (0 : V × W) i.toContinuousMap
+      hi (localHomologyCrossLeft 0 o q 0 o') k,
     ← localHomologyCrossLeft_comp_localHomologyIso_hom_assoc 0 (b.zeroSliceProdChart hb)
       (b.mk_zero_mem_zeroSliceProdChart_source hb hxb) (b.zeroSliceProdChart_mk_zero hb hxb) o,
     localHomologyCrossLeft_comp_localHomologyCrossLeft_assoc]
@@ -232,14 +203,14 @@ private theorem localHomologySliceCross_comp_of_prodAssoc
   let A := (Homeomorph.prodAssoc V W (Subtype.val ⁻¹' D : Set C)).toOpenPartialHomeomorph
   let J := ((Homeomorph.refl (V × W)).prodCongr i).toOpenPartialHomeomorph
   have hA : ((0, 0), x) ∈ A.source := by simp [A]
-  have hA' : A ((0, 0), x) = (0, 0, x) := rfl
+  have hA' : A ((0, 0), x) = (0, 0, x) := by simp [A]
   have hJ₀ : ((0 : V × W), x) ∈ J.source := by simp [J]
   have hJ' : J ((0 : V × W), x) = (0, (⟨(x : C).val, x.property⟩ : D)) := by
     simp [J, i]
   refine (congrArg (· ≫ _) (A.localHomologyIso_hom_eq_localHomologyMap _ hA hA'
-    (Filter.Eventually.of_forall fun _ ↦ rfl) _ _).symm).trans (Eq.trans ?_ (congrArg (· ≫ _)
-      (J.localHomologyIso_hom_eq_localHomologyMap _ hJ₀ hJ'
-        (Filter.Eventually.of_forall fun _ ↦ rfl) _ _)))
+    (Filter.Eventually.of_forall fun _ ↦ by simp [A]) _ _).symm).trans (Eq.trans ?_
+      (congrArg (· ≫ _) (J.localHomologyIso_hom_eq_localHomologyMap _ hJ₀ hJ'
+        (Filter.Eventually.of_forall fun _ ↦ by simp [J, Prod.map]) _ _)))
   refine localHomologyIso_hom_comp_eq _ _ _ _ _ _ _ _ _ _ ?_ (Nat.add_assoc p q k) _ _
   filter_upwards [e.eventually_zeroSliceProdChart_eq hD hx haa ha hb] with w hw
   have hJw : J w = (w.1, (⟨(w.2 : C).val, w.2.property⟩ : D)) := by simp [J, i, Prod.map]
@@ -288,12 +259,11 @@ theorem localHomologySliceCross_comp_localHomologySliceCross (e : OpenPartialHom
     rw [hD y (he' y hy).1, he₁, map_eq_zero_iff _ L.symm.injective]
   have hx' : (x : T) ∈ e'.source := by simpa [e'] using ⟨hx, hx₂⟩
   let a := e'.transHomeomorph (Homeomorph.prodAssoc V W F)
-  have ha' (y : T) : (a y).1 = (e' y).1.1 := by rw [transHomeomorph_prodAssoc_apply]
+  have ha' (y : T) : (a y).1 = (e' y).1.1 := by simp [a]
   have ha : ∀ y ∈ a.source, y ∈ C ↔ (a y).1 = 0 := fun y hy ↦ hC' y (by simpa [a] using hy)
   let b := a.zeroSliceChart ha
   have hbs (c : C) (hc : c ∈ b.source) : (c : T) ∈ e'.source := by simpa [b, a] using hc
-  have hb₁ (c : C) : (b c).1 = (e' c).1.2 := by
-    rw [zeroSliceChart_apply, transHomeomorph_prodAssoc_apply]
+  have hb₁ (c : C) : (b c).1 = (e' c).1.2 := by simp [b, a]
   have hb : ∀ c ∈ b.source, c ∈ (Subtype.val ⁻¹' D : Set C) ↔ (b c).1 = 0 := fun c hc ↦ by
     rw [mem_preimage, hD' c (hbs c hc), hb₁, Prod.ext_iff]
     exact and_iff_right ((hC' c (hbs c hc)).1 c.property)

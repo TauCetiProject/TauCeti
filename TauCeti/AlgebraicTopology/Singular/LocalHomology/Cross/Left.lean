@@ -20,9 +20,11 @@ at `x`. For every point `y` of a space `N` the local cross product with `o`
 (`TauCeti.localHomologyCrossLeft`). It is additive in `o` (`TauCeti.localHomologyCrossLeft_add`),
 commutes with the restriction of local homology
 (`TauCeti.localHomologyCrossLeft_localHomologyRestriction`), is natural in both factors
-(`TauCeti.localHomologyCrossLeft_comp_localHomologyMap`), commutes with the isomorphisms of open
-partial homeomorphisms of `N` (`TauCeti.localHomologyCrossLeft_comp_localHomologyIso_hom`), and is
-bijective when `o` is a local orientation and `y` has a chart
+(`TauCeti.localHomologyCrossLeft_comp_localHomologyMap`, and
+`TauCeti.localHomologyCrossLeft_comp_localHomologyMap_prodMap_id` for the second factor alone),
+commutes with the isomorphisms of open partial homeomorphisms of `N`
+(`TauCeti.localHomologyCrossLeft_comp_localHomologyIso_hom`), and is bijective when
+`o` is a local orientation and `y` has a chart
 (`TauCeti.bijective_localHomologyCrossLeft`).
 
 ## References
@@ -135,6 +137,24 @@ theorem localHomologyCrossLeft_comp_localHomologyMap {M' N' : Type} [Topological
   exact (localHomologyRestriction_localHomologyCross_localHomologyMap_tmul f g hf hg
     singleton_prod_singleton.ge hfg o a).symm
 
+/-- **Naturality of the local cross product in the second factor.** For `g : N → N'` with
+`g⁻¹(y') ⊆ {y}`, the cross product with `o` at `y` followed by the map induced by `id × g` is the
+map induced by `g` followed by the cross product with `o` at `y'`. -/
+@[reassoc]
+theorem localHomologyCrossLeft_comp_localHomologyMap_prodMap_id {N' : Type} [TopologicalSpace N']
+    (g : C(N, N')) {y : N} {y' : N'} (hg : g ⁻¹' {y'} ⊆ {y})
+    (o : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({x} : Set M) m)
+    (k : ℕ) (hfg : (ContinuousMap.id M).prodMap g ⁻¹' {(x, y')} ⊆ {(x, y)} :=
+      fun w hw ↦ Prod.ext (show w.1 = x from congrArg Prod.fst hw)
+        (hg (congrArg Prod.snd hw))) :
+    localHomologyCrossLeft x o k y ≫
+        localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) ((ContinuousMap.id M).prodMap g) hfg
+          (m + k) =
+      localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) g hg k ≫ localHomologyCrossLeft x o k y' := by
+  have hid : ContinuousMap.id M ⁻¹' {x} ⊆ {x} := subset_rfl
+  rw [localHomologyCrossLeft_comp_localHomologyMap x (ContinuousMap.id M) g hid hg o k hfg,
+    localHomologyMap_eq_id _ rfl hid, ConcreteCategory.id_apply]
+
 /-- **The local cross product with a fixed class commutes with the isomorphisms of open partial
 homeomorphisms.** For an open partial homeomorphism `Φ : N ⇀ N'` with `Φ y = y'`, the cross product
 with `o` at `y` followed by the isomorphism of `id × Φ` is the isomorphism of `Φ` followed by the
@@ -158,17 +178,13 @@ theorem localHomologyCrossLeft_comp_localHomologyIso_hom [T1Space M] [T1Space N]
   -- By excision, it suffices to compare the two maps on the source of `Φ`.
   subst hy'
   refine localHomology_hom_ext_of_isOpen _ Φ.open_source hy fun hι ↦ ?_
-  have hid : ContinuousMap.id M ⁻¹' {x} ⊆ {x} := subset_rfl
   have hφ : Φ.sourceRestrict ⁻¹' {Φ y} ⊆ {⟨y, hy⟩} := fun w hw ↦
     Subtype.ext (Φ.sourceRestrict_preimage hy hw)
-  have h₁ := localHomologyCrossLeft_comp_localHomologyMap x (ContinuousMap.id M)
-    (ContinuousMap.subtypeVal Φ.source) hid hι o k
-  have h₂ := localHomologyCrossLeft_comp_localHomologyMap x (ContinuousMap.id M) Φ.sourceRestrict
-    hid hφ o k
-  rw [localHomologyMap_eq_id _ rfl hid, ConcreteCategory.id_apply] at h₁ h₂
-  rw [← reassoc_of% h₁, Φ.localHomologyMap_comp_localHomologyIso_hom_assoc _ hy rfl
+  rw [← localHomologyCrossLeft_comp_localHomologyMap_prodMap_id_assoc x
+      (ContinuousMap.subtypeVal Φ.source) hι o k,
+    Φ.localHomologyMap_comp_localHomologyIso_hom_assoc _ hy rfl
       (j := Φ.sourceRestrict) (fun w ↦ w.property) (fun w ↦ (Φ.sourceRestrict_apply w).symm) hι hφ,
-    ← h₂]
+    ← localHomologyCrossLeft_comp_localHomologyMap_prodMap_id x Φ.sourceRestrict hφ o k]
   congr 1
   exact ((OpenPartialHomeomorph.refl M).prod Φ).localHomologyMap_comp_localHomologyIso_hom _ hxy
     hxy' (fun w ↦ by simp) (fun w ↦ by simp [Prod.map]) _ _ (m + k)
