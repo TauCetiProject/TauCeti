@@ -205,11 +205,8 @@ variable {ι σ : Type*} [Finite ι] {P : RootDatum ι (σ →₀ ℤ) (σ → �
 coordinates of `2ρ^∨` are the sum of the positive roots of the dual root datum. -/
 theorem cocharEquiv_twoWeylCocharacter (hP : P.toLinearMap = SplitTorus.dotPairing) :
     SplitTorus.cocharEquiv (P.twoWeylCocharacter b) = twoWeylVector P.flip b.flip := by
-  classical
-  ext i
-  rw [SplitTorus.cocharEquiv_apply, ← DiagonalizableGroup.pairing_def,
-    pairing_ofAdd_twoWeylCocharacter, hP, SplitTorus.dotPairing_apply,
-    Finsupp.sum_single_index (zero_mul _), one_mul]
+  rw [twoWeylCocharacter_eq_coweightCocharacter, coweightCocharacter_eq_toLinearMap, hP,
+    SplitTorus.cocharEquiv_coweightCocharacter_dotPairing]
 
 /-- **The coordinates of `2ρ^∨` are the sum of the positive coroots**, for a root datum on the
 split-torus lattices whose pairing is the split-torus pairing. -/

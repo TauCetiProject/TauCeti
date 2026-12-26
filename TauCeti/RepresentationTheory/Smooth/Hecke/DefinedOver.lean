@@ -281,7 +281,7 @@ and only if the right `H(G, U; k)`-module `V^U` is the extension of scalars to `
 theorem isDefinedOver_rightActionOver_iff [Module k V] [IsScalarTower k K V]
     (hUo : IsOpen (U : Set G)) (hU : HasUnitProOrder k U) :
     (rightActionOver (U := U) k ρ).IsDefinedOver k ↔ ρ.IsDefinedOver k := by
-  refine ⟨isDefinedOver_of_rightActionOver hUo hU (isGeneratedByInvariants_of_isIrreducible ρ U)
+  refine ⟨isDefinedOver_of_rightActionOver hUo hU (isGeneratedByInvariants_of_isSimpleOrder ρ U)
     fun T hT ↦ (IsSimpleOrder.eq_bot_or_eq_top T).resolve_right ?_, isDefinedOver_rightActionOver⟩
   rintro rfl
   obtain ⟨v, hv⟩ := exists_ne (0 : invariants (ρ.comp U.subtype))

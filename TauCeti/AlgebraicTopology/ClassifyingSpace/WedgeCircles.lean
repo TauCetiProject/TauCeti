@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.ClassifyingSpace.Aspherical.FirstHomology
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.Cellular
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.FirstHomology
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.Homology.Basic
@@ -42,7 +43,17 @@ quotient map `PresentedGroup.mk ∅` on fundamental groups
 
 Through Milnor's model, the singular homology of the wedge of circles with coefficients in a
 commutative ring `k` is the group homology of the free group with trivial coefficients `k`, in
-every degree (`TauCeti.wedgeCirclesSingularHomologyIsoGroupHomology`). The wedge has no cells of
+every degree (`TauCeti.wedgeCirclesSingularHomologyIsoGroupHomology`). Although the equivalence
+need not be pointed, this is exactly the comparison
+`TauCeti.IsAspherical.singularHomologyIsoGroupHomology` of the wedge, based at the wedge point and
+with its fundamental group identified with the free group by the loops around the circles
+(`TauCeti.wedgeCirclesSingularHomologyIsoGroupHomology_eq_singularHomologyIsoGroupHomology`). In
+particular it sends the class of a loop to the class of the inverse of the element of the free
+group the loop represents
+(`TauCeti.wedgeCirclesSingularHomologyIsoGroupHomology_hom_loopClass`), as for every such
+comparison (`TauCeti.IsAspherical.singularHomologyIsoGroupHomology_hom_loopClass`): it uses the
+convention of the bar resolution, so its sign is opposite to that of the Hurewicz-normalised
+degree-one identification below. The wedge has no cells of
 dimension at least `2`, so its homology vanishes in those degrees
 (`TauCeti.WedgeSum.isZero_singularHomology_circle`). Therefore so does the singular homology of
 `classifyingSpace (FreeGroup S)`, with coefficients in any abelian category with exact coproducts
@@ -51,8 +62,10 @@ dimension at least `2`, so its homology vanishes in those degrees
 an infinite cyclic subgroup of any group (`TauCeti.isZero_groupHomology_res_zpowers`), and hence,
 since every class of a directed union of subgroups comes from a member, for a group which is the
 directed union of infinite cyclic subgroups (`TauCeti.isZero_groupHomology_of_directed_zpowers`).
-In degree one, the Hurewicz class of a loop corresponds to the class of the element of the free
-group it represents, both in the abelianization of the free group and in its first group homology
+In degree one, under `TauCeti.classifyingSpaceFirstHomologyAddEquivGroupHomology`, which is
+normalised by the Hurewicz theorem rather than by the bar resolution, the Hurewicz class of a loop
+corresponds to the class of the element of the free group it represents, both in the
+abelianization of the free group and in its first group homology
 (`FundamentalGroup.classifyingSpaceFirstHomologyAddEquivGroupHomology_map_wedgeCircles`); in
 particular the loop around the `i`-th circle corresponds to the generator `i`
 (`TauCeti.classifyingSpaceFirstHomologyAddEquivGroupHomology_map_wedgeCircles_expLoop`). The
@@ -72,6 +85,9 @@ these degree-one comparisons with the integers, which are for `S : Type`.
 
 ## Main results
 
+* `TauCeti.wedgeCirclesSingularHomologyIsoGroupHomology_eq_singularHomologyIsoGroupHomology`: the
+  isomorphism `Hₙ(⋁ S¹; k) ≅ Hₙ(FreeGroup S, k)` is the comparison of the `K(FreeGroup S, 1)`
+  space `⋁ S¹` with the group homology of its fundamental group.
 * `TauCeti.classifyingSpaceFundamentalGroupMulEquiv_map_wedgeCirclesHomotopyEquivClassifyingSpace`:
   the equivalence induces the identification of both fundamental groups with `FreeGroup S`.
 * `TauCeti.classifyingSpaceFundamentalGroupMulEquiv_map_wedgeCircles_expLoop`: it sends the loop
@@ -247,6 +263,39 @@ theorem wedgeCirclesSingularHomologyIsoGroupHomology_hom (k : Type u) [CommRing 
   -- definitional equality of `singularHomologyFunctor` with the homology of `singularChains`.
   congrArg (· ≫ (classifyingSpaceSingularHomologyIsoGroupHomology k (FreeGroup S) n).hom)
     ((wedgeCirclesHomotopyEquivClassifyingSpace S).singularHomologyIso_hom (ModuleCat.of k k) n)
+
+/-- **The homology isomorphism of the wedge of circles is its comparison as a `K(G, 1)`.** The
+isomorphism `TauCeti.wedgeCirclesSingularHomologyIsoGroupHomology` is the comparison
+`TauCeti.IsAspherical.singularHomologyIsoGroupHomology` of the wedge of circles, based at the wedge
+point, with its fundamental group identified with `FreeGroup S` by
+`TauCeti.WedgeSum.circleFundamentalGroupMulEquiv`, although
+`TauCeti.wedgeCirclesHomotopyEquivClassifyingSpace` need not send the wedge point to the base point
+of the classifying space. -/
+theorem wedgeCirclesSingularHomologyIsoGroupHomology_eq_singularHomologyIsoGroupHomology
+    (k : Type u) [CommRing k] (n : ℕ) :
+    wedgeCirclesSingularHomologyIsoGroupHomology S k n =
+      (isEilenbergMacLaneSpaceOne_circle S).isAspherical.singularHomologyIsoGroupHomology
+        (circleFundamentalGroupMulEquiv S) k n := by
+  ext1
+  rw [wedgeCirclesSingularHomologyIsoGroupHomology_hom,
+    IsAspherical.singularHomologyIsoGroupHomology_hom_eq_of_path _ _ k n
+      (wedgeCirclesClassifyingSpaceBasepointPath S)
+      (classifyingSpaceFundamentalGroupMulEquiv_map_wedgeCirclesHomotopyEquivClassifyingSpace S)]
+
+/-- For every commutative ring `k`, the isomorphism
+`TauCeti.wedgeCirclesSingularHomologyIsoGroupHomology` sends the class of a loop `γ` at the wedge
+point to the class in `H₁(FreeGroup S, k)` of the `1`-cycle, with coefficient `1`, at the inverse
+of the element of the free group that `γ` represents under
+`TauCeti.WedgeSum.circleFundamentalGroupMulEquiv`. -/
+theorem wedgeCirclesSingularHomologyIsoGroupHomology_hom_loopClass (k : Type u) [CommRing k]
+    (γ : Path (base fun _ : S ↦ (1 : Circle)) (base _)) :
+    (wedgeCirclesSingularHomologyIsoGroupHomology S k 1).hom
+        (H₁AddEquivHomology k (TopCat.of (WedgeSum fun _ : S ↦ (1 : Circle))) (loopClass k γ)) =
+      groupHomology.H1π (Rep.trivial k (FreeGroup S) k)
+        ((groupHomology.cycles₁IsoOfIsTrivial (Rep.trivial k (FreeGroup S) k)).inv
+          (Finsupp.single (circleFundamentalGroupMulEquiv S (fromPath (.mk γ)))⁻¹ 1)) := by
+  rw [wedgeCirclesSingularHomologyIsoGroupHomology_eq_singularHomologyIsoGroupHomology]
+  exact IsAspherical.singularHomologyIsoGroupHomology_hom_loopClass _ _ k γ
 
 /-- **The homology of the classifying space of a free group vanishes in degrees at least `2`.**
 Milnor's classifying space of `FreeGroup S` is homotopy equivalent to the wedge of circles indexed

@@ -46,6 +46,9 @@ square `X' = X ×_{Spec R} Spec S`, the pullback of `Ωᵖ_{X/R}` is `Ωᵖ_{X'/
 * `isInvertible_differentialForms` and `differentialFormsIsoDet`: the top-degree forms are
   invertible and are the determinant of `Ω_{X/R}`;
 * `AlgebraicGeometry.Scheme.canonicalBundle`: the top-degree forms as a line bundle;
+* `AlgebraicGeometry.Scheme.canonicalSheaf`: the determinant `det Ω_{X/R}` as a line bundle, which
+  needs no choice of relative dimension; `differentialFormsIsoDet` identifies it with the
+  top-degree forms;
 * `differentialFormsBaseChangeIso`: `g^* Ωᵖ_{X/R} ≅ Ωᵖ_{X'/S}` for a base change
   `X' = X ×_{Spec R} Spec S` along any ring homomorphism `R → S`.
 
@@ -271,6 +274,15 @@ def differentialFormsIsoDet (n : ℕ) [SmoothOfRelativeDimension n (X ↘ Spec (
       (FiniteLocallyFreeSheaf.rank_relativeDifferentials_apply R n)).app _).symm ≪≫
     eqToIso (by
       rw [FiniteLocallyFreeSheaf.det_obj, FiniteLocallyFreeSheaf.relativeDifferentials_obj])
+
+/-- The **canonical sheaf** `ω_{X/R} = det Ω_{X/R}` of a scheme `X` smooth over `Spec R`: the
+determinant of the finite locally free sheaf of relative differentials. On a scheme smooth of
+relative dimension `n` it is the sheaf of top-degree forms `Ωⁿ_{X/R}`
+(`TauCeti.AlgebraicGeometry.differentialFormsIsoDet`). It is an abbreviation, so the results on
+`det Ω_{X/R}` apply to it directly. -/
+abbrev _root_.AlgebraicGeometry.Scheme.canonicalSheaf [Smooth (X ↘ Spec (.of R))] :
+    InvertibleSheaf X :=
+  FiniteLocallyFreeSheaf.det (FiniteLocallyFreeSheaf.relativeDifferentials R X)
 
 section BaseChange
 
