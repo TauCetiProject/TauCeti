@@ -42,7 +42,7 @@ theorem isBalancedTriple_one :
       (1 : Submodule (regularSubring (0 : K)) (RatFunc K))
       (1 : Submodule (Place.infty K).integers (RatFunc K)) := by
   simpa only [span_singleton_eq] using
-    isBalancedTriple_span_range (K := K) (Module.Basis.singleton Unit (RatFunc K))
+    (Module.Basis.singleton Unit (RatFunc K)).isBalancedTriple_span_range
 
 /-- The global sections of the triple `(K[T, T⁻¹], A₀, A_∞)` are the constants. -/
 theorem latticeSections_one :
@@ -50,7 +50,7 @@ theorem latticeSections_one :
       (1 : Submodule (regularSubring (0 : K)) (RatFunc K))
       (1 : Submodule (Place.infty K).integers (RatFunc K)) = 1 := by
   simpa only [span_singleton_eq] using
-    latticeSections_span_range (K := K) (Module.Basis.singleton Unit (RatFunc K))
+    (Module.Basis.singleton Unit (RatFunc K)).latticeSections_span_range
 
 variable {K} in
 /-- For `L ⊆ A_∞` the triple `(K[T, T⁻¹], T A₀, L)` in `K(T)` has no nonzero global sections. -/

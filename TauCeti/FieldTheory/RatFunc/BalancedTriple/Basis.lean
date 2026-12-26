@@ -33,7 +33,7 @@ these statements needs `V` to be finite-dimensional.
 
 ## Main results
 
-* `TauCeti.isBalancedTriple_span_range`: a basis of `V` spans a balanced triple.
+* `Module.Basis.isBalancedTriple_span_range`: a basis of `V` spans a balanced triple.
 * `TauCeti.isBalancedTriple_iff_isBaseChange_form`,
   `TauCeti.isBalancedTriple_iff_isBaseChange_zeroLattice` and
   `TauCeti.isBalancedTriple_iff_isBaseChange_inftyLattice`: the triple is balanced exactly when
@@ -63,7 +63,7 @@ variable {K V : Type*} [Field K] [AddCommGroup V] [Module (RatFunc K) V] [Module
 /-! ### A basis spans a balanced triple -/
 
 /-- For the triple spanned by a basis `b` of `V`, the space `E` is the `K`-span of `b`. -/
-theorem latticeSections_span_range (b : Module.Basis ι (RatFunc K) V) :
+theorem _root_.Module.Basis.latticeSections_span_range (b : Module.Basis ι (RatFunc K) V) :
     latticeSections (Submodule.span (laurentToRatFunc K).range (Set.range b))
       (Submodule.span (regularSubring (0 : K)) (Set.range b))
       (Submodule.span (Place.infty K).integers (Set.range b)) = Submodule.span K (Set.range b) := by
@@ -99,7 +99,7 @@ private theorem bijective_latticeSectionsToInftyLattice_of_basis
       exists_eq_algebraMap_add_inftyUniformizer_mul (not_isUnit_inftyUniformizer K) hB
 
 /-- **A basis spans a balanced triple.** -/
-theorem isBalancedTriple_span_range (b : Module.Basis ι (RatFunc K) V) :
+theorem _root_.Module.Basis.isBalancedTriple_span_range (b : Module.Basis ι (RatFunc K) V) :
     IsBalancedTriple (Submodule.span (laurentToRatFunc K).range (Set.range b))
       (Submodule.span (regularSubring (0 : K)) (Set.range b))
       (Submodule.span (Place.infty K).integers (Set.range b)) where
@@ -109,7 +109,7 @@ theorem isBalancedTriple_span_range (b : Module.Basis ι (RatFunc K) V) :
   bijective_latticeSectionsToZeroLattice :=
     bijective_latticeSectionsToZeroLattice_of_basis
         (b.restrictScalars (regularSubring (0 : K))) <| by
-      simp only [Module.Basis.restrictScalars_apply, latticeSections_span_range]
+      simp only [Module.Basis.restrictScalars_apply, b.latticeSections_span_range]
 
 section IsBaseChange
 
@@ -146,7 +146,7 @@ private theorem isBaseChange_of_span_range_eq [FaithfulSMul O (RatFunc K)]
 end IsBaseChange
 
 /-- If `L₀` is the scalar extension of `E` to `A₀`, then `E → L₀ / T L₀` is bijective. -/
-theorem bijective_latticeSectionsToZeroLattice_of_isBaseChange_zeroLattice
+theorem _root_.IsBaseChange.bijective_latticeSectionsToZeroLattice
     (h : IsBaseChange (regularSubring (0 : K)) (latticeSectionsInclZeroLattice Q L₀ L_inf)) :
     Function.Bijective (latticeSectionsToZeroLattice Q L₀ L_inf) :=
   bijective_latticeSectionsToZeroLattice_of_basis (h.basis (.ofVectorSpace K _)) <| by
@@ -154,7 +154,7 @@ theorem bijective_latticeSectionsToZeroLattice_of_isBaseChange_zeroLattice
       (Module.Basis.ofVectorSpace K (latticeSections Q L₀ L_inf)).span_range_coe
 
 /-- If `L_∞` is the scalar extension of `E` to `A_∞`, then `E → L_∞ / T⁻¹ L_∞` is bijective. -/
-theorem bijective_latticeSectionsToInftyLattice_of_isBaseChange_inftyLattice
+theorem _root_.IsBaseChange.bijective_latticeSectionsToInftyLattice
     (h : IsBaseChange (Place.infty K).integers (latticeSectionsInclInftyLattice Q L₀ L_inf)) :
     Function.Bijective (latticeSectionsToInftyLattice Q L₀ L_inf) :=
   bijective_latticeSectionsToInftyLattice_of_basis (h.basis (.ofVectorSpace K _)) <| by
@@ -169,7 +169,7 @@ private theorem span_range_eq_zeroLattice
     (B : Module.Basis ι (RatFunc K) V) (hB : ∀ i, B i ∈ latticeSections Q L₀ L_inf) :
     Submodule.span (regularSubring (0 : K)) (Set.range B) = L₀ :=
   Submodule.span_range_eq_of_forall_eq_smul exists_eq_algebraMap_add_zeroUniformizer_mul
-    exists_zeroUniformizer_pow_mul_eq_algebraMap
+    RatFunc.exists_zeroUniformizer_pow_mul_eq_algebraMap
     (by simp [Algebra.algebraMap_ofSubring, RatFunc.X_ne_zero])
     (fun _ he => (mem_latticeSections.1 he).2.1) (by simpa only [zeroUniformizer_smul] using hinj)
     B hB
@@ -202,9 +202,9 @@ private theorem eq_zero_of_isBaseChange_form
 
 /-- If `Q` spans `V` and is the scalar extension of `E` to the Laurent polynomials, then
 `E → L₀ / T L₀` is bijective. -/
-theorem bijective_latticeSectionsToZeroLattice_of_isBaseChange_form
-    (hQ : Submodule.span (RatFunc K) (Q : Set V) = ⊤)
-    (h : IsBaseChange (laurentToRatFunc K).range (latticeSectionsInclForm Q L₀ L_inf)) :
+theorem _root_.IsBaseChange.bijective_latticeSectionsToZeroLattice_of_span_form_eq_top
+    (h : IsBaseChange (laurentToRatFunc K).range (latticeSectionsInclForm Q L₀ L_inf))
+    (hQ : Submodule.span (RatFunc K) (Q : Set V) = ⊤) :
     Function.Bijective (latticeSectionsToZeroLattice Q L₀ L_inf) := by
   let b := Module.Basis.ofVectorSpace K (latticeSections Q L₀ L_inf)
   let B : Module.Basis _ (RatFunc K) V :=
@@ -234,7 +234,7 @@ are linearly independent over `K(T)`. -/
 theorem linearIndependent_coe {v : ι → latticeSections Q L₀ L_inf} (hv : LinearIndependent K v) :
     LinearIndependent (RatFunc K) fun i => (v i : V) :=
   Submodule.linearIndependent_coe_of_forall_eq_smul exists_eq_algebraMap_add_zeroUniformizer_mul
-    exists_zeroUniformizer_pow_mul_eq_algebraMap
+    RatFunc.exists_zeroUniformizer_pow_mul_eq_algebraMap
     (by simp [Algebra.algebraMap_ofSubring, RatFunc.X_ne_zero])
     (fun _ he => (mem_latticeSections.1 he).2.1)
     (by simpa only [zeroUniformizer_smul] using h.eq_zero_of_eq_X_smul) hv
@@ -278,7 +278,7 @@ theorem span_range_basis_eq_inftyLattice (b : Module.Basis ι K (latticeSections
     ((isBalancedTriple_iff_bijective_latticeSectionsToInftyLattice h.span_form_eq_top
       h.span_zeroLattice_eq_top h.span_inftyLattice_eq_top).1 h)).1
   exact Submodule.span_range_eq_of_forall_eq_smul exists_eq_algebraMap_add_inftyUniformizer_mul
-    exists_inftyUniformizer_pow_mul_eq_algebraMap
+    RatFunc.exists_inftyUniformizer_pow_mul_eq_algebraMap
     (by simp [RatFunc.X_ne_zero])
     (fun _ he => (mem_latticeSections.1 he).2.2) (by simpa only [inftyUniformizer_smul] using hinj)
     _ (by simp)
@@ -355,7 +355,7 @@ theorem isBalancedTriple_iff_isBaseChange_form
       IsBaseChange (laurentToRatFunc K).range (latticeSectionsInclForm Q L₀ L_inf) :=
   ⟨fun h => h.isBaseChange_form, fun h => isBalancedTriple_of_span_latticeSections_eq_top
     (span_latticeSections_eq_top_of_isBaseChange (coe_latticeSectionsInclForm Q L₀ L_inf) h hQ)
-    (bijective_latticeSectionsToZeroLattice_of_isBaseChange_form hQ h)⟩
+    (h.bijective_latticeSectionsToZeroLattice_of_span_form_eq_top hQ)⟩
 
 /-- **The scalar extension criterion at zero.** If `L₀` spans `V`, then the triple is balanced
 exactly when `L₀` is the scalar extension of `E = Q ∩ L₀ ∩ L_∞` to `A₀`. -/
@@ -366,7 +366,7 @@ theorem isBalancedTriple_iff_isBaseChange_zeroLattice
   ⟨fun h => h.isBaseChange_zeroLattice, fun h => isBalancedTriple_of_span_latticeSections_eq_top
     (span_latticeSections_eq_top_of_isBaseChange
       (coe_latticeSectionsInclZeroLattice Q L₀ L_inf) h h₀)
-    (bijective_latticeSectionsToZeroLattice_of_isBaseChange_zeroLattice h)⟩
+    h.bijective_latticeSectionsToZeroLattice⟩
 
 /-- **The scalar extension criterion at infinity.** If `L_∞` spans `V`, then the triple is balanced
 exactly when `L_∞` is the scalar extension of `E = Q ∩ L₀ ∩ L_∞` to `A_∞`. -/
@@ -380,6 +380,6 @@ theorem isBalancedTriple_iff_isBaseChange_inftyLattice
   refine (isBalancedTriple_iff_bijective_latticeSectionsToInftyLattice
     (eq_top_mono (Submodule.span_mono fun _ hx => (mem_latticeSections.1 hx).1) hE)
     (eq_top_mono (Submodule.span_mono fun _ hx => (mem_latticeSections.1 hx).2.1) hE) h_inf).2
-    (bijective_latticeSectionsToInftyLattice_of_isBaseChange_inftyLattice h)
+    h.bijective_latticeSectionsToInftyLattice
 
 end TauCeti

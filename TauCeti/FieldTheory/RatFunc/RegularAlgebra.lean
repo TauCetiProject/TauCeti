@@ -31,8 +31,8 @@ at `T = ∞`. Both are `K`-algebras, `T` is a uniformizer of `A₀` and `T⁻¹`
   `TauCeti.exists_eq_algebraMap_add_inftyUniformizer_mul`.
 * `TauCeti.not_isUnit_zeroUniformizer` and `TauCeti.not_isUnit_inftyUniformizer`: the uniformizers
   are not units.
-* `TauCeti.exists_zeroUniformizer_pow_mul_eq_algebraMap` and
-  `TauCeti.exists_inftyUniformizer_pow_mul_eq_algebraMap`: a power of the uniformizer moves a given
+* `RatFunc.exists_zeroUniformizer_pow_mul_eq_algebraMap` and
+  `RatFunc.exists_inftyUniformizer_pow_mul_eq_algebraMap`: a power of the uniformizer moves a given
   rational function into the ring.
 * `Submodule.ratFunc_X_smul_mem_of_regularSubring_zero` and
   `Submodule.ratFunc_X_inv_smul_mem_of_integers_infty`: modules over `A₀` are stable under `T`, and
@@ -83,7 +83,7 @@ theorem not_isUnit_inftyUniformizer : ¬ IsUnit (inftyUniformizer K) :=
 
 /-- Every rational function is moved into the ring of functions regular at `T = 0` by a power of
 the uniformizer. -/
-theorem exists_zeroUniformizer_pow_mul_eq_algebraMap (f : RatFunc K) :
+theorem _root_.RatFunc.exists_zeroUniformizer_pow_mul_eq_algebraMap (f : RatFunc K) :
     ∃ (n : ℕ) (r : regularSubring (0 : K)),
       algebraMap (regularSubring (0 : K)) (RatFunc K) (zeroUniformizer K) ^ n * f =
         algebraMap (regularSubring (0 : K)) (RatFunc K) r := by
@@ -93,7 +93,7 @@ theorem exists_zeroUniformizer_pow_mul_eq_algebraMap (f : RatFunc K) :
 
 /-- Every rational function is moved into the ring of functions regular at `T = ∞` by a power of
 the uniformizer. -/
-theorem exists_inftyUniformizer_pow_mul_eq_algebraMap (f : RatFunc K) :
+theorem _root_.RatFunc.exists_inftyUniformizer_pow_mul_eq_algebraMap (f : RatFunc K) :
     ∃ (n : ℕ) (r : (Place.infty K).integers),
       algebraMap (Place.infty K).integers (RatFunc K) (inftyUniformizer K) ^ n * f =
         algebraMap (Place.infty K).integers (RatFunc K) r := by
