@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Friedrichs.SemiboundedForm
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SemiboundedForm
 public import TauCeti.Analysis.Semigroups.Generator.Basic
 import TauCeti.Analysis.Semigroups.Generator.Invariance
 import TauCeti.Analysis.Semigroups.Generator.Smoothing
