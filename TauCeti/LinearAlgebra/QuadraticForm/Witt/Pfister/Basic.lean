@@ -35,6 +35,9 @@ The positivity condition is necessary: `I(K)^0 = W(K)`, while the sole zero-fold
 
 * `TauCeti.pfisterForm_finProdFinTwoEquiv`, `TauCeti.pfisterForm_map`: splitting off the first
   slot of the diagonal weights, and their compatibility with ring homomorphisms.
+* `TauCeti.represents_presentedForm_pfisterForm_one`: Pfister forms represent `1`.
+* `Units.pi_pfisterForm_cons_smul_equivalent_prod`: over any field, splitting off the first slot of
+  the tensor product of a bilinear Pfister form with a quadratic form.
 * `TauCeti.discr_pfisterFormClass`: Pfister forms of fold at least two have trivial
   discriminant.
 * `TauCeti.fundamentalIdeal_pow_eq_addClosure`: positive powers of the
@@ -46,7 +49,7 @@ The positivity condition is necessary: `I(K)^0 = W(K)`, while the sole zero-fold
 ## References
 
 * T. Y. Lam, *Introduction to Quadratic Forms over Fields* (2005), Chapter II, §1 and
-  Chapter X, with the convention `<<a>> = <1, -a>`.
+  Chapter X, with the convention `<<a>> = <1, a>`. Here `<<a>> = <1, -a>`.
 -/
 
 public section
@@ -159,6 +162,33 @@ theorem pfisterPresentation_cons {n : ℕ} (a : Fin (n + 1) → Kˣ) :
     omega
   rw [hk]
   exact (RegularFormPresentation.tmul_apply p q ij.1 ij.2).symm
+
+/-- A Pfister form represents `1`. -/
+-- `M` is spelled out because `simp` reduces the first projection in the type of `presentedForm`.
+@[simp]
+theorem represents_presentedForm_pfisterForm_one {n : ℕ} (a : Fin n → Kˣ) :
+    QuadraticMap.Represents (M := Fin (2 ^ n) → K) (presentedForm ⟨2 ^ n, pfisterForm a⟩) 1 :=
+  (QuadraticMap.represents_iff _ _).mpr ⟨Pi.single 0 1, by
+    rw [presentedForm_eq_weightedSumSquares_coe, QuadraticMap.weightedSumSquares_apply_single]
+    simp⟩
+
+/-- Splitting off the first slot in the tensor product of a bilinear Pfister form with a quadratic
+form `Q`: `⟨⟨b, a₁, …, aₙ⟩⟩_b ⊗ Q ≅ ρ ⊥ -b ρ` with `ρ = ⟨⟨a₁, …, aₙ⟩⟩_b ⊗ Q`. Here
+`⟨⟨a₁, …, aₙ⟩⟩_b ⊗ Q` is the orthogonal sum of the forms `w k • Q` over the weights `w k` of
+`TauCeti.pfisterForm a`. -/
+theorem _root_.Units.pi_pfisterForm_cons_smul_equivalent_prod {V : Type*} [AddCommMonoid V]
+    [Module K V] {n : ℕ} (b : Kˣ) (a : Fin n → Kˣ) (Q : QuadraticForm K V) :
+    (QuadraticMap.pi fun k ↦ (pfisterForm (Fin.cons b a) k : K) • Q).Equivalent
+      ((QuadraticMap.pi fun k ↦ (pfisterForm a k : K) • Q).prod
+        (-(b : K) • QuadraticMap.pi fun k ↦ (pfisterForm a k : K) • Q)) := by
+  -- Send `x` to its coordinates at the indices `2 k` and those at the indices `2 k + 1`.
+  let σ : Fin 2 × Fin (2 ^ n) ≃ Fin (2 ^ (n + 1)) :=
+    (Equiv.prodComm _ _).trans (finProdFinTwoEquiv n)
+  refine ⟨{ toLinearEquiv := ((LinearEquiv.funCongrLeft K V σ).trans
+              (LinearEquiv.curry K V _ _)).trans (LinearEquiv.piFinTwo K fun _ ↦ _)
+            map_app' x := ?_ }⟩
+  rw [QuadraticMap.pi_apply, ← (finProdFinTwoEquiv n).sum_comp, Fintype.sum_prod_type]
+  simp [σ, Fin.sum_univ_two, Finset.sum_add_distrib, Finset.mul_sum, mul_assoc, mul_left_comm]
 
 variable [Invertible (2 : K)]
 

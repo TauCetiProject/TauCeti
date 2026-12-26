@@ -45,6 +45,8 @@ This file adds supremum and infimum identities for complete lattices that are no
 * `WithTop.lt_biSup_lt_iff_exists_mem`: if `S` contains a point of `[s, t)` for all `s < t`, a
   supremum over `s < t` exceeds `a` if and only if the supremum over `s ≤ q` does for some `q ∈ S`
   with `q < t`.
+* `Antitone.biSup_gt_eq_of_eqOn_Ioc`: the supremum over `x > a` of an antitone family that is
+  constant on `(a, b]` is that constant.
 -/
 
 public section
@@ -146,6 +148,14 @@ theorem iInf_mem_range_succ_eq_iInf {α : Type*} [CompleteLattice α] (S : ℕ �
   rcases le_total j j₀ with h | h
   · exact iInf₂_le j (Finset.mem_range.2 (by omega))
   · exact (iInf₂_le j₀ (Finset.mem_range.2 (by omega))).trans (hS j h)
+
+/-- If an antitone family `f` takes the constant value `c` on `(a, b]`, with `a < b`, then its
+supremum over all `x > a` is `c`. -/
+theorem _root_.Antitone.biSup_gt_eq_of_eqOn_Ioc {ι α : Type*} [LinearOrder ι] [CompleteLattice α]
+    {f : ι → α} (hf : Antitone f) {a b : ι} (hab : a < b) {c : α}
+    (h : Set.EqOn f (fun _ ↦ c) (Set.Ioc a b)) : ⨆ (x) (_ : a < x), f x = c := by
+  refine le_antisymm (iSup₂_le fun x hx ↦ ?_) (le_iSup₂_of_le b hab (h ⟨hab, le_rfl⟩).ge)
+  exact (hf (min_le_left x b)).trans_eq (h ⟨lt_min hx hab, min_le_right _ _⟩)
 
 end TauCeti
 
