@@ -78,7 +78,7 @@ theorem exists_ne_zero_mem_dual_norm_le_of_forall_le_norm (hh : 0 < h)
   set V := volume.real (closedBall (0 : E) 1)
   -- The first minimum of `L` is at least `n / h`, which bounds the covolume from below.
   have hmin : n / h ≤ successiveMin L (ConvexBody.closedUnitBall E) ⟨0, finrank_pos⟩ :=
-    le_firstMinimum_of_forall_le_norm L finrank_pos fun v hv hv0 ↦
+    le_firstMinimum_of_forall_le_norm L (IsZLattice.ne_bot ℝ L) finrank_pos fun v hv hv0 ↦
       (div_le_iff₀' hh).mpr (hL v hv hv0)
   have hcov : (n / h) ^ n * V ≤ 2 ^ n * covolume L := by
     have hmink := successiveMin_pow_mul_measureReal_le_two_pow_mul_covolume L volume

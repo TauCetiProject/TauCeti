@@ -37,7 +37,8 @@ is a discrete subgroup of finite index in one (`IsZLattice.of_relIndex_ne_zero`)
 full lattice has finite index in every discrete subgroup containing it
 (`IsZLattice.relIndex_ne_zero_of_le`). At most `dim E` vectors whose integer span contains a full
 lattice are linearly independent (`IsZLattice.linearIndependent_of_le_span`), and a full lattice
-is finite only in the zero space (`IsZLattice.finite_iff_subsingleton`).
+is finite only in the zero space (`IsZLattice.finite_iff_subsingleton`) and zero only there
+(`IsZLattice.ne_bot`).
 
 For a finite index type `d`, the integer vectors `d → ℤ` are the standard lattice
 `ℤ^d ⊆ ℝ^d`, so sums over them can be read as sums over that lattice
@@ -452,6 +453,13 @@ theorem _root_.IsZLattice.finite_iff_subsingleton {K : Type*} [NormedField K] [C
     exact Submodule.span_mono hL
   exact (Submodule.subsingleton_iff K).mp
     (subsingleton_iff_bot_eq_top.mp (le_antisymm hle bot_le).symm)
+
+/-- A full lattice in a nontrivial space is nonzero. -/
+theorem _root_.IsZLattice.ne_bot (K : Type*) [NormedField K] {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace K E] [Nontrivial E] (L : Submodule ℤ E) [DiscreteTopology L] [IsZLattice K L] :
+    L ≠ ⊥ := by
+  rintro rfl
+  simpa using IsZLattice.span_top (K := K) (L := (⊥ : Submodule ℤ E))
 
 variable (K : Type*) [NormedField K] [LinearOrder K] [IsStrictOrderedRing K] [HasSolidNorm K]
   [FloorRing K] {E : Type u} [NormedAddCommGroup E] [NormedSpace K E] [FiniteDimensional K E]

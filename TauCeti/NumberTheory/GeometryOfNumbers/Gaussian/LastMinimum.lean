@@ -68,8 +68,9 @@ theorem successiveMin_le_finrank_div_of_le_norm_dual (L : Submodule ℤ E)
     successiveMin L (ConvexBody.closedUnitBall E) i ≤ finrank ℝ E / ρ := by
   have hK : 0 ∈ interior (ConvexBody.closedUnitBall E : Set E) :=
     ConvexBody.zero_mem_interior_of_coe_eq_closedBall ConvexBody.coe_closedUnitBall
+  have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) i.pos
   have hlower : ρ ≤ successiveMin (dual L) (ConvexBody.closedUnitBall E) ⟨0, by omega⟩ :=
-    le_firstMinimum_of_forall_le_norm _ (by omega) hdual
+    le_firstMinimum_of_forall_le_norm _ (IsZLattice.ne_bot ℝ _) (by omega) hdual
   refine (monotone_successiveMin L hK
     (Fin.le_def.mpr (by simp only; omega) : i ≤ ⟨finrank ℝ E - 1, by omega⟩)).trans ?_
   rw [le_div_iff₀ hρ]

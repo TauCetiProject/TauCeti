@@ -254,18 +254,12 @@ theorem _root_.Submodule.exists_forall_mem_inv_two_mul_successiveMin_dual_le_nor
   -- A positive first minimum makes `Lᵛ` discrete, so it has a shortest nonzero vector `y`.
   have : DiscreteTopology (dual L) := .of_forall_le_norm hd fun y hy ↦
     firstMinimum_le_norm (dual L) hn y.property (Subtype.coe_ne_coe.2 hy)
-  rw [successiveMin_def] at hd ⊢
-  have hne {S : Set ℝ} (hS : 0 < sInf S) : S.Nonempty :=
-    Set.ne_empty_iff_nonempty.1 fun h ↦ hS.ne' (by rw [h, Real.sInf_empty])
-  obtain ⟨_, -, v, hv, hvL⟩ := hne hd
-  obtain ⟨y, hy, hy0, hmin⟩ := (dual L).exists_norm_le_of_ne_bot
-    ((dual L).ne_bot_iff.2 ⟨v 0, (hvL 0).1, hv.ne_zero 0⟩)
+  have hbot : dual L ≠ ⊥ := fun h ↦ hd.ne' (by rw [h, successiveMin_bot])
+  obtain ⟨y, hy, hy0, hmin⟩ := (dual L).exists_norm_le_of_ne_bot hbot
   refine ⟨(2 * ‖y‖ ^ 2)⁻¹ • y, fun x hx ↦ ?_⟩
   refine le_trans ?_ (L.inv_two_mul_norm_le_norm_sub_of_mem_dual hy hx)
-  refine inv_anti₀ (by positivity) (mul_le_mul_of_nonneg_left ?_ zero_le_two)
-  exact le_csInf (hne hd) fun t ⟨ht, w, hw, hwL⟩ ↦ (hmin (w 0) (hwL 0).1 (hw.ne_zero 0)).trans <|
-    (ConvexBody.mem_smul_iff_norm_le_of_coe_eq_closedBall
-      ConvexBody.coe_closedUnitBall ht).1 (hwL 0).2
+  exact inv_anti₀ (by positivity) <| mul_le_mul_of_nonneg_left
+    (le_firstMinimum_of_forall_le_norm (dual L) hbot hn hmin) zero_le_two
 
 end
 
