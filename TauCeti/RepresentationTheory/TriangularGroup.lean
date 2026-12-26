@@ -93,6 +93,13 @@ theorem enorm_triangularCocycle_sq (σ ω : ℂ) (g : TriangularGroup) (x : ℝ)
     ← Real.exp_natCast_mul]
   norm_num
 
+/-- The multiplier `x ↦ e^{ωτ + σ(dx + b)}` is continuous. -/
+@[fun_prop]
+theorem continuous_triangularCocycle (σ ω : ℂ) (g : TriangularGroup) :
+    Continuous (triangularCocycle σ ω g) := by
+  rw [funext (triangularCocycle_def σ ω g)]
+  fun_prop
+
 /-- The operators `(T_χ(g) f)(x) = e^{ωτ + σ(dx + b)} f(e^τ x + a)` of the triangular group on
 functions on the line. -/
 def triangularAction (σ ω : ℂ) (g : TriangularGroup) (f : ℝ → ℂ) (x : ℝ) : ℂ :=

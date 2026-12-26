@@ -27,6 +27,9 @@ For a function of class `C¹` on the positive half-line with compact positive cl
 `s⁻¹ • mellin f s` is integrable on every vertical line `Re s = σ ≠ 0`, which is
 what Mellin inversion of the Mellin transform `mellin f s / s` of the upper tail
 `∫_{(x,∞)} f(y) dy/y` requires.
+For a function of class `C²` on the positive half-line with compact positive closed support the
+Mellin transform itself is integrable on every vertical line
+(`ContDiffOn.verticalIntegrable_mellin`), as Mellin inversion `mellinInv_mellin_eq` requires.
 
 Mellin transforms on vertical lines are Fourier transforms in the logarithmic coordinate.
 The estimate holds for complex normed-space targets without assuming completeness.
@@ -210,6 +213,24 @@ theorem _root_.ContDiffOn.verticalIntegrable_mellin_div {f : ℝ → ℂ}
     (hf : ContDiffOn ℝ 1 f (Ioi 0)) (hc : IsCompact (tsupport f ∩ Ioi 0)) {σ : ℝ} (hσ : σ ≠ 0) :
     Complex.VerticalIntegrable (fun s ↦ mellin f s / s) σ := by
   simpa only [smul_eq_mul, inv_mul_eq_div] using hf.verticalIntegrable_inv_smul_mellin hc hσ
+
+/-- For a `C²` function on `(0, ∞)` with compact positive closed support, the Mellin transform is
+integrable on every vertical line `Re s = σ`: it decays like `|Im s|⁻²`. -/
+theorem _root_.ContDiffOn.verticalIntegrable_mellin {f : ℝ → E}
+    (hf : ContDiffOn ℝ 2 f (Ioi 0)) (hc : IsCompact (tsupport f ∩ Ioi 0)) (σ : ℝ) :
+    Complex.VerticalIntegrable (mellin f) σ := by
+  obtain ⟨C, -, hC⟩ := exists_one_add_abs_im_pow_mul_norm_mellin_le (N := 2) hf hc
+    (isCompact_singleton (x := σ))
+  refine (integrable_inv_one_add_sq.const_mul C).mono'
+    (hc.differentiable_mellin_of_tsupport_inter_Ioi.continuous.comp
+      (by fun_prop)).aestronglyMeasurable (Filter.Eventually.of_forall fun t ↦ ?_)
+  have hm : (1 + |t|) ^ 2 * ‖mellin f (σ + t * Complex.I)‖ ≤ C := by
+    simpa using hC (σ + t * Complex.I) (by simp)
+  have hsq : 1 + t ^ 2 ≤ (1 + |t|) ^ 2 := by nlinarith [abs_nonneg t, sq_abs t]
+  rw [← div_eq_mul_inv, le_div_iff₀ (by positivity)]
+  calc ‖mellin f (σ + t * Complex.I)‖ * (1 + t ^ 2)
+      ≤ ‖mellin f (σ + t * Complex.I)‖ * (1 + |t|) ^ 2 := by gcongr
+    _ ≤ C := by linarith
 
 /-- For a `C¹` function with compact positive closed support, the energy on any
 vertical line is integrable with weight `(1 + |v|)^r` for every `r < 1`. This includes

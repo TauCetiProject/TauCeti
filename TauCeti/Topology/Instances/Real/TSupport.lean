@@ -53,6 +53,8 @@ neighbourhood of `0`.
   eventually at `∞` and on a right neighbourhood of `0`.
 * `IsCompact.tsupport_comp_inv_inter_Ioi`: reflecting by `y ↦ y⁻¹` preserves compactness
   of the positive closed support.
+* `HasCompactSupport.isCompact_tsupport_inter_Ioi`: a compactly supported function whose closed
+  support avoids `0` has compact positive closed support.
 -/
 
 public section
@@ -196,5 +198,17 @@ theorem _root_.IsCompact.tsupport_comp_inv_inter_Ioi {f : ℝ → F}
     · exact absurd h (not_le.mpr hy.2)
   rw [heq]
   exact hK.inter_left (isClosed_tsupport _)
+
+/-- A function on `ℝ` with compact support whose closed support does not contain `0` has compact
+positive closed support. -/
+theorem _root_.HasCompactSupport.isCompact_tsupport_inter_Ioi {f : ℝ → F}
+    (hf : HasCompactSupport f) (hf0 : (0 : ℝ) ∉ tsupport f) : IsCompact (tsupport f ∩ Ioi 0) := by
+  have heq : tsupport f ∩ Ioi 0 = tsupport f ∩ Ici 0 := by
+    ext x
+    refine ⟨fun hx ↦ ⟨hx.1, le_of_lt hx.2⟩, fun hx ↦ ⟨hx.1, lt_of_le_of_ne hx.2 ?_⟩⟩
+    rintro rfl
+    exact hf0 hx.1
+  rw [heq]
+  exact hf.isCompact.inter_right isClosed_Ici
 
 end TauCeti
