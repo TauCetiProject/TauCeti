@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.LinearAlgebra.TensorProduct.Pi
 public import Mathlib.Order.Fin.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.BaseChange
 public import TauCeti.AlgebraicGeometry.LocalModel.StandardChain.Basic
 import TauCeti.Algebra.Module.Equiv.Basic
+import TauCeti.AlgebraicGeometry.Grassmannian.Smooth
+import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 
 /-!
 # The generic diagonal of a standard lattice chain
@@ -28,6 +31,9 @@ that parameter, which is harmless only because it is a unit. For a strictly incr
 lattice indices this happens only at the last transition, but the results hold for an arbitrary
 sequence. Quotient ranks are used throughout.
 
+In particular the incidence scheme becomes smooth after such a base change
+(`TauCeti.AlgebraicGeometry.smooth_pullback_snd_standardChainScheme_hom`).
+
 ## References
 
 * U. Görtz, *On the flatness of models of certain Shimura varieties of PEL-type*, §4.1.
@@ -37,7 +43,7 @@ public section
 
 universe u
 
-open CategoryTheory _root_.AlgebraicGeometry TensorProduct
+open CategoryTheory Limits _root_.AlgebraicGeometry TensorProduct
 open scoped Module.Grassmannian
 
 namespace TauCeti.AlgebraicGeometry
@@ -68,11 +74,13 @@ theorem standardChainCoordinates_toLinearMap (u : Aˣ) (hu : algebraMap R A π =
     (standardChainCoordinates a u i).toLinearMap =
       (TensorProduct.piScalarRight R A A (Fin h)).toLinearMap ∘ₗ
         (standardLatticeInclusion R π (a i)).baseChange A := by
-  refine AlgebraTensorModule.ext fun b x ↦ funext fun k ↦ ?_
-  simp only [LinearEquiv.coe_toLinearMap, standardChainCoordinates_tmul, LinearMap.comp_apply,
-    LinearMap.baseChange_tmul, standardLatticeInclusion_apply, TensorProduct.piScalarRight_apply,
-    TensorProduct.piScalarRightHom_tmul, Pi.mul_apply, Algebra.smul_def, map_mul,
-    apply_ite (algebraMap R A), hu, map_one, mul_assoc]
+  have h : standardLatticeInclusion R π (a i) =
+      LinearMap.mulLeft R fun k ↦ if k < a i then π else 1 :=
+    LinearMap.ext (standardLatticeInclusion_apply π (a i))
+  refine LinearMap.ext fun x ↦ funext fun k ↦ ?_
+  rw [h, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
+    piScalarRight_baseChange_mulLeft]
+  by_cases hk : k < a i <;> simp [standardChainCoordinates, hk, hu, LinearEquiv.smulOfUnit_apply]
 
 /-- In common coordinates, a transition is the identity if it decreases the lattice index, and
 multiplication by the period parameter otherwise. For a strictly increasing `a` only the
@@ -282,5 +290,23 @@ theorem isIso_pullback_map_standardChainProjection
     comp_standardChainProjection_bijective π a ?_ q
   rw [IsScalarTower.algebraMap_apply R K A]
   exact hπ.map (algebraMap K A)
+
+/-- The incidence scheme of a standard lattice chain becomes smooth after any base change that makes
+the period parameter invertible: it becomes the Grassmannian, or the base for the empty chain. -/
+theorem smooth_pullback_snd_standardChainScheme_hom {r : ℕ} (a : Fin r → Fin h)
+    {K : Type u} [CommRing K] [Algebra R K] (hπ : IsUnit (algebraMap R K π)) (q : ℕ) :
+    Smooth (pullback.snd (standardChainScheme R π q a).hom
+      (Spec.map (CommRingCat.ofHom (algebraMap R K)))) := by
+  cases r with
+  | zero => infer_instance
+  | succ r =>
+    let e := (Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R K)))).map
+      (standardChainProjection R π a q)
+    have : IsIso e := isIso_pullback_map_standardChainProjection π a hπ q
+    have he : e.left ≫ pullback.snd (Module.Grassmannian.toSpec R (Fin h → R) q) _ =
+        pullback.snd (standardChainScheme R π q a).hom _ := by
+      simpa only [Over.pullback_obj_hom, Over.mk_hom] using Over.w e
+    rw [← he]
+    infer_instance
 
 end TauCeti.AlgebraicGeometry

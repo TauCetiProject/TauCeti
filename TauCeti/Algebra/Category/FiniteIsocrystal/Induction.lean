@@ -10,7 +10,7 @@ public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Logic.Equiv.Fin.Rotate
 public import TauCeti.Algebra.Category.FiniteIsocrystal.Basic
-public import TauCeti.RingTheory.Isocrystal.StandardBlock
+public import TauCeti.RingTheory.Isocrystal.DecentBasis
 import TauCeti.Algebra.Algebra.Equiv
 import TauCeti.Algebra.Ring.Hom
 import TauCeti.Data.Fin.Mk
@@ -52,10 +52,16 @@ between the Fargues–Fontaine curves of `E'` and `E`.
 
 * `TauCeti.FiniteIsocrystal.finrank_pull` and `TauCeti.FiniteIsocrystal.finrank_ind`: pull
   preserves the rank and induction multiplies it by `f`.
+* `TauCeti.FiniteIsocrystal.hasNewtonSlopes_pull` and
+  `TauCeti.FiniteIsocrystal.hasNewtonSlopes_ind`: if `σ` fixes `π`, pull multiplies Newton slopes
+  by `f`, and induction divides them by `f` and repeats each of them `f` times.
+* `TauCeti.FiniteIsocrystal.pullIndAdjunction_unit_app_comp_indPullAdjunction_counit_app`: the
+  composite `D ⟶ ind (pull D) ⟶ D` is multiplication by `f`.
 * `TauCeti.FiniteIsocrystal.indStandardBlockEquiv_indFrobenius`: the induction of `D(s, r)` is
   `D(s, r * f)`.
 * `TauCeti.standardBlockFrobenius_one_iterate` (in
-  `TauCeti.RingTheory.Isocrystal.StandardBlock`): the pull of `D(s, 1)` is `D(s * f, 1)`.
+  `TauCeti.RingTheory.Isocrystal.StandardBlock`): the pull of `D(s, 1)` is `D(s * f, 1)`. The pull
+  of `D(s, r)` is in `TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.Pull`.
 
 ## References
 
@@ -111,9 +117,18 @@ abbrev pull : FiniteIsocrystal.{u} σ ⥤ FiniteIsocrystal.{u} σ' where
 theorem pull_obj_frobenius (D : FiniteIsocrystal.{u} σ) (x : D) :
     ((pull hσ).obj D).frobenius x = D.frobenius^[f] x := (rfl)
 
+/-- The `n`-th iterate of the Frobenius of the pull is the `f * n`-th iterate of the Frobenius. -/
+@[simp]
+theorem pull_obj_frobenius_iterate (D : FiniteIsocrystal.{u} σ) (n : ℕ) (x : D) :
+    ((pull hσ).obj D).frobenius^[n] x = D.frobenius^[f * n] x :=
+  congrFun (Function.iterate_mul (D.frobenius : D → D) f n).symm x
+
 @[simp]
 theorem pull_map_hom {D₁ D₂ : FiniteIsocrystal.{u} σ} (φ : D₁ ⟶ D₂) :
     ((pull hσ).map φ).hom = φ.hom := (rfl)
+
+instance : (pull hσ : FiniteIsocrystal.{u} σ ⥤ FiniteIsocrystal.{u} σ').Additive where
+  map_add := (rfl)
 
 /-- Pull preserves the rank. -/
 theorem finrank_pull (D : FiniteIsocrystal.{u} σ) :
@@ -254,6 +269,13 @@ def map (g : V →ₗ[L] W) : IndSpace σ f V →ₗ[L] IndSpace σ f W where
 @[simp]
 theorem map_apply (g : V →ₗ[L] W) (y : IndSpace σ f V) (i : Fin f) :
     map g y i = g (y i) := (rfl)
+
+@[simp]
+theorem map_single (g : V →ₗ[L] W) (i : Fin f) (v : V) :
+    map g (single i v : IndSpace σ f V) = single i (g v) :=
+  ext fun j => by
+    simp only [map_apply, single_apply]
+    exact Pi.apply_single (fun _ => g) (fun _ => map_zero g) i v j
 
 end IndSpace
 
@@ -430,6 +452,33 @@ theorem indFrobenius_iterate_degree_single_zero [NeZero f]
     indFrobenius_single, finRotate_last']
   simp
 
+/-- The `f * n`-th iterate of the induced Frobenius maps every copy to itself by `Φ' ^ n`. -/
+@[simp]
+theorem indFrobenius_iterate_degree_mul_single (Φ' : V →ₛₗ[τ] V) (n : ℕ) (i : Fin f)
+    (v : V) :
+    (indFrobenius hτ Φ')^[f * n] (IndSpace.single i v) = IndSpace.single i (Φ'^[n] v) := by
+  have : NeZero f := i.neZero
+  have h : Semiconj (IndSpace.single (σ := σ) (0 : Fin f)) Φ' (indFrobenius hτ Φ')^[f] :=
+    fun v => (indFrobenius_iterate_degree_single_zero hτ Φ' v).symm
+  rw [← indFrobenius_iterate_single_zero hτ Φ' v i,
+    (Function.Commute.iterate_iterate_self (indFrobenius hτ Φ') (f * n) i).eq, iterate_mul,
+    ← (h.iterate_right n).eq v, indFrobenius_iterate_single_zero]
+
+/-- If `σ` fixes `π` and `Φ'` has Newton slopes `s`, then the induced Frobenius has the Newton
+slopes `s k / f`, each repeated for the `f` copies. -/
+theorem hasNewtonSlopes_indFrobenius [NeZero f] {ι : Type*} [Finite ι] {π : L} (hσπ : σ π = π)
+    {s : ι → ℚ} {Φ' : V →ₛₗ[τ] V} (h : Φ'.HasNewtonSlopes π s) :
+    (indFrobenius hτ Φ').HasNewtonSlopes π fun p : Fin f × ι => s p.2 / f := by
+  obtain ⟨e, n, a, hn, ha, he⟩ := LinearMap.hasNewtonSlopes_iff.1 h
+  refine LinearMap.hasNewtonSlopes_iff.2 ⟨IndSpace.basis e, f * n, fun p => a p.2,
+    Nat.mul_pos (NeZero.pos f) hn, fun p => ?_, fun ⟨i, k⟩ => ?_⟩
+  · have hf : (f : ℚ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne f)
+    rw [ha, Nat.cast_mul]
+    field_simp
+  · have hfix : σ (π ^ a k) = π ^ a k := by rw [map_zpow₀, hσπ]
+    rw [IndSpace.basis_apply, indFrobenius_iterate_degree_mul_single, he, IndSpace.single_smul,
+      iterate_fixed hfix]
+
 end Ind
 
 /-! ### The induction functor -/
@@ -458,7 +507,43 @@ theorem finrank_ind (D' : FiniteIsocrystal.{u} σ') :
 theorem ind_map_hom {D'₁ D'₂ : FiniteIsocrystal.{u} σ'} (φ : D'₁ ⟶ D'₂) :
     ((ind hσ).map φ).hom = IndSpace.map φ.hom := (rfl)
 
+instance : (ind hσ : FiniteIsocrystal.{u} σ' ⥤ FiniteIsocrystal.{u} σ).Additive where
+  map_add := hom_ext <| LinearMap.ext fun _ => IndSpace.ext fun _ => (rfl)
+
 end IndFunctor
+
+/-! ### Newton slopes -/
+
+section NewtonSlopes
+
+variable (hσ : (σ' : L →+* L) = (σ : L →+* L) ^ f) {π : L} (hσπ : σ π = π) {ι : Type*} {s : ι → ℚ}
+
+include hσπ
+
+/-- **Pull multiplies Newton slopes by `f`**, if `σ` fixes `π`. -/
+theorem hasNewtonSlopes_pull {D : FiniteIsocrystal.{u} σ} (h : D.frobenius.HasNewtonSlopes π s) :
+    ((pull hσ).obj D).frobenius.HasNewtonSlopes π fun i => f * s i := by
+  have hf : ((σ : L →+* L) : L → L)^[f] = (σ' : L →+* L) :=
+    funext fun a => (apply_eq_iterate_of_eq_pow hσ a).symm
+  have hpull : ((pull hσ).obj D).frobenius = D.frobenius.semilinearIterate hf :=
+    LinearMap.ext fun x => by rw [pull_obj_frobenius, LinearMap.semilinearIterate_apply]
+  rw [hpull]
+  exact h.semilinearIterate (by rwa [RingHom.coe_coe]) hf
+
+/-- **Induction divides Newton slopes by `f`**, if `σ` fixes `π`. Each slope of `D'` occurs once for
+each of the `f` copies of `D'`. -/
+theorem hasNewtonSlopes_ind {D' : FiniteIsocrystal.{u} σ'}
+    (h : D'.frobenius.HasNewtonSlopes π s) :
+    ((ind hσ).obj D').frobenius.HasNewtonSlopes π fun p : Fin f × ι => s p.2 / f := by
+  obtain ⟨e, -⟩ := LinearMap.hasNewtonSlopes_iff.1 h
+  have : Finite ι := Module.Finite.finite_basis e
+  rcases eq_or_ne f 0 with rfl | hf
+  · exact LinearMap.hasNewtonSlopes_iff.2 ⟨IndSpace.basis e, 1, 0, one_pos,
+      fun p => p.1.elim0, fun p => p.1.elim0⟩
+  have : NeZero f := ⟨hf⟩
+  exact hasNewtonSlopes_indFrobenius hσ hσπ h
+
+end NewtonSlopes
 
 /-! ### Induction of standard blocks -/
 
@@ -656,6 +741,40 @@ theorem indPullAdjunction_homEquiv_symm_apply {D' : FiniteIsocrystal.{u} σ'}
     (((indPullAdjunction hσ).homEquiv D' D).symm g).hom y =
       ∑ i : Fin f, D.frobenius^[i] (g.hom (y i)) :=
   (rfl)
+
+/-- The copy of index `i` of the unit `D ⟶ ind (pull D)` is `Φ⁻ⁱ`. -/
+@[simp]
+theorem pullIndAdjunction_unit_app_hom_apply (D : FiniteIsocrystal.{u} σ) (x : D) (i : Fin f) :
+    DFunLike.coe (F := D →ₗ[L] IndSpace σ f D) ((pullIndAdjunction hσ).unit.app D).hom x i =
+      D.frobeniusEquiv.symm^[i] x := by
+  rw [← Adjunction.homEquiv_id]
+  refine (pullIndAdjunction_homEquiv_apply hσ _ x i).trans ?_
+  rw [hom_id, LinearMap.id_apply]
+
+/-- The counit `ind (pull D) ⟶ D` sends `y` to the sum over `i` of `Φ ^ i` applied to the copy of
+index `i` of `y`. -/
+theorem indPullAdjunction_counit_app_hom_apply (D : FiniteIsocrystal.{u} σ)
+    (y : IndSpace σ f ((pull hσ).obj D)) :
+    ((indPullAdjunction hσ).counit.app D).hom y = ∑ i : Fin f, D.frobenius^[i] (y i) :=
+  (rfl)
+
+/-- The counit `ind (pull D) ⟶ D` is `Φ ^ i` on the copy of index `i`. -/
+@[simp]
+theorem indPullAdjunction_counit_app_hom_single (D : FiniteIsocrystal.{u} σ) (i : Fin f) (x : D) :
+    DFunLike.coe (F := IndSpace σ f D →ₗ[L] D) ((indPullAdjunction hσ).counit.app D).hom
+      (IndSpace.single i x) = D.frobenius^[i] x := by
+  refine (indPullAdjunction_counit_app_hom_apply hσ D _).trans ?_
+  rw [Finset.sum_eq_single i (fun j _ hj => by simp [hj, iterate_map_zero]) (by simp)]
+  simp
+
+/-- The unit `D ⟶ ind (pull D)` followed by the counit `ind (pull D) ⟶ D` is multiplication
+by `f`. -/
+theorem pullIndAdjunction_unit_app_comp_indPullAdjunction_counit_app (D : FiniteIsocrystal.{u} σ) :
+    (pullIndAdjunction hσ).unit.app D ≫ (indPullAdjunction hσ).counit.app D = f • 𝟙 D := by
+  refine hom_ext <| LinearMap.ext fun x => ?_
+  rw [hom_comp, LinearMap.comp_apply, hom_nsmul, hom_id, LinearMap.smul_apply, LinearMap.id_apply]
+  refine (indPullAdjunction_counit_app_hom_apply hσ D _).trans ?_
+  simp
 
 end Adjunction
 

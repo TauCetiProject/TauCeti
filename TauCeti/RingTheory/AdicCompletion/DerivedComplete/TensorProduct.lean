@@ -7,10 +7,13 @@ module
 
 public import TauCeti.Algebra.Homology.DerivedCategory.InternalHom.Adjunction
 public import TauCeti.Algebra.Homology.ModuleCat.KFlat.DerivedTensorHom
+public import TauCeti.Algebra.Homology.ModuleCat.KFlat.RestrictScalars
 public import TauCeti.CategoryTheory.Functor.Whiskering
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Localization
+public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.RestrictScalars
 import TauCeti.Algebra.Homology.Monoidal.Linear
 import TauCeti.CategoryTheory.Linear.Endomorphism
+import TauCeti.CategoryTheory.ObjectProperty.Reflective
 
 /-!
 # The completed derived tensor product at a multiplicative subset
@@ -35,10 +38,18 @@ both sides (`TauCeti.completedDerivedTensorAtLeftUnitor`,
 `TauCeti.completedDerivedTensorAtRightUnitor`), and `- ⊗̂ L` is left adjoint to `RHom_A(L, -)`
 (`TauCeti.completedDerivedTensorAtHomAdj`).
 
-If `T ≤ S`, every derived `T`-complete object is derived `S`-complete, and the completion at `T` of
-the completed tensor product at `S` is the completed tensor product at `T` of the completions at `T`
-(`TauCeti.completedDerivedTensorAtCompIsoOfLE`). The associativity and the symmetry
+If every element of `T` divides an element of `S`, for instance if `T ≤ S`, then every derived
+`T`-complete object is derived `S`-complete, and the completion at `T` of the completed tensor
+product at `S` is the completed tensor product at `T` of the completions at `T`
+(`TauCeti.completedDerivedTensorAtCompIsoOfLESaturation`). The associativity and the symmetry
 of the completed tensor product are not treated here.
+
+Let `f : A → B` be flat with full restriction of scalars, for example a localization, and let
+`T = f(S)`. Then the completed tensor product over `A` of the restrictions of two objects of `D(B)`
+is the restriction of their completed tensor product over `B`
+(`TauCeti.restrictScalarsCompletedDerivedTensorAtIso`), because restriction of scalars commutes with
+the derived tensor product (`TauCeti.restrictScalarsDerivedTensorIso`) and with derived completion
+(`TauCeti.restrictScalarsCompDerivedCompletionAtIso`).
 
 ## References
 
@@ -53,7 +64,7 @@ noncomputable section
 
 open CategoryTheory MonoidalCategory DerivedCategory Opposite
 
-universe w u
+universe w w' u
 
 namespace TauCeti
 
@@ -247,29 +258,34 @@ theorem map_derivedCompletionAtUnit_app_comp_completedDerivedTensorAtRightUnitor
   simp [completedDerivedTensorAtRightUnitor]
 
 variable {S} in
-/-- **Completing the completed tensor product further.** For `T ≤ S`, the derived completion at `T`
-of the completed tensor product at `S` of `M` and `N` is the completed tensor product at `T` of the
-derived completions of `M` and `N` at `T`, naturally in `M` and `N`. -/
-def completedDerivedTensorAtCompIsoOfLE {T : Submonoid A} (h : T ≤ S) :
+/-- **Completing the completed tensor product further.** If every element of `T` divides an element
+of `S`, for instance if `T ≤ S`, then the derived completion at `T` of the completed tensor product
+at `S` of `M` and `N` is the completed tensor product at `T` of the derived completions of `M` and
+`N` at `T`, naturally in `M` and `N`. -/
+def completedDerivedTensorAtCompIsoOfLESaturation {T : Submonoid A}
+    (h : T ≤ S.saturation.toSubmonoid) :
     completedDerivedTensorAt S ⋙ (Functor.whiskeringRight _ _ _).obj (derivedCompletionAt T) ≅
       (((Functor.whiskeringLeft₂ _).obj (derivedCompletionAt T)).obj (derivedCompletionAt T)).obj
         (completedDerivedTensorAt T) :=
   Functor.isoWhiskerLeft (derivedTensor (ModuleCat.{u} A))
-    ((Functor.whiskeringRight _ _ _).mapIso (derivedCompletionAtCompIsoOfLE h)) ≪≫
+    ((Functor.whiskeringRight _ _ _).mapIso (derivedCompletionAtCompIsoOfLESaturation h)) ≪≫
       completedDerivedTensorAtCompletionIso T
 
 variable {S} in
-/-- The comparison of the completion at `T ≤ S` of `L_S(M ⊗^L N)` with
+/-- The comparison of the completion at `T` of `L_S(M ⊗^L N)` with
 `L_T(L_T M ⊗^L L_T N)` is compatible with the maps from `L_T(M ⊗^L N)` to both. -/
 @[reassoc]
-theorem map_derivedCompletionAtUnit_app_comp_completedDerivedTensorAtCompIsoOfLE_hom_app_app
-    {T : Submonoid A} (h : T ≤ S) (M N : DerivedCategory (ModuleCat.{u} A)) :
+theorem
+    map_derivedCompletionAtUnit_app_comp_completedDerivedTensorAtCompIsoOfLESaturation_hom_app_app
+    {T : Submonoid A} (h : T ≤ S.saturation.toSubmonoid)
+    (M N : DerivedCategory (ModuleCat.{u} A)) :
     (derivedCompletionAt T).map ((derivedCompletionAtUnit S).app
         (((derivedTensor (ModuleCat.{u} A)).obj M).obj N)) ≫
-      ((completedDerivedTensorAtCompIsoOfLE h).hom.app M).app N =
+      ((completedDerivedTensorAtCompIsoOfLESaturation h).hom.app M).app N =
     ((completedDerivedTensorAtCompletionIso T).hom.app M).app N := by
-  rw [← derivedCompletionAtCompIsoOfLE_inv_app h]
-  simp [completedDerivedTensorAtCompIsoOfLE, -derivedCompletionAtCompIsoOfLE_inv_app]
+  rw [← derivedCompletionAtCompIsoOfLESaturation_inv_app h]
+  simp [completedDerivedTensorAtCompIsoOfLESaturation,
+    -derivedCompletionAtCompIsoOfLESaturation_inv_app]
 
 /-- **The completed tensor product is closed**: on the derived `S`-complete objects, the completed
 tensor product with `L` is left adjoint to `RHom_A(L, -)`, which preserves derived `S`-completeness
@@ -279,11 +295,9 @@ def completedDerivedTensorAtHomAdj (L : DerivedCategory (ModuleCat.{u} A)) :
         reflector (derivedCompleteAt S).ι ⊣
       (derivedCompleteAt S).lift ((derivedCompleteAt S).ι ⋙
         (TauCeti.derivedHom A (ModuleCat.{u} A)).obj (op L)) fun N ↦ N.property.derivedHom L :=
-  ((derivedTensorHomAdj (derivedTensor (ModuleCat.{u} A)) (derivedTensorCounit _) L).comp
-    (reflectorAdjunction (derivedCompleteAt S).ι)).restrictFullyFaithful
-      (derivedCompleteAt S).fullyFaithfulι (Functor.FullyFaithful.id _)
-      (Functor.rightUnitor _).symm
-      (Functor.leftUnitor _ ≪≫ (ObjectProperty.liftCompιIso _ _ _).symm)
+  Adjunction.restrictReflective
+    (derivedTensorHomAdj (derivedTensor (ModuleCat.{u} A)) (derivedTensorCounit _) L)
+    (reflectorAdjunction (derivedCompleteAt S).ι) fun _ hN ↦ hN.derivedHom L
 
 /-- The bijection of `completedDerivedTensorAtHomAdj` is that of the derived tensor–Hom adjunction,
 composed with restriction along the unit of the derived completion. -/
@@ -297,12 +311,57 @@ theorem completedDerivedTensorAtHomAdj_homEquiv (L : DerivedCategory (ModuleCat.
   have h : ((completedDerivedTensorAtHomAdj S L).unit.app M).hom =
       (derivedTensorHomAdj (derivedTensor (ModuleCat.{u} A)) (derivedTensorCounit _) L).unit.app
         M.obj ≫ ((TauCeti.derivedHom A (ModuleCat.{u} A)).obj (op L)).map
-          ((derivedCompletionAtUnit S).app _) := by
-    rw [← ObjectProperty.ι_map, completedDerivedTensorAtHomAdj,
-      Adjunction.map_restrictFullyFaithful_unit_app]
-    simp [ObjectProperty.liftCompιIso]
+          ((derivedCompletionAtUnit S).app _) :=
+    Adjunction.restrictReflective_unit_app_hom ..
   simp [Adjunction.homEquiv_unit, h]
 
 end CompletedTensor
+
+section RestrictScalars
+
+variable {B : Type u} [CommRing B] (f : A →+* B) [(ModuleCat.restrictScalars.{u} f).Full]
+  (hf : f.Flat) {T : Submonoid B} (h : S.map f = T) [HasDerivedCategory.{w'} (ModuleCat.{u} B)]
+
+/-- **Restriction of scalars commutes with completed tensor products.** Let `f : A →+* B` be flat
+with full restriction of scalars, such as a localization, and let `T` be the image of `S` under `f`.
+For `M` and `N` in `D(B)`, the completed tensor product at `S` of the restrictions of `M` and `N` to
+`D(A)` is the restriction of their completed tensor product at `T`, naturally in `M` and `N`. -/
+def restrictScalarsCompletedDerivedTensorAtIso :
+    (((Functor.whiskeringLeft₂ _).obj (ModuleCat.restrictScalars.{u} f).mapDerivedCategory).obj
+      (ModuleCat.restrictScalars.{u} f).mapDerivedCategory).obj (completedDerivedTensorAt.{w} S) ≅
+    completedDerivedTensorAt.{w'} T ⋙ (Functor.whiskeringRight _ _ _).obj
+      (ModuleCat.restrictScalars.{u} f).mapDerivedCategory :=
+  Functor.isoWhiskerRight (restrictScalarsDerivedTensorIso f hf)
+      ((Functor.whiskeringRight _ _ _).obj (derivedCompletionAt S)) ≪≫
+    Functor.isoWhiskerLeft (derivedTensor (ModuleCat.{u} B))
+      ((Functor.whiskeringRight _ _ _).mapIso (restrictScalarsCompDerivedCompletionAtIso f h))
+
+/-- The comparison of completed tensor products under restriction of scalars completes the
+comparison of derived tensor products and then commutes the completion with restriction of
+scalars. -/
+@[simp]
+theorem restrictScalarsCompletedDerivedTensorAtIso_hom_app_app
+    (M N : DerivedCategory (ModuleCat.{u} B)) :
+    ((restrictScalarsCompletedDerivedTensorAtIso f hf h).hom.app M).app N =
+      (derivedCompletionAt S).map (((restrictScalarsDerivedTensorIso f hf).hom.app M).app N) ≫
+        (restrictScalarsCompDerivedCompletionAtIso f h).hom.app
+          (((derivedTensor (ModuleCat.{u} B)).obj M).obj N) :=
+  (rfl)
+
+/-- The comparison of completed tensor products under restriction of scalars is compatible with the
+maps from the derived tensor products to their completions. -/
+@[reassoc]
+theorem derivedCompletionAtUnit_app_comp_restrictScalarsCompletedDerivedTensorAtIso_hom_app_app
+    (M N : DerivedCategory (ModuleCat.{u} B)) :
+    (derivedCompletionAtUnit S).app _ ≫
+        ((restrictScalarsCompletedDerivedTensorAtIso f hf h).hom.app M).app N =
+      ((restrictScalarsDerivedTensorIso f hf).hom.app M).app N ≫
+        (ModuleCat.restrictScalars.{u} f).mapDerivedCategory.map ((derivedCompletionAtUnit T).app
+          (((derivedTensor (ModuleCat.{u} B)).obj M).obj N)) := by
+  rw [restrictScalarsCompletedDerivedTensorAtIso_hom_app_app,
+    ← derivedCompletionAtUnit_comp_restrictScalarsCompDerivedCompletionAtIso_hom_app f h]
+  exact ((derivedCompletionAtUnit S).naturality_assoc _ _).symm
+
+end RestrictScalars
 
 end TauCeti

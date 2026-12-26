@@ -248,7 +248,7 @@ theorem exists_measurable_isFrechetBarycenter_sum_smul_dirac [ProperSpace X] {p 
   have hmin (y : J → X) :
       ∃ x, IsMinOn (frechetPower p (∑ j, w j • Measure.dirac (y j))) univ x := by
     have := isProbabilityMeasure_sum_smul_dirac hw y
-    obtain ⟨x, hx⟩ := exists_isFrechetBarycenter hp _ (hradius y (y (Classical.arbitrary J)))
+    obtain ⟨x, hx⟩ := exists_isFrechetBarycenter _ (hradius y (y (Classical.arbitrary J)))
     exact ⟨x, (hbary y x).1 hx⟩
   obtain ⟨T, hT, hTmin⟩ :=
     (continuous_frechetPower_sum_smul_dirac w p).exists_measurable_isMinOn hmin
