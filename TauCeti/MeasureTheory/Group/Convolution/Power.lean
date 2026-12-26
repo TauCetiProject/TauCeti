@@ -105,6 +105,22 @@ instance isProbabilityMeasure_mconvolutionPower (μ : Measure α) [IsProbability
   | zero => simp only [mconvolutionPower_zero]; infer_instance
   | succ n ih => simp only [mconvolutionPower_succ]; infer_instance
 
+/-- Multiplicative convolution powers of a probability measure or of the zero measure are
+probability measures or the zero measure: the powers of positive order of the zero measure vanish,
+and its zeroth power is the point mass at `1`. -/
+@[to_additive isZeroOrProbabilityMeasure_convolutionPower
+  /-- Additive convolution powers of a probability measure or of the zero measure are probability
+  measures or the zero measure: the powers of positive order of the zero measure vanish, and its
+  zeroth power is the point mass at `0`. -/]
+instance isZeroOrProbabilityMeasure_mconvolutionPower (μ : Measure α)
+    [IsZeroOrProbabilityMeasure μ] (n : ℕ) :
+    IsZeroOrProbabilityMeasure (μ.mconvolutionPower n) := by
+  rcases eq_zero_or_isProbabilityMeasure μ with rfl | _
+  · cases n with
+    | zero => rw [mconvolutionPower_zero]; infer_instance
+    | succ n => rw [mconvolutionPower_succ, mconv_zero]; infer_instance
+  · infer_instance
+
 end
 
 section

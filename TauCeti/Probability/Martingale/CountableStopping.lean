@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Function.UniformIntegrable
 public import TauCeti.Probability.Martingale.Basic
 public import TauCeti.Probability.Process.StopIndicator
 public import TauCeti.Probability.Process.StoppedValue
+import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.UniformIntegrable
 import TauCeti.Probability.Process.Stopping
 
@@ -26,7 +27,9 @@ We first prove bounded optional sampling with conditioning at another countable-
 The stopped-process theorem follows by capping the stopping time at a deterministic horizon.
 The values of a martingale at countable-range stopping times below one horizon are uniformly
 integrable, also in `Lᵖ` when the value at the horizon is in `Lᵖ`; this is what is needed to pass to
-limits of such times.
+limits of such times. A variable known at a countable-range stopping time is orthogonal to the
+increment of the martingale from this time to a later bounded one
+(`MeasureTheory.Martingale.integral_smul_stoppedValue_sub_stoppedValue_eq_zero_of_countable_range`).
 The martingale indicator-stopping theorem gives the form appearing in `ProbabilityTheory.IsStable`
 and `ProbabilityTheory.Locally`, so countable-range stopping times can be used for localization:
 paths stopped at the bottom time contribute zero, rather than their possibly nonzero initial value.
@@ -89,6 +92,26 @@ theorem Martingale.uniformIntegrable_stoppedValue_of_countable_range {κ : Type*
     (hX.stoppedValue_ae_eq_condExp_of_le_const_of_countable_range (hρ k) (hb k) (hc k)).symm
 
 end Integrability
+
+omit [CompleteSpace E] in
+/-- Let `σ ≤ τ` be countable-range stopping times with `τ` bounded. The integral of a real variable
+`ξ` known at time `σ` times the increment of a martingale from `σ` to `τ` is zero. If the product is
+not integrable, or if the codomain is not complete, the integral is zero by convention. -/
+theorem Martingale.integral_smul_stoppedValue_sub_stoppedValue_eq_zero_of_countable_range
+    [FirstCountableTopology ι] (hX : Martingale X ℱ μ) (hτ : IsStoppingTime ℱ τ)
+    (hσ : IsStoppingTime ℱ σ) (hστ : σ ≤ τ)
+    (hcτ : (range τ).Countable) (hcσ : (range σ).Countable) {T : ι} (hb : ∀ ω, τ ω ≤ T)
+    {ξ : Ω → ℝ} (hξ : AEStronglyMeasurable[hσ.measurableSpace] ξ μ) :
+    ∫ ω, ξ ω • (stoppedValue X τ ω - stoppedValue X σ ω) ∂μ = 0 := by
+  by_cases hE : CompleteSpace E
+  swap
+  · exact integral_of_not_completeSpace hE
+  rw [← TauCeti.MeasureTheory.integral_bilin_sub_condExp (ContinuousLinearMap.lsmul ℝ ℝ)
+    hσ.measurableSpace_le hξ (hX.integrable_stoppedValue_of_countable_range hτ hcτ hb)]
+  refine integral_congr_ae ?_
+  filter_upwards [hX.stoppedValue_ae_eq_condExp_of_le_of_countable_range hτ hσ hστ hb hcτ hcσ]
+    with ω hω
+  rw [hω, ContinuousLinearMap.lsmul_apply]
 
 variable [SecondCountableTopology ι]
 
