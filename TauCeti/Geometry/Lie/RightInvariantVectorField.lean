@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Lie.InvariantVectorField.Basic
 public import Mathlib.Geometry.Manifold.VectorField.LieBracket
 import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
 import TauCeti.Geometry.Manifold.VectorField.Related
 
@@ -22,7 +23,9 @@ compare the two fields in the infinitesimal adjoint calculation.
 
 * `mulRightInvariantVectorField`: the right-invariant field generated at the identity.
 * `mulRightInvariantVectorFieldEquiv`: right translation as a continuous linear equivalence
-  `v ↦ v^R g` from the Lie algebra to the tangent space at `g`.
+  `v ↦ v^R g` from the Lie algebra to the tangent space at `g`. Its inverse, translation back to the
+  identity, is invariant under right translations
+  (`TauCeti.mulRightInvariantVectorFieldEquiv_symm_mfderiv_mul_right`).
 
 ## Main results
 
@@ -30,6 +33,7 @@ compare the two fields in the infinitesimal adjoint calculation.
 * `mulRightInvariantVectorField_apply`: its value is the derivative of right multiplication.
 * `mulRightInvariantVectorField_add`: the construction preserves addition.
 * `mulRightInvariantVectorField_smul`: the construction preserves scalar multiplication.
+* `mulRightInvariantVectorField_neg`: the construction preserves negation.
 * `inverse_mfderiv_mul_right`: derivatives of inverse right translations are inverse maps.
 * `TauCeti.injective_mfderiv_mul_right`: derivatives of right translations are injective.
 * `mpullback_mulRightInvariantVectorField`: right-invariant fields are invariant under right
@@ -43,6 +47,8 @@ compare the two fields in the infinitesimal adjoint calculation.
 * `contMDiff_mulRightInvariantVectorField_modelSpace`: jointly `C^m` in the generator and group
   point when multiplication is `C^n` and `m + 1 ≤ n`.
 * `contMDiff_mulRightInvariantVectorField_infty`: a right-invariant field is smooth.
+* `TauCeti.contMDiff_mulRightInvariantVectorFieldEquiv_symm`: translation back to the identity is a
+  `C^m` function on the tangent bundle when the group is `C^n` and `m + 1 ≤ n`.
 * `contMDiff_mulRightInvariantVectorField_comp`: along a `C^m` curve `a` of generators, the
   time-dependent field `(t, g) ↦ (a t)^R g` is jointly `C^m`.
 * `contMDiff_mvfderiv_mulRightInvariantVectorField`: differentiating a smooth vector-valued
@@ -126,6 +132,11 @@ theorem mulRightInvariantVectorField_smul (c : 𝕜) (v : GroupLieAlgebra I G) :
   simp only [Pi.smul_apply, mulRightInvariantVectorField_apply, map_smul]
   -- `TangentSpace I g` inherits scalar multiplication from `E`; there is no lemma-based rewrite.
   exact Eq.refl _
+
+/-- The right-invariant vector field construction preserves negation. -/
+theorem mulRightInvariantVectorField_neg (v : GroupLieAlgebra I G) :
+    mulRightInvariantVectorField (-v) = -mulRightInvariantVectorField v := by
+  simpa only [neg_one_smul] using mulRightInvariantVectorField_smul (-1 : 𝕜) v
 
 section Pullback
 
@@ -269,6 +280,21 @@ theorem mulRightInvariantVectorFieldEquiv_symm_apply (g : G) (w : TangentSpace I
     (mulRightInvariantVectorFieldEquiv I g).symm w = mfderiv I I (· * g⁻¹) g w :=
   (rfl)
 
+namespace TauCeti
+
+/-- Translation back to the identity is invariant under right translations: a tangent vector at `g`
+and its image at `g * h` under right translation by `h` have the same translate. Not `@[simp]`:
+`mulRightInvariantVectorFieldEquiv_symm_apply` rewrites the left-hand side. -/
+theorem mulRightInvariantVectorFieldEquiv_symm_mfderiv_mul_right (g h : G) (w : TangentSpace I g) :
+    (mulRightInvariantVectorFieldEquiv I (g * h)).symm (mfderiv I I (· * h) g w) =
+      (mulRightInvariantVectorFieldEquiv I g).symm w := by
+  obtain ⟨v, rfl⟩ := (mulRightInvariantVectorFieldEquiv I g).surjective w
+  rw [ContinuousLinearEquiv.symm_apply_apply, mulRightInvariantVectorFieldEquiv_apply,
+    mfderiv_mul_right_mulRightInvariantVectorField, ← mulRightInvariantVectorFieldEquiv_apply,
+    ContinuousLinearEquiv.symm_apply_apply]
+
+end TauCeti
+
 /-- At the identity, `mulRightInvariantVectorFieldEquiv` is the identity of the Lie algebra. -/
 @[simp]
 theorem mulRightInvariantVectorFieldEquiv_one :
@@ -311,6 +337,43 @@ theorem contMDiff_mulRightInvariantVectorField_infty
   have h := contMDiff_mulRightInvariantVectorField_modelSpace
     (I := I) (G := G) (m := ∞) (n := ∞) (by simp)
   exact h.comp (contMDiff_const.prodMk contMDiff_id)
+
+namespace TauCeti
+
+/-- **Right translation to the identity is a `C^m` function on the tangent bundle** of a `C^n` Lie
+group, for `m + 1 ≤ n`: it sends a tangent vector `v` at `g` to its image in the Lie algebra under
+the derivative of right translation by `g⁻¹`. -/
+theorem contMDiff_mulRightInvariantVectorFieldEquiv_symm {m n : ℕ∞ω} [LieGroup I n G]
+    (hmn : m + 1 ≤ n) :
+    let _ : ContMDiffMul I 1 G := ContMDiffMul.of_le (n := n) (le_add_self.trans hmn)
+    ContMDiff I.tangent 𝓘(𝕜, E) m
+      -- `GroupLieAlgebra I G` is the model space `E` by definition.
+      (fun v : TangentBundle I G ↦
+        show E from (mulRightInvariantVectorFieldEquiv I v.proj).symm v.snd) := by
+  intro _ v₀
+  -- The translate of `v` is the image of `(v, 0)`, at the point `(g, g⁻¹)`, under the derivative of
+  -- multiplication. This is a tangent vector at `g * g⁻¹ = 1`.
+  have hinv : ContMDiff I.tangent I.tangent m
+      (fun v : TangentBundle I G ↦ (⟨v.proj⁻¹, 0⟩ : TangentBundle I G)) :=
+    contMDiff_tangentBundle_mk_zero (((contMDiff_inv I n).of_le (le_self_add.trans hmn)).comp
+      (contMDiff_proj (TangentSpace I)))
+  have hF : ContMDiff I.tangent I.tangent m (fun v : TangentBundle I G ↦
+      (⟨1, (mulRightInvariantVectorFieldEquiv I v.proj).symm v.snd⟩ : TangentBundle I G)) := by
+    refine (contMDiff_tangentMap_mul_prod_comp hmn id
+      (fun v : TangentBundle I G ↦ ⟨v.proj⁻¹, 0⟩) contMDiff_id hinv).congr fun v ↦ ?_
+    rw [tangentMap_mul_prod_apply]
+    simp only [id_eq, map_zero, add_zero, mulRightInvariantVectorFieldEquiv_symm_apply]
+    rw [mul_inv_cancel]
+    -- Both sides are the same vector of the model space `E`, over the base point `1`.
+    rfl
+  refine (contMDiffAt_totalSpace_iff.1 (hF v₀)).2.congr_of_eventuallyEq (.of_forall fun v ↦ ?_)
+  -- In the trivialization at `1`, the fibre coordinate of a vector over `1` is the vector itself.
+  have h := Trivialization.continuousLinearMapAt_apply_of_mem 𝕜
+    (trivializationAt E (TangentSpace I) (1 : G)) (mem_baseSet_trivializationAt E _ (1 : G))
+    ((mulRightInvariantVectorFieldEquiv I v.proj).symm v.snd)
+  exact (Manifold.continuousLinearMapAt_trivializationAt_self (1 : G) _).symm.trans h
+
+end TauCeti
 
 /-- For a `C^m` curve `a` in the Lie algebra and multiplication of class `C^n`, `m + 1 ≤ n`, the
 time-dependent vector field `(t, g) ↦ (a t)^R g` is jointly `C^m`. -/
