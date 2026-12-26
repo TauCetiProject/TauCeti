@@ -82,6 +82,8 @@ AINTLIB `LeanModularForms` project
 * `TauCeti.ModularForm.SL_slash_neg`, `TauCeti.ModularForm.SL_slash_zpow_eq_self_of_slash_eq`:
   for `A ∈ SL(2, ℤ)`, `f ∣[k] (-A) = (-1)^k • f ∣[k] A`, and invariance under `A` passes to
   every integer power of `A`.
+* `TauCeti.ModularForm.eq_neg_one_zpow_of_slash_neg_one_eq_smul`: if `-1` acts on a nonzero
+  function by a scalar in weight `k`, that scalar is `(-1)^k`.
 * `TauCeti.ModularForm.eq_zero_of_slash_neg_one_eq`: in odd weight, a function invariant under the
   slash action of `-1` vanishes.
 * `TauCeti.ModularForm.slash_eq_zpow_signIndicator_smul`: a `Γ`-invariant function of weight `k`
@@ -250,14 +252,20 @@ theorem SL_slash_zero (f : ℍ → ℂ) (A : SL(2, ℤ)) : f ∣[(0 : ℤ)] A = 
   funext τ
   rw [_root_.ModularForm.SL_slash_apply, neg_zero, zpow_zero, mul_one]
 
+/-- **The eigenvalue of `-1`.** If `-1` acts on a nonzero function `f` in weight `k` by a scalar
+`c`, then `c = (-1)^k`: `-1` acts on every function by `(-1)^k`. -/
+theorem eq_neg_one_zpow_of_slash_neg_one_eq_smul {c : ℂ} (h : f ∣[k] (-1 : SL(2, ℤ)) = c • f)
+    (hf : f ≠ 0) : c = (-1) ^ k := by
+  rw [SL_slash_neg k f 1, SlashAction.slash_one] at h
+  exact (smul_left_injective ℂ hf h).symm
+
 /-- In odd weight, a function invariant under the weight-`k` slash action of `-1` vanishes,
 because `f ∣[k] (-1) = -f`. -/
 theorem eq_zero_of_slash_neg_one_eq (h : f ∣[k] (-1 : SL(2, ℤ)) = f) (hk : Odd k) : f = 0 := by
-  funext τ
-  have hneg : f ∣[k] (-1 : SL(2, ℤ)) = -f := by
-    rw [SL_slash_neg k f 1, SlashAction.slash_one, hk.neg_one_zpow, neg_one_smul]
-  have hτ : -f τ = f τ := congr_fun (hneg.symm.trans h) τ
-  simpa using (by linear_combination -hτ : (2 : ℂ) * f τ = 0)
+  by_contra hf
+  have hc := eq_neg_one_zpow_of_slash_neg_one_eq_smul (c := 1) (by rwa [one_smul]) hf
+  rw [hk.neg_one_zpow] at hc
+  norm_num at hc
 
 /-- The inversion `S` of `SL(2, ℤ)` acts twice by `S² = -I`, hence on the weight-`k` slash action
 by the scalar `(-1)^k`. -/
