@@ -130,14 +130,14 @@ private theorem exists_contDiff_norm_sub_le_and_norm_fderiv_le_of_dist_lt_one :
     refine (norm_convolution_le_of_integral_eq_zero L₁
       ((hψd.continuous_fderiv (by simp)).integrable_of_hasCompactSupport hψ1c)
       (integral_fderiv_eq_zero_of_hasCompactSupport (hψd.of_le (by simp)) hψc)
-      ((support_fderiv_subset ℝ).trans hψs) hg.aestronglyMeasurable (hosc x)).trans ?_
+      ((support_fderiv_subset ℝ).trans hψs) (hosc x)).trans ?_
     nlinarith
   · rw [hD2]
     refine (norm_convolution_le_of_integral_eq_zero L₂
       ((hψ1.continuous_fderiv (by simp)).integrable_of_hasCompactSupport hψ2c)
       (integral_fderiv_eq_zero_of_hasCompactSupport (hψ1.of_le (by simp)) hψ1c)
       ((support_fderiv_subset ℝ).trans ((tsupport_fderiv_subset ℝ).trans hψs))
-      hg.aestronglyMeasurable (hosc x)).trans ?_
+      (hosc x)).trans ?_
     nlinarith
 
 /-- **Smoothing at scale `ε` with derivative bounds from the oscillation.** There is a constant
