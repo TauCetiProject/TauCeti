@@ -36,7 +36,9 @@ Without freeness, rank is still additive on products over any ring with the rank
 property, for instance any domain: the first projection `M × N → M` is onto with kernel `N`
 (`Module.rank_prod_of_hasRankNullity`). In particular, adjoining a scalar coordinate raises the
 rank by one (`Module.rank_prod_ring_of_hasRankNullity`). For modules of finite rank this gives the
-same formula for `finrank` (`Module.finrank_prod_of_hasRankNullity`).
+same formula for `finrank` (`Module.finrank_prod_of_hasRankNullity`). Over an arbitrary nontrivial
+semiring, `finrank (M × M')` is at least `finrank M + finrank M'` when `M × M'` has finite rank
+(`Module.finrank_add_finrank_le_finrank_prod`).
 
 The same formula holds for the product `p.prod q` of finite free submodules
 (`Submodule.finrank_prod`).
@@ -56,6 +58,17 @@ and `(0, b)` with `a ∈ F₁ ↔ b ∈ F₂` meets the product subspace `F₁.p
 public section
 
 namespace Module
+
+/-- Over a nontrivial semiring, if a product `M × M'` has finite rank, its dimension is at least the
+sum of those of `M` and `M'`. The modules need not be free or finite. -/
+theorem finrank_add_finrank_le_finrank_prod {R M M' : Type*} [Semiring R] [Nontrivial R]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid M'] [Module R M']
+    (h : Module.rank R (M × M') < Cardinal.aleph0) :
+    finrank R M + finrank R M' ≤ finrank R (M × M') := by
+  have hle := lift_rank_add_lift_rank_le_rank_prod R M M'
+  have hM := Cardinal.lift_lt_aleph0.1 <| (le_self_add.trans hle).trans_lt h
+  have hM' := Cardinal.lift_lt_aleph0.1 <| (le_add_self.trans hle).trans_lt h
+  exact (Cardinal.toNat_lift_add_lift hM hM').ge.trans (Cardinal.toNat_le_toNat hle h)
 
 variable (R M : Type*) [Semiring R] [StrongRankCondition R] [AddCommMonoid M] [Module R M]
   [Module.Free R M]
