@@ -22,20 +22,23 @@ a finite-dimensional algebraic representation `M` of `G ⋊ Δ`, on the elements
 
 Let `φ : W → G(K) ⋊ Γ` be a homomorphism whose projection to `Γ` is transitive on the cosets of
 `Δ`, and let `φ' : W' → G(K) ⋊ Δ` be its restriction to the preimage `W'` of `Δ`
-(`TauCeti.Langlands.LGroup.IsRestriction`). Then the composite with `φ` of the induced
-representation is the representation of `W` induced from the composite of `M` with `φ'`. By the
-results on geometric representations under induction, the induced representation has integer weights
-on `φ` relative to `q` exactly when `M` has integer weights on `φ'` relative to `q ^ f`, where `f`
-is the ratio of the degrees of `W'` and `W`. If `W` and `W'` are the Weil groups of `F` and `E`,
-then these are the cardinalities of the two residue fields. The base has to change with the field:
-an eigenvalue `q ^ (1 / 2)` has weight `1` relative to `q`, but weight `1 / 2` relative to `q ^ 2`.
+(`TauCeti.Langlands.LGroup.IsRestriction`). If the spectrum of `K` is connected, then the composite
+with `φ` of the induced representation is the representation of `W` coinduced along `W' → W`
+(`Representation.coind`) from the composite of `M` with `φ'`. Let `K` be a field of characteristic
+zero, and let `φ'` have finite image on the elements of degree zero. By the results on geometric
+representations under coinduction, the induced representation has integer weights on `φ` relative to
+`q` exactly when `M` has integer weights on `φ'` relative to `q ^ f`, where `f` is the ratio of the
+degrees of `W'` and `W`. If `W` and `W'` are the Weil groups of `F` and `E`, then these are the
+cardinalities of the two residue fields. The base has to change with the field: an eigenvalue
+`q ^ (1 / 2)` has weight `1` relative to `q`, but weight `1 / 2` relative to `q ^ 2`.
 
 ## Main definitions
 
 * `TauCeti.Langlands.LGroup.IsRestriction`: the restriction of a homomorphism to an L-group.
 * `TauCeti.Langlands.LGroup.representation`: the representation of the group `G(K) ⋊ Γ` attached to
   an algebraic representation of `G ⋊ Γ`.
-* `TauCeti.Langlands.LGroup.inducedCompEquiv`: the composite of an induced representation with `φ`.
+* `TauCeti.Langlands.LGroup.inducedCompEquiv`: the composite of an induced representation with `φ`
+  is a coinduced representation, if the spectrum of `K` is connected.
 
 ## Main results
 
@@ -120,6 +123,11 @@ theorem index_range (h : IsRestriction φ φ' ψ) : ψ.range.index = j.range.ind
   refine ⟨((φ w).right)⁻¹, inv_mem ⟨w, rfl⟩, (j δ)⁻¹, inv_mem ⟨δ, rfl⟩, ?_⟩
   simp only [← mul_inv_rev, hw, inv_inv]
 
+/-- If the image of `Δ` in `Γ` has finite index, then so does the image of `W'` in `W`. -/
+theorem finiteIndex_range [j.range.FiniteIndex] (h : IsRestriction φ φ' ψ) :
+    ψ.range.FiniteIndex :=
+  ⟨h.index_range ▸ Subgroup.FiniteIndex.index_ne_zero⟩
+
 end IsRestriction
 
 /-- If `j` is injective and `W` acts transitively on the cosets of `j(Δ)` in `Γ`, then `φ` has a
@@ -158,19 +166,20 @@ section Mackey
 variable {K : Type u} [CommRing K] [Algebra k K]
 
 /-- On points, restriction of functions to `G ⋊ Δ` is the homomorphism of L-groups given by `j`. -/
-theorem mapDomain_restrictActing_semidirectPoint (x : LGroup (ρ.comp j) K) :
+theorem mapDomain_restrictActing_semidirectPoint_eq_map (x : LGroup (ρ.comp j) K) :
     BialgHom.mapDomain (restrictActing ρ j).hom (semidirectPoint (ρ.comp j) K x) =
       semidirectPoint ρ K (map (𝟙 H) j (fun _ ↦ by simp) K x) :=
-  (ConstantGroup.mapDomain_restrictActing_semidirectPoint ρ j x.left x.right).trans <|
+  (mapDomain_restrictActing_semidirectPoint ρ j x.left x.right).trans <|
     congrArg _ <| SemidirectProduct.ext (by simp) (by simp)
 
 variable [Module.Flat k H] {W W' : Type*} [Group W] [Group W'] {φ : W →* LGroup ρ K}
   {φ' : W' →* LGroup (ρ.comp j) K} {ψ : W' →* W}
 
 /-- **Induction of algebraic representations and restriction to `W`.** Let `Δ → Γ` be injective, let
-`M` be an algebraic representation of `G ⋊ Δ`, and let `φ' : W' → G(K) ⋊ Δ` be the restriction of
-`φ : W → G(K) ⋊ Γ`. The composite with `φ` of the representation of `G ⋊ Γ` induced from `M` is
-the representation of `W` induced from the composite of `M` with `φ'`. -/
+the spectrum of `K` be connected, let `M` be an algebraic representation of `G ⋊ Δ`, and let
+`φ' : W' → G(K) ⋊ Δ` be the restriction of `φ : W → G(K) ⋊ Γ` along `ψ : W' → W`. The composite with
+`φ` of the representation of `G ⋊ Γ` induced from `M` is the representation of `W` coinduced along
+`ψ` (`Representation.coind`) from the composite of `M` with `φ'`. -/
 def inducedCompEquiv [ConnectedSpace (PrimeSpectrum K)] (hj : Function.Injective j)
     (h : IsRestriction φ φ' ψ) :
     Representation.Equiv
@@ -181,18 +190,18 @@ def inducedCompEquiv [ConnectedSpace (PrimeSpectrum K)] (hj : Function.Injective
     (isRightTransversal_restrictActing_of_isComplement ρ hj
       (j.range.exists_isComplement_right 1).choose_spec.1) ?_ (fun g ↦ ?_) fun w x hw ↦ ?_
   · ext1 w
-    exact (mapDomain_restrictActing_semidirectPoint ρ (φ' w)).trans
+    exact (mapDomain_restrictActing_semidirectPoint_eq_map ρ (φ' w)).trans
       (congrArg _ (DFunLike.congr_fun h.map_comp w))
   · obtain ⟨⟨n, γ⟩, rfl⟩ := semidirectPoint_surjective ρ g
     obtain ⟨δ, w, hw⟩ := h.exists_mul_eq γ
     let y : LGroup ρ K := ⟨n, γ⟩ * (φ w)⁻¹
     refine ⟨semidirectPoint (ρ.comp j) K ⟨y.left, δ⟩, w, ?_⟩
-    rw [ConstantGroup.mapDomain_restrictActing_semidirectPoint, MonoidHom.comp_apply, ← map_mul]
+    rw [mapDomain_restrictActing_semidirectPoint, MonoidHom.comp_apply, ← map_mul]
     refine congrArg _ (eq_mul_inv_iff_mul_eq.mp ?_)
     exact SemidirectProduct.ext rfl (by simp [← hw])
   · have := (PrimeSpectrum.nonempty_iff_nontrivial (R := K)).mp inferInstance
     obtain ⟨⟨n, δ⟩, rfl⟩ := semidirectPoint_surjective (ρ.comp j) x
-    rw [ConstantGroup.mapDomain_restrictActing_semidirectPoint] at hw
+    rw [mapDomain_restrictActing_semidirectPoint] at hw
     have hw' : φ w = ⟨n, j δ⟩ := semidirectPoint_injective ρ hw
     obtain ⟨w', rfl⟩ := h.mem_range w (by rw [hw']; exact ⟨δ, rfl⟩)
     exact ⟨w', rfl, congrArg _ (SemidirectProduct.ext (by rw [h.map_left, hw'])
@@ -205,6 +214,14 @@ section Weights
 variable [Module.Flat k H] [Module.Finite k M] {K : Type u} [Field K] [Algebra k K] [Algebra ℚ K]
   {W W' N : Type*} [Group W] [Group W'] [CommGroup N] {φ : W →* LGroup ρ K}
   {φ' : W' →* LGroup (ρ.comp j) K} {ψ : W' →* W} {d : W →* N} {q : ℝ} {f : ℕ}
+
+omit [Finite Γ] [Module.Flat k H] [Module.Finite k M] [Algebra ℚ K] in
+/-- If a homomorphism to an L-group has finite image on a set, then so does its composite with an
+algebraic representation. -/
+private theorem finite_image_representation_comp {S : Set W'} (hS : (φ' '' S).Finite) :
+    ((representation (ρ.comp j) K M).comp φ' '' S).Finite := by
+  rw [MonoidHom.coe_comp, Set.image_comp]
+  exact hS.image _
 
 /-- **Integer weights under induction.** Let `φ' : W' → G(K) ⋊ Δ` be the restriction of
 `φ : W → G(K) ⋊ Γ`, with finite image on the kernel of `d ∘ ψ`, for a homomorphism `d` from `W` to a
@@ -220,13 +237,10 @@ theorem isGeometric_representation_induced_comp_iff (hj : Function.Injective j)
         ((representation ρ K (induced (restrictActing ρ j).hom.toCoalgHom M)).comp φ) q ↔
       Representation.IsGeometric ((representation (ρ.comp j) K M).comp φ') (q ^ f) := by
   have := finite_induced_restrictActing ρ hj M
-  have : ψ.range.FiniteIndex := ⟨h.index_range ▸ Subgroup.FiniteIndex.index_ne_zero⟩
+  have := h.finiteIndex_range
   let e := inducedCompEquiv ρ M hj h
-  have := Module.Finite.equiv e.toLinearEquiv
-  have hd' : ((representation (ρ.comp j) K M).comp φ' '' ((d.comp ψ).ker : Set W')).Finite := by
-    rw [MonoidHom.coe_comp, Set.image_comp]
-    exact hd.image _
-  rw [← Representation.isGeometric_coind_iff h.injective hd' hf hq hdψ]
+  rw [← Representation.isGeometric_coind_iff h.injective
+    (finite_image_representation_comp ρ M hd) hf hq hdψ]
   exact ⟨fun hg ↦ hg.of_injective e.symm.toIntertwiningMap e.symm.injective,
     fun hg ↦ hg.of_injective e.toIntertwiningMap e.injective⟩
 
@@ -242,13 +256,10 @@ theorem weightMultiset_representation_induced (hj : Function.Injective j)
     weightMultiset q (representation ρ K (induced (restrictActing ρ j).hom.toCoalgHom M) (φ w)) =
       j.range.index • weightMultiset (q ^ f) (representation (ρ.comp j) K M (φ' w')) := by
   have := finite_induced_restrictActing ρ hj M
-  have : ψ.range.FiniteIndex := ⟨h.index_range ▸ Subgroup.FiniteIndex.index_ne_zero⟩
+  have := h.finiteIndex_range
   let e := inducedCompEquiv ρ M hj h
-  have := Module.Finite.equiv e.toLinearEquiv
-  have hd' : ((representation (ρ.comp j) K M).comp φ' '' ((d.comp ψ).ker : Set W')).Finite := by
-    rw [MonoidHom.coe_comp, Set.image_comp]
-    exact hd.image _
-  have key := Representation.weightMultiset_coind_apply h.injective hd' hf hq hw
+  have key := Representation.weightMultiset_coind_apply h.injective
+    (finite_image_representation_comp ρ M hd) hf hq hw
   rw [h.index_range, ← Representation.Equiv.conj_apply_self w e] at key
   simpa only [weightMultiset_conj, MonoidHom.comp_apply] using key
 

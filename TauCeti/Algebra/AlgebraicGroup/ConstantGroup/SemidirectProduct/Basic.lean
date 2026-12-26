@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.SemidirectProduct
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.BaseChange
 public import Mathlib.CategoryTheory.Endomorphism
 import Mathlib.Tactic.DSimpPercent
+import TauCeti.RingTheory.Flat.Pi
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -202,9 +203,7 @@ def semidirectProductAlgEquiv (ρ : Γ →* Aut H) :
 /-- If `H` is flat, then so is the coordinate algebra of the semidirect product `Spec H ⋊ Γ_R`. -/
 instance flat_coordinateHopfAlgebra (ρ : Γ →* Aut H) [Module.Flat R H] :
     Module.Flat R (action ρ).coordinateHopfAlgebra :=
-  letI := Classical.decEq Γ
-  .of_linearEquiv ((semidirectProductAlgEquiv ρ).toLinearEquiv.trans <|
-    (Finsupp.linearEquivFunOnFinite R H Γ).symm.trans (finsuppLEquivDirectSum R H Γ))
+  .of_linearEquiv (semidirectProductAlgEquiv ρ).toLinearEquiv
 
 /-- On a pure tensor, the function of `semidirectProductAlgEquiv` is a product of values. -/
 @[simp]

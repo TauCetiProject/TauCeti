@@ -307,12 +307,29 @@ noncomputable def inducedPointsHom :
       (induced f.toCoalgHom M)).liftBaseChange_pointCochain_comp_endOfPoint g a) x
     simpa [pointsRepresentation_apply] using h
 
+/-- The value at `g` of the function attached to `x` is the value at `g` of induced functions,
+extended to `A ⊗[R] Ind_f M`. -/
+theorem inducedPointsHom_apply (x : A ⊗[R] induced f.toCoalgHom M) (g : WithConv (C →ₐ[R] A)) :
+    (inducedPointsHom M A f x).val g = (pointCochain M g.ofConv ∘ₗ
+      SMulMemClass.subtype (induced f.toCoalgHom M)).liftBaseChange A x :=
+  (rfl)
+
 /-- The value at `g` of the function attached to `a ⊗ F` is `a • F(g)`. -/
 @[simp]
 theorem inducedPointsHom_tmul_apply (a : A) (F : induced f.toCoalgHom M)
     (g : WithConv (C →ₐ[R] A)) :
     (inducedPointsHom M A f (a ⊗ₜ F)).val g = a • pointCochain M g.ofConv (F : M ⊗[R] C) := by
-  simp [inducedPointsHom]
+  simp [inducedPointsHom_apply]
+
+/-- At the image in `A` of a point `s` with values in `R`, the function attached to a point of
+`Ind_f M` is the base change to `A` of the evaluation at `s`. -/
+theorem inducedPointsHom_apply_mapValue_ofId (x : A ⊗[R] induced f.toCoalgHom M)
+    (s : WithConv (C →ₐ[R] R)) :
+    (inducedPointsHom M A f x).val (AlgHom.mapValue (Algebra.ofId R A) s) =
+      ((TensorProduct.lid R M).toLinearMap ∘ₗ pointCochain M s.ofConv ∘ₗ
+        SMulMemClass.subtype (induced f.toCoalgHom M)).baseChange A x := by
+  rw [inducedPointsHom_apply, AlgHom.mapValue_apply, ofConv_toConv,
+    liftBaseChange_pointCochain_ofId_comp]
 
 end Coind
 

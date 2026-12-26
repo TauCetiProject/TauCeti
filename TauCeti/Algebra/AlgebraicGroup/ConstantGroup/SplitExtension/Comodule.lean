@@ -49,33 +49,21 @@ namespace TauCeti.ConstantGroup
 
 namespace IsSplitExtension
 
-section TensorEquiv
+section TensorExt
 
 variable {R C D Γ : Type*} [CommSemiring R] [CommSemiring C] [HopfAlgebra R C]
   [CommSemiring D] [Bialgebra R D] [Monoid Γ] [Finite Γ] {f : C →ₐc[R] D}
   {s : Γ →* WithConv (C →ₐ[R] R)} {ρ : Representation R Γ D} (h : IsSplitExtension f s ρ)
   {M : Type*} [AddCommMonoid M] [Module R M]
 
-variable (M) in
-/-- An element of `M ⊗ C`, that is, a function on `L` with values in `M`, is a family of functions
-on `N` indexed by `Γ`. -/
-noncomputable def tensorEquiv : M ⊗[R] C ≃ₗ[R] (Γ → M ⊗[R] D) :=
-  h.isRightTransversal.tensorEquiv M
-
-/-- The component at `γ` of a function `l ↦ t l` on `L` is `n ↦ t (n * γ)`. -/
-@[simp]
-theorem tensorEquiv_apply (t : M ⊗[R] C) (γ : Γ) :
-    h.tensorEquiv M t γ = (f.restrictMulRight (s γ)).toLinearMap.lTensor M t :=
-  h.isRightTransversal.tensorEquiv_apply t γ
-
 include h in
 /-- Two functions on `L` with values in `M` are equal if they agree on each translate `N * γ`. -/
 theorem tensor_ext {t t' : M ⊗[R] C}
     (ht : ∀ γ, (f.restrictMulRight (s γ)).toLinearMap.lTensor M t =
       (f.restrictMulRight (s γ)).toLinearMap.lTensor M t') : t = t' :=
-  (h.tensorEquiv M).injective <| funext fun γ ↦ by simpa using ht γ
+  (h.isRightTransversal.tensorEquiv M).injective <| funext fun γ ↦ by simpa using ht γ
 
-end TensorEquiv
+end TensorExt
 
 section Monoid
 
@@ -194,12 +182,12 @@ variable [Comodule R D M] (τ : Representation R Γ M)
 
 /-- The function `n * γ ↦ n • (τ γ m)` on `L`. -/
 private noncomputable def coactOfRepresentation : M →ₗ[R] M ⊗[R] C :=
-  (h.tensorEquiv M).symm.toLinearMap ∘ₗ LinearMap.pi fun γ ↦ coact ∘ₗ τ γ
+  (h.isRightTransversal.tensorEquiv M).symm.toLinearMap ∘ₗ LinearMap.pi fun γ ↦ coact ∘ₗ τ γ
 
 private theorem lTensor_coactOfRepresentation (γ : Γ) (m : M) :
     (f.restrictMulRight (s γ)).toLinearMap.lTensor M (h.coactOfRepresentation τ m) =
       coact (τ γ m) := by
-  rw [← h.tensorEquiv_apply, coactOfRepresentation, LinearMap.comp_apply,
+  rw [← h.isRightTransversal.tensorEquiv_apply, coactOfRepresentation, LinearMap.comp_apply,
     LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, LinearMap.pi_apply,
     LinearMap.comp_apply]
 

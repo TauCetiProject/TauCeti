@@ -14,6 +14,7 @@ public import TauCeti.RepresentationTheory.Coinduced.Precomp
 public import TauCeti.RepresentationTheory.Intertwining
 
 import Mathlib.LinearAlgebra.TensorProduct.Pi
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
 # Cotensor induction from a subgroup of finite index
@@ -42,7 +43,8 @@ representation `M` of `H`. Its elements are the `M`-valued functions `F` on `G` 
   representations of `N`.
 * `TauCeti.Comodule.inducedPiHom`: the morphism from the restriction of `Ind M` to `N` to the direct
   sum of the restrictions of `M` along the `θ i`.
-* `TauCeti.Comodule.inducedPointsEquiv`: induction becomes coinduction on points.
+* `TauCeti.Comodule.inducedPointsEquiv`: induction becomes coinduction on points, if the spectrum of
+  `A` is connected.
 * `TauCeti.Comodule.inducedPointsCompEquiv`: the same after composition with a homomorphism from a
   group `W` to `G(A)`.
 
@@ -108,11 +110,20 @@ private theorem mem_induced_of_tensorEquiv_eq {t : M ⊗[R] C} {m : ι → M}
         Coalgebra.comul ∘ₗ (f.restrictMulRight (s i)).toLinearMap := by
     ext c
     exact (BialgHom.comul_restrictMulRight f (s i) c).symm
-  rw [hs.tensorEquiv_apply, hs.tensorEquiv_apply, ← LinearMap.comp_apply,
-    LinearMap.lTensor_comp_rTensor, ← LinearMap.rTensor_comp_lTensor, LinearMap.comp_apply, hi,
-    LinearMap.lTensor_tensor, LinearMap.comp_apply, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
-    ← LinearMap.lTensor_comp_apply, hf, LinearMap.lTensor_comp_apply, hi, coassoc_symm_apply]
+  -- On the coset of `s i`, the function `(h, g) ↦ h • F(g)` is `(h, h') ↦ h • (h' • m i)`.
+  have hcoact : (f.restrictMulRight (s i)).toLinearMap.lTensor (M ⊗[R] D)
+      ((coact (R := R) (C := D)).rTensor C t) =
+        (coact (R := R) (C := D)).rTensor D (coact (m i)) := by
+    rw [LinearMap.lTensor_rTensor_comm, hi]
+  -- On the coset of `s i`, the function `(h, g) ↦ F(h g)` is `(h, h') ↦ (h h') • m i`.
+  have hcomul : (f.restrictMulRight (s i)).toLinearMap.lTensor (M ⊗[R] D)
+      ((TensorProduct.assoc R M D C).symm
+        (((f.toCoalgHom : C →ₗ[R] D).rTensor C ∘ₗ Coalgebra.comul).lTensor M t)) =
+        (TensorProduct.assoc R M D D).symm (Coalgebra.comul.lTensor M (coact (m i))) := by
+    rw [← hi, ← LinearMap.lTensor_comp_apply, ← hf]
+    simp only [LinearMap.lTensor_tensor, LinearMap.lTensor_comp_apply, LinearMap.comp_apply,
+      LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
+  rw [hs.tensorEquiv_apply, hs.tensorEquiv_apply, hcoact, hcomul, coassoc_symm_apply]
 
 include hs in
 /-- **Induced functions on a disjoint union of cosets.** If `G` is the disjoint union of the cosets
@@ -195,6 +206,45 @@ variable {R C D E M ι : Type*} [CommRing R] [CommSemiring C] [HopfAlgebra R C] 
 variable [Bialgebra R D] [CommSemiring E] [Bialgebra R E] [AddCommMonoid M] [Module R M]
 variable [Comodule R D M] [Module.Flat R C] {f : C →ₐc[R] D}
 
+/-- Let `s a = b s` for points `a` of `G` and `b` of `H`. Then the value at `s` of the translate by
+`a` of an induced function `F` is `b • F(s)`. -/
+private theorem baseChange_eval_endOfPoint {A : Type*} [CommSemiring A] [Algebra R A]
+    {s : WithConv (C →ₐ[R] R)} {a : WithConv (C →ₐ[R] A)} {b : WithConv (D →ₐ[R] A)}
+    (h : AlgHom.mapValue (Algebra.ofId R A) s * a =
+      f.mapDomain b * AlgHom.mapValue (Algebra.ofId R A) s)
+    (x : A ⊗[R] induced f.toCoalgHom M) :
+    ((TensorProduct.lid R M).toLinearMap ∘ₗ pointCochain M s.ofConv ∘ₗ
+        SMulMemClass.subtype (induced f.toCoalgHom M)).baseChange A
+        (endOfPoint (induced f.toCoalgHom M) a.ofConv x) =
+      endOfPoint M b.ofConv (((TensorProduct.lid R M).toLinearMap ∘ₗ pointCochain M s.ofConv ∘ₗ
+        SMulMemClass.subtype (induced f.toCoalgHom M)).baseChange A x) := by
+  -- Points of `G` act on the functions by right translation.
+  have hright : (inducedPointsHom M A f (endOfPoint (induced f.toCoalgHom M) a.ofConv x)).val
+      (AlgHom.mapValue (Algebra.ofId R A) s) =
+        (inducedPointsHom M A f x).val (AlgHom.mapValue (Algebra.ofId R A) s * a) := by
+    rw [← pointsRepresentation_apply, (inducedPointsHom M A f).isIntertwining]
+    simp
+  rw [← inducedPointsHom_apply_mapValue_ofId, ← inducedPointsHom_apply_mapValue_ofId, hright, h,
+    (inducedPointsHom M A f x).property, pointsRepresentation_apply]
+
+/-- Evaluation at a point `s` with `s n = θ(n) s` is compatible with the coactions of `N`. -/
+private theorem rTensor_eval_lTensor_coact {s : WithConv (C →ₐ[R] R)} {g : C →ₐc[R] E}
+    {θ : D →ₐc[R] E}
+    (h : AlgHom.mapValue (Algebra.ofId R E) s * g.mapDomain (toConv (AlgHom.id R E)) =
+      f.mapDomain (toConv (θ : D →ₐ[R] E)) * AlgHom.mapValue (Algebra.ofId R E) s)
+    (F : induced f.toCoalgHom M) :
+    ((TensorProduct.lid R M).toLinearMap ∘ₗ pointCochain M s.ofConv ∘ₗ
+        SMulMemClass.subtype (induced f.toCoalgHom M)).rTensor E
+        ((g : C →ₐ[R] E).toLinearMap.lTensor _ (coact F)) =
+      (θ : D →ₐ[R] E).toLinearMap.lTensor M
+        (coact (TensorProduct.lid R M (pointCochain M s.ofConv F))) := by
+  -- Both sides are values at the point `s n`, for the universal point `n` of `N`.
+  have key := baseChange_eval_endOfPoint h (1 ⊗ₜ F)
+  rw [LinearMap.baseChange_tmul, endOfPoint_one_tmul, endOfPoint_one_tmul, ← pointCochain_rTensor,
+    pointCochain_apply, pointCochain_apply] at key
+  rw [← LinearMap.lTensor_rTensor_comm]
+  simpa [BialgHom.mapDomain_apply] using (TensorProduct.comm R M E).injective key
+
 variable (M) in
 /-- **Evaluation at a point that intertwines two subgroups.** Let `N → G` be a homomorphism dual to
 `g`, and `s` a point of `G` with `s n = θ(n) s` for a homomorphism `θ : N → H`. Evaluation at `s` is
@@ -210,27 +260,7 @@ noncomputable def inducedEvalAt (s : WithConv (C →ₐ[R] R)) (g : C →ₐc[R]
   letI := Corestrict (M := M) θ.toCoalgHom
   { toLinearMap := (TensorProduct.lid R M).toLinearMap ∘ₗ pointCochain M s.ofConv ∘ₗ
       SMulMemClass.subtype (induced f.toCoalgHom M)
-    map_coact := LinearMap.ext fun F ↦ by
-      -- Both sides are values at the point `s n`, for the universal point `n` of `N`.
-      have key := LinearMap.congr_fun ((Subcomodule.subtype
-        (induced f.toCoalgHom M)).liftBaseChange_pointCochain_comp_endOfPoint
-          (AlgHom.mapValue (Algebra.ofId R E) s) (g.mapDomain (toConv (AlgHom.id R E)))) (1 ⊗ₜ F)
-      have hev : (pointCochain M (AlgHom.mapValue (Algebra.ofId R E) s).ofConv ∘ₗ
-          SMulMemClass.subtype (induced f.toCoalgHom M)).liftBaseChange E =
-          ((TensorProduct.lid R M).toLinearMap ∘ₗ pointCochain M s.ofConv ∘ₗ
-            SMulMemClass.subtype (induced f.toCoalgHom M)).baseChange E := by
-        refine TensorProduct.AlgebraTensorModule.ext fun a F ↦ ?_
-        simp [AlgHom.mapValue_apply, pointCochain_ofId_comp, TensorProduct.smul_tmul']
-      rw [h, LinearMap.liftBaseChange_tmul, one_smul, Subcomodule.subtype_toLinearMap, hev,
-        LinearMap.comp_apply, LinearMap.comp_apply, SMulMemClass.subtype_apply,
-        pointCochain_mapDomain_convMul_of_mem_induced f F.property, AlgHom.mapValue_apply,
-        ofConv_toConv, pointCochain_ofId_comp, endOfPoint_one_tmul, endOfPoint_one_tmul,
-        ← pointCochain_rTensor, pointCochain_apply, pointCochain_apply] at key
-      have key' := (TensorProduct.comm R M E).injective key
-      rw [← LinearMap.comp_apply, LinearMap.lTensor_comp_rTensor, ← LinearMap.rTensor_comp_lTensor,
-        LinearMap.comp_apply, BialgHom.mapDomain_apply, ofConv_toConv, ofConv_toConv,
-        AlgHom.id_comp] at key'
-      exact key' }
+    map_coact := LinearMap.ext fun F ↦ rTensor_eval_lTensor_coact h F }
 
 /-- Evaluation at `s` sends an induced function to its value at `s`. -/
 @[simp]
@@ -295,17 +325,6 @@ variable [Bialgebra R D] [AddCommMonoid M] [Module R M] [Finite ι] [Comodule R 
 variable [Module.Flat R C] [CommRing A] [Algebra R A]
 variable {f : C →ₐc[R] D} {s : ι → WithConv (C →ₐ[R] R)} (hs : f.IsRightTransversal s)
 
-/-- At a coset representative, the function attached to a point of the induced module is the base
-change of the evaluation. -/
-private theorem inducedPointsHom_apply_rep (x : A ⊗[R] induced f.toCoalgHom M) (i : ι) :
-    (inducedPointsHom M A f x).val (AlgHom.mapValue (Algebra.ofId R A) (s i)) =
-      (LinearMap.proj i ∘ₗ (inducedEquivPi M hs).toLinearMap).baseChange A x := by
-  induction x with
-  | add x y hx hy => simp only [map_add, Submodule.coe_add, Pi.add_apply, hx, hy]
-  | tmul a F =>
-    rw [inducedPointsHom_tmul_apply, AlgHom.mapValue_apply, ofConv_toConv, pointCochain_ofId_comp]
-    simp [TensorProduct.smul_tmul']
-
 include hs in
 /-- If `G` is the disjoint union of the cosets `H s i` and the spectrum of `A` is connected, then
 the points of the induced module are all functions that are covariant under `H(A)`. -/
@@ -317,7 +336,7 @@ theorem inducedPointsHom_bijective [ConnectedSpace (PrimeSpectrum A)] :
     ((inducedEquivPi M hs).baseChange R A _ _).trans (TensorProduct.piRight R A A fun _ ↦ M)
   have he (x) (i : ι) : e x i =
       (inducedPointsHom M A f x).val (AlgHom.mapValue (Algebra.ofId R A) (s i)) := by
-    rw [inducedPointsHom_apply_rep hs]
+    rw [inducedPointsHom_apply_mapValue_ofId]
     induction x with
     | add x y hx hy => simp only [map_add, Pi.add_apply, hx, hy]
     | tmul a F => simp [e]
@@ -345,10 +364,12 @@ theorem inducedPointsEquiv_apply [ConnectedSpace (PrimeSpectrum A)]
     inducedPointsEquiv M A hs x = inducedPointsHom M A f x :=
   (rfl)
 
-/-- **Induction from a subgroup of finite index along a homomorphism.** Let `φ : W → G(A)` and
+/-- **Induction from a subgroup of finite index along a homomorphism.** Let the points `s i` be a
+right transversal of `H` in `G`, and let the spectrum of `A` be connected. Let `φ : W → G(A)` and
 `φ' : W' → H(A)` be homomorphisms that agree along `ψ : W' → W`, let `G(A) = H(A) φ(W)`, and let
 `W'` map onto the fibre product of `W` and `H(A)` over `G(A)`. Then the composite with `φ` of the
-representation induced from `M` is the coinduction along `ψ` of the composite of `M` with `φ'`. -/
+representation induced from `M` is the coinduction along `ψ` (`Representation.coind`) of the
+composite of `M` with `φ'`. -/
 noncomputable def inducedPointsCompEquiv {R C D M A ι : Type*} [CommRing R] [CommSemiring C]
     [HopfAlgebra R C] [CommSemiring D] [HopfAlgebra R D] [AddCommMonoid M] [Module R M] [Finite ι]
     [Comodule R D M] [Module.Flat R C] [CommRing A] [Algebra R A]
