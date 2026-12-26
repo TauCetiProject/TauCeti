@@ -75,6 +75,8 @@ In the namespace `CochainComplex.SubmoduleFiltration`:
 
 ## Main results
 
+* `homologyFiltration_eq_top_of_F_eq_top`, `homologyFiltration_eq_bot_of_F_eq_bot`: the filtration
+  of the cohomology is everything, or zero, where that of the complex is.
 * `toHomologyGr_eq_zero_iff`: `gr^s Hⁿ(K) = Z_∞^{s,n} / (Z_∞^{s+1,n} + B_∞^{s,n})`.
 * `pageToHomologyGr_surjective`, `pageToHomologyGr_injective`: the limit page is the graded piece.
 * `moduleCatHomologyMap₂_mem_homologyFiltration`: the product on cohomology respects the induced
@@ -267,6 +269,16 @@ theorem range_toHomology (s : ℤ) (n : ℕ) :
 theorem homologyFiltration_le_homologyFiltration {s s' : ℤ} (h : s ≤ s') (n : ℕ) :
     𝓕.homologyFiltration s' n ≤ 𝓕.homologyFiltration s n :=
   moduleCatHomologyImage_mono K n (𝓕.antitone n h)
+
+/-- If every `n`-cochain has filtration `s`, then so has every class in `Hⁿ(K)`. -/
+theorem homologyFiltration_eq_top_of_F_eq_top {s : ℤ} {n : ℕ} (h : 𝓕.F s n = ⊤) :
+    𝓕.homologyFiltration s n = ⊤ := by
+  rw [homologyFiltration, h, moduleCatHomologyImage_top]
+
+/-- If no nonzero `n`-cochain has filtration `s`, then neither has any nonzero class in `Hⁿ(K)`. -/
+theorem homologyFiltration_eq_bot_of_F_eq_bot {s : ℤ} {n : ℕ} (h : 𝓕.F s n = ⊥) :
+    𝓕.homologyFiltration s n = ⊥ := by
+  rw [homologyFiltration, h, moduleCatHomologyImage_bot]
 
 /-- The **graded piece** `gr^s Hⁿ(K) = F^s Hⁿ(K) / F^{s+1} Hⁿ(K)` of the induced filtration. -/
 abbrev homologyGr (s : ℤ) (n : ℕ) : Type v :=
