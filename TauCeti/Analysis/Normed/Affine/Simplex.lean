@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Affine.AddTorsorBases
+public import Mathlib.Analysis.Normed.Lp.PiLp
 import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 import Mathlib.Analysis.Convex.Topology
 import Mathlib.Analysis.Normed.Affine.Isometry
@@ -41,6 +42,8 @@ topologically, with Mathlib's barycentric `Affine.Simplex.interior`.
 * `Affine.Simplex.frontier_interior_closedInterior`: the frontier of the topological interior of
   a closed simplex spanning the ambient affine space is the union of its closed facets; the
   interior of any closed simplex is bounded.
+* `Affine.Simplex.finite_of_affineSpan_eq_top`: a coordinate space spanned by a simplex has finitely
+  many coordinates.
 -/
 
 public section
@@ -71,6 +74,15 @@ end Affine.Triangle
 namespace Affine.Simplex
 
 open Set
+
+/-- A coordinate space `PiLp p (fun _ : ι ↦ k)`, such as `EuclideanSpace ℝ ι`, spanned by a simplex
+has finitely many coordinates. -/
+theorem finite_of_affineSpan_eq_top {k ι : Type*} [DivisionRing k] {p : ENNReal} {n : ℕ}
+    (K : Simplex k (PiLp p fun _ : ι ↦ k) n) (hK : affineSpan k (range K.points) = ⊤) :
+    Finite ι := by
+  classical
+  have := (K.affineBasis hK).finiteDimensional
+  exact (PiLp.linearIndependent_single_one (ι := ι) p k).finite
 
 variable {V P : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [MetricSpace P]
   [NormedAddTorsor V P]
