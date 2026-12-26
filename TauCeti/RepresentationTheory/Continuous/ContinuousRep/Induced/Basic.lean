@@ -58,7 +58,9 @@ coset of `H`.
 * `TauCeti.ContinuousRep.moduleFinite_indV`,
   `TauCeti.ContinuousRep.isModuleTopology_indV_of_finiteIndex`: for `H` of finite index, the
   induced module of a finite module is finite, and carries the module topology when `U` does.
-* `TauCeti.ContinuousRep.finrank_indV`: the induced module has rank `[Γ : H] · rank U`.
+* `TauCeti.ContinuousRep.finrank_indV`: the induced module has rank `|S| · rank U` for a finite
+  right transversal `S`; `TauCeti.ContinuousRep.finrank_indV_of_finiteIndex`: for `H` of finite
+  index, it has rank `[Γ : H] · rank U`.
 * `TauCeti.ContinuousRep.ind_apply_indSingle`: `h • e_u = e_{σ h u}` for `h ∈ H`.
 * `TauCeti.ContinuousRep.Hom.ind_indSingle`: naturality of `e_u`, `f.ind e_u = e_{f u}`.
 * `TauCeti.ContinuousRep.ker_ind`: for `U ≠ 0`, the kernel of `ind H σ` is the normal core in `Γ`
@@ -471,6 +473,15 @@ theorem isModuleTopology_indV_of_finiteIndex [IsModuleTopology A U] :
   haveI hT := (default : H.RightTransversal).property
   haveI := hT.finite_right_iff.2 ‹H.FiniteIndex›
   isModuleTopology_indV σ hH hT
+
+include hH in
+/-- **The rank of the induced module.** For an open subgroup `H` of finite index, the induced
+module of a finite free module `U` has rank `[Γ : H] · rank U`. -/
+theorem finrank_indV_of_finiteIndex [StrongRankCondition A] [Module.Free A U]
+    [Module.Finite A U] : Module.finrank A (indV H σ) = H.index * Module.finrank A U := by
+  have hT := (default : H.RightTransversal).property
+  have := hT.finite_right_iff.2 ‹H.FiniteIndex›
+  rw [finrank_indV σ hH hT, hT.card_right]
 
 end FiniteIndex
 
