@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Topology.ContinuousMap.Compact
+import Mathlib.GroupTheory.Coset.Defs
 public import Mathlib.Topology.Algebra.Group.Pointwise
 public import Mathlib.Topology.MetricSpace.Basic
 public import Mathlib.Topology.Connected.Basic
@@ -62,7 +64,11 @@ theorem exists_pos_le_dist_of_notMem_mul (hq : Continuous q)
     rintro ⟨y, hy, he⟩
     have hyU : y ∈ U := by simpa using (hsep 1 y).mp he.symm
     exact hy.2 ⟨1, mem_interior_iff_mem_nhds.mpr hw, y, hyU, one_mul _⟩
-  obtain ⟨δ, hd, hs⟩ := Metric.mem_nhds_iff.mp ((hl.image hq).isClosed.isOpen_compl.mem_nhds h)
+  have := isCompact_iff_compactSpace.mp hl
+  obtain ⟨δ, hd, hs⟩ := ContinuousMap.exists_pos_le_dist_of_notMem_range
+    (⟨L.domRestrict q, hq.comp continuous_subtypeVal⟩ : C(↥L, _)) (y := q 1) (by
+      rintro ⟨y, hy⟩
+      exact h ⟨y, y.property, hy⟩)
   refine ⟨δ, hd, ?_⟩
   rintro _ ⟨w, hK, v, hv, rfl⟩ he
   have hm : w ∈ L := by
@@ -72,7 +78,7 @@ theorem exists_pos_le_dist_of_notMem_mul (hq : Continuous q)
       (mul_assoc a b v).symm.trans (congrArg (· * v) hab)⟩
   have hv' : q w = q (w * v) := (hsep _ _).mpr (by rw [inv_mul_cancel_left]; exact hv)
   rw [← hv', dist_comm]
-  exact le_of_not_gt fun hdist ↦ hs (Metric.mem_ball.mpr hdist) (mem_image_of_mem _ hm)
+  exact hs ⟨w, hm⟩
 
 /-- A preconnected set that meets both the union of cosets `W * U` and its
 complement contains a point a fixed positive distance from the identity coset. -/
@@ -84,12 +90,9 @@ theorem exists_pos_le_dist_of_isPreconnected (hq : Continuous q)
     (isOpen_interior.mem_nhds (mem_interior_iff_mem_nhds.mpr h1))
   have hs : IsClosed (W * (U : Set G)) := by
     have heq : W * (U : Set G) = q ⁻¹' (q '' W) := by
+      rw [← QuotientGroup.preimage_image_mk_eq_mul]
       ext x
-      constructor
-      · rintro ⟨w, hw', u, hu, rfl⟩
-        exact ⟨w, hw', (hsep _ _).mpr (by rw [inv_mul_cancel_left]; exact hu)⟩
-      · rintro ⟨w, hw', h⟩
-        exact ⟨w, hw', _, (hsep _ _).mp h, mul_inv_cancel_left _ _⟩
+      simp only [mem_preimage, mem_image, hsep, QuotientGroup.eq]
     rw [heq]
     exact (hw.image hq).isClosed.preimage hq
   refine ⟨δ, hd, ?_⟩

@@ -1,0 +1,136 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Topology
+public import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
+public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
+import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Comp
+import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Evaluation
+
+/-!
+# The weak Whitney topology on smooth one-forms
+
+A smooth one-form `α` on a manifold `M` with values in a normed space `F` is a smooth function
+`v ↦ α v` on the tangent bundle `TM`, linear on the fibres
+(`TauCeti.SmoothForm.tangentBundleMap`). The **weak Whitney topology** on smooth one-forms
+(`TauCeti.SmoothForm.weakWhitneyTopology`) is the topology induced by the weak Whitney topology on
+smooth functions `TM → F`: a family of one-forms converges when the functions on `TM` converge with
+all their coordinate derivatives, uniformly on compact sets. Since the functions are linear on the
+fibres, this is uniform convergence on compact subsets of `M` of all derivatives of the coefficients
+of the forms, the `C^∞` topology.
+
+For a finite-dimensional `M` the value `α v` is jointly continuous in `α` and `v`
+(`TauCeti.SmoothForm.continuous_eval_weakWhitney`), and pullback along a smooth map is continuous
+(`TauCeti.SmoothForm.continuous_mpullback_weakWhitney`), because it is composition with the tangent
+map.
+
+Like the weak Whitney topology on maps, this topology is not a global instance: it is available
+after `open scoped TauCeti.ManifoldWeakWhitney`.
+
+## Main definitions
+
+* `TauCeti.SmoothForm.tangentBundleMap`: a smooth one-form as a smooth function on the tangent
+  bundle.
+* `TauCeti.SmoothForm.weakWhitneyTopology`: the weak Whitney topology on smooth one-forms.
+
+## Main results
+
+* `TauCeti.SmoothForm.isEmbedding_tangentBundleMap`: one-forms are a subspace of the smooth
+  functions on the tangent bundle.
+* `TauCeti.SmoothForm.continuous_eval_weakWhitney`: joint continuity of evaluation.
+* `TauCeti.SmoothForm.continuous_mpullback_weakWhitney`: pullback is continuous.
+
+## References
+
+* M. Hirsch, *Differential Topology*, Graduate Texts in Mathematics 33, Springer, 1976,
+  Chapter 2, §1 (the weak topology on smooth maps).
+-/
+
+public section
+
+noncomputable section
+
+open Bundle Function Topology
+open scoped ContDiff Manifold TauCeti.ManifoldWeakWhitney
+
+namespace TauCeti.SmoothForm
+
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  [IsManifold I ∞ M] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- A smooth one-form as a smooth function on the tangent bundle, `v ↦ α v`. -/
+def tangentBundleMap (α : SmoothForm I M F 1) : C^∞⟮I.tangent, TangentBundle I M; 𝓘(ℝ, F), F⟯ where
+  val v := α.val v.proj ![v.snd]
+  property := by
+    have h := ContMDiff.clm_bundle_apply (E₂ := Trivial M F)
+      (v := fun v : TangentBundle I M ↦ v.snd)
+      ((degreeOneEquiv α).contMDiff.comp (contMDiff_proj (TangentSpace I))) contMDiff_id
+    exact fun v ↦ ((contMDiffAt_totalSpace_iff.1 (h v)).2).congr_of_eventuallyEq
+      (.of_forall fun w ↦ (degreeOneEquiv_apply_apply_vec α w.proj w.snd).symm)
+
+@[simp]
+theorem tangentBundleMap_apply (α : SmoothForm I M F 1) (v : TangentBundle I M) :
+    tangentBundleMap α v = α.val v.proj ![v.snd] :=
+  (rfl)
+
+/-- A smooth one-form is determined by its function on the tangent bundle. -/
+theorem tangentBundleMap_injective :
+    Injective (tangentBundleMap : SmoothForm I M F 1 → _) := fun α β h ↦ by
+  refine degreeOneEquiv.injective (ContMDiffSection.ext fun x ↦ ContinuousLinearMap.ext fun v ↦ ?_)
+  simpa using DFunLike.congr_fun h (⟨x, v⟩ : TangentBundle I M)
+
+/-- The function on the tangent bundle of a pullback `f^*α` is that of `α` composed with the tangent
+map of `f`. -/
+theorem tangentBundleMap_mpullback {E' H' M' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+    [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace M'] [ChartedSpace H' M']
+    [IsManifold I' ∞ M'] {f : M → M'} (hf : ContMDiff I I' ∞ f) (α : SmoothForm I' M' F 1) :
+    tangentBundleMap (mpullback f hf α) =
+      (tangentBundleMap α).comp ⟨tangentMap I I' f, hf.contMDiff_tangentMap (by simp)⟩ :=
+  ContMDiffMap.ext fun v ↦ mpullback_apply_one f hf α v.proj v.snd
+
+/-- The **weak Whitney topology** on smooth one-forms: the topology induced by the weak Whitney
+topology on the smooth functions `v ↦ α v` on the tangent bundle. It is a scoped instance in the
+namespace `TauCeti.ManifoldWeakWhitney`. -/
+@[instance_reducible]
+def weakWhitneyTopology : TopologicalSpace (SmoothForm I M F 1) :=
+  .induced tangentBundleMap inferInstance
+
+scoped[TauCeti.ManifoldWeakWhitney] attribute [instance 1100]
+  TauCeti.SmoothForm.weakWhitneyTopology
+
+/-- Smooth one-forms are a subspace of the smooth functions on the tangent bundle. -/
+theorem isEmbedding_tangentBundleMap :
+    IsEmbedding (tangentBundleMap : SmoothForm I M F 1 → _) :=
+  ⟨⟨rfl⟩, tangentBundleMap_injective⟩
+
+/-- The weak Whitney topology on smooth one-forms is Hausdorff. -/
+theorem t2Space_weakWhitney : T2Space (SmoothForm I M F 1) :=
+  isEmbedding_tangentBundleMap.t2Space
+
+scoped[TauCeti.ManifoldWeakWhitney] attribute [instance]
+  TauCeti.SmoothForm.t2Space_weakWhitney
+
+/-- **Evaluation of one-forms is jointly continuous** in the form and the tangent vector. -/
+theorem continuous_eval_weakWhitney [LocallyCompactSpace E] :
+    Continuous fun q : SmoothForm I M F 1 × TangentBundle I M ↦ q.1.val q.2.proj ![q.2.snd] :=
+  ContMDiffMap.continuous_eval_manifoldWeakWhitney.comp
+    (isEmbedding_tangentBundleMap.continuous.prodMap continuous_id)
+
+/-- **Pullback of one-forms along a smooth map is continuous**: it is composition with the tangent
+map. -/
+theorem continuous_mpullback_weakWhitney {E' H' M' : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace M']
+    [ChartedSpace H' M'] [IsManifold I' ∞ M'] [LocallyCompactSpace E] [LocallyCompactSpace E']
+    {f : M → M'} (hf : ContMDiff I I' ∞ f) :
+    Continuous (mpullback f hf : SmoothForm I' M' F 1 → SmoothForm I M F 1) := by
+  refine isEmbedding_tangentBundleMap.isInducing.continuous_iff.2 ?_
+  simp only [comp_def, tangentBundleMap_mpullback]
+  exact ContMDiffMap.continuous_comp_manifoldWeakWhitney.comp
+    (isEmbedding_tangentBundleMap.continuous.prodMk continuous_const)
+
+end TauCeti.SmoothForm

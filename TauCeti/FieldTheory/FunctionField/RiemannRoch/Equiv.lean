@@ -15,7 +15,9 @@ A field isomorphism carrying one constant field onto another identifies places a
 preserves residue-weighted degrees, and induces semilinear isomorphisms of Riemann–Roch spaces.
 Consequently it preserves the genus and the index of specialty. Semilinearity is essential for
 Frobenius: over perfect constants Frobenius is an automorphism of the constants, not generally
-their identity.
+their identity. For an embedding `f` over `k`, an intermediate field and its image under `f` have
+the same genus (`IntermediateField.genus_map`), as do `F` and `f.fieldRange`
+(`AlgHom.genus_fieldRange`).
 
 Divisor transport uses `Finsupp.domCongr` along `Place.equivOfRingEquiv`; no additional divisor
 carrier is introduced. These statements do not require exact constants or a function-field
@@ -117,5 +119,28 @@ theorem Divisor.indexOfSpecialty_domCongr_equivOfRingEquiv (D : Divisor k F) :
   rw [Divisor.indexOfSpecialty_def, Divisor.indexOfSpecialty_def,
     Divisor.dim_domCongr_equivOfRingEquiv, Divisor.degree_domCongr_equivOfRingEquiv,
     genus_eq_of_ringEquiv σ τ h]
+
+section IntermediateField
+
+variable {k F F' : Type*} [Field k] [Field F] [Field F'] [Algebra k F] [Algebra k F']
+
+/-- The top intermediate field of `F / k` has the genus of `F`. -/
+@[simp]
+theorem _root_.IntermediateField.genus_top : genus k (⊤ : IntermediateField k F) = genus k F :=
+  (genus_eq_of_ringEquiv (RingEquiv.refl k) IntermediateField.topEquiv.toRingEquiv
+    (IntermediateField.topEquiv (F := k) (E := F)).commutes).symm
+
+/-- **The image of an intermediate field under an embedding over `k` has the same genus.** -/
+@[simp]
+theorem _root_.IntermediateField.genus_map (E : IntermediateField k F) (f : F →ₐ[k] F') :
+    genus k (E.map f) = genus k E :=
+  genus_eq_of_ringEquiv (RingEquiv.refl k) (E.equivMap f).toRingEquiv (E.equivMap f).commutes
+
+/-- **The image of a field under an embedding over `k` has the same genus.** -/
+@[simp]
+theorem _root_.AlgHom.genus_fieldRange (f : F →ₐ[k] F') : genus k f.fieldRange = genus k F := by
+  rw [AlgHom.fieldRange_eq_map, IntermediateField.genus_map, IntermediateField.genus_top]
+
+end IntermediateField
 
 end TauCeti

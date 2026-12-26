@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Convex.Segment
+public import TauCeti.Analysis.Convex.Segment.Basic
 public import TauCeti.Analysis.Normed.Module.Normalize
 public import TauCeti.Topology.Homotopy.Path
 public import Mathlib.Analysis.Normed.Group.BallSphere
