@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.Multiplier.LinearChangeOfVariables
 public import TauCeti.Analysis.Fourier.Prod
+import all TauCeti.Analysis.Fourier.Multiplier.LinearChangeOfVariables
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.Lp.WithLpVolume
@@ -145,19 +146,9 @@ theorem FourierMultiplierBound.prod_fst (h : FourierMultiplierBound p m C) (hp :
     isFourierSymbol_prod_fst_iff.mpr h.isFourierSymbol
   apply FourierMultiplierBound.of_eLpNorm_le hp hm
   intro a ha hap
-  have hle := eLpNorm_randomized_fourierInv_prod_fst_le
-    (C := C) (ι := Unit) (ν := Measure.dirac ()) (r := fun _ _ ↦ 1)
-    (fun _ ↦ h.isFourierSymbol) (fun _ ↦ aestronglyMeasurable_const)
-    (fun b hb hbp ↦ by
-      simpa only [Fintype.sum_unique, one_smul, Function.comp_def] using
-        (eLpNorm_comp_measurePreserving
-          (h.isFourierSymbol.integrable_apply hb).continuous_fourierInv.aestronglyMeasurable
-          (measurePreserving_fst (ν := Measure.dirac ()))).trans_le
-            (h.memLp_and_eLpNorm_le hb hbp).2) ha hap
-  simp only [Fintype.sum_unique, one_smul] at hle
-  exact (eLpNorm_comp_measurePreserving
-    (hm.integrable_apply ha).continuous_fourierInv.aestronglyMeasurable
-    (measurePreserving_fst (ν := Measure.dirac ()))).symm.trans_le hle
+  exact h.eLpNorm_fourierInv_le_of_randomized_unit fun hb ↦
+    eLpNorm_randomized_fourierInv_prod_fst_le (r := fun _ _ ↦ 1)
+      (fun _ : Unit ↦ h.isFourierSymbol) (fun _ ↦ aestronglyMeasurable_const) hb ha hap
 
 private theorem prod_fst_tensor_bound
     (h : FourierMultiplierBound p (fun ξ : WithLp 2 (E × D) ↦ m ξ.fst) C)

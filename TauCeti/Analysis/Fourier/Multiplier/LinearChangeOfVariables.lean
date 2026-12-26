@@ -152,6 +152,20 @@ theorem eLpNorm_randomized_fourierInv_comp_linearIsometryEquiv_le
 
 end Randomized
 
+-- Specialize a randomized transfer to one multiplier with constant coefficient one.
+private theorem FourierMultiplierBound.eLpNorm_fourierInv_le_of_randomized_unit
+    (h : FourierMultiplierBound p m C) {a : W → X} {b : W → Y}
+    (transfer : (∀ (g : V → X), Integrable g → MemLp (𝓕⁻ g) p volume →
+      eLpNorm (fun z : V × Unit ↦ ∑ _i : Unit, (1 : ℂ) •
+        𝓕⁻ (fun ξ ↦ m ξ (g ξ)) z.1) p (volume.prod (Measure.dirac ())) ≤
+          C * eLpNorm (𝓕⁻ g) p volume) →
+      eLpNorm (fun z : W × Unit ↦ ∑ _i : Unit, (1 : ℂ) • 𝓕⁻ b z.1) p
+        (volume.prod (Measure.dirac ())) ≤ C * eLpNorm (𝓕⁻ a) p volume) :
+    eLpNorm (𝓕⁻ b) p volume ≤ C * eLpNorm (𝓕⁻ a) p volume := by
+  simp only [Fintype.sum_unique, one_smul, Measure.prod_dirac,
+    (measurableEmbedding_prod_mk_right ()).eLpNorm_map_measure, Function.comp_def] at transfer
+  exact transfer fun _ hg hgp ↦ (h.memLp_and_eLpNorm_le hg hgp).2
+
 /-- Transporting a symbol along a linear isometry between Euclidean frequency spaces
 preserves every full-core multiplier bound, including at the extended endpoints. -/
 theorem FourierMultiplierBound.comp_linearIsometryEquiv
@@ -160,24 +174,12 @@ theorem FourierMultiplierBound.comp_linearIsometryEquiv
   have hm := h.isFourierSymbol.comp_quasiMeasurePreserving
     A.measurePreserving.quasiMeasurePreserving
   refine ⟨hm, fun {g} hg hgp ↦ ?_⟩
-  have hle := eLpNorm_randomized_fourierInv_comp_linearIsometryEquiv_le
-    (ι := Unit) (ν := Measure.dirac ()) (r := fun _ _ ↦ 1)
-    (m := fun _ ↦ m) (C := C)
-    (fun b hb hbp ↦ by
-      simpa only [Fintype.sum_unique, one_smul, Function.comp_def] using
-        (eLpNorm_comp_measurePreserving
-          (h.isFourierSymbol.integrable_apply hb).continuous_fourierInv.aestronglyMeasurable
-          (measurePreserving_fst (ν := Measure.dirac ()))).trans_le
-            (h.memLp_and_eLpNorm_le hb hbp).2) A hg hgp
-  simp only [Function.comp_def] at hm
-  simp only [Fintype.sum_unique, one_smul] at hle
-  have hnorm := (eLpNorm_comp_measurePreserving
-    (hm.integrable_apply hg).continuous_fourierInv.aestronglyMeasurable
-    (measurePreserving_fst (ν := Measure.dirac ()))).symm.trans_le hle
+  refine ⟨?_, h.eLpNorm_fourierInv_le_of_randomized_unit fun hb ↦
+    eLpNorm_randomized_fourierInv_comp_linearIsometryEquiv_le
+      (m := fun _ : Unit ↦ m) (r := fun _ _ ↦ 1) hb A hg hgp⟩
   -- Transport membership separately: at exponent zero the seminorm does not determine it.
   obtain ⟨hv, hvp⟩ := integrable_memLp_fourierInv_comp_linearIsometryEquiv A hg hgp
   have hout := (h.memLp_and_eLpNorm_le hv hvp).1
-  refine ⟨?_, hnorm⟩
   simpa only [Function.comp_def, LinearIsometryEquiv.symm_symm, A.symm_apply_apply] using
     (integrable_memLp_fourierInv_comp_linearIsometryEquiv A.symm
       (h.isFourierSymbol.integrable_apply hv) hout).2
