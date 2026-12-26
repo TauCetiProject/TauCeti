@@ -76,13 +76,6 @@ private noncomputable abbrev powObj (n : ℕ) :
     FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R 2) :=
   tensorPow (stdObj R) n
 
-/-- A morphism of representations is additive. The modules underlying objects are additive monoids
-by their structure. -/
-private theorem hom_apply_add {M N : FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R 2)}
-    (f : M ⟶ N) (x y : M) : f (x + y) = f x + f y := by
-  rw [← FGComoduleCat.hom_toLinearMap_apply, map_add, FGComoduleCat.hom_toLinearMap_apply,
-    FGComoduleCat.hom_toLinearMap_apply]
-
 /-! ### The iterated product -/
 
 /-- The constant form `1`. -/
@@ -275,7 +268,9 @@ private theorem whiskerLeft_tensorPowToBinaryForms_tensorPowCup (n : ℕ) (x : p
     -- By the definition of `stdMul`.
     rfl
   rw [← h, ← h]
-  exact (hom_apply_add R (stdObj R ◁ tensorPowToBinaryForms R (n + 1)) _ _).symm.trans
+  -- A morphism `f` is the same function as its underlying comodule morphism `f.hom`, which is
+  -- additive. The same step is used for `s` below.
+  exact (map_add (stdObj R ◁ tensorPowToBinaryForms R (n + 1)).hom _ _).symm.trans
     (congrArg _ (tensorPowCup_apply_add R n x))
 
 /-- A morphism kills the cup exactly when it identifies `e₀ ⊗ (e₁ p)` and `e₁ ⊗ (e₀ p)` for every
@@ -289,7 +284,7 @@ private theorem tensorPowCup_comp_eq_zero_iff (n : ℕ)
       s ((stdObj R ◁ tensorPowToBinaryForms R (n + 1)) (tensorPowCup (stdObj R) n x)) +
           s (stdMul R n 0 1 (tensorPowToBinaryForms R n x)) =
         s (stdMul R n 1 0 (tensorPowToBinaryForms R n x)) :=
-    (hom_apply_add R s _ _).symm.trans
+    (map_add s.hom _ _).symm.trans
       (congrArg s (whiskerLeft_tensorPowToBinaryForms_tensorPowCup R n x))
   refine ⟨fun hs p ↦ ?_, fun h ↦ ConcreteCategory.hom_ext _ _ fun x ↦ ?_⟩
   · obtain ⟨x, rfl⟩ := tensorPowToBinaryForms_surjective R n p
@@ -357,7 +352,7 @@ private theorem comp_binaryFormsDetMulHom_eq_zero (n : ℕ)
         ((stdTensorIso R n).inv ≫ s) ((stdTensorIso R n).hom t) = s t :=
       congrArg s (stdTensorIso_inv_hom_apply R n t)
     let _ : AddCommGroup W := Module.addCommMonoidToAddCommGroup R
-    refine add_eq_right.mp ((hom_apply_add R ((stdTensorIso R n).inv ≫ s) _ _).symm.trans
+    refine add_eq_right.mp ((map_add ((stdTensorIso R n).inv ≫ s).hom _ _).symm.trans
       ((congrArg ((stdTensorIso R n).inv ≫ s)
         (binaryFormsDetMulHom_oneForm_tmul R n p)).trans ?_))
     exact (h3 _).trans (((tensorPowCup_comp_eq_zero_iff R n s).mp hs p).trans (h3 _).symm)
@@ -388,7 +383,7 @@ private theorem exists_eq_mulMor_comp (n : ℕ)
     obtain ⟨z, hz⟩ := (exact_binaryFormsDetMulHom_binaryFormsMulHom _).mp h0
     have h1 : (e.inv ≫ s) x' = (e.inv ≫ s) y' := by
       rw [← sub_add_cancel x' y', ← hz]
-      refine (hom_apply_add R (e.inv ≫ s) _ _).trans ?_
+      refine (map_add (e.inv ≫ s).hom _ _).trans ?_
       exact (congrArg (· + _) (LinearMap.congr_fun hd z)).trans (zero_add _)
     exact (congrArg s (he x)).symm.trans (h1.trans (congrArg s (he y)))
   exact ⟨FGComoduleCat.ofHom (s.hom.descOfSurjective (mulMor R (n + 1)).hom
