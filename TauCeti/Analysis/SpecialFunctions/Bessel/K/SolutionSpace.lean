@@ -11,6 +11,7 @@ public import TauCeti.Analysis.SpecialFunctions.Bessel.PositiveAxisK
 import Mathlib.Analysis.Complex.RealDeriv
 import Mathlib.MeasureTheory.Integral.ExpDecay
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.Analysis.Calculus.Deriv.RescaledProfile
 import TauCeti.Analysis.Complex.IteratedDeriv
 import TauCeti.Analysis.ODE.Complex.Wronskian
 import TauCeti.Analysis.ODE.Wronskian
@@ -84,6 +85,9 @@ For the growth of `I_ν`, write `G(u) = K_ν(u) I_ν(u) − log u`. By the Wrons
 * `Complex.not_isBigO_besselI_exp`: `I_ν(u)` is not `O(e^{a u})` as `u → ∞`, for `a < 1`.
 * `Complex.exists_eqOn_mul_positiveAxisBesselK_of_modified_bessel_ode_of_isBigO`: a solution that is
   `O(e^{a u})` as `u → ∞`, for some `a < 1`, is a constant multiple of `K_ν` on `(0, ∞)`.
+* `Complex.exists_eqOn_mul_sqrt_mul_positiveAxisBesselK_of_deriv_deriv_eq_of_isBigO`: a solution of
+  `g'' = (c² + (ν² - 1/4)/y²) g` on `(0, ∞)` that is `O(e^{a y})` as `y → ∞`, for some `a < c`, is a
+  constant multiple of `√y K_ν(c y)`.
 
 ## References
 
@@ -397,5 +401,63 @@ theorem exists_eqOn_mul_positiveAxisBesselK_of_modified_bessel_ode_of_isBigO
     field_simp
     linear_combination h
   exact not_isBigO_besselI_exp ν (max_lt ha one_pos) hI
+
+/-! ### The equation without first-order term -/
+
+/-- **The decaying solutions of `g'' = (c² + (ν² - 1/4)/y²) g`.** For `c > 0`, a solution
+`g : ℝ → ℂ` on `(0, ∞)` that is `O(e^{a y})` as `y → ∞` for some `a < c`, for instance one of
+polynomial growth, is a constant multiple of `√y K_ν(c y)`. -/
+theorem exists_eqOn_mul_sqrt_mul_positiveAxisBesselK_of_deriv_deriv_eq_of_isBigO {g : ℝ → ℂ}
+    {c : ℝ} (hc : 0 < c) (hg : DifferentiableOn ℝ g (Ioi 0))
+    (hg' : DifferentiableOn ℝ (deriv g) (Ioi 0))
+    (hode : ∀ y : ℝ, 0 < y → deriv (deriv g) y = ((c : ℂ) ^ 2 + (ν ^ 2 - 1 / 4) / y ^ 2) * g y)
+    {a : ℝ} (ha : a < c) (hO : g =O[atTop] fun y ↦ Real.exp (a * y)) :
+    ∃ α : ℂ, EqOn g (fun y ↦ α * √y * positiveAxisBesselK ν (c * y)) (Ioi 0) := by
+  -- the substitution `g(y) = √y h(c y)` gives the modified Bessel equation of order `ν` for `h`
+  have hc0 : (c : ℂ) ≠ 0 := ofReal_ne_zero.mpr hc.ne'
+  set h : ℝ → ℂ := fun u ↦ u ^ (-(1 / 2) : ℝ) • g (u / c)
+  have hh {u : ℝ} (hu : 0 < u) : HasDerivAt h
+      (u ^ (-(1 / 2 + 1) : ℝ) • (-(1 / 2 : ℝ) • g (u / c) + (u / c) • deriv g (u / c))) u := by
+    simpa [h, div_eq_mul_inv] using TauCeti.hasDerivAt_rpow_smul_comp_rpow_smul (1 / 2) 1 c⁻¹ hu
+      (Ψ := g) (hg.differentiableAt (Ioi_mem_nhds (by positivity)))
+  have hh' {u : ℝ} (hu : 0 < u) : HasDerivAt (deriv h) (u ^ (-(1 / 2 + 2) : ℝ) •
+      ((3 / 4 : ℝ) • g (u / c) + -(u / c) • deriv g (u / c) +
+        (u / c) ^ 2 • deriv (deriv g) (u / c))) u := by
+    have hd := TauCeti.hasDerivAt_deriv_rpow_smul_comp_rpow_mul (φ := g) (1 / 2) 1 c⁻¹ hu
+      (eventually_of_mem (Ioi_mem_nhds (by positivity)) fun y hy ↦
+        hg.differentiableAt (Ioi_mem_nhds hy))
+      (hg'.differentiableAt (Ioi_mem_nhds (by positivity)))
+    simp only [Real.rpow_one, ← div_eq_mul_inv] at hd
+    exact hd.congr_deriv (by module)
+  have hbessel (u : ℝ) (hu : 0 < u) :
+      (u : ℂ) ^ 2 * deriv (deriv h) u + u * deriv h u - ((u : ℂ) ^ 2 + ν ^ 2) * h u = 0 := by
+    have hu0 : (u : ℂ) ≠ 0 := ofReal_ne_zero.mpr hu.ne'
+    have h1 : u ^ (-(1 / 2 + 1) : ℝ) = u ^ (-(1 / 2) : ℝ) / u := by
+      rw [neg_add', Real.rpow_sub_one hu.ne']
+    have h2 : u ^ (-(1 / 2 + 2) : ℝ) = u ^ (-(1 / 2) : ℝ) / u ^ 2 := by
+      rw [neg_add', Real.rpow_sub hu, Real.rpow_two]
+    rw [(hh' hu).deriv, (hh hu).deriv, hode _ (div_pos hu hc), h1, h2]
+    simp only [h, real_smul]
+    push_cast
+    field_simp
+    ring
+  have hOh : h =O[atTop] fun u ↦ Real.exp (a / c * u) := by
+    have h1 := (tendsto_rpow_neg_atTop (one_half_pos (α := ℝ))).isBigO_one ℝ
+    refine (h1.smul (hO.comp_tendsto (tendsto_id.atTop_div_const hc))).congr_right fun u ↦ ?_
+    simp only [Function.comp_apply, id, one_smul, mul_div_assoc', div_mul_eq_mul_div]
+  obtain ⟨α, hα⟩ := exists_eqOn_mul_positiveAxisBesselK_of_modified_bessel_ode_of_isBigO
+    (fun u hu ↦ (hh hu).differentiableAt.differentiableWithinAt)
+    (fun u hu ↦ (hh' hu).differentiableAt.differentiableWithinAt)
+    hbessel ((div_lt_one hc).mpr ha) hOh
+  refine ⟨α * √c, fun y hy ↦ ?_⟩
+  have hcy : 0 < c * y := mul_pos hc hy
+  have key := hα (mem_Ioi.mpr hcy)
+  simp only [h, real_smul, mul_div_cancel_left₀ _ hc.ne'] at key
+  have hs : ((√(c * y) : ℝ) : ℂ) * (((c * y) ^ (-(1 / 2) : ℝ) : ℝ) : ℂ) = 1 := by
+    rw [← ofReal_mul, Real.sqrt_eq_rpow, ← Real.rpow_add hcy]
+    norm_num
+  rw [← one_mul (g y), ← hs, mul_assoc, key, Real.sqrt_mul hc.le]
+  push_cast
+  ring
 
 end Complex

@@ -16,6 +16,11 @@ import TauCeti.Analysis.Complex.UpperHalfPlane.SmulDeriv
 import TauCeti.Analysis.Fourier.Decay
 import TauCeti.Analysis.Fourier.FourierCoeffOn
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
+import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
+import TauCeti.MeasureTheory.Integral.Bochner.Holder
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Periodic
+import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
+import TauCeti.RingTheory.RootsOfUnity.Complex.Exp
 
 /-!
 # Fourier modes at a cusp and the mode equation
@@ -41,6 +46,18 @@ with nebentypus `χ` does for `e(ν₀) = cuspMultiplier χ σ`. Then `x ↦ g(x
   by parts over a period, whose boundary terms cancel by the periodicity of the twisted slice,
   turn the `∂ₓ²` term into `-(2πν/w)² g_ν`.
 
+If `f` is measurable, automorphic and square-integrable on `Γ₀(N) \ ℍ`, then every mode is
+square-integrable at infinity: `∫_w^∞ |g_ν(y)|² y⁻² dy < ∞`. Indeed the translates of the cusp strip
+`σ {x + iy | 0 ≤ x < w, y > w}` by the effective group `PΓ₀(N)`, the image of `Γ₀(N)` in
+`PSL(2, ℝ)`, are pairwise disjoint, so the integral of `|f|² dx dy / y²` over the strip is at most
+the integral over a fundamental domain, and `|g_ν(y)|² ≤ w⁻¹ ∫₀^w |g(x + iy)|² dx` by the
+Cauchy–Schwarz inequality.
+
+At the cusp `∞` the frequencies of an automorphic function are the integers. The reflection
+`z ↦ -conj z` exchanges the modes of frequency `n` and `-n`, and the mode of `z ↦ f (d z)` of
+frequency `n` at height `y` is the mode of `f` of frequency `n / d` at height `d y` for `d ∣ n`, and
+`0` otherwise.
+
 The zeroth mode is the constant term (`TauCeti.MaassForms.fourierModeAt_eq_constantTerm`). For a
 nonzero frequency the substitution `g_ν(y) = √y h(2π|ν|y/w)` turns the mode equation into the
 modified Bessel equation of order `√(1/4 - λ)`; this is the route by which the `K`-Bessel
@@ -59,6 +76,16 @@ functions enter the Fourier–Whittaker expansion of a Maass form.
 * `TauCeti.MaassForms.IsMaassForm.hasSum_fourierModeAt` and
   `TauCeti.MaassForms.IsMaassForm.deriv_deriv_fourierModeAt`: the same for a Maass form, at the
   frequencies `ν` with `e(ν) = cuspMultiplier χ σ`.
+* `TauCeti.MaassForms.IsAutomorphic.fourierModeAt_one_reflection`,
+  `TauCeti.MaassForms.IsAutomorphic.fourierModeAt_one_comp_scaleGL_smul`: the modes at `∞` of the
+  reflection and of a dilate.
+* `MeasureTheory.AEStronglyMeasurable.fourierModeAt`: the modes of an almost everywhere strongly
+  measurable function are almost everywhere strongly measurable in `y > 0`.
+* `TauCeti.MaassForms.eNorm_fourierModeAt_sq_le`: the square of a mode is at most the mean of `|f|²`
+  over a period.
+* `TauCeti.MaassForms.IsSquareIntegrable.integrableOn_norm_sq_fourierModeAt_div_sq`: every mode of a
+  measurable square-integrable automorphic function is square-integrable at infinity against
+  `dy / y²`.
 
 ## References
 
@@ -73,7 +100,7 @@ public noncomputable section
 
 open Complex UpperHalfPlane CongruenceSubgroup MeasureTheory Set Filter Topology InnerProductSpace
 open TauCeti.UpperHalfPlane
-open scoped MatrixGroups Real Laplacian
+open scoped MatrixGroups Real Laplacian ENNReal
 
 namespace TauCeti.MaassForms
 
@@ -126,6 +153,169 @@ theorem fourierModeAt_add (hf : Continuous f) (hg : Continuous g) :
   exact intervalIntegral.integral_add
     ((intervalIntegrable_smul_pt hf σ y _ _).continuousOn_mul hc.continuousOn)
     ((intervalIntegrable_smul_pt hg σ y _ _).continuousOn_mul hc.continuousOn)
+
+/-! ### Reflection and dilation at the cusp `∞` -/
+
+/-- **The reflection reverses the modes at `∞`**: for `f` automorphic of any level and an integer
+`n`, the mode of `z ↦ f (-conj z)` of frequency `n` is the mode of `f` of frequency `-n`, at every
+height `y > 0`. -/
+theorem IsAutomorphic.fourierModeAt_one_reflection {M : ℕ} [NeZero M] (hf : IsAutomorphic N χ f)
+    (n : ℤ) (hy : 0 < y) :
+    fourierModeAt M 1 (MaassForms.reflection f) n y = fourierModeAt M 1 f (-n) y := by
+  set k : ℝ → ℂ := fun x ↦ cexp (2 * π * I * n * x) * f (pt x y)
+  have hk : Function.Periodic k 1 := by
+    refine Function.Periodic.mul (fun x ↦ ?_) (hf.periodic_pt y)
+    rw [show 2 * π * I * n * ((x + 1 : ℝ) : ℂ) = 2 * π * I * (n * x + n) by push_cast; ring,
+      exp_two_pi_mul_I_mul_add_intCast, ← mul_assoc]
+  have hJ (x : ℝ) : J • pt x y = pt (-x) y := by
+    ext1
+    rw [coe_J_smul, coe_pt x hy, coe_pt (-x) hy]
+    simp [add_comm]
+  rw [fourierModeAt_one, fourierModeAt_one]
+  calc ∫ x in (0 : ℝ)..1, cexp (-(2 * π * I * (n : ℝ) * x)) * MaassForms.reflection f (pt x y)
+      = ∫ x in (0 : ℝ)..1, k (-x) :=
+        intervalIntegral.integral_congr fun x _ ↦ by simp [k, hJ]
+    _ = ∫ x in (0 : ℝ)..1, k x := hk.intervalIntegral_comp_neg
+    _ = _ := intervalIntegral.integral_congr fun x _ ↦ by simp [k]
+
+/-- The mode at `∞` of a dilate `z ↦ f (d z)` at height `y`, after the substitution `x ↦ d x` and
+the subdivision of `[0, d]` into `d` periods. -/
+private theorem IsAutomorphic.fourierModeAt_one_comp_scaleGL_smul_eq_geom_sum {M : ℕ} [NeZero M]
+    (hf : IsAutomorphic N χ f) (d : ℕ) [NeZero d] (n : ℤ) (hy : 0 < y) :
+    fourierModeAt M 1 (fun z ↦ f (scaleGL d • z)) n y =
+      (d : ℂ)⁻¹ * ((∑ j ∈ Finset.range d, cexp (-(2 * π * I * n / d)) ^ j) *
+        ∫ x in (0 : ℝ)..1, cexp (-(2 * π * I * n * x / d)) * f (pt x (d * y))) := by
+  have hd : (d : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne d)
+  have hdC : (d : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne d)
+  have hdy : 0 < d * y := mul_pos (Nat.cast_pos.mpr (NeZero.pos d)) hy
+  set k : ℝ → ℂ := fun x ↦ cexp (-(2 * π * I * n * x / d)) * f (pt x (d * y))
+  have hper (x : ℝ) : f (pt (x + 1) (d * y)) = f (pt x (d * y)) := hf.periodic_pt (d * y) x
+  have hk (x : ℝ) : k (x + 1) = cexp (-(2 * π * I * n / d)) • k x := by
+    simp only [k, hper x, smul_eq_mul, ← mul_assoc, ← Complex.exp_add]
+    congr 2
+    push_cast
+    ring
+  have hpt (x : ℝ) : scaleGL d • pt x y = pt (d * x) (d * y) := by
+    ext1
+    rw [coe_scaleGL_smul, coe_pt x hy, coe_pt _ hdy]
+    push_cast
+    ring
+  have h := intervalIntegral.integral_add_nsmul_eq_geom_sum_smul hk 0 d
+  rw [zero_add, zero_add, nsmul_one, smul_eq_mul] at h
+  have h2 := intervalIntegral.integral_comp_mul_left (a := 0) (b := 1) k hd
+  rw [mul_zero, mul_one, real_smul, ofReal_inv, ofReal_natCast] at h2
+  rw [fourierModeAt_one, ← h, ← h2]
+  refine intervalIntegral.integral_congr fun x _ ↦ ?_
+  simp only [k, hpt]
+  congr 2
+  push_cast
+  field_simp
+
+/-- **The modes at `∞` of a dilate**: for `f` automorphic of any level, an integer `n` and `y > 0`,
+the mode of `z ↦ f (d z)` of frequency `n` at height `y` is the mode of `f` of frequency `n / d` at
+height `d y` if `d ∣ n`, and `0` otherwise. -/
+theorem IsAutomorphic.fourierModeAt_one_comp_scaleGL_smul {M : ℕ} [NeZero M]
+    (hf : IsAutomorphic N χ f) (d : ℕ) [NeZero d] (n : ℤ) (hy : 0 < y) :
+    fourierModeAt M 1 (fun z ↦ f (scaleGL d • z)) n y =
+      if (d : ℤ) ∣ n then fourierModeAt M 1 f (n / d : ℤ) (d * y) else 0 := by
+  have hd : (d : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne d)
+  -- the sum over the `d` periods is a complete character sum modulo `d`
+  have hsum : ∑ j ∈ Finset.range d, cexp (-(2 * π * I * n / d)) ^ j =
+      if (d : ℤ) ∣ n then (d : ℂ) else 0 := by
+    have h := sum_range_exp_two_pi_I_mul_div d (-n)
+    simp only [dvd_neg] at h
+    rw [← h]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [← Complex.exp_natCast_mul]
+    congr 1
+    push_cast
+    ring
+  rw [hf.fourierModeAt_one_comp_scaleGL_smul_eq_geom_sum d n hy, hsum]
+  split_ifs with hdn
+  · obtain ⟨m, rfl⟩ := hdn
+    rw [Int.mul_ediv_cancel_left _ (Int.natCast_ne_zero.mpr (NeZero.ne d)),
+      inv_mul_cancel_left₀ hd, fourierModeAt_one]
+    refine intervalIntegral.integral_congr fun x _ ↦ ?_
+    congr 2
+    push_cast
+    field_simp
+  · rw [zero_mul, mul_zero]
+
+/-! ### Square-integrability in the cusp -/
+
+/-- The Fourier modes of an almost everywhere strongly measurable function are almost everywhere
+strongly measurable functions of the height `y > 0`. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.fourierModeAt (hf : AEStronglyMeasurable f)
+    (σ : SL(2, ℤ)) (ν : ℝ) :
+    AEStronglyMeasurable (MaassForms.fourierModeAt N σ f ν) (volume.restrict (Ioi 0)) := by
+  have hσ : AEStronglyMeasurable fun z : ℍ ↦ f (σ • z) :=
+    hf.comp_measurePreserving (measurePreserving_smul σ volume)
+  -- in the coordinates `(x, y)`, `f ∘ σ` is measurable on `ℝ × (0, ∞)`
+  have hplane := aestronglyMeasurable_comp_ofComplex hσ
+  rw [← reProdIm_univ_Ioi_zero] at hplane
+  have hprod := hplane.comp_measurePreserving
+    (measurePreserving_measurableEquivRealProd_reProdIm .univ measurableSet_Ioi).symm
+  rw [Measure.restrict_univ] at hprod
+  -- the mode is the integral over a period in `x`
+  have hint := ((by fun_prop : Continuous fun q : ℝ × ℝ ↦
+    cexp (-(2 * π * I * ν * q.2 / cuspWidthGamma0 N σ))).aestronglyMeasurable.mul
+      (hprod.prod_swap.mono_ac (Measure.AbsolutelyContinuous.rfl.prod
+        (Measure.restrict_le_self (s := Ioc 0 (cuspWidthGamma0 N σ : ℝ))).absolutelyContinuous))
+    ).integral_prod_right'
+  refine (hint.const_mul (cuspWidthGamma0 N σ : ℂ)⁻¹).congr (.of_forall fun y ↦ ?_)
+  simp only [fourierModeAt_def, intervalIntegral.integral_of_le (Nat.cast_nonneg _), Pi.mul_apply,
+    Function.comp_apply, Prod.swap_prod_mk, measurableEquivRealProd_symm_apply, pt_def,
+    mk_eq_add_mul_I]
+
+/-- **The square of a mode is at most the mean of `|f|²` over a period**:
+`|g_ν(y)|² ≤ w⁻¹ ∫₀^w |f(σ(x + iy))|² dx`, where `w` is the width of the cusp. -/
+theorem eNorm_fourierModeAt_sq_le (σ : SL(2, ℤ)) (f : ℍ → ℂ) (ν y : ℝ) :
+    ‖fourierModeAt N σ f ν y‖ₑ ^ 2 ≤ (cuspWidthGamma0 N σ : ℝ≥0∞)⁻¹ *
+      ∫⁻ x in Ico (0 : ℝ) (cuspWidthGamma0 N σ), ‖f (σ • pt x y)‖ₑ ^ 2 := by
+  rcases (cuspWidthGamma0 N σ).eq_zero_or_pos with hw | hw
+  · simp [fourierModeAt_def, hw]
+  have hw0 : (cuspWidthGamma0 N σ : ℝ≥0∞) ≠ 0 := by exact_mod_cast hw.ne'
+  have hinv : ‖(cuspWidthGamma0 N σ : ℂ)⁻¹‖ₑ = (cuspWidthGamma0 N σ : ℝ≥0∞)⁻¹ := by
+    rw [eNorm_inv (Nat.cast_ne_zero.mpr hw.ne'), ← ofReal_norm, norm_natCast,
+      ENNReal.ofReal_natCast]
+  have hexp (x : ℝ) : ‖cexp (-(2 * π * I * ν * x / cuspWidthGamma0 N σ)) * f (σ • pt x y)‖ₑ =
+      ‖f (σ • pt x y)‖ₑ := by
+    rw [eNorm_mul, show -(2 * π * I * ν * x / cuspWidthGamma0 N σ) =
+      ((-(2 * π * ν * x / cuspWidthGamma0 N σ) : ℝ) : ℂ) * I by push_cast; ring,
+      eNorm_exp_ofReal_mul_I, one_mul]
+  -- the Cauchy–Schwarz inequality over the period
+  have hcs := MeasureTheory.eNorm_integral_sq_le_of_ae_compl_eq_zero (S := univ)
+    (μ := volume.restrict (Ioc (0 : ℝ) (cuspWidthGamma0 N σ)))
+    (g := fun x : ℝ ↦ cexp (-(2 * π * I * ν * x / cuspWidthGamma0 N σ)) * f (σ • pt x y)) (by simp)
+  simp only [hexp, Measure.restrict_univ, Measure.restrict_apply_univ, Real.volume_Ioc,
+    sub_zero, ENNReal.ofReal_natCast] at hcs
+  rw [fourierModeAt_def, intervalIntegral.integral_of_le (Nat.cast_nonneg _), eNorm_mul, mul_pow,
+    hinv, restrict_Ico_eq_restrict_Ioc]
+  refine (mul_le_mul_right hcs _).trans_eq ?_
+  rw [sq, mul_assoc, ENNReal.inv_mul_cancel_left hw0 (ENNReal.natCast_ne_top _)]
+
+/-- **The modes of a square-integrable automorphic function are square-integrable at infinity**: if
+`f` is moreover almost everywhere strongly measurable, then `∫_w^∞ |g_ν(y)|² y⁻² dy < ∞` for every
+real frequency `ν`, where `w` is the width of the cusp. -/
+theorem IsSquareIntegrable.integrableOn_norm_sq_fourierModeAt_div_sq [NeZero N]
+    (hf : IsSquareIntegrable N f) (hfa : IsAutomorphic N χ f) (hfm : AEStronglyMeasurable f)
+    (σ : SL(2, ℤ)) (ν : ℝ) :
+    IntegrableOn (fun y ↦ ‖fourierModeAt N σ f ν y‖ ^ 2 / y ^ 2)
+      (Ioi (cuspWidthGamma0 N σ : ℝ)) := by
+  have hw : (cuspWidthGamma0 N σ : ℝ≥0∞) ≠ 0 := by
+    exact_mod_cast (cuspWidthGamma0_pos N σ).ne'
+  have hm := (hfm.fourierModeAt (N := N) σ ν).mono_measure
+    (Measure.restrict_mono (Ioi_subset_Ioi (Nat.cast_nonneg (cuspWidthGamma0 N σ))) le_rfl)
+  refine ⟨(hm.norm.pow 2).div₀ (by fun_prop), ?_⟩
+  rw [hasFiniteIntegral_iff_eNorm]
+  refine lt_of_le_of_lt ?_ (ENNReal.mul_lt_top (ENNReal.inv_lt_top.mpr (pos_iff_ne_zero.mpr hw))
+    (hf.lintegral_smul_pt_lt_top hfa σ))
+  rw [← lintegral_const_mul' _ _ (ENNReal.inv_ne_top.mpr hw)]
+  refine lintegral_mono fun y ↦ ?_
+  rw [div_eq_inv_mul, eNorm_mul, eNorm_pow, eNorm_norm, ← ofReal_norm,
+    Real.norm_of_nonneg (by positivity), mul_left_comm]
+  gcongr
+  exact eNorm_fourierModeAt_sq_le σ f ν y
 
 /-! ### Calculus in the coordinates `x + iy` -/
 
