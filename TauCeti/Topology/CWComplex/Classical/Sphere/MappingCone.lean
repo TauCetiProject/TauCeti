@@ -55,6 +55,10 @@ the Hopf fibration `S³ → S²` this is the complex projective plane.
 * `TauCeti.sphereMappingCone f`: the space obtained by attaching the unit ball along `f`.
 * `TauCeti.sphereMappingConeCompMap f g`: the map from the space attached along `f ∘ g` to the one
   attached along `f`, the identity on the sphere and the cone over `g` on the ball.
+* `TauCeti.sphereMappingConeIncl f`: the inclusion `a ↦ (a, 0)` of the sphere.
+* `TauCeti.sphereMappingConeCompLeftMap f g`: for a map `g : S(F) → S(G)` of spheres, the map
+  from the space attached along `f` to the one attached along `g ∘ f`, which is `g` on the sphere
+  and the identity on the ball.
 * `TauCeti.sphereMappingConeTopCellMap f`: the characteristic map of the `(k + 1)`-cell.
 * `TauCeti.sphereMappingConeCWComplex h hk f`: the CW structure, which is finite
   (`TauCeti.finite_sphereMappingConeCWComplex`) with cells in dimensions `0`, `n` and `k + 1`
@@ -194,6 +198,70 @@ theorem coe_sphereMappingConeCompMap_apply (p : sphereMappingCone (f.comp g)) :
   (rfl)
 
 end DiskMap
+
+section CompLeft
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
+  [NormedSpace ℝ F] (f : C(sphere (0 : E) 1, sphere (0 : F) 1))
+
+/-- The inclusion `a ↦ (a, 0)` of the unit sphere `S(F)` into the space
+`TauCeti.sphereMappingCone f` obtained by attaching the ball along `f`. -/
+def sphereMappingConeIncl : C(sphere (0 : F) 1, sphereMappingCone f) where
+  toFun a := ⟨((a : F), 0), (mem_sphereMappingCone f).2 (Or.inl ⟨a, a.property, rfl⟩)⟩
+  continuous_toFun := (continuous_subtypeVal.prodMk continuous_const).subtype_mk _
+
+@[simp]
+theorem coe_sphereMappingConeIncl_apply (a : sphere (0 : F) 1) :
+    (sphereMappingConeIncl f a : F × E) = ((a : F), 0) :=
+  (rfl)
+
+variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+  (g : C(sphere (0 : F) 1, sphere (0 : G) 1))
+
+/-- The cone over `g` carries the disk attached along `f` to the disk attached along `g ∘ f`. -/
+theorem sphereMappingConeDiskMap_comp_left (x : E) :
+    (g.sphereCone (sphereMappingConeDiskMap f x).1, (sphereMappingConeDiskMap f x).2) =
+      sphereMappingConeDiskMap (g.comp f) x := by
+  refine Prod.ext ?_ rfl
+  rw [sphereMappingConeDiskMap_fst, sphereMappingConeDiskMap_fst, ContinuousMap.coe_sphereCone]
+  exact sphereCone_sphereCone _ f x
+
+/-- The map `S(F) ∪_f D(E) → S(G) ∪_{g ∘ f} D(E)`, `(p, e) ↦ (C g p, e)`, which is `g` on `S(F)`
+(`TauCeti.sphereMappingConeCompLeftMap_comp_sphereMappingConeIncl`) and carries the attached disk
+identically onto the attached disk (`TauCeti.sphereMappingConeDiskMap_comp_left`). -/
+def sphereMappingConeCompLeftMap : C(sphereMappingCone f, sphereMappingCone (g.comp f)) where
+  toFun p := ⟨(g.sphereCone (p : F × E).1, (p : F × E).2), by
+    obtain ⟨a, ha, hp⟩ | ⟨x, hx, hp⟩ := (mem_sphereMappingCone _).1 p.property <;> rw [← hp]
+    -- a point `(a, 0)` of the sphere moves along `g`, and a point of the disk stays where it is
+    · refine (mem_sphereMappingCone _).2 (Or.inl ⟨g ⟨a, ha⟩, (g ⟨a, ha⟩).property, ?_⟩)
+      rw [← ContinuousMap.sphereCone_apply_coe g ⟨a, ha⟩]
+    · rw [sphereMappingConeDiskMap_comp_left]
+      exact (mem_sphereMappingCone _).2 (Or.inr ⟨x, hx, rfl⟩)⟩
+  continuous_toFun := by fun_prop
+
+/-- `TauCeti.sphereMappingConeCompLeftMap f g` applies the cone over `g` to the first coordinate
+and keeps the second. -/
+@[simp]
+theorem coe_sphereMappingConeCompLeftMap_apply (p : sphereMappingCone f) :
+    (sphereMappingConeCompLeftMap f g p : G × E) = (g.sphereCone (p : F × E).1, (p : F × E).2) :=
+  (rfl)
+
+/-- On the sphere, `TauCeti.sphereMappingConeCompLeftMap f g` is `g`: it sends `(a, 0)` to
+`(g a, 0)`. -/
+@[simp]
+theorem sphereMappingConeCompLeftMap_sphereMappingConeIncl_apply (a : sphere (0 : F) 1) :
+    sphereMappingConeCompLeftMap f g (sphereMappingConeIncl f a) =
+      sphereMappingConeIncl (g.comp f) (g a) := by
+  apply Subtype.ext
+  simp
+
+/-- On the sphere, `TauCeti.sphereMappingConeCompLeftMap f g` is `g`. -/
+theorem sphereMappingConeCompLeftMap_comp_sphereMappingConeIncl :
+    (sphereMappingConeCompLeftMap f g).comp (sphereMappingConeIncl f) =
+      (sphereMappingConeIncl (g.comp f)).comp g :=
+  ContinuousMap.ext (sphereMappingConeCompLeftMap_sphereMappingConeIncl_apply f g)
+
+end CompLeft
 
 variable {ι : Type u} [Fintype ι] {n k : ℕ} (h : Fintype.card ι = n + 1) (hk : n ≤ k)
   (f : C(sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1, sphere (0 : EuclideanSpace ℝ ι) 1))

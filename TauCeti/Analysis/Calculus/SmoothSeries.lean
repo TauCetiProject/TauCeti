@@ -72,6 +72,9 @@ converges to a smooth function, although no `f n` needs to be smooth.
 * `TauCeti.contDiffOn_one_tsum_of_isPreconnected`: a series of functions with continuous
   derivatives on an open preconnected set, summable at one point and with summable bounds on the
   derivatives over the set, is `C¹` there.
+* `TauCeti.fderiv_fderiv_tsum_of_isPreconnected`: on an open preconnected set, the second
+  derivative of a series of `C²` functions with summable bounds on their first and second
+  derivatives over the set is the sum of the second derivatives.
 
 ## Composition with a smooth map
 
@@ -340,6 +343,30 @@ theorem contDiffOn_one_tsum_of_isPreconnected (hu : Summable u) (hs : IsOpen s)
   (contDiffAt_one_iff.2 ⟨fun y ↦ ∑' n, f' n y, s, hs.mem_nhds hx,
     continuousOn_tsum hf'c hu hf', fun _ hy ↦
       hasFDerivAt_tsum_of_isPreconnected hu hs h's hf hf' hx₀ hf0 hy⟩).contDiffWithinAt
+
+/-- **The second derivative of a series on an open set.** Let `s` be an open preconnected set on
+which every term `f n` of a series is `C²`, with first and second derivatives bounded on `s` by
+`u n` and `v n` for summable `u` and `v`. If the series converges at one point of `s`, then at
+every point of `s` the second derivative of its sum is the sum of the second derivatives. Neither
+the terms nor the bounds are asked for outside `s`. -/
+theorem fderiv_fderiv_tsum_of_isPreconnected {v : α → ℝ} {x : E} (hu : Summable u)
+    (hv : Summable v) (hs : IsOpen s) (h's : IsPreconnected s) (hf : ∀ n, ContDiffOn 𝕜 2 (f n) s)
+    (hf' : ∀ n x, x ∈ s → ‖fderiv 𝕜 (f n) x‖ ≤ u n)
+    (hf'' : ∀ n x, x ∈ s → ‖fderiv 𝕜 (fderiv 𝕜 (f n)) x‖ ≤ v n) (hx₀ : x₀ ∈ s)
+    (hf0 : Summable fun n ↦ f n x₀) (hx : x ∈ s) :
+    fderiv 𝕜 (fderiv 𝕜 fun y ↦ ∑' n, f n y) x = ∑' n, fderiv 𝕜 (fderiv 𝕜 (f n)) x := by
+  have hd : ∀ n y, y ∈ s → HasFDerivAt (f n) (fderiv 𝕜 (f n) y) y := fun n y hy ↦
+    (((hf n).contDiffAt (hs.mem_nhds hy)).differentiableAt (by norm_num)).hasFDerivAt
+  have hdd : ∀ n y, y ∈ s → HasFDerivAt (fderiv 𝕜 (f n)) (fderiv 𝕜 (fderiv 𝕜 (f n)) y) y :=
+    fun n y hy ↦ ((((hf n).contDiffAt (hs.mem_nhds hy)).fderiv_right (m := 1)
+      (by norm_num)).differentiableAt one_ne_zero).hasFDerivAt
+  -- On `s`, the derivative of the sum is the sum of the derivatives.
+  have h1 : fderiv 𝕜 (fun y ↦ ∑' n, f n y) =ᶠ[𝓝 x] fun y ↦ ∑' n, fderiv 𝕜 (f n) y :=
+    Filter.eventually_of_mem (hs.mem_nhds hx) fun y hy ↦
+      (hasFDerivAt_tsum_of_isPreconnected hu hs h's hd hf' hx₀ hf0 hy).fderiv
+  rw [h1.fderiv_eq]
+  exact (hasFDerivAt_tsum_of_isPreconnected hv hs h's hdd hf'' hx₀
+    (.of_norm_bounded hu fun n ↦ hf' n x₀ hx₀) hx).fderiv
 
 end OpenSet
 

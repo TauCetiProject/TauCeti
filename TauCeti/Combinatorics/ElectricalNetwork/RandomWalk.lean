@@ -206,6 +206,19 @@ theorem walk_apply_singleton_eq_zero_of_cond_eq_zero {x y : V} (hne : y ≠ x)
   · simp [N.walkPMF_of_tsum_eq_top htop, hne]
   · simp [N.walkPMF_apply_of_tsum_ne_zero_of_ne_top h0 htop, hc]
 
+/-- The walk leaves a vertex only along an edge of the graph of the network: if it steps from
+`x` to a different vertex `y` with nonzero probability, then `x` and `y` are adjacent. -/
+theorem adj_of_walk_apply_singleton_ne_zero {x y : V} (hxy : x ≠ y) (h : N.walk x {y} ≠ 0) :
+    N.graph.Adj x y := by
+  refine N.graph_adj.2 ⟨hxy, ?_⟩
+  rw [walk_apply_singleton_eq_walkPMF] at h
+  -- Where the walk stays put, it gives `y ≠ x` probability `0`.
+  have hpure : N.walkPMF x ≠ PMF.pure x := fun hx => h (by simp [hx, hxy.symm])
+  have h0 : ∑' z, ENNReal.ofReal (N.cond x z) ≠ 0 := fun h0 => hpure (N.walkPMF_of_tsum_eq_zero h0)
+  have htop : ∑' z, ENNReal.ofReal (N.cond x z) ≠ ∞ := fun ht => hpure (N.walkPMF_of_tsum_eq_top ht)
+  rw [N.walkPMF_apply_of_tsum_ne_zero_of_ne_top h0 htop] at h
+  exact ENNReal.ofReal_pos.1 (pos_iff_ne_zero.2 (left_ne_zero_of_mul h))
+
 /-- If the conductances at every vertex have finite `ℝ≥0∞`-sum (automatic on a finite vertex
 type), a vertex reaches, for the walk, every vertex joined to it by a walk in the graph of the
 network. -/

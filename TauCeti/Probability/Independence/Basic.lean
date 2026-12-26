@@ -71,6 +71,10 @@ independence hypothesis already makes `μ` a probability measure. For rows of in
 variables of length at most `N`, the measure that some row has at least `q` entries of norm above
 `R` is at most `card ι * N ^ q * τ ^ q`, where `τ` bounds each entry tail
 (`TauCeti.Probability.measure_exists_le_card_filter_lt_norm_le`).
+
+If each event `B k` is independent of the event `{σ = k}`, where `σ` is a random index with
+countably many values, then the event `B σ` is at most as likely as the most likely of the `B k`
+(`TauCeti.Probability.measure_mem_le_of_indepSet`).
 -/
 
 public section
@@ -120,6 +124,36 @@ theorem measure_exists_le_card_filter_mem_le {κ : ι → Type*} [Fintype ι]
     (measure_inter_exists_le_card_filter_mem_le univ E q fun i S hS ↦ by
       rw [univ_inter, (hE i).meas_biInter, ← hS, ← Finset.prod_const]
       exact Finset.prod_le_prod fun j _ ↦ hp i j)
+
+/-- **An event chosen at random, independently of the choice.** Let `σ` be a random index in a
+countable type such that every event `{σ = k}` is measurable. For every value `k` of `σ`, let
+the event `B k` be independent of `{σ = k}` and have measure at most `η`. Then the event
+`ω ∈ B (σ ω)` has measure at most `η`. The sets `B k` need not be measurable. -/
+theorem measure_mem_le_of_indepSet {κ : Type*} [Countable κ] {σ : Ω → κ}
+    (hσ : ∀ k, MeasurableSet (σ ⁻¹' {k})) {B : κ → Set Ω} {η : ℝ≥0∞}
+    (hind : ∀ k ∈ range σ, IndepSet (B k) (σ ⁻¹' {k}) μ) (hB : ∀ k ∈ range σ, μ (B k) ≤ η) :
+    μ {ω | ω ∈ B (σ ω)} ≤ η := by
+  let S : ℝ≥0∞ := ⨆ k ∈ range σ, μ (B k)
+  -- Independence makes the total mass act as `1` on `S`.
+  have hS : S * μ univ = S := by
+    simp only [S, ENNReal.iSup_mul]
+    refine iSup_congr fun k ↦ iSup_congr fun hk ↦ ?_
+    simpa using ((Indep_iff _ _ _).1 (hind k hk) (B k) univ
+      (MeasurableSpace.measurableSet_generateFrom rfl) .univ).symm
+  calc μ {ω | ω ∈ B (σ ω)} ≤ μ (⋃ k, B k ∩ σ ⁻¹' {k}) :=
+        measure_mono fun ω hω ↦ mem_iUnion.2 ⟨σ ω, hω, rfl⟩
+    _ ≤ ∑' k, μ (B k ∩ σ ⁻¹' {k}) := measure_iUnion_le _
+    _ ≤ ∑' k, S * μ (σ ⁻¹' {k}) := by
+        refine tsum_le_tsum fun k ↦ ?_
+        by_cases hk : k ∈ range σ
+        · rw [(hind k hk).measure_inter_eq_mul]
+          gcongr
+          exact le_iSup₂_of_le k hk le_rfl
+        · simp [preimage_singleton_eq_empty.2 hk]
+    _ = S * μ univ := by
+        rw [ENNReal.tsum_mul_left, ← tsum_univ,
+          tsum_measure_preimage_singleton countable_univ fun k _ ↦ hσ k, preimage_univ]
+    _ ≤ η := hS.trans_le (iSup₂_le hB)
 
 variable [IsProbabilityMeasure μ]
 
