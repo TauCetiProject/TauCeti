@@ -133,7 +133,6 @@ lemma restrictedDiagonalMap_diagonalExtension (σ : bisimplex.obj n ⟶ X) :
   rw [inclusion_extend, Category.assoc]
 
 /-- Evaluating the extension at the identity recovers the given bisimplex. -/
-@[simp]
 lemma diagonalExtension_app_id (σ : bisimplex.obj n ⟶ X) :
     (diagonalExtension σ).app (op n) (𝟙 _) = σ := by
   have h : extend (𝟙 (compactificationBisimplex.{u}.obj n)) = 𝟙 _ := by

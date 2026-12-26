@@ -65,7 +65,6 @@ lemma cartesianNerveIsoDiagonal_hom_app_apply (F : (cartesianNerve C E₁ E₂).
       (bisimplexHomEquiv (cartesianBiNerve C E₁ E₂) n.unop).symm F :=
   bisimplexOpCompYonedaObjIso_inv_app_apply (cartesianBiNerve C E₁ E₂) (n := n) F
 
-@[simp]
 lemma cartesianNerveIsoDiagonal_inv_app_apply
     (τ : bisimplex.obj n.unop ⟶ cartesianBiNerve C E₁ E₂) :
     (cartesianNerveIsoDiagonal C E₁ E₂).inv.app n τ =
@@ -74,7 +73,6 @@ lemma cartesianNerveIsoDiagonal_inv_app_apply
 
 /-- The map represented by a grid evaluates a pair of monotone maps by reindexing
 independently along the two coordinates. -/
-@[simp]
 lemma cartesianNerveIsoDiagonal_hom_app_app_coe (F : (cartesianNerve C E₁ E₂).obj n)
     (x : (bisimplex.{max u v}.obj n.unop).obj pq) :
     (((cartesianNerveIsoDiagonal C E₁ E₂).hom.app n F).app pq x).val =

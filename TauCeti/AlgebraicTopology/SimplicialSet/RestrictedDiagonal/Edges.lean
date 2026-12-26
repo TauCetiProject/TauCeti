@@ -149,7 +149,6 @@ public lemma edgeEquiv_apply_coe (τ : (restrictedDiagonal X) _⦋1⦌) :
   (rfl)
 
 /-- Restriction sends the diagonal square to its top and right edges. -/
-@[simp]
 public lemma edgeEquiv_restrictedDiagonalMap_app (σ : bisimplex.obj ⦋1⦌ ⟶ X) :
     (edgeEquiv X ((restrictedDiagonalMap X).app (op ⦋1⦌) σ)).val =
       (X.map ((SimplexCategory.δ 1).op ×ₘ 𝟙 (op ⦋1⦌)) (bisimplexHomEquiv X ⦋1⦌ σ),
