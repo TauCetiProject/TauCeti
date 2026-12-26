@@ -11,6 +11,7 @@ import Mathlib.Analysis.Normed.Algebra.Ultra
 import TauCeti.Algebra.BigOperators.Group.Finset.Piecewise
 import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Analysis.Polynomial.Ultra
+import TauCeti.NumberTheory.Padics.Distribution.Amice.Norm
 
 /-!
 # Baker's auxiliary series on the diagonal
@@ -233,10 +234,9 @@ theorem norm_coeff_diagonalAuxiliarySeries_monomial_mul_pow_le [DecidableEq ι]
       (div_nonneg (by positivity) hr₀.le) fun o _ ↦ ?_
     exact (IsUltrametricDist.norm_nsmul_le _ _).trans ((le_div_iff₀ hr₀).2 (hℓr o))
   have hℓ₁ (o : Option ι) : ‖ℓ o‖ ≤ 1 := by
-    have hρ₁ : (p : ℝ) ^ (-(p - 1 : ℝ)⁻¹) ≤ 1 :=
-      Real.rpow_le_one_of_one_le_of_nonpos (by exact_mod_cast (Fact.out : p.Prime).one_le)
-        (neg_nonpos.2 <| inv_nonneg.2 <| sub_nonneg.2 <| by
-          exact_mod_cast (Fact.out : p.Prime).one_le)
+    have hρ₁ : (p : ℝ) ^ (-(p - 1 : ℝ)⁻¹) ≤ 1 := by
+      simpa only [amiceRadius_def, pow_zero, mul_one, one_div] using
+        (amiceRadius_lt_one (p := p) 0).le
     nlinarith [hℓr o, norm_nonneg (ℓ o)]
   have ha (t : Fin (L + 1) × (Option ι → Fin (L + 1))) : ‖(t.2 none : L₀) * β₀‖ ≤ B := by
     rw [norm_mul]
