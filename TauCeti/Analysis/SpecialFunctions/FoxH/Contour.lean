@@ -74,14 +74,10 @@ private theorem eventually_kernel_le (P : FoxHParams) (u v : ℝ)
       (fun z => (Gamma z)⁻¹) (π / 2) (fun z a b => by
     obtain ⟨C, _, K, h⟩ := exists_norm_inv_Gamma_add_vertical_strip_le z a b
     exact ⟨C, K, 0, fun x hx t _ => h x hx t⟩)
-  have h₁ := hN Prod.fst Prod.snd P.bTop (fun _ hp => (P.bTop_pos hp).ne')
-    (lt_add_of_pos_right _ he)
-  have h₂ := hN (1 - ·.1) (-·.2) P.aTop (fun _ hp => neg_ne_zero.mpr (P.aTop_pos hp).ne')
-    (lt_add_of_pos_right _ he)
-  have h₃ := hD (1 - ·.1) (-·.2) P.bBot (fun _ hp => neg_ne_zero.mpr (P.bBot_pos hp).ne')
-    (lt_add_of_pos_right _ he)
-  have h₄ := hD Prod.fst Prod.snd P.aBot (fun _ hp => (P.aBot_pos hp).ne')
-    (lt_add_of_pos_right _ he)
+  have h₁ := hN Prod.fst Prod.snd P.bTop (lt_add_of_pos_right _ he)
+  have h₂ := hN (1 - ·.1) (-·.2) P.aTop (lt_add_of_pos_right _ he)
+  have h₃ := hD (1 - ·.1) (-·.2) P.bBot (lt_add_of_pos_right _ he)
+  have h₄ := hD Prod.fst Prod.snd P.aBot (lt_add_of_pos_right _ he)
   filter_upwards [h₁, h₂, h₃, h₄] with t h₁ h₂ h₃ h₄
   intro x hx
   simp only [ofReal_neg, neg_mul, ← sub_eq_add_neg] at h₂ h₃
