@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.GroupTheory.QuotientGroup.Basic
+public import Mathlib.SetTheory.Cardinal.Finite
 
 /-!
 # The third isomorphism theorem for coset spaces
@@ -29,6 +31,8 @@ themselves, so it cannot reindex a family.
   `(G ⧸ N) ⧸ H.map (mk' N) ≃ G ⧸ (H ⊔ N)`, sending the class of `g` to the class of `g`.
 * `QuotientGroup.quotientEquivQuotientMapOfLE`: for `N ≤ H`, the bijection
   `G ⧸ H ≃ (G ⧸ N) ⧸ H.map (mk' N)` in the direction of the quotient map `G → G ⧸ N`.
+* `Subgroup.natCard_fixedBy_map_mk'` shows that for `N ≤ H`, passing to `G ⧸ N` preserves the
+  number of cosets of `H` fixed by each element of `G`.
 -/
 
 public section
@@ -110,4 +114,33 @@ theorem quotientEquivQuotientMapOfLE_symm_mk {H N : Subgroup G} [N.Normal] (h : 
     (quotientEquivQuotientMapOfLE h).symm
         ((g : G ⧸ N) : (G ⧸ N) ⧸ H.map (QuotientGroup.mk' N)) = (g : G ⧸ H) := (rfl)
 
+/-- The coset equivalence for the third isomorphism theorem intertwines left translation
+with left translation by the image of the translating element. -/
+@[to_additive (attr := simp) /-- The coset equivalence intertwines translation with translation
+by the image of the translating element. -/]
+theorem quotientEquivQuotientMapOfLE_smul {H N : Subgroup G} [N.Normal] (h : N ≤ H) (g : G)
+    (x : G ⧸ H) :
+    quotientEquivQuotientMapOfLE h (g • x) =
+      mk' N g • quotientEquivQuotientMapOfLE h x := by
+  refine QuotientGroup.induction_on x fun y ↦ ?_
+  rw [MulAction.Quotient.smul_coe, smul_eq_mul, quotientEquivQuotientMapOfLE_mk,
+    quotientEquivQuotientMapOfLE_mk, mk'_apply, MulAction.Quotient.smul_coe, smul_eq_mul, mk_mul]
+
 end QuotientGroup
+
+namespace Subgroup
+
+open MulAction QuotientGroup
+
+variable {G : Type*} [Group G] {H N : Subgroup G}
+
+/-- Quotienting by a normal subgroup contained in `H` preserves the number of fixed cosets
+of `H`, without any finiteness assumption. -/
+theorem natCard_fixedBy_map_mk' [N.Normal] (h : N ≤ H) (g : G) :
+    Nat.card (fixedBy ((G ⧸ N) ⧸ H.map (mk' N)) (mk' N g)) =
+      Nat.card (fixedBy (G ⧸ H) g) := by
+  symm
+  refine Nat.card_congr <| (quotientEquivQuotientMapOfLE h).subtypeEquiv fun x ↦ ?_
+  rw [mem_fixedBy, mem_fixedBy, ← quotientEquivQuotientMapOfLE_smul, Equiv.apply_eq_iff_eq]
+
+end Subgroup
