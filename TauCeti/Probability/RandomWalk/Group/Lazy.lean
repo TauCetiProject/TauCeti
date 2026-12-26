@@ -110,6 +110,7 @@ variable {E : Type*} [NormedAddCommGroup E] {μ : Measure M} {f : M → E}
 
 /-- A strongly measurable function is integrable for the lazy step law exactly when it is
 integrable for the step law. -/
+@[simp]
 theorem integrable_lazyStep_iff (hf : StronglyMeasurable f) :
     Integrable f μ.lazyStep ↔ Integrable f μ := by
   rw [lazyStep_def, integrable_smul_measure (by simp) (by simp), integrable_add_measure,

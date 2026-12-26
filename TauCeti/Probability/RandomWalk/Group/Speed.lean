@@ -7,7 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Group.Convolution.Subadditive
 import Mathlib.Analysis.Subadditive
-import TauCeti.Analysis.Subadditive
+import TauCeti.Analysis.SpecificLimits.Basic
 
 /-!
 # The speed of a random walk

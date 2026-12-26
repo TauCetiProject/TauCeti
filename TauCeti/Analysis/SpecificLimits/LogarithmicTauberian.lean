@@ -15,8 +15,8 @@ import TauCeti.Analysis.Polynomial.Integral
 import TauCeti.Analysis.Polynomial.OneSidedApproximation
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Pow.Summable
+import TauCeti.Analysis.SpecificLimits.Basic
 import TauCeti.Analysis.SpecificLimits.Normed
-import TauCeti.Analysis.Subadditive
 
 /-!
 # The logarithmic Tauberian theorem for zeta residues

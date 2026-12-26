@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.Subadditive
 public import Mathlib.Geometry.Group.WordMetric
-import TauCeti.Analysis.Subadditive
+import TauCeti.Analysis.SpecificLimits.Basic
 import TauCeti.Geometry.Group.WordMetric.Basic
 
 /-!
