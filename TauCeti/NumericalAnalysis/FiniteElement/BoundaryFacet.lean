@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Euclidean.Volume.Simplex
 public import TauCeti.NumericalAnalysis.FiniteElement.Mesh
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Topology
@@ -288,6 +289,29 @@ private theorem mem_interior_domain_of_shared {i i' : Fin M.numCells} {j : Fin (
         ((M.cell i').point_mem_closedInterior m) (fun l hl => M.bc_apply i l ▸ hFi' l hl) hfv
         (not_le.mp hfy).le fun l hl => (hy l hl).2.le
   exact mem_interior.mpr ⟨O, hOsub, hO, hwO⟩
+
+open MeasureTheory in
+/-- Almost every point of a shared facet is interior to the mesh region for the surface
+measure. Only the faces of codimension at least two can meet the boundary there. -/
+theorem ae_mem_domainOpens_of_not_isBoundaryFacet {i : Fin M.numCells} {j : Fin (d + 1)}
+    (h : ¬M.IsBoundaryFacet i j) :
+    ∀ᵐ x ∂μHE[d - 1].restrict ((M.cell i).faceOpposite j).closedInterior,
+      x ∈ (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))) := by
+  rw [isBoundaryFacet_iff] at h
+  push Not at h
+  obtain ⟨i', hi, hF⟩ := h
+  rw [ae_restrict_iff' ((M.cell i).faceOpposite j).isCompact_closedInterior.measurableSet,
+    M.coe_domainOpens]
+  suffices ∀ᵐ x ∂μHE[d - 1], ∀ l, l ≠ j →
+      ¬((M.bc i).coord j x = 0 ∧ (M.bc i).coord l x = 0) by
+    filter_upwards [this] with x hx hxF
+    obtain ⟨hpos, hj⟩ := M.mem_facet_iff.mp hxF
+    exact M.mem_interior_domain_of_shared hi hF hj fun l hl ↦
+      (hpos l).lt_of_ne fun he ↦ hx l hl ⟨hj, he.symm⟩
+  refine ae_all_iff.mpr fun l ↦ ae_all_iff.mpr fun hl ↦ ?_
+  exact measure_eq_zero_iff_ae_notMem.mp
+    ((M.cell i).euclideanHausdorffMeasure_setOf_coord_eq_zero_and_coord_eq_zero
+      (M.affineSpan_cell_eq_top i) hl.symm)
 
 /-- Every point of a closed facet is a limit of points of its relative interior: the points of the
 segment to the centroid of the facet, other than the starting point, have positive barycentric
