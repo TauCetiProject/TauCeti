@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.MeasureTheory.Measure.WithDensity
+import TauCeti.MeasureTheory.Measure.WithDensity.Restrict
 import Mathlib.Topology.Order.Compact
 
 /-!
@@ -19,7 +20,6 @@ by `w` (`MeasureTheory.Measure.exists_restrict_le_smul_withDensity_ofReal`).
 
 public section
 
-open Set
 open scoped ENNReal
 
 namespace MeasureTheory.Measure
@@ -34,15 +34,7 @@ theorem exists_restrict_le_smul_withDensity_ofReal (ν : Measure X) {w : X → �
     (hK : IsCompact K) (hw : ContinuousOn w K) (hpos : ∀ x ∈ K, 0 < w x) :
     ∃ c ≠ ∞, ν.restrict K ≤ c • ν.withDensity fun x ↦ ENNReal.ofReal (w x) := by
   obtain ⟨a, ha, hwa⟩ := hK.exists_forall_le' hw hpos
-  refine ⟨ENNReal.ofReal a⁻¹, ENNReal.ofReal_ne_top, le_iff.2 fun A hA ↦ ?_⟩
-  rw [restrict_apply hA, smul_apply, smul_eq_mul, withDensity_apply _ hA]
-  calc ν (A ∩ K) = ENNReal.ofReal a⁻¹ * ∫⁻ _ in A ∩ K, ENNReal.ofReal a ∂ν := by
-        rw [setLIntegral_const, ← mul_assoc, ← ENNReal.ofReal_mul (by positivity),
-          inv_mul_cancel₀ ha.ne']
-        simp
-    _ ≤ ENNReal.ofReal a⁻¹ * ∫⁻ x in A, ENNReal.ofReal (w x) ∂ν := by
-      refine mul_le_mul_right ?_ _
-      exact (setLIntegral_mono' (hA.inter hK.measurableSet) fun x hx ↦
-        ENNReal.ofReal_le_ofReal (hwa x hx.2)).trans (lintegral_mono_set inter_subset_left)
+  exact exists_restrict_le_smul_withDensity ν (ENNReal.ofReal_pos.2 ha).ne'
+    (ae_restrict_of_forall_mem hK.measurableSet fun x hx ↦ ENNReal.ofReal_le_ofReal (hwa x hx))
 
 end MeasureTheory.Measure
