@@ -79,12 +79,12 @@ theorem Monic.of_mem_closure {R : Type*} [Semiring R] {s : Set R[X]} (hs : ∀ f
 
 section PowSubPow
 
-variable {S : Type*} [CommRing S]
+variable {S : Type*} [Ring S]
 
 /-- Let `p` and `q` be monic polynomials of the same degree `g`. Then `p ^ n - q ^ n` has
 coefficient `n · c` in degree `(n - 1) g + d`, where `c` and `d` are the leading coefficient and
 the degree of `p - q`. -/
-theorem Monic.coeff_pow_sub_pow_mul_natDegree_add_natDegree_sub {S : Type*} [Ring S]
+theorem Monic.coeff_pow_sub_pow_mul_natDegree_add_natDegree_sub
     {p q : S[X]} (hp : p.Monic)
     (hq : q.Monic) (hpq : p.natDegree = q.natDegree) (n : ℕ) :
     (p ^ n - q ^ n).coeff ((n - 1) * p.natDegree + (p - q).natDegree) =
@@ -105,8 +105,8 @@ theorem Monic.eq_of_pow_eq_pow {p q : S[X]} (hp : p.Monic) (hq : q.Monic) {n : �
     have := congrArg natDegree h
     rwa [hp.natDegree_pow, hq.natDegree_pow, Nat.mul_right_inj hn0] at this
   have hc := hp.coeff_pow_sub_pow_mul_natDegree_add_natDegree_sub hq hpq n
-  rw [h, sub_self, coeff_zero, eq_comm, mul_left_mem_nonZeroDivisors_eq_zero_iff hn,
-    leadingCoeff_eq_zero, sub_eq_zero] at hc
+  rw [h, sub_self, coeff_zero, eq_comm, (Nat.cast_commute n _).eq,
+    mul_right_mem_nonZeroDivisors_eq_zero_iff hn, leadingCoeff_eq_zero, sub_eq_zero] at hc
   exact hc
 
 end PowSubPow
