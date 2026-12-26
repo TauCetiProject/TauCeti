@@ -13,6 +13,7 @@ import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Displacement
 import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Nonspecial.PicardScheme
 import TauCeti.AlgebraicGeometry.PicardFunctor.SheafPoints
 import TauCeti.AlgebraicGeometry.RationalPoint.AlgClosed
+import TauCeti.AlgebraicGeometry.RationalPoint.Image
 import TauCeti.AlgebraicGeometry.Rigidity.Action
 
 /-!
@@ -142,14 +143,11 @@ translation by every rational point of the group is the identity of the curve. -
 theorem translation_hom_eq_id_of_two_le_genus (hg : 2 ≤ TauCeti.genus k X.functionField)
     (g : 𝟙_ (Over (Spec (.of k))) ⟶ G) :
     (translation (Over.mk (X ↘ Spec (.of k))) g).hom = 𝟙 _ := by
-  have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace (X ↘ Spec (.of k))
-  obtain ⟨z, -, hz⟩ := isClosed_univ.exists_closed_singleton (Set.univ_nonempty (α := X))
-  have : LocallyOfFiniteType (Over.mk (X ↘ Spec (.of k))).hom :=
-    inferInstanceAs (LocallyOfFiniteType (X ↘ Spec (.of k)))
-  let x₀ := RationalPoint.pointOfClosedPoint (A := Over.mk (X ↘ Spec (.of k))) z hz
+  obtain ⟨p, hp, -⟩ :=
+    isClosed_univ.isLocallyClosed.exists_rationalPoint_mem (X ↘ Spec (.of k)) Set.univ_nonempty
+  let x₀ : 𝟙_ (Over (Spec (.of k))) ⟶ Over.mk (X ↘ Spec (.of k)) := Over.homMk p hp
   -- A connected curve with a rational point is geometrically connected.
-  have : GeometricallyConnected (X ↘ Spec (.of k)) :=
-    TauCeti.geometricallyConnected_of_section (s := x₀.left) (Over.w x₀)
+  have : GeometricallyConnected (X ↘ Spec (.of k)) := TauCeti.geometricallyConnected_of_section hp
   refine Iso.hom_eq_id_of_forall_graphDivisorIdealClass_div_eq _ hg x₀ fun x ↦ ?_
   have h := Scheme.Hom.graphDivisorIdealClass_div_smul_eq_of_isSepClosed (X ↘ Spec (.of k))
     (𝟙 _) (toUnit _ ≫ g) x x₀
