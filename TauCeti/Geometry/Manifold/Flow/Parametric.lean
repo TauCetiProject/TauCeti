@@ -13,9 +13,11 @@ import TauCeti.Analysis.Normed.Operator.Surjective
 import TauCeti.Dynamics.Flow.PeriodBound
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.ContMDiff.Defs
-import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.Geometry.Manifold.Flow.Related
 import TauCeti.Geometry.Manifold.IntegralCurve.Interval
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.RegularValue.Partial
 
@@ -476,7 +478,6 @@ theorem _root_.ContMDiff.eventually_surjective_mfderiv_flowOf_param
     ∀ᶠ z in 𝓝 (a₀, t, x), z.2 ∈ flowDomain (v z.1) ∧
       Surjective (mfderiv (J.prod 𝓘(ℝ)) I
         (fun q ↦ flowOf (v q.1) q.2 z.2.2) (z.1, z.2.1)) := by
-  classical
   -- Restrict the parameter to a Hausdorff open subset of the interior.
   have : T2Space H₁ := J.isClosedEmbedding.toIsEmbedding.t2Space
   obtain ⟨W, haW, hW⟩ := ChartedSpace.exists_opens_mem_t2Space H₁ a₀
@@ -488,34 +489,34 @@ theorem _root_.ContMDiff.eventually_surjective_mfderiv_flowOf_param
   have : T2Space U := (Topology.IsEmbedding.inclusion hUW).t2Space
   have : BoundarylessManifold J U :=
     ⟨fun a ↦ J.isInteriorPoint_iff_isInteriorPoint_val.mpr (hU.subset a.property).2⟩
-  let r (a : N) : U := if h : a ∈ U then ⟨a, h⟩ else ⟨a₀, ha⟩
-  have hr : ContMDiffAt J J 1 r a₀ := U.contMDiffAt_retraction ⟨a₀, ha⟩ ha
-  have he : ∀ᶠ a in 𝓝 a₀, (r a).val = a :=
-    (U.isOpen.eventually_mem ha).mono fun a (h : a ∈ U) ↦ by simp [r, h]
   let w (a : U) := v a.val
   have hv' : ContMDiff (J.prod I) I.tangent 1
       (fun z : U × M ↦ (⟨z.2, w z.1 z.2⟩ : TangentBundle I M)) :=
     hv.comp (contMDiff_subtypeVal.prodMap contMDiff_id)
-  have hP' : (t, x) ∈ flowDomain (w (r a₀)) := by simpa only [w, he.self_of_nhds] using hP
-  have hd : ContMDiffAt (J.prod (𝓘(ℝ).prod I)) (J.prod (𝓘(ℝ).prod I)) 1
-      (Prod.map r id) (a₀, t, x) := hr.prodMap contMDiffAt_id
-  let φ : (N × ℝ) × M → M := fun q ↦ flowOf (v q.1.1) q.1.2 q.2
-  have h : ContMDiffAt ((J.prod 𝓘(ℝ)).prod I) I 1 φ ((a₀, t), x) := by
-    refine ((contMDiffAt_flowOf_param le_rfl (v := w) hv' hP').comp ((a₀, t), x)
-      (hd.comp ((a₀, t), x) contMDiff_prod_assoc.contMDiffAt)).congr_of_eventuallyEq ?_
-    filter_upwards [continuousAt_fst.fst.eventually he] with z hz
-    simp only [φ, w, comp_apply, Prod.map_apply, id_eq, hz]
+  -- Since ι sends (a, s, y) to (a.val, s, y), pulling back the flow and its domain along ι
+  -- gives the flow and domain of w by definition.
+  let ι : U × ℝ × M → N × ℝ × M := Prod.map Subtype.val id
+  have hι : IsLocalDiffeomorph (J.prod (𝓘(ℝ).prod I)) (J.prod (𝓘(ℝ).prod I)) 1 ι :=
+    isLocalDiffeomorph_subtype_val.prodMap
+      (Diffeomorph.refl (𝓘(ℝ).prod I) (ℝ × M) 1).isLocalDiffeomorph
+  have hιa : ι (⟨a₀, ha⟩, t, x) = (a₀, t, x) := by simp [ι]
+  have hd : ∀ᶠ z in 𝓝 (a₀, t, x), z.2 ∈ flowDomain (v z.1) := by
+    rw [← hιa, ← hι.isLocalHomeomorph.map_nhds_eq, eventually_map]
+    exact eventually_mem_flowDomain_param (v := w) (a₀ := ⟨a₀, ha⟩) hv' hP
+  have hφ : ContMDiffAt (J.prod (𝓘(ℝ).prod I)) I 1
+      (fun z : N × ℝ × M ↦ flowOf (v z.1) z.2.1 z.2.2) (a₀, t, x) := by
+    rw [← hιa, ← (hι (⟨a₀, ha⟩, t, x)).contMDiffAt_comp_iff le_rfl]
+    exact contMDiffAt_flowOf_param le_rfl (v := w) (a₀ := ⟨a₀, ha⟩) hv' hP
+  have h := hφ.comp ((a₀, t), x) contMDiff_prod_assoc.contMDiffAt
   -- Adjoining the initial point converts partial surjectivity into regularity.
   have hreg := (isRegularPoint_prodMk_snd_iff (h.mdifferentiableAt one_ne_zero)).2 hs
   have ho := hreg.eventually_isRegularPoint_of_completeSpace (h.prodMk contMDiffAt_snd) le_rfl
   -- The inverse product associator groups the parameter and time for the partial derivative.
   have hc : ContinuousAt (fun z : N × ℝ × M ↦ ((z.1, z.2.1), z.2.2)) (a₀, t, x) :=
     (Homeomorph.prodAssoc N ℝ M).symm.continuous.continuousAt
-  filter_upwards [hd.continuousAt.eventually (eventually_mem_flowDomain_param (v := w) hv' hP'),
-    continuousAt_fst.eventually he, hc.eventually ho,
-    hc.eventually (h.eventually_mdifferentiableAt one_ne_zero)] with z hz hez hzreg hf
-  exact ⟨by simpa only [w, Prod.map_fst, Prod.map_snd, id_eq, hez] using hz,
-    (isRegularPoint_prodMk_snd_iff hf).1 hzreg⟩
+  filter_upwards [hd, hc.eventually ho, hc.eventually (h.eventually_mdifferentiableAt one_ne_zero)]
+    with z hz hzreg hf
+  exact ⟨hz, (isRegularPoint_prodMk_snd_iff hf).1 hzreg⟩
 
 /-- **Joint parameter and time derivative of the flow.** If the field at parameter `a`
 carries `p` to `x` at time `T₀`, read the flow starting at `p` in the extended chart at `x`.
