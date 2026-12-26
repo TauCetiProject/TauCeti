@@ -20,10 +20,11 @@ coordinate `t`, with `w (0, ·) = γ₀` and `w (1, ·) = γ₁`. Cylinders comp
 (`TauCeti.IsLoopCylinder.symm`), and their images under `C²` maps are cylinders
 (`TauCeti.IsLoopCylinder.comp`). A **cap** of `γ` (`TauCeti.IsCap`) is a cylinder from `γ` to a
 constant loop: a disc bounding `γ`, with the centre of the disc at `s = 1`; images of caps under
-`C²` maps are caps (`TauCeti.IsCap.comp`). A `C²` map of period one in `t` sweeps out a cylinder
-between any two of its loops (`TauCeti.isLoopCylinder_comp_prodMap`), so if one of its loops has a
-cap, every loop does (`TauCeti.exists_isCap_of_exists_isCap`); the same holds for the loops
-`s > a` of a map that is `C²` only on a half-cylinder `s > a`
+`C²` maps are caps (`TauCeti.IsCap.comp`), and reflecting a cap of `γ` in `t` gives a cap of the
+reversed loop `t ↦ γ (-t)` (`TauCeti.IsCap.comp_prodMap_id_one_sub`). A `C²` map of period one in
+`t` sweeps out a cylinder between any two of its loops (`TauCeti.isLoopCylinder_comp_prodMap`), so
+if one of its loops has a cap, every loop does (`TauCeti.exists_isCap_of_exists_isCap`); the same
+holds for the loops `s > a` of a map that is `C²` only on a half-cylinder `s > a`
 (`TauCeti.exists_isCap_of_contMDiffOn`). Every `C²` map of the
 plane, read in polar coordinates on the closed unit disc, caps its boundary loop
 (`TauCeti.isLoopCylinder_comp_polar`). A cylinder between two constant loops is a **sphere**.
@@ -264,6 +265,15 @@ theorem comp {E' H' M' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [To
     (hu : IsCap I u γ) {f : M → M'} (hf : ContMDiff I I' 2 f) : IsCap I' (f ∘ u) (f ∘ γ) := by
   obtain ⟨_, hu⟩ := hu
   exact (hu.comp hf).isCap
+
+/-- The reflection `(s, t) ↦ u (s, 1 - t)` of a cap of `γ` is a cap of the reversed loop
+`t ↦ γ (-t)`. -/
+theorem comp_prodMap_id_one_sub (hu : IsCap I u γ) :
+    IsCap I (u ∘ Prod.map id fun t ↦ 1 - t) fun t ↦ γ (-t) := by
+  obtain ⟨x, hx⟩ := isCap_iff.1 hu
+  have hγ : (fun t ↦ γ (1 - t)) = fun t ↦ γ (-t) := funext fun t ↦ by
+    rw [← hx.periodic_left (-t), neg_add_eq_sub]
+  exact hγ ▸ hx.comp_prodMap_id_one_sub.isCap
 
 end IsCap
 
