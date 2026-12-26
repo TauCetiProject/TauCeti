@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Compactification.StoneCech
 public import Mathlib.Topology.Sheaves.Functors
 public import Mathlib.Topology.Sheaves.SheafOfFunctions
 public import TauCeti.Topology.Sheaves.Stalks.DependentFunctions
 public import TauCeti.Order.Filter.Germ
-import TauCeti.Topology.Compactification.StoneCech
+public import TauCeti.Topology.Compactification.StoneCech
 
 /-!
 # Stalks of a product family on the space of ultrafilters
@@ -111,10 +110,8 @@ noncomputable def ultrafilterProductPresheafStalkEquivPartialSections (U : Ultra
         ((germ_ultrafilterProductPresheaf_eq_germ_iff A U _ _ _ _).1 h)),
     fun z => by
       obtain ⟨V, hV, s, rfl⟩ := Presheaf.exists_germ_eq (ultrafilterProductPresheaf A) (x := U) z
-      have hJ : {i : I | (pure i : Ultrafilter I) ∈ V} ∈ U := by
-        rw [← Ultrafilter.mem_coe, ← U.comap_pure_nhds]
-        exact preimage_mem_comap (V.isOpen.mem_nhds hV)
-      refine ⟨Quotient.mk _ ⟨⟨_, hJ⟩, fun i => s ⟨i.val, i.property⟩⟩,
+      refine ⟨Quotient.mk _ ⟨⟨_, Ultrafilter.setOf_pure_mem_mem V.isOpen hV⟩,
+          fun i => s ⟨i.val, i.property⟩⟩,
         (germ_ultrafilterProductPresheaf_eq_germ_iff A U _ _ _ _).2 ?_⟩
       exact Eventually.of_forall fun _ _ _ => rfl⟩).symm
 
@@ -133,11 +130,11 @@ theorem ultrafilterProductPresheafStalkEquivPartialSections_symm_mk (U : Ultrafi
 the class of the partial section on the indices whose principal ultrafilter lies in `V`. -/
 theorem ultrafilterProductPresheafStalkEquivPartialSections_germ (U : Ultrafilter I)
     {V : Opens (TopCat.of (Ultrafilter I))} (hV : U ∈ V)
-    (s : (ultrafilterProductPresheaf A).obj (.op V))
-    (hJ : {i : I | (pure i : Ultrafilter I) ∈ V} ∈ U) :
+    (s : (ultrafilterProductPresheaf A).obj (.op V)) :
     ultrafilterProductPresheafStalkEquivPartialSections A U
         (Presheaf.germ (ultrafilterProductPresheaf A) V U hV s) =
-      Quotient.mk _ ⟨⟨_, hJ⟩, fun i => s ⟨i.val, i.property⟩⟩ := by
+      Quotient.mk _ ⟨⟨_, Ultrafilter.setOf_pure_mem_mem V.isOpen hV⟩,
+        fun i => s ⟨i.val, i.property⟩⟩ := by
   refine (Equiv.eq_symm_apply _).1 ?_
   rw [ultrafilterProductPresheafStalkEquivPartialSections_symm_mk]
   exact (germ_ultrafilterProductPresheaf_eq_germ_iff A U _ _ _ _).2
@@ -179,16 +176,10 @@ theorem ultrafilterProductPresheafStalkEquiv_germ (U : Ultrafilter I)
     ultrafilterProductPresheafStalkEquiv A U
         (Presheaf.germ (ultrafilterProductPresheaf A) V U hV s) =
       (g : (U : Filter I).Product A) := by
-  -- the instance on the factors, for the points of the discrete space
-  have : ∀ x : TopCat.discrete.obj I, Nonempty (A x) := ‹∀ i, Nonempty (A i)›
-  -- transport the lemma for the pushforward through `Quotient.congrRight`, which keeps
-  -- representatives
-  exact congrArg (Quotient.congrRight fun g g' =>
-      Iff.of_eq (congrArg (fun l : Filter I => l.productSetoid A g g') U.comap_pure_nhds))
-    (pushforwardToTypesStalkEquivProduct_germ (X := TopCat.discrete.obj I)
-      (Y := TopCat.of (Ultrafilter I))
-      (ofHom (X := TopCat.discrete.obj I) (Y := Ultrafilter I)
-        ⟨pure, continuous_of_discreteTopology⟩) A U hV s g hg)
+  refine (Equiv.eq_symm_apply _).1 ?_
+  rw [ultrafilterProductPresheafStalkEquiv_symm_coe]
+  exact (germ_ultrafilterProductPresheaf_eq_germ_iff A U _ _ _ _).2
+    (Eventually.of_forall fun i hi _ => hg i hi)
 
 /-- `ultrafilterProductPresheafStalkEquiv` sends the germ of a global section to its class. -/
 @[simp]

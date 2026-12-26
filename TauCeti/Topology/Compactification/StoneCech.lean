@@ -11,7 +11,9 @@ public import Mathlib.Topology.Compactification.StoneCech
 # The space of ultrafilters
 
 The neighbourhoods of an ultrafilter `U` in the space of ultrafilters on `I` pull back along
-`pure : I → Ultrafilter I` to `U` itself (`Ultrafilter.comap_pure_nhds`).
+`pure : I → Ultrafilter I` to `U` itself (`Ultrafilter.comap_pure_nhds`). In particular, the indices
+whose principal ultrafilter lies in an open set containing `U` form a set of `U`
+(`Ultrafilter.setOf_pure_mem_mem`).
 -/
 
 public section
@@ -23,3 +25,9 @@ open Filter Topology
 theorem Ultrafilter.comap_pure_nhds {I : Type*} (U : Ultrafilter I) :
     Filter.comap (pure : I → Ultrafilter I) (𝓝 U) = (U : Filter I) :=
   le_antisymm (ultrafilter_comap_pure_nhds U) U.tendsto_pure_self.le_comap
+
+/-- If an open set `s` of ultrafilters contains `U`, then the indices whose principal ultrafilter
+lies in `s` form a set of `U`. -/
+theorem Ultrafilter.setOf_pure_mem_mem {I : Type*} {U : Ultrafilter I} {s : Set (Ultrafilter I)}
+    (hs : IsOpen s) (hU : U ∈ s) : {i : I | (pure i : Ultrafilter I) ∈ s} ∈ U :=
+  U.tendsto_pure_self (hs.mem_nhds hU)
