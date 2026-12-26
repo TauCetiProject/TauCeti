@@ -52,7 +52,7 @@ theorem isIntegralPerfectoid_continuousMap [IsAdicComplete (span {π}) R]
   have hreg : (ContinuousMap.C π : C(X, R)) ∈ C(X, R)⁰ := by
     have hconst : (ContinuousMap.C π : C(X, R)) = .const X π := by ext; simp
     rw [hconst]
-    exact ContinuousMap.const_mem_nonZeroDivisors hπ
+    exact ContinuousMap.mem_nonZeroDivisors_of_forall fun _ ↦ hπ
   refine .of_bijective_frobeniusModPow (hdvd := hC) hreg
     ⟨(frobeniusModPow_injective_iff hC).2 fun f hf ↦ ?_,
       (frobeniusModPow_surjective_iff hC).2 fun f ↦ ?_⟩

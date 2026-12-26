@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
-import TauCeti.RingTheory.AdicCompletion.Basic
+import TauCeti.RingTheory.AdicCompletion.Pi
 
 /-!
 # Adic continuity as local constancy modulo the powers of the ideal
@@ -88,12 +88,8 @@ theorem IsAdic.exists_continuousMap_forall_sub_mem [TopologicalSpace R] {I : Ide
     [IsPrecomplete I R] (hI : IsAdic I) (d : ℕ → C(X, R))
     (hd : ∀ m x, d (m + 1) x - d m x ∈ I ^ m) :
     ∃ L : C(X, R), ∀ m x, d m x - L x ∈ I ^ m := by
-  have hlim (x : X) : ∃ l : R, ∀ m, d m x - l ∈ (I ^ m • ⊤ : Submodule R R) :=
-    IsPrecomplete.exists_forall_sub_mem_of_succ_sub_mem fun m ↦ by
-      simpa only [smul_eq_mul, Ideal.mul_top] using hd m x
-  choose L hL using hlim
-  have hsub (m : ℕ) (x : X) : d m x - L x ∈ I ^ m := by
-    simpa only [smul_eq_mul, Ideal.mul_top] using hL x m
+  obtain ⟨L, hL⟩ := TauCeti.exists_forall_sub_mem_pow I (fun m x ↦ d m x) hd
+  have hsub (m : ℕ) (x : X) : d m x - L x ∈ I ^ m := sub_mem_comm_iff.mp (hL m x)
   refine ⟨⟨L, hI.continuous_iff_forall_isLocallyConstant.2 fun m ↦ ?_⟩, hsub⟩
   have heq : (fun x ↦ Ideal.Quotient.mk (I ^ (m + 1)) (L x)) =
       fun x ↦ Ideal.Quotient.mk (I ^ (m + 1)) (d (m + 1) x) :=

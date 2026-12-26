@@ -18,8 +18,8 @@ import Mathlib.Algebra.GroupWithZero.Units.Lemmas
 When a bundled continuous map `f : C(X, M₀)` into a topological monoid with zero is a unit,
 evaluating `f⁻¹ʳ` at `x : X` agrees with `(f x)⁻¹ʳ` (`ContinuousMap.ringInverse_apply`). Without
 `IsUnit f`, `f⁻¹ʳ` vanishes globally even at points where `f x` is individually invertible.
-The constant function with value a non-zero-divisor of `M₀` is a non-zero-divisor of `C(X, M₀)`
-(`ContinuousMap.const_mem_nonZeroDivisors`).
+A continuous map whose values are all non-zero-divisors of `M₀` is a non-zero-divisor of
+`C(X, M₀)` (`ContinuousMap.mem_nonZeroDivisors_of_forall`).
 
 Postcomposition `ContinuousLinearMap.compLeftContinuous` with a continuous linear map `L` sends `u`
 to `x ↦ L (u x)` (`ContinuousLinearMap.compLeftContinuous_apply_apply`), and postcomposition
@@ -70,13 +70,13 @@ theorem ringInverse_apply {X M₀ : Type*} [TopologicalSpace X] [MonoidWithZero 
   hf.map_ringInverse
     ((Pi.evalMonoidHom (fun _ ↦ M₀) x).comp (FunLike.coeMonoidHom C(X, M₀)))
 
-/-- A constant function whose value is a non-zero-divisor is a non-zero-divisor. -/
-theorem const_mem_nonZeroDivisors {X M₀ : Type*} [TopologicalSpace X] [MonoidWithZero M₀]
-    [TopologicalSpace M₀] [ContinuousMul M₀] {r : M₀} (hr : r ∈ M₀⁰) :
-    const X r ∈ C(X, M₀)⁰ := by
-  rw [mem_nonZeroDivisors_iff] at hr ⊢
-  exact ⟨fun f hf ↦ ext fun x ↦ hr.1 _ (by simpa using DFunLike.congr_fun hf x),
-    fun f hf ↦ ext fun x ↦ hr.2 _ (by simpa using DFunLike.congr_fun hf x)⟩
+/-- A continuous map whose values are all non-zero-divisors is a non-zero-divisor. -/
+theorem mem_nonZeroDivisors_of_forall {X M₀ : Type*} [TopologicalSpace X] [MonoidWithZero M₀]
+    [TopologicalSpace M₀] [ContinuousMul M₀] {g : C(X, M₀)} (hg : ∀ x, g x ∈ M₀⁰) :
+    g ∈ C(X, M₀)⁰ := by
+  simp only [mem_nonZeroDivisors_iff] at hg ⊢
+  exact ⟨fun f hf ↦ ext fun x ↦ (hg x).1 _ (by simpa using DFunLike.congr_fun hf x),
+    fun f hf ↦ ext fun x ↦ (hg x).2 _ (by simpa using DFunLike.congr_fun hf x)⟩
 
 section Displacement
 
