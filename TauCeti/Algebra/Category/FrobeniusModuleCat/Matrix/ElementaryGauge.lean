@@ -134,15 +134,19 @@ theorem elementaryGaugeTransforms_eq_gauge_matrix :
   let G := fun s : List ι ↦ D (s.map fun j ↦ Pi.mulSingle (i j) (V(j) ^ m j)).prod
   let σ := Units.map ((rescale q).toRingHom.mapMatrix (m := Fin n) :
     Matrix (Fin n) (Fin n) (RatFunc K) →* Matrix (Fin n) (Fin n) (RatFunc K))
+  rw [MatrixDifferenceSystem.gauge_matrix]
   -- Gauging preserves the size, so all products are in the same general linear group.
   change _ = σ (G l) * A * (G l)⁻¹
   induction l with
   | nil => simp [G]
   | cons j l ih =>
-    rw [elementaryGaugeTransforms_cons, ih]
+    rw [elementaryGaugeTransforms_cons, ih, elementaryGaugeTransform_eq_gauge_matrix,
+      MatrixDifferenceSystem.gauge_matrix]
     let g := D (Pi.mulSingle (i j) (V(j) ^ m j))
+    -- Read the matrix of the tail gauge at the unchanged size `n`.
     change σ g * (σ (G l) * A * (G l)⁻¹) * g⁻¹ = _
-    have he : G (j :: l) = g * G l := map_mul D _ _
+    have he : G (j :: l) = g * G l := by
+      simp only [G, g, List.map_cons, List.prod_cons, map_mul]
     rw [he, map_mul, _root_.mul_inv_rev]
     simp only [mul_assoc]
 
