@@ -10,7 +10,6 @@ public import Mathlib.RingTheory.Unramified.Basic
 public import TauCeti.Algebra.Algebra.Epi
 import Mathlib.RingTheory.Kaehler.Basic
 import Mathlib.RingTheory.Noetherian.Nilpotent
-import TauCeti.Algebra.CharP.Frobenius.PowRingHom
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 
 /-!
@@ -137,10 +136,10 @@ theorem surjective_algebraMap_of_forall_exists_pow_mem_range
     rw [← map_natCast (algebraMap A (A ⊗[R] A)), hp, map_zero]
   refine surjective_algebraMap_of_forall_isNilpotent_tmul_sub fun a ↦ ?_
   obtain ⟨n, r, hr⟩ := h a
-  refine ⟨p ^ n, ?_⟩
-  rw [← TauCeti.iterate_powRingHom hp', iterate_map_sub, TauCeti.iterate_powRingHom,
-    TauCeti.iterate_powRingHom, Algebra.TensorProduct.tmul_pow, Algebra.TensorProduct.tmul_pow,
-    one_pow, ← hr, Algebra.TensorProduct.tmul_one_eq_one_tmul, sub_self]
+  cases subsingleton_or_nontrivial (A ⊗[R] A)
+  · exact ⟨1, Subsingleton.elim _ _⟩
+  have : CharP (A ⊗[R] A) p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr hp'
+  exact ⟨p ^ n, by simp [sub_pow_char_pow, ← hr, Algebra.TensorProduct.tmul_one_eq_one_tmul]⟩
 
 end Algebra.FormallyUnramified
 

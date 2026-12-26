@@ -14,7 +14,6 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 import Mathlib.RingTheory.Etale.Locus
 import Mathlib.RingTheory.LocalRing.Module
 import Mathlib.RingTheory.Smooth.Basic
-import Mathlib.RingTheory.TensorProduct.Quotient
 import TauCeti.RingTheory.Kaehler.BaseChange
 import TauCeti.RingTheory.MvPolynomial.Ideal
 import TauCeti.RingTheory.RingHom.Quotient
@@ -252,7 +251,6 @@ theorem _root_.RingHom.Etale.etale_quotient_span_range {A W : Type*} [CommRing A
   have hc : J = RingHom.ker (c : R →+* A) := (ker_constantCoeff A ι).symm
   have : Algebra.Etale A (R ⧸ J) := .of_equiv ((Ideal.quotientEquivAlgOfEq A hc).trans
     (Ideal.quotientKerAlgEquivOfRightInverse (f := c) (g := C) (constantCoeff_C ι))).symm
-  have : Algebra.Etale (R ⧸ J) (W ⧸ J.map (algebraMap R W)) := .quotient_map J
   have : IsScalarTower A (R ⧸ J) (W ⧸ J.map (algebraMap R W)) :=
     .of_algebraMap_eq (R := A) (S := R ⧸ J) fun a ↦ by
       rw [← Ideal.Quotient.mk_algebraMap, ← Ideal.Quotient.mk_algebraMap,

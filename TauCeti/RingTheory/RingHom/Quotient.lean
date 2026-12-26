@@ -52,7 +52,7 @@ theorem quotientMap_of_eq_map
 end RingHom.IsStableUnderBaseChange
 
 /-- If `S` is étale over `R`, then `S ⧸ I S` is étale over `R ⧸ I` for every ideal `I` of `R`. -/
-theorem Algebra.Etale.quotient_map {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+instance Algebra.Etale.quotient_map {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
     [Algebra.Etale R S] (I : Ideal R) : Algebra.Etale (R ⧸ I) (S ⧸ I.map (algebraMap R S)) :=
   .of_equiv (Algebra.TensorProduct.quotIdealMapEquivQuotTensor S I).symm
 
