@@ -37,6 +37,8 @@ arbitrary.
 * `TauCeti.CartanDatum.dotAction_eq_weightAction_add_sub`: `w ∘ μ = w (μ + ρ) - ρ`.
 * `TauCeti.CartanDatum.IsDominant.coweight_dotAction_nonneg`: if `λ` is dominant and
   `ℓ(sᵢ w) > ℓ(w)`, then `⟨w ∘ λ, hᵢ⟩ ≥ 0`.
+* `TauCeti.CartanDatum.IsDominant.coweight_weightAction_nonneg`: the same for the linear action,
+  `⟨w λ, hᵢ⟩ ≥ 0`.
 * `TauCeti.CartanDatum.IsDominant.exists_dotAction_add_eq`: `λ - w ∘ λ` is a sum of at least `ℓ(w)`
   simple roots for `λ` dominant.
 * `TauCeti.CartanDatum.IsDominant.dotAction_left_injective`: `w ↦ w ∘ λ` is injective for `λ`
@@ -286,6 +288,22 @@ theorem IsDominant.coweight_dotAction_nonneg (hlam : D.IsDominant lam) {w : D.we
   rw [h] at hsum
   have := pos_of_mul_pos_right hsum (Nat.cast_nonneg _)
   omega
+
+/-- If `λ` is dominant and `ℓ(sᵢ w) > ℓ(w)`, then `⟨w λ, hᵢ⟩ ≥ 0`. -/
+theorem IsDominant.coweight_weightAction_nonneg (hlam : D.IsDominant lam) {w : D.weylGroup} {i : ι}
+    (hw : ¬D.weylCoxeterSystem.IsLeftDescent w i) : 0 ≤ D.coweight (D.weightAction w lam) i := by
+  -- `⟨w ∘ nλ, hᵢ⟩ = n ⟨w λ, hᵢ⟩ + ⟨w ∘ 0, hᵢ⟩` is nonnegative for every `n`.
+  have h (n : ℕ) :
+      0 ≤ n * D.coweight (D.weightAction w lam) i + D.coweight (D.dotAction w 0) i := by
+    have h1 := (hlam.nsmul n).coweight_dotAction_nonneg hw
+    rwa [← sub_add_cancel (D.dotAction w (n • lam)) (D.dotAction w 0), dotAction_sub_dotAction,
+      sub_zero, map_nsmul, coweight_add, coweight_nsmul, nsmul_eq_mul] at h1
+  obtain ⟨d, hd⟩ := Int.eq_ofNat_of_zero_le (by simpa using h 0)
+  have h1 := h (d + 1)
+  rw [hd] at h1
+  push_cast at h1
+  by_contra! hc
+  nlinarith
 
 /-- For `λ` dominant, `λ - w ∘ λ` is a sum of at least `ℓ(w)` simple roots. -/
 theorem IsDominant.exists_dotAction_add_eq (hlam : D.IsDominant lam) (w : D.weylGroup) :
