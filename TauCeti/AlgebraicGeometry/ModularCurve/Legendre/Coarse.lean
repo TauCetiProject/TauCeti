@@ -81,11 +81,9 @@ private theorem toJLine_comp_eq_of_isAlgClosed
   have hj : ((legendreCurve R).baseChange g).j = E.j := by
     apply (EllipticCurveGeom.toJLine_eq_iff _ (g ≫ s₀) _).mp
     rw [EllipticCurveGeom.toJLine_baseChange, hs, hv]
-  let ρ := (L).baseChangeHom (T := Over.mk s) (Over.homMk g hs)
-  have hρ := ht ρ
-  rw [baseChangeHom_base] at hρ
   rw [← hv, Category.assoc, hk]
-  exact hρ.trans (invariant_eq_of_j_eq t ht s hj)
+  exact (comp_invariant_baseChange t ht (legendreCurve R) g hs).trans
+    (invariant_eq_of_j_eq t ht s hj)
 
 /-- The universal property of the coarse j-line for elliptic curves over R-schemes. -/
 theorem existsUnique_toJLine_desc [IsReduced R]

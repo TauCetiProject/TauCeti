@@ -32,8 +32,6 @@ theorem invariant_eq_of_j_eq {S : Scheme.{u}} [IsReduced S]
     (t : ∀ X : EllObj B, X.base ⟶ T) (ht : ∀ {W X : EllObj B} (f : W ⟶ X), f.base ≫ t X = t W)
     (s : S ⟶ B) {E F : EllipticCurveGeom S} (hj : E.j = F.j) :
     t ⟨S, s, E⟩ = t ⟨S, s, F⟩ := by
-  let X : EllObj B := ⟨S, s, E⟩
-  let Y : EllObj B := ⟨S, s, F⟩
   apply Scheme.Hom.ext_of_fromSpecAlgebraicClosure_eq
   intro x
   let g := S.fromSpecAlgebraicClosure x
@@ -49,9 +47,7 @@ theorem invariant_eq_of_j_eq {S : Scheme.{u}} [IsReduced S]
       zero_total := by simpa using h0 }
   have hXY : t (Z F) = t (Z E) := by
     simpa only [m, Category.id_comp] using ht m
-  have hx := ht (X.baseChangeFunctorHom (Over.mk g))
-  have hy := ht (Y.baseChangeFunctorHom (Over.mk g))
-  rw [baseChangeFunctorHom_base] at hx hy
-  exact hx.trans (hXY.symm.trans hy.symm)
+  exact (comp_invariant_baseChange t ht E g (s := s) rfl).trans
+    (hXY.symm.trans (comp_invariant_baseChange t ht F g (s := s) rfl).symm)
 
 end TauCeti.AlgebraicGeometry.EllObj

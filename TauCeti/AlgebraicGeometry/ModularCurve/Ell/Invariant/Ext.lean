@@ -94,10 +94,8 @@ theorem invariant_ext_of_isAlgClosed (t t' : ∀ X : EllObj B, X.base ⟶ T)
   apply Scheme.Hom.ext_of_fromSpecAlgebraicClosure_eq
   intro y
   let g := Y.base.fromSpecAlgebraicClosure y
-  let m := Y.baseChangeFunctorHom (Over.mk g)
-  have hm := ht m
-  have hm' := ht' m
-  rw [baseChangeFunctorHom_base] at hm hm'
+  have hm := comp_invariant_baseChange t ht Y.curve g (s := Y.structureMap) rfl
+  have hm' := comp_invariant_baseChange t' ht' Y.curve g (s := Y.structureMap) rfl
   exact hm.trans ((h (AlgebraicClosure (Y.base.residueField y)) _ _).trans hm'.symm)
 
 end TauCeti.AlgebraicGeometry.EllObj

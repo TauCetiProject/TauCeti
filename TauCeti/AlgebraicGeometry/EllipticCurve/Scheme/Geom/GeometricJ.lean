@@ -34,7 +34,17 @@ universe u
 
 namespace TauCeti.AlgebraicGeometry.EllipticCurveGeom
 
-open MonoidalCategory in
+open MonoidalCategory
+
+/-- Translation by a section sends the origin to that section. -/
+private theorem zero_comp_leftTranslation_hom_left {S : Scheme.{u}} (F : EllipticCurveGeom S)
+    (P : 𝟙_ (Over S) ⟶ Over.mk F.structureMap) :
+    F.zero ≫ (leftTranslation P).hom.left = P.left := by
+  have h := congrArg Over.Hom.left (one_comp_leftTranslation_hom P)
+  rw [Over.comp_left, hom_one_left, Over.tensorUnit_hom] at h
+  -- The composite in h starts at (𝟙_ (Over S)).left, which is S by definition.
+  exact (congrArg (· ≫ (leftTranslation P).hom.left) (Category.id_comp F.zero).symm).trans h
+
 /-- Isomorphisms over the base preserve j even when the origins do not correspond. -/
 theorem j_eq_of_unpointed_iso {S : Scheme.{u}} {E F : EllipticCurveGeom S}
     (e : E.carrier ≅ F.carrier) (he : e.hom ≫ F.structureMap = E.structureMap) :
@@ -43,11 +53,8 @@ theorem j_eq_of_unpointed_iso {S : Scheme.{u}} {E F : EllipticCurveGeom S}
     Over.homMk (E.zero ≫ e.hom) (by simp [he])
   let τ := (Over.forget S).mapIso (leftTranslation P)
   have hτ : F.zero ≫ τ.hom = E.zero ≫ e.hom := by
-    have h := congrArg Over.Hom.left (one_comp_leftTranslation_hom P)
-    rw [Over.comp_left, hom_one_left, Over.tensorUnit_hom] at h
-    dsimp only [P, Over.homMk_left] at h
     dsimp only [τ, Functor.mapIso_hom, Over.forget_map]
-    exact (congrArg (· ≫ (leftTranslation P).hom.left) (Category.id_comp F.zero).symm).trans h
+    simpa only [P, Over.homMk_left] using zero_comp_leftTranslation_hom_left F P
   apply j_eq_of_iso (e ≪≫ τ.symm)
   · have hw : τ.inv ≫ F.structureMap = F.structureMap := by
       dsimp only [τ, Functor.mapIso_inv, Over.forget_map]

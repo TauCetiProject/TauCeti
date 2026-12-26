@@ -80,10 +80,8 @@ theorem EllObj.SpecMap_anharmonicGroup_comp_invariant_legendre [Invertible (2 : 
     -- The concrete category coercion hides the ring hom from simp. Apply the
     -- automorphism's scalar law directly to the remaining factor.
     exact congrArg (256 * ·) (σ.val.commutes X)
-  let ρ := (L).baseChangeHom (T := Over.mk s) (Over.homMk f hs)
-  have hρ := ht ρ
-  rw [baseChangeHom_base] at hρ
-  exact hρ.trans (invariant_eq_of_j_eq t ht s hj)
+  exact (comp_invariant_baseChange t ht E f hs).trans
+    (invariant_eq_of_j_eq t ht s hj)
 
 /-- On the Legendre family every scheme-valued natural invariant factors uniquely
 through the coordinate `u = j / 256` on the affine line. -/

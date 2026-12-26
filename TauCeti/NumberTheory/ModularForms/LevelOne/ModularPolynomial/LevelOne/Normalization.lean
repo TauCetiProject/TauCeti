@@ -76,4 +76,17 @@ local notation "A₁" => ModularPolynomialCoordinateRing 1 K
   exact congrArg (fun x ↦ (Scheme.ΓSpecIso (.of K[X])).inv x)
     (modularPolynomialCoordinateRingOneEquiv_mk K p)
 
+-- Match before simp reduces the coercions in the nested applications of ring maps.
+/-- Pulling a polynomial back along the inverse isomorphism evaluates it in the first
+plane coordinate on the normalization. -/
+@[simp↓]
+theorem jLineNormalizationIso_inv_appTop (p : K[X]) :
+    (jLineNormalizationIso K).inv.appTop ((Scheme.ΓSpecIso (.of K[X])).inv p) =
+      (η).fromNormalization.appTop ((Scheme.ΓSpecIso (.of A₁)).inv
+        (Ideal.Quotient.mk (modularPolynomialPlaneIdeal 1 K) (C p))) := by
+  have h := jLineNormalizationIso_hom_fromNormalization_appTop (C p)
+  rw [eval_C] at h
+  rw [← h, ← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop, Iso.inv_hom_id,
+    Scheme.Hom.id_appTop, CommRingCat.id_apply]
+
 end TauCeti.ModularForm

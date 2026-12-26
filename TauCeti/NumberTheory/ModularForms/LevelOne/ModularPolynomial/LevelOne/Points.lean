@@ -73,12 +73,10 @@ theorem levelOneNormalization_ext {f g : S ⟶ (η).normalization}
   apply (cancel_mono (jLineNormalizationIso k).inv).mp
   apply Scheme.Hom.ext_toSpecPolynomial (by
     simpa only [Category.assoc, jLineNormalizationIso_inv_comp_SpecMap_C] using hs)
-  have hc (v : S ⟶ (η).normalization) :
-      (v ≫ (jLineNormalizationIso k).inv).appTop ((Scheme.ΓSpecIso (.of k[X])).inv X) =
-        levelOneNormalizationCoordinate v := by
-    rw [← levelOneNormalizationCoordinate_jLineNormalizationIso_hom,
-      ← levelOneNormalizationCoordinate_comp, Category.assoc, Iso.inv_hom_id, Category.comp_id]
-  exact (hc f).trans (h.trans (hc g).symm)
+  rw [Scheme.Hom.comp_appTop, Scheme.Hom.comp_appTop, CommRingCat.comp_apply,
+    CommRingCat.comp_apply, jLineNormalizationIso_inv_appTop]
+  simpa only [levelOneNormalizationCoordinate_def, Scheme.Hom.comp_appTop,
+    CommRingCat.comp_apply] using h
 
 /-- The coordinate of a level-one elliptic family is its geometric j-invariant. -/
 @[simp] theorem levelOneNormalizationCoordinate_toLevelOneModularPolynomialNormalization
