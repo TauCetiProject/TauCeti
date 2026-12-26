@@ -54,7 +54,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
 local notation "∇ᵀ" => CovariantDerivative.leviCivitaConnection I M
-local notation "∇²" => CovariantDerivative.continuousAlternatingMap (Fin 2)
+local notation "∇Λ²" => CovariantDerivative.continuousAlternatingMap (Fin 2)
   (CovariantDerivative.leviCivitaConnection I M) (CovariantDerivative.trivial ℝ)
 
 /-- **Regularized Kato inequality for two-forms.** For a smooth two-form `φ` on a Riemannian
@@ -63,7 +63,7 @@ zeros of `φ`. Here `∇*∇` is the rough Laplacian of the Levi-Civita connecti
 `Δ = div grad`. -/
 theorem neg_alternatingFormInner_roughLaplacian_div_sqrt_le (φ : SmoothForm I M ℝ 2) {ε : ℝ}
     (hε : 0 < ε) (x : M) :
-    -alternatingFormInner (TangentSpace I x) 2 ((∇²).roughLaplacian ∇ᵀ φ.val x) (φ.val x) /
+    -alternatingFormInner (TangentSpace I x) 2 ((∇Λ²).roughLaplacian ∇ᵀ φ.val x) (φ.val x) /
         √(alternatingFormInner (TangentSpace I x) 2 (φ.val x) (φ.val x) + ε) ≤
       Manifold.laplaceBeltrami I
         (fun y ↦ √(alternatingFormInner (TangentSpace I y) 2 (φ.val y) (φ.val y) + ε)) x := by
@@ -76,7 +76,7 @@ theorem neg_alternatingFormInner_roughLaplacian_div_sqrt_le (φ : SmoothForm I M
   have hN (y : M) := ContinuousAlternatingMap.hilbertSchmidtInner_eq_two_mul_alternatingFormInner
     (hK y) (hK y)
   have hL := ContinuousAlternatingMap.hilbertSchmidtInner_eq_two_mul_alternatingFormInner
-    (φ := (∇²).roughLaplacian ∇ᵀ φ.val x)
+    (φ := (∇Λ²).roughLaplacian ∇ᵀ φ.val x)
     (fun u w ↦ hmet.roughLaplacian_continuousAlternatingMap_apply_eq_inner ∇ᵀ hK hφ
       K.contMDiff x u w) (hK x)
   have hkato := hmet.neg_hilbertSchmidtInner_roughLaplacian_div_sqrt_le K.contMDiff

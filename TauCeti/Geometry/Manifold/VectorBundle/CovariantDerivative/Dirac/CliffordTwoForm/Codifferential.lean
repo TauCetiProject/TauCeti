@@ -33,8 +33,9 @@ with `R` the curvature of `∇`. The right side contains no second derivatives o
 
 ## Main results
 
-* `TauCeti.SmoothForm.codifferential_apply_eq_neg_two_mul_phaseForm`: `d* σ_χ = -2 ⟪J χ, ∇χ⟫` for a
-  harmonic spinor.
+* `TauCeti.SmoothForm.`
+  `codifferential_cliffordTwoForm_apply_eq_neg_two_mul_phaseForm_of_diracOperator_eq_zero`:
+  `d* σ_χ = -2 ⟪J χ, ∇χ⟫` for a harmonic spinor.
 * `TauCeti.SmoothForm.`
   `mextDerivₗ_codifferential_cliffordTwoForm_apply_eq_of_diracOperator_eq_zero`: the
   formula for `d d* σ_χ`.
@@ -84,11 +85,14 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimension
   (hS : ∀ x (u w : TangentSpace I x), S.val x ![u, w] = cliffordTwoForm c J χ x u w)
 include hcov hcomp hcd hskew hcl hJskew hJc hJs hJp hχ hD hS
 
+namespace SmoothForm
+
 /-- **The codifferential of the Clifford two-form of a harmonic spinor is its current.** Let `∇` be
 a metric connection compatible with the Levi-Civita connection and the Clifford multiplication `c`,
 and `J` a parallel field of skew-adjoint endomorphisms commuting with `c`. If `D χ = 0` and the
 smooth two-form `S` is the Clifford two-form of `χ`, then `(d*S)(a) = -2 ⟪J χ, ∇_a χ⟫`. -/
-theorem SmoothForm.codifferential_apply_eq_neg_two_mul_phaseForm (x : M) (a : TangentSpace I x) :
+theorem codifferential_cliffordTwoForm_apply_eq_neg_two_mul_phaseForm_of_diracOperator_eq_zero
+    (x : M) (a : TangentSpace I x) :
     (codifferential o hkl S).val x ![a] = -2 * cov.phaseForm J χ x a := by
   rw [SmoothForm.codifferential_apply_eq_neg_divergenceBilinearTensor o hkl S hS,
     divergenceBilinearTensor_cliffordTwoForm_of_diracOperator_eq_zero _ hcov (hcomp x)
@@ -97,21 +101,25 @@ theorem SmoothForm.codifferential_apply_eq_neg_two_mul_phaseForm (x : M) (a : Ta
   ring
 
 /-- **The Hodge Laplacian of the Clifford two-form of a harmonic spinor.** Under the hypotheses of
-`TauCeti.SmoothForm.codifferential_apply_eq_neg_two_mul_phaseForm`, for a smooth connection `∇` with
-curvature `R`, `(d d* S)(a, b) = -4 ⟪J ∇_a χ, ∇_b χ⟫ - 2 ⟪J χ, R(a, b) χ⟫`. -/
-theorem SmoothForm.mextDerivₗ_codifferential_cliffordTwoForm_apply_eq_of_diracOperator_eq_zero
+`TauCeti.SmoothForm.`
+`codifferential_cliffordTwoForm_apply_eq_neg_two_mul_phaseForm_of_diracOperator_eq_zero`,
+for a smooth connection `∇` with curvature `R`,
+`(d d* S)(a, b) = -4 ⟪J ∇_a χ, ∇_b χ⟫ - 2 ⟪J χ, R(a, b) χ⟫`. -/
+theorem mextDerivₗ_codifferential_cliffordTwoForm_apply_eq_of_diracOperator_eq_zero
     [ContMDiffCovariantDerivative cov ∞] (x : M) (a b : TangentSpace I x) :
     (mextDerivₗ I 1 (codifferential o hkl S)).val x ![a, b] =
       -4 * ⟪J x (cov χ x a), cov χ x b⟫ - 2 * ⟪J x (χ x), cov.curvatureTensor x a b (χ x)⟫ := by
   have h := hcov.mextDeriv_apply_eq_two_mul_inner_add_inner_curvatureTensor hJs hJskew hJp hχ
     ((-2⁻¹ : ℝ) • codifferential o hkl S) (fun y v ↦ by
-      have := SmoothForm.codifferential_apply_eq_neg_two_mul_phaseForm hcov hcomp hcd hskew hcl
-        hJskew hJc hJs hJp hχ hD o hkl hS y v
+      have := codifferential_cliffordTwoForm_apply_eq_neg_two_mul_phaseForm_of_diracOperator_eq_zero
+        hcov hcomp hcd hskew hcl hJskew hJc hJs hJp hχ hD o hkl hS y v
       simp only [SetLike.val_smul, Pi.smul_apply, smul_apply, smul_eq_mul]
       rw [this]
       ring) x a b
   rw [← mextDerivₗ_apply, map_smul] at h
   simp only [SetLike.val_smul, Pi.smul_apply, smul_apply, smul_eq_mul] at h
   linarith
+
+end SmoothForm
 
 end TauCeti

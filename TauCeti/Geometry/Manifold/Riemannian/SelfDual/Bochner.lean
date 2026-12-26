@@ -68,15 +68,15 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
 local notation "∇ᵀ" => CovariantDerivative.leviCivitaConnection I M
-local notation "∇²" => CovariantDerivative.continuousAlternatingMap (Fin 2)
+local notation "∇Λ²" => CovariantDerivative.continuousAlternatingMap (Fin 2)
   (CovariantDerivative.leviCivitaConnection I M) (CovariantDerivative.trivial ℝ)
 
 /-- **The rough Laplacian preserves anti-self-duality**: `∇*∇(F⁻) = (∇*∇F)⁻` for the
 Levi-Civita connection. -/
 theorem roughLaplacian_antiSelfDualPart (o : Manifold.Orientation I M (Fin (2 + 2)))
     (F : SmoothForm I M ℝ 2) (x : M) :
-    (∇²).roughLaplacian ∇ᵀ (antiSelfDualPart o F).val x =
-      antiSelfDualProjCLM o x ((∇²).roughLaplacian ∇ᵀ F.val x) := by
+    (∇Λ²).roughLaplacian ∇ᵀ (antiSelfDualPart o F).val x =
+      antiSelfDualProjCLM o x ((∇Λ²).roughLaplacian ∇ᵀ F.val x) := by
   have hF := F.isSmoothForm.contMDiff
   have hS := (hodgeStar o rfl F).isSmoothForm.contMDiff
   have h : (antiSelfDualPart o F).val =
@@ -93,7 +93,7 @@ theorem abs_alternatingFormInner_roughLaplacian_antiSelfDualPart_sub_le
     (hd : mextDerivₗ I 2 F = 0) (x : M) {C : ℝ} (hC : 0 ≤ C)
     (hR : ∀ u w z : TangentSpace I x, ‖(∇ᵀ).curvatureTensor x u w z‖ ≤ C * ‖u‖ * ‖w‖ * ‖z‖) :
     |alternatingFormInner (TangentSpace I x) 2
-        ((∇²).roughLaplacian ∇ᵀ (antiSelfDualPart o F).val x) ((antiSelfDualPart o F).val x) -
+        ((∇Λ²).roughLaplacian ∇ᵀ (antiSelfDualPart o F).val x) ((antiSelfDualPart o F).val x) -
       alternatingFormInner (TangentSpace I x) 2
         ((mextDerivₗ I 1 (codifferential o rfl F)).val x) ((antiSelfDualPart o F).val x)| ≤
       16 * √6 * C * √(alternatingFormInner (TangentSpace I x) 2 (F.val x) (F.val x)) *
@@ -114,8 +114,8 @@ theorem abs_alternatingFormInner_roughLaplacian_antiSelfDualPart_sub_le
     · exact (F.val x).norm_le_sqrt_alternatingFormInner_self
     all_goals simp
   have hW : √(alternatingFormInner (TangentSpace I x) 2
-      ((∇²).roughLaplacian ∇ᵀ F.val x - (mextDerivₗ I 1 (codifferential o rfl F)).val x)
-      ((∇²).roughLaplacian ∇ᵀ F.val x - (mextDerivₗ I 1 (codifferential o rfl F)).val x)) ≤
+      ((∇Λ²).roughLaplacian ∇ᵀ F.val x - (mextDerivₗ I 1 (codifferential o rfl F)).val x)
+      ((∇Λ²).roughLaplacian ∇ᵀ F.val x - (mextDerivₗ I 1 (codifferential o rfl F)).val x)) ≤
         16 * √6 * C * N := by
     refine (ContinuousAlternatingMap.sqrt_alternatingFormInner_self_le_of_forall_abs_apply_le
       (B := 16 * C * N) (mul_nonneg (by positivity) hN) fun u w ↦ ?_).trans_eq ?_
