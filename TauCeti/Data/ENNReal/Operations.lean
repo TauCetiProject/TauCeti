@@ -17,6 +17,9 @@ bounds the maximum of the two directed sup-inf quantities `⨆ x, ⨅ z, h x z` 
 `⨆ z, ⨅ x, h x z` of their infimal composition `h x z = ⨅ y, f x y + g y z` by the sum of the
 same maxima for `f` and for `g`.
 
+A finite supremum is `ENNReal.ofReal T` for a real `T ≥ 0`, and this `T` bounds every member of the
+family (`ENNReal.exists_iSup_eq_ofReal`).
+
 A scale-invariant quantity is often the supremum or the infimum of the radii `r > 0` satisfying a
 condition. If the condition on `r` is another condition on `c * r`, then the two extrema differ by
 the factor `c⁻¹` (`ENNReal.iSup_ofReal_eq_ofReal_inv_mul`, `ENNReal.iInf_ofReal_eq_ofReal_inv_mul`).
@@ -63,6 +66,14 @@ theorem max_iSup_iInf_comp_le {f : α → β → ℝ≥0∞} {g : β → γ → 
       _ = max (⨆ x, ⨅ y, f x y) (⨆ y, ⨅ x, f x y) + ⨅ y, g y z :=
         ENNReal.add_iInf.symm
       _ ≤ _ := add_le_add_right ((le_iSup (fun z ↦ ⨅ y, g y z) z).trans (le_max_right _ _)) _
+
+/-- A supremum in `ℝ≥0∞` that is not `∞` is `ENNReal.ofReal T` for a real number `T ≥ 0`, and every
+member of the family is at most `ENNReal.ofReal T`. For a finite family of finite values the
+hypothesis is `_root_.iSup_ne_top`. -/
+theorem exists_iSup_eq_ofReal {ι : Sort*} {g : ι → ℝ≥0∞} (hg : (⨆ i, g i) ≠ ∞) :
+    ∃ T : ℝ, 0 ≤ T ∧ ⨆ i, g i = ENNReal.ofReal T ∧ ∀ i, g i ≤ ENNReal.ofReal T := by
+  have hT := (ofReal_toReal hg).symm
+  exact ⟨_, toReal_nonneg, hT, fun i ↦ (le_iSup g i).trans_eq hT⟩
 
 /-- **Rescaling a supremum of radii.** If the condition `P r` on a radius `r > 0` is the condition
 `Q (c * r)`, for a fixed `c > 0`, then the supremum of the radii satisfying `P` is `c⁻¹` times the
