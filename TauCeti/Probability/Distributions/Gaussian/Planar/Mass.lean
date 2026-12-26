@@ -5,18 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Probability.Cdf.Hypograph
-public import TauCeti.Probability.Distributions.Gaussian.Cdf
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 import TauCeti.Probability.Cdf
+import TauCeti.Probability.Distributions.Gaussian.Basic
+import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
 /-!
 # Gaussian masses of planar hypographs
 
 For a Gaussian horizontal law and any vertical probability law, the mass below a profile
-is the integral of its vertical cdf against the horizontal Gaussian density. For an even
-profile on a symmetric interval and a centered horizontal law, reflection reduces this to
-twice the integral over the positive half of the interval.
+is the integral of its vertical cdf against the horizontal Gaussian density. For a profile
+that is almost everywhere even on a symmetric interval and a centered horizontal law,
+reflection reduces this to twice the integral over the positive half of the interval.
 Filling the vertical lines over a smaller centered interval adds the mass of that strip
 and leaves just the outer profile integral. These formulas identify the scalar mass
 integrals used in planar Gaussian width–perimeter comparisons with the corresponding sets.
@@ -49,26 +51,23 @@ theorem measureReal_prod_gaussianReal_hypograph {m : ℝ} {v : ℝ≥0} (hv : v 
 
 /-- An even profile on `(-w,w)` has hypograph mass twice its positive-half profile integral,
 for a centered Gaussian horizontal law and any vertical probability law. The symmetry and
-measurability assumptions are needed only inside that interval. -/
+measurability assumptions are needed only almost everywhere inside that interval. -/
 theorem measureReal_prod_gaussianReal_even_hypograph {v : ℝ≥0} (hv : v ≠ 0)
     {ν : Measure ℝ} [IsProbabilityMeasure ν] {w : ℝ} (hw : 0 ≤ w) {f : ℝ → ℝ}
     (hf : AEMeasurable f (volume.restrict (Ioo (-w) w)))
-    (heven : ∀ t ∈ Ioo (-w) w, f (-t) = f t) :
+    (heven : ∀ᵐ t ∂volume.restrict (Ioo (-w) w), f (-t) = f t) :
     ((gaussianReal 0 v).prod ν).real {z : ℝ × ℝ | z.1 ∈ Ioo (-w) w ∧ z.2 ≤ f z.1} =
       2 * ∫ t in 0..w, cdf ν (f t) * gaussianPDFReal 0 v t := by
-  rw [measureReal_prod_gaussianReal_hypograph hv measurableSet_Ioo hf,
-    ← integral_Ioc_eq_integral_Ioo,
-    ← intervalIntegral.integral_of_le (by linarith : -w ≤ w)]
-  have heq : ∀ t ∈ Ioo (-w) w, f |t| = f t := by
-    intro t ht
-    rcases le_total 0 t with ht0 | ht0
-    · rw [abs_of_nonneg ht0]
-    · rw [abs_of_nonpos ht0, heven t ht]
+  rw [measureReal_prod_gaussianReal_hypograph hv measurableSet_Ioo hf]
   calc
-    (∫ t in (-w)..w, cdf ν (f t) * gaussianPDFReal 0 v t) =
-        ∫ t in (-w)..w, cdf ν (f |t|) * gaussianPDFReal 0 v t :=
-      intervalIntegral.integral_congr_Ioo_of_le (by linarith) fun t ht ↦ by
-        simp only [heq t ht]
+    (∫ t in Ioo (-w) w, cdf ν (f t) * gaussianPDFReal 0 v t) =
+        ∫ t in Ioo (-w) w, cdf ν (f |t|) * gaussianPDFReal 0 v t := by
+      refine integral_congr_ae (heven.mono fun t ht ↦ ?_)
+      rcases le_total 0 t with ht0 | ht0
+      · simp only [abs_of_nonneg ht0]
+      · simp only [abs_of_nonpos ht0, ht]
+    _ = ∫ t in (-w)..w, cdf ν (f |t|) * gaussianPDFReal 0 v t := by
+      rw [← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le (by linarith)]
     _ = 2 * ∫ t in 0..w, cdf ν (f |t|) * gaussianPDFReal 0 v t := by
       simpa only [two_smul, two_mul] using intervalIntegral.integral_eq_two_smul_of_even
         (ae_of_all _ fun t ↦ by rw [abs_neg, gaussianPDFReal_zero_neg]) w
@@ -81,12 +80,13 @@ theorem measureReal_prod_gaussianReal_even_hypograph {v : ℝ≥0} (hv : v ≠ 0
 
 /-- Filling all vertical lines over `(-x,x)` in an even hypograph over `(-w,w)`
 leaves the central strip mass and twice the outer profile integral, for a centered Gaussian
-horizontal law and any vertical probability law. This includes `x = 0` (the original
-hypograph) and `x = w` (the whole strip). -/
+horizontal law and any vertical probability law. The profile only needs to be even almost
+everywhere on `(-w,w)`. This includes `x = 0` (the original hypograph) and `x = w` (the whole
+strip). -/
 theorem measureReal_prod_gaussianReal_filled_hypograph {v : ℝ≥0} (hv : v ≠ 0)
     {ν : Measure ℝ} [IsProbabilityMeasure ν] {w x : ℝ} (hx : 0 ≤ x) (hxw : x ≤ w)
     {f : ℝ → ℝ} (hf : AEMeasurable f (volume.restrict (Ioo (-w) w)))
-    (heven : ∀ t ∈ Ioo (-w) w, f (-t) = f t) :
+    (heven : ∀ᵐ t ∂volume.restrict (Ioo (-w) w), f (-t) = f t) :
     ((gaussianReal 0 v).prod ν).real
         ({z : ℝ × ℝ | z.1 ∈ Ioo (-x) x} ∪
           {z : ℝ × ℝ | z.1 ∈ Ioo (-w) w ∧ z.2 ≤ f z.1}) =
@@ -103,16 +103,13 @@ theorem measureReal_prod_gaussianReal_filled_hypograph {v : ℝ≥0} (hv : v ≠
     exact ⟨fun hz ↦ ⟨hz.1, hz.2.2⟩, fun hz ↦ ⟨hz.1, hsub hz.1, hz.2⟩⟩
   have hstrip : (γ.prod ν).real C = 2 * cdf γ x - 1 := by
     have hC : C = Ioo (-x) x ×ˢ (univ : Set ℝ) := by ext z; simp [C]
-    have hneg : cdf γ (-x) = 1 - cdf γ x := by
-      rw [cdf_gaussianReal_eq_cdf_zero_one 0 hv, cdf_gaussianReal_eq_cdf_zero_one 0 hv,
-        sub_zero, sub_zero, neg_div, cdf_gaussianReal_zero_one_neg]
-    rw [hC, measureReal_prod_prod, probReal_univ, mul_one, measureReal_congr Ioo_ae_eq_Ioc,
-      Measure.measureReal_Ioc_eq_cdf_sub γ (by linarith), hneg]
-    ring
+    have hpre : (|·|) ⁻¹' Iic x = Icc (-x) x := by ext t; simp [abs_le]
+    rw [hC, measureReal_prod_prod, probReal_univ, mul_one, measureReal_congr Ioo_ae_eq_Icc,
+      ← γ.cdf_map_abs_of_isNegInvariant hx, Measure.cdf_map _ _ (by fun_prop), hpre]
   have hmass := measureReal_union_add_inter' (μ := γ.prod ν)
     (s := C) (t := A) (measurableSet_Ioo.preimage measurable_fst)
   rw [hinter, measureReal_prod_gaussianReal_even_hypograph hv hx
-      (hf.mono_set hsub) (fun t ht ↦ heven t (hsub ht)),
+      (hf.mono_set hsub) (ae_restrict_of_ae_restrict_of_subset hsub heven),
     measureReal_prod_gaussianReal_even_hypograph hv (hx.trans hxw) hf heven, hstrip] at hmass
   have hf' : AEMeasurable f (volume.restrict (Ioc (-w) w)) := by
     rwa [Measure.restrict_congr_set Ioo_ae_eq_Ioc] at hf
