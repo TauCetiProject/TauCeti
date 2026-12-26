@@ -254,8 +254,10 @@ theorem boxPoly_eq_sum_boxPlanePartition :
 size `k` in the box. -/
 theorem coeff_boxPoly (k : ℕ) : (boxPoly R a b c).coeff k =
     Nat.card {π : PlanePartition // π.IsInBox a b c ∧ π.size = k} := by
-  rw [← Nat.card_congr (Equiv.subtypeSubtypeEquivSubtypeInter _ _)]
-  simp [boxPoly, coeff_X_pow, eq_comm, Fintype.card_subtype]
+  rw [← Nat.card_congr (Equiv.subtypeSubtypeEquivSubtypeInter
+    (fun π : PlanePartition => π.IsInBox a b c) fun π => π.size = k), Nat.card_eq_fintype_card,
+    Fintype.card_subtype, boxPoly_def, finsetSum_coeff]
+  simp only [coeff_X_pow, @eq_comm _ k, Finset.sum_boole]
 
 /-- The generating polynomial is symmetric in the first two sides of the box, by transposition. -/
 theorem boxPoly_swap_left : boxPoly R b a c = boxPoly R a b c :=
@@ -285,11 +287,10 @@ variable (a b c)
 /-- Only the empty plane partition has size zero, so the constant coefficient is one. -/
 @[simp]
 theorem coeff_zero_boxPoly : (boxPoly R a b c).coeff 0 = 1 := by
-  simp only [boxPoly, finsetSum_coeff, coeff_X_pow]
-  rw [Fintype.sum_eq_single (⟨0, isInBox_zero⟩ : {π : PlanePartition // π.IsInBox a b c})
-    fun π hπ => ite_eq_right fun h => hπ (Subtype.ext ?_)]
+  simp only [boxPoly_def, finsetSum_coeff, coeff_X_pow]
+  refine (Fintype.sum_eq_single ⟨0, isInBox_zero⟩ fun π hπ => ?_).trans ?_
+  · exact ite_eq_right fun h => hπ (Subtype.ext (size_eq_zero.1 h.symm))
   · simp
-  · exact size_eq_zero.1 h.symm
 
 /-- The generating polynomial has degree at most `a * b * c`, over any semiring. -/
 theorem natDegree_boxPoly_le : (boxPoly R a b c).natDegree ≤ a * b * c :=
