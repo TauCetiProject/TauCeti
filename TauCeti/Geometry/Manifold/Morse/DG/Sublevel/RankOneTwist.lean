@@ -91,6 +91,17 @@ def dgMorseStrictSublevelComplexTensorIso (𝓕 : DGLocalSystem.{uM} Y y₀ R) :
     (TwistingCocycle.map_restrict_eq L.twist
       (hX.barraudCorneaCocycle_rankOneTwist hf hdense hθ hc L S).symm _ _ _) 𝓕
 
+/-- The isomorphism `dgMorseStrictSublevelComplexTensorIso` is the identification of the twisted
+complex with coefficients restricted along `Φ^L` with that of the image of the restricted
+Barraud–Cornea cocycle under `Φ^L`, which is the restriction of the Barraud–Cornea cocycle of the
+twist (`TwistingCocycle.map_restrict_eq`, `barraudCorneaCocycle_rankOneTwist`). -/
+theorem dgMorseStrictSublevelComplexTensorIso_def (𝓕 : DGLocalSystem.{uM} Y y₀ R) :
+    hX.dgMorseStrictSublevelComplexTensorIso hf hdense hθ hc S L b 𝓕 =
+      TwistingCocycle.twistedCochainComplexIsoOfMapEq L.twist
+        (TwistingCocycle.map_restrict_eq L.twist
+          (hX.barraudCorneaCocycle_rankOneTwist hf hdense hθ hc L S).symm _ _ _) 𝓕 :=
+  (rfl)
+
 /-- The isomorphism `dgMorseStrictSublevelComplexTensorIso` is the identity of the underlying
 families. -/
 @[simp]
@@ -146,6 +157,17 @@ def dgMorseSuperlevelComplexTensorIso (𝓕 : DGLocalSystem.{uM} Y y₀ R) :
   TwistingCocycle.twistedCochainComplexIsoOfMapEq L.twist
     (TwistingCocycle.map_restrict_eq L.twist
       (hX.barraudCorneaCocycle_rankOneTwist hf hdense hθ hc L S).symm _ _ _) 𝓕
+
+/-- The isomorphism `dgMorseSuperlevelComplexTensorIso` is the identification of the twisted
+complex with coefficients restricted along `Φ^L` with that of the image of the restricted
+Barraud–Cornea cocycle under `Φ^L`, which is the restriction of the Barraud–Cornea cocycle of the
+twist (`TwistingCocycle.map_restrict_eq`, `barraudCorneaCocycle_rankOneTwist`). -/
+theorem dgMorseSuperlevelComplexTensorIso_def (𝓕 : DGLocalSystem.{uM} Y y₀ R) :
+    hX.dgMorseSuperlevelComplexTensorIso hf hdense hθ hc S L b 𝓕 =
+      TwistingCocycle.twistedCochainComplexIsoOfMapEq L.twist
+        (TwistingCocycle.map_restrict_eq L.twist
+          (hX.barraudCorneaCocycle_rankOneTwist hf hdense hθ hc L S).symm _ _ _) 𝓕 :=
+  (rfl)
 
 /-- The isomorphism `dgMorseSuperlevelComplexTensorIso` is the identity of the underlying
 families. -/

@@ -411,18 +411,20 @@ theorem dgMorseStrictSublevelComplexTwistedUmkehrHom_naturality {𝓕 𝓖 : DGL
     dgMorseStrictSublevelComplexTwistedUmkehrHom_def]
   -- The goal pastes four naturality squares. The middle objects of the composites agree only up to
   -- unfolding the coefficient functors, so the squares are pasted by `exact`.
-  exact Iso.inv_comp_comp_map_comp_naturality _
+  exact Iso.inv_comp_comp_naturality _
     ((hX₁.neg hf₁).dgMorseStrictSublevelComplexTensorIso_hom_naturality hf₁.neg _ _ _
       (hX₁.negMorseTwistingChainSystem hf₁ hc₁ S₁) L₁ (-b) ψ)
     (hX₀.dgMorseStrictSublevelComplexUmkehrHom_naturality φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀
       hdense₁ hθ₀ hθφ hθ g hg H Tm T hφ (L₁.tensor.map ψ))
-    ((((hX₀.neg hf₀).dgMorseStrictSublevelComplexFunctor hf₀.neg _ _ _
-        (hX₀.negMorseTwistingChainSystem hf₀ hc₀ S₀) (-a)).map_comp _ _).symm.trans
-      ((Functor.congr_map _ ((RankOneLocalSystem.tensorPullbackMulIso g hg hN).hom.naturality
-        ψ)).trans (Functor.map_comp _ _ _)))
-    ((hX₀.neg hf₀).dgMorseStrictSublevelComplexTensorIso_hom_naturality hf₀.neg _ _ _
-      (hX₀.negMorseTwistingChainSystem hf₀ hc₀ S₀) L₀ (-a)
-      (N.tensor.map ((DGLocalSystem.pullback R g hg).map ψ)))
+    (Functor.map_commSq _ (CommSq.horiz_comp ⟨Eq.symm
+      ((((hX₀.neg hf₀).dgMorseStrictSublevelComplexFunctor hf₀.neg _ _ _
+          (hX₀.negMorseTwistingChainSystem hf₀ hc₀ S₀) (-a)).map_comp _ _).symm.trans
+        ((Functor.congr_map _ ((RankOneLocalSystem.tensorPullbackMulIso g hg hN).hom.naturality
+          ψ)).trans (Functor.map_comp _ _ _)))⟩
+      ⟨Eq.symm
+      ((hX₀.neg hf₀).dgMorseStrictSublevelComplexTensorIso_hom_naturality hf₀.neg _ _ _
+        (hX₀.negMorseTwistingChainSystem hf₀ hc₀ S₀) L₀ (-a)
+        (N.tensor.map ((DGLocalSystem.pullback R g hg).map ψ)))⟩)).w.symm
 
 /-- **The twisted relative Umkehr map of the sublevels is natural in the coefficients**: for a
 morphism `ψ : 𝓕 ⟶ 𝓖` of DG local systems on `(Y, y₀)`, it commutes with the morphisms of
@@ -454,18 +456,20 @@ theorem dgMorseSuperlevelComplexTwistedUmkehrHom_naturality {𝓕 𝓖 : DGLocal
     dgMorseSuperlevelComplexTwistedUmkehrHom_def]
   -- The goal pastes four naturality squares. The middle objects of the composites agree only up to
   -- unfolding the coefficient functors, so the squares are pasted by `exact`.
-  exact Iso.inv_comp_comp_map_comp_naturality _
+  exact Iso.inv_comp_comp_naturality _
     ((hX₁.neg hf₁).dgMorseSuperlevelComplexTensorIso_hom_naturality hf₁.neg _ _ _
       (hX₁.negMorseTwistingChainSystem hf₁ hc₁ S₁) L₁ (-b) ψ)
     (hX₀.dgMorseSuperlevelComplexUmkehrHom_naturality φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀
       hdense₁ hθ₀ hθφ hθ g hg H Tm T hφ (L₁.tensor.map ψ))
-    ((((hX₀.neg hf₀).dgMorseSuperlevelComplexFunctor hf₀.neg _ _ _
-        (hX₀.negMorseTwistingChainSystem hf₀ hc₀ S₀) (-a)).map_comp _ _).symm.trans
-      ((Functor.congr_map _ ((RankOneLocalSystem.tensorPullbackMulIso g hg hN).hom.naturality
-        ψ)).trans (Functor.map_comp _ _ _)))
-    ((hX₀.neg hf₀).dgMorseSuperlevelComplexTensorIso_hom_naturality hf₀.neg _ _ _
-      (hX₀.negMorseTwistingChainSystem hf₀ hc₀ S₀) L₀ (-a)
-      (N.tensor.map ((DGLocalSystem.pullback R g hg).map ψ)))
+    (Functor.map_commSq _ (CommSq.horiz_comp ⟨Eq.symm
+      ((((hX₀.neg hf₀).dgMorseSuperlevelComplexFunctor hf₀.neg _ _ _
+          (hX₀.negMorseTwistingChainSystem hf₀ hc₀ S₀) (-a)).map_comp _ _).symm.trans
+        ((Functor.congr_map _ ((RankOneLocalSystem.tensorPullbackMulIso g hg hN).hom.naturality
+          ψ)).trans (Functor.map_comp _ _ _)))⟩
+      ⟨Eq.symm
+      ((hX₀.neg hf₀).dgMorseSuperlevelComplexTensorIso_hom_naturality hf₀.neg _ _ _
+        (hX₀.negMorseTwistingChainSystem hf₀ hc₀ S₀) L₀ (-a)
+        (N.tensor.map ((DGLocalSystem.pullback R g hg).map ψ)))⟩)).w.symm
 
 /-! ### Trivial twists -/
 
@@ -503,7 +507,7 @@ theorem dgMorseStrictSublevelComplexTwistedUmkehrHom_f_apply_of_eq_one (hL₁ : 
         (k + ((Module.finrank ℝ E' : ℤ) - Module.finrank ℝ E))
         (((hX₀.dgMorseStrictSublevelComplexUmkehrHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁
           hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T hφ 𝓕).f k).hom u')).val x := by
-  exact TwistingCocycle.eq_of_apply_eq_smul_sum_of_eq_id L₁.twist
+  exact DGAlgHom.eq_of_eq_id_of_apply_eq_smul_sum L₁.twist
     (hL₁ ▸ RankOneLocalSystem.twist_one)
     (DGRightModuleCat.restrictScalarsEquiv (loopChainMap R g hg) 𝓕) _ _
     (hX₀.twistedCochainComplexXEquiv_dgMorseStrictSublevelComplexTwistedUmkehrHom_f_apply φ hX₁
@@ -546,7 +550,7 @@ theorem dgMorseSuperlevelComplexTwistedUmkehrHom_f_apply_of_eq_one (hL₁ : L₁
         (k + ((Module.finrank ℝ E' : ℤ) - Module.finrank ℝ E))
         (((hX₀.dgMorseSuperlevelComplexUmkehrHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁
           hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T hφ 𝓕).f k).hom u')).val x := by
-  exact TwistingCocycle.eq_of_apply_eq_smul_sum_of_eq_id L₁.twist
+  exact DGAlgHom.eq_of_eq_id_of_apply_eq_smul_sum L₁.twist
     (hL₁ ▸ RankOneLocalSystem.twist_one)
     (DGRightModuleCat.restrictScalarsEquiv (loopChainMap R g hg) 𝓕) _ _
     (hX₀.twistedCochainComplexXEquiv_dgMorseSuperlevelComplexTwistedUmkehrHom_f_apply φ hX₁
@@ -895,7 +899,11 @@ theorem quasiIso_dgMorseStrictSublevelComplexTwistedUmkehrHom_id
   -- The other factors are isomorphisms. The middle objects agree only up to unfolding the
   -- coefficient functors, so the factors are matched by `exact`, and instance search finds neither
   -- the quasi-isomorphism nor that the image of the isomorphism of coefficients is an isomorphism.
-  exact HomologicalComplex.quasiIso_inv_comp_comp_map_comp _ _ _ this _ (Functor.map_isIso _ _) _
+  -- So the instance argument of `Functor.map_isIso` for the shift is supplied with `@`, and the
+  -- tensor isomorphism is shown invertible by `Iso.isIso_hom`.
+  exact HomologicalComplex.quasiIso_comp_comp_of_isIso _ inferInstance _ this _
+    (@Functor.map_isIso _ _ _ _ _ _ _ _
+      (IsIso.comp_isIso' (Functor.map_isIso _ _) (Iso.isIso_hom _)))
 
 /-- **The twisted relative Umkehr map of the sublevels along the identity is a
 quasi-isomorphism**, for a continuation chain system `T` on the continuation spaces along the
@@ -913,7 +921,11 @@ theorem quasiIso_dgMorseSuperlevelComplexTwistedUmkehrHom_id
   -- The other factors are isomorphisms. The middle objects agree only up to unfolding the
   -- coefficient functors, so the factors are matched by `exact`, and instance search finds neither
   -- the quasi-isomorphism nor that the image of the isomorphism of coefficients is an isomorphism.
-  exact HomologicalComplex.quasiIso_inv_comp_comp_map_comp _ _ _ this _ (Functor.map_isIso _ _) _
+  -- So the instance argument of `Functor.map_isIso` for the shift is supplied with `@`, and the
+  -- tensor isomorphism is shown invertible by `Iso.isIso_hom`.
+  exact HomologicalComplex.quasiIso_comp_comp_of_isIso _ inferInstance _ this _
+    (@Functor.map_isIso _ _ _ _ _ _ _ _
+      (IsIso.comp_isIso' (Functor.map_isIso _ _) (Iso.isIso_hom _)))
 
 end IsMorseSmale
 

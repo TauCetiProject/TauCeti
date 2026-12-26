@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.DG.Twisted.RestrictedCoefficients.Shift
 public import TauCeti.Algebra.Homology.HomologicalComplex.QuasiIso.Comp
-public import TauCeti.CategoryTheory.CommSq.Functor
+public import TauCeti.CategoryTheory.CommSq.Iso
 public import TauCeti.Geometry.Manifold.Morse.DG.Opposite.OrientationTwist
 public import TauCeti.Geometry.Manifold.Morse.DG.Umkehr
 
@@ -280,17 +280,19 @@ theorem dgMorseComplexTwistedUmkehrHom_naturality {𝓕 𝓖 : DGLocalSystem Y y
   rw [dgMorseComplexTwistedUmkehrHom, dgMorseComplexTwistedUmkehrHom]
   -- The goal pastes four naturality squares. The middle objects of the composites agree only up to
   -- unfolding the coefficient functors, so the squares are pasted by `exact`.
-  exact Iso.inv_comp_comp_map_comp_naturality _
+  exact Iso.inv_comp_comp_naturality _
     ((hX₁.neg hf₁).dgMorseComplexTensorIso_hom_naturality hf₁.neg _ _ _
       (hX₁.negMorseTwistingChainSystem hf₁ hc₁ S₁) L₁ ψ)
     (hX₀.dgMorseComplexUmkehrHom_naturality φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ
       g hg H Tm T (L₁.tensor.map ψ))
-    (((Functor.map_comp _ _ _).symm.trans (Functor.congr_map _
-      ((RankOneLocalSystem.tensorPullbackMulIso g hg hN).hom.naturality ψ))).trans
-        (Functor.map_comp _ _ _))
-    ((hX₀.neg hf₀).dgMorseComplexTensorIso_hom_naturality hf₀.neg _ _ _
-      (hX₀.negMorseTwistingChainSystem hf₀ hc₀ S₀) L₀
-      (N.tensor.map ((DGLocalSystem.pullback R g hg).map ψ)))
+    (Functor.map_commSq _ (CommSq.horiz_comp ⟨Eq.symm
+      (((Functor.map_comp _ _ _).symm.trans (Functor.congr_map _
+        ((RankOneLocalSystem.tensorPullbackMulIso g hg hN).hom.naturality ψ))).trans
+          (Functor.map_comp _ _ _))⟩
+      ⟨Eq.symm
+      ((hX₀.neg hf₀).dgMorseComplexTensorIso_hom_naturality hf₀.neg _ _ _
+        (hX₀.negMorseTwistingChainSystem hf₀ hc₀ S₀) L₀
+        (N.tensor.map ((DGLocalSystem.pullback R g hg).map ψ)))⟩)).w.symm
 
 /-- **For a trivial twist the twisted Umkehr map is the Umkehr map.** If `L₁` is trivial, families
 of the source of the twisted Umkehr map and of the Umkehr map (`dgMorseComplexUmkehrHom`) which
@@ -327,7 +329,7 @@ theorem dgMorseComplexTwistedUmkehrHom_f_apply_of_eq_one (hL₁ : L₁ = 1) (�
         (k + ((Module.finrank ℝ E' : ℤ) - Module.finrank ℝ E))
         (((hX₀.dgMorseComplexUmkehrHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H
           Tm T 𝓕).f k).hom a')).val x := by
-  exact TwistingCocycle.eq_of_apply_eq_smul_sum_of_eq_id L₁.twist
+  exact DGAlgHom.eq_of_eq_id_of_apply_eq_smul_sum L₁.twist
     (hL₁ ▸ RankOneLocalSystem.twist_one)
     (DGRightModuleCat.restrictScalarsEquiv (loopChainMap R g hg) 𝓕) _ _
     (hX₀.twistedCochainComplexXEquiv_dgMorseComplexTwistedUmkehrHom_f_apply φ hX₁ h₀ h₁ hf₀ hf₁
@@ -433,7 +435,11 @@ theorem quasiIso_dgMorseComplexTwistedUmkehrHom_id
   -- The other factors are isomorphisms. The middle objects agree only up to unfolding the
   -- coefficient functors, so the factors are matched by `exact`, and instance search finds neither
   -- the quasi-isomorphism nor that the image of the isomorphism of coefficients is an isomorphism.
-  exact HomologicalComplex.quasiIso_inv_comp_comp_map_comp _ _ _ this _ (Functor.map_isIso _ _) _
+  -- So the instance argument of `Functor.map_isIso` for the shift is supplied with `@`, and the
+  -- tensor isomorphism is shown invertible by `Iso.isIso_hom`.
+  exact HomologicalComplex.quasiIso_comp_comp_of_isIso _ inferInstance _ this _
+    (@Functor.map_isIso _ _ _ _ _ _ _ _
+      (IsIso.comp_isIso' (Functor.map_isIso _ _) (Iso.isIso_hom _)))
 
 end IsMorseSmale
 

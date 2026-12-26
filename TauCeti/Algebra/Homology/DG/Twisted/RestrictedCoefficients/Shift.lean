@@ -34,15 +34,15 @@ The Umkehr maps of DG Morse complexes twisted by local systems of rank one have 
 
 * `TauCeti.TwistingCocycle.twistedCochainComplexXEquiv_restrictScalars_comp_shift_f_apply`: the
   composite on the underlying families.
-* `TauCeti.TwistingCocycle.eq_of_apply_eq_smul_sum_of_eq_id`: for the identity of `A₁`, the value
-  given by this formula is the one given by the untwisted matrix.
+* `TauCeti.DGAlgHom.eq_of_eq_id_of_apply_eq_smul_sum`: for the identity of `A₁`, the value given
+  by this formula is the one given by the untwisted matrix.
 -/
 
 public section
 
 open CategoryTheory
 
-namespace TauCeti.TwistingCocycle
+namespace TauCeti
 
 universe uR uA uB uA' uB' uM uP
 
@@ -55,9 +55,11 @@ variable {R : Type uR} {A₁ : Type uA} {B₁ : Type uB} {A₀ : Type uA'} {B₀
   {dA₁ : A₁ →ₗ[R] A₁} {dB₁ : B₁ →ₗ[R] B₁} {dA₀ : A₀ →ₗ[R] A₀} {dB₀ : B₀ →ₗ[R] B₀}
   {hA₁ : IsDGAlgebra 𝒜₁ dA₁} {hB₁ : IsDGAlgebra ℬ₁ dB₁}
   {hA₀ : IsDGAlgebra 𝒜₀ dA₀} {hB₀ : IsDGAlgebra ℬ₀ dB₀}
-  {P Q S : Type uP} [Fintype P] [Fintype Q] {indP : P → ℤ} {indQ : Q → ℤ}
+  {P Q : Type uP} {S : Type*} [Fintype P] [Fintype Q] {indP : P → ℤ} {indQ : Q → ℤ}
   {m₁ : TwistingCocycle 𝒜₁ dA₁ Q indQ} {n₁ : TwistingCocycle ℬ₁ dB₁ Q indQ}
   {m₀ : TwistingCocycle 𝒜₀ dA₀ P indP} {n₀ : TwistingCocycle ℬ₀ dB₀ P indP}
+
+namespace TwistingCocycle
 
 /-- **A shifted map between restricted coefficients, read in the original coefficients, on the
 underlying families.** Suppose that `J₁` and `J₀` are the identity of the underlying families, that
@@ -122,11 +124,15 @@ theorem twistedCochainComplexXEquiv_restrictScalars_comp_shift_f_apply [Fintype 
     DGRightModuleCat.restrictScalarsEquiv_smul, MulOpposite.unop_op, hJ₁,
     LinearEquiv.apply_symm_apply]
 
+end TwistingCocycle
+
+namespace DGAlgHom
+
 /-- **The formula for the identity.** If `f` is the identity of `A₁`, an element `v` whose image
 under `e` is `ε • Σ_z u z · f (ν z)`, as computed by
-`twistedCochainComplexXEquiv_restrictScalars_comp_shift_f_apply`, is the element
+`TwistingCocycle.twistedCochainComplexXEquiv_restrictScalars_comp_shift_f_apply`, is the element
 `ε • e⁻¹ (Σ_z u' z · ν z)` given by the untwisted matrix, when the families `u` and `u'` agree. -/
-theorem eq_of_apply_eq_smul_sum_of_eq_id {T : Type*} [Fintype T] (f : DGAlgHom hA₁ hA₁)
+theorem eq_of_eq_id_of_apply_eq_smul_sum {T : Type*} [Fintype T] (f : DGAlgHom hA₁ hA₁)
     (hf : f = DGAlgHom.id hA₁) {M : DGRightModuleCat.{uR, uA, uM} hA₁} {V : Type*}
     [AddCommGroup V] [Module R V] (e : V ≃ₗ[R] M) (ε : ℤˣ) (ν : T → A₁) {u u' : T → M} {v w : V}
     (hv : e v = ε • ∑ z, MulOpposite.op (f (ν z)) • u z)
@@ -135,4 +141,6 @@ theorem eq_of_apply_eq_smul_sum_of_eq_id {T : Type*} [Fintype T] (f : DGAlgHom h
     rw [hv, hw, map_zsmul_unit, e.apply_symm_apply, hf]
     simp only [DGAlgHom.id_apply, hu]
 
-end TauCeti.TwistingCocycle
+end DGAlgHom
+
+end TauCeti
