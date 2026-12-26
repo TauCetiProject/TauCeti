@@ -48,8 +48,8 @@ then trivial on the fibres of `f`, and more generally on every base change of `f
 a local ring
 (`TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.exists_iso_free_of_mem_essImage_pullback`). An
 invertible sheaf which is the pullback of a vector bundle is the pullback of an invertible sheaf
-(`TauCeti.AlgebraicGeometry.InvertibleSheaf.mem_essImage_pullback_iff_toFiniteLocallyFree`), so
-these criteria also apply to line bundles.
+(`InvertibleSheaf.mem_essImage_pullback_iff_mem_essImage_pullback_toFiniteLocallyFree`), so these
+criteria also apply to line bundles.
 
 The hypothesis `f_* 𝒪_X = 𝒪_Y` holds for a contraction of varieties, and also for a universally
 closed morphism with geometrically connected fibres from a reduced scheme to a perfect scheme
@@ -310,7 +310,8 @@ variable {f}
 on `Y` as soon as it is the pullback of a finite locally free sheaf `F`, namely of the determinant
 of `F`. So the criteria for finite locally free sheaves, such as
 `FiniteLocallyFreeSheaf.mem_essImage_pullback_iff_forall_exists_iso_free`, apply to line bundles. -/
-theorem mem_essImage_pullback_iff_toFiniteLocallyFree {L : InvertibleSheaf X} :
+theorem mem_essImage_pullback_iff_mem_essImage_pullback_toFiniteLocallyFree
+    {L : InvertibleSheaf X} :
     (pullback f).essImage L ↔
       (FiniteLocallyFreeSheaf.pullback f).essImage ((toFiniteLocallyFree X).obj L) := by
   constructor

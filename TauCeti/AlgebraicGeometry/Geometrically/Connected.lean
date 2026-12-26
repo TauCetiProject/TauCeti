@@ -66,9 +66,9 @@ geometrically connected, so `X_M` is connected, and it surjects onto `X_K`.
 * `AlgebraicGeometry.GeometricallyConnected.of_comp_surjective`: if `f ≫ g` is geometrically
   connected and `f` is surjective, then `g` is geometrically connected. In particular a retract of
   a geometrically connected scheme over `S` is geometrically connected over `S`.
-* `AlgebraicGeometry.GeometricallyConnected.iff_forall_isAlgClosed`: a morphism is geometrically
-  connected if and only if its fibres over points valued in algebraically closed fields are
-  connected.
+* `AlgebraicGeometry.geometricallyConnected_iff_forall_connectedSpace_pullback_of_isAlgClosed`: a
+  morphism is geometrically connected if and only if its fibres over points valued in algebraically
+  closed fields are connected.
 * `AlgebraicGeometry.GeometricallyConnected.of_forall_isIso_appTop_pullback_snd`: a morphism
   whose base changes along points valued in algebraically closed fields are isomorphisms on global
   functions is geometrically connected.
@@ -233,7 +233,8 @@ theorem GeometricallyConnected.of_comp_surjective {X Y Z : Scheme.{u}} (f : X �
 /-- A morphism `f : X ⟶ S` is geometrically connected if and only if its geometric fibres, the base
 changes `X ×_S Spec K` along points `y : Spec K ⟶ S` with `K` algebraically closed, are
 connected. -/
-theorem GeometricallyConnected.iff_forall_isAlgClosed {X S : Scheme.{u}} {f : X ⟶ S} :
+theorem geometricallyConnected_iff_forall_connectedSpace_pullback_of_isAlgClosed {X S : Scheme.{u}}
+    {f : X ⟶ S} :
     GeometricallyConnected f ↔ ∀ (K : Type u) [Field K] [IsAlgClosed K] (y : Spec (.of K) ⟶ S),
       ConnectedSpace (pullback f y : Scheme.{u}) := by
   refine ⟨fun _ K _ _ y ↦ GeometricallyConnected.connectedSpace_of_subsingleton (pullback.snd f y),
@@ -253,7 +254,8 @@ theorem GeometricallyConnected.of_forall_isIso_appTop_pullback_snd {X S : Scheme
     (H : ∀ (K : Type u) [Field K] [IsAlgClosed K] (y : Spec (.of K) ⟶ S),
       IsIso (pullback.snd f y).appTop) :
     GeometricallyConnected f := by
-  refine GeometricallyConnected.iff_forall_isAlgClosed.mpr fun K _ _ y ↦ ?_
+  refine geometricallyConnected_iff_forall_connectedSpace_pullback_of_isAlgClosed.mpr
+    fun K _ _ y ↦ ?_
   have := H K y
   let e : CommRingCat.of K ≅ Γ(pullback f y, ⊤) :=
     (Scheme.ΓSpecIso (.of K)).symm ≪≫ asIso (pullback.snd f y).appTop

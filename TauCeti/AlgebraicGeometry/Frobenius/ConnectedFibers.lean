@@ -38,7 +38,7 @@ then `f^perf_* 𝒪 = 𝒪` for *any* `X` and `Y` over `𝔽_p`
 Every base change along a morphism of perfect schemes satisfies the same hypotheses. Consequently a
 universally closed morphism of perfect schemes has geometrically connected fibres if and only if
 the functions on each of its geometric fibres are the constants
-(`AlgebraicGeometry.Scheme.Hom.geometricallyConnected_iff_forall_isIso_appTop_of_isPerfect`).
+(`Scheme.Hom.geometricallyConnected_iff_forall_isIso_appTop_pullback_snd_of_isPerfect`).
 
 ## References
 
@@ -113,7 +113,7 @@ theorem isIso_app_perfection_of_geometricallyConnected (hX : (p : Γ(X, ⊤)) = 
 if and only if the functions on each of its geometric fibres are the constants: for every
 algebraically closed field `K` and every point `y : Spec K ⟶ Y`, the map
 `K ⟶ Γ(X ×_Y Spec K, 𝒪)` is an isomorphism. -/
-theorem geometricallyConnected_iff_forall_isIso_appTop_of_isPerfect [X.IsPerfect p]
+theorem geometricallyConnected_iff_forall_isIso_appTop_pullback_snd_of_isPerfect [X.IsPerfect p]
     [hY : Y.IsPerfect p] [UniversallyClosed f] :
     GeometricallyConnected f ↔ ∀ (K : Type u) [Field K] [IsAlgClosed K] (y : Spec (.of K) ⟶ Y),
       IsIso (pullback.snd f y).appTop := by
