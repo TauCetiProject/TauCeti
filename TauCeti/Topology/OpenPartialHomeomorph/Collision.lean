@@ -87,14 +87,16 @@ private theorem not_norm_lt_of_minimal_collision
   exact (not_lt_of_ge hbound) ((max_lt hxv hyv).trans_le (le_max_left _ _))
 
 /-- The two preimages at a first collision have equal radius when both admit
-local inverse branches. -/
+local inverse branches. They need not be assumed distinct. -/
 theorem norm_eq_of_minimal_collision
     {f : F → X} {r : ℝ} {v w : F}
-    (hv : ‖v‖ ≤ r) (hw : ‖w‖ ≤ r) (heq : f v = f w) (hne : v ≠ w)
+    (hv : ‖v‖ ≤ r) (hw : ‖w‖ ≤ r) (heq : f v = f w)
     (ev ew : OpenPartialHomeomorph F X) (hvs : v ∈ ev.source) (hws : w ∈ ew.source)
     (hev : EqOn f ev ev.source) (hew : EqOn f ew ew.source)
     (hmin : ∀ x ∈ Metric.closedBall 0 r, ∀ y ∈ Metric.closedBall 0 r,
       f x = f y → x ≠ y → max ‖v‖ ‖w‖ ≤ max ‖x‖ ‖y‖) : ‖v‖ = ‖w‖ := by
+  obtain rfl | hne := eq_or_ne v w
+  · rfl
   have hfv : ContinuousAt f v := (ev.continuousAt hvs).congr
     (hev.eventuallyEq_of_mem (ev.open_source.mem_nhds hvs)).symm
   have hfw : ContinuousAt f w := (ew.continuousAt hws).congr
