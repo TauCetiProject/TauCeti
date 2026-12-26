@@ -567,7 +567,7 @@ at every point `z` of `U`,
 
 the `W^{1,p}` norm of `ξ` in the metric `ρ (ds² + dt²)`. The constant `K` depends on `c`, `C` and
 `p` only, so it is uniform over a family of weights of bounded geometry with common constants. -/
-theorem exists_enorm_le_mul_eLpNorm_orthonormalJet_of_ball [CompleteSpace V] {p : ℝ≥0}
+theorem exists_enorm_le_mul_eLpNorm_orthonormalJet_of_ball {p : ℝ≥0}
     (hp : 2 < p) {c : ℝ} (hc : 0 < c) (C : ℝ) :
     ∃ K : ℝ≥0, ∀ {U : Set (ℝ × ℝ)} {ρ : ℝ × ℝ → ℝ}, IsWeight U ρ →
       (∀ z ∈ U, ∀ y ∈ ball z (c / √(ρ z)), y ∈ U ∧ ρ y ≤ C * ρ z ∧ ρ z ≤ C * ρ y) →
@@ -629,7 +629,7 @@ constant `K` such that every map `ξ` that is `C¹` on `U` satisfies, at every p
 
 the `W^{1,p}` norm of `ξ` in the metric `ρ (ds² + dt²)`. The constant `K` is uniform in `ξ` and
 in `z`. -/
-theorem HasBoundedGeometry.exists_enorm_le_mul_eLpNorm_orthonormalJet [CompleteSpace V]
+theorem HasBoundedGeometry.exists_enorm_le_mul_eLpNorm_orthonormalJet
     (hρ : HasBoundedGeometry U ρ) {p : ℝ≥0} (hp : 2 < p) :
     ∃ K : ℝ≥0, ∀ ξ : ℝ × ℝ → V, ContDiffOn ℝ 1 ξ U → ∀ z ∈ U,
       ‖ξ z‖ₑ ≤ K * eLpNorm (orthonormalJet ρ ξ) p (areaMeasure U ρ) := by
@@ -752,9 +752,8 @@ theorem coe_testSectionToBCF (ξ : testSection V U) :
     ⇑(testSectionToBCF ξ) = (ξ : ℝ × ℝ → V) :=
   (rfl)
 
-variable [CompleteSpace V] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-omit [CompleteSpace V] in
 /-- Morrey's estimate with a constant `K` bounds the supremum norm of a test section by `K` times
 its `W^{1,p}` norm. -/
 private theorem norm_testSectionToBCF_le_of_forall_enorm_le (hρ : IsWeight U ρ) {K : ℝ≥0}
@@ -782,6 +781,8 @@ theorem HasBoundedGeometry.exists_norm_testSectionToBCF_le (hρ : HasBoundedGeom
   obtain ⟨K, hK⟩ := hρ.exists_enorm_le_mul_eLpNorm_orthonormalJet (V := V) (p := p)
     (by exact_mod_cast hp)
   exact ⟨K, norm_testSectionToBCF_le_of_forall_enorm_le hρ.isWeight hK⟩
+
+variable [CompleteSpace V]
 
 variable (p) in
 /-- **The Sobolev embedding `W^{1,p} ⊂ C⁰_b`** of a conformal metric of bounded geometry, for
