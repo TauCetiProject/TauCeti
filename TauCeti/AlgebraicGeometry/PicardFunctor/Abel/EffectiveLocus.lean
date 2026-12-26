@@ -330,7 +330,7 @@ theorem isIso_effectivePicardLocusι_iff :
         (effectivePicardLocusι (X ↘ Spec (.of k)) d).left) := by
       rw [← Over.comp_left, toEffectivePicardLocus_comp_effectivePicardLocusι,
         hilbertAbelMorphism_def]
-      exact abelMorphismOfDegree_surjective_of_field k _ (by rwa [← Scheme.genus_def])
+      exact abelMorphismOfDegree_surjective_of_field k _ _ (by rwa [← Scheme.genus_def])
     have : Surjective (effectivePicardLocusι (X ↘ Spec (.of k)) d).left :=
       .of_comp (toEffectivePicardLocus (X ↘ Spec (.of k)) d).left _
     exact isIso_effectivePicardLocusι_of_surjective k X d
