@@ -155,10 +155,7 @@ lemma baseChangeIso_hom_left_fst :
     (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (Over.sigmaGrpRestrictIso_hom_left_fst P q))
   -- By definition, `baseChangeIso` is the image of `overMapCompAutomorphismPresheafIso` under
   -- `Over.sigmaGrp T'` followed by `Over.sigmaGrpRestrictIso`, so `h'` computes the left-hand side.
-  refine h'.trans ?_
-  ext U r
-  exact ((congrArg _ (Over.sigmaPresheafMap_app_apply φ U r)).trans
-    (Over.sigmaPresheafRestrict_app_apply q _ U _)).trans (baseChange_hom_app_apply x q U r).symm
+  exact h'.trans (baseChange_hom x q).symm
 
 end BaseChange
 

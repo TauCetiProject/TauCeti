@@ -192,6 +192,9 @@ theorem automorphismPresheafIso_inv_app_hom (e : x ≅ y) (T : (Over U)ᵒᵖ)
 theorem automorphismPresheafIso_refl (x : F.obj (.mk (op U))) :
     F.automorphismPresheafIso (.refl x) = .refl _ := by
   refine Iso.ext (automorphismPresheaf_hom_ext fun T a ↦ ?_)
+  -- `rw` cannot match `automorphismPresheafIso_hom_app_hom`: here `a` is a section of
+  -- `F.automorphismPresheaf x`, and it is an automorphism of the pullback of `x` only after
+  -- unfolding that presheaf.
   refine (F.automorphismPresheafIso_hom_app_hom (.refl x) T a).trans ?_
   simp
 
@@ -200,6 +203,9 @@ theorem automorphismPresheafIso_trans {z : F.obj (.mk (op U))} (e : x ≅ y) (e'
     F.automorphismPresheafIso (e ≪≫ e') =
       F.automorphismPresheafIso e ≪≫ F.automorphismPresheafIso e' := by
   refine Iso.ext (automorphismPresheaf_hom_ext fun T a ↦ ?_)
+  rw [Iso.trans_hom, NatTrans.comp_app, ConcreteCategory.comp_apply]
+  -- As in `automorphismPresheafIso_refl`, `rw` cannot match `automorphismPresheafIso_hom_app_hom`,
+  -- so it is applied as a term to each of the three conjugations.
   refine (F.automorphismPresheafIso_hom_app_hom (e ≪≫ e') T a).trans
     (.trans ?_ (F.automorphismPresheafIso_hom_app_hom e' T _).symm)
   refine .trans ?_ (congrArg (fun b ↦ _ ≫ b ≫ _)

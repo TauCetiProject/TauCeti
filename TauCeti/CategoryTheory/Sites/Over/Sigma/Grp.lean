@@ -146,6 +146,7 @@ private def homOne (A : Over (yoneda.obj S)) :
     A ⟶ sigmaOver (P ⋙ CategoryTheory.forget GrpCat) :=
   homOfSec P (fun T t ↦ secOne (A.hom.app T t)) (fun _ _ ↦ rfl) fun g t ↦ by
     rw [res_secOne, NatTrans.naturality_apply A.hom g t]
+    -- Restriction along `g` in the presheaf represented by `S` is precomposition with `g.unop`.
     rfl
 
 /-- The inverse of a morphism over `h_S` to the total presheaf of `P`, taken in the fibres. -/
@@ -181,6 +182,12 @@ private lemma homOne_homMul (a : A ⟶ sigmaOver (P ⋙ CategoryTheory.forget Gr
     simp only [homMul_left_app, homOne_left_app]
     exact secOne_secMul _ _ (sigmaOver_left_app_fst a T t).symm
 
+private lemma homMul_assoc (a b c : A ⟶ sigmaOver (P ⋙ CategoryTheory.forget GrpCat)) :
+    homMul P (homMul P a b) c = homMul P a (homMul P b c) :=
+  hom_ext_apply P fun T t ↦ by
+    simp only [homMul_left_app]
+    exact secMul_assoc _ _ _ _ _
+
 /-- The group of morphisms over `h_S` to the total presheaf of `P`, with the operations of the
 fibres. It is only used to construct `grpObjSigmaOver`, whose group of points it is. -/
 @[instance_reducible]
@@ -189,8 +196,7 @@ private def homGroup (A : Over (yoneda.obj S)) :
   letI : Mul (A ⟶ sigmaOver (P ⋙ CategoryTheory.forget GrpCat)) := ⟨homMul P⟩
   letI : One (A ⟶ sigmaOver (P ⋙ CategoryTheory.forget GrpCat)) := ⟨homOne P A⟩
   letI : Inv (A ⟶ sigmaOver (P ⋙ CategoryTheory.forget GrpCat)) := ⟨homInv P⟩
-  Group.ofLeftAxioms (fun _ _ _ ↦ hom_ext_apply P fun _ _ ↦ secMul_assoc _ _ _ _ _)
-    (homOne_homMul P) (homInv_homMul P)
+  Group.ofLeftAxioms (homMul_assoc P) (homOne_homMul P) (homInv_homMul P)
 
 /-- The presheaf of groups on `Over h_S` represented by the total presheaf of `P`. -/
 private def homGrp : (Over (yoneda.obj S))ᵒᵖ ⥤ GrpCat.{max u v} where
@@ -200,9 +206,18 @@ private def homGrp : (Over (yoneda.obj S))ᵒᵖ ⥤ GrpCat.{max u v} where
     letI := homGroup P B.unop
     GrpCat.ofHom
       { toFun a := f.unop ≫ a
-        map_one' := hom_ext_apply P fun T t ↦
-          congrArg secOne (congr($(Over.w f.unop).app T t) :)
-        map_mul' _ _ := rfl }
+        map_one' := hom_ext_apply P fun T t ↦ by
+          -- The neutral elements of the two groups of morphisms are `homOne` by definition.
+          change (f.unop ≫ homOne P A.unop).left.app T t = (homOne P B.unop).left.app T t
+          rw [Over.comp_left, NatTrans.comp_app, ConcreteCategory.comp_apply, homOne_left_app,
+            homOne_left_app]
+          exact congrArg secOne (congr($(Over.w f.unop).app T t) :)
+        map_mul' a b := hom_ext_apply P fun T t ↦ by
+          -- The multiplications of the two groups of morphisms are `homMul` by definition.
+          change (f.unop ≫ homMul P a b).left.app T t =
+            (homMul P (f.unop ≫ a) (f.unop ≫ b)).left.app T t
+          simp only [homMul_left_app, Over.comp_left, NatTrans.comp_app,
+            ConcreteCategory.comp_apply] }
 
 private def homGrpRepresentableBy : (homGrp P ⋙ CategoryTheory.forget GrpCat).RepresentableBy
     (sigmaOver (P ⋙ CategoryTheory.forget GrpCat)) where
@@ -239,21 +254,24 @@ lemma sigmaOver_mul_left_app_of_eq {h : T.unop ⟶ S} {s s' : P.obj (op (mk h))}
       secMul x y hxy = ⟨h, s * s'⟩ := by
     subst hx hy
     rfl
-  exact congr($(mul_eq_homMul a b).left.app T t).trans (aux _ _ ha hb _)
+  rw [mul_eq_homMul, homMul_left_app]
+  exact aux _ _ ha hb _
 
 /-- The unit point of the group object of `P` sends a section to the neutral element of the fibre
 over its image in `h_S`. -/
 lemma sigmaOver_one_left_app : (1 : A ⟶ sigmaOver (P ⋙ CategoryTheory.forget GrpCat)).left.app T t =
     ⟨A.hom.app T t, (1 : P.obj (op (mk (A.hom.app T t))))⟩ := by
   have h : homOne P A = 1 := mul_eq_left.1 ((mul_eq_homMul _ _).trans (homOne_homMul P _))
-  exact congr($(h.symm).left.app T t)
+  rw [← h, homOne_left_app, secOne]
 
 /-- The inverse of a point of the group object of `P` is computed in the fibres. -/
 lemma sigmaOver_inv_left_app_of_eq {h : T.unop ⟶ S} {s : P.obj (op (mk h))}
     (ha : a.left.app T t = ⟨h, s⟩) : a⁻¹.left.app T t = ⟨h, s⁻¹⟩ := by
   have h' : homInv P a = a⁻¹ := eq_inv_of_mul_eq_one_left ((mul_eq_homMul _ _).trans
     ((homInv_homMul P a).trans (hom_ext_apply P fun T t ↦ (sigmaOver_one_left_app T t).symm)))
-  exact congr($(h'.symm).left.app T t).trans (congrArg secInv ha)
+  rw [← h', homInv_left_app, ha]
+  -- By definition, `secInv` inverts the second component of a pair.
+  rfl
 
 end GrpObj
 
@@ -292,7 +310,7 @@ def sigmaGrp (S : C) : ((Over S)ᵒᵖ ⥤ GrpCat.{v}) ⥤ Grp (Over (yoneda.obj
     have h : sigmaOverMap (Functor.whiskerRight (𝟙 P) (CategoryTheory.forget GrpCat)) = 𝟙 _ :=
       Over.OverMorphism.ext (sigmaPresheafMap_id (P := P ⋙ CategoryTheory.forget GrpCat))
     apply Grp.hom_ext
-    exact h
+    rw [Grp.homMk_hom_hom, Grp.id_hom_hom, h]
   map_comp φ ψ := by
     have h : sigmaOverMap (Functor.whiskerRight (φ ≫ ψ) (CategoryTheory.forget GrpCat)) =
         sigmaOverMap (Functor.whiskerRight φ (CategoryTheory.forget GrpCat)) ≫
@@ -301,7 +319,7 @@ def sigmaGrp (S : C) : ((Over S)ᵒᵖ ⥤ GrpCat.{v}) ⥤ Grp (Over (yoneda.obj
         (Functor.whiskerRight φ (CategoryTheory.forget GrpCat))
         (Functor.whiskerRight ψ (CategoryTheory.forget GrpCat)))
     apply Grp.hom_ext
-    exact h
+    rw [Grp.homMk_hom_hom, Grp.comp_hom_hom, Grp.homMk_hom_hom, Grp.homMk_hom_hom, h]
 
 /-- The object underlying `(sigmaGrp S).obj P` is the total presheaf of `P`. -/
 @[simp]
@@ -326,9 +344,9 @@ variable (P : (Over S)ᵒᵖ ⥤ GrpCat.{v}) (Y : Over S)
 private def sigmaPoint (s : P.obj (op Y)) :
     (Over.post yoneda).obj Y ⟶ sigmaOver (P ⋙ CategoryTheory.forget GrpCat) :=
   let x : Sec P (op Y.left) := ⟨Y.hom, s⟩
-  Over.homMk (yonedaEquiv.symm x) (yonedaEquiv.injective ((yonedaEquiv_comp _ _).trans
-    ((congrArg ((sigmaPresheafFst (P ⋙ CategoryTheory.forget GrpCat)).app (op Y.left))
-      (yonedaEquiv.apply_symm_apply x)).trans (Category.id_comp Y.hom).symm)))
+  Over.homMk (yonedaEquiv.symm x) <| yonedaEquiv.injective <| by
+    rw [yonedaEquiv_comp, Equiv.apply_symm_apply]
+    exact (sigmaPresheafFst_app_apply _ _ x).trans (yonedaEquiv_yoneda_map Y.hom).symm
 
 private lemma sigmaPoint_left_app_id (s : P.obj (op Y)) :
     (sigmaPoint P Y s).left.app (op Y.left) (𝟙 Y.left) = ⟨Y.hom, s⟩ :=
@@ -494,6 +512,7 @@ private instance isMonHom_sigmaGrpRestrictIsoX_hom : IsMonHom (sigmaGrpRestrictI
       have h₁ : (((Over.mapPullbackAdj (yoneda.map q)).homEquiv _ _).symm (x ≫ e)).left =
           x.left ≫ sigmaPresheafRestrict q (P ⋙ CategoryTheory.forget GrpCat) := by
         rw [mapPullbackAdj_homEquiv_symm_left, Over.comp_left, Category.assoc]
+        -- `e` is the morphism of `sigmaOverRestrictIso` by definition (`sigmaGrpRestrictIsoX`).
         exact congrArg (x.left ≫ ·) (sigmaOverRestrictIso_hom_left_fst _ q)
       rw [h₁, NatTrans.comp_app, ConcreteCategory.comp_apply, hx]
       exact sigmaPresheafRestrict_app_apply q _ T _
