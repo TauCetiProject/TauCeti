@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.PowerSeries.Inverse
 public import Mathlib.RingTheory.PowerSeries.Substitution
 public import TauCeti.Algebra.Polynomial.AevalDerivative
 public import TauCeti.NumberTheory.MultipleZeta.Basic
+import TauCeti.RingTheory.PowerSeries.AppellPolynomial
 import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!

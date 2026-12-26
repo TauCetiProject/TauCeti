@@ -9,8 +9,10 @@ public import TauCeti.InformationTheory.Channel.Defs
 public import TauCeti.LinearAlgebra.Matrix.Stochastic
 public import TauCeti.Probability.MDP.Basic
 import TauCeti.Algebra.Ring.Invertible
+import TauCeti.Analysis.Convex.StdSimplex.DotProduct
 import TauCeti.Analysis.Matrix.Stochastic
 import TauCeti.Probability.ProbabilityMassFunction.Finite
+import TauCeti.Topology.Instances.Matrix.MulVec
 
 /-!
 # Values of weight tables in a finite discounted Markov decision process
@@ -40,6 +42,8 @@ This gives the identities used to study policy gradients.
 * `MDP.policyValue_eq_meanReward_add`: the evaluation equation `V^π = r^π + γ P^π V^π`,
   `MDP.hasSum_policyValue`: its Neumann series `V^π = ∑ₖ γ ^ k (P^π) ^ k r^π`, and
   `MDP.sum_mul_advantage_eq_zero`: the advantage has `π`-mean zero at every state.
+* `MDP.div_le_policyValue`, `MDP.policyValue_le_div`: rewards in `[lo, hi]` give values in
+  `[lo / (1 - γ), hi / (1 - γ)]`.
 * `MDP.visitation_nonneg`, `MDP.sum_visitation`, `MDP.smul_le_visitation`: for `μ ≥ 0` the
   visitation vector is nonnegative, has total mass `∑ s, μ s` (for every `μ`), and dominates
   `(1 - γ) μ`.
@@ -159,6 +163,34 @@ theorem sum_mul_policyQ (γ : ℝ≥0) (π' π : S → A → ℝ) (s : S) :
   rw [Finset.sum_comm]
   exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
 
+/-- At discount `0` the value of a weight table is its mean reward. -/
+@[simp]
+theorem policyValue_zero_discount (π : S → A → ℝ) : M.policyValue 0 π = M.meanReward π := by
+  simp [policyValue_def]
+
+/-- At discount `0` the Q-function of a weight table is the reward. -/
+@[simp]
+theorem policyQ_zero_discount (π : S → A → ℝ) : M.policyQ 0 π = M.reward := by
+  ext s a
+  simp [policyQ_apply]
+
+/-- At discount `0` the visitation vector of a weight table is the weight vector. -/
+@[simp]
+theorem visitation_zero_discount (μ : S → ℝ) (π : S → A → ℝ) : M.visitation 0 μ π = μ := by
+  simp [visitation_def]
+
+/-- At discount `0` the advantage of a weight table is the reward minus the mean reward. -/
+@[simp]
+theorem advantage_zero_discount (π : S → A → ℝ) (s : S) (a : A) :
+    M.advantage 0 π s a = M.reward s a - M.meanReward π s := by
+  simp [advantage_apply]
+
+/-- At discount `0` the averaged value of a weight table is its averaged mean reward. -/
+@[simp]
+theorem objective_zero_discount (μ : S → ℝ) (π : S → A → ℝ) :
+    M.objective 0 μ π = ∑ s, μ s * M.meanReward π s := by
+  simp [objective_def]
+
 /-! ### Identities at policies -/
 
 variable {M}
@@ -203,14 +235,36 @@ theorem hasSum_policyValue (hγ : γ < 1) (hπ : IsChannel π) :
     rw [abs_of_nonneg γ.coe_nonneg]
     exact_mod_cast hγ
   have h := (hasSum_pow_smul_of_mem_rowStochastic
-    (transMatrix_mem_rowStochastic (M := M) hπ) hγ').map (mulVec.addMonoidHomLeft (M.meanReward π))
-    (continuous_id.matrix_mulVec continuous_const)
+    (transMatrix_mem_rowStochastic (M := M) hπ) hγ').matrix_mulVec (M.meanReward π)
   rw [policyValue_def]
-  convert h using 1
-  · ext k s
-    simp only [Function.comp_apply, mulVec.addMonoidHomLeft_apply, smul_pow, smul_mulVec]
-  · ext s
-    simp only [mulVec.addMonoidHomLeft_apply]
+  simpa only [smul_pow, smul_mulVec] using h
+
+/-- At a policy and for `γ < 1`, the resolvent `Ring.inverse (1 - γ • P^π)` maps the constant
+vector `r` to the constant vector `r / (1 - γ)`. -/
+private theorem ringInverse_mulVec_smul_one (hγ : γ < 1) (hπ : IsChannel π) (r : ℝ) :
+    Ring.inverse (1 - (γ : ℝ) • M.transMatrix π) *ᵥ (r • 1) = fun _ ↦ r / (1 - γ) := by
+  rw [mulVec_smul, ringInverse_one_sub_smul_mulVec_one (transMatrix_mem_rowStochastic hπ)
+    γ.coe_nonneg (by exact_mod_cast hγ)]
+  ext
+  simp [div_eq_mul_inv]
+
+/-- At a policy and for `γ < 1`, if every reward is at least `r`, then every value is at least
+`r / (1 - γ)`. -/
+theorem div_le_policyValue (hγ : γ < 1) (hπ : IsChannel π) {r : ℝ}
+    (hr : ∀ s a, r ≤ M.reward s a) (s : S) : r / (1 - γ) ≤ M.policyValue γ π s := by
+  have h := ringInverse_one_sub_smul_mulVec_mono (transMatrix_mem_rowStochastic (M := M) hπ)
+    γ.coe_nonneg (by exact_mod_cast hγ) (b := r • 1) (b' := M.meanReward π)
+    (fun s ↦ by simpa [dotProduct] using le_dotProduct_of_mem_simplex (hπ.mem_simplex s) (hr s)) s
+  rwa [ringInverse_mulVec_smul_one hγ hπ, ← policyValue_def] at h
+
+/-- At a policy and for `γ < 1`, if every reward is at most `r`, then every value is at most
+`r / (1 - γ)`. -/
+theorem policyValue_le_div (hγ : γ < 1) (hπ : IsChannel π) {r : ℝ}
+    (hr : ∀ s a, M.reward s a ≤ r) (s : S) : M.policyValue γ π s ≤ r / (1 - γ) := by
+  have h := ringInverse_one_sub_smul_mulVec_mono (transMatrix_mem_rowStochastic (M := M) hπ)
+    γ.coe_nonneg (by exact_mod_cast hγ) (b := M.meanReward π) (b' := r • 1)
+    (fun s ↦ by simpa using hπ.sum_mul_le s (hr s)) s
+  rwa [ringInverse_mulVec_smul_one hγ hπ, ← policyValue_def] at h
 
 /-- At a policy and for `γ < 1`, the `π`-mean of the Q-function is the value. -/
 theorem sum_mul_policyQ_eq_policyValue (hγ : γ < 1) (hπ : IsChannel π) (s : S) :
