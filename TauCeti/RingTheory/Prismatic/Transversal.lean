@@ -501,7 +501,7 @@ theorem faithfulSMul_Ir (r : ℕ) : FaithfulSMul B (Ir (frobenius p B) P.ideal r
   induction r with
   | zero =>
     rw [Ir_zero]
-    exact ⟨fun h ↦ by simpa using congrArg Subtype.val (h ⟨1, Submodule.mem_top⟩)⟩
+    infer_instance
   | succ r ih =>
     have := hP.faithfulSMul_frobeniusIdeal r
     rw [Ir_succ]
