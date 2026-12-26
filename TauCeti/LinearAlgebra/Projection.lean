@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.DirectSum.Module
+public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.LinearAlgebra.FixedSubmodule
 public import Mathlib.LinearAlgebra.Projection
 public import TauCeti.Order.SupIndep
@@ -41,6 +42,8 @@ remains injective.
   sum decomposition, as a linear map `M →ₗ[A] Q i`.
 * `LinearMap.IsProj.fixedSubmoduleLcompEquiv`: for a projection `p` onto `N`, the linear maps `f`
   with `f ∘ₗ p = f` are the linear maps on `N`.
+* `LinearMap.equivProdKerOfRightInverse`: a linear map `f : V → F` with a linear section splits its
+  source as `V ≃ F × ker f`.
 
 ## Main results
 
@@ -365,6 +368,42 @@ theorem apply_linearProjOfIsCompl {q : Submodule R V} (i : F →ₗ[R] V) (hi : 
     (h : IsCompl (range i) q) (x : V) :
     i (linearProjOfIsCompl q i hi h x) = (range i).projection q h x :=
   congrArg Subtype.val ((LinearEquiv.ofInjective i hi).apply_symm_apply _)
+
+variable (f : V →ₗ[R] F) (s : F →ₗ[R] V) (h : Function.RightInverse s f)
+
+/-- **A linear map `f` with a linear section `s` splits its source** as the target times the kernel,
+by `x ↦ (f x, x - s (f x))`. This is Mathlib's `Function.Exact.splitSurjectiveEquiv` for the exact
+sequence `ker f → V → F`, with the target as the first factor. -/
+noncomputable def equivProdKerOfRightInverse : V ≃ₗ[R] F × ker f :=
+  ((exact_subtype_ker_map f).splitSurjectiveEquiv (ker f).injective_subtype
+    ⟨s, LinearMap.ext h⟩).val ≪≫ₗ LinearEquiv.prodComm R (ker f) F
+
+@[simp]
+theorem equivProdKerOfRightInverse_symm_apply (x : F × ker f) :
+    (equivProdKerOfRightInverse f s h).symm x = s x.1 + x.2 := by
+  set E := (exact_subtype_ker_map f).splitSurjectiveEquiv (ker f).injective_subtype
+  set e := (E ⟨s, LinearMap.ext h⟩).val
+  -- The inverse of `E` sends a splitting `e` to the section `e.symm ∘ₗ inr`, by its definition.
+  have hs : e.symm ∘ₗ inr R (ker f) F = s := congrArg Subtype.val (E.symm_apply_apply _)
+  have hk : (ker f).subtype = e.symm ∘ₗ inl R (ker f) F := (E ⟨s, LinearMap.ext h⟩).property.1
+  obtain ⟨y, z⟩ := x
+  rw [equivProdKerOfRightInverse, LinearEquiv.trans_symm, LinearEquiv.trans_apply,
+    LinearEquiv.symm_prodComm, LinearEquiv.prodComm_apply, Prod.swap_prod_mk,
+    show ((z, y) : ker f × F) = inl R _ F z + inr R _ F y by simp, map_add, add_comm]
+  exact congrArg₂ (· + ·) (LinearMap.congr_fun hs y) (LinearMap.congr_fun hk z).symm
+
+@[simp]
+theorem equivProdKerOfRightInverse_apply_fst (x : V) :
+    (equivProdKerOfRightInverse f s h x).1 = f x :=
+  (LinearMap.congr_fun ((exact_subtype_ker_map f).splitSurjectiveEquiv (ker f).injective_subtype
+    ⟨s, LinearMap.ext h⟩).property.2 x).symm
+
+@[simp]
+theorem coe_equivProdKerOfRightInverse_apply_snd (x : V) :
+    ((equivProdKerOfRightInverse f s h x).2 : V) = x - s (f x) := by
+  have hx := (equivProdKerOfRightInverse f s h).symm_apply_apply x
+  rw [equivProdKerOfRightInverse_symm_apply, equivProdKerOfRightInverse_apply_fst] at hx
+  exact eq_sub_of_add_eq' hx
 
 end LinearMap
 

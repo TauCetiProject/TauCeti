@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
@@ -69,6 +69,8 @@ inclusion is a `C^n` family of split injections `A x : F' →L[𝕜] F`; adjoini
 
 * `TauCeti.IsSubbundleFrameOn.contMDiffAt_trivOperator`: `C^n` sections of `E`, read in a
   trivialization of `E`, form a `C^n` family of operators.
+* `TauCeti.IsSubbundleFrameOn.contMDiffOn_extend`: constant `𝕜'`-frame coordinates give a `C^n`
+  section over `𝕜` when each member of the frame is `C^n` over `𝕜`.
 * `TauCeti.IsSubbundleFrameOn.contMDiffOn_coordChangeL`: the coordinate changes between the
   trivializations of two `C^n` local frames of `V` are `C^n` on the intersection of their domains.
 * `TauCeti.HasLocalContMDiffSubbundleFrames.contMDiffVectorBundle`: **smooth local frame
@@ -96,6 +98,9 @@ inclusion is a `C^n` family of split injections `A x : F' →L[𝕜] F`; adjoini
 
 * J. M. Lee, *Introduction to Smooth Manifolds*, 2nd ed., Springer GTM 218 (2013), Lemma 10.32
   and Proposition 10.34.
+* For smooth local kernel sections in Ricci flow, see the
+  [Lean evaluation submissions](https://github.com/frenzymath/lean-eval-submissions) and the
+  [Poincaré conjecture formalization](https://github.com/frenzymath/PoincareConjecture).
 -/
 
 public section
@@ -106,6 +111,45 @@ open Set Filter Function Bundle Topology Module Manifold
 open scoped Manifold ContDiff
 
 namespace TauCeti.IsSubbundleFrameOn
+
+section Extension
+
+variable {𝕜 𝕜' : Type*} [NontriviallyNormedField 𝕜] [NontriviallyNormedField 𝕜']
+  [NormedAlgebra 𝕜 𝕜']
+  {EB : Type*} [NormedAddCommGroup EB] [NormedSpace 𝕜 EB]
+  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners 𝕜 EB HB}
+  {B : Type*} [TopologicalSpace B] [ChartedSpace HB B]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedSpace 𝕜' F]
+  [IsScalarTower 𝕜 𝕜' F] {E : B → Type*}
+  [∀ x, AddCommMonoid (E x)] [∀ x, Module 𝕜' (E x)]
+  [TopologicalSpace (TotalSpace F E)] [∀ x, TopologicalSpace (E x)]
+  [FiberBundle F E] [VectorBundle 𝕜' F E] {n : ℕ∞ω}
+  {ι : Type*} {V : Π x, Submodule 𝕜' (E x)} {X : ι → Π x, E x} {U : Set B}
+
+/-- The extension with constant `𝕜'`-frame coordinates is `C^n` over `𝕜` if the frame is
+`C^n` over `𝕜` on `U`. -/
+theorem contMDiffOn_extend (hX : IsSubbundleFrameOn F V X U)
+    (hXd : ∀ i, CMDiff[U] n (T% (X i))) {x : B} (hx : x ∈ U) (u : V x) :
+    CMDiff[U] n (T% (hX.extend hx u)) := by
+  intro y hy
+  rw [Bundle.contMDiffWithinAt_section_iff]
+  let e := trivializationAt F E y
+  let c := (hX.basis hx).repr u
+  have hs : ContMDiffWithinAt IB 𝓘(𝕜, F) n
+      (fun z ↦ ∑ i ∈ c.support, c i • (e ⟨z, X i z⟩).2) U y := by
+    refine contMDiffWithinAt_finsetSum fun i _ ↦ ?_
+    exact (ContinuousLinearMap.lsmul 𝕜 𝕜' (E := F) (c i)).contDiff.contDiffAt.comp_contMDiffWithinAt
+      (Bundle.contMDiffWithinAt_section_iff.mp (hXd i y hy))
+  refine hs.congr_of_eventuallyEq_of_mem ?_ hy
+  filter_upwards [mem_nhdsWithin_of_mem_nhds
+    (e.open_baseSet.mem_nhds (FiberBundle.mem_baseSet_trivializationAt F E y))] with z hz
+  change (e ⟨z, hX.extend hx u z⟩).2 = _
+  rw [hX.extend_apply_eq_sum_repr hx u]
+  simpa only [e.coe_linearMapAt_of_mem (R := 𝕜') hz] using
+    (map_sum (e.linearMapAt 𝕜' z) (fun i ↦ c i • X i z) c.support).trans
+      (Finset.sum_congr rfl fun i _ ↦ (e.linearMapAt 𝕜' z).map_smul (c i) (X i z))
+
+end Extension
 
 variable {𝕜 𝕜' : Type*} [NontriviallyNormedField 𝕜] [NontriviallyNormedField 𝕜']
   [NormedAlgebra 𝕜 𝕜']

@@ -95,11 +95,12 @@ theorem restrict_eigenPart_eq_smul_one {r : K}
       r • (1 : End K (F.eigenPart D (· = r))) := by
   exact LinearMap.ext fun x ↦ Subtype.ext (apply_eq_smul_of_mem_eigenPart x.property)
 
-/-- An invariant subspace in the span of the eigenspaces of a map with positive
-spectrum has positive restricted determinant in finite dimension. -/
+/-- An invariant subspace in the span of the eigenspaces has positive determinant
+in finite dimension if the spectrum of the restriction is positive. -/
 theorem det_restrict_pos [LinearOrder K] [IsStrictOrderedRing K] [FiniteDimensional K D]
-    (h : D ≤ ⨆ r : K, F.eigenspace r) (hpos : ∀ r, F.HasEigenvalue r → 0 < r)
-    (hd : ∀ x ∈ D, F x ∈ D) : 0 < LinearMap.det (F.restrict hd) := by
+    (h : D ≤ ⨆ r : K, F.eigenspace r) (hd : ∀ x ∈ D, F x ∈ D)
+    (hpos : ∀ r, HasEigenvalue (F.restrict hd) r → 0 < r) :
+    0 < LinearMap.det (F.restrict hd) := by
   classical
   -- At each step the remaining subspace has eigenvalues only in the smaller set.
   suffices ∀ t : Finset K, (∀ r ∈ t, 0 < r) → ∀ {U : Submodule K V}, U ≤ D →
@@ -108,12 +109,7 @@ theorem det_restrict_pos [LinearOrder K] [IsStrictOrderedRing K] [FiniteDimensio
         0 < LinearMap.det (F.restrict hu) by
     have hs := finite_hasEigenvalue (F.restrict hd)
     refine this hs.toFinset ?_ le_rfl hd ?_
-    · intro r hr
-      obtain ⟨x, hx, hx₀⟩ := (hs.mem_toFinset.mp hr).exists_hasEigenvector
-      apply hpos r
-      apply hasEigenvalue_of_hasEigenvector (x := (x : V))
-      rw [hasEigenvector_iff, mem_eigenspace_iff]
-      exact ⟨congrArg Subtype.val (mem_eigenspace_iff.mp hx), fun e ↦ hx₀ (Subtype.ext e)⟩
+    · exact fun r hr ↦ hpos r (hs.mem_toFinset.mp hr)
     · intro r x hx he hn
       apply hs.mem_toFinset.mpr
       apply hasEigenvalue_of_hasEigenvector (x := (⟨x, hx⟩ : D))
@@ -151,7 +147,8 @@ theorem det_restrict_pos [LinearOrder K] [IsStrictOrderedRing K] [FiniteDimensio
 /-- Let `F` fix `T` pointwise. If its determinant on the sum of `T` and the part of `S`
 of nonnegative weight `r ≠ 1` is one, that part vanishes. -/
 theorem eigenPart_eq_bot_of_det_restrict_eq_one [LinearOrder K] [IsStrictOrderedRing K]
-    [FiniteDimensional K V] {S T : Submodule K V} {r : K}
+    {S T : Submodule K V} {r : K}
+    [FiniteDimensional K T] [FiniteDimensional K (F.eigenPart S (· = r))]
     (hf : ∀ v ∈ T, F v = v) (hr : r ≠ 1) (hr0 : 0 ≤ r)
     (he : LinearMap.det (F.restrict (invtSubmodule.sup_mem (f := F) (p := T)
       (fun v hv ↦ show F v ∈ T from (hf v hv).symm ▸ hv)

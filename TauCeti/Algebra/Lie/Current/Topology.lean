@@ -37,6 +37,8 @@ of `∑ᵢ Xⁱ ⊗ bᵢ` form a Cauchy sequence without a limit in the tensor p
 * `TauCeti.CurrentAlgebra.hasBasis_nhds_zero`: the order submodules form a basis of
   neighbourhoods of zero.
 * `TauCeti.CurrentAlgebra.tendsto_nhds_iff`: convergence of currents in terms of orders.
+* `TauCeti.CurrentAlgebra.continuous_of_exists_forall_map_mem_orderSubmodule`: additive maps of
+  currents which shift orders by a bounded amount are continuous.
 * `TauCeti.CurrentAlgebra.continuous_linearMap`: maps of currents linear over the Laurent series are
   continuous when the source has finitely generated coefficients.
 * `TauCeti.CurrentAlgebra.continuous_lie`: the bracket of formal currents is continuous.
@@ -145,17 +147,29 @@ instance : NonarchimedeanAddGroup (currentAlgebra R L) where
     obtain ⟨N, -, hN⟩ := (hasBasis_nhds_zero R L).mem_iff.mp hU
     exact ⟨⟨(orderSubmodule R L N).toAddSubgroup, isOpen_orderSubmodule R L N⟩, hN⟩
 
+variable {R L} in
+/-- An additive map between formal currents which shifts orders by a bounded amount is
+continuous. -/
+theorem continuous_of_exists_forall_map_mem_orderSubmodule {L' F : Type*} [AddCommGroup L']
+    [Module R L'] [FunLike F (currentAlgebra R L) (currentAlgebra R L')]
+    [AddMonoidHomClass F (currentAlgebra R L) (currentAlgebra R L')] (f : F)
+    (hf : ∃ M : ℤ, ∀ N : ℤ, ∀ u ∈ orderSubmodule R L N, f u ∈ orderSubmodule R L' (M + N)) :
+    Continuous f := by
+  obtain ⟨M, hM⟩ := hf
+  refine continuous_of_continuousAt_zero f ?_
+  rw [ContinuousAt, map_zero, (hasBasis_nhds_zero R L).tendsto_iff (hasBasis_nhds_zero R L')]
+  exact fun N _ ↦ ⟨N - M, trivial, fun u hu ↦ by simpa using hM _ u hu⟩
+
 /-- Multiplication by a fixed Laurent series is continuous on formal currents. -/
 instance : ContinuousConstSMul R⸨X⸩ (currentAlgebra R L) where
   continuous_const_smul f := by
-    refine continuous_of_continuousAt_zero (DistribSMul.toAddMonoidHom (currentAlgebra R L) f) ?_
     obtain ⟨M, hM⟩ : ∃ M : ℤ, (M : WithTop ℤ) ≤ f.orderTop := by
       rcases eq_or_ne f 0 with rfl | hf
       · exact ⟨0, by simp⟩
       · exact ⟨f.order, (HahnSeries.order_eq_orderTop_of_ne_zero hf).le⟩
-    rw [ContinuousAt, map_zero, (hasBasis_nhds_zero R L).tendsto_iff (hasBasis_nhds_zero R L)]
-    refine fun N _ ↦ ⟨N - M, trivial, fun u hu ↦ ?_⟩
-    simpa using smul_mem_orderSubmodule R L hM hu
+    exact continuous_of_exists_forall_map_mem_orderSubmodule
+      (DistribSMul.toAddMonoidHom (currentAlgebra R L) f)
+      ⟨M, fun _ _ hu ↦ smul_mem_orderSubmodule R L hM hu⟩
 
 /-- Multiplication by a fixed coefficient is continuous on formal currents. -/
 instance : ContinuousConstSMul R (currentAlgebra R L) :=
@@ -165,11 +179,8 @@ variable {R L} in
 /-- An `R⸨X⸩`-linear map between formal currents is continuous if the coefficient module of its
 source is finitely generated. -/
 theorem continuous_linearMap [Module.Finite R L] {L' : Type*} [AddCommGroup L'] [Module R L']
-    (F : currentAlgebra R L →ₗ[R⸨X⸩] currentAlgebra R L') : Continuous F := by
-  obtain ⟨M, hM⟩ := exists_forall_map_mem_orderSubmodule F
-  refine continuous_of_continuousAt_zero F ?_
-  rw [ContinuousAt, map_zero, (hasBasis_nhds_zero R L).tendsto_iff (hasBasis_nhds_zero R L')]
-  exact fun N _ ↦ ⟨N - M, trivial, fun u hu ↦ by simpa using hM _ u hu⟩
+    (F : currentAlgebra R L →ₗ[R⸨X⸩] currentAlgebra R L') : Continuous F :=
+  continuous_of_exists_forall_map_mem_orderSubmodule F (exists_forall_map_mem_orderSubmodule F)
 
 /-- The order topology is Hausdorff over a free coefficient module. -/
 instance instT2Space [Module.Free R L] : T2Space (currentAlgebra R L) := by
