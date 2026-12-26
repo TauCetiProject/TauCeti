@@ -40,8 +40,9 @@ The `limsup` of the even roots `p_{2n}^(1/(2n))` is at most `ρ(μ)`
 `r^(2n) ≤ K p_{2n}` for all large `n` gives `r ≤ ρ(μ)`
 (`TauCeti.le_walkSpectralRadius_of_pow_le_mul_returnProb`). Moreover `p_j ^ n ≤ p_{j n}`
 (`TauCeti.pow_returnProb_le_returnProb_mul`), in particular `p_n^(1/n) ≤ p_{2n}^(1/(2n))`
-(`TauCeti.returnProb_rpow_inv_le_returnProb_two_mul_rpow_inv`). For symmetric `μ` the
-convolution powers are symmetric (`TauCeti.convPow_apply_inv`), so that
+(`TauCeti.returnProb_rpow_inv_le_returnProb_two_mul_rpow_inv`), and every return probability is
+bounded by the spectral radius, `p_n ≤ ρ(μ)ⁿ` (`TauCeti.returnProb_le_walkSpectralRadius_pow`).
+For symmetric `μ` the convolution powers are symmetric (`TauCeti.convPow_apply_inv`), so that
 `p_{2n} = ∑' g, μ^{*n}(g)²` (`TauCeti.returnProb_two_mul`), more generally
 `p_{j+n} = ∑' g, μ^{*j}(g) μ^{*n}(g)` (`TauCeti.tsum_convPow_mul_convPow`), and `p_n² ≤ p_{2n}`
 (`TauCeti.sq_returnProb_le`); if moreover `μ` is nonnegative and nonzero, then `p_{2n} > 0`
@@ -272,6 +273,38 @@ theorem limsup_returnProb_two_mul_rpow_le_walkSpectralRadius {μ : M → ℝ} (h
     (v := fun n : ℕ ↦ 2 * n) (tendsto_id.const_mul_atTop' two_pos)
     (isCoboundedUnder_le_of_le _ fun n ↦ Real.rpow_nonneg (returnProb_nonneg h0 n) _)
     (isBoundedUnder_returnProb_rpow h0 hμ)
+
+/-- For nonnegative summable `μ`, every return probability is at most the corresponding power of
+the spectral radius: `p_n ≤ ρ(μ)ⁿ`. Since `p_n ^ k ≤ p_{n k}`, the root `p_n^(1/n)` is at most
+every root `p_{n k}^(1/(n k))`, hence at most their `limsup`. -/
+theorem returnProb_le_walkSpectralRadius_pow {μ : M → ℝ} (h0 : ∀ g, 0 ≤ μ g) (hμ : Summable μ)
+    (n : ℕ) : returnProb μ n ≤ walkSpectralRadius μ ^ n := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  set u : ℕ → ℝ := fun m ↦ returnProb μ m ^ (m : ℝ)⁻¹
+  have hp := returnProb_nonneg h0 n
+  have hmul : Tendsto (fun k : ℕ ↦ n * k) atTop atTop :=
+    tendsto_id.const_mul_atTop' (Nat.pos_of_ne_zero hn)
+  -- `u n ≤ u (n k)` for every `k ≥ 1`
+  have hk : ∀ᶠ k : ℕ in atTop, u n ≤ u (n * k) := (eventually_ne_atTop 0).mono fun k hk ↦ by
+    calc returnProb μ n ^ (n : ℝ)⁻¹ = (returnProb μ n ^ k) ^ (((n * k : ℕ) : ℝ))⁻¹ := by
+          rw [← Real.rpow_natCast, ← Real.rpow_mul hp]
+          congr 1
+          push_cast
+          field_simp
+      _ ≤ returnProb μ (n * k) ^ (((n * k : ℕ) : ℝ))⁻¹ := by
+          gcongr
+          exact pow_returnProb_le_returnProb_mul h0 hμ n k
+  have hle : u n ≤ walkSpectralRadius μ :=
+    calc u n ≤ limsup (fun k ↦ u (n * k)) atTop :=
+          le_limsup_of_frequently_le hk.frequently
+            (hmul.isBoundedUnder_comp (isBoundedUnder_returnProb_rpow h0 hμ))
+      _ ≤ walkSpectralRadius μ :=
+          hmul.limsup_comp_le_limsup (u := u)
+            (isCoboundedUnder_le_of_le _ fun m ↦ Real.rpow_nonneg (returnProb_nonneg h0 m) _)
+            (isBoundedUnder_returnProb_rpow h0 hμ)
+  calc returnProb μ n = u n ^ n := (Real.rpow_inv_natCast_pow hp hn).symm
+    _ ≤ walkSpectralRadius μ ^ n := pow_le_pow_left₀ (Real.rpow_nonneg hp _) hle n
 
 /-- **Lower bounds on the spectral radius.** For nonnegative summable `μ` on a monoid, if
 `r^(2n) ≤ K p_{2n}` for all large `n`, then `r ≤ ρ(μ)`. -/
