@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Integral.OuterIntegral.WeakConvergence
 public import TauCeti.MeasureTheory.Measure.BoundedFn.Basic
 
 import Mathlib.MeasureTheory.Measure.Prokhorov
+import TauCeti.MeasureTheory.Measure.BoundedFn.Tight
 import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 
 /-!
@@ -19,38 +20,29 @@ Borel probability measure is characterized by convergence of all finite-dimensio
 together with asymptotic uniform equicontinuity with respect to a totally bounded semimetric `ρ` on
 `T` (van der Vaart, Theorem 18.14; van der Vaart–Wellner, Theorems 1.5.4 and 1.5.7).
 
-Every tight Borel measure `L` on `ℓ^∞(T)` is concentrated on the closed separable set
+Every tight Borel measure `L` on `ℓ^∞(T)` is concentrated on the closed separable subspace
 `TauCeti.BoundedFn.uniformContinuousSet ρ` of bounded `ρ`-uniformly continuous functions for some
-totally bounded semimetric `ρ` on `T`. Conversely, when finite-dimensional marginals converge and
-the sequence is asymptotically uniformly `ρ`-equicontinuous for a totally bounded `ρ`, the
-finite-dimensional piecewise-constant approximations form a tight sequence of probability measures
-on `ℓ^∞(T)` whose cluster point is a tight weak limit concentrated on `UC(T, ρ)`.
+totally bounded semimetric `ρ` on `T` (`TauCeti.BoundedFn.exists_semimetric_of_isTightMeasureSet`).
+Conversely, if `(T, ρ)` is totally bounded, every finite-dimensional marginal converges weakly, and
+`X` is asymptotically uniformly `ρ`-equicontinuous, then `X` converges weakly in `ℓ^∞(T)` to a
+tight Borel probability measure concentrated on `UC(T, ρ)`.
 
 ## Main definitions
 
 * `TauCeti.IsAsymptoticallyUniformlyEquicontinuous ρ X l μ`: asymptotic uniform equicontinuity in
   outer probability with respect to `ρ : T → T → ℝ`.
-* `TauCeti.BoundedFn.uniformContinuousSet ρ`: the set `UC(T, ρ)` of elements of `ℓ^∞(T)` that are
-  uniformly continuous with respect to `ρ`.
 
 ## Main results
 
-* `TauCeti.BoundedFn.isClosed_uniformContinuousSet` and
-  `TauCeti.BoundedFn.isSeparable_uniformContinuousSet`: `UC(T, ρ)` is closed in `ℓ^∞(T)`, and
-  separable whenever `(T, ρ)` is totally bounded.
-* `TauCeti.BoundedFn.exists_finset_forall_abs_sub_lt_of_isCompact`: on any compact subset of
-  `ℓ^∞(T)`, finitely many coordinates approximate every coordinate simultaneously.
-* `TauCeti.BoundedFn.tendsto_measure_closure_modulus_zero`: for a finite measure concentrated on
-  `UC(T, ρ)`, the closures of the modulus events `{∃ s t, ρ s t < (k + 1)⁻¹ ∧ ε < |z s - z t|}`
-  have measure tending to `0`.
+* `TauCeti.TendstoInOuterDistribution.measure_uniformContinuousSet_compl_eq_zero`: if `X i`
+  converges weakly to `L` along a non-trivial filter and is asymptotically uniformly
+  `ρ`-equicontinuous, then `L` is concentrated on `UC(T, ρ)`.
 * `TauCeti.tendstoInOuterDistribution_of_marginal_of_equicontinuous`: weak convergence of all
   finite-dimensional marginals together with asymptotic uniform `ρ`-equicontinuity for a totally
   bounded `ρ` yields weak convergence in `ℓ^∞(T)` to a tight Borel probability measure concentrated
   on `UC(T, ρ)`.
-* `TauCeti.BoundedFn.exists_semimetric_of_isTightMeasureSet`: every tight Borel measure on
-  `ℓ^∞(T)` is concentrated on `UC(T, ρ)` for some totally bounded semimetric `ρ` on `T`.
 * `TauCeti.TendstoInOuterDistribution.isAsymptoticallyUniformlyEquicontinuous`: weak convergence to
-  a finite measure concentrated on `UC(T, ρ)` implies asymptotic uniform `ρ`-equicontinuity.
+  a Borel measure concentrated on `UC(T, ρ)` implies asymptotic uniform `ρ`-equicontinuity.
 * `TauCeti.TendstoInOuterDistribution.exists_semimetric_isAsymptoticallyUniformlyEquicontinuous`:
   converse to the convergence theorem for weak convergence to a tight limit.
 
@@ -101,89 +93,9 @@ theorem IsAsymptoticallyUniformlyEquicontinuous.mono {ρ₁ ρ₂ : T → T → 
   rintro ω ⟨s, t, hst, hgt⟩
   exact ⟨s, t, (hρ s t).trans_lt hst, hgt⟩
 
-namespace BoundedFn
-
-/-- The set `UC(T, ρ)` of bounded real functions on `T` that are uniformly continuous with respect
-to `ρ : T → T → ℝ`. -/
-def uniformContinuousSet (ρ : T → T → ℝ) : Set (BoundedFn T) :=
-  {z | ∀ ε > 0, ∃ δ > 0, ∀ s t, ρ s t < δ → |z s - z t| < ε}
-
-/-- Membership in `TauCeti.BoundedFn.uniformContinuousSet`. -/
-theorem mem_uniformContinuousSet_iff {ρ : T → T → ℝ} {z : BoundedFn T} :
-    z ∈ uniformContinuousSet ρ ↔ ∀ ε > 0, ∃ δ > 0, ∀ s t, ρ s t < δ → |z s - z t| < ε :=
-  Iff.rfl
-
-/-- Equivalent characterization of `TauCeti.BoundedFn.uniformContinuousSet` with non-strict
-inequality `|z s - z t| ≤ ε`. -/
-theorem mem_uniformContinuousSet_iff_le {ρ : T → T → ℝ} {z : BoundedFn T} :
-    z ∈ uniformContinuousSet ρ ↔ ∀ ε > 0, ∃ δ > 0, ∀ s t, ρ s t < δ → |z s - z t| ≤ ε := by
-  refine ⟨fun h ε hε ↦ (h ε hε).imp fun _ ⟨hδ, hst⟩ ↦ ⟨hδ, fun s t h ↦ (hst s t h).le⟩,
-    fun h ε hε ↦ ?_⟩
-  obtain ⟨δ, hδ, hst⟩ := h (ε / 2) (half_pos hε)
-  exact ⟨δ, hδ, fun s t h ↦ (hst s t h).trans_lt (half_lt_self hε)⟩
-
-/-- `0` belongs to `UC(T, ρ)` for every `ρ`. -/
-@[simp]
-theorem zero_mem_uniformContinuousSet (ρ : T → T → ℝ) :
-    (0 : BoundedFn T) ∈ uniformContinuousSet ρ :=
-  fun ε hε ↦ ⟨1, one_pos, fun _ _ _ ↦ by simpa using hε⟩
-
-/-- `UC(T, ρ)` is monotone in `ρ`. -/
-theorem uniformContinuousSet_mono {ρ₁ ρ₂ : T → T → ℝ} (hρ : ∀ s t, ρ₁ s t ≤ ρ₂ s t) :
-    uniformContinuousSet ρ₁ ⊆ uniformContinuousSet ρ₂ := fun _ hz ε hε ↦
-  let ⟨δ, hδ, h⟩ := hz ε hε
-  ⟨δ, hδ, fun s t hst ↦ h s t ((hρ s t).trans_lt hst)⟩
-
-/-- On a pseudometric space, `UC(T, dist)` consists of the uniformly continuous bounded
-functions. -/
-theorem mem_uniformContinuousSet_dist_iff [PseudoMetricSpace T] {z : BoundedFn T} :
-    z ∈ uniformContinuousSet (dist : T → T → ℝ) ↔ UniformContinuous (z : T → ℝ) := by
-  simp only [mem_uniformContinuousSet_iff, Metric.uniformContinuous_iff, Real.dist_eq]
-
-/-- `UC(T, ρ)` is closed in `ℓ^∞(T)` for every `ρ : T → T → ℝ`. -/
-theorem isClosed_uniformContinuousSet (ρ : T → T → ℝ) : IsClosed (uniformContinuousSet ρ) := by
-  rw [← closure_subset_iff_isClosed]
-  intro z hz ε hε
-  obtain ⟨w, hw, hzw⟩ := Metric.mem_closure_iff.1 hz (ε / 3) (by positivity)
-  rw [dist_eq_norm] at hzw
-  obtain ⟨δ, hδ, hst⟩ := hw (ε / 3) (by positivity)
-  refine ⟨δ, hδ, fun s t hρ ↦ ?_⟩
-  have h1 : |z s - w s| < ε / 3 := (lp.infty_abs_apply_sub_le_norm z w s).trans_lt hzw
-  have h2 : |w t - z t| < ε / 3 := by
-    rw [abs_sub_comm]
-    exact (lp.infty_abs_apply_sub_le_norm z w t).trans_lt hzw
-  linarith [abs_sub_le (z s) (w s) (z t), abs_sub_le (w s) (w t) (z t), hst s t hρ]
-
-/-- For a finite Borel measure `L` on `ℓ^∞(T)` concentrated on `UC(T, ρ)` and any `ε > 0`, the
-closures of the modulus events `{z | ∃ s t, ρ s t < (k + 1)⁻¹ ∧ ε < |z s - z t|}` have
-`L`-measure tending to `0`. -/
-theorem tendsto_measure_closure_modulus_zero {L : Measure (BoundedFn T)} [IsFiniteMeasure L]
-    {ρ : T → T → ℝ} (hUC : L (uniformContinuousSet ρ)ᶜ = 0) {ε : ℝ} (hε : 0 < ε) :
-    Tendsto (fun k : ℕ ↦ L (closure
-      {z : BoundedFn T | ∃ s t, ρ s t < ((k : ℝ) + 1)⁻¹ ∧ ε < |z s - z t|})) atTop (𝓝 0) := by
-  let F : ℕ → Set (BoundedFn T) := fun k ↦
-    closure {z : BoundedFn T | ∃ s t, ρ s t < ((k : ℝ) + 1)⁻¹ ∧ ε < |z s - z t|}
-  have hFanti : Antitone F := fun k₁ k₂ hk ↦ closure_mono fun z ⟨s, t, hst, hgt⟩ ↦
-    ⟨s, t, hst.trans_le (inv_anti₀ (by positivity)
-      (by exact_mod_cast Nat.add_le_add_right hk 1)), hgt⟩
-  have hFinter : (⋂ k, F k) ⊆ (uniformContinuousSet ρ)ᶜ := by
-    intro z hz hUCz
-    obtain ⟨δ, hδ, hst⟩ := (mem_uniformContinuousSet_iff.1 hUCz) (ε / 2) (half_pos hε)
-    obtain ⟨k, hk⟩ := exists_nat_one_div_lt hδ
-    rw [one_div] at hk
-    obtain ⟨w, ⟨s, t, hρst, hgt⟩, hzw⟩ :=
-      Metric.mem_closure_iff.1 (mem_iInter.1 hz k) (ε / 4) (by positivity)
-    rw [dist_eq_norm] at hzw
-    have h1 : |w s - z s| < ε / 4 := by
-      rw [abs_sub_comm]
-      exact (lp.infty_abs_apply_sub_le_norm z w s).trans_lt hzw
-    have h2 : |z t - w t| < ε / 4 := (lp.infty_abs_apply_sub_le_norm z w t).trans_lt hzw
-    linarith [abs_sub_le (w s) (z s) (w t), abs_sub_le (z s) (z t) (w t), hst s t (hρst.trans hk)]
-  rw [← measure_mono_null hFinter hUC]
-  exact tendsto_measure_iInter_atTop (fun _ ↦ isClosed_closure.measurableSet.nullMeasurableSet)
-    hFanti ⟨0, measure_ne_top L _⟩
-
 /-! ### Finite-dimensional piecewise-constant approximations -/
+
+namespace BoundedFn
 
 /-- The continuous linear map `EuclideanSpace ℝ (Fin S.card) →L[ℝ] ℓ^∞(T)` sending a vector of
 values on `S` to the piecewise-constant function `t ↦ v (S.equivFin (π t))`. -/
@@ -223,35 +135,32 @@ private theorem exists_abs_sub_gt_of_lt_norm_sub_piecewise {S : Finset T} {π : 
   rw [FunLike.coe_sub, Pi.sub_apply, piecewiseCLM_marginal_apply, Real.norm_eq_abs, abs_sub_comm]
   exact hall t
 
-/-- When `(T, ρ)` is totally bounded, `UC(T, ρ)` is separable in `ℓ^∞(T)`. -/
-theorem isSeparable_uniformContinuousSet {ρ : T → T → ℝ}
-    (htb : ∀ δ > 0, ∃ S : Finset T, ∀ t, ∃ s ∈ S, ρ s t < δ) :
-    IsSeparable (uniformContinuousSet ρ) := by
-  choose S hS using fun k : ℕ ↦ htb ((k : ℝ) + 1)⁻¹ (by positivity)
-  choose π hπS hπρ using fun k t ↦ hS k t
-  let π' : ∀ k, T → S k := fun k t ↦ ⟨π k t, hπS k t⟩
-  have hsep_union : IsSeparable (⋃ k : ℕ, range (piecewiseCLM (S k) (π' k))) :=
-    isSeparable_iUnion.2 fun k ↦ isSeparable_range (piecewiseCLM (S k) (π' k)).continuous
-  refine hsep_union.closure.mono fun z hz ↦ Metric.mem_closure_iff.2 fun ε hε ↦ ?_
-  obtain ⟨δ, hδ, hst⟩ := hz (ε / 2) (half_pos hε)
-  obtain ⟨k, hk⟩ := exists_nat_one_div_lt hδ
-  rw [one_div] at hk
-  refine ⟨piecewiseCLM (S k) (π' k) (marginal (finsetEnum (S k)) z),
-    mem_iUnion.2 ⟨k, mem_range_self _⟩, ?_⟩
-  rw [dist_eq_norm]
-  refine (lp.norm_le_of_forall_le (half_pos hε).le fun t ↦ ?_).trans_lt (half_lt_self hε)
-  rw [FunLike.coe_sub, Pi.sub_apply, piecewiseCLM_marginal_apply, Real.norm_eq_abs, abs_sub_comm]
-  exact (hst (π k t) t ((hπρ k t).trans hk)).le
-
 end BoundedFn
 
 /-! ### Convergence from marginals and asymptotic uniform equicontinuity -/
+
+/-- Open-set portmanteau upper bound: if `X i` converges weakly to `L` along a non-trivial filter,
+`G` is open, and eventually `(μ i).real (X i ⁻¹' G) ≤ c`, then `L G ≤ ENNReal.ofReal c`. -/
+private theorem TendstoInOuterDistribution.measure_le_of_eventually_measureReal_le
+    {E : Type*} [PseudoMetricSpace E] [MeasurableSpace E] [OpensMeasurableSpace E]
+    {μ : ∀ i, Measure (Ω i)} [∀ i, IsProbabilityMeasure (μ i)] {l : Filter ι} [l.NeBot]
+    {X : ∀ i, Ω i → E} {L : Measure E} (h : TendstoInOuterDistribution X l L μ)
+    {G : Set E} (hG : IsOpen G) {c : ℝ} (hle : ∀ᶠ i in l, (μ i).real (X i ⁻¹' G) ≤ c) :
+    L G ≤ ENNReal.ofReal c := by
+  have := h.isProbabilityMeasure
+  refine (tendstoInOuterDistribution_iff_le_liminf.1 h G hG).trans ?_
+  refine liminf_le_of_le (by isBoundedDefault) fun b hb ↦ ?_
+  obtain ⟨i, hi1, hi2⟩ := (hb.and hle).exists
+  have hinner : 1 - μ i (X i ⁻¹' Gᶜ) ≤ μ i (X i ⁻¹' G) := by
+    simpa only [preimage_compl] using (μ i).one_sub_measure_compl_le (X i ⁻¹' G)
+  calc b ≤ μ i (X i ⁻¹' G) := hi1.trans hinner
+    _ ≤ ENNReal.ofReal c := by rw [← ofReal_measureReal]; exact ENNReal.ofReal_le_ofReal hi2
 
 /-- If `X i` converges weakly to `L` and is asymptotically uniformly `ρ`-equicontinuous, then `L`
 is concentrated on `UC(T, ρ)`. -/
 theorem TendstoInOuterDistribution.measure_uniformContinuousSet_compl_eq_zero
     {μ : ∀ i, Measure (Ω i)} [∀ i, IsProbabilityMeasure (μ i)] {l : Filter ι} [l.NeBot]
-    {X : ∀ i, Ω i → BoundedFn T} {L : Measure (BoundedFn T)} [IsProbabilityMeasure L]
+    {X : ∀ i, Ω i → BoundedFn T} {L : Measure (BoundedFn T)}
     {ρ : T → T → ℝ} (h : TendstoInOuterDistribution X l L μ)
     (heq : IsAsymptoticallyUniformlyEquicontinuous ρ X l μ) :
     L (BoundedFn.uniformContinuousSet ρ)ᶜ = 0 := by
@@ -263,29 +172,21 @@ theorem TendstoInOuterDistribution.measure_uniformContinuousSet_compl_eq_zero
       ext z; simp [G, Prod.exists]
     rw [this]
     refine isOpen_iUnion fun p ↦ isOpen_lt continuous_const ?_
-    exact (((continuous_apply p.val.1).comp lp.uniformContinuous_coe.continuous).sub
-      ((continuous_apply p.val.2).comp lp.uniformContinuous_coe.continuous)).abs
+    exact ((lp.evalCLM ℝ (fun _ : T ↦ ℝ) ∞ p.val.1).continuous.sub
+      (lp.evalCLM ℝ (fun _ : T ↦ ℝ) ∞ p.val.2).continuous).abs
   have hGm (m : ℕ) : L (⋂ k, G m k) = 0 := by
     refine nonpos_iff_eq_zero.1 (le_of_forall_pos_le_add fun ε hε ↦ ?_)
     rw [zero_add]
-    obtain ⟨η, hηpos, hηle⟩ : ∃ η : ℝ, 0 < η ∧ ENNReal.ofReal η ≤ ε := by
-      rcases eq_or_ne ε ⊤ with rfl | htop
-      · exact ⟨1, one_pos, le_top⟩
-      · exact ⟨ε.toReal, ENNReal.toReal_pos hε.ne' htop, (ENNReal.ofReal_toReal htop).le⟩
-    obtain ⟨δ, hδ, hμ⟩ := heq ((m : ℝ) + 1)⁻¹ (by positivity) η hηpos
+    obtain ⟨η, -, hη0, hηε⟩ := ENNReal.lt_iff_exists_real_btwn.1 hε
+    obtain ⟨δ, hδ, hμ⟩ := heq ((m : ℝ) + 1)⁻¹ (by positivity) η (ENNReal.ofReal_pos.1 hη0)
     obtain ⟨k, hk⟩ := exists_nat_one_div_lt hδ
     rw [one_div] at hk
-    refine (measure_mono (iInter_subset _ k)).trans ?_
-    refine ((tendstoInOuterDistribution_iff_le_liminf.1 h (G m k) (hGopen m k)).trans ?_).trans
-      hηle
-    refine liminf_le_of_le (by isBoundedDefault) fun b hb ↦ ?_
-    obtain ⟨i, hi1, hi2⟩ := (hb.and hμ).exists
-    have hinner : 1 - μ i (X i ⁻¹' (G m k)ᶜ) ≤ μ i (X i ⁻¹' G m k) := by
-      simpa only [preimage_compl] using (μ i).one_sub_measure_compl_le (X i ⁻¹' G m k)
-    calc b ≤ μ i (X i ⁻¹' G m k) := hi1.trans hinner
-      _ ≤ μ i {ω | ∃ s t, ρ s t < δ ∧ ((m : ℝ) + 1)⁻¹ < |X i ω s - X i ω t|} :=
-        measure_mono fun ω ⟨s, t, hst, hgt⟩ ↦ ⟨s, t, hst.trans hk, hgt⟩
-      _ ≤ ENNReal.ofReal η := by rw [← ofReal_measureReal]; exact ENNReal.ofReal_le_ofReal hi2
+    refine (measure_mono (iInter_subset _ k)).trans
+      ((h.measure_le_of_eventually_measureReal_le (hGopen m k) ?_).trans hηε.le)
+    filter_upwards [hμ] with i hi
+    refine le_trans (measureReal_mono ?_) hi
+    rintro ω ⟨s, t, hst, hgt⟩
+    exact ⟨s, t, hst.trans hk, hgt⟩
   refine measure_mono_null (fun z hz ↦ ?_) (measure_iUnion_null hGm)
   rw [mem_compl_iff, BoundedFn.mem_uniformContinuousSet_iff_le] at hz
   push Not at hz
@@ -344,19 +245,9 @@ private theorem exists_coupling_piecewise_dist_le
     tendstoInOuterDistribution_unique (hg₂_eq ▸ hM.comp g₂.continuous) hL₂, ?_⟩
   have hopen : IsOpen {v : EuclideanSpace ℝ (Fin S₁₂.card) | r < ‖g₁ v - g₂ v‖} :=
     isOpen_lt continuous_const (g₁.continuous.sub g₂.continuous).norm
-  refine (tendstoInOuterDistribution_iff_le_liminf.1 hM _ hopen).trans ?_
-  refine liminf_le_of_le (by isBoundedDefault) fun b hb ↦ ?_
-  obtain ⟨i, hi1, hi2⟩ := (hb.and hdist).exists
-  have hinner : 1 - μ i ((fun ω ↦ BoundedFn.marginal (BoundedFn.finsetEnum S₁₂) (X i ω)) ⁻¹'
-      {v | r < ‖g₁ v - g₂ v‖}ᶜ) ≤
-      μ i ((fun ω ↦ BoundedFn.marginal (BoundedFn.finsetEnum S₁₂) (X i ω)) ⁻¹'
-        {v | r < ‖g₁ v - g₂ v‖}) := by
-    simpa only [preimage_compl] using (μ i).one_sub_measure_compl_le
-      ((fun ω ↦ BoundedFn.marginal (BoundedFn.finsetEnum S₁₂) (X i ω)) ⁻¹'
-        {v | r < ‖g₁ v - g₂ v‖})
-  refine (hi1.trans hinner).trans ?_
-  rw [← ofReal_measureReal]
-  refine ENNReal.ofReal_le_ofReal (le_trans (le_of_eq ?_) hi2)
+  refine hM.measure_le_of_eventually_measureReal_le hopen ?_
+  filter_upwards [hdist] with i hi
+  refine (le_of_eq ?_).trans hi
   congr 1; ext ω
   simp only [mem_preimage, mem_ofPred_eq]
   rw [congr_fun (congr_fun hg₁_eq i) ω, congr_fun (congr_fun hg₂_eq i) ω]
@@ -502,9 +393,8 @@ private theorem isTightMeasureSet_range_piecewise
     IsTightMeasureSet (range L) := by
   refine isTightMeasureSet_of_forall_exists_isCompact_closure (ι := ℕ) fun ε hε ↦ ?_
   have hε' (m : ℕ) : ∃ δ : ℝ, 0 < δ ∧ ENNReal.ofReal δ ≤ ε m := by
-    rcases eq_or_ne (ε m) ⊤ with hm | hm
-    · exact ⟨1, one_pos, hm ▸ le_top⟩
-    · exact ⟨(ε m).toReal, ENNReal.toReal_pos (hε m).ne' hm, (ENNReal.ofReal_toReal hm).le⟩
+    obtain ⟨δ, -, hδ0, hδε⟩ := ENNReal.lt_iff_exists_real_btwn.1 (hε m)
+    exact ⟨δ, ENNReal.ofReal_pos.1 hδ0, hδε.le⟩
   choose δ hδpos hδle using hε'
   choose F hF using fun m : ℕ ↦
     exists_finset_compl_closedBall_le hmarg heq hπρ hLtight hL
@@ -641,204 +531,42 @@ theorem tendstoInOuterDistribution_of_marginal_of_equicontinuous
   exact ⟨(P : Measure (BoundedFn T)), inferInstance, hPt,
     hconv.measure_uniformContinuousSet_compl_eq_zero heq, hconv⟩
 
-/-! ### Tight laws on `ℓ^∞(T)` and the converse -/
+/-! ### Converse to weak convergence in `ℓ^∞(T)` -/
 
-namespace BoundedFn
-
-/-- On a compact subset `K` of `ℓ^∞(T)`, the supremum `sup_{z ∈ K} |z s - z t|` is bounded by a
-constant independent of `s, t`. -/
-private theorem bddAbove_abs_sub_of_isCompact {K : Set (BoundedFn T)} (hK : IsCompact K) (s t : T) :
-    BddAbove (range fun z : K ↦ |z.val s - z.val t|) := by
-  obtain ⟨C, hC⟩ := hK.isBounded.bddAbove_norm
-  refine ⟨2 * C, ?_⟩
-  rintro _ ⟨z, rfl⟩
-  have hz : ‖z.val‖ ≤ C := hC (mem_image_of_mem _ z.property)
-  linarith [abs_sub (z.val s) (z.val t), lp.infty_abs_apply_le_norm z.val s,
-    lp.infty_abs_apply_le_norm z.val t]
-
-/-- The truncated supremum oscillation `min 1 (⨆ z : K, |z s - z t|)` on a compact set `K`
-satisfies the triangle inequality in `s, t`. -/
-private theorem min_one_iSup_abs_sub_triangle {K : Set (BoundedFn T)} (hK : IsCompact K)
-    (r s t : T) :
-    min 1 (⨆ z : K, |z.val r - z.val t|) ≤
-      min 1 (⨆ z : K, |z.val r - z.val s|) + min 1 (⨆ z : K, |z.val s - z.val t|) := by
-  have hnonneg (a b : T) : 0 ≤ ⨆ z : K, |z.val a - z.val b| :=
-    Real.iSup_nonneg fun _ ↦ abs_nonneg _
-  by_cases h1 : 1 ≤ ⨆ z : K, |z.val r - z.val s|
-  · exact (min_le_left _ _).trans (by linarith [le_min zero_le_one (hnonneg s t), min_eq_left h1])
-  by_cases h2 : 1 ≤ ⨆ z : K, |z.val s - z.val t|
-  · exact (min_le_left _ _).trans (by linarith [le_min zero_le_one (hnonneg r s), min_eq_left h2])
-  push Not at h1 h2
-  rw [min_eq_right h1.le, min_eq_right h2.le]
-  refine (min_le_right _ _).trans <|
-    Real.iSup_le (fun z ↦ ?_) (add_nonneg (hnonneg r s) (hnonneg s t))
-  exact (abs_sub_le (z.val r) (z.val s) (z.val t)).trans <| add_le_add
-    (le_ciSup (bddAbove_abs_sub_of_isCompact hK r s) z)
-    (le_ciSup (bddAbove_abs_sub_of_isCompact hK s t) z)
-
-/-- A finite set of bounded functions on `T` induces a totally bounded set of evaluation vectors,
-so for every `δ > 0` finitely many points of `T` approximate every point simultaneously on all
-members of `F`. -/
-private theorem exists_finset_forall_abs_sub_lt (F : Finset (BoundedFn T)) {δ : ℝ} (hδ : 0 < δ) :
-    ∃ S : Finset T, ∀ t : T, ∃ s ∈ S, ∀ w ∈ F, |w s - w t| < δ := by
-  classical
-  let Φ : T → (F → ℝ) := fun t w ↦ w.val t
-  have hbdd : TotallyBounded (range Φ) := by
-    refine (isCompact_univ_pi fun w : F ↦
-      isCompact_Icc (a := -‖w.val‖) (b := ‖w.val‖)).totallyBounded.subset ?_
-    rintro _ ⟨t, rfl⟩ w _
-    exact abs_le.1 (lp.infty_abs_apply_le_norm w.val t)
-  obtain ⟨u, hu, hufin, hcov⟩ := Metric.finite_approx_of_totallyBounded hbdd (δ / 2) (half_pos hδ)
-  choose g hg using fun y : u ↦ hu y.property
-  have := hufin.fintype
-  refine ⟨Finset.univ.image g, fun t ↦ ?_⟩
-  obtain ⟨y, hyu, hty⟩ := mem_iUnion₂.1 (hcov ⟨t, rfl⟩)
-  refine ⟨g ⟨y, hyu⟩, Finset.mem_image_of_mem g (Finset.mem_univ _), fun w hw ↦ ?_⟩
-  rw [Metric.mem_ball, dist_pi_lt_iff (half_pos hδ)] at hty
-  have htyw := hty ⟨w, hw⟩
-  have hy : Φ (g ⟨y, hyu⟩) = y := hg ⟨y, hyu⟩
-  rw [← hy, Real.dist_eq, abs_sub_comm] at htyw
-  exact htyw.trans (half_lt_self hδ)
-
-/-- A compact subset `K` of `ℓ^∞(T)` induces a totally bounded oscillation structure on `T`: for
-every `δ > 0`, finitely many points `S : Finset T` approximate every `t : T` within `δ`
-uniformly over all `z ∈ K`. -/
-theorem exists_finset_forall_abs_sub_lt_of_isCompact {K : Set (BoundedFn T)} (hK : IsCompact K)
-    {δ : ℝ} (hδ : 0 < δ) :
-    ∃ S : Finset T, ∀ t : T, ∃ s ∈ S, ∀ z ∈ K, |z s - z t| < δ := by
-  obtain ⟨F, -, hF⟩ := hK.elim_nhds_subcover (fun x ↦ Metric.ball x (δ / 4))
-    (fun x _ ↦ Metric.ball_mem_nhds x (by positivity))
-  obtain ⟨S, hS⟩ := exists_finset_forall_abs_sub_lt F (δ := δ / 2) (half_pos hδ)
-  refine ⟨S, fun t ↦ ?_⟩
-  obtain ⟨s, hsS, hst⟩ := hS t
-  refine ⟨s, hsS, fun z hzK ↦ ?_⟩
-  obtain ⟨w, hwF, hzw⟩ := mem_iUnion₂.1 (hF hzK)
-  rw [Metric.mem_ball, dist_eq_norm] at hzw
-  have h1 : |z s - w s| < δ / 4 := (lp.infty_abs_apply_sub_le_norm z w s).trans_lt hzw
-  have h2 : |w t - z t| < δ / 4 := by
-    rw [abs_sub_comm]
-    exact (lp.infty_abs_apply_sub_le_norm z w t).trans_lt hzw
-  linarith [abs_sub_le (z s) (w s) (z t), abs_sub_le (w s) (w t) (z t), hst w hwF]
-
-/-- Total boundedness of the semimetric
-`ρ s t = ∑' n, 2⁻¹^(n + 1) * min 1 (sup_{z ∈ K n} |z s - z t|)` constructed from a sequence of
-compact sets `K n ⊆ ℓ^∞(T)`. -/
-private theorem totallyBounded_tsum_compact_semimetric {K : ℕ → Set (BoundedFn T)}
-    (hKc : ∀ n, IsCompact (K n)) {δ : ℝ} (hδ : 0 < δ) :
-    ∃ S : Finset T, ∀ t, ∃ s ∈ S,
-      (∑' n : ℕ, (2⁻¹ : ℝ) ^ (n + 1) * min 1 (⨆ z : K n, |z.val s - z.val t|)) < δ := by
-  let d : ℕ → T → T → ℝ := fun n s t ↦ min 1 (⨆ z : K n, |z.val s - z.val t|)
-  have hd0 (n : ℕ) (s t : T) : 0 ≤ d n s t :=
-    le_min zero_le_one (Real.iSup_nonneg fun _ ↦ abs_nonneg _)
-  have hd1 (n : ℕ) (s t : T) : d n s t ≤ 1 := min_le_left _ _
-  have hsum_geom : Summable fun n : ℕ ↦ (2⁻¹ : ℝ) ^ (n + 1) :=
-    (summable_geometric_two.comp_injective Nat.succ_injective).congr fun n ↦ by simp [one_div]
-  have htsum_one : ∑' n : ℕ, (2⁻¹ : ℝ) ^ (n + 1) = 1 := by
-    simp_rw [pow_succ', ← one_div]
-    rw [tsum_mul_left, tsum_geometric_two]
-    norm_num
-  have hsum (s t : T) : Summable fun n : ℕ ↦ (2⁻¹ : ℝ) ^ (n + 1) * d n s t :=
-    Summable.of_nonneg_of_le (fun n ↦ mul_nonneg (by positivity) (hd0 n s t))
-      (fun n ↦ mul_le_of_le_one_right (by positivity) (hd1 n s t)) hsum_geom
-  obtain ⟨N, hN⟩ := (hsum_geom.hasSum.tendsto_sum_nat.eventually
-    (lt_mem_nhds (by linarith [htsum_one] : 1 - δ / 2 < ∑' n : ℕ, (2⁻¹ : ℝ) ^ (n + 1)))).exists
-  have hKN : IsCompact (⋃ n < N, K n) := (finite_lt_nat N).isCompact_biUnion fun n _ ↦ hKc n
-  obtain ⟨S, hS⟩ := exists_finset_forall_abs_sub_lt_of_isCompact hKN (half_pos hδ)
-  refine ⟨S, fun t ↦ ?_⟩
-  obtain ⟨s, hsS, hst⟩ := hS t
-  refine ⟨s, hsS, ?_⟩
-  have hhead : ∑ n ∈ Finset.range N, (2⁻¹ : ℝ) ^ (n + 1) * d n s t ≤ δ / 2 := by
-    have hdle (n : ℕ) (hn : n < N) : d n s t ≤ δ / 2 :=
-      (min_le_right _ _).trans <| Real.iSup_le (fun z ↦
-        (hst z.val (mem_iUnion₂.2 ⟨n, hn, z.property⟩)).le) (half_pos hδ).le
-    calc ∑ n ∈ Finset.range N, (2⁻¹ : ℝ) ^ (n + 1) * d n s t
-        ≤ ∑ n ∈ Finset.range N, (2⁻¹ : ℝ) ^ (n + 1) * (δ / 2) :=
-          Finset.sum_le_sum fun n hn ↦
-            mul_le_mul_of_nonneg_left (hdle n (Finset.mem_range.1 hn)) (by positivity)
-      _ = (∑ n ∈ Finset.range N, (2⁻¹ : ℝ) ^ (n + 1)) * (δ / 2) := (Finset.sum_mul ..).symm
-      _ ≤ 1 * (δ / 2) := by
-          gcongr
-          exact htsum_one ▸ hsum_geom.sum_le_tsum (Finset.range N) (fun _ _ ↦ by positivity)
-      _ = δ / 2 := one_mul _
-  have htail : ∑' n : ℕ, (2⁻¹ : ℝ) ^ (n + N + 1) * d (n + N) s t < δ / 2 := by
-    have hgeom_tail : ∑' n : ℕ, (2⁻¹ : ℝ) ^ (n + N + 1) < δ / 2 := by
-      linarith [hsum_geom.sum_add_tsum_nat_add N, htsum_one, hN]
-    refine lt_of_le_of_lt ?_ hgeom_tail
-    refine ((hsum s t).comp_injective (add_left_injective N)).tsum_le_tsum (fun n ↦ ?_)
-      (hsum_geom.comp_injective (add_left_injective N))
-    exact mul_le_of_le_one_right (by positivity) (hd1 (n + N) s t)
-  rw [← (hsum s t).sum_add_tsum_nat_add N]
-  linarith
-
-/-- **Every tight Borel measure on `ℓ^∞(T)` is concentrated on `UC(T, ρ)` for a totally bounded
-semimetric `ρ`.** -/
-theorem exists_semimetric_of_isTightMeasureSet {L : Measure (BoundedFn T)}
-    (hL : IsTightMeasureSet {L}) :
-    ∃ ρ : T → T → ℝ, (∀ t, ρ t t = 0) ∧ (∀ s t, ρ s t = ρ t s) ∧
-      (∀ r s t, ρ r t ≤ ρ r s + ρ s t) ∧
-      (∀ δ > 0, ∃ S : Finset T, ∀ t, ∃ s ∈ S, ρ s t < δ) ∧
-      L (uniformContinuousSet ρ)ᶜ = 0 := by
-  obtain ⟨K, hKc, -, hKcar⟩ := hL.exists_seq_isCompact_measure_compl_le
-  let d : ℕ → T → T → ℝ := fun n s t ↦ min 1 (⨆ z : K n, |z.val s - z.val t|)
-  have hd0 (n : ℕ) (s t : T) : 0 ≤ d n s t :=
-    le_min zero_le_one (Real.iSup_nonneg fun _ ↦ abs_nonneg _)
-  have hd1 (n : ℕ) (s t : T) : d n s t ≤ 1 := min_le_left _ _
-  have hsum_geom : Summable fun n : ℕ ↦ (2⁻¹ : ℝ) ^ (n + 1) :=
-    (summable_geometric_two.comp_injective Nat.succ_injective).congr fun n ↦ by simp [one_div]
-  have hsum (s t : T) : Summable fun n : ℕ ↦ (2⁻¹ : ℝ) ^ (n + 1) * d n s t :=
-    Summable.of_nonneg_of_le (fun n ↦ mul_nonneg (by positivity) (hd0 n s t))
-      (fun n ↦ mul_le_of_le_one_right (by positivity) (hd1 n s t)) hsum_geom
-  let ρ : T → T → ℝ := fun s t ↦ ∑' n : ℕ, (2⁻¹ : ℝ) ^ (n + 1) * d n s t
-  refine ⟨ρ, fun t ↦ by simp [ρ, d], fun s t ↦ by simp [ρ, d, abs_sub_comm], fun r s t ↦ ?_,
-    fun δ hδ ↦ totallyBounded_tsum_compact_semimetric hKc hδ, ?_⟩
-  · calc ρ r t ≤ ∑' n, ((2⁻¹ : ℝ) ^ (n + 1) * d n r s + (2⁻¹ : ℝ) ^ (n + 1) * d n s t) :=
-          (hsum r t).tsum_le_tsum (fun n ↦ by
-            rw [← mul_add]
-            exact mul_le_mul_of_nonneg_left (min_one_iSup_abs_sub_triangle (hKc n) r s t)
-              (by positivity)) ((hsum r s).add (hsum s t))
-      _ = ρ r s + ρ s t := (hsum r s).tsum_add (hsum s t)
-  · refine measure_mono_null (compl_subset_compl.2 ?_) (hKcar L rfl)
-    rintro z hz ε hε
-    obtain ⟨n, hzn⟩ := mem_iUnion.1 hz
-    refine ⟨(2⁻¹ : ℝ) ^ (n + 1) * min (1 / 2) ε, by positivity, fun s t hst ↦ ?_⟩
-    have hterm : (2⁻¹ : ℝ) ^ (n + 1) * d n s t ≤ ρ s t :=
-      (hsum s t).le_tsum n (fun m _ ↦ mul_nonneg (by positivity) (hd0 m s t))
-    have hdlt : d n s t < min (1 / 2) ε :=
-      lt_of_mul_lt_mul_left (hterm.trans_lt hst) (by positivity)
-    have hlt1 : (⨆ w : K n, |w.val s - w.val t|) < min (1 / 2) ε := by
-      by_contra! hge
-      exact hdlt.not_ge (le_min ((min_le_left _ _).trans (by norm_num)) hge)
-    exact (le_ciSup (bddAbove_abs_sub_of_isCompact (hKc n) s t) ⟨z, hzn⟩).trans_lt
-      (hlt1.trans_le (min_le_right _ _))
-
-end BoundedFn
-
-/-- **Weak convergence to a law on `UC(T, ρ)` implies asymptotic uniform equicontinuity.** -/
+/-- **Weak convergence to a Borel measure on `UC(T, ρ)` implies asymptotic uniform
+equicontinuity.** -/
 theorem TendstoInOuterDistribution.isAsymptoticallyUniformlyEquicontinuous
     {μ : ∀ i, Measure (Ω i)} [∀ i, IsFiniteMeasure (μ i)] {l : Filter ι}
-    {X : ∀ i, Ω i → BoundedFn T} {L : Measure (BoundedFn T)} [IsFiniteMeasure L]
+    {X : ∀ i, Ω i → BoundedFn T} {L : Measure (BoundedFn T)}
     {ρ : T → T → ℝ} (h : TendstoInOuterDistribution X l L μ)
     (hUC : L (BoundedFn.uniformContinuousSet ρ)ᶜ = 0) :
     IsAsymptoticallyUniformlyEquicontinuous ρ X l μ := by
   intro ε hε η hη
-  obtain ⟨k, hk⟩ := ((BoundedFn.tendsto_measure_closure_modulus_zero hUC hε).eventually
-    (gt_mem_nhds (ENNReal.ofReal_pos.2 hη))).exists
-  refine ⟨((k : ℝ) + 1)⁻¹, by positivity, ?_⟩
-  have hlt : limsup (fun i ↦ μ i (X i ⁻¹' closure
-      {z : BoundedFn T | ∃ s t, ρ s t < ((k : ℝ) + 1)⁻¹ ∧ ε < |z s - z t|})) l <
-      ENNReal.ofReal η :=
-    (h.limsup_measure_preimage_le isClosed_closure).trans_lt hk
-  filter_upwards [eventually_lt_of_limsup_lt hlt] with i hi
-  exact ENNReal.toReal_le_of_le_ofReal hη.le
-    ((measure_mono (preimage_mono subset_closure)).trans hi.le)
+  by_cases hL : IsFiniteMeasure L
+  · obtain ⟨k, hk⟩ := ((BoundedFn.tendsto_measure_closure_modulus_zero hUC hε).eventually
+      (gt_mem_nhds (ENNReal.ofReal_pos.2 hη))).exists
+    refine ⟨((k : ℝ) + 1)⁻¹, by positivity, ?_⟩
+    have hlt : limsup (fun i ↦ μ i (X i ⁻¹' closure
+        {z : BoundedFn T | ∃ s t, ρ s t < ((k : ℝ) + 1)⁻¹ ∧ ε < |z s - z t|})) l <
+        ENNReal.ofReal η :=
+      (h.limsup_measure_preimage_le isClosed_closure).trans_lt hk
+    filter_upwards [eventually_lt_of_limsup_lt hlt] with i hi
+    exact ENNReal.toReal_le_of_le_ofReal hη.le
+      ((measure_mono (preimage_mono subset_closure)).trans hi.le)
+  · refine ⟨1, one_pos, ?_⟩
+    have hlt : limsup (fun i ↦ μ i
+        {ω | ∃ s t, ρ s t < 1 ∧ ε < |X i ω s - X i ω t|}) l < ENNReal.ofReal η :=
+      (h.limsup_measure_eq_zero_of_not_isFiniteMeasure hL _).trans_lt (ENNReal.ofReal_pos.2 hη)
+    filter_upwards [eventually_lt_of_limsup_lt hlt] with i hi
+    exact ENNReal.toReal_le_of_le_ofReal hη.le hi.le
 
 /-- **Converse to the weak convergence theorem in `ℓ^∞(T)`** (van der Vaart, Theorem 18.14): if
-`X i` converges weakly to a tight finite Borel measure `L`, then there is a totally bounded
-semimetric `ρ` on `T` such that `L` is concentrated on `UC(T, ρ)` and `X i` is asymptotically
-uniformly `ρ`-equicontinuous. -/
+`X i` converges weakly to a tight Borel measure `L`, then there is a totally bounded semimetric
+`ρ` on `T` such that `L` is concentrated on `UC(T, ρ)` and `X i` is asymptotically uniformly
+`ρ`-equicontinuous. -/
 theorem TendstoInOuterDistribution.exists_semimetric_isAsymptoticallyUniformlyEquicontinuous
     {μ : ∀ i, Measure (Ω i)} [∀ i, IsFiniteMeasure (μ i)] {l : Filter ι}
-    {X : ∀ i, Ω i → BoundedFn T} {L : Measure (BoundedFn T)} [IsFiniteMeasure L]
+    {X : ∀ i, Ω i → BoundedFn T} {L : Measure (BoundedFn T)}
     (h : TendstoInOuterDistribution X l L μ) (hL : IsTightMeasureSet {L}) :
     ∃ ρ : T → T → ℝ, (∀ t, ρ t t = 0) ∧ (∀ s t, ρ s t = ρ t s) ∧
       (∀ r s t, ρ r t ≤ ρ r s + ρ s t) ∧

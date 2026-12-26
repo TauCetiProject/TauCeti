@@ -39,6 +39,16 @@ limit of the suprema over finite subfamilies
 (`TauCeti.BoundedFn.tendsto_iSupAbs_finset_of_totallyBounded`). These facts give the strong
 measurability of coordinatewise running maxima of `ℓ^∞`-valued processes.
 
+For any `ρ : T → T → ℝ`, `TauCeti.BoundedFn.uniformContinuousSet ρ` is the set `UC(T, ρ)` of
+elements of `ℓ^∞(T)` that are uniformly continuous with respect to `ρ`. It is a closed linear
+subspace of `ℓ^∞(T)` (`TauCeti.BoundedFn.isClosed_uniformContinuousSet`,
+`TauCeti.BoundedFn.zero_mem_uniformContinuousSet`, `TauCeti.BoundedFn.add_mem_uniformContinuousSet`,
+`TauCeti.BoundedFn.smul_mem_uniformContinuousSet`), coincides with uniform continuity when
+`ρ = dist` (`TauCeti.BoundedFn.mem_uniformContinuousSet_dist_iff`), and is separable whenever
+`(T, ρ)` is totally bounded (`TauCeti.BoundedFn.isSeparable_uniformContinuousSet`). On any
+totally bounded subset `K ⊆ ℓ^∞(T)`, finitely many coordinates approximate every coordinate
+simultaneously (`TauCeti.BoundedFn.exists_finset_forall_abs_sub_lt_of_totallyBounded`).
+
 ## References
 
 * D. Blackwell, *Discounted dynamic programming*, Ann. Math. Statist. **36** (1965), 226–235,
@@ -405,5 +415,173 @@ theorem tendsto_iSupAbs_finset_of_totallyBounded {x : κ → BoundedFn ι}
   exact ⟨by linarith [iSupAbs_apply_nonneg (fun j : s ↦ x j) i], by linarith⟩
 
 end iSupAbs
+
+/-! ### Uniformly continuous bounded functions and finite coordinate nets -/
+
+/-- The set `UC(T, ρ)` of bounded real functions on `T` that are uniformly continuous with respect
+to `ρ : T → T → ℝ`. -/
+def uniformContinuousSet (ρ : T → T → ℝ) : Set (BoundedFn T) :=
+  {z | ∀ ε > 0, ∃ δ > 0, ∀ s t, ρ s t < δ → |z s - z t| < ε}
+
+/-- Membership in `TauCeti.BoundedFn.uniformContinuousSet`. -/
+theorem mem_uniformContinuousSet_iff {ρ : T → T → ℝ} {z : BoundedFn T} :
+    z ∈ uniformContinuousSet ρ ↔ ∀ ε > 0, ∃ δ > 0, ∀ s t, ρ s t < δ → |z s - z t| < ε :=
+  Iff.rfl
+
+/-- Equivalent characterization of `TauCeti.BoundedFn.uniformContinuousSet` with non-strict
+inequality `|z s - z t| ≤ ε`. -/
+theorem mem_uniformContinuousSet_iff_le {ρ : T → T → ℝ} {z : BoundedFn T} :
+    z ∈ uniformContinuousSet ρ ↔ ∀ ε > 0, ∃ δ > 0, ∀ s t, ρ s t < δ → |z s - z t| ≤ ε := by
+  refine ⟨fun h ε hε ↦ (h ε hε).imp fun _ ⟨hδ, hst⟩ ↦ ⟨hδ, fun s t h ↦ (hst s t h).le⟩,
+    fun h ε hε ↦ ?_⟩
+  obtain ⟨δ, hδ, hst⟩ := h (ε / 2) (half_pos hε)
+  exact ⟨δ, hδ, fun s t h ↦ (hst s t h).trans_lt (half_lt_self hε)⟩
+
+/-- `0` belongs to `UC(T, ρ)` for every `ρ`. -/
+@[simp]
+theorem zero_mem_uniformContinuousSet (ρ : T → T → ℝ) :
+    (0 : BoundedFn T) ∈ uniformContinuousSet ρ :=
+  fun ε hε ↦ ⟨1, one_pos, fun _ _ _ ↦ by simpa using hε⟩
+
+/-- `UC(T, ρ)` is closed under addition. -/
+theorem add_mem_uniformContinuousSet {ρ : T → T → ℝ} {z w : BoundedFn T}
+    (hz : z ∈ uniformContinuousSet ρ) (hw : w ∈ uniformContinuousSet ρ) :
+    z + w ∈ uniformContinuousSet ρ := by
+  intro ε hε
+  obtain ⟨δ₁, hδ₁, hz₁⟩ := hz (ε / 2) (half_pos hε)
+  obtain ⟨δ₂, hδ₂, hw₂⟩ := hw (ε / 2) (half_pos hε)
+  refine ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, fun s t hst ↦ ?_⟩
+  have h1 := hz₁ s t (hst.trans_le (min_le_left _ _))
+  have h2 := hw₂ s t (hst.trans_le (min_le_right _ _))
+  have hsub : |(z + w) s - (z + w) t| = |(z s - z t) + (w s - w t)| := by
+    simp only [FunLike.coe_add, Pi.add_apply]; congr 1; ring
+  rw [hsub]
+  exact (abs_add_le _ _).trans_lt (by linarith)
+
+/-- `UC(T, ρ)` is closed under scalar multiplication. -/
+theorem smul_mem_uniformContinuousSet {ρ : T → T → ℝ} (c : ℝ) {z : BoundedFn T}
+    (hz : z ∈ uniformContinuousSet ρ) :
+    c • z ∈ uniformContinuousSet ρ := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp
+  intro ε hε
+  obtain ⟨δ, hδ, hst⟩ := hz (ε / |c|) (div_pos hε (abs_pos.2 hc))
+  refine ⟨δ, hδ, fun s t hρ ↦ ?_⟩
+  have hsub : |(c • z) s - (c • z) t| = |c| * |z s - z t| := by
+    simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, ← mul_sub, abs_mul]
+  rw [hsub]
+  exact (mul_lt_mul_of_pos_left (hst s t hρ) (abs_pos.2 hc)).trans_eq
+    (mul_div_cancel₀ ε (abs_ne_zero.2 hc))
+
+/-- `UC(T, ρ)` is closed under negation. -/
+theorem neg_mem_uniformContinuousSet {ρ : T → T → ℝ} {z : BoundedFn T}
+    (hz : z ∈ uniformContinuousSet ρ) :
+    -z ∈ uniformContinuousSet ρ := by
+  simpa using smul_mem_uniformContinuousSet (-1) hz
+
+/-- `UC(T, ρ)` is closed under subtraction. -/
+theorem sub_mem_uniformContinuousSet {ρ : T → T → ℝ} {z w : BoundedFn T}
+    (hz : z ∈ uniformContinuousSet ρ) (hw : w ∈ uniformContinuousSet ρ) :
+    z - w ∈ uniformContinuousSet ρ := by
+  rw [sub_eq_add_neg]
+  exact add_mem_uniformContinuousSet hz (neg_mem_uniformContinuousSet hw)
+
+/-- `UC(T, ρ)` is monotone in `ρ`. -/
+theorem uniformContinuousSet_mono {ρ₁ ρ₂ : T → T → ℝ} (hρ : ∀ s t, ρ₁ s t ≤ ρ₂ s t) :
+    uniformContinuousSet ρ₁ ⊆ uniformContinuousSet ρ₂ := fun _ hz ε hε ↦
+  let ⟨δ, hδ, h⟩ := hz ε hε
+  ⟨δ, hδ, fun s t hst ↦ h s t ((hρ s t).trans_lt hst)⟩
+
+/-- On a pseudometric space, `UC(T, dist)` consists of the uniformly continuous bounded
+functions. -/
+@[simp]
+theorem mem_uniformContinuousSet_dist_iff [PseudoMetricSpace T] {z : BoundedFn T} :
+    z ∈ uniformContinuousSet (dist : T → T → ℝ) ↔ UniformContinuous (z : T → ℝ) := by
+  simp only [mem_uniformContinuousSet_iff, Metric.uniformContinuous_iff, Real.dist_eq]
+
+/-- `UC(T, ρ)` is closed in `ℓ^∞(T)` for every `ρ : T → T → ℝ`. -/
+theorem isClosed_uniformContinuousSet (ρ : T → T → ℝ) : IsClosed (uniformContinuousSet ρ) := by
+  rw [← closure_subset_iff_isClosed]
+  intro z hz ε hε
+  obtain ⟨w, hw, hzw⟩ := Metric.mem_closure_iff.1 hz (ε / 3) (by positivity)
+  rw [dist_eq_norm] at hzw
+  obtain ⟨δ, hδ, hst⟩ := hw (ε / 3) (by positivity)
+  refine ⟨δ, hδ, fun s t hρ ↦ ?_⟩
+  have h1 : |z s - w s| < ε / 3 := (lp.infty_abs_apply_sub_le_norm z w s).trans_lt hzw
+  have h2 : |w t - z t| < ε / 3 := by
+    rw [abs_sub_comm]
+    exact (lp.infty_abs_apply_sub_le_norm z w t).trans_lt hzw
+  linarith [abs_sub_le (z s) (w s) (z t), abs_sub_le (w s) (w t) (z t), hst s t hρ]
+
+/-- When `(T, ρ)` is totally bounded, `UC(T, ρ)` is separable in `ℓ^∞(T)`. -/
+theorem isSeparable_uniformContinuousSet {ρ : T → T → ℝ}
+    (htb : ∀ δ > 0, ∃ S : Finset T, ∀ t, ∃ s ∈ S, ρ s t < δ) :
+    IsSeparable (uniformContinuousSet ρ) := by
+  choose S hS using fun k : ℕ ↦ htb ((k : ℝ) + 1)⁻¹ (by positivity)
+  choose π hπS hπρ using fun k t ↦ hS k t
+  let f (k : ℕ) (v : S k → ℝ) : BoundedFn T :=
+    ⟨fun t ↦ v ⟨π k t, hπS k t⟩, memℓp_infty ⟨‖v‖, by
+      rintro _ ⟨t, rfl⟩
+      exact norm_le_pi_norm v _⟩⟩
+  have hf_cont (k : ℕ) : Continuous (f k) :=
+    (LipschitzWith.of_dist_le_mul (K := 1) fun v w ↦ by
+      rw [NNReal.coe_one, one_mul, dist_eq_norm, dist_eq_norm]
+      refine lp.norm_le_of_forall_le (norm_nonneg _) fun t ↦ ?_
+      simpa [f] using norm_le_pi_norm (v - w) ⟨π k t, hπS k t⟩).continuous
+  have hsep_union : IsSeparable (⋃ k : ℕ, range (f k)) :=
+    isSeparable_iUnion.2 fun k ↦ isSeparable_range (hf_cont k)
+  refine hsep_union.closure.mono fun z hz ↦ Metric.mem_closure_iff.2 fun ε hε ↦ ?_
+  obtain ⟨δ, hδ, hst⟩ := hz (ε / 2) (half_pos hε)
+  obtain ⟨k, hk⟩ := exists_nat_one_div_lt hδ
+  rw [one_div] at hk
+  refine ⟨f k fun s : S k ↦ z s.val, mem_iUnion.2 ⟨k, ⟨fun s : S k ↦ z s.val, rfl⟩⟩, ?_⟩
+  rw [dist_eq_norm]
+  refine (lp.norm_le_of_forall_le (half_pos hε).le fun t ↦ ?_).trans_lt (half_lt_self hε)
+  rw [FunLike.coe_sub, Pi.sub_apply, Real.norm_eq_abs, abs_sub_comm]
+  exact (hst (π k t) t ((hπρ k t).trans hk)).le
+
+/-- A finite set of bounded functions on `T` induces a totally bounded set of evaluation vectors,
+so for every `δ > 0` finitely many points of `T` approximate every point simultaneously on all
+members of `F`. -/
+private theorem exists_finset_forall_abs_sub_lt (F : Finset (BoundedFn T)) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ S : Finset T, ∀ t : T, ∃ s ∈ S, ∀ w ∈ F, |w s - w t| < δ := by
+  classical
+  let Φ : T → (F → ℝ) := fun t w ↦ w.val t
+  have hbdd : TotallyBounded (range Φ) := by
+    refine (isCompact_univ_pi fun w : F ↦
+      isCompact_Icc (a := -‖w.val‖) (b := ‖w.val‖)).totallyBounded.subset ?_
+    rintro _ ⟨t, rfl⟩ w _
+    exact abs_le.1 (lp.infty_abs_apply_le_norm w.val t)
+  obtain ⟨u, hu, hufin, hcov⟩ := Metric.finite_approx_of_totallyBounded hbdd (δ / 2) (half_pos hδ)
+  choose g hg using fun y : u ↦ hu y.property
+  have := hufin.fintype
+  refine ⟨Finset.univ.image g, fun t ↦ ?_⟩
+  obtain ⟨y, hyu, hty⟩ := mem_iUnion₂.1 (hcov ⟨t, rfl⟩)
+  refine ⟨g ⟨y, hyu⟩, Finset.mem_image_of_mem g (Finset.mem_univ _), fun w hw ↦ ?_⟩
+  rw [Metric.mem_ball, dist_pi_lt_iff (half_pos hδ)] at hty
+  have htyw := hty ⟨w, hw⟩
+  have hy : Φ (g ⟨y, hyu⟩) = y := hg ⟨y, hyu⟩
+  rw [← hy, Real.dist_eq, abs_sub_comm] at htyw
+  exact htyw.trans (half_lt_self hδ)
+
+/-- A totally bounded subset `K` of `ℓ^∞(T)` induces a totally bounded oscillation structure on `T`:
+for every `δ > 0`, finitely many points `S : Finset T` approximate every `t : T` within `δ`
+uniformly over all `z ∈ K`. -/
+theorem exists_finset_forall_abs_sub_lt_of_totallyBounded {K : Set (BoundedFn T)}
+    (hK : TotallyBounded K) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ S : Finset T, ∀ t : T, ∃ s ∈ S, ∀ z ∈ K, |z s - z t| < δ := by
+  obtain ⟨t, htfin, hF⟩ := Metric.totallyBounded_iff.1 hK (δ / 4) (by positivity)
+  obtain ⟨S, hS⟩ := exists_finset_forall_abs_sub_lt htfin.toFinset (δ := δ / 2) (half_pos hδ)
+  refine ⟨S, fun t ↦ ?_⟩
+  obtain ⟨s, hsS, hst⟩ := hS t
+  refine ⟨s, hsS, fun z hzK ↦ ?_⟩
+  obtain ⟨w, hwt, hzw⟩ := mem_iUnion₂.1 (hF hzK)
+  rw [Metric.mem_ball, dist_eq_norm] at hzw
+  have h1 : |z s - w s| < δ / 4 := (lp.infty_abs_apply_sub_le_norm z w s).trans_lt hzw
+  have h2 : |w t - z t| < δ / 4 := by
+    rw [abs_sub_comm]
+    exact (lp.infty_abs_apply_sub_le_norm z w t).trans_lt hzw
+  linarith [abs_sub_le (z s) (w s) (z t), abs_sub_le (w s) (w t) (z t),
+    hst w (htfin.mem_toFinset.2 hwt)]
 
 end TauCeti.BoundedFn
