@@ -97,7 +97,9 @@ convergence and holomorphy argument is adapted from `Mathlib.NumberTheory.Modula
   gives `∏_{n ≥ 1} (1 - q^{2n})`.
 * `TauCeti.tprod_one_add_pow_mul_tprod_one_sub_pow_odd`: **Euler's identity**
   `∏_{n ≥ 1} (1 + qⁿ) ∏_{n ≥ 0} (1 - q^{2n+1}) = 1` for `‖q‖ < 1`, the analytic form of the
-  equinumerosity of partitions into distinct parts and into odd parts.
+  equinumerosity of partitions into distinct parts and into odd parts;
+  `TauCeti.tprod_one_add_pow_odd_mul_tprod_one_add_pow_even_mul_tprod_one_sub_pow_odd` is the same
+  identity with `∏_{n ≥ 1} (1 + qⁿ)` split into its odd and even factors.
 * `TauCeti.tprod_one_sub_pow_odd_ne_zero`, `TauCeti.tprod_one_add_pow_ne_zero`,
   `TauCeti.tprod_one_add_pow_odd_ne_zero`: `∏_{n ≥ 0} (1 ∓ q^{2n+1}) ≠ 0` and
   `∏_{n ≥ 1} (1 + qⁿ) ≠ 0` for `‖q‖ < 1`.
@@ -536,6 +538,16 @@ theorem tprod_one_add_pow_mul_tprod_one_sub_pow_odd {q : 𝕜} (hq : ‖q‖ < 1
   rw [tprod_one_sub_pow_eq_tprod_one_sub_pow_odd_mul hq, ← mul_assoc] at hmul
   exact mul_right_cancel₀ (tprod_one_sub_pow_ne_zero (norm_pow_lt_one hq two_ne_zero))
     (hmul.trans (one_mul _).symm)
+
+/-- Euler's identity with `∏_{n ≥ 1} (1 + qⁿ)` split into its odd and even factors:
+`∏_{n ≥ 0} (1 + q^{2n+1}) ∏_{n ≥ 1} (1 + q^{2n}) ∏_{n ≥ 0} (1 - q^{2n+1}) = 1` for `‖q‖ < 1`. -/
+theorem tprod_one_add_pow_odd_mul_tprod_one_add_pow_even_mul_tprod_one_sub_pow_odd {q : 𝕜}
+    (hq : ‖q‖ < 1) :
+    ((∏' n : ℕ, (1 + q ^ (2 * n + 1))) * ∏' n : ℕ, (1 + q ^ (2 * n + 2))) *
+      ∏' n : ℕ, (1 - q ^ (2 * n + 1)) = 1 := by
+  have h := tprod_one_add_pow_mul_tprod_one_sub_pow_odd hq
+  rw [tprod_one_add_pow_eq_tprod_one_add_pow_odd_mul hq] at h
+  simpa only [← pow_mul, mul_add, mul_one] using h
 
 /-- For `‖q‖ < 1` the product `∏_{n ≥ 0} (1 - q^{2n+1})` over the odd powers of `q` does not
 vanish: by Euler's identity it is the inverse of `∏_{n ≥ 1} (1 + qⁿ)`. -/
