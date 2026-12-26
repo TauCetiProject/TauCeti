@@ -136,11 +136,8 @@ theorem HasStableRangeLE.mem_of_det_eq_one (hA : HasStableRangeLE A 2) {k : ℕ}
       · rw [Subgroup.mem_comap, stabilizeGL_stabilizeGL]
         exact hH g hg
     have hI {i j : Fin (k + 3)} (hij : i ≠ j) {t : A} (ht : t ∈ I) : transvectionUnit hij t ∈ H :=
-      transvectionUnit_mem_of_forall_castSucc (Nat.le_add_left 2 k) hE (fun {i j} hij ↦ by
-        have hij' : i ≠ j := fun h ↦ hij (congrArg _ h)
-        simpa [leftCornerGL_zero, stabilizeGL_transvectionUnit] using
-          hcorner (transvectionUnit_mem_ker_map_quotientMk hij' ht) (det_transvectionUnit hij' t))
-        hij
+      transvectionUnit_mem_of_forall_leftCornerGL (Nat.le_add_left 2 k) hE (fun hij' ↦
+        hcorner (transvectionUnit_mem_ker_map_quotientMk hij' ht) (det_transvectionUnit hij' t)) hij
     have hσ := signedCycleGL_mem_elementarySubgroup (A := A) (k + 2)
     have hR := hE _ (inv_mem hσ) _ (hcorner s.b.property hb)
     rw [inv_inv, signedCycleGL_inv_mul_leftCornerGL_mul_signedCycleGL] at hR

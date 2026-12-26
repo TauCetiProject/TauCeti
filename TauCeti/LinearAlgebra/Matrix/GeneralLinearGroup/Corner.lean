@@ -64,9 +64,9 @@ and `y` has entries in `I` (`TauCeti.unitsMap_mapMatrix_leftCornerGL_eq_one_iff`
   corner matrices with an elementary block are elementary.
 * `TauCeti.leftCornerGL_diagGL`, `TauCeti.rightCornerGL_diagGL`: corner matrices with a
   diagonal block are diagonal.
-* `TauCeti.transvectionUnit_mem_of_forall_castSucc`: for `n ≥ 2`, a subgroup stable under
+* `TauCeti.transvectionUnit_mem_of_forall_leftCornerGL`: for `n ≥ 2`, a subgroup stable under
   conjugation by elementary matrices contains all elementary matrices with parameter `t` as soon as
-  it contains those at the first `n` indices.
+  it contains the corner matrices `L(e_{i,j}(t), 0)`.
 * `TauCeti.leftCornerGL_one_mem`, `TauCeti.rightCornerGL_one_mem`: a subgroup that contains the
   elementary matrices of the last column, respectively the first row, contains the unipotent corner
   matrices `L(1, y)`, respectively `R(1, p)`.
@@ -475,27 +475,31 @@ theorem rightCornerGL_diagGL (u : Fin n → Aˣ) :
   induction i using Fin.cases <;> induction j using Fin.cases <;>
     simp [(Fin.succ_ne_zero _).symm]
 
-/-! ## Subgroups containing elementary matrices and unipotent corner matrices -/
+/-! ## Subgroups containing corner matrices -/
 
 open scoped commutatorElement in
 /-- A subgroup of `GL_{n+1}(A)`, `n ≥ 2`, that is stable under conjugation by elementary matrices
-and contains the elementary matrices with parameter `t` at the first `n` indices contains all
-elementary matrices with parameter `t`, by the relation
+and contains the corner matrices `L(e_{i,j}(t), 0)` of the elementary matrices of size `n` with
+parameter `t` contains all elementary matrices with parameter `t`, by the relation
 `⁅e_{i,j}(a), e_{j,l}(b)⁆ = e_{i,l}(a b)` with an auxiliary index `j` among the first `n`. -/
-theorem transvectionUnit_mem_of_forall_castSucc (hn : 2 ≤ n) {H : Subgroup (GL (Fin (n + 1)) A)}
+theorem transvectionUnit_mem_of_forall_leftCornerGL (hn : 2 ≤ n) {H : Subgroup (GL (Fin (n + 1)) A)}
     (hE : ∀ e ∈ elementarySubgroup (Fin (n + 1)) A, ∀ h ∈ H, e * h * e⁻¹ ∈ H) {t : A}
-    (hH : ∀ {i j : Fin n} (hij : i.castSucc ≠ j.castSucc), transvectionUnit hij t ∈ H)
+    (hH : ∀ {i j : Fin n} (hij : i ≠ j), leftCornerGL (transvectionUnit hij t) 0 ∈ H)
     {i j : Fin (n + 1)} (hij : i ≠ j) : transvectionUnit hij t ∈ H := by
   have : Nontrivial (Fin n) := Fin.nontrivial_iff_two_le.2 hn
   have hcomm {e h : GL (Fin (n + 1)) A} (he : e ∈ elementarySubgroup (Fin (n + 1)) A)
       (hh : h ∈ H) : ⁅e, h⁆ ∈ H := mul_mem (hE e he h hh) (inv_mem hh)
+  -- `L(e_{i,j}(t), 0)` is the elementary matrix at the same two indices among the first `n`
+  have hcast {i j : Fin n} (hij : i.castSucc ≠ j.castSucc) : transvectionUnit hij t ∈ H := by
+    have hij' : i ≠ j := fun h ↦ hij (congrArg _ h)
+    simpa [leftCornerGL_zero, stabilizeGL_transvectionUnit] using hH hij'
   induction i using Fin.lastCases with
   | last =>
     obtain ⟨j, rfl⟩ := Fin.exists_castSucc_eq.2 hij.symm
     obtain ⟨l, hl⟩ := exists_ne j
     have hlj := (Fin.castSucc_injective n).ne hl
     rw [← one_mul t, ← commutatorElement_transvectionUnit (Fin.castSucc_ne_last l).symm hlj hij 1 t]
-    exact hcomm (transvectionUnit_mem_elementarySubgroup _ _) (hH hlj)
+    exact hcomm (transvectionUnit_mem_elementarySubgroup _ _) (hcast hlj)
   | cast i =>
     induction j using Fin.lastCases with
     | last =>
@@ -503,8 +507,8 @@ theorem transvectionUnit_mem_of_forall_castSucc (hn : 2 ≤ n) {H : Subgroup (GL
       have hil := (Fin.castSucc_injective n).ne hl.symm
       rw [← mul_one t, ← commutatorElement_transvectionUnit hil (Fin.castSucc_ne_last l) hij t 1,
         ← commutatorElement_inv]
-      exact inv_mem (hcomm (transvectionUnit_mem_elementarySubgroup _ _) (hH hil))
-    | cast j => exact hH hij
+      exact inv_mem (hcomm (transvectionUnit_mem_elementarySubgroup _ _) (hcast hil))
+    | cast j => exact hcast hij
 
 /-- A subgroup that contains the elementary matrices `e_{i,n}(yᵢ)` of the last column contains
 their product `L(1, y)`. -/
