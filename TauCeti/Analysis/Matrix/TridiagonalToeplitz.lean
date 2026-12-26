@@ -10,8 +10,6 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex
 public import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence
 public import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
 import Mathlib.Algebra.BigOperators.Field
-import TauCeti.Analysis.Matrix.EntrywiseOpNorm
-import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
 import TauCeti.LinearAlgebra.Matrix.Symmetric
 
 /-!
@@ -40,8 +38,6 @@ Euclidean norm `(n + 1) / 2`.
 * `TauCeti.tridiagonalToeplitz_mulVec_of_zero_boundary`: the matrix acts on the interior values
   of a sequence with zero boundary values by the three-point stencil
   `a w_i + b w_{i-1} + b w_{i+1}`.
-* `TauCeti.l2_opNorm_adjMatrix_pathGraph_le_two`: the adjacency matrix of a path has spectral norm
-  at most `2`.
 * `TauCeti.norm_sq_tridiagonalToeplitz_neg_two_one_le`: `‖T x‖² ≤ -4 ⟪T x, x⟫` for
   `T = tridiag(1, -2, 1)`.
 * `TauCeti.sum_tridiagonalToeplitz_apply`: the row sums.
@@ -196,20 +192,6 @@ theorem sum_tridiagonalToeplitz_apply (n : ℕ) (a b : R) (i : Fin n) :
 
 end Ring
 
-open scoped Matrix.Norms.L2Operator in
-/-- The adjacency matrix of a path has spectral norm at most `2`, a bound for the degrees. -/
-theorem l2_opNorm_adjMatrix_pathGraph_le_two (𝕜 : Type*) [RCLike 𝕜] (m : ℕ) :
-    ‖(SimpleGraph.pathGraph m).adjMatrix 𝕜‖ ≤ 2 := by
-  classical
-  refine mod_cast IsHermitian.l2_opNorm_le_of_card_row_support_le (N := 2)
-    (SimpleGraph.isHermitian_adjMatrix _ _) (fun i j ↦ ?_) fun i ↦ ?_
-  · rw [SimpleGraph.adjMatrix_apply]
-    split_ifs <;> simp
-  · simp only [SimpleGraph.adjMatrix_apply, ne_eq, ite_eq_right_iff, one_ne_zero, imp_false,
-      not_not, ← SimpleGraph.neighborFinset_eq_filter, SimpleGraph.card_neighborFinset_eq_degree]
-    rw [SimpleGraph.degree_pathGraph]
-    split_ifs <;> norm_num
-
 open scoped InnerProductSpace Matrix.Norms.L2Operator in
 /-- The second-difference matrix `T = tridiag(1, -2, 1)` satisfies `‖T x‖² ≤ -4 ⟪T x, x⟫`. Since
 `T` is symmetric, this says that its eigenvalues lie in `[-4, 0]`. -/
@@ -221,7 +203,7 @@ theorem norm_sq_tridiagonalToeplitz_neg_two_one_le (m : ℕ) (x : EuclideanSpace
     refine (ContinuousLinearMap.le_opNorm _ _).trans ?_
     rw [l2_opNorm_toEuclideanCLM]
     gcongr
-    exact l2_opNorm_adjMatrix_pathGraph_le_two ℝ m
+    exact SimpleGraph.l2_opNorm_adjMatrix_pathGraph_le_two ℝ m
   have hT : toEuclideanCLM (𝕜 := ℝ) (tridiagonalToeplitz m (-2) 1) x =
       toEuclideanCLM (𝕜 := ℝ) J x - (2 : ℝ) • x := by
     rw [tridiagonalToeplitz_eq_smul_one_add_smul_adjMatrix, ← hJ]

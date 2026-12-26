@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 import TauCeti.Analysis.InnerProductSpace.CompleteSquare
-import TauCeti.Analysis.Matrix.L2OpNorm
 
 /-!
 # Contraction of the θ-method for linear systems
