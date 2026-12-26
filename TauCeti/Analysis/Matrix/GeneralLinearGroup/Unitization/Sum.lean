@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.GeneralLinearGroup.StableComponent.Countable
 public import TauCeti.Analysis.Matrix.GeneralLinearGroup.Unitization.Basic
+import TauCeti.Topology.Algebra.PointwiseTopology.StarAlgHom
 
 /-!
 # Orthogonal sums and point-norm limits of star homomorphisms on `K₁`
@@ -65,22 +66,19 @@ theorem map_apply_eq_mul_of_orthogonal {φ ψ χ : A →⋆ₙₐ[ℂ] B} (hχ :
     (hφψ : ∀ a b, φ a * ψ b = 0) (x : UnitizationKOne ℂ A) : map χ x = map φ x * map ψ x := by
   rw [map_eq_mul_of_orthogonal hχ hφψ, mul_apply]
 
+open scoped TauCeti.PointwiseTopology in
 /-- **Point-norm continuity of `K₁`.** If star homomorphisms `φ s` converge pointwise to `ψ`
 along a filter, then for every class `x` of `K₁(A)`, eventually `(φ s)_* x = ψ_* x`. -/
 theorem eventually_map_apply_eq_of_tendsto {ι : Type*} {l : Filter ι} {φ : ι → A →⋆ₙₐ[ℂ] B}
     {ψ : A →⋆ₙₐ[ℂ] B} (h : ∀ a, Tendsto (fun s ↦ φ s a) l (𝓝 (ψ a)))
     (x : UnitizationKOne ℂ A) : ∀ᶠ s in l, map (φ s) x = map ψ x := by
-  -- Topologize star homomorphisms by pointwise convergence.
-  let _ : TopologicalSpace (A →⋆ₙₐ[ℂ] B) := .induced (fun θ a ↦ θ a) Pi.topologicalSpace
-  have hφ : Tendsto φ l (𝓝 ψ) := by
-    rw [nhds_induced, tendsto_comap_iff, tendsto_pi_nhds]
-    exact h
+  have hφ : Tendsto φ l (𝓝 ψ) := NonUnitalStarAlgHom.tendsto_iff_forall_tendsto.mpr h
   obtain ⟨n, u, hu⟩ := StableComponentGroup.exists_mk (x : StableComponentGroup (Unitization ℂ A))
   let g : (A →⋆ₙₐ[ℂ] B) → GL (Fin n) (Unitization ℂ B) := fun θ ↦
     Units.map ((Unitization.starMap θ : Unitization ℂ A →+* Unitization ℂ B).mapMatrix
       (m := Fin n)).toMonoidHom u
   have hg : Continuous g := Unitization.continuous_units_map_starMap (φ := id)
-    (fun a ↦ (continuous_apply a).comp continuous_induced_dom) u
+    (fun a ↦ continuous_eval_const a) u
   filter_upwards [((hg.tendsto ψ).comp hφ).eventually ((IsLocallyConstant.iff_eventually_eq _).1
     (StableComponentGroup.isLocallyConstant_mk n) (g ψ))] with s hs
   refine Subtype.ext ?_
