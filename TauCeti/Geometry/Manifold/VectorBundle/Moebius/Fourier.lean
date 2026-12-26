@@ -15,7 +15,6 @@ import TauCeti.Analysis.Fourier.FourierCoeffOn
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Sobolev.Circle.Multiplier
 import TauCeti.Analysis.Sobolev.Circle.OfContinuousMap
-import TauCeti.Topology.Circle.AddCircle
 import TauCeti.Topology.Instances.AddCircle.Coe
 
 /-!
@@ -180,9 +179,9 @@ private theorem neg_deriv_deriv_eq_iff (f : smoothTwoPiAntiperiodicFunctions) (�
       secondDerivLoop f = (-(μ : ℂ)) • smoothAntiperiodicLoop f := by
   have key (t : ℝ) : (-deriv (deriv (f : ℝ → ℝ))) t = (μ • (f : ℝ → ℝ)) t ↔
       secondDerivLoop f t = ((-(μ : ℂ)) • smoothAntiperiodicLoop f) t := by
-    rw [Pi.neg_apply, Pi.smul_apply, FunLike.coe_smul, Pi.smul_apply, secondDerivLoop_apply,
-      smoothAntiperiodicLoop_apply, smul_eq_mul, smul_eq_mul, neg_eq_iff_eq_neg, ← neg_mul]
-    norm_cast
+    simp only [Pi.neg_apply, Pi.smul_apply, smul_apply, secondDerivLoop_apply,
+      smoothAntiperiodicLoop_apply, smul_eq_mul, neg_mul]
+    exact_mod_cast neg_eq_iff_eq_neg
   exact ⟨fun h ↦ AddCircle.continuousMap_ext_coe fun t ↦ (key t).1 (congrFun h t),
     fun h ↦ funext fun t ↦ (key t).2 (DFunLike.congr_fun h _)⟩
 
@@ -230,12 +229,9 @@ private theorem exists_smoothAntiperiodicFourier_eq {μ : ℝ} {a : H[2]}
     · rw [ofReal_im]
       exact (toContinuousMap_im_eq_zero_of_mem_realAntiperiodicLaplacianEigenspace j ha _).symm
   have hw : ContDiff ℝ ∞ (fun t : ℝ ↦ w t) := by
-    dsimp only [w]
-    rw [eq_single_add_single_of_mem_realAntiperiodicLaplacianEigenspace j ha,
-      map_add, toContinuousMap_single, toContinuousMap_single]
-    simp only [smul_eq_mul, add_apply, mul_apply, ContinuousMap.const_apply]
-    exact ((contDiff_fourier_coe _).mul contDiff_const).add
-      ((contDiff_fourier_coe _).mul contDiff_const)
+    simpa only [w, toContinuousMap_apply_of_mem_realAntiperiodicLaplacianEigenspace j ha] using
+      ((contDiff_fourier_coe _).mul contDiff_const).add
+        ((contDiff_fourier_coe _).mul contDiff_const)
   have hf : ContDiff ℝ ∞ f := Complex.reCLM.contDiff.comp hw
   have hanti : a ∈ antiperiodic 2 ℂ :=
     (mem_antiperiodicLaplacianEigenspace_iff_laplacian.1
@@ -286,9 +282,7 @@ def smoothAntiperiodicLaplacianEigenspaceEquiv (μ : ℝ) :
 theorem coe_smoothAntiperiodicLaplacianEigenspaceEquiv_apply (μ : ℝ)
     (f : smoothAntiperiodicLaplacianEigenspace μ) :
     (smoothAntiperiodicLaplacianEigenspaceEquiv μ f : H[2]) = smoothAntiperiodicFourier f := by
-  rw [smoothAntiperiodicLaplacianEigenspaceEquiv, LinearEquiv.trans_apply,
-    Submodule.comap_equiv_self_of_inj_of_le_apply, LinearMap.codRestrict_apply,
-    LinearMap.comp_apply, Submodule.subtype_apply, LinearEquiv.coe_ofEq_apply]
+  simp [smoothAntiperiodicLaplacianEigenspaceEquiv]
 
 /-- Applying the inverse Fourier equivalence at an angle gives the real part of the continuous
 representative of the Fourier eigenmode. -/
