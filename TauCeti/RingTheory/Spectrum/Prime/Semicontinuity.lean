@@ -10,8 +10,8 @@ public import Mathlib.Topology.Semicontinuity.Defs
 
 import Mathlib.RingTheory.Spectrum.Prime.Topology
 import Mathlib.Topology.Semicontinuity.Basic
+import TauCeti.Algebra.Module.Projective.Complement
 import TauCeti.LinearAlgebra.Exact
-import TauCeti.LinearAlgebra.Finsupp.Supported
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.FittingIdeal.BaseChange
 import TauCeti.Topology.Semicontinuity.Basic
@@ -166,26 +166,8 @@ theorem upperSemicontinuous_finrank_fiber_homology [Module.Finite R M₂]
       finrank p.asIdeal.ResidueField
         ((ker (g.baseChange p.asIdeal.ResidueField)).map
           (range (f.baseChange p.asIdeal.ResidueField)).mkQ) := by
-  classical
-  -- `M₃` is a retract of the free module `M₃ →₀ R`, and `g` takes values in a finite free summand
-  obtain ⟨s, hs⟩ := (Module.projective_def' (R := R) (P := M₃)).mp inferInstance
-  obtain ⟨π, hπ⟩ : ∃ π : (M₃ →₀ R) →ₗ[R] M₃, π ∘ₗ s = .id := ⟨_, hs⟩
-  obtain ⟨S, hS⟩ := (s ∘ₗ g).exists_finset_support_subset
-  have hrange : ∀ x, s (g x) ∈ Finsupp.supported R R (S : Set M₃) := fun x ↦
-    (Finsupp.mem_supported R _).mpr (hS x)
-  let L := Finsupp.supported R R (S : Set M₃)
-  have : Module.Finite R L :=
-    Module.Finite.equiv (Finsupp.supportedEquivFinsupp (M := R) (R := R) (S : Set M₃)).symm
-  have : Module.Projective R L :=
-    Module.Projective.of_equiv (Finsupp.supportedEquivFinsupp (M := R) (R := R) (S : Set M₃)).symm
-  let a : L →ₗ[R] M₃ := π ∘ₗ L.subtype
-  let b : M₃ →ₗ[R] L := Finsupp.restrictDom R R (S : Set M₃) ∘ₗ s
-  have hab : (a ∘ₗ b) ∘ₗ g = g := LinearMap.ext fun x ↦ by
-    have : (Finsupp.restrictDom R R (S : Set M₃) (s (g x)) : M₃ →₀ R) = s (g x) :=
-      congrArg Subtype.val (LinearMap.congr_fun (Finsupp.restrictDom_comp_subtype (S : Set M₃))
-        ⟨s (g x), hrange x⟩)
-    simp only [LinearMap.comp_apply, a, b, Submodule.subtype_apply, this]
-    exact LinearMap.congr_fun hπ (g x)
+  -- `g` is fixed by an endomorphism of `M₃` factoring through a finite free module.
+  obtain ⟨n, b, a, hab⟩ := g.exists_comp_comp_eq_self_of_projective
   have hker (q : PrimeSpectrum R) : ker ((b ∘ₗ g).baseChange q.asIdeal.ResidueField) =
       ker (g.baseChange q.asIdeal.ResidueField) := by
     refine le_antisymm (fun x hx ↦ ?_) (fun x hx ↦ ?_)
@@ -195,7 +177,7 @@ theorem upperSemicontinuous_finrank_fiber_homology [Module.Finite R M₂]
       simpa using h
     · rw [LinearMap.mem_ker] at hx ⊢
       rw [LinearMap.baseChange_comp, LinearMap.comp_apply, hx, map_zero]
-  have := upperSemicontinuous_finrank_fiber_homology_of_finite (M₃ := L) f (b ∘ₗ g)
+  have := upperSemicontinuous_finrank_fiber_homology_of_finite (M₃ := Fin n → R) f (b ∘ₗ g)
     (by rw [LinearMap.comp_assoc, hfg, LinearMap.comp_zero])
   convert this using 3 with q
   rw [hker q]
