@@ -321,14 +321,17 @@ theorem proj_rayTowerClassGroupTower_surjective (m : ℕ) :
   rw [GroupTower.proj_apply, rayTowerArtinEquiv_symm_apply, hσ, MulEquiv.symm_apply_apply]
 
 /-- **The map `lim_n Cl_{pⁿ 𝔣} →* Cl_𝔣`**: the class of the coordinate at level `0`, read in
-`Cl_𝔣`. By `rayTowerClassMap_apply` it is the image of the coordinate at any level. -/
+`Cl_𝔣`. By `classMap_val_rayTowerClassGroupTower_lim` it is the image of the coordinate at any
+level. -/
 def rayTowerClassMap : (rayTowerClassGroupTower p 𝔣).lim →* RayClassGroup 𝔣 :=
   (classMap (dvd_rayTowerModulus p 𝔣 0)).comp ((rayTowerClassGroupTower p 𝔣).proj 0)
 
-/-- `rayTowerClassMap` sends a compatible family to the image in `Cl_𝔣` of its coordinate at any
-level `n`. -/
-theorem rayTowerClassMap_apply (x : (rayTowerClassGroupTower p 𝔣).lim) (n : ℕ) :
-    rayTowerClassMap p 𝔣 x = classMap (dvd_rayTowerModulus p 𝔣 n) (x.val n) := by
+/-- The image in `Cl_𝔣` of the coordinate at any level `n` of a compatible family is its image
+under `rayTowerClassMap`. -/
+@[simp]
+theorem classMap_val_rayTowerClassGroupTower_lim (x : (rayTowerClassGroupTower p 𝔣).lim)
+    (n : ℕ) :
+    classMap (dvd_rayTowerModulus p 𝔣 n) (x.val n) = rayTowerClassMap p 𝔣 x := by
   rw [rayTowerClassMap, MonoidHom.comp_apply, GroupTower.proj_apply,
     ← classMap_rayTowerClassGroupTower_lim p 𝔣 x (Nat.zero_le n), classMap_classMap]
 
@@ -343,8 +346,9 @@ theorem restrictNormalHom_rayTowerArtinEquiv_self (x : (rayTowerClassGroupTower 
     (inclusion (rayClassField_le_rayTowerField_self p 𝔣)).restrictNormalHom
         (rayTowerArtinEquiv p 𝔣 x) =
       rayClassArtinEquiv 𝔣 (rayTowerClassMap p 𝔣 x) := by
-  rw [rayTowerClassMap_apply p 𝔣 x 0, ← restrictNormalHom_inclusion_rayClassArtinEquiv,
-    ← restrictNormalHom_rayTowerArtinEquiv, restrictNormalHom_inclusion_restrictNormalHom_inclusion]
+  rw [← classMap_val_rayTowerClassGroupTower_lim p 𝔣 x 0,
+    ← restrictNormalHom_inclusion_rayClassArtinEquiv, ← restrictNormalHom_rayTowerArtinEquiv,
+    restrictNormalHom_inclusion_restrictNormalHom_inclusion]
 
 variable {p 𝔣} in
 /-- **The Artin isomorphism on kernels.** Under `rayTowerArtinEquiv p 𝔣`, the kernel of the

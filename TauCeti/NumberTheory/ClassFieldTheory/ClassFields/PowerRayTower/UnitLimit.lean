@@ -188,8 +188,8 @@ theorem range_limMap_rayTowerUnitsTowerHom
     MonoidHom.mem_ker]
   simp only [rayTowerUnitsTowerHom_app, range_rayTowerUnitsRayClass, GroupTower.proj_apply,
     MonoidHom.mem_ker]
-  exact ⟨fun h ↦ (rayTowerClassMap_apply p 𝔣 x 0).trans (h 0),
-    fun h n ↦ (rayTowerClassMap_apply p 𝔣 x n).symm.trans h⟩
+  exact ⟨fun h ↦ (classMap_val_rayTowerClassGroupTower_lim p 𝔣 x 0).symm.trans (h 0),
+    fun h n ↦ (classMap_val_rayTowerClassGroupTower_lim p 𝔣 x n).trans h⟩
 
 /-- **The image of the units in the Galois group of `K(p^∞ 𝔣)`.** For `𝔣` prime to `p`, the image
 of `lim_n (𝓞 K ⧸ pⁿ)ˣ` in `Gal(K(p^∞ 𝔣)/K)` under the Artin isomorphism is the subgroup of

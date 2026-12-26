@@ -356,9 +356,11 @@ theorem Hom.mem_range_limMap_iff (f : Hom r s)
     ((r n).comp (f.app (n + 1)).ker.subtype).codRestrict _ fun k ↦ by
       rw [MonoidHom.mem_ker, MonoidHom.comp_apply, Subgroup.coe_subtype, ← f.comm,
         (f.app (n + 1)).mem_ker.mp k.property, map_one]
+  have hκ_coe (n : ℕ) (k : (f.app (n + 1)).ker) : (κ n k : G n) = r n k := by
+    simp only [κ, MonoidHom.codRestrict_apply, MonoidHom.comp_apply, Subgroup.coe_subtype]
   have hκ (n : ℕ) : Function.Surjective (κ n) := fun k ↦ by
     obtain ⟨k', hk', hk'k⟩ := hker n k.property
-    exact ⟨⟨k', hk'⟩, Subtype.ext hk'k⟩
+    exact ⟨⟨k', hk'⟩, Subtype.ext ((hκ_coe n _).trans hk'k)⟩
   -- The defects `uₙ⁻¹ rₙ(uₙ₊₁)` of the preimages `u` lie in the kernels; the twisted action of the
   -- kernel tower carries the identity family to them, and correcting `u` accordingly gives a
   -- compatible family of preimages.
@@ -370,9 +372,7 @@ theorem Hom.mem_range_limMap_iff (f : Hom r s)
     ⟨fun n ↦ ⟨_, hd n⟩⟩
   refine ⟨⟨fun n ↦ u n * c n, fun n ↦ ?_⟩, s.lim_ext fun n ↦ ?_⟩
   · have hcn := congrArg Subtype.val (congrFun (congrArg Twisted.val hc) n)
-    simp only [val_smul, Pi.one_apply, mul_one, Subgroup.coe_mul, Subgroup.coe_inv] at hcn
-    -- On underlying elements, `κ n` is `r n`.
-    change _ * (r n (c (n + 1)))⁻¹ = _ at hcn
+    simp only [val_smul, Pi.one_apply, mul_one, Subgroup.coe_mul, Subgroup.coe_inv, hκ_coe] at hcn
     rw [map_mul, inv_mul_eq_iff_eq_mul.mp hcn.symm, mul_assoc, inv_mul_cancel_right]
   · simp [hu, (f.app n).mem_ker.mp (c n).property]
 
