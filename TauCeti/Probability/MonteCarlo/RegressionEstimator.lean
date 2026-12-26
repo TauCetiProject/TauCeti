@@ -8,9 +8,13 @@ module
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import Mathlib.Probability.Distributions.Gaussian.Real
 
+import Mathlib.Probability.IdentDistrib
 import Mathlib.Probability.Independence.Integrable
+import TauCeti.Algebra.BigOperators.Finset.SquaredDeviation
+import TauCeti.Analysis.Convex.FiniteMean
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.Slutsky
 import TauCeti.Probability.CentralLimitTheorem.Ratio
+import TauCeti.Probability.HasLaw
 import TauCeti.Probability.Moments.Covariance.Basic
 import TauCeti.Probability.MonteCarlo.ControlVariate
 import TauCeti.Probability.StrongLaw
@@ -19,9 +23,9 @@ import TauCeti.Probability.StrongLaw
 # Control variates with an estimated coefficient
 
 A single control `h` with known mean `θ = ∫ h dQ` turns the plain average `Mₙ f` of `f` over a
-sample `X₀, …, Xₙ₋₁` of law `Q` into `Mₙ f - β (Mₙ h - θ)`, which has a smaller variance for a
-suitable coefficient `β`. The variance is least for
-`β* = Cov(f, h) / Var h` (`TauCeti.isLeast_variance_sub_mul`), which is seldom known. The
+sample `X₀, …, Xₙ₋₁` of law `Q` into `Mₙ f - β (Mₙ h - θ)`. For independent samples this can reduce
+the variance, and it does for a suitable coefficient `β` if `Cov(f, h) ≠ 0`. The variance is least
+for `β* = Cov(f, h) / Var h` (`TauCeti.isLeast_variance_sub_mul`), which is seldom known. The
 **regression estimator** replaces it by the least-squares slope of the sample,
 
   `β̂ₙ = ∑ᵢ (f(Xᵢ) - Mₙ f)(h(Xᵢ) - Mₙ h) / ∑ᵢ (h(Xᵢ) - Mₙ h)²`.
@@ -113,20 +117,6 @@ theorem cvCoeffHat_mul_sum_sq (f h : α → ℝ) (X : ℕ → Ω → α) (n : �
   refine div_mul_cancel_of_imp fun h0 ↦ sum_eq_zero fun i hi ↦ ?_
   rw [(sum_sq_eq_zero_iff _ _).1 h0 i hi, mul_zero]
 
-/-- A solution `β` of the normal equation minimizes the sum of the squares of `u i - b * v i`. -/
-private theorem sum_sq_sub_mul_le {u v : ℕ → ℝ} {β : ℝ}
-    (hβ : β * ∑ i ∈ range n, v i ^ 2 = ∑ i ∈ range n, u i * v i) (b : ℝ) :
-    ∑ i ∈ range n, (u i - β * v i) ^ 2 ≤ ∑ i ∈ range n, (u i - b * v i) ^ 2 := by
-  have hexp (c : ℝ) : ∑ i ∈ range n, (u i - c * v i) ^ 2 =
-      ∑ i ∈ range n, u i ^ 2 - 2 * c * ∑ i ∈ range n, u i * v i +
-        c ^ 2 * ∑ i ∈ range n, v i ^ 2 := by
-    simp only [mul_sum, ← sum_sub_distrib, ← sum_add_distrib]
-    exact sum_congr rfl fun i _ ↦ by ring
-  -- The two sums differ by `(b - β)² ∑ᵢ (v i)²`.
-  rw [hexp, hexp, ← hβ]
-  linarith [mul_nonneg (sq_nonneg (b - β))
-    (sum_nonneg fun i (_ : i ∈ range n) ↦ sq_nonneg (v i))]
-
 /-- **The estimated coefficient is a least-squares slope**: `β̂ₙ` minimizes the sum of the squares
 of the centered residuals `(f(Xᵢ) - Mₙ f) - b (h(Xᵢ) - Mₙ h)`. If `h` takes a single value on the
 sample, every slope `b` is a minimizer. -/
@@ -134,7 +124,7 @@ theorem isMinOn_cvCoeffHat (f h : α → ℝ) (X : ℕ → Ω → α) (n : ℕ) 
     IsMinOn (fun b : ℝ ↦ ∑ i ∈ range n, ((f (X i ω) - (n : ℝ)⁻¹ * ∑ k ∈ range n, f (X k ω)) -
       b * (h (X i ω) - (n : ℝ)⁻¹ * ∑ k ∈ range n, h (X k ω))) ^ 2) Set.univ
       (cvCoeffHat f h X n ω) :=
-  isMinOn_univ_iff.2 fun b ↦ sum_sq_sub_mul_le (cvCoeffHat_mul_sum_sq f h X n ω) b
+  isMinOn_univ_iff.2 fun b ↦ Finset.sum_sq_sub_mul_le (cvCoeffHat_mul_sum_sq f h X n ω) b
 
 /-- If the control takes a single value on the sample, the estimated coefficient is `0`. -/
 theorem cvCoeffHat_of_forall_eq {c : ℝ} (hc : ∀ i ∈ range n, h (X i ω) = c) :
@@ -151,13 +141,6 @@ theorem cvCoeffHat_of_forall_eq {c : ℝ} (hc : ∀ i ∈ range n, h (X i ω) = 
 theorem cvCoeffHat_const (c : ℝ) : cvCoeffHat f (fun _ ↦ c) X n ω = 0 :=
   cvCoeffHat_of_forall_eq fun _ _ ↦ rfl
 
-/-- The mean of an affine function of the control over a nonempty sample. -/
-private theorem inv_mul_sum_const_add_const_mul (a b : ℝ) (hn : n ≠ 0) :
-    (n : ℝ)⁻¹ * ∑ k ∈ range n, (a + b * h (X k ω)) =
-      a + b * ((n : ℝ)⁻¹ * ∑ k ∈ range n, h (X k ω)) := by
-  rw [sum_add_distrib, sum_const, card_range, nsmul_eq_mul, ← mul_sum]
-  field_simp
-
 /-- For an affine function `a + b h` of a control that takes two different values on the sample, the
 estimated coefficient is `b`. -/
 theorem cvCoeffHat_const_add_const_mul (a b : ℝ) {i j : ℕ} (hi : i < n) (hj : j < n)
@@ -168,7 +151,8 @@ theorem cvCoeffHat_const_add_const_mul (a b : ℝ) {i j : ℕ} (hi : i < n) (hj 
       exact hij ((sub_eq_zero.1 (h1 i (mem_range.2 hi))).trans
         (sub_eq_zero.1 (h1 j (mem_range.2 hj))).symm)
   refine mul_right_cancel₀ hpos ?_
-  rw [cvCoeffHat_mul_sum_sq, inv_mul_sum_const_add_const_mul a b (Nat.ne_zero_of_lt hi),
+  rw [cvCoeffHat_mul_sum_sq,
+    inv_mul_sum_range_const_add_const_mul a b (fun k ↦ h (X k ω)) (Nat.ne_zero_of_lt hi),
     mul_sum (range n) fun k ↦ (h (X k ω) - (n : ℝ)⁻¹ * ∑ l ∈ range n, h (X l ω)) ^ 2]
   exact sum_congr rfl fun k _ ↦ by ring
 
@@ -213,7 +197,7 @@ theorem _root_.MeasureTheory.Measure.regressionEstimator_const_add_const_mul (Q 
     (hij : h (X i ω) ≠ h (X j ω)) :
     Q.regressionEstimator (fun x ↦ a + b * h x) h X n ω = a + b * ∫ x, h x ∂Q := by
   rw [Measure.regressionEstimator_def, cvCoeffHat_const_add_const_mul a b hi hj hij,
-    inv_mul_sum_const_add_const_mul a b (Nat.ne_zero_of_lt hi)]
+    inv_mul_sum_range_const_add_const_mul a b (fun k ↦ h (X k ω)) (Nat.ne_zero_of_lt hi)]
   ring
 
 /-! ### Asymptotics -/
@@ -252,10 +236,7 @@ variable {P : Measure Ω} {Q : Measure α} {f h : α → ℝ} {X : ℕ → Ω �
 `0`. -/
 private theorem ae_cvCoeffHat_eq_zero {c : ℝ} (hc : ∀ᵐ x ∂Q, h x = c)
     (hX : ∀ i, HasLaw (X i) Q P) : ∀ᵐ ω ∂P, ∀ n, cvCoeffHat f h X n ω = 0 := by
-  have hi (i : ℕ) : ∀ᵐ ω ∂P, h (X i ω) = c := by
-    rw [← (hX i).map_eq] at hc
-    exact ae_of_ae_map (hX i).aemeasurable hc
-  filter_upwards [ae_all_iff.2 hi] with ω hω n
+  filter_upwards [ae_all_iff.2 fun i ↦ (hX i).ae hc] with ω hω n
   exact cvCoeffHat_of_forall_eq fun i _ ↦ hω i
 
 /-- The consistency for a control of nonzero variance. -/
@@ -305,10 +286,9 @@ theorem _root_.MeasureTheory.MemLp.tendsto_cvCoeffHat_ae (hh : MemLp h 2 Q) (hf 
     filter_upwards [ae_cvCoeffHat_eq_zero (f := f) hc hX] with ω hω
     simp only [hω, hv, div_zero, tendsto_const_nhds]
   by_cases h0 : ∀ᵐ ω ∂P, h (X 0 ω) = 0
-  · have hQ : h =ᵐ[Q] 0 := by
-      rw [← eLpNorm_eq_zero_iff two_ne_zero, ← (hX 0).map_eq,
-        eLpNorm_map_measure (hhm 0) (hX 0).aemeasurable]
-      exact (eLpNorm_congr_ae h0).trans eLpNorm_zero
+  · have hQ : h =ᵐ[Q] 0 :=
+      (((hX 0).identDistrib HasLaw.id).comp_of_aemeasurable (hhm 0).aemeasurable).ae_mem_snd
+        (measurableSet_singleton (0 : ℝ)) h0
     exact hdeg (by rw [variance_congr hQ, variance_zero]) hQ
   -- Otherwise the independence of two samples makes `P`, and hence `Q`, a probability measure.
   have : IsProbabilityMeasure P :=

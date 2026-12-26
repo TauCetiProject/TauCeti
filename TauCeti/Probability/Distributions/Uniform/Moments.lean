@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.Distributions.Uniform.Basic
 public import TauCeti.Probability.Moments.Variance
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!

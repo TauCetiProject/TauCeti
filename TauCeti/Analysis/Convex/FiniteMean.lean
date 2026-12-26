@@ -42,6 +42,8 @@ of the mean. Its unbiasedness and strong consistency are proved in
 * `TauCeti.finiteMean_of_isEmpty`: the mean of the empty family is `0`.
 * `TauCeti.finiteMean_sub_mul_sub`, `TauCeti.inv_mul_sum_range_sub_mul_sub`: the empirical
   covariance of two scalar families, and of the first terms of two sequences.
+* `TauCeti.inv_mul_sum_range_const_add_const_mul`: the mean of the first terms of a scalar sequence
+  commutes with affine maps.
 * `TauCeti.sum_eq_card_smul_finiteMean`: `∑ i, z i = card ι • m`.
 * `TauCeti.sum_sub_finiteMean`: `∑ i, (z i - m) = 0`.
 * `TauCeti.sum_card_smul_finiteMean_fiber`: the sizes of the fibres of a map times their means
@@ -146,6 +148,14 @@ theorem inv_mul_sum_range_sub_mul_sub (a b : ℕ → R) (n : ℕ) :
         ((n : R)⁻¹ * ∑ k ∈ range n, a k) * ((n : R)⁻¹ * ∑ k ∈ range n, b k) := by
   simpa only [finiteMean_eq_inv_smul_sum, Fintype.card_fin, smul_eq_mul, sum_range] using
     finiteMean_sub_mul_sub (R := R) (fun i : Fin n ↦ a i) fun i ↦ b i
+
+/-- The mean of the first `n ≠ 0` terms of a scalar sequence commutes with the affine map
+`x ↦ a + b * x`. -/
+theorem inv_mul_sum_range_const_add_const_mul [CharZero R] (a b : R) (u : ℕ → R) {n : ℕ}
+    (hn : n ≠ 0) :
+    (n : R)⁻¹ * ∑ k ∈ range n, (a + b * u k) = a + b * ((n : R)⁻¹ * ∑ k ∈ range n, u k) := by
+  rw [sum_add_distrib, sum_const, card_range, nsmul_eq_mul, ← mul_sum]
+  field_simp
 
 /-- The sample variance `(r - 1)⁻¹ ∑ᵢ (x i - m)²` of a finite family `x`, with `r` the number of
 samples and `m = TauCeti.finiteMean R x` the sample mean. It is `0` for `r ≤ 1`. -/
