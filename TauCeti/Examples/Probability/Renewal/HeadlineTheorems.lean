@@ -15,14 +15,15 @@ public import TauCeti.Probability.Renewal.Lattice.Blackwell
 
 The library states its renewal limit theorems through named notions: lattice spans
 `MeasureTheory.Measure.IsLatticeSpan`, the bundled predicate of maximality
-`IsGreatest {b | F.IsLatticeSpan b} a`, the renewal measure with its artificial atom at zero
+`IsGreatest {b | μ.IsLatticeSpan b} a`, the renewal measure with its artificial atom at zero
 removed as `U - δ₀`, and the equilibrium excess law. This file restates the main renewal limit
 theorems with these notions written out by hand, in the form a textbook gives them, and checks
 that each follows from the library.
 
 A law `μ` on `ℝ≥0` has span `a` when `a > 0` and `μ` is carried by the multiples `{0, a, 2a, …}`
-of `a`; it is lattice when it has a span. All limits are read with `(𝔼 μ)⁻¹` computed in `ℝ≥0∞`
-and then cast to `ℝ`, so an infinite mean gives the limit zero.
+of `a`; it is lattice when it has a span. The limits in Blackwell's theorems and the key renewal
+theorem use `(𝔼 μ)⁻¹` computed in `ℝ≥0∞` and then cast to `ℝ`; the limit for the excess life uses
+`m.toReal⁻¹`, the mean cast to `ℝ` and then inverted. Both are zero for an infinite mean.
 
 * The central limit theorem for renewal counts.
 * Blackwell's renewal theorem for a lattice law, along the multiples of its maximal span.

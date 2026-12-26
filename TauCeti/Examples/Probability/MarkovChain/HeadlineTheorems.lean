@@ -28,10 +28,10 @@ that never returns contributing `⊤`.
   every state `y`, the fraction of the times `1, …, n` spent at `y` tends almost surely to
   `m_y⁻¹` (zero when `m_y = ∞`) on the event that `y` is reached, and to zero off it.
 * Detailed balance on a countable space is the singleton test
-  `π {x} κ(x, {y}) = π {y} κ(y, {x})`.
+  `π {x} κ(x, {y}) = π {y} κ(y, {x})`; here `κ` may be any kernel, Markov or not.
 * An irreducible chain has an invariant probability exactly when every mean return time is
   finite; it then gives each state `x` the mass `m_x⁻¹` (Kac's formula), without aperiodicity.
-* An irreducible chain on a finite state space has exactly one invariant probability.
+* An irreducible chain on a finite nonempty state space has exactly one invariant probability.
 * An irreducible aperiodic chain with an invariant probability converges to it in total variation
   from every initial law; without one, the mass at each state tends to zero.
 
@@ -94,6 +94,7 @@ example [Countable S] (ν : Measure S) (y : S) :
   simp only [sum_Icc_indicator_eq_visitCount, lintegral_hittingAfter_eq_meanReturnTime]
   by_cases hy : Function.hittingAfter w {y} 0 = ⊤ <;> simpa [hy] using hw
 
+omit [IsMarkovKernel κ] in
 /-- **Detailed balance on a countable state space.** A measure `π` satisfies Mathlib's
 detailed-balance predicate for `κ` exactly when the flux from `x` to `y` equals the flux from `y`
 to `x` for every pair of states. -/
