@@ -183,6 +183,21 @@ point of the configuration in the window has zero intensity after its removal. -
       ∃ ξ ∈ x, ξ ∈ A ∧ lam (x.erase ξ) ξ = 0 := by
   classical simp [pseudolikelihood_def, Finset.prod_eq_zero_iff, and_assoc]
 
+/-- With finite integrated intensity and nonzero observed factors, the log-pseudolikelihood
+is the sum of the log intensities at the removed points minus the integrated intensity. -/
+theorem log_pseudolikelihood {lam : Finset S → S → ℝ≥0} {μ : Measure S} {A : Set S}
+    [DecidablePred (· ∈ A)] {x : Finset S} (hint : ∫⁻ ξ in A, lam x ξ ∂μ ≠ ∞)
+    (hne : ∀ ξ ∈ x.filter (· ∈ A), lam (x.erase ξ) ξ ≠ 0) :
+    Real.log (pseudolikelihood lam μ A x).toReal =
+      ∑ ξ ∈ x.filter (· ∈ A), Real.log (lam (x.erase ξ) ξ) - (∫⁻ ξ in A, lam x ξ ∂μ).toReal := by
+  have hpos : ∀ ξ ∈ x.filter (· ∈ A), (lam (x.erase ξ) ξ : ℝ) ≠ 0 :=
+    fun ξ hξ ↦ NNReal.coe_ne_zero.2 (hne ξ hξ)
+  rw [pseudolikelihood_def, ENNReal.toReal_mul, ENNReal.toReal_prod, ← ENNReal.coe_toNNReal hint,
+    ENNReal.expNeg_coe]
+  simp only [ENNReal.coe_toReal, Real.coe_toNNReal _ (Real.exp_pos _).le]
+  rw [Real.log_mul (Real.exp_pos _).ne' (Finset.prod_ne_zero_iff.2 hpos), Real.log_exp,
+    Real.log_prod hpos, neg_add_eq_sub]
+
 end Definition
 
 section Score
@@ -235,23 +250,15 @@ theorem concaveOn_log_pseudolikelihood (μ : Measure S) (A : Set S)
     · simp_rw [coe_expFamilyIntensity]
       exact (convexOn_exp.comp_linearMap ((innerₛₗ ℝ).flip (t x ξ))).smul (b x ξ).coe_nonneg
     · simpa using integrable_toReal_of_lintegral_ne_top (hm θ).coe_nnreal_ennreal (hint θ)
-  have hPL (θ : E) : (pseudolikelihood (expFamilyIntensity b t θ) μ A x).toReal =
-      Real.exp (-Z θ) * ∏ ξ ∈ s, ((b (x.erase ξ) ξ : ℝ) * Real.exp ⟪θ, t (x.erase ξ) ξ⟫) := by
-    rw [pseudolikelihood_def, ENNReal.toReal_mul, ← hZ, ← ENNReal.coe_toNNReal (hint θ),
-      ENNReal.expNeg_coe, ENNReal.toReal_prod]
-    simp [coe_expFamilyIntensity, Real.coe_toNNReal _ (Real.exp_pos _).le, s]
   by_cases hb : ∀ ξ ∈ s, b (x.erase ξ) ξ ≠ 0
   · have hlog (θ : E) :
         Real.log (pseudolikelihood (expFamilyIntensity b t θ) μ A x).toReal =
           ∑ ξ ∈ s, (Real.log (b (x.erase ξ) ξ) + ⟪θ, t (x.erase ξ) ξ⟫) - Z θ := by
       have hpos (ξ : S) (hξ : ξ ∈ s) : (b (x.erase ξ) ξ : ℝ) ≠ 0 := NNReal.coe_ne_zero.2 (hb ξ hξ)
-      rw [hPL, Real.log_mul (Real.exp_pos _).ne' (Finset.prod_ne_zero_iff.2 fun ξ hξ ↦
-        mul_ne_zero (hpos ξ hξ) (Real.exp_pos _).ne'), Real.log_exp,
-        Real.log_prod fun ξ hξ ↦ mul_ne_zero (hpos ξ hξ) (Real.exp_pos _).ne']
-      rw [neg_add_eq_sub]
+      rw [log_pseudolikelihood (hint θ) (by simpa [s] using hb), hZ]
       congr 1
       exact Finset.sum_congr rfl fun ξ hξ ↦ by
-        rw [Real.log_mul (hpos ξ hξ) (Real.exp_pos _).ne', Real.log_exp]
+        rw [coe_expFamilyIntensity, Real.log_mul (hpos ξ hξ) (Real.exp_pos _).ne', Real.log_exp]
     have hlin : ConcaveOn ℝ Set.univ
         fun θ ↦ ∑ ξ ∈ s, (Real.log (b (x.erase ξ) ξ) + ⟪θ, t (x.erase ξ) ξ⟫) := by
       refine (((innerₛₗ ℝ (∑ ξ ∈ s, t (x.erase ξ) ξ)).concaveOn convex_univ).add_const
