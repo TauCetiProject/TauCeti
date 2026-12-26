@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.FormallyUnramified
 public import TauCeti.AlgebraicGeometry.Frobenius.Partial.Basic
+import TauCeti.AlgebraicGeometry.Descent.Morphism
 import TauCeti.AlgebraicGeometry.Frobenius.Partial.Clopen
 import TauCeti.AlgebraicGeometry.Morphisms.FpqcCover
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
@@ -153,13 +154,10 @@ theorem existsUnique_fst_comp_eq_of_partialFrobenius_comp_eq (b : X ⟶ B) (u : 
     · rw [Category.assoc, hub, pullback.condition_assoc]
     · rw [partialFrobenius_fst_assoc]
     · rw [partialFrobenius_paste_vert h, pullback.mapSnd_snd_assoc, hu]
-  have hfac {W : Scheme.{u}} (g₁ g₂ : W ⟶ P) (hg : g₁ ≫ fst = g₂ ≫ fst) : g₁ ≫ u = g₂ ≫ u := by
-    rw [← pullback.lift_fst g₁ g₂ hg, Category.assoc, hcoeq, pullback.lift_snd_assoc]
-  let v : X ⟶ Z := EffectiveEpi.desc fst u hfac
-  have hv : fst ≫ v = u := EffectiveEpi.fac fst u hfac
-  refine ⟨v, ⟨?_, hv⟩, fun v' hv' ↦ ?_⟩
-  · rw [← cancel_epi fst, reassoc_of% hv, hub]
-  · rw [← cancel_epi fst, hv, hv'.2]
+  obtain ⟨v, hv, hv_unique⟩ :=
+    fst.existsUnique_comp_eq_of_pullback_fst_comp_eq_snd_comp fst u u hcoeq
+  refine ⟨v, ⟨?_, hv⟩, fun v' hv' ↦ hv_unique v' hv'.2⟩
+  rw [← cancel_epi fst, reassoc_of% hv, hub]
 
 /-- **Morphisms between base changes descend.** Let `Y` be connected, `w : W ⟶ X` a morphism and
 `Z ⟶ X` unramified. A morphism `W ×_X P ⟶ Z ×_X P` over `P = X ×_k Y` that commutes with the
