@@ -76,6 +76,15 @@ theorem normalizer_range_specialLinearAut_eq_range_specialLinearSemidirectAut
   normalizer_range_specialLinearAut_eq_stabilizer.trans
     range_specialLinearSemidirectAut_eq_stabilizer.symm
 
+/-- Conjugation by `specialLinearAut A * graphAut` on the long-root SL₃ is the pinned graph
+automorphism followed by conjugation by `A`. -/
+theorem conj_specialLinearAut_mul_graphAut (A B : SpecialLinearGroup (Fin 3) R) :
+    MulAut.conj (specialLinearAut A * graphAut) (specialLinearAut B) =
+      specialLinearAut (MulAut.conj A (SpecialLinearGroup.typeAGraphAutomorphism 2 R B)) := by
+  rw [map_mul, MulAut.mul_apply, MulAut.conj_apply graphAut, graphAut_inv,
+    graphAut_mul_specialLinearAut_mul_graphAut]
+  simp [MulAut.conj_apply]
+
 /-- Two families in the long-root SL₃ are simultaneously conjugate by its normalizer
 exactly when they are simultaneously conjugate in SL₃, possibly after applying the
 pinned graph automorphism to the entire first family. In particular the choice of
@@ -91,22 +100,17 @@ theorem exists_mem_normalizer_conj_specialLinearAut_iff [NoZeroDivisors R] {Γ :
       MulAut.conj (specialLinearAut A) (specialLinearAut B) =
         specialLinearAut (MulAut.conj A B) := by
     simp [MulAut.conj_apply]
-  have outer (A B : SpecialLinearGroup (Fin 3) R) :
-      MulAut.conj (specialLinearAut A * graphAut) (specialLinearAut B) =
-        specialLinearAut (MulAut.conj A (SpecialLinearGroup.typeAGraphAutomorphism 2 R B)) := by
-    rw [map_mul, MulAut.mul_apply, MulAut.conj_apply graphAut, graphAut_inv,
-      graphAut_mul_specialLinearAut_mul_graphAut, inner]
   constructor
   · rintro ⟨_, ⟨⟨A, c⟩, rfl⟩, h⟩
     rcases Multiplicative.eq_one_or_eq_ofAdd_one c with rfl | rfl
     · exact .inl ⟨A, fun γ => specialLinearAut_injective (by
         rw [← inner, ← specialLinearSemidirectAut_mk_one, h])⟩
     · exact .inr ⟨A, fun γ => specialLinearAut_injective (by
-        rw [← outer, ← specialLinearSemidirectAut_mk_ofAdd_one, h])⟩
+        rw [← conj_specialLinearAut_mul_graphAut, ← specialLinearSemidirectAut_mk_ofAdd_one, h])⟩
   · rintro (⟨A, h⟩ | ⟨A, h⟩)
     · exact ⟨_, ⟨⟨A, 1⟩, rfl⟩, fun γ => by
         rw [specialLinearSemidirectAut_mk_one, inner, h]⟩
     · exact ⟨_, ⟨⟨A, .ofAdd 1⟩, rfl⟩, fun γ => by
-        rw [specialLinearSemidirectAut_mk_ofAdd_one, outer, h]⟩
+        rw [specialLinearSemidirectAut_mk_ofAdd_one, conj_specialLinearAut_mul_graphAut, h]⟩
 
 end TauCeti.Octonion

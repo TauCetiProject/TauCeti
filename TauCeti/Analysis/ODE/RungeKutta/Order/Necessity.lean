@@ -174,7 +174,7 @@ theorem HasAutonomousOrder.treeConditions {p : ℕ} (hT : T.HasAutonomousOrder p
     (Eventually.of_forall (OrderedTree.isStage_testBranch τ T))
   -- The local error is a polynomial of degree at most `p` in the step that is `O(h ^ (p + 1))`,
   -- so its coefficient of `h ^ |τ|` vanishes, and that coefficient at `τ` is `1 / γ(τ) - Φ(τ)`.
-  have he := eq_zero_of_isBigO_sum_pow_smul
+  have he := eq_zero_of_isBigO_sum_pow_smul le_rfl
     ((H.congr_left (OrderedTree.testError_eq τ T ht)).mono nhdsWithin_le_nhds) τ.order (by omega)
   have := congrFun he ⟨τ, le_rfl⟩
   simp only [OrderedTree.testErrorCoeff, ite_true, Pi.zero_apply, sub_eq_zero] at this

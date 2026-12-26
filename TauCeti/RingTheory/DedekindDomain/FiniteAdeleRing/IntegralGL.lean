@@ -79,6 +79,7 @@ These are the cases `Ô ⊆ 𝔸_f` of the general statements for a subalgebra
   local integral matrices in `∏_v GL_n(𝒪_v)` into a global matrix in the range of `integralGL`.
 * `IsDedekindDomain.FiniteAdeleRing.det_integralGL`,
   `IsDedekindDomain.FiniteAdeleRing.map_det_map_integralGL`: compatibility with determinants.
+* `IsDedekindDomain.FiniteAdeleRing.map_det_range_integralGL`: `det GL_n(Ô) = Ô^×` for `n ≥ 1`.
 * `Matrix.GeneralLinearGroup.IsSaturating.valued_det_apply_eq_one_of_forall_mem`: the determinant
   of a saturating matrix of `g` is a local unit at every place where `g` is integral.
 * `IsDedekindDomain.HeightOneSpectrum.mem_range_map_adicCompletionIntegers_iff_valued_det_eq_one`:
@@ -173,6 +174,15 @@ theorem map_det_map_integralGL (H : Subgroup (GL ι (integralAdeles R K))) :
   rw [Subgroup.map_map, Subgroup.map_map]
   congr 1
   exact MonoidHom.ext fun g ↦ det_integralGL g
+
+variable (K ι) in
+/-- **`det GL_n(Ô) = Ô^×`** for `n ≥ 1`: the determinants of the integral matrices are the
+everywhere-integral units. -/
+theorem map_det_range_integralGL [Nonempty ι] :
+    (integralGL K ι (R := R)).range.map Matrix.GeneralLinearGroup.det = integralUnits R K := by
+  rw [MonoidHom.range_eq_map, map_det_map_integralGL,
+    Subgroup.map_top_of_surjective _ Matrix.GeneralLinearGroup.det_surjective,
+    ← MonoidHom.range_eq_map, range_units_map_val_eq_integralUnits]
 
 variable (K ι) in
 /-- The inclusion `GL_n(Ô) → GL_n(𝔸_f)` is injective. -/

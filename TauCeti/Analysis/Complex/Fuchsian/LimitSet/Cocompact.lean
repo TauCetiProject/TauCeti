@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.Fuchsian.LimitSet
-public import TauCeti.Topology.Algebra.GroupAction.Cocompact
+public import TauCeti.Topology.Algebra.GroupAction.Cocompact.Basic
 import TauCeti.Topology.Algebra.GroupAction.Geometric
 import TauCeti.Topology.MetricSpace.IsometricSMul
 
