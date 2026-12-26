@@ -116,9 +116,9 @@ theorem isClosedUnderQuotients_essImage_finiteModulesRestrictScalars
     exact (Ideal.isClosedUnderQuotients_isTorsionBySet _).prop_of_epi
       ((ModuleCat.isFG R).ι.map g) hN
 
-/-- **Filtration by powers of an ideal.** Let `f : R →+* S` be surjective. A finitely generated
-`R`-module has a finite flag whose factors come from finitely generated `S`-modules exactly when it
-is killed by some power of the kernel of `f`. -/
+/-- **Filtration by powers of an ideal.** Let `f : R →+* S` be surjective, and `R` noetherian. A
+finitely generated `R`-module has a finite flag whose factors come from finitely generated
+`S`-modules exactly when it is killed by some power of the kernel of `f`. -/
 theorem hasFiniteFlag_essImage_finiteModulesRestrictScalars_iff [IsNoetherianRing R]
     (hs : Function.Surjective f) (M : FGModuleCat.{v} R) :
     (abelian (FGModuleCat.{v} R)).hasFiniteFlag

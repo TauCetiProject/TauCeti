@@ -110,8 +110,12 @@ private theorem exists_add (hv : P.IsAdditiveOn v) {X : A} {c : G} (h : IsFactor
     -- The rows of the diagram are extensions, and the induction hypotheses apply to its outer
     -- columns.
     obtain ⟨T₁, T₃, φ, ψ, w, e₁, e₃, h₁, h₃, h, -, -⟩ := hT.exists_shortExact_of_shortExact hS
-    obtain ⟨a₁, a₃, ha₁, ha₃, rfl⟩ := iha (h.map_of_exact ShortComplex.π₁)
-    obtain ⟨b₁, b₃, hb₁, hb₃, rfl⟩ := ihb (h.map_of_exact ShortComplex.π₃)
+    have hc₁ := h.map_of_exact ShortComplex.π₁
+    have hc₃ := h.map_of_exact ShortComplex.π₃
+    rw [ShortComplex.map_π₁_eq] at hc₁
+    rw [ShortComplex.map_π₃_eq] at hc₃
+    obtain ⟨a₁, a₃, ha₁, ha₃, rfl⟩ := iha hc₁
+    obtain ⟨b₁, b₃, hb₁, hb₃, rfl⟩ := ihb hc₃
     exact ⟨a₁ + b₁, a₃ + b₃, (ext h₁ ha₁ hb₁).of_iso e₁, (ext h₃ ha₃ hb₃).of_iso e₃,
       add_add_add_comm ..⟩
 

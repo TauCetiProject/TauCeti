@@ -76,8 +76,9 @@ theorem finiteModulesK0Restrict_bijective [IsNoetherianRing R] (hs : Function.Su
       (AbelianK0.map (f.finiteModulesRestrictScalars hf)).comp eS.toAddMonoidHom :=
     ExactK0.hom_ext fun M ↦ by simp [eR, eS]
   refine (Function.Bijective.of_comp_iff' eR.bijective _).mp ?_
-  rw [show eR ∘ f.finiteModulesK0Restrict hf = AbelianK0.map _ ∘ eS from
-    funext (DFunLike.congr_fun hc)]
+  have hc' := congrArg DFunLike.coe hc
+  simp only [AddMonoidHom.coe_comp, AddEquiv.coe_toAddMonoidHom] at hc'
+  rw [hc']
   exact h.comp eS.bijective
 
 /-- **The dévissage isomorphism** `G₀(mod S) ≃+ G₀(mod R)` of a surjective ring homomorphism

@@ -359,7 +359,11 @@ theorem ShortExact.exists_shortExact_of_shortExact {S : ShortComplex C} (hS : S.
   have := hS₁.epi_g
   -- The bottom row is the cokernel of `φ`; its middle term is the cokernel `Q` of `i`.
   have hφ := TauCeti.cokernelSequence_shortExact φ
-  have hφ₂ := (hφ.map_of_exact π₂).gIsCokernel
+  have hc₂ := hφ.map_of_exact π₂
+  rw [map_π₂_eq] at hc₂
+  -- The middle component of `φ` is `i` by definition.
+  have hφ₂ : IsColimit (CokernelCofork.ofπ (f := i) (cokernel.π φ).τ₂
+    (congrArg Hom.τ₂ (cokernel.condition φ))) := hc₂.gIsCokernel
   exact ⟨S₁, cokernel φ, φ, cokernel.π φ, cokernel.condition φ, Iso.refl _,
     hφ₂.coconePointUniqueUpToIso h.gIsCokernel, hS₁,
     hS.of_isColimit_cokernelCofork hS₁.exact φ _ (cokernel.condition φ) (cokernelIsCokernel φ),

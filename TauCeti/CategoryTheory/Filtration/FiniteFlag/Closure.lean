@@ -13,6 +13,8 @@ public import TauCeti.CategoryTheory.ObjectProperty.Kernels
 public import TauCeti.CategoryTheory.ObjectProperty.OfObjOn
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.Exact.ThreeByThree
+import TauCeti.CategoryTheory.Limits.Shapes.Kernels
+import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Kernels
 
 /-!
 # Objects with finite flags
@@ -168,8 +170,12 @@ theorem hasFiniteFlag_of_mono {P : ObjectProperty A}
     -- Cross `S` with `f` and its cokernel: the top row filters `X`, and embeds into `S`.
     obtain ⟨S₁, S₃, φ, ψ, _, e₁, -, h₁, -, h, -, -⟩ :=
       ((abelian_conflation S).mp hS).exists_shortExact_of_shortExact (cokernelSequence_shortExact f)
-    have : Mono φ.τ₁ := (h.map_of_exact ShortComplex.π₁).mono_f
-    have : Mono φ.τ₃ := (h.map_of_exact ShortComplex.π₃).mono_f
+    have hc₁ := h.map_of_exact ShortComplex.π₁
+    have hc₃ := h.map_of_exact ShortComplex.π₃
+    rw [ShortComplex.map_π₁_eq] at hc₁
+    rw [ShortComplex.map_π₃_eq] at hc₃
+    have := hc₁.mono_f
+    have := hc₃.mono_f
     exact ObjectProperty.prop_of_iso _ e₁
       (ObjectProperty.prop_X₂_of_shortExact _ h₁ (ih φ.τ₁) (hsub φ.τ₃ h₃))
 
@@ -188,8 +194,12 @@ theorem hasFiniteFlag_of_epi {P : ObjectProperty A}
     -- Cross `S` with `f` and its kernel: the bottom row filters `Y`, and is a quotient of `S`.
     obtain ⟨S₁, S₃, φ, ψ, _, -, e₃, -, h₁, h, -, -⟩ :=
       ((abelian_conflation S).mp hS).exists_shortExact_of_shortExact (kernelSequence_shortExact f)
-    have : Epi ψ.τ₁ := (h.map_of_exact ShortComplex.π₁).epi_g
-    have : Epi ψ.τ₃ := (h.map_of_exact ShortComplex.π₃).epi_g
+    have hc₁ := h.map_of_exact ShortComplex.π₁
+    have hc₃ := h.map_of_exact ShortComplex.π₃
+    rw [ShortComplex.map_π₁_eq] at hc₁
+    rw [ShortComplex.map_π₃_eq] at hc₃
+    have := hc₁.epi_g
+    have := hc₃.epi_g
     exact ObjectProperty.prop_of_iso _ e₃
       (ObjectProperty.prop_X₂_of_shortExact _ h₁ (ih ψ.τ₁) (hquot ψ.τ₃ h₃))
 
@@ -236,16 +246,12 @@ theorem prop_cokernel_of_hasFiniteFlag {Y M : A} (i : Y ⟶ M)
       rw [← Category.assoc, cokernel.condition]
     let u : S.X₃ ⟶ cokernel (S.f ≫ i) := hS.exact.desc _ hw
     have hu : S.g ≫ u = i ≫ cokernel.π (S.f ≫ i) := hS.exact.g_desc _ hw
-    let q : cokernel (S.f ≫ i) ⟶ cokernel i := cokernel.desc _ (cokernel.π i) (by simp)
-    have hq : u ≫ q = 0 := by
-      rw [← cancel_epi S.g, ← Category.assoc, hu]
-      simp [q]
-    refine (P.prop_of_isColimit_cokernelCofork (CokernelCofork.IsColimit.ofπ q hq
-      (fun t ht ↦ cokernel.desc i (cokernel.π _ ≫ t) ?_) (fun t ht ↦ ?_) fun t ht m hm ↦ ?_)
-      h₃ (ih (S.f ≫ i)) :)
-    · rw [← Category.assoc, ← hu, Category.assoc, ht, comp_zero]
-    · simp [← cancel_epi (cokernel.π (S.f ≫ i)), q]
-    · simp [← cancel_epi (cokernel.π i), ← hm, q]
+    have sq : IsPushout i S.g (cokernel.π (S.f ≫ i)) u :=
+      .of_isColimit_cokernelCofork_comp hS.gIsCokernel (hc := cokernel.condition _)
+        (cokernelIsCokernel _) hu.symm
+    have := isIso_cokernel_map_of_isPushout sq
+    exact P.prop_of_iso (asIso (cokernel.map _ _ _ _ sq.w.symm)).symm
+      (P.prop_cokernel u h₃ (ih _))
 
 /-- If `P` is closed under cokernels, and every object has a finite flag with factors in `P`, then
 `P` is closed under quotients. -/
@@ -279,16 +285,10 @@ theorem prop_kernel_of_hasFiniteFlag {M Y : A} (p : M ⟶ Y)
     have hw : (kernel.ι (p ≫ S.g) ≫ p) ≫ S.g = 0 := by simp
     let u : kernel (p ≫ S.g) ⟶ S.X₁ := hS.exact.lift _ hw
     have hu : u ≫ S.f = kernel.ι (p ≫ S.g) ≫ p := hS.exact.lift_f _ hw
-    let j : kernel p ⟶ kernel (p ≫ S.g) := kernel.lift _ (kernel.ι p) (by simp)
-    have hj : j ≫ u = 0 := by
-      rw [← cancel_mono S.f, Category.assoc, hu]
-      simp [j]
-    refine P.prop_of_iso ?_ (ih u (P.prop_kernel (p ≫ S.g) hM h₃))
-    exact {
-      hom := kernel.lift p (kernel.ι u ≫ kernel.ι _) (by simp [← hu])
-      inv := kernel.lift u j hj
-      hom_inv_id := by simp [← cancel_mono (kernel.ι u), ← cancel_mono (kernel.ι (p ≫ S.g)), j]
-      inv_hom_id := by simp [← cancel_mono (kernel.ι p), j] }
+    have sq : IsPullback u (kernel.ι (p ≫ S.g)) S.f p :=
+      .of_isLimit_kernelFork_comp hS.fIsKernel (hk := kernel.condition _) (kernelIsKernel _) hu
+    have := isIso_kernel_map_of_isPullback sq
+    exact P.prop_of_iso (asIso (kernel.map _ _ _ _ sq.w)) (ih u (P.prop_kernel _ hM h₃))
 
 /-- If `P` is closed under kernels, and every object has a finite flag with factors in `P`, then
 `P` is closed under subobjects. -/
