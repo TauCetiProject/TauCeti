@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.AEMeasurable
+public import Mathlib.MeasureTheory.SetSemiring
 public import Mathlib.Topology.Compactness.SigmaCompact
+import Mathlib.MeasureTheory.OuterMeasure.OfAddContent
 import TauCeti.MeasureTheory.Measure.Restrict
 
 /-!
@@ -57,6 +59,8 @@ construction uses a natural-number coordinate from a finite-measure exhaustion.
 * `Measure.isCountablySpanning_measurableSet_measure_lt_top` and
   `Measure.generateFrom_measurableSet_measure_lt_top`: for a σ-finite measure, the measurable sets
   of finite measure contain a countable cover of the space, and they generate the σ-algebra.
+* `Measure.FiniteSpanningSetsIn.le`: if `μ s ≤ ν s` for the sets `s` of a semiring which generates
+  the σ-algebra and contains a countable cover by sets of finite `ν`-measure, then `μ ≤ ν`.
 * `TauCeti.measure_inter_eq_zero_of_forall_measure_eq_zero_or_top`: a purely infinite measurable
   set, all of whose measurable subsets have measure zero or infinity, meets every set with
   σ-finite restriction in a null set.
@@ -286,6 +290,34 @@ theorem Measure.generateFrom_measurableSet_measure_lt_top {X : Type*} [Measurabl
   exact .iUnion fun n ↦ MeasurableSpace.measurableSet_generateFrom
     ⟨hs.inter (measurableSet_spanningSets μ n),
       (measure_mono inter_subset_right).trans_lt (measure_spanningSets_lt_top μ n)⟩
+
+/-- **An inequality between measures extends from a semiring to the σ-algebra it generates.** Let
+`C` be a semiring of sets which generates the σ-algebra, such that countably many sets of `C` of
+finite `ν`-measure cover the space. If `μ s ≤ ν s` for all `s ∈ C`, then `μ ≤ ν`. For a π-system
+`C`, equality extends in this way (`Measure.FiniteSpanningSetsIn.ext`), but not the inequality. -/
+protected theorem Measure.FiniteSpanningSetsIn.le {X : Type*} {mX : MeasurableSpace X}
+    {μ ν : Measure X} {C : Set (Set X)} (hν : ν.FiniteSpanningSetsIn C)
+    (hC_gen : mX = MeasurableSpace.generateFrom C) (hC : IsSetSemiring C)
+    (h : ∀ s ∈ C, μ s ≤ ν s) : μ ≤ ν := by
+  have hC_meas (s : Set X) (hs : s ∈ C) : MeasurableSet s :=
+    hC_gen ▸ MeasurableSpace.measurableSet_generateFrom hs
+  -- the restriction of `ν` to `C`, which generates the measure `ν`
+  let m : AddContent ℝ≥0∞ C :=
+    { toFun := ν
+      empty' := measure_empty
+      sUnion' I hI hI_disj _ := by
+        rw [sUnion_eq_biUnion]
+        exact measure_biUnion_finset hI_disj fun s hs ↦ hC_meas s (hI hs) }
+  have hm : m.IsSigmaSubadditive := fun f _ _ ↦ measure_iUnion_le (μ := ν) f
+  have hνm : ν = m.measure hC hC_gen.le hm :=
+    hν.ext hC_gen hC.isPiSystem fun s hs ↦ (m.measure_eq hC hC_gen hm hs).symm
+  refine Measure.le_iff.2 fun s _ ↦ ?_
+  calc μ s ≤ inducedOuterMeasure (fun t _ ↦ m t) hC.empty_mem addContent_empty s :=
+        le_inducedOuterMeasure.2 h s
+    _ = m.measureCaratheodory hC hm s :=
+        (m.measureCaratheodory_eq_inducedOuterMeasure hC hm).symm
+    _ ≤ m.measure hC hC_gen.le hm s := le_trim _
+    _ = ν s := by rw [← hνm]
 
 variable {X : Type*} [MeasurableSpace X] {μ : Measure X} [SFinite μ]
 

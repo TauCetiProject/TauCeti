@@ -48,9 +48,10 @@ not hold here, and the measure is described instead by its values on the interva
   `Ioi a`, `(⊥, u)` with `u` possibly infinite and of the whole index
   (`Monotone.stieltjesMeasureOfMono_Ioc`, ...), uniqueness
   (`Monotone.eq_stieltjesMeasureOfMono_of_measure_Ioc`), finiteness, the behaviour under sums,
-  positive multiples and constant shifts, and the measure of the jump function `c 1_{[r, ∞)}`. The
-  upper bounds of the masses of `(a, b]` and `(⊥, u)` hold for every function `f`, without
-  compactness (`TauCeti.stieltjesMeasureOfMono_Ioc_le`,
+  positive multiples and constant shifts, the inequality between the measures of `f` and `g` when
+  `g - f` is monotone (`TauCeti.stieltjesMeasureOfMono_le_of_monotone_sub`), and the measure of the
+  jump function `c 1_{[r, ∞)}`. The upper bounds of the masses of `(a, b]` and `(⊥, u)` hold for
+  every function `f`, without compactness (`TauCeti.stieltjesMeasureOfMono_Ioc_le`,
   `TauCeti.stieltjesMeasureOfMono_setOf_bot_lt_coe_lt_le`).
 * `StieltjesFunction.measurable_toMeasure`, `TauCeti.measurable_stieltjesMeasureOfMono`: if the
   closed intervals of `R` are compact (`CompactIccSpace`), a family of Stieltjes functions whose
@@ -834,6 +835,15 @@ theorem stieltjesMeasureOfMono_const (c : ℝ) :
     stieltjesMeasureOfMono (fun _ : R ↦ c) = 0 :=
   (StieltjesFunction.stieltjesMeasureOfMono_eq (.const R c)).trans
     (StieltjesFunction.toMeasure_const R c)
+
+/-- If `f` and `g - f` are nondecreasing, and `f` and `g` are right-continuous, then the Stieltjes
+measure of `f` is at most the Stieltjes measure of `g`. -/
+theorem stieltjesMeasureOfMono_le_of_monotone_sub [CompactIccSpace R] {g : R → ℝ}
+    (hf : Monotone f) (hf_rc : IsRightContinuous f) (hg_rc : IsRightContinuous g)
+    (hfg : Monotone (g - f)) :
+    stieltjesMeasureOfMono f ≤ stieltjesMeasureOfMono g := by
+  rw [← add_sub_cancel f g, hf.stieltjesMeasureOfMono_add hf_rc hfg (hg_rc.sub hf_rc)]
+  exact Measure.le_add_right le_rfl
 
 /-- The Stieltjes measure of `c * f` is `c` times the Stieltjes measure of `f`, for `c ≥ 0`. -/
 theorem stieltjesMeasureOfMono_const_mul {c : ℝ} (hc : 0 ≤ c) (f : R → ℝ) :
