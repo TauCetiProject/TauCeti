@@ -526,6 +526,16 @@ private lemma homologyMap_cubicalChainComplexMap_cubeClass_cross (a b : ℕ) :
   erw [SingularCube.cast_rfl]
   exact euclideanULiftAppendEquiv_comp_crossProduct (a + 1) (b + 1)
 
+/-- The signs `(-1) ^ ((n + 1) (n + 2) / 2)` of the identity cubes of dimensions `a + 1`, `b + 1`
+and `a + 1 + (b + 1)` combine to the Koszul sign. -/
+private lemma neg_one_pow_cubeSign_mul_neg_one_pow_cubeSign (a b : ℕ) :
+    (-1 : k) ^ ((a + 1) * (a + 2) / 2) * (-1) ^ ((b + 1) * (b + 2) / 2) =
+      (-1) ^ ((a + 1) * (b + 1)) * (-1) ^ ((a + 1 + b + 1) * (a + 1 + b + 2) / 2) := by
+  rw [neg_one_pow_mul_succ_div_two_succ a, neg_one_pow_mul_succ_div_two_succ b,
+    neg_one_pow_mul_succ_div_two_succ (a + 1 + b), mul_mul_mul_comm, ← pow_add,
+    neg_one_pow_mul_succ_div_two_mul_neg_one_pow_mul_succ_div_two, mul_left_comm,
+    add_assoc (a + 1) b 1]
+
 /-- **The cross product of standard local generators.** Over a commutative ring `k`, the Künneth
 cross product of the generators of `Hₐ₊₁(ℝᵃ⁺¹, ℝᵃ⁺¹ ∖ {0}; k)` and `H_{b+1}(ℝᵇ⁺¹, ℝᵇ⁺¹ ∖ {0}; k)`
 selected by the standard orientations, carried to `ℝᵃ⁺¹⁺ᵇ⁺¹` by the concatenation of coordinates,
@@ -595,13 +605,7 @@ theorem singularHomologyMap_euclideanULiftAppendEquiv_singularHomologyKunnethPai
   simp only [ConcreteCategory.comp_apply] at hK'
   -- `hK'` and `hB` type the append map on presentations of its source equal up to defeq.
   erw [← hK', hB, ← TopPair.singularCubicalHomologyIso_inv]
-  -- `(m + 1) (m + 2) / 2 = (m + 1) + m (m + 1) / 2`, and the signs `(-1) ^ (m + 1)` cancel.
-  have hT (m : ℕ) : (-1 : k) ^ ((m + 1) * (m + 2) / 2) =
-      (-1) ^ (m + 1) * (-1) ^ (m * (m + 1) / 2) := by
-    rw [← pow_add, show (m + 1) * (m + 2) = m * (m + 1) + 2 * (m + 1) by ring,
-      Nat.add_mul_div_left _ _ two_pos, add_comm]
-  rw [hT a, hT b, hT (a + 1 + b), mul_mul_mul_comm, ← pow_add,
-    neg_one_pow_mul_succ_div_two_mul_neg_one_pow_mul_succ_div_two, mul_left_comm, smul_smul]
+  rw [neg_one_pow_cubeSign_mul_neg_one_pow_cubeSign, smul_smul]
   -- The sides differ only in the degrees `a + 1 + (b + 1)` and `a + 1 + b + 1`, equal by `rfl`.
   rfl
 
