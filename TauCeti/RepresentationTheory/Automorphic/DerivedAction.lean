@@ -1,0 +1,303 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
+public import TauCeti.Algebra.Lie.UniversalEnveloping.Module
+public import TauCeti.Geometry.Lie.Adjoint.Basic
+public import TauCeti.Geometry.Lie.Exponential.Derivative.Basic
+public import TauCeti.Geometry.Lie.Tangent.ComplexDerivation
+public import TauCeti.RepresentationTheory.Automorphic.SmoothFunction
+public import TauCeti.RingTheory.Derivation.Lie
+import TauCeti.LinearAlgebra.End.Restrict
+
+/-!
+# Right differentiation of smooth functions of finite level
+
+The real Lie algebra of the archimedean group acts through the left-invariant vector
+fields, so the derivative in the direction `X` uses the curve `x exp(t X)`.
+Complex-linear extension gives an action of the complexified Lie algebra and hence
+of its universal enveloping algebra. Each operator preserves every open level.
+
+The action is the Lie module structure on `adelicSmoothFunctions`. Use
+`TauCeti.UniversalEnvelopingAlgebra.representation` for its extension to the enveloping
+algebra. The formula `representation_eq_onSlices` identifies this extension with the
+archimedean differential operator applied to each slice. The submodule
+`leftInvariantLieSubmodule` is stable under every such operator.
+
+## References
+
+* A. Borel and H. Jacquet, *Automorphic forms and automorphic representations*,
+  Proc. Sympos. Pure Math. 33, Part 1 (1979), §4.
+* J. Getz, *An introduction to automorphic representations*,
+  [course notes](https://sites.math.duke.edu/~jgetz/aut_reps.pdf), §5.1, Lemmas 5.3–5.4, and
+  Definition 6.12.
+-/
+
+public section
+
+noncomputable section
+
+open scoped ContDiff Manifold TensorProduct
+open Manifold VectorField
+
+namespace TauCeti.adelicSmoothFunctions
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G]
+  {D : Type*} [Group D] [TopologicalSpace D]
+
+variable [Group G] [LieGroup I ∞ G] [CompleteSpace E]
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+variable (I G D) in
+/-- The differentiated right action on smooth functions of finite level. -/
+def derivedAction : (ℂ ⊗[ℝ] GroupLieAlgebra I G) →ₗ⁅ℂ⁆
+    Module.End ℂ (adelicSmoothFunctions I G D) :=
+  (onSlices I G D).toLieHom.comp
+    ((Derivation.toLinearMapLieHom ℂ _).comp (Lie.complexLeftInvariantDerivation I G))
+
+/-- Use the differentiated action as the bracket of the complexified Lie algebra with functions. -/
+instance : LieRingModule (ℂ ⊗[ℝ] GroupLieAlgebra I G) (adelicSmoothFunctions I G D) :=
+  LieRingModule.compLieHom _ (derivedAction I G D)
+
+/-- The differentiated action gives a complex Lie module on functions of finite level. -/
+instance : LieModule ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) (adelicSmoothFunctions I G D) :=
+  LieModule.compLieHom _ (derivedAction I G D)
+
+/-- Rewrite the Lie module bracket in terms of the operator `derivedAction`. -/
+theorem lie_eq_derivedAction (X : ℂ ⊗[ℝ] GroupLieAlgebra I G)
+    (f : adelicSmoothFunctions I G D) :
+    ⁅X, f⁆ = derivedAction I G D X f := by rfl
+
+open TauCeti.UniversalEnvelopingAlgebra
+
+/-- The canonical enveloping action applies the lifted operator to every slice. -/
+theorem representation_eq_onSlices :
+    representation ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) (adelicSmoothFunctions I G D) =
+      (onSlices I G D).comp (UniversalEnvelopingAlgebra.lift ℂ
+        ((Derivation.toLinearMapLieHom ℂ _).comp (Lie.complexLeftInvariantDerivation I G))) := by
+  refine UniversalEnvelopingAlgebra.hom_ext ℂ (LieHom.ext fun X ↦ ?_)
+  apply LinearMap.ext
+  intro f
+  simp only [LieHom.comp_apply, AlgHom.toLieHom_apply, AlgHom.comp_apply,
+    representation_ι_apply, UniversalEnvelopingAlgebra.lift_ι_apply, lie_eq_derivedAction,
+    derivedAction, Derivation.toLinearMapLieHom_apply]
+
+/-- Every operator in the enveloping algebra preserves the original finite level. -/
+theorem representation_mem_level {J : Subgroup D}
+    {f : adelicSmoothFunctions I G D} (hf : f.val ∈ level I G J)
+    (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) :
+    (representation ℂ _ (adelicSmoothFunctions I G D) u f).val ∈ level I G J := by
+  rw [representation_eq_onSlices, AlgHom.comp_apply]
+  exact onSlices_mem_level _ hf
+
+variable (I G) in
+/-- The enveloping algebra acts on the functions of any prescribed open level.
+Its unit and product laws are `map_one` and `map_mul`. -/
+def representationOnLevel (J : OpenSubgroup D) :
+    UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) →ₐ[ℂ]
+      Module.End ℂ (level I G J.toSubgroup) :=
+  let p := (level I G J.toSubgroup).toSubmodule
+  let q := (adelicSmoothFunctions I G D).toSubmodule
+  let e := Submodule.comapSubtypeEquivOfLe (show p ≤ q from level_le J)
+  (e.conjAlgEquiv ℂ).toAlgHom.comp <|
+    (representation ℂ _ (adelicSmoothFunctions I G D)).restrictEnd (p.comap q.subtype)
+      (fun u f hf ↦ representation_mem_level (f := f) hf u)
+
+/-- Inclusion into the ambient functions intertwines the two enveloping actions. -/
+@[simp]
+theorem inclusion_representationOnLevel (J : OpenSubgroup D)
+    (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
+    (f : level I G J.toSubgroup) :
+    Subalgebra.inclusion (level_le J) (representationOnLevel I G J u f) =
+      representation ℂ _ (adelicSmoothFunctions I G D) u (Subalgebra.inclusion (level_le J) f) := by
+  apply Subtype.ext
+  simp only [Subalgebra.coe_inclusion, representationOnLevel, AlgHom.comp_apply,
+    AlgEquiv.coe_toAlgHom, LinearEquiv.conjAlgEquiv_apply, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, Submodule.comapSubtypeEquivOfLe_apply_coe]
+  -- Membership in the comap is membership of the underlying function at level J.
+  erw [AlgHom.coe_restrictEnd_apply, Submodule.comapSubtypeEquivOfLe_symm_apply]
+  -- The two subtype inclusions have the same underlying function.
+  rfl
+
+/-- The enveloping action on a fixed level agrees with the ambient action on functions. -/
+@[simp]
+theorem coe_representationOnLevel (J : OpenSubgroup D)
+    (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
+    (f : level I G J.toSubgroup) :
+    (representationOnLevel I G J u f : G × D → ℂ) =
+      (representation ℂ _ (adelicSmoothFunctions I G D) u
+        (Subalgebra.inclusion (level_le J) f) : G × D → ℂ) :=
+  congrArg Subtype.val (inclusion_representationOnLevel J u f)
+
+/-- The action of the enveloping algebra commutes with finite translation. -/
+theorem finiteRightTranslate_representation [ContinuousConstSMul (ConjAct D) D] (t : D)
+    (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
+    (f : adelicSmoothFunctions I G D) :
+    finiteRightTranslate I G D t (representation ℂ _ (adelicSmoothFunctions I G D) u f) =
+      representation ℂ _ (adelicSmoothFunctions I G D) u (finiteRightTranslate I G D t f) := by
+  rw [representation_eq_onSlices, AlgHom.comp_apply]
+  exact finiteRightTranslate_onSlices _ _ _
+
+/-- On a fixed slice the action is the complex left-invariant derivation. -/
+@[simp]
+theorem slice_derivedAction (X : ℂ ⊗[ℝ] GroupLieAlgebra I G)
+    (f : adelicSmoothFunctions I G D) (t : D) :
+    slice I G t (derivedAction I G D X f) =
+      Lie.complexLeftInvariantDerivation I G X (slice I G t f) := by
+  rw [derivedAction, LieHom.comp_apply, LieHom.comp_apply, Derivation.toLinearMapLieHom_apply]
+  exact slice_onSlices _ _ _
+
+/-- The differentiated action satisfies Leibniz's rule for the pointwise product. -/
+theorem derivedAction_mul (X : ℂ ⊗[ℝ] GroupLieAlgebra I G)
+    (f g : adelicSmoothFunctions I G D) :
+    derivedAction I G D X (f * g) =
+      f * derivedAction I G D X g + g * derivedAction I G D X f := by
+  refine ext fun t ↦ ?_
+  simp only [map_mul, map_add, slice_derivedAction, Derivation.leibniz, smul_eq_mul]
+
+/-- At a real tangent vector, the action evaluates to the directional derivative
+along the corresponding left-invariant vector field on the fixed slice. -/
+@[simp]
+theorem derivedAction_one_tmul_apply (X : GroupLieAlgebra I G)
+    (f : adelicSmoothFunctions I G D) (x : G) (t : D) :
+    (derivedAction I G D (1 ⊗ₜ[ℝ] X) f).val (x, t) =
+      mvfderiv I (slice I G t f) x (mulInvariantVectorField X x) := by
+  rw [← slice_apply, slice_derivedAction, Lie.complexLeftInvariantDerivation_one_tmul_apply]
+
+local instance instLieGroupOne : LieGroup I 1 G :=
+  LieGroup.of_le (m := 1) (n := ∞) (by norm_num)
+
+attribute [local instance] ContMDiffMul.boundarylessManifold
+
+/-- Differentiate the archimedean component along
+`x exp(s X)`, keeping the finite component `t` fixed. -/
+theorem hasDerivAt_apply_mul_mulInvariantExp_smul_zero (X : GroupLieAlgebra I G)
+    (f : adelicSmoothFunctions I G D) (x : G) (t : D) :
+    let _ : T2Space G := I.t2Space_of_lieGroup ∞
+    HasDerivAt (fun s : ℝ ↦ f.val (x * mulInvariantExp (I := I) (G := G) (s • X), t))
+      ((derivedAction I G D (1 ⊗ₜ[ℝ] X) f).val (x, t)) 0 := by
+  let _ : T2Space G := I.t2Space_of_lieGroup ∞
+  rw [derivedAction_one_tmul_apply]
+  have ha := ((slice I G t f).contMDiff.mdifferentiableAt (x := x) (by simp)).hasMFDerivAt
+    |>.hasDerivAt_comp_mul_mulInvariantExp_smul_zero X
+  simp only [slice_apply] at ha
+  exact ha
+
+section Translation
+
+variable [ContinuousConstSMul (ConjAct D) D]
+
+/-- Covariance of right differentiation on real tangent vectors. -/
+theorem rightTranslate_derivedAction_one_tmul (y : G × D) (X : GroupLieAlgebra I G)
+    (f : adelicSmoothFunctions I G D) :
+    rightTranslate I G D y (derivedAction I G D (1 ⊗ₜ[ℝ] X) f) =
+      derivedAction I G D (1 ⊗ₜ[ℝ] Lie.tangentAd (I := I) y.1 X)
+        (rightTranslate I G D y f) := by
+  refine Subtype.ext (funext fun ⟨x, t⟩ ↦ ?_)
+  rw [rightTranslate_apply, derivedAction_one_tmul_apply, derivedAction_one_tmul_apply,
+    coe_slice_rightTranslate, mvfderiv_comp_apply x
+      ((slice I G (t * y.2) f).contMDiff.mdifferentiableAt (by simp))
+      (mdifferentiableAt_mul_right (a := y.1) (b := x)),
+    Lie.mfderiv_mul_right_mulInvariantVectorField, Lie.tangentAd_apply,
+    Lie.adjointContinuousLinearMap_inv_adjointContinuousLinearMap]
+
+/-- Right differentiation is equivariant for the adjoint action of the
+archimedean group. The finite coordinate of `y` acts trivially on the Lie algebra. -/
+theorem rightTranslate_derivedAction (y : G × D) (X : ℂ ⊗[ℝ] GroupLieAlgebra I G)
+    (f : adelicSmoothFunctions I G D) :
+    rightTranslate I G D y (derivedAction I G D X f) =
+      derivedAction I G D ((Lie.tangentAd (I := I) y.1).baseChange ℂ X)
+        (rightTranslate I G D y f) := by
+  induction X using TensorProduct.inductionOn with
+  | tmul z X =>
+    rw [LieEquiv.baseChange_tmul]
+    rw [TensorProduct.tmul_eq_smul_one_tmul z X,
+      TensorProduct.tmul_eq_smul_one_tmul z (Lie.tangentAd (I := I) y.1 X)]
+    simp only [map_smul, LinearMap.smul_apply, rightTranslate_derivedAction_one_tmul]
+  | add X Y hX hY => simp only [map_add, LinearMap.add_apply, hX, hY]
+
+/-- Covariance of the whole enveloping action. -/
+theorem rightTranslate_representation (y : G × D)
+    (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
+    (f : adelicSmoothFunctions I G D) :
+    rightTranslate I G D y (representation ℂ _ (adelicSmoothFunctions I G D) u f) =
+      representation ℂ _ (adelicSmoothFunctions I G D)
+        (UniversalEnvelopingAlgebra.map ℂ
+          ((Lie.tangentAd (I := I) y.1).baseChange ℂ).toLieHom u)
+        (rightTranslate I G D y f) :=
+  UniversalEnvelopingAlgebra.map_representation_of_map_lie
+    ((Lie.tangentAd (I := I) y.1).baseChange ℂ).toLieHom (rightTranslate I G D y)
+    (fun X a ↦ by
+      rw [lie_eq_derivedAction, lie_eq_derivedAction]
+      exact rightTranslate_derivedAction y X a) u f
+
+end Translation
+
+private theorem derivedAction_one_tmul_mem_leftInvariant {Γ : Subgroup (G × D)}
+    {f : adelicSmoothFunctions I G D} (hf : f ∈ leftInvariant I Γ)
+    (X : GroupLieAlgebra I G) :
+    derivedAction I G D (1 ⊗ₜ[ℝ] X) f ∈ leftInvariant I Γ := by
+  rw [mem_leftInvariant_iff]
+  rintro γ hγ ⟨x, t⟩
+  have h : ⇑(slice I G (γ.2 * t) f) ∘ (γ.1 * ·) = ⇑(slice I G t f) := by
+    funext z
+    simp only [Function.comp_apply, slice_apply]
+    exact (mem_leftInvariant_iff.mp hf) γ hγ (z, t)
+  rw [Prod.mul_def, derivedAction_one_tmul_apply, derivedAction_one_tmul_apply, ← h,
+    mvfderiv_comp_apply x ((slice I G (γ.2 * t) f).contMDiff.mdifferentiableAt (by simp))
+      (mdifferentiableAt_mul_left (a := γ.1) (b := x)),
+    mfderiv_mul_left_mulInvariantVectorField]
+
+/-- Left `Γ`-invariant functions are stable under the complexified Lie algebra. -/
+theorem derivedAction_mem_leftInvariant {Γ : Subgroup (G × D)}
+    {f : adelicSmoothFunctions I G D} (hf : f ∈ leftInvariant I Γ)
+    (X : ℂ ⊗[ℝ] GroupLieAlgebra I G) :
+    derivedAction I G D X f ∈ leftInvariant I Γ := by
+  induction X using TensorProduct.inductionOn with
+  | tmul z X =>
+    rw [TensorProduct.tmul_eq_smul_one_tmul, map_smul, LinearMap.smul_apply]
+    exact (leftInvariant I Γ).smul_mem z (derivedAction_one_tmul_mem_leftInvariant hf X)
+  | add X Y hX hY =>
+    rw [map_add, LinearMap.add_apply]
+    exact (leftInvariant I Γ).add_mem hX hY
+
+variable (I) in
+/-- Left-invariant functions as a module for the complexified Lie algebra. -/
+def leftInvariantLieSubmodule (Γ : Subgroup (G × D)) :
+    LieSubmodule ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) (adelicSmoothFunctions I G D) where
+  toSubmodule := leftInvariant I Γ
+  lie_mem {X _} hf := by
+    rw [lie_eq_derivedAction]
+    exact derivedAction_mem_leftInvariant hf X
+
+@[simp]
+theorem mem_leftInvariantLieSubmodule {Γ : Subgroup (G × D)}
+    {f : adelicSmoothFunctions I G D} :
+    f ∈ leftInvariantLieSubmodule I Γ ↔ f ∈ leftInvariant I Γ :=
+  Iff.rfl
+
+@[simp]
+theorem leftInvariantLieSubmodule_toSubmodule (Γ : Subgroup (G × D)) :
+    (leftInvariantLieSubmodule I Γ).toSubmodule = leftInvariant I Γ := by rfl
+
+/-- Left `Γ`-invariant functions are stable under the enveloping algebra. -/
+theorem representation_mem_leftInvariant {Γ : Subgroup (G × D)}
+    {f : adelicSmoothFunctions I G D} (hf : f ∈ leftInvariant I Γ)
+    (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) :
+    representation ℂ _ (adelicSmoothFunctions I G D) u f ∈ leftInvariant I Γ := by
+  let _ := asModule ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) (adelicSmoothFunctions I G D)
+  rw [← asModule_smul_def]
+  apply mem_leftInvariantLieSubmodule.mp
+  apply (mem_lieSubmoduleOrderIsoAsModule ℂ _ _).mp
+  exact (lieSubmoduleOrderIsoAsModule ℂ _ _ (leftInvariantLieSubmodule I Γ)).smul_mem u
+    ((mem_lieSubmoduleOrderIsoAsModule ℂ _ _).mpr (mem_leftInvariantLieSubmodule.mpr hf))
+
+end TauCeti.adelicSmoothFunctions
