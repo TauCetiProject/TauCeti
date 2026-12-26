@@ -20,9 +20,9 @@ is required.
 
 In the structure theory of Jordan algebras, this identity is the main bridge between the
 quadratic representation and invertibility: in a unital Jordan algebra, `Q(x) y` is invertible
-precisely when `x` and `y` are, with `(Q(x) y)⁻¹ = Q(x⁻¹) y⁻¹`, and over `ℝ` it shows that
-`Q(x)` preserves the cone of invertible squares (the symmetric cone of a Euclidean Jordan
-algebra).
+precisely when `x` and `y` are, with `(Q(x) y)⁻¹ = Q(x⁻¹) y⁻¹`. In a Euclidean Jordan
+algebra, the fundamental formula helps show that `Q(x)` preserves the symmetric cone of
+invertible squares whenever `x` is invertible.
 
 ## References
 
