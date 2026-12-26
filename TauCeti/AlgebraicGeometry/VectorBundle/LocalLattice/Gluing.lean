@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Submodule
 public import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice.RegularLocus
 public import TauCeti.AlgebraicGeometry.VectorBundle.OpenCover
 import TauCeti.LinearAlgebra.LinearEquiv.Basic
+import TauCeti.Topology.JacobsonSpace
 
 /-!
 # Gluing local lattices inside a fixed generic vector space
@@ -142,8 +143,8 @@ theorem exists_open_forall_eq_modelLattice (hX : topologicalKrullDim X ≤ 1) (x
   let S := {y | L y ≠ modelLattice E f y}
   have hs : S.Finite := Filter.eventually_cofinite.mp he
   have hc : IsClosed S := by
-    rw [← Set.biUnion_of_singleton S]
-    refine hs.isClosed_biUnion fun y hy ↦ Scheme.isClosed_singleton_of_ne_genericPoint hX ?_
+    refine hs.isClosed_of_subset_closedPoints fun y hy ↦
+      Scheme.isClosed_singleton_of_ne_genericPoint hX ?_
     rintro rfl
     exact hy ((X.fullLattice_eq_top_of_coheight_eq_zero
       (Order.coheight_eq_zero.mpr Scheme.isMax_genericPoint) (L (genericPoint X))).trans
