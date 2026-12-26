@@ -796,6 +796,11 @@ instance (t : PlaneTree α) : Inhabited (TreeVertex t) :=
 @[simp] theorem TreeVertex.val_default (t : PlaneTree α) :
     (default : TreeVertex t).val = [] := rfl
 
+/-- The root is the only vertex with address `[]`. -/
+theorem TreeVertex.val_eq_nil_iff {t : PlaneTree α} {u : TreeVertex t} :
+    u.val = [] ↔ u = default := by
+  rw [Subtype.ext_iff, val_default]
+
 /-- A plane tree has `t.size` vertices. -/
 @[simp]
 theorem card_treeVertex (t : PlaneTree α) : Fintype.card (TreeVertex t) = t.size := by

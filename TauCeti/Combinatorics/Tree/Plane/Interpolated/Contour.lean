@@ -118,6 +118,12 @@ private theorem contourTime_min (t : PlaneTree α) (k : ℕ) :
   · rw [contourTime_eq_zero ht.symm, contourTime_eq_zero ht.symm]
   · rw [min_eq_right hk, contourTime_of_le ht hk, contourTime_of_le ht le_rfl]
 
+/-- At speed `2(n - 1)`, the time of the step `k` is `k`, or `2(n - 1)` for a step after the last
+one. -/
+theorem mul_contourTime_eq_min (t : PlaneTree α) (k : ℕ) :
+    ((2 * (t.size - 1) : ℕ) : ℝ) * t.contourTime k = (min k (2 * (t.size - 1)) : ℕ) := by
+  rw [← contourTime_min, mul_contourTime (min_le_right _ _)]
+
 /-- At the steps after the last one, the walk is at the root, as at the last one. -/
 private theorem contourAddresses_getD_min (t : PlaneTree α) (k : ℕ) :
     t.contourAddresses.getD (min k (2 * (t.size - 1))) [] = t.contourAddresses.getD k [] := by
