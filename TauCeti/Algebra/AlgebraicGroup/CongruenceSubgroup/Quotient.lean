@@ -48,6 +48,10 @@ Over the valuation ring of a nonarchimedean local field with residue field of or
   for formally smooth `H` and `J`-adically complete `R`.
 * `TauCeti.HopfAlgebra.congruenceSubgroupEquivCotangentHom`: for `I * I = ⊥`, the isomorphism
   `G(R)_I ≃* Hom_k(ker ε / (ker ε)², I)`.
+* `TauCeti.HopfAlgebra.toConv_eq_one_add_congruenceSubgroupEquivCotangentHom`: for `I * I = ⊥`, a
+  point `x` of `G(R)_I` is `1 + D` in the convolution algebra, where `D` is its linear map.
+* `TauCeti.HopfAlgebra.congruenceSubgroupEquivCotangentHom_conjNormal`: conjugation by a point `g`
+  of `G(R)` sends `D` to the convolution product `g * D * g⁻¹`.
 * `TauCeti.HopfAlgebra.bijective_pow_congruenceSubgroup_of_isUnit`: for `I * I = ⊥`, the power map
   of an invertible exponent is bijective on `G(R)_I`.
 * `TauCeti.HopfAlgebra.congruenceTangentVector`: for `I * I = ⊥`, the `R`-valued tangent vector
@@ -284,6 +288,37 @@ theorem coe_congruenceSubgroupEquivCotangentHom_apply_cotangentMap (hI : I * I �
   refine (AlgEquiv.coe_idealMapEquiv_symm_apply (AlgEquiv.quotientBot k R).symm I _).trans ?_
   exact (congrArg _ (coe_congruenceCotangentHom_apply_cotangentMap hI x h)).trans
     (AlgEquiv.quotientBot_mk _)
+
+/-- The point `x` is `1 + D` in the convolution algebra of linear maps `H → R`, where `D` is the
+linear map with values in `I` attached to `x`. -/
+theorem toConv_eq_one_add_congruenceSubgroupEquivCotangentHom (hI : I * I ≤ ⊥)
+    (x : congruenceSubgroup k H I) :
+    toConv x.val.ofConv.toLinearMap = 1 + toConv ((I.restrictScalars k).subtype ∘ₗ
+      (congruenceSubgroupEquivCotangentHom k H hI x).toAdd ∘ₗ cotangentMap k H) := by
+  ext h
+  simp only [ofConv_add, LinearMap.add_apply, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
+    LinearMap.convOne_apply]
+  -- `I.restrictScalars k` has the same elements as `I`, so its inclusion is the coercion of `I`.
+  exact eq_add_of_sub_eq'
+    (coe_congruenceSubgroupEquivCotangentHom_apply_cotangentMap hI x h).symm
+
+/-- The linear map with values in `I` attached to a conjugate `g * x * g⁻¹` is the convolution
+product of `g`, the linear map attached to `x`, and `g⁻¹`. -/
+theorem congruenceSubgroupEquivCotangentHom_conjNormal (hI : I * I ≤ ⊥)
+    (g : WithConv (H →ₐ[k] R)) (x : congruenceSubgroup k H I) :
+    (I.restrictScalars k).subtype ∘ₗ
+        (congruenceSubgroupEquivCotangentHom k H hI (MulAut.conjNormal g x)).toAdd ∘ₗ
+          cotangentMap k H =
+      (toConv g.ofConv.toLinearMap * toConv ((I.restrictScalars k).subtype ∘ₗ
+        (congruenceSubgroupEquivCotangentHom k H hI x).toAdd ∘ₗ cotangentMap k H) *
+          toConv (g⁻¹).ofConv.toLinearMap).ofConv := by
+  have h1 : toConv (MulAut.conjNormal g x).val.ofConv.toLinearMap =
+      toConv g.ofConv.toLinearMap * toConv x.val.ofConv.toLinearMap *
+        toConv (g⁻¹).ofConv.toLinearMap := by
+    simp only [MulAut.conjNormal_apply, AlgHom.toLinearMap_convMul]
+  simp only [toConv_eq_one_add_congruenceSubgroupEquivCotangentHom hI, mul_add, add_mul, mul_one,
+    WithConv.algHom_toConv_mul_toConv_inv g] at h1
+  exact congrArg ofConv (add_left_cancel h1)
 
 /-- If `I * I = ⊥` and `n` is a unit in `R`, then each point of `G(R)` over the identity of
 `G(R ⧸ I)` has exactly one `n`-th root among these points. -/
