@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation.Lp
+public import TauCeti.MeasureTheory.Measure.Doubling
 import TauCeti.MeasureTheory.Integral.JohnNirenberg.Doubling.ExponentialAverage
 import TauCeti.MeasureTheory.Integral.Lebesgue.Rpow.LeExp
 
