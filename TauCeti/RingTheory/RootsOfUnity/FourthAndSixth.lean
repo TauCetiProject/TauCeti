@@ -31,6 +31,8 @@ sixth root of unity is `1 - ζ`.
 * `TauCeti.ne_zero_of_sq_eq_neg_one`, `TauCeti.sub_one_ne_zero_of_sq_eq_neg_one`,
   `TauCeti.add_one_ne_zero_of_sq_eq_neg_one`: a square root of `-1` lies outside `{0, 1, -1}`
   (the last two when `2 ≠ 0`).
+* `TauCeti.sq_eq_neg_one_of_pow_four_eq_one`: in a ring without zero divisors, a fourth root of
+  unity whose square is not `1` is a square root of `-1`.
 * `TauCeti.isPrimitiveRoot_four_of_sq_eq_neg_one`: a square root of `-1` is a primitive fourth
   root of unity.
 * `TauCeti.pow_eq_self_iff_of_sq_eq_neg_one`: for a square root `θ` of `-1`, `θ ^ p = θ` exactly
@@ -71,6 +73,12 @@ theorem add_one_ne_zero_of_sq_eq_neg_one [NeZero (2 : R)] (h : θ ^ 2 = -1) : θ
   intro h1
   rw [eq_neg_of_add_eq_zero_left h1, neg_one_sq] at h
   exact NeZero.ne (2 : R) (by rw [← one_add_one_eq_two]; exact eq_neg_iff_add_eq_zero.mp h)
+
+/-- In a ring without zero divisors, a fourth root of unity whose square is not `1` is a square
+root of `-1`: its square is a square root of `1`. -/
+theorem sq_eq_neg_one_of_pow_four_eq_one [NoZeroDivisors R] (h4 : θ ^ 4 = 1) (h : θ ^ 2 ≠ 1) :
+    θ ^ 2 = -1 :=
+  (mul_self_eq_one_iff.mp (by rw [← pow_add]; exact h4)).resolve_left h
 
 end Ring
 

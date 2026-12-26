@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.RatFunc.IntermediateField
+import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Transcendental
 
 /-!
@@ -33,6 +34,9 @@ at most one with nonzero determinant.
 
 * `TauCeti.RatFunc.algHom_ext` and `TauCeti.RatFunc.algEquiv_ext`: a `k`-algebra homomorphism, or
   isomorphism, out of `k(X)` is determined by the image of `X`.
+* `TauCeti.RatFunc.algHom_ext_of_adjoin_eq_top` and `TauCeti.RatFunc.algEquiv_ext_of_adjoin_eq_top`:
+  a `k`-algebra homomorphism, or isomorphism, out of an extension `F` of `k(X)` is determined by
+  the images of `X` and of a set generating `F` over `k(X)`.
 * `TauCeti.RatFunc.adjoin_apply_X_eq_top`: the image of `X` under an isomorphism generates the
   target.
 * `TauCeti.RatFunc.transcendental_apply_X`: the image of `X` under an injective homomorphism is
@@ -87,6 +91,32 @@ theorem transcendental_apply_X (σ : RatFunc K →ₐ[K] M) (hσ : Function.Inje
     Transcendental K (σ X) := fun h ↦ transcendental_X ((isAlgebraic_algHom_iff σ hσ).mp h)
 
 end Ring
+
+section Extension
+
+variable {F : Type*} [Field F] [Algebra (RatFunc K) F] [Algebra K F]
+  [IsScalarTower K (RatFunc K) F] {s : Set F}
+
+/-- **A homomorphism out of an extension of `k(X)` is determined by the images of `X` and of
+generators.** If `s` generates `F` over `k(X)`, two `k`-algebra homomorphisms out of `F` agreeing
+on `X` and on `s` are equal: they agree on `k(X)` by `TauCeti.RatFunc.algHom_ext`. -/
+theorem algHom_ext_of_adjoin_eq_top (hs : IntermediateField.adjoin (RatFunc K) s = ⊤)
+    {σ τ : F →ₐ[K] L} (hX : σ (algebraMap (RatFunc K) F X) = τ (algebraMap (RatFunc K) F X))
+    (h : ∀ x ∈ s, σ x = τ x) : σ = τ := by
+  have hK : σ.comp (IsScalarTower.toAlgHom K (RatFunc K) F) =
+      τ.comp (IsScalarTower.toAlgHom K (RatFunc K) F) :=
+    algHom_ext (by simpa using hX)
+  exact AlgHom.toRingHom_injective <| IntermediateField.ringHom_ext_of_adjoin_eq_top hs
+    (RingHom.ext fun c ↦ by simpa using congr($hK c)) h
+
+/-- An isomorphism out of an extension of `k(X)` is determined by the images of `X` and of
+generators, the `AlgEquiv` form of `TauCeti.RatFunc.algHom_ext_of_adjoin_eq_top`. -/
+theorem algEquiv_ext_of_adjoin_eq_top (hs : IntermediateField.adjoin (RatFunc K) s = ⊤)
+    {σ τ : F ≃ₐ[K] L} (hX : σ (algebraMap (RatFunc K) F X) = τ (algebraMap (RatFunc K) F X))
+    (h : ∀ x ∈ s, σ x = τ x) : σ = τ :=
+  AlgEquiv.coe_toAlgHom_injective (algHom_ext_of_adjoin_eq_top hs hX h)
+
+end Extension
 
 end AlgHom
 
