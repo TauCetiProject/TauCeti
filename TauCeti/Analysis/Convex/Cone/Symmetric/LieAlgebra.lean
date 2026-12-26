@@ -143,7 +143,7 @@ of evaluation. -/
 theorem IsSelfDualCone.exists_mem_interior_skewAdjointSubalgebra_iff_apply_eq_zero
     (hC : IsSelfDualCone C) (hn : (interior C).Nonempty) :
     ∃ x ∈ interior C, ∀ X ∈ 𝔤, X ∈ 𝔨 ↔ X x = 0 := by
-  obtain ⟨x, hx, hf⟩ := hC.convex.exists_mem_interior_fixed_of_isometry hC.isClosed hn
+  obtain ⟨x, hx, hf⟩ := hC.convex.exists_mem_interior_fixed_of_isometry hn
   refine ⟨x, hx, fun _ hX ↦ hC.mem_skewAdjointSubalgebra_iff_apply_eq_zero hx ?_ hX⟩
   exact fun g hg ↦ hf (ContinuousLinearEquiv.unitsEquiv ℝ V g).toLinearEquiv
     (mem_stabilizer_iff.mp hg)
