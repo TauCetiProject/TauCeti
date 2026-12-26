@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.BoundedVariation
 public import Mathlib.Analysis.Calculus.Rademacher
 public import Mathlib.Analysis.Convex.Continuous
 public import TauCeti.Analysis.Convex.Measure
@@ -17,7 +18,8 @@ Mathlib proves Rademacher's theorem for a function between finite-dimensional re
 that is Lipschitz on a set (`LipschitzOnWith.ae_differentiableWithinAt_of_mem`). This file
 localises it: a function that is only *locally* Lipschitz on a set `s` is differentiable within
 `s` at almost every point of `s`, and differentiable at almost every point of `s` when `s` is
-open or convex.
+open or convex. Likewise, a function on `ℝ` of locally bounded variation on an open set is
+differentiable at almost every point of it.
 
 A convex function on a convex set `s` of a finite-dimensional real normed space is locally
 Lipschitz on the interior of `s` (`ConvexOn.locallyLipschitzOn_interior`), and the frontier of a
@@ -33,6 +35,8 @@ domain lies in a proper affine subspace and is itself null.
   `LocallyLipschitzOn.ae_differentiableAt_of_mem_of_convex` — Rademacher's theorem for locally
   Lipschitz functions, on any set, on an open set and on a convex set;
 * `LocallyLipschitzOn.ae_hasDerivAt_Icc` — the case of curves on a compact interval;
+* `LocallyBoundedVariationOn.ae_differentiableAt_of_mem` — a function on `ℝ` of locally bounded
+  variation on an open set is differentiable at almost every point of it;
 * `Convex.ae_mem_interior` — almost every point of a convex set is an interior point;
 * `ConvexOn.ae_differentiableAt_of_mem` — a convex function is differentiable at almost every
   point of its domain;
@@ -97,6 +101,15 @@ theorem ae_hasDerivAt_Icc {f : ℝ → F} {a b : ℝ} (hf : LocallyLipschitzOn (
     (Icc_mem_nhds hmem.1 hmem.2)).hasDerivAt⟩
 
 end LocallyLipschitzOn
+
+/-- A function from `ℝ` to a finite-dimensional real normed space which has locally bounded
+variation on an open set `t` is differentiable at almost every point of `t`. -/
+theorem LocallyBoundedVariationOn.ae_differentiableAt_of_mem {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] [FiniteDimensional ℝ V] {f : ℝ → V} {t : Set ℝ}
+    (hf : LocallyBoundedVariationOn f t) (ht : IsOpen t) :
+    ∀ᵐ x, x ∈ t → DifferentiableAt ℝ f x := by
+  filter_upwards [hf.ae_differentiableWithinAt_of_mem] with x hx hxt
+  exact (hx hxt).differentiableAt (ht.mem_nhds hxt)
 
 namespace ConvexOn
 
