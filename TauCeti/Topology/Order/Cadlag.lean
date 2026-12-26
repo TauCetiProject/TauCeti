@@ -13,7 +13,6 @@ public import Mathlib.Topology.Order.LiminfLimsup
 import Mathlib.Topology.Instances.Nat
 import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Topology.Order.AtTopBotIxx
-import TauCeti.Order.Filter.AtTopBot.Tendsto
 import TauCeti.Topology.MetricSpace.Pseudo.Lemmas
 import TauCeti.Topology.Order.LeftRightLim
 import TauCeti.Topology.Order.ProjIcc
@@ -44,9 +43,10 @@ monotone path is right-continuous and exceeds some strictly earlier value by at 
 limit is one less than its current value (`Monotone.leftLim_add_one_eq_of_not_continuousAt`).
 Conversely, a function into a discrete space is right-continuous exactly when it is constant on a
 right neighbourhood of each point (`TauCeti.isRightContinuous_iff_eventually_eq`,
-`IsRightContinuous.eventually_eq`), as for counting paths. A function whose squared increments are
-bounded by the products of the increments of two right-continuous real functions is right-continuous
-(`IsRightContinuous.of_sq_dist_le`).
+`IsRightContinuous.eventually_eq`), as for counting paths. Right continuity only needs to be checked
+at the points which are not maximal (`TauCeti.isRightContinuous_of_forall_lt`). A function whose
+squared increments are bounded by the products of the increments of two right-continuous real
+functions is right-continuous (`IsRightContinuous.of_sq_dist_le`).
 
 Stopping a right-continuous path at a deterministic horizon preserves right continuity
 (`IsRightContinuous.comp_min_const`).
@@ -174,19 +174,26 @@ theorem isRightContinuous_iff_eventually_eq {X Y : Type*} [TopologicalSpace X] [
     IsRightContinuous f ↔ ∀ a, ∀ᶠ x in 𝓝[>] a, f x = f a := by
   simp only [IsRightContinuous, ContinuousWithinAt, nhds_discrete, tendsto_pure]
 
+/-- A function is right-continuous if it is right-continuous at every point `t` which has a point
+`T` after it. -/
+theorem isRightContinuous_of_forall_lt {X Y : Type*} [TopologicalSpace X] [Preorder X]
+    [TopologicalSpace Y] {f : X → Y} (h : ∀ ⦃t T⦄, t < T → ContinuousWithinAt f (Ioi t) t) :
+    IsRightContinuous f := by
+  intro t
+  by_cases ht : IsMax t
+  · simp [ht.Ioi_eq, ContinuousWithinAt]
+  · obtain ⟨T, hT⟩ := not_isMax_iff.1 ht
+    exact h hT
+
 /-- A function that agrees on every lower ray `(-∞, b]` with some càdlàg function, which may depend
 on `b`, is càdlàg. -/
 theorem isCadlag_of_forall_exists_eqOn_Iic {X Y : Type*} [LinearOrder X] [TopologicalSpace X]
     [ClosedIciTopology X] [TopologicalSpace Y] {f : X → Y}
     (h : ∀ b, ∃ g, IsCadlag g ∧ EqOn f g (Iic b)) : IsCadlag f where
-  isRightContinuous a := by
-    by_cases ha : ∃ b, a < b
-    · obtain ⟨b, hab⟩ := ha
-      obtain ⟨g, hg, hfg⟩ := h b
-      exact (hg.isRightContinuous a).congr_of_eventuallyEq
-        (mem_nhdsWithin_of_mem_nhds (mem_of_superset (Iic_mem_nhds hab) hfg)) (hfg hab.le)
-    · have hempty : Ioi a = ∅ := eq_empty_of_forall_notMem fun b hb ↦ ha ⟨b, hb⟩
-      simp [ContinuousWithinAt, hempty]
+  isRightContinuous := isRightContinuous_of_forall_lt fun a b hab ↦ by
+    obtain ⟨g, hg, hfg⟩ := h b
+    exact (hg.isRightContinuous a).congr_of_eventuallyEq
+      (mem_nhdsWithin_of_mem_nhds (mem_of_superset (Iic_mem_nhds hab) hfg)) (hfg hab.le)
   tendsto_nhdsLT a := by
     obtain ⟨g, hg, hfg⟩ := h a
     obtain ⟨l, hl⟩ := hg.tendsto_nhdsLT a
@@ -304,9 +311,8 @@ theorem exists_forall_tendsto_coe_Iio_atTop {X Y : Type*} [LinearOrder X] [Topol
   by_cases hs : Order.IsSuccPrelimit s
   · exact ⟨f.leftLim s, hf.tendsto_coe_Iio_atTop_leftLim s hs, .inr rfl⟩
   · obtain ⟨x, hx⟩ := Order.not_isSuccPrelimit_iff.1 hs
-    refine ⟨f x, ?_, .inl (leftLim_eq_of_eq_bot f (nhdsLT_eq_bot_iff.2 (.inr ⟨x, hx⟩)))⟩
-    rw [← Function.comp_def f, ← tendsto_map'_iff, hx.map_coe_Iio_atTop]
-    exact tendsto_pure_nhds f x
+    exact ⟨f x, hx.tendsto_coe_Iio_atTop f,
+      .inl (leftLim_eq_of_eq_bot f (nhdsLT_eq_bot_iff.2 (.inr ⟨x, hx⟩)))⟩
 
 /-- Precomposing a càdlàg function with a continuous monotone map gives a càdlàg function. -/
 theorem comp_monotone {α β Y : Type*} [LinearOrder α] [TopologicalSpace α] [ClosedIicTopology α]
