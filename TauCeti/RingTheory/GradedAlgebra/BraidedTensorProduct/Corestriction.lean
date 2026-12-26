@@ -26,9 +26,10 @@ bijection `K ⊗ B → H`.
 
 Let `K₊` be the set of elements of `K` which `π` sends to zero, and let `H` be a ring. Whenever
 `K ⊗ B → H` is surjective and `π γ` is injective, the kernel of `π` is `K₊ H`. If `B` is generated
-by primitive elements, then `π γ` is injective. If moreover `K ⊗ B → H` is surjective, these
-elements are homogeneous and the values of `χ` at their degrees are units, then the kernel of `π` is
-`H K₊` too. In this sense `K → H → B` is an exact sequence with `K` normal in `H`.
+by primitive elements, then `π γ` is bijective, so `π` is surjective. If moreover `K ⊗ B → H` is
+surjective, these elements are homogeneous and the values of `χ` at their degrees are units, then
+the kernel of `π` is `H K₊` too. In this sense `K → H → B` is an exact sequence with `K` normal in
+`H`.
 
 ## Main definitions
 
@@ -39,7 +40,8 @@ elements are homogeneous and the values of `χ` at their degrees are units, then
 * `GradedAlgHom.corestrict_coassoc` and `GradedAlgHom.augmentRight_comp_corestrict`: the
   corestriction of a coaction is a coaction.
 * `GradedAlgHom.coinvariantsMul_corestrict_bijective`: the bijection `K ⊗ B → H`.
-* `GradedAlgHom.injective_comp_of_corestrict_comp_eq`: the injectivity of `π γ`.
+* `GradedAlgHom.surjective_of_corestrict_comp_eq`: the surjectivity of `π`.
+* `GradedAlgHom.bijective_comp_of_corestrict_comp_eq`: the bijectivity of `π γ`.
 * `GradedAlgHom.coinvariants_corestrict_inf_ker_mul_top` and
   `GradedAlgHom.top_mul_coinvariants_corestrict_inf_ker`: `K₊ H = ker π = H K₊`.
 
@@ -214,12 +216,28 @@ private theorem corestrict_apply_map_generator (i : I) :
   rw [← comp_apply, hγ, comp_apply, hprim, map_add, mapGraded_tmul, mapGraded_tmul, map_one,
     id_apply, map_one]
 
+include hε hγ hgen hprim in
+/-- Let `Δ : H → H ⊗_χ H`, `π : H → B` and `γ : B → H` be graded algebra homomorphisms with
+`(id ⊗ π) Δ γ = (γ ⊗ id) Δ'`, and suppose that `H` has an algebra homomorphism `ε` to the base that
+vanishes on every piece of nonzero degree. If `B` is generated as an algebra by elements `e i` with
+`Δ' (e i) = e i ⊗ 1 + 1 ⊗ e i`, then `π` is surjective. Here `ε` need not be a counit for `Δ`. -/
+theorem surjective_of_corestrict_comp_eq : Function.Surjective π := by
+  rw [← coe_toAlgHom, ← AlgHom.range_eq_top, eq_top_iff, ← hgen, Algebra.adjoin_le_iff]
+  rintro _ ⟨i, rfl⟩
+  have h := augmentLeft_corestrict (ρ := Δ) (π := π) hε (γ (e i))
+  rw [corestrict_apply_map_generator hγ hprim, map_add, augmentLeft_tmul, augmentLeft_tmul,
+    map_one, one_smul, ← map_one π, ← map_smul] at h
+  -- `h` writes `π (r • 1) + e i` as a value of `π`, and `H` is a ring.
+  refine (AlgHom.mem_range _).mpr
+    ⟨-(ε (γ (e i)) • 1) + augmentLeft ℋ ℋ χ ε hε (Δ (γ (e i))), ?_⟩
+  rw [coe_toAlgHom, map_add, ← h, ← add_assoc, ← map_add, neg_add_cancel, map_zero, zero_add]
+
 include hΔ hγ hgen hprim in
 /-- Let `Δ : H → H ⊗_χ H` be a graded algebra homomorphism with a left counit that vanishes on every
 piece of nonzero degree, and let `π : H → B` and `γ : B → H` be graded algebra homomorphisms with
 `(id ⊗ π) Δ γ = (γ ⊗ id) Δ'`. If `B` is generated as an algebra by elements `e i` with
-`Δ' (e i) = e i ⊗ 1 + 1 ⊗ e i`, then `π γ` is injective. -/
-theorem injective_comp_of_corestrict_comp_eq : Function.Injective (π.comp γ) := by
+`Δ' (e i) = e i ⊗ 1 + 1 ⊗ e i`, then `π γ` is bijective. -/
+theorem bijective_comp_of_corestrict_comp_eq : Function.Bijective (π.comp γ) := by
   have h (i : I) : (π.comp γ).toAlgHom (e i) = e i + algebraMap R B (ε (γ (e i))) := by
     have hx : augmentLeft ℋ ℋ χ ε hε (Δ (γ (e i))) = γ (e i) := by
       simpa only [AlgHom.comp_apply, coe_toAlgHom, AlgHom.id_apply] using
@@ -232,7 +250,7 @@ theorem injective_comp_of_corestrict_comp_eq : Function.Injective (π.comp γ) :
   let : Module H B := Module.compHom B π.toAlgHom.toRingHom
   let : Ring B :=
     { (inferInstance : Semiring B), Module.addCommMonoidToAddCommGroup H with }
-  simpa only [coe_toAlgHom] using AlgHom.injective_of_forall_eq_add_algebraMap hgen h
+  simpa only [coe_toAlgHom] using AlgHom.bijective_of_forall_eq_add_algebraMap hgen h
 
 include hΔ hsurj hγ hgen hprim in
 /-- **Normality.** In the situation of `GradedAlgHom.coinvariants_corestrict_inf_ker_mul_top`, let
@@ -240,14 +258,14 @@ include hΔ hsurj hγ hgen hprim in
 `B` is generated as an algebra by elements `e i`, homogeneous of degree `deg i`, with
 `Δ' (e i) = e i ⊗ 1 + 1 ⊗ e i`, and that `χ (deg i) g` is a unit for all `i` and `g`. Then
 `ker π = H K₊`, where `K₊` is the set of coinvariants of `(id ⊗ π) Δ` which `π` sends to zero. The
-injectivity of `π γ` need not be assumed, by `GradedAlgHom.injective_comp_of_corestrict_comp_eq`. -/
+injectivity of `π γ` need not be assumed, by `GradedAlgHom.bijective_comp_of_corestrict_comp_eq`. -/
 theorem top_mul_coinvariants_corestrict_inf_ker {deg : I → G} (he : ∀ i, e i ∈ ℬ (deg i))
     (hχ : ∀ i g, IsUnit (χ (deg i) g)) :
     ⊤ * (Subalgebra.toSubmodule (Δ.corestrict π).coinvariants ⊓ π.toAlgHom.toLinearMap.ker) =
       π.toAlgHom.toLinearMap.ker :=
   top_mul_coinvariants_inf_ker _ γ π hsurj
     (fun x hx ↦ ⟨ε x, map_eq_algebraMap_of_mem_coinvariants_corestrict hε hΔ hx⟩)
-    (injective_comp_of_corestrict_comp_eq hε hΔ hγ hgen hprim) he hgen
+    (bijective_comp_of_corestrict_comp_eq hε hΔ hγ hgen hprim).injective he hgen
     (corestrict_apply_map_generator hγ hprim) hχ
 
 end Bialgebra
