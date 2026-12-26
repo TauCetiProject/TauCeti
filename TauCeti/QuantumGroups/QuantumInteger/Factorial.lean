@@ -591,6 +591,20 @@ theorem prod_range_zpow_sub_zpow_neg_eq (u : K) (n : ℕ) :
     rw [prod_range_succ, ih, quantumFactorial_succ, ← hq]
     ring
 
+/-- `∏_(s < n) (1 - u^(-2(s + 1))) · ∏_(s < n) u^s = (1 - u⁻²)^n [n]_u!` for `u ≠ 0`. -/
+theorem prod_range_one_sub_zpow_mul_prod_range_pow {u : K} (hu : u ≠ 0) (n : ℕ) :
+    (∏ s ∈ range n, (1 - u ^ (-2 * ((s : ℤ) + 1)))) * ∏ s ∈ range n, u ^ s =
+      (1 - (u ^ 2)⁻¹) ^ n * quantumFactorial u n := by
+  have h1 : u - u⁻¹ = u * (1 - (u ^ 2)⁻¹) := by field_simp
+  have h2 (s : ℕ) : u ^ ((s : ℤ) + 1) - u ^ (-((s : ℤ) + 1)) =
+      u * ((1 - u ^ (-2 * ((s : ℤ) + 1))) * u ^ s) := by
+    rw [show -((s : ℤ) + 1) = -2 * ((s : ℤ) + 1) + ((s : ℤ) + 1) by ring,
+      zpow_add₀ hu (-2 * ((s : ℤ) + 1)), zpow_add_one₀ hu, zpow_natCast]
+    ring
+  have h := prod_range_zpow_sub_zpow_neg_eq u n
+  simp only [h1, h2, prod_mul_distrib, prod_const, card_range, mul_pow, mul_assoc] at h
+  exact mul_left_cancel₀ (pow_ne_zero n hu) h
+
 theorem zpow_sub_zpow_neg_ne_zero {u : K} (hu : IsGenericQuantumParameter u) (n : ℕ) :
     u ^ ((n : ℤ) + 1) - u ^ (-((n : ℤ) + 1)) ≠ 0 :=
   sub_ne_zero.mpr fun h => by have := hu.zpow_injective h; omega

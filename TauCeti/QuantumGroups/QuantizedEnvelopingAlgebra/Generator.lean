@@ -169,6 +169,12 @@ theorem torusScale_neg_simpleTorus (i : ι) :
   ext j
   rw [torusScale_apply, map_neg, neg_neg, zpow_pairing_simpleTorus, cartanBraiding_apply]
 
+/-- The scaling `θⱼ ↦ q^⟨αⱼ, dᵢhᵢ⟩ θⱼ` by which `Kᵢ` acts on the positive half is the scaling
+`θⱼ ↦ χ i j θⱼ` of the skew Leibniz rules. -/
+theorem zpow_pairing_root_simpleTorus_eq_cartanBraiding (i : ι) :
+    (fun j => q ^ D.pairing (D.root j) (D.simpleTorus i)) = cartanBraiding D q i :=
+  funext fun j => by rw [cartanBraiding_apply, zpow_pairing_simpleTorus]
+
 variable {q} in
 /-- The scalings of `Kᵢ` and `Kᵢ⁻¹` are mutually inverse. -/
 theorem cartanBraiding_mul_torusScale_simpleTorus (hq : q ≠ 0) (i : ι) :
