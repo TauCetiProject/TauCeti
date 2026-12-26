@@ -498,6 +498,14 @@ theorem stripEval_stripTracesMap (z : ℂ) (g : C.stripTraces) :
       C.sumLift (D.fstToSum.comp T₀) (D.sndToSum.comp T₁) h (C.stripEval z g) :=
   (IsBoundedAnalyticFamily.const T₀ T₁ h).stripEval_stripTracesMap z g
 
+omit [ContinuousAdd V] [T1Space V] [T1Space W] in
+/-- If `T₀` and `T₁` are both restrictions of one linear map `L` of the ambient spaces, they agree
+on the intersection, as `ComplexMethodSpace.map` requires. -/
+theorem fstToSum_interFst_eq_sndToSum_interSnd_of_embed_eq (L : V →ₗ[ℂ] W)
+    (h₀ : ∀ x, D.embed₀ (T₀ x) = L (C.embed₀ x)) (h₁ : ∀ x, D.embed₁ (T₁ x) = L (C.embed₁ x))
+    (x : C.inter) : D.fstToSum (T₀ (C.interFst x)) = D.sndToSum (T₁ (C.interSnd x)) := by
+  rw [fstToSum_eq_sndToSum_iff, h₀, h₁, C.embed₀_interFst]
+
 namespace ComplexMethodSpace
 
 variable (θ) in

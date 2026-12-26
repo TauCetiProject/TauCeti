@@ -142,6 +142,12 @@ theorem norm_ofMatrix_top_eq_norm (x : CStarMatrix n n ℂ) :
   exact ContinuousLinearMap.coe_injective
     (by rw [LinearMap.coe_toContinuousLinearMap, CStarMatrix.coe_toEuclideanCLM_eq_toEuclideanLin])
 
+/-- The Schatten gauge of the operator `x` on `EuclideanSpace ℂ n` is the Schatten norm of
+`x`. -/
+private theorem schattenGauge_toEuclideanCLM (x : Matrix n n ℂ) :
+    schattenGauge p (toEuclideanCLM (𝕜 := ℂ) x) = ENNReal.ofReal ‖ofMatrix n p x‖ := by
+  rw [schattenGauge_eq_ofReal_schatten, coe_toEuclideanCLM_eq_toEuclideanLin, norm_ofMatrix]
+
 /-! ### Unitary invariance -/
 
 /-- The Schatten norm of a matrix depends only on its singular values. -/
@@ -205,10 +211,8 @@ theorem norm_toLp_diag_le (x : Matrix n n ℂ) :
       toEuclideanCLM (𝕜 := ℂ) (diagonal fun i ↦ x i i) := by
     ext y j
     simp [P, e, EuclideanSpace.inner_single_left, Pi.single_apply, mulVec_diagonal, mul_comm]
-  rwa [hdiag, ENNReal.coe_one, one_mul, schattenGauge_eq_ofReal_schatten,
-    schattenGauge_eq_ofReal_schatten, coe_toEuclideanCLM_eq_toEuclideanLin,
-    coe_toEuclideanCLM_eq_toEuclideanLin, ← norm_ofMatrix, ← norm_ofMatrix,
-    ENNReal.ofReal_le_ofReal_iff (norm_nonneg _), norm_ofMatrix_diagonal] at h
+  rw [hdiag] at h
+  simpa [schattenGauge_toEuclideanCLM, eNorm_le_iff_norm_le] using h
 
 end SchattenMatrix
 
