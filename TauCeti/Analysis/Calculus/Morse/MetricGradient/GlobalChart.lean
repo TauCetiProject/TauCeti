@@ -80,18 +80,14 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   {G : E → E →L[ℝ] E} {f : E → ℝ} {x : E} {K : ℝ≥0} {c : ℝ}
 
-/-- **The time maps of a metric gradient flow are `C^n`.** If `f` is `C^(n+1)` with `n ≥ 1` and `G`
-is a `C^n` field of invertible operators such that `-metricGradient G f` is globally Lipschitz,
-then every time map of the flow of `-metricGradient G f` is `C^n`. -/
+/-- **The time maps of a metric gradient flow are `C^n`.** If `f` is `C^(n+1)` and `G` is a
+`C^n` field of invertible operators such that `-metricGradient G f` is globally Lipschitz, then
+every time map of the flow of `-metricGradient G f` is `C^n`, for every `n : ℕ∞`. -/
 theorem contDiff_flowOfLipschitz_neg_metricGradient_apply
-    (hV : LipschitzWith K (-metricGradient G f)) {n : ℕ} (hn : 1 ≤ n)
+    (hV : LipschitzWith K (-metricGradient G f)) {n : ℕ∞}
     (hf : ContDiff ℝ (n + 1) f) (hG : ContDiff ℝ n G) (hGi : ∀ y, (G y).IsInvertible) (t : ℝ) :
-    ContDiff ℝ n (flowOfLipschitz (-metricGradient G f) hV t) := by
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
-  have hfield : ContDiff ℝ (m + 1) (-metricGradient G f) := contDiff_iff_contDiffAt.2 fun y ↦
-    (ContDiffAt.metricGradient (n := m + 1) (by exact_mod_cast hf.contDiffAt)
-      (by exact_mod_cast hG.contDiffAt) (hGi y)).neg
-  exact_mod_cast contDiff_flowOfLipschitz_apply m _ hV hfield t
+    ContDiff ℝ n (flowOfLipschitz (-metricGradient G f) hV t) :=
+  contDiff_flowOfLipschitz_apply n _ hV (hf.metricGradient hG hGi).neg t
 
 namespace IsNondegenerateCriticalPoint
 
@@ -213,11 +209,12 @@ theorem exists_stableSet_chart_neg_metricGradient_hasFDerivAt_id
       (∀ z ∈ e.target, ContDiffAt ℝ n e.symm z) ∧
       ∀ z ∈ e.source, z ∈ Flow.stableSet (flowOfLipschitz (-metricGradient G f) hV) x ↔
         e z ∈ (-((G x).inverse ∘L hessianOperator f x)).stableSubspace := by
-  obtain ⟨P, hP, hPr, r, hr, ρ, hρ, g, C, hg, -, hgd, hgs, hPg, -, hset, hconv⟩ :=
+  obtain ⟨P, hP, hPr, r, hr, ρ, hρ, g, C, -, -, hgd, hgs, hPg, -, hset, hconv⟩ :=
     h.exists_localStableGraph_neg_metricGradient hn hf hG hc hGx
   -- The graph chart `z ↦ z - g (P z)` straightens the local stable graph onto `range P`.
   obtain ⟨q, hqs, -, -, hqd, hqC, hqCs, hqP⟩ :=
-    P.exists_projectionGraphChart_ball g hP hg.continuous hPg hgd hgs
+    P.exists_projectionGraphChart_ball g hP (fun v _ ↦ hPg v) hgd
+      (fun v hv ↦ hgs v (Metric.ball_subset_closedBall hv.2))
   obtain ⟨V, hVconf, hVo, hxV⟩ := _root_.mem_nhds_iff.1
     (h.eventually_forall_dist_le_of_mem_stableSet_neg_metricGradient hpos hV hd hG.continuousAt hc
       hGx hr)
@@ -255,7 +252,7 @@ theorem exists_unstableSet_chart_neg_metricGradient_hasFDerivAt_id
       (∀ z ∈ e.target, ContDiffAt ℝ n e.symm z) ∧
       ∀ z ∈ e.source, z ∈ Flow.unstableSet (flowOfLipschitz (-metricGradient G f) hV) x ↔
         e z ∈ (-((G x).inverse ∘L hessianOperator f x)).unstableSubspace := by
-  obtain ⟨P, hP, hPr, r, hr, ρ, hρ, g, C, hg, -, hgd, hgs, hPg, -, hset, hconv⟩ :=
+  obtain ⟨P, hP, hPr, r, hr, ρ, hρ, g, C, -, -, hgd, hgs, hPg, -, hset, hconv⟩ :=
     h.exists_localUnstableGraph_neg_metricGradient hn hf hG hc hGx
   -- The graph chart `z ↦ z - g (Q z)` straightens the local unstable graph onto `range Q`, for the
   -- complementary projection `Q = 1 - P`.
@@ -264,7 +261,8 @@ theorem exists_unstableSet_chart_neg_metricGradient_hasFDerivAt_id
     rw [hQ, ← ContinuousLinearMap.one_def]
     exact hP.one_sub
   obtain ⟨q, hqs, -, -, hqd, hqC, hqCs, hqP⟩ :=
-    Q.exists_projectionGraphChart_ball g hQi hg.continuous hPg hgd hgs
+    Q.exists_projectionGraphChart_ball g hQi (fun v _ ↦ hPg v) hgd
+      (fun v hv ↦ hgs v (Metric.ball_subset_closedBall hv.2))
   obtain ⟨V, hVconf, hVo, hxV⟩ := _root_.mem_nhds_iff.1
     (h.eventually_forall_dist_le_of_mem_unstableSet_neg_metricGradient hpos hV hd hG.continuousAt hc
       hGx hr)
@@ -310,7 +308,7 @@ theorem exists_stableSet_chart_neg_metricGradient (h : IsNondegenerateCriticalPo
       (hf.differentiable (by simp)) hG.contDiffAt hc hGx
   obtain ⟨T, hT⟩ := ((Flow.mem_stableSet.1 hy).eventually (e.open_source.mem_nhds hxe)).exists
   exact exists_chart_of_isInvariant
-    (contDiff_flowOfLipschitz_neg_metricGradient_apply hV hn hf hG hGi)
+    (contDiff_flowOfLipschitz_neg_metricGradient_apply hV hf hG hGi)
     (Flow.isInvariant_stableSet _ x) heC heCs heS hT
 
 /-- **The unstable set of a metric gradient flow is an embedded `C^n` submanifold.** The
@@ -336,7 +334,7 @@ theorem exists_unstableSet_chart_neg_metricGradient (h : IsNondegenerateCritical
   obtain ⟨T, hT⟩ :=
     ((Flow.mem_unstableSet.1 hy).eventually (e.open_source.mem_nhds hxe)).exists
   exact exists_chart_of_isInvariant
-    (contDiff_flowOfLipschitz_neg_metricGradient_apply hV hn hf hG hGi)
+    (contDiff_flowOfLipschitz_neg_metricGradient_apply hV hf hG hGi)
     (Flow.isInvariant_unstableSet _ x) heC heCs heS hT
 
 end IsNondegenerateCriticalPoint

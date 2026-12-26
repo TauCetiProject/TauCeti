@@ -43,8 +43,10 @@ fact that filtered colimits of flat modules are flat.
   diagram of étale algebras is ind-étale.
 * `TauCeti.Algebra.IndEtale.of_etale`: an étale algebra is ind-étale.
 * `TauCeti.Algebra.IndEtale.of_equiv`: being ind-étale is invariant under isomorphism.
-* `TauCeti.Algebra.IndEtale.exists_etale_aeval_eq_zero`: a polynomial equation satisfied by
-  finitely many elements of an ind-étale algebra is already satisfied at an étale stage.
+* `TauCeti.Algebra.IndEtale.exists_etale_forall_aeval_eq_zero`: finitely many polynomial
+  equations satisfied by finitely many elements of an ind-étale algebra are already satisfied at
+  an étale stage; `TauCeti.Algebra.IndEtale.exists_etale_aeval_eq_zero` is the case of one
+  equation.
 * `TauCeti.Algebra.IndEtale.flat`: an ind-étale algebra is flat (Stacks, Lemma 10.39.3 (05UU)).
 * `TauCeti.Algebra.IndEtale.isAlgebraic`: an ind-étale algebra over a domain is algebraic, as
   étale algebras are quasi-finite.
@@ -108,6 +110,30 @@ instance of_etale [Algebra.Etale R S] : IndEtale R S :=
 theorem of_equiv [IndEtale R S] (e : S ≃ₐ[R] S') : IndEtale R S' :=
   ⟨ObjectProperty.prop_of_iso _ (CommAlgCat.isoMk e) (IndEtale.ind_etale (R := R) (S := S))⟩
 
+/-- **Systems of equations in an ind-étale algebra are solved at an étale stage.** If finitely
+many elements `x` of an ind-étale `R`-algebra `S` satisfy finitely many polynomial equations
+`P k (x) = 0` with coefficients in `R`, then there are an étale `R`-algebra `D`, an `R`-algebra map
+`g : D → S` and elements `y` of `D` with `g ∘ y = x` and `P k (y) = 0` for every `k`. -/
+theorem exists_etale_forall_aeval_eq_zero [IndEtale R S] {ι κ : Type*} [Finite ι] [Finite κ]
+    (x : ι → S) (P : κ → MvPolynomial ι R) (hP : ∀ k, MvPolynomial.aeval x (P k) = 0) :
+    ∃ (D : Type u) (_ : CommRing D) (_ : Algebra R D) (_ : Algebra.Etale R D) (g : D →ₐ[R] S)
+      (y : ι → D), g ∘ y = x ∧ ∀ k, MvPolynomial.aeval y (P k) = 0 := by
+  obtain ⟨J, _, _, pres, hD⟩ := IndEtale.ind_etale (R := R) (S := S)
+  -- Lift `x` to a stage `k` of the presentation.
+  obtain ⟨k, y, hy⟩ := Limits.Concrete.isColimit_exists_rep_fin pres.diag pres.isColimit x
+  have hy' : (pres.ι.app k).hom ∘ y = x := funext hy
+  -- Each `P c (y)` maps to `P c (x) = 0` in the colimit, so they all vanish at a later stage `l`.
+  obtain ⟨l, f, hf⟩ := Limits.Concrete.isColimit_exists_of_rep_eq_fin pres.diag pres.isColimit
+    (x := fun c ↦ MvPolynomial.aeval y (P c)) (y := 0) fun c ↦ by
+      rw [Pi.zero_apply, MvPolynomial.comp_aeval_apply, map_zero, ← hP c]
+      exact congrArg (MvPolynomial.aeval · (P c)) hy'
+  refine ⟨pres.diag.obj l, inferInstance, inferInstance, hD l, (pres.ι.app l).hom,
+    (pres.diag.map f).hom ∘ y, ?_, fun c ↦ ?_⟩
+  · ext i
+    simp [← hy']
+  · have h := hf c
+    rwa [Pi.zero_apply, map_zero, MvPolynomial.comp_aeval_apply] at h
+
 /-- **Equations in an ind-étale algebra are solved at an étale stage.** If finitely many elements
 `x` of an ind-étale `R`-algebra `S` satisfy a polynomial equation `P(x) = 0` with coefficients in
 `R`, then there are an étale `R`-algebra `D`, an `R`-algebra map `g : D → S` and elements `y` of
@@ -116,20 +142,9 @@ theorem exists_etale_aeval_eq_zero [IndEtale R S] {ι : Type*} [Finite ι] (x : 
     (P : MvPolynomial ι R) (hP : MvPolynomial.aeval x P = 0) :
     ∃ (D : Type u) (_ : CommRing D) (_ : Algebra R D) (_ : Algebra.Etale R D) (g : D →ₐ[R] S)
       (y : ι → D), g ∘ y = x ∧ MvPolynomial.aeval y P = 0 := by
-  obtain ⟨J, _, _, pres, hD⟩ := IndEtale.ind_etale (R := R) (S := S)
-  -- Lift `x` to a stage `k` of the presentation.
-  obtain ⟨k, y, hy⟩ := Limits.Concrete.isColimit_exists_rep_fin pres.diag pres.isColimit x
-  have hy' : (pres.ι.app k).hom ∘ y = x := funext hy
-  -- `P(y)` maps to `P(x) = 0` in the colimit, so it vanishes at a later stage `l`.
-  obtain ⟨l, f, f', hf⟩ := Limits.Concrete.isColimit_exists_of_rep_eq pres.diag pres.isColimit
-    (MvPolynomial.aeval y P) 0 <| by
-      rw [MvPolynomial.comp_aeval_apply, map_zero, ← hP]
-      exact congrArg (MvPolynomial.aeval · P) hy'
-  refine ⟨pres.diag.obj l, inferInstance, inferInstance, hD l, (pres.ι.app l).hom,
-    (pres.diag.map f).hom ∘ y, ?_, ?_⟩
-  · ext i
-    simp [← hy']
-  · rwa [map_zero, MvPolynomial.comp_aeval_apply] at hf
+  obtain ⟨D, _, _, _, g, y, hy, hP⟩ :=
+    exists_etale_forall_aeval_eq_zero x (fun _ : Unit ↦ P) fun _ ↦ hP
+  exact ⟨D, inferInstance, inferInstance, inferInstance, g, y, hy, hP ()⟩
 
 /-- An ind-étale algebra is flat: it is a filtered colimit of étale, hence flat, modules. -/
 instance flat [IndEtale R S] : Module.Flat R S := by

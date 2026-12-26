@@ -381,9 +381,7 @@ private theorem forall_mem_normalizer_diagonalTorus_or_natCard_projectiveImage_d
       (exists_eq_diagGL_mul_permutationGL_of_forall_ne fun i j hij ↦ ⟨![a, b], ?_, ?_⟩)
     · obtain ⟨h01, h10⟩ := hdiag _ (Subgroup.Normal.conj_mem x₀ hx₀ g)
       rw [← hρx₀, ← map_inv, ← map_mul, ← map_mul, mem_diagonalTorus_iff]
-      intro k l hkl
-      fin_cases k <;> fin_cases l
-      exacts [absurd rfl hkl, h01, h10, absurd rfl hkl]
+      exact isDiag_fin_two_iff.mpr ⟨h01, h10⟩
     · fin_cases i <;> fin_cases j <;> simp [hab, hab.symm] at hij ⊢
   · -- Some `y ∈ N` is antidiagonal: then `b = -a` and we are in the Klein four case.
     push Not at hdiag

@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.EllipticCurve.Weierstrass
 public import Mathlib.RingTheory.LaurentSeries
 public import TauCeti.NumberTheory.ArithmeticFunction.Sigma.Congruence
 public import TauCeti.NumberTheory.ArithmeticFunction.Sigma.Series
+public import TauCeti.RingTheory.HahnSeries.Map
 
 /-!
 # The Tate curve over `ℤ⟦q⟧`
@@ -34,6 +35,8 @@ The formal invariants are those of the Tate curve as an elliptic curve over the 
 
 * `TauCeti.divisorSumSeries k`: the series `s_k(q) = ∑_{n ≥ 1} σ_k(n) qⁿ` in `ℤ⟦q⟧`.
 * `TauCeti.tateCurve`: the Tate curve, a Weierstrass curve over `ℤ⟦q⟧`.
+* `TauCeti.tateCurveLaurent R`: the Tate curve over the Laurent series ring `R⸨q⸩` of a
+  commutative ring `R`. It is elliptic.
 
 ## Main results
 
@@ -276,6 +279,85 @@ theorem exists_tateCurve_j_eq :
       LaurentSeries.coe_algebraMap]
     simp only [map_mul, map_pow]
     ring
+
+/-! ### The Tate curve over `R⸨q⸩` -/
+
+section Laurent
+
+variable (R : Type*) [CommRing R]
+
+/-- The Tate curve `Tate(q)` over the Laurent series ring `R⸨q⸩`: the Tate curve over `ℤ⸨q⸩` with
+its coefficients mapped to `R`. -/
+noncomputable def tateCurveLaurent : WeierstrassCurve R⸨X⸩ :=
+  (tateCurve.baseChange ℤ⸨X⸩).map (HahnSeries.mapRingHom (Int.castRingHom R))
+
+/-- The defining formula for `tateCurveLaurent`. -/
+theorem tateCurveLaurent_def : tateCurveLaurent R =
+    (tateCurve.baseChange ℤ⸨X⸩).map (HahnSeries.mapRingHom (Int.castRingHom R)) := (rfl)
+
+/-- The Tate curve over `R⸨q⸩` is the image of the formal Tate curve under
+`ℤ⟦q⟧ → R⟦q⟧ ⊆ R⸨q⸩`. -/
+theorem tateCurveLaurent_eq_map : tateCurveLaurent R =
+    tateCurve.map ((HahnSeries.ofPowerSeries ℤ R).comp (map (Int.castRingHom R))) := by
+  rw [tateCurveLaurent, WeierstrassCurve.baseChange, WeierstrassCurve.map_map]
+  congr 1
+  refine RingHom.ext fun f ↦ ?_
+  simp only [RingHom.comp_apply, LaurentSeries.coe_algebraMap, HahnSeries.mapRingHom_apply,
+    HahnSeries.map_ofPowerSeries]
+
+/-- The Tate curve over `R⸨q⸩` is elliptic, since it is so over `ℤ⸨q⸩`. -/
+instance isElliptic_tateCurveLaurent : (tateCurveLaurent R).IsElliptic := by
+  rw [tateCurveLaurent]
+  infer_instance
+
+@[simp] theorem tateCurveLaurent_a₁ : (tateCurveLaurent R).a₁ = 1 := by
+  simp [tateCurveLaurent_eq_map]
+
+@[simp] theorem tateCurveLaurent_a₂ : (tateCurveLaurent R).a₂ = 0 := by
+  simp [tateCurveLaurent_eq_map]
+
+@[simp] theorem tateCurveLaurent_a₃ : (tateCurveLaurent R).a₃ = 0 := by
+  simp [tateCurveLaurent_eq_map]
+
+/-- The coefficient `a₄` over `R⸨q⸩` is the image of the formal coefficient. -/
+@[simp]
+theorem tateCurveLaurent_a₄ :
+    (tateCurveLaurent R).a₄ = (map (Int.castRingHom R) tateCurve.a₄ : R⟦X⟧) := by
+  rw [tateCurveLaurent_eq_map, WeierstrassCurve.map_a₄, RingHom.comp_apply]
+
+/-- The coefficient `a₆` over `R⸨q⸩` is the image of the formal coefficient. -/
+@[simp]
+theorem tateCurveLaurent_a₆ :
+    (tateCurveLaurent R).a₆ = (map (Int.castRingHom R) tateCurve.a₆ : R⟦X⟧) := by
+  rw [tateCurveLaurent_eq_map, WeierstrassCurve.map_a₆, RingHom.comp_apply]
+
+/-- The invariant `c₄` over `R⸨q⸩` is the image of the formal invariant. -/
+@[simp]
+theorem tateCurveLaurent_c₄ :
+    (tateCurveLaurent R).c₄ = (map (Int.castRingHom R) tateCurve.c₄ : R⟦X⟧) := by
+  rw [tateCurveLaurent_eq_map, WeierstrassCurve.map_c₄, RingHom.comp_apply]
+
+/-- The invariant `c₆` over `R⸨q⸩` is the image of the formal invariant. -/
+@[simp]
+theorem tateCurveLaurent_c₆ :
+    (tateCurveLaurent R).c₆ = (map (Int.castRingHom R) tateCurve.c₆ : R⟦X⟧) := by
+  rw [tateCurveLaurent_eq_map, WeierstrassCurve.map_c₆, RingHom.comp_apply]
+
+/-- The discriminant over `R⸨q⸩` is the image of the formal discriminant. -/
+@[simp]
+theorem tateCurveLaurent_Δ :
+    (tateCurveLaurent R).Δ = (map (Int.castRingHom R) tateCurve.Δ : R⟦X⟧) := by
+  rw [tateCurveLaurent_eq_map, WeierstrassCurve.map_Δ, RingHom.comp_apply]
+
+variable {R} in
+/-- The Tate curve over Laurent series is compatible with ring homomorphisms `R → S`. -/
+@[simp]
+theorem map_tateCurveLaurent {S : Type*} [CommRing S] (f : R →+* S) :
+    (tateCurveLaurent R).map (HahnSeries.mapRingHom f) = tateCurveLaurent S := by
+  rw [tateCurveLaurent, WeierstrassCurve.map_map, ← HahnSeries.mapRingHom_comp,
+    RingHom.ext_int (f.comp (Int.castRingHom R)) (Int.castRingHom S), tateCurveLaurent]
+
+end Laurent
 
 end TauCeti
 

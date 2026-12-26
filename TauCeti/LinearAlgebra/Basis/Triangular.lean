@@ -34,7 +34,7 @@ gives the same for a preordered index type and the `b j` with `j < i`. In the sa
 endomorphism `f` with each `f (b j) - c j • b j` in the span of the earlier basis vectors has an
 upper-triangular matrix in `b` with diagonal `c`. Conversely, an endomorphism whose matrix in `b` is
 upper triangular maps every member of the flag of `b` into itself, and onto itself if the
-determinant of the matrix is a unit.
+determinant of the matrix is a unit or, over a field, if it is injective on that member.
 
 ## Main results
 
@@ -56,6 +56,8 @@ determinant of the matrix is a unit.
   triangular.
 * `Matrix.IsUpperTriangular.map_toLin_flag`: `U (b.flag k) = b.flag k` when moreover `det U` is a
   unit.
+* `Matrix.IsUpperTriangular.map_toLin_flag_of_disjoint_ker`: over a field, the same as soon as `U`
+  is injective on `b.flag k`.
 -/
 
 public section
@@ -243,6 +245,18 @@ theorem _root_.Matrix.IsUpperTriangular.map_toLin_flag [CommRing R] [AddCommMono
   refine ⟨Matrix.toLin b b U⁻¹ x, hinv.flag_le_comap_toLin b k hx, ?_⟩
   rw [← LinearMap.comp_apply, ← Matrix.toLin_mul, Matrix.mul_nonsing_inv U hdet, Matrix.toLin_one,
     LinearMap.id_apply]
+
+/-- An upper triangular matrix over a field, read in a basis `b` indexed by `Fin n`, maps a member
+of the flag of `b` onto itself as soon as it is injective on it. -/
+theorem _root_.Matrix.IsUpperTriangular.map_toLin_flag_of_disjoint_ker {K V : Type*} [Field K]
+    [AddCommGroup V] [Module K V] (b : Basis (Fin n) K V) {U : Matrix (Fin n) (Fin n) K}
+    (hU : U.IsUpperTriangular) {k : Fin (n + 1)}
+    (hk : Disjoint (b.flag k) (LinearMap.ker (Matrix.toLin b b U))) :
+    (b.flag k).map (Matrix.toLin b b U) = b.flag k := by
+  have := Module.Finite.of_basis b
+  refine Submodule.eq_of_le_of_finrank_eq (map_le_iff_le_comap.2 (hU.flag_le_comap_toLin b k)) ?_
+  rw [← LinearMap.range_domRestrict,
+    LinearMap.finrank_range_of_inj (LinearMap.injective_domRestrict_iff.2 hk)]
 
 variable [CommRing R] [AddCommGroup M] [Module R M]
   (b : Basis (Fin n) R M) {f : M →ₗ[R] M} {c : Fin n → R}
