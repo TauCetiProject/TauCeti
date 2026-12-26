@@ -65,7 +65,7 @@ theorem isHodgeGeneric_iff_of_comp_eq_zsmul (P : Polarization hℂ hs) (P' : Pol
     (by rw [LinearMap.comp_smul, hFG, smul_smul, inv_mul_cancel₀ hm', one_smul])
     (by rw [LinearMap.smul_comp, hGF, smul_smul, inv_mul_cancel₀ hm', one_smul])
   refine isHodgeGeneric_iff_of_linearEquiv P P' hℚ h'ℚ E ?_
-  have hE : E.toLinearMap = F := LinearMap.ext fun _ ↦ rfl
+  have hE : E.toLinearMap = F := LinearEquiv.toLinearMap_ofLinearMap _ _ _ _
   rw [hE, rationalMapToComplex_lift, ← HodgeStructure.Hom.toLinearMap_def]
   exact f.isMorphism
 

@@ -6,24 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Hodge.WeightOne.ComplexTorus
-import Mathlib.Analysis.InnerProductSpace.TwoDim
-import TauCeti.Algebra.Module.ZLattice.BilinForm
-import TauCeti.Algebra.Module.ZLattice.Rank
+import TauCeti.Analysis.Complex.AppellHumbert.ComplexLattice
+import TauCeti.Analysis.Complex.AppellHumbert.Pullback
 import TauCeti.Geometry.Hodge.SelfDuality
 import TauCeti.Geometry.Hodge.WeightOne.RiemannForm.Homological
-import TauCeti.LinearAlgebra.BilinearMap.Multilinear
-import TauCeti.LinearAlgebra.Determinant.Cons
 
 /-!
 # One-dimensional complex tori are polarizable
 
 A complex torus `E / Λ` of dimension at most one has a Riemann form. In dimension zero it is zero.
-In dimension one it is, in a basis `(ω₁, ω₂)` of the lattice, the determinant form or its negative,
-the sign being opposite to that of `Im(conj ω₁ * ω₂)`: on `E ≃ ℂ` the real extension of the
-determinant form is `(v, w) ↦ Im(conj v * w) / Im(conj ω₁ * ω₂)`, and the real extension `E_ℝ` of a
-Riemann form satisfies `E_ℝ(i v, v) > 0` for `v ≠ 0`. Hence the weight-one Hodge structure on the
-first cohomology of `E / Λ` is polarizable. In higher dimension a general complex torus has no
-Riemann form.
+In dimension one it is the Riemann form `E(v, w) = Im(v * conj w) / A` of the lattice in `E ≃ ℂ`, of
+covolume `A` (`ZLattice.sigmaSignData`): it is integral on the lattice, and
+`E(i v, v) = |v|² / A > 0` for `v ≠ 0`. Hence the weight-one Hodge structure on the first cohomology
+of `E / Λ` is polarizable. In higher dimension a general complex torus has no Riemann form.
 
 ## Main results
 
@@ -41,31 +36,11 @@ Riemann form.
 public section
 
 open Module
-open scoped ComplexConjugate
 
 namespace TauCeti.ComplexTorus
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
   (Λ : Submodule ℤ E) [DiscreteTopology Λ] [IsZLattice ℝ Λ]
-
-/-- For a complex-linear isomorphism `L : E ≃ ℂ`, an alternating integral form on `Λ` that is a
-negative multiple of `Im(conj (L x) * L y)` is a Riemann form. -/
-private theorem isRiemannForm_of_im_conj_mul (L : E ≃ₗ[ℂ] ℂ) {ω : LinearMap.BilinForm ℝ E}
-    (hω : ∀ v w, ω v w = (conj (L v) * L w).im) {B : LinearMap.BilinForm ℤ Λ} (hBalt : B.IsAlt)
-    {c : ℝ} (hc : c < 0) (hB : ∀ x y : Λ, ω x y = c * B x y) :
-    (almostComplexStructure Λ).IsRiemannForm B := by
-  have h (v w : E) : c * realForm Λ B v w = (conj (L v) * L w).im := by
-    rw [← hω, ZLattice.bilinForm_ext Λ (ω := ω) (ω' := c • realForm Λ B) fun x y ↦ by simp [hB]]
-    simp
-  refine (isRiemannForm_iff Λ B).2 ⟨hBalt, fun v w ↦ mul_left_cancel₀ hc.ne ?_, fun v hv ↦ ?_⟩
-  · simp [h]
-  · have hpos : 0 < Complex.normSq (L v) :=
-      Complex.normSq_pos.2 ((LinearEquiv.map_ne_zero_iff L).2 hv)
-    have h' : c * realForm Λ B (Complex.I • v) v = -Complex.normSq (L v) := by
-      rw [h, Complex.normSq_apply]
-      simp
-      ring
-    exact pos_of_mul_neg_right (by rw [h']; exact neg_neg_of_pos hpos) hc.le
 
 /-- **A complex torus of dimension at most one has a Riemann form.** -/
 theorem exists_isRiemannForm_of_finrank_le_one (hE : finrank ℂ E ≤ 1) :
@@ -75,42 +50,36 @@ theorem exists_isRiemannForm_of_finrank_le_one (hE : finrank ℂ E ≤ 1) :
     exact ⟨0, (isRiemannForm_iff Λ 0).2 ⟨LinearMap.BilinForm.isAlt_zero,
       fun v w ↦ by rw [Subsingleton.elim (Complex.I • v) v, Subsingleton.elim (Complex.I • w) w],
       fun v hv ↦ (hv (Subsingleton.elim v 0)).elim⟩⟩
-  have := ZLattice.module_free ℝ Λ
-  have := ZLattice.module_finite ℝ Λ
-  let L : E ≃ₗ[ℂ] ℂ := LinearEquiv.ofFinrankEq E ℂ (by rw [hE, finrank_self])
-  let b : Basis (Fin 2) ℤ Λ :=
-    finBasisOfFinrankEq ℤ Λ (by rw [ZLattice.finrank_eq_two_mul_finrank_complex, hE])
-  -- The real form `Im(conj v * w)`, the oriented area on `ℂ`.
-  have := Complex.finrank_real_complex_fact
-  let ω : LinearMap.BilinForm ℝ E := Complex.orientation.areaForm.compl₁₂
-    (L.restrictScalars ℝ).toLinearMap (L.restrictScalars ℝ).toLinearMap
-  have hω (v w : E) : ω v w = (conj (L v) * L w).im := Complex.areaForm (L v) (L w)
-  have hωself (v : E) : ω v v = 0 := Complex.orientation.areaForm_apply_self (L v)
-  have hωswap (v w : E) : ω w v = -ω v w := Complex.orientation.areaForm_swap (L w) (L v)
-  -- The determinant form in the basis `b`.
-  let D : LinearMap.BilinForm ℤ Λ := b.det.toMultilinearMap.toBilinMap
-  have hD (x y : Λ) : D x y = b.repr x 0 * b.repr y 1 - b.repr x 1 * b.repr y 0 := by
-    rw [MultilinearMap.toBilinMap_apply]
-    exact b.det_vecCons_fin_two x y
-  have hDalt : D.IsAlt := AlternatingMap.isAlt_toBilinMap _
-  set d : ℝ := ω (b 0) (b 1) with hd
-  have hωD (x y : Λ) : ω x y = d * D x y := by
-    have hb (z : Λ) : (z : E) = b.repr z 0 • (b 0 : E) + b.repr z 1 • (b 1 : E) := by
-      conv_lhs => rw [← b.sum_repr z, Fin.sum_univ_two]
-      rw [Submodule.coe_add, Submodule.coe_smul, Submodule.coe_smul]
-    rw [hb x, hb y, hD, hd]
-    simp only [map_add, map_zsmul, LinearMap.add_apply, LinearMap.smul_apply, zsmul_eq_mul, hωself,
-      hωswap (b 0) (b 1)]
-    push_cast
-    ring
-  have hd0 : d ≠ 0 := fun h0 ↦ by
-    have h := ZLattice.bilinForm_ext Λ (ω := ω) (ω' := 0) fun x y ↦ by simp [hωD, h0]
-    have h' := hω (L.symm 1) (L.symm Complex.I)
-    simp [h] at h'
-  rcases hd0.lt_or_gt with h | h
-  · exact ⟨D, isRiemannForm_of_im_conj_mul Λ L hω hDalt h hωD⟩
-  · exact ⟨-D, isRiemannForm_of_im_conj_mul Λ L hω hDalt.neg (neg_neg_of_pos h)
-      fun x y ↦ by simp [hωD]⟩
+  -- The Appell–Humbert datum of the corresponding lattice in `ℂ`, pulled back to `E`, is positive.
+  obtain ⟨D, hD⟩ : ∃ D : AppellHumbertData Λ, D.IsPositive := by
+    let L : E ≃L[ℂ] ℂ :=
+      (LinearEquiv.ofFinrankEq E ℂ (by rw [hE, finrank_self])).toContinuousLinearEquiv
+    let e : ℂ ≃L[ℝ] E := (L.symm.toLinearEquiv.restrictScalars ℝ).toContinuousLinearEquiv
+    let Λ' : Submodule ℤ ℂ := _root_.ZLattice.comap ℝ Λ e.toLinearMap
+    have hL : Set.MapsTo (L : E →L[ℂ] ℂ) Λ Λ' := fun x hx ↦ by
+      simpa [Λ', e, _root_.ZLattice.comap] using hx
+    refine ⟨(_root_.ZLattice.sigmaSignData Λ').pullback L hL,
+      (AppellHumbertData.isPositive_iff _).2 fun v hv ↦ ?_⟩
+    rw [AppellHumbertData.riemannForm_pullback_apply, map_smul]
+    exact (_root_.ZLattice.isPositive_sigmaSignData Λ').pos ((map_ne_zero_iff L L.injective).2 hv)
+  -- Its Riemann form is integral on `Λ`, hence the real extension of an integral form.
+  let B : LinearMap.BilinForm ℤ Λ :=
+    (D.riemannForm.dualSubmoduleToDual Λ).comp (Submodule.inclusion D.le_dualSubmodule)
+  have hB (x y : Λ) : (B x y : ℝ) = D.riemannForm x y := by
+    simpa [B] using
+      D.riemannForm.dualSubmodulePairing_spec (Submodule.inclusion D.le_dualSubmodule x) y
+  have hreal : realForm Λ B = D.riemannForm :=
+    LinearMap.ext_on (IsZLattice.span_top (K := ℝ) (L := Λ)) fun x hx ↦
+      LinearMap.ext_on (IsZLattice.span_top (K := ℝ) (L := Λ)) fun y hy ↦
+        (realForm_coe Λ B ⟨x, hx⟩ ⟨y, hy⟩).trans (hB ⟨x, hx⟩ ⟨y, hy⟩)
+  refine ⟨B, (isRiemannForm_iff Λ B).2 ⟨fun x ↦ ?_, fun v w ↦ ?_, fun v hv ↦ ?_⟩⟩
+  · exact_mod_cast (hB x x).trans (D.riemannForm_self x)
+  · have h := D.form.riemannForm_I_smul_comm D.re_form_comm v (Complex.I • w)
+    rw [← D.riemannForm_eq_form_riemannForm] at h
+    rw [hreal, h, smul_smul, Complex.I_mul_I, neg_one_smul, map_neg, LinearMap.neg_apply,
+      ← D.riemannForm_swap]
+  · rw [hreal]
+    exact hD.pos hv
 
 /-- **The first cohomology of a complex torus of dimension at most one is polarizable.** -/
 theorem isPolarizable_cohomological_of_finrank_le_one (hE : finrank ℂ E ≤ 1) {Λℂ : Type*}
@@ -123,6 +92,7 @@ theorem isPolarizable_cohomological_of_finrank_le_one (hE : finrank ℂ E ≤ 1)
   have := ZLattice.module_finite ℝ Λ
   obtain ⟨B, hB⟩ := exists_isRiemannForm_of_finrank_le_one Λ hE
   rw [AlmostComplexStructure.RiemannForm.cohomological_def]
+  -- The weight of the dual, `-(-1)`, is `1` by evaluation.
   exact Hodge.Polarization.isPolarizable ⟨_, hB.isPolarization_homological hℂ⟩ |>.dual
 
 end TauCeti.ComplexTorus

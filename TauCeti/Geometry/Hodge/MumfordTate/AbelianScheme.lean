@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.AbelianScheme.Isogeny.Basic
 public import TauCeti.AlgebraicGeometry.AbelianScheme.Product
 public import TauCeti.Geometry.Hodge.MumfordTate.HodgeGeneric
 public import TauCeti.Geometry.Hodge.WeightOne.AbelianScheme
+import TauCeti.Algebra.Module.LinearMap.Basic
 import TauCeti.Geometry.Hodge.HodgeForm
 import TauCeti.Geometry.Hodge.MumfordTate.Elliptic
 import TauCeti.Geometry.Hodge.MumfordTate.HodgeGeneric.Dual
@@ -216,14 +217,6 @@ theorem isHodgeGeneric_iff_of_isUniformization {V : Type*} [NormedAddCommGroup V
 
 /-! ### Isogenies -/
 
-/-- A map of lattices with a left inverse up to a nonzero integer is injective. -/
-private theorem injective_of_comp_eq_zsmul {M N : Type*} [AddCommGroup M]
-    [Module.IsTorsionFree ℤ M] [AddCommGroup N] {f : M →ₗ[ℤ] N} {g : N →ₗ[ℤ] M} {m : ℤ}
-    (hm : m ≠ 0) (h : g ∘ₗ f = m • LinearMap.id) : Function.Injective f :=
-  .of_comp (f := g) <| by
-    rw [← LinearMap.coe_comp, h]
-    exact smul_right_injective M hm
-
 /-- One direction of `isHodgeGeneric_iff_of_isIsogeny`, for a homomorphism invertible up to a
 nonzero integer on the period lattices. -/
 private theorem IsHodgeGeneric.of_comp_eq_zsmul (h : A.IsHodgeGeneric) (f : A ⟶ B) (g : B ⟶ A)
@@ -235,7 +228,8 @@ private theorem IsHodgeGeneric.of_comp_eq_zsmul (h : A.IsHodgeGeneric) (f : A �
   refine ⟨?_, P', (polarization_isHodgeGeneric_iff _ _ P P' f _ hm hgf hfg).2 hP⟩
   -- The map of period lattices is injective, so the rank of the lattice of `A` is at most that of
   -- `B`.
-  have hle := LinearMap.finrank_le_finrank_of_injective (injective_of_comp_eq_zsmul hm hgf)
+  have hle := LinearMap.finrank_le_finrank_of_injective
+    (LinearMap.injective_of_comp_eq_smul_id (.of_ne_zero hm) hgf)
   rw [finrank_periodLattice, finrank_periodLattice] at hle
   omega
 
@@ -295,7 +289,8 @@ theorem not_isHodgeGeneric_prod (hA : 0 < A.relativeDimension (IsLocalRing.close
     rw [LinearMap.comp_apply, h₁, zero_smul, LinearMap.zero_apply] at h₂
     exact hx (by rw [← h₁ x, h₂, map_zero])
   · -- The projection is injective on lattices, against the ranks.
-    have hle := LinearMap.finrank_le_finrank_of_injective (injective_of_comp_eq_zsmul hm0 hm')
+    have hle := LinearMap.finrank_le_finrank_of_injective
+      (LinearMap.injective_of_comp_eq_smul_id (.of_ne_zero hm0) hm')
     omega
 
 /-! ### Elliptic curves -/
@@ -323,7 +318,8 @@ theorem isHodgeGeneric_iff_of_basis {e : ℂ →+ Additive (Points (R := ℂ) A.
   let Φ : Realification e.ker.toIntSubmodule ≃ₗ[ℝ] ℂ :=
     (ZLattice.baseChangeEquiv ℝ e.ker.toIntSubmodule).trans
       ((LinearEquiv.smulOfNeZero ℂ ℂ (b 0 : ℂ)⁻¹ (inv_ne_zero hb)).restrictScalars ℝ)
-  have hΦ (x) : Φ x = (b 0 : ℂ)⁻¹ * ZLattice.baseChangeEquiv ℝ e.ker.toIntSubmodule x := rfl
+  have hΦ (x) : Φ x = (b 0 : ℂ)⁻¹ * ZLattice.baseChangeEquiv ℝ e.ker.toIntSubmodule x := by
+    simp [Φ]
   rw [isHodgeGeneric_iff_of_isUniformization h hjℚ P, finrank_self, and_iff_right one_pos]
   have key (D : HodgeStructure (isBaseChange_dualLatticeMap hjℂ) 1)
       (hD : D = AlmostComplexStructure.RiemannForm.cohomological h.almostComplexStructure hjℂ)
