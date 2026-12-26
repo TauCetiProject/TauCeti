@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Distributions.Gaussian.Coordinate
+public import TauCeti.Probability.Distributions.Gaussian.Coordinate.Basic
 public import TauCeti.Probability.GaussianMarkov.Improper
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.LinearAlgebra.Matrix.Diagonal
