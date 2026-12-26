@@ -461,6 +461,12 @@ def cubeConn (S : Scheme.{u}) (i : Fin (n + 1)) :
   homOfVector (𝔸(ULift.{u} (Fin (n + 2)); S) ↘ S) fun j ↦
     Fin.contractNth i.castSucc (fun x y ↦ x + y - x * y) (fun k ↦ coord S (ULift.up k)) j.down
 
+/-- The coordinate formula defining a connection map via the universal property of affine space. -/
+lemma cubeConn_def (i : Fin (n + 1)) :
+    cubeConn S i = homOfVector (𝔸(ULift.{u} (Fin (n + 2)); S) ↘ S) (fun j ↦
+      Fin.contractNth i.castSucc (fun x y ↦ x + y - x * y) (fun k ↦ coord S (ULift.up k)) j.down) :=
+  (rfl)
+
 instance (i : Fin (n + 1)) : (cubeConn S i).IsOver S where
   comp_over := homOfVector_over _ _
 
