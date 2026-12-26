@@ -15,7 +15,6 @@ import TauCeti.Algebra.Coalgebra.Comodule.Weight.PointsAction
 import TauCeti.GroupTheory.GroupAction.Period
 import TauCeti.LinearAlgebra.Basis.LinearMap
 import TauCeti.LinearAlgebra.Contraction.FractionRing
-import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.Isocrystal.WeaklyAdmissible.WeightBasis
 
 /-!
@@ -145,8 +144,7 @@ private theorem sum_cocharacterOfBialgHom_le (h : IsWeaklyAdmissiblePair v (σ :
     (l.towerWeightFiltration_antitone L N)
     (l.eventually_towerWeightFiltration_eq_bot L N).exists hp hli hΦ
     (w := fun i ↦ cocharacterOfBialgHom L l (.ofMul (σ ^ i • χ))) fun i _ ↦ ?_).trans_eq ?_
-  · rw [BialgHom.mem_towerWeightFiltration,
-      TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul_eq_smul_rTensor, one_smul]
+  · rw [BialgHom.one_tmul_mem_towerWeightFiltration]
     exact l.cocharacterWeightSpace_le_weightFiltration _ le_rfl
       (rTensor_mem_cocharacterWeightSpace (hmem i))
   · have h₁ := Finset.sum_range_succ

@@ -28,6 +28,8 @@ describes it.
 
 ## Main results
 
+* `BialgHom.mem_towerWeightFiltration`, `BialgHom.one_tmul_mem_towerWeightFiltration`: membership,
+  in general and for the elements `1 ⊗ x`.
 * `BialgHom.towerWeightFiltration_antitone`, `BialgHom.eventually_towerWeightFiltration_eq_top`,
   `BialgHom.eventually_towerWeightFiltration_eq_bot`: the filtration is decreasing, and if `V` is
   finitely generated, it is everything in small degrees and vanishes in large degrees.
@@ -71,6 +73,15 @@ theorem mem_towerWeightFiltration {i : ℤ} {x : K ⊗[L] (L ⊗[E] V)} :
       TensorProduct.AlgebraTensorModule.cancelBaseChange E L K K V x ∈
         l.weightFiltration (K ⊗[E] V) i :=
   Iff.rfl
+
+/-- For `x` in `L ⊗[E] V`, the element `1 ⊗ x` lies in step `i` if and only if the image of `x` in
+`K ⊗[E] V` lies in step `i` of the weight filtration of `l`. -/
+theorem one_tmul_mem_towerWeightFiltration {i : ℤ} {x : L ⊗[E] V} :
+    1 ⊗ₜ x ∈ l.towerWeightFiltration L V i ↔
+      (IsScalarTower.toAlgHom E L K).toLinearMap.rTensor V x ∈
+        l.weightFiltration (K ⊗[E] V) i := by
+  rw [mem_towerWeightFiltration,
+    TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul_eq_smul_rTensor, one_smul]
 
 variable (L V) in
 /-- The filtration is decreasing. -/
