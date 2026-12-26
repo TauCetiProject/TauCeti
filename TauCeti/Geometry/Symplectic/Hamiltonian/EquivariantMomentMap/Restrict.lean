@@ -54,10 +54,10 @@ subgroup used in reduction in stages, and the moment map of a subtorus of a toru
   `TauCeti.SmoothTwoForm.isEquivariantMomentMap_comp_monoidHom_iff`: conversely, along a surjective
   homomorphism with surjective differential, `μ` is a (group-level) moment map as soon as
   `μ ∘ dφ` is one.
-* `TauCeti.SmoothTwoForm.IsMomentMap.existsUnique_comp_eq`,
-  `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.existsUnique_comp_eq`: along such a homomorphism, a
-  (group-level) moment map of the action of `K` that vanishes on `ker dφ` is `μ ∘ dφ` for a unique
-  (group-level) moment map `μ` of the action of `G`.
+* `TauCeti.SmoothTwoForm.IsMomentMap.existsUnique_isMomentMap_and_comp_groupLieAlgebraMap_eq`,
+  `IsEquivariantMomentMap.existsUnique_isEquivariantMomentMap_and_comp_groupLieAlgebraMap_eq`:
+  along such a homomorphism, a (group-level) moment map of the action of `K` that vanishes on
+  `ker dφ` is `μ ∘ dφ` for a unique (group-level) moment map `μ` of the action of `G`.
 
 ## References
 
@@ -169,7 +169,8 @@ a homomorphism `φ : K →* G` that is differentiable at the identity, with surj
 `dφ`. If `μ` is a moment map of the action of `K` by fundamental vector fields and every `μ x`
 vanishes on `ker dφ`, then there is a unique moment map `ν` of the action of `G` with
 `ν x ∘ dφ = μ x` for all `x`. -/
-theorem IsMomentMap.existsUnique_comp_eq {μ : M → Module.Dual ℝ (GroupLieAlgebra J K)}
+theorem IsMomentMap.existsUnique_isMomentMap_and_comp_groupLieAlgebraMap_eq
+    {μ : M → Module.Dual ℝ (GroupLieAlgebra J K)}
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental J K I' M) μ) (φ : K →* G)
     (hφ : MDifferentiableAt J I φ 1) (hsmul : ∀ (k : K) (x : M), k • x = φ k • x)
     (hdφ : Function.Surjective (φ.groupLieAlgebraMap J I))
@@ -226,14 +227,16 @@ act through a surjective homomorphism `φ : K →* G` that is differentiable at 
 surjective differential `dφ`. If `μ` is a coadjoint-equivariant moment map of the action of `K` and
 every `μ x` vanishes on `ker dφ`, then there is a unique coadjoint-equivariant moment map `ν` of the
 action of `G` with `ν x ∘ dφ = μ x` for all `x`. -/
-theorem existsUnique_comp_eq {μ : M → Module.Dual ℝ (GroupLieAlgebra J K)}
+theorem existsUnique_isEquivariantMomentMap_and_comp_groupLieAlgebraMap_eq
+    {μ : M → Module.Dual ℝ (GroupLieAlgebra J K)}
     (h : σ.IsEquivariantMomentMap μ) (φ : K →* G) (hφ : MDifferentiableAt J I φ 1)
     (hsmul : ∀ (k : K) (x : M), k • x = φ k • x) (hφs : Function.Surjective φ)
     (hdφ : Function.Surjective (φ.groupLieAlgebraMap J I))
     (hker : ∀ (x : M) (ξ : GroupLieAlgebra J K), φ.groupLieAlgebraMap J I ξ = 0 → μ x ξ = 0) :
     ∃! ν : M → Module.Dual ℝ (GroupLieAlgebra I G), σ.IsEquivariantMomentMap ν ∧
       ∀ x, (ν x).comp (φ.groupLieAlgebraMap J I).toLinearMap = μ x := by
-  obtain ⟨ν, ⟨-, hν⟩, huniq⟩ := h.toIsMomentMap.existsUnique_comp_eq φ hφ hsmul hdφ hker
+  obtain ⟨ν, ⟨-, hν⟩, huniq⟩ :=
+    h.toIsMomentMap.existsUnique_isMomentMap_and_comp_groupLieAlgebraMap_eq φ hφ hsmul hdφ hker
   exact ⟨ν, ⟨of_comp_monoidHom φ hφ hsmul hφs hdφ (by simpa only [hν] using h), hν⟩,
     fun ν' hν' ↦ huniq ν' ⟨hν'.1.toIsMomentMap, hν'.2⟩⟩
 

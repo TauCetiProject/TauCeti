@@ -92,8 +92,8 @@ manifolds.
 * `TauCeti.SmoothTwoForm.HamiltonianTorusData.comp_monoidHom`: restriction along a homomorphism
   of commutative Lie groups.
 * `TauCeti.SmoothTwoForm.HamiltonianTorusData.of_comp_monoidHom`: conversely, a map whose
-  composition with the differential of a surjective homomorphism is a moment map of Hamiltonian
-  torus data is itself one.
+  composition with the differential of a surjective homomorphism with surjective differential is a
+  moment map of Hamiltonian torus data is itself one.
 * `TauCeti.SmoothTwoForm.HamiltonianTorusData.prod`,
   `TauCeti.SmoothTwoForm.HamiltonianTorusData.prodMap`: diagonal and external products.
 

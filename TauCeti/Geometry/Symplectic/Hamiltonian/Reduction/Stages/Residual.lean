@@ -55,7 +55,7 @@ The moment map `μ₁` is obtained by descending `μ` along `π₁`, as a moment
 `Q₁` through `p` (`IsEquivariantMomentMap.existsUnique_comp_eq_and_isEquivariantMomentMap`), and
 then along `p`: a moment map of an action through a surjective homomorphism with surjective
 differential descends to the target group when it vanishes on `ker dp`
-(`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.existsUnique_comp_eq`).
+(`IsEquivariantMomentMap.existsUnique_isEquivariantMomentMap_and_comp_groupLieAlgebraMap_eq`).
 
 ## References
 
@@ -264,13 +264,14 @@ theorem existsUnique_comp_groupLieAlgebraMap_eq_and_isEquivariantMomentMap
     (fun k z ↦ hμ.apply_smul_eq_of_mem_levelSubMulAction_comp_monoidHom hι hsmul hpι hker
       (k : K) z.property)
   -- Each value of `ν` factors through `dp`, so it vanishes on `ker dp` and `ν` descends along `p`.
-  obtain ⟨μ₁, ⟨hμ₁, hμ₁ν⟩, huniq⟩ := hν.existsUnique_comp_eq p hp1 (MulAction.compHom_smul_def p)
-    hps hdp fun q ξ hξ ↦ by
-      obtain ⟨z, rfl⟩ := hπ₁surj q
-      obtain ⟨ν₁, hν₁⟩ := (hμ.mem_levelSubMulAction_comp_monoidHom_iff hι hsmul hpι hker).1
-        z.property
-      rw [← comp_apply (f := ν), hνπ, comp_apply, hν₁, LinearMap.comp_apply,
-        ContinuousLinearMap.coe_coe, hξ, map_zero]
+  obtain ⟨μ₁, ⟨hμ₁, hμ₁ν⟩, huniq⟩ :=
+    hν.existsUnique_isEquivariantMomentMap_and_comp_groupLieAlgebraMap_eq p hp1
+      (MulAction.compHom_smul_def p) hps hdp fun q ξ hξ ↦ by
+        obtain ⟨z, rfl⟩ := hπ₁surj q
+        obtain ⟨ν₁, hν₁⟩ := (hμ.mem_levelSubMulAction_comp_monoidHom_iff hι hsmul hpι hker).1
+          z.property
+        rw [← comp_apply (f := ν), hνπ, comp_apply, hν₁, LinearMap.comp_apply,
+          ContinuousLinearMap.coe_coe, hξ, map_zero]
   refine ⟨μ₁, ⟨fun z ↦ (hμ₁ν (π₁ z)).trans (congrFun hνπ z), hμ₁⟩,
     fun μ₁' ⟨hμ₁', hμ₁'m⟩ ↦ huniq μ₁' ⟨hμ₁'m, fun q ↦ ?_⟩⟩
   obtain ⟨z, rfl⟩ := hπ₁surj q

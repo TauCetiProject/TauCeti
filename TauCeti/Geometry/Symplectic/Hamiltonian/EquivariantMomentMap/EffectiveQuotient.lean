@@ -123,7 +123,8 @@ theorem existsUnique_comp_eq (h : σ.HamiltonianTorusData μ) (π : G →* Q)
     ∃! ν : M → Module.Dual ℝ (GroupLieAlgebra J Q), σ.HamiltonianTorusData ν ∧
       ∀ x, (ν x).comp (π.groupLieAlgebraMap I J).toLinearMap = μ x := by
   obtain ⟨ν, ⟨-, hν⟩, huniq⟩ :=
-    h.toIsEquivariantMomentMap.existsUnique_comp_eq π hπ hsmul hπs hdπ hker
+    h.toIsEquivariantMomentMap.existsUnique_isEquivariantMomentMap_and_comp_groupLieAlgebraMap_eq π
+      hπ hsmul hπs hdπ hker
   exact ⟨ν, ⟨of_comp_monoidHom π hπ hsmul hπs hdπ (by simpa only [hν] using h), hν⟩,
     fun ν' hν' ↦ huniq ν' ⟨hν'.1.toIsEquivariantMomentMap, hν'.2⟩⟩
 

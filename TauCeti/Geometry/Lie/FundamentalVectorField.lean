@@ -55,8 +55,9 @@ constructions, such as the defining equation `d⟨μ, ξ⟩ = ι_{ξ_M} ω` of a
   vanishes at points fixed by `φ K`
   (`MonoidHom.fundamentalVectorField_groupLieAlgebraMap_eq_zero_of_forall_smul_eq`).
 * `MonoidHom.isotropy_fundamental_eq_bot_of_surjective_groupLieAlgebraMap`: along a homomorphism
-  `φ : K →* G` with surjective differential, `G` acts locally freely wherever `K` does; and `dφ` is
-  injective as soon as `K` acts locally freely at one point
+  `φ : K →* G` with surjective differential, `G` acts locally freely wherever `K` does; and, for
+  `φ` differentiable at the identity, `dφ` is injective as soon as `K` acts locally freely at one
+  point
   (`MonoidHom.injective_groupLieAlgebraMap_of_isotropy_fundamental_eq_bot`).
 * `TauCeti.mfderiv_fundamentalVectorField_of_map_smul_monoidHom`: a map `f` with
   `f (g • x) = φ g • f x` sends `ξ_M` to `(dφ ξ)_N`.
