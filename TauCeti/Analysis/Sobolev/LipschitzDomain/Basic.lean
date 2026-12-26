@@ -63,6 +63,8 @@ support-containment lemmas provide the shared geometry for chart trace and exten
   frontier.
 * `TauCeti.fst_eq_of_mem_frontier_of_eventually_mem_iff`: a frontier point near which a set is
   the strict epigraph of a function continuous at the base point lies on the graph.
+* `TauCeti.eventually_mem_iff_lt_fst_of_symm_mem_iff`: a set which is the region above a graph
+  inside a chart cylinder is the strict epigraph near every point of the chart.
 * `Set.apply_fst_eq_of_mem_frontier_of_symm_mem_iff`: inside a chart with a continuous graph, the
   boundary lies on the graph.
 * `Set.IsLipschitzDomain.finiteDimensional_of_isCompact_frontier`: a nonempty compact Lipschitz
@@ -228,6 +230,17 @@ theorem fst_eq_of_mem_frontier_of_eventually_mem_iff (hγ : ContinuousAt γ (e x
     (frontier_compl s ▸ hx)
   linarith
 
+/-- **A chart describes the set near each point of its cylinder.** If, inside the normal cylinder
+of radii `a` and `b`, the set `s` is in the coordinates `e` the region strictly above the graph of
+`γ`, then `s` is the strict epigraph `{z | γ (e z).snd < (e z).fst}` near every point `x` whose
+image `e x` lies in the cylinder. -/
+theorem eventually_mem_iff_lt_fst_of_symm_mem_iff {a b : ℝ}
+    (hs : ∀ z ∈ normalCylinder a b, (e.symm z ∈ s ↔ γ z.snd < z.fst))
+    (hx : e x ∈ normalCylinder a b) :
+    ∀ᶠ z in 𝓝 x, z ∈ s ↔ γ (e z).snd < (e z).fst :=
+  eventually_of_mem (((isOpen_normalCylinder a b).preimage e.continuous).mem_nhds hx)
+    fun z hz => by simpa using hs _ hz
+
 end TauCeti
 
 namespace Set
@@ -283,8 +296,7 @@ theorem apply_fst_eq_of_mem_frontier_of_symm_mem_iff {Ω : Set F} {y : F} (hyΩ 
     (hΩ : ∀ z ∈ normalCylinder a b, (e.symm z ∈ Ω ↔ φ z.snd < z.fst)) (hφ : Continuous φ)
     (hy : e y ∈ normalCylinder a b) : (e y).fst = φ (e y).snd :=
   fst_eq_of_mem_frontier_of_eventually_mem_iff hφ.continuousAt
-    (eventually_of_mem (e.continuous.continuousAt.preimage_mem_nhds
-      ((isOpen_normalCylinder a b).mem_nhds hy)) fun z hz => by simpa using hΩ _ hz) hyΩ
+    (eventually_mem_iff_lt_fst_of_symm_mem_iff hΩ hy) hyΩ
 
 namespace IsLipschitzChart
 

@@ -89,6 +89,11 @@ with families converging in measure
   zero of measurable `ℝ≥0∞`-valued errors transfers along a countably generated filter on a
   finite measure space to a measurable family dominated eventually in the filter for almost every
   sample point.
+* `MeasureTheory.TendstoInMeasure.ae_tendsto_of_ae_exists_tendsto`: along a countably generated
+  filter, if almost every path has some limit, then almost every path converges to the limit in
+  measure.
+* `MeasureTheory.exists_tendstoInMeasure_of_forall_countable`: on a finite measure space, a family
+  with almost everywhere limits along every countable set of indices converges in measure.
 * `MeasureTheory.tendsto_measure_lintegral_mono`,
   `MeasureTheory.tendsto_measure_lintegral_enorm_sq_bdd_mul`, and
   `MeasureTheory.tendsto_measure_lintegral_enorm_add_sq`: inner-measure monotonicity transfer
@@ -981,6 +986,51 @@ theorem TendstoInMeasure.mul [Zero R] [Mul R] [PseudoMetricSpace R] [IsBoundedSM
   hf₁.smul hg₁ hg₂ hf₂
 
 end Algebra
+
+section CountablyGenerated
+
+variable {ι Ω E : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {X : ι → Ω → E} {l : Filter ι}
+  [l.IsCountablyGenerated]
+
+/-- If `X` converges to `g` in measure along `l` and almost every path of `X` has some limit
+along `l`, then almost every path of `X` converges to `g` along `l`. -/
+theorem TendstoInMeasure.ae_tendsto_of_ae_exists_tendsto [PseudoEMetricSpace E] {g : Ω → E}
+    (hg : TendstoInMeasure μ X l g) (h : ∀ᵐ ω ∂μ, ∃ y, Tendsto (X · ω) l (𝓝 y)) :
+    ∀ᵐ ω ∂μ, Tendsto (X · ω) l (𝓝 (g ω)) := by
+  obtain rfl | hl := l.eq_or_neBot
+  · simp
+  obtain ⟨u, hu, hug⟩ := hg.exists_seq_tendsto_ae'
+  filter_upwards [h, hug] with ω ⟨y, hy⟩ hω
+  rwa [← (tendsto_nhds_unique_inseparable (hy.comp hu) hω).nhds_eq]
+
+/-- On a finite measure space, if along every countable set of indices almost every path of `X` has
+a limit along `l`, then `X` converges in measure along `l`. The exceptional event and the limit may
+depend on the countable set. -/
+theorem exists_tendstoInMeasure_of_forall_countable [PseudoEMetricSpace E] [IsFiniteMeasure μ]
+    [l.NeBot] (hX : ∀ i, AEStronglyMeasurable (X i) μ)
+    (h : ∀ T : Set ι, T.Countable → ∀ᵐ ω ∂μ, ∃ y, Tendsto (X · ω) (l ⊓ 𝓟 T) (𝓝 y)) :
+    ∃ g, TendstoInMeasure μ X l g := by
+  -- the candidate is the limit along one sequence `u`
+  obtain ⟨u, hu⟩ := l.exists_seq_tendsto
+  have hseq {T : Set ι} {v : ℕ → ι} (hv : Tendsto v atTop l) (hvT : Set.range v ⊆ T) :
+      Tendsto v atTop (l ⊓ 𝓟 T) :=
+    tendsto_inf.2 ⟨hv, tendsto_principal.2 (.of_forall fun n ↦ hvT (Set.mem_range_self n))⟩
+  have hlim : ∀ᵐ ω ∂μ, ∃ y, Tendsto (fun n ↦ X (u n) ω) atTop (𝓝 y) :=
+    (h _ (Set.countable_range u)).mono fun ω ⟨y, hy⟩ ↦ ⟨y, hy.comp (hseq hu Set.Subset.rfl)⟩
+  classical
+  let g : Ω → E := fun ω ↦
+    if hω : ∃ y, Tendsto (fun n ↦ X (u n) ω) atTop (𝓝 y) then hω.choose else X (u 0) ω
+  have hg : ∀ᵐ ω ∂μ, Tendsto (fun n ↦ X (u n) ω) atTop (𝓝 (g ω)) := by
+    filter_upwards [hlim] with ω hω
+    simpa only [g, dite_eq_left hω] using hω.choose_spec
+  refine ⟨g, fun ε hε ↦ tendsto_of_seq_tendsto fun v hv ↦ ?_⟩
+  -- along another sequence `v` the limit is the same: there is one along `u` and `v` jointly
+  refine tendstoInMeasure_of_tendsto_ae (fun n ↦ hX (v n)) ?_ ε hε
+  filter_upwards [hg, h _ ((Set.countable_range u).union (Set.countable_range v))] with ω hω ⟨y, hy⟩
+  rw [(tendsto_nhds_unique_inseparable hω (hy.comp (hseq hu Set.subset_union_left))).nhds_eq]
+  exact hy.comp (hseq hv Set.subset_union_right)
+
+end CountablyGenerated
 
 /-- On a finite measure space, the complements of events that are eventually null-measurable and
 contain almost every point eventually along a countably generated filter have measure tending to
