@@ -80,12 +80,12 @@ theorem exists_restrict_eq_smul_of_integral_fderiv_eq_zero {E : Type*} [NormedAd
 vanishes there is a constant multiple of Lebesgue measure on that interval. -/
 theorem exists_restrict_Ioo_eq_smul_volume_of_integral_deriv_eq_zero (μ : Measure ℝ)
     {a b : ℝ} (hfin : ∀ K, IsCompact K → K ⊆ Ioo a b → μ K < ⊤)
-    (h : ∀ ψ : ℝ → ℝ, ContDiff ℝ 1 ψ → tsupport ψ ⊆ Ioo a b →
+    (h : ∀ ψ : ℝ → ℝ, ContDiff ℝ ∞ ψ → tsupport ψ ⊆ Ioo a b →
       ∫ x, deriv ψ x ∂μ = 0) :
     ∃ c : ℝ≥0∞, c ≠ ⊤ ∧ μ.restrict (Ioo a b) = c • volume.restrict (Ioo a b) := by
   obtain ⟨c, hc⟩ := exists_restrict_eq_smul_of_integral_fderiv_eq_zero volume isOpen_Ioo
     isPreconnected_Ioo hfin fun ψ hψ _ hψs v ↦ by
-      simp only [fderiv_eq_smul_deriv, integral_smul, h ψ (hψ.of_le (by simp)) hψs, smul_zero]
+      simp only [fderiv_eq_smul_deriv, integral_smul, h ψ hψ hψs, smul_zero]
   exact ⟨c, ENNReal.coe_ne_top, by rw [hc, Measure.coe_nnreal_smul]⟩
 
 end MeasureTheory.Measure

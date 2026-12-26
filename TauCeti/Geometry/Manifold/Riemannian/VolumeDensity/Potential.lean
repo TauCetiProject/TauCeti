@@ -102,6 +102,7 @@ theorem exists_restrict_map_riemannianVolume_eq_smul_volume
     exact (hcompact K hKs hK).measure_lt_top
   apply Measure.exists_restrict_Ioo_eq_smul_volume_of_integral_deriv_eq_zero _ hfin
   intro ψ hψ hψs
+  replace hψ : ContDiff ℝ 1 ψ := hψ.of_le (by simp)
   -- The support condition lets the quotient extend smoothly across the slab endpoints.
   let w : ℝ → ℝ := fun t ↦ ψ t / q t
   have hw : ContDiff ℝ 1 w := by
