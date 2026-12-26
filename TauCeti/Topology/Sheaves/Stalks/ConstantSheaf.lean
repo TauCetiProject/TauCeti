@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.ModuleCat.FilteredColimits
 public import Mathlib.CategoryTheory.Filtered.Connected
 public import Mathlib.CategoryTheory.Limits.Connected
 public import Mathlib.CategoryTheory.Sites.ConstantSheaf
+public import Mathlib.RingTheory.Finiteness.Defs
 public import TauCeti.Topology.Sheaves.Functors
 public import TauCeti.Topology.Sheaves.Stalks
+import TauCeti.CategoryTheory.Sites.LocallyConstant.Module
 
 /-!
 # Stalks of constant sheaves
@@ -26,6 +29,10 @@ constant with the same value, the inverse image of the constant sheaf with value
 space is the constant sheaf with value `N` exactly when `M ≅ N`
 (`TopCat.Sheaf.nonempty_pullback_constantSheaf_iso_iff`): restriction to a nonempty subset keeps
 the value of a constant sheaf.
+
+For sheaves of modules, a morphism of constant sheaves whose source has a finitely generated
+value is near each point the constant morphism given by a homomorphism of modules
+(`TopCat.Sheaf.exists_constantSheaf_map_app_eq`).
 -/
 
 public section
@@ -111,5 +118,31 @@ theorem nonempty_pullback_constantSheaf_iso_iff {X Y : TopCat.{u}} (f : Y ⟶ X)
       (((Opens.map f).sheafPullbackConstantSheafIso A _ _ M).symm ≪≫ e),
     fun ⟨e⟩ ↦ ⟨(Opens.map f).sheafPullbackConstantSheafIso A _ _ M ≪≫
       (constantSheaf _ _).mapIso e⟩⟩
+
+open Opposite in
+/-- A morphism of constant sheaves of modules with finitely generated source is, near each point,
+the constant morphism given by a homomorphism of modules. -/
+theorem exists_constantSheaf_map_app_eq {Λ : Type u} [Ring Λ] {X : TopCat.{u}}
+    {M N : ModuleCat.{u} Λ} [Module.Finite Λ M]
+    (f : (constantSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} Λ)).obj M ⟶
+      (constantSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} Λ)).obj N) (x : X) :
+    ∃ (φ : M ⟶ N) (W : Opens X), x ∈ W ∧ ∀ V ≤ W, f.hom.app (op V) =
+      ((constantSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} Λ)).map φ).hom.app (op V) := by
+  let J := Opens.grothendieckTopology X
+  -- the values of a constant sheaf are by definition those of the sheafified constant presheaf
+  let p (K : ModuleCat.{u} Λ) : (Functor.const (Opens X)ᵒᵖ).obj K ⟶
+      ((constantSheaf J (ModuleCat.{u} Λ)).obj K).obj :=
+    CategoryTheory.toSheafify J ((Functor.const (Opens X)ᵒᵖ).obj K)
+  have (K : ModuleCat.{u} Λ) : Presheaf.IsLocallySurjective J (p K) :=
+    inferInstanceAs (Presheaf.IsLocallySurjective J (CategoryTheory.toSheafify J _))
+  have (K : ModuleCat.{u} Λ) : Presheaf.IsLocallyInjective J (p K) :=
+    inferInstanceAs (Presheaf.IsLocallyInjective J (CategoryTheory.toSheafify J _))
+  obtain ⟨R, hR, h⟩ := Presheaf.exists_mem_comp_app_eq (J := J) (p M) (p N) f.hom ⊤
+  obtain ⟨W, i, hi, hxW⟩ := hR x (Opens.mem_top x)
+  obtain ⟨φ, hφ⟩ := h i hi
+  refine ⟨φ, W, hxW, fun V hV ↦ CategoryTheory.Sheaf.hom_app_eq_of_comp_app_eq (p M)
+    (hφ.trans ?_) (homOfLE hV)⟩
+  exact NatTrans.congr_app
+    (CategoryTheory.toSheafify_naturality J ((Functor.const (Opens X)ᵒᵖ).map φ)) (op W)
 
 end TopCat.Sheaf
