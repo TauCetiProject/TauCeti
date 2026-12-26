@@ -76,14 +76,6 @@ private theorem memWkpLoc_one_iff_memW1pLoc_extend (hu : Continuous u)
     OpenPartialHomeomorph.extend_modelWithCornersSelf,
     OpenPartialHomeomorph.coe_toPartialEquiv_symm, hO.interior_eq]
 
-/-- The charts of the maximal atlas of a manifold cover it. -/
-private theorem iUnion_source_maximalAtlas {𝕜 E H M : Type*} [NontriviallyNormedField 𝕜]
-    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
-    {n : ℕ∞ω} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I n M] :
-    ⋃ φ : IsManifold.maximalAtlas I n M, φ.val.source = univ :=
-  iUnion_eq_univ_iff.2 fun x ↦
-    ⟨⟨chartAt H x, IsManifold.chart_mem_maximalAtlas x⟩, mem_chart_source H x⟩
-
 /-! ### Riemann surfaces -/
 
 /-- **Maps from a Riemann surface.** For a Riemann surface `X` without boundary, the local Sobolev
@@ -96,10 +88,10 @@ theorem memWkpLocMap_one_iff_isSobolevMap [ChartedSpace ℂ X] [IsManifold 𝓘(
   rw [memWkpLocMap_iff, isSobolevMap_iff_of_iUnion_source_eq_univ
     (e := fun φ : IsManifold.maximalAtlas 𝓘(ℂ) 1 X ↦ φ.val)
     (fun φ ↦ IsManifold.maximalAtlas_subset_restrictScalars_of_ne_zero 1 one_ne_zero φ.property)
-    iUnion_source_maximalAtlas
+    IsManifold.iUnion_source_maximalAtlas
     (e' := fun ψ : IsManifold.maximalAtlas J ∞ N ↦ ψ.val)
     (fun ψ ↦ IsManifold.maximalAtlas_subset_of_le (by simp) ψ.property)
-    iUnion_source_maximalAtlas]
+    IsManifold.iUnion_source_maximalAtlas]
   simp only [Subtype.forall]
   exact and_congr_right fun hu ↦ forall₂_congr fun φ _ ↦ forall₂_congr fun ψ _ ↦
     memWkpLoc_one_iff_memW1pLoc_extend hu φ ψ
@@ -128,7 +120,7 @@ theorem isSobolevMap_iff_forall_isIsothermalChart :
     (fun φ ↦ φ.property.mem_maximalAtlas) j.iUnion_source_isIsothermalChart
     (e' := fun ψ : IsManifold.maximalAtlas J ∞ N ↦ ψ.val)
     (fun ψ ↦ IsManifold.maximalAtlas_subset_of_le (by simp) ψ.property)
-    iUnion_source_maximalAtlas]
+    IsManifold.iUnion_source_maximalAtlas]
   simp only [Subtype.forall]
   exact and_congr_right fun hu ↦ forall₂_congr fun φ _ ↦ forall₂_congr fun ψ _ ↦
     (memWkpLoc_one_iff_memW1pLoc_extend hu φ ψ).symm
@@ -149,7 +141,7 @@ theorem hasWeakMFDerivMap_iff_forall_isIsothermalChart (hu : Continuous u) :
     (fun φ ↦ φ.property.mem_maximalAtlas) j.iUnion_source_isIsothermalChart
     (e' := fun ψ : IsManifold.maximalAtlas J ∞ N ↦ ψ.val)
     (fun ψ ↦ IsManifold.maximalAtlas_subset_of_le (by simp) ψ.property)
-    iUnion_source_maximalAtlas]
+    IsManifold.iUnion_source_maximalAtlas]
   simp only [Subtype.forall, OpenPartialHomeomorph.extend_modelWithCornersSelf,
     OpenPartialHomeomorph.coe_toPartialEquiv_symm]
   -- The two sides differ only in writing the open set as `Opens.interior s` or as
