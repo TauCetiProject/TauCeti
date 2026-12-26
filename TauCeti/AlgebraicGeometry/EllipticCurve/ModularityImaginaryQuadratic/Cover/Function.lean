@@ -24,7 +24,7 @@ Its coefficient at the origin is zero, so there is a unique function with this d
 value one at the origin. This is the function used as the right-hand side of the Kummer equation
 for the cyclic cover. Pullback by negation takes the function to its reciprocal. The normalization
 is preserved by isomorphisms of curves, that is, by isogenies of degree one
-(`WeierstrassCurve.Affine.fieldPullback_coverFunction_pointMap`), and by extension of the
+(`TauCeti.Isogeny.fieldPullback_coverFunction_pointMap`), and by extension of the
 coefficient field.
 
 ## References
@@ -159,6 +159,14 @@ theorem dvd_ord_coverFunction (n : ℤ) (R : W.Point) {P : Place F W.FunctionFie
         absurd ⟨Q, (Finset.mem_filter.mp hQ).2⟩ h]
     exact dvd_zero n
 
+end WeierstrassCurve.Affine
+
+namespace TauCeti.Isogeny
+
+open WeierstrassCurve WeierstrassCurve.Affine
+
+variable {F : Type*} [Field F] [DecidableEq F]
+
 /-- **Isomorphisms carry cover functions to cover functions.** Pulling the normalized cover
 function of `φ R` back along an isogeny `φ` of degree one gives the normalized cover function of
 `R`: the pullback of functions is then an isomorphism of function fields, which carries the places
@@ -195,6 +203,12 @@ theorem fieldPullback_coverFunction_pointMap {W₁ W₂ : Affine F} [W₁.IsElli
       Place.valuation_map, map_sub, map_one, hf, AlgEquiv.symm_apply_apply]
     exact W₂.valuation_coverFunction_sub_one_lt n _
 
+end TauCeti.Isogeny
+
+namespace WeierstrassCurve.Affine
+
+variable {F : Type*} [Field F] (W : Affine F) [W.IsElliptic] [DecidableEq F]
+
 /-- The normalized cover function of `-R` is the reciprocal of that of `R`. -/
 @[simp]
 theorem coverFunction_neg (n : ℤ) (R : W.Point) :
@@ -213,7 +227,7 @@ theorem coverFunction_neg (n : ℤ) (R : W.Point) :
 theorem fieldPullback_negIsogeny_coverFunction (n : ℤ) (R : W.Point) :
     (TauCeti.Isogeny.negIsogeny W).fieldPullback (W.coverFunction n R : W.FunctionField) =
       (W.coverFunction n R : W.FunctionField)⁻¹ := by
-  have h := fieldPullback_coverFunction_pointMap (Isogeny.negIsogeny W)
+  have h := (Isogeny.negIsogeny W).fieldPullback_coverFunction_pointMap
     (Isogeny.degree_negIsogeny W) n (-R)
   rwa [Isogeny.Hom.ofIsogeny_negIsogeny, Isogeny.Hom.neg_pointMap, Isogeny.Hom.one_def,
     Isogeny.Hom.id_pointMap, neg_neg, coverFunction_neg, Units.val_inv_eq_inv_val] at h

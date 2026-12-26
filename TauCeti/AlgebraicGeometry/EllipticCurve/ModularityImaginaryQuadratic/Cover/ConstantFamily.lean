@@ -84,7 +84,7 @@ theorem fieldPullback_map_coverFunction_quadraticTwistAtPoint [DecidableEq K]
     (quadraticTwistAtPointHom_quadraticTwistAtPoint ht hs)).symm
   rw [← pointMap_ofIsogeny_quadraticTwistAtVariableChange ht hs] at hR
   rw [hmap, ← hR]
-  exact Affine.fieldPullback_coverFunction_pointMap _
+  exact Isogeny.fieldPullback_coverFunction_pointMap _
     (Isogeny.degree_variableChangeIsogeny _ _) n _
 
 end WeierstrassCurve
