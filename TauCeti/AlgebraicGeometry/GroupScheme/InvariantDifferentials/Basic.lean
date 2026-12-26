@@ -50,6 +50,11 @@ variable {S : Scheme.{u}} (G : Over S) [MonObj G]
 def invariantDifferentials : S.Modules :=
   (Modules.pullback η[G].left).obj G.hom.relativeDifferentials
 
+/-- The module `ω_{G/S}` is the pullback of `Ω_{G/S}` along the unit section. -/
+lemma invariantDifferentials_def :
+    invariantDifferentials G = (Modules.pullback η[G].left).obj G.hom.relativeDifferentials :=
+  (rfl)
+
 /-- The definition of `ω_{G/S}` as an isomorphism `e^* Ω_{G/S} ≅ ω_{G/S}`. -/
 def invariantDifferentialsIso :
     (Modules.pullback η[G].left).obj G.hom.relativeDifferentials ≅ invariantDifferentials G :=

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.GroupScheme.InvariantDifferentials.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Rank
-import all TauCeti.AlgebraicGeometry.GroupScheme.InvariantDifferentials.Basic
 
 /-!
 # Invariant differentials of a smooth group scheme
@@ -74,9 +73,9 @@ def invariantDifferentialsBundle [Smooth G.hom] : FiniteLocallyFreeSheaf S :=
 @[simp]
 lemma invariantDifferentialsBundle_obj [Smooth G.hom] :
     (invariantDifferentialsBundle G).obj = invariantDifferentials G :=
-  -- `invariantDifferentials G` is by definition the pullback of `Ω_{G/S}` along the unit section.
-  (FiniteLocallyFreeSheaf.pullback_obj_obj _ _).trans
-    (congrArg (Modules.pullback η[G].left).obj G.hom.relativeDifferentialsBundle_obj)
+  ((FiniteLocallyFreeSheaf.pullback_obj_obj _ _).trans
+    (congrArg (Modules.pullback η[G].left).obj G.hom.relativeDifferentialsBundle_obj)).trans
+      (invariantDifferentials_def G).symm
 
 /-- **The rank of the invariant differentials** of a group scheme which is smooth of relative
 dimension `n` is `n` at every point of the base. -/
