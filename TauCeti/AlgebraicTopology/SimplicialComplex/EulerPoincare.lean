@@ -83,6 +83,13 @@ theorem eulerChar_def (K : PreAbstractSimplicialComplex ι) :
     K.eulerChar = ∑ᶠ σ ∈ K.faces, (-1 : ℤ) ^ (σ.card + 1) :=
   (rfl)
 
+/-- The Euler characteristic of a complex with infinitely many faces is `0` by convention. -/
+theorem eulerChar_of_infinite {K : PreAbstractSimplicialComplex ι} (hK : K.faces.Infinite) :
+    K.eulerChar = 0 := by
+  rw [eulerChar_def]
+  refine finsum_mem_eq_zero_of_infinite ?_
+  simpa [Function.support, Set.inter_def] using hK
+
 /-- The Euler characteristic of a finite complex whose faces have at most `N` vertices is the
 alternating count `∑_{p < N} (-1) ^ p · #{p-dimensional faces}`. -/
 theorem eulerChar_eq_sum_ncard (K : PreAbstractSimplicialComplex ι) (hK : K.faces.Finite)
@@ -140,6 +147,12 @@ def reducedEulerChar (K : PreAbstractSimplicialComplex ι) : ℤ :=
 theorem reducedEulerChar_def (K : PreAbstractSimplicialComplex ι) :
     K.reducedEulerChar = K.eulerChar - 1 :=
   (rfl)
+
+/-- The reduced Euler characteristic of a complex with infinitely many faces is `-1` by
+convention. -/
+theorem reducedEulerChar_of_infinite {K : PreAbstractSimplicialComplex ι} (hK : K.faces.Infinite) :
+    K.reducedEulerChar = -1 := by
+  rw [reducedEulerChar_def, eulerChar_of_infinite hK, zero_sub]
 
 /-- The reduced Euler characteristic of a complex with finitely many faces is the alternating sum
 over its faces and the empty set, where the empty set contributes `-1`. -/
