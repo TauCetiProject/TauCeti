@@ -29,6 +29,9 @@ Over any star ring, if `A` and `A * S` are Hermitian, then `S` is self-adjoint f
 Over any type with a star, if the two principal submatrices of a matrix avoiding distinct indices
 `u ≠ v` are Hermitian, then the matrix is conjugate-symmetric at every position other than
 `(u, v)` and `(v, u)` (`Matrix.star_apply_eq_of_isHermitian_submatrix_ne`).
+
+When `2` is invertible in a star ring `K`, the symmetrized product `⅟2 * (A * B + B * A)` of two
+Hermitian matrices is Hermitian (`Matrix.IsHermitian.diagonal_invOf_two_mul_mul_add_mul`).
 -/
 
 public section
@@ -117,5 +120,18 @@ theorem star_apply_eq_of_isHermitian_submatrix_ne {ι R : Type*} [Star R] {M : M
     · exact absurd Sym2.eq_swap hij
     exact hv.apply ⟨j, huv⟩ ⟨i, hiv⟩
   exact hu.apply ⟨j, hju⟩ ⟨i, hiu⟩
+
+/-- The symmetrized product `⅟2 * (A * B + B * A)` of two Hermitian matrices is Hermitian. -/
+theorem IsHermitian.diagonal_invOf_two_mul_mul_add_mul {n K : Type*} [Fintype n]
+    [DecidableEq n] [Ring K] [StarRing K] [Invertible (2 : K)] {A B : Matrix n n K}
+    (hA : A.IsHermitian) (hB : B.IsHermitian) :
+    (diagonal (fun _ : n ↦ ⅟(2 : K)) * (A * B + B * A)).IsHermitian := by
+  have hdiag : (diagonal fun _ : n ↦ ⅟(2 : K)).IsHermitian :=
+    isHermitian_diagonal_of_self_adjoint _
+      (funext fun _ ↦ ((IsSelfAdjoint.invOf_iff (2 : K)).2 (IsSelfAdjoint.ofNat 2)).star_eq)
+  rw [IsHermitian, conjTranspose_mul, conjTranspose_add, conjTranspose_mul,
+    conjTranspose_mul, hA.eq, hB.eq, hdiag.eq, add_comm (B * A) (A * B)]
+  exact (scalar_commute (⅟(2 : K)) (fun r ↦ (Commute.ofNat_left 2 r).invOf_left)
+    (A * B + B * A)).eq.symm
 
 end Matrix

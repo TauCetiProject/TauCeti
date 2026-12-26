@@ -96,6 +96,8 @@ basis vector maps to the corresponding scalar multiple of the target basis vecto
   bases exactly when it scales the corresponding basis vectors by the diagonal entries.
 * `Matrix.prod_pow_mul_apply_mul`: scaling rows and columns of `M` by `s` multiplies an entry
   monomial `∏ q, M q.1 q.2 ^ n q` by `∏ i, s i ^ ∑ j, (n (i, j) + n (j, i))`.
+* `Matrix.invertibleTwo`, `Matrix.invOf_two_eq_diagonal`: `diagonal (fun _ ↦ ⅟2)` is the inverse
+  of `2` in `Matrix n n K` whenever `2` is invertible in `K`.
 -/
 
 public section
@@ -423,5 +425,20 @@ theorem range_mulVecLin_mul_diagonal_mul {R m n : Type*} [CommSemiring R] [Finty
   congr 2
   funext j i
   simp only [col_apply, mul_diagonal, Pi.smul_apply, smul_eq_mul, mul_comm]
+
+/-- The explicit inverse `diagonal (fun _ ↦ ⅟2)` of `2` in `Matrix n n K`. -/
+@[expose, instance_reducible]
+def invertibleTwo (n K : Type*) [Fintype n] [DecidableEq n] [Semiring K]
+    [Invertible (2 : K)] : Invertible (2 : Matrix n n K) :=
+  (Invertible.map (Matrix.scalar n) (2 : K)).copy' 2 (diagonal fun _ : n ↦ ⅟(2 : K))
+    (map_ofNat (Matrix.scalar n) 2).symm rfl
+
+/-- The inverse of `2` in `Matrix n n K` is `diagonal (fun _ ↦ ⅟2)`. -/
+theorem invOf_two_eq_diagonal {n K : Type*} [Fintype n] [DecidableEq n]
+    [Semiring K] [Invertible (2 : K)] [Invertible (2 : Matrix n n K)] :
+    ⅟(2 : Matrix n n K) = diagonal fun _ : n ↦ ⅟(2 : K) := by
+  apply invOf_eq_right_inv
+  rw [← diagonal_ofNat, diagonal_mul_diagonal]
+  simp
 
 end Matrix
