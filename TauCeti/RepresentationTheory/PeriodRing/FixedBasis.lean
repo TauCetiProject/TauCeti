@@ -12,7 +12,7 @@ import TauCeti.LinearAlgebra.Basis.FixedBySemilinear
 import TauCeti.RepresentationTheory.PeriodRing.Filter.Basis
 
 /-!
-# Bases of invariant vectors over a regular period ring
+# Bases of invariant vectors over period fields and regular period rings
 
 Let `B` be a regular period ring for a monoid `G` (`TauCeti.IsRegularPeriodRing`), `W` a
 torsion-free `B`-module, and `σ g : W → W` (`g : G`) maps semilinear over the action of `g` on
@@ -23,6 +23,9 @@ field `E`, so in particular `c ∣ b`; this is the hypothesis of
 
 ## Main results
 
+* `Representation.periodComparison_surjective_iff_exists_basis_of_isField` shows that when
+  `B` is a field the comparison map is surjective exactly when `B ⊗[F] V` admits a `B`-basis
+  of `G`-invariant periods. This does not require `E` to be the whole fixed field of `B`.
 * `TauCeti.IsRegularPeriodRing.exists_basis_forall_apply_eq`: a basis of invariant vectors.
 * `Representation.exists_basis_mem_periodInvariants`,
   `Representation.periodComparison_surjective_iff_exists_basis`: for a regular period ring `B`,
@@ -68,6 +71,20 @@ end TauCeti.IsRegularPeriodRing
 open scoped TensorProduct
 
 namespace Representation
+
+/-- Over a period field, surjectivity of the comparison map is equivalent to the
+existence of a fixed basis even without identifying the field of constants. -/
+theorem periodComparison_surjective_iff_exists_basis_of_isField
+    {F G B E V : Type*} [Field F] [CommRing B] [Algebra F B] [AddCommGroup V] [Module F V]
+    [Monoid G] [MulSemiringAction G B] [SMulCommClass G F B] [CommSemiring E] [Algebra E B]
+    [SMulCommClass F E B] [SMulCommClass G E B] (ρ : Representation F G V) (h : IsField B) :
+    Function.Surjective (ρ.periodComparison B E) ↔
+      ∃ (s : Set (B ⊗[F] V)) (b : Basis s B (B ⊗[F] V)), ∀ i, b i ∈ ρ.periodInvariants B E := by
+  let := h.toField
+  rw [← periodComparisonFilter_surjective_top_iff,
+    periodComparisonFilter_surjective_iff_exists_basis ρ ⊤
+      (fun _ _ hc _ ↦ (isUnit_iff_ne_zero.mpr hc).dvd)]
+  simp only [periodInvariantsFilter_top]
 
 variable {F G B E V : Type*} [Field F] [CommRing B] [Algebra F B] [AddCommGroup V] [Module F V]
   [Monoid G] [MulSemiringAction G B] [SMulCommClass G F B] [Field E] [Algebra E B]

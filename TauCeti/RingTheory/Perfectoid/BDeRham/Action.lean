@@ -156,6 +156,10 @@ theorem _root_.BDeRham.smul_def (g : G) (x : BDeRham R p) :
       (map_ker_fontaineThetaInvertP_toRingHom p g) x :=
   RingHom.congr_fun (bDeRhamMapMonoidHom_apply p g) x
 
+/-- The induced action on the de Rham period ring is `ℚ_[p]`-linear. -/
+instance _root_.BDeRham.instSMulCommClassPadic : SMulCommClass G ℚ_[p] (BDeRham R p) where
+  smul_comm g a x := by rw [BDeRham.smul_def, BDeRham.smul_def, bDeRhamMap_smul]
+
 /-- The map `B_dR⁺ → B_dR` is equivariant. -/
 @[simp]
 theorem _root_.BDeRham.smul_algebraMap_eq_algebraMap_smul (g : G) (x : BDeRhamPlus R p) :

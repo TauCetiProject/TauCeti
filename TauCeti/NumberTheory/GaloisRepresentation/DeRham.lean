@@ -1,0 +1,126 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RepresentationTheory.PeriodRing.BaseChange
+public import TauCeti.RepresentationTheory.PeriodRing.FixedBasis
+public import TauCeti.RingTheory.Perfectoid.BDeRham.Galois.Action
+public import TauCeti.RingTheory.Perfectoid.Padic
+
+/-!
+# The de Rham condition over the completed algebraic closure of ℚₚ
+
+For a finite extension K of ℚₚ, a ℚₚ-embedding of K in the algebraic closure
+of ℚₚ, extended to algebraic closures, induces a homomorphism
+j : Gal(AlgebraicClosure K / K) → Gal(PadicAlgCl p / ℚₚ). Pull back the canonical Galois
+action on Fontaine's period field through j.
+
+We use surjectivity of the comparison map over ℚₚ. This means exactly
+that the fixed vectors of the diagonal action span over the period field,
+or equivalently that there is a fixed basis. In particular there is no
+need to identify the full field of constants of the action of j.
+
+For a representation over a coefficient field E first restrict scalars
+to ℚₚ. Enlarging E preserves and reflects the test.
+
+## References
+
+* O. Brinon and B. Conrad, *CMI Summer School notes on p-adic Hodge theory* (2009), Chapter 5.
+* J.-M. Fontaine, *Représentations p-adiques semi-stables*, Astérisque 223 (1994).
+* K. Buzzard and T. Gee, *The conjectural connections between automorphic representations
+  and Galois representations*, §2.4 (arXiv:1009.0785).
+-/
+
+public section
+
+noncomputable section
+
+open TauCeti Module
+open scoped TensorProduct
+
+variable (p : ℕ) [Fact p.Prime] {Γ : Type*} [Monoid Γ]
+  (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p))
+
+local notation "B" => BDeRham 𝓞_ℂ_[p] p
+
+namespace Representation
+
+variable {V W : Type*} [AddCommGroup V] [Module ℚ_[p] V] [AddCommGroup W] [Module ℚ_[p] W]
+  (ρ : Representation ℚ_[p] Γ V)
+
+/-- A representation is de Rham relative to `j` if the comparison map
+B_dR ⊗[ℚₚ] (B_dR ⊗[ℚₚ] V)^Γ → B_dR ⊗[ℚₚ] V is surjective. The monoid Γ
+acts on B_dR through `j`. Neither continuity nor finite dimension is assumed. -/
+def IsDeRham : Prop :=
+  letI := MulSemiringAction.compHom B j
+  letI : SMulCommClass Γ ℚ_[p] B := SMul.comp.smulCommClass j
+  Function.Surjective (ρ.periodComparison B ℚ_[p])
+
+/-- For the Galois action pulled back along `j`, the de Rham condition is
+surjectivity of the period comparison map over ℚₚ. -/
+theorem isDeRham_def :
+    letI := MulSemiringAction.compHom B j
+    letI : SMulCommClass Γ ℚ_[p] B := SMul.comp.smulCommClass j
+    ρ.IsDeRham p j ↔ Function.Surjective (ρ.periodComparison B ℚ_[p]) :=
+  Iff.rfl
+
+/-- A representation is de Rham iff the fixed vectors of the diagonal action
+span B_dR ⊗[ℚₚ] V over B_dR. -/
+theorem isDeRham_iff_span_eq_top :
+    letI := MulSemiringAction.compHom B j
+    letI : SMulCommClass Γ ℚ_[p] B := SMul.comp.smulCommClass j
+    ρ.IsDeRham p j ↔
+      Submodule.span B {x : B ⊗[ℚ_[p]] V | ∀ g, ρ.periodAction B g x = x} = ⊤ := by
+  let := MulSemiringAction.compHom B j
+  have : SMulCommClass Γ ℚ_[p] B := SMul.comp.smulCommClass j
+  have h : (ρ.periodInvariants B ℚ_[p] : Set (B ⊗[ℚ_[p]] V)) =
+      {x | ∀ g, ρ.periodAction B g x = x} := by
+    ext x
+    exact ρ.mem_periodInvariants_iff
+  rw [IsDeRham, periodComparison_surjective_iff_span_eq_top, h]
+
+/-- A representation is de Rham if and only if it admits a basis over B_dR
+of vectors fixed by the diagonal action. -/
+theorem isDeRham_iff_exists_basis :
+    letI := MulSemiringAction.compHom B j
+    letI : SMulCommClass Γ ℚ_[p] B := SMul.comp.smulCommClass j
+    ρ.IsDeRham p j ↔ ∃ (s : Set (B ⊗[ℚ_[p]] V)) (b : Basis s B (B ⊗[ℚ_[p]] V)),
+      ∀ i g, ρ.periodAction B g (b i) = b i := by
+  let := MulSemiringAction.compHom B j
+  have : SMulCommClass Γ ℚ_[p] B := SMul.comp.smulCommClass j
+  rw [IsDeRham, periodComparison_surjective_iff_exists_basis_of_isField ρ
+    (bDeRham_isField p ℂ_[p] 𝓞_ℂ_[p])]
+  simp only [mem_periodInvariants_iff]
+
+/-- The trivial representation on any ℚₚ-vector space is de Rham. -/
+@[simp]
+theorem isDeRham_trivial : (trivial ℚ_[p] Γ V).IsDeRham p j := by
+  let := MulSemiringAction.compHom B j
+  have : SMulCommClass Γ ℚ_[p] B := SMul.comp.smulCommClass j
+  exact periodComparison_surjective_trivial _ _
+
+variable {ρ} {σ : Representation ℚ_[p] Γ W}
+
+variable {p} in
+/-- Passing to an isomorphic representation preserves the de Rham condition. -/
+theorem Equiv.isDeRham_iff (e : ρ.Equiv σ) (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) :
+    ρ.IsDeRham p j ↔ σ.IsDeRham p j := by
+  let := MulSemiringAction.compHom B j
+  have : SMulCommClass Γ ℚ_[p] B := SMul.comp.smulCommClass j
+  exact periodComparison_surjective_iff_of_equiv B ℚ_[p] e
+
+/-- Extending the coefficient field preserves and reflects the condition. -/
+@[simp]
+theorem isDeRham_baseChange_iff {E : Type*} [Field E] [Algebra ℚ_[p] E]
+    [Module E V] [IsScalarTower ℚ_[p] E V] (E' : Type*) [Field E'] [Algebra ℚ_[p] E']
+    [Algebra E E'] [IsScalarTower ℚ_[p] E E'] (τ : Representation E Γ V) :
+    ((τ.baseChange E').restrictScalars ℚ_[p]).IsDeRham p j ↔
+      (τ.restrictScalars ℚ_[p]).IsDeRham p j := by
+  let := MulSemiringAction.compHom B j
+  have : SMulCommClass Γ ℚ_[p] B := SMul.comp.smulCommClass j
+  exact periodComparison_baseChange_surjective_iff (F := ℚ_[p]) (S := E') B ℚ_[p] τ
+
+end Representation
