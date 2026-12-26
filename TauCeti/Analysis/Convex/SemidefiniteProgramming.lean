@@ -27,10 +27,15 @@ infeasible dual program has the value `⊥`.
 
 For feasible `X` and `y`, the difference of the two objectives is the trace pairing of the slack
 matrix with `X`. It is therefore nonnegative, and it vanishes exactly when the product of the slack
-matrix with `X` is zero (*complementary slackness*). If one of the two programs has a positive
-definite feasible point (*Slater's condition*), which for the dual program means a `y` with positive
-definite slack matrix, then the two values agree and the other program attains its value whenever it
-is feasible. Unlike for linear programs, feasibility alone is not enough.
+matrix with `X` is zero (*complementary slackness*). These two facts hold for arbitrary `C` and
+`A k`.
+
+Strong duality needs Hermitian data. If `C` and all `A k` are Hermitian and one of the two programs
+has a positive definite feasible point (*Slater's condition*), which for the dual program means a
+`y` with positive definite slack matrix, then the two values agree and the other program attains its
+value whenever it is feasible. If the `A k` are Hermitian, then a positive definite slack matrix
+forces `C` to be Hermitian, so the theorems with a Slater condition on the dual program assume only
+that the `A k` are. Unlike for linear programs, feasibility alone is not enough.
 
 ## Main results
 
@@ -38,12 +43,13 @@ is feasible. Unlike for linear programs, feasibility alone is not enough.
 * `Matrix.re_trace_mul_eq_dotProduct_iff`: complementary slackness.
 * `Matrix.isMinOn_and_isMaxOn_of_slack_mul_eq_zero`: a feasible pair satisfying complementary
   slackness is a pair of optimal points.
-* `Matrix.semidefiniteProgramming_duality_of_posDef`: strong duality with dual attainment, if the
-  primal program has a positive definite feasible point.
+* `Matrix.semidefiniteProgramming_duality_of_posDef`: strong duality with dual attainment, if `C`
+  and all `A k` are Hermitian and the primal program has a positive definite feasible point.
 * `Matrix.semidefiniteProgramming_duality_of_posDef_slack`: strong duality with primal attainment,
-  if the dual program has a feasible point with positive definite slack matrix.
-* `Matrix.semidefiniteProgramming_duality`: if both conditions hold, then both programs have optimal
-  points, and these satisfy complementary slackness.
+  if all `A k` are Hermitian and the dual program has a feasible point with positive definite slack
+  matrix.
+* `Matrix.semidefiniteProgramming_duality`: if all `A k` are Hermitian and both programs have such
+  points, then both have optimal points, and these satisfy complementary slackness.
 
 ## References
 
@@ -120,29 +126,21 @@ local notation "Herm" => selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)
 variable (ι 𝕜) in
 /-- The set of positive semidefinite matrices in the space of Hermitian matrices. By self-duality it
 underlies the proper cone `ProperCone.innerDual (psd ι 𝕜)`. -/
-private def psd : Set Herm := {B | (B : Matrix ι ι 𝕜).PosSemidef}
-
-private lemma coe_innerDual_psd : (ProperCone.innerDual (psd ι 𝕜) : Set Herm) = psd ι 𝕜 :=
-  coe_innerDual_setOf_posSemidef
-
-private lemma mem_innerDual_psd {X : Herm} :
-    X ∈ ProperCone.innerDual (psd ι 𝕜) ↔ (X : Matrix ι ι 𝕜).PosSemidef :=
-  Set.ext_iff.1 coe_innerDual_psd X
+private abbrev psd : Set Herm := {B | (B : Matrix ι ι 𝕜).PosSemidef}
 
 private lemma mem_innerDual_innerDual_psd {X : Herm} :
     X ∈ ProperCone.innerDual (ProperCone.innerDual (psd ι 𝕜) : Set Herm) ↔
       (X : Matrix ι ι 𝕜).PosSemidef := by
-  rw [coe_innerDual_psd, mem_innerDual_psd]
+  rw [coe_innerDual_setOf_posSemidef, mem_innerDual_setOf_posSemidef]
 
 private lemma mem_interior_innerDual_psd {X : Herm} :
     X ∈ interior (ProperCone.innerDual (psd ι 𝕜) : Set Herm) ↔ (X : Matrix ι ι 𝕜).PosDef := by
-  rw [coe_innerDual_psd]
-  exact Set.ext_iff.1 interior_setOf_posSemidef X
+  rw [coe_innerDual_setOf_posSemidef, interior_setOf_posSemidef, Set.mem_ofPred_eq]
 
 private lemma mem_interior_innerDual_innerDual_psd {X : Herm} :
     X ∈ interior (ProperCone.innerDual (ProperCone.innerDual (psd ι 𝕜) : Set Herm) : Set Herm) ↔
       (X : Matrix ι ι 𝕜).PosDef := by
-  rw [coe_innerDual_psd, mem_interior_innerDual_psd]
+  rw [coe_innerDual_setOf_posSemidef, mem_interior_innerDual_psd]
 
 private lemma inner_eq_re_trace_mul (A X : Herm) :
     ⟪A, X⟫ = RCLike.re ((A : Matrix ι ι 𝕜) * (X : Matrix ι ι 𝕜)).trace := by
@@ -162,7 +160,7 @@ private lemma iInf_innerDual_psd (A : κ → Herm) (C : Herm) (b : κ → ℝ) :
       ⨅ X ∈ {X : Matrix ι ι 𝕜 | X.PosSemidef ∧
         ∀ k, RCLike.re ((A k : Matrix ι ι 𝕜) * X).trace = b k},
         (RCLike.re ((C : Matrix ι ι 𝕜) * X).trace : EReal) := by
-  simp only [inner_eq_re_trace_mul, mem_innerDual_psd]
+  simp only [inner_eq_re_trace_mul, mem_innerDual_setOf_posSemidef]
   exact le_antisymm
     (le_iInf₂ fun X hX ↦ iInf₂_le (⟨X, hX.1.isHermitian⟩ : Herm) ⟨hX.2, hX.1⟩)
     (le_iInf₂ fun X hX ↦ iInf₂_le (X : Matrix ι ι 𝕜) ⟨hX.2, hX.1⟩)
@@ -186,14 +184,17 @@ theorem semidefiniteProgramming_duality_of_posDef (hA : ∀ k, (A k).IsHermitian
   obtain ⟨X₀, hX₀, hX₀b⟩ := hslater
   let A' (k : κ) : Herm := ⟨A k, hA k⟩
   let C' : Herm := ⟨C, hC⟩
+  have hint : (⟨X₀, hX₀.isHermitian⟩ : Herm) ∈
+      interior ((ProperCone.innerDual (psd ι 𝕜)).toPointedCone : Set Herm) := by
+    rwa [ClosedSubmodule.coe_toSubmodule, mem_interior_innerDual_psd]
   have h := TauCeti.conic_duality_forall_inner_eq_of_mem_intrinsicInterior
     (ProperCone.innerDual (psd ι 𝕜)).toPointedCone A' b C'
-    ⟨⟨X₀, hX₀.isHermitian⟩, interior_subset_intrinsicInterior
-      (mem_interior_innerDual_psd.2 hX₀), fun k ↦ (inner_eq_re_trace_mul _ _).trans (hX₀b k)⟩
+    ⟨⟨X₀, hX₀.isHermitian⟩, interior_subset_intrinsicInterior hint,
+      fun k ↦ (inner_eq_re_trace_mul _ _).trans (hX₀b k)⟩
   have hslack (y : κ → ℝ) : C' - ∑ k, y k • A' k ∈
       ProperCone.innerDual ((ProperCone.innerDual (psd ι 𝕜)).toPointedCone : Set Herm) ↔
-        (C - ∑ k, y k • A k).PosSemidef :=
-    mem_innerDual_innerDual_psd.trans (by rw [coe_slack])
+        (C - ∑ k, y k • A k).PosSemidef := by
+    rw [ClosedSubmodule.coe_toSubmodule, mem_innerDual_innerDual_psd, coe_slack]
   simpa only [ProperCone.mem_toPointedCone, iInf_innerDual_psd, hslack] using h
 
 /-- **Strong duality for semidefinite programs, with a strictly feasible dual point.** Let all
@@ -225,7 +226,8 @@ theorem semidefiniteProgramming_duality_of_posDef_slack (hA : ∀ k, (A k).IsHer
   simp only [iInf_innerDual_psd, hslack] at h
   refine ⟨h.1, fun htop ↦ ?_⟩
   obtain ⟨X, hX, hXb, hXv⟩ := h.2 htop
-  exact ⟨X, mem_innerDual_psd.1 hX, fun k ↦ (inner_eq_re_trace_mul (A' k) X).symm.trans (hXb k),
+  exact ⟨X, mem_innerDual_setOf_posSemidef.1 hX,
+    fun k ↦ (inner_eq_re_trace_mul (A' k) X).symm.trans (hXb k),
     (congrArg Real.toEReal (inner_eq_re_trace_mul C' X)).symm.trans hXv⟩
 
 end Conic

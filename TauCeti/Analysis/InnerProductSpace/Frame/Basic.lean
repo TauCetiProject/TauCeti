@@ -45,6 +45,8 @@ with eigenvalues assume `E` finite-dimensional.
 * `TauCeti.analysisMap`, `TauCeti.synthesisMap`: the analysis and synthesis maps of a family.
 * `TauCeti.inner_synthesisMap_left`, `TauCeti.adjoint_analysisMap`: synthesis is the adjoint of
   analysis.
+* `TauCeti.analysisMapCLM`: the analysis map as a bounded map, without finiteness of `E`. In a
+  Hilbert space its adjoint is synthesis (`TauCeti.adjoint_analysisMapCLM`).
 * `TauCeti.linearIndependent_iff_injective_synthesisMap`: synthesis is injective exactly for a
   linearly independent family.
 * `TauCeti.bijective_synthesisMap`: synthesis is bijective for a linearly independent spanning
@@ -171,6 +173,41 @@ theorem bilinearComp_synthesisMap_eq_sum (Q : E →L[𝕜] E →L[𝕜] 𝕜) (v
 theorem inner_synthesisMap_left (v : ι → E) (a : EuclideanSpace 𝕜 ι) (x : E) :
     ⟪synthesisMap 𝕜 v a, x⟫_𝕜 = ⟪a, analysisMap 𝕜 v x⟫_𝕜 := by
   simp [sum_inner, inner_smul_left, PiLp.inner_apply, mul_comm]
+
+variable (𝕜) in
+/-- The analysis map `x ↦ (⟪vᵢ, x⟫)ᵢ` of a finite family `v` as a bounded map. The ambient space
+need not be finite-dimensional. -/
+noncomputable def analysisMapCLM (v : ι → E) : E →L[𝕜] EuclideanSpace 𝕜 ι where
+  toLinearMap := analysisMap 𝕜 v
+  cont := (PiLp.continuous_toLp 2 _).comp
+    (continuous_pi fun _ ↦ continuous_const.inner continuous_id)
+
+omit [Fintype ι] in
+/-- The linear map underlying the bounded analysis map is the analysis map. -/
+@[simp]
+theorem toLinearMap_analysisMapCLM (v : ι → E) :
+    (analysisMapCLM 𝕜 v).toLinearMap = analysisMap 𝕜 v :=
+  (rfl)
+
+omit [Fintype ι] in
+/-- The bounded analysis map and the analysis map are the same function. -/
+@[simp]
+theorem coe_analysisMapCLM (v : ι → E) : ⇑(analysisMapCLM 𝕜 v) = analysisMap 𝕜 v :=
+  (rfl)
+
+/-- In a Hilbert space, the adjoint of the bounded analysis map is the synthesis map. -/
+@[simp]
+theorem adjoint_analysisMapCLM [CompleteSpace E] (v : ι → E) :
+    ContinuousLinearMap.adjoint (analysisMapCLM 𝕜 v) =
+      (synthesisMap 𝕜 v).toContinuousLinearMap :=
+  ((ContinuousLinearMap.eq_adjoint_iff _ _).mpr (inner_synthesisMap_left v)).symm
+
+/-- In a Hilbert space, the adjoint of the synthesis map is the bounded analysis map. -/
+@[simp]
+theorem adjoint_toContinuousLinearMap_synthesisMap [CompleteSpace E] (v : ι → E) :
+    ContinuousLinearMap.adjoint (synthesisMap 𝕜 v).toContinuousLinearMap =
+      analysisMapCLM 𝕜 v := by
+  rw [← adjoint_analysisMapCLM, ContinuousLinearMap.adjoint_adjoint]
 
 /-- `‖analysis x‖² = ∑ᵢ ‖⟪vᵢ, x⟫‖²`. -/
 theorem norm_analysisMap_sq (v : ι → E) (x : E) :

@@ -30,7 +30,8 @@ semidefinite programs.
 * `Matrix.IsHermitian.posSemidef_iff_forall_re_trace_mul_nonneg` (**Fejér's theorem**): a Hermitian
   matrix `A` is positive semidefinite if and only if `0 ≤ Re tr (A * B)` for every positive
   semidefinite `B`.
-* `Matrix.coe_innerDual_setOf_posSemidef`: the cone is self-dual.
+* `Matrix.mem_innerDual_setOf_posSemidef`, `Matrix.coe_innerDual_setOf_posSemidef`: the cone is
+  self-dual.
 * `Matrix.PosSemidef.re_trace_mul_eq_zero_iff`: positive semidefinite matrices `A` and `B` satisfy
   `Re tr (A * B) = 0` if and only if `A * B = 0`.
 
@@ -88,6 +89,7 @@ end Trace
 
 /-- **The interior of the cone of positive semidefinite matrices**, relative to the real vector
 space of Hermitian matrices, consists of the positive definite matrices. -/
+@[simp]
 theorem interior_setOf_posSemidef [Finite ι] :
     interior {A : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜) | (A : Matrix ι ι 𝕜).PosSemidef} =
       {A : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜) | (A : Matrix ι ι 𝕜).PosDef} := by
@@ -101,8 +103,23 @@ theorem interior_setOf_posSemidef [Finite ι] :
       nhdsWithin_le_nhds
   obtain ⟨t, hAt, ht⟩ :=
     ((hcont.eventually (mem_interior_iff_mem_nhds.1 hA)).and self_mem_nhdsWithin).exists
-  have hAt : ((A : Matrix ι ι 𝕜) - t • 1).PosSemidef := hAt
+  replace hAt : ((A : Matrix ι ι 𝕜) - t • 1).PosSemidef := by simpa [I] using hAt
   simpa using PosDef.posSemidef_add hAt (PosDef.one.smul (Set.mem_Ioi.1 ht))
+
+open scoped Matrix.Norms.Frobenius in
+/-- A Hermitian matrix belongs to the dual cone of the cone of positive semidefinite matrices if and
+only if it is positive semidefinite. The priority puts this before `ProperCone.mem_innerDual`, which
+unfolds membership to a quantified inequality. -/
+@[simp high]
+theorem mem_innerDual_setOf_posSemidef [Fintype ι]
+    {A : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)} :
+    A ∈ ProperCone.innerDual
+        {B : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜) | (B : Matrix ι ι 𝕜).PosSemidef} ↔
+      (A : Matrix ι ι 𝕜).PosSemidef := by
+  have hA : (A : Matrix ι ι 𝕜).IsHermitian := A.property.isHermitian
+  rw [ProperCone.mem_innerDual, hA.posSemidef_iff_forall_re_trace_mul_nonneg]
+  simp only [selfAdjoint.inner_eq_rclike_re_trace_mul]
+  exact ⟨fun h B hB ↦ h (x := ⟨B, hB.isHermitian⟩) hB, fun h B hB ↦ h B hB⟩
 
 open scoped Matrix.Norms.Frobenius in
 /-- **The cone of positive semidefinite matrices is self-dual** for the Frobenius inner product
@@ -114,10 +131,6 @@ theorem coe_innerDual_setOf_posSemidef [Fintype ι] :
         Set (selfAdjoint.submodule ℝ (Matrix ι ι 𝕜))) =
       {A : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜) | (A : Matrix ι ι 𝕜).PosSemidef} := by
   ext A
-  have hA : (A : Matrix ι ι 𝕜).IsHermitian := A.property.isHermitian
-  rw [SetLike.mem_coe, ProperCone.mem_innerDual, Set.mem_ofPred_eq,
-    hA.posSemidef_iff_forall_re_trace_mul_nonneg]
-  simp only [selfAdjoint.inner_eq_rclike_re_trace_mul]
-  exact ⟨fun h B hB ↦ h (x := ⟨B, hB.isHermitian⟩) hB, fun h B hB ↦ h B hB⟩
+  rw [SetLike.mem_coe, mem_innerDual_setOf_posSemidef, Set.mem_ofPred_eq]
 
 end Matrix

@@ -13,6 +13,7 @@ import Mathlib.Analysis.Convex.Cone.Extension
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.Convex.Intrinsic
+import TauCeti.Analysis.InnerProductSpace.Frame.Basic
 
 /-!
 # Conic duality
@@ -336,35 +337,24 @@ section Finite
 
 variable {κ : Type*}
 
-/-- The linear map `x ↦ (⟪a k, x⟫)ₖ` into `ℝᵏ`. -/
-private noncomputable def innerPi (a : κ → E) : E →L[ℝ] EuclideanSpace ℝ κ :=
-  (EuclideanSpace.equiv κ ℝ).symm.toContinuousLinearMap ∘L
-    ContinuousLinearMap.pi fun k ↦ innerSL ℝ (a k)
-
 omit [CompleteSpace E] in
-private lemma innerPi_apply (a : κ → E) (x : E) (k : κ) : innerPi a x k = ⟪a k, x⟫ := by
-  simp [innerPi]
-
-omit [CompleteSpace E] in
-private lemma innerPi_eq_toLp_iff {a : κ → E} {x : E} {b : κ → ℝ} :
-    innerPi a x = WithLp.toLp 2 b ↔ ∀ k, ⟪a k, x⟫ = b k := by
-  simp [PiLp.ext_iff, innerPi_apply]
+private lemma analysisMapCLM_eq_toLp_iff {a : κ → E} {x : E} {b : κ → ℝ} :
+    analysisMapCLM ℝ a x = WithLp.toLp 2 b ↔ ∀ k, ⟪a k, x⟫ = b k := by
+  simp [PiLp.ext_iff]
 
 variable [Fintype κ]
 
-private lemma adjoint_innerPi (a : κ → E) (y : EuclideanSpace ℝ κ) :
-    ContinuousLinearMap.adjoint (innerPi a) y = ∑ k, y k • a k := by
-  refine ext_inner_right ℝ fun x ↦ ?_
-  rw [ContinuousLinearMap.adjoint_inner_left, sum_inner, PiLp.inner_apply]
-  exact Finset.sum_congr rfl fun k _ ↦ by simp [innerPi_apply, real_inner_smul_left, mul_comm]
+private lemma adjoint_analysisMapCLM_apply (a : κ → E) (y : EuclideanSpace ℝ κ) :
+    ContinuousLinearMap.adjoint (analysisMapCLM ℝ a) y = ∑ k, y k • a k := by
+  simp
 
-/-- The value of the dual program of a conic program with constraint map `innerPi a`. -/
-private lemma iSup_adjoint_innerPi (K : ProperCone ℝ E) (a : κ → E) (b : κ → ℝ) (c : E) :
-    (⨆ y ∈ {y | c - ContinuousLinearMap.adjoint (innerPi a) y ∈ K},
+/-- The value of the dual program of a conic program with constraint map `analysisMapCLM ℝ a`. -/
+private lemma iSup_adjoint_analysisMapCLM (K : ProperCone ℝ E) (a : κ → E) (b : κ → ℝ) (c : E) :
+    (⨆ y ∈ {y | c - ContinuousLinearMap.adjoint (analysisMapCLM ℝ a) y ∈ K},
         (⟪WithLp.toLp 2 b, y⟫ : EReal)) =
       ⨆ y ∈ {y : κ → ℝ | c - ∑ k, y k • a k ∈ K}, ((b ⬝ᵥ y : ℝ) : EReal) := by
   rw [← (WithLp.equiv 2 (κ → ℝ)).symm.iSup_comp]
-  simp [adjoint_innerPi, EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
+  simp [EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
 
 /-- **Conic duality for finitely many scalar constraints, with a relative interior point.** Let `K`
 be a convex cone in a real Hilbert space, not necessarily closed. If some `x` in the relative
@@ -381,10 +371,10 @@ theorem conic_duality_forall_inner_eq_of_mem_intrinsicInterior (K : PointedCone 
         ∃ y : κ → ℝ, c - ∑ k, y k • a k ∈ ProperCone.innerDual (K : Set E) ∧
           ((b ⬝ᵥ y : ℝ) : EReal) =
             ⨅ x ∈ {x | (∀ k, ⟪a k, x⟫ = b k) ∧ x ∈ K}, (⟪c, x⟫ : EReal)) := by
-  have h := conic_duality_of_mem_intrinsicInterior K (innerPi a) (WithLp.toLp 2 b) c
-    (by simpa only [innerPi_eq_toLp_iff] using hslater)
-  rw [iSup_adjoint_innerPi] at h
-  simp only [innerPi_eq_toLp_iff, adjoint_innerPi] at h
+  have h := conic_duality_of_mem_intrinsicInterior K (analysisMapCLM ℝ a) (WithLp.toLp 2 b) c
+    (by simpa only [analysisMapCLM_eq_toLp_iff] using hslater)
+  rw [iSup_adjoint_analysisMapCLM] at h
+  simp only [analysisMapCLM_eq_toLp_iff, adjoint_analysisMapCLM_apply] at h
   refine ⟨h.1, fun hbot ↦ ?_⟩
   obtain ⟨y, hy, hyv⟩ := h.2 hbot
   refine ⟨y.ofLp, hy, ?_⟩
@@ -408,10 +398,10 @@ theorem conic_duality_forall_inner_eq_of_mem_interior_innerDual (K : ProperCone 
         ∃ x ∈ K, (∀ k, ⟪a k, x⟫ = b k) ∧
           (⟪c, x⟫ : EReal) = ⨅ x ∈ {x | (∀ k, ⟪a k, x⟫ = b k) ∧ x ∈ K}, (⟪c, x⟫ : EReal)) := by
   obtain ⟨y₀, hy₀⟩ := hslater
-  have h := conic_duality_of_sub_adjoint_mem_interior K (innerPi a) (WithLp.toLp 2 b) c
-    ⟨WithLp.toLp 2 y₀, by simpa only [adjoint_innerPi] using hy₀⟩
-  rw [iSup_adjoint_innerPi] at h
-  simpa only [innerPi_eq_toLp_iff] using h
+  have h := conic_duality_of_sub_adjoint_mem_interior K (analysisMapCLM ℝ a) (WithLp.toLp 2 b) c
+    ⟨WithLp.toLp 2 y₀, by simpa only [adjoint_analysisMapCLM_apply] using hy₀⟩
+  rw [iSup_adjoint_analysisMapCLM] at h
+  simpa only [analysisMapCLM_eq_toLp_iff] using h
 
 end Finite
 
