@@ -40,7 +40,8 @@ This is the comparison of the ungraded `A∞` modules of bordered Floer theory w
 `A∞` modules of Tau Ceti's general theory: when the noncommutative grading of a bordered type `A`
 module admits an integer lift, the lifted grading is an integer grading in this sense, and the
 module becomes a module of the general theory, with its suspensions, Taylor maps and bar
-constructions (`TauCeti.LowDimTopology.Bordered.Grading.TypeA.IntegerLift`).
+constructions (`TauCeti.LowDimTopology.Bordered.Grading.TypeA.IntegerLift`). Its Taylor map is
+`TauCeti.ungradedTaylorMap` of the ungraded operations.
 
 ## Main definitions
 
@@ -50,8 +51,6 @@ constructions (`TauCeti.LowDimTopology.Bordered.Grading.TypeA.IntegerLift`).
   ungraded `A∞` module integer graded by an internal grading, as a `ℤ`-graded right `A∞` module.
 * `TauCeti.AInfinityRightModule.ungradedEquiv`: in characteristic two, the `ℤ`-graded right `A∞`
   modules with a fixed grading are the ungraded modules integer graded by it.
-* `TauCeti.ungradedTaylorMap`: the Taylor map on `M ⊗ Tᶜ(A)` of a family of multilinear maps, which
-  supplies the Taylor maps of the graded modules built here and of their morphisms and homotopies.
 
 ## Main results
 
@@ -79,32 +78,6 @@ open scoped TensorProduct
 namespace TauCeti
 
 variable {R A M : Type*} [CommRing R] [Ring A] [Algebra R A] [AddCommGroup M] [Module R M]
-
-/-! ### Taylor maps of families of multilinear maps -/
-
-section UngradedTaylorMap
-
-variable {N : Type*} [AddCommGroup N] [Module R N]
-
-/-- The Taylor map on `M ⊗ Tᶜ(A)` of a family `F n : A^{⊗ n} → Hom(M, N)` of multilinear maps,
-such as the operations of an ungraded `A∞` module or the components of a morphism or of a homotopy
-of ungraded modules: on the summand `M ⊗ A^{⊗ n}` it is `x ⊗ a ↦ F n a x`
-(`TauCeti.ungradedTaylorMap_tmul_of_tprod`). In characteristic two, where Koszul twists are the
-identity, it is the Taylor map of the corresponding `ℤ`-graded structure. -/
-noncomputable def ungradedTaylorMap
-    (F : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) (M →ₗ[R] N)) :
-    (M ⊗[R] TensorWords R A) →ₗ[R] N :=
-  TensorProduct.lift (DirectSum.toModule R ℕ (M →ₗ[R] N) fun n ↦ PiTensorProduct.lift (F n)).flip
-
-/-- On a pure word, the Taylor map of a family evaluates its member with that many inputs. -/
-@[simp]
-theorem ungradedTaylorMap_tmul_of_tprod
-    (F : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) (M →ₗ[R] N)) (n : ℕ)
-    (x : M) (a : Fin n → A) :
-    ungradedTaylorMap F (x ⊗ₜ[R] TensorWords.of R A n (PiTensorProduct.tprod R a)) = F n a x := by
-  simp [ungradedTaylorMap, TensorWords.of_def]
-
-end UngradedTaylorMap
 
 namespace UngradedAInfinityRightModule
 
