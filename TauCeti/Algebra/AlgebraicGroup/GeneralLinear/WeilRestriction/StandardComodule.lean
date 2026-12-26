@@ -20,8 +20,9 @@ identified with `T ⊗[R] Bⁿ` by `TensorProduct.piRightComm`.
 
 ## Main declarations
 
-* `TauCeti.Algebra.WeilRestriction.standardComodule`: the action of `Res_{B/R} GLₙ` on `Bⁿ`.
-* `TauCeti.Algebra.WeilRestriction.piRightComm_endOfPoint`: in coordinates a point of
+* `TauCeti.Algebra.WeilRestriction.generalLinearStandardComodule`: the action of `Res_{B/R} GLₙ`
+  on `Bⁿ`.
+* `TauCeti.Algebra.WeilRestriction.piRightComm_endOfPoint_generalLinear`: in coordinates a point of
   `Res_{B/R} GLₙ` acts through its invertible matrix.
 
 ## References
@@ -44,18 +45,18 @@ variable (R B : Type*) [CommRing R] [CommRing B] [Algebra R B] [Module.Finite R 
 /-- The action of `Res_{B/R} GLₙ` on the `R`-module `Bⁿ`: the Weil restriction of the standard
 representation of `GLₙ` over `B`. -/
 @[expose, instance_reducible]
-noncomputable def standardComodule :
+noncomputable def generalLinearStandardComodule :
     Comodule R (WeilRestriction R B (GeneralLinear.coordinateHopfAlgebra B n)) (Fin n → B) :=
   letI := GeneralLinear.standardComodule B n
   comodule R B (GeneralLinear.coordinateHopfAlgebra B n) (Fin n → B)
 
-attribute [local instance] standardComodule
+attribute [local instance] generalLinearStandardComodule
 
 variable {R B n} {T : Type*} [CommRing T] [Algebra R T]
 
 /-- **The action of `Res_{B/R} GLₙ` on `Bⁿ`.** In coordinates, a point over `T` acts on `T ⊗[R] Bⁿ`
 as the invertible matrix over `B ⊗[R] T` that it classifies. -/
-theorem piRightComm_endOfPoint
+theorem piRightComm_endOfPoint_generalLinear
     (g : WithConv (WeilRestriction R B (GeneralLinear.coordinateHopfAlgebra B n) →ₐ[R] T))
     (x : T ⊗[R] (Fin n → B)) :
     TensorProduct.piRightComm R T (fun _ ↦ B) (Comodule.endOfPoint (Fin n → B) g.ofConv x) =

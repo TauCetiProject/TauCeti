@@ -10,8 +10,8 @@ public import TauCeti.AlgebraicGeometry.Grassmannian.Projective
 public import TauCeti.AlgebraicGeometry.Grassmannian.StableLocus.Basic
 public import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.FlatBaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
+import TauCeti.AlgebraicGeometry.IdealSheaf.Section
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Image
-import TauCeti.AlgebraicGeometry.Morphisms.Separated
 
 /-!
 # Orbit closures in Grassmannian schemes
@@ -213,7 +213,6 @@ theorem isIso_grassmannianOrbitClosureToSpec (W : G(k, M; R))
   let σ : Spec (.of R) ⟶ scheme R M k := toSchemeHom (W.baseChange R)
   have hσ : σ ≫ toSpec R M k = 𝟙 _ := by
     rw [toSchemeHom_toSpec, Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id]
-  have hσc : IsClosedImmersion σ := σ.isClosedImmersion_of_comp_eq_id hσ
   let j : Spec (.of H) ⟶ Spec (.of R) := Spec.map (CommRingCat.ofHom (algebraMap R H))
   have hj : j ≫ σ = grassmannianOrbitMap H W := by
     have h : grassmannianOrbitPoint W (toConv (AlgHom.id R H)) = W.baseChange H :=
@@ -223,11 +222,9 @@ theorem isIso_grassmannianOrbitClosureToSpec (W : G(k, M; R))
   have : IsSchemeTheoreticallyDominant j :=
     (AlgebraicGeometry.isSchemeTheoreticallyDominant_SpecMap_iff _).2
       (Bialgebra.algebraMap_injective H)
-  -- `σ` carries the image of `j`, which is `Spec R`, isomorphically onto the orbit closure.
-  have h : (j.imageCompIso σ _ hj).inv ≫ j.imageι = grassmannianOrbitClosureToSpec H W := by
-    rw [grassmannianOrbitClosureToSpec, grassmannianOrbitClosureι,
-      ← j.imageCompIso_inv_imageι_comp σ _ hj, Category.assoc, Category.assoc, hσ, Category.comp_id]
-  exact h ▸ inferInstance
+  -- So the orbit closure is cut out by the ideal sheaf of the section `σ`.
+  exact (Scheme.IdealSheafData.isIso_subschemeι_comp_iff _).2
+    ⟨σ, hσ, by rw [← hj, j.ker_comp_of_isSchemeTheoreticallyDominant]⟩
 
 /-- If `W` is stable under an endomorphism `t` of the representation `M`, then the orbit morphism of
 `W` factors through the closed subscheme of `t`-stable submodules: the ideal sheaf of that

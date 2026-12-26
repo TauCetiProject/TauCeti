@@ -17,8 +17,8 @@ import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.WeilRestriction.UnitGroup
 Let `B` be a commutative algebra over a commutative ring `R` that is finitely generated and
 projective as an `R`-module. This file studies the closures of the orbits of `Res_{B/R} GLₙ` on the
 Grassmannian of rank-`k` quotients of the `R`-module `Bⁿ`, for the action
-`TauCeti.Algebra.WeilRestriction.standardComodule`. For `B = R[X] ⧸ (Q)` with `Q` monic, the group
-is the group of jets of `GLₙ` along the divisor `Q = 0`.
+`TauCeti.Algebra.WeilRestriction.generalLinearStandardComodule`. For `B = R[X] ⧸ (Q)` with `Q`
+monic, the group is the group of jets of `GLₙ` along the divisor `Q = 0`.
 
 If `B' = B ⊗[R] R'`, then the base change `Res_{B'/R'} GLₙ ⟶ Res_{B/R} GLₙ`
 (`TauCeti.Algebra.WeilRestriction.generalLinearBaseChange`) is compatible with the actions on `B'ⁿ`
@@ -29,10 +29,10 @@ closures are integral.
 
 ## Main declarations
 
-* `TauCeti.Algebra.WeilRestriction.grassmannianOrbitMap_comp_grassmannianSchemeHom`: the orbit
-  morphisms are compatible with base change.
-* `TauCeti.Algebra.WeilRestriction.isIntegral_grassmannianOrbitClosure`: over a domain the orbit
-  closures are integral.
+* `TauCeti.Algebra.WeilRestriction.generalLinearGrassmannianOrbitMap_comp_grassmannianSchemeHom`:
+  the orbit morphisms are compatible with base change.
+* `TauCeti.Algebra.WeilRestriction.isIntegral_generalLinearGrassmannianOrbitClosure`:
+  over a domain the orbit closures are integral.
 
 ## References
 
@@ -55,13 +55,13 @@ variable {R B R' B' : Type u} [CommRing R] [CommRing B] [CommRing R'] [CommRing 
   [IsScalarTower R B B'] [Algebra.IsPushout R B R' B'] [Module.Finite R B] [Module.Projective R B]
   [Module.Finite R' B'] [Module.Projective R' B'] {n : ℕ}
 
-attribute [local instance] standardComodule
+attribute [local instance] generalLinearStandardComodule
 
 /-- **Orbit morphisms and base change.** Let `W ⊆ Bⁿ` and `W' ⊆ B'ⁿ` be points of the Grassmannians
 of rank-`k` quotients such that the image of `W` in `B'ⁿ` is contained in `W'`. Then the orbit
 morphism of `W'` lies over the orbit morphism of `W`. -/
-theorem grassmannianOrbitMap_comp_grassmannianSchemeHom {k : ℕ} {W : G(k, Fin n → B; R)}
-    {W' : G(k, Fin n → B'; R')}
+theorem generalLinearGrassmannianOrbitMap_comp_grassmannianSchemeHom {k : ℕ}
+    {W : G(k, Fin n → B; R)} {W' : G(k, Fin n → B'; R')}
     (hW : ∀ m ∈ W.toSubmodule, algebraMap B B' ∘ m ∈ W'.toSubmodule) :
     Comodule.grassmannianOrbitMap
         (WeilRestriction R' B' (GeneralLinear.coordinateHopfAlgebra B' n)) W' ≫
@@ -85,8 +85,9 @@ theorem grassmannianOrbitMap_comp_grassmannianSchemeHom {k : ℕ} {W : G(k, Fin 
   · -- in coordinates both points act through the same matrix
     apply (TensorProduct.piRightComm R H' fun _ ↦ B).injective
     ext i
-    rw [Algebra.IsPushout.piRightComm_cancelBaseChange, piRightComm_endOfPoint,
-      piRightComm_endOfPoint, MulEquiv.apply_symm_apply, ← hf.cancelBaseChange_tmul H' (1 : H') m,
+    rw [Algebra.IsPushout.piRightComm_cancelBaseChange, piRightComm_endOfPoint_generalLinear,
+      piRightComm_endOfPoint_generalLinear, MulEquiv.apply_symm_apply,
+      ← hf.cancelBaseChange_tmul H' (1 : H') m,
       funext (Algebra.IsPushout.piRightComm_cancelBaseChange (R := R) (B := B) (1 ⊗ₜ _)),
       Matrix.GeneralLinearGroup.val_map_apply]
     -- the isomorphism of coefficient rings acts on vectors and matrices as a ring homomorphism
@@ -97,14 +98,14 @@ end BaseChange
 
 section OrbitClosure
 
-attribute [local instance] standardComodule
+attribute [local instance] generalLinearStandardComodule
 
 variable {R B : Type u} [CommRing R] [CommRing B] [Algebra R B] [Module.Finite R B]
   [Module.Projective R B] {n k : ℕ}
 
 /-- Over a domain `R`, the closures of the orbits of `Res_{B/R} GLₙ` on the submodules of `Bⁿ` are
 integral schemes. The algebra `B` need not be reduced. -/
-theorem isIntegral_grassmannianOrbitClosure [IsDomain R] (W : G(k, Fin n → B; R)) :
+theorem isIntegral_generalLinearGrassmannianOrbitClosure [IsDomain R] (W : G(k, Fin n → B; R)) :
     IsIntegral (Comodule.grassmannianOrbitClosure
       (WeilRestriction R B (GeneralLinear.coordinateHopfAlgebra B n)) W) := by
   have : IsDomain (WeilRestriction R B (GeneralLinear.coordinateHopfAlgebra B n)) :=

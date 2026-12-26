@@ -268,7 +268,7 @@ section Closure
 variable {R : Type u} [CommRing R] {ι : Type*} [Fintype ι] {n : ℕ} (a : ι → R) {N : ℕ}
   {ν : ι → Fin n → ℤ} (hν : ∀ i j, |ν i j| ≤ N)
 
-attribute [local instance] Algebra.WeilRestriction.standardComodule
+attribute [local instance] Algebra.WeilRestriction.generalLinearStandardComodule
 
 variable (N n) in
 /-- The coordinate ring of the group of jets `Res_{(R[X] ⧸ S²)/R} GLₙ`, which acts on the window. -/
@@ -300,7 +300,7 @@ theorem isProjectiveOver_polynomialSchubertClosure :
 /-- Over a domain, the polynomial Schubert closure is integral. -/
 instance isIntegral_polynomialSchubertClosure [IsDomain R] :
     IsIntegral (polynomialSchubertClosure a hν) :=
-  Algebra.WeilRestriction.isIntegral_grassmannianOrbitClosure _
+  Algebra.WeilRestriction.isIntegral_generalLinearGrassmannianOrbitClosure _
 
 /-- The polynomial Schubert closure is flat over a domain whose local rings are valuation rings, for
 instance a discrete valuation ring. -/
@@ -422,13 +422,6 @@ noncomputable def splitWindowAlgebra :
 
 attribute [local instance] splitWindowAlgebra
 
-/-- The map `R[X] ⧸ S² → R'[X] ⧸ S²` sends the class of a polynomial to the class of its image. -/
-@[simp]
-theorem algebraMap_splitWindowRing_mk (x : R[X]) :
-    algebraMap (SplitWindowRing a N) (SplitWindowRing (algebraMap R R' ∘ a) N)
-      (AdjoinRoot.mk _ x) = AdjoinRoot.mk _ (x.map (algebraMap R R')) :=
-  AdjoinRoot.algebraMap_mk_of_map_eq (map_splitPole_mul a R') x
-
 /-- The map `R[X] ⧸ S² → R'[X] ⧸ S²` is `R`-linear. -/
 theorem isScalarTower_splitWindowRing : IsScalarTower R (SplitWindowRing a N)
     (SplitWindowRing (algebraMap R R' ∘ a) N) :=
@@ -453,7 +446,7 @@ theorem algebraMap_comp_mem_splitWindowPoint (m : Fin n → SplitWindowRing a N)
   have h : algebraMap (SplitWindowRing a N) (SplitWindowRing (algebraMap R R' ∘ a) N) ∘
       (fun j ↦ AdjoinRoot.mk _ (x j)) =
         fun j ↦ AdjoinRoot.mk _ ((x j).map (algebraMap R R')) :=
-    funext fun j ↦ algebraMap_splitWindowRing_mk a R' (x j)
+    funext fun j ↦ AdjoinRoot.algebraMap_mk_of_map_eq (map_splitPole_mul a R') (x j)
   rw [h, mk_mem_splitWindowPoint_iff]
   rw [mk_mem_splitWindowPoint_iff] at hm
   exact fun j ↦ map_splitDivisor a N ν (algebraMap R R') j ▸ Polynomial.map_dvd _ (hm j)
@@ -466,14 +459,14 @@ variable {R : Type u} [CommRing R] {ι : Type*} [Fintype ι] {n : ℕ} (a : ι �
   {ν : ι → Fin n → ℤ} (hν : ∀ i j, |ν i j| ≤ N) (R' : Type u) [CommRing R'] [Algebra R R']
 
 attribute [local instance] splitWindowAlgebra isScalarTower_splitWindowRing
-  isPushout_splitWindowRing Algebra.WeilRestriction.standardComodule
+  isPushout_splitWindowRing Algebra.WeilRestriction.generalLinearStandardComodule
 
 /-- For an `R`-algebra `R'`, the morphism from the polynomial Schubert closure of `ν` at the images
 of the points `a` in `R'` to the polynomial Schubert closure of `ν` at the points `a`. -/
 noncomputable def polynomialSchubertClosureBaseChange :
     polynomialSchubertClosure (algebraMap R R' ∘ a) hν ⟶ polynomialSchubertClosure a hν :=
   Comodule.grassmannianOrbitClosureMap _
-    (Algebra.WeilRestriction.grassmannianOrbitMap_comp_grassmannianSchemeHom
+    (Algebra.WeilRestriction.generalLinearGrassmannianOrbitMap_comp_grassmannianSchemeHom
       (algebraMap_comp_mem_splitWindowPoint a hν R'))
 
 /-- The morphism between polynomial Schubert closures is compatible with the morphism between the
