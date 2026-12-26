@@ -63,6 +63,9 @@ constructions on Laurent series are natural.
   coefficient map sending only `0` to `0` preserves the support and the order; the
   `_of_injective` versions, also for `mapRingHom` and `mapAlgHom`, are the simp lemmas for
   injective coefficient maps.
+* `HahnSeries.mapRingHom_injective`, `HahnSeries.mapRingHom_surjective`,
+  `HahnSeries.mapAlgHom_injective`, `HahnSeries.mapAlgHom_surjective`: injective and surjective
+  coefficient maps induce injective and surjective maps.
 * `HahnSeries.map_mapRingHom_algebraMap_mul`: applying a `K`-linear map `A → B` to the
   coefficients is linear over series with coefficients in `K`.
 * `HahnSeries.exists_mul_eval₂_C_eq_eval₂_C_of_mapRingHom_of_apply_coeff_ne_zero`: for an algebra
@@ -224,6 +227,11 @@ theorem mapRingHom_injective {f : R →+* S} (hf : Function.Injective f) :
     Function.Injective (mapRingHom f : R⟦Γ⟧ →+* S⟦Γ⟧) := fun _ _ h ↦
   HahnSeries.ext <| funext fun g ↦ hf congr(($h).coeff g)
 
+/-- A surjective homomorphism of coefficient semirings is surjective on Hahn series. -/
+theorem mapRingHom_surjective {f : R →+* S} (hf : Function.Surjective f) :
+    Function.Surjective (mapRingHom f : R⟦Γ⟧ →+* S⟦Γ⟧) :=
+  fun x ↦ by simpa only [mapRingHom_apply] using exists_map_eq_iff.mpr fun g ↦ hf (x.coeff g)
+
 @[simp]
 theorem support_mapRingHom_of_injective (x : R⟦Γ⟧) {f : R →+* S} (hf : Function.Injective f) :
     (mapRingHom f x).support = x.support :=
@@ -357,6 +365,11 @@ theorem mapAlgHom_single (f : A →ₐ[R] B) (a : Γ) (r : A) :
 theorem mapAlgHom_injective {f : A →ₐ[R] B} (hf : Function.Injective f) :
     Function.Injective (mapAlgHom f : A⟦Γ⟧ →ₐ[R] B⟦Γ⟧) :=
   mapRingHom_injective (f := (f : A →+* B)) hf
+
+/-- A surjective homomorphism of coefficient algebras is surjective on Hahn series. -/
+theorem mapAlgHom_surjective {f : A →ₐ[R] B} (hf : Function.Surjective f) :
+    Function.Surjective (mapAlgHom f : A⟦Γ⟧ →ₐ[R] B⟦Γ⟧) :=
+  mapRingHom_surjective (f := (f : A →+* B)) hf
 
 @[simp]
 theorem support_mapAlgHom_of_injective (x : A⟦Γ⟧) {f : A →ₐ[R] B} (hf : Function.Injective f) :
