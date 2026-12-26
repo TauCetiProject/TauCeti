@@ -37,9 +37,10 @@ section Scaling
 variable [CommSemiring R] [AddCommMonoid M] [Module R M] (b : Basis ι R M)
   (s : Set ι) [DecidablePred (· ∈ s)] (z : R)
 
-/-- For regular `z`, the basis of `span R (b '' s) ⊔ z • ⊤` with vector `b i` for `i ∈ s`
+/-- For regular `z`, the basis of the lower modification
+`span R (b '' s) ⊔ z • ⊤` with vector `b i` for `i ∈ s`
 and `z • b i` for `i ∉ s`. -/
-noncomputable def modification (hz : IsRightRegular z) :
+noncomputable def lowerModification (hz : IsRightRegular z) :
     Basis ι R (span R (b '' s) ⊔ z • (⊤ : Submodule R M) : Submodule R M) :=
   let w := fun i ↦ if i ∈ s then (1 : R) else z
   have hw : ∀ i, IsRightRegular (w i) := fun i ↦ by
@@ -51,9 +52,9 @@ noncomputable def modification (hz : IsRightRegular z) :
     simpa only [b.span_eq] using s.span_range_ite_smul z b)
 
 @[simp]
-theorem coe_modification_apply (hz : IsRightRegular z) (i : ι) :
-    (b.modification s z hz i : M) = (if i ∈ s then 1 else z) • b i := by
-  rw [modification, coe_smulOfIsRightRegular_apply]
+theorem coe_lowerModification_apply (hz : IsRightRegular z) (i : ι) :
+    (b.lowerModification s z hz i : M) = (if i ∈ s then 1 else z) • b i := by
+  rw [lowerModification, coe_smulOfIsRightRegular_apply]
 
 end Scaling
 
@@ -95,9 +96,9 @@ theorem exists_basis_comap_span_image [Fintype ι] [Module.Finite R M]
     rw [← comap_map_eq, map_span, Set.image_image]
     simp_rw [he']
   rw [hk] at hp
-  refine ⟨e, (e.modification s z hz).map (LinearEquiv.ofEq _ _ hp.symm), he', fun i ↦ ?_⟩
+  refine ⟨e, (e.lowerModification s z hz).map (LinearEquiv.ofEq _ _ hp.symm), he', fun i ↦ ?_⟩
   rw [Basis.map_apply, LinearEquiv.coe_ofEq_apply]
-  exact e.coe_modification_apply s z hz i
+  exact e.coe_lowerModification_apply s z hz i
 
 end
 
