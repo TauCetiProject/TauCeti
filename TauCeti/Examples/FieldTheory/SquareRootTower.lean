@@ -57,7 +57,7 @@ example {z : ℂ} (hz : z ^ 4 + z + 1 = 0) :
   have hmin : minpoly ℚ z = X ^ 4 + X + 1 :=
     (minpoly.eq_of_irreducible_of_monic hirr (by simp [hz]) (by monicity!)).symm
   have hint : IsIntegral ℚ z := minpoly.ne_zero_iff.1 (hmin ▸ hirr.ne_zero)
-  rw [IntermediateField.exists_isSquareRootTower_mem_iff_exists_finrank_normalClosure
+  rw [IntermediateField.exists_isSquareRootTower_mem_iff_exists_finrank_normalClosure_eq_two_pow
     (IsAlgClosed.splits _)]
   rintro ⟨k, hk⟩
   rw [← (splittingFieldEquivNormalClosure hint (IsAlgClosed.splits _)).toLinearEquiv.finrank_eq,

@@ -31,8 +31,8 @@ the normal closure is a normal extension of degree a power of two, hence itself 
   in any field is a tower of square roots;
 * `IntermediateField.IsSquareRootTower.exists_finrank_normalClosure_eq_two_pow`: the normal closure
   of a subfield of a tower of square roots has degree a power of two;
-* `IntermediateField.exists_isSquareRootTower_mem_iff_exists_finrank_normalClosure`: the criterion
-  for an element to lie in a tower of square roots.
+* `IntermediateField.exists_isSquareRootTower_mem_iff_exists_finrank_normalClosure_eq_two_pow`: the
+  criterion for an element to lie in a tower of square roots.
 
 ## References
 
@@ -79,8 +79,8 @@ theorem IsSquareRootTower.exists_finrank_normalClosure_eq_two_pow (hF : F.IsSqua
 `z` over `K` split in `L`. Then `z` lies in a field obtained from `K` by successively adjoining
 square roots exactly when the normal closure of `K(z)` in `L`, which for algebraic `z` is generated
 by the conjugates of `z`, has degree a power of two over `K`. -/
-theorem exists_isSquareRootTower_mem_iff_exists_finrank_normalClosure [NeZero (2 : K)] {z : L}
-    (hz : ((minpoly K z).map (algebraMap K L)).Splits) :
+theorem exists_isSquareRootTower_mem_iff_exists_finrank_normalClosure_eq_two_pow
+    [NeZero (2 : K)] {z : L} (hz : ((minpoly K z).map (algebraMap K L)).Splits) :
     (∃ F : IntermediateField K L, F.IsSquareRootTower ∧ z ∈ F) ↔
       ∃ k : ℕ, finrank K (IntermediateField.normalClosure K K⟮z⟯ L) = 2 ^ k := by
   refine ⟨fun ⟨F, hF, hzF⟩ ↦
