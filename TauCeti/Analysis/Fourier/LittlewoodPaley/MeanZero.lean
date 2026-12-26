@@ -28,6 +28,10 @@ constant independent of `t`. By Plancherel's theorem that is a uniform bound of 
 `∑ j, ‖𝓕 ψ (2 ^ j ξ)‖ ^ 2`, and replacing `t` by another scale only replaces `ξ` by a multiple.
 
 * `SchwartzMap.exists_tsum_eLpNorm_convolution_dilate_two_zpow_mul_sq_le`: the dyadic form.
+* `SchwartzMap.exists_eLpNorm_eLpNorm_convolution_dilate_two_zpow_mul_le`: the dyadic form as a
+  bound of the `ℓ²(L²)` norm of the family of convolutions, which is combined with almost
+  orthogonality of the scales in
+  `TauCeti/MeasureTheory/Integral/CalderonZygmund/T1/Truncation.lean`.
 * `SchwartzMap.exists_lintegral_eLpNorm_convolution_pow_inv_smul_comp_inv_smul_sq_le`: the bound
   over all scales `t > 0`.
 
@@ -72,6 +76,23 @@ theorem exists_tsum_eLpNorm_convolution_dilate_two_zpow_mul_sq_le (ψ : 𝓢(E, 
       zpow_neg, mul_smul]
   simp only [← fourier_coe, hk]
   simpa using hC (r⁻¹ • ξ) (s.map (Equiv.neg ℤ).toEmbedding)
+
+/-- If `∫ ψ = 0`, there is a constant `C` such that for every `r ≠ 0` the `ℓ²(L²)` norm of the
+family `ψ_j ⋆ f`, `j ∈ ℤ`, with `ψ_j x = |(2 ^ j r) ^ dim E| ψ (2 ^ j r x)`, is at most `C ‖f‖₂`,
+for every `f ∈ L²` with values in a complex Hilbert space. The constant does not depend on `r`. -/
+theorem exists_eLpNorm_eLpNorm_convolution_dilate_two_zpow_mul_le (ψ : 𝓢(E, ℂ))
+    (hψ : ∫ x, ψ x = 0) :
+    ∃ C : ℝ≥0, ∀ {r : ℝ} (hr : r ≠ 0) {f : E → F}, MemLp f 2 → eLpNorm (fun j : ℤ ↦ eLpNorm
+      ((|((2 : ℝ) ^ j * r) ^ finrank ℝ E| •
+          ψ.dilate (mul_ne_zero (zpow_ne_zero j two_ne_zero) hr) : 𝓢(E, ℂ))
+        ⋆[lsmul ℂ ℂ, volume] f) 2 volume) 2 Measure.count ≤ C * eLpNorm f 2 volume := by
+  obtain ⟨C, hC⟩ := ψ.exists_tsum_eLpNorm_convolution_dilate_two_zpow_mul_sq_le (F := F) hψ
+  refine ⟨NNReal.sqrt C, fun {r} hr {f} hf ↦ (ENNReal.pow_le_pow_left_iff two_ne_zero).1 ?_⟩
+  rw [mul_pow, ← ENNReal.coe_pow, NNReal.sq_sqrt, eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero
+    ENNReal.ofNat_ne_top (measurable_of_countable _).aestronglyMeasurable, lintegral_count,
+    ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
+  refine le_of_eq_of_le ?_ (hC hr hf)
+  simp
 
 /-- **The `L²` square function bound for a Schwartz kernel of mean zero.** If `∫ ψ = 0`, there is a
 constant `C` such that the dilates `ψ_t x = t ^ (-dim E) ψ (t⁻¹ x)`, `t > 0`, satisfy

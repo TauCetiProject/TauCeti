@@ -44,8 +44,11 @@ when `i` and `i'` are points, this says the fiber at `i'` of the base change alo
 change along `t` of the fiber at `i`. For a commuting triangle `a ≫ b = d`, the natural isomorphism
 `CategoryTheory.Over.pullbackCompIsoOfEq` identifies base change along `b` and then along `a` with
 base change along `d`, coherently for three composable morphisms
-(`CategoryTheory.Over.pullbackCompIsoOfEq_hom_app_eq`); in particular, morphisms which agree after
-base change along `b` agree after base change along `d`
+(`CategoryTheory.Over.pullbackCompIsoOfEq_hom_app_eq`). Hence if base change along `y` takes
+`f : b^* A ⟶ b^* B` to `u` up to these identifications and `x ≫ a = y`, then base change along
+`x` takes the base change of `f` along `a` to `u`
+(`CategoryTheory.Over.pullback_map_comp_pullbackCompIsoOfEq_hom_app`). In particular, morphisms
+which agree after base change along `b` agree after base change along `d`
 (`CategoryTheory.Over.pullback_map_eq_map_of_comp_eq`). For a cone `c` over a diagram `D`, the
 predicate `CategoryTheory.Limits.Cone.LiftsAlong` says that a morphism between base changes to the
 cone point is, up to these identifications, the base change of a morphism between base changes to a
@@ -74,7 +77,10 @@ base change is its composite with the first pullback projection
 morphisms out of `A` exactly when precomposition with the counit of `Over.map f ⊣ Over.pullback f`
 at `A` is (`CategoryTheory.Over.bijective_pullback_map_iff_bijective_counit_comp`), and two
 morphisms agree after base change along `f` exactly when they agree after precomposition with this
-counit (`CategoryTheory.Over.pullback_map_eq_map_iff_counit_comp_eq`).
+counit (`CategoryTheory.Over.pullback_map_eq_map_iff_counit_comp_eq`). In terms of the underlying
+morphisms, base change along `f` is bijective on morphisms `A ⟶ B` exactly when every morphism from
+the pullback of `A` to `B` over the base extends uniquely to `A`
+(`CategoryTheory.Over.bijective_pullback_map_iff_existsUnique_hom`).
 
 When the slice over `B` is cartesian closed, base change along `f : A ⟶ B` followed by the
 forgetful functor is a left adjoint
@@ -625,6 +631,22 @@ theorem pullbackCompIsoOfEq_hom_app_eq {W : C} {x : W ⟶ X} {y : W ⟶ Y} {v : 
   · simp [h₁]
   · simp [h₂]
 
+/-- Let `x ≫ a = y`, `a ≫ b = v`, `y ≫ b = w` and `x ≫ v = w`. If base change along `y` takes
+`f : b^* A ⟶ b^* B` to `u : w^* A ⟶ w^* B` up to the comparison isomorphisms, then base change
+along `x` takes the base change of `f` along `a`, transported to `v^* A ⟶ v^* B`, to `u`. -/
+theorem pullback_map_comp_pullbackCompIsoOfEq_hom_app {W : C} {x : W ⟶ X} {y : W ⟶ Y}
+    {v : X ⟶ Z} {w : W ⟶ Z} [HasPullbacksAlong x] [HasPullbacksAlong y] [HasPullbacksAlong v]
+    [HasPullbacksAlong w] (hxa : x ≫ a = y) (hab : a ≫ b = v) (hyb : y ≫ b = w)
+    (hxv : x ≫ v = w) {A B : Over Z} {f : (pullback b).obj A ⟶ (pullback b).obj B}
+    {u : (pullback w).obj A ⟶ (pullback w).obj B}
+    (hf : (pullback y).map f ≫ (pullbackCompIsoOfEq hyb).hom.app B =
+      (pullbackCompIsoOfEq hyb).hom.app A ≫ u) :
+    (pullback x).map ((pullbackCompIsoOfEq hab).inv.app A ≫ (pullback a).map f ≫
+        (pullbackCompIsoOfEq hab).hom.app B) ≫ (pullbackCompIsoOfEq hxv).hom.app B =
+      (pullbackCompIsoOfEq hxv).hom.app A ≫ u := by
+  simp [pullbackCompIsoOfEq_hom_app_eq hxa hab hyb hxv, ← hf,
+    ← (pullbackCompIsoOfEq hxa).hom.naturality_assoc f]
+
 /-- For a commuting triangle `a ≫ b = d`, morphisms which agree after base change along `b` agree
 after base change along `d`. -/
 theorem pullback_map_eq_map_of_comp_eq (h : a ≫ b = d) {A B : Over Z} {u v : A ⟶ B}
@@ -698,6 +720,24 @@ theorem bijective_pullback_map_iff_bijective_counit_comp {X Y : C} (f : X ⟶ Y)
     rw [Function.comp_apply, Adjunction.homEquiv_counit]
     exact ((mapPullbackAdj f).counit.naturality u).symm
   rw [key, (Equiv.bijective _).of_comp_iff']
+
+/-- Base change along `f` is bijective on morphisms `A ⟶ B` over `Y` exactly when every morphism
+over `Y` from the pullback of `A` along `f` to `B` extends uniquely to `A`. -/
+theorem bijective_pullback_map_iff_existsUnique_hom {X Y : C} (f : X ⟶ Y)
+    [HasPullbacksAlong f] (A B : Over Y) :
+    Function.Bijective ((pullback f).map : (A ⟶ B) → _) ↔
+      ∀ v : Limits.pullback A.hom f ⟶ B.left, v ≫ B.hom = pullback.fst _ _ ≫ A.hom →
+        ∃! g : A.left ⟶ B.left, g ≫ B.hom = A.hom ∧ pullback.fst _ _ ≫ g = v := by
+  rw [bijective_pullback_map_iff_bijective_counit_comp, Function.bijective_iff_existsUnique]
+  refine ⟨fun H v hv ↦ ?_, fun H v ↦ ?_⟩
+  · obtain ⟨g, hg, huniq⟩ := H (Over.homMk v (hv.trans pullback.condition))
+    refine ⟨g.left, ⟨Over.w g, by simpa using congr($(hg).left)⟩, fun g' hg' ↦ ?_⟩
+    have : Over.homMk g' hg'.1 = g := huniq _ (by ext1; simpa using hg'.2)
+    exact congr($(this).left)
+  · obtain ⟨g, ⟨hg, hgv⟩, huniq⟩ := H v.left ((Over.w v).trans pullback.condition.symm)
+    refine ⟨Over.homMk g hg, by ext1; simpa using hgv, fun g' hg' ↦ ?_⟩
+    ext1
+    exact huniq g'.left ⟨Over.w g', by simpa using congr($(hg').left)⟩
 
 /-- Two morphisms `A ⟶ B` agree after base change along `f` exactly when they agree after
 precomposition with the counit `(Over.map f).obj ((Over.pullback f).obj A) ⟶ A` of
@@ -808,9 +848,9 @@ theorem overPullback_map_comp_eq_precomp {i k l : J} {g : k ⟶ i} (h : l ⟶ k)
           (Over.pullback (D.map h)).map v ≫
           (Over.pullbackCompIsoOfEq (D.map_comp h g).symm).hom.app B) ≫
       (Over.pullbackCompIsoOfEq (c.w (h ≫ g))).hom.app B =
-        (Over.pullbackCompIsoOfEq (c.w (h ≫ g))).hom.app A ≫ u := by
-  simp [Over.pullbackCompIsoOfEq_hom_app_eq (c.w h) (D.map_comp h g).symm
-    (c.w g) (c.w (h ≫ g)), ← hv, ← (Over.pullbackCompIsoOfEq (c.w h)).hom.naturality_assoc v]
+        (Over.pullbackCompIsoOfEq (c.w (h ≫ g))).hom.app A ≫ u :=
+  Over.pullback_map_comp_pullbackCompIsoOfEq_hom_app (c.w h) (D.map_comp h g).symm (c.w g)
+    (c.w (h ≫ g)) hv
 
 /-- A lift along `g` base changes to a lift along `h ≫ g`. -/
 theorem LiftsAlong.precomp {i : J} {A B : Over (D.obj i)}

@@ -144,11 +144,12 @@ theorem Scheme.Hom.exists_isPullback_of_iSup_eq_top [IsDirected ι (· ≤ ·)] 
 
 variable {E}
 
-/-- For intermediate fields `E₁ ≤ E₂` of `L / K`, the morphism `Spec L ⟶ Spec E₁` factors through
-`Spec L ⟶ Spec E₂` and the morphism induced by the inclusion `E₁ → E₂`. -/
+/-- For intermediate fields `E₁ ≤ E₂` of `L / K`, the morphism `Spec L ⟶ Spec E₂` followed by
+`Spec E₂ ⟶ Spec E₁` is `Spec L ⟶ Spec E₁`. -/
 @[reassoc]
 theorem Spec.algebraMap_comp_map_inclusion {E₁ E₂ : IntermediateField K L} (h : E₁ ≤ E₂) :
-    Spec.algebraMap E₂ L ≫ Spec.map (CommRingCat.ofHom (IntermediateField.inclusion h).toRingHom) =
+    Spec.algebraMap E₂ L ≫
+        Spec.map (CommRingCat.ofHom (IntermediateField.inclusion h).toRingHom) =
       Spec.algebraMap E₁ L := by
   rw [← Spec.map_comp, ← CommRingCat.ofHom_comp]
   rfl
@@ -167,8 +168,7 @@ theorem _root_.CategoryTheory.IsPullback.exists_isPullback_of_le
   have : IsLocallyNoetherian Y := LocallyOfFiniteType.isLocallyNoetherian g
   have : QuasiSeparated g := QuasiSeparated.of_quasiSeparatedSpace g
   let ι := Spec.map (CommRingCat.ofHom (IntermediateField.inclusion h).toRingHom)
-  -- Base change `g` along `ι`; the given square is the composite of the two squares, since
-  -- `Spec L ⟶ Spec E₁` factors as `Spec L ⟶ Spec E₂ ⟶ Spec E₁`.
+  -- Base change `g` along `ι`; the given square is the composite of the two squares.
   rw [← Spec.algebraMap_comp_map_inclusion h] at sq
   exact ⟨pullback g ι, pullback.snd g ι, inferInstance, inferInstance, inferInstance, _,
     sq.of_right' (IsPullback.of_hasPullback g ι)⟩

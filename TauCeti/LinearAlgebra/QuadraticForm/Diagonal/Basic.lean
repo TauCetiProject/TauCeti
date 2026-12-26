@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.QuadraticForm.IsometryEquiv
+public import Mathlib.LinearAlgebra.QuadraticForm.Prod
 public import Mathlib.LinearAlgebra.QuadraticForm.Radical
 import Mathlib.Algebra.Regular.Pi
 import Mathlib.LinearAlgebra.Determinant
@@ -49,6 +50,11 @@ of squares.
 * `QuadraticMap.weightedSumSquares_units`: unit weights may be replaced by the scalars they name.
 * `QuadraticMap.smul_weightedSumSquares` and `QuadraticMap.neg_weightedSumSquares`: scaling or
   negating a diagonal form scales or negates its weights.
+* `QuadraticMap.weightedSumSquares_eq_pi`: the diagonal form with weights `w` is the orthogonal sum
+  of the forms `w i • sq`.
+* `QuadraticMap.polar_weightedSumSquares` and `QuadraticMap.weightedSumSquares_apply_sub_apply`: the
+  polar form of a diagonal form and the difference of two of its values, as sums over the
+  coordinates.
 * `QuadraticMap.weightedSumSquares_apply_single`, `QuadraticMap.isOrtho_weightedSumSquares_single`,
   and `QuadraticMap.isOrthoᵢ_associated_weightedSumSquares`: single-coordinate evaluation and
   orthogonality of distinct coordinate vectors and of the standard coordinate basis `Pi.basisFun`.
@@ -275,6 +281,14 @@ theorem _root_.QuadraticMap.smul_weightedSumSquares {S T : Type*} [Monoid S] [Mo
   ext x
   simp [Finset.smul_sum, smul_assoc]
 
+/-- The diagonal form with weights `w` is the orthogonal sum of the forms `w i • sq` on `R`, where
+`sq x = x * x`. -/
+theorem _root_.QuadraticMap.weightedSumSquares_eq_pi {S : Type*} [Monoid S] [DistribMulAction S R]
+    [SMulCommClass S R R] (w : ι → S) :
+    weightedSumSquares R w = QuadraticMap.pi fun i ↦ w i • QuadraticMap.sq := by
+  ext x
+  simp
+
 /-- Evaluate a diagonal form on a single-coordinate vector `Pi.single i x`.
 
 Not a `simp` lemma: Mathlib marks `QuadraticMap.weightedSumSquares_apply` as `@[simp]` for arbitrary
@@ -359,6 +373,20 @@ theorem _root_.QuadraticMap.neg_weightedSumSquares {S : Type*} [Ring S] [Module 
     -QuadraticMap.weightedSumSquares R w = QuadraticMap.weightedSumSquares R (-w) := by
   ext x
   simp [Finset.sum_neg_distrib]
+
+/-- The polar form of the diagonal form with weights `w` is `∑ i, w i • (2 * u i * v i)`. -/
+@[simp]
+theorem _root_.QuadraticMap.polar_weightedSumSquares {S : Type*} [Monoid S] [DistribMulAction S R]
+    [SMulCommClass S R R] (w : ι → S) (u v : ι → R) :
+    polar (weightedSumSquares R w) u v = ∑ i, w i • (2 * u i * v i) := by
+  simp only [polar, weightedSumSquares_apply, Pi.add_apply, ← Finset.sum_sub_distrib, ← smul_sub]
+  exact Finset.sum_congr rfl fun i _ ↦ congrArg (w i • ·) (by ring)
+
+/-- The value of the diagonal form with weights `w` at `u` minus its value at `v`, as one sum. -/
+theorem _root_.QuadraticMap.weightedSumSquares_apply_sub_apply {S : Type*} [Monoid S]
+    [DistribMulAction S R] [SMulCommClass S R R] (w : ι → S) (u v : ι → R) :
+    weightedSumSquares R w u - weightedSumSquares R w v = ∑ i, w i • (u i ^ 2 - v i ^ 2) := by
+  simp only [weightedSumSquares_apply, ← Finset.sum_sub_distrib, ← smul_sub, pow_two]
 
 end CommRing
 

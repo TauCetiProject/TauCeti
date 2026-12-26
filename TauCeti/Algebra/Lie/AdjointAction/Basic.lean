@@ -56,6 +56,8 @@ For an ideal, adjoint nilpotence also passes back to the ambient Lie algebra
   central, so adding a central element does not change the adjoint action
   (`TauCeti.LieAlgebra.ad_add_of_mem_center_left`) or ad-nilpotence
   (`TauCeti.LieAlgebra.isNilpotent_ad_add_iff_of_mem_center_left`).
+* `TauCeti.LieAlgebra.ad_pow_apply_smul`: the iterated adjoint action is linear over every
+  coefficient ring for which the bracket is bilinear.
 * `TauCeti.LieAlgebra.commute_ad_of_lie_eq_zero`: elements with vanishing bracket have commuting
   adjoint actions.
 * `TauCeti.LieAlgebra.lie_mem_range_ad_of_lie_eq_zero`: an element commuting with `x` preserves
@@ -212,5 +214,14 @@ theorem lie_eq_zero_of_ad_mem_adjoin [LieModule.IsFaithful R L L] {x y z : L}
   rw [map_zero, LieHom.map_lie]
   -- The bracket on endomorphisms is the commutator.
   exact sub_eq_zero.mpr hzy.symm.eq
+
+/-- The iterated adjoint action over `R` is linear over every coefficient ring `A` for which the
+bracket is bilinear. -/
+theorem ad_pow_apply_smul (R : Type*) {A L : Type*} [CommRing R] [CommRing A] [LieRing L]
+    [LieAlgebra R L] [LieAlgebra A L] (x : L) (n : ℕ) (a : A) (y : L) :
+    (LieAlgebra.ad R L x ^ n) (a • y) = a • (LieAlgebra.ad R L x ^ n) y := by
+  induction n with
+  | zero => simp
+  | succ n ih => simp only [pow_succ', mul_apply_eq_comp, ih, LieAlgebra.ad_apply, lie_smul]
 
 end TauCeti.LieAlgebra

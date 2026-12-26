@@ -49,12 +49,18 @@ With trivial coefficients in a fixed `k`-module `V`, Mathlib's change-of-group m
   and a coefficient map act as `Group.Abelianization.map f ⊗ φ`.
 * `TauCeti.groupHomology.trivialFunctor`: group homology `Hₙ(G, V)` with trivial coefficients, as
   a functor of the group `G`.
+* `TauCeti.groupHomology.mulAutRepresentation`: the representation of `L` on `Hₙ(N, V)`, for a
+  monoid `L` acting by automorphisms on a group `N`, and
+  `TauCeti.groupHomology.mulAutRepresentationMap`, the morphism of representations induced by a
+  homomorphism `N →* N'` commuting with the actions.
 * `TauCeti.groupHomology.d₂₁_trivial_mapDomain`: for trivial coefficients, `d₂₁` commutes with the
   maps of chains induced by a group homomorphism.
 * `TauCeti.groupHomology.chainsMap₂_trivial_hom_apply`: a map of trivial coefficients fixing `1`
   acts on `2`-chains by `mapDomain`.
 * `TauCeti.groupHomology.chainsMap_comp_chainsMap_of_comm`: a commutative square of groups and
   coefficients induces a commutative square of complexes of inhomogeneous chains.
+* `MulEquiv.isIso_groupHomology_map`: with trivial coefficients, an isomorphism of groups induces
+  isomorphisms on homology.
 * `MulEquiv.subsingleton_groupHomology`: vanishing of group homology
   with trivial coefficients is invariant under group isomorphisms.
 * `Rep.chainsMap_inclusion_comp_chainsMap_subtype`: the maps of inhomogeneous
@@ -219,6 +225,19 @@ theorem _root_.MulEquiv.subsingleton_groupHomology (e : G ≃* H) {n : ℕ}
 
 end IsTrivial
 
+/-- With trivial coefficients, an isomorphism of groups induces isomorphisms on homology. -/
+theorem _root_.MulEquiv.isIso_groupHomology_map {k G H : Type u} [CommRing k] [Group G] [Group H]
+    (e : G ≃* H) (V : Type u) [AddCommGroup V] [Module k V] (n : ℕ) :
+    IsIso (_root_.groupHomology.map (e : G →* H)
+      (Rep.isIntertwiningMap_trivial (R := k) V _).toRes n) := by
+  let i := _root_.groupHomology.mapIso (A := Rep.trivial k G V) (B := Rep.trivial k H V) e
+    (LinearEquiv.refl k V) (fun _ ↦ by ext; simp) n
+  have h : _root_.groupHomology.map (e : G →* H)
+      (Rep.isIntertwiningMap_trivial (R := k) V _).toRes n = i.hom :=
+    _root_.groupHomology.map_congr rfl (by ext; simp) n
+  rw [h]
+  infer_instance
+
 /-- **Group homology with trivial coefficients is a functor of the group.** For a fixed `k`-module
 `V`, a group `G` goes to `Hₙ(G, V)` with `G` acting trivially on `V`, and a homomorphism `φ` to
 Mathlib's change-of-group map `groupHomology.map φ (𝟙 _)`, which is the identity on the
@@ -244,6 +263,102 @@ theorem map_trivial_comp_map {k G H K : Type u} [CommRing k] [Group G] [Group H]
       _root_.groupHomology.map (ψ.comp φ) (Rep.isIntertwiningMap_trivial (R := k) V _).toRes n := by
   rw [← _root_.groupHomology.map_comp]
   exact _root_.groupHomology.map_congr rfl (by ext; simp) n
+
+/-- With trivial coefficients in a fixed `k`-module `V`, equal group homomorphisms induce equal
+maps. -/
+theorem map_trivial_congr {k G H : Type u} [CommRing k] [Group G] [Group H]
+    (V : Type u) [AddCommGroup V] [Module k V] {φ ψ : G →* H} (h : φ = ψ) (n : ℕ) :
+    _root_.groupHomology.map φ (Rep.isIntertwiningMap_trivial (R := k) V φ).toRes n =
+      _root_.groupHomology.map ψ (Rep.isIntertwiningMap_trivial (R := k) V ψ).toRes n := by
+  rw [h]
+
+/-- With trivial coefficients in a fixed `k`-module `V`, the identity of a group induces the
+identity. -/
+@[simp]
+theorem map_trivial_id {k G : Type u} [CommRing k] [Group G]
+    (V : Type u) [AddCommGroup V] [Module k V] (n : ℕ) :
+    _root_.groupHomology.map (MonoidHom.id G)
+      (Rep.isIntertwiningMap_trivial (R := k) V (MonoidHom.id G)).toRes n = 𝟙 _ :=
+  (_root_.groupHomology.map_congr rfl (by ext; simp) n).trans (_root_.groupHomology.map_id n)
+
+/-- An action `φ` of `L` by automorphisms of a group `N` makes the homology `Hₙ(N, V)` with trivial
+coefficients a representation of `L`. -/
+def mulAutRepresentation (k : Type u) [CommRing k] {N : Type u} {L : Type*} [Monoid L] [Group N]
+    (φ : L →* MulAut N) (V : Type u) [AddCommGroup V] [Module k V] (n : ℕ) :
+    Representation k L (groupHomology (Rep.trivial k N V) n) where
+  toFun l := (_root_.groupHomology.map (φ l).toMonoidHom
+    (Rep.isIntertwiningMap_trivial (R := k) V (φ l).toMonoidHom).toRes n).hom
+  map_one' := by
+    rw [Module.End.one_eq_id, ← ModuleCat.hom_id, ← map_trivial_id]
+    exact congrArg _ (map_trivial_congr V (by ext; simp) n)
+  map_mul' l l' := by
+    rw [Module.End.mul_eq_comp, ← ModuleCat.hom_comp, map_trivial_comp_map]
+    exact congrArg _ (map_trivial_congr V (by ext; simp) n)
+
+/-- An element `l` acts on `Hₙ(N, V)` by the map induced by the automorphism `φ l` of `N`. -/
+@[simp]
+theorem mulAutRepresentation_apply {k N : Type u} {L : Type*} [CommRing k] [Monoid L] [Group N]
+    (φ : L →* MulAut N) (V : Type u) [AddCommGroup V] [Module k V] (n : ℕ) (l : L) :
+    mulAutRepresentation k φ V n l = (_root_.groupHomology.map (φ l).toMonoidHom
+      (Rep.isIntertwiningMap_trivial (R := k) V (φ l).toMonoidHom).toRes n).hom :=
+  (rfl)
+
+/-- A homomorphism `f : N →* N'` commuting with the actions of `L` induces a morphism
+`Hₙ(N, V) ⟶ Hₙ(N', V)` of representations of `L`. -/
+def mulAutRepresentationMap {k N N' : Type u} {L : Type*} [CommRing k] [Monoid L]
+    [Group N] [Group N'] {φ : L →* MulAut N} {φ' : L →* MulAut N'}
+    (V : Type u) [AddCommGroup V] [Module k V] (f : N →* N')
+    (hf : ∀ l x, f (φ l x) = φ' l (f x)) (n : ℕ) :
+    Rep.of (mulAutRepresentation k φ V n) ⟶ Rep.of (mulAutRepresentation k φ' V n) :=
+  Rep.ofHom ⟨(_root_.groupHomology.map f (Rep.isIntertwiningMap_trivial (R := k) V f).toRes n).hom,
+    fun l ↦ by
+      rw [mulAutRepresentation_apply, mulAutRepresentation_apply, ← ModuleCat.hom_comp,
+        ← ModuleCat.hom_comp, map_trivial_comp_map, map_trivial_comp_map]
+      exact congrArg _ (map_trivial_congr V (MonoidHom.ext fun x ↦ hf l x) n)⟩
+
+/-- The morphism of representations induced by `f` acts as the map induced on homology. -/
+@[simp]
+theorem _root_.groupHomology.mulAutRepresentationMap_hom_apply {k N N' : Type u} {L : Type*}
+    [CommRing k] [Monoid L] [Group N] [Group N'] {φ : L →* MulAut N} {φ' : L →* MulAut N'}
+    (V : Type u) [AddCommGroup V] [Module k V]
+    (f : N →* N') (hf : ∀ l x, f (φ l x) = φ' l (f x)) (n : ℕ)
+    (a : groupHomology (Rep.trivial k N V) n) :
+    (mulAutRepresentationMap V f hf n).hom a =
+      _root_.groupHomology.map f (Rep.isIntertwiningMap_trivial (R := k) V f).toRes n a :=
+  (rfl)
+
+/-- The linear map underlying the morphism of representations induced by `f` is the map induced on
+homology. -/
+theorem forget₂_map_mulAutRepresentationMap {k N N' : Type u} {L : Type*} [CommRing k] [Monoid L]
+    [Group N] [Group N'] {φ : L →* MulAut N} {φ' : L →* MulAut N'}
+    (V : Type u) [AddCommGroup V] [Module k V]
+    (f : N →* N') (hf : ∀ l x, f (φ l x) = φ' l (f x)) (n : ℕ) :
+    (forget₂ (Rep k L) (ModuleCat k)).map (mulAutRepresentationMap V f hf n) =
+      _root_.groupHomology.map f (Rep.isIntertwiningMap_trivial (R := k) V f).toRes n :=
+  (rfl)
+
+/-- The identity of `N` induces the identity of the representation `Hₙ(N, V)`. -/
+@[simp]
+theorem mulAutRepresentationMap_id {k N : Type u} {L : Type*} [CommRing k] [Monoid L] [Group N]
+    {φ : L →* MulAut N} (V : Type u) [AddCommGroup V] [Module k V]
+    (h : ∀ l x, MonoidHom.id N (φ l x) = φ l (MonoidHom.id N x)) (n : ℕ) :
+    mulAutRepresentationMap (k := k) V (MonoidHom.id N) h n = 𝟙 _ := by
+  apply (forget₂ (Rep k L) (ModuleCat k)).map_injective
+  rw [forget₂_map_mulAutRepresentationMap, CategoryTheory.Functor.map_id]
+  exact map_trivial_id V n
+
+/-- The morphisms of representations induced by two composable homomorphisms commuting with the
+actions compose to the one induced by their composite. -/
+@[reassoc]
+theorem mulAutRepresentationMap_comp {k N N' N'' : Type u} {L : Type*} [CommRing k] [Monoid L]
+    [Group N] [Group N'] [Group N''] {φ : L →* MulAut N} {φ' : L →* MulAut N'}
+    {φ'' : L →* MulAut N''}
+    (V : Type u) [AddCommGroup V] [Module k V] (f : N →* N') (hf : ∀ l x, f (φ l x) = φ' l (f x))
+    (g : N' →* N'') (hg : ∀ l x, g (φ' l x) = φ'' l (g x)) (n : ℕ) :
+    mulAutRepresentationMap (k := k) V f hf n ≫ mulAutRepresentationMap V g hg n =
+      mulAutRepresentationMap V (g.comp f) (fun l x ↦ by simp [hf, hg]) n := by
+  apply (forget₂ (Rep k L) (ModuleCat k)).map_injective
+  simp only [Functor.map_comp, forget₂_map_mulAutRepresentationMap, map_trivial_comp_map]
 
 section Chains
 

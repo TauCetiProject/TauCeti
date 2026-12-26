@@ -100,44 +100,6 @@ variable {𝕜 X₀ X₁ V : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜]
   {K : Type} [Finite K] {mK : MeasurableSpace K} [DiscreteMeasurableSpace K]
   {ν : Measure K} [IsProbabilityMeasure ν] {F : Filtration ℕ mK}
 
-omit [Finite K] in
-/-- The synthesis matrix bound of `TauCeti.MartingaleTypeBound.eLpNorm_sum_diffCoeff_smul_le`,
-stated at a finite exponent `r ≥ 1` of `ℝ≥0∞`. -/
-private theorem eLpNorm_sum_diffCoeff_smul_le_of_type [Fintype K] {X : Type*}
-    [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X] {r : ℝ≥0∞} [Fact (1 ≤ r)]
-    (hr : r ≠ ∞) {C : ℝ≥0} (h : MartingaleTypeBound X r.toReal r.toReal C) (n : ℕ)
-    (u : K × Fin (n + 1) → X) :
-    eLpNorm (fun x ↦ ∑ z, diffCoeff ν F z.2 x z.1 • u z) r ν ≤
-      ↑(2 * C) * eLpNorm u r (ν.prod Measure.count) := by
-  simpa only [ENNReal.ofReal_toReal hr] using
-    h.eLpNorm_sum_diffCoeff_smul_le ((ENNReal.dichotomy r).resolve_left hr) n u
-
-omit [Finite K] in
-/-- The difference matrix bound of `TauCeti.MartingaleCotypeBound.eLpNorm_sum_diffCoeff_smul_le`,
-stated at a finite exponent `r ≥ 1` of `ℝ≥0∞`. -/
-private theorem eLpNorm_sum_diffCoeff_smul_le_of_cotype [Fintype K] {X : Type*}
-    [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X] {r : ℝ≥0∞} [Fact (1 ≤ r)]
-    (hr : r ≠ ∞) {C : ℝ≥0} (h : MartingaleCotypeBound X r.toReal r.toReal C) (n : ℕ)
-    (u : K → X) :
-    eLpNorm (fun z : K × Fin (n + 1) ↦ ∑ y, diffCoeff ν F z.2 z.1 y • u y) r
-      (ν.prod Measure.count) ≤ C * eLpNorm u r ν := by
-  simpa only [ENNReal.ofReal_toReal hr] using
-    h.eLpNorm_sum_diffCoeff_smul_le ((ENNReal.dichotomy r).resolve_left hr) n u
-
-omit [CompleteSpace X₀] [CompleteSpace X₁] [IsProbabilityMeasure ν]
-  [NormedSpace ℝ (C.MeanSpace θ p₀ p₁)] [IsScalarTower ℝ 𝕜 (C.MeanSpace θ p₀ p₁)] in
-/-- At a finite interpolated exponent `p`, the `Lᵖ` seminorm of the jump norm is the
-`Lᵖ(ν ⊗ count)` seminorm of the differences. -/
-private theorem eLpNorm_jumpNorm_eq_of_inv_eq (hp_top : p ≠ ∞)
-    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
-    (f : ℕ → K → C.MeanSpace θ p₀ p₁) (n : ℕ) :
-    eLpNorm (jumpNorm f n p.toReal) p ν =
-      eLpNorm (fun z : K × Fin (n + 1) ↦ jumpDiff f z.2 z.1) p (ν.prod Measure.count) := by
-  have hp1 : 1 ≤ p := one_le_of_inv_eq hp₀.out hp₁.out (Set.Ioo_subset_Icc_self hθ.out) hp
-  simpa only [ENNReal.ofReal_toReal hp_top] using
-    eLpNorm_jumpNorm_eq_eLpNorm_jumpDiff (ν := ν) f n
-      (ENNReal.toReal_pos (one_pos.trans_le hp1).ne' hp_top)
-
 /-- Martingale type interpolates, tested on a finite discrete probability space. -/
 private theorem eLpNorm_le_jumpNorm_of_meanSpace (hp₀' : p₀ ≠ ∞) (hp₁' : p₁ ≠ ∞)
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) {C₀ C₁ : ℝ≥0}
@@ -147,28 +109,17 @@ private theorem eLpNorm_le_jumpNorm_of_meanSpace (hp₀' : p₀ ≠ ∞) (hp₁'
     eLpNorm (f n) p ν ≤ ↑(2 * (C₀ ^ (1 - θ) * C₁ ^ θ)) * eLpNorm (jumpNorm f n p.toReal) p ν := by
   have := Fintype.ofFinite K
   classical
-  -- The synthesis matrix applied to the differences, interpolated between the endpoints.
-  have key := CompatibleCouple.MeanSpace.eLpNorm_sum_smul_le (ρ := ν.prod Measure.count)
-    (σ := ν) hp (fun x (z : K × Fin (n + 1)) ↦ algebraMap ℝ 𝕜 (diffCoeff ν F z.2 x z.1))
-    (by simpa only [algebraMap_smul] using eLpNorm_sum_diffCoeff_smul_le_of_type hp₀' h₀ n)
-    (by simpa only [algebraMap_smul] using eLpNorm_sum_diffCoeff_smul_le_of_type hp₁' h₁ n)
-    (fun z ↦ jumpDiff f z.2 z.1)
+  have hp1 : 1 ≤ p := one_le_of_inv_eq hp₀.out hp₁.out (Set.Ioo_subset_Icc_self hθ.out) hp
+  -- The synthesis matrix, interpolated between the endpoints.
+  have key := CompatibleCouple.MeanSpace.eLpNorm_sum_smul_le (C := C)
+    (ρ := ν.prod Measure.count) (σ := ν) hp
+    (fun x (z : K × Fin (n + 1)) ↦ algebraMap ℝ 𝕜 (diffCoeff ν F z.2 x z.1))
+    (by simpa only [algebraMap_smul] using h₀.eLpNorm_sum_diffCoeff_smul_le_of_ne_top hp₀' n)
+    (by simpa only [algebraMap_smul] using h₁.eLpNorm_sum_diffCoeff_smul_le_of_ne_top hp₁' n)
   simp only [algebraMap_smul] at key
-  -- It sends the differences of the martingale to its terminal value.
-  have hL : (fun x ↦ ∑ z : K × Fin (n + 1), diffCoeff ν F z.2 x z.1 • jumpDiff f z.2 z.1) =ᵐ[ν]
-      f n := by
-    filter_upwards [ae_sum_diffCoeff_smul_eq (ν := ν) (F := F) (jumpDiff f),
-      hf.ae_condDiff_jumpDiff_eq] with x h₁ h₂
-    rw [Fintype.sum_prod_type_right]
-    simp only [h₁, h₂, sum_jumpDiff]
-  rw [eLpNorm_congr_ae hL, ← eLpNorm_jumpNorm_eq_of_inv_eq (ne_top_of_inv_eq hθ.out hp₀' hp) hp]
-    at key
-  refine key.trans_eq ?_
-  -- `(2 C₀) ^ (1 - θ) (2 C₁) ^ θ = 2 C₀ ^ (1 - θ) C₁ ^ θ`.
-  rw [mul_comm 2 C₀, mul_comm 2 C₁, mul_comm 2 (C₀ ^ (1 - θ) * C₁ ^ θ)]
-  simp only [ENNReal.coe_mul, ENNReal.coe_rpow_of_nonneg _ (sub_nonneg.2 hθ.out.2.le),
-    ENNReal.coe_rpow_of_nonneg _ hθ.out.1.le]
-  rw [ENNReal.mul_rpow_one_sub_mul_mul_rpow hθ.out.1.le hθ.out.2.le]
+  refine (hf.eLpNorm_le_mul_eLpNorm_jumpNorm_of_sum_diffCoeff_smul_le (one_pos.trans_le hp1).ne'
+    (ne_top_of_inv_eq hθ.out hp₀' hp) n key).trans_eq ?_
+  rw [ENNReal.coe_mul_rpow_one_sub_mul_coe_mul_rpow hθ.out.1.le hθ.out.2.le]
 
 omit [Finite K] in
 /-- Martingale cotype interpolates, tested on a finite discrete probability space: if the
@@ -183,21 +134,15 @@ private theorem eLpNorm_jumpNorm_le_of_meanSpace [Fintype K] (hp_top : p ≠ ∞
       (ν.prod Measure.count) ≤ C₁ * eLpNorm u p₁ ν)
     {f : ℕ → K → C.MeanSpace θ p₀ p₁} (hf : Martingale f F ν) :
     eLpNorm (jumpNorm f n p.toReal) p ν ≤ ↑(C₀ ^ (1 - θ) * C₁ ^ θ) * eLpNorm (f n) p ν := by
-  -- The difference matrix applied to the terminal value, interpolated between the endpoints.
-  have key := CompatibleCouple.MeanSpace.eLpNorm_sum_smul_le (ρ := ν)
+  have hp1 : 1 ≤ p := one_le_of_inv_eq hp₀.out hp₁.out (Set.Ioo_subset_Icc_self hθ.out) hp
+  -- The difference matrix, interpolated between the endpoints.
+  have key := CompatibleCouple.MeanSpace.eLpNorm_sum_smul_le (C := C) (ρ := ν)
     (σ := ν.prod Measure.count) hp
     (fun (z : K × Fin (n + 1)) y ↦ algebraMap ℝ 𝕜 (diffCoeff ν F z.2 z.1 y))
-    (by simpa only [algebraMap_smul] using h₀) (by simpa only [algebraMap_smul] using h₁) (f n)
+    (by simpa only [algebraMap_smul] using h₀) (by simpa only [algebraMap_smul] using h₁)
   simp only [algebraMap_smul] at key
-  -- It sends the terminal value of the martingale to its differences.
-  have hL : (fun z : K × Fin (n + 1) ↦ ∑ y, diffCoeff ν F z.2 z.1 y • f n y) =ᵐ[ν.prod
-      Measure.count] fun z ↦ jumpDiff f z.2 z.1 := by
-    filter_upwards [Measure.quasiMeasurePreserving_fst.ae
-      (ae_sum_diffCoeff_smul_eq (ν := ν) (F := F) fun _ ↦ f n),
-      Measure.quasiMeasurePreserving_fst.ae (hf.ae_condDiff_eq_jumpDiff (n := n))] with z h₁ h₂
-    rw [h₁ z.2, h₂ z.2 (Nat.lt_succ_iff.1 z.2.isLt)]
-  rw [eLpNorm_congr_ae hL, ← eLpNorm_jumpNorm_eq_of_inv_eq hp_top hp] at key
-  refine key.trans_eq ?_
+  refine (hf.eLpNorm_jumpNorm_le_mul_eLpNorm_of_sum_diffCoeff_smul_le (one_pos.trans_le hp1).ne'
+    hp_top n key).trans_eq ?_
   rw [ENNReal.coe_mul, ENNReal.coe_rpow_of_nonneg _ (sub_nonneg.2 hθ.out.2.le),
     ENNReal.coe_rpow_of_nonneg _ hθ.out.1.le]
 
@@ -240,8 +185,8 @@ theorem martingaleCotypeBound_meanSpace (C : CompatibleCouple 𝕜 X₀ X₁ V)
   martingaleCotypeBound_iff_fin.2 fun _ ν _ _ _ hf n ↦ by
     simpa only [ENNReal.ofReal_toReal (ne_top_of_inv_eq Fact.out hp₀ hp)] using
       eLpNorm_jumpNorm_le_of_meanSpace (ν := ν) (ne_top_of_inv_eq Fact.out hp₀ hp) hp
-        (eLpNorm_sum_diffCoeff_smul_le_of_cotype hp₀ h₀ n)
-        (eLpNorm_sum_diffCoeff_smul_le_of_cotype hp₁ h₁ n) hf
+        (h₀.eLpNorm_sum_diffCoeff_smul_le_of_ne_top hp₀ n)
+        (h₁.eLpNorm_sum_diffCoeff_smul_le_of_ne_top hp₁ n) hf
 
 /-- **Martingale cotype interpolates under the real method, with an infinite second exponent.**
 Let `0 < θ < 1`, `1 ≤ p₀ < ∞` and `1 / p = (1 - θ) / p₀`. If `X₀` has martingale cotype `p₀`,
@@ -260,7 +205,7 @@ theorem martingaleCotypeBound_meanSpace_top_right (C : CompatibleCouple 𝕜 X�
   exact martingaleCotypeBound_iff_fin.2 fun _ ν _ F _ hf n ↦ by
     simpa only [ENNReal.ofReal_toReal hp_top] using
       eLpNorm_jumpNorm_le_of_meanSpace (ν := ν) hp_top hp'
-        (eLpNorm_sum_diffCoeff_smul_le_of_cotype hp₀ h₀ n)
+        (h₀.eLpNorm_sum_diffCoeff_smul_le_of_ne_top hp₀ n)
         (fun u ↦ by simpa using eLpNorm_sum_diffCoeff_smul_top_le (ν := ν) (F := F) n u) hf
 
 /-- **Martingale cotype interpolates under the real method, with an infinite first exponent.**
@@ -281,7 +226,7 @@ theorem martingaleCotypeBound_meanSpace_top_left (C : CompatibleCouple 𝕜 X₀
     simpa only [ENNReal.ofReal_toReal hp_top] using
       eLpNorm_jumpNorm_le_of_meanSpace (ν := ν) hp_top hp'
         (fun u ↦ by simpa using eLpNorm_sum_diffCoeff_smul_top_le (ν := ν) (F := F) n u)
-        (eLpNorm_sum_diffCoeff_smul_le_of_cotype hp₁ h₁ n) hf
+        (h₁.eLpNorm_sum_diffCoeff_smul_le_of_ne_top hp₁ n) hf
 
 /-! ### The `K`-method
 
