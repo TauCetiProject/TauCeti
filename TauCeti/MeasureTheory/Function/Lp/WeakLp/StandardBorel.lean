@@ -13,13 +13,13 @@ import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 /-!
 # Reduction of the weak Lebesgue Grothendieck property to a standard Borel model
 
-A countable family of weak Lebesgue functions factors through one measure-preserving map.
-The range of its pullback contains that family, so sequential locality applies.
+For a σ-finite measure μ and 1 < p, weak Lᵖ over μ has the Grothendieck property if
+weak Lᵖ has it for every σ-finite measure of the same mass on ℕ × (ℕ → ℝ).
 
 ## References
 
 * P. van den Bosch, *The Grothendieck property of Weak Lp spaces and Marcinkiewicz spaces*,
-  TU Delft master's thesis, 2019, Proposition 6.7 and Corollary 6.9.
+  TU Delft master's thesis, 2019, Theorem 6.8.
 * Adapted from the author's Apache-2.0 Lean formalization.
   <https://github.com/pascalvdbosch/GrothendieckMarcinkiewicz/tree/d21e468561467f1c8944006c718fea52ce016e4b>
 -/
@@ -33,10 +33,10 @@ namespace TauCeti.WeakLp
 
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α} [SigmaFinite μ] {p : ℝ}
 
-/-- The Grothendieck property on the fixed standard Borel model suffices for arbitrary
-sigma-finite measures. This is the last transfer step of thesis Theorem 6.8, adapted from
-`GM.MSp.isGrothendieck_of_standard` in van den Bosch's formalization. -/
-theorem isGrothendieck_of_pi_real (hp : 1 < p)
+/-- Let μ be σ-finite and 1 < p. If real weak Lᵖ is Grothendieck for every σ-finite
+measure ν on ℕ × (ℕ → ℝ) with ν univ = μ univ, then it is Grothendieck for μ.
+Adapted from `GM.MSp.isGrothendieck_of_standard` in the thesis formalization. -/
+theorem isGrothendieck_of_nat_prod_pi_real (hp : 1 < p)
     (h : ∀ (ν : Measure (ℕ × (ℕ → ℝ))) [SigmaFinite ν], ν univ = μ univ →
       IsGrothendieck ℝ (WeakLp ℝ p ν)) : IsGrothendieck ℝ (WeakLp ℝ p μ) := by
   refine isGrothendieck_of_forall_seq_exists_submodule fun u ↦ ?_
