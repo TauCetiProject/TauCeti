@@ -63,8 +63,10 @@ theorem galoisLatticeProperty_ofMulDistribMulAction_iff (k : Type u) [Field k]
           Set (Field.absoluteGaloisGroup k)) := by
   rw [galoisLatticeProperty_iff, Module.Free.iff_of_equiv Rep.toAdditive.toIntLinearEquiv,
     and_assoc, and_assoc]
-  exact and_congr_right fun _ ↦ (fgGaloisModuleProperty_iff k _).symm.trans
-    (fgGaloisModuleProperty_ofMulDistribMulAction_iff k G)
+  refine and_congr_right fun _ ↦
+    Iff.trans ?_ (fgGaloisModuleProperty_ofMulDistribMulAction_iff k G)
+  rw [fgGaloisModuleProperty_iff, Representation.isSmooth_iff]
+  simp only [Representation.coe_stabilizer]
 
 /-- Being a Galois lattice is invariant under equivariant integral-linear isomorphisms. -/
 instance (k : Type u) [Field k] :
@@ -74,9 +76,12 @@ instance (k : Type u) [Field k] :
     let _ : Module.Free ℤ X := hX.1.1
     let _ : Module.Finite ℤ X := hX.1.2
     let f := Representation.equivOfIso e
+    have hsmooth : X.ρ.IsSmooth := (Representation.isSmooth_iff _).mpr fun x ↦ by
+      simpa only [Representation.coe_stabilizer] using hX.2 x
     have hY := (fgGaloisModuleProperty k).prop_of_iso e
-      ((fgGaloisModuleProperty_iff k X).mpr ⟨hX.1.2, hX.2⟩)
-    rw [fgGaloisModuleProperty_iff] at hY
+      ((fgGaloisModuleProperty_iff k X).mpr ⟨hX.1.2, hsmooth⟩)
+    rw [fgGaloisModuleProperty_iff, Representation.isSmooth_iff] at hY
+    simp only [Representation.coe_stabilizer] at hY
     exact ⟨⟨Module.Free.of_equiv f.toLinearEquiv, hY.1⟩, hY.2⟩
 
 /-- The category of finite free integral representations of the absolute Galois group whose

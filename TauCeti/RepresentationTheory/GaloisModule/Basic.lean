@@ -7,19 +7,21 @@ module
 
 public import Mathlib.FieldTheory.AbsoluteGaloisGroup
 public import Mathlib.RepresentationTheory.Rep.Basic
+public import TauCeti.RepresentationTheory.Smooth.Basic
 
 /-!
 # Finitely generated Galois modules
 
 A finitely generated Galois module over a field `k` is a finitely generated abelian group with an
-action of the absolute Galois group of `k` for which every element has an open stabilizer. This is
-continuity of the action for the discrete topology on the group. Torsion is allowed. The torsion
+action of the absolute Galois group of `k` for which every element has an open stabilizer, that
+is, a smooth representation (`Representation.IsSmooth`). This is continuity of the action for the
+discrete topology on the group. Torsion is allowed. The torsion
 free objects are the Galois lattices of `TauCeti.RepresentationTheory.GaloisLattice.Basic`.
 
 ## Main declarations
 
 * `TauCeti.fgGaloisModuleProperty`: the integral representations of the absolute Galois group that
-  are finitely generated and have open stabilizers.
+  are finitely generated and smooth.
 * `TauCeti.FGGaloisModuleCat`: the corresponding full subcategory.
 
 ## References
@@ -36,18 +38,18 @@ namespace TauCeti
 universe u
 
 /-- The property of an integral representation of the absolute Galois group being a finitely
-generated Galois module: its module is finitely generated and every vector has an open
-stabilizer. -/
+generated Galois module: its module is finitely generated and the representation is smooth,
+that is, every vector has an open stabilizer. -/
 def fgGaloisModuleProperty (k : Type u) [Field k] :
     ObjectProperty (Rep.{u} ℤ (Field.absoluteGaloisGroup k)) :=
-  fun M ↦ @Module.Finite ℤ M _ _ M.hV2 ∧ ∀ x : M, IsOpen {sigma | M.ρ sigma x = x}
+  fun M ↦ @Module.Finite ℤ M _ _ M.hV2 ∧ M.ρ.IsSmooth
 
 /-- Membership in the property of finitely generated Galois modules. -/
 @[simp]
 theorem fgGaloisModuleProperty_iff (k : Type u) [Field k]
     (M : Rep.{u} ℤ (Field.absoluteGaloisGroup k)) :
     fgGaloisModuleProperty k M ↔
-      @Module.Finite ℤ M _ _ M.hV2 ∧ ∀ x : M, IsOpen {sigma | M.ρ sigma x = x} :=
+      @Module.Finite ℤ M _ _ M.hV2 ∧ M.ρ.IsSmooth :=
   Iff.rfl
 
 /-- The representation of the absolute Galois group induced on the additive carrier of a
@@ -60,7 +62,10 @@ theorem fgGaloisModuleProperty_ofMulDistribMulAction_iff (k : Type u) [Field k]
         ∀ x : G, IsOpen (MulAction.stabilizer (Field.absoluteGaloisGroup k) x :
           Set (Field.absoluteGaloisGroup k)) := by
   rw [fgGaloisModuleProperty_iff, Module.Finite.equiv_iff Rep.toAdditive.toIntLinearEquiv]
-  refine and_congr_right fun _ ↦
+  refine and_congr_right fun _ ↦ ?_
+  rw [Representation.isSmooth_iff]
+  simp only [Representation.coe_stabilizer]
+  refine
     (Rep.toAdditive.toEquiv.trans Additive.toMul).forall_congr fun x ↦ ?_
   refine Iff.of_eq (congrArg IsOpen (Set.ext fun sigma ↦ ?_))
   rw [Set.mem_ofPred_eq, SetLike.mem_coe, MulAction.mem_stabilizer_iff,
@@ -75,18 +80,11 @@ instance (k : Type u) [Field k] :
   of_iso {X Y} e hX := by
     rw [fgGaloisModuleProperty_iff] at hX ⊢
     let _ : Module.Finite ℤ X := hX.1
-    let f := Representation.equivOfIso e
-    refine ⟨Module.Finite.equiv f.toLinearEquiv, ?_⟩
-    intro y
-    have hfixed (g : Field.absoluteGaloisGroup k) :
-        Y.ρ g y = y ↔ X.ρ g (f.symm y) = f.symm y := by
-      rw [← f.symm.toLinearEquiv.injective.eq_iff]
-      simp only [Representation.Equiv.toLinearEquiv_apply,
-        f.symm.toIntertwiningMap.isIntertwining, Representation.Equiv.coe_toIntertwiningMap]
-    simpa only [hfixed] using hX.2 (f.symm y)
+    exact ⟨Module.Finite.equiv (Representation.equivOfIso e).toLinearEquiv,
+      (Representation.equivOfIso e).isSmooth_iff.mp hX.2⟩
 
 /-- The category of finitely generated integral representations of the absolute Galois group whose
-vectors have open stabilizers. -/
+representation is smooth. -/
 abbrev FGGaloisModuleCat (k : Type u) [Field k] : Type _ :=
   (fgGaloisModuleProperty k).FullSubcategory
 
@@ -97,10 +95,11 @@ instance instModuleFinite (k : Type u) [Field k] (M : FGGaloisModuleCat k) :
     Module.Finite ℤ M.obj :=
   M.property.1
 
-/-- Every vector of a finitely generated Galois module has an open stabilizer. -/
-theorem isOpen_setOf_ρ_eq (k : Type u) [Field k] (M : FGGaloisModuleCat k) (x : M.obj) :
-    IsOpen {sigma | M.obj.ρ sigma x = x} :=
-  M.property.2 x
+/-- The representation of a finitely generated Galois module is smooth: every vector has an open
+stabilizer. -/
+instance instIsSmooth (k : Type u) [Field k] (M : FGGaloisModuleCat k) :
+    M.obj.ρ.IsSmooth :=
+  M.property.2
 
 end FGGaloisModuleCat
 

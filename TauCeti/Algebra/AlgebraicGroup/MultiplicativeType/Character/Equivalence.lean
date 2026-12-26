@@ -13,8 +13,7 @@ import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
 import TauCeti.Algebra.AlgebraicGroup.GroupAlgebra.Galois.CharacterRepresentation
 import TauCeti.Algebra.AlgebraicGroup.GroupAlgebra.Galois.MultiplicativeType
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Character.SeparableDescent
-import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.OpenSubgroup
-import TauCeti.RepresentationTheory.GaloisLattice.FiniteQuotient
+import TauCeti.FieldTheory.Galois.FiniteLevel
 
 /-!
 # Groups of multiplicative type and finitely generated Galois modules
@@ -118,11 +117,10 @@ instance characterFunctor_essSurj : (characterFunctor (k := k)).EssSurj where
     -- Integral module structures are unique, so the stored one may be taken to be canonical.
     rcases M with ⟨@⟨V, hV1, hV2, ρ⟩, hM⟩
     obtain rfl : hV2 = AddCommGroup.toIntModule V := Subsingleton.elim _ _
-    obtain ⟨hfin, hopen⟩ := (fgGaloisModuleProperty_iff k _).mp hM
+    obtain ⟨hfin, hsmooth⟩ := (fgGaloisModuleProperty_iff k _).mp hM
     have : Module.Finite ℤ V := hfin
     obtain ⟨L, _, _, ρL, hρL⟩ :=
-      Field.absoluteGaloisGroup.exists_isGalois_comp_restrictNormalHom_eq ρ
-        (ρ.isOpen_ker_of_finite hopen)
+      exists_isGalois_comp_restrictNormalHom_eq ρ (Representation.IsSmooth.isOpen_ker (ρ := ρ))
     refine ⟨⟨GaloisDescent.descendedCoordinateRing ρL,
       GaloisDescent.multiplicativeTypeCommHopfAlgProperty_descendedCoordinateRing ρL⟩,
       ⟨ObjectProperty.isoMk _ (eqToIso (characterFunctor_obj_obj _) ≪≫

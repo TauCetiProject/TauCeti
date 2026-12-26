@@ -8,7 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Torus.CharacterLattice.Functoriality
 import TauCeti.Algebra.AlgebraicGroup.GroupAlgebra.Galois.Torus
 import TauCeti.Algebra.AlgebraicGroup.GroupAlgebra.Galois.CharacterRepresentation
-import TauCeti.RepresentationTheory.GaloisLattice.SeparableActionField
+import TauCeti.FieldTheory.Galois.FiniteLevel
+import TauCeti.RepresentationTheory.GaloisLattice.FiniteQuotient
 
 /-!
 # Every Galois lattice is the character lattice of a torus
@@ -19,8 +20,9 @@ produces a torus. Its geometric characters recover the given representation, inc
 the absolute-Galois action. Thus the character-lattice functor is essentially surjective
 over every field, including imperfect fields.
 
-The finite extension is `GaloisLatticeCat.separableActionField`; the torus and its
-character comparison use the invariant group-algebra constructions of `GaloisDescent`.
+The finite extension comes from `TauCeti.exists_isGalois_comp_restrictNormalHom_eq`,
+applied to the open kernel of the lattice action; the torus and its character comparison use the
+invariant group-algebra constructions of `GaloisDescent`.
 
 ## References
 
@@ -52,18 +54,16 @@ noncomputable instance TorusCommHopfAlgCat.characterLatticeFunctor_essSurj :
     let _ : Module.Free ℤ M.obj := GaloisLatticeCat.instModuleFree k M
     let _ : Module.Finite ℤ M.obj := GaloisLatticeCat.instModuleFinite k M
     let _ : HasUniqueDiv M.obj := .of_isTorsionFree ℤ M.obj
-    let L := GaloisLatticeCat.separableActionField M
-    let ρ : Representation ℤ (L ≃ₐ[k] L) M.obj :=
-      GaloisLatticeCat.separableActionFieldRepresentation M
+    obtain ⟨L, _, _, ρ, hρ⟩ :=
+      exists_isGalois_comp_restrictNormalHom_eq r (GaloisLatticeCat.isOpen_ker_ρ M)
     let T : TorusCommHopfAlgCat k :=
       ⟨GaloisDescent.descendedCoordinateRing (k := k) (L := L) ρ,
         GaloisDescent.torusCommHopfAlgProperty_descendedCoordinateRing (k := k) (L := L) ρ⟩
     refine ⟨T, ⟨ObjectProperty.isoMk _ (
       eqToIso (TorusCommHopfAlgCat.characterLatticeFunctor_obj_obj T) ≪≫
       GaloisDescent.geometricCharacterRepresentationDescendedIso ρ
-        (GaloisLatticeCat.separableActionFieldRestriction M)
-        (fun σ a ↦ (GaloisLatticeCat.separableActionFieldRestriction_apply M σ a).symm) ≪≫
-      eqToIso (congrArg Rep.of
-        (GaloisLatticeCat.separableActionFieldRepresentation_comp_restriction M)))⟩⟩
+        (AlgEquiv.restrictNormalHom L)
+        (fun σ a ↦ (AlgEquiv.restrictNormalHom_apply L σ a).symm) ≪≫
+      eqToIso (congrArg Rep.of hρ))⟩⟩
 
 end TauCeti

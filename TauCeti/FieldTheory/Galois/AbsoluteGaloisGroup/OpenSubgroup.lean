@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
-import TauCeti.FieldTheory.Galois.Quotient
 import TauCeti.FieldTheory.Normal.Embeddings
 
 /-!
@@ -36,9 +35,7 @@ be taken normal if `L/K` is
 (`Field.absoluteGaloisGroup.exists_finiteDimensional_normal_fixingSubgroup_le`). So open subgroups
 have finite quotient (`Field.absoluteGaloisGroup.finite_quotient_of_isOpen`), and the open subgroups
 of any subgroup of `Gal(L/K)` have finite index there
-(`Field.absoluteGaloisGroup.finiteIndex_of_isOpen`). If `L/K` is normal, a homomorphism from
-`Gal(L/K)` with open kernel factors through the restriction to a finite Galois subextension
-(`Field.absoluteGaloisGroup.exists_isGalois_comp_restrictNormalHom_eq`).
+(`Field.absoluteGaloisGroup.finiteIndex_of_isOpen`).
 
 This refines `TauCeti.intermediateFieldEquivClosedSubgroup`, using its fixed-field identities
 and restriction to the separable closure, as in the fundamental theorem of infinite Galois theory.
@@ -156,31 +153,6 @@ theorem exists_finiteDimensional_normal_fixingSubgroup_le
   have hU_nhds := hU.mem_nhds U.one_mem
   rw [_root_.krullTopology_mem_nhds_one_iff_of_normal K L] at hU_nhds
   exact hU_nhds
-
-/-- A homomorphism with open kernel from the Galois group of a normal extension `L/K` factors
-through the restriction to one finite Galois subextension. The base field may be imperfect. -/
-theorem exists_isGalois_comp_restrictNormalHom_eq {M : Type*} [Monoid M]
-    (f : Gal(L/K) →* M) (hf : IsOpen (f.ker : Set Gal(L/K))) :
-    ∃ (E : IntermediateField K L) (_ : FiniteDimensional K E) (_ : IsGalois K E)
-      (g : Gal(E/K) →* M), g.comp (AlgEquiv.restrictNormalHom E) = f := by
-  obtain ⟨E, _, _, hE⟩ := exists_finiteDimensional_normal_fixingSubgroup_le f.ker hf
-  -- The separable part of a finite normal extension is Galois and has the same fixing subgroup.
-  let F : IntermediateField K L := E ⊓ separableClosure K L
-  have : FiniteDimensional K F :=
-    .of_injective (IntermediateField.inclusion inf_le_left).toLinearMap
-      (IntermediateField.inclusion (inf_le_left : F ≤ E)).toRingHom.injective
-  have : Algebra.IsSeparable K F := (le_separableClosure_iff K L F).mp inf_le_right
-  have : IsGalois K F := {}
-  have hF : F.fixingSubgroup ≤ f.ker := by
-    rw [IntermediateField.fixingSubgroup_inf_separableClosure]
-    exact hE
-  refine ⟨F, inferInstance, inferInstance, (QuotientGroup.lift F.fixingSubgroup f hF).comp
-    (TauCeti.quotientFixingSubgroupEquiv K L F).symm.toMulEquiv.toMonoidHom,
-    MonoidHom.ext fun σ ↦ ?_⟩
-  -- Only the composition of the homomorphisms is unfolded, to expose the inverse equivalence.
-  change QuotientGroup.lift F.fixingSubgroup f hF
-    ((TauCeti.quotientFixingSubgroupEquiv K L F).symm (AlgEquiv.restrictNormalHom F σ)) = f σ
-  rw [TauCeti.quotientFixingSubgroupEquiv_symm_restrictNormalHom, QuotientGroup.lift_mk]
 
 omit [Normal K L] in
 /-- Every open subgroup of the automorphism group of an extension has finite quotient. -/

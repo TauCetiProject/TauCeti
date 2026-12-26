@@ -17,10 +17,7 @@ chosen algebraic closure. Its fixing subgroup lies in the kernel of the lattice 
 action descends to the automorphism group of the subextension.
 
 Over an imperfect base the chosen normal extension need not be separable, and no Galois claim is
-made. Passing to a finite separable splitting field is done by
-`TauCeti.GaloisLatticeCat.separableActionField`. Through that refinement, the finite normal field
-constructed here is the field-theoretic input for descending a split torus from the algebraic
-closure (`TauCeti.TorusCommHopfAlgCat.characterLatticeFunctor_essSurj`).
+made.
 
 ## Main declarations
 
