@@ -113,7 +113,7 @@ theorem map_positiveProducts_le {Y : Type w} [TopologicalSpace Y] [HSpace Y] {f 
     (positiveProducts k A X n).map (((singularHomologyFunctor (ModuleCat.{w} k) n).obj
       (ModuleCat.of k A)).map (TopCat.ofHom f)).hom ≤ positiveProducts k A Y n :=
   Submodule.map_le_iff_le_comap.2 <| positiveProducts_le_iff.2 fun p q h hp hq a b ↦
-    Submodule.mem_comap.2 <| (map_pontryaginMul hf p q n h a b).symm ▸
+    Submodule.mem_comap.2 <| (singularHomologyFunctor_map_pontryaginMul hf p q n h a b).symm ▸
       pontryaginMul_mem_positiveProducts h hp hq _ _
 
 end PositiveProducts
@@ -172,9 +172,10 @@ theorem map_integralDecomposables_le {Y : Type w} [TopologicalSpace Y] [HSpace Y
   refine Submodule.map_le_iff_le_comap.2 <| (integralDecomposables_le_iff hϖ).2
     ⟨fun p q h hp hq a b ↦ Submodule.mem_comap.2 ?_,
       fun s p q h hp hq a b ↦ Submodule.mem_comap.2 ?_⟩
-  · rw [map_pontryaginMul hf]
+  · rw [singularHomologyFunctor_map_pontryaginMul hf]
     exact pontryaginMul_mem_integralDecomposables hϖ h hp hq _ _
-  · rw [TopCat.map_singularHomologyBocksteinOfRegular, map_pontryaginMul hf]
+  · rw [TopCat.singularHomologyFunctor_map_singularHomologyBocksteinOfRegular,
+      singularHomologyFunctor_map_pontryaginMul hf]
     exact singularHomologyBocksteinPow_pontryaginMul_mem_integralDecomposables hϖ h hp hq _ _
 
 variable (X)
@@ -194,12 +195,13 @@ theorem integralDecomposables_one : integralDecomposables hϖ X 1 = ⊥ := by
   refine le_bot_iff.1 <| (integralDecomposables_le_iff hϖ).2
     ⟨fun _ _ _ _ _ ↦ by omega, fun s p q h hp hq a b ↦ ?_⟩
   obtain ⟨rfl, rfl⟩ : p = 1 ∧ q = 1 := by omega
-  have hβ (a : singularHomologyModule k (QuotSMulTop (ϖ ^ s) k) X 1) :
-      (TopCat.of X).singularHomologyBocksteinPow (M := ModuleCat.of k k) hϖ s 0 a = 0 :=
+  have hreg : IsSMulRegular (singularHomologyModule k k X 0) (ϖ ^ s) :=
     Module.Flat.isSMulRegular_of_isRegular
       ((Commute.isRegular_iff (Commute.all _)).2 (hϖ.pow s).isLeftRegular)
-      ((TopCat.smul_singularHomologyBocksteinOfRegular_eq_zero _ _ _ _ _ _).trans
-        (smul_zero _).symm)
+  have hβ (a : singularHomologyModule k (QuotSMulTop (ϖ ^ s) k) X 1) :
+      (TopCat.of X).singularHomologyBocksteinPow (M := ModuleCat.of k k) hϖ s 0 a = 0 :=
+    TopCat.map_singularHomologyBocksteinOfRegular_eq_zero (M := ModuleCat.of k k) (hϖ.pow s) hreg
+      (TopCat.of X) 1 0 rfl LinearMap.id a
   exact (Submodule.mem_bot k).2 <|
     singularHomologyBocksteinOfRegular_pontryaginMul_eq_zero (hϖ.pow s) h rfl rfl rfl (hβ a) (hβ b)
 
@@ -407,10 +409,8 @@ def liftIntegralIndecomposables (φ : singularHomologyModule k k X n →ₗ[k] M
     IntegralIndecomposables hϖ X n →ₗ[k] M :=
   Submodule.liftQ _ φ <| by
     rw [integralIndecomposablesRelations_of_ne_zero hϖ X hn, integralDecomposables_le_iff]
-    refine ⟨hφ, fun s p q h _ _ a b ↦ LinearMap.mem_ker.2 <| hM.pow s ?_⟩
-    exact ((map_smul φ _ _).symm.trans ((congrArg φ
-      (TopCat.smul_singularHomologyBocksteinOfRegular_eq_zero _ _ _ _ _ _)).trans
-        (map_zero φ))).trans (smul_zero _).symm
+    exact ⟨hφ, fun s p q h _ _ a b ↦ LinearMap.mem_ker.2 <|
+      TopCat.map_singularHomologyBocksteinOfRegular_eq_zero _ (hM.pow s) _ _ _ _ φ _⟩
 
 /-- The descended map sends the class of `x` to `φ x`. -/
 @[simp]
@@ -464,11 +464,8 @@ theorem singularKronecker_pontryaginMul_eq_zero (hc : c ∈ primitiveCohomology 
       (snd (TopCat.of X) (TopCat.of X)) z = 0 :=
     TopCat.singularHomologyMap_snd_singularHomologyCrossBilinear_eq_zero k h hp a b
   rw [hmul, ← CategoryTheory.comp_apply, ← TopCat.singularKronecker_naturality,
-    mem_primitiveCohomology_iff.1 hc, map_add, TopCat.singularKronecker_naturality,
-    TopCat.singularKronecker_naturality]
-  refine (LinearMap.congr_fun (ModuleCat.hom_add _ _) z).trans ?_
-  rw [LinearMap.add_apply, ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply,
-    LinearMap.comp_apply, hfst, hsnd, map_zero, add_zero]
+    mem_primitiveCohomology_iff.1 hc]
+  simp [TopCat.singularKronecker_naturality, hfst, hsnd]
 
 /-- **The pairing of primitive cohomology classes with the integral indecomposables**, for `n ≠ 0`
 and values in a module `M` without `ϖ`-torsion: the Kronecker pairing `Hⁿ(X; M) → Hom(Hₙ(X; k), M)`

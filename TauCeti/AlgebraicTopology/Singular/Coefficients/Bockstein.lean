@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Homology.HomologySequenceLemmas
 public import Mathlib.RingTheory.Regular.Category
 public import TauCeti.Algebra.Category.ModuleCat.AB
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Coefficients
+import Mathlib.Algebra.GroupWithZero.Action.Regular
 import TauCeti.AlgebraicTopology.Singular.Basic
 
 /-!
@@ -58,7 +59,7 @@ killed by `r` (`TopCat.smul_singularHomologyBockstein_smulShortComplex_eq_zero`)
 * `TopCat.singularHomologyBocksteinOfRegular`: the Bockstein homomorphism of a regular element as a
   linear map; it vanishes exactly on the reductions of classes with coefficients in `M`
   (`TopCat.singularHomologyBocksteinOfRegular_eq_zero_iff`) and is natural in the space
-  (`TopCat.map_singularHomologyBocksteinOfRegular`).
+  (`TopCat.singularHomologyFunctor_map_singularHomologyBocksteinOfRegular`).
 * `TopCat.singularHomologyBocksteinPow`: the Bockstein homomorphism `Hₙ₊₁(X; M/ϖ^s M) → Hₙ(X; M)` of
   a power of a regular element.
 
@@ -256,6 +257,17 @@ theorem smul_singularHomologyBocksteinOfRegular_eq_zero (X : TopCat.{w}) (n m : 
   LinearMap.congr_fun (congrArg ModuleCat.Hom.hom
     (smul_singularHomologyBockstein_smulShortComplex_eq_zero hr X n m h)) y
 
+/-- A linear map to a module without `r`-torsion vanishes on the values of the Bockstein
+homomorphism of a regular element `r`, since `r` kills them. -/
+theorem map_singularHomologyBocksteinOfRegular_eq_zero {N : Type*} [AddCommGroup N] [Module k N]
+    (hN : IsSMulRegular N r) (X : TopCat.{w}) (n m : ℕ) (h : m + 1 = n)
+    (φ : ((singularHomologyFunctor (ModuleCat.{w} k) m).obj M).obj X →ₗ[k] N)
+    (y : ((singularHomologyFunctor (ModuleCat.{w} k) n).obj
+      (ModuleCat.of k (QuotSMulTop r M))).obj X) :
+    φ (X.singularHomologyBocksteinOfRegular hr n m h y) = 0 :=
+  IsSMulRegular.right_eq_zero_of_smul hN <| by
+    rw [← map_smul, smul_singularHomologyBocksteinOfRegular_eq_zero, map_zero]
+
 /-- The Bockstein homomorphism of a regular element `r` vanishes exactly on the reductions of
 classes with coefficients in `M`. -/
 theorem singularHomologyBocksteinOfRegular_eq_zero_iff (X : TopCat.{w}) (n m : ℕ) (h : m + 1 = n)
@@ -275,8 +287,8 @@ theorem singularHomologyBocksteinOfRegular_singularHomologyReduction_eq_zero (X 
 
 /-- **Naturality of the Bockstein homomorphism of a regular element** in the space:
 `f_* (β y) = β (f_* y)` for a continuous map `f`. -/
-theorem map_singularHomologyBocksteinOfRegular {X Y : TopCat.{w}} (f : X ⟶ Y) (n m : ℕ)
-    (h : m + 1 = n)
+theorem singularHomologyFunctor_map_singularHomologyBocksteinOfRegular {X Y : TopCat.{w}}
+    (f : X ⟶ Y) (n m : ℕ) (h : m + 1 = n)
     (y : ((singularHomologyFunctor (ModuleCat.{w} k) n).obj
       (ModuleCat.of k (QuotSMulTop r M))).obj X) :
     ((singularHomologyFunctor (ModuleCat.{w} k) m).obj M).map f

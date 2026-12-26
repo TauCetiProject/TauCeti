@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicTopology.Singular.ModuleChains.HomologyCross
 public import TauCeti.AlgebraicTopology.Singular.Pontryagin.Basic
 public import TauCeti.Topology.Homotopy.HSpace
 import TauCeti.Algebra.Category.ModuleCat.Monoidal.Unit
-import TauCeti.Algebra.Category.ModuleCat.QuotSMulTop
+import TauCeti.RingTheory.Regular.Category
 import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
 
 /-!
@@ -22,8 +22,8 @@ Let `X` be an H-space, `k` a commutative ring and `A` a `k`-algebra. The **Pontr
 maps induced by the multiplication `A ⊗ A → A` and by the multiplication `X × X → X`
 (`TauCeti.HSpace.pontryaginMul`), a case of `TopCat.singularHomologyCrossPairing`. An
 H-space need not be associative, so neither need this product be.
-On a topological monoid it is the Pontryagin product `TopCat.pontryaginMul`
-(`TauCeti.HSpace.pontryaginMul_toHSpace`).
+On a topological monoid, with coefficients in `k`, it is the Pontryagin product
+`TopCat.pontryaginMul` (`TauCeti.HSpace.pontryaginMul_toHSpace`).
 
 All homology groups are taken in `k`-modules. Hence the products with coefficients in `k` and in a
 quotient ring `k/r` live in the same category, and the Bockstein homomorphism
@@ -31,9 +31,10 @@ quotient ring `k/r` live in the same category, and the Bockstein homomorphism
 
 ## Main results
 
-* `TauCeti.HSpace.map_pontryaginMul`: an H-map `f` satisfies `f_* (a · b) = f_* a · f_* b`.
-* `TauCeti.HSpace.map_coefficient_pontryaginMul`: so does the map induced by a homomorphism
-  of coefficient algebras.
+* `TauCeti.HSpace.singularHomologyFunctor_map_pontryaginMul`: an H-map `f` satisfies
+  `f_* (a · b) = f_* a · f_* b`.
+* `TauCeti.HSpace.singularHomologyFunctor_map_app_pontryaginMul`: so does the map
+  induced by a homomorphism of coefficient algebras.
 * `TauCeti.HSpace.singularHomologyBocksteinOfRegular_pontryaginMul_eq_zero`: the Bockstein
   homomorphism of a regular element `r` vanishes on the product of two classes of `H_*(X; k/r)` on
   which it vanishes, because these are reductions of classes with coefficients in `k`.
@@ -108,8 +109,8 @@ variable {Y : Type w} [TopologicalSpace Y] [HSpace Y]
 
 /-- **Naturality of the Pontryagin product** in the H-space: an H-map `f` satisfies
 `f_* (a · b) = f_* a · f_* b`. -/
-theorem map_pontryaginMul {f : C(X, Y)} (hf : f.IsHMap) (p q n : ℕ) (h : p + q = n)
-    (a : singularHomologyModule k A X p) (b : singularHomologyModule k A X q) :
+theorem singularHomologyFunctor_map_pontryaginMul {f : C(X, Y)} (hf : f.IsHMap) (p q n : ℕ)
+    (h : p + q = n) (a : singularHomologyModule k A X p) (b : singularHomologyModule k A X q) :
     ((singularHomologyFunctor (ModuleCat.{w} k) n).obj (ModuleCat.of k A)).map (TopCat.ofHom f)
         (pontryaginMul k A X p q n h a b) =
       pontryaginMul k A Y p q n h
@@ -144,8 +145,8 @@ end Naturality
 
 /-- **Naturality of the Pontryagin product** in the coefficients: the map `φ_*` induced by a
 homomorphism `φ : A → B` of `k`-algebras satisfies `φ_* (a · b) = φ_* a · φ_* b`. -/
-theorem map_coefficient_pontryaginMul {B : Type w} [Ring B] [Algebra k B] (φ : A →ₐ[k] B)
-    (p q n : ℕ) (h : p + q = n) (a : singularHomologyModule k A X p)
+theorem singularHomologyFunctor_map_app_pontryaginMul {B : Type w} [Ring B] [Algebra k B]
+    (φ : A →ₐ[k] B) (p q n : ℕ) (h : p + q = n) (a : singularHomologyModule k A X p)
     (b : singularHomologyModule k A X q) :
     ((singularHomologyFunctor (ModuleCat.{w} k) n).map (ModuleCat.ofHom φ.toLinearMap)).app
         (TopCat.of X) (pontryaginMul k A X p q n h a b) =
@@ -167,7 +168,8 @@ theorem map_coefficient_pontryaginMul {B : Type w} [Ring B] [Algebra k B] (φ : 
     ← CategoryTheory.comp_apply, ← CategoryTheory.comp_apply, key]
 
 /-- On a topological monoid `M`, with the H-space structure given by its multiplication, the
-Pontryagin product is the product `TopCat.pontryaginMul` of the monoid object `TopCat.of M`. -/
+Pontryagin product with coefficients in `k` is the product `TopCat.pontryaginMul` of the monoid
+object `TopCat.of M`. -/
 theorem pontryaginMul_toHSpace {M : Type w} [Monoid M] [TopologicalSpace M] [ContinuousMul M]
     (p q n : ℕ) (h : p + q = n) :
     letI := IsTopologicalGroup.toHSpace M
@@ -198,7 +200,8 @@ theorem singularHomologyReduction_pontryaginMul (p q n : ℕ) (h : p + q = n)
   -- `QuotSMulTop r k` is the quotient ring of `k` by the ideal `r • ⊤`
   rw [TopCat.singularHomologyReduction, TopCat.singularHomologyReduction,
     TopCat.singularHomologyReduction, ModuleCat.smulShortComplex_self_g]
-  exact map_coefficient_pontryaginMul (Ideal.Quotient.mkₐ k (r • (⊤ : Ideal k))) p q n h a b
+  exact singularHomologyFunctor_map_app_pontryaginMul (Ideal.Quotient.mkₐ k (r • (⊤ : Ideal k)))
+    p q n h a b
 
 /-- **The Bockstein homomorphism vanishes on products of classes on which it vanishes.** Let `r` be
 an element of `k` that is not a zero divisor, and let `β : Hₙ₊₁(X; k/r) → Hₙ(X; k)` be its

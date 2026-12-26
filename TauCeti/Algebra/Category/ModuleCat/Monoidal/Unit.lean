@@ -78,8 +78,10 @@ theorem hom_ext_of_iso_tensorUnit {X P : ModuleCat.{u} R} (ψ : X ≅ 𝟙_ (Mod
 /-- The left unitor of the tensor unit `R` is the multiplication of `R`. -/
 theorem ofHom_mul'_eq_leftUnitor_hom :
     ofHom (LinearMap.mul' R R) = (λ_ (𝟙_ (ModuleCat.{u} R))).hom :=
-  MonoidalCategory.tensor_ext fun a b ↦ (LinearMap.mul'_apply (R := R) (a := a) (b := b)).trans
-    (MonoidalCategory.leftUnitor_hom_apply (M := 𝟙_ (ModuleCat.{u} R)) a b).symm
+  hom_ext <| TensorProduct.ext' fun a b ↦
+    -- the carrier of `𝟙_ (ModuleCat R)` is supplied by hand, as unification does not find it
+    LinearMap.mul'_apply.trans
+      (MonoidalCategory.leftUnitor_hom_apply (M := 𝟙_ (ModuleCat.{u} R)) a b).symm
 
 /-- The tensor square of the copy `ULift R` of the tensor unit is `ULift R` again, by
 `a ⊗ b ↦ a * b`. -/
