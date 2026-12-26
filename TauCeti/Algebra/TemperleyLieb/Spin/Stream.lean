@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.TemperleyLieb.MarkovTrace
 public import Mathlib.Data.Stream.Init
 import TauCeti.Algebra.Algebra.Subalgebra.Commute
+import TauCeti.Data.Fin.Extend
 import TauCeti.Logic.Function.Extend
 
 /-!
@@ -26,7 +27,8 @@ the strand `i` (`TauCeti.TemperleyLieb.cupAt`), and the generator on the strands
 sequences have no end, the zigzag relations hold without conditions on the number of strands.
 
 If a sequence is split into its first `n` spins and the rest, the action on the first `n` spins is
-that of the matrices of the spin representation (`TauCeti.TemperleyLieb.streamRep_apply`).
+that of the matrices of the spin representation (`TauCeti.TemperleyLieb.streamRep_apply`, and
+`TauCeti.TemperleyLieb.streamRep_ofFn_append` for sequences that start with a word).
 
 ## Main definitions
 
@@ -458,6 +460,22 @@ theorem streamRep_eq_zero {x : TemperleyLieb R δ n} (hx : spinRep q hδ x = 0) 
     Function.extend_comp_eq_of_forall_notMem_range fun _ _ ↦ rfl
   have := congrFun (streamRep_apply q hδ x s f) fun i ↦ s i
   rwa [hx, Matrix.zero_mulVec, h] at this
+
+/-- The action at a sequence that starts with a given word, by the matrices of the spin
+representation. -/
+theorem streamRep_ofFn_append (x : TemperleyLieb R δ n) (f : SpinFun R) (s : Fin n → Bool)
+    (p : Stream' Bool) :
+    streamRep q hδ n x f (List.ofFn s ++ₛ p) =
+      (spinRep q hδ x).mulVec (fun t ↦ f (List.ofFn t ++ₛ p)) s := by
+  have hext (t : Fin n → Bool) :
+      Function.extend Fin.val t (List.ofFn s ++ₛ p).get = List.ofFn t ++ₛ p := by
+    refine Stream'.ext fun k ↦ ?_
+    -- By definition, the entry `k` of the function on the left, as a stream, is its value at `k`.
+    have hget : Stream'.get (Function.extend Fin.val t (List.ofFn s ++ₛ p).get) k =
+        Function.extend Fin.val t (List.ofFn s ++ₛ p).get k := rfl
+    rw [hget, Fin.extend_val_get_ofFn_append_stream]
+  have h := congrFun (streamRep_apply q hδ x (List.ofFn s ++ₛ p).get f) s
+  simpa only [hext] using h
 
 end Compare
 

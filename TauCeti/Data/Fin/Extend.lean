@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fin.Tuple.Basic
+public import Mathlib.Data.Stream.Init
 
 /-!
 # Extending functions on `Fin`
@@ -26,6 +27,8 @@ with a fallback `g` recovers `f` below `t`.
 * `Fin.extend_val_apply_of_lt`: the extension of `fun s : Fin t ↦ f s` along `Fin.val` agrees
   with `f` at every `s < t`, whatever the fallback.
 * `Fin.extend_val_apply_of_le`: for `n ≤ y`, `Function.extend Fin.val f g y = g y`.
+* `Fin.extend_val_get_ofFn_append_stream`: extending a word of length `n`, with a sequence that
+  starts with another word of length `n` as the fallback, replaces the first word by the second.
 -/
 
 public section
@@ -56,5 +59,19 @@ theorem extend_val_apply_of_le {α : Sort*} {n : ℕ} (f : Fin n → α) (g : �
   Function.extend_apply' _ _ _ fun ⟨a, ha⟩ ↦ by
     rw [← ha] at h
     exact absurd a.isLt (Nat.not_lt.2 h)
+
+/-- Replacing the first `n` entries of a sequence that starts with a word of length `n`: the
+extension of the word `t` along `Fin.val`, with the entries of `s` followed by `p` as the fallback,
+gives the entries of `t` followed by `p`. -/
+theorem extend_val_get_ofFn_append_stream {α : Type*} {n : ℕ} (s t : Fin n → α) (p : Stream' α) :
+    Function.extend Fin.val t (List.ofFn s ++ₛ p).get = (List.ofFn t ++ₛ p).get := by
+  funext k
+  rcases lt_or_ge k n with hk | hk
+  · rw [Stream'.get_append_left k _ _ (by simpa using hk), List.getElem_ofFn]
+    exact Fin.val_injective.extend_apply t _ ⟨k, hk⟩
+  · obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hk
+    have hr (r : Fin n → α) : (List.ofFn r ++ₛ p).get (n + j) = p.get j := by
+      simpa using Stream'.get_append_right j (List.ofFn r) p
+    rw [extend_val_apply_of_le _ _ hk, hr, hr]
 
 end Fin

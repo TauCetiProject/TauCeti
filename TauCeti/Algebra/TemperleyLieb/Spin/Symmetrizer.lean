@@ -9,6 +9,7 @@ public import TauCeti.Algebra.TemperleyLieb.JonesWenzl
 public import TauCeti.Algebra.TemperleyLieb.MarkovTrace
 public import TauCeti.RepresentationTheory.Symmetric.TensorAction.Basic
 import TauCeti.Data.Nat.Factorial.NatCast
+import TauCeti.LinearAlgebra.Matrix.Kronecker.CyclicTrace
 import TauCeti.Logic.Function.Swap
 import TauCeti.RepresentationTheory.NormDeformation.Basic
 
@@ -29,6 +30,8 @@ generator, so it absorbs the image of `f` up to the augmentation of `f`, which i
 
 ## Main results
 
+* `TauCeti.TemperleyLieb.commute_spinPerm_kroneckerPower`: permutations of the tensor factors
+  commute with a matrix acting in every factor.
 * `TauCeti.TemperleyLieb.spinGenerator_one`: at `q = 1` a generator matrix is a transposition of
   tensor factors minus the identity.
 * `TauCeti.TemperleyLieb.spinRep_one_jonesWenzl`: the Jones–Wenzl projection acts as the
@@ -109,6 +112,13 @@ theorem toLin_spinPerm [CommSemiring R] (σ : Perm (Fin n)) :
       PiTensorProduct.reindexRepresentation R (Bool → R) (Fin n) σ := by
   rw [spinPerm_eq_permMatrixHom, ← (Pi.basisFun R Bool).toMatrix_reindexRepresentation,
     Matrix.toLin_toMatrix]
+
+/-- Permutations of the tensor factors commute with a matrix acting in every factor. -/
+theorem commute_spinPerm_kroneckerPower [CommSemiring R] (σ : Perm (Fin n))
+    (g : Matrix Bool Bool R) : Commute (spinPerm R n σ) (g.kroneckerPower (Fin n)) := by
+  rw [spinPerm_eq_permMatrixHom, kroneckerPower_eq_kroneckerPi, commute_iff_eq]
+  simpa only [symm_symm, Function.comp_def] using
+    permMatrixHom_piCongrLeft'_mul_kroneckerPi σ.symm fun _ : Fin n ↦ g
 
 variable [CommRing R]
 

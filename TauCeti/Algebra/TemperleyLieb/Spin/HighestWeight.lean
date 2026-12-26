@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Transvection
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Power
 import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Data.List.Tuple
 import Mathlib.Data.Bool.Count
 import Mathlib.Tactic.Abel
 
@@ -88,6 +89,11 @@ theorem unipotent_eq_transvection [CommRing R] :
     (unipotent : Matrix Bool Bool R) = Matrix.transvection false true 1 := by
   ext x y
   cases x <;> cases y <;> simp [Matrix.transvection]
+
+/-- The unipotent matrix has determinant one. -/
+@[simp]
+theorem det_unipotent [CommRing R] : (unipotent : Matrix Bool Bool R).det = 1 := by
+  rw [unipotent_eq_transvection, Matrix.det_transvection_of_ne _ _ (by simp)]
 
 end Unipotent
 
@@ -246,12 +252,6 @@ end AddCommGroup
 
 variable {n : ℕ}
 
-/-- A list of length `n` is the list of the values of a function on `Fin n`. -/
-private theorem exists_ofFn_eq {l : List Bool} (hl : l.length = n) :
-    ∃ s : Fin n → Bool, List.ofFn s = l := by
-  subst hl
-  exact ⟨l.get, List.ofFn_get l⟩
-
 section CommSemiring
 
 variable [CommSemiring R]
@@ -285,9 +285,9 @@ private theorem exists_isHighest {a : ℕ} {v : (Fin n → Bool) → R}
   obtain ⟨x, he⟩ := List.ofFn_injective.surjective_comp_right v
   have hx (s : Fin n → Bool) : x (List.ofFn s) = v s := congrFun he s
   refine ⟨x, ⟨fun l hl hc ↦ ?_, fun l hl ↦ ?_⟩, hx⟩
-  · obtain ⟨s, rfl⟩ := exists_ofFn_eq hl
+  · obtain ⟨s, rfl⟩ := List.exists_ofFn_eq hl
     rw [hx, ha s hc]
-  · obtain ⟨s, rfl⟩ := exists_ofFn_eq hl
+  · obtain ⟨s, rfl⟩ := List.exists_ofFn_eq hl
     simp only [raise_ofFn, hx, hu]
 
 end CommSemiring
@@ -316,7 +316,7 @@ theorem eq_zero_of_unipotent_mulVec_eq {a : ℕ} {v : (Fin n → Bool) → R}
   funext s
   rw [← hx, Pi.zero_apply]
   refine h.eq_zero_of_suffix (fun l hl hs ↦ ?_) List.length_ofFn
-  obtain ⟨t, rfl⟩ := exists_ofFn_eq hl
+  obtain ⟨t, rfl⟩ := List.exists_ofFn_eq hl
   rw [hx, hv t hs]
 
 end CommRing

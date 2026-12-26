@@ -46,6 +46,8 @@ diagonal, and that of the matrix of an equivalence `f` is the matrix of the equi
   power of a monomial matrix is invariant under the relabelling of its indices, up to the weights.
 * `Matrix.kroneckerPower_diagonal` and `Matrix.kroneckerPower_toMatrix_toPEquiv`: the Kronecker
   powers of diagonal and permutation-type matrices.
+* `Matrix.kroneckerPower_mulVec_comp_sum`: the action on the tensor power over `κ ⊕ κ'`, whose
+  vectors are matrices `X`, sends `X` to `A^{⊗κ} * X * (A^{⊗κ'})ᵀ`.
 * `Matrix.map_kroneckerPower`: applying a monoid homomorphism to the entries commutes with the
   Kronecker power.
 -/
@@ -161,6 +163,16 @@ theorem kroneckerPower_toMatrix_toPEquiv [CommMonoidWithZero R] [DecidableEq n] 
       (Equiv.piCongrRight fun _ : κ => f).toPEquiv.toMatrix := by
   ext v u
   simp [Fintype.prod_boole, funext_iff]
+
+/-- Split the factors `ι` of a tensor power into two parts `κ` and `κ'`, so that a vector is a
+matrix `X`. A matrix `A` acting in every factor sends `X` to `A^{⊗κ} * X * (A^{⊗κ'})ᵀ`. -/
+theorem kroneckerPower_mulVec_comp_sum {ι κ' : Type*} [CommSemiring R] [Fintype m] [Fintype κ]
+    [Fintype κ'] [Fintype ι] [DecidableEq κ] [DecidableEq κ'] [DecidableEq ι] (A : Matrix l m R)
+    (e : κ ⊕ κ' ≃ ι) (X : Matrix (κ → m) (κ' → m) R) (v : ι → l) :
+    (A.kroneckerPower ι).mulVec (fun u ↦ X (u ∘ e ∘ .inl) (u ∘ e ∘ .inr)) v =
+      (A.kroneckerPower κ * X * (A.kroneckerPower κ')ᵀ) (v ∘ e ∘ .inl) (v ∘ e ∘ .inr) := by
+  simpa only [kroneckerPower_eq_kroneckerPi, Function.comp_def] using
+    kroneckerPi_mulVec_comp_sum (fun _ ↦ A) e X v
 
 /-- Applying a monoid homomorphism `φ` to the entries commutes with the Kronecker power. -/
 @[simp]
