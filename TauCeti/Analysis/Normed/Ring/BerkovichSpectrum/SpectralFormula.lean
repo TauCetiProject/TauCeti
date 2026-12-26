@@ -25,6 +25,12 @@ point of `Spectrum A` (`TauCeti.Spectrum.exists_apply_eq_smoothingFun`).
   `TauCeti.Spectrum.exists_apply_eq_smoothingFun_of_normRingSeminorm_ne_zero`,
   `TauCeti.Spectrum.exists_apply_eq_smoothingFun`, `TauCeti.Spectrum.isGreatest_range_eval`:
   Berkovich's spectral formula for `TauCeti.Spectrum A`.
+* `TauCeti.Spectrum.gelfandRadius_eq_sSup`: the formula for Mathlib's `gelfandRadius`.
+* `RingHom.IsBounded.forall_gelfandRadius_map_eq_iff`: a bounded homomorphism preserves all
+  Gelfand radii if and only if, for each element, its supremum over the spectrum of the target
+  equals its supremum over the spectrum of the source.
+* `RingHom.IsBounded.gelfandRadius_map_eq_of_surjective_comap`: if the induced map of Berkovich
+  spectra is surjective, then the Gelfand radii are preserved.
 * `TauCeti.Spectrum.smoothingFun_eq_zero_of_isNilpotent`,
   `TauCeti.Spectrum.sSup_range_eval_eq_zero_of_isNilpotent`: vanishing on nilpotents.
 * `TauCeti.Spectrum.instNonempty`, `TauCeti.Spectrum.nonempty_iff_norm_one_ne_zero`,
@@ -117,6 +123,12 @@ theorem smoothingFun_eq_sSup (a : A) :
   · rintro ⟨x, rfl⟩
     exact ⟨x.toMulRingSeminorm, x.apply_le_norm, rfl⟩
 
+/-- **Berkovich's spectral formula** for the Gelfand radius: it is the supremum of `x a` over the
+points `x` of the spectrum. -/
+theorem gelfandRadius_eq_sSup (a : A) :
+    gelfandRadius a = sSup (Set.range fun x : Spectrum A => x a) := by
+  rw [← smoothingFun_normRingSeminorm, smoothingFun_eq_sSup]
+
 /-- The spectral seminorm of a commutative seminormed ring vanishes on nilpotent elements. -/
 theorem smoothingFun_eq_zero_of_isNilpotent {a : A} (ha : IsNilpotent a) :
     smoothingFun (normRingSeminorm A) a = 0 := by
@@ -148,3 +160,28 @@ theorem nonempty_iff_nontrivial : Nonempty (Spectrum A) ↔ Nontrivial A :=
 end NormedCommRing
 
 end TauCeti.Spectrum
+
+namespace RingHom.IsBounded
+
+open TauCeti Spectrum
+
+variable {A B : Type*} [SeminormedCommRing A] [SeminormedCommRing B] {φ : A →+* B}
+
+/-- A bounded ring homomorphism `φ : A →+* B` preserves all Gelfand radii if and only if the points
+coming from `B` compute the same suprema as all points of the spectrum of `A`: for each `a`, the
+supremum of `y (φ a)` over `y : Spectrum B` is the supremum of `x a` over `x : Spectrum A`. -/
+theorem forall_gelfandRadius_map_eq_iff (hφ : φ.IsBounded) :
+    (∀ a, gelfandRadius (φ a) = gelfandRadius a) ↔
+      ∀ a, sSup (Set.range fun y : Spectrum B => comap φ hφ y a) =
+        sSup (Set.range fun x : Spectrum A => x a) := by
+  simp only [gelfandRadius_eq_sSup, comap_apply]
+
+/-- If the map of Berkovich spectra induced by a bounded ring homomorphism `φ` is surjective, then
+`φ` preserves Gelfand radii. -/
+theorem gelfandRadius_map_eq_of_surjective_comap (hφ : φ.IsBounded)
+    (h : Function.Surjective (comap φ hφ)) (a : A) : gelfandRadius (φ a) = gelfandRadius a :=
+  hφ.forall_gelfandRadius_map_eq_iff.2
+    (fun b => congrArg sSup (h.range_comp fun x : Spectrum A => x b)) a
+
+end RingHom.IsBounded
+
