@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Normed.Module.GaussianSum.RandomizedSynthesis
 public import TauCeti.Analysis.Normed.Module.TypeCotype.SecondMoment
+import TauCeti.Algebra.Order.Field.Basic
+import TauCeti.Analysis.SpecialFunctions.Log.MulExpLtOne
 import TauCeti.Probability.Distributions.Gaussian.Excess
 import TauCeti.Probability.RandomSums.Norm.Symmetric
 
@@ -77,8 +79,7 @@ theorem HasGaussianCotype.gaussianSecondMoment_le_of_excess
     simpa only [ENNReal.toReal_mul, ENNReal.coe_toReal, ENNReal.toReal_div,
       ENNReal.toReal_one, ENNReal.toReal_ofNat, A, ENNReal.coe_toNNReal_eq_toReal] using
       ENNReal.toReal_mono (by finiteness) hCt
-  have hsmall := mul_le_mul_of_nonneg_right hCt' (gaussianSecondMoment_nonneg x)
-  nlinarith
+  simpa only [mul_assoc] using le_two_mul_of_le_add_mul (gaussianSecondMoment_nonneg x) hCt' hr
 
 /-- **Logarithmic Gaussian comparison.** A real space of Gaussian cotype two with constant
 `C` satisfies `G₂(x) ≤ 4 * √(log (2 * C)) * R₂(x)` for every finite tuple. This also applies
@@ -87,23 +88,12 @@ theorem HasGaussianCotype.gaussianSecondMoment_le_sqrt_log
     [DecidableEq ι] (hE : HasGaussianCotype E 2 C) (x : ι → E) :
     gaussianSecondMoment x ≤
       4 * Real.sqrt (Real.log (2 * C)) * rademacherSecondMoment x := by
-  by_cases hC : C < 1
-  · have := hE.subsingleton_of_lt_one hC
-    simp [Subsingleton.elim x 0]
-  have hC₁ : (1 : ℝ) ≤ C := by exact_mod_cast le_of_not_gt hC
-  have hpos : 0 < 2 * (C : ℝ) := by positivity
-  have hlog : 0 ≤ Real.log (2 * C) := Real.log_nonneg (by linarith)
-  have heq : Real.exp (-(2 * Real.sqrt (Real.log (2 * C))) ^ 2 / 4) =
-      (2 * (C : ℝ))⁻¹ := by
-    have hsq : (2 * Real.sqrt (Real.log (2 * C))) ^ 2 / 4 = Real.log (2 * C) := by
-      rw [mul_pow, Real.sq_sqrt hlog]
-      ring
-    rw [neg_div, hsq, Real.exp_neg, Real.exp_log hpos]
   have hhalf : (C : ℝ) * Real.exp (-(2 * Real.sqrt (Real.log (2 * C))) ^ 2 / 4) ≤ 1 / 2 := by
-    rw [heq]
-    have : (C : ℝ) ≠ 0 := by positivity
-    field_simp
-    norm_num
+    rw [le_div_iff₀' (by norm_num : (0 : ℝ) < 2), ← mul_assoc,
+      show ∀ y : ℝ, -(2 * y) ^ 2 / 4 = -y * y from fun y ↦ by ring]
+    exact Real.mul_exp_neg_mul_sqrt_log_le_one (Real.sqrt_nonneg _) (by
+      rw [Real.sq_sqrt']
+      exact le_max_left _ _)
   have hexcess : (C : ℝ≥0∞) * eLpNorm
       (fun r : ℝ ↦ max (|r| - 2 * Real.sqrt (Real.log (2 * C))) 0) 2
         (gaussianReal 0 1) ≤ 1 / 2 := by
