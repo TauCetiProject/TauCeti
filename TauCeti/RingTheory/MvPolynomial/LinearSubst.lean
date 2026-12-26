@@ -583,7 +583,7 @@ theorem polynomialAction_sum_C_mul_X (g : Matrix σ σ R) (v : σ → R) :
 
 /-- The substitution of standard vectors turns a monomial `r ∏ⱼ Xⱼ ^ βⱼ` into `r` times the product
 over `j` of the `βⱼ`-th power of the linear form `∑ᵢ gᵢⱼ Xᵢ`, the image of `Xⱼ`. -/
-theorem polynomialAction_monomial (g : Matrix σ σ R) (β : σ →₀ ℕ) (r : R) :
+theorem _root_.Matrix.polynomialAction_monomial (g : Matrix σ σ R) (β : σ →₀ ℕ) (r : R) :
     polynomialAction g (monomial β r) = C r * ∏ j, (∑ i, C (g i j) * X i) ^ β j := by
   rw [polynomialAction_eq_linearSubst_transpose, linearSubst_eq_aeval, aeval_monomial,
     algebraMap_eq, Finsupp.prod_pow]
