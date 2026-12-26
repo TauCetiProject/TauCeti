@@ -60,6 +60,8 @@ itself, so the bridge needs a vertex.
   good, and forms a uniform pair with every good set.
 * `SimpleGraph.isExcellent_singleton`: a singleton is excellent at every positive tolerance.
 * `SimpleGraph.IsGood.pos`: on a nonempty vertex type the tolerance of a good set is positive.
+* `SimpleGraph.IsUniformPair.pos` and `SimpleGraph.IsUniformPair.nonempty`: the tolerance of a
+  uniform pair is positive and its first set is nonempty.
 * `SimpleGraph.exists_le_card_of_not_isGood`: a set that is not `η`-good has a vertex whose
   neighbours and non-neighbours in it both number at least `η · #X`.
 * `SimpleGraph.IsGood.isExcellent`: on a nonempty vertex type, for `η ≤ δ (1 - 2 δ)`, every
@@ -203,6 +205,28 @@ theorem IsGood.pos [Nonempty V] {η : ℝ} {P : Finset V} (h : G.IsGood η P) : 
   have h0 : (0 : ℝ) ≤ #(G.disagree P (Classical.arbitrary V) v) := Nat.cast_nonneg _
   by_contra hη
   nlinarith [hP, h0]
+
+/-- The first set of a uniform pair is nonempty, and the tolerance is positive: fewer than `ε · #A`
+vertices of `A` fail the common vote, so `0 < ε · #A`. -/
+private theorem IsUniformPair.pos_and_nonempty {ε : ℝ} {A B : Finset V}
+    (h : G.IsUniformPair ε A B) : 0 < ε ∧ A.Nonempty := by
+  obtain ⟨σ, hσ⟩ := h
+  have hmul : 0 < ε * #A := (Nat.cast_nonneg _).trans_lt hσ
+  have hA : (0 : ℝ) < #A := by
+    rcases (Nat.cast_nonneg #A : (0 : ℝ) ≤ #A).eq_or_lt with h0 | h0
+    · rw [← h0, mul_zero] at hmul
+      exact absurd hmul (lt_irrefl 0)
+    · exact h0
+  exact ⟨(pos_iff_pos_of_mul_pos hmul).2 hA, card_pos.1 (by exact_mod_cast hA)⟩
+
+/-- The tolerance of a uniform pair is positive. -/
+theorem IsUniformPair.pos {ε : ℝ} {A B : Finset V} (h : G.IsUniformPair ε A B) : 0 < ε :=
+  h.pos_and_nonempty.1
+
+/-- The first set of a uniform pair is nonempty. -/
+theorem IsUniformPair.nonempty {ε : ℝ} {A B : Finset V} (h : G.IsUniformPair ε A B) :
+    A.Nonempty :=
+  h.pos_and_nonempty.2
 
 /-- An excellent set is good. -/
 theorem IsExcellent.isGood {ε : ℝ} {A : Finset V} (hA : G.IsExcellent ε A) : G.IsGood ε A :=
