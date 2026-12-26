@@ -66,6 +66,7 @@ degree `p ^ h`: two laws of height `h` become laws whose `p`-series have the sam
   exactly when `[p]_F = 0`, and height `h` exactly when `[p]_F` has order `p ^ h`.
 * `FormalGroup.one_le_height`: the height is at least one.
 * `FormalGroup.ne_zero_of_height_eq_natCast`: a finite height is nonzero.
+* `FormalGroup.prime_of_height_eq_natCast`: a finite height forces the characteristic to be prime.
 * `FormalGroup.height_eq_one_iff`: `F` has height one exactly when the coefficient of `Tᵖ` in
   `[p]_F` is nonzero.
 * `FormalGroup.coeff_nsmulSeries_eq_zero_of_lt_height`: below the height `h`, the `p`-series has
@@ -277,6 +278,13 @@ theorem ne_zero_of_height_eq_natCast [CharP K p] [F.IsComm] {h : ℕ}
   have := F.one_le_height (p := p)
   rw [hF] at this
   exact_mod_cast (Nat.one_le_iff_ne_zero.mp (by exact_mod_cast this))
+
+/-- If some formal group law over a field of characteristic `p` has finite height at `p`, then `p`
+is prime, since every formal group law has infinite height at `0`. -/
+theorem prime_of_height_eq_natCast [CharP K p] {h : ℕ} (hF : F.height p = h) : p.Prime :=
+  (CharP.char_is_prime_or_zero K p).resolve_right fun hp ↦ by
+    subst hp
+    simp [height_zero] at hF
 
 /-- A commutative formal group law over a field of characteristic `p` has height one exactly when
 the coefficient of `Tᵖ` in `[p]_F(T)` is nonzero. -/
