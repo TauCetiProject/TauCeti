@@ -116,10 +116,10 @@ theorem slopeGrowthLE_orderIsoMapComap_symm (α : V ≃ₗ[K] V') (hD : ∀ W, D
 
 /-- **Self-modifications of bounded type preserve a sufficiently unstable step.** Let the rank be
 the dimension, let the degree change along `α : V ≃ₗ[K] V` by the weighted index of the lattices
-`A j` and `B j`, with weights `w j ≥ 0`, and let the elementary divisors of `(A j, B j)` be bounded by a vector `μ j` with entries
-at least `-m j`. If `α` preserves the ends of a Harder–Narasimhan series `p`, and the slopes of the
-consecutive steps `i` and `k` of `p` differ by more than `∑ j, w j * m j`, then `α` preserves their
-common end. -/
+`A j` and `B j`, with weights `w j ≥ 0`, and let the elementary divisors of `(A j, B j)` be bounded
+by a vector `μ j` with entries at least `-m j`. If `α` preserves the ends of a Harder–Narasimhan
+series `p`, and the slopes of the consecutive steps `i` and `k` of `p` differ by more than
+`∑ j, w j * m j`, then `α` preserves their common end. -/
 theorem IsHNSeries.orderIsoMapComap_succ_eq_of_isTypeLE_of_slope_add_lt
     {p : LTSeries (Submodule K V)} (hp : D.IsHNSeries p) (α : V ≃ₗ[K] V)
     (hD : ∀ W, D.rank W = finrank K W) (hw : ∀ j ∈ s, 0 ≤ w j)

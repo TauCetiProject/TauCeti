@@ -20,12 +20,17 @@ isomorphism that preserves the rank. The slopes of the intervals of `L` *grow by
 bundles on a curve identifies the lattices of saturated subsheaves of the two bundles through the
 common generic fibre, and a bound on the modification bounds the growth of the slopes.
 
-This file shows that a Harder–Narasimhan series is stable under such an isomorphism at each of its
-steps where the slopes drop by more than the growth. In particular, if the slopes grow by at most
-`M` along an automorphism `φ` of `L` that fixes the ends of a Harder–Narasimhan series, then `φ`
-fixes the common end of two consecutive steps whose slopes differ by more than `M`. Only an upper
-bound on the growth is needed, because `φ` preserves the rank. The inequality must be strict: a
-worked example at the end of the file moves a term at which the slopes drop by exactly `M`.
+This file proves two stability results for Harder–Narasimhan series.
+
+* Let the slopes grow by at most `M` along `e` and by at most `N` along `e.symm`, and let `p` and
+  `q` be Harder–Narasimhan series for `D` and `D'` whose ends correspond under `e`. Then `e` maps
+  the common end of two consecutive steps of `p` whose slopes differ by more than `M + N` to a term
+  of `q`.
+* Let the slopes of `D` grow by at most `M` along an automorphism `φ` of `L` that fixes the ends of
+  a Harder–Narasimhan series for `D`. Then `φ` fixes the common end of two consecutive steps whose
+  slopes differ by more than `M`. Here a bound in one direction suffices, because `φ` preserves the
+  rank. The inequality must be strict: a worked example at the end of the file moves a term at which
+  the slopes drop by exactly `M`.
 
 ## Main definitions
 
