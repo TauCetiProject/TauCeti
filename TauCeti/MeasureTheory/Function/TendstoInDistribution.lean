@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
+public import Mathlib.Topology.Separation.CompletelyRegular
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import Mathlib.MeasureTheory.Measure.DiracProba
 import Mathlib.MeasureTheory.Measure.FiniteMeasureProd
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.IntegrableOn
 import TauCeti.MeasureTheory.Measure.FiniteMeasure.UniformIntegrable
 import TauCeti.MeasureTheory.Measure.Portmanteau
@@ -39,7 +42,12 @@ moment also gives convergence of the moments of a continuous function of the ran
 * `MeasureTheory.TendstoInDistribution.tendsto_eLpNorm_comp_of_bound` — an eventual uniform
   bound on a moment of order `q > p > 0` of a continuous function gives convergence of its
   `Lᵖ` seminorms.
+* `MeasureTheory.TendstoInDistribution.tendsto_integral_comp_of_bound` — an eventual uniform
+  bound on a moment of order `p > 1` of a continuous real function gives convergence of its
+  expectations.
 * `MeasureTheory.TendstoInDistribution.comp_tendsto` — precompose the index along a filter limit.
+* `MeasureTheory.tendstoInDistribution_const_iff` — constant random variables converge in
+  distribution exactly when the constants converge.
 * `MeasureTheory.TendstoInDistribution.mono_left` — weaken the index filter.
 * `MeasureTheory.TendstoInDistribution.congr_map` — transfer convergence in distribution between
   random variables with eventually equal pushforward laws (possibly on different probability
@@ -99,6 +107,19 @@ protected theorem TendstoInDistribution.comp_tendsto {l : Filter ι} {l' : Filte
   forall_aemeasurable k := h.forall_aemeasurable (f k)
   aemeasurable_limit := h.aemeasurable_limit
   tendsto := h.tendsto.comp hf
+
+/-- Constant random variables converge in distribution exactly when the constants converge. -/
+@[simp]
+theorem tendstoInDistribution_const_iff [CompletelyRegularSpace E] {l : Filter ι} {c : ι → E}
+    {a : E} : TendstoInDistribution (fun i _ ↦ c i) l (fun _ ↦ a) μ μ' ↔ Tendsto c l (𝓝 a) := by
+  have hX : (fun i ↦ ((μ i).map fun _ ↦ c i).toProbabilityMeasure) = diracProba ∘ c :=
+    funext fun i ↦ Subtype.ext (by simp [diracProba])
+  have hZ : (μ'.map fun _ ↦ a).toProbabilityMeasure = diracProba a :=
+    Subtype.ext (by simp [diracProba])
+  have hd : Tendsto (diracProba ∘ c) l (𝓝 (diracProba a)) ↔ Tendsto c l (𝓝 a) := by
+    rw [← tendsto_map'_iff, tendsto_diracProba_iff_tendsto, tendsto_map'_iff, Function.id_comp]
+  rw [← hd, ← hX, ← hZ]
+  exact ⟨fun h ↦ h.tendsto, fun h ↦ ⟨by fun_prop, by fun_prop, h⟩⟩
 
 /-- Convergence in distribution is monotone in the index filter. -/
 protected theorem TendstoInDistribution.mono_left {l₁ l₂ : Filter ι}
@@ -414,6 +435,30 @@ theorem TendstoInDistribution.tendsto_eLpNorm_comp_of_bound
   simpa only [Function.comp_apply, ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure,
     Measure.coe_toProbabilityMeasure, eLpNorm_map_measure hG.aestronglyMeasurable
       (h.forall_aemeasurable _), eLpNorm_map_measure hG.aestronglyMeasurable h.aemeasurable_limit]
+    using hlim
+
+/-- **Convergence of expectations.** Along random variables `X i` converging in distribution to
+`Z`, an eventual uniform bound on a moment of order `p > 1` of `G ∘ X i`, for a continuous real
+function `G`, gives convergence of the expectations of `G ∘ X i` to that of `G ∘ Z`. -/
+theorem TendstoInDistribution.tendsto_integral_comp_of_bound {l : Filter ι} {X : ∀ i, Ω i → E}
+    {Z : Ω' → E} (h : TendstoInDistribution X l Z μ μ') {G : E → ℝ} (hG : Continuous G)
+    {p : ℝ} (hp : 1 < p) {M : ℝ≥0} (hM : ∀ᶠ i in l, eLpNorm (G ∘ X i) (.ofReal p) (μ i) ≤ M) :
+    Tendsto (fun i ↦ ∫ ω, G (X i ω) ∂μ i) l (𝓝 (∫ ω, G (Z ω) ∂μ')) := by
+  have hp0 : 0 < p := one_pos.trans hp
+  have hlint (ν : Measure E) : ∫⁻ x, ‖G x‖ₑ ^ p ∂ν = eLpNorm G (.ofReal p) ν ^ p := by
+    simpa only [ENNReal.toReal_ofReal hp0.le] using lintegral_rpow_enorm_eq_eLpNorm_rpow
+      (ENNReal.ofReal_pos.2 hp0).ne' ENNReal.ofReal_ne_top hG.aestronglyMeasurable (μ := ν)
+  have hlim := TauCeti.tendsto_integral_of_rpow_bound hG
+    ((ProbabilityMeasure.tendsto_nhds_iff_toFiniteMeasure_tendsto_nhds _).1 h.tendsto) hp
+    (C := M ^ p) (hM.mono fun i hi ↦ by
+      rw [Function.comp_apply, ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure,
+        Measure.coe_toProbabilityMeasure,
+        hlint, eLpNorm_map_measure hG.aestronglyMeasurable (h.forall_aemeasurable i),
+        ENNReal.coe_rpow_of_nonneg _ hp0.le]
+      gcongr)
+  simpa only [Function.comp_apply, ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure,
+    Measure.coe_toProbabilityMeasure, integral_map (h.forall_aemeasurable _)
+      hG.aestronglyMeasurable, integral_map h.aemeasurable_limit hG.aestronglyMeasurable]
     using hlim
 
 section BoundedInProbability

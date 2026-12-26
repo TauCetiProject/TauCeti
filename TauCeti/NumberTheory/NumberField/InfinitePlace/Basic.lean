@@ -5,15 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Ring.IsFormallyReal
 public import Mathlib.Analysis.AbsoluteValue.Equivalence
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 public import Mathlib.NumberTheory.NumberField.Discriminant.Defs
 public import Mathlib.Algebra.Order.Ring.IsNonarchimedean
 public import Mathlib.NumberTheory.Ostrowski
+import Mathlib.Algebra.Ring.Semireal.Basic
 import Mathlib.Analysis.Complex.Order
 import Mathlib.NumberTheory.NumberField.Discriminant.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
+import TauCeti.Algebra.Ring.Semireal
 import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
 import TauCeti.Analysis.Complex.NormSq
 
@@ -121,6 +124,8 @@ conjugate one, so the norms of their values at `x` multiply to `w x ^ w.mult`.
   and the same unramified infinite place are equal.
 * `NumberField.InfinitePlace.setOf_mk_eq`: the complex embeddings inducing an infinite place are
   its embedding and the conjugate one.
+* `NumberField.InfinitePlace.EmbeddingAt` is the type of embeddings inducing a given place.
+  `EmbeddingAt.continuousAlgEquiv` takes the chosen embedding to the given one.
 * `NumberField.InfinitePlace.re_apply_eq_re_embedding`: a complex embedding at `w` has the real
   part of `w.embedding`.
 * `NumberField.InfinitePlace.finprod_mem_setOf_mk_eq_norm_apply`: the norms of `τ x` over these
@@ -135,6 +140,9 @@ conjugate one, so the norms of their values at `x` multiply to `w x ^ w.mult`.
   equivalent to a nonarchimedean absolute value.
 * `NumberField.IsTotallyReal.instIsEmptyIsComplex`: a totally real field has no complex infinite
   places.
+* `NumberField.InfinitePlace.IsReal.isFormallyReal`: a field with a real place is formally real.
+* `NumberField.IsTotallyReal.isFormallyReal`: a totally real field with an infinite place, such as
+  a totally real number field, is formally real.
 -/
 
 public section
@@ -171,6 +179,18 @@ theorem InfinitePlace.re_apply_eq_re_embedding {φ : K →+* ℂ} {w : InfiniteP
 instance IsTotallyReal.instIsEmptyIsComplex [IsTotallyReal K] :
     IsEmpty {w : InfinitePlace K // w.IsComplex} :=
   ⟨fun w ↦ not_isReal_iff_isComplex.mpr w.property (IsTotallyReal.isReal w.val)⟩
+
+/-- **A field with a real place is formally real.** -/
+theorem InfinitePlace.IsReal.isFormallyReal {w : InfinitePlace K} (hw : w.IsReal) :
+    IsFormallyReal K := by
+  have : IsSemireal K := .of_ringHom (InfinitePlace.embedding_of_isReal hw)
+  infer_instance
+
+/-- **A totally real field with an infinite place is formally real.** Every number field has an
+infinite place, so this applies to every totally real number field. -/
+instance IsTotallyReal.isFormallyReal [Nonempty (InfinitePlace K)] [IsTotallyReal K] :
+    IsFormallyReal K :=
+  (IsTotallyReal.isReal (Classical.arbitrary (InfinitePlace K))).isFormallyReal
 
 /-- **An extension of a totally real field unramified at infinity is totally real.** If every
 infinite place of `K` is unramified over a totally real field `k`, then every infinite place of
@@ -542,6 +562,103 @@ theorem InfinitePlace.subsingleton_of_isReal {v : InfinitePlace K} (hv : v.IsRea
     Subsingleton {σ : K →+* ℂ // mk σ = v} :=
   ⟨fun σ τ ↦ Subtype.ext <| (hv.eq_embedding σ.property).trans
     (hv.eq_embedding τ.property).symm⟩
+
+namespace InfinitePlace
+
+variable (w : InfinitePlace K)
+
+/-- The complex embeddings inducing a given infinite place. -/
+abbrev EmbeddingAt := {σ : K →+* ℂ // mk σ = w}
+
+/-- One embedding for a real place and two for a complex place. -/
+theorem natCard_embeddingAt : Nat.card w.EmbeddingAt = w.mult := by
+  refine (Nat.card_coe_set_eq {σ : K →+* ℂ | mk σ = w}).trans ?_
+  rw [setOf_mk_eq]
+  rcases w.isReal_or_isComplex with hw | hw
+  · rw [conjugate_embedding_eq_of_isReal hw, Set.pair_eq_singleton, Set.ncard_singleton,
+      hw.mult_eq_one]
+  · rw [Set.ncard_pair fun h ↦ isComplex_iff.mp hw (ComplexEmbedding.isReal_iff.mpr h.symm),
+      hw.mult_eq_two]
+
+namespace EmbeddingAt
+
+variable {w} (σ : w.EmbeddingAt)
+
+/-- The label corresponding to the conjugate embedding. -/
+noncomputable def conjugate : w.EmbeddingAt :=
+  ⟨ComplexEmbedding.conjugate σ.val, (mk_conjugate_eq _).trans σ.property⟩
+
+@[simp] theorem conjugate_val : σ.conjugate.val = ComplexEmbedding.conjugate σ.val := (rfl)
+
+@[simp] theorem conjugate_conjugate : σ.conjugate.conjugate = σ := by
+  apply Subtype.ext
+  rw [conjugate_val, conjugate_val]
+  exact star_star _
+
+@[simp] theorem conjugate_eq_self_iff : σ.conjugate = σ ↔ w.IsReal := by
+  have h := isReal_mk_iff (φ := σ.val)
+  rw [σ.property, ComplexEmbedding.isReal_iff] at h
+  rw [Subtype.ext_iff, conjugate_val, h]
+
+/-- The continuous ℝ-algebra automorphism of ℂ taking `w.embedding` to `σ`.
+It is the identity when `σ.val = w.embedding`, in particular at a real place,
+and complex conjugation otherwise. -/
+noncomputable def continuousAlgEquiv : ℂ ≃A[ℝ] ℂ := open Classical in
+  if σ.val = w.embedding then ContinuousAlgEquiv.refl ℝ ℂ else Complex.conjCAE
+
+/-- The distinguished embedding uses the identity automorphism. -/
+theorem continuousAlgEquiv_of_eq (h : σ.val = w.embedding) :
+    σ.continuousAlgEquiv = ContinuousAlgEquiv.refl ℝ ℂ := by
+  rw [continuousAlgEquiv, ite_eq_left h]
+
+/-- The other embedding uses complex conjugation. -/
+theorem continuousAlgEquiv_of_ne (h : σ.val ≠ w.embedding) :
+    σ.continuousAlgEquiv = Complex.conjCAE := by
+  rw [continuousAlgEquiv, ite_eq_right h]
+
+@[simp]
+theorem continuousAlgEquiv_embedding :
+    continuousAlgEquiv (w := w) ⟨w.embedding, mk_embedding w⟩ = ContinuousAlgEquiv.refl ℝ ℂ :=
+  continuousAlgEquiv_of_eq (w := w) ⟨w.embedding, mk_embedding w⟩ rfl
+
+/-- There is only one label at a real place, so its change of embedding is the identity. -/
+theorem continuousAlgEquiv_of_isReal (hw : w.IsReal) :
+    σ.continuousAlgEquiv = ContinuousAlgEquiv.refl ℝ ℂ :=
+  σ.continuousAlgEquiv_of_eq (hw.eq_embedding σ.property)
+
+/-- Applying the real algebra automorphism associated to a label gives its embedding. -/
+@[simp]
+theorem continuousAlgEquiv_apply_embedding (x : K) :
+    σ.continuousAlgEquiv (w.embedding x) = σ.val x := by
+  by_cases h : σ.val = w.embedding
+  · rw [σ.continuousAlgEquiv_of_eq h, ContinuousAlgEquiv.refl_apply, h]
+  · have hσ : σ.val ∈ {τ : K →+* ℂ | mk τ = w} := σ.property
+    rw [setOf_mk_eq, Set.mem_insert_iff, Set.mem_singleton_iff] at hσ
+    rw [σ.continuousAlgEquiv_of_ne h, Complex.conjCAE_apply, hσ.resolve_left h,
+      ComplexEmbedding.conjugate_coe_eq]
+
+/-- At a complex place the automorphism for the conjugate label is
+complex conjugation composed with the automorphism for the original label. -/
+theorem continuousAlgEquiv_conjugate (hw : w.IsComplex) :
+    σ.conjugate.continuousAlgEquiv = σ.continuousAlgEquiv.trans Complex.conjCAE := by
+  by_cases h : σ.val = w.embedding
+  · have hn : σ.conjugate.val ≠ w.embedding := by
+      intro he
+      exact not_isReal_iff_isComplex.mpr hw
+        (σ.conjugate_eq_self_iff.mp (Subtype.ext (he.trans h.symm)))
+    rw [σ.conjugate.continuousAlgEquiv_of_ne hn, σ.continuousAlgEquiv_of_eq h]
+    rfl
+  · have he : σ.conjugate.val = w.embedding := by
+      ext x
+      rw [conjugate_val, ComplexEmbedding.conjugate_coe_eq, ← σ.continuousAlgEquiv_apply_embedding,
+        σ.continuousAlgEquiv_of_ne h, Complex.conjCAE_apply, starRingEnd_self_apply]
+    rw [σ.conjugate.continuousAlgEquiv_of_eq he, σ.continuousAlgEquiv_of_ne h]
+    ext z
+    simp
+
+end EmbeddingAt
+
+end InfinitePlace
 
 /-- The product of `‖τ x‖` over the complex embeddings `τ` inducing an infinite place `w` is
 `w x ^ w.mult`. -/

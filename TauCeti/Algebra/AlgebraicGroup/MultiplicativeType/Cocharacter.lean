@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Basic
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Functoriality
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Scheme.Points
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.CharacterLattice
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
@@ -395,9 +396,18 @@ theorem cocharacterLattice_ext {T : MultiplicativeTypeCommHopfAlgCat k}
 Galois element `σ` sends a cocharacter functional `f` to `x ↦ f (σ⁻¹ • x)`. -/
 noncomputable def cocharacterGaloisRepresentation (T : MultiplicativeTypeCommHopfAlgCat k) :
     Representation ℤ (Field.absoluteGaloisGroup k) (cocharacterLattice T) :=
-  (cocharacterLatticeLinearEquivDual T).symm.conjRingEquiv.toMonoidHom.comp <|
-    (Representation.ofMulDistribMulAction (Field.absoluteGaloisGroup k)
-      (CommHopfAlgCat.geometricCharacterGroup T.obj.obj)).dual
+  (cocharacterLatticeLinearEquivDual T).symm.conjRingEquiv.toMonoidHom.comp
+    (CommHopfAlgCat.characterDualRepresentation T.obj.obj)
+
+/-- Under the comparison with the character dual, the Galois action on cocharacters is
+`TauCeti.CommHopfAlgCat.characterDualRepresentation`. -/
+theorem cocharacterLatticeLinearEquivDual_cocharacterGaloisRepresentation
+    (T : MultiplicativeTypeCommHopfAlgCat k) (σ : Field.absoluteGaloisGroup k)
+    (f : cocharacterLattice T) :
+    cocharacterLatticeLinearEquivDual T (cocharacterGaloisRepresentation T σ f) =
+      CommHopfAlgCat.characterDualRepresentation T.obj.obj σ
+        (cocharacterLatticeLinearEquivDual T f) := by
+  simp [cocharacterGaloisRepresentation]
 
 /-- The contragredient Galois representation evaluates by applying the inverse Galois element
 to the character. -/
@@ -407,16 +417,8 @@ theorem cocharacterGaloisRepresentation_apply_apply (T : MultiplicativeTypeCommH
     (f : cocharacterLattice T) (x : CommHopfAlgCat.additiveCharacterGroup T.obj.obj) :
     cocharacterLatticeLinearEquivDual T (cocharacterGaloisRepresentation T σ f) x =
       cocharacterLatticeLinearEquivDual T f (σ⁻¹ • x) := by
-  -- The representation is packaged as a composite monoid hom, whereas
-  -- `LinearEquiv.conj_apply_apply` rewrites a bare conjugation. This definitional step exposes
-  -- that single representation-wrapper boundary before applying the public conjugation lemma.
-  rw [show cocharacterGaloisRepresentation T σ f =
-      (cocharacterLatticeLinearEquivDual T).symm.conj
-        ((Representation.ofMulDistribMulAction (Field.absoluteGaloisGroup k)
-          (CommHopfAlgCat.geometricCharacterGroup T.obj.obj)).dual σ) f by
-    rfl]
-  rw [LinearEquiv.conj_apply_apply, LinearEquiv.apply_symm_apply]
-  rfl
+  rw [cocharacterLatticeLinearEquivDual_cocharacterGaloisRepresentation,
+    CommHopfAlgCat.characterDualRepresentation_apply_apply]
 
 /-- The character--cocharacter pairing transported through the canonical dual comparison. It is
 evaluation of a functional in `X_*(T) = Hom_ℤ(X*(T), ℤ)` on a character. -/
@@ -464,6 +466,19 @@ theorem characterCocharacterPairing_galois_invariant (T : MultiplicativeTypeComm
       characterCocharacterPairing T x f := by
   rw [characterCocharacterPairing_apply, cocharacterGaloisRepresentation_apply_apply,
     inv_smul_smul, characterCocharacterPairing_apply]
+
+/-- The character--cocharacter pairing is Galois-invariant, stated for the representations of the
+absolute Galois group on the two lattices. -/
+theorem characterCocharacterPairing_representation (T : MultiplicativeTypeCommHopfAlgCat k)
+    (σ : Field.absoluteGaloisGroup k)
+    (x : CommHopfAlgCat.additiveCharacterGroup T.obj.obj) (f : cocharacterLattice T) :
+    characterCocharacterPairing T
+        (Representation.ofMulDistribMulAction (Field.absoluteGaloisGroup k)
+          (CommHopfAlgCat.geometricCharacterGroup T.obj.obj) σ x)
+        (cocharacterGaloisRepresentation T σ f) =
+      characterCocharacterPairing T x f := by
+  rw [Representation.ofMulDistribMulAction_apply_apply, ← CommHopfAlgCat.toMul_smul, ofMul_toMul]
+  exact characterCocharacterPairing_galois_invariant T σ x f
 
 end MultiplicativeTypeCommHopfAlgCat
 
