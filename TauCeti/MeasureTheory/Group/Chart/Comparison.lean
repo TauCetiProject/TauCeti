@@ -110,7 +110,7 @@ theorem ControlsTranslations.measure_mul_le (hc : ControlsTranslations φ U K)
       measurePreserving_mul_left m (φ x)
     have he : ν.comap (Subtype.val : S → V) univ = ν S := by
       rw [comap_subtypeVal_apply hs.measurableSet, image_univ, Subtype.range_coe]
-    rw [← he, ← lintegral_measure_smul_mem (ν.comap (Subtype.val : S → V))
+    rw [← he, ← lintegral_measure_inter_preimage_smul_comp (ν.comap (Subtype.val : S → V))
       (f := fun x : S ↦ φ x) (him.preimage hmul) hpres him MeasurableSet.univ]
     refine lintegral_congr fun g ↦ ?_
     rw [comap_subtypeVal_apply hs.measurableSet]

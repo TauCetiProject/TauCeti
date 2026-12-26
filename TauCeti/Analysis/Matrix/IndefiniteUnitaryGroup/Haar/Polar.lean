@@ -40,7 +40,7 @@ transferring along `TauCeti.unitaryEquivOfEq Matrix.unitaryGroupOf_one` gives th
 Every `h ∈ U(κ)` has a determinant of norm one, so `ω ↦ h ω` preserves Lebesgue measure
 (`Matrix.unitaryGroupOf.measurePreserving_mulVec`). Averaging over `h` and exchanging the
 integrals writes `∫ g` as the integral of `Φ(ω) = ∫ g(h ω) dh`
-(`MeasureTheory.lintegral_eq_lintegral_lintegral_of_measurePreserving`). A unitary matrix carries
+(`MeasureTheory.lintegral_lintegral_eq_mul_lintegral_of_measurePreserving`). A unitary matrix maps
 `√r e_k` to any vector `ω` of squared norm `r`, `ω = u (√r e_k)`
 (`TauCeti.exists_mem_unitaryGroup_mulVec_single_eq`), and right invariance of the measure on
 `U(κ)` gives `Φ(u v) = Φ(v)` by the substitution `h ↦ h u`, so `Φ(ω)` depends only on `r`. The
@@ -170,13 +170,14 @@ private theorem lintegral_eq_lintegral_Ioi_lintegral_mulVec_single_of_measurable
       ENNReal.ofReal (π ^ Fintype.card κ * r ^ (Fintype.card κ - 1) / (Fintype.card κ - 1)!) *
         ∫⁻ h, g (((h : GL κ ℂ) : Matrix κ κ ℂ) *ᵥ Pi.single k ((√r : ℝ) : ℂ)) ∂μ := by
   have : Nonempty κ := ⟨k⟩
-  rw [lintegral_eq_lintegral_lintegral_of_measurePreserving (ν := μ)
+  have havg := lintegral_lintegral_eq_mul_lintegral_of_measurePreserving (ν := μ)
       (T := fun p : (κ → ℂ) × unitaryGroupOf (1 : Matrix κ κ ℂ) ↦
         ((p.2 : GL κ ℂ) : Matrix κ κ ℂ) *ᵥ p.1)
       (measurable_mulVec_uncurry.comp measurable_swap).aemeasurable
       (Filter.Eventually.of_forall fun h ↦ measurePreserving_mulVec isUnit_one h volume)
-      hg.aemeasurable,
-    lintegral_congr (lintegral_mulVec_eq_lintegral_mulVec_single μ k g),
+      hg.aemeasurable
+  rw [measure_univ, one_mul] at havg
+  rw [← havg, lintegral_congr (lintegral_mulVec_eq_lintegral_mulVec_single μ k g),
     (TauCeti.measurePreserving_sum_norm_sq (ι := κ)).lintegral_comp
       (measurable_lintegral_mulVec_single μ k hg),
     lintegral_withDensity_eq_lintegral_mul _ (by fun_prop)

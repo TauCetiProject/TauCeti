@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.Haar.MulEquivHaarChar
+public import TauCeti.MeasureTheory.Measure.Haar.MulEquivHaarChar
 public import Mathlib.MeasureTheory.Measure.QuasiMeasurePreserving
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
@@ -137,3 +137,27 @@ theorem integral_comp_mulEquiv_of_iterate_eq_id {E : Type*} [NormedAddCommGroup 
     (h'f.comp_left L.map_zero)
 
 end MeasureTheory
+
+open MeasureTheory
+
+namespace ContinuousMulEquiv
+
+variable {H : Type*} [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
+  [LocallyCompactSpace H] [MeasurableSpace H] [BorelSpace H]
+  (m : Measure H) [m.IsHaarMeasure] [m.Regular]
+
+/-- An automorphism scales the Haar measures of all sets by the same factor. -/
+theorem measure_image_div_measure_image (d : H ≃ₜ* H) (S B : Set H) :
+    m (d '' S) / m (d '' B) = m S / m B := by
+  rw [m.measure_image_eq_mulEquivHaarChar_mul d S, m.measure_image_eq_mulEquivHaarChar_mul d B,
+    ENNReal.mul_div_mul_left _ _ (ENNReal.coe_ne_zero.mpr
+      (mulEquivHaarChar_pos d).ne') ENNReal.coe_ne_top]
+
+/-- A Haar measure ratio recovers the measure of an image from the measure
+of the image of a reference set of positive finite volume. -/
+theorem div_mul_measure_image (d : H ≃ₜ* H) (S B : Set H)
+    (h₀ : m (d '' B) ≠ 0) (ht : m (d '' B) ≠ ∞) :
+    m S / m B * m (d '' B) = m (d '' S) := by
+  rw [← measure_image_div_measure_image m d S B, ENNReal.div_mul_cancel h₀ ht]
+
+end ContinuousMulEquiv
