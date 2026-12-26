@@ -123,7 +123,7 @@ private theorem mpullback_apply_fundamentalVectorField (hι : ContMDiff I' J ∞
     (hκ : ∀ p ξ, μ (ι p) ξ + θ.val (ι p) ![fundamentalVectorField J ξ (ι p)] = κ ξ) (p : P)
     (ξ : GroupLieAlgebra I G) :
     (SmoothForm.mpullback ι hι θ).val p ![fundamentalVectorField I' ξ p] = -(c - κ) ξ := by
-  rw [mpullback_apply_fundamentalVectorField_of_map_smul hι hιG θ p ξ]
+  rw [SmoothForm.mpullback_apply_fundamentalVectorField_of_map_smul hι hιG θ p ξ]
   have h := hκ p ξ
   rw [hμ p] at h
   simp only [LinearMap.sub_apply]

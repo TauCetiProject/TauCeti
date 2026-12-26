@@ -51,8 +51,8 @@ from this description by naturality.
   it does not depend on `A` (`TauCeti.basicCohomology.connectionPairing_eq`); it is linear in `ν`
   and natural under equivariant maps (`TauCeti.basicCohomology.map_connectionPairing`), because an
   equivariant map pulls a connection form back to a connection form
-  (`TauCeti.mpullback_smul_mpullback_eq_mapCoeff_of_map_smul`,
-  `TauCeti.mpullback_apply_fundamentalVectorField_of_map_smul`).
+  (`TauCeti.SmoothForm.mpullback_smul_mpullback_eq_mapCoeff_of_map_smul`,
+  `TauCeti.SmoothForm.mpullback_apply_fundamentalVectorField_of_map_smul`).
 
 ## Main definitions
 
@@ -680,9 +680,11 @@ theorem map_connectionPairing (hf : ContMDiff I' J ∞ f) (hfG : ∀ (g : G) x, 
     (hA : ∀ y (ξ : GroupLieAlgebra I G), A.val y ![fundamentalVectorField J ξ y] = -ξ) :
     map contMDiff_id f hf hfG 2 (connectionPairing ν hν A hAinv hA) =
       connectionPairing ν hν (SmoothForm.mpullback f hf A)
-        (fun g ↦ mpullback_smul_mpullback_eq_mapCoeff_of_map_smul (I := I) hf (hfG g) (hAinv g))
-        (fun x ξ ↦ (mpullback_apply_fundamentalVectorField_of_map_smul hf hfG A x ξ).trans
-          (hA (f x) ξ)) := by
+        (fun g ↦ SmoothForm.mpullback_smul_mpullback_eq_mapCoeff_of_map_smul (I := I) hf (hfG g)
+          (hAinv g))
+        (fun x ξ ↦
+          (SmoothForm.mpullback_apply_fundamentalVectorField_of_map_smul hf hfG A x ξ).trans
+            (hA (f x) ξ)) := by
   rw [connectionPairing, map_mk, connectionPairing]
   congr 1
   rw [SmoothForm.mextDerivₗ_mpullback, SmoothForm.mpullback_mapCoeff]

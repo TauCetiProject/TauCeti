@@ -66,11 +66,11 @@ pullbacks along the two maps (`TauCeti.SmoothForm.mpullback_snd_eq_mpullback_smu
   invariant two-form back to another at a point does so along its orbit.
 * `TauCeti.SmoothForm.mpullback_smul_mpullback_of_map_smul`: an equivariant smooth map pulls an
   invariant form back to an invariant form.
-* `TauCeti.mpullback_smul_mpullback_eq_mapCoeff_of_map_smul`: an equivariant smooth map pulls a
-  form on which the group acts through a coefficient map back to a form on which it acts the
-  same way.
-* `TauCeti.mpullback_apply_fundamentalVectorField_of_map_smul`: the pullback of a one-form along
-  an equivariant smooth map takes the same values on fundamental vector fields.
+* `TauCeti.SmoothForm.mpullback_smul_mpullback_eq_mapCoeff_of_map_smul`: an equivariant smooth
+  map pulls a form on which the group acts through a coefficient map back to a form on which it
+  acts the same way.
+* `TauCeti.SmoothForm.mpullback_apply_fundamentalVectorField_of_map_smul`: the pullback of a
+  one-form along an equivariant smooth map takes the same values on fundamental vector fields.
 * `TauCeti.RoughForm.mpullback_eq_of_eventually_smul_eq`: maps related by a varying group element
   pull an invariant form vanishing on orbit directions back to the same form.
 * `TauCeti.SmoothForm.mpullback_smul_eq_mpullback`: the same for smooth maps and a smooth form,
@@ -161,8 +161,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 /-- **Pullback of an equivariantly transforming form along an equivariant map.** If `g` acts on a
 form `A` on `N` through a coefficient map `L`, that is `(g • ·)^* A = L ∘ A`, and `f` commutes with
 `g`, then `g` acts on the pullback `f^* A` through `L` too. -/
-theorem mpullback_smul_mpullback_eq_mapCoeff_of_map_smul [ContMDiffSMul I J ∞ G N] {k : ℕ}
-    (hf : ContMDiff I' J ∞ f) {g : G} (hfG : ∀ x, f (g • x) = g • f x) {L : V →L[ℝ] V}
+theorem SmoothForm.mpullback_smul_mpullback_eq_mapCoeff_of_map_smul [ContMDiffSMul I J ∞ G N]
+    {k : ℕ} (hf : ContMDiff I' J ∞ f) {g : G} (hfG : ∀ x, f (g • x) = g • f x) {L : V →L[ℝ] V}
     {A : SmoothForm J N V k}
     (hAinv : SmoothForm.mpullback (fun y : N ↦ g • y)
         (ContMDiffSMul.contMDiff_const_smul (I := I) g) A = SmoothForm.mapCoeff (G := V) L A) :
@@ -176,7 +176,7 @@ theorem mpullback_smul_mpullback_eq_mapCoeff_of_map_smul [ContMDiffSMul I J ∞ 
 /-- **Pullback along an equivariant map, on fundamental vector fields.** An equivariant smooth map
 `f` sends `ξ_M` to `ξ_N`, so the pullback `f^* A` of a one-form takes the value of `A` at `f x` on
 `ξ_N` when evaluated at `x` on `ξ_M`. -/
-theorem mpullback_apply_fundamentalVectorField_of_map_smul (hf : ContMDiff I' J ∞ f)
+theorem SmoothForm.mpullback_apply_fundamentalVectorField_of_map_smul (hf : ContMDiff I' J ∞ f)
     (hfG : ∀ (g : G) x, f (g • x) = g • f x) (A : SmoothForm J N V 1) (x : M)
     (ξ : GroupLieAlgebra I G) :
     (SmoothForm.mpullback f hf A).val x ![fundamentalVectorField I' ξ x] =
