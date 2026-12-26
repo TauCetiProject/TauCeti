@@ -12,9 +12,10 @@ import TauCeti.Geometry.Manifold.ContMDiff.TangentMap
 /-!
 # Regularity of maps between manifolds from their weak differential
 
-Let `M` and `N` be manifolds without boundary, `M` modelled on a finite-dimensional space with Haar
-`volume`, and let `Df` be a weak differential of `f : M → N` (`TauCeti.HasWeakMFDerivMap`). Its
-regularity is measured on the tangent bundle, by the map `(x, v) ↦ (f x, Df x v)` from `TM` to `TN`.
+Let `M` be a manifold without boundary modelled on a finite-dimensional space with Haar `volume`,
+`N` any manifold, and let `Df` be a weak differential of `f : M → N`
+(`TauCeti.HasWeakMFDerivMap`). Its regularity is measured on the tangent bundle, by the map
+`(x, v) ↦ (f x, Df x v)` from `TM` to `TN`.
 This file shows that the regularity of a weak differential passes to `f`:
 
 * if this map is continuous, then `f` is differentiable with differential `Df x` at every point `x`
