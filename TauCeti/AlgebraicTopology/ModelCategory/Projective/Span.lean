@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicTopology.ModelCategory.Projective.Arrow
 public import Mathlib.CategoryTheory.Limits.FunctorCategory.Finite
 public import Mathlib.CategoryTheory.MorphismProperty.FunctorCategory
-public import Mathlib.CategoryTheory.Limits.FunctorCategory.Shapes.Terminal
 
 /-!
 # The projective model structure on spans
@@ -17,6 +16,9 @@ Weak equivalences and fibrations of spans are levelwise. A map of spans is a pro
 when its component at the vertex is a cofibration and the relative latching map of each leg is a
 cofibration. A span is cofibrant exactly when its three objects are cofibrant and its legs are
 cofibrations.
+
+The instances are scoped in `HomotopicalAlgebra.Projective`, since `WalkingSpan ⥤ C` carries other
+model structures as well; use `open scoped HomotopicalAlgebra.Projective` to activate them.
 
 ## References
 
@@ -33,11 +35,6 @@ namespace HomotopicalAlgebra.Projective
 
 variable {C : Type u} [Category.{v} C]
 
-/-- The map of arrows induced by a natural transformation along an index morphism `f : i ⟶ j`. -/
-abbrev legArrow {K : Type*} [Category* K] {i j : K} (f : i ⟶ j)
-    {S T : K ⥤ C} (φ : S ⟶ T) : Arrow.mk (S.map f) ⟶ Arrow.mk (T.map f) :=
-  Arrow.homMk (φ.app i) (φ.app j) (φ.naturality f).symm
-
 /-- The map of arrows from the left leg of `S` to the left leg of `T` induced by `φ : S ⟶ T`. -/
 abbrev spanLeftArrow {S T : WalkingSpan ⥤ C} (φ : S ⟶ T) :=
   legArrow WalkingSpan.Hom.fst φ
@@ -46,35 +43,6 @@ abbrev spanLeftArrow {S T : WalkingSpan ⥤ C} (φ : S ⟶ T) :=
 `φ : S ⟶ T`. -/
 abbrev spanRightArrow {S T : WalkingSpan ⥤ C} (φ : S ⟶ T) :=
   legArrow WalkingSpan.Hom.snd φ
-
-instance {K : Type*} [Category* K] {i j : K} (f : i ⟶ j)
-    {S T : K ⥤ C} (φ : S ⟶ T) [HasPushout (S.map f) (φ.app i)] :
-    HasPushout (Arrow.mk (S.map f)).hom (legArrow f φ).left :=
-  inferInstanceAs (HasPushout (S.map f) (φ.app i))
-
-@[simp, reassoc]
-lemma inl_arrowLatchingMap_legArrow {K : Type*} [Category* K] {i j : K} (f : i ⟶ j)
-    {S T : K ⥤ C} (φ : S ⟶ T) [HasPushout (S.map f) (φ.app i)] :
-    pushout.inl (S.map f) (φ.app i) ≫ arrowLatchingMap (legArrow f φ) = φ.app j :=
-  inl_arrowLatchingMap (legArrow f φ)
-
-/-- The functor sending a morphism of natural transformations to its map of arrows along `f`. -/
-@[expose, simps]
-def legArrowFunctor {K : Type*} [Category* K] {i j : K} (f : i ⟶ j) :
-    Arrow (K ⥤ C) ⥤ Arrow (Arrow C) where
-  obj Φ := Arrow.mk (legArrow f Φ.hom)
-  map τ := Arrow.homMk (legArrow f τ.left) (legArrow f τ.right) (by
-    apply Arrow.hom_ext
-    · exact congr_app τ.w i
-    · exact congr_app τ.w j)
-  map_id Φ := by apply Arrow.hom_ext <;> rfl
-  map_comp τ υ := by apply Arrow.hom_ext <;> rfl
-
-/-- The left-leg functor on the category of maps of spans. -/
-abbrev spanLeftArrowFunctor := legArrowFunctor (C := C) WalkingSpan.Hom.fst
-
-/-- The right-leg functor on the category of maps of spans. -/
-abbrev spanRightArrowFunctor := legArrowFunctor (C := C) WalkingSpan.Hom.snd
 
 end HomotopicalAlgebra.Projective
 
@@ -169,139 +137,57 @@ lemma hasLiftingProperty_of_spanLatching (I J : MorphismProperty C)
         · simpa [l] using hpL
         · simpa [l] using hpR }
 
-/-- A leg satisfies the latching condition when its components are the two maps from a
-chosen factorization of the source component. -/
-private lemma arrowLatching_legArrow_of_app_eq (I : MorphismProperty C) [HasPushouts C]
-    {K : Type*} [Category* K] {i j : K} (f : i ⟶ j) {S Z : K ⥤ C}
-    (i₀ : S.obj i ⟶ Z.obj i) (l : pushout (S.map f) i₀ ⟶ Z.obj j)
-    (hi₀ : I i₀) (hl : I l) (ι : S ⟶ Z) (hi : ι.app i = i₀)
-    (hj : ι.app j = pushout.inl (S.map f) i₀ ≫ l)
-    (hZ : Z.map f = pushout.inr (S.map f) i₀ ≫ l) :
-    I.arrowLatching (legArrow f ι) := by
-  apply (mem_arrowLatching_iff _ _).2
-  refine ⟨?_, ⟨
-    { P := pushout (S.map f) i₀
-      inl := pushout.inl (S.map f) i₀
-      inr := pushout.inr (S.map f) i₀
-      isPushout := by
-        rw [show (legArrow f ι).left = i₀ from hi]
-        exact .of_hasPushout _ _
-      corner := l
-      inl_corner := hj.symm
-      inr_corner := hZ.symm }, hl⟩⟩
-  rw [show (legArrow f ι).left = i₀ from hi]
-  exact hi₀
+/-- If `I` is stable under cobase change and composition, then all components of an `I`-latching map
+of spans belong to `I`. -/
+lemma spanLatching_le_functorCategory (I : MorphismProperty C) [I.IsStableUnderCobaseChange]
+    [I.IsStableUnderComposition] : I.spanLatching ≤ I.functorCategory WalkingSpan := by
+  rintro S T φ ⟨h0, hL, hR⟩ (_ | _ | _)
+  exacts [h0, (I.arrowLatching_le_arrow _ hL).2, (I.arrowLatching_le_arrow _ hR).2]
 
-/-- The common construction underlying the weak and strengthened span factorizations. -/
-private noncomputable def spanFactorizationAux (I J : MorphismProperty C) [HasPushouts C]
+/-- The projective factorization of a map of spans: factor the component at the vertex, and extend
+this factorization along each leg. -/
+private noncomputable def spanFactorization (I J : MorphismProperty C) [HasPushouts C]
     [HasFactorization I J] {S T : WalkingSpan ⥤ C} (φ : S ⟶ T) :
-    MapFactorizationData I.spanLatching (J.functorCategory WalkingSpan) φ := by
+    MapFactorizationData I.spanLatching (J.functorCategory WalkingSpan) φ :=
   let hf := factorizationData I J (φ.app WalkingSpan.zero)
-  let kL : pushout (S.map WalkingSpan.Hom.fst) hf.i ⟶ T.obj WalkingSpan.left :=
-    pushout.desc (φ.app WalkingSpan.left) (hf.p ≫ T.map WalkingSpan.Hom.fst) (by
-      rw [← Category.assoc, hf.fac, φ.naturality])
-  let hkL := factorizationData I J kL
-  let kR : pushout (S.map WalkingSpan.Hom.snd) hf.i ⟶ T.obj WalkingSpan.right :=
-    pushout.desc (φ.app WalkingSpan.right) (hf.p ≫ T.map WalkingSpan.Hom.snd) (by
-      rw [← Category.assoc, hf.fac, φ.naturality])
-  let hkR := factorizationData I J kR
-  let Z : WalkingSpan ⥤ C := span (pushout.inr (S.map WalkingSpan.Hom.fst) hf.i ≫ hkL.i)
-    (pushout.inr (S.map WalkingSpan.Hom.snd) hf.i ≫ hkR.i)
-  let ι : S ⟶ Z := spanHomMk hf.i
-    (pushout.inl (S.map WalkingSpan.Hom.fst) hf.i ≫ hkL.i)
-    (pushout.inl (S.map WalkingSpan.Hom.snd) hf.i ≫ hkR.i)
-    (by dsimp [Z]; rw [← Category.assoc, ← Category.assoc, pushout.condition])
-    (by dsimp [Z]; rw [← Category.assoc, ← Category.assoc, pushout.condition])
-  let p : Z ⟶ T := spanHomMk hf.p hkL.p hkR.p
-    (by dsimp [Z]; rw [Category.assoc, hkL.fac]; simp [kL])
-    (by dsimp [Z]; rw [Category.assoc, hkR.fac]; simp [kR])
-  refine { Z := Z, i := ι, p := p, fac := ?_, hi := ?_, hp := ?_ }
-  · apply NatTrans.ext
-    funext j
-    rcases j with (_ | _ | _)
-    · exact hf.fac
-    · simp [ι, p, Category.assoc, hkL.fac, kL]
-    · simp [ι, p, Category.assoc, hkR.fac, kR]
-  · exact ⟨hf.hi,
-      arrowLatching_legArrow_of_app_eq I WalkingSpan.Hom.fst hf.i hkL.i hf.hi hkL.hi
-        ι rfl rfl rfl,
-      arrowLatching_legArrow_of_app_eq I WalkingSpan.Hom.snd hf.i hkR.i hf.hi hkR.hi
-        ι rfl rfl rfl⟩
-  · rintro (_ | _ | _); exacts [hf.hp, hkL.hp, hkR.hp]
-
-/-- The projective factorization of a map of spans. The first map is both `I`-latching and
-levelwise in `I`, and the second map is levelwise in `J`. -/
-noncomputable def spanFactorization (I J : MorphismProperty C) [HasPushouts C]
-    [HasFactorization I J] [I.IsStableUnderCobaseChange] [I.IsStableUnderComposition]
-    {S T : WalkingSpan ⥤ C} (φ : S ⟶ T) :
-    MapFactorizationData (I.spanLatching ⊓ I.functorCategory WalkingSpan)
-      (J.functorCategory WalkingSpan) φ := by
-  let d := spanFactorizationAux I J φ
-  refine { Z := d.Z, i := d.i, p := d.p, fac := d.fac, hi := ⟨d.hi, ?_⟩, hp := d.hp }
-  dsimp only [d, spanFactorizationAux]
-  rintro (_ | _ | _)
-  · exact (factorizationData I J (φ.app WalkingSpan.zero)).hi
-  · exact I.comp_mem _ _ (MorphismProperty.of_isPushout (.of_hasPushout _ _)
-      (factorizationData I J (φ.app WalkingSpan.zero)).hi) (factorizationData I J _).hi
-  · exact I.comp_mem _ _ (MorphismProperty.of_isPushout (.of_hasPushout _ _)
-      (factorizationData I J (φ.app WalkingSpan.zero)).hi) (factorizationData I J _).hi
+  let dL := arrowFactorizationOfLeft I J (spanLeftArrow φ) hf
+  let dR := arrowFactorizationOfLeft I J (spanRightArrow φ) hf
+  { Z := span dL.Z.hom dR.Z.hom
+    i := spanHomMk hf.i dL.i.right dR.i.right dL.i.w.symm dR.i.w.symm
+    p := spanHomMk hf.p dL.p.right dR.p.right dL.p.w.symm dR.p.w.symm
+    fac := by
+      apply NatTrans.ext
+      funext j
+      rcases j with (_ | _ | _)
+      · exact hf.fac
+      · exact congrArg (fun k ↦ k.right) dL.fac
+      · exact congrArg (fun k ↦ k.right) dR.fac
+    -- The restrictions of the first map to the two legs are the maps `dL.i` and `dR.i`.
+    hi := ⟨hf.hi, dL.hi, dR.hi⟩
+    hp := by rintro (_ | _ | _); exacts [hf.hp, dL.hp.2, dR.hp.2] }
 
 instance (I J : MorphismProperty C) [HasPushouts C] [HasFactorization I J] :
     HasFactorization I.spanLatching (J.functorCategory WalkingSpan) where
-  nonempty_mapFactorizationData φ := ⟨spanFactorizationAux I J φ⟩
+  nonempty_mapFactorizationData φ := ⟨spanFactorization I J φ⟩
 
 instance (I : MorphismProperty C) [HasPushouts C] [I.IsStableUnderRetracts] :
     I.spanLatching.IsStableUnderRetracts where
   of_retract h hψ := by
     refine ⟨I.of_retract (h.map ((evaluation WalkingSpan C).obj WalkingSpan.zero)) hψ.1,
       (I.arrowLatching).of_retract ?_ hψ.2.1, (I.arrowLatching).of_retract ?_ hψ.2.2⟩
-    · exact Retract.map h (legArrowFunctor WalkingSpan.Hom.fst)
-    · exact Retract.map h (legArrowFunctor WalkingSpan.Hom.snd)
+    · exact Retract.map h (Functor.mapArrowFunctor WalkingSpan C ⋙
+        (evaluation _ _).obj (Arrow.mk WalkingSpan.Hom.fst)).mapArrow
+    · exact Retract.map h (Functor.mapArrowFunctor WalkingSpan C ⋙
+        (evaluation _ _).obj (Arrow.mk WalkingSpan.Hom.snd)).mapArrow
 
-end CategoryTheory.MorphismProperty
-
-namespace HomotopicalAlgebra.Projective
-
-variable {C : Type u} [Category.{v} C]
-
-/-- Every object of an initial diagram is initial. -/
-private noncomputable def initialObjIsInitial [HasInitial C]
-    {K : Type*} [Category* K] (j : K) : IsInitial ((⊥_ (K ⥤ C)).obj j) :=
-  initialIsInitial.isInitialObj ((evaluation K C).obj j) (⊥_ (K ⥤ C))
-
-/-- For any leg of the map from an initial diagram, the source object is a pushout and the corner
-is the corresponding map of the target diagram. -/
-private noncomputable def initialLegData [HasInitial C]
-    {K : Type*} [Category* K] {i j : K} (f : i ⟶ j) (S : K ⥤ C) :
-    ArrowLatchingData (legArrow f (initial.to S)) where
-  P := S.obj i
-  inl := (initialObjIsInitial j).to (S.obj i)
-  inr := 𝟙 _
-  isPushout := by
-    have : IsIso (Arrow.mk ((⊥_ (K ⥤ C)).map f)).hom := by
-      -- Expose the underlying map of `Arrow.mk` for the `IsIso` hypothesis.
-      change IsIso ((⊥_ (K ⥤ C)).map f)
-      exact isIso_of_isInitial (initialObjIsInitial i) (initialObjIsInitial j) _
-    exact IsPushout.of_horiz_isIso ⟨(initialObjIsInitial i).hom_ext _ _⟩
-  corner := S.map f
-  inl_corner := (initialObjIsInitial j).hom_ext _ _
-  inr_corner := by simp
-
-end HomotopicalAlgebra.Projective
-
-namespace CategoryTheory.MorphismProperty
-
-open HomotopicalAlgebra.Projective
-
-variable {C : Type u} [Category.{v} C]
-
-private lemma arrowLatching_initial_leg_iff [HasInitial C]
-    {K : Type*} [Category* K] {i j : K} (f : i ⟶ j) (I : MorphismProperty C)
-    [I.RespectsIso] (S : K ⥤ C) :
-    I.arrowLatching (legArrow f (initial.to S)) ↔
-      I ((initial.to S).app i) ∧ I (S.map f) := by
-  simpa only [initialLegData, Arrow.homMk_left] using
-    (arrowLatching_iff_data I (initialLegData f S))
+/-- A weak factorization system `(I, J)` on `C` induces one on spans in `C`, whose left class
+consists of the `I`-latching maps and whose right class consists of the levelwise `J`-maps. -/
+instance (I J : MorphismProperty C) [HasPushouts C] [IsWeakFactorizationSystem I J] :
+    IsWeakFactorizationSystem I.spanLatching (J.functorCategory WalkingSpan) := by
+  have : I.IsStableUnderRetracts := by rw [← llp_eq_of_wfs I J]; infer_instance
+  have : J.IsStableUnderRetracts := by rw [← rlp_eq_of_wfs I J]; infer_instance
+  exact .mk' _ _ fun φ π hφ hπ ↦ hasLiftingProperty_of_spanLatching I J
+    (fun i p hi hp ↦ hasLiftingProperty_of_wfs i p hi hp) φ π hφ hπ
 
 end CategoryTheory.MorphismProperty
 
@@ -389,18 +275,12 @@ variable [ModelCategory C]
 lemma cofibrations_span_eq_spanLatching :
     cofibrations (WalkingSpan ⥤ C) = (cofibrations C).spanLatching := by
   rw [cofibrations_span_def]
-  apply llp_eq_of_le_llp_of_hasFactorization_of_isStableUnderRetracts
-  intro S T φ hφ X Y π hπ
-  exact hasLiftingProperty_of_spanLatching _ _
-    (fun i p hi hp ↦ hasLiftingProperty_of_wfs i p hi hp) φ π hφ hπ
+  exact llp_eq_of_wfs _ _
 
 instance : IsWeakFactorizationSystem (cofibrations (WalkingSpan ⥤ C))
     (trivialFibrations (WalkingSpan ⥤ C)) := by
   rw [cofibrations_span_eq_spanLatching, trivialFibrations_span_eq]
-  apply IsWeakFactorizationSystem.mk'
-  intro S T X Y φ π hφ hπ
-  exact hasLiftingProperty_of_spanLatching _ _
-    (fun i p hi hp ↦ hasLiftingProperty_of_wfs i p hi hp) φ π hφ hπ
+  infer_instance
 
 /-- A map of spans is a projective trivial cofibration exactly when its vertex component and its
 two relative latching maps are trivial cofibrations. -/
@@ -426,10 +306,7 @@ lemma trivialCofibrations_span_eq_spanLatching :
 instance : IsWeakFactorizationSystem (trivialCofibrations (WalkingSpan ⥤ C))
     (fibrations (WalkingSpan ⥤ C)) := by
   rw [trivialCofibrations_span_eq_spanLatching, fibrations_span_def]
-  apply IsWeakFactorizationSystem.mk'
-  intro S T X Y φ π hφ hπ
-  exact hasLiftingProperty_of_spanLatching _ _
-    (fun i p hi hp ↦ hasLiftingProperty_of_wfs i p hi hp) φ π hφ hπ
+  infer_instance
 
 /-- The projective model structure on the category of spans. -/
 scoped instance modelCategorySpan : ModelCategory (WalkingSpan ⥤ C) :=
@@ -448,14 +325,7 @@ lemma cofibration_span_iff {S T : WalkingSpan ⥤ C} (φ : S ⟶ T) :
 lemma cofibration_span_app {S T : WalkingSpan ⥤ C} (φ : S ⟶ T)
     (hφ : Cofibration φ) (j : WalkingSpan) : Cofibration (φ.app j) := by
   rw [cofibration_iff, cofibrations_span_eq_spanLatching] at hφ
-  rcases j with (_ | _ | _)
-  · exact (cofibration_iff _).2 hφ.1
-  · apply cofibration_arrow_right (spanLeftArrow φ)
-    rw [cofibration_iff, cofibrations_arrow_eq_arrowLatching]
-    exact hφ.2.1
-  · apply cofibration_arrow_right (spanRightArrow φ)
-    rw [cofibration_iff, cofibrations_arrow_eq_arrowLatching]
-    exact hφ.2.2
+  exact (cofibration_iff _).2 ((cofibrations C).spanLatching_le_functorCategory φ hφ j)
 
 /-- A span is projectively cofibrant exactly when its three objects are cofibrant and its two legs
 are cofibrations. -/
@@ -465,14 +335,21 @@ lemma isCofibrant_span_iff (S : WalkingSpan ⥤ C) :
       (IsCofibrant (S.obj WalkingSpan.zero) ∧ IsCofibrant (S.obj WalkingSpan.left) ∧
         IsCofibrant (S.obj WalkingSpan.right)) ∧
       Cofibration (S.map WalkingSpan.Hom.fst) ∧ Cofibration (S.map WalkingSpan.Hom.snd) := by
-  have h0 := initialObjIsInitial (C := C) WalkingSpan.zero
+  have hi (j : WalkingSpan) : IsInitial ((⊥_ (WalkingSpan ⥤ C)).obj j) :=
+    initialIsInitial.isInitialObj ((evaluation _ C).obj j) _
+  have h0 := hi WalkingSpan.zero
+  -- Along each leg, the map from the initial span has initial objects as its source.
+  have hleg {j : WalkingSpan} (f : WalkingSpan.zero ⟶ j) :
+      (cofibrations C).arrowLatching (legArrow f (initial.to S)) ↔
+        cofibrations C ((initial.to S).app WalkingSpan.zero) ∧ cofibrations C (S.map f) :=
+    arrowLatching_iff_of_isInitial _ _ h0 (hi j)
   constructor
   · intro hS
     have h : (cofibrations C).spanLatching (initial.to S) := by
       rw [← cofibrations_span_eq_spanLatching, ← cofibration_iff]
       exact hS
     rcases h with ⟨hc0, hcL, hcR⟩
-    rw [arrowLatching_initial_leg_iff] at hcL hcR
+    rw [hleg] at hcL hcR
     have hcof0 : IsCofibrant (S.obj WalkingSpan.zero) :=
       (isCofibrant_iff_of_isInitial ((initial.to S).app WalkingSpan.zero) h0).2
         ((cofibration_iff _).2 hc0)
@@ -487,9 +364,9 @@ lemma isCofibrant_span_iff (S : WalkingSpan ⥤ C) :
       (cofibration_iff _).1
         ((isCofibrant_iff_of_isInitial ((initial.to S).app WalkingSpan.zero) h0).1 hcof0)
     refine ⟨hc0, ?_, ?_⟩
-    · exact (arrowLatching_initial_leg_iff WalkingSpan.Hom.fst (cofibrations C) S).2
+    · exact (hleg _).2
         ⟨hc0, (cofibration_iff _).1 hfst⟩
-    · exact (arrowLatching_initial_leg_iff WalkingSpan.Hom.snd (cofibrations C) S).2
+    · exact (hleg _).2
         ⟨hc0, (cofibration_iff _).1 hsnd⟩
 
 end Model

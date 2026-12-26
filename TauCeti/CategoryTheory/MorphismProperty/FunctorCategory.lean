@@ -11,8 +11,10 @@ public import Mathlib.CategoryTheory.MorphismProperty.Retract
 /-!
 # Closure properties of levelwise morphism properties
 
-This file transports composition, cancellation, two-out-of-three and retract closure from a
-morphism property to its componentwise versions on arrow and functor categories.
+This file transports composition, cancellation and two-out-of-three from a morphism property to its
+componentwise versions on arrow and functor categories. It also proves closure under retracts for
+arrow categories; the version for functor categories is in
+`Mathlib.CategoryTheory.MorphismProperty.FunctorCategory`.
 -/
 
 public section

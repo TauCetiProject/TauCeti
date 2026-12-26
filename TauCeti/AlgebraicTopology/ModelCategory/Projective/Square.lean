@@ -17,6 +17,9 @@ The projective model structure on `Square C` is transported from `Arrow (Arrow C
 vertices. Cofibrations and cofibrant objects have characterizations inherited from the two arrow
 constructions.
 
+The instances are scoped in `HomotopicalAlgebra.Projective`, since `Square C` carries other model
+structures as well; use `open scoped HomotopicalAlgebra.Projective` to activate them.
+
 ## References
 
 * D.-C. Cisinski, *Higher Categories and Homotopical Algebra*, Remark 2.3.24.
@@ -55,12 +58,11 @@ lemma weakEquivalence_square_iff {S T : Square C} (φ : S ⟶ T) :
       (WeakEquivalence φ.τ₂ ∧ WeakEquivalence φ.τ₄) := by
   calc
     WeakEquivalence φ ↔ WeakEquivalence (Square.arrowArrowEquivalence.functor.map φ) := by
-      rw [weakEquivalence_iff, weakEquivalences_square_def, weakEquivalence_iff]
-      rfl
+      rw [weakEquivalence_iff, weakEquivalences_square_def, inverseImage_iff, weakEquivalence_iff]
     _ ↔ _ := by
       simp only [weakEquivalence_arrow_iff]
-      dsimp only [Square.arrowArrowEquivalence, Square.toArrowArrowFunctor, Arrow.homMk]
-      rfl
+      -- The components of the image of `φ` are by definition the components of `φ`.
+      exact Iff.rfl
 
 end WeakEquivalences
 
@@ -84,12 +86,11 @@ lemma fibration_square_iff {S T : Square C} (φ : S ⟶ T) :
       (Fibration φ.τ₂ ∧ Fibration φ.τ₄) := by
   calc
     Fibration φ ↔ Fibration (Square.arrowArrowEquivalence.functor.map φ) := by
-      rw [fibration_iff, fibrations_square_def, fibration_iff]
-      rfl
+      rw [fibration_iff, fibrations_square_def, inverseImage_iff, fibration_iff]
     _ ↔ _ := by
       simp only [fibration_arrow_iff]
-      dsimp only [Square.arrowArrowEquivalence, Square.toArrowArrowFunctor, Arrow.homMk]
-      rfl
+      -- The components of the image of `φ` are by definition the components of `φ`.
+      exact Iff.rfl
 
 end Fibrations
 
@@ -116,8 +117,11 @@ equivalence. -/
 scoped instance modelCategorySquare : ModelCategory (Square C) :=
   ModelCategory.transport Square.arrowArrowEquivalence rfl rfl rfl
 
-/-- A map of squares is a projective cofibration exactly when its top-left component and the two
-successive relative-latching maps are cofibrations. -/
+/-- A map of squares, viewed as a map between maps of arrows from the left edge to the right edge,
+is a projective cofibration exactly when its top-left component is a cofibration in `C`, the
+relative latching map of its left edge is a cofibration in `C`, and its relative latching map in
+`Arrow C` is a projective cofibration of arrows. The last condition is unfolded further by
+`cofibration_arrow_iff`. -/
 @[simp]
 lemma cofibration_square_iff {S T : Square C} (φ : S ⟶ T) :
     Cofibration φ ↔ Cofibration φ.τ₁ ∧
@@ -125,13 +129,22 @@ lemma cofibration_square_iff {S T : Square C} (φ : S ⟶ T) :
       Cofibration (arrowLatchingMap (Square.arrowArrowEquivalence.functor.map φ)) := by
   calc
     Cofibration φ ↔ Cofibration (Square.arrowArrowEquivalence.functor.map φ) := by
-      rw [cofibration_iff, cofibrations_square_def, cofibration_iff]
-      rfl
+      rw [cofibration_iff, cofibrations_square_def, inverseImage_iff, cofibration_iff]
     _ ↔ _ := by
       rw [cofibration_arrow_iff (Square.arrowArrowEquivalence.functor.map φ),
-        cofibration_arrow_iff (Square.arrowArrowEquivalence.functor.map φ).left]
-      dsimp only [Square.arrowArrowEquivalence, Square.toArrowArrowFunctor, Arrow.homMk]
-      simp only [and_assoc]
+        cofibration_arrow_iff (Square.arrowArrowEquivalence.functor.map φ).left, and_assoc]
+      -- The top-left component of the image of `φ` is by definition `φ.τ₁`.
+      exact Iff.rfl
+
+/-- All four components of a projective cofibration of squares are cofibrations. -/
+lemma cofibration_square_components {S T : Square C} (φ : S ⟶ T) (hφ : Cofibration φ) :
+    (Cofibration φ.τ₁ ∧ Cofibration φ.τ₃) ∧ (Cofibration φ.τ₂ ∧ Cofibration φ.τ₄) := by
+  have h : Cofibration (Square.arrowArrowEquivalence.functor.map φ) := by
+    rwa [cofibration_iff, cofibrations_square_def, inverseImage_iff, ← cofibration_iff] at hφ
+  have hl := ((cofibration_arrow_iff _).1 h).1
+  have hr := cofibration_arrow_right _ h
+  exact ⟨⟨((cofibration_arrow_iff _).1 hl).1, cofibration_arrow_right _ hl⟩,
+    ((cofibration_arrow_iff _).1 hr).1, cofibration_arrow_right _ hr⟩
 
 /-- A square is projectively cofibrant exactly when its top-left object is cofibrant, its left and
 top maps are cofibrations, and the relative latching map to its bottom-right object is a
@@ -146,16 +159,16 @@ lemma isCofibrant_square_iff (S : Square C) :
     initialIsInitial.isInitialObj E.functor (⊥_ (Square C))
   calc
     IsCofibrant S ↔ Cofibration (E.functor.map (initial.to S)) := by
-      rw [isCofibrant_iff, cofibration_iff, cofibrations_square_def, cofibration_iff]
-      rfl
+      rw [isCofibrant_iff, cofibration_iff, cofibrations_square_def, inverseImage_iff,
+        cofibration_iff]
     _ ↔ IsCofibrant (E.functor.obj S) :=
       (isCofibrant_iff_of_isInitial (E.functor.map (initial.to S)) hE).symm
     _ ↔ IsCofibrant (E.functor.obj S).left ∧ Cofibration (E.functor.obj S).hom :=
       isCofibrant_arrow_iff _
     _ ↔ _ := by
       rw [isCofibrant_arrow_iff, cofibration_arrow_iff (E.functor.obj S).hom]
-      dsimp only [E, Square.arrowArrowEquivalence, Square.toArrowArrowFunctor, Arrow.mk]
-      rfl
+      -- The edges of `E.functor.obj S` are by definition the maps `S.f₁₃` and `S.f₁₂`.
+      exact Iff.rfl
 
 end Model
 
