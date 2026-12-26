@@ -62,7 +62,7 @@ dichotomy are in `TauCeti.QuantumGroups.Frobenius.FiniteType`.
 
 * G. Lusztig, *Introduction to Quantum Groups*, Progress in Mathematics 110, Birkhäuser, 1993,
   §2.2.4, §35.1.
-* K. McGerty, *Hall algebras and the Quantum Frobenius*, Duke Math. J. 154 (2010),
+* K. McGerty, *Hall algebras and quantum Frobenius*, Duke Math. J. 154 (2010),
   181–206 (arXiv:math/0601150), §2.
 * S. Lentner, *A Frobenius homomorphism for Lusztig's quantum groups for arbitrary roots of unity*,
   Commun. Contemp. Math. 18 (2016), 1550040 (arXiv:1406.0865), Definition 2.3, for the orders `ℓᵢ`.

@@ -50,8 +50,8 @@ orders.
 
 * G. Lusztig, *Introduction to Quantum Groups*, Progress in Mathematics 110, Birkhäuser, 1993,
   §2.2.4, §35.1.
-* K. McGerty, *Generalized `q`-Schur algebras and quantum Frobenius*, Adv. Math. 214 (2007),
-  116–131 (arXiv:math/0601511), §4.
+* K. McGerty, *Hall algebras and quantum Frobenius*, Duke Math. J. 154 (2010),
+  181–206 (arXiv:math/0601150), §2.
 * S. Lentner, *A Frobenius homomorphism for Lusztig's quantum groups for arbitrary roots of unity*,
   Commun. Contemp. Math. 18 (2016), 1550040 (arXiv:1406.0865), Theorems 5.4 and 6.1.
 -/
