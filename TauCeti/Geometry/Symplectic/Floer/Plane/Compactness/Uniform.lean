@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Orbit.Manifold
-import TauCeti.Algebra.Ring.Periodic
+import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Uniform
 import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
@@ -184,12 +184,11 @@ private theorem periodic_contMDiff_isolated_reverse (hH : Periodic H 1)
       ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (fun y ↦ -H (-t) y)) 1,
         ∀ᶠ y in 𝓝 (x 0), ∀ x' ∈ periodicSolutions
           (fun t ↦ ω.hamiltonianVectorField (fun y ↦ -H (-t) y)) 1, x' 0 = y → x' = x := by
-  have hiso' := ω.forall_mem_periodicSolutions_hamiltonianVectorField_neg_eventually_eq H
-    (K := univ) fun x hx _ ↦ (hiso x hx).mono fun _ hp x' hx' _ ↦ hp x' hx'
-  exact ⟨hH.comp_neg.comp Neg.neg,
-    (hHs.comp ((contDiff_neg.contMDiff (n := 3)).prodMap contMDiff_id)).neg,
-    fun x hx ↦ (hiso' x hx fun _ ↦ mem_univ _).mono fun _ hp x' hx' ↦
-      hp x' hx' fun _ ↦ mem_univ _⟩
+  -- These are the facts for `ε H(ε t)` with the end sign `ε = -1` of the negative plane.
+  simpa only [endSign_negative, neg_one_mul] using
+    And.intro (negative.periodic_endSign_mul hH) <| And.intro
+      (contMDiff_uncurry_const_mul_comp_const_mul negative.endSign hHs)
+      (negative.forall_mem_periodicSolutions_endSign_mul_eventually_eq hiso)
 
 /-- `IsNondegenerate.tendstoUniformlyOn_setOf_exp_le_norm_of_floer_pssPlanePerturbation` for the
 positive plane and an arbitrary Hamiltonian; the negative plane is reduced to it. -/

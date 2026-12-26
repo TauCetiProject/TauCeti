@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Cap.Action
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.Area
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Plane
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Orbit.Energy
+import TauCeti.Geometry.Manifold.SmoothSingular.Sphere
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.Topology.Path.Extend.Basic
@@ -71,6 +72,8 @@ area term rewritten.
 * `TauCeti.Floer.PSSPlane.tendsto_setIntegral_closedBall_area_capClass`,
   `TauCeti.Floer.PSSPlane.area_capClass_eq_neg_endSign_mul_integral`: the area of the cap class of
   a plane.
+* `TauCeti.Floer.PSSPlane.abs_area_rawCap_le`: a bound on the integrals over large discs bounds the
+  area of the raw cap of a plane.
 * `integral_floerEnergyDensity_pssPlanePerturbation_eq_endSign_mul_action_add_area` in
   `TauCeti.SmoothTwoForm.IsNondegenerate`: the energy identity of a PSS plane at cap classes of its
   asymptotic loop.
@@ -355,6 +358,32 @@ theorem area_capClass_eq_neg_endSign_mul_integral (p : PSSPlane)
       (tendsto_id.const_mul_atTop Real.two_pi_pos))).integral_tendsto_of_countably_generated hA
   rw [tendsto_nhds_unique hcover (p.tendsto_setIntegral_closedBall_area_capClass hv hγ hξ hξp hξΦ
     hsrc hconv hω h), mul_neg, ← mul_assoc, endSign_mul_endSign, one_mul, neg_neg]
+
+/-- **Bounded integrals bound the area of the cap of a plane.** Let `v` be a smooth plane whose end
+loops converge to `γ`, as in
+`TauCeti.Floer.PSSPlane.tendsto_setIntegral_closedBall_area_capClass`, and `σ` a closed `C¹`
+two-form. If the integrals of `v^* σ` over the discs `D_R = {‖w‖ ≤ exp (2πR)}` are at most `C` in
+absolute value for large `R`, then so is the `σ`-area of the raw cap of the plane. -/
+theorem abs_area_rawCap_le (p : PSSPlane) (hσ : IsSmoothForm I 1 σ) (hdσ : mextDeriv σ = 0)
+    (hv : ContMDiff 𝓘(ℝ, ℝ × ℝ) I ((⊤ : ℕ∞) : WithTop ℕ∞) v)
+    (hγ : ∀ t : unitInterval, Tendsto (p.endLoopMap v) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
+    (hξ : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ξ) (hξp : Periodic ξ 1) (hξΦ : ∀ t, ξ t ∈ Φ.target)
+    (hsrc : ∀ᶠ s in atTop, ∀ t, p.endLoopMap v (s, t) ∈ Φ.source)
+    (hconv : ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖Φ (p.endLoopMap v (s, t)) - ξ t‖ +
+      ‖fderiv ℝ (Φ ∘ p.endLoopMap v) (s, t) -
+        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ t)‖ ≤ ε)
+    (h : ∃ u, IsSmoothBasedCap I γ u) {C : ℝ}
+    (hC : ∀ᶠ R in atTop, ‖∫ z in Complex.equivRealProdCLM.symm ⁻¹'
+        Metric.closedBall 0 (Real.exp (2 * π * R)),
+      σ (v z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I v z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I v z (0, 1)]‖ ≤ C) :
+    |RawCap.area σ h (p.rawCap hv.continuous hγ)| ≤ C := by
+  -- The integral of `σ` over spheres is a homomorphism on `H₂(M; ℤ)`.
+  obtain ⟨P, hP⟩ := exists_addMonoidHom_hurewiczIntHom_eq_sphereIntegralHom hσ hdσ
+  have hlim := p.tendsto_setIntegral_closedBall_area_capClass (c := 0) hv hγ hξ hξp hξΦ hsrc hconv
+    (hP y) h
+  rw [capClass_def, SphericalCapClass.area_mk] at hlim
+  have hle := le_of_tendsto hlim.norm hC
+  rwa [norm_neg, norm_mul, Real.norm_eq_abs, Real.norm_eq_abs, abs_endSign, one_mul] at hle
 
 end Area
 
