@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.FinitePresentation
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.Spectrum.Prime.RingHom
 public import TauCeti.RepresentationTheory.BaseChange
+import Mathlib.RingTheory.LocalProperties.FinitePresentation
+import Mathlib.RingTheory.LocalProperties.Projective
 
 /-!
 # Representations that are isomorphic locally on the base
@@ -27,6 +30,9 @@ isomorphic to a given standard module.
 * `Representation.IsLocallyIsomorphic.refl`, `.symm`, `.trans`: this is an equivalence relation.
 * `Representation.IsLocallyIsomorphic.baseChange`: it is stable under every change of the base
   ring.
+* `Representation.IsLocallyIsomorphic.finitePresentation`,
+  `Representation.IsLocallyIsomorphic.projective`: a representation locally isomorphic to one on a
+  finitely presented, or finite projective, module lives on such a module.
 -/
 
 public section
@@ -109,6 +115,35 @@ theorem baseChange (h : ρ.IsLocallyIsomorphic σ) (S : Type*) [CommRing S] [Alg
   obtain ⟨e⟩ := nonempty_equiv_baseChange_of_isUnit e _ hu
   refine ⟨algebraMap R S f, hf, ?_⟩
   exact ⟨(baseChangeTowerEquiv ρ).trans (e.trans (baseChangeTowerEquiv σ).symm)⟩
+
+/-- A representation locally isomorphic to one on a finitely presented module lives on a finitely
+presented module. -/
+theorem finitePresentation [Module.FinitePresentation R W] (h : ρ.IsLocallyIsomorphic σ) :
+    Module.FinitePresentation R V := by
+  let s : Set R :=
+    {f | Module.FinitePresentation (Localization.Away f) (Localization.Away f ⊗[R] V)}
+  have hs : Ideal.span s = ⊤ := by
+    by_contra hne
+    obtain ⟨I, hI, hle⟩ := Ideal.exists_le_maximal _ hne
+    obtain ⟨f, hf, ⟨e⟩⟩ := h ⟨I, hI.isPrime⟩
+    exact hf <| hle <| Ideal.subset_span <|
+      Module.FinitePresentation.of_equiv e.toLinearEquiv.symm
+  exact Module.FinitePresentation.of_localizationSpan' (Rₚ := fun f : s ↦ Localization.Away f.val) s
+    hs (fun f ↦ TensorProduct.mk R (Localization.Away f.val) V 1) fun f ↦ f.property
+
+/-- A representation locally isomorphic to one on a finite projective module lives on a projective
+module. -/
+theorem projective [Module.Finite R W] [Module.Projective R W] (h : ρ.IsLocallyIsomorphic σ) :
+    Module.Projective R V := by
+  have := Module.finitePresentation_of_projective R W
+  have := h.finitePresentation
+  refine Module.projective_of_localization_maximal' (fun P _ ↦ Localization.AtPrime P)
+    (fun P _ ↦ Localization.AtPrime P ⊗[R] V)
+    (fun P _ ↦ TensorProduct.mk R (Localization.AtPrime P) V 1) fun P hP ↦ ?_
+  obtain ⟨f, hf, e⟩ := h ⟨P, hP.isPrime⟩
+  obtain ⟨e⟩ := nonempty_equiv_baseChange_of_isUnit e (Localization.AtPrime P)
+    (IsLocalization.map_units _ (⟨f, hf⟩ : P.primeCompl))
+  exact .of_equiv e.toLinearEquiv.symm
 
 end IsLocallyIsomorphic
 
