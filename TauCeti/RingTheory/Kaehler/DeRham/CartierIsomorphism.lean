@@ -10,7 +10,9 @@ public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basis
 public import Mathlib.RingTheory.Kaehler.Polynomial
 public import Mathlib.RingTheory.MvPolynomial.Basic
 import Mathlib.FieldTheory.Finite.Basic
+import TauCeti.Data.Multiset.Sort
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
+import TauCeti.RingTheory.Kaehler.DeRham.Coordinates
 import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative
 import TauCeti.RingTheory.Kaehler.DeRham.Polynomial
 
@@ -245,15 +247,8 @@ theorem monomial_smul_exteriorAlgebra_mem_cycles {a : σ →₀ ℕ} {s : Finset
     (h : ∀ i ∉ s, p ∣ a i) :
     monomial a (1 : A) • (mvPolynomialBasis A σ).ExteriorAlgebra s ∈
       (isDGAlgebra A (MvPolynomial σ A)).cycles := by
-  have he : (mvPolynomialBasis A σ).ExteriorAlgebra s ∈
-      (isDGAlgebra A (MvPolynomial σ A)).cycles := by
-    rw [Module.Basis.exteriorAlgebra_eq_prod_map_sort]
-    refine Subalgebra.list_prod_mem _ fun ω hω ↦ ?_
-    simp only [List.mem_map] at hω
-    obtain ⟨_, ⟨j, -, rfl⟩, rfl⟩ := hω
-    simp
-  rw [IsDGAlgebra.mem_cycles] at he ⊢
-  rw [extDeriv_smul_eq_sum_vars_of_extDeriv_eq_zero _ he]
+  rw [IsDGAlgebra.mem_cycles, extDeriv_smul_eq_sum_vars_of_extDeriv_eq_zero _
+    (extDeriv_basis (b := X) (fun i ↦ (mvPolynomialBasis_apply A σ i).symm) s)]
   refine Finset.sum_eq_zero fun j _ ↦ ?_
   rw [← mvPolynomialBasis_apply, TauCeti.ExteriorAlgebra.ι_mul_basis]
   split_ifs with hj
@@ -440,29 +435,6 @@ section Cohomology
 
 variable (p : ℕ) [hp : Fact p.Prime] {A σ : Type*} [CommRing A] [CharP A p]
 
-/-- The inverse Cartier operator on a product of coordinate differentials. -/
-private theorem inverseCartier_prod_ι_D_X (l : List σ) :
-    inverseCartier p A (MvPolynomial σ A)
-        (l.map fun j ↦ ExteriorAlgebra.ι _ (D A (MvPolynomial σ A) (X j))).prod =
-      Ideal.Quotient.mk _ (l.map fun j ↦ (⟨_, pow_smul_ι_D_mem_cycles (R := A) (X j) (p - 1)⟩ :
-        (isDGAlgebra A (MvPolynomial σ A)).cycles)).prod := by
-  rw [map_list_prod, map_list_prod, List.map_map, List.map_map]
-  congr 1
-  exact List.map_congr_left fun j _ ↦ inverseCartier_ι_D p A _ (X j)
-
-omit hp [CharP A p] in
-private theorem coe_list_prod_pow_smul_ι_D_X (l : List σ) :
-    (((l.map fun j ↦ (⟨_, pow_smul_ι_D_mem_cycles (R := A) (X j) (p - 1)⟩ :
-        (isDGAlgebra A (MvPolynomial σ A)).cycles)).prod :
-          (isDGAlgebra A (MvPolynomial σ A)).cycles) :
-        ExteriorAlgebra (MvPolynomial σ A) Ω[MvPolynomial σ A⁄A]) =
-      (l.map fun j ↦ (X j : MvPolynomial σ A) ^ (p - 1)).prod •
-        (l.map fun j ↦ ExteriorAlgebra.ι _ (D A (MvPolynomial σ A) (X j))).prod := by
-  induction l with
-  | nil => simp
-  | cons j l ih =>
-    simp only [List.map_cons, List.prod_cons, Subalgebra.coe_mul, ih, smul_mul_smul_comm]
-
 variable [LinearOrder σ]
 
 /-- The inverse Cartier operator sends the monomial form of index `x` to the class of the
@@ -472,18 +444,19 @@ private theorem inverseCartier_formBasis (x : (σ →₀ ℕ) × Finset σ) :
       Ideal.Quotient.mk (isDGAlgebra A (MvPolynomial σ A)).boundaries.asIdeal
         ⟨mvPolynomialFormBasis A σ (cartierIndex p x), (IsDGAlgebra.mem_cycles _).mpr
           (extDeriv_formBasis_of_dvd p (cartierIndex_mem_dvdWeight p x))⟩ := by
-  rw [mvPolynomialFormBasis_eq_smul_prod, Algebra.smul_def, map_mul, inverseCartier_algebraMap,
-    inverseCartier_prod_ι_D_X, ← map_mul]
+  have hl : (x.2.sort.map fun j ↦
+        ExteriorAlgebra.ι (MvPolynomial σ A) (D A (MvPolynomial σ A) (X j))) =
+      (x.2.sort.map X).map fun f ↦
+        ExteriorAlgebra.ι (MvPolynomial σ A) (D A (MvPolynomial σ A) f) := by simp
+  have hprod : (x.2.sort.map X).prod = (∏ j ∈ x.2, X j : MvPolynomial σ A) := by
+    rw [← Finset.sort_val, Multiset.prod_map_sort, Finset.prod_eq_multiset_prod]
+  rw [mvPolynomialFormBasis_eq_smul_prod, inverseCartier_smul, inverseCartier_algebraMap, hl,
+    inverseCartier_prod_ι_D, ← map_mul]
+  refine congrArg _ (Subtype.ext ?_)
+  simp only [Subalgebra.coe_mul]
+  rw [mvPolynomialFormBasis_eq_smul_prod, ← Algebra.smul_def, smul_smul, ← hl, hprod,
+    ← Finset.prod_pow]
   congr 1
-  refine Subtype.ext ?_
-  simp only [Subalgebra.coe_mul, coe_list_prod_pow_smul_ι_D_X]
-  rw [mvPolynomialFormBasis_eq_smul_prod, ← Algebra.smul_def, smul_smul]
-  congr 1
-  have hprod : (x.2.sort.map fun j ↦ (X j : MvPolynomial σ A) ^ (p - 1)).prod =
-      ∏ j ∈ x.2, X j ^ (p - 1) := by
-    rw [Finset.prod_eq_multiset_prod, ← Finset.sort_eq x.2 (· ≤ ·), Multiset.map_coe,
-      Multiset.prod_coe]
-  rw [hprod]
   simp only [cartierIndex, monomial_pow, one_pow, X_pow_eq_monomial, ← monomial_sum_one,
     monomial_mul_monomial, mul_one]
 
