@@ -41,7 +41,7 @@ private theorem smoothRoundedCorner_velocity_div {v : ℂ} (hv : v ≠ 0) (w : �
 private theorem smoothRoundedCorner_velocity_div_mem_slitPlane {v w : ℂ}
     (hvw : ¬ SameRay ℝ v (-w)) {δ : ℝ} (t : ℝ) :
     deriv (smoothRoundedCorner v w δ) t / v ∈ Complex.slitPlane := by
-  have hv := (ne_zero_and_ne_zero_of_not_sameRay_neg hvw).1
+  have hv := (ne_zero_and_ne_zero_of_not_sameRay hvw).1
   have hslit : w / v ∈ Complex.slitPlane :=
     div_mem_slitPlane_of_norm_sub_lt_add (by
       simpa only [← sub_eq_add_neg, norm_neg, norm_sub_rev v w, add_comm ‖v‖ ‖w‖] using
@@ -88,7 +88,7 @@ theorem integral_im_deriv_deriv_smoothRoundedCorner_div_deriv_eq_arg_div
     {δ : ℝ} (hδ : δ ≠ 0) :
     (∫ t in -δ..δ, (deriv (deriv (smoothRoundedCorner v w δ)) t /
       deriv (smoothRoundedCorner v w δ) t).im) = (w / v).arg := by
-  have hv := (ne_zero_and_ne_zero_of_not_sameRay_neg hvw).1
+  have hv := (ne_zero_and_ne_zero_of_not_sameRay hvw).1
   have hc : ContDiff ℝ 1 (deriv (smoothRoundedCorner v w δ)) :=
     (contDiff_smoothRoundedCorner v w δ (n := 2)).deriv'
   have hi := hc.contDiffOn.absolutelyContinuousOnInterval
@@ -108,8 +108,8 @@ theorem integral_abs_im_deriv_deriv_smoothRoundedCorner_div_deriv_eq_angle
     {δ : ℝ} (hδ : 0 < δ) :
     (∫ t in -δ..δ, |(deriv (deriv (smoothRoundedCorner v w δ)) t /
       deriv (smoothRoundedCorner v w δ) t).im|) = InnerProductGeometry.angle v w := by
-  obtain ⟨hv, hw⟩ := ne_zero_and_ne_zero_of_not_sameRay_neg hvw
-  rw [InnerProductGeometry.angle_comm, Complex.angle_eq_abs_arg hw hv,
+  obtain ⟨hv, hw⟩ := ne_zero_and_ne_zero_of_not_sameRay hvw
+  rw [InnerProductGeometry.angle_comm, Complex.angle_eq_abs_arg (neg_ne_zero.mp hw) hv,
     ← integral_im_deriv_deriv_smoothRoundedCorner_div_deriv_eq_arg_div hvw hδ.ne']
   rcases smoothRoundedCorner_angularVelocity_sign v w δ with hp | hn
   · simp_rw [abs_of_nonneg (hp _)]

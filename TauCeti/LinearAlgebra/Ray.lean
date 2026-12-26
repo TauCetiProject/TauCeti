@@ -26,8 +26,7 @@ formalization, revision `24f32e4d600878bfaac6bc2f2f9324175571c321`, as used in
 `TauCeti/Geometry/Manifold/Riemannian/EDistComparison.lean`.
 
 Tensor products of vectors on the same rays lie on the same ray (`SameRay.tmul`).
-If a vector and the negative of a second vector lie on different rays, both vectors are
-nonzero (`TauCeti.ne_zero_and_ne_zero_of_not_sameRay_neg`).
+Two vectors on different rays are both nonzero (`TauCeti.ne_zero_and_ne_zero_of_not_sameRay`).
 
 Negating a ray twice gives it back (`Module.Ray.neg_neg`), in a form that `rw` and `simp` find on
 orientations. Scaling a ray by a unit commutes with negating it (`Module.Ray.units_smul_neg`),
@@ -71,14 +70,9 @@ theorem SameRay.trans_of_ne_zero (hxy : SameRay R x y) (hyz : SameRay R y z) (hy
     SameRay R x z :=
   hxy.trans hyz fun h ↦ absurd h hy
 
-/-- If `u` and `-v` lie on different rays, then both `u` and `v` are nonzero. -/
-theorem TauCeti.ne_zero_and_ne_zero_of_not_sameRay_neg {N : Type*} [AddCommGroup N] [Module R N]
-    {u v : N} (h : ¬ SameRay R u (-v)) : u ≠ 0 ∧ v ≠ 0 := by
-  constructor
-  · rintro rfl
-    exact h (SameRay.zero_left _)
-  · rintro rfl
-    exact h (by simpa only [neg_zero] using SameRay.zero_right (R := R) u)
+/-- If `x` and `y` lie on different rays, then both `x` and `y` are nonzero. -/
+theorem TauCeti.ne_zero_and_ne_zero_of_not_sameRay (h : ¬ SameRay R x y) : x ≠ 0 ∧ y ≠ 0 :=
+  ⟨fun hx ↦ h (hx ▸ .zero_left _), fun hy ↦ h (hy ▸ .zero_right _)⟩
 
 /-- Transporting a ray along a linear equivalence commutes with scaling it by a unit. -/
 @[simp]

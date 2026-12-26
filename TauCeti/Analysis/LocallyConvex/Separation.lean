@@ -101,7 +101,7 @@ theorem exists_strongDual_pos_of_not_sameRay_neg {u v : E} (h : ¬SameRay ℝ u 
     ∃ L : StrongDual ℝ E, 0 < L u ∧ 0 < L v := by
   obtain ⟨L, hu, hv, -⟩ := exists_strongDual_neg_pos_ne_zero (d₁ := -u) (d₂ := v)
     (by rwa [neg_neg, mem_segment_iff_sameRay, zero_sub, sub_zero, sameRay_neg_swap])
-    (u := u) (ne_zero_and_ne_zero_of_not_sameRay_neg h).1
+    (u := u) (ne_zero_and_ne_zero_of_not_sameRay h).1
   exact ⟨L, by simpa using hu, hv⟩
 
 section
