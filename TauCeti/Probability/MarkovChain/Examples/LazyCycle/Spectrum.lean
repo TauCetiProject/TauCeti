@@ -9,21 +9,18 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.LinearAlgebra.Matrix.Circulant
 public import TauCeti.Probability.MarkovChain.Examples.LazyCycle
 public import TauCeti.Probability.MarkovChain.AbsoluteSpectralGap
-public import TauCeti.Probability.MarkovChain.Bottleneck
 public import TauCeti.Probability.MarkovChain.DirichletForm
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.Fourier.ZMod.Matrix
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.RootsOfUnity
-import TauCeti.Data.ZMod.Basic
-import TauCeti.Data.ZMod.Count
 import TauCeti.Data.ZMod.Induction
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import TauCeti.Probability.MarkovChain.RelaxationTime
 
 /-!
-# The spectrum and the bottleneck of the lazy walk on the cycle
+# The spectrum of the lazy walk on the cycle
 
 The transition matrix of the lazy walk `cycleWalk n p` on `ZMod n` is a circulant matrix, so it is
 diagonalized by the characters of `ZMod n`. Its eigenvalues are the numbers
@@ -34,9 +31,8 @@ numbers `(1 + cos (2πk/n)) / 2`.
 Two spectral gaps come out of this. The absolute spectral gap `γ⋆ = 1 - max {|λ| : λ ≠ 1}` depends
 on the drift, and is read off at `k = 1`. The spectral gap `γ` of the Dirichlet form does not: the
 Dirichlet form of the walk is `(1/4n) ∑_x (f(x) - f(x+1))²` for every `p`, so
-`γ = (1 - cos (2π/n)) / 2` for every `p`. Similarly the bottleneck ratio is
-`Φ⋆ = 1 / (2 ⌊n/2⌋)` for every drift: a proper nonempty set of states has at least two boundary
-edges, and an arc has exactly two. For even `n` this is `1/n`.
+`γ = (1 - cos (2π/n)) / 2` for every `p`. It is of order `1/n²`, the order of the lower bound that
+Cheeger's inequality gives in `TauCeti.Probability.one_div_eight_mul_sq_le_spectralGap_cycleWalk`.
 
 Since `γ⋆ ≤ π² / n²`, the mixing time of the walk is at least of the order `n²` for every drift, the
 order of the upper bound `t_mix(1/4) ≤ n²` of `TauCeti.Probability.mixingTime_cycleWalk_le`.
@@ -53,8 +49,6 @@ order of the upper bound `t_mix(1/4) ≤ n²` of `TauCeti.Probability.mixingTime
 * `TauCeti.Probability.absSpectralGap_cycleWalk`: the absolute spectral gap, for `n ≥ 2`.
 * `TauCeti.Probability.dirichletForm_cycleWalk`: the Dirichlet form.
 * `TauCeti.Probability.spectralGap_cycleWalk`: `γ = (1 - cos (2π/n)) / 2`, for every drift.
-* `TauCeti.Probability.bottleneckRatio_cycleWalk`: `Φ⋆ = 1 / (2 ⌊n/2⌋)`, for every drift, and
-  `TauCeti.Probability.bottleneckRatio_cycleWalk_of_even`: `Φ⋆ = 1/n` for even `n`.
 * `TauCeti.Probability.ceil_mul_log_le_mixingTime_cycleWalk`:
   `t_mix(ε) ≥ ⌈(n²/π² - 1) log (1/(2ε))⌉₊` for `ε ≤ 1/2`.
 
@@ -337,152 +331,6 @@ theorem spectralGap_cycleWalk (p : I) :
       dsimp only
       linarith
   linarith [hgreat.unique hgreat']
-
-/-! ### The bottleneck ratio -/
-
-/-- A nonempty proper subset of the cycle contains a state whose successor lies outside it. -/
-private theorem exists_mem_add_one_notMem {A : Set (ZMod n)} (hA : A.Nonempty)
-    (hA' : A ≠ Set.univ) : ∃ x ∈ A, x + 1 ∉ A := by
-  by_contra! h
-  obtain ⟨a, ha⟩ := hA
-  refine hA' (Set.eq_univ_of_forall fun x ↦ ?_)
-  have hk (k : ZMod n) : a + k ∈ A :=
-    k.induction_on (by simpa using ha) fun i hi ↦ by simpa only [add_assoc] using h _ hi
-  simpa using hk (x - a)
-
-/-- A nonempty proper subset of the cycle has at least two boundary edges. -/
-private theorem two_le_sum_indicator_sub_sq {A : Set (ZMod n)} (hA : A.Nonempty)
-    (hA' : A ≠ Set.univ) :
-    2 ≤ ∑ x, (A.indicator (1 : ZMod n → ℝ) x - A.indicator 1 (x + 1)) ^ 2 := by
-  obtain ⟨x, hx, hx'⟩ := exists_mem_add_one_notMem hA hA'
-  obtain ⟨y, hy, hy'⟩ := exists_mem_add_one_notMem (Set.nonempty_compl.2 hA')
-    (by simpa using hA.ne_empty)
-  rw [Set.notMem_compl_iff] at hy'
-  have hxy : x ≠ y := fun h ↦ hy (h ▸ hx)
-  calc (2 : ℝ) = ∑ z ∈ {x, y}, (A.indicator (1 : ZMod n → ℝ) z - A.indicator 1 (z + 1)) ^ 2 := by
-        rw [Finset.sum_pair hxy, Set.indicator_of_mem hx, Set.indicator_of_notMem hx',
-          Set.indicator_of_notMem hy, Set.indicator_of_mem hy']
-        norm_num
-    _ ≤ _ := Finset.sum_le_univ_sum_of_nonneg fun z ↦ sq_nonneg _
-
-/-- The arc `{1, …, m}` of the cycle has at most two boundary edges. -/
-private theorem sum_indicator_val_sub_one_lt_sub_sq_le (m : ℕ) :
-    ∑ x, ({x : ZMod n | (x - 1).val < m}.indicator (1 : ZMod n → ℝ) x -
-      {x : ZMod n | (x - 1).val < m}.indicator 1 (x + 1)) ^ 2 ≤ 2 := by
-  set A : Set (ZMod n) := {x | (x - 1).val < m} with hA
-  -- The boundary edges start at `m` and at `0`.
-  have hpt (x : ZMod n) : (A.indicator (1 : ZMod n → ℝ) x - A.indicator 1 (x + 1)) ^ 2 ≤
-      (if x = (m : ZMod n) then 1 else 0) + if x = 0 then 1 else 0 := by
-    by_cases h : x = (m : ZMod n) ∨ x = 0
-    · calc _ ≤ (1 : ℝ) := by
-            simp only [Set.indicator_apply]
-            split_ifs <;> norm_num
-        _ ≤ _ := by rcases h with h | h <;> rw [ite_eq_left h] <;> split_ifs <;> norm_num
-    obtain ⟨h₁, h₂⟩ := not_or.1 h
-    have hx : (((x - 1).val + 1 : ℕ) : ZMod n) = x := by simp
-    have hlt : (x - 1).val + 1 < n :=
-      lt_of_le_of_ne (x - 1).val_lt fun h ↦ h₂ (by rw [← hx, h, ZMod.natCast_self])
-    have hm : (x - 1).val + 1 ≠ m := fun h ↦ h₁ (by rw [← h, hx])
-    have hval : x.val = (x - 1).val + 1 := by
-      simpa using ZMod.val_add_one_of_lt hlt
-    have hiff : x ∈ A ↔ x + 1 ∈ A := by
-      rw [hA, Set.mem_ofPred_eq, Set.mem_ofPred_eq, add_sub_cancel_right, hval]
-      omega
-    simp [Set.indicator_apply, hiff, h₁, h₂]
-  calc _ ≤ ∑ x : ZMod n, ((if x = (m : ZMod n) then (1 : ℝ) else 0) + if x = 0 then 1 else 0) :=
-        Finset.sum_le_sum fun x _ ↦ hpt x
-    _ = 2 := by
-      rw [Finset.sum_add_distrib, Fintype.sum_ite_eq', Fintype.sum_ite_eq']
-      norm_num
-
-/-- The bottleneck ratio of a set of states of the lazy walk on the cycle is a quarter of the
-number of its boundary edges, divided by its number of elements. -/
-private theorem bottleneckRatioOf_cycleWalk (p : I) (A : Finset (ZMod n)) :
-    (cycleWalk n p).bottleneckRatioOf (uniformOn Set.univ) A =
-      (∑ x, ((A : Set (ZMod n)).indicator (1 : ZMod n → ℝ) x -
-        (A : Set (ZMod n)).indicator 1 (x + 1)) ^ 2) / (4 * A.card) := by
-  have hn := NeZero.ne (n : ℝ)
-  rw [Kernel.bottleneckRatioOf_def,
-    ← (cycleWalk_invariant_uniformOn p).dirichletForm_indicator_one, dirichletForm_cycleWalk,
-    Finset.uniformOn_univ_real_finset, ZMod.card]
-  field_simp
-
-omit [NeZero n] in
-/-- The sets of states of the cycle with uniform mass in `(0, 1/2]` are those with at least `1` and
-at most `⌊n/2⌋` elements. -/
-private theorem uniformOn_univ_real_pos_and_le_half_iff (A : Finset (ZMod n)) :
-    0 < (uniformOn (Set.univ : Set (ZMod n))).real A ∧
-      (uniformOn (Set.univ : Set (ZMod n))).real A ≤ 1 / 2 ↔ 0 < A.card ∧ A.card ≤ n / 2 := by
-  obtain rfl | hn₀ := eq_or_ne n 0
-  · -- The type `ZMod 0` is infinite, so the measure is zero.
-    have : Infinite (ZMod 0) := inferInstanceAs (Infinite ℤ)
-    rw [uniformOn_eq_zero.2 (.inl Set.infinite_univ)]
-    simp
-  have : NeZero n := ⟨hn₀⟩
-  have hn : (0 : ℝ) < n := by exact_mod_cast NeZero.pos n
-  rw [Finset.uniformOn_univ_real_finset, ZMod.card, div_pos_iff_of_pos_right hn, Nat.cast_pos,
-    div_le_div_iff₀ hn two_pos, one_mul, Nat.le_div_iff_mul_le two_pos]
-  norm_cast
-
-/-- A set of at least `1` and at most `⌊n/2⌋` states has bottleneck ratio at least
-`1 / (2 ⌊n/2⌋)`. -/
-private theorem inv_le_bottleneckRatioOf_cycleWalk (p : I) {A : Finset (ZMod n)}
-    (hA₀ : 0 < A.card) (hA₁ : A.card ≤ n / 2) :
-    (2 * (n / 2 : ℕ) : ℝ)⁻¹ ≤ (cycleWalk n p).bottleneckRatioOf (uniformOn Set.univ) A := by
-  have hA : (0 : ℝ) < A.card := by exact_mod_cast hA₀
-  have huniv : (A : Set (ZMod n)) ≠ Set.univ := fun h ↦ by
-    rw [Finset.coe_eq_univ.1 h, Finset.card_univ, ZMod.card] at hA₀ hA₁
-    omega
-  have hsum := two_le_sum_indicator_sub_sq (Finset.coe_nonempty.2 (Finset.card_pos.1 hA₀)) huniv
-  rw [bottleneckRatioOf_cycleWalk]
-  calc (2 * (n / 2 : ℕ) : ℝ)⁻¹ ≤ (2 * A.card : ℝ)⁻¹ := by gcongr
-    _ = 2 / (4 * A.card) := by field_simp; norm_num
-    _ ≤ _ := by gcongr
-
-/-- An arc of `⌊n/2⌋` states has bottleneck ratio at most `1 / (2 ⌊n/2⌋)`. -/
-private theorem bottleneckRatioOf_cycleWalk_arc_le (p : I) :
-    (cycleWalk n p).bottleneckRatioOf (uniformOn Set.univ)
-      ({x | (x - 1).val < n / 2} : Finset (ZMod n)) ≤ (2 * (n / 2 : ℕ) : ℝ)⁻¹ := by
-  rw [bottleneckRatioOf_cycleWalk, ZMod.card_filter_val_sub_one_lt (Nat.div_le_self n 2),
-    Finset.coe_filter_univ]
-  calc _ ≤ 2 / (4 * (n / 2 : ℕ) : ℝ) := by
-        gcongr
-        exact sum_indicator_val_sub_one_lt_sub_sq_le _
-    _ = _ := by ring
-
-/-- **The bottleneck ratio of the lazy walk on the cycle** is `1 / (2 ⌊n/2⌋)`, for every drift: the
-worst set is an arc of `⌊n/2⌋` states. For `n = 1` no set of states has mass between `0` and
-`1/2`, and both sides are `0`. -/
-theorem bottleneckRatio_cycleWalk (p : I) :
-    (cycleWalk n p).bottleneckRatio (uniformOn Set.univ) = (2 * (n / 2 : ℕ) : ℝ)⁻¹ := by
-  rcases (n / 2).eq_zero_or_pos with hn | hn
-  · rw [Kernel.bottleneckRatio_eq_zero_of_forall, hn]
-    · simp
-    intro A _ hA
-    obtain ⟨A, rfl⟩ := A.toFinite.exists_finset_coe
-    refine lt_of_not_ge fun h ↦ ?_
-    have := (uniformOn_univ_real_pos_and_le_half_iff A).1 ⟨hA, h⟩
-    omega
-  -- The arc of `⌊n/2⌋` states.
-  set B : Finset (ZMod n) := {x | (x - 1).val < n / 2}
-  obtain ⟨hB₀, hB₁⟩ := (uniformOn_univ_real_pos_and_le_half_iff B).2 <| by
-    rw [ZMod.card_filter_val_sub_one_lt (Nat.div_le_self n 2)]
-    exact ⟨hn, le_rfl⟩
-  refine le_antisymm ?_ ?_
-  · exact (Kernel.bottleneckRatio_le_bottleneckRatioOf B.measurableSet hB₀ hB₁).trans
-      (bottleneckRatioOf_cycleWalk_arc_le p)
-  · refine (Kernel.le_bottleneckRatio_iff ⟨B, B.measurableSet, hB₀, hB₁⟩).2 fun A _ h₀ h₁ ↦ ?_
-    obtain ⟨A, rfl⟩ := A.toFinite.exists_finset_coe
-    obtain ⟨hA₀, hA₁⟩ := (uniformOn_univ_real_pos_and_le_half_iff A).1 ⟨h₀, h₁⟩
-    exact inv_le_bottleneckRatioOf_cycleWalk p hA₀ hA₁
-
-/-- On a cycle of even length `n`, the bottleneck ratio of the lazy walk is `1/n`, for every
-drift. -/
-theorem bottleneckRatio_cycleWalk_of_even (hn : Even n) (p : I) :
-    (cycleWalk n p).bottleneckRatio (uniformOn Set.univ) = 1 / n := by
-  rw [bottleneckRatio_cycleWalk, one_div]
-  congr 1
-  exact_mod_cast Nat.two_mul_div_two_of_even hn
 
 /-! ### A lower bound on the mixing time -/
 

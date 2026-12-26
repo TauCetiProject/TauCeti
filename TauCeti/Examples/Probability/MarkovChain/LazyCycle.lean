@@ -6,7 +6,7 @@ Authors: Claude Code
 module
 
 import Mathlib.Tactic.NormNum
-import TauCeti.Probability.MarkovChain.Cheeger
+import TauCeti.Probability.MarkovChain.Examples.LazyCycle.Bottleneck
 import TauCeti.Probability.MarkovChain.Examples.LazyCycle.Spectrum
 
 /-!
@@ -15,9 +15,7 @@ import TauCeti.Probability.MarkovChain.Examples.LazyCycle.Spectrum
 Worked values of the spectral gap and the bottleneck ratio of `TauCeti.Probability.cycleWalk`.
 
 * The spectral gap is `1/2` on the `4`-cycle and `1/4` on the `6`-cycle.
-* On a cycle of even length `n` the bottleneck ratio is `1/n`. The bottleneck bound on the mixing
-  time then reads `t_mix(1/4) ≥ n/4`, and Cheeger's inequality reads `1/(2n²) ≤ γ ≤ 2/n`. The true
-  gap `(1 - cos (2π/n)) / 2` is of the order of the lower bound. On the `6`-cycle the inequality is
+* On the `6`-cycle the bottleneck ratio is `1/6`, and Cheeger's inequality `Φ⋆² / 2 ≤ γ ≤ 2 Φ⋆` is
   `1/72 ≤ 1/4 ≤ 1/3`.
 * The walk on the `6`-cycle that steps by `+1` with probability `9/20` and by `-1` with probability
   `1/20` is not reversible. Its spectral gap is still `1/4`, but `3/4` is not one of its
@@ -37,25 +35,6 @@ example (p : I) : (cycleWalk 6 p).spectralGap (uniformOn Set.univ) = 1 / 4 := by
   have h : 2 * Real.pi / (6 : ℕ) = Real.pi / 3 := by push_cast; ring
   rw [spectralGap_cycleWalk, h, Real.cos_pi_div_three]
   norm_num
-
-/-- On a cycle of even length `n`, the bottleneck bound on the mixing time is
-`t_mix(1/4) ≥ n/4`. -/
-example (p : I) {n : ℕ} [NeZero n] (hn : Even n) :
-    (⌈(n / 4 : ℝ)⌉₊ : ℕ∞) ≤ (cycleWalk n p).mixingTime (uniformOn Set.univ) (1 / 4) := by
-  have h := Kernel.ceil_one_div_four_mul_bottleneckRatio_le_mixingTime
-    (cycleWalk_invariant_uniformOn (n := n) p)
-  have hΦ : 1 / (4 * (1 / n)) = (n / 4 : ℝ) := by field_simp
-  rwa [bottleneckRatio_cycleWalk_of_even hn, hΦ] at h
-
-/-- On a cycle of even length `n`, Cheeger's inequality is `1/(2n²) ≤ γ ≤ 2/n`, with
-`γ = (1 - cos (2π/n)) / 2`. -/
-example (p : I) {n : ℕ} [NeZero n] (hn : Even n) :
-    1 / (2 * n ^ 2 : ℝ) ≤ (1 - Real.cos (2 * Real.pi / n)) / 2 ∧
-      (1 - Real.cos (2 * Real.pi / n)) / 2 ≤ 2 / n := by
-  have h₁ := (cycleWalk_invariant_uniformOn (n := n) p).bottleneckRatio_sq_div_two_le_spectralGap
-  have h₂ := (cycleWalk_invariant_uniformOn (n := n) p).spectralGap_le_two_mul_bottleneckRatio
-  rw [spectralGap_cycleWalk, bottleneckRatio_cycleWalk_of_even hn] at h₁ h₂
-  exact ⟨le_of_eq_of_le (by ring) h₁, h₂.trans_eq (by ring)⟩
 
 /-- On the `6`-cycle, `Φ⋆ = 1/6`, and Cheeger's inequality `Φ⋆² / 2 ≤ γ ≤ 2 Φ⋆` is
 `1/72 ≤ 1/4 ≤ 1/3`. -/

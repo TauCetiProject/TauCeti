@@ -18,9 +18,9 @@ error bound `ProbabilityTheory.Kernel.IsReversible.measureReal_timeAverage_devia
 time average after a burn-in.
 
 * At `t = 1` the spectral bound reads `γ Var_π f ≤ 2 Var_π f`, which also follows from `γ ≤ 2`.
-* For the kernel all of whose rows are `π`, the chain of independent draws from `π`, the spectral
-  gap is `γ = 1` unless `π` is a point mass (`ProbabilityTheory.Kernel.spectralGap_const`), and the
-  centred sum has second moment `t Var_π f`, half of the bound `2 t Var_π f / γ`.
+* For the kernel all of whose rows are `π`, the chain of independent draws from `π`, the Dirichlet
+  form is the variance. So `γ = 1` as soon as some function has nonzero variance, and the centred
+  sum has second moment `t Var_π f`, half of the bound `2 t Var_π f / γ`.
 * The length `t ≥ 1` cannot be dropped from the error bound. At `t = 0` the time average is the
   junk value `0 / 0 = 0`: for the constant function `1` on a one-point space, with `η = 1` and
   `ε = 1/2`, the burn-in and length hypotheses hold with `r = 0`, but the event `|0 - 1| ≥ 1` is
@@ -67,6 +67,12 @@ example (κ : Kernel S S) [IsMarkovKernel κ] (π : Measure S) [IsProbabilityMea
 section Independent
 
 variable (π : Measure S) [IsProbabilityMeasure π]
+
+-- The kernel all of whose rows are `π` has spectral gap `1` when some function has nonzero
+-- variance.
+example (h : ∃ f : S → ℝ, Var[f; π] ≠ 0) : (Kernel.const S π).spectralGap π = 1 :=
+  Kernel.spectralGap_eq_of_dirichletForm_eq_mul_variance h fun f => by
+    rw [Kernel.dirichletForm_const_kernel, one_mul]
 
 -- For independent draws the centred sum has second moment `t Var_π f`, half of the bound
 -- `2 t Var_π f / γ` with `γ = 1`.

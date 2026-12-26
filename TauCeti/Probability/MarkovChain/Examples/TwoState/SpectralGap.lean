@@ -11,7 +11,6 @@ public import TauCeti.Probability.MarkovChain.Bottleneck
 public import TauCeti.Probability.MarkovChain.DirichletForm
 public import TauCeti.Probability.MarkovChain.Examples.TwoState
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
-import TauCeti.Probability.Moments.Variance
 
 /-!
 # The spectral gaps and the bottleneck of the two-state chain
@@ -109,16 +108,6 @@ theorem twoStateChain_dirichletForm (f : Bool → ℝ) :
     twoStateEquilibrium_real_true]
   ring
 
-/-- The variance of a function under the equilibrium law of the two-state chain. For `a = b = 0`
-both sides are `0`. -/
-private theorem variance_twoStateEquilibrium (f : Bool → ℝ) :
-    Var[f; twoStateEquilibrium a b] = a * b / (a + b) ^ 2 * (f false - f true) ^ 2 := by
-  by_cases hab : (a : ℝ) + b = 0
-  · simp [Measure.variance_bool, twoStateEquilibrium_real_true, hab]
-  rw [Measure.variance_bool, twoStateEquilibrium_real_true,
-    twoStateEquilibrium_real_false_of_add_ne_zero a b hab]
-  field_simp
-
 variable {a b}
 
 /-- **The spectral gap of the two-state chain** with respect to its equilibrium law is `a + b`, if
@@ -129,18 +118,10 @@ theorem twoStateChain_spectralGap (ha : a ≠ 0) (hb : b ≠ 0) :
   have ha' : (0 : ℝ) < a := unitInterval.coe_pos.2 (unitInterval.pos_iff_ne_zero.2 ha)
   have hb' : (0 : ℝ) < b := unitInterval.coe_pos.2 (unitInterval.pos_iff_ne_zero.2 hb)
   have hab : (a : ℝ) + b ≠ 0 := by positivity
-  -- The Dirichlet form is `a + b` times the variance.
-  have hquot (f : Bool → ℝ) (hf : Var[f; twoStateEquilibrium a b] ≠ 0) :
-      (twoStateChain a b).dirichletForm (twoStateEquilibrium a b) f /
-        Var[f; twoStateEquilibrium a b] = a + b := by
-    rw [div_eq_iff hf, twoStateChain_dirichletForm, variance_twoStateEquilibrium]
-    field_simp
-  have hf : Var[fun x ↦ bif x then 1 else 0; twoStateEquilibrium a b] ≠ 0 := by
-    rw [variance_twoStateEquilibrium]
-    have : (a * b / (a + b) ^ 2 : ℝ) ≠ 0 := by positivity
-    simpa using this
-  exact le_antisymm ((Kernel.spectralGap_le_dirichletForm_div_variance hf).trans_eq (hquot _ hf))
-    (Kernel.le_spectralGap ⟨_, hf⟩ fun f hf ↦ (hquot f hf).ge)
+  rw [Kernel.spectralGap_bool, twoStateChain_false_real_true, twoStateChain_true_real_false,
+    twoStateEquilibrium_real_false_of_add_ne_zero a b hab, twoStateEquilibrium_real_true]
+  field_simp
+  ring
 
 /-! ### The bottleneck ratio -/
 

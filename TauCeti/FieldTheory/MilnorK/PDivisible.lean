@@ -149,24 +149,9 @@ and `[F : F ^ p] ≤ p`, then multiplication by `p` is onto `K_nᴹ(F)` for ever
 theorem surjective_nsmul_degree_of_rank_le (p : ℕ) [ExpChar F p]
     (hrank : Module.rank (frobenius F p).fieldRange F ≤ p) {n : ℕ} (hn : 2 ≤ n) :
     Function.Surjective fun x : degree F n ↦ p • x := by
-  rintro ⟨x, hx⟩
-  -- It suffices to write every symbol of length `n` as `p` times an element of `K_nᴹ(F)`.
-  obtain ⟨y, hy, hyx⟩ := surjOn_degree_of_symbol_mem_image
-    (DistribSMul.toAddMonoidHom (MilnorK F) p) (A := degree F n) (fun l hl ↦ by
-      obtain ⟨a, b, l, rfl⟩ : ∃ a b l', l = a :: b :: l' := by
-        match l, hl with
-        | a :: b :: l', _ => exact ⟨a, b, l', rfl⟩
-        | [], hl | [_], hl =>
-          simp only [List.length_nil, List.length_singleton] at hl
-          omega
-      obtain ⟨y, hy, hyab⟩ := exists_nsmul_eq_ofUnit_mul_ofUnit_of_rank_le p hrank a b
-      have hlen : 2 + l.length = n := by
-        simp only [List.length_cons] at hl
-        omega
-      refine ⟨y * symbol l, hlen ▸ SetLike.GradedMul.mul_mem hy (symbol_mem_degree l), ?_⟩
-      rw [DistribSMul.toAddMonoidHom_apply, ← smul_mul_assoc, hyab, symbol_cons, symbol_cons,
-        mul_assoc]) hx
-  exact ⟨⟨y, hy⟩, Subtype.ext hyx⟩
+  refine surjective_nsmul_degree_of_forall_symbol (fun l hl ↦ ?_) hn
+  obtain ⟨a, b, rfl⟩ := List.length_eq_two.1 hl
+  simpa [symbol_cons] using exists_nsmul_eq_ofUnit_mul_ofUnit_of_rank_le p hrank a b
 
 /-- Let `F = F ^ p(a)` with `a` not a `p`-th power, and let `ψ : K_nᴹ(F) → K_nᴹ(F ^ p)` be induced
 by the isomorphism `x ↦ x ^ p`. The norm `f` from `F` to `F ^ p` satisfies `p ψ(x) = p ^ n f(x)`. -/

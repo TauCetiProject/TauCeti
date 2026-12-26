@@ -91,7 +91,8 @@ measure whose `k`-th factor has no atoms, as their intersection lies in the coor
 **Mixing two samples.** For independent samples `x⁰`, `x¹` of a product of probability measures
 and a set of indices `s`, the point `s.piecewise x¹ x⁰` reading the coordinates in `s` from `x¹`
 and the others from `x⁰` is again a sample of the product. The vertices of the box spanned by two
-independent points of a product space are of this form, one for each `s`.
+independent points of a product space are of this form, one for each `s`. For σ-finite factors the
+map `(x⁰, x¹) ↦ s.piecewise x¹ x⁰` is still quasi-measure-preserving.
 
 **Three and four coordinates.** Mathlib identifies `Fin 2 → β` with `β × β`
 (`MeasurableEquiv.finTwoArrow`, `measurePreserving_finTwoArrow`). `finThreeArrow`
@@ -122,6 +123,12 @@ form a π-system generating the product σ-algebra and contain the whole space. 
 `γ × (∀ i, α i)` for the products `S ×ˢ Set.univ.pi s`. These are the box analogues of Mathlib's
 `MeasureTheory.Measure.ext_prod`; Mathlib's `MeasureTheory.Measure.pi_eq` covers only the case
 where one side is a product measure.
+
+**Extensionality from lower orthants.** For a finite family of second-countable linear orders `α i`
+with their Borel sets, the lower orthants `Set.Iic a`, the sets of points `y` with `y i ≤ a i` for
+every `i`, already determine a finite measure on `∀ i, α i`. For a probability measure on `ι → ℝ`
+this says that the joint distribution function determines the law. It extends Mathlib's
+`MeasureTheory.Measure.ext_of_Iic` from one coordinate to finitely many.
 
 **Integrating over fibres.** Splitting the coordinates along a predicate `p` with Mathlib's
 `MeasurableEquiv.piEquivPiSubtypeProd`, the product measure of a measurable set is the integral,
@@ -188,6 +195,8 @@ product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mat
   component of a pair of points and the others from the first is measurable;
 * `TauCeti.measurePreserving_piecewise` — choosing each coordinate from one of two independent
   samples of a product of probability measures is measure preserving;
+* `TauCeti.quasiMeasurePreserving_piecewise` — for σ-finite factors, the same choice of coordinates
+  is quasi-measure-preserving;
 * `TauCeti.aeDisjoint_Icc_update` — the two halves of a box cut along a coordinate hyperplane
   are almost-everywhere disjoint;
 * `TauCeti.finThreeArrow` and `TauCeti.finFourArrow`, with
@@ -205,6 +214,8 @@ product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mat
   factors hold simultaneously almost everywhere under the finite product;
 * `MeasureTheory.Measure.ext_pi` — two finite measures on a finite product that agree on
   measurable boxes are equal;
+* `MeasureTheory.Measure.ext_pi_of_Iic` — two measures on a finite product of linear orders that
+  agree on every lower orthant are equal, provided the first is finite;
 * `MeasureTheory.Measure.ext_prod_pi` — two finite measures on `γ × (∀ i, α i)` that agree
   on products of a measurable set and a measurable box are equal;
 * `MeasureTheory.Measure.pi_finsetSum` — a product of finite sums of measures is the sum of the
@@ -847,6 +858,30 @@ theorem measurePreserving_piecewise (μ : ∀ i, Measure (α i)) [∀ i, IsProba
     Measure.pi_pi, Measure.pi_pi, ← Finset.prod_mul_distrib]
   exact Finset.prod_congr rfl fun i _ => by by_cases hi : i ∈ s <;> simp [hi]
 
+omit [DecidableEq ι] in
+/-- For σ-finite factors, choosing the coordinates in `s` from the second of two points and the
+others from the first pulls null sets of the product measure back to null sets. For probability
+measures this map is measure preserving, by `TauCeti.measurePreserving_piecewise`. -/
+theorem quasiMeasurePreserving_piecewise (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)]
+    (s : Set ι) [DecidablePred (· ∈ s)] :
+    QuasiMeasurePreserving (fun x : (∀ i, α i) × (∀ i, α i) => s.piecewise x.2 x.1)
+      ((Measure.pi μ).prod (Measure.pi μ)) (Measure.pi μ) := by
+  -- Split the coordinates along `s`: keep the `s`-half of one point and the `sᶜ`-half of the other.
+  have hfun : (fun x : (∀ i, α i) × (∀ i, α i) => s.piecewise x.2 x.1) = fun x =>
+      (MeasurableEquiv.piEquivPiSubtypeProd α (· ∈ s)).symm
+        ((MeasurableEquiv.piEquivPiSubtypeProd α (· ∈ s) x.2).1,
+          (MeasurableEquiv.piEquivPiSubtypeProd α (· ∈ s) x.1).2) := by
+    ext x i
+    by_cases hi : i ∈ s <;>
+      simp [MeasurableEquiv.piEquivPiSubtypeProd_apply,
+        MeasurableEquiv.piEquivPiSubtypeProd_symm_apply, hi]
+  rw [hfun]
+  have he := measurePreserving_piEquivPiSubtypeProd μ (· ∈ s)
+  have hs := Measure.quasiMeasurePreserving_fst.comp he.quasiMeasurePreserving
+  have hsc := Measure.quasiMeasurePreserving_snd.comp he.quasiMeasurePreserving
+  exact he.symm.quasiMeasurePreserving.comp
+    ((hs.prodMap hsc).comp Measure.measurePreserving_swap.quasiMeasurePreserving)
+
 section FinArrow
 
 variable {β : Type*} [MeasurableSpace β]
@@ -1007,6 +1042,36 @@ theorem ext_pi {μ ν : Measure (∀ i, α i)} [IsFiniteMeasure μ]
   · rintro _ ⟨s, hs, rfl⟩
     exact h s fun i ↦ hs i (mem_univ i)
   · simpa using h (fun _ ↦ univ) fun _ ↦ .univ
+
+/-- **Finite measures on a finite product are determined by lower orthants.** Two measures on
+`∀ i, α i`, each `α i` a second-countable linear order with its Borel sets, that agree on every
+`Set.Iic a` are equal, provided the first is finite. -/
+theorem ext_pi_of_Iic [∀ i, TopologicalSpace (α i)] [∀ i, SecondCountableTopology (α i)]
+    [∀ i, LinearOrder (α i)] [∀ i, OrderTopology (α i)] [∀ i, BorelSpace (α i)]
+    {μ ν : Measure (∀ i, α i)} [IsFiniteMeasure μ] (h : ∀ a, μ (Iic a) = ν (Iic a)) :
+    μ = ν := by
+  rcases isEmpty_or_nonempty (∀ i, α i) with hα | hα
+  · exact Subsingleton.elim _ _
+  have (i : ι) : Nonempty (α i) := hα.map (· i)
+  choose u hu hlim using fun i ↦
+    Filter.exists_seq_monotone_tendsto_atTop_atTop (α i)
+  have hspan (i : ι) : ⋃ n, Iic (u i n) = univ :=
+    iUnion_eq_univ_iff.2 fun x ↦ ((hlim i).eventually_ge_atTop x).exists
+  -- The orthants `Iic (fun i ↦ u i n)` increase to the whole space.
+  have hmono : Monotone fun n ↦ Iic fun i ↦ u i n := fun m n hmn ↦
+    Iic_subset_Iic.2 fun i ↦ hu i hmn
+  have huniv : ⋃ n, Iic (fun i ↦ u i n) = univ := iUnion_eq_univ_iff.2 fun x ↦
+    (Filter.eventually_all.2 fun i ↦ (hlim i).eventually_ge_atTop (x i)).exists
+  refine ext_of_generate_finite _ (generateFrom_eq_pi (C := fun i ↦ range (Iic : α i → _))
+    (fun i ↦ ((borel_eq_generateFrom_Iic _).symm.trans BorelSpace.measurable_eq.symm))
+    fun i ↦ ⟨fun n ↦ Iic (u i n), fun n ↦ mem_range_self _, hspan i⟩).symm
+    (IsPiSystem.pi fun i ↦ isPiSystem_Iic) ?_ ?_
+  · rintro _ ⟨s, hs, rfl⟩
+    choose a ha using fun i ↦ hs i (mem_univ i)
+    rw [← funext ha, pi_univ_Iic]
+    exact h a
+  · rw [← huniv, hmono.measure_iUnion, hmono.measure_iUnion]
+    simp only [h]
 
 /-- **Finite measures on `γ × (∀ i, α i)` are determined by box rectangles.** Two measures agreeing
 on every product `S ×ˢ Set.univ.pi s` of a measurable set and a measurable box are equal, provided
