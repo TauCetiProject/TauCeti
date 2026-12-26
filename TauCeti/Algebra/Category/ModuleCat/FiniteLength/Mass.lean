@@ -36,6 +36,10 @@ The characteristic of `O` plays no role. For `O = κ⟦t⟧` this is the mass of
 endomorphisms of `κⁿ` computed in `TauCeti.nilpotentMass_eq_qPochhammer`, and for `O = ℤ_[p]` it is
 the sum of `1 / |Aut A|` over the abelian groups `A` of order `p ^ n`.
 
+The modules of length `n` are classified by their elementary divisors, so the mass is also the sum
+of `1 / |Aut (∏ i, O ⧸ 𝔪 ^ μ i)|` over the partitions `μ` of `n`. This holds for every discrete
+valuation ring `O`.
+
 The proof counts submodules, following Cohen and Lenstra. A submodule of `O ^ k` of colength `n` is
 the kernel of a surjection from `O ^ k` to a module `M` of length `n`, unique up to `Aut M`, so
 there are `∑_{[M]} |Sur(O ^ k, M)| / |Aut M|` of them. Their number is also the Gaussian binomial
@@ -48,6 +52,8 @@ surjective, and the sum tends to the mass.
 
 * `ModuleCat.finite_isomorphismClasses_hasLength`: there are finitely many isomorphism classes of
   modules of length `n` over a discrete valuation ring.
+* `ModuleCat.groupoidMass_hasLength_eq_sum_inv_natCard_linearEquiv`: the mass as a sum over the
+  partitions of `n`.
 * `ModuleCat.groupoidMass_hasLength`: the modules of length `n` have mass `q⁻ⁿ / (q⁻¹; q⁻¹)ₙ`.
 * `ModuleCat.mk_groupoidMass_hasLength`: the generating series of these masses.
 * `ModuleCat.groupoidMass_hasLength_eq_nilpotentMass`: comparison with nilpotent endomorphisms.
@@ -70,24 +76,64 @@ section DiscreteValuationRing
 
 variable {O : Type u} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] {n : ℕ}
 
+/-- The elementary divisors of a module of length `n`, as a partition of `n`. -/
+private noncomputable def elementaryDivisorsPartition (M : (hasLength.{v} O n).FullSubcategory) :
+    n.Partition where
+  parts := IsDiscreteValuationRing.elementaryDivisors O M.obj
+  parts_pos := IsDiscreteValuationRing.pos_of_mem_elementaryDivisors
+  parts_sum := by
+    have hM : IsFiniteLength O M.obj := Module.length_ne_top_iff.mp <|
+      (hasLength_iff.mp M.property).trans_ne (ENat.natCast_ne_top n)
+    exact_mod_cast (IsDiscreteValuationRing.length_eq_sum_elementaryDivisors hM).symm.trans
+      (hasLength_iff.mp M.property)
+
+/-- Two modules of length `n` are isomorphic exactly when they have the same partition of
+elementary divisors. -/
+private theorem nonempty_iso_iff_elementaryDivisorsPartition_eq
+    {M N : (hasLength.{v} O n).FullSubcategory} :
+    Nonempty (M ≅ N) ↔ elementaryDivisorsPartition M = elementaryDivisorsPartition N := by
+  have h (M : (hasLength.{v} O n).FullSubcategory) : IsFiniteLength O M.obj :=
+    Module.length_ne_top_iff.mp <| (hasLength_iff.mp M.property).trans_ne (ENat.natCast_ne_top n)
+  rw [nonempty_iso_fullSubcategory_iff, Nat.Partition.ext_iff]
+  exact IsDiscreteValuationRing.nonempty_linearEquiv_iff_elementaryDivisors_eq (h M) (h N)
+
 variable (O n) in
 /-- Over a discrete valuation ring there are finitely many isomorphism classes of modules of length
 `n`: they are classified by their elementary divisors, which form a partition of `n`. -/
 instance finite_isomorphismClasses_hasLength :
-    Finite (_root_.Quotient (isIsomorphicSetoid (hasLength.{v} O n).FullSubcategory)) := by
-  have h (M : (hasLength.{v} O n).FullSubcategory) : IsFiniteLength O M.obj :=
-    Module.length_ne_top_iff.mp <| (hasLength_iff.mp M.property).trans_ne (ENat.natCast_ne_top n)
-  let f (c : _root_.Quotient (isIsomorphicSetoid (hasLength.{v} O n).FullSubcategory)) :
-      n.Partition :=
-    { parts := IsDiscreteValuationRing.elementaryDivisors O c.out.obj
-      parts_pos := IsDiscreteValuationRing.pos_of_mem_elementaryDivisors
-      parts_sum := by
-        have hsum := IsDiscreteValuationRing.length_eq_sum_elementaryDivisors (h c.out)
-        exact_mod_cast hsum.symm.trans (hasLength_iff.mp c.out.property) }
-  refine .of_injective f fun c c' hc ↦ _root_.Quotient.out_equiv_out.mp <|
-    nonempty_iso_fullSubcategory_iff.mpr ?_
-  exact (IsDiscreteValuationRing.nonempty_linearEquiv_iff_elementaryDivisors_eq (h _) (h _)).mpr
-    congr(($hc).parts)
+    Finite (_root_.Quotient (isIsomorphicSetoid (hasLength.{v} O n).FullSubcategory)) :=
+  .of_injective (fun c ↦ elementaryDivisorsPartition c.out) fun _ _ hc ↦
+    _root_.Quotient.out_equiv_out.mp (nonempty_iso_iff_elementaryDivisorsPartition_eq.mpr hc)
+
+variable (O n) in
+/-- **The mass of the modules of length `n` as a sum over partitions.** Over a discrete valuation
+ring with maximal ideal `𝔪`, the modules `∏ i, O ⧸ 𝔪 ^ μ i`, one for each partition `μ` of `n`,
+represent every isomorphism class of modules of length `n` exactly once, so their inverse
+automorphism counts add up to the mass. -/
+theorem groupoidMass_hasLength_eq_sum_inv_natCard_linearEquiv :
+    groupoidMass (hasLength.{u} O n).FullSubcategory =
+      ∑ μ : n.Partition, (Nat.card
+        ((Π i : Fin μ.parts.toList.length, O ⧸ maximalIdeal O ^ μ.parts.toList.get i) ≃ₗ[O]
+          Π i : Fin μ.parts.toList.length, O ⧸ maximalIdeal O ^ μ.parts.toList.get i) : ℚ)⁻¹ := by
+  have hparts (μ : n.Partition) : univ.val.map μ.parts.toList.get = μ.parts := by
+    rw [Fin.univ_val_map, List.ofFn_get, Multiset.coe_toList]
+  let s (μ : n.Partition) : (hasLength.{u} O n).FullSubcategory :=
+    ⟨of O (Π i : Fin μ.parts.toList.length, O ⧸ maximalIdeal O ^ μ.parts.toList.get i), by
+      rw [hasLength_iff, IsDiscreteValuationRing.length_pi_quotient_pow_maximalIdeal,
+        Finset.sum_eq_multiset_sum, hparts, μ.parts_sum]⟩
+  have hs (μ : n.Partition) : elementaryDivisorsPartition (s μ) = μ :=
+    Nat.Partition.ext <|
+      (IsDiscreteValuationRing.elementaryDivisors_eq_of_linearEquiv (.refl O _)).trans <| by
+        rw [hparts, Multiset.filter_eq_self]
+        exact fun _ ↦ μ.parts_pos
+  rw [groupoidMass_eq_finsum s, finsum_eq_sum_of_fintype]
+  · exact sum_congr rfl fun μ _ ↦ by rw [natCard_aut_fullSubcategory]
+  · refine ⟨fun μ ν h ↦ ?_, fun c ↦ ?_⟩
+    · rw [← hs μ, ← hs ν]
+      exact nonempty_iso_iff_elementaryDivisorsPartition_eq.mp (Quotient.exact h)
+    · induction c using Quotient.inductionOn with | _ M =>
+      exact ⟨elementaryDivisorsPartition M,
+        Quotient.sound (nonempty_iso_iff_elementaryDivisorsPartition_eq.mpr (hs _))⟩
 
 variable [Finite (ResidueField O)]
 
