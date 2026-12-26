@@ -410,7 +410,7 @@ theorem truncate_height_add_one_eq_iff {T : LocallyFiniteTree} {t : PlaneTree Un
     have hgen : T.generationSize (t.height + 1) = 0 := by
       have h := generationSize_truncate (t.height + 1) T (t.height + 1)
       simp only [le_refl, ite_true, ht,
-        PlaneTree.generationSize_eq_zero_of_height_lt (Nat.lt_succ_self _)] at h
+        PlaneTree.generationSize_eq_zero_iff.2 (Nat.lt_succ_self _)] at h
       omega
     rw [← toLocallyFinite_truncate_of_generationSize_eq_zero hgen, ht]
   · rintro rfl

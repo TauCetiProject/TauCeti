@@ -25,7 +25,9 @@ This file defines
 They are the depths of the Ulam–Harris addresses `TauCeti.PlaneTree.vertices`
 (`TauCeti.PlaneTree.heights_eq_map_length_vertices`), so the height of a tree is the largest
 term of its height function (`TauCeti.PlaneTree.foldr_max_heights`) and the generation sizes
-count its terms (`TauCeti.PlaneTree.count_heights`).
+count its terms (`TauCeti.PlaneTree.count_heights`). A forest has a vertex of depth at least `h`
+exactly when one of its trees has height at least `h`
+(`TauCeti.PlaneForest.exists_mem_heights_le_iff`).
 
 The main results express the height function through the Łukasiewicz path `W` of the
 depth-first word of numbers of children (Le Gall, Proposition 1.2): for `n` below the number of
@@ -176,6 +178,14 @@ theorem foldr_max_heights (t : PlaneTree α) : t.heights.foldr max 0 = t.height 
   · obtain ⟨u, hu, hlen⟩ := exists_mem_vertices_length_eq_height t
     exact List.le_max_of_le (List.mem_map_of_mem hu) hlen.ge
 
+/-- Some vertex of a tree has depth at least `h` exactly when the tree has height at least `h`. -/
+theorem exists_mem_heights_le_iff {t : PlaneTree α} {h : ℕ} :
+    (∃ k ∈ t.heights, h ≤ k) ↔ h ≤ t.height := by
+  simp only [heights_eq_map_length_vertices, List.mem_map, exists_exists_and_eq_and]
+  refine ⟨fun ⟨u, hu, hh⟩ ↦ hh.trans (length_le_height hu), fun hh ↦ ?_⟩
+  obtain ⟨u, hu, hlen⟩ := exists_mem_vertices_length_eq_height t
+  exact ⟨u, hu, hh.trans_eq hlen.symm⟩
+
 end PlaneTree
 
 namespace PlaneForest
@@ -185,6 +195,13 @@ namespace PlaneForest
   induction f with
   | nil => simp
   | cons t f ih => simp [ih]
+
+/-- Some vertex of a forest has depth at least `h` exactly when some tree of the forest has height
+at least `h`. -/
+theorem exists_mem_heights_le_iff {f : PlaneForest α} {h : ℕ} :
+    (∃ k ∈ heights f, h ≤ k) ↔ ∃ t ∈ f, h ≤ t.height := by
+  simp only [heights_eq_flatMap, List.mem_flatMap, ← PlaneTree.exists_mem_heights_le_iff]
+  tauto
 
 /-- Removing the first root: past the root of `node a ts`, the height function of
 `node a ts :: f` is that of `ts ++ f`, raised by one inside the subtrees of the children `ts`. -/

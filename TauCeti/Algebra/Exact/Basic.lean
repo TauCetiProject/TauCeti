@@ -42,6 +42,11 @@ The restrictions `p₁ → p₂ → p₃` of linear maps `f`, `g` to submodules 
 pair exactly when `f p₁ = p₂ ∩ ker g` (`LinearMap.exact_restrict_iff`), and the restriction of `g`
 is surjective exactly when `g p₂ = p₃` (`LinearMap.surjective_restrict_iff`). These test exactness
 of a sequence of lattices inside an exact sequence of vector spaces.
+`Function.Exact.shortExact_restrict_of_comap_eq` combines these tests for submodules given by
+comap and map. If the comaps of two middle submodules span the source, their intersection maps
+onto the intersection of their images (`Function.Exact.map_inf_eq_of_comap_sup_eq_top`).
+If the preimage and image of a middle set span the source and target, the set spans the middle
+module (`Function.Exact.span_eq_top_of_preimage_of_image`).
 -/
 
 public section
@@ -220,3 +225,69 @@ theorem surjective_restrict_iff (hg : ∀ x ∈ p₂, g x ∈ p₃) :
   exact ⟨fun h ↦ le_antisymm (Submodule.map_le_iff_le_comap.2 hg) h, fun h ↦ h.ge⟩
 
 end LinearMap
+
+namespace Function.Exact
+
+section Semiring
+
+variable {R : Type*} [Semiring R] {M₁ M₂ M₃ : Type*}
+  [AddCommMonoid M₁] [AddCommMonoid M₂] [AddCommMonoid M₃]
+  [Module R M₁] [Module R M₂] [Module R M₃] {f : M₁ →ₗ[R] M₂} {g : M₂ →ₗ[R] M₃}
+  {p₁ : Submodule R M₁} {p₂ : Submodule R M₂} {p₃ : Submodule R M₃}
+
+/-- An injective exact pair restricts to a short exact sequence on a middle submodule, its
+preimage under the first map, and its image under the second map. -/
+theorem shortExact_restrict_of_comap_eq (hex : Exact f g) (hf : Injective f)
+    (hc : p₂.comap f = p₁) (hm : p₂.map g = p₃)
+    (ha : ∀ x ∈ p₁, f x ∈ p₂) (hb : ∀ x ∈ p₂, g x ∈ p₃) :
+    Injective (f.restrict ha) ∧ Exact (f.restrict ha) (g.restrict hb) ∧
+      Surjective (g.restrict hb) := by
+  refine ⟨fun _ _ h ↦ Subtype.ext (hf (congrArg Subtype.val h)), ?_,
+    (LinearMap.surjective_restrict_iff hb).mpr hm⟩
+  rw [LinearMap.exact_restrict_iff, ← hc, Submodule.map_comap_eq, inf_comm f.range,
+    ← LinearMap.exact_iff.mp hex]
+
+end Semiring
+
+/-- A set in the middle of an exact pair spans the middle module if its preimage under the
+first map spans the source and its image under the second map spans the target. -/
+theorem span_eq_top_of_preimage_of_image {R : Type*} [Ring R] {M₁ M₂ M₃ : Type*}
+    [AddCommMonoid M₁] [AddCommGroup M₂] [AddCommGroup M₃]
+    [Module R M₁] [Module R M₂] [Module R M₃] {f : M₁ →ₗ[R] M₂} {g : M₂ →ₗ[R] M₃}
+    (hex : Exact f g) {s : Set M₂} (hf : Submodule.span R (f ⁻¹' s) = ⊤)
+    (hg : Submodule.span R (g '' s) = ⊤) :
+    Submodule.span R s = ⊤ := by
+  have hrange : f.range ≤ Submodule.span R s := by
+    rw [← Submodule.map_top, ← hf, Submodule.map_le_iff_le_comap, Submodule.span_le]
+    exact fun _ hx ↦ Submodule.subset_span hx
+  exact (Submodule.comap_map_eq_self (hex.linearMap_ker_eq.trans_le hrange)).symm.trans
+    (by rw [Submodule.map_span, hg, Submodule.comap_top])
+
+/-- For an exact pair `f, g`, if the preimages of two submodules under `f` sum to the
+whole source, then `g` maps their intersection onto the intersection of their images. -/
+theorem map_inf_eq_of_comap_sup_eq_top {R : Type*} [Ring R] {M₁ M₂ M₃ : Type*}
+    [AddCommMonoid M₁] [AddCommGroup M₂] [AddCommGroup M₃]
+    [Module R M₁] [Module R M₂] [Module R M₃] {f : M₁ →ₗ[R] M₂} {g : M₂ →ₗ[R] M₃}
+    (hex : Exact f g) {p q : Submodule R M₂} (hspan : p.comap f ⊔ q.comap f = ⊤) :
+    (p ⊓ q).map g = p.map g ⊓ q.map g := by
+  refine le_antisymm (Submodule.map_inf_le _) ?_
+  intro x hx
+  obtain ⟨hxP, hxQ⟩ := Submodule.mem_inf.mp hx
+  obtain ⟨a, ha, rfl⟩ := Submodule.mem_map.mp hxP
+  obtain ⟨b, hb, hab⟩ := Submodule.mem_map.mp hxQ
+  have hzero : g (a - b) = 0 := by rw [map_sub, hab, sub_self]
+  obtain ⟨v, hv⟩ := (hex (a - b)).mp hzero
+  have hv' : v ∈ p.comap f ⊔ q.comap f := by rw [hspan]; exact Submodule.mem_top
+  obtain ⟨c, hc, d, hd, rfl⟩ := Submodule.mem_sup.mp hv'
+  have heq : a - f c = b + f d := by
+    rw [map_add] at hv
+    rw [sub_eq_iff_eq_add]
+    calc
+      a = b + (a - b) := by abel
+      _ = b + f d + f c := by rw [← hv]; abel
+  have hc' : f c ∈ p := Submodule.mem_comap.mp hc
+  have hd' : f d ∈ q := Submodule.mem_comap.mp hd
+  refine Submodule.mem_map.mpr ⟨a - f c, ?_, by simp [hex.apply_apply_eq_zero]⟩
+  exact Submodule.mem_inf.mpr ⟨p.sub_mem ha hc', heq.symm ▸ q.add_mem hb hd'⟩
+
+end Function.Exact

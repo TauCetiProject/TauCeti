@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.Laurent
 public import Mathlib.FieldTheory.RatFunc.AsPolynomial
+public import Mathlib.RingTheory.Localization.FractionRing
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
 import Mathlib.RingTheory.Localization.LocalizationLocalization
 import TauCeti.Algebra.Polynomial.Laurent.Polynomial
@@ -34,6 +35,8 @@ Let `K` be an integral domain. Since `RatFunc.X` is nonzero in the rational func
 * `TauCeti.isFractionRing_ratFunc_of_laurent`: equipped with `laurentToRatFunc K`, `RatFunc K` is
   a fraction field of `K[T;T⁻¹]`.
 * `TauCeti.laurentToRatFunc_injective`: `laurentToRatFunc K` is injective.
+* `TauCeti.isFractionRing_range_laurentToRatFunc`: `RatFunc K` is a fraction field of the image
+  of the Laurent polynomials.
 * `Submodule.ratFunc_X_zpow_smul_mem_of_range_laurentToRatFunc`: a submodule over the image of
   `laurentToRatFunc K` is stable under every integer power of `RatFunc.X`.
 -/
@@ -80,6 +83,18 @@ theorem laurentToRatFunc_injective : Function.Injective (laurentToRatFunc K) :=
   letI : Algebra K[T;T⁻¹] (RatFunc K) := (laurentToRatFunc K).toRingHom.toAlgebra
   haveI : IsFractionRing K[T;T⁻¹] (RatFunc K) := isFractionRing_ratFunc_of_laurent K
   IsFractionRing.injective K[T;T⁻¹] (RatFunc K)
+
+/-- The rational function field is a fraction field of its Laurent polynomial subalgebra. -/
+instance isFractionRing_range_laurentToRatFunc :
+    IsFractionRing (laurentToRatFunc K).range (RatFunc K) := by
+  let : Algebra K[T;T⁻¹] (RatFunc K) := (laurentToRatFunc K).toRingHom.toAlgebra
+  let : IsFractionRing K[T;T⁻¹] (RatFunc K) := isFractionRing_ratFunc_of_laurent K
+  let e := AlgEquiv.ofInjective (laurentToRatFunc K) (laurentToRatFunc_injective K)
+  refine IsFractionRing.of_ringEquiv_left e.symm.toRingEquiv fun x ↦ ?_
+  simpa only [Subalgebra.algebraMap_apply, RingHom.algebraMap_toAlgebra,
+    AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, AlgEquiv.coe_toRingEquiv, e,
+    AlgEquiv.ofInjective_apply] using
+    (congrArg Subtype.val (e.apply_symm_apply x)).symm
 
 variable {K} in
 /-- In a `RatFunc K`-module, a submodule over the Laurent polynomials is stable under every integer

@@ -10,7 +10,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Quotient
 public import Mathlib.RingTheory.PowerSeries.Trunc
 public import Mathlib.RingTheory.Regular.IsSMulRegular
 public import Mathlib.RingTheory.TensorProduct.Free
-public import TauCeti.Algebra.Module.Projective.Schanuel
+public import TauCeti.LinearAlgebra.TensorProduct.KoszulDiff
 public import TauCeti.RingTheory.Adjoin.Polynomial.Basic
 public import TauCeti.RingTheory.Flat.Extensions
 public import TauCeti.RingTheory.PowerSeries.Cartier
@@ -28,7 +28,7 @@ coefficient ring `R`, for arbitrary `R`, including nonreduced and non-Noetherian
 * If `F` is projective and `Q` is projective over `R`, then `Λ` is projective over `R⟦X⟧`
   (`TauCeti.PowerSeries.projective_of_projective_quotient`). The proof resolves `Q` by
   `0 → R⟦X⟧ ⊗[R] Q → R⟦X⟧ ⊗[R] Q → Q → 0`, whose first map is `X ⊗ 1 - 1 ⊗ X`
-  (`TauCeti.PowerSeries.koszulDiff`): for every module killed by a power of `X`, its range is the
+  (`TauCeti.koszulDiff`): for every module killed by a power of `X`, its range is the
   kernel of the multiplication map (`TauCeti.PowerSeries.range_koszulDiff`) and it is injective
   (`TauCeti.PowerSeries.koszulDiff_injective`). Schanuel's lemma then compares the two
   presentations `F → Q` and `R⟦X⟧ ⊗[R] Q → Q`.
@@ -209,75 +209,28 @@ end XStable
 
 section Resolution
 
-variable (Q : Type*) [AddCommGroup Q] [Module R⟦X⟧ Q] [Module R Q] [IsScalarTower R R⟦X⟧ Q]
-
-variable (R) in
-/-- The map `X ⊗ 1 - 1 ⊗ X` on `R⟦X⟧ ⊗[R] Q`, for an `R⟦X⟧`-module `Q`. When `Q` is killed by a
-power of `X`, it is injective with cokernel `Q`. -/
-noncomputable def koszulDiff : R⟦X⟧ ⊗[R] Q →ₗ[R⟦X⟧] R⟦X⟧ ⊗[R] Q :=
-  (X : R⟦X⟧) • LinearMap.id - ((LinearMap.lsmul R⟦X⟧ Q X).restrictScalars R).baseChange R⟦X⟧
-
-variable {Q}
-
-@[simp]
-theorem koszulDiff_tmul (a : R⟦X⟧) (q : Q) :
-    koszulDiff R Q (a ⊗ₜ q) = (X * a) ⊗ₜ q - a ⊗ₜ ((X : R⟦X⟧) • q) := by
-  simp [koszulDiff, smul_tmul']
-
-/-- The multiplication map `R⟦X⟧ ⊗[R] Q → Q` kills the image of `X ⊗ 1 - 1 ⊗ X`. -/
-theorem liftBaseChange_comp_koszulDiff_eq_zero :
-    (LinearMap.id : Q →ₗ[R] Q).liftBaseChange R⟦X⟧ ∘ₗ koszulDiff R Q = 0 :=
-  TensorProduct.AlgebraTensorModule.curry_injective <| LinearMap.ext₂ fun a q ↦ by
-    simp [mul_smul, smul_comm a]
+variable {Q : Type*} [AddCommGroup Q] [Module R⟦X⟧ Q] [Module R Q] [IsScalarTower R R⟦X⟧ Q]
 
 /-- For `Q` killed by `X ^ k`, the image of `X ⊗ 1 - 1 ⊗ X` is the kernel of the multiplication
 map `R⟦X⟧ ⊗[R] Q → Q`. -/
 theorem range_koszulDiff {k : ℕ} (hk : ∀ q : Q, (X ^ k : R⟦X⟧) • q = 0) :
-    LinearMap.range (koszulDiff R Q) =
+    LinearMap.range (koszulDiff R (X : R⟦X⟧) Q) =
       LinearMap.ker ((LinearMap.id : Q →ₗ[R] Q).liftBaseChange R⟦X⟧) := by
-  refine le_antisymm (LinearMap.range_le_ker_iff.mpr liftBaseChange_comp_koszulDiff_eq_zero) ?_
-  set S := LinearMap.range (koszulDiff R Q)
-  -- The power series `a` with `a ⊗ q - 1 ⊗ a q ∈ S` for all `q` contain `1`, are stable under
-  -- `X`, and contain `X ^ k R⟦X⟧`; they form an `R`-submodule, so they are everything.
-  let T : Submodule R R⟦X⟧ :=
-    { carrier := {a | ∀ q : Q, a ⊗ₜ q - (1 : R⟦X⟧) ⊗ₜ (a • q) ∈ S}
-      add_mem' ha hb q := by
-        simpa [add_tmul, add_smul, tmul_add, add_sub_add_comm] using add_mem (ha q) (hb q)
-      zero_mem' q := by simp
-      smul_mem' r a ha q := by
-        have h := S.smul_mem (algebraMap R R⟦X⟧ r) (ha q)
-        rwa [algebraMap_smul, smul_sub, smul_tmul', ← tmul_smul, ← smul_assoc] at h }
-  have hX {a : R⟦X⟧} (ha : a ∈ T) : X * a ∈ T := fun q ↦ by
-    have := add_mem (S.smul_mem X (ha q)) (LinearMap.mem_range_self (koszulDiff R Q) (1 ⊗ₜ (a • q)))
-    simpa [smul_tmul', mul_smul, smul_sub] using this
-  have hone : (1 : R⟦X⟧) ∈ T := fun q ↦ by simp
-  have hXT : T ≤ T.comap (Algebra.lsmul R R R⟦X⟧ (X : R⟦X⟧)) := fun _ ha ↦ hX ha
-  have hpoly (p : R[X]) : Polynomial.aeval (X : R⟦X⟧) p ∈ T := by
-    simpa only [smul_eq_mul, mul_one] using
-      Polynomial.aeval_apply_smul_mem_of_le_comap' (R := R) (A := R⟦X⟧) (M := R⟦X⟧)
-        (q := T) hone p (X : R⟦X⟧) hXT
-  have hT (a : R⟦X⟧) : a ∈ T := by
-    have hshift : cartier R 1 k a = mk (fun i ↦ coeff (i + k) a) := by ext; simp
-    rw [eq_shift_mul_X_pow_add_trunc k a, ← hshift]
-    refine add_mem (fun q ↦ ?_) ?_
-    · have hpow : (X ^ k : R⟦X⟧) ∈ T := by
-        simpa only [map_pow, Polynomial.aeval_X] using hpoly (Polynomial.X ^ k)
-      have h := S.smul_mem (cartier R 1 k a) (hpow q)
-      rw [hk, tmul_zero, sub_zero, smul_tmul', smul_eq_mul] at h
-      rwa [mul_smul, hk, smul_zero, tmul_zero, sub_zero]
-    · simpa only [Polynomial.aeval_def, algebraMap_eq, Polynomial.eval₂_C_X_eq_coe] using
-        hpoly (trunc k a)
-  have hsub (x : R⟦X⟧ ⊗[R] Q) :
-      x - 1 ⊗ₜ ((LinearMap.id : Q →ₗ[R] Q).liftBaseChange R⟦X⟧ x) ∈ S := by
-    induction x with
-    | tmul a q => simpa using hT a q
-    | add x y hx hy => simpa [tmul_add, add_sub_add_comm] using add_mem hx hy
-  intro x hx
-  simpa [LinearMap.mem_ker.mp hx] using hsub x
+  refine range_koszulDiff_eq_ker fun a q ↦ ?_
+  have hpoly (p : R[X]) : (p : R⟦X⟧) ⊗ₜ q - 1 ⊗ₜ ((p : R⟦X⟧) • q) ∈
+      LinearMap.range (koszulDiff R (X : R⟦X⟧) Q) := by
+    simpa only [Polynomial.aeval_def, algebraMap_eq, Polynomial.eval₂_C_X_eq_coe] using
+      aeval_tmul_sub_mem_range_koszulDiff (z := (X : R⟦X⟧)) p q
+  -- Write `a = b X ^ k + p` with `p` a polynomial. As `X ^ k` kills `q`, the relation for `b X ^ k`
+  -- is `b` times the one for `X ^ k`.
+  have hpow := Submodule.smul_mem _ (mk fun i ↦ coeff (i + k) a) (hpoly (.X ^ k))
+  rw [eq_shift_mul_X_pow_add_trunc k a]
+  simpa [add_tmul, add_smul, mul_smul, hk, smul_tmul', add_sub_assoc] using
+    add_mem hpow (hpoly (trunc k a))
 
 /-- For `Q` killed by a power of `X`, the map `X ⊗ 1 - 1 ⊗ X` on `R⟦X⟧ ⊗[R] Q` is injective. -/
 theorem koszulDiff_injective {k : ℕ} (hk : ∀ q : Q, (X ^ k : R⟦X⟧) • q = 0) :
-    Function.Injective (koszulDiff R Q) := by
+    Function.Injective (koszulDiff R (X : R⟦X⟧) Q) := by
   set f : Module.End R Q := Algebra.lsmul R R Q (X : R⟦X⟧)
   set x : Module.End R⟦X⟧ (R⟦X⟧ ⊗[R] Q) := f.baseChange R⟦X⟧
   set y : Module.End R⟦X⟧ (R⟦X⟧ ⊗[R] Q) := (X : R⟦X⟧) • 1
@@ -287,10 +240,11 @@ theorem koszulDiff_injective {k : ℕ} (hk : ∀ q : Q, (X ^ k : R⟦X⟧) • q
   have hxk : x ^ k = 0 := by
     rw [← LinearMap.baseChange_pow, hfk, LinearMap.baseChange_zero]
   -- `(∑ yⁱ x^(k-1-i)) (y - x) = y ^ k - x ^ k = X ^ k`, and `X ^ k ⊗ 1` has a left inverse.
-  have hd : koszulDiff R Q = y - x := by
-    have hf' : (LinearMap.lsmul R⟦X⟧ Q X).restrictScalars R = f := LinearMap.ext fun _ ↦ rfl
-    rw [koszulDiff, hf', ← Module.End.one_eq_id]
-  have hgeom : (∑ i ∈ Finset.range k, y ^ i * x ^ (k - 1 - i)) * koszulDiff R Q = y ^ k := by
+  have hd : koszulDiff R (X : R⟦X⟧) Q = y - x :=
+    AlgebraTensorModule.curry_injective <| LinearMap.ext₂ fun a q ↦ by
+      simp [x, y, f, smul_tmul']
+  have hgeom : (∑ i ∈ Finset.range k, y ^ i * x ^ (k - 1 - i)) * koszulDiff R (X : R⟦X⟧) Q =
+      y ^ k := by
     have hc : Commute y x := (Commute.one_left x).smul_left (X : R⟦X⟧)
     rw [hd, Commute.geom_sum₂_mul (R := Module.End R⟦X⟧ (R⟦X⟧ ⊗[R] Q)) hc k, hxk]
     exact sub_zero (y ^ k)
@@ -324,14 +278,7 @@ theorem projective_of_projective_quotient {F : Type*} [AddCommGroup F] [Module R
     induction q using Submodule.Quotient.induction_on
     rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero]
     exact hk _
-  let μ := (LinearMap.id : (F ⧸ Λ) →ₗ[R] F ⧸ Λ).liftBaseChange R⟦X⟧
-  have hμ : Function.Surjective μ := fun q ↦ ⟨1 ⊗ₜ q, by simp [μ]⟩
-  -- `ker μ ≅ R⟦X⟧ ⊗[R] (F ⧸ Λ)` through `X ⊗ 1 - 1 ⊗ X`, so it is projective.
-  have : Module.Projective R⟦X⟧ (LinearMap.ker μ) :=
-    .of_equiv ((LinearEquiv.ofInjective _ (koszulDiff_injective hkQ)).trans
-      (LinearEquiv.ofEq _ _ (range_koszulDiff hkQ)))
-  have := Λ.mkQ.projective_ker_of_projective_ker Λ.mkQ_surjective μ hμ
-  exact .of_equiv (LinearEquiv.ofEq _ _ (Submodule.ker_mkQ Λ))
+  exact projective_of_koszulDiff_injective (koszulDiff_injective hkQ) (range_koszulDiff hkQ)
 
 end Resolution
 

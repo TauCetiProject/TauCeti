@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Nilpotent.Exp
 public import TauCeti.LinearAlgebra.End.JordanChain.Basic
 import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.LinearAlgebra.End.Basic
+import TauCeti.LinearAlgebra.End.Exp
 import TauCeti.LinearAlgebra.End.Prod
 
 /-!
@@ -542,15 +543,11 @@ element of the step `a - 1`, since every power `(c N) ^ (i + 1)` lowers the filt
 theorem exp_smul_apply_sub_mem_monodromyFiltration (hN : IsNilpotent N) (c : R) {a : ℤ} {x : V}
     (hx : x ∈ N.monodromyFiltration a) :
     IsNilpotent.exp (c • N) x - x ∈ N.monodromyFiltration (a - 1) := by
-  obtain ⟨n, hn⟩ := hN.smul c
-  rw [IsNilpotent.exp_eq_sum (pow_eq_zero_of_le n.le_succ hn), Finset.sum_range_succ']
-  simp only [pow_zero, Nat.factorial_zero, Nat.cast_one, inv_one, one_smul, LinearMap.add_apply,
-    one_apply_eq_self, add_sub_cancel_right, LinearMap.sum_apply, LinearMap.smul_apply, smul_pow]
-  refine Submodule.sum_mem _ fun i _ ↦ ?_
-  -- The rational coefficient acts through `R`, so the `R`-submodule is stable under it.
-  rw [← algebraMap_smul R]
-  refine Submodule.smul_mem _ _ (Submodule.smul_mem _ _ (N.monodromyFiltration_mono ?_
-    (N.map_pow_monodromyFiltration_le (i + 1) a ⟨x, hx, rfl⟩)))
+  rw [← locallyNilpotentExp_eq_exp _ (hN.smul c)]
+  refine locallyNilpotentExp_apply_sub_self_mem _ _ _ fun i ↦ ?_
+  rw [← mul_apply_eq_comp, ← pow_succ, smul_pow, LinearMap.smul_apply]
+  refine Submodule.smul_mem _ _ (N.monodromyFiltration_mono ?_
+    (N.map_pow_monodromyFiltration_le (i + 1) a ⟨x, hx, rfl⟩))
   push_cast
   lia
 

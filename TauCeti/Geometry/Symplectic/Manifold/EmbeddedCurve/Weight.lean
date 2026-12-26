@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.CanonicalClass
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Exceptional
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Intersection
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Ray
@@ -46,7 +47,9 @@ the image of a framed torus has the default label `0`, hence the series `f_(-, 0
   `TauCeti.embeddedCurveWeight_of_notMem_of_two_le`). So only square-zero tori carry nonzero
   weight in multiplicity at least two
   (`TauCeti.mem_squareZeroTorusImages_of_embeddedCurveWeight_ne_zero`), and a torus taken once
-  contributes its untwisted determinant sign (`TauCeti.embeddedCurveWeight_one_of_mem`).
+  contributes its untwisted determinant sign (`TauCeti.embeddedCurveWeight_one_of_mem`). The
+  weights do not depend on the metric used to define the normal operators
+  (`TauCeti.embeddedCurveWeight_congr_riemannianBundle`).
 
 The signs `ε` of the ordinary components are a parameter: every statement below holds for all of
 them. With these weights the hypotheses on the weights in the general theorems about the count
@@ -62,14 +65,19 @@ become consequences:
   of `X` by `J` the adjunction formula holds for every exceptional image, so the count vanishes in
   every bad class with no hypothesis left
   (`TauCeti.configurationCount_embeddedCurveWeight_eq_zero_of_not_isGoodClass`,
-  `TauCeti.pointConfigurationCount_embeddedCurveWeight_eq_zero_of_not_isGoodClass`).
+  `TauCeti.pointConfigurationCount_embeddedCurveWeight_eq_zero_of_not_isGoodClass`). Likewise a
+  class with a configuration of nonzero weight is good
+  (`TauCeti.isGoodClass_of_prod_embeddedCurveWeight_ne_zero`).
 * **Negative virtual dimension.** Only images of square zero carry higher multiplicities, so the
   count vanishes in classes `A` with `A · A - κ · A < 0` as soon as every candidate has
   nonnegative virtual dimension
   (`TauCeti.HomologicalOrientation.`
   `configurationCount_embeddedCurveWeight_eq_zero_of_apply_self_sub_apply_canonical_neg`).
 * **Square-zero rays.** The square-zero tori are the embedded images `S` with `[S] · [S] = 0` and
-  `⟨c₁(TX, J), [S]⟩ = 0` (`TauCeti.HomologicalOrientation.mem_squareZeroTorusImages_iff`). So if
+  `⟨c₁(TX, J), [S]⟩ = 0` (`TauCeti.HomologicalOrientation.mem_squareZeroTorusImages_iff`); for the
+  orientation by `J` they are orthogonal to the canonical class `κ`
+  (`TauCeti.SmoothAlmostComplexStructure.`
+  `intersectionForm_canonicalClass_eq_zero_of_mem_squareZeroTorusImages`). So if
   `A₀ · A₀ = 0` and `⟨c₁(TX, J), A₀⟩ = 0`, every subset of nonzero class a multiple of `A₀` is a
   square-zero torus
   (`TauCeti.HomologicalOrientation.mem_squareZeroTorusImages_of_embeddedCurveClass_eq_zsmul`).
@@ -285,6 +293,28 @@ theorem hasProd_ofPowerSeries_configurationCountSeries_embeddedCurveSeries
 
 end Weight
 
+section Metric
+
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless] {X : Type}
+  [TopologicalSpace X] [ChartedSpace H X] [IsManifold I ∞ X]
+  (J : SmoothAlmostComplexStructure I X) (hE : finrank ℝ E = 4) (B : IntersectionForm X)
+  (ε : Set X → ℤ)
+
+/-- **The weight of an embedded image does not depend on the metric**, for given signs `ε` of the
+ordinary components. -/
+theorem embeddedCurveWeight_congr_riemannianBundle
+    (g g' : RiemannianBundle (fun y : X ↦ TangentSpace I y))
+    (hg : letI := g; IsContMDiffRiemannianBundle I ∞ E (fun y : X ↦ TangentSpace I y))
+    (hg' : letI := g'; IsContMDiffRiemannianBundle I ∞ E (fun y : X ↦ TangentSpace I y))
+    (S : Set X) (m : ℕ) :
+    (letI := g; embeddedCurveWeight J hE B ε S m) =
+      (letI := g'; embeddedCurveWeight J hE B ε S m) := by
+  simp only [embeddedCurveWeight, embeddedCurveSeries,
+    embeddedTorusLabel_congr_riemannianBundle J hE g g' hg hg']
+
+end Metric
+
 section Orientation
 
 variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -497,6 +527,22 @@ section ComplexOrientation
 
 variable {r : Set X → Set X → Prop} {s : Set (Set X)} {A : secondHomology X}
 
+namespace SmoothAlmostComplexStructure
+
+omit [RiemannianBundle (fun y : X ↦ TangentSpace I y)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun y : X ↦ TangentSpace I y)] in
+/-- **Square-zero tori are orthogonal to the canonical class**, by the adjunction formula. So they
+have index `[S] · [S] - κ · [S] = 0`. -/
+theorem intersectionForm_canonicalClass_eq_zero_of_mem_squareZeroTorusImages
+    {S : Set X} (hS : S ∈ squareZeroTorusImages J
+      (((J.orientation hE).toHomologicalOrientation hE).intersectionForm hE rfl)) :
+    ((J.orientation hE).toHomologicalOrientation hE).intersectionForm hE rfl
+      (J.canonicalClass G' hE) (embeddedCurveClass J S) = 0 := by
+  rw [J.intersectionForm_canonicalClass_left G' hE,
+    ((HomologicalOrientation.mem_squareZeroTorusImages_iff G' _ hE).1 hS).2.2, neg_zero]
+
+end SmoothAlmostComplexStructure
+
 /-- **For the complex orientation, the count with Taubes's weights vanishes in every bad class.**
 Let `X` be a closed almost complex four-manifold, oriented by `J`. If `A` is not good, the count
 of configurations in class `A` with the weights `TauCeti.embeddedCurveWeight` vanishes, whatever
@@ -526,6 +572,23 @@ theorem pointConfigurationCount_embeddedCurveWeight_eq_zero_of_not_isGoodClass {
     HomologicalOrientation.pointConfigurationCount_embeddedCurveWeight_eq_zero_of_not_isGoodClass
     (Fin 2 → ℂ) ((J.orientation hE).toHomologicalOrientation hE) hE
     (fun _ ↦ singularKronecker_firstChernClass_eq_one_of_mem_exceptionalImages (Fin 2 → ℂ)) hA
+
+/-- **A class with a configuration of nonzero weight is good.** Let `X` be a closed almost complex
+four-manifold, oriented by `J`. If some configuration in class `A` has nonzero product of the
+weights `TauCeti.embeddedCurveWeight`, then `A` is good, whatever the signs `ε` of the ordinary
+components: exceptional spheres occur with multiplicity one only, and distinct images meet
+nonnegatively. -/
+theorem isGoodClass_of_prod_embeddedCurveWeight_ne_zero {l : Set X →₀ ℕ}
+    (hl : l ∈ compatibleConfigurations r (embeddedCurveClass J) s A)
+    (hw : l.prod (embeddedCurveWeight J hE
+      (((J.orientation hE).toHomologicalOrientation hE).intersectionForm hE rfl) ε) ≠ 0) :
+    IsGoodClass J (((J.orientation hE).toHomologicalOrientation hE).intersectionForm hE rfl) A := by
+  by_contra hA
+  obtain ⟨S, hS, hlt⟩ := not_isGoodClass_iff.1 hA
+  exact hw (prod_eq_zero_of_mem_compatibleConfigurations_of_apply_lt_neg_one
+    (fun _ _ hc ↦ J.intersectionForm_embeddedCurveClass_nonneg hE hc)
+    (apply_self_eq_neg_one_of_mem_exceptionalImages hS).ge
+    (fun _ hk ↦ embeddedCurveWeight_of_mem_exceptionalImages_of_two_le hS hk) hlt hl)
 
 end ComplexOrientation
 
