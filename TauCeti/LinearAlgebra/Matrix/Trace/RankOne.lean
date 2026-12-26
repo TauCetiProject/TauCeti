@@ -22,6 +22,8 @@ two partial traces of `x xᴴ`, for `x = X.vec`, are `(Xᴴ * X)ᵀ` and `X * X�
   partial traces of the rank-one matrix of two vectorized matrices.
 * `Matrix.partialTraceRight_vecMulVec_vec_star`, `Matrix.partialTraceLeft_vecMulVec_vec_star`: the
   two partial traces of `x xᴴ` for `x = X.vec`.
+* `Matrix.partialTraceRight_vecMulVec_vec_transpose_star_eq_mul_conjTranspose`: the partial trace
+  `X * Xᴴ` of `x xᴴ` for the vector `x` of the entries of `X`, `x (i, j) = X i j`.
 -/
 
 public section
@@ -56,5 +58,14 @@ theorem partialTraceRight_vecMulVec_vec_star [NonUnitalNonAssocCommSemiring R] [
 theorem partialTraceLeft_vecMulVec_vec_star [NonUnitalNonAssocSemiring R] [Star R] [Fintype n]
     (X : Matrix m n R) : partialTraceLeft (vecMulVec X.vec (star X.vec)) = X * Xᴴ := by
   rw [star_vec, partialTraceLeft_vecMulVec_vec, ← conjTranspose_transpose, transpose_transpose]
+
+/-- The reduction to the first factor of the rank-one matrix `x xᴴ`, where `x` has the entries of a
+matrix `X`, `x (i, j) = X i j`, is `X * Xᴴ`. If `X` is the square root of a positive semidefinite
+matrix `ρ`, then `X * Xᴴ = ρ`, and `x` is the canonical purification of `ρ`. -/
+theorem partialTraceRight_vecMulVec_vec_transpose_star_eq_mul_conjTranspose
+    [NonUnitalNonAssocSemiring R] [Star R] [Fintype n] (X : Matrix m n R) :
+    partialTraceRight (vecMulVec Xᵀ.vec (star Xᵀ.vec)) = X * Xᴴ := by
+  rw [star_vec, partialTraceRight_vecMulVec_vec, transpose_transpose, transpose_map,
+    ← conjTranspose_transpose, transpose_transpose]
 
 end Matrix

@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Matrix.Entropy
 public import TauCeti.LinearAlgebra.Matrix.Trace.RankOne
 import TauCeti.Analysis.Matrix.GramFactorization
 import TauCeti.Analysis.Matrix.GramFactorization.Uniqueness
-import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 
 /-!
@@ -24,7 +23,9 @@ factor `κ`.
 
 Writing `u` as the column stacking of a matrix `X`, the two reductions of `u uᴴ` are `(Xᴴ * X)ᵀ` and
 `X * Xᴴ`. Hence existence and uniqueness of purifications are those of Gram factorizations, and the
-two reductions, which have the same nonzero eigenvalues, have the same von Neumann entropy.
+two reductions, which have the same nonzero eigenvalues, have the same von Neumann entropy. The
+canonical purification of `ρ` on `ι × ι` has the entries of the square root `√ρ`; it is the case
+`X = √ρ` of `Matrix.partialTraceRight_vecMulVec_vec_transpose_star_eq_mul_conjTranspose`.
 
 Applied to a purification of a density matrix `ρ` of a bipartite system, this converts the
 subadditivity of the entropy into the **Araki–Lieb inequality** `|S(ρ_A) - S(ρ_B)| ≤ S(ρ)`, where
@@ -34,8 +35,6 @@ satisfy the three triangle inequalities. The normalization `Tr ρ = 1` cannot be
 
 ## Main results
 
-* `Matrix.PosSemidef.partialTraceRight_vecMulVec_vec_transpose_sqrt`: the canonical purification,
-  by the square root of `ρ`.
 * `Matrix.exists_partialTraceRight_vecMulVec_star_eq_iff`: `ρ` has a purification on `ι × κ` if and
   only if it is positive semidefinite of rank at most `card κ`.
 * `Matrix.partialTraceRight_vecMulVec_star_eq_iff`: unitary equivalence of purifications.
@@ -54,26 +53,13 @@ satisfy the three triangle inequalities. The normalization `Tr ρ = 1` cannot be
 
 public section
 
-open scoped Kronecker ComplexOrder MatrixOrder
+open scoped Kronecker ComplexOrder
 
 namespace Matrix
 
 variable {𝕜 ι κ : Type*} [RCLike 𝕜] [Fintype ι] [Fintype κ]
 
 /-! ### Existence and uniqueness of purifications -/
-
-/-- **The canonical purification.** A positive semidefinite matrix `ρ` on `ι` is the reduction to
-the first factor of `u uᴴ`, where `u` on `ι × ι` has the entries of the square root of `ρ`,
-`u (i, j) = (√ρ) i j`. -/
-theorem PosSemidef.partialTraceRight_vecMulVec_vec_transpose_sqrt {ρ : Matrix ι ι 𝕜}
-    (hρ : ρ.PosSemidef) :
-    open scoped Classical in
-    Matrix.partialTraceRight (vecMulVec (CFC.sqrt ρ)ᵀ.vec (star (CFC.sqrt ρ)ᵀ.vec)) = ρ := by
-  classical
-  have hs : (CFC.sqrt ρ)ᴴ = CFC.sqrt ρ := (nonneg_iff_posSemidef.1 (CFC.sqrt_nonneg ρ)).1
-  have hT : (CFC.sqrt ρ)ᵀᴴᵀ = (CFC.sqrt ρ)ᴴ := by ext; simp
-  rw [partialTraceRight_vecMulVec_vec_star, transpose_mul, transpose_transpose, hT, hs,
-    CFC.sqrt_mul_sqrt_self ρ hρ.nonneg]
 
 omit [Fintype ι] in
 /-- **Existence of purifications.** A square matrix on `ι` is the reduction to the first factor of
