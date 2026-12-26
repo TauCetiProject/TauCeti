@@ -22,6 +22,7 @@ This file defines the formal `q`-series `Gₖ(q) = -Bₖ / (2k) + ∑_{n ≥ 1} 
 ## Main results
 
 * `TauCeti.constantCoeff_eisensteinGSeries`: the constant term of `Gₖ` is `-Bₖ / (2k)`.
+* `TauCeti.map_eisensteinGSeries`: `Gₖ` is compatible with change of coefficients.
 * `TauCeti.constantCoeff_eisensteinGSeries_two`, `TauCeti.constantCoeff_eisensteinGSeries_four`:
   `G₂(0) = -1/24` and `G₄(0) = 1/240`.
 -/
@@ -58,6 +59,15 @@ theorem coeff_eisensteinGSeries (k n : ℕ) :
 theorem constantCoeff_eisensteinGSeries (k : ℕ) :
     constantCoeff (eisensteinGSeries A k) = algebraMap ℚ A (-bernoulli k / (2 * k)) := by
   simp [eisensteinGSeries_def]
+
+variable {A} in
+/-- The series `Gₖ` is compatible with change of coefficients. -/
+@[simp]
+theorem map_eisensteinGSeries {B : Type*} [CommRing B] [Algebra ℚ B] (f : A →+* B) (k : ℕ) :
+    map f (eisensteinGSeries A k) = eisensteinGSeries B k := by
+  ext n
+  rw [coeff_map, coeff_eisensteinGSeries, coeff_eisensteinGSeries]
+  split_ifs <;> simp
 
 /-- The constant coefficient of `G₂` is `-1/24`. -/
 @[simp high]

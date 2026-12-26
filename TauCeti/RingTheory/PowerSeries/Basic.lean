@@ -87,6 +87,8 @@ coefficients `map f` acts on the constant coefficient.
   `PowerSeries.C_smul_C`: for an `A`-algebra `S`, the values of `algebraMap A⟦X⟧ S⟦X⟧` on the
   variable and on constants, the action of the variable of `A⟦X⟧` on `S⟦X⟧`, and the action of the
   constants of `A⟦X⟧` on those of `S⟦X⟧`.
+* `PowerSeries.map_coeff_C_mul_map_algebraMap`: an `A`-linear map `φ` acts on the coefficients of
+  `x g`, for a constant `x` and a series `g` over `A`, by sending them to those of `φ(x) g`.
 * `PowerSeries.algHom_X`: homomorphisms of `A⟦X⟧`-algebras between power series rings fix `X`.
 * `Polynomial.coeff_coe_eq_zero_of_degree_lt`: a polynomial of degree less than `s`, viewed as a
   power series, has zero coefficients from `s` on.
@@ -517,6 +519,14 @@ theorem C_smul_C (a : A) (s : S) : (C a : A⟦X⟧) • (C s : S⟦X⟧) = C (a 
 @[simp]
 theorem algHom_X (f : S⟦X⟧ →ₐ[A⟦X⟧] T⟦X⟧) : f X = X := by
   simpa using f.commutes X
+
+/-- An `A`-linear map acts on the coefficients of `x g`, for a constant `x` and a power series `g`
+over `A`, through its value at `x`. -/
+theorem map_coeff_C_mul_map_algebraMap {A S T : Type*} [CommSemiring A] [Semiring S] [Semiring T]
+    [Algebra A S] [Algebra A T] (φ : S →ₗ[A] T) (x : S) (g : A⟦X⟧) (n : ℕ) :
+    φ (coeff n (C x * map (algebraMap A S) g)) = coeff n (C (φ x) * map (algebraMap A T) g) := by
+  rw [coeff_C_mul, coeff_C_mul, coeff_map, coeff_map, ← Algebra.commutes, ← Algebra.smul_def,
+    map_smul, Algebra.smul_def, Algebra.commutes]
 
 end AlgebraMap
 
