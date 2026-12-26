@@ -11,11 +11,14 @@ public import Mathlib.LinearAlgebra.Trace
 import Mathlib.Algebra.DirectSum.LinearMap
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
+import Mathlib.LinearAlgebra.Eigenspace.Pi
+import Mathlib.RingTheory.Finiteness.Nilpotent
 import TauCeti.LinearAlgebra.Eigenspace.Decomposition
 import TauCeti.LinearAlgebra.Eigenspace.Involution
 import TauCeti.LinearAlgebra.Eigenspace.Separation
 import TauCeti.LinearAlgebra.FixedSubmodule
 import TauCeti.LinearAlgebra.Trace.Basic
+import TauCeti.LinearAlgebra.Trace.Exchange
 import TauCeti.LinearAlgebra.Trace.Idempotent
 import TauCeti.LinearAlgebra.Vandermonde
 
@@ -42,6 +45,13 @@ positive powers of `f`.
 
 * `Module.End.trace_restrict_mul_maxGenEigenspace`: on the generalized `μ`-eigenspace of `f`,
   `tr (f * Y) = μ * tr Y` for `Y` commuting with `f`.
+* `Module.End.trace_restrict_eq_mul_finrank_of_le_maxGenEigenspace`: on an invariant subspace of
+  the generalized `c`-eigenspace of `b`, the trace of `b` is `c * dim`;
+  `Module.End.trace_restrict_ne_zero_of_le_maxGenEigenspace` is its non-vanishing for `c ≠ 0` on a
+  non-zero subspace, in characteristic zero.
+* `Module.End.trace_restrict_inf_iInf_maxGenEigenspace`: on the part in an invariant subspace `p`
+  of a common generalized eigenspace of a family, the trace of `g` is that of `g|p` on the common
+  generalized eigenspace of the restricted family.
 * `Module.End.trace_restrict_pow_mul_maxGenEigenspace`: on the generalized `μ`-eigenspace of `f`,
   `tr (f ^ l * X) = μ ^ l * tr X` for `X` commuting with `f`.
 * `Module.End.trace_pow_mul_eq_sum`: `tr (f ^ l * X) = ∑ μ ∈ s, μ ^ l * tr (X|V_μ)` over an
@@ -293,5 +303,54 @@ theorem trace_eq_zero_of_involutive_of_finrank_eq_two {f : End K V} (hf : Functi
     finrank_eigenspace_eq_one_of_involutive_of_finrank_eq_two hf hV hc (one_mul 1), hV] at htr
   push_cast at htr
   linear_combination -htr
+
+/-- On a subspace `p` preserved by `b` and contained in the generalized `c`-eigenspace of `b`, the
+trace of `b` is `c * dim p`: there `b - c` is nilpotent if `p` is finite dimensional, and both sides
+are `0` otherwise. -/
+theorem trace_restrict_eq_mul_finrank_of_le_maxGenEigenspace {p : Submodule K V} {b : End K V}
+    {c : K} (hp_le : p ≤ b.maxGenEigenspace c) (h_stable : ∀ x ∈ p, b x ∈ p) :
+    trace K p (b.restrict h_stable) = c * finrank K p := by
+  by_cases hp : FiniteDimensional K p
+  swap
+  · rw [finrank_of_not_finite hp, TauCeti.LinearMap.trace_eq_zero_of_not_finite hp,
+      LinearMap.zero_apply, Nat.cast_zero, mul_zero]
+  have h_nil : IsNilpotent (b.restrict h_stable - c • 1) :=
+    isNilpotent_iff_of_finite.2 fun v ↦ mem_genEigenspace_top.1
+      ((genEigenspace_restrict b p ⊤ c h_stable).ge (hp_le v.property))
+  simpa [sub_eq_zero] using isNilpotent_trace_of_isNilpotent h_nil
+
+/-- If `p ≠ ⊥` is finite dimensional, stable under `b` and contained in the generalized eigenspace
+of `b` for `c ≠ 0`, then `b` has non-zero trace on `p`, in characteristic zero. -/
+theorem trace_restrict_ne_zero_of_le_maxGenEigenspace [CharZero K] {p : Submodule K V}
+    [FiniteDimensional K p] {b : End K V} {c : K} (hc : c ≠ 0) (hp_ne : p ≠ ⊥)
+    (hp_le : p ≤ b.maxGenEigenspace c) (h_stable : ∀ x ∈ p, b x ∈ p) :
+    trace K p (b.restrict h_stable) ≠ 0 := by
+  simp [trace_restrict_eq_mul_finrank_of_le_maxGenEigenspace hp_le h_stable, hc, hp_ne]
+
+end Module.End
+
+namespace Module.End
+
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+
+/-- Let the operators `f i` and `g` preserve a subspace `p`, and let `g` preserve the part of the
+common generalized `θ`-eigenspace of the `f i` lying in `p`. The trace of `g` on that part equals
+the trace of the restriction `g|p` on the common generalized `θ`-eigenspace of the restrictions
+`f i|p`, which is the same subspace seen inside `p`. -/
+theorem trace_restrict_inf_iInf_maxGenEigenspace {ι : Type*} {p : Submodule R M} {f : ι → End R M}
+    {g : End R M} (hf : ∀ i, ∀ x ∈ p, f i x ∈ p) (hg : ∀ x ∈ p, g x ∈ p) (θ : ι → R)
+    (h_stable : ∀ x ∈ p ⊓ ⨅ i, (f i).maxGenEigenspace (θ i),
+      g x ∈ p ⊓ ⨅ i, (f i).maxGenEigenspace (θ i))
+    (h_stable' : ∀ x ∈ ⨅ i, maxGenEigenspace ((f i).restrict (hf i)) (θ i),
+      g.restrict hg x ∈ ⨅ i, maxGenEigenspace ((f i).restrict (hf i)) (θ i)) :
+    trace R ↥(⨅ i, maxGenEigenspace ((f i).restrict (hf i)) (θ i))
+        ((g.restrict hg).restrict h_stable') =
+      trace R ↥(p ⊓ ⨅ i, (f i).maxGenEigenspace (θ i)) (g.restrict h_stable) := by
+  have hU : (p ⊓ ⨅ i, (f i).maxGenEigenspace (θ i)).comap p.subtype =
+      ⨅ i, maxGenEigenspace ((f i).restrict (hf i)) (θ i) := by
+    rw [Submodule.inf_iInf_maxGenEigenspace_of_forall_mapsTo f p hf,
+      Submodule.comap_map_eq_of_injective p.injective_subtype]
+  rw [← trace_restrict_congr hU (g.restrict hg) (fun x hx ↦ h_stable _ hx) h_stable',
+    trace_restrict_restrict inf_le_left h_stable hg]
 
 end Module.End

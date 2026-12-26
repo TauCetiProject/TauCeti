@@ -82,27 +82,6 @@ private theorem frame_loss_le (A : ∀ i, E i →ₗ[𝕜] H) (U : ∀ i, Submod
   rw [← henergy]
   exact pow_le_pow_left₀ (apply_nonneg ..) hnorm 2
 
-private theorem frame_trace_ge (A : ∀ i, E i →ₗ[𝕜] H) {e : ℝ}
-    (hgram : (∑ i, frobenius 𝕜 (E i) (E i) ((A i).adjoint ∘ₗ A i - 1) ^ 2) ≤
-      e * ∑ i, (finrank 𝕜 (E i) : ℝ)) :
-    (1 - √e) * (∑ i, (finrank 𝕜 (E i) : ℝ)) ≤
-      RCLike.re (trace 𝕜 H (∑ i, A i ∘ₗ (A i).adjoint)) := by
-  have htrace : RCLike.re (trace 𝕜 H (∑ i, A i ∘ₗ (A i).adjoint)) =
-      ∑ i, frobenius 𝕜 (E i) H (A i) ^ 2 := by
-    simp only [map_sum, sq_frobenius_eq_re_trace, trace_comp_comm' (A _) (adjoint (A _))]
-  have h := (abs_le.mp
-    (abs_sum_sq_frobenius_comp_starProjection_sub_sum_finrank_le A (fun _ ↦ ⊤))).1
-  simp only [Submodule.starProjection_top, ContinuousLinearMap.coe_id, comp_id, finrank_top] at h
-  let R := ∑ i, (finrank 𝕜 (E i) : ℝ)
-  have hR : 0 ≤ R := sum_nonneg fun _ _ ↦ Nat.cast_nonneg _
-  have hbound : √R * √(∑ i, frobenius 𝕜 (E i) (E i) ((A i).adjoint ∘ₗ A i - 1) ^ 2) ≤
-      √e * R := by
-    calc
-      _ ≤ √R * √(e * R) := by gcongr
-      _ = _ := by rw [Real.sqrt_mul' e hR, mul_left_comm, Real.mul_self_sqrt hR]
-  rw [htrace]
-  linarith only [h, hbound]
-
 private theorem frame_removed_trace_le (A : ∀ i, E i →ₗ[𝕜] H)
     (U : ∀ i, Submodule 𝕜 (E i)) (S : Submodule 𝕜 H) (hS : ∀ i, (U i).map (A i) ≤ S)
     {R e ε : ℝ} (hR : 0 ≤ R) (he : 0 ≤ e) (hε : 0 ≤ ε)
@@ -152,7 +131,9 @@ theorem finrank_orthogonal_iSup_map_le_of_frame_defect (A : ∀ i, E i →ₗ[�
   have hε₀ : 0 ≤ ε := nonneg_of_mul_nonneg_left
     ((sum_nonneg fun _ _ ↦ Nat.cast_nonneg _).trans hremoved) hR
   have hδ : 0 < 1 - √e := sub_pos.2 (by simpa using Real.sqrt_lt_sqrt he₀ he)
-  have hmass := frame_trace_ge A hgram
+  have hmass : (1 - √e) * R ≤ t :=
+    (one_sub_sqrt_mul_sum_finrank_le_sum_sq_frobenius A hgram).trans_eq
+      (re_trace_sum_comp_adjoint_eq_sum_sq_frobenius A univ).symm
   have ht : 0 < t := (mul_pos hδ hR).trans_le hmass
   have htD : 0 < D := by
     by_contra! h

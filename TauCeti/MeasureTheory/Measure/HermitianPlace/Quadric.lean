@@ -15,6 +15,7 @@ import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Constructions.Polish.Units
 import TauCeti.MeasureTheory.Integral.CompactlySupported
+import TauCeti.MeasureTheory.Measure.ContinuousFamily
 import TauCeti.MeasureTheory.Measure.Disintegration.Continuous
 import TauCeti.Probability.Kernel.Randomization
 import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
@@ -70,6 +71,8 @@ quadric `x*Jx = δ⁻¹β`, and the continuity makes the family unique at every 
 * `TauCeti.HermitianPlace.IsDisintegration.integrable_toReal_lintegral`: the fibre integrals are
   integrable over the skew elements, if `μ` is finite on compact sets.
 * `TauCeti.HermitianPlace.IsDisintegration.regular`: the fibres of a disintegration are regular.
+* `TauCeti.HermitianPlace.IsDisintegration.continuous_integral`: the integral of a continuous
+  function of compact support against the fibre at `β` is continuous in `β`.
 * `TauCeti.HermitianPlace.IsDisintegration.unique`: a measure has at most one disintegration
   along a form.
 * `TauCeti.HermitianPlace.IsDisintegration.lintegral_eq_zero`,
@@ -90,6 +93,8 @@ generalises `New.Floors.IntegralPlace.ae_normFiberMeasure_dotProduct_eq`, in
 `src/New/Spanning/Frames/FiberMeasures.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit bc0e48a9c6 (Apache 2.0), which
 descends from grh-lean, from the standard form to every `J`; the proof is different.
+`IsDisintegration.continuous_integral` is `New.Floors.Place.IsDisintegration.continuous_integral` in
+the same file, proved here from the general `TauCeti.continuous_integral_of_continuous_lintegral`.
 -/
 
 public section
@@ -249,6 +254,22 @@ theorem IsDisintegration.regular [PolishSpace A] [BorelSpace A] {J : Matrix ι �
     (β : skewAdjoint A) : (l β).Regular :=
   have := isFiniteMeasureOnCompacts_of_lintegral_lt_top fun f ↦ hl.lintegral_lt_top f β
   Measure.Regular.of_sigmaCompactSpace_of_isLocallyFiniteMeasure _
+
+/-- A continuous function of compact support is integrable against each fibre of a
+disintegration. -/
+theorem IsDisintegration.integrable_of_hasCompactSupport [OpensMeasurableSpace (ι → A)]
+    {E : Type*} [NormedAddCommGroup E] {J : Matrix ι ι A} {μ : Measure (ι → A)}
+    {l : skewAdjoint A → Measure (ι → A)} (hl : P.IsDisintegration J μ l) {f : (ι → A) → E}
+    (hf : Continuous f) (hs : HasCompactSupport f) (β : skewAdjoint A) : Integrable f (l β) :=
+  integrable_of_forall_lintegral_lt_top (hl.lintegral_lt_top · β) hf hs
+
+/-- For a continuous function `f` of compact support with values in `ℝ` or `ℂ` (or any `RCLike`
+field), the integral of `f` against the fibre at `β` of a disintegration is continuous in `β`. -/
+theorem IsDisintegration.continuous_integral [OpensMeasurableSpace (ι → A)]
+    {J : Matrix ι ι A} {μ : Measure (ι → A)} {l : skewAdjoint A → Measure (ι → A)}
+    (hl : P.IsDisintegration J μ l) {𝕜 : Type*} [RCLike 𝕜] {f : (ι → A) → 𝕜} (hf : Continuous f)
+    (hs : HasCompactSupport f) : Continuous fun β ↦ ∫ x, f x ∂l β :=
+  continuous_integral_of_continuous_lintegral hl.lintegral_lt_top hl.continuous_lintegral hf hs
 
 /-- **Disintegrations are unique**: two families that disintegrate the same measure along the
 same form agree at every skew element. -/

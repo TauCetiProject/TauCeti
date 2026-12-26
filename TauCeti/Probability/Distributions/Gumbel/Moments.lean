@@ -85,7 +85,7 @@ theorem variance_id_gumbelMeasure (hs : 0 < s) (m : ℝ) :
     calc
       variance id (logisticMeasure 0 s) =
           variance id ((μ.prod μ).map fun z : ℝ × ℝ => z.1 - z.2) := by
-            rw [map_sub_prod_gumbelMeasure hs m m, sub_self]
+            rw [map_sub_prod_gumbelMeasure m m s, sub_self]
       _ = variance (fun z : ℝ × ℝ => z.1 - z.2) (μ.prod μ) :=
         variance_id_map (by fun_prop)
       _ = variance (fun z : ℝ × ℝ => z.1) (μ.prod μ) +

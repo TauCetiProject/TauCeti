@@ -42,13 +42,16 @@ This file localizes the single-circle proximity identities, bounds, and radial c
 * `ContinuousOn.continuousAt_proximity_top`: local radial continuity of
   `ValueDistribution.proximity g ⊤` at `R` when `g` is continuous on a neighbourhood of
   `sphere 0 |R|` (including across interior poles and boundary zeros).
+* `ContinuousOn.continuousOn_proximity_top`: continuity of `ValueDistribution.proximity g ⊤` on a
+  set `s` of nonnegative radii when `g` is continuous on the union of the circles about `0` with
+  radii in `s`, such as `[0, R]` for `g` continuous on `closedBall 0 R`.
 
 ## Implementation notes
 
 The arithmetic and reciprocal statements localize the global theorems in
 `Mathlib.Analysis.Complex.ValueDistribution.Proximity.Basic` (by Stefan Kebekus) from `Meromorphic`
-on `ℂ` to circle integrability and `MeromorphicOn` on `sphere 0 |r|`. Local radial continuity
-delegates to `ContinuousOn.continuousAt_circleAverage`.
+on `ℂ` to circle integrability and `MeromorphicOn` on `sphere 0 |r|`. Radial continuity delegates to
+`ContinuousOn.continuousAt_circleAverage` and `ContinuousOn.circleAverage`.
 
 ## References
 
@@ -269,6 +272,16 @@ theorem ContinuousOn.continuousAt_proximity_top {E : Type*} [NormedAddCommGroup 
     ContinuousAt (ValueDistribution.proximity g ⊤) R := by
   rw [ValueDistribution.proximity_top]
   exact (continuous_posLog.comp_continuousOn hg.norm).continuousAt_circleAverage hs
+
+/-- If `g : ℂ → E` is continuous on the union of the circles about `0` whose radii belong to a set
+`s` of nonnegative numbers, then its Nevanlinna proximity function `ValueDistribution.proximity g ⊤`
+is continuous on `s`. -/
+theorem ContinuousOn.continuousOn_proximity_top {E : Type*} [NormedAddCommGroup E]
+    {g : ℂ → E} {s : Set ℝ} (hg : ContinuousOn g {z | ‖z‖ ∈ s}) (hs : ∀ r ∈ s, 0 ≤ r) :
+    ContinuousOn (ValueDistribution.proximity g ⊤) s := by
+  rw [ValueDistribution.proximity_top]
+  exact ContinuousOn.circleAverage
+    (by simpa [Function.comp_def] using continuous_posLog.comp_continuousOn hg.norm) hs
 
 -- `z ↦ z⁻¹` has an interior pole at `0`, yet `proximity (·⁻¹) ⊤` is continuous at `R = 1`.
 example : ContinuousAt (ValueDistribution.proximity (fun z : ℂ ↦ z⁻¹) ⊤) 1 := by

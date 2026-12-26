@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.Global.RayClass.Product
 public import TauCeti.NumberTheory.NumberField.Global.RayClass.Residue.Basic
 import TauCeti.Algebra.Group.Units.Prod
+import TauCeti.RingTheory.Ideal.Quotient.Coprime
 
 /-!
 # Residue units at a product of moduli
@@ -21,9 +22,14 @@ a residue unit modulo `𝔮 * 𝔣` with its two reductions. Only the finite par
 * `IsCoprime.extendResidueUnit` embeds the units modulo the first factor by setting the second
   component to one. `IsCoprime.mk_eq_extendResidueUnit_iff` characterises the integral
   representatives of the image by two simultaneous congruences.
+* `IsCoprime.range_extendResidueUnit`: the image of extension by one is the kernel of reduction to
+  the second factor.
 * `IsCoprime.finiteUnitsMap_extendResidueUnit` shows that extension by one commutes with
   reduction in the first factor. In particular this applies to the levels `(pⁿ) * 𝔣` when
   `p` is nonzero and `𝔣` has finite part coprime to `(p)`.
+* `IsCoprime.exists_coe_eq_span_singleton_and_isTotallyPositive_and_sub_one_mem_and_mk_eq`:
+  every residue unit modulo the first factor is the residue of a totally positive integer that is
+  one modulo the second factor and generates an ideal prime to the product.
 -/
 
 public noncomputable section
@@ -100,6 +106,18 @@ theorem eq_extendResidueUnit_iff (w : (𝓞 K ⧸ (𝔮 * 𝔣).finitePart)ˣ)
   rw [← hc.finiteUnitsMulEquiv.injective.eq_iff, extendResidueUnit_apply,
     MulEquiv.apply_symm_apply, finiteUnitsMulEquiv_apply, Prod.mk.injEq]
 
+/-- The image of extension by one consists of the residue units that reduce to one at the second
+factor. -/
+theorem range_extendResidueUnit :
+    hc.extendResidueUnit.range =
+      (finiteUnitsMap (Modulus.dvd_iff.mp (𝔣.dvd_mul_left 𝔮)).1).ker := by
+  ext w
+  rw [MonoidHom.mem_range, MonoidHom.mem_ker]
+  constructor
+  · rintro ⟨u, rfl⟩
+    exact hc.finiteUnitsMap_extendResidueUnit_right u
+  · exact fun hw ↦ ⟨_, ((hc.eq_extendResidueUnit_iff w _).mpr ⟨rfl, hw⟩).symm⟩
+
 /-- Reduction at the first factor recovers the input, so extension by one is injective. -/
 theorem extendResidueUnit_injective : Function.Injective hc.extendResidueUnit :=
   Function.LeftInverse.injective (finiteUnitsMap_extendResidueUnit_left hc)
@@ -120,6 +138,28 @@ theorem mk_eq_extendResidueUnit_iff (u : (𝓞 K ⧸ 𝔮.finitePart)ˣ) (a : �
       (Ideal.Quotient.factor_mk _ _)))
     (Eq.congr_left ((Ideal.quotientMulEquivQuotientProd_snd _ _ hc _).trans
       (Ideal.Quotient.factor_mk _ _)))
+
+include hc in
+/-- **Generators with a prescribed residue exist.** If `𝔮` and `𝔣` have coprime finite parts, every
+residue unit `u` of `𝔮` is the residue of some totally positive `α` in `𝓞 K` congruent to one modulo
+`𝔣.finitePart` and generating a nonzero ideal prime to `𝔮 * 𝔣`. -/
+theorem exists_coe_eq_span_singleton_and_isTotallyPositive_and_sub_one_mem_and_mk_eq
+    (u : (𝓞 K ⧸ 𝔮.finitePart)ˣ) :
+    ∃ (J : integralIdealsPrimeTo (𝔮 * 𝔣)) (α : 𝓞 K), (J : Ideal (𝓞 K)) = Ideal.span {α} ∧
+      IsTotallyPositive (α : K) ∧ α - 1 ∈ 𝔣.finitePart ∧
+        Ideal.Quotient.mk 𝔮.finitePart α = u := by
+  -- A nonzero totally positive representative of the extension of `u` by one.
+  obtain ⟨β, hβ⟩ :=
+    Ideal.Quotient.mk_surjective (hc.extendResidueUnit u : 𝓞 K ⧸ (𝔮 * 𝔣).finitePart)
+  obtain ⟨α, hα0, hαβ, hpos⟩ := exists_isTotallyPositive_sub_mem (𝔮 * 𝔣).finitePart_ne_bot β
+  have hα : Ideal.Quotient.mk (𝔮 * 𝔣).finitePart α = hc.extendResidueUnit u :=
+    (Ideal.Quotient.eq.mpr hαβ).trans hβ
+  have hprime : (𝔮 * 𝔣).IsCoprimeTo (Ideal.span {α}) :=
+    Modulus.isCoprimeTo_iff_sup_eq_top.mpr ⟨by rwa [Ne, Ideal.span_singleton_eq_bot],
+      Ideal.Quotient.isUnit_mk_iff.mp (hα ▸ (hc.extendResidueUnit u).isUnit)⟩
+  obtain ⟨hu, hα₁⟩ := (hc.mk_eq_extendResidueUnit_iff u α).mp hα
+  exact ⟨⟨_, Modulus.mem_integralIdealsPrimeTo.mpr hprime⟩, α, rfl, hpos,
+    (Ideal.Quotient.mk_eq_one_iff_sub_mem α).mp hα₁, hu⟩
 
 /-- Extension by one commutes with reduction of the varying factor. -/
 @[simp] theorem finiteUnitsMap_extendResidueUnit (hr : IsCoprime 𝔯.finitePart 𝔣.finitePart)

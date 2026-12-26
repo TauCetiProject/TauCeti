@@ -22,8 +22,10 @@ so leafwise paths are named as a predicate on curves.
 
 This file collects the basic properties of leafwise paths. A leafwise path stays in one leaf,
 leafwise paths depend only on their values on `[0, 1]`, and being a leafwise path is a local
-property on `[0, 1]`. Constant paths, reparametrizations `γ ∘ φ` by `C¹` maps of `[0, 1]` into
-itself, and the reverse `t ↦ γ (1 - t)` of a leafwise path are leafwise.
+property on `[0, 1]`: a curve is a leafwise path exactly when it is leafwise at every time of
+`[0, 1]` (`TauCeti.Foliation.IsLeafwiseAt`), a condition on the curve near that time. Constant
+paths, reparametrizations `γ ∘ φ` by `C¹` maps of `[0, 1]` into itself, and the reverse
+`t ↦ γ (1 - t)` of a leafwise path are leafwise.
 
 Leafwise paths are closed under concatenation: if `γ₁` ends where `γ₂` starts, then
 `TauCeti.curveConcatIcc γ₁ γ₂`, which runs through `γ₁` and then `γ₂` after reparametrizing both by
@@ -39,7 +41,8 @@ joined by a tangent curve is an equivalence relation, and a chain of tangent cur
   tangent curve.
 * `TauCeti.Foliation.IsLeafwisePath.sameLeaf`: the points of a leafwise path on `[0, 1]` lie on one
   leaf.
-* `TauCeti.Foliation.isLeafwisePath_of_forall_eventuallyEq`: being a leafwise path is a local
+* `TauCeti.Foliation.isLeafwisePath_iff_forall_isLeafwiseAt` and
+  `TauCeti.Foliation.isLeafwisePath_of_forall_eventuallyEq`: being a leafwise path is a local
   property on `[0, 1]`.
 * `TauCeti.Foliation.isLeafwisePath_const`, `TauCeti.Foliation.IsLeafwisePath.comp` and
   `TauCeti.Foliation.IsLeafwisePath.reverse`: constant paths, reparametrized leafwise paths and
@@ -102,19 +105,47 @@ theorem IsLeafwisePath.mapsTo_leaf (hγ : F.IsLeafwisePath γ) :
     MapsTo γ (Icc 0 1) (F.leaf (γ 0)) :=
   fun _ ht ↦ mem_leaf.2 (hγ.sameLeaf (left_mem_Icc.2 zero_le_one) ht)
 
+variable (F) in
+/-- A curve `c` is leafwise at the time `t` if it is `C¹` within `[0, 1]` at `t`, with velocity
+within `[0, 1]` tangent to `F` there. A curve is a leafwise path exactly when it is leafwise at
+every time of `[0, 1]` (`TauCeti.Foliation.isLeafwisePath_iff_forall_isLeafwiseAt`). -/
+def IsLeafwiseAt (c : ℝ → M) (t : ℝ) : Prop :=
+  ContMDiffWithinAt 𝓘(ℝ, ℝ) I 1 c (Icc 0 1) t ∧
+    curveVelocityWithin I c (Icc 0 1) t ∈ F.distribution (c t)
+
+/-- Unfolds `TauCeti.Foliation.IsLeafwiseAt`. -/
+theorem isLeafwiseAt_iff {c : ℝ → M} {t : ℝ} : F.IsLeafwiseAt c t ↔
+    ContMDiffWithinAt 𝓘(ℝ, ℝ) I 1 c (Icc 0 1) t ∧
+      curveVelocityWithin I c (Icc 0 1) t ∈ F.distribution (c t) :=
+  Iff.rfl
+
+/-- A curve is a leafwise path exactly when it is leafwise at every time of `[0, 1]`. -/
+theorem isLeafwisePath_iff_forall_isLeafwiseAt {c : ℝ → M} :
+    F.IsLeafwisePath c ↔ ∀ t ∈ Icc (0 : ℝ) 1, F.IsLeafwiseAt c t :=
+  ⟨fun hc t ht ↦ ⟨hc.contMDiffOn t ht, hc.curveVelocityWithin_mem ht⟩,
+    fun h ↦ .of_contMDiffOn (fun t ht ↦ (h t ht).1) fun t ht ↦ (h t ht).2⟩
+
+/-- A leafwise path is leafwise at every time of `[0, 1]`. -/
+theorem IsLeafwisePath.isLeafwiseAt {c : ℝ → M} (hc : F.IsLeafwisePath c) {t : ℝ}
+    (ht : t ∈ Icc (0 : ℝ) 1) : F.IsLeafwiseAt c t :=
+  isLeafwisePath_iff_forall_isLeafwiseAt.1 hc t ht
+
+/-- Being leafwise at a time `t` of `[0, 1]` depends only on the curve near `t` within `[0, 1]`. -/
+theorem IsLeafwiseAt.congr {c c' : ℝ → M} {t : ℝ} (h : F.IsLeafwiseAt c t)
+    (hc : c' =ᶠ[𝓝[Icc 0 1] t] c) (ht : t ∈ Icc (0 : ℝ) 1) : F.IsLeafwiseAt c' t := by
+  have hct : c' t = c t := hc.eq_of_nhdsWithin ht
+  refine ⟨h.1.congr_of_eventuallyEq hc hct, ?_⟩
+  rw [hc.curveVelocityWithin_eq (I := I) hct, hct]
+  exact h.2
+
 /-- **Being a leafwise path is a local property on `[0, 1]`.** A curve which agrees near every
 parameter of `[0, 1]`, within `[0, 1]`, with some leafwise path is a leafwise path. -/
 theorem isLeafwisePath_of_forall_eventuallyEq {c : ℝ → M}
     (h : ∀ t ∈ Icc (0 : ℝ) 1, ∃ γ : ℝ → M, F.IsLeafwisePath γ ∧ c =ᶠ[𝓝[Icc 0 1] t] γ) :
-    F.IsLeafwisePath c := by
-  have key (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : ContMDiffWithinAt 𝓘(ℝ, ℝ) I 1 c (Icc 0 1) t ∧
-      curveVelocityWithin I c (Icc 0 1) t ∈ F.distribution (c t) := by
-    obtain ⟨γ, hγ, hcγ⟩ := h t ht
-    have hct : c t = γ t := hcγ.eq_of_nhdsWithin ht
-    refine ⟨(hγ.contMDiffOn t ht).congr_of_eventuallyEq hcγ hct, ?_⟩
-    rw [hcγ.curveVelocityWithin_eq (I := I) hct, hct]
-    exact hγ.curveVelocityWithin_mem ht
-  exact .of_contMDiffOn (fun t ht ↦ (key t ht).1) fun t ht ↦ (key t ht).2
+    F.IsLeafwisePath c :=
+  isLeafwisePath_iff_forall_isLeafwiseAt.2 fun t ht ↦
+    have ⟨_, hγ, hcγ⟩ := h t ht
+    (hγ.isLeafwiseAt ht).congr hcγ ht
 
 /-- Leafwise paths depend only on their values on `[0, 1]`. -/
 theorem IsLeafwisePath.congr (hγ : F.IsLeafwisePath γ) {γ' : ℝ → M}

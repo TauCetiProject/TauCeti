@@ -364,13 +364,8 @@ Lévy–Khintchine triplet. -/
 theorem IsInfinitelyDivisible.exists_hasLevyTriplet {μ : Measure ℝ} (h : IsInfinitelyDivisible μ) :
     ∃ T : LevyTriplet, HasLevyTriplet μ T := by
   have := h.isProbabilityMeasure
-  -- Roots `ν n` of `μ` for `n ≥ 1`; `ν 0 = μ` is a placeholder.
-  have hex (n : ℕ) : ∃ ν : Measure ℝ, IsProbabilityMeasure ν ∧ (0 < n → iidSumLaw ν n = μ) := by
-    rcases n.eq_zero_or_pos with rfl | hn
-    · exact ⟨μ, inferInstance, fun h0 ↦ absurd h0 (lt_irrefl 0)⟩
-    · obtain ⟨ν, hν, hroot⟩ := h.exists_iidSumLaw_eq hn
-      exact ⟨ν, hν, fun _ ↦ hroot⟩
-  choose ν hν hroot using hex
+  -- Roots `ν n` of `μ` for `n ≥ 1`; `ν 0` is a placeholder.
+  obtain ⟨ν, hν, hroot⟩ := h.exists_seq_iidSumLaw_eq
   -- The compound Poisson triplet with jump measure `n • ν n` has exponent `n (φ_{ν n} - 1)`.
   have hexp (n : ℕ) : (LevyTriplet.compoundPoisson ((n : ℝ≥0) • ν n)).exponent =
       fun t ↦ n * (charFun (ν n) t - 1) :=

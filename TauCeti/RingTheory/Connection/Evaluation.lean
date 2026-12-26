@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.Connection.BaseChange
 public import TauCeti.RingTheory.Connection.Contraction
 public import Mathlib.RingTheory.Kaehler.Basic
+import TauCeti.RingTheory.Kaehler.Basic
 
 /-!
 # Evaluation of connections on derivations
@@ -14,7 +16,9 @@ public import Mathlib.RingTheory.Kaehler.Basic
 Contracting the one-forms of a Kähler-valued connection against a derivation gives the
 covariant derivative on the module. `TauCeti.ModuleConnection.evalDerivation` is linear in
 the derivation over the algebra and linear in the section over the base. Its Leibniz rule
-identifies the correction term for multiplying a section by a scalar.
+identifies the correction term for multiplying a section by a scalar. Under base change along
+compatible derivations, evaluation on `1 ⊗ m` equals `1 ⊗ c.evalDerivation D_A m`
+(`evalDerivation_baseChange_one_tmul`).
 
 ## References
 
@@ -78,5 +82,32 @@ theorem IsHorizontal.evalDerivation
     c'.evalDerivation D (f m) = f (c.evalDerivation D m) := by
   rw [evalDerivation_eq_contract, evalDerivation_eq_contract]
   exact hf.contract _ m
+
+section BaseChange
+
+open TensorProduct
+
+/-- Covariant derivative of a base-changed Kähler connection on `1 ⊗ₜ m` along compatible
+derivations `D_A` and `D_B`. -/
+theorem evalDerivation_baseChange_one_tmul {S B : Type*} [CommRing S] [CommRing B]
+    [Algebra S B] [Algebra R S] [Algebra R B] [Algebra A B]
+    [IsScalarTower R S B] [IsScalarTower R A B]
+    (c : ModuleConnection (KaehlerDifferential.D R A) M)
+    (D_A : Derivation R A A) (D_B : Derivation S B B)
+    (hD : ∀ a : A, D_B (algebraMap A B a) = algebraMap A B (D_A a)) (m : M) :
+    (c.baseChange (KaehlerDifferential.D S B)
+      ((KaehlerDifferential.map R S A B).liftBaseChange B)
+      (fun a ↦ by simp)).evalDerivation D_B ((1 : B) ⊗ₜ[A] m) =
+      (1 : B) ⊗ₜ[A] c.evalDerivation D_A m := by
+  rw [evalDerivation_eq_contract, evalDerivation_eq_contract]
+  refine contract_baseChange_one_tmul (S := S) c _ _ _ D_A.liftKaehlerDifferential
+    D_B.liftKaehlerDifferential (fun ω ↦ ?_) m
+  simp only [LinearMap.liftBaseChange_tmul, one_smul]
+  induction ω using KaehlerDifferential.inductionOn with
+  | D a => simp [hD a]
+  | smul a ω ih => simp [Algebra.smul_def, ih]
+  | add ω₁ ω₂ ih₁ ih₂ => simp [map_add, ih₁, ih₂]
+
+end BaseChange
 
 end TauCeti.ModuleConnection

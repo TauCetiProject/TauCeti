@@ -34,17 +34,22 @@ is the supremum of the weighted coefficients of positive degree,
 
 `β_B(r) = sup_{m ≥ 1} ‖bₘ‖ rᵐ` (`PowerSeries.colemanMajorant`),
 
-that is, for `r ≥ 0`, the Gauss norm of `B - B(0)` at radius `r`.
+that is, the Gauss norm of `B - B(0)` at radius `r` (`PowerSeries.colemanMajorant_eq_gaussNorm`).
 
-If `B` is restricted at the radius `r`, the supremum is finite, so every weighted
-coefficient `‖bₘ‖ rᵐ` with `m ≥ 1` is bounded by `β_B(r)`
-(`PowerSeries.norm_coeff_succ_mul_pow_le_colemanMajorant`). If `B` is restricted at a radius
-`s > 0`, then `β_B` is monotone on `[0, s]` and, since the constant term is omitted,
-`β_B(r) ≤ (r / s) β_B(s)` for `0 ≤ r ≤ s`; so `β_B(r)` tends to zero with `r`
-(`PowerSeries.tendsto_colemanMajorant`). Composed with a Newton majorant `ρ` of
-`F`, the products `∏ i < k, β_B(ρᵢ)` therefore again form the coefficient bounds of an entire
-series. In Coleman's construction, these products bound the coefficients of the spectral
-transform `D(B, F)`, which is therefore entire.
+If the weighted coefficients `‖bₘ‖ rᵐ` are bounded above (`PowerSeries.HasGaussNorm`), for instance
+if `B` is restricted at the radius `r` (`TauCeti.PowerSeries.hasGaussNorm_of_isRestricted`), each of
+them with `m ≥ 1` is at most `β_B(r)` (`PowerSeries.norm_coeff_succ_mul_pow_le_colemanMajorant`). If
+they are bounded above at a radius `s`, then `β_B` is monotone on `[0, s]` and, since the constant
+term is omitted, `β_B(r) ≤ (|r| / s) β_B(s)` for `|r| ≤ s`
+(`PowerSeries.colemanMajorant_le_div_mul`).
+
+For every power series `B`, `β_B(r)` tends to zero with `r` (`PowerSeries.tendsto_colemanMajorant`):
+on each side of `0`, either the weighted coefficients are bounded at some nonzero radius, and a
+linear bound holds near `0`, or they are unbounded at every nonzero radius, and `β_B` takes the junk
+value `0` there (`PowerSeries.colemanMajorant_of_not_hasGaussNorm`). Composed with a Newton majorant
+`ρ` of `F`, the products `∏ i < k, β_B(ρᵢ)` therefore again form the coefficient bounds of an entire
+series. In Coleman's construction, `B` is entire, so these products bound the coefficients of the
+spectral transform `D(B, F)`, which is therefore entire.
 
 ## Main definitions
 
@@ -61,9 +66,10 @@ transform `D(B, F)`, which is therefore entire.
 * `PowerSeries.norm_coeff_succ_mul_pow_le_colemanMajorant` and
   `PowerSeries.colemanMajorant_le`: `β_B(r)` is the least upper bound of the weighted
   coefficients of positive degree.
-* `PowerSeries.monotoneOn_colemanMajorant` and `PowerSeries.colemanMajorant_le_div_mul`:
-  monotonicity, and the linear bound near `0`.
-* `PowerSeries.tendsto_colemanMajorant`: `β_B(ρᵢ) → 0` whenever `ρᵢ → 0` with `ρᵢ ≥ 0`.
+* `PowerSeries.monotoneOn_colemanMajorant`, `PowerSeries.colemanMajorant_mul_right_le` and
+  `PowerSeries.colemanMajorant_le_div_mul`: monotonicity, scaling of the radius by a factor in
+  `[0, 1]`, and the linear bound near `0`.
+* `PowerSeries.tendsto_colemanMajorant`: `β_B(ρᵢ) → 0` whenever `ρᵢ → 0`.
 * `PowerSeries.norm_coeff_trunc_le_prod` and
   `PowerSeries.norm_coeff_trunc_succ_mul_pow_le_colemanMajorant`: truncations of `F` and `B`
   obey the same Newton and Coleman majorants.
@@ -185,25 +191,25 @@ theorem IsEntire.exists_newtonMajorant_mul {G : R⟦X⟧} (hF : F.IsEntire) (hG 
   simpa [coeff_mul, abs_of_nonneg hsum] using hρFG j
 
 /-- Truncation preserves a Newton majorant: `‖coeff j (trunc b F)‖ ≤ ∏ i < j, ρ i` whenever
-`‖coeff j F‖ ≤ ∏ i < j, ρ i` for all `j` and `ρ` is nonnegative. -/
-theorem norm_coeff_trunc_le_prod {ρ : ℕ → ℝ} (hρ₀ : ∀ i, 0 ≤ ρ i)
+`‖coeff j F‖ ≤ ∏ i < j, ρ i` for all `j`. -/
+theorem norm_coeff_trunc_le_prod {ρ : ℕ → ℝ}
     (hF : ∀ j, ‖coeff j F‖ ≤ ∏ i ∈ range j, ρ i) (b j : ℕ) :
     ‖(trunc b F).coeff j‖ ≤ ∏ i ∈ range j, ρ i := by
   rw [coeff_trunc]
   split_ifs
   · exact hF j
-  · simpa using prod_nonneg fun i _ ↦ hρ₀ i
+  · simpa using (norm_nonneg _).trans (hF j)
 
 end NewtonMajorant
 
 section ColemanMajorant
 
 /-- The **Coleman majorant** `β_B(r) = sup_{m ≥ 1} ‖bₘ‖ rᵐ` of a power series `B = ∑ bₘ Tᵐ` at the
-radius `r`. For `r ≥ 0` it is the Gauss norm of `B - B(0)`
+radius `r`. It is the Gauss norm of `B - B(0)`
 (`PowerSeries.colemanMajorant_eq_gaussNorm`). It is a genuine supremum whenever the weighted
 coefficients `‖bₘ‖ rᵐ` are bounded above, for instance when `B` is restricted at the radius `r`
-(`PowerSeries.norm_coeff_succ_mul_pow_le_colemanMajorant`); only for an unbounded family does it
-take the junk value `0` of an unbounded real supremum. -/
+(`TauCeti.PowerSeries.hasGaussNorm_of_isRestricted`); only for an unbounded family does it take the
+junk value `0` of an unbounded real supremum (`PowerSeries.colemanMajorant_of_not_hasGaussNorm`). -/
 noncomputable def colemanMajorant (B : R⟦X⟧) (r : ℝ) : ℝ :=
   ⨆ m : ℕ, ‖coeff (m + 1) B‖ * r ^ (m + 1)
 
@@ -212,126 +218,160 @@ theorem colemanMajorant_def (B : R⟦X⟧) (r : ℝ) :
     colemanMajorant B r = ⨆ m : ℕ, ‖coeff (m + 1) B‖ * r ^ (m + 1) :=
   (rfl)
 
-/-- The Coleman majorant at a nonnegative radius is nonnegative. -/
-theorem colemanMajorant_nonneg (B : R⟦X⟧) {r : ℝ} (hr : 0 ≤ r) : 0 ≤ colemanMajorant B r :=
-  Real.iSup_nonneg fun _ ↦ by positivity
+/-- The Coleman majorant at the radius `0` vanishes. -/
+@[simp]
+theorem colemanMajorant_zero_right (B : R⟦X⟧) : colemanMajorant B 0 = 0 := by
+  simp [colemanMajorant_def]
 
-/-- At a nonnegative radius, the Coleman majorant of `B` is the Gauss norm of `B - B(0)`. -/
-theorem colemanMajorant_eq_gaussNorm {r : ℝ} (hr : 0 ≤ r) :
-    colemanMajorant B r = (B - C (coeff 0 B)).gaussNorm norm r := by
-  rw [gaussNorm_eq, colemanMajorant_def]
-  set f : ℕ → ℝ := fun i ↦ ‖coeff i (B - C (coeff 0 B))‖ * r ^ i
-  have hf0 : f 0 = 0 := by simp [f]
-  have hf : (fun m ↦ ‖coeff (m + 1) B‖ * r ^ (m + 1)) = fun m ↦ f (m + 1) :=
-    funext fun m ↦ by simp [f, coeff_C]
-  rw [hf]
-  by_cases hb : BddAbove (range f)
-  · refine le_antisymm (ciSup_le fun m ↦ le_ciSup hb _) (ciSup_le fun i ↦ ?_)
-    cases i with
-    | zero => exact hf0.le.trans (Real.iSup_nonneg fun m ↦ by positivity)
-    | succ m =>
-      exact le_ciSup (f := fun m ↦ f (m + 1))
-        (hb.mono (range_subset_iff.2 fun m ↦ mem_range_self _)) m
-  · -- both suprema take the junk value `0`
-    have hb' : ¬BddAbove (range fun m ↦ f (m + 1)) := fun ⟨M, hM⟩ ↦ hb ⟨max M 0, by
-      rintro _ ⟨i, rfl⟩
-      cases i with
-      | zero => exact hf0.le.trans (le_max_right _ _)
-      | succ m => exact (hM ⟨m, rfl⟩).trans (le_max_left _ _)⟩
-    rw [Real.iSup_of_not_bddAbove hb, Real.iSup_of_not_bddAbove hb']
+/-- The Coleman majorant is nonnegative at every radius, including negative ones. -/
+@[simp]
+theorem colemanMajorant_nonneg (B : R⟦X⟧) (r : ℝ) : 0 ≤ colemanMajorant B r :=
+  -- the weighted coefficient of degree two is nonnegative
+  Real.iSup_nonneg' ⟨1, mul_nonneg (norm_nonneg _) (by simpa using sq_nonneg r)⟩
+
+/-- Where the weighted coefficients of `B` are not bounded above, the Coleman majorant of `B` takes
+the junk value `0`. -/
+theorem colemanMajorant_of_not_hasGaussNorm {r : ℝ} (hB : ¬B.HasGaussNorm norm r) :
+    colemanMajorant B r = 0 := by
+  -- the term of degree zero does not affect boundedness
+  rw [HasGaussNorm, ← Nat.range_of_succ, singleton_union, bddAbove_insert, Function.comp_def] at hB
+  exact (colemanMajorant_def B r).trans (Real.iSup_of_not_bddAbove hB)
 
 /-- The Coleman majorant is at most any bound for the weighted coefficients of positive degree. -/
 theorem colemanMajorant_le {r c : ℝ} (h : ∀ m, ‖coeff (m + 1) B‖ * r ^ (m + 1) ≤ c) :
     colemanMajorant B r ≤ c :=
   ciSup_le h
 
-/-- **The Coleman majorant bounds the coefficients.** If `B` is restricted at the radius `r`, every
-weighted coefficient `‖bₘ‖ rᵐ` of positive degree is at most `β_B(r)`. -/
-theorem norm_coeff_succ_mul_pow_le_colemanMajorant {r : ℝ} (hB : B.IsRestricted r) (m : ℕ) :
+/-- **The Coleman majorant bounds the coefficients.** If the weighted coefficients `‖bₘ‖ rᵐ` are
+bounded above, each of them of positive degree is at most `β_B(r)`. -/
+theorem norm_coeff_succ_mul_pow_le_colemanMajorant {r : ℝ} (hB : B.HasGaussNorm norm r) (m : ℕ) :
     ‖coeff (m + 1) B‖ * r ^ (m + 1) ≤ colemanMajorant B r :=
-  le_ciSup (((isRestricted_iff' _ _).1 hB).bddAbove_range.mono
-    (Set.range_subset_iff.2 fun m ↦ Set.mem_range_self (m + 1))) m
+  le_ciSup (hB.mono (range_subset_iff.2 fun m ↦ mem_range_self (m + 1))) m
 
-/-- The Coleman majorant is monotone in the radius below a radius of restrictedness. -/
-theorem colemanMajorant_le_colemanMajorant {r s : ℝ} (hB : B.IsRestricted s) (hr : 0 ≤ r)
-    (hrs : r ≤ s) : colemanMajorant B r ≤ colemanMajorant B s :=
-  colemanMajorant_le fun m ↦ (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hr hrs _)
+/-- The Coleman majorant of `B` is the Gauss norm of `B - B(0)`. -/
+theorem colemanMajorant_eq_gaussNorm (r : ℝ) :
+    colemanMajorant B r = (B - C (coeff 0 B)).gaussNorm norm r := by
+  have hC : colemanMajorant B r = colemanMajorant (B - C (coeff 0 B)) r := by
+    simp [colemanMajorant_def]
+  rw [hC]
+  by_cases h : (B - C (coeff 0 B)).HasGaussNorm norm r
+  · refine le_antisymm (colemanMajorant_le fun m ↦ le_gaussNorm norm r _ h (m + 1)) ?_
+    rw [gaussNorm_eq]
+    refine ciSup_le fun i ↦ ?_
+    cases i with
+    | zero => simp
+    | succ m => exact norm_coeff_succ_mul_pow_le_colemanMajorant h m
+  · -- both suprema take the junk value `0`
+    rw [colemanMajorant_of_not_hasGaussNorm h, gaussNorm_eq, Real.iSup_of_not_bddAbove h]
+
+/-- If the weighted coefficients of `B` are bounded above at the radius `s`, the Coleman majorant of
+`B` at a radius `r` with `|r| ≤ s` is at most the one at `s`. -/
+theorem colemanMajorant_le_colemanMajorant {r s : ℝ} (hB : B.HasGaussNorm norm s) (hrs : |r| ≤ s) :
+    colemanMajorant B r ≤ colemanMajorant B s :=
+  colemanMajorant_le fun m ↦ (mul_le_mul_of_nonneg_left
+    ((le_abs_self _).trans ((abs_pow r _).trans_le (pow_le_pow_left₀ (abs_nonneg r) hrs _)))
     (norm_nonneg _)).trans (norm_coeff_succ_mul_pow_le_colemanMajorant hB m)
 
 /-- The Coleman majorant of an entire series is monotone on the nonnegative radii. -/
 theorem monotoneOn_colemanMajorant (hB : B.IsEntire) : MonotoneOn (colemanMajorant B) (Ici 0) :=
-  fun _ hr _ _ hrs ↦ colemanMajorant_le_colemanMajorant (hB.isRestricted _) hr hrs
+  fun _ hr _ _ hrs ↦ colemanMajorant_le_colemanMajorant
+    (TauCeti.PowerSeries.hasGaussNorm_of_isRestricted (hB.isRestricted _))
+    ((abs_of_nonneg hr).trans_le hrs)
 
-/-- **Linear bound near zero.** Since the constant term is omitted, `β_B(r) ≤ (r / s) β_B(s)`
-for `0 ≤ r ≤ s` when `B` is restricted at the radius `s > 0`. -/
-theorem colemanMajorant_le_div_mul {r s : ℝ} (hB : B.IsRestricted s) (hs : 0 < s) (hr : 0 ≤ r)
-    (hrs : r ≤ s) : colemanMajorant B r ≤ r / s * colemanMajorant B s := by
+/-- **Scaling the radius.** If the weighted coefficients of `B` are bounded above at the radius `s`,
+of any sign, then `β_B(q s) ≤ q β_B(s)` for `0 ≤ q ≤ 1`, since the constant term is omitted. -/
+theorem colemanMajorant_mul_right_le {q s : ℝ} (hB : B.HasGaussNorm norm s) (hq₀ : 0 ≤ q)
+    (hq₁ : q ≤ 1) : colemanMajorant B (q * s) ≤ q * colemanMajorant B s := by
   refine colemanMajorant_le fun m ↦ ?_
-  have hpow : r ^ (m + 1) ≤ r / s * s ^ (m + 1) :=
-    calc r ^ (m + 1) = r * r ^ m := pow_succ' r m
-      _ ≤ r * s ^ m := by gcongr
-      _ = r / s * s ^ (m + 1) := by field_simp; ring
-  calc ‖coeff (m + 1) B‖ * r ^ (m + 1) ≤ ‖coeff (m + 1) B‖ * (r / s * s ^ (m + 1)) :=
-        mul_le_mul_of_nonneg_left hpow (norm_nonneg _)
-    _ = r / s * (‖coeff (m + 1) B‖ * s ^ (m + 1)) := by ring
-    _ ≤ r / s * colemanMajorant B s :=
+  calc ‖coeff (m + 1) B‖ * (q * s) ^ (m + 1)
+      = q ^ (m + 1) * (‖coeff (m + 1) B‖ * s ^ (m + 1)) := by ring
+    _ ≤ q ^ (m + 1) * colemanMajorant B s :=
         mul_le_mul_of_nonneg_left (norm_coeff_succ_mul_pow_le_colemanMajorant hB m)
-          (div_nonneg hr hs.le)
+          (pow_nonneg hq₀ _)
+    _ ≤ q * colemanMajorant B s :=
+        mul_le_mul_of_nonneg_right (pow_le_of_le_one hq₀ hq₁ m.succ_ne_zero)
+          (colemanMajorant_nonneg B s)
 
-/-- **Decay of the Coleman majorant.** If `B` is restricted at some positive radius, then
-`β_B(ρᵢ)` tends to zero along every nonnegative family of radii `ρᵢ` tending to zero. -/
-theorem tendsto_colemanMajorant {ι : Type*} {l : Filter ι} {ρ : ι → ℝ} {s : ℝ}
-    (hB : B.IsRestricted s) (hs : 0 < s) (hρ0 : ∀ i, 0 ≤ ρ i) (hρ : Tendsto ρ l (𝓝 0)) :
-    Tendsto (fun i ↦ colemanMajorant B (ρ i)) l (𝓝 0) := by
-  have hlin : Tendsto (fun i ↦ ρ i / s * colemanMajorant B s) l (𝓝 0) := by
-    simpa using (hρ.div_const s).mul_const (colemanMajorant B s)
-  refine squeeze_zero' (Eventually.of_forall fun i ↦ colemanMajorant_nonneg B (hρ0 i)) ?_ hlin
-  filter_upwards [hρ.eventually (ge_mem_nhds hs)] with i hi
-  exact colemanMajorant_le_div_mul hB hs (hρ0 i) hi
+/-- **Linear bound near zero.** Since the constant term is omitted, `β_B(r) ≤ (|r| / s) β_B(s)`
+for `|r| ≤ s` when the weighted coefficients of `B` are bounded above at the radius `s`. -/
+theorem colemanMajorant_le_div_mul {r s : ℝ} (hB : B.HasGaussNorm norm s) (hrs : |r| ≤ s) :
+    colemanMajorant B r ≤ |r| / s * colemanMajorant B s := by
+  obtain rfl | hs := ((abs_nonneg r).trans hrs).eq_or_lt
+  · simp [abs_nonpos_iff.1 hrs]
+  have hBr : B.HasGaussNorm norm |r| := hB.of_le norm_nonneg (abs_nonneg r) hrs
+  calc colemanMajorant B r ≤ colemanMajorant B |r| := colemanMajorant_le_colemanMajorant hBr le_rfl
+    _ = colemanMajorant B (|r| / s * s) := by rw [div_mul_cancel₀ _ hs.ne']
+    _ ≤ |r| / s * colemanMajorant B s := colemanMajorant_mul_right_le hB
+        (div_nonneg (abs_nonneg r) hs.le) ((div_le_one hs).2 hrs)
 
-/-- Truncation does not increase the Coleman majorant at a nonnegative radius. -/
-theorem colemanMajorant_trunc_le {r : ℝ} (hB : B.IsRestricted r) (hr : 0 ≤ r) (n : ℕ) :
+/-- **Decay of the Coleman majorant.** The majorants `β_B(ρᵢ)` tend to zero along every family of
+radii `ρᵢ` tending to zero, for every power series `B`: where the weighted coefficients of `B` are
+not bounded above, `β_B` takes the junk value `0`. -/
+theorem tendsto_colemanMajorant {ι : Type*} {l : Filter ι} {ρ : ι → ℝ} (B : R⟦X⟧)
+    (hρ : Tendsto ρ l (𝓝 0)) : Tendsto (fun i ↦ colemanMajorant B (ρ i)) l (𝓝 0) := by
+  -- along each ray, `β_B` is linearly bounded near `0`
+  have key (s : ℝ) : ∃ c δ : ℝ, 0 < δ ∧ ∀ t, 0 ≤ t → t ≤ δ → colemanMajorant B (t * s) ≤ t * c := by
+    by_cases h : ∃ δ, 0 < δ ∧ B.HasGaussNorm norm (δ * s)
+    · obtain ⟨δ, hδ, hb⟩ := h
+      refine ⟨colemanMajorant B (δ * s) / δ, δ, hδ, fun t ht htδ ↦ ?_⟩
+      calc colemanMajorant B (t * s) = colemanMajorant B (t / δ * (δ * s)) := by
+            rw [← mul_assoc, div_mul_cancel₀ _ hδ.ne']
+        _ ≤ t / δ * colemanMajorant B (δ * s) :=
+            colemanMajorant_mul_right_le hb (div_nonneg ht hδ.le) ((div_le_one hδ).2 htδ)
+        _ = t * (colemanMajorant B (δ * s) / δ) := by ring
+    · refine ⟨0, 1, one_pos, fun t ht _ ↦ ?_⟩
+      obtain rfl | ht := ht.eq_or_lt
+      · simp
+      · rw [colemanMajorant_of_not_hasGaussNorm fun hb ↦ h ⟨t, ht, hb⟩, mul_zero]
+  obtain ⟨c₁, δ₁, hδ₁, h₁⟩ := key 1
+  obtain ⟨c₂, δ₂, hδ₂, h₂⟩ := key (-1)
+  have hρ' : Tendsto (fun i ↦ |ρ i|) l (𝓝 0) := by simpa using hρ.abs
+  refine squeeze_zero' (Eventually.of_forall fun i ↦ colemanMajorant_nonneg B _) ?_
+    (by simpa using hρ'.mul_const (max c₁ c₂))
+  filter_upwards [hρ'.eventually (ge_mem_nhds (lt_min hδ₁ hδ₂))] with i hi
+  have hi₀ : 0 ≤ |ρ i| := abs_nonneg _
+  obtain h | h := abs_choice (ρ i)
+  · simpa [h] using (h₁ _ hi₀ (hi.trans (min_le_left _ _))).trans
+      (mul_le_mul_of_nonneg_left (le_max_left c₁ c₂) hi₀)
+  · simpa [h] using (h₂ _ hi₀ (hi.trans (min_le_right _ _))).trans
+      (mul_le_mul_of_nonneg_left (le_max_right c₁ c₂) hi₀)
+
+/-- Truncation does not increase the Coleman majorant at a radius where the weighted
+coefficients of the series are bounded above. -/
+theorem colemanMajorant_trunc_le {r : ℝ} (hB : B.HasGaussNorm norm r) (n : ℕ) :
     colemanMajorant (trunc n B : R⟦X⟧) r ≤ colemanMajorant B r := by
   refine colemanMajorant_le fun m ↦ ?_
   rw [Polynomial.coeff_coe, coeff_trunc]
   split_ifs
   · exact norm_coeff_succ_mul_pow_le_colemanMajorant hB m
-  · simpa using colemanMajorant_nonneg B hr
+  · simp
 
 /-- The weighted coefficients of positive degree of a truncation of `B` are bounded by the
-Coleman majorant of `B` at any nonnegative radius where `B` is restricted. -/
-theorem norm_coeff_trunc_succ_mul_pow_le_colemanMajorant {r : ℝ} (hB : B.IsRestricted r)
-    (hr : 0 ≤ r) (a j : ℕ) :
+Coleman majorant of `B` at any radius where those of `B` are bounded above. -/
+theorem norm_coeff_trunc_succ_mul_pow_le_colemanMajorant {r : ℝ} (hB : B.HasGaussNorm norm r)
+    (a j : ℕ) :
     ‖(trunc a B).coeff (j + 1)‖ * r ^ (j + 1) ≤ colemanMajorant B r := by
   simpa [Polynomial.coeff_coe] using (norm_coeff_succ_mul_pow_le_colemanMajorant
-    (TauCeti.PowerSeries.isRestricted_polynomial (trunc a B)) j).trans
-    (colemanMajorant_trunc_le hB hr a)
+    (TauCeti.PowerSeries.hasGaussNorm_of_isRestricted
+      (TauCeti.PowerSeries.isRestricted_polynomial (trunc a B))) j).trans
+    (colemanMajorant_trunc_le hB a)
 
 /-- **Decay of the tail majorants.** If `B` is restricted at the radius `r`, the Coleman majorants
 of its tails `B - trunc L B`, the suprema `sup_{m ≥ max L 1} ‖bₘ‖ rᵐ`, tend to zero as
 `L → ∞`. -/
 theorem tendsto_colemanMajorant_sub_trunc {r : ℝ} (hB : B.IsRestricted r) :
     Tendsto (fun L ↦ colemanMajorant (B - (trunc L B : R⟦X⟧)) r) atTop (𝓝 0) := by
-  refine tendsto_order.2 ⟨fun ε hε ↦ Eventually.of_forall fun L ↦ ?_, fun ε hε ↦ ?_⟩
-  · -- the majorant of the restricted tail is at least its weighted coefficient of degree two
-    have htail : (B - (trunc L B : R⟦X⟧)).IsRestricted r :=
-      hB.sub (TauCeti.PowerSeries.isRestricted_polynomial _)
-    refine hε.trans_le (le_trans ?_ (norm_coeff_succ_mul_pow_le_colemanMajorant htail 1))
-    exact mul_nonneg (norm_nonneg _) (by simpa using sq_nonneg r)
-  · obtain ⟨J, hJ⟩ := eventually_atTop.1
-      (((isRestricted_iff' _ _).1 hB).eventually (gt_mem_nhds (half_pos hε)))
-    filter_upwards [eventually_ge_atTop J] with L hL
-    refine (colemanMajorant_le fun m ↦ ?_).trans_lt (half_lt_self hε)
-    rw [map_sub, Polynomial.coeff_coe, coeff_trunc]
-    split_ifs with hm
-    · simpa using (half_pos hε).le
-    · rw [sub_zero]
-      exact (hJ _ (by omega)).le
-
-/-- The Coleman majorant at the radius `0` vanishes. -/
-@[simp]
-theorem colemanMajorant_zero_right (B : R⟦X⟧) : colemanMajorant B 0 = 0 := by
-  simp [colemanMajorant_def]
+  refine tendsto_order.2 ⟨fun ε hε ↦ Eventually.of_forall fun L ↦
+    hε.trans_le (colemanMajorant_nonneg _ r), fun ε hε ↦ ?_⟩
+  obtain ⟨J, hJ⟩ := eventually_atTop.1
+    (((isRestricted_iff' _ _).1 hB).eventually (gt_mem_nhds (half_pos hε)))
+  filter_upwards [eventually_ge_atTop J] with L hL
+  refine (colemanMajorant_le fun m ↦ ?_).trans_lt (half_lt_self hε)
+  rw [map_sub, Polynomial.coeff_coe, coeff_trunc]
+  split_ifs with hm
+  · simpa using (half_pos hε).le
+  · rw [sub_zero]
+    exact (hJ _ (by omega)).le
 
 /-- The Coleman majorant ignores the constant term. -/
 @[simp]
@@ -354,7 +394,8 @@ theorem colemanMajorant_X_pow [NormOneClass R] {k : ℕ} (hk : k ≠ 0) {r : ℝ
     · rw [h, norm_one, one_mul]
     · simpa using pow_nonneg hr _
   · simpa using norm_coeff_succ_mul_pow_le_colemanMajorant
-      ((isEntire_X (R := R)).pow (k + 1) |>.isRestricted r) k
+      (TauCeti.PowerSeries.hasGaussNorm_of_isRestricted
+        ((isEntire_X (R := R)).pow (k + 1) |>.isRestricted r)) k
 
 /-- The Coleman majorant of `T` is the radius `r ≥ 0` itself. -/
 @[simp]

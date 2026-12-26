@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Blowup.Tower.RegularPoint
 import TauCeti.AlgebraicGeometry.Blowup.UniversalProperty
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.PrincipalIdealRing
+import TauCeti.AlgebraicGeometry.Scheme.Stalk.Basic
 
 /-!
 # Lifting points of discrete valuation rings along regular point towers
@@ -87,9 +88,7 @@ theorem exists_lift [IsLocallyNoetherian X] (hT : IsRegularPointTower X T)
       rw [Set.image_singleton] at h
       exact h
     obtain ⟨a, ha, ha0⟩ := hs hc
-    have hφ : (Scheme.stalkClosedPointTo (t ≫ T.toBase)).hom a =
-        (Scheme.stalkClosedPointTo t).hom ((T.toBase.stalkMap (t (closedPoint V))).hom a) :=
-      congr($(Scheme.stalkClosedPointTo_comp t T.toBase).hom a)
-    exact ⟨_, fun h ↦ ha ((T.toBase.prop (t (closedPoint V))).map_nonunit a h), hφ ▸ ha0⟩
+    exact ⟨_, fun h ↦ ha ((T.toBase.prop (t (closedPoint V))).map_nonunit a h),
+      Scheme.stalkClosedPointTo_comp_apply t T.toBase a ▸ ha0⟩
 
 end TauCeti.AlgebraicGeometry.BlowupTower.IsRegularPointTower

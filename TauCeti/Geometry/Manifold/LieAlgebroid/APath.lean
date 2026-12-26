@@ -129,12 +129,10 @@ theorem curveVelocityLiftWithin_eqOn (ha : A.IsAPath a) :
 /-- **The base path of an `A`-path is `C²`** on `[0, 1]`: it is `C¹`, and its velocity, the anchor
 of the path, is `C¹`. -/
 theorem contMDiffOn_proj (ha : A.IsAPath a) :
-    ContMDiffOn 𝓘(ℝ) I 2 (fun t ↦ (a t).proj) (Icc 0 1) := by
-  have : IsManifold I ((1 : ℕ) + 1) M := .of_le (n := ∞) (by simp)
-  exact (Manifold.contMDiffOn_succ_iff_contMDiffOn_curveVelocityLiftWithin (n := 1)
-    (uniqueDiffOn_Icc zero_lt_one)).2
-    ⟨ha.contMDiffOn_proj_one.mdifferentiableOn one_ne_zero,
-      ha.contMDiffOn_anchor.congr ha.curveVelocityLiftWithin_eqOn⟩
+    ContMDiffOn 𝓘(ℝ) I 2 (fun t ↦ (a t).proj) (Icc 0 1) :=
+  MDifferentiableOn.contMDiffOn_succ_of_contMDiffOn_curveVelocityLiftWithin (n := 1)
+    (ha.contMDiffOn_proj_one.mdifferentiableOn one_ne_zero)
+    (ha.contMDiffOn_anchor.congr ha.curveVelocityLiftWithin_eqOn)
 
 end IsAPath
 

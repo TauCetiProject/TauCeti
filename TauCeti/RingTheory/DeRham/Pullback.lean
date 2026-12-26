@@ -197,8 +197,9 @@ theorem oneEquiv_pullback (ω : Forms A B 1) :
 theorem pullback_dlogForm (u : Bˣ) :
     pullback f 1 (dlogForm A B u) = dlogForm A C (Units.map f.toMonoidHom u) := by
   apply (oneEquiv C Ω[C⁄A]).injective
-  rw [oneEquiv_pullback, oneEquiv_dlogForm, Derivation.logDeriv_apply, map_smulₛₗ, mapSemilinear_D]
-  simp
+  rw [oneEquiv_pullback, oneEquiv_dlogForm, oneEquiv_dlogForm, RingHom.toMonoidHom_eq_coe,
+    (D A B).logDeriv_map (D A C) (T := mapSemilinear f)
+      (by rw [mapSemilinear_D, AlgHom.toRingHom_eq_coe, RingHom.coe_coe])]
 
 /-- The pullback of a unit's differential along a scalar tower is the logarithmic differential
 of its image, scaled by the source unit. -/
@@ -314,7 +315,6 @@ theorem exteriorPower_map_mapBaseChange_baseChangeEquiv {r : ℕ} (α : Forms R 
         (exteriorPower.baseChangeEquiv A Ω[A⁄R] S r (1 ⊗ₜ α)) =
       pullback (IsScalarTower.toAlgHom R A S) r α := by
   induction α using induction_elementary with
-  | zero => simp
   | add _ _ h h' => simp only [TensorProduct.tmul_add, map_add, h, h']
   | elem c v =>
     rw [pullback_elementary, elementary_def, elementary_def, TensorProduct.tmul_smul,

@@ -5,18 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.Data.PNat.Basic
 public import Mathlib.GroupTheory.Divisible
 
 import Mathlib.Algebra.Category.Grp.Injective
-import Mathlib.Data.Nat.GCD.Basic
+import Mathlib.Data.Nat.Factorization.Induction
 import TauCeti.GroupTheory.Divisible.FactorialRoots
 
 /-!
 # Divisible subgroups and compatible root families
 
-`AddSubgroup.IsDivisible` expresses divisibility of a subgroup without choosing division
-operations.
+`Subgroup.IsRootable` and its additive counterpart `AddSubgroup.IsDivisible` express
+rootability and divisibility of a subgroup without choosing root or division operations.
 
 An `ℕ`-rootable monoid `G` becomes an `ℕ`-divisible additive monoid under `Additive G`:
 `Additive.instIsDivisibleByNat` transfers `IsRootableBy G ℕ` to `IsDivisibleBy (Additive G) ℕ`.
@@ -34,7 +35,8 @@ vanishing on `S` and sending `d` to `c`.
 
 ## Main definitions
 
-* `AddSubgroup.IsDivisible`: a subgroup in which multiplication by every `n ≠ 0` is surjective.
+* `Subgroup.IsRootable`, `AddSubgroup.IsDivisible`: a subgroup in which raising to every power
+  `n ≠ 0` (multiplication by every `n ≠ 0`) is surjective.
 * `Additive.instIsDivisibleByNat`: transfers `IsRootableBy G ℕ` on a monoid `G` to
   `IsDivisibleBy (Additive G) ℕ`.
 * `Multiplicative.instIsRootableByNat`: transfers `IsDivisibleBy A ℕ` on an additive monoid `A` to
@@ -52,65 +54,79 @@ vanishing on `S` and sending `d` to `c`.
   monoid.
 * `TauCeti.exists_apply_one_eq_and_forall_pow_eq_of_isRootableBy_units`: compatible `ℕ+`-indexed
   roots in a group with zero whose unit group is `ℕ`-rootable.
+* `TauCeti.exists_mem_pow_eq_of_forall_prime`: in a monoid, if every element of a set has an
+  `r`-th root in the set for every prime `r`, then it has an `m`-th root in the set for every
+  `m > 0`.
 -/
 
 public section
 
 open Function
 
-namespace AddSubgroup
+namespace Subgroup
 
-section AddGroup
+section Group
 
-variable {A B : Type*} [AddGroup A] [AddGroup B]
+variable {G H : Type*} [Group G] [Group H]
 
-/-- An additive subgroup `D` is **divisible** if every element of `D` is an `n`-fold multiple of
-an element of `D` for every `n ≠ 0`. -/
-def IsDivisible (D : AddSubgroup A) : Prop :=
-  ∀ n : ℕ, n ≠ 0 → ∀ x ∈ D, ∃ y ∈ D, n • y = x
+/-- A subgroup `D` is **rootable** if every element of `D` is an `n`-th power of an element of `D`
+for every `n ≠ 0`. -/
+@[to_additive /-- An additive subgroup `D` is **divisible** if every element of `D` is an
+`n`-fold multiple of an element of `D` for every `n ≠ 0`. -/]
+def IsRootable (D : Subgroup G) : Prop :=
+  ∀ n : ℕ, n ≠ 0 → ∀ x ∈ D, ∃ y ∈ D, y ^ n = x
 
-theorem isDivisible_def {D : AddSubgroup A} :
-    D.IsDivisible ↔ ∀ n : ℕ, n ≠ 0 → ∀ x ∈ D, ∃ y ∈ D, n • y = x :=
+@[to_additive]
+theorem isRootable_def {D : Subgroup G} :
+    D.IsRootable ↔ ∀ n : ℕ, n ≠ 0 → ∀ x ∈ D, ∃ y ∈ D, y ^ n = x :=
   Iff.rfl
 
-/-- A subgroup is divisible exactly when multiplication by every `n ≠ 0` is surjective on it. -/
-theorem isDivisible_iff_surjective_nsmul {D : AddSubgroup A} :
-    D.IsDivisible ↔ ∀ n : ℕ, n ≠ 0 → Surjective fun y : D ↦ n • y := by
+/-- A subgroup is rootable exactly when raising to every power `n ≠ 0` is surjective on it. -/
+@[to_additive /-- A subgroup is divisible exactly when multiplication by every `n ≠ 0` is
+surjective on it. -/]
+theorem isRootable_iff_surjective_pow {D : Subgroup G} :
+    D.IsRootable ↔ ∀ n : ℕ, n ≠ 0 → Surjective fun y : D ↦ y ^ n := by
   refine ⟨fun hD n hn x ↦ ?_, fun hD n hn x hx ↦ ?_⟩
   · obtain ⟨y, hy, hyx⟩ := hD n hn x x.property
     exact ⟨⟨y, hy⟩, Subtype.ext hyx⟩
   · obtain ⟨y, hy⟩ := hD n hn ⟨x, hx⟩
     exact ⟨y, y.property, congrArg Subtype.val hy⟩
 
-/-- A subgroup is divisible exactly when it is `ℕ`-divisible in the sense of Mathlib's
-`IsDivisibleBy`. -/
-theorem isDivisible_iff_isDivisibleBy {D : AddSubgroup A} :
-    D.IsDivisible ↔ IsDivisibleBy D ℕ := by
-  rw [isDivisible_iff_surjective_nsmul, isDivisibleBy_iff_smul_surjective]
+/-- A subgroup is rootable exactly when it is `ℕ`-rootable in the sense of Mathlib's
+`IsRootableBy`. -/
+@[to_additive /-- A subgroup is divisible exactly when it is `ℕ`-divisible in the sense of
+Mathlib's `IsDivisibleBy`. -/]
+theorem isRootable_iff_isRootableBy {D : Subgroup G} :
+    D.IsRootable ↔ IsRootableBy D ℕ := by
+  rw [isRootable_iff_surjective_pow, isRootableBy_iff_pow_surjective]
 
-/-- The whole group is divisible exactly when multiplication by every `n ≠ 0` is surjective. -/
-theorem isDivisible_top_iff :
-    (⊤ : AddSubgroup A).IsDivisible ↔ ∀ n : ℕ, n ≠ 0 → Surjective fun x : A ↦ n • x :=
+/-- The whole group is rootable exactly when raising to every power `n ≠ 0` is surjective. -/
+@[to_additive /-- The whole group is divisible exactly when multiplication by every `n ≠ 0` is
+surjective. -/]
+theorem isRootable_top_iff :
+    (⊤ : Subgroup G).IsRootable ↔ ∀ n : ℕ, n ≠ 0 → Surjective fun x : G ↦ x ^ n :=
   ⟨fun h n hn x ↦ (h n hn x trivial).imp fun _ hy ↦ hy.2,
     fun h n hn x _ ↦ (h n hn x).imp fun _ hy ↦ ⟨trivial, hy⟩⟩
 
-@[simp]
-theorem isDivisible_bot : (⊥ : AddSubgroup A).IsDivisible := fun _ _ x hx ↦
-  ⟨0, zero_mem _, by rw [(mem_bot).1 hx, smul_zero]⟩
+@[to_additive (attr := simp)]
+theorem isRootable_bot : (⊥ : Subgroup G).IsRootable := fun _ _ x hx ↦
+  ⟨1, one_mem _, by rw [(mem_bot).1 hx, one_pow]⟩
 
-namespace IsDivisible
+namespace IsRootable
 
-/-- The image of a divisible subgroup under an additive homomorphism is divisible. -/
-theorem map {D : AddSubgroup A} (hD : D.IsDivisible) (f : A →+ B) : (D.map f).IsDivisible := by
+/-- The image of a rootable subgroup under a group homomorphism is rootable. -/
+@[to_additive /-- The image of a divisible subgroup under an additive homomorphism is
+divisible. -/]
+theorem map {D : Subgroup G} (hD : D.IsRootable) (f : G →* H) : (D.map f).IsRootable := by
   rintro n hn _ ⟨x, hx, rfl⟩
   obtain ⟨y, hy, rfl⟩ := hD n hn x hx
-  exact ⟨f y, mem_map_of_mem f hy, (map_nsmul f n y).symm⟩
+  exact ⟨f y, mem_map_of_mem f hy, (map_pow f y n).symm⟩
 
-end IsDivisible
+end IsRootable
 
-end AddGroup
+end Group
 
-end AddSubgroup
+end Subgroup
 
 namespace Additive
 
@@ -156,6 +172,24 @@ theorem exists_addMonoidHom_eq_zero_and_apply_eq {L A : Type*} [AddCommGroup L] 
 end AddSubgroup
 
 namespace TauCeti
+
+/-- If every element of a set `S` in a monoid has an `r`-th root in `S` for every prime `r`, then
+every element of `S` has an `m`-th root in `S` for every `m > 0`. -/
+@[to_additive /-- If every element of a set `S` in an additive monoid is `r` times an element of
+`S` for every prime `r`, then every element of `S` is `m` times an element of `S` for every
+`m > 0`. -/]
+theorem exists_mem_pow_eq_of_forall_prime {G : Type*} [Monoid G] {S : Set G}
+    (hS : ∀ r : ℕ, r.Prime → ∀ x ∈ S, ∃ y ∈ S, y ^ r = x) {m : ℕ} (hm : 0 < m) :
+    ∀ x ∈ S, ∃ y ∈ S, y ^ m = x := by
+  induction m using Nat.recOnMul with
+  | zero => exact absurd hm (lt_irrefl 0)
+  | one => exact fun x hx ↦ ⟨x, hx, pow_one x⟩
+  | prime r hr => exact hS r hr
+  | mul a b ha hb =>
+    intro x hx
+    obtain ⟨y, hy, rfl⟩ := hb (Nat.pos_of_mul_pos_left hm) x hx
+    obtain ⟨z, hz, rfl⟩ := ha (Nat.pos_of_mul_pos_right hm) y hy
+    exact ⟨z, hz, pow_mul z a b⟩
 
 /-- If no nonzero integer multiple of `d` lies in `ℤ • a`, then any element `c` of a `ℤ`-divisible
 additive commutative group `A` is the value at `d` of an additive homomorphism `L →+ A` sending `a`

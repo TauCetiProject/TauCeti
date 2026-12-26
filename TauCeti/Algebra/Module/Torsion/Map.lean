@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+public import Mathlib.SetTheory.Cardinal.Finite
 import TauCeti.Algebra.Exact.Ladder
 
 /-!
@@ -38,6 +39,8 @@ annihilated by `I`. For a maximal ideal this gives maps on socles over the resid
 ## Main results
 
 * `TauCeti.injective_torsionByMap`, `TauCeti.exact_torsionByMap`: `M[r]` is left exact.
+* `TauCeti.bijective_torsionByMap_of_natCard_le`: an injective map is bijective on `r`-torsion
+  when the target's `r`-torsion is finite and no larger than the source's.
 * `TauCeti.injective_torsionByMap_of_injective_smul`: along an exact sequence `0 → M₁ → M₂ → M₃`,
   the map `M₂[r] → M₃[r]` is injective when multiplication by `r` is injective on `M₁`.
 * `TauCeti.surjective_torsionByMap_of_surjective_smul`: along an exact sequence
@@ -48,6 +51,13 @@ annihilated by `I`. For a maximal ideal this gives maps on socles over the resid
 * `TauCeti.bijective_torsionByMap_of_bijective_ker_smul`,
   `TauCeti.existsUnique_torsion_lift_of_bijective_ker_smul`: a surjection with uniquely
   `r`-divisible kernel induces a bijection on `r`-torsion and lifts `r`-torsion uniquely.
+* `TauCeti.surjective_of_surjective_torsionByMap`: a map from an `r`-divisible module to an
+  `r`-power torsion module is surjective once it is surjective on `r`-torsion.
+* `TauCeti.bijective_of_natCard_torsionBy_le`: an injective map from an `r`-divisible module to an
+  `r`-power torsion module with finite `r`-torsion is bijective when the `r`-torsion of the
+  target has at most as many elements as that of the source. For example, over a discrete
+  valuation ring with finite residue field, an injection between divisible torsion modules of
+  the same finite corank is an isomorphism.
 -/
 
 public section
@@ -107,6 +117,14 @@ variable {r}
 theorem injective_torsionByMap {f : M →ₗ[R] N} (hf : Injective f) :
     Injective (torsionByMap r f) := fun _ _ h ↦
   Subtype.ext <| hf <| congrArg Subtype.val h
+
+/-- **An injection meets all torsion of at most the same size.** If `f` is injective and the
+`r`-torsion of the target is finite with at most as many elements as that of the source, then
+the restriction of `f` to the `r`-torsion is bijective. -/
+theorem bijective_torsionByMap_of_natCard_le {f : M →ₗ[R] N} (hf : Injective f)
+    [Finite (torsionBy R N r)] (h : Nat.card (torsionBy R N r) ≤ Nat.card (torsionBy R M r)) :
+    Bijective (torsionByMap r f) :=
+  (injective_torsionByMap hf).bijective_of_nat_card_le h
 
 /-- **Left exactness of `r`-torsion**: if `f` is injective and `f`, `g` are exact, then so are
 `M[r] → N[r] → P[r]`. Only the injectivity of `f` is used, not the surjectivity of `g`. -/
@@ -278,5 +296,47 @@ theorem existsUnique_torsion_lift_of_bijective_ker_smul (f : M →ₗ[R] N)
   exact congrArg Subtype.val (huniq ⟨z, (mem_torsionBy_iff _ _).mpr hz.1⟩ (Subtype.ext hz.2))
 
 end Lift
+
+section Divisible
+
+variable {R : Type*} [CommSemiring R] {r : R} {M N : Type*}
+  [AddCommMonoid M] [Module R M] [AddCommGroup N] [Module R N]
+
+/-- A linear map from an `r`-divisible module to an `r`-power torsion module is surjective as
+soon as it is surjective on `r`-torsion. -/
+theorem surjective_of_surjective_torsionByMap {f : M →ₗ[R] N}
+    (hr : Surjective fun x : M ↦ r • x) (hN : ∀ y : N, ∃ k : ℕ, r ^ k • y = 0)
+    (hf : Surjective (torsionByMap r f)) : Surjective f := by
+  have hrk (k : ℕ) : Surjective fun x : M ↦ r ^ k • x := by
+    rw [← smul_iterate]
+    exact hr.iterate k
+  intro y
+  obtain ⟨k, hk⟩ := hN y
+  -- Induct on the exponent killing `y`: lift `r ^ k • y` from the `r`-torsion, divide its
+  -- preimage by `r ^ k`, and correct `y` by the image.
+  induction k generalizing y with
+  | zero => exact ⟨0, by simpa using hk.symm⟩
+  | succ k ih =>
+    have hy : r ^ k • y ∈ torsionBy R N r := by
+      rw [mem_torsionBy_iff, smul_smul, ← pow_succ']
+      exact hk
+    obtain ⟨⟨x₀, _⟩, hx₀⟩ := hf ⟨r ^ k • y, hy⟩
+    obtain ⟨x₁, rfl⟩ := hrk k x₀
+    have hx : f (r ^ k • x₁) = r ^ k • y := by simpa using congrArg Subtype.val hx₀
+    obtain ⟨x, hx'⟩ := ih (y - f x₁) (by rw [smul_sub, ← map_smul, hx, sub_self])
+    exact ⟨x + x₁, by rw [map_add, hx', sub_add_cancel]⟩
+
+/-- An injective linear map from an `r`-divisible module to an `r`-power torsion module is
+bijective when the `r`-torsion of the target is finite with at most as many elements as that of
+the source. -/
+theorem bijective_of_natCard_torsionBy_le {f : M →ₗ[R] N} (hf : Injective f)
+    (hr : Surjective fun x : M ↦ r • x) (hN : ∀ y : N, ∃ k : ℕ, r ^ k • y = 0)
+    [Finite (torsionBy R N r)]
+    (hcard : Nat.card (torsionBy R N r) ≤ Nat.card (torsionBy R M r)) :
+    Bijective f :=
+  ⟨hf, surjective_of_surjective_torsionByMap hr hN
+    ((injective_torsionByMap (r := r) hf).bijective_of_nat_card_le hcard).2⟩
+
+end Divisible
 
 end TauCeti

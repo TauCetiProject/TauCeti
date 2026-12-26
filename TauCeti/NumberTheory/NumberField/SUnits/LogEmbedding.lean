@@ -140,13 +140,6 @@ theorem sum_log_normAbs (S : Finset (HeightOneSpectrum (𝓞 K)))
     (x : (S : Set (HeightOneSpectrum (𝓞 K))).unit K) :
     ∑ v : S ⊕ InfinitePlace K,
       Real.log (GlobalNumberFields.normAbs (v.map Subtype.val id) ((x : Kˣ) : K)) = 0 := by
-  have hx : ((x : Kˣ) : K) ≠ 0 := (x : Kˣ).ne_zero
-  have hlog (v : GlobalNumberFields.Place K) :
-      Real.log (GlobalNumberFields.normAbs v ((x : Kˣ) : K)) =
-        (1 / Module.finrank ℚ K) *
-          Real.log (GlobalNumberFields.normalizedAbsValue v ((x : Kˣ) : K)) := by
-    rw [GlobalNumberFields.normAbs_apply,
-      Real.log_rpow (GlobalNumberFields.normalizedAbsValue_pos v hx)]
   have hfin (v : S) :
       Real.log (GlobalNumberFields.normalizedAbsValue (Sum.inl v.val) ((x : Kˣ) : K)) =
         Real.log (FinitePlace.mk v.val ((x : Kˣ) : K)) := by
@@ -159,12 +152,11 @@ theorem sum_log_normAbs (S : Finset (HeightOneSpectrum (𝓞 K)))
   have hsum :
       ∑ v : S ⊕ InfinitePlace K,
           Real.log (GlobalNumberFields.normAbs (v.map Subtype.val id) ((x : Kˣ) : K)) =
-        (1 / Module.finrank ℚ K) *
-          ((∑ w : InfinitePlace K, w.mult * Real.log (w ((x : Kˣ) : K))) +
-            ∑ v : S, Real.log (FinitePlace.mk v.val ((x : Kˣ) : K))) := by
-    rw [Fintype.sum_sum_type, mul_add, add_comm, Finset.mul_sum, Finset.mul_sum]
-    simp only [Sum.map_inl, Sum.map_inr, id, hlog, hfin, hinf]
-  rw [hsum, sum_mult_mul_log_add_sum_log_finitePlace S x, mul_zero]
+        ((∑ w : InfinitePlace K, w.mult * Real.log (w ((x : Kˣ) : K))) +
+          ∑ v : S, Real.log (FinitePlace.mk v.val ((x : Kˣ) : K))) / Module.finrank ℚ K := by
+    rw [Fintype.sum_sum_type, add_div, add_comm, Finset.sum_div, Finset.sum_div]
+    simp only [Sum.map_inl, Sum.map_inr, id, GlobalNumberFields.log_normAbs, hfin, hinf]
+  rw [hsum, sum_mult_mul_log_add_sum_log_finitePlace S x, zero_div]
 
 /-! ### The product formula needs the `S`-unit hypothesis -/
 

@@ -65,6 +65,8 @@ localization at every generator is zero. This identifies modules supported on th
   with torsion kernel and cokernel.
 * `TensorProduct.tmul_eq_inv_mul_tmul_smul`: if `s` becomes the unit `u` of `B`, then
   `b ⊗ x = (u⁻¹ b) ⊗ (s • x)`.
+* `Module.IsTorsion'.subsingleton_tensorProduct`: an `S`-torsion module vanishes after base change
+  to any algebra in which `S` becomes invertible.
 * `LinearMap.baseChange_surjective_of_isTorsion'_coker`: more generally, the base change of a map
   with `S`-torsion cokernel to any algebra in which `S` becomes invertible is surjective.
 * `LinearMap.ker_baseChange_le_ker_baseChange`: if such an algebra is flat, and `g` sends the
@@ -222,6 +224,20 @@ theorem _root_.TensorProduct.tmul_eq_inv_mul_tmul_smul {s : R} {u : Bˣ}
 
 variable (hS : ∀ s ∈ S, IsUnit (algebraMap R B s))
 include hS
+
+/-- An `S`-torsion module vanishes after base change to any algebra in which every element of `S`
+becomes a unit. Unlike in `Submonoid.isTorsion'_iff_subsingleton_tensorProduct`, the algebra need
+not be a localization. -/
+theorem _root_.Module.IsTorsion'.subsingleton_tensorProduct (hM : Module.IsTorsion' M S) :
+    Subsingleton (B ⊗[R] M) := by
+  refine subsingleton_of_forall_eq 0 fun t ↦ ?_
+  induction t using TensorProduct.inductionOn with
+  | tmul b x =>
+    obtain ⟨⟨s, hs⟩, hsx⟩ := @hM x
+    rw [Submonoid.mk_smul] at hsx
+    obtain ⟨u, hu⟩ := hS s hs
+    rw [TensorProduct.tmul_eq_inv_mul_tmul_smul hu.symm, hsx, TensorProduct.tmul_zero]
+  | add x y hx hy => rw [hx, hy, add_zero]
 
 /-- If the cokernel of `f` is `S`-torsion, then the base change of `f` to any algebra in which
 every element of `S` becomes a unit is surjective. Unlike

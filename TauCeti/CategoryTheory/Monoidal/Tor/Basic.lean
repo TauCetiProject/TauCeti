@@ -35,7 +35,7 @@ sequence with `P₁` and `P₀` projective. Then
 
 Symmetrically, `Tor'₁(M, X)`, for Mathlib's `CategoryTheory.Tor'` deriving the first variable, is
 the kernel of `S.f ▷ X : P₁ ⊗ X ⟶ P₀ ⊗ X`
-(`CategoryTheory.ShortComplex.ShortExact.tor'OneIsoKernel`).
+(`CategoryTheory.ShortComplex.ShortExact.tor'OneIsoKernel`), with the same naturality.
 
 Over a principal ideal domain the boundaries and cycles of a complex of free modules are free, so
 the homology `Hⱼ` has the presentation `0 ⟶ Bⱼ ⟶ Zⱼ ⟶ Hⱼ ⟶ 0`. This identifies the `Tor₁` terms
@@ -136,6 +136,14 @@ lemma Tor_map_app_comp_torOneIsoKernel_hom {X Y : C} (f : X ⟶ Y) :
         kernel.map (X ◁ S.f) (Y ◁ S.f) (f ▷ S.X₁) (f ▷ S.X₂) (whisker_exchange f S.f) :=
   hS.leftDerived_app_comp_leftDerivedOneIsoKernel_hom _ ((tensoringLeft C).map f)
 
+/-- The identification of `Tor'₁(M, X)` with the kernel of `S.f ▷ X` is natural in `X`. -/
+@[reassoc]
+lemma Tor'_obj_map_comp_tor'OneIsoKernel_hom {X Y : C} (f : X ⟶ Y) :
+    ((Tor' C 1).obj S.X₃).map f ≫ (hS.tor'OneIsoKernel Y).hom =
+      (hS.tor'OneIsoKernel X).hom ≫
+        kernel.map (S.f ▷ X) (S.f ▷ Y) (S.X₁ ◁ f) (S.X₂ ◁ f) (whisker_exchange S.f f).symm :=
+  hS.leftDerived_app_comp_leftDerivedOneIsoKernel_hom _ ((tensoringRight C).map f)
+
 variable {hS} (hS' : S'.ShortExact) [Projective S'.X₁] [Projective S'.X₂]
 
 /-- The identification of `Tor₁(X, M)` with the kernel of `X ◁ S.f` is natural in maps of
@@ -146,6 +154,16 @@ lemma Tor_obj_map_comp_torOneIsoKernel_hom (X : C) (φ : S ⟶ S') :
       (hS.torOneIsoKernel X).hom ≫
         kernel.map (X ◁ S.f) (X ◁ S'.f) (X ◁ φ.τ₁) (X ◁ φ.τ₂)
           (by simp only [← whiskerLeft_comp, φ.comm₁₂]) :=
+  leftDerived_map_comp_leftDerivedOneIsoKernel_hom _ hS' φ
+
+/-- The identification of `Tor'₁(M, X)` with the kernel of `S.f ▷ X` is natural in maps of
+projective presentations. -/
+@[reassoc]
+lemma Tor'_map_app_comp_tor'OneIsoKernel_hom (X : C) (φ : S ⟶ S') :
+    ((Tor' C 1).map φ.τ₃).app X ≫ (hS'.tor'OneIsoKernel X).hom =
+      (hS.tor'OneIsoKernel X).hom ≫
+        kernel.map (S.f ▷ X) (S'.f ▷ X) (φ.τ₁ ▷ X) (φ.τ₂ ▷ X)
+          (by simp only [← comp_whiskerRight, φ.comm₁₂]) :=
   leftDerived_map_comp_leftDerivedOneIsoKernel_hom _ hS' φ
 
 end ShortComplex.ShortExact

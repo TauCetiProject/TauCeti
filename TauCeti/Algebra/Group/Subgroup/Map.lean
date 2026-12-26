@@ -69,6 +69,9 @@ uses it rather than repeating the composition of `MulEquiv.subgroupMap` with
 * `Subgroup.normalCore_inf_eq_bot_of_disjoint_map_conj`,
   `AddSubgroup.normalCore_inf_eq_bot_of_disjoint_map_addConj`: if `U` is disjoint from a
   `w`-conjugate of `B`, then the normal core of `B` meets `U` trivially.
+* `Subgroup.exists_inclusion_eq_and_inclusion_eq`,
+  `AddSubgroup.exists_inclusion_eq_and_inclusion_eq`: elements of `K` and `H` with the same image
+  in `G` come from one element of `H ⊓ K`.
 * `Subgroup.mul_mul_injective_of_disjoint`: the coordinates `u n b` are unique when `U`
   meets `n B n⁻¹` trivially.
 * `Subgroup.map_conj_map_conj`: successive conjugations of a subgroup compose to one
@@ -78,6 +81,8 @@ uses it rather than repeating the composition of `MulEquiv.subgroupMap` with
 * `Subgroup.map_map_conj`: the image of a conjugate subgroup is the conjugate of the image.
 * `Subgroup.comap_map_conj`: the preimage of a conjugate subgroup is the conjugate of the
   preimage.
+* `Subgroup.mem_normalizer_iff_comap_conj_eq`: `g` normalizes `R` if and only if the preimage of
+  `R` under conjugation by `g` is `R`.
 * `Subgroup.normal_subgroupOf_map_range`, `AddSubgroup.normal_addSubgroupOf_map_range`: the image
   of a normal subgroup is normal in the range of the homomorphism.
 * `Subgroup.map_quotientGroupMap_map_mk'`: taking images in quotients commutes with the maps
@@ -574,6 +579,13 @@ theorem _root_.Subgroup.comap_map_conj (R : Subgroup H) (f : G →* H) (g : G) :
   rw [Subgroup.mem_comap, Subgroup.mem_map_equiv, Subgroup.mem_map_equiv, Subgroup.mem_comap,
     MulAut.conj_symm_apply, MulAut.conj_symm_apply, map_mul, map_mul, map_inv]
 
+/-- An element `g` normalizes a subgroup `R` if and only if the preimage of `R` under conjugation
+by `g` is `R`. This is the preimage form of Mathlib's `Subgroup.mem_normalizer_iff_map_conj_eq`. -/
+theorem _root_.Subgroup.mem_normalizer_iff_comap_conj_eq {R : Subgroup G} {g : G} :
+    g ∈ Subgroup.normalizer (R : Set G) ↔ R.comap (MulAut.conj g).toMonoidHom = R := by
+  rw [← inv_mem_iff, Subgroup.mem_normalizer_iff_map_conj_eq, map_inv, MulAut.inv_def,
+    MulEquiv.toMonoidHom_eq_coe, Subgroup.comap_equiv_eq_map_symm]
+
 /-- The image of a normal subgroup is normal in the range of the homomorphism: the range is the
 image of the whole group, which normalizes the image. -/
 @[to_additive /-- The image of a normal additive subgroup is normal in the range of the additive
@@ -777,3 +789,17 @@ theorem map_eq_of_map_le_of_map_le_map_pow (f : A →* B) (g : B →* A) {n : �
   exact ⟨a, ha, (mul_inv_eq_one.mp (congrArg Subtype.val hd)).symm⟩
 
 end MonoidHom
+
+namespace Subgroup
+
+/-- An element of `K` and an element of `H` with the same image in `G` come from one element of
+`H ⊓ K`. -/
+@[to_additive /-- An element of `K` and an element of `H` with the same image in `G` come from one
+element of `H ⊓ K`. -/]
+theorem exists_inclusion_eq_and_inclusion_eq {G : Type*} [Group G] {H K : Subgroup G} (k : K)
+    (h : H)
+    (hkh : (k : G) = h) :
+    ∃ x : ↥(H ⊓ K), inclusion inf_le_right x = k ∧ inclusion inf_le_left x = h :=
+  ⟨⟨k, hkh ▸ h.property, k.property⟩, rfl, Subtype.ext hkh⟩
+
+end Subgroup
