@@ -29,7 +29,7 @@ variable {K : Type*} [CommRing K] [IsReduced K] {p : ℕ} [Fact p.Prime] [CharP 
 
 /-- An affine transformation of a reduced commutative ring of characteristic `p` is
 a translation exactly when it has `p`-power order. -/
-theorem mem_affineTranslationSubgroup_iff_exists_pow_eq_one (g : AffineGroup K) :
+theorem mem_affineTranslationSubgroup_iff_exists_pow_pow_eq_one (g : AffineGroup K) :
     g ∈ affineTranslationSubgroup K ↔ ∃ n : ℕ, g ^ p ^ n = 1 := by
   constructor
   · rw [affineTranslationSubgroup_eq_ker_rightHom, ← range_inl_eq_ker_rightHom,
@@ -42,9 +42,9 @@ theorem mem_affineTranslationSubgroup_iff_exists_pow_eq_one (g : AffineGroup K) 
   · rintro ⟨n, hn⟩
     rw [mem_affineTranslationSubgroup_iff, ← rightHom_eq_right]
     apply Units.ext
-    apply iterateFrobenius_inj K p n
-    rw [iterateFrobenius_def, ← Units.val_pow_eq_pow_val, ← map_pow, hn, map_one,
-      Units.val_one, map_one]
+    have h := (ExpChar.pow_prime_pow_mul_eq_one_iff p n 1 ((rightHom g : Kˣ) : K)).mp (by
+      rw [mul_one, ← Units.val_pow_eq_pow_val, ← map_pow, hn, map_one, Units.val_one])
+    simpa using h
 
 end TauCeti
 
@@ -57,9 +57,9 @@ theorem MonoidHom.sylow_eq_comap_affineTranslationSubgroup {K G : Type*}
     P.toSubgroup = (affineTranslationSubgroup K).comap f := by
   refine (P.maximal_isPGroup.eq_of_ge ?_ ?_).symm
   · intro g
-    obtain ⟨n, hn⟩ := (mem_affineTranslationSubgroup_iff_exists_pow_eq_one (p := p) (f g)).mp
+    obtain ⟨n, hn⟩ := (mem_affineTranslationSubgroup_iff_exists_pow_pow_eq_one (p := p) (f g)).mp
       g.property
     exact ⟨n, Subtype.ext (hf (by rw [Subgroup.coe_pow, Subgroup.coe_one, map_pow, hn, map_one]))⟩
   · intro g hg
-    exact (mem_affineTranslationSubgroup_iff_exists_pow_eq_one (p := p) (f g)).mpr
+    exact (mem_affineTranslationSubgroup_iff_exists_pow_pow_eq_one (p := p) (f g)).mpr
       (P.isPGroup.exists_pow_pow_eq_one_map (f.comp P.toSubgroup.subtype) ⟨g, hg⟩)
