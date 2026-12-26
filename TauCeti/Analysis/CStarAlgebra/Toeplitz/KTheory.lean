@@ -90,12 +90,12 @@ theorem indexMap_def :
   (rfl)
 
 /-- **The boundary of the symbol `z` is `-1`**: `δ₁[z] = -[e₀₀]`, where `e₀₀` is the projection onto
-the line of `b 0`. Indeed `z` lifts to the unilateral shift `S`, with `1 - S* S = 0` and
-`1 - S S* = e₀₀`. -/
+the line of `b 0`. -/
 theorem indexMap_ofUnits_of_coe_eq_coordinate {u : C(Circle, ℂ)ˣ}
     (hu : (u : C(Circle, ℂ)) = Circle.coordinate) :
     indexMap b (.ofMul (ofUnits ℂ _ u)) = -UnitizationKZero.projectionClass ℂ
       (isStarProjection_compactRankOne_self (b.orthonormal.norm_eq_one 0)) := by
+  -- `z` lifts to the unilateral shift `S`, with `1 - S* S = 0` and `1 - S S* = e₀₀`.
   rw [indexMap_def, indexMap_ofUnits _ _ _ (v := shift b) (by simp [hu]) (.zero _)
     (isStarProjection_compactRankOne_self (b.orthonormal.norm_eq_one 0)) (by simp) ?_,
     UnitizationKZero.projectionClass_zero, zero_sub]
@@ -124,28 +124,30 @@ theorem compactKZeroEquiv_symm_indexMap (x : Additive (UnitizationKOne ℂ C(Cir
   rw [AddEquiv.symm_apply_eq, compactKZeroEquiv_apply, indexMap_apply]
 
 /-- The index map of the Toeplitz extension is an isomorphism `K₁(C(S¹, ℂ)) ≃ K₀(K(H))`. -/
-theorem indexMap_bijective : Function.Bijective (indexMap b) :=
-  (Function.Bijective.of_comp_iff' (AddEquiv.bijective _) _).1 <|
-    (congrArg Function.Bijective (funext (compactKZeroEquiv_symm_indexMap b))).mpr
-      ((Equiv.neg ℤ).bijective.comp circleKOneEquiv.bijective)
+theorem indexMap_bijective : Function.Bijective (indexMap b) := by
+  rw [← Function.Bijective.of_comp_iff' (compactKZeroEquiv
+    (isStarProjection_compactRankOne_self (b.orthonormal.norm_eq_one 0))
+    (finrank_range_compactRankOne_self ℂ (b.orthonormal.norm_eq_one 0))).symm.bijective]
+  convert neg_bijective.comp circleKOneEquiv.bijective using 1
+  ext x
+  rw [Function.comp_apply, Function.comp_apply, compactKZeroEquiv_symm_indexMap]
 
-/-- **`K₁` of the Toeplitz algebra vanishes.** The symbol map is trivial on `K₁` because the index
-map is injective, and it is injective on `K₁` because `K₁(K(H)) = 0`. -/
+/-- **`K₁` of the Toeplitz algebra vanishes.** -/
 instance instSubsingletonUnitizationKOne :
     Subsingleton (UnitizationKOne ℂ (toeplitzAlgebra b)) := by
+  -- The symbol map is trivial on `K₁` because the index map is injective.
   have h1 : UnitizationKOne.map (symbol b).toNonUnitalStarAlgHom = 1 :=
     (indexMap_injective_iff (compactInclusion_injective b)
       (toNonUnitalStarAlgHom_symbol_surjective b) (exact_compactInclusion_symbol b)).1
       (indexMap_bijective b).1
+  -- It is injective on `K₁` because `K₁(K(H)) = 0`.
   have h2 : Function.Injective (UnitizationKOne.map (symbol b).toNonUnitalStarAlgHom) :=
     (map_injective_iff_of_exact (compactInclusion_injective b)
       (toNonUnitalStarAlgHom_symbol_surjective b) (exact_compactInclusion_symbol b)).2
       (Subsingleton.elim _ _)
   exact ⟨fun x y ↦ h2 (by rw [h1, one_apply, one_apply])⟩
 
-/-- The inclusion of the compact operators into the Toeplitz algebra is zero on `K₀`: the
-projection `e₀₀ = 1 - S S*` is the difference of the equivalent projections `1 = S* S` and
-`S S*`. -/
+/-- The inclusion of the compact operators into the Toeplitz algebra is zero on `K₀`. -/
 @[simp]
 theorem unitizationKZero_map_compactInclusion : UnitizationKZero.map (compactInclusion b) = 0 :=
   (indexMap_surjective_iff (compactInclusion_injective b)
@@ -174,6 +176,6 @@ theorem kZeroEquiv_apply (x : UnitizationKZero ℂ (toeplitzAlgebra b)) :
 @[simp]
 theorem kZeroEquiv_projectionClass_one :
     kZeroEquiv b (UnitizationKZero.projectionClass ℂ (.one (toeplitzAlgebra b))) = 1 :=
-  circleKZeroEquiv_map_projectionClass_one (symbol b)
+  (kZeroEquiv_apply b _).trans (circleKZeroEquiv_map_projectionClass_one (symbol b))
 
 end TauCeti.toeplitzAlgebra

@@ -370,8 +370,7 @@ theorem indexMap_injective_iff (hι : Function.Injective ι) (hπ : Function.Sur
     (h : Function.Exact ι π) :
     Function.Injective (indexMap ι π hι hπ h) ↔ UnitizationKOne.map π = 1 := by
   rw [← AddMonoidHom.ker_eq_bot_iff, ← range_map_eq_ker_indexMap, AddMonoidHom.range_eq_bot_iff]
-  exact MonoidHom.toAdditive.injective.eq_iff
-    (b := (1 : UnitizationKOne ℂ A →* UnitizationKOne ℂ Q))
+  simp [DFunLike.ext_iff]
 
 /-- The index map `δ₁ : K₁(Q) → K₀(J)` of `0 → J → A → Q → 0` is surjective exactly when
 `K₀(J) → K₀(A)` is zero. -/

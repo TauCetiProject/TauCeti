@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fredholm.Basic
-public import TauCeti.Analysis.Fredholm.HilbertBasis
 public import TauCeti.Analysis.Normed.Lp.Shift
 
 /-!
@@ -37,8 +36,6 @@ scalar unilateral shifts realize every integer `n : ℤ` as a Fredholm index on 
   powers of the shifts for finite-dimensional `E`.
 * `lp.exists_isFredholm_and_index_eq`: every integer is the index of a Fredholm endomorphism of
   `ℓ^p(ℕ, 𝕜)`.
-* `HilbertBasis.unilateralShift_default`: on `ℓ²(ℕ, 𝕜)` the right shift is the unilateral shift of
-  the standard Hilbert basis.
 
 ## References
 
@@ -169,11 +166,3 @@ theorem exists_isFredholm_and_index_eq (𝕜 : Type*) (p : ℝ≥0∞) [Nontrivi
   · exact ⟨rightShift 𝕜 𝕜 p ^ m, isFredholm_rightShift_pow 𝕜 𝕜 p m, by simp⟩
 
 end lp
-
-/-- The unilateral shift of the standard Hilbert basis of `ℓ²(ℕ, 𝕜)` is the right shift. -/
-@[simp]
-theorem HilbertBasis.unilateralShift_default {𝕜 : Type*} [RCLike 𝕜] :
-    (default : HilbertBasis ℕ 𝕜 ℓ²(ℕ, 𝕜)).unilateralShift = lp.rightShift 𝕜 𝕜 2 := by
-  have hb (n : ℕ) : (default : HilbertBasis ℕ 𝕜 ℓ²(ℕ, 𝕜)) n = lp.single 2 n (1 : 𝕜) :=
-    (HilbertBasis.repr_symm_single default n).symm
-  exact ((HilbertBasis.eq_unilateralShift_iff _).2 fun n ↦ by simp [hb]).symm

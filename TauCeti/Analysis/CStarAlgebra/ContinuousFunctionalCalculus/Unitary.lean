@@ -64,8 +64,7 @@ open scoped CStarAlgebra
 
 namespace Circle
 
-/-- The coordinate function `z ↦ z` generates `C(S¹, ℂ)` as a C⋆-algebra: with its adjoint it
-separates the points of the circle, so the Stone–Weierstrass theorem applies. -/
+/-- The coordinate function `z ↦ z` generates `C(S¹, ℂ)` as a C⋆-algebra. -/
 @[simp]
 theorem elemental_coordinate : StarAlgebra.elemental ℂ coordinate = ⊤ :=
   ContinuousMap.starSubalgebra_topologicalClosure_eq_top_of_separatesPoints _ fun x y hxy =>
@@ -154,6 +153,7 @@ theorem circleStarAlgHom_injective_iff {u : unitary A} :
     ext z
     exact ⟨fun ⟨w, hw⟩ ↦ by simp [← hw], fun hz ↦ ⟨⟨z, hz⟩, Circle.coordinate_apply _⟩⟩
   · have hz : (z : ℂ) ∈ spectrum ℂ (u : A) := h ▸ z.property
+    rw [circleStarAlgHom, StarAlgHom.comp_apply, StarAlgHom.comp_apply] at hfg
     exact DFunLike.congr_fun (cfcHom_injective (isStarNormal_of_mem_unitary u.property) hfg) ⟨z, hz⟩
 
 /-- **Polynomials in a unitary are bounded by their values on the circle.** If `|p(z)| ≤ c` for

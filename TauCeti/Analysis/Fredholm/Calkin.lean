@@ -83,17 +83,17 @@ theorem mk_mem_unitary_of_isometry {S : H →L[ℂ] H} (hS : S.IsFredholm) (hi :
 
 /-- **The essential spectrum of an isometry of nonzero index is the unit circle.** For such an
 isometry `S` of a complex Hilbert space, for instance a unilateral shift of finite multiplicity, the
-spectrum of the Calkin class of `S` is the whole circle. The index is `-dim coker S`, so `S` is
-Fredholm. If `S - z` were Fredholm for some `z` with `|z| = 1`, then `S - tz` would be Fredholm for
-all `t ≥ 0`; but its index is that of `S` at `t = 0`, and vanishes at `t = 2`, where `S - tz` is
-invertible. -/
+spectrum of the Calkin class of `S` is the whole circle. -/
 theorem spectrum_mk_eq_sphere_of_isometry {S : H →L[ℂ] H} (hi : Isometry S) (h0 : S.index ≠ 0) :
     spectrum ℂ (mk ℂ H S) = Metric.sphere 0 1 := by
+  -- The index is `-dim coker S`, so `S` is Fredholm.
   have hS : S.IsFredholm := hi.isClosedEmbedding.isFredholm <| Module.finite_of_finrank_pos <|
     Nat.pos_of_ne_zero fun h ↦ h0 (by rw [S.index_of_injective hi.injective, h, Nat.cast_zero,
       neg_zero])
   have hsub := spectrum.subset_circle_of_unitary (𝕜 := ℂ) (E := CalkinAlgebra ℂ H)
     (mk_mem_unitary_of_isometry hS hi)
+  -- If `S - z` were Fredholm for some `z` with `|z| = 1`, then `S - tz` would be Fredholm for all
+  -- `t ≥ 0`. Its index is that of `S` at `t = 0`, and vanishes at `t = 2`, where it is invertible.
   refine hsub.antisymm fun z hz ↦ by_contra fun hzS ↦ h0 ?_
   have hz1 : ‖z‖ = 1 := by simpa using hz
   have hF (t : ℝ) (ht : 0 ≤ t) : (algebraMap ℂ (H →L[ℂ] H) (t * z) - S).IsFredholm := by

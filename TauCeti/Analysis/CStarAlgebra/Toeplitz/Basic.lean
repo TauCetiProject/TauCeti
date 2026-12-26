@@ -7,12 +7,11 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unitary
 public import TauCeti.Analysis.CStarAlgebra.Ideal
-public import TauCeti.Analysis.Fredholm.HilbertBasis
-public import TauCeti.Analysis.Normed.Lp.Shift
+public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Shift
 public import TauCeti.Analysis.Normed.Operator.Compact.Calkin
 import TauCeti.Analysis.CStarAlgebra.Quotient
 import TauCeti.Analysis.Fredholm.Calkin
-import TauCeti.Analysis.Fredholm.Shift
+import TauCeti.Analysis.Fredholm.HilbertBasis
 import TauCeti.Analysis.Normed.Operator.Compact.Ideal
 
 /-!
@@ -99,6 +98,7 @@ namespace toeplitzAlgebra
 def shift : toeplitzAlgebra b :=
   ⟨b.unilateralShift, StarAlgebra.elemental.self_mem ℂ _⟩
 
+/-- As an operator, the shift of the Toeplitz algebra is the unilateral shift. -/
 @[simp]
 theorem coe_shift : (shift b : H →L[ℂ] H) = b.unilateralShift :=
   (rfl)
@@ -140,11 +140,14 @@ def compactInclusion : compactOperatorIdeal ℂ H →⋆ₙₐ[ℂ] toeplitzAlge
     (toeplitzAlgebra b).toNonUnitalStarSubalgebra fun K ↦ IsCompactOperator.mem_toeplitzAlgebra <|
       mem_compactOperatorIdeal.1 (TwoSidedIdeal.starAlgHom_apply _ K ▸ K.property)
 
+/-- As an operator, the image of a compact operator in the Toeplitz algebra is the operator
+itself. -/
 @[simp]
 theorem coe_compactInclusion (K : compactOperatorIdeal ℂ H) :
     (compactInclusion b K : H →L[ℂ] H) = K :=
   TwoSidedIdeal.starAlgHom_apply _ K
 
+/-- The inclusion of the compact operators into the Toeplitz algebra is injective. -/
 theorem compactInclusion_injective : Function.Injective (compactInclusion b) := fun K L h ↦
   Subtype.ext (by simpa only [coe_compactInclusion] using congrArg Subtype.val h)
 
@@ -186,9 +189,15 @@ def symbol : toeplitzAlgebra b →⋆ₐ[ℂ] C(Circle, ℂ) :=
       (mk_mem_range_calkinHom b))
 
 private theorem calkinHom_symbol (a : toeplitzAlgebra b) :
-    calkinHom b (symbol b a) = CalkinAlgebra.mk ℂ H a :=
-  (congrArg Subtype.val <| (StarAlgEquiv.ofInjective _ (calkinHom_injective b)).apply_symm_apply
-    ⟨_, mk_mem_range_calkinHom b a⟩).trans (congrFun CalkinAlgebra.coe_mkStarAlgHom _)
+    calkinHom b (symbol b a) = CalkinAlgebra.mk ℂ H a := by
+  have h (y : (calkinHom b).range) :
+      calkinHom b ((StarAlgEquiv.ofInjective _ (calkinHom_injective b)).symm y) = y := by
+    conv_rhs => rw [← (StarAlgEquiv.ofInjective _ (calkinHom_injective b)).apply_symm_apply y]
+    rw [StarAlgEquiv.ofInjective_apply]
+    -- `rangeRestrict` is by definition a `codRestrict`; Mathlib has no lemma for its coercion.
+    exact (StarAlgHom.coe_codRestrict (calkinHom b) _ _ _).symm
+  rw [symbol, StarAlgHom.comp_apply, StarAlgEquiv.toStarAlgHom_apply, h, StarAlgHom.coe_codRestrict,
+    StarAlgHom.comp_apply, StarSubalgebra.subtype_apply, CalkinAlgebra.coe_mkStarAlgHom]
 
 /-- The symbol of the unilateral shift is the coordinate function `z ↦ z`. -/
 @[simp]
@@ -209,8 +218,9 @@ theorem symbol_eq_symbol_iff {a a' : toeplitzAlgebra b} :
     symbol b a = symbol b a' ↔ IsCompactOperator (a - a' : H →L[ℂ] H) := by
   rw [← sub_eq_zero, ← map_sub, symbol_eq_zero_iff, AddSubgroupClass.coe_sub]
 
-/-- The symbol map is surjective, because the coordinate function generates `C(S¹, ℂ)`. -/
+/-- The symbol map is surjective. -/
 theorem symbol_surjective : Function.Surjective (symbol b) := by
+  -- The range contains the coordinate function, which generates `C(S¹, ℂ)`.
   have h : (⊤ : StarSubalgebra ℂ C(Circle, ℂ)) ≤ (symbol b).range := by
     rw [← Circle.elemental_coordinate]
     exact StarAlgebra.elemental.le_of_mem (StarAlgHom.isClosed_range _) ⟨shift b, symbol_shift b⟩
