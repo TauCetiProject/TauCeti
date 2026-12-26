@@ -115,7 +115,8 @@ private theorem exists_waveFrontSet_extendComplexCLM_eq
   have heI (u) (s : BundleTest 𝓘(ℝ, CoordinateSpace n) V E) :
       e u (Complex.I • s) = -(Complex.I * e u s) := by
     simp only [e, localOperatorDualCLM_apply, ← mapCLM_eq_localOperatorCLM]
-    rw [mapCLM_I_smul_eq_neg hϕ hϕI, map_neg, extendComplexCLM_precompCLM_I]
+    rw [mapCLM_I_smul_eq_neg (ϕ := fun x ↦ (ϕ x).toLinearMap) hϕ hϕI, map_neg,
+      extendComplexCLM_precompCLM_I]
   -- `(P u)_ℂ` is `e u ∘ Q` read back through `ψ`: that functional is complex-linear, with real part
   -- `P u`.
   have hPe (u) : extendComplexCLM ((sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM

@@ -9,7 +9,6 @@ public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 public import TauCeti.Geometry.Manifold.VectorBundle.Hom.ConstSMul
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartComponent
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.BundleMap
-public import TauCeti.Geometry.Manifold.VectorBundle.Section.Support
 
 /-!
 # Complex scalars on bundle tests and on distributional sections
@@ -41,7 +40,7 @@ front set of a real functional is symmetric under `ξ ↦ -ξ`, and that of `u_�
   `TauCeti.BundleDistribution.constSMulCLM_mul`, ...).
 * `TauCeti.BundleDistribution.extendComplexCLM`: the complex-linear functional with real part `u`,
   and `TauCeti.BundleDistribution.extendComplexCLM_constSMulCLM`: `(c u)_ℂ = c u_ℂ`.
-* `TauCeti.BundleTest.mapCLM_I_smul_eq_neg`: a conjugate-linear isomorphism of a bundle with its
+* `TauCeti.BundleTest.mapCLM_I_smul_eq_neg`: a conjugate-linear bundle map from a bundle to its
   dual-density bundle turns multiplication of tests by `i` into minus the complex structure of
   dual-density tests.
 * `TauCeti.BundleTest.restrictCLM_inner_eq_of_re_eq`: the chart components of a conjugate-linear
@@ -246,24 +245,22 @@ variable [FiniteDimensional ℝ E] [IsManifold I ∞ M]
   [∀ x, TopologicalSpace (V x)] [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
   [FiberBundle F V] [VectorBundle ℝ F V] [VectorBundle ℂ F V] [ContMDiffVectorBundle ∞ F V I]
 
-/-- A conjugate-linear isomorphism `ϕ` of `V` with its dual-density bundle turns multiplication of
+/-- A conjugate-linear bundle map `ϕ` from `V` to its dual-density bundle turns multiplication of
 tests by `i` into minus the complex structure `τ ↦ τ ∘ i` of dual-density tests. -/
 theorem mapCLM_I_smul_eq_neg
-    {ϕ : ∀ x, V x ≃L[ℝ] (V x →L[ℝ] DensityBundle I M x)}
+    {ϕ : ∀ x, V x →ₗ[ℝ] (V x →L[ℝ] DensityBundle I M x)}
     (hϕ : ContMDiff (I.prod 𝓘(ℝ, F)) (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞ fun p : TotalSpace F V ↦
         TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun x ↦ V x →L[ℝ] DensityBundle I M x) p.proj
           (ϕ p.proj p.snd))
     (hϕI : ∀ x v w, ϕ x (Complex.I • v) w = -ϕ x v (Complex.I • w))
     (s : BundleTest I F V) :
-    mapCLM (fun x ↦ (ϕ x).toLinearMap) hϕ (Complex.I • s) =
-      -precompCLM (contMDiff_fiberSMulCLM F V Complex.I)
-        (mapCLM (fun x ↦ (ϕ x).toLinearMap) hϕ s) := by
+    mapCLM ϕ hϕ (Complex.I • s) =
+      -precompCLM (contMDiff_fiberSMulCLM F V Complex.I) (mapCLM ϕ hϕ s) := by
   refine BundleTest.ext fun x ↦ ContinuousLinearMap.ext fun w ↦ ?_
   rw [mapCLM_apply, smul_apply_of_normedAlgebra, BundleTest.neg_apply, precompCLM_apply,
     mapCLM_apply]
   refine (hϕI x (s x) w).trans ?_
   rw [_root_.neg_apply, ContinuousLinearMap.comp_apply, fiberSMulCLM_apply]
-  rfl
 
 end BundleTest
 

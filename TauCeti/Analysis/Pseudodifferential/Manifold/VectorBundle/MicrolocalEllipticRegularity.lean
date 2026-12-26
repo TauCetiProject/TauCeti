@@ -12,7 +12,6 @@ import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Symbol.Quantiza
 import TauCeti.Analysis.Pseudodifferential.ProperSupport.Adjoint
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart.Frequency
-import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 
 /-!
 # Microlocal elliptic regularity and elliptic test operators between bundles

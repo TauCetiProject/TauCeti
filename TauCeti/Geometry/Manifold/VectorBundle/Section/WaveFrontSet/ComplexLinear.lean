@@ -70,6 +70,7 @@ theorem isMicrolocallyAt_constSMulCLM_iff {P : (Ω : Opens E) → 𝓓'(Ω, ℂ)
     (fun x τ ↦ ContinuousLinearMap.ext fun v ↦ by simp [smul_smul, hc]) hP
 
 /-- A nonzero complex multiple of a distributional section has the same wave front set. -/
+@[simp]
 theorem waveFrontSet_constSMulCLM {c : ℂ} (hc : c ≠ 0) (u : BundleDistribution I M F V) :
     waveFrontSet I (constSMulCLM c u) = waveFrontSet I u := by
   ext p
@@ -92,6 +93,7 @@ section
 variable [MeasurableSpace E] [BorelSpace E]
 
 /-- A nonzero complex multiple of a distributional section has the same `H^s` wave front set. -/
+@[simp]
 theorem sobolevWaveFrontSet_constSMulCLM (s : ℝ) {c : ℂ} (hc : c ≠ 0)
     (u : BundleDistribution I M F V) :
     sobolevWaveFrontSet I s (constSMulCLM c u) = sobolevWaveFrontSet I s u := by
@@ -114,6 +116,7 @@ theorem sobolevWaveFrontSet_eq_sobolevWaveFrontSet_extendComplexCLM_union (s : �
 
 /-- A distributional section of a complex bundle and its complex-linear extension have the same
 singular support. -/
+@[simp]
 theorem singularSupport_extendComplexCLM (u : BundleDistribution I M F V) :
     singularSupport I (extendComplexCLM u) = singularSupport I u := by
   rw [← singularSupport_re_union_singularSupport_im, re_postcomp_extendComplexCLM,
