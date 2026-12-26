@@ -247,23 +247,12 @@ private theorem mem_diagonalLatticeSubalgebra_iff_forall_exists
     A ∈ diagonalLatticeSubalgebra k ξ ↔ ∀ i j, ∃ a : B,
       algebraMap B K (A i j) * (hξ.unit ^ k j : Kˣ) = (hξ.unit ^ k i : Kˣ) * algebraMap B K a := by
   rw [mem_diagonalLatticeSubalgebra]
-  refine ⟨fun hA i j ↦ ?_, fun h i j ↦ ?_⟩
-  · obtain ⟨b, hb⟩ := hA i j
-    rcases le_total (k j) (k i) with hle | hle
-    · refine ⟨b, ?_⟩
-      rw [hξ.val_unit_zpow_eq_mul_algebraMap_pow_of_le hle, hb, map_mul]
-      ring
-    · refine ⟨A i j * ξ ^ (k j - k i).toNat, ?_⟩
-      rw [hξ.val_unit_zpow_eq_mul_algebraMap_pow_of_le hle, map_mul]
-      ring
-  · obtain ⟨a, ha⟩ := h i j
-    rcases le_total (k j) (k i) with hle | hle
-    · -- Cancel the unit `ξ ^ k j` in `A i j ξ ^ k j = ξ ^ k j ξ ^ (k i - k j) a`.
-      refine ⟨a, hinj ((Units.mul_right_inj (hξ.unit ^ k j)).1 ?_)⟩
-      rw [map_mul, ← mul_assoc, ← hξ.val_unit_zpow_eq_mul_algebraMap_pow_of_le hle, ← ha]
-      exact mul_comm _ _
-    · rw [show (k i - k j).toNat = 0 by omega, pow_zero]
-      exact one_dvd _
+  refine forall_congr' fun i ↦ forall_congr' fun j ↦ ?_
+  rw [← hinj.val_inv_zpow_mul_algebraMap_mem_range_iff hξ.unit_spec.symm, RingHom.mem_range]
+  refine exists_congr fun a ↦ ?_
+  rw [eq_comm, Units.inv_mul_eq_iff_eq_mul, ← (Units.mul_left_inj (hξ.unit ^ k j)),
+    mul_assoc, mul_comm (algebraMap B K a), ← mul_assoc, ← Units.val_mul, ← _root_.zpow_add,
+    sub_add_cancel]
 
 /-- **The subalgebra is the intersection with the conjugate.** If `B → K` is injective and `ξ`
 becomes a unit in `K`, a matrix `A` over `B` lies in `diagonalLatticeSubalgebra k ξ` iff

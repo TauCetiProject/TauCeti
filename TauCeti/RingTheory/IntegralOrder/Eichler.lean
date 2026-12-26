@@ -16,6 +16,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.RingTheory.Localization.IntegerMultiple
 -- Divisibility characterizes when a fraction lies in the coefficient ring.
 public import TauCeti.RingTheory.Localization.FractionRing
+import TauCeti.Algebra.Algebra.IsUnit
 -- Idempotents preserving the column span of a matrix, from a Smith normal form.
 import TauCeti.LinearAlgebra.FreeModule.Smith.Subquotient
 -- Non-public: membership in the image of a principal ideal, used only in a proof.
@@ -458,9 +459,11 @@ private theorem single_one_zero_mem_map_innerAut_diagonal_bot_matrix_iff {s : A}
     single 1 0 (algebraMap A K c) ∈ (⊥ : Subalgebra A K).matrix.map
         ((innerAut (GeneralLinearGroup.diagonal ![1, Units.mk0 _ hs])).restrictScalars A :
           Matrix (Fin 2) (Fin 2) K →ₐ[A] Matrix (Fin 2) (Fin 2) K) ↔ s ∣ c := by
-  rw [mem_map_innerAut_diagonal_bot_matrix_iff, Units.val_mk0,
-    ← TauCeti.IsFractionRing.inv_mul_mem_bot_iff_dvd hs]
-  simp
+  have h := (IsFractionRing.injective A K).inv_zpow_mul_algebraMap_mem_range_iff
+    (π := Units.mk0 _ hs) (ϖ := s) rfl 1 c
+  rw [zpow_one, Int.toNat_one, pow_one, Units.val_mk0] at h
+  rw [mem_map_innerAut_diagonal_bot_matrix_iff, Units.val_mk0, ← h]
+  simp [Algebra.mem_bot]
 
 /-- `c e₁₀` lies in `O₀(I)` exactly when `c ∈ I`. -/
 private theorem single_one_zero_mem_map_M2O0_iff {I : Ideal A} (c : A) :

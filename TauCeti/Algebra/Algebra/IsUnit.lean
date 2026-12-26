@@ -21,9 +21,10 @@ and powers of a scalar acting invertibly on `M` act invertibly. For instance, th
 
 ## Main statements
 
-* `Function.Injective.inv_zpow_mul_algebraMap_mem_range_iff`: in a field containing the scalar ring,
-  division by a signed power of a nonzero scalar stays in the ring exactly when the
-  positive part of that power divides the numerator.
+* `Function.Injective.val_inv_zpow_mul_algebraMap_mem_range_iff`: if a scalar becomes a unit
+  in an algebra containing the scalar ring, dividing by a signed power of that unit stays
+  in the scalar ring exactly when the corresponding natural power divides the numerator.
+* `Function.Injective.inv_zpow_mul_algebraMap_mem_range_iff`: the division ring formulation.
 * `IsUnit.algebraMap_of_dvd`: a divisor of a scalar mapping to a unit maps to a unit.
 * `IsUnit.algebraMap_powers`: the powers of a scalar mapping to a unit map to units.
 * `IsUnit.val_unit_zpow_eq_mul_algebraMap_pow_of_le`: for a scalar `a` mapping to a unit and
@@ -60,6 +61,25 @@ theorem val_unit_zpow_eq_mul_algebraMap_pow_of_le {a : R} (h : IsUnit (algebraMa
 
 end IsUnit
 
+/-- In an algebra containing the scalar ring, dividing by a signed power of a scalar
+that becomes a unit preserves integrality exactly on the corresponding principal ideal. -/
+theorem Function.Injective.val_inv_zpow_mul_algebraMap_mem_range_iff
+    {S K : Type*} [CommRing S] [Ring K]
+    [Algebra S K] (hinj : Function.Injective (algebraMap S K)) {ϖ : S} {π : Kˣ}
+    (hπ : algebraMap S K ϖ = π) (a : ℤ) (r : S) :
+    (↑((π ^ a)⁻¹) : K) * algebraMap S K r ∈ (algebraMap S K).range ↔ ϖ ^ a.toNat ∣ r := by
+  rw [RingHom.mem_range]
+  rcases le_total 0 a with ha | ha
+  · lift a to ℕ using ha
+    rw [Int.toNat_natCast, zpow_natCast, dvd_def]
+    refine exists_congr fun x ↦ ?_
+    rw [eq_comm, Units.inv_mul_eq_iff_eq_mul, ← hinj.eq_iff, map_mul, map_pow, hπ,
+      Units.val_pow_eq_pow_val]
+  · rw [Int.toNat_eq_zero.mpr ha, pow_zero]
+    refine iff_of_true ⟨ϖ ^ (-a).toNat * r, ?_⟩ (one_dvd _)
+    rw [map_mul, map_pow, hπ, ← Units.val_pow_eq_pow_val, ← zpow_natCast,
+      Int.toNat_of_nonneg (neg_nonneg.mpr ha), zpow_neg]
+
 /-- After embedding a ring in a division ring, division by a signed power of a nonzero scalar
 stays in the ring precisely when the corresponding natural power divides the numerator. -/
 theorem Function.Injective.inv_zpow_mul_algebraMap_mem_range_iff
@@ -67,16 +87,5 @@ theorem Function.Injective.inv_zpow_mul_algebraMap_mem_range_iff
     [Algebra S K] (hinj : Function.Injective (algebraMap S K)) {ϖ : S} {π : Kˣ}
     (hπ : algebraMap S K ϖ = π) (a : ℤ) (r : S) :
     ((π : K) ^ a)⁻¹ * algebraMap S K r ∈ (algebraMap S K).range ↔ ϖ ^ a.toNat ∣ r := by
-  rw [RingHom.mem_range]
-  rcases le_total 0 a with ha | ha
-  · lift a to ℕ using ha
-    simp only [Int.toNat_natCast, zpow_natCast]
-    constructor
-    · rintro ⟨x, hx⟩
-      refine ⟨x, hinj ?_⟩
-      rw [map_mul, map_pow, hπ, hx, mul_inv_cancel_left₀ (pow_ne_zero _ π.ne_zero)]
-    · rintro ⟨x, rfl⟩
-      exact ⟨x, by rw [map_mul, map_pow, hπ, inv_mul_cancel_left₀ (pow_ne_zero _ π.ne_zero)]⟩
-  · rw [Int.toNat_eq_zero.mpr ha, pow_zero]
-    refine iff_of_true ⟨ϖ ^ (-a).toNat * r, ?_⟩ (one_dvd _)
-    rw [map_mul, map_pow, hπ, ← zpow_natCast, Int.toNat_of_nonneg (neg_nonneg.mpr ha), zpow_neg]
+  simpa only [Units.val_inv_eq_inv_val, Units.val_zpow_eq_zpow_val] using
+    hinj.val_inv_zpow_mul_algebraMap_mem_range_iff hπ a r
