@@ -12,6 +12,7 @@ public import Mathlib.RepresentationTheory.Subrepresentation
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
+public import TauCeti.RepresentationTheory.Intertwining.Conj
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.RepresentationTheory.Subrepresentation
@@ -60,9 +61,8 @@ linear representation `Representation.ofGL ρ` of `Γ` on `n → A`, in which `g
   `f`-semilinear map `X ↦ Q f(X) Q⁻¹` on trace-zero matrices. It intertwines `ad⁰ ρ` with `ad⁰` of
   `g ↦ Q f(ρ g) Q⁻¹` (`TauCeti.adZeroRepresentation_conj_map_adZeroConjMap`) and is injective when
   `f` is (`TauCeti.adZeroConjMap_injective`).
-* `TauCeti.adZeroConjEquiv Q`: for `Q ∈ GL_n(A)`, the linear automorphism `X ↦ Q X Q⁻¹` of the
-  trace-zero matrices, which intertwines `ad⁰ ρ` with `ad⁰` of `g ↦ Q (ρ g) Q⁻¹`
-  (`TauCeti.adZeroRepresentation_conj_adZeroConjEquiv`).
+* `TauCeti.adZeroConjEquiv ρ Q`: for `Q ∈ GL_n(A)`, the equivalence `X ↦ Q X Q⁻¹` from `ad⁰ ρ` to
+  `ad⁰` of `g ↦ Q (ρ g) Q⁻¹`.
 -/
 
 public section
@@ -372,40 +372,25 @@ theorem adZeroRepresentation_conj_map_adZeroConjMap (ρ : G →* GL n A) (f : A 
     MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply, ← AlgEquiv.mul_apply,
     ← map_mul, inv_mul_cancel_right]
 
-/-- Conjugation `X ↦ Q X Q⁻¹` by `Q ∈ GL(n, A)`, as a linear automorphism of the trace-zero
-matrices. -/
-def adZeroConjEquiv (Q : GL n A) :
-    LinearMap.ker (traceLinearMap n A A) ≃ₗ[A] LinearMap.ker (traceLinearMap n A A) :=
-  .ofLinearMap (adZeroConjMap (RingHom.id A) Q) (adZeroConjMap (RingHom.id A) Q⁻¹)
-    (LinearMap.ext fun X ↦ Subtype.ext <| by
-      simp [-GeneralLinearGroup.innerAut_apply, -map_inv,
-        GeneralLinearGroup.innerAut_apply_innerAut_inv])
-    (LinearMap.ext fun X ↦ Subtype.ext <| by
-      simp [-GeneralLinearGroup.innerAut_apply, -map_inv,
-        GeneralLinearGroup.innerAut_inv_apply_innerAut])
-
-@[simp]
-theorem coe_adZeroConjEquiv_apply (Q : GL n A) (X : LinearMap.ker (traceLinearMap n A A)) :
-    (adZeroConjEquiv Q X : Matrix n n A) = GeneralLinearGroup.innerAut Q (X : Matrix n n A) := by
-  simp [adZeroConjEquiv]
-
-@[simp]
-theorem adZeroConjEquiv_symm (Q : GL n A) : (adZeroConjEquiv Q).symm = adZeroConjEquiv Q⁻¹ :=
-  LinearEquiv.ext fun X ↦ (LinearEquiv.symm_apply_eq _).2 <| Subtype.ext <| by
-    simp [-GeneralLinearGroup.innerAut_apply, -map_inv,
-      GeneralLinearGroup.innerAut_apply_innerAut_inv]
-
-/-- Conjugation by `Q` intertwines `ad⁰ ρ` with `ad⁰` of `g ↦ Q (ρ g) Q⁻¹`. -/
-theorem adZeroRepresentation_conj_adZeroConjEquiv (ρ : G →* GL n A) (Q : GL n A) (g : G)
-    (X : LinearMap.ker (traceLinearMap n A A)) :
-    adZeroRepresentation ((MulAut.conj Q : GL n A →* GL n A).comp ρ) g (adZeroConjEquiv Q X) =
-      adZeroConjEquiv Q (adZeroRepresentation ρ g X) := by
-  refine Subtype.ext ?_
-  simp only [coe_adZeroRepresentation_apply, coe_adZeroConjEquiv_apply, adRepresentation_apply,
-    ← GeneralLinearGroup.innerAut_apply, MonoidHom.comp_apply, MonoidHom.coe_ofClass,
-    MulAut.conj_apply, ← AlgEquiv.mul_apply, ← map_mul, inv_mul_cancel_right]
-
 end ConjMap
+
+/-- Conjugation `X ↦ Q X Q⁻¹` by `Q ∈ GL(n, A)`, as an equivalence from `ad⁰ ρ` to `ad⁰` of
+`g ↦ Q (ρ g) Q⁻¹`. -/
+def adZeroConjEquiv (ρ : G →* GL n A) (Q : GL n A) :
+    (adZeroRepresentation ρ).Equiv
+      (adZeroRepresentation ((MulAut.conj Q).toMonoidHom.comp ρ)) :=
+  -- Both sides are restrictions of `ad⁰` of the identity, by `adZeroRepresentation_comp`.
+  (adZeroRepresentation (.id (GL n A))).compConjEquiv ρ Q
+
+@[simp]
+theorem coe_adZeroConjEquiv_apply (ρ : G →* GL n A) (Q : GL n A)
+    (X : LinearMap.ker (traceLinearMap n A A)) :
+    (adZeroConjEquiv ρ Q X : Matrix n n A) = GeneralLinearGroup.innerAut Q (X : Matrix n n A) := by
+  -- The two sides of `compConjEquiv` are `ad⁰` of the two homomorphisms by definition.
+  have h : adZeroConjEquiv ρ Q X = adZeroRepresentation (.id (GL n A)) Q X :=
+    Representation.compConjEquiv_apply _ ρ Q X
+  rw [h, coe_adZeroRepresentation_apply, adRepresentation_apply, MonoidHom.id_apply,
+    GeneralLinearGroup.innerAut_apply]
 
 end adRepresentation
 

@@ -111,16 +111,18 @@ theorem mem_unramifiedH1_iff_firstOrderMatrix_sub_one_sq_eq_zero
   -- Replace `ρ` by its conjugate by `P`, which sends `τ` to `U`.
   obtain ⟨P, hP⟩ := isConj_iff.1 hρτ
   have hw' : wildInertiaSubgroup K ≤
-      ((MulAut.conj P : GL (Fin 2) k →* GL (Fin 2) k).comp ρ).ker := by
+      ((MulAut.conj P).toMonoidHom.comp ρ).ker := by
     rwa [MonoidHom.ker_comp_of_injective _ _ (MulAut.conj P).injective]
   have htr (X : LinearMap.ker (traceLinearMap (Fin 2) k k)) :
       trace (X : Matrix (Fin 2) (Fin 2) k) = 0 := by
     rw [← traceLinearMap_apply (Fin 2) k k, LinearMap.mem_ker.1 X.property]
-  rw [mem_unramifiedH1_iff_apply_one_zero_eq_zero (ψ := ψ.trans (adZeroConjEquiv P).toAddEquiv)
-      (fun σ m ↦ by simp [hψ, adZeroRepresentation_conj_adZeroConjEquiv, -MonoidHom.coe_comp])
-      hw' hM h2 hτ hP, ← firstOrderMatrix_conj_sub_one_sq_eq_zero_iff P, MulAut.conj_apply, hP,
-    firstOrderMatrix_upperRightHom_sub_one_sq_eq_zero_iff, trace_innerAut, htr]
-  simp
+  rw [mem_unramifiedH1_iff_apply_one_zero_eq_zero (ψ := ψ.trans (adZeroConjEquiv ρ P).toLinearEquiv.toAddEquiv)
+      (fun σ m ↦ (congrArg _ (hψ σ m)).trans
+        ((adZeroConjEquiv ρ P).toIntertwiningMap.isIntertwining _ _ σ (ψ m))) hw' hM h2 hτ hP, ← firstOrderMatrix_conj_sub_one_sq_eq_zero_iff P, MulAut.conj_apply, hP,
+    firstOrderMatrix_upperRightHom_sub_one_sq_eq_zero_iff, trace_innerAut, htr,
+    ← coe_adZeroConjEquiv_apply ρ]
+  -- The composite of `ψ` and conjugation by `P` is evaluated by definition.
+  exact (and_iff_left rfl).symm
 
 end Tangent
 

@@ -28,7 +28,7 @@ which `τ` acts by `U = [[1, 1], [0, 1]]`, the `G_K`-invariants of `ad⁰ ρ` ar
 `[[0, b], [0, 0]]` with `q b = b`, where `q = #𝓀[K]`. Hence, in any basis,
 `H⁰(K, ad⁰ ρ)` has `#k` elements when `q = 1` in `k` and is trivial otherwise. For finite `k` the
 same holds for `L_v`; in particular `L_v` has `#k` elements when `K` contains the `p`-th roots of
-unity, or when some arithmetic Frobenius lift acts trivially.
+unity, or when some arithmetic Frobenius lift acts by a scalar, for instance trivially.
 
 ## Main results
 
@@ -41,8 +41,8 @@ unity, or when some arithmetic Frobenius lift acts trivially.
 * `MonoidHom.IsProtectedAt.natCard_H0_eq` and `MonoidHom.IsProtectedAt.natCard_unramifiedH1_eq`:
   the sizes of `H⁰(K, ad⁰ ρ)` and `L_v`.
 * `MonoidHom.IsProtectedAt.natCard_unramifiedH1_eq_natCard_of_hasEnoughRootsOfUnity` and
-  `MonoidHom.IsProtectedAt.natCard_unramifiedH1_eq_natCard_of_apply_eq_one`: `L_v` has `#k`
-  elements when `μ_p ⊂ K` or when Frobenius acts trivially.
+  `MonoidHom.IsProtectedAt.natCard_unramifiedH1_eq_natCard_of_apply_mem_center`: `L_v` has `#k`
+  elements when `μ_p ⊂ K` or when Frobenius acts by a scalar.
 
 ## References
 
@@ -228,12 +228,13 @@ theorem natCard_H0_eq [DecidableEq k] :
   obtain ⟨τ, hτ⟩ := exists_topologicalClosure_zpowers_inertiaTameCharacter_eq_top K
   obtain ⟨P, hP⟩ := isConj_iff.1 (h.map_inertiaSubgroup_eq_zpowers_and_isConj hc hp
     (topologicalClosure_zpowers_inertiaPadicTameCharacter_eq_top hp hτ)).2
-  have hc' : IsLocallyConstant ((MulAut.conj P : GL (Fin 2) k →* GL (Fin 2) k).comp ρ) := by
+  have hc' : IsLocallyConstant ((MulAut.conj P).toMonoidHom.comp ρ) := by
     rw [MonoidHom.coe_comp]
     exact hc.comp _
   exact ((isProtectedAt_conj_iff P).2 h).natCard_H0_eq_of_apply_eq_upperRightHom hc' hp h2 hτ
-    (ψ := ψ.trans (adZeroConjEquiv P).toAddEquiv)
-    (fun σ m ↦ by simp [hψ, adZeroRepresentation_conj_adZeroConjEquiv, -MonoidHom.coe_comp]) hP
+    (ψ := ψ.trans (adZeroConjEquiv ρ P).toLinearEquiv.toAddEquiv)
+    (fun σ m ↦ (congrArg _ (hψ σ m)).trans
+      ((adZeroConjEquiv ρ P).toIntertwiningMap.isIntertwining _ _ σ (ψ m))) hP
 
 /-- **The size of the tangent line at a protected place.** For `ρ` as in
 `MonoidHom.IsProtectedAt.natCard_H0_eq` over a finite field `k` and `M ≅ ad⁰ ρ`, the unramified
@@ -258,14 +259,16 @@ theorem natCard_unramifiedH1_eq_natCard_of_hasEnoughRootsOfUnity [Finite k]
   classical
   rw [h.natCard_unramifiedH1_eq hc hp h2 hψ, ite_eq_left hq]
 
-/-- **The tangent line when Frobenius acts trivially.** For `ρ` as in
+/-- **The tangent line when Frobenius is a scalar.** For `ρ` as in
 `MonoidHom.IsProtectedAt.natCard_H0_eq` over a finite field `k` and `M ≅ ad⁰ ρ`, if some arithmetic
-Frobenius lift acts trivially then `L_v = H¹_ur(K, M)` has `#k` elements. -/
-theorem natCard_unramifiedH1_eq_natCard_of_apply_eq_one [Finite k]
-    {φ : Field.absoluteGaloisGroup K} (hφ : IsArithFrobeniusLift K φ) (hρφ : ρ φ = 1) :
+Frobenius lift acts by a scalar, for instance trivially, then `L_v = H¹_ur(K, M)` has `#k`
+elements. -/
+theorem natCard_unramifiedH1_eq_natCard_of_apply_mem_center [Finite k]
+    {φ : Field.absoluteGaloisGroup K} (hφ : IsArithFrobeniusLift K φ)
+    (hρφ : ρ φ ∈ Subgroup.center (GL (Fin 2) k)) :
     Nat.card (unramifiedH1 K M) = Nat.card k := by
   classical
   rw [h.natCard_unramifiedH1_eq hc hp h2 hψ,
-    ite_eq_left (h.natCast_natCard_residueField_eq_one_of_apply_eq_one hc hp hφ hρφ)]
+    ite_eq_left (h.natCast_natCard_residueField_eq_one_of_apply_mem_center hc hp hφ hρφ)]
 
 end MonoidHom.IsProtectedAt
