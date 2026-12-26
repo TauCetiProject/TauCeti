@@ -101,7 +101,8 @@ and the inner product together.
   (Adapted from [Tau Ceti PR #50374](https://github.com/TauCetiProject/TauCeti/pull/50374) by
   @sqrt-of-2, at commit `3b96e8da672318d62adcdf5fcd27ec0d5d784083`.)
 * `Matrix.norm_trace_mul_le_frobenius_norm_mul` — `‖tr (A * B)‖ ≤ ‖A‖ * ‖B‖` for the Frobenius
-  norm, over any seminormed ring.
+  norm, over any seminormed ring; `Matrix.norm_trace_mul_le_sqrt_mul_sqrt` is the same inequality
+  with the norms written as square sums, for use together with another norm on matrices.
 * `Matrix.frobenius_norm_le_of_norm_le` and `Matrix.frobenius_norm_of_ite_le` — entrywise
   monotonicity and entrywise masking contraction of the Frobenius norm.
   (The star-projection and entrywise-masking Frobenius bounds are adapted from
@@ -1028,6 +1029,15 @@ theorem norm_trace_mul_le_frobenius_norm_mul {R : Type*} [NonUnitalSeminormedRin
         simpa only [Finset.univ_product_univ, Fintype.sum_prod_type] using
           Real.sum_mul_le_sqrt_mul_sqrt (Finset.univ ×ˢ Finset.univ)
             (fun p : m × n ↦ ‖A p.1 p.2‖) (fun p ↦ ‖B p.2 p.1‖)
+
+/-- The trace of a product is bounded by the product of the Frobenius norms of the factors, with
+these norms written as square sums. The statement involves no norm on matrices, so it can be used
+together with the operator norm. -/
+theorem norm_trace_mul_le_sqrt_mul_sqrt {R : Type*} [NonUnitalSeminormedRing R]
+    (A : Matrix m n R) (B : Matrix n m R) :
+    ‖(A * B).trace‖ ≤ √(∑ i, ∑ j, ‖A i j‖ ^ 2) * √(∑ i, ∑ j, ‖B i j‖ ^ 2) := by
+  simpa only [← frobenius_norm_sq_eq_sum_norm_sq, Real.sqrt_sq (norm_nonneg _)] using
+    norm_trace_mul_le_frobenius_norm_mul A B
 
 end Matrix
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Matrix.L2OpNorm
 public import TauCeti.Analysis.Matrix.Resolvent.SampleCovariance
 import TauCeti.Analysis.Matrix.Resolvent.RankBound
 
@@ -15,7 +16,8 @@ The Marchenko–Pastur quadratic evaluated at the empirical transform is a weigh
 leave-one-column-out errors. Each weight is an inverse denominator from the rank-one update.
 The quadratic residual is bounded by the sum of the errors of replacing the column quadratic
 forms by their minor traces, plus the rank-one errors of replacing those traces by the full
-trace. A sup-norm form applies to simultaneous concentration of the column errors.
+trace. A sup-norm form applies to simultaneous concentration of the column errors. The rank-one
+error is also bounded for traces `tr (T R C)` with two test matrices.
 
 ## References
 
@@ -33,22 +35,44 @@ namespace Matrix
 
 variable {p n : Type*} [Fintype p] [DecidableEq p] [Fintype n] [DecidableEq n]
 
+open scoped Matrix.Norms.L2Operator in
+/-- Removing one column of `X` changes `tr (T R C)` by at most `‖T‖ ‖C‖ / |Im z|`. -/
+theorem norm_trace_mul_inv_sampleCovariance_updateCol_sub_mul_le (T : Matrix p p ℂ)
+    (X : Matrix p n ℂ) (C : Matrix p p ℂ) (k : n) {z : ℂ}
+    (hz : z.im ≠ 0) :
+    ‖(T * ((sampleCovariance (X.updateCol k 0) - z • 1)⁻¹ - (sampleCovariance X - z • 1)⁻¹) *
+      C).trace‖ ≤ ‖T‖ * ‖C‖ * |z.im|⁻¹ := by
+  have hk := isHermitian_sampleCovariance (X.updateCol k 0)
+  have hX := isHermitian_sampleCovariance X
+  set D := (sampleCovariance (X.updateCol k 0) - z • 1)⁻¹ - (sampleCovariance X - z • 1)⁻¹
+  have hr : D.rank ≤ 1 := by
+    rw [hk.rank_inv_sub_smul_one_sub hX hz, ← sampleCovariance_updateCol_zero_add X k,
+      sub_add_cancel_left, ← smul_vecMulVec, ← neg_vecMulVec]
+    exact rank_vecMulVec_le _ _
+  have hr' : ((D * (C * T)).rank : ℝ) ≤ 1 := by
+    exact_mod_cast (rank_mul_le_left _ _).trans hr
+  calc ‖(T * D * C).trace‖ = ‖(D * (C * T)).trace‖ := by
+        rw [trace_mul_cycle, trace_mul_comm]
+    _ ≤ (D * (C * T)).rank * ‖D * (C * T)‖ := norm_trace_le_rank_mul_l2_opNorm _
+    _ ≤ 1 * ‖D * (C * T)‖ := by gcongr
+    _ ≤ |z.im|⁻¹ * (‖C‖ * ‖T‖) := by
+        rw [one_mul]
+        exact (norm_mul_le _ _).trans (mul_le_mul (hk.l2_opNorm_inv_sub_smul_one_sub_le hX hz)
+          (norm_mul_le _ _) (norm_nonneg _) (by positivity))
+    _ = _ := by ring
+
+open scoped Matrix.Norms.L2Operator in
 /-- Removing one column changes the unnormalized covariance resolvent trace by at most
 the reciprocal of the absolute imaginary part. The column normalization is preserved. -/
 theorem norm_trace_inv_sampleCovariance_updateCol_zero_sub_le (X : Matrix p n ℂ) (k : n)
     {z : ℂ} (hz : z.im ≠ 0) :
     ‖(sampleCovariance X - z • 1)⁻¹.trace -
       (sampleCovariance (X.updateCol k 0) - z • 1)⁻¹.trace‖ ≤ |z.im|⁻¹ := by
-  have hr : (sampleCovariance X - sampleCovariance (X.updateCol k 0)).rank ≤ 1 := by
-    have he := sampleCovariance_updateCol_zero_add X k
-    rw [← he, add_sub_cancel_left, ← smul_vecMulVec]
-    exact rank_vecMulVec_le _ _
-  have hr' : ((sampleCovariance X - sampleCovariance (X.updateCol k 0)).rank : ℝ) ≤ 1 := by
-    exact_mod_cast hr
-  simpa only [one_div] using
-    ((isHermitian_sampleCovariance X).norm_trace_inv_sub_smul_one_sub_le_rank
-      (isHermitian_sampleCovariance (X.updateCol k 0)) hz).trans
-      (div_le_div_of_nonneg_right hr' (abs_nonneg z.im))
+  have h := norm_trace_mul_inv_sampleCovariance_updateCol_sub_mul_le 1 X 1 k hz
+  rw [Matrix.one_mul, Matrix.mul_one, trace_sub, norm_sub_rev] at h
+  exact h.trans (mul_le_of_le_one_left (by positivity)
+    ((mul_le_mul l2_opNorm_one_le l2_opNorm_one_le (norm_nonneg _) zero_le_one).trans_eq
+      (one_mul 1)))
 
 /-- The leave-one-out resolvent quadratic form of a data column divided by the column count. -/
 def sampleCovarianceResolventColumnForm (X : Matrix p n ℂ) (z : ℂ) (k : n) : ℂ :=

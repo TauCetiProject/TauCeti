@@ -71,8 +71,8 @@ concentrated on the nonnegative reals. -/
 theorem ae_nonneg_of_tendsto_spectralMeasure [l.NeBot] (hpos : ∀ᶠ t in l, (A t).PosSemidef)
     (h : Tendsto (fun t ↦ (A t).spectralMeasure (hA t)) l (𝓝 μ)) :
     ∀ᵐ x ∂(μ : Measure ℝ), 0 ≤ x :=
-  ProbabilityMeasure.measure_compl_eq_zero_of_tendsto (K := Set.Ici 0) isClosed_Ici
-    (by filter_upwards [hpos] with t ht using ht.ae_mem_Ici_spectralMeasure) h
+  ProbabilityMeasure.ae_nonneg_of_tendsto
+    (hpos.mono fun _ ht ↦ ht.ae_mem_Ici_spectralMeasure.mono fun _ ↦ Set.mem_Ici.1) h
 
 /-- **Trace moments along weak spectral limits.** If the empirical spectral measures of Hermitian
 matrices of uniformly bounded operator norm converge weakly to `μ`, then the normalized trace of

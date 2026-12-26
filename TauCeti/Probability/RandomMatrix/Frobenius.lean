@@ -35,6 +35,8 @@ hypothesis of `Matrix.ae_tendsto_eigenvalueMeasure_of_ae_tendsto_singularValueMe
   of the squared Frobenius norm.
 * `TauCeti.Probability.ae_tendsto_frobenius_norm_sq_div_sq`: the almost-sure limit of the
   normalized squared Frobenius norms of the square corners of an i.i.d. array.
+* `TauCeti.Probability.ae_eventually_sum_sum_norm_sq_le`: an almost-sure bound for the square sums
+  of its rectangular corners with converging aspect ratio.
 
 ## References
 
@@ -112,5 +114,52 @@ theorem ae_tendsto_frobenius_norm_sq_div_sq [MeasurableSpace E] [OpensMeasurable
     with ω hω
   simpa only [Matrix.frobenius_norm_sq_eq_sum_norm_sq, Matrix.of_apply, ← Fintype.sum_prod_type',
     smul_eq_mul, div_eq_inv_mul] using hω
+
+/-- If the entries of an array indexed by `ℕ × ℕ` are pairwise independent and identically
+distributed with finite second moment and `d(n) / n → y > 0`, then almost surely the sums of the
+squared entries of the `d(n) × n` corners are eventually at most `c σ d(n) n`. Here `σ` is any
+number above the second absolute moment of an entry, and `c = (y + 1) + (y⁻¹ + 1)` only depends on
+the limiting aspect ratio. -/
+theorem ae_eventually_sum_sum_norm_sq_le [MeasurableSpace E] [OpensMeasurableSpace E]
+    {x : ℕ × ℕ → Ω → E} (h2 : MemLp (x (0, 0)) 2 P)
+    (hind : Pairwise fun ij kl ↦ IndepFun (x ij) (x kl) P)
+    (hid : ∀ ij, IdentDistrib (x ij) (x (0, 0)) P P) {d : ℕ → ℕ} {y : ℝ}
+    (hd : Filter.Tendsto (fun n ↦ (d n : ℝ) / n) Filter.atTop (nhds y)) (hy : 0 < y) {σ : ℝ}
+    (hσ : ∫ ω, ‖x (0, 0) ω‖ ^ 2 ∂P < σ) :
+    ∀ᵐ ω ∂P, ∀ᶠ n in Filter.atTop, ∑ i : Fin (d n), ∑ j : Fin n, ‖x (i, j) ω‖ ^ 2 ≤
+      (y + 1 + (y⁻¹ + 1)) * σ * (d n * n) := by
+  have hσ0 : 0 ≤ σ := (integral_nonneg fun ω ↦ sq_nonneg _).trans hσ.le
+  have hdi := hd.inv₀ hy.ne'
+  filter_upwards [ae_tendsto_frobenius_norm_sq_div_sq h2 hind hid] with ω hω
+  -- Compare the `d(n) × n` corner with the square corner of size `max d(n) n`.
+  have hN : Filter.Tendsto (fun n ↦ max (d n) n) Filter.atTop Filter.atTop :=
+    Filter.tendsto_atTop_mono (fun n ↦ le_max_right _ _) Filter.tendsto_id
+  filter_upwards [(hω.comp hN).eventually_lt_const hσ, hd.eventually_lt_const (lt_add_one y),
+    hdi.eventually_lt_const (lt_add_one y⁻¹), hd.eventually_const_lt hy,
+    Filter.eventually_gt_atTop 0] with n h₁ h₂ h₃ h₄ hn
+  have hn' : (0 : ℝ) < n := by exact_mod_cast hn
+  have hd0 : (0 : ℝ) < d n := (div_pos_iff_of_pos_right hn').1 h₄
+  have hNpos : (0 : ℝ) < (max (d n) n : ℕ) := by exact_mod_cast lt_max_of_lt_right hn
+  have hsum : ∑ i : Fin (d n), ∑ j : Fin n, ‖x (i, j) ω‖ ^ 2 ≤
+      ‖Matrix.of fun i j : Fin (max (d n) n) ↦ x (i, j) ω‖ ^ 2 := by
+    have h := pow_le_pow_left₀ (norm_nonneg _) (Matrix.frobenius_norm_submatrix_le
+      (Matrix.of fun i j : Fin (max (d n) n) ↦ x (i, j) ω)
+      (Fin.castLE_injective (le_max_left (d n) n)) (Fin.castLE_injective (le_max_right (d n) n))) 2
+    simpa only [Matrix.frobenius_norm_sq_eq_sum_norm_sq (Matrix.submatrix _ _ _),
+      Matrix.submatrix_apply, Matrix.of_apply, Fin.val_castLE] using h
+  have hle : ((max (d n) n : ℕ) : ℝ) ^ 2 ≤ (y + 1 + (y⁻¹ + 1)) * (d n * n) := by
+    have h₂' := (div_lt_iff₀ hn').1 h₂
+    rw [inv_div, div_lt_iff₀ hd0] at h₃
+    have h₅ : 0 < y⁻¹ := by positivity
+    rcases le_total (d n) n with h | h
+    · rw [max_eq_right h]
+      nlinarith [mul_pos hd0 hn', mul_pos hy (mul_pos hd0 hn'), mul_lt_mul_of_pos_right h₃ hn']
+    · rw [max_eq_left h]
+      nlinarith [mul_pos hd0 hn', mul_pos h₅ (mul_pos hd0 hn'), mul_lt_mul_of_pos_right h₂' hd0]
+  simp only [Function.comp_apply] at h₁
+  rw [div_lt_iff₀ (pow_pos hNpos 2)] at h₁
+  calc _ ≤ σ * ((max (d n) n : ℕ) : ℝ) ^ 2 := hsum.trans h₁.le
+    _ ≤ σ * ((y + 1 + (y⁻¹ + 1)) * (d n * n)) := mul_le_mul_of_nonneg_left hle hσ0
+    _ = _ := by ring
 
 end TauCeti.Probability

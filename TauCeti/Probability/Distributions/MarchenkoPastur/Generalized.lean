@@ -1,0 +1,471 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Probability.Distributions.MarchenkoPastur.FreeMulConv
+import Mathlib.MeasureTheory.Measure.LevyProkhorovMetric
+import TauCeti.Analysis.Complex.OneAddOfRealMul.Basic
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.MeasureTheory.Integral.OneAddOfRealMul.WeakConvergence
+import TauCeti.MeasureTheory.Measure.Dirac
+import TauCeti.MeasureTheory.Measure.Portmanteau
+import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Map
+import TauCeti.MeasureTheory.Measure.ResolventTransform.Atoms
+import TauCeti.MeasureTheory.Measure.ResolventTransform.Inversion
+import TauCeti.MeasureTheory.Measure.ResolventTransform.WeakConvergence
+import TauCeti.Probability.Distributions.MarchenkoPastur.Silverstein.Stability
+import TauCeti.Topology.Order.OrderClosed
+
+/-!
+# The generalized Marchenko–Pastur law
+
+For a probability measure `ν` on `[0, ∞)` and `y > 0`, the *generalized Marchenko–Pastur law* is the
+probability measure `μ` whose companion transform `s(z) = y m_μ(z) - (1 - y) z⁻¹` solves
+Silverstein's equation
+
+`z = -s⁻¹ + y ∫ t / (1 + t s) dν(t)`
+
+at every `z` in the upper half-plane. It is the limiting spectral law of the sample covariance
+matrices `T^{1/2} X Xᴴ T^{1/2} / n` when the population covariances `T` have limiting spectral law
+`ν` and the dimension ratio tends to `y`. This file constructs it for every `ν` on `[0, ∞)`, without
+moment assumptions, and proves that it depends continuously on `ν` and `y`.
+
+The solution `s(z)` exists for every such `ν` and depends continuously on `ν` and `y`
+(`TauCeti.Probability.Distributions.MarchenkoPastur.Silverstein.Stability`). To construct the law,
+approximate `ν` by laws `νₖ` supported on `[1 / k, k]`. For the compactly supported laws `νₖ`, the
+generalized Marchenko–Pastur law is the free multiplicative convolution `MP_y ⊠ νₖ`. The solution
+`s` for `ν` satisfies `z s(z) → -1` along the imaginary axis, so the laws `MP_y ⊠ νₖ` are tight, and
+their limit is the generalized Marchenko–Pastur law of `ν`.
+
+## Main definitions
+
+* `TauCeti.Probability.generalizedMarchenkoPastur y ν`: the generalized Marchenko–Pastur law.
+
+## Main results
+
+* `TauCeti.Probability.isSilversteinSolution_generalizedMarchenkoPastur`: the companion transform
+  of the generalized Marchenko–Pastur law solves Silverstein's equation, and
+  `TauCeti.Probability.eq_generalizedMarchenkoPastur` characterizes the law by this property.
+* `TauCeti.Probability.tendsto_generalizedMarchenkoPastur`: weak continuity in `y > 0` and `ν`.
+* `TauCeti.Probability.generalizedMarchenkoPastur_eq_freeMulConv`: for compactly supported `ν` of
+  nonzero mean, the law is `MP_y ⊠ ν`; for `ν = δ₁` it is `MP_y`.
+* `TauCeti.Probability.measureReal_singleton_zero_generalizedMarchenkoPastur`: the mass of the law
+  at zero is `max (ν {0}) (1 - y⁻¹)`.
+
+## References
+
+* J. W. Silverstein, Z. D. Bai, *On the empirical distribution of eigenvalues of a class of large
+  dimensional random matrices*, J. Multivariate Anal. 54 (1995), 175–192.
+* Z. D. Bai, *Methodologies in spectral analysis of large dimensional random matrices, a review*,
+  Statistica Sinica 9 (1999), 611–677, §3.1.
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory Complex Filter Set
+open scoped NNReal Topology BoundedContinuousFunction
+
+namespace TauCeti.Probability
+
+variable {ν : Measure ℝ} {y : ℝ≥0} {z s : ℂ}
+
+/-! ### The generalized Marchenko–Pastur law -/
+
+/-- The law of `max (k + 1)⁻¹ (min t (k + 1))` under `ν`: an approximation of a law on `[0, ∞)` by
+laws on compact intervals of `(0, ∞)`. -/
+private def clampLaw (ν : ProbabilityMeasure ℝ) (k : ℕ) : ProbabilityMeasure ℝ :=
+  ν.map (fun t ↦ max (k + 1 : ℝ)⁻¹ (min t (k + 1)))
+
+private lemma inv_le_add_one (k : ℕ) : (k + 1 : ℝ)⁻¹ ≤ k + 1 :=
+  (inv_le_one_of_one_le₀ (by linarith [k.cast_nonneg (α := ℝ)])).trans
+    (by linarith [k.cast_nonneg (α := ℝ)])
+
+private lemma ae_mem_Icc_clampLaw (ν : ProbabilityMeasure ℝ) (k : ℕ) :
+    ∀ᵐ t ∂(clampLaw ν k : Measure ℝ), t ∈ Icc (k + 1 : ℝ)⁻¹ (k + 1) := by
+  rw [clampLaw, ProbabilityMeasure.toMeasure_map]
+  exact (ae_map_iff (by fun_prop) measurableSet_Icc).2 (.of_forall fun t ↦
+    ⟨le_max_left _ _, max_le (inv_le_add_one k) (min_le_right _ _)⟩)
+
+private lemma ae_nonneg_clampLaw (ν : ProbabilityMeasure ℝ) (k : ℕ) :
+    ∀ᵐ t ∂(clampLaw ν k : Measure ℝ), 0 ≤ t :=
+  (ae_mem_Icc_clampLaw ν k).mono fun _ ht ↦ (by positivity : (0 : ℝ) ≤ (k + 1 : ℝ)⁻¹).trans ht.1
+
+private lemma tendsto_clampLaw {ν : ProbabilityMeasure ℝ} (hν : ∀ᵐ t ∂(ν : Measure ℝ), 0 ≤ t) :
+    Tendsto (clampLaw ν) atTop (𝓝 ν) := by
+  refine ν.tendsto_map_of_ae_tendsto_id (fun k ↦ by fun_prop) (hν.mono fun t ht ↦ ?_)
+  have h₁ : Tendsto (fun k : ℕ ↦ (k + 1 : ℝ)⁻¹) atTop (𝓝 0) := by
+    simpa [one_div] using tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)
+  have h₂ : Tendsto (fun k : ℕ ↦ min t (k + 1 : ℝ)) atTop (𝓝 t) :=
+    tendsto_const_nhds.min_atTop
+      (tendsto_atTop_add_const_right _ _ tendsto_natCast_atTop_atTop)
+  simpa [max_eq_right ht] using h₁.max h₂
+
+private lemma isCompact_support_clampLaw (ν : ProbabilityMeasure ℝ) (k : ℕ) :
+    IsCompact (clampLaw ν k : Measure ℝ).support :=
+  isCompact_Icc.of_isClosed_subset Measure.isClosed_support
+    (Measure.support_subset_of_isClosed isClosed_Icc (ae_mem_Icc_clampLaw ν k))
+
+private lemma integral_clampLaw_ne_zero (ν : ProbabilityMeasure ℝ) (k : ℕ) :
+    ∫ t, t ∂(clampLaw ν k : Measure ℝ) ≠ 0 := by
+  have hint : Integrable (fun t : ℝ ↦ t) (clampLaw ν k : Measure ℝ) :=
+    .of_bound measurable_id.aestronglyMeasurable (k + 1 : ℝ) <|
+      (ae_mem_Icc_clampLaw ν k).mono fun t ht ↦ by
+        rw [Real.norm_of_nonneg ((by positivity : (0 : ℝ) ≤ (k + 1 : ℝ)⁻¹).trans ht.1)]
+        exact ht.2
+  have h := integral_mono_ae (integrable_const ((k + 1 : ℝ)⁻¹)) hint
+    ((ae_mem_Icc_clampLaw ν k).mono fun t ht ↦ ht.1)
+  rw [integral_const, probReal_univ, one_smul] at h
+  exact ((by positivity : (0 : ℝ) < (k + 1 : ℝ)⁻¹).trans_le h).ne'
+
+/-- The *generalized Marchenko–Pastur law* with population spectral law `ν` and dimension ratio `y`:
+the probability measure `μ` whose companion transform `y m_μ(z) - (1 - y) z⁻¹` solves Silverstein's
+equation for `ν` and `y` at every `z` in the upper half-plane. For a probability measure `ν` on
+`[0, ∞)` and `y > 0` there is exactly one such `μ`; otherwise the value has no meaning. -/
+def generalizedMarchenkoPastur (y : ℝ≥0) (ν : Measure ℝ) : ProbabilityMeasure ℝ :=
+  haveI : Nonempty (ProbabilityMeasure ℝ) := ⟨⟨Measure.dirac 0, inferInstance⟩⟩
+  Classical.epsilon fun μ : ProbabilityMeasure ℝ ↦ ∀ z : ℂ, 0 < z.im →
+    IsSilversteinSolution ν y z
+      (y * resolventTransform (μ : Measure ℝ) z - (1 - (y : ℝ)) * z⁻¹)
+
+/-- A probability measure is determined by its companion transform when `y ≠ 0`. -/
+private lemma eq_of_companion_eq (hy : y ≠ 0) {μ₁ μ₂ : ProbabilityMeasure ℝ}
+    (h : ∀ z : ℂ, 0 < z.im → (y : ℂ) * resolventTransform (μ₁ : Measure ℝ) z -
+      (1 - (y : ℝ)) * z⁻¹ = y * resolventTransform (μ₂ : Measure ℝ) z - (1 - (y : ℝ)) * z⁻¹) :
+    μ₁ = μ₂ :=
+  ProbabilityMeasure.toMeasure_injective <| Measure.ext_of_resolventTransform fun z hz ↦
+    mul_left_cancel₀ (by simpa using hy : ((y : ℝ) : ℂ) ≠ 0) (sub_left_injective (h z hz))
+
+section Law
+
+variable [IsProbabilityMeasure ν]
+
+/-- The solutions `s(z)` of Silverstein's equation satisfy `z s(z) → -1` along the imaginary
+axis. -/
+private lemma tendsto_mul_I_mul_of_isSilversteinSolution (hν : ∀ᵐ t ∂ν, 0 ≤ t) {S : ℂ → ℂ}
+    (hS : ∀ z : ℂ, 0 < z.im → IsSilversteinSolution ν y z (S z)) :
+    Tendsto (fun T : ℝ ↦ T * I * S (T * I)) atTop (𝓝 (-1)) := by
+  let ρ : ProbabilityMeasure ℝ := ⟨ν, inferInstance⟩
+  have hIm {T : ℝ} : (T * I : ℂ).im = T := by simp
+  have h0 : Tendsto (fun T : ℝ ↦ S (T * I)) atTop (𝓝 0) :=
+    squeeze_zero_norm' ((eventually_gt_atTop 0).mono fun T hT ↦ by
+      simpa only [hIm] using (hS (T * I) (by rwa [hIm])).norm_le_inv_im (by rwa [hIm]))
+      tendsto_inv_atTop_zero
+  have hreg : ∀ᶠ T : ℝ in atTop, 0 ≤ (I * S (T * I)).im := by
+    filter_upwards [eventually_gt_atTop 0] with T hT
+    have := (hS (T * I) (by rwa [hIm])).im_mul_nonneg hν
+    rw [mul_assoc, im_ofReal_mul] at this
+    exact nonneg_of_mul_nonneg_right this hT
+  have hint := tendsto_integral_inv_one_add_ofReal_mul (νs := fun _ : ℝ ↦ ρ) (ν := ρ) (z := I)
+    tendsto_const_nhds h0 (by simp) hreg (.of_forall fun _ ↦ hν)
+  have hlim := (tendsto_const_nhds (x := ((y : ℝ) : ℂ) - 1)).sub
+    (hint.const_mul ((y : ℝ) : ℂ))
+  have hval : ((y : ℝ) : ℂ) - 1 - (y : ℝ) * ∫ t : ℝ, (1 + (t : ℂ) * 0)⁻¹ ∂(ρ : Measure ℝ) = -1 := by
+    simp
+  rw [hval] at hlim
+  refine hlim.congr' ((eventually_gt_atTop 0).mono fun T hT ↦ ?_)
+  have hsol := hS (T * I) (by rwa [hIm])
+  have h := (isSilversteinSolution_iff_mul_integral_inv_one_add (by rwa [hIm])
+    hsol.im_pos.le).1 hsol
+  have hρ : (ρ : Measure ℝ) = ν := ProbabilityMeasure.coe_mk _ _
+  rw [hρ, h, sub_sub_cancel]
+
+/-- The laws `MP_y ⊠ νₖ` of the approximations `νₖ` of `ν` converge to a probability measure on
+`[0, ∞)` whose companion transform solves Silverstein's equation for `ν`. -/
+private lemma exists_isSilversteinSolution_companion (hν : ∀ᵐ t ∂ν, 0 ≤ t) (hy : y ≠ 0) :
+    ∃ μ : ProbabilityMeasure ℝ, (∀ᵐ x ∂(μ : Measure ℝ), 0 ≤ x) ∧ ∀ z : ℂ, 0 < z.im →
+      IsSilversteinSolution ν y z
+        (y * resolventTransform (μ : Measure ℝ) z - (1 - (y : ℝ)) * z⁻¹) := by
+  have hy' : ((y : ℝ) : ℂ) ≠ 0 := by simpa using hy
+  let ρ : ProbabilityMeasure ℝ := ⟨ν, inferInstance⟩
+  choose! S hS _ using fun (z : ℂ) (hz : 0 < z.im) ↦
+    existsUnique_isSilversteinSolution_of_ae_nonneg (y := y) hν hz
+  have hprob (k : ℕ) : IsProbabilityMeasure ((marchenkoPastur y).freeMulConv (clampLaw ρ k)) :=
+    Measure.isProbabilityMeasure_freeMulConv (isCompact_support_marchenkoPastur y)
+      (ae_nonneg_marchenkoPastur y) (isCompact_support_clampLaw ρ k)
+  let μs (k : ℕ) : ProbabilityMeasure ℝ :=
+    ⟨(marchenkoPastur y).freeMulConv (clampLaw ρ k), hprob k⟩
+  have hμs (k : ℕ) : (μs k : Measure ℝ) = (marchenkoPastur y).freeMulConv (clampLaw ρ k) :=
+    ProbabilityMeasure.coe_mk _ _
+  -- The transforms of the approximating laws converge.
+  let g (z : ℂ) : ℂ := (y : ℂ)⁻¹ * (S z + (1 - (y : ℝ)) * z⁻¹)
+  have hconv {z : ℂ} (hz : 0 < z.im) :
+      Tendsto (fun k ↦ resolventTransform (μs k : Measure ℝ) z) atTop (𝓝 (g z)) := by
+    have h := (hS z hz).tendsto (ν := ρ) hz (tendsto_clampLaw hν) tendsto_const_nhds
+      (.of_forall (ae_nonneg_clampLaw ρ)) (.of_forall fun k ↦
+        isSilversteinSolution_marchenkoPastur_freeMulConv (y := y)
+          (isCompact_support_clampLaw ρ k) (integral_clampLaw_ne_zero ρ k) hz)
+    refine ((h.add_const ((1 - (y : ℝ)) * z⁻¹)).const_mul ((y : ℂ)⁻¹)).congr fun k ↦ ?_
+    rw [sub_add_cancel, inv_mul_cancel_left₀ hy', hμs]
+  have hg : Tendsto (fun T : ℝ ↦ T * I * g (T * I)) atTop (𝓝 (-1)) := by
+    have h := ((tendsto_mul_I_mul_of_isSilversteinSolution hν hS).add_const
+      (1 - ((y : ℝ) : ℂ))).const_mul ((y : ℂ)⁻¹)
+    have hval : ((y : ℝ) : ℂ)⁻¹ * (-1 + (1 - ((y : ℝ) : ℂ))) = -1 := by
+      field_simp
+      ring
+    rw [hval] at h
+    refine h.congr' ((eventually_gt_atTop 0).mono fun T hT ↦ ?_)
+    have hT' : (T : ℂ) * I ≠ 0 := mul_ne_zero (by exact_mod_cast hT.ne') I_ne_zero
+    simp only [g]
+    linear_combination -(((y : ℝ) : ℂ)⁻¹ * (1 - ((y : ℝ) : ℂ))) * mul_inv_cancel₀ hT'
+  have htight := isTightMeasureSet_range_of_tendsto_resolventTransform
+    (μ := fun k ↦ (μs k : Measure ℝ)) hg fun T hT ↦ hconv (by simpa using hT)
+  have hacc : I ∈ closure ({z : ℂ | 0 < z.im} \ {I}) :=
+    mem_closure_ne_iff_frequently_within.mpr (eventually_nhdsWithin_of_eventually_nhds
+      ((isOpen_lt continuous_const continuous_im).mem_nhds (by simp))).frequently
+  obtain ⟨μ, hμ, -⟩ :=
+    ProbabilityMeasure.existsUnique_tendsto_of_isTightMeasureSet_of_tendsto_resolventTransform
+      (μs := μs) (f := g) htight (by simp) hacc fun z hz ↦ hconv hz
+  have h₀ (k : ℕ) : ∀ᵐ x ∂(μs k : Measure ℝ), 0 ≤ x := by
+    rw [hμs]
+    exact Measure.ae_nonneg_freeMulConv (ae_nonneg_clampLaw ρ k)
+  refine ⟨μ, ProbabilityMeasure.ae_nonneg_of_tendsto (.of_forall h₀) hμ, fun z hz ↦ ?_⟩
+  have h := tendsto_nhds_unique (hconv hz)
+    (ProbabilityMeasure.tendsto_resolventTransform_of_tendsto hμ hz.ne')
+  have hSz : (y : ℂ) * resolventTransform (μ : Measure ℝ) z - (1 - (y : ℝ)) * z⁻¹ = S z := by
+    rw [← h, mul_inv_cancel_left₀ hy', add_sub_cancel_right]
+  exact hSz ▸ hS z hz
+
+/-- **The companion transform of the generalized Marchenko–Pastur law solves Silverstein's
+equation.** For a probability measure `ν` on `[0, ∞)`, `y ≠ 0` and `Im z > 0`, the point
+`y m_μ(z) - (1 - y) z⁻¹`, where `μ` is the generalized Marchenko–Pastur law, lies in the upper
+half-plane and solves Silverstein's equation for `ν` and `y`. -/
+theorem isSilversteinSolution_generalizedMarchenkoPastur (hν : ∀ᵐ t ∂ν, 0 ≤ t) (hy : y ≠ 0)
+    (hz : 0 < z.im) :
+    IsSilversteinSolution ν y z (y *
+      resolventTransform (generalizedMarchenkoPastur y ν : Measure ℝ) z - (1 - (y : ℝ)) * z⁻¹) :=
+  Classical.epsilon_spec (p := fun μ : ProbabilityMeasure ℝ ↦ ∀ z : ℂ, 0 < z.im →
+    IsSilversteinSolution ν y z
+      (y * resolventTransform (μ : Measure ℝ) z - (1 - (y : ℝ)) * z⁻¹))
+    ((exists_isSilversteinSolution_companion hν hy).imp fun _ h ↦ h.2) z hz
+
+/-- The generalized Marchenko–Pastur law is the only probability measure whose companion transform
+solves Silverstein's equation at every point of the upper half-plane. -/
+theorem eq_generalizedMarchenkoPastur (hν : ∀ᵐ t ∂ν, 0 ≤ t) (hy : y ≠ 0)
+    {μ : ProbabilityMeasure ℝ} (hμ : ∀ z : ℂ, 0 < z.im → IsSilversteinSolution ν y z
+      (y * resolventTransform (μ : Measure ℝ) z - (1 - (y : ℝ)) * z⁻¹)) :
+    μ = generalizedMarchenkoPastur y ν :=
+  eq_of_companion_eq hy fun z hz ↦
+    (hμ z hz).unique (isSilversteinSolution_generalizedMarchenkoPastur hν hy hz) hz
+
+/-- The generalized Marchenko–Pastur law lives on `[0, ∞)`. -/
+theorem ae_nonneg_generalizedMarchenkoPastur (hν : ∀ᵐ t ∂ν, 0 ≤ t) (hy : y ≠ 0) :
+    ∀ᵐ x ∂(generalizedMarchenkoPastur y ν : Measure ℝ), 0 ≤ x := by
+  obtain ⟨μ, hμ₀, hμ⟩ := exists_isSilversteinSolution_companion hν hy
+  exact eq_generalizedMarchenkoPastur hν hy hμ ▸ hμ₀
+
+/-- For compactly supported `ν` on `[0, ∞)` of nonzero mean, the generalized Marchenko–Pastur law is
+the free multiplicative convolution `MP_y ⊠ ν`. -/
+theorem generalizedMarchenkoPastur_eq_freeMulConv (hν : ∀ᵐ t ∂ν, 0 ≤ t) (hy : y ≠ 0)
+    (hc : IsCompact ν.support) (hm : ∫ t, t ∂ν ≠ 0) :
+    (generalizedMarchenkoPastur y ν : Measure ℝ) = (marchenkoPastur y).freeMulConv ν := by
+  have hprob := Measure.isProbabilityMeasure_freeMulConv (isCompact_support_marchenkoPastur y)
+    (ae_nonneg_marchenkoPastur y) hc
+  exact (congrArg _ (eq_generalizedMarchenkoPastur (μ := ⟨_, hprob⟩) hν hy fun z hz ↦
+    isSilversteinSolution_marchenkoPastur_freeMulConv hc hm hz)).symm
+
+end Law
+
+/-- For the identity population, `ν = δ₁`, the generalized Marchenko–Pastur law is `MP_y`. -/
+@[simp]
+theorem generalizedMarchenkoPastur_dirac_one (hy : y ≠ 0) :
+    generalizedMarchenkoPastur y (Measure.dirac 1) = (marchenkoPastur y).toProbabilityMeasure := by
+  refine ProbabilityMeasure.toMeasure_injective ?_
+  rw [Measure.coe_toProbabilityMeasure, generalizedMarchenkoPastur_eq_freeMulConv (by simp) hy
+    (Measure.isCompact_support_dirac 1) (by simp),
+    Measure.freeMulConv_dirac_one _ (isCompact_support_marchenkoPastur y)
+      (ae_nonneg_marchenkoPastur y)]
+
+/-- For the zero population, `ν = δ₀`, the generalized Marchenko–Pastur law is `δ₀`. -/
+@[simp]
+theorem generalizedMarchenkoPastur_dirac_zero (hy : y ≠ 0) :
+    generalizedMarchenkoPastur y (Measure.dirac 0) = (Measure.dirac 0).toProbabilityMeasure := by
+  refine (eq_generalizedMarchenkoPastur (by simp) hy fun z hz ↦ ?_).symm
+  have hz0 : z ≠ 0 := Complex.ne_zero_of_im_pos hz
+  have h : (y : ℂ) * resolventTransform (Measure.dirac (0 : ℝ)) z - (1 - (y : ℝ)) * z⁻¹ =
+      -z⁻¹ := by
+    rw [resolventTransform_dirac, Complex.resolvent_real_eq_inv, ofReal_zero, zero_sub, inv_neg]
+    ring
+  rw [Measure.coe_toProbabilityMeasure, h]
+  refine ⟨?_, by simp⟩
+  rw [neg_im, inv_im, neg_div, neg_neg]
+  exact div_pos hz (normSq_pos.2 hz0)
+
+/-- Continuity of the generalized Marchenko–Pastur law along a countably generated filter. -/
+private lemma tendsto_generalizedMarchenkoPastur_of_isCountablyGenerated {ι : Type*} {l : Filter ι}
+    [l.IsCountablyGenerated] {νs : ι → ProbabilityMeasure ℝ} {ν : ProbabilityMeasure ℝ}
+    {ys : ι → ℝ≥0} (hν : Tendsto νs l (𝓝 ν)) (hy : Tendsto ys l (𝓝 y)) (hy₀ : y ≠ 0)
+    (hνs₀ : ∀ᶠ i in l, ∀ᵐ t ∂(νs i : Measure ℝ), 0 ≤ t) :
+    Tendsto (fun i ↦ generalizedMarchenkoPastur (ys i) (νs i)) l
+      (𝓝 (generalizedMarchenkoPastur y ν)) := by
+  rcases l.eq_or_neBot with rfl | hl
+  · exact tendsto_bot
+  have hν₀ : ∀ᵐ t ∂(ν : Measure ℝ), 0 ≤ t := ProbabilityMeasure.ae_nonneg_of_tendsto hνs₀ hν
+  refine ProbabilityMeasure.tendsto_iff_tendsto_resolventTransform.2 fun z hz ↦ ?_
+  have hys₀ : ∀ᶠ i in l, ys i ≠ 0 := hy.eventually_ne hy₀
+  have h := (isSilversteinSolution_generalizedMarchenkoPastur hν₀ hy₀ hz).tendsto hz hν hy hνs₀
+    (hys₀.mp (hνs₀.mono fun i hi hyi ↦ isSilversteinSolution_generalizedMarchenkoPastur hi hyi hz))
+  have hyc : Tendsto (fun i ↦ ((ys i : ℝ) : ℂ)) l (𝓝 ((y : ℝ) : ℂ)) :=
+    ((continuous_ofReal.comp NNReal.continuous_coe).tendsto y).comp hy
+  have hy' : ((y : ℝ) : ℂ) ≠ 0 := by simpa using hy₀
+  have h' := (hyc.inv₀ hy').mul (h.add ((hyc.const_sub 1).mul_const z⁻¹))
+  rw [sub_add_cancel, inv_mul_cancel_left₀ hy'] at h'
+  refine h'.congr' (hys₀.mono fun i hi ↦ ?_)
+  rw [sub_add_cancel, inv_mul_cancel_left₀ (by simpa using hi)]
+
+/-- **Continuity of the generalized Marchenko–Pastur law.** If `νᵢ → ν` weakly, all of them
+probability measures on `[0, ∞)`, and `yᵢ → y ≠ 0`, then the generalized Marchenko–Pastur laws
+converge weakly. -/
+theorem tendsto_generalizedMarchenkoPastur {ι : Type*} {l : Filter ι}
+    {νs : ι → ProbabilityMeasure ℝ} {ν : ProbabilityMeasure ℝ} {ys : ι → ℝ≥0}
+    (hν : Tendsto νs l (𝓝 ν)) (hy : Tendsto ys l (𝓝 y)) (hy₀ : y ≠ 0)
+    (hνs₀ : ∀ᶠ i in l, ∀ᵐ t ∂(νs i : Measure ℝ), 0 ≤ t) :
+    Tendsto (fun i ↦ generalizedMarchenkoPastur (ys i) (νs i)) l
+      (𝓝 (generalizedMarchenkoPastur y ν)) := by
+  -- The neighborhoods of `(y, ν)` within the laws on `[0, ∞)` form a countably generated filter.
+  let L : Filter (ℝ≥0 × ProbabilityMeasure ℝ) := 𝓝[{q | ∀ᵐ t ∂(q.2 : Measure ℝ), 0 ≤ t}] (y, ν)
+  have hL : L ≤ 𝓝 (y, ν) := nhdsWithin_le_nhds
+  exact (tendsto_generalizedMarchenkoPastur_of_isCountablyGenerated (l := L)
+    ((continuous_snd.tendsto (y, ν)).mono_left hL) ((continuous_fst.tendsto (y, ν)).mono_left hL)
+      hy₀ eventually_mem_nhdsWithin).comp
+        (tendsto_nhdsWithin_iff.2 ⟨hy.prodMk_nhds hν, hνs₀⟩)
+
+/-! ### The atom at zero -/
+
+/-- The companion transform `y m(iη) - (1 - y) (iη)⁻¹` of the generalized Marchenko–Pastur law at
+the point `iη` of the imaginary axis. -/
+private def companionAxis (y : ℝ≥0) (ν : Measure ℝ) (η : ℝ) : ℂ :=
+  y * resolventTransform (generalizedMarchenkoPastur y ν : Measure ℝ) (η * I) -
+    (1 - (y : ℝ)) * (η * I)⁻¹
+
+private lemma mul_im_companionAxis {η : ℝ} (hη : η ≠ 0) : η * (companionAxis y ν η).im =
+    y * (η * (resolventTransform (generalizedMarchenkoPastur y ν : Measure ℝ) (η * I)).im) +
+      (1 - y) := by
+  have h : ((1 : ℂ) - (y : ℝ)) * (η * I)⁻¹ = (((y - 1) / η : ℝ) : ℂ) * I := by
+    rw [mul_inv, inv_I]
+    push_cast
+    ring
+  rw [companionAxis, h, sub_im, im_ofReal_mul, im_ofReal_mul, I_im]
+  field_simp
+  ring
+
+section Atom
+
+variable [IsProbabilityMeasure ν] (hν : ∀ᵐ t ∂ν, 0 ≤ t) (hy : y ≠ 0) {η : ℝ}
+include hν hy
+
+private lemma isSilversteinSolution_companionAxis (hη : 0 < η) :
+    IsSilversteinSolution ν y (η * I) (companionAxis y ν η) :=
+  isSilversteinSolution_generalizedMarchenkoPastur hν hy (by simpa using hη)
+
+private lemma re_companionAxis_nonneg (hη : 0 < η) : 0 ≤ (companionAxis y ν η).re := by
+  have h := (isSilversteinSolution_companionAxis hν hy hη).im_mul_nonneg hν
+  rw [mul_assoc, im_ofReal_mul, I_mul_im] at h
+  exact nonneg_of_mul_nonneg_right h hη
+
+private lemma norm_inv_one_add_mul_companionAxis_le (hη : 0 < η) {t : ℝ} (ht : 0 ≤ t) :
+    ‖(1 + (t : ℂ) * companionAxis y ν η)⁻¹‖ ≤ 1 := by
+  have h := norm_inv_one_add_ofReal_mul_le (z := η * I) (by simpa using hη)
+    ((isSilversteinSolution_companionAxis hν hy hη).im_mul_nonneg hν) ht
+  simpa [abs_of_pos hη, div_self hη.ne'] using h
+
+private lemma integrable_inv_one_add_mul_companionAxis (hη : 0 < η) :
+    Integrable (fun t : ℝ ↦ (1 + (t : ℂ) * companionAxis y ν η)⁻¹) ν :=
+  .of_bound (Measurable.aestronglyMeasurable (by fun_prop)) 1
+    (hν.mono fun _ ht ↦ norm_inv_one_add_mul_companionAxis_le hν hy hη ht)
+
+private lemma re_inv_one_add_mul_companionAxis_nonneg (hη : 0 < η) {t : ℝ} (ht : 0 ≤ t) :
+    0 ≤ ((1 + (t : ℂ) * companionAxis y ν η)⁻¹).re := by
+  rw [inv_re, add_re, one_re, re_ofReal_mul]
+  exact div_nonneg (add_nonneg zero_le_one
+    (mul_nonneg ht (re_companionAxis_nonneg hν hy hη))) (normSq_nonneg _)
+
+/-- The real part of Silverstein's equation on the imaginary axis. -/
+private lemma integral_re_inv_one_add_mul_companionAxis (hη : 0 < η) :
+    ∫ t, ((1 + (t : ℂ) * companionAxis y ν η)⁻¹).re ∂ν =
+      η * (resolventTransform (generalizedMarchenkoPastur y ν : Measure ℝ) (η * I)).im := by
+  have hs := isSilversteinSolution_companionAxis hν hy hη
+  have h := congrArg re ((isSilversteinSolution_iff_mul_integral_inv_one_add (by simpa using hη)
+    hs.im_pos.le).1 hs)
+  have hre := integral_re (integrable_inv_one_add_mul_companionAxis hν hy hη)
+  simp only [RCLike.re_eq_complex_re] at hre
+  have hy' : (y : ℝ) ≠ 0 := by exact_mod_cast hy
+  rw [re_ofReal_mul, ← hre, mul_assoc, sub_re, re_ofReal_mul, I_mul_re] at h
+  simp only [sub_re, ofReal_re, one_re] at h
+  refine mul_left_cancel₀ hy' ?_
+  linear_combination h + mul_im_companionAxis (y := y) (ν := ν) hη.ne'
+
+/-- If `η Im s(iη)` has a positive limit as `η → 0`, then `s(iη) → ∞` and the integrals of
+`Re (1 + t s(iη))⁻¹` tend to the mass of `ν` at zero. -/
+private lemma tendsto_integral_re_inv_one_add_mul_companionAxis {c : ℝ} (hc : 0 < c)
+    (hs : Tendsto (fun η : ℝ ↦ η * (companionAxis y ν η).im) (𝓝[>] 0) (𝓝 c)) :
+    Tendsto (fun η : ℝ ↦ ∫ t, ((1 + (t : ℂ) * companionAxis y ν η)⁻¹).re ∂ν) (𝓝[>] 0)
+      (𝓝 (ν.real {0})) := by
+  have hpos : ∀ᶠ η : ℝ in 𝓝[>] 0, 0 < η := self_mem_nhdsWithin
+  have htop : Tendsto (fun η : ℝ ↦ (companionAxis y ν η).im) (𝓝[>] 0) atTop :=
+    (hs.pos_mul_atTop hc tendsto_inv_nhdsGT_zero).congr' (hpos.mono fun η hη ↦ by
+      rw [mul_comm, inv_mul_cancel_left₀ hη.ne'])
+  rw [← integral_indicator_one (measurableSet_singleton (0 : ℝ))]
+  refine tendsto_integral_filter_of_dominated_convergence (fun _ ↦ 1)
+    (.of_forall fun η ↦ Measurable.aestronglyMeasurable (by fun_prop))
+    (hpos.mono fun η hη ↦ hν.mono fun t ht ↦ (abs_re_le_norm _).trans
+      (norm_inv_one_add_mul_companionAxis_le hν hy hη ht)) (integrable_const _)
+    (hν.mono fun t ht ↦ ?_)
+  rcases ht.eq_or_lt with rfl | ht
+  · simp
+  rw [Set.indicator_of_notMem (by simpa using ht.ne')]
+  refine squeeze_zero_norm' ?_ (htop.const_mul_atTop ht).inv_tendsto_atTop
+  filter_upwards [htop.eventually_gt_atTop 0] with η hη
+  refine (abs_re_le_norm _).trans ?_
+  rw [norm_inv]
+  refine inv_anti₀ (by positivity) ((le_of_eq ?_).trans (abs_im_le_norm _))
+  rw [add_im, one_im, zero_add, im_ofReal_mul, abs_of_pos (by positivity)]
+
+/-- **The atom at zero.** The generalized Marchenko–Pastur law with population law `ν` on `[0, ∞)`
+and ratio `y > 0` gives the point `0` the mass `max (ν {0}) (1 - y⁻¹)`. -/
+theorem measureReal_singleton_zero_generalizedMarchenkoPastur :
+    (generalizedMarchenkoPastur y ν : Measure ℝ).real {0} = max (ν.real {0}) (1 - (y : ℝ)⁻¹) := by
+  have hy' : (0 : ℝ) < y := by positivity
+  set μ₀ := (generalizedMarchenkoPastur y ν : Measure ℝ).real {0}
+  have hμ : Tendsto (fun η : ℝ ↦ η * (resolventTransform
+      (generalizedMarchenkoPastur y ν : Measure ℝ) (η * I)).im) (𝓝[>] 0) (𝓝 μ₀) := by
+    simpa only [ofReal_zero, zero_add] using tendsto_mul_im_resolventTransform
+      (μ := (generalizedMarchenkoPastur y ν : Measure ℝ)) 0
+  have hpos : ∀ᶠ η : ℝ in 𝓝[>] 0, 0 < η := self_mem_nhdsWithin
+  have hs : Tendsto (fun η : ℝ ↦ η * (companionAxis y ν η).im) (𝓝[>] 0)
+      (𝓝 (y * μ₀ + (1 - y))) :=
+    ((hμ.const_mul (y : ℝ)).add_const (1 - (y : ℝ))).congr'
+      (hpos.mono fun η hη ↦ (mul_im_companionAxis hη.ne').symm)
+  -- The integrand is nonnegative and equal to one at `0`.
+  have hν₀ : ν.real {0} ≤ μ₀ := by
+    refine ge_of_tendsto hμ (hpos.mono fun η hη ↦ ?_)
+    rw [← integral_re_inv_one_add_mul_companionAxis hν hy hη,
+      ← integral_indicator_one (measurableSet_singleton (0 : ℝ))]
+    refine integral_mono_ae ((integrable_const 1).indicator (measurableSet_singleton _))
+      (integrable_inv_one_add_mul_companionAxis hν hy hη).re (hν.mono fun t ht ↦ ?_)
+    by_cases h0 : t = 0
+    · simp [h0]
+    · rw [Set.indicator_of_notMem (by simpa using h0)]
+      exact re_inv_one_add_mul_companionAxis_nonneg hν hy hη ht
+  have hc : 0 ≤ y * μ₀ + (1 - y) := ge_of_tendsto hs (hpos.mono fun η hη ↦
+    mul_nonneg hη.le (isSilversteinSolution_companionAxis hν hy hη).im_pos.le)
+  have hyμ : 1 - (y : ℝ)⁻¹ ≤ μ₀ := by
+    rw [sub_le_iff_le_add, ← sub_nonneg]
+    exact nonneg_of_mul_nonneg_right (a := (y : ℝ)) (by field_simp; linarith) hy'
+  refine le_antisymm ?_ (max_le hν₀ hyμ)
+  rcases hc.eq_or_lt with hc | hc
+  · refine le_max_of_le_right (le_of_eq (mul_left_cancel₀ hy'.ne' ?_))
+    field_simp
+    linarith
+  -- If `y μ₀ + 1 - y > 0`, then `s(iη) → ∞` and the integrand tends to the indicator of `{0}`.
+  exact le_max_of_le_left (tendsto_nhds_unique (hμ.congr' (hpos.mono fun η hη ↦
+    (integral_re_inv_one_add_mul_companionAxis hν hy hη).symm))
+      (tendsto_integral_re_inv_one_add_mul_companionAxis hν hy hc hs)).le
+
+end Atom
+
+end TauCeti.Probability
