@@ -38,6 +38,8 @@ by `n` when it is étale (`AbelianVariety.isIsogeny_mulBy_of_etale`).
 
 * `AbelianVariety.etale_of_natCast_deg_ne_zero`: a homomorphism of degree invertible in `K` is
   étale.
+* `AbelianVariety.IsIsogeny.etale_of_charZero`: over a field of characteristic zero every isogeny is
+  étale.
 * `AbelianVariety.IsIsogeny.natCard_fiber_eq_deg`: for an étale isogeny `f` and a separably closed
   extension `Ω` of `K`, the fibers of `A(Ω) → B(Ω)` have `deg f` elements.
 * `AbelianVariety.exists_comp_eq_of_isSepClosed`: for a surjective étale homomorphism and such an
@@ -73,6 +75,12 @@ theorem etale_of_natCast_deg_ne_zero (hd : (deg f : K) ≠ 0) : Etale (Hom.toSch
   have := hf.isFinite
   have := hf.flat
   exact .of_formallyUnramified_of_flat _
+
+/-- **Over a field of characteristic zero every isogeny is étale**, since its degree is
+invertible. -/
+theorem IsIsogeny.etale_of_charZero [CharZero K] (hf : IsIsogeny f) :
+    Etale (Hom.toSchemeHom f) :=
+  etale_of_natCast_deg_ne_zero (Nat.cast_ne_zero.2 (deg_pos hf).ne')
 
 variable {Ω : Type u} [Field Ω] [Algebra K Ω]
 
