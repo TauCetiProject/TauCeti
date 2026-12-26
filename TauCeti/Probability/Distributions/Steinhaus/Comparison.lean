@@ -64,15 +64,18 @@ theorem IndependentPhases.hasLaw_phaseLaw (hr : IndependentPhases μ r) (i : ι)
     rw [Measure.map_map (measurable_const_mul _) hm]
     simpa only [Function.comp_def, Circle.coe_mul] using h
 
-variable [Fintype ι] [NormedAddCommGroup X] [NormedSpace ℂ X]
+variable [Fintype ι]
 
 /-- The extended Lᵖ norm of an independent phase sum is the random norm with uniform phase
 coefficients, on every realization of the phases and at every exponent. -/
-theorem IndependentPhases.eLpNorm_sum_smul_eq_lawNorm (hr : IndependentPhases μ r)
-    (p : ℝ≥0∞) (x : ι → X) :
+theorem IndependentPhases.eLpNorm_sum_smul_eq_lawNorm
+    [SeminormedAddCommGroup X] [NormedSpace ℂ X]
+    (hr : IndependentPhases μ r) (p : ℝ≥0∞) (x : ι → X) :
     eLpNorm (fun ω ↦ ∑ i, (r i ω : ℂ) • x i) p μ = phaseLaw.lawNorm p x :=
   (hr.independent.comp _ fun _ ↦ Circle.measurable_coe).eLpNorm_sum_smul_eq_lawNorm
     hr.hasLaw_phaseLaw p x
+
+variable [NormedAddCommGroup X] [NormedSpace ℂ X]
 
 /-- The extended Lᵖ norm of an independent phase sum is at most `π / 2` times
 the corresponding real-sign norm, including the essential-supremum endpoint. -/
