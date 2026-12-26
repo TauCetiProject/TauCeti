@@ -317,17 +317,10 @@ theorem IsDSequence.inf_pow_smul_top_eq {rs : List R} (h : IsDSequence M rs) (i 
             (Ideal.ofList (rs.take i) * J ^ (m + 1)) • ⊤ := fun i hi => by
         rw [List.take_of_length_le hi, ← pow_succ']
         exact inf_le_right
-      suffices ∀ k i, rs.length ≤ i + k →
-          (Ideal.ofList (rs.take i) • ⊤ : Submodule R M) ⊓ J ^ (m + 2) • ⊤ ≤
-            (Ideal.ofList (rs.take i) * J ^ (m + 1)) • ⊤ from this rs.length i (by omega)
-      intro k
-      induction k with
-      | zero => exact fun i hi => hge i hi
-      | succ k ihk =>
-        intro i hi
-        rcases lt_or_ge i rs.length with hi' | hi'
-        · exact h.inf_pow_smul_top_le_step hi' (ihm i) (ihk (i + 1) (by omega))
-        · exact hge i hi'
+      rcases le_total rs.length i with hi | hi
+      · exact hge i hi
+      · exact Nat.decreasingInduction' (fun j hj _ ih ↦ h.inf_pow_smul_top_le_step hj (ihm j) ih) hi
+          (hge _ le_rfl)
   · rw [pow_succ']
     exact Ideal.mul_mono_left (Ideal.ofList_mono (List.take_subset i rs))
 
