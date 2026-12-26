@@ -120,7 +120,8 @@ theorem finiteDimensional_modularFunctionValueField_cmPoint {N : ℕ} [NeZero N]
     FiniteDimensional e.fieldRange.toSubfield
       (modularFunctionValueField N
         (cmPoint (discr K) (IsTotallyComplex.discr_lt_zero hK)) e.fieldRange.toSubfield) := by
-  apply finiteDimensional_modularFunctionValueField
+  refine finiteDimensional_modularFunctionValueField _
+    (isAlgebraic_algebraMap (A := ℂ) (⟨_, ?_⟩ : e.fieldRange.toSubfield))
   rw [← adjoin_j_cmPoint_eq_hilbertClassField_fieldRange hK e]
   exact IntermediateField.mem_adjoin_simple_self K _
 
