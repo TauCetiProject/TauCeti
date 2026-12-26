@@ -111,27 +111,12 @@ private theorem character_laurentPolynomialToContRepRing (p : LaurentPolynomial 
       p.coeff.sum fun n a => a • fun x => AddCircle.fourier n x.toAdd := by
   simp [laurentPolynomialToContRepRing_apply, map_finsuppSum, character_fourierClass]
 
-/-- The pairing `(n, x) ↦ fourier n x` of `ℤ` with the circle group. -/
-private noncomputable def fourierPairing :
-    Multiplicative ℤ →* Multiplicative (AddCircle T) →* ℂ :=
-  (MonoidHom.compHom Circle.coeHom).comp
-    (zpowersHom (Multiplicative (AddCircle T) →* Circle) AddCircle.toCircle_addChar.toMonoidHom)
-
-omit hT in
-private theorem fourierPairing_apply (n : Multiplicative ℤ) (x : Multiplicative (AddCircle T)) :
-    fourierPairing T n x = AddCircle.fourier n.toAdd x.toAdd := by
-  -- These two maps have the stated values by definition.
-  have h : AddCircle.toCircle_addChar.toMonoidHom x = AddCircle.toCircle x.toAdd := rfl
-  have hcoe (z : Circle) : Circle.coeHom z = z := rfl
-  simp only [fourierPairing, MonoidHom.comp_apply, zpowersHom_apply, MonoidHom.compHom_apply_apply,
-    pow_apply, h, hcoe, Circle.coe_zpow, fourier_apply_eq_coe_toCircle_zpow]
-
 private theorem laurentPolynomialToContRepRing_injective :
     Function.Injective (laurentPolynomialToContRepRing T) := by
   refine (injective_iff_map_eq_zero _).2 fun p hp => ?_
   have h := congrArg (fun y => repRingCharacter ℂ _ (contRepRingToRepRing ℂ _ y)) hp
   simp only [character_laurentPolynomialToContRepRing, map_zero] at h
-  refine AddMonoidAlgebra.eq_of_forall_lift_mul_flip_eq (P := fourierPairing T) (r := 1)
+  refine AddMonoidAlgebra.eq_of_forall_lift_mul_flip_eq (P := fourierPairing (T := T)) (r := 1)
     (fun _ => one_ne_zero) (fun m _ n _ hmn => fourierAddChar_injective hT.out.ne' ?_) fun x => ?_
   · refine DFunLike.ext _ _ fun x => ?_
     simpa only [fourierPairing_apply, fourierAddChar_apply, toAdd_ofAdd] using

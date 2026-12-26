@@ -63,6 +63,8 @@ becomes that the continuous representations of the circle on `ℂ` are exactly t
 
 * `TauCeti.fourierAddChar`: the `n`-th Fourier monomial as a bundled additive character
   `AddChar (AddCircle T) ℂ`.
+* `TauCeti.fourierPairing`: the pairing `(n, x) ↦ fourier n x` of `ℤ` with the circle group, as a
+  homomorphism in both variables.
 * `TauCeti.fourierPontryaginDual`: the `n`-th Fourier monomial as an element of the Pontryagin dual
   `PontryaginDual (Multiplicative (AddCircle T))` of the circle group, i.e. as a continuous
   homomorphism to the unit circle.
@@ -308,6 +310,22 @@ theorem fourierAddChar_apply (n : ℤ) (x : AddCircle T) :
 
 theorem continuous_fourierAddChar (n : ℤ) : Continuous (fourierAddChar (T := T) n) :=
   (AddCircle.fourier n).continuous.congr fun x => (fourierAddChar_apply n x).symm
+
+/-- The pairing `(n, x) ↦ fourier n x` of `ℤ` with the circle group, as a homomorphism in both
+variables. -/
+noncomputable def fourierPairing :
+    Multiplicative ℤ →* Multiplicative (AddCircle T) →* ℂ :=
+  (MonoidHom.compHom Circle.coeHom).comp
+    (zpowersHom (Multiplicative (AddCircle T) →* Circle) AddCircle.toCircle_addChar.toMonoidHom)
+
+@[simp]
+theorem fourierPairing_apply (n : Multiplicative ℤ) (x : Multiplicative (AddCircle T)) :
+    fourierPairing n x = AddCircle.fourier n.toAdd x.toAdd := by
+  -- These two maps have the stated values by definition.
+  have h : AddCircle.toCircle_addChar.toMonoidHom x = AddCircle.toCircle x.toAdd := rfl
+  have hcoe (z : Circle) : Circle.coeHom z = z := rfl
+  simp only [fourierPairing, MonoidHom.comp_apply, zpowersHom_apply, MonoidHom.compHom_apply_apply,
+    pow_apply, h, hcoe, Circle.coe_zpow, fourier_apply_eq_coe_toCircle_zpow]
 
 /-- **The `n`-th Fourier monomial as an element of the Pontryagin dual of the circle group.** The
 circle group is `Multiplicative (AddCircle T)`, and this character sends `x` to
