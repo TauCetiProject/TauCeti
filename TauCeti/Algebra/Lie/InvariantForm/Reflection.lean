@@ -141,19 +141,16 @@ theorem exists_lieEquiv_apply_eq_sub_smul_of_lie_eq_smul (B : LinearMap.BilinFor
   -- `ad X` kills `H - α(H) K` and rotates the plane of `K` and `Y = a 1`.
   have hHX : ⁅(H : L), a 0⁆ = α H • a 1 := by
     simp only [hf₀, hf₁, lie_smul, hx, smul_comm c]
-  have hker : ⁅a 0, (H : L) - α H • a 2⁆ = 0 := by
-    rw [lie_sub, lie_smul, ← lie_skew, hHX, ← lie_skew (a 0) (a 2), h₂]
-    simp
   have hK' : θ (a 2) = -a 2 := by
     rw [hθrot (a 2) (-a 1) (by rw [← lie_skew, h₂]) (by rw [lie_neg, h₀]), Real.cos_pi,
       Real.sin_pi]
     simp
-  have hθH : θ H = (H : L) - (α H + α H) • a 2 := by
-    calc θ H = θ (((H : L) - α H • a 2) + α H • a 2) := by rw [sub_add_cancel]
-      _ = _ := by rw [map_add, hθ0 _ hker, map_smul, hK']; module
+  have hθH : θ H = (H : L) - (2 * α H) • a 2 :=
+    θ.apply_eq_sub_two_smul_of_lie_eq_smul hθ0 hK' (by
+      rw [← lie_skew (a 0) (H : L), hHX, ← lie_skew (a 0) (a 2), h₂, smul_neg])
   have hαZ : α Z ≠ 0 := right_ne_zero_of_mul_eq_one hcZ
   rw [hθH, hKZ, smul_smul, eq_div_iff hαZ |>.mpr (by linear_combination (2 * α H) * hcZ :
-    (α H + α H) * (c * c) * α Z = 2 * α H)]
+    (2 * α H) * (c * c) * α Z = 2 * α H)]
 
 /-- **The real roots are closed under the root reflections.** Let `B` be a symmetric positive
 definite invariant form on a finite-dimensional real Lie algebra `L` and `t` a subspace. Let `x, y`
