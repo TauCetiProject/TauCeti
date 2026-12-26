@@ -20,11 +20,25 @@ discontinuities on each closed bounded interval (without assuming right- or left
 A function `f` into a dense order that is strictly increasing on a set `s` is continuous at each
 interior point of `s` whose value is an interior point of `f '' s`. So `f` has only finitely many
 discontinuities on `s` if all but finitely many points of `s` and of `f '' s` are interior points.
+
+On a dense order, a monotone function is strictly increasing as soon as it is so on a dense set
+(`Dense.strictMono_of_monotone`). For a countable dense set this makes strict monotonicity a
+countable condition.
 -/
 
 public section
 
 open Filter Set
+
+/-- On a dense order, a monotone function that is strictly increasing on a dense set is strictly
+increasing. No continuity is required. -/
+theorem Dense.strictMono_of_monotone {α β : Type*} [LinearOrder α] [TopologicalSpace α]
+    [OrderClosedTopology α] [DenselyOrdered α] [Preorder β] {f : α → β} {s : Set α} (hs : Dense s)
+    (hf : Monotone f) (hfs : StrictMonoOn f s) : StrictMono f := by
+  intro a b hab
+  obtain ⟨p, hp, hap, hpb⟩ := hs.exists_between hab
+  obtain ⟨q, hq, hpq, hqb⟩ := hs.exists_between hpb
+  exact (hf hap.le).trans_lt ((hfs hp hq hpq).trans_le (hf hqb.le))
 
 namespace Monotone
 

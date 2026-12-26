@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.Boundary
+public import Mathlib.AlgebraicTopology.SimplicialSet.Finite
+public import Mathlib.AlgebraicTopology.SimplicialSet.Nonempty
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.AlgebraicTopology.SimplicialSet.Skeleton
 import TauCeti.AlgebraicTopology.SimplicialSet.StdSimplex
@@ -20,6 +22,10 @@ to the resulting subcomplex along its boundary. This is the single-cell decompos
 Lurie's *Higher Topos Theory*, Corollary 4.4.2.4. The proof uses Mathlib's
 `SSet.relativeCellComplexOfMono.Cell.preimage_map` and Tau Ceti's
 `CategoryTheory.Subfunctor.isPushout_preimage`.
+
+For a finite simplicial set, removing simplices of top dimension one at a time gives an induction
+principle, `SSet.induction_of_finite`: a property which holds for empty simplicial sets and is
+preserved by attaching a simplex along its boundary holds for all finite simplicial sets.
 -/
 
 public section
@@ -141,5 +147,39 @@ theorem exists_isPushout_boundary_and_card_lt_of_isMax [Finite (K.nonDegenerate 
   refine Fintype.card_lt_of_injective_of_notMem (b := x) f hf ?_
   rintro ⟨y, hy⟩
   exact notMem_eraseSimplex x hx (congrArg (fun z : K.nonDegenerate n ↦ z.val) hy ▸ y.val.property)
+
+/-- **Induction on the cells of a finite simplicial set.** A property holds for every finite
+simplicial set if it holds for the empty ones, and if it holds for `K` whenever `K` is obtained from
+a simplicial set `A` by attaching a simplex `Δ[n]` along its boundary, and it holds for `A` and for
+`∂Δ[n]`. -/
+@[elab_as_elim]
+theorem induction_of_finite {motive : SSet.{u} → Prop}
+    (of_not_nonempty : ∀ K : SSet.{u}, ¬ K.Nonempty → motive K)
+    (of_isPushout : ∀ {n : ℕ} {A K : SSet.{u}} {t : (∂Δ[n] : SSet.{u}) ⟶ A} {i : A ⟶ K}
+      {b : Δ[n] ⟶ K}, IsPushout t ∂Δ[n].ι i b → motive ∂Δ[n] → motive A → motive K)
+    (K : SSet.{u}) [K.Finite] : motive K := by
+  obtain ⟨d, _⟩ := K.hasDimensionLT_of_finite
+  -- Induct on a bound `d` for the dimension, then on the number of simplices of top dimension.
+  induction d generalizing K with
+  | zero => exact of_not_nonempty K ((K.notNonempty_iff_hasDimensionLT_zero).2 ‹_›)
+  | succ n ih =>
+    induction hm : Nat.card (K.nonDegenerate n) using Nat.strong_induction_on generalizing K with
+    | _ m hm' =>
+      subst hm
+      by_cases hn : Nonempty (K.nonDegenerate n)
+      · obtain ⟨x⟩ := hn
+        have hx : IsMax (N.mk x.val x.property) := by
+          rw [isMax_iff_forall_not_lt]
+          exact fun y hy ↦ Nat.not_lt_of_ge (K.dim_le_of_nonDegenerate ⟨_, y.nonDegenerate⟩ n)
+            (N.dim_lt_of_lt hy)
+        obtain ⟨A, t, sq, hcard⟩ := exists_isPushout_boundary_and_card_lt_of_isMax x hx
+        exact of_isPushout sq (ih _ inferInstance) (hm' _ hcard A inferInstance rfl)
+      · have : K.HasDimensionLT n := by
+          refine ⟨fun i hi ↦ ?_⟩
+          rcases hi.eq_or_lt with rfl | hi
+          · exact Set.eq_univ_of_forall fun x ↦
+              (K.mem_degenerate_iff_notMem_nonDegenerate x).2 (fun hx ↦ hn ⟨⟨x, hx⟩⟩)
+          · exact K.degenerate_eq_univ_of_hasDimensionLT (n + 1) i hi
+        exact ih K this
 
 end SSet

@@ -14,6 +14,9 @@ import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 
 For a step size `0 ≤ u < 1`, the error between `exp (-(m * u))` and `(1 - u) ^ m` is at most
 `m * u ^ 2 / (1 - u)`. Taking `u = t / m` gives a uniform error estimate for bounded `t ≥ 0`.
+Enlarging the rate from `u` to `u / (1 - u)` gives a lower bound without an error term:
+`exp (-(m * (u / (1 - u)))) ≤ (1 - u) ^ m` for every real `u < 1`
+(`Real.exp_neg_mul_div_one_sub_le_one_sub_pow`).
 -/
 
 public section
@@ -43,5 +46,16 @@ theorem exp_neg_mul_sub_one_sub_pow_le {u : ℝ} (hu : 0 ≤ u) (hu₁ : u < 1) 
     _ ≤ m * u ^ 2 / (1 - u) := by
       rw [mul_div_assoc]
       exact mul_le_mul_of_nonneg_left hgap (Nat.cast_nonneg m)
+
+/-- For every real `u < 1`, the power `(1 - u) ^ m` is at least `exp (-(m * (u / (1 - u))))`. With
+`u = 1 / n` the exponent is `-m / (n - 1)`. -/
+theorem exp_neg_mul_div_one_sub_le_one_sub_pow {u : ℝ} (hu : u < 1) (m : ℕ) :
+    exp (-(m * (u / (1 - u)))) ≤ (1 - u) ^ m := by
+  have hpos : 0 < 1 - u := sub_pos.mpr hu
+  rw [← mul_neg, exp_natCast_mul]
+  gcongr
+  rw [← le_log_iff_exp_le hpos]
+  convert one_sub_inv_le_log_of_pos hpos using 1
+  field
 
 end Real

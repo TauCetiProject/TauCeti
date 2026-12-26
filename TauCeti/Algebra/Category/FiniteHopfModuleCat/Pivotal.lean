@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Coalgebra.GroupLike
 public import TauCeti.Algebra.Category.FiniteHopfModuleCat.Rigid
 public import TauCeti.Algebra.HopfAlgebra.InverseAntipode
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.Basic
+public import TauCeti.CategoryTheory.Monoidal.Pivotal.LeftDual
 
 /-!
 # Monoidal trivializations of the double dual of finite-dimensional Hopf modules
@@ -47,6 +48,11 @@ evaluation, transposition and the tensor product pairing from
 * `TauCeti.FiniteHopfModuleCat.pivotalCategory`: for group-like `g`, the pivotal structure with
   pivotal isomorphism `unitEvalNatIso g hg`, and `pivotalIsoApp_pivotalCategory` for its
   components.
+* `TauCeti.FiniteHopfModuleCat.unitLeftDualIsoDual`: the comparison between the
+  inverse-antipode and antipode contragredients, `ψ ↦ (m ↦ ψ(g⁻¹ m))`.
+* `TauCeti.FiniteHopfModuleCat.leftDualIsoRightDual_pivotalCategory`: for this pivotal structure,
+  the canonical identification `leftDualIsoRightDual M : ᘁM ≅ Mᘁ` of the inverse-antipode and
+  antipode contragredients is `unitLeftDualIsoDual`.
 
 ## References
 
@@ -248,5 +254,102 @@ theorem pivotalIsoApp_pivotalCategory (hg₁ : IsGroupLikeElem k (g : H))
   letI := rigidCategory (HopfAlgebra.antipode_bijective_of_antipode_antipode hg)
   letI := pivotalCategory hg hg₁
   Iso.ext (pivotalIso_hom_app M).symm
+
+/-! ### Left and right duals -/
+
+section LeftDual
+
+
+/-- The module-level comparison `unitLeftDualEquivDual` as an isomorphism from the
+inverse-antipode contragredient to the contragredient of a finite-dimensional module. -/
+def unitLeftDualIsoDual (M : FiniteHopfModuleCat k H) :
+    leftDual (HopfAlgebra.antipode_bijective_of_antipode_antipode hg) M ≅ dual M :=
+  (unitLeftDualEquivDual k H M (HopfAlgebra.antipode_bijective_of_antipode_antipode hg) g
+    hg).toFiniteHopfModuleCatIso
+
+/-- The underlying map of `unitLeftDualIsoDual` is `unitLeftDualEquivDual`. -/
+theorem unitLeftDualIsoDual_hom_hom (M : FiniteHopfModuleCat k H) :
+    (unitLeftDualIsoDual hg M).hom.hom.hom =
+      (unitLeftDualEquivDual k H M (HopfAlgebra.antipode_bijective_of_antipode_antipode hg) g
+        hg).toLinearMap :=
+  LinearEquiv.toFiniteHopfModuleCatIso_hom_hom _
+
+/-- The underlying map of the inverse of `unitLeftDualIsoDual` is the inverse module-level
+comparison. -/
+theorem unitLeftDualIsoDual_inv_hom (M : FiniteHopfModuleCat k H) :
+    (unitLeftDualIsoDual hg M).inv.hom.hom =
+      (unitLeftDualEquivDual k H M (HopfAlgebra.antipode_bijective_of_antipode_antipode hg) g
+        hg).symm.toLinearMap :=
+  LinearEquiv.toFiniteHopfModuleCatIso_inv_hom _
+
+/-- `unitLeftDualIsoDual` sends `ψ` to the functional `m ↦ ψ(g⁻¹ m)`. -/
+@[simp]
+theorem dualEquiv_unitLeftDualIsoDual_hom_apply (M : FiniteHopfModuleCat k H)
+    (ψ : leftDual (HopfAlgebra.antipode_bijective_of_antipode_antipode hg) M) (m : M) :
+    dualEquiv k H M ((unitLeftDualIsoDual hg M).hom.hom.hom ψ) m =
+      leftDualEquiv k H M (HopfAlgebra.antipode_bijective_of_antipode_antipode hg) ψ
+        ((↑g⁻¹ : H) • m) := by
+  rw [unitLeftDualIsoDual_hom_hom]
+  exact dualEquiv_unitLeftDualEquivDual_apply k H M _ g hg ψ m
+
+/-- The inverse of `unitLeftDualIsoDual` sends `φ` to the functional `m ↦ φ(g m)`. -/
+@[simp]
+theorem leftDualEquiv_unitLeftDualIsoDual_inv_apply (M : FiniteHopfModuleCat k H)
+    (φ : dual M) (m : M) :
+    leftDualEquiv k H M (HopfAlgebra.antipode_bijective_of_antipode_antipode hg)
+        ((unitLeftDualIsoDual hg M).inv.hom.hom φ) m =
+      dualEquiv k H M φ ((g : H) • m) := by
+  rw [unitLeftDualIsoDual_inv_hom]
+  exact leftDualEquiv_unitLeftDualEquivDual_symm_apply k H M _ g hg φ m
+
+/-- For the pivotal structure given by `g`, the canonical identification `ᘁM ≅ Mᘁ` of the two
+duals is `unitLeftDualIsoDual`. -/
+@[simp]
+theorem leftDualIsoRightDual_pivotalCategory (hg₁ : IsGroupLikeElem k (g : H))
+    (M : FiniteHopfModuleCat k H) :
+    letI := rigidCategory (HopfAlgebra.antipode_bijective_of_antipode_antipode hg)
+    letI := pivotalCategory hg hg₁
+    leftDualIsoRightDual M = unitLeftDualIsoDual hg M := by
+  let := rigidCategory (HopfAlgebra.antipode_bijective_of_antipode_antipode hg)
+  let := pivotalCategory hg hg₁
+  ext : 1
+  refine @leftDualHom_ext _ _ _ Mᘁ M (ᘁM) (pivotalExactPairing M) _ _ ?_
+  rw [pivotalExactPairing_evaluation, whiskerLeft_leftDualIsoRightDual_hom_comp_evaluation]
+  ext m ψ
+  simp only [hom_hom_comp, LinearMap.comp_apply, whiskerLeft_tmul, whiskerRight_tmul,
+    evaluation_tmul, pivotalIsoApp_pivotalCategory, dualEquiv_unitEvalIso_hom_apply,
+    rigidCategory_evaluation]
+  rw [leftDualEvaluation_tmul]
+  exact congrArg (trivialEquiv k H).symm (by
+    rw [dualEquiv_unitLeftDualIsoDual_hom_apply, smul_smul, Units.inv_mul, one_smul])
+
+/-- The canonical pivotal comparison precomposes a functional with the action of the inverse
+pivot. -/
+-- Match evaluation before rewriting the isomorphism underneath the dependent coercions.
+@[simp↓]
+theorem dualEquiv_leftDualIsoRightDual_pivotalCategory_hom_apply
+    (hg₁ : IsGroupLikeElem k (g : H)) (M : FiniteHopfModuleCat k H)
+    (ψ : leftDual (HopfAlgebra.antipode_bijective_of_antipode_antipode hg) M) (m : M) :
+    letI := rigidCategory (HopfAlgebra.antipode_bijective_of_antipode_antipode hg)
+    letI := pivotalCategory hg hg₁
+    dualEquiv k H M ((leftDualIsoRightDual M).hom.hom.hom ψ) m =
+      leftDualEquiv k H M (HopfAlgebra.antipode_bijective_of_antipode_antipode hg) ψ
+        ((↑g⁻¹ : H) • m) := by
+  rw [leftDualIsoRightDual_pivotalCategory, dualEquiv_unitLeftDualIsoDual_hom_apply]
+
+/-- The inverse canonical pivotal comparison precomposes a functional with the action of the
+pivot. -/
+@[simp↓]
+theorem leftDualEquiv_leftDualIsoRightDual_pivotalCategory_inv_apply
+    (hg₁ : IsGroupLikeElem k (g : H)) (M : FiniteHopfModuleCat k H)
+    (φ : dual M) (m : M) :
+    letI := rigidCategory (HopfAlgebra.antipode_bijective_of_antipode_antipode hg)
+    letI := pivotalCategory hg hg₁
+    leftDualEquiv k H M (HopfAlgebra.antipode_bijective_of_antipode_antipode hg)
+        ((leftDualIsoRightDual M).inv.hom.hom φ) m =
+      dualEquiv k H M φ ((g : H) • m) := by
+  rw [leftDualIsoRightDual_pivotalCategory, leftDualEquiv_unitLeftDualIsoDual_inv_apply]
+
+end LeftDual
 
 end TauCeti.FiniteHopfModuleCat

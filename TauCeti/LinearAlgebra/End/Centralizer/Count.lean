@@ -15,12 +15,12 @@ public import TauCeti.Combinatorics.Enumerative.Partition.Basic
 public import TauCeti.RingTheory.Polynomial.Monic.Irreducible
 import Mathlib.Data.FunLike.Fintype
 import Mathlib.GroupTheory.Index
-import TauCeti.Algebra.DirectSum.End
+import TauCeti.Algebra.DirectSum.EndPi
 import TauCeti.Algebra.DirectSum.FiniteSupport
 import TauCeti.Algebra.Module.Equiv.AutCongr
 import TauCeti.Algebra.Module.Equiv.RestrictScalars.Basic
 import TauCeti.Algebra.Module.Torsion.Coprime
-import TauCeti.Algebra.Order.BigOperators.Sum.Min
+import TauCeti.Data.Fintype.Fiber.Basic
 import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 
@@ -39,8 +39,8 @@ two different polynomials. For the partition of `k` into parts equal to `1`, the
 is the order of the general linear group of degree `k` over a field with `q ^ deg f` elements,
 `q` being the number of elements of `K`.
 
-All cardinalities are `Nat.card`, so an infinite set counts as `0`. The statements hold over every
-field, and are of interest when `K` is finite.
+All cardinalities are `Nat.card`, so an infinite set counts as `0`. Apart from the positivity of
+`c_f(μ)`, which needs `K` to be finite, the statements hold over every field.
 
 ## Main definitions
 
@@ -109,19 +109,14 @@ theorem centralizerCount_eq_natCard_linearEquiv_pi (f : MonicIrreducible K)
       Nat.card ((∀ i, K[X] ⧸ Ideal.span {f.val ^ e i}) ≃ₗ[K[X]]
         ∀ i, K[X] ⧸ Ideal.span {f.val ^ e i}) := by
   classical
-  obtain ⟨σ, hσ⟩ : ∃ σ : ι ≃ μ.2.parts, ∀ i, e i = (σ i : ℕ) := by
-    refine Fintype.exists_equiv_of_forall_sum_min_eq
-      (fun i ↦ μ.2.parts_pos (he ▸ Multiset.mem_map_of_mem e (Finset.mem_univ_val i)))
-      (fun m ↦ μ.2.parts_pos (Multiset.coe_mem (x := m))) fun k ↦ ?_
-    calc ∑ i, min k (e i) = ((Finset.univ.val.map e).map (min k)).sum := by
-          rw [Multiset.map_map, Finset.sum_eq_multiset_sum, Function.comp_def]
-      _ = ∑ m : μ.2.parts, min k (m : ℕ) := by
-          rw [he, ← Multiset.map_univ, Finset.sum_eq_multiset_sum]
+  obtain ⟨σ, hσ⟩ := Function.exists_equiv_of_map_univ_eq
+    (he.trans (Multiset.map_univ_coe μ.2.parts).symm)
   exact Nat.card_congr (LinearEquiv.autCongr <|
     (DirectSum.linearEquivFunOnFintype K[X] μ.2.parts _).trans <|
       (LinearEquiv.piCongrLeft K[X] (fun m : μ.2.parts ↦ K[X] ⧸ Ideal.span {f.val ^ (m : ℕ)})
         σ).symm.trans <|
-      LinearEquiv.piCongrRight fun i ↦ Submodule.quotEquivOfEq _ _ (by rw [hσ])).toEquiv
+      LinearEquiv.piCongrRight fun i ↦ Submodule.quotEquivOfEq _ _ <| by
+        rw [← hσ, Function.comp_apply]).toEquiv
 
 /-- `c_f(∅) = 1`. -/
 @[simp]
@@ -141,8 +136,9 @@ theorem centralizerCount_pos [Finite K] (f : MonicIrreducible K) (μ : Σ m : �
     (Multiset.map_univ_coe _), Nat.card_pos_iff]
   exact ⟨⟨.refl _ _⟩, FunLike.finite _⟩
 
-/-- **The centralizer of a scalar type**: `c_f(1ᵏ)` is the order of the general linear group of
-degree `k` over a field `L` with `q ^ deg f` elements, where `K` has `q` elements. -/
+/-- **The centralizer count of a partition into ones**: `c_f(1ᵏ)` is the order of the general
+linear group of degree `k` over a field `L` with `q ^ deg f` elements, where `K` has `q`
+elements. -/
 theorem centralizerCount_ones (f : MonicIrreducible K) (k : ℕ) {L : Type*} [Field L]
     (hL : Nat.card L = Nat.card K ^ f.val.natDegree) :
     f.centralizerCount ⟨k, Nat.Partition.ones k⟩ = Nat.card (GL (Fin k) L) := by
@@ -175,9 +171,9 @@ theorem centralizerCount_ones (f : MonicIrreducible K) (k : ℕ) {L : Type*} [Fi
 /-- **The centralizer of a scalar matrix is the whole general linear group**:
 `c_{X - a}(1ᵏ) = |GLₖ(K)|`. -/
 theorem centralizerCount_X_sub_C_ones (a : K) (k : ℕ) :
-    centralizerCount ⟨X - C a, monic_X_sub_C a, irreducible_X_sub_C a⟩
-      ⟨k, Nat.Partition.ones k⟩ = Nat.card (GL (Fin k) K) :=
-  centralizerCount_ones _ k (by rw [natDegree_X_sub_C, pow_one])
+    (monicIrreducibleXSubC a).centralizerCount ⟨k, Nat.Partition.ones k⟩ =
+      Nat.card (GL (Fin k) K) :=
+  centralizerCount_ones _ k (by rw [val_monicIrreducibleXSubC, natDegree_X_sub_C, pow_one])
 
 end MonicIrreducible
 
@@ -198,12 +194,9 @@ irreducible polynomials. -/
 private theorem subsingleton_linearMap_directSum {f g : MonicIrreducible K} (hfg : f ≠ g)
     (μ ν : Σ m : ℕ, m.Partition) :
     Subsingleton ((⨁ m : μ.2.parts, K[X] ⧸ Ideal.span {f.val ^ (m : ℕ)}) →ₗ[K[X]]
-      ⨁ m : ν.2.parts, K[X] ⧸ Ideal.span {g.val ^ (m : ℕ)}) := by
-  have h : IsCoprime f.val g.val := (f.property.2.coprime_iff_not_dvd).2 fun hdvd ↦
-    hfg <| Subtype.ext <| eq_of_monic_of_associated f.property.1 g.property.1 <|
-      f.property.2.associated_of_dvd g.property.2 hdvd
-  exact h.pow.subsingleton_linearMap (isTorsionBy_directSum_quotient_span_pow _ μ)
-    (isTorsionBy_directSum_quotient_span_pow _ ν)
+      ⨁ m : ν.2.parts, K[X] ⧸ Ideal.span {g.val ^ (m : ℕ)}) :=
+  (isCoprime_of_monicIrreducible_ne hfg).pow.subsingleton_linearMap
+    (isTorsionBy_directSum_quotient_span_pow _ μ) (isTorsionBy_directSum_quotient_span_pow _ ν)
 
 /-- **Automorphisms of a torsion `K[X]`-module factor over its primary components.** The number of
 automorphisms of `⨁ f, ⨁ m ∈ Φ f, K[X] ⧸ (f ^ m)` is `∏ f, c_f(Φ f)`, for partitions `Φ f` all but
