@@ -29,6 +29,10 @@ is affine on each interval `[k / n, (k + 1) / n]` and takes the value `f k` at `
   below between `j / n` and `k / n`.
 * `Convex.interpolate_apply_mem`: a convex set that contains the values `f k`, `k ≤ n`, with
   `|n s - k| < 1` contains the value at `s`.
+* `TauCeti.interpolate_const_mul`, `TauCeti.interpolate_sub`: the interpolation commutes with
+  multiplication by a constant and with differences.
+* `TauCeti.abs_interpolate_apply_sub_interpolate_apply_le`: a bound for the differences
+  `|f k - g k|` with `|n s - k| < 1` bounds the distance of the two interpolations at `s`.
 * `TauCeti.norm_interpolate_le`: a bound for `|f 0|, …, |f n|` bounds the interpolation.
 * `TauCeti.interpolate_comp_symm`: reversing the sequence reverses the interpolation.
 * `TauCeti.abs_interpolate_apply_sub_eq`: the distance between the interpolation and the step
@@ -158,6 +162,27 @@ theorem _root_.Convex.interpolate_apply_mem {n : ℕ} {f : ℕ → ℝ} {S : Set
       (not_le.1 (mt hatFunction_eq_zero_iff.2 (Finset.mem_filter.1 hk).2))
   rw [Finset.sum_filter_of_ne fun k _ h ↦ left_ne_zero_of_smul h] at hmem
   simpa only [interpolate_apply, smul_eq_mul, mul_comm] using hmem
+
+/-- The interpolation of a multiple of a sequence is the multiple of the interpolation. -/
+theorem interpolate_const_mul (n : ℕ) (c : ℝ) (f : ℕ → ℝ) :
+    interpolate n (fun k ↦ c * f k) = c • interpolate n f := by
+  ext s
+  simp only [interpolate_apply, smul_apply, smul_eq_mul, Finset.mul_sum, mul_assoc]
+
+/-- The interpolation of the difference of two sequences is the difference of the interpolations. -/
+theorem interpolate_sub (n : ℕ) (f g : ℕ → ℝ) :
+    interpolate n (fun k ↦ f k - g k) = interpolate n f - interpolate n g := by
+  ext s
+  simp only [interpolate_apply, sub_apply, ← Finset.sum_sub_distrib, sub_mul]
+
+/-- The interpolations of two sequences differ at `s` by at most `M` if the terms `f k` and `g k`,
+`k ≤ n`, with `|n s - k| < 1` differ by at most `M`. -/
+theorem abs_interpolate_apply_sub_interpolate_apply_le {n : ℕ} {f g : ℕ → ℝ} {M : ℝ} {s : I}
+    (h : ∀ k ≤ n, |(n : ℝ) * s - k| < 1 → |f k - g k| ≤ M) :
+    |interpolate n f s - interpolate n g s| ≤ M := by
+  rw [← sub_apply, ← interpolate_sub, ← Real.norm_eq_abs, ← mem_closedBall_zero_iff]
+  exact (convex_closedBall 0 M).interpolate_apply_mem fun k hk hks ↦
+    mem_closedBall_zero_iff.2 (h k hk hks)
 
 /-- A bound for the absolute values of `f 0, …, f n` bounds the norm of the interpolation. -/
 theorem norm_interpolate_le {n : ℕ} {f : ℕ → ℝ} {M : ℝ} (h : ∀ k ≤ n, |f k| ≤ M) :

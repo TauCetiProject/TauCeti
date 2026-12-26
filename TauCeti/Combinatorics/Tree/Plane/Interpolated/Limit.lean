@@ -10,10 +10,9 @@ public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import Mathlib.Topology.ContinuousMap.SecondCountableSpace
 public import TauCeti.Combinatorics.Tree.Plane.Interpolated.Height
 public import TauCeti.Combinatorics.Tree.Plane.SimplyGenerated.Basic
-public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 public import TauCeti.MeasureTheory.Measure.Tight.ContinuousMap
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.Slutsky
-import TauCeti.MeasureTheory.Measure.Prokhorov
+import TauCeti.MeasureTheory.Function.TendstoInDistribution
 
 /-!
 # Height functions and contour functions of large random plane trees
@@ -30,6 +29,14 @@ Bienaymé–Galton–Watson trees conditioned on their size: the mirror image re
 function. It does not reverse the height function, which is why the latter is compared with the
 contour function rather than studied in the same way.
 
+In the other direction, tightness of the height functions before a time `a'` gives the comparison
+before every time `a < a'`. So for laws invariant under mirror images, it is enough to know the
+height functions before every time `a < 1`: if they are close there to random paths `κ • X i`, and
+`X i` converges in distribution on `[0, 1]`, then `X i`, the height functions and the contour
+functions converge jointly. In the main application `X i` is the rescaled Łukasiewicz path. The
+invariance cannot be dropped, since heights before every `a < 1` do not control a long branch
+visited at the end.
+
 ## Main results
 
 * `TauCeti.PlaneTree.tendstoInProbability_dist_smul_heightFunction_smul_contourFunction`: the
@@ -38,17 +45,30 @@ contour function rather than studied in the same way.
   convergence in distribution.
 * `TauCeti.PlaneTree.isTightMeasureSet_range_map_smul_contourFunction_of_stopAt`: tightness of the
   contour functions from tightness before a time `a ≥ 1/2`.
+* `TauCeti.PlaneTree.tendstoInProbability_dist_stopAt_smul_heightFunction_smul_contourFunction`:
+  the comparison before a time `a`, from tightness of the height functions before a time `a' > a`.
+* `TauCeti.PlaneTree.tendstoInProbability_dist_smul_contourFunction_of_forall_stopAt`: the
+  contour functions are close on `[0, 1]` to paths that converge in distribution and are close to
+  the height functions before every time `a < 1`.
+* `TauCeti.PlaneTree.tendstoInDistribution_prodMk_smul_heightFunction_smul_contourFunction`:
+  the joint convergence deduced from this.
 
 ## References
 
 * I. Kortchemski, *A simple proof of Duquesne's theorem on contour processes of conditioned
   Galton–Watson trees*, Séminaire de Probabilités XLV, Lecture Notes in Math. 2078 (2013),
-  arXiv:1109.4138v3, proof of Theorem 3, pp. 13–14.
+  arXiv:1109.4138v3, proof of Theorem 3, pp. 12–14.
 * I. Kortchemski, *random-trees-lean* v1.0.1, github.com/igor-kortchemski/random-trees-lean,
   module `BGW.StableTrees.ExactContourGlobal` (`tendsto_contourHeightError`): an earlier
   formalization of the comparison in probability, for Bienaymé–Galton–Watson trees conditioned on
   their size and offspring laws in a stable domain of attraction, along a sequence of sizes. Here
-  the trees, the scaling factors and the filter are arbitrary, and tightness is an assumption.
+  the trees, the scaling factors and the filter are arbitrary, and tightness is an assumption. For
+  the same trees, the modules `ExactContourPrefixError` (`tendsto_contourHeightError_prefix`),
+  `ExactContourTerminal` (`exactContour_terminal_small`, by mirror invariance),
+  `ExactContourConvergence` (`tendsto_exactContourLaw`) and `ExactContourJoint`
+  (`tendsto_exactHeightContourLaw`) of `BGW.StableTrees` go from height functions before every time
+  `a < 1` to the joint limit of height and contour functions. Here the laws are only assumed to be
+  invariant under mirror images, and the limit is joint with that of the paths `X i`.
 -/
 
 public section
@@ -78,20 +98,37 @@ theorem tendstoInProbability_dist_smul_heightFunction_smul_contourFunction {l : 
     (hc : Tendsto (fun i ↦ n i * c i) l atTop) :
     TendstoInProbability μ
       (fun i ω ↦ dist (c i • (T i ω).heightFunction) (c i • (T i ω).contourFunction)) l 0 := by
-  refine tendstoInProbability_iff_dist.2 fun ε hε ↦ ENNReal.tendsto_nhds_zero.2 fun η hη ↦ ?_
-  -- Up to probability `η`, the contour functions stay in a compact set `K`, which is bounded and
-  -- equicontinuous.
-  obtain ⟨K, hK, hKη⟩ := isTightMeasureSet_iff_exists_isCompact_measure_compl_le.1 htight η hη
-  obtain ⟨R, -, hR⟩ := hK.isBounded.exists_pos_norm_le
-  obtain ⟨δ, hδ, hKδ⟩ := Metric.uniformEquicontinuous_iff.1
-    (CompactSpace.uniformEquicontinuous_of_equicontinuous hK.equicontinuous) (ε / 2) (half_pos hε)
-  filter_upwards [hC, hsize, hc.eventually_gt_atTop (2 * R / δ)] with i hCi hsi hci
-  refine le_trans (measure_mono_ae ?_) ((Measure.le_map_apply hCi Kᶜ).trans (hKη _ ⟨i, rfl⟩))
-  filter_upwards [hsi] with ω hω hdist hmem
-  have := (T i ω).dist_smul_heightFunction_smul_contourFunction_le hδ hω hci
-    (hR _ hmem) fun u v huv ↦ hKδ u v huv ⟨_, hmem⟩
-  simp only [Real.dist_eq, sub_zero, abs_dist] at hdist
-  linarith
+  refine htight.tendstoInProbability_of_norm_le_of_dist_lt hC fun ε hε ↦
+    ⟨ε / 2, half_pos hε, fun R δ hδ ↦ ?_⟩
+  filter_upwards [hsize, hc.eventually_gt_atTop (2 * R / δ)] with i hsi hci
+  filter_upwards [hsi] with ω hω hR hmod
+  rw [Real.dist_eq, sub_zero, abs_dist]
+  exact ((T i ω).dist_smul_heightFunction_smul_contourFunction_le hδ hω hci hR hmod).trans_lt
+    (half_lt_self hε)
+
+/-- **Contour functions follow height functions before a fixed time.** Let `T i` be random plane
+trees with at least `n i` vertices, almost surely, and let `n i * c i → ∞`. If the laws of the
+height functions multiplied by `c i` and stopped at the time `a'` are tight, then for every
+`a < a'` the uniform distance on `[0, a]` between the height function and the contour function, both
+multiplied by `c i`, tends to `0` in probability. -/
+theorem tendstoInProbability_dist_stopAt_smul_heightFunction_smul_contourFunction
+    {l : Filter ι} {a a' : I} (ha : a < a')
+    (hH : ∀ᶠ i in l, AEMeasurable (fun ω ↦ stopAt a' (c i • (T i ω).heightFunction)) (μ i))
+    (htight : IsTightMeasureSet
+      (range fun i ↦ (μ i).map fun ω ↦ stopAt a' (c i • (T i ω).heightFunction)))
+    (hsize : ∀ᶠ i in l, ∀ᵐ ω ∂μ i, n i ≤ (T i ω).size)
+    (hc : Tendsto (fun i ↦ n i * c i) l atTop) :
+    TendstoInProbability μ (fun i ω ↦ dist (stopAt a (c i • (T i ω).heightFunction))
+      (stopAt a (c i • (T i ω).contourFunction))) l 0 := by
+  refine htight.tendstoInProbability_of_norm_le_of_dist_lt hH fun ε hε ↦
+    ⟨ε / 4, by positivity, fun R δ hδ ↦ ?_⟩
+  have hδ' : 0 < min δ (a' - a) := lt_min hδ (sub_pos.2 (Subtype.coe_lt_coe.2 ha))
+  filter_upwards [hsize, hc.eventually_gt_atTop (3 * R / min δ (a' - a))] with i hsi hci
+  filter_upwards [hsi] with ω hω hR hmod
+  rw [Real.dist_eq, sub_zero, abs_dist]
+  refine ((T i ω).dist_stopAt_smul_heightFunction_smul_contourFunction_le hδ'
+    (le_sub_iff_add_le'.1 (min_le_right _ _)) hω hci hR
+    fun u v huv ↦ hmod u v (huv.trans_le (min_le_left _ _))).trans_lt (by linarith)
 
 end Comparison
 
@@ -113,14 +150,10 @@ theorem tendstoInDistribution_smul_heightFunction_prodMk_smul_contourFunction
     (hc : Tendsto (fun i ↦ n i * c i) atTop atTop) :
     TendstoInDistribution
       (fun i ω ↦ (c i • (T i ω).heightFunction, c i • (T i ω).contourFunction)) atTop
-      (fun ω ↦ (Z ω, Z ω)) μ μ' := by
-  have htight : IsTightMeasureSet
-      (range fun i ↦ (μ i).map fun ω ↦ c i • (T i ω).contourFunction) := by
-    simpa only [Measure.coe_toProbabilityMeasure] using
-      isTightMeasureSet_range_of_tendsto hC.tendsto
-  exact hC.prodMk_of_tendstoInProbability_dist hH <|
+      (fun ω ↦ (Z ω, Z ω)) μ μ' :=
+  hC.prodMk_of_tendstoInProbability_dist hH <|
     tendstoInProbability_dist_smul_heightFunction_smul_contourFunction
-      (.of_forall hC.forall_aemeasurable) htight hsize hc
+      (.of_forall hC.forall_aemeasurable) hC.isTightMeasureSet_range_map hsize hc
 
 end Distribution
 
@@ -151,6 +184,79 @@ theorem isTightMeasureSet_range_map_smul_contourFunction_of_stopAt
     simpa only [Function.comp_def, Measure.map_map (continuous_stopAt a).measurable (hC _)] using h
   · rw [← range_comp]
     simpa only [Function.comp_def, Measure.map_map hS (hC _), hrev] using h
+
+/-- **From height functions before every time `a < 1` to contour functions.** Let `P i` be laws of
+plane trees invariant under mirror images, of trees with at least `n i` vertices, almost surely, and
+let `n i * c i → ∞`. Let `X i` be random paths which converge in distribution. If for every `a < 1`
+the uniform distance on `[0, a]` between `X i` and the height function multiplied by `c i` tends to
+`0` in probability, the uniform distance on `[0, 1]` between `X i` and the contour function
+multiplied by `c i` tends to `0` in probability. -/
+theorem tendstoInProbability_dist_smul_contourFunction_of_forall_stopAt
+    {P : ℕ → Measure (PlaneTree Unit)} [∀ i, IsProbabilityMeasure (P i)] {n : ℕ → ℕ} {c : ℕ → ℝ}
+    {Ω' : Type*} [MeasurableSpace Ω'] {μ' : Measure Ω'} [IsProbabilityMeasure μ']
+    {X : ℕ → PlaneTree Unit → C(I, ℝ)} {Z : Ω' → C(I, ℝ)} (hP : ∀ i, (P i).map mirror = P i)
+    (hsize : ∀ᶠ i in atTop, ∀ᵐ t ∂P i, n i ≤ t.size) (hc : Tendsto (fun i ↦ n i * c i) atTop atTop)
+    (hX : TendstoInDistribution X atTop Z P μ')
+    (hH : ∀ a < 1, TendstoInProbability P
+      (fun i t ↦ dist (stopAt a (c i • t.heightFunction)) (stopAt a (X i t))) atTop 0) :
+    TendstoInProbability P (fun i t ↦ dist (c i • t.contourFunction) (X i t)) atTop 0 := by
+  have hmeas (Y : ℕ → PlaneTree Unit → C(I, ℝ)) (i : ℕ) : AEMeasurable (Y i) (P i) :=
+    measurable_from_top.aemeasurable
+  have hXa (a : I) := hX.continuous_comp (continuous_stopAt a)
+  -- Before every time `a < 1`, the contour functions follow the height functions, hence `X`.
+  have hC (a : I) (ha : a < 1) : TendstoInProbability P
+      (fun i t ↦ dist (stopAt a (c i • t.contourFunction)) (stopAt a (X i t))) atTop 0 := by
+    obtain ⟨a', haa', ha'⟩ := exists_between ha
+    have h := (tendstoInProbability_dist_stopAt_smul_heightFunction_smul_contourFunction
+      haa' (.of_forall (hmeas _)) ((hXa a').of_tendstoInProbability_dist (hmeas _)
+        (hH a' ha')).isTightMeasureSet_range_map hsize hc).add (hH a ha)
+    rw [add_zero] at h
+    refine h.of_dist_le (.of_forall fun i ↦ .of_forall fun t ↦ ?_)
+    simp only [Real.dist_eq, sub_zero]
+    exact abs_le_abs_of_nonneg dist_nonneg (dist_triangle_left _ _ _)
+  -- So they are tight before the time `1 / 2`, and on `[0, 1]` by the invariance under mirroring.
+  have h2 : half < 1 := Subtype.coe_lt_coe.1 (by norm_num [coe_half])
+  have h := ((hXa _).of_tendstoInProbability_dist (hmeas _) (hC _ h2)).isTightMeasureSet_range_map
+  exact (isTightMeasureSet_range_map_smul_contourFunction_of_stopAt hP coe_half.ge
+    h).tendstoInProbability_dist_of_forall_stopAt hX.isTightMeasureSet_range_map
+      (.of_forall (hmeas _)) (.of_forall (hmeas _)) hC
+
+/-- **Joint convergence from height functions before every time `a < 1`.** Let `P i` be laws of
+plane trees invariant under mirror images, of trees with at least `n i` vertices, almost surely, and
+let `n i * c i → ∞`. Let `X i` be random paths, for instance the rescaled Łukasiewicz paths, which
+converge in distribution to `Z`. If for every `a < 1` the uniform distance on `[0, a]` between
+`κ • X i` and the height function multiplied by `c i` tends to `0` in probability, then `X i`, the
+height function and the contour function, the last two multiplied by `c i`, converge jointly in
+distribution to `(Z, κ • Z, κ • Z)`. -/
+theorem tendstoInDistribution_prodMk_smul_heightFunction_smul_contourFunction
+    {P : ℕ → Measure (PlaneTree Unit)} [∀ i, IsProbabilityMeasure (P i)] {n : ℕ → ℕ} {c : ℕ → ℝ}
+    {Ω' : Type*} [MeasurableSpace Ω'] {μ' : Measure Ω'} [IsProbabilityMeasure μ']
+    {X : ℕ → PlaneTree Unit → C(I, ℝ)} {Z : Ω' → C(I, ℝ)} {κ : ℝ}
+    (hP : ∀ i, (P i).map mirror = P i) (hsize : ∀ᶠ i in atTop, ∀ᵐ t ∂P i, n i ≤ t.size)
+    (hc : Tendsto (fun i ↦ n i * c i) atTop atTop) (hX : TendstoInDistribution X atTop Z P μ')
+    (hH : ∀ a < 1, TendstoInProbability P
+      (fun i t ↦ dist (stopAt a (c i • t.heightFunction)) (stopAt a (κ • X i t))) atTop 0) :
+    TendstoInDistribution
+      (fun i t ↦ (X i t, c i • t.heightFunction, c i • t.contourFunction)) atTop
+      (fun ω ↦ (Z ω, κ • Z ω, κ • Z ω)) P μ' := by
+  have hκX := hX.continuous_comp (continuous_const_smul κ)
+  have hC := tendstoInProbability_dist_smul_contourFunction_of_forall_stopAt hP hsize
+    hc hκX hH
+  have hmeas (Y : ℕ → PlaneTree Unit → C(I, ℝ)) (i : ℕ) : AEMeasurable (Y i) (P i) :=
+    measurable_from_top.aemeasurable
+  -- The contour functions converge, so the height functions follow them on the whole of `[0, 1]`.
+  have hCZ := hκX.of_tendstoInProbability_dist (hmeas fun i t ↦ c i • t.contourFunction) hC
+  have hHC := tendstoInProbability_dist_smul_heightFunction_smul_contourFunction
+    (.of_forall (hmeas _)) hCZ.isTightMeasureSet_range_map hsize hc
+  have h := hHC.add hC
+  rw [add_zero] at h
+  refine (hX.continuous_comp (g := fun x ↦ (x, κ • x, κ • x)) (by fun_prop)
+    ).of_tendstoInProbability_dist (fun i ↦ measurable_from_top.aemeasurable) <|
+      h.of_dist_le (.of_forall fun i ↦ .of_forall fun t ↦ ?_)
+  simp only [Function.comp_apply, Real.dist_eq, sub_zero, Prod.dist_eq, dist_self]
+  refine abs_le_abs_of_nonneg (le_max_left _ _) (max_le (by positivity) (max_le ?_ ?_))
+  · exact dist_triangle _ _ _
+  · exact le_add_of_nonneg_left dist_nonneg
 
 end Mirror
 

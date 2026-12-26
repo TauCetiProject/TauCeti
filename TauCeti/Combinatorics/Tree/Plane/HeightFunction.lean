@@ -327,6 +327,14 @@ are read as `0`. -/
 theorem PlaneTree.heights_getD_le (t : PlaneTree α) (n : ℕ) : t.heights.getD n 0 ≤ n := by
   simpa using PlaneForest.heights_getD_le [t] n
 
+/-- In a tree with at least two vertices, the second vertex in depth-first order is a child of the
+root. -/
+theorem PlaneTree.heights_getD_one {t : PlaneTree α} (ht : 1 < t.size) :
+    t.heights.getD 1 0 = 1 := by
+  obtain ⟨a, _ | ⟨⟨b, us⟩, f⟩⟩ := t
+  · simp at ht
+  · simp
+
 /-! ### Coding by the height function -/
 
 /-- A list is an admissible height function for a forest of `r` trees when it has `r` zeros,
