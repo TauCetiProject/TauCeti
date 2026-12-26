@@ -44,6 +44,8 @@ also takes the value `0` of the empty suprema at the times `s ≥ t` into accoun
   `A_t ∨ 0`, `t < τ`.
 * `TauCeti.leftValue_mono`, `TauCeti.leftValue_mono_right`, `TauCeti.leftValue_const_mul`: `A_{τ-}`
   is monotone in `A` and in `τ`, and positively homogeneous in `A`.
+* `TauCeti.ofReal_le_leftValue_const_mul_one_add`: if `A_⊥ ≥ 0` and `c ≥ 0`, the left value of
+  `c (1 + A)` at a time `τ > ⊥` is at least `c`.
 * `Monotone.leftValue_eq_ofReal_leftLim`, `Monotone.leftValue_eq_ofReal_of_covBy`: for a
   nondecreasing path, the left value is the positive part of the left limit, or of the value at the
   predecessor.
@@ -119,6 +121,16 @@ theorem leftValue_const_mul {c : ℝ} (hc : 0 ≤ c) :
 @[simp]
 theorem leftValue_of_eq_bot [OrderBot ι] (h : τ ω = ⊥) : leftValue A τ ω = 0 := by
   simp [leftValue_def, h]
+
+/-- If `A_⊥ ≥ 0` and `c ≥ 0`, the left value of `c (1 + A)` at every time `τ > ⊥` is at least
+`c`. -/
+theorem ofReal_le_leftValue_const_mul_one_add [OrderBot ι] {c : ℝ} (hc : 0 ≤ c) (hA : 0 ≤ A ⊥ ω)
+    (hτ : ⊥ < τ ω) : ENNReal.ofReal c ≤ leftValue (fun t ω ↦ c * (1 + A t ω)) τ ω :=
+  calc ENNReal.ofReal c
+      ≤ ENNReal.ofReal (c * (1 + A ⊥ ω)) :=
+        ENNReal.ofReal_le_ofReal (le_mul_of_one_le_right hc (le_add_of_nonneg_right hA))
+    _ ≤ leftValue (fun t ω ↦ c * (1 + A t ω)) τ ω :=
+        le_leftValue (A := fun t ω ↦ c * (1 + A t ω)) hτ
 
 /-- The jump of the positive part of a nondecreasing real path is at most the positive part of its
 jump. -/

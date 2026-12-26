@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.MeasureTheory.Measure.Stieltjes.Gaps
 public import TauCeti.MeasureTheory.VectorMeasure.BoundedVariation.Gaps
 public import TauCeti.MeasureTheory.VectorMeasure.FiniteHorizon
 public import TauCeti.Probability.Process.StopIndicator
@@ -12,6 +13,7 @@ public import TauCeti.Probability.Process.Variation
 public import Mathlib.MeasureTheory.VectorMeasure.Integral
 public import Mathlib.Probability.Process.Adapted
 import Mathlib.MeasureTheory.VectorMeasure.SetIntegral
+import TauCeti.MeasureTheory.Integral.MeanInequalities
 import TauCeti.MeasureTheory.VectorMeasure.Random
 import TauCeti.Topology.EMetricSpace.BoundedVariation
 import TauCeti.Topology.Order.Cadlag
@@ -36,14 +38,27 @@ On a time index which may have gaps, as `ℕ`, let the paths be right-continuous
 an index with a bottom element as soon as the path has locally bounded variation
 (`LocallyBoundedVariationOn.boundedVariationOn_comp_min`). If the whole path has bounded variation,
 its own Stieltjes measure has the same restriction to `(a, t]`
-(`BoundedVariationOn.restrict_Ioc_stieltjesMeasure_of_eq_comp_min`). The restriction to `(a, t]` is
-measurable at time `t`, and so are the integrals over `(a, t]` of strongly progressive processes:
+(`BoundedVariationOn.restrict_Ioc_stieltjesMeasure_of_eq_comp_min`). On `(a, t]` the variation of
+this measure is the Stieltjes measure of the variation process
+(`LocallyBoundedVariationOn.restrict_Ioc_variation_stieltjesMeasure`), which bounds the integrals
+over `(a, t]` in terms of the variation process
+(`LocallyBoundedVariationOn.eNorm_setIntegral_stieltjesMeasure_sq_le`). The restriction to `(a, t]`
+is measurable at time `t`, and so are the integrals over `(a, t]` of strongly progressive processes:
 the integral process is strongly adapted
 (`MeasureTheory.IsStronglyProgressive.stronglyAdapted_setIntegral_stieltjesMeasure`). The integrals
 of a bounded process are integrable if the variation of the path on `[a, t]` is
 (`MeasureTheory.StronglyAdapted.integrable_setIntegral_stieltjesMeasure`). Stopping the integral
 process at a random time amounts to stopping the integrator
 (`MeasureTheory.stopIndicator_setIntegral_stieltjesMeasure`).
+
+## Provenance
+
+`LocallyBoundedVariationOn.eNorm_setIntegral_stieltjesMeasure_sq_le` is adapted from brownian-motion
+(https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne, by Rémy
+Degenne: `HasFiniteVariation.eNorm_stieltjesIntegral_sq_le` in
+`BrownianMotion/Integral/ControlFiniteVariation.lean`. Here the integral is over `(a, t]` and the
+integrand is arbitrary.
 -/
 
 public section
@@ -129,6 +144,64 @@ theorem norm_restrict_Ioc_stieltjesMeasure_apply_le
     (measureReal_mono (subset_univ s))
 
 end BoundedVariationOn
+
+namespace LocallyBoundedVariationOn
+
+variable {ω : Ω}
+
+/-- For a right-continuous path of locally bounded variation, the variation of the Stieltjes vector
+measure of the path stopped at `t` agrees on `(a, t]` with the Stieltjes measure of the variation
+process, computed from any starting time `c`. -/
+theorem restrict_Ioc_variation_stieltjesMeasure (hX : LocallyBoundedVariationOn (X · ω) univ)
+    (hc : IsRightContinuous (X · ω)) (hv : BoundedVariationOn (fun s ↦ X (min s t) ω) univ)
+    (a c : ι) :
+    hv.stieltjesMeasure.variation.restrict (Ioc a t) =
+      (TauCeti.stieltjesMeasureOfMono (TauCeti.variationProcess X c · ω)).restrict (Ioc a t) := by
+  have h_Ioc (u v : ι) (hvt : v ≤ t) : hv.stieltjesMeasure.variation (Ioc u v) =
+      TauCeti.stieltjesMeasureOfMono (TauCeti.variationProcess X c · ω) (Ioc u v) := by
+    have h : EqOn (fun s ↦ X (min s t) ω) (X · ω) (Icc u v) := fun s hs ↦ by
+      simp only [min_eq_left (hs.2.trans hvt)]
+    rw [hv.variation_stieltjesMeasure_Ioc_of_isRightContinuous (hc.comp_min_const t),
+      eVariationOn.congr h, hX.eVariationOn_Icc_eq_ofReal_variationProcess_sub c,
+      (hX.monotone_variationProcess c).stieltjesMeasureOfMono_Ioc
+        (hX.isRightContinuous_variationProcess hc c)]
+  refine ext_of_generate_finite _ (BorelSpace.measurable_eq.trans (borel_eq_generateFrom_Ioc ι))
+    (isPiSystem_Ioc id id) ?_ (by simp [h_Ioc a t le_rfl])
+  rintro _ ⟨u, v, -, rfl⟩
+  rw [Measure.restrict_apply measurableSet_Ioc, Measure.restrict_apply measurableSet_Ioc,
+    Ioc_inter_Ioc]
+  exact h_Ioc _ _ inf_le_right
+
+/-- **Cauchy–Schwarz inequality for a Stieltjes integral.** For a right-continuous path of locally
+bounded variation, with variation process `|X|` from `a`,
+`‖∫_{(a, t]} B(v, dX)‖² ≤ ‖B‖² |X|_t ∫_{(a, t]} ‖v‖² d|X|`. The integral on the left is taken
+against the Stieltjes measure of the path stopped at `t`. The function `v` is arbitrary. -/
+theorem eNorm_setIntegral_stieltjesMeasure_sq_le [NormedSpace ℝ E] [NormedSpace ℝ F]
+    [NormedSpace ℝ G] (hX : LocallyBoundedVariationOn (X · ω) univ)
+    (hc : IsRightContinuous (X · ω)) (hv : BoundedVariationOn (fun s ↦ X (min s t) ω) univ)
+    (v : ι → E) (B : E →L[ℝ] F →L[ℝ] G) :
+    ‖∫ᵛ s in Ioc a t, v s ∂[B; hv.stieltjesMeasure]‖ₑ ^ 2 ≤
+      ‖B‖ₑ ^ 2 * ENNReal.ofReal (TauCeti.variationProcess X a t ω) *
+        ∫⁻ s in Ioc a t, ‖v s‖ₑ ^ 2
+          ∂TauCeti.stieltjesMeasureOfMono (TauCeti.variationProcess X a · ω) := by
+  set m := TauCeti.stieltjesMeasureOfMono (TauCeti.variationProcess X a · ω)
+  have h_mass : m (Ioc a t) = ENNReal.ofReal (TauCeti.variationProcess X a t ω) := by
+    simp [m, (hX.monotone_variationProcess a).stieltjesMeasureOfMono_Ioc
+      (hX.isRightContinuous_variationProcess hc a)]
+  calc ‖∫ᵛ s in Ioc a t, v s ∂[B; hv.stieltjesMeasure]‖ₑ ^ 2
+      ≤ (‖B‖ₑ * ∫⁻ s in Ioc a t, ‖v s‖ₑ ∂m) ^ 2 := by
+        rw [← hX.restrict_Ioc_variation_stieltjesMeasure hc hv a a]
+        gcongr
+        exact VectorMeasure.eNorm_setIntegral_le_lintegral_eNorm
+    _ ≤ ‖B‖ₑ ^ 2 * (m (Ioc a t) * ∫⁻ s in Ioc a t, ‖v s‖ₑ ^ 2 ∂m) := by
+        rw [mul_pow]
+        gcongr
+        exact sq_lintegral_le_mul_lintegral_sq_of_ae_support_subset
+          ((ae_restrict_mem measurableSet_Ioc).mono fun _ hs _ ↦ hs)
+          (Measure.restrict_apply_self _ _).le
+    _ = _ := by rw [h_mass, mul_assoc]
+
+end LocallyBoundedVariationOn
 
 namespace MeasureTheory
 
