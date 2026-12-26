@@ -33,7 +33,9 @@ with the tilde equivalence on `Spec R` identifies:
 3. Finite type and finite presentation of `Rⁿ (X ↘ Spec R)_* M` with `Module.Finite R` and
    `Module.FinitePresentation R` on `Cohomology M n`
    (`AlgebraicGeometry.Scheme.Modules.isFiniteType_higherDirectImage_Spec_iff` and
-   `AlgebraicGeometry.Scheme.Modules.isFinitePresentation_higherDirectImage_Spec_iff`).
+   `AlgebraicGeometry.Scheme.Modules.isFinitePresentation_higherDirectImage_Spec_iff`), and finite
+   local freeness with finite generation and projectivity
+   (`AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_higherDirectImage_Spec_iff`).
 
 Over an affine open `U ≅ Spec R` of the base of a quasi-compact quasi-separated morphism
 `f : X ⟶ S`, the restriction of `Rⁿ f_* M` to `U` is therefore the sheaf associated with
@@ -212,6 +214,15 @@ theorem isFinitePresentation_higherDirectImage_Spec_iff :
   ((SheafOfModules.isFinitePresentation (Spec (.of R)).ringCatSheaf).prop_iff_of_iso
     (M.tildeCohomologyIsoHigherDirectImage R n).symm).trans
     (ModuleCat.isFinitePresentation_tilde_iff (ModuleCat.of (CommRingCat.of R) (Cohomology M n)))
+
+/-- For `X` quasi-compact and quasi-separated over `Spec R`, `Rⁿ (X ↘ Spec R)_* M` is finite locally
+free if and only if `Hⁿ(X, M)` is a finitely generated projective `R`-module. -/
+@[simp]
+theorem isFiniteLocallyFree_higherDirectImage_Spec_iff :
+    isFiniteLocallyFree (Spec (.of R)) (((X ↘ Spec (.of R)).higherDirectImage n).obj M) ↔
+      Module.Finite R (Cohomology M n) ∧ Module.Projective R (Cohomology M n) :=
+  ((isFiniteLocallyFree _).prop_iff_of_iso (M.tildeCohomologyIsoHigherDirectImage R n).symm).trans
+    (isFiniteLocallyFree_tilde_iff (ModuleCat.of (CommRingCat.of R) (Cohomology M n)))
 
 end SpecBase
 
