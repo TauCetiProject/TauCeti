@@ -183,4 +183,30 @@ noncomputable def totalDirectImageDQCohIdIso [HasDerivedCategory.{w} X.Modules] 
       Functor.isoWhiskerLeft (DQCoh X).ι (totalDirectImageIdIso X) ≪≫
       (DQCoh X).ι.rightUnitor ≪≫ (DQCoh X).ι.leftUnitor.symm)
 
+variable (X) in
+/-- The identity comparison on quasi-coherent complexes agrees with the ambient comparison
+under the inclusion. -/
+@[simp]
+theorem totalDirectImageDQCohIdIso_hom_app_hom [HasDerivedCategory.{w} X.Modules]
+    (K : (DQCoh X).FullSubcategory) :
+    ((totalDirectImageDQCohIdIso X).hom.app K).hom =
+      (totalDirectImageIdIso X).hom.app K.obj := by
+  rw [← ObjectProperty.ι_map (DQCoh X), totalDirectImageDQCohIdIso,
+    Functor.fullyFaithfulCancelRight_hom_app,
+    Functor.map_preimage]
+  simp [ObjectProperty.liftCompιIso]
+
+variable (X) in
+/-- The inverse identity comparison on quasi-coherent complexes agrees with the ambient
+inverse comparison under the inclusion. -/
+@[simp]
+theorem totalDirectImageDQCohIdIso_inv_app_hom [HasDerivedCategory.{w} X.Modules]
+    (K : (DQCoh X).FullSubcategory) :
+    ((totalDirectImageDQCohIdIso X).inv.app K).hom =
+      (totalDirectImageIdIso X).inv.app K.obj := by
+  rw [← ObjectProperty.ι_map (DQCoh X), totalDirectImageDQCohIdIso,
+    Functor.fullyFaithfulCancelRight_inv_app,
+    Functor.map_preimage]
+  simp [ObjectProperty.liftCompιIso]
+
 end AlgebraicGeometry.Scheme.Hom

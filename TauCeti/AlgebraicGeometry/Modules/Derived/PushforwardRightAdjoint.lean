@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Derived.DQCoh.Coproduct
 import Mathlib.CategoryTheory.Adjunction.Unique
 import TauCeti.AlgebraicGeometry.Modules.Perfect.Compact
 import TauCeti.AlgebraicGeometry.Modules.Perfect.Generator
+import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
 import TauCeti.CategoryTheory.Triangulated.Compact.BrownRepresentability
 
 /-!
@@ -96,6 +97,12 @@ def pushforwardTrace : f.pushforwardRightAdjoint ⋙ f.totalDirectImageDQCoh ⟶
     𝟭 (DQCoh Y).FullSubcategory :=
   f.pushforwardRightAdjointAdjunction.counit
 
+/-- The counit of `Rf_* ⊣ a_f` is the trace. -/
+@[simp]
+theorem pushforwardRightAdjointAdjunction_counit :
+    f.pushforwardRightAdjointAdjunction.counit = f.pushforwardTrace := by
+  rfl
+
 /-- Under `Rf_* ⊣ a_f`, the inverse Hom equivalence sends a morphism to its total direct
 image followed by the trace. -/
 @[simp]
@@ -130,7 +137,7 @@ is the identity. -/
 theorem pushforwardTrace_id (K : (DQCoh X).FullSubcategory) :
     (totalDirectImageDQCoh (𝟙 X)).map ((pushforwardRightAdjointIdIso X).hom.app K) ≫
       (totalDirectImageDQCohIdIso X).hom.app K = (pushforwardTrace (𝟙 X)).app K := by
-  simpa only [pushforwardRightAdjointIdIso, pushforwardTrace,
+  simpa only [pushforwardRightAdjointIdIso, pushforwardRightAdjointAdjunction_counit,
     Adjunction.ofNatIsoLeft_counit, Functor.whiskerLeft_app, NatTrans.comp_app,
     Iso.symm_inv, Adjunction.id_counit, NatTrans.id_app, Category.comp_id, Functor.id_obj] using
     Adjunction.rightAdjointUniq_hom_app_counit (pushforwardRightAdjointAdjunction (𝟙 X))
