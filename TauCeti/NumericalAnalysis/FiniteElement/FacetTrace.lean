@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Restriction
 public import TauCeti.NumericalAnalysis.FiniteElement.Neighbor
 
 /-!
-# Traces of Sobolev functions on the interior facets of a mesh
+# Traces of Sobolev functions on the facets of a mesh
 
 A function of `W^{1,p}` of the open domain of a simplicial mesh, `1 ≤ p < ∞`, has a trace on each
 facet of each cell, taken from inside that cell. On a facet shared by two cells the two traces are
@@ -27,6 +27,8 @@ The statement for two distinct cells with a common closed facet is
 Applied to a weak directional derivative, the equality shows that the two outward normal derivative
 traces are opposite
 (`TauCeti.SimplicialMesh.facetTrace_lineDerivL_ae_eq_neg_of_neighborFacet_eq_some`).
+These traces are bundled as the continuous linear map `TauCeti.SimplicialMesh.normalDerivTrace`
+on Sobolev functions of order at least two on the mesh domain.
 On a boundary facet, the trace of a function in `W^{1,p}_0` vanishes
 (`TauCeti.SimplicialMesh.facetTrace_restrictL_eq_zero_of_isBoundaryFacet`).
 
@@ -39,6 +41,8 @@ mesh region, the remaining part of the facet is null
 
 * A. Ern and J.-L. Guermond, *Finite Elements I: Approximation and Interpolation*, Springer,
   2021, Theorem 18.8 (a broken Sobolev function has a weak gradient iff its jumps vanish).
+* A. Ern and J.-L. Guermond, *Finite Elements II: Galerkin Approximation, Elliptic and
+  Mixed PDEs*, Springer, 2021, Lemma 38.2 and Theorem 38.10.
 -/
 
 public section
@@ -140,5 +144,46 @@ theorem facetTrace_lineDerivL_ae_eq_neg_of_neighborFacet_eq_some (hp : p ≠ ⊤
   rw [Wkp.firstOrderL_apply, Wkp.lineDerivL_restrictL, Wkp.firstOrder_restrictL,
     Wkp.lineDerivL_restrictL, Wkp.firstOrder_restrictL]
   exact M.facetTrace_restrictL_ae_eq_of_neighborFacet_eq_some (μ := μ) hp h _
+
+variable (hp : p ≠ ⊤) {m : ℕ}
+
+/-- The trace of the outward normal derivative of a Sobolev function on each oriented
+facet. The result is a surface Lᵖ class, independent of volume representatives. -/
+noncomputable def normalDerivTrace (i : Fin M.numCells) (a : Fin (n + 2)) :
+    Wkp μ M.domainOpens p (m + 2) →L[ℝ]
+      Lp ℝ p ((μHE[n] : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
+        ((M.cell i).faceOpposite a).closedInterior) :=
+  ((M.cell i).normalDerivTrace finrank_euclideanSpace_fin hp a).comp
+    (Wkp.restrictL (M.cellOpen_le_domainOpens i) (m + 2))
+
+/-- Compute the normal derivative trace using the restriction to the open cell. -/
+theorem normalDerivTrace_apply (i : Fin M.numCells) (a : Fin (n + 2))
+    (u : Wkp μ M.domainOpens p (m + 2)) :
+    M.normalDerivTrace hp i a u =
+      (M.cell i).normalDerivTrace finrank_euclideanSpace_fin hp a
+        (Wkp.restrictL (M.cellOpen_le_domainOpens i) (m + 2) u) := by
+  rw [normalDerivTrace, ContinuousLinearMap.comp_apply]
+
+/-- The cell normal derivative trace can also be taken by differentiating on the
+mesh domain before restricting to the cell. -/
+theorem normalDerivTrace_eq_facetTrace_restrictL (u : Wkp μ M.domainOpens p (m + 2))
+    (i : Fin M.numCells) (a : Fin (n + 2)) :
+    M.normalDerivTrace hp i a u =
+      (M.cell i).facetTrace finrank_euclideanSpace_fin hp a
+        (W1p.restrictL (M.cellOpen_le_domainOpens i)
+          (Wkp.firstOrder m (Wkp.lineDerivL ((M.cell i).facetNormal a) (m + 1) u))) := by
+  rw [normalDerivTrace_apply, Simplex.normalDerivTrace_apply, Wkp.lineDerivL_restrictL,
+    Wkp.firstOrder_restrictL]
+
+/-- The outward normal derivative traces from neighbouring cells are opposite almost
+everywhere on their common facet. -/
+theorem normalDerivTrace_ae_eq_neg_of_neighborFacet_eq_some
+    (h : M.neighborFacet i a = some (j, b)) (u : Wkp μ M.domainOpens p (m + 2)) :
+    M.normalDerivTrace hp i a u =ᵐ[
+        (μHE[n] : Measure _).restrict ((M.cell i).faceOpposite a).closedInterior]
+      -⇑(M.normalDerivTrace hp j b u) := by
+  rw [normalDerivTrace_apply, normalDerivTrace_apply, Simplex.normalDerivTrace_apply,
+    Simplex.normalDerivTrace_apply]
+  exact M.facetTrace_lineDerivL_ae_eq_neg_of_neighborFacet_eq_some hp h u
 
 end TauCeti.SimplicialMesh
