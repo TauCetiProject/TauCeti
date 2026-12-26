@@ -36,7 +36,7 @@ to the basis `f ∘ b` of `M'` (`Module.Basis.mapₛₗ`), and so preserves `fin
 carries complex bases to complex bases. Over any commutative star semiring, a finite basis `b`
 induces the conjugate-linear coordinate equivalence `Module.Basis.conjEquivFun`, and any basis
 induces the conjugation of the coordinates `Module.Basis.coordConj`, the involutive equivalence
-form of `Module.Basis.semilinearMap (starRingEnd R) b b`, which conjugates determinants.
+form of `Module.Basis.semilinearMap (starRingEnd R) b b`.
 
 ## Main declarations
 
@@ -57,8 +57,6 @@ form of `Module.Basis.semilinearMap (starRingEnd R) b b`, which conjugates deter
   is the conjugation of the coordinates.
 * `Module.Basis.repr_map_of_forall_map_eq`: a conjugate-linear map fixing the basis vectors
   conjugates the coordinates.
-* `Module.Basis.det_coordConj_comp_comp_coordConj`: conjugating an endomorphism by it conjugates
-  the determinant.
 * `LinearEquiv.finrank_eqₛₗ`: semilinear equivalences along ring isomorphisms preserve `finrank`.
 * `LinearMap.repr_apply_of_forall_apply_eq_smul`: the coordinates of `Φ x` for a semilinear map that
   sends each vector of a basis to a multiple of the corresponding vector of a second basis.
@@ -319,27 +317,6 @@ theorem repr_map_of_forall_map_eq (f : M →ₛₗ[starRingEnd R] M) (hf : ∀ i
   exact b.repr_coordConj m i
 
 end CoordConj
-
-section CoordConjDet
-
-variable {ι R M : Type*} [CommRing R] [StarRing R] [AddCommGroup M] [Module R M] [Finite ι]
-
-/-- **Conjugating an endomorphism by the conjugation of the coordinates conjugates its
-determinant**: the matrix of `κ ∘ f ∘ κ` in the basis is the conjugate of the matrix of `f`. -/
-@[simp]
-theorem det_coordConj_comp_comp_coordConj (b : Basis ι R M) (f : M →ₗ[R] M) :
-    LinearMap.det (b.coordConj.toLinearMap ∘ₛₗ f ∘ₛₗ b.coordConj.toLinearMap) =
-      star (LinearMap.det f) := by
-  classical
-  have := Fintype.ofFinite ι
-  have hM : LinearMap.toMatrix b b (b.coordConj.toLinearMap ∘ₛₗ f ∘ₛₗ b.coordConj.toLinearMap) =
-      (starRingEnd R).mapMatrix (LinearMap.toMatrix b b f) := by
-    ext i j
-    simp [LinearMap.toMatrix_apply, starRingEnd_apply]
-  rw [← LinearMap.det_toMatrix b, hM, ← RingHom.map_det, LinearMap.det_toMatrix,
-    starRingEnd_apply]
-
-end CoordConjDet
 
 end Module.Basis
 
