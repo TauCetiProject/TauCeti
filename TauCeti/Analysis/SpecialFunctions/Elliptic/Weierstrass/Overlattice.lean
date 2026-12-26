@@ -109,8 +109,8 @@ theorem exists_mem_lattice_iff_of_two_mul_mem (L : PeriodPair) {u : ℂ} (hu : 2
   obtain ⟨M, hM⟩ := Submodule.exists_periodPair_lattice_eq_of_le_of_le le_sup_left hle
   exact ⟨M, fun x ↦ by rw [hM, hmem]⟩
 
-/-- If the lattice of `M` is `Λ ∪ (Λ - u)`, then `2 u ∈ Λ`, so that `u ∉ Λ` has order two modulo
-`Λ`. Indeed `-u ∈ Λ_M`, so `-2 u ∈ Λ_M`, which means that `-2 u ∈ Λ` or `-2 u + u = -u ∈ Λ`. -/
+/-- If the lattice of `M` is `Λ ∪ (Λ - u)`, then `2 u ∈ Λ`; in particular, if `u ∉ Λ`, then `u`
+has order two modulo `Λ`. -/
 theorem two_mul_mem_lattice_of_mem_iff
     (hM : ∀ x, x ∈ M.lattice ↔ x ∈ L.lattice ∨ x + u ∈ L.lattice) : 2 * u ∈ L.lattice := by
   have hneg : -u ∈ M.lattice := (hM _).mpr (Or.inr (by simp))
