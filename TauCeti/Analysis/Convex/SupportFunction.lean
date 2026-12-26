@@ -51,8 +51,9 @@ space satisfies these hypotheses (`TauCeti.fenchelConjugate_innerₗ_supportFunc
 * `TauCeti.le_supportFunction_of_lowerSemicontinuousAt`: if `σ_C z ≠ ⊤`, a lower semicontinuous
   function lying below `σ_C` at points `y + t • z` with `t > 0` arbitrarily small lies below `σ_C`
   at `y`.
-* `TauCeti.supportFunction_innerₗ_univ_of_ne_zero`: for the inner product, `σ` of the whole space is
-  `⊤` away from `0`.
+* `TauCeti.supportFunction_univ_of_flip_ne_zero`: `σ` of the whole space is `⊤` at `y` when the
+  functional `B · y` is not zero; for the inner product, this is every `y ≠ 0`
+  (`TauCeti.supportFunction_innerₗ_univ_of_ne_zero`).
 * `TauCeti.supportFunction_closure_convexHull`: `σ` of the closed convex hull of `C` is `σ_C`.
 * `TauCeti.fenchelConjugate_flip_supportFunction`: for a pairing representing the continuous
   dual, `σ_C⋆` is the indicator of the closed convex hull of `C`;
@@ -148,6 +149,14 @@ theorem supportFunction_ne_bot (hC : C.Nonempty) (y : F) : supportFunction B C y
 @[simp]
 theorem supportFunction_singleton (x : E) (y : F) : supportFunction B {x} y = B x y := by
   simp [supportFunction_apply]
+
+/-- The support function of the whole space is `⊤` in every direction `y` for which the functional
+`B · y` is not zero. -/
+theorem supportFunction_univ_of_flip_ne_zero (hy : B.flip y ≠ 0) :
+    supportFunction B univ y = ⊤ := by
+  have hs : Function.Surjective fun x ↦ B x y := LinearMap.surjective hy
+  rw [← not_ne_iff, supportFunction_ne_top_iff, image_univ_of_surjective hs]
+  exact not_bddAbove_univ
 
 /-- The support function of a union is the pointwise maximum. -/
 @[simp]
@@ -326,12 +335,9 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 /-- For the inner product pairing, the support function of the whole space is `⊤` away from `0`. -/
 @[simp]
 theorem supportFunction_innerₗ_univ_of_ne_zero {x : H} (hx : x ≠ 0) :
-    supportFunction (innerₗ H) univ x = ⊤ := by
-  have hs : Function.Surjective fun z ↦ innerₗ H z x :=
-    LinearMap.surjective (f := (innerₗ H).flip x) fun h ↦
-      hx (by simpa using LinearMap.congr_fun h x)
-  rw [← not_ne_iff, supportFunction_ne_top_iff, image_univ_of_surjective hs]
-  exact not_bddAbove_univ
+    supportFunction (innerₗ H) univ x = ⊤ :=
+  supportFunction_univ_of_flip_ne_zero _ fun h ↦
+    hx (by simpa using LinearMap.congr_fun h x)
 
 end InnerProduct
 
