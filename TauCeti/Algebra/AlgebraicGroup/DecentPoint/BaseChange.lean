@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DecentPoint.Basic
+import TauCeti.Algebra.Algebra.Equiv
 
 /-!
 # Decent points under extension of coefficients
@@ -37,13 +38,6 @@ variable {E L H B : Type*} [CommSemiring E] [CommSemiring L] [Algebra E L] [Semi
   {σ : L ≃ₐ[E] L} {τ : B ≃ₐ[E] B} {π : Lˣ} {b : WithConv (H →ₐ[E] L)} {r : ℕ}
   {l : L ⊗[E] H →ₐc[L] LaurentPolynomial L}
 
-omit [IsScalarTower E L B] in
-/-- The powers of `τ` extend the powers of `σ`. -/
-private theorem pow_algebraMap_eq (hτ : ∀ x, τ (algebraMap L B x) = algebraMap L B (σ x)) (x : L) :
-    (τ ^ r) (algebraMap L B x) = algebraMap L B ((σ ^ r) x) := by
-  rw [AlgEquiv.coe_pow, AlgEquiv.coe_pow]
-  exact (Function.Semiconj.iterate_right (f := algebraMap L B) (fun x ↦ (hτ x).symm) r x).symm
-
 /-- The map `G(L) → G(B)` commutes with twisted norms. -/
 private theorem twistedNorm_mapValue_toAlgHom
     (hτ : ∀ x, τ (algebraMap L B x) = algebraMap L B (σ x)) :
@@ -68,7 +62,8 @@ theorem IsDecentPoint.baseChange (h : IsDecentPoint σ π b r l)
         (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv E L H B).symm.toBialgHom) where
   pos := h.pos
   scalarConjCocharacter_pow_eq := by
-    rw [BialgHom.scalarConjCocharacter_baseChangeCocharacter_tower L (pow_algebraMap_eq hτ),
+    rw [BialgHom.scalarConjCocharacter_baseChangeCocharacter_tower L
+        (AlgEquiv.pow_apply_algebraMap_of_apply_algebraMap hτ r),
       h.scalarConjCocharacter_pow_eq]
   twistedNorm_eq := by
     rw [twistedNorm_mapValue_toAlgHom hτ, ← MulEquiv.eq_symm_apply,
@@ -89,7 +84,8 @@ theorem isDecentPoint_baseChange_iff (hB : Function.Injective (algebraMap L B))
   refine ⟨fun h ↦ ⟨h.pos, ?_, ?_⟩, fun h ↦ h.baseChange hτ⟩
   · apply BialgHom.baseChangeCocharacter_tower_injective L hB
     simpa only [BialgHom.scalarConjCocharacter_baseChangeCocharacter_tower L
-      (pow_algebraMap_eq hτ)] using h.scalarConjCocharacter_pow_eq
+      (AlgEquiv.pow_apply_algebraMap_of_apply_algebraMap hτ r)]
+      using h.scalarConjCocharacter_pow_eq
   · have h' := h.twistedNorm_eq
     rw [twistedNorm_mapValue_toAlgHom hτ, ← MulEquiv.eq_symm_apply,
       ← BialgHom.mapValue_baseChangePointsMulEquiv_symm_pointsHom_tower] at h'

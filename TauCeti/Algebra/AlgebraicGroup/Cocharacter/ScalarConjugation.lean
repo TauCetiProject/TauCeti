@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Valuation.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Points
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Conjugation
@@ -140,6 +139,19 @@ section Descent
 variable [Semiring H] [Bialgebra R H]
 variable (K : Type*) [CommSemiring K] [Algebra R K] [Algebra K S] [IsScalarTower R K S]
 
+/-- If the automorphism `σ` of `S` extends the automorphism `τ` of `K`, then the base change of
+cocharacters from `K` to `S` carries the action of `τ` to that of `σ`. -/
+theorem scalarConjCocharacter_baseChangeCocharacter_tower {τ : K ≃ₐ[R] K} {σ : S ≃ₐ[R] S}
+    (hσ : ∀ x, σ (algebraMap K S x) = algebraMap K S (τ x))
+    (l : K ⊗[R] H →ₐc[K] LaurentPolynomial K) :
+    ((l.baseChangeCocharacter S).comp (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv
+        R K H S).symm.toBialgHom).scalarConjCocharacter σ =
+      ((l.scalarConjCocharacter τ).baseChangeCocharacter S).comp
+        (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R K H S).symm.toBialgHom := by
+  refine coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun x ↦ ?_))
+  ext n
+  simp [Algebra.ofId_apply, hσ]
+
 /-- **Descent of cocharacters to a fixed ring.** Let `K` be the subring of `S` fixed by an
 automorphism `σ`. A cocharacter of `G_S` is fixed by `σ` if and only if it is the base change of a
 cocharacter of `G_K`. -/
@@ -171,11 +183,8 @@ theorem scalarConjCocharacter_eq_self_iff_exists_baseChangeCocharacter {σ : S �
     ext n
     simp [ι, Algebra.ofId_apply]
   · rintro ⟨l₀, rfl⟩
-    refine coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun x ↦ ?_))
-    have hfix (a : K) : σ (algebraMap K S a) = algebraMap K S a :=
-      hσ.ge (Set.mem_range_self a)
-    ext n
-    simp [Algebra.ofId_apply, hfix]
+    rw [scalarConjCocharacter_baseChangeCocharacter_tower K (τ := 1)
+      fun x ↦ hσ.ge (Set.mem_range_self x), scalarConjCocharacter_one]
 
 variable (S) in
 /-- **The values of a cocharacter under base change.** For a cocharacter `l` of `G_K` and a unit `u`
@@ -198,19 +207,6 @@ theorem mapValue_baseChangePointsMulEquiv_symm_pointsHom_tower
   simpa [pointsHom_apply, BialgHom.mapDomain_apply, laurentEval_eq_eval₂, hmap,
     LaurentPolynomial.eval₂_mapRingHom] using key
 
-/-- If the automorphism `σ` of `S` extends the automorphism `τ` of `K`, then the base change of
-cocharacters from `K` to `S` carries the action of `τ` to that of `σ`. -/
-theorem scalarConjCocharacter_baseChangeCocharacter_tower {τ : K ≃ₐ[R] K} {σ : S ≃ₐ[R] S}
-    (hσ : ∀ x, σ (algebraMap K S x) = algebraMap K S (τ x))
-    (l : K ⊗[R] H →ₐc[K] LaurentPolynomial K) :
-    ((l.baseChangeCocharacter S).comp (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv
-        R K H S).symm.toBialgHom).scalarConjCocharacter σ =
-      ((l.scalarConjCocharacter τ).baseChangeCocharacter S).comp
-        (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R K H S).symm.toBialgHom := by
-  refine coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun x ↦ ?_))
-  ext n
-  simp [Algebra.ofId_apply, hσ]
-
 /-- If `K → S` is injective, a cocharacter of `G_K` is determined by its base change to `S`. -/
 theorem baseChangeCocharacter_tower_injective (hK : Function.Injective (algebraMap K S)) :
     Function.Injective fun l : K ⊗[R] H →ₐc[K] LaurentPolynomial K ↦
@@ -227,19 +223,6 @@ end Descent
 end BialgHom
 
 section Rigidity
-
-/-- An endomorphism `σ` of a field that preserves a valuation `v` has no eigenvector whose
-eigenvalue is a nonzero power of an element `u` with `v u ≠ 1`: if `σ c = uⁿ c` and `n ≠ 0`, then
-`c = 0`. -/
-theorem _root_.Valuation.eq_zero_of_map_eq_zpow_mul {L Γ₀ : Type*} [Field L]
-    [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation L Γ₀} {σ : L → L} (hv : ∀ x, v (σ x) = v x)
-    {u : Lˣ} (hu : v u ≠ 1) {n : ℤ} (hn : n ≠ 0) {c : L} (hc : σ c = ((u ^ n : Lˣ) : L) * c) :
-    c = 0 := by
-  by_contra h₀
-  have h := congrArg v hc
-  rw [hv, map_mul, eq_comm, mul_eq_right₀ ((Valuation.ne_zero_iff v).2 h₀),
-    Units.val_zpow_eq_zpow_val, map_zpow₀] at h
-  exact hn ((zpow_eq_one_iff_right₀ zero_le hu).1 h)
 
 variable {E L H : Type*} [CommSemiring E] [CommSemiring L] [Algebra E L]
 variable {σ : L ≃ₐ[E] L} {u : Lˣ}

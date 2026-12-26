@@ -39,7 +39,6 @@ commutative semiring `S` between `R` and `R'`) coincide with the corresponding p
   intermediate semiring `S`, injectivity, surjectivity, and bijectivity of
   `Algebra.TensorProduct.map (AlgHom.id S R') f` coincide with those of
   `LocalizedModule.map T f.toLinearMap`.
-* `Algebra.TensorProduct.congr_refl_pow`: the powers of `id ⊗ σ` for an algebra automorphism `σ`.
 * `AlgHom.algEquivOfLocalizedBijective`: the `R'`-algebra equivalence `R' ⊗[R] A ≃ₐ[R'] R' ⊗[R] B`
   induced by an `R`-algebra map whose localization at `T` is bijective.
 -/
@@ -47,17 +46,6 @@ commutative semiring `S` between `R` and `R'`) coincide with the corresponding p
 public section
 
 open Function TensorProduct
-
-/-- The powers of the automorphism `id ⊗ σ` of `A ⊗[R] B` are the automorphisms `id ⊗ σ ^ n`. -/
-theorem Algebra.TensorProduct.congr_refl_pow {R B : Type*} [CommSemiring R] [Semiring B]
-    [Algebra R B] (A : Type*) [Semiring A] [Algebra R A] (σ : B ≃ₐ[R] B) (n : ℕ) :
-    congr (.refl : A ≃ₐ[R] A) σ ^ n = congr .refl (σ ^ n) := by
-  induction n with
-  | zero => exact congr_refl.symm
-  | succ n ih =>
-    rw [pow_succ, ih, pow_succ, AlgEquiv.aut_mul, AlgEquiv.aut_mul, ← congr_trans]
-    -- In the first factor, `refl.trans refl` is `refl` by definition.
-    rfl
 
 section IsBaseChange
 

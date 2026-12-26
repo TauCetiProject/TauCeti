@@ -22,8 +22,8 @@ with a flat algebra.
 * `Module.Flat.eqLocus_rTensor_eq`: if `P` is flat over `R`, and `f` and `g` are linear maps over an
   `R`-algebra, then the equalizer of `f ⊗ id` and `g ⊗ id` on `M ⊗[R] P` is the image of the tensor
   product of the equalizer of `f` and `g` with `P`.
-* `Algebra.TensorProduct.setOf_map_id_eq_self`: if `K → S` has image the subring fixed by `τ`, then
-  `A ⊗ K → A ⊗ S` has image the subring fixed by `id ⊗ τ`.
+* `Algebra.TensorProduct.setOf_map_id_apply_eq_self_eq_range`: if `K → S` has image the subring
+  fixed by `τ`, then `A ⊗ K → A ⊗ S` has image the subring fixed by `id ⊗ τ`.
 * `Algebra.TensorProduct.eq_zero_of_map_id_eq_mul`: if `τ c = u c` has only the solution `c = 0` in
   `S`, then `(id ⊗ τ) c = (1 ⊗ u) c` has only the solution `c = 0` in `A ⊗ S`.
 -/
@@ -58,8 +58,8 @@ variable {R S : Type*} [CommRing R] (A : Type*) [Ring A] [Algebra R A] [Module.F
 /-- **The fixed ring after a flat base change.** Let `τ` be an endomorphism of an `R`-algebra `S`
 and let `K → S` be a homomorphism of `R`-algebras whose image is the subring fixed by `τ`. If `A` is
 flat over `R`, then the image of `A ⊗[R] K → A ⊗[R] S` is the subring fixed by `id ⊗ τ`. -/
-theorem setOf_map_id_eq_self [Ring S] [Algebra R S] {K : Type*} [Ring K] [Algebra R K]
-    {τ : S →ₐ[R] S} {ι : K →ₐ[R] S} (hτ : {x | τ x = x} = Set.range ι) :
+theorem setOf_map_id_apply_eq_self_eq_range [Ring S] [Algebra R S] {K : Type*} [Ring K]
+    [Algebra R K] {τ : S →ₐ[R] S} {ι : K →ₐ[R] S} (hτ : {x | τ x = x} = Set.range ι) :
     {x : A ⊗[R] S | map (.id R A) τ x = x} = Set.range (map (.id R A) ι) := by
   let f : S →ₗ[R] S := τ.toLinearMap - LinearMap.id
   have h : Function.Exact ι.toLinearMap f := fun x ↦ by
@@ -80,13 +80,11 @@ theorem eq_zero_of_map_id_eq_mul [Ring S] [Algebra R S] {τ : S →ₐ[R] S} {u 
   let f : S →ₗ[R] S := τ.toLinearMap - LinearMap.mulLeft R u
   have hf : Function.Injective f := (injective_iff_map_eq_zero f).2 fun c hc ↦
     hu c (sub_eq_zero.1 hc)
-  have hmul (z : A ⊗[R] S) : (LinearMap.mulLeft R u).lTensor A z = (1 ⊗ₜ u) * z := by
-    induction z using TensorProduct.inductionOn with
-    | add y z hy hz => rw [map_add, hy, hz, mul_add]
-    | tmul a s => simp
+  have hmul : (LinearMap.mulLeft R u).lTensor A = LinearMap.mulLeft R ((1 : A) ⊗ₜ[R] u) := by
+    rw [LinearMap.mulLeft_tmul, LinearMap.mulLeft_one, LinearMap.lTensor_def]
   refine (injective_iff_map_eq_zero _).1
     (Module.Flat.lTensor_preserves_injective_linearMap (M := A) f hf) c ?_
-  rw [LinearMap.lTensor_sub, LinearMap.sub_apply, sub_eq_zero, hmul, ← hc,
-    AlgHom.lTensor_toLinearMap_apply]
+  rw [LinearMap.lTensor_sub, LinearMap.sub_apply, sub_eq_zero, hmul,
+    LinearMap.mulLeft_apply, ← hc, AlgHom.lTensor_toLinearMap_apply]
 
 end Algebra.TensorProduct

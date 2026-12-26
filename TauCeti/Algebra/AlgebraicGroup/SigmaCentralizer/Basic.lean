@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.FixedPoints.Basic
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.NormCentralizer
 public import TauCeti.Algebra.HopfAlgebra.WeilRestriction
-import TauCeti.Algebra.AlgebraicGroup.Hopf.NormCentralizer
 
 /-!
 # The algebraic `σ`-centralizer of a point
@@ -20,7 +20,8 @@ commutative `R`-algebra `S`, and let `δ ∈ G(S)`. The `σ`-centralizer of `δ`
 
 of commutative `R`-algebras `A`, where `σ` acts through `id ⊗ σ` and `δ` through the map from `S` to
 `A ⊗[R] S`. Equivalently, `g` is fixed by the endomorphism `g ↦ δ σ(g) δ⁻¹` of `G(A ⊗[R] S)`, the
-**inner twist** of `σ` by `δ`. We write the `σ`-centralizer as `fixedSubgroup (σ.innerTwist A δ)`.
+**inner twist** of `σ` by `δ` (`AlgHom.innerTwist`). We write the `σ`-centralizer as
+`fixedSubgroup (σ.innerTwist A δ)`.
 
 If `S` is finite projective over `R`, then `A ↦ G(A ⊗[R] S)` is represented by the Weil restriction
 of `G_S`. By the Yoneda lemma the inner twist is an endomorphism of this affine group, and its fixed
@@ -29,8 +30,6 @@ points form a closed subgroup. So the `σ`-centralizer is an affine group over `
 
 ## Main definitions and results
 
-* `AlgHom.innerTwist`: the endomorphism `g ↦ δ σ(g) δ⁻¹` of `G(A ⊗[R] S)`.
-* `AlgHom.mem_fixedSubgroup_innerTwist_iff`: its fixed points are the `g` with `δ σ(g) = g δ`.
 * `TauCeti.CommHopfAlgCat.weilRestrictionInnerTwist`: the inner twist as an endomorphism of the Weil
   restriction.
 * `TauCeti.CommHopfAlgCat.sigmaCentralizer`: the `σ`-centralizer as an affine group over `R`.
@@ -52,61 +51,6 @@ open scoped TensorProduct
 namespace TauCeti
 
 universe u v w
-
-section InnerTwist
-
-variable {R S H : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S] [Semiring H]
-  [HopfAlgebra R H]
-
-/-- **The inner twist of `σ` by `δ`.** For a point `δ ∈ G(S)` this is the endomorphism
-`g ↦ δ σ(g) δ⁻¹` of `G(A ⊗[R] S)`, where `σ` acts through `id ⊗ σ` and `δ` is regarded as a point of
-`G(A ⊗[R] S)` through the map `S → A ⊗[R] S`. -/
-noncomputable def _root_.AlgHom.innerTwist (σ : S →ₐ[R] S) (A : Type*) [CommSemiring A]
-    [Algebra R A] (δ : WithConv (H →ₐ[R] S)) :
-    WithConv (H →ₐ[R] A ⊗[R] S) →* WithConv (H →ₐ[R] A ⊗[R] S) :=
-  (MulAut.conj (AlgHom.mapValue (includeRight : S →ₐ[R] A ⊗[R] S) δ) : _ →* _).comp
-    (AlgHom.mapValue (map (.id R A) σ))
-
-variable {A : Type*} [CommSemiring A] [Algebra R A]
-
-/-- The inner twist is the composite of `σ` with the conjugation by `δ`. -/
-theorem _root_.AlgHom.innerTwist_def (σ : S →ₐ[R] S) (δ : WithConv (H →ₐ[R] S)) :
-    σ.innerTwist A δ = (MulAut.conj (AlgHom.mapValue (includeRight : S →ₐ[R] A ⊗[R] S) δ) :
-      _ →* _).comp (AlgHom.mapValue (map (.id R A) σ)) := (rfl)
-
-/-- The inner twist of `σ` by `δ` sends `g` to `δ σ(g) δ⁻¹`. -/
-theorem _root_.AlgHom.innerTwist_apply (σ : S →ₐ[R] S) (δ : WithConv (H →ₐ[R] S))
-    (x : WithConv (H →ₐ[R] A ⊗[R] S)) :
-    σ.innerTwist A δ x = AlgHom.mapValue (includeRight : S →ₐ[R] A ⊗[R] S) δ *
-      AlgHom.mapValue (map (.id R A) σ) x *
-        (AlgHom.mapValue (includeRight : S →ₐ[R] A ⊗[R] S) δ)⁻¹ := (rfl)
-
-/-- A point `g` is fixed by the inner twist of `σ` by `δ` if and only if `δ σ(g) = g δ`. -/
-theorem _root_.AlgHom.mem_fixedSubgroup_innerTwist_iff {σ : S →ₐ[R] S} {δ : WithConv (H →ₐ[R] S)}
-    {x : WithConv (H →ₐ[R] A ⊗[R] S)} :
-    x ∈ fixedSubgroup (σ.innerTwist A δ) ↔
-      AlgHom.mapValue (includeRight : S →ₐ[R] A ⊗[R] S) δ * AlgHom.mapValue (map (.id R A) σ) x =
-        x * AlgHom.mapValue (includeRight : S →ₐ[R] A ⊗[R] S) δ :=
-  MonoidHom.mem_fixedSubgroup_conj_comp_iff_mul_eq_mul _ _ _
-
-variable {B S' : Type*} [CommSemiring B] [Algebra R B] [CommSemiring S'] [Algebra R S']
-
-/-- The inner twist is functorial: a map `φ : A → B` and a map `ψ : S → S'` with `ψ σ = σ' ψ`
-intertwine the inner twist of `σ` by `δ` with the inner twist of `σ'` by the image of `δ`. -/
-theorem _root_.AlgHom.mapValue_map_comp_innerTwist (φ : A →ₐ[R] B) {ψ : S →ₐ[R] S'}
-    {σ : S →ₐ[R] S} {σ' : S' →ₐ[R] S'} (hψ : ψ.comp σ = σ'.comp ψ) (δ : WithConv (H →ₐ[R] S)) :
-    (AlgHom.mapValue (H := H) (map φ ψ)).comp (σ.innerTwist A δ) =
-      (σ'.innerTwist B (AlgHom.mapValue ψ δ)).comp (AlgHom.mapValue (map φ ψ)) := by
-  rw [AlgHom.innerTwist_def, AlgHom.innerTwist_def, AlgHom.mapValue_map_comp_conj_comp φ hψ]
-
-/-- The inner twist of `σ` by `δ` is natural in the coefficient algebra `A`. -/
-theorem _root_.AlgHom.mapValue_map_id_comp_innerTwist (φ : A →ₐ[R] B) (σ : S →ₐ[R] S)
-    (δ : WithConv (H →ₐ[R] S)) :
-    (AlgHom.mapValue (H := H) (map φ (.id R S))).comp (σ.innerTwist A δ) =
-      (σ.innerTwist B δ).comp (AlgHom.mapValue (map φ (.id R S))) := by
-  rw [AlgHom.innerTwist_def, AlgHom.innerTwist_def, AlgHom.mapValue_map_id_comp_conj_comp]
-
-end InnerTwist
 
 open _root_.TauCeti.Algebra (WeilRestriction)
 open _root_.TauCeti.Algebra.WeilRestriction (tensorPointsMulEquiv tensorPointsMulEquiv_mapValue)
@@ -144,29 +88,50 @@ private theorem mapValue_pointsInnerTwist {A : Type v} {B : Type w} [CommRing A]
     tensorPointsMulEquiv_pointsInnerTwist, tensorPointsMulEquiv_mapValue]
   exact DFunLike.congr_fun (AlgHom.mapValue_map_id_comp_innerTwist φ σ δ) _
 
+/-- The family `pointsInnerTwist` as an endomorphism of the functor of points. -/
+private noncomputable def pointsInnerTwistNatTrans :
+    HopfAlgebra.pointsFunctor (R := R) (H := WeilRestriction R S (S ⊗[R] H)) ⟶
+      HopfAlgebra.pointsFunctor (R := R) (H := WeilRestriction R S (S ⊗[R] H)) where
+  app A := GrpCat.ofHom (pointsInnerTwist σ δ A)
+  naturality _ _ φ :=
+    GrpCat.hom_ext <| MonoidHom.ext fun x ↦ (mapValue_pointsInnerTwist σ δ φ.hom x).symm
+
+/-- The defining property of `pointsInnerTwistNatTrans`. -/
+private theorem pointsInnerTwistNatTrans_app_apply (A : CommAlgCat.{u} R)
+    (x : HopfAlgebra.points (R := R) (H := WeilRestriction R S (S ⊗[R] H)) A) :
+    (pointsInnerTwistNatTrans σ δ).app A x = pointsInnerTwist σ δ A x := (rfl)
+
 /-- The endomorphism of the Weil restriction of `G_S` that induces the inner twist of `σ` by `δ` on
 points (`tensorPointsMulEquiv_mapDomain_weilRestrictionInnerTwist`). -/
 noncomputable def weilRestrictionInnerTwist :
     _root_.CommHopfAlgCat.of R (WeilRestriction R S (S ⊗[R] H)) ⟶
       _root_.CommHopfAlgCat.of R (WeilRestriction R S (S ⊗[R] H)) :=
-  homOfPointsMap
-    { app A := GrpCat.ofHom (pointsInnerTwist σ δ A)
-      naturality _ _ φ :=
-        GrpCat.hom_ext <| MonoidHom.ext fun x ↦ (mapValue_pointsInnerTwist σ δ φ.hom x).symm }
+  homOfPointsMap (pointsInnerTwistNatTrans σ δ)
+
+/-- On the points of the Weil restriction, precomposition with `weilRestrictionInnerTwist σ δ` is
+`pointsInnerTwist σ δ`. -/
+private theorem mapDomain_weilRestrictionInnerTwist {A : Type w} [CommRing A] [Algebra R A]
+    (x : WithConv (WeilRestriction R S (S ⊗[R] H) →ₐ[R] A)) :
+    BialgHom.mapDomain (weilRestrictionInnerTwist σ δ).hom x = pointsInnerTwist σ δ A x := by
+  -- By the Yoneda lemma the left side is the image under `x` of the inner twist of the identity
+  -- point, and by naturality at `x` this is the inner twist of `x`.
+  have h := mapPointsFunctor_homOfPointsMap_app
+    (H := .of R (WeilRestriction R S (S ⊗[R] H))) (K := .of R (WeilRestriction R S (S ⊗[R] H)))
+    (pointsInnerTwistNatTrans σ δ) (CommAlgCat.of R A) x
+  rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, ← weilRestrictionInnerTwist,
+    pointsInnerTwistNatTrans_app_apply, mapValue_pointsInnerTwist, AlgHom.mapValue_apply,
+    ofConv_toConv, AlgHom.comp_id, toConv_ofConv] at h
+  rw [BialgHom.mapDomain_apply, h]
 
 /-- On the points `G(A ⊗[R] S)` of the Weil restriction over `A`, the endomorphism
 `weilRestrictionInnerTwist σ δ` is the inner twist of `σ` by `δ`. -/
+-- Not `@[simp]`: `BialgHom.mapDomain_apply` rewrites the left-hand side first.
 theorem tensorPointsMulEquiv_mapDomain_weilRestrictionInnerTwist (A : Type w) [CommRing A]
     [Algebra R A] (x : WithConv (WeilRestriction R S (S ⊗[R] H) →ₐ[R] A)) :
     tensorPointsMulEquiv R S H A
         (BialgHom.mapDomain (weilRestrictionInnerTwist σ δ).hom x) =
       σ.innerTwist A δ (tensorPointsMulEquiv R S H A x) := by
-  rw [← tensorPointsMulEquiv_pointsInnerTwist]
-  congr 1
-  refine (mapPointsFunctor_homOfPointsMap_app (H := .of R (WeilRestriction R S (S ⊗[R] H)))
-    (K := .of R (WeilRestriction R S (S ⊗[R] H))) _ (CommAlgCat.of R A) x).trans ?_
-  refine (mapValue_pointsInnerTwist σ δ x.ofConv _).trans (congrArg _ ?_)
-  rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_id, toConv_ofConv]
+  rw [mapDomain_weilRestrictionInnerTwist, tensorPointsMulEquiv_pointsInnerTwist]
 
 /-- **The algebraic `σ`-centralizer.** For `S` finite projective over `R`, this is the affine group
 over `R` whose points over `A` are the `g ∈ G(A ⊗[R] S)` with `δ σ(g) = g δ`
@@ -204,6 +169,7 @@ noncomputable def sigmaCentralizerPointsMulEquiv (A : Type w) [CommRing A] [Alge
 
 /-- The identification `sigmaCentralizerPointsMulEquiv` is the inclusion into the Weil restriction,
 followed by the identification of the points of the latter with `G(A ⊗[R] S)`. -/
+@[simp]
 theorem coe_sigmaCentralizerPointsMulEquiv {A : Type w} [CommRing A] [Algebra R A]
     (x : WithConv (sigmaCentralizer σ δ →ₐ[R] A)) :
     (sigmaCentralizerPointsMulEquiv σ δ A x : WithConv (H →ₐ[R] A ⊗[R] S)) =
@@ -212,6 +178,16 @@ theorem coe_sigmaCentralizerPointsMulEquiv {A : Type w} [CommRing A] [Algebra R 
     MonoidHom.coe_fixedSubgroupCongrOfInjective_apply, MulEquiv.trans_apply,
     MulEquiv.subgroupCongr_apply, coe_fixedPointsMulEquiv, mkSigmaCentralizer,
     MonoidHom.coe_ofClass]
+
+/-- The point of the `σ`-centralizer that corresponds to `g`, regarded as a point of the Weil
+restriction, is the point that corresponds to `g` under the identification of the points of the Weil
+restriction with `G(A ⊗[R] S)`. -/
+theorem mapDomain_mkSigmaCentralizer_sigmaCentralizerPointsMulEquiv_symm {A : Type w} [CommRing A]
+    [Algebra R A] (g : fixedSubgroup (σ.innerTwist A δ)) :
+    BialgHom.mapDomain (mkSigmaCentralizer σ δ).hom
+        ((sigmaCentralizerPointsMulEquiv σ δ A).symm g) =
+      (tensorPointsMulEquiv R S H A).symm g := by
+  rw [MulEquiv.eq_symm_apply, ← coe_sigmaCentralizerPointsMulEquiv, MulEquiv.apply_symm_apply]
 
 /-- The identification `sigmaCentralizerPointsMulEquiv` is natural in the `R`-algebra `A`. -/
 theorem mapValue_sigmaCentralizerPointsMulEquiv {A : Type v} {B : Type w} [CommRing A] [Algebra R A]
