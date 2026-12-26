@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Topology
 public import TauCeti.RepresentationTheory.Langlands.Classical.EnhancementGroup
 public import TauCeti.Topology.Algebra.Group.Semidirect.Product
-import TauCeti.Topology.Instances.Matrix
 
 /-!
 # Enhancement groups for special orthogonal and unitary groups
@@ -18,8 +17,8 @@ of complex matrices of determinant one that are isometries of an invertible matr
 symmetric `J` this is the special orthogonal group, and the L-group of an even special orthogonal
 group is of this kind. For the product topology on the semidirect product, the enhancement group of
 every homomorphism to it has exponent dividing two. The same holds for a continuous action on
-`GL n ℂ` in which each element acts trivially or by `g ↦ J (gᵀ)⁻¹ J⁻¹`, as in the L-group of a
-unitary group.
+`GL n ℂ` in which each element acts by a conjugation or by `g ↦ J (gᵀ)⁻¹ J⁻¹` for an invertible
+matrix `J`, as in the L-group of a unitary group.
 -/
 
 public section
@@ -52,17 +51,17 @@ theorem enhancementGroup_specialIsometryGroup_sq_eq_one {J : GL n ℂ}
   (hJ.isFixedInvertedAction_subtype hα).enhancementGroup_sq_eq_one
     (by simpa only [Subgroup.coe_subtype] using .subtypeVal) continuous_inl ψ
 
-/-- For a continuous action on `GL n ℂ` in which each element acts trivially or by
-`g ↦ J (gᵀ)⁻¹ J⁻¹`, as in the L-group of a unitary group, enhancement groups have exponent dividing
-two. -/
-theorem enhancementGroup_generalLinearGroup_sq_eq_one (J : GL n ℂ) {α : W →* MulAut (GL n ℂ)}
-    (hα : ∀ w, α w = 1 ∨ ∀ g : GL n ℂ,
+/-- For a continuous action on `GL n ℂ` in which each element acts by conjugation by an invertible
+matrix or by `g ↦ J (gᵀ)⁻¹ J⁻¹` for an invertible matrix `J`, as in the L-group of a unitary group,
+enhancement groups have exponent dividing two. -/
+theorem enhancementGroup_generalLinearGroup_sq_eq_one {α : W →* MulAut (GL n ℂ)}
+    (hα : ∀ w, (∃ x : GL n ℂ, ∀ g, α w g = x * g * x⁻¹) ∨ ∃ J : GL n ℂ, ∀ g : GL n ℂ,
       (α w g : Matrix n n ℂ) = J * (↑g⁻¹ : Matrix n n ℂ)ᵀ * (↑J⁻¹ : Matrix n n ℂ))
     (hcont : Continuous fun p : W × GL n ℂ ↦ α p.1 p.2) (ψ : D →* GL n ℂ ⋊[α] W) :
     have := isTopologicalGroup_of_continuous_action hcont
     ∀ g : ψ.EnhancementGroup rightHom, g ^ 2 = 1 :=
   have := isTopologicalGroup_of_continuous_action hcont
-  (isFixedInvertedAction_generalLinearGroup J hα).enhancementGroup_sq_eq_one
+  (isFixedInvertedAction_generalLinearGroup hα).enhancementGroup_sq_eq_one
     (by simpa only [MonoidHom.coe_id] using .id) continuous_inl ψ
 
 end TauCeti.Examples.ClassicalEnhancementGroup

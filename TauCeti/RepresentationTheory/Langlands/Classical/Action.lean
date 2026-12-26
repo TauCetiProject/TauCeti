@@ -32,7 +32,7 @@ endomorphism `φ` of the algebra or as `h ↦ (ψ h)⁻¹` for an anti-endomorph
   The isometry groups of invertible matrices are such groups by
   `TauCeti.ConstantForm.isFixedInvertedUnitsUpToComponent_pointsSubgroup`.
 * `TauCeti.isFixedInvertedAction_generalLinearGroup`: the actions on `GL n ℂ` through
-  `g ↦ J (gᵀ)⁻¹ J⁻¹` are fixed-inverted actions.
+  conjugations and the maps `g ↦ J (gᵀ)⁻¹ J⁻¹` are fixed-inverted actions.
 
 ## References
 
@@ -101,16 +101,19 @@ section Matrix
 
 variable {n W : Type*} [Fintype n] [DecidableEq n] [Group W]
 
-/-- **Dual unitary actions.** An action on `GL n ℂ` in which each element acts trivially or by
-`g ↦ J (gᵀ)⁻¹ J⁻¹`, for a fixed invertible matrix `J`, is a fixed-inverted action. This is the
-action in the L-group of a unitary group. -/
-theorem isFixedInvertedAction_generalLinearGroup {α : W →* MulAut (GL n ℂ)} (J : GL n ℂ)
-    (hα : ∀ w, α w = 1 ∨ ∀ g : GL n ℂ,
+/-- **Dual unitary actions.** An action on `GL n ℂ` in which each element acts by conjugation by an
+invertible matrix or by `g ↦ J (gᵀ)⁻¹ J⁻¹` for an invertible matrix `J` is a fixed-inverted action.
+The action in the L-group of a unitary group is of this kind, with trivial conjugations and a single
+matrix `J`. -/
+theorem isFixedInvertedAction_generalLinearGroup {α : W →* MulAut (GL n ℂ)}
+    (hα : ∀ w, (∃ x : GL n ℂ, ∀ g, α w g = x * g * x⁻¹) ∨ ∃ J : GL n ℂ, ∀ g : GL n ℂ,
       (α w g : Matrix n n ℂ) = J * (↑g⁻¹ : Matrix n n ℂ)ᵀ * (↑J⁻¹ : Matrix n n ℂ)) :
     (MonoidHom.id (GL n ℂ)).IsFixedInvertedAction α := by
   refine MonoidHom.isFixedInvertedAction_id_iff.mpr fun w ↦ (hα w).imp
-    (fun h ↦ ⟨.id ℂ _, by simp [h]⟩) fun h ↦ ⟨transposeConjAlgHom _ J⁻¹.isUnit, fun g ↦ ?_⟩
-  rw [← map_inv, h, inv_inv, transposeConjAlgHom_apply, transposeConj_apply, ← coe_units_inv,
+    (fun ⟨x, hx⟩ ↦ ⟨MulSemiringAction.toAlgHom ℂ _ (ConjAct.toConjAct x), fun g ↦ by
+      simp [hx, ConjAct.units_smul_def]⟩)
+    fun ⟨J, hJ⟩ ↦ ⟨transposeConjAlgHom _ J⁻¹.isUnit, fun g ↦ ?_⟩
+  rw [← map_inv, hJ, inv_inv, transposeConjAlgHom_apply, transposeConj_apply, ← coe_units_inv,
     inv_inv]
 
 end Matrix
