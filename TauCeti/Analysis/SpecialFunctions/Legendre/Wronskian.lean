@@ -38,6 +38,10 @@ be fixed from values or limits. They are special cases of general identities: La
 `IsOpen.exists_eq_mul_add_mul_of_secondOrderLinearEquation`, whose leading coefficient `1 - z²` is
 nonzero off `{1, -1}`.
 
+The set `V` may contain `±1`, but then Abel's identity shows that the Wronskian of any two solutions
+vanishes identically on `V`. So the nonvanishing theorem and the span criterion, which assume a
+nonzero value of the Wronskian, only apply when `V` contains neither `1` nor `-1`.
+
 ## Main results
 
 * `TauCeti.hasDerivAt_one_sub_sq_mul_wronskian_of_legendreEquation`: Lagrange's identity: if `f`
@@ -45,8 +49,8 @@ nonzero off `{1, -1}`.
   derivative `((ν₁ - ν₂) (ν₁ + ν₂ + 1) - (μ₁² - μ₂²) / (1 - z²)) f g`.
 * `TauCeti.one_sub_sq_mul_wronskian_eq_of_legendreEquation`: Abel's identity: for two solutions
   with the same `(ν, μ)` on a preconnected open set, `(1 - z²) 𝒲{f, g}` is constant.
-* `TauCeti.wronskian_ne_zero_of_legendreEquation`: on a preconnected open set, the Wronskian of
-  two solutions is nowhere zero as soon as it is nonzero at one point.
+* `TauCeti.wronskian_ne_zero_of_legendreEquation`: on a preconnected open set, `(1 - z²)` times
+  the Wronskian of two solutions is nowhere zero as soon as the Wronskian is nonzero at one point.
 * `TauCeti.exists_eq_mul_add_mul_of_legendreEquation`: the span criterion: on a preconnected
   open set, two solutions whose Wronskian is nonzero at one point span all solutions.
 
@@ -123,9 +127,10 @@ theorem one_sub_sq_mul_wronskian_eq_of_legendreEquation {ν μ : ℂ} (hV : IsOp
     (fun z hz ↦ legendreEquation_sturmLiouville (hfe z hz.1 (one_sub_sq_ne_zero hz.2)))
     (fun z hz ↦ legendreEquation_sturmLiouville (hge z hz.1 (one_sub_sq_ne_zero hz.2))) hx hz
 
-/-- On a preconnected open set `V`, the Wronskian `𝒲{f, g}` of two solutions of the associated
-Legendre equation with the same degree `ν` and order `μ` vanishes nowhere on `V` as soon as it is
-nonzero at one point `z₀ ∈ V`. The set `V` may contain `±1`, and `z₀` may be one of them. -/
+/-- On a preconnected open set `V`, if the Wronskian `𝒲{f, g}` of two solutions of the associated
+Legendre equation with the same degree `ν` and order `μ` is nonzero at one point `z₀ ∈ V`, then
+`(1 - z²) 𝒲{f, g}(z)` vanishes nowhere on `V`. In particular such a `V` contains neither `1` nor
+`-1`: if it contains one of them, the Wronskian of any two solutions is identically zero. -/
 theorem wronskian_ne_zero_of_legendreEquation {ν μ : ℂ} (hV : IsOpen V) (hVc : IsPreconnected V)
     (hf : DifferentiableOn ℂ f V) (hg : DifferentiableOn ℂ g V)
     (hfe : ∀ z ∈ V, 1 - z ^ 2 ≠ 0 → (1 - z ^ 2) * deriv^[2] f z - 2 * z * deriv f z +
@@ -134,17 +139,21 @@ theorem wronskian_ne_zero_of_legendreEquation {ν μ : ℂ} (hV : IsOpen V) (hVc
       (ν * (ν + 1) - μ ^ 2 / (1 - z ^ 2)) * g z = 0)
     {z₀ z : ℂ} (hz₀ : z₀ ∈ V)
     (hW : f z₀ * deriv g z₀ - deriv f z₀ * g z₀ ≠ 0) (hz : z ∈ V) :
-    f z * deriv g z - deriv f z * g z ≠ 0 := by
+    (1 - z ^ 2) * (f z * deriv g z - deriv f z * g z) ≠ 0 := by
+  obtain ⟨c, hc, hc'⟩ :=
+    dense_compl_one_inter_compl_neg_one.inter_open_nonempty V hV ⟨z₀, hz₀⟩
   exact hV.wronskian_ne_zero_of_sturmLiouville hVc dense_compl_one_inter_compl_neg_one
-    (q := fun z ↦ ν * (ν + 1) - μ ^ 2 / (1 - z ^ 2)) (fun z _ ↦ hasDerivAt_one_sub_sq z)
-    (fun z hz ↦ one_sub_sq_ne_zero hz.2) hf hg
+    (p := fun z ↦ 1 - z ^ 2) (q := fun z ↦ ν * (ν + 1) - μ ^ 2 / (1 - z ^ 2))
+    (fun z _ ↦ hasDerivAt_one_sub_sq z) hf hg
     (fun z hz ↦ legendreEquation_sturmLiouville (hfe z hz.1 (one_sub_sq_ne_zero hz.2)))
-    (fun z hz ↦ legendreEquation_sturmLiouville (hge z hz.1 (one_sub_sq_ne_zero hz.2))) hz₀ hW hz
+    (fun z hz ↦ legendreEquation_sturmLiouville (hge z hz.1 (one_sub_sq_ne_zero hz.2)))
+    hc (one_sub_sq_ne_zero hc') hz₀ hW hz
 
 /-- **Span criterion for the associated Legendre equation.** On a preconnected open set `V`, if
 two solutions `f`, `g` of the associated Legendre equation with degree `ν` and order `μ` have
 nonzero Wronskian `𝒲{f, g}` at one point `z₀ ∈ V`, then every solution `w` on `V` with the same
-`ν` and `μ` is `α f + β g` on `V`, with constants `α`, `β`. -/
+`ν` and `μ` is `α f + β g` on `V`, with constants `α`, `β`. The Wronskian hypothesis forces `V` to
+contain neither `1` nor `-1`. -/
 theorem exists_eq_mul_add_mul_of_legendreEquation {ν μ : ℂ} (hV : IsOpen V)
     (hVc : IsPreconnected V)
     (hf : DifferentiableOn ℂ f V) (hg : DifferentiableOn ℂ g V) (hw : DifferentiableOn ℂ w V)
