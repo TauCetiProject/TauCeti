@@ -13,7 +13,6 @@ public import Mathlib.Topology.Order.LeftRightNhds
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import Mathlib.MeasureTheory.Integral.Lebesgue.Add
-import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 import TauCeti.Analysis.QuadraticSums.Jumps
 import TauCeti.Topology.Order.Cadlag
 import TauCeti.Topology.Order.FineGrid
