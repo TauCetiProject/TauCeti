@@ -16,8 +16,9 @@ horizon, fixed-set evaluations of the derivative vector measure are strongly mea
 horizon. This supplies finite-variation integrators without assuming that the original path is
 increasing or globally BV. The open initial endpoint excludes an initial atom.
 
-For right-continuous real paths of locally bounded variation, the positive and negative variation
-parts `LocallyBoundedVariationOn.posVariationStieltjesFunction` and
+On a time index with a least element, for right-continuous real paths of locally bounded variation,
+the positive and negative variation parts
+`LocallyBoundedVariationOn.posVariationStieltjesFunction` and
 `LocallyBoundedVariationOn.negVariationStieltjesFunction` identify it with the difference of the
 parts' restricted Stieltjes measures via
 `BoundedVariationOn.vectorMeasureIcc_eq_toSignedMeasure_sub`.
