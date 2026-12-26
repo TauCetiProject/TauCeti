@@ -10,6 +10,7 @@ public import TauCeti.Probability.RandomMeasure.ShotNoise
 public import TauCeti.Probability.RandomField.Stationary
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 
+import TauCeti.MeasureTheory.Integral.Bochner.Finset
 import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.Probability.PointProcess.Poisson.GaussianLimit
 import TauCeti.Probability.PointProcess.Poisson.Law
@@ -112,20 +113,15 @@ private theorem integral_sq_sum_mul_reflected (hg : MemLp g 2 (volume.prod ν)) 
       ∑ j, ∑ k, u j * u k * ∫ p, g p * g (p.1 + (t k - t j), p.2) ∂(volume.prod ν) := by
   have hmem (j : κ) : MemLp (fun p : ℝ × E ↦ g (t j - p.1, p.2)) 2 (volume.prod ν) :=
     hg.comp_measurePreserving (measurePreserving_sub_left_mark ν (t j))
-  have hint (j k : κ) : Integrable (fun p : ℝ × E ↦
-      u j * u k * (g (t j - p.1, p.2) * g (t k - p.1, p.2))) (volume.prod ν) :=
-    ((hmem j).integrable_mul (hmem k)).const_mul _
-  calc ∫ p, (∑ j, u j * g (t j - p.1, p.2)) ^ 2 ∂(volume.prod ν)
-      = ∫ p, ∑ j, ∑ k, u j * u k * (g (t j - p.1, p.2) * g (t k - p.1, p.2)) ∂(volume.prod ν) := by
-        congr with p
-        rw [sq, Finset.sum_mul_sum]
-        exact Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun k _ ↦ by ring
-    _ = ∑ j, ∑ k, u j * u k * ∫ p, g p * g (p.1 + (t k - t j), p.2) ∂(volume.prod ν) := by
-        rw [integral_finsetSum _ fun j _ ↦ integrable_finsetSum _ fun k _ ↦ hint j k]
-        refine Finset.sum_congr rfl fun j _ ↦ ?_
-        rw [integral_finsetSum _ fun k _ ↦ hint j k]
-        exact Finset.sum_congr rfl fun k _ ↦ by
-          rw [integral_const_mul, integral_sub_left_mark_mul_sub_left_mark]
+  -- The square is the quadratic form of the matrix `u uᵀ`.
+  have key := integral_dotProduct_mulVec (Matrix.vecMulVec u u)
+    (F := fun p j ↦ g (t j - p.1, p.2)) (G := fun p j ↦ g (t j - p.1, p.2))
+    fun j k ↦ (hmem j).integrable_mul (hmem k)
+  simp only [Matrix.vecMulVec_mulVec, Matrix.vecMulVec_apply,
+    integral_sub_left_mark_mul_sub_left_mark] at key
+  rw [← key]
+  congr with p
+  rw [op_smul_eq_smul, dotProduct_smul, smul_eq_mul, dotProduct_comm _ u, ← sq, dotProduct]
 
 variable {ι : Type*} {l : Filter ι} {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)]
   {P : ∀ i, Measure (Ω i)} {N : ∀ i, Ω i → Measure (ℝ × E)} {r : ι → ℝ≥0}
@@ -147,10 +143,8 @@ theorem IsPoissonRandomMeasure.tendsto_integral_cexp_standardized_markedShotNois
     (hT j).integrable_comp_of_integrable hg
   have hmean : ∫ p, ∑ j, u j * g (t j - p.1, p.2) ∂(volume.prod ν) =
       ∑ j, u j * ∫ p, g p ∂(volume.prod ν) := by
-    rw [integral_finsetSum _ fun j _ ↦ (hint j).const_mul (u j)]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [integral_const_mul]
-    exact congrArg (u j * ·) ((hT j).hasLaw.integral_comp hg.1)
+    rw [integral_sum_mul hint u, dotProduct]
+    exact Finset.sum_congr rfl fun j _ ↦ congrArg (u j * ·) ((hT j).hasLaw.integral_comp hg.1)
   have key := IsPoissonRandomMeasure.tendsto_integral_cexp_standardized h hr
     (integrable_finsetSum Finset.univ fun j _ ↦ (hint j).const_mul (u j))
     (memLp_finsetSum Finset.univ fun j _ ↦
@@ -161,8 +155,8 @@ theorem IsPoissonRandomMeasure.tendsto_integral_cexp_standardized_markedShotNois
   filter_upwards [ae_all_iff.mpr fun j ↦
     (h i).ae_integrable ((hint j).smul_measure_nnreal (c := r i))] with ω hω
   congr 3
-  rw [integral_finsetSum _ fun j _ ↦ (hω j).const_mul (u j), hmean]
-  simp only [markedShotNoise_def, integral_const_mul, mul_div_assoc', mul_sub,
+  rw [integral_sum_mul hω u, hmean]
+  simp only [markedShotNoise_def, dotProduct, mul_div_assoc', mul_sub,
     Finset.sum_sub_distrib, ← Finset.sum_div, Finset.mul_sum, mul_left_comm]
 
 end GaussianLimit
