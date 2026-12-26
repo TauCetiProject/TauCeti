@@ -45,6 +45,7 @@ rationals.
   nonzero elements.
 * `TauCeti.one_le_padicRealValuation_natCast`: a natural number divisible by `p` has valuation at
   least one, as used to read off Eisenstein Newton polygons over `ℚ_[p]`.
+* `TauCeti.padicRealValuation_ratCast`: on nonzero rationals the valuation is `padicValRat p`.
 * `TauCeti.NormedRing.PseudoUniformizer.isCommensurable_padic`: the norm of `ℚ_[p]` is
   commensurable with every multiplicative pseudo-uniformiser.
 * `TauCeti.NormedRing.PseudoUniformizer.ratAddValuation_eq_map_padicAddValuation`: the rational
@@ -164,5 +165,19 @@ theorem one_le_padicRealValuation_natCast {n : ℕ} (hn : p ∣ n) :
     positivity
   rw [Nat.cast_mul, AddValuation.map_mul, padicRealValuation_p]
   exact le_add_of_nonneg_right hk
+
+/-- On a nonzero rational number, `padicRealValuation p` is `padicValRat p` viewed as a real
+number. At `0` the valuation is `⊤`. -/
+theorem padicRealValuation_ratCast {x : ℚ} (hx : x ≠ 0) :
+    padicRealValuation p (x : ℚ_[p]) = (((padicValRat p x : ℤ) : ℝ) : WithTop ℝ) := by
+  rw [padicRealValuation_eq_map, Padic.addValuation.apply (by exact_mod_cast hx),
+    WithTop.map_coe, Padic.valuation_ratCast]
+
+/-- The pullback of the real `p`-adic valuation to `ℚ` evaluates at the rational cast. -/
+@[simp]
+theorem comap_padicRealValuation_apply (x : ℚ) :
+    (padicRealValuation p).comap (algebraMap ℚ ℚ_[p]) x = padicRealValuation p (x : ℚ_[p]) :=
+  -- The additive pullback is defined by the multiplicative pullback.
+  Valuation.comap_apply (algebraMap ℚ ℚ_[p]) (padicRealValuation p) x
 
 end TauCeti

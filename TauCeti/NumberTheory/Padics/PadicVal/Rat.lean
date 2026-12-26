@@ -5,7 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Basic.Real.Basic
 public import Mathlib.NumberTheory.Padics.PadicVal.Basic
+public import Mathlib.RingTheory.Valuation.Basic
+
+import Mathlib.Tactic.Linarith
 import TauCeti.NumberTheory.Padics.PadicVal.Int
 
 /-!
@@ -17,6 +21,8 @@ the denominator of a rational number off its valuation.
 
 ## Main results
 
+* `TauCeti.prime_of_forall_addValuation_eq_padicValRat`: a real additive valuation on `ℚ`
+  agreeing with `padicValRat p` on the nonzero rationals, `p ≥ 2`, exists only for prime `p`.
 * `padicValRat.eq_zero_iff`: a nonzero rational number has `p`-adic valuation zero
   exactly when `p` divides neither its numerator nor its denominator.
 * `padicValRat.finite_setOf_ne_zero`: a rational number has nonzero `p`-adic valuation at only
@@ -154,3 +160,26 @@ theorem multiplicity_den_add_of_lt {p : ℕ} [Fact p.Prime] {q r : ℚ}
   rw [← padicValRat.toNat_neg, add_comm, padicValRat.add_eq_of_lt hrq hr0 hq0 hlt, hr]
 
 end Rat
+
+namespace TauCeti
+
+/-- An additive valuation on `ℚ` with real values that agrees with `padicValRat p` on the nonzero
+rationals, for some `p ≥ 2`, forces `p` to be prime: a factorization `p = a b` with
+`1 < a, b < p` would give `1 = v(p) = v(a) + v(b) = 0`. -/
+theorem prime_of_forall_addValuation_eq_padicValRat {p : ℕ} {v : AddValuation ℚ (WithTop ℝ)}
+    (hv : ∀ x : ℚ, x ≠ 0 → v x = (((padicValRat p x : ℤ) : ℝ) : WithTop ℝ)) (hp2 : 2 ≤ p) :
+    p.Prime := by
+  by_contra hp
+  obtain ⟨a, ⟨b, rfl⟩, h2a, hab⟩ := Nat.exists_dvd_of_not_prime2 hp2 hp
+  have hb : 0 < b := Nat.pos_of_ne_zero (by rintro rfl; omega)
+  have hval (c : ℕ) (hc0 : 0 < c) (hc : c < a * b) : v c = 0 := by
+    rw [hv _ (by exact_mod_cast hc0.ne'), padicValRat.of_nat,
+      multiplicity_eq_zero_of_not_dvd (Nat.not_dvd_of_pos_of_lt hc0 hc)]
+    simp
+  have h := v.map_mul (a : ℚ) b
+  rw [← Nat.cast_mul, hv _ (by exact_mod_cast (by omega : a * b ≠ 0)), padicValRat.of_nat,
+    Nat.multiplicity_self (by omega), hval a (by omega) (by nlinarith),
+    hval b hb (by nlinarith)] at h
+  norm_num at h
+
+end TauCeti

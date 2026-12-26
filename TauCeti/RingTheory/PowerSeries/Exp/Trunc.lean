@@ -27,6 +27,29 @@ public section
 open scoped Polynomial Nat
 open Finset PowerSeries
 
+namespace PowerSeries
+
+open Polynomial
+
+/-- The coefficients of the truncated exponential `1 + x + ⋯ + xⁿ / n!`: the coefficient of `xʲ`
+is `1 / j!` for `j ≤ n` and `0` for `j > n`. -/
+theorem coeff_trunc_exp {A : Type*} [Ring A] [Algebra ℚ A] (n j : ℕ) :
+    (trunc (n + 1) (exp A)).coeff j = if j ≤ n then algebraMap ℚ A (1 / j !) else 0 := by
+  simp [coeff_trunc, coeff_exp]
+
+/-- Over a nontrivial `ℚ`-algebra, the truncated exponential `1 + x + ⋯ + xⁿ / n!` has degree
+`n`. -/
+@[simp]
+theorem natDegree_trunc_exp {A : Type*} [Ring A] [Algebra ℚ A] [Nontrivial A] (n : ℕ) :
+    (trunc (n + 1) (exp A)).natDegree = n := by
+  refine natDegree_eq_of_le_of_coeff_ne_zero
+    (natDegree_le_iff_coeff_eq_zero.2 fun j hj ↦ ?_) ?_
+  · rw [coeff_trunc_exp, ite_eq_right (by exact_mod_cast hj.not_ge)]
+  · rw [coeff_trunc_exp, ite_eq_left le_rfl, _root_.map_ne_zero]
+    exact one_div_ne_zero (Nat.cast_ne_zero.2 n.factorial_ne_zero)
+
+end PowerSeries
+
 namespace TauCeti
 
 variable {A : Type*} [CommRing A] [Algebra ℚ A]

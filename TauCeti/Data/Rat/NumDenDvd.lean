@@ -15,6 +15,9 @@ import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 import Mathlib.Algebra.Order.Ring.Nat
 import Mathlib.Algebra.Order.Ring.Rat
 import Mathlib.Data.Int.Cast.Lemmas
+import Mathlib.RingTheory.Coprime.Basic
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Positivity
 
 /-!
 # Numerator and denominator of a rational multiplier between integers
@@ -137,6 +140,26 @@ theorem den_dvd_iff_exists_mul_natCast_eq {r : ℚ} (hr : 0 ≤ r) (n : ℕ) :
     exact_mod_cast hq
   rw [← Int.cast_natCast (R := ℚ) z.toNat, Int.toNat_of_nonneg hz0]
   exact_mod_cast hz
+
+/-- For `p > 0`, the rational number `-(pᵗ - 1) / ((p - 1) pᵗ)` has a denominator divisible by
+`pᵗ`, since `pᵗ - 1` is prime to `pᵗ`. For `p = 1` the number is `0`. -/
+theorem pow_dvd_den_neg_pow_sub_one_div {p : ℕ} (hp : 0 < p) (t : ℕ) :
+    p ^ t ∣ (-(((p : ℚ) ^ t - 1) / ((p - 1) * p ^ t))).den := by
+  rcases (by omega : p = 1 ∨ 1 < p) with rfl | hp1
+  · simp
+  generalize hq : -(((p : ℚ) ^ t - 1) / ((p - 1) * p ^ t)) = q
+  have hD : ((p : ℚ) - 1) * p ^ t ≠ 0 := by
+    have : (1 : ℚ) < p := by exact_mod_cast hp1
+    positivity
+  have hqD : q * (((p : ℚ) - 1) * p ^ t) = -((p : ℚ) ^ t - 1) := by
+    rw [← hq, neg_mul, div_mul_cancel₀ _ hD]
+  have h : ((p : ℚ) ^ t - 1) * q.den = -q.num * (((p : ℚ) - 1) * p ^ t) := by
+    linear_combination (-(((p : ℚ) - 1) * p ^ t)) * Rat.mul_den_eq_num q + (q.den : ℚ) * hqD
+  have hZ : ((p : ℤ) ^ t - 1) * q.den = -q.num * (((p : ℤ) - 1) * p ^ t) := by
+    exact_mod_cast h
+  have hdvd : (p : ℤ) ^ t ∣ ((p : ℤ) ^ t - 1) * q.den := ⟨-q.num * ((p : ℤ) - 1), by rw [hZ]; ring⟩
+  have hcop : IsCoprime ((p : ℤ) ^ t) ((p : ℤ) ^ t - 1) := ⟨1, -1, by ring⟩
+  exact_mod_cast hcop.dvd_of_dvd_mul_left hdvd
 
 end Rat
 
