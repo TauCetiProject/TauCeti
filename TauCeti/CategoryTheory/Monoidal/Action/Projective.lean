@@ -129,8 +129,8 @@ theorem isSplitMono_actionHomRight [Abelian M] (P : C) [Projective P] [HasLeftDu
     [HasRightDual P] {a b : M} (f : a ⟶ b) [Mono f] : IsSplitMono (P ⊴ₗ f) := by
   have hS : (ShortComplex.cokernelSequence f).ShortExact :=
     { exact := ShortComplex.cokernelSequence_exact f, mono_f := ‹_› }
-  have : Projective ((ShortComplex.cokernelSequence f).map
-      (MonoidalLeftAction.actionLeft M P)).X₃ := projective_actionObj P (cokernel f)
+  -- The third mapped object is `P ⊙ₗ cokernel f` by the action-object definitions.
+  have : Projective (P ⊙ₗ cokernel f) := projective_actionObj P (cokernel f)
   exact (hS.map_of_exact (MonoidalLeftAction.actionLeft M P)).splittingOfProjective.isSplitMono_f
 
 /-- In an exact module category, the action of a projective object having a left dual sends every
@@ -213,13 +213,15 @@ theorem injective_of_projective [RigidCategory C] [EnoughProjectives C] [Abelian
   exact Retract.injective ⟨Projective.factorThru (𝟙 m) f, f, Projective.factorThru_comp _ _⟩
 
 /-- In an exact module category over a rigid monoidal category with enough projectives, an
-injective object whose action functor preserves monomorphisms is projective: it is a retract of
-the projective object `I ⊙ₗ m` into which it embeds. -/
-theorem projective_of_injective [RigidCategory C] [EnoughProjectives C] [Abelian M] (m : M)
+injective object whose action functor preserves monomorphisms is projective. -/
+theorem projective_of_injective [RigidCategory C] [EnoughProjectives C] (m : M)
     [Injective m] [(MonoidalLeftAction.actionRight C m).PreservesMonomorphisms] :
     Projective m := by
-  obtain ⟨I, f, _, _, _, _⟩ := exists_mono_actionObj (C := C) m
-  exact Retract.projective ⟨f, Injective.factorThru (𝟙 m) f, Injective.comp_factorThru _ _⟩
+  obtain ⟨Q, i, _, _⟩ := RigidCategory.exists_mono_projective (𝟙_ C)
+  have : Mono (i ⊵ₗ m) := (MonoidalLeftAction.actionRight C m).map_mono i
+  have : Projective (Q ⊙ₗ m) := projective_actionObj Q m
+  exact Retract.projective ⟨(λₗ m).inv ≫ i ⊵ₗ m,
+    Injective.factorThru (𝟙 m) ((λₗ m).inv ≫ i ⊵ₗ m), Injective.comp_factorThru _ _⟩
 
 /-- In an exact module category over a rigid monoidal category with enough projectives, an object
 `m` whose action functor `actionRight C m` preserves epimorphisms and monomorphisms is projective
