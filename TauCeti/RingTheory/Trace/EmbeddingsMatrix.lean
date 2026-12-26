@@ -46,7 +46,10 @@ matrix in a basis and the embeddings matrix of that basis. It is additive in the
 family indexed by a sum gives the stacked matrix. For a basis `b` of a finite separable extension
 and embeddings `σ`, `τ` into any field, `∑ i, σ (b i) * τ (b.traceDual i) = δ_{στ}`; for an
 algebraically closed target, where the matrices are square, this says that the embeddings matrices
-of `b` and of its trace dual are inverse to each other up to transposition.
+of `b` and of its trace dual are inverse to each other up to transposition. Read in the other
+direction, the coordinates of `y` in `b` are combinations of its conjugates,
+`b.repr y i = ∑ σ, σ (b.traceDual i) * σ y`, so a subspace of `C ^ I` containing every conjugate
+`σ ∘ x` of a point `x : I → E` also contains its coordinate vectors.
 
 For a basis `b` of a free `A`-algebra `B` and a domain `C`, Dedekind's independence of the
 embeddings `B →ₐ[A] C` gives the transposed embeddings matrix of `b` a right inverse over the
@@ -66,6 +69,10 @@ fraction field of `C`; clearing denominators, it has a right inverse up to a non
   equivalence keeps the Gram matrix of its embeddings matrix.
 * `Module.Basis.sum_apply_mul_apply_traceDual`: the duality of embeddings for a basis and its
   trace dual.
+* `Module.Basis.algebraMap_repr_apply_eq_sum`: the coordinates of a point in a basis are
+  combinations of its conjugates.
+* `Module.Basis.algebraMap_repr_mem_of_forall_algHom_mem`: so the coordinate vectors of a point
+  lie in every subspace that contains its conjugates.
 * `Module.Basis.exists_ne_zero_sum_algHom_mul_eq_ite`: over a domain, the transposed embeddings
   matrix of a basis has a right inverse up to a nonzero scalar.
 
@@ -270,5 +277,39 @@ theorem sum_apply_mul_apply_traceDual {C : Type*} [Field C] [Algebra K C]
   split_ifs <;> simp
 
 end TraceDual
+
+section Conjugates
+
+variable {K E ι : Type*} [Field K] [Field E] [Algebra K E] [FiniteDimensional K E]
+  [Algebra.IsSeparable K E] [Finite ι]
+
+/-- **Coordinates from conjugates.** For a basis `b` of a finite separable extension `E / K` and an
+algebraically closed field `C`, the coordinate `b.repr y i`, mapped to `C`, is
+`∑ σ, σ (b.traceDual i) * σ y` over the `K`-embeddings `σ : E → C`. -/
+theorem algebraMap_repr_apply_eq_sum [DecidableEq ι] {C : Type*} [Field C] [Algebra K C]
+    [IsAlgClosed C] (b : Basis ι K E) (y : E) (i : ι) :
+    algebraMap K C (b.repr y i) = ∑ σ : E →ₐ[K] C, σ (b.traceDual i) * σ y := by
+  -- `b` is the trace dual of `b.traceDual`, so `b.repr y i = Tr (y * b.traceDual i)`.
+  conv_lhs => rw [← b.traceDual_traceDual, traceDual_repr_apply, Algebra.traceForm_apply,
+    trace_eq_sum_embeddings]
+  simp only [map_mul, mul_comm]
+
+/-- **Coordinates of a point whose conjugates lie in a subspace.** Let `b` be a basis of a finite
+separable extension `E / K` and `V` a subspace of `C ^ I` over an algebraically closed field `C`.
+If the conjugate `σ ∘ x` of a point `x : I → E` lies in `V` for every `K`-embedding `σ : E → C`,
+then so does the vector of `i`-th coordinates of `x` in `b`, mapped to `C`. -/
+theorem algebraMap_repr_mem_of_forall_algHom_mem {C I : Type*} [Field C] [Algebra K C]
+    [IsAlgClosed C] (b : Basis ι K E) {V : Submodule C (I → C)} {x : I → E}
+    (hx : ∀ σ : E →ₐ[K] C, (fun j ↦ σ (x j)) ∈ V) (i : ι) :
+    (fun j ↦ algebraMap K C (b.repr (x j) i)) ∈ V := by
+  classical
+  have h : (fun j ↦ algebraMap K C (b.repr (x j) i)) =
+      ∑ σ : E →ₐ[K] C, σ (b.traceDual i) • fun j ↦ σ (x j) := by
+    ext j
+    simp only [algebraMap_repr_apply_eq_sum, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+  rw [h]
+  exact V.sum_mem fun σ _ ↦ V.smul_mem _ (hx σ)
+
+end Conjugates
 
 end Module.Basis
