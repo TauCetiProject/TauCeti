@@ -64,7 +64,7 @@ they apply to every model of the Jacquet module.
 * J.-F. Dat, D. Helm, R. Kurinczuk and G. Moss, *Finiteness for Hecke algebras of `p`-adic groups*,
   §4.
 
-`Representation.eventually_uOperator_pow_apply_eq_zero_of_mem_coinvariantsKer`,
+`Representation.eventually_uOperator_apply_eq_zero_of_mem_coinvariantsKer`,
 `Representation.IntertwiningMap.map_uOperator_apply_of_forall_apply_eq` and
 `Representation.IntertwiningMap.map_uOperator_apply` are generalized from the `GL_m` proofs adapted
 from `src/Lib/LocalGL/Iwahori/` in grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0,
@@ -86,7 +86,7 @@ variable [TopologicalSpace G] [SeparatelyContinuousMul G] [IsSmooth ρ]
 /-- Let conjugation by `t ^ k` carry each element of `N` into `K` for all large `k`. Then every
 vector in the span of the vectors `n v - v` with `n ∈ N` is killed by `e_K ∘ ρ(t ^ k)` for all
 large `k`. -/
-theorem eventually_uOperator_pow_apply_eq_zero_of_mem_coinvariantsKer
+theorem eventually_uOperator_apply_eq_zero_of_mem_coinvariantsKer
     (hK : TauCeti.HasUnitProOrder A K) {t : G}
     (ht : ∀ n ∈ N, ∀ᶠ k : ℕ in atTop, t ^ k * n * (t ^ k)⁻¹ ∈ K) {v : V}
     (hv : v ∈ Coinvariants.ker (ρ.comp N.subtype)) :
@@ -132,7 +132,7 @@ theorem map_uOperator_apply_of_forall_apply_eq
     rw [hc]; simp [mul_assoc]
   have hker : pr (ρ n (ρ (φ (a * (a⁻¹ * m * a))) v)) = pr (ρ (φ (a * (a⁻¹ * m * a))) v) := by
     rw [← sub_eq_zero, ← map_sub]
-    exact hN (Submodule.subset_span ⟨(⟨n, hn⟩, _), rfl⟩)
+    exact hN (Coinvariants.sub_mem_ker (ρ := ρ.comp N.subtype) ⟨n, hn⟩ _)
   calc pr (ρ c (ρ (φ a) v)) = pr (ρ n (ρ (φ (a * (a⁻¹ * m * a))) v)) := by
         rw [← mul_apply_eq_comp, ← map_mul, hfac, map_mul, map_mul, mul_apply_eq_comp,
           mul_apply_eq_comp, hL l hl]
@@ -200,7 +200,7 @@ theorem apply_eq_zero_iff_exists_invariantsUOperator_pow_apply_eq_zero
         Set.pow_mul_mul_inv_mem_of_forall (s := ((K ⊓ N : Subgroup G) : Set G)) haN i _ hj
       simpa [pow_add, mul_assoc] using (Subgroup.mem_inf.1 h).left
     obtain ⟨k, hk⟩ :=
-      (eventually_uOperator_pow_apply_eq_zero_of_mem_coinvariantsKer hK hev hv').exists
+      (eventually_uOperator_apply_eq_zero_of_mem_coinvariantsKer hK hev hv').exists
     exact ⟨k, Subtype.ext (by rw [hpow, coe_invariantsUOperator_apply, hk, ZeroMemClass.coe_zero])⟩
   · rintro ⟨k, hk⟩
     have h := pr.map_uOperator_apply (a := a ^ k) hker.ge hK
@@ -231,7 +231,7 @@ theorem exists_apply_eq_apply_pow_apply
     pr.map_uOperator_apply_of_forall_apply_eq hN hK hdec
       (Set.inv_pow_mul_mul_mem_of_forall (s := (K.comap φ : Set M)) ha k) hw fun l hl ↦ ?_⟩
   rw [map_pow]
-  exact hk l hl
+  exact mem_stabilizer.1 (hk l hl)
 
 /-! ### The colimit along the operator -/
 
@@ -409,11 +409,11 @@ bijectively onto `(V_N)^{K_M}`, under the hypotheses of
 theorem jacquetMk_invariantsComap_domRestrict_bijective_of_isStable
     (h : (ρ.invariantsDoubleCosetOperator K (φ a : G)).IsStable) :
     Function.Bijective (((ρ.jacquetMk N φ).invariantsComap K).domRestrict
-      (⨅ n, LinearMap.range (ρ.invariantsDoubleCosetOperator K (φ a : G) ^ n))) := by
-  let e := ρ.doubleCosetIterateColimitEquiv N φ hK hKo hdec hLK ha haN hL hexp hcon
-  convert (h.iterateColimitEquiv.trans e).bijective using 1
-  ext x
-  simp [e]
+      (⨅ n, LinearMap.range (ρ.invariantsDoubleCosetOperator K (φ a : G) ^ n))) :=
+  (ρ.jacquetMk N φ).invariantsComap_domRestrict_bijective_of_isStable
+    (ρ.jacquetMk_surjective N φ) (ρ.ker_jacquetMk N φ) hK hdec hLK ha haN hL hexp hcon
+    (isUnit_relIndex_conjAct_smul hK hKo (φ a : G)).unit
+    (invariantsDoubleCosetOperator_eq_unit_smul ρ hK hKo (φ a : G)) h
 
 end Jacquet
 

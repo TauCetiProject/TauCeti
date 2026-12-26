@@ -111,7 +111,7 @@ theorem coinvariantsMk_uOperator_iwahoriOne (ρ : Representation R (GL m K) V) [
         (Coinvariants.mk (ρ.comp (TauCeti.upperUnitriangularGroup m K).subtype) x) := by
   simpa only [jacquetRepMk_apply] using ρ.jacquetRepMk.map_uOperator_apply (a := t)
     ρ.ker_jacquetRepMk.ge hI exists_iwahoriOne_factor
-    (fun m hm ↦ by rwa [inv_mul_cancel_comm]) (fun l hl ↦
+    (fun δ hδ ↦ by rwa [inv_mul_cancel_comm]) (fun l hl ↦
       TauCeti.diagGL_inv_mul_mul_mem_map_iwahoriOne_of_isLowerTriangular _ ht hl.1 hl.2.1) hx
 
 /-- On `V^{I₁}`, the projection `pr_𝒩` intertwines the pro-`p` Iwahori double-coset operator of
@@ -191,7 +191,7 @@ theorem eventually_smoothAverage_diagGL_pow_eq_zero_of_mem_coinvariantsKer
   let 𝒪 := (Valued.v (R := K)).valuationSubring
   have : MulArchimedean 𝒪.ValueGroupˣ :=
     (Valued.v (R := K)).mulArchimedean_valueGroup_units_valuationSubring
-  have h := eventually_uOperator_pow_apply_eq_zero_of_mem_coinvariantsKer (ρ := ρ) hI
+  have h := eventually_uOperator_apply_eq_zero_of_mem_coinvariantsKer (ρ := ρ) hI
     (t := GeneralLinearGroup.diagonal t) (fun u hu ↦ by
       have hu_ut := (Matrix.isUpperUnitriangular_iff _).mp
         (TauCeti.UpperUnitriangularGroup.mem_iff.mp hu)
@@ -257,7 +257,7 @@ theorem iwahoriInvariantsToJacquetInvariants_surjective {N : ℕ} [MulArchimedea
   intro w
   obtain ⟨k, y, hy, hy_pr⟩ := ρ.jacquetRepMk.exists_apply_eq_apply_pow_apply (a := t)
     ρ.jacquetRepMk_surjective ρ.ker_jacquetRepMk.ge hI exists_iwahoriOne_factor
-    (fun m hm ↦ by rwa [inv_mul_cancel_comm])
+    (fun δ hδ ↦ by rwa [inv_mul_cancel_comm])
     (fun U hU ↦ by
       obtain ⟨k, hk⟩ :=
         (TauCeti.eventually_diagGL_pow_inv_mul_mul_mem_of_mem_nhds_one ht_strict hU).exists

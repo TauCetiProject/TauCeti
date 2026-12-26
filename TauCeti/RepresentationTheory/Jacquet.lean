@@ -149,9 +149,8 @@ theorem jacquetMk_apply (v : W) :
   congrFun (IntertwiningMap.coe_res (toCoinvariantsMkQ (ρ.comp P.subtype) N) φ) v
 
 /-- The projection `Representation.jacquetMk` is surjective. -/
-theorem jacquetMk_surjective : Function.Surjective (ρ.jacquetMk N φ) := fun x ↦ by
-  obtain ⟨v, hv⟩ := Coinvariants.mk_surjective _ x
-  exact ⟨v, (ρ.jacquetMk_apply N φ v).trans hv⟩
+theorem jacquetMk_surjective : Function.Surjective (ρ.jacquetMk N φ) := fun x ↦
+  (Coinvariants.mk_surjective _ x).imp fun v hv ↦ (ρ.jacquetMk_apply N φ v).trans hv
 
 /-- The kernel of the projection `Representation.jacquetMk` is the span of the vectors `n v - v`
 with `n` in `N`, regarded as a subgroup of `G`. -/
