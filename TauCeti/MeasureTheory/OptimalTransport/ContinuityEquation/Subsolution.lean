@@ -84,13 +84,13 @@ namespace IsContinuityEquation
 /-- **Smooth subsolutions.** Let `t ↦ νₜ` be a curve of finite measures, narrowly continuous on
 `[a, b]`, solving the continuity equation with velocity `v` on `(a, b)`. For a bounded `C¹`
 function `u` of time and space with bounded derivative such that
-`∂ₜ u (t, x) + ⟨∇ₓ u (t, x), w⟩ ≤ L w` for every `t ∈ (a, b)`, every `x` and every velocity `w`,
+`∂ₜ u (t, x) + ⟨∇ₓ u (t, x), v t x⟩ ≤ L (v t x)` for every `t ∈ (a, b)` and every `x`,
 the boundary terms are bounded by the action of `v`:
 `∫ u (b, ·) dν_b - ∫ u (a, ·) dν_a ≤ ∫_a^b ∫ L (vₜ x) dνₜ(x) dt`, in the positive-part form. -/
 theorem ofReal_integral_sub_integral_le_lintegral_of_fderiv_le
     (h : IsContinuityEquation (fun t ↦ (ν t : Measure E)) v a b) (hν : ContinuousOn ν (Icc a b))
     (hab : a ≤ b) (hu : ContDiff ℝ 1 u) (huM : ∀ q, ‖u q‖ ≤ M) (hDu : ∀ q, ‖fderiv ℝ u q‖ ≤ M')
-    (hsub : ∀ t ∈ Ioo a b, ∀ x w, fderiv ℝ u (t, x) (1, w) ≤ L w) :
+    (hsub : ∀ t ∈ Ioo a b, ∀ x, fderiv ℝ u (t, x) (1, v t x) ≤ L (v t x)) :
     ENNReal.ofReal (∫ x, u (b, x) ∂(ν b : Measure E) - ∫ x, u (a, x) ∂(ν a : Measure E)) ≤
       ∫⁻ t in Ioo a b, ∫⁻ x, ENNReal.ofReal (L (v t x)) ∂(ν t : Measure E) := by
   rw [← h.intervalIntegral_integral_fderiv_eq_sub hν hu huM hDu (left_mem_Icc.2 hab)
@@ -98,7 +98,7 @@ theorem ofReal_integral_sub_integral_le_lintegral_of_fderiv_le
   refine MeasureTheory.ofReal_integral_le_lintegral_ofReal.trans
     (setLIntegral_mono' measurableSet_Ioo fun t ht ↦ ?_)
   exact MeasureTheory.ofReal_integral_le_lintegral_ofReal.trans
-    (lintegral_mono fun x ↦ ENNReal.ofReal_le_ofReal (hsub t ht x (v t x)))
+    (lintegral_mono fun x ↦ ENNReal.ofReal_le_ofReal (hsub t ht x))
 
 /-- One mollification step: if `u` is a bounded measurable subsolution in difference form on the
 strip `(a - r, b + r) × E` and the bump `β` has radius `β.rOut < r`, then the mollification
@@ -118,10 +118,10 @@ private theorem ofReal_integral_convolution_sub_le_lintegral
     (fun _ ↦ norm_convolution_lsmul_le_of_forall_norm_le β.support_normed_eq.subset
       β.nonneg_normed β.integral_normed fun q _ ↦ huM q)
     (β.hasCompactSupport_normed.norm_fderiv_convolution_left_le β.contDiff_normed hu huM)
-    fun t ht x w ↦ β.hasCompactSupport_normed.fderiv_convolution_left_apply_le β.contDiff_normed
+    fun t ht x ↦ β.hasCompactSupport_normed.fderiv_convolution_left_apply_le β.contDiff_normed
       β.nonneg_normed β.integral_normed hu ?_
   -- The points `(t, x) - y` averaged by the mollifier stay in the strip.
-  filter_upwards [hsub w] with s hs y hy
+  filter_upwards [hsub (v t x)] with s hs y hy
   refine hs _ ?_
   rw [β.support_normed_eq, Metric.mem_ball, dist_zero_right] at hy
   have hy1 : |y.1| < r := (norm_fst_le y).trans_lt (hy.trans hβ)

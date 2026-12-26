@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
+public import Mathlib.MeasureTheory.Measure.FiniteMeasure
 public import TauCeti.MeasureTheory.OptimalTransport.ContinuityEquation.Uniqueness
 import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.MeasureTheory.Measure.DiracProba
 
 /-!
 # Examples for uniqueness of the continuity equation
@@ -44,17 +46,24 @@ theorem measurable_sqrtField : Measurable (Function.uncurry sqrtField) := by
     continuous_const.mul (Real.continuous_sqrt.comp (continuous_abs.comp continuous_snd))
   exact this.measurable
 
-/-- The Dirac mass at `0` does not move. -/
-example : IsContinuityEquation (fun _ ↦ Measure.dirac (0 : ℝ)) sqrtField 0 1 :=
-  isContinuityEquation_dirac (γ := fun _ ↦ 0) measurable_const
-    contDiff_const.contDiffOn.absolutelyContinuousOnInterval measurable_sqrtField
-    (.of_forall fun t _ ↦ by simpa [sqrtField] using hasDerivAt_const t (0 : ℝ))
-
-/-- The Dirac mass at `t ^ 2` is another solution with the same value at time `0`. -/
-example : IsContinuityEquation (fun t : ℝ ↦ Measure.dirac (t ^ 2)) sqrtField 0 1 :=
-  isContinuityEquation_dirac (γ := fun t ↦ t ^ 2) (measurable_id.pow_const 2)
-    (contDiff_id.pow 2).contDiffOn.absolutelyContinuousOnInterval measurable_sqrtField
-    (.of_forall fun t ht ↦ by
-      simpa [sqrtField, Real.sqrt_sq ht.1.le] using hasDerivAt_pow 2 t)
+/-- **Uniqueness fails without the Lipschitz hypothesis.** The Dirac masses at `0` and at `t ^ 2`
+are two narrowly continuous solutions for `sqrtField` that agree at time `0` and differ at time
+`1`. -/
+theorem exists_ne_of_sqrtField : ∃ ν ν' : ℝ → FiniteMeasure ℝ,
+    IsContinuityEquation (fun t ↦ (ν t : Measure ℝ)) sqrtField 0 1 ∧
+      IsContinuityEquation (fun t ↦ (ν' t : Measure ℝ)) sqrtField 0 1 ∧
+      Continuous ν ∧ Continuous ν' ∧ ν 0 = ν' 0 ∧ ν 1 ≠ ν' 1 := by
+  refine ⟨fun _ ↦ (diracProba 0).toFiniteMeasure, fun t ↦ (diracProba (t ^ 2)).toFiniteMeasure,
+    isContinuityEquation_dirac (γ := fun _ ↦ 0) measurable_const
+      contDiff_const.contDiffOn.absolutelyContinuousOnInterval measurable_sqrtField
+      (.of_forall fun t _ ↦ by simpa [sqrtField] using hasDerivAt_const t (0 : ℝ)),
+    isContinuityEquation_dirac (γ := fun t ↦ t ^ 2) (measurable_id.pow_const 2)
+      (contDiff_id.pow 2).contDiffOn.absolutelyContinuousOnInterval measurable_sqrtField
+      (.of_forall fun t ht ↦ by
+        simpa [sqrtField, Real.sqrt_sq ht.1.le] using hasDerivAt_pow 2 t),
+    continuous_const, ProbabilityMeasure.toFiniteMeasure_continuous.comp
+      (continuous_diracProba.comp (continuous_pow 2)), by simp, fun h ↦ ?_⟩
+  have h' : Measure.dirac (0 : ℝ) = Measure.dirac (1 ^ 2) := congrArg Subtype.val h
+  simpa using dirac_eq_dirac_iff.1 h'
 
 end TauCeti.Examples.ContinuityEquation
