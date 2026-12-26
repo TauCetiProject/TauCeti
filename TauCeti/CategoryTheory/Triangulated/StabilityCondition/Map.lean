@@ -117,20 +117,22 @@ def map : PreStabilityCondition v' where
 lemma map_slicing : (σ.map F g h).slicing = σ.slicing.map F :=
   (rfl)
 
-/-- The central charge of `σ.map F g h` is `Z ∘ g⁻¹`, for `Z` the central charge of `σ`. -/
-@[simp]
+/-- The central charge of `σ.map F g h` is `Z ∘ g⁻¹`, for `Z` the central charge of `σ`. This is not
+a `simp` rule: it would rewrite the central charge before `PreStabilityCondition.map_Z_obj` could
+give its value at an object `F.obj E`. -/
 lemma map_Z : (σ.map F g h).Z = σ.Z.comp (g.symm : Λ' →+ Λ) :=
   (rfl)
 
 /-- The central charge of `F.obj E` for `σ.map F g h` is that of `E` for `σ`. -/
+@[simp]
 theorem map_Z_obj (E : C) :
     (σ.map F g h).Z (v' (TriangulatedK0.of (F.obj E))) = σ.Z (v (TriangulatedK0.of E)) := by
-  simp [TriangulatedK0.apply_of_obj_of_comp_map_eq h E]
+  simp [map_Z, TriangulatedK0.apply_of_obj_of_comp_map_eq h E]
 
 /-- The identity functor and the identity of `Λ` fix every pre-stability condition. -/
 @[simp]
 theorem map_id : σ.map (𝟭 C) (AddEquiv.refl Λ) (by ext; simp) = σ :=
-  PreStabilityCondition.ext (by simp) (by ext; simp)
+  PreStabilityCondition.ext (by simp) (by ext; simp [map_Z])
 
 /-- The image of the image under two compatible pairs is the image under their composite. -/
 theorem map_map (G : D ⥤ D') [G.IsEquivalence] [G.CommShift ℤ] [G.IsTriangulated] (g' : Λ' ≃+ Λ'')
@@ -138,20 +140,20 @@ theorem map_map (G : D ⥤ D') [G.IsEquivalence] [G.CommShift ℤ] [G.IsTriangul
     (σ.map F g h).map G g' h' =
       σ.map (F ⋙ G) (g.trans g')
         (AddEquiv.toAddMonoidHom_trans g g' ▸ TriangulatedK0.comp_map_comp h h') :=
-  PreStabilityCondition.ext (by simp) (by ext; simp)
+  PreStabilityCondition.ext (by simp) (by ext; simp [map_Z])
 
 /-- Triangulated equivalences with isomorphic values on every object, such as isomorphic functors,
 are compatible with the same `g` and have the same effect on pre-stability conditions. -/
 theorem map_congr {F' : C ⥤ D} [F'.IsEquivalence] [F'.CommShift ℤ] [F'.IsTriangulated]
     (e : ∀ X : C, Nonempty (F.obj X ≅ F'.obj X)) :
     σ.map F g h = σ.map F' g (TriangulatedK0.map_congr F e ▸ h) :=
-  PreStabilityCondition.ext (by simpa using σ.slicing.map_congr F e) (by simp)
+  PreStabilityCondition.ext (by simpa using σ.slicing.map_congr F e) (by simp [map_Z])
 
 /-- Taking images under a compatible pair `(F, g)` commutes with the action of the universal cover
 of `GL⁺(2, ℝ)`: the pair acts on objects and classes, and `a` on phases and on `ℂ`. -/
 @[simp]
 protected theorem map_smul (a : GL2PlusCover) : (a • σ).map F g h = a • σ.map F g h :=
-  PreStabilityCondition.ext (by simp) (by ext; simp)
+  PreStabilityCondition.ext (by simp) (by ext; simp [map_Z])
 
 /-- Taking images under a compatible pair `(F, g)` commutes with the action of `ℂ`. -/
 @[simp]
@@ -192,7 +194,7 @@ variable (σ : PreStabilityCondition v)
 theorem realCharge_map : (σ.map F g h).realCharge =
     σ.realCharge ∘ₗ ((g.toIntLinearEquiv.baseChange ℤ ℝ Λ Λ').symm : ℝ ⊗[ℤ] Λ' →ₗ[ℝ] ℝ ⊗[ℤ] Λ) := by
   ext
-  simp
+  simp [map_Z]
 
 /-- `σ.map F g h` has the support property with respect to `Q` exactly when `σ` has the support
 property with respect to `Q ∘ g_ℝ`. -/
@@ -265,14 +267,15 @@ theorem map_map (G : D ⥤ D') [G.IsEquivalence] [G.CommShift ℤ] [G.IsTriangul
     (σ.map F g h).map G g' h' =
       σ.map (F ⋙ G) (g.trans g')
         (AddEquiv.toAddMonoidHom_trans g g' ▸ TriangulatedK0.comp_map_comp h h') :=
-  StabilityCondition.ext (by simp) (by ext; simp)
+  StabilityCondition.ext (by simp) (by ext; simp [PreStabilityCondition.map_Z])
 
 /-- Triangulated equivalences with isomorphic values on every object, such as isomorphic functors,
 are compatible with the same `g` and have the same effect on stability conditions. -/
 theorem map_congr {F' : C ⥤ D} [F'.IsEquivalence] [F'.CommShift ℤ] [F'.IsTriangulated]
     (e : ∀ X : C, Nonempty (F.obj X ≅ F'.obj X)) :
     σ.map F g h = σ.map F' g (TriangulatedK0.map_congr F e ▸ h) :=
-  StabilityCondition.ext (by simpa using σ.slicing.map_congr F e) (by simp)
+  StabilityCondition.ext (by simpa using σ.slicing.map_congr F e)
+    (by simp [PreStabilityCondition.map_Z])
 
 /-- Taking images under a compatible pair `(F, g)` commutes with the action of the universal cover
 of `GL⁺(2, ℝ)` on stability conditions. -/
