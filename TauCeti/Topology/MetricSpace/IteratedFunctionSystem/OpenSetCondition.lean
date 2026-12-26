@@ -20,7 +20,11 @@ itself and whose images `F i '' U` are pairwise disjoint. This is the separation
 which the attractor of a similarity system has positive Hausdorff measure in its similarity
 dimension (the theorem of Moran and Hutchinson).
 
-This file proves the facts about the condition that hold in every metric space.
+The *strong open set condition* for a set `K` (in applications, the attractor of `F`), defined as
+`TauCeti.IFS.StrongOpenSetCondition`, asks in addition that `U` meet `K`. It implies the open set
+condition (`TauCeti.IFS.StrongOpenSetCondition.openSetCondition`).
+
+This file proves the facts about the open set condition that hold in every metric space.
 
 * Each map sends every thickening of an attractor into itself
   (`TauCeti.IFS.IsAttractor.mapsTo_thickening`), since the maps are `1`-Lipschitz.
@@ -67,6 +71,25 @@ theorem openSetCondition_iff :
     F.OpenSetCondition ↔ ∃ U : Set X, IsOpen U ∧ U.Nonempty ∧ (∀ i, MapsTo (F i) U U) ∧
       Pairwise (Disjoint on fun i ↦ F i '' U) :=
   Iff.rfl
+
+variable (F) in
+/-- An iterated function system satisfies the *strong open set condition* for a set `K` (in
+applications, the attractor of `F`) if some open set `U` that meets `K` is sent into itself by every
+map, with pairwise disjoint images `F i '' U`. -/
+def StrongOpenSetCondition (K : Set X) : Prop :=
+  ∃ U : Set X, IsOpen U ∧ (U ∩ K).Nonempty ∧ (∀ i, MapsTo (F i) U U) ∧
+    Pairwise (Disjoint on fun i ↦ F i '' U)
+
+theorem strongOpenSetCondition_iff :
+    F.StrongOpenSetCondition K ↔ ∃ U : Set X, IsOpen U ∧ (U ∩ K).Nonempty ∧
+      (∀ i, MapsTo (F i) U U) ∧ Pairwise (Disjoint on fun i ↦ F i '' U) :=
+  Iff.rfl
+
+/-- The strong open set condition implies the open set condition, with the same open set. -/
+theorem StrongOpenSetCondition.openSetCondition (h : F.StrongOpenSetCondition K) :
+    F.OpenSetCondition :=
+  let ⟨U, hUo, hU₀, hU, hdisj⟩ := h
+  ⟨U, hUo, hU₀.mono inter_subset_left, hU, hdisj⟩
 
 /-- If every map is injective on `U` and sends it into itself, with pairwise disjoint images
 `F i '' U`, then the images of `U` under two words neither of which is a prefix of the other are
