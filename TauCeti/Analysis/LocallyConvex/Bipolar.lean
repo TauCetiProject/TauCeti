@@ -9,6 +9,7 @@ public import TauCeti.Analysis.LocallyConvex.Polar.Basic
 public import Mathlib.Analysis.LocallyConvex.Bipolar
 public import Mathlib.Analysis.LocallyConvex.WeakDual
 public import Mathlib.Analysis.LocallyConvex.WithSeminorms
+public import TauCeti.Topology.Algebra.Module.IsWeak
 public import TauCeti.Topology.Algebra.Module.Orthogonal
 
 /-!
@@ -39,6 +40,9 @@ adjoining zero matters for the empty set). This file derives consequences of it.
   instance `LinearMap.IsWeak.isCompatibleDual`) and polynormable, which gives
   `LinearMap.IsWeak.flip_polar_polar_eq_closedAbsConvexHull_insert_zero` with no further
   topological hypotheses.
+* If `F` carries a topology for which every `B x` is continuous, a linear functional on `E` that is
+  bounded by one on the polar of a nonempty compact absolutely convex set `K ⊆ F` is `x ↦ B x y` for
+  some `y ∈ K` (`LinearMap.exists_mem_flip_eq_of_isCompact`).
 
 The pairing and both polars are Mathlib's `topDualPairing`, `StrongDual.polar`, and
 `LinearMap.polar`; no separate bipolar carrier is introduced.
@@ -162,7 +166,6 @@ end Submodule
 namespace LinearMap
 
 variable {𝕜 E F : Type*} [RCLike 𝕜] [AddCommGroup E] [Module 𝕜 E] [AddCommGroup F] [Module 𝕜 F]
-  [TopologicalSpace E]
 
 /-- **The bipolar theorem for a compatible dual system.** Let `B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜` be a
 pairing and let `E` carry a polynormable topology whose continuous linear functionals are exactly
@@ -171,7 +174,8 @@ the `x ↦ B x y` (`LinearMap.IsCompatibleDual`). For `s : Set E`, the bipolar
 not be separating. For the weak topology `σ(E, F)` see
 `LinearMap.IsWeak.flip_polar_polar_eq_closedAbsConvexHull_insert_zero`. -/
 theorem flip_polar_polar_eq_closedAbsConvexHull_insert_zero_of_polynormableSpace
-    [PolynormableSpace 𝕜 E] (B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜) [B.IsCompatibleDual] (s : Set E) :
+    [TopologicalSpace E] [PolynormableSpace 𝕜 E] (B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜) [B.IsCompatibleDual]
+    (s : Set E) :
     B.flip.polar (B.polar s) = closedAbsConvexHull 𝕜 (insert 0 s) := by
   -- A polynormable space is a locally convex space over `ℝ`, so Mathlib's bipolar theorem applies.
   let : Module ℝ E := Module.restrictScalars ℝ 𝕜 E
@@ -186,9 +190,35 @@ carry the weak topology `σ(E, F)` of `B` (`LinearMap.IsWeak`). For `s : Set E`,
 `B.flip.polar (B.polar s)` is the closed absolutely convex hull of `insert 0 s`. The pairing need
 not be separating. For an arbitrary pairing `B`, apply this to `WeakBilin.pairing B`. -/
 theorem IsWeak.flip_polar_polar_eq_closedAbsConvexHull_insert_zero
-    (B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜) [B.IsWeak] (s : Set E) :
+    [TopologicalSpace E] (B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜) [B.IsWeak] (s : Set E) :
     B.flip.polar (B.polar s) = closedAbsConvexHull 𝕜 (insert 0 s) :=
   have := (IsWeak.withSeminorms B).toPolynormableSpace
   LinearMap.flip_polar_polar_eq_closedAbsConvexHull_insert_zero_of_polynormableSpace B s
+
+/-- Let `B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜` be a pairing and let `F` carry a topology for which every `B x` is
+continuous. A linear functional on `E`, not assumed continuous for any topology, that is bounded by
+one on the polar of a nonempty compact absolutely convex set `K ⊆ F` is `x ↦ B x y` for some
+`y ∈ K`. -/
+theorem exists_mem_flip_eq_of_isCompact [TopologicalSpace F] (B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜)
+    (hB : ∀ x, Continuous (B x)) {K : Set F} (hK : IsCompact K) (hKa : AbsConvex 𝕜 K)
+    (hKn : K.Nonempty) {f : E →ₗ[𝕜] 𝕜} (hf : ∀ x ∈ B.flip.polar K, ‖f x‖ ≤ 1) :
+    ∃ y ∈ K, B.flip y = f := by
+  -- Work in the algebraic dual of `E` with the topology of pointwise convergence.
+  let P : (E →ₗ[𝕜] 𝕜) →ₗ[𝕜] E →ₗ[𝕜] 𝕜 := LinearMap.id
+  let _ : TopologicalSpace (E →ₗ[𝕜] 𝕜) := weakTopology P
+  have : P.IsWeak := isWeak_weakTopology P
+  have : T2Space (E →ₗ[𝕜] 𝕜) := (IsWeak.isEmbedding (B := P) Function.injective_id).t2Space
+  -- The image of `K` is compact, hence closed, and absolutely convex.
+  have hcont : Continuous B.flip := IsWeak.continuous_of_continuous_eval P hB
+  have hKa' : AbsConvex 𝕜 (B.flip '' K) := ⟨hKa.1.image B.flip, hKa.2.linear_image B.flip⟩
+  have hK' : closedAbsConvexHull 𝕜 (insert 0 (B.flip '' K)) ⊆ B.flip '' K :=
+    closedAbsConvexHull_min (insert_subset (hKa'.1.zero_mem (hKn.image _)) subset_rfl) hKa'
+      (hK.image hcont).isClosed
+  -- By the bipolar theorem for `P`, the image contains `f`.
+  have hmem : f ∈ P.flip.polar (P.polar (B.flip '' K)) := by
+    simp only [polar_mem_iff, forall_mem_image, flip_apply, P, id_apply] at hf ⊢
+    exact hf
+  rw [IsWeak.flip_polar_polar_eq_closedAbsConvexHull_insert_zero] at hmem
+  exact (mem_image _ _ _).1 (hK' hmem)
 
 end LinearMap
