@@ -608,10 +608,12 @@ theorem norm_bochnerToPiLpComplexMethod_le (hA : ∀ i, MeasurableSet (A i))
     simpa [norm_weight] using rpow_mul_exp_neg_mul_log_le measureReal_nonneg _
   refine (ComplexMethodSpace.norm_analyticFamilyMap_le _ hθ zero_le_one zero_le_one
     (fun t x => ?_) (fun t x => ?_) v).trans (by simp)
-  · have h := TauCeti.norm_toLp_smul_setIntegral_le hA hμA hd (fun i => hc₀ i t) x
+  · have h := TauCeti.norm_toLp_smul_setIntegral_le (fun i => (hA i).nullMeasurableSet) hμA
+      hd.aedisjoint (fun i => hc₀ i t) x
     rw [← PiLp.univ_sum_single (WithLp.toLp p₀ _)] at h
     simpa using h
-  · have h := TauCeti.norm_toLp_smul_setIntegral_le hA hμA hd (fun i => hc₁ i t) (x : Lp X₁ p₁ μ)
+  · have h := TauCeti.norm_toLp_smul_setIntegral_le (fun i => (hA i).nullMeasurableSet) hμA
+      hd.aedisjoint (fun i => hc₁ i t) (x : Lp X₁ p₁ μ)
     rw [← PiLp.univ_sum_single (WithLp.toLp p₁ _)] at h
     simpa using h
 
