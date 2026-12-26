@@ -31,7 +31,10 @@ that inclusions from `FixedPoints.subring B G` and `FixedPoints.subalgebra A B G
 and preserve units (`TauCeti.isUnit_coe_fixedPoints_subring_iff`,
 `TauCeti.isUnit_coe_fixedPoints_subalgebra_iff`) and divisibility under left-cancellative
 multiplication (`TauCeti.coe_dvd_coe_fixedPoints_subsemiring_iff`,
-`TauCeti.coe_dvd_coe_fixedPoints_subring_iff`, `TauCeti.coe_dvd_coe_fixedPoints_subalgebra_iff`),
+`TauCeti.coe_dvd_coe_fixedPoints_subring_iff`, `TauCeti.coe_dvd_coe_fixedPoints_subalgebra_iff`)
+or by a left regular element (`TauCeti.coe_dvd_coe_fixedPoints_subsemiring_iff_of_isLeftRegular`,
+`TauCeti.coe_dvd_coe_fixedPoints_subring_iff_of_isLeftRegular`,
+`TauCeti.coe_dvd_coe_fixedPoints_subalgebra_iff_of_isLeftRegular`),
 and the tower infrastructure `B^G ≤ B^H` (`TauCeti.fixedPoints_subalgebra_le`,
 `TauCeti.fixedPointsSubalgebraAlgebra`, `TauCeti.coe_algebraMap_fixedPoints_subalgebra`,
 `TauCeti.isScalarTower_fixedPoints_subalgebra`, `TauCeti.faithfulSMul_fixedPoints_subalgebra`).
@@ -260,16 +263,42 @@ section FixedPointsDvd
 
 variable {B G : Type*} [Monoid G]
 
+/-- Divisibility by a left regular element of `FixedPoints.subsemiring B G` may be tested in `B`. -/
+theorem coe_dvd_coe_fixedPoints_subsemiring_iff_of_isLeftRegular [Semiring B]
+    [MulSemiringAction G B] {x y : FixedPoints.subsemiring B G} (hx : IsLeftRegular (x : B)) :
+    (x : B) ∣ (y : B) ↔ x ∣ y := by
+  refine ⟨fun ⟨q, hq⟩ ↦ ⟨⟨q, fun g ↦ hx ?_⟩, Subtype.ext hq⟩,
+    (FixedPoints.subsemiring B G).subtype.map_dvd⟩
+  calc (x : B) * (g • q) = g • ((x : B) * q) := by rw [smul_mul', x.property g]
+    _ = (x : B) * q := by rw [← hq, y.property g]
+
+/-- Divisibility by a left regular element of `FixedPoints.subring B G` may be tested in `B`. -/
+theorem coe_dvd_coe_fixedPoints_subring_iff_of_isLeftRegular [Ring B] [MulSemiringAction G B]
+    {x y : FixedPoints.subring B G} (hx : IsLeftRegular (x : B)) : (x : B) ∣ (y : B) ↔ x ∣ y :=
+  let e := fixedPointsSubsemiringEquivSubring B G
+  (coe_dvd_coe_fixedPoints_subsemiring_iff_of_isLeftRegular (x := e.symm x) (y := e.symm y)
+    hx).trans (map_dvd_iff e.symm.toMulEquiv)
+
+/-- Divisibility by a left regular element of `FixedPoints.subalgebra A B G` may be tested in
+`B`. -/
+theorem coe_dvd_coe_fixedPoints_subalgebra_iff_of_isLeftRegular {A : Type*} [CommSemiring A]
+    [Semiring B] [Algebra A B] [MulSemiringAction G B] [SMulCommClass G A B]
+    {x y : FixedPoints.subalgebra A B G} (hx : IsLeftRegular (x : B)) : (x : B) ∣ (y : B) ↔ x ∣ y :=
+  let e := fixedPointsSubsemiringEquivSubalgebra A B G
+  (coe_dvd_coe_fixedPoints_subsemiring_iff_of_isLeftRegular (x := e.symm x) (y := e.symm y)
+    hx).trans (map_dvd_iff e.symm.toMulEquiv)
+
 /-- Inclusion `FixedPoints.subsemiring B G →+* B` under left-cancellative multiplication reflects
 and preserves divisibility. -/
 @[simp]
 theorem coe_dvd_coe_fixedPoints_subsemiring_iff [Semiring B] [IsLeftCancelMulZero B]
     [MulSemiringAction G B] {x y : FixedPoints.subsemiring B G} : (x : B) ∣ (y : B) ↔ x ∣ y := by
-  refine ⟨fun ⟨q, hq⟩ ↦ ?_, (FixedPoints.subsemiring B G).subtype.map_dvd⟩
-  by_cases hx : x = 0; · subst hx; exact ⟨0, Subtype.ext (by simpa using hq)⟩
-  refine ⟨⟨q, fun g ↦ mul_left_cancel₀ (Subtype.coe_ne_coe.2 hx) ?_⟩, Subtype.ext hq⟩
-  calc (x : B) * (g • q) = g • ((x : B) * q) := by rw [smul_mul', x.property g]
-    _ = (x : B) * q := by rw [← hq, y.property g]
+  by_cases hx : x = 0
+  · subst hx
+    exact ⟨fun ⟨q, hq⟩ ↦ ⟨0, Subtype.ext (by simpa using hq)⟩,
+      (FixedPoints.subsemiring B G).subtype.map_dvd⟩
+  · exact coe_dvd_coe_fixedPoints_subsemiring_iff_of_isLeftRegular
+      (mul_right_injective₀ (Subtype.coe_ne_coe.2 hx))
 
 /-- Inclusion `FixedPoints.subring B G →+* B` under left-cancellative multiplication reflects and
 preserves divisibility. -/
