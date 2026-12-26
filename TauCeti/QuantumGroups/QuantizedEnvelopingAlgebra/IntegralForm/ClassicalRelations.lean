@@ -85,17 +85,6 @@ variable {K : Type*} [Field K] [Algebra ℤ[T;T⁻¹] K]
 
 local notation "v" => laurentParameter K
 
-/-- If `u ∈ A` is sent to `1` in `R`, then `p(u)` is sent to `p(1)`. -/
-private theorem algebraMap_laurentEval_of_eq_one {u : ℤ[T;T⁻¹]ˣ}
-    (hu : algebraMap ℤ[T;T⁻¹] R u = 1) (p : ℤ[T;T⁻¹]) :
-    algebraMap ℤ[T;T⁻¹] R (laurentEval u p) = laurentEval (1 : Rˣ) p := by
-  have h : Units.map (algebraMap ℤ[T;T⁻¹] R : ℤ[T;T⁻¹] →* R) u = 1 := Units.ext (by simpa using hu)
-  rw [RingHom.map_laurentEval, h]
-
-private theorem algebraMap_genericUnit_pow (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (d : ℕ) :
-    algebraMap ℤ[T;T⁻¹] R (genericUnit ℤ ^ d : ℤ[T;T⁻¹]ˣ) = 1 := by
-  rw [Units.val_pow_eq_pow_val, genericUnit_val, map_pow, hR, one_pow]
-
 /-- The Laurent polynomial `p(v^d)`. -/
 private noncomputable def evalPow (d : ℕ) (p : ℤ[T;T⁻¹]) : ℤ[T;T⁻¹] :=
   laurentEval (genericUnit ℤ ^ d) p

@@ -335,10 +335,9 @@ theorem ofToral_nsmul_toralBinomialPolynomial_pow {d : ℕ} (hd : 0 < d) (y : Y)
         (isGenericQuantumParameter_laurentParameter K) d (1 : ℤ) c m⟩ =
         binomial K R (1 : ℤ) c m := by
     refine ext_character hR fun s => ?_
-    have hu : Units.map (algebraMap ℤ[T;T⁻¹] R : ℤ[T;T⁻¹] →* R) (genericUnit ℤ ^ d) = 1 :=
-      Units.ext (by simp [hR])
     rw [character_binomial, character_ofToral,
-      AddMonoidHom.integralToralCharacter_toralBinomial_pow s hd, RingHom.map_laurentEval, hu,
+      AddMonoidHom.integralToralCharacter_toralBinomial_pow s hd,
+      algebraMap_laurentEval_of_eq_one (algebraMap_genericUnit_pow hR d),
       laurentEval_one_signedLaurentQuantumBinomial]
   have h := congrArg (map K (zmultiplesHom Y y)) h₁
   rw [map_ofToral, map_binomial] at h
