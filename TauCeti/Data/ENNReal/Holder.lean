@@ -62,8 +62,7 @@ and `2 / θ`.
 * `ENNReal.one_le_left_of_inv_add_inv_le_one`, `ENNReal.one_le_right_of_inv_add_inv_le_one`:
   `1/p + 1/q ≤ 1` forces `1 ≤ p` and `1 ≤ q`.
 * `ENNReal.one_lt_right_of_inv_add_inv_lt_one`: `1/p + 1/q < 1` forces `1 < q`.
-* `ENNReal.one_lt_of_inv_add_inv_eq_inv`: `1/q + 1/a = 1/p` with `p ≥ 1` and `a < ∞` forces
-  `1 < q`.
+* `ENNReal.lt_of_inv_add_inv_eq_inv`: `1/q + 1/a = 1/p` with `p ≠ 0` and `a < ∞` forces `p < q`.
 * `ENNReal.toReal_inv_add_inv_eq_inv`: the relation `1/q + 1/a = 1/p` with `p ≠ 0`, read in `ℝ`,
   with converse `ENNReal.inv_add_inv_eq_inv_of_toReal_inv_add_inv_eq_inv`. For `p ≠ 0` the relation
   forces `a ≠ 0` (`ENNReal.ne_zero_of_inv_add_inv_eq_inv`), and for `a ≠ ∞` it forces `p ≠ ∞`
@@ -276,14 +275,13 @@ theorem one_le_right_of_inv_add_inv_le_one (hpq : p⁻¹ + q⁻¹ ≤ 1) : 1 ≤
 theorem one_lt_right_of_inv_add_inv_lt_one (hpq : p⁻¹ + q⁻¹ < 1) : 1 < q :=
   ENNReal.inv_lt_one.1 (le_add_self.trans_lt hpq)
 
-/-- An exponent `q` with `1/q + 1/a = 1/p`, `p ≥ 1` and `a < ∞`, is greater than one. For `a = n`
-this is the Sobolev conjugate of `p` in dimension `n`. -/
-theorem one_lt_of_inv_add_inv_eq_inv {a : ℝ≥0∞} (ha : a ≠ ∞) (hp : 1 ≤ p)
-    (hexp : q⁻¹ + a⁻¹ = p⁻¹) : 1 < q := by
-  refine hp.trans_lt (ENNReal.inv_lt_inv.1 ?_)
-  rw [← hexp]
-  exact ENNReal.lt_add_right (ne_top_of_le_ne_top
-    (ENNReal.inv_ne_top.2 (zero_lt_one.trans_le hp).ne') (hexp ▸ le_self_add))
+/-- An exponent `q` with `1/q + 1/a = 1/p`, where `p ≠ 0` and `a < ∞`, is greater than `p`. For
+`a = n` a natural number, `q` is the Sobolev conjugate of `p` in dimension `n`; with `q` and `a`
+exchanged, a finite Sobolev conjugate of `p` exists only for `p < n`. -/
+theorem lt_of_inv_add_inv_eq_inv {a : ℝ≥0∞} (hp : p ≠ 0) (ha : a ≠ ∞)
+    (hexp : q⁻¹ + a⁻¹ = p⁻¹) : p < q := by
+  rw [← ENNReal.inv_lt_inv, ← hexp]
+  exact ENNReal.lt_add_right (ne_top_of_le_ne_top (ENNReal.inv_ne_top.2 hp) (hexp ▸ le_self_add))
     (ENNReal.inv_ne_zero.2 ha)
 
 /-- The relation `1/q + 1/a = 1/p` with `p ≠ 0`, read in `ℝ`. No finiteness hypothesis is needed,

@@ -61,10 +61,10 @@ is exactly what rules this out, and it is carried as an explicit hypothesis thro
 * `TauCeti.one_sub_two_div_toReal_nonneg` and
   `TauCeti.W1p.integral_value_sq_le_of_eLpNorm_le`: exponent and support estimates used with a
   Sobolev inequality.
-* `TauCeti.lt_of_inv_add_inv_eq_inv`: for finite `p⋆`, the exponent relation `1/p⋆ + 1/n = 1/p`
-  of `W^{1,p}` gives `p < n`, hence `n ≥ 2` when `p ≥ 1`
-  (`TauCeti.two_le_of_inv_add_inv_eq_inv`) and `n > 2` when `p = 2`
-  (`TauCeti.two_lt_of_inv_add_inv_eq_inv_two`), which is also read as `1 < n / 2`
+* `TauCeti.two_le_of_inv_add_inv_eq_inv`, `TauCeti.two_lt_of_inv_add_inv_eq_inv_two`: for finite
+  `p⋆`, the exponent relation `1/p⋆ + 1/n = 1/p` of `W^{1,p}` gives `p < n`
+  (`ENNReal.lt_of_inv_add_inv_eq_inv`), hence `n ≥ 2` when `p ≥ 1` and `n > 2` when `p = 2`, which
+  is also read as `1 < n / 2`
   (`TauCeti.one_lt_natCast_div_two_of_inv_add_inv_eq_inv_two`). The reading of the relation in `ℝ`
   and its other consequences for `p`, `p⋆` and `n` are in `TauCeti.Data.ENNReal.Holder`.
   Multiplying by `n` gives `n/p⋆ + 1 = n/p`
@@ -328,19 +328,10 @@ theorem exists_inv_add_inv_eq_inv_of_lt {p : ENNReal} {n : ℕ} (hpn : p < n) :
     ENNReal.inv_ne_top.2 (tsub_pos_of_lt (ENNReal.inv_lt_inv.2 hpn)).ne',
     by rw [inv_inv, tsub_add_cancel_of_le (ENNReal.inv_le_inv.2 hpn.le)]⟩
 
-variable {p pstar : ENNReal} in
-/-- A finite Sobolev conjugate of a nonzero exponent forces that exponent to be strictly
-below the dimension. -/
-theorem lt_of_inv_add_inv_eq_inv {n : ℕ} (hp : p ≠ 0) (hpstar : pstar ≠ ∞)
-    (hexp : pstar⁻¹ + (n : ℝ≥0∞)⁻¹ = p⁻¹) : p < n := by
-  rw [← ENNReal.inv_lt_inv, ← hexp]
-  exact ENNReal.inv_lt_inv_add_inv_of_le le_rfl
-    (ENNReal.ne_zero_of_inv_add_inv_eq_inv hp hexp) hpstar
-
 /-- A finite Sobolev conjugate of `2` exists only in dimension greater than two. -/
 theorem two_lt_of_inv_add_inv_eq_inv_two {n : ℕ} {pstar : ENNReal} (hpstar : pstar ≠ ∞)
     (hexp : pstar⁻¹ + (n : ℝ≥0∞)⁻¹ = 2⁻¹) : 2 < n := by
-  exact_mod_cast lt_of_inv_add_inv_eq_inv two_ne_zero hpstar hexp
+  exact_mod_cast ENNReal.lt_of_inv_add_inv_eq_inv two_ne_zero hpstar ((add_comm _ _).trans hexp)
 
 /-- A finite Sobolev conjugate of `2` exists only when `1 < n / 2`: the order `1` of `\dot H^1` is
 below the critical order `n / 2`. -/
@@ -355,7 +346,8 @@ variable {p : ENNReal} [Fact (1 ≤ p)] {pstar : ENNReal} in
 theorem two_le_of_inv_add_inv_eq_inv {n : ℕ} (hpstar : pstar ≠ ∞)
     (hexp : pstar⁻¹ + (n : ℝ≥0∞)⁻¹ = p⁻¹) : 2 ≤ n := by
   have hp1 : (1 : ℝ≥0∞) ≤ p := Fact.out
-  have h := hp1.trans_lt (lt_of_inv_add_inv_eq_inv (zero_lt_one.trans_le hp1).ne' hpstar hexp)
+  have h := hp1.trans_lt (ENNReal.lt_of_inv_add_inv_eq_inv (zero_lt_one.trans_le hp1).ne' hpstar
+    ((add_comm _ _).trans hexp))
   exact_mod_cast h
 
 variable {p pstar : ENNReal} in
