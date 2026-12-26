@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.CoinvariantsTensor
 public import TauCeti.Algebra.Homology.Kronecker
 public import TauCeti.RepresentationTheory.Rep.Dual
+import TauCeti.RepresentationTheory.LinHom.Basic
 
 /-!
 # The Kronecker pairing for group (co)homology
@@ -246,20 +247,17 @@ theorem sum_inhomogeneousCochains_d_dual (M : Rep.{u} k G) (n : ℕ)
     (κ : (Fin n → G) → M.dual) (c : (Fin (n + 1) → G) →₀ M) :
     c.sum (fun g a ↦ inhomogeneousCochains.d M.dual n κ g a) =
       (groupHomology.inhomogeneousChains.d M n c).sum (fun g a ↦ κ g a) := by
-  let ψ := cochainsMap (A := M.dual) (MonoidHom.id G) M.dualIsoIhomTrivial.hom
-  have h := ψ.comm n (n + 1)
-  rw [inhomogeneousCochains.d_def, inhomogeneousCochains.d_def] at h
-  have hκ := LinearMap.congr_fun (congrArg ModuleCat.Hom.hom h) κ
-  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ψ,
-    cochainsMap_id_f_hom_eq_compLeft] at hκ
-  -- The component of the cochains map acts on functions by postcomposition.
-  have hd : inhomogeneousCochains.d _ n (M.dualIsoIhomTrivial.hom.hom ∘ κ) =
-      M.dualIsoIhomTrivial.hom.hom ∘ inhomogeneousCochains.d M.dual n κ := hκ
-  have he := M.sum_inhomogeneousCochains_d_eq_sum_inhomogeneousChains_d (N := k) n
-    (M.dualIsoIhomTrivial.hom.hom ∘ κ) c
+  -- The scalar internal hom and the contragredient have the same carrier of linear forms.
+  let differential (ρ : Representation k G (Module.Dual k M)) :
+      ModuleCat.of k ((Fin n → G) → Module.Dual k M) ⟶
+        ModuleCat.of k ((Fin (n + 1) → G) → Module.Dual k M) :=
+    inhomogeneousCochains.d (Rep.of ρ) n
+  have hd : inhomogeneousCochains.d ((Rep.ihom M).obj (Rep.trivial k G k)) n =
+      inhomogeneousCochains.d M.dual n :=
+    congrArg differential M.ρ.linHom_trivial_eq_dual
+  have he := M.sum_inhomogeneousCochains_d_eq_sum_inhomogeneousChains_d (N := k) n κ c
   rw [hd] at he
-  refine (Finsupp.sum_congr fun g _ ↦ (M.dualIsoIhomTrivial_hom_apply _ _).symm).trans
-    (he.trans (Finsupp.sum_congr fun g _ ↦ M.dualIsoIhomTrivial_hom_apply _ _))
+  exact he
 
 open _root_.groupCohomology in
 /-- The inhomogeneous coboundary commutes with evaluation into the double contragredient. -/

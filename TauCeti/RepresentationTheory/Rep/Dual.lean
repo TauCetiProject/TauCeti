@@ -8,7 +8,6 @@ module
 public import Mathlib.RepresentationTheory.Rep.Basic
 public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.Intertwining
-import TauCeti.RepresentationTheory.Rep.Ihom
 
 /-!
 # Contragredient duality for representations
@@ -37,19 +36,6 @@ variable {R : Type u} [CommRing R] {G : Type v} [Group G]
 
 /-- The contragredient representation on the linear dual of the underlying module. -/
 abbrev dual (V : Rep.{w} R G) : Rep.{max u w} R G := Rep.of V.ρ.dual
-
-/-- The contragredient is the internal hom into the trivial scalar representation. -/
-noncomputable def dualIsoIhomTrivial (V : Rep.{u} R G) :
-    V.dual ≅ (Rep.ihom V).obj (Rep.trivial R G R) :=
-  Rep.mkIso (Representation.Equiv.mk (LinearEquiv.refl R (Module.Dual R V)) fun g ↦ by
-    ext φ x
-    simp [Representation.dual_apply, Module.Dual.transpose_apply])
-
-/-- The comparison with the internal hom preserves evaluation. -/
-@[simp↓]
-theorem dualIsoIhomTrivial_hom_apply (V : Rep.{u} R G) (φ : Module.Dual R V) (x : V) :
-    DFunLike.coe (F := Module.Dual R V) (V.dualIsoIhomTrivial.hom.hom φ) x = φ x :=
-  (rfl)
 
 /-- Evaluation is an equivariant map into the double contragredient. -/
 def doubleDualEval (V : Rep.{max u w} R G) : V ⟶ V.dual.dual :=
