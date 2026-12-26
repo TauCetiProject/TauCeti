@@ -94,6 +94,9 @@ theorem isFullyRamified (h : IsExtraspecial p G) {θ : center G →* kˣ} (hθ :
   commutator_mem g x := by
     rw [← commutatorElement_def]
     exact h.commutatorElement_mem_center g x
+  apply_commutator_eq_one g c := by
+    simp only [mem_center_iff.1 c.property g, mul_inv_cancel_right, mul_inv_cancel]
+    exact map_one θ
   exists_ne_one g hg := by
     obtain ⟨x, hx⟩ : ∃ x : G, ⁅g, x⁆ ≠ 1 := by
       by_contra! hall

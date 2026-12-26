@@ -121,6 +121,11 @@ theorem isFullyRamified_heisenbergCentralChar (hω : ω.IsAlt) (h2 : (2 : k) ≠
   commutator_mem g x := by
     rw [← commutatorElement_def, hω.heisenberg_commutatorElement_eq_inl h2]
     exact ⟨_, rfl⟩
+  apply_commutator_eq_one g h := by
+    obtain ⟨_, t, rfl⟩ := h
+    simp_rw [← commutatorElement_def, hω.heisenberg_commutatorElement_eq_inl h2]
+    simp only [FactorSet.inl_right, toAdd_one, map_zero, ofAdd_zero, map_one]
+    exact map_one (ω.heisenbergCentralChar ψ)
   exists_ne_one g hg := by
     have hv : g.right.toAdd ≠ 0 := by
       rwa [FactorSet.mem_range_inl_iff, ← toAdd_eq_zero] at hg
