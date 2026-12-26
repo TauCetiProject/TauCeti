@@ -168,16 +168,16 @@ theorem exactAt_tensorCoefficients_restrictScalars_iff {S : Type u} [CommRing S]
 
 /-! ### Coefficients in the ring -/
 
-/-- `tensorCoefficientsUnitIso` sends `a ⊗ x` to `a • x`. -/
-@[simp]
+/-- `tensorCoefficientsUnitIso` sends `a ⊗ x` to `a • x`. This is not a `simp` lemma, since `simp`
+rewrites the left-hand side with `tensorCoefficientsUnitIso_hom_f`. -/
 theorem tensorCoefficientsUnitIso_hom_f_tmul (i : ι) (a : A) (x : P.X i) :
     P.tensorCoefficientsUnitIso.hom.f i (a ⊗ₜ[A] x) = a • x :=
   -- the term of `𝟙_ ⊗ P` in degree `i` is `A ⊗ P.X i` by definition (`tensorCoefficients_obj_X`)
   (ConcreteCategory.congr_hom (P.tensorCoefficientsUnitIso_hom_f i) _).trans
     (ModuleCat.MonoidalCategory.leftUnitor_hom_apply a x)
 
-/-- The inverse of `tensorCoefficientsUnitIso` sends `x` to `1 ⊗ x`. -/
-@[simp]
+/-- The inverse of `tensorCoefficientsUnitIso` sends `x` to `1 ⊗ x`. This is not a `simp` lemma,
+since `simp` rewrites the left-hand side with `tensorCoefficientsUnitIso_inv_f`. -/
 theorem tensorCoefficientsUnitIso_inv_f_apply (i : ι) (x : P.X i) :
     P.tensorCoefficientsUnitIso.inv.f i x = (1 : A) ⊗ₜ[A] x :=
   -- the term of `𝟙_ ⊗ P` in degree `i` is `A ⊗ P.X i` by definition (`tensorCoefficients_obj_X`)

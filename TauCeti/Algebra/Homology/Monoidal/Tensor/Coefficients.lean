@@ -98,7 +98,7 @@ theorem tensorCoefficientsMap_id : tensorCoefficientsMap (𝟙 P) = 𝟙 P.tenso
   ext N i
   simp [tensorCoefficients_obj_X]
 
-@[reassoc]
+@[simp, reassoc]
 theorem tensorCoefficientsMap_comp (φ : P ⟶ P') (ψ : P' ⟶ P'') :
     tensorCoefficientsMap (φ ≫ ψ) = tensorCoefficientsMap φ ≫ tensorCoefficientsMap ψ := by
   ext N i
@@ -116,11 +116,13 @@ def tensorCoefficientsUnitIso : P.tensorCoefficients.obj (𝟙_ C) ≅ P :=
   Hom.isoOfComponents (fun i ↦ λ_ (P.X i)) fun i j _ ↦ (leftUnitor_naturality (P.d i j)).symm
 
 /-- In each degree, `tensorCoefficientsUnitIso` is the left unitor. -/
+@[simp]
 theorem tensorCoefficientsUnitIso_hom_f (i : ι) :
     P.tensorCoefficientsUnitIso.hom.f i = (λ_ (P.X i)).hom :=
   (rfl)
 
 /-- In each degree, the inverse of `tensorCoefficientsUnitIso` is the inverse left unitor. -/
+@[simp]
 theorem tensorCoefficientsUnitIso_inv_f (i : ι) :
     P.tensorCoefficientsUnitIso.inv.f i = (λ_ (P.X i)).inv :=
   (rfl)
