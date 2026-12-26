@@ -13,7 +13,8 @@ public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 
 If the columns of a matrix over a complex star algebra are orthonormal, left multiplication
 by any entry acts contractively on the seminormed GNS space of a positive functional.
-The proof uses the sum of squares in the column containing the entry.
+When these entries span the algebra, every element acts boundedly on the GNS space, giving
+a representation by bounded operators.
 -/
 
 public section
