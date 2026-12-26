@@ -45,14 +45,15 @@ homotopy-cartesian exactly when `p` induces isomorphisms from the relative homot
 ## The proof
 
 A mapping path of `p` is a point `x` of `E` with a path in `B` starting at `p x`. The square for
-`A ⊆ A'` is homotopy-cartesian exactly when the mapping paths in `A` are weakly equivalent to the
-mapping paths in `A'` which end in `A`. For `U ⊆ U ∪ V` one therefore has to deform a disk of
-mapping paths in `U ∪ V` ending in `U`, with paths in `U` over the boundary, to a disk of mapping
-paths in `U`. By compactness the disk can be triangulated, and the time interval subdivided by
-`0 = τ₀ < τ₁ < ⋯ < τₘ = 1`, so that over each simplex and during each `[τⱼ, τⱼ₊₁]` the paths stay in
-`U` or stay in `V`. This gives subcomplexes `S₀ j` and `S₁ j` covering the disk for each `j`. By
-induction on `j` the disk is deformed so that all the paths over `S₀ j` stay in `U`, and those over
-`S₁ j` stay in `V`, from time `0` to time `τⱼ₊₁`. At the last step `S₀` is the whole disk.
+`A ⊆ A'` is homotopy-cartesian exactly when the inclusion of the mapping paths in `A` in the mapping
+paths in `A'` which end in `A` is a weak homotopy equivalence. For `U ⊆ U ∪ V` one therefore has to
+deform a disk of mapping paths in `U ∪ V` ending in `U`, with paths in `U` over the boundary, to a
+disk of mapping paths in `U`. By compactness the disk can be triangulated, and the time interval
+subdivided by `0 = τ₀ < τ₁ < ⋯ < τₘ = 1`, so that over each simplex and during each `[τⱼ, τⱼ₊₁]` the
+paths stay in `U` or stay in `V`. This gives subcomplexes `S₀ j` and `S₁ j` covering the disk for
+each `j`. By induction on `j` the disk is deformed so that all the paths over `S₀ j` stay in `U`,
+and those over `S₁ j` stay in `V`, from time `0` to time `τⱼ₊₁`. At the last step `S₀` is the whole
+disk.
 
 In the inductive step, the initial segments of the paths over `S₀ (j + 1) ∩ S₁ j` lie in `V` and end
 in `U ∩ V`, so by hypothesis and the compression lemma they can be deformed into `U ∩ V`; likewise
@@ -170,8 +171,9 @@ private theorem isWeakHomotopyEquivalence_constantPaths :
           map_one_left q := Subtype.ext <| Subtype.ext <| by simp }⟩ }
   exact e.isWeakHomotopyEquivalence
 
-/-- The restriction square of `p` for `A ⊆ A'` is homotopy-cartesian exactly when the mapping paths
-in `A` are weakly equivalent to the mapping paths in `A'` which end in `A`. -/
+/-- The restriction square of `p` for `A ⊆ A'` is homotopy-cartesian exactly when the inclusion
+of the mapping paths in `A` in the mapping paths in `A'` which end in `A` is a weak homotopy
+equivalence. -/
 private theorem isHomotopyCartesian_iff_pathsIn :
     IsHomotopyCartesian (p.restrictPreimage_comp_inclusion h) ↔
       (ContinuousMap.subtypeVal

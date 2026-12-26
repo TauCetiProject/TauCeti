@@ -103,6 +103,29 @@ theorem proj_comp_lift (x : C(Z, B)) (γ : C(Z × I, K)) (h : ∀ z, γ (z, 0) =
   ext
   simp
 
+/-- The endpoint of a lift is the family of paths at time `1`. -/
+@[simp]
+theorem endpoint_comp_lift (x : C(Z, B)) (γ : C(Z × I, K)) (h : ∀ z, γ (z, 0) = f (x z)) :
+    (endpoint f).comp (lift x γ h) =
+      γ.comp ((ContinuousMap.id Z).prodMk (ContinuousMap.const Z 1)) := by
+  ext
+  simp
+
+/-- Precomposing a lift with `k` reindexes the points and the paths. -/
+@[simp]
+theorem lift_comp {W : Type*} [TopologicalSpace W] (x : C(Z, B)) (γ : C(Z × I, K))
+    (h : ∀ z, γ (z, 0) = f (x z)) (k : C(W, Z)) :
+    (lift x γ h).comp k =
+      lift (x.comp k) (γ.comp (k.prodMap (ContinuousMap.id I))) fun w ↦ by
+        simpa using h (k w) := by
+  ext <;> simp
+
+/-- Every map into the mapping-path space is the lift of its points and its paths. -/
+theorem lift_eta (g : C(Z, MappingPathSpace f)) :
+    lift ((proj f).comp g) ⟨fun q ↦ (g q.1).val.2 q.2, by fun_prop⟩ (fun z ↦ by
+      simpa using (g z).property) = g := by
+  ext <;> simp
+
 end Lift
 
 /-- Shrink a path toward its starting point, keeping the source coordinate fixed. This fixes the

@@ -52,13 +52,14 @@ of Dold and Thom, this says that `p⁻¹(U)` is the homotopy pullback of `E` alo
   quasifibrations is homotopy-cartesian exactly when it induces weak homotopy equivalences of
   fibres.
 * `ContinuousMap.IsQuasifibration.isHomotopyCartesian_iff_forall_ofFiber`: a commutative square from
-  a quasifibration `p'` to `p` with weakly equivalent fibres is homotopy-cartesian exactly when the
-  fibres of `p` over the points `h b'` are weakly equivalent to the homotopy fibres.
+  a quasifibration `p'` to `p` which induces weak homotopy equivalences of fibres is
+  homotopy-cartesian exactly when, for every `b'`, the inclusion of the fibre of `p` over `h b'` in
+  its homotopy fibre is a weak homotopy equivalence.
 * `ContinuousMap.IsQuasifibration.isWeakHomotopyEquivalence_iff_forall_fiberMap`: a map between
   quasifibrations over the same base is a weak homotopy equivalence exactly when it is one on each
   fibre.
 * `ContinuousMap.IsQuasifibration.isWeakHomotopyEquivalence_iff_forall_fiber`: more generally, this
-  holds for squares of quasifibrations with weakly equivalent bases.
+  holds for squares of quasifibrations with a weak homotopy equivalence of bases.
 * `ContinuousMap.IsQuasifibration.of_square`: a map equivalent to a quasifibration, with equivalent
   fibres, is a quasifibration.
 * `ContinuousMap.isQuasifibration_iff_of_fiberMap`,
@@ -156,7 +157,8 @@ theorem IsQuasifibration.isHomotopyCartesian_iff_isQuasifibration (hp : p.IsQuas
 /-- **When a square with equivalent fibres is homotopy-cartesian**, for a quasifibration `p'`. Let
 a commutative square from a quasifibration `p'` to `p` induce weak homotopy equivalences
 `φ b' : p'⁻¹(b') → p⁻¹(h b')` of fibres. It is homotopy-cartesian if and only if, for every `b'`,
-the fibre of `p` over `h b'` is weakly equivalent to its homotopy fibre. -/
+the inclusion of the fibre of `p` over `h b'` in its homotopy fibre, by constant paths, is a weak
+homotopy equivalence. -/
 theorem IsQuasifibration.isHomotopyCartesian_iff_forall_ofFiber (hp' : p'.IsQuasifibration)
     (hcomm : p.comp α = h.comp p') {φ : ∀ b', C(p' ⁻¹' {b'}, p ⁻¹' {h b'})}
     (hφ : ∀ b' x, (φ b' x : E) = α x) (hφw : ∀ b', (φ b').IsWeakHomotopyEquivalence) :
@@ -180,9 +182,9 @@ theorem IsQuasifibration.isWeakHomotopyEquivalence_iff_forall_fiber (hp : p.IsQu
 
 /-- **Fibres and homotopy fibres in an equivalence of maps.** In a commutative square from `p'` to
 `p` with weak homotopy equivalences `α` and `h` as horizontal maps, suppose that the map
-`φ : p'⁻¹(b') → p⁻¹(h b')` of fibres over one point is a weak homotopy equivalence. Then the fibre
-of `p'` over `b'` is weakly equivalent to the homotopy fibre if and only if the fibre of `p` over
-`h b'` is. -/
+`φ : p'⁻¹(b') → p⁻¹(h b')` of fibres over one point is a weak homotopy equivalence. Then the
+inclusion of the fibre of `p'` over `b'` in its homotopy fibre, by constant paths, is a weak
+homotopy equivalence if and only if that of the fibre of `p` over `h b'` is. -/
 theorem isWeakHomotopyEquivalence_ofFiber_iff_of_square (hcomm : p.comp α = h.comp p')
     (hα : α.IsWeakHomotopyEquivalence) (hh : h.IsWeakHomotopyEquivalence) {b' : B'}
     {φ : C(p' ⁻¹' {b'}, p ⁻¹' {h b'})} (hφ : ∀ x, (φ x : E) = α x)
@@ -282,8 +284,9 @@ theorem IsQuasifibration.isHomotopyCartesian_restrictPreimage_iff (hp : p.IsQuas
 
 /-- **Distinguished subspaces of a subspace.** Let `A ⊆ A'` be subspaces of `B` such that `p`
 restricts to a quasifibration over `A`. Then `p⁻¹(A)` is the homotopy pullback of `p⁻¹(A')` along
-the inclusion of `A` if and only if, for every point `b` of `A`, the fibre over `b` of the
-restriction `p⁻¹(A') → A'` is weakly equivalent to its homotopy fibre. -/
+the inclusion of `A` if and only if, for every point `b` of `A`, the inclusion of the
+fibre over `b` of the restriction `p⁻¹(A') → A'` in its homotopy fibre, by constant paths, is a weak
+homotopy equivalence. -/
 theorem IsQuasifibration.isHomotopyCartesian_restrictPreimage_comp_inclusion_iff
     {A A' : Set B} (h : A ⊆ A') (hA : (p.restrictPreimage A).IsQuasifibration) :
     IsHomotopyCartesian (p.restrictPreimage_comp_inclusion h) ↔
