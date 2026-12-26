@@ -442,7 +442,7 @@ theorem exists_hasSphereClass_of_tendsto_eLpNorm {p : ℝ≥0} (hp : (finrank �
           (f := fun θ : sphere (0 : E) 1 ↦ r • (θ : E)) (by fun_prop) hrA)
         fun θ ↦ hVG _ _ (hU (hrA θ))
       obtain ⟨g, hg, hgc⟩ := exists_eventually_mk_eq_of_tendstoUniformly (W := W) (f := f)
-        (by simpa only [hW] using hf)
+        (by simp only [hW]; exact hf)
       exact ⟨g, hOf.mono fun θ h ↦ h.trans (hg θ).symm,
         hgc.mono fun j hj ↦ (hcr (ψ (φ j)) r hr (W j) (hW j)).symm.trans hj⟩
     have : (ae (volume.restrict (Ioo a b))).NeBot := by

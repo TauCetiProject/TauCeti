@@ -205,7 +205,7 @@ theorem MemWkpLoc.of_succ_of_inv_sub_inv_le (hu : MemWkpLoc q Ω (k + 1) u) (hq 
 private theorem le_of_inv_sub_inv_le_zero (hq : 1 ≤ q) (hgap : (q : ℝ)⁻¹ - (s : ℝ)⁻¹ ≤ 0) :
     s ≤ q := by
   have hq0 : (0 : ℝ) < q := zero_lt_one.trans_le (by exact_mod_cast hq)
-  rcases s.eq_zero_or_pos with rfl | hs
+  rcases eq_zero_or_pos s with rfl | hs
   · exact zero_le
   exact_mod_cast (inv_le_inv₀ hq0 (by exact_mod_cast hs)).1 (sub_nonpos.1 hgap)
 
