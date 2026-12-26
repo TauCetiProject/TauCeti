@@ -148,6 +148,7 @@ private theorem explicitCor2_explicitCor2_kummerCup {U V : Subgroup G} [U.Finite
     (Subgroup.subgroupOfContinuousMulEquivOfLe_smul (M := P) hVU)
     (fun _ _ ↦ rfl) (tateKummerMap V hp x') (tateKummerMap V hp y')
   rw [hκ x x' hx, hκ y y' hy] at this
+  rw [kummerCup, kummerCup]
   exact this.symm
 
 variable (p) in
@@ -190,6 +191,8 @@ theorem explicitCup11_tateKummerMap_eq_zero [Fact p.Prime] [CompactSpace P] [T2S
     {a b : H0 G A} (hab : ((a : A), (b : A)) ∈ S) :
     explicitCup11 G (TateModule p A) (TateModule p A) P μ hμ hequiv (tateKummerMap G hp a)
       (tateKummerMap G hp b) = 0 := by
+  -- the statement is about the private abbreviation `kummerCup`, written out
+  change kummerCup hp μ hμ hequiv a b = 0
   have hD : transferSubgroup p hp μ hμ hequiv S = ⊥ := by
     refine H2_addSubgroup_eq_bot_of_le_map_nsmul p ((AddSubgroup.closure_le _).2 ?_)
     rintro _ ⟨U, _, hU, a, b, hab, rfl⟩

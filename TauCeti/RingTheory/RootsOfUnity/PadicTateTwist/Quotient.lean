@@ -120,11 +120,8 @@ variable {F L : Type*} [Field F] [Field L] [Algebra F L] [Fact p.Prime]
 theorem proj_galoisRepresentation (σ : L ≃ₐ[F] L) (x : PadicTateTwist p L) (n : ℕ) :
     proj n (galoisRepresentation (F := F) σ x) =
       Additive.ofMul (restrictRootsOfUnity σ (p ^ n) (proj n x).toMul) := by
-  apply Additive.toMul.injective
-  apply Subtype.ext
-  apply Units.ext
-  simp only [coe_proj, toMul_ofMul, restrictRootsOfUnity_coe_apply]
-  exact coe_tateModuleProj_galoisRepresentation σ x n
+  rw [galoisRepresentation_apply, proj_galois_smul]
+  exact Additive.toMul.injective <| Subtype.ext <| Units.ext <| by simp
 
 /-- **`ℤ_p(1) / p^n ≅ μ_{p^n}` is Galois-equivariant.** -/
 theorem quotientEquivRootsOfUnity_galoisRepresentation

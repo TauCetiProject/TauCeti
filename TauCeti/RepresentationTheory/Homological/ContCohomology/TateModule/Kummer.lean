@@ -140,6 +140,7 @@ then `κ(a)` is the class of `g ↦ (g αₙ - αₙ)ₙ`. -/
 theorem tateKummerMap_eq_mk {α : ℕ → A} (hα : ∀ n, p • α (n + 1) = α n) (a : H0 G A)
     (h0 : α 0 = a) :
     tateKummerMap G hp a = (tateKummerCocycle hα (h0 ▸ a.property) : H1 G (TateModule p A)) :=
+  -- by definition the underlying function of `tateKummerMap` is `tateKummerClass`
   tateKummerClass_eq_mk hp hα a h0
 
 /-- **Naturality of the Kummer map** along a compatible pair: a continuous homomorphism

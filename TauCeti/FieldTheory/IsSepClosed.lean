@@ -138,7 +138,7 @@ theorem IsSepClosed.prod_units_pow_eq_sub {K : Type*} [Field K] [IsSepClosed K] 
       simp
   rw [← IsSepClosed.prod_map_nthRoots_sub hn, hroots, Multiset.map_map,
     Finset.prod_eq_multiset_prod]
-  rfl
+  simp only [Function.comp_def]
 
 /-- **Separable elements come from any separably closed field.** In a field `Ω` over `k`, the
 elements separable over `k` lie in the image of any embedding over `k` of a separably closed

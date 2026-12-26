@@ -42,8 +42,8 @@ transfer argument, `TauCeti.ContCohomology.explicitCup11_tateKummerMap_eq_zero`.
 
 * `TauCeti.adicKummerCup_eq_zero_of_add_eq_one`: the **Steinberg relation** in `H²(G_K, ℤ_ℓ(2))`.
 * `TauCeti.adicTateSymbol_symbol`: `h_K {a, b} = (a) ⌣ (b)`.
-* `TauCeti.explicitCoeff2_tateTwistTwoProj_adicTateSymbol`: the reduction of `h_K` to level `ℓʳ` is
-  the Galois symbol `TauCeti.galoisSymbol` in degree two.
+* `TauCeti.explicitH2AddEquivContinuousCohomology_explicitCoeff2_adicTateSymbol`: the reduction of
+  `h_K` to level `ℓʳ` is the Galois symbol `TauCeti.galoisSymbol` in degree two.
 
 ## References
 
@@ -117,6 +117,7 @@ def adicTateSymbol (hℓ : IsUnit (ℓ : K)) :
 @[simp]
 theorem adicTateSymbol_symbol (hℓ : IsUnit (ℓ : K)) (a b : Kˣ) :
     adicTateSymbol ℓ K hℓ (SymbolGroup.symbol a b) = adicKummerCup ℓ K hℓ a b :=
+  -- by definition `adicTateSymbol` is the additive map underlying `SymbolGroup.lift`
   SymbolGroup.lift_symbol _ _ a b
 
 /-! ### Reduction to finite level -/
@@ -189,8 +190,8 @@ theorem explicitCoeff2_tateTwistTwoProj_adicKummerCup (hℓ : IsUnit (ℓ : K)) 
 /-- **The adic Tate symbol reduces to the Galois symbol** of every level `ℓʳ`: the reduction
 `H²(G_K, ℤ_ℓ(2)) → H²(G_K, μ_{ℓʳ}^{⊗2})` carries `h_K` to the degree-two Galois symbol modulo
 `ℓʳ`. -/
-theorem explicitCoeff2_tateTwistTwoProj_adicTateSymbol (hℓ : IsUnit (ℓ : K)) (r : ℕ)
-    (x : SymbolGroup K) :
+theorem explicitH2AddEquivContinuousCohomology_explicitCoeff2_adicTateSymbol
+    (hℓ : IsUnit (ℓ : K)) (r : ℕ) (x : SymbolGroup K) :
     explicitH2AddEquivContinuousCohomology (AbsoluteGaloisGroup K)
         (DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K (ℓ ^ r)) 2)
         (explicitCoeff2 (AbsoluteGaloisGroup K) (PadicTateTwistTwo ℓ (SeparableClosure K))

@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.Cyclotomic.CyclotomicCharacter
 public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.Algebra.Module.Torsion.TateModule
+public import TauCeti.RingTheory.RootsOfUnity.Action
 public import TauCeti.RingTheory.RootsOfUnity.TateModule
 import Mathlib.NumberTheory.Padics.ProperSpace
 import TauCeti.Data.Nat.Factorization.Basic
@@ -74,6 +75,7 @@ When all the `ℓ`-power roots of unity exist, each factor is noncanonically `�
 * `TauCeti.PadicTateTwist.galoisRepresentation_apply_eq_smul`: the Galois action is scalar
   multiplication by the cyclotomic character.
 * `TauCeti.PadicTateTwist.continuous_galoisRepresentation`: this action is jointly continuous.
+* `TauCeti.PadicTateTwist.proj_galois_smul`: the projections are Galois-equivariant.
 * `TauCeti.PadicTateTwist.galoisRepresentation_apply`: it is the action `σ • x` on the Tate module.
 * `TauCeti.PadicTateTwist.free_of_isDomain`, `TauCeti.PadicTateTwist.finite_of_isDomain`: over a
   domain, `ℤ_p(1)` is always a finitely generated free `ℤ_p`-module.
@@ -382,15 +384,20 @@ instance : DistribMulAction (K ≃ₐ[F] K) (PadicTateTwist p K) := inferInstanc
 /-- The Galois action on `ℤ_p(1)` is `ℤ_p`-linear. -/
 instance [Fact p.Prime] : SMulCommClass (K ≃ₐ[F] K) ℤ_[p] (PadicTateTwist p K) := inferInstance
 
+/-- The projection `ℤ_p(1) → μ_{p^n}` is Galois-equivariant. -/
+theorem proj_galois_smul (σ : K ≃ₐ[F] K) (x : PadicTateTwist p K) (n : ℕ) :
+    proj n (σ • x) = σ • proj n x :=
+  Additive.toMul.injective <| Subtype.ext <| by
+    rw [coe_proj, TateModule.coe_proj_smul, Additive.toMul_smul, Additive.toMul_smul,
+      rootsOfUnity.coe_smul, coe_proj]
+
 /-- **The Galois action on `ℤ_p(1)` is jointly continuous**, for every field extension `K/F`: the
 components are roots of unity, which are integral over `F`. -/
 instance : ContinuousSMul (K ≃ₐ[F] K) (PadicTateTwist p K) where
   continuous_smul := by
     rcases eq_or_ne p 0 with rfl | hp
-    · -- the transition maps are multiplication by `0`, so the Tate module is trivial
-      have : Subsingleton (PadicTateTwist 0 K) := ⟨fun x y ↦ TateModule.ext fun n ↦ by
-        rw [← TateModule.proj_succ x, ← TateModule.proj_succ y]
-        exact Subtype.ext <| by simp only [tateModuleTransition_apply, zero_smul]⟩
+    · have : Subsingleton (PadicTateTwist 0 K) :=
+        TateModule.subsingleton_of_pow_nsmul_eq_zero (N := 1) fun _ _ _ ↦ by simp
       exact continuous_const.congr fun _ ↦ Subsingleton.elim 0 _
     · refine (TateModule.continuous_map_apply (f := DistribSMul.toAddMonoidHom (Additive Kˣ))
         fun n x ↦ ?_).congr fun q ↦ (TateModule.smul_eq_map q.1 q.2).symm
@@ -415,6 +422,7 @@ def galoisRepresentation : Representation ℤ_[p] (K ≃ₐ[F] K) (PadicTateTwis
 
 /-- The Galois representation on `ℤ_p(1)` is the action on the Tate module induced by the action of
 field automorphisms on `Kˣ`. -/
+@[simp]
 theorem galoisRepresentation_apply (σ : K ≃ₐ[F] K) (x : PadicTateTwist p K) :
     galoisRepresentation (p := p) (F := F) σ x = σ • x :=
   (rfl)
@@ -438,7 +446,6 @@ theorem smul_eq_cyclotomicCharacter_smul (σ : K ≃ₐ[F] K) (x : PadicTateTwis
 
 /-- The Galois representation on `ℤ_p(1)` is scalar multiplication by the `p`-adic cyclotomic
 character. -/
-@[simp]
 theorem galoisRepresentation_apply_eq_smul
     (σ : K ≃ₐ[F] K) (x : PadicTateTwist p K) :
     galoisRepresentation (p := p) (F := F) σ x =

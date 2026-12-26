@@ -81,7 +81,7 @@ theorem adicKummerMap_eq_mk (hℓ : IsUnit (ℓ : K)) {α : ℕ → UnitsCoeff K
     (adicKummerMap ℓ K hℓ a).toAdd =
       (tateKummerCocycle hα (h0 ▸ (baseUnitsEquivInvariants K (.ofMul a)).property) :
         H1 (AbsoluteGaloisGroup K) (PadicTateTwist ℓ (SeparableClosure K))) :=
-  tateKummerMap_eq_mk _ hα _ h0
+  (toAdd_adicKummerMap hℓ a).trans (tateKummerMap_eq_mk _ hα _ h0)
 
 /-- The projection `ℤ_ℓ(1) → μ_{ℓʳ}`, followed by the inclusion of `μ_{ℓʳ}` in `(Kˢ)ˣ`, is the
 `r`-th component of a point of the Tate module. -/
@@ -90,21 +90,13 @@ theorem kummerCoeffIncl_padicTateTwistProj (r : ℕ) (x : PadicTateTwist ℓ (Se
     kummerCoeffIncl K (ℓ ^ r) (PadicTateTwist.proj r x) = (TateModule.proj r x : UnitsCoeff K) :=
   Additive.toMul.injective <| by rw [toMul_kummerCoeffIncl, PadicTateTwist.coe_proj]
 
--- `PadicTateTwist.proj_galoisRepresentation` is not used here, since `ℓ` need not be prime
-private theorem proj_smul_absoluteGaloisGroup (r : ℕ) (g : AbsoluteGaloisGroup K)
-    (x : PadicTateTwist ℓ (SeparableClosure K)) :
-    (PadicTateTwist.proj r (g • x) : KummerCoeff K (ℓ ^ r)) = g • PadicTateTwist.proj r x :=
-  kummerCoeffIncl_injective K _ <| by
-    rw [kummerCoeffIncl_padicTateTwistProj, TateModule.coe_proj_smul, kummerCoeffIncl_equivariant,
-      kummerCoeffIncl_padicTateTwistProj]
-
 variable (ℓ K) in
 /-- The `G_K`-equivariant projection `ℤ_ℓ(1) → μ_{ℓʳ}`. -/
 def tateTwistProj (r : ℕ) :
     PadicTateTwist ℓ (SeparableClosure K) →+[AbsoluteGaloisGroup K] KummerCoeff K (ℓ ^ r) :=
   { PadicTateTwist.proj r with
     -- the underlying function of the additive map is `PadicTateTwist.proj r`
-    map_smul' := proj_smul_absoluteGaloisGroup r }
+    map_smul' := fun g x ↦ PadicTateTwist.proj_galois_smul g x r }
 
 @[simp]
 theorem tateTwistProj_apply (r : ℕ) (x : PadicTateTwist ℓ (SeparableClosure K)) :
