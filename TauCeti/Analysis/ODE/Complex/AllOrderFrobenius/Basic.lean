@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Calculus.EulerDeriv.Basic
+public import TauCeti.Analysis.Calculus.EulerDeriv.Shifted
 public import TauCeti.Analysis.ODE.Complex.LinearSystem
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Topology.Algebra.Module.FiniteDimension
@@ -25,24 +25,6 @@ open Complex Filter Finset FormalMultilinearSeries Topology
 open scoped BigOperators ENNReal NNReal
 
 namespace TauCeti
-
-/-- Iteration of the shifted Euler operator `α + θ`, acting on the holomorphic Frobenius
-factor after `q^α` has been removed. -/
-def shiftedIteratedEulerDeriv (α : ℂ) : ℕ → (ℂ → ℂ) → ℂ → ℂ
-  | 0, f => f
-  | n + 1, f => fun q ↦
-      α * shiftedIteratedEulerDeriv α n f q +
-        q * deriv (shiftedIteratedEulerDeriv α n f) q
-
-/-- The zeroth shifted Euler iterate is the original function. -/
-@[simp] theorem shiftedIteratedEulerDeriv_zero (α : ℂ) (f : ℂ → ℂ) :
-    shiftedIteratedEulerDeriv α 0 f = f := by simp only [shiftedIteratedEulerDeriv]
-
-@[simp] theorem shiftedIteratedEulerDeriv_succ (α : ℂ) (n : ℕ) (f : ℂ → ℂ) (q : ℂ) :
-    shiftedIteratedEulerDeriv α (n + 1) f q =
-      α * shiftedIteratedEulerDeriv α n f q +
-        q * deriv (shiftedIteratedEulerDeriv α n f) q := by
-  simp only [shiftedIteratedEulerDeriv]
 
 /-- A monic scalar Euler differential operator of order `s`. -/
 def scalarEulerOperator (s : ℕ) (u : Fin s → ℂ → ℂ) (f : ℂ → ℂ) (q : ℂ) : ℂ :=
@@ -64,7 +46,7 @@ theorem eulerJet_apply (s : ℕ) (f : ℂ → ℂ) (q : ℂ) (d : Fin s) :
     eulerJet s f q d = (TauCeti.eulerDeriv^[d]) f q := by simp only [eulerJet]
 
 /-- The constant shift part of the ordinary first-order system for Euler jets. -/
-noncomputable def eulerJetShift (s : ℕ) : (Fin s → ℂ) →L[ℂ] (Fin s → ℂ) :=
+private noncomputable def eulerJetShift (s : ℕ) : (Fin s → ℂ) →L[ℂ] (Fin s → ℂ) :=
   ({ toFun := fun v d ↦ if h : d.val + 1 < s then v ⟨d.val + 1, h⟩ else 0,
       map_add' := by
         intro v w
@@ -78,7 +60,7 @@ noncomputable def eulerJetShift (s : ℕ) : (Fin s → ℂ) →L[ℂ] (Fin s →
         split_ifs <;> simp } : (Fin s → ℂ) →ₗ[ℂ] (Fin s → ℂ)).toContinuousLinearMap
 
 /-- The constant map inserting one coordinate into the final Euler-jet slot. -/
-noncomputable def eulerJetLast (s : ℕ) (j : Fin s) :
+private noncomputable def eulerJetLast (s : ℕ) (j : Fin s) :
     (Fin s → ℂ) →L[ℂ] (Fin s → ℂ) :=
   ({ toFun := fun v d ↦ if d.val + 1 = s then v j else 0,
       map_add' := by
@@ -157,7 +139,24 @@ theorem hasDerivAt_eulerJet_of_scalarEulerOperator_eq_zero {s : ℕ} {u : Fin s 
 theorem differentiableOn_eulerJet {s : ℕ} {f : ℂ → ℂ} {Ω : Set ℂ}
     (hf : ∀ d : Fin s, DifferentiableOn ℂ ((TauCeti.eulerDeriv^[d]) f) Ω) :
     DifferentiableOn ℂ (eulerJet s f) Ω := by
-  exact differentiableOn_pi.mpr hf
+  apply differentiableOn_pi.mpr
+  intro d
+  simpa only [eulerJet_apply] using hf d
+
+/-- Homogeneous companion-system solutions with the same initial value agree on an open
+preconnected domain when the companion operator is analytic at the initial point. -/
+theorem eqOn_of_hasDerivAt_eulerCompanionSystem {s : ℕ} {u : Fin s → ℂ → ℂ}
+    {v w : ℂ → Fin s → ℂ} {Ω : Set ℂ} {q₀ : ℂ}
+    (hΩ : IsOpen Ω) (hΩc : IsPreconnected Ω) (hq₀ : q₀ ∈ Ω)
+    (hA : AnalyticAt ℂ (eulerCompanionSystem s u) q₀)
+    (hv : DifferentiableOn ℂ v Ω) (hw : DifferentiableOn ℂ w Ω)
+    (hvode : ∀ᶠ q in 𝓝 q₀, HasDerivAt v (eulerCompanionSystem s u q (v q)) q)
+    (hwode : ∀ᶠ q in 𝓝 q₀, HasDerivAt w (eulerCompanionSystem s u q (w q)) q)
+    (h₀ : v q₀ = w q₀) : Set.EqOn v w Ω := by
+  apply eqOn_of_hasDerivAt_clm_apply_add (b := fun _ ↦ 0) hΩ hΩc hq₀ hA hv hw
+  · exact hvode.mono fun q hq ↦ by simpa only [add_zero] using hq
+  · exact hwode.mono fun q hq ↦ by simpa only [add_zero] using hq
+  · exact h₀
 
 /-- On an open preconnected ordinary domain, two scalar Euler solutions with the same initial
 Euler jets agree everywhere.  This is the scalar-to-system adapter consuming the native complex
@@ -187,16 +186,10 @@ theorem eqOn_of_scalarEulerOperator_eq_zero {s : ℕ}
     Filter.eventually_of_mem (hΩ.mem_nhds hq₀) fun q hq ↦
       hasDerivAt_eulerJet_of_scalarEulerOperator_eq_zero (hordinary q hq)
         (fun d ↦ (hg d q hq).differentiableAt (hΩ.mem_nhds hq)) (hgeq q hq)
-  have hfode' : ∀ᶠ q in 𝓝 q₀, HasDerivAt (eulerJet s f)
-      (eulerCompanionSystem s u q (eulerJet s f q) + (fun _ : ℂ ↦ (0 : Fin s → ℂ)) q) q :=
-    hfode.mono fun q hq ↦ by simpa using hq
-  have hgode' : ∀ᶠ q in 𝓝 q₀, HasDerivAt (eulerJet s g)
-      (eulerCompanionSystem s u q (eulerJet s g q) + (fun _ : ℂ ↦ (0 : Fin s → ℂ)) q) q :=
-    hgode.mono fun q hq ↦ by simpa using hq
-  have hjets := eqOn_of_hasDerivAt_clm_apply_add hΩ hΩc hq₀
+  have hjets := eqOn_of_hasDerivAt_eulerCompanionSystem hΩ hΩc hq₀
     (analyticAt_eulerCompanionSystem (hordinary q₀ hq₀) hu)
     (differentiableOn_eulerJet hf) (differentiableOn_eulerJet hg)
-    hfode' hgode' hjet
+    hfode hgode hjet
   intro q hq
   have hzero := congrFun (hjets hq) (⟨0, hs⟩ : Fin s)
   simpa [eulerJet] using hzero

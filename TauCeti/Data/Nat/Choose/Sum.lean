@@ -344,10 +344,10 @@ theorem one_add_mul_sum_range_add_choose_le (n m : ℕ) :
     _ = (n + m + 1).choose (m + 1) * (m + 1) := by ring
     _ = (n + 1) * (n + 1 + m).choose m := h2
 
-/-- A nonnegative ordered-field multiple of a hockey-stick sum is absorbed by the next binomial
+/-- A nonnegative ordered-ring multiple of a hockey-stick sum is absorbed by the next binomial
 coefficient whenever its scalar coefficient is at most `m`. -/
-theorem mul_sum_range_add_choose_le {K : Type*} [Field K] [LinearOrder K]
-    [IsStrictOrderedRing K] [CharZero K]
+theorem mul_sum_range_add_choose_le {K : Type*} [CommRing K] [LinearOrder K]
+    [IsStrictOrderedRing K]
     {C B : K} {m n : ℕ} (hB : 0 ≤ B) (hm : C ≤ m) :
     C * ∑ k ∈ range (n + 1), B * ((k + m).choose m : K) ≤
       (n + 1) * (B * ((n + 1 + m).choose m : K)) := by

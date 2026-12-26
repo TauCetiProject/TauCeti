@@ -101,7 +101,7 @@ noncomputable def frobeniusEulerJetBasis {s : ℕ} {u : Fin s → ℕ → ℂ}
     (i : Fin s) :
     frobeniusEulerJetBasis hdet i = eulerJet s (frobeniusSlitSolution s u (a i)) q := by
   simp only [frobeniusEulerJetBasis, coe_basisOfPiSpaceOfLinearIndependent]
-  rfl
+  exact frobeniusEulerJetMatrix_row s u a q i
 
 /-- Constant linear combinations of Frobenius Euler jets are differentiable on the ordinary
 coefficient domain. -/
@@ -115,7 +115,8 @@ private theorem differentiableOn_frobeniusEulerJet_combination {s : ℕ}
   apply DifferentiableOn.fun_sum
   intro i _
   exact (differentiableOn_eulerJet fun d ↦
-    differentiableOn_eulerDeriv_iterate_frobeniusSlitSolution hU hΩS hΩr i d).const_smul (c i)
+    differentiableOn_eulerDeriv_iterate_frobeniusSlitSolution
+      hU hΩS hΩr (hU i).r_pos d).const_smul (c i)
 
 /-- Constant linear combinations of Frobenius Euler jets solve the same companion system. -/
 private theorem hasDerivAt_frobeniusEulerJet_combination {s : ℕ}
@@ -133,7 +134,7 @@ private theorem hasDerivAt_frobeniusEulerJet_combination {s : ℕ}
           (eulerJet s (frobeniusSlitSolution s u (a i)) q)) q :=
     hasDerivAt_eulerJet_of_scalarEulerOperator_eq_zero (slitPlane_ne_zero (hΩS hq))
       (fun d ↦ (differentiableOn_eulerDeriv_iterate_frobeniusSlitSolution
-        hU hΩS hΩr i d q hq).differentiableAt (hΩ.mem_nhds hq))
+        hU hΩS hΩr (hU i).r_pos d q hq).differentiableAt (hΩ.mem_nhds hq))
       (scalarEulerOperator_frobeniusSlitSolution_eq_zero hroots hnr hU i
         (hΩS hq) (hΩr q hq))
   have hsum := HasDerivAt.fun_sum fun i (_ : i ∈ Finset.univ) ↦
@@ -162,18 +163,18 @@ private theorem eqOn_zero_frobeniusEulerJet_combination {s : ℕ}
   have hvode (q : ℂ) (hq : q ∈ Ω) :
       HasDerivAt v (eulerCompanionSystem s U q (v q)) q :=
     hasDerivAt_frobeniusEulerJet_combination hroots hnr hU hΩ hΩS hΩr c q hq
-  have hvode' : ∀ᶠ q in 𝓝 q₀, HasDerivAt v
-      (eulerCompanionSystem s U q (v q) + (fun _ : ℂ ↦ (0 : Fin s → ℂ)) q) q :=
-    Filter.eventually_of_mem (hΩ.mem_nhds hq₀) fun q hq ↦ by simpa using hvode q hq
+  have hvode₀ : ∀ᶠ q in 𝓝 q₀, HasDerivAt v
+      (eulerCompanionSystem s U q (v q)) q :=
+    Filter.eventually_of_mem (hΩ.mem_nhds hq₀) fun q hq ↦ hvode q hq
   have hzeroode : ∀ᶠ q in 𝓝 q₀, HasDerivAt (fun _ : ℂ ↦ (0 : Fin s → ℂ))
-      (eulerCompanionSystem s U q 0 + (fun _ : ℂ ↦ (0 : Fin s → ℂ)) q) q := by
+      (eulerCompanionSystem s U q 0) q := by
     filter_upwards with q
-    simpa using hasDerivAt_const q (0 : Fin s → ℂ)
-  apply eqOn_of_hasDerivAt_clm_apply_add hΩ hΩc hq₀
+    simpa only [map_zero] using hasDerivAt_const q (0 : Fin s → ℂ)
+  apply eqOn_of_hasDerivAt_eulerCompanionSystem hΩ hΩc hq₀
     (analyticAt_eulerCompanionSystem (hordinary q₀ hq₀)
       (fun j ↦ (hU j).analyticAt_of_mem (mem_eball_zero_iff.mpr (hΩr q₀ hq₀))))
-    hvdiff (differentiableOn_const (c := (0 : Fin s → ℂ))) hvode' hzeroode
-  simpa [v] using hzero
+    hvdiff (differentiableOn_const (c := (0 : Fin s → ℂ))) hvode₀ hzeroode
+  simpa only [v] using hzero
 
 /-- Invertibility of the Frobenius jet matrix propagates from one point to every point of the
 same open preconnected ordinary slit domain. -/
@@ -268,9 +269,8 @@ theorem existsUnique_frobeniusEulerJet_expansion {s : ℕ}
   let c : Fin s → ℂ := b.repr (eulerJet s y q₀)
   let v : ℂ → Fin s → ℂ := fun q ↦
     ∑ i : Fin s, c i • eulerJet s (frobeniusSlitSolution s u (a i)) q
-  have hb (i : Fin s) : b i = eulerJet s (frobeniusSlitSolution s u (a i)) q₀ := by
-    simp only [b, frobeniusEulerJetBasis, coe_basisOfPiSpaceOfLinearIndependent]
-    exact frobeniusEulerJetMatrix_row s u a q₀ i
+  have hb (i : Fin s) : b i = eulerJet s (frobeniusSlitSolution s u (a i)) q₀ :=
+    frobeniusEulerJetBasis_apply hdet i
   have hvdiff : DifferentiableOn ℂ v Ω :=
     differentiableOn_frobeniusEulerJet_combination hU hΩS hΩr c
   have hordinary (q : ℂ) (hq : q ∈ Ω) : q ≠ 0 := slitPlane_ne_zero (hΩS hq)
@@ -288,17 +288,17 @@ theorem existsUnique_frobeniusEulerJet_expansion {s : ℕ}
         intro i _
         rw [hb]
       _ = eulerJet s y q₀ := b.sum_repr _
-  have hyode' : ∀ᶠ q in 𝓝 q₀, HasDerivAt (eulerJet s y)
-      (eulerCompanionSystem s U q (eulerJet s y q) + (fun _ : ℂ ↦ (0 : Fin s → ℂ)) q) q :=
-    Filter.eventually_of_mem (hΩ.mem_nhds hq₀) fun q hq ↦ by simpa using hyode q hq
-  have hvode' : ∀ᶠ q in 𝓝 q₀, HasDerivAt v
-      (eulerCompanionSystem s U q (v q) + (fun _ : ℂ ↦ (0 : Fin s → ℂ)) q) q :=
-    Filter.eventually_of_mem (hΩ.mem_nhds hq₀) fun q hq ↦ by simpa using hvode q hq
+  have hyode₀ : ∀ᶠ q in 𝓝 q₀, HasDerivAt (eulerJet s y)
+      (eulerCompanionSystem s U q (eulerJet s y q)) q :=
+    Filter.eventually_of_mem (hΩ.mem_nhds hq₀) fun q hq ↦ hyode q hq
+  have hvode₀ : ∀ᶠ q in 𝓝 q₀, HasDerivAt v
+      (eulerCompanionSystem s U q (v q)) q :=
+    Filter.eventually_of_mem (hΩ.mem_nhds hq₀) fun q hq ↦ hvode q hq
   have hexp : Set.EqOn (eulerJet s y) v Ω :=
-    eqOn_of_hasDerivAt_clm_apply_add hΩ hΩc hq₀
+    eqOn_of_hasDerivAt_eulerCompanionSystem hΩ hΩc hq₀
       (analyticAt_eulerCompanionSystem (hordinary q₀ hq₀)
         (fun j ↦ (hU j).analyticAt_of_mem (mem_eball_zero_iff.mpr (hΩr q₀ hq₀))))
-      (differentiableOn_eulerJet hy) hvdiff hyode' hvode' hv₀.symm
+      (differentiableOn_eulerJet hy) hvdiff hyode₀ hvode₀ hv₀.symm
   refine ⟨c, hexp, fun c' hc' ↦ ?_⟩
   have hc'b : ∑ i : Fin s, c' i • b i = eulerJet s y q₀ := by
     calc

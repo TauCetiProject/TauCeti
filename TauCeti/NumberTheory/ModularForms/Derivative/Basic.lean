@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.ModularForms.Derivative
+import TauCeti.Analysis.Complex.Periodic.Basic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Cusp.Coordinate
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 
@@ -25,7 +26,7 @@ of holomorphic functions.
 
 public section
 noncomputable section
-open UpperHalfPlane ModularForm Derivative
+open UpperHalfPlane ModularForm Derivative Complex Filter
 open scoped Manifold Topology
 namespace TauCeti.SerreDerivative
 
@@ -124,5 +125,63 @@ theorem normalizedDerivOfComplex_sum {ι : Type*} (s : Finset ι) {G : ι → �
       Derivative.normalizedDerivOfComplex_add _ _ hG.1 (MDifferentiable.sum hG.2), ih hG.2]
 
 end TauCeti.UpperHalfPlane
+
+namespace TauCeti
+
+open Complex Filter Topology UpperHalfPlane
+
+/-- The canonical logarithmic covering coordinate of the upper half-plane. -/
+def cuspLogCoordinate (τ : ℍ) : ℂ := 2 * Real.pi * I * (τ : ℂ)
+
+/-- Evaluation of the width-one logarithmic cusp coordinate. -/
+theorem cuspLogCoordinate_apply (τ : ℍ) :
+    cuspLogCoordinate τ = 2 * Real.pi * I * (τ : ℂ) := by
+  simp only [cuspLogCoordinate]
+
+@[simp]
+theorem exp_cuspLogCoordinate (τ : ℍ) :
+    Complex.exp (cuspLogCoordinate τ) = Function.Periodic.qParam 1 τ := by
+  simp [cuspLogCoordinate, Function.Periodic.qParam]
+
+end TauCeti
+
+namespace DifferentiableAt
+
+/-- Mathlib's normalized derivative becomes the Euler derivative after the width-one cusp
+coordinate change. -/
+theorem normalizedDerivOfComplex_comp_qParam {f : ℂ → ℂ} {τ : ℍ}
+    (hf : DifferentiableAt ℂ f (Function.Periodic.qParam 1 τ)) :
+    Derivative.normalizedDerivOfComplex
+        (fun z : ℍ ↦ f (Function.Periodic.qParam 1 z)) τ =
+      Function.Periodic.qParam 1 τ * deriv f (Function.Periodic.qParam 1 τ) := by
+  have hlocal :
+      ((fun z : ℍ ↦ f (Function.Periodic.qParam 1 z)) ∘ ofComplex) =ᶠ[𝓝 (τ : ℂ)]
+        f ∘ Function.Periodic.qParam 1 := by
+    filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds τ.im_pos] with z hz
+    simp [Function.Periodic.qParam, ofComplex_apply_of_im_pos hz]
+  have hq := TauCeti.Periodic.hasDerivAt_qParam 1 (τ : ℂ)
+  rw [Derivative.normalizedDerivOfComplex, hlocal.deriv_eq,
+    (hf.hasDerivAt.comp (τ : ℂ) hq).deriv]
+  field_simp
+  simp
+
+/-- In the canonical logarithmic coordinate, Mathlib's normalized derivative is the ordinary
+complex derivative. -/
+theorem normalizedDerivOfComplex_comp_cuspLogCoordinate {g : ℂ → ℂ} {τ : ℍ}
+    (hg : DifferentiableAt ℂ g (TauCeti.cuspLogCoordinate τ)) :
+    Derivative.normalizedDerivOfComplex (fun z : ℍ ↦ g (TauCeti.cuspLogCoordinate z)) τ =
+      deriv g (TauCeti.cuspLogCoordinate τ) := by
+  have hlocal : ((fun z : ℍ ↦ g (TauCeti.cuspLogCoordinate z)) ∘ ofComplex) =ᶠ[𝓝 (τ : ℂ)]
+      g ∘ fun z : ℂ ↦ 2 * Real.pi * I * z := by
+    filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds τ.im_pos] with z hz
+    simp [TauCeti.cuspLogCoordinate_apply, ofComplex_apply_of_im_pos hz]
+  have hc : HasDerivAt (fun z : ℂ ↦ 2 * Real.pi * I * z) (2 * Real.pi * I) τ := by
+    convert (hasDerivAt_id (τ : ℂ)).const_mul (2 * Real.pi * I) using 1 <;> simp
+  rw [Derivative.normalizedDerivOfComplex, hlocal.deriv_eq,
+    (hg.hasDerivAt.comp (τ : ℂ) hc).deriv]
+  field_simp
+
+end DifferentiableAt
+
 
 end
