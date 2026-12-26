@@ -39,6 +39,10 @@ sits *inside* the derived ideal and the two are not complementary.
   `TauCeti.slIdeal_toLieSubalgebra_eq_sl` identifies the two.
 * `TauCeti.traceLieCharacter R n`: the trace `gl n R → R`, as a Lie algebra homomorphism; its
   kernel is `TauCeti.slIdeal R n` (`TauCeti.ker_traceLieCharacter`).
+* `TauCeti.glTraceTwistHom`: the trace twist `X ↦ f X + c · tr(X) · 1` of a representation
+  `f : gl n → A` in an associative algebra.
+* `TauCeti.slProjection`: the projection of `gl n R` onto `sl n R` along the scalar matrices, a
+  morphism of Lie algebras, when `Fintype.card n` is invertible in `R`.
 
 ## Main results
 
@@ -382,6 +386,62 @@ theorem exists_sl_add_smul_one_eq
         rw [← derivedSeries_one_toLieSubalgebra_eq_sl R n]
         exact hX
       exact ⟨⟨X, hXsl⟩, r, (add_comm X (r • 1)).trans hZX⟩
+
+/-- **The trace twist of a representation** `f : gl n → A` in an associative algebra by a scalar
+`c`: the map `X ↦ f X + c · tr(X) · 1`. It is again a Lie algebra homomorphism because the trace
+kills every commutator and `1` is central. -/
+def glTraceTwistHom {A : Type*} [Ring A] [Algebra R A] (f : Matrix n n R →ₗ⁅R⁆ A) (c : R) :
+    Matrix n n R →ₗ⁅R⁆ A where
+  toFun X := f X + (c * X.trace) • 1
+  map_add' X Y := by
+    simp only [map_add, trace_add, mul_add, add_smul]
+    abel
+  map_smul' r X := by
+    simp only [map_smul, trace_smul, smul_eq_mul, RingHom.id_apply, smul_add, smul_smul,
+      mul_left_comm r c]
+  map_lie' {X Y} := by
+    rw [LieAlgebra.matrix_trace_commutator_zero, mul_zero, zero_smul, add_zero, LieHom.map_lie]
+    simp only [LieRing.of_associative_ring_bracket, add_mul, mul_add, smul_mul_assoc,
+      mul_smul_comm, one_mul, mul_one]
+    module
+
+@[simp]
+theorem glTraceTwistHom_apply {A : Type*} [Ring A] [Algebra R A] (f : Matrix n n R →ₗ⁅R⁆ A)
+    (c : R) (X : Matrix n n R) : glTraceTwistHom f c X = f X + (c * X.trace) • 1 :=
+  (rfl)
+
+variable (R n) in
+/-- The projection `A ↦ A - (tr A / card n) • 1` of `gl n R` onto `sl n R` along the scalar
+matrices, for `Fintype.card n` invertible in `R`. It is a morphism of Lie algebras, the trace twist
+`TauCeti.glTraceTwistHom` of the identity by `-1 / card n`. -/
+def slProjection [Invertible (Fintype.card n : R)] :
+    Matrix n n R →ₗ⁅R⁆ LieAlgebra.SpecialLinear.sl n R where
+  toLinearMap := (glTraceTwistHom LieHom.id (-⅟(Fintype.card n : R))).toLinearMap.codRestrict
+    (LieAlgebra.SpecialLinear.sl n R).toSubmodule fun A ↦ by
+      simp [LieAlgebra.SpecialLinear.mem_sl_iff, mul_comm _ A.trace]
+  -- the bracket and the map are computed in `Matrix n n R`, by definition of `sl n R`
+  map_lie' {A B} := Subtype.ext (LieHom.map_lie (glTraceTwistHom LieHom.id _) A B)
+
+/-- The projection of `A` onto `sl n R` is `A - (tr A / card n) • 1`. -/
+@[simp]
+theorem coe_slProjection [Invertible (Fintype.card n : R)] (A : Matrix n n R) :
+    (slProjection R n A : Matrix n n R) = A - (⅟(Fintype.card n : R) * A.trace) • 1 :=
+  -- by definition the projection is the trace twist of the identity, with values in `sl n R`
+  (glTraceTwistHom_apply LieHom.id (-⅟(Fintype.card n : R)) A).trans (by simp [sub_eq_add_neg])
+
+/-- The projection onto `sl n R` fixes `sl n R`. -/
+@[simp]
+theorem slProjection_coe [Invertible (Fintype.card n : R)] (A : LieAlgebra.SpecialLinear.sl n R) :
+    slProjection R n A = A := by
+  ext : 1
+  simp [LieAlgebra.SpecialLinear.mem_sl_iff.1 A.property]
+
+/-- The projection onto `sl n R` kills the identity matrix. -/
+@[simp]
+theorem slProjection_one [Invertible (Fintype.card n : R)] :
+    slProjection R n (1 : Matrix n n R) = 0 := by
+  ext : 1
+  simp [Matrix.trace_one]
 
 variable (R n) in
 /-- `gl n R` is not perfect: for nonempty `n` over a nontrivial ring its derived ideal misses the

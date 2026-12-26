@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import TauCeti.Analysis.SierpinskiGasket.EdgeDecomposition
-public import TauCeti.Analysis.SierpinskiGasket.Energy
+public import TauCeti.Analysis.SierpinskiGasket.Energy.Basic
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.QuadraticForm
 
 /-!

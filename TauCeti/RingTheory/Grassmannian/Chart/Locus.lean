@@ -9,9 +9,11 @@ public import TauCeti.RingTheory.FittingIdeal.Basic
 public import TauCeti.RingTheory.Grassmannian.Chart.Basic
 public import TauCeti.RingTheory.Grassmannian.Columns
 
+import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.FittingIdeal.BaseChange
 import TauCeti.RingTheory.Flat.Generators
+import TauCeti.RingTheory.LocalRing.Module
 
 /-!
 # The standard charts of the Grassmannian are open and cover it
@@ -62,6 +64,9 @@ and the cokernel at the corresponding family vanishes at `m`.
   of a finite free module in terms of columns.
 * `Module.Grassmannian.exists_ofColumns_eq`: over a local ring, every point of
   `G(k, A ⊗[R] R^ι; A)` is given by the columns of a matrix.
+* `Module.Grassmannian.exists_toSubmodule_le_of_isLocalHom`: a point of the Grassmannian of `K^ι`
+  over a local ring `K` lifts along any ring homomorphism `A → K` that reflects units, inside any
+  submodule of `A^ι` whose image contains it.
 * `Module.Grassmannian.iSup_chartLocus_tmul_eq_top`: **the charts cover**; for every
   `N ∈ G(k, A ⊗[R] M; A)` the chart loci at all `x : Fin k → M` generate the unit ideal of `A`.
 
@@ -215,6 +220,94 @@ theorem exists_ofColumns_eq [IsLocalRing A] {ι : Type*} [Fintype ι] (N : G(k, 
     rw [Basis.span_eq, sup_top_eq])
   obtain ⟨U, hU, h, -⟩ := exists_ofColumns_eq_of_mem_chart hy
   exact ⟨U, hU, h⟩
+
+/-- Let `f : A → K` be a ring homomorphism that reflects units, let `s` be a set of indices, and let
+`v l`, for `l ∉ s`, be vectors of `A^ι` whose images in `K^ι` agree with the standard basis vectors
+`e_l` up to combinations of the `e_j`, `j ∈ s`. If `f` is surjective or `s` contains all indices,
+then the `v l` and the standard basis vectors `e_l`, `l ∈ s`, span `A^ι`. -/
+private theorem span_range_ite_eq_top {K ι : Type*} [CommRing K] [Finite ι]
+    [DecidableEq ι] (f : A →+* K) [IsLocalHom f] {s : Set ι} [DecidablePred (· ∈ s)]
+    (hf : ∀ l ∉ s, Function.Surjective f) {v : ι → ι → A}
+    (hv : ∀ l ∉ s, Pi.single l 1 - f ∘ v l ∈
+      Submodule.span K ((fun j ↦ Pi.single j 1) '' s)) :
+    Submodule.span A (Set.range fun l ↦ if l ∈ s then Pi.single l 1 else v l) = ⊤ := by
+  by_cases hall : ∀ l, l ∈ s
+  · simp only [hall, ite_true]
+    exact (congrArg _ (congrArg _ (funext fun l ↦ by simp))).trans (Pi.basisFun A ι).span_eq
+  push Not at hall
+  obtain ⟨l₀, hl₀⟩ := hall
+  refine f.span_range_eq_top_of_span_range_comp_eq_top (hf l₀ hl₀) (top_le_iff.1 ?_)
+  set P := Submodule.span K (Set.range fun l ↦ f ∘ if l ∈ s then Pi.single l 1 else v l)
+  have hmem (l) (hl : l ∈ s) : (Pi.single l 1 : ι → K) ∈ P :=
+    Submodule.subset_span ⟨l, by ext i; simp [hl, Pi.single_apply, apply_ite f]⟩
+  rw [← (Pi.basisFun K ι).span_eq, Submodule.span_le]
+  rintro _ ⟨l, rfl⟩
+  rw [Pi.basisFun_apply, SetLike.mem_coe]
+  by_cases hl : l ∈ s
+  · exact hmem l hl
+  · rw [← sub_add_cancel (Pi.single l 1) (f ∘ v l)]
+    refine add_mem (Submodule.span_le.2 ?_ (hv l hl)) (Submodule.subset_span ⟨l, by simp [hl]⟩)
+    rintro _ ⟨j, hj, rfl⟩
+    exact hmem j hj
+
+/-- **Lifting points along a homomorphism that reflects units.** Let `f : A → K` be a ring
+homomorphism to a local ring that reflects units, for instance the residue map of a local ring. If
+every vector of a point `N` of the Grassmannian of `K^ι` is the image of a vector of a submodule `F`
+of `A^ι`, then `N` lifts to a point `M` of the Grassmannian of `A^ι` that is contained in `F`. -/
+theorem exists_toSubmodule_le_of_isLocalHom {K ι : Type*} [CommRing K] [IsLocalRing K] [Finite ι]
+    (f : A →+* K) [IsLocalHom f] (N : G(k, ι → K; K))
+    {F : Submodule A (ι → A)} (hF : ∀ x ∈ N.toSubmodule, ∃ y ∈ F, f ∘ y = x) :
+    ∃ M : G(k, ι → A; A), M.toSubmodule ≤ F ∧ ∀ y ∈ M.toSubmodule, f ∘ y ∈ N.toSubmodule := by
+  classical
+  cases nonempty_fintype ι
+  have := f.domain_nontrivial
+  -- `N` is the kernel of a linear map `ψ` that sends `k` of the standard basis vectors to a basis
+  obtain ⟨y, hy⟩ := N.exists_mem_chart_of_isLocalRing (Pi.basisFun K ι) (by
+    rw [Basis.span_eq, sup_top_eq])
+  obtain ⟨⟨ψ, hψ⟩, hψN⟩ : ∃ ψ, (chartEquiv K _).symm ψ = ⟨N, hy⟩ :=
+    (chartEquiv K _).symm.surjective _
+  have hker (x : ι → K) : ψ x = 0 ↔ x ∈ N.toSubmodule := by
+    rw [← LinearMap.mem_ker, ← toSubmodule_chartEquiv_symm_apply _ ⟨ψ, hψ⟩, hψN]
+  simp only [Function.comp_apply, Pi.basisFun_apply] at hψ
+  have hyinj : Function.Injective y := fun i j hij ↦ by
+    by_contra h
+    simpa [hij, hψ, h] using congr_fun (hψ i) i
+  -- the other standard basis vectors, corrected by a combination of these, lie in `N`
+  let u (l : ι) : ι → K := ∑ j, ψ (Pi.single l 1) j • Pi.single (y j) 1
+  have hu (l : ι) : Pi.single l 1 - u l ∈ N.toSubmodule := by
+    rw [← hker]
+    ext j
+    simp [u, hψ, Finset.sum_apply, Pi.single_apply]
+  choose v hvF hv using fun l ↦ hF _ (hu l)
+  have hspan := span_range_ite_eq_top f (s := Set.range y) (v := v) (fun l hl c ↦ by
+      -- the `l`th coordinate of `e_l - u l` is `1`
+      obtain ⟨x, -, hx⟩ := hF _ (N.toSubmodule.smul_mem c (hu l))
+      exact ⟨x l, (congr_fun hx l).trans
+        (by simp [u, show ∀ j, l ≠ y j from fun j h ↦ hl ⟨j, h.symm⟩])⟩) fun l _ ↦ by
+    rw [hv, sub_sub_cancel]
+    exact sum_mem fun j _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, ⟨j, rfl⟩, rfl⟩)
+  let B : Basis ι A (ι → A) := .mk
+    (linearIndependent_of_top_le_span_of_card_eq_finrank hspan.ge
+      (finrank_fintype_fun_eq_card A).symm) hspan.ge
+  let φ : (ι → A) →ₗ[A] Fin k → A := LinearMap.pi fun j ↦ B.coord (y j)
+  have hφ : Function.Surjective φ := fun x ↦
+    ⟨∑ j, x j • B (y j), funext fun i ↦ by simp [φ, Finsupp.single_apply, hyinj.eq_iff]⟩
+  have hφv (x : ι → A) (hx : φ x = 0) : x = ∑ l, B.repr x l • v l := by
+    conv_lhs => rw [← B.sum_repr x]
+    refine Finset.sum_congr rfl fun l _ ↦ ?_
+    by_cases hl : l ∈ Set.range y
+    · obtain ⟨j, rfl⟩ := hl
+      have hxj : B.repr x (y j) = 0 := by
+        simpa only [φ, LinearMap.pi_apply, Basis.coord_apply, Pi.zero_apply] using congr_fun hx j
+      rw [hxj, zero_smul, zero_smul]
+    · rw [Basis.mk_apply, ite_eq_right hl]
+  refine ⟨ofSurjective φ hφ (rankAtStalk_fin_fun k), fun x hx ↦ ?_, fun x hx ↦ ?_⟩ <;>
+    rw [toSubmodule_ofSurjective, LinearMap.mem_ker] at hx <;> rw [hφv x hx]
+  · exact sum_mem fun l _ ↦ F.smul_mem _ (hvF l)
+  · have : f ∘ (∑ l, B.repr x l • v l) = ∑ l, f (B.repr x l) • (f ∘ v l) := by
+      ext; simp [Finset.sum_apply]
+    rw [this]
+    exact sum_mem fun l _ ↦ N.toSubmodule.smul_mem _ (hv l ▸ hu l)
 
 /-- **The charts of the Grassmannian cover it.** For every `N ∈ G(k, A ⊗[R] M; A)`, the chart loci
 of `N` at the families `1 ⊗ₜ x`, `x : Fin k → M`, generate the unit ideal of `A`, so the opens

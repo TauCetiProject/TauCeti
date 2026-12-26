@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Permanent
+import TauCeti.LinearAlgebra.Matrix.Permanent.Basic
 import TauCeti.LinearAlgebra.Multilinear.Polarization
 
 /-!
@@ -50,14 +51,10 @@ row sums taken over the complement of `T`: `perm A = ∑_T (-1) ^ |T| ∏_i ∑_
 theorem permanent_eq_sum_powerset_compl (A : Matrix n n R) :
     A.permanent = ∑ T : Finset n, (-1) ^ #T * ∏ i, ∑ j ∈ Tᶜ, A i j := by
   -- Polarization for the multilinear map `x ↦ ∏ i, x i i` at the columns `j ↦ (i ↦ A i j)`.
-  have h := MultilinearMap.sum_neg_one_pow_card_smul_apply_sum_compl
-    ((MultilinearMap.mkPiAlgebra R n R).compLinearMap
-      fun i ↦ LinearMap.proj (R := R) (φ := fun _ : n ↦ R) i)
-    fun j i ↦ A i j
+  rw [permanent_eq_sum_perm_mkPiAlgebra,
+    ← MultilinearMap.sum_neg_one_pow_card_smul_apply_sum_compl _ fun j i ↦ A i j]
   simp only [MultilinearMap.compLinearMap_apply, MultilinearMap.mkPiAlgebra_apply,
-    LinearMap.coe_proj, Function.eval, Finset.sum_apply, smul_eq_mul] at h
-  rw [h, ← permanent_transpose, permanent]
-  simp only [transpose_apply]
+    LinearMap.proj_apply, Finset.sum_apply, smul_eq_mul]
 
 /-- **Ryser's formula**: for a square matrix `A` over a commutative ring with `n` indices,
 `perm A = ∑_S (-1) ^ (n - |S|) ∏_i ∑_{j ∈ S} A i j`. -/
