@@ -44,6 +44,7 @@ not commute with inverse limits in general.
 * `TauCeti.ModuleTower.exists_forall_mul_mem_supPow`: the right-shift estimate for `Jₙ` implies
   that for `Jₙ + A hⁿ`, so that `TauCeti.ModuleTower.limRing` makes `Â_h` a ring.
 * `TauCeti.ModuleTower.smul_lim_supPow_injective`: the parameter acts injectively.
+* `TauCeti.ModuleTower.isInducing_smul_lim_supPow`: division by the parameter is continuous.
 * `TauCeti.ModuleTower.summable_supPow_pow_smul`,
   `TauCeti.ModuleTower.eq_zero_of_forall_exists_pow_smul_eq`: `Â_h` is `h`-adically complete and
   separated.
@@ -106,6 +107,26 @@ theorem supPow_max_le (hJ : Antitone J) (m r : ℕ) :
   sup_le ((hJ (le_max_left m r)).trans le_sup_left) <| le_sup_right.trans <|
     (supPow_antitone (J := fun _ ↦ ⊥) h antitone_const (le_max_right m r)).trans
       (sup_le_sup_right bot_le _)
+
+/-- If a ring homomorphism `σ` sends `h` to `h'` and carries a left ideal `I` into `I'`, then it
+carries `I + A hʳ` into `I' + B h'ʳ` for every `r`. -/
+theorem sup_span_pow_le_comap {B : Type*} [Ring B] {I : Submodule A A} {I' : Submodule B B} {h' : B}
+    {σ : A →+* B} (hσ : I ≤ I'.comap σ.toSemilinearMap) (hh : σ h = h') (r : ℕ) :
+    I ⊔ Submodule.span A {h ^ r} ≤
+      (I' ⊔ Submodule.span B {h' ^ r}).comap σ.toSemilinearMap := by
+  refine sup_le (hσ.trans (Submodule.comap_mono le_sup_left))
+    ((Submodule.span_singleton_le_iff_mem _ _).2 (Submodule.mem_sup_right ?_))
+  rw [RingHom.coe_toSemilinearMap, map_pow, hh]
+  exact Submodule.mem_span_singleton_self _
+
+/-- If a ring homomorphism `σ` sends `h` to `h'` and is continuous for the left ideals `Jₙ` and
+`J'ₙ`, then it is continuous for the left ideals `Jₙ + A hⁿ` and `J'ₙ + B h'ⁿ`. -/
+theorem exists_supPow_le_comap_supPow {B : Type*} [Ring B] {J' : ℕ → Submodule B B} {h' : B}
+    {σ : A →+* B} (hJ : Antitone J) (hσ : ∀ n, ∃ m, J m ≤ (J' n).comap σ.toSemilinearMap)
+    (hh : σ h = h') (n : ℕ) :
+    ∃ m, supPow J h m ≤ (supPow J' h' n).comap σ.toSemilinearMap := by
+  obtain ⟨m, hm⟩ := hσ n
+  exact ⟨max m n, (supPow_max_le hJ m n).trans (sup_span_pow_le_comap hm hh n)⟩
 
 /-- **The right-shift estimate** for the left ideals `Jₙ` implies that for `Jₙ + A hⁿ`, if `h` is
 central. -/
@@ -184,6 +205,24 @@ theorem smul_lim_supPow_injective (hc : ∀ a, Commute h a)
   rw [map_zero]
   refine limπ_supPow_eq_zero_of_limπ_smul_eq_zero hJ hc (hreg n) ?_
   rw [smul_sub, sub_eq_zero.2 hxy, map_zero]
+
+/-- **Multiplication by the parameter induces the topology of the completion** if `h x ∈ Jₙ₊₁`
+implies `x ∈ Jₙ` for all `n`. So division by `h` is continuous on the multiples of `h`. -/
+theorem isInducing_smul_lim_supPow (hc : ∀ a, Commute h a)
+    (hreg : ∀ n x, h * x ∈ J (n + 1) → x ∈ J n) :
+    IsInducing fun x : (quotients _ (supPow_antitone h hJ)).lim ↦ h • x := by
+  have hb := (quotients _ (supPow_antitone h hJ)).hasBasis_nhds_zero
+  refine (IsTopologicalAddGroup.isInducing_iff_nhds_zero
+    (f := DistribSMul.toAddMonoidHom (quotients _ (supPow_antitone h hJ)).lim h)).2 <|
+      hb.ext (hb.comap _) (fun n _ ↦ ⟨n + 1, trivial, fun x hx ↦ ?_⟩)
+        fun n _ ↦ ⟨n, trivial, fun x hx ↦ ?_⟩
+  · rw [Set.mem_preimage, DistribSMul.toAddMonoidHom_apply, SetLike.mem_coe,
+      LinearMap.mem_ker] at hx
+    rw [SetLike.mem_coe, LinearMap.mem_ker]
+    exact limπ_supPow_eq_zero_of_limπ_smul_eq_zero hJ hc (hreg n) hx
+  · rw [SetLike.mem_coe] at hx
+    rw [Set.mem_preimage, DistribSMul.toAddMonoidHom_apply, SetLike.mem_coe]
+    exact Submodule.smul_mem _ h hx
 
 end Parameter
 

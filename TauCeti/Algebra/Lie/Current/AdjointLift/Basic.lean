@@ -69,10 +69,11 @@ Nothing here needs `R` to be a field or `Φ` to be nondegenerate.
 * `TauCeti.CurrentAlgebra.loopLogDeriv R H g`: the logarithmic derivative of a loop, as a current.
 * `TauCeti.CurrentAlgebra.loopMaurerCartanAction`: the adjoint action and the logarithmic derivative
   of the loops preserving `Φ`, as a Maurer–Cartan action. Its actions on the residue central
-  extension, on the enveloping algebra and on the completed enveloping algebra are
-  `TauCeti.CurrentAlgebra.MaurerCartanAction.lift`,
-  `TauCeti.CurrentAlgebra.MaurerCartanAction.envelopingAut` and
-  `TauCeti.CurrentAlgebra.MaurerCartanAction.completedEnvelopingAut`.
+  extension, on the enveloping algebra, on the completed enveloping algebra and on its deformation
+  in the level are `TauCeti.CurrentAlgebra.MaurerCartanAction.lift`,
+  `TauCeti.CurrentAlgebra.MaurerCartanAction.envelopingAut`,
+  `TauCeti.CurrentAlgebra.MaurerCartanAction.completedEnvelopingAut` and
+  `TauCeti.CurrentAlgebra.MaurerCartanAction.levelDeformationAut`.
 
 ## Main results
 
