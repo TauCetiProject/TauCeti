@@ -298,7 +298,7 @@ theorem apply_add_sum_add_lintegral_descendingSlope_le_of_forall_mem_moreauYosid
       _ ≤ φ (U N) + (∑ n ∈ Finset.range N, edist (U n) (U (n + 1)) ^ 2 / (2 * τ) : ℝ≥0∞) +
             ((∫⁻ t in Ioc 0 (N * τ : ℝ), f t : ℝ≥0∞) : EReal) := by
           gcongr
-          exact apply_add_add_lintegral_descendingSlope_le hτ (hU N) (hV N)
+          exact apply_add_add_lintegral_descendingSlope_le (hU N) (hV N)
       _ ≤ φ (U 0) := ih
 
 end EMetricSpace
