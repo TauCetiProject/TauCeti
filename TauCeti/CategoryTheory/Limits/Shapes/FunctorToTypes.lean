@@ -25,9 +25,9 @@ Complements to `Mathlib.CategoryTheory.Limits.Shapes.FunctorToTypes`:
   (`CategoryTheory.FunctorToTypes.binaryProductIso_hom_app_fst`,
   `CategoryTheory.FunctorToTypes.binaryProductIso_hom_app_snd`), the counterparts of Mathlib's
   `binaryProductIso_inv_comp_fst_apply` and `binaryProductIso_inv_comp_snd_apply`. The functor
-  `F ⨯ G` acts on pairs componentwise (`CategoryTheory.FunctorToTypes.map_prodMk`). A square on the
-  first projection of `FunctorToTypes.prod F G` is a pullback if the second component of a point is
-  uniquely determined by the other data
+  `F ⨯ G` acts on pairs componentwise (`CategoryTheory.FunctorToTypes.map_prodMk`). A
+  commutative square formed by the first projection of `FunctorToTypes.prod F G` and a map `a` is a
+  pullback if for all `x` and `y` with the same image there is exactly one `g` with `a (x, g) = y`
   (`CategoryTheory.FunctorToTypes.isPullback_prod_fst_of_existsUnique`).
 * **Indexed products**: the functor of tuples of values `CategoryTheory.FunctorToTypes.pi`.
 * **Indexed coproducts**: the pointwise disjoint union (sigma) functor

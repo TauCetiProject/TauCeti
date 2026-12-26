@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.FunctorToTypes
-public import TauCeti.Algebra.Category.Ring.WittVector
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.FiniteJet.Functor
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Functor
+import TauCeti.Algebra.Category.Ring.WittVector
 import TauCeti.CategoryTheory.Limits.Shapes.FunctorToTypes
 import TauCeti.CategoryTheory.Sites.KernelPair
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Functor
 
 /-!
 # The Witt vector affine Grassmannian as a quotient by `GL_n(W_h)`
@@ -41,6 +41,8 @@ over `𝔽_p`.
 
 * `TauCeti.AffineGrassmannian.truncatedWittGL p h n`: the functor of groups `A ↦ GL_n(W_h(A))` on
   perfect rings with `p = 0`.
+* `TauCeti.AffineGrassmannian.truncatedWittGLEquiv`: its value at `A` is the matrix group
+  `GL_n(W_h(A))`.
 * `TauCeti.AffineGrassmannian.truncatedWittGLCorepresentableBy`: it is represented by the perfection
   of a finitely presented `𝔽_p`-algebra.
 * `TauCeti.AffineGrassmannian.rigidifiedWittLatticeSMul`,
@@ -77,72 +79,42 @@ variable (p : ℕ) [Fact p.Prime] (h n : ℕ)
 
 /-! ### The group `GL_n(W_h)` -/
 
--- The body is exposed so that the groups `(truncatedWittGL p h n).obj A` are seen to be
--- `GL_n(W_h(A))`.
 /-- The functor of groups `A ↦ GL_n(W_h(A))` on perfect rings with `p = 0`: the group of `h`-jets of
-the positive loop group of `GL_n`. -/
-@[expose] noncomputable def truncatedWittGL :
+the positive loop group of `GL_n`. Its values are identified with the matrix groups by
+`truncatedWittGLEquiv`. -/
+noncomputable def truncatedWittGL :
     (isPerfectFpAlgebra.{u} p).FullSubcategory ⥤ GrpCat.{u} :=
   (isPerfectFpAlgebra p).ι ⋙ CommRingCat.truncatedWittVector p h ⋙
     forget₂ CommRingCat RingCat ⋙ forget₂ RingCat SemiRingCat ⋙ generalLinearGroupFunctor (Fin n)
 
 variable {p h n}
 
+/-- The value of `truncatedWittGL p h n` at `A` is the group `GL_n(W_h(A))`. -/
+noncomputable def truncatedWittGLEquiv (A : (isPerfectFpAlgebra.{u} p).FullSubcategory) :
+    (truncatedWittGL p h n).obj A ≃* GL (Fin n) (TruncatedWittVector p h A.obj) :=
+  (generalLinearGroupFunctorObjIso (Fin n) (.of (TruncatedWittVector p h A.obj))).groupIsoToMulEquiv
+
 /-- A ring map acts on `GL_n(W_h)` by acting on the Witt coordinates of the entries. -/
 @[simp]
-theorem truncatedWittGL_map_apply {A B : (isPerfectFpAlgebra.{u} p).FullSubcategory} (f : A ⟶ B)
+theorem truncatedWittGLEquiv_map_apply {A B : (isPerfectFpAlgebra.{u} p).FullSubcategory}
+    (f : A ⟶ B) (γ : (truncatedWittGL p h n).obj A) :
+    truncatedWittGLEquiv B ((truncatedWittGL p h n).map f γ) =
+      GeneralLinearGroup.map (TruncatedWittVector.map h f.hom.hom) (truncatedWittGLEquiv A γ) :=
+  -- By definition `truncatedWittGL` is a composite with `generalLinearGroupFunctor`.
+  generalLinearGroupFunctor_map_objIso_hom (Fin n)
+    (SemiRingCat.ofHom (TruncatedWittVector.map h f.hom.hom)) γ
+
+/-- `truncatedWittGLEquiv_map_apply` for the inverse identification. -/
+@[simp]
+theorem truncatedWittGL_map_truncatedWittGLEquiv_symm_apply
+    {A B : (isPerfectFpAlgebra.{u} p).FullSubcategory} (f : A ⟶ B)
     (γ : GL (Fin n) (TruncatedWittVector p h A.obj)) :
-    dsimp% (truncatedWittGL p h n).map f γ =
-      GeneralLinearGroup.map (TruncatedWittVector.map h f.hom.hom) γ :=
-  (rfl)
+    (truncatedWittGL p h n).map f ((truncatedWittGLEquiv A).symm γ) =
+      (truncatedWittGLEquiv B).symm
+        (GeneralLinearGroup.map (TruncatedWittVector.map h f.hom.hom) γ) :=
+  (truncatedWittGLEquiv B).injective (by simp)
 
 section Representable
-
-open scoped Classical in
-/-- The ring homomorphisms from the coordinate ring of the determinant locus for `N = 0` to a
-perfect ring `A` with `p = 0`, possibly the zero ring, are the elements of `GL_n(W_h(A))`. -/
-private noncomputable def glPointsEquiv (hh : 0 < h)
-    (A : (isPerfectFpAlgebra.{u} p).FullSubcategory) :
-    (DetLocusPerfection p (Fin n) hh →+* A.obj) ≃ GL (Fin n) (TruncatedWittVector p h A.obj) :=
-  if hA : Subsingleton A.obj then
-    have : Subsingleton (TruncatedWittVector p h A.obj) :=
-      (WittVector.truncate_surjective p h A.obj).subsingleton
-    have : Unique (DetLocusPerfection p (Fin n) hh →+* A.obj) :=
-      { default := RingHom.mk' 1 fun _ _ ↦ Subsingleton.elim _ _
-        uniq := fun _ ↦ RingHom.ext fun _ ↦ Subsingleton.elim _ _ }
-    .ofUnique _ _
-  else
-    have : Nontrivial A.obj := not_subsingleton_iff_nontrivial.mp hA
-    have : CharP A.obj p :=
-      (CharP.charP_iff_prime_eq_zero Fact.out).mpr (isPerfectFpAlgebra_iff.mp A.property).2
-    have : PerfectRing A.obj p := (isPerfectFpAlgebra_iff.mp A.property).1
-    (detLocusPerfectionEquiv p (Fin n) hh A.obj).trans (detLocusZeroEquiv (Fin n) _)
-
-private theorem glPointsEquiv_apply (hh : 0 < h)
-    (A : (isPerfectFpAlgebra.{u} p).FullSubcategory) [CharP A.obj p] [PerfectRing A.obj p]
-    (g : DetLocusPerfection p (Fin n) hh →+* A.obj) :
-    glPointsEquiv hh A g =
-      detLocusZeroEquiv (Fin n) _ (detLocusPerfectionEquiv p (Fin n) hh A.obj g) := by
-  have := CharP.nontrivial_of_char_ne_one (R := A.obj) (Fact.out : p.Prime).ne_one
-  rw [glPointsEquiv, dite_eq_right (not_subsingleton _), Equiv.trans_apply]
-
-private theorem glPointsEquiv_comp (hh : 0 < h)
-    {A B : (isPerfectFpAlgebra.{u} p).FullSubcategory} (f : A ⟶ B)
-    (g : DetLocusPerfection p (Fin n) hh →+* A.obj) :
-    glPointsEquiv hh B (f.hom.hom.comp g) =
-      GeneralLinearGroup.map (TruncatedWittVector.map h f.hom.hom) (glPointsEquiv hh A g) := by
-  rcases subsingleton_or_nontrivial B.obj with hB | hB
-  · have : Subsingleton (TruncatedWittVector p h B.obj) :=
-      (WittVector.truncate_surjective p h B.obj).subsingleton
-    exact Subsingleton.elim _ _
-  have := f.hom.hom.domain_nontrivial
-  obtain ⟨hAp, hA0⟩ := isPerfectFpAlgebra_iff.mp A.property
-  obtain ⟨hBp, hB0⟩ := isPerfectFpAlgebra_iff.mp B.property
-  have : CharP A.obj p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr hA0
-  have : CharP B.obj p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr hB0
-  rw [glPointsEquiv_apply, glPointsEquiv_apply]
-  ext i j : 2
-  simp [coe_detLocusPerfectionEquiv_comp]
 
 variable (p n) in
 /-- The perfect ring representing `GL_n(W_h)`: the perfection of the finitely presented
@@ -158,26 +130,24 @@ variable (p n) in
 functor `A ↦ GL_n(W_h(A))` on perfect rings `A` with `p = 0` is represented by the perfection of a
 finitely presented `ZMod p`-algebra. -/
 noncomputable def truncatedWittGLCorepresentableBy (hh : 0 < h) :
-    (truncatedWittGL.{u} p h n ⋙ forget GrpCat).CorepresentableBy (truncatedWittGLRing p n hh) where
-  homEquiv {A} := (uliftPerfectFpAlgebraHomEquiv _ _ A).trans (glPointsEquiv hh A)
-  homEquiv_comp f g := by
-    -- The points of `truncatedWittGL ⋙ forget GrpCat` are elements of `GL_n(W_h(A))` only after
-    -- unfolding the functor, which `rw` and `simp` do not do. So the goal is restated in `GL_n`.
-    change glPointsEquiv hh _ (uliftPerfectFpAlgebraHomEquiv _ _ _ (g ≫ f)) =
-      GeneralLinearGroup.map (TruncatedWittVector.map h f.hom.hom)
-        (glPointsEquiv hh _ (uliftPerfectFpAlgebraHomEquiv _ _ _ g))
-    rw [uliftPerfectFpAlgebraHomEquiv_comp, glPointsEquiv_comp]
+    (truncatedWittGL.{u} p h n ⋙ forget GrpCat).CorepresentableBy (truncatedWittGLRing p n hh) :=
+  corepresentableByUliftPerfectFpAlgebra _
+    (fun A _ ↦ ⟨(truncatedWittGLEquiv A).subsingleton, ⟨(1 : (truncatedWittGL p h n).obj A)⟩⟩)
+    (fun A _ _ ↦ (detLocusPerfectionEquiv p (Fin n) hh A.obj).trans <|
+      (detLocusZeroEquiv (Fin n) _).trans (truncatedWittGLEquiv A).symm.toEquiv)
+    fun {A B} _ _ _ _ f g ↦ (truncatedWittGLEquiv B).injective <| by
+      ext i j : 2
+      simp [coe_detLocusPerfectionEquiv_comp]
 
 /-- Over a perfect ring `A` of characteristic `p`, the matrix over `W_h(A)` of a point of
 `truncatedWittGLRing p n hh` is the corresponding matrix in the determinant locus for `N = 0`. -/
 theorem coe_truncatedWittGLCorepresentableBy_homEquiv (hh : 0 < h)
     {A : (isPerfectFpAlgebra.{u} p).FullSubcategory} [CharP A.obj p] [PerfectRing A.obj p]
     (f : truncatedWittGLRing p n hh ⟶ A) :
-    ((truncatedWittGLCorepresentableBy p n hh).homEquiv f : GL (Fin n) _).val =
+    (truncatedWittGLEquiv A ((truncatedWittGLCorepresentableBy p n hh).homEquiv f)).val =
       (detLocusPerfectionEquiv p (Fin n) hh A.obj (uliftPerfectFpAlgebraHomEquiv _ _ A f)).val := by
-  -- As in `truncatedWittGLCorepresentableBy`, the point is restated as an element of `GL_n`.
-  change (glPointsEquiv hh A (uliftPerfectFpAlgebraHomEquiv _ _ A f)).val = _
-  rw [glPointsEquiv_apply, coe_detLocusZeroEquiv_apply]
+  rw [truncatedWittGLCorepresentableBy, corepresentableByUliftPerfectFpAlgebra_homEquiv]
+  simp
 
 end Representable
 
@@ -189,17 +159,19 @@ of functors. -/
 noncomputable def rigidifiedWittLatticeSMul :
     FunctorToTypes.prod (rigidifiedWittLatticeFunctor.{u} p h n)
       (truncatedWittGL p h n ⋙ forget GrpCat) ⟶ rigidifiedWittLatticeFunctor p h n where
-  app A := ↾fun x ↦ (op x.2 : (GL (Fin n) (TruncatedWittVector p h A.obj))ᵐᵒᵖ) • x.1
+  app A := ↾fun x ↦ op (truncatedWittGLEquiv A x.2) • x.1
   naturality A B f := by
     refine ConcreteCategory.hom_ext _ _ fun x ↦ ?_
-    -- The maps of `FunctorToTypes.prod` and of `truncatedWittGL` unfold by definition.
-    exact (RigidifiedWittLattice.map_op_smul f.hom.hom x.2 x.1).symm
+    -- By definition the maps of `FunctorToTypes.prod` act componentwise.
+    change op (truncatedWittGLEquiv B ((truncatedWittGL p h n).map f x.2)) • x.1.map f.hom.hom =
+      (op (truncatedWittGLEquiv A x.2) • x.1).map f.hom.hom
+    rw [truncatedWittGLEquiv_map_apply, RigidifiedWittLattice.map_op_smul]
 
 /-- `rigidifiedWittLatticeSMul` sends `(x, γ)` to `x` with its trivialization changed by `γ`. -/
 @[simp]
 theorem rigidifiedWittLatticeSMul_app (A : (isPerfectFpAlgebra.{u} p).FullSubcategory) :
     (rigidifiedWittLatticeSMul p h n).app A =
-      ↾fun x ↦ (op x.2 : (GL (Fin n) (TruncatedWittVector p h A.obj))ᵐᵒᵖ) • x.1 :=
+      ↾fun x ↦ op (truncatedWittGLEquiv A x.2) • x.1 :=
   (rfl)
 
 variable (p h n) in
@@ -210,8 +182,7 @@ theorem rigidifiedWittLatticeSMul_comp_forget :
       FunctorToTypes.prod.fst ≫ rigidifiedWittLatticeForget p h n := by
   ext A : 2
   refine ConcreteCategory.hom_ext _ _ fun x ↦ ?_
-  -- `x.2` is an element of `GL_n(W_h(A))` only after unfolding, so `simp` needs the arguments.
-  simp [RigidifiedLattice.lattice_op_smul (C := TruncatedWittVector p h A.obj) x.2 x.1]
+  simp
 
 variable (p h n) in
 /-- **Rigidified lattices form a torsor under `GL_n(W_h)`.** The square of `(x, γ) ↦ x`,
@@ -223,8 +194,8 @@ theorem isPullback_rigidifiedWittLatticeSMul :
   refine FunctorToTypes.isPullback_prod_fst_of_existsUnique
     (rigidifiedWittLatticeSMul_comp_forget p h n).symm fun A x y hxy ↦ ?_
   rw [rigidifiedWittLatticeForget_app, rigidifiedWittLatticeForget_app] at hxy
-  obtain ⟨γ, hγ, hu⟩ := RigidifiedLattice.existsUnique_op_smul_eq_iff.mpr hxy
-  exact ⟨γ, by simpa using hγ, fun δ hδ ↦ hu δ (by simpa using hδ)⟩
+  simpa using (truncatedWittGLEquiv A).bijective.existsUnique_iff.mp
+    (RigidifiedLattice.existsUnique_op_smul_eq_iff.mpr hxy)
 
 /-- **The Witt vector affine Grassmannian is the quotient of the rigidified lattices by
 `GL_n(W_h)`.** A map from the functor of rigidified lattices to an fpqc sheaf `H` which is invariant
@@ -246,12 +217,6 @@ section Subfunctor
 
 variable (h) (U : Subfunctor (perfectWittLatticeFunctor.{u} p n))
 
-/-- A rigidified lattice lies over `U` exactly when its lattice lies in `U`. -/
-theorem mem_preimage_rigidifiedWittLatticeForget {A : (isPerfectFpAlgebra.{u} p).FullSubcategory}
-    {x : RigidifiedWittLattice p h A.obj (Fin n)} :
-    x ∈ (U.preimage (rigidifiedWittLatticeForget p h n)).obj A ↔ x.lattice ∈ U.obj A := by
-  rw [Subfunctor.preimage_obj, Set.mem_preimage, rigidifiedWittLatticeForget_app]
-
 /-- Changing the trivialization preserves the rigidified lattices which lie over `U`. -/
 theorem op_smul_mem_preimage_rigidifiedWittLatticeForget
     {A : (isPerfectFpAlgebra.{u} p).FullSubcategory} {x : RigidifiedWittLattice p h A.obj (Fin n)}
@@ -261,27 +226,19 @@ theorem op_smul_mem_preimage_rigidifiedWittLatticeForget
   rw [mem_preimage_rigidifiedWittLatticeForget, mem_preimage_rigidifiedWittLatticeForget,
     RigidifiedLattice.lattice_op_smul]
 
-/-- The map from the rigidified lattices over `U` to `U` forgets the trivialization. -/
-@[simp]
-theorem coe_fromPreimage_rigidifiedWittLatticeForget_app
-    {A : (isPerfectFpAlgebra.{u} p).FullSubcategory}
-    (x : (U.preimage (rigidifiedWittLatticeForget p h n)).toFunctor.obj A) :
-    dsimp% ((U.fromPreimage (rigidifiedWittLatticeForget p h n)).app A x).val =
-      RigidifiedLattice.lattice x.val :=
-  -- `Subfunctor.fromPreimage` is by definition the restriction of the map to the preimage.
-  rigidifiedWittLatticeForget_app p h n x.val
-
 /-- The right action of `GL_n(W_h)` on the rigidified lattices whose lattice lies in a subfunctor
 `U`, for instance in the bounded piece of the lattices of determinant `p ^ N`. -/
 noncomputable def rigidifiedWittLatticeSMulPreimage :
     FunctorToTypes.prod (U.preimage (rigidifiedWittLatticeForget p h n)).toFunctor
       (truncatedWittGL p h n ⋙ forget GrpCat) ⟶
         (U.preimage (rigidifiedWittLatticeForget p h n)).toFunctor where
-  app A := ↾fun x ↦ ⟨(op x.2 : (GL (Fin n) (TruncatedWittVector p h A.obj))ᵐᵒᵖ) • x.1.val,
+  app A := ↾fun x ↦ ⟨op (truncatedWittGLEquiv A x.2) • x.1.val,
     (op_smul_mem_preimage_rigidifiedWittLatticeForget h U).mpr x.1.property⟩
-  -- As for `rigidifiedWittLatticeSMul`, the maps of the two functors unfold by definition.
-  naturality _ _ f := ConcreteCategory.hom_ext _ _ fun x ↦ Subtype.ext
-    (RigidifiedWittLattice.map_op_smul f.hom.hom x.2 x.1.val).symm
+  -- On the underlying rigidified lattices this is the naturality of `rigidifiedWittLatticeSMul`.
+  naturality A B f := by
+    refine ConcreteCategory.hom_ext _ _ fun x ↦ Subtype.ext ?_
+    exact ConcreteCategory.congr_hom ((rigidifiedWittLatticeSMul p h n).naturality f)
+      ((x.1.val, x.2) : RigidifiedWittLattice p h A.obj (Fin n) × (truncatedWittGL p h n).obj A)
 
 /-- `rigidifiedWittLatticeSMulPreimage` sends `(x, γ)` to `x` with its trivialization changed by
 `γ`. -/
@@ -289,7 +246,7 @@ noncomputable def rigidifiedWittLatticeSMulPreimage :
 theorem rigidifiedWittLatticeSMulPreimage_app
     (A : (isPerfectFpAlgebra.{u} p).FullSubcategory) :
     (rigidifiedWittLatticeSMulPreimage h U).app A =
-      ↾fun x ↦ ⟨(op x.2 : (GL (Fin n) (TruncatedWittVector p h A.obj))ᵐᵒᵖ) • x.1.val,
+      ↾fun x ↦ ⟨op (truncatedWittGLEquiv A x.2) • x.1.val,
         (op_smul_mem_preimage_rigidifiedWittLatticeForget h U).mpr x.1.property⟩ :=
   (rfl)
 
@@ -300,8 +257,7 @@ theorem rigidifiedWittLatticeSMulPreimage_comp_fromPreimage :
       FunctorToTypes.prod.fst ≫ U.fromPreimage (rigidifiedWittLatticeForget p h n) := by
   ext A : 2
   refine ConcreteCategory.hom_ext _ _ fun x ↦ Subtype.ext ?_
-  -- The arguments are given for the reason in `rigidifiedWittLatticeSMul_comp_forget`.
-  simp [RigidifiedLattice.lattice_op_smul (C := TruncatedWittVector p h A.obj) x.2 x.1.val]
+  simp
 
 /-- **The torsor of rigidified lattices over a piece of the affine Grassmannian.** For a subfunctor
 `U` of the functor of lattices, for instance the bounded piece of the lattices of determinant
@@ -315,9 +271,8 @@ theorem isPullback_rigidifiedWittLatticeSMulPreimage :
     (rigidifiedWittLatticeSMulPreimage_comp_fromPreimage h U).symm fun A x y hxy ↦ ?_
   rw [Subtype.ext_iff, coe_fromPreimage_rigidifiedWittLatticeForget_app,
     coe_fromPreimage_rigidifiedWittLatticeForget_app] at hxy
-  obtain ⟨γ, hγ, hu⟩ := RigidifiedLattice.existsUnique_op_smul_eq_iff.mpr hxy
-  exact ⟨γ, Subtype.ext (by simpa using hγ),
-    fun δ hδ ↦ hu δ (by simpa using congrArg Subtype.val hδ)⟩
+  simpa [Subtype.ext_iff] using (truncatedWittGLEquiv A).bijective.existsUnique_iff.mp
+    (RigidifiedLattice.existsUnique_op_smul_eq_iff.mpr hxy)
 
 /-- **A piece of the Witt vector affine Grassmannian is the quotient of its rigidified lattices by
 `GL_n(W_h)`.** Let `U` be a subfunctor of the functor of lattices, for instance the bounded piece of

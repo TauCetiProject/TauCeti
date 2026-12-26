@@ -29,11 +29,9 @@ universe w u
 
 namespace TauCeti
 
--- The body is exposed so that the groups `(generalLinearGroupFunctor ι).obj R` are seen to be
--- `GL ι R`.
 /-- The functor sending a semiring `R` to `GL ι R` and a semiring homomorphism to entrywise
 application on invertible matrices. -/
-@[expose] def generalLinearGroupFunctor (ι : Type w) [Fintype ι] [DecidableEq ι] :
+def generalLinearGroupFunctor (ι : Type w) [Fintype ι] [DecidableEq ι] :
     SemiRingCat.{u} ⥤ GrpCat.{max w u} where
   obj R := GrpCat.of (GL ι R)
   map f := GrpCat.ofHom (Units.map f.hom.mapMatrix.toMonoidHom)

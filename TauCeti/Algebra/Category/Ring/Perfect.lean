@@ -33,13 +33,16 @@ maps of a diagram induce the `p`-th power map of its colimit. The zero ring is i
 * `TauCeti.isPerfectFpAlgebra.of_isLocalization`: they are closed under localization.
 * `TauCeti.uliftPerfectFpAlgebra`, `TauCeti.uliftPerfectFpAlgebraHomEquiv`: the universe lift of a
   perfect ring with `p = 0` as an object of the category, and its morphisms.
+* `TauCeti.corepresentableByUliftPerfectFpAlgebra`: a functor on the category is corepresented by
+  the universe lift of `S` if its values on rings of characteristic `p` are naturally the ring
+  homomorphisms from `S`, and its values on zero rings have exactly one element.
 -/
 
 public section
 
 open CategoryTheory Limits TensorProduct
 
-universe v u
+universe w v u
 
 namespace TauCeti
 
@@ -138,6 +141,72 @@ theorem uliftPerfectFpAlgebraHomEquiv_comp
       g.hom.hom.comp (uliftPerfectFpAlgebraHomEquiv S hS A f) := by
   ext x
   simp
+
+section CorepresentableBy
+
+variable [Fact p.Prime] {F : (isPerfectFpAlgebra.{max u v} p).FullSubcategory ⥤ Type w}
+  (hF : ∀ A : (isPerfectFpAlgebra.{max u v} p).FullSubcategory, Subsingleton A.obj →
+    Subsingleton (F.obj A) ∧ Nonempty (F.obj A))
+  (e : ∀ (A : (isPerfectFpAlgebra.{max u v} p).FullSubcategory) [CharP A.obj p]
+    [PerfectRing A.obj p], (S →+* A.obj) ≃ F.obj A)
+  (he : ∀ {A B : (isPerfectFpAlgebra.{max u v} p).FullSubcategory} [CharP A.obj p]
+    [PerfectRing A.obj p] [CharP B.obj p] [PerfectRing B.obj p] (f : A ⟶ B) (g : S →+* A.obj),
+    e B (f.hom.hom.comp g) = F.map f (e A g))
+
+/-- A nonzero object of the category of perfect rings with `p = 0` has characteristic `p`. -/
+private theorem charP_and_perfectRing (A : (isPerfectFpAlgebra.{u} p).FullSubcategory)
+    [Nontrivial A.obj] : CharP A.obj p ∧ PerfectRing A.obj p :=
+  have h := isPerfectFpAlgebra_iff.mp A.property
+  ⟨(CharP.charP_iff_prime_eq_zero Fact.out).mpr h.2, h.1⟩
+
+open scoped Classical in
+/-- The extension of the bijections `e` to the zero rings. -/
+private noncomputable def extendRingHomEquiv
+    (A : (isPerfectFpAlgebra.{max u v} p).FullSubcategory) : (S →+* A.obj) ≃ F.obj A :=
+  if hA : Subsingleton A.obj then
+    have := (hF A hA).1
+    have := (hF A hA).2
+    .ofBijective (fun _ ↦ Classical.arbitrary _)
+      ⟨fun _ _ _ ↦ RingHom.ext fun _ ↦ Subsingleton.elim _ _,
+        fun _ ↦ ⟨RingHom.mk' 1 fun _ _ ↦ Subsingleton.elim _ _, Subsingleton.elim _ _⟩⟩
+  else
+    have : Nontrivial A.obj := not_subsingleton_iff_nontrivial.mp hA
+    have := (charP_and_perfectRing A).1
+    have := (charP_and_perfectRing A).2
+    e A
+
+private theorem extendRingHomEquiv_eq
+    (A : (isPerfectFpAlgebra.{max u v} p).FullSubcategory) [CharP A.obj p] [PerfectRing A.obj p] :
+    extendRingHomEquiv hF e A = e A := by
+  have := CharP.nontrivial_of_char_ne_one (R := A.obj) (Fact.out : p.Prime).ne_one
+  rw [extendRingHomEquiv, dite_eq_right (not_subsingleton _)]
+
+variable (hS) in
+/-- Let `F` be a functor on perfect rings with `p = 0` whose value on a zero ring has exactly one
+element. If the values of `F` on rings `A` of characteristic `p` are naturally the ring
+homomorphisms `S →+* A`, then `F` is corepresented by the universe lift of `S`. -/
+noncomputable def corepresentableByUliftPerfectFpAlgebra :
+    F.CorepresentableBy (uliftPerfectFpAlgebra.{v, u} S hS) where
+  homEquiv {A} := (uliftPerfectFpAlgebraHomEquiv S hS A).trans (extendRingHomEquiv hF e A)
+  homEquiv_comp {A B} f g := by
+    rw [Equiv.trans_apply, Equiv.trans_apply, uliftPerfectFpAlgebraHomEquiv_comp]
+    rcases subsingleton_or_nontrivial B.obj with hB | hB
+    · exact (hF B hB).1.elim _ _
+    have := f.hom.hom.domain_nontrivial
+    obtain ⟨_, _⟩ := charP_and_perfectRing A
+    obtain ⟨_, _⟩ := charP_and_perfectRing B
+    rw [extendRingHomEquiv_eq, extendRingHomEquiv_eq, he]
+
+/-- On a ring `A` of characteristic `p`, the bijection of `corepresentableByUliftPerfectFpAlgebra`
+is the given one. -/
+theorem corepresentableByUliftPerfectFpAlgebra_homEquiv
+    {A : (isPerfectFpAlgebra.{max u v} p).FullSubcategory} [CharP A.obj p] [PerfectRing A.obj p]
+    (f : uliftPerfectFpAlgebra.{v, u} S hS ⟶ A) :
+    (corepresentableByUliftPerfectFpAlgebra hS hF e @he).homEquiv f =
+      e A (uliftPerfectFpAlgebraHomEquiv S hS A f) := by
+  rw [corepresentableByUliftPerfectFpAlgebra, Equiv.trans_apply, extendRingHomEquiv_eq]
+
+end CorepresentableBy
 
 end ULift
 
