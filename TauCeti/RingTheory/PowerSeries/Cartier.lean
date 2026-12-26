@@ -19,6 +19,9 @@ The Cartier operator of modulus `q` and index `r` selects coefficients at the in
 multiplication by an expanded series, so without zero divisors a nonzero expanded factor can be
 cancelled from a vanishing component (`cartier_expand_mul_eq_zero_iff`). The expanded Cartier
 components reconstruct the original series; the residue-zero component undoes the expansion.
+Since the components of `X ^ s * F (X ^ q)` single out `F` at index `s`
+(`cartier_X_pow_mul_expand`), every series is uniquely `∑ j < q, X ^ j * c j (X ^ q)`
+(`bijective_sum_X_pow_mul_expand`): the power series ring is free of rank `q` over its expansion.
 The Cartier components of a product are sums of products of components whose residues add up
 to the given residue, shifted by `X` when the residues carry; for modulus `2` this is the product
 formula for even and odd parts. A Cartier component of a product vanishes when no two exponents
@@ -375,6 +378,30 @@ theorem mk_eq_sum_X_pow_mul_expand (q : ℕ) (hq : q ≠ 0) (f : ℕ → R) :
   congr 2
   ext n
   simp
+
+/-- For residues `r, s < q`, the Cartier component of index `r` of `X ^ s * F (X ^ q)` is `F`
+when `s = r` and `0` otherwise. -/
+theorem cartier_X_pow_mul_expand {q r s : ℕ} (hq : q ≠ 0) (hr : r < q) (hs : s < q)
+    (F : PowerSeries R) :
+    cartier R q r (X ^ s * expand q hq F) = if s = r then F else 0 := by
+  rw [mul_comm, cartier_expand_mul q r hq hr, X_pow_eq,
+    cartier_monomial q r s hr, Nat.mod_eq_of_lt hs, Nat.div_eq_of_lt hs]
+  split_ifs <;> simp
+
+/-- **Expansion by `X ↦ X ^ q` is free of rank `q`.** Every series is uniquely of the form
+`∑ j < q, X ^ j * c j (X ^ q)`: the map `c ↦ ∑ j, X ^ j * expand q (c j)` is bijective, with
+inverse the Cartier components `j ↦ cartier R q j`. -/
+theorem bijective_sum_X_pow_mul_expand (q : ℕ) (hq : q ≠ 0) :
+    Function.Bijective fun c : Fin q → PowerSeries R ↦
+      ∑ j : Fin q, X ^ (j : ℕ) * expand q hq (c j) := by
+  refine Function.bijective_iff_has_inverse.mpr
+    ⟨fun F j ↦ cartier R q j F, fun c ↦ funext fun j ↦ ?_, fun F ↦ ?_⟩
+  · dsimp only
+    rw [map_sum, Finset.sum_eq_single j (fun i _ hij ↦ by
+      simp [cartier_X_pow_mul_expand hq j.isLt i.isLt, Fin.val_ne_of_ne hij]) (by simp)]
+    simp [cartier_X_pow_mul_expand hq j.isLt j.isLt]
+  · conv_rhs => rw [sum_X_pow_mul_expand_cartier q hq F]
+    exact Fin.sum_univ_eq_sum_range (fun j ↦ X ^ j * expand q hq (cartier R q j F)) q
 
 /-- The even part of `F(-X)` is the even part of `F`, evaluated at `X`. -/
 @[simp]
