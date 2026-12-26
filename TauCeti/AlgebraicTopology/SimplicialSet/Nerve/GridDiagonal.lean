@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.GridInterpolation
+public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.GridNaturality
 
 /-!
 # Recovering the original grid by diagonal interpolation
@@ -98,5 +98,62 @@ theorem interpolate_diagonal (s : (commutingGridNerve C E₁ E₂) _⦋n⦌) :
   refine NatTrans.ext (funext fun k ↦ ConcreteCategory.hom_ext _ _ fun a ↦ ?_)
   apply Subtype.ext
   exact familyGrid_diag (F := s.val) a.1 a.2.down.toOrderHom
+
+/-- The two coordinate chains obtained by projection of the diagonal. -/
+noncomputable def axes (z : GridParameters P m) :
+    Fin (m + 1) × Fin (m + 1) ⥤ P × P :=
+  (OrderHom.fst.comp ((π _).comp z.x)).monotone.functor.prod
+    (OrderHom.snd.comp ((π _).comp z.x)).monotone.functor
+
+/-- Projection of an interpolated grid depends only on its diagonal chain. -/
+lemma grid_projection (z : GridParameters P m) :
+    z.grid ⋙ gridProjection P P = z.axes := by
+  refine CategoryTheory.Functor.ext (fun a ↦ z.π_grid a.1 a.2) (fun _ _ _ ↦ ?_)
+  exact Prod.ext (Subsingleton.elim _ _) (Subsingleton.elim _ _)
+
+/-- A cartesian grid produces cartesian grids on the entire parameter space by projection. -/
+noncomputable def projectedGrid (h : IsCartesianGrid E₁ E₂ F) :
+    space P ⟶ cartesianNerve C E₁ E₂ where
+  app _ := TypeCat.ofHom fun a ↦ ⟨a.down.axes ⋙ F, h.prod_comp
+    (OrderHom.fst.comp ((π _).comp a.down.x)).monotone
+    (OrderHom.snd.comp ((π _).comp a.down.x)).monotone⟩
+  naturality _ _ _ := rfl
+
+/-- At a constant family, evaluation agrees with composition. -/
+lemma familyGrid_const (A : GridKart F) (z : GridParameters P m) :
+    familyGrid ((Functor.const _).obj A) z.grid = z.grid ⋙ A.diagram := by
+  refine CategoryTheory.Functor.ext (fun _ ↦ rfl) ?_
+  intro i j f
+  change 𝟙 _ ≫ A.diagram.map (z.grid.map f) = 𝟙 _ ≫ A.diagram.map (z.grid.map f) ≫ 𝟙 _
+  rw [Category.comp_id]
+
+/-- At the canonical choice interpolation is the projected grid, on all parameters. -/
+lemma familyGrid_canonical (h : IsExact (gridProjection P P ⋙ F)) (z : GridParameters P m) :
+    familyGrid ((Functor.const _).obj (GridKart.canonical h)) z.grid = z.axes ⋙ F := by
+  rw [familyGrid_const, ← grid_projection, Functor.assoc]
+  rfl
+
+/-- On the canonical cartesianization the two maps agree on the entire space,
+before restriction to the box. -/
+theorem interpolate_canonical (h : IsCartesianGrid E₁ E₂ F) :
+    lift (SSet.const (Y := nerve (GridKart F)) (nerveEquiv.symm (GridKart.canonical
+      ((isExact_gridProjection_iff F).mpr fun _ _ _ _ hi hj ↦ h.isPullback hi hj))))
+      (𝟙 (space P)) ≫ h.isMarkedGrid.interpolate h₁ h₂ =
+      projectedGrid h ≫ cartesianNerveToCommutingGridNerve C E₁ E₂ := by
+  refine NatTrans.ext (funext fun _ ↦ ConcreteCategory.hom_ext _ _ fun a ↦ ?_)
+  exact Subtype.ext (familyGrid_canonical ((isExact_gridProjection_iff F).mpr
+    fun _ _ _ _ hi hj ↦ h.isPullback hi hj) a.down)
+
+/-- The diagonal parameters commute with simplex operators. -/
+lemma diagonal_naturality (d : ⦋m⦌ ⟶ ⦋n⦌) :
+    diagonal.{w} m ≫ spaceMap d.toOrderHom = SSet.stdSimplex.map d ≫ diagonal n := by
+  refine NatTrans.ext (funext fun k ↦ ConcreteCategory.hom_ext _ _ fun a ↦ ?_)
+  let f := a.down.toOrderHom
+  have e : (diag f).map d.toOrderHom = diag (d.toOrderHom.comp f) := by
+    unfold GridParameters.map
+    congr 1
+    exact OrderHom.ext _ _ (funext fun i ↦ Shape.map_principal
+      (d.toOrderHom.prodMap d.toOrderHom) (f i, f i))
+  exact congrArg ULift.up e
 
 end TauCeti.GridParameters
