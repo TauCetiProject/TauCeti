@@ -95,12 +95,6 @@ private theorem eq_zero_and_eq_pow_of_dickson_one_one_comp_add_C_eq {n : ℕ} (h
   exact (mul_eq_zero.mp ((mul_eq_zero.mp hnext).resolve_right (pow_ne_zero _ ha))).resolve_left
     hnR
 
-omit [NoZeroDivisors R] in
-/-- `D_n(a X) = a ^ n D_n(X)` for `a ^ 2 = 1`, by the homogeneity of `D_n`. -/
-private theorem dickson_one_one_comp_C_mul_X_of_sq_eq_one {n : ℕ} {a : R} (ha : a ^ 2 = 1) :
-    (dickson 1 (1 : R) n).comp (C a * X) = C (a ^ n) * dickson 1 (1 : R) n := by
-  simpa [ha] using dickson_sq_mul_comp_C_mul 1 a (1 : R) X n
-
 /-- **Rigidity of the Dickson polynomials**, as a characterisation: over a commutative ring
 without zero divisors, for `n > 1` nonzero in the ring and `a ≠ 0`, the polynomial
 `D_n(a X + b) + d` is `c D_n(X)` exactly when `b = 0`, `c = a ^ n`, and either `n = 2` and
@@ -136,14 +130,14 @@ theorem dickson_one_one_comp_add_C_eq_iff {n : ℕ} (hn : 1 < n) (hnR : (n : R) 
         · exact absurd hz (mul_ne_zero hnR (pow_ne_zero _ ha))
         · exact sub_eq_zero.mp hz
       refine ⟨?_, sq_eq_one_iff.mp hsq⟩
-      simp only [add_zero, C_0, ← dickson_one_one_comp_C_mul_X_of_sq_eq_one hsq] at h
+      simp only [add_zero, C_0, dickson_comp_C_mul_of_sq_eq_one 1 (1 : R) X _ hsq, comp_X] at h
       simpa using h
   · rintro ⟨rfl, rfl, ⟨rfl, rfl⟩ | ⟨rfl, ha'⟩⟩
     · simp only [dickson_two, C_0, add_zero, C_1, one_mul, sub_comp, X_pow_comp, ofNat_comp,
         Nat.cast_one, one_comp, map_sub, map_mul, map_pow, map_ofNat]
       ring
     · simp only [C_0, add_zero]
-      exact dickson_one_one_comp_C_mul_X_of_sq_eq_one (sq_eq_one_iff.mpr ha')
+      simpa using dickson_comp_C_mul_of_sq_eq_one 1 (1 : R) X n (sq_eq_one_iff.mpr ha')
 
 /-- **Rigidity of the Dickson polynomials** (Schinzel, §1.4, Lemma 5): over a commutative ring
 without zero divisors, for `n > 1` nonzero in the ring and `a ≠ 0`, if
