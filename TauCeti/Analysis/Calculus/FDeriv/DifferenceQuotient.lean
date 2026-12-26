@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.EMetricSpace.Lipschitz
+import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import Mathlib.Analysis.SpecificLimits.Basic
 
 /-!
-# Sequential difference quotients
+# Difference quotients
 
 For a function `f` from a real normed space to a real normed space, a point `x` and a direction
 `v`, the difference quotients `(n + 1) • (f (x + v / (n + 1)) - f x)`, `n : ℕ`, sample the
@@ -21,10 +23,16 @@ not obviously be.
 At a point of differentiability they converge to `Df(x) v`: this is Mathlib's
 `HasFDerivAt.lim_real` composed with `n ↦ n + 1`.
 
+Inequalities between functions that vanish at `x` pass to their derivatives at `x` through the
+one-sided quotients `t⁻¹ • (f (x + t • v) - f x)`, `t ↓ 0`. This file records the quadratic case of
+a pairing: `κ ‖G y‖² ≤ G y (U y)` near a common zero of `G` and `U`.
+
 ## Main results
 
 * `LipschitzOnWith.norm_le_of_tendsto_natCast_add_one_smul_sub`: a limit of the difference
   quotients along `v` of a function `L`-Lipschitz near `x` has norm at most `L ‖v‖`.
+* `HasFDerivAt.mul_norm_sq_apply_le_apply_apply`: an inequality `κ ‖G y‖² ≤ G y (U y)` near a common
+  zero of `G` and `U` holds for their derivatives there.
 -/
 
 public section
@@ -55,3 +63,23 @@ theorem LipschitzOnWith.norm_le_of_tendsto_natCast_add_one_smul_sub {L : ℝ≥0
   calc ((n : ℝ) + 1) * ‖f (x + ((n : ℝ) + 1)⁻¹ • v) - f x‖
       ≤ ((n : ℝ) + 1) * (L * (((n : ℝ) + 1)⁻¹ * ‖v‖)) := by gcongr
     _ = L * ‖v‖ := by field_simp
+
+/-- Let `G : E → F →L[ℝ] ℝ` and `U : E → F` vanish at `x`, with derivatives `B` and `A` there. An
+inequality `κ ‖G y‖² ≤ G y (U y)` near `x` passes to the derivatives: `κ ‖B v‖² ≤ B v (A v)`. For
+instance, `G` is the derivative of a function with a critical point at `x`, and `B` its Hessian. -/
+theorem HasFDerivAt.mul_norm_sq_apply_le_apply_apply {G : E → F →L[ℝ] ℝ} {U : E → F}
+    {B : E →L[ℝ] F →L[ℝ] ℝ} {A : E →L[ℝ] F} (hG : HasFDerivAt G B x) (hU : HasFDerivAt U A x)
+    (hG0 : G x = 0) (hU0 : U x = 0) {κ : ℝ} (h : ∀ᶠ y in 𝓝 x, κ * ‖G y‖ ^ 2 ≤ G y (U y)) (v : E) :
+    κ * ‖B v‖ ^ 2 ≤ B v (A v) := by
+  have hGv := (hG.hasLineDerivAt v).tendsto_slope_zero_right
+  have hUv := (hU.hasLineDerivAt v).tendsto_slope_zero_right
+  simp only [hG0, hU0, sub_zero] at hGv hUv
+  have hline : Tendsto (fun t : ℝ ↦ x + t • v) (𝓝[>] 0) (𝓝 x) :=
+    tendsto_nhdsWithin_of_tendsto_nhds (Continuous.tendsto' (by fun_prop) _ _ (by simp))
+  refine le_of_tendsto_of_tendsto ((hGv.norm.pow 2).const_mul κ)
+    ((isBoundedBilinearMap_apply.continuous.tendsto (B v, A v)).comp (hGv.prodMk_nhds hUv)) ?_
+  filter_upwards [hline.eventually h, self_mem_nhdsWithin] with t ht (ht0 : 0 < t)
+  have := mul_le_mul_of_nonneg_left ht (sq_nonneg t⁻¹)
+  simp only [Function.comp_apply, norm_smul, map_smul, smul_apply, smul_eq_mul, norm_inv,
+    Real.norm_of_nonneg ht0.le]
+  linarith
