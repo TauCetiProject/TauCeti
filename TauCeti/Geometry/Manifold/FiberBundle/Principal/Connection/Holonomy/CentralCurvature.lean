@@ -147,21 +147,25 @@ structure IsFlatCompanion (β : EG →L[ℝ] EG →L[ℝ] EG) (β' : EH →L[ℝ
 
 namespace IsFlatCompanion
 
-variable [PrincipalBundle G P] [PrincipalBundle H Q] [CompleteSpace EH]
+variable [PrincipalBundle G P] [PrincipalBundle H Q] [CompleteSpace EG]
   (hp : IsQuotientCoveringMap (WithHorizontalLeafTopology.proj (A := A')) Hᵐᵒᵖ) {b₀ : B}
   {x₀ : ManifoldTotalSpace G P} (hx₀ : proj H Q (fiberwiseMap f x₀) = b₀)
 
 /-- The holonomy representation of a flat companion sends the class of a loop to the image under
-`φ` of the holonomy of `A`. -/
+`φ` of the holonomy of `A`. Only the source model needs to be complete, since the image of its
+horizontal lift supplies a lift in the companion. -/
 theorem holonomy_ofCurve_eq (h : IsFlatCompanion β β' A A' f φ N r) {c : ℝ → B}
     (hc : ContMDiff 𝓘(ℝ, ℝ) IB 2 c) {s t : ℝ} (hs : c s = b₀) (ht : c t = b₀) :
     WithHorizontalLeafTopology.holonomy hp _ hx₀ (FundamentalGroup.ofCurve hc.continuous hs ht) =
       φ (holonomy A c s t x₀) := by
-  have : CompleteSpace EG :=
-    ContinuousLinearMap.HasLeftInverse.completeSpace (L := N) ⟨r, h.retract⟩
-  rw [WithHorizontalLeafTopology.holonomy_ofCurve h.isConnectionForm' hp hx₀ hc hs ht]
-  exact h.isConnectionForm.holonomy_fiberwiseMap h.isConnectionForm' h.mpullback_eq h.map_op_smul
-    hc (by rw [hs, ← hx₀, proj_fiberwiseMap]) (ht.trans hs.symm)
+  have hx : proj G P x₀ = c s := by rw [hs, ← hx₀, proj_fiberwiseMap]
+  rw [WithHorizontalLeafTopology.holonomy_ofCurve_of_proj_horizontalLift h.isConnectionForm' hp
+    hx₀ hc.continuous hs ht]
+  · exact h.isConnectionForm.holonomy_fiberwiseMap h.isConnectionForm' h.mpullback_eq h.map_op_smul
+      hc hx (ht.trans hs.symm)
+  · intro u
+    rw [← h.isConnectionForm.fiberwiseMap_horizontalLift h.isConnectionForm' h.mpullback_eq hc hx,
+      proj_fiberwiseMap, h.isConnectionForm.proj_horizontalLift hc hx]
 
 variable [IB.Boundaryless] [FiniteDimensional ℝ EB] [T2Space B]
 

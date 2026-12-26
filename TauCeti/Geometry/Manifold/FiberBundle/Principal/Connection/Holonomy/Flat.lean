@@ -517,6 +517,27 @@ theorem holonomy_fromPath_eq_principalBundle_holonomy (hA : IsConnectionForm A)
     liftPath_apply_eq_mk_horizontalLift hA hp.isCoveringMap hc hγc hγ₀, Set.Icc.coe_one,
     horizontalLift_eq_op_holonomy_smul (h₁.symm.trans h₀)]
 
+omit [CompleteSpace EG] in
+/-- **Covering holonomy from an explicit lift.** If the horizontal lift projects to the loop,
+its restriction to the interval computes the holonomy representation. -/
+theorem holonomy_ofCurve_of_proj_horizontalLift (hA : IsConnectionForm A)
+    (hp : IsQuotientCoveringMap (proj : WithHorizontalLeafTopology A → B) Gᵐᵒᵖ) {b : B}
+    {x₀ : ManifoldTotalSpace G P} (hx₀ : ManifoldTotalSpace.proj G P x₀ = b) {γ : ℝ → B}
+    (hγ : Continuous γ) {s t : ℝ} (hs : γ s = b) (ht : γ t = b)
+    (hproj : ∀ u : I, ManifoldTotalSpace.proj G P (horizontalLift A γ s x₀ (s + u * (t - s))) =
+      γ (s + u * (t - s))) :
+    holonomy hp x₀ hx₀ (FundamentalGroup.ofCurve hγ hs ht) =
+      PrincipalBundle.holonomy A γ s t x₀ := by
+  have hcont := continuous_mk_of_isHorizontalMap hA (mdifferentiable_horizontalLift A γ s x₀)
+    (isHorizontalMap_horizontalLift A γ s x₀)
+  let Γ : C(I, WithHorizontalLeafTopology A) :=
+    ⟨fun u ↦ ⟨horizontalLift A γ s x₀ (s + u * (t - s))⟩,
+      hcont.comp (show Continuous fun u : I ↦ s + u * (t - s) by fun_prop)⟩
+  rw [FundamentalGroup.ofCurve_eq_fromPath]
+  refine (holonomy_eq_iff hp hx₀ (Γ := Γ) ?_ (by simp [Γ])).2 ?_
+  · exact funext hproj
+  · simp [Γ, horizontalLift_eq_op_holonomy_smul (ht.trans hs.symm)]
+
 /-- **The holonomy representation at the loop class of a `C²` curve.** Let `γ` be a `C²` curve with
 `γ s = b` and `γ t = b`. The holonomy representation of a connection form `A`, based at a point
 `x₀` over `b`, sends the class of the affine reparametrization of `γ` over `[0, 1]` to the holonomy
@@ -526,14 +547,9 @@ theorem holonomy_ofCurve (hA : IsConnectionForm A)
     {x₀ : ManifoldTotalSpace G P} (hx₀ : ManifoldTotalSpace.proj G P x₀ = b) {γ : ℝ → B}
     (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) {s t : ℝ} (hs : γ s = b) (ht : γ t = b) :
     holonomy hp x₀ hx₀ (FundamentalGroup.ofCurve hγ.continuous hs ht) =
-      PrincipalBundle.holonomy A γ s t x₀ := by
-  set φ : ℝ → ℝ := fun τ ↦ s + τ * (t - s) with hφ
-  have hφs : ContDiff ℝ 2 φ := contDiff_const.add (contDiff_id.mul contDiff_const)
-  have h₀ : φ 0 = s := by simp [hφ]
-  have h₁ : φ 1 = t := by simp [hφ]
-  rw [FundamentalGroup.ofCurve_eq_fromPath, holonomy_fromPath_eq_principalBundle_holonomy hA hp hx₀
-      (hγ.comp hφs.contMDiff) fun _ ↦ rfl,
-    hA.holonomy_comp hγ (hφs.differentiable (by simp)) (by rw [h₀, hs, hx₀]), h₀, h₁]
+      PrincipalBundle.holonomy A γ s t x₀ :=
+  holonomy_ofCurve_of_proj_horizontalLift hA hp hx₀ hγ.continuous hs ht
+    (fun _ ↦ hA.proj_horizontalLift hγ (hx₀.trans hs.symm) _)
 
 /-- **Every holonomy of a `C²` loop is a value of the holonomy representation.** Every element
 of the holonomy set `holonomySet A x₀` of `C²` loops based at `x₀` lies in the range of the
