@@ -98,6 +98,8 @@ derived from this characterization. Anisotropy is not preserved in general: the 
 * `QuadraticForm.extendScalars_self`, `QuadraticForm.extendScalars_extendScalars`: extension to
   `K` is the identity, and extensions along a tower `K → L → M` compose.
 * `QuadraticForm.extendScalars_comp`: precomposition with a linear map commutes with extension;
+  `QuadraticForm.extendScalars_comp_of_apply_algebraMap_comp` reads the base change as any linear
+  map which agrees with the given one on `K`-points;
   `QuadraticForm.extendScalars_comp_extendByZero` is the explicit form for extension by zero along
   a map of coordinates, and `QuadraticForm.extendScalars_comp_funCongrLeft` the one for a
   relabelling of the coordinates.
@@ -391,21 +393,29 @@ theorem algebraMap_comp_mem_radical_extendScalars {Q : QuadraticForm K (ι → K
     rw [← polarBilin_apply_apply, hpe, LinearMap.zero_apply]
   simp [hsingle, polar_extendScalars_algebraMap_comp, hpol]
 
+/-- Precomposition commutes with extension along any `L`-linear map `g` which agrees with a
+`K`-linear map `f` on vectors with coordinates in `K`: then the extension of `Q ∘ f` is the
+extension of `Q` composed with `g`. -/
+theorem extendScalars_comp_of_apply_algebraMap_comp (Q : QuadraticForm K (ι → K))
+    {f : (κ → K) →ₗ[K] ι → K} {g : (κ → L) →ₗ[L] ι → L}
+    (h : ∀ v, g (algebraMap K L ∘ v) = algebraMap K L ∘ f v) :
+    extendScalars L (Q.comp f) = (extendScalars L Q).comp g :=
+  ((eq_extendScalars_iff L).2 fun v ↦ by
+    rw [QuadraticMap.comp_apply, QuadraticMap.comp_apply, h,
+      extendScalars_apply_algebraMap_comp]).symm
+
 /-- Extension by zero along a map `s : κ → ι` commutes with extension of scalars: composing `Q`
 with extension by zero along `s` and then extending gives the extension of `Q` composed with
 extension by zero along `s`. For injective `s` (such as `Subtype.val`), this says that restricting
 `Q` to the vectors supported on the range of `s` commutes with extension of scalars. -/
 theorem extendScalars_comp_extendByZero (Q : QuadraticForm K (ι → K)) (s : κ → ι) :
     extendScalars L (Q.comp (Function.ExtendByZero.linearMap K K s)) =
-      (extendScalars L Q).comp (Function.ExtendByZero.linearMap L L s) := by
-  refine ((eq_extendScalars_iff L).2 fun v ↦ ?_).symm
-  have hext : Function.ExtendByZero.linearMap L L s (algebraMap K L ∘ v) =
-      algebraMap K L ∘ Function.ExtendByZero.linearMap K K s v := by
+      (extendScalars L Q).comp (Function.ExtendByZero.linearMap L L s) :=
+  extendScalars_comp_of_apply_algebraMap_comp L Q fun v ↦ by
     funext j
     rw [Function.ExtendByZero.linearMap_apply,
       ← Function.comp_extend_zero (algebraMap K L) (map_zero _), Function.comp_apply,
       Function.comp_apply, Function.ExtendByZero.linearMap_apply]
-  rw [QuadraticMap.comp_apply, QuadraticMap.comp_apply, hext, extendScalars_apply_algebraMap_comp]
 
 /-- Restricting `Q` to the coordinate hyperplane `x k = 0` does not change the values of any
 extension of `Q`: subtracting from `x` the multiple `c • e` of a vector `e` of the radical of `Q`
@@ -490,13 +500,11 @@ theorem extendScalars_comp (Q : QuadraticForm K (κ → K)) (f : (ι → K) →�
 `x ↦ Q (x ∘ e)` on `ι → K` is the form `x ↦ (extendScalars L Q) (x ∘ e)` on `ι → L`. -/
 theorem extendScalars_comp_funCongrLeft (Q : QuadraticForm K (κ → K)) (e : κ ≃ ι) :
     extendScalars L (Q.comp (LinearEquiv.funCongrLeft K K e).toLinearMap) =
-      (extendScalars L Q).comp (LinearEquiv.funCongrLeft L L e).toLinearMap := by
-  refine ((eq_extendScalars_iff L).2 fun v ↦ ?_).symm
-  -- `funLeft e x` is `x ∘ e` by definition
-  have he : LinearMap.funLeft L L e (algebraMap K L ∘ v) =
-      algebraMap K L ∘ LinearMap.funLeft K K e v := rfl
-  simp only [QuadraticMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.funCongrLeft_apply, he, extendScalars_apply_algebraMap_comp]
+      (extendScalars L Q).comp (LinearEquiv.funCongrLeft L L e).toLinearMap :=
+  extendScalars_comp_of_apply_algebraMap_comp L Q fun v ↦ by
+    funext i
+    simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.funCongrLeft_apply,
+      LinearMap.funLeft_apply, Function.comp_apply]
 
 /-- The extension of an orthogonal sum `Q₁ ⊥ Q₂`, written in the coordinates `ι ⊕ κ`, is the
 orthogonal sum of the extensions. -/

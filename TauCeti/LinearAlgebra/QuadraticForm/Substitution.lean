@@ -10,7 +10,6 @@ import Mathlib.Algebra.MvPolynomial.Polynomial
 import Mathlib.LinearAlgebra.Matrix.Notation
 import Mathlib.LinearAlgebra.Pi
 import Mathlib.Tactic.ComputeDegree
-import TauCeti.Algebra.Algebra.Pi
 import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Reflection
 
 /-!
@@ -114,6 +113,20 @@ private theorem represents_eval_of_isFractionRing_zero (Q : QuadraticForm K (ι 
   have hw := ((represents_iff _ _).2 hv).map_of_isFractionRing hinj
   rwa [extendScalars_self, MvPolynomial.aeval_eq_eval] at hw
 
+variable (K) in
+/-- The embedding of `K[t₀, …, tₙ] = K[t₁, …, tₙ][t₀]` into `K(t₁, …, tₙ)(t₀)`. -/
+private noncomputable abbrev finSuccEmbedding (n : ℕ) :
+    MvPolynomial (Fin (n + 1)) K →ₐ[K] RatFunc (FractionRing (MvPolynomial (Fin n) K)) :=
+  (IsScalarTower.toAlgHom K (FractionRing (MvPolynomial (Fin n) K))[X] _).comp
+    ((mapAlgHom (IsScalarTower.toAlgHom K (MvPolynomial (Fin n) K) _)).comp
+      (MvPolynomial.finSuccEquiv K n).toAlgHom)
+
+variable (K) in
+private theorem finSuccEmbedding_injective (n : ℕ) : Function.Injective (finSuccEmbedding K n) :=
+  (IsFractionRing.injective (FractionRing (MvPolynomial (Fin n) K))[X] _).comp
+    ((map_injective _ (IsFractionRing.injective (MvPolynomial (Fin n) K) _)).comp
+      (MvPolynomial.finSuccEquiv K n).injective)
+
 /-- The inductive step of the substitution principle: if `h ∈ K[t₀, …, tₙ]` is a value of `Q` over
 a model of `K(t₀, …, tₙ)`, then for every `c ∈ K`, `h(c, t₁, …, tₙ)` is a value of `Q` over
 `K(t₁, …, tₙ)`. -/
@@ -129,18 +142,12 @@ private theorem exists_extendScalars_eq_eval_finSuccEquiv {n : ℕ} (Q : Quadrat
           ((MvPolynomial.finSuccEquiv K n h).eval (MvPolynomial.C c)) := by
   set A := MvPolynomial (Fin n) K
   set K' := FractionRing A
-  let ψ : MvPolynomial (Fin (n + 1)) K →ₐ[K] RatFunc K' :=
-    (IsScalarTower.toAlgHom K K'[X] (RatFunc K')).comp
-      ((mapAlgHom (IsScalarTower.toAlgHom K A K')).comp (MvPolynomial.finSuccEquiv K n).toAlgHom)
-  have hψ : Function.Injective ψ :=
-    (IsFractionRing.injective K'[X] (RatFunc K')).comp
-      ((map_injective _ (IsFractionRing.injective A K')).comp
-        (MvPolynomial.finSuccEquiv K n).injective)
   set Q' := extendScalars K' Q
   obtain ⟨w, hw⟩ := exists_extendScalars_polynomial_eq Q'
     (h := (MvPolynomial.finSuccEquiv K n h).map (algebraMap A K')) (by
       rw [extendScalars_extendScalars]
-      exact (represents_iff _ _).1 (((represents_iff _ _).2 hv).map_of_isFractionRing hψ))
+      exact (represents_iff _ _).1 (((represents_iff _ _).2 hv).map_of_isFractionRing
+        (finSuccEmbedding_injective K n)))
   refine ⟨aeval (algebraMap K K' c) ∘ w, ?_⟩
   rw [← extendScalars_self Q', ← map_extendScalars, hw, coe_aeval_eq_eval, eval_map,
     IsScalarTower.algebraMap_apply K A K', MvPolynomial.algebraMap_eq, eval₂_hom]
@@ -379,14 +386,10 @@ private theorem extendScalars_cons {n : ℕ} (ψ : QuadraticForm K (Fin (n + 1) 
     funext i
     refine Fin.cases ?_ (fun i ↦ ?_) i <;> simp
   have hcomp : extendScalars L (ψ.comp (consZero K n)) =
-      (extendScalars L ψ).comp (consZero L n) := by
-    refine ((eq_extendScalars_iff L).2 fun v ↦ ?_).symm
-    have hv : (Matrix.vecCons 0 (algebraMap K L ∘ v) : Fin (n + 1) → L) =
-        algebraMap K L ∘ Matrix.vecCons 0 v := by
+      (extendScalars L ψ).comp (consZero L n) :=
+    extendScalars_comp_of_apply_algebraMap_comp L ψ fun v ↦ by
       funext i
       refine Fin.cases ?_ (fun i ↦ ?_) i <;> simp
-    simp only [QuadraticMap.comp_apply, LinearMap.vecCons_apply, LinearMap.id_apply,
-      LinearMap.zero_apply, hv, extendScalars_apply_algebraMap_comp]
   have hpolar : polar (extendScalars L ψ) (algebraMap K L ∘ Pi.single 0 1) (consZero L n y) =
       (algebraMap K L ∘ fun i ↦ polar ψ (Pi.single 0 1) (Pi.single i.succ 1)) ⬝ᵥ y := by
     rw [polar_extendScalars_algebraMap_comp_left, LinearMap.vecCons_apply, Matrix.dotProduct_cons]
@@ -403,7 +406,8 @@ private theorem extendScalars_polynomial_cons_X {n : ℕ} (ψ : QuadraticForm K 
       C (extendScalars K' (ψ.comp (consZero K n)) y) +
       C ((algebraMap K K' ∘ fun i ↦ polar ψ (Pi.single 0 1) (Pi.single i.succ 1)) ⬝ᵥ y) * X +
       C (algebraMap K K' (ψ (Pi.single 0 1))) * X ^ 2 := by
-  have hC : algebraMap K K'[X] = (C : K' →+* K'[X]).comp (algebraMap K K') := rfl
+  have hC : algebraMap K K'[X] = (C : K' →+* K'[X]).comp (algebraMap K K') := by
+    rw [IsScalarTower.algebraMap_eq K K' K'[X], Polynomial.algebraMap_eq]
   rw [extendScalars_cons, hC, RingHom.coe_comp, Function.comp_assoc, ← RingHom.map_dotProduct,
     Function.comp_apply, ← extendScalars_extendScalars K'[X] (L := K'),
     ← Polynomial.algebraMap_eq, extendScalars_apply_algebraMap_comp, Polynomial.algebraMap_eq]
@@ -446,14 +450,8 @@ private theorem exists_eq_of_fractionRing_succ {Q : QuadraticForm K (ι → K)} 
   set K' := FractionRing A
   set R := RatFunc K'
   -- `K[t₀, …, tₙ] = A[t₀]` embeds in `K'(t₀)`, and so does its fraction field
-  let φ : MvPolynomial (Fin (n + 1)) K →ₐ[K] R :=
-    (IsScalarTower.toAlgHom K K'[X] R).comp
-      ((mapAlgHom (IsScalarTower.toAlgHom K A K')).comp (MvPolynomial.finSuccEquiv K n).toAlgHom)
-  have hφ : Function.Injective φ :=
-    (IsFractionRing.injective K'[X] R).comp
-      ((map_injective _ (IsFractionRing.injective A K')).comp
-        (MvPolynomial.finSuccEquiv K n).injective)
-  let Φ : FractionRing (MvPolynomial (Fin (n + 1)) K) →ₐ[K] R := IsFractionRing.liftAlgHom hφ
+  let Φ : FractionRing (MvPolynomial (Fin (n + 1)) K) →ₐ[K] R :=
+    IsFractionRing.liftAlgHom (finSuccEmbedding_injective K n)
   -- the generic point is `(t₀, t₁, …, tₙ)` with `t₀` the variable of `K'(t₀)`
   set p : Fin (n + 1) → K'[X] := Fin.cons X (C ∘ genericPoint K n) with hp
   have hΦ : Φ ∘ genericPoint K (n + 1) = algebraMap K'[X] R ∘ p := by
@@ -461,10 +459,8 @@ private theorem exists_eq_of_fractionRing_succ {Q : QuadraticForm K (ι → K)} 
     simp only [Function.comp_apply, Φ, IsFractionRing.liftAlgHom_apply,
       IsFractionRing.lift_algebraMap]
     refine Fin.cases ?_ (fun i ↦ ?_) i
-    · simp [φ, p, MvPolynomial.finSuccEquiv_X_zero]
-    · simp [φ, p, MvPolynomial.finSuccEquiv_X_succ]
-      -- the two sides agree up to the abbreviations `A` and `K'`
-      rfl
+    · simp [p, R, K', A, MvPolynomial.finSuccEquiv_X_zero]
+    · simp [p, R, K', A, MvPolynomial.finSuccEquiv_X_succ]
   obtain ⟨w₀, w₁, h₀, h₀₁, h₁, hs⟩ := exists_eq_of_isFractionRing_polynomial
     ((anisotropic_extendScalars_fractionRing_mvPolynomial_iff).2 hQ) (algebraMap K K' ∘ s ·) R
     (v := Φ ∘ v) (by
@@ -551,7 +547,9 @@ private theorem representsConstrained_succ {Q : QuadraticForm K (ι → K)} (hQ 
       rintro (_ | j)
       · simpa [hv'u, polar_comm _ w₁] using hw₀₁
       · simpa [hv's j] using (hws j).1)
-  have htail (y : Fin (n + 1) → K) : LinearMap.funLeft K K Fin.succ y = Fin.tail y := rfl
+  have htail (y : Fin (n + 1) → K) : LinearMap.funLeft K K Fin.succ y = Fin.tail y := by
+    funext i
+    rw [LinearMap.funLeft_apply, Fin.tail]
   refine ⟨(LinearMap.proj 0).smulRight u + f' ∘ₗ LinearMap.funLeft K K Fin.succ, fun y ↦ ?_,
     fun j y ↦ ?_⟩
   · have h := extendScalars_cons ψ K (y 0) (Fin.tail y)
@@ -593,8 +591,11 @@ private theorem nonempty_isometry_of_represents_fractionRing {κ : Type*} [Finty
   obtain ⟨v, hv⟩ := (represents_iff _ _).1 h
   obtain ⟨f, hf, -⟩ := representsConstrained hQ _ Empty Empty.elim
     (ψ.comp (LinearEquiv.funCongrLeft K K e).toLinearMap) Empty.elim v
-    -- `funCongrLeft e x` is `x ∘ e` by definition
-    (by rw [hv, extendScalars_comp_funCongrLeft]; rfl) Empty.rec
+    (by
+      rw [hv, extendScalars_comp_funCongrLeft, QuadraticMap.comp_apply,
+        LinearEquiv.coe_toLinearMap, LinearEquiv.funCongrLeft_apply]
+      refine congrArg _ (funext fun i ↦ ?_)
+      rw [Function.comp_apply, LinearMap.funLeft_apply]) Empty.rec
   exact ⟨(QuadraticMap.Isometry.mk f hf).comp
     (ψ.isometryEquivOfCompLinearEquiv (LinearEquiv.funCongrLeft K K e)).toIsometry⟩
 
@@ -622,9 +623,7 @@ theorem nonempty_isometry_of_isFractionRing {κ : Type*} [Fintype κ] [Decidable
   refine nonempty_isometry_of_represents_fractionRing hQ ?_
   convert h using 2
   funext k
-  simp [ρ, genericPoint, e]
-  -- the two sides agree up to the abbreviation `M`
-  rfl
+  simp [ρ, genericPoint, e, M]
 
 /-- **The representation theorem, generic value form** (Elman--Karpenko--Merkurjev,
 Theorem 17.12), in every characteristic: for anisotropic quadratic forms `Q` on `K^ι` and `ψ` on
