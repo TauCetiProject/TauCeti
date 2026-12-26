@@ -114,12 +114,14 @@ theorem nextCoeff_comp (A : R[X]) {B : R[X]} (hB : 2 ≤ B.natDegree) :
 end CommSemiring
 
 /-- The subleading coefficient of `(X - a) ^ n` is `-(n * a)`. -/
-theorem nextCoeff_X_sub_C_pow [CommRing R] (a : R) (n : ℕ) :
+@[simp]
+theorem nextCoeff_X_sub_C_pow [Ring R] (a : R) (n : ℕ) :
     ((X - C a) ^ n).nextCoeff = -(n * a) := by
   rw [(monic_X_sub_C a).nextCoeff_pow, nextCoeff_X_sub_C, nsmul_eq_mul, mul_neg]
 
 /-- The subleading coefficient of `(X ^ 2 - b X + c) ^ n` is `-(n * b)`. -/
-theorem nextCoeff_X_sq_sub_C_mul_X_add_C_pow [CommRing R] (b c : R) (n : ℕ) :
+@[simp]
+theorem nextCoeff_X_sq_sub_C_mul_X_add_C_pow [Ring R] (b c : R) (n : ℕ) :
     ((X ^ 2 - C b * X + C c) ^ n).nextCoeff = -(n * b) := by
   nontriviality R
   have hdeg : (X ^ 2 - C b * X + C c).natDegree = 2 := by compute_degree!

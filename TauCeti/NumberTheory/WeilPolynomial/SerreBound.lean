@@ -8,8 +8,7 @@ module
 public import TauCeti.NumberTheory.WeilPolynomial.PointCount
 import TauCeti.Algebra.Polynomial.Degree.NextCoeff
 import TauCeti.Analysis.Polynomial.RealRoots.Trace
-import TauCeti.NumberTheory.WeilPolynomial.QuadraticFactorization
-import TauCeti.NumberTheory.WeilPolynomial.RealWeil
+import TauCeti.NumberTheory.WeilPolynomial.RealWeil.Basic
 
 /-!
 # Serre's bound for the curve counts of a symmetric Weil polynomial

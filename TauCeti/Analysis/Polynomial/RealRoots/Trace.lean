@@ -27,6 +27,9 @@ positive algebraic integer of degree `n` has trace at least `n`.
 
 ## Main results
 
+* `Polynomial.Monic.one_le_prod_abs_sub_aroots`: the distances from an integer to the roots of a
+  monic integer polynomial which splits over a linearly ordered commutative ring have product at
+  least `1`, unless the integer is itself a root.
 * `Polynomial.Monic.neg_nextCoeff_le_natDegree_mul`,
   `Polynomial.Monic.neg_nextCoeff_eq_natDegree_mul_iff_of_lt`: the upper bound for the trace and its
   equality case.
@@ -46,29 +49,20 @@ namespace Polynomial.Monic
 
 variable {h : ℤ[X]} {m : ℤ}
 
-/-- The sum of the roots of a monic integer polynomial that splits over `ℝ`. -/
-private theorem sum_aroots (hm : h.Monic) (hs : (h.map (algebraMap ℤ ℝ)).Splits) :
-    (h.aroots ℝ).sum = -(h.nextCoeff : ℝ) := by
-  have := hs.nextCoeff_eq_neg_sum_roots_of_monic (hm.map _)
-  rw [nextCoeff_map (algebraMap ℤ ℝ).injective_int, algebraMap_int_eq, eq_intCast] at this
-  rw [aroots_def, algebraMap_int_eq, this, neg_neg]
-
-/-- The distances from an integer `k` to the roots of `h` have product at least `1`, unless `k` is
-itself a root. -/
-private theorem one_le_prod_abs_sub (hm : h.Monic) (hs : (h.map (algebraMap ℤ ℝ)).Splits) (k : ℤ)
-    (hk : (k : ℝ) ∉ h.aroots ℝ) : 1 ≤ ((h.aroots ℝ).map fun x : ℝ ↦ |(k : ℝ) - x|).prod := by
-  have hprod : ((h.eval k : ℤ) : ℝ) = ((h.aroots ℝ).map fun x ↦ (k : ℝ) - x).prod := by
+/-- **The distances from an integer to the roots of an integer polynomial.** Let `h` be a monic
+integer polynomial which splits over a linearly ordered commutative ring `K`, such as `ℝ`. The
+distances from an integer `k` to the roots of `h` in `K`, counted with multiplicity, have product at
+least `1`, unless `k` is itself a root. -/
+theorem one_le_prod_abs_sub_aroots {K : Type*} [CommRing K] [LinearOrder K] [IsStrictOrderedRing K]
+    (hm : h.Monic) (hs : (h.map (algebraMap ℤ K)).Splits) {k : ℤ} (hk : (k : K) ∉ h.aroots K) :
+    1 ≤ ((h.aroots K).map fun x ↦ |(k : K) - x|).prod := by
+  have hprod : ((h.eval k : ℤ) : K) = ((h.aroots K).map fun x ↦ (k : K) - x).prod := by
     rw [← hs.aeval_eq_prod_aroots_of_monic hm, aeval_intCast_eq_intCast_eval]
   have h0 : h.eval k ≠ 0 := fun h0 ↦ hk <| mem_aroots.2 ⟨hm.ne_zero, by
     rw [hs.aeval_eq_prod_aroots_of_monic hm, ← hprod, h0, Int.cast_zero]⟩
-  have habs := map_multiset_prod (absHom : ℝ →*₀ ℝ) ((h.aroots ℝ).map fun x ↦ (k : ℝ) - x)
+  have habs := map_multiset_prod (absHom : K →*₀ K) ((h.aroots K).map fun x ↦ (k : K) - x)
   rw [Multiset.map_map, ← hprod] at habs
-  exact (by exact_mod_cast Int.one_le_abs h0 : (1 : ℝ) ≤ |((h.eval k : ℤ) : ℝ)|).trans_eq habs
-
-/-- The number of roots of `h` in `ℝ`. -/
-private theorem card_aroots (hm : h.Monic) (hs : (h.map (algebraMap ℤ ℝ)).Splits) :
-    (h.aroots ℝ).card = h.natDegree := by
-  rw [aroots_def, ← hs.natDegree_eq_card_roots, hm.natDegree_map]
+  exact (by exact_mod_cast Int.one_le_abs h0 : (1 : K) ≤ |((h.eval k : ℤ) : K)|).trans_eq habs
 
 /-- Both trace bounds: if `|k - x| = ε * (k - x) > 0` for an integer `k` and every root `x`, then
 `ε * (n * k - trace) ≥ n`, with equality exactly when every such distance is `1`. -/
@@ -78,15 +72,17 @@ private theorem natDegree_le_and_eq_iff (hm : h.Monic) (hs : (h.map (algebraMap 
     (h.natDegree : ℝ) ≤ ε * (h.natDegree * k + h.nextCoeff) ∧
       (ε * (h.natDegree * k + h.nextCoeff) = h.natDegree ↔
         ∀ x ∈ h.aroots ℝ, |(k : ℝ) - x| = 1) := by
-  have hprod := one_le_prod_abs_sub hm hs k fun hk ↦ by simpa using hpos k hk
+  have hcard : (h.aroots ℝ).card = h.natDegree :=
+    hs.card_aroots_eq_natDegree_of_leadingCoeff_ne_zero (by simp [hm.leadingCoeff])
+  have hprod := hm.one_le_prod_abs_sub_aroots hs (k := k) fun hk ↦ by simpa using hpos k hk
   have hpos' : ∀ y ∈ (h.aroots ℝ).map fun x ↦ |(k : ℝ) - x|, 0 < y := by simpa using hpos
   have hsum : ((h.aroots ℝ).map fun x ↦ |(k : ℝ) - x|).sum =
       ε * (h.natDegree * k + h.nextCoeff) := by
     rw [Multiset.map_congr rfl hε, Multiset.sum_map_mul_left, Multiset.sum_map_sub]
-    simp [sum_aroots hm hs, card_aroots hm hs]
+    simp [hs.sum_aroots_of_monic hm, hcard]
   have hle := Multiset.card_le_sum_of_one_le_prod hpos' hprod
   have heq := Multiset.sum_eq_card_iff_of_one_le_prod hpos' hprod
-  rw [hsum, Multiset.card_map, card_aroots hm hs] at hle heq
+  rw [hsum, Multiset.card_map, hcard] at hle heq
   exact ⟨hle, heq.trans (by simp)⟩
 
 /-- Both trace bounds and their common equality case, for `ε = 1` (roots less than `m + 1`) and

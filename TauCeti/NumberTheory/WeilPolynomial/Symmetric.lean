@@ -41,7 +41,8 @@ symmetric `P`.
   `x ^ (2 g) * P(y) = q ^ g * P(x)`; for `0 < q` this is `P(T) = T ^ (2 g) * P(q / T) / q ^ g`.
 * `TauCeti.realWeilPolynomial_spec`: for `0 < q` and symmetric `P`, `P` is the Weil lift
   `TauCeti.weilLift q g h_P`, the polynomial `T ^ g * h_P(T + q / T)` with the powers of `T`
-  cleared.
+  cleared; `TauCeti.IsWeilSymmetric.map_algebraMap_eq_weilLift` is the same identity for the images
+  of `P` and `h_P` over any commutative ring.
 * `TauCeti.monic_realWeilPolynomial`, `TauCeti.natDegree_realWeilPolynomial`: if the coefficient
   of `X ^ (2 g)` in `P` is `1` (for instance, `P` is monic of degree `2 g`), then `h_P` is monic of
   degree `g`. For symmetric `P` these are `TauCeti.IsWeilSymmetric.monic_realWeilPolynomial` and
@@ -202,8 +203,9 @@ Weil polynomial. -/
 theorem nextCoeff_realWeilPolynomial (hP : P.natDegree = 2 * g) :
     (realWeilPolynomial q g P).nextCoeff = P.nextCoeff := by
   rcases g with _ | g
-  · rw [nextCoeff, nextCoeff, ite_eq_left hP,
-      ite_eq_left (Nat.le_zero.1 (natDegree_realWeilPolynomial_le q 0 P))]
+  · have hP₀ : P.natDegree = 0 := by simpa using hP
+    rw [nextCoeff_eq_zero.2 (.inl (Nat.le_zero.1 (natDegree_realWeilPolynomial_le q 0 P))),
+      nextCoeff_eq_zero.2 (.inl hP₀)]
   have hlc : P.coeff (2 * (g + 1)) ≠ 0 := by
     rw [← hP, coeff_natDegree, leadingCoeff_ne_zero]
     exact ne_zero_of_natDegree_gt (n := 0) (by omega)
@@ -307,5 +309,14 @@ theorem realWeilPolynomial_spec (hq : 0 < q) (hP : IsWeilSymmetric q g P) :
   simp only [Set.mem_ofPred_eq, eval_map_algebraMap]
   rw [hP.aeval_eq_pow_mul_aeval_add hq hxy, aeval_weilLift (natDegree_realWeilPolynomial_le q g P)
     (by rw [hxy, map_natCast])]
+
+/-- For `0 < q` and any commutative ring `R`, the image of a symmetric `P` over `R` is the Weil lift
+of the image of its real Weil polynomial.
+The hypothesis `0 < q` is needed: for `q = 0`, `g = 2` and `P = X ^ 4 + X`, the lift is `X ^ 4`. -/
+theorem IsWeilSymmetric.map_algebraMap_eq_weilLift (hP : IsWeilSymmetric q g P) (hq : 0 < q)
+    (R : Type*) [CommRing R] : P.map (algebraMap ℤ R) =
+      weilLift (q : R) g ((realWeilPolynomial q g P).map (algebraMap ℤ R)) := by
+  conv_lhs => rw [realWeilPolynomial_spec hq hP]
+  rw [map_weilLift, map_natCast]
 
 end TauCeti

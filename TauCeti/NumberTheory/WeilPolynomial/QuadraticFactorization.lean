@@ -7,9 +7,8 @@ module
 
 public import TauCeti.Algebra.Polynomial.Coeff.Basic
 public import TauCeti.NumberTheory.WeilPolynomial.Power
-public import Mathlib.Basic.Real.Basic
 import TauCeti.Algebra.Polynomial.Degree.NextCoeff
-import TauCeti.NumberTheory.WeilPolynomial.RealWeil
+import TauCeti.NumberTheory.WeilPolynomial.RealWeil.Basic
 
 /-!
 # The quadratic factorization of a symmetric Weil polynomial

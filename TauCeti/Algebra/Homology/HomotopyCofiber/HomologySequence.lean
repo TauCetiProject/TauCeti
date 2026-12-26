@@ -51,6 +51,8 @@ target of some relation; this holds for `ComplexShape.down ℕ`, `ComplexShape.u
   exact sequence `G ⟶ cone φ ⟶ cone (F ⟶ 0)` is `homologyMap φ`.
 * `HomologicalComplex.homotopyCofiber.homologyπ_homologyδ`: the connecting map sends the class of
   a cycle `(x, y)` of the cone to the class of `x`.
+* `HomologicalComplex.homotopyCofiber.homologyMap_mapArrowHom_comp_homologyδ`: the connecting map
+  is natural in the morphism `φ`.
 * `HomologicalComplex.homotopyCofiber.exact_homologyMap_homologyMap_inr`,
   `HomologicalComplex.homotopyCofiber.exact_homologyMap_inr_homologyδ`,
   `HomologicalComplex.homotopyCofiber.exact_homologyδ_homologyMap`: exactness of the homology
@@ -222,6 +224,19 @@ lemma homologyπ_homologyδ (i j : ι) (hij : c.Rel i j) :
       F.liftCycles ((homotopyCofiber φ).iCycles i ≫ fstX φ i j hij) (c.next j) rfl (by simp) ≫
         F.homologyπ j := by
   rw [homologyδ, homologyπ_naturality_assoc, homologyπ_homologyZeroIso_hom, comp_liftCycles_assoc]
+  congr 2
+  simp
+
+/-- **Naturality of the connecting map of a mapping cone.** The connecting maps `homologyδ` commute
+with the maps induced on homology by a morphism of arrows `α` from `φ` to `φ'`. -/
+@[reassoc]
+lemma homologyMap_mapArrowHom_comp_homologyδ {F' G' : HomologicalComplex C c} (φ' : F' ⟶ G')
+    (α : Arrow.mk φ ⟶ Arrow.mk φ') (i j : ι) (hij : c.Rel i j) :
+    homologyMap (mapArrowHom φ φ' hc α) i ≫ homologyδ φ' hc i j hij =
+      homologyδ φ hc i j hij ≫ homologyMap α.left j := by
+  rw [← cancel_epi ((homotopyCofiber φ).homologyπ i), homologyπ_naturality_assoc,
+    homologyπ_homologyδ, homologyπ_homologyδ_assoc, homologyπ_naturality, comp_liftCycles_assoc,
+    liftCycles_comp_cyclesMap_assoc]
   congr 2
   simp
 
