@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.ModelTheory.BackAndForth.Unary
+public import TauCeti.ModelTheory.RelationalConfiguration.BackAndForth
 public import TauCeti.ModelTheory.RelationalConfiguration.EZero
 public import TauCeti.ModelTheory.Infinitary.Count
 public import TauCeti.ModelTheory.RelationalConfiguration.Topology
@@ -70,6 +72,10 @@ class of configurations of one unary predicate is Borel complete.
 
 ## Main results
 
+* `TauCeti.RelationalConfiguration.bfEquivSetoid_natCast_iff_of_unary` compares the counts of
+  exact unary profiles up to a finite level. For one predicate,
+  `TauCeti.RelationalConfiguration.bfEquivSetoid_unaryPredicateLanguage_natCast_iff` compares the
+  sizes of the coded sets and of their complements up to that level.
 * `TauCeti.RelationalConfiguration.codeSet_perm_smul`: relabelling moves the coded subset.
 * `TauCeti.RelationalConfiguration.isomorphismInvariant_setOf_finite_codeSet` and
   `TauCeti.RelationalConfiguration.measurableSet_setOf_finite_codeSet`: the configurations
@@ -130,7 +136,7 @@ class of configurations of one unary predicate is Borel complete.
 
 public section
 
-universe u v w
+universe u v w o
 
 open FirstOrder FirstOrder.Language Set Cardinal
 
@@ -259,6 +265,34 @@ theorem isomorphismInvariant_setOf_finite_codeSet (P : L.Relations 1) :
   rw [isomorphismInvariant_iff_isInvariantBlock]
   rintro σ _ ⟨c, hc, rfl⟩
   simpa only [mem_ofPred_eq, codeSet_perm_smul] using hc.smul_set
+
+/-- In a language of arity at most one, finite back-and-forth equivalence of codes compares
+the nullary bits and the number of realizations of each exact unary profile up to the level.
+The set of predicates may be uncountable. -/
+theorem bfEquivSetoid_natCast_iff_of_unary [∀ n, IsEmpty (L.Relations (n + 2))]
+    (k : ℕ) {c d : RelationalConfiguration L V} :
+    bfEquivSetoid L V (k : Ordinal.{o}) c d ↔
+      (∀ R : L.Relations 0, c.eval (atom R ![]) = d.eval (atom R ![])) ∧
+      ∀ p : Set (L.Relations 1),
+        min {x | ∀ R, x ∈ codeSet R c ↔ R ∈ p}.encard k =
+          min {x | ∀ R, x ∈ codeSet R d ↔ R ∈ p}.encard k := by
+  rw [bfEquivSetoid_apply, @bfEquiv_unary_natCast_iff L _ V V c.toStructure d.toStructure]
+  refine and_congr ?_ ?_
+  · rw [@sameAtomicType_iff L 0 V V c.toStructure d.toStructure]
+    constructor
+    · rintro ⟨-, h⟩ R
+      rw [Bool.eq_iff_iff]
+      simpa only [toStructure_relMap, Subsingleton.elim (Fin.elim0 ∘ ![] : Fin 0 → V) (![])]
+        using h R ![]
+    · refine fun h => ⟨fun i => i.elim0, ?_⟩
+      intro n R f
+      cases n with
+      | zero =>
+        rw [toStructure_relMap, toStructure_relMap,
+          Subsingleton.elim (Fin.elim0 ∘ f : Fin 0 → V) ![], h]
+      | succ n => exact (f 0).elim0
+  · simp only [range_eq_empty, sdiff_empty, Set.ext_iff, mem_unaryProfile, toStructure_relMap,
+      mem_codeSet]
 
 /-! ### Sentences counting the elements of a unary predicate -/
 
@@ -397,6 +431,27 @@ theorem unaryPredicateHomeomorph_perm_smul (σ : Equiv.Perm V)
   funext v
   rw [unaryPredicateHomeomorph_apply, eval_perm_smul, Atom.map_atom_unary, Function.comp_apply,
     unaryPredicateHomeomorph_apply]
+
+/-- Two codes of one predicate agree at level `k` exactly when both the sizes of their coded
+subsets and the sizes of their complements agree after truncation at `k`. -/
+theorem bfEquivSetoid_unaryPredicateLanguage_natCast_iff (k : ℕ)
+    {c d : RelationalConfiguration unaryPredicateLanguage V} :
+    bfEquivSetoid unaryPredicateLanguage V (k : Ordinal.{o}) c d ↔
+      min (codeSet unaryPredicateSymb c).encard k = min (codeSet unaryPredicateSymb d).encard k ∧
+      min (codeSet unaryPredicateSymb c)ᶜ.encard k =
+        min (codeSet unaryPredicateSymb d)ᶜ.encard k := by
+  let _ := uniqueOfSubsingleton unaryPredicateSymb
+  rw [bfEquivSetoid_natCast_iff_of_unary, and_iff_right (fun R => isEmptyElim R)]
+  simp only [Unique.forall_iff, Subsingleton.elim (default : unaryPredicateLanguage.Relations 1)
+    unaryPredicateSymb]
+  constructor
+  · intro h
+    exact ⟨by simpa only [mem_univ, iff_true, ofPred_mem_eq] using h univ,
+      by simpa only [notMem_empty, iff_false, ← compl_ofPred, ofPred_mem_eq] using h ∅⟩
+  · rintro ⟨hp, hn⟩ p
+    by_cases h : unaryPredicateSymb ∈ p
+    · simpa only [h, iff_true, ofPred_mem_eq] using hp
+    · simpa only [h, iff_false, ← compl_ofPred, ofPred_mem_eq] using hn
 
 /-- **Isomorphism of configurations of one unary predicate.** Two configurations are isomorphic
 exactly when their coded subsets have the same cardinality and so do the complements of these. -/
