@@ -197,6 +197,14 @@ theorem changeOfDatumEquiv_smul (M : TypeOneModuleCat D' k) (x : IntegralFormBas
     changeOfDatumEquiv k φ M (x • m) = specializedFormMap k φ x • changeOfDatumEquiv k φ M m :=
   restrictScalarsEquiv_smul _ _ _ _
 
+/-- The inverse identification carries the action of the image of `x ∈ U_k(D)` in `U_k(D')` to the
+action of `x`. -/
+@[simp]
+theorem changeOfDatumEquiv_symm_smul (M : TypeOneModuleCat D' k) (x : IntegralFormBaseChange D k)
+    (m : M.obj) : (changeOfDatumEquiv k φ M).symm (specializedFormMap k φ x • m) =
+      x • (changeOfDatumEquiv k φ M).symm m := by
+  rw [LinearEquiv.symm_apply_eq, changeOfDatumEquiv_smul, LinearEquiv.apply_symm_apply]
+
 /-- Change of root datum keeps the underlying function of a morphism. -/
 @[simp]
 theorem changeOfDatumEquiv_map {M N : TypeOneModuleCat D' k} (f : M ⟶ N)
