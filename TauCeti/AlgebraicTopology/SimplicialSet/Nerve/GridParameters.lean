@@ -87,7 +87,8 @@ def map (d : P →o R) : GridParameters R n :=
 
 lemma grid_map (d : P →o R) :
     (z.map d).grid = z.grid ⋙ (Shape.map (d.prodMap d)).monotone.functor :=
-  CategoryTheory.Functor.ext (fun a ↦ (map_interpolate d (z.p a.2) (z.q a.1) (z.x a.1) (z.x a.2)).symm)
+  CategoryTheory.Functor.ext
+    (fun a ↦ (map_interpolate d (z.p a.2) (z.q a.1) (z.x a.1) (z.x a.2)).symm)
     (fun _ _ _ ↦ Subsingleton.elim _ _)
 
 lemma inBox_map (d : P →o R) (h : InBox z.p z.q z.x) :
