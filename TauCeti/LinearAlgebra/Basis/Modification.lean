@@ -17,9 +17,9 @@ import TauCeti.LinearAlgebra.Basis.Basic
 
 Consider a reduction map from a finite module to a module over a quotient ring.
 If the kernel consists of multiples of a regular element `z` in the Jacobson radical,
-a basis downstairs lifts to a basis upstairs under the expected rank hypothesis.
-The inverse image of a coordinate submodule then has a basis obtained by multiplying
-precisely the complementary vectors by `z`. This produces the two frames for an
+a spanning family downstairs lifts to a basis upstairs when its size equals the rank upstairs.
+The inverse image of the span of a subfamily has a basis obtained by multiplying
+the complementary basis vectors by `z`. This produces the two frames for an
 elementary modification over a base which may have zero divisors.
 -/
 
@@ -90,22 +90,24 @@ section Reduction
 
 variable {A N : Type*} [CommRing R] [CommRing A] [AddCommGroup M] [Module R M]
   [AddCommGroup N] [Module A N] {σ : R →+* A} [RingHomSurjective σ]
-  (f : M →ₛₗ[σ] N) (b : Basis ι A N)
+  (f : M →ₛₗ[σ] N)
 
 /-- Let `M` be finite and `f` a surjective semilinear map over a surjective ring map,
-with kernel `z • ⊤` for a regular element `z` of the Jacobson radical. If the basis of the
-target has size `finrank R M`, it lifts to a basis of `M`. In this basis the inverse image
-of a coordinate submodule has diagonal entries one on its indices and `z` elsewhere. -/
+with kernel `z • ⊤` for a regular element `z` of the Jacobson radical. A spanning family of size
+`finrank R M` in the target lifts to a basis of `M`. The inverse image of the span of a
+subfamily has diagonal entries one on its indices and `z` elsewhere. -/
 theorem exists_basis_comap_span_image [Fintype ι] [Module.Finite R M]
+    (b : ι → N) (hb : ⊤ ≤ span A (Set.range b))
     (hf : Function.Surjective f) {z : R} (hz : IsRightRegular z)
     (hj : z ∈ Ring.jacobson R) (hk : f.ker = z • (⊤ : Submodule R M))
     (hr : Fintype.card ι = finrank R M) (s : Set ι) [DecidablePred (· ∈ s)] :
     ∃ (e : Basis ι R M) (d : Basis ι R ((span A (b '' s)).comap f)),
       (∀ i, f (e i) = b i) ∧ ∀ i, (d i : M) = (if i ∈ s then 1 else z) • e i := by
   choose v hv using fun i ↦ hf (b i)
-  obtain ⟨e, he⟩ := b.exists_coe_eq_of_ker_le f
+  obtain ⟨e, he⟩ := exists_coe_eq_of_ker_le f
     (Ideal.span_le.mpr <| Set.singleton_subset_iff.mpr hj)
-    (by rw [hk, ideal_span_singleton_smul]) hr v hv
+    (by rw [hk, ideal_span_singleton_smul]) hr v (by
+      rw [show f ∘ v = b from funext hv]; exact hb)
   have he' : ∀ i, f (e i) = b i := by rw [he]; exact hv
   have hp : (span A (b '' s)).comap f = span R (e '' s) ⊔ f.ker := by
     rw [← comap_map_eq, map_span, Set.image_image]
@@ -154,7 +156,7 @@ theorem exists_basis_comap_of_quotient
   have hp : span A (c '' Set.range Sum.inl) = P := by
     rw [← Set.range_comp, show c ∘ Sum.inl = fun i ↦ (u i : N) from funext (u.sumQuot_inl v),
       u.span_range_coe]
-  obtain ⟨e, d, he, hd⟩ := c.exists_basis_comap_span_image f hf hz hj hk
+  obtain ⟨e, d, he, hd⟩ := exists_basis_comap_span_image f c c.span_eq.ge hf hz hj hk
     ((finrank_eq_card_basis c).symm.trans hr) (Set.range Sum.inl)
   refine ⟨e, d.map (LinearEquiv.ofEq _ _ (congrArg (comap f) hp)),
     fun i ↦ (he _).trans (u.sumQuot_inl v i), fun j ↦ ?_, fun i ↦ ?_, fun j ↦ ?_⟩

@@ -82,8 +82,9 @@ determinant of an `A`-valued matrix coordinatewise.
 * `Submodule.Quotient.mk_linearCombination_eq_linearCombination_mapRange`: reducing a linear
   combination modulo `J M`, for a two-sided ideal `J`, gives the combination over `R ⧸ J` of the
   reductions, with the coefficients reduced modulo `J`.
-* `Module.Basis.exists_coe_eq_of_ker_le`: prescribed lifts along a semilinear map with
-  kernel contained in `J M` form a basis if the rank agrees and `J` lies in the Jacobson radical.
+* `Module.Basis.exists_coe_eq_of_ker_le`: lifts of a spanning family along a semilinear map
+  with kernel contained in `J M` form a basis if their number equals the rank of `M` and `J`
+  lies in the Jacobson radical.
 * `Module.Basis.liftOfLeJacobson`: for `J` in the Jacobson radical and `M` finite free,
   lifts to `M` of a basis of `M ⧸ J M` over `R ⧸ J` form a basis of `M`.
 * `Module.Basis.exists_basis_mk_eq_of_section`: if `R → R ⧸ J` has a ring homomorphism as a
@@ -383,18 +384,18 @@ open Submodule
 open scoped Pointwise
 
 variable {N : Type*} [CommRing A] [AddCommGroup N] [Module A N]
-  {σ : R →+* A} [RingHomSurjective σ] (f : M →ₛₗ[σ] N) (b : Basis ι A N)
+  {σ : R →+* A} [RingHomSurjective σ] (f : M →ₛₗ[σ] N)
 
 /-- Let `M` be a finite module and `f` semilinear over a surjective ring map, with kernel
-contained in `I M` for `I` in the Jacobson radical. Prescribed lifts of a basis of the target
-form a basis of `M` when their cardinality equals the rank of `M`. -/
+contained in `I M` for `I` in the Jacobson radical. Prescribed lifts of a spanning family in the
+target form a basis of `M` when their cardinality equals the rank of `M`. -/
 theorem exists_coe_eq_of_ker_le [Fintype ι] [Module.Finite R M]
     {I : Ideal R} (hI : I ≤ Ring.jacobson R) (hk : f.ker ≤ I • (⊤ : Submodule R M))
-    (hr : Fintype.card ι = finrank R M) (v : ι → M) (hv : ∀ i, f (v i) = b i) :
+    (hr : Fintype.card ι = finrank R M) (v : ι → M)
+    (hv : ⊤ ≤ span A (Set.range (f ∘ v))) :
     ∃ e : Basis ι R M, ⇑e = v := by
   have h : ⊤ ≤ span R (Set.range v) ⊔ f.ker := by
-    rw [← comap_map_eq, map_span, ← Set.range_comp, show f ∘ v = ⇑b from funext hv,
-      b.span_eq, comap_top]
+    rw [← comap_map_eq, map_span, ← Set.range_comp, top_unique hv, comap_top]
   have hs := le_of_le_smul_of_le_jacobson Finite.fg_top hI
     (h.trans (sup_le_sup_left hk _))
   exact ⟨basisOfTopLeSpanOfCardEqFinrank v hs hr, coe_basisOfTopLeSpanOfCardEqFinrank ..⟩

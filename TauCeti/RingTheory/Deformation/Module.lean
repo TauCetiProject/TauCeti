@@ -181,8 +181,10 @@ theorem exists_basis (D : ModuleDeformation ρbar A) :
       Module.finrank_eq_card_basis (Module.Basis.mk (D.linearIndependent_reduction b) hspan)]
   choose e he using fun i : n ↦ D.surjective_reduction (Pi.single i 1)
   have : RingHomSurjective (A.augmentation : A.obj.left →+* k) := ⟨A.augmentation_surjective⟩
-  obtain ⟨d, hd⟩ := (Pi.basisFun k n).exists_coe_eq_of_ker_le D.reduction
-    (IsLocalRing.ringJacobson_eq_maximalIdeal _).ge D.ker_reduction_le hcard e (by simpa using he)
+  obtain ⟨d, hd⟩ := Module.Basis.exists_coe_eq_of_ker_le D.reduction
+    (IsLocalRing.ringJacobson_eq_maximalIdeal _).ge D.ker_reduction_le hcard e (by
+      rw [show D.reduction ∘ e = ⇑(Pi.basisFun k n) from funext (by simpa using he)]
+      exact (Pi.basisFun k n).span_eq.ge)
   exact ⟨d, by rw [hd]; exact he⟩
 
 /-- In a basis `e` lifting the standard basis of `kⁿ`, the reduction of a vector is the family of
