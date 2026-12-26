@@ -16,6 +16,7 @@ import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.MeasureTheory.Measure.Prokhorov
 import TauCeti.Probability.BrownianMotion.Basic
 import TauCeti.Probability.CentralLimitTheorem.Multivariate
+import TauCeti.Probability.IdentDistrib.Basic
 import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Probability.Independence.Integration
 import TauCeti.Probability.Martingale.Difference.Independent
@@ -309,8 +310,7 @@ theorem tendstoInDistribution_stepPath_brownian [IsProbabilityMeasure P] [IsProb
   refine (tendstoInDistribution_stepPath_of_measurable (ξ := η)
     ((hξ.comp (fun _ ↦ u) fun _ ↦ hu).congr hη)
     (fun i ↦ hu.comp (hae i).measurable_mk)
-    (fun i ↦ (((IdentDistrib.of_ae_eq (hu.comp_aemeasurable (hae i)) (hη i)).symm).trans
-      ((hident i).comp hu)).trans (.of_ae_eq (hu.comp_aemeasurable (hae 0)) (hη 0)))
+    (fun i ↦ ((hident i).comp hu).congr (hη i) (hη 0))
     ((memLp_congr_ae (hη 0)).1 (hL2.sub (memLp_const _))) hη0 hB
     (by simpa only [hvar] using hZ)).congr (fun n ↦ ?_) .rfl
   filter_upwards [ae_all_iff.2 hη] with ω hω

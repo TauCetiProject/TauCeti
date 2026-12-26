@@ -9,6 +9,7 @@ public import TauCeti.Probability.RandomSums.Symmetry
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Data.Fintype.Sort
 import TauCeti.MeasureTheory.Function.LpSeminorm.TailComparison
+import TauCeti.Probability.IdentDistrib.Basic
 import TauCeti.Probability.IdentDistrib.Embedding
 import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.IndependentSeries.SymmetricMaximal
@@ -206,10 +207,8 @@ theorem measure_lt_norm_sum_smul_le_of_aestronglyMeasurable (hind : iIndepFun Z 
     exact hind.congr fun i ↦ (hZ i).ae_eq_mk
   have hWsym (i : ι) : SymmetricLaw 𝕜 (W i) μ := symmetricLaw_iff.2 fun c hc ↦
     (Topology.IsInducing.subtypeVal.identDistrib_iff ((hW i).const_smul c).aemeasurable
-      (hW i).aemeasurable).1 ((IdentDistrib.of_ae_eq ((hY i).measurable.const_smul c).aemeasurable
-        ((hZ i).ae_eq_mk.fun_comp (c • ·)).symm).trans
-        ((symmetricLaw_iff.1 (hsym i) c hc).trans
-          (IdentDistrib.of_ae_eq (hZ i).aemeasurable (hZ i).ae_eq_mk)))
+      (hW i).aemeasurable).1 ((symmetricLaw_iff.1 (hsym i) c hc).congr
+        ((hZ i).ae_eq_mk.fun_comp (c • ·)) (hZ i).ae_eq_mk)
   have hset (b : ι → 𝕜) : μ {ω | t < ‖∑ i, b i • Z i ω‖} = μ {ω | t < ‖∑ i, b i • W i ω‖} :=
     measure_congr <| by
       filter_upwards [hZY] with ω hω

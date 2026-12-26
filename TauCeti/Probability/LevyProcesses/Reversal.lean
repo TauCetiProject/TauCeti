@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.LevyProcesses.Basic
 public import TauCeti.Probability.Process.SkorokhodSpace.Reversal
 import TauCeti.Algebra.Order.Sub.Basic
+import TauCeti.Probability.IdentDistrib.Basic
 import TauCeti.Probability.Independence.Process.HasIndepIncrements
 
 /-!
@@ -69,7 +70,7 @@ theorem identDistrib_reverseAt (hX : IsLevyProcessInLaw (fun t ω ↦ X ω t) P)
       tsub_tsub_tsub_eq_min_tsub_min
   have hfin := hY.identDistrib_finset hZ (fun _ ↦ (hm t).sub (hm _)) (fun _ ↦ hm _)
     (ae_of_all _ fun ω ↦ by simp [Y]) (by simpa using hX.ae_eval_zero) hlaw J
-  refine IdentDistrib.trans ?_ hfin
+  refine hfin.congr ?_ .rfl
   -- At each fixed time, the reversed path agrees almost surely with `Y`.
   have hae (s : ℝ≥0) : ∀ᵐ ω ∂P, Y s ω = Cadlag.reverseAt t (X ω) s := by
     rcases lt_or_ge s t with hst | hts
@@ -78,7 +79,6 @@ theorem identDistrib_reverseAt (hX : IsLevyProcessInLaw (fun t ω ↦ X ω t) P)
       exact congrArg (X ω t - ·) hω.symm
     · filter_upwards [hX.ae_eval_zero] with ω hω
       simp [Y, Cadlag.reverseAt_apply_of_ge _ hts, tsub_eq_zero_of_le hts, hω]
-  refine (IdentDistrib.of_ae_eq hfin.aemeasurable_fst ?_).symm
   filter_upwards [ae_all_iff.2 fun s : J ↦ hae s] with ω hω
   exact funext hω
 

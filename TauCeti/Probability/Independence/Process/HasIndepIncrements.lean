@@ -14,6 +14,7 @@ import Mathlib.Probability.Independence.Process.Basic
 import Mathlib.Probability.IdentDistribIndep
 import Mathlib.Data.Finset.Sort
 import TauCeti.Data.Finset.Sort
+import TauCeti.Probability.IdentDistrib.Basic
 import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Probability.Independence.Process.AppendIncrement
 import TauCeti.Probability.Independence.Sup
@@ -389,8 +390,7 @@ theorem HasIndepIncrements.identDistrib_finset {Ω' : Type*} [MeasurableSpace Ω
     have hua : I.sup id ≤ a := Finset.sup_le fun i hi ↦ (haI i hi).le
     have hpair := (ih.prodMk (hlaw _ a hua) (hX.indepFun_finset_sub hmX h0X I hu hua)
       (hY.indepFun_finset_sub hmY h0Y I hu hua)).comp (I.measurable_appendIncrement a)
-    refine (IdentDistrib.of_ae_eq hpair.aemeasurable_fst ?_).symm.trans
-      (hpair.trans (IdentDistrib.of_ae_eq hpair.aemeasurable_snd ?_))
+    refine hpair.congr ?_ ?_
     · filter_upwards [h0X] with ω hω using I.appendIncrement_sub a (z := (X · ω)) hω
     · filter_upwards [h0Y] with ω hω using I.appendIncrement_sub a (z := (Y · ω)) hω
 
@@ -469,8 +469,7 @@ theorem IdentDistrib.natCast_sub_of_le {Ω Ω' : Type*}
   have hy : (fun ω ↦ ((b' ω - a' ω : ℕ) : ℤ)) =ᵐ[Q]
       (fun ω ↦ (b' ω : ℤ) - a' ω) := by
     filter_upwards [hab'] with ω hω using Int.ofNat_sub hω
-  exact (IdentDistrib.of_ae_eq hcast.aemeasurable_fst hx).symm.trans
-    (hcast.trans (IdentDistrib.of_ae_eq hcast.aemeasurable_snd hy))
+  exact hcast.congr hx hy
 
 /-- Nondecreasing count processes starting at zero have the same full path law if they have
 independent increments and corresponding increment laws agree. The sample spaces may differ.

@@ -39,6 +39,10 @@ sample of an infinite product measure.
 
 ## Main results
 
+* `ProbabilityTheory.IdentDistrib.congr` — replacing two identically distributed variables by
+  almost everywhere equal ones keeps them identically distributed.
+* `ProbabilityTheory.IdentDistrib.isFiniteMeasure_snd` — two spaces that carry identically
+  distributed variables have finite measure together.
 * `TauCeti.Probability.ae_forall_eq_of_identDistrib` — a countable family of random variables,
   each identically distributed with an almost surely constant random variable, is almost surely
   equal to that constant at every index simultaneously.
@@ -79,6 +83,23 @@ sample of an infinite product measure.
 public section
 
 open MeasureTheory ProbabilityTheory
+
+/-- Replacing either of two identically distributed variables by an almost everywhere equal one
+keeps them identically distributed. -/
+theorem ProbabilityTheory.IdentDistrib.congr {α β γ : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] [MeasurableSpace γ] {μ : Measure α} {ν : Measure β} {f f' : α → γ}
+    {g g' : β → γ} (h : IdentDistrib f g μ ν) (hf : f =ᵐ[μ] f') (hg : g =ᵐ[ν] g') :
+    IdentDistrib f' g' μ ν :=
+  ((IdentDistrib.of_ae_eq h.aemeasurable_fst hf).symm.trans h).trans
+    (.of_ae_eq h.aemeasurable_snd hg)
+
+/-- If two variables are identically distributed and the measure of the first space is finite, then
+so is that of the second. -/
+theorem ProbabilityTheory.IdentDistrib.isFiniteMeasure_snd {α β γ : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] [MeasurableSpace γ] {μ : Measure α} [IsFiniteMeasure μ] {ν : Measure β}
+    {f : α → γ} {g : β → γ} (h : IdentDistrib f g μ ν) : IsFiniteMeasure ν := by
+  have : IsFiniteMeasure (ν.map g) := h.map_eq ▸ Measure.isFiniteMeasure_map μ f
+  exact Measure.isFiniteMeasure_of_map h.aemeasurable_snd
 
 namespace TauCeti.Probability
 
