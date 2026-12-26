@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Polynomial.AdicDigit
 public import TauCeti.Algebra.Polynomial.Decomposition.KozenLandau
 public import Mathlib.Data.ZMod.Basic
-import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.LinearCombination
 
