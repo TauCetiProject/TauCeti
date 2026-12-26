@@ -121,6 +121,16 @@ theorem mem_arithmeticHabiroRing_iff {f : TaylorProduct R} :
           (TaylorProduct.map (algebraMap R (AdicCompletion (span {(p : R)}) R)) f) n := by
   simp only [mem_arithmeticHabiroRing_iff_map_mem_padicHabiroRing, mem_padicHabiroRing_iff]
 
+omit [Algebra.FormallyEtale ℤ R] in
+/-- If `p` is invertible in `R`, the `p`-adic completion of `R` is zero, and with it the ring
+`A_n(R̂_p)⟦x⟧` in which the gluing equations at `p` are stated. -/
+theorem subsingleton_powerSeries_adjoinRoot_cyclotomic_adicCompletion {p : ℕ}
+    (hu : IsUnit (p : R)) (n : ℕ) :
+    Subsingleton (PowerSeries (AdjoinRoot (cyclotomic n (AdicCompletion (span {(p : R)}) R)))) :=
+  have : Subsingleton (AdicCompletion (span {(p : R)}) R) :=
+    subsingleton_adicCompletion_iff.mpr (span_singleton_eq_top.mpr hu)
+  Module.subsingleton (AdicCompletion (span {(p : R)}) R) _
+
 /-- A prime `p` that is invertible in `R` imposes no gluing condition, as the `p`-adic completion of
 `R` is then zero. -/
 theorem mem_arithmeticHabiroRing_iff_forall_prime_not_isUnit {f : TaylorProduct R} :
@@ -133,10 +143,7 @@ theorem mem_arithmeticHabiroRing_iff_forall_prime_not_isUnit {f : TaylorProduct 
   refine mem_arithmeticHabiroRing_iff.trans
     ⟨fun hf p _ m n h _ ↦ hf p h, fun hf p _ m n h ↦ ?_⟩
   by_cases hu : IsUnit (p : R)
-  · have : Subsingleton (AdicCompletion (span {(p : R)}) R) :=
-      subsingleton_adicCompletion_iff.mpr (span_singleton_eq_top.mpr hu)
-    have := Module.subsingleton (AdicCompletion (span {(p : R)}) R)
-      (PowerSeries (AdjoinRoot (cyclotomic n (AdicCompletion (span {(p : R)}) R))))
+  · have := subsingleton_powerSeries_adjoinRoot_cyclotomic_adicCompletion hu n
     exact Subsingleton.elim _ _
   · exact hf p h hu
 
