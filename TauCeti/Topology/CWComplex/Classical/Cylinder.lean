@@ -10,6 +10,8 @@ public import Mathlib.Topology.Maps.Proper.Basic
 public import Mathlib.Topology.Order.ProjIcc
 public import Mathlib.Topology.UnitInterval
 public import TauCeti.Topology.MetricSpace.Isometry.Basic
+import Mathlib.Tactic.TypeStar
+import TauCeti.Analysis.Normed.Module.Ball.Interval
 
 /-!
 # The cylinder on a relative CW complex
@@ -124,56 +126,6 @@ theorem closed_prod (C : Set X) {D : Set X} [RelCWComplex C D] (A : Set (X × Y)
 end Topology.RelCWComplex
 
 namespace TauCeti
-
-/-- The characteristic map of the open interval `(0, 1)` as a `1`-cell, read on `ℝ`:
-`t ↦ projIcc 0 1 _ ((t + 1) / 2)`, which is `(t + 1) / 2` on `[-1, 1]`, carrying `[-1, 1]` onto
-`I`, `(-1, 1)` onto `(0, 1)` and `{-1, 1}` onto `{0, 1}`. -/
-private def intervalCellMap : PartialEquiv ℝ I where
-  toFun t := projIcc 0 1 zero_le_one ((t + 1) / 2)
-  invFun s := 2 * s - 1
-  source := ball 0 1
-  target := Ioo 0 1
-  map_source' t ht := by
-    rw [Real.ball_eq_Ioo, zero_sub, zero_add, mem_Ioo] at ht
-    rw [projIcc_of_mem _ ⟨by linarith, by linarith⟩, mem_Ioo, ← coe_pos, ← coe_lt_one]
-    constructor <;> dsimp only <;> linarith
-  map_target' s hs := by
-    rw [mem_Ioo, ← coe_pos, ← coe_lt_one] at hs
-    rw [Real.ball_eq_Ioo, mem_Ioo]
-    constructor <;> linarith
-  left_inv' t ht := by
-    rw [Real.ball_eq_Ioo, zero_sub, zero_add, mem_Ioo] at ht
-    rw [projIcc_of_mem _ ⟨by linarith, by linarith⟩]
-    dsimp only
-    ring
-  right_inv' s _ := by
-    rw [sub_add_cancel, mul_div_cancel_left₀ _ two_ne_zero, projIcc_val]
-
-private theorem intervalCellMap_source : intervalCellMap.source = ball 0 1 :=
-  (rfl)
-
-private theorem intervalCellMap_apply (t : ℝ) :
-    intervalCellMap t = projIcc 0 1 zero_le_one ((t + 1) / 2) :=
-  (rfl)
-
-private theorem continuous_intervalCellMap : Continuous intervalCellMap :=
-  (continuous_projIcc (h := zero_le_one)).comp (by fun_prop : Continuous fun t : ℝ ↦ (t + 1) / 2)
-
-private theorem continuous_intervalCellMap_symm : Continuous intervalCellMap.symm :=
-  (continuous_const.mul continuous_subtypeVal).sub continuous_const
-
-private theorem image_ball_intervalCellMap : intervalCellMap '' ball 0 1 = Ioo 0 1 :=
-  intervalCellMap_source ▸ intervalCellMap.image_source_eq_target
-
-private theorem image_closedBall_intervalCellMap : intervalCellMap '' closedBall 0 1 = univ := by
-  refine eq_univ_of_forall fun s ↦ ⟨2 * s - 1, ?_, ?_⟩
-  · rw [Real.closedBall_eq_Icc, zero_sub, zero_add, mem_Icc]
-    constructor <;> linarith [s.property.1, s.property.2]
-  · rw [intervalCellMap_apply, sub_add_cancel, mul_div_cancel_left₀ _ two_ne_zero, projIcc_val]
-
-private theorem image_sphere_intervalCellMap : intervalCellMap '' sphere 0 1 = {0, 1} := by
-  rw [Real.sphere_eq_pair 0 zero_le_one, image_pair, intervalCellMap_apply, intervalCellMap_apply]
-  norm_num [projIcc_left, projIcc_right]
 
 variable {X : Type u} [TopologicalSpace X] {C D : Set X} [RelCWComplex C D]
 

@@ -5,12 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.Circle
-public import Mathlib.Topology.UnitInterval
-import Mathlib.Analysis.SpecialFunctions.Complex.Circle
-import TauCeti.Algebra.Order.Floor.Ring
-import TauCeti.Order.Interval.Set.Injective
-import TauCeti.Order.Monotone.Basic
+public import Mathlib.Logic.Equiv.Fin.Basic
+public import TauCeti.LowDimTopology.Surface.PolygonBoundary
+import Mathlib.Topology.Homeomorph.Quotient
 import TauCeti.Topology.Constructions.Basic
 import TauCeti.Topology.Separation.Quotient
 
@@ -27,6 +24,7 @@ consists of the diagonal, the reversed side pairs, and all pairs of vertices.
 * `TauCeti.HandlePolygon` is the quotient of the closed disk by these side identifications.
 * `TauCeti.HandlePolygon.mk_def` identifies the disk projection with `Quotient.mk`.
 * `TauCeti.HandlePolygon.isQuotientMap_mk` gives the quotient map from the closed disk.
+* `TauCeti.HandlePolygon.diskHomeomorphZero` identifies the disk with the genus-zero quotient.
 * `TauCeti.HandlePolygon.mk_eq_mk_iff_gluingSetoid` characterizes equality by the gluing setoid,
   and `TauCeti.HandlePolygon.mk_eq_mk_iff` describes its classes explicitly.
   `TauCeti.HandlePolygon.sideIdent_iff` and `TauCeti.HandlePolygon.mem_vertices_iff`
@@ -57,50 +55,35 @@ namespace TauCeti
 namespace HandlePolygon
 
 /-- The closed complex unit disk underlying the polygon. -/
-abbrev Disk := closedBall (0 : ℂ) 1
+abbrev Disk := PolygonBoundary.Disk
 
 /-- A side is indexed by its handle and its position in the block `a, b, a⁻¹, b⁻¹`. -/
 abbrev Side (g : ℕ) := Fin g × Fin 4
 
-private abbrev period (g : ℕ) : ℝ := ((g * 4 : ℕ) : ℝ)
-
-private theorem period_pos {g : ℕ} (hg : 0 < g) : 0 < period g :=
-  Nat.cast_pos.mpr (Nat.mul_pos hg (by decide))
-
-private def clockCircle (g : ℕ) (s : ℝ) : Circle :=
-  AddCircle.toCircle (s : AddCircle (period g))
-
-private def clockPoint (g : ℕ) (s : ℝ) : Disk :=
-  ⟨clockCircle g s, mem_closedBall_zero_iff.mpr (Circle.norm_coe _).le⟩
-
-private theorem continuous_clockPoint (g : ℕ) : Continuous (clockPoint g) :=
-  (continuous_subtypeVal.comp (AddCircle.continuous_toCircle.comp
-    (AddCircle.continuous_mk' (period g)))).subtype_mk _
-
-private theorem clockPoint_period (g : ℕ) : clockPoint g (period g) = clockPoint g 0 := by
-  apply Subtype.ext
-  simp only [clockPoint, clockCircle, AddCircle.coe_period, AddCircle.coe_zero]
-
 /-- For `d = (i, j)` and `t ∈ [0, 1]`, the point at angle
 `2 * π * (4 * i + j + t) / (4 * g)` on the unit circle. -/
 def sidePoint {g : ℕ} (d : Side g) (t : unitInterval) : Disk :=
-  clockPoint g ((finProdFinEquiv d).val + t.val)
+  PolygonBoundary.schemaPoint (g * 4) (finProdFinEquiv d) t
+
+theorem sidePoint_def {g : ℕ} (d : Side g) (t : unitInterval) :
+    sidePoint d t = PolygonBoundary.schemaPoint (g * 4) (finProdFinEquiv d) t :=
+  (rfl)
 
 /-- The complex coordinate of a point on side `(i, j)` at parameter `t`. -/
 theorem sidePoint_val {g : ℕ} (d : Side g) (t : unitInterval) :
     (sidePoint d t : ℂ) =
       (Circle.exp (2 * Real.pi / (4 * (g : ℝ)) *
         (4 * (d.1.val : ℝ) + d.2.val + t.val)) : ℂ) := by
-  simp only [sidePoint, clockPoint, clockCircle, AddCircle.toCircle_apply_mk,
-    finProdFinEquiv_apply_val, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat]
+  simp only [sidePoint_def, PolygonBoundary.schemaPoint_val, finProdFinEquiv_apply_val,
+    Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat]
   rw [mul_comm (g : ℝ) 4, add_comm (d.2.val : ℝ)]
 
 theorem continuous_sidePoint {g : ℕ} (d : Side g) : Continuous (sidePoint d) :=
-  (continuous_clockPoint g).comp (continuous_const.add continuous_subtypeVal)
+  PolygonBoundary.continuous_schemaPoint _ _
 
 @[simp]
 theorem norm_sidePoint {g : ℕ} (d : Side g) (t : unitInterval) : ‖(sidePoint d t : ℂ)‖ = 1 :=
-  Circle.norm_coe _
+  PolygonBoundary.norm_schemaPoint _ _ _
 
 /-- The side carrying the opposite orientation of the same letter. -/
 def mate {g : ℕ} (d : Side g) : Side g := (d.1, d.2 + 2)
@@ -113,92 +96,43 @@ theorem mate_mate {g : ℕ} (d : Side g) : mate (mate d) = d := by
   simp only [mate_def, add_assoc,
     show (2 + 2 : Fin 4) = 0 by decide, add_zero]
 
-private theorem clockPoint_injOn {g : ℕ} : InjOn (clockPoint g) (Ico 0 (period g)) := by
-  intro x hx y hy hxy
-  have hp : 0 < period g := hx.1.trans_lt hx.2
-  let : Fact (0 < period g) := ⟨hp⟩
-  apply AddCircle.injOn_coe_Ico (period g) 0
-    (by simpa only [zero_add] using hx) (by simpa only [zero_add] using hy)
-  apply AddCircle.injective_toCircle hp.ne'
-  exact Subtype.ext (congrArg (fun z : Disk ↦ (z : ℂ)) hxy)
-
 /-- A point strictly between the endpoints of a side has unique side coordinates. -/
 theorem sidePoint_coordinates_eq_of_mem_Ioo_of_eq {g : ℕ} {d e : Side g} {t u : unitInterval}
     (ht : t ∈ Ioo 0 1) (h : sidePoint d t = sidePoint e u) : d = e ∧ t = u := by
-  have hd : ((finProdFinEquiv d).val : ℝ) + 1 ≤ period g := by
-    exact_mod_cast (finProdFinEquiv d).isLt
-  have he : ((finProdFinEquiv e).val : ℝ) + 1 ≤ period g := by
-    exact_mod_cast (finProdFinEquiv e).isLt
-  have hx : (finProdFinEquiv d).val + t.val ∈ Ioo 0 (period g) :=
-    ⟨add_pos_of_nonneg_of_pos (Nat.cast_nonneg _) (unitInterval.coe_pos.mpr ht.1),
-      (add_lt_add_of_le_of_lt le_rfl (unitInterval.coe_lt_one.mpr ht.2)).trans_le hd⟩
-  have hy : (finProdFinEquiv e).val + u.val ∈ Icc 0 (period g) :=
-    ⟨add_nonneg (Nat.cast_nonneg _) u.property.1,
-      (add_le_add le_rfl u.property.2).trans he⟩
-  have htime := (clockPoint_injOn.eq_of_mem_Ioo_of_mem_Icc
-    (clockPoint_period g).symm hx hy h.symm).symm
-  have hindex : finProdFinEquiv d = finProdFinEquiv e := by
-    have hi : ((finProdFinEquiv e).val : ℤ) = (finProdFinEquiv d).val := by
-      refine ((Int.cast_mono (R := ℝ)).mem_Icc_iff_eq_of_mem_Ioo
-        (x := (finProdFinEquiv d).val + t.val) ?_).mp ?_
-      · push_cast
-        exact ⟨lt_add_of_pos_right _ (unitInterval.coe_pos.mpr ht.1),
-          add_lt_add_of_le_of_lt le_rfl (unitInterval.coe_lt_one.mpr ht.2)⟩
-      · rw [htime]
-        push_cast
-        exact ⟨le_add_of_nonneg_right u.property.1, add_le_add le_rfl u.property.2⟩
-    exact Fin.ext (by exact_mod_cast hi.symm)
-  refine ⟨finProdFinEquiv.injective hindex, Subtype.ext ?_⟩
-  rw [hindex] at htime
-  exact add_left_cancel htime
+  simp only [sidePoint_def] at h
+  obtain ⟨hde, htu⟩ := PolygonBoundary.schemaPoint_coordinates_eq_of_mem_Ioo_of_eq ht h
+  exact ⟨finProdFinEquiv.injective hde, htu⟩
 
 /-- The endpoints of all the closed sides before gluing. -/
-def vertices (g : ℕ) : Set Disk :=
-  range (fun d : Side g ↦ sidePoint d 0) ∪ range (fun d : Side g ↦ sidePoint d 1)
+def vertices (g : ℕ) : Set Disk := PolygonBoundary.vertices (g * 4)
 
 /-- A vertex is the initial or terminal endpoint of a side. -/
 theorem mem_vertices_iff {g : ℕ} {z : Disk} :
     z ∈ vertices g ↔
       (∃ d : Side g, sidePoint d 0 = z) ∨ (∃ d : Side g, sidePoint d 1 = z) := by
-  simp only [vertices, mem_union, mem_range]
+  rw [vertices, PolygonBoundary.mem_vertices_iff]
+  let e : Side g ≃ Fin (g * 4) := finProdFinEquiv
+  exact or_congr e.surjective.exists e.surjective.exists
 
 theorem finite_vertices (g : ℕ) : (vertices g).Finite :=
-  (finite_range _).union (finite_range _)
+  PolygonBoundary.finite_vertices (g * 4)
 
 theorem norm_eq_one_of_mem_vertices {g : ℕ} {z : Disk} (hz : z ∈ vertices g) :
-    ‖(z : ℂ)‖ = 1 := by
-  rcases mem_vertices_iff.mp hz with ⟨d, rfl⟩ | ⟨d, rfl⟩ <;> exact norm_sidePoint d _
+    ‖(z : ℂ)‖ = 1 :=
+  PolygonBoundary.norm_eq_one_of_mem_vertices hz
 
 @[simp]
 theorem sidePoint_mem_vertices_iff {g : ℕ} (d : Side g) (t : unitInterval) :
-    sidePoint d t ∈ vertices g ↔ t = 0 ∨ t = 1 := by
-  constructor
-  · intro hz
-    by_contra! hn
-    have ht : t ∈ Ioo 0 1 :=
-      ⟨unitInterval.pos_iff_ne_zero.mpr hn.1, unitInterval.lt_one_iff_ne_one.mpr hn.2⟩
-    rcases hz with ⟨e, he⟩ | ⟨e, he⟩
-    · exact hn.1 (sidePoint_coordinates_eq_of_mem_Ioo_of_eq ht he.symm).2
-    · exact hn.2 (sidePoint_coordinates_eq_of_mem_Ioo_of_eq ht he.symm).2
-  · rintro (rfl | rfl)
-    · exact Or.inl (mem_range_self d)
-    · exact Or.inr (mem_range_self d)
+    sidePoint d t ∈ vertices g ↔ t = 0 ∨ t = 1 :=
+  PolygonBoundary.schemaPoint_mem_vertices_iff (finProdFinEquiv d) t
 
 /-- The closed sides cover the boundary of the disk for positive genus. -/
 theorem exists_sidePoint_eq_of_norm_eq_one {g : ℕ} (hg : 0 < g) {z : Disk}
     (hz : ‖(z : ℂ)‖ = 1) : ∃ (d : Side g) (t : unitInterval), sidePoint d t = z := by
-  let : Fact (0 < period g) := ⟨period_pos hg⟩
-  let w : Circle := ⟨z, mem_sphere_zero_iff_norm.mpr hz⟩
-  let e := AddCircle.homeomorphCircle (period_pos hg).ne'
-  obtain ⟨s, hs, hsw⟩ := AddCircle.eq_coe_Ico (e.symm w)
-  have hsz : clockPoint g s = z := by
-    apply Subtype.ext
-    exact congrArg (fun c : Circle ↦ (c : ℂ))
-      ((AddCircle.homeomorphCircle_apply (period_pos hg).ne' s).symm.trans
-        ((congrArg e hsw).trans (e.apply_symm_apply w)))
-  obtain ⟨i, u, hu, hsu⟩ := TauCeti.exists_eq_natCast_add_of_mem_Ico (n := g * 4) hs
-  refine ⟨finProdFinEquiv.symm i, ⟨u, Ico_subset_Icc_self hu⟩, ?_⟩
-  simpa only [sidePoint, Equiv.apply_symm_apply, Subtype.coe_mk, hsu] using hsz
+  obtain ⟨j, t, hj⟩ := PolygonBoundary.exists_schemaPoint_eq_of_norm_eq_one
+    (Nat.mul_pos hg (by decide : 0 < 4)) hz
+  refine ⟨finProdFinEquiv.symm j, t, ?_⟩
+  simpa only [sidePoint_def, Equiv.apply_symm_apply] using hj
 
 /-- One gluing identifies a side point with the reversed parameter on its paired side. -/
 def sideIdent (g : ℕ) (x y : Disk) : Prop :=
@@ -249,30 +183,42 @@ theorem mk_eq_mk_iff_gluingSetoid {g : ℕ} {x y : Disk} :
     mk g x = mk g y ↔ gluingSetoid g x y :=
   ⟨Quotient.exact, Quotient.sound⟩
 
+/-- The disk projection at genus zero is a homeomorphism. -/
+def diskHomeomorphZero : Disk ≃ₜ HandlePolygon 0 := by
+  refine (Homeomorph.quotientTrivial (gluingSetoid 0) ?_).symm
+  intro x y hxy
+  refine Relation.eqvGen_le (r := sideIdent 0) (r' := Eq) (fun _ _ h ↦ ?_) x y hxy
+  obtain ⟨d, -, -, -⟩ := sideIdent_iff.mp h
+  exact d.1.elim0
+
+theorem diskHomeomorphZero_apply (x : Disk) : diskHomeomorphZero x = mk 0 x := by
+  rw [diskHomeomorphZero, Homeomorph.quotientTrivial_symm_apply, mk_def]
+
 theorem mk_sidePoint_eq_mate {g : ℕ} (d : Side g) (t : unitInterval) :
     mk g (sidePoint d t) = mk g (sidePoint (mate d) (unitInterval.symm t)) :=
   mk_eq_mk_iff_gluingSetoid.mpr (Relation.EqvGen.rel _ _ (sideIdent_iff.mpr ⟨d, t, rfl, rfl⟩))
 
 /-- The image of the initial endpoint of the handle word. -/
-def vertex (g : ℕ) : HandlePolygon g := mk g (clockPoint g 0)
+def vertex (g : ℕ) : HandlePolygon g := mk g (PolygonBoundary.clockPoint (g * 4) 0)
 
 /-- The vertex is the image of the complex point `1` on the boundary of the disk. -/
 theorem vertex_eq_mk_one (g : ℕ) : vertex g = mk g ⟨1, by simp⟩ := by
   unfold vertex
   congr 1
   apply Subtype.ext
-  simp [clockPoint, clockCircle]
+  simp [PolygonBoundary.clockPoint_val]
 
 private def blockVertex (g i j : ℕ) : HandlePolygon g :=
-  mk g (clockPoint g (4 * (i : ℝ) + j))
+  mk g (PolygonBoundary.clockPoint (g * 4) (4 * (i : ℝ) + j))
 
 private theorem mk_sidePoint_zero {g : ℕ} (i : Fin g) (j : Fin 4) :
     mk g (sidePoint (i, j) 0) = blockVertex g i.val j.val := by
-  simp [sidePoint, blockVertex, add_comm (j.val : ℝ)]
+  simp [sidePoint_def, PolygonBoundary.schemaPoint_def, blockVertex, add_comm (j.val : ℝ)]
 
 private theorem mk_sidePoint_one {g : ℕ} (i : Fin g) (j : Fin 4) :
     mk g (sidePoint (i, j) 1) = blockVertex g i.val (j.val + 1) := by
-  simp [sidePoint, blockVertex, add_comm (j.val : ℝ), add_assoc]
+  simp [sidePoint_def, PolygonBoundary.schemaPoint_def, blockVertex,
+    add_comm (j.val : ℝ), add_assoc]
 
 private theorem blockVertex_eq_mate_endpoints {g : ℕ} (i : Fin g) (j : Fin 4) :
     blockVertex g i.val j.val = blockVertex g i.val ((j + 2).val + 1) ∧
@@ -371,9 +317,9 @@ theorem mk_eq_mk_iff {g : ℕ} {x y : Disk} :
       x = y ∨ sideIdent g x y ∨ (x ∈ vertices g ∧ y ∈ vertices g) := by
   constructor
   · intro h
-    simpa only [closedRelation] using (closedRelation_equivalence g).eqvGen_iff.mp
-      (Relation.EqvGen.mono (p := closedRelation g) (fun _ _ hxy ↦ Or.inr (Or.inl hxy))
-        x y (mk_eq_mk_iff_gluingSetoid.mp h))
+    let := (closedRelation_equivalence g).isEquiv
+    exact Relation.eqvGen_le (r := sideIdent g) (r' := closedRelation g)
+      (fun _ _ hxy ↦ Or.inr (Or.inl hxy)) x y (mk_eq_mk_iff_gluingSetoid.mp h)
   · rintro (rfl | ⟨d, t, rfl, rfl⟩ | ⟨hx, hy⟩)
     · rfl
     · exact mk_sidePoint_eq_mate d t
