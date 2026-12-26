@@ -59,6 +59,8 @@ and span modulo it.
 * `TauCeti.symmetricHsymm_mem_grassmannianIdeal`: `h_k` lies in the ideal for every `k > m`.
 * `TauCeti.symmetricDiagramSchurPoly_mem_grassmannianIdeal`: `s_μ` lies in the ideal when
   `μ₀ > m`.
+* `TauCeti.mk_symmetricDiagramSchurPoly_eq_zero`: the class of `s_μ` vanishes when `μ` is not
+  contained in the `n × m` rectangle.
 * `TauCeti.mem_grassmannianIdeal_iff`: the ideal is exactly the `R`-span of the Schur polynomials
   whose first row is longer than `m`.
 * `TauCeti.grassmannianSchurBasis_apply`: the basis vectors are the classes of the Schur
@@ -140,24 +142,13 @@ theorem symmetricDiagramSchurPoly_mem_grassmannianIdeal {μ : YoungDiagram}
   obtain ⟨r, hr⟩ : ∃ r, μ.colLen 0 = r + 1 :=
     Nat.exists_eq_succ_of_ne_zero (YoungDiagram.lt_colLen_zero_of_mem
       (YoungDiagram.mem_iff_lt_rowLen.mpr (by omega : 0 < μ.rowLen 0))).ne'
-  -- The Jacobi–Trudi matrix, with entries in the symmetric subalgebra.
-  let A : Matrix (Fin (r + 1)) (Fin (r + 1)) (symmetricSubalgebra (Fin n) R) :=
-    Matrix.of fun i j => ⟨hsymmInt (Fin n) R ((μ.rowLen i : ℤ) - (i : ℕ) + (j : ℕ)),
-      hsymmInt_isSymmetric _⟩
-  have hA : symmetricDiagramSchurPoly n R μ = A.det := by
-    have hmap : (symmetricSubalgebra (Fin n) R).val.mapMatrix A = Matrix.of fun i j :
-        Fin (r + 1) => hsymmInt (Fin n) R ((μ.rowLen i : ℤ) - (i : ℕ) + (j : ℕ)) := by
-      ext i j
-      simp [A]
-    refine Subtype.ext ((coe_symmetricDiagramSchurPoly n μ).trans
-      ((diagramSchurPoly_eq_det_hsymmInt n μ hr.le).trans ?_))
-    rw [← hmap, ← AlgHom.map_det]
-    simp
-  rw [hA, Matrix.det_succ_row_zero]
+  rw [symmetricDiagramSchurPoly_eq_det_hsymmInt n μ hr.le, Matrix.det_succ_row_zero]
   refine sum_mem fun j _ => Ideal.mul_mem_right _ _ (Ideal.mul_mem_left _ _ ?_)
-  have hA0 : A 0 j = symmetricHsymm (Fin n) R (μ.rowLen 0 + j) :=
-    Subtype.ext (by simp [A, ← hsymmInt_natCast])
-  rw [hA0]
+  have hj : (⟨hsymmInt (Fin n) R ((μ.rowLen (0 : Fin (r + 1)) : ℤ) - ((0 : Fin (r + 1)) : ℕ) +
+      (j : ℕ)), (mem_symmetricSubalgebra _).mpr (hsymmInt_isSymmetric _)⟩ :
+        symmetricSubalgebra (Fin n) R) = symmetricHsymm (Fin n) R (μ.rowLen 0 + j) :=
+    Subtype.ext (by simp [← hsymmInt_natCast])
+  rw [Matrix.of_apply, hj]
   exact symmetricHsymm_mem_grassmannianIdeal (by omega)
 
 /-- **The ideal is the span of the Schur polynomials too wide for the rectangle**: a symmetric
@@ -195,6 +186,17 @@ theorem mem_grassmannianIdeal_iff {x : symmetricSubalgebra (Fin n) R} :
         coe_symmetricDiagramSchurPoly n ν⟩
     obtain ⟨y, hy, hyx⟩ := hJ hx
     rwa [Subtype.ext hyx] at hy
+
+/-- **The classes of the Schur polynomials outside the rectangle vanish** in the quotient
+`Λₙ ⧸ (h_{m+1}, …, h_{m+n})`: a diagram not contained in the `n × m` rectangle has more than `n`
+rows, and then `s_μ = 0` in `n` variables, or a first row longer than `m`. -/
+theorem mk_symmetricDiagramSchurPoly_eq_zero {μ : YoungDiagram}
+    (hμ : ¬μ ≤ YoungDiagram.rect n m) :
+    Ideal.Quotient.mk (grassmannianIdeal n m R) (symmetricDiagramSchurPoly n R μ) = 0 := by
+  rw [YoungDiagram.le_rect_iff, not_and_or, not_le, not_le] at hμ
+  rcases hμ with hn | hm
+  · rw [symmetricDiagramSchurPoly_eq_zero_of_lt_colLen hn, map_zero]
+  · exact Ideal.Quotient.eq_zero_iff_mem.mpr (symmetricDiagramSchurPoly_mem_grassmannianIdeal hm)
 
 /-! ### The rectangular Schur basis -/
 
@@ -244,12 +246,8 @@ private theorem top_le_span_mk_diagramSchurPoly :
       Ideal.Quotient.mkₐ R (grassmannianIdeal n m R) (symmetricDiagramSchurPoly n R μ) ∈ T := by
     by_cases hrect : μ ≤ YoungDiagram.rect n m
     · exact Submodule.subset_span ⟨⟨μ, hrect⟩, rfl⟩
-    rw [YoungDiagram.le_rect_iff, not_and_or, not_le, not_le] at hrect
-    rcases hrect with hn | hm
-    · simp [symmetricDiagramSchurPoly_eq_zero_of_lt_colLen hn]
-    · rw [Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem.mpr
-        (symmetricDiagramSchurPoly_mem_grassmannianIdeal hm)]
-      exact T.zero_mem
+    rw [Ideal.Quotient.mkₐ_eq_mk, mk_symmetricDiagramSchurPoly_eq_zero hrect]
+    exact T.zero_mem
   -- Every symmetric polynomial is a combination of Schur polynomials.
   rintro x -
   obtain ⟨y, rfl⟩ := Ideal.Quotient.mkₐ_surjective R _ x
@@ -262,13 +260,13 @@ polynomials in `n` variables over a commutative ring `R` is a free `R`-module, w
 classes of the Schur polynomials `s_μ` of the Young diagrams `μ` in the `n × m` rectangle
 (`TauCeti.grassmannianSchurBasis_apply`). -/
 noncomputable def grassmannianSchurBasis :
-    Module.Basis {μ : YoungDiagram // μ ≤ YoungDiagram.rect n m} R
+    Module.Basis (Set.Iic (YoungDiagram.rect n m)) R
       (symmetricSubalgebra (Fin n) R ⧸ grassmannianIdeal n m R) :=
   .mk linearIndependent_mk_diagramSchurPoly top_le_span_mk_diagramSchurPoly
 
 /-- The vectors of the rectangular Schur basis are the classes of the Schur polynomials. -/
 @[simp]
-theorem grassmannianSchurBasis_apply (μ : {μ : YoungDiagram // μ ≤ YoungDiagram.rect n m}) :
+theorem grassmannianSchurBasis_apply (μ : Set.Iic (YoungDiagram.rect n m)) :
     grassmannianSchurBasis n m R μ =
       Ideal.Quotient.mk (grassmannianIdeal n m R) (symmetricDiagramSchurPoly n R μ) := by
   simp [grassmannianSchurBasis]

@@ -14,7 +14,8 @@ A linear map preserving a subalgebra restricts to its underlying submodule.
 The coercion formula identifies its value with the ambient linear map.
 
 An additive map between modules over an `R`-algebra `A` is `A`-linear as soon as it commutes with
-the scalars from `R` and with the elements of a set generating `A`.
+the scalars from `R` and with the elements of a set generating `A`. Likewise a unital linear map
+between algebras is multiplicative as soon as it respects products whose left factor is a generator.
 
 ## Main results
 
@@ -22,6 +23,8 @@ the scalars from `R` and with the elements of a set generating `A`.
   invariant subalgebra.
 * `AddMonoidHom.map_smul_of_adjoin_eq_top`: an additive map which commutes with the scalars and with
   generators of an algebra commutes with the whole algebra.
+* `LinearMap.map_mul_of_adjoin_eq_top`: a unital linear map which respects multiplication by
+  generators of an algebra is multiplicative.
 -/
 
 public section
@@ -39,6 +42,20 @@ theorem AddMonoidHom.map_smul_of_adjoin_eq_top {R A M N : Type*} [CommSemiring R
   | algebraMap r => exact hR r x
   | add a b _ _ ha hb => simp only [add_smul, map_add, ha, hb]
   | mul a b _ _ ha hb => simp only [mul_smul, ha, hb]
+
+/-- A unital linear map between `R`-algebras is multiplicative if it respects the products whose
+left factor lies in a set generating the source as an algebra. -/
+theorem LinearMap.map_mul_of_adjoin_eq_top {R A B : Type*} [CommSemiring R] [Semiring A]
+    [Algebra R A] [Semiring B] [Algebra R B] (f : A →ₗ[R] B) {s : Set A}
+    (hs : Algebra.adjoin R s = ⊤) (h1 : f 1 = 1) (hf : ∀ a ∈ s, ∀ x, f (a * x) = f a * f x)
+    (x y : A) : f (x * y) = f x * f y := by
+  induction (hs ▸ Algebra.mem_top : x ∈ Algebra.adjoin R s) using
+    Algebra.adjoin_induction generalizing y with
+  | mem a ha => exact hf a ha y
+  | algebraMap r =>
+    simp only [Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul, map_smul, h1]
+  | add a b _ _ ha hb => simp only [add_mul, map_add, ha, hb]
+  | mul a b _ _ ha hb => simp only [mul_assoc, ha, hb]
 
 namespace Subalgebra
 
