@@ -32,7 +32,7 @@ module sheaf on `Y` flat over `S` is flat over `S`
 
 Over such a base, a short exact sequence of quasi-coherent sheaves on `X` whose last term is flat
 over `S` stays short exact after pullback to `X ×[S] S'`, for every `S' ⟶ S`
-(`AlgebraicGeometry.Scheme.Modules.shortExact_map_pullback_of_isPullback_of_flat_X₃`).
+(`AlgebraicGeometry.Scheme.Modules.shortExact_map_pullback_of_isPullback_of_isFlatOver_X₃`).
 -/
 
 public section
@@ -113,7 +113,7 @@ variable {X X' S S' : Scheme.{u}} {f : X ⟶ S} {f' : X' ⟶ S'} {g : S' ⟶ S} 
 /-- The first map of a short exact sequence whose last term is flat over the base stays injective
 after base change, on sections over `g'⁻¹ U ⊓ f'⁻¹ W'`, where the affine opens `U` of `X` and `W'`
 of `S'` lie over a common affine open `W` of `S`. -/
-private theorem injective_pullback_map_app_of_flat (H : IsPullback g' f' f g)
+private theorem injective_pullback_map_app_of_isFlatOver (H : IsPullback g' f' f g)
     {T : ShortComplex X.Modules} (hT : T.ShortExact) [T.X₁.IsQuasicoherent]
     [T.X₃.IsQuasicoherent] {W : S.affineOpens} {U : X.affineOpens} {W' : S'.affineOpens}
     (hUW : U.val ≤ f ⁻¹ᵁ W.val) (hWW' : W'.val ≤ g ⁻¹ᵁ W.val)
@@ -161,7 +161,7 @@ private theorem injective_pullback_map_app_of_flat (H : IsPullback g' f' f g)
 `X' = X ×[S] S'` and let `0 → M₁ → M₂ → M₃ → 0` be a short exact sequence of quasi-coherent
 sheaves on `X` with `M₃` flat over `S`. Then the pullback of the sequence to `X'` is short exact.
 Neither `S' ⟶ S` nor `X ⟶ S` need be flat. -/
-theorem shortExact_map_pullback_of_isPullback_of_flat_X₃ (H : IsPullback g' f' f g)
+theorem shortExact_map_pullback_of_isPullback_of_isFlatOver_X₃ (H : IsPullback g' f' f g)
     {T : ShortComplex X.Modules} (hT : T.ShortExact) [T.X₁.IsQuasicoherent]
     [T.X₃.IsQuasicoherent] (h₃ : T.X₃.IsFlatOver f) :
     (T.map (pullback g')).ShortExact := by
@@ -176,7 +176,7 @@ theorem shortExact_map_pullback_of_isPullback_of_flat_X₃ (H : IsPullback g' f'
     (fun ⟨⟨W, U, W'⟩, hUW, hWW'⟩ ↦
       H.isAffineOpen_preimage_inf_preimage W.property U.property W'.property hUW hWW')
     H.toCommSq.iSup_preimage_inf_preimage_affineOpens_eq_top
-    fun ⟨_, hUW, hWW'⟩ ↦ injective_pullback_map_app_of_flat H hT hUW hWW' h₃
+    fun ⟨_, hUW, hWW'⟩ ↦ injective_pullback_map_app_of_isFlatOver H hT hUW hWW' h₃
 
 end BaseChange
 

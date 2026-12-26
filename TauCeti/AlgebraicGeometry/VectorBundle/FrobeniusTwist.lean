@@ -70,12 +70,11 @@ theorem frobeniusBaseChangeIso_def (φ : S' ⟶ S) :
 @[reassoc]
 theorem frobeniusBaseChangeIso_id (E : FiniteLocallyFreeSheaf (Limits.pullback S.hom f)) :
     (frobeniusBaseChangeIso f ha (𝟙 S)).hom.app E ≫
-        (pullbackBaseChangeMapId f S).hom.app
+        (pullbackIsoIdOfEq (baseChangeMap_id f S)).hom.app
           ((pullback (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)).obj E) =
       (pullback (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)).map
-        ((pullbackBaseChangeMapId f S).hom.app E) := by
-  rw [pullbackBaseChangeMapId_hom_app, pullbackBaseChangeMapId_hom_app, frobeniusBaseChangeIso_def]
-  exact pullbackCompIsoOfCommSq_hom_app_of_eq_id (baseChangeMap_id f S) (baseChangeMap_id f S) _ E
+        ((pullbackIsoIdOfEq (baseChangeMap_id f S)).hom.app E) :=
+  pullbackCompIsoOfCommSq_hom_app_of_eq_id _ _ _ E
 
 /-- The comparison of the Frobenius twist with base change along a composite is the composite of the
 two comparisons. -/
@@ -88,10 +87,8 @@ theorem frobeniusBaseChangeIso_comp (ψ : S'' ⟶ S') (φ : S' ⟶ S)
       (frobeniusBaseChangeIso f ha ψ).hom.app ((pullback (baseChangeMap f φ)).obj E) ≫
         (pullback (baseChangeMap f ψ)).map ((frobeniusBaseChangeIso f ha φ).hom.app E) ≫
           (pullbackCompIsoOfEq (baseChangeMap_comp f ψ φ).symm).hom.app
-            ((pullback (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)).obj E) := by
-  simp only [pullbackCompIsoOfEq_hom_app, frobeniusBaseChangeIso_def]
-  exact pullbackCompIsoOfCommSq_hom_app_of_comp_eq (baseChangeMap_comp f ψ φ).symm
-    (baseChangeMap_comp f ψ φ).symm _ _ _ E
+            ((pullback (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)).obj E) :=
+  pullbackCompIsoOfCommSq_hom_app_of_comp_eq _ _ _ _ _ E
 
 end FiniteLocallyFreeSheaf
 

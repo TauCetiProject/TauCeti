@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
+public import Mathlib.AlgebraicGeometry.Morphisms.Preimmersion
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 public import TauCeti.AlgebraicGeometry.BaseChangeSection
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Sequence
@@ -42,8 +42,8 @@ morphism `Z ⟶ S`, with `B = S`.
   description by a short exact sequence `0 → M → N → γ_* L → 0`.
 * `AlgebraicGeometry.Scheme.Modules.Hom.isElementaryModification_iff_of_iso`: invariance under
   isomorphisms of the source and of the target.
-* `AlgebraicGeometry.Scheme.Modules.Hom.IsElementaryModification.isIso_of_isIso`: along an
-  immersion, a map of elementary modifications is an isomorphism if it is one on the targets.
+* `AlgebraicGeometry.Scheme.Modules.Hom.IsElementaryModification.isIso_of_isIso`: along a
+  preimmersion, a map of elementary modifications is an isomorphism if it is one on the targets.
 * `AlgebraicGeometry.Scheme.Modules.Hom.IsElementaryModification.pullback`: stability under base
   change.
 * `AlgebraicGeometry.Scheme.Modules.Hom.IsElementaryModification.pullback_baseChangeMap`: the case
@@ -104,20 +104,21 @@ theorem Hom.isElementaryModification_iff_of_iso {M' N' : Z.Modules} {f' : M' ⟶
     infer_instance
   · exact mono_of_mono_fac w
 
-/-- Let `f : M ⟶ N` and `f' : M' ⟶ N'` be elementary modifications along an immersion. A map
+/-- Let `f : M ⟶ N` and `f' : M' ⟶ N'` be elementary modifications along a preimmersion. A map
 from `f` to `f'` that is an isomorphism `N ≅ N'` on the targets is an isomorphism `M ≅ M'` on the
 sources: it induces an epimorphism of the cokernels, which is an isomorphism because these are
 direct images of line bundles. -/
-theorem Hom.IsElementaryModification.isIso_of_isIso [IsImmersion γ] {M' N' : Z.Modules}
+theorem Hom.IsElementaryModification.isIso_of_isIso [IsPreimmersion γ] {M' N' : Z.Modules}
     {f' : M' ⟶ N'} (hf : f.IsElementaryModification γ) (hf' : f'.IsElementaryModification γ)
     {a : M ⟶ M'} {b : N ⟶ N'} [IsIso b] (w : f ≫ b = a ≫ f') : IsIso a := by
   obtain ⟨L, hL, q, hq, hS⟩ := Hom.isElementaryModification_iff_exists_shortExact.mp hf
   obtain ⟨L', hL', q', hq', hS'⟩ := Hom.isElementaryModification_iff_exists_shortExact.mp hf'
   have := hS.mono_f
+  have := hS.epi_g
   have := hS'.epi_g
   let c : (pushforward γ).obj L ⟶ (pushforward γ).obj L' :=
-    hS.gIsCokernel.desc (CokernelCofork.ofπ (b ≫ q') (by rw [reassoc_of% w, hq', comp_zero]))
-  have hc : q ≫ c = b ≫ q' := hS.gIsCokernel.fac _ WalkingParallelPair.one
+    hS.exact.desc (b ≫ q') (by rw [reassoc_of% w, hq', comp_zero])
+  have hc : q ≫ c = b ≫ q' := hS.exact.g_desc _ _
   have : Epi c := epi_of_epi_fac hc
   have := Hom.isIso_of_epi_pushforward_of_isInvertible c
   let ψ : ShortComplex.mk f q hq ⟶ ShortComplex.mk f' q' hq' :=
@@ -144,7 +145,7 @@ theorem Hom.IsElementaryModification.pullback {Y Y' : Scheme.{u}} {γ : Y ⟶ Z}
     have := (L.isFiniteLocallyFree_iff_forall_isAffineOpen.mp ⟨inferInstance, inferInstance⟩ _
       V.property).2
     inferInstance
-  have hS' := shortExact_map_pullback_of_isPullback_of_flat_X₃ H hS hL'.pushforward
+  have hS' := shortExact_map_pullback_of_isPullback_of_isFlatOver_X₃ H hS hL'.pushforward
   -- As `γ` is affine, `g'^* γ_* L ≅ γ'_* h^* L`.
   have := isIso_pushforwardBaseChange_app_of_isAffineHom Hγ L
   let e : (Scheme.Modules.pullback g').obj ((pushforward γ).obj L) ≅

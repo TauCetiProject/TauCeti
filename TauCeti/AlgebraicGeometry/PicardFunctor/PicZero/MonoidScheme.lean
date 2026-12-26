@@ -170,7 +170,7 @@ def rigidifiedPicardZeroFunctor : (Over S)ᵒᵖ ⥤ CommGrpCat.{u + 1} where
       Function.comp_apply, MonoidHom.codRestrict_apply, Subgroup.coe_subtype,
       RigidifiedLineBundleClass.pullbackHom_apply]
     refine (RigidifiedLineBundleClass.pullback_comp ?_ (by simp) _ _ _ a.val).symm
-    exact (baseChangeMap_comp G.hom ψ.unop φ.unop).symm
+    rw [unop_comp, baseChangeMap_comp]
 
 /-- The value of `Pic⁰` at `T` is the subgroup of translation-invariant rigidified classes. -/
 lemma rigidifiedPicardZeroFunctor_obj (T : (Over S)ᵒᵖ) :

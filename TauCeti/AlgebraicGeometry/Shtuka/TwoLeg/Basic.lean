@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.BaseChangeSection
 public import TauCeti.AlgebraicGeometry.VectorBundle.ElementaryModification
 public import TauCeti.AlgebraicGeometry.VectorBundle.FrobeniusTwist
 public import TauCeti.AlgebraicGeometry.VectorBundle.Rank
+import TauCeti.AlgebraicGeometry.Morphisms.Separated
 
 /-!
 # Two-leg shtukas
@@ -255,10 +256,7 @@ isomorphisms. -/
 theorem isIso_iff {E F : TwoLegShtuka ha pole zero r} (φ : E ⟶ F) :
     IsIso φ ↔ IsIso φ.hom₁ := by
   refine ⟨fun _ ↦ inferInstance, fun _ ↦ ?_⟩
-  have : IsImmersion (graphSection pole ≫ pullback.fst S.hom f) := by
-    rw [graphSection_fst]
-    infer_instance
-  have : IsImmersion (graphSection pole) := .of_comp _ (pullback.fst S.hom f)
+  have := (graphSection pole).isImmersion_of_comp_eq_id (graphSection_fst pole)
   have : IsIso φ.hom₀.hom := E.isElementaryModification_map₀₁.isIso_of_isIso
     F.isElementaryModification_map₀₁ ((ObjectProperty.ι _).congr_map φ.map₀₁_comm)
   have : IsIso φ.hom₀ := (ObjectProperty.isIso_hom_iff _).mp this

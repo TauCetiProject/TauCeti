@@ -94,7 +94,7 @@ def rigidifiedPicardFunctor : (Over S)ᵒᵖ ⥤ CommGrpCat.{u + 1} where
     simp only [CommGrpCat.hom_comp, CommGrpCat.hom_ofHom, MonoidHom.coe_comp,
       Function.comp_apply, RigidifiedLineBundleClass.pullbackHom_apply]
     refine (RigidifiedLineBundleClass.pullback_comp ?_ (by simp) _ _ _ a).symm
-    exact (baseChangeMap_comp f ψ.unop φ.unop).symm
+    rw [unop_comp, baseChangeMap_comp]
 
 /-- The value of the rigidified Picard functor at `T` is the group of classes of line bundles on
 `X_T` rigidified along the base-changed section. -/
