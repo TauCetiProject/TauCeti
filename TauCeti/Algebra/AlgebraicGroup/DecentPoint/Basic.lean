@@ -61,9 +61,10 @@ be `1` and `0`: they are both `1/2` for some `g`.
   the unramified extension of `E` of degree `r`.
 
 The remaining results use the rigidity of cocharacters
-(`TauCeti.Cocharacter.constPoint_mul_genericPoint_eq_of_mul_mapValue_eq`). They assume that `L` is a
-field with a valuation `v` preserved by `σ ^ r` such that `v π ≠ 1`, and the last two also that
-`σ π = π`.
+(`TauCeti.Cocharacter.constPoint_mul_genericPoint_eq_of_mul_mapValue_eq`). They assume that
+for `n ≠ 0` the equation `σ ^ r c = π ^ n c` has only the solution `c = 0` in `L`, and the last two
+also that `σ π = π`. The first assumption holds if `L` is a field with a valuation `v` preserved by
+`σ ^ r` such that `v π ≠ 1` (`Valuation.eq_zero_of_apply_eq_zpow_mul`).
 
 * `TauCeti.IsDecentPoint.mapValue_pow_eq_self_of_mul_mapValue_eq` and
   `TauCeti.IsDecentPoint.conjCocharacter_eq_of_mul_mapValue_eq`: if `b' = g b σ(g)⁻¹` and both are
@@ -288,8 +289,7 @@ end Conj
 
 namespace IsDecentPoint
 
-variable [CommSemiring E] [Field L] [Algebra E L]
-variable {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation L Γ₀}
+variable [CommSemiring E] [CommSemiring L] [Algebra E L]
 variable {σ : L ≃ₐ[E] L} {π : Lˣ} {r : ℕ}
 
 section Points
@@ -307,41 +307,43 @@ private theorem pointsHom_mul_mapValue_pow (h : IsDecentPoint σ π b r l)
   rw [← h.twistedNorm_eq, ← h'.twistedNorm_eq, ← map_mul, ← map_mul,
     ← MonoidHom.twistedNorm_mul_iterate_of_mul_apply_eq _ hb, AlgEquiv.iterate_mapValue]
 
-/-- Suppose that `σ ^ r` preserves a valuation `v` of `L` with `v π ≠ 1`. If `b' σ(g) = g b` for two
-decent points `b` and `b'` of the same period `r`, then `σ ^ r` fixes `g`. -/
+/-- Suppose that `σ ^ r c = π ^ n c` implies `c = 0` for `n ≠ 0`. If `b' σ(g) = g b` for two decent
+points `b` and `b'` of the same period `r`, then `σ ^ r` fixes `g`. -/
 theorem mapValue_pow_eq_self_of_mul_mapValue_eq (h : IsDecentPoint σ π b r l)
-    (h' : IsDecentPoint σ π b' r l') (hv : ∀ x, v ((σ ^ r) x) = v x) (hπ : v π ≠ 1)
+    (h' : IsDecentPoint σ π b' r l')
+    (hπ : ∀ n : ℤ, n ≠ 0 → ∀ c, (σ ^ r) c = ((π ^ n : Lˣ) : L) * c → c = 0)
     (hb : b' * AlgHom.mapValue (σ : L →ₐ[E] L) g = g * b) :
     AlgHom.mapValue ((σ ^ r : L ≃ₐ[E] L) : L →ₐ[E] L) g = g :=
-  Cocharacter.mapValue_eq_self_of_mul_mapValue_eq hv hπ
+  Cocharacter.mapValue_eq_self_of_mul_mapValue_eq hπ
     h.scalarConjCocharacter_pow_eq h'.scalarConjCocharacter_pow_eq
     (h.pointsHom_mul_mapValue_pow h' hb)
 
-/-- Suppose that `σ` fixes `π` and that `σ ^ r` preserves a valuation `v` of `L` with `v π ≠ 1`.
-Then `σ ^ r` fixes every decent point of period `r`. -/
+/-- Suppose that `σ` fixes `π` and that `σ ^ r c = π ^ n c` implies `c = 0` for `n ≠ 0`. Then
+`σ ^ r` fixes every decent point of period `r`. -/
 theorem mapValue_pow_eq_self (h : IsDecentPoint σ π b r l) (hσ : σ π = π)
-    (hv : ∀ x, v ((σ ^ r) x) = v x) (hπ : v π ≠ 1) :
+    (hπ : ∀ n : ℤ, n ≠ 0 → ∀ c, (σ ^ r) c = ((π ^ n : Lˣ) : L) * c → c = 0) :
     AlgHom.mapValue ((σ ^ r : L ≃ₐ[E] L) : L →ₐ[E] L) b = b :=
-  (h.mapValue hσ).mapValue_pow_eq_self_of_mul_mapValue_eq h hv hπ rfl
+  (h.mapValue hσ).mapValue_pow_eq_self_of_mul_mapValue_eq h hπ rfl
 
-/-- Suppose that `σ ^ r` preserves a valuation `v` of `L` with `v π ≠ 1`. Then the twisted
-centralizer of a decent point `b` of period `r` consists of points fixed by `σ ^ r`: if
+/-- Suppose that `σ ^ r c = π ^ n c` implies `c = 0` for `n ≠ 0`. Then the twisted centralizer of a
+decent point `b` of period `r` consists of points fixed by `σ ^ r`: if
 `g b = b σ(g)`, then `σ ^ r` fixes `g`. -/
 theorem mapValue_pow_eq_self_of_mul_eq (h : IsDecentPoint σ π b r l)
-    (hv : ∀ x, v ((σ ^ r) x) = v x) (hπ : v π ≠ 1)
+    (hπ : ∀ n : ℤ, n ≠ 0 → ∀ c, (σ ^ r) c = ((π ^ n : Lˣ) : L) * c → c = 0)
     (hg : g * b = b * AlgHom.mapValue (σ : L →ₐ[E] L) g) :
     AlgHom.mapValue ((σ ^ r : L ≃ₐ[E] L) : L →ₐ[E] L) g = g :=
-  h.mapValue_pow_eq_self_of_mul_mapValue_eq h hv hπ hg.symm
+  h.mapValue_pow_eq_self_of_mul_mapValue_eq h hπ hg.symm
 
-/-- **Descent of a decent point.** Suppose that `σ` fixes `π` and that `σ ^ r` preserves a valuation
-`v` of `L` with `v π ≠ 1`. Then a decent point of period `r` comes from a point over the subring `K`
-of `L` fixed by `σ ^ r`. -/
+/-- **Descent of a decent point.** Suppose that `σ` fixes `π` and that `σ ^ r c = π ^ n c` implies
+`c = 0` for `n ≠ 0`. Then a decent point of period `r` comes from a point over the subring `K` of
+`L` fixed by `σ ^ r`. -/
 theorem exists_mapValue_eq {K : Type*} [CommSemiring K] [Algebra E K] [Algebra K L]
     [IsScalarTower E K L] (h : IsDecentPoint σ π b r l) (hσ : σ π = π)
-    (hv : ∀ x, v ((σ ^ r) x) = v x) (hπ : v π ≠ 1) (hK : Function.Injective (algebraMap K L))
+    (hπ : ∀ n : ℤ, n ≠ 0 → ∀ c, (σ ^ r) c = ((π ^ n : Lˣ) : L) * c → c = 0)
+    (hK : Function.Injective (algebraMap K L))
     (hr : {x | (σ ^ r) x = x} = Set.range (algebraMap K L)) :
     ∃ b₀ : WithConv (H →ₐ[E] K), AlgHom.mapValue (IsScalarTower.toAlgHom E K L) b₀ = b :=
-  (AlgHom.mem_mrange_mapValue_iff_mapValue_eq hK hr).2 (h.mapValue_pow_eq_self hσ hv hπ)
+  (AlgHom.mem_mrange_mapValue_iff_mapValue_eq hK hr).2 (h.mapValue_pow_eq_self hσ hπ)
 
 end Points
 
@@ -350,16 +352,16 @@ section Levi
 variable [Semiring H] [HopfAlgebra E H] {b g : WithConv (H →ₐ[E] L)}
 variable {l : L ⊗[E] H →ₐc[L] LaurentPolynomial L}
 
-/-- Suppose that `σ ^ r` preserves a valuation `v` of `L` with `v π ≠ 1`. Then the twisted
-centralizer of a decent point of period `r` centralizes its cocharacter `l`: if `g b = b σ(g)`, then
+/-- Suppose that `σ ^ r c = π ^ n c` implies `c = 0` for `n ≠ 0`. Then the twisted centralizer of a
+decent point of period `r` centralizes its cocharacter `l`: if `g b = b σ(g)`, then
 `g` lies in the centralizer `levi L l` of `l`. -/
 theorem mem_levi_of_mul_eq (h : IsDecentPoint σ π b r l)
-    (hv : ∀ x, v ((σ ^ r) x) = v x) (hπ : v π ≠ 1)
+    (hπ : ∀ n : ℤ, n ≠ 0 → ∀ c, (σ ^ r) c = ((π ^ n : Lˣ) : L) * c → c = 0)
     (hg : g * b = b * AlgHom.mapValue (σ : L →ₐ[E] L) g) :
     AlgHom.baseChangePointsMulEquiv g ∈ levi L l :=
   mem_levi_iff.2 <| by
     rw [conjugate_apply, mul_inv_eq_iff_eq_mul]
-    exact (constPoint_mul_genericPoint_eq_of_mul_mapValue_eq hv hπ
+    exact (constPoint_mul_genericPoint_eq_of_mul_mapValue_eq hπ
       h.scalarConjCocharacter_pow_eq h.scalarConjCocharacter_pow_eq
       (h.pointsHom_mul_mapValue_pow h hg.symm)).symm
 
@@ -370,23 +372,24 @@ section Cocharacters
 variable [CommSemiring H] [HopfAlgebra E H] {b b' g : WithConv (H →ₐ[E] L)}
 variable {l l' : L ⊗[E] H →ₐc[L] LaurentPolynomial L}
 
-/-- Suppose that `σ ^ r` preserves a valuation `v` of `L` with `v π ≠ 1`. If `b' σ(g) = g b` for two
-decent points `b` and `b'` of the same period `r`, then `g` conjugates the cocharacter of `b` to the
+/-- Suppose that `σ ^ r c = π ^ n c` implies `c = 0` for `n ≠ 0`. If `b' σ(g) = g b` for two decent
+points `b` and `b'` of the same period `r`, then `g` conjugates the cocharacter of `b` to the
 cocharacter of `b'`. -/
 theorem conjCocharacter_eq_of_mul_mapValue_eq (h : IsDecentPoint σ π b r l)
-    (h' : IsDecentPoint σ π b' r l') (hv : ∀ x, v ((σ ^ r) x) = v x) (hπ : v π ≠ 1)
+    (h' : IsDecentPoint σ π b' r l')
+    (hπ : ∀ n : ℤ, n ≠ 0 → ∀ c, (σ ^ r) c = ((π ^ n : Lˣ) : L) * c → c = 0)
     (hb : b' * AlgHom.mapValue (σ : L →ₐ[E] L) g = g * b) :
     l.conjCocharacter (AlgHom.baseChangePointsMulEquiv g) = l' :=
-  BialgHom.conjCocharacter_eq_of_mul_mapValue_eq hv hπ
+  BialgHom.conjCocharacter_eq_of_mul_mapValue_eq hπ
     h.scalarConjCocharacter_pow_eq h'.scalarConjCocharacter_pow_eq
     (h.pointsHom_mul_mapValue_pow h' hb)
 
-/-- Suppose that `σ` fixes `π` and that `σ ^ r` preserves a valuation `v` of `L` with `v π ≠ 1`.
-Then a decent point `b` of period `r` conjugates `σ l` to its cocharacter `l`. -/
+/-- Suppose that `σ` fixes `π` and that `σ ^ r c = π ^ n c` implies `c = 0` for `n ≠ 0`. Then a
+decent point `b` of period `r` conjugates `σ l` to its cocharacter `l`. -/
 theorem conjCocharacter_scalarConjCocharacter (h : IsDecentPoint σ π b r l) (hσ : σ π = π)
-    (hv : ∀ x, v ((σ ^ r) x) = v x) (hπ : v π ≠ 1) :
+    (hπ : ∀ n : ℤ, n ≠ 0 → ∀ c, (σ ^ r) c = ((π ^ n : Lˣ) : L) * c → c = 0) :
     (l.scalarConjCocharacter σ).conjCocharacter (AlgHom.baseChangePointsMulEquiv b) = l :=
-  (h.mapValue hσ).conjCocharacter_eq_of_mul_mapValue_eq h hv hπ rfl
+  (h.mapValue hσ).conjCocharacter_eq_of_mul_mapValue_eq h hπ rfl
 
 end Cocharacters
 

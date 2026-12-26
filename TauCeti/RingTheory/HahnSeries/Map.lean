@@ -50,6 +50,7 @@ constructions on Laurent series are natural.
   polynomials at Hahn series.
 * `HahnSeries.exists_map_eq_iff`: a series is in the image of a coefficientwise map exactly when
   all its coefficients are in the range of the coefficient map.
+* `HahnSeries.exists_map_eq_and_support_eq`: such a series has a preimage with the same support.
 * `HahnSeries.mem_map_rangeS`: the range of a coefficientwise map consists of the series
   with all coefficients in the range of the coefficient map.
 * `HahnSeries.eqLocusS_mapRingHom`: coefficientwise maps preserve equalizers; for a faithfully
@@ -63,6 +64,9 @@ constructions on Laurent series are natural.
   coefficient map sending only `0` to `0` preserves the support and the order; the
   `_of_injective` versions, also for `mapRingHom` and `mapAlgHom`, are the simp lemmas for
   injective coefficient maps.
+* `HahnSeries.mapRingHom_injective`, `HahnSeries.mapRingHom_surjective`,
+  `HahnSeries.mapAlgHom_injective`, `HahnSeries.mapAlgHom_surjective`: injective and surjective
+  coefficient maps induce injective and surjective maps.
 * `HahnSeries.map_mapRingHom_algebraMap_mul`: applying a `K`-linear map `A → B` to the
   coefficients is linear over series with coefficients in `K`.
 * `HahnSeries.exists_mul_eval₂_C_eq_eval₂_C_of_mapRingHom_of_apply_coeff_ne_zero`: for an algebra
@@ -150,19 +154,27 @@ theorem order_map_of_injective [Zero Γ] (x : R⟦Γ⟧) {g : F} (hg : Function.
     (x.map g).order = x.order :=
   order_map_eq x fun _ ↦ (map_eq_zero_iff g hg).mp
 
+/-- A Hahn series whose coefficients are in the range of a coefficient map lifts along it to a
+series with the same support. -/
+theorem exists_map_eq_and_support_eq {f : F} {x : S⟦Γ⟧} (h : ∀ g, x.coeff g ∈ Set.range f) :
+    ∃ y : R⟦Γ⟧, y.map f = x ∧ y.support = x.support := by
+  classical
+  choose c hc using h
+  have hy (g : Γ) : (if x.coeff g = 0 then 0 else c g) = 0 ↔ x.coeff g = 0 :=
+    ⟨fun h ↦ by_contra fun hx ↦ hx (by rw [← hc g, (ite_eq_right hx).symm.trans h, map_zero]),
+      fun hx ↦ ite_eq_left hx⟩
+  refine ⟨⟨fun g ↦ if x.coeff g = 0 then 0 else c g,
+    x.isPWO_support.mono fun g ↦ (hy g).not.1⟩, ?_, Set.ext fun g ↦ (hy g).not⟩
+  ext g
+  by_cases hx : x.coeff g = 0 <;> simp [hx, hc]
+
 /-- A Hahn series is the image of a series under a coefficientwise map exactly when all its
 coefficients are in the range of the coefficient map. -/
 theorem exists_map_eq_iff {f : F} {x : S⟦Γ⟧} :
     (∃ y : R⟦Γ⟧, y.map f = x) ↔ ∀ g, x.coeff g ∈ Set.range f := by
-  classical
-  refine ⟨?_, fun h ↦ ?_⟩
-  · rintro ⟨y, rfl⟩ g
-    exact ⟨y.coeff g, (map_coeff y f g).symm⟩
-  choose c hc using h
-  refine ⟨⟨fun g ↦ if x.coeff g = 0 then 0 else c g, x.isPWO_support.mono fun g hg hx ↦ ?_⟩, ?_⟩
-  · exact Function.mem_support.1 hg (ite_eq_left hx)
-  · ext g
-    by_cases hx : x.coeff g = 0 <;> simp [hx, hc]
+  refine ⟨?_, fun h ↦ (exists_map_eq_and_support_eq h).imp fun _ ↦ And.left⟩
+  rintro ⟨y, rfl⟩ g
+  exact ⟨y.coeff g, (map_coeff y f g).symm⟩
 
 end Zero
 
@@ -223,6 +235,11 @@ theorem mapRingEquiv_symm (e : R ≃+* S) :
 theorem mapRingHom_injective {f : R →+* S} (hf : Function.Injective f) :
     Function.Injective (mapRingHom f : R⟦Γ⟧ →+* S⟦Γ⟧) := fun _ _ h ↦
   HahnSeries.ext <| funext fun g ↦ hf congr(($h).coeff g)
+
+/-- A surjective homomorphism of coefficient semirings is surjective on Hahn series. -/
+theorem mapRingHom_surjective {f : R →+* S} (hf : Function.Surjective f) :
+    Function.Surjective (mapRingHom f : R⟦Γ⟧ →+* S⟦Γ⟧) :=
+  fun x ↦ by simpa only [mapRingHom_apply] using exists_map_eq_iff.mpr fun g ↦ hf (x.coeff g)
 
 @[simp]
 theorem support_mapRingHom_of_injective (x : R⟦Γ⟧) {f : R →+* S} (hf : Function.Injective f) :
@@ -357,6 +374,11 @@ theorem mapAlgHom_single (f : A →ₐ[R] B) (a : Γ) (r : A) :
 theorem mapAlgHom_injective {f : A →ₐ[R] B} (hf : Function.Injective f) :
     Function.Injective (mapAlgHom f : A⟦Γ⟧ →ₐ[R] B⟦Γ⟧) :=
   mapRingHom_injective (f := (f : A →+* B)) hf
+
+/-- A surjective homomorphism of coefficient algebras is surjective on Hahn series. -/
+theorem mapAlgHom_surjective {f : A →ₐ[R] B} (hf : Function.Surjective f) :
+    Function.Surjective (mapAlgHom f : A⟦Γ⟧ →ₐ[R] B⟦Γ⟧) :=
+  mapRingHom_surjective (f := (f : A →+* B)) hf
 
 @[simp]
 theorem support_mapAlgHom_of_injective (x : A⟦Γ⟧) {f : A →ₐ[R] B} (hf : Function.Injective f) :

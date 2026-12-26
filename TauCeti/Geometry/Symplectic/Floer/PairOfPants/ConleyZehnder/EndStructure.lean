@@ -6,12 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ConleyZehnder
-import TauCeti.Analysis.SpecialFunctions.Exp.Limits
+import TauCeti.Geometry.Symplectic.Floer.ExponentialDecay.Along
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Orbit
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Linearization
-import TauCeti.Geometry.Symplectic.Floer.Sobolev.Stationary
-import TauCeti.Geometry.Symplectic.Floer.Sobolev.UnitaryFrame
-import TauCeti.Geometry.Symplectic.Floer.Translation.Basic
+import TauCeti.Geometry.Symplectic.Floer.Sobolev.NondegenerateOrbit
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 
 /-!
@@ -41,7 +39,8 @@ and for arbitrary end structures when the ends of `u` are exactly the orbits bey
 **Closing the ends by gluing.** The stationary cylinder `v_q(s, t) = y_q(t)` over a nondegenerate
 orbit solves the Floer equation of the end data, and its linearized operator is invertible for
 every loop of compatible structures (in the namespace `TauCeti.SymplecticForm`,
-`isInvertible_floerSobolevOperator_of_isNondegenerateFixedPt_of_compatible`), so it has index `0`.
+`floerOperator_comp_snd_eq_zero_and_exists_forall_norm_floerJetCoeff_comp_snd_le_and_isInvertible`),
+so it has index `0`.
 Gluing `v_q` into the end `q` of `u` along a long neck adds the indices
 (`TauCeti.SymplecticForm.eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueEnd`),
 so the pre-glued map `TauCeti.Floer.preglueEnd q y_q u v_q R` has the index of `u`. It agrees
@@ -85,27 +84,13 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
 
 attribute [local instance] InnerProductSpace.complexToReal
 
-/-- The map `u` converges on the end `q`, read in the positive end chart `φ'_q`, to the loop `y`
-in `C¹` at an exponential rate: `‖u(φ'_q(s, t)) - y(t)‖` and the distance from `d(u ∘ φ'_q)(s, t)`
-to the derivative `(σ, τ) ↦ τ X_{H'_q(t)}(y(t))` of the stationary cylinder are at most `C e^{-κ s}`
-for `t ∈ [0, 1]` and all large `s`. -/
-private def ConvergesExpAt (H : Puncture → ℝ → F → ℝ) (q : Puncture) (y : ℝ → F)
-    (u : ℝ × ℝ → F) : Prop :=
-  ∃ C κ : ℝ, 0 < κ ∧
-    (∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
-      ‖(u ∘ positiveEndChart q) (s, t) - y t‖ ≤ C * Real.exp (-(κ * s))) ∧
-    ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
-      ‖fderiv ℝ (u ∘ positiveEndChart q) (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
-        ((imInnerSymplecticForm F).hamiltonianVectorField (positiveEndHamiltonian H q t) (y t))‖ ≤
-          C * Real.exp (-(κ * s))
-
 /-- **The operator along a map converging exponentially to its orbits.** For data on `S` that are
 regular everywhere and agree with end structures `J_q(t)` and the pair-of-pants perturbation of `H`
 beyond the height `T`, and a map `u`, `C¹` on `S`, along which `J` is compatible with `ω`, which
 solves the Floer equation beyond `T` and converges exponentially to nondegenerate orbits `y_q`, the
 realization of the linearized Floer operator along `u` is Fredholm and its coefficients are
 essentially bounded. -/
-private theorem isFredholm_and_memLp_of_convergesExpAt {H : Puncture → ℝ → F → ℝ}
+private theorem isFredholm_and_memLp_of_convergesExpAlong {H : Puncture → ℝ → F → ℝ}
     (hH : ∀ q, Periodic (H q) 1) (hHs : ∀ q, ContDiff ℝ 3 (uncurry (H q))) {Λ : Puncture → ℝ≥0}
     (hX : ∀ q, LipschitzWith (Λ q) ((imInnerSymplecticForm F).timeDependentHamiltonianSuspension
       (positiveEndHamiltonian H q)))
@@ -134,7 +119,8 @@ private theorem isFredholm_and_memLp_of_convergesExpAt {H : Puncture → ℝ →
     (hF : ∀ q, ∀ z ∈ thricePuncturedSphereReal, T ≤ (positiveEndCoord q z).1 →
       IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
         ((imInnerSymplecticForm F).perturbedFDeriv Ks Kt u z : ℝ × ℝ →ₗ[ℝ] F))
-    (hexp : ∀ q, ConvergesExpAt H q (y q) u) :
+    (hexp : ∀ q, (imInnerSymplecticForm F).ConvergesExpAlong (positiveEndChart q)
+      (positiveEndHamiltonian H q) (y q) u) :
     ((imInnerSymplecticForm F).floerConformalSobolevOperator thricePuncturedSphereReal
       cylindricalWeight (fun z x ↦ (J z x).toLinearMap.toContinuousLinearMap) Ks Kt u).IsFredholm ∧
     MemLp ((imInnerSymplecticForm F).floerConformalJetCoeff cylindricalWeight
@@ -144,13 +130,9 @@ private theorem isFredholm_and_memLp_of_convergesExpAt {H : Puncture → ℝ →
   have hu₁ (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) : ContDiffAt ℝ 1 u z :=
     hu.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds hz)
   -- Exponential convergence makes the loops converge, with slice defects tending to zero.
-  unfold ConvergesExpAt at hexp
-  choose C κ hκ hux hdux using hexp
-  have hend (q : Puncture) :=
-    tendstoUniformlyOn_and_sliceDefect_of_norm_sub_le
-      ((imInnerSymplecticForm F).contDiff_hamiltonianVectorField_uncurry (n := 1)
-        (contDiff_uncurry_positiveEndHamiltonian (hHs₂ q))).continuous
-      (hy q) (tendsto_const_mul_exp_neg_mul_atTop (C q) (hκ q)) (hux q) (hdux q)
+  have hend (q : Puncture) := (hexp q).tendstoUniformlyOn_and_sliceDefect
+    ((imInnerSymplecticForm F).contDiff_hamiltonianVectorField_uncurry (n := 1)
+      (contDiff_uncurry_positiveEndHamiltonian (hHs₂ q))).continuous (hy q)
   exact ⟨isFredholm_floerConformalSobolevOperator_pairOfPants _ imInnerSymplecticForm_apply hH hHs
     hX hy hyp hnd hJe (fun q t ↦ hJec q t _) hJx hJr hK (fun z hz ↦ hJ z hz (u z))
     (fun z hz ↦ hKs z hz (u z)) (fun z hz ↦ hKt z hz (u z)) hu₁ hc hF (fun q ↦ (hend q).1)
@@ -159,50 +141,6 @@ private theorem isFredholm_and_memLp_of_convergesExpAt {H : Puncture → ℝ →
     (fun q ↦ (continuous_iff_continuousAt.2 fun t ↦ (hy q t).continuousAt).continuousOn) hJe hJr
     hK (fun z hz ↦ hJ z hz (u z)) (fun z hz ↦ hKs z hz (u z)) (fun z hz ↦ hKt z hz (u z)) hu₁ hF
     (fun q ↦ (hend q).1) (fun q ↦ (hend q).2)⟩
-
-/-- **The stationary cylinder over a nondegenerate orbit.** For a nondegenerate one-periodic orbit
-`y` of the end Hamiltonian `H'_q` and a `C¹` family of structures `J_q(t)` of period one, compatible
-with `ω` and `C²` along `y`, the stationary cylinder `v(s, t) = y(t)` solves the Floer equation of
-the end data, the coefficients of its linearized operator are bounded, and the realization of that
-operator on `W^{1,2}` is invertible. -/
-private theorem stationary_end {H : Puncture → ℝ → F → ℝ} (hH : ∀ q, Periodic (H q) 1)
-    {q : Puncture} (hHs : ContDiff ℝ 3 (uncurry (H q))) {Λ : ℝ≥0}
-    (hX : LipschitzWith Λ ((imInnerSymplecticForm F).timeDependentHamiltonianSuspension
-      (positiveEndHamiltonian H q)))
-    {y : ℝ → F}
-    (hy : ∀ t, HasDerivAt y
-      ((imInnerSymplecticForm F).hamiltonianVectorField (positiveEndHamiltonian H q t) (y t)) t)
-    (hyp : Periodic y 1)
-    (hnd : IsNondegenerateFixedPt 𝓘(ℝ, F)
-      ((imInnerSymplecticForm F).timeDependentHamiltonianFlow (positiveEndHamiltonian H q) hX
-        0 1) (y 0))
-    {Jq : ℝ → F → AlmostComplexStructure F} (hJqp : Periodic Jq 1)
-    (hJqc : ∀ t, (imInnerSymplecticForm F).Compatible (Jq t (y t)))
-    (hJqx : ContDiff ℝ 2 fun t ↦ (Jq t (y t)).toLinearMap.toContinuousLinearMap) :
-    (∀ z, (imInnerSymplecticForm F).floerOperator
-      (fun p x ↦ (Jq p.2 x).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-        (fun p ↦ positiveEndHamiltonian H q p.2) (fun ζ ↦ y ζ.2) z = 0) ∧
-    (∃ B, ∀ ζ, ‖(imInnerSymplecticForm F).floerJetCoeff
-      (fun p x ↦ (Jq p.2 x).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-        (fun p ↦ positiveEndHamiltonian H q p.2) (fun ζ ↦ y ζ.2) ζ‖ ≤ B) ∧
-    ((imInnerSymplecticForm F).floerSobolevOperator 2
-      (fun p x ↦ (Jq p.2 x).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-        (fun p ↦ positiveEndHamiltonian H q p.2) (fun ζ ↦ y ζ.2)).IsInvertible := by
-  have hyc : Continuous y := continuous_iff_continuousAt.2 fun t ↦ (hy t).continuousAt
-  refine ⟨fun z ↦ ((imInnerSymplecticForm F).floerOperator_eq_zero_iff (fun p x ↦ Jq p.2 x) _ _ _
-    _).2 (((imInnerSymplecticForm F).isComplexLinearMap_perturbedFDeriv_comp_snd_iff
-      (hy _).differentiableAt).2 (hy _).deriv), ?_, ?_⟩
-  · exact exists_forall_norm_floerJetCoeff_comp_snd_le _ (periodic_positiveEndHamiltonian (hH q)) hy
-      hyp hJqp hJqx.continuous
-      ((imInnerSymplecticForm F).continuous_fderiv_hamiltonianVectorField_positiveEndHamiltonian
-        (hHs.of_le (by norm_num)) hyc)
-  · exact isInvertible_floerSobolevOperator_of_isNondegenerateFixedPt_of_compatible
-      (imInnerSymplecticForm F) hX (contDiff_uncurry_positiveEndHamiltonian hHs)
-      (periodic_positiveEndHamiltonian (hH q)) hy hyp (J := Jq)
-      (J₀ := AlmostComplexStructure.ofComplexModule F)
-      imInnerSymplecticForm_apply_ofComplexModule_eq_inner (Φ := ContinuousLinearEquiv.refl ℝ F)
-      (fun v ↦ by simp) (fun v w ↦ imInnerSymplecticForm_apply v w) hJqc hJqx
-      (fun t ↦ by simp only [hJqp t, hyp t]) le_rfl ENNReal.ofNat_ne_top hnd
 
 /-- **Gluing a stationary cylinder keeps the index.** Under the hypotheses of `exists_closeEnd`
 below, for every large `R` the linearized operator along the map `preglueEnd q y_q u v_q R`, the
@@ -237,7 +175,8 @@ private theorem eventually_index_preglueEnd_orbit_eq {H : Puncture → ℝ → F
     (hF : ∀ p, ∀ z ∈ thricePuncturedSphereReal, T ≤ (positiveEndCoord p z).1 →
       IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
         ((imInnerSymplecticForm F).perturbedFDeriv Ks Kt u z : ℝ × ℝ →ₗ[ℝ] F))
-    (hexp : ∀ p, ConvergesExpAt H p (y p) u) :
+    (hexp : ∀ p, (imInnerSymplecticForm F).ConvergesExpAlong (positiveEndChart p)
+      (positiveEndHamiltonian H p) (y p) u) :
     ∀ᶠ R in atTop,
       ((imInnerSymplecticForm F).floerConformalSobolevOperator thricePuncturedSphereReal
         cylindricalWeight (fun z x ↦ (J z x).toLinearMap.toContinuousLinearMap) Ks Kt
@@ -253,17 +192,16 @@ private theorem eventually_index_preglueEnd_orbit_eq {H : Puncture → ℝ → F
   have hJep : Periodic (Je q) 1 := fun t ↦
     (hJr q (T, t + 1) le_rfl).symm.trans
       ((congrArg J (positiveEndChart_add_one q T t)).trans (hJr q (T, t) le_rfl))
-  obtain ⟨hvF, ⟨Bv, hvB⟩, hDv⟩ := stationary_end hH (hHs q) (hX q) (hy q) (hyp q) (hnd q) hJep
-    (fun t ↦ hJec q t _) (hJx q)
+  obtain ⟨hvF, ⟨Bv, hvB⟩, hDv⟩ :=
+    floerOperator_comp_snd_eq_zero_and_exists_forall_norm_floerJetCoeff_comp_snd_le_and_isInvertible
+      (periodic_positiveEndHamiltonian (hH q)) (contDiff_uncurry_positiveEndHamiltonian (hHs q))
+      (hX q) (hy q) (hnd q) hJep (fun t ↦ hJec q t _) (hJx q)
   -- The operator along `u` is Fredholm, and `u` and the stationary cylinder converge to `y_q` at
-  -- the same exponential rate, with a nonnegative constant.
-  obtain ⟨hDu, hM⟩ := isFredholm_and_memLp_of_convergesExpAt hH hHs hX hy hyp hnd hJ hJe hJec hJx
+  -- the same exponential rate, with the same constant.
+  obtain ⟨hDu, hM⟩ := isFredholm_and_memLp_of_convergesExpAlong hH hHs hX hy hyp hnd hJ hJe hJec hJx
     hKs hKt hJr hK hu hc hF hexp
-  obtain ⟨C₀, κ, hκ, hux, hdux⟩ := hexp q
-  have hCe (s : ℝ) : C₀ * Real.exp (-(κ * s)) ≤ max C₀ 0 * Real.exp (-(κ * s)) :=
-    mul_le_mul_of_nonneg_right (le_max_left _ _) (Real.exp_pos _).le
-  have hC₀ (s : ℝ) : 0 ≤ max C₀ 0 * Real.exp (κ * s) :=
-    mul_nonneg (le_max_right _ _) (Real.exp_pos _).le
+  obtain ⟨C, κ, hκ, hux, hdux, hvx, hdvx⟩ :=
+    (hexp q).exists_norm_sub_le_and_stationary (hy q)
   -- Gluing adds the indices, and the operator along the stationary cylinder has index `0`.
   filter_upwards [eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueEnd
     (imInnerSymplecticForm F) hH q ((hHs q).of_le (by norm_num)) (hJe q) hJep hJ hT (hJr q) hKs hKt
@@ -272,11 +210,8 @@ private theorem eventually_index_preglueEnd_orbit_eq {H : Puncture → ℝ → F
     (hy q) (hyp q) hu
     (fun ζ hζ ↦ hF q _ (positiveEndChart_mem_thricePuncturedSphereReal (by linarith))
       (by rwa [fst_positiveEndCoord_positiveEndChart]))
-    hv (fun _ ↦ hyp q) hvF hvB hκ (hux.mono fun s hs t ht ↦ (hs t ht).trans (hCe s))
-    (hdux.mono fun s hs t ht ↦ (hs t ht).trans (hCe s))
-    (.of_forall fun s t _ ↦ by rw [sub_self, norm_zero]; exact hC₀ s)
-    (.of_forall fun s t _ ↦ by
-      rw [((hy q t).hasFDerivAt_comp_snd (z := (s, t))).fderiv, sub_self, norm_zero]; exact hC₀ s)
+    hv (fun _ ↦ hyp q) hvF hvB hκ hux hdux (.of_forall fun s t _ ↦ hvx s t)
+    (.of_forall fun s t _ ↦ hdvx s t)
     hM hDu hDv.isFredholm] with R hR
   rw [hR.2, ContinuousLinearMap.index_eq_zero_of_bijective _ hDv.bijective, add_zero]
 
@@ -284,40 +219,22 @@ private theorem eventually_index_preglueEnd_orbit_eq {H : Puncture → ℝ → F
 orbits `y_p` on every end, so does the map `preglueEnd q y_q u v_q R` with the stationary cylinder
 `v_q(s, t) = y_q(t)` glued into the end `q`: on the end `q` it is `y_q` beyond the neck, and on the
 other ends it agrees with `u`. -/
-private theorem convergesExpAt_preglueEnd_orbit {H : Puncture → ℝ → F → ℝ} {y : Puncture → ℝ → F}
+private theorem convergesExpAlong_preglueEnd_orbit {H : Puncture → ℝ → F → ℝ} {y : Puncture → ℝ → F}
     (hy : ∀ q t, HasDerivAt (y q)
       ((imInnerSymplecticForm F).hamiltonianVectorField (positiveEndHamiltonian H q t) (y q t)) t)
     (hyp : ∀ q, Periodic (y q) 1) (q : Puncture) {u : ℝ × ℝ → F}
-    (hexp : ∀ p, ConvergesExpAt H p (y p) u) {R : ℝ} (hR : 1 < R) (p : Puncture) :
-    ConvergesExpAt H p (y p) (preglueEnd q (y q) u (fun ζ : ℝ × ℝ ↦ y q ζ.2) R) := by
+    (hexp : ∀ p, (imInnerSymplecticForm F).ConvergesExpAlong (positiveEndChart p)
+      (positiveEndHamiltonian H p) (y p) u) {R : ℝ} (hR : 1 < R) (p : Puncture) :
+    (imInnerSymplecticForm F).ConvergesExpAlong (positiveEndChart p)
+      (positiveEndHamiltonian H p) (y p) (preglueEnd q (y q) u (fun ζ : ℝ × ℝ ↦ y q ζ.2) R) := by
   by_cases hpq : p = q
-  · -- Beyond the neck the glued map is the orbit, so both distances vanish.
+  · -- Beyond the neck the glued map is the orbit.
     rw [hpq]
-    have hwq (ζ : ℝ × ℝ) (hζ : R + 1 ≤ ζ.1) :
-        preglueEnd q (y q) u (fun ζ : ℝ × ℝ ↦ y q ζ.2) R (positiveEndChart q ζ) = y q ζ.2 :=
-      preglueEnd_positiveEndChart_of_add_one_le (hyp q) (fun _ ↦ hyp q) (by linarith) hζ ζ.2
-    refine ⟨0, 1, one_pos, ?_, ?_⟩
-    · filter_upwards [eventually_ge_atTop (R + 1)] with s hs t _
-      rw [Function.comp_apply, hwq (s, t) hs]
-      simp
-    · filter_upwards [eventually_gt_atTop (R + 1)] with s hs t _
-      have heq : preglueEnd q (y q) u (fun ζ : ℝ × ℝ ↦ y q ζ.2) R ∘ positiveEndChart q =ᶠ[𝓝 (s, t)]
-          fun ζ : ℝ × ℝ ↦ y q ζ.2 := by
-        filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds
-          (x := (s, t)) hs] with ζ hζ using hwq ζ hζ.le
-      rw [heq.fderiv_eq, ((hy q t).hasFDerivAt_comp_snd (z := (s, t))).fderiv]
-      simp
+    exact convergesExpAlong_of_eq_orbit (hy q) (S := R + 1) fun ζ hζ ↦
+      preglueEnd_positiveEndChart_of_add_one_le (hyp q) (fun _ ↦ hyp q) (by linarith) hζ.le ζ.2
   · -- Near the end `p` the glued map is `u`.
-    obtain ⟨C, κ, hκ, h₁, h₂⟩ := hexp p
-    refine ⟨C, κ, hκ, ?_, ?_⟩
-    · filter_upwards [h₁, eventually_gt_atTop 0] with s hs hs0 t ht
-      rw [(preglueEnd_comp_positiveEndChart_eventuallyEq_of_ne hpq (ζ := (s, t)) hs0
-        hR).eq_of_nhds]
-      exact hs t ht
-    · filter_upwards [h₂, eventually_gt_atTop 0] with s hs hs0 t ht
-      rw [(preglueEnd_comp_positiveEndChart_eventuallyEq_of_ne hpq (ζ := (s, t)) hs0
-        hR).fderiv_eq]
-      exact hs t ht
+    exact (hexp p).congr (S := 0) fun ζ hζ ↦
+      preglueEnd_comp_positiveEndChart_eventuallyEq_of_ne hpq hζ hR
 
 /-- **The glued map solves the Floer equation on the ends.** For `R ≥ T + 1`, if `u` solves the
 Floer equation beyond the height `T` of every end, the map `w = preglueEnd q y_q u v_q R` with the
@@ -417,14 +334,16 @@ private theorem exists_closeEnd {H : Puncture → ℝ → F → ℝ}
     (hF : ∀ p, ∀ z ∈ thricePuncturedSphereReal, T ≤ (positiveEndCoord p z).1 →
       IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
         ((imInnerSymplecticForm F).perturbedFDeriv Ks Kt u z : ℝ × ℝ →ₗ[ℝ] F))
-    (hexp : ∀ p, ConvergesExpAt H p (y p) u)
+    (hexp : ∀ p, (imInnerSymplecticForm F).ConvergesExpAlong (positiveEndChart p)
+      (positiveEndHamiltonian H p) (y p) u)
     (hP : ∀ p ∈ P, ∀ ζ : ℝ × ℝ, T ≤ ζ.1 → u (positiveEndChart p ζ) = y p ζ.2) :
     ∃ w : ℝ × ℝ → F, ∃ T' ≥ T, ContDiffOn ℝ 1 w thricePuncturedSphereReal ∧
       (∀ z ∈ thricePuncturedSphereReal, (imInnerSymplecticForm F).Compatible (J z (w z))) ∧
       (∀ p, ∀ z ∈ thricePuncturedSphereReal, T' ≤ (positiveEndCoord p z).1 →
         IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (w z))
           ((imInnerSymplecticForm F).perturbedFDeriv Ks Kt w z : ℝ × ℝ →ₗ[ℝ] F)) ∧
-      (∀ p, ConvergesExpAt H p (y p) w) ∧
+      (∀ p, (imInnerSymplecticForm F).ConvergesExpAlong (positiveEndChart p)
+        (positiveEndHamiltonian H p) (y p) w) ∧
       (∀ p ∈ insert q P, ∀ ζ : ℝ × ℝ, T' ≤ ζ.1 → w (positiveEndChart p ζ) = y p ζ.2) ∧
       ((imInnerSymplecticForm F).floerConformalSobolevOperator thricePuncturedSphereReal
         cylindricalWeight (fun z x ↦ (J z x).toLinearMap.toContinuousLinearMap) Ks Kt w).index =
@@ -439,7 +358,7 @@ private theorem exists_closeEnd {H : Puncture → ℝ → F → ℝ}
     hK q hu hc hF hR
   refine ⟨_, R + 2, by linarith, contDiffOn_preglueEnd hyq (hyp q) hu (hyq.comp contDiff_snd)
     (fun _ ↦ hyp q) (by linarith), hcw, hFw,
-    convergesExpAt_preglueEnd_orbit hy hyp q hexp (by linarith), fun p hp ζ hζ ↦ ?_, hind⟩
+    convergesExpAlong_preglueEnd_orbit hy hyp q hexp (by linarith), fun p hp ζ hζ ↦ ?_, hind⟩
   -- The glued map is `y_q` beyond the neck of the end `q`, and `u` near the other ends.
   by_cases hpq : p = q
   · rw [hpq]
@@ -519,7 +438,9 @@ theorem isFredholm_and_index_eq_sum_orbitConleyZehnderIndex_sub_of_exp_of_endStr
           (contDiff_uncurry_positiveEndHamiltonian ((hHs q).of_le (by norm_num)))
           (continuous_iff_continuousAt.2 fun t ↦ (hy q t).continuousAt) -
         Module.finrank ℂ F := by
-  have hexp : ∀ q, ConvergesExpAt H q (y q) u := fun q ↦ ⟨C q, κ q, hκ q, hux q, hdux q⟩
+  have hexp : ∀ q, (imInnerSymplecticForm F).ConvergesExpAlong (positiveEndChart q)
+      (positiveEndHamiltonian H q) (y q) u := fun q ↦
+    convergesExpAlong_iff.2 ⟨C q, κ q, hκ q, hux q, hdux q⟩
   have hT : (2 : ℝ) ≤ max R 2 := le_max_right _ _
   have hRT : R ≤ max R 2 := le_max_left _ _
   have hJr' {T : ℝ} (h : max R 2 ≤ T) :
@@ -550,7 +471,7 @@ theorem isFredholm_and_index_eq_sum_orbitConleyZehnderIndex_sub_of_exp_of_endStr
       hH hHs hX hy hyp hnd (fun z hz ↦ hJ z hz (w₃ z)) hJt hJe (hJr' hT₁₃) hc₃ hw₃
       (fun q ↦ hP₃ q (by cases q <;> simp)) (fun z hz ↦ hKs z hz (w₃ z))
       (fun z hz ↦ hKt z hz (w₃ z)) (hK' hT₁₃)
-  refine ⟨(isFredholm_and_memLp_of_convergesExpAt hH hHs hX hy hyp hnd hJ hJe hJec hJx hKs hKt
+  refine ⟨(isFredholm_and_memLp_of_convergesExpAlong hH hHs hX hy hyp hnd hJ hJe hJec hJx hKs hKt
     (hJr' le_rfl) (hK' le_rfl) hu hJc hF' hexp).1, ?_⟩
   rw [← hind₁, ← hind₂, ← hind₃]
   exact hindw

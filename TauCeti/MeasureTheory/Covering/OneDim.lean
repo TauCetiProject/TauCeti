@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import Mathlib.MeasureTheory.Covering.BesicovitchVectorSpace
+import Mathlib.MeasureTheory.Covering.Differentiation
 import Mathlib.MeasureTheory.Covering.Vitali
 
 /-!
@@ -22,11 +24,17 @@ Henstock–Kurzweil integral: an interval attached at `cᵢ` is subordinate to a
 `cᵢ` as soon as it is short enough, and a disjoint finite subfamily is then a tagged
 prepartition, to which the Saks–Henstock lemma applies.
 
+Covering by the closed balls centered at the points, which are closed intervals, also shows that a
+measure on `ℝ` dominated on every open interval by a locally finite measure `ν` is dominated by `ν`
+(`MeasureTheory.Measure.le_of_forall_measure_Ioo_le`).
+
 ## Implementation notes
 
-The proof applies Mathlib's `Vitali.exists_disjoint_covering_ae` with centers `cᵢ` and radii
-`|dᵢ - cᵢ|`: the interval `[cᵢ, dᵢ]` lies in the closed ball of that radius about `cᵢ`, whose
-threefold enlargement has six times its length.
+The proof of `TauCeti.Real.volume_le_of_vitali_uIcc_cover` applies Mathlib's
+`Vitali.exists_disjoint_covering_ae` with centers `cᵢ` and radii `|dᵢ - cᵢ|`: the interval
+`[cᵢ, dᵢ]` lies in the closed ball of that radius about `cᵢ`, whose threefold enlargement has six
+times its length. The comparison of measures applies Mathlib's
+`VitaliFamily.measure_le_of_frequently_le` to the Besicovitch Vitali family of closed balls.
 
 ## References
 
@@ -80,3 +88,33 @@ theorem volume_le_of_vitali_uIcc_cover {ι : Type*} {s : Set ℝ} {t : Set ι} {
         hsum _ (hFu.trans hut) (hud.subset hFu)
 
 end TauCeti.Real
+
+/-! ### Comparing measures on open intervals -/
+
+namespace MeasureTheory.Measure
+
+/-- **Comparison of measures on intervals.** A measure `ρ` on `ℝ` with `ρ (Ioo a b) ≤ ν (Ioo a b)`
+for all `a` and `b`, where `ν` is locally finite, satisfies `ρ ≤ ν`. -/
+theorem le_of_forall_measure_Ioo_le {ρ ν : Measure ℝ} [IsLocallyFiniteMeasure ν]
+    (h : ∀ a b, ρ (Ioo a b) ≤ ν (Ioo a b)) : ρ ≤ ν := by
+  have hball (x r : ℝ) : ρ (ball x r) ≤ ν (ball x r) := by
+    simpa only [Real.ball_eq_Ioo] using h _ _
+  -- The inequality holds on closed balls, as `ν` is continuous along the open balls decreasing
+  -- to them.
+  have hclosedBall (x r : ℝ) : ρ (closedBall x r) ≤ ν (closedBall x r) := by
+    have ht := tendsto_measure_biInter_gt (μ := ν) (s := ball x) (a := r)
+      (fun _ _ ↦ measurableSet_ball.nullMeasurableSet) (fun _ _ _ h ↦ ball_subset_ball h)
+      ⟨r + 1, by linarith, measure_ball_lt_top.ne⟩
+    rw [biInter_gt_ball] at ht
+    exact ge_of_tendsto ht (eventually_nhdsWithin_of_forall fun r' (hr' : r < r') ↦
+      (measure_mono (closedBall_subset_ball hr')).trans (hball x r'))
+  have : IsLocallyFiniteMeasure ρ :=
+    ⟨fun x ↦ ⟨ball x 1, ball_mem_nhds x one_pos, (hball x 1).trans_lt measure_ball_lt_top⟩⟩
+  -- The closed balls of positive radius centered at a point form a Vitali family for `ρ`.
+  refine le_iff'.2 fun s ↦ (Besicovitch.vitaliFamily ρ).measure_le_of_frequently_le ν
+    AbsolutelyContinuous.rfl s fun x _ ↦ ?_
+  refine (((Besicovitch.vitaliFamily ρ).eventually_filterAt_mem_setsAt x).mono ?_).frequently
+  rintro - ⟨r, -, rfl⟩
+  exact hclosedBall x r
+
+end MeasureTheory.Measure
