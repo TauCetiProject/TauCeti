@@ -86,25 +86,13 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 /-! ### The pieces of the extension -/
 
 omit [Fact (1 ≤ p)] in
-/-- The energy on `Ω` of a cutoff product extended by zero is the energy of the cutoff product,
-which bounded Lipschitz multipliers control by `[u]ᵖ_{s,p,Ω} + ‖u‖ᵖ_{Lᵖ(Ω)}`. -/
-private theorem slobodeckijEnergy_restrict_indicator_smul_le {s : ℝ} {C : ℝ≥0∞} {K : ℝ≥0}
-    {ψ : WithLp 2 (ℝ × E) →ᵇ ℝ}
-    (hC : ∀ (Ω : Set (WithLp 2 (ℝ × E))) (χ : WithLp 2 (ℝ × E) → ℝ)
-      (f : WithLp 2 (ℝ × E) → ℝ), LipschitzWith K χ → (∀ x, ‖χ x‖ₑ ≤ ‖ψ‖₊) →
-        AEStronglyMeasurable f (volume.restrict Ω) →
-          slobodeckijEnergy (volume.restrict Ω) s p (fun x ↦ χ x • f x) ≤
-            C * (slobodeckijEnergy (volume.restrict Ω) s p f + ∫⁻ x in Ω, ‖f x‖ₑ ^ p.toReal))
-    (hψ : LipschitzWith K ψ)
+/-- The cutoff product `ψ u`, extended by zero from `Ω`, is almost everywhere strongly
+measurable. -/
+private theorem aestronglyMeasurable_indicator_smul (ψ : WithLp 2 (ℝ × E) →ᵇ ℝ)
     (u : Lp ℝ p (volume.restrict (Ω : Set (WithLp 2 (ℝ × E))))) :
-    slobodeckijEnergy (volume.restrict (Ω : Set (WithLp 2 (ℝ × E)))) s p
-        ((Ω : Set (WithLp 2 (ℝ × E))).indicator fun y ↦ ψ y • u y) ≤
-      C * (slobodeckijEnergy (volume.restrict (Ω : Set (WithLp 2 (ℝ × E)))) s p u +
-        ∫⁻ x in Ω, ‖u x‖ₑ ^ p.toReal) := by
-  rw [slobodeckijEnergy_congr_ae
-    (indicator_ae_eq_restrict Ω.isOpen.measurableSet.nullMeasurableSet)]
-  exact hC _ ψ u hψ (fun x ↦ by exact_mod_cast ψ.nnNorm_coe_le_nnNorm x)
-    (Lp.aestronglyMeasurable u)
+    AEStronglyMeasurable ((Ω : Set (WithLp 2 (ℝ × E))).indicator fun y ↦ ψ y • u y) volume :=
+  (aestronglyMeasurable_indicator_iff Ω.isOpen.measurableSet).2
+    (ψ.continuous.aestronglyMeasurable.smul (Lp.aestronglyMeasurable u))
 
 /-- The interior piece: multiply by `ψ` and extend by zero from `Ω` to the whole space. -/
 private def interiorExtension (ψ : WithLp 2 (ℝ × E) →ᵇ ℝ) :
@@ -114,11 +102,19 @@ private def interiorExtension (ψ : WithLp 2 (ℝ × E) →ᵇ ℝ) :
     Ω.isOpen.measurableSet.nullMeasurableSet).toContinuousLinearMap.comp
       (BoundedContinuousFunction.mulLpL _ p ψ)
 
+/-- The interior piece applied to `u`, unfolded. -/
+private theorem interiorExtension_apply (ψ : WithLp 2 (ℝ × E) →ᵇ ℝ)
+    (u : Lp ℝ p (volume.restrict (Ω : Set (WithLp 2 (ℝ × E))))) :
+    interiorExtension ψ u = extendByZeroRestrict ℝ volume
+      Ω.isOpen.measurableSet.nullMeasurableSet (BoundedContinuousFunction.mulLpL _ p ψ u) :=
+  rfl
+
 /-- The interior piece is the cutoff product extended by zero. -/
 private theorem coeFn_interiorExtension (ψ : WithLp 2 (ℝ × E) →ᵇ ℝ)
     (u : Lp ℝ p (volume.restrict (Ω : Set (WithLp 2 (ℝ × E))))) :
     interiorExtension ψ u =ᵐ[volume]
       (Ω : Set (WithLp 2 (ℝ × E))).indicator fun y ↦ ψ y • u y := by
+  rw [interiorExtension_apply]
   refine (coeFn_extendByZeroRestrict ℝ _ _).trans ?_
   exact (ae_eq_restrict_iff_indicator_ae_eq Ω.isOpen.measurableSet).1
     (BoundedContinuousFunction.coeFn_mulLpL _ p ψ u)
@@ -136,6 +132,14 @@ private def chartLocalization (h : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzC
     (Lp.compMeasurePreservingₗᵢ ℝ e.symm e.symm.measurePreserving).toContinuousLinearMap.comp <|
       interiorExtension ψ
 
+/-- The boundary piece in chart coordinates applied to `u`, unfolded. -/
+private theorem chartLocalization_apply
+    (h : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzChartWith L e φ a b)
+    (ψ : WithLp 2 (ℝ × E) →ᵇ ℝ) (u : Lp ℝ p (volume.restrict (Ω : Set (WithLp 2 (ℝ × E))))) :
+    chartLocalization h ψ u = Lp.ofMeasureLE Measure.restrict_le_self
+      (Lp.compMeasurePreserving e.symm e.symm.measurePreserving (interiorExtension ψ u)) :=
+  rfl
+
 /-- The boundary piece in chart coordinates is the cutoff product extended by zero and read in
 chart coordinates. -/
 private theorem coeFn_chartLocalization
@@ -144,6 +148,7 @@ private theorem coeFn_chartLocalization
     chartLocalization h ψ u =ᵐ[volume.restrict
         (normalEpigraph ⟨φ, h.lipschitzWith.continuous⟩ : Set (WithLp 2 (ℝ × E)))]
       fun z ↦ (Ω : Set (WithLp 2 (ℝ × E))).indicator (fun y ↦ ψ y • u y) (e.symm z) := by
+  rw [chartLocalization_apply]
   refine (Lp.coeFn_ofMeasureLE _ _).trans (ae_restrict_of_ae ?_)
   exact (Lp.coeFn_compMeasurePreserving _ _).trans
     (e.symm.measurePreserving.quasiMeasurePreserving.ae_eq_comp (coeFn_interiorExtension ψ u))
@@ -157,13 +162,23 @@ private def chartExtension (h : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzChar
   (Lp.compMeasurePreservingₗᵢ ℝ e e.measurePreserving).toContinuousLinearMap.comp <|
     (normalEpigraphExtensionLp ℝ ⟨φ, h.lipschitzWith.continuous⟩).comp (chartLocalization h ψ)
 
+/-- The boundary piece applied to `u`, unfolded. -/
+private theorem chartExtension_apply
+    (h : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzChartWith L e φ a b)
+    (ψ : WithLp 2 (ℝ × E) →ᵇ ℝ) (u : Lp ℝ p (volume.restrict (Ω : Set (WithLp 2 (ℝ × E))))) :
+    chartExtension h ψ u = Lp.compMeasurePreserving e e.measurePreserving
+      (normalEpigraphExtensionLp ℝ ⟨φ, h.lipschitzWith.continuous⟩ (chartLocalization h ψ u)) :=
+  rfl
+
 /-- The boundary piece is the extension across the graph, read in chart coordinates. -/
 private theorem chartExtension_ae_eq_comp
     (h : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzChartWith L e φ a b)
     (ψ : WithLp 2 (ℝ × E) →ᵇ ℝ) (u : Lp ℝ p (volume.restrict (Ω : Set (WithLp 2 (ℝ × E))))) :
     chartExtension h ψ u =ᵐ[volume]
-      normalEpigraphExtensionLp ℝ ⟨φ, h.lipschitzWith.continuous⟩ (chartLocalization h ψ u) ∘ e :=
-  Lp.coeFn_compMeasurePreserving _ _
+      normalEpigraphExtensionLp ℝ ⟨φ, h.lipschitzWith.continuous⟩
+        (chartLocalization h ψ u) ∘ e := by
+  rw [chartExtension_apply]
+  exact Lp.coeFn_compMeasurePreserving _ _
 
 /-- **The boundary piece extends the cutoff product.** If the support of `ψ` lies, in chart
 coordinates, in the shortened cylinder `normalCylinder (a - 2 L b) b`, then on `Ω` the boundary
@@ -192,10 +207,8 @@ private theorem chartExtension_ae_eq_restrict
   set z := e x
   by_cases hzD : z ∈ D
   · -- Above the graph the extension is the function itself, and the reflected point lies below.
-    have hzD' : WithLp.toLp 2 (2 * φ z.snd - z.fst, z.snd) ∉ D := by
-      rw [hD] at hzD ⊢
-      simp only [WithLp.toLp_fst, WithLp.toLp_snd, not_lt]
-      linarith
+    have hzD' : WithLp.toLp 2 (2 * φ z.snd - z.fst, z.snd) ∉ D := fun hz ↦
+      ((hD z).1 hzD).not_gt ((toLp_two_mul_sub_mem_normalEpigraph_iff _ z).1 hz)
     rw [indicator_of_mem hzD, indicator_of_notMem hzD', add_zero,
       AffineIsometryEquiv.symm_apply_apply, indicator_of_mem hxΩ]
   · -- Below the graph, the point `x` of `Ω` lies outside the chart cylinder, so `ψ x = 0`; and
@@ -212,7 +225,7 @@ private theorem chartExtension_ae_eq_restrict
 
 /-! ### Energy bounds for the pieces -/
 
-/-- The arithmetic shared by the energy bounds of the pieces: if `X ≤ C ([u]ᵖ + ‖u‖ᵖ)` and
+/-- The arithmetic of the energy bound shared by the pieces: if `X ≤ C ([u]ᵖ + ‖u‖ᵖ)` and
 `Y ≤ m ‖u‖ᵖ`, then `X + 2 C' Y ≤ (C + 2 C' m) ([u]ᵖ + ‖u‖ᵖ)`. -/
 private theorem add_two_mul_le_mul_add {X Y C C' m Eu I : ℝ≥0∞} (hX : X ≤ C * (Eu + I))
     (hY : Y ≤ m * I) : X + 2 * C' * Y ≤ (C + 2 * C' * m) * (Eu + I) :=
@@ -220,6 +233,41 @@ private theorem add_two_mul_le_mul_add {X Y C C' m Eu I : ℝ≥0∞} (hX : X �
         gcongr
         exact hY.trans (by gcongr; exact le_add_self)
     _ = _ := by ring
+
+omit [Fact (1 ≤ p)] in
+/-- **The energy bound shared by the pieces.** For `0 < s < 1`, `0 < p < ∞`, `δ > 0` and a
+`K`-Lipschitz cutoff `ψ`, the energy on `Ω` of the cutoff product `G = Ω.indicator (ψ u)` plus
+`2 C_δ ∫ ‖G‖ᵖ`, where `C_δ = ∫_{‖h‖ ≥ δ} ‖h‖ ^ -(d + s p) dh`, is at most
+`A ([u]ᵖ_{s,p,Ω} + ‖u‖ᵖ_{Lᵖ(Ω)})`: bounded Lipschitz functions are multipliers of `W^{s,p}(Ω)`,
+and of `Lᵖ(Ω)`. -/
+private theorem exists_slobodeckijEnergy_indicator_smul_add_le {s : ℝ} (hs0 : 0 < s)
+    (hs1 : s < 1) (hp0 : p ≠ 0) (hp : p ≠ ∞) {ψ : WithLp 2 (ℝ × E) →ᵇ ℝ} {K : ℝ≥0}
+    (hψ : LipschitzWith K ψ) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ A : ℝ≥0∞, A ≠ ∞ ∧ ∀ u : Lp ℝ p (volume.restrict (Ω : Set (WithLp 2 (ℝ × E)))),
+      slobodeckijEnergy (volume.restrict (Ω : Set (WithLp 2 (ℝ × E)))) s p
+          ((Ω : Set (WithLp 2 (ℝ × E))).indicator fun y ↦ ψ y • u y) +
+        2 * (∫⁻ h in (ball (0 : WithLp 2 (ℝ × E)) δ)ᶜ,
+          (‖h‖ₑ ^ ((finrank ℝ (WithLp 2 (ℝ × E)) : ℝ) + s * p.toReal))⁻¹) *
+          ∫⁻ y, ‖(Ω : Set (WithLp 2 (ℝ × E))).indicator (fun y ↦ ψ y • u y) y‖ₑ ^ p.toReal ≤
+        A * (slobodeckijEnergy (volume.restrict (Ω : Set (WithLp 2 (ℝ × E)))) s p u +
+          ∫⁻ x in Ω, ‖u x‖ₑ ^ p.toReal) := by
+  have hq : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
+  obtain ⟨C, hC, hCb⟩ := exists_slobodeckijEnergy_smul_le (𝕜 := ℝ) (X := ℝ)
+    (volume : Measure (WithLp 2 (ℝ × E))) p hs0 hs1 K ‖ψ‖₊
+  set C' := ∫⁻ h in (ball (0 : WithLp 2 (ℝ × E)) δ)ᶜ,
+    (‖h‖ₑ ^ ((finrank ℝ (WithLp 2 (ℝ × E)) : ℝ) + s * p.toReal))⁻¹
+  have hC' : C' ≠ ∞ :=
+    (setLIntegral_compl_ball_inv_enorm_rpow_lt_top (E := WithLp 2 (ℝ × E)) (mu := volume)
+      (by linarith [mul_pos hs0 hq]) hδ).ne
+  refine ⟨C + 2 * C' * (‖ψ‖₊ : ℝ≥0∞) ^ p.toReal, ?_, fun u ↦ ?_⟩
+  · have : (‖ψ‖₊ : ℝ≥0∞) ^ p.toReal ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg hq.le ENNReal.coe_ne_top
+    finiteness
+  refine add_two_mul_le_mul_add ?_ (ψ.lintegral_indicator_smul_rpow_le hq _ u)
+  -- On `Ω` the cutoff product extended by zero is the cutoff product itself.
+  rw [slobodeckijEnergy_congr_ae
+    (indicator_ae_eq_restrict Ω.isOpen.measurableSet.nullMeasurableSet)]
+  exact hCb _ ψ u hψ (fun x ↦ by exact_mod_cast ψ.nnNorm_coe_le_nnNorm x)
+    (Lp.aestronglyMeasurable u)
 
 /-- **Energy of the interior piece.** For `0 < s < 1`, `p < ∞` and a Lipschitz cutoff `ψ` with
 compact support in `Ω`, the interior piece has energy at most `A ([u]ᵖ_{s,p,Ω} + ‖u‖ᵖ_{Lᵖ(Ω)})`. -/
@@ -231,28 +279,16 @@ private theorem slobodeckijEnergy_interiorExtension_le {s : ℝ} (hs0 : 0 < s) (
         A * (slobodeckijEnergy (volume.restrict (Ω : Set (WithLp 2 (ℝ × E)))) s p u +
           ∫⁻ x in Ω, ‖u x‖ₑ ^ p.toReal) := by
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
-  have hq : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
   obtain ⟨δ, hδ, hδΩ⟩ := hψc.isCompact.exists_cthickening_subset_open Ω.isOpen hψΩ
-  obtain ⟨C, hC, hCb⟩ := exists_slobodeckijEnergy_smul_le (𝕜 := ℝ) (X := ℝ)
-    (volume : Measure (WithLp 2 (ℝ × E))) p hs0 hs1 K ‖ψ‖₊
-  set C' := ∫⁻ h in (ball (0 : WithLp 2 (ℝ × E)) δ)ᶜ,
-    (‖h‖ₑ ^ ((finrank ℝ (WithLp 2 (ℝ × E)) : ℝ) + s * p.toReal))⁻¹
-  have hC' : C' ≠ ∞ :=
-    (setLIntegral_compl_ball_inv_enorm_rpow_lt_top (E := WithLp 2 (ℝ × E)) (mu := volume)
-      (by linarith [mul_pos hs0 hq]) hδ).ne
-  refine ⟨C + 2 * C' * (‖ψ‖₊ : ℝ≥0∞) ^ p.toReal, ?_, fun u ↦ ?_⟩
-  · have : (‖ψ‖₊ : ℝ≥0∞) ^ p.toReal ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg hq.le ENNReal.coe_ne_top
-    finiteness
-  set G := (Ω : Set (WithLp 2 (ℝ × E))).indicator fun y ↦ ψ y • u y
-  have hG : AEStronglyMeasurable G volume :=
-    (aestronglyMeasurable_indicator_iff Ω.isOpen.measurableSet).2
-      (ψ.continuous.aestronglyMeasurable.smul (Lp.aestronglyMeasurable u))
-  have hGK : ∀ᵐ x ∂volume, x ∉ tsupport ψ → G x = 0 := Filter.Eventually.of_forall fun x hx ↦
-    indicator_apply_eq_zero.2 fun _ ↦ by rw [image_eq_zero_of_notMem_tsupport hx, zero_smul]
+  obtain ⟨A, hA, hAb⟩ := exists_slobodeckijEnergy_indicator_smul_add_le hs0 hs1 hp0 hp hψ hδ
+  refine ⟨A, hA, fun u ↦ ?_⟩
+  have hGK : ∀ᵐ x ∂volume, x ∉ tsupport ψ →
+      (Ω : Set (WithLp 2 (ℝ × E))).indicator (fun y ↦ ψ y • u y) x = 0 :=
+    Filter.Eventually.of_forall fun x hx ↦
+      indicator_apply_eq_zero.2 fun _ ↦ by rw [image_eq_zero_of_notMem_tsupport hx, zero_smul]
   rw [slobodeckijEnergy_congr_ae (coeFn_interiorExtension ψ u)]
-  exact (slobodeckijEnergy_le_restrict_add_of_cthickening_subset hp0 hp le_rfl hδΩ hG hGK).trans
-    (add_two_mul_le_mul_add (slobodeckijEnergy_restrict_indicator_smul_le hCb hψ u)
-      (ψ.lintegral_indicator_smul_rpow_le hq _ u))
+  exact (slobodeckijEnergy_le_restrict_add_of_cthickening_subset hp0 hp le_rfl hδΩ
+    (aestronglyMeasurable_indicator_smul ψ u) hGK).trans (hAb u)
 
 /-- **A boundary piece above the graph.** If, in chart coordinates, the support of `ψ` has its
 closed `δ`-thickening inside the chart cylinder, the energy above the graph of the boundary piece
@@ -276,9 +312,7 @@ private theorem slobodeckijEnergy_chartLocalization_le {s : ℝ} (hp : p ≠ ∞
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
   set φc : C(E, ℝ) := ⟨φ, h.lipschitzWith.continuous⟩
   set G := (Ω : Set (WithLp 2 (ℝ × E))).indicator fun y ↦ ψ y • u y
-  have hG : AEStronglyMeasurable G volume :=
-    (aestronglyMeasurable_indicator_iff Ω.isOpen.measurableSet).2
-      (ψ.continuous.aestronglyMeasurable.smul (Lp.aestronglyMeasurable u))
+  have hG : AEStronglyMeasurable G volume := aestronglyMeasurable_indicator_smul ψ u
   have hv := coeFn_chartLocalization h ψ u
   have hK : ∀ᵐ z ∂volume.restrict (normalEpigraph φc : Set (WithLp 2 (ℝ × E))),
       z ∉ e '' tsupport ψ → G (e.symm z) = 0 :=
@@ -313,26 +347,17 @@ private theorem slobodeckijEnergy_chartExtension_le {s : ℝ} (hs0 : 0 < s) (hs1
       slobodeckijEnergy volume s p (chartExtension h ψ u) ≤
         A * (slobodeckijEnergy (volume.restrict (Ω : Set (WithLp 2 (ℝ × E)))) s p u +
           ∫⁻ x in Ω, ‖u x‖ₑ ^ p.toReal) := by
-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
-  have hq : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
   set r := (finrank ℝ (WithLp 2 (ℝ × E)) : ℝ) + s * p.toReal
   have hr : 0 ≤ r := by positivity
   -- The support of `ψ`, in chart coordinates, keeps a distance `δ` from the complement of the
   -- chart cylinder.
   obtain ⟨δ, hδ, hδC⟩ := (hψc.isCompact.image e.continuous).exists_cthickening_subset_open
     (isOpen_normalCylinder a b) (image_subset_iff.2 hψC)
-  obtain ⟨C, hC, hCb⟩ := exists_slobodeckijEnergy_smul_le (𝕜 := ℝ) (X := ℝ)
-    (volume : Measure (WithLp 2 (ℝ × E))) p hs0 hs1 K ‖ψ‖₊
-  set C' := ∫⁻ h in (ball (0 : WithLp 2 (ℝ × E)) δ)ᶜ, (‖h‖ₑ ^ r)⁻¹
-  have hC' : C' ≠ ∞ :=
-    (setLIntegral_compl_ball_inv_enorm_rpow_lt_top (E := WithLp 2 (ℝ × E)) (mu := volume)
-      (by linarith [mul_pos hs0 hq]) hδ).ne
-  refine ⟨4 * ((1 + L : ℝ≥0) : ℝ≥0∞) ^ (2 * r) * (C + 2 * C' * (‖ψ‖₊ : ℝ≥0∞) ^ p.toReal), ?_,
-    fun u ↦ ?_⟩
+  obtain ⟨A, hA, hAb⟩ := exists_slobodeckijEnergy_indicator_smul_add_le hs0 hs1
+    (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' hp hψ hδ
+  refine ⟨4 * ((1 + L : ℝ≥0) : ℝ≥0∞) ^ (2 * r) * A, ?_, fun u ↦ ?_⟩
   · have h1 : ((1 + L : ℝ≥0) : ℝ≥0∞) ^ (2 * r) ≠ ∞ :=
       ENNReal.rpow_ne_top_of_nonneg (by positivity) ENNReal.coe_ne_top
-    have h2 : (‖ψ‖₊ : ℝ≥0∞) ^ p.toReal ≠ ∞ :=
-      ENNReal.rpow_ne_top_of_nonneg hq.le ENNReal.coe_ne_top
     finiteness
   -- The rigid motion of the chart does not change the energy, and the extension across the graph
   -- multiplies it by at most `4 (1 + L) ^ (2 r)`.
@@ -343,11 +368,9 @@ private theorem slobodeckijEnergy_chartExtension_le {s : ℝ} (hs0 : 0 < s) (hs1
     simpa using e.measurePreserving.slobodeckijEnergy_comp_le e.lipschitzWith hr
       (Lp.aestronglyMeasurable _)
   refine (h1.trans (slobodeckijEnergy_normalEpigraphExtensionLp_le ℝ h.lipschitzWith hr _)).trans ?_
-  rw [mul_assoc _ (C + _)]
+  rw [mul_assoc _ A]
   gcongr
-  exact (slobodeckijEnergy_chartLocalization_le hp hr h hδC u).trans (add_two_mul_le_mul_add
-    (slobodeckijEnergy_restrict_indicator_smul_le hCb hψ u)
-    (ψ.lintegral_indicator_smul_rpow_le hq _ u))
+  exact (slobodeckijEnergy_chartLocalization_le hp hr h hδC u).trans (hAb u)
 
 /-- An energy bound `[v]ᵖ ≤ A ([u]ᵖ_{s,p,Ω} + ‖u‖ᵖ_{Lᵖ(Ω)})` gives the bound
 `[v] ≤ A ^ (1 / p) (‖u‖_{Lᵖ(Ω)} + [u]_{s,p,Ω})` for the seminorms. -/

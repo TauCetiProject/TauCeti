@@ -147,9 +147,8 @@ theorem coeFn_normalEpigraphExtensionLp_restrict (φ : C(E, ℝ))
   filter_upwards [ae_restrict_of_ae (coeFn_normalEpigraphExtensionLp 𝕜 φ (u := u) .rfl),
     ae_restrict_mem (normalEpigraph φ).isOpen.measurableSet] with x h hx
   have hx' : WithLp.toLp 2 (2 * φ x.snd - x.fst, x.snd) ∉ normalEpigraph φ := by
-    have := (mem_normalEpigraph φ x).1 hx
-    simp only [mem_normalEpigraph, WithLp.toLp_fst, WithLp.toLp_snd, not_lt]
-    linarith
+    rw [toLp_two_mul_sub_mem_normalEpigraph_iff, not_lt]
+    exact ((mem_normalEpigraph φ x).1 hx).le
   rw [h, indicator_of_mem hx, indicator_of_notMem hx', add_zero]
 
 /-- The extension above a graph at most doubles the `Lᵖ` norm. -/

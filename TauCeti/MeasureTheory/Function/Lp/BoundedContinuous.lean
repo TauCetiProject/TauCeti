@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Function.LpSpace.ContinuousFunctions
 public import TauCeti.MeasureTheory.Function.Lp.One
 public import TauCeti.MeasureTheory.Measure.OpenPos
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Integral.Lebesgue.Indicator
 
 /-!
 # Bounded continuous functions in `L∞`
@@ -230,9 +231,8 @@ theorem lintegral_indicator_smul_rpow_le {μ : Measure α} {q : ℝ} (hq : 0 < q
     ∫⁻ x, ‖S.indicator (fun y ↦ ψ y • u y) x‖ₑ ^ q ∂μ ≤
       (‖ψ‖₊ : ℝ≥0∞) ^ q * ∫⁻ x in S, ‖u x‖ₑ ^ q ∂μ :=
   calc ∫⁻ x, ‖S.indicator (fun y ↦ ψ y • u y) x‖ₑ ^ q ∂μ
-      = ∫⁻ x, S.indicator (fun y ↦ ‖ψ y • u y‖ₑ ^ q) x ∂μ := by
-        congr with x
-        by_cases hx : x ∈ S <;> simp [hx, ENNReal.zero_rpow_of_pos hq]
+      = ∫⁻ x, S.indicator (fun y ↦ ‖ψ y • u y‖ₑ ^ q) x ∂μ :=
+        lintegral_congr fun x ↦ TauCeti.eNorm_indicator_rpow S (fun y ↦ ψ y • u y) hq x
     _ ≤ ∫⁻ x in S, ‖ψ x • u x‖ₑ ^ q ∂μ := lintegral_indicator_le _ _
     _ ≤ ∫⁻ x in S, (‖ψ‖₊ : ℝ≥0∞) ^ q * ‖u x‖ₑ ^ q ∂μ := by
         refine lintegral_mono fun x ↦ ?_
