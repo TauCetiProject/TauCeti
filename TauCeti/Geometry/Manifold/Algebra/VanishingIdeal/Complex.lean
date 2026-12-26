@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Algebra.VanishingIdeal.Basic
 public import TauCeti.Geometry.Manifold.Algebra.ComplexSmoothFunctions
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.ComplexModule
+import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Localized
 
 /-!
@@ -311,13 +312,7 @@ theorem complexSmoothCotangentEquiv_complexSmoothCotangentMap
   obtain ⟨f, rfl⟩ := Ideal.toCotangent_surjective _ u
   rw [complexSmoothCotangentMap_toCotangent, complexSmoothCotangentEquiv_toCotangent,
     complexSmoothCotangentEquiv_toCotangent]
-  have hcomp : ⇑((f : C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯).comp φ) =
-      ⇑(f : C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) ∘ ⇑φ :=
-    funext (ContMDiffMap.comp_apply _ _)
-  rw [hcomp]
-  exact mvfderiv_comp y
-    ((f : C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯).contMDiff.mdifferentiable (by simp) _)
-    (φ.contMDiff.mdifferentiable (by simp) y)
+  exact ContMDiffMap.mvfderiv_comp (by simp) (f : C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) φ y
 
 /-- An invertible differential induces a bijection on complex cotangent quotients. -/
 theorem complexSmoothCotangentMap_bijective (φ : C^∞⟮J, N; I, M⟯) {x : M} {y : N}
