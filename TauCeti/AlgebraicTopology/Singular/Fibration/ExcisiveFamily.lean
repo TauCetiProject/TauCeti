@@ -154,8 +154,8 @@ theorem quasiIso_chainComplexMap_homOfLE_preimage_iUnion (hp : serreFibrations p
       quasiIso_chainComplexMap_homOfLE_preimage_iUnion_of_finite hp (fun a : s ↦ a.val.val) R
   · have h₁ : (E.smallSingularSubcomplex fun a : Set.range A ↦ p ⁻¹' (a.val : Set B)) =
         E.smallSingularSubcomplex fun i ↦ p ⁻¹' (A i : Set B) := by
-      simp only [_root_.TopCat.smallSingularSubcomplex_eq_iSup]
-      exact iSup_range' (simplicesOver p C) A
+      simp only [_root_.TopCat.smallSingularSubcomplex_eq_iSup, ← simplicesOver_apply]
+      exact iSup_range' _ A
     have h₂ : ⋃ a : Set.range A, p ⁻¹' (a.val : Set B) = ⋃ i, p ⁻¹' (A i : Set B) :=
       iSup_range' (fun a : Subcomplex C ↦ p ⁻¹' (a : Set B)) A
     exact (TauCeti.SSet.quasiIso_chainComplexMap_homOfLE_congr R h₁ (by rw [h₂])).1 h

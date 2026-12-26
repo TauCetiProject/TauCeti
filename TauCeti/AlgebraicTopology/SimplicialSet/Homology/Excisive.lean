@@ -147,7 +147,9 @@ private lemma exists_quasiIso_chainComplexMap_homOfLE_finsetSup' (S : InfHom L X
   have hrefl (K : X.Subcomplex) :
       ∃ h : K ≤ K, QuasiIso (chainComplexMap (Subcomplex.homOfLE h) R) :=
     ⟨le_rfl, by
-      have : IsIso (chainComplexMap (Subcomplex.homOfLE (le_refl K)) R) := Functor.map_isIso _ (𝟙 _)
+      have : IsIso (chainComplexMap (Subcomplex.homOfLE (le_refl K)) R) := by
+        rw [Subcomplex.homOfLE_refl]
+        exact Functor.map_isIso _ _
       exact quasiIso_of_isIso _⟩
   induction hs using Finset.Nonempty.cons_induction generalizing a with
   | singleton i => simpa only [Finset.sup'_singleton] using hrefl _

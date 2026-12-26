@@ -144,16 +144,25 @@ lemma smallSingularSubcomplexPairToSubset_right :
   (rfl)
 
 /-- A subset of one member defines a map into the small singular pair. -/
-@[expose]
-def toSmallSingularSubcomplexPairOfFamily {A : Set X} {i : ι} (h : A ⊆ W i) :
+def toSmallSingularSubcomplexPair {A : Set X} {i : ι} (h : A ⊆ W i) :
     TopPair.toSSetPair.obj (TopPair.ofSubset A) ⟶ (X.smallSingularSubcomplex W).pair :=
   SSetPair.homMk (toSmallSingularSubcomplex W h) (𝟙 _)
     ((toSmallSingularSubcomplex_ι _ _).trans (Category.comp_id _).symm)
 
+@[simp]
+lemma toSmallSingularSubcomplexPair_left {A : Set X} {i : ι} (h : A ⊆ W i) :
+    (toSmallSingularSubcomplexPair X W h).left = toSmallSingularSubcomplex W h :=
+  (rfl)
+
+@[simp]
+lemma toSmallSingularSubcomplexPair_right {A : Set X} {i : ι} (h : A ⊆ W i) :
+    (toSmallSingularSubcomplexPair X W h).right = 𝟙 (toSSet.obj X) :=
+  (rfl)
+
 /-- Comparing with the containing subset recovers the inclusion of pairs. -/
 @[reassoc (attr := simp)]
-lemma toSmallSingularSubcomplexPairOfFamily_comp_toSubset {A : Set X} {i : ι} (h : A ⊆ W i) :
-    X.toSmallSingularSubcomplexPairOfFamily W h ≫ X.smallSingularSubcomplexPairToSubset W hW =
+lemma toSmallSingularSubcomplexPair_comp_toSubset {A : Set X} {i : ι} (h : A ⊆ W i) :
+    X.toSmallSingularSubcomplexPair W h ≫ X.smallSingularSubcomplexPairToSubset W hW =
       TopPair.toSSetPair.map (TopPair.ofSubsetMap (𝟙 X) (h.trans (hW i))) := by
   refine MorphismProperty.Arrow.Hom.ext ?_ ?_
   · rw [MorphismProperty.Comma.comp_left,
@@ -217,6 +226,24 @@ lemma smallSingularSubcomplexPairToSubset_comp_ofSubsetMap {T : Set Y} (hV : ∀
       TopPair.toSSetPair_map_right, TopPair.ofSubsetMap_fst]
     exact (Category.id_comp _).trans (Category.comp_id _).symm
 
+/-- A map carrying each member of `W` into the corresponding member of `V` commutes
+with the inclusions of pairs associated to `A` and `A'`. -/
+@[reassoc]
+lemma toSmallSingularSubcomplexPair_comp_smallSingularSubcomplexPairMap {A : Set X}
+    {A' : Set Y} {i : ι}
+    (h : A ⊆ W i) (h' : A' ⊆ V (r i)) (hA : Set.MapsTo f A A') :
+    toSmallSingularSubcomplexPair X W h ≫
+        X.smallSingularSubcomplexPairMap W V f r hf =
+      TopPair.toSSetPair.map (TopPair.ofSubsetMap f hA) ≫
+        toSmallSingularSubcomplexPair Y V h' := by
+  refine MorphismProperty.Arrow.Hom.ext ?_ ?_
+  · rw [MorphismProperty.Comma.comp_left, MorphismProperty.Comma.comp_left,
+      TopPair.toSSetPair_map_ofSubsetMap_left_restrict, smallSingularSubcomplexPairMap_left]
+    exact toSmallSingularSubcomplex_comp_smallSingularSubcomplexMap _ _ f r hf h h' hA
+  · rw [MorphismProperty.Comma.comp_right, MorphismProperty.Comma.comp_right,
+      TopPair.toSSetPair_map_right, TopPair.ofSubsetMap_fst, smallSingularSubcomplexPairMap_right]
+    exact (Category.id_comp _).trans (Category.comp_id _).symm
+
 end FamilyMap
 
 section Comparison
@@ -236,6 +263,27 @@ lemma quasiIso_chainComplexMap_smallSingularSubcomplexToSubset_iff_homOfLE :
 end Comparison
 
 variable [Abelian C]
+
+/-- The chain map induced by the ambient component of `TopCat.toSmallSingularSubcomplexPair` is
+the identity. Not `@[simp]`: `TopCat.toSmallSingularSubcomplexPair_right` already rewrites its
+left-hand side. -/
+lemma chainComplexMap_toSmallSingularSubcomplexPair_right {A : Set X} {i : ι}
+    (h : A ⊆ W i) :
+    SSet.chainComplexMap (toSmallSingularSubcomplexPair X W h).right R = 𝟙 _ :=
+  (congrArg (SSet.chainComplexMap · R) (toSmallSingularSubcomplexPair_right X W h)).trans
+    (CategoryTheory.Functor.map_id _ _)
+
+/-- For `A` contained in a member of `W`, the quotient map to the relative singular chains of
+`(X, A)` followed by `TopCat.toSmallSingularSubcomplexPair` is the quotient map from the singular
+chains of `X` to its chains relative to the singular simplices lying in a member of `W`. -/
+@[reassoc]
+lemma singularChainComplexπ_toSmallSingularSubcomplexPair {A : Set X} {i : ι}
+    (h : A ⊆ W i) :
+    (TopPair.ofSubset A).singularChainComplexπ R ≫
+        SSetPair.chainComplexMap (toSmallSingularSubcomplexPair X W h) R =
+      (X.smallSingularSubcomplex W).pair.chainComplexπ R := by
+  rw [← SSetPair.chainComplexπ_naturality, chainComplexMap_toSmallSingularSubcomplexPair_right]
+  exact Category.id_comp _
 
 /-- The relative comparison intertwines the quotient maps out of the absolute chains. -/
 @[reassoc]

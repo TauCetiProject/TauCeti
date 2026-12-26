@@ -76,11 +76,11 @@ lemma singularCohomologyMap_ofSubsetMap_singularRelativeCup (u : T ⟶ R ⊗ S) 
         (TopPair.singularCohomologyMap (TopPair.ofSubsetMap (𝟙 X) hZ) q b) := by
   have hZ₁ : Z ⊆ ![U, V] 1 :=
     hZ.trans ((Matrix.cons_val_one U ![V]).trans (Matrix.cons_val_zero V ![])).superset
-  set ι := toSmallSingularSubcomplexPair U V hZ₁
+  set ι := toSmallSingularSubcomplexPair X ![U, V] hZ₁
   set g := SSetPair.chainComplexMap (TopPair.toSSetPair.map (TopPair.ofSubsetMap (𝟙 X) hZ)) S
   -- The quotient maps to the relative chains of `(X, Z)` and of `(X, V)` and to the chains
   -- relative to the small simplices are compatible with `ι` and with `(X, Z) ⟶ (X, V)`.
-  have hι := singularChainComplexπ_toSmallSingularSubcomplexPair T U V hZ₁
+  have hι := singularChainComplexπ_toSmallSingularSubcomplexPair T X ![U, V] hZ₁
   have hg : (TopPair.ofSubset Z).singularChainComplexπ S ≫ g =
       (TopPair.ofSubset V).singularChainComplexπ S :=
     TopPair.singularChainComplexπ_comp_singularChainComplexMap_of_fst_eq_id S
