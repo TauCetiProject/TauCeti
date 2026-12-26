@@ -50,7 +50,8 @@ change and composition and holds for universal homeomorphisms. When `f` is étal
 `f^perf ≫ (Y^perf ⟶ Y) = (X^perf ⟶ X) ≫ f`, the perfection reflects every such property that
 moreover descends along universal homeomorphisms: quasi-compactness, quasi-separatedness,
 separatedness, universal closedness, universal injectivity, surjectivity and being a universal
-homeomorphism.
+homeomorphism. Affineness and integrality are reflected as well, by an argument on limits; see
+`TauCeti.AlgebraicGeometry.Frobenius.Perfection.AffineHom`.
 
 ## Main definitions
 
