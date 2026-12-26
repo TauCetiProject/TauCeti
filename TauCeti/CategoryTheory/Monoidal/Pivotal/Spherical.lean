@@ -31,6 +31,8 @@ for instance in a braided category.
 ## Main declarations
 
 * `TauCeti.SphericalCategory`: a pivotal category whose left and right traces agree;
+* `TauCeti.isSpherical`: the objects on which the left and right traces agree, which are closed
+  under tensor products (`TauCeti.isSpherical_tensorObj`) and retracts;
 * `TauCeti.trace` and `TauCeti.quantumDim`: the trace of an endomorphism and the quantum
   dimension of an object in a spherical category;
 * `TauCeti.trace_comm`: cyclicity of the trace;
@@ -75,6 +77,46 @@ agree. -/
 class SphericalCategory : Prop where
   /-- The left and right traces of every endomorphism agree. -/
   leftTrace_eq_rightTrace {X : C} (f : X ⟶ X) : leftTrace f = rightTrace f
+
+/-! ### The objects whose endomorphisms have equal left and right traces -/
+
+variable (C) in
+/-- The objects of a pivotal category for which the left and right traces of every endomorphism
+agree. They contain the unit and are closed under tensor products and retracts, so sphericality can
+be tested on objects that generate the category under these operations. -/
+def isSpherical : ObjectProperty C := fun X => ∀ f : X ⟶ X, leftTrace f = rightTrace f
+
+theorem isSpherical_iff {X : C} : isSpherical C X ↔ ∀ f : X ⟶ X, leftTrace f = rightTrace f :=
+  Iff.rfl
+
+/-- A pivotal category is spherical if and only if the left and right traces agree on every
+object. -/
+theorem sphericalCategory_iff_forall_isSpherical :
+    SphericalCategory C ↔ ∀ X : C, isSpherical C X :=
+  ⟨fun h _ => h.leftTrace_eq_rightTrace, fun h => ⟨h _⟩⟩
+
+/-- The left and right traces agree on the unit object. -/
+theorem isSpherical_tensorUnit : isSpherical C (𝟙_ C) := fun f => by
+  rw [leftTrace_unit, rightTrace_unit]
+
+/-- **If the left and right traces agree on `X` and on `Y`, they agree on `X ⊗ Y`.** -/
+theorem isSpherical_tensorObj {X Y : C} (hX : isSpherical C X) (hY : isSpherical C Y) :
+    isSpherical C (X ⊗ Y) := fun h => by
+  rw [leftTrace_tensorObj, hY, rightTrace_tensorObj, ← hX,
+    leftTrace_rightPartialTrace_eq_rightTrace_leftPartialTrace]
+
+/-- If the left and right traces agree on `X`, they agree on every retract of `X`. -/
+theorem isSpherical_of_retract {X Y : C} (r : Retract Y X) (hX : isSpherical C X) :
+    isSpherical C Y := fun f => by
+  have h := hX (r.r ≫ f ≫ r.i)
+  rwa [leftTrace_comm, rightTrace_comm, Category.assoc, r.retract, Category.comp_id] at h
+
+instance : (isSpherical C).IsMonoidal where
+  prop_unit := isSpherical_tensorUnit
+  prop_tensor _ _ hX hY := isSpherical_tensorObj hX hY
+
+instance : (isSpherical C).IsStableUnderRetracts where
+  of_retract r hX := isSpherical_of_retract r hX
 
 /-- The *trace* of an endomorphism in a spherical category: the common value of its left and
 right traces. The sphericity hypothesis is not needed to write down the formula, but it is
