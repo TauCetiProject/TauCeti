@@ -85,6 +85,7 @@ def genIndex : 𝔸ᶠ[K] →*₀ ℚ where
   toFun a := if h : IsUnit a then
     FractionalIdeal.absNorm ((toFractionalIdeal h.unit : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
       FractionalIdeal (𝓞 K)⁰ K) else 0
+  -- `𝔸ᶠ[K]` is nontrivial since `K` has a finite place, an instance from `FinitePlace.Basic`
   map_zero' := dite_eq_right not_isUnit_zero
   map_one' := by
     rw [dite_eq_left isUnit_one, IsUnit.unit_one, map_one, Units.val_one,
