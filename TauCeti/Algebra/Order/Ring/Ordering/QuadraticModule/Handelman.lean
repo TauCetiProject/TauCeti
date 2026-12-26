@@ -45,12 +45,11 @@ open scoped Matrix
 
 namespace TauCeti
 
-variable {ι : Type*} [Finite ι]
+variable {ι : Type*}
 
-/-- An affine polynomial nonnegative on a nonempty polyhedron is a nonnegative linear
-combination of `1` and its defining affine polynomials over any linearly ordered field
-(Schmüdgen, Lemma 12.43). -/
-theorem exists_eq_C_add_sum_smul_of_nonneg_on_polyhedron
+/-- The case of finitely many variables of
+`TauCeti.exists_eq_C_add_sum_smul_of_nonneg_on_polyhedron`, obtained from Farkas' lemma. -/
+private theorem exists_eq_C_add_sum_smul_of_nonneg_on_polyhedron_of_finite [Finite ι]
     {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
     {J : Type*} [Fintype J] {g : J → MvPolynomial ι K}
     (hg : ∀ j, (g j).totalDegree ≤ 1) (hne : ∃ x, ∀ j, 0 ≤ eval x (g j))
@@ -96,6 +95,42 @@ theorem exists_eq_C_add_sum_smul_of_nonneg_on_polyhedron
   simp only [map_add, eval_C, map_sum, smul_eval, ← ha, heval, dotProduct, mul_add,
     Finset.sum_add_distrib]
   linarith
+
+/-- An affine polynomial nonnegative on a nonempty polyhedron is a nonnegative linear
+combination of `1` and its defining affine polynomials over any linearly ordered field
+(Schmüdgen, Lemma 12.43). The variable type may be infinite. -/
+theorem exists_eq_C_add_sum_smul_of_nonneg_on_polyhedron
+    {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    {J : Type*} [Fintype J] {g : J → MvPolynomial ι K}
+    (hg : ∀ j, (g j).totalDegree ≤ 1) (hne : ∃ x, ∀ j, 0 ≤ eval x (g j))
+    {p : MvPolynomial ι K} (hdeg : p.totalDegree ≤ 1)
+    (hp : ∀ x, (∀ j, 0 ≤ eval x (g j)) → 0 ≤ eval x p) :
+    ∃ c : K, 0 ≤ c ∧ ∃ w : J → K, (∀ j, 0 ≤ w j) ∧
+      p = C c + ∑ j, w j • g j := by
+  classical
+  -- Restrict to the finitely many variables occurring in `p` and the `g j`.
+  obtain ⟨s, hps, hgs⟩ : ∃ s : Finset ι, p.vars ⊆ s ∧ ∀ j, (g j).vars ⊆ s :=
+    ⟨_, Finset.subset_union_left, fun j ↦
+      (Finset.subset_biUnion_of_mem (fun j ↦ (g j).vars) (Finset.mem_univ j)).trans
+        Finset.subset_union_right⟩
+  have hrange {q : MvPolynomial ι K} (hq : q.vars ⊆ s) :
+      ∃ q' : MvPolynomial s K, rename Subtype.val q' = q :=
+    exists_rename_eq_of_vars_subset_range q _ Subtype.val_injective (by simpa using hq)
+  have hdeg' (q : MvPolynomial s K) : (rename Subtype.val q).totalDegree = q.totalDegree := by
+    simp only [totalDegree, support_rename_of_injective Subtype.val_injective, Finset.sup_image]
+    exact Finset.sup_congr rfl fun m _ ↦
+      Finsupp.sum_mapDomain_index (h := fun _ e ↦ e) (fun _ ↦ rfl) fun _ _ _ ↦ rfl
+  choose g' hg' using fun j ↦ hrange (hgs j)
+  obtain ⟨g, rfl⟩ : ∃ g'' : J → MvPolynomial s K, (rename Subtype.val ∘ g'') = g :=
+    ⟨g', funext hg'⟩
+  obtain ⟨p, rfl⟩ := hrange hps
+  simp only [Function.comp_apply, eval_rename, hdeg'] at hg hne hp hdeg
+  obtain ⟨c, hc, w, hw, rfl⟩ := exists_eq_C_add_sum_smul_of_nonneg_on_polyhedron_of_finite hg
+    (by obtain ⟨x, hx⟩ := hne; exact ⟨_, hx⟩) hdeg fun y ↦ by
+      have hy : (fun i ↦ if h : i ∈ s then y ⟨i, h⟩ else 0) ∘ Subtype.val = y :=
+        funext fun i ↦ by simp
+      simpa only [hy] using hp (fun i ↦ if h : i ∈ s then y ⟨i, h⟩ else 0)
+  exact ⟨c, hc, w, hw, by simp [map_sum]⟩
 
 variable {k : ℕ} {g : Fin k → MvPolynomial ι ℝ}
 
