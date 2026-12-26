@@ -63,8 +63,6 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `value_lt_of_mem_unstableSet_inter_stableSet`, `unstableSet_inter_stableSet_eq_singleton`: the
   intersections of the unstable manifolds of `X₀` with the stable manifolds of `X₁` descend in `f`.
-* `apply_lt_of_mem_unstableSet_inter_stableSet`: the same for pseudo-gradients of two functions
-  agreeing at the point of the intersection.
 * `signedPairCoeff_eq_zero_of_ne_of_value_le`, `value_lt_of_signedPairCoeff_ne_zero`: the matrix of
   the pair map is triangular for the critical values.
 * `IsMorseSmalePair.signedPairCoeff_self_eq_one_or_eq_neg_one`,
@@ -104,23 +102,6 @@ namespace IsAdaptedPseudoGradient
 /-! ### Intersections descend in the function -/
 
 section Intersection
-
-/-- **An intersection of an unstable and a stable manifold descends, for two functions.** Let `X₀`
-and `X₁` be pseudo-gradients adapted to `f` and `g`, and `y` a point of `W^u_{X₀}(p) ∩ W^s_{X₁}(q)`
-at which `f` and `g` agree. Unless `y = p = q`, the value drops from `p` to `q`, that is
-`g q < f p`: `f` decreases along the flow of `X₀` and `g` along that of `X₁`, strictly away from
-the rest points. -/
-theorem apply_lt_of_mem_unstableSet_inter_stableSet {g : M → ℝ}
-    (hX₀ : IsAdaptedPseudoGradient f X₀) (hX₁ : IsAdaptedPseudoGradient g X₁) {p q y : M}
-    (hy : y ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet q) (hfg : f y = g y)
-    (hne : y ≠ p ∨ y ≠ q) : g q < f p := by
-  rcases hne with h | h
-  · have hlt := hX₀.isBottAdaptedPseudoGradient.apply_lt_of_mem_unstableSet_of_ne
-      (hX₀.isBottAdaptedPseudoGradient_flow ▸ hy.1) h
-    exact (hX₁.apply_le_of_mem_stableSet hy.2).trans_lt (hfg ▸ hlt)
-  · have hlt := hX₁.isBottAdaptedPseudoGradient.lt_apply_of_mem_stableSet_of_ne
-      (hX₁.isBottAdaptedPseudoGradient_flow ▸ hy.2) h
-    exact (hfg ▸ hlt).trans_le (hX₀.apply_le_of_mem_unstableSet hy.1)
 
 variable (hX₀ : IsAdaptedPseudoGradient f X₀) (hX₁ : IsAdaptedPseudoGradient f X₁)
 

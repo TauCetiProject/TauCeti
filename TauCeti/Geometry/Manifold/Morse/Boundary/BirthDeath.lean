@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Cancellation
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Signed.Refl
-import TauCeti.Geometry.Manifold.Morse.Bott.Flow
 import TauCeti.LinearAlgebra.Finsupp.Unitriangular
 
 /-!
