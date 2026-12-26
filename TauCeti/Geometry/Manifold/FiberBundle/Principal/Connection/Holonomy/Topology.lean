@@ -38,8 +38,10 @@ are continuous for the quotient topologies. Over a connected base they are injec
 (`TauCeti.PrincipalBundle.framedFlatModuliHolonomy_injective`,
 `TauCeti.PrincipalBundle.flatModuliHolonomy_injective`). Therefore the framed moduli space is
 Hausdorff, and so is the unbased moduli space when `G` is compact, because then the space of
-conjugacy classes of representations is Hausdorff. Continuity of the inverse maps, from the images
-of the holonomy maps to the moduli spaces, is not proved here.
+conjugacy classes of representations is Hausdorff. Over a compact connected base the inverse maps,
+from the images of the holonomy maps to the moduli spaces, are continuous too
+(`TauCeti.PrincipalBundle.isOpenEmbedding_framedFlatModuliHolonomy`,
+`TauCeti.PrincipalBundle.isOpenEmbedding_flatModuliHolonomy`).
 
 ## Main results
 
