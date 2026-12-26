@@ -49,20 +49,14 @@ private theorem exists_norm_iteratedFDeriv_le {u : ℕ → Symbol n V W m}
     (hu : ∀ j K α β, Symbol.seminorm K α β (u j) ≤ C K α β)
     {K : Set (CoordinateSpace n × CoordinateSpace n)} (hK : IsCompact K) (k : ℕ) :
     ∃ B : ℝ, ∀ j, ∀ p ∈ K, ‖iteratedFDeriv ℝ k (u j).coefficient p‖ ≤ B := by
-  let L : Compacts (CoordinateSpace n) := ⟨Prod.fst '' K, hK.image continuous_fst⟩
-  let α (w : Fin k → Fin n ⊕ Fin n) := (List.ofFn w).filterMap Sum.getLeft?
-  let β (w : Fin k → Fin n ⊕ Fin n) := (List.ofFn w).filterMap Sum.getRight?
-  have hcont : Continuous fun p : CoordinateSpace n × CoordinateSpace n ↦
-      ∑ w, C L (α w) (β w) * (1 + ‖p.2‖ ^ 2) ^ ((m - (β w).length) / 2) :=
-    continuous_finsetSum _ fun w _ ↦ continuous_const.mul
-      ((continuous_const.add (continuous_snd.norm.pow 2)).rpow_const
-        fun p ↦ Or.inl (add_pos_of_pos_of_nonneg one_pos (sq_nonneg ‖p.2‖)).ne')
-  obtain ⟨B, hB⟩ := hK.exists_bound_of_continuousOn hcont.continuousOn
-  refine ⟨B, fun j p hp ↦ (norm_iteratedFDeriv_le_sum_mixedDeriv
-    ((u j).contDiff_coefficient.of_le (by exact_mod_cast le_top)) p).trans
-      ((Finset.sum_le_sum fun w _ ↦ ?_).trans ((le_abs_self _).trans (hB p hp)))⟩
-  exact (le_seminorm L (α w) (β w) (u j) ⟨p, hp, rfl⟩ p.2).trans
-    (mul_le_mul_of_nonneg_right (hu j _ _ _) (by positivity))
+  obtain ⟨q, hqc, hq⟩ :=
+    exists_norm_iteratedFDeriv_coefficient_le_seminorm (V := V) (W := W) (m := m) hK k
+  have hb : IsVonNBounded ℂ (range u) := withSeminorms.isVonNBounded_iff_seminorm_bddAbove.2
+    fun ⟨K, α, β⟩ ↦ ⟨C K α β, by
+      rintro _ ⟨_, ⟨j, rfl⟩, rfl⟩
+      simpa using hu j K α β⟩
+  obtain ⟨B, hB⟩ := hb.bddAbove_image_seminorm hqc
+  exact ⟨B, fun j p hp ↦ (hq _ p hp).trans (hB ⟨u j, mem_range_self j, rfl⟩)⟩
 
 /-- The seminorms are bounded on a von Neumann bounded set of symbols. -/
 private theorem exists_seminorm_le {s : Set (Symbol n V W m)} (hs : IsVonNBounded ℂ s) :

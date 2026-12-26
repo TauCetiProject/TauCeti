@@ -49,23 +49,10 @@ private theorem exists_forall_norm_iteratedFDeriv_le
     (hu : IsVonNBounded ℂ (range u)) {K : Set (CoordinateSpace n × CoordinateSpace n)}
     (hK : IsCompact K) (hK0 : ∀ p ∈ K, p.2 ≠ 0) (k : ℕ) :
     ∃ B : ℝ, ∀ j, ∀ p ∈ K, ‖iteratedFDeriv ℝ k (u j).coefficient p‖ ≤ B := by
-  choose C hC using fun i : Compacts (CoordinateSpace n) × List (Fin n) × List (Fin n) ↦
-    hu.bddAbove_image_seminorm (withSeminorms.continuous_seminorm i)
-  have hu' (j K α β) : HomogeneousSymbol.seminorm K α β (u j) ≤ C (K, α, β) :=
-    hC (K, α, β) ⟨u j, mem_range_self j, by rw [seminormFamily_apply]⟩
-  let L : Compacts (CoordinateSpace n) := ⟨Prod.fst '' K, hK.image continuous_fst⟩
-  let α (w : Fin k → Fin n ⊕ Fin n) := (List.ofFn w).filterMap Sum.getLeft?
-  let β (w : Fin k → Fin n ⊕ Fin n) := (List.ofFn w).filterMap Sum.getRight?
-  have hcont : ContinuousOn (fun p : CoordinateSpace n × CoordinateSpace n ↦
-      ∑ w, C (L, α w, β w) * ‖p.2‖ ^ (m - (β w).length)) K :=
-    continuousOn_finsetSum _ fun w _ ↦ continuousOn_const.mul
-      (continuous_snd.norm.continuousOn.rpow_const fun p hp ↦
-        Or.inl (norm_ne_zero_iff.2 (hK0 p hp)))
-  obtain ⟨B, hB⟩ := hK.exists_bound_of_continuousOn hcont
-  refine ⟨B, fun j p hp ↦ (norm_iteratedFDeriv_coefficient_le_sum (u j) k p.1 (hK0 p hp)).trans
-    ((Finset.sum_le_sum fun w _ ↦ ?_).trans ((le_abs_self _).trans (hB p hp)))⟩
-  exact (le_seminorm L (α w) (β w) (u j) ⟨p, hp, rfl⟩ (hK0 p hp)).trans
-    (mul_le_mul_of_nonneg_right (hu' j _ _ _) (by positivity))
+  obtain ⟨q, hqc, hq⟩ := exists_norm_iteratedFDeriv_coefficient_le_seminorm
+    (V := V) (W := W) (m := m) hK hK0 k
+  obtain ⟨B, hB⟩ := hu.bddAbove_image_seminorm hqc
+  exact ⟨B, fun j p hp ↦ (hq _ p hp).trans (hB ⟨u j, mem_range_self j, rfl⟩)⟩
 
 variable [FiniteDimensional ℂ V] [FiniteDimensional ℂ W]
 
