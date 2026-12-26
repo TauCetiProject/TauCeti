@@ -177,6 +177,12 @@ theorem galoisAction_apply (g : G) (x : D R) :
     galoisAction p R g x = mapUntilt p (ρ g) x :=
   TauCeti.MulSemiringAction.mapAlgEnd_apply_apply ..
 
+/-- The crystalline augmentation is equivariant for the Galois action. -/
+@[simp]
+theorem theta_galoisAction (hp : IsRegular (p : R)) (g : G) (x : D R) :
+    theta p hp (galoisAction p R g x) = g • theta p hp x := by
+  rw [galoisAction_apply, theta_mapUntilt p hp hp, _root_.MulSemiringAction.toRingHom_apply]
+
 /-- Each element acts continuously on the completed Fontaine envelope. -/
 @[fun_prop]
 theorem continuous_galoisAction (g : G) : Continuous (galoisAction p R g) := by
@@ -233,6 +239,13 @@ def unramifiedConstants : _root_.WittVector p k →+* D R :=
 theorem unramifiedConstants_apply (x : _root_.WittVector p k) :
     unramifiedConstants p ι x = algebraMap (W R) (D R)
       (_root_.WittVector.map ((PreTilt.wittVectorHomEquiv p k R).symm ι) x) := (rfl)
+
+/-- The crystalline augmentation recovers the Cohen inclusion on unramified constants. -/
+@[simp]
+theorem theta_unramifiedConstants (hp : IsRegular (p : R)) (x : _root_.WittVector p k) :
+    theta p hp (unramifiedConstants p ι x) = ι x := by
+  rw [unramifiedConstants_apply, theta_algebraMap, ← RingHom.comp_apply,
+    ← PreTilt.wittVectorHomEquiv_apply, Equiv.apply_symm_apply]
 
 /-- The integral coefficient map extends the canonical p-adic integer scalars. -/
 @[simp]

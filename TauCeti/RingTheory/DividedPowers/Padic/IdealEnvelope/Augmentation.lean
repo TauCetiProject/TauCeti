@@ -16,6 +16,10 @@ A map killing the defining ideal extends to the completed envelope when its targ
 is p-adically complete and p is regular there. The extension kills the positive
 divided powers, agrees with the principal augmentation in each presentation,
 and commutes with maps of pairs.
+
+For the crystalline augmentation `θ_cris` obtained when the ideal is the kernel of
+Fontaine's map, see J.-M. Fontaine, *Le corps des périodes p-adiques*,
+Astérisque 223 (1994), §2.2.
 -/
 
 public noncomputable section
