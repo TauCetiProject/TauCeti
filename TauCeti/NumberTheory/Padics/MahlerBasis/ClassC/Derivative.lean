@@ -224,7 +224,6 @@ def derivative : ClassC p E (r + 1) →L[S] ClassC p E r :=
     (p : ℝ)⁻¹ norm_deriv_le
 
 /-- The derivative does not depend on the ring of scalars: it is `TauCeti.ClassC.deriv`. -/
-@[simp]
 theorem derivative_apply (f : ClassC p E (r + 1)) : derivative S f = ClassC.deriv f :=
   LinearMap.mkContinuous_apply _ _ _ f
 

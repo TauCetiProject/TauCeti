@@ -124,9 +124,7 @@ theorem weight_le_weight {r s : ℝ≥0} (hrs : r ≤ s) (n : ℕ) : weight p r 
 /-- The weight `p ^ (r ℓ(n))` increases with `n`, since `ℓ(n)` does. -/
 theorem weight_monotone (r : ℝ≥0) : Monotone (weight p r) := fun m n hmn ↦
   Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast hp.out.one_lt.le) <|
-    mul_le_mul_of_nonneg_left (by
-      exact_mod_cast (Nat.digits_length_le_iff hp.out.one_lt m).2
-        (hmn.trans_lt (Nat.lt_base_pow_length_digits hp.out.one_lt))) r.coe_nonneg
+    mul_le_mul_of_nonneg_left (by exact_mod_cast Nat.le_length_digits_le p m n hmn) r.coe_nonneg
 
 /-- The weights are multiplicative in the order:
 `p ^ ((r + s) ℓ(n)) = p ^ (r ℓ(n)) p ^ (s ℓ(n))`. -/
