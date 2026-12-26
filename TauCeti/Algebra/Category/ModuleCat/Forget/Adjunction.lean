@@ -92,17 +92,17 @@ def extendScalarsIntAdj : extendScalarsInt Λ ⊣ forget₂ (ModuleCat.{w} Λ) A
 @[simp]
 lemma extendScalarsIntAdj_homEquiv_apply {A : AddCommGrpCat.{w}} {M : ModuleCat.{w} Λ}
     (f : (extendScalarsInt Λ).obj A ⟶ M) (a : A) :
-    (extendScalarsIntAdj Λ).homEquiv A M f a = f ((1 : Λ) ⊗ₜ[ℤ] a) := by
+    dsimp% (extendScalarsIntAdj Λ).homEquiv A M f a = f ((1 : Λ) ⊗ₜ[ℤ] a) := by
   simp only [extendScalarsIntAdj, Adjunction.mkOfHomEquiv_homEquiv]
   rfl
 
 /-- The `Λ`-linear map corresponding to `g : A ⟶ M` under the adjunction sends `r ⊗ a` to
-`r • g a`. The types of the scalar multiplication are given explicitly because `g a` is an element
-of the underlying abelian group of `M`. -/
+`r • g a`. -/
 @[simp]
 lemma extendScalarsIntAdj_homEquiv_symm_apply_tmul {A : AddCommGrpCat.{w}} {M : ModuleCat.{w} Λ}
     (g : A ⟶ (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w}).obj M) (r : Λ) (a : A) :
-    ((extendScalarsIntAdj Λ).homEquiv A M).symm g (r ⊗ₜ[ℤ] a) =
+    -- `g a` has the type of the underlying abelian group of `M`, so `•` needs its types explicitly.
+    dsimp% ((extendScalarsIntAdj Λ).homEquiv A M).symm g (r ⊗ₜ[ℤ] a) =
       @HSMul.hSMul Λ M M _ r (g a) := by
   simp only [extendScalarsIntAdj, Adjunction.mkOfHomEquiv_homEquiv]
   rfl
