@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Coset.Defs
 public import Mathlib.RepresentationTheory.Irreducible
 public import Mathlib.RepresentationTheory.Submodule
 public import Mathlib.RingTheory.SimpleModule.Basic
@@ -98,10 +99,14 @@ isomorphism. Restriction of an algebra action along a monoid homomorphism whose 
 algebra keeps the invariant submodules too
 (`AlgHom.mem_invtSubmodule_toMonoidHom_comp_iff_of_span_eq_top`).
 
+For a subgroup `H` of `G`, the translate `ρ g W` of an `H`-stable submodule `W` depends only on the
+coset `g H` (`Subrepresentation.map_eq_map_of_mk_eq`).
+
 ## Main results
 
 * `Subrepresentation.res`
 * `Subrepresentation.toRepresentation_res`
+* `Subrepresentation.map_eq_map_of_mk_eq`
 * `MonoidHom.resSubrepresentationOrderIso`
 * `MonoidHom.isIrreducible_comp_surjective_iff`
 * `MulEquiv.isIrreducible_comp_equiv_iff`
@@ -675,6 +680,22 @@ theorem toRepresentation_res (f : H →* K) (σ : Subrepresentation ρ) :
   rfl
 
 end Res
+
+section Translate
+
+variable {k G V : Type*} [Semiring k] [Group G] [AddCommMonoid V] [Module k V]
+  {ρ : Representation k G V} {H : Subgroup G}
+
+/-- The translate `ρ g W` of an `H`-stable submodule `W` depends only on the coset `g H`. -/
+theorem map_eq_map_of_mk_eq (W : Subrepresentation (ρ.comp H.subtype)) {g g' : G}
+    (h : (g : G ⧸ H) = g') : W.toSubmodule.map (ρ g) = W.toSubmodule.map (ρ g') := by
+  suffices key : ∀ {a b : G}, (a : G ⧸ H) = b →
+      W.toSubmodule.map (ρ a) ≤ W.toSubmodule.map (ρ b) from le_antisymm (key h) (key h.symm)
+  rintro a b hab _ ⟨w, hw, rfl⟩
+  refine ⟨ρ (b⁻¹ * a) w, W.apply_mem_toSubmodule ⟨b⁻¹ * a, QuotientGroup.eq.mp hab.symm⟩ hw, ?_⟩
+  rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel_left]
+
+end Translate
 
 end Subrepresentation
 

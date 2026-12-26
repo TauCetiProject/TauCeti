@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.CliffordRestriction
 public import TauCeti.Analysis.PDE.SeibergWitten.TracePairing
 
-import Mathlib.LinearAlgebra.Center
 import TauCeti.Analysis.InnerProductSpace.HodgeStar.Isometry
 
 /-!
@@ -164,21 +163,11 @@ theorem exists_eq_smul_one_of_forall_commute_cliffordRestriction
     (hT : ∀ x, Commute T (cliffordRestriction o ρ x : Module.End ℂ (positiveHalfSpinors o ρ))) :
     ∃ c : ℂ, T = c • 1 := by
   have hkl : 2 + 2 = finrank ℝ V := (Fact.out : finrank ℝ V = 4).symm
-  -- The operators `C(i q(ψ)) = ψψ* - (‖ψ‖² / 2) Id` force every `ψ` to be an eigenvector of `T`.
-  refine LinearMap.exists_eq_smul_id_of_forall_notLinearIndependent fun ψ hlin ↦ ?_
-  -- `T` commutes with `C(i q(ψ)) = Q₀(ψ)`, and `Q₀(ψ) ψ = (‖ψ‖² / 2) ψ`, so
-  -- `⟪ψ, T ψ⟫ ψ = ‖ψ‖² T ψ`.
+  -- `T` commutes with the operators `C(i q(ψ)) = Q₀(ψ)`.
+  refine exists_eq_smul_one_of_forall_apply_quadraticEnd fun ψ ↦ ?_
   have h := LinearMap.congr_fun (hT (quadraticTwoForm o ρ hkl ψ)).eq ψ
-  rw [cliffordRestriction_quadraticTwoForm o hQ hkl hρ h₂ ψ, mul_apply_eq_comp,
-    mul_apply_eq_comp, ContinuousLinearMap.coe_coe, quadraticEnd_apply_self, quadraticEnd_apply,
-    map_smul] at h
-  have hrel : ⟪ψ, T ψ⟫_ℂ • ψ + (-(‖ψ‖ : ℂ) ^ 2) • T ψ = 0 := by
-    rw [← sub_eq_zero.mpr h.symm]
-    module
-  rcases eq_or_ne ψ 0 with rfl | hψ
-  · exact hlin.ne_zero 0 rfl
-  · have := (LinearIndependent.pair_iff.mp hlin _ _ hrel).2
-    simp [hψ] at this
+  rwa [cliffordRestriction_quadraticTwoForm o hQ hkl hρ h₂ ψ, mul_apply_eq_comp,
+    mul_apply_eq_comp, ContinuousLinearMap.coe_coe] at h
 
 /-- `q` is homogeneous of degree two for the real structure: `q(c ψ) = |c|² q(ψ)`. -/
 theorem quadraticTwoForm_smul (c : ℂ) (ψ : positiveHalfSpinors o ρ) :
