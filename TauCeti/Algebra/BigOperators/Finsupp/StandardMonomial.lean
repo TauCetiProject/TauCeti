@@ -33,8 +33,12 @@ and enveloping algebras.
 * `TauCeti.map_standardMonomial`: homomorphisms preserve standard monomials.
 * `TauCeti.standardMonomial_comp`, `TauCeti.standardMonomial_mapDomain`: reindexing along strictly
   monotone and monotone maps.
-* `TauCeti.standardMonomial_add_of_le`: the standard monomial of a sum of exponent vectors, one
-  supported before the other.
+* `TauCeti.standardMonomial_add_of_le` and `TauCeti.standardMonomial_sumElim_ofLex`: the
+  standard monomial of `f + g`, every index of `f` preceding every index of `g`, is the product
+  of those of `f` and `g`; in particular a standard monomial over an ordered sum `ι ⊕ₗ κ` is that
+  of its restriction to `ι` followed by that of its restriction to `κ`.
+* `TauCeti.standardMonomial_eq_zero_of_two_le`: a standard monomial vanishes if a generator with
+  square zero occurs at least twice.
 * `TauCeti.standardMonomial_mem_of_forall_le`: a standard monomial lies in a left ideal which
   contains the `x j` for all `j` from some index in the support on.
 -/

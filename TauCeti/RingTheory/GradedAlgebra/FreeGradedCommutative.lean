@@ -96,10 +96,6 @@ it sends `e` to `u` and `e²` to `v` in the graded-commutative algebra `𝔽₂[
 * `TauCeti.IsFreeGradedCommutative.standardMonomial_mul_standardMonomial_eq_zero`: when `2` is
   invertible, a shared odd generator makes the product vanish.
 * `TauCeti.standardMonomial_mem`: standard monomials in homogeneous elements are homogeneous.
-* `TauCeti.standardMonomial_add_of_le` and `TauCeti.standardMonomial_sumElim_ofLex`: the
-  standard monomial of `f + g`, every index of `f` preceding every index of `g`, is the product
-  of those of `f` and `g`; in particular a standard monomial over an ordered sum `ι ⊕ₗ κ` is that
-  of its restriction to `ι` followed by that of its restriction to `κ`.
 * `TauCeti.IsFreeGradedCommutative.span_standardMonomial_eq`: `Aᵖ` is spanned by the standard
   monomials of degree `p`; hence `Aᵖ = 0` for `p < 0`
   (`TauCeti.IsFreeGradedCommutative.eq_bot_of_neg`) and `A⁰ = K` when every generator has
