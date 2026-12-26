@@ -123,7 +123,7 @@ variable {E H M F H' B : Type*}
 
 section FlowAction
 
-variable [FiniteDimensional ℝ E] [T2Space M] [BoundarylessManifold I M] [IsManifold J 1 B]
+variable [FiniteDimensional ℝ E] [T2Space M] [BoundarylessManifold I M]
   {ι : Type*} [Fintype ι] {κ : B → ι → ℝ}
 
 /-- The components of `κ ∘ π` have complete Hamiltonian vector fields, for a `C²` map
