@@ -543,9 +543,9 @@ noncomputable def completionRingEquiv (hf : IsUniformInducing f) (hd : DenseRang
   RingEquiv.ofBijective (Completion.mapRingHom f hc) <| by
     have hΦ : IsUniformInducing (Completion.mapRingHom f hc) := isUniformInducing_mapRingHom hf
     have hdense : DenseRange (Completion.mapRingHom f hc) := by
-      refine (Completion.denseRange_coe.comp hd (Completion.continuous_coe _)).mono ?_
-      rintro _ ⟨a, rfl⟩
-      exact ⟨a, Completion.mapRingHom_coe hc a⟩
+      refine DenseRange.of_comp (g := ((↑) : R → Completion R)) ?_
+      simpa only [Function.comp_def, Completion.mapRingHom_coe hc] using
+        Completion.denseRange_coe.comp hd (Completion.continuous_coe _)
     refine ⟨hΦ.injective, ?_⟩
     rw [← Set.range_eq_univ, ← hdense.closure_range]
     exact (IsComplete.isClosed hΦ.isComplete_range).closure_eq.symm

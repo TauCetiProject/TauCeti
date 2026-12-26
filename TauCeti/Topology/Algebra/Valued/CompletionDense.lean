@@ -29,7 +29,7 @@ precision `w r` with `r ≠ 0`. Then `ι` induces an isomorphism of the completi
 
 public section
 
-open Topology UniformSpace
+open UniformSpace
 
 namespace Valuation
 
@@ -43,18 +43,11 @@ range for the valuation topologies. -/
 theorem denseRange_withValMap_of_dense (hd : ∀ l r : L, r ≠ 0 → ∃ a, w (ι a - l) < w r) :
     DenseRange (WithVal.map v w ι) := by
   intro l
-  rw [mem_closure_iff_nhds]
-  intro s hs
-  have hs' : (fun z ↦ l + z) ⁻¹' s ∈ 𝓝 (0 : WithVal w) :=
-    (continuous_const_add l).continuousAt.preimage_mem_nhds (by rwa [add_zero])
-  obtain ⟨r, hr, hrs⟩ := (hasBasis_nhds_zero_withVal w).mem_iff.mp hs'
-  have hr' : r.ofVal ≠ 0 := fun h0 ↦ hr (WithVal.ofVal_injective w (by rw [h0, WithVal.ofVal_zero]))
-  obtain ⟨a, ha⟩ := hd l.ofVal r.ofVal hr'
-  have hmem : l + (WithVal.map v w ι (WithVal.toVal v a) - l) ∈ s :=
-    hrs (by simpa only [Set.mem_ofPred_eq, WithVal.ofVal_sub, WithVal.map_apply,
-      WithVal.ofVal_toVal] using ha)
-  rw [add_sub_cancel] at hmem
-  exact ⟨_, hmem, Set.mem_range_self _⟩
+  refine (mem_closure_iff_nhds_basis ((hasBasis_nhds_zero_withVal w).nhds_of_zero l)).mpr
+    fun r hr ↦ ?_
+  obtain ⟨a, ha⟩ := hd l.ofVal r.ofVal ((WithVal.ofVal_eq_zero w r).not.mpr hr)
+  refine ⟨_, Set.mem_range_self (WithVal.toVal v a), ?_⟩
+  simpa only [Set.mem_ofPred_eq, WithVal.ofVal_sub, WithVal.map_apply, WithVal.ofVal_toVal] using ha
 
 private theorem exists_ne_zero_le_of_dense (hd : ∀ l r : L, r ≠ 0 → ∃ a, w (ι a - l) < w r)
     (r : L) (hr : r ≠ 0) : ∃ a, a ≠ 0 ∧ w (ι a) ≤ w r := by
@@ -94,9 +87,8 @@ theorem continuous_completionRingEquivOfDense_symm (h : (w.comap ι).IsEquiv v)
     Continuous (completionRingEquivOfDense v w ι h hd).symm := by
   have hΦ : IsUniformInducing (completionRingEquivOfDense v w ι h hd) :=
     IsUniformInducing.isUniformInducing_completionRingEquiv _ _
-  refine hΦ.isInducing.continuous_iff.mpr ?_
-  simp only [Function.comp_def, RingEquiv.apply_symm_apply]
-  exact continuous_id
+  exact ((completionRingEquivOfDense v w ι h hd).toEquiv.toHomeomorphOfIsInducing
+    hΦ.isInducing).continuous_symm
 
 end Valuation
 
@@ -118,8 +110,8 @@ theorem isEquiv_comap_completionRingEquivOfDense (h : (w.comap ι).IsEquiv v)
       (exists_ne_zero_le_of_dense w ι hd)).uniformContinuous.continuous
   have he : (completionRingEquivOfDense v w ι h hd).toRingHom =
       Completion.mapRingHom (WithVal.map v w ι) hι := by
-    refine DFunLike.coe_injective (Completion.ext (continuous_completionRingEquivOfDense h hd)
-      Completion.continuous_map fun a ↦ ?_)
+    refine Completion.ringHom_ext_of_continuous (continuous_completionRingEquivOfDense h hd)
+      Completion.continuous_map (RingHom.ext fun a ↦ ?_)
     exact (completionRingEquivOfDense_coe h hd a).trans (Completion.mapRingHom_coe hι a).symm
   rw [he]
   exact isEquiv_comap_completionMapRingHom h hι

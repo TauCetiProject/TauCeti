@@ -93,11 +93,9 @@ theorem isEquiv_comap_residueFieldToStalk (x : spa Aplus) :
       (f := comap (algebraMap A x.val.supp.ResidueField)), ← comap_comp, hcomp, comap_comp,
       Function.comp_apply, comap_residue_presentationLimitStalkResidueValuation,
       comap_presentationLimitGlobalGerm]
-  have h' : ofValuation (w.valuation.comap (residueFieldToStalk P Aplus hAplus hP x)) =
-      ofValuation (residueFieldValuation x.val) := by
-    rw [← comap_ofValuation, ofValuation_valuation, h]
-  exact (isEquiv_valuation_ofValuation _).symm.trans
-    (h' ▸ isEquiv_valuation_ofValuation (residueFieldValuation x.val))
+  intro a b
+  rw [Valuation.comap_apply, Valuation.comap_apply, valuation_map_le_iff h]
+  exact isEquiv_valuation_ofValuation _ a b
 
 omit [IsUniformAddGroup A] [CompleteSpace A] [T0Space A] in
 /-- The residue stalk valuation pulls back to the point of the completed localisation which lies
@@ -164,20 +162,20 @@ private theorem exists_residueFieldToStalk_eq (p : Presentation P)
   set G := ((Presentation.completionLocObjCommRingCatIso p).inv ≫
     presentationLimitRationalGerm hAplus p hp x hxp).hom
   -- `a` is a fraction with a power of the denominator
-  obtain ⟨⟨b, ⟨_, n, rfl⟩⟩, hb⟩ := IsLocalization.surj (Submonoid.powers p.den) a
+  obtain ⟨n, b, hb⟩ := IsLocalization.Away.surj p.den a
   have hgerm : ∀ c : A,
       G ((algebraMap A (Localization.Away p.den) c : Localization.Away p.den) :
         Completion (Localization.Away p.den)) = presentationLimitGlobalGerm P Aplus x c :=
     rationalGerm_coe_algebraMap P Aplus hAplus p hp x hxp
   have hden : IsLocalRing.residue _ (presentationLimitGlobalGerm P Aplus x (p.den ^ n)) ≠ 0 := by
     rw [← hgerm, map_pow]
-    exact (((IsLocalization.Away.algebraMap_isUnit (S := Localization.Away p.den) p.den).pow n).map
+    exact ((IsLocalization.Away.algebraMap_pow_isUnit (S := Localization.Away p.den) p.den n).map
       (((IsLocalRing.residue _).comp G).comp Completion.coeRingHom)).ne_zero
   refine ⟨algebraMap A x.val.supp.ResidueField b /
     algebraMap A x.val.supp.ResidueField (p.den ^ n), ?_⟩
   rw [map_div₀, residueFieldToStalk_algebraMap, residueFieldToStalk_algebraMap,
     div_eq_iff hden, ← hgerm, ← hgerm, ← map_mul, ← map_mul,
-    ← Completion.coe_mul, hb]
+    ← Completion.coe_mul, map_pow, hb]
 
 /-- **`κ(supp x)` is dense in `k(x)`**: every element of the residue field of the stalk is
 approximated by elements of `κ(supp x)` to any precision. -/
@@ -214,20 +212,18 @@ theorem exists_valuation_residueFieldToStalk_sub_lt (x : spa Aplus) :
   have hcomap : comap ((IsLocalRing.residue _).comp G) w = z.val :=
     comap_residue_comp_rationalGerm P Aplus hAplus hP p hp x hxp
   have hlt : ∀ c d, z.val.valuation c < z.val.valuation d ↔
-      w.valuation (IsLocalRing.residue _ (G c)) < w.valuation (IsLocalRing.residue _ (G d)) := by
-    intro c d
-    rw [← not_le, ← not_le]
-    exact not_congr (valuation_map_le_iff hcomap d c).symm
+      w.valuation (IsLocalRing.residue _ (G c)) < w.valuation (IsLocalRing.residue _ (G d)) :=
+    fun c d ↦ lt_iff_lt_of_le_iff_le (valuation_map_le_iff hcomap d c).symm
   have hGg : G (e.hom g) = t := by
     rw [hG, CommRingCat.hom_comp, RingHom.comp_apply, Iso.hom_inv_id_apply, hg]
   have hGh : G (e.hom h) = u := by
     rw [hG, CommRingCat.hom_comp, RingHom.comp_apply, Iso.hom_inv_id_apply, hh]
-  have hh0 : z.val.valuation 0 < z.val.valuation (e.hom h) := by
-    rw [hlt, map_zero, map_zero, map_zero, hGh]
-    exact pos_iff_ne_zero.mpr ((Valuation.ne_zero_iff _).mpr hr)
   have hzc : z.val.valuation.IsContinuous :=
     (isContinuous_def _).mp ((mem_cont_iff _).mp (spa_subset_cont _ z.property))
-  have hne : z.val.valuation (e.hom h) ≠ 0 := by simpa only [map_zero] using hh0.ne'
+  have hne : z.val.valuation (e.hom h) ≠ 0 := by
+    refine (valuation_map_eq_zero_iff hcomap _).not.mp ?_
+    rw [RingHom.comp_apply, hGh]
+    exact (Valuation.ne_zero_iff _).mpr hr
   obtain ⟨a, ha⟩ := (Completion.denseRange_coe :
     DenseRange ((↑) : Localization.Away p.den → _)).mem_nhds (hzc.sub_lt_mem_nhds (e.hom g) hne)
   rw [Set.mem_ofPred_eq, hlt, map_sub, map_sub, hGg, hGh] at ha

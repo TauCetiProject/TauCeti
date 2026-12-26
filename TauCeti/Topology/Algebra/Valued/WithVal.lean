@@ -157,9 +157,8 @@ theorem hasBasis_nhds_zero_withVal (v : Valuation K Γ₀) :
       (fun y ↦ {x | v x.ofVal < v y.ofVal}) := by
   refine (Valued.hasBasis_nhds_zero (WithVal v) Γ₀).to_hasBasis (fun γ _ ↦ ?_) fun y hy ↦ ?_
   · obtain ⟨y, hy⟩ := MonoidWithZeroHom.ValueGroup₀.restrict₀_surjective
-      (.ofClass (Valued.v : Valuation (WithVal v) Γ₀)) γ.val
-    -- `Valuation.restrict` is `restrict₀` of the underlying homomorphism by definition
-    change (Valued.v : Valuation (WithVal v) Γ₀).restrict y = γ.val at hy
+      ((Valued.v : Valuation (WithVal v) Γ₀) : WithVal v →*₀ Γ₀) γ.val
+    rw [← Valuation.restrict_def] at hy
     refine ⟨y, fun h ↦ γ.ne_zero (by rw [← hy, h, map_zero]), fun x hx ↦ ?_⟩
     rw [Set.mem_ofPred_eq, ← hy, Valuation.restrict_lt_iff]
     rwa [Set.mem_ofPred_eq, WithVal.apply_ofVal, WithVal.apply_ofVal] at hx
@@ -181,20 +180,16 @@ theorem isUniformInducing_withValMap (v : Valuation K Γ₀) (w : Valuation L Λ
     (IsTopologicalAddGroup.isInducing_iff_nhds_zero.mpr ?_)
   refine (hasBasis_nhds_zero_withVal v).eq_of_same_basis ?_
   refine ((hasBasis_nhds_zero_withVal w).comap _).to_hasBasis (fun y hy ↦ ?_) fun a ha ↦ ?_
-  · have hy' : y.ofVal ≠ 0 := fun h0 ↦
-      hy (WithVal.ofVal_injective w (by rw [h0, WithVal.ofVal_zero]))
-    obtain ⟨a, ha0, hwa⟩ := hc y.ofVal hy'
-    refine ⟨WithVal.toVal v a, fun h0 ↦ ha0 (WithVal.toVal_injective v
-      (by rw [h0, WithVal.toVal_zero])), fun x hx ↦ ?_⟩
+  · obtain ⟨a, ha0, hwa⟩ := hc y.ofVal ((WithVal.ofVal_eq_zero w y).not.mpr hy)
+    refine ⟨WithVal.toVal v a, (WithVal.toVal_eq_zero v a).not.mpr ha0, fun x hx ↦ ?_⟩
     simp only [Set.mem_preimage, Set.mem_ofPred_eq, WithVal.map_apply]
     exact (h.lt_iff_lt.mpr hx).trans_le hwa
-  · have ha' : a.ofVal ≠ 0 := fun h0 ↦
-      ha (WithVal.ofVal_injective v (by rw [h0, WithVal.ofVal_zero]))
-    refine ⟨WithVal.toVal w (ι a.ofVal), fun h0 ↦ ?_, fun x hx ↦ ?_⟩
-    · exact (map_ne_zero ι).mpr ha' (by simpa using congrArg WithVal.ofVal h0)
-    · simp only [Set.mem_preimage, Set.mem_ofPred_eq, WithVal.map_apply,
-        ← Valuation.comap_apply] at hx
-      exact h.lt_iff_lt.mp hx
+  · have ha' : a.ofVal ≠ 0 := (WithVal.ofVal_eq_zero v a).not.mpr ha
+    refine ⟨WithVal.toVal w (ι a.ofVal),
+      (WithVal.toVal_eq_zero w _).not.mpr ((map_ne_zero ι).mpr ha'), fun x hx ↦ ?_⟩
+    simp only [Set.mem_preimage, Set.mem_ofPred_eq, WithVal.map_apply,
+      ← Valuation.comap_apply] at hx
+    exact h.lt_iff_lt.mp hx
 
 end Valuation
 
@@ -331,17 +326,11 @@ theorem isEquiv_comap_completionMapRingHom (h : (w.comap ι).IsEquiv v)
       (Completion.mapRingHom (WithVal.map v w ι) hι)).IsEquiv
       (Valued.v : Valuation v.Completion Γ₀) := by
   refine Valuation.isEquiv_of_val_le_one fun z ↦ ?_
-  have hS : IsClopen {z : v.Completion | Valued.v z ≤ 1} := by
-    simpa only [Valuation.restrict_le_one_iff] using
-      Valued.isClopen_closedBall (R := v.Completion) (r := 1) one_ne_zero
-  have hT : IsClopen {z : w.Completion | Valued.v z ≤ 1} := by
-    simpa only [Valuation.restrict_le_one_iff] using
-      Valued.isClopen_closedBall (R := w.Completion) (r := 1) one_ne_zero
-  have hT' := hT.preimage (f := Completion.mapRingHom (WithVal.map v w ι) hι)
-    Completion.continuous_map
+  have hS : IsClopen {z : v.Completion | Valued.v z ≤ 1} := Valued.isClopen_integer _
+  have hT : IsClopen {z : w.Completion | Valued.v z ≤ 1} := Valued.isClopen_integer _
   have hcl : IsClosed {z : v.Completion |
-      Valued.v (Completion.mapRingHom (WithVal.map v w ι) hι z) ≤ 1 ↔ Valued.v z ≤ 1} := by
-    simpa [iff_def] using! (isClosed_imp hT'.2 hS.1).inter (isClosed_imp hS.2 hT'.1)
+      Valued.v (Completion.mapRingHom (WithVal.map v w ι) hι z) ≤ 1 ↔ Valued.v z ≤ 1} :=
+    (Homeomorph.refl _).isClosed_setOfPred_iff (hT.preimage Completion.continuous_map) hS
   refine UniformSpace.Completion.induction_on z hcl fun a ↦ ?_
   rw [Valuation.comap_apply, Completion.mapRingHom_coe hι, Valued.valuedCompletion_apply,
     Valued.valuedCompletion_apply]
