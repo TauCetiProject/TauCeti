@@ -75,6 +75,8 @@ relative of the characteristic polynomial of the adjacency matrix, and for fores
 * `SimpleGraph.matchingPolynomial_induce_eq_mul_induce_sdiff`: if no edge joins `t ⊆ s` to
   `s \ t`, then `μ(G[s]) = μ(G[t]) μ(G[s \ t])` for the induced graphs, and
   `SimpleGraph.matchingPolynomial_induce_induce`: inducing twice is inducing once.
+* `SimpleGraph.matchingPolynomial_iSup_map_sigmaMk`: `μ` of the disjoint union of finitely many
+  graphs `G i` on the fibres of a sigma type is `∏ i, μ(G i)`.
 
 * `SimpleGraph.matchingPolynomial_eq_X_mul_sub_sum`: the vertex-deletion recurrence
   `μ(G) = x μ(G - u) - Σ_(w ~ u) μ(G - u - w)` (Godsil, Theorem 2.1 (c)).
@@ -648,5 +650,38 @@ theorem matchingPolynomial_bot [Finite V] :
   · intro k _ hk
     simp [matchingCount_bot, hk]
   · simp
+
+
+/-! ### Finite disjoint unions -/
+
+/-- The matching polynomial is multiplicative on disjoint unions of finitely many graphs: the
+disjoint union of graphs `G i` on the fibres of a sigma type, the supremum of their images under
+`Function.Embedding.sigmaMk`, has matching polynomial `∏ i, μ(G i)`. -/
+theorem matchingPolynomial_iSup_map_sigmaMk {ι : Type*} [Fintype ι] {W : ι → Type*}
+    [∀ i, Finite (W i)] (G : ∀ i, SimpleGraph (W i)) :
+    (⨆ i, (G i).map (Function.Embedding.sigmaMk i)).matchingPolynomial =
+      ∏ i, (G i).matchingPolynomial := by
+  classical
+  set H := ⨆ i, (G i).map (Function.Embedding.sigmaMk i)
+  -- The fibre over `i`, a copy of `G i`, splits off the graph induced on the fibres over `s`.
+  have key (s : Finset ι) :
+      (H.induce (Sigma.fst ⁻¹' s)).matchingPolynomial = ∏ i ∈ s, (G i).matchingPolynomial := by
+    induction s using Finset.induction_on with
+    | empty => simp
+    | insert i s hi ih =>
+      let f : G i ↪g H := ⟨Function.Embedding.sigmaMk i, iSup_map_sigmaMk_adj G i _ _⟩
+      have hsdiff : Sigma.fst ⁻¹' ↑(insert i s) \ Sigma.fst ⁻¹' {i} =
+          (Sigma.fst ⁻¹' ↑s : Set (Σ i, W i)) := by
+        ext p
+        simp only [Set.mem_sdiff, Set.mem_preimage, Finset.coe_insert, Set.mem_insert_iff,
+          Finset.mem_coe, Set.mem_singleton_iff]
+        grind
+      rw [Finset.prod_insert hi, H.matchingPolynomial_induce_eq_mul_induce_sdiff
+        (t := Sigma.fst ⁻¹' {i}) (Set.preimage_mono (by simp))
+        (fun p hp q hq ↦ not_adj_iSup_map_sigmaMk_of_fst_ne G (by grind)), hsdiff, ih,
+        ← Set.range_sigmaMk]
+      exact congrArg (· * _) (matchingPolynomial_congr f.isoInduceRange).symm
+  have h := key Finset.univ
+  rwa [Finset.coe_univ, Set.preimage_univ, matchingPolynomial_congr (induceUnivIso H)] at h
 
 end SimpleGraph
