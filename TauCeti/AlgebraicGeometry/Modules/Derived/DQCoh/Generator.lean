@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.QuasiCompact
 public import TauCeti.AlgebraicGeometry.Modules.Derived.DQCoh.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Derived.OpenImmersion
 import TauCeti.AlgebraicGeometry.Modules.Derived.DQCoh.DirectImage
+import TauCeti.AlgebraicGeometry.Modules.Derived.Locality
 import TauCeti.CategoryTheory.ObjectProperty.Orthogonal
 import TauCeti.CategoryTheory.Retract.Basic
 import TauCeti.CategoryTheory.Shift.Adjunction
@@ -27,6 +28,9 @@ glues them along a cover of `X` by two opens `U` and `V`.
   shift of `K`.
 * `Scheme.Hom.isZero_of_forall_shift_derivedRestrict_hom_eq_zero`: the restriction of a generator of
   `D_QCoh(𝒪_X)` along a quasi-compact open immersion `U ⟶ X` generates `D_QCoh(𝒪_U)`.
+* `Scheme.Hom.isZero_of_forall_shift_derivedRestrict_hom_eq_zero_of_isZero`:
+  a detecting object for vanishing on `W` restricts to a detecting object for vanishing on
+  `e⁻¹ W` along a quasi-compact open immersion `e`.
 * `Scheme.isZero_of_forall_shift_totalDirectImage_hom_eq_zero`: if `K ∈ D(𝒪_V)` detects zero among
   the objects of `D_QCoh(𝒪_V)` that vanish on `V ⊓ U`, then its total direct image to `X` detects
   zero among the objects of `D_QCoh(𝒪_X)` that vanish on `U`.
@@ -49,7 +53,7 @@ public section
 
 open CategoryTheory Limits Pretriangulated DerivedCategory TauCeti.AlgebraicGeometry.Coherent
 
-universe w₁ w₂ w₃ u
+universe w₁ w₂ w₃ w₄ u
 
 namespace AlgebraicGeometry.Scheme
 
@@ -84,6 +88,27 @@ theorem Hom.isIso_derivedRestrictAdjunction_unit_app_iff_forall_shift_hom_eq_zer
   · exact (ObjectProperty.rightOrthogonal_shiftClosure_singleton_iff _ _).1
       (R.ext_of_isTriangulatedClosed₃ _ hT h hR)
 
+/-- **Detecting objects along an open immersion.** Let `e : X ⟶ Y` be a quasi-compact open immersion
+and `W` an open of `Y`. If `K ∈ D(𝒪_Y)` detects zero among objects of `D_QCoh(𝒪_Y)` vanishing on
+`W`, then `e^* K` detects zero among the objects of `D_QCoh(𝒪_X)` that vanish on `e⁻¹ W`. -/
+theorem Hom.isZero_of_forall_shift_derivedRestrict_hom_eq_zero_of_isZero {Y : Scheme.{u}}
+    [HasDerivedCategory.{w₂} Y.Modules] (e : X ⟶ Y) [IsOpenImmersion e] [QuasiCompact e]
+    (W : Y.Opens) [HasDerivedCategory.{w₃} W.toScheme.Modules]
+    [HasDerivedCategory.{w₄} (e ⁻¹ᵁ W).toScheme.Modules] {K : DerivedCategory Y.Modules}
+    (hgen : ∀ N, DQCoh Y N → IsZero (W.ι.derivedRestrict.obj N) →
+      (∀ (n : ℤ) (a : K⟦n⟧ ⟶ N), a = 0) → IsZero N)
+    {N : DerivedCategory X.Modules} (hN : DQCoh X N)
+    (hNW : IsZero ((e ⁻¹ᵁ W).ι.derivedRestrict.obj N))
+    (h : ∀ (n : ℤ) (a : (e.derivedRestrict.obj K)⟦n⟧ ⟶ N), a = 0) : IsZero N := by
+  -- Open base change shows that the total direct image of `N` vanishes on `W`.
+  let M := e.totalDirectImage.obj N
+  let c := e.totalDirectImageCompDerivedRestrictIso.app N
+  have hMW : IsZero (W.ι.derivedRestrict.obj M) :=
+    ((e ∣_ W).totalDirectImage.map_isZero hNW).of_iso ((e.restrictTotalDirectImageIso W).app N)
+  have hM := hgen M (e.totalDirectImage_mem_DQCoh hN) hMW fun n ↦
+    (e.derivedRestrictAdjunction.forall_shift_hom_eq_zero_iff K N n).2 (h n)
+  exact (e.derivedRestrict.map_isZero hM).of_iso c.symm
+
 /-- **Restrictions of generators.** If `G` generates `D_QCoh(𝒪_X)`, then for a quasi-compact open
 immersion `j : U ⟶ X` its restriction `G|_U` generates `D_QCoh(𝒪_U)`: an object of `D_QCoh(𝒪_U)`
 receiving no nonzero morphism from a shift of `G|_U` is zero. -/
@@ -93,11 +118,12 @@ theorem Hom.isZero_of_forall_shift_derivedRestrict_hom_eq_zero {U : Scheme.{u}}
     (hG : ∀ N, DQCoh X N → (∀ (n : ℤ) (a : G⟦n⟧ ⟶ N), a = 0) → IsZero N)
     {N : DerivedCategory U.Modules} (hN : DQCoh U N)
     (h : ∀ (n : ℤ) (a : (j.derivedRestrict.obj G)⟦n⟧ ⟶ N), a = 0) : IsZero N := by
-  -- `N` is the restriction of `Rj_* N`, which is zero by adjunction.
-  have hz := hG _ (j.totalDirectImage_mem_DQCoh hN) fun n ↦
-    (j.derivedRestrictAdjunction.forall_shift_hom_eq_zero_iff G N n).2 (h n)
-  exact (j.derivedRestrict.map_isZero hz).of_iso
-    (asIso (j.derivedRestrictAdjunction.counit.app N)).symm
+  let := HasDerivedCategory.standard (⊥ : X.Opens).toScheme.Modules
+  let := HasDerivedCategory.standard (j ⁻¹ᵁ (⊥ : X.Opens)).toScheme.Modules
+  have : IsEmpty (j ⁻¹ᵁ (⊥ : X.Opens)).toScheme :=
+    ⟨fun x ↦ TopologicalSpace.Opens.mem_bot.1 x.property⟩
+  exact j.isZero_of_forall_shift_derivedRestrict_hom_eq_zero_of_isZero ⊥
+    (fun N hN _ ↦ hG N hN) hN (Modules.isZero_derivedCategory_of_isEmpty _) h
 
 variable {U V : X.Opens} [HasDerivedCategory.{w₂} U.toScheme.Modules]
   [HasDerivedCategory.{w₂} V.toScheme.Modules] [HasDerivedCategory.{w₃} (V ⊓ U).toScheme.Modules]
