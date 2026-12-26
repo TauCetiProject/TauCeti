@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Operator.RBounded.Coordinate.Basic
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Discrete
+import TauCeti.Analysis.Normed.Lp.PiLp.FiniteRestriction
 import TauCeti.Analysis.Normed.Operator.RBounded.Algebra
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.ExtendByZero
 import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
@@ -88,21 +89,6 @@ theorem familyBound_image_smul_evalCLM (hu : IsUnitLaw ν) (s : Finset ι) (c : 
     _ ≤ _ := (familyBound_image_comp_right_le _).trans (mul_le_mul' hE le_rfl)
     _ = _ := one_mul _
 
-/-- The supremum of the Euclidean norms of the finite restrictions of a scalar family is its
-extended Euclidean norm. -/
-private theorem iSup_ofReal_norm_toLp_restrict {κ : Type*} (c : κ → 𝕜) :
-    ⨆ s : Finset κ, ENNReal.ofReal ‖WithLp.toLp 2 (fun i : s ↦ c i)‖ =
-      (∑' i, ‖c i‖ₑ ^ 2) ^ (1 / 2 : ℝ) := by
-  rw [tsum_eq_iSup_sum, ENNReal.iSup_rpow_of_pos (by norm_num)]
-  congr 1
-  funext s
-  rw [PiLp.norm_eq_of_L2, Real.sqrt_eq_rpow,
-    ← ENNReal.ofReal_rpow_of_nonneg (by positivity) (by positivity)]
-  congr 1
-  rw [ENNReal.ofReal_sum_of_nonneg (fun _ _ ↦ sq_nonneg _)]
-  simp only [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
-  exact Finset.sum_coe_sort s (fun i ↦ ‖c i‖ₑ ^ 2)
-
 /-- The bound of an arbitrary weighted coordinate family on c₀ is the supremum of the
 Euclidean norms of its finite weight restrictions. -/
 theorem familyBound_range_smul_evalCLM_eq_iSup (hu : IsUnitLaw ν) (c : ι → 𝕜) :
@@ -118,15 +104,17 @@ theorem familyBound_range_smul_evalCLM_le (hν : MemLp id 2 ν) (h0 : ∫ z, z �
     (c : ι → 𝕜) :
     familyBound ν 2 2 (range fun i ↦ c i • evalCLM (β := 𝕜) 𝕜 i) ≤
       (∑' i, ‖c i‖ₑ ^ 2) ^ (1 / 2 : ℝ) := by
-  rw [familyBound_range_eq_iSup_finset, ← iSup_ofReal_norm_toLp_restrict]
-  exact iSup_mono fun s ↦ familyBound_image_smul_evalCLM_le hν h0 s c
+  rw [familyBound_range_eq_iSup_finset]
+  refine (iSup_mono fun s ↦ familyBound_image_smul_evalCLM_le hν h0 s c).trans_eq ?_
+  simpa using PiLp.iSup_eNorm_toLp_restrict (p := 2) ENNReal.ofNat_ne_top c
 
 /-- The exact extended Euclidean formula for the unit-law bound of weighted coordinate
 functionals on c₀. It includes infinite bounds and arbitrary discrete index types. -/
 theorem familyBound_range_smul_evalCLM (hu : IsUnitLaw ν) (c : ι → 𝕜) :
     familyBound ν 2 2 (range fun i ↦ c i • evalCLM (β := 𝕜) 𝕜 i) =
       (∑' i, ‖c i‖ₑ ^ 2) ^ (1 / 2 : ℝ) := by
-  rw [familyBound_range_smul_evalCLM_eq_iSup hu, iSup_ofReal_norm_toLp_restrict]
+  rw [familyBound_range_smul_evalCLM_eq_iSup hu]
+  simpa using PiLp.iSup_eNorm_toLp_restrict (p := 2) ENNReal.ofNat_ne_top c
 
 /-- Weighted coordinate functionals on c₀ have finite unit-law bound exactly when their
 weights are square summable. -/
