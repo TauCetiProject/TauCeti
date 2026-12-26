@@ -194,8 +194,9 @@ private theorem order_laurentQExpansion_discriminant :
   have hΔ : AnalyticAt ℂ (cuspFunction 1 _root_.ModularForm.discriminant) 0 := by
     simpa only [Nat.cast_one] using
       (TauCeti.ModularForm.analyticAt_cuspFunction_discriminant (N := 1))
-  rw [TauCeti.UpperHalfPlane.laurentQExpansion_of_analyticAt hΔ,
-    PowerSeries.order_coe, qExpansion_natCast_discriminant_order]
+  have ho : (qExpansion 1 _root_.ModularForm.discriminant).order = 1 := by
+    simpa only [Nat.cast_one] using (qExpansion_natCast_discriminant_order (N := 1))
+  rw [TauCeti.UpperHalfPlane.laurentQExpansion_of_analyticAt hΔ, PowerSeries.order_coe, ho]
   norm_num
 
 private theorem leadingCoeff_laurentQExpansion_discriminant :
@@ -206,7 +207,7 @@ private theorem leadingCoeff_laurentQExpansion_discriminant :
       (TauCeti.ModularForm.analyticAt_cuspFunction_discriminant (N := 1))
   rw [HahnSeries.leadingCoeff_eq, order_laurentQExpansion_discriminant,
     TauCeti.UpperHalfPlane.laurentQExpansion_of_analyticAt hΔ]
-  simpa using qExpansion_natCast_discriminant_coeff_self (N := 1)
+  simpa [PowerSeries.coeff_coe] using qExpansion_natCast_discriminant_coeff_self (N := 1)
 
 private theorem orderTop_laurentQExpansion_discriminant_inv :
     (TauCeti.UpperHalfPlane.laurentQExpansion 1
@@ -699,12 +700,13 @@ theorem exists_laurentQExpansion_weightTwoSeed_coeff_eq_intCast (n : ℤ) :
   have h6 := laurentQExpansion_mem_intRange_of_qExpansion
     (ModularFormClass.analyticAt_cuspFunction_zero _root_.ModularForm.E₆ one_pos
       one_mem_strictPeriods_SL) ⟨_, qExpansion_E₆_eq.symm⟩
-  have hΔ : TauCeti.UpperHalfPlane.laurentQExpansion 1
-      _root_.ModularForm.discriminant⁻¹ ∈
-      (HahnSeries.mapRingHom (Int.castRingHom ℂ) :
-        LaurentSeries ℤ →+* LaurentSeries ℂ).range := by
-    simpa only [Nat.cast_one, zpow_neg_one] using
-      (laurentQExpansion_discriminant_zpow_mem_range (N := 1) (-1))
+  have hΔ := laurentQExpansion_discriminant_zpow_mem_range (N := 1) (-1)
+  simp only [Nat.cast_one] at hΔ
+  have hfun : (fun τ : ℍ ↦ _root_.ModularForm.discriminant τ ^ (-1 : ℤ)) =
+      _root_.ModularForm.discriminant⁻¹ := by
+    funext τ
+    simp only [zpow_neg_one, Pi.inv_apply]
+  rw [hfun] at hΔ
   have hm : MeromorphicAt (cuspFunction 1 _root_.ModularForm.discriminant) 0 := by
     simpa only [Nat.cast_one] using
       (TauCeti.ModularForm.analyticAt_cuspFunction_discriminant (N := 1)).meromorphicAt
