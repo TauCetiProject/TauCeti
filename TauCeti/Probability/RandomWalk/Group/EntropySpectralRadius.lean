@@ -9,6 +9,7 @@ public import TauCeti.Probability.RandomWalk.Group.AvezEntropy
 public import TauCeti.Probability.RandomWalk.Group.Basic
 import TauCeti.InformationTheory.PartitionEntropy.Collision
 import TauCeti.MeasureTheory.Measure.Real
+import TauCeti.Probability.RandomWalk.Group.MassFunction
 
 /-!
 # Avez's lower bound on the entropy of a symmetric random walk
@@ -36,8 +37,6 @@ rank at least `2`, has positive Avez entropy.
 
 ## Main results
 
-* `MeasureTheory.Measure.measureReal_mconvolutionPower_singleton`: the mass of `{g}` under `μ^{*n}`
-  is `convPow (fun a ↦ μ.real {a}) n g`.
 * `MeasureTheory.Measure.two_mul_log_inv_walkSpectralRadius_le_avezEntropy`: **Avez's lower
   bound** `2 log (1/ρ) ≤ h(μ)` for a symmetric step law.
 
@@ -52,26 +51,11 @@ rank at least `2`, has positive Avez entropy.
 public section
 
 open TauCeti Filter
-open scoped ENNReal DiscreteConvolution
+open scoped ENNReal
 
 namespace MeasureTheory.Measure
 
 variable {G : Type*} [Group G] [MeasurableSpace G] [MeasurableSingletonClass G] [Countable G]
-
-/-- On a countable group with measurable singletons, the real mass of `{g}` under the `n`-th
-convolution power of a finite measure `μ` is the value at `g` of the `n`-th convolution power
-`TauCeti.convPow` of the mass function `a ↦ μ.real {a}`. -/
-theorem measureReal_mconvolutionPower_singleton (μ : Measure G) [IsFiniteMeasure μ] (n : ℕ)
-    (g : G) : (μ.mconvolutionPower n).real {g} = convPow (fun a ↦ μ.real {a}) n g := by
-  induction n generalizing g with
-  | zero =>
-    classical
-    by_cases hg : g = 1 <;> simp [hg, measureReal_def]
-  | succ n ih =>
-    rw [convPow_succ', DiscreteConvolution.ringConvolution_eq_tsum_inv_mul,
-      mconvolutionPower_succ', measureReal_def, mconv_apply_singleton,
-      ENNReal.tsum_toReal_eq fun x ↦ ENNReal.mul_ne_top (measure_ne_top _ _) (measure_ne_top _ _)]
-    simp only [ENNReal.toReal_mul, ← measureReal_def, ih]
 
 /-- **Avez's lower bound.** For a probability (or zero) measure `μ` on a countable group with
 measurable singletons whose masses are symmetric, `μ {g⁻¹} = μ {g}`, the Avez entropy is at least

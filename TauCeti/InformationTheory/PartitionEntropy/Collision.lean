@@ -7,6 +7,7 @@ module
 
 public import TauCeti.InformationTheory.PartitionEntropy
 import Mathlib.MeasureTheory.Measure.Real
+import TauCeti.Analysis.SpecialFunctions.Log.NegMulLog
 import TauCeti.MeasureTheory.Measure.Restrict
 
 /-!
@@ -47,19 +48,6 @@ open scoped ENNReal
 namespace TauCeti
 
 variable {X ι : Type*} {mX : MeasurableSpace X} {μ : Measure X}
-
-/-- For `0 ≤ p` and `0 < s`, `p (-log s) + p - p² / s ≤ -p log p`: the bound `log x ≤ x - 1` at
-`x = p / s`, multiplied by `p`. -/
-private theorem mul_neg_log_add_sub_le_negMulLog {p s : ℝ} (hp : 0 ≤ p) (hs : 0 < s) :
-    p * -log s + p - p ^ 2 / s ≤ negMulLog p := by
-  rcases hp.eq_or_lt with rfl | hp
-  · simp
-  have h := mul_le_mul_of_nonneg_left (log_le_sub_one_of_pos (div_pos hp hs)) hp.le
-  have e : p * (p / s - 1) = p ^ 2 / s - p := by
-    field_simp
-  rw [log_div hp.ne' hs.ne', e] at h
-  rw [negMulLog]
-  linarith
 
 /-- **Shannon entropy dominates collision entropy.** For a probability (or zero) measure and a
 measurable countable label `a` with atom masses `pᵢ = μ (a ⁻¹' {i})`, the collision entropy
