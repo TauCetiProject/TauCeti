@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
+import TauCeti.RingTheory.DiscreteValuationRing.UnitPart
 
 /-!
 # Normalized characters of a discrete valuation ring
@@ -51,6 +52,8 @@ characters `ν` for `ϖ` and `ν'` for `v ϖ`, with `v` a unit, satisfy `ν x = 
 
 public section
 
+open TauCeti.IsDiscreteValuationRing
+
 namespace IsDiscreteValuationRing
 
 variable {O : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] {ϖ : O}
@@ -60,44 +63,28 @@ section MonoidWithZero
 variable {M : Type*} [MonoidWithZero M]
 
 open scoped Classical in
-/-- The value of `ν₀` at the unit part of a nonzero `x = u ϖ ^ e`, and `0` at `0`. -/
-private noncomputable def unitPartChar (hϖ : Irreducible ϖ) (ν₀ : Oˣ →* M) (x : O) : M :=
-  if hx : x = 0 then 0 else ν₀ (eq_unit_mul_pow_irreducible hx hϖ).choose_spec.choose
-
-private theorem unitPartChar_unit_mul_pow (hϖ : Irreducible ϖ) (ν₀ : Oˣ →* M) (u : Oˣ) (e : ℕ) :
-    unitPartChar hϖ ν₀ (u * ϖ ^ e) = ν₀ u := by
-  have hx : (u : O) * ϖ ^ e ≠ 0 := mul_ne_zero u.ne_zero (pow_ne_zero e hϖ.ne_zero)
-  have h := (eq_unit_mul_pow_irreducible hx hϖ).choose_spec.choose_spec
-  simp only [unitPartChar, hx, ↓reduceDIte, unit_mul_pow_congr_unit hϖ _ _ _ _ h.symm]
-
-private theorem unitPartChar_mul (hϖ : Irreducible ϖ) (ν₀ : Oˣ →* M) (x y : O) :
-    unitPartChar hϖ ν₀ (x * y) = unitPartChar hϖ ν₀ x * unitPartChar hϖ ν₀ y := by
-  rcases eq_or_ne x 0 with rfl | hx
-  · simp [unitPartChar]
-  rcases eq_or_ne y 0 with rfl | hy
-  · simp [unitPartChar]
-  obtain ⟨e, u, rfl⟩ := eq_unit_mul_pow_irreducible hx hϖ
-  obtain ⟨e', v, rfl⟩ := eq_unit_mul_pow_irreducible hy hϖ
-  rw [show (u : O) * ϖ ^ e * (v * ϖ ^ e') = ↑(u * v) * ϖ ^ (e + e') by push_cast; ring,
-    unitPartChar_unit_mul_pow, unitPartChar_unit_mul_pow, unitPartChar_unit_mul_pow, map_mul]
-
 /-- The **normalized character** of a discrete valuation ring with uniformizer `ϖ`: the extension
 of a character `ν₀ : Oˣ →* M` of the units to the multiplicative map `O →*₀ M` with
 `ν (u ϖ ^ e) = ν₀ u` and `ν 0 = 0`. It is the unique such extension sending `ϖ` to `1`
-(`IsDiscreteValuationRing.eq_normalizedChar_iff`). -/
+(`IsDiscreteValuationRing.eq_normalizedChar_iff`). It is `ν₀` of the unit part
+`TauCeti.IsDiscreteValuationRing.unitPart` away from `0`. -/
 noncomputable def normalizedChar (hϖ : Irreducible ϖ) (ν₀ : Oˣ →* M) : O →*₀ M where
-  toFun := unitPartChar hϖ ν₀
-  map_zero' := by simp [unitPartChar]
-  map_one' := by
-    simpa using unitPartChar_unit_mul_pow hϖ ν₀ 1 0
-  map_mul' := unitPartChar_mul hϖ ν₀
+  toFun x := if x = 0 then 0 else ν₀ (unitPart hϖ x)
+  map_zero' := by simp
+  map_one' := by simp
+  map_mul' x y := by
+    rcases eq_or_ne x 0 with rfl | hx
+    · simp
+    rcases eq_or_ne y 0 with rfl | hy
+    · simp
+    simp [hx, hy, unitPart_mul hϖ hx hy]
 
 variable (hϖ : Irreducible ϖ) (ν₀ : Oˣ →* M)
 
 /-- **The defining property of the normalized character**: `ν (u ϖ ^ e) = ν₀ u`. -/
 theorem normalizedChar_unit_mul_pow (u : Oˣ) (e : ℕ) :
-    normalizedChar hϖ ν₀ (u * ϖ ^ e) = ν₀ u :=
-  unitPartChar_unit_mul_pow hϖ ν₀ u e
+    normalizedChar hϖ ν₀ (u * ϖ ^ e) = ν₀ u := by
+  simp [normalizedChar, mul_ne_zero u.ne_zero (pow_ne_zero e hϖ.ne_zero)]
 
 /-- The normalized character extends `ν₀`. -/
 @[simp]

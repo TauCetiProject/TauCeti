@@ -54,6 +54,8 @@ ordinary Kähler differentials as logarithmic differentials.
 * `TauCeti.LogKaehlerDifferential.linearMapEquivLogDerivation`: the universal property.
 * `TauCeti.LogKaehlerDifferential.span_range_D_union_range_dlog`: `ω¹` is spanned by the `d s`
   and the `dlog n`.
+* `TauCeti.LogDerivation.liftLogKaehlerDifferential_comp_ofKaehlerDifferential`: on ordinary
+  differentials, the map attached to `(d, dlog)` is the map attached to `d`.
 * `TauCeti.LogKaehlerDifferential.ofKaehlerDifferentialEquiv`: for a prelog structure with values
   in the units whose values on `T` are killed by `d`, `Ω[S⁄R] ≃ ω¹`.
 
@@ -222,6 +224,7 @@ variable {R β T}
 
 /-- **Extensionality.** Two `S`-linear maps out of the logarithmic Kähler differentials agreeing
 on every `d s` and every `dlog n` are equal. -/
+@[ext]
 theorem linearMap_ext {P : Type*} [AddCommGroup P] [Module S P]
     {f g : LogKaehlerDifferential R β T →ₗ[S] P} (hD : ∀ s, f (D R β T s) = g (D R β T s))
     (hdlog : ∀ n, f (dlog R β T (.ofMul n)) = g (dlog R β T (.ofMul n))) : f = g := by
@@ -299,8 +302,8 @@ variable {R β T} {P : Type*} [AddCommGroup P] [Module R P] [Module S P] [IsScal
 @[simp]
 theorem liftLogKaehlerDifferential_compLinearMap
     (f : LogKaehlerDifferential R β T →ₗ[S] P) :
-    ((logD R β T).compLinearMap f).liftLogKaehlerDifferential = f :=
-  linearMap_ext (fun _ ↦ by simp) (fun _ ↦ by simp)
+    ((logD R β T).compLinearMap f).liftLogKaehlerDifferential = f := by
+  ext <;> simp
 
 variable (R β T P) in
 /-- **The universal property of logarithmic Kähler differentials.** `S`-linear maps
@@ -332,6 +335,36 @@ def ofKaehlerDifferential : Ω[S⁄R] →ₗ[S] LogKaehlerDifferential R β T :=
 theorem ofKaehlerDifferential_D (s : S) :
     ofKaehlerDifferential R β T (KaehlerDifferential.D R S s) = D R β T s :=
   (D R β T).liftKaehlerDifferential_comp_D s
+
+end LogKaehlerDifferential
+
+namespace LogDerivation
+
+open LogKaehlerDifferential
+
+variable {R β T} {P : Type*} [AddCommGroup P] [Module R P] [Module S P] [IsScalarTower R S P]
+  (δ : LogDerivation R β T P)
+
+/-- On ordinary differentials, the linear map attached to a logarithmic derivation is the linear
+map attached to its underlying derivation. -/
+@[simp]
+theorem liftLogKaehlerDifferential_comp_ofKaehlerDifferential :
+    δ.liftLogKaehlerDifferential ∘ₗ ofKaehlerDifferential R β T =
+      δ.toDerivation.liftKaehlerDifferential := by
+  ext s
+  simp
+
+@[simp]
+theorem liftLogKaehlerDifferential_ofKaehlerDifferential (ω : Ω[S⁄R]) :
+    δ.liftLogKaehlerDifferential (ofKaehlerDifferential R β T ω) =
+      δ.toDerivation.liftKaehlerDifferential ω :=
+  congr($δ.liftLogKaehlerDifferential_comp_ofKaehlerDifferential ω)
+
+end LogDerivation
+
+namespace LogKaehlerDifferential
+
+variable {R β T}
 
 /-- The logarithmic derivation of a prelog structure with values in the units, with values in the
 ordinary Kähler differentials: `dlog n` is the logarithmic derivative `(β n)⁻¹ • d (β n)` of the

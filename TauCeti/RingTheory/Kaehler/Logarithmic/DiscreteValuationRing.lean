@@ -117,8 +117,10 @@ theorem logResidue_dlog_of_irreducible {b : nonZeroDivisors A} (hb : Irreducible
 
 /-- The residue vanishes on ordinary differentials. -/
 theorem logResidue_comp_ofKaehlerDifferential :
-    logResidue R ∘ₗ ofKaehlerDifferential R (nonZeroDivisors A).subtype ⊥ = 0 :=
-  Derivation.liftKaehlerDifferential_unique _ _ (by ext; simp)
+    logResidue R ∘ₗ ofKaehlerDifferential R (nonZeroDivisors A).subtype ⊥ = 0 := by
+  rw [logResidue, LogDerivation.liftLogKaehlerDifferential_comp_ofKaehlerDifferential]
+  ext
+  simp [logResidueDerivation]
 
 @[simp]
 theorem logResidue_ofKaehlerDifferential (ω : Ω[A⁄R]) :
@@ -177,27 +179,6 @@ private theorem modelDlogOf_addVal_unitPart (hπ : Irreducible π) {b : A} {n : 
     modelDlogOf R π (addVal A b).toNat (unitPart hπ b) = modelDlogOf R π n u := by
   rw [h, unitPart_unit_mul_pow, addVal_def' u hπ n, ENat.toNat_natCast]
 
-omit [IsDomain A] [_root_.IsDiscreteValuationRing A] in
-private theorem smul_mem_modelRelation (π : A) (n : ℕ) (u : Aˣ) :
-    (KaehlerDifferential.D R A (u * π ^ n), 0) -
-        ((u : A) * π ^ n) • ((KaehlerDifferential.D R A).logDeriv (.ofMul u), (n : A)) ∈
-      modelRelation R π := by
-  rw [Derivation.logDeriv_apply, Submodule.mem_span_singleton]
-  cases n with
-  | zero => exact ⟨0, by simp [smul_smul]⟩
-  | succ k =>
-    refine ⟨(k + 1 : A) * u * π ^ k, Prod.ext ?_ ?_⟩
-    · simp only [Prod.smul_fst, Prod.fst_sub, smul_smul, Derivation.leibniz,
-        Derivation.leibniz_pow, add_tsub_cancel_right]
-      rw [mul_right_comm (u : A), Units.mul_inv, one_mul, add_sub_cancel_right,
-        ← Nat.cast_smul_eq_nsmul A, smul_smul, smul_smul]
-      congr 1
-      push_cast
-      ring
-    · simp only [Prod.smul_snd, Prod.snd_sub, smul_eq_mul, zero_sub]
-      push_cast
-      ring
-
 /-- The derivation `d a ↦ [d a, 0]` with values in the explicit model. -/
 private def modelDerivation (π : A) : Derivation R A ((Ω[A⁄R] × A) ⧸ modelRelation R π) :=
   ((modelRelation R π).mkQ ∘ₗ LinearMap.inl A _ _).compDer (KaehlerDifferential.D R A)
@@ -206,6 +187,26 @@ omit [IsDomain A] [_root_.IsDiscreteValuationRing A] in
 private theorem modelDerivation_apply (π a : A) :
     modelDerivation R π a = Submodule.Quotient.mk (KaehlerDifferential.D R A a, 0) :=
   (rfl)
+
+omit [IsDomain A] [_root_.IsDiscreteValuationRing A] in
+/-- The relation `d (u π ^ n) = u π ^ n • [u⁻¹ d u, n]` in the explicit model. -/
+private theorem modelDerivation_unit_mul_pow (π : A) (n : ℕ) (u : Aˣ) :
+    modelDerivation R π (u * π ^ n) = ((u : A) * π ^ n) • modelDlogOf R π n u := by
+  have hu : ((u : A) * π ^ n) • (KaehlerDifferential.D R A).logDeriv (.ofMul u) =
+      π ^ n • KaehlerDifferential.D R A u := by
+    rw [mul_comm, mul_smul, Derivation.val_smul_logDeriv]
+  rw [modelDerivation_apply, modelDlogOf, ← Submodule.Quotient.mk_smul, Submodule.Quotient.eq,
+    Submodule.mem_span_singleton, Prod.smul_mk, hu]
+  cases n with
+  | zero => exact ⟨0, by simp⟩
+  | succ k =>
+    refine ⟨(k + 1 : A) * u * π ^ k, Prod.ext ?_ ?_⟩
+    · simp only [Prod.smul_fst, Prod.fst_sub, Derivation.leibniz, Derivation.leibniz_pow,
+        add_tsub_cancel_right]
+      module
+    · simp only [Prod.smul_snd, Prod.snd_sub, smul_eq_mul, zero_sub]
+      push_cast
+      ring
 
 /-- The logarithmic derivation `d a ↦ [d a, 0]`, `dlog (u π ^ n) ↦ [u⁻¹ d u, n]` with values in
 the explicit model. -/
@@ -223,10 +224,9 @@ private def modelLogDerivation (hπ : Irreducible π) :
         modelDlogOf_addVal_unitPart R hπ hb, modelDlogOf_mul]
   apply_eq_smul_dlog b := by
     obtain ⟨n, u, hb⟩ := eq_unit_mul_pow_irreducible (nonZeroDivisors.coe_ne_zero b) hπ
-    rw [AddMonoidHom.mk'_apply, toMul_ofMul, modelDlogOf_addVal_unitPart R hπ hb, modelDlogOf,
-      Submonoid.coe_subtype, modelDerivation_apply, hb, ← Submodule.Quotient.mk_smul,
-      ← sub_eq_zero, ← Submodule.Quotient.mk_sub, Submodule.Quotient.mk_eq_zero]
-    exact smul_mem_modelRelation R π n u
+    rw [AddMonoidHom.mk'_apply, toMul_ofMul, modelDlogOf_addVal_unitPart R hπ hb,
+      Submonoid.coe_subtype, hb]
+    exact modelDerivation_unit_mul_pow R π n u
   dlog_of_mem ht := by
     rw [Submonoid.mem_bot] at ht
     rw [ht, ofMul_one, map_zero]
@@ -235,11 +235,11 @@ private theorem modelLogDerivation_ofKaehlerDifferential (hπ : Irreducible π) 
     (modelLogDerivation R hπ).liftLogKaehlerDifferential
         (ofKaehlerDifferential R (nonZeroDivisors A).subtype ⊥ ω) =
       Submodule.Quotient.mk (ω, 0) := by
-  have h : (modelLogDerivation R hπ).liftLogKaehlerDifferential ∘ₗ
-      ofKaehlerDifferential R (nonZeroDivisors A).subtype ⊥ =
-        (modelRelation R π).mkQ ∘ₗ LinearMap.inl A _ _ :=
-    Derivation.liftKaehlerDifferential_unique _ _
-      (by ext; simp [modelLogDerivation, modelDerivation_apply])
+  have h : (modelLogDerivation R hπ).toDerivation.liftKaehlerDifferential =
+      (modelRelation R π).mkQ ∘ₗ LinearMap.inl A _ _ := by
+    ext
+    simp [modelLogDerivation, modelDerivation_apply]
+  rw [LogDerivation.liftLogKaehlerDifferential_ofKaehlerDifferential]
   exact congr($h ω)
 
 end Model

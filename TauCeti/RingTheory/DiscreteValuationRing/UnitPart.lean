@@ -26,7 +26,8 @@ is multiplicative on nonzero elements.
 
 * `TauCeti.IsDiscreteValuationRing.unitPart_mul_pow_addVal`: `x = unitPart hπ x * π ^ v(x)` for
   `x ≠ 0`.
-* `TauCeti.IsDiscreteValuationRing.unitPart_unit_mul_pow`: the unit part of `u * π ^ n` is `u`.
+* `TauCeti.IsDiscreteValuationRing.unitPart_unit_mul_pow`: the unit part of `u * π ^ n` is `u`;
+  in particular units are their own unit parts and powers of `π` have unit part `1`.
 * `TauCeti.IsDiscreteValuationRing.unitPart_mul`: the unit part is multiplicative on nonzero
   elements.
 -/
@@ -57,6 +58,22 @@ theorem unitPart_unit_mul_pow (hπ : Irreducible π) (u : Aˣ) (n : ℕ) :
   have hx : (u : A) * π ^ n ≠ 0 := mul_ne_zero u.ne_zero (pow_ne_zero n hπ.ne_zero)
   have h := (eq_unit_mul_pow_irreducible hx hπ).choose_spec.choose_spec
   simp only [unitPart, hx, ↓reduceDIte, unit_mul_pow_congr_unit hπ _ _ _ _ h.symm]
+
+@[simp]
+theorem unitPart_coe_unit (hπ : Irreducible π) (u : Aˣ) : unitPart hπ u = u := by
+  simpa using unitPart_unit_mul_pow hπ u 0
+
+@[simp]
+theorem unitPart_one (hπ : Irreducible π) : unitPart hπ (1 : A) = 1 := by
+  simpa using unitPart_coe_unit hπ 1
+
+@[simp]
+theorem unitPart_pow_self (hπ : Irreducible π) (n : ℕ) : unitPart hπ (π ^ n) = 1 := by
+  simpa using unitPart_unit_mul_pow hπ 1 n
+
+@[simp]
+theorem unitPart_self (hπ : Irreducible π) : unitPart hπ π = 1 := by
+  simpa using unitPart_pow_self hπ 1
 
 /-- A nonzero element is its unit part times the power of the uniformizer given by its additive
 valuation. -/
