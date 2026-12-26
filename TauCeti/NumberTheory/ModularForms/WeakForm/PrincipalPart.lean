@@ -64,7 +64,7 @@ theorem weakFormPrincipalMap_apply (Γ : Subgroup SL(2, ℤ))
 
 /-- The principal part of a constant is that constant, in degree `0`. -/
 @[simp]
-theorem weakFormPrincipalMap_const (Γ : Subgroup SL(2, ℤ)) [Γ.FiniteIndex] (c : ℂ) :
+theorem weakFormPrincipalMap_const (Γ : Subgroup SL(2, ℤ)) (c : ℂ) :
     weakFormPrincipalMap Γ 0 ⟨fun _ ↦ c, (mem_weakFormCarrier_iff _ _ _).mpr (isWeakForm_const c)⟩ =
       Finsupp.single 0 c := by
   ext n
@@ -82,8 +82,10 @@ theorem mem_weakFormPrincipalMap_ker_iff (Γ : Subgroup SL(2, ℤ))
   mem_principalMap_ker_iff_analytic_zero Γ.strictLevel (weakFormCarrier Γ k)
     (weakFormCarrier_meromorphic Γ k) f
 
-/-- A weak form in the kernel of the principal map tends to `0` at `i∞`. -/
-theorem tendsto_zero_of_mem_weakFormPrincipalMap_ker {Γ : Subgroup SL(2, ℤ)} [Γ.FiniteIndex]
+/-- A weak form in the kernel of the principal map tends to `0` at `i∞` when its strict level
+is nonzero. -/
+theorem tendsto_zero_of_mem_weakFormPrincipalMap_ker {Γ : Subgroup SL(2, ℤ)}
+    [NeZero Γ.strictLevel]
     {k : ℤ} {f : weakFormCarrier Γ k}
     (hker : f ∈ (weakFormPrincipalMap Γ k).ker) :
     Tendsto (f : ℍ → ℂ) atImInfty (𝓝 0) := by
@@ -93,10 +95,11 @@ theorem tendsto_zero_of_mem_weakFormPrincipalMap_ker {Γ : Subgroup SL(2, ℤ)} 
   have hm : MeromorphicAt (cuspFunction Γ.strictLevel (f : ℍ → ℂ)) 0 := han.meromorphicAt
   have hord : 0 ≤ (laurentQExpansion Γ.strictLevel (f : ℍ → ℂ)).orderTop :=
     (analyticAt_cuspFunction_iff_orderTop_laurentQExpansion_nonneg hm).mp han
-  have h := hf.tendsto_slash_atImInfty 1
-  simp only [SlashAction.slash_one] at h
+  have hper := hf.periodic_of_strictLevel_dvd (dvd_refl Γ.strictLevel)
+  have h := tendsto_laurentQExpansion_coeff_zero
+    (by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne Γ.strictLevel)) hper hm hord
   rw [laurentQExpansion_coeff_zero_of_analyticAt han, h0] at h
-  exact h hord
+  exact h
 
 /-- An attained fibre is a translate of the identified analytic zero-cusp kernel. -/
 theorem weakFormPrincipalMap_fiber (Γ : Subgroup SL(2, ℤ))
