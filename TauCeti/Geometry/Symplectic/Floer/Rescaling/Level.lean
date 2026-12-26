@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Soft
 public import TauCeti.Geometry.Symplectic.Floer.Rescaling.WholePlane
-import TauCeti.Analysis.Normed.Module.Ball.Rescale
+import TauCeti.Analysis.Normed.Module.Ball.Rescale.Basic
 import TauCeti.Geometry.Symplectic.Floer.Compactness.RemovableSingularity.Discrete
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
 import TauCeti.MeasureTheory.Integral.EnergyConcentration

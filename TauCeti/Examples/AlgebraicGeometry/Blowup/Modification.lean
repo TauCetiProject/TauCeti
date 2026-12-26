@@ -82,12 +82,7 @@ theorem isMaximal_origin_asIdeal : (origin k).asIdeal.IsMaximal := by
 /-- The support of the ideal sheaf of `(x, y)` is the origin. -/
 theorem mem_support_originIdealSheaf_iff (x : Spec (.of (MvPolynomial (Fin 2) k))) :
     x ∈ (originIdealSheaf k).support ↔ x = origin k := by
-  rw [← SetLike.mem_coe]
-  simp only [originIdealSheaf, Scheme.IdealSheafData.coe_support_ofIdealTop, Spec_zeroLocus]
-  refine (PrimeSpectrum.mem_zeroLocus x _).trans ?_
-  rw [← Ideal.coe_comap, Ideal.comap_map_of_bijective (Scheme.ΓSpecIso _).inv.hom
-    (CategoryTheory.ConcreteCategory.bijective_of_isIso _), SetLike.coe_subset_coe,
-    ← origin_asIdeal]
+  rw [originIdealSheaf_def, Scheme.IdealSheafData.mem_support_ofIdealSpec_iff, ← origin_asIdeal]
   exact ⟨fun h ↦ PrimeSpectrum.ext
     ((isMaximal_origin_asIdeal k).eq_of_le x.isPrime.ne_top h).symm, fun h ↦ h ▸ le_rfl⟩
 

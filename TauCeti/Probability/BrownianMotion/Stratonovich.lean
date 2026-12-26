@@ -124,9 +124,9 @@ private theorem tendstoInMeasure_sum_mul_sub_midpoint [IsFiniteMeasure P] {X : �
   have hc : ContinuousOn (fun u ↦ g (X u ω)) (Icc a b) := (hg.comp hω).continuousOn
   have hle (k i : ℕ) (hi : i < N k) : grid k i ≤ grid k (i + 1) :=
     hgrid k (mem_Iic.2 hi.le) (mem_Iic.2 hi) (Nat.le_succ i)
-  have hL := hc.tendsto_sum_tagged_sub_smul_toNNReal hgrid ha hb (ξ := grid)
+  have hL := hc.tendsto_sum_tagged_sub_smul_toNNReal ha hb (ξ := grid)
     (fun k i hi ↦ ⟨le_rfl, hle k i hi⟩) hmesh hδ
-  have hM := hc.tendsto_sum_tagged_sub_smul_toNNReal hgrid ha hb
+  have hM := hc.tendsto_sum_tagged_sub_smul_toNNReal ha hb
     (ξ := fun k i ↦ (grid k i + grid k (i + 1)) / 2) (fun k i hi ↦ by
       have := NNReal.coe_le_coe.2 (hle k i hi)
       constructor <;> rw [← NNReal.coe_le_coe] <;> push_cast <;> linarith) hmesh hδ

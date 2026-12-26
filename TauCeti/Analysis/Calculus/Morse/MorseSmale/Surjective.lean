@@ -122,7 +122,7 @@ private theorem span_insert_gradient_range_contribution_eq_top {r : ℕ∞} (hr 
   set N : ℝ → E →L[ℝ] E := fun σ ↦ fderiv ℝ (φ (-σ)) (φ σ x)
   have hφd : ∀ t, Differentiable ℝ (φ t) := differentiable_negativeGradientFlow_apply f hf hfs
   have hγ : Continuous fun σ ↦ φ σ x :=
-    (contDiff_negativeGradientFlow f hf hfs).continuous.comp
+    (contDiff_negativeGradientFlow f hf (n := 0) (hfs.of_le (by simp))).continuous.comp
       (continuous_id.prodMk continuous_const)
   have hN : Continuous N := continuous_fderiv_negativeGradientFlow_neg f hf hfs x
   by_contra hV

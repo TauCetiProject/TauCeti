@@ -420,9 +420,8 @@ theorem poissonBinomialMeasure_eq_conv_bernoulliMeasure [DecidableEq ι]
       poissonBinomialMeasure (fun i : {i // i ≠ j} ↦ p i) ∗ Ber((1 : ℕ), 0, p j) := by
   classical
   apply measure_eq_of_pgf_eqOn
-  intro z hz
-  rw [Measure.pgf_conv_of_abs_le_one _ _ (abs_le.mpr ⟨hz.1.le, hz.2.le⟩)]
-  rw [pgf_poissonBinomialMeasure, pgf_poissonBinomialMeasure,
+  intro z _
+  rw [Measure.pgf_conv, pgf_poissonBinomialMeasure, pgf_poissonBinomialMeasure,
     pgf_bernoulliMeasure]
   let f : ι → ℝ := fun i => 1 - (p i : ℝ) + (p i : ℝ) * z
   have hsubtype : (∏ i : {i // i ≠ j}, f i) = ∏ i ∈ Finset.univ.erase j, f i := by
