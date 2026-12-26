@@ -114,6 +114,15 @@ theorem map_halfReverse_toSubmodule_halfRemoveRightKer :
     Subalgebra.mem_toSubmodule, halfReverse_mem_halfRemoveRightKer_iff]
 
 variable (χ hχ i) in
+/-- The kernel of `Rᵢ` is the image of the kernel of `Lᵢ` under the reversal. -/
+theorem map_halfReverse_toSubmodule_halfRemoveKer :
+    (Subalgebra.toSubmodule (halfRemoveKer χ hχ i)).map (halfReverse χ hχ).toLinearMap =
+      Subalgebra.toSubmodule (halfRemoveRightKer χ hχ i) := by
+  ext x
+  rw [Submodule.mem_map_equiv, halfReverse_symm, Subalgebra.mem_toSubmodule,
+    Subalgebra.mem_toSubmodule, halfReverse_mem_halfRemoveKer_iff]
+
+variable (χ hχ i) in
 /-- The reversal, as a linear equivalence from the kernel of `Rᵢ` to the kernel of `Lᵢ`. -/
 def halfRemoveRightKerEquiv : halfRemoveRightKer χ hχ i ≃ₗ[R] halfRemoveKer χ hχ i :=
   (halfReverse χ hχ).ofSubmodules (Subalgebra.toSubmodule (halfRemoveRightKer χ hχ i))

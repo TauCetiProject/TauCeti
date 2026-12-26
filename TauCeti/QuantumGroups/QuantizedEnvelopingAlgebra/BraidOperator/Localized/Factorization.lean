@@ -105,8 +105,8 @@ private theorem braidOperator_symm_e_mem_localizedFormPositive {j : ι} (hij : i
   have hE := e_mem_localizedFormPositive D K
   rw [hc, algebraMap_smul]
   exact Subalgebra.smul_mem _ (mul_mem (mul_mem
-    (Subalgebra.quantumDividedPower_mem_of_parameter_pow _ (hE i) (D.symmetrizer_pos i) _) (hE j))
-    (Subalgebra.quantumDividedPower_mem_of_parameter_pow _ (hE i) (D.symmetrizer_pos i) _)) _
+    (Subalgebra.quantumDividedPower_mem_of_parameter_pow _ (hE i) _ _) (hE j))
+    (Subalgebra.quantumDividedPower_mem_of_parameter_pow _ (hE i) _ _)) _
 
 /-- If `Lᵢ` vanishes on `w`, then `Kᵢ⁻¹` times the commutator of the image of `w` with `Fᵢ` lies in
 `U_R⁺`: it is a multiple of the image of `Rᵢ w`, conjugated by `Kᵢ⁻¹`. -/

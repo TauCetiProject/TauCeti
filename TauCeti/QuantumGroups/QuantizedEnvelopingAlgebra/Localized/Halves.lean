@@ -35,7 +35,8 @@ the image of `v` can be algebraic.
   anti-involution `reverse` preserves `U_R⁺` and `U_R⁻`.
 * `chevalleyInvolution_mem_localizedFormNegative_iff`,
   `chevalleyInvolution_mem_localizedFormPositive_iff`: the Chevalley involution exchanges them.
-* `k_mul_mul_k_neg_mem_localizedFormPositive_iff`: conjugation by `K_y` preserves `U_R⁺`.
+* `k_mul_mul_k_neg_mem_localizedFormPositive_iff`, `k_mul_mul_k_neg_mem_localizedFormNegative_iff`:
+  conjugation by `K_y` preserves `U_R⁺` and `U_R⁻`.
 * `localizedFormPositiveSpecialize`, `localizedFormNegativeSpecialize`: the specialization maps.
 * `isBaseChange_localizedFormPositiveSpecialize`, `isBaseChange_localizedFormNegativeSpecialize`:
   these maps are the scalar extensions along `R → k`.
@@ -201,6 +202,15 @@ theorem k_mul_localizedPositiveHalf_mul_k_neg (y : Y) (x : H₀) :
     halfScale_map_of_generator (halfSpecialize_generator D K)
       fun j => (map_units_zpow (algebraMap 𝓡 K) _ _).symm]
 
+/-- Conjugation by `K_y` acts on `U_R⁻` through the diagonal scaling of the half algebra over `R`
+which multiplies `θⱼ` by `v^(-⟨αⱼ, y⟩)`. -/
+theorem k_mul_localizedNegativeHalf_mul_k_neg (y : Y) (x : H₀) :
+    k D v y * localizedNegativeHalf D K x * k D v (-y) = localizedNegativeHalf D K
+      (halfScale χ₀ h₀ (fun j => ↑(parameter ^ (-D.pairing (D.root j) y))) x) := by
+  simpa only [map_mul, chevalleyInvolution_k, chevalleyInvolution_localizedPositiveHalf, neg_neg,
+    map_neg] using congrArg (chevalleyInvolution D v)
+      (k_mul_localizedPositiveHalf_mul_k_neg (D := D) (K := K) (-y) x)
+
 private theorem reverse_mem_iff_of_forall {P : Subalgebra 𝓡 U}
     (h : ∀ u ∈ P, reverse D v u ∈ P) {u : U} : reverse D v u ∈ P ↔ u ∈ P :=
   ⟨fun hu => by simpa using h _ hu, h u⟩
@@ -247,6 +257,13 @@ theorem k_mul_mul_k_neg_mem_localizedFormPositive_iff (y : Y) {u : U} :
   have hu' : k D v (-y) * (k D v y * u * k D v (-y)) * k D v (- -y) = u := by
     rw [← mul_assoc, ← mul_assoc, k_neg_mul_k, one_mul, mul_assoc, k_mul_k_neg, mul_one]
   exact hu' ▸ h (-y) _ hu
+
+/-- Conjugation by `K_y` preserves `U_R⁻`. -/
+theorem k_mul_mul_k_neg_mem_localizedFormNegative_iff (y : Y) {u : U} :
+    k D v y * u * k D v (-y) ∈ localizedFormNegative D K ↔ u ∈ localizedFormNegative D K := by
+  rw [← chevalleyInvolution_mem_localizedFormPositive_iff, map_mul, map_mul, chevalleyInvolution_k,
+    chevalleyInvolution_k, k_mul_mul_k_neg_mem_localizedFormPositive_iff,
+    chevalleyInvolution_mem_localizedFormPositive_iff]
 
 end Halves
 
