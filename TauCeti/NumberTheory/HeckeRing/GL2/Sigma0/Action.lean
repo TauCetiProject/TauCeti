@@ -224,6 +224,7 @@ theorem twistScale_def (p : ℕ) (hp : 0 < p) (hpN : p.Coprime N) :
 
 /-- The image of `twistScale N p hp hpN` in `GL₂(ℚ)` is the right-coset representative
 `HeckeRing.GL2.primeRep σ_p p none = σ_p diag(p, 1)`. -/
+@[simp]
 theorem toGL_twistScale (p : ℕ) (hp : 0 < p) (hpN : p.Coprime N) :
     Sigma0.toGL N (twistScale N p hp hpN) = primeRep (gamma0Twist N p hpN) p none := by
   rw [twistScale, map_mul, Sigma0.toGL_gamma0ToSigma0, Sigma0.toGL_scale, primeRep_none]
