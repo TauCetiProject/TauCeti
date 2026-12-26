@@ -185,11 +185,10 @@ coordinates and `x* y = 0`, then `x* α = 0` for every basis element `α` in the
 theorem adjoint_apply_basis_eq_zero_of_repr_ne_zero {x y : H} (hx : ∀ α, 0 ≤ P.basis.repr x α)
     (hy : ∀ α, 0 ≤ P.basis.repr y α) (h : P.adjoint x y = 0) {α : Ω}
     (hα : P.basis.repr y α ≠ 0) : P.adjoint x (P.basis α) = 0 := by
-  refine P.basis.ext_elem fun γ => ?_
-  rw [map_zero, zero_apply, repr_adjoint, inner_basis_left]
   by_contra hne
+  obtain ⟨γ, hγ⟩ := P.adjoint_apply_basis_ne_zero_iff.1 hne
   have hxγ := P.basis.repr_mul_nonneg P.mul_repr_nonneg hx (P.basis.repr_self_nonneg γ)
-  have hpos := P.inner_pos hy hxγ ((hy α).lt_of_ne' hα) ((hxγ α).lt_of_ne' hne)
+  have hpos := P.inner_pos hy hxγ ((hy α).lt_of_ne' hα) ((hxγ α).lt_of_ne' hγ)
   rw [← inner_adjoint, h, map_zero, LinearMap.zero_apply] at hpos
   exact hpos.false
 
@@ -213,8 +212,7 @@ theorem adjoint_apply_basis_eq_zero_of_adjoint_basis_apply_ne_zero {x y : H}
     (hx : ∀ α, 0 ≤ P.basis.repr x α) (hy : ∀ α, 0 ≤ P.basis.repr y α) (h : P.adjoint x y = 0)
     {α : Ω} (hα : P.adjoint (P.basis α) y ≠ 0) : P.adjoint x (P.basis α) = 0 := by
   contrapose! hα
-  obtain ⟨γ, hγ⟩ := Finsupp.ne_iff.1 ((map_ne_zero_iff _ P.basis.repr.injective).2 hα)
-  rw [zero_apply, repr_adjoint, inner_basis_left] at hγ
+  obtain ⟨γ, hγ⟩ := P.adjoint_apply_basis_ne_zero_iff.1 hα
   refine P.adjoint_basis_apply_eq_zero_of_repr_ne_zero
     (P.basis.repr_mul_nonneg P.mul_repr_nonneg hx (P.basis.repr_self_nonneg γ)) hy ?_ hγ
   rw [adjoint_mul, LinearMap.comp_apply, h, map_zero]
@@ -393,18 +391,11 @@ theorem exists_isPrimitiveElem_adjoint_basis_ne_zero {α : Ω} (hα : 0 < P.deg 
     by_contra! h
     exact hprim (P.isPrimitiveElem_basis_iff.2 ⟨hα, h⟩)
   have hdeg := P.deg_eq_add_of_repr_mul_ne_zero hβγ
-  -- By induction some `ρ*` moves `γ`, so `ρ * δ` contains `γ` for some basis element `δ`.
+  -- By induction some `ρ*` moves `γ`. If it killed `α`, it would kill `β* α`, which contains `γ`.
   obtain ⟨ρ, hρ, hργ⟩ := ih (P.deg γ) (by omega) hγ rfl
-  obtain ⟨δ, hδ⟩ := P.adjoint_apply_basis_ne_zero_iff.1 hργ
-  refine ⟨ρ, hρ, fun h0 => ?_⟩
-  -- Then `⟪ρ* α, β * δ⟫ = ⟪β* α, ρ * δ⟫ > 0`, since both share `γ` in their supports.
-  have hpos : 0 < P.inner (P.adjoint (P.basis β) (P.basis α)) (P.basis ρ * P.basis δ) :=
-    P.inner_pos (P.repr_adjoint_basis_nonneg β α) (P.mul_repr_nonneg ρ δ)
-      (α := γ) (by rw [repr_adjoint_basis]; exact (P.mul_repr_nonneg β γ α).lt_of_ne' hβγ)
-      ((P.mul_repr_nonneg ρ δ γ).lt_of_ne' hδ)
-  rw [inner_adjoint, ← mul_assoc, P.mul_comm (P.basis β), mul_assoc, ← inner_adjoint, h0,
-    LinearMap.map_zero, LinearMap.zero_apply] at hpos
-  exact hpos.false
+  exact ⟨ρ, hρ, fun h0 => hργ <| P.adjoint_apply_basis_eq_zero_of_repr_ne_zero
+    (P.basis.repr_self_nonneg ρ) (P.repr_adjoint_basis_nonneg β α)
+    (by rw [adjoint_adjoint_comm, h0, map_zero]) (by rwa [repr_adjoint_basis])⟩
 
 /-- **Exhaustion.** A nonzero element with nonnegative coordinates supported in positive degrees
 is moved by `ρ*` for some primitive basis element `ρ`. -/
@@ -415,14 +406,8 @@ theorem exists_isPrimitiveElem_adjoint_ne_zero {x : H} (hx : x ≠ 0)
   rw [zero_apply] at hα
   have hα1 : α ≠ P.one := by rintro rfl; exact hα hone
   obtain ⟨ρ, hρ, hρα⟩ := P.exists_isPrimitiveElem_adjoint_basis_ne_zero (P.deg_pos_iff.2 hα1)
-  obtain ⟨δ, hδ⟩ := P.adjoint_apply_basis_ne_zero_iff.1 hρα
-  refine ⟨ρ, hρ, fun h0 => ?_⟩
-  -- `⟪ρ* x, δ⟫ = ⟪x, ρ * δ⟫ > 0`, since both `x` and `ρ * δ` contain `α`.
-  have hpos : 0 < P.inner x (P.basis ρ * P.basis δ) :=
-    P.inner_pos hnonneg (P.mul_repr_nonneg ρ δ) ((hnonneg α).lt_of_ne' hα)
-      ((P.mul_repr_nonneg ρ δ α).lt_of_ne' hδ)
-  rw [← inner_adjoint, h0, LinearMap.map_zero, LinearMap.zero_apply] at hpos
-  exact hpos.false
+  exact ⟨ρ, hρ, fun h0 => hρα <| P.adjoint_apply_basis_eq_zero_of_repr_ne_zero
+    (P.basis.repr_self_nonneg ρ) hnonneg h0 hα⟩
 
 end Semiring
 
