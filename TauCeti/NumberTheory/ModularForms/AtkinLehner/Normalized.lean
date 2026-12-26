@@ -23,6 +23,14 @@ is an involution of `M_k(Γ₀(N))` and of `S_k(Γ₀(N))` — at **every** weig
 hypothesis, because `-I` lies in `Γ₀(N)` and absorbs the sign that the Fricke operator on the
 `Γ₁(N)` carrier is left with.
 
+Equivalently on `Γ₀(N)`, `𝒲_Q` is the slash by `(√Q)⁻¹ W`, which also normalizes
+`Γ₀(N)`. The scalar matrix `(√Q)⁻¹ I` acts in weight `k` by `(√Q) ^ (2 - k)`.
+The rescaled matrix has determinant one and its square belongs to `Γ₀(N)`, since
+`W ^ 2 / Q` does. The raw `W` has determinant `Q`, so for `Q > 1` its square
+cannot lie in `Γ₀(N)`. At `Q = N` this gives the normalized Fricke slash on
+`Γ₀(N)`. The separate `normalizedFrickeOperator` on `Γ₁(N)` has square
+`(-1) ^ k` times the identity because `-I` need not lie in `Γ₁(N)`.
+
 Every later Atkin–Lehner statement — the signs `𝒲_Q f = ε_Q f` on a newform, and the sign
 `i ^ k · ε_N` of the functional equation of `L(s, f)` — is a statement about `𝒲_Q`, not about the
 raw slash, with which they would all acquire a stray power of `Q`.

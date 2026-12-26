@@ -130,15 +130,6 @@ open CongruenceSubgroup
 
 namespace TauCeti
 
-/-- Pointwise formula for the translated-and-transported modular form underlying
-`diamondOpAux`. -/
-private lemma mcast_translate_apply (k : ℤ) (g : ↥(Gamma0 N))
-    (f : ModularForm ((Gamma1 N).map (mapGL ℝ)) k) (z : ℍ) :
-    (ModularForm.mcast rfl (ModularForm.translate f (mapGL ℝ (g : SL(2, ℤ))))
-      (Gamma1_map_inv_conjAct_eq g).symm) z = (⇑f ∣[k] mapGL ℝ (g : SL(2, ℤ))) z :=
-  (ModularForm.mcast_apply rfl (ModularForm.translate f (mapGL ℝ (g : SL(2, ℤ))))
-    (Gamma1_map_inv_conjAct_eq g).symm z).trans (congr_fun (ModularForm.coe_translate f _) z)
-
 /-- Pointwise formula for the translated-and-transported cusp form underlying
 `diamondOpCuspAux`. -/
 private lemma cusp_mcast_translate_apply (k : ℤ) (g : ↥(Gamma0 N))
@@ -148,22 +139,11 @@ private lemma cusp_mcast_translate_apply (k : ℤ) (g : ↥(Gamma0 N))
   (CuspForm.mcast_apply rfl (CuspForm.translate f (mapGL ℝ (g : SL(2, ℤ))))
     (Gamma1_map_inv_conjAct_eq g).symm z).trans (congr_fun (CuspForm.coe_translate f _) z)
 
--- The diamond operator at a chosen representative: for `g ∈ Gamma0 N`, translation by
--- `mapGL ℝ g` lands at the conjugated level, which `Gamma1_map_inv_conjAct_eq` identifies
--- with the original one.
+-- The diamond operator at a chosen representative in the normalizer of `Γ₁(N)`.
 private noncomputable def diamondOpAux (k : ℤ) (g : ↥(Gamma0 N)) :
-    ModularForm ((Gamma1 N).map (mapGL ℝ)) k →ₗ[ℂ] ModularForm ((Gamma1 N).map (mapGL ℝ)) k where
-  toFun f :=
-    ModularForm.mcast rfl (ModularForm.translate f (mapGL ℝ (g : SL(2, ℤ))))
-      (Gamma1_map_inv_conjAct_eq g).symm
-  map_add' f₁ f₂ := by
-    ext z
-    exact congr_fun (SlashAction.add_slash k (mapGL ℝ (g : SL(2, ℤ))) ⇑f₁ ⇑f₂) z
-  map_smul' c f := by
-    refine ModularForm.ext fun z ↦ ((mcast_translate_apply k g (c • f) z).trans ?_).trans
-      (congrArg (fun w : ℂ ↦ c • w) (mcast_translate_apply k g f z)).symm
-    rw [FunLike.coe_smul, ModularForm.smul_slash]
-    simp
+    ModularForm ((Gamma1 N).map (mapGL ℝ)) k →ₗ[ℂ] ModularForm ((Gamma1 N).map (mapGL ℝ)) k :=
+  ModularForm.normalizerSlashₗ (g := mapGL ℝ (g : SL(2, ℤ))) (by simp)
+    (inv_mem_iff.mp (Subgroup.conjAct_pointwise_smul_iff.mp (Gamma1_map_inv_conjAct_eq g)))
 
 /-- Slash-transport for `Γ₁(N)`-invariant functions: if `f` is invariant under
 `(Gamma1 N).map (mapGL ℝ)` and `Gamma0Map N g₁ = Gamma0Map N g₂`, then
@@ -180,9 +160,10 @@ lemma slash_eq_of_Gamma0Map_eq {k : ℤ} {f : UpperHalfPlane → ℂ}
 -- The diamond operator depends only on the `Gamma0Map` value.
 private theorem diamondOpAux_eq_of_Gamma0Map_eq (k : ℤ) (g₁ g₂ : ↥(Gamma0 N))
     (heq : Gamma0Map N g₁ = Gamma0Map N g₂) : diamondOpAux k g₁ = diamondOpAux k g₂ := by
-  ext f z
-  exact congr_fun (slash_eq_of_Gamma0Map_eq
-    (fun _ hγ ↦ SlashInvariantFormClass.slash_action_eq f _ hγ) g₁ g₂ heq) z
+  ext f : 1
+  apply DFunLike.coe_injective
+  simpa only [diamondOpAux, ModularForm.coe_normalizerSlashₗ] using
+    slash_eq_of_Gamma0Map_eq (fun _ hγ ↦ SlashInvariantFormClass.slash_action_eq f _ hγ) g₁ g₂ heq
 
 /-- The diamond operator `⟨d⟩` on modular forms for `Gamma1 N`, indexed by
 `d : (ZMod N)ˣ`. -/
@@ -202,16 +183,17 @@ theorem coe_diamondOp (k : ℤ) (d : (ZMod N)ˣ) (g : ↥(Gamma0 N))
     (hg : (Gamma0Map N).toHomUnits g = d) (f : ModularForm ((Gamma1 N).map (mapGL ℝ)) k) :
     ⇑(diamondOp k d f) = ⇑f ∣[k] mapGL ℝ (g : SL(2, ℤ)) := by
   rw [diamondOp_eq_diamondOpAux k d g hg]
-  exact funext (mcast_translate_apply k g f)
+  exact ModularForm.coe_normalizerSlashₗ _ _ f
 
 /-- The diamond operator at `1` is the identity. -/
 @[simp]
 theorem diamondOp_one (k : ℤ) : diamondOp (N := N) k 1 = LinearMap.id := by
   rw [diamondOp_eq_diamondOpAux k 1 1 (map_one _)]
-  ext f z
-  -- state the unfolded slash of the coercion so `slash_one` applies
-  change (⇑f ∣[k] mapGL ℝ (1 : SL(2, ℤ))) z = f z
-  simp only [map_one, SlashAction.slash_one]
+  ext f : 1
+  apply DFunLike.coe_injective
+  rw [diamondOpAux, ModularForm.coe_normalizerSlashₗ, LinearMap.id_apply]
+  change (⇑f ∣[k] mapGL ℝ (1 : SL(2, ℤ))) = ⇑f
+  rw [map_one, SlashAction.slash_one]
 
 /-- Diamond operators compose: `⟨d₁ * d₂⟩ = ⟨d₁⟩ ∘ ⟨d₂⟩`. -/
 theorem diamondOp_mul (k : ℤ) (d₁ d₂ : (ZMod N)ˣ) :
@@ -220,10 +202,11 @@ theorem diamondOp_mul (k : ℤ) (d₁ d₂ : (ZMod N)ˣ) :
   obtain ⟨g₂, hg₂⟩ := Gamma0Map_toHomUnits_surjective (N := N) d₂
   rw [diamondOp_eq_diamondOpAux k (d₁ * d₂) (g₂ * g₁) (by simp [map_mul, hg₁, hg₂, mul_comm]),
     diamondOp_eq_diamondOpAux k d₁ g₁ hg₁, diamondOp_eq_diamondOpAux k d₂ g₂ hg₂]
-  ext f z
-  -- state the unfolded slash of the coercion so `slash_mul` applies
-  change (⇑f ∣[k] mapGL ℝ ((g₂ : SL(2, ℤ)) * (g₁ : SL(2, ℤ)))) z =
-    ((⇑f ∣[k] mapGL ℝ (g₂ : SL(2, ℤ))) ∣[k] mapGL ℝ (g₁ : SL(2, ℤ))) z
+  ext f : 1
+  apply DFunLike.coe_injective
+  simp only [LinearMap.comp_apply, diamondOpAux, ModularForm.coe_normalizerSlashₗ]
+  change (⇑f ∣[k] mapGL ℝ ((g₂ : SL(2, ℤ)) * (g₁ : SL(2, ℤ)))) =
+    ((⇑f ∣[k] mapGL ℝ (g₂ : SL(2, ℤ))) ∣[k] mapGL ℝ (g₁ : SL(2, ℤ)))
   rw [map_mul, SlashAction.slash_mul]
 
 /-- The diamond operator as a monoid homomorphism `(ZMod N)ˣ →* Module.End ℂ (...)`. -/
@@ -441,10 +424,12 @@ theorem mem_modFormCharSpace_iff_nebentypus (k : ℤ) (χ₀ : (ZMod N)ˣ →* �
   refine ⟨fun h g ↦ ?_, fun h d ↦ ?_⟩
   · have hd := h ((Gamma0Map N).toHomUnits g)
     rw [diamondOpHom_apply, diamondOp_eq_diamondOpAux k _ g rfl] at hd
-    exact congr_arg (⇑· : ModularForm _ k → _) hd
+    simpa only [diamondOpAux, ModularForm.coe_normalizerSlashₗ, FunLike.coe_smul] using
+      congr_arg (⇑· : ModularForm _ k → _) hd
   · obtain ⟨g, hg⟩ := Gamma0Map_toHomUnits_surjective (N := N) d
     rw [diamondOpHom_apply, diamondOp_eq_diamondOpAux k d g hg, ← hg]
-    exact ModularForm.ext (congr_fun (h g))
+    apply DFunLike.coe_injective
+    simpa only [diamondOpAux, ModularForm.coe_normalizerSlashₗ, FunLike.coe_smul] using h g
 
 /-- **A matrix of `Γ₀(N)` whose lower-right entry is `1` modulo a divisor `M` acts trivially on
 `M_k(Γ₁(N), χ)` when `χ` is pulled back from a character modulo `M`**: its nebentypus value is

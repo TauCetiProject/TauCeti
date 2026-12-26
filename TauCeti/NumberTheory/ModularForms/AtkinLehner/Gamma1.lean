@@ -160,23 +160,17 @@ endomorphism, for an Atkin–Lehner matrix `W` of an exact divisor `Q` of `N`. L
 noncomputable def atkinLehnerOperatorGamma1 (hQ : 0 < Q) (hQN : Q ∣ N)
     (h : IsAtkinLehnerMatrix N Q M) (k : ℤ) :
     ModularForm ((Gamma1 N).map (mapGL ℝ)) k →ₗ[ℂ]
-      ModularForm ((Gamma1 N).map (mapGL ℝ)) k where
-  toFun f :=
-    ModularForm.mcast rfl (ModularForm.translate f (atkinLehnerGL hQ h))
-      (Gamma1_map_inv_conjAct_atkinLehnerGL_eq hQ hQN h).symm
-  map_add' f g := by
-    ext z
-    exact congr_fun (SlashAction.add_slash k (atkinLehnerGL hQ h) ⇑f ⇑g) z
-  map_smul' c f := by
-    ext z
-    exact congr_fun
-      (ModularForm.smul_slash_of_det_pos k (val_det_atkinLehnerGL_pos hQ h) ⇑f c) z
+      ModularForm ((Gamma1 N).map (mapGL ℝ)) k :=
+  ModularForm.normalizerSlashₗ (val_det_atkinLehnerGL_pos hQ h)
+    (inv_mem_iff.mp (Subgroup.conjAct_pointwise_smul_iff.mp
+      (Gamma1_map_inv_conjAct_atkinLehnerGL_eq hQ hQN h)))
 
 /-- On underlying functions the Atkin–Lehner operator on `M_k(Γ₁(N))` is `⇑f ∣[k] W`. -/
 @[simp]
 theorem coe_atkinLehnerOperatorGamma1 (hQ : 0 < Q) (hQN : Q ∣ N)
     (h : IsAtkinLehnerMatrix N Q M) (f : ModularForm ((Gamma1 N).map (mapGL ℝ)) k) :
-    (⇑(atkinLehnerOperatorGamma1 hQ hQN h k f) : ℍ → ℂ) = ⇑f ∣[k] atkinLehnerGL hQ h := (rfl)
+    (⇑(atkinLehnerOperatorGamma1 hQ hQN h k f) : ℍ → ℂ) = ⇑f ∣[k] atkinLehnerGL hQ h :=
+  ModularForm.coe_normalizerSlashₗ _ _ f
 
 /-- **The Atkin–Lehner slash operator on `S_k(Γ₁(N))`**, the cusp-form counterpart of
 `atkinLehnerOperatorGamma1`. -/

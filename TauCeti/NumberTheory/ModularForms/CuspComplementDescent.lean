@@ -71,15 +71,14 @@ variable {N : ℕ} {k : ℤ}
 
 /-- Slashing by `γ ∈ SL(2, ℤ)` as an endomorphism of `M_k(Γ(N))`, which `γ` normalizes. -/
 def gammaSlashₗ (γ : SL(2, ℤ)) : Module.End ℂ (ModularForm ((Gamma N).map (mapGL ℝ)) k) :=
-  (ModularForm.restrictₗ _ ℂ (Gamma_map_inv_conjAct_eq N γ).ge).comp
-    (ModularForm.translateₗ (mapGL ℝ γ) (by simp))
+  normalizerSlashₗ (g := mapGL ℝ γ) (by simp)
+    (inv_mem_iff.mp (Subgroup.conjAct_pointwise_smul_iff.mp (Gamma_map_inv_conjAct_eq N γ)))
 
 /-- The underlying function of `gammaSlashₗ γ f` is the slash `f ∣[k] γ`. -/
 @[simp]
 theorem coe_gammaSlashₗ (γ : SL(2, ℤ)) (f : ModularForm ((Gamma N).map (mapGL ℝ)) k) :
-    ⇑(gammaSlashₗ γ f) = ⇑f ∣[k] mapGL ℝ γ := by
-  rw [gammaSlashₗ, LinearMap.comp_apply, ModularForm.restrictₗ_apply, ModularForm.coe_restrict,
-    ModularForm.translateₗ_apply, ModularForm.coe_translate]
+    ⇑(gammaSlashₗ γ f) = ⇑f ∣[k] mapGL ℝ γ :=
+  coe_normalizerSlashₗ _ _ f
 
 /-- Slashing by the identity is the identity. -/
 @[simp]

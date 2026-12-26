@@ -192,25 +192,18 @@ public theorem Gamma1_map_inv_conjAct_frickeGL_eq :
 /-- **The Fricke slash operator** on `M_k(Γ₁(N))`: `f ↦ f ∣[k] W` for `W = !![0, -1; N, 0]`,
 as a `ℂ`-linear endomorphism.
 
-This is mathlib's `ModularForm.translate` by `W`, whose level `W⁻¹ Γ₁(N) W` is `Γ₁(N)` again by
-`Gamma1_map_inv_conjAct_frickeGL_eq`; `mcast` transports it back. It carries **no** normalizing
-scalar and is not an involution — see the module docstring. -/
+This specializes `ModularForm.normalizerSlashₗ` using `Gamma1_map_inv_conjAct_frickeGL_eq`.
+The normalized version is `normalizedFrickeOperator`. -/
 public noncomputable def frickeOperator (k : ℤ) :
-    ModularForm ((Gamma1 N).map (mapGL ℝ)) k →ₗ[ℂ] ModularForm ((Gamma1 N).map (mapGL ℝ)) k where
-  toFun f :=
-    ModularForm.mcast rfl (ModularForm.translate f (frickeGL ℝ N))
-      Gamma1_map_inv_conjAct_frickeGL_eq.symm
-  map_add' f g := by
-    ext z
-    exact congr_fun (SlashAction.add_slash k (frickeGL ℝ N) ⇑f ⇑g) z
-  map_smul' c f := by
-    ext z
-    exact congr_fun (ModularForm.smul_slash_of_det_pos k val_det_frickeGL_pos ⇑f c) z
+    ModularForm ((Gamma1 N).map (mapGL ℝ)) k →ₗ[ℂ] ModularForm ((Gamma1 N).map (mapGL ℝ)) k :=
+  ModularForm.normalizerSlashₗ val_det_frickeGL_pos
+    (inv_mem_iff.mp (Subgroup.conjAct_pointwise_smul_iff.mp Gamma1_map_inv_conjAct_frickeGL_eq))
 
 /-- On underlying functions the Fricke slash operator is `⇑f ∣[k] W`. -/
 @[simp]
 public theorem coe_frickeOperator (f : ModularForm ((Gamma1 N).map (mapGL ℝ)) k) :
-    (⇑(frickeOperator (N := N) k f) : ℍ → ℂ) = ⇑f ∣[k] frickeGL ℝ N := (rfl)
+    (⇑(frickeOperator (N := N) k f) : ℍ → ℂ) = ⇑f ∣[k] frickeGL ℝ N :=
+  ModularForm.coe_normalizerSlashₗ _ _ f
 
 /-- **The Fricke slash operator on cusp forms** `S_k(Γ₁(N))`: the cusp-form counterpart of
 `frickeOperator`, built the same way from `CuspForm.translate`, so vanishing at the cusps comes
