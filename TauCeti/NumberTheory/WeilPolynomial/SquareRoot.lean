@@ -147,10 +147,7 @@ theorem IsWeilPolynomial.coeff_zero_eq (hP : IsWeilPolynomial q P) :
     rcases Nat.eq_zero_or_pos n with rfl | hn
     · simp
     · simp [coeff_X_pow, hn.ne, zero_pow hn.ne']
-  have hP0 : P.coeff 0 ≠ 0 := fun h ↦ by
-    have := hP.coeff_zero_sq
-    rw [h, zero_pow two_ne_zero] at this
-    exact pow_ne_zero _ (by exact_mod_cast hq.ne' : (q : ℤ) ≠ 0) this.symm
+  have hP0 : P.coeff 0 ≠ 0 := hP.coeff_zero_ne_zero hq.ne'
   rw [coeff_zero_eq_of_aroots_map_div hP0 hP.aroots_map_div, hP.monic.leadingCoeff,
     Int.cast_one, mul_one]
 
