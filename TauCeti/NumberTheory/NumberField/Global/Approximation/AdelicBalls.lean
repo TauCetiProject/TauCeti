@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.GeneralizedIndex
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.Basic
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.TraceDual
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
+import TauCeti.NumberTheory.NumberField.Global.Adeles.FiniteNorm
 
 /-!
 # Covering by adelic balls: the lattice of a family of balls
@@ -82,19 +83,13 @@ theorem finrank_pow_three_le_mixedInner_self {t : 𝔸ᶠ[K]ˣ} {R' : InfinitePl
   set B : ℝ := ∏ w, R' w ^ w.mult
   have hr : (0 : ℝ) < r := by exact_mod_cast finrank_pos
   have hd : 0 < |(discr K : ℝ)| := abs_pos.mpr (Int.cast_ne_zero.mpr (discr_ne_zero K))
-  -- the fractional ideal of `t` has absolute norm `A⁻¹`
-  have hN : (FractionalIdeal.absNorm (toFractionalIdeal t : FractionalIdeal (𝓞 K)⁰ K) : ℝ) =
-      A⁻¹ := by
-    rw [← genIndex_units, genIndex_units_eq_inv_norm, norm_eq_finprod_of_unit]
-  have hA : 0 < A := by
-    rw [← inv_pos, ← hN, ← genIndex_units]
-    exact_mod_cast genIndex_units_pos t
+  have hA : 0 < A := finprod_norm_units_pos t
   have hB : 0 < B :=
     lt_of_mul_lt_mul_left (by rw [mul_zero]; exact (by positivity : (0 : ℝ) < _).trans_le h) hA.le
   have hP : ∏ w, R'⁻¹ w ^ w.mult = B⁻¹ := by
     simp [B, inv_pow, Finset.prod_inv_distrib]
   refine le_trans ?_ (finrank_mul_rpow_le_mixedInner_self_of_mem_mixedDual hy hy₀)
-  rw [hN, hP]
+  rw [absNorm_toFractionalIdeal_eq_inv_finprod_norm, hP]
   -- `r ^ 3 = r * ((r ^ 2) ^ r) ^ (1 / r)` and `(r ^ 2) ^ r = (r ^ r) ^ 2 ≤ (A B / |d_K|) ^ 2`
   have hrr : (r : ℝ) ^ r ≤ A * B / |(discr K : ℝ)| := (le_div_iff₀ hd).mpr h
   calc (r : ℝ) ^ 3 = r * (((r : ℝ) ^ 2) ^ r) ^ (r : ℝ)⁻¹ := by
@@ -138,10 +133,9 @@ theorem exists_forall_norm_sub_le_of_forall_exists_mixedInner_sub_le_one (c : �
       ← InfiniteAdeleRing.mixedEmbedding_eq_algebraMap_comp, map_add, sub_sub]
   rw [hdiff] at hxℓ
   have hw : normAtPlace w (mixedSpaceOfRealSpace R'⁻¹ *
-      InfiniteAdeleRing.ringEquiv_mixedSpace K (c' - algebraMap K K∞ (y₀ + b))) ≤ 1 := by
-    refine (sq_le_one_iff₀ (normAtPlace_nonneg _ _)).mp ((Finset.single_le_sum
-      (fun v _ ↦ sq_nonneg (normAtPlace v _)) (Finset.mem_univ w)).trans ?_)
-    rwa [← mixedInner_self_eq_sum]
+      InfiniteAdeleRing.ringEquiv_mixedSpace K (c' - algebraMap K K∞ (y₀ + b))) ≤ 1 :=
+    (normAtPlace_le_norm w _).trans
+      ((sq_le_one_iff₀ (norm_nonneg _)).mp ((norm_sq_le_mixedInner_self K _).trans hxℓ))
   have hcoord : (c' - algebraMap K K∞ (y₀ + b)) w = c' w - ((y₀ + b : K) : w.Completion) := by
     rw [Pi.sub_apply, InfiniteAdeleRing.algebraMap_apply]
   rw [norm_sub_rev, ← hcoord]

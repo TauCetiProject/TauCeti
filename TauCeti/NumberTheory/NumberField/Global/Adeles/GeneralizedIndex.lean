@@ -36,6 +36,8 @@ invertible over `Ô` has index `1`.
 
 * `NumberField.FiniteAdeleRing.genIndex`: the generalised index `𝔸_f →*₀ ℚ`.
 * `NumberField.FiniteAdeleRing.genIndex_units_eq_inv_norm`: `[t] = ‖t‖⁻¹` for a finite idele `t`.
+* `NumberField.FiniteAdeleRing.absNorm_toFractionalIdeal_eq_inv_finprod_norm`: the fractional ideal
+  of a finite idele `t` has absolute norm `(∏ᶠ v, ‖t_v‖)⁻¹`.
 * `NumberField.FiniteAdeleRing.mem_finiteAdelicIdeal_iff_forall_norm_le`: a finite adele `x` lies in
   the adelic extension of the fractional ideal of `t` exactly when `‖x_v‖ ≤ ‖t_v‖` at every finite
   place `v`.
@@ -138,6 +140,12 @@ theorem genIndex_units_eq_inv_norm (t : 𝔸ᶠ[K]ˣ) :
     map_finprod (Rat.castHom ℝ) (FractionalIdeal.hasFiniteMulSupport_zpow_count _ _),
     finprod_congr hnorm, finprod_inv_distrib, inv_inv]
   simp
+
+/-- The absolute norm of the fractional ideal of a finite idele `t` is `(∏ᶠ v, ‖t_v‖)⁻¹`. -/
+theorem absNorm_toFractionalIdeal_eq_inv_finprod_norm (t : 𝔸ᶠ[K]ˣ) :
+    (FractionalIdeal.absNorm (toFractionalIdeal t : FractionalIdeal (𝓞 K)⁰ K) : ℝ) =
+      (∏ᶠ v, ‖(t : 𝔸ᶠ[K]) v‖)⁻¹ := by
+  rw [← genIndex_units, genIndex_units_eq_inv_norm, norm_eq_finprod_of_unit]
 
 /-- **Membership in the adelic ideal of a finite idele, through norms.** A finite adele `x` lies in
 the finite adelic extension of the fractional ideal of the finite idele `t` exactly when

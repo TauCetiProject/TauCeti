@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.InfinitePlace
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
 public import TauCeti.Topology.Homeomorph.Pi
 import TauCeti.Analysis.Real.Sqrt
+import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.Basic
 
 /-!
 # Topology of the adele ring of a number field
@@ -281,10 +282,9 @@ variable {K} in
 mixed space, the largest absolute value of its components. -/
 theorem InfiniteAdeleRing.norm_apply_le_norm_ringEquiv_mixedSpace [NumberField K]
     (x : InfiniteAdeleRing K) (w : InfinitePlace K) :
-    ‖x w‖ ≤ ‖InfiniteAdeleRing.ringEquiv_mixedSpace K x‖ := by
-  rw [← InfiniteAdeleRing.normAtPlace_ringEquiv_mixedSpace,
-    mixedEmbedding.norm_eq_sup'_normAtPlace]
-  exact Finset.le_sup' (fun w ↦ mixedEmbedding.normAtPlace w _) (Finset.mem_univ w)
+    ‖x w‖ ≤ ‖InfiniteAdeleRing.ringEquiv_mixedSpace K x‖ :=
+  (InfiniteAdeleRing.normAtPlace_ringEquiv_mixedSpace x w).symm.trans_le
+    (TauCeti.NumberField.mixedEmbedding.normAtPlace_le_norm w _)
 
 /-- The norm of the Minkowski mixed-space image of an infinite adele is its norm: the product over
 the infinite places of the local absolute values, squared at the complex places.
@@ -429,7 +429,7 @@ end NumberField
 
 namespace TauCeti
 
-open NumberField
+open _root_.NumberField
 
 section AdelicVector
 
@@ -506,7 +506,7 @@ end TauCeti
 
 namespace TauCeti.GlobalNumberFields
 
-open NumberField
+open _root_.NumberField
 open scoped NumberField.AdeleRing
 
 variable {K : Type*} [Field K] [NumberField K]

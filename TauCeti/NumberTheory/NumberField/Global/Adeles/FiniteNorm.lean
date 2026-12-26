@@ -30,6 +30,7 @@ For a number field `K`, Mathlib computes the norm of the image of a nonzero `x �
 * `NumberField.FiniteAdeleRing.isUnit_iff_norm_ne_zero`,
   `NumberField.FiniteAdeleRing.norm_pos_iff`: a finite adele is a unit exactly when its norm is
   nonzero, equivalently positive.
+* `NumberField.FiniteAdeleRing.finprod_norm_units_pos`: `0 < ∏ᶠ v, ‖t_v‖` for a finite idele `t`.
 * `NumberField.FiniteAdeleRing.norm_zero`, `NumberField.FiniteAdeleRing.norm_neg`,
   `NumberField.FiniteAdeleRing.norm_pow`, `NumberField.FiniteAdeleRing.norm_prod`: the norm of `0`,
   of `-x`, of `x ^ n` and of a finite product. Mathlib's root lemmas of these names need a
@@ -94,6 +95,11 @@ theorem isUnit_iff_norm_ne_zero {x : 𝔸ᶠ[R, K]} : IsUnit x ↔ ‖x‖ ≠ 0
 /-- A finite adele is a unit exactly when its norm is positive. -/
 protected theorem norm_pos_iff {x : 𝔸ᶠ[R, K]} : 0 < ‖x‖ ↔ IsUnit x := by
   rw [isUnit_iff_norm_ne_zero, (FiniteAdeleRing.norm_nonneg x).lt_iff_ne']
+
+/-- The product of the norms of the components of a finite idele is positive. -/
+theorem finprod_norm_units_pos (t : 𝔸ᶠ[R, K]ˣ) : 0 < ∏ᶠ v, ‖(t : 𝔸ᶠ[R, K]) v‖ := by
+  rw [← norm_eq_finprod_of_unit]
+  exact FiniteAdeleRing.norm_pos_iff.2 t.isUnit
 
 /-- The norm of `0` in a nontrivial finite adele ring is `0`. -/
 @[simp]
