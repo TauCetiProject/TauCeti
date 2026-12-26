@@ -52,9 +52,11 @@ F-matrices, so `P` is any `TauCeti.PreFSymbols R N`.
 ## Simple tensor multiplicity spaces
 
 `TauCeti.FSymbols.Model.simpleTensorIndexEquiv` identifies the native simple tensor indices with
-fusion channels. With `[CommRing R]`, `TauCeti.FSymbols.Model.simpleTensorBasis` gives the basis of
-morphisms from a tensor product of two simple objects to a simple object, with its coordinate
-formula and unit specializations. These retain the chosen finite carriers and need no pentagon.
+fusion channels, so `simple a ⊗ simple b` has a basis vector in grade `c` if `N_{ab}^c ≠ 0`
+(`TauCeti.FSymbols.Model.nonempty_tensor_basis`). With `[CommRing R]`,
+`TauCeti.FSymbols.Model.simpleTensorBasis` gives the basis of morphisms from a tensor product of two
+simple objects to a simple object, with its coordinate formula and unit specializations. These
+retain the chosen finite carriers and need no pentagon.
 
 ## Implementation notes
 
@@ -472,6 +474,10 @@ theorem tensorHom_id (f : X₁ ⟶ Y₁) (Y : Model P) : f ⊗ₘ 𝟙 Y = f ▷
 theorem tensorUnit_eq : 𝟙_ (Model P) = simple P N.unit :=
   (rfl)
 
+/-- The unit object has a basis vector in the grade of the unit index. -/
+theorem nonempty_tensorUnit_basis : Nonempty ((𝟙_ (Model P)).basis N.unit) :=
+  ⟨(default : (simple P N.unit).basis N.unit)⟩
+
 /-- The left unitor is given by the bijection `TauCeti.FSymbols.Model.leftUnitorEquiv`. -/
 theorem leftUnitor_eq (X : Model P) : λ_ X = isoOfEquiv (leftUnitorEquiv X) :=
   (rfl)
@@ -737,6 +743,12 @@ theorem simpleTensorIndexEquiv_symm_apply (a b c : ι)
       (simpleTensorIndexEquiv_apply (P := P) a b c i)
   rw [← h]
   exact (simpleTensorIndexEquiv (P := P) a b c).symm_apply_apply i
+
+/-- The tensor product of two simple objects has a basis vector in every grade that admits a fusion
+channel. -/
+theorem nonempty_tensor_basis {a b c : ι} (h : N.N a b c ≠ 0) :
+    Nonempty ((simple P a ⊗ simple P b).basis c) :=
+  ⟨simpleTensorIndexEquiv a b c ⟨0, Nat.pos_of_ne_zero h⟩⟩
 
 end Index
 
