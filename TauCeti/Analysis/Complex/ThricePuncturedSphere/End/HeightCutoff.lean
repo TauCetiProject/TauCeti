@@ -29,6 +29,8 @@ In the namespace `TauCeti.ThricePuncturedSphere.Puncture`:
 ## Main results
 
 * `endHeightCutoff_of_eq`, `endHeightCutoff_of_ne`: the values at the center and off it.
+* `endHeightCutoff_eventuallyEq_of_eq`, `endHeightCutoff_eventuallyEq_of_ne`: the local form of the
+  cutoff near the center, for a profile which is `c` at large heights, and off it.
 * `contDiff_endHeightCutoff`: the cutoff is as regular as its profile.
 * `norm_fderiv_endHeightCutoff_mul_norm_sub_le`: the bound on the derivative.
 * `ne_and_le_of_mem_tsupport_endHeightCutoff_zero`, `eq_or_le_of_mem_tsupport_endHeightCutoff`: the
@@ -67,7 +69,7 @@ theorem endHeightCutoff_of_ne (hz : Complex.equivRealProdCLM.symm z ≠ q.endCen
   rw [endHeightCutoff, ite_eq_right hz]
 
 /-- Off the center of the end, the cutoff is locally the profile applied to the height. -/
-private theorem endHeightCutoff_eventuallyEq_of_ne
+theorem endHeightCutoff_eventuallyEq_of_ne
     (hz : Complex.equivRealProdCLM.symm z ≠ q.endCenter) :
     endHeightCutoff q χ c =ᶠ[𝓝 z] fun z ↦ χ (q.endCoord (Complex.equivRealProdCLM.symm z)).re := by
   filter_upwards [(isOpen_ne_fun Complex.equivRealProdCLM.symm.continuous

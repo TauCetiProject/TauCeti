@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Sobolev.Conformal.Cutoff
 public import TauCeti.Analysis.Sobolev.Conformal.W1p
 public import TauCeti.Analysis.Sobolev.JetOperator
-import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.MeasureTheory.Function.Lp.ExtendByZero
 import TauCeti.MeasureTheory.Function.Lp.Operator.RightInverse
 import TauCeti.MeasureTheory.Function.Lp.Precomposition
