@@ -9,6 +9,8 @@ public import TauCeti.NumericalAnalysis.FiniteElement.Mesh
 public import TauCeti.Analysis.Sobolev.W1p.Zero
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import TauCeti.Analysis.Convex.Combination
+import TauCeti.Analysis.Convex.Measure
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Sobolev.W1p.Lipschitz.Basic
 import TauCeti.Analysis.Sobolev.W1p.VanishingBoundary
 
@@ -32,6 +34,8 @@ problems.
 
 * `TauCeti.SimplicialMesh.exists_lipschitzOnWith_of_contDiffOn`: a function that is `C^n`, for
   some `n ≠ 0`, on each closed cell has a common Lipschitz constant on the closed cells.
+* `TauCeti.SimplicialMesh.gradient_ae_eq_of_value_ae_eq`: the weak gradient on a cell of a function
+  that is `C¹` there.
 * `TauCeti.SimplicialMesh.exists_W1p_of_lipschitzOnWith`: a function with a common Lipschitz
   constant on the closed cells is the value of an element of `W^{1,p}` of the open domain, whose
   weak gradient is its classical gradient.
@@ -68,6 +72,22 @@ theorem exists_lipschitzOnWith_of_contDiffOn {F : Type*} [NormedAddCommGroup F]
   exact ⟨Finset.univ.sup K, fun i => (hK i).weaken (Finset.le_sup (Finset.mem_univ i))⟩
 
 variable {f : EuclideanSpace ℝ (Fin d) → ℝ} {K : ℝ≥0} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+/-- If a Sobolev function on the domain of a mesh agrees almost everywhere on a cell with a
+function `g` that is `C¹` on the open cell, then its weak gradient on that cell is `∇g`. -/
+theorem gradient_ae_eq_of_value_ae_eq (i : Fin M.numCells)
+    {u : W1p volume M.domainOpens p} {g : EuclideanSpace ℝ (Fin d) → ℝ}
+    (hg : ContDiffOn ℝ 1 g (M.cell i).cellOpen)
+    (hu : W1p.value u =ᵐ[volume.restrict (M.cell i).closedInterior] g) :
+    W1p.gradient u =ᵐ[volume.restrict (M.cell i).closedInterior] ∇ g := by
+  have hle := M.cellOpen_le_domainOpens i
+  have hK : volume.restrict (M.cell i).closedInterior =
+      volume.restrict ((M.cell i).cellOpen : Set (EuclideanSpace ℝ (Fin d))) := by
+    rw [Affine.Simplex.coe_cellOpen]
+    exact (M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume
+  rw [hK] at hu ⊢
+  exact (W1p.gradient_restrictL_ae hle u).symm.trans (W1p.gradient_ae_eq_of_contDiffOn _
+    hg ((W1p.value_restrictL_ae hle u).trans hu))
 
 /-- **Conformity in `W^{1,p}`.** A function that is `K`-Lipschitz on each closed cell of a mesh is
 the value of an element of `W^{1,p}` of the open mesh domain, for every `1 ≤ p ≤ ∞`, and its weak

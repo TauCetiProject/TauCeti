@@ -398,6 +398,15 @@ theorem eq_of_mem_interior_of_mem_closedInterior {M : SimplicialMesh d}
   exact disjoint_left.1 ((M.disjoint_interior_closedInterior hij).closure_right isOpen_interior)
     hi hj
 
+/-- A cell whose vertices are vertices of the cell `j` is the cell `j`. -/
+theorem eq_of_range_points_subset {i j : Fin M.numCells}
+    (h : range (M.cell i).points ⊆ range (M.cell j).points) : i = j := by
+  by_contra hij
+  have hK : (M.cell i).closedInterior ⊆ (M.cell j).closedInterior := by
+    simpa only [Affine.Simplex.convexHull_eq_closedInterior] using convexHull_mono (𝕜 := ℝ) h
+  exact ((M.cell i).interior_closedInterior_nonempty finrank_euclideanSpace_fin).ne_empty
+    ((M.disjoint_interior_closedInterior hij).eq_bot_of_le (interior_mono hK))
+
 /-- Distinct closed cells overlap only on a null set for Lebesgue measure. -/
 theorem pairwise_aedisjoint_closedInterior :
     Pairwise fun i j => AEDisjoint (volume : Measure (EuclideanSpace ℝ (Fin d)))
@@ -438,6 +447,22 @@ theorem integrableOn_domain_iff {F : Type*} [NormedAddCommGroup F]
   rw [domain_eq_iUnion, integrableOn_finite_iUnion]
 
 omit [NeZero d] in
+/-- Lebesgue measure on a closed cell is dominated by Lebesgue measure on the open domain of the
+mesh: the frontier of the cell is null. -/
+theorem restrict_closedInterior_le_restrict_domainOpens (i : Fin M.numCells) :
+    (volume : Measure (EuclideanSpace ℝ (Fin d))).restrict (M.cell i).closedInterior ≤
+      volume.restrict M.domainOpens := by
+  rw [(M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume]
+  exact Measure.restrict_mono (M.interior_closedInterior_subset_domainOpens i) le_rfl
+
+omit [NeZero d] in
+/-- A function in `Lᵖ` of the open domain of a mesh is in `Lᵖ` of each closed cell. -/
+theorem memLp_closedInterior_of_memLp_domainOpens {F : Type*} [NormedAddCommGroup F]
+    {g : EuclideanSpace ℝ (Fin d) → F} {p : ℝ≥0∞} (hg : MemLp g p (volume.restrict M.domainOpens))
+    (i : Fin M.numCells) : MemLp g p (volume.restrict (M.cell i).closedInterior) :=
+  hg.mono_measure (M.restrict_closedInterior_le_restrict_domainOpens i)
+
+omit [NeZero d] in
 /-- An almost-everywhere statement on the mesh domain is equivalent to the corresponding
 statements on all closed cells. -/
 theorem ae_restrict_domainOpens_iff {s : EuclideanSpace ℝ (Fin d) → Prop} :
@@ -445,6 +470,16 @@ theorem ae_restrict_domainOpens_iff {s : EuclideanSpace ℝ (Fin d) → Prop} :
       ∀ i, ∀ᵐ x ∂volume.restrict (M.cell i).closedInterior, s x := by
   rw [M.restrict_domainOpens, M.domain_eq_iUnion]
   exact ae_restrict_iUnion_iff _ _
+
+/-- The integral over the open domain of a mesh is the sum of the integrals over its cells. -/
+theorem setIntegral_domainOpens_eq_sum {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {g : EuclideanSpace ℝ (Fin d) → F} (hg : IntegrableOn g M.domainOpens) :
+    ∫ x in M.domainOpens, g x = ∑ i, ∫ x in (M.cell i).closedInterior, g x := by
+  have hmeas : volume.restrict (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))) =
+      ∑ i, volume.restrict (M.cell i).closedInterior := by
+    rw [M.restrict_domainOpens, M.restrict_domain, Measure.sum_fintype]
+  rw [IntegrableOn, hmeas] at hg
+  rw [hmeas, integral_finsetSum_measure fun i hi ↦ (integrable_finsetSum_measure.1 hg) i hi]
 
 open scoped RealInnerProductSpace in
 /-- Compute an L² pairing using any representatives on the individual cells. -/
@@ -457,8 +492,7 @@ theorem inner_eq_sum_setIntegral_mul
   have hint : Integrable (fun x ↦ f x * g x) (volume.restrict M.domainOpens) :=
     (Lp.memLp f).integrable_mul (Lp.memLp g)
   rw [L2.inner_eq_integral_mul (Filter.EventuallyEq.refl _ _)]
-  simp only [M.restrict_domainOpens, M.restrict_domain] at hint ⊢
-  rw [integral_sum_measure hint, tsum_fintype]
+  rw [M.setIntegral_domainOpens_eq_sum hint]
   exact Finset.sum_congr rfl fun i _ ↦ integral_congr_ae ((hf i).mul (hg i))
 
 /-- In positive dimension, integrating a nonnegative function on the mesh region amounts to

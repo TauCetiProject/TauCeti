@@ -38,6 +38,7 @@ vector calculus: the curl of a gradient and the divergence of a curl vanish.
   `k`.
 * `TauCeti.polyDivergence`, `TauCeti.xMul`: the divergence and the field `x q`.
 * `TauCeti.polyGradient`: the gradient `p ↦ (∂ᵢ p)ᵢ` of a polynomial.
+* `TauCeti.polyFlux`: the flux `D ∇p` of a polynomial for a constant matrix `D`.
 * `TauCeti.xDot`: the product `v ↦ x · v = ∑ i, X i * v i` with the coordinate field.
 * `TauCeti.polyCurl`: the curl of a polynomial vector field in three variables.
 
@@ -191,6 +192,34 @@ noncomputable def polyGradient : MvPolynomial σ R →ₗ[R] (σ → MvPolynomia
 @[simp] theorem _root_.MvPolynomial.polyGradient_apply (p : MvPolynomial σ R) (i : σ) :
     polyGradient p i = pderiv i p := by
   rw [polyGradient, LinearMap.pi_apply, Derivation.coeFn_coe]
+
+/-- The flux `D ∇q` of a polynomial `q` for a constant coefficient matrix `D`. -/
+noncomputable def polyFlux [Fintype σ] (D : Matrix σ σ R) :
+    MvPolynomial σ R →ₗ[R] (σ → MvPolynomial σ R) :=
+  LinearMap.pi fun i ↦ ∑ j, D i j • (pderiv j).toLinearMap
+
+/-- The `i`-th component of the flux `D ∇q` is `∑ j, D i j ∂ⱼ q`. -/
+@[simp] theorem polyFlux_apply [Fintype σ] (D : Matrix σ σ R) (q : MvPolynomial σ R) (i : σ) :
+    polyFlux D q i = ∑ j, C (D i j) * pderiv j q := by
+  simp [polyFlux, LinearMap.sum_apply, smul_eq_C_mul]
+
+/-- For the identity matrix the flux is the gradient. -/
+@[simp] theorem polyFlux_one [Fintype σ] [DecidableEq σ] :
+    polyFlux (1 : Matrix σ σ R) = polyGradient := by
+  refine LinearMap.ext fun q ↦ funext fun i ↦ ?_
+  simp [Matrix.one_apply]
+
+/-- The flux takes polynomials of total degree at most `k + 1` to fields of total degree at
+most `k`. -/
+theorem map_polyFlux_restrictTotalDegree [Fintype σ] (D : Matrix σ σ R) (k : ℕ) :
+    (restrictTotalDegree σ R (k + 1)).map (polyFlux D) ≤ polyFieldsTotalDegreeLE σ R k := by
+  rintro _ ⟨p, hp, rfl⟩
+  refine mem_polyFieldsTotalDegreeLE.2 fun i ↦ ?_
+  rw [polyFlux_apply]
+  refine totalDegree_finsetSum_le fun j _ ↦ (totalDegree_mul _ _).trans ?_
+  rw [totalDegree_C, zero_add]
+  exact (totalDegree_pderiv_le j p).trans
+    (Nat.sub_le_iff_le_add.2 ((mem_restrictTotalDegree σ (k + 1) p).1 hp))
 
 /-- The product `x · v = ∑ i, X i * v i` of a polynomial vector field `v` with the coordinate
 field. -/

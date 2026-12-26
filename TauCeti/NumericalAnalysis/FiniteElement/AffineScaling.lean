@@ -5,17 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.NormDet
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Hausdorff
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import TauCeti.NumericalAnalysis.FiniteElement.Cell
+import Mathlib.Analysis.Calculus.FDeriv.Affine
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 import TauCeti.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Normed.Operator.BallBound
+import TauCeti.MeasureTheory.Function.AreaFormula.Lipschitz
 import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 
 /-!
 # Affine scaling between the reference simplex and a cell
@@ -36,6 +41,8 @@ cell. This file collects the facts with which estimates are transferred between 
   (`Affine.Simplex.hausdorffMeasure_cellMap_image_le`);
 * the change of variables `‖g ∘ F_K‖_{Lᵖ(K̂)} = |det J_K|^(-1/p) ‖g‖_{Lᵖ(K)}` for every function
   `g` (`Affine.Simplex.eLpNorm_comp_cellMap`), and its inverse form;
+* the change of variables for surface integrals over a simplex of any codimension
+  (`Affine.Simplex.setIntegral_euclideanHausdorffMeasure_closedInterior`);
 * the comparison of iterated derivatives, `‖Dⁱ(v ∘ F_K)(x)‖ ≤ ‖J_K‖ⁱ ‖Dⁱ v (F_K x)‖` and
   `‖Dⁱ v (F_K x)‖ ≤ ‖J_K⁻¹‖ⁱ ‖Dⁱ(v ∘ F_K)(x)‖`, for every function `v`.
 
@@ -45,6 +52,9 @@ and `|det J_K| ≈ h_Kⁿ`, with constants depending only on `n` and `σ`
 `Affine.Simplex.cellDiam_pow_le_mul_abs_det_cellJacobian`,
 `Affine.Simplex.inv_abs_det_cellJacobian_le`). This is how local estimates
 on the reference simplex become estimates on a cell with explicit powers of `h_K`.
+
+The size `|K| ^ (1 / n)` of a cell (`Affine.Simplex.cellSize`) is then comparable to its diameter
+(`Affine.Simplex.exists_cellSize_le_and_cellDiam_le`).
 
 ## References
 
@@ -330,5 +340,94 @@ theorem norm_iteratedFDeriv_le_pow_mul_norm_iteratedFDeriv_comp_cellMap
     (fun z ↦ v (z + K.points 0)) x i
   rwa [K.comp_cellJacobian_eq_comp_cellMap, iteratedFDeriv_comp_add_right,
     ← cellMap_eq_cellJacobian_add] at h
+
+/-- The volume of a cell is `|det J_K|` times the volume of the reference simplex. -/
+theorem measureReal_closedInterior_eq :
+    volume.real K.closedInterior =
+      |(K.cellJacobian : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)).det| *
+        volume.real (fullSimplex n) := by
+  have hdet : (K.cellJacobian : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)).det =
+      LinearMap.det K.cellMap.linear :=
+    congrArg LinearMap.det (LinearMap.ext K.cellJacobian_apply)
+  rw [← K.cellMap_image_fullSimplex, measureReal_def, Measure.addHaar_image_affineMap,
+    ENNReal.toReal_mul, ENNReal.toReal_ofReal (abs_nonneg _), hdet, measureReal_def]
+
+/-- The size `|K| ^ (1 / n)` of an `n`-simplex `K` of `ℝⁿ`. Under shape regularity it is comparable
+to the diameter (`Affine.Simplex.exists_cellSize_le_and_cellDiam_le`); unlike the diameter, it is
+divided by `2 ^ (1 / n)` by every bisection of the cell. -/
+noncomputable def cellSize : ℝ :=
+  volume.real K.closedInterior ^ (n : ℝ)⁻¹
+
+theorem cellSize_def : K.cellSize = volume.real K.closedInterior ^ (n : ℝ)⁻¹ :=
+  (rfl)
+
+/-- The size of a cell is positive. -/
+theorem cellSize_pos : 0 < K.cellSize := by
+  refine Real.rpow_pos_of_pos ?_ _
+  rw [measureReal_closedInterior_eq]
+  exact mul_pos K.abs_det_cellJacobian_pos (ENNReal.toReal_pos
+    (Measure.measure_pos_of_nonempty_interior _ (nonempty_interior_fullSimplex n)).ne'
+    (isCompact_fullSimplex n).measure_lt_top.ne)
+
+/-- The size of a cell is nonnegative. -/
+theorem cellSize_nonneg : 0 ≤ K.cellSize :=
+  K.cellSize_pos.le
+
+/-- The `n`-th power of the size of an `n`-simplex of `ℝⁿ` is its volume. -/
+@[simp]
+theorem cellSize_pow : K.cellSize ^ n = volume.real K.closedInterior := by
+  rcases n.eq_zero_or_pos with rfl | hn
+  · -- In dimension zero the simplex is the whole space, a point of volume one.
+    simp [volume_euclideanSpace_eq_dirac, Subsingleton.elim (K.points 0) 0]
+  · exact Real.rpow_inv_natCast_pow measureReal_nonneg hn.ne'
+
+/-- **Size and diameter of a cell are comparable.** For every real `σ` there is `C ≥ 0` such that
+`|K| ^ (1 / n) ≤ C h_K` and `h_K ≤ C |K| ^ (1 / n)` for every `n`-simplex `K` of `ℝⁿ`, `n ≥ 1`, with
+`h_K ≤ σ ρ_K`. -/
+theorem exists_cellSize_le_and_cellDiam_le (n : ℕ) [NeZero n] (σ : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ K : Simplex ℝ (EuclideanSpace ℝ (Fin n)) n,
+      K.cellDiam ≤ σ * K.cellInball →
+        K.cellSize ≤ C * K.cellDiam ∧ K.cellDiam ≤ C * K.cellSize := by
+  have hn : n ≠ 0 := NeZero.ne n
+  set V := volume.real (fullSimplex n)
+  have hV : 0 < V := ENNReal.toReal_pos
+    (Measure.measure_pos_of_nonempty_interior _ (nonempty_interior_fullSimplex n)).ne'
+    (isCompact_fullSimplex n).measure_lt_top.ne
+  -- The `n`-th root `t` of the volume of the reference simplex.
+  set t := V ^ (n : ℝ)⁻¹
+  have _ : 0 < t := Real.rpow_pos_of_pos hV _
+  have htn : t ^ n = V := Real.rpow_inv_natCast_pow hV.le hn
+  set c := 4 * diam (fullSimplex n) * |σ|
+  have _ : 0 ≤ c := by positivity [diam_nonneg (s := fullSimplex n)]
+  refine ⟨max (n * t) (c / t), by positivity, fun K hK ↦ ⟨?_, ?_⟩⟩
+  · refine le_trans ?_ (mul_le_mul_of_nonneg_right (le_max_left _ _) K.cellDiam_nonneg)
+    refine le_of_pow_le_pow_left₀ hn (by positivity [K.cellDiam_nonneg]) ?_
+    rw [cellSize_pow, measureReal_closedInterior_eq, mul_right_comm, mul_pow, htn]
+    exact mul_le_mul_of_nonneg_right K.abs_det_cellJacobian_le hV.le
+  · refine le_trans ?_ (mul_le_mul_of_nonneg_right (le_max_right _ _) K.cellSize_nonneg)
+    refine le_of_pow_le_pow_left₀ hn (by positivity [K.cellSize_nonneg]) ?_
+    rw [mul_pow, cellSize_pow, measureReal_closedInterior_eq, div_pow, htn, div_mul_eq_mul_div,
+      mul_comm |_| V, mul_left_comm, mul_div_cancel_left₀ _ hV.ne']
+    have h := K.cellDiam_pow_le_mul_abs_det_cellJacobian hK
+    rwa [← abs_of_pos (K.pos_of_cellDiam_le_mul_cellInball hK)] at h
+
+/-- **Change of variables from the reference simplex**, for surface integrals: the integral over a
+closed `n`-simplex in a Euclidean space of any dimension is the Jacobian of the map from the
+reference simplex times the integral of the composition. -/
+theorem setIntegral_euclideanHausdorffMeasure_closedInterior {ι G : Type*} [Fintype ι]
+    [NormedAddCommGroup G] [NormedSpace ℝ G] (K : Simplex ℝ (EuclideanSpace ℝ ι) n)
+    (g : EuclideanSpace ℝ ι → G) :
+    ∫ x in K.closedInterior, g x ∂μHE[n] =
+      K.cellMap.linear.normDet • ∫ x in fullSimplex n, g (K.cellMap x) := by
+  obtain ⟨L, hL⟩ := K.cellMap.lipschitzWith_of_finiteDimensional
+  let F : EuclideanSpace ℝ (Fin n) →ᴬ[ℝ] EuclideanSpace ℝ ι :=
+    ⟨K.cellMap, K.cellMap.continuous_of_finiteDimensional⟩
+  have hderiv (x : EuclideanSpace ℝ (Fin n)) :
+      (fderiv ℝ K.cellMap x).toLinearMap.normDet = K.cellMap.linear.normDet :=
+    congrArg (fun T ↦ T.toLinearMap.normDet) (F.fderiv (x := x))
+  have h := hL.integral_image_eq_integral_normDet_fderiv_smul
+    (isClosed_fullSimplex n).measurableSet K.cellMap_injective.injOn g
+  simpa only [finrank_euclideanSpace_fin, K.cellMap_image_fullSimplex, hderiv,
+    integral_smul] using h
 
 end Affine.Simplex

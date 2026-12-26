@@ -9,6 +9,7 @@ public import TauCeti.Analysis.MvPolynomial.PolynomialSpace
 public import TauCeti.NumericalAnalysis.FiniteElement.CiarletElement
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Nodes
 import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
+import TauCeti.NumericalAnalysis.FiniteElement.Cell
 
 /-!
 # The Lagrange finite element
@@ -356,6 +357,37 @@ theorem eqOn_convexHull_of_eqOn_nodes [Finite ι] (hk : 0 < k)
   simpa only [Pi.sub_apply, Pi.zero_apply, sub_eq_zero] using h
 
 end Basis
+
+/-- **Polynomials are bounded by their nodal values.** On a closed `d`-simplex, a polynomial of
+degree at most `k` whose values at the Lagrange nodes of degree `k` are at most `B` in absolute
+value is bounded by `N k ^ k B`, with `N` the number of nodes. The simplex need not span the
+space. -/
+theorem abs_le_of_forall_abs_node_le {q : EuclideanSpace ℝ ι → ℝ}
+    (hq : q ∈ polynomialsDegLE ι k) {B : ℝ} (hB : ∀ α, |q (K.node k α)| ≤ B)
+    {x : EuclideanSpace ℝ ι} (hx : x ∈ K.closedInterior) :
+    |q x| ≤ Fintype.card (LatticeIndex d k) * (k : ℝ) ^ k * B := by
+  have hB0 (α : LatticeIndex d k) : 0 ≤ B := (abs_nonneg _).trans (hB α)
+  rcases k.eq_zero_or_pos with rfl | hk
+  · obtain ⟨c, rfl⟩ := (mem_polynomialsDegLE_zero_iff ι).1 hq
+    let α : LatticeIndex d 0 := Classical.arbitrary _
+    have hcard : (1 : ℝ) ≤ Fintype.card (LatticeIndex d 0) := by
+      exact_mod_cast Fintype.card_pos_iff.2 ⟨α⟩
+    simpa using (hB α).trans (le_mul_of_one_le_left (hB0 α) hcard)
+  -- Pull back to the reference simplex, which spans its space.
+  have hspan := (refSimplex d).affineSpan_eq_top finrank_euclideanSpace_fin
+  rw [← K.cellMap_image_fullSimplex, ← closedInterior_refSimplex] at hx
+  obtain ⟨y, hy, rfl⟩ := hx
+  have hnode (α : LatticeIndex d k) : K.cellMap ((refSimplex d).node k α) = K.node k α := by
+    rw [← node_map _ hk α K.cellMap K.cellMap_injective, refSimplex_map_cellMap]
+  have hsum := congrFun ((refSimplex d).sum_smul_lagrangeBasis_eq hspan
+    (comp_affineMap_mem_polynomialsDegLE hq K.cellMap)) y
+  rw [← Function.comp_apply (f := q), ← hsum, Finset.sum_apply]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+  calc _ ≤ ∑ _α : LatticeIndex d k, B * (k : ℝ) ^ k := Finset.sum_le_sum fun α _ ↦ by
+        rw [Pi.smul_apply, smul_eq_mul, abs_mul, Function.comp_apply, hnode]
+        exact mul_le_mul (hB α) ((refSimplex d).abs_lagrangeBasis_le hspan α hy) (abs_nonneg _)
+          (hB0 α)
+    _ = _ := by simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]; ring
 
 section AffineEquivalence
 
