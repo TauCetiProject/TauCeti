@@ -8,8 +8,6 @@ module
 public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import Mathlib.CategoryTheory.Preadditive.HomOrthogonal
 public import Mathlib.Data.Matrix.Basic
-public import TauCeti.CategoryTheory.Preadditive.Endomorphism
-import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 
 /-!
 # Endomorphisms of biproducts with repeated orthogonal summands
