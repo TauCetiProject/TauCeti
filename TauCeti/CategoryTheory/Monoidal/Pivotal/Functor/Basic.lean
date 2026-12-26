@@ -26,7 +26,9 @@ The identity functor is pivotal, and a composite of pivotal functors is pivotal.
 preserves the left and right traces, and hence the left and right dimensions, up to the unit
 comparison `ε F : 𝟙_ D ⟶ F.obj (𝟙_ C)`: for instance
 `rightTrace (F.map f) = ε F ≫ F.map (rightTrace f) ≫ η F`. Between spherical categories it
-therefore preserves the trace and the quantum dimension.
+therefore preserves the trace and the quantum dimension. If the target of a pivotal functor is
+spherical and the functor is injective on the endomorphisms of the unit, for instance because it is
+faithful, then its source is spherical.
 
 A braided functor carries the Drinfeld isomorphism `u_X` of `X` to that of `F.obj X`, up to the
 comparisons `δ`; equivalently, `F.map u_X ≫ κ_X = u_{F X}`. Consequently every braided functor
@@ -51,6 +53,9 @@ between symmetric rigid categories is pivotal for their canonical pivotal struct
   functor preserves the two traces, with the corollaries `CategoryTheory.Functor.rightDim_map`,
   `CategoryTheory.Functor.leftDim_map`, `CategoryTheory.Functor.trace_map` and
   `CategoryTheory.Functor.quantumDim_map`;
+* `CategoryTheory.Functor.sphericalCategory_of_injective`: a pivotal functor that is injective on
+  the endomorphisms of the unit reflects sphericality, with the special case
+  `CategoryTheory.Functor.sphericalCategory_of_faithful`;
 * `CategoryTheory.Functor.map_drinfeldIso_hom_comp_mapRightDualIso_hom`: a braided functor
   preserves Drinfeld isomorphisms, restated along the bidual comparison by
   `CategoryTheory.Functor.map_drinfeldIso_hom_comp_mapDoubleRightDualIso_hom` and
@@ -226,6 +231,24 @@ theorem rightDim_map [F.IsPivotal] (X : C) :
 theorem leftDim_map [F.IsPivotal] (X : C) :
     leftDim (F.obj X) = ε F ≫ F.map (leftDim X) ≫ η F := by
   rw [← leftTrace_id, ← leftTrace_id, ← F.map_id, F.leftTrace_map]
+
+/-- **A pivotal functor that is injective on the endomorphisms of the unit reflects sphericality.**
+The functor need not be faithful: it can be the quotient by an ideal of morphisms that contains no
+nonzero endomorphism of the unit. -/
+theorem sphericalCategory_of_injective [SphericalCategory D] [F.IsPivotal]
+    (hF : Function.Injective (F.map : (𝟙_ C ⟶ 𝟙_ C) → (F.obj (𝟙_ C) ⟶ F.obj (𝟙_ C)))) :
+    SphericalCategory C where
+  leftTrace_eq_rightTrace f := by
+    have h := SphericalCategory.leftTrace_eq_rightTrace (F.map f)
+    rw [F.leftTrace_map, F.rightTrace_map, cancel_epi, cancel_mono] at h
+    exact hF h
+
+/-- **A faithful pivotal functor reflects sphericality.** In particular, a rigid full monoidal
+subcategory of a spherical category is spherical for every pivotal structure for which the inclusion
+is pivotal. -/
+theorem sphericalCategory_of_faithful [SphericalCategory D] [F.IsPivotal] [F.Faithful] :
+    SphericalCategory C :=
+  F.sphericalCategory_of_injective F.map_injective
 
 variable [SphericalCategory C] [SphericalCategory D]
 

@@ -13,7 +13,9 @@ import TauCeti.MeasureTheory.Function.StronglyMeasurable.FiniteSupport
 
 Composition preserves strong measurability when the outer map is continuous only on a
 subset containing the range. The subset need not be measurable or closed. For a.e. strong
-measurability, containment of the range is required only almost everywhere.
+measurability, containment of the range is required only almost everywhere. A jointly continuous
+function of a continuous map and of an a.e. strongly measurable map is a.e. strongly measurable
+(`ContinuousOn.aestronglyMeasurable_comp₂`).
 
 The finite-support versions hold for arbitrary measures when the outer map preserves zero.
 For sigma-finite measures the zero-preserving condition is unnecessary. These results allow
@@ -65,6 +67,24 @@ theorem ContinuousOn.comp_aestronglyMeasurable [TopologicalSpace β]
       have : ∀ᵐ _ ∂μ, False := hfs.mono fun _ ha ↦ hs ⟨_, ha⟩
       simpa using this
     simp [hμ]
+
+/-- Let `g` be continuous on a measurable set `s` and let `f` be a.e. strongly measurable on `s`. If
+`G` is jointly continuous at the points `(g a, c)` with `a ∈ s`, then `a ↦ G (g a) (f a)` is a.e.
+strongly measurable on `s`. The space in which `g` takes its values need not be metrizable. -/
+theorem ContinuousOn.aestronglyMeasurable_comp₂ {δ : Type*} [TopologicalSpace α]
+    [PseudoMetrizableSpace α] [SecondCountableTopology α] [OpensMeasurableSpace α]
+    [TopologicalSpace β] [TopologicalSpace γ] [PseudoMetrizableSpace γ] [TopologicalSpace δ]
+    {g : α → β} {s : Set α} (hg : ContinuousOn g s) (hs : MeasurableSet s) {G : β → γ → δ}
+    (hG : ∀ a ∈ s, ∀ c, ContinuousAt (Function.uncurry G) (g a, c)) {f : α → γ} {μ : Measure α}
+    (hf : AEStronglyMeasurable f (μ.restrict s)) :
+    AEStronglyMeasurable (fun a ↦ G (g a) (f a)) (μ.restrict s) := by
+  have hpair : ContinuousOn (fun q : α × γ ↦ (g q.1, q.2)) (s ×ˢ univ) :=
+    (hg.comp continuousOn_fst fun _ hq ↦ (mem_prod.1 hq).1).prodMk continuousOn_snd
+  have hcont : ContinuousOn (fun q : α × γ ↦ G (g q.1) q.2) (s ×ˢ univ) := fun q hq ↦
+    (hG q.1 (mem_prod.1 hq).1 q.2).comp_continuousWithinAt
+      (f := fun q : α × γ ↦ (g q.1, q.2)) (hpair q hq)
+  exact hcont.comp_aestronglyMeasurable (aestronglyMeasurable_id.prodMk hf)
+    (ae_restrict_of_forall_mem hs fun _ ha ↦ ⟨ha, mem_univ _⟩)
 
 /-- A zero-preserving continuous map preserves finite strong measurability, without any
 finiteness assumption on the measure or separation assumption on the target spaces. -/

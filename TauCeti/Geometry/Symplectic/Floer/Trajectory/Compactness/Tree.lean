@@ -163,7 +163,9 @@ theorem exists_strictMono_forall_isBubbleTree_comp_of_eventually_contMDiffOn
     ((ω.integrableOn_floerEnergyDensity_prod_Ico_neg_one_one_of_periodic hKsper hKtper hvper
       hint_v).mono_set fun y hy ↦ ⟨mem_univ _, Ioo_subset_Ico_self hy.1.2.2⟩)
     (fun z hz ↦ (hm z hz).mono fun _ h ↦ h.comp (tendsto_add_atTop_nat N)) hm₀
-  exact ⟨fun n ↦ χ n + N, fun _ _ h ↦ Nat.add_lt_add_right (hχ h) N, htree⟩
+    (θ := fun _ ↦ 1) fun _ _ ↦ one_pos
+  exact ⟨fun n ↦ χ n + N, fun _ _ h ↦ Nat.add_lt_add_right (hχ h) N,
+    fun z hz ↦ (htree z hz).imp fun _ ⟨hJz, η, hη, _, hT⟩ ↦ ⟨hJz, η, hη, hT⟩⟩
 
 /-- **A bubble tree at every bubbling point, for solutions on half-cylinders exhausting the
 cylinder.** Under the hypotheses of
@@ -346,8 +348,9 @@ theorem exists_pos_forall_exists_isBubbleTree_subseq_off_finset_translates_of_en
       hJt hJ₀ hKsper hKtper hJper hKsa hKta hJa hKsb hKtb hJb he he_inj
   refine ⟨δ, hδ, fun u E₀ hu hper hfl hint hE ↦ ?_⟩
   -- Solutions on the whole cylinder are solutions on the bands `-k ≤ s ≤ k`.
-  have hband (k : ℕ) := integrableOn_and_setIntegral_prod_le_of_subset hω hJt MeasurableSet.univ
-    (subset_univ (Icc (-(k : ℝ)) k)) (fun z _ ↦ hfl k z) (hint k) (hE k)
+  have hband (k : ℕ) := integrableOn_and_setIntegral_prod_le_of_subset hω
+    (fun z _ ↦ hJt z _) MeasurableSet.univ (subset_univ (Icc (-(k : ℝ)) k))
+    (fun z _ ↦ hfl k z) (hint k) (hE k)
   exact h1 (tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop) tendsto_natCast_atTop_atTop
     hu hper (fun k z _ ↦ hfl k z) (fun k ↦ (hband k).1) fun k ↦ (hband k).2
 
@@ -611,7 +614,7 @@ theorem exists_pos_forall_exists_isBubbleTree_subseq_off_finset_comp_add_cylindr
   have hfl' (k : ℕ) (z : ℝ × ℝ) (hz : z.1 ∈ Ici (a - σ k)) :=
     (htr k).1 z (by simp only [mem_preimage, mem_ofPred_eq, Prod.fst_add]; linarith [mem_Ici.1 hz])
   have hband (k : ℕ) := integrableOn_and_setIntegral_prod_le_of_subset hω (J := fun z ↦ J z.2)
-    (S := Icc (a - σ k) k) (T := Ici (a - σ k)) (fun z ↦ hJt z.2) measurableSet_Ici
+    (S := Icc (a - σ k) k) (T := Ici (a - σ k)) (fun z _ ↦ hJt z.2 _) measurableSet_Ici
     Icc_subset_Ici_self (hfl' k)
     (by simpa only [hpre] using (htr k).2.1) (by simpa only [hpre] using (htr k).2.2)
   exact h (σ := fun k ↦ a - σ k) (τ := fun k ↦ (k : ℝ)) (u := fun k w ↦ u k (w + (σ k, 0)))

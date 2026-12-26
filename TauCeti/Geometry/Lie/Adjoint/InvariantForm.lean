@@ -70,6 +70,8 @@ It uses `TauCeti.Lie.hasDerivAt_tangentAd_mulInvariantExp_smul_apply_zero` for `
 * `TauCeti.Lie.exists_isSymm_posDef_continuousBilinearMap_adjoint_invariant`:
   a continuous symmetric positive adjoint-invariant form on the tangent Lie algebra of a compact
   Lie group.
+* `TauCeti.Lie.exists_isSymm_posDef_separatingLeft_adjoint_invariant`: the same form on the model
+  space, with its nondegeneracy.
 * `TauCeti.Lie.exists_bilinForm_isInvariantForm_adjointRepresentation`: the same form as a
   symmetric, positive, left-separating form invariant under `TauCeti.Lie.adjointRepresentation`.
 
@@ -287,6 +289,24 @@ theorem exists_isSymm_posDef_continuousBilinearMap_adjoint_invariant [CompactSpa
       tangentBilinForm_leftInvariantDerivationEquivGroupLieAlgebra,
       ← continuousAdjointRepresentation_apply, ← continuousAdjointRepresentation_apply]
     exact hAd.apply g X Y
+
+omit [T2Space G] in
+/-- **An invariant inner product on the model space of a compact Lie group.** The model space `E`,
+as the underlying space of the Lie algebra, has a continuous symmetric positive, hence
+nondegenerate, bilinear form invariant under the adjoint action. This is
+`TauCeti.Lie.exists_isSymm_posDef_continuousBilinearMap_adjoint_invariant` stated on `E`, where the
+coefficients of differential forms live. A Lie group is Hausdorff, so this is not assumed. -/
+theorem exists_isSymm_posDef_separatingLeft_adjoint_invariant [CompactSpace G] :
+    ∃ κ : E →L[ℝ] E →L[ℝ] ℝ,
+      (∀ a c, κ a c = κ c a) ∧ (∀ a, a ≠ 0 → 0 < κ a a) ∧ (∀ a, (∀ c, κ a c = 0) → a = 0) ∧
+        ∀ (g : G) (a c : E), κ (adjointContinuousLinearMap (I := I) g a)
+          (adjointContinuousLinearMap (I := I) g c) = κ a c := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  obtain ⟨κ, hsymm, hpos, hinv⟩ :=
+    exists_isSymm_posDef_continuousBilinearMap_adjoint_invariant (I := I) (G := G)
+  refine ⟨κ, hsymm, hpos, fun a ha ↦ ?_, hinv⟩
+  by_contra hne
+  exact (hpos a hne).ne' (ha a)
 
 /-- **An invariant inner product on the Lie algebra of a compact Lie group.** The tangent Lie
 algebra of a compact Lie group has a symmetric, positive and hence left-separating bilinear form

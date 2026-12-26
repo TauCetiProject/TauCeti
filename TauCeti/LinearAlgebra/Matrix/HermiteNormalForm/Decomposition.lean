@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Rank
+public import TauCeti.Data.Fin.VecResize
 public import TauCeti.LinearAlgebra.Matrix.HermiteNormalForm.Basic
 import Mathlib.LinearAlgebra.LinearIndependent.BaseChange
 
@@ -62,10 +63,10 @@ section Zero
 variable [Zero α]
 
 /-- The matrix `[H | 0]`: a matrix `H` with `k` columns, padded on the right with zero columns to
-a matrix with `n` columns. Column `j` of `hermitePad H n` is column `j` of `H` for `j < k` and
-zero for `k ≤ j`. -/
+a matrix with `n` columns: each row of `H` is resized to `Fin n` by `Matrix.vecResize`. Column
+`j` of `hermitePad H n` is column `j` of `H` for `j < k` and zero for `k ≤ j`. -/
 def hermitePad (H : Matrix ι (Fin k) α) (n : ℕ) : Matrix ι (Fin n) α :=
-  of fun i j ↦ if h : (j : ℕ) < k then H i ⟨j, h⟩ else 0
+  of fun i ↦ vecResize (H i)
 
 /-- The entries of `[H | 0]`: column `j` is column `j` of `H` when `j < k`, and zero otherwise. -/
 theorem hermitePad_apply (H : Matrix ι (Fin k) α) (n : ℕ) (i : ι) (j : Fin n) :
@@ -80,8 +81,8 @@ theorem hermitePad_apply_castLE (H : Matrix ι (Fin k) α) (hk : k ≤ n) (i : �
 
 /-- The columns of `[H | 0]` beyond the first `k` vanish. -/
 theorem hermitePad_apply_of_le (H : Matrix ι (Fin k) α) (i : ι) {j : Fin n} (hj : k ≤ j) :
-    hermitePad H n i j = 0 := by
-  simp [hermitePad_apply, not_lt.mpr hj]
+    hermitePad H n i j = 0 :=
+  vecResize_of_not_lt (H i) (not_lt.mpr hj)
 
 /-- Padding a matrix with `k` columns to `k` columns does nothing. -/
 @[simp]
@@ -123,7 +124,7 @@ theorem range_mulVecLin_hermitePad (H : Matrix ι (Fin k) α) (hk : k ≤ n) :
   · rintro x ⟨v, rfl⟩
     exact ⟨v ∘ Fin.castLE hk, by rw [mulVecLin_apply, mulVecLin_apply, hermitePad_mulVec H hk]⟩
   · rintro x ⟨w, rfl⟩
-    refine ⟨fun j ↦ if h : (j : ℕ) < k then w ⟨j, h⟩ else 0, ?_⟩
+    refine ⟨vecResize w, ?_⟩
     rw [mulVecLin_apply, mulVecLin_apply, hermitePad_mulVec H hk]
     congr 1
     ext j

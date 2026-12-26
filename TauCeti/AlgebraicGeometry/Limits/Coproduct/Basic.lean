@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.Topology.ContinuousMap.Sigma
+import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 
 /-!
 # The summands of a coproduct of schemes
@@ -37,7 +38,9 @@ used to work one summand at a time:
 * `AlgebraicGeometry.isClosedImmersion_sigmaDesc`: a locally finite disjoint family of closed
   immersions gives a closed immersion from the coproduct;
 * `TauCeti.AlgebraicGeometry.isLocallyNoetherian_sigma`: a coproduct of locally Noetherian schemes
-  is locally Noetherian.
+  is locally Noetherian;
+* `AlgebraicGeometry.nonempty_isColimit_cofanMk_of_isPullback`: coproduct decompositions of schemes,
+  with an arbitrary small index type, are stable under base change.
 -/
 
 public section
@@ -192,5 +195,30 @@ theorem isClosedImmersion_sigmaDesc {ι : Type v} [Small.{u} ι]
   intro i
   obtain ⟨i, rfl⟩ := e.symm.surjective i
   simp [f']
+
+/-- **Coproducts of schemes are stable under base change.** If `Z` is the disjoint union of the
+schemes `X i` through `f i : X i ⟶ Z`, then for every morphism `g : T ⟶ Z` the scheme `T` is the
+disjoint union of the fibre products `P i` of `T` and `X i` over `Z`. The index type may be
+infinite. -/
+theorem nonempty_isColimit_cofanMk_of_isPullback {ι : Type v} [Small.{u} ι] {X P : ι → Scheme.{u}}
+    {Z T : Scheme.{u}} {f : ∀ i, X i ⟶ Z} [IsIso (Sigma.desc f)] {g : T ⟶ Z} {p : ∀ i, P i ⟶ T}
+    {q : ∀ i, P i ⟶ X i} (h : ∀ i, IsPullback (p i) (q i) g (f i)) :
+    Nonempty (IsColimit (Cofan.mk T p)) := by
+  have hf (i : ι) : f i = Sigma.ι X i ≫ Sigma.desc f := (Sigma.ι_comp_desc f i).symm
+  have hfi (i : ι) : IsOpenImmersion (f i) := by rw [hf]; infer_instance
+  have hpi (i : ι) : IsOpenImmersion (p i) := MorphismProperty.of_isPullback (h i).flip (hfi i)
+  -- The summands of `T` are the preimages of the summands of `Z`, which partition `Z`.
+  have hr (i : ι) := Scheme.preimage_opensRange_of_isPullback (h i).flip
+  refine nonempty_isColimit_cofanMk_of p (eq_top_iff.mpr fun z _ ↦ ?_) fun i j hij ↦ ?_
+  · obtain ⟨y, hy⟩ := (Sigma.desc f).surjective (g z)
+    obtain ⟨i, x, rfl⟩ := TauCeti.AlgebraicGeometry.sigmaι_jointly_surjective X y
+    exact TopologicalSpace.Opens.mem_iSup.mpr
+      ⟨i, hr i ▸ ⟨x, by rw [hf, Scheme.Hom.comp_apply, hy]⟩⟩
+  · simp only [Function.onFun, ← hr, ← TopologicalSpace.Opens.coe_disjoint]
+    refine Set.disjoint_left.mpr ?_
+    rintro z ⟨s, hs⟩ ⟨t, ht⟩
+    rw [hf, Scheme.Hom.comp_apply] at hs ht
+    exact hij (congrArg Sigma.fst ((sigmaι_eq_iff _ _ _ _ _).mp
+      ((Sigma.desc f).isOpenEmbedding.injective (hs.trans ht.symm))))
 
 end AlgebraicGeometry

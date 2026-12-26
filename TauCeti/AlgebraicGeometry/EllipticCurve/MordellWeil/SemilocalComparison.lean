@@ -27,17 +27,17 @@ over a number field `F`, with étale algebra `W.A = F[X] ⧸ (f)` and square cla
 This file compares the two at the places outside `S`, in both directions: a class unramified
 outside `S` localizes to an unramified class at each place `v ∉ S`, and conversely a class that
 localizes to an unramified class at every place `v ∉ S` is unramified outside `S`. At a place `v`
-at which `a₂`, `a₄` and `a₆` are integral and `disc f` has valuation at most `1`, Step 6 of weak
-Mordell–Weil over the completion puts the local descent image among the unramified classes
+at which `a₂`, `a₄` and `disc f` are integral and `disc f` vanishes to order at most `1`, Step 6 of
+weak Mordell–Weil over the completion puts the local descent image among the unramified classes
 (`range_μ_le_selmerGroupA_empty`). Combined with the local-to-global direction, a class whose
 localization lies in the local descent image at every finite place outside `S` lies in `A(S,2)`,
 for any `S` outside which these conditions hold.
 
 ## Main results
 
-* `WeierstrassCurve.Affine.range_μ_le_selmerGroupA_empty`: at a finite place with integral
-  coefficients and `disc f` of valuation at most `1`, the local descent image over the completion
-  is unramified, in every residue characteristic.
+* `WeierstrassCurve.Affine.range_μ_le_selmerGroupA_empty`: at a finite place at which
+  `a₂`, `a₄` and `disc f` are integral and `disc f` vanishes to order at most `1`, the local
+  descent image over the completion is unramified, in every residue characteristic.
 * `WeierstrassCurve.Affine.localRes_mem_selmerGroupA` (global to local): a square class
   unramified outside `S` localizes to an unramified class at every finite place outside `S`.
 * `WeierstrassCurve.Affine.mem_selmerGroupA_of_forall_localRes` (local to global): a square class
@@ -54,7 +54,7 @@ square classes as its own `Units.modPow`; they are re-spelled here to this repos
 spelling `Mˣ ⧸ (powMonoidHom n).range`, and `HeightOneSpectrum.below` is Mathlib's
 `HeightOneSpectrum.under`. `range_μ_le_selmerGroupA_empty` is the source's
 `range_μ_le_selmerGroupA_empty_of_exp_neg_one_le_discr` at its later revision `3bfe124`,
-`EllipticCurves/SelmerGroup.lean`.
+`EllipticCurves/SelmerGroup.lean`, with integrality of `a₆` weakened to integrality of `disc f`.
 
 -/
 
@@ -359,14 +359,14 @@ end Semilocal
 variable [W.IsElliptic] [W.IsCharNeTwoNF]
 
 open scoped Classical in
-/-- **Step 6 over a completion**: at a finite place `v` of `F` at which `a₂`, `a₄` and `a₆` are
-integral and `disc f` has valuation at most `1`, that is `exp (-1) ≤ v (disc f)`, the image of the
-local descent map over the completion `F_v` consists of unramified square classes. The residue
-characteristic is unrestricted, so this holds at a place above `2` as soon as the cubic `f` has
-separable reduction there. -/
+/-- **Step 6 over a completion**: at a finite place `v` of `F` at which `a₂` and `a₄` are
+integral and `exp (-1) ≤ v (disc f) ≤ 1`, that is `disc f` is integral and vanishes to order at most
+`1`, the image of the local descent map over the completion `F_v` consists of unramified square
+classes. The residue characteristic is unrestricted, so this holds at a place above `2` as soon as
+the cubic `f` has separable reduction there. -/
 theorem range_μ_le_selmerGroupA_empty {v : HeightOneSpectrum (𝓞 F)}
-    (ha₂ : v.valuation F W.a₂ ≤ 1) (ha₄ : v.valuation F W.a₄ ≤ 1) (ha₆ : v.valuation F W.a₆ ≤ 1)
-    (hd : WithZero.exp (-1) ≤ v.valuation F W.f.discr) :
+    (ha₂ : v.valuation F W.a₂ ≤ 1) (ha₄ : v.valuation F W.a₄ ≤ 1)
+    (hd : WithZero.exp (-1) ≤ v.valuation F W.f.discr) (hd₁ : v.valuation F W.f.discr ≤ 1) :
     (μ (W := 𝕎[v])).range ≤ 𝕎[v].selmerGroupA 𝒪_[v] ∅ := by
   have key (P : HeightOneSpectrum 𝒪_[v]) (z : F) :
       P.valuation F_[v] (algebraMap F F_[v] z) = v.valuation F z :=
@@ -376,9 +376,10 @@ theorem range_μ_le_selmerGroupA_empty {v : HeightOneSpectrum (𝓞 F)}
     (fun P _ ↦ ?_) fun P _ ↦ ?_
   · simpa [toAffine, key] using ha₂
   · simpa [toAffine, key] using ha₄
-  · simpa [toAffine, key] using ha₆
   · rw [W.baseChange_discr_f, key]
     exact hd
+  · rw [W.baseChange_discr_f, key]
+    exact hd₁
 
 open AdjoinRoot in
 open scoped Classical in

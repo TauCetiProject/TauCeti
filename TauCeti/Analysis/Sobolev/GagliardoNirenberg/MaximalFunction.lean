@@ -402,8 +402,7 @@ theorem exists_enorm_fderiv_sq_le_maximalFunction (μ : Measure E) [μ.IsAddHaar
   generalize maximalFunction μ U x = A at hA hCx ⊢
   generalize maximalFunction μ (iteratedFDeriv ℝ 2 U) x = B at hB hCx ⊢
   have hreal : ‖fderiv ℝ U x‖ ^ 2 ≤ 4 * ((C : ℝ) * A.toReal) * ((C : ℝ) * B.toReal) := by
-    refine Real.sq_le_four_mul_mul_of_forall_le (by positivity) (by positivity) (norm_nonneg _)
-      fun r hr ↦ ?_
+    refine Real.sq_le_four_mul_mul_of_forall_le (norm_nonneg _) fun r hr ↦ ?_
     have h := ENNReal.toReal_mono (by finiteness) (hCx r hr)
     simp (disch := finiteness) only [toReal_eNorm, ENNReal.toReal_mul, ENNReal.toReal_add,
       ENNReal.toReal_inv, ENNReal.toReal_ofReal hr.le, ENNReal.coe_toReal] at h

@@ -26,7 +26,7 @@ with `n` elements, `TauCeti.rankGenFun_finset`.
 ## References
 
 * R. P. Stanley, *Enumerative Combinatorics*, Volume 1, second edition, Cambridge University Press,
-  2012, §3.1, p. 281.
+  2012, §3.1.
 * The result is adapted from `rankGenFun_submodule` in
   `EnumerativeCombinatorics/Poset/RankExamples.lean` by Colin Defant in
   [AxiomMath/EnumerativeCombinatorics](https://github.com/AxiomMath/EnumerativeCombinatorics),
@@ -43,6 +43,7 @@ namespace TauCeti
 finite division ring `K` with `q` elements, graded by dimension, is
 `∑ k ≤ dim V, [dim V, k]_q X ^ k`. The Gaussian binomial coefficients are evaluated at the image of
 `q` in the semiring `R` of coefficients. -/
+@[simp]
 theorem rankGenFun_submodule (R : Type*) [Semiring R] (K V : Type*) [DivisionRing K] [Finite K]
     [AddCommGroup V] [Module K V] [FiniteDimensional K V] [Fintype (Submodule K V)] :
     rankGenFun R (Submodule K V) =

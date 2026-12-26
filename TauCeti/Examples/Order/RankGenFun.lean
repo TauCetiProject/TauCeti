@@ -32,7 +32,6 @@ namespace TauCeti.Examples.RankGenFun
 
 example [Fintype (Submodule (ZMod 2) (Fin 2 → ZMod 2))] :
     rankGenFun ℕ (Submodule (ZMod 2) (Fin 2 → ZMod 2)) = 1 + 3 * X + X ^ 2 := by
-  rw [rankGenFun_submodule]
   simp [sum_range_succ, gaussianBinomial_succ_succ]
   norm_num
 
@@ -82,7 +81,7 @@ example [Fintype (LowerSet N)] :
   have hmap : (univ : Finset {s : Finset N // ∀ a ∈ s, ∀ b ≤ a, b ∈ s}).val.map (#·.val) =
       {0, 1, 1, 2, 2, 3, 3, 4} := by decide
   have hpow := congrArg (fun m => (m.map fun k => (X : ℕ[X]) ^ k).sum) hmap
-  rw [rankGenFun_lowerSet, hsum]
+  rw [rankGenFun_lowerSet, hsum, Finset.sum_eq_multiset_sum]
   simp only [Multiset.map_map, Function.comp_def] at hpow
   refine hpow.trans ?_
   simp

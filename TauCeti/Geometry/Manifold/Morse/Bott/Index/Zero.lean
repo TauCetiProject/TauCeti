@@ -50,7 +50,7 @@ inclusion of pairs `(M_{c-ε} ∪ Θ(D_ε), M_{c-ε}) ⟶ (M_{c+ε}, M_{c-ε})` 
 relative homology, where `D_ε` is the negative disc bundle and `Θ` a Morse–Bott normal form
 (`IsNondegenerateCriticalSubmanifold.exists_isIso_singularHomologyMap_negativeDiscBundle`). The
 negative normal spaces have dimension the Morse index
-(`IsNondegenerateCriticalSubmanifold.finrank_negativeNormalSpace`), so in index zero `D_ε` is the
+(`IsCriticalSubmanifold.finrank_negativeNormalSpace`), so in index zero `D_ε` is the
 zero section and `Θ(D_ε)` is the image of `i`, a compact set on the level `c`, disjoint from the
 closed set `M_{c-ε}`. Excising `M_{c-ε}`
 (`TopPair.isIso_singularHomologyMap_ofInclusionMap_union_of_disjoint`) leaves the homology of the
@@ -260,12 +260,12 @@ def singularHomologyIsoSublevelPairOfManifoldMorseIndexEqZero {S : Type u}
     inferInstanceAs (IsEmpty (∅ : Set M))
   have := h.isIso_singularHomologyMap_range_sublevelPair_of_manifoldMorseIndex_eq_zero hfs hc hidx
     hac hcb hcompact hcrit R n
-  -- Each `asIso` is elaborated without the expected type, so that instance search sees the objects
-  -- of the pairs rather than the homology of `S` they unfold to.
+  -- `asIso` is elaborated without the expected type, so that instance search sees the objects of
+  -- the pairs rather than those they unfold to.
   ((AlgebraicTopology.singularHomologyFunctor A n).obj R).mapIso
       (TopCat.isoOfHomeo i.isEmbedding.toHomeomorph) ≪≫
-    (asIso ((TopPair.ofInclusion (X := TopCat.of M) (empty_subset (range i))).singularHomologyπ
-      R n) :) ≪≫
+    (TopPair.ofInclusion (X := TopCat.of M) (empty_subset (range i))).singularHomologyIsoOfIsEmpty
+      R n ≪≫
     (asIso (TopPair.singularHomologyMap (TopPair.ofInclusionMap (X := TopCat.of M)
       (Y := TopCat.of M) (empty_subset (range i)) (sublevel_mono f (hac.trans hcb).le)
       (ContinuousMap.inclusion (range_subset_iff.2 fun s ↦ (hc s).trans_le hcb.le))
@@ -292,7 +292,10 @@ theorem singularHomologyIsoSublevelPairOfManifoldMorseIndexEqZero_hom {S : Type 
           (Y := TopCat.of M) (empty_subset (range i)) (sublevel_mono f (hac.trans hcb).le)
           (ContinuousMap.inclusion (range_subset_iff.2 fun s ↦ (hc s).trans_le hcb.le))
           fun _ hx ↦ hx.elim) R n := by
-  rw [singularHomologyIsoSublevelPairOfManifoldMorseIndexEqZero]
+  have : IsEmpty (TopPair.ofInclusion (X := TopCat.of M) (empty_subset (range i))).snd :=
+    inferInstanceAs (IsEmpty (∅ : Set M))
+  rw [singularHomologyIsoSublevelPairOfManifoldMorseIndexEqZero,
+    ← TopPair.singularHomologyIsoOfIsEmpty_hom]
   -- `Iso.trans_hom`, `Functor.mapIso_hom`, `asIso_hom` and `TopCat.isoOfHomeo_hom` are all `rfl`,
   -- and so is `IsEmbedding.toHomeomorph_apply_coe`, which says that `i.isEmbedding.toHomeomorph`
   -- is `rangeFactorization i` pointwise. They cannot be used with `rw` or `simp` here: `i(S)` and

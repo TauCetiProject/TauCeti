@@ -1146,6 +1146,17 @@ theorem adelicUnitaryGroup.ofFinite_finitePart_mul_ofInfinite_infinitePart {s : 
     (by simp [adelicUnitaryGroup.coe_ofFinite, adelicUnitaryGroup.coe_ofInfinite,
       adelicUnitaryGroup.coe_finitePart])
 
+/-- Moving a point `x` of `G(s)` past `(z, 1)`: `x (z, 1) = (z, 1) (z⁻¹ x_∞ z, 1) (1, x_f)`. -/
+theorem adelicUnitaryGroup.mul_ofInfinite_eq {s : ι → ℤˣ} (x : adelicUnitaryGroup E s)
+    (z : infiniteAdelicUnitaryGroup E s) :
+    x * adelicUnitaryGroup.ofInfinite E s z =
+      adelicUnitaryGroup.ofInfinite E s z *
+        adelicUnitaryGroup.ofInfinite E s (z⁻¹ * adelicUnitaryGroup.infinitePart E s x * z) *
+          adelicUnitaryGroup.ofFinite E s (adelicUnitaryGroup.finitePart E s x) := by
+  conv_lhs => rw [← adelicUnitaryGroup.ofFinite_finitePart_mul_ofInfinite_infinitePart x]
+  simp only [map_mul, map_inv, mul_assoc, ← adelicUnitaryGroup.ofInfinite_mul_ofFinite,
+    mul_inv_cancel_left]
+
 /-- Embedding the product of `g_∞` and `h ∈ G_∞(s)` into `G(s)` factors through `g` and the
 inverse of its finite part: `(g_∞ h, 1) = g (h, 1) (1, g_f)⁻¹`. -/
 theorem adelicUnitaryGroup.ofInfinite_infinitePart_mul {s : ι → ℤˣ}

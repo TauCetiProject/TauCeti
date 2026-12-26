@@ -32,7 +32,11 @@ cocycle along a morphism of complexes (`HomologicalComplex.d_comp_f_comp_eq_zero
 recursion for
 powers of a complex endomorphism, that the components of an isomorphism of complexes are
 mutually inverse in each degree (`HomologicalComplex.hom_inv_id_f`,
-`HomologicalComplex.inv_hom_id_f`), vanishing of the abelian image of a differential between
+`HomologicalComplex.inv_hom_id_f`), more generally that a one-sided inverse of a morphism of
+complexes is one in each degree (`HomologicalComplex.f_comp_f_of_comp_eq_id`), that families of
+morphisms out of or into the terms of a complex absorb the transports between equal degrees
+(`HomologicalComplex.XIsoOfEq_hom_comp_family`, `HomologicalComplex.family_comp_XIsoOfEq_hom`),
+vanishing of the abelian image of a differential between
 unrelated degrees (`HomologicalComplex.isZero_abelianImage_d_of_not_rel`), and the existence of
 coproducts of complexes, computed degreewise. It also records the basic properties of the maps
 `K.toCycles i j : K.X i ⟶ K.cycles j` induced by the differentials: they kill the cycles in degree
@@ -45,13 +49,17 @@ nonzero differential into it, the identification of the homology with the cycles
 boundaries from degree `c.prev j` descends to the homology in degree `j`
 (`HomologicalComplex.descHomology`, `HomologicalComplex.homologyπ_descHomology`). The sequence
 `Zᵢ ⟶ Kᵢ ⟶ Zⱼ` of cycles is exact when `j = c.next i`
-(`HomologicalComplex.cyclesShortComplex_exact`). For adjacent degrees `i` and `j`, the cycles of a
-complex exact in degree `j` fit into a short exact sequence `0 ⟶ Zᵢ ⟶ Kᵢ ⟶ Zⱼ ⟶ 0`
+(`HomologicalComplex.cyclesShortComplex_exact`). A morphism of complexes induces a morphism of these
+sequences (`HomologicalComplex.cyclesShortComplexMap`). A functor preserving the left homology in a
+degree preserves the cokernel of the boundaries
+(`HomologicalComplex.preservesColimit_parallelPair_toCycles`). For adjacent `i` and `j`, the
+cycles of a complex exact in degree `j` fit into a short exact sequence `0 ⟶ Zᵢ ⟶ Kᵢ ⟶ Zⱼ ⟶ 0`
 (`HomologicalComplex.cyclesShortComplex_shortExact`, written out as
 `HomologicalComplex.shortExact_mk_iCycles_toCycles`), which stays short exact when its outer terms
 are replaced by isomorphic objects
 (`HomologicalComplex.cyclesShortComplex_shortExact_of_iso`), and whose second map `Kᵢ ⟶ Zⱼ` is an
-isomorphism when `Zᵢ` vanishes (`HomologicalComplex.isIso_toCycles_of_isZero_cycles`); in
+isomorphism when the differential is a monomorphism (`HomologicalComplex.isIso_toCycles_of_mono_d`)
+or when `Zᵢ` vanishes (`HomologicalComplex.isIso_toCycles_of_isZero_cycles`). In
 particular `K⁰ ⟶ Z¹` is an isomorphism for a cochain complex exact in degrees `0` and `1`
 (`CochainComplex.isIso_toCycles_zero_of_exactAt`). A morphism of nonnegative cochain complexes
 that is an isomorphism on zero cochains and a monomorphism on one-cochains induces an isomorphism
@@ -105,6 +113,8 @@ cycles of the mapped complex (`CategoryTheory.Functor.mapCyclesIso_hom_comp_map_
 (`CategoryTheory.Functor.mapCyclesIso_inv_comp_cyclesMap_comp_mapCyclesIso_hom_comp_map_iCycles`).
 Exactness of a mapped complex in degree `i` reduces to exactness of the mapped short complex
 `(K.sc i).map F` (`CategoryTheory.Functor.mapHomologicalComplex_obj_exactAt_iff`).
+A faithful functor which preserves homology preserves and reflects acyclicity
+(`CategoryTheory.Functor.mapHomologicalComplex_obj_acyclic_iff`).
 A functor preserving zero morphisms and the left homology of the relevant short complexes, whose
 images have homology, sends an augmented cochain complex `F ⟶ K⁰ ⟶ K¹ ⟶ ⋯`, exact at `K⁰` and in
 positive degrees, to one with the same properties
@@ -149,19 +159,38 @@ lemma pow_f_succ (m : ℕ) (i : ι) :
     (End.of s ^ (m + 1)).asHom.f i = (End.of s ^ m).asHom.f i ≫ s.f i := by
   rw [pow_succ', End.mul_asHom, comp_f]
 
+/-- A family of morphisms `K.X i ⟶ Z` absorbs a transport between equal degrees of `K`. -/
+@[reassoc]
+lemma XIsoOfEq_hom_comp_family (K : HomologicalComplex C c) {Z : C} (u : ∀ i, K.X i ⟶ Z)
+    {i j : ι} (h : i = j) : (K.XIsoOfEq h).hom ≫ u j = u i := by
+  subst h; simp
+
+/-- A family of morphisms `Z ⟶ K.X i` absorbs a transport between equal degrees of `K`. -/
+@[reassoc]
+lemma family_comp_XIsoOfEq_hom (K : HomologicalComplex C c) {Z : C} (u : ∀ i, Z ⟶ K.X i)
+    {i j : ι} (h : i = j) : u i ≫ (K.XIsoOfEq h).hom = u j := by
+  subst h; simp
+
+/-- If a composite of morphisms of complexes is the identity, then so is the composite of their
+components in every degree. -/
+@[reassoc]
+lemma f_comp_f_of_comp_eq_id {K L : HomologicalComplex C c} {f : K ⟶ L} {g : L ⟶ K}
+    (h : f ≫ g = 𝟙 K) (i : ι) : f.f i ≫ g.f i = 𝟙 _ := by
+  rw [← comp_f, h, id_f]
+
 /-- The components in one degree of the hom and the inverse of an isomorphism of complexes
 compose to the identity. -/
 @[reassoc (attr := simp)]
 lemma hom_inv_id_f {K L : HomologicalComplex C c} (e : K ≅ L) (i : ι) :
-    e.hom.f i ≫ e.inv.f i = 𝟙 _ := by
-  rw [← comp_f, e.hom_inv_id, id_f]
+    e.hom.f i ≫ e.inv.f i = 𝟙 _ :=
+  f_comp_f_of_comp_eq_id e.hom_inv_id i
 
 /-- The components in one degree of the inverse and the hom of an isomorphism of complexes
 compose to the identity. -/
 @[reassoc (attr := simp)]
 lemma inv_hom_id_f {K L : HomologicalComplex C c} (e : K ≅ L) (i : ι) :
-    e.inv.f i ≫ e.hom.f i = 𝟙 _ := by
-  rw [← comp_f, e.inv_hom_id, id_f]
+    e.inv.f i ≫ e.hom.f i = 𝟙 _ :=
+  f_comp_f_of_comp_eq_id e.inv_hom_id i
 
 /-- Homological complexes have the coproducts that the underlying category has. They are
 computed degreewise. -/
@@ -309,6 +338,56 @@ namespace HomologicalComplex
 variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C] {ι : Type*}
   {c : ComplexShape ι} {K : HomologicalComplex C c}
 
+section Map
+
+variable {L M : HomologicalComplex C c} (φ : K ⟶ L) (ψ : L ⟶ M) (i j : ι)
+  [K.HasHomology i] [K.HasHomology j] [L.HasHomology i] [L.HasHomology j]
+  [M.HasHomology i] [M.HasHomology j]
+
+/-- The morphism from `Zᵢ(K) ⟶ Kᵢ ⟶ Zⱼ(K)` to `Zᵢ(L) ⟶ Lᵢ ⟶ Zⱼ(L)` induced by a morphism of
+complexes `φ : K ⟶ L`: it is `φ` in degree `i` on the middle terms, and the maps induced by `φ` on
+cycles on the outer terms.
+
+By `HomologicalComplex.cyclesShortComplex_def`, the two short complexes are
+`K.cyclesShortComplex i j` and `L.cyclesShortComplex i j`. They are written out here, as in
+`HomologicalComplex.shortExact_mk_iCycles_toCycles`, so that their terms are the cycles and the
+terms of `K` and `L` themselves. -/
+noncomputable def cyclesShortComplexMap :
+    ShortComplex.mk (K.iCycles i) (K.toCycles i j) (K.iCycles_toCycles i j) ⟶
+      ShortComplex.mk (L.iCycles i) (L.toCycles i j) (L.iCycles_toCycles i j) where
+  τ₁ := cyclesMap φ i
+  τ₂ := φ.f i
+  τ₃ := cyclesMap φ j
+  comm₁₂ := cyclesMap_i φ i
+  comm₂₃ := (toCycles_cyclesMap φ i j).symm
+
+/-- On the first terms, the induced morphism is the map on the cycles in degree `i`. -/
+@[simp]
+lemma cyclesShortComplexMap_τ₁ : (cyclesShortComplexMap φ i j).τ₁ = cyclesMap φ i := (rfl)
+
+/-- On the middle terms, the induced morphism is the given morphism in degree `i`. -/
+@[simp]
+lemma cyclesShortComplexMap_τ₂ : (cyclesShortComplexMap φ i j).τ₂ = φ.f i := (rfl)
+
+/-- On the last terms, the induced morphism is the map on the cycles in degree `j`. -/
+@[simp]
+lemma cyclesShortComplexMap_τ₃ : (cyclesShortComplexMap φ i j).τ₃ = cyclesMap φ j := (rfl)
+
+variable (K) in
+/-- The identity induces the identity. -/
+@[simp]
+lemma cyclesShortComplexMap_id : cyclesShortComplexMap (𝟙 K) i j = 𝟙 _ := by
+  ext <;> simp
+
+/-- A composite induces the composite of the induced morphisms. -/
+@[simp, reassoc]
+lemma cyclesShortComplexMap_comp :
+    cyclesShortComplexMap (φ ≫ ψ) i j =
+      cyclesShortComplexMap φ i j ≫ cyclesShortComplexMap ψ i j := by
+  ext <;> simp [cyclesMap_comp]
+
+end Map
+
 variable (K) in
 /-- The sequence `Zᵢ ⟶ Kᵢ ⟶ Zⱼ` of the cycles of a complex `K` is exact when `j` is the degree
 following `i`: the cycles in degree `i` are the kernel of the differential. -/
@@ -404,16 +483,22 @@ lemma shortExact_mk_fromOpcycles_pOpcycles (i j : ι) [K.HasHomology i] [K.HasHo
   exact (ShortComplex.shortExact_of_iso e.symm
     (K.op.cyclesShortComplex_shortExact j i hij hK.op)).unop
 
+/-- Let `K` be a complex exact in degree `j`, and let `i` be the preceding degree. If the
+differential `Kᵢ ⟶ Kⱼ` is a monomorphism, the map `Kᵢ ⟶ Zⱼ` it induces is an isomorphism. -/
+lemma isIso_toCycles_of_mono_d [Balanced C] {i j : ι}
+    [K.HasHomology j] (hK : K.ExactAt j) (hij : c.prev j = i) [Mono (K.d i j)] :
+    IsIso (K.toCycles i j) :=
+  have := epi_toCycles_of_exactAt hK hij
+  have := mono_of_mono_fac (K.toCycles_i i j)
+  isIso_of_mono_of_epi _
+
 /-- The map `Kᵢ ⟶ Zⱼ(K)` onto the cycles is an isomorphism when `i` and `j` are adjacent, `K` is
 exact in degree `j` and the cycles of `K` in degree `i` vanish. -/
 lemma isIso_toCycles_of_isZero_cycles [Balanced C] {i j : ι} [K.HasHomology i] [K.HasHomology j]
     (hij : c.Rel i j) (hK : K.ExactAt j) (hZ : IsZero (K.cycles i)) :
     IsIso (K.toCycles i j) := by
-  have := epi_toCycles_of_exactAt hK (c.prev_eq' hij)
-  have := Preadditive.mono_of_isZero_kernel' _
-    (isKernelOfComp (K.iCycles j) (K.d i j) (K.cyclesIsKernel i j (c.next_eq' hij))
-      (K.iCycles_toCycles i j) (K.toCycles_i i j)) hZ
-  exact isIso_of_mono_of_epi _
+  have := Preadditive.mono_of_isZero_kernel' _ (K.cyclesIsKernel i j (c.next_eq' hij)) hZ
+  exact isIso_toCycles_of_mono_d hK (c.prev_eq' hij)
 
 /-- The cycle sequence `Zᵢ(K) ⟶ Kᵢ ⟶ Zⱼ(K)`, with its outer terms replaced along isomorphisms
 `X ≅ Zᵢ(K)` and `Zⱼ(K) ≅ Y`, is short exact when `i` and `j` are adjacent and `K` is exact in
@@ -747,6 +832,17 @@ theorem Acyclic.map {D : Type*} [Category* D] [HasZeroMorphisms D]
     ((F.mapHomologicalComplex c).obj K).Acyclic :=
   fun i ↦ (hK i).map F
 
+/-- A functor that preserves the left homology of `K` in degree `i` preserves the cokernel of the
+boundaries `K.toCycles (c.prev i) i`. -/
+-- Not an instance: for `F = tensorRight M` on modules it sends the instance search, which finds the
+-- colimits preserved by a left adjoint, into the homology API until the search times out.
+theorem preservesColimit_parallelPair_toCycles {D : Type*} [Category* D] [HasZeroMorphisms D]
+    (K : HomologicalComplex C c) (i : ι) [K.HasHomology i] (F : C ⥤ D) [F.PreservesZeroMorphisms]
+    [F.PreservesLeftHomologyOf (K.sc i)] :
+    PreservesColimit (parallelPair (K.toCycles (c.prev i) i) 0) F :=
+  -- `K.toCycles (c.prev i) i` is the map `f'` of the chosen left homology data of `K.sc i`
+  ShortComplex.LeftHomologyData.IsPreservedBy.f' (h := (K.sc i).leftHomologyData) (F := F)
+
 end HomologicalComplex
 
 namespace CategoryTheory.Functor
@@ -758,6 +854,15 @@ theorem mapHomologicalComplex_obj_exactAt_iff {C D ι : Type*} [Category* C] [Ca
     [F.PreservesZeroMorphisms] (K : HomologicalComplex C c) (i : ι) :
     ((F.mapHomologicalComplex c).obj K).ExactAt i ↔ ((K.sc i).map F).Exact :=
   Iff.rfl
+
+/-- A faithful functor which preserves homology preserves and reflects acyclicity of complexes. -/
+@[simp]
+theorem mapHomologicalComplex_obj_acyclic_iff {C D ι : Type*} [Category* C] [Category* D]
+    [HasZeroMorphisms C] [HasZeroMorphisms D] {c : ComplexShape ι} (F : C ⥤ D)
+    [F.PreservesZeroMorphisms] [F.PreservesHomology] [F.Faithful] {K : HomologicalComplex C c}
+    [∀ i, K.HasHomology i] : ((F.mapHomologicalComplex c).obj K).Acyclic ↔ K.Acyclic :=
+  forall_congr' fun i ↦
+    (F.mapHomologicalComplex_obj_exactAt_iff K i).trans ((K.sc i).exact_map_iff_of_faithful F)
 
 section HomologyFunctorIso
 

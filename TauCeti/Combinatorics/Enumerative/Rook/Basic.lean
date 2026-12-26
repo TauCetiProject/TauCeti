@@ -38,6 +38,8 @@ the number of permutations whose graph meets a given board in a given number of 
   `Finset.rookPolynomial_eq_add_X_mul` is its polynomial form.
 * `Finset.rookNumber_succ_eq_add_sum_row`, `Finset.rookNumber_succ_eq_add_sum_column`: the row and
   column recurrences, according to which cell of a given row or column is used, if any.
+* `Finset.rookNumber_succ_add_mul_eq_of_column`, `Finset.rookNumber_succ_add_mul_eq_of_row`: their
+  closed forms for a column which meets every row of the board, or a row which meets every column.
 * `Finset.rookNumber_product`: a rectangle with `m` rows and `n` columns has
   `r_k = C(m, k) C(n, k) k!`.
 * `Finset.rookPolynomial_union`: the rook polynomial is multiplicative on boards which share no row
@@ -286,6 +288,84 @@ theorem rookNumber_succ_eq_add_sum_column (B : Finset (α × β)) (b : β) (k : 
     Equiv.coe_toEmbedding, Equiv.prodComm_apply, Prod.fst_swap, Prod.snd_swap]
   exact congrArg _ <| sum_congr rfl fun c _ ↦
     congrArg (rookNumber · k) (filter_congr fun d _ ↦ and_comm)
+
+omit [DecidableEq β] in
+/-- Deleting each row in turn: if `s` contains every row that `B` meets, then each placement of `k`
+nonattacking rooks on `B` survives the deletion of the `#s - k` rows of `s` that it does not use.
+The identity is stated without subtraction. -/
+theorem sum_rookNumber_filter_fst_ne_add (B : Finset (α × β)) {s : Finset α}
+    (hs : ∀ c ∈ B, c.1 ∈ s) (k : ℕ) :
+    ∑ a ∈ s, {d ∈ B | d.1 ≠ a}.rookNumber k + k * B.rookNumber k = #s * B.rookNumber k := by
+  classical
+  -- Count the pairs of a placement and a row of `s` that it does not use.
+  have hrow (a : α) : {d ∈ B | d.1 ≠ a}.rookNumber k =
+      ∑ C ∈ B.powersetCard k with C.IsNonattacking, if a ∉ C.image Prod.fst then 1 else 0 := by
+    rw [rookNumber_eq_card_filter, ← card_filter, filter_filter]
+    congr 1
+    ext C
+    simp only [mem_filter, mem_powersetCard, subset_iff, mem_image]
+    grind
+  have hplacement : ∀ C ∈ {C ∈ B.powersetCard k | C.IsNonattacking},
+      (∑ a ∈ s, if a ∉ C.image Prod.fst then 1 else 0) + k = #s := by
+    intro C hC
+    obtain ⟨hC, hna⟩ := mem_filter.1 hC
+    obtain ⟨hCB, rfl⟩ := mem_powersetCard.1 hC
+    rw [← card_filter, filter_notMem_eq_sdiff, ← card_image_of_injOn hna.injOn_fst]
+    exact card_sdiff_add_card_eq_card (image_subset_iff.2 fun c hc ↦ hs c (hCB hc))
+  simp only [hrow]
+  rw [sum_comm, rookNumber_eq_card_filter, mul_comm k, ← smul_eq_mul, ← sum_const,
+    ← sum_add_distrib, sum_congr rfl hplacement, sum_const, smul_eq_mul, mul_comm]
+
+omit [DecidableEq α] in
+/-- Deleting each column in turn: if `t` contains every column that `B` meets, then each placement
+of `k` nonattacking rooks on `B` survives the deletion of the `#t - k` columns of `t` that it does
+not use. The identity is stated without subtraction. -/
+theorem sum_rookNumber_filter_snd_ne_add (B : Finset (α × β)) {t : Finset β}
+    (ht : ∀ c ∈ B, c.2 ∈ t) (k : ℕ) :
+    ∑ b ∈ t, {d ∈ B | d.2 ≠ b}.rookNumber k + k * B.rookNumber k = #t * B.rookNumber k := by
+  have h := sum_rookNumber_filter_fst_ne_add (B.map (Equiv.prodComm α β).toEmbedding) (s := t)
+    (by simpa using fun b a hab ↦ ht (a, b) hab) k
+  have hfilter (b : β) : {d ∈ B.map (Equiv.prodComm α β).toEmbedding | d.1 ≠ b} =
+      {d ∈ B | d.2 ≠ b}.map (Equiv.prodComm α β).toEmbedding := by
+    ext ⟨b', a'⟩
+    simp [and_comm]
+  simpa only [hfilter, rookNumber_map_prodComm] using h
+
+/-- The column recurrence for a full column: if the column `b` of `B` has a cell in every row that
+`B` meets, then `k` nonattacking rooks outside that column leave all but `k` of its cells free. The
+identity is stated without subtraction. -/
+theorem rookNumber_succ_add_mul_eq_of_column (B : Finset (α × β)) {b : β}
+    (hb : ∀ c ∈ B, (c.1, b) ∈ B) (k : ℕ) :
+    B.rookNumber (k + 1) + k * {d ∈ B | d.2 ≠ b}.rookNumber k =
+      {d ∈ B | d.2 ≠ b}.rookNumber (k + 1) +
+        #(B.image Prod.fst) * {d ∈ B | d.2 ≠ b}.rookNumber k := by
+  have hcolumn : {c ∈ B | c.2 = b} = B.image Prod.fst ×ˢ {b} := by
+    ext ⟨a, b'⟩
+    simp only [mem_filter, mem_product, mem_image, mem_singleton, Prod.exists, exists_and_right,
+      exists_eq_right]
+    exact ⟨fun h ↦ ⟨⟨b', h.1⟩, h.2⟩, fun ⟨⟨b'', h⟩, hb'⟩ ↦ ⟨hb' ▸ hb _ h, hb'⟩⟩
+  rw [rookNumber_succ_eq_add_sum_column B b, hcolumn, sum_product, add_assoc,
+    ← sum_rookNumber_filter_fst_ne_add {d ∈ B | d.2 ≠ b}
+      (fun c hc ↦ mem_image_of_mem _ (mem_filter.1 hc).1)]
+  simp only [sum_singleton, filter_filter, and_comm]
+
+/-- The row recurrence for a full row: if the row `a` of `B` has a cell in every column that `B`
+meets, then `k` nonattacking rooks outside that row leave all but `k` of its cells free. The
+identity is stated without subtraction. -/
+theorem rookNumber_succ_add_mul_eq_of_row (B : Finset (α × β)) {a : α}
+    (ha : ∀ c ∈ B, (a, c.2) ∈ B) (k : ℕ) :
+    B.rookNumber (k + 1) + k * {d ∈ B | d.1 ≠ a}.rookNumber k =
+      {d ∈ B | d.1 ≠ a}.rookNumber (k + 1) +
+        #(B.image Prod.snd) * {d ∈ B | d.1 ≠ a}.rookNumber k := by
+  have h := rookNumber_succ_add_mul_eq_of_column (B.map (Equiv.prodComm α β).toEmbedding) (b := a)
+    (by simpa using fun b a' hab ↦ ha (a', b) hab) k
+  have hfilter : {d ∈ B.map (Equiv.prodComm α β).toEmbedding | d.2 ≠ a} =
+      {d ∈ B | d.1 ≠ a}.map (Equiv.prodComm α β).toEmbedding := by
+    ext ⟨b', a'⟩
+    simp [and_comm]
+  have himage : (B.map (Equiv.prodComm α β).toEmbedding).image Prod.fst = B.image Prod.snd := by
+    simp [map_eq_image, image_image, Function.comp_def]
+  simpa only [hfilter, himage, rookNumber_map_prodComm] using h
 
 end Recurrence
 

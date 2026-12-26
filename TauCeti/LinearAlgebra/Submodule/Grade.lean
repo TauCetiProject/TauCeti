@@ -8,7 +8,7 @@ module
 public import Mathlib.Data.Set.Card
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.Order.Grade
-import TauCeti.LinearAlgebra.Submodule.CovBy
+import TauCeti.LinearAlgebra.Dimension.CovBy
 import TauCeti.Order.Grade.MaxChain
 
 /-!
@@ -33,7 +33,7 @@ infinite, whereas in a poset graded by `ℕ` with a greatest element every chain
 ## References
 
 * R. P. Stanley, *Enumerative Combinatorics*, Volume 1, second edition, Cambridge University Press,
-  2012, §3.1, p. 281, and §3.3, p. 287.
+  2012, §3.1 and §3.3.
 * The results are adapted from `isGradedOfRank_submodule` and `posetRank_submodule` in
   `EnumerativeCombinatorics/Poset/RankExamples.lean` by Colin Defant in
   [AxiomMath/EnumerativeCombinatorics](https://github.com/AxiomMath/EnumerativeCombinatorics),
@@ -52,7 +52,7 @@ noncomputable instance instGradeMinOrderNat : GradeMinOrder ℕ (Submodule K V) 
   grade W := Module.finrank K W
   grade_strictMono := finrank_strictMono
   covBy_grade {_ _} h := by
-    rw [(covBy_iff_finrank_eq_add_one.1 h).2]
+    rw [(covBy_iff_le_and_finrank_eq_add_one.1 h).2]
     exact Order.covBy_add_one _
   isMin_grade W hW := by
     rw [hW.eq_bot, finrank_bot]

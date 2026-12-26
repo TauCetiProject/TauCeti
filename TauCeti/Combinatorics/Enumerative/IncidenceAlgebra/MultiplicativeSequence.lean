@@ -5,8 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Submonoid.Defs
 public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
 public import TauCeti.Order.Partition.Refinement
+import Mathlib.Algebra.Group.Pi.Units
+import Mathlib.Tactic.LinearCombination
+import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Units
+import TauCeti.Order.Partition.Equiv
+import TauCeti.Order.Partition.Icc
 
 /-!
 # Multiplicative sequences of incidence functions on the partition lattices
@@ -20,10 +26,16 @@ function `f` with
 
 This file defines multiplicative sequences and shows that they correspond to the functions `f` on
 the positive integers: every `f` comes from exactly one sequence `F`, and `f(n) = F_n(⊥, ⊤)` for
-`n ≠ 0`, while `f(0)` plays no role. The zeta functions and the identity are multiplicative. The
-convolution `F * G` of two multiplicative sequences has, for `n ≠ 0`, the value
-`∑_π g(#π) ∏_{B ∈ π} f(#B)` at `(⊥, ⊤)`, which is the combinatorial form of the composition of
-exponential generating functions.
+`n ≠ 0`, while `f(0)` plays no role. The zeta functions and the identity are multiplicative.
+
+The convolution `F * G` of a sequence `F` multiplicative with `f` and a sequence `G` multiplicative
+with `g` is multiplicative with `h(n) = ∑_{π ∈ Π_n} g(#π) ∏_{B ∈ π} f(#B)`, which is the
+combinatorial form of the composition of exponential generating functions. The proof splits a sum
+over an interval `[σ, π]` into a product over the parts of `π` with the interval decomposition
+`Finpartition.iccOrderIso`. So the multiplicative sequences form a submonoid. Over a commutative
+ring, a sequence multiplicative with `f` is a unit exactly when `f(1)` is a unit, and the inverse of
+a multiplicative sequence is multiplicative; in particular the Möbius functions of the partition
+lattices form a multiplicative sequence.
 
 ## Main definitions
 
@@ -31,6 +43,8 @@ exponential generating functions.
   componentwise operations.
 * `TauCeti.PartitionIncidence.IsMultiplicativeWith`: `F` is multiplicative with the function `f`.
 * `TauCeti.PartitionIncidence.IsMultiplicative`: `F` is multiplicative with some function.
+* `TauCeti.PartitionIncidence.multiplicativeSubmonoid R`: the submonoid of multiplicative
+  sequences.
 
 ## Main results
 
@@ -41,13 +55,19 @@ exponential generating functions.
 * `TauCeti.PartitionIncidence.isMultiplicativeWith_zeta` and
   `TauCeti.PartitionIncidence.isMultiplicativeWith_one`: the zeta functions are multiplicative with
   the constant `1`, and the identity is multiplicative with `n ↦ [n = 1]`.
-* `TauCeti.PartitionIncidence.IsMultiplicativeWith.mul_apply_bot_top_eq_sum`: the values of a
-  convolution at `(⊥, ⊤)` for `n ≠ 0`.
+* `TauCeti.PartitionIncidence.IsMultiplicativeWith.mul`: the convolution of multiplicative
+  sequences is multiplicative, with the composition law above.
+* `TauCeti.PartitionIncidence.IsMultiplicativeWith.isUnit_iff`: a sequence multiplicative with `f`
+  is a unit exactly when `f(1)` is a unit.
+* `TauCeti.PartitionIncidence.IsMultiplicative.of_mul_eq_one`: a right inverse of a multiplicative
+  sequence is multiplicative.
+* `TauCeti.PartitionIncidence.isMultiplicative_mu`: the Möbius functions of the partition lattices
+  form a multiplicative sequence.
 
 ## References
 
 * R. P. Stanley, *Enumerative Combinatorics, Volume 2*, Section 5.1, the discussion of
-  multiplicative functions around Lemma 5.1.10.
+  multiplicative functions around Lemma 5.1.10, and Proposition 5.1.12.
 * P. Doubilet, G.-C. Rota and R. Stanley, *On the foundations of combinatorial theory VI. The idea
   of generating function*, Section 5.2.
 * The definitions and proofs are adapted from
@@ -56,9 +76,13 @@ exponential generating functions.
   and `IsPartitionMultiplicative` in `EnumerativeCombinatorics/Definitions.lean`, and
   `IsPartitionMultiplicativeWith.apply_bot`, `IsPartitionMultiplicativeWith.apply_top`,
   `IsPartitionMultiplicativeWith.apply_bot_top`, `IsPartitionMultiplicativeWith.eq`,
-  `multiplicativeOfFun`, `isPartitionMultiplicativeWith_zeta`, `isPartitionMultiplicativeWith_one`
-  and `mul_apply_bot_top_eq_sum` in
-  `EnumerativeCombinatorics/ExponentialFormula/MultiplicativeFunction.lean`.
+  `multiplicativeOfFun`, `isPartitionMultiplicativeWith_zeta` and
+  `isPartitionMultiplicativeWith_one` in
+  `EnumerativeCombinatorics/ExponentialFormula/MultiplicativeFunction.lean`. The proof of the
+  composition law follows `mul_apply_bot_top_eq_sum`, `blockWeight`,
+  `apply_mul_apply_eq_prod_blockWeight` and `isPartitionMultiplicativeWith_mul`, and the proof
+  that inverses are multiplicative follows `multiplicativeInvFun`, `sum_eq_apply_bot_add` and
+  `isPartitionMultiplicative_inv`, in the same file.
 -/
 
 public section
@@ -192,15 +216,146 @@ theorem isMultiplicativeWith_one :
 
 end CommMonoidWithZero
 
-/-- For `n ≠ 0`, the value at `(⊥, ⊤)` of the convolution of two multiplicative sequences, as a sum
-over all set partitions of `Fin n`. -/
-theorem IsMultiplicativeWith.mul_apply_bot_top_eq_sum [CommSemiring R]
-    {F G : PartitionIncidence R} {f g : ℕ → R} {n : ℕ} (hF : F.IsMultiplicativeWith f)
-    (hG : G.IsMultiplicativeWith g) (hn : n ≠ 0) :
-    (F * G) n ⊥ ⊤ =
-      ∑ π : Finpartition (univ : Finset (Fin n)), g #π.parts * ∏ B ∈ π.parts, f #B := by
-  rw [Pi.mul_apply, IncidenceAlgebra.mul_apply, Icc_bot, Iic_top]
-  exact sum_congr rfl fun π _ ↦ by rw [hF.apply_bot, hG.apply_top hn, mul_comm]
+section CommSemiring
+
+variable [CommSemiring R] {F G : PartitionIncidence R} {f g : ℕ → R}
+
+/-- The summand `g(#t) ∏_{u ∈ t} f(#u)` is a function of the multiset of sizes of the members of
+`t`. -/
+private theorem mul_prod_card_eq {γ : Type*} (f g : ℕ → R) (t : Finset (Finset γ)) :
+    g #t * ∏ u ∈ t, f #u = g (Multiset.card (t.val.map card)) * ((t.val.map card).map f).prod := by
+  rw [Multiset.card_map, Multiset.map_map, prod_eq_multiset_prod, card_val, Function.comp_def]
+
+/-- A sum over the partitions `ρ` of a finset `s` of `g(#ρ) ∏_{u ∈ ρ} f(#u)` is the same sum over
+the partitions of `Fin #s`. -/
+private theorem sum_finpartition_eq_sum_fin {β : Type*} [DecidableEq β] (f g : ℕ → R)
+    (s : Finset β) :
+    ∑ ρ : Finpartition s, g #ρ.parts * ∏ u ∈ ρ.parts, f #u =
+      ∑ π : Finpartition (univ : Finset (Fin #s)), g #π.parts * ∏ B ∈ π.parts, f #B := by
+  simp only [mul_prod_card_eq]
+  exact sum_finpartition_eq_of_card_eq (card_fin _).symm
+    fun m ↦ g (Multiset.card m) * (m.map f).prod
+
+/-- **The composition law** (Stanley, EC2, Lemma 5.1.10). If `F` is multiplicative with `f` and
+`G` with `g`, then the convolution `F * G` is multiplicative with
+`h(n) = ∑_{π ∈ Π_n} g(#π) ∏_{B ∈ π} f(#B)`. -/
+theorem IsMultiplicativeWith.mul (hF : F.IsMultiplicativeWith f) (hG : G.IsMultiplicativeWith g) :
+    (F * G).IsMultiplicativeWith fun n ↦
+      ∑ π : Finpartition (univ : Finset (Fin n)), g #π.parts * ∏ B ∈ π.parts, f #B where
+  apply_of_le n σ π h := by
+    set e := Finpartition.iccOrderIso h
+    -- The summand at `T ∈ [σ, π]` is a product over the parts `b` of `π` of a function of the
+    -- partition `e T b` of the parts of `σ` below `b`.
+    have hsummand (T : Set.Icc σ π) : F n σ T * G n T π =
+        ∏ b : π.parts, (g #(e T b).parts * ∏ u ∈ (e T b).parts, f #u) := by
+      rw [hF.apply_of_le T.property.1, hG.apply_of_le T.property.2, prod_mul_distrib,
+        ← Finpartition.prod_prod_filter_le T.property.2, ← prod_mul_distrib, ← prod_coe_sort,
+        ← prod_mul_distrib]
+      refine prod_congr rfl fun b _ ↦ ?_
+      rw [Finpartition.card_parts_iccOrderIso_apply, Finpartition.parts_iccOrderIso_apply,
+        prod_image, mul_comm]
+      exact (Finpartition.injOn_filter_le T.property.1).mono (coe_subset.2 (filter_subset _ _))
+    -- Through `e`, the sum over `[σ, π]` is a sum over families, which factors.
+    rw [Pi.mul_apply, IncidenceAlgebra.mul_apply,
+      sum_subtype (p := (· ∈ Set.Icc σ π)) (F := inferInstance) _ fun _ ↦ mem_Icc]
+    simp only [hsummand]
+    refine (e.toEquiv.sum_comp
+      fun S ↦ ∏ b : π.parts, (g #(S b).parts * ∏ u ∈ (S b).parts, f #u)).trans ?_
+    refine (Fintype.prod_sum fun (b : π.parts) (ρ : Finpartition {c ∈ σ.parts | c ≤ b.val}) ↦
+      g #ρ.parts * ∏ u ∈ ρ.parts, f #u).symm.trans ?_
+    rw [← prod_coe_sort π.parts]
+    exact prod_congr rfl fun b _ ↦ sum_finpartition_eq_sum_fin f g _
+
+/-- The convolution of two multiplicative sequences is multiplicative. -/
+theorem IsMultiplicative.mul (hF : F.IsMultiplicative) (hG : G.IsMultiplicative) :
+    (F * G).IsMultiplicative :=
+  let ⟨_, hf⟩ := hF
+  let ⟨_, hg⟩ := hG
+  (hf.mul hg).isMultiplicative
+
+variable (R) in
+/-- The submonoid of the multiplicative sequences. -/
+def multiplicativeSubmonoid : Submonoid (PartitionIncidence R) where
+  carrier := {F | F.IsMultiplicative}
+  mul_mem' := IsMultiplicative.mul
+  one_mem' := isMultiplicativeWith_one.isMultiplicative
+
+@[simp]
+theorem mem_multiplicativeSubmonoid : F ∈ multiplicativeSubmonoid R ↔ F.IsMultiplicative :=
+  Iff.rfl
+
+end CommSemiring
+
+section CommRing
+
+variable [CommRing R] {F G : PartitionIncidence R} {f : ℕ → R}
+
+/-- **Units.** A sequence that is multiplicative with `f` is a unit exactly when `f(1)` is a
+unit. -/
+theorem IsMultiplicativeWith.isUnit_iff (hF : F.IsMultiplicativeWith f) :
+    IsUnit F ↔ IsUnit (f 1) := by
+  simp only [Pi.isUnit_iff, IncidenceAlgebra.isUnit_iff_forall_isUnit_apply_self, hF.apply_self]
+  refine ⟨fun h ↦ ?_, fun h _ _ ↦ h.pow _⟩
+  simpa using h 1 ⊥
+
+/-- The values of the function of a right inverse of a sequence multiplicative with `f`, given a
+right inverse `v` of `f(1)`: `g(n) = vⁿ ([n = 1] - ∑ g(#π) ∏_{B ∈ π} f(#B))`, the sum over the
+partitions `π` of `Fin n` with fewer than `n` parts, that is, other than `⊥`. -/
+private def invFun (f : ℕ → R) (v : R) (n : ℕ) : R :=
+  v ^ n * ((if n = 1 then 1 else 0) -
+    ∑ π ∈ ({π : Finpartition (univ : Finset (Fin n)) | #π.parts < n} : Finset _).attach,
+      have : #π.val.parts < n := (mem_filter.1 π.property).2
+      invFun f v #π.val.parts * ∏ B ∈ π.val.parts, f #B)
+termination_by n
+
+private theorem invFun_eq (f : ℕ → R) (v : R) (n : ℕ) :
+    invFun f v n = v ^ n * ((if n = 1 then 1 else 0) -
+      ∑ π : Finpartition (univ : Finset (Fin n)) with #π.parts < n,
+        invFun f v #π.parts * ∏ B ∈ π.parts, f #B) := by
+  rw [invFun, sum_attach _ fun π : Finpartition (univ : Finset (Fin n)) ↦
+    invFun f v #π.parts * ∏ B ∈ π.parts, f #B]
+
+/-- The function `invFun f v` solves the composition law for the identity: the convolution of a
+sequence multiplicative with `f` and the sequence multiplicative with `invFun f v` is the
+identity. -/
+private theorem sum_invFun {v : R} (hv : f 1 * v = 1) (n : ℕ) :
+    ∑ π : Finpartition (univ : Finset (Fin n)), invFun f v #π.parts * ∏ B ∈ π.parts, f #B =
+      if n = 1 then 1 else 0 := by
+  have hbot : ({π : Finpartition (univ : Finset (Fin n)) | ¬#π.parts < n} : Finset _) = {⊥} := by
+    ext π
+    simp only [mem_filter, mem_univ, true_and, mem_singleton, not_lt]
+    refine ⟨fun h ↦ (Finpartition.eq_of_le_of_card_parts_le bot_le ?_).symm, fun h ↦ by simp [h]⟩
+    simpa [Finpartition.card_bot] using h
+  have hprod : ∏ B ∈ (⊥ : Finpartition (univ : Finset (Fin n))).parts, f #B = f 1 ^ n := by simp
+  have hpow : (v * f 1) ^ n = 1 := by rw [mul_comm, hv, one_pow]
+  rw [← sum_filter_add_sum_filter_not _ fun π ↦ #π.parts < n, hbot, sum_singleton,
+    invFun_eq f v #(⊥ : Finpartition (univ : Finset (Fin n))).parts, Finpartition.card_bot,
+    card_fin, hprod]
+  linear_combination ((if n = 1 then 1 else 0) -
+    ∑ π : Finpartition (univ : Finset (Fin n)) with #π.parts < n,
+      invFun f v #π.parts * ∏ B ∈ π.parts, f #B) * hpow
+
+/-- **Inverses** (Stanley, EC2, Proposition 5.1.12). A right inverse of a multiplicative sequence is
+multiplicative. -/
+theorem IsMultiplicative.of_mul_eq_one (hF : F.IsMultiplicative) (h : F * G = 1) :
+    G.IsMultiplicative := by
+  obtain ⟨f, hf⟩ := hF
+  have hdiag : f 1 * G 1 ⊥ ⊥ = 1 := by
+    have := (IncidenceAlgebra.mul_eq_one_iff.1 (congrFun h 1)).1 ⊥
+    rwa [hf.apply_self, Finpartition.card_bot, card_fin, pow_one] at this
+  obtain ⟨G', hG'⟩ := (existsUnique_isMultiplicativeWith (invFun f (G 1 ⊥ ⊥))).exists
+  have hFG' : F * G' = 1 := ((hf.mul hG').isMultiplicativeWith_iff.2 fun n _ ↦
+    sum_invFun hdiag n).unique isMultiplicativeWith_one
+  have hu : IsUnit F := hf.isUnit_iff.2 (IsUnit.of_mul_eq_one _ hdiag)
+  exact hu.mul_left_cancel (h.trans hFG'.symm) ▸ hG'.isMultiplicative
+
+/-- The Möbius functions of the partition lattices form a multiplicative sequence. -/
+theorem isMultiplicative_mu :
+    IsMultiplicative (fun _ ↦ IncidenceAlgebra.mu R : PartitionIncidence R) :=
+  isMultiplicativeWith_zeta.isMultiplicative.of_mul_eq_one <|
+    funext fun _ ↦ IncidenceAlgebra.zeta_mul_mu
+
+end CommRing
 
 end PartitionIncidence
 

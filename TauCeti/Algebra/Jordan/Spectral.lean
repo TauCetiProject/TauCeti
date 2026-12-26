@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Polynomial.Smeval.Spectral
 import Mathlib.Algebra.Module.Torsion.Field
 import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.Algebra.BigOperators.Finset.Filter
+import TauCeti.Algebra.Group.Action.Basic
 import TauCeti.Algebra.Polynomial.Roots
 
 /-!
@@ -39,8 +40,10 @@ when the coefficients are distinct. This gives uniqueness without any Jordan ide
 
 In a finite-dimensional formally real Jordan algebra over a real closed field, the minimal
 polynomial splits and is squarefree. Evaluating the Lagrange basis at the element constructs
-its complete system (`spectralResolution`). The interpolation and uniqueness results
-(`TauCeti.Jordan.IsCompleteSystem.npowRec_sum_smul`,
+its complete system (`spectralResolution`). In particular, if `0` and `1` are the only
+idempotents, every element is a scalar multiple of `1`
+(`TauCeti.Jordan.span_singleton_one_eq_top_of_forall_isIdempotentElem`). The interpolation
+and uniqueness results (`TauCeti.Jordan.IsCompleteSystem.npowRec_sum_smul`,
 `TauCeti.Jordan.IsCompleteSystem.smeval_sum_smul`,
 `TauCeti.Jordan.IsCompleteSystem.smeval_lagrangeBasis_sum_smul`, `spectralResolution_unique`)
 use `npowRec` in `Polynomial.smeval`, so they require no global power instance. The
@@ -109,6 +112,14 @@ theorem mul_eq [DecidableEq ι] (hp : IsCompleteSystem p) (i j : ι) :
   · rw [hij, (hp.isIdempotentElem j).eq]
   · exact hp.orthogonal hij
 
+/-- Any partial sum of a complete system is idempotent. -/
+theorem isIdempotentElem_sum (hp : IsCompleteSystem p) (S : Finset ι) :
+    IsIdempotentElem (∑ i ∈ S, p i) := by
+  classical
+  rw [IsIdempotentElem, Finset.sum_mul_sum]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  simp [hp.mul_eq, hi]
+
 section Multiplication
 
 variable {R : Type*} [Semiring R] [Module R J] [SMulCommClass R J J]
@@ -133,6 +144,12 @@ theorem sum_smul_mul [IsScalarTower R J J] (hp : IsCompleteSystem p) (a : ι →
 theorem sum_smul_mul_sum_smul [IsScalarTower R J J] (hp : IsCompleteSystem p) (a b : ι → R) :
     (∑ i, a i • p i) * ∑ i, b i • p i = ∑ i, (a i * b i) • p i := by
   simp [Finset.sum_mul, smul_mul_assoc, hp.mul_sum_smul, mul_smul]
+
+/-- For a complete system, the left multiplication operators sum to the identity. -/
+theorem sum_mulLeft_eq_id (hp : IsCompleteSystem p) :
+    ∑ i, LinearMap.mulLeft R (p i) = LinearMap.id := by
+  ext x
+  simp [← Finset.sum_mul, hp.sum_eq_one]
 
 end Multiplication
 
@@ -427,5 +444,18 @@ theorem spectralResolution (K : Type*) [Field K] [IsRealClosed K] {A : Type*}
   have h := NatPowAssoc.smevalRingHom_eq_sum_lagrangeBasis x hs hq X
   rw [← Finset.sum_coe_sort, ← Equiv.sum_comp e] at h
   simpa only [NatPowAssoc.smevalRingHom_X, eval_X, Function.comp_apply] using h
+
+/-- In a finite-dimensional formally real Jordan algebra over a real closed field whose only
+idempotents are `0` and `1`, every element is a scalar multiple of `1`. -/
+theorem span_singleton_one_eq_top_of_forall_isIdempotentElem (K : Type*) [Field K]
+    [IsRealClosed K] {A : Type*} [NonAssocCommRing A] [Module K A] [SMulCommClass K A A]
+    [IsCommJordan A] [Module.Finite K A] [IsFormallyReal A]
+    (h : ∀ p : A, IsIdempotentElem p → p = 0 ∨ p = 1) : K ∙ (1 : A) = ⊤ := by
+  have := IsScalarTower.of_commMagma K A
+  refine eq_top_iff.mpr fun x _ ↦ ?_
+  obtain ⟨n, p, a, hp, -, rfl⟩ := spectralResolution K x
+  refine Submodule.sum_mem _ fun i _ ↦ ?_
+  rw [(h _ (hp.isIdempotentElem i)).resolve_left (hp.nonzero i)]
+  exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self 1)
 
 end TauCeti.Jordan

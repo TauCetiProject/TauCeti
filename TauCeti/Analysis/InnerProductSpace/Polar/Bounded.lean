@@ -47,6 +47,9 @@ on `T`.
   and the range of `U` is the closure of the range of `T`.
 * `ContinuousLinearMap.adjoint_polarFactor_comp_polarFactor`,
   `ContinuousLinearMap.polarFactor_comp_adjoint_polarFactor`: the initial and final projections.
+* `ContinuousLinearMap.one_sub_adjoint_polarFactor_comp_polarFactor`,
+  `ContinuousLinearMap.one_sub_polarFactor_comp_adjoint_polarFactor`: the defects `1 - U† U` and
+  `1 - U U†` are the orthogonal projections onto `ker T` and `ker T†`.
 * `ContinuousLinearMap.adjoint_polarFactor_comp_polarFactor_of_injective`,
   `ContinuousLinearMap.polarFactor_comp_adjoint_polarFactor_of_denseRange`: `U` is an isometry
   when `T` is injective, and a coisometry when `T` has dense range.
@@ -163,6 +166,11 @@ theorem adjoint_polarFactor_comp_polarFactor :
     T.polarFactor† ∘L T.polarFactor = T.kerᗮ.starProjection :=
   adjoint_factorThru_comp_factorThru_of_isStarNormal (fun x ↦ (T.norm_modulus_apply x).symm)
     T.isSelfAdjoint_modulus.isStarNormal
+
+/-- The initial defect `1 - U† U` of the polar factor is the orthogonal projection onto `ker T`. -/
+theorem one_sub_adjoint_polarFactor_comp_polarFactor :
+    1 - T.polarFactor† ∘L T.polarFactor = T.ker.starProjection := by
+  rw [adjoint_polarFactor_comp_polarFactor, Submodule.starProjection_orthogonal', sub_sub_cancel]
 
 /-- The range of the polar factor is the closure of the range of `T`. -/
 @[simp]
@@ -363,6 +371,12 @@ theorem polarFactor_comp_eq_comp_polarFactor_of_mem_unitary {T T' : E →L[𝕜]
 theorem polarFactor_zero : (0 : E →L[𝕜] F).polarFactor = 0 :=
   (eq_polarFactor (by simp) fun _ _ ↦ rfl).symm
 
+/-- The polar factor of the identity is the identity. -/
+@[simp]
+theorem polarFactor_one : (1 : E →L[𝕜] E).polarFactor = 1 :=
+  (eq_polarFactor (by rw [isPositive_one.modulus_eq, ← mul_def, mul_one]) fun x hx ↦ by
+    simpa using hx).symm
+
 /-- Scaling an operator by `c` scales its polar factor by the phase `c / ‖c‖`, which is `0` when
 `c = 0`. -/
 @[simp]
@@ -421,6 +435,11 @@ theorem polarFactor_adjoint : (T†).polarFactor = T.polarFactor† := by
     have hy' : y ∈ (T.polarFactor†).ker := by
       rwa [← orthogonal_range, range_polarFactor, Submodule.orthogonal_closure, orthogonal_range]
     exact hy'
+
+/-- The final defect `1 - U U†` of the polar factor is the orthogonal projection onto `ker T†`. -/
+theorem one_sub_polarFactor_comp_adjoint_polarFactor :
+    1 - T.polarFactor ∘L T.polarFactor† = (T†).ker.starProjection := by
+  simpa using (T†).one_sub_adjoint_polarFactor_comp_polarFactor
 
 /-- **Left polar decomposition:** `|T†| U = T`. -/
 @[simp]

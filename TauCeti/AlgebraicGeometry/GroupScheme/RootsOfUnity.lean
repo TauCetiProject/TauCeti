@@ -164,6 +164,16 @@ theorem muSectionPullback_comp (f : S' ⟶ S) (f' : S'' ⟶ S') (ζ : 𝟙_ (Ove
   simp only [muSectionPullback, diagonalizableBaseChangeMap_comp]
   exact Over.sectionsPullback_comp _ _ _ _ ζ
 
+/-- The pullbacks of a section `ζ` of `μ_N` over `K` to `K`-algebras are compatible with
+homomorphisms of `K`-algebras. -/
+theorem muSectionPullback_algebraMap {K A B : Type u} [CommRing K] [CommRing A] [CommRing B]
+    [Algebra K A] [Algebra K B]
+    (ζ : 𝟙_ (Over (Spec (.of K))) ⟶ (mu (Spec (.of K)) N).X) (φ : A →ₐ[K] B) :
+    muSectionPullback N (Spec.map (CommRingCat.ofHom (φ : A →+* B)))
+        (muSectionPullback N (Spec.map (CommRingCat.ofHom (algebraMap K A))) ζ) =
+      muSectionPullback N (Spec.map (CommRingCat.ofHom (algebraMap K B))) ζ := by
+  rw [← muSectionPullback_comp, ← Spec.map_comp, ← CommRingCat.ofHom_comp, φ.comp_algebraMap]
+
 variable (S N) in
 /-- The **tautological section** of `μ_N` over the scheme `μ_N` itself: the section of
 `μ_N ×_S μ_N` over `μ_N` given by the diagonal. Every section of a base change of `μ_N` is a base
