@@ -30,7 +30,10 @@ Seiberg–Witten deformation complex, with the positive index of inertia of the 
   `Q([φ], [φ]) = ∫_M |φ⁺|² vol - ∫_M |φ⁻|² vol`
   (`TauCeti.deRhamCohomology.intersectionForm_mk_self`), by integrating the pointwise identity
   `φ ∧ φ = (|φ⁺|² - |φ⁻|²) vol` (`TauCeti.SmoothForm.integralTopForm_wedge_self`).
-* **Definiteness.** Hence `Q` is positive definite on `H⁺`
+* **Pairing with a closed self-dual form.** `Q([ψ], [γ]) = ∫_M ⟨ψ⁺, γ⟩ vol` for closed `ψ` and
+  closed self-dual `γ`
+  (`TauCeti.deRhamCohomology.intersectionForm_mk_eq_integralTopForm_inner_selfDualPart`).
+* **Definiteness.** By the energy identity, `Q` is positive definite on `H⁺`
   (`TauCeti.deRhamCohomology.posDef_restrict_selfDualClasses`) and negative definite on `H⁻`
   (`TauCeti.deRhamCohomology.posDef_restrict_neg_antiSelfDualClasses`), in every middle degree.
 * **Orthogonality.** For even `p`, `H⁺` and `H⁻` are `Q`-orthogonal (in the namespace
@@ -47,6 +50,8 @@ Seiberg–Witten deformation complex, with the positive index of inertia of the 
   (`TauCeti.deRhamCohomology.sigPos_intersectionForm`), and its negative index that of the
   anti-self-dual harmonic forms (`TauCeti.deRhamCohomology.sigNeg_intersectionForm`). The space
   of self-dual harmonic forms depends on the metric; its dimension does not.
+* **The case `b⁺ = 1`.** Every closed self-dual form is then a multiple of any given nonzero one
+  (`TauCeti.deRhamCohomology.exists_eq_smul_of_finrank_selfDualClasses_eq_one`).
 * **No nonzero class with nonnegative square lies on the wall.** A class `c` with `Q(c, a) = 0`
   for every `a ∈ H⁺` and `Q(c, c) ≥ 0` is zero
   (`TauCeti.deRhamCohomology.eq_zero_of_forall_intersectionForm_eq_zero_of_nonneg`). For a
@@ -110,6 +115,26 @@ theorem mem_antiSelfDualClasses {x : deRhamCohomology I M k} :
       ∃ φ : closedForms I M k, φ.val ∈ SmoothForm.antiSelfDualForms o ∧ mk I k φ = x := by
   simp [antiSelfDualClasses]
 
+/-- **Closed self-dual forms when `b⁺ = 1`.** On a closed oriented Riemannian manifold, if the
+classes of the closed self-dual middle-degree forms span a line, then every closed self-dual form is
+a multiple of any given nonzero one. -/
+theorem exists_eq_smul_of_finrank_selfDualClasses_eq_one
+    (hb : Module.finrank ℝ (selfDualClasses o) = 1) {γ₀ γ : closedForms I M k}
+    (hγ₀ : γ₀.val ∈ SmoothForm.selfDualForms o) (hne : γ₀ ≠ 0)
+    (hγ : γ.val ∈ SmoothForm.selfDualForms o) : ∃ c : ℝ, γ = c • γ₀ := by
+  -- An exact self-dual form vanishes, so the class of `γ₀` is nonzero and spans the line.
+  have hv : (⟨mk I k γ₀, mem_selfDualClasses.2 ⟨γ₀, hγ₀, rfl⟩⟩ : selfDualClasses o) ≠ 0 :=
+    Subtype.coe_ne_coe.1 fun h ↦ hne <| Subtype.ext <|
+      SmoothForm.eq_zero_of_mem_exactForms_of_mem_selfDualForms o ((mk_eq_zero_iff I k γ₀).1 h)
+        (by simp [compactlySupportedForms_eq_top]) hγ₀
+  obtain ⟨c, hc⟩ := (finrank_eq_one_iff_of_ne_zero' _ hv).1 hb
+    ⟨mk I k γ, mem_selfDualClasses.2 ⟨γ, hγ, rfl⟩⟩
+  -- The difference `γ - c • γ₀` is exact and self-dual, so it vanishes too.
+  have hmk : mk I k γ = mk I k (c • γ₀) := by simpa using (congrArg Subtype.val hc).symm
+  exact ⟨c, Subtype.ext <| sub_eq_zero.1 <|
+    SmoothForm.eq_zero_of_mem_exactForms_of_mem_selfDualForms o ((mk_eq_mk_iff I k _ _).1 hmk)
+      (by simp [compactlySupportedForms_eq_top]) (sub_mem hγ (Submodule.smul_mem _ c hγ₀))⟩
+
 omit [CompactSpace M] [BoundarylessManifold I M] [T2Space M] in
 /-- Reversing the orientation exchanges `H⁺` and `H⁻`. -/
 @[simp]
@@ -155,6 +180,19 @@ theorem intersectionForm_mk_self_of_mem_antiSelfDualForms {φ : closedForms I M 
   rw [intersectionForm_mk_self, SmoothForm.selfDualPart_eq_zero_of_mem_antiSelfDualForms o hφ,
     SmoothForm.antiSelfDualPart_eq_self_of_mem_antiSelfDualForms o hφ,
     SmoothForm.integralTopForm_inner_zero_left, zero_sub]
+
+/-- **The intersection form with a closed self-dual form is the `L²` pairing with the self-dual
+part**: `Q([ψ], [γ]) = ∫_M ⟨ψ⁺, γ⟩ vol` for closed `ψ` and closed self-dual `γ`. -/
+theorem intersectionForm_mk_eq_integralTopForm_inner_selfDualPart (ψ : closedForms I M k)
+    {γ : closedForms I M k} (hγ : γ.val ∈ SmoothForm.selfDualForms o) :
+    intersectionForm o (mk I k ψ) (mk I k γ) =
+      integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k
+        ((SmoothForm.selfDualPart o ψ.val).val x) (γ.val.val x) • riemannianVolumeForm o x) := by
+  have hγ' := SmoothForm.coe_mem_selfDualForms_iff.2 hγ
+  simp only [SmoothForm.coe_selfDualPart,
+    RoughForm.alternatingFormInner_selfDualPart_of_mem_selfDualForms o _ hγ']
+  rw [intersectionForm_mk, RoughForm.inner_smul_riemannianVolumeForm_eq_wedge_of_mem_selfDualForms
+    o _ hγ']
 
 end Classes
 
