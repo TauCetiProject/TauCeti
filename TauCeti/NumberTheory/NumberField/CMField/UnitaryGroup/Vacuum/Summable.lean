@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.CosetSum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Sum
 import TauCeti.NumberTheory.NumberField.CMField.Basic
+import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
 # Summability of the vacuum coefficients over the cosets of any level
@@ -97,16 +98,10 @@ theorem summable_and_tsum_vacuumCoeffNorm_cosetRep_le_of_roots {ω i : 𝓞 E}
     (Summable fun q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A ↦
       vacuumCoeffNorm M (cosetRep q)) ∧
     ∑' q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A,
-      vacuumCoeffNorm M (cosetRep q) ≤ 3 / 2 := by
-  have h_enn := tsum_ofReal_vacuumCoeffNorm_cosetRep_le_of_roots hω hi hϖ hA
-  have h_sum : Summable fun q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A ↦
-      vacuumCoeffNorm M (cosetRep q) :=
-    (ENNReal.summable_toReal (ne_top_of_le_ne_top (by finiteness) h_enn)).congr fun q ↦
-      ENNReal.toReal_ofReal (vacuumCoeffNorm_pos _ _).le
-  refine ⟨h_sum, ?_⟩
-  rw [← ENNReal.ofReal_le_ofReal_iff (by norm_num : (0 : ℝ) ≤ 3 / 2),
-    ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ (vacuumCoeffNorm_pos _ _).le) h_sum]
-  exact h_enn.trans_eq (by norm_num [ENNReal.ofReal_div_of_pos])
+      vacuumCoeffNorm M (cosetRep q) ≤ 3 / 2 :=
+  ENNReal.summable_and_tsum_le_of_tsum_ofReal_le (fun _ ↦ (vacuumCoeffNorm_pos _ _).le)
+    (by norm_num) ((tsum_ofReal_vacuumCoeffNorm_cosetRep_le_of_roots hω hi hϖ hA).trans_eq
+      (by norm_num [ENNReal.ofReal_div_of_pos]))
 
 /-- **The vacuum coefficients are summable over the cosets of any level.** Let `E` contain roots
 `ω` of `X² + X + 1` and `i` of `X² + 1`. If `2n < M` (`n = Nat.card ι`), then for every `A` the

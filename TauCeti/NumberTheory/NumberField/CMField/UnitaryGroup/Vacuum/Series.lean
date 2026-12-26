@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Summable
+import TauCeti.Analysis.Normed.Module.InfiniteSum
 
 /-!
 # The series of translates over `G_f/K_A` weighted by coefficients
@@ -29,7 +30,7 @@ The moduli are summable when `E` contains roots of `X² + X + 1` and `X² + 1`, 
 (`summable_norm_cosetRep_of_le_vacuumCoeffNorm`).
 
 On bounded functions the series of translates is injective in two cases. If
-`Σ_q |c(r(q))| < 2 |c(r(1))|`, then `rallisSeries c A y = 0` forces `y = 0`
+`Σ_q |c(r(q))| < 2 |c(r(q₀))|` for some coset `q₀`, then `rallisSeries c A y = 0` forces `y = 0`
 (`eq_zero_of_rallisSeries_eq_zero_of_tsum_lt`). For arbitrary `A`, let `E` contain roots of
 `X² + X + 1` and `X² + 1`, let `2n < M`, and on the elements supported on `A ∪ conj A` let
 `|c(u)| ≤ [L : L ∩ u⁻¹L]^{-M/2}` and let `c` be multiplicative for disjoint supports, right
@@ -201,60 +202,18 @@ theorem rallisSeries_mul_ofFinite_of_mem_supportedOn_compl {k : finiteAdelicUnit
     (cosetRep_mem_supportedOn q)).eq
   rw [mul_assoc, ← map_mul, h_comm, map_mul, ← mul_assoc, hy]
 
-/-- **Small-tail injectivity of the series of translates.** If `Σ_q ‖c(r(q))‖ < 2 ‖c(r(1))‖`,
-`y` is bounded and `rallisSeries c A y = 0`, then `y = 0`. -/
+/-- **Small-tail injectivity of the series of translates.** If `Σ_q ‖c(r(q))‖ < 2 ‖c(r(q₀))‖` for
+some coset `q₀`, `y` is bounded and `rallisSeries c A y = 0`, then `y = 0`. -/
 theorem eq_zero_of_rallisSeries_eq_zero_of_tsum_lt
+    {q₀ : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A}
     (hc_lt : ∑' q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A, ‖c (cosetRep q)‖ <
-      2 * ‖c (cosetRep ((1 : finiteAdelicUnitaryGroup E ι) :
-        finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A))‖)
+      2 * ‖c (cosetRep q₀)‖)
     (hy_zero : rallisSeries c A y = 0) :
-    y = 0 := by
-  classical
-  -- Split off the trivial coset `q₀` and bound the tail sum `S_tail < ‖c(r(q₀))‖`.
-  let q₀ : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A := (1 : finiteAdelicUnitaryGroup E ι)
-  let S_tail : ℝ := ∑' q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A,
-    if q = q₀ then 0 else ‖c (cosetRep q)‖
-  have h_split_norm : ∑' q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A, ‖c (cosetRep q)‖ =
-      ‖c (cosetRep q₀)‖ + S_tail := hc.tsum_eq_add_tsum_ite q₀
-  have : S_tail < ‖c (cosetRep q₀)‖ := by linarith
-  have hS_sum : Summable fun q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A ↦
-      if q = q₀ then (0 : ℝ) else ‖c (cosetRep q)‖ :=
-    hc.of_nonneg_of_le (fun q ↦ by split_ifs <;> positivity)
-      fun q ↦ by split_ifs <;> [exact norm_nonneg _; exact le_rfl]
-  have h_bdd : BddAbove (Set.range fun g ↦ ‖y g‖) := ⟨C, by rintro _ ⟨g, rfl⟩; exact hy g⟩
-  let M : ℝ := ⨆ g, ‖y g‖
-  have hM_nonneg : 0 ≤ M := le_trans (norm_nonneg (y 1)) (le_ciSup h_bdd 1)
-  -- Vanishing of the series at `g (1, r(q₀))⁻¹` isolates the trivial-coset term `c(r(q₀)) y(g)`:
-  -- with `M = sup ‖y‖`, the tail bound gives `‖c (cosetRep q₀)‖ * ‖y g‖ ≤ S_tail * M`.
-  have h_le (g : adelicUnitaryGroup E s) : ‖c (cosetRep q₀)‖ * ‖y g‖ ≤ S_tail * M := by
-    let g' := g * (adelicUnitaryGroup.ofFinite E s (cosetRep q₀))⁻¹
-    have h0 := congrFun hy_zero g'
-    rw [Pi.zero_apply, rallisSeries_def,
-      (summable_norm_rallisSeries_term hc hy g').of_norm.tsum_eq_add_tsum_ite q₀,
-      inv_mul_cancel_right] at h0
-    have h_eq : c (cosetRep q₀) * y g =
-        -∑' q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A,
-          if q = q₀ then 0
-          else c (cosetRep q) * y (g' * adelicUnitaryGroup.ofFinite E s (cosetRep q)) :=
-      eq_neg_of_add_eq_zero_left h0
-    rw [← norm_mul, h_eq, norm_neg]
-    refine tsum_of_norm_bounded (hS_sum.hasSum.mul_right M) fun q ↦ ?_
-    split_ifs
-    · simp
-    · exact norm_mul_le_of_le le_rfl (le_ciSup h_bdd _)
-  have hc₀_pos : 0 < ‖c (cosetRep q₀)‖ := by
-    have hS_nonneg : 0 ≤ S_tail := tsum_nonneg fun q ↦ by split_ifs <;> positivity
-    linarith
-  -- Taking the supremum over `g`: since `S_tail < ‖c (cosetRep q₀)‖`, the inequality
-  -- `‖c (cosetRep q₀)‖ * M ≤ S_tail * M` with `M ≥ 0` forces `M = 0`, i.e. `y = 0`.
-  have hM_le : M ≤ S_tail * M / ‖c (cosetRep q₀)‖ :=
-    ciSup_le fun g ↦ (le_div_iff₀ hc₀_pos).2 (by rw [mul_comm]; exact h_le g)
-  have hM_zero : M = 0 := by
-    have : ‖c (cosetRep q₀)‖ * M ≤ S_tail * M := by
-      rwa [le_div_iff₀ hc₀_pos, mul_comm] at hM_le
-    nlinarith
-  funext g
-  exact norm_le_zero_iff.1 (hM_zero ▸ le_ciSup h_bdd g)
+    y = 0 :=
+  eq_zero_of_hasSum_smul_comp_of_tsum_norm_lt
+    (σ := fun q g ↦ g * adelicUnitaryGroup.ofFinite E s (cosetRep q)) hc hy
+    (mul_right_surjective _) hc_lt fun g ↦ by
+      simpa [hy_zero] using hasSum_rallisSeries hc hy g
 
 omit hc in
 /-- The base case of `eq_zero_of_rallisSeries_eq_zero`: injectivity when the moduli of the vacuum
@@ -271,7 +230,8 @@ private theorem eq_zero_of_rallisSeries_eq_zero_of_tsum_vacuumCoeffNorm_le {M : 
     (hy_zero : rallisSeries c A y = 0) :
     y = 0 := by
   have hc := h_sum.of_nonneg_of_le (fun _ ↦ norm_nonneg _) hc_le
-  refine eq_zero_of_rallisSeries_eq_zero_of_tsum_lt hc hy ?_ hy_zero
+  refine eq_zero_of_rallisSeries_eq_zero_of_tsum_lt hc hy
+    (q₀ := ((1 : finiteAdelicUnitaryGroup E ι) : _ ⧸ integralOn E ι A)) ?_ hy_zero
   rw [hc_one, norm_one]
   linarith [hc.tsum_le_tsum hc_le h_sum]
 
