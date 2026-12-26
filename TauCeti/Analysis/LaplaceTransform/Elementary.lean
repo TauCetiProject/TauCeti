@@ -14,8 +14,8 @@ import TauCeti.MeasureTheory.Integral.Exp.Decay
 # Elementary one-sided Laplace transforms
 
 This file evaluates the one-sided Laplace transform `TauCeti.HasLaplace` on elementary functions
-(constants, step functions, exponentials, powers, monomials, and exponentially damped monomials)
-and records non-convergence of exponential functions on `Re s ≤ Re c`.
+(constants, step functions, exponentials, powers, monomials, and exponentially damped monomials
+and powers) and records non-convergence of exponential functions on `Re s ≤ Re c`.
 
 ## Main results
 
@@ -35,11 +35,15 @@ and records non-convergence of exponential functions on `Re s ≤ Re c`.
   Laplace transform `Γ(w) * s ^ (-w)`.
 * `TauCeti.hasLaplace_pow`, `TauCeti.hasLaplace_cexp_mul_pow`, and `TauCeti.hasLaplace_exp_mul_pow`:
   monomials and damped monomials have Laplace transform `k! / (s - w) ^ (k + 1)`.
+* `TauCeti.hasLaplace_cpow_mul_cexp`: for `Re ν > -1` and `Re s > Re a`, the damped power
+  `t ^ ν * exp (a * t)` has Laplace transform `Γ(ν + 1) / (s - a) ^ (ν + 1)`.
 
 ## References
 
 * Jiří Lebl, *Notes on Diffy Qs: Differential Equations for Engineers*, version 6.11 (2026),
   Table 6.2, for elementary Laplace transforms.
+* The statement of `TauCeti.hasLaplace_cpow_mul_cexp` is adapted from B. Braams, `lean-SFIT`,
+  <https://github.com/bjbraams/lean-SFIT>, file `SFIT/Laplace/Pairs.lean`.
 -/
 
 public section
@@ -154,6 +158,18 @@ theorem hasLaplace_cexp_mul_pow (k : ℕ) {w s : ℂ} (hws : w.re < s.re) :
     rw [Complex.sub_re]
     linarith
   simpa only [smul_eq_mul] using (hasLaplace_pow k hs).cexp_mul_smul
+
+/-- For `Re ν > -1` and `Re s > Re a`, the function `t ↦ t ^ ν * exp (a * t)` has Laplace transform
+`Γ(ν + 1) / (s - a) ^ (ν + 1)`, with principal powers. The case `a = 0` is the transform of
+`t ^ ν`. -/
+theorem hasLaplace_cpow_mul_cexp {ν a s : ℂ} (hν : -1 < ν.re) (hs : a.re < s.re) :
+    HasLaplace (fun t : ℝ ↦ (t : ℂ) ^ ν * Complex.exp (a * t)) s
+      (Complex.Gamma (ν + 1) / (s - a) ^ (ν + 1)) := by
+  have hν' : 0 < (ν + 1).re := by simpa [neg_lt_iff_pos_add] using hν
+  have hs' : 0 < (s - a).re := by simpa using hs
+  have h := (hasLaplace_cpow_sub_one hν' hs').cexp_mul_smul
+  simp only [add_sub_cancel_right, smul_eq_mul, Complex.cpow_neg, ← div_eq_mul_inv] at h
+  simpa only [mul_comm (Complex.exp _)] using h
 
 /-- For `a < s.re` and `k : ℕ`, the real damped monomial `t ↦ exp (a * t) * t ^ k` (cast to `ℂ`)
 has Laplace transform `k! / (s - a) ^ (k + 1)`. -/

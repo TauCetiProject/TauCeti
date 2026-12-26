@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Localization
-public import TauCeti.RingTheory.TensorProduct.CentralBaseChange
+public import TauCeti.RingTheory.TensorProduct.CentralBaseChange.Basic
 import Mathlib.RingTheory.Flat.Localization
 import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.LocalProperties.Exactness

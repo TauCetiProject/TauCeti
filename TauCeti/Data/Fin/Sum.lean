@@ -35,9 +35,12 @@ Two copies of a type `ι` are the pairs `(i, 0)` and `(i, 1)` of `ι × Fin 2`. 
 listing these pairs consecutively through `finProdFinEquiv` interleaves the two copies of `Fin n`
 into `Fin (n + n)`: the first copy goes to the even positions and the second to the odd ones.
 
-The two `Unit`-sum equivalences are Mathlib's own compositions — `finOneEquiv` on each summand,
-then `finSumFinEquiv` — given a name and their evaluation lemmas, so that call sites reindexing a
-two- or three-variable object can rewrite rather than unfold them.
+The equivalences `unitSumUnitEquivFinTwo` and `unitSumUnitSumUnitEquivFinThree` are Mathlib's own
+compositions — `finOneEquiv` on each summand, then `finSumFinEquiv` — given a name and their
+evaluation lemmas, so that call sites reindexing a two- or three-variable object can rewrite rather
+than unfold them. Likewise `finSumUnitEquiv` applies `finOneEquiv` to the right summand only, then
+`finSumFinEquiv`, so that an object on `n` indices and one extra index can be reindexed to
+`Fin (n + 1)`.
 
 ## Main declarations
 
@@ -45,11 +48,15 @@ two- or three-variable object can rewrite rather than unfold them.
   summand to `0` and the right to `1`.
 * `TauCeti.unitSumUnitSumUnitEquivFinThree`: the equivalence `Unit ⊕ Unit ⊕ Unit ≃ Fin 3`,
   sending the outer left summand to `0` and the two inner ones to `1` and `2`.
+* `TauCeti.finSumUnitEquiv`: the equivalence `Fin n ⊕ Unit ≃ Fin (n + 1)` keeping the first `n`
+  indices and sending the extra one to the last, with its evaluation lemmas in both directions.
 * `TauCeti.sumEquivProdFinTwo`: the equivalence `ι ⊕ ι ≃ ι × Fin 2`, sending `Sum.inl i` to
   `(i, 0)` and `Sum.inr i` to `(i, 1)`.
 * `TauCeti.finSumFinEquivTwoMul`: the equivalence `Fin n ⊕ Fin n ≃ Fin (2 * n)` sending the left
   summand to the first `n` indices and the right summand to the last `n`, with its evaluation
   lemmas in both directions.
+* `TauCeti.finOneSumEquivFinSucc`: the equivalence `Fin 1 ⊕ Fin n ≃ Fin (n + 1)` sending the left
+  summand to `0` and `Sum.inr i` to `i.succ`, with its evaluation lemmas in both directions.
 * `Function.Embedding.exists_equiv_sum_fin`: an embedding into a finite type extends to an
   equivalence from the sum with a finite complement.
 * `TauCeti.nonempty_sigmaFinEquiv`: blocks `Fin (m i)` whose sizes add up to `n` together form a
@@ -145,6 +152,32 @@ theorem unitSumUnitSumUnitEquivFinThree_symm_one :
 @[simp]
 theorem unitSumUnitSumUnitEquivFinThree_symm_two :
     unitSumUnitSumUnitEquivFinThree.symm 2 = Sum.inr (Sum.inr ()) := by decide
+
+/-- The equivalence `Fin n ⊕ Unit ≃ Fin (n + 1)` keeping the first `n` indices and sending the
+extra index to the last one: `finOneEquiv` on the right summand, then `finSumFinEquiv`. -/
+def finSumUnitEquiv (n : ℕ) : Fin n ⊕ Unit ≃ Fin (n + 1) :=
+  (Equiv.sumCongr (Equiv.refl (Fin n)) finOneEquiv.symm).trans finSumFinEquiv
+
+/-- `finSumUnitEquiv n` keeps the first `n` indices. -/
+@[simp]
+theorem finSumUnitEquiv_inl (n : ℕ) (i : Fin n) : finSumUnitEquiv n (.inl i) = i.castSucc :=
+  (rfl)
+
+/-- `finSumUnitEquiv n` sends the extra index to the last one. -/
+@[simp]
+theorem finSumUnitEquiv_inr (n : ℕ) (u : Unit) : finSumUnitEquiv n (.inr u) = Fin.last n :=
+  Fin.ext (by simp [finSumUnitEquiv])
+
+/-- `finSumUnitEquiv n` reads the first `n` indices back. -/
+@[simp]
+theorem finSumUnitEquiv_symm_castSucc (n : ℕ) (i : Fin n) :
+    (finSumUnitEquiv n).symm i.castSucc = .inl i :=
+  (finSumUnitEquiv n).symm_apply_eq.2 rfl
+
+/-- `finSumUnitEquiv n` reads the last index back as the extra one. -/
+@[simp]
+theorem finSumUnitEquiv_symm_last (n : ℕ) : (finSumUnitEquiv n).symm (Fin.last n) = .inr () :=
+  (finSumUnitEquiv n).symm_apply_eq.2 (finSumUnitEquiv_inr n ()).symm
 
 /-- The equivalence `ι ⊕ ι ≃ ι × Fin 2` identifying the left and right copies of `i` with the
 pairs `(i, 0)` and `(i, 1)`. -/
@@ -326,6 +359,37 @@ theorem finSumFinEquivTwoMul_symm_apply_of_le {n : ℕ} (i : Fin (2 * n)) (h : n
     (finSumFinEquivTwoMul n).symm i = .inr ⟨i - n, by omega⟩ := by
   rw [Equiv.symm_apply_eq, finSumFinEquivTwoMul_inr, Fin.ext_iff]
   exact (Nat.add_sub_cancel' h).symm
+
+/-- The listing of `Fin 1 ⊕ Fin n` as `Fin (n + 1)` with the element of `Fin 1` first. -/
+def finOneSumEquivFinSucc (n : ℕ) : Fin 1 ⊕ Fin n ≃ Fin (n + 1) :=
+  finSumFinEquiv.trans (finCongr (Nat.add_comm 1 n))
+
+/-- `TauCeti.finOneSumEquivFinSucc` is `finSumFinEquiv` followed by the cast to `Fin (n + 1)`. -/
+theorem finOneSumEquivFinSucc_eq (n : ℕ) :
+    finOneSumEquivFinSucc n = finSumFinEquiv.trans (finCongr (Nat.add_comm 1 n)) :=
+  (rfl)
+
+@[simp]
+theorem finOneSumEquivFinSucc_inl {n : ℕ} (i : Fin 1) :
+    finOneSumEquivFinSucc n (.inl i) = 0 := by
+  ext
+  simp [finOneSumEquivFinSucc]
+
+@[simp]
+theorem finOneSumEquivFinSucc_inr {n : ℕ} (i : Fin n) :
+    finOneSumEquivFinSucc n (.inr i) = i.succ := by
+  ext
+  simp [finOneSumEquivFinSucc]
+
+@[simp]
+theorem finOneSumEquivFinSucc_symm_zero {n : ℕ} :
+    (finOneSumEquivFinSucc n).symm 0 = .inl 0 := by
+  rw [Equiv.symm_apply_eq, finOneSumEquivFinSucc_inl]
+
+@[simp]
+theorem finOneSumEquivFinSucc_symm_succ {n : ℕ} (i : Fin n) :
+    (finOneSumEquivFinSucc n).symm i.succ = .inr i := by
+  rw [Equiv.symm_apply_eq, finOneSumEquivFinSucc_inr]
 
 /-- An upper-block and a lower-block index have distinct images under `finSumFinEquiv`. -/
 theorem _root_.Fin.finSumFinEquiv_inl_ne_inr {m n : ℕ} (i : Fin m) (j : Fin n) :

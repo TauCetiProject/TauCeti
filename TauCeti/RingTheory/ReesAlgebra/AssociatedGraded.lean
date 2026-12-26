@@ -106,12 +106,6 @@ namespace reesAlgebra
 
 variable (I : Ideal R)
 
-/-- The monomial `x tⁿ` of the Rees algebra, as a linear function of `x ∈ Iⁿ`. -/
-private noncomputable def monomialLinear (n : ℕ) : ↥(I ^ n) →ₗ[R] reesAlgebra I where
-  toFun x := ⟨monomial n (x : R), monomial_mem.mpr x.property⟩
-  map_add' x y := by ext1; simp
-  map_smul' r x := by ext1; simp [smul_monomial]
-
 /-- The coefficient of a Rees polynomial of degree `n`, as an element of `Iⁿ`. -/
 private noncomputable def gradeCoeff (n : ℕ) : grade I n →ₗ[R] ↥(I ^ n) where
   toFun f :=
@@ -255,8 +249,10 @@ variable {I}
 
 /-- The class of `x ∈ Iⁿ` in degree `n` is the class of the Rees monomial `x tⁿ`. -/
 theorem mk_apply (n : ℕ) (x : ↥(I ^ n)) :
-    mk I n x = Ideal.Quotient.mk _ ⟨monomial n (x : R), reesAlgebra.monomial_mem.mpr x.property⟩ :=
-  (rfl)
+    mk I n x =
+      Ideal.Quotient.mk _ ⟨monomial n (x : R), reesAlgebra.monomial_mem.mpr x.property⟩ := by
+  rw [mk, LinearMap.comp_apply, AlgHom.toLinearMap_apply, Ideal.Quotient.mkₐ_eq_mk]
+  exact congrArg (Ideal.Quotient.mk _) (Subtype.ext (reesAlgebra.coe_monomialLinear n x))
 
 variable (I) in
 /-- **The Rees quotient is the associated graded ring.** The symbol map induces an isomorphism of

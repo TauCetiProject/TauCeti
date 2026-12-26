@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Restriction.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 public import TauCeti.Topology.LocallyConstant.Fiber
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.LocalBasis
 
 /-!
 # The rank of a finite locally free sheaf
@@ -38,6 +39,9 @@ components.
   `FiniteLocallyFreeSheaf.rank_pullback_apply` and `FiniteLocallyFreeSheaf.rank_pullback`: the
   rank is invariant under isomorphism, is `|I|` for the free sheaf on `I`, and is preserved by
   pullback;
+* `AlgebraicGeometry.Scheme.Modules.rank_pullback_preimage_apply` and
+  `AlgebraicGeometry.Scheme.Modules.rank_pullback_preimage`: the rank of `g^* F` over `g⁻¹(U)`, for
+  a sheaf `F` that is finite locally free over an open `U`;
 * `FiniteLocallyFreeSheaf.forall_rank_eq_iff_forall_pullback_of_jointlySurjective`: a prescribed
   rank can be checked on a jointly surjective family;
 * `FiniteLocallyFreeSheaf.isZero_obj_iff_forall_rank_eq_zero`: the finite locally free sheaves
@@ -152,17 +156,17 @@ theorem exists_bijective_linearCombination (E : FiniteLocallyFreeSheaf X) (x : X
           fun k ↦ E.obj.presheaf.map i.op (t k)) := by
   obtain ⟨V, hx, σ, hπ, hfin⟩ := E.exists_generatingSections x
   have := Fintype.ofFinite σ.I
-  refine ⟨σ.I, inferInstance, by rw [E.rank_apply_eq_natCard hx σ, Nat.card_eq_fintype_card],
-    V, hx, fun k ↦ (σ.s k).eval (Opposite.op (Over.mk (𝟙 V))), fun W i ↦ ?_⟩
-  have hb := TauCeti.SheafOfModules.bijective_linearCombination_of_isIso (R := X.sheaf.over V)
-    (M := E.obj.over V) σ.s (hs := hπ) (Opposite.op (Over.mk i))
-  have hres (j : σ.I) : (σ.s j).eval (Opposite.op (Over.mk i)) =
-      E.obj.presheaf.map i.op ((σ.s j).eval (Opposite.op (Over.mk (𝟙 V)))) :=
-    (PresheafOfModules.sections_property _ (Over.homMk i : Over.mk i ⟶ Over.mk (𝟙 V)).op).symm
-  have hfun : (fun j ↦ E.obj.presheaf.map i.op ((σ.s j).eval (Opposite.op (Over.mk (𝟙 V))))) =
-      fun j ↦ (σ.s j).eval (Opposite.op (Over.mk i)) := funext fun j ↦ (hres j).symm
-  rw [hfun]
-  exact hb
+  have hs : SheafOfModules.IsLocalBasis (C := X.Opens) (R := X.sheaf) E.obj
+      fun k ↦ E.obj.overSectionsEquiv V (σ.s k) := by
+    refine (SheafOfModules.isIso_freeHomEquiv_symm_overSectionsEquiv_symm_iff (C := X.Opens)
+      (R := X.sheaf) (M := E.obj) (X := V) _).mp ?_
+    simp only [Equiv.symm_apply_apply]
+    exact hπ
+  -- the section modules and restriction maps of a module on a scheme are by definition those of the
+  -- underlying sheaf of modules
+  exact ⟨σ.I, inferInstance, by rw [E.rank_apply_eq_natCard hx σ, Nat.card_eq_fintype_card],
+    V, hx, _, fun W i ↦
+      (SheafOfModules.isLocalBasis_iff (C := X.Opens) (R := X.sheaf)).mp hs i⟩
 
 /-- The characteristic equation of `rank`, for a basis of a module equal to the underlying module
 and with the instance arguments passed explicitly. It is used where the underlying module is only
@@ -216,6 +220,33 @@ theorem rank_mk_pullback_obj_apply {Y : Scheme.{u}} (f : X ⟶ Y) (E : FiniteLoc
     rank ⟨_, h⟩ x = E.rank (f x) := by
   rw [rank_eq_of_iso (E := ⟨_, h⟩) (F := (pullback f).obj E) (eqToIso (pullback_obj_obj f E).symm),
     rank_pullback_apply]
+
+/-- If `F` is finite locally free over an open `U`, then the rank of `g^* F` at a point of `g⁻¹(U)`
+is the rank of `F` at its image in `U`. The left-hand side does not determine `hF`, so `simp` needs
+it as an argument: `simp [hF]`. -/
+@[simp]
+theorem _root_.AlgebraicGeometry.Scheme.Modules.rank_pullback_preimage_apply {X' : Scheme.{u}}
+    (g : X' ⟶ X) (F : X.Modules) (U : X.Opens)
+    (hF : Scheme.Modules.isFiniteLocallyFree U ((Scheme.Modules.pullback U.ι).obj F))
+    (x : (g ⁻¹ᵁ U).toScheme) :
+    rank ⟨(Scheme.Modules.pullback (g ⁻¹ᵁ U).ι).obj ((Scheme.Modules.pullback g).obj F),
+        Scheme.Modules.isFiniteLocallyFree_pullback_preimage g F U hF⟩ x =
+      rank ⟨(Scheme.Modules.pullback U.ι).obj F, hF⟩ ((g ∣_ U) x) := by
+  rw [← rank_eq_of_iso
+      (E := ⟨_, Scheme.Modules.isFiniteLocallyFree_pullback (g ∣_ U) hF⟩)
+      (F := ⟨_, Scheme.Modules.isFiniteLocallyFree_pullback_preimage g F U hF⟩)
+      ((Scheme.Modules.pullbackCompIsoOfCommSq ⟨morphismRestrict_ι g U⟩).app F),
+    rank_mk_pullback_obj_apply (g ∣_ U) ⟨_, hF⟩]
+
+/-- If `F` is finite locally free of constant rank `r` over an open `U`, then so is `g^* F` over
+`g⁻¹(U)`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.rank_pullback_preimage {X' : Scheme.{u}}
+    (g : X' ⟶ X) (F : X.Modules) (r : ℕ) (U : X.Opens)
+    (hF : Scheme.Modules.isFiniteLocallyFree U ((Scheme.Modules.pullback U.ι).obj F))
+    (hr : ∀ x, rank ⟨(Scheme.Modules.pullback U.ι).obj F, hF⟩ x = r) (x : (g ⁻¹ᵁ U).toScheme) :
+    rank ⟨(Scheme.Modules.pullback (g ⁻¹ᵁ U).ι).obj ((Scheme.Modules.pullback g).obj F),
+      Scheme.Modules.isFiniteLocallyFree_pullback_preimage g F U hF⟩ x = r := by
+  simp [hF, hr]
 
 /-- The rank of the pullback of a finite locally free sheaf `E` along `f : X ⟶ Y` is the rank of
 `E` composed with `f`. -/

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Idempotents.Biproducts
 public import Mathlib.CategoryTheory.Preadditive.Mat
+public import TauCeti.CategoryTheory.Functor.SummandDense
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 
 /-!
@@ -14,7 +15,8 @@ import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 
 * The embedding `toKaroubi` preserves all limits and colimits.
 * `CategoryTheory.Idempotents.Karoubi.retractClosure_essImage_toKaroubi_eq_top`: every object of
-  `Karoubi C` is a retract of an object of `C`.
+  `Karoubi C` is a retract of an object of `C`, and in the additive case it is a direct summand of
+  one (`CategoryTheory.Idempotents.Karoubi.isSummandDense_toKaroubi`).
 * `CategoryTheory.Idempotents.Karoubi.retract_i_eq_decompId_i` and
   `CategoryTheory.Idempotents.Karoubi.retract_r_eq_decompId_p` identify the maps exhibiting
   `P` as a retract of `(toKaroubi C).obj P.X` with `P.decompId_i` and `P.decompId_p`.
@@ -143,6 +145,11 @@ instance {P Q : Karoubi C} [HasBinaryBiproduct P.X Q.X] : HasBinaryBiproduct P Q
 biproducts. -/
 instance [HasBinaryBiproducts C] : HasBinaryBiproducts (Karoubi C) where
   has_binary_biproduct _ _ := inferInstance
+
+/-- The embedding `toKaroubi` is summand-dense: the object `(X, p)` is complemented in `X` by
+`(X, 1 - p)`. -/
+instance isSummandDense_toKaroubi [HasBinaryBiproducts C] : (toKaroubi C).IsSummandDense where
+  exists_biprod_mem_essImage P := ⟨P.complement, P.X, ⟨(decomposition P).symm⟩⟩
 
 /-- Binary biproducts in `C` give finite biproducts in `Karoubi C` once the completion has a
 zero object. Asking for the zero object in the completion lets instance search use either

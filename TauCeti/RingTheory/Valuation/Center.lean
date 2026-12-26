@@ -38,6 +38,9 @@ centre of `c • A` is `τ(P)`.
 * `Valuation.asIdeal_heightOneSpectrum`: the underlying ideal is the centre ideal.
 * `ValuationSubring.IsCenteredAt A P`: `A` contains `B` and `P` is its centre on `B`; it is
   `Valuation.centerIdeal` of the valuation of `A` (`ValuationSubring.IsCenteredAt.eq_centerIdeal`).
+* `ValuationSubring.IsCenteredAt.apply_algebraMap_lt_one_iff`,
+  `ValuationSubring.IsCenteredAt.apply_algebraMap_eq_one_iff`: the values on `B` of a valuation
+  whose valuation subring has centre `P`.
 * `ValuationSubring.IsCenteredAt.ne_top_of_ne_bot`: a valuation subring with nonzero centre on a
   subring is proper.
 * `ValuationSubring.IsCenteredAt.comap`: pulling back a valuation subring along a field map in a
@@ -202,6 +205,28 @@ theorem valuation_algebraMap_eq_one_iff (h : A.IsCenteredAt P) (b : B) :
 theorem valuation_natCast_eq_one_iff (h : A.IsCenteredAt P) (n : ℕ) :
     A.valuation (n : L) = 1 ↔ (n : B) ∉ P := by
   rw [← map_natCast (algebraMap B L) n, h.valuation_algebraMap_eq_one_iff]
+
+section Valuation
+
+variable {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation L Γ₀}
+
+/-- A valuation centred at `P` is at most `1` on `B`. -/
+theorem apply_algebraMap_le_one (h : v.valuationSubring.IsCenteredAt P) (b : B) :
+    v (algebraMap B L b) ≤ 1 :=
+  h.algebraMap_mem b
+
+/-- A valuation centred at `P` is less than `1` exactly at the elements of `P`. -/
+theorem apply_algebraMap_lt_one_iff (h : v.valuationSubring.IsCenteredAt P) {b : B} :
+    v (algebraMap B L b) < 1 ↔ b ∈ P := by
+  rw [v.isEquiv_valuation_valuationSubring.lt_one_iff_lt_one, h.valuation_algebraMap_lt_one_iff]
+
+/-- A valuation centred at `P` is `1` exactly at the elements outside `P`. -/
+theorem apply_algebraMap_eq_one_iff (h : v.valuationSubring.IsCenteredAt P) {b : B} :
+    v (algebraMap B L b) = 1 ↔ b ∉ P := by
+  rw [← h.apply_algebraMap_lt_one_iff, not_lt]
+  exact ⟨ge_of_eq, (h.apply_algebraMap_le_one b).antisymm⟩
+
+end Valuation
 
 /-- The centre is Tau Ceti's `Valuation.centerIdeal` of the valuation of `A`. -/
 theorem eq_centerIdeal (h : A.IsCenteredAt P) :

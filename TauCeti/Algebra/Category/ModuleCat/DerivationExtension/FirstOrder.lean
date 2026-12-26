@@ -10,7 +10,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Prod
 public import TauCeti.Algebra.Category.ModuleCat.DerivationExtension.Basic
 public import TauCeti.Algebra.Lie.Derivation.BaseChange
 public import TauCeti.Algebra.Lie.Derivation.FirstOrder
-public import TauCeti.RingTheory.TensorProduct.CentralBaseChange
+public import TauCeti.RingTheory.TensorProduct.CentralBaseChange.Basic
 
 /-!
 # First-order restriction and derivation self-extensions

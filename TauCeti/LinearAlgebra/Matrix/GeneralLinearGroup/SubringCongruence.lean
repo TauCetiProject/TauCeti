@@ -29,6 +29,17 @@ with a unitary group they are the principal congruence levels of algebraic modul
 ## Main results
 
 * `TauCeti.mem_subringCongruenceSubgroup`: membership in terms of the matrix subring `𝒪.matrix`.
+* `TauCeti.inv_mul_mul_mem_subringCongruenceSubgroup`: for a unit `u` and `g` with
+  `u • 𝒪ⁿ ⊆ g 𝒪ⁿ ⊆ 𝒪ⁿ`, conjugation by `g` carries the congruence subgroup cut out by `u⁻¹ ^ 2`
+  into the one cut out by `u⁻¹`.
+
+## References
+
+`TauCeti.inv_mul_mul_mem_subringCongruenceSubgroup` is the matrix calculation in
+`New.Rows.DividedLattice.reduceAt_conj_eq_one` in
+`src/New/OneLift/ComparisonOperator/GluedLattices.lean` of the community Riemann hypothesis
+repository (https://github.com/leanprover-community/riemann-hypothesis, revision `bc0e48a9c6`,
+Apache 2.0, descending from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -77,5 +88,41 @@ theorem mem_subringCongruenceSubgroup {c : R} {γ : GL n R} :
   -- Membership in the subgroup is membership in its carrier.
   (and_congr_left' ((Submonoid.mem_units_iff _ _).trans
     (and_congr Subring.mem_toSubmonoid Subring.mem_toSubmonoid))).trans and_assoc
+
+/-- **Conjugation divides congruences.** Let `u` be a unit and let `g` be invertible with `g` and
+`u • g⁻¹` over `𝒪`, that is, `u • 𝒪ⁿ ⊆ g 𝒪ⁿ ⊆ 𝒪ⁿ`. If `x ≡ 1` modulo `u ^ 2` then `g⁻¹ x g ≡ 1`
+modulo `u`. -/
+theorem inv_mul_mul_mem_subringCongruenceSubgroup {u : Rˣ} {g : GL n R}
+    (hg : (g : Matrix n n R) ∈ 𝒪.matrix)
+    (hg' : (u : R) • ((g⁻¹ : GL n R) : Matrix n n R) ∈ 𝒪.matrix) {x : GL n R}
+    (hx : x ∈ subringCongruenceSubgroup n 𝒪 ((u⁻¹ ^ 2 : Rˣ) : R)) :
+    g⁻¹ * x * g ∈ subringCongruenceSubgroup n 𝒪 ((u⁻¹ : Rˣ) : R) := by
+  -- For `y ≡ 1` modulo `u ^ 2`, `u⁻¹ • (g⁻¹ y g - 1)` is the product of `u • g⁻¹`,
+  -- `u⁻² • (y - 1)` and `g`, all over `𝒪`; then `g⁻¹ y g = u • (u⁻¹ • (g⁻¹ y g - 1)) + 1`.
+  have key {y : GL n R} (hy : ((u⁻¹ ^ 2 : Rˣ) : R) • ((y : Matrix n n R) - 1) ∈ 𝒪.matrix) :
+      ((u⁻¹ : Rˣ) : R) • (((g⁻¹ * y * g : GL n R) : Matrix n n R) - 1) ∈ 𝒪.matrix ∧
+        ((g⁻¹ * y * g : GL n R) : Matrix n n R) ∈ 𝒪.matrix := by
+    have h_scalar : (u : R) * ((u⁻¹ ^ 2 : Rˣ) : R) = ((u⁻¹ : Rˣ) : R) := by
+      rw [← Units.val_mul, pow_two, ← mul_assoc, mul_inv_cancel, one_mul]
+    have h_eq : ((u⁻¹ : Rˣ) : R) • (((g⁻¹ * y * g : GL n R) : Matrix n n R) - 1) =
+        ((u : R) • ((g⁻¹ : GL n R) : Matrix n n R)) *
+          (((u⁻¹ ^ 2 : Rˣ) : R) • ((y : Matrix n n R) - 1)) * (g : Matrix n n R) := by
+      simp only [Units.val_mul, Matrix.smul_mul, Matrix.mul_smul, Matrix.mul_sub, Matrix.sub_mul,
+        Matrix.mul_one, Units.inv_mul]
+      rw [← smul_sub, smul_smul, mul_comm, h_scalar]
+    have h₁ : ((u⁻¹ : Rˣ) : R) • (((g⁻¹ * y * g : GL n R) : Matrix n n R) - 1) ∈ 𝒪.matrix := by
+      rw [h_eq]
+      exact mul_mem (mul_mem hg' hy) hg
+    -- `u • 1 = (u • g⁻¹) g` lies over `𝒪`, hence so does `u • (u⁻¹ • (g⁻¹ y g - 1))`.
+    have h₂ := mul_mem (mul_mem hg' hg) h₁
+    rw [Matrix.smul_mul, Units.inv_mul, Matrix.smul_mul, Matrix.one_mul] at h₂
+    refine ⟨h₁, ?_⟩
+    have h := add_mem h₂ (one_mem (𝒪.matrix (n := n)))
+    rwa [smul_smul, Units.mul_inv, one_smul, sub_add_cancel] at h
+  have hx' := (mem_subringCongruenceSubgroup.1 hx).2.2
+  have hx_inv := (mem_subringCongruenceSubgroup.1 (inv_mem hx)).2.2
+  refine mem_subringCongruenceSubgroup.2 ⟨(key hx').2, ?_, (key hx').1⟩
+  rw [_root_.mul_inv_rev, _root_.mul_inv_rev, inv_inv, ← mul_assoc]
+  exact (key hx_inv).2
 
 end TauCeti

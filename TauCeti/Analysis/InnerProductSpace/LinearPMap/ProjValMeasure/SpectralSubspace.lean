@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.Reducing
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.PointMass
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.SpectralSubspace
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.Eigenbasis
 
@@ -34,6 +35,10 @@ topological sense: an operator with a Hilbert basis of eigenvectors has `H_pp = 
   are self-adjoint by `LinearPMap.IsReducing.isSelfAdjoint_restrict`.
 * `IsSelfAdjoint.spectrum_restrict_ppSubspace`, `IsSelfAdjoint.spectrum_restrict_acSubspace`,
   `IsSelfAdjoint.spectrum_restrict_scSubspace`: the spectra of the reduced restrictions.
+* `IsSelfAdjoint.ppSubspace_spectralPVM_eq_topologicalClosure_iSup_ker`: the pure point subspace is
+  the closed span of the eigenspaces.
+* `IsSelfAdjoint.spectrum_restrict_ppSubspace_eq_closure_pointSpectrum`: the spectrum of the pure
+  point part is the closure of the set of eigenvalues.
 * `IsSelfAdjoint.mem_domain_iff_starProjection_mem_domain`,
   `IsSelfAdjoint.apply_eq_add_add_starProjection`: `A` is the direct sum of its three parts.
 * `IsSelfAdjoint.spectrum_eq_union_spectrum_restrict`: the spectrum of `A` is the union of the
@@ -102,6 +107,50 @@ theorem spectrum_restrict_scSubspace (hA : IsSelfAdjoint A) (ν : Measure ℝ) :
   rw [hA.spectrum_restrict_eq_image_spectrumOf (hA.isReducing_scSubspace ν),
     ProjValMeasure.spectrumOf_mem_scSubspace]
 
+/-! ### Eigenvectors and the pure point subspace -/
+
+/-- **The pure point subspace is the closed span of the eigenspaces.** The eigenvalues of a
+self-adjoint operator are real, so the eigenspaces of real numbers suffice. Their union need not be
+closed under addition. -/
+theorem ppSubspace_spectralPVM_eq_topologicalClosure_iSup_ker (hA : IsSelfAdjoint A) :
+    (A.spectralPVM hA).ppSubspace =
+      (⨆ t : ℝ, (A.subScalar (t : ℂ)).ker).topologicalClosure := by
+  simp_rw [ProjValMeasure.ppSubspace_eq_topologicalClosure_iSup,
+    hA.range_spectralPVM_proj_singleton]
+
+/-- The pure point subspace of a self-adjoint operator is the closed span of the set of vectors of
+all eigenspaces, for real or nonreal `z`. -/
+theorem ppSubspace_spectralPVM_eq_topologicalClosure_span (hA : IsSelfAdjoint A) :
+    (A.spectralPVM hA).ppSubspace =
+      (Submodule.span ℂ (⋃ z : ℂ, ((A.subScalar z).ker : Set H))).topologicalClosure := by
+  rw [Submodule.span_iUnion, hA.ppSubspace_spectralPVM_eq_topologicalClosure_iSup_ker]
+  simp_rw [Submodule.span_eq]
+  congr 1
+  refine le_antisymm (iSup_le fun t ↦ le_iSup (fun z : ℂ ↦ (A.subScalar z).ker) t)
+    (iSup_le fun z x hx ↦ ?_)
+  by_cases hx₀ : x = 0
+  · exact hx₀ ▸ zero_mem _
+  obtain ⟨hxA, hAx⟩ := mem_ker_subScalar_iff.1 hx
+  have hz : z ∈ A.pointSpectrum := mem_pointSpectrum_iff_exists.2 ⟨⟨x, hxA⟩, hx₀, hAx⟩
+  rw [hA.pointSpectrum_eq_image] at hz
+  obtain ⟨t, -, rfl⟩ := hz
+  exact Submodule.mem_iSup_of_mem t hx
+
+/-- The spectrum of the restriction of a self-adjoint operator to its pure point subspace is the
+closure of the set of its eigenvalues. -/
+theorem spectrum_restrict_ppSubspace_eq_closure_pointSpectrum (hA : IsSelfAdjoint A) :
+    (A.restrict hA.isReducing_ppSubspace.isInvariant.apply_mem).spectrum =
+      closure A.pointSpectrum := by
+  rw [hA.spectrum_restrict_ppSubspace, hA.ofReal_image_ppSpectrum_eq_closure_pointSpectrum]
+
+/-- A self-adjoint operator has pure point type exactly when its eigenvectors span a dense
+subspace. -/
+theorem ppSubspace_spectralPVM_eq_top_iff_dense (hA : IsSelfAdjoint A) :
+    (A.spectralPVM hA).ppSubspace = ⊤ ↔
+      Dense ((⨆ t : ℝ, (A.subScalar (t : ℂ)).ker : Submodule ℂ H) : Set H) := by
+  rw [hA.ppSubspace_spectralPVM_eq_topologicalClosure_iSup_ker,
+    Submodule.dense_iff_topologicalClosure_eq_top]
+
 /-! ### The direct sum decomposition of the operator -/
 
 section Decomposition
@@ -166,5 +215,24 @@ theorem ppSubspace_spectralPVM_eq_top_of_hilbertBasis (hA : IsSelfAdjoint A) {ι
   rintro _ ⟨i, rfl⟩
   obtain ⟨hi, hAi⟩ := hb i
   exact hA.mem_ppSubspace_of_apply_eq_smul ⟨b i, hi⟩ hAi
+
+/-- A self-adjoint operator with a Hilbert basis of eigenvectors has no absolutely continuous
+part, for a reference measure without point masses. -/
+theorem acSubspace_spectralPVM_eq_bot_of_hilbertBasis (hA : IsSelfAdjoint A) {ι : Type*}
+    (b : HilbertBasis ι ℂ H) {lam : ι → ℝ}
+    (hb : ∀ i, ∃ hi : b i ∈ A.domain, A ⟨b i, hi⟩ = (lam i : ℂ) • b i) (ν : Measure ℝ)
+    [NullSingletonClass ν] : (A.spectralPVM hA).acSubspace ν = ⊥ :=
+  ((ProjValMeasure.ppSubspace_eq_top_iff _ ν).1
+    (hA.ppSubspace_spectralPVM_eq_top_of_hilbertBasis b hb)).1
+
+/-- A self-adjoint operator with a Hilbert basis of eigenvectors has no singular continuous
+part. Its continuous spectrum need not be empty
+(`IsSelfAdjoint.continuousSpectrum_eq_of_hilbertBasis`). -/
+theorem scSubspace_spectralPVM_eq_bot_of_hilbertBasis (hA : IsSelfAdjoint A) {ι : Type*}
+    (b : HilbertBasis ι ℂ H) {lam : ι → ℝ}
+    (hb : ∀ i, ∃ hi : b i ∈ A.domain, A ⟨b i, hi⟩ = (lam i : ℂ) • b i) (ν : Measure ℝ) :
+    (A.spectralPVM hA).scSubspace ν = ⊥ := by
+  simpa [hA.ppSubspace_spectralPVM_eq_top_of_hilbertBasis b hb] using
+    ProjValMeasure.isOrtho_ppSubspace_scSubspace (A.spectralPVM hA) ν
 
 end IsSelfAdjoint

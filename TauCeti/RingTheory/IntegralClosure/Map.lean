@@ -28,6 +28,7 @@ restricted map.
   integral closures `S` of `R` in `A` and `T` of `R` in `B`, with
   `TauCeti.IsIntegralClosure.algebraMap_map`, `TauCeti.IsIntegralClosure.map_id`,
   `TauCeti.IsIntegralClosure.map_comp`, and `TauCeti.IsIntegralClosure.map_injective`.
+* `TauCeti.IsIntegralClosure.isIntegral_map`: the restriction `S →ₐ[R] T` is integral.
 * `Ideal.exists_isPrime_comap_mapIntegralClosure_eq`,
   `Ideal.exists_isPrime_comap_isIntegralClosure_map_eq`: a prime of an integral closure of `R` in
   `A` is the contraction of a prime of an integral closure of `R` in `B` along the restriction of
@@ -122,6 +123,16 @@ theorem IsIntegralClosure.map_injective (S T : Type*) [CommRing S] [Algebra R S]
     (hf : Function.Injective f) : Function.Injective (IsIntegralClosure.map S T f) := fun _ _ h =>
   IsIntegralClosure.algebraMap_injective S R A <| hf <| by
     simpa only [IsIntegralClosure.algebraMap_map] using congrArg (algebraMap T B) h
+
+/-- The restriction of an `R`-algebra homomorphism to abstract integral closures `S` and `T` of `R`
+is integral, because `T` is already integral over `R`. -/
+theorem IsIntegralClosure.isIntegral_map (S T : Type*) [CommRing S] [Algebra R S] [Algebra S A]
+    [IsScalarTower R S A] [IsIntegralClosure S R A] [CommRing T] [Algebra R T] [Algebra T B]
+    [IsScalarTower R T B] [IsIntegralClosure T R B] (f : A →ₐ[R] B) :
+    (IsIntegralClosure.map S T f).toRingHom.IsIntegral :=
+  RingHom.IsIntegral.tower_top (algebraMap R S) _ <| by
+    rw [AlgHom.toRingHom_eq_coe, AlgHom.comp_algebraMap]
+    exact algebraMap_isIntegral_iff.mpr (IsIntegralClosure.isIntegral_algebra R B)
 
 /-- Along an injective `f : A →ₐ[R] B`, if `integralClosure R B` is local, so is
 `integralClosure R A`. -/

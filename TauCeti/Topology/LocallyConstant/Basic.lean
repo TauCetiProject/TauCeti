@@ -8,8 +8,9 @@ module
 public import Mathlib.Topology.LocallyConstant.Basic
 
 /-!
-# Locally constant functions with discrete codomain
+# Basic facts on locally constant functions
 
+On an empty space there is only one locally constant function (`LocallyConstant.subsingleton`).
 For a discrete codomain, locally constant functions are exactly continuous maps:
 `LocallyConstant.equivContinuousMap`. More generally a continuous map to a `T₁` space whose range
 is finite is locally constant (`IsLocallyConstant.of_continuous_of_finite_range`), since its range
@@ -22,6 +23,11 @@ Extension by one (or by zero) along an open embedding with closed range preserve
 public section
 
 namespace LocallyConstant
+
+/-- On an empty space there is only one locally constant function. -/
+instance subsingleton {X Y : Type*} [TopologicalSpace X] [IsEmpty X] :
+    Subsingleton (LocallyConstant X Y) :=
+  DFunLike.subsingleton_dom
 
 /-- For a discrete codomain, locally constant functions are the same as continuous maps. -/
 @[expose, simps apply]

@@ -19,8 +19,10 @@ a relative gerbe, this map is locally injective and locally surjective.
 Hence the sheafification of the base `P` of a relative gerbe is determined by `X` alone, and so is
 `P` itself when it is a sheaf. Every transformation from `X` to the discrete pseudofunctor of a
 sheaf factors through `q`, uniquely up to isomorphism
-(`StrongTrans.existsUnique_nonempty_comp_ofPresheafMap_iso`); two relative gerbes from `X` over
-sheaves are identified by a unique isomorphism of their bases
+(`StrongTrans.existsUnique_nonempty_comp_ofPresheafMap_iso`). For the trivial topology this
+applies to the comparison of a groupoid-valued pseudofunctor with its small presheaf of isomorphism
+classes, which is a relative gerbe (`StrongTrans.isRelativeGerbe_toModuliPresheaf`). Two
+relative gerbes from `X` over sheaves are identified by a unique isomorphism of their bases
 (`StrongTrans.existsUnique_iso_nonempty_comp_ofPresheafMap_iso`); and a base which is a sheaf is
 the sheafification of the presheaf of isomorphism classes of `X`, up to a change of universe
 (`StrongTrans.moduliSheafIsoOfIsRelativeGerbe`). This is how the base of a gerbe over an algebraic
@@ -30,6 +32,9 @@ space is attached to the gerbe (Stacks, Lemma 101.28.2).
 
 * `CategoryTheory.Pseudofunctor.StrongTrans.existsUnique_nonempty_comp_ofPresheafMap_iso`: the
   universal property of the base of a relative gerbe.
+* `CategoryTheory.Pseudofunctor.StrongTrans.isRelativeGerbe_toModuliPresheaf`: the comparison
+  `toModuliPresheaf` of a groupoid-valued pseudofunctor with its shrunk presheaf of isomorphism
+  classes is a relative gerbe for the trivial topology.
 * `CategoryTheory.Pseudofunctor.StrongTrans.existsUnique_iso_nonempty_comp_ofPresheafMap_iso`:
   uniqueness of the base of a relative gerbe.
 * `CategoryTheory.Pseudofunctor.StrongTrans.moduliSheafIsoOfIsRelativeGerbe`: the moduli sheaf of
@@ -74,6 +79,14 @@ theorem existsUnique_nonempty_comp_ofPresheafMap_iso (q : X ⟶ ofPresheaf.{w'} 
   refine ⟨L.preimage ψ, ?_, fun φ hφ ↦ L.map_injective (hW.1 ?_)⟩
   · exact (congrArg (q.moduliToPresheaf ≫ ·) (L.map_preimage ψ)).trans hψ
   · exact hφ.trans (hψ.symm.trans (congrArg (q.moduliToPresheaf ≫ ·) (L.map_preimage ψ).symm))
+
+/-- For the trivial topology, the comparison of a groupoid-valued pseudofunctor with the discrete
+pseudofunctor of its shrunk presheaf of isomorphism classes is a relative gerbe. -/
+instance isRelativeGerbe_toModuliPresheaf [FunctorToTypes.Small.{w} X.moduliFunctor]
+    [∀ a, IsGroupoid (X.obj a)] : (toModuliPresheaf.{w'} X).IsRelativeGerbe ⊥ :=
+  (isRelativeGerbe_bot_iff _).2 ⟨fun _ ↦ inferInstance, fun U _ _ b ↦
+    ⟨asIso (((toModuliPresheaf X).app (.mk (op U))).toFunctor.preimage b.hom),
+      Functor.map_preimage _ _⟩⟩
 
 /-- **Uniqueness of the base of a relative gerbe.** Two relative gerbes `q : X ⟶ ofPresheaf P`
 and `q' : X ⟶ ofPresheaf Q` over sheaves are identified by a unique isomorphism `e : P ≅ Q` with

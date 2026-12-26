@@ -17,7 +17,8 @@ The endomorphism ring of an object of `FGModuleCat A` is the ring of linear endo
 underlying module (`FGModuleCat.endRingEquiv`), so one is local exactly when the other is
 (`FGModuleCat.isLocalRing_end_iff`). In particular a local ring, as a finitely generated module
 over itself, has a local endomorphism ring without any finiteness assumption, that ring being the
-opposite of the ring.
+opposite of the ring. The action by evaluation makes any object a left module over its
+endomorphism ring (`FGModuleCat.overEnd`).
 -/
 
 public section
@@ -46,6 +47,18 @@ theorem endRingEquiv_symm_apply (X : FGModuleCat.{w} A) (f : Module.End A X) :
     (endRingEquiv X).symm f = End.of (FGModuleCat.ofHom f) := by
   rw [RingEquiv.symm_apply_eq, endRingEquiv_apply]
   simp
+
+/-- The underlying module of `T` with its left action by evaluation of endomorphisms. -/
+noncomputable abbrev overEnd (T : FGModuleCat.{w} A) : ModuleCat (End T) :=
+  letI := Module.compHom T (endRingEquiv T).toRingHom
+  ModuleCat.of (End T) T
+
+-- Simplify the action before carrier normalization changes its implicit arguments.
+/-- The endomorphism action on the underlying module is evaluation. -/
+@[simp↓]
+theorem overEnd_smul (T : FGModuleCat.{w} A) (g : End T) (x : T.overEnd) :
+    g • x = g.asHom.hom.hom x :=
+  congrArg (fun f : Module.End A T ↦ f x) (endRingEquiv_apply T g)
 
 /-- An object of `FGModuleCat A` has a local endomorphism ring exactly when its underlying module
 does. -/

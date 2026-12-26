@@ -36,6 +36,8 @@ is compact, are Mathlib's `CStarRing.norm_le_one_of_mem_unitary` and `isCompact_
 * `CStarRing.norm_self_mul_star_mul_self`: `‖a * star a * a‖ = ‖a‖ ^ 3` in a C⋆-ring.
 * `ContinuousLinearMap.opNorm_mulLeftRight_apply_apply_self`: the operator norm of
   `E ↦ a * E * a` is `‖a‖ ^ 2` in a C⋆-ring.
+* `TauCeti.norm_star_mul_self_sub_one_le`: `‖star a * a - 1‖ ≤ ‖a - 1‖ * (2 + ‖a - 1‖)` in any
+  seminormed ring with isometric star.
 -/
 
 public section
@@ -46,6 +48,18 @@ theorem IsStarProjection.norm_eq_one {E : Type*} [NonUnitalNormedRing E] [StarRi
   have h' : ‖e‖ * ‖e‖ = ‖e‖ := by
     rw [← CStarRing.norm_star_mul_self, he.isSelfAdjoint.star_eq, he.isIdempotentElem.eq]
   exact (mul_eq_right₀ (norm_ne_zero_iff.mpr h)).mp h'
+
+/-- In a seminormed ring with isometric star, `star a * a` is near `1` when `a` is:
+`‖star a * a - 1‖ ≤ ‖a - 1‖ * (2 + ‖a - 1‖)`. -/
+theorem TauCeti.norm_star_mul_self_sub_one_le {A : Type*} [SeminormedRing A] [StarRing A]
+    [NormedStarGroup A] (a : A) : ‖star a * a - 1‖ ≤ ‖a - 1‖ * (2 + ‖a - 1‖) := by
+  have h : star a * a - 1 = star (a - 1) * (a - 1) + star (a - 1) + (a - 1) := by
+    rw [star_sub, star_one]
+    noncomm_ring
+  rw [h]
+  calc _ ≤ ‖star (a - 1)‖ * ‖a - 1‖ + ‖star (a - 1)‖ + ‖a - 1‖ :=
+        (norm_add₃_le).trans (by gcongr; exact norm_mul_le _ _)
+    _ = ‖a - 1‖ * (2 + ‖a - 1‖) := by rw [norm_star]; ring
 
 namespace CStarRing
 

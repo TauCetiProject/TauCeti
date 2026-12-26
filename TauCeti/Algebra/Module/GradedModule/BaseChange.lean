@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Module.GradedModule.Internal
 public import Mathlib.LinearAlgebra.TensorProduct.Decomposition
 import TauCeti.Algebra.DirectSum.BaseChange
-import TauCeti.LinearAlgebra.TensorProduct.Submodule
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Submodule
 
 /-!
 # Scalar extension of internal gradings
@@ -68,13 +68,9 @@ families. No decomposition or flatness hypothesis is needed. -/
 @[grind =>]
 theorem baseChange (hf : IsHomogeneous f ℳ 𝓝 q) (S : Type*) [Semiring S] [Algebra R S] :
     IsHomogeneous (f.baseChange S) (fun p ↦ (ℳ p).baseChange S)
-      (fun p ↦ (𝓝 p).baseChange S) q := by
-  refine LinearMap.isHomogeneous_def.2 fun p x hx => ?_
-  have hmap : (ℳ p).map f ≤ 𝓝 (p + q) :=
-    Submodule.map_le_iff_le_comap.mpr fun _ hx ↦ hf.map_mem hx
-  have hbase := Submodule.baseChange_mono S hmap
-  rw [Submodule.baseChange_map] at hbase
-  exact hbase (Submodule.mem_map_of_mem hx)
+      (fun p ↦ (𝓝 p).baseChange S) q :=
+  LinearMap.isHomogeneous_def.2 fun _ _ hx ↦
+    Submodule.baseChange_apply_mem_baseChange (fun _ hw ↦ hf.map_mem hw) hx
 
 end Families
 

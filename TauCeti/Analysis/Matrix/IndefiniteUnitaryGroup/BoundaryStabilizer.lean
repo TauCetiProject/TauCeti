@@ -113,7 +113,7 @@ private theorem toProjective_mem (p : SiegelParabolic E) :
   have hb := sphere_subset_closedBall (siegelPole e).property
   have h := siegelCayleyOnePoint_ballMap_eq e (Homeomorph.smul p)
     ((mk_eq_toProjective_iff e g p).1 hg) hb
-  rw [← hg, mk_mem_stabilizer_iff]
+  rw [← hg, mk_mem_stabilizer_sphere_iff]
   rw [apply_siegelPole, siegelCayleyOnePoint_toLp_zero_one, OnePoint.map_infty] at h
   by_contra hne
   rw [siegelCayleyOnePoint_of_ne fun h' ↦ hne (e.injective (by rw [h', apply_siegelPole]))] at h
@@ -167,7 +167,7 @@ theorem range_toProjective : (toProjective e).range =
   obtain ⟨U, hU⟩ := exists_mk_eq_toProjective_inr e (g := k⁻¹ * g)
     (by rw [Subgroup.coe_mul, ballMap_mul_of_mem g.property (by simp), ← hk0, Subgroup.coe_inv,
       ballMap_inv_ballMap_of_mem k.property (by simp)])
-    (mk_mem_stabilizer_iff.1 (mul_mem (inv_mem hkb) hγ))
+    (mk_mem_stabilizer_sphere_iff.1 (mul_mem (inv_mem hkb) hγ))
   refine ⟨.inl n * .inr (1, s) * .inr (U, 1), ?_⟩
   rw [map_mul, ← hk, ← hU, ← QuotientGroup.mk_mul, mul_inv_cancel_left]
 
@@ -194,7 +194,7 @@ theorem image_ballMap_horoball {g : indefiniteUnitaryGroup (Fin 1) q ℂ} {p : S
     ballMap (g : GL (Fin 1 ⊕ q) ℂ) '' horoball ℂ (siegelPole e : EuclideanSpace ℂ q) c =
       horoball ℂ (siegelPole e : EuclideanSpace ℂ q) (p.scale ^ 2 * c) := by
   have hb : ‖(siegelPole e : EuclideanSpace ℂ q)‖ ≤ 1 := by simp
-  have hgb := mk_mem_stabilizer_iff.1 (hg ▸ toProjective_mem e p)
+  have hgb := mk_mem_stabilizer_sphere_iff.1 (hg ▸ toProjective_mem e p)
   have h0 : (0 : EuclideanSpace ℂ q) ∈ ball 0 1 := mem_ball_self one_pos
   -- The factor is the height of the image of the origin, which has height `1`.
   have h1 := horosphericalHeight_ballMap g.property hb (w := 0) (by simp)

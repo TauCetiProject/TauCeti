@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.OfWeierstrass
 public import TauCeti.AlgebraicGeometry.ModularCurve.Ell
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.VariableChange.Basic
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.VariableChange.Geom
 
 /-!
 # Weierstrass equations in the category of elliptic curves
@@ -43,21 +44,15 @@ noncomputable abbrev toEllObj : EllObj (Spec (.of R)) :=
 
 variable (C : VariableChange R)
 
-/-- The pointed isomorphism from the transformed equation to the original in `Ell/Spec R`. -/
+/-- The pointed isomorphism from the transformed equation to the original in `Ell/Spec R`, given on
+total spaces by `toEllipticCurveGeomVariableChangeIso`. -/
 noncomputable def toEllObjVariableChangeIso : (C • W).toEllObj ≅ W.toEllObj :=
   let f : (C • W).toEllObj ⟶ W.toEllObj := {
     base := 𝟙 _
     base_structureMap := Category.id_comp _
-    total := (C • W).toEllipticCurveGeomIso.hom ≫ (W.projModelVariableChangeIso C).hom ≫
-      W.toEllipticCurveGeomIso.inv
-    isPullback := IsPullback.of_horiz_isIso ⟨by
-      simp only [toEllObj_curve, Category.assoc, Category.comp_id]
-      rw [← W.toEllipticCurveGeomIso_hom_projModelOver, Iso.inv_hom_id_assoc,
-        projModelVariableChangeIso_hom_projModelOver, toEllipticCurveGeomIso_hom_projModelOver]⟩
-    zero_total := by
-      simp only [toEllObj_curve, zero_toEllipticCurveGeomIso_hom_assoc,
-        projModelZero_projModelVariableChangeIso_hom_assoc, Category.id_comp]
-      rw [← W.zero_toEllipticCurveGeomIso_hom, Category.assoc, Iso.hom_inv_id, Category.comp_id] }
+    total := (toEllipticCurveGeomVariableChangeIso rfl).hom
+    isPullback := IsPullback.of_horiz_isIso ⟨by simp⟩
+    zero_total := by simp }
   have : IsIso f := (EllObj.isIso_iff_isIso_base _ f).mpr (by simp only [f]; infer_instance)
   asIso f
 

@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import Mathlib.LinearAlgebra.Semisimple
 public import Mathlib.RingTheory.TensorProduct.Maps
+public import Mathlib.RingTheory.Nilpotent.Exp
 public import TauCeti.LinearAlgebra.End.LocallyNilpotent
 import Mathlib.RingTheory.TensorProduct.Finite
 import TauCeti.LinearAlgebra.Semisimple
@@ -31,6 +32,10 @@ one-sided tensor endomorphism acts componentwise.
   semisimple.
 * `IsNilpotent.tensorProduct_map_sub_one`: `TensorProduct.map f g - 1` is nilpotent when
   `f - 1` and `g - 1` are nilpotent.
+* `IsNilpotent.tensorProduct_map_exp`: for nilpotent `f` and `g`, the tensor product of their
+  exponentials is the exponential of `f ⊗ 1 + 1 ⊗ g`.
+* `Module.End.exists_pow_apply_eq_zero_of_tmul`: an endomorphism of a tensor product is locally
+  nilpotent if every pure tensor is killed by one of its powers.
 * `Module.End.iSup_wordKer_lTensor_eq_top`: the family `1 ⊗ f i` is locally nilpotent when the
   family `f i` is.
 * `LinearMap.exists_pow_lTensor_sub_one_apply_eq_zero`: `1 ⊗ u` is locally unipotent when `u` is.
@@ -177,6 +182,23 @@ theorem _root_.IsNilpotent.tensorProduct_map_sub_one {f : _root_.Module.End K V}
   exact Commute.isNilpotent_add (hn_mul.add_left hm_mul)
     (Commute.isNilpotent_add hnm hn hm) hmul
 
+/-- **The exponential of a tensor product**: for nilpotent `f` and `g`, the tensor product of
+`exp f` and `exp g` is the exponential of `f ⊗ 1 + 1 ⊗ g`, since `f ⊗ 1` and `1 ⊗ g` are commuting
+nilpotent endomorphisms. -/
+theorem _root_.IsNilpotent.tensorProduct_map_exp [Module ℚ (_root_.Module.End K V)]
+    [Module ℚ (_root_.Module.End K W)] [Module ℚ (_root_.Module.End K (V ⊗[K] W))]
+    {f : _root_.Module.End K V} {g : _root_.Module.End K W} (hf : IsNilpotent f)
+    (hg : IsNilpotent g) :
+    TensorProduct.map (IsNilpotent.exp f) (IsNilpotent.exp g) =
+      IsNilpotent.exp (f.rTensor W + g.lTensor V) := by
+  rw [IsNilpotent.exp_add_of_commute (Module.End.commute_rTensor_lTensor f g)
+    (hf.map (_root_.Module.End.rTensorAlgHom K V W))
+    (hg.map (_root_.Module.End.lTensorAlgHom K W V)), ← LinearMap.rTensor_comp_lTensor,
+    ← _root_.Module.End.mul_eq_comp]
+  congr 1
+  · exact IsNilpotent.map_exp hf (_root_.Module.End.rTensorAlgHom K V W)
+  · exact IsNilpotent.map_exp hg (_root_.Module.End.lTensorAlgHom K W V)
+
 end CommSemiring
 
 section PerfectField
@@ -194,6 +216,24 @@ theorem _root_.Module.End.IsSemisimple.tensorProduct {f : _root_.Module.End K V}
     (Module.End.IsSemisimple.lTensor hg) (Module.End.IsSemisimple.rTensor hf)
 
 end PerfectField
+
+section LocallyNilpotent
+
+variable [CommSemiring K] [AddCommMonoid V] [Module K V] [AddCommMonoid W] [Module K W]
+
+/-- An endomorphism of a tensor product is locally nilpotent if every pure tensor is killed by one
+of its powers. -/
+theorem _root_.Module.End.exists_pow_apply_eq_zero_of_tmul {D : _root_.Module.End K (V ⊗[K] W)}
+    (hD : ∀ x y, ∃ n, (D ^ n) (x ⊗ₜ[K] y) = 0) (t : V ⊗[K] W) : ∃ n, (D ^ n) t = 0 := by
+  induction t using TensorProduct.inductionOn with
+  | tmul x y => exact hD x y
+  | add a b ha hb =>
+    obtain ⟨n, hn⟩ := ha
+    obtain ⟨m, hm⟩ := hb
+    exact ⟨max n m, by rw [map_add, Module.End.pow_map_zero_of_le (le_max_left n m) hn,
+      Module.End.pow_map_zero_of_le (le_max_right n m) hm, add_zero]⟩
+
+end LocallyNilpotent
 
 section WordKer
 

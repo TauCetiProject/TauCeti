@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Units.SUnit.FundamentalSystem
-public import TauCeti.RingTheory.DedekindDomain.SInteger.Unit.Torsion
 
 import TauCeti.Algebra.Module.Torsion.Int
 import TauCeti.NumberTheory.NumberField.Units.Dirichlet
+import TauCeti.RingTheory.DedekindDomain.SInteger.Basic
+import TauCeti.RingTheory.RootsOfUnity.IntegrallyClosed
 
 /-!
 # The unit group of a ring of `S`-integers
@@ -70,7 +71,8 @@ variable {K : Type*} [Field K] [NumberField K]
 roots of unity of `K`, for every set `S` of primes. -/
 theorem natCard_torsion_units_integer :
     Nat.card (CommGroup.torsion (S.integer K)ˣ) = Units.torsionOrder K := by
-  rw [Nat.card_congr (S.unitsIntegerTorsionEquiv K).toEquiv, Units.torsionOrder, Units.torsion]
+  rw [← Nat.card_congr (torsionUnitsMulEquiv (RingOfIntegers K) (S.integer K)).toEquiv,
+    Units.torsionOrder, Units.torsion]
 
 /-- **The torsion of the units of the `S`-integers is the group of roots of unity**: it consists
 of the `torsionOrder K`-th roots of unity of `S.integer K`. -/

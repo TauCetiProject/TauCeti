@@ -30,7 +30,8 @@ of finite index, and every element of `SL₂(ℤ)` has determinant `1 > 0`.
 
 * `TauCeti.AdelicExamples.GL2.componentGroupReal U g`: the image of `Γ_{g,U}` in `GL₂(ℝ)`, with
   membership lemmas `TauCeti.AdelicExamples.GL2.mem_componentGroupReal_iff` and
-  `TauCeti.AdelicExamples.GL2.map_mem_componentGroupReal_iff`, monotonicity in `U`
+  `TauCeti.AdelicExamples.GL2.map_mem_componentGroupReal_iff`, its value when `Γ_{g,U}` comes from
+  `SL₂(ℤ)` (`TauCeti.AdelicExamples.GL2.componentGroupReal_eq_map_mapGL`), monotonicity in `U`
   (`TauCeti.AdelicExamples.GL2.componentGroupReal_mono`) and the conjugation formula
   `TauCeti.AdelicExamples.GL2.componentGroupReal_mul_mul`.
 
@@ -90,6 +91,13 @@ theorem map_mem_componentGroupReal_iff {γ : GL (Fin 2) ℚ} :
     GeneralLinearGroup.map (algebraMap ℚ ℝ) γ ∈ componentGroupReal U g ↔
       γ ∈ componentGroup U g :=
   Subgroup.mem_map_iff_mem (GeneralLinearGroup.map_injective (algebraMap ℚ ℝ).injective)
+
+/-- If `Γ_{g,U}` is the image in `GL₂(ℚ)` of a subgroup `Γ` of `SL₂(ℤ)`, then its image in
+`GL₂(ℝ)` is that of `Γ`. -/
+theorem componentGroupReal_eq_map_mapGL {Γ : Subgroup SL(2, ℤ)}
+    (h : componentGroup U g = Γ.map (SpecialLinearGroup.mapGL (n := Fin 2) (R := ℤ) ℚ)) :
+    componentGroupReal U g = Γ.map (SpecialLinearGroup.mapGL (n := Fin 2) (R := ℤ) ℝ) := by
+  rw [componentGroupReal_def, h, Subgroup.map_map, SpecialLinearGroup.map_comp_mapGL_int]
 
 /-- The image of `Γ_{g,U}` in `GL₂(ℝ)` is monotone in `U`. -/
 theorem componentGroupReal_mono {U U' : Subgroup (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))} (h : U' ≤ U)

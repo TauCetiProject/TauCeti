@@ -11,7 +11,7 @@ public import TauCeti.Algebra.Homology.LinearHomComplex.Curry
 public import TauCeti.Algebra.Homology.ModuleCat.KFlat.DerivabilityStructure
 public import TauCeti.Algebra.Homology.ModuleCat.KFlat.Resolution
 public import TauCeti.Algebra.Homology.ModuleCat.KInjective
-public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor
+public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Basic
 
 /-!
 # The derived tensor–Hom adjunction for modules
@@ -165,7 +165,7 @@ a chosen K-flat complex with a quasi-isomorphism to the K-injective replacement 
 def derivedTensorHomAdj (L : DerivedCategory (ModuleCat.{u} A)) :
     T.flip.obj L ⊣ (derivedHom A (ModuleCat.{u} A)).obj (op L) :=
   let h := CochainComplex.exists_quasiIso_isKFlat_moduleCat ((kInjectiveReplacement _).obj L).as
-  have : h.choose.IsKFlat := h.choose_spec.choose_spec.2
+  have : h.choose.IsKFlat := h.choose_spec.choose_spec.2.1
   have : QuasiIso h.choose_spec.choose := h.choose_spec.choose_spec.1
   derivedTensorHomAdjOfQuasiIso T α L h.choose_spec.choose
 

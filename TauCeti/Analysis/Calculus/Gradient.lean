@@ -60,7 +60,8 @@ chain rule for the gradient of a real profile composed with a real function.
   wherever `‖v‖ ≥ C` has gradient `t a` at every `w` with `‖w‖ > C`.
 * `TauCeti.hasGradientAt_euclideanSpace_apply` and `TauCeti.gradient_euclideanSpace_apply`: on
   `EuclideanSpace 𝕜 ι`, the coordinate `y ↦ y i` has gradient `eᵢ`.
-* `TauCeti.gradient_const_smul`: `∇ (c • f) x = conj c • ∇ f x`.
+* `TauCeti.gradient_const_smul` and `TauCeti.gradient_const_mul`: `∇ (c • f) x = conj c • ∇ f x`
+  and `∇ (fun y ↦ c * f y) x = conj c • ∇ f x`.
 * `TauCeti.gradient_neg` and `TauCeti.gradient_sub`: the gradient of a negative and of a
   difference.
 * `TauCeti.gradient_fun_mul`: the Leibniz rule `∇ (f g) = conj f ∇ g + conj g ∇ f`.
@@ -87,7 +88,8 @@ chain rule for the gradient of a real profile composed with a real function.
   supported `C¹` function is in `Lᵖ(μ)` for every measure `μ` finite on compact sets;
   `ContDiffAt.continuousAt_fderiv_gradient` and
   `ContDiffAt.eventually_differentiableAt_gradient`: the Hessian of a function `C²` at `x` is
-  continuous at `x`, and its gradient is differentiable near `x`;
+  continuous at `x`, and its gradient is differentiable near `x`; `ContDiffAt.gradient`: the
+  parametric form, for `x ↦ ∇ (f x) (g x)`;
   `ContDiff.continuous_fderiv_gradient`: the Hessian of a `C²` function is continuous.
 * `TauCeti.hasGradientAt_mul_norm_sq_add` and `TauCeti.gradient_mul_norm_sq_add`: over `ℝ`, the
   quadratic `y ↦ (a / 2) ‖y‖² + c` has gradient `a • y` at `y`.
@@ -114,6 +116,9 @@ chain rule for the gradient of a real profile composed with a real function.
 * `TauCeti.isSymmetric_of_hasFDerivAt_gradient`: over `ℝ`, the derivative of the gradient (the
   Hessian as an endomorphism of `E`) is a symmetric operator wherever it exists, provided the
   function is differentiable nearby.
+* `DifferentiableAt.inner_gradient_inner_gradient_eq`: over `ℝ`, wherever `∇ u` is differentiable
+  at `x`, `⟪∇ u x, ∇ (fun y ↦ ⟪y, ∇ u y⟫_ℝ) x⟫_ℝ = ‖∇ u x‖ ^ 2 +`
+  `⟪x, ∇ (fun y ↦ ‖∇ u y‖ ^ 2) x⟫_ℝ / 2`.
 * `IsOpen.exists_gradient_eq_and_eq_of_fderiv_gradient_eq_smul_id`: over `ℝ`, a function whose
   Hessian is `σ id` on a connected open set is `(σ / 2) ‖x‖² + ⟪c, x⟫ + β` there.
 * `TauCeti.isLocalMax_sub_inner_of_forall_le` and `TauCeti.eq_gradient_of_forall_le`: over `ℝ`,
@@ -238,6 +243,13 @@ theorem gradient_const_smul (c : 𝕜) :
   apply (toDual 𝕜 F).injective
   simp only [toDual_gradient, map_smulₛₗ, RingHomCompTriple.comp_apply, RingHom.id_apply,
     fderiv_const_smul_field, Pi.smul_apply]
+
+/-- The gradient of `y ↦ c * f y` is `conj c • ∇ f x`. Over `ℝ` the conjugation is the
+identity. No differentiability hypothesis is needed. -/
+@[simp]
+theorem gradient_const_mul (c : 𝕜) (f : F → 𝕜) (x : F) :
+    ∇ (fun y ↦ c * f y) x = conj c • ∇ f x :=
+  gradient_const_smul (f := f) (x := x) c
 
 /-- The gradient of the negative of a function is the negative of its gradient. -/
 @[simp]
@@ -370,6 +382,16 @@ theorem _root_.ContDiffAt.gradient_right {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [CompleteSpace E] {m n : WithTop ℕ∞} {f : E → ℝ} {x : E}
     (hf : ContDiffAt ℝ n f x) (hmn : m + 1 ≤ n) : ContDiffAt ℝ m (∇ f) x :=
   (toDual ℝ E).symm.contDiff.contDiffAt.comp x (hf.fderiv_right hmn)
+
+/-- The parametric form of `ContDiffAt.gradient_right`, as `ContDiffAt.fderiv` is for the Fréchet
+derivative: over `ℝ`, if `f` is jointly `Cⁿ` at `(x₀, g x₀)` and `g` is `Cᵐ` at `x₀` with
+`m + 1 ≤ n`, then `x ↦ ∇ (f x) (g x)` is `Cᵐ` at `x₀`. -/
+protected theorem _root_.ContDiffAt.gradient {P E : Type*} [NormedAddCommGroup P]
+    [NormedSpace ℝ P] [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+    {m n : WithTop ℕ∞} {f : P → E → ℝ} {g : P → E} {x₀ : P}
+    (hf : ContDiffAt ℝ n (Function.uncurry f) (x₀, g x₀)) (hg : ContDiffAt ℝ m g x₀)
+    (hmn : m + 1 ≤ n) : ContDiffAt ℝ m (fun x ↦ ∇ (f x) (g x)) x₀ :=
+  (toDual ℝ E).symm.contDiff.contDiffAt.comp x₀ (hf.fderiv hg hmn)
 
 /-- Over `ℝ`, a function that is `C²` at `x` has a Hessian `fderiv ℝ (∇ f)` continuous at `x`. -/
 theorem _root_.ContDiffAt.continuousAt_fderiv_gradient {E : Type*} [NormedAddCommGroup E]
@@ -623,6 +645,28 @@ theorem _root_.ContDiffAt.fderiv_gradient_apply {E : Type*} [NormedAddCommGroup 
     fderiv_clm_apply_const_apply
       ((hu.fderiv_right (m := 1) (by norm_num)).differentiableAt one_ne_zero)]
   exact hu.isSymmSndFDerivAt (by norm_num) e v
+
+/-- **The pointwise Rellich identity.** Wherever `∇ u` is differentiable at `x`,
+`⟪∇ u x, ∇ (fun y ↦ ⟪y, ∇ u y⟫_ℝ) x⟫_ℝ = ‖∇ u x‖ ^ 2 + ⟪x, ∇ (fun y ↦ ‖∇ u y‖ ^ 2) x⟫_ℝ / 2`,
+by symmetry of the Hessian (`TauCeti.isSymmetric_of_hasFDerivAt_gradient`). -/
+theorem _root_.DifferentiableAt.inner_gradient_inner_gradient_eq {E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E] {u : E → ℝ} {x : E}
+    (hd : DifferentiableAt ℝ (∇ u) x) :
+    ⟪∇ u x, ∇ (fun y ↦ ⟪y, ∇ u y⟫_ℝ) x⟫_ℝ =
+      ‖∇ u x‖ ^ 2 + ⟪x, ∇ (fun y ↦ ‖∇ u y‖ ^ 2) x⟫_ℝ / 2 := by
+  have hw : HasFDerivAt (fun y ↦ ‖∇ u y‖ ^ 2) _ x := hd.hasFDerivAt.norm_sq
+  by_cases h0 : ∇ u x = 0
+  · simp [h0, inner_gradient_right, hw.fderiv]
+  have hdiff : ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ u y := by
+    filter_upwards [hd.continuousAt.eventually (eventually_ne_nhds h0)] with y hy
+    exact by_contra fun h ↦ hy (gradient_eq_zero_iff.2 (fderiv_zero_of_not_differentiableAt h))
+  have hP : HasFDerivAt (fun y ↦ ⟪y, ∇ u y⟫_ℝ) _ x :=
+    (hasFDerivAt_id x).inner ℝ hd.hasFDerivAt
+  have hsym : ⟪fderiv ℝ (∇ u) x (∇ u x), x⟫_ℝ = ⟪∇ u x, fderiv ℝ (∇ u) x x⟫_ℝ :=
+    isSymmetric_of_hasFDerivAt_gradient hdiff hd.hasFDerivAt (∇ u x) x
+  rw [inner_gradient_right, inner_gradient_right, hP.fderiv, hw.fderiv]
+  simp [-inner_gradient_left, fderivInnerCLM_apply]
+  linarith [hsym, real_inner_comm x (fderiv ℝ (∇ u) x (∇ u x))]
 
 /-- Over `ℝ`, a function decreases along its negative gradient at the rate `‖∇ f x‖ ^ 2`:
 `fderiv ℝ f x (-∇ f x) = -‖∇ f x‖ ^ 2`. No differentiability assumption is needed. -/

@@ -10,6 +10,8 @@ public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 public import TauCeti.AlgebraicGeometry.Fibers.Composition
 import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
+import TauCeti.AlgebraicGeometry.Fibers.BaseChange
+import TauCeti.AlgebraicGeometry.Fibers.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Fiber
 import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified.Basic
 import TauCeti.AlgebraicGeometry.Scheme.ClosedPoint
@@ -70,9 +72,7 @@ theorem surjective_left_iff_forall_pullback_fromSpecResidueField (f : X ⟶ Y) :
       ∀ s : S, Surjective ((Over.pullback (S.fromSpecResidueField s)).map f).left := by
   refine f.left_mem_iff_forall_pullback_fromSpecResidueField fun h ↦ ⟨fun y ↦ ?_⟩
   obtain ⟨x, -⟩ := (h y).surj (IsLocalRing.closedPoint (Y.left.residueField y))
-  have hx : f.left.fiberι y x ∈ Set.range (f.left.fiberι y) := ⟨x, rfl⟩
-  rw [f.left.range_fiberι] at hx
-  exact ⟨_, hx⟩
+  exact ⟨_, f.left.apply_fiberι y x⟩
 
 /-- A morphism over a scheme is locally quasi-finite exactly when its maps on all fibres
 over the base are locally quasi-finite. -/
@@ -188,8 +188,7 @@ theorem locallyQuasiFinite_fiberι_comp_pullbackSnd (p : Y ⟶ S) (q : Z ⟶ S)
     LocallyQuasiFinite ((pullback.fst p q).fiberι y ≫ pullback.snd p q) := by
   have := p.locallyQuasiFinite_fromSpecResidueField_comp_of_isClosed hy
   exact MorphismProperty.of_isPullback
-    ((IsPullback.of_hasPullback (pullback.fst p q) (Y.fromSpecResidueField y)).paste_horiz
-      (IsPullback.of_hasPullback p q).flip).flip this
+    ((IsPullback.of_hasPullback p q).flip.isPullback_fiber y).flip this
 
 end AlgebraicGeometry.Scheme.Hom
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.Augment
 public import Mathlib.Algebra.Homology.Homotopy
 public import Mathlib.Algebra.Category.ModuleCat.EpiMono
 public import Mathlib.RingTheory.Nakayama
@@ -146,5 +147,10 @@ theorem isMinimal_iff_range_d_succ_le_maximalIdeal_smul {R : Type u} [CommRing R
     ∀ n, LinearMap.range (K.d (n + 1) n).hom ≤
       IsLocalRing.maximalIdeal R • (⊤ : Submodule R (K.X n)) := by
   rw [isMinimal_iff_range_d_succ_le, IsLocalRing.ringJacobson_eq_maximalIdeal]
+
+/-- Dropping the degree-zero term of a minimal chain complex leaves a minimal complex. -/
+theorem _root_.HomologicalComplex.IsMinimal.truncate_obj {R : Type u} [CommRing R]
+    {K : ChainComplex (ModuleCat.{v} R) ℕ} (hK : K.IsMinimal) : (truncate.obj K).IsMinimal :=
+  fun i j ↦ hK (i + 1) (j + 1)
 
 end ChainComplex

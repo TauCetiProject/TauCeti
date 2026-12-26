@@ -7,8 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.SpecialLinearGroup
 public import Mathlib.Algebra.Field.ZMod
+import TauCeti.LinearAlgebra.FixedSubmodule
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Transvection
-import TauCeti.RepresentationTheory.Pseudoreflection
 import TauCeti.RepresentationTheory.Unipotent.FinTwo
 
 /-!

@@ -9,6 +9,7 @@ public import TauCeti.FieldTheory.FunctionField.Place.Filtration
 public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Basic
 public import TauCeti.FieldTheory.RatFunc.Basic
 import TauCeti.Algebra.Polynomial.LinearFactor.Basic
+import TauCeti.FieldTheory.RatFunc.Degree
 
 /-!
 # Orders at the finite places of the rational function field
@@ -76,6 +77,18 @@ open IsDedekindDomain Polynomial
 namespace TauCeti.Place
 
 variable {k : Type*} [Field k]
+
+/-- The order of the unit representing `(X - a)^m` is `m` times the order of the linear factor. -/
+theorem ord_polyUnit_X_sub_C_zpow (P : Place k (RatFunc k)) (a : k) (m : ℤ) :
+    P.ord (TauCeti.RatFunc.polyUnit (Polynomial.X - Polynomial.C a)
+      (Polynomial.X_sub_C_ne_zero a) ^ m : (RatFunc k)ˣ).val =
+        m * P.ord (RatFunc.X - RatFunc.C a) := by
+  simp
+
+
+/-- Constants have order zero, including zero by the convention for `Place.ord`. -/
+@[simp] theorem ord_C (v : Place k (RatFunc k)) (c : k) : v.ord (RatFunc.C c) = 0 := by
+  rw [← RatFunc.algebraMap_eq_C, ord_algebraMap]
 
 /-- The order at the finite place associated to `q` of a polynomial `r` is the
 multiplicity of `q` in `r`. -/
@@ -195,6 +208,16 @@ theorem ord_infty_X_sub_C (a : k) : (infty k).ord (RatFunc.X - RatFunc.C a) = -1
   rw [ord_infty, ← RatFunc.algebraMap_X, ← RatFunc.algebraMap_C, ← map_sub,
     RatFunc.intDegree_polynomial, natDegree_X_sub_C, Nat.cast_one]
 
+/-- A quotient of nonzero polynomials has order zero at infinity exactly for equal degrees. -/
+theorem ord_infty_polyUnit_div_polyUnit_eq_zero_iff {A B : k[X]}
+    (hA : A ≠ 0) (hB : B ≠ 0) :
+    (infty k).ord ((RatFunc.polyUnit A hA / RatFunc.polyUnit B hB : (RatFunc k)ˣ) :
+        RatFunc k) = 0 ↔ A.natDegree = B.natDegree := by
+  have hd := RatFunc.intDegree_algebraMap_div_pow hA hB 1
+  rw [pow_one, Nat.cast_one, one_mul] at hd
+  rw [ord_infty, neg_eq_zero, Units.val_div_eq_div_val, RatFunc.coe_polyUnit,
+    RatFunc.coe_polyUnit, hd, sub_eq_zero, Nat.cast_inj]
+
 /-- `X - a` vanishes to order at least one at the place `X = a`. -/
 theorem X_sub_C_mem_filtration_one_adicOfIrreducible (a : k) :
     RatFunc.X - RatFunc.C a ∈ (adicOfIrreducible (irreducible_X_sub_C a)).filtration 1 := by
@@ -252,6 +275,21 @@ theorem ord_X_sub_C_eq_zero_of_ne (a : k) {P : Place k (RatFunc k)}
   · exact absurd rfl hPinf
   · exact ord_adicOfIrreducible_X_sub_C_of_not_associated hq fun h ↦
       hPa ((adicOfIrreducible_eq_adicOfIrreducible_iff hq (irreducible_X_sub_C a)).mpr h)
+
+/-- The order of a linear factor at a distinct rational point is zero. -/
+@[simp]
+theorem ord_adicOfIrreducible_X_sub_C_X_sub_C_eq_zero_of_ne {a b : k}
+    (h : a ≠ b) :
+    (adicOfIrreducible (irreducible_X_sub_C b)).ord (RatFunc.X - RatFunc.C a) = 0 :=
+  ord_X_sub_C_eq_zero_of_ne a (adicOfIrreducible_X_sub_C_injective.ne h.symm)
+    (adicOfIrreducible_ne_infty _)
+
+/-- A linear factor with nonzero root has order zero at the origin. -/
+@[simp]
+theorem ord_adicOfIrreducible_X_X_sub_C (a : kˣ) :
+    (adicOfIrreducible (irreducible_X (R := k))).ord
+      (RatFunc.X - RatFunc.C a.val) = 0 := by
+  simpa using ord_adicOfIrreducible_X_sub_C_X_sub_C_eq_zero_of_ne a.ne_zero
 
 /-- **`X = a` is the only zero of `X - a`**: a place of `k(X)` is the place `X = a` exactly when
 `X - a` has positive order there. -/

@@ -13,11 +13,20 @@ public import Mathlib.Data.EReal.Basic
 `EReal.abs_le_abs_toReal_add_abs` bounds a real number squeezed between an extended real `a ≠ ⊥`
 and a real `M`: it satisfies `|b| ≤ |a.toReal| + |M|`. This is the domination used to pass
 integrals of approximations from above of a function with values in `[-∞, ∞)` to the limit.
+
+`EReal.image_coe_preimage_Ioo` says that every open interval of `EReal` is the image of the set of
+real numbers in it, whatever its ends are; Mathlib's `EReal.image_coe_Ioo` and its variants treat
+real and infinite ends one at a time.
+
+`EReal.strictMono_rec` says that a strictly increasing function on `ℝ`, extended to `EReal` by a
+strict lower bound at `⊥` and a strict upper bound at `⊤`, is strictly increasing.
 -/
 
 public section
 
 namespace EReal
+
+open Set
 
 /-- A real `b` between an extended real `a ≠ ⊥` and a real `M` satisfies
 `|b| ≤ |a.toReal| + |M|`. -/
@@ -25,5 +34,30 @@ theorem abs_le_abs_toReal_add_abs {a : EReal} {b M : ℝ} (ha : a ≠ ⊥) (hab 
     (hbM : b ≤ M) : |b| ≤ |a.toReal| + |M| := by
   rw [← coe_toReal (ne_top_of_le_ne_top (coe_ne_top b) hab) ha, EReal.coe_le_coe_iff] at hab
   exact (abs_le_max_abs_abs hab hbM).trans (max_le_add_of_nonneg (abs_nonneg _) (abs_nonneg _))
+
+/-- An open interval of `EReal` contains neither `⊥` nor `⊤`, so it is the image of the set of real
+numbers in it. -/
+theorem image_coe_preimage_Ioo (a b : EReal) :
+    Real.toEReal '' (Real.toEReal ⁻¹' Ioo a b) = Ioo a b :=
+  image_preimage_eq_of_subset <| range_coe_eq_Ioo ▸ Ioo_subset_Ioo bot_le le_top
+
+/-- A strictly increasing function `f` on `ℝ` with values strictly between `a` and `b` extends to a
+strictly increasing function on `EReal` with the values `a` at `⊥` and `b` at `⊤`. -/
+theorem strictMono_rec {α : Type*} [Preorder α] {f : ℝ → α} {a b : α} (hf : StrictMono f)
+    (ha : ∀ x, a < f x) (hb : ∀ x, f x < b) :
+    StrictMono fun d : EReal ↦ (EReal.rec a f b d : α) := by
+  intro d e h
+  induction d with
+  | top => exact absurd h not_top_lt
+  | bot =>
+    induction e with
+    | bot => exact absurd h (lt_irrefl _)
+    | top => exact (ha 0).trans (hb 0)
+    | coe y => exact ha y
+  | coe x =>
+    induction e with
+    | bot => exact absurd h not_lt_bot
+    | top => exact hb x
+    | coe y => exact hf (EReal.coe_lt_coe_iff.1 h)
 
 end EReal

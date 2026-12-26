@@ -34,6 +34,9 @@ fixed by some positive power of any `R`-algebra automorphism
 (`IsAlgebraic.exists_pow_apply_eq_self_of_algEquiv`), and an element moved by every positive power
 of an `R`-algebra automorphism is transcendental over `R`
 (`AlgEquiv.transcendental_of_forall_pow_algEquiv_ne_self`).
+In a linearly ordered algebra over a field `K`, a positive element algebraic over `K` is not
+infinitesimal over `K`: it is greater than `|x|` for some nonzero `x` in `K`
+(`IsAlgebraic.exists_ne_zero_abs_algebraMap_lt`).
 -/
 
 public section
@@ -177,6 +180,43 @@ theorem exists_pow_apply_eq_self_of_algEquiv {x : A} (hx : IsAlgebraic R x) (σ 
   simp only [AlgHom.coe_pow, AlgEquiv.coe_toAlgHom, ← AlgEquiv.coe_pow] at heq
   refine ⟨j - i, Nat.sub_ne_zero_of_lt hij, (σ ^ i).injective ?_⟩
   rw [← AlgEquiv.mul_apply, ← pow_add, Nat.add_sub_of_le hij.le, heq]
+
+/-- Let `A` be a linearly ordered ring that is an algebra over a field `K`. For every positive
+`ε` in `A` algebraic over `K` there is a nonzero `x` in `K` with `|x| < ε` in `A`. No order on `K`
+is involved. -/
+theorem exists_ne_zero_abs_algebraMap_lt {K A : Type*} [Field K] [Ring A] [LinearOrder A]
+    [IsStrictOrderedRing A] [Algebra K A] {ε : A} (hε : IsAlgebraic K ε) (hε0 : 0 < ε) :
+    ∃ x : K, x ≠ 0 ∧ |algebraMap K A x| < ε := by
+  rcases lt_or_ge 1 ε with h1 | h1
+  · exact ⟨1, one_ne_zero, by simpa using h1⟩
+  -- Since `0 < ε ≤ 1`, every polynomial expression in `ε` is bounded by an element of `K`.
+  have hbound (q : K[X]) : ∃ y : K, |aeval ε q| ≤ algebraMap K A y := by
+    induction q using Polynomial.induction_on' with
+    | add p q hp hq =>
+      obtain ⟨⟨y, hy⟩, z, hz⟩ := hp, hq
+      exact ⟨y + z, by simpa only [map_add] using (abs_add_le _ _).trans (add_le_add hy hz)⟩
+    | monomial n a =>
+      refine ⟨a ^ 2 + 1, ?_⟩
+      rw [aeval_monomial, abs_mul, abs_pow, abs_of_pos hε0, map_add, map_pow, map_one, ← sq_abs]
+      refine (mul_le_of_le_one_right (abs_nonneg _) (pow_le_one₀ hε0.le h1)).trans ?_
+      rcases le_total |algebraMap K A a| 1 with ha | ha
+      · exact ha.trans (le_add_of_nonneg_left (sq_nonneg _))
+      · exact (le_self_pow₀ ha two_ne_zero).trans (le_add_of_nonneg_right zero_le_one)
+  obtain ⟨t, ht, r, hr0, hr⟩ :=
+    hε.exists_ne_zero_eq_adjoin_mul (mem_nonZeroDivisors_of_ne_zero hε0.ne')
+  obtain ⟨q, rfl⟩ := Algebra.adjoin_mem_exists_aeval K _ ht
+  obtain ⟨y, hy⟩ := hbound q
+  have hlt : |aeval ε q| < algebraMap K A (y + 1) := by
+    simpa only [map_add, map_one] using hy.trans_lt (lt_add_one _)
+  have hy0 : 0 < algebraMap K A (y + 1) := (abs_nonneg _).trans_lt hlt
+  have hy1 : y + 1 ≠ 0 := fun h ↦ by simp [h] at hy0
+  -- The image of `r` in `A` is `ε q(ε)`; divide `r` by the bound `y + 1`.
+  refine ⟨r / (y + 1), div_ne_zero hr0 hy1, lt_of_mul_lt_mul_right ?_ hy0.le⟩
+  calc |algebraMap K A (r / (y + 1))| * algebraMap K A (y + 1)
+      = |algebraMap K A r| := by
+        rw [← abs_of_pos hy0, ← abs_mul, ← map_mul, div_mul_cancel₀ _ hy1]
+    _ = ε * |aeval ε q| := by rw [← hr, abs_mul, abs_of_pos hε0]
+    _ < ε * algebraMap K A (y + 1) := mul_lt_mul_of_pos_left hlt hε0
 
 end IsAlgebraic
 
