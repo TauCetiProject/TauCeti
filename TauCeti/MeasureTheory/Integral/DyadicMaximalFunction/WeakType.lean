@@ -5,22 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Integral.DyadicMaximalFunction.DyadicSystem
+public import TauCeti.MeasureTheory.Integral.DyadicMaximalFunction.DyadicSystem.StrongType
 import TauCeti.MeasureTheory.Covering.DyadicCubes.Average
 import Mathlib.Order.Int.LeastGreatest
 
 /-!
-# Maximal cubes and the weak type inequality for a dyadic system
+# Stopping cubes for the dyadic maximal function
 
-The dyadic maximal operator of any dyadic system satisfies the sharp weak type estimate
-`t ν {M_𝒟 f > t} ≤ ∫_{M_𝒟 f > t} ‖f‖ₑ dν` for **every** measure `ν`.
-This localized form is useful when integrating in the height to get strong type estimates.
+For any set of admissible levels, we prove a localized weak type estimate on the union of
+the stopping cubes. The weak type estimate on the full superlevel set for arbitrary measures
+is proved in `TauCeti.MeasureTheory.Integral.DyadicMaximalFunction.DyadicSystem.StrongType`.
 
 The stopping cubes are indexed by level and centre, as in the Euclidean
 `TauCeti.calderonZygmundCubes` of `TauCeti.MeasureTheory.Integral.CalderonZygmund.Decomposition`.
-Here the scale decreases as the level increases. We allow a set of admissible levels so that
-we can start at a fixed coarse level and then exhaust all levels. This avoids assuming that
-averages decay along ancestors. Even a constant function on a bounded space may exceed the
+Here the scale decreases as the level increases. Restricting to levels above a fixed lower
+bound ensures that every point with an admissible average above the threshold lies in a
+stopping cube. Without a cutoff, even a constant function on a bounded space may exceed the
 threshold at every level, leaving no maximal cube.
 For a doubling measure and a function of finite integral, the global stopping cubes do cover
 the superlevel set whenever the height exceeds the global average.
@@ -158,35 +158,6 @@ theorem mul_tsum_measure_calderonZygmundCubes_le (ν : Measure X) (g : X → ℝ
   rw [measure_biUnion (to_countable _) pairwiseDisjoint_calderonZygmundCubes
     fun q _ ↦ 𝒟.measurableSet_cube q.1 q.2] at h
   exact h.trans (setLIntegral_le_lintegral _ _)
-
-/-- **Localized weak type (1, 1)** with constant one. No doubling, integrability or
-measurability assumption is needed. -/
-theorem mul_measure_lt_dyadicMaximalFunction_le_setLIntegral (ν : Measure X) (f : X → F)
-    (t : ℝ≥0∞) :
-    t * ν {x | t < 𝒟.dyadicMaximalFunction ν f x} ≤
-      ∫⁻ x in {x | t < 𝒟.dyadicMaximalFunction ν f x}, ‖f x‖ₑ ∂ν := by
-  let S := fun n : ℤ ↦ {x | ∃ k ≥ n, t < ⨍⁻ y in 𝒟.cube k (𝒟.centerOf k x), ‖f y‖ₑ ∂ν}
-  have hS : Antitone S := by
-    rintro n m h x ⟨k, hk, ht⟩
-    exact ⟨k, h.trans hk, ht⟩
-  have he : {x | t < 𝒟.dyadicMaximalFunction ν f x} = ⋃ n, S n := by
-    ext x
-    simp only [mem_ofPred, dyadicMaximalFunction_eq_iSup_centerOf, lt_iSup_iff, mem_iUnion, S]
-    exact ⟨fun ⟨k, hk⟩ ↦ ⟨k, k, le_rfl, hk⟩, fun ⟨_, k, _, hk⟩ ↦ ⟨k, hk⟩⟩
-  rw [he, hS.measure_iUnion, ENNReal.mul_iSup]
-  refine iSup_le fun n ↦ le_trans ?_ (lintegral_mono_set (subset_iUnion S n))
-  have h := 𝒟.biUnion_calderonZygmundCubes_eq (s := Ici n) (ν := ν) (g := fun y ↦ ‖f y‖ₑ)
-    (t := t) (fun _ ↦ ⟨n, fun _ hk ↦ hk.1⟩)
-  simp only [mem_Ici] at h
-  unfold S
-  rw [← h]
-  exact 𝒟.mul_measure_biUnion_calderonZygmundCubes_le
-
-/-- **Weak type (1, 1)** of the dyadic maximal function, with constant one. -/
-theorem mul_measure_lt_dyadicMaximalFunction_le (ν : Measure X) (f : X → F) (t : ℝ≥0∞) :
-    t * ν {x | t < 𝒟.dyadicMaximalFunction ν f x} ≤ ∫⁻ x, ‖f x‖ₑ ∂ν :=
-  (𝒟.mul_measure_lt_dyadicMaximalFunction_le_setLIntegral ν f t).trans
-    (setLIntegral_le_lintegral _ _)
 
 variable {D : ℝ≥0}
 
