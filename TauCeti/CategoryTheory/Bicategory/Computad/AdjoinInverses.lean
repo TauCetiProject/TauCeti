@@ -389,12 +389,9 @@ theorem mapMat_map_inverse_comp_adjoinInverses (t : D.Index) :
 /-- In the `2`-category presented by `S.adjoinInverses D` and `adjoinInversesRelations rels D`, each
 matrix of `D` becomes an isomorphism. -/
 instance isIso_mapMat_map_adjoinInverses (t : D.Index) :
-    IsIso ((((addCells.linearInclusion D.InverseCell R).comp
-      (quotientFunctor (adjoinInversesRelations rels D))).toPrelaxFunctor.mapMat_ _ _).map
-        (D.mat t)) := by
-  have h := PrelaxFunctor.mapMat_comp_map (addCells.linearInclusion D.InverseCell R).toPrelaxFunctor
-    (quotientFunctor (adjoinInversesRelations rels D)).toPrelaxFunctor (D.mat t)
-  exact h ▸ ⟨_, mapMat_map_adjoinInverses_comp_inverse rels D t,
+    IsIso (((quotientFunctor (adjoinInversesRelations rels D)).toPrelaxFunctor.mapMat_ _ _).map
+      (((addCells.linearInclusion D.InverseCell R).toPrelaxFunctor.mapMat_ _ _).map (D.mat t))) :=
+  ⟨_, mapMat_map_adjoinInverses_comp_inverse rels D t,
     mapMat_map_inverse_comp_adjoinInverses rels D t⟩
 
 /-- The canonical strict pseudofunctor from the `2`-category presented by `S` and `rels` to the one

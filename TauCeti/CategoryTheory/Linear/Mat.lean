@@ -50,10 +50,10 @@ namespace CategoryTheory
 
 open Limits
 
-universe w v₁ u₁ u₂
+universe w v₁ v₂ u₁ u₂
 
 variable {C : Type u₁} [Category.{v₁} C] [Preadditive C]
-  {R : Type w} [Semiring R] [Linear R C]
+  {R : Type w} [Semiring R] [CategoryTheory.Linear R C]
 
 namespace Mat_
 
@@ -92,16 +92,29 @@ instance : Linear R (Mat_ C) where
 /-- The embedding of `C` into `Mat_ C` as one-by-one matrices is `R`-linear. -/
 instance : (embedding C).Linear R where
 
-variable {D : Type u₂} [Category.{v₁} D] [Preadditive D] [Linear R D]
+end Mat_
 
-/-- The functor induced on matrix categories by an `R`-linear functor is `R`-linear. -/
-instance (F : C ⥤ D) [F.Additive] [F.Linear R] : F.mapMat_.Linear R where
+/-- The functor `F.mapMatOfUniverse : Mat_ C ⥤ Mat_ D` induced by an `R`-linear functor `F`, which
+allows independent morphism universes for `C` and `D`, is `R`-linear. -/
+instance Functor.mapMatOfUniverse_linear {D : Type u₂} [Category.{v₂} D] [Preadditive D]
+    [CategoryTheory.Linear R D] (F : C ⥤ D) [F.Additive] [F.Linear R] :
+    F.mapMatOfUniverse.Linear R where
   map_smul f r := by
     ext i j
-    -- `F.mapMat_` applies `F.map` entrywise (`Functor.mapMat__map`), and scalars act entrywise
-    -- (`Mat_.smul_apply`). Neither lemma rewrites here, since the types of `i` and `j` mention
-    -- `F.mapMat_.obj`, so the goal is closed up to these two definitional unfoldings.
+    -- `F.mapMatOfUniverse` applies `F.map` entrywise (`Functor.mapMatOfUniverse_map`), and scalars
+    -- act entrywise (`Mat_.smul_apply`). Neither lemma rewrites here, since the types of `i` and
+    -- `j` mention `F.mapMatOfUniverse.obj`, so the goal is closed up to these two definitional
+    -- unfoldings.
     exact (F.map_smul r (f i j) :)
+
+/-- The functor induced on matrix categories by an `R`-linear functor is `R`-linear. This is the
+case of `Functor.mapMatOfUniverse_linear` with equal morphism universes, since `F.mapMat_` and
+`F.mapMatOfUniverse` act in the same way on objects and morphisms. -/
+instance {D : Type u₂} [Category.{v₁} D] [Preadditive D] [Linear R D] (F : C ⥤ D) [F.Additive]
+    [F.Linear R] : F.mapMat_.Linear R :=
+  inferInstanceAs (F.mapMatOfUniverse.Linear R)
+
+namespace Mat_
 
 variable {E : Type u₁} [Category.{v₁} E] [Preadditive E] [Linear R E]
 
@@ -135,20 +148,6 @@ instance liftToBiproducts_linear (F : C ⥤ E) [F.Additive] [F.Linear R] :
     simp only [Category.assoc, Linear.comp_smul, Linear.smul_comp, liftToBiproducts_map,
       Mat_.smul_apply, F.map_smul]
     exact biproduct.matrix_smul r _
-
-variable {D : Type*} [Category* D] [Preadditive D] [CategoryTheory.Linear R D]
-
-/-- The functor `F.mapMatOfUniverse : Mat_ C ⥤ Mat_ D` induced by an `R`-linear functor `F`, which
-allows independent morphism universes for `C` and `D`, is `R`-linear. -/
-instance mapMatOfUniverse_linear (F : C ⥤ D) [F.Additive] [F.Linear R] :
-    F.mapMatOfUniverse.Linear R where
-  map_smul f r := by
-    ext i j
-    -- `F.mapMatOfUniverse` applies `F.map` entrywise (`Functor.mapMatOfUniverse_map`), and scalars
-    -- act entrywise (`Mat_.smul_apply`). Neither lemma rewrites here, since the types of `i` and
-    -- `j` mention `F.mapMatOfUniverse.obj`, so the goal is closed up to these two definitional
-    -- unfoldings.
-    exact (F.map_smul r (f i j) :)
 
 end CategoryTheory.Functor
 
