@@ -19,11 +19,12 @@ The three Siegel functions of level two, `g₀ = g_{(0, 1/2)}`, `g₁ = g_{(1/2,
 `η = ModularForm.eta`, with exact constants:
 `g₀(τ) = 2 i (η(2τ) / η(τ))²`, `g₁(τ) = -(η(τ/2) / η(τ))²` and
 `g₂(τ) = -e^{-π i / 3} (η((τ + 1)/2) / η(τ))²`.
-These follow from the product expansions of `g₀, g₁, g₂` and the product identities for `η` at
-`2τ`, `τ/2` and `(τ + 1)/2`. The first generalizes to every level `n ≥ 1`: the product of the
-Siegel functions `g_{(0, k/n)}` over `0 < k < n` is `iⁿ⁻¹ n (η(n τ) / η(τ))²`. Its twelfth power
-is `n¹² Δ(n τ) / Δ(τ)`, the ratio of the discriminant of the superlattice `ℤ τ + ℤ / n` to that
-of `ℤ τ + ℤ`.
+The first is the case `n = 2` of a level-`n` identity, valid for every `n ≥ 1`: the product of
+the Siegel functions `g_{(0, k/n)}` over `0 < k < n` is `iⁿ⁻¹ n (η(n τ) / η(τ))²`
+(`prod_siegelFunction_zero_div_eq_eta`). Its twelfth power is `n¹² Δ(n τ) / Δ(τ)`, the ratio of
+the discriminant of the superlattice `ℤ τ + ℤ / n` to that of `ℤ τ + ℤ`. The other two follow
+from the product expansions of `g₁, g₂` and the product identities for `η` at `τ/2` and
+`(τ + 1)/2`.
 
 The transformation of `η` under `S : τ ↦ -1/τ` then gives the transformation of the level-two
 Siegel functions under `S`, with exact roots of unity:
