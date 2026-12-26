@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
 public import TauCeti.Algebra.Bialgebra.GroupLike.Evaluation
@@ -12,6 +13,8 @@ public import TauCeti.Algebra.Bialgebra.GroupLike.ScalarAut
 public import TauCeti.Algebra.Group.TypeTags.IntDual
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Character.Basic
+import Mathlib.RingTheory.Finiteness.Descent
+import TauCeti.Algebra.HopfAlgebra.GroupLike.FiniteGeneration
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 import TauCeti.RingTheory.TensorProduct.LiftEquiv
 
@@ -65,6 +68,15 @@ abbrev SplitsOver : Prop :=
   Submodule.span L (Set.range (GroupLike.val (R := L) (A := L ⊗[k] H))) = ⊤
 
 end Defs
+
+/-- If the characters over a faithfully flat splitting algebra are finitely generated,
+the group is of finite type over the base. -/
+theorem SplitsOver.finiteType {k L H : Type*} [CommRing k] [CommRing L] [Algebra k L]
+    [Module.FaithfullyFlat k L] [CommRing H] [HopfAlgebra k H] (hsplit : SplitsOver k L H)
+    [Group.FG (CharacterGroup k L H)] : Algebra.FiniteType k H := by
+  have := TauCeti.GroupLike.finiteType_of_fg_of_groupLikeSetSpan_eq_top L (L ⊗[k] H)
+    (Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.mpr hsplit)
+  exact .of_finiteType_tensorProduct_of_faithfullyFlat L
 
 section Points
 
