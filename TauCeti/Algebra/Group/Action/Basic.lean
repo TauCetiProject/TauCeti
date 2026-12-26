@@ -56,5 +56,8 @@ end TauCeti
 /-- A self-map `f` of a set with a group action is bijective if a translate `g • f^[n]` of a
 positive iterate is. -/
 theorem Function.Bijective.of_smul_iterate {G α : Type*} [Group G] [MulAction G α] {g : G}
-    {f : α → α} {n : ℕ} (hn : n ≠ 0) (h : Bijective (g • f^[n])) : Bijective f :=
-  .of_iterate hn <| (MulAction.bijective g).of_comp_iff' _ |>.1 h
+    {f : α → α} {n : ℕ} (hn : n ≠ 0) (h : Bijective (g • f^[n])) : Bijective f := by
+  have hcomp : g • f^[n] = (g • · : α → α) ∘ f^[n] := funext fun x ↦ by
+    rw [Pi.smul_apply, comp_apply]
+  rw [hcomp, (MulAction.bijective g).of_comp_iff'] at h
+  exact h.of_iterate hn

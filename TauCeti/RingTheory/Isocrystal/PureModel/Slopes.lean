@@ -114,8 +114,7 @@ theorem eq_zero_of_iterate_eq_zpow_smul_of_forall_zpow_smul_mem_eq_zero
     ring
   have hbij (n : ℕ) := h.bijOn.iterate (r * n)
   have hinj (n : ℕ) : Injective (ϖ ^ c • Φ^[d])^[r * n] :=
-    ((MulAction.injective (ϖ ^ c)).comp
-      ((h.bijective_of_isLocalizationAway hπ hσϖ).injective.iterate d)).iterate _
+    (h.bijective_zpow_smul_iterate hπ hσϖ).injective.iterate _
   have hmem (n : ℕ) : ϖ ^ (-(|k| * n)) • x ∈ M₀ := by
     rcases lt_or_gt_of_ne hne with hneg | hpos
     · have := (hbij n).mapsTo hxM

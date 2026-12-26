@@ -150,7 +150,8 @@ theorem IsBaseChange.bijOn_span_image (hf : IsBaseChange F f) (hL : IsBaseChange
     {θ : V →ₛₗ[σ] V} {Θ : W →ₛₗ[(τ : F →+* F)] W} (hΘ : ∀ x, Θ (f x) = f (θ x))
     (h : Set.BijOn θ L L) :
     Set.BijOn Θ (span S (f '' (L : Set V))) (span S (f '' (L : Set V))) := by
-  have hτ₀ (s : S) : (τ : F →+* F) (algebraMap S F s) = algebraMap S F (ρ' s) := hτ' s
+  have hτ₀ (s : S) : (τ : F →+* F) (algebraMap S F s) = algebraMap S F (ρ' s) := by
+    rw [RingHom.coe_coe, hτ']
   have himage : Θ '' span S (f '' (L : Set V)) = span S (f '' (L : Set V)) := by
     rw [← Θ.coe_restrictScalarsₛₗ hτ₀, ← map_coe, map_span, ← Set.image_comp,
       show Θ.restrictScalarsₛₗ hτ₀ ∘ f = f ∘ θ from funext <| by simpa using hΘ, Set.image_comp,
