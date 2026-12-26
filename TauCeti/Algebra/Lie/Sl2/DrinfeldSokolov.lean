@@ -64,6 +64,8 @@ decomposition `𝔤 = [f, 𝔤] ⊕ ker (ad e)`, bracketing with `f` takes the p
 * `IsSl2Triple.ker_ad_e_le_layer_zero`: the centralizer of `e` has nonnegative weights.
 * `IsSl2Triple.isNilpotent_ad_of_mem_baseChange_layer`: the elements of positive weight of `B ⊗ 𝔤`
   are `ad`-nilpotent, so their exponential gauge transformations are defined.
+* `TauCeti.expGauge_smul_one_tmul`: the gauge transformation by a multiple of an element `x` with
+  `[[x, f], x] = 2 x`, for example a simple root vector.
 * `IsSl2Triple.expGauge_smul_one_tmul_e`: the exponential of `s e` removes the term `-s h` of a
   connection `δ + f + w - s h`, for `w ∈ B ⊗ ker (ad e)`.
 * `IsSl2Triple.map_ad_f_layer_two_sup_ker_ad_e`, `IsSl2Triple.disjoint_map_ad_f_ker_ad_e` and
@@ -82,7 +84,9 @@ decomposition `𝔤 = [f, 𝔤] ⊕ ker (ad e)`, bracketing with `f` takes the p
   connection in `δ + f + B ⊗ ker (ad e)` is its own normal form, so taking the normal form is
   idempotent.
 * `IsSl2Triple.normalForm_expGauge`: gauge transformations by the exponentials of the elements of
-  weight at least `2` do not change the normal form.
+  weight at least `2` do not change the normal form, and
+  `IsSl2Triple.normalForm_eq_normalForm_iff_existsUnique`: connections with the same normal form are
+  related by exactly one such transformation.
 * `IsSl2Triple.map_normalFormGauge` and `IsSl2Triple.map_normalForm`: naturality in the differential
   algebra.
 * `TauCeti.existsUnique_mem_positiveNilradical_expGauge_sub_mem_ker_ad_e`: the Drinfeld–Sokolov
@@ -144,6 +148,43 @@ theorem isNilpotent_ad_of_mem_baseChange_layer (t : IsSl2Triple h e f) {B : Type
   obtain ⟨M, N, hM, hN⟩ := t.exists_ofEigenspaceAd_layer_eq_top_and_eq_bot (K := K)
   exact (LieFiltration.ofEigenspaceAd K h).isNilpotent_ad_of_mem_baseChange_layer hi hx hM hN
 
+omit [FiniteDimensional K 𝔤] in
+/-- **The gauge transformation by a multiple of a root vector.** Let `x` and `f` satisfy
+`⁅⁅x, f⁆, x⁆ = 2 x`, as the elements `e` and `f` of an `sl₂` triple do, or a suitably scaled simple
+root vector `x` and a sum `f` of negative simple root vectors. Let `w` satisfy `⁅w, x⁆ = c x`, and
+let `s x` be `ad`-nilpotent. Then the exponential of `s x` carries the connection `δ + f + w` to
+`δ + f + w + s ⁅x, f⁆ - (δ s + c s + s ^ 2) x`. -/
+theorem _root_.TauCeti.expGauge_smul_one_tmul {B : Type*} [CommRing B] [Algebra K B]
+    (δ : Derivation K B B) {x f : 𝔤} (hxf : ⁅⁅x, f⁆, x⁆ = 2 • x) {w : B ⊗[K] 𝔤} {c : B}
+    (hw : ⁅w, (1 : B) ⊗ₜ[K] x⁆ = c • 1 ⊗ₜ x) {s : B}
+    (hnil : IsNilpotent (ad K (B ⊗[K] 𝔤) (s • 1 ⊗ₜ x))) :
+    (Lie.Derivation.ofDerivation 𝔤 δ).expGauge (s • 1 ⊗ₜ x) (1 ⊗ₜ f + w) =
+      1 ⊗ₜ f + w + s • 1 ⊗ₜ ⁅x, f⁆ - (δ s + c * s + s ^ 2) • 1 ⊗ₜ x := by
+  have hxw : ⁅(1 : B) ⊗ₜ[K] x, w⁆ = -(c • 1 ⊗ₜ x) := by rw [← hw, lie_skew]
+  have hxxf : ⁅(1 : B) ⊗ₜ[K] x, (1 : B) ⊗ₜ[K] ⁅x, f⁆⁆ = -((2 : B) • 1 ⊗ₜ x) := by
+    rw [ExtendScalars.bracket_tmul, one_mul, ← lie_skew, hxf, TensorProduct.tmul_neg,
+      TensorProduct.tmul_smul, two_smul, two_smul]
+  have hD : Lie.Derivation.ofDerivation 𝔤 δ (s • 1 ⊗ₜ x) = δ s • 1 ⊗ₜ x := by
+    simp [TensorProduct.smul_tmul']
+  -- The first two terms of the series; the others vanish.
+  have hu : ⁅s • (1 : B) ⊗ₜ[K] x, 1 ⊗ₜ f + w⁆ -
+      Lie.Derivation.ofDerivation 𝔤 δ (s • 1 ⊗ₜ x) =
+        s • 1 ⊗ₜ ⁅x, f⁆ - (δ s + c * s) • 1 ⊗ₜ x := by
+    simp only [hD, smul_lie, lie_add, hxw, ExtendScalars.bracket_tmul, one_mul]
+    module
+  have hu' : ⁅s • (1 : B) ⊗ₜ[K] x, s • 1 ⊗ₜ ⁅x, f⁆ - (δ s + c * s) • (1 : B) ⊗ₜ[K] x⁆ =
+      (2 : K) • (-s ^ 2) • 1 ⊗ₜ x := by
+    simp only [smul_lie, lie_sub, lie_smul, hxxf, lie_self, two_smul K]
+    module
+  have h2 : algebraMap ℚ K ((1 + 1).factorial : ℚ)⁻¹ = (2 : K)⁻¹ := by simp
+  rw [LieDerivation.expGauge_eq_sum_of_pow_apply_eq_zero _ (N := 2) hnil
+    (by rw [hu, pow_two, mul_apply_eq_comp, ad_apply, ad_apply, hu']; simp), hu,
+    Finset.sum_range_succ, Finset.sum_range_one, pow_zero, pow_one, ad_apply, hu', h2,
+    inv_smul_smul₀ two_ne_zero]
+  simp only [zero_add, Nat.factorial_one, Nat.cast_one, inv_one, map_one, one_smul,
+    one_apply_eq_self]
+  module
+
 /-- **Removing a multiple of `h` by a gauge transformation.** If `w` commutes with `1 ⊗ e`, then the
 exponential of `s e` carries the connection `δ + f + w - s h` to `δ + f + w - (δ s - s ^ 2) e`. -/
 theorem expGauge_smul_one_tmul_e (t : IsSl2Triple h e f) {B : Type*} [CommRing B] [Algebra K B]
@@ -153,33 +194,13 @@ theorem expGauge_smul_one_tmul_e (t : IsSl2Triple h e f) {B : Type*} [CommRing B
       1 ⊗ₜ f + w - (δ s - s ^ 2) • 1 ⊗ₜ e := by
   have hew : ⁅(1 : B) ⊗ₜ[K] e, w⁆ = 0 :=
     ExtendScalars.mem_baseChange_ker_toEnd_iff.1 (by rwa [← ad_eq_toEnd])
-  have hnil : IsNilpotent (ad K (B ⊗[K] 𝔤) (s • 1 ⊗ₜ e)) :=
-    t.isNilpotent_ad_of_mem_baseChange_layer two_pos (Submodule.smul_mem _ _
-      (Submodule.tmul_mem_baseChange_of_mem 1 t.e_mem_ofEigenspaceAd_layer_two))
-  have hef : ⁅(1 : B) ⊗ₜ[K] e, (1 : B) ⊗ₜ[K] f⁆ = 1 ⊗ₜ h := by
-    rw [ExtendScalars.bracket_tmul, one_mul, t.lie_e_f]
-  have heh : ⁅(1 : B) ⊗ₜ[K] e, (1 : B) ⊗ₜ[K] h⁆ = -((2 : B) • 1 ⊗ₜ e) := by
-    rw [ExtendScalars.bracket_tmul, one_mul, ← lie_skew, t.lie_h_e_nsmul, TensorProduct.tmul_neg,
-      TensorProduct.tmul_smul, two_smul, two_smul]
-  have hD : Lie.Derivation.ofDerivation 𝔤 δ (s • 1 ⊗ₜ e) = δ s • 1 ⊗ₜ e := by
-    simp [TensorProduct.smul_tmul']
-  -- The first two terms of the series; the others vanish.
-  have hu : ⁅s • (1 : B) ⊗ₜ[K] e, 1 ⊗ₜ f + w - s • 1 ⊗ₜ h⁆ -
-      Lie.Derivation.ofDerivation 𝔤 δ (s • 1 ⊗ₜ e) =
-        s • 1 ⊗ₜ h + (2 * s ^ 2 - δ s) • 1 ⊗ₜ e := by
-    simp only [hD, smul_lie, lie_sub, lie_add, lie_smul, hef, hew, heh]
+  have hc : ⁅w - s • 1 ⊗ₜ h, (1 : B) ⊗ₜ[K] e⁆ = (-(2 * s)) • 1 ⊗ₜ e := by
+    rw [sub_lie, ← lie_skew, hew, smul_lie, ExtendScalars.bracket_tmul, one_mul, t.lie_h_e_nsmul,
+      two_smul, TensorProduct.tmul_add]
     module
-  have hu' : ⁅s • (1 : B) ⊗ₜ[K] e, s • 1 ⊗ₜ h + (2 * s ^ 2 - δ s) • (1 : B) ⊗ₜ[K] e⁆ =
-      (2 : K) • (-s ^ 2) • 1 ⊗ₜ e := by
-    simp only [smul_lie, lie_add, lie_smul, heh, lie_self, two_smul K]
-    module
-  have h2 : algebraMap ℚ K ((1 + 1).factorial : ℚ)⁻¹ = (2 : K)⁻¹ := by simp
-  rw [LieDerivation.expGauge_eq_sum_of_pow_apply_eq_zero _ (N := 2) hnil
-    (by rw [hu, pow_two, mul_apply_eq_comp, ad_apply, ad_apply, hu']; simp), hu,
-    Finset.sum_range_succ, Finset.sum_range_one, pow_zero, pow_one, ad_apply, hu', h2,
-    inv_smul_smul₀ two_ne_zero]
-  simp only [zero_add, Nat.factorial_one, Nat.cast_one, inv_one, map_one, one_smul,
-    one_apply_eq_self]
+  rw [add_sub_assoc, expGauge_smul_one_tmul δ (by rw [t.lie_e_f, t.lie_h_e_nsmul]) hc
+    (t.isNilpotent_ad_of_mem_baseChange_layer two_pos (Submodule.smul_mem _ _
+      (Submodule.tmul_mem_baseChange_of_mem 1 t.e_mem_ofEigenspaceAd_layer_two))), t.lie_e_f]
   module
 
 /-- **Transversality of the slice, existence.** An element `b` of weight at least `i` becomes an
@@ -381,6 +402,24 @@ theorem normalForm_eq_self_of_sub_mem_ker_ad_e (t : IsSl2Triple h e f) (δ : Der
   rw [normalForm_def, t.normalFormGauge_eq_zero_of_sub_mem_ker_ad_e δ ha,
     LieDerivation.expGauge_zero_left]
 
+/-- The composite of two gauge transformations by exponentials of elements of weight at least `2` is
+the gauge transformation by the exponential of a third one. -/
+theorem exists_mem_layer_two_expGauge_eq_expGauge_expGauge (t : IsSl2Triple h e f)
+    (δ : Derivation K B B) {x y : B ⊗[K] 𝔤}
+    (hx : x ∈ ((LieFiltration.ofEigenspaceAd K h).layer 2).baseChange B)
+    (hy : y ∈ ((LieFiltration.ofEigenspaceAd K h).layer 2).baseChange B) :
+    ∃ z ∈ ((LieFiltration.ofEigenspaceAd K h).layer 2).baseChange B, ∀ a,
+      (Lie.Derivation.ofDerivation 𝔤 δ).expGauge z a =
+        (Lie.Derivation.ofDerivation 𝔤 δ).expGauge x
+          ((Lie.Derivation.ofDerivation 𝔤 δ).expGauge y a) := by
+  obtain ⟨M, N, hM, hN⟩ := t.exists_ofEigenspaceAd_layer_eq_top_and_eq_bot (K := K)
+  rw [← LieFiltration.baseChange_layer] at hx hy ⊢
+  obtain ⟨z, hz, -, hzc⟩ :=
+    (Lie.Derivation.ofDerivation 𝔤 δ).exists_mem_layer_expGauge_eq_expGauge_expGauge
+      (LieFiltration.baseChange_layer_eq_top B _ hM) (LieFiltration.baseChange_layer_eq_bot B _ hN)
+      zero_lt_two hx hy
+  exact ⟨z, hz, hzc⟩
+
 /-- **Invariance of the normal form.** For a connection `δ + a` with `a - f` of nonnegative weight,
 the gauge transformation by `exp x`, for `x` of weight at least `2`, does not change the normal
 form. -/
@@ -388,19 +427,33 @@ theorem normalForm_expGauge (t : IsSl2Triple h e f) (δ : Derivation K B B) {a x
     (ha : a - 1 ⊗ₜ f ∈ ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange B)
     (hx : x ∈ ((LieFiltration.ofEigenspaceAd K h).layer 2).baseChange B) :
     t.normalForm δ ((Lie.Derivation.ofDerivation 𝔤 δ).expGauge x a) = t.normalForm δ a := by
-  obtain ⟨M, N, hM, hN⟩ := t.exists_ofEigenspaceAd_layer_eq_top_and_eq_bot (K := K)
-  have hg := t.normalFormGauge_mem_layer_two δ a
-  rw [← LieFiltration.baseChange_layer] at hx hg
   -- `exp z` undoes `exp x` and then carries `δ + a` to its normal form.
-  obtain ⟨z, hz, -, hzc⟩ :=
-    (Lie.Derivation.ofDerivation 𝔤 δ).exists_mem_layer_expGauge_eq_expGauge_expGauge
-      (LieFiltration.baseChange_layer_eq_top B _ hM) (LieFiltration.baseChange_layer_eq_bot B _ hN)
-      zero_lt_two hg (neg_mem hx)
+  obtain ⟨z, hz, hzc⟩ := t.exists_mem_layer_two_expGauge_eq_expGauge_expGauge δ
+    (t.normalFormGauge_mem_layer_two δ a) (neg_mem hx)
   have hza := hzc ((Lie.Derivation.ofDerivation 𝔤 δ).expGauge x a)
   rw [LieDerivation.expGauge_neg_expGauge, ← normalForm_def] at hza
-  rw [LieFiltration.baseChange_layer] at hz
   rw [normalForm_def, ← t.eq_normalFormGauge δ hz (by
     rw [hza]; exact t.normalForm_sub_mem_ker_ad_e δ ha), hza]
+
+/-- **The normal form classifies gauge equivalence classes.** Let `a - f` have nonnegative weight.
+The connections `δ + a` and `δ + a'` have the same normal form exactly when `δ + a'` is the gauge
+transform of `δ + a` by the exponential of an element of weight at least `2`. That element is then
+unique. -/
+theorem normalForm_eq_normalForm_iff_existsUnique (t : IsSl2Triple h e f) (δ : Derivation K B B)
+    {a a' : B ⊗[K] 𝔤}
+    (ha : a - 1 ⊗ₜ f ∈ ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange B) :
+    t.normalForm δ a = t.normalForm δ a' ↔
+      ∃! x, x ∈ ((LieFiltration.ofEigenspaceAd K h).layer 2).baseChange B ∧
+        (Lie.Derivation.ofDerivation 𝔤 δ).expGauge x a = a' := by
+  refine ⟨fun h ↦ ?_, fun ⟨x, ⟨hx, hxa⟩, _⟩ ↦ hxa ▸ (t.normalForm_expGauge δ ha hx).symm⟩
+  obtain ⟨z, hz, hzc⟩ := t.exists_mem_layer_two_expGauge_eq_expGauge_expGauge δ
+    (neg_mem (t.normalFormGauge_mem_layer_two δ a')) (t.normalFormGauge_mem_layer_two δ a)
+  have hza : (Lie.Derivation.ofDerivation 𝔤 δ).expGauge z a = a' := by
+    rw [hzc, ← normalForm_def, h, normalForm_def, LieDerivation.expGauge_neg_expGauge]
+  refine ⟨z, ⟨hz, hza⟩, fun y ⟨hy, hya⟩ ↦
+    t.eq_of_expGauge_sub_expGauge_mem_ker_ad_e δ ha hy hz ?_⟩
+  rw [hza, hya, sub_self]
+  exact zero_mem _
 
 /-- Taking the normal form is idempotent. -/
 @[simp]
