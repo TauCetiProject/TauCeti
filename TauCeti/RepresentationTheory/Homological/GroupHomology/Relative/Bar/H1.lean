@@ -166,6 +166,12 @@ lemma smul_top_le_ker {N : Type*} [AddCommMonoid N] [Module k N]
   | add x y hx hy => rw [smul_add, map_add, hx Submodule.mem_top, hy Submodule.mem_top, add_zero]
   | mk g m => rw [← map_smul, h g _ (Submodule.smul_mem_smul hr Submodule.mem_top)]
 
+/-- If an ideal `J` kills `M`, then it kills `H₁(G, H; M)`. -/
+lemma smul_top_eq_bot {J : Ideal k} (hJ : J • (⊤ : Submodule k M.V) = ⊥) :
+    J • (⊤ : Submodule k (RelativeBarH1 H M)) = ⊥ := by
+  simpa using smul_top_le_ker (LinearMap.id : RelativeBarH1 H M →ₗ[k] _)
+    fun g m hm ↦ by simp [(Submodule.eq_bot_iff _).1 hJ m hm]
+
 variable {T : Type*} [AddCommGroup T] [Module k T]
 
 /-- **The universal property of `H₁(G, H; M)`**: a family of `k`-linear maps `α g : M → T`
@@ -235,6 +241,11 @@ instance : Subsingleton (RelativeBarH1 (⊤ : Subgroup G) M) := by
 /-- For finite `G` and `M` the relative homology `H₁(G, H; M)` is finite. -/
 instance [Finite G] [Finite M.V] : Finite (RelativeBarH1 H M) :=
   have : Finite (G →₀ M.V) := .of_injective _ DFunLike.coe_injective
+  .of_surjective _ (relativeBarRelations H M).mkQ_surjective
+
+/-- For finite `G` and finitely generated `M` the relative homology `H₁(G, H; M)` is finitely
+generated. -/
+instance [Finite G] [Module.Finite k M.V] : Module.Finite k (RelativeBarH1 H M) :=
   .of_surjective _ (relativeBarRelations H M).mkQ_surjective
 
 /-! ### Functoriality -/

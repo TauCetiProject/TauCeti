@@ -299,15 +299,10 @@ theorem ker_toLevel :
   rwa [LinearMap.mem_ker.1 hx, map_zero, eq_comm, Submodule.mkQ_apply,
     Submodule.Quotient.mk_eq_zero] at h
 
-variable {J N} in
-/-- When `J` kills `M`, the group `H₁(G, H; M)` is its own level for the trivial normal
-subgroup. -/
-lemma toLevel_bot_injective (hJ : J • (⊤ : Submodule k M.V) = ⊥) :
-    Function.Injective (toLevel J ⊥ H M) := by
-  have h : J • ⊤ ≤ (LinearMap.id : RelativeBarH1 H M →ₗ[k] _).ker :=
-    smul_top_le_ker _ fun g m hm ↦ by simp [(Submodule.eq_bot_iff _).1 hJ m hm]
-  rw [← LinearMap.ker_eq_bot, ker_toLevel, sup_eq_bot_iff]
-  exact ⟨by simpa using h, by simp⟩
+/-- The level at the trivial normal subgroup is the quotient of `H₁(G, H; M)` by
+`J H₁(G, H; M)`. -/
+lemma ker_toLevel_bot : (toLevel J ⊥ H M).ker = J • ⊤ := by
+  simp [ker_toLevel]
 
 end Kernel
 
