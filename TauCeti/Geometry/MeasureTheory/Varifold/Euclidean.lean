@@ -280,6 +280,7 @@ instance isFiniteMeasureOnCompacts_comap_weight [FiniteDimensional ℝ E]
   ⟨fun K hK ↦ ((MeasurableEmbedding.subtypeVal W.isOpen.measurableSet).comap_apply _ K).trans_lt
     (weight_lt_top_of_isCompact (hK.image continuous_subtypeVal) (Subtype.coe_image_subset _ K))⟩
 
+omit [BorelSpace E] in
 /-- A varifold is carried by the pairs whose base point lies in the support of its weight:
 `V(G_k(W ∖ spt ‖V‖)) = 0`. -/
 theorem ae_mem_support_weight [SecondCountableTopology E] :
