@@ -267,10 +267,16 @@ theorem PLHomeomorphic.of_homeomorph_realization {γ δ : Type*}
     exact congrArg range (funext fun x => by simp [Function.comp, rD])
   refine PLHomeomorphic.intro ((rC.symm.trans e).trans rD) f g (hCr ▸ hf) (hDr ▸ hg)
     (fun x => ?_) (fun y => ?_)
-  · simp [rC, rD, ← he]
-    rfl
-  · simp [rC, rD, ← heinv]
-    rfl
+  -- In both directions setCongr only changes the membership proof, so the retyped
+  -- points have definitionally equal coordinates.
+  · simpa only [rC, rD, Homeomorph.trans_apply, Homeomorph.symm_trans_apply,
+      Homeomorph.setCongr_apply, Homeomorph.setCongr_symm_apply,
+      realizationHomeomorphFacePoints_val, realizationHomeomorphFacePoints_symm_val]
+      using! he (rC.symm x)
+  · simpa only [rC, rD, Homeomorph.symm_trans_apply, Homeomorph.symm_symm,
+      Homeomorph.trans_apply, Homeomorph.setCongr_apply, Homeomorph.setCongr_symm_apply,
+      realizationHomeomorphFacePoints_val, realizationHomeomorphFacePoints_symm_val]
+      using! heinv (rD.symm y)
 
 /-! ### Simplicial isomorphisms -/
 

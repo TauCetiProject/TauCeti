@@ -133,6 +133,6 @@ theorem realizationHomeomorphFacePoints_symm_val (K : AbstractSimplicialComplex 
   rw [realizationHomeomorphFacePoints]
   refine (PreAbstractSimplicialComplex.realizationRelabelingHomeomorph_symm_val ..).trans ?_
   ext
-  rfl
+  simp only [Finsupp.comapDomain_apply, Function.Embedding.refl_apply]
 
 end AbstractSimplicialComplex
