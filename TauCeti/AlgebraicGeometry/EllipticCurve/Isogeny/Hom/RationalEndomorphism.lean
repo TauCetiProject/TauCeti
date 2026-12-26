@@ -10,7 +10,6 @@ public import Mathlib.Algebra.Ring.IsFormallyReal
 -- Proof-only: anti-self-dual endomorphisms square to minus their degree.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Degree
 import TauCeti.Algebra.Ring.IsFormallyReal
-import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.FormalSeries.Integrality
 import TauCeti.Algebra.QuadraticAlgebra.Basic
 import TauCeti.Algebra.Ring.Semireal
 import TauCeti.AlgebraicGeometry.EllipticCurve.CurveX3SubX
@@ -18,7 +17,6 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Differential.Scalar
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.ComplexMultiplication
 -- Proof-only: a formally real field has characteristic zero.
 import Mathlib.Algebra.Ring.Semireal.Basic
-import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 
 /-!
 # Endomorphisms of elliptic curves over formally real fields
@@ -48,8 +46,6 @@ that statement about fields is not formalised here.
   differential scalar lies in a formally real field is an integer.
 * `WeierstrassCurve.intCastRingHom_bijective_of_isFormallyReal`: the endomorphisms of an elliptic
   curve over a formally real field are the integers.
-* `WeierstrassCurve.differentialScalar_exists_intCast`: the differential scalar of an
-  endomorphism over `ℚ` is a rational integer.
 * `WeierstrassCurve.differentialScalar_eq_intEndRingEquiv_symm`: the inverse of
   `intEndRingEquiv` is the differential scalar, read as an integer.
 
@@ -103,16 +99,6 @@ theorem intCastRingHom_bijective_of_isFormallyReal {K : Type*} [Field K] [IsForm
   ⟨Int.cast_injective, fun f ↦ by
     simpa only [Set.mem_range, eq_intCast] using
       mem_range_intCast_of_endDifferentialRingHom_mem_range (F := K) W (f := f) ⟨_, rfl⟩⟩
-
-/-- **The differential scalar of an endomorphism over `ℚ` is a rational integer**. -/
-theorem differentialScalar_exists_intCast (E : WeierstrassCurve ℚ) [E.IsElliptic]
-    (f : Hom E.toAffine E.toAffine) :
-    ∃ n : ℤ, (n : ℚ) = f.differentialScalar := by
-  have hint : IsIntegral ℤ f.differentialScalar := by
-    rw [← endDifferentialRingHom_apply]
-    exact isIntegral_endDifferentialRingHom E f
-  obtain ⟨n, hn⟩ := IsIntegrallyClosed.isIntegral_iff.mp hint
-  exact ⟨n, by simpa using hn⟩
 
 /-- **The endomorphism ring of an elliptic curve over `ℚ` is `ℤ`**: the canonical ring map
 `ℤ → Hom E E` is a ring equivalence. -/
@@ -202,10 +188,8 @@ example :
   rw [differentialScalar_map,
     curveQI.differentialScalar_gaussianIntCMAction_sqrtd (by simp [curveQI])
       QuadraticAlgebra.omega_sq_eq_neg_one_neg_one_zero] at hscalar
-  obtain ⟨m, hm⟩ := WeierstrassCurve.differentialScalar_exists_intCast (CurveX3SubX.curve ℚ) f
-  apply QuadraticAlgebra.omega_notMem_range_algebraMap (R := ℚ) (-1) 0
-  refine ⟨(m : ℚ), ?_⟩
-  simpa [← hm] using hscalar
+  exact QuadraticAlgebra.omega_notMem_range_algebraMap (R := ℚ) (-1) 0
+    ⟨f.differentialScalar, hscalar⟩
 
 /-- `y² = x³ - x` has geometric complex multiplication, but every endomorphism defined over `ℚ`
 is an integer. -/
