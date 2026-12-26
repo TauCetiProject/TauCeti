@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.SpectralSequence.NextPage
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.FactorSwap
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Hyperhomology.ProjectiveLine.Basic
 public import TauCeti.RingTheory.BlochGroup.ConfigurationHomology
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
-import TauCeti.Algebra.Homology.SpectralSequence.NextPage
+import TauCeti.LinearAlgebra.LinearMap.Ker
 import TauCeti.RepresentationTheory.Homological.GroupHomology.BlockTriangular
 import TauCeti.RepresentationTheory.Homological.GroupHomology.Functoriality
 
@@ -60,6 +61,7 @@ All names are in the namespace `TauCeti.projectiveLineSpectralSequence`.
 
 ## Main results
 
+* `torusToSecondPage_eq`: the description of `torusToSecondPage` in terms of the first page.
 * `exact_swap_torusToSecondPage`, `epi_torusToSecondPage`: the kernel of the map from the homology
   of the torus to `E²_(0,q)` is the image of `1 - σ_*`, and for infinite `F` the map is onto.
 * `isZero_page_three_X_one_one`, `isZero_page_three_X_one_zero`: `E²_(1,1) = 0` and
@@ -93,19 +95,12 @@ variable (k F : Type u) [CommRing k] [Field F]
 
 /-! ### The column `p = 0` -/
 
-/-- The differential of the first page leaving the column `p = 0` is zero. -/
-private theorem page_two_d_zero (q : ℕ) :
-    ((projectiveLineSpectralSequence k F).page 2).d
-      (-(q : ℤ) - 2 * (0 : ℕ), (0 : ℕ)) (-(q : ℤ) + 2, -1) = 0 :=
-  (((configurationComplex k (GL (Fin 2) F) (ℙ F (Fin 2 → F))).groupHyperhomologyBicomplex.flip
-    ).isZero_rowFiltrationSpectralSequence_page_two_X_of_neg _ _ (by norm_num)).eq_of_tgt _ _
-
 /-- The quotient map from the column `p = 0` of the first page to that of the second page. -/
 private def firstToSecondPageXZero (q : ℕ) :
     ((projectiveLineSpectralSequence k F).page 2).X (-(q : ℤ) - 2 * (0 : ℕ), (0 : ℕ)) ⟶
       ((projectiveLineSpectralSequence k F).page 3).X (-(q : ℤ) - 2 * (0 : ℕ), (0 : ℕ)) :=
   (projectiveLineSpectralSequence k F).pageXToNextPageX 2 3 rfl le_rfl
-    (ComplexShape.next_eq' _ (by ext <;> simp)) (page_two_d_zero k F q)
+    (ComplexShape.next_eq' _ (by ext <;> simp)) (page_two_d_zero_neg_one k q)
 
 /-- The differential into the column `p = 0`, followed by the quotient map, is zero. -/
 @[reassoc]
@@ -129,6 +124,18 @@ def torusToSecondPage (q : ℕ) :
       ((projectiveLineSpectralSequence k F).page 3).X (-(q : ℤ) - 2 * (0 : ℕ), (0 : ℕ)) :=
   groupHomology.map (GL2Borel.torusHom (R := F)) (Rep.isIntertwiningMap_trivial k _).toRes q ≫
     (firstPageXZeroIso k F q).inv ≫ firstToSecondPageXZero k F q
+
+/-- The map `TauCeti.projectiveLineSpectralSequence.torusToSecondPage` in terms of the first page:
+the map induced by the inclusion of the torus into the group of upper triangular matrices, the
+identification of the homology of that group with `E¹_(0,q)`, and the quotient map from `E¹_(0,q)`
+to `E²_(0,q)`. -/
+theorem torusToSecondPage_eq (q : ℕ) :
+    torusToSecondPage k F q =
+      groupHomology.map (GL2Borel.torusHom (R := F)) (Rep.isIntertwiningMap_trivial k _).toRes q ≫
+        (firstPageXZeroIso k F q).inv ≫
+          (projectiveLineSpectralSequence k F).pageXToNextPageX 2 3 rfl le_rfl
+            (ComplexShape.next_eq' _ (by ext <;> simp)) (page_two_d_zero_neg_one k q) :=
+  (rfl)
 
 /-- The differential `E¹_(1,q) ⟶ E¹_(0,q)` in terms of the map `1 - σ_*` of
 `TauCeti.groupHomology.swapShortComplex`. -/
@@ -158,7 +165,7 @@ private theorem page_two_d_two_one_eq (q : ℕ) :
 /-- The map from the homology of the torus to `E²_(0,q)` vanishes on the image of `1 - σ_*`, where
 `σ` exchanges the two factors of the torus. -/
 @[reassoc]
-theorem swap_comp_torusToSecondPage (q : ℕ) :
+theorem swapShortComplex_g_comp_torusToSecondPage (q : ℕ) :
     (swapShortComplex k Fˣ k q).g ≫ torusToSecondPage k F q = 0 := by
   have h := d_firstToSecondPageXZero k F q
   rw [page_two_d_one_zero_eq, Linear.units_smul_comp, Linear.units_smul_comp, smul_eq_zero_iff_eq,
@@ -178,15 +185,24 @@ the sequence `H_q(Fˣ × Fˣ, k) --(1 - σ_*)--> H_q(Fˣ × Fˣ, k) ⟶ E²_(0,q
 its second map is an epimorphism
 (`TauCeti.projectiveLineSpectralSequence.epi_torusToSecondPage`). -/
 theorem exact_swap_torusToSecondPage (q : ℕ) :
-    (ShortComplex.mk _ _ (swap_comp_torusToSecondPage k F q)).Exact := by
+    (ShortComplex.mk _ _ (swapShortComplex_g_comp_torusToSecondPage k F q)).Exact := by
   let i := groupHomology.map (GL2Borel.torusHom (R := F))
     (Rep.isIntertwiningMap_trivial k _).toRes q ≫ (firstPageXZeroIso k F q).inv
+  have hi : i ≫ firstToSecondPageXZero k F q = torusToSecondPage k F q := by
+    rw [torusToSecondPage, Category.assoc]
+  have hd : ((projectiveLineSpectralSequence k F).page 2).d
+      (-(q : ℤ) - 2 * (1 : ℕ), (1 : ℕ)) (-(q : ℤ) - 2 * (0 : ℕ), (0 : ℕ)) =
+        ((-1 : ℤˣ) ^ q • (firstPageXOneIso k F q).hom) ≫ (swapShortComplex k Fˣ k q).g ≫ i :=
+    page_two_d_one_zero_eq k F q
   refine (ShortComplex.moduleCat_exact_iff _).2 fun x hx ↦ ?_
   obtain ⟨y, hy⟩ := (ShortComplex.moduleCat_exact_iff _).1
-    (exact_d_firstToSecondPageXZero k F q) (i x) hx
+    (exact_d_firstToSecondPageXZero k F q) (i x)
+      (by rwa [← ModuleCat.comp_apply, hi])
   refine ⟨((-1 : ℤˣ) ^ q • (firstPageXOneIso k F q).hom) y,
     (ModuleCat.mono_iff_injective i).1 inferInstance ?_⟩
-  exact (ConcreteCategory.congr_hom (page_two_d_one_zero_eq k F q) y).symm.trans hy
+  dsimp only
+  rw [← ModuleCat.comp_apply, ← ModuleCat.comp_apply, ← hd]
+  exact hy
 
 /-- **The column `p = 0` of the second page**: for infinite `F`, `E²_(0,q)` is the cokernel of
 `1 - σ_*` on `H_q(Fˣ × Fˣ, k)`, the module of coinvariants of the exchange `σ` of the factors. -/
@@ -194,7 +210,7 @@ def secondPageXZeroIso [Infinite F] (q : ℕ) :
     ((projectiveLineSpectralSequence k F).page 3).X (-(q : ℤ) - 2 * (0 : ℕ), (0 : ℕ)) ≅
       cokernel (swapShortComplex k Fˣ k q).g :=
   have := (exact_swap_torusToSecondPage k F q).isIso_cokernelDesc
-  (asIso (cokernel.desc _ _ (swap_comp_torusToSecondPage k F q))).symm
+  (asIso (cokernel.desc _ _ (swapShortComplex_g_comp_torusToSecondPage k F q))).symm
 
 /-- The identification of `E²_(0,q)` with the coinvariants is compatible with the maps from the
 homology of the torus. -/
@@ -268,8 +284,8 @@ theorem homologyπ_secondPageXOneIso_hom_homologyι (q : ℕ) :
         (firstPageXOneIso k F q).hom ≫ (swapShortComplex k Fˣ k q).pOpcycles := by
   have := ShortComplex.isIso_opcyclesMap_of_isIso_of_epi' (swapToFirstPage k F q)
     inferInstance inferInstance
-  have hp : (firstPageXOneIso k F q).hom ≫ (swapToFirstPage k F q).τ₂ = 𝟙 _ :=
-    (firstPageXOneIso k F q).hom_inv_id
+  have hp : (firstPageXOneIso k F q).hom ≫ (swapToFirstPage k F q).τ₂ = 𝟙 _ := by
+    simp [swapToFirstPage]
   rw [← cancel_mono (ShortComplex.opcyclesMap (swapToFirstPage k F q))]
   simp only [Category.assoc]
   rw [← ShortComplex.homologyι_naturality, ShortComplex.p_opcyclesMap, reassoc_of% hp,
@@ -294,7 +310,7 @@ def secondPageXZeroOneIso [Infinite F] :
     ((projectiveLineSpectralSequence k F).page 3).X (-((1 : ℕ) : ℤ) - 2 * (0 : ℕ), (0 : ℕ)) ≅
       groupHomology (Rep.trivial k Fˣ k) 1 :=
   (exact_swap_torusToSecondPage k F 1).gIsCokernel.coconePointUniqueUpToIso
-    (exact_swap_mul_one k k).gIsCokernel
+    (exact_swap_map_mulMonoidHom_one k k).gIsCokernel
 
 /-- The identification `E²_(0,1) = H₁(Fˣ, k)` is induced by the multiplication `Fˣ × Fˣ → Fˣ`. -/
 @[reassoc (attr := simp)]
@@ -302,7 +318,7 @@ theorem torusToSecondPage_comp_secondPageXZeroOneIso_hom [Infinite F] :
     torusToSecondPage k F 1 ≫ (secondPageXZeroOneIso k F).hom =
       groupHomology.map (mulMonoidHom (α := Fˣ)) (Rep.isIntertwiningMap_trivial k _).toRes 1 :=
   IsColimit.comp_coconePointUniqueUpToIso_hom (exact_swap_torusToSecondPage k F 1).gIsCokernel
-    (exact_swap_mul_one k k).gIsCokernel WalkingParallelPair.one
+    (exact_swap_map_mulMonoidHom_one k k).gIsCokernel WalkingParallelPair.one
 
 /-! ### The row `q = 0` -/
 
@@ -370,6 +386,17 @@ theorem secondPageXThreeZeroEquiv_apply
         ((HomologicalComplex.groupHyperhomologySpectralSequenceSecondPageXRowZeroIso _ 3).hom x) :=
   (rfl)
 
+/-- For every field `F`, the maps from `H₂(Fˣ × Fˣ, ℤ)` to `E²_(0,2)` and to
+`⋀²Fˣ × antisymSquare ℤ Fˣ` have the same kernel, the image of `1 - σ_*`. -/
+private theorem ker_torusToSecondPage_two :
+    LinearMap.ker (torusToSecondPage ℤ F 2).hom.toAddMonoidHom.toNatLinearMap =
+      LinearMap.ker (h2ProdSelfToExteriorAntisym Fˣ).toNatLinearMap := by
+  ext z
+  rw [LinearMap.mem_ker, LinearMap.mem_ker]
+  -- `toNatLinearMap` does not change the underlying functions
+  exact ((ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1
+    (exact_swap_torusToSecondPage ℤ F 2) z).trans (exact_swap_h2ProdSelfToExteriorAntisym z).symm
+
 variable [Infinite F]
 
 /-- For infinite `F`, the integral term `E²_(0,1)` is `Fˣ`. The class of an element `(a, b)` of the
@@ -382,6 +409,8 @@ def secondPageXZeroOneEquiv :
     (groupHomology.H1AddEquivOfIsTrivial (Rep.trivial ℤ Fˣ ℤ)).trans <|
       (TensorProduct.rid ℤ _).toAddEquiv.trans Group.Abelianization.equivOfComm.symm.toAdditive
 
+-- Not a `simp` lemma: `simp` first rewrites the numerals in the position of the term `E²_(0,1)`,
+-- and then the left-hand side no longer matches. Use it with `rw` or `simp only`.
 /-- The identification of the integral term `E²_(0,1)` with `Fˣ` sends the class of the element
 `(a, b)` of the torus to its determinant `a * b`. -/
 theorem secondPageXZeroOneEquiv_torusToSecondPage (a b : Fˣ) :
@@ -393,9 +422,9 @@ theorem secondPageXZeroOneEquiv_torusToSecondPage (a b : Fˣ) :
         (Additive.ofMul (Group.Abelianization.of (a, b))) (1 : ℤ))) =
       groupHomology.mkH1OfIsTrivial (Rep.trivial ℤ Fˣ ℤ)
         (Additive.ofMul (Group.Abelianization.of (a * b))) (1 : ℤ) := by
-    refine (ConcreteCategory.congr_hom
-      (torusToSecondPage_comp_secondPageXZeroOneIso_hom ℤ F) _).trans ?_
-    rw [map_mkH1OfIsTrivial, Representation.IsIntertwiningMap.toRes_hom_apply]
+    refine (Iso.toLinearEquiv_apply (secondPageXZeroOneIso ℤ F) _).trans ?_
+    rw [← ModuleCat.comp_apply, torusToSecondPage_comp_secondPageXZeroOneIso_hom,
+      map_mkH1OfIsTrivial, Representation.IsIntertwiningMap.toRes_hom_apply]
     simp
   have h' := (groupHomology.H1AddEquivOfIsTrivial (Rep.trivial ℤ Fˣ ℤ)).apply_symm_apply
     (Additive.ofMul (Group.Abelianization.of (a * b)) ⊗ₜ[ℤ] (1 : ℤ))
@@ -410,26 +439,22 @@ theorem secondPageXZeroOneEquiv_torusToSecondPage (a b : Fˣ) :
 def secondPageXZeroTwoEquiv :
     ((projectiveLineSpectralSequence ℤ F).page 3).X (-((2 : ℕ) : ℤ) - 2 * (0 : ℕ), (0 : ℕ)) ≃+
       ⋀[ℤ]^2 (Additive Fˣ) × antisymSquare ℤ (Additive Fˣ) :=
-  (QuotientAddGroup.quotientKerEquivOfSurjective (torusToSecondPage ℤ F 2).hom.toAddMonoidHom
-      ((ModuleCat.epi_iff_surjective _).1 (epi_torusToSecondPage ℤ F 2))).symm.trans <|
-    (QuotientAddGroup.quotientAddEquivOfEq (AddSubgroup.ext fun z ↦
-      ((ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1
-        (exact_swap_torusToSecondPage ℤ F 2) z).trans
-          (exact_swap_h2ProdSelfToExteriorAntisym z).symm)).trans <|
-      QuotientAddGroup.quotientKerEquivOfSurjective (h2ProdSelfToExteriorAntisym Fˣ)
-        h2ProdSelfToExteriorAntisym_surjective
+  -- The two maps are compared over `ℕ`: over `ℤ`, the module structure of `groupHomology` as an
+  -- object of `ModuleCat ℤ` is not definitionally the one of its underlying additive group.
+  ((torusToSecondPage ℤ F 2).hom.toAddMonoidHom.toNatLinearMap.equivOfSurjectiveOfKerEq
+    (h2ProdSelfToExteriorAntisym Fˣ).toNatLinearMap
+    ((ModuleCat.epi_iff_surjective (torusToSecondPage ℤ F 2)).1 inferInstance)
+    h2ProdSelfToExteriorAntisym_surjective (ker_torusToSecondPage_two F)).toAddEquiv
 
+-- Not a `simp` lemma: `simp` first rewrites the numerals in the position of the term `E²_(0,2)`,
+-- and then the left-hand side no longer matches. Use it with `rw` or `simp only`.
 /-- The identification of the integral term `E²_(0,2)` on classes coming from the torus. -/
 theorem secondPageXZeroTwoEquiv_torusToSecondPage
     (z : groupHomology.H2 (Rep.trivial ℤ (Fˣ × Fˣ) ℤ)) :
     secondPageXZeroTwoEquiv F (torusToSecondPage ℤ F 2 z) = h2ProdSelfToExteriorAntisym Fˣ z := by
-  have h : (QuotientAddGroup.quotientKerEquivOfSurjective
-      (torusToSecondPage ℤ F 2).hom.toAddMonoidHom
-      ((ModuleCat.epi_iff_surjective _).1 (epi_torusToSecondPage ℤ F 2))).symm
-        (torusToSecondPage ℤ F 2 z) = QuotientAddGroup.mk z :=
-    (AddEquiv.symm_apply_eq _).2 rfl
-  rw [secondPageXZeroTwoEquiv, AddEquiv.trans_apply, h]
-  rfl
+  rw [secondPageXZeroTwoEquiv]
+  -- `toNatLinearMap` and `toAddEquiv` do not change the underlying functions
+  exact LinearMap.equivOfSurjectiveOfKerEq_apply _ _ _ _ _ z
 
 end Integral
 

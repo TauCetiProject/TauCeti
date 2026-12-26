@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.TensorProduct.AntisymSquare
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Kunneth
 public import TauCeti.RepresentationTheory.Rep.ChangeOfGroup
-import TauCeti.RepresentationTheory.Homological.GroupHomology.CrossEffect
 import TauCeti.RepresentationTheory.Homological.GroupHomology.Functoriality
 
 /-!
@@ -42,8 +41,8 @@ them in low degrees.
 ## Main results
 
 * `TauCeti.groupHomology.exact_swapShortComplex_one`: the complex is exact in degree one.
-* `TauCeti.groupHomology.exact_swap_mul_one`: in degree one, the multiplication identifies the
-  coinvariants with `H₁(A, V)`.
+* `TauCeti.groupHomology.exact_swap_map_mulMonoidHom_one`: in degree one, the multiplication
+  identifies the coinvariants with `H₁(A, V)`.
 * `TauCeti.groupHomology.exact_swap_h2ProdSelfToExteriorAntisym`: the coinvariants in degree two.
 
 ## References
@@ -84,16 +83,6 @@ section DegreeOne
 variable (k : Type u) {G A : Type u} [CommRing k] [Group G] [CommGroup A] (V : Type u)
   [AddCommGroup V] [Module k V]
 
-/-- The class of `(a, b)` in `H₁(G × G, V)` is the sum of those of `(a, 1)` and `(1, b)`. -/
-private theorem id_eq_fst_inl_add_snd_inr :
-    𝟙 (groupHomology (Rep.trivial k (G × G) V) 1) =
-      map (MonoidHom.fst G G) (isIntertwiningMap_trivial V _).toRes 1 ≫
-          map (MonoidHom.inl G G) (isIntertwiningMap_trivial V _).toRes 1 +
-        map (MonoidHom.snd G G) (isIntertwiningMap_trivial V _).toRes 1 ≫
-          map (MonoidHom.inr G G) (isIntertwiningMap_trivial V _).toRes 1 := by
-  rw [map_trivial_comp_map, map_trivial_comp_map, ← map_trivial_id]
-  exact map_trivial_eq_add_of_mul V fun x ↦ by simp
-
 /-- In degree one, a class of `G × G` differs from a diagonal class by a value of `1 - σ_*`,
 followed by a homomorphism: `1 = fst_* ≫ δ_* + (1 - σ_*) ≫ snd_* ≫ inr_*`. -/
 private theorem id_eq_fst_diag_add_swap :
@@ -106,11 +95,11 @@ private theorem id_eq_fst_diag_add_swap :
             map (MonoidHom.inr G G) (isIntertwiningMap_trivial V _).toRes 1 := by
   have hσ : (MonoidHom.snd G G).comp (MulEquiv.prodComm : G × G ≃* G × G).toMonoidHom =
       MonoidHom.fst G G := by ext; simp
-  rw [map_trivial_eq_add_of_mul V (f := MonoidHom.inl G G) (g := MonoidHom.inr G G)
+  rw [map_1_trivial_eq_add_of_mul V (f := MonoidHom.inl G G) (g := MonoidHom.inr G G)
       (h := (MonoidHom.id G).prod (MonoidHom.id G)) fun x ↦ by simp,
     Preadditive.comp_add, Preadditive.sub_comp, Category.id_comp, map_trivial_comp_map_assoc,
     map_trivial_congr V hσ]
-  nth_rw 1 [id_eq_fst_inl_add_snd_inr]
+  nth_rw 1 [← map_1_fst_comp_inl_add_map_1_snd_comp_inr]
   abel
 
 /-- In degree one, a class of `A × A` differs from the class of its product, placed in the first
@@ -125,11 +114,11 @@ private theorem id_eq_mul_inl_sub_swap :
               (isIntertwiningMap_trivial V _).toRes 1) := by
   have hσ : (MulEquiv.prodComm : A × A ≃* A × A).toMonoidHom.comp (MonoidHom.inl A A) =
       MonoidHom.inr A A := by ext <;> simp
-  rw [map_trivial_eq_add_of_mul V (f := MonoidHom.fst A A) (g := MonoidHom.snd A A)
+  rw [map_1_trivial_eq_add_of_mul V (f := MonoidHom.fst A A) (g := MonoidHom.snd A A)
       (h := mulMonoidHom) fun x ↦ by simp,
     Preadditive.add_comp, Preadditive.comp_sub, Category.comp_id, Category.assoc,
     map_trivial_comp_map V (MonoidHom.inl A A), map_trivial_congr V hσ]
-  nth_rw 1 [id_eq_fst_inl_add_snd_inr]
+  nth_rw 1 [← map_1_fst_comp_inl_add_map_1_snd_comp_inr]
   abel
 
 /-- **Invariant classes in degree one are diagonal.** A class of `H₁(G × G, V)` fixed by the
@@ -139,14 +128,14 @@ theorem exact_swapShortComplex_one : (swapShortComplex k G V 1).Exact := by
     ⟨map (MonoidHom.fst G G) (isIntertwiningMap_trivial V _).toRes 1 x, ?_⟩
   have h := LinearMap.congr_fun
     (congrArg ModuleCat.Hom.hom (id_eq_fst_diag_add_swap k (G := G) V)) x
-  rw [ModuleCat.hom_add, LinearMap.add_apply, ModuleCat.hom_comp, ModuleCat.hom_comp (_ - _),
-    LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.mem_ker.1 hx, map_zero, add_zero] at h
+  rw [ModuleCat.hom_add, LinearMap.add_apply, ModuleCat.comp_apply, ModuleCat.comp_apply (_ - _),
+    hx, map_zero, add_zero, ModuleCat.id_apply] at h
   exact h.symm
 
 /-- The exchange of the factors of `A × A` does not change the product, so `1 - σ_*` followed by the
 map induced by the multiplication is zero. -/
 @[reassoc]
-theorem swapShortComplex_g_comp_map_mul (q : ℕ) :
+theorem swapShortComplex_g_comp_map_mulMonoidHom (q : ℕ) :
     (swapShortComplex k A V q).g ≫
       map (mulMonoidHom (α := A)) (isIntertwiningMap_trivial V _).toRes q = 0 := by
   rw [Preadditive.sub_comp, Category.id_comp, map_trivial_comp_map, sub_eq_zero]
@@ -154,7 +143,7 @@ theorem swapShortComplex_g_comp_map_mul (q : ℕ) :
 
 /-- The multiplication `A × A → A` induces epimorphisms on homology: it is split by
 `a ↦ (a, 1)`. -/
-instance epi_map_mul (q : ℕ) :
+instance epi_map_mulMonoidHom (q : ℕ) :
     Epi (map (mulMonoidHom (α := A)) (isIntertwiningMap_trivial (R := k) V _).toRes q) := by
   refine epi_of_epi_fac (f := map (MonoidHom.inl A A) (isIntertwiningMap_trivial V _).toRes q)
     (h := 𝟙 _) ?_
@@ -163,17 +152,18 @@ instance epi_map_mul (q : ℕ) :
 
 /-- **The coinvariants in degree one.** For a commutative group `A`, the sequence
 `H₁(A × A, V) --(1 - σ_*)--> H₁(A × A, V) ⟶ H₁(A, V)`, whose second map is induced by the
-multiplication, is exact. As this map is an epimorphism (`TauCeti.groupHomology.epi_map_mul`), it
-identifies the coinvariants of the exchange of the factors with `H₁(A, V)`. -/
-theorem exact_swap_mul_one :
-    (ShortComplex.mk _ _ (swapShortComplex_g_comp_map_mul k (A := A) V 1)).Exact := by
+multiplication, is exact. As this map is an epimorphism
+(`TauCeti.groupHomology.epi_map_mulMonoidHom`), it identifies the coinvariants of the exchange of
+the factors with `H₁(A, V)`. -/
+theorem exact_swap_map_mulMonoidHom_one :
+    (ShortComplex.mk _ _ (swapShortComplex_g_comp_map_mulMonoidHom k (A := A) V 1)).Exact := by
   refine (ShortComplex.moduleCat_exact_iff _).2 fun x hx ↦
     ⟨-(map (MonoidHom.snd A A) (isIntertwiningMap_trivial V _).toRes 1 ≫
       map (MonoidHom.inl A A) (isIntertwiningMap_trivial V _).toRes 1) x, ?_⟩
   have h := LinearMap.congr_fun
     (congrArg ModuleCat.Hom.hom (id_eq_mul_inl_sub_swap k (A := A) V)) x
-  rw [ModuleCat.hom_sub, LinearMap.sub_apply, ModuleCat.hom_comp, ModuleCat.hom_comp (_ ≫ _),
-    LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.mem_ker.1 hx, map_zero, zero_sub] at h
+  rw [ModuleCat.hom_sub, LinearMap.sub_apply, ModuleCat.comp_apply, ModuleCat.comp_apply (_ ≫ _),
+    hx, map_zero, zero_sub, ModuleCat.id_apply] at h
   rw [map_neg]
   exact h.symm
 
@@ -234,8 +224,7 @@ private theorem h2ProdEquiv_swapShortComplex_g (z : H2 (Rep.trivial ℤ (A × A)
         (h2ProdEquiv A A z).2.2 + TensorProduct.comm ℤ _ _ (h2ProdEquiv A A z).2.2) := by
   have h : (swapShortComplex ℤ A ℤ 2).g z =
       z - map (MulEquiv.prodComm : A × A ≃* A × A).toMonoidHom
-        (isIntertwiningMap_trivial (R := ℤ) ℤ _).toRes 2 z :=
-    congr($(ModuleCat.hom_sub (𝟙 _) _) z)
+        (isIntertwiningMap_trivial (R := ℤ) ℤ _).toRes 2 z := by simp
   rw [h, map_sub, h2ProdEquiv_map_prodComm _
     (Representation.IsIntertwiningMap.toRes_hom_apply _ _)]
   simp [Prod.ext_iff]
