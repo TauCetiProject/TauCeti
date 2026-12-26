@@ -77,6 +77,13 @@ up to a scalar there. At `Q = N` the Fricke matrix gives the Fricke operator of
 * `atkinLehnerNormalizer_sq_smul_atkinLehnerOperatorGamma1_atkinLehnerOperatorGamma1` and its
   cusp-form counterpart: after normalizing by `(√Q) ^ (2 - k)`, that square on a nebentypus
   space is the constant `χ_Q(-1) χ_{N/Q}(Q)⁻¹`.
+* `TauCeti.atkinLehnerOperatorGamma1_atkinLehnerOperatorGamma1_of_intCast_apply_one_one_eq` and
+  its cusp-form counterpart: for `W₁₁ ≡ Q` modulo `N / Q` instead, Ribet's normalization, the
+  square is `Q ^ (k - 2) χ_Q(-1) χ_{N/Q}(Q)`.
+* `TauCeti.atkinLehnerOperatorGamma1_mem_modFormCharSpace_comp`,
+  `TauCeti.atkinLehnerOperatorGamma1_eq_of_intCast_apply_one_one_eq` and their cusp-form
+  counterparts: on a nebentypus space trivial at `Q`, `W_Q` acts, and depends only on `W₁₁` modulo
+  `N / Q`.
 
 ## References
 
@@ -93,7 +100,7 @@ open scoped MatrixGroups ModularForm Pointwise TauCeti.ExactDivisor
 
 namespace TauCeti
 
-variable {N Q : ℕ} {M : Matrix (Fin 2) (Fin 2) ℤ} {k : ℤ}
+variable {N Q : ℕ} {M M' : Matrix (Fin 2) (Fin 2) ℤ} {k : ℤ}
 
 /-- **Moving `Γ₀(N)` past `W` in `GL (Fin 2) ℝ`, with the label shift**: `g W = W g'` for some
 `g' ∈ Γ₀(N)` whose diamond label is the label of `g` with its residue modulo `Q` inverted. -/
@@ -517,5 +524,111 @@ theorem atkinLehnerNormalizer_sq_smul_atkinLehnerOperatorGamma1Cusp_atkinLehnerO
         f := by
   rw [atkinLehnerOperatorGamma1Cusp_atkinLehnerOperatorGamma1Cusp_of_mem_cuspFormCharSpace hQ hQN
     h hM ψ φ hf, smul_smul, ← mul_assoc, atkinLehnerNormalizer_sq_mul hQ.ne', one_mul]
+
+/-!
+## Ribet's normalization and nebentypus spaces trivial at `Q`
+
+When the `Q`-part of the nebentypus is trivial, `χ = φ ∘ π` for a character `φ` modulo `N / Q`,
+the operator `W_Q` preserves `M_k(N, χ)`, and on it depends only on the lower-right entry of `W`
+modulo `N / Q`. Under Ribet's normalization `W₁₁ ≡ Q` modulo `N / Q` (the one of the matrix
+`!![Q x, y; N z, Q]`), the square of `W_Q` on `M_k(N, χ_Q χ_{N/Q})` is
+`Q ^ (k - 2) χ_Q(-1) χ_{N/Q}(Q)`, in place of the inverse `χ_{N/Q}(Q)⁻¹` of Atkin and Li's
+normalization `W₁₁ ≡ 1`.
+-/
+
+/-- **`W_Q` preserves a nebentypus space trivial at `Q`**: it carries `M_k(N, φ ∘ π)` into itself,
+for `φ` a character modulo `N / Q`. -/
+theorem atkinLehnerOperatorGamma1_mem_modFormCharSpace_comp (hQ : 0 < Q) (hQN : Q ∣ N)
+    (h : IsAtkinLehnerMatrix N Q M) {φ : (ZMod (N / Q))ˣ →* ℂˣ}
+    {f : ModularForm ((Gamma1 N).map (mapGL ℝ)) k}
+    (hf : f ∈ modFormCharSpace k (φ.comp (ZMod.unitsMap (Nat.div_dvd_of_dvd hQN)))) :
+    atkinLehnerOperatorGamma1 hQ hQN h k f ∈
+      modFormCharSpace k (φ.comp (ZMod.unitsMap (Nat.div_dvd_of_dvd hQN))) := by
+  convert atkinLehnerOperatorGamma1_mem_modFormCharSpace hQ hQN h hf using 2
+  ext u
+  exact congrArg (fun v ↦ ((φ v : ℂˣ) : ℂ))
+    ((h.isExactDivisor hQ.ne' hQN).unitsMap_unitsInvPart_right u).symm
+
+/-- **`W_Q` preserves a nebentypus space of cusp forms trivial at `Q`**: the cusp-form counterpart
+of `atkinLehnerOperatorGamma1_mem_modFormCharSpace_comp`. -/
+theorem atkinLehnerOperatorGamma1Cusp_mem_cuspFormCharSpace_comp (hQ : 0 < Q) (hQN : Q ∣ N)
+    (h : IsAtkinLehnerMatrix N Q M) {φ : (ZMod (N / Q))ˣ →* ℂˣ}
+    {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k}
+    (hf : f ∈ cuspFormCharSpace k (φ.comp (ZMod.unitsMap (Nat.div_dvd_of_dvd hQN)))) :
+    atkinLehnerOperatorGamma1Cusp hQ hQN h k f ∈
+      cuspFormCharSpace k (φ.comp (ZMod.unitsMap (Nat.div_dvd_of_dvd hQN))) := by
+  convert atkinLehnerOperatorGamma1Cusp_mem_cuspFormCharSpace hQ hQN h hf using 2
+  ext u
+  exact congrArg (fun v ↦ ((φ v : ℂˣ) : ℂ))
+    ((h.isExactDivisor hQ.ne' hQN).unitsMap_unitsInvPart_right u).symm
+
+/-- **On a nebentypus space trivial at `Q`, `W_Q` depends only on the lower-right entry of `W`
+modulo `N / Q`**: two Atkin–Lehner matrices for `Q` whose lower-right entries agree modulo `N / Q`
+give the same operator on `M_k(N, φ ∘ π)`. -/
+theorem atkinLehnerOperatorGamma1_eq_of_intCast_apply_one_one_eq (hQ : 0 < Q) (hQN : Q ∣ N)
+    (h : IsAtkinLehnerMatrix N Q M) (h' : IsAtkinLehnerMatrix N Q M')
+    (hMM' : ((M' 1 1 : ℤ) : ZMod (N / Q)) = ((M 1 1 : ℤ) : ZMod (N / Q)))
+    {φ : (ZMod (N / Q))ˣ →* ℂˣ} {f : ModularForm ((Gamma1 N).map (mapGL ℝ)) k}
+    (hf : f ∈ modFormCharSpace k (φ.comp (ZMod.unitsMap (Nat.div_dvd_of_dvd hQN)))) :
+    atkinLehnerOperatorGamma1 hQ hQN h' k f = atkinLehnerOperatorGamma1 hQ hQN h k f := by
+  obtain ⟨γ, hγ, rfl⟩ := h.exists_mem_Gamma0_eq_mul_left hQ.ne' hQN h'
+  rw [atkinLehnerOperatorGamma1_mul_left_of_mem_modFormCharSpace hQ hQN h hγ hf,
+    MonoidHom.comp_apply, h.unitsMap_div_toHomUnits_gamma0Map_eq_one hQ.ne' hQN hγ hMM', map_one,
+    Units.val_one, one_smul]
+
+/-- **On a nebentypus space of cusp forms trivial at `Q`, `W_Q` depends only on the lower-right
+entry of `W` modulo `N / Q`**: the cusp-form counterpart of
+`atkinLehnerOperatorGamma1_eq_of_intCast_apply_one_one_eq`. -/
+theorem atkinLehnerOperatorGamma1Cusp_eq_of_intCast_apply_one_one_eq (hQ : 0 < Q) (hQN : Q ∣ N)
+    (h : IsAtkinLehnerMatrix N Q M) (h' : IsAtkinLehnerMatrix N Q M')
+    (hMM' : ((M' 1 1 : ℤ) : ZMod (N / Q)) = ((M 1 1 : ℤ) : ZMod (N / Q)))
+    {φ : (ZMod (N / Q))ˣ →* ℂˣ} {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k}
+    (hf : f ∈ cuspFormCharSpace k (φ.comp (ZMod.unitsMap (Nat.div_dvd_of_dvd hQN)))) :
+    atkinLehnerOperatorGamma1Cusp hQ hQN h' k f = atkinLehnerOperatorGamma1Cusp hQ hQN h k f := by
+  obtain ⟨γ, hγ, rfl⟩ := h.exists_mem_Gamma0_eq_mul_left hQ.ne' hQN h'
+  rw [atkinLehnerOperatorGamma1Cusp_mul_left_of_mem_cuspFormCharSpace hQ hQN h hγ hf,
+    MonoidHom.comp_apply, h.unitsMap_div_toHomUnits_gamma0Map_eq_one hQ.ne' hQN hγ hMM', map_one,
+    Units.val_one, one_smul]
+
+/-- **Ribet's square of `W_Q` on a nebentypus space**: if the lower-right entry of `W` is `Q`
+modulo `N / Q` and `f ∈ M_k(N, χ)` with `χ = χ_Q · χ_{N/Q}` split along `N = Q · (N / Q)`, then
+`W_Q (W_Q f) = Q ^ (k - 2) χ_Q(-1) χ_{N/Q}(Q) f`. -/
+theorem atkinLehnerOperatorGamma1_atkinLehnerOperatorGamma1_of_intCast_apply_one_one_eq
+    (hQ : 0 < Q) (hQN : Q ∣ N) (h : IsAtkinLehnerMatrix N Q M)
+    (hM : ((M 1 1 : ℤ) : ZMod (N / Q)) = Q) (ψ : (ZMod Q)ˣ →* ℂˣ) (φ : (ZMod (N / Q))ˣ →* ℂˣ)
+    {f : ModularForm ((Gamma1 N).map (mapGL ℝ)) k}
+    (hf : f ∈ modFormCharSpace k
+      (ψ.comp (ZMod.unitsMap hQN) * φ.comp (ZMod.unitsMap (Nat.div_dvd_of_dvd hQN)))) :
+    atkinLehnerOperatorGamma1 hQ hQN h k (atkinLehnerOperatorGamma1 hQ hQN h k f) =
+      ((Q : ℂ) ^ (k - 2) *
+        ↑(ψ (-1) * φ (ZMod.unitOfCoprime Q (h.isExactDivisor hQ.ne' hQN).coprime))) • f := by
+  obtain ⟨γ, hγ, hsq⟩ := h.exists_mem_Gamma0_mul_self
+  rw [atkinLehnerOperatorGamma1_atkinLehnerOperatorGamma1 hQ hQN h
+      (h.unitsMap_toHomUnits_gamma0Map_of_mul_self_eq hQ.ne' hQN hγ hsq)
+      (h.natCast_mul_toHomUnits_gamma0Map_of_mul_self_eq hγ hsq) f,
+    diamondOp_apply_of_mem_modFormCharSpace k _ _ hf, smul_smul, mul_apply,
+    MonoidHom.comp_apply, MonoidHom.comp_apply,
+    h.unitsMap_toHomUnits_gamma0Map_of_mul_self_eq hQ.ne' hQN hγ hsq,
+    h.unitsMap_div_toHomUnits_gamma0Map_eq_unitOfCoprime hQ.ne' hQN hM hγ hsq]
+
+/-- **Ribet's square of `W_Q` on a nebentypus space of cusp forms**: the cusp-form counterpart of
+`atkinLehnerOperatorGamma1_atkinLehnerOperatorGamma1_of_intCast_apply_one_one_eq`. -/
+theorem atkinLehnerOperatorGamma1Cusp_atkinLehnerOperatorGamma1Cusp_of_intCast_apply_one_one_eq
+    (hQ : 0 < Q) (hQN : Q ∣ N) (h : IsAtkinLehnerMatrix N Q M)
+    (hM : ((M 1 1 : ℤ) : ZMod (N / Q)) = Q) (ψ : (ZMod Q)ˣ →* ℂˣ) (φ : (ZMod (N / Q))ˣ →* ℂˣ)
+    {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k}
+    (hf : f ∈ cuspFormCharSpace k
+      (ψ.comp (ZMod.unitsMap hQN) * φ.comp (ZMod.unitsMap (Nat.div_dvd_of_dvd hQN)))) :
+    atkinLehnerOperatorGamma1Cusp hQ hQN h k (atkinLehnerOperatorGamma1Cusp hQ hQN h k f) =
+      ((Q : ℂ) ^ (k - 2) *
+        ↑(ψ (-1) * φ (ZMod.unitOfCoprime Q (h.isExactDivisor hQ.ne' hQN).coprime))) • f := by
+  obtain ⟨γ, hγ, hsq⟩ := h.exists_mem_Gamma0_mul_self
+  rw [atkinLehnerOperatorGamma1Cusp_atkinLehnerOperatorGamma1Cusp hQ hQN h
+      (h.unitsMap_toHomUnits_gamma0Map_of_mul_self_eq hQ.ne' hQN hγ hsq)
+      (h.natCast_mul_toHomUnits_gamma0Map_of_mul_self_eq hγ hsq) f,
+    diamondOpCusp_apply_of_mem_cuspFormCharSpace k _ _ hf, smul_smul, mul_apply,
+    MonoidHom.comp_apply, MonoidHom.comp_apply,
+    h.unitsMap_toHomUnits_gamma0Map_of_mul_self_eq hQ.ne' hQN hγ hsq,
+    h.unitsMap_div_toHomUnits_gamma0Map_eq_unitOfCoprime hQ.ne' hQN hM hγ hsq]
 
 end TauCeti
