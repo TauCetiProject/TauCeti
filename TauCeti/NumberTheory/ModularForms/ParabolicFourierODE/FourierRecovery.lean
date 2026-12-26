@@ -303,7 +303,7 @@ private theorem IsRealAnalytic.hasSumUniformlyOn_of_quadratic_modeCoeff_bound
     HasSumUniformlyOn f g (Icc c d ×ˢ Icc a b) := by
   obtain ⟨C, hC0, hC⟩ := hF.exists_abs_pow_four_mul_norm_modeCoeff_apply_le hw hcov ha
   let K' := max K 0
-  have hK : 0 ≤ K' := le_max_right _ _
+  have _hK : 0 ≤ K' := le_max_right _ _
   let q : ℤ → ℝ := fun n ↦ K' * C / (n : ℝ) ^ 2
   have hq : Summable q := by
     simpa [q, div_eq_mul_inv] using
@@ -442,7 +442,8 @@ theorem IsRealAnalytic.hasSumUniformlyOn_modeKernel_mulVec_modeCoeff_of_Icc
       continuous_swap.continuousOn
     rintro p ⟨_, hp⟩
     exact ⟨ha.trans_le hp.1, Set.mem_univ p.1⟩
-  have hseries := hF.hasSumUniformlyOn_fourier_smul_modeCoeff_of_Icc hw hcov ha
+  have hseries := hF.hasSumUniformlyOn_fourier_smul_modeCoeff_of_Icc
+    (b := b) (c := c) (d := d) hw hcov ha
   have hmap := hseries.clm_apply_of_isCompact (isCompact_Icc.prod isCompact_Icc) hL hg
   have hterms (n : ℤ) (p : ℝ × ℝ) :
       L p (AddCircle.fourier n (p.1 : AddCircle (w - 0)) •

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Operator.Basic
+public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
 public import Mathlib.Topology.Algebra.UniformMulAction
 public import Mathlib.Topology.UniformSpace.HeineCantor
 public import Mathlib.Topology.Algebra.InfiniteSum.UniformOn
@@ -246,10 +246,10 @@ theorem IsCompact.tendstoUniformlyOn_of_eventually_eq_comp_prodMk [UniformSpace 
 
 /-- Applying a jointly continuous family of linear maps to a uniformly convergent series
 preserves uniform convergence on a compact set where the limit is continuous. -/
-theorem HasSumUniformlyOn.clm_apply_of_isCompact {𝕜 E H : Type*}
-    [NormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-    [NormedAddCommGroup H] [NormedSpace 𝕜 H] [UniformSpace α]
-    {u : ι → α → E} {v : α → E} {L : α → E →L[𝕜] H}
+theorem HasSumUniformlyOn.clm_apply_of_isCompact {R E H : Type*}
+    [Semiring R] [AddCommMonoid E] [UniformSpace E] [Module R E]
+    [AddCommMonoid H] [UniformSpace H] [Module R H] [UniformSpace α]
+    {u : ι → α → E} {v : α → E} {L : α → E →L[R] H}
     (h : HasSumUniformlyOn u v s) (hs : IsCompact s)
     (hL : Continuous (fun q : α × E ↦ L q.1 q.2)) (hv : ContinuousOn v s) :
     HasSumUniformlyOn (fun n x ↦ L x (u n x)) (fun x ↦ L x (v x)) s := by
