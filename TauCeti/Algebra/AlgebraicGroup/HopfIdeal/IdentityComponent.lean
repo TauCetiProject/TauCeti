@@ -12,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Basic
 import TauCeti.Algebra.AlgebraicGroup.Connected.Irreducible
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Dimension
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.RationalPoint
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Comap
 import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
 import TauCeti.Algebra.AlgebraicGroup.Smooth.IdentityComponent
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
@@ -74,9 +75,8 @@ theorem mem_identityComponent (I : HopfIdeal k H) (x : H) :
 /-- The identity component of a closed subgroup is contained in that subgroup.
 The inequality is reversed on defining ideals. -/
 theorem le_identityComponent (I : HopfIdeal k H) : I ≤ I.identityComponent := by
-  intro x hx
-  rw [mem_identityComponent, (CommHopfAlgCat.mkQuotient_eq_zero_iff _ _ _).mpr hx]
-  exact zero_mem _
+  rw [identityComponent]
+  exact CommHopfAlgCat.le_comapOfSurjective_mkQuotient _
 
 /-- A connected closed subgroup of a closed subgroup `N` is contained in the identity
 component of `N`. The inequalities are reversed because they compare defining ideals. -/
