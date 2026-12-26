@@ -188,8 +188,9 @@ theorem stableMsymmBasis_repr_stableDifference_stableMsymm_self_eq_eigenvalue (q
   refine sum_congr rfl fun i hi ↦ ?_
   -- `t^{-n} t^{n-1-i} = t^{-(i+1)}` for `i < n`.
   have ht : (↑t⁻¹ : R) ^ n * (t : R) ^ (n - 1 - i) = (↑t⁻¹ : R) ^ (i + 1) := by
-    rw [← Nat.add_sub_of_le (mem_range.1 hi), pow_add, mul_assoc, show i + 1 + (n - (i + 1)) - 1 - i
-      = n - (i + 1) by omega, ← mul_pow, Units.inv_mul, one_pow, mul_one]
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_lt (mem_range.1 hi)
+    rw [show i + k + 1 - 1 - i = k by omega, show i + k + 1 = i + 1 + k by omega, pow_add,
+      mul_assoc, ← mul_pow, Units.inv_mul, one_pow, mul_one]
   linear_combination (q ^ (ofPartition lam).rowLen i) * ht.symm
 
 /-- **The elementary symmetric functions are eigenvectors of Macdonald's operator `E`**:

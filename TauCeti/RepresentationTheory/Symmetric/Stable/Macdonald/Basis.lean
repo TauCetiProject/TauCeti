@@ -12,6 +12,7 @@ import Mathlib.RingTheory.AlgebraicIndependent.Transcendental
 import TauCeti.Combinatorics.Enumerative.Partition.Conjugate
 import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.LinearAlgebra.Matrix.Triangular.Eigenvector
+import TauCeti.RingTheory.Algebraic.Basic
 
 /-!
 # The Macdonald symmetric functions `P_λ(q, t)`
@@ -24,10 +25,12 @@ Macdonald symmetric function `P_λ = P_λ(q, t)` is the symmetric function of de
 monic in the monomial symmetric function `m_λ` with only strictly dominance-lower terms, that is an
 eigenvector of Macdonald's operator `E` (`TauCeti.Macdonald.stableDifference`). It exists and is
 unique as soon as the diagonal coefficients of `E` separate `λ` by units from the partitions that it
-strictly dominates. Those diagonal coefficients differ by powers of `t` from the eigenvalues
+strictly dominates. The diagonal coefficient at `m_λ` is `t^{-n}` times the eigenvalue
 `∑_i q^{λ_i} t^{n-1-i}` of Macdonald's first difference operator `D_n^1` in `n` variables
-(`TauCeti.Macdonald.eigenvalue`), so the condition is stated through these. It holds for all
-partitions over a field in which `q` and `t` are algebraically independent, such as `ℚ(q, t)`.
+(`TauCeti.Macdonald.eigenvalue`) minus a constant independent of `λ`, so differences of diagonal
+coefficients are `t^{-n}` times differences of eigenvalues, and the condition is stated through
+these. It holds for all partitions over a field in which `q` and `t` are algebraically
+independent, such as `ℚ(q, t)` (`TauCeti.Macdonald.isUnit_eigenvalue_one_sub_of_strictlyDominates`).
 In that case:
 
 * the `P_λ` form a basis of the symmetric functions of degree `n`;
@@ -47,7 +50,8 @@ For the least partition `(1ⁿ)` the triangularity condition is empty, and `P_{(
 * `TauCeti.Macdonald.stableMacdonaldP q t λ`: the Macdonald symmetric function `P_λ(q, t)`. It is
   the coordinate vector `TauCeti.triangularEigenvector` of the matrix of `E` in the monomial basis;
   for special parameters for which no monic dominance-triangular eigenvector of `E` exists it is
-  `0`.
+  `0`, and where several exist (for instance at `q = 1`, where `E = 0`) it is an unspecified choice
+  among them.
 * `TauCeti.Macdonald.stableMacdonaldPBasis`: the basis of the symmetric functions of degree `n`
   formed by the `P_λ`, when the eigenvalues separate all comparable partitions.
 
@@ -169,7 +173,9 @@ unit `t` of a commutative domain `R`: the symmetric function `m_λ + ∑_{μ ◁
 It is characterized by these properties as soon as the eigenvalues of `D_n^1` separate `λ` by units
 from the partitions that it strictly dominates (`TauCeti.Macdonald.eq_stableMacdonaldP`), for
 instance over a field in which `q` and `t` are algebraically independent. For special parameters
-for which no such eigenvector exists, it is `0`. -/
+for which no such eigenvector exists, it is `0`. When such eigenvectors exist but are not unique,
+as at `q = 1` where `E = 0`, it is an unspecified choice among them; it agrees with the classical
+`P_λ(q, t)` only under the separation hypothesis. -/
 noncomputable def stableMacdonaldP (q : R) (t : Rˣ) (lam : n.Partition) :
     stableSymmetricSubmodule R n :=
   (stableMsymmBasis R n).equivFun.symm (triangularEigenvector (differenceMatrix q t n) lam)
@@ -317,6 +323,14 @@ theorem isUnit_eigenvalue_one_sub_eigenvalue_one (hqt : AlgebraicIndependent k !
   exact isUnit_iff_ne_zero.2 (sub_ne_zero.2 fun he ↦
     h (eigenvalue_one_injOn hqt lam.card_parts_le ν.card_parts_le he))
 
+/-- **The eigenvalues of `D_n^1` separate comparable partitions by units** over a field `K` in which
+`q` and `t` are algebraically independent over a commutative ring `k`, in the form taken by
+`TauCeti.Macdonald.stableMacdonaldPBasis` and the characterization of `P_λ`. -/
+theorem isUnit_eigenvalue_one_sub_of_strictlyDominates (hqt : AlgebraicIndependent k ![q, (t : K)])
+    (lam ν : n.Partition) (h : lam.StrictlyDominates ν) :
+    IsUnit (eigenvalue q (t : K) n 1 lam - eigenvalue q (t : K) n 1 ν) :=
+  isUnit_eigenvalue_one_sub_eigenvalue_one hqt (Nat.Partition.strictlyDominates_iff.1 h).2
+
 variable (hqt : AlgebraicIndependent k ![q, (t : K)])
 include hqt
 
@@ -329,8 +343,7 @@ private theorem stableSymmetricProj_stableMacdonaldP_spec_one (lam : n.Partition
           (stableSymmetricProj K n N (stableMacdonaldP q t lam) : MvPolynomial (Fin N) K) =
         algebraMap K _ e * algebraMap _ _
           (stableSymmetricProj K n N (stableMacdonaldP q t lam) : MvPolynomial (Fin N) K) := by
-  have hsep (ν : n.Partition) (h : lam.StrictlyDominates ν) :=
-    isUnit_eigenvalue_one_sub_eigenvalue_one hqt (Nat.Partition.strictlyDominates_iff.1 h).2
+  have hsep := isUnit_eigenvalue_one_sub_of_strictlyDominates hqt lam
   refine ⟨⟨(stableMsymmBasis K n).repr (stableMacdonaldP q t lam),
     stableMsymmBasis_repr_stableMacdonaldP_self hsep,
     fun ν hν ↦ by_contra fun h ↦ hν (stableMsymmBasis_repr_stableMacdonaldP_eq_zero hsep h), ?_⟩,
@@ -342,21 +355,21 @@ private theorem stableSymmetricProj_stableMacdonaldP_spec_one (lam : n.Partition
 
 /-- **The members of `P_λ` are the Macdonald polynomials**: over a field `K` in which `q` and `t`
 are algebraically independent over a commutative ring `k`, a polynomial in `N` variables is the
-Macdonald polynomial of `λ` — of the form `∑_ν c_ν m_ν` with `c_λ = 1` and `c_ν = 0` unless `λ`
-dominates `ν`, and an eigenvector of every difference operator `D_N^r` — exactly when it is the
-member of the Macdonald symmetric function `P_λ` in `N` variables. -/
+member of the Macdonald symmetric function `P_λ` in `N` variables exactly when it is the Macdonald
+polynomial of `λ`: of the form `∑_ν c_ν m_ν` with `c_λ = 1` and `c_ν = 0` unless `λ` dominates `ν`,
+and an eigenvector of every difference operator `D_N^r`. -/
 theorem eq_stableSymmetricProj_stableMacdonaldP_iff (lam : n.Partition) (N : ℕ)
     {P : MvPolynomial (Fin N) K} :
-    ((∃ c : n.Partition → K, c lam = 1 ∧ (∀ ν, c ν ≠ 0 → lam.Dominates ν) ∧
-        P = ∑ ν, c ν • msymm (Fin N) K ν) ∧
-      ∀ r, ∃ e : K, difference q (t : K) r P = algebraMap K _ e * algebraMap _ _ P) ↔
-      P = stableSymmetricProj K n N (stableMacdonaldP q t lam) := by
+    P = stableSymmetricProj K n N (stableMacdonaldP q t lam) ↔
+      (∃ c : n.Partition → K, c lam = 1 ∧ (∀ ν, c ν ≠ 0 → lam.Dominates ν) ∧
+          P = ∑ ν, c ν • msymm (Fin N) K ν) ∧
+        ∀ r, ∃ e : K, difference q (t : K) r P = algebraMap K _ e * algebraMap _ _ P := by
   obtain ⟨P₀, hP₀, huniq⟩ := existsUnique_macdonald (N := N) hqt lam
   -- The Macdonald polynomial `P₀` and the member of `P_λ` are both eigenvectors of `D_N^1`.
   have h : P₀ = stableSymmetricProj K n N (stableMacdonaldP q t lam) :=
     (existsUnique_difference_one_eq hqt lam).unique ⟨hP₀.1, hP₀.2 1⟩
       (stableSymmetricProj_stableMacdonaldP_spec_one hqt lam N)
-  exact ⟨fun hP ↦ (huniq P hP).trans h, fun hP ↦ hP ▸ h ▸ hP₀⟩
+  exact ⟨fun hP ↦ hP ▸ h ▸ hP₀, fun hP ↦ (huniq P hP).trans h⟩
 
 /-- **The members of `P_λ` are joint eigenvectors of Macdonald's difference operators**: over a
 field `K` in which `q` and `t` are algebraically independent over a commutative ring `k`, the member
@@ -367,22 +380,14 @@ theorem difference_stableSymmetricProj_stableMacdonaldP (lam : n.Partition) (N r
         (stableSymmetricProj K n N (stableMacdonaldP q t lam) : MvPolynomial (Fin N) K) =
       algebraMap K _ (eigenvalue q (t : K) N r lam) * algebraMap _ _
         (stableSymmetricProj K n N (stableMacdonaldP q t lam) : MvPolynomial (Fin N) K) := by
-  obtain ⟨⟨c, hc1, hc, hP⟩, he⟩ := (eq_stableSymmetricProj_stableMacdonaldP_iff hqt lam N).2 rfl
+  obtain ⟨⟨c, hc1, hc, hP⟩, he⟩ := (eq_stableSymmetricProj_stableMacdonaldP_iff hqt lam N).1 rfl
   by_cases hN : lam.parts.card ≤ N
   · obtain ⟨e, he⟩ := he r
     rw [hP] at he ⊢
     rwa [← eq_eigenvalue_of_difference_sum_smul_msymm_eq_mul hN hc1 hc he]
-  · have hsep (ν : n.Partition) (h : lam.StrictlyDominates ν) :=
-      isUnit_eigenvalue_one_sub_eigenvalue_one hqt (Nat.Partition.strictlyDominates_iff.1 h).2
-    rw [(stableSymmetricProj_stableMacdonaldP_eq_zero_iff hsep N).2 (not_le.1 hN)]
+  · rw [(stableSymmetricProj_stableMacdonaldP_eq_zero_iff
+      (isUnit_eigenvalue_one_sub_of_strictlyDominates hqt lam) N).2 (not_le.1 hN)]
     simp
-
-/-- Over a field in which `q` is transcendental over a nontrivial ring, `q` is not a root of
-unity. -/
-private theorem pow_ne_one_of_algebraicIndependent (i : Fin 2) :
-    ∀ r, 0 < r → (![q, (t : K)] i) ^ r ≠ 1 := fun r hr h ↦ by
-  have : Nontrivial k := (algebraMap k K).domain_nontrivial
-  exact hqt.transcendental i (IsAlgebraic.of_pow hr (h ▸ isAlgebraic_one))
 
 variable [CharZero K]
 
@@ -393,12 +398,29 @@ theorem macdonaldHallInner_of_stableMacdonaldP_of_stableMacdonaldP_of_ne {lam μ
     (h : lam ≠ μ) :
     macdonaldHallInner K q t (DirectSum.of _ n (stableMacdonaldP q t lam))
       (DirectSum.of _ n (stableMacdonaldP q t μ)) = 0 :=
+  have : Nontrivial k := (algebraMap k K).domain_nontrivial
   macdonaldHallInner_eq_zero_of_difference_eq_mul le_rfl
-    (by simpa using pow_ne_one_of_algebraicIndependent hqt 0)
-    (by simpa using pow_ne_one_of_algebraicIndependent hqt 1)
+    (fun _ hr ↦ by simpa using (hqt.transcendental 0).pow_ne_one hr)
+    (fun _ hr ↦ by simpa using (hqt.transcendental 1).pow_ne_one hr)
     (sub_ne_zero.1 (isUnit_eigenvalue_one_sub_eigenvalue_one hqt h).ne_zero)
     (difference_stableSymmetricProj_stableMacdonaldP hqt lam n 1)
     (difference_stableSymmetricProj_stableMacdonaldP hqt μ n 1)
+
+/-- Pairing with `P_ν` reads off the coordinate at `P_ν` in the Macdonald basis, times the norm of
+`P_ν`. -/
+private theorem macdonaldHallInner_of_of_stableMacdonaldP (x : stableSymmetricSubmodule K n)
+    (ν : n.Partition) :
+    macdonaldHallInner K q t (DirectSum.of _ n x) (DirectSum.of _ n (stableMacdonaldP q t ν)) =
+      (stableMacdonaldPBasis (isUnit_eigenvalue_one_sub_of_strictlyDominates hqt)).repr x ν *
+        macdonaldHallInner K q t (DirectSum.of _ n (stableMacdonaldP q t ν))
+          (DirectSum.of _ n (stableMacdonaldP q t ν)) := by
+  set B := stableMacdonaldPBasis (isUnit_eigenvalue_one_sub_of_strictlyDominates hqt)
+  conv_lhs => rw [← B.sum_repr x]
+  rw [map_sum, map_sum, LinearMap.sum_apply, sum_eq_single ν (fun ρ _ hρ ↦ by
+    rw [DirectSum.of_smul, map_smul, LinearMap.smul_apply, stableMacdonaldPBasis_apply,
+      macdonaldHallInner_of_stableMacdonaldP_of_stableMacdonaldP_of_ne hqt hρ, smul_zero])
+    (by simp), DirectSum.of_smul, map_smul, LinearMap.smul_apply, stableMacdonaldPBasis_apply,
+    smul_eq_mul]
 
 /-- **The norms of the Macdonald functions are nonzero**: over a field `K` of characteristic zero in
 which `q` and `t` are algebraically independent over a commutative ring `k`,
@@ -407,47 +429,26 @@ theorem macdonaldHallInner_of_stableMacdonaldP_of_stableMacdonaldP_self_ne_zero
     (lam : n.Partition) :
     macdonaldHallInner K q t (DirectSum.of _ n (stableMacdonaldP q t lam))
       (DirectSum.of _ n (stableMacdonaldP q t lam)) ≠ 0 := by
-  have hsep (lam ν : n.Partition) (h : lam.StrictlyDominates ν) :=
-    isUnit_eigenvalue_one_sub_eigenvalue_one hqt (Nat.Partition.strictlyDominates_iff.1 h).2
+  have : Nontrivial k := (algebraMap k K).domain_nontrivial
   intro h0
   -- `P_λ` is orthogonal to every symmetric function, so it vanishes by nondegeneracy.
   have hzero : DirectSum.of _ n (stableMacdonaldP q t lam) = (0 : SymmetricFunction K) := by
     refine (nondegenerate_macdonaldHallInner
-      (by simpa using pow_ne_one_of_algebraicIndependent hqt 0)
-      (by simpa using pow_ne_one_of_algebraicIndependent hqt 1)).1 _ fun y ↦ ?_
+      (fun _ hr ↦ by simpa using (hqt.transcendental 0).pow_ne_one hr)
+      (fun _ hr ↦ by simpa using (hqt.transcendental 1).pow_ne_one hr)).1 _ fun y ↦ ?_
     induction y using DirectSum.induction_on with
     | zero => exact map_zero _
     | of m g =>
       by_cases hm : n = m
       · subst hm
-        rw [← (stableMacdonaldPBasis hsep).sum_repr g, map_sum, map_sum]
-        refine sum_eq_zero fun μ _ ↦ ?_
-        rw [DirectSum.of_smul, map_smul, stableMacdonaldPBasis_apply]
-        by_cases hμ : lam = μ
-        · rw [← hμ, h0, smul_zero]
-        · rw [macdonaldHallInner_of_stableMacdonaldP_of_stableMacdonaldP_of_ne hqt hμ, smul_zero]
+        rw [(isSymm_macdonaldHallInner q (t : K)).eq_iff,
+          macdonaldHallInner_of_of_stableMacdonaldP hqt, h0, mul_zero]
       · exact macdonaldHallInner_of_of_of_ne q t hm _ _
     | add y z hy hz => rw [map_add, hy, hz, zero_add]
-  have h1 := stableMsymmBasis_repr_stableMacdonaldP_self (lam := lam) (hsep lam)
+  have h1 := stableMsymmBasis_repr_stableMacdonaldP_self
+    (isUnit_eigenvalue_one_sub_of_strictlyDominates hqt lam)
   rw [DirectSum.of_injective n (hzero.trans (map_zero _).symm), map_zero, zero_apply] at h1
   exact zero_ne_one h1
-
-/-- Pairing with `P_ν` reads off the coordinate at `P_ν` in the Macdonald basis, times the norm of
-`P_ν`. -/
-private theorem macdonaldHallInner_of_of_stableMacdonaldP
-    (hsep : ∀ lam ν : n.Partition, lam.StrictlyDominates ν →
-      IsUnit (eigenvalue q (t : K) n 1 lam - eigenvalue q (t : K) n 1 ν))
-    (x : stableSymmetricSubmodule K n) (ν : n.Partition) :
-    macdonaldHallInner K q t (DirectSum.of _ n x) (DirectSum.of _ n (stableMacdonaldP q t ν)) =
-      (stableMacdonaldPBasis hsep).repr x ν * macdonaldHallInner K q t
-        (DirectSum.of _ n (stableMacdonaldP q t ν))
-        (DirectSum.of _ n (stableMacdonaldP q t ν)) := by
-  conv_lhs => rw [← (stableMacdonaldPBasis hsep).sum_repr x]
-  rw [map_sum, map_sum, LinearMap.sum_apply, sum_eq_single ν (fun ρ _ hρ ↦ by
-    rw [DirectSum.of_smul, map_smul, LinearMap.smul_apply, stableMacdonaldPBasis_apply,
-      macdonaldHallInner_of_stableMacdonaldP_of_stableMacdonaldP_of_ne hqt hρ, smul_zero])
-    (by simp), DirectSum.of_smul, map_smul, LinearMap.smul_apply, stableMacdonaldPBasis_apply,
-    smul_eq_mul]
 
 /-- **The Macdonald functions are characterized by triangularity and orthogonality**: over a field
 `K` of characteristic zero in which `q` and `t` are algebraically independent over a commutative
@@ -461,8 +462,7 @@ theorem eq_stableMacdonaldP_of_macdonaldHallInner_eq_zero
     (horth : ∀ lam μ, lam.StrictlyDominates μ →
       macdonaldHallInner K q t (DirectSum.of _ n (f lam)) (DirectSum.of _ n (f μ)) = 0)
     (lam : n.Partition) : f lam = stableMacdonaldP q t lam := by
-  have hsep (lam ν : n.Partition) (h : lam.StrictlyDominates ν) :=
-    isUnit_eigenvalue_one_sub_eigenvalue_one hqt (Nat.Partition.strictlyDominates_iff.1 h).2
+  have hsep := isUnit_eigenvalue_one_sub_of_strictlyDominates (n := n) hqt
   set B := stableMacdonaldPBasis hsep
   -- Induction on `λ`, downwards in the dominance order.
   induction lam using WellFoundedGT.induction with | _ lam ih
@@ -500,7 +500,7 @@ theorem eq_stableMacdonaldP_of_macdonaldHallInner_eq_zero
       ← ih ν (reverseDominance_lt_iff.2 hlν), horth lam ν hlν, ih ν (reverseDominance_lt_iff.2 hlν),
       macdonaldHallInner_of_stableMacdonaldP_of_stableMacdonaldP_of_ne hqt
         (Nat.Partition.strictlyDominates_iff.1 hlν).2, sub_zero]
-  have h0 := macdonaldHallInner_of_of_stableMacdonaldP hqt hsep d ν
+  have h0 := macdonaldHallInner_of_of_stableMacdonaldP hqt d ν
   rw [hdν, eq_comm, mul_eq_zero] at h0
   exact h0.elim hν0 (macdonaldHallInner_of_stableMacdonaldP_of_stableMacdonaldP_self_ne_zero hqt ν)
 

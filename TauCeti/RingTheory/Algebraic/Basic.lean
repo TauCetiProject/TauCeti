@@ -17,7 +17,8 @@ Adding a base-ring constant does not change transcendence, over an arbitrary com
 in an arbitrary ring algebra (`TauCeti.transcendental_add_algebraMap_iff`). Neither does applying an
 injective algebra homomorphism (`TauCeti.transcendental_algHom_iff`), the transcendental counterpart
 of Mathlib's `isAlgebraic_algHom_iff`, nor, in a field, inversion
-(`TauCeti.transcendental_inv_iff`, `Transcendental.inv`).
+(`TauCeti.transcendental_inv_iff`, `Transcendental.inv`). A transcendental element over a nontrivial
+ring is not a root of unity (`Transcendental.pow_ne_one`).
 An algebraic extension of scalars without zero divisors also preserves transcendence
 under an injective algebra map into a common overring, and so does a nonconstant polynomial
 with coefficients in a field, mapped into an algebra (`Transcendental.aeval_map`).
@@ -108,6 +109,11 @@ namespace Transcendental
 theorem inv {K : Type*} [Field K] [Algebra R K] {y : K} (hy : Transcendental R y) :
     Transcendental R y⁻¹ :=
   TauCeti.transcendental_inv_iff.mpr hy
+
+/-- **A transcendental element is not a root of unity**: if `x` is transcendental over a nontrivial
+commutative ring `R`, then `x ^ n ≠ 1` for every `n > 0`. -/
+theorem pow_ne_one [Nontrivial R] (hx : Transcendental R x) {n : ℕ} (hn : 0 < n) : x ^ n ≠ 1 :=
+  fun h ↦ hx.pow hn (h ▸ isAlgebraic_one)
 
 /-- An algebraic extension of scalars without zero divisors preserves transcendence after an
 injective algebra map into a common overring. -/
