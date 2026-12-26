@@ -77,6 +77,8 @@ same root system; `Valid` keeps only `B 2` of those two names.
   preserve and reflect `TauCeti.HasCartanType` over any commutative ring (transporting Mathlib's
   chosen integer lifts `RootPairing.pairingIn ℤ`, which uniquely determine the integral Cartan
   matrix when `ℤ → R` is injective).
+* `TauCeti.hasCartanType_of_cartanMatrix_eq`: a numbering of the simple roots by the nodes of `t`
+  that displays the standard Cartan matrix gives Cartan type `t`.
 * `TauCeti.HasCartanType.exists_supportEquiv_cartanMatrix_eq`: two bases of the same Cartan type
   are related by a relabelling of their supports that matches their Cartan matrices.
 
@@ -426,6 +428,15 @@ lemma hasCartanType_iff (b : P.Base) (t : DynkinType) :
     HasCartanType P b t ↔
       ∃ e : b.support ≃ Fin t.rank, ∀ i j, b.cartanMatrix i j = t.cartanMatrix (e i) (e j) :=
   (Iff.rfl)
+
+/-- A base has Cartan type `t` when some numbering of its simple roots by the nodes of `t` displays
+the standard Cartan matrix of `t`. This is `TauCeti.hasCartanType_iff` for a relabelling given in
+the direction from nodes to simple roots. -/
+theorem hasCartanType_of_cartanMatrix_eq {b : P.Base} {t : DynkinType}
+    (f : Fin t.rank ≃ b.support)
+    (h : ∀ i j, b.cartanMatrix (f i) (f j) = t.cartanMatrix i j) : HasCartanType P b t :=
+  (hasCartanType_iff b t).mpr ⟨f.symm, fun i j ↦ by
+    rw [← h, f.apply_symm_apply, f.apply_symm_apply]⟩
 
 /-- **Two bases of the same Cartan type are related by a relabelling matching their Cartan
 matrices.** Each of the two bases comes with a labelling of its support by the nodes of `t`, and

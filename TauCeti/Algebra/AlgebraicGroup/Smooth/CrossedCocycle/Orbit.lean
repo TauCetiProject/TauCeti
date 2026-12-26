@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Smooth.CrossedCocycle.Basic
-public import TauCeti.AlgebraicGeometry.AugmentationPoint.Basic
 public import TauCeti.RingTheory.RingHom.FaithfullyFlat
 import Mathlib.RingTheory.Smooth.Flat
 import Mathlib.RingTheory.Spectrum.Prime.Chevalley
@@ -17,6 +15,7 @@ import TauCeti.AlgebraicGeometry.AugmentationPoint.ClosedPoints
 import TauCeti.GroupTheory.CrossedCocycle.Corepresentable
 import TauCeti.RingTheory.Idempotents.Clopen.Basic
 import TauCeti.Topology.JacobsonSpace
+import TauCeti.Topology.Sets.Opens
 
 /-!
 # Orbits on the scheme of crossed cocycles of a finite group
@@ -187,18 +186,47 @@ theorem iUnion_range_comap_crossedCocycleOrbitHom :
   have := finiteType_of_crossedCocycle e
   have : JacobsonSpace (PrimeSpectrum A) :=
     isJacobsonRing_iff_jacobsonSpace.1 (isJacobsonRing_of_finiteType (A := k))
-  by_contra h
-  -- The complement of the union is closed, so that it contains a closed point.
-  obtain ⟨x, hx, hx'⟩ := nonempty_inter_closedPoints (Set.nonempty_compl.2 h)
-    (isOpen_iUnion fun c ↦
-      isOpen_range_comap_crossedCocycleOrbitHom e hΓ.isUnit c).isClosed_compl.isLocallyClosed
-  obtain ⟨f, rfl⟩ := exists_kernelPoint_eq_of_isClosed (k := k) x hx'
+  refine Set.univ_subset_iff.1 ((isClosed_univ.isLocallyClosed.subset_iff_inter_closedPoints_subset
+    (isOpen_iUnion fun c ↦ isOpen_range_comap_crossedCocycleOrbitHom e hΓ.isUnit c)).2
+    fun x hx ↦ ?_)
+  obtain ⟨f, rfl⟩ := exists_kernelPoint_eq_of_isClosed (k := k) x hx.2
   obtain ⟨c, hc⟩ : ∃ c : CrossedCocycle (pointsAction ρ k),
       (e.homEquiv (Y := .of k k)).symm c = CommAlgCat.ofHom f :=
     (e.homEquiv (Y := .of k k)).symm.surjective _
   obtain rfl : ((e.homEquiv (Y := .of k k)).symm c).hom = f := congrArg CommAlgCat.Hom.hom hc
-  exact hx (Set.mem_iUnion.2 ⟨c,
-    (kernelPoint_mem_range_comap_crossedCocycleOrbitHom_iff e).2 (MulAction.mem_orbit_self c)⟩)
+  exact Set.mem_iUnion.2 ⟨c,
+    (kernelPoint_mem_range_comap_crossedCocycleOrbitHom_iff e).2 (MulAction.mem_orbit_self c)⟩
+
+omit hΓ [IsAlgClosed k] [Algebra.Smooth k H] in
+/-- The orbit of the representative of the gauge class of `c` is the orbit of `c`. -/
+private theorem range_comap_crossedCocycleOrbitHom_out (c : CrossedCocycle (pointsAction ρ k)) :
+    Set.range (comap (e.crossedCocycleOrbitHom
+      (Quotient.mk'' c : CrossedCocycle.GaugeClass (pointsAction ρ k)).out : A →+* H)) =
+      Set.range (comap (e.crossedCocycleOrbitHom c : A →+* H)) := by
+  have h : MulAction.orbitRel (WithConv (H →ₐ[k] k)) (CrossedCocycle (pointsAction ρ k))
+      (Quotient.mk'' c : CrossedCocycle.GaugeClass (pointsAction ρ k)).out c :=
+    Quotient.exact' (Quotient.out_eq' _)
+  exact range_comap_crossedCocycleOrbitHom_eq_of_mem_orbit e (MulAction.orbitRel_apply.1 h)
+
+omit hΓ in
+/-- The orbits of the representatives of two gauge classes are disjoint. -/
+private theorem disjoint_range_comap_crossedCocycleOrbitHom_out
+    {q q' : CrossedCocycle.GaugeClass (pointsAction ρ k)} (h : q ≠ q') :
+    Disjoint (Set.range (comap (e.crossedCocycleOrbitHom q.out : A →+* H)))
+      (Set.range (comap (e.crossedCocycleOrbitHom q'.out : A →+* H))) := by
+  refine disjoint_range_comap_crossedCocycleOrbitHom e fun hq ↦ h ?_
+  rw [← Quotient.out_eq' q, ← Quotient.out_eq' q']
+  exact Quotient.sound' (MulAction.mem_orbit_symm.1 hq)
+
+/-- The orbits of the representatives of the gauge classes cover the scheme. -/
+private theorem iUnion_range_comap_crossedCocycleOrbitHom_out :
+    ⋃ q : CrossedCocycle.GaugeClass (pointsAction ρ k),
+      Set.range (comap (e.crossedCocycleOrbitHom q.out : A →+* H)) = Set.univ := by
+  refine Set.univ_subset_iff.1 ((iUnion_range_comap_crossedCocycleOrbitHom e hΓ).symm.subset.trans
+    (Set.iUnion_subset fun c ↦ ?_))
+  rw [← range_comap_crossedCocycleOrbitHom_out e c]
+  exact Set.subset_iUnion (fun q : CrossedCocycle.GaugeClass (pointsAction ρ k) ↦
+    Set.range (comap (e.crossedCocycleOrbitHom q.out : A →+* H))) (Quotient.mk'' c)
 
 /-- **The orbits of crossed cocycles of a finite group are open and closed.** Let `G` be a smooth
 affine group over an algebraically closed field `k` with an action of a finite group `Γ` whose order
@@ -206,22 +234,17 @@ is invertible in `k`. Then the orbit of each crossed cocycle with values in `G(k
 closed in the scheme of crossed cocycles. -/
 theorem isClopen_range_comap_crossedCocycleOrbitHom (c : CrossedCocycle (pointsAction ρ k)) :
     IsClopen (Set.range (comap (e.crossedCocycleOrbitHom c : A →+* H))) := by
-  refine ⟨⟨?_⟩, isOpen_range_comap_crossedCocycleOrbitHom e hΓ.isUnit c⟩
-  -- The complement is the union of the other orbits.
-  have h : (Set.range (comap (e.crossedCocycleOrbitHom c : A →+* H)))ᶜ =
-      ⋃ (c' : CrossedCocycle (pointsAction ρ k))
-        (_ : c' ∉ MulAction.orbit (WithConv (H →ₐ[k] k)) c),
-          Set.range (comap (e.crossedCocycleOrbitHom c' : A →+* H)) := by
-    refine Set.Subset.antisymm (fun x hx ↦ ?_)
-      (Set.iUnion₂_subset fun c' hc' ↦
-        (disjoint_range_comap_crossedCocycleOrbitHom e hc').subset_compl_left)
-    obtain ⟨c', hc'⟩ := Set.mem_iUnion.1
-      ((iUnion_range_comap_crossedCocycleOrbitHom e hΓ).symm.subset (Set.mem_univ x))
-    exact Set.mem_iUnion₂.2 ⟨c', fun h ↦
-      hx ((range_comap_crossedCocycleOrbitHom_eq_of_mem_orbit e h).subset hc'), hc'⟩
-  rw [h]
-  exact isOpen_iUnion fun c' ↦ isOpen_iUnion fun _ ↦
-    isOpen_range_comap_crossedCocycleOrbitHom e hΓ.isUnit c'
+  -- The orbits, indexed by the gauge classes, are a pairwise disjoint open cover.
+  let U (q : CrossedCocycle.GaugeClass (pointsAction ρ k)) :
+      TopologicalSpace.Opens (PrimeSpectrum A) :=
+    ⟨Set.range (comap (e.crossedCocycleOrbitHom q.out : A →+* H)),
+      isOpen_range_comap_crossedCocycleOrbitHom e hΓ.isUnit q.out⟩
+  have hU : ⨆ q, U q = ⊤ := TopologicalSpace.Opens.ext <|
+    (TopologicalSpace.Opens.coe_iSup U).trans (iUnion_range_comap_crossedCocycleOrbitHom_out e hΓ)
+  rw [← range_comap_crossedCocycleOrbitHom_out e c]
+  exact TauCeti.TopologicalSpace.Opens.isClopen_of_pairwiseDisjoint_iSup_eq_top U hU
+    (fun _ _ h ↦ TopologicalSpace.Opens.coe_disjoint.1
+      (disjoint_range_comap_crossedCocycleOrbitHom_out e h)) (Quotient.mk'' c)
 
 /-- **The orbit decomposition by idempotents.** Let `G` be a smooth affine group over an
 algebraically closed field `k` with an action of a finite group `Γ` whose order is invertible in
@@ -238,25 +261,16 @@ theorem exists_completeOrthogonalIdempotents_crossedCocycle
       TopologicalSpace.Clopens (PrimeSpectrum A) :=
     ⟨Set.range (comap (e.crossedCocycleOrbitHom q.out : A →+* H)),
       isClopen_range_comap_crossedCocycleOrbitHom e hΓ q.out⟩
-  have hU (c : CrossedCocycle (pointsAction ρ k)) :
-      (U (Quotient.mk'' c) : Set (PrimeSpectrum A)) =
-        Set.range (comap (e.crossedCocycleOrbitHom c : A →+* H)) := by
-    have h : MulAction.orbitRel (WithConv (H →ₐ[k] k)) (CrossedCocycle (pointsAction ρ k))
-        (Quotient.mk'' c : CrossedCocycle.GaugeClass (pointsAction ρ k)).out c :=
-      Quotient.exact' (Quotient.out_eq' _)
-    exact range_comap_crossedCocycleOrbitHom_eq_of_mem_orbit e (MulAction.orbitRel_apply.1 h)
   refine ⟨fun q ↦ (isIdempotentElemEquivClopens.symm (U q)).val,
-    completeOrthogonalIdempotents_isIdempotentElemEquivClopens_symm U (fun q q' h ↦ ?_)
+    completeOrthogonalIdempotents_isIdempotentElemEquivClopens_symm U
+      (fun _ _ h ↦ TopologicalSpace.Clopens.coe_disjoint.1
+        (disjoint_range_comap_crossedCocycleOrbitHom_out e h))
       (top_unique fun x _ ↦ ?_), fun c ↦ ?_⟩
-  · refine TopologicalSpace.Clopens.coe_disjoint.1
-      (disjoint_range_comap_crossedCocycleOrbitHom e fun hq ↦ h ?_)
-    rw [← Quotient.out_eq' q, ← Quotient.out_eq' q']
-    exact Quotient.sound' (MulAction.mem_orbit_symm.1 hq)
-  · obtain ⟨c, hc⟩ := Set.mem_iUnion.1
-      ((iUnion_range_comap_crossedCocycleOrbitHom e hΓ).symm.subset (Set.mem_univ x))
-    exact Finset.le_sup (f := U) (Finset.mem_univ (Quotient.mk'' c)) ((hU c).symm.subset hc)
+  · obtain ⟨q, hq⟩ := Set.mem_iUnion.1
+      ((iUnion_range_comap_crossedCocycleOrbitHom_out e hΓ).symm.subset (Set.mem_univ x))
+    exact Finset.le_sup (f := U) (Finset.mem_univ q) hq
   · rw [basicOpen_isIdempotentElemEquivClopens_symm]
-    exact (hU c).symm
+    exact (range_comap_crossedCocycleOrbitHom_out e c).symm
 
 end IsAlgClosed
 

@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Subfunctor.Basic
-public import Mathlib.RingTheory.Spectrum.Prime.RingHom
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.Translation
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.InnerConjugation
 public import TauCeti.GroupTheory.CrossedCocycle.Functor
 public import TauCeti.GroupTheory.CrossedCocycle.Twist
@@ -49,7 +48,8 @@ the scheme of crossed cocycles. The file defines it on coordinate rings.
   gauge equivalent crossed cocycles. They have the same image, the orbit, by
   `CategoryTheory.Functor.CorepresentableBy.range_comap_crossedCocycleOrbitHom_eq_of_mem_orbit`.
 * `CategoryTheory.Functor.CorepresentableBy.finiteType_of_crossedCocycle` states that the scheme of
-  crossed cocycles of a finite monoid with values in a group of finite type is of finite type.
+  crossed cocycles of a finitely generated monoid with values in a group of finite type is of finite
+  type.
 -/
 
 public section
@@ -265,15 +265,14 @@ of `G` by `g`. -/
 theorem crossedCocycleOrbitHom_smul (g : WithConv (H →ₐ[R] R))
     (c : CrossedCocycle (pointsAction ρ R)) :
     e.crossedCocycleOrbitHom (g • c) =
-      (toConv (AlgHom.id R H) * AlgHom.mapValue (Algebra.ofId R H) g).ofConv.comp
-        (e.crossedCocycleOrbitHom c) := by
+      (HopfAlgebra.rightTranslationAlgHom g).comp (e.crossedCocycleOrbitHom c) := by
   have h₁ := e.homEquiv_ofHom_crossedCocycleOrbitHom_comp (g • c)
     (S := .of R H) (CommAlgCat.ofHom (AlgHom.id R H))
   have h₂ := e.homEquiv_ofHom_crossedCocycleOrbitHom_comp c (S := .of R H)
-    (CommAlgCat.ofHom (toConv (AlgHom.id R H) * AlgHom.mapValue (Algebra.ofId R H) g).ofConv)
+    (CommAlgCat.ofHom (HopfAlgebra.rightTranslationAlgHom g))
   have h₃ : toConv (AlgHom.id R H) • mapCocycle (g • c) H =
-      (toConv (AlgHom.id R H) * AlgHom.mapValue (Algebra.ofId R H) g) • mapCocycle c H := by
-    rw [mapCocycle_smul, smul_smul]
+      toConv (HopfAlgebra.rightTranslationAlgHom g) • mapCocycle c H := by
+    rw [mapCocycle_smul, smul_smul, HopfAlgebra.toConv_rightTranslationAlgHom]
   exact congrArg CommAlgCat.Hom.hom (e.homEquiv.injective (h₁.trans (h₃.trans h₂.symm)))
 
 /-- The orbits of two gauge equivalent crossed cocycles are the same subset of the scheme of
@@ -283,37 +282,55 @@ theorem range_comap_crossedCocycleOrbitHom_eq_of_mem_orbit
     (h : c' ∈ MulAction.orbit (WithConv (H →ₐ[R] R)) c) :
     Set.range (PrimeSpectrum.comap (e.crossedCocycleOrbitHom c' : A →+* H)) =
       Set.range (PrimeSpectrum.comap (e.crossedCocycleOrbitHom c : A →+* H)) := by
-  have hsub (g : WithConv (H →ₐ[R] R)) (c : CrossedCocycle (pointsAction ρ R)) :
-      Set.range (PrimeSpectrum.comap (e.crossedCocycleOrbitHom (g • c) : A →+* H)) ⊆
-        Set.range (PrimeSpectrum.comap (e.crossedCocycleOrbitHom c : A →+* H)) := by
-    rintro _ ⟨x, rfl⟩
-    rw [crossedCocycleOrbitHom_smul]
-    exact ⟨_, (PrimeSpectrum.comap_comp_apply (e.crossedCocycleOrbitHom c : A →+* H)
-      ((toConv (AlgHom.id R H) * AlgHom.mapValue (Algebra.ofId R H) g).ofConv : H →+* H) x).symm⟩
-  obtain ⟨g, rfl⟩ := h
-  refine (hsub g c).antisymm ?_
-  have h := hsub g⁻¹ (g • c)
-  rwa [inv_smul_smul] at h
+  obtain ⟨g, hg⟩ := h
+  obtain rfl : g • c = c' := hg
+  -- Right translation is an automorphism, so that it is surjective on the prime spectrum.
+  have hs : Function.Surjective
+      (PrimeSpectrum.comap (HopfAlgebra.rightTranslationAlgHom g : H →+* H)) := by
+    have hg : (HopfAlgebra.rightTranslationAlgHom g : H →+* H) =
+        ((HopfAlgebra.rightTranslationAlgAut g).toRingEquiv : H →+* H) :=
+      RingHom.ext fun a ↦ (congrFun (HopfAlgebra.coe_rightTranslationAlgAut g) a).symm
+    rw [hg]
+    exact (PrimeSpectrum.homeomorphOfRingEquiv
+      (HopfAlgebra.rightTranslationAlgAut g).symm.toRingEquiv).surjective
+  rw [crossedCocycleOrbitHom_smul]
+  refine Eq.trans (congrArg Set.range (funext fun x ↦ ?_)) (hs.range_comp _)
+  exact PrimeSpectrum.comap_comp_apply (e.crossedCocycleOrbitHom c : A →+* H)
+    (HopfAlgebra.rightTranslationAlgHom g : H →+* H) x
 
-include e in
-/-- **The scheme of crossed cocycles of a finite monoid is of finite type.** If `H` is of finite
-type over `R` and `A` represents the crossed cocycles of a finite monoid `Θ` with values in
-`Spec H`, then `A` is of finite type over `R`. The values of the universal crossed cocycle on
-generators of `H` generate `A`. -/
-theorem finiteType_of_crossedCocycle [Finite Θ] [Algebra.FiniteType R H] :
+/-- **The scheme of crossed cocycles of a finitely generated monoid is of finite type.** If `H`
+is of finite type over `R` and `A` represents the crossed cocycles of a finitely generated monoid
+`Θ` with values in `Spec H`, then `A` is of finite type over `R`. The values of the universal
+crossed cocycle at generators of `Θ` and of `H` generate `A`. -/
+theorem finiteType_of_crossedCocycle {A : CommAlgCat.{w'} R}
+    (e : (cocycleFunctor ρ).CorepresentableBy A) [Monoid.FG Θ] [Algebra.FiniteType R H] :
     Algebra.FiniteType R A := by
   obtain ⟨T, hT⟩ := Algebra.FiniteType.out (R := R) (A := H)
+  obtain ⟨S, hS, hSfin⟩ := Monoid.fg_iff.1 ‹Monoid.FG Θ›
   let c : CrossedCocycle (pointsAction ρ A) := e.homEquiv (𝟙 A)
-  let U : Set A := ⋃ θ, (c θ).ofConv '' T
+  let U : Set A := ⋃ θ ∈ S, (c θ).ofConv '' T
   let B := Algebra.adjoin R U
-  have hB (θ : Θ) (h : H) : (c θ).ofConv h ∈ B := by
+  have hB (θ : Θ) (hθ : θ ∈ S) (h : H) : (c θ).ofConv h ∈ B := by
     have h₁ : (⊤ : Subalgebra R H).map (c θ).ofConv ≤ B := by
       rw [← hT, AlgHom.map_adjoin]
-      exact Algebra.adjoin_mono (Set.subset_iUnion (fun θ ↦ (c θ).ofConv '' (T : Set H)) θ)
+      exact Algebra.adjoin_mono
+        (Set.subset_biUnion_of_mem (u := fun θ ↦ (c θ).ofConv '' (T : Set H)) hθ)
     exact h₁ ⟨h, trivial, rfl⟩
-  let x (θ : Θ) : WithConv (H →ₐ[R] B) := toConv ((c θ).ofConv.codRestrict B (hB θ))
-  have hx (θ : Θ) : AlgHom.mapValue B.val (x θ) = c θ := by
-    rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.val_comp_codRestrict, toConv_ofConv]
+  -- The elements of `Θ` at which `c` has values in `B` are closed under products by the cocycle
+  -- condition.
+  have hx (θ : Θ) : ∃ x : WithConv (H →ₐ[R] B), AlgHom.mapValue B.val x = c θ := by
+    have hθ : θ ∈ Submonoid.closure S := hS ▸ Submonoid.mem_top θ
+    induction hθ using Submonoid.closure_induction with
+    | mem θ hθ =>
+      refine ⟨toConv ((c θ).ofConv.codRestrict B (hB θ hθ)), ?_⟩
+      rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.val_comp_codRestrict, toConv_ofConv]
+    | one => exact ⟨1, (map_one _).trans c.apply_one.symm⟩
+    | mul θ η _ _ hθ hη =>
+      obtain ⟨x, hx⟩ := hθ
+      obtain ⟨y, hy⟩ := hη
+      exact ⟨x * pointsAction ρ B θ y, by
+        rw [map_mul, mapValue_pointsAction, hx, hy, c.apply_mul]⟩
+  choose x hx using hx
   -- The universal crossed cocycle has values in `B`.
   let c' : CrossedCocycle (pointsAction ρ B) := ⟨x, fun θ η ↦
     AlgHom.mapValue_injective (φ := B.val) Subtype.val_injective <| by
@@ -328,7 +345,7 @@ theorem finiteType_of_crossedCocycle [Finite Θ] [Algebra.FiniteType R H] :
     have h₃ : m c' = c := CrossedCocycle.ext fun θ ↦
       (CrossedCocycle.map_apply _ _ c' θ).trans (hx θ)
     exact e.homEquiv.injective (h₁.trans ((congrArg m h₂).trans h₃))
-  refine ⟨Subalgebra.fg_def.2 ⟨U, Set.finite_iUnion fun θ ↦ T.finite_toSet.image _,
+  refine ⟨Subalgebra.fg_def.2 ⟨U, hSfin.biUnion fun θ _ ↦ T.finite_toSet.image _,
     top_unique fun a _ ↦ ?_⟩⟩
   have ha : (f.hom a : A) = a := congrArg (fun g : A ⟶ A ↦ g.hom a) hf
   exact ha ▸ (f.hom a).property
