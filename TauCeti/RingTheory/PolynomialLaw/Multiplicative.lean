@@ -32,6 +32,8 @@ homogeneous of degree one and multiplicative is exactly the polynomial law of an
 * `PolynomialLaw.IsMultiplicative f`: the law `f` is multiplicative.
 * `PolynomialLaw.IsMultiplicative.toFun_one`, `PolynomialLaw.IsMultiplicative.toFun_mul`:
   multiplicativity holds after scalar extension to algebras in every universe.
+* `PolynomialLaw.IsMultiplicative.toFun_smul`: a multiplicative law sends `s • x` to
+  `f (s ⊗ 1) * f x`.
 * `PolynomialLaw.IsMultiplicative.ground_one`, `PolynomialLaw.IsMultiplicative.ground_mul`: the
   ground map of a multiplicative law preserves `1` and products.
 * `PolynomialLaw.isMultiplicative_id`, `PolynomialLaw.IsMultiplicative.comp`: the identity law is
@@ -132,6 +134,13 @@ theorem toFun_mul (hf : f.IsMultiplicative) {S : Type*} [CommSemiring S] [Algebr
         simp only [AlgHom.rTensor_toLinearMap_apply, map_mul]
     _ = f.toFun S (ψ.toLinearMap.rTensor A p) * f.toFun S (χ.toLinearMap.rTensor A q) := by
         rw [hp, hq, toFun'_eq_toFun, isCompat_apply, isCompat_apply]
+
+/-- A multiplicative law sends `s • x` to `f (s ⊗ 1) * f x`, since `s • x = (s ⊗ 1) * x` in
+`S ⊗[R] A`. -/
+theorem toFun_smul (hf : f.IsMultiplicative) {S : Type*} [CommSemiring S] [Algebra R S]
+    (s : S) (x : S ⊗[R] A) : f.toFun S (s • x) = f.toFun S (s ⊗ₜ[R] 1) * f.toFun S x := by
+  rw [Algebra.smul_def, Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self_apply,
+    hf.toFun_mul]
 
 /-- The ground map of a multiplicative law sends `1` to `1`. -/
 @[simp]

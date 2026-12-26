@@ -36,6 +36,8 @@ Bloch–Kato dimension formula.
 
 * `TauCeti.exists_eq_top_of_antitone_iSup_eq_top`: an exhaustive decreasing `ℤ`-indexed filtration
   on a finitely generated module over a semiring reaches `⊤` at some finite index `a : ℤ`.
+* `TauCeti.finrank_gradedPiece_add_finrank`: the dimension of `Fil i` is the sum of the dimensions
+  of its graded piece and of `Fil (i + 1)`.
 * `TauCeti.finrank_quotient_filtration_Ico`: for a decreasing filtration `Fil` on a
   finite-dimensional vector space and any `a, b : ℤ`,
   `finrank K (Fil a ⧸ (Fil b).comap (Fil a).subtype)` is the sum over `u ∈ Finset.Ico a b` of
@@ -80,6 +82,14 @@ section Finrank
 
 variable {K M : Type*} [DivisionRing K] [AddCommGroup M] [Module K M] [Module.Finite K M]
 
+/-- The dimensions of a graded piece of a decreasing filtration and of the next member add up to the
+dimension of the member. -/
+theorem finrank_gradedPiece_add_finrank {Fil : ℤ → Submodule K M} (hFil : Antitone Fil) (i : ℤ) :
+    Module.finrank K (Fil i ⧸ (Fil (i + 1)).comap (Fil i).subtype) +
+      Module.finrank K (Fil (i + 1)) = Module.finrank K (Fil i) := by
+  rw [← (Submodule.comapSubtypeEquivOfLe (hFil (by omega : i ≤ i + 1))).finrank_eq]
+  exact Submodule.finrank_quotient_add_finrank _
+
 /-- The dimension of `Fil a ⧸ Fil b` for a decreasing filtration `Fil` on a finite-dimensional
 vector space is the sum of the graded-piece dimensions over `Finset.Ico a b`. -/
 theorem finrank_quotient_filtration_Ico {Fil : ℤ → Submodule K M} (hFil : Antitone Fil)
@@ -96,10 +106,9 @@ theorem finrank_quotient_filtration_Ico {Fil : ℤ → Submodule K M} (hFil : An
       rw [← Finset.insert_Ico_right_eq_Ico_add_one hak, Finset.sum_insert (by simp), ← ih]
       have h1 := Submodule.finrank_quotient_add_finrank ((Fil (k + 1)).comap (Fil a).subtype)
       have h2 := Submodule.finrank_quotient_add_finrank ((Fil k).comap (Fil a).subtype)
-      have h3 := Submodule.finrank_quotient_add_finrank ((Fil (k + 1)).comap (Fil k).subtype)
+      have h3 := finrank_gradedPiece_add_finrank hFil k
       have he1 := (Submodule.comapSubtypeEquivOfLe (hFil (by omega : a ≤ k + 1))).finrank_eq
       have he2 := (Submodule.comapSubtypeEquivOfLe (hFil hak)).finrank_eq
-      have he3 := (Submodule.comapSubtypeEquivOfLe (hFil (by omega : k ≤ k + 1))).finrank_eq
       omega
   · have hle : Fil a ≤ Fil b := hFil (le_of_not_ge hab)
     have htop : (Fil b).comap (Fil a).subtype = ⊤ :=

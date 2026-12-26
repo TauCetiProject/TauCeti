@@ -296,9 +296,9 @@ private def firstColumnPhase (x : sphere (0 : PiLp 2 fun _ : Fin (n + 1) ↦ ℍ
   (‖firstColumnCoord0 x‖⁻¹ : ℝ) • star (firstColumnCoord0 x)
 
 private theorem continuousOn_firstColumnPhase :
-    ContinuousOn (firstColumnPhase (n := n)) (firstColumnSectionDomain n) :=
-  ((continuous_norm.comp continuous_firstColumnCoord0).continuousOn.inv₀
-    fun _ hx ↦ norm_ne_zero_iff.2 hx).smul continuous_firstColumnCoord0.star.continuousOn
+    ContinuousOn (firstColumnPhase (n := n)) (firstColumnSectionDomain n) := fun _ hx ↦
+  (Quaternion.continuousAt_inv_norm_smul_star hx).comp_continuousWithinAt (f := firstColumnCoord0)
+    continuous_firstColumnCoord0.continuousWithinAt
 
 private theorem firstColumnPhase_one :
     firstColumnPhase (quaternionUnitaryFirstColumn n 1) = 1 := by
@@ -333,12 +333,7 @@ private theorem star_dotProduct_firstColumnAligned
     {x : sphere (0 : PiLp 2 fun _ : Fin (n + 1) ↦ ℍ) 1}
     (hx : x ∈ firstColumnSectionDomain n) :
     star (firstColumnAligned x) ⬝ᵥ firstColumnAligned x = 1 := by
-  have hnu : ‖firstColumnPhase x‖ = 1 := by
-    have h : normSq (firstColumnPhase x) = 1 := by
-      rw [firstColumnPhase]
-      exact Quaternion.normSq_inv_norm_smul_star hx
-    rw [normSq_eq_norm_mul_self] at h
-    nlinarith [norm_nonneg (firstColumnPhase x)]
+  have hnu : ‖firstColumnPhase x‖ = 1 := Quaternion.norm_inv_norm_smul_star hx
   have hnorm : ‖(x : PiLp 2 fun _ : Fin (n + 1) ↦ ℍ) <• firstColumnPhase x‖ = 1 := by
     rw [norm_smul, norm_op, hnu, mem_sphere_zero_iff_norm.1 x.property, mul_one]
   simpa [firstColumnAligned, hnorm] using

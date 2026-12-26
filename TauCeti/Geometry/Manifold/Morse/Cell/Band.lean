@@ -177,8 +177,7 @@ theorem IsMorse.isZero_singularHomology_sublevel_of_manifoldMorseIndex_le [HasCo
   have hzero := hf.isZero_singularHomology_sublevelPair_of_manifoldMorseIndex_le hab hband ha hb
     (fun p hp ↦ hd p hp.1 hp.2.2) R hn
   -- Relative homology modulo the empty sublevel is the homology of `{f ≤ b}`.
-  have hπ : IsIso ((sublevelPair f hab).singularHomologyπ R n) := inferInstance
-  exact hzero.of_iso (@asIso _ _ _ _ _ hπ)
+  exact hzero.of_iso ((sublevelPair f hab).singularHomologyIsoOfIsEmpty R n)
 
 /-- **Homology of a compact manifold vanishes above the largest index.** If every critical point
 of a Morse function on a compact boundaryless manifold `M` has index at most `d`, then the singular

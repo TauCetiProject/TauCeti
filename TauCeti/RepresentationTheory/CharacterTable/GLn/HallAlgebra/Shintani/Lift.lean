@@ -18,6 +18,7 @@ import Mathlib.LinearAlgebra.Matrix.Block
 import TauCeti.Data.Fin.Basic
 import TauCeti.GroupTheory.GroupAction.Effective
 import TauCeti.GroupTheory.SemidirectProduct.TwistedRoot
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Subalgebra
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.TwistedRoot
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Parabolic.Induction
 import TauCeti.RepresentationTheory.CharacterTable.VirtualCharacter

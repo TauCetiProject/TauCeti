@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.Global.RayClass.Residue
+public import TauCeti.NumberTheory.NumberField.Global.RayClass.Residue.Basic
 public import TauCeti.NumberTheory.NumberField.Units.Signature.Integer
 
 import TauCeti.NumberTheory.NumberField.Global.Approximation.Weak

@@ -264,6 +264,14 @@ def boundedAutomorphicFunctionsOfLevel (K : Subgroup (finiteAdelicUnitaryGroup E
     Submodule ℂ V.BoundedAutomorphicFunction :=
   Representation.invariants (V.boundedAutomorphicRepresentation.comp K.subtype)
 
+/-- The bounded automorphic functions of level `K` are the invariants of `K` acting by right
+translation. -/
+theorem boundedAutomorphicFunctionsOfLevel_eq_invariants
+    (K : Subgroup (finiteAdelicUnitaryGroup E ι)) :
+    V.boundedAutomorphicFunctionsOfLevel K =
+      Representation.invariants (V.boundedAutomorphicRepresentation.comp K.subtype) :=
+  (rfl)
+
 /-- The level condition is pointwise right invariance. -/
 @[simp]
 theorem mem_boundedAutomorphicFunctionsOfLevel_iff

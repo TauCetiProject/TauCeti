@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.OpenCell
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.FrameGram
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.FramePerp
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Basic
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.QuasiReflection
 
@@ -46,12 +47,12 @@ private theorem frameColumns_gram_pair_eq {g h : G}
     (heq : frameGram T (mat g) = frameGram T (mat h)) :
     (fromCols E (mat g * E))ᴴ * J * fromCols E (mat g * E) =
       (fromCols E (mat h * E))ᴴ * J * fromCols E (mat h * E) := by
-  have hJ : Matrix.IsHermitian J := isHermitian_hyperbolicGram (isHermitian_middleGram (by simp))
+  have hT : Tᴴ = T := (isHermitian_middleGram (by simp)).eq
   have hblock (x : G) : (fromCols E (mat x * E))ᴴ * J * fromCols E (mat x * E) =
-      fromBlocks (Eᴴ * J * E) (frameGram T (mat x)) (frameGram T (mat x))ᴴ (Eᴴ * J * E) := by
-    have hx : star (mat x) * J * mat x = J := mem_unitaryGroupOf_iff.1 x.property
-    rw [hJ.conjTranspose_fromCols_mul_mul_fromCols, frameColumns_gram,
-      conjTranspose_mul_mul_mul_of_star_mul_mul_eq hx]
+      fromBlocks (frameGram T 1) (frameGram T (mat x)) (frameGram T (mat x))ᴴ (frameGram T 1) := by
+    have h := conjTranspose_besselFramePairMatrix_mul_splitGram_mul T
+      (mem_unitaryGroupOf_iff.1 x.property)
+    rwa [besselFramePairMatrix_def, besselFrameMatrix_eq_submatrix, hT] at h
   rw [hblock g, hblock h, heq]
 
 private theorem frameColumns_gram_pair_det_ne_zero (g : G)

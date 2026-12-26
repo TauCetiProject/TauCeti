@@ -111,6 +111,13 @@ theorem algebraFiniteType_iff_locallyOfFiniteType_hopfSpec
   rw [HasRingHomProperty.Spec_iff (P := @LocallyOfFiniteType)]
   exact RingHom.finiteType_algebraMap.symm
 
+/-- The structural morphism of the Hopf spectrum of a finitely generated Hopf algebra is locally of
+finite type. -/
+instance locallyOfFiniteType_hopfSpec_obj_X_hom
+    (R : Type u) [CommRing R] (H : CommHopfAlgCat.{u} R) [Algebra.FiniteType R H] :
+    LocallyOfFiniteType (((hopfSpec (CommRingCat.of R)).obj (op H)).X.hom) :=
+  (algebraFiniteType_iff_locallyOfFiniteType_hopfSpec R H).1 inferInstance
+
 /-- Under the affine Hopf/group-scheme anti-equivalence, the inverse image of the finite-type
 scheme property is the finite-type coordinate-algebra property. -/
 theorem finiteTypeAffineGroupSchemeProperty_inverseImage

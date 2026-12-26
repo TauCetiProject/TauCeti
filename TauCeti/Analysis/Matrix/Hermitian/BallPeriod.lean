@@ -284,8 +284,7 @@ theorem IsHermitian.im_ballForm_smul_ballPeriod_sub_pos [DecidableEq n] {H : Mat
         Matrix n n 𝕜)) *ᵥ z) (H.ballPeriod e b z)) := by
   set J := -((unitaryGroupOf.reflection hH (star (e.symm (1, b))) : GL n 𝕜) : Matrix n n 𝕜)
     with hJdef
-  have hb' : e.symm (1, b) ⬝ᵥ H *ᵥ star (e.symm (1, b)) ≠ 0 := fun h ↦
-    (mem_positiveBall.mp hb).ne' (by rw [h, map_zero])
+  have hb' := dotProduct_mulVec_ne_zero_of_mem_positiveBall hb
   have hJ : J *ᵥ (J *ᵥ z) = z := by
     simp only [hJdef, mulVec_mulVec, neg_mul_neg, ← Units.val_mul, ← Subgroup.coe_mul,
       unitaryGroupOf.reflection_mul_reflection, Subgroup.coe_one, Units.val_one, one_mulVec]

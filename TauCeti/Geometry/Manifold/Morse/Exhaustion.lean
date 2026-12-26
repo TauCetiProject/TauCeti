@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Compactness.SigmaCompact
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 import Mathlib.Order.Interval.Set.Infinite
+import TauCeti.Topology.Maps.Proper.LocallyCompact
 
 /-!
 # Exhaustion by regular Morse sublevels
@@ -27,6 +28,8 @@ preimage, rather than by Sard's theorem. The exhaustion retains its actual suble
 
 * `TauCeti.IsMorse.exists_isRegularValue_mem_Ioo`: if the band `f ⁻¹' Icc a b` is compact and
   `a < b`, there is a regular value in `Ioo a b`.
+* `TauCeti.IsMorse.exists_finite_isRegularValue_inter_Ioo_nonempty`: on a compact manifold,
+  finitely many regular values separate the critical values.
 * `TauCeti.IsMorse.exists_regular_sublevel_exhaustion`: the regular-level compact exhaustion of
   a proper bounded-below Morse function.
 
@@ -56,6 +59,25 @@ theorem IsMorse.exists_isRegularValue_mem_Ioo (hf : IsMorse I f) {a b : ℝ} (ha
   refine ⟨c, hc, isRegularValue_iff_notMem_image_criticalPoints.2 ?_⟩
   rintro ⟨x, hx, rfl⟩
   exact hnot ⟨x, ⟨hx, hc.1.le, hc.2.le⟩, rfl⟩
+
+/-- **Regular values separating the critical values.** A Morse function on a compact manifold has a
+finite set of regular values containing one between any two different critical values. -/
+theorem IsMorse.exists_finite_isRegularValue_inter_Ioo_nonempty [CompactSpace M]
+    (hf : IsMorse I f) :
+    ∃ C : Set ℝ, C.Finite ∧ (∀ c ∈ C, IsRegularValue I 𝓘(ℝ) f c) ∧
+      ∀ a b, mfderiv I 𝓘(ℝ) f a = 0 → mfderiv I 𝓘(ℝ) f b = 0 → f b < f a →
+        (C ∩ Ioo (f b) (f a)).Nonempty := by
+  have hK := hf.finite_setOf_mfderiv_eq_zero
+  -- Choose a regular value for each pair of critical points with different values.
+  have hreg (p : M × M) (hp : f p.2 < f p.1) :
+      ∃ c ∈ Ioo (f p.2) (f p.1), IsRegularValue I 𝓘(ℝ) f c :=
+    hf.exists_isRegularValue_mem_Ioo hp (isClosed_Icc.preimage hf.contMDiff.continuous).isCompact
+  choose! c hc hcreg using hreg
+  refine ⟨c '' (({x | mfderiv I 𝓘(ℝ) f x = 0} ×ˢ {x | mfderiv I 𝓘(ℝ) f x = 0}) ∩
+    {p | f p.2 < f p.1}), ((hK.prod hK).inter_of_left _).image c, ?_, fun a b ha hb hab ↦
+      ⟨c (a, b), mem_image_of_mem c ⟨⟨ha, hb⟩, hab⟩, hc (a, b) hab⟩⟩
+  rintro _ ⟨p, hp, rfl⟩
+  exact hcreg p hp.2
 
 /-- Choose the levels before constructing their compact exhaustion. -/
 private theorem IsMorse.exists_regular_levels (hf : IsMorse I f) (hp : IsProperMap f)
@@ -113,16 +135,9 @@ theorem IsMorse.exists_regular_sublevel_exhaustion (hf : IsMorse I f) (hp : IsPr
       (∀ n, IsRegularValue I 𝓘(ℝ) f (a n)) ∧ (∀ n, K n = f ⁻¹' Iic (a n)) ∧
       K 0 = ∅ ∧ ∀ n, (criticalPoints I f ∩ K n).Finite := by
   obtain ⟨a, hmono, htop, hreg, ha0⟩ := hf.exists_regular_levels hp hbdd
-  obtain ⟨b, hb⟩ := hbdd
-  have hcompact (n : ℕ) : IsCompact (f ⁻¹' Iic (a n)) := by
-    have heq : f ⁻¹' Iic (a n) = f ⁻¹' Icc b (a n) := by
-      ext x
-      simp [hb (mem_range_self x)]
-    rw [heq]
-    exact hp.isCompact_preimage isCompact_Icc
   let K : CompactExhaustion M :=
     { toFun := fun n ↦ f ⁻¹' Iic (a n)
-      isCompact' := hcompact
+      isCompact' := fun n ↦ hp.isCompact_preimage_Iic hbdd (a n)
       subset_interior_succ' := fun n ↦ ?_
       iUnion_eq' := ?_ }
   · have hK : ∀ n, K n = f ⁻¹' Iic (a n) := fun _ ↦ rfl

@@ -44,8 +44,9 @@ standard subgroups of `GL n R` cut out by entry conditions.
   homomorphism, a matrix is block upper unitriangular exactly when its image is.
 * `TauCeti.unitriangularSubgroup_le_blockTriangularGroup`: block upper unitriangular matrices
   are block upper triangular.
-* `TauCeti.conj_mem_unitriangularSubgroup`: block upper triangular matrices normalize the block
-  upper unitriangular subgroup.
+* `TauCeti.conj_mem_unitriangularSubgroup`,
+  `TauCeti.blockTriangularGroup_le_normalizer_unitriangularSubgroup`: block upper triangular
+  matrices normalize the block upper unitriangular subgroup.
 * `TauCeti.comap_generalLinearGroupMap_blockTriangularGroup` and
   `TauCeti.comap_generalLinearGroupMap_residue_blockTriangularGroup`: preimage of the block lower
   triangular subgroup under `GeneralLinearGroup.map f` (and under `IsLocalRing.residue R`) is the
@@ -70,6 +71,8 @@ standard subgroups of `GL n R` cut out by entry conditions.
   some block upper unitriangular `r` puts every entry of `N * r.map f` in `{0, 1} ∪ A`.
 * `TauCeti.parahoricSubgroup_eq_stabilizer_pi`: the parahoric subgroup modulo `I` of the labelling
   `i ↦ decide (i ∉ s)` is the stabilizer of the vectors whose coordinates in `s` lie in `I`.
+* `Matrix.GeneralLinearGroup.mem_stabilizer_pi_iff`: the same statement in matrix entries, for any
+  set `s`: `g` stabilizes these vectors exactly when `g_{ab} ∈ I` for `a ∈ s`, `b ∉ s`.
 
 ## References
 
@@ -183,6 +186,13 @@ theorem conj_mem_unitriangularSubgroup {u d : GL n R} (hd : d ∈ blockTriangula
   simpa [mem_unitriangularSubgroup, Matrix.map_id] using
     (RingHom.id R).blockUnitriangular_map_conj ((blockTriangularGroup R lev).inv_mem hd)
       (mem_unitriangularSubgroup _ |>.mp hu)
+
+variable (R lev) in
+/-- The block upper triangular matrices normalize the block upper unitriangular matrices. -/
+theorem blockTriangularGroup_le_normalizer_unitriangularSubgroup :
+    blockTriangularGroup R lev ≤ Subgroup.normalizer (unitriangularSubgroup lev R : Set (GL n R)) :=
+  Subgroup.le_normalizer_iff.2 fun p hp u hu ↦ by
+    simpa using conj_mem_unitriangularSubgroup (inv_mem hp) hu
 
 /-- **Unitriangular reduction.** Let `N - 1` be strictly block triangular for the level `lev`
 (its entry `(i, l)` vanishes unless `lev i < lev l`), and let `q a` shift every `a : S` into `A`,
@@ -405,5 +415,18 @@ theorem parahoricSubgroup_eq_stabilizer_pi {s : Set n} [DecidablePred (· ∈ s)
   refine (key g).trans ⟨fun h ↦ Submodule.mem_stabilizer_iff_smul_le.mpr
     ⟨h, (key g⁻¹).mp (inv_mem ((key g).mpr h))⟩,
     fun h ↦ (Submodule.mem_stabilizer_iff_smul_le.mp h).1⟩
+
+/-- An invertible matrix `g` stabilizes the module of vectors whose coordinates in `s` lie in `I`
+exactly when `g_{ab} ∈ I` for `a ∈ s` and `b ∉ s`. For `I = 0` and `s` the complement of `{b}`,
+this says that `g` stabilizes the line spanned by the basis vector `e_b` exactly when its `b`-th
+column vanishes off the diagonal. -/
+theorem _root_.Matrix.GeneralLinearGroup.mem_stabilizer_pi_iff {g : GL n R} {s : Set n}
+    {I : Ideal R} :
+    g ∈ MulAction.stabilizer (GL n R) (Submodule.pi s fun _ ↦ (I : Submodule R R)) ↔
+      ∀ a ∈ s, ∀ b ∉ s, (g : Matrix n n R) a b ∈ I := by
+  classical
+  rw [← parahoricSubgroup_eq_stabilizer_pi, mem_parahoricSubgroup]
+  simp only [decide_notMem_lt_decide_notMem_iff, and_imp]
+  exact forall_congr' fun a ↦ forall_comm
 
 end TauCeti

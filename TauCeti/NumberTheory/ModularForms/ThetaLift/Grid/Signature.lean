@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Ring.Int.Units
-public import TauCeti.Data.Fintype.Fiber
+public import TauCeti.Data.Fintype.Fiber.Basic
 
 /-!
 # Signatures of the two theta-lift grids
@@ -14,10 +14,19 @@ public import TauCeti.Data.Fintype.Fiber
 Each grid node has base indices and two families of added blocks. The added entries are
 positive, so the signature is determined by a parity condition on the base. On the diagonal,
 the enlarged grid has the signature of the ordinary grid plus one line, whose sign alternates.
+At any offset a node has at most as many negative entries as base indices, and around a square
+with corners `(o, j + 1)`, `(o, j + 2)`, `(o + 1, j)`, `(o + 1, j + 1)` (offset, number of down
+blocks) the two diagonals have the same number of negative entries. At the corner `(0, 0)` the
+next offset negates every sign (`gridSign_succ_zero_zero`), and the node `(i, j)` embeds in the node
+`(i, j + 1)` (`GridIndex.castSucc`).
 
 The sign convention and the diagonal comparison are those of `New.Data.gridSigns`,
 `New.Data.negCount_gridSigns`, and `New.Data.gridDiagEquiv` in
-`grh/src/New/UpperBound/Objects/Parameters.lean` of lsernau/grh-lean (revision `72fead1`).
+`grh/src/New/UpperBound/Objects/Parameters.lean` of lsernau/grh-lean (revision `72fead1`). The
+count around a square is `New.Data.negCount_gridSigns_add` in
+`src/New/Determinant/Chain/ChainNorms.lean` of leanprover-community/riemann-hypothesis (commit
+`bc0e48a9c6`), and the bound by the number of base indices is `h_neg` in the proof of
+`New.Data.negCount_gridSigns_add_lt` there.
 -/
 
 public section
@@ -29,6 +38,11 @@ node there is one more base index, and the two block lengths are `t + 1` and `t 
 abbrev GridIndex (enlarged : Bool) (r t i j : ℕ) :=
   Fin (r + enlarged.toNat) ⊕
     ((Fin i × Fin (t + enlarged.toNat)) ⊕ (Fin j × Fin (t - enlarged.toNat)))
+
+/-- Equality of grid indices is decidable. Instance search does not find this within its default
+size for a product of two grid index types, as in the coordinates of `Hom` between two nodes. -/
+instance (enlarged : Bool) (r t i j : ℕ) : DecidableEq (GridIndex enlarged r t i j) :=
+  inferInstanceAs (DecidableEq (Fin _ ⊕ ((Fin i × Fin _) ⊕ (Fin j × Fin _))))
 
 /-- The sign on a base index `n`: for `a = n + 1 - k` (truncated subtraction), the exponent
 of `-1` is `o + a + min (a - o) j`, where `o` is the offset. -/
@@ -79,6 +93,30 @@ theorem gridSign_inl_eq_neg_one_iff_even {enlarged : Bool} {r t i j : ℕ} (k : 
   rw [gridSign_inl_eq_neg_one_iff, Nat.odd_iff, Nat.even_iff]
   omega
 
+/-- At the corner `(0, 0)`, the next offset negates every sign. -/
+theorem gridSign_succ_zero_zero {enlarged : Bool} {r t : ℕ} (k o : ℕ) :
+    gridSign (enlarged := enlarged) (r := r) (t := t) (i := 0) (j := 0) k (o + 1) =
+      -gridSign k o := by
+  ext (n | (⟨l, _⟩ | ⟨l, _⟩))
+  · simp only [gridSign_inl, Pi.neg_apply, min_zero, add_zero]
+    rw [add_right_comm o 1]
+    split_ifs with h₁ h₂ h₂ <;> simp_all [Nat.odd_add_one]
+  · exact l.elim0
+  · exact l.elim0
+
+/-- The embedding of the node `(i, j)` into the node `(i, j + 1)`: the identity on the base and on
+the blocks of the first kind, and the first `j` blocks of the second kind. -/
+def GridIndex.castSucc (enlarged : Bool) (r t i j : ℕ) :
+    GridIndex enlarged r t i j ↪ GridIndex enlarged r t i (j + 1) where
+  toFun := Sum.map id (Sum.map id (Prod.map Fin.castSucc id))
+  inj' := Function.injective_id.sumMap <| Function.injective_id.sumMap <|
+    (Fin.castSucc_injective _).prodMap Function.injective_id
+
+/-- Unfolding lemma for `GridIndex.castSucc`. -/
+theorem GridIndex.castSucc_apply (enlarged : Bool) (r t i j : ℕ) (a : GridIndex enlarged r t i j) :
+    GridIndex.castSucc enlarged r t i j a = Sum.map id (Sum.map id (Prod.map Fin.castSucc id)) a :=
+  (rfl)
+
 /-- At offset zero the number of negative entries depends only on the base length and the
 number of down blocks, not on the number of up blocks or their lengths. -/
 theorem occCount_gridSign_neg_one (enlarged : Bool) (r t i j k : ℕ) :
@@ -128,6 +166,45 @@ theorem gridSign_eq_one_iff {enlarged : Bool} {r t i j k : ℕ} :
       omega
     · exact gridSign_inr k 0 n
 
+/-- The negative entries of a node are counted by the parities of the exponents at its base
+indices. -/
+private theorem occCount_gridSign_neg_one_eq_sum {enlarged : Bool} {r t i j : ℕ} (k o : ℕ) :
+    Function.occCount (gridSign (enlarged := enlarged) (r := r) (t := t) (i := i) (j := j) k o)
+        (-1) =
+      ∑ b : Fin (r + enlarged.toNat),
+        if (o + (b + 1 - k) + min (b + 1 - k - o) j) % 2 = 1 then 1 else 0 := by
+  rw [Function.occCount_eq_sum, Fintype.sum_sum_type]
+  have h1 : (1 : ℤˣ) ≠ -1 := by decide
+  simp only [gridSign_inl_eq_neg_one_iff, Nat.odd_iff, gridSign_inr, h1, ↓reduceIte,
+    Finset.sum_const_zero, add_zero]
+
+/-- At any offset, a node has at most as many negative entries as base indices. -/
+theorem occCount_gridSign_neg_one_le {enlarged : Bool} {r t i j : ℕ} (k o : ℕ) :
+    Function.occCount (gridSign (enlarged := enlarged) (r := r) (t := t) (i := i) (j := j) k o)
+      (-1) ≤ r + enlarged.toNat := by
+  rw [occCount_gridSign_neg_one_eq_sum, ← Finset.card_filter]
+  exact (Finset.card_filter_le _ _).trans (by simp)
+
+/-- **The diagonals of a square have equally many negative entries.** At the nodes `(o, j + 1)`,
+`(o + 1, j + 1)` (offset, number of down blocks) there are as many negative entries in total as
+at `(o, j + 2)` and `(o + 1, j)`. -/
+theorem occCount_gridSign_neg_one_add {enlarged : Bool} {r t i : ℕ} (k o j : ℕ) :
+    Function.occCount
+          (gridSign (enlarged := enlarged) (r := r) (t := t) (i := i) (j := j + 1) k o) (-1) +
+        Function.occCount
+          (gridSign (enlarged := enlarged) (r := r) (t := t) (i := i) (j := j + 1) k (o + 1))
+          (-1) =
+      Function.occCount
+          (gridSign (enlarged := enlarged) (r := r) (t := t) (i := i) (j := j + 1 + 1) k o)
+          (-1) +
+        Function.occCount
+          (gridSign (enlarged := enlarged) (r := r) (t := t) (i := i) (j := j) k (o + 1))
+          (-1) := by
+  simp only [occCount_gridSign_neg_one_eq_sum, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun b _ ↦ ?_
+  simp only [Nat.sub_sub]
+  split_ifs <;> omega
+
 /-- On the diagonal and at offset zero, the enlarged node has the signature of the ordinary
 node with one additional line of sign `(-1)^j`. The chain length `m` is even,
 `r + 1 = k + m`, and `j` has not passed `m`. The comparison reindexes the full signed sets;
@@ -137,7 +214,6 @@ theorem exists_gridIndex_diag_equiv (r t j k m : ℕ) (ht : 0 < t) (hm : Even m)
     ∃ e : (GridIndex false r t j j ⊕ Unit) ≃ GridIndex true r t j j,
       gridSign k 0 ∘ e = Sum.elim (gridSign k 0) (fun _ ↦ if Odd j then -1 else 1) := by
   classical
-  apply Function.exists_equiv_of_occCount_eq
   let u : GridIndex false r t j j ⊕ Unit → ℤˣ :=
     Sum.elim (gridSign k 0) (fun _ ↦ if Odd j then -1 else 1)
   let v : GridIndex true r t j j → ℤˣ := gridSign k 0
@@ -169,19 +245,6 @@ theorem exists_gridIndex_diag_equiv (r t j k m : ℕ) (ht : 0 < t) (hm : Even m)
     obtain ⟨t, rfl⟩ := Nat.exists_eq_succ_of_ne_zero ht.ne'
     simp [GridIndex, Nat.card_eq_fintype_card, Nat.mul_add]
     omega
-  have htotal (X : Type) [Finite X] (f : X → ℤˣ) :
-      Function.occCount f 1 + Function.occCount f (-1) = Nat.card X := by
-    have h := Function.sum_occCount_eq_card f (T := {1, -1}) fun x ↦ by
-      simpa using Int.units_eq_one_or (f x)
-    have hsign : (1 : ℤˣ) ≠ -1 := by decide
-    rw [Finset.sum_insert (by simpa using hsign), Finset.sum_singleton] at h
-    exact h
-  intro a
-  rcases Int.units_eq_one_or a with rfl | rfl
-  · have hu := htotal _ u
-    have hv := htotal _ v
-    rw [hneg] at hu
-    exact Nat.add_right_cancel (hu.trans (hcard.trans hv.symm))
-  · exact hneg
+  exact Function.exists_equiv_of_card_eq_of_occCount_neg_one_eq hcard hneg
 
 end TauCeti.ThetaLift

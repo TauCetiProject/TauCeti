@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EllipticCurve.LocalPolynomial
+public import TauCeti.AlgebraicGeometry.EllipticCurve.LocalPolynomial.Basic
 import Mathlib.Analysis.Complex.Norm
 import TauCeti.NumberTheory.ArithmeticFunction.LFunction
 import TauCeti.RingTheory.PowerSeries.Geometric.Basic

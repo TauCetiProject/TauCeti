@@ -43,6 +43,8 @@ Huber pair `S.weighted isWeightFamily_one_weight`, whose plus ring equals
 
 ## Main results
 
+* `TauCeti.Huber.tateSeries.pderiv_aeval_X`: on polynomials, `∂/∂Tⱼ` is the partial derivative of
+  polynomials.
 * `TauCeti.Huber.mem_tateSeriesPlus_iff`: `f ∈ tateSeriesPlus N A Aplus` iff every coefficient of
   `f` lies in `Aplus`.
 * `TauCeti.Huber.tateSeries.pderiv_mem_tateSeriesPlus` and
@@ -96,6 +98,18 @@ theorem tateSeries.X_eq_weightedX (i : Fin N) :
 theorem tateSeries.coe_X (i : Fin N) :
     (tateSeries.X N A i : MvPowerSeries (Fin N) A) = MvPowerSeries.X i := by
   rw [tateSeries.X_eq_weightedX, coe_weightedX]
+
+/-- The `A`-algebra map `A[T₁, …, T_N] → A⟨T₁, …, T_N⟩` with `Tᵢ ↦ Tᵢ` sends a polynomial to itself,
+seen as a power series. -/
+@[simp]
+theorem tateSeries.coe_aeval_X (p : MvPolynomial (Fin N) A) :
+    (MvPolynomial.aeval (tateSeries.X N A) p : MvPowerSeries (Fin N) A) = p := by
+  have h : ((MvPolynomial.aeval (tateSeries.X N A) : MvPolynomial (Fin N) A →ₐ[A] tateSeries N A) :
+      MvPolynomial (Fin N) A →+* tateSeries N A) =
+        weightedPolynomialHom _ isWeightFamily_one_weight :=
+    MvPolynomial.ringHom_ext (fun a ↦ by simp [algebraMap_weightedRestrictedSubring]) fun i ↦ by
+      simp [tateSeries.X_eq_weightedX]
+  rw [← coe_weightedPolynomialHom (hT := isWeightFamily_one_weight) p, ← h, RingHom.coe_coe]
 
 /-- Transporting a coordinate variable `tateSeries.X n A (Fin.cast h.symm j)` along `h : n = m`.
 -/
@@ -177,6 +191,16 @@ theorem tateSeries.pderiv_X_self (i : Fin N) :
 theorem tateSeries.pderiv_X_of_ne {j i : Fin N} (h : i ≠ j) :
     tateSeries.pderiv j (tateSeries.X N A i) = 0 := by
   rw [tateSeries.pderiv_X, Pi.single_eq_of_ne h.symm]
+
+/-- The formal partial derivative of a polynomial in `A⟨T₁, …, T_N⟩` is its partial derivative as a
+polynomial. -/
+@[simp]
+theorem tateSeries.pderiv_aeval_X (j : Fin N) (p : MvPolynomial (Fin N) A) :
+    tateSeries.pderiv j (MvPolynomial.aeval (tateSeries.X N A) p) =
+      MvPolynomial.aeval (tateSeries.X N A) (MvPolynomial.pderiv j p) :=
+  Subtype.ext <| by
+    rw [tateSeries.coe_pderiv, tateSeries.coe_aeval_X, tateSeries.coe_aeval_X,
+      MvPowerSeries.pderiv_coe]
 
 /-- **Coefficientwise characterization of `tateSeriesPlus`:** a restricted series lies in
 `tateSeriesPlus N A Aplus` if and only if all of its coefficients belong to `Aplus`. -/

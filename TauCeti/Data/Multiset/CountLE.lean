@@ -19,7 +19,8 @@ import TauCeti.Data.Finset.Range
 
 In a partial order, the number of elements of a multiset at most `a` splits into the multiplicity
 of `a` and the number of elements below `a` (`Multiset.countP_le_eq_count_add_countP_lt`), and
-dually above `a` (`Multiset.countP_ge_eq_count_add_countP_gt`). A multiset is determined by the
+dually above `a` (`Multiset.countP_ge_eq_count_add_countP_gt`). A weaker predicate holds for at
+least as many elements (`Multiset.countP_mono_left`). A multiset is determined by the
 numbers of its elements at least `a`, for `a` ranging over its elements
 (`Multiset.eq_of_forall_mem_countP_ge_eq`).
 
@@ -76,6 +77,13 @@ theorem countP_ge_eq_count_add_countP_gt {α : Type*} [PartialOrder α] [Decidab
     [DecidableLE α] [DecidableLT α] (s : Multiset α) (a : α) :
     s.countP (a ≤ ·) = s.count a + s.countP (a < ·) :=
   countP_le_eq_count_add_countP_lt (α := αᵒᵈ) s a
+
+/-- A weaker predicate holds for at least as many elements of a multiset. For example, a multiset
+in a preorder has at most as many elements above `c'` as above `c ≤ c'`. -/
+theorem countP_mono_left {α : Type*} {p q : α → Prop} [DecidablePred p] [DecidablePred q]
+    {s : Multiset α} (h : ∀ x ∈ s, p x → q x) : s.countP p ≤ s.countP q := by
+  induction s using Quot.inductionOn with
+  | h l => simpa using List.countP_mono_left (p := (p ·)) (q := (q ·)) (by simpa using h)
 
 /-- **A multiset in a linear order is determined by its upper counts.** If, for every element `a`
 of `s` or `t`, the multisets `s` and `t` have the same number of elements at least `a`, then

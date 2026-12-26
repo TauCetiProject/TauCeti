@@ -82,6 +82,8 @@ equals `ρ.stabilizer v` for a single general-position vector `v ∈ U`, via sub
   invariant exactly when it is invariant in the ambient representation.
 * `Representation.IntertwiningMap.stabilizer_apply_of_injective`
 * `Representation.Equiv.stabilizer_apply`
+* `Representation.IntertwiningMap.bijOn_invariants`: an injective intertwining map whose image
+  contains the invariants of a subgroup restricts to a bijection between these invariants.
 * `Representation.stabilizer_eq_top_iff_mem_invariants`: the vectors with stabilizer `⊤` are the
   invariants.
 * `Representation.stabilizer_ofDistribMulAction`,
@@ -402,6 +404,20 @@ theorem stabilizer_eq_top_iff_mem_invariants {v : V} :
     ρ.stabilizer v = ⊤ ↔ v ∈ ρ.invariants := by
   rw [eq_top_iff, mem_invariants]
   exact ⟨fun h g ↦ mem_stabilizer.1 (h (Subgroup.mem_top g)), fun h g _ ↦ mem_stabilizer.2 (h g)⟩
+
+/-- An injective `G`-map whose image contains the `K`-invariants restricts to a bijection between
+the `K`-invariants. -/
+theorem IntertwiningMap.bijOn_invariants {W : Type*} [AddCommGroup W] [Module A W]
+    {τ : Representation A G W} {Φ : IntertwiningMap ρ τ}
+    (hΦ : Function.Injective Φ) {K : Subgroup G}
+    (h : ∀ w ∈ invariants (τ.comp K.subtype), ∃ v, Φ v = w) :
+    Set.BijOn Φ (invariants (ρ.comp K.subtype)) (invariants (τ.comp K.subtype)) := by
+  have hK (v : V) : Φ v ∈ invariants (τ.comp K.subtype) ↔ v ∈ invariants (ρ.comp K.subtype) := by
+    rw [mem_invariants_comp_subtype_iff, mem_invariants_comp_subtype_iff,
+      Φ.stabilizer_apply_of_injective hΦ]
+  refine ⟨fun v hv ↦ (hK v).2 hv, hΦ.injOn, fun w hw ↦ ?_⟩
+  obtain ⟨v, rfl⟩ := h w hw
+  exact ⟨v, (hK v).1 hw, rfl⟩
 
 /-- A vector is invariant under `Representation.ofDistribMulAction A G V` exactly when every
 element of `G` fixes it. -/

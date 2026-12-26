@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Integral.Lebesgue.Support
 
 /-!
 # Integration and `Lᵖ` norms for subtype pullback measures
@@ -35,6 +36,8 @@ This file completes that bridge in three directions:
   restriction-to-subtype equivalences.
 * `MeasureTheory.setIntegral_subtype`: the Bochner integral over a set of the subtype is the
   integral over its image.
+* `MeasurableEmbedding.setLIntegral_comap_of_subset_range`: the set lower Lebesgue integral
+  against `μ.comap e` over a preimage, for any measurable embedding `e`.
 * `MeasureTheory.aestronglyMeasurable_iff_comap_subtypeVal_of_ae_eq_zero`,
   `MeasureTheory.lintegral_eq_subtype_comap_of_ae_eq_zero`,
   `MeasureTheory.eLpNorm_eq_comap_subtypeVal_of_ae_eq_zero`,
@@ -43,10 +46,8 @@ This file completes that bridge in three directions:
   `MeasureTheory.integral_eq_subtype_comap_of_ae_eq_zero`: agreement with ambient quantities when
   `f =ᵐ[μ.restrict sᶜ] 0`, together with the two-carrier congruence corollaries `*_congr`.
 * `MeasureTheory.indicator_ae_eq_of_restrict_compl_ae_eq_zero'`,
-  `MeasureTheory.setLIntegral_eq_lintegral_of_ae_restrict_compl_eq_zero`,
   `MeasureTheory.integrable_iff_integrableOn_of_ae_restrict_compl_eq_zero`: the ambient indicator
-  and set lower Lebesgue integral statements for any `s`, and the integrability statement for a
-  null-measurable `s`.
+  statement for any `s`, and the integrability statement for a null-measurable `s`.
 -/
 
 public section
@@ -105,6 +106,16 @@ theorem setIntegral_subtype {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ 
     Set.preimage_image_eq t Subtype.val_injective] at h
   exact h.symm
 
+/-- The set lower Lebesgue integral over the preimage of `s ⊆ Set.range e` along a measurable
+embedding `e`, against `μ.comap e`, is the integral over `s` against `μ`. This generalises
+Mathlib's `setLIntegral_subtype` from `Subtype.val` to any measurable embedding. -/
+theorem _root_.MeasurableEmbedding.setLIntegral_comap_of_subset_range {β : Type*}
+    [MeasurableSpace β] {e : β → α} (he : MeasurableEmbedding e) (hs : s ⊆ Set.range e)
+    (f : α → ℝ≥0∞) :
+    ∫⁻ x in e ⁻¹' s, f (e x) ∂(μ.comap e) = ∫⁻ x in s, f x ∂μ := by
+  rw [← Measure.restrict_restrict_of_subset hs, ← he.map_comap, he.restrict_map,
+    he.lintegral_map]
+
 end RestrictBridge
 
 section AmbientAgreement
@@ -119,17 +130,6 @@ theorem indicator_ae_eq_of_restrict_compl_ae_eq_zero' {β : Type*} [Zero β] {f 
   by_cases hxs : x ∈ s
   · exact Set.indicator_of_mem hxs f
   · rw [Set.indicator_of_notMem hxs, hx (Set.mem_compl hxs), Pi.zero_apply]
-
-/-- If `f` vanishes `μ.restrict sᶜ`-almost everywhere on the complement of a set `s`, its set
-lower Lebesgue integral on `s` equals its ambient lower Lebesgue integral. -/
-theorem setLIntegral_eq_lintegral_of_ae_restrict_compl_eq_zero {f : α → ℝ≥0∞}
-    (hf : f =ᵐ[μ.restrict sᶜ] 0) :
-    ∫⁻ x in s, f x ∂μ = ∫⁻ x, f x ∂μ := by
-  refine le_antisymm (setLIntegral_le_lintegral s f) ?_
-  -- Split the ambient integral over `s ∪ sᶜ`; the part over `sᶜ` vanishes.
-  calc ∫⁻ x, f x ∂μ = ∫⁻ x in s ∪ sᶜ, f x ∂μ := by rw [Set.union_compl_self, Measure.restrict_univ]
-    _ ≤ ∫⁻ x in s, f x ∂μ + ∫⁻ x in sᶜ, f x ∂μ := lintegral_union_le f s sᶜ
-    _ = ∫⁻ x in s, f x ∂μ := by rw [lintegral_congr_ae hf, Pi.zero_def, lintegral_zero, add_zero]
 
 /-- If `f` vanishes `μ.restrict sᶜ`-almost everywhere outside a null-measurable set `s`, then `f`
 is integrable on `α` if and only if it is integrable on `s`. -/
@@ -166,7 +166,7 @@ lower Lebesgue integral equals its integral on `(s, μ.comap (↑))`. -/
 theorem lintegral_eq_subtype_comap_of_ae_eq_zero (hs : MeasurableSet s) {f : α → ℝ≥0∞}
     (hf : f =ᵐ[μ.restrict sᶜ] 0) :
     ∫⁻ x, f x ∂μ = ∫⁻ x : s, f x ∂(μ.comap ((↑) : s → α)) :=
-  (setLIntegral_eq_lintegral_of_ae_restrict_compl_eq_zero hf).symm.trans
+  (setLIntegral_eq_lintegral_of_ae_compl_eq_zero (ae_imp_of_ae_restrict hf)).symm.trans
     (lintegral_subtype_comap hs f).symm
 
 /-- Independence of the carrier for the lower Lebesgue integral of `f : α → ℝ≥0∞` vanishing almost

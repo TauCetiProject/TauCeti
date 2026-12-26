@@ -98,6 +98,13 @@ theorem schwarzOp_def (Rt : ∀ i, Vi i →L[ℝ] V) (i : ι) :
     schwarzOp Rt i = Rt i ∘L adjoint (Rt i) :=
   (rfl)
 
+/-- For subspace inclusions, the Schwarz operator is the orthogonal projection. -/
+@[simp]
+theorem schwarzOp_subtypeL (W : ι → Submodule ℝ V) [∀ i, CompleteSpace (W i)] (i : ι) :
+    schwarzOp (fun j ↦ (W j).subtypeL) i = (W i).starProjection := by
+  rw [schwarzOp_def, Submodule.adjoint_subtypeL]
+  rfl
+
 /-- The value of `schwarzOp Rt i` at `u` is `Rt i ((Rt i)† u)`. -/
 @[simp]
 theorem schwarzOp_apply (Rt : ∀ i, Vi i →L[ℝ] V) (i : ι) (u : V) :
@@ -126,14 +133,10 @@ theorem inner_schwarzOp_apply_self (Rt : ∀ i, Vi i →L[ℝ] V) (i : ι) (u : 
 theorem norm_schwarzOp_le {Rt : ∀ i, Vi i →L[ℝ] V} {i : ι} {ω : ℝ} (hω0 : 0 ≤ ω)
     (hω : ∀ u ∈ Set.range (adjoint (Rt i)), ‖Rt i u‖ ^ 2 ≤ ω * ‖u‖ ^ 2) :
     ‖schwarzOp Rt i‖ ≤ ω := by
-  refine ContinuousLinearMap.opNorm_le_bound _ hω0 fun u ↦ ?_
-  have h1 : ‖schwarzOp Rt i u‖ ^ 2 ≤ ω * (‖schwarzOp Rt i u‖ * ‖u‖) :=
-    (hω _ ⟨u, rfl⟩).trans (mul_le_mul_of_nonneg_left
-      ((inner_schwarzOp_apply_self Rt i u).symm.le.trans (real_inner_le_norm _ _)) hω0)
-  rcases (norm_nonneg (schwarzOp Rt i u)).eq_or_lt with h0 | hpos
-  · rw [← h0]
-    exact mul_nonneg hω0 (norm_nonneg u)
-  · exact le_of_mul_le_mul_left (by linarith) hpos
+  apply ContinuousLinearMap.norm_le_of_norm_sq_le_mul_re_inner _ hω0
+  intro u
+  rw [RCLike.re_to_real, inner_schwarzOp_apply_self]
+  exact hω _ ⟨u, rfl⟩
 
 section Fintype
 
@@ -304,25 +307,19 @@ theorem norm_sum_schwarzOp_le [DecidableEq ι] {Rt : ∀ i, Vi i →L[ℝ] V} {�
     (hε : ∀ i j (u : Vi i) (v : Vi j), ⟪Rt i u, Rt j v⟫_ℝ ≤ ε i j * ‖Rt i u‖ * ‖Rt j v‖)
     (hω : ∀ i, ∀ u ∈ Set.range (adjoint (Rt i)), ‖Rt i u‖ ^ 2 ≤ ω * ‖u‖ ^ 2) :
     ‖∑ i, schwarzOp Rt i‖ ≤ ω * ‖ε‖ := by
-  refine ContinuousLinearMap.opNorm_le_bound _ (mul_nonneg hω0 (norm_nonneg ε)) fun u ↦ ?_
-  have h1 : ‖(∑ i, schwarzOp Rt i) u‖ ^ 2 ≤
-      ω * ‖ε‖ * (‖(∑ i, schwarzOp Rt i) u‖ * ‖u‖) := by
-    calc ‖(∑ i, schwarzOp Rt i) u‖ ^ 2 = ‖∑ i, schwarzOp Rt i u‖ ^ 2 := by
-          rw [sum_apply]
-      _ ≤ ‖ε‖ * ∑ i, ‖schwarzOp Rt i u‖ ^ 2 :=
-          ε.norm_sum_sq_le_l2_opNorm_mul_of_inner_le _ fun i j ↦ hε i j _ _
-      _ ≤ ‖ε‖ * ∑ i, ω * ‖adjoint (Rt i) u‖ ^ 2 :=
-          mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun i _ ↦ hω i _ ⟨u, rfl⟩)
-            (norm_nonneg ε)
-      _ = ω * ‖ε‖ * ⟪(∑ i, schwarzOp Rt i) u, u⟫_ℝ := by
-          rw [inner_sum_schwarzOp_apply_self, ← Finset.mul_sum]
-          ring
-      _ ≤ _ := mul_le_mul_of_nonneg_left (real_inner_le_norm _ _)
-          (mul_nonneg hω0 (norm_nonneg ε))
-  rcases (norm_nonneg ((∑ i, schwarzOp Rt i) u)).eq_or_lt with h0 | hpos
-  · rw [← h0]
-    exact mul_nonneg (mul_nonneg hω0 (norm_nonneg ε)) (norm_nonneg u)
-  · exact le_of_mul_le_mul_left (by linarith) hpos
+  apply ContinuousLinearMap.norm_le_of_norm_sq_le_mul_re_inner _
+    (mul_nonneg hω0 (norm_nonneg ε))
+  intro u
+  calc ‖(∑ i, schwarzOp Rt i) u‖ ^ 2 = ‖∑ i, schwarzOp Rt i u‖ ^ 2 := by
+        rw [sum_apply]
+    _ ≤ ‖ε‖ * ∑ i, ‖schwarzOp Rt i u‖ ^ 2 :=
+        ε.norm_sum_sq_le_l2_opNorm_mul_of_inner_le _ fun i j ↦ hε i j _ _
+    _ ≤ ‖ε‖ * ∑ i, ω * ‖adjoint (Rt i) u‖ ^ 2 :=
+        mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun i _ ↦ hω i _ ⟨u, rfl⟩)
+          (norm_nonneg ε)
+    _ = ω * ‖ε‖ * RCLike.re ⟪(∑ i, schwarzOp Rt i) u, u⟫_ℝ := by
+        rw [RCLike.re_to_real, inner_sum_schwarzOp_apply_self, ← Finset.mul_sum]
+        ring
 
 end Fintype
 
@@ -375,10 +372,11 @@ theorem spectrum_schwarz_subset {Rt : ∀ i, Vi i →L[ℝ] V} {C₀ ω : ℝ}
     {ε : Matrix (Fin N) (Fin N) ℝ} (h₀ : IsStableDecomposition Rt C₀)
     (hε : IsStrengthenedCauchySchwarz Rt ε) (hω : IsLocallyStable Rt ω) :
     spectrum ℝ (∑ i, schwarzOp Rt i) ⊆ Set.Icc ((C₀ ^ 2)⁻¹) (ω * (‖ε‖ + 1)) := fun _ hc ↦
-  ⟨ContinuousLinearMap.spectrum_subset_Ici_of_forall_mul_norm_sq_le_inner _
-      h₀.inv_mul_norm_sq_le hc,
-    ContinuousLinearMap.spectrum_subset_Iic_of_forall_inner_le_mul_norm_sq _
-      (schwarz_upper hε hω) hc⟩
+  by simpa only [Set.mem_Icc, Set.mem_ofPred_eq, RCLike.re_to_real] using
+    And.intro (ContinuousLinearMap.spectrum_subset_le_re_of_le_re_inner _
+      (fun u ↦ by simpa only [RCLike.re_to_real] using h₀.inv_mul_norm_sq_le u) hc)
+      (ContinuousLinearMap.spectrum_subset_re_le_of_re_inner_le _
+        (fun u ↦ by simpa only [RCLike.re_to_real] using schwarz_upper hε hω u) hc)
 
 omit [CompleteSpace V] [∀ i, CompleteSpace (Vi i)] in
 /-- Under the strengthened Cauchy–Schwarz inequalities, each diagonal entry `ε k k` is `1`

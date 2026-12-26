@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
+import TauCeti.GroupTheory.GroupAction.Orbit.Stabilizer.Sum
 
 /-!
 # Unfolding sums over orbits
@@ -70,16 +71,15 @@ private theorem tsum_ite_smul_mem_eq (hS : S ≤ Γ) (hC : ∀ γ : Γ, ∀ y �
   split_ifs with hy
   · obtain ⟨γ₀, hγ₀⟩ := (hD y).1 hy
     -- `(γ γ₀) • y ∈ C` exactly when `γ ∈ S`
-    let b : G → ℝ≥0∞ := (S : Set G).indicator fun g ↦ β (g * (γ₀ * x))
+    have hmem (γ : Γ) : (γ * γ₀) • y ∈ C ↔ γ ∈ S.subgroupOf Γ := by
+      rw [mul_smul, hC _ _ hγ₀, Subgroup.mem_subgroupOf]
     calc ∑' γ : Γ, (if γ • y ∈ C then β (γ * x) else 0)
-      _ = ∑' γ : Γ, (if (γ * γ₀) • y ∈ C then β (↑(γ * γ₀) * x) else 0) :=
-          ((Equiv.mulRight γ₀).tsum_eq _).symm
-      _ = ∑' γ : Γ, b γ := by
-          refine tsum_congr fun γ ↦ ?_
-          simp [b, indicator, mul_smul, mul_assoc, hC _ _ hγ₀]
-      _ = ∑' g : G, b g :=
-          tsum_subtype_eq_of_support_subset fun g hg ↦ hS (support_indicator_subset hg)
-      _ = ∑' s : S, β (s * (γ₀ * x)) := (tsum_subtype (S : Set G) _).symm
+      _ = ∑' γ : Γ, C.indicator (fun _ ↦ β (γ * x)) (γ • y) := by simp only [indicator_apply]
+      _ = ∑' s : S.subgroupOf Γ, β (↑((s : Γ) * γ₀) * x) :=
+          TauCeti.MulAction.tsum_indicator_smul_eq_tsum_subgroup hmem fun _ γ ↦ β (γ * x)
+      _ = ∑' s : S, β (s * (γ₀ * x)) := by
+          rw [← (Subgroup.subgroupOfEquivOfLe hS).toEquiv.tsum_eq]
+          simp [mul_assoc]
       _ = 1 := hβ _
   · simp [not_exists.1 (mt (hD y).2 hy)]
 

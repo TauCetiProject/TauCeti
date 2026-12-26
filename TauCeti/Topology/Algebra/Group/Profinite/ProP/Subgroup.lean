@@ -60,7 +60,7 @@ theorem _root_.Subgroup.isProP_iff_isPGroup_map_mk' (H : Subgroup G) :
   · intro himage
     rw [isProP_iff]
     intro V
-    obtain ⟨U, hUV⟩ := H.exists_openNormalSubgroup_comap_le V
+    obtain ⟨U, hUV⟩ := H.exists_openNormalSubgroup_comap_le V.toOpenSubgroup
     let f : H →* G ⧸ U.toSubgroup :=
       (QuotientGroup.mk' U.toSubgroup).domRestrict H
     have hfP : IsPGroup p f.range := by

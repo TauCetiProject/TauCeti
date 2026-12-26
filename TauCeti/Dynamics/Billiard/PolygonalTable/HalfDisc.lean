@@ -197,8 +197,8 @@ theorem exists_halfDisc {s : T.Side} {p : ℂ} (hp : p ∈ T.sideInterior s) :
       simp [this] at hwh
   have hsplit (c : ℝ) : ball p r ∩ {w | 0 < c * sideHeight s p w} ⊆ interior T.carrier ∨
       ball p r ∩ {w | 0 < c * sideHeight s p w} ⊆ T.carrierᶜ :=
-    IsPreconnected.subset_interior_or_subset_compl_of_isClosed
-      (convex_ball_inter_sideHeight_pos s p r c).isPreconnected T.isClosed_carrier (hdisj c)
+    (convex_ball_inter_sideHeight_pos s p r c).isPreconnected.subset_interior_or_subset_compl
+      (hdisj c)
   -- The two half-discs cannot lie on the same side of the frontier.
   have hball_carrier : ¬ (ball p r ∩ {w | 0 < 1 * sideHeight s p w} ⊆ interior T.carrier ∧
       ball p r ∩ {w | 0 < -1 * sideHeight s p w} ⊆ interior T.carrier) := by

@@ -16,6 +16,7 @@ import Mathlib.Topology.Separation.CountableSeparatingOn
 import TauCeti.Topology.MetricSpace.PiNat
 import TauCeti.MeasureTheory.Covering.DisjointCover
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
+import TauCeti.Topology.Algebra.InfiniteSum.Extend
 
 /-!
 # Integrated fiber cardinality and weighted fiber sums
@@ -42,9 +43,10 @@ The weights may take values in any additive commutative monoid equipped with a t
 For a weight `w : X → ℝ≥0∞` and a set `s`, the weighted fiber sum
 `y ↦ ∑' x : s ∩ f ⁻¹' {y}, w x` vanishes off `f '' s`
 (`MeasureTheory.support_tsum_fiber_subset_image`) and is additive over disjoint unions
-(`MeasureTheory.tsum_fiber_iUnion`). Two-sided comparisons between its integral and the integral
-of a density, known on every null-measurable subset of an open patch around each point of a
-Lindelöf set, glue to the whole set
+(`MeasureTheory.tsum_fiber_iUnion`). Over a set on which `f` restricts to a measurable embedding
+it is measurable (`MeasurableEmbedding.measurable_tsum_fiber_of_domRestrict`). Two-sided
+comparisons between its integral and the integral of a density, known on every null-measurable
+subset of an open patch around each point of a Lindelöf set, glue to the whole set
 (`MeasureTheory.tsum_fiber_comparison_of_forall_mem_exists_isOpen`).
 -/
 
@@ -266,6 +268,16 @@ theorem tsum_fiber_iUnion {ι : Type*} (f : X → Y) (w : X → ℝ≥0∞) (D :
     ∑' x : ↥((⋃ i, D i) ∩ f ⁻¹' {y}), w x = ∑' i, ∑' x : ↥(D i ∩ f ⁻¹' {y}), w x := by
   rw [iUnion_inter]
   exact tsum_iUnion fun _ _ _ _ h ↦ (hD h).mono inter_subset_left inter_subset_left
+
+/-- If `f` restricts to a measurable embedding of the set `D`, then the sums over the fibres of
+`f` in `D` of a measurable function `g : X → [0, ∞]` form a measurable function. -/
+theorem _root_.MeasurableEmbedding.measurable_tsum_fiber_of_domRestrict [MeasurableSpace X]
+    [MeasurableSpace Y] {f : X → Y} {D : Set X} (hf : MeasurableEmbedding (D.domRestrict f))
+    {g : X → ℝ≥0∞} (hg : Measurable g) :
+    Measurable fun y ↦ ∑' x : ↥(D ∩ f ⁻¹' {y}), g x := by
+  -- The fibre sum over `D` is `g` read on `f '' D` and extended by `0`.
+  rw [funext ((injOn_iff_injective.2 hf.injective).tsum_fiber_eq_extend g)]
+  exact hf.measurable_extend (hg.comp measurable_subtypeVal) measurable_zero
 
 /-- **Gluing two-sided comparisons of weighted fiber integrals.** If near every point of a
 null-measurable Lindelöf set `s` the weighted fiber integral of `f` and the integral of `J`

@@ -146,6 +146,13 @@ theorem vaddInvariantMeasure_iff_smulInvariantMeasure_multiplicative {β : Type*
   ⟨fun h => ⟨fun c _ hs => h.measure_preimage_vadd c.toAdd hs⟩,
     fun h => ⟨fun c _ hs => h.measure_preimage_smul (.ofAdd c) hs⟩⟩
 
+/-- A measure invariant under the additive action of `α` is invariant under the action of
+`Multiplicative α`, `ofAdd a • x = a +ᵥ x`. -/
+instance instSMulInvariantMeasureMultiplicative {β : Type*} [VAdd α β] [MeasurableSpace β]
+    {μ : Measure β} [h : VAddInvariantMeasure α β μ] :
+    SMulInvariantMeasure (Multiplicative α) β μ :=
+  vaddInvariantMeasure_iff_smulInvariantMeasure_multiplicative.1 h
+
 /-- A measure is ergodic under the additive action of `α` exactly when it is ergodic under the
 action of `Multiplicative α`, `ofAdd a • x = a +ᵥ x`. -/
 theorem ergodicVAdd_iff_ergodicSMul_multiplicative {β : Type*} [VAdd α β] [MeasurableSpace β]

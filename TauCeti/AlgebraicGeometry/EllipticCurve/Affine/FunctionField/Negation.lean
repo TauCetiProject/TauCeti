@@ -53,6 +53,24 @@ theorem negFunctionFieldEquiv_apply_apply (f : W.FunctionField) :
       rw [map_mul, AlgEquiv.mul_apply, negFunctionFieldEquiv]
     _ = f := by rw [hC, map_one, AlgEquiv.one_apply]
 
+/-- Negation squares to the identity automorphism of the function field. -/
+theorem negFunctionFieldEquiv_mul_self :
+    W.negFunctionFieldEquiv * W.negFunctionFieldEquiv = 1 := by
+  ext f
+  simp [AlgEquiv.mul_apply]
+
+/-- Negation fixes the generic `x`-coordinate. -/
+@[simp]
+theorem negFunctionFieldEquiv_genericX : W.negFunctionFieldEquiv W.genericX = W.genericX := by
+  rw [negFunctionFieldEquiv_apply, fieldPullback_negIsogeny_genericX]
+
+/-- Negation sends the generic `y`-coordinate to `-y - a₁x - a₃`. -/
+@[simp]
+theorem negFunctionFieldEquiv_genericY :
+    W.negFunctionFieldEquiv W.genericY =
+      (W⁄W.FunctionField).toAffine.negY W.genericX W.genericY := by
+  rw [negFunctionFieldEquiv_apply, fieldPullback_negIsogeny_genericY]
+
 /-- Pullback by negation moves the place of a rational point to the place of its negative. -/
 @[simp]
 theorem negFunctionFieldEquiv_smul_pointEquivDegreeOnePlace [W.IsElliptic]

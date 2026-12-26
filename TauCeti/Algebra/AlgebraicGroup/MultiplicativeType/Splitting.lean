@@ -6,11 +6,14 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.CharacterLattice
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Basic
 public import TauCeti.Algebra.HopfAlgebra.GroupLike.FiniteExtension
 public import TauCeti.Algebra.Bialgebra.GroupLike.PurelyInseparable
 public import TauCeti.Algebra.AlgebraicGroup.GroupAlgebra.Galois.Reconstruction
 public import Mathlib.FieldTheory.Galois.GaloisClosure
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.BaseChange
+import TauCeti.Algebra.Bialgebra.GroupLike.ScalarTower
 
 /-!
 # Finite Galois splitting fields for groups of multiplicative type
@@ -22,6 +25,9 @@ separable splitting field, whose normal closure is Galois. Neither perfectness n
 is required. The original coordinate Hopf algebra is recovered as the invariant group algebra
 of its characters over this splitting field.
 
+All geometric characters are defined over any splitting field, so the absolute Galois automorphisms
+fixing it act trivially on them (`TauCeti.CommHopfAlgCat.smul_eq_self_of_split`).
+
 ## References
 
 * J. S. Milne, *Algebraic Groups* (2017), §12.
@@ -32,9 +38,29 @@ public section
 open CategoryTheory
 open scoped TensorProduct
 
-namespace TauCeti.multiplicativeTypeCommHopfAlgProperty
+namespace TauCeti
 
 universe u
+
+/-- **The geometric characters of a group are fixed by the absolute Galois automorphisms fixing a
+splitting field**, a field over which the group is diagonalizable. -/
+theorem CommHopfAlgCat.smul_eq_self_of_split {k : Type u} [Field k]
+    {T : FiniteTypeCommHopfAlgCat.{u, u} k} {K : Type u} [Field K] [Algebra k K]
+    [Algebra K (AlgebraicClosure k)] [IsScalarTower k K (AlgebraicClosure k)]
+    (hT : DiagonalizableGroup.groupLikeSpannedProperty K
+      (FiniteTypeCommHopfAlgCat.baseChange (K := K) T))
+    {σ : Field.absoluteGaloisGroup k}
+    (hσ : ∀ a : K, σ • algebraMap K (AlgebraicClosure k) a = algebraMap K (AlgebraicClosure k) a)
+    (χ : CommHopfAlgCat.additiveCharacterGroup T.obj) : σ • χ = χ := by
+  apply Additive.toMul.injective
+  simp only [Field.absoluteGaloisGroup.smul_def] at hσ
+  rw [CommHopfAlgCat.toMul_smul, ← Field.absoluteGaloisGroup.toAlgEquiv.symm_apply_apply σ,
+    AlgEquiv.absoluteGaloisGroup_toAlgEquiv_symm_smul_groupLike]
+  exact GroupLike.smul_eq_self_of_span_eq_top
+    (Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.mp <|
+      (DiagonalizableGroup.groupLikeSpannedProperty_iff _ _).mp hT) hσ _
+
+namespace multiplicativeTypeCommHopfAlgProperty
 
 variable {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
 
@@ -67,12 +93,6 @@ theorem exists_finiteGalois_groupLikeSpanned_baseChange
   have hspanF : Submodule.span F
       (Set.range (_root_.GroupLike.val (R := F) (A := F ⊗[k] H))) = ⊤ :=
     hH.span_groupLike_separableClosure_eq_top
-  let _ := CommHopfAlgCat.geometricCharacterGroup_fg_of_multiplicativeType H hH
-  let _ : Group (_root_.GroupLike F (F ⊗[k] H)) :=
-    _root_.GroupLike.instGroup (R := F) (A := F ⊗[k] H)
-  let e := groupLikeScalarTowerEquiv (K := AlgebraicClosure k) hspanF
-  let _ : Group.FG (_root_.GroupLike F (F ⊗[k] H)) :=
-    Group.fg_of_surjective (f := e.symm.toMonoidHom) e.symm.surjective
   obtain ⟨E, hE, hspanE⟩ := exists_finiteDimensional_span_groupLike_eq_top hspanF
   let _ := hE
   let i : E →ₐ[k] AlgebraicClosure k := (IsScalarTower.toAlgHom k F _).comp E.val
@@ -129,4 +149,6 @@ theorem exists_finiteGalois_bialgEquiv_groupAlgebraInvariants
   convert (⟨GaloisDescent.characterGroupAlgebraInvariantsEquiv k L H h⟩ :
     Nonempty (H ≃ₐc[k] _)) using 0
 
-end TauCeti.multiplicativeTypeCommHopfAlgProperty
+end multiplicativeTypeCommHopfAlgProperty
+
+end TauCeti

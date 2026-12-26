@@ -1,0 +1,34 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.Basic
+import TauCeti.AlgebraicTopology.SimplicialSet.Op.Faces
+
+/-!
+# The right anodyne face of the triangle
+
+The inclusion of the long edge `02` into `Δ[2]` is right anodyne. It is the opposite of the left
+anodyne extension `SSet.leftAnodyneExtensions.δ_two_one`.
+-/
+
+public section
+
+universe u
+
+open CategoryTheory Simplicial
+
+namespace SSet.rightAnodyneExtensions
+
+/-- The inclusion of the long edge `02` into the standard triangle is right anodyne. -/
+lemma δ_two_one : rightAnodyneExtensions (stdSimplex.{u}.δ (1 : Fin 3)) := by
+  have hr : (Fin.rev 1 : Fin 3) = 1 := by decide
+  rw [← rightAnodyneExtensions.cancel_right_of_respectsIso _ (stdSimplex.opIso ⦋2⦌).inv,
+    stdSimplex.δ_comp_opIso_inv, rightAnodyneExtensions.cancel_left_of_respectsIso,
+    rightAnodyneExtensions_opFunctor_map_iff, hr]
+  exact leftAnodyneExtensions.δ_two_one
+
+end SSet.rightAnodyneExtensions

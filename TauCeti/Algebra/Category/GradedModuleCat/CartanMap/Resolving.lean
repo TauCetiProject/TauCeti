@@ -65,10 +65,8 @@ theorem gradedAdmitsFiniteProjectiveResolution_le_finiteModules :
     (fun {K Q X} hQ {i p zero} hconf _ => ?_) hM
   rw [gradedModuleCanonicalExactStructure, GradedExactStructure.abelian_toExactStructure,
     ExactStructure.abelian_conflation] at hconf
-  have : Module.Finite A Q := (gradedFiniteModules_iff.1
-    (gradedFiniteProjectiveModules_le_finiteModules Q hQ))
-  exact gradedFiniteModules_iff.2 <| Module.Finite.of_surjective p.hom
-    ((GradedModuleCat.epi_iff_surjective p).1 hconf.epi_g)
+  have : Epi p := hconf.epi_g
+  exact (gradedFiniteModules 𝒜).prop_of_epi p (gradedFiniteProjectiveModules_le_finiteModules Q hQ)
 
 /-- Restricting to finite graded modules does not change whether a finite graded module has a
 finite resolution by modules with finite projective underlying module. -/

@@ -14,9 +14,9 @@ public import Mathlib.Data.Set.Function
 /-!
 # Pointwise order and single-coordinate functions
 
-When zero is the bottom element in each coordinate, a single-coordinate function is below
-another function precisely when its value at the selected coordinate is below the other
-function's value there.
+A single-coordinate function is below a nonnegative function precisely when its value at the
+selected coordinate is below the other function's value there; when zero is the bottom element
+in each coordinate, this holds for every function.
 
 `MonotoneOn.abs_apply_sub_le` bounds the distance between two outputs of a monotone
 operator on families using the images of their pointwise maximum and minimum. This is the
@@ -31,14 +31,21 @@ public section
 
 namespace Pi
 
+/-- Compare a single-coordinate function to a nonnegative function by comparing their values at
+the selected coordinate. -/
+theorem single_le_iff_of_nonneg {ι : Type*} {α : ι → Type*} [DecidableEq ι]
+    [∀ i, LE (α i)] [∀ i, Zero (α i)] {i : ι} {a : α i} {f : ∀ j, α j} (hf : 0 ≤ f) :
+    Pi.single i a ≤ f ↔ a ≤ f i :=
+  (Function.forall_update_iff _ fun j z ↦ z ≤ f j).trans (and_iff_left fun j _ ↦ hf j)
+
 /-- Compare a single-coordinate function to another function by comparing their values at the
 selected coordinate, when zero is the bottom element in each coordinate. -/
 @[simp]
 theorem single_le_iff {ι : Type*} {α : ι → Type*} [DecidableEq ι]
-    [∀ i, Preorder (α i)] [∀ i, Zero (α i)] [∀ i, IsBotZeroClass (α i)]
+    [∀ i, LE (α i)] [∀ i, Zero (α i)] [∀ i, IsBotZeroClass (α i)]
     {i : ι} {a : α i} {f : ∀ j, α j} :
-    Pi.single i a ≤ f ↔ a ≤ f i := by
-  simp [Pi.single, update_le_iff]
+    Pi.single i a ≤ f ↔ a ≤ f i :=
+  single_le_iff_of_nonneg fun _ ↦ zero_le
 
 end Pi
 

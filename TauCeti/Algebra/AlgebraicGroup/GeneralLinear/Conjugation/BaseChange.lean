@@ -42,14 +42,8 @@ theorem genericMatrix_map_conjCoordinateIso_hom (P : GL (Fin n) R) :
         genericMatrix R n *
         ((GeneralLinearGroup.map (algebraMap R (coordinateHopfAlgebra R n)) P)⁻¹ :
           GL (Fin n) (coordinateHopfAlgebra R n)) := by
-  have h := pointsMulEquiv_toConv_comp_conjCoordinateIso P (coordinateHopfAlgebra R n)
-    (toConv (AlgHom.id R _))
-  rw [ofConv_toConv, AlgHom.id_comp] at h
-  have hG := map_genericMatrix_eq_coe_pointToGeneralLinear n
-    (AlgHom.id R (coordinateHopfAlgebra R n))
-  rw [AlgHom.coe_id, Matrix.map_id, ← pointsMulEquiv_apply] at hG
-  rw [← BialgHom.coe_toAlgHom, map_genericMatrix_eq_coe_pointToGeneralLinear,
-    ← pointsMulEquiv_apply, h, Units.val_mul, Units.val_mul, ← hG]
+  simpa only [AlgHom.id_comp, AlgHom.coe_id, Matrix.map_id, BialgHom.coe_toAlgHom] using
+    map_genericMatrix_comp_conjCoordinateIso P (AlgHom.id R (coordinateHopfAlgebra R n))
 
 /-- **Conjugation commutes with base change.** Along the base-change isomorphism
 `K ⊗[R] O(GLₙ, R) ≅ O(GLₙ, K)`, the scalar extension of the coordinate automorphism of conjugation

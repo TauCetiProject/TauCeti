@@ -51,6 +51,10 @@ lifting to characteristic zero.
 * `Representation.nonempty_linHom_leftRegular_asModule_linearEquiv`: the conjugation module
   `Hom_k(k[G], W)` is isomorphic to `k[G] ⊗[k] W`.
 * `Representation.instProjectiveAsModuleLinHom`: `Hom_k(V, W)` is a projective `k[G]`-module.
+* `Representation.linHom_trivial_eq_dual`: `Hom_k(V, k)`, for the trivial representation on `k`, is
+  the contragredient representation.
+* `Representation.instProjectiveAsModuleDual`: the contragredient representation of a finitely
+  generated projective representation is projective.
 * `Representation.instFiniteAsModuleLinHom`: `Hom_k(V, W)` is a finitely generated
   `k[G]`-module when `V` is finite projective and `W` is finite over `k`.
 * `Representation.natCard_linearMap_eq_natCard_invariants_linHom`: the `k[G]`-linear maps `M → S`
@@ -97,6 +101,11 @@ theorem dualTensorHomOfProjective_apply [Module.Finite k V] [Module.Projective k
   (rfl)
 
 end Equiv
+
+/-- The contragredient representation is `Hom_k(ρ, k)` for the trivial representation on `k`. -/
+theorem linHom_trivial_eq_dual (ρ : Representation k G V) : linHom ρ (trivial k G k) = ρ.dual := by
+  ext g f x
+  simp [dual_apply, Module.Dual.transpose_apply]
 
 variable (σ : Representation k G W)
 
@@ -187,6 +196,14 @@ instance instProjectiveAsModuleLinHom [Module.Finite k[G] ρ.asModule]
   have : Module.Projective k[G] (Fin n → (linHom (leftRegular k G) σ).asModule) :=
     .of_equiv' DFinsupp.linearEquivFunOnFintype
   exact .of_split i s h
+
+/-- **The contragredient of a projective representation is projective.** For a finite group `G`, if
+`ρ.asModule` is a finitely generated projective `k[G]`-module, then so is the module of `ρ.dual`,
+which is `Hom_k(V, k)` for the trivial representation on `k`. -/
+instance instProjectiveAsModuleDual [Module.Finite k[G] ρ.asModule]
+    [Module.Projective k[G] ρ.asModule] : Module.Projective k[G] ρ.dual.asModule := by
+  rw [← linHom_trivial_eq_dual]
+  infer_instance
 
 section Invariants
 

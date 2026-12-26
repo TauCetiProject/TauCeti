@@ -31,6 +31,9 @@ omitting types theorem, specialize to first-order logic.
 
 * `FirstOrder.Language.Fragment.mem_firstOrder_iff`: the members of the first-order image are
   exactly the images of finitary formulas.
+* `FirstOrder.Language.Fragment.iInf_notMem_firstOrder` and
+  `FirstOrder.Language.Fragment.iSup_notMem_firstOrder`: no countable conjunction or disjunction
+  is in the first-order image, even when all its components are.
 * `FirstOrder.Language.Fragment.formationClosed_firstOrder`: the first-order image is
   formation-closed.
 * `FirstOrder.Language.Fragment.FormationClosed.firstOrder_le` and
@@ -147,6 +150,18 @@ theorem mem_firstOrder_iff {n : ℕ} {φ : L.BoundedFormulaω Empty n} :
 theorem toOmega_mem_firstOrder {n : ℕ} (φ : L.BoundedFormula Empty n) :
     (⟨n, φ.toOmega⟩ : Σ n, L.BoundedFormulaω Empty n) ∈ firstOrder L :=
   ⟨φ, rfl⟩
+
+/-- No countable conjunction belongs to the first-order image, whatever its conjuncts. -/
+@[simp]
+theorem iInf_notMem_firstOrder {n : ℕ} (φs : ℕ → L.BoundedFormulaω Empty n) :
+    (⟨n, .iInf φs⟩ : Σ n, L.BoundedFormulaω Empty n) ∉ firstOrder L :=
+  fun ⟨χ, h⟩ => toInf_ne_iInf χ φs h
+
+/-- No countable disjunction belongs to the first-order image, whatever its disjuncts. -/
+@[simp]
+theorem iSup_notMem_firstOrder {n : ℕ} (φs : ℕ → L.BoundedFormulaω Empty n) :
+    (⟨n, .iSup φs⟩ : Σ n, L.BoundedFormulaω Empty n) ∉ firstOrder L :=
+  fun ⟨χ, h⟩ => toInf_ne_iSup χ φs h
 
 /-- The first-order image is formation-closed. -/
 theorem formationClosed_firstOrder : (firstOrder L).FormationClosed where

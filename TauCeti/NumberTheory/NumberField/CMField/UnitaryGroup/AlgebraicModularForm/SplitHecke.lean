@@ -31,8 +31,8 @@ If moreover `c(x)` is integral at `w`, the parahoric cosets `b` of `GL_n(𝒪_w)
 representatives `β_b` give the coset system `t(b) = c(x)_w⁻¹ β_b η_j`: the point of `(x, b)` is
 `c(x)` with its component at `w` replaced by `β_b η_j` (and the component at `conj w`
 accordingly). If `J` and the representative `c(origin(x, b))` are integral at `w`, then
-`(γ_{x,b})_w⁻¹ β_b η_j` is integral at `w`, that is `γ_{x,b}⁻¹ = g η_j⁻¹ β_b⁻¹` at `w` with
-`g ∈ GL_n(𝒪_w)`.
+`(γ_{x,b})_w⁻¹ β_b η_j` is integral at `w`, that is `γ_{x,b}⁻¹ = h η_j⁻¹ β_b⁻¹` at `w` with
+`h ∈ GL_n(𝒪_w)`.
 
 ## Main definitions
 
@@ -41,7 +41,7 @@ accordingly). If `J` and the representative `c(origin(x, b))` are integral at `w
   `TauCeti.FramedHermitianSpace.splitEdgeLevelPart`: the origin and chosen rational and level
   parts of an edge, characterised by `splitEdgeOrigin_def`, `splitEdgeRationalPart_def`,
   `splitEdgeLevelPart_def` and `rep_mul_ofSplitPlace_eq`.
-* `TauCeti.FramedHermitianSpace.splitEdgeOriginChange`: the change of basis `g ∈ GL_n(𝒪_w)` at the
+* `TauCeti.FramedHermitianSpace.splitEdgeOriginChange`: the change of basis `h ∈ GL_n(𝒪_w)` at the
   origin of an edge, characterised by `map_splitEdgeOriginChange`.
 
 ## Main results
@@ -52,11 +52,17 @@ accordingly). If `J` and the representative `c(origin(x, b))` are integral at `w
   over the parahoric cosets, with the points obtained by replacing the component at `w`.
 * `TauCeti.FramedHermitianSpace.proj_splitEdgeRationalPart_inv_mul_mem`: the rational part of an
   edge differs from the component at `w` of its point by a matrix integral at `w`.
+* `TauCeti.FramedHermitianSpace.map_splitEdgeOriginChange_mul_minusculeDiagLiftCompl_mul`,
+  `TauCeti.FramedHermitianSpace.map_mul_minusculeDiagLift_mul_splitEdgeOriginChange_inv`: if the
+  point of an edge is `g η_j` at `w` with `g ∈ GL_n(𝒪_w)`, then
+  `π γ_{x,b}⁻¹ = h · diag(1_j, ϖ 1_{n-j}) · g⁻¹` and `γ_{x,b} = g · diag(ϖ 1_j, 1_{n-j}) · h⁻¹`
+  at `w`, with `h` the change of basis at the origin.
 
 ## Attribution
 
 The statements follow `New.Columns.HeckeEdges.heckeSplit_apply_rep` and the structure
-`New.Columns.HeckeEdges` (with its fields `originBasisChange` and `rationalPart_inv`) in
+`New.Columns.HeckeEdges` (with its fields `originBasisChange` and `rationalPart_inv`), and the
+factorisation `hγ` of the rational part used in `New.Columns.smul_transpose_map_eq_letterMatrix`, in
 `grh/src/New/UpperBound/Divisibility/HeckeEdges.lean` of grh-lean (revision `72fead1`,
 Copyright 2026 Anthropic, PBC, released under the Apache 2.0 license). The proofs here are
 independent. There the representatives are integral at every place above a prime and the level is
@@ -157,6 +163,73 @@ theorem map_splitEdgeOriginChange
     (V.proj_splitEdgeRationalPart_inv_mul_mem J c hc hw x t b hco hJw)).choose_spec
 
 end Edge
+
+/-! ### The rational part of an edge at `w` -/
+
+section EdgeFactorization
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {n : ℕ} {s : Fin n → ℤˣ}
+  (V : FramedHermitianSpace E s) (J : Subgroup (finiteAdelicUnitaryGroup E (Fin n)))
+  (c : DoubleCoset.Quotient (V.finiteRationalPoints : Set (finiteAdelicUnitaryGroup E (Fin n)))
+    (J : Set (finiteAdelicUnitaryGroup E (Fin n))) → finiteAdelicUnitaryGroup E (Fin n))
+  (hc : ∀ q, DoubleCoset.mk V.finiteRationalPoints J (c q) = q)
+  {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ≠ w)
+  (x : DoubleCoset.Quotient (V.finiteRationalPoints : Set (finiteAdelicUnitaryGroup E (Fin n)))
+    (J : Set (finiteAdelicUnitaryGroup E (Fin n)))) {β : Type*}
+  (t : β → GL (Fin n) (w.adicCompletion E)) (b : β)
+  (hco : c (V.splitEdgeOrigin J c hw x t b) ∈ integralOn E (Fin n) {w})
+  (hJw : J ≤ integralOn E (Fin n) {w}) {ϖ : w.adicCompletionIntegers E}
+  {π : (w.adicCompletion E)ˣ}
+  (hπ : algebraMap (w.adicCompletionIntegers E) (w.adicCompletion E) ϖ = π)
+  (j : ℕ) (g : GL (Fin n) (w.adicCompletionIntegers E))
+  (ht : proj E (Fin n) w (c x) * t b =
+    GeneralLinearGroup.map (algebraMap _ _) g * minusculeDiag π n j)
+
+include hπ ht in
+/-- **The inverse rational part of an edge at `w`, scaled by `π`.** If the point of the edge
+`(x, b)` has component `g · η_j` at `w`, with `g ∈ GL_n(𝒪_w)` and `η_j = diag(π 1_j, 1_{n-j})`,
+then `π γ_{x,b}⁻¹ = h · diag(1_j, ϖ 1_{n-j}) · g⁻¹` at `w`, with `h` the change of basis at the
+origin of the edge: an integral factorisation with the complementary diagonal in the middle. -/
+theorem map_splitEdgeOriginChange_mul_minusculeDiagLiftCompl_mul :
+    ((V.splitEdgeOriginChange J c hc hw x t b hco hJw : Matrix (Fin n) (Fin n) _) *
+        minusculeDiagLiftCompl ϖ n j *
+          (↑g⁻¹ : Matrix (Fin n) (Fin n) (w.adicCompletionIntegers E))).map
+          (algebraMap _ (w.adicCompletion E)) =
+      (π : w.adicCompletion E) • (↑(proj E (Fin n) w (V.finiteRationalEmbedding
+        (V.splitEdgeRationalPart J c hc hw x t b)))⁻¹ : Matrix (Fin n) (Fin n) _) := by
+  have hG := V.map_splitEdgeOriginChange J c hc hw x t b hco hJw
+  rw [ht] at hG
+  -- `η_j` times the image of the complementary diagonal is `π`.
+  have hη' (M : Matrix (Fin n) (Fin n) (w.adicCompletion E)) :
+      M * (minusculeDiag π n j : Matrix (Fin n) (Fin n) (w.adicCompletion E)) *
+        (minusculeDiagLiftCompl ϖ n j).map (algebraMap _ _) = (π : w.adicCompletion E) • M := by
+    rw [Matrix.mul_assoc, minusculeDiag_mul_map_minusculeDiagLiftCompl hπ, Matrix.mul_smul,
+      Matrix.mul_one]
+  rw [Matrix.map_mul, Matrix.map_mul, ← GeneralLinearGroup.val_map_apply,
+    ← GeneralLinearGroup.val_map_apply, map_inv, hG]
+  simp only [Units.val_mul, ← Matrix.mul_assoc, hη']
+  rw [Matrix.smul_mul, Matrix.mul_assoc, Units.mul_inv, Matrix.mul_one]
+
+include hπ ht in
+/-- **The rational part of an edge at `w`.** If the point of the edge `(x, b)` has component
+`g · η_j` at `w`, with `g ∈ GL_n(𝒪_w)`, then `γ_{x,b} = g · diag(ϖ 1_j, 1_{n-j}) · h⁻¹` at `w`,
+with `h` the change of basis at the origin of the edge. -/
+theorem map_mul_minusculeDiagLift_mul_splitEdgeOriginChange_inv :
+    ((g : Matrix (Fin n) (Fin n) (w.adicCompletionIntegers E)) * minusculeDiagLift ϖ n j *
+        (↑(V.splitEdgeOriginChange J c hc hw x t b hco hJw)⁻¹ :
+          Matrix (Fin n) (Fin n) (w.adicCompletionIntegers E))).map
+          (algebraMap _ (w.adicCompletion E)) =
+      (proj E (Fin n) w (V.finiteRationalEmbedding
+        (V.splitEdgeRationalPart J c hc hw x t b)) : Matrix (Fin n) (Fin n) _) := by
+  have hG := V.map_splitEdgeOriginChange J c hc hw x t b hco hJw
+  rw [ht] at hG
+  rw [Matrix.map_mul, Matrix.map_mul, ← GeneralLinearGroup.val_map_apply,
+    map_minusculeDiagLift hπ, ← GeneralLinearGroup.val_map_apply, map_inv, hG, ← Units.val_mul,
+    ← Units.val_mul]
+  congr 1
+  group
+
+end EdgeFactorization
 
 /-! ### The split Hecke operator at a class representative -/
 

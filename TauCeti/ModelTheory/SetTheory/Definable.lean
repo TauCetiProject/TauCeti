@@ -32,9 +32,9 @@ Closure under separation, unions, unordered pairs and Kuratowski ordered pairs n
 Separation schema, with Union or Pairing; it is proved under these hypotheses first.
 
 The atomic definable sets are those given by membership, by inclusion, by the equations
-`z = ⟨x, y⟩` and `w = ⟨x, ⟨y, z⟩⟩` and by the conditions `⟨x, y⟩ ∈ r` and `⟨x, ⟨y, z⟩⟩ ∈ r`;
-all but membership are definable over a transitive set because their formulas are absolute for
-it. Further definable sets are built from these with Mathlib's closure lemmas for
+`z = {x, y}`, `z = ⟨x, y⟩` and `w = ⟨x, ⟨y, z⟩⟩` and by the conditions `⟨x, y⟩ ∈ r` and
+`⟨x, ⟨y, z⟩⟩ ∈ r`; all but membership are definable over a transitive set because their formulas
+are absolute for it. Further definable sets are built from these with Mathlib's closure lemmas for
 `Set.Definable` and the quantifier lemmas of `TauCeti.ModelTheory.Definability.Basic`.
 
 These closure properties are how a construction carried out in the universe of sets is shown to
@@ -44,7 +44,8 @@ its result.
 ## Main declarations
 
 * `ZFSet.definable_mem`, `ZFSet.IsTransitive.definable_subset`,
-  `ZFSet.IsTransitive.definable_eq_pair`, `ZFSet.IsTransitive.definable_pair_mem`,
+  `ZFSet.IsTransitive.definable_eq_insert_singleton`, `ZFSet.IsTransitive.definable_eq_pair`,
+  `ZFSet.IsTransitive.definable_pair_mem`,
   `ZFSet.IsTransitive.definable_eq_pair_pair`, `ZFSet.IsTransitive.definable_pair_pair_mem`: the
   atomic definable sets.
 * `ZFSet.definable_mem_const`: membership in a fixed element of `M` is definable.
@@ -114,6 +115,16 @@ theorem IsTransitive.definable_eq_pair (hM : M.IsTransitive) (A : Set M) (i j k 
     (Set.empty_subset A)
   ext v
   simp [Formula.realize_relabel, hM.realize_pairFormula]
+
+/-- In a transitive set `M`, the equation `z = {x, y}` between entries of a tuple of elements of
+`M` is definable over `M`. -/
+theorem IsTransitive.definable_eq_insert_singleton (hM : M.IsTransitive) (A : Set M) (i j k : α) :
+    A.Definable Language.set
+      {v : α → M | (v k : ZFSet.{u}) = {(v i : ZFSet.{u}), (v j : ZFSet.{u})}} := by
+  refine (Set.empty_definable_iff.2 ⟨set.upairFormula.relabel ![i, j, k], ?_⟩).mono
+    (Set.empty_subset A)
+  ext v
+  simp [Formula.realize_relabel, hM.realize_upairFormula]
 
 /-- In a transitive set `M`, the condition `⟨x, y⟩ ∈ r` between entries of a tuple of elements of
 `M` is definable over `M`. -/

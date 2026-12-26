@@ -86,8 +86,7 @@ private theorem isAffine_of_isNormalScheme_of_not_isProper [IsNormalScheme X]
     have : IsIso φ := isIso_of_isOpenImmersion_of_opensRange_eq_top φ htop
     rw [← comp_over (f := φ) (S := Spec (.of k))]
     infer_instance
-  have : IsAffine φ.opensRange := twoChartModel.isAffineOpen_of_ne_top hxt hne
-  exact .of_isIso φ.isoOpensRange.hom
+  exact φ.isAffine_of_isAffineOpen_opensRange (twoChartModel.isAffineOpen_of_ne_top hxt hne)
 
 /-- **A curve which is not proper is affine**: an integral scheme of dimension at most one,
 separated and locally of finite type over a field `k`, which is not proper over `k`, is affine.

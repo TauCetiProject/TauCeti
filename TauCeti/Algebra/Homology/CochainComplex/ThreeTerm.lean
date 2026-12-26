@@ -209,7 +209,7 @@ private noncomputable def threeTermHomotopyHom (h₁ : S.X₂ ⟶ T.X₁) (h₂ 
 `h₁ : S.X₂ ⟶ T.X₁` and `h₂ : S.X₃ ⟶ T.X₂` with `φ - χ = d h + h d` in each of the three degrees. -/
 noncomputable def threeTermHomotopy {φ χ : S ⟶ T} (h₁ : S.X₂ ⟶ T.X₁) (h₂ : S.X₃ ⟶ T.X₂)
     (comm₁ : φ.τ₁ = S.f ≫ h₁ + χ.τ₁) (comm₂ : φ.τ₂ = S.g ≫ h₂ + h₁ ≫ T.f + χ.τ₂)
-    (comm₃ : φ.τ₃ = h₂ ≫ T.g + χ.τ₃) : 
+    (comm₃ : φ.τ₃ = h₂ ≫ T.g + χ.τ₃) :
     _root_.Homotopy (threeTermMap φ) (threeTermMap χ) where
   hom := threeTermHomotopyHom h₁ h₂
   zero i j hij := by

@@ -241,14 +241,8 @@ factors `1 - λ X` over the characteristic roots `λ` of `A`, counted with algeb
 multiplicity. -/
 theorem charpolyRev_eq_prod_roots_charpoly_of_splits (hA : A.charpoly.Splits) :
     A.charpolyRev = (A.charpoly.roots.map fun μ ↦ 1 - C μ * X).prod := by
-  -- `det (1 - X A)` is the reverse of `χ_A = ∏ (X - λ)`, and reversal is multiplicative.
-  rw [← reverse_charpoly, hA.eq_prod_roots_of_monic A.charpoly_monic,
-    reverse_multiset_prod_of_monic fun q hq ↦ by
-      obtain ⟨μ, -, rfl⟩ := Multiset.mem_map.1 hq
-      exact monic_X_sub_C μ,
-    Multiset.map_map, roots_multiset_prod_X_sub_C]
-  simpa using congrArg Multiset.prod (Multiset.map_congr rfl fun μ _ ↦ by
-    simpa using reverse_X_pow_sub_C 1 μ)
+  rw [← reverse_charpoly, hA.reverse_eq_C_mul_prod_roots, A.charpoly_monic.leadingCoeff, C_1,
+    one_mul]
 
 /-- **Vieta's formula for `det (1 - X A)`.** If the characteristic polynomial of `A` splits, the
 `r`-th coefficient of `det (1 - X A)` is `(-1) ^ r` times the `r`-th elementary symmetric function
@@ -411,6 +405,16 @@ theorem isRoot_charpoly_map_rootEnumeration {φ : R →+* K} {A : Matrix n n R}
   have h := (isRootEnumeration_rootEnumeration_charpoly_map hs).aeval_eq_zero i
   rw [charpoly_map]
   simpa [Polynomial.aeval_def] using h
+
+/-- When the image under `φ` of the characteristic polynomial of `A` splits, the numbered roots
+`Polynomial.rootEnumeration` of that image are exactly the roots of the characteristic polynomial of
+`A.map φ`. -/
+theorem mem_range_rootEnumeration_charpoly_map_iff {φ : R →+* K} {A : Matrix n n R}
+    (hs : (A.charpoly.map φ).Splits) {r : K} :
+    r ∈ Set.range ((A.charpoly.map φ).rootEnumeration K n) ↔ (A.map φ).charpoly.IsRoot r := by
+  rw [(isRootEnumeration_rootEnumeration_charpoly_map hs).range_eq_rootSet,
+    mem_rootSet_of_ne ((charpoly_monic A).map φ).ne_zero, coe_aeval_eq_eval, charpoly_map,
+    IsRoot.def]
 
 /-- **Invertibility of `p(A)`, read on the roots.** For a ring homomorphism `φ` from a field to a
 field in which the image under `φ` of the characteristic polynomial of `A` splits, `p(A)` is

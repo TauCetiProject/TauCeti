@@ -318,6 +318,15 @@ theorem isLevelConsistent_iff_levelPathProduct_eq_one (k : ℕ) :
       (ν := fun j : D.active k => h.realCharacter (D.wall j).normal)
       (hcomm := D.commute_projection_of_affineSpan_eq k))
 
+/-- Every directed diagram is consistent at order zero, where the truncated group is trivial
+because every degree is positive. -/
+@[simp]
+theorem isLevelConsistent_zero : D.IsLevelConsistent 0 := fun _ _ _ _ =>
+  -- The tower object at order zero is the BCH group of the trivial truncation
+  -- (`PositiveDegrees.bchTower_obj`), so its logarithm is injective into a subsingleton.
+  (BCHGroup.log (L := d.truncatedLie (fun n => (ℒ n).restrictScalars ℚ) 0)).injective
+    (Subsingleton.elim _ _)
+
 /-- A directed diagram is consistent if it is consistent at every order. -/
 def IsConsistent : Prop := ∀ k, D.IsLevelConsistent k
 

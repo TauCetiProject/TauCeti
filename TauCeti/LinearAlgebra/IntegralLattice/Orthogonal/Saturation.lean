@@ -50,6 +50,14 @@ universe u
 
 variable {V : Type u} [AddCommGroup V] [Module ℚ V]
 
+/-- The orthogonal complement of any integral submodule embeds primitively. -/
+theorem isPrimitiveEmbedding_restrictMap_orthogonal (L : IntegralLattice V)
+    (S : Submodule ℤ L) :
+    IsPrimitiveEmbedding (L.restrict (L.integralForm.orthogonal S)) L
+      (L.restrictMap (L.integralForm.orthogonal S)) :=
+  isPrimitiveEmbedding_restrictMap L _ (isClosed_saturation_nonZeroDivisors_iff.mpr
+    inferInstance)
+
 /-- The rational image of `S^⊥` equals the orthogonal complement of the rational image of `S`. -/
 theorem range_restrictMap_orthogonal (L : IntegralLattice V) (S : Submodule ℤ L) :
     LinearMap.range (L.restrictMap (L.integralForm.orthogonal S)) =

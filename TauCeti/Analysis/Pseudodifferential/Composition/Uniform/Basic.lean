@@ -15,9 +15,7 @@ import TauCeti.Analysis.Pseudodifferential.Composition.Quantization
 import TauCeti.Analysis.Pseudodifferential.LatticeDecomposition
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Pseudodifferential.OutputSupport.Basic
-import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Basic
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Bounds
-import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 
 /-!
 # Composition of symbols with uniform estimates
@@ -103,7 +101,7 @@ public section
 noncomputable section
 
 open MeasureTheory Real FourierTransform Metric
-open scoped ContDiff RealInnerProductSpace SchwartzMap Topology
+open scoped ContDiff RealInnerProductSpace SchwartzMap
 
 namespace TauCeti
 
@@ -123,56 +121,17 @@ of order `m'` with estimates uniform in the position and `c` is a ball family of
 `‖∫ sharpIntegrand p cᵢ s (x, ξ) η dη‖ ≤ C ⟨ξ⟩ ^ (m' + m)` with `C` independent of `i`, of `x` and
 of the frequency scaling `|s| ≤ R`. -/
 private theorem IsBallFamily.exists_norm_integral_sharpIntegrand_le {p : Symbol n W U m'}
-    (hp : p.IsUniform) {c : ι → Symbol n V W m} (hc : IsBallFamily z r c) {R : ℝ} (hR : 1 ≤ R) :
+    (hp : p.IsUniform) {c : ι → Symbol n V W m} (hc : IsBallFamily z r c) (R : ℝ) :
     ∃ C, 0 ≤ C ∧ ∀ i, ∀ s : ℝ, |s| ≤ R → ∀ x ξ,
       ‖∫ η, sharpIntegrand p (c i) s (x, ξ) η‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m' + m) / 2) := by
   obtain ⟨Cp, hCp0, hCp⟩ := hp.exists_bound_coefficient
-  obtain ⟨D, hD⟩ := hc.exists_norm_fourier_le_rpow (|m'| + n + 1)
+  obtain ⟨D, hD⟩ := hc.exists_norm_fourier_le_rpow ((n : ℝ) + 1 + |m'|)
   set I := ∫ η : CoordinateSpace n, (1 + ‖η‖ ^ 2) ^ (-((n : ℝ) + 1) / 2)
-  have hI : 0 ≤ I := integral_nonneg fun η ↦ by positivity
-  set K := Cp * 2 ^ (|m'| / 2) * R ^ |m'| * max D 0
-  have hK : 0 ≤ K := by have := zero_le_one.trans hR; positivity
-  refine ⟨K * I, mul_nonneg hK hI, fun i s hs x ξ ↦ ?_⟩
-  have hbound (η : CoordinateSpace n) : ‖sharpIntegrand p (c i) s (x, ξ) η‖ ≤
-      K * (1 + ‖ξ‖ ^ 2) ^ ((m' + m) / 2) * (1 + ‖η‖ ^ 2) ^ (-((n : ℝ) + 1) / 2) := by
-    rw [sharpIntegrand_apply, norm_smul, Circle.norm_coe, one_mul]
-    refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
-    have hshift : (1 + ‖ξ + s • η‖ ^ 2) ^ (m' / 2) ≤
-        2 ^ (|m'| / 2) * R ^ |m'| * (1 + ‖ξ‖ ^ 2) ^ (m' / 2) * (1 + ‖η‖ ^ 2) ^ (|m'| / 2) := by
-      refine (one_add_norm_add_sq_rpow_le_mul m' ξ (s • η)).trans ?_
-      have hsη : (1 + ‖s • η‖ ^ 2) ^ (|m'| / 2) ≤ R ^ |m'| * (1 + ‖η‖ ^ 2) ^ (|m'| / 2) := by
-        have hle : ‖s • η‖ ≤ ‖R • η‖ := by
-          rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_of_nonneg (zero_le_one.trans hR)]
-          gcongr
-        refine (Real.rpow_le_rpow (by positivity)
-          (show 1 + ‖s • η‖ ^ 2 ≤ 1 + ‖R • η‖ ^ 2 by gcongr) (by positivity)).trans ?_
-        simpa only [abs_abs] using one_add_norm_smul_sq_rpow_le hR |m'| η
-      calc 2 ^ (|m'| / 2) * (1 + ‖ξ‖ ^ 2) ^ (m' / 2) * (1 + ‖s • η‖ ^ 2) ^ (|m'| / 2)
-          ≤ 2 ^ (|m'| / 2) * (1 + ‖ξ‖ ^ 2) ^ (m' / 2) *
-              (R ^ |m'| * (1 + ‖η‖ ^ 2) ^ (|m'| / 2)) := by gcongr
-        _ = _ := by ring
-    have hξ : (1 + ‖ξ‖ ^ 2) ^ (m' / 2) * (1 + ‖ξ‖ ^ 2) ^ (m / 2) =
-        (1 + ‖ξ‖ ^ 2) ^ ((m' + m) / 2) := by
-      rw [← Real.rpow_add (by positivity)]
-      ring_nf
-    have hη : (1 + ‖η‖ ^ 2) ^ (|m'| / 2) * (1 + ‖η‖ ^ 2) ^ (-(|m'| + n + 1) / 2) =
-        (1 + ‖η‖ ^ 2) ^ (-((n : ℝ) + 1) / 2) := by
-      rw [← Real.rpow_add (by positivity)]
-      ring_nf
-    calc ‖p.coefficient (x, ξ + s • η)‖ * ‖𝓕 (fun y ↦ (c i).coefficient (y, ξ)) η‖
-        ≤ (Cp * (2 ^ (|m'| / 2) * R ^ |m'| * (1 + ‖ξ‖ ^ 2) ^ (m' / 2) *
-            (1 + ‖η‖ ^ 2) ^ (|m'| / 2))) *
-          (max D 0 * (1 + ‖ξ‖ ^ 2) ^ (m / 2) * (1 + ‖η‖ ^ 2) ^ (-(|m'| + n + 1) / 2)) := by
-          gcongr
-          · exact (hCp x _).trans (mul_le_mul_of_nonneg_left hshift hCp0)
-          · exact (hD i η ξ).trans (by gcongr; exact le_max_left _ _)
-      _ = K * ((1 + ‖ξ‖ ^ 2) ^ (m' / 2) * (1 + ‖ξ‖ ^ 2) ^ (m / 2)) *
-          ((1 + ‖η‖ ^ 2) ^ (|m'| / 2) * (1 + ‖η‖ ^ 2) ^ (-(|m'| + n + 1) / 2)) := by ring
-      _ = _ := by rw [hξ, hη]
-  refine (norm_integral_le_of_norm_le (integrable_one_add_norm_sq_rpow_neg_succ_div_two.const_mul
-    (K * (1 + ‖ξ‖ ^ 2) ^ ((m' + m) / 2))) (.of_forall hbound)).trans_eq ?_
-  rw [integral_const_mul]
-  ring
+  have : 0 ≤ I := integral_nonneg fun η ↦ by positivity
+  refine ⟨Cp * 2 ^ (|m'| / 2) * (1 + R ^ 2) ^ (|m'| / 2) * max D 0 * I, by positivity,
+    fun i s hs x ξ ↦ ?_⟩
+  exact norm_integral_sharpIntegrand_le_of_le hs (hCp x)
+    fun η ↦ (hD i η ξ).trans (by gcongr; exact le_max_left _ _)
 
 /-- **The composition symbol is bounded uniformly in the family.** If `p` is a symbol of order `m'`
 with estimates uniform in the position and `c` is a ball family of order `m`, then
@@ -181,8 +140,7 @@ private theorem IsBallFamily.exists_norm_sharp_le {p : Symbol n W U m'} (hp : p.
     {c : ι → Symbol n V W m} (hc : IsBallFamily z r c) :
     ∃ C, ∀ i x ξ, ‖(p.sharp (c i) (hc.hasCompactSpatialSupport i)).coefficient (x, ξ)‖ ≤
       C * (1 + ‖ξ‖ ^ 2) ^ ((m' + m) / 2) := by
-  obtain ⟨C, -, hC⟩ := hc.exists_norm_integral_sharpIntegrand_le hp (R := 2 * π)
-    (by linarith [Real.two_le_pi])
+  obtain ⟨C, -, hC⟩ := hc.exists_norm_integral_sharpIntegrand_le hp (2 * π)
   refine ⟨C, fun i x ξ ↦ ?_⟩
   simpa only [coefficient_sharp, sharpIntegrand_apply] using
     hC i (2 * π) (abs_of_pos Real.two_pi_pos).le x ξ
@@ -378,78 +336,31 @@ private theorem IsBallFamily.exists_norm_mixedDeriv_sharpRemainder_le_rpow {p : 
   hp.exists_norm_mixedDeriv_sharpRemainder_le (fun c ↦ IsBallFamily z r c)
     (fun hc i ↦ hc.hasCompactSpatialSupport i) (fun hc j ↦ hc.map_spatialDeriv j)
     (fun hc j ↦ hc.map_frequencyDeriv j)
-    (fun ha hc ↦ hc.exists_norm_integral_sharpIntegrand_le ha (by linarith [Real.two_le_pi]))
+    (fun ha hc ↦ hc.exists_norm_integral_sharpIntegrand_le ha (4 * π))
     hc N α β
-
-/-- **Decay of the composition away from the centres, at every order.** Outside the closed ball
-of radius `r` about `zᵢ`, the mixed derivatives of `p # cᵢ` satisfy
-`‖x - zᵢ‖ ^ (2n) ‖∂ₓ^α ∂_ξ^β (p # cᵢ)(x, ξ)‖ ≤ C ⟨ξ⟩ ^ (m' + m - N - |β|)` for every `N`,
-uniformly in `i`. There `p # cᵢ` agrees with the remainder after `2N` terms, of order
-`m' + m - 2N`, and it decays like `‖x - zᵢ‖ ^ (-4n) ⟨ξ⟩ ^ (m' + m - |β|)`; the bound is the
-geometric mean of these two. -/
-private theorem IsBallFamily.exists_norm_sub_pow_mul_norm_mixedDeriv_sharp_le_of_lt
-    {p : Symbol n W U m'} (hp : p.IsUniform) {c : ι → Symbol n V W m} (hc : IsBallFamily z r c)
-    (N : ℕ) (α β : List (Fin n)) :
-    ∃ C, 0 ≤ C ∧ ∀ i x ξ, r < dist x (z i) → ‖x - z i‖ ^ (2 * n) *
-      ‖mixedDeriv α β (p.sharp (c i) (hc.hasCompactSpatialSupport i)).coefficient x ξ‖ ≤
-        C * (1 + ‖ξ‖ ^ 2) ^ ((m' + m - N - β.length) / 2) := by
-  obtain ⟨B, hB0, hB⟩ := hc.exists_norm_mixedDeriv_sharpRemainder_le_rpow hp (2 * N) α β
-  obtain ⟨A, hA0, hA⟩ :=
-    IsBallFamily.exists_norm_sub_pow_mul_norm_mixedDeriv_sharp_le (2 * n) α β hp hc
-  refine ⟨√(A * B), Real.sqrt_nonneg _, fun i x ξ hx ↦ ?_⟩
-  set F := ‖mixedDeriv α β (p.sharp (c i) (hc.hasCompactSpatialSupport i)).coefficient x ξ‖
-  set w := (1 + ‖ξ‖ ^ 2) ^ ((m' + m - N - β.length) / 2)
-  have hFB : F ≤ B * (1 + ‖ξ‖ ^ 2) ^ ((m' + m - ((2 * N : ℕ) : ℝ) - β.length) / 2) := by
-    simpa only [F, hc.mixedDeriv_sharpRemainder_eq _ _ _ hx] using hB i x ξ
-  have hw : (1 + ‖ξ‖ ^ 2) ^ ((m' + m - β.length) / 2) *
-      (1 + ‖ξ‖ ^ 2) ^ ((m' + m - ((2 * N : ℕ) : ℝ) - β.length) / 2) = w * w := by
-    rw [← Real.rpow_add (by positivity), ← Real.rpow_add (by positivity)]
-    congr 1
-    push_cast
-    ring
-  have hsq : (‖x - z i‖ ^ (2 * n) * F) ^ 2 ≤ (√(A * B) * w) ^ 2 := by
-    calc (‖x - z i‖ ^ (2 * n) * F) ^ 2 = (‖x - z i‖ ^ (2 * (2 * n)) * F) * F := by ring
-      _ ≤ (A * (1 + ‖ξ‖ ^ 2) ^ ((m' + m - β.length) / 2)) *
-          (B * (1 + ‖ξ‖ ^ 2) ^ ((m' + m - ((2 * N : ℕ) : ℝ) - β.length) / 2)) :=
-        mul_le_mul (hA i x ξ) hFB (norm_nonneg _) (by positivity)
-      _ = (√(A * B) * w) ^ 2 := by
-        rw [mul_pow, Real.sq_sqrt (mul_nonneg hA0 hB0), pow_two w, ← hw]
-        ring
-  exact (pow_le_pow_iff_left₀ (by positivity) (by positivity) two_ne_zero).1 hsq
 
 /-- **The remainders decay away from the centres.** If `p` is a symbol of order `m'` with estimates
 uniform in the position and `c` is a ball family of order `m`, every mixed derivative
 `∂ₓ^α ∂_ξ^β` of the remainder `p # cᵢ - ∑_{k < N} sharpTerm p cᵢ k` is bounded by
-`C (1 + ‖x - zᵢ‖²) ^ (-n) ⟨ξ⟩ ^ (m' + m - N - |β|)`, with `C` independent of `i`: near the centre
-by the uniform remainder estimate, and away from it, where the remainder is `p # cᵢ`, by
-`IsBallFamily.exists_norm_sub_pow_mul_norm_mixedDeriv_sharp_le_of_lt`. -/
+`C (1 + ‖x - zᵢ‖²) ^ (-n) ⟨ξ⟩ ^ (m' + m - N - |β|)`, with `C` independent of `i`. Outside the closed
+ball of radius `r` about `zᵢ` the remainder is `p # cᵢ` for every number of terms, so it is bounded
+both by the remainder estimate of order `m' + m - 2N` and by the decay
+`‖x - zᵢ‖ ^ (-4n) ⟨ξ⟩ ^ (m' + m - |β|)`, and their geometric mean gives the bound. -/
 private theorem IsBallFamily.exists_norm_mixedDeriv_sharpRemainder_le {p : Symbol n W U m'}
     (hp : p.IsUniform) {c : ι → Symbol n V W m} (hc : IsBallFamily z r c) (N : ℕ)
     (α β : List (Fin n)) :
     ∃ C, 0 ≤ C ∧ ∀ i x ξ,
       ‖mixedDeriv α β (p.sharpRemainder (c i) (hc.hasCompactSpatialSupport i) N).coefficient x ξ‖ ≤
         C * ((1 + ‖x - z i‖ ^ 2) ^ n)⁻¹ * (1 + ‖ξ‖ ^ 2) ^ ((m' + m - N - β.length) / 2) := by
-  obtain ⟨B, hB0, hB⟩ := hc.exists_norm_mixedDeriv_sharpRemainder_le_rpow hp N α β
-  obtain ⟨A, hA0, hA⟩ := hc.exists_norm_sub_pow_mul_norm_mixedDeriv_sharp_le_of_lt hp N α β
-  refine ⟨2 ^ (n - 1) * (B + (|r| ^ (2 * n) * B + A)), by positivity, fun i x ξ ↦ ?_⟩
-  set F := ‖mixedDeriv α β (p.sharpRemainder (c i) (hc.hasCompactSpatialSupport i) N).coefficient
-    x ξ‖
-  set w := (1 + ‖ξ‖ ^ 2) ^ ((m' + m - N - β.length) / 2)
-  have h₁ : ‖x - z i‖ ^ (2 * n) * F ≤ (|r| ^ (2 * n) * B + A) * w := by
-    rcases le_or_gt (dist x (z i)) r with hx | hx
-    · have hxr : ‖x - z i‖ ^ (2 * n) ≤ |r| ^ (2 * n) :=
-        pow_le_pow_left₀ (norm_nonneg _) ((dist_eq_norm x (z i) ▸ hx).trans (le_abs_self r)) _
-      calc ‖x - z i‖ ^ (2 * n) * F ≤ |r| ^ (2 * n) * (B * w) :=
-            mul_le_mul hxr (hB i x ξ) (norm_nonneg _) (by positivity)
-        _ ≤ (|r| ^ (2 * n) * B + A) * w := by
-            rw [← mul_assoc, add_mul]
-            exact le_add_of_nonneg_right (by positivity)
-    · calc ‖x - z i‖ ^ (2 * n) * F ≤ A * w := by
-            simpa only [F, hc.mixedDeriv_sharpRemainder_eq _ _ _ hx] using hA i x ξ hx
-        _ ≤ (|r| ^ (2 * n) * B + A) * w :=
-            mul_le_mul_of_nonneg_right (le_add_of_nonneg_left (by positivity)) (by positivity)
-  exact (Real.le_mul_one_add_sq_pow_inv ‖x - z i‖ (norm_nonneg _) (hB i x ξ) h₁).trans_eq
-    (by ring)
+  obtain ⟨D, -, hD⟩ :=
+    IsBallFamily.exists_norm_sub_pow_mul_norm_mixedDeriv_sharp_le (2 * n) α β hp hc
+  obtain ⟨B, -, hB⟩ := hc.exists_norm_mixedDeriv_sharpRemainder_le_rpow hp (2 * N) α β
+  exact exists_norm_le_mul_one_add_sq_pow_inv_of_lt N β.length
+    (hc.exists_norm_mixedDeriv_sharpRemainder_le_rpow hp N α β) ⟨D, fun i x ξ _ ↦ hD i x ξ⟩
+    ⟨B, fun i x ξ hx ↦ by
+      rw [← hc.mixedDeriv_sharpRemainder_eq (2 * N) α β hx ξ]
+      exact hB i x ξ⟩
+    fun _ _ ξ hx ↦ hc.mixedDeriv_sharpRemainder_eq N α β hx ξ
 
 end Sharp
 
@@ -458,25 +369,6 @@ end Sharp
 section Composition
 
 variable [CompleteSpace V] [CompleteSpace W] [CompleteSpace U]
-
-/-- The lattice piece `χ(x - j) a(x, ξ)` of a symbol `a`, cut off by the integer translate of the
-bump `χ = TauCeti.latticeBump n` centred at the lattice point `j ∈ ℤⁿ`. -/
-private def latticePiece (a : Symbol n V W m) (j : Fin n → ℤ) : Symbol n V W m :=
-  smulLeft (Complex.ofRealCLM.contDiff.comp (contDiff_latticeBump_sub j)) a
-
-omit [CompleteSpace V] [CompleteSpace W] [CompleteSpace U] in
-private theorem coefficient_latticePiece (a : Symbol n V W m) (j : Fin n → ℤ)
-    (q : CoordinateSpace n × CoordinateSpace n) :
-    (latticePiece a j).coefficient q =
-      latticeBump n (q.1 - latticePoint j) • a.coefficient q := by
-  rw [latticePiece, coefficient_smulLeft_ofReal]
-
-omit [CompleteSpace V] [CompleteSpace W] [CompleteSpace U] in
-/-- The lattice pieces of a uniform symbol `a` form a ball family centred at the lattice points,
-with radius `√n`. -/
-private theorem isBallFamily_latticePiece {a : Symbol n V W m} (ha : a.IsUniform) :
-    IsBallFamily (fun j : Fin n → ℤ ↦ latticePoint j) √n (latticePiece a) :=
-  isBallFamily_smulLeft_latticeBump ha
 
 omit [CompleteSpace V] in
 /-- The quantization of `p # (χ(· - j) a)` is `Op(p)` applied to `χ(· - j) Op(a) u`. -/
@@ -490,7 +382,7 @@ private theorem quantizeSchwartzValue_sharp_latticePiece (p : Symbol n W U m')
   rw [quantizeSchwartzValue_sharp_eq_quantizeSchwartzValue]
   congr 1
   ext y
-  simp [latticePiece, quantizeSchwartzValue_smulLeft,
+  simp [latticePiece_def, quantizeSchwartzValue_smulLeft,
     SchwartzMap.smulLeftCLM_apply_apply (hasTemperateGrowth_latticeBump_sub j),
     quantizeUniformCLM_apply]
 
@@ -542,36 +434,16 @@ theorem IsUniform.exists_quantizeUniformCLM_comp {p : Symbol n W U m'} (hp : p.I
 
 omit [CompleteSpace V] [CompleteSpace W] [CompleteSpace U] in
 /-- The terms of the composition expansion with the lattice pieces of `b` sum to the terms with
-`b`: near each position only finitely many pieces are nonzero, and they sum to `b` there. -/
+`b`, since the derivatives of the pieces sum to those of `b`. -/
 private theorem hasSum_coefficient_sharpTerm_latticePiece (p : Symbol n W U m')
     (b : Symbol n V W m) (k : ℕ) (q : CoordinateSpace n × CoordinateSpace n) :
     HasSum (fun j ↦ (p.sharpTerm (latticePiece b j) k).coefficient q)
       ((p.sharpTerm b k).coefficient q) := by
   obtain ⟨x, ξ⟩ := q
-  set R := ‖x‖ + √n + 1
-  have hfin := finite_setOf_norm_latticePoint_le (ι := Fin n) R
-  have hs : ∀ j, ‖latticePoint j‖ < R → j ∈ hfin.toFinset := fun j hj ↦ hfin.mem_toFinset.2 hj.le
-  have hnear : ∀ᶠ y in 𝓝 x, ‖y‖ + √n < R :=
-    (isOpen_lt (continuous_norm.add continuous_const) continuous_const).mem_nhds (by simp [R])
-  -- Near `x`, the pieces centred at the lattice points of `hfin.toFinset` sum to `b`.
-  have hsum : (p.sharpTerm b k).coefficient (x, ξ) =
-      ∑ j ∈ hfin.toFinset, (p.sharpTerm (latticePiece b j) k).coefficient (x, ξ) := by
-    rw [← coefficient_sharpTerm_congr_of_eventually
-      (b' := ∑ j ∈ hfin.toFinset, latticePiece b j) ?_ p k ξ]
-    · simpa using congrFun (coefficient_sharpTerm_eq_sum_right hfin.toFinset (fun _ ↦ 1)
-        (latticePiece b) (b₀ := ∑ j ∈ hfin.toFinset, latticePiece b j)
-        (by simp [coefficient_sum]) p k) (x, ξ)
-    · filter_upwards [hnear] with y hy η
-      rw [coefficient_sum, Finset.sum_apply]
-      simp only [coefficient_latticePiece]
-      rw [← Finset.sum_smul, sum_latticeBump_sub_eq_one hs hy, one_smul]
-  rw [hsum]
-  -- The other pieces vanish near `x`.
-  refine hasSum_sum_of_ne_finset_zero fun j hj ↦
-    coefficient_sharpTerm_eq_zero_of_eventuallyEq_zero_right ?_ p k
-  filter_upwards [hnear.prod_inl_nhds ξ] with ⟨y, η⟩ hy
-  rw [Pi.zero_apply, coefficient_latticePiece,
-    latticeBump_sub_eq_zero_of_notMem (s := (hfin.toFinset : Set (Fin n → ℤ))) hs hy hj, zero_smul]
+  simp only [coefficient_sharpTerm]
+  exact (hasSum_sum fun w _ ↦ (hasSum_mixedDeriv_latticePiece b (List.ofFn w) [] x ξ).mapL
+    (ContinuousLinearMap.compL ℂ V W U
+      (mixedDeriv [] (List.ofFn w) p.coefficient x ξ))).const_smul _
 
 /-- **The asymptotic expansion of the composition of uniform symbols.** Let `p` and `a` be symbols
 of orders `m'` and `m` whose estimates hold uniformly in the position, and let `c` be the symbol of

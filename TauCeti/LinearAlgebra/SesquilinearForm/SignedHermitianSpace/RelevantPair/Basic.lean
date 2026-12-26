@@ -57,6 +57,8 @@ and its character are built. On a module over the split algebra the norm conditi
   (`TauCeti.SignedHermitianSpace.isRelevantPair_iff_nonempty_relevantFrame`).
 * `TauCeti.SignedHermitianSpace.RelevantFrame.finrank_eq`,
   `TauCeti.SignedHermitianSpace.IsRelevantPair.finrank_eq`: `dim V = dim W + 2 r + 1`.
+* `TauCeti.SignedHermitianSpace.form_apply_apply_eq_mul_of_intertwine`:
+  maps intertwining the embeddings inherit the ambient scaling factor on the smaller spaces.
 * `TauCeti.SignedHermitianSpace.IsRelevantPair.map`: relevance is invariant under isometries
   intertwining the embeddings.
 * `TauCeti.SignedHermitianSpace.RelevantFrame.map_isometryEquivOfFormEq`,
@@ -181,7 +183,20 @@ structure RelevantFrame (i : W →ₗ[K] V) (r : ℕ) where
 section Intertwine
 
 variable {HW' : SignedHermitianSpace K W' σ 1} {HV' : SignedHermitianSpace K V' σ 1}
-  {i : W →ₗ[K] V} {i' : W' →ₗ[K] V'} (φ : IsometryEquiv HW HW') (ψ : IsometryEquiv HV HV')
+  {i : W →ₗ[K] V} {i' : W' →ₗ[K] V'}
+
+/-- When two maps intertwine the isometric embeddings, scaling the ambient form by
+`c` forces the same scaling on the smaller spaces. -/
+theorem form_apply_apply_eq_mul_of_intertwine
+    (hmap : ∀ w w', HV.form (i w) (i w') = HW.form w w')
+    (hmap' : ∀ w w', HV'.form (i' w) (i' w') = HW'.form w w')
+    (φ : W → W') (ψ : V → V') (c : K)
+    (hψ : ∀ x y, HV'.form (ψ x) (ψ y) = c * HV.form x y)
+    (hi : ∀ w, ψ (i w) = i' (φ w)) (x y : W) :
+    HW'.form (φ x) (φ y) = c * HW.form x y := by
+  rw [← hmap', ← hi, ← hi, hψ, hmap]
+
+variable (φ : IsometryEquiv HW HW') (ψ : IsometryEquiv HV HV')
   (hi : ∀ w, ψ (i w) = i' (φ w))
 include hi
 
@@ -212,6 +227,15 @@ variable {i : W →ₗ[K] V} {r : ℕ} (f : RelevantFrame HW HV i r)
 /-- The norm `h e e` of the line vector of a frame is fixed by the involution. -/
 theorem apply_form_self : σ (HV.form f.e f.e) = HV.form f.e f.e := by
   simpa using HV.apply_form_self f.e
+
+include f in
+/-- The unit norm of the line vector forces `σ` to be involutive, even in rank zero. -/
+theorem ringHomInvPair : RingHomInvPair σ σ := by
+  have h (c : K) : σ (σ c) = c := by
+    apply f.isUnit_form_self.mul_left_inj.mp
+    simpa only [one_smul, map_smul, map_smulₛₗ, LinearMap.smul_apply, smul_eq_mul,
+      map_mul, f.apply_form_self] using (HV.form_swap (c • f.e) f.e).symm
+  exact ⟨RingHom.ext h, RingHom.ext h⟩
 
 /-- The vectors of a frame are orthogonal to the smaller space. -/
 theorem form_apply_relevantComplementMap (w : W)
@@ -403,6 +427,23 @@ theorem form_relevantComplementMap (p q : ((Fin r → K) × (Fin r → K)) × (F
 theorem injective_relevantComplementMap :
     Function.Injective (relevantComplementMap K f.x f.y f.e) :=
   injective_of_form_apply_eq f.form_relevantComplementMap
+
+/-- Two frames identify their model complements isometrically via the common submodule
+orthogonal to the smaller space. -/
+theorem equivalent_relevantComplement (f' : RelevantFrame HW HV i r) :
+    Equivalent (relevantComplement K σ r (HV.form f.e f.e) f.apply_form_self f.isUnit_form_self)
+      (relevantComplement K σ r (HV.form f'.e f'.e) f'.apply_form_self f'.isUnit_form_self) := by
+  let e := (LinearEquiv.ofInjective _ f.injective_relevantComplementMap).trans
+    ((LinearEquiv.ofEq _ _ (f.range_relevantComplementMap.trans
+      f'.range_relevantComplementMap.symm)).trans
+        (LinearEquiv.ofInjective _ f'.injective_relevantComplementMap).symm)
+  have he (p) : relevantComplementMap K f'.x f'.y f'.e (e p) =
+      relevantComplementMap K f.x f.y f.e p := by
+    simp only [e, LinearEquiv.trans_apply, LinearEquiv.ofInjective_symm_apply,
+      LinearEquiv.coe_ofEq_apply, LinearEquiv.ofInjective_apply]
+  refine IsometryEquiv.equivalent { e with map_app' := fun p q ↦ ?_ }
+  simp only [LinearMap.toFun_eq_coe, LinearEquiv.coe_toLinearMap,
+    ← f'.form_relevantComplementMap, he, f.form_relevantComplementMap]
 
 include f in
 /-- **A frame forgets to relevance.** -/
