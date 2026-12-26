@@ -28,17 +28,19 @@ times the degree `n` term of the Taylor expansion of `h (exp z)`. Its value at `
 functions on `G` to the invariant polynomials on `𝔤`.
 
 * If `f` is a class function on `G`, then `uⁿ f` is invariant under the adjoint action.
-* If `k` has characteristic zero, then `uⁿ` maps `H` onto the homogeneous
-  polynomials of degree `n`.
+* If `k` has characteristic zero, then every homogeneous polynomial of degree `n` on `𝔤` is `uⁿ h`
+  for some `h ∈ H`.
 * If moreover `G` is linearly reductive, then each invariant homogeneous polynomial of degree `n`
   is `uⁿ f` for a class function `f` on `G`.
 
-The last statement is the surjectivity of `O(G)^G → O(𝔤)^G` on homogeneous parts. For the proof,
-`uⁿ` is equivariant from the conjugation action to the adjoint action, and an equivariant
-surjection of comodules is surjective on invariants if the group is linearly reductive.
+The last statement lifts invariant polynomials on `𝔤` to invariant functions on `G`. For the proof,
+let `h ∈ H` be a function with `uⁿ h` invariant. Then `uⁿ` sends the conjugation coaction of `h` to
+the trivial coaction of `uⁿ h`. If the group is linearly reductive, it follows that there is an
+invariant function `f` with `uⁿ f = uⁿ h`.
 
 The second statement and the formulas for the values of `uⁿ h` do not use inverses in `G`. They are
 proved for commutative bialgebras over a commutative ring with finite projective cotangent space.
+For the second statement, the ring must contain `ℚ`.
 
 ## Main declarations
 
