@@ -17,9 +17,9 @@ import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.MeasureTheory.Integral.CompactlySupported
 import Mathlib.MeasureTheory.Measure.WithDensity
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
+import TauCeti.MeasureTheory.Measure.Trim
 import TauCeti.Geometry.Manifold.Measure.PeakFunction
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
-import TauCeti.MeasureTheory.Measure.Trim
 
 /-!
 # Integrals of test functions against measures
@@ -287,10 +287,10 @@ theorem integrable_smul_of_continuousOn [OpensMeasurableSpace E] {R : Type*}
     φ.hasCompactSupport.isCompact).integrable_of_forall_notMem_eq_zero
     fun x hx => by simp [image_eq_zero_of_notMem_tsupport hx]
 
-/-- Products of test functions of arbitrary orders are integrable against a measure
-finite on compact sets. -/
+/-- Test functions of independent orders on different open sets have integrable product
+against a measure finite on compact sets. -/
 theorem integrable_mul [OpensMeasurableSpace E] {R : Type*} [NormedRing R] [NormedSpace ℝ R]
-    {m : ℕ∞} (φ : 𝓓^{n}(Ω, R)) (ψ : 𝓓^{m}(Ω, R))
+    {Ω' : Opens E} {m : ℕ∞} (φ : 𝓓^{n}(Ω, R)) (ψ : 𝓓^{m}(Ω', R))
     {μ : Measure E} [IsFiniteMeasureOnCompacts μ] :
     Integrable (fun x ↦ φ x * ψ x) μ := by
   simpa only [smul_eq_mul] using φ.integrable_smul_of_continuousOn
@@ -372,11 +372,10 @@ end Positivity
 
 section LineDeriv
 
-variable [OpensMeasurableSpace E] {μ : Measure E} [μ.IsAddLeftInvariant]
+variable {μ : Measure E} [μ.IsAddLeftInvariant]
 
-/-- The directional derivative of a vector-valued test function of class at least `C¹` has
-integral zero against any left-invariant measure with measurable opens. -/
-theorem integral_lineDeriv_eq_zero (φ : 𝓓^{n}(Ω, F)) (hn : 1 ≤ n) (w : E) :
+private theorem integral_lineDeriv_eq_zero_of_borel [BorelSpace E]
+    (φ : 𝓓^{n}(Ω, F)) (hn : 1 ≤ n) (w : E) :
     ∫ x, lineDeriv ℝ (φ : E → F) x w ∂μ = 0 := by
   rcases φ.hasCompactSupport.eq_zero_or_finiteDimensional ℝ φ.continuous with h | hE
   · simp [h, lineDeriv]
@@ -384,27 +383,38 @@ theorem integral_lineDeriv_eq_zero (φ : 𝓓^{n}(Ω, F)) (hn : 1 ≤ n) (w : E)
   simp_rw [(hc.differentiable one_ne_zero _).lineDeriv_eq_fderiv]
   have hd : Continuous (fun x ↦ fderiv ℝ φ x w) :=
     (hc.continuous_fderiv one_ne_zero).clm_apply continuous_const
-  -- The integrand has compact support, so its integral only depends on the Borel restriction.
-  have hm := OpensMeasurableSpace.borel_le (X := E)
-  let : MeasurableSpace E := borel E
-  have : BorelSpace E := ⟨rfl⟩
-  have : (μ.trim hm).IsAddLeftInvariant := Measure.IsAddLeftInvariant.trim hm
-  rw [integral_trim hm
-    (hd.stronglyMeasurable_of_hasCompactSupport (φ.hasCompactSupport.fderiv_apply ℝ w))]
-  set ν := μ.trim hm
   -- A nonzero integral gives a nonempty open superlevel set of finite measure.
   -- Its translates cover every compact set, so the nonzero invariant measure is Haar.
   by_contra h
   have hi := Integrable.of_integral_ne_zero h
   obtain ⟨x, hx⟩ := exists_ne_zero_of_integral_ne_zero h
   have hp := half_pos (norm_pos_iff.2 hx)
-  have : IsFiniteMeasureOnCompacts ν :=
+  have : IsFiniteMeasureOnCompacts μ :=
     ⟨fun _ hK ↦ measure_lt_top_of_isCompact_of_isAddLeftInvariant _
       (isOpen_lt continuous_const hd.norm) ⟨x, half_lt_self (norm_pos_iff.2 hx)⟩
       (hi.measure_norm_gt_lt_top hp).ne hK⟩
-  have : NeZero ν := ⟨fun hμ ↦ h (by simp [hμ])⟩
-  have : ν.IsAddHaarMeasure := {}
+  have : NeZero μ := ⟨fun hμ ↦ h (by simp [hμ])⟩
+  have : μ.IsAddHaarMeasure := {}
   exact h (TauCeti.integral_fderiv_apply_eq_zero_of_hasCompactSupport hc φ.hasCompactSupport w)
+
+variable [OpensMeasurableSpace E]
+
+/-- The directional derivative of a vector-valued test function of class at least `C¹` has
+integral zero against any left-invariant measure with measurable opens. -/
+theorem integral_lineDeriv_eq_zero (φ : 𝓓^{n}(Ω, F)) (hn : 1 ≤ n) (w : E) :
+    ∫ x, lineDeriv ℝ (φ : E → F) x w ∂μ = 0 := by
+  have hm := OpensMeasurableSpace.borel_le (X := E)
+  let : MeasurableSpace E := borel E
+  have : BorelSpace E := ⟨rfl⟩
+  have : (μ.trim hm).IsAddLeftInvariant := Measure.IsAddLeftInvariant.trim hm
+  -- Even for a C¹ test, the directional derivative is a continuous test.
+  let ψ : 𝓓^{0}(Ω, F) := lineDerivCLM ℝ w φ
+  have hψ : ⇑ψ = fun x ↦ lineDeriv ℝ (φ : E → F) x w :=
+    funext fun _ ↦ lineDerivCLM_apply_of_le (k := 0) (by simpa only [zero_add] using hn)
+  have hs := ψ.continuous.stronglyMeasurable_of_hasCompactSupport ψ.hasCompactSupport
+  rw [hψ] at hs
+  rw [integral_trim hm hs]
+  exact integral_lineDeriv_eq_zero_of_borel φ hn w
 
 end LineDeriv
 

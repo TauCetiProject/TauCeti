@@ -20,6 +20,9 @@ reading a function supported in a compact set as a test function
 (`TestFunction.postcompCLM_ofSupportedIn`). Continuity uses Mathlib's `TestFunction.postcompCLM`,
 hence the native locally convex inductive-limit topology.
 
+`TestFunction.exists_mul_eq_smul` lifts a real test function to a real normed algebra so that
+multiplication by the lifted test realizes the original scalar action.
+
 For complex test functions, postcomposition with the real and imaginary parts `Complex.reCLM` and
 `Complex.imCLM` gives real test functions. This file records how these parts transform under
 complex scalars, that they recover a real test function viewed as a complex one through
@@ -32,6 +35,15 @@ public section
 namespace TestFunction
 
 open scoped Distributions
+
+/-- A real test function can act by multiplication on scalar-valued integrands.
+The new test is the postcomposition of the real one by `r ↦ r • 1`. -/
+theorem exists_mul_eq_smul {E R : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedRing R] [NormedAlgebra ℝ R] {Ω : TopologicalSpace.Opens E} {n : ℕ∞} (g : 𝓓^{n}(Ω, ℝ)) :
+    ∃ f : 𝓓^{n}(Ω, R), ∀ (x : E) (a : R), f x * a = g x • a := by
+  refine ⟨postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ (1 : R)) g, fun x a ↦ ?_⟩
+  rw [postcompCLM_apply, Function.comp_apply, ContinuousLinearMap.toSpanSingleton_apply,
+    smul_mul_assoc, one_mul]
 
 variable {𝕜 E F G : Type*} [NontriviallyNormedField 𝕜] [Algebra ℝ 𝕜]
   [NormedAddCommGroup E] [NormedSpace ℝ E]

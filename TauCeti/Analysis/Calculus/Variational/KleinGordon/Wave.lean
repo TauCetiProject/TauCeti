@@ -22,10 +22,10 @@ public section
 
 noncomputable section
 
-open MeasureTheory TopologicalSpace TestFunction
+open MeasureTheory TopologicalSpace TestFunction TauCeti TauCeti.KleinGordon
 open scoped Distributions LineDeriv Laplacian
 
-namespace TauCeti.KleinGordon
+namespace OrthonormalBasis
 
 variable {X ι 𝕜 : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X] [Fintype ι]
   [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜] {Ω : Opens (ℝ × X)}
@@ -64,4 +64,4 @@ theorem stationary_iff_waveOp_add_eq [MeasurableSpace (ℝ × X)] [OpensMeasurab
     rw [massiveWaveOperator_apply_eq_waveOp_add]
     exact h (t, x) hp
 
-end TauCeti.KleinGordon
+end OrthonormalBasis

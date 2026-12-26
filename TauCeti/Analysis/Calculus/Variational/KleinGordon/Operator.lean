@@ -23,9 +23,8 @@ eliminates boundary terms.
 
 ## References
 
-* R. E. Borcherds, *Quantum Field Theory* (handwritten lecture notes, 2001), physical p. 52
-  of the 121-page scan in the LocalVariationalFieldTheory inventory, flat scalar example
-  with quadratic form `(φ, Aφ)`. See also §3.9, `LVF3.Borcherds52Quadratic`, of that roadmap.
+* R. E. Borcherds, *Quantum Field Theory* (handwritten lecture notes, 2001), scan p. 52,
+  flat scalar example with quadratic form `(φ, Aφ)`.
 -/
 
 public section
@@ -76,24 +75,24 @@ variable [MeasurableSpace E] [OpensMeasurableSpace E] (μ : Measure E)
 
 /-- Green's formula for the massive wave operator on compactly supported test functions. -/
 theorem bilinearPairing_massiveWaveOperator (φ ψ : 𝓓(Ω, 𝕜)) :
-    bilinearPairing μ φ (massiveWaveOperator τ v m ψ) =
-      -bilinearPairing μ (∂_{τ} φ) (∂_{τ} ψ) +
-        (∑ i, bilinearPairing μ (∂_{v i} φ) (∂_{v i} ψ)) +
-        m ^ 2 * bilinearPairing μ φ ψ := by
+    μ.bilinearPairing φ (massiveWaveOperator τ v m ψ) =
+      -μ.bilinearPairing (∂_{τ} φ) (∂_{τ} ψ) +
+        (∑ i, μ.bilinearPairing (∂_{v i} φ) (∂_{v i} ψ)) +
+        m ^ 2 * μ.bilinearPairing φ ψ := by
   simp only [massiveWaveOperator_apply, map_add, map_sub, map_sum, map_smul, smul_eq_mul,
-    bilinearPairing_lineDerivOp_right, Finset.sum_neg_distrib, sub_neg_eq_add]
+    μ.bilinearPairing_lineDerivOp_right, Finset.sum_neg_distrib, sub_neg_eq_add]
 
 /-- Formal symmetry of `P` for the bilinear pairing. -/
 theorem massiveWaveOperator_symm (φ ψ : 𝓓(Ω, 𝕜)) :
-    bilinearPairing μ φ (massiveWaveOperator τ v m ψ) =
-      bilinearPairing μ (massiveWaveOperator τ v m φ) ψ := by
+    μ.bilinearPairing φ (massiveWaveOperator τ v m ψ) =
+      μ.bilinearPairing (massiveWaveOperator τ v m φ) ψ := by
   simp only [massiveWaveOperator_apply, map_add, map_sub, map_sum, map_smul, add_apply,
-    sub_apply, sum_apply, smul_apply, bilinearPairing_lineDerivOp_twice]
+    sub_apply, sum_apply, smul_apply, μ.bilinearPairing_lineDerivOp_twice]
 
 /-- Formal symmetry of `A`, also for complex fields where the pairing is bilinear. -/
 theorem quadraticOperator_symm (φ ψ : 𝓓(Ω, 𝕜)) :
-    bilinearPairing μ φ (quadraticOperator τ v m ψ) =
-      bilinearPairing μ (quadraticOperator τ v m φ) ψ := by
+    μ.bilinearPairing φ (quadraticOperator τ v m ψ) =
+      μ.bilinearPairing (quadraticOperator τ v m φ) ψ := by
   rw [quadraticOperator_apply, quadraticOperator_apply, map_smul, map_smul, smul_apply,
     massiveWaveOperator_symm]
 

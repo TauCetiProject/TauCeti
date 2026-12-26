@@ -18,7 +18,7 @@ import TauCeti.MeasureTheory.MeasurableSpace.Comap
 The identity is measure preserving from `μ` to its restriction `μ.trim hm` to a sub-σ-algebra
 (`MeasureTheory.measurePreserving_id_trim`). Finiteness on compact sets passes to this
 restriction when compact sets remain measurable. On spaces with measurable singletons,
-left invariance passes to a sub-σ-algebra on which translations are measurable.
+left invariance passes to a sub-σ-algebra on which left translations are measurable.
 
 A map `cell : α → ι` to a countable type partitions `α` into its fibres, and the σ-algebra
 `MeasurableSpace.comap cell ⊤` consists of the unions of fibres. The restriction of a measure to
@@ -54,15 +54,16 @@ theorem IsFiniteMeasureOnCompacts.trim {X : Type*} [TopologicalSpace X]
   ⟨fun K h ↦ (trim_measurableSet_eq hm (hK K h)).trans_lt h.measure_lt_top⟩
 
 /-- A left-invariant measure on a space with measurable singletons remains left invariant
-on a smaller σ-algebra for which translations are measurable. -/
+on a smaller σ-algebra for which left translations are measurable. -/
 @[to_additive /-- A left-invariant measure on a space with measurable singletons remains
-left invariant on a smaller σ-algebra for which translations are measurable. -/]
+left invariant on a smaller σ-algebra for which left translations are measurable. -/]
 theorem Measure.IsMulLeftInvariant.trim {G : Type*} [Mul G] {m₀ : MeasurableSpace G}
     [MeasurableSingletonClass G] {μ : Measure G} [μ.IsMulLeftInvariant]
-    {m : MeasurableSpace G} [@MeasurableMul G m _] (hm : m ≤ m₀) :
+    {m : MeasurableSpace G} [@MeasurableConstSMul G G _ m] (hm : m ≤ m₀) :
     (μ.trim hm).IsMulLeftInvariant := by
-  refine (forall_measure_preimage_mul_iff _).mp fun w s hs ↦ ?_
-  rw [trim_measurableSet_eq hm (measurable_const_mul w hs), trim_measurableSet_eq hm hs]
+  refine ⟨fun w ↦ Measure.ext fun s hs ↦ ?_⟩
+  have hw : Measurable (fun x : G ↦ w * x) := measurable_const_smul w
+  rw [Measure.map_apply hw hs, trim_measurableSet_eq hm (hw hs), trim_measurableSet_eq hm hs]
   -- The original invariance and a.e. measurability use the larger σ-algebra.
   let : MeasurableSpace G := m₀
   have h := MeasureTheory.map_mul_left_eq_self μ w
