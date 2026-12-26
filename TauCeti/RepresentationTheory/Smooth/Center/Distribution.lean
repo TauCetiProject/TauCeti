@@ -114,8 +114,7 @@ def convolution :
 
 /-- Central convolution by `z` is the action of `z` on the left translation representation. -/
 theorem convolution_apply (z : SmoothCenter.{max u v} A G) (f : compactlySupported A G A) :
-    convolution z f = (z.app (SmoothRep.of (compactlySupportedRep A G G A))).hom.hom f :=
-  by
+    convolution z f = (z.app (SmoothRep.of (compactlySupportedRep A G G A))).hom.hom f := by
   unfold convolution
   exact SmoothRep.centerActionHom_apply _ _ _
 

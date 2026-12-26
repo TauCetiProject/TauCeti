@@ -110,6 +110,7 @@ monoid.
   `Finset.sum_range_natCast_sq_mul_six`: Gauss's sum in a ring and the sum of squares below `n`.
 * `Finset.sum_range_natCast_add_one_sq_mul_six`: the sum of the squares of `1, …, n` in a
   semiring.
+* `Nat.sum_Icc_two_two_mul_sub_two`: `∑ k ∈ Icc 2 m, (2 * k - 2) = m * (m - 1)`.
 * `Finset.sum_range_div`: `∑ i < n, i / H = H (q choose 2) + ρ q` with `q = n / H`, `ρ = n % H`.
 * `Finset.sum_range_sub_mul_two`: twice the sum of `r + 1 - j` over `j < e` is `e (2 r + 3 - e)`.
 * `Finset.sum_range_sub_id`: the sum of `n - j` over `j < n` is `n (n + 1) / 2`.
@@ -895,5 +896,15 @@ theorem sum_Icc_one_two_mul_sub_one (z : ℕ) :
 theorem card_Ico_two_pow (k : ℕ) : (Finset.Ico (2 ^ k) (2 ^ (k + 1))).card = 2 ^ k := by
   rw [Nat.card_Ico, pow_succ]
   omega
+
+/-- The even numbers `2 k - 2` over `2 ≤ k ≤ m` sum to `m (m - 1)`. -/
+theorem sum_Icc_two_two_mul_sub_two (m : ℕ) :
+    ∑ k ∈ Finset.Icc 2 m, (2 * k - 2) = m * (m - 1) := by
+  cases m with
+  | zero => rfl
+  | succ n =>
+    rw [← Finset.sum_range_id_mul_two, Finset.sum_range_succ', add_zero, Finset.sum_mul,
+      ← Finset.Ico_add_one_right_eq_Icc, Finset.sum_Ico_eq_sum_range]
+    exact Finset.sum_congr (by congr 1) fun i _ ↦ by omega
 
 end Nat
