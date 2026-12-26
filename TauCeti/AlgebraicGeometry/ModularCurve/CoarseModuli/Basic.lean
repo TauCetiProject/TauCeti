@@ -83,7 +83,9 @@ namespace CoarseModuliData
 variable {P P' P'' : ModuliProblem B} (C : CoarseModuliData P) (C' : CoarseModuliData P')
   (C'' : CoarseModuliData P'')
 
-attribute [reassoc (attr := simp)] classify_over classify_natural
+attribute [reassoc (attr := simp)] classify_over
+
+attribute [reassoc, simp] classify_natural
 
 /-- Morphisms out of a coarse moduli scheme are determined by their composites with the classifying
 morphisms. -/

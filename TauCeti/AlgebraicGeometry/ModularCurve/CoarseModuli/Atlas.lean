@@ -109,7 +109,7 @@ noncomputable def classify (X : EllObj B) (α : P.obj (op X)) : X.base ⟶ M :=
   descInvariant q (fun k l ↦ h.base_comp_eq k l) h.isFppfLocallyPullback X α
 
 /-- The classifying morphisms are compatible with pullback of level structures. -/
-@[reassoc (attr := simp)]
+@[reassoc, simp]
 theorem classify_natural {X Y : EllObj B} (g : X ⟶ Y) (α : P.obj (op Y)) :
     h.classify X (P.map g.op α) = g.base ≫ h.classify Y α :=
   (descInvariant_naturality q _ _ g α).symm
