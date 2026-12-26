@@ -505,13 +505,16 @@ variable (A Γ) in
 `Γ`-equivariant `A`-modules is equivalent to the category of left modules over `A ⋊ Γ`: an
 equivariant module becomes an `A ⋊ Γ`-module by `single g a • x = a • g • x`, and an
 `A ⋊ Γ`-module becomes equivariant through `a ↦ single 1 a` and `g ↦ single g 1`. -/
+-- Exposed so that its functor and its inverse unfold to the two named functors. The proofs use
+-- bodies that are not exposed, so they are `by exact rfl`.
+@[expose]
 def equivalenceModuleSkewMonoidAlgebra :
     EquivariantModuleCat.{v} A Γ ≌ ModuleCat.{v} (SkewMonoidAlgebra A Γ) where
   functor := toModuleSkewMonoidAlgebra A Γ
   inverse := ofModuleSkewMonoidAlgebra A Γ
-  unitIso := NatIso.ofComponents unitIso fun _ ↦ rfl
-  counitIso := NatIso.ofComponents counitIso fun _ ↦ rfl
-  functor_unitIso_comp _ := rfl
+  unitIso := NatIso.ofComponents unitIso fun _ ↦ by exact rfl
+  counitIso := NatIso.ofComponents counitIso fun _ ↦ by exact rfl
+  functor_unitIso_comp _ := by exact rfl
 
 @[simp]
 theorem equivalenceModuleSkewMonoidAlgebra_functor :
