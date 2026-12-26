@@ -43,7 +43,8 @@ symmetry**. The type of darts can be infinite in this statement.
 
 ## Main statements
 
-* `TauCeti.CombinatorialMap.natCard_faceDegree_transport`: transport preserves the number
+* `TauCeti.CombinatorialMap.natCard_faceDegree_transport` and
+  `TauCeti.CombinatorialMap.natCard_faceDegree_smul` show that relabelling preserves the number
   of faces of each degree.
 * `TauCeti.CombinatorialMap.isConnected_transport_iff`,
   `TauCeti.CombinatorialMap.eulerChar_transport`, `TauCeti.CombinatorialMap.genus_transport`,
@@ -361,8 +362,8 @@ theorem smul_α : (τ • M).α = τ * M.α * τ⁻¹ := by
   simp [permCongr_eq_mul]
 
 -- The type of a cell depends on the map, so `simp` cannot rewrite `τ • M` with `smul_eq_transport`
--- in an equality of cells or in a distance between vertices. The next five lemmas are stated for
--- `τ • M` for this reason.
+-- in an equality of cells, a face count or a distance between vertices. The next six lemmas
+-- are stated for `τ • M` for this reason.
 /-- Two darts start at the same vertex of `τ • M` iff their preimages under `τ` do so in
 `M`. -/
 @[simp]
@@ -383,6 +384,13 @@ theorem edgeOf_smul_eq_iff {d d' : D} :
 theorem faceOf_smul_eq_iff {d d' : D} :
     (τ • M).faceOf d = (τ • M).faceOf d' ↔ M.faceOf (τ.symm d) = M.faceOf (τ.symm d') :=
   M.faceOf_transport_eq_iff τ
+
+/-- Permuting the darts preserves the number of faces of each degree. -/
+@[simp↓]
+theorem natCard_faceDegree_smul (j : ℕ) :
+    Nat.card {f : (τ • M).Face // (τ • M).faceDegree f.out = j} =
+      Nat.card {f : M.Face // M.faceDegree f.out = j} :=
+  M.natCard_faceDegree_transport τ j
 
 /-- Relabelling preserves the extended graph distance: that between the vertices of two darts of
 `τ • M` is that between the vertices of their preimages under `τ` in `M`. -/

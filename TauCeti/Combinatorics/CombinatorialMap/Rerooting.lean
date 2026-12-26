@@ -116,6 +116,6 @@ theorem natCard_rootedClass_innerFaceDegrees [Finite D] (r : D)
     (fun M h ↦ by simpa using h.2 b)
   intro M τ h
   refine ⟨hP _ _ h.1, fun j ↦ ?_⟩
-  rw [smul_eq_transport, natCard_faceDegree_transport, h.2 j]
+  rw [natCard_faceDegree_smul, h.2 j]
 
 end TauCeti.CombinatorialMap
