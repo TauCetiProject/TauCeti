@@ -52,6 +52,8 @@ commutes with every spectral projection, equivalently with every value of the Bo
 * `ContinuousLinearMap.spectralPVM_proj_eq_zero_iff`: the spectral measure has full support.
 * `ContinuousLinearMap.borelCalculus_apply_of_apply_eq_smul`: on eigenvectors the calculus acts
   by the value of the symbol at the eigenvalue.
+* `IsStarNormal.cfc_apply_of_apply_eq_smul`: if `a x = μ x` for a normal operator `a`, then
+  `cfc f a` multiplies `x` by `f μ`, for `f` continuous on the spectrum of `a`.
 * `ContinuousLinearMap.mul_spectralPVM_proj_preimage_singleton`,
   `ContinuousLinearMap.spectralPVM_proj_preimage_singleton_apply_eq_self_iff`,
   `ContinuousLinearMap.range_spectralPVM_proj_preimage_singleton`,
@@ -371,3 +373,14 @@ theorem mem_closure_span_spectralPVM_proj :
     (a.borelCalculus_mem_closure_span_spectralPVM_proj _)
 
 end ContinuousLinearMap
+
+/-- If `a x = μ x` for a normal operator `a` on a complex Hilbert space, then `cfc f a` multiplies
+`x` by `f μ`, for every `f` continuous on the spectrum of `a`. -/
+theorem IsStarNormal.cfc_apply_of_apply_eq_smul {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℂ H] [CompleteSpace H] {a : H →L[ℂ] H} (ha : IsStarNormal a) {x : H}
+    {μ : ℂ} (f : ℂ → ℂ) (hx : a x = μ • x)
+    (hf : ContinuousOn f (spectrum ℂ a) := by cfc_cont_tac) :
+    cfc f a x = f μ • x := by
+  have := ha
+  rw [← a.borelCalculus_ofContinuousMap_domRestrict f hf]
+  exact a.borelCalculus_apply_of_apply_eq_smul hx _ (fun w hw ↦ by simp [← hw])
