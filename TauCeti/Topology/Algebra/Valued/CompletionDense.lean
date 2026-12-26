@@ -23,10 +23,8 @@ precision `w r` with `r ≠ 0`. Then `ι` induces an isomorphism of the completi
 
 ## Main results
 
-* `Valuation.isUniformInducing_withValMap`: a map of valued division rings with compatible
-  valuations and coinitial values is uniformly inducing.
-* `Valuation.isEquiv_comap_completionMapRingHom`: a continuous map of valued fields with compatible
-  valuations induces a map of completions compatible with the extended valuations.
+* `Valuation.isEquiv_comap_completionRingEquivOfDense`: the isomorphism of completions is
+  compatible with the extended valuations.
 -/
 
 public section
@@ -40,31 +38,6 @@ variable {K L : Type*} [DivisionRing K] [DivisionRing L] {Γ₀ Λ₀ : Type*}
 
 variable (v : Valuation K Γ₀) (w : Valuation L Λ₀) (ι : K →+* L)
 
-/-- A map of valued division rings with compatible valuations is uniformly inducing when every
-nonzero value of `w` bounds the value of some nonzero element of `K` from above. -/
-theorem isUniformInducing_withValMap (h : (w.comap ι).IsEquiv v)
-    (hc : ∀ r : L, r ≠ 0 → ∃ a, a ≠ 0 ∧ w (ι a) ≤ w r) :
-    IsUniformInducing (WithVal.map v w ι) := by
-  refine AddMonoidHom.isUniformInducing_of_isInducing (f := WithVal.map v w ι)
-    (IsTopologicalAddGroup.isInducing_iff_nhds_zero.mpr ?_)
-  refine (hasBasis_nhds_zero_withVal v).eq_of_same_basis ?_
-  refine ((hasBasis_nhds_zero_withVal w).comap _).to_hasBasis (fun y hy ↦ ?_) fun a ha ↦ ?_
-  · have hy' : y.ofVal ≠ 0 := fun h0 ↦
-      hy (WithVal.ofVal_injective w (by rw [h0, WithVal.ofVal_zero]))
-    obtain ⟨a, ha0, hwa⟩ := hc y.ofVal hy'
-    refine ⟨WithVal.toVal v a, fun h0 ↦ ha0 (WithVal.toVal_injective v
-      (by rw [h0, WithVal.toVal_zero])), fun x hx ↦ ?_⟩
-    -- `WithVal.map v w ι x` is `WithVal.toVal w (ι x.ofVal)` by `WithVal.map_apply`
-    change w (ι x.ofVal) < w y.ofVal
-    exact (h.lt_iff_lt.mpr hx).trans_le hwa
-  · have ha' : a.ofVal ≠ 0 := fun h0 ↦
-      ha (WithVal.ofVal_injective v (by rw [h0, WithVal.ofVal_zero]))
-    refine ⟨WithVal.toVal w (ι a.ofVal), fun h0 ↦ ?_, fun x hx ↦ ?_⟩
-    · exact (map_ne_zero ι).mpr ha' (by simpa using congrArg WithVal.ofVal h0)
-    · simp only [Set.mem_preimage, Set.mem_ofPred_eq, WithVal.map_apply,
-        ← Valuation.comap_apply] at hx
-      exact h.lt_iff_lt.mp hx
-
 /-- A map of valued fields whose image approximates every element to any precision has dense
 range for the valuation topologies. -/
 theorem denseRange_withValMap_of_dense (hd : ∀ l r : L, r ≠ 0 → ∃ a, w (ι a - l) < w r) :
@@ -77,9 +50,9 @@ theorem denseRange_withValMap_of_dense (hd : ∀ l r : L, r ≠ 0 → ∃ a, w (
   obtain ⟨r, hr, hrs⟩ := (hasBasis_nhds_zero_withVal w).mem_iff.mp hs'
   have hr' : r.ofVal ≠ 0 := fun h0 ↦ hr (WithVal.ofVal_injective w (by rw [h0, WithVal.ofVal_zero]))
   obtain ⟨a, ha⟩ := hd l.ofVal r.ofVal hr'
-  -- the `show` below unfolds `WithVal.map` under `WithVal.ofVal` (`WithVal.map_apply`)
   have hmem : l + (WithVal.map v w ι (WithVal.toVal v a) - l) ∈ s :=
-    hrs (show w (WithVal.map v w ι (WithVal.toVal v a) - l).ofVal < w r.ofVal from ha)
+    hrs (by simpa only [Set.mem_ofPred_eq, WithVal.ofVal_sub, WithVal.map_apply,
+      WithVal.ofVal_toVal] using ha)
   rw [add_sub_cancel] at hmem
   exact ⟨_, hmem, Set.mem_range_self _⟩
 
@@ -133,34 +106,6 @@ namespace Valuation
 variable {K L : Type*} [Field K] [Field L] {Γ₀ Λ₀ : Type*}
   [LinearOrderedCommGroupWithZero Γ₀] [LinearOrderedCommGroupWithZero Λ₀]
   {v : Valuation K Γ₀} {w : Valuation L Λ₀} {ι : K →+* L}
-
-/-- A continuous map of valued fields with compatible valuations induces a map of completions
-that is compatible with the extended valuations. -/
-theorem isEquiv_comap_completionMapRingHom (h : (w.comap ι).IsEquiv v)
-    (hι : Continuous (WithVal.map v w ι)) :
-    ((Valued.v : Valuation w.Completion Λ₀).comap
-      (Completion.mapRingHom (WithVal.map v w ι) hι)).IsEquiv
-      (Valued.v : Valuation v.Completion Γ₀) := by
-  refine Valuation.isEquiv_of_val_le_one fun z ↦ ?_
-  have hS : IsClopen {z : v.Completion | Valued.v z ≤ 1} := by
-    simpa only [Valuation.restrict_le_one_iff] using
-      Valued.isClopen_closedBall (R := v.Completion) (r := 1) one_ne_zero
-  have hT : IsClopen {z : w.Completion | Valued.v z ≤ 1} := by
-    simpa only [Valuation.restrict_le_one_iff] using
-      Valued.isClopen_closedBall (R := w.Completion) (r := 1) one_ne_zero
-  have hT' := hT.preimage (f := Completion.mapRingHom (WithVal.map v w ι) hι)
-    Completion.continuous_map
-  have hcl : IsClosed {z : v.Completion |
-      Valued.v (Completion.mapRingHom (WithVal.map v w ι) hι z) ≤ 1 ↔ Valued.v z ≤ 1} := by
-    convert ((hT'.inter hS).union (hT'.compl.inter hS.compl)).isClosed using 1
-    ext z
-    simp only [Set.mem_union, Set.mem_inter_iff, Set.mem_compl_iff, Set.mem_preimage,
-      Set.mem_ofPred_eq]
-    tauto
-  refine UniformSpace.Completion.induction_on z hcl fun a ↦ ?_
-  rw [Valuation.comap_apply, Completion.mapRingHom_coe hι, Valued.valuedCompletion_apply,
-    Valued.valuedCompletion_apply]
-  exact h.le_one_iff_le_one
 
 /-- The isomorphism of completions is compatible with the extended valuations. -/
 theorem isEquiv_comap_completionRingEquivOfDense (h : (w.comap ι).IsEquiv v)

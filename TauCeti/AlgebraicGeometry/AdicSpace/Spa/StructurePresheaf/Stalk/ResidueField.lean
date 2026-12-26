@@ -145,6 +145,40 @@ private theorem rationalGerm_coe_algebraMap (p : Presentation P)
     toCompletionLoc_apply] at h
   exact h
 
+/-- The residue of the germ of an element of the localisation comes from `κ(supp x)`. -/
+private theorem exists_residueFieldToStalk_eq (p : Presentation P)
+    (hp : IsOpen (Ideal.span (p.num : Set A) : Set A)) (x : spa Aplus)
+    (hxp : x ∈ spaBasicOpen Aplus p.num p.den) (a : Localization.Away p.den) :
+    letI := isLocalRing_stalk_presentationLimitPresheafInCommRingCat hAplus hP x
+    letI := locUniformSpace P p.num p.den _ p.hasDenominatorPower
+    letI := isUniformAddGroup_locUniformSpace P p.num p.den _ p.hasDenominatorPower
+    letI := isTopologicalRing_locUniformSpace P p.num p.den _ p.hasDenominatorPower
+    ∃ k, residueFieldToStalk P Aplus hAplus hP x k =
+      IsLocalRing.residue _ (((Presentation.completionLocObjCommRingCatIso p).inv ≫
+        presentationLimitRationalGerm hAplus p hp x hxp).hom
+          (a : Completion (Localization.Away p.den))) := by
+  have := isLocalRing_stalk_presentationLimitPresheafInCommRingCat hAplus hP x
+  let := locUniformSpace P p.num p.den _ p.hasDenominatorPower
+  have := isUniformAddGroup_locUniformSpace P p.num p.den _ p.hasDenominatorPower
+  have := isTopologicalRing_locUniformSpace P p.num p.den _ p.hasDenominatorPower
+  set G := ((Presentation.completionLocObjCommRingCatIso p).inv ≫
+    presentationLimitRationalGerm hAplus p hp x hxp).hom
+  -- `a` is a fraction with a power of the denominator
+  obtain ⟨⟨b, ⟨_, n, rfl⟩⟩, hb⟩ := IsLocalization.surj (Submonoid.powers p.den) a
+  have hgerm : ∀ c : A,
+      G ((algebraMap A (Localization.Away p.den) c : Localization.Away p.den) :
+        Completion (Localization.Away p.den)) = presentationLimitGlobalGerm P Aplus x c :=
+    rationalGerm_coe_algebraMap P Aplus hAplus p hp x hxp
+  have hden : IsLocalRing.residue _ (presentationLimitGlobalGerm P Aplus x (p.den ^ n)) ≠ 0 := by
+    rw [← hgerm, map_pow]
+    exact (((IsLocalization.Away.algebraMap_isUnit (S := Localization.Away p.den) p.den).pow n).map
+      (((IsLocalRing.residue _).comp G).comp Completion.coeRingHom)).ne_zero
+  refine ⟨algebraMap A x.val.supp.ResidueField b /
+    algebraMap A x.val.supp.ResidueField (p.den ^ n), ?_⟩
+  rw [map_div₀, residueFieldToStalk_algebraMap, residueFieldToStalk_algebraMap,
+    div_eq_iff hden, ← hgerm, ← hgerm, ← map_mul, ← map_mul,
+    ← Completion.coe_mul, hb]
+
 /-- **`κ(supp x)` is dense in `k(x)`**: every element of the residue field of the stalk is
 approximated by elements of `κ(supp x)` to any precision. -/
 theorem exists_valuation_residueFieldToStalk_sub_lt (x : spa Aplus) :
@@ -182,8 +216,8 @@ theorem exists_valuation_residueFieldToStalk_sub_lt (x : spa Aplus) :
   have hlt : ∀ c d, z.val.valuation c < z.val.valuation d ↔
       w.valuation (IsLocalRing.residue _ (G c)) < w.valuation (IsLocalRing.residue _ (G d)) := by
     intro c d
-    rw [← hcomap, ← not_le, ← not_le, valuation_le_iff, valuation_le_iff, comap_vle,
-      RingHom.comp_apply, RingHom.comp_apply]
+    rw [← not_le, ← not_le]
+    exact not_congr (valuation_map_le_iff hcomap d c).symm
   have hGg : G (e.hom g) = t := by
     rw [hG, CommRingCat.hom_comp, RingHom.comp_apply, Iso.hom_inv_id_apply, hg]
   have hGh : G (e.hom h) = u := by
@@ -193,33 +227,12 @@ theorem exists_valuation_residueFieldToStalk_sub_lt (x : spa Aplus) :
     exact pos_iff_ne_zero.mpr ((Valuation.ne_zero_iff _).mpr hr)
   have hzc : z.val.valuation.IsContinuous :=
     (isContinuous_def _).mp ((mem_cont_iff _).mp (spa_subset_cont _ z.property))
-  have hO : IsOpen {c | z.val.valuation (c - e.hom g) < z.val.valuation (e.hom h)} :=
-    (Valuation.isContinuous_def.mp hzc (e.hom h)).preimage (continuous_sub_right (e.hom g))
+  have hne : z.val.valuation (e.hom h) ≠ 0 := by simpa only [map_zero] using hh0.ne'
   obtain ⟨a, ha⟩ := (Completion.denseRange_coe :
-    DenseRange ((↑) : Localization.Away p.den → _)).exists_mem_open hO
-    ⟨e.hom g, show z.val.valuation (e.hom g - e.hom g) < _ by rwa [sub_self]⟩
+    DenseRange ((↑) : Localization.Away p.den → _)).mem_nhds (hzc.sub_lt_mem_nhds (e.hom g) hne)
   rw [Set.mem_ofPred_eq, hlt, map_sub, map_sub, hGg, hGh] at ha
-  -- the approximant is a fraction with a power of the denominator
-  obtain ⟨⟨b, ⟨_, n, rfl⟩⟩, hb⟩ := IsLocalization.surj (Submonoid.powers p.den) a
-  have hgerm : ∀ c : A,
-      G ((algebraMap A (Localization.Away p.den) c : Localization.Away p.den) :
-        Completion (Localization.Away p.den)) = presentationLimitGlobalGerm P Aplus x c :=
-    rationalGerm_coe_algebraMap P Aplus hAplus p hp x hxp
-  have hden : IsLocalRing.residue _ (presentationLimitGlobalGerm P Aplus x (p.den ^ n)) ≠ 0 := by
-    rw [← hgerm, map_pow]
-    exact (((IsLocalization.Away.algebraMap_isUnit (S := Localization.Away p.den) p.den).pow n).map
-      (((IsLocalRing.residue _).comp G).comp Completion.coeRingHom)).ne_zero
-  refine ⟨algebraMap A x.val.supp.ResidueField b /
-    algebraMap A x.val.supp.ResidueField (p.den ^ n), ?_⟩
-  have hfrac : residueFieldToStalk P Aplus hAplus hP x
-      (algebraMap A x.val.supp.ResidueField b /
-        algebraMap A x.val.supp.ResidueField (p.den ^ n)) =
-      IsLocalRing.residue _ (G a) := by
-    rw [map_div₀, residueFieldToStalk_algebraMap, residueFieldToStalk_algebraMap,
-      div_eq_iff hden, ← hgerm, ← hgerm, ← map_mul, ← map_mul,
-      ← Completion.coe_mul, hb]
-  rw [hfrac]
-  exact ha
+  obtain ⟨k, hk⟩ := exists_residueFieldToStalk_eq P Aplus hAplus hP p hp x hxp a
+  exact ⟨k, by rw [hk]; exact ha⟩
 
 /-- **The completed residue field of the stalk at `x`** is the completed residue field of the
 point `x` of the valuation spectrum.
