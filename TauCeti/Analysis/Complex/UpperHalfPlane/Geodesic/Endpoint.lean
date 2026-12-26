@@ -59,6 +59,8 @@ dilation to itself or to its inverse either is a dilation or exchanges `0` and `
   point of `ℍ` to any ideal point.
 * `TauCeti.UpperHalfPlane.dilation_smul_eq_self_iff`: a nontrivial dilation fixes exactly the
   ideal points `0` and `∞`.
+* `TauCeti.UpperHalfPlane.fixedBy_dilation` and `fixedBy_conj_dilation` give the ideal fixed
+  point sets of a nontrivial dilation and its conjugates.
 * `TauCeti.UpperHalfPlane.exists_eq_conj_dilation_of_two_lt_abs_trace`: the hyperbolic normal form,
   every hyperbolic element of `PSL(2, ℝ)` is conjugate to a nontrivial dilation.
 * `TauCeti.UpperHalfPlane.exists_eq_dilation_or_antidiag_of_conj_dilation`: an element normalizing
@@ -95,6 +97,7 @@ open Matrix.ProjectiveSpecialLinearGroup (upperRightHom upperRightHom_smul_coe
   upperRightHom_smul_infty mk_smul_zero_eq_infty_iff mk_smul_infty_eq_infty_iff
   mk_smul_zero_eq_coe_iff mk_smul_infty_eq_coe_iff)
 open Matrix.SpecialLinearGroup (dilation eq_dilation_two_mul_log)
+open MulAction (fixedBy mem_fixedBy smul_fixedBy)
 
 /-! ### Dilations and `pslS` on the ideal boundary -/
 
@@ -135,6 +138,17 @@ theorem dilation_smul_eq_self_iff {s : ℝ} (hs : s ≠ 0) {η : OnePoint ℝ} :
       exact (mul_eq_zero.1 this).resolve_left hs1
     · rintro rfl
       simp
+
+/-- The ideal fixed points of a nontrivial dilation are `0` and `∞`. -/
+theorem fixedBy_dilation {s : ℝ} (hs : s ≠ 0) :
+    fixedBy (OnePoint ℝ) (↑(dilation s) : PSL(2, ℝ)) = {((0 : ℝ) : OnePoint ℝ), ∞} := by
+  ext x
+  rw [mem_fixedBy, Set.mem_insert_iff, Set.mem_singleton_iff, dilation_smul_eq_self_iff hs]
+
+/-- The ideal fixed points of a nontrivial conjugated dilation are its axis endpoints. -/
+theorem fixedBy_conj_dilation (p : PSL(2, ℝ)) {s : ℝ} (hs : s ≠ 0) :
+    fixedBy (OnePoint ℝ) (p * ↑(dilation s) * p⁻¹) = {p • ((0 : ℝ) : OnePoint ℝ), p • ∞} := by
+  rw [← smul_fixedBy, fixedBy_dilation hs, Set.smul_set_insert, Set.smul_set_singleton]
 
 /-- `pslS`, the class of `z ↦ -1/z`, sends the ideal point `0` to `∞`. -/
 @[simp]
