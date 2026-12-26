@@ -47,6 +47,10 @@ conjugate in it exactly when an invertible matrix conjugates one into the other.
 * R. P. Stanley, *Enumerative Combinatorics*, volume 1, second edition, Cambridge University Press,
   2012, Proposition 1.10.2 and (1.103), (1.112), where the classes are counted through the primary
   decomposition.
+* The Axiom formalization of Stanley's *Enumerative Combinatorics* in Lean 4,
+  <https://github.com/AxiomMath/EnumerativeCombinatorics>, commit `21382f1`, Apache-2.0:
+  `FiniteFieldMatrix/OrbitType.lean` also proves the count and its generating function, by
+  orbit types (`numConjClasses_eq_sum_partitions`, `hasProd_numConjClasses`).
 -/
 
 public section
