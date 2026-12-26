@@ -24,6 +24,7 @@ where the integral converges absolutely because `Re z^(1/2) > 0`.
 
 * `TauCeti.integrable_cexp_neg_mul_sq_mul_cos_cube_div_three`: for `Re s > 0`,
   `t ↦ exp(-s t²) cos(t³/3)` is integrable on `ℝ`.
+* `TauCeti.analyticOnNhd_integral_gaussian_cos` gives holomorphy on the slit plane.
 * `TauCeti.airyAi_eq_gaussian_cos_integral`: DLMF 9.5.7.
 
 For `x = c²` with `c > 0`, `TauCeti.integral_cexp_I_mul_cube_div_three_add_mul_add_mul_I`
@@ -73,14 +74,14 @@ private theorem airyOsc_add_airyOsc_neg_shift (c t : ℝ) :
     airyOsc (c ^ 2) (t + c * I) + airyOsc (c ^ 2) ((-t : ℝ) + c * I) =
       2 * cexp (-(2 / 3 * (c : ℂ) ^ 3)) *
         (cexp (-(c : ℂ) * (t : ℂ) ^ 2) * Complex.cos ((t : ℂ) ^ 3 / 3)) := by
-  have e (u : ℂ) : airyOsc (c ^ 2) (u + c * I) =
-      cexp (-(2 / 3 * (c : ℂ) ^ 3) + -(c : ℂ) * u ^ 2 + u ^ 3 / 3 * I) := by
-    rw [airyOsc]
+  have e (u : ℝ) : airyOsc (c ^ 2) (u + c * I) =
+      cexp (-(2 / 3 * (c : ℂ) ^ 3) + -(c : ℂ) * (u : ℂ) ^ 2 + (u : ℂ) ^ 3 / 3 * I) := by
+    rw [airyOsc, I_mul_cube_div_three_add_mul_add_mul_I]
     congr 1
     push_cast
-    linear_combination (u ^ 2 * c + u * c ^ 2 * I + c ^ 3 * (I ^ 2 + 2) / 3) * I_sq
+    ring
+  rw [e t, e (-t), Complex.cos, exp_add, exp_add, exp_add, exp_add]
   push_cast
-  rw [e, e, Complex.cos, exp_add, exp_add, exp_add, exp_add]
   ring_nf
 
 /-- The Gaussian integral of `Ai` at `c²` from the horizontal line at height `c > 0`. -/
@@ -91,6 +92,7 @@ private theorem airyAi_ofReal_sq_eq {c : ℝ} (hc : 0 < c) :
   rw [integral_eq_setIntegral_Ioi_add_comp_neg
     (integrable_cexp_I_mul_cube_div_three_add_mul_add_mul_I hc (c ^ 2)),
     Real.ofReal_real_airyAi] at h
+  -- Fold both exponentials into airyOsc so the paired shift lemma matches under the integral.
   change (∫ t in Ioi (0 : ℝ), airyOsc (c ^ 2) (t + c * I) +
     airyOsc (c ^ 2) ((-t : ℝ) + c * I)) = _ at h
   simp_rw [airyOsc_add_airyOsc_neg_shift] at h
@@ -100,7 +102,7 @@ private theorem airyAi_ofReal_sq_eq {c : ℝ} (hc : 0 < c) :
   linear_combination -h / 2
 
 /-- The Gaussian-cosine integral is holomorphic in `z` on the slit plane. -/
-private theorem analyticOnNhd_integral_gaussian_cos : AnalyticOnNhd ℂ (fun w : ℂ ↦
+theorem analyticOnNhd_integral_gaussian_cos : AnalyticOnNhd ℂ (fun w : ℂ ↦
     ∫ t in Ioi (0 : ℝ), cexp (-w ^ (1 / 2 : ℂ) * (t : ℂ) ^ 2) * Complex.cos ((t : ℂ) ^ 3 / 3))
     slitPlane := by
   refine analyticOnNhd_integral_of_dominated isOpen_slitPlane
