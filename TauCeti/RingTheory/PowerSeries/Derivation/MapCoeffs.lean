@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.PowerSeries.Derivative
+public import Mathlib.RingTheory.PowerSeries.Exp
 public import TauCeti.RingTheory.PowerSeries.Operator
 
 /-!
@@ -98,6 +98,24 @@ theorem mapCoeffsPowerSeries_derivative (D : Derivation R A A) (f : PowerSeries 
   simp only [coeff_mapCoeffsPowerSeries, coeff_derivative]
   simp only [← Nat.cast_add_one]
   rw [mul_comm, ← nsmul_eq_mul, map_nsmul, nsmul_eq_mul, mul_comm]
+
+/-- **The chain rule for the exponential series** `exp (a X)`, with the derivation acting on the
+coefficients: `D (exp (a X)) = D a X exp (a X)`. -/
+theorem mapCoeffsPowerSeries_rescale_exp {A : Type*} [CommRing A] [Algebra R A] [Algebra ℚ A]
+    (D : Derivation R A A) (a : A) :
+    D.mapCoeffsPowerSeries (rescale a (exp A)) = C (D a) * X * rescale a (exp A) := by
+  have hcoeff (n : ℕ) : coeff n (rescale a (exp A)) = (1 / n.factorial : ℚ) • a ^ n := by
+    rw [coeff_rescale, coeff_exp, mul_comm, ← Algebra.smul_def]
+  ext n
+  rw [coeff_mapCoeffsPowerSeries, hcoeff, map_rat_smul, leibniz_pow, mul_assoc, coeff_C_mul]
+  cases n with
+  | zero => simp
+  | succ n =>
+    rw [coeff_succ_X_mul, hcoeff, Nat.add_sub_cancel, ← Nat.cast_smul_eq_nsmul ℚ, smul_smul,
+      smul_eq_mul, mul_smul_comm, mul_comm (D a), Nat.factorial_succ]
+    congr 1
+    push_cast
+    field_simp
 
 /-- The constant series `D` of operators acts on `A⟦X⟧` as the coefficientwise extension of the
 derivation `D`. -/
