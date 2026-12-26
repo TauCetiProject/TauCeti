@@ -96,6 +96,18 @@ theorem ncoeff_field_translation (B : A.WeakModule M) (a : V) (n : ℤ) :
     (B.field (A.translation a))[[n]] = (-n) • (B.field a)[[n - 1]] := by
   rw [field_translation, VertexOperator.ncoeff_derivative]
 
+/-- The commutator of a module zero mode with the `n`-th mode acts by the state zero product. -/
+@[simp]
+theorem lie_ncoeff_zero_field (B : A.WeakModule M) (a b : V) (n : ℤ) :
+    ⁅(B.field a)[[0]], (B.field b)[[n]]⁆ = (B.field (((A.field a)[[0]]) b))[[n]] := by
+  apply LinearMap.ext
+  intro x
+  simp only [LieRing.of_associative_ring_bracket, LinearMap.sub_apply, mul_apply_eq_comp]
+  rw [B.ncoeff_field_comp_apply_sub_eq_finsum a b x 0 n, finsum_eq_single _ 0]
+  · simp
+  · intro i hi
+    simp [Ring.choose_zero_pos ℤ (Nat.pos_of_ne_zero hi)]
+
 /-- At m=1 the general module commutator has exactly two terms. -/
 theorem lie_ncoeff_one_field (B : A.WeakModule M) (a b : V) (n : ℤ) :
     ⁅(B.field a)[[1]], (B.field b)[[n]]⁆ =

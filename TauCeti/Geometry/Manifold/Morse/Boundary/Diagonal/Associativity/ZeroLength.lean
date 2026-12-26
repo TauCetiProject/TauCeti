@@ -56,8 +56,9 @@ near `(0, v)` is the part of the first curve of length at most `0` together with
 second curve of length at least `0`, and these glue to one arc
 (`TauCeti.exists_inter_eq_image_of_arcs`).
 
-The orientations of the two halves of the arc, and the broken trees at the ends of the tree slice,
-are not treated here.
+That the orientations of the two halves of the arc agree is shown in
+`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.OrientingCoordinates`; the broken
+trees at the ends of the tree slice are not treated here.
 
 ## Main declarations
 
@@ -119,14 +120,8 @@ private theorem exists_inter_eq_image_of_fst_eq_zero {φ₀ φ₁ φ₂ φ₃ : 
   obtain ⟨t, v⟩ := x
   obtain rfl : t = 0 := hx0
   -- The family `Φ (0, ·)` is the identity, so the derivative of `Φ` on `(0, w)` is `w`.
-  have hdΦ (w : E) : mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Φ (0, v) ((0 : ℝ), w) = w := by
-    have hd := (hΦ.mdifferentiableAt one_ne_zero (x := (0, v))).mfderiv_uncurry_apply_zero_mk
-      (f := curry Φ) w
-    rw [show curry Φ 0 = id from funext hΦ0, mfderiv_id] at hd
-    -- `uncurry (curry Φ)` is `Φ`, and `ContinuousLinearMap.id` applied to `w` is `w`, both by
-    -- definition; `ContinuousLinearMap.id_apply` does not rewrite here, as `w` is stated in `E`
-    -- rather than in the tangent space at `v`.
-    exact hd
+  have hdΦ :=
+    (hΦ.mdifferentiableAt one_ne_zero (x := (0, v))).mfderiv_apply_zero_mk_of_forall_eq hΦ0
   have hcodim := finrank_quotient_add_finrank_quotient_add_finrank_quotient_add hZ₀ hZ₁ hZ₂ hZ₃
     hφ₀ hx.1 hx.2.1 (hΦ0 v ▸ hx.2.2.1) (hΦ0 v ▸ hx.2.2.2)
   obtain ⟨q, hxq, hq, hs, hT, h1⟩ :=

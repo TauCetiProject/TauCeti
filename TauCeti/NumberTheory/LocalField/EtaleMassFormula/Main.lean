@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.LocalField.EtaleMassFormula.EtaleAlgebra
 public import TauCeti.NumberTheory.LocalField.EtaleMassFormula.SplittingSymbol
 public import TauCeti.NumberTheory.LocalField.EtaleMassFormula.Transitive
 import Mathlib.Algebra.BigOperators.Fin
-import TauCeti.Data.Fintype.Fiber
+import TauCeti.Data.Fintype.Fiber.Basic
 import TauCeti.Logic.Equiv.Basic
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 

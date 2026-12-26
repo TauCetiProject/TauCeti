@@ -33,6 +33,8 @@ model has its rows indexed by the basis of `X`, whereas `g` acts on vectors of `
   Over a commutative ring this functor is also `R`-linear.
 * `TauCeti.FSymbols.Model.gaugeEquivalenceMonoidal`: the same structure on the functor of the
   equivalence `Model P ≌ Model (g • P)`.
+* `TauCeti.FSymbols.Model.changeMonoidal`: for equal F-symbols `P = Q`, the monoidal structure on
+  `Model P ⥤ Model Q` whose unit comparison and tensorator are identities.
 
 ## References
 
@@ -398,5 +400,67 @@ theorem gaugeEquivalenceMonoidal_δ (X Y : Model P.toPreFSymbols) :
     Functor.OplaxMonoidal.δ (changeEquivalence P.toPreFSymbols (g • P).toPreFSymbols).functor X Y =
       (gaugeTensorator g P X Y).inv :=
   (rfl)
+
+section Change
+
+variable {P Q : FSymbols R N}
+
+/-- The monoidal structure on the functor `Model P ⥤ Model Q` keeping graded bases and matrices,
+for equal F-symbols `P` and `Q`: the unit comparison and the tensorator are identities. -/
+@[instance_reducible]
+def changeMonoidal (h : P = Q) : (changeFunctor P.toPreFSymbols Q.toPreFSymbols).Monoidal :=
+  Functor.CoreMonoidal.toMonoidal
+    { εIso := Iso.refl (𝟙_ (Model Q.toPreFSymbols))
+      μIso X Y := Iso.refl ((changeFunctor _ _).obj X ⊗ (changeFunctor _ _).obj Y)
+      μIso_hom_natural_left f Z := by
+        subst h
+        simp [changeFunctor_self]
+      μIso_hom_natural_right Z f := by
+        subst h
+        simp [changeFunctor_self]
+      associativity X Y Z := by
+        subst h
+        simp [changeFunctor_self]
+      left_unitality X := by
+        subst h
+        simp [changeFunctor_self]
+      right_unitality X := by
+        subst h
+        simp [changeFunctor_self] }
+
+/-- The unit comparison of `TauCeti.FSymbols.Model.changeMonoidal` is the identity. -/
+@[simp]
+theorem changeMonoidal_ε (h : P = Q) :
+    letI := changeMonoidal h
+    Functor.LaxMonoidal.ε (changeFunctor P.toPreFSymbols Q.toPreFSymbols) =
+      𝟙 (simple Q.toPreFSymbols N.unit) :=
+  (rfl)
+
+/-- The inverse of the unit comparison of `TauCeti.FSymbols.Model.changeMonoidal` is the
+identity. -/
+@[simp]
+theorem changeMonoidal_η (h : P = Q) :
+    letI := changeMonoidal h
+    Functor.OplaxMonoidal.η (changeFunctor P.toPreFSymbols Q.toPreFSymbols) =
+      𝟙 (simple Q.toPreFSymbols N.unit) :=
+  (rfl)
+
+/-- The tensorator of `TauCeti.FSymbols.Model.changeMonoidal` is the identity. -/
+@[simp]
+theorem changeMonoidal_μ (h : P = Q) (X Y : Model P.toPreFSymbols) :
+    letI := changeMonoidal h
+    Functor.LaxMonoidal.μ (changeFunctor P.toPreFSymbols Q.toPreFSymbols) X Y =
+      𝟙 ((changeFunctor P.toPreFSymbols Q.toPreFSymbols).obj (X ⊗ Y)) :=
+  (rfl)
+
+/-- The inverse of the tensorator of `TauCeti.FSymbols.Model.changeMonoidal` is the identity. -/
+@[simp]
+theorem changeMonoidal_δ (h : P = Q) (X Y : Model P.toPreFSymbols) :
+    letI := changeMonoidal h
+    Functor.OplaxMonoidal.δ (changeFunctor P.toPreFSymbols Q.toPreFSymbols) X Y =
+      𝟙 ((changeFunctor P.toPreFSymbols Q.toPreFSymbols).obj (X ⊗ Y)) :=
+  (rfl)
+
+end Change
 
 end TauCeti.FSymbols.Model

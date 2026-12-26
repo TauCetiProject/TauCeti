@@ -41,6 +41,8 @@ counterparts.
 * `TauCeti.sum_range_chainBEntry_mul`: the corresponding row sum with a double last edge.
 * `TauCeti.mulVec_apply_of_eq_chainBEntry`: the same row sum for a matrix indexed by `Fin n`, one
   of whose rows is that of a chain.
+* `TauCeti.cartanMatrix_D_apply`: the entries of Mathlib's `CartanMatrix.D n` in terms of the values
+  of the indices.
 * `TauCeti.cartanMatrix_D_mulVec_of_lt_two`, `TauCeti.cartanMatrix_D_mulVec_two` and
   `TauCeti.cartanMatrix_D_mulVec_add_three`: the rows of Mathlib's `CartanMatrix.D n`, evaluated at
   a vector. The diagram is a chain with a fork at its head, and its nodes from `3` on have the rows
@@ -220,6 +222,15 @@ theorem sum_range_chainEntry_mul_affine {R : Type*} [NonAssocRing R] {n m : ℕ}
 
 /-! ### The rows of the Cartan matrix of type `D` -/
 
+/-- An entry of `CartanMatrix.D n` is `2` on the diagonal, `-1` at the edges of the diagram and `0`
+otherwise, with the edge condition written as a single disjunction. -/
+theorem cartanMatrix_D_apply {n : ℕ} (i j : Fin n) :
+    CartanMatrix.D n i j = if i = j then 2 else
+      if ¬ n ≤ 2 ∧ ((i.val = 2 ∧ j.val < 2) ∨ (j.val = 2 ∧ i.val < 2) ∨
+        (i.val + 1 = j.val ∧ 2 ≤ i.val) ∨ (j.val + 1 = i.val ∧ 2 ≤ j.val)) then -1 else 0 := by
+  simp only [CartanMatrix.D, of_apply]
+  split_ifs <;> omega
+
 /-- The rows of the Cartan matrix of type `D` at the two fork nodes `0` and `1`, which are joined
 only to the branch node `2`. -/
 theorem cartanMatrix_D_mulVec_of_lt_two {n : ℕ} (x : Fin n → ℤ) {i : Fin n} (hi : (i : ℕ) < 2)
@@ -231,7 +242,7 @@ theorem cartanMatrix_D_mulVec_of_lt_two {n : ℕ} (x : Fin n → ℤ) {i : Fin n
     ring
   · have : CartanMatrix.D n i j = 0 := by
       simp only [ne_eq, Fin.ext_iff] at hj
-      simp only [CartanMatrix.D, of_apply, Fin.ext_iff]
+      rw [cartanMatrix_D_apply]
       split_ifs <;> omega
     rw [this, zero_mul]
 

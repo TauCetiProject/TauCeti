@@ -104,6 +104,12 @@ def quotient : FormalVertexAxioms R (V ⧸ p) where
 theorem quotient_field_mk (a : V) : (A.quotient p hp).field (Submodule.Quotient.mk a) =
     (A.field a).quotient (p := p) fun n _ ↦ hp.ncoeff_mem_left a n := (rfl)
 
+/-- The modes of the quotient on classes: `[a]₍ₙ₎ [b] = [a₍ₙ₎ b]`. -/
+theorem quotient_ncoeff_mk (a b : V) (n : ℤ) :
+    (((A.quotient p hp).field (Submodule.Quotient.mk a))[[n]])
+      (Submodule.Quotient.mk b) = Submodule.Quotient.mk (((A.field a)[[n]]) b) := by
+  simp [VertexOperator.ncoeff_quotient_mk_apply]
+
 /-- The vacuum of the quotient is the class of the vacuum. -/
 @[simp]
 theorem quotient_vacuum : (A.quotient p hp).vacuum = Submodule.Quotient.mk A.vacuum := (rfl)

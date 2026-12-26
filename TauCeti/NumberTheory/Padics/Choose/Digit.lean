@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.Padics.MahlerBasis
 
 import TauCeti.Data.Nat.Choose.Lucas
 import TauCeti.NumberTheory.Padics.RingHoms
+import TauCeti.RingTheory.Binomial
 
 /-!
 # Binomial coefficients of a `p`-adic integer modulo `p`
@@ -32,6 +33,10 @@ integers.
 
 * `PadicInt.toZMod_choose_pow`: `binom(x, p ^ k) ≡ ⌊n / p ^ k⌋` modulo `p` if `x ≡ n` modulo
   `p ^ (k + 1)`.
+* `TauCeti.Ring.intCast_choose_pow_of_modEq`: the same congruence for an integer `x`.
+* `TauCeti.Ring.intCast_choose_pow_mul_sub_one`, `TauCeti.Ring.odd_choose_two_pow_mul_sub_one`:
+  `binom(p ^ (n + 1) * k - 1, p ^ n) ≡ -1` modulo `p` for every integer `k`, and so it is odd for
+  `p = 2`.
 * `PadicInt.forall_toZMod_choose_pow_eq_iff`: `x` is determined by the residues modulo `p` of the
   numbers `binom(x, p ^ k)`.
 * `PadicInt.toZMod_comp_evalChooseRing_injective`: distinct `p`-adic integers give distinct
@@ -123,3 +128,37 @@ theorem toZMod_comp_evalChooseRing_injective :
   exact RingHom.congr_fun h _
 
 end PadicInt
+
+/-- **Lucas' theorem for an integer.** If `x ≡ n` modulo `p ^ (k + 1)` for a natural number `n`,
+then the binomial coefficient `binom(x, p ^ k)` of the possibly negative integer `x` is congruent to
+`⌊n / p ^ k⌋` modulo `p`. -/
+theorem TauCeti.Ring.intCast_choose_pow_of_modEq {p : ℕ} [Fact p.Prime] {x : ℤ} {n k : ℕ}
+    (h : x ≡ n [ZMOD (p : ℤ) ^ (k + 1)]) :
+    ((Ring.choose x (p ^ k) : ℤ) : ZMod p) = ((n / p ^ k : ℕ) : ZMod p) := by
+  obtain ⟨c, hc⟩ := h.symm.dvd
+  rw [← PadicInt.toZMod_choose_pow (x := x) (n := n) (Ideal.mem_span_singleton.2 ⟨c, ?_⟩),
+    TauCeti.Ring.choose_intCast, map_intCast]
+  exact_mod_cast congrArg (Int.cast : ℤ → ℤ_[p]) hc
+
+/-- For every integer `k`, the number `p ^ (n + 1) * k - 1` has digit `p - 1` in position `n`, so
+that `binom(p ^ (n + 1) * k - 1, p ^ n)` is congruent to `-1` modulo `p`. -/
+theorem TauCeti.Ring.intCast_choose_pow_mul_sub_one {p : ℕ} [Fact p.Prime] (n : ℕ) (k : ℤ) :
+    ((Ring.choose ((p : ℤ) ^ (n + 1) * k - 1) (p ^ n) : ℤ) : ZMod p) = -1 := by
+  have hp : 0 < p := (Fact.out : p.Prime).pos
+  have hpow : 0 < p ^ n := pow_pos hp n
+  have h : (p : ℤ) ^ (n + 1) * k - 1 ≡ (p ^ (n + 1) - 1 : ℕ) [ZMOD (p : ℤ) ^ (n + 1)] := by
+    refine (Int.modEq_iff_dvd.2 ⟨k - 1, ?_⟩).symm
+    rw [Nat.cast_sub (Nat.one_le_pow _ _ hp)]
+    push_cast
+    ring
+  have hdiv : (p ^ (n + 1) - 1) / p ^ n = p - 1 := by
+    rw [pow_succ', mul_comm, Nat.mul_sub_div _ _ _ (Nat.mul_pos hpow hp)]
+    simp [Nat.div_eq_of_lt, hpow]
+  rw [TauCeti.Ring.intCast_choose_pow_of_modEq h, hdiv, Nat.cast_sub hp]
+  simp
+
+/-- The binomial coefficient `binom(2 ^ (n + 1) * k - 1, 2 ^ n)` is odd for every integer `k`. -/
+theorem TauCeti.Ring.odd_choose_two_pow_mul_sub_one (n : ℕ) (k : ℤ) :
+    Odd (Ring.choose (2 ^ (n + 1) * k - 1) (2 ^ n)) := by
+  rw [← ZMod.intCast_eq_one_iff_odd, ← ZMod.neg_eq_self_mod_two 1]
+  exact_mod_cast TauCeti.Ring.intCast_choose_pow_mul_sub_one (p := 2) n k

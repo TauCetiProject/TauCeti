@@ -42,6 +42,10 @@ upper bound on `ψ_T` makes `ν` integrate `min 1 x`; and then `-ψ_T(s) / s` te
 `b - ∫_{(0, 1]} x dν` (`TauCeti.tendsto_bernsteinLevyKhintchineExponent_div_atTop`), which is
 therefore nonnegative.
 
+**Laplace transform.** On `[0, ∞)`, the Laplace transform of a law `μ` that does not charge
+`(-∞, 0)` is `exp (-Φ_T)`, where `Φ_T` is the subordinator Laplace exponent
+`TauCeti.laplaceExponent`: here `ψ_T = -Φ_T`, since the four conditions hold.
+
 ## Main results
 
 * `TauCeti.HasLevyTriplet.measure_Iio_zero_eq_zero`: a law whose triplet satisfies the four
@@ -50,6 +54,8 @@ therefore nonnegative.
   `(-∞, 0)` is carried by `[0, ∞)`.
 * `TauCeti.HasLevyTriplet.measure_Iio_zero_eq_zero_iff`: a law with a triplet does not charge
   `(-∞, 0)` if and only if the triplet satisfies the four conditions.
+* `TauCeti.HasLevyTriplet.integral_exp_neg`: `∫ e^{-s x} μ(dx) = exp (-Φ_T(s))` for `s ≥ 0` if `μ`
+  does not charge `(-∞, 0)`.
 
 ## References
 
@@ -138,5 +144,15 @@ theorem HasLevyTriplet.measure_Iio_zero_eq_zero_iff (h : HasLevyTriplet μ T) :
   have hs' := hψ hs
   rw [tripletLogLaplace_eq_of_integrable_min_one hν hint hs] at hs'
   exact div_nonneg (by linarith [(by positivity : 0 ≤ T.gaussVar * s ^ 2 / 2)]) hs
+
+/-- **The Laplace transform of an infinitely divisible law on the half-line.** If a law `μ` with
+triplet `T` does not charge `(-∞, 0)`, then `∫ e^{-s x} μ(dx) = exp (-Φ_T(s))` for every `s ≥ 0`,
+where `Φ_T` is the subordinator Laplace exponent `TauCeti.laplaceExponent`. -/
+theorem HasLevyTriplet.integral_exp_neg (h : HasLevyTriplet μ T) (hμ : μ (Iio 0) = 0) {s : ℝ}
+    (hs : 0 ≤ s) : ∫ x, Real.exp (-(s * x)) ∂μ = Real.exp (-laplaceExponent T s) := by
+  obtain ⟨hσ, hν, hint, -⟩ := h.measure_Iio_zero_eq_zero_iff.1 hμ
+  have hψ : tripletLogLaplace T s = -laplaceExponent T s := by
+    simp [tripletLogLaplace_eq_of_integrable_min_one hν hint hs, hσ]
+  simpa [mgf, hψ] using h.mgf_id_neg hν hs
 
 end TauCeti

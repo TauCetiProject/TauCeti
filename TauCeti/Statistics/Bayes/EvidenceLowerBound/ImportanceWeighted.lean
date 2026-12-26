@@ -8,6 +8,7 @@ module
 public import TauCeti.Statistics.Bayes.EvidenceLowerBound.Basic
 import TauCeti.Analysis.Convex.Integral
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
+import TauCeti.Probability.HasLaw
 import TauCeti.Probability.ImportanceSampling.Log
 import TauCeti.Probability.Moments.Sample.Mean
 import TauCeti.Probability.ProductMeasure
@@ -30,10 +31,21 @@ average `M_k` of the importance weights `w = dp/dq` of `k` independent samples o
 These two results only use that each sample has law `q`; the samples need not be independent.
 * For σ-finite `p` and `q ≪ p`, `k ↦ L_k` is monotone on `k ≥ 1`
   (`MeasureTheory.Measure.monotoneOn_iwElbo`): averaging more weights never makes the bound
-  worse.
+  worse. If the weight is not `q`-almost everywhere constant, `k ↦ L_k` is strictly increasing
+  on `k ≥ 1` (`MeasureTheory.Measure.strictMonoOn_iwElbo_of_not_ae_eq_const`).
 * For σ-finite `p`, `q ≪ p` and `w` integrable under `q`, `L_k → log ∫ w dq`
   (`MeasureTheory.Measure.tendsto_iwElbo_log_integral`). For finite `p` with also `p ≪ q`,
   `∫ w dq = p(Z)`, so `L_k → log p(Z)` (`MeasureTheory.Measure.tendsto_iwElbo`).
+* For finite `p`, `q ≪ p` and `k ≥ 1`, `L_k = log p(Z)` exactly when `q` is the posterior
+  `(p Z)⁻¹ • p` (`MeasureTheory.Measure.iwElbo_eq_log_iff`); `p ≪ q` is not assumed. If
+  moreover `p ≪ q` and `q` is not the posterior, `k ↦ L_k` is strictly increasing on `k ≥ 1`
+  (`MeasureTheory.Measure.strictMonoOn_iwElbo`).
+
+The weight of the posterior is the evidence `p(Z)` almost everywhere
+(`TauCeti.isWeight_ae_eq_of_eq_inv_smul`), and when `p ≪ q` a weight that is almost everywhere
+constant makes `q` the posterior (`TauCeti.eq_inv_smul_of_isWeight_ae_eq`). Without `p ≪ q` a
+constant weight does not: for `q = δ₀` and `p = δ₀ + δ₁` on `{0, 1}` the weight is `1`, every
+`L_k` is `0 < log 2`, and the bounds are constant although `q` is not the posterior.
 
 For σ-finite `p`, the hypothesis `q ≪ p` makes the weights positive almost surely
 (`TauCeti.ae_forall_isWeight_pos`); without it a weight can vanish
@@ -45,7 +57,13 @@ The upper bound is Jensen's inequality for the logarithm on the positive reals,
 `E log M_k ≤ log E M_k`, together with `E M_k = ∫ w dq ≤ p(Z)`; `p ≪ q` is not assumed.
 Monotonicity is Jensen's inequality for the logarithm: `M_(k+1)` is the average of the `k + 1`
 leave-one-out averages of `k` weights, each of which has the law of `M_k` because a transposition
-of coordinates preserves the product measure.
+of coordinates preserves the product measure. Where the samples `0` and `k` have different
+weights, the averages leaving each of them out differ, and strict concavity of the logarithm makes
+the inequality strict; two independent samples have different weights with positive probability
+unless the weight is almost everywhere constant. Equality `L_k = log p(Z)` forces equality in
+`L_k ≤ log ∫ w dq ≤ log p(Z)`, so `∫ w dq = p(Z)`, the singular part of `p` with respect to `q`
+vanishes and `p ≪ q`; were `q` not the posterior, the weight would not be constant and
+`L_k < L_(k+1) ≤ log p(Z)`.
 
 Convergence combines the upper bound with a lower bound from Fatou's lemma. Let `A_k` be the
 average of the logarithms of the first `k` weights, so that `log M_k - A_k ≥ 0` by concavity and
@@ -83,82 +101,40 @@ theorem iwElbo_le_log [IsFiniteMeasure p] (hqp : q ≪ p)
   (iwElbo_def p q k).trans_le <| TauCeti.integral_log_isEstimator_one_le_log hqp
     (fun i ↦ (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ q) i).hasLaw) hlog hk
 
-/-- Summing, over `j ≤ k`, the sums of `k` of the reals `x 0, …, x k` that leave out `x j` counts
-each `x i` exactly `k` times. The sum leaving out `x j` is written as the sum of the first `k`
-values permuted by the transposition of `j` and `k`. -/
-private theorem sum_sum_swap_eq (x : ℕ → ℝ) (k : ℕ) :
-    ∑ j ∈ range (k + 1), ∑ i ∈ range k, x (Equiv.swap j k i) = k * ∑ i ∈ range (k + 1), x i := by
-  -- The `k` values other than `x j` have sum `∑_{i ≤ k} x i - x j`.
-  have hsum (j : ℕ) (hj : j ∈ range (k + 1)) :
-      ∑ i ∈ range k, x (Equiv.swap j k i) = ∑ i ∈ range (k + 1), x i - x j := by
-    have h := Equiv.Perm.sum_comp (Equiv.swap j k) (range (k + 1)) x fun a ha ↦ ?_
-    · rw [sum_range_succ, Equiv.swap_apply_right] at h
-      linarith
-    · have := (Equiv.swap_apply_ne_self_iff.1 ha).2
-      simp only [Finset.mem_coe, mem_range] at hj ⊢
-      omega
-  rw [Finset.sum_congr rfl hsum, sum_sub_distrib, sum_const, card_range, nsmul_eq_mul]
-  push_cast
-  ring
+/-- The leave-one-out representation of `L_k`: the averages of `k` weights that leave out one of
+the first `k + 1` samples each have the law of `M_k`, since a transposition of the
+samples preserves their law, so the uniform average of their logarithms is integrable with mean
+`L_k`. -/
+private theorem integrable_and_iwElbo_eq_integral_swap
+    (hlog : Integrable (fun z ↦ Real.log (isWeight p q z)) q) (k : ℕ) :
+    Integrable (fun ω : ℕ → Z ↦ ((k + 1 : ℕ) : ℝ)⁻¹ * ∑ j ∈ range (k + 1),
+        Real.log (isEstimator p q (fun _ ↦ 1) (fun i ω ↦ ω i) k fun i ↦ ω (Equiv.swap j k i)))
+      (Measure.infinitePi fun _ : ℕ ↦ q) ∧
+    iwElbo p q k = ∫ ω, ((k + 1 : ℕ) : ℝ)⁻¹ * ∑ j ∈ range (k + 1),
+        Real.log (isEstimator p q (fun _ ↦ 1) (fun i ω ↦ ω i) k fun i ↦ ω (Equiv.swap j k i))
+      ∂Measure.infinitePi fun _ : ℕ ↦ q := by
+  have hmp (j : ℕ) : MeasurePreserving (fun (ω : ℕ → Z) i ↦ ω (Equiv.swap j k i))
+      (Measure.infinitePi fun _ : ℕ ↦ q) (Measure.infinitePi fun _ : ℕ ↦ q) :=
+    measurePreserving_infinitePi_comp_of_injective (fun _ : ℕ ↦ q) (Equiv.swap j k).injective
+  have hInt := integrable_log_isEstimator_one
+    (fun i ↦ (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ q) i).hasLaw) hlog k
+  refine ⟨(integrable_finsetSum _ fun j _ ↦ (hmp j).hasLaw.integrable_comp hInt).const_mul _, ?_⟩
+  have hE := integral_inv_mul_sum_comp (fun j ↦ (hmp j).hasLaw) hInt (k + 1)
+  rw [inv_mul_cancel₀ (by positivity), one_mul, ← iwElbo_def] at hE
+  exact hE.symm
 
-omit [IsProbabilityMeasure q] in
-/-- Pointwise Jensen inequality for the leave-one-out averages: where the weights are positive,
-the average of the logarithms of the `k + 1` averages of `k` weights that leave out one of the
-first `k + 1` samples is at most the logarithm of the average of all `k + 1` weights. The average
-leaving out the sample `j` is written as the average of the first `k` samples permuted by the
-transposition of `j` and `k`. -/
-private theorem inv_mul_sum_log_isEstimator_swap_le {k : ℕ} (hk : 1 ≤ k) {ω : ℕ → Z}
-    (hω : ∀ i, 0 < isWeight p q (ω i)) :
-    ((k + 1 : ℕ) : ℝ)⁻¹ * ∑ j ∈ range (k + 1),
-        Real.log (isEstimator p q (fun _ ↦ 1) (fun i ω ↦ ω i) k fun i ↦ ω (Equiv.swap j k i)) ≤
-      Real.log (isEstimator p q (fun _ ↦ 1) (fun i ω ↦ ω i) (k + 1) ω) := by
-  have hk0 : (0 : ℝ) < k := by exact_mod_cast hk
-  have hpos (j : ℕ) :
-      0 < isEstimator p q (fun _ ↦ 1) (fun i ω ↦ ω i) k fun i ↦ ω (Equiv.swap j k i) := by
-    rw [isEstimator_one]
-    exact mul_pos (inv_pos.2 hk0) (sum_pos (fun i _ ↦ hω _) (nonempty_range_iff.2 (by omega)))
-  -- Jensen's inequality for the uniform average of the leave-one-out averages.
-  have hJ := strictConcaveOn_log_Ioi.concaveOn.le_map_centerMass (t := range (k + 1))
-    (w := fun _ ↦ (1 : ℝ))
-    (p := fun j ↦ isEstimator p q (fun _ ↦ 1) (fun i (ω : ℕ → Z) ↦ ω i) k
-      fun i ↦ ω (Equiv.swap j k i))
-    (fun _ _ ↦ zero_le_one) (sum_pos (fun _ _ ↦ zero_lt_one) (nonempty_range_iff.2 k.succ_ne_zero))
-    (fun j _ ↦ hpos j)
-  simp only [centerMass, sum_const, card_range, nsmul_eq_mul, mul_one, one_mul, smul_eq_mul,
-    Function.comp_apply] at hJ
-  refine hJ.trans_eq ?_
-  -- The leave-one-out averages average to the average of all `k + 1` weights.
-  simp only [isEstimator_one, ← mul_sum, sum_sum_swap_eq (fun i ↦ isWeight p q (ω i))]
-  rw [inv_mul_cancel_left₀ hk0.ne']
-
-/-- One step of monotonicity: `L_k ≤ L_(k+1)` for `k ≥ 1`. Each leave-one-out average of
-`inv_mul_sum_log_isEstimator_swap_le` has the law of `M_k`, since a transposition of the samples
-preserves their law, so integrating that inequality gives the claim. -/
+/-- One step of monotonicity: `L_k ≤ L_(k+1)` for `k ≥ 1`, by integrating
+`TauCeti.inv_mul_sum_log_isEstimator_swap_le` against the leave-one-out representation of `L_k`. -/
 private theorem iwElbo_le_iwElbo_succ [SigmaFinite p] (hqp : q ≪ p)
     (hlog : Integrable (fun z ↦ Real.log (isWeight p q z)) q) {k : ℕ} (hk : 1 ≤ k) :
     iwElbo p q k ≤ iwElbo p q (k + 1) := by
-  set P := Measure.infinitePi fun _ : ℕ ↦ q
-  set M : ℕ → (ℕ → Z) → ℝ := fun n ↦ isEstimator p q (fun _ ↦ 1) (fun i (ω : ℕ → Z) ↦ ω i) n
-  have hmp (j : ℕ) : MeasurePreserving (fun (ω : ℕ → Z) i ↦ ω (Equiv.swap j k i)) P P :=
-    measurePreserving_infinitePi_comp_of_injective (fun _ : ℕ ↦ q) (Equiv.swap j k).injective
-  have hX (i : ℕ) : HasLaw (fun ω : ℕ → Z ↦ ω i) q P :=
-    (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ q) i).hasLaw
-  have hInt := integrable_log_isEstimator_one hX hlog k
-  have hIntj (j : ℕ) : Integrable (fun ω ↦ Real.log (M k fun i ↦ ω (Equiv.swap j k i))) P :=
-    (hmp j).hasLaw.integrable_comp hInt
-  -- Each leave-one-out average has the law of `M_k`, so the average of their logarithms has
-  -- mean `L_k`.
-  have hE := integral_inv_mul_sum_comp (fun j ↦ (hmp j).hasLaw) hInt (k + 1)
-  rw [inv_mul_cancel₀ (by positivity), one_mul, ← iwElbo_def] at hE
-  calc iwElbo p q k = ∫ ω, ((k + 1 : ℕ) : ℝ)⁻¹ *
-        ∑ j ∈ range (k + 1), Real.log (M k fun i ↦ ω (Equiv.swap j k i)) ∂P := hE.symm
-    _ ≤ ∫ ω, Real.log (M (k + 1) ω) ∂P :=
-        integral_mono_ae ((integrable_finsetSum _ fun j _ ↦ hIntj j).const_mul _)
-          (integrable_log_isEstimator_one hX hlog (k + 1))
-          (by
-            filter_upwards [ae_forall_isWeight_pos hqp hX] with ω hω
-            exact inv_mul_sum_log_isEstimator_swap_le hk hω)
-    _ = iwElbo p q (k + 1) := (iwElbo_def p q (k + 1)).symm
+  have hX (i : ℕ) := (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ q) i).hasLaw
+  obtain ⟨hF, hE⟩ := integrable_and_iwElbo_eq_integral_swap hlog k
+  rw [hE, iwElbo_def]
+  exact integral_mono_ae hF (integrable_log_isEstimator_one hX hlog (k + 1))
+    (by
+      filter_upwards [ae_forall_isWeight_pos hqp hX] with ω hω
+      exact inv_mul_sum_log_isEstimator_swap_le hk fun i _ ↦ hω i)
 
 /-- **The importance-weighted bounds increase.** For a σ-finite `p` and a probability measure
 `q ≪ p` with `log (dp/dq)` integrable under `q`, the importance-weighted bound `L_k` is monotone
@@ -251,5 +227,89 @@ theorem tendsto_iwElbo [IsFiniteMeasure p] (hpq : p ≪ q) (hqp : q ≪ p)
   have hw : ∫ z, isWeight p q z ∂q = p.real Set.univ := by
     simpa [isWeight_def] using Measure.integral_toReal_rnDeriv hpq
   simpa only [hw] using tendsto_iwElbo_log_integral hqp (integrable_isWeight p q) hlog
+
+/-- One step of strict increase: `L_k < L_(k+1)` for `k ≥ 1` when the weight is not
+`q`-almost everywhere constant. The inequality of `TauCeti.inv_mul_sum_log_isEstimator_swap_le`
+is strict (`TauCeti.inv_mul_sum_log_isEstimator_swap_lt`) on the event that the samples `0` and
+`k` have different weights, which has positive probability by
+`TauCeti.infinitePi_setOf_apply_ne_apply_ne_zero`. -/
+private theorem iwElbo_lt_iwElbo_succ [SigmaFinite p] (hqp : q ≪ p)
+    (hlog : Integrable (fun z ↦ Real.log (isWeight p q z)) q)
+    (hw : ∀ c, ¬ isWeight p q =ᵐ[q] fun _ ↦ c) {k : ℕ} (hk : 1 ≤ k) :
+    iwElbo p q k < iwElbo p q (k + 1) := by
+  have hX (i : ℕ) := (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ q) i).hasLaw
+  obtain ⟨hF, hE⟩ := integrable_and_iwElbo_eq_integral_swap hlog k
+  have hG := integrable_log_isEstimator_one hX hlog (k + 1)
+  rw [hE, iwElbo_def, ← sub_pos, ← integral_sub hG hF]
+  refine (integral_pos_iff_support_of_nonneg_ae ?_ (hG.sub hF)).2 ?_
+  · filter_upwards [ae_forall_isWeight_pos hqp hX] with ω hω
+    exact sub_nonneg.2 (inv_mul_sum_log_isEstimator_swap_le hk fun i _ ↦ hω i)
+  · refine pos_iff_ne_zero.2 fun h0 ↦ infinitePi_setOf_apply_ne_apply_ne_zero
+      (measurable_isWeight p q) hw (show 0 ≠ k by omega) (measure_mono_null_ae ?_ h0)
+    filter_upwards [ae_forall_isWeight_pos hqp hX] with ω hω hne
+    exact (sub_pos.2 (inv_mul_sum_log_isEstimator_swap_lt hk (fun i _ ↦ hω i) (by simp) (by simp)
+      hne)).ne'
+
+/-- **The importance-weighted bounds increase strictly when the weight is not constant.** For a
+σ-finite `p` and a probability measure `q ≪ p` with `log (dp/dq)` integrable under `q`, if the
+weight `dp/dq` is not `q`-almost everywhere constant, the importance-weighted bound `L_k` is
+strictly increasing in `k ≥ 1`. The proposal need not dominate `p`. -/
+theorem strictMonoOn_iwElbo_of_not_ae_eq_const [SigmaFinite p] (hqp : q ≪ p)
+    (hlog : Integrable (fun z ↦ Real.log (isWeight p q z)) q)
+    (hw : ∀ c, ¬ isWeight p q =ᵐ[q] fun _ ↦ c) :
+    StrictMonoOn (iwElbo p q) (Set.Ici 1) :=
+  strictMonoOn_of_lt_add_one Set.ordConnected_Ici fun _ _ hn _ ↦
+    iwElbo_lt_iwElbo_succ hqp hlog hw hn
+
+/-! ### Equality and strict increase -/
+
+/-- **The importance-weighted bounds increase strictly away from the posterior.** For a σ-finite
+`p` and a probability measure `q` with `p ≪ q`, `q ≪ p` and `log (dp/dq)` integrable under `q`,
+if `q` is not the posterior `(p Z)⁻¹ • p`, the importance-weighted bound `L_k` is strictly
+increasing in `k ≥ 1`. Without `p ≪ q` the bounds can be constant: for `q = δ₀` and
+`p = δ₀ + δ₁` on `{0, 1}` the weight is constant `1` and every `L_k` is `0`. -/
+theorem strictMonoOn_iwElbo [SigmaFinite p] (hpq : p ≪ q) (hqp : q ≪ p)
+    (hlog : Integrable (fun z ↦ Real.log (isWeight p q z)) q) (hne : q ≠ (p Set.univ)⁻¹ • p) :
+    StrictMonoOn (iwElbo p q) (Set.Ici 1) :=
+  strictMonoOn_iwElbo_of_not_ae_eq_const hqp hlog fun _ hc ↦
+    hne (eq_inv_smul_of_isWeight_ae_eq
+      (fun h0 ↦ IsProbabilityMeasure.ne_zero q (absolutelyContinuous_zero_iff.1 (h0 ▸ hqp))) hpq hc)
+
+/-- **The importance-weighted bounds equal the log-evidence exactly at the posterior.** For a finite
+`p`, a probability measure `q ≪ p` with `log (dp/dq)` integrable under `q`, and `k ≥ 1`, the
+importance-weighted bound `L_k` equals `log p(Z)` if and only if `q` is the posterior
+`(p Z)⁻¹ • p`. The proposal need not dominate `p`: equality forces it. -/
+theorem iwElbo_eq_log_iff [IsFiniteMeasure p] (hqp : q ≪ p)
+    (hlog : Integrable (fun z ↦ Real.log (isWeight p q z)) q) {k : ℕ} (hk : 1 ≤ k) :
+    iwElbo p q k = Real.log (p.real Set.univ) ↔ q = (p Set.univ)⁻¹ • p := by
+  have hX (i : ℕ) := (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ q) i).hasLaw
+  refine ⟨fun h ↦ ?_, fun hq ↦ ?_⟩
+  · -- Jensen's bound `L_k ≤ log ∫ w dq ≤ log p(Z)` is an equality, so `∫ w dq = p(Z)`.
+    set c := ∫ z, isWeight p q z ∂q
+    have hc0 : 0 < c := (convex_Ioi 0).integral_mem_of_isOpen isOpen_Ioi (ae_isWeight_pos hqp)
+      (integrable_isWeight p q)
+    have hcle : c ≤ p.real Set.univ := by
+      simpa using setIntegral_isWeight_le (p := p) (q := q) (measure_ne_top p Set.univ)
+    have hJ := TauCeti.integral_log_isEstimator_one_le_log_integral hqp hX
+      (integrable_isWeight p q) hlog hk
+    rw [← iwElbo_def, h, Real.log_le_log_iff (hc0.trans_le hcle) hc0] at hJ
+    -- So the singular part of `p` with respect to `q` has no mass, and `p ≪ q`.
+    have hsing : (p.singularPart q).real Set.univ = 0 := by
+      have hint : c = p.real Set.univ - (p.singularPart q).real Set.univ := by
+        simpa only [c, isWeight_def] using Measure.integral_toReal_rnDeriv' (μ := p) (ν := q)
+      linarith
+    have hpq : p ≪ q := (Measure.singularPart_eq_zero p q).1
+      (Measure.measure_univ_eq_zero.1 ((measureReal_eq_zero_iff (measure_ne_top _ _)).1 hsing))
+    -- Away from the posterior, `L_k < L_(k+1) ≤ log p(Z)`.
+    by_contra hne
+    have hlt := strictMonoOn_iwElbo hpq hqp hlog hne (Set.mem_Ici.2 hk)
+      (Set.mem_Ici.2 (by omega : 1 ≤ k + 1)) k.lt_succ_self
+    linarith [iwElbo_le_log hqp hlog (by omega : 1 ≤ k + 1)]
+  · -- At the posterior every weight is `p(Z)`, so `M_k = p(Z)` almost surely.
+    have hk0 : (k : ℝ) ≠ 0 := by exact_mod_cast (show k ≠ 0 by omega)
+    rw [iwElbo_def, integral_congr_ae (g := fun _ ↦ Real.log (p.real Set.univ)), integral_const,
+      probReal_univ, one_smul]
+    filter_upwards [ae_all_iff.2 fun i ↦ (hX i).ae (isWeight_ae_eq_of_eq_inv_smul hq)] with ω hω
+    simp only [isEstimator_one, hω, sum_const, card_range, nsmul_eq_mul, inv_mul_cancel_left₀ hk0]
 
 end MeasureTheory.Measure

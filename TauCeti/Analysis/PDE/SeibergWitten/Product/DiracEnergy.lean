@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Dirac.ScalarOneForm
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Dirac.Energy
 public import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Interior
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.TopForm
@@ -19,42 +19,46 @@ import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Measure
 # The integrated energy identity of the unperturbed Seiberg–Witten equations on a product
 
 Let `M` be an oriented Riemannian four-manifold without boundary with a parallel unit vector field
-`T`, completed to an orthonormal frame by smooth fields `e₁, e₂, e₃` commuting with `T`; on a
-product `S¹ × Y` with the product metric these are `T = ∂ₛ` and a frame of `Y`. Let `V` be a
-Clifford module bundle over `M` with a metric connection `∇` compatible with Clifford
-multiplication `c` and with the Levi-Civita connection, and let `J` be a smooth field of
-skew-adjoint endomorphisms commuting with `c`, such as multiplication by `i` on the spinor bundle
-of a `Spinᶜ` structure; the energy identities below need `J` to be parallel only along the section
-`σ` that they concern. For a smooth real one-form `θ`, the connection `∇' = ∇ + θ ⊗ J` has the
-Dirac operator `D'` and the transverse Dirac operator `B'_T`, with `D' = c(T) ∇'_T + B'_T`.
+`T`; on a product `S¹ × Y` with the product metric, `T = ∂ₛ`. Let `V` be a Clifford module bundle
+over `M` with a metric connection `∇` compatible with Clifford multiplication `c` and with the
+Levi-Civita connection. Its Dirac operator splits as `D = c(T) ∇_T + B_T`, with `B_T` the
+transverse Dirac operator. Let `J` be a field of endomorphisms of `V`, such as multiplication by `i`
+on the spinor bundle of a `Spinᶜ` structure, let `F` be a smooth real two-form and let `σ` be a
+section of `V` with
 
-On the spinor bundle of a `Spinᶜ` structure, if `∇` is the spin connection of a reference
-connection `A₀` on the determinant line, then `∇'` is the spin connection of `A = A₀ + 2 i θ`.
-Write `F_A = i F` with `F` a real two-form. When the curvature of `A₀` vanishes along `T`, as for a
-reference connection pulled back from `Y`, then `ι_T F = 2 ι_T dθ`. The curvature equation
-`F_A⁺ = q(σ)` reads `F⁺ = q(σ)` with `F⁺ = (F + ⋆F) / 2`. The quadratic map `q` is characterized
-by `⟨q(σ), ω⟩ = ⟪σ, c₂(ω) J σ⟫ / 4` (`TauCeti.SeibergWitten.inner_quadraticTwoForm_eq_re_inner`),
-and `c₂(ds ∧ v♭) = c(T) c(v)` for `v` orthogonal to `T`, where `ds = ⟪T, ·⟫`. The self-dual parts
-of the two-forms `ds ∧ v♭` with `v ⊥ T` are all the self-dual two-forms, so for the self-dual
-forms `F⁺` and `q(σ)` the curvature equation is equivalent to
+`R(T, v) σ = (1 / 2) F(T, v) J σ` for every tangent vector `v`,
+
+where `R` is the curvature of `∇`. This is the curvature along `T` of the spin connection of a
+unitary connection `A` on the determinant line of a `Spinᶜ` structure, with `F_A = i F`: the
+curvature of that connection is `ρ(R_LC) + F_A / 2`, with `ρ` the spin representation, and the
+Riemann curvature `R_LC(T, ·)` vanishes since `T` is parallel. That identification is not made here.
+The connection `A` is arbitrary. In particular the determinant line need not have a reference
+connection whose curvature vanishes along `T`; on `S¹ × Y` such a reference exists only when the
+line is pulled back from `Y`, the case in which there is nothing to exclude.
+
+The curvature equation `F_A⁺ = q(σ)` reads `F⁺ = q(σ)` with `F⁺ = (F + ⋆F) / 2`. The quadratic map
+`q` is characterized by `⟨q(σ), ω⟩ = ⟪σ, c₂(ω) J σ⟫ / 4`
+(`TauCeti.SeibergWitten.inner_quadraticTwoForm_eq_re_inner`), and `c₂(ds ∧ v♭) = c(T) c(v)` for `v`
+orthogonal to `T`, where `ds = ⟪T, ·⟫`. The self-dual parts of the two-forms `ds ∧ v♭` with `v ⊥ T`
+are all the self-dual two-forms, so for the self-dual forms `F⁺` and `q(σ)` the curvature equation
+is equivalent to
 
 `⟪σ, c(T) c(v) J σ⟫ = 4 ⟨ds ∧ v♭, F⁺⟩` for every `v ⊥ T`,
 
 which is the form of the curvature equation used here.
 
-This file combines the energy identity of the twisted Dirac operator
-(`CovariantDerivative.IsMetricCompatible.`
-`integral_norm_diracOperator_addOneForm_smulRightOneForm_sq_eq`) with the integrated energy
-identity of a two-form split along `T`
+This file combines the energy identity of the split Dirac operator
+(`CovariantDerivative.IsMetricCompatible.integral_norm_diracOperator_sq_eq_sum_curvatureTensor`)
+with the integrated energy identity of a two-form split along `T`
 (`TauCeti.SmoothForm.two_mul_integralTopForm_inner_wedge_interior_selfDualPart`): by the curvature
-equation, the twisting term of the former is `2 ⟨ds ∧ ι_T F, F⁺⟩`. For every compactly supported
+equation, the curvature term of the former is `2 ⟨ds ∧ ι_T F, F⁺⟩`. For every compactly supported
 smooth section `σ` satisfying the curvature equation with a compactly supported smooth two-form
 `F`,
 
-`∫ ‖D' σ‖² = ∫ ‖∇'_T σ‖² + ∫ ‖B'_T σ‖² + ∫ |ι_T F|² + (∫_M F ∧ F) / 2`
+`∫ ‖D σ‖² = ∫ ‖∇_T σ‖² + ∫ ‖B_T σ‖² + ∫ |ι_T F|² + (∫_M F ∧ F) / 2`
 
 (`TauCeti.SeibergWitten.integral_norm_diracOperator_sq_eq_add_integralTopForm_wedge`). For a
-solution of the unperturbed Seiberg–Witten equations `D' σ = 0` as well, and the left side
+solution of the unperturbed Seiberg–Witten equations `D σ = 0` as well, and the left side
 vanishes. So if `∫_M F ∧ F ≥ 0`, then `ι_T F = 0` and `∫_M F ∧ F = 0`
 (`TauCeti.SeibergWitten.`
 `interior_eq_zero_and_integralTopForm_wedge_eq_zero_of_diracOperator_eq_zero`, from
@@ -105,38 +109,34 @@ section Fibre
 
 variable (o : Manifold.Orientation I M (Fin (2 + 2)))
 
-/-- **The twisting term at a point of the curvature equation.** Let `T, e₁, …, eₖ` be an
-orthonormal frame at `x`, let `ι_T F = 2 ι_T dθ` along the frame, and let `σ` satisfy the
-curvature equation `⟪σ, c(T) c(v) J σ⟫ = 4 ⟨ds ∧ v♭, F⁺⟩` for `v ⊥ T`. Then the twisting term of
-the energy identity of `∇ + θ ⊗ J` at `x` is
-`⟪σ, c(T) c(∑ᵢ dθ(T, eᵢ) eᵢ) J σ⟫ = 2 ⟨ds ∧ ι_T F, F⁺⟩`, where `ds = ⟪T, ·⟫`. -/
-private theorem inner_clifford_sum_mextDeriv_eq {ι : Type*} [Fintype ι] {x : M}
-    {e : ι → Π y : M, TangentSpace I y} (b : OrthonormalBasis (Option ι) ℝ (TangentSpace I x))
-    (hb : b none = T x) (hbe : ∀ i, b (some i) = e i x)
-    (θ : SmoothForm I M ℝ 1) (F : SmoothForm I M ℝ 2)
-    (hθF : ∀ i, F.val x ![T x, e i x] = 2 * mextDeriv θ.val x ![T x, e i x])
-    {σ : Π y : M, V y}
+/-- **The curvature term at a point of the curvature equation.** Let `(eᵢ)` be an orthonormal basis
+at `x`, let `R(T, eᵢ) σ = (1 / 2) F(T, eᵢ) J σ`, and let `σ` satisfy the curvature equation
+`⟪σ, c(T) c(v) J σ⟫ = 4 ⟨ds ∧ v♭, F⁺⟩` for `v ⊥ T`. Then the curvature term of the energy identity
+at `x` is `⟪σ, c(T) ∑ᵢ c(eᵢ) R(T, eᵢ) σ⟫ = 2 ⟨ds ∧ ι_T F, F⁺⟩`, where `ds = ⟪T, ·⟫`. The values
+`R(T, eᵢ) σ` are the vectors `w i`. -/
+private theorem inner_clifford_sum_eq {ι : Type*} [Fintype ι] {x : M}
+    (b : OrthonormalBasis ι ℝ (TangentSpace I x)) (F : SmoothForm I M ℝ 2) {s : V x} {w : ι → V x}
+    (hw : ∀ i, w i = (2⁻¹ * F.val x ![T x, b i]) • J x s)
     (hq : ∀ v : TangentSpace I x, ⟪v, T x⟫ = 0 →
-      ⟪σ x, c x (T x) (c x v (J x (σ x)))⟫ = 4 * alternatingFormInner (TangentSpace I x) 2
+      ⟪s, c x (T x) (c x v (J x s))⟫ = 4 * alternatingFormInner (TangentSpace I x) 2
         ((ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) ℝ (0 : Fin 1)
           (innerSL ℝ (T x))).wedge
           (ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) ℝ (0 : Fin 1)
             (innerSL ℝ v)))
         ((SmoothForm.selfDualPart o F).val x)) :
-    ⟪σ x, c x (T x) (c x (∑ i, mextDeriv θ.val x ![T x, e i x] • e i x) (J x (σ x)))⟫ =
+    ⟪s, c x (T x) (∑ i, c x (b i) (w i))⟫ =
       2 * alternatingFormInner (TangentSpace I x) 2
         ((ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) ℝ (0 : Fin 1)
           (innerSL ℝ (T x))).wedge (RoughForm.interior T F.val x))
         ((SmoothForm.selfDualPart o F).val x) := by
-  set v := ∑ i, F.val x ![T x, e i x] • e i x
+  set v := ∑ i, F.val x ![T x, b i] • b i with hv_def
   -- The contraction `ι_T F` at `x` is the metric dual of `v`.
   have hv (u : TangentSpace I x) : F.val x ![T x, u] = ⟪v, u⟫ := by
-    simpa only [hb, hbe, ContinuousAlternatingMap.coe_toAlternatingMap, conj_trivial] using
-      (F.val x).toAlternatingMap.apply_vecCons_eq_inner_sum b u
-  -- The twisting vector is half the metric dual `v` of `ι_T F`.
-  have ha : ∑ i, mextDeriv θ.val x ![T x, e i x] • e i x = (2⁻¹ : ℝ) • v := by
-    simp only [v, Finset.smul_sum, smul_smul, hθF]
-    exact Finset.sum_congr rfl fun i _ ↦ by ring_nf
+    simpa only [ContinuousAlternatingMap.coe_toAlternatingMap, conj_trivial] using
+      (F.val x).toAlternatingMap.apply_vecCons_eq_inner_sum b (T x) u
+  -- The curvature term is Clifford multiplication by half the metric dual `v` of `ι_T F`.
+  have ha : ∑ i, c x (b i) (w i) = (2⁻¹ : ℝ) • c x v (J x s) := by
+    simp only [hw, hv_def, map_sum, map_smul, sum_apply, smul_apply, Finset.smul_sum, smul_smul]
   have hvT : ⟪v, T x⟫ = 0 := by
     rw [← hv]
     exact (F.val x).map_eq_zero_of_eq ![T x, T x] (i := 0) (j := 1) rfl (by decide)
@@ -151,8 +151,7 @@ private theorem inner_clifford_sum_mextDeriv_eq {ι : Type*} [Fintype ι] {x : M
       fin_cases j <;> rfl
     rw [ContinuousAlternatingMap.ofSubsingleton_apply_apply, innerSL_apply_apply]
     exact (hv (w 0)).symm.trans (congrArg (F.val x) hw.symm)
-  simp only [ha, map_smul, FunLike.coe_smul, Pi.smul_apply, real_inner_smul_right,
-    hq v hvT, hflat]
+  rw [ha, map_smul, real_inner_smul_right, hq v hvT, hflat]
   ring
 
 end Fibre
@@ -163,7 +162,6 @@ variable [FiniteDimensional ℝ G] [ContMDiffVectorBundle ∞ G V I]
   [IsContMDiffRiemannianBundle I ∞ G V] [T2Space M] [I.Boundaryless] [SigmaCompactSpace M]
   [MeasurableSpace M] [BorelSpace M]
   {cov : _root_.CovariantDerivative I G V} [ContMDiffCovariantDerivative cov ∞]
-  (θ : SmoothForm I M ℝ 1)
   (hc : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] G →L[ℝ] G)) ∞
     (fun x ↦ TotalSpace.mk' (E →L[ℝ] G →L[ℝ] G)
       (E := fun y ↦ TangentSpace I y →L[ℝ] V y →L[ℝ] V y) x (c x)))
@@ -173,21 +171,13 @@ variable [FiniteDimensional ℝ G] [ContMDiffVectorBundle ∞ G V I]
       c x (leviCivitaConnection I M Y x u) (τ x) + c x (Y x) (cov τ x u))
   (hcov : cov.IsMetricCompatible)
   (hcl : ∀ x (v : TangentSpace I x) (s : V x), c x v (c x v s) = -⟪v, v⟫ • s)
-  (hJs : ContMDiff I (I.prod 𝓘(ℝ, G →L[ℝ] G)) ∞
-    (fun x ↦ TotalSpace.mk' (G →L[ℝ] G) (E := fun y ↦ V y →L[ℝ] V y) x (J x)))
-  (hJskew : ∀ x (s t : V x), ⟪J x s, t⟫ = -⟪s, J x t⟫)
-  (hJc : ∀ x (v : TangentSpace I x) (s : V x), J x (c x v s) = c x v (J x s))
-  {σ : Π y : M, V y} (hJpar : ∀ x v, cov (fun y ↦ J y (σ y)) x v = J x (cov σ x v))
   (hTs : CMDiff ∞ (T% T)) (hTpar : ∀ x, leviCivitaConnection I M T x = 0)
-  {ι : Type*} [Fintype ι] (e : ι → Π y : M, TangentSpace I y) (he : ∀ i, CMDiff ∞ (T% (e i)))
-  (hframe : ∀ x, ∃ b : OrthonormalBasis (Option ι) ℝ (TangentSpace I x),
-    b none = T x ∧ ∀ i, b (some i) = e i x)
-  (hbr : ∀ i x, VectorField.mlieBracket I T (e i) x = 0)
-  (hσ : CMDiff ∞ (T% σ)) (hσc : IsCompact (closure {x | σ x ≠ 0}))
-  (hR : ∀ i x, curvatureOperator cov T (e i) σ x = 0)
+  (hT1 : ∀ x, ‖T x‖ = 1)
+  {σ : Π y : M, V y} (hσ : CMDiff ∞ (T% σ)) (hσc : IsCompact (closure {x | σ x ≠ 0}))
   (o : Manifold.Orientation I M (Fin (2 + 2))) {F : SmoothForm I M ℝ 2}
   (hF : F ∈ compactlySupportedForms I M 2)
-  (hθF : ∀ i x, F.val x ![T x, e i x] = 2 * mextDeriv θ.val x ![T x, e i x])
+  (hR : ∀ x (v : TangentSpace I x),
+    cov.curvatureTensor x (T x) v (σ x) = (2⁻¹ * F.val x ![T x, v]) • J x (σ x))
   (hq : ∀ x (v : TangentSpace I x), ⟪v, T x⟫ = 0 →
     ⟪σ x, c x (T x) (c x v (J x (σ x)))⟫ = 4 * alternatingFormInner (TangentSpace I x) 2
       ((ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) ℝ (0 : Fin 1)
@@ -205,25 +195,24 @@ local instance diracEnergyIsContinuousRiemannianBundle :
 local instance diracEnergyIsManifoldTopAddOne : IsManifold I (∞ + 1) M := by
   simpa using (inferInstance : IsManifold I ∞ M)
 
-omit [T2Space M] [I.Boundaryless] in
-include hTs hframe hF hθF hq in
-/-- **The integrated twisting term.** Under the curvature equation, the twisting term of the
-energy identity of `∇ + θ ⊗ J` integrates to `2 ∫_M ⟨ds ∧ ι_T F, F⁺⟩ vol`, where
-`ds = ⟪T, ·⟫`. -/
-private theorem integral_inner_clifford_sum_mextDeriv_eq {ds : RoughForm I M ℝ 1}
+omit [I.Boundaryless] [IsContMDiffRiemannianBundle I ∞ G V] in
+include hTs hF hR hq in
+/-- **The integrated curvature term.** Under the curvature equation, the curvature term of the
+energy identity integrates to `2 ∫_M ⟨ds ∧ ι_T F, F⁺⟩ vol`, where `ds = ⟪T, ·⟫`. -/
+private theorem integral_inner_clifford_sum_curvatureTensor_eq {ι : Type*} [Fintype ι]
+    (b : ∀ x, OrthonormalBasis ι ℝ (TangentSpace I x)) {ds : RoughForm I M ℝ 1}
     (hds : ∀ x, ds x =
       ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) ℝ 0 (innerSL ℝ (T x))) :
-    ∫ x, ⟪σ x, c x (T x) (c x (∑ i, mextDeriv θ.val x ![T x, e i x] • e i x) (J x (σ x)))⟫
+    ∫ x, ⟪σ x, c x (T x) (∑ i, c x (b x i) (cov.curvatureTensor x (T x) (b x i) (σ x)))⟫
         ∂riemannianVolume I M =
       2 * integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) 2
         ((ds.wedge (RoughForm.interior T F.val)) x) ((SmoothForm.selfDualPart o F).val x) •
           riemannianVolumeForm o x) := by
   have hpt (x : M) :
-      ⟪σ x, c x (T x) (c x (∑ i, mextDeriv θ.val x ![T x, e i x] • e i x) (J x (σ x)))⟫ =
+      ⟪σ x, c x (T x) (∑ i, c x (b x i) (cov.curvatureTensor x (T x) (b x i) (σ x)))⟫ =
         2 * alternatingFormInner (TangentSpace I x) 2
           ((ds.wedge (RoughForm.interior T F.val)) x) ((SmoothForm.selfDualPart o F).val x) := by
-    obtain ⟨b, hb, hbe⟩ := hframe x
-    rw [inner_clifford_sum_mextDeriv_eq o b hb hbe θ F (fun i ↦ hθF i x) (hq x),
+    rw [inner_clifford_sum_eq o (b x) F (fun i ↦ hR x (b x i)) (hq x),
       RoughForm.wedge_def, RoughForm.wedgeWith_apply', ← ContinuousAlternatingMap.wedge_def, hds]
   -- The one-form `ds = ⟪T, ·⟫` is smooth, so the integrand is continuous.
   have hds' : IsSmoothForm I ∞ ds := by
@@ -249,30 +238,42 @@ private theorem integral_inner_clifford_sum_mextDeriv_eq {ds : RoughForm I M ℝ
           (ξ := RoughForm.wedge dsF.val ιF.val) (.inr ((mem_compactlySupportedForms I).mp
             (SmoothForm.selfDualPart_mem_compactlySupportedForms o hF))))]
 
-include hc hskew hcomp hcov hcl hJs hJskew hJc hJpar hTs hTpar he hframe hbr hσ hσc hR hF hθF
-  hq
+include hc hskew hcomp hcov hcl hTs hTpar hT1 hσ hσc hF hR hq
+
+/-- **The energy identity with its curvature term evaluated.** Under the curvature equation,
+`∫ ‖D σ‖² = ∫ ‖∇_T σ‖² + ∫ ‖B_T σ‖² + 2 ∫_M ⟨ds ∧ ι_T F, F⁺⟩ vol`, where `ds = ⟪T, ·⟫`. -/
+private theorem integral_norm_diracOperator_sq_eq_add_two_mul_integralTopForm
+    {ds : RoughForm I M ℝ 1} (hds : ∀ x, ds x =
+      ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) ℝ 0 (innerSL ℝ (T x))) :
+    ∫ x, ‖cov.diracOperator c σ x‖ ^ 2 ∂riemannianVolume I M =
+      ∫ x, ‖cov σ x (T x)‖ ^ 2 ∂riemannianVolume I M +
+        ∫ x, ‖cov.transverseDiracOperator c T σ x‖ ^ 2 ∂riemannianVolume I M +
+        2 * integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) 2
+          ((ds.wedge (RoughForm.interior T F.val)) x) ((SmoothForm.selfDualPart o F).val x) •
+            riemannianVolumeForm o x) := by
+  rw [IsMetricCompatible.integral_norm_diracOperator_sq_eq_sum_curvatureTensor hc hskew hcomp hcov
+      hcl hTs hTpar hT1 hσ hσc fun x ↦ (stdOrthonormalBasis ℝ (TangentSpace I x)).reindex
+        (finCongr (TauCeti.finrank_tangentSpace (I := I) x)),
+    integral_inner_clifford_sum_curvatureTensor_eq hTs o hF hR hq _ hds]
 
 /-- **The integrated energy identity of the unperturbed Seiberg–Witten equations on a product.**
-Let `∇' = ∇ + θ ⊗ J` be a Dirac connection twisted by a smooth one-form `θ`, on an oriented
-Riemannian four-manifold with a parallel unit field `T` completed to an orthonormal frame
-`T, e₁, …, eₖ` of commuting smooth fields, with the curvature of `∇` vanishing along `T`. Let `F`
-be a compactly supported smooth two-form with `ι_T F = 2 ι_T dθ`, and let the compactly supported
-smooth section `σ` satisfy the curvature equation `F⁺ = q(σ)`, in the form
+Let `∇` be a Dirac connection on a Clifford module bundle over an oriented Riemannian four-manifold
+with a parallel unit field `T`, and let `F` be a compactly supported smooth two-form. Let the
+compactly supported smooth section `σ` satisfy `R(T, v) σ = (1 / 2) F(T, v) J σ` for the curvature
+`R` of `∇`, as for the spin connection of a connection on the determinant line with real curvature
+`F`, and the curvature equation `F⁺ = q(σ)`, in the form
 `⟪σ, c(T) c(v) J σ⟫ = 4 ⟨ds ∧ v♭, F⁺⟩` for `v ⊥ T`, where `ds = ⟪T, ·⟫`. Then
 
-`∫ ‖D' σ‖² = ∫ ‖∇'_T σ‖² + ∫ ‖B'_T σ‖² + ∫ |ι_T F|² + (∫_M F ∧ F) / 2`
+`∫ ‖D σ‖² = ∫ ‖∇_T σ‖² + ∫ ‖B_T σ‖² + ∫ |ι_T F|² + (∫_M F ∧ F) / 2`
 
 for the Riemannian volume. -/
 theorem integral_norm_diracOperator_sq_eq_add_integralTopForm_wedge :
-    ∫ x, ‖(cov.addOneForm (smulRightOneForm θ J)).diracOperator c σ x‖ ^ 2
-        ∂riemannianVolume I M =
-      ∫ x, ‖cov.addOneForm (smulRightOneForm θ J) σ x (T x)‖ ^ 2 ∂riemannianVolume I M +
-        ∫ x, ‖(cov.addOneForm (smulRightOneForm θ J)).transverseDiracOperator c T σ x‖ ^ 2
-          ∂riemannianVolume I M +
+    ∫ x, ‖cov.diracOperator c σ x‖ ^ 2 ∂riemannianVolume I M =
+      ∫ x, ‖cov σ x (T x)‖ ^ 2 ∂riemannianVolume I M +
+        ∫ x, ‖cov.transverseDiracOperator c T σ x‖ ^ 2 ∂riemannianVolume I M +
         ∫ x, alternatingFormInner (TangentSpace I x) 1 (RoughForm.interior T F.val x)
           (RoughForm.interior T F.val x) ∂riemannianVolume I M +
         integralTopForm o (RoughForm.wedge F.val F.val) / 2 := by
-  have hT1 (x : M) : ‖T x‖ = 1 := let ⟨b, hb, _⟩ := hframe x; hb ▸ b.norm_eq_one none
   -- `|ι_T F|²` is continuous and supported in the compact support of `F`.
   have hιs : IsSmoothForm I ∞ (RoughForm.interior T F.val) := F.isSmoothForm.interior hTs
   have hι := (hιs.contMDiff_alternatingFormInner hιs).continuous
@@ -280,9 +281,8 @@ theorem integral_norm_diracOperator_sq_eq_add_integralTopForm_wedge :
       (RoughForm.interior T F.val x) (RoughForm.interior T F.val x) := by
     simpa only [formMetric_inner] using (formMetric I M 1).hasCompactSupport_inner
       (.inl (RoughForm.isCompact_tsupport_interior T ((mem_compactlySupportedForms I).mp hF)))
-  rw [IsMetricCompatible.integral_norm_diracOperator_addOneForm_smulRightOneForm_sq_eq θ hc hskew
-      hcomp hcov hcl hJs hJskew hJc hJpar hTs hTpar e he hframe hbr hσ hσc hR,
-    integral_inner_clifford_sum_mextDeriv_eq θ hTs e hframe o hF hθF hq fun _ ↦ rfl,
+  rw [integral_norm_diracOperator_sq_eq_add_two_mul_integralTopForm hc hskew hcomp hcov hcl hTs
+      hTpar hT1 hσ hσc o hF hR hq fun _ ↦ rfl,
     SmoothForm.two_mul_integralTopForm_inner_wedge_interior_selfDualPart o hT1 hTs
       (fun _ ↦ rfl) hF,
     integralTopForm_smul_riemannianVolumeForm o hι hιc]
@@ -290,23 +290,21 @@ theorem integral_norm_diracOperator_sq_eq_add_integralTopForm_wedge :
 
 /-- **Vanishing from the integrated energy identity.** Under the hypotheses of
 `TauCeti.SeibergWitten.integral_norm_diracOperator_sq_eq_add_integralTopForm_wedge`, if moreover
-`σ` solves the Dirac equation `D' σ = 0` and `∫_M F ∧ F ≥ 0`, then `ι_T F = 0` and
+`σ` solves the Dirac equation `D σ = 0` and `∫_M F ∧ F ≥ 0`, then `ι_T F = 0` and
 `∫_M F ∧ F = 0`. -/
 theorem interior_eq_zero_and_integralTopForm_wedge_eq_zero_of_diracOperator_eq_zero
-    (hD : ∀ x, (cov.addOneForm (smulRightOneForm θ J)).diracOperator c σ x = 0)
+    (hD : ∀ x, cov.diracOperator c σ x = 0)
     (hpos : 0 ≤ integralTopForm o (RoughForm.wedge F.val F.val)) :
     RoughForm.interior T F.val = 0 ∧ integralTopForm o (RoughForm.wedge F.val F.val) = 0 := by
-  have hT1 (x : M) : ‖T x‖ = 1 := let ⟨b, hb, _⟩ := hframe x; hb ▸ b.norm_eq_one none
-  -- With `D' σ = 0`, the twisting term is `-(∫ ‖∇'_T σ‖² + ∫ ‖B'_T σ‖²) ≤ 0`.
-  have h := IsMetricCompatible.integral_norm_diracOperator_addOneForm_smulRightOneForm_sq_eq θ hc
-    hskew hcomp hcov hcl hJs hJskew hJc hJpar hTs hTpar e he hframe hbr hσ hσc hR
-  rw [integral_inner_clifford_sum_mextDeriv_eq θ hTs e hframe o hF hθF hq fun _ ↦ rfl] at h
+  -- With `D σ = 0`, the curvature term is `-(∫ ‖∇_T σ‖² + ∫ ‖B_T σ‖²) ≤ 0`.
+  have h := integral_norm_diracOperator_sq_eq_add_two_mul_integralTopForm hc hskew hcomp hcov hcl
+    hTs hTpar hT1 hσ hσc o hF hR hq fun _ ↦ rfl
   simp only [hD, norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
     integral_zero] at h
-  have h₁ : 0 ≤ ∫ x, ‖cov.addOneForm (smulRightOneForm θ J) σ x (T x)‖ ^ 2
-      ∂riemannianVolume I M := integral_nonneg fun _ ↦ sq_nonneg _
-  have h₂ : 0 ≤ ∫ x, ‖(cov.addOneForm (smulRightOneForm θ J)).transverseDiracOperator c T σ x‖ ^ 2
-      ∂riemannianVolume I M := integral_nonneg fun _ ↦ sq_nonneg _
+  have h₁ : 0 ≤ ∫ x, ‖cov σ x (T x)‖ ^ 2 ∂riemannianVolume I M :=
+    integral_nonneg fun _ ↦ sq_nonneg _
+  have h₂ : 0 ≤ ∫ x, ‖cov.transverseDiracOperator c T σ x‖ ^ 2 ∂riemannianVolume I M :=
+    integral_nonneg fun _ ↦ sq_nonneg _
   exact SmoothForm.interior_eq_zero_and_integralTopForm_wedge_eq_zero_of_integralTopForm_nonpos o
     hT1 hTs (fun _ ↦ rfl) hF (by linarith) hpos
 

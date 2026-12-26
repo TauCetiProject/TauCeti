@@ -27,6 +27,8 @@ argument for geodesic completeness.
   with less energy than a geodesic on the same closed interval is shorter.
 * `TauCeti.Manifold.norm_curveVelocityWithin_maximalGeodesic`: the velocity of a maximal geodesic
   has the norm of its initial velocity throughout its interval.
+* `TauCeti.Manifold.norm_curveVelocityWithin_riemannianExp_smul`: the same velocity norm for
+  the radial exponential curve.
 * `TauCeti.Manifold.pathELength_maximalGeodesic`: its directed length from `s` to `t` is its
   initial speed times `ENNReal.ofReal (t - s)`.
 * `TauCeti.Manifold.pathELength_riemannianExp_smul_of_mem_geodesicInterval`: the radial
@@ -146,6 +148,14 @@ theorem norm_curveVelocityWithin_maximalGeodesic {t : ℝ} (ht : t ∈ geodesicI
   rw [h.isGeodesicCurveOn.norm_curveVelocityWithin_eq isPreconnected_geodesicInterval ht
     zero_mem_geodesicInterval]
   exact congrArg (fun z : TangentBundle I M ↦ ‖z.snd‖) h.initial_eq
+
+/-- The radial exponential curve has speed `‖v‖` on its maximal geodesic interval. -/
+theorem norm_curveVelocityWithin_riemannianExp_smul {t : ℝ}
+    (ht : t ∈ geodesicInterval I M p v) :
+    ‖curveVelocityWithin I (fun u : ℝ ↦ riemannianExp I M p (u • v))
+      (geodesicInterval I M p v) t‖ = ‖v‖ :=
+  (congrArg (fun c : ℝ → M ↦ ‖curveVelocityWithin I c (geodesicInterval I M p v) t‖)
+    (funext (riemannianExp_smul p v))).trans (norm_curveVelocityWithin_maximalGeodesic ht)
 
 /-- The directed length from `s` to `t` of the maximal geodesic from `p` with initial velocity `v`
 is `‖v‖ * ENNReal.ofReal (t - s)`, and hence is zero when `t < s`. -/
