@@ -42,6 +42,10 @@ The equation `Φ_u^* A = A'` is taken in two forms.
 
 ## Main results
 
+* `TauCeti.PrincipalBundle.IsConnectionForm.mfderiv_apply_eq_of_mpullback_gaugeMap_apply_eq`: the
+  first-order gauge equation above, at a point where `u` is differentiable, and
+  `TauCeti.PrincipalBundle.IsConnectionForm.ae_apply_eq_of_ae_pullbackAlong_gaugeMap_eq`: its weak
+  form, almost everywhere for a weak differential of `u`.
 * `TauCeti.HasWeakMFDerivMap.gaugeMap`: a weak differential of `Φ_u`, for `u` with a weak
   differential, and `TauCeti.IsSobolevMap.gaugeMap`: `Φ_u` is in `W^{1,p}_loc(P, P)` for `u` in
   `W^{1,p}_loc(P, G)`.
@@ -50,10 +54,14 @@ The equation `Φ_u^* A = A'` is taken in two forms.
   between smooth connections are smooth, and
   `TauCeti.PrincipalBundle.IsConnectionForm.mdifferentiable_and_mpullback_gaugeMap_eq`: the
   equation then holds at every point.
-* `TauCeti.PrincipalBundle.IsConnectionForm.mem_orbit_of_isSobolevMap`: smooth connection forms
-  related by a weak gauge function are in the same orbit of the smooth gauge group. In particular
-  flat connection forms related in this way define the same point of the moduli space
-  (`TauCeti.PrincipalBundle.flatModuli_mk_eq_of_isSobolevMap`).
+* `TauCeti.PrincipalBundle.IsConnectionForm.mem_orbit_of_mpullback_gaugeMap_eq`,
+  `TauCeti.PrincipalBundle.IsConnectionForm.mem_orbit_of_hasWeakMFDerivMap`,
+  `TauCeti.PrincipalBundle.IsConnectionForm.mem_orbit_of_isSobolevMap`: smooth connection forms
+  related by a differentiable or weak gauge function are in the same orbit of the smooth gauge
+  group. In particular flat connection forms related in this way define the same point of the
+  moduli space (`TauCeti.PrincipalBundle.flatModuli_mk_eq_mk_of_mpullback_gaugeMap_eq`,
+  `TauCeti.PrincipalBundle.flatModuli_mk_eq_mk_of_hasWeakMFDerivMap`,
+  `TauCeti.PrincipalBundle.flatModuli_mk_eq_mk_of_isSobolevMap`).
 
 ## References
 
@@ -105,7 +113,8 @@ private theorem gaugeEquationMap_apply (x : ManifoldTotalSpace G P) (g : G)
         (Lie.adjointContinuousLinearMap (I := IG) g⁻¹ (A.val x ![v]))) g := by
   rw [← SmoothForm.degreeOneEquiv_apply_apply_vec, ← SmoothForm.degreeOneEquiv_apply_apply_vec,
     ← mulInvariantVectorFieldEquiv_apply]
-  rfl
+  simp only [gaugeEquationMap, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe]
+  exact congrArg (mulInvariantVectorFieldEquiv IG g) (sub_apply _ _ v)
 
 omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
 /-- The right side of the gauge equation is smooth in all variables. -/
@@ -117,14 +126,18 @@ private theorem contMDiff_gaugeEquationMap :
       ContMDiff ((IB.prod IG).tangent.prod IG) 𝓘(ℝ, EG) ∞
         fun p : TangentBundle (IB.prod IG) (ManifoldTotalSpace G P) × G ↦
           SmoothForm.tangentBundleMap α p.1 := α.tangentBundleMap.contMDiff.comp contMDiff_fst
-  have hAd := (Lie.contMDiff_adjointContinuousLinearMap (I := IG) (G := G)).comp
-    ((contMDiff_inv IG ∞).comp (contMDiff_snd (I := (IB.prod IG).tangent)
-      (M := TangentBundle (IB.prod IG) (ManifoldTotalSpace G P))))
+  have hAd : ContMDiff ((IB.prod IG).tangent.prod IG) 𝓘(ℝ, EG →L[ℝ] EG) ∞
+      fun p : TangentBundle (IB.prod IG) (ManifoldTotalSpace G P) × G ↦
+        show EG →L[ℝ] EG from Lie.adjointContinuousLinearMap (I := IG) p.2⁻¹ :=
+    (Lie.contMDiff_adjointContinuousLinearMap (I := IG) (G := G)).comp
+      ((contMDiff_inv IG ∞).comp contMDiff_snd)
   refine ((contMDiff_mulInvariantVectorField_modelSpace (I := IG) (G := G) (m := ∞) (n := ∞)
     (by simp)).comp (((hform A').sub (hAd.clm_apply (hform A))).prodMk contMDiff_snd)).congr
       fun p ↦ ?_
   rw [gaugeEquationMap_apply]
   simp only [comp_apply, SmoothForm.tangentBundleMap_apply]
+  -- The two sides differ only in reading the values of the forms in `EG` or in
+  -- `GroupLieAlgebra IG G`, which is `EG` by definition.
   rfl
 
 /-- **The gauge equation, pointwise.** Let `A` be a connection form, `y = x · g`, `v` a tangent
@@ -155,24 +168,23 @@ private theorem IsConnectionForm.apply_mfderiv_op_smul_prod_eq_iff (hA : IsConne
   exact ⟨fun h ↦ by rw [← h]; exact (sub_eq_iff_eq_add'.2 (sub_eq_iff_eq_add.1 key)).symm,
     fun h ↦ (sub_eq_iff_eq_add'.1 key).trans (eq_sub_iff_add_eq.1 h)⟩
 
-omit [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG] in
-/-- The derivative of `Φ_u` is the derivative of the action `(y, h) ↦ y · h` at `(x, u x)` in the
-direction `(v, du_x v)`. -/
-private theorem mfderiv_gaugeMap_eq_mfderiv_op_smul {x : ManifoldTotalSpace G P}
-    (hu : MDifferentiableAt (IB.prod IG) IG u x) (v : TangentSpace (IB.prod IG) x) :
-    mfderiv (IB.prod IG) (IB.prod IG) (gaugeMap u) x v =
-      mfderiv ((IB.prod IG).prod IG) (IB.prod IG)
-        (fun p : ManifoldTotalSpace G P × G ↦ op p.2 • p.1) (x, u x)
-          (v, mfderiv (IB.prod IG) IG u x v) := by
-  have hact : MDifferentiableAt ((IB.prod IG).prod IG) (IB.prod IG)
-      (fun p : ManifoldTotalSpace G P × G ↦ op p.2 • p.1) (x, u x) :=
-    (contMDiff_op_smul (n := 1) _).mdifferentiableAt one_ne_zero
-  have hpair := mfderiv_prodMk (mdifferentiableAt_id (I := IB.prod IG) (x := x)) hu
-  rw [mfderiv_id] at hpair
-  rw [gaugeMap_def]
-  exact (mfderiv_comp_apply_of_eq (f := fun y ↦ (y, u y))
-    (g := fun p : ManifoldTotalSpace G P × G ↦ op p.2 • p.1) x hact
-      (mdifferentiableAt_id.prodMk hu) rfl v).trans (congrArg _ (DFunLike.congr_fun hpair v))
+/-- **The gauge equation.** Let `A` be a connection form and let `u : P → G` be differentiable at
+`x`. If the pullback of `A` along `Φ_u(x) = x · u(x)` agrees with `A'` at `x`, then `du_x v` is the
+value at `u(x)` of the left-invariant vector field generated by `A'_x v - Ad(u(x)⁻¹) (A_x v)`. That
+is, `θ (du_x v) = A'_x v - Ad(u(x)⁻¹) (A_x v)` for the left Maurer–Cartan form `θ`. -/
+theorem IsConnectionForm.mfderiv_apply_eq_of_mpullback_gaugeMap_apply_eq
+    (hA : IsConnectionForm A) {x : ManifoldTotalSpace G P}
+    (hu : MDifferentiableAt (IB.prod IG) IG u x)
+    (h : TauCeti.mpullback (F := EG) (IB.prod IG) (IB.prod IG) (gaugeMap u) A.val x = A'.val x)
+    (v : TangentSpace (IB.prod IG) x) :
+    mfderiv (IB.prod IG) IG u x v = mulInvariantVectorField (I := IG) (G := G)
+      (HSub.hSub (α := GroupLieAlgebra IG G) (β := GroupLieAlgebra IG G) (A'.val x ![v])
+        (Lie.adjointContinuousLinearMap (I := IG) (u x)⁻¹ (A.val x ![v]))) (u x) := by
+  refine ((hA.apply_mfderiv_op_smul_prod_eq_iff (gaugeMap_apply u x)).1 ?_).trans
+    (gaugeEquationMap_apply x (u x) v)
+  rw [← mfderiv_gaugeMap_eq_mfderiv_op_smul hu v]
+  exact (TauCeti.mpullback_apply_one (F := EG) (gaugeMap u) A.val x v).symm.trans
+    (congrArg (fun η ↦ η ![v]) h)
 
 variable [FiniteDimensional ℝ EB] [FiniteDimensional ℝ EG]
 
@@ -187,12 +199,10 @@ theorem contMDiff_of_mpullback_gaugeMap_eq (hA : IsConnectionForm A)
     ContMDiff (IB.prod IG) IG ∞ u := by
   refine contMDiff_succ_of_forall_hasMFDerivAt (n := ⊤) (Ψ := gaugeEquationMap A A')
     contMDiff_gaugeEquationMap fun x ↦ ?_
-  have heq : mfderiv (IB.prod IG) IG u x = gaugeEquationMap A A' x (u x) := by
-    refine ContinuousLinearMap.ext fun v ↦
-      (hA.apply_mfderiv_op_smul_prod_eq_iff (gaugeMap_apply u x)).1 ?_
-    rw [← mfderiv_gaugeMap_eq_mfderiv_op_smul (hu x) v]
-    exact (TauCeti.mpullback_apply_one (F := EG) (gaugeMap u) A.val x v).symm.trans
-      (congrArg (fun η ↦ η x ![v]) h)
+  have heq : mfderiv (IB.prod IG) IG u x = gaugeEquationMap A A' x (u x) :=
+    ContinuousLinearMap.ext fun v ↦
+      (hA.mfderiv_apply_eq_of_mpullback_gaugeMap_apply_eq (hu x) (congrFun h x) v).trans
+        (gaugeEquationMap_apply x (u x) v).symm
   exact heq ▸ (hu x).hasMFDerivAt
 
 /-- **Gauge functions.** A differentiable map `u : P → G` with `u (x · g) = g⁻¹ u(x) g`, such that
@@ -204,7 +214,37 @@ theorem mem_gaugeGroup_of_mpullback_gaugeMap_eq (hA : IsConnectionForm A)
     u ∈ gaugeGroup G P IB IG :=
   mem_gaugeGroup_iff.2 ⟨hA.contMDiff_of_mpullback_gaugeMap_eq hu h, hequiv⟩
 
+/-- **Differentiable gauge equivalence of smooth connections is smooth gauge equivalence.** If a
+differentiable map `u : P → G` with `u (x · g) = g⁻¹ u(x) g` pulls the smooth connection form `A`
+back along `Φ_u` to the smooth form `A'`, then `A'` is in the orbit of `A` under the group of
+smooth gauge functions. -/
+theorem mem_orbit_of_mpullback_gaugeMap_eq (hA : IsConnectionForm A)
+    (hu : MDifferentiable (IB.prod IG) IG u) (hequiv : ∀ (g : G) x, u (op g • x) = g⁻¹ * u x * g)
+    (h : TauCeti.mpullback (F := EG) (IB.prod IG) (IB.prod IG) (gaugeMap u) A.val = A'.val) :
+    A' ∈ MulAction.orbit (gaugeGroup G P IB IG) A := by
+  refine ⟨(⟨u, hA.mem_gaugeGroup_of_mpullback_gaugeMap_eq hu hequiv h⟩ : gaugeGroup G P IB IG)⁻¹,
+    ?_⟩
+  refine (inv_smul_eq_mpullback _ A).trans (Subtype.ext ?_)
+  rw [SmoothForm.coe_mpullback]
+  exact h
+
 end IsConnectionForm
+
+/-- **Differentiably gauge equivalent flat connections define the same point of the moduli
+space.** If a differentiable map `u : P → G` with `u (x · g) = g⁻¹ u(x) g` pulls the smooth flat
+connection form `A` back along `Φ_u` to the smooth flat connection form `A'`, then `A` and `A'` have
+the same class in `TauCeti.PrincipalBundle.flatModuli`. -/
+theorem flatModuli_mk_eq_mk_of_mpullback_gaugeMap_eq [IB.Boundaryless] [IG.Boundaryless]
+    {β : EG →L[ℝ] EG →L[ℝ] EG} {hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆}
+    {A A' : flatConnectionForms G P IB IG hβ}
+    (hu : MDifferentiable (IB.prod IG) IG u) (hequiv : ∀ (g : G) x, u (op g • x) = g⁻¹ * u x * g)
+    (h : TauCeti.mpullback (F := EG) (IB.prod IG) (IB.prod IG) (gaugeMap u) A.val.val =
+      A'.val.val) :
+    (Quotient.mk'' A : flatModuli G P IB IG hβ) = Quotient.mk'' A' := by
+  obtain ⟨w, hw⟩ :=
+    ((mem_flatConnectionForms_iff hβ).1 A.property).1.mem_orbit_of_mpullback_gaugeMap_eq hu hequiv h
+  have hrel : (MulAction.orbitRel (gaugeGroup G P IB IG) _).r A' A := ⟨w, Subtype.ext hw⟩
+  exact (Quotient.eq''.2 hrel).symm
 
 end PrincipalBundle
 
@@ -254,6 +294,36 @@ variable {A A' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
   {DΦ : (x : ManifoldTotalSpace G P) →
     TangentSpace (IB.prod IG) x →L[ℝ] TangentSpace (IB.prod IG) (gaugeMap u x)}
 
+/-- **The weak gauge equation.** Let `A` be a connection form and let `u : P → G` be continuous
+with a weak differential `Du`. If the pullback of `A` along a weak differential `DΦ` of
+`Φ_u(x) = x · u(x)` is almost everywhere `A'`, then for almost every `x` and every `v`, `Du x v`
+is the value at `u(x)` of the left-invariant vector field generated by
+`A'_x v - Ad(u(x)⁻¹) (A_x v)`. -/
+theorem ae_apply_eq_of_ae_pullbackAlong_gaugeMap_eq (hA : IsConnectionForm A) (hu : Continuous u)
+    (hDu : HasWeakMFDerivMap (IB.prod IG) IG u Du)
+    (hDΦ : HasWeakMFDerivMap (IB.prod IG) (IB.prod IG) (gaugeMap u) DΦ)
+    (h : ∀ᶠ x in Manifold.ae (IB.prod IG) (ManifoldTotalSpace G P),
+      RoughForm.pullbackAlong (gaugeMap u) DΦ A.val x = A'.val x) :
+    ∀ᶠ x in Manifold.ae (IB.prod IG) (ManifoldTotalSpace G P), ∀ v : TangentSpace (IB.prod IG) x,
+      Du x v = mulInvariantVectorField (I := IG) (G := G)
+        (HSub.hSub (α := GroupLieAlgebra IG G) (β := GroupLieAlgebra IG G) (A'.val x ![v])
+          (Lie.adjointContinuousLinearMap (I := IG) (u x)⁻¹ (A.val x ![v]))) (u x) := by
+  obtain ⟨_, _⟩ := borelSpace_and_isAddHaarMeasure_volume_prod (EB := EB) (EG := EG)
+  have hc : Continuous (gaugeMap u) := by
+    rw [gaugeMap_def]
+    exact (contMDiff_op_smul (IB := IB) (IG := IG) (n := 1)).continuous.comp
+      (continuous_id.prodMk hu)
+  filter_upwards [h, hDΦ.ae_eq hc (hDu.gaugeMap hu)] with x hx hD v
+  refine ((hA.apply_mfderiv_op_smul_prod_eq_iff (gaugeMap_apply u x)).1 ?_).trans
+    (gaugeEquationMap_apply x (u x) v)
+  have hv := congrArg (fun η ↦ η ![v]) hx
+  rw [RoughForm.pullbackAlong_apply, hD] at hv
+  exact (congrArg (A.val (gaugeMap u x)) (funext fun i ↦ by
+    rw [Subsingleton.elim i 0, Matrix.cons_val_zero]
+    -- `(id.prod (Du x)) v = (v, Du x v)`, read in the tangent space of the product, which is the
+    -- product of the tangent spaces by definition.
+    rfl)).trans hv
+
 /-- **Weak gauge functions satisfy the gauge equation classically.** Let `A` be a smooth connection
 form and `A'` a smooth `𝔤`-valued one-form on the total space, and let `u : P → G` be continuous
 with a weak differential. If the pullback of `A` along a weak differential `DΦ` of
@@ -267,22 +337,10 @@ theorem mdifferentiable_and_mpullback_gaugeMap_eq (hA : IsConnectionForm A) (hu 
     MDifferentiable (IB.prod IG) IG u ∧
       TauCeti.mpullback (F := EG) (IB.prod IG) (IB.prod IG) (gaugeMap u) A.val = A'.val := by
   obtain ⟨_, _⟩ := borelSpace_and_isAddHaarMeasure_volume_prod (EB := EB) (EG := EG)
-  -- Almost everywhere, `Du` satisfies the gauge equation.
-  have hΦ := hDu.gaugeMap hu
-  have hc : Continuous (gaugeMap u) := by
-    rw [gaugeMap_def]
-    exact (contMDiff_op_smul (IB := IB) (IG := IG) (n := 1)).continuous.comp
-      (continuous_id.prodMk hu)
   have hae : ∀ᶠ x in Manifold.ae (IB.prod IG) (ManifoldTotalSpace G P),
       Du x = gaugeEquationMap A A' x (u x) := by
-    filter_upwards [h, hDΦ.ae_eq hc hΦ] with x hx hD
-    refine ContinuousLinearMap.ext fun v ↦
-      (hA.apply_mfderiv_op_smul_prod_eq_iff (gaugeMap_apply u x)).1 ?_
-    have hv := congrArg (fun η ↦ η ![v]) hx
-    rw [RoughForm.pullbackAlong_apply, hD] at hv
-    exact (congrArg (A.val (gaugeMap u x)) (funext fun i ↦ by
-      rw [Subsingleton.elim i 0]
-      rfl)).trans hv
+    filter_upwards [hA.ae_apply_eq_of_ae_pullbackAlong_gaugeMap_eq hu hDu hDΦ h] with x hx
+    exact ContinuousLinearMap.ext fun v ↦ (hx v).trans (gaugeEquationMap_apply x (u x) v).symm
   have hd := hDu.hasMFDerivAt_of_ae_eq hu contMDiff_gaugeEquationMap.continuous hae
   refine ⟨fun x ↦ (hd x).mdifferentiableAt,
     funext fun x ↦ ContinuousAlternatingMap.ext fun w ↦ ?_⟩
@@ -306,6 +364,20 @@ theorem mem_gaugeGroup_of_hasWeakMFDerivMap (hA : IsConnectionForm A) (hu : Cont
     u ∈ gaugeGroup G P IB IG :=
   have h' := hA.mdifferentiable_and_mpullback_gaugeMap_eq hu hDu hDΦ h
   hA.mem_gaugeGroup_of_mpullback_gaugeMap_eq h'.1 hequiv h'.2
+
+/-- **Weak gauge equivalence of smooth connections is smooth gauge equivalence.** Let `u : P → G` be
+continuous with a weak differential and satisfy `u (x · g) = g⁻¹ u(x) g`. If the pullback of the
+smooth connection form `A` along a weak differential of `Φ_u(x) = x · u(x)` is almost everywhere the
+smooth form `A'`, then `A'` is in the orbit of `A` under the group of smooth gauge functions. -/
+theorem mem_orbit_of_hasWeakMFDerivMap (hA : IsConnectionForm A) (hu : Continuous u)
+    (hequiv : ∀ (g : G) x, u (op g • x) = g⁻¹ * u x * g)
+    (hDu : HasWeakMFDerivMap (IB.prod IG) IG u Du)
+    (hDΦ : HasWeakMFDerivMap (IB.prod IG) (IB.prod IG) (gaugeMap u) DΦ)
+    (h : ∀ᶠ x in Manifold.ae (IB.prod IG) (ManifoldTotalSpace G P),
+      RoughForm.pullbackAlong (gaugeMap u) DΦ A.val x = A'.val x) :
+    A' ∈ MulAction.orbit (gaugeGroup G P IB IG) A :=
+  have h' := hA.mdifferentiable_and_mpullback_gaugeMap_eq hu hDu hDΦ h
+  hA.mem_orbit_of_mpullback_gaugeMap_eq h'.1 hequiv h'.2
 
 section Sobolev
 
@@ -337,20 +409,36 @@ theorem mem_orbit_of_isSobolevMap (hA : IsConnectionForm A)
     A' ∈ MulAction.orbit (gaugeGroup G P IB IG) A := by
   obtain ⟨_, _⟩ := borelSpace_and_isAddHaarMeasure_volume_prod (EB := EB) (EG := EG)
   obtain ⟨Du, hDu⟩ := hu.exists_hasWeakMFDerivMap
-  refine ⟨(⟨u, hA.mem_gaugeGroup_of_isSobolevMap hu hequiv hDΦ h⟩ : gaugeGroup G P IB IG)⁻¹, ?_⟩
-  refine (inv_smul_eq_mpullback _ A).trans (Subtype.ext ?_)
-  rw [SmoothForm.coe_mpullback]
-  exact (hA.mdifferentiable_and_mpullback_gaugeMap_eq hu.continuous hDu hDΦ h).2
+  exact hA.mem_orbit_of_hasWeakMFDerivMap hu.continuous hequiv hDu hDΦ h
 
 end Sobolev
 
 end IsConnectionForm
 
-/-- **Weakly gauge equivalent flat connections define the same point of the moduli space.** If a
+/-- **Weakly gauge equivalent flat connections define the same point of the moduli space.** Let
+`u : P → G` be continuous with a weak differential and satisfy `u (x · g) = g⁻¹ u(x) g`. If the
+pullback of the smooth flat connection form `A` along a weak differential of `Φ_u(x) = x · u(x)` is
+almost everywhere the smooth flat connection form `A'`, then `A` and `A'` have the same class in
+`TauCeti.PrincipalBundle.flatModuli`. -/
+theorem flatModuli_mk_eq_mk_of_hasWeakMFDerivMap {β : EG →L[ℝ] EG →L[ℝ] EG}
+    {hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆} {A A' : flatConnectionForms G P IB IG hβ}
+    {DΦ : (x : ManifoldTotalSpace G P) →
+      TangentSpace (IB.prod IG) x →L[ℝ] TangentSpace (IB.prod IG) (gaugeMap u x)}
+    (hu : Continuous u) (hequiv : ∀ (g : G) x, u (op g • x) = g⁻¹ * u x * g)
+    (hDu : HasWeakMFDerivMap (IB.prod IG) IG u Du)
+    (hDΦ : HasWeakMFDerivMap (IB.prod IG) (IB.prod IG) (gaugeMap u) DΦ)
+    (h : ∀ᶠ x in Manifold.ae (IB.prod IG) (ManifoldTotalSpace G P),
+      RoughForm.pullbackAlong (gaugeMap u) DΦ A.val.val x = A'.val.val x) :
+    (Quotient.mk'' A : flatModuli G P IB IG hβ) = Quotient.mk'' A' :=
+  have h' := IsConnectionForm.mdifferentiable_and_mpullback_gaugeMap_eq
+    ((mem_flatConnectionForms_iff hβ).1 A.property).1 hu hDu hDΦ h
+  flatModuli_mk_eq_mk_of_mpullback_gaugeMap_eq h'.1 hequiv h'.2
+
+/-- **Sobolev gauge equivalent flat connections define the same point of the moduli space.** If a
 gauge function `u` in `W^{1,p}_loc(P, G)` pulls the smooth flat connection form `A` back to the
 smooth flat connection form `A'` almost everywhere, then `A` and `A'` have the same class in
 `TauCeti.PrincipalBundle.flatModuli`. -/
-theorem flatModuli_mk_eq_of_isSobolevMap [SecondCountableTopology (ManifoldTotalSpace G P)]
+theorem flatModuli_mk_eq_mk_of_isSobolevMap [SecondCountableTopology (ManifoldTotalSpace G P)]
     {p : ℝ≥0∞} {β : EG →L[ℝ] EG →L[ℝ] EG} {hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆}
     {A A' : flatConnectionForms G P IB IG hβ}
     {DΦ : (x : ManifoldTotalSpace G P) →
@@ -360,10 +448,9 @@ theorem flatModuli_mk_eq_of_isSobolevMap [SecondCountableTopology (ManifoldTotal
     (h : ∀ᶠ x in Manifold.ae (IB.prod IG) (ManifoldTotalSpace G P),
       RoughForm.pullbackAlong (gaugeMap u) DΦ A.val.val x = A'.val.val x) :
     (Quotient.mk'' A : flatModuli G P IB IG hβ) = Quotient.mk'' A' := by
-  obtain ⟨w, hw⟩ :=
-    ((mem_flatConnectionForms_iff hβ).1 A.property).1.mem_orbit_of_isSobolevMap hu hequiv hDΦ h
-  have hrel : (MulAction.orbitRel (gaugeGroup G P IB IG) _).r A' A := ⟨w, Subtype.ext hw⟩
-  exact (Quotient.eq''.2 hrel).symm
+  obtain ⟨_, _⟩ := borelSpace_and_isAddHaarMeasure_volume_prod (EB := EB) (EG := EG)
+  obtain ⟨Du, hDu⟩ := hu.exists_hasWeakMFDerivMap
+  exact flatModuli_mk_eq_mk_of_hasWeakMFDerivMap hu.continuous hequiv hDu hDΦ h
 
 end PrincipalBundle
 

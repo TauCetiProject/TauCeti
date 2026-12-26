@@ -60,11 +60,15 @@ private theorem continuousOn_chartTangentHom
     TangentBundle.contMDiffVectorBundle
   have : ContMDiffVectorBundle 0 E' (TangentSpace J : N → Type _) J :=
     TangentBundle.contMDiffVectorBundle
+  -- Points of `chartDomain` come from the source of the chart at `x`, and `f` maps them into the
+  -- source of the chart at `f x`.
+  have hmem : ∀ z ∈ chartDomain I J f x, (extChartAt I x).symm z ∈ (chartAt H x).source ∧
+      f ((extChartAt I x).symm z) ∈ (chartAt H' (f x)).source := fun z hz ↦ by
+    obtain ⟨hzt, hzf⟩ := chartDomain_subset hz
+    rw [mem_preimage, mem_preimage, extChartAt_source] at hzf
+    exact ⟨extChartAt_source (I := I) x ▸ (extChartAt I x).map_target hzt, hzf⟩
   intro y hy
-  obtain ⟨hyt, hyf⟩ := chartDomain_subset hy
-  have hys := (extChartAt I x).map_target hyt
-  rw [extChartAt_source] at hys
-  rw [mem_preimage, mem_preimage, extChartAt_source] at hyf
+  obtain ⟨hys, hyf⟩ := hmem y hy
   have hcoord : ContinuousAt (fun z ↦ ContinuousLinearMap.inCoordinates E (TangentSpace I) E'
       (TangentSpace J) x z (f x) (f z) (Df z)) ((extChartAt I x).symm y) :=
     (contMDiffAt_inCoordinates_of_forall_contMDiffAt (IB := I) (IB' := J) (n := 0) hys hyf
@@ -73,14 +77,10 @@ private theorem continuousOn_chartTangentHom
   have heq : EqOn (chartTangentHom I J (chartAt H x) (chartAt H' (f x)) f Df)
       ((fun z ↦ ContinuousLinearMap.inCoordinates E (TangentSpace I) E' (TangentSpace J)
         x z (f x) (f z) (Df z)) ∘ (extChartAt I x).symm) (chartDomain I J f x) := fun z hz ↦ by
-    obtain ⟨hzt, hzf⟩ := chartDomain_subset hz
-    have hzs := (extChartAt I x).map_target hzt
-    rw [extChartAt_source] at hzs
-    rw [mem_preimage, mem_preimage, extChartAt_source] at hzf
-    simpa only [(extChartAt I x).right_inv hzt, Function.comp_apply] using
-      chartTangentHom_chartAt_eq_inCoordinates (J := I) (I := J) Df hzs hzf
-  exact (hcoord.comp_continuousWithinAt ((continuousOn_extChartAt_symm x y hyt).mono
-    fun z hz ↦ (chartDomain_subset hz).1)).congr heq (heq hy)
+    simpa only [(extChartAt I x).right_inv (chartDomain_subset hz).1, Function.comp_apply] using
+      chartTangentHom_chartAt_eq_inCoordinates (J := I) (I := J) Df (hmem z hz).1 (hmem z hz).2
+  exact (hcoord.comp_continuousWithinAt ((continuousOn_extChartAt_symm x y
+    (chartDomain_subset hy).1).mono fun z hz ↦ (chartDomain_subset hz).1)).congr heq (heq hy)
 
 /-- **A continuous weak differential is the differential.** Let `Df` be a weak differential of
 `f : M → N`. If `(x, v) ↦ (f x, Df x v)` is a continuous map `TM → TN`, then `f` is differentiable

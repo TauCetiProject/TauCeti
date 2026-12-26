@@ -55,8 +55,11 @@ with the image of `evalGauge x₀` (`TauCeti.PrincipalBundle.quotientBasedGaugeG
 
 **Action on connections.** Since `Φ_u` is equivariant, the pullback `Φ_u^* A` of a connection form
 is a connection form (`TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap`). The
-derivative of `Φ_u` is the right translate by `u(x)` plus the fundamental vector field of the left
-Maurer–Cartan form `θ (du)` (`TauCeti.PrincipalBundle.mfderiv_gaugeMap_apply`), so
+derivative of `Φ_u` at `x` in the direction `v` is that of the action `(y, h) ↦ y · h` at
+`(x, u x)` in the direction `(v, du_x v)`
+(`TauCeti.PrincipalBundle.mfderiv_gaugeMap_eq_mfderiv_op_smul`), which is the right translate by
+`u(x)` plus the fundamental vector field of the left Maurer–Cartan form `θ (du)`
+(`TauCeti.PrincipalBundle.mfderiv_gaugeMap_apply`), so
 
 `Φ_u^* A = Ad(u⁻¹) A + u^* θ`
 
@@ -669,6 +672,26 @@ section Connection
 
 variable [PrincipalBundle G P] [IsManifold IB ∞ B] [LieGroup IG ∞ G]
   [ContMDiffFiberBundle ∞ G P IB IG]
+
+omit [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG] in
+/-- The derivative of `Φ_u(x) = x · u(x)` is the derivative of the action `(y, h) ↦ y · h` at
+`(x, u x)` in the direction `(v, du_x v)`. -/
+theorem mfderiv_gaugeMap_eq_mfderiv_op_smul {u : ManifoldTotalSpace G P → G}
+    {x : ManifoldTotalSpace G P} (hu : MDifferentiableAt (IB.prod IG) IG u x)
+    (v : TangentSpace (IB.prod IG) x) :
+    mfderiv (IB.prod IG) (IB.prod IG) (gaugeMap u) x v =
+      mfderiv ((IB.prod IG).prod IG) (IB.prod IG)
+        (fun p : ManifoldTotalSpace G P × G ↦ op p.2 • p.1) (x, u x)
+          (v, mfderiv (IB.prod IG) IG u x v) := by
+  have hact : MDifferentiableAt ((IB.prod IG).prod IG) (IB.prod IG)
+      (fun p : ManifoldTotalSpace G P × G ↦ op p.2 • p.1) (x, u x) :=
+    (contMDiff_op_smul (n := 1) _).mdifferentiableAt one_ne_zero
+  have hpair := mfderiv_prodMk (mdifferentiableAt_id (I := IB.prod IG) (x := x)) hu
+  rw [mfderiv_id] at hpair
+  rw [gaugeMap_def]
+  exact (mfderiv_comp_apply_of_eq (f := fun y ↦ (y, u y))
+    (g := fun p : ManifoldTotalSpace G P × G ↦ op p.2 • p.1) x hact
+      (mdifferentiableAt_id.prodMk hu) rfl v).trans (congrArg _ (DFunLike.congr_fun hpair v))
 
 omit [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG] in
 /-- **The derivative of a gauge transformation.** The derivative of `x ↦ x · u(x)` is the right

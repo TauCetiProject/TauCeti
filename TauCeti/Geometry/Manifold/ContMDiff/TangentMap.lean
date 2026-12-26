@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
-import Mathlib.Geometry.Manifold.MFDeriv.Tangent
+import TauCeti.Geometry.Manifold.MFDeriv.Coordinates
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.AlongMap
 
 /-!
@@ -45,28 +45,6 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
   {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners 𝕜 E' H'}
   {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J 1 N]
   {f : M → N} {x : M} {n : ℕ∞ω}
-
-omit [CompleteSpace 𝕜] [FiniteDimensional 𝕜 E] in
-/-- Let `f` be differentiable at `z`, where `z` and `f z` are in the sources of the preferred charts
-at `x` and `f x`. Then the derivative of the chart representative of `f` at the chart image of `z`
-is `mfderiv I J f z`, read in the tangent coordinates at `x`. -/
-private theorem hasFDerivWithinAt_extChartAt_comp_comp_symm {z : M}
-    (hz : z ∈ (extChartAt I x).source) (hfz : f z ∈ (chartAt H' (f x)).source)
-    (hf : MDifferentiableAt I J f z) :
-    HasFDerivWithinAt (extChartAt J (f x) ∘ f ∘ (extChartAt I x).symm)
-      (inTangentCoordinates I J id f (fun y ↦ mfderiv I J f y) x z) (range I)
-      (extChartAt I x z) := by
-  have hg : HasMFDerivAt I 𝓘(𝕜, E') (extChartAt J (f x) ∘ f)
-      ((extChartAt I x).symm (extChartAt I x z))
-      (mfderiv J 𝓘(𝕜, E') (extChartAt J (f x)) (f z) ∘L mfderiv I J f z) := by
-    rw [(extChartAt I x).left_inv hz]
-    exact (mdifferentiableAt_extChartAt hfz).hasMFDerivAt.comp z hf.hasMFDerivAt
-  have hrep := hg.comp_hasMFDerivWithinAt _
-    (mdifferentiableWithinAt_extChartAt_symm ((extChartAt I x).map_source hz)).hasMFDerivWithinAt
-  have hderiv := inTangentCoordinates_eq_mfderiv_comp_abuse (I := I) (I' := J) (f := id) (g := f)
-    (ϕ := fun z ↦ mfderiv I J f z) (x₀ := x) (by simpa only [extChartAt_source, id] using hz) hfz
-  rw [hderiv]
-  exact hrep.hasFDerivWithinAt
 
 /-- **Regularity through the tangent map, at a point.** If `f` is differentiable near `x` and its
 tangent map is `C^n` at every tangent vector at `x`, then `f` is `C^(n + 1)` at `x`. -/
@@ -117,7 +95,8 @@ theorem contMDiffAt_succ_of_contMDiffAt_tangentMap
   have hleft := (extChartAt I x).left_inv hz
   rw [mem_ofPred_eq, hleft] at hy
   rw [Function.comp_apply, hleft]
-  exact hasFDerivWithinAt_extChartAt_comp_comp_symm hz hy.2 hy.1
+  exact hy.1.hasFDerivWithinAt_writtenInExtChartAt_inTangentCoordinates
+    (by rwa [extChartAt_source] at hz) hy.2
 
 /-- **Regularity through the tangent map.** A map from a manifold with finite-dimensional model is
 `C^(n + 1)` exactly when it is differentiable and its tangent map is `C^n`. -/
