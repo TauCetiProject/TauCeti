@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Bialgebra.TensorProduct
+public import Mathlib.RingTheory.Coalgebra.GroupLike
 public import Mathlib.RingTheory.HopfAlgebra.Basic
 public import TauCeti.Algebra.TensorProduct.Subalgebra
 import Mathlib.Algebra.Algebra.Subalgebra.MulOpposite
@@ -297,6 +298,19 @@ theorem coe_antipode_hopfAlgebra (x : A) :
     letI : HopfAlgebra R A := hA.hopfAlgebra
     ((HopfAlgebra.antipode R x : A) : H) = HopfAlgebra.antipode K (x : H) :=
   hA.coe_antipode x
+
+/-- An element of a flat subalgebra stable under the Hopf operations is group-like over `R` exactly
+when it is group-like in `H` over `K`. -/
+theorem isGroupLikeElem_coe_iff (x : A) :
+    letI : HopfAlgebra R A := hA.hopfAlgebra
+    IsGroupLikeElem K (x : H) ↔ IsGroupLikeElem R x := by
+  let : HopfAlgebra R A := hA.hopfAlgebra
+  refine ⟨fun h ↦ ⟨FaithfulSMul.algebraMap_injective R K ?_,
+    tensorSquareMap_injective (K := K) A ?_⟩, fun h ↦ ⟨?_, ?_⟩⟩
+  · rw [hA.algebraMap_counit, h.counit_eq_one, map_one]
+  · rw [hA.tensorSquareMap_comul, h.comul_eq_tmul_self, tensorSquareMap_tmul]
+  · rw [← hA.algebraMap_counit, h.counit_eq_one, map_one]
+  · rw [← hA.tensorSquareMap_comul, h.comul_eq_tmul_self, tensorSquareMap_tmul]
 
 /-! ### Base change to `K` -/
 
