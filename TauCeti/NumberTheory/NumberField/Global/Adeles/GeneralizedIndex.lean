@@ -16,6 +16,7 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Subalgebra
 import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Denominator
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FractionalIdeal
 import TauCeti.RingTheory.FractionalIdeal.Norm
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
@@ -39,6 +40,10 @@ invertible over `Ô` has index `1`.
   fractional ideal of `t` exactly when `‖a‖_v ≤ ‖t_v‖` at every finite place `v`.
 * `NumberField.FiniteAdeleRing.exists_units_forall_norm_apply_eq`: a finite idele with prescribed
   norms of its components.
+* `NumberField.FiniteAdeleRing.exists_forall_norm_sub_le`,
+  `NumberField.FiniteAdeleRing.forall_norm_sub_le_iff_sub_mem`: the elements `a` of `K` with
+  `‖a - c_v‖_v ≤ ‖t_v‖` at every finite place, for a finite adele `c` and a finite idele `t`, form a
+  nonempty coset of the fractional ideal of `t`.
 * `NumberField.FiniteAdeleRing.genIndex_unitsOfAdicCompletion`: the generalised index of a finite
   idele that is `1` away from one place.
 * `TauCeti.GlobalNumberFields.coe_ideleClassNorm_ofFiniteIdele`: the idele class with finite part
@@ -141,6 +146,48 @@ theorem mem_toFractionalIdeal_iff_forall_norm_le (t : 𝔸ᶠ[K]ˣ) {a : K} :
     simp [HeightOneSpectrum.algebraMap_adicCompletion]
   rw [HeightOneSpectrum.mem_adicCompletionIntegers, ← Valued.toNormedField.norm_le_one_iff,
     hcoe, FiniteAdeleRing.coe_units_inv_apply, norm_mul, norm_inv, inv_mul_le_iff₀ ht, mul_one]
+
+/-- **The finite balls of a finite adele meet `K`.** For a finite adele `c` and a finite idele `t`,
+some `y ∈ K` has `‖y - c_v‖_v ≤ ‖t_v‖` at every finite place `v`: `K` is dense in the finite
+adeles (`IsDedekindDomain.FiniteAdeleRing.exists_sub_algebraMap_mem_finiteAdelicIdeal`). -/
+theorem exists_forall_norm_sub_le (c : 𝔸ᶠ[K]) (t : 𝔸ᶠ[K]ˣ) :
+    ∃ y : K, ∀ v : HeightOneSpectrum (𝓞 K),
+      ‖(y : v.adicCompletion K) - c v‖ ≤ ‖(t : 𝔸ᶠ[K]) v‖ := by
+  obtain ⟨y, hy⟩ := exists_sub_algebraMap_mem_finiteAdelicIdeal (toFractionalIdeal t) c
+  rw [mem_finiteAdelicIdeal_iff t rfl, mem_integralAdeles] at hy
+  refine ⟨y, fun v ↦ ?_⟩
+  have ht : 0 < ‖(t : 𝔸ᶠ[K]) v‖ := norm_pos_iff.2 (coe_units_apply_ne_zero t v)
+  have := hy v
+  rw [HeightOneSpectrum.mem_adicCompletionIntegers, ← Valued.toNormedField.norm_le_one_iff,
+    IsDedekindDomain.FiniteAdeleRing.mul_apply, coe_units_inv_apply,
+    IsDedekindDomain.FiniteAdeleRing.sub_apply, algebraMap_apply, norm_mul, norm_inv,
+    inv_mul_le_iff₀ ht, mul_one, norm_sub_rev] at this
+  exact this
+
+/-- **The finite balls of a finite adele cut out a coset.** Let `c` be a finite adele, `t` a
+finite idele and `y₀ ∈ K` with `‖y₀ - c_v‖_v ≤ ‖t_v‖` at every finite place `v`. Then `a ∈ K` has
+`‖a - c_v‖_v ≤ ‖t_v‖` at every finite place exactly when `a - y₀` lies in the fractional ideal of
+`t`, by the ultrametric inequality. -/
+theorem forall_norm_sub_le_iff_sub_mem {c : 𝔸ᶠ[K]} {t : 𝔸ᶠ[K]ˣ} {y₀ : K}
+    (hy₀ : ∀ v : HeightOneSpectrum (𝓞 K), ‖(y₀ : v.adicCompletion K) - c v‖ ≤ ‖(t : 𝔸ᶠ[K]) v‖)
+    {a : K} :
+    (∀ v : HeightOneSpectrum (𝓞 K), ‖(a : v.adicCompletion K) - c v‖ ≤ ‖(t : 𝔸ᶠ[K]) v‖) ↔
+      a - y₀ ∈ (toFractionalIdeal t : FractionalIdeal (𝓞 K)⁰ K) := by
+  rw [mem_toFractionalIdeal_iff_forall_norm_le]
+  refine forall_congr' fun v ↦ ?_
+  have hcoe (b : K) : algebraMap K (v.adicCompletion K) b = b := by
+    simp [HeightOneSpectrum.algebraMap_adicCompletion]
+  have hsub : ((a - y₀ : K) : v.adicCompletion K) = (a : v.adicCompletion K) - y₀ := by
+    rw [← hcoe, map_sub, hcoe, hcoe]
+  rw [hsub]
+  constructor
+  · intro h
+    rw [← sub_sub_sub_cancel_right _ _ (c v), sub_eq_add_neg]
+    exact (IsUltrametricDist.norm_add_le_max _ _).trans
+      (max_le h ((norm_neg _).trans_le (hy₀ v)))
+  · intro h
+    rw [← sub_add_sub_cancel _ (y₀ : v.adicCompletion K)]
+    exact (IsUltrametricDist.norm_add_le_max _ _).trans (max_le h (hy₀ v))
 
 /-- **Finite ideles of prescribed norms.** If `R v` is the norm of a nonzero element of the
 completion at every finite place `v`, and `R v = 1` at all but finitely many `v`, then some finite

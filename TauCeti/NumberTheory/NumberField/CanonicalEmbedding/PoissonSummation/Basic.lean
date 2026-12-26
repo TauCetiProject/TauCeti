@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.NumberField.CanonicalEmbedding.Basic
 public import TauCeti.Algebra.Module.ZLattice.Covolume
 public import TauCeti.Analysis.Fourier.Poisson.Lattice
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Mult
 
 /-!
 # Poisson summation on the mixed space of a number field
@@ -62,10 +63,15 @@ at a complex place (`Tr (i * i) = -2` over `ℚ(i)`), so it carries no Gaussian.
   standard dot product in the coordinates of `NumberField.mixedEmbedding.stdBasis K`.
 * `TauCeti.NumberField.mixedEmbedding.mixedInner_toMixed`: `euclidean.toMixed` carries the inner
   product to `mixedInner`.
+* `TauCeti.NumberField.mixedEmbedding.finrank_mul_rpow_le_mixedInner_self`: the
+  arithmetic–geometric mean inequality `[K : ℚ] (N(x)² / 4 ^ r₂) ^ (1 / [K : ℚ]) ≤ mixedInner K x x`
+  between the squared Euclidean length and the norm `N(x) = mixedEmbedding.norm x`.
 * `TauCeti.NumberField.mixedEmbedding.eq_of_forall_mixedInner_eq`: a point of the mixed space is
   determined by its pairings against a basis.
 * `TauCeti.NumberField.mixedEmbedding.mixedFourier_toMixed`: `mixedFourier` is Mathlib's `𝓕` in
   the Euclidean model.
+* `TauCeti.NumberField.mixedEmbedding.mixedDual_map_mulLeft`: scaling a lattice by a point with
+  nonzero real coordinates scales its dual by the inverse point.
 * `TauCeti.NumberField.mixedEmbedding.mixedDual_mixedDual`,
   `TauCeti.NumberField.mixedEmbedding.covolume_mixedDual`: biduality of a discrete lattice and the
   covolume of the dual of a full lattice.
@@ -193,6 +199,32 @@ theorem exists_pos_le_mixedInner (L : Submodule ℤ (mixedSpace K)) [DiscreteTop
     simpa using this
   rw [← Submodule.norm_coe] at hεx
   exact (pow_le_pow_left₀ hε.le hεx 2).trans (norm_sq_le_mixedInner_self K x)
+
+open NumberField.InfinitePlace in
+/-- **The arithmetic–geometric mean inequality on the mixed space**: the squared Euclidean length
+of `x` is at least `[K : ℚ] (N(x)² / 4 ^ r₂) ^ (1 / [K : ℚ])`, where `N(x) = mixedEmbedding.norm x`
+and `r₂` is the number of complex places. Splitting the term `|z|²` of each complex coordinate `z`
+into two halves `|z|² / 2` writes the squared length as a sum of `[K : ℚ]` terms whose product is
+`N(x)² / 4 ^ r₂`, and the inequality is the arithmetic–geometric mean inequality for them. -/
+theorem finrank_mul_rpow_le_mixedInner_self (x : mixedSpace K) :
+    Module.finrank ℚ K * (mixedEmbedding.norm x ^ 2 / 4 ^ nrComplexPlaces K) ^
+      (Module.finrank ℚ K : ℝ)⁻¹ ≤ mixedInner K x x := by
+  have hn : (0 : ℝ) < Module.finrank ℚ K := by exact_mod_cast Module.finrank_pos
+  have hsum : ∑ w : InfinitePlace K, (mult w : ℝ) = Module.finrank ℚ K := by
+    exact_mod_cast sum_mult_eq
+  -- weights `mult w` and values `normAtPlace w x ^ 2 / mult w`
+  have hmean := Real.geom_mean_le_arith_mean Finset.univ (fun w ↦ (mult w : ℝ))
+    (fun w ↦ normAtPlace w x ^ 2 / mult w) (fun _ _ ↦ Nat.cast_nonneg _) (hsum ▸ hn)
+    (fun _ _ ↦ by positivity)
+  have hprod : ∏ w, (normAtPlace w x ^ 2 / mult w) ^ (mult w : ℝ) =
+      mixedEmbedding.norm x ^ 2 / 4 ^ nrComplexPlaces K := by
+    simp_rw [Real.rpow_natCast, div_pow, Finset.prod_div_distrib, prod_mult_pow_mult K ℝ,
+      mixedEmbedding.norm_apply, ← Finset.prod_pow, ← pow_mul, mul_comm 2]
+  have harith : ∑ w, (mult w : ℝ) * (normAtPlace w x ^ 2 / mult w) = mixedInner K x x := by
+    rw [mixedInner_self_eq_sum]
+    exact Finset.sum_congr rfl fun w _ ↦ mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr mult_ne_zero)
+  rw [hprod, harith, hsum] at hmean
+  rwa [mul_comm, ← le_div_iff₀ hn]
 
 open scoped Classical in
 /-- **The Euclidean model carries `mixedInner`**: Mathlib's continuous linear equivalence
@@ -324,6 +356,29 @@ instance (L : Submodule ℤ (mixedSpace K)) [DiscreteTopology L] [IsZLattice ℝ
   span_top := by
     rw [mixedDual_eq_comap]
     exact IsZLattice.span_top
+
+open scoped Classical in
+/-- **The dual of a scaled lattice**: multiplying a `ℤ`-submodule `L` of the mixed space by a point
+`u` with nonzero real coordinates multiplies its dual by `u⁻¹`, as multiplication by `u` is
+symmetric for the Euclidean pairing (`mixedInner_mixedSpaceOfRealSpace_mul`). -/
+theorem mixedDual_map_mulLeft (L : Submodule ℤ (mixedSpace K)) {u : realSpace K}
+    (hu : ∀ w, u w ≠ 0) :
+    mixedDual K (L.map (LinearMap.mulLeft ℤ (mixedSpaceOfRealSpace u))) =
+      (mixedDual K L).map (LinearMap.mulLeft ℤ (mixedSpaceOfRealSpace u⁻¹)) := by
+  have h1 : mixedSpaceOfRealSpace u⁻¹ * mixedSpaceOfRealSpace u = 1 := by
+    ext w <;> simp [mixedSpaceOfRealSpace_apply, hu]
+  ext y
+  simp only [mem_mixedDual, Submodule.mem_map, LinearMap.mulLeft_apply, forall_exists_index,
+    and_imp, forall_apply_eq_imp_iff₂]
+  constructor
+  · intro h
+    refine ⟨mixedSpaceOfRealSpace u * y, fun x hx ↦ ?_, by rw [← mul_assoc, h1, one_mul]⟩
+    rw [← mixedInner_mixedSpaceOfRealSpace_mul]
+    exact h x hx
+  · rintro ⟨z, hz, rfl⟩ x hx
+    rw [mixedInner_mixedSpaceOfRealSpace_mul, ← mul_assoc, mul_comm _ (mixedSpaceOfRealSpace u⁻¹),
+      h1, one_mul]
+    exact hz x hx
 
 open scoped Classical in
 /-- **Biduality**: the dual of the dual of a discrete lattice of the mixed space is the lattice. -/
