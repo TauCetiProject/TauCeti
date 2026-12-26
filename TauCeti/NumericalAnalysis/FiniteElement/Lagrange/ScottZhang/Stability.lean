@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.ScottZhang.Basic
-import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Interpolation
+import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.CellSeminorm
 import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.WeightBound
 import TauCeti.NumericalAnalysis.FiniteElement.ShapeRegularity
 
@@ -30,10 +30,9 @@ On meshes of dimension at least two with connected stars, neighbouring cells hav
 diameters, the ratios `h_K / h_K'` are bounded, and the bound has no ratios
 (`TauCeti.SimplicialMesh.exists_norm_value_add_mul_norm_gradient_le_of_hasConnectedStars`).
 
-The proof combines two scaled estimates. On `K`, `v` is a polynomial `q` of degree at most `k`,
-and a polynomial whose values at the Lagrange nodes of `K` are at most `B` has
-`‖q‖_{Lᵖ(K)} + h_K ‖∇q‖_{Lᵖ(K)} ≤ C h_K ^ (d/p) B`
-(`TauCeti.exists_norm_value_add_mul_norm_gradient_le_of_forall_abs_node_le`). The value of `q` at
+The proof combines two scaled estimates. A Lagrange function `v` whose values at the global nodes
+in `K` are at most `B` has `‖v‖_{Lᵖ(K)} + h_K ‖∇v‖_{Lᵖ(K)} ≤ C h_K ^ (d/p) B`
+(`TauCeti.SimplicialMesh.exists_cellSeminorm_lagrangeEquivW1p_le`). The value of `v` at
 a node `a` is `L_a u`, and `|L_a u| ≤ C h_K' ^ (-d/p) (‖u‖_{Lᵖ(K')} + h_K' ‖∇u‖_{Lᵖ(K')})` on a
 cell `K'` containing `a` (`TauCeti.SimplicialMesh.exists_abs_le_of_isScottZhangNodeFunctional`),
 which therefore meets `K`.
@@ -90,7 +89,7 @@ theorem exists_norm_value_add_mul_norm_gradient_le_of_isScottZhangNodeFunctional
                   ‖W1p.gradient (W1p.restrictL (M.cellOpen_le_domainOpens j) u)‖) := by
   obtain ⟨C₁, hC₁, hnode⟩ := exists_abs_le_of_isScottZhangNodeFunctional (n := n) hp k σ
   obtain ⟨C₂, hC₂, hpoly⟩ :=
-    exists_norm_value_add_mul_norm_gradient_le_of_forall_abs_node_le (d := n + 1) (p := p) σ k
+    exists_cellSeminorm_lagrangeEquivW1p_le (d := n + 1) (p := p) hk σ
   refine ⟨C₂ * C₁, by positivity, fun M L hL u v hv i hshape ↦ ?_⟩
   set e : ℝ := (n + 1) * (1 / p).toReal with he
   set K := M.cell i
@@ -102,18 +101,13 @@ theorem exists_norm_value_add_mul_norm_gradient_le_of_isScottZhangNodeFunctional
     add_nonneg (norm_nonneg _) (mul_nonneg (M.cell j).cellDiam_nonneg (norm_nonneg _))
   have hterm (j : Fin M.numCells) : 0 ≤ (M.cell j).cellDiam ^ (-e) * N j :=
     mul_nonneg (Real.rpow_nonneg (M.cell j).cellDiam_nonneg _) (hN j)
-  -- On `K`, `v` is its cell polynomial `q`.
-  set q := M.cellPolynomial k i v
-  -- Each nodal value of `q` is a Scott–Zhang moment, bounded on a cell meeting `K`.
-  have hB (α : LatticeIndex (n + 1) k) :
-      |(q : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) (K.node k α)| ≤
-        C₁ * ∑ j ∈ S, (M.cell j).cellDiam ^ (-e) * N j := by
-    have hα := K.node_mem_closedInterior hk α
-    let a : M.globalNodes k := ⟨K.node k α, M.range_node_subset_globalNodes k i (mem_range_self α)⟩
-    rw [← M.eqOn_cellPolynomial k v i hα, show K.node k α = a.val from rfl, hv a]
-    obtain ⟨j, haj, hj⟩ := hnode M (hL a)
-    have hjS : j ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_univ _, a.val, hα, haj⟩
-    refine (hj (hshape j ⟨a.val, hα, haj⟩) u).trans ?_
+  -- Each nodal value of `v` on `K` is a Scott–Zhang moment, bounded on a cell meeting `K`.
+  have hB (x) (hx : x ∈ M.globalNodes k) (hxK : x ∈ K.closedInterior) :
+      |v.val x| ≤ C₁ * ∑ j ∈ S, (M.cell j).cellDiam ^ (-e) * N j := by
+    rw [hv ⟨x, hx⟩]
+    obtain ⟨j, hxj, hj⟩ := hnode M (hL ⟨x, hx⟩)
+    have hjS : j ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_univ _, x, hxK, hxj⟩
+    refine (hj j hxj (.inl rfl) (hshape j ⟨x, hxK, hxj⟩) u).trans ?_
     rw [mul_assoc]
     exact mul_le_mul_of_nonneg_left
       (Finset.single_le_sum (f := fun j ↦ (M.cell j).cellDiam ^ (-e) * N j)
@@ -122,10 +116,9 @@ theorem exists_norm_value_add_mul_norm_gradient_le_of_isScottZhangNodeFunctional
     rw [he, ENNReal.toReal_div, ENNReal.toReal_one]
     push_cast
     ring
-  have h := hpoly K (hshape i ⟨_, (M.cell i).node_mem_closedInterior hk
-      (Classical.arbitrary _), (M.cell i).node_mem_closedInterior hk (Classical.arbitrary _)⟩)
-    _ q.property (M.value_restrictL_ae_cellPolynomial v (M.value_lagrangeEquivW1p_ae v) i) hB
-  rw [hpe] at h
+  have hmem := K.node_mem_closedInterior hk (Classical.arbitrary _)
+  have h := hpoly M i (hshape i ⟨_, hmem, hmem⟩) v hB
+  rw [cellSeminorm_apply, Affine.Simplex.cellSeminorm_apply, hpe] at h
   refine h.trans (le_of_eq ?_)
   rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_

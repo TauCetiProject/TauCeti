@@ -8,12 +8,12 @@ module
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Green
 public import TauCeti.NumericalAnalysis.FiniteElement.BoundaryFacet
 public import TauCeti.NumericalAnalysis.FiniteElement.Neighbor
-import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Measure
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.Geometry.Euclidean.Volume.Measure
-import TauCeti.NumericalAnalysis.FiniteElement.Cell
+import TauCeti.NumericalAnalysis.FiniteElement.Cell.Basic
+import TauCeti.NumericalAnalysis.FiniteElement.FacetTrace
 
 /-!
 # Green's formula on a simplicial mesh
@@ -39,9 +39,10 @@ Two facts about the traces of `v` make the boundary terms of the cellwise formul
 * on an interior facet the traces from its two cells agree almost everywhere
   (`TauCeti.SimplicialMesh.facetTrace_restrictL_ae_eq_of_neighborFacet_eq_some`).
 
-Both hold for test functions supported in `Ω`, and extend to their closure `W^{1,p}_0(Ω)` because
-the traces are continuous. With `w_i = A ∇u_h` for a piecewise polynomial `u_h`, the formula
-expresses the Galerkin error of a finite element method through cell and facet residuals.
+The first holds for test functions supported in `Ω`, and extends to their closure `W^{1,p}_0(Ω)`
+because the traces are continuous; the second holds for all of `W^{1,p}(Ω)`. With `w_i = A ∇u_h` for
+a piecewise polynomial `u_h`, the formula expresses the Galerkin error of a finite element method
+through cell and facet residuals.
 
 ## References
 
@@ -72,85 +73,6 @@ theorem facetTrace_restrictL_eq_zero_of_isBoundaryFacet (hp : p ≠ ⊤) {i : Fi
   (M.cell i).facetTrace_restrictL_eq_zero_of_mem_w1p0Submodule finrank_euclideanSpace_fin hp a
     (M.cellOpen_le_domainOpens i)
     (by rw [coe_domainOpens, frontier_interior_domain]; exact h.closedInterior_subset_frontier) hv
-
-/-- If the facet of the cell `i` opposite `a` is the facet of the cell `j` opposite `b`, then for a
-function in `W^{1,p}_0` of the open mesh domain the traces from the two cells have the same
-moments against every weight of the conjugate exponent on the facet. -/
-private theorem setIntegral_mul_facetTrace_eq_of_neighborFacet_eq_some (hp : p ≠ ⊤)
-    {i j : Fin M.numCells} {a b : Fin (n + 2)} (h : M.neighborFacet i a = some (j, b))
-    {g : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
-    (hg : MemLp g p.conjExponent ((μHE[n] : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
-      ((M.cell i).faceOpposite a).closedInterior))
-    {v : W1p volume M.domainOpens p} (hv : v ∈ w1p0Submodule volume M.domainOpens p) :
-    ∫ x in ((M.cell j).faceOpposite b).closedInterior,
-        g x * (M.cell j).facetTrace finrank_euclideanSpace_fin hp b
-          (W1p.restrictL (M.cellOpen_le_domainOpens j) v) x ∂μHE[n] =
-      ∫ x in ((M.cell i).faceOpposite a).closedInterior,
-        g x * (M.cell i).facetTrace finrank_euclideanSpace_fin hp a
-          (W1p.restrictL (M.cellOpen_le_domainOpens i) v) x ∂μHE[n] := by
-  have hF := M.closedInterior_faceOpposite_eq_of_neighborFacet_eq_some h
-  have hg' := hg
-  rw [← hF] at hg'
-  -- Both sides are continuous in `v`, so it suffices to compare them on test functions.
-  have hc (k : Fin M.numCells) (c : Fin (n + 2))
-      (hk : MemLp g p.conjExponent ((μHE[n] : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
-        ((M.cell k).faceOpposite c).closedInterior)) :
-      Continuous fun v : W1p volume M.domainOpens p ↦
-        ∫ x in ((M.cell k).faceOpposite c).closedInterior,
-          g x * (M.cell k).facetTrace finrank_euclideanSpace_fin hp c
-            (W1p.restrictL (M.cellOpen_le_domainOpens k) v) x ∂μHE[n] := by
-    simp_rw [mul_comm (g _)]
-    exact (((M.cell k).facetTrace finrank_euclideanSpace_fin hp c).comp
-      (W1p.restrictL (M.cellOpen_le_domainOpens k))).continuous_integral_apply_mul hk
-  refine w1p0Submodule_subset_of_isClosed (isClosed_eq (hc j b hg') (hc i a hg)) (fun φ ↦ ?_) hv
-  -- For a test function both traces are the test function itself.
-  have htr (k : Fin M.numCells) (c : Fin (n + 2)) :
-      (M.cell k).facetTrace finrank_euclideanSpace_fin hp c
-          (W1p.restrictL (M.cellOpen_le_domainOpens k) (W1p.ofTestFunctionₗ volume _ p φ)) =ᵐ[
-        (μHE[n] : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
-          ((M.cell k).faceOpposite c).closedInterior] φ :=
-    (M.cell k).facetTrace_ae_eq_of_continuousOn finrank_euclideanSpace_fin hp c
-      φ.continuous.continuousOn (W1p.value_restrictL_ofTestFunctionₗ_ae _ φ)
-  simp only [mem_ofPred_eq]
-  rw [integral_congr_ae ((htr j b).mono fun x hx ↦ by rw [hx]),
-    integral_congr_ae ((htr i a).mono fun x hx ↦ by rw [hx]), hF]
-
-/-- **Equal traces across an interior facet.** If the facet of the cell `i` opposite `a` is the
-facet of the cell `j` opposite `b`, then for a function in `W^{1,p}_0` of the open mesh domain the
-traces on that facet of its restrictions to the two cells agree almost everywhere. -/
-theorem facetTrace_restrictL_ae_eq_of_neighborFacet_eq_some (hp : p ≠ ⊤)
-    {i j : Fin M.numCells} {a b : Fin (n + 2)} (h : M.neighborFacet i a = some (j, b))
-    {v : W1p volume M.domainOpens p} (hv : v ∈ w1p0Submodule volume M.domainOpens p) :
-    ⇑((M.cell j).facetTrace finrank_euclideanSpace_fin hp b
-        (W1p.restrictL (M.cellOpen_le_domainOpens j) v)) =ᵐ[
-      (μHE[n] : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
-        ((M.cell i).faceOpposite a).closedInterior]
-      (M.cell i).facetTrace finrank_euclideanSpace_fin hp a
-        (W1p.restrictL (M.cellOpen_le_domainOpens i) v) := by
-  have hF := M.closedInterior_faceOpposite_eq_of_neighborFacet_eq_some h
-  have : IsFiniteMeasure ((μHE[n] : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
-      ((M.cell i).faceOpposite a).closedInterior) :=
-    isFiniteMeasure_restrict.2 (Measure.euclideanHausdorffMeasure_lt_top_iff.2
-      (((M.cell i).faceOpposite a).hausdorffMeasure_closedInterior_lt_top le_rfl)).ne
-  have hj : MemLp ((M.cell j).facetTrace finrank_euclideanSpace_fin hp b
-      (W1p.restrictL (M.cellOpen_le_domainOpens j) v)) p
-      ((μHE[n] : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
-        ((M.cell i).faceOpposite a).closedInterior) := by
-    rw [← hF]
-    exact Lp.memLp _
-  refine Integrable.ae_eq_of_forall_setIntegral_eq _ _ (hj.integrable Fact.out)
-    ((Lp.memLp _).integrable Fact.out) fun s hs _ ↦ ?_
-  -- Compare the moments against the indicator function of `s`.
-  have hind (ν : Measure (EuclideanSpace ℝ (Fin (n + 1))))
-      (f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) :
-      ∫ x in s, f x ∂ν = ∫ x, s.indicator (fun _ ↦ (1 : ℝ)) x * f x ∂ν := by
-    rw [← integral_indicator hs]
-    refine integral_congr_ae (.of_forall fun x ↦ ?_)
-    by_cases hx : x ∈ s <;> simp [hx]
-  rw [hind, hind]
-  conv_lhs => rw [← hF]
-  exact M.setIntegral_mul_facetTrace_eq_of_neighborFacet_eq_some hp h
-    (((memLp_top_const (1 : ℝ)).indicator hs.nullMeasurableSet).mono_exponent le_top) hv
 
 variable {w : Fin M.numCells → EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
 
@@ -217,8 +139,7 @@ private theorem facetFlux_add_facetFlux (hp : p ≠ ⊤) {i j : Fin M.numCells} 
     (h : M.neighborFacet i a = some (j, b))
     {w₁ w₂ : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
     (hw₁ : ContinuousOn w₁ (M.cell i).closedInterior)
-    (hw₂ : ContinuousOn w₂ (M.cell j).closedInterior) {v : W1p volume M.domainOpens p}
-    (hv : v ∈ w1p0Submodule volume M.domainOpens p) :
+    (hw₂ : ContinuousOn w₂ (M.cell j).closedInterior) (v : W1p volume M.domainOpens p) :
     M.facetFlux hp v (i, a) w₁ + M.facetFlux hp v (j, b) w₂ =
       ∫ x in ((M.cell i).faceOpposite a).closedInterior,
         ⟪w₁ x - w₂ x, (M.cell i).facetNormal a⟫ * (M.cell i).facetTrace finrank_euclideanSpace_fin
@@ -241,9 +162,7 @@ private theorem facetFlux_add_facetFlux (hp : p ≠ ⊤) {i j : Fin M.numCells} 
       ⟪w₂ x, -(M.cell i).facetNormal a⟫ * (M.cell i).facetTrace finrank_euclideanSpace_fin hp
         a (W1p.restrictL (M.cellOpen_le_domainOpens i) v) x ∂μHE[n] := by
     rw [facetFlux, M.facetNormal_eq_neg_of_neighborFacet_eq_some h]
-    exact M.setIntegral_mul_facetTrace_eq_of_neighborFacet_eq_some hp h
-      (((M.cell i).faceOpposite a).memLp_euclideanHausdorffMeasure_of_continuousOn_closedInterior
-        hc₂ _) hv
+    exact (M.setIntegral_mul_facetTrace_eq_of_neighborFacet_eq_some hp h v _).symm
   have hI₁ : Integrable (fun x ↦ ⟪w₁ x, (M.cell i).facetNormal a⟫ *
       (M.cell i).facetTrace finrank_euclideanSpace_fin hp a
         (W1p.restrictL (M.cellOpen_le_domainOpens i) v) x)
@@ -308,7 +227,7 @@ theorem sum_setIntegral_trace_fderiv_mul_eq_sub (hp : p ≠ ⊤)
     | some l =>
       obtain ⟨j, b⟩ := l
       simp only [Option.elim_some, M.neighbor_eq_some_of_neighborFacet_eq_some hn]
-      rw [M.facetFlux_add_facetFlux hp hn (hwc i) (hwc j) hv, one_div, inv_mul_eq_div]
+      rw [M.facetFlux_add_facetFlux hp hn (hwc i) (hwc j) v, one_div, inv_mul_eq_div]
   calc ∑ i, ∫ x in (M.cell i).closedInterior,
         LinearMap.trace ℝ (EuclideanSpace ℝ (Fin (n + 1)))
           (fderiv ℝ (w i) x : EuclideanSpace ℝ (Fin (n + 1)) →ₗ[ℝ] EuclideanSpace ℝ (Fin (n + 1))) *
