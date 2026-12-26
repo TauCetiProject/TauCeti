@@ -38,6 +38,8 @@ bijection between permutations and pairs of standard tableaux of the same shape.
 
 ## Main statements
 
+* `TauCeti.headD_robinsonSchensted_append_singleton_fst`: the first row of the insertion tableau
+  after appending a letter to the word.
 * `TauCeti.flatten_robinsonSchensted_fst_perm`: the insertion tableau has the letters of the word.
 * `TauCeti.length_getD_robinsonSchensted_fst`: the shape of the insertion tableau is the content of
   the recording word.
@@ -165,6 +167,18 @@ theorem isTableauRows_robinsonSchensted_fst (w : List α) :
   induction w using reverseRecOn with
   | nil => simp
   | append_singleton w x ih => simpa using ih.rowInsert x
+
+/-- Appending a letter `x` to a word replaces the entry of the first row in column `c` by `x`, or
+adds `x` in that column at the end of the row, where `c` is the number of entries of the row
+at most `x`. -/
+theorem headD_robinsonSchensted_append_singleton_fst (w : List α) (x : α) :
+    (robinsonSchensted (w ++ [x])).1.headD [] =
+      ((robinsonSchensted w).1.headD []).take
+          (((robinsonSchensted w).1.headD []).countP (· ≤ x)) ++
+        x :: ((robinsonSchensted w).1.headD []).drop
+          (((robinsonSchensted w).1.headD []).countP (· ≤ x) + 1) := by
+  rw [robinsonSchensted_append_singleton, headD_rowInsert,
+    rowBump_of_sortedLE x (isTableauRows_robinsonSchensted_fst w).sortedLE_headD]
 
 /-- **The insertion tableau has the letters of the word.** -/
 theorem flatten_robinsonSchensted_fst_perm (w : List α) :

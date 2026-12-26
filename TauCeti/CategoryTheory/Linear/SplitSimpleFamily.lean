@@ -92,6 +92,8 @@ finitely many split simple objects are read off as coordinates in bases of Hom m
 * `TauCeti.IsSplitSimpleFamily.finrank_end_eq_one_iff` and
   `TauCeti.IsSplitSimpleFamily.existsUnique_nonempty_iso`: an object has endomorphisms of rank one
   if and only if it is isomorphic to exactly one member, and so for scalar endomorphisms;
+* `TauCeti.IsSplitSimpleFamily.exists_equiv_nonempty_iso`: any two split simple families are related
+  by a bijection of their index types;
 * `TauCeti.IsSplitSimpleFamily.directSumTensorEquiv`: morphisms into the image of an object under
   a linear functor, with inverse `TauCeti.IsSplitSimpleFamily.directSumTensorEquiv_symm_apply`.
 
@@ -562,6 +564,15 @@ theorem existsUnique_nonempty_iso [StrongRankCondition R] {X : C}
     (hX : Function.Bijective (algebraMap R (End X))) : ∃! i, Nonempty (X ≅ S i) := by
   rw [← hS.finrank_end_eq_one_iff, ← (End.linearEquiv (R := R)).finrank_eq]
   exact Module.finrank_of_bijective_algebraMap hX
+
+/-- **Split simple families are unique.** Two split simple families of a category are related by a
+bijection of their index types, with isomorphic corresponding members. -/
+theorem exists_equiv_nonempty_iso [StrongRankCondition R] {κ : Type*} {T : κ → C}
+    (hT : IsSplitSimpleFamily R T) : ∃ e : ι ≃ κ, ∀ i, Nonempty (S i ≅ T (e i)) := by
+  choose s hs _ using fun i ↦ hT.existsUnique_nonempty_iso (hS.bijective_algebraMap i)
+  choose t ht _ using fun k ↦ hS.existsUnique_nonempty_iso (hT.bijective_algebraMap k)
+  exact ⟨⟨s, t, fun i ↦ hS.eq_of_iso ((hs i).some ≪≫ (ht (s i)).some).symm,
+    fun k ↦ hT.eq_of_iso ((ht k).some ≪≫ (hs (t k)).some).symm⟩, hs⟩
 
 /-- **The Hom modules are finite.** -/
 theorem moduleFinite_hom (X Y : C) : Module.Finite R (X ⟶ Y) := by

@@ -37,6 +37,8 @@ paths to step paths.
 * `TauCeti.CadlagUnit.unitStepPath`: the step path of a sequence.
 * `TauCeti.CadlagUnit.continuous_unitStepPath`, `TauCeti.CadlagUnit.measurable_unitStepPath`: its
   dependence on the sequence.
+* `TauCeti.CadlagUnit.leftLim_unitStepPath`, `TauCeti.CadlagUnit.iInf_unitStepPath`: its left limits
+  and its infimum.
 * `TauCeti.CadlagUnit.dist_unitStepPath_apply_interpolate_apply_le`,
   `TauCeti.CadlagUnit.dist_unitStepPath_ofContinuous_interpolate_le`: the uniform distance and the
   distance in `D([0,1]; ℝ)` to the polygonal path.
@@ -100,6 +102,27 @@ theorem unitStepPath_congr {s' : ℕ → E} (h : ∀ j : ℕ, j ≤ c → s j = 
   rw [unitStepPath_apply, unitStepPath_apply]
   exact h _ ((Nat.floor_le zero_le).trans
     (mul_le_of_le_one_right' (unitInterval.toNNReal_le_one t)))
+
+/-- The left limit of the step path at time `t` is the term of index `⌈c t⌉ - 1`; at `t = 0`, where
+the left limit is the value, this is the first term. -/
+@[simp] theorem leftLim_unitStepPath [T1Space E] (t : I) :
+    Function.leftLim (unitStepPath c s) t = s (⌈c * unitInterval.toNNReal t⌉₊ - 1) := by
+  rw [← Cadlag.leftLim_stepPath s, ← unitInterval.leftLim_comp_toNNReal]
+  exact congrArg (Function.leftLim · t) (funext fun u ↦ by simp)
+
+/-- If `s i` is the least of the terms `s j`, `j ≤ c`, it is the infimum of the step path. -/
+theorem iInf_unitStepPath [ConditionallyCompleteLattice E] {i : ℕ} (hi : i ≤ c)
+    (h : ∀ j : ℕ, j ≤ c → s i ≤ s j) : ⨅ t, unitStepPath c s t = s i := by
+  refine IsLeast.csInf_eq ⟨?_, forall_mem_range.2 fun t ↦ ?_⟩
+  · rcases eq_or_ne c 0 with rfl | hc
+    · exact ⟨0, by simp [Nat.cast_eq_zero.1 (nonpos_iff_eq_zero.1 hi)]⟩
+    · refine ⟨⟨i / c, by positivity, div_le_one_of_le₀ (by exact_mod_cast hi) c.coe_nonneg⟩, ?_⟩
+      beta_reduce
+      rw [unitStepPath_apply_eq_natFloor_coe, mul_div_cancel₀ _ (NNReal.coe_ne_zero.2 hc),
+        Nat.floor_natCast]
+  · rw [unitStepPath_apply]
+    exact h _ ((Nat.floor_le zero_le).trans
+      (mul_le_of_le_one_right' (unitInterval.toNNReal_le_one t)))
 
 end Basic
 
