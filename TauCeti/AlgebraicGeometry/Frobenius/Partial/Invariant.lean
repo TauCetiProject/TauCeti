@@ -32,11 +32,12 @@ morphisms are equal if they agree on a scheme surjecting onto `X`. Applied to th
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.ext_of_partialFrobenius_comp_eq_of_preconnectedSpace`: for connected `X`
-  and `Y` and a separated target, invariant morphisms are determined on any nonempty test scheme.
-* `AlgebraicGeometry.Scheme.ext_of_partialFrobenius_comp_eq`: for connected `Y`, invariant morphisms
-  are determined on any test scheme that surjects onto `X`.
-* `AlgebraicGeometry.Scheme.existsUnique_fst_comp_eq_of_partialFrobenius_comp_eq`: invariant
+* `AlgebraicGeometry.Scheme.ext_of_partialFrobenius_comp_eq_self_of_preconnectedSpace`: for
+  connected `X` and `Y` and a separated target, invariant morphisms are determined on any nonempty
+  test scheme.
+* `AlgebraicGeometry.Scheme.ext_of_partialFrobenius_comp_eq_self`: for connected `Y`, invariant
+  morphisms are determined on any test scheme that surjects onto `X`.
+* `AlgebraicGeometry.Scheme.existsUnique_fst_comp_eq_of_partialFrobenius_comp_eq_self`: invariant
   morphisms descend to `X`.
 * `AlgebraicGeometry.Scheme.existsUnique_pullback_fst_comp_eq_of_mapSnd_comp_eq`: morphisms between
   base changes from `X` to `P` which commute with the partial Frobenius descend to `X`.
@@ -68,7 +69,7 @@ variable {p : ℕ} [Fact p.Prime] {k : Type u} [Field k] [CharP k p] {P X Y Z B 
 and `Z ⟶ B` separated and unramified, for instance finite étale. Two morphisms from `X ×_k Y` to `Z`
 over the same morphism to `B` which are invariant under the partial Frobenius `id × Frob_Y` are
 equal if they agree on some nonempty scheme `W ⟶ X ×_k Y`, for instance a geometric point. -/
-theorem ext_of_partialFrobenius_comp_eq_of_preconnectedSpace [PreconnectedSpace X]
+theorem ext_of_partialFrobenius_comp_eq_self_of_preconnectedSpace [PreconnectedSpace X]
     [PreconnectedSpace Y] (s : Z ⟶ B) [IsSeparated s] [FormallyUnramified s]
     [LocallyOfFiniteType s] {u v : P ⟶ Z} (huv : u ≫ s = v ≫ s) (hu : partialFrobenius h ha ≫ u = u)
     (hv : partialFrobenius h ha ≫ v = v) {W : Scheme.{u}} [Nonempty W] (q : W ⟶ P)
@@ -81,7 +82,7 @@ variable (s : Z ⟶ B) [FormallyUnramified s] [LocallyOfFiniteType s]
 /-- **Rigidity of invariant morphisms.** Let `Y` be connected and `Z ⟶ B` unramified. Two morphisms
 from `X ×_k Y` to `Z` over a morphism `X ⟶ B` which are invariant under the partial Frobenius
 `id × Frob_Y` are equal if they agree on a test scheme that surjects onto `X`. -/
-theorem ext_of_partialFrobenius_comp_eq [PreconnectedSpace Y] (b : X ⟶ B) {u v : P ⟶ Z}
+theorem ext_of_partialFrobenius_comp_eq_self [PreconnectedSpace Y] (b : X ⟶ B) {u v : P ⟶ Z}
     (hub : u ≫ s = fst ≫ b) (hvb : v ≫ s = fst ≫ b) (hu : partialFrobenius h ha ≫ u = u)
     (hv : partialFrobenius h ha ≫ v = v) {W : Scheme.{u}} (q : W ⟶ P) [Surjective (q ≫ fst)]
     (hq : q ≫ u = q ≫ v) : u = v := by
@@ -114,7 +115,7 @@ theorem ext_of_partialFrobenius_comp_eq [PreconnectedSpace Y] (b : X ⟶ B) {u v
     rw [partialFrobenius_paste_vert h]
     exact pullback.mapSnd_snd ..
   have key : pullback.lift _ _ hub' = pullback.lift _ _ hvb' := by
-    refine ext_of_partialFrobenius_comp_eq_of_preconnectedSpace hi ha s' ?_ ?_ ?_
+    refine ext_of_partialFrobenius_comp_eq_self_of_preconnectedSpace hi ha s' ?_ ?_ ?_
       (pullback.fst (j x) q) ?_
     · rw [pullback.lift_snd, pullback.lift_snd]
     · apply pullback.hom_ext <;> simp [reassoc_of% hF, hu]
@@ -128,7 +129,7 @@ variable [ConnectedSpace Y]
 unramified, for instance finite étale. A morphism `u : X ×_k Y ⟶ Z` which is invariant under the
 partial Frobenius `id × Frob_Y`, and lies over a morphism `b : X ⟶ B`, comes from a unique morphism
 `X ⟶ Z` over `b`. -/
-theorem existsUnique_fst_comp_eq_of_partialFrobenius_comp_eq (b : X ⟶ B) (u : P ⟶ Z)
+theorem existsUnique_fst_comp_eq_of_partialFrobenius_comp_eq_self (b : X ⟶ B) (u : P ⟶ Z)
     (hub : u ≫ s = fst ≫ b) (hu : partialFrobenius h ha ≫ u = u) :
     ∃! v : X ⟶ Z, v ≫ s = b ∧ fst ≫ v = u := by
   have : IsFpqcCover fst := MorphismProperty.of_isPullback h.flip inferInstance
@@ -137,8 +138,8 @@ theorem existsUnique_fst_comp_eq_of_partialFrobenius_comp_eq (b : X ⟶ B) (u : 
   have hcoeq : pullback.fst fst fst ≫ u = pullback.snd fst fst ≫ u := by
     have : Surjective (pullback.diagonal fst ≫ pullback.fst fst fst) := by
       rw [pullback.diagonal_fst]; infer_instance
-    refine ext_of_partialFrobenius_comp_eq h₂ ha s (fst ≫ b) ?_ ?_ ?_ ?_ (pullback.diagonal fst)
-      (by simp)
+    refine ext_of_partialFrobenius_comp_eq_self h₂ ha s (fst ≫ b) ?_ ?_ ?_ ?_
+      (pullback.diagonal fst) (by simp)
     · rw [Category.assoc, hub]
     · rw [Category.assoc, hub, pullback.condition_assoc]
     · rw [partialFrobenius_fst_assoc]
@@ -158,7 +159,7 @@ theorem existsUnique_pullback_fst_comp_eq_of_mapSnd_comp_eq {W : Scheme.{u}} (w 
     (hact : pullback.mapSnd w fst fst _ (partialFrobenius_fst h ha) ≫ α =
       α ≫ pullback.mapSnd s fst fst _ (partialFrobenius_fst h ha)) :
     ∃! v : W ⟶ Z, v ≫ s = w ∧ pullback.fst _ _ ≫ v = α ≫ pullback.fst _ _ := by
-  refine existsUnique_fst_comp_eq_of_partialFrobenius_comp_eq
+  refine existsUnique_fst_comp_eq_of_partialFrobenius_comp_eq_self
     ((IsPullback.of_hasPullback w fst).paste_vert h) ha s w _ ?_ ?_
   · rw [Category.assoc, pullback.condition, reassoc_of% hα, pullback.condition]
   · rw [partialFrobenius_paste_vert h, reassoc_of% hact, pullback.mapSnd_fst]
@@ -183,10 +184,12 @@ theorem existsUnique_prod_of_partialFrobenius_comp_eq [ConnectedSpace X] {Q Z' B
     · rw [Category.assoc, Category.assoc, hb', partialFrobenius_fst_assoc]
     · rw [partialFrobenius_comp_partialFrobenius_flip_assoc, reassoc_of% hα, partialFrobenius_snd,
         ← Category.assoc α, qPowerFrobenius_naturality]
-  obtain ⟨v, ⟨hv, hv'⟩, hv_unique⟩ := existsUnique_fst_comp_eq_of_partialFrobenius_comp_eq h ha s b
-    (α ≫ fst') (by rw [Category.assoc, hb]) (by rw [reassoc_of% hα, partialFrobenius_fst])
-  obtain ⟨w, ⟨hw, hw'⟩, hw_unique⟩ := existsUnique_fst_comp_eq_of_partialFrobenius_comp_eq h.flip ha
-    s' b' (α ≫ snd') (by rw [Category.assoc, hb']) hsnd
+  obtain ⟨v, ⟨hv, hv'⟩, hv_unique⟩ :=
+    existsUnique_fst_comp_eq_of_partialFrobenius_comp_eq_self h ha s b (α ≫ fst')
+      (by rw [Category.assoc, hb]) (by rw [reassoc_of% hα, partialFrobenius_fst])
+  obtain ⟨w, ⟨hw, hw'⟩, hw_unique⟩ :=
+    existsUnique_fst_comp_eq_of_partialFrobenius_comp_eq_self h.flip ha s' b' (α ≫ snd')
+      (by rw [Category.assoc, hb']) hsnd
   exact ⟨(v, w), ⟨⟨hv, hw⟩, hv', hw'⟩, fun x hx ↦
     Prod.ext (hv_unique _ ⟨hx.1.1, hx.2.1⟩) (hw_unique _ ⟨hx.1.2, hx.2.2⟩)⟩
 

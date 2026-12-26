@@ -20,8 +20,8 @@ finite étale covers of `P` equivariant for the partial Frobenius `id × Frob_Y`
 
 If `Y` is connected, base change from the finite étale covers of `X` to the equivariant covers of
 `P` is fully faithful. Fullness is the descent to `X` of morphisms invariant under the partial
-Frobenius (`AlgebraicGeometry.Scheme.existsUnique_fst_comp_eq_of_partialFrobenius_comp_eq`), and
-faithfulness only needs `Y` to be nonempty.
+Frobenius (`AlgebraicGeometry.Scheme.existsUnique_fst_comp_eq_of_partialFrobenius_comp_eq_self`),
+and faithfulness only needs `Y` to be nonempty.
 
 If `X` and `Y` are both connected, `P` is in general not connected, but it has no nontrivial open
 and closed subset stable under the partial Frobenius

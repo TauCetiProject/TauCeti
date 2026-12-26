@@ -7,6 +7,8 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 public import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Separated
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Equalizer
 
 /-!
 # Rigidity of morphisms into an unramified scheme
@@ -42,32 +44,16 @@ that a morphism `q : W ⟶ X` satisfies `q ≫ f = q ≫ g` if and only if its i
 theorem exists_isClopen_forall_comp_eq_iff_range_subset {f g : X ⟶ Y} (s : Y ⟶ Z) [IsSeparated s]
     [FormallyUnramified s] [LocallyOfFiniteType s] (h : f ≫ s = g ≫ s) :
     ∃ E : Set X, IsClopen E ∧ ∀ {W : Scheme.{u}} (q : W ⟶ X), q ≫ f = q ≫ g ↔ Set.range q ⊆ E := by
-  let X' : Over Z := Over.mk (f ≫ s)
-  let Y' : Over Z := Over.mk s
-  let f' : X' ⟶ Y' := Over.homMk f
-  let g' : X' ⟶ Y' := Over.homMk g h.symm
-  have : IsSeparated Y'.hom := by simpa only [Y', Over.mk_hom]
-  have : FormallyUnramified Y'.hom := by simpa only [Y', Over.mk_hom]
-  have : LocallyOfFiniteType Y'.hom := by simpa only [Y', Over.mk_hom]
   -- the equalizer is an open and closed subscheme of `X`
-  let e : (equalizer f' g').left ⟶ X := (equalizer.ι f' g').left
-  have he : e ≫ f = e ≫ g := by
-    simpa only [Over.comp_left, f', g', Over.homMk_left] using
-      congr(($(equalizer.condition f' g')).left)
-  have : IsOpenImmersion e := inferInstanceAs (IsOpenImmersion (equalizer.ι f' g').left)
-  have : IsClosedImmersion e := inferInstanceAs (IsClosedImmersion (equalizer.ι f' g').left)
-  refine ⟨Set.range e, ⟨e.isClosedEmbedding.isClosed_range, e.isOpenEmbedding.isOpen_range⟩,
-    fun {W} q ↦ ⟨fun hq ↦ ?_, fun hq ↦ ?_⟩⟩
-  · let q' : Over.mk (q ≫ f ≫ s) ⟶ X' := Over.homMk q
-    have hq' : q' ≫ f' = q' ≫ g' := by
-      ext1
-      simpa only [Over.comp_left, q', f', g', Over.homMk_left] using hq
-    have hl : (equalizer.lift q' hq').left ≫ e = q := by
-      simpa only [Over.comp_left, q', Over.homMk_left] using
-        congr(($(equalizer.lift_ι q' hq')).left)
-    rintro _ ⟨w, rfl⟩
-    exact ⟨(equalizer.lift q' hq').left w, by rw [← Scheme.Hom.comp_apply, hl]⟩
-  · rw [← IsOpenImmersion.lift_fac e q hq, Category.assoc, Category.assoc, he]
+  have := isClosedImmersion_equalizer_ι s h
+  have : IsOpenImmersion (equalizer.ι f g) :=
+    MorphismProperty.of_isPullback (isPullback_equalizer_diagonal s h).flip inferInstance
+  refine ⟨Set.range (equalizer.ι f g), ⟨(equalizer.ι f g).isClosedEmbedding.isClosed_range,
+    (equalizer.ι f g).isOpenEmbedding.isOpen_range⟩, fun {W} q ↦ ⟨fun hq ↦ ?_, fun hq ↦ ?_⟩⟩
+  · rintro _ ⟨w, rfl⟩
+    exact ⟨equalizer.lift q hq w, by rw [← Scheme.Hom.comp_apply, equalizer.lift_ι]⟩
+  · rw [← IsOpenImmersion.lift_fac (equalizer.ι f g) q hq, Category.assoc, Category.assoc,
+      equalizer.condition]
 
 /-- **Rigidity of invariant morphisms.** Let `φ` be an endomorphism of `X` such that the only open
 and closed subsets of `X` stable under `φ` are `∅` and `X`. Two morphisms from `X` to a separated
