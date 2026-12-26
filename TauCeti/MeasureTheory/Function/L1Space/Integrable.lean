@@ -119,6 +119,10 @@ vector `v` under an integrated family of linear isometries, `∫ k x • A x v =
 when the orbit `x ↦ A x v` is a.e. strongly measurable
 (`TauCeti.integrable_kernel_of_integral_smul_eq_self`).
 
+An operator on functions that is additive almost everywhere on integrable functions sends a finite
+sum of integrable functions to the sum of the images almost everywhere
+(`TauCeti.apply_finsetSum_ae_eq_sum_of_ae_additive`).
+
 Over a finite measure, a function at finite `Lᵖ` distance from an integrable one is integrable, for
 `p ≥ 1` (`MeasureTheory.Integrable.of_eLpNorm_sub_lt_top`).
 
@@ -824,5 +828,31 @@ theorem integrable_kernel_of_integral_smul_eq_self {S 𝕜 V : Type*} [RCLike �
   refine (integrable_norm_iff hme).mp ((integrable_mul_const_iff
     (isUnit_iff_ne_zero.mpr (norm_ne_zero_iff.mpr hv₀)) (fun x ↦ ‖k x‖)).mp ?_)
   simpa only [norm_smul, LinearIsometry.norm_map] using hiv.norm
+
+/-- If `T` is additive almost everywhere on integrable functions, then `T` of a finite sum of
+integrable functions is almost everywhere the sum of the images. -/
+theorem apply_finsetSum_ae_eq_sum_of_ae_additive {X Y E F ι : Type*} [MeasurableSpace X]
+    [MeasurableSpace Y] [TopologicalSpace E] [ESeminormedAddCommMonoid E] [ContinuousAdd E]
+    [AddCancelCommMonoid F] {μ : Measure X} {ν : Measure Y} {T : (X → E) → Y → F}
+    (hadd : ∀ f g, Integrable f μ → Integrable g μ → T (f + g) =ᵐ[ν] T f + T g)
+    {u : ι → X → E} (s : Finset ι) (hu : ∀ i ∈ s, Integrable (u i) μ) :
+    T (∑ i ∈ s, u i) =ᵐ[ν] ∑ i ∈ s, T (u i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    have h0 : T 0 =ᵐ[ν] 0 := by
+      have h := hadd 0 0 (integrable_zero _ _ _) (integrable_zero _ _ _)
+      rw [add_zero] at h
+      filter_upwards [h] with x hx
+      rw [Pi.add_apply] at hx
+      exact left_eq_add.1 hx
+    simpa using h0
+  | insert i s hi ih =>
+    have hs : ∀ j ∈ s, Integrable (u j) μ := fun j hj ↦ hu j (Finset.mem_insert_of_mem hj)
+    rw [Finset.sum_insert hi, Finset.sum_insert hi]
+    filter_upwards [hadd _ _ (hu i (Finset.mem_insert_self i s)) (integrable_finsetSum' s hs),
+      ih hs] with x h1 h2
+    simp only [Pi.add_apply] at h1 h2 ⊢
+    rw [h1, h2]
 
 end TauCeti
