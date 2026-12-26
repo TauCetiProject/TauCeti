@@ -32,6 +32,7 @@ for a trivial action, and for an action that factors through a cyclic quotient.
 
 * `TauCeti.ContCohomology.H1pi_mem_H1Cyc_iff`: the pointwise criterion on cocycles.
 * `ContinuousMonoidHom.explicitMap1_mem_H1Cyc`: compatible pairs preserve `H1Cyc`.
+* `TauCeti.ContCohomology.H1Cyc_eq_bot_of_leftInverse`: the vanishing passes to direct summands.
 * `TauCeti.ContCohomology.H1Cyc_eq_bot_of_sup_zpowers_eq_top`: the vanishing criterion.
 
 ## References
@@ -114,6 +115,22 @@ theorem _root_.DistribMulActionHom.explicitCoeff1_mem_H1Cyc
     explicitCoeff1 G M f hf x ∈ H1Cyc G N := by
   rw [explicitCoeff1_eq_explicitMap1]
   exact ContinuousMonoidHom.explicitMap1_mem_H1Cyc _ _ _ _ hx
+
+/-- If the cyclically trivial first cohomology of `N` vanishes, so does that of each direct summand
+of `N`, or more generally of each `M` with an equivariant injection into `N` that has an equivariant
+left inverse. -/
+theorem H1Cyc_eq_bot_of_leftInverse
+    {N : Type uN} [AddCommGroup N] [TopologicalSpace N] [IsTopologicalAddGroup N]
+    [DistribMulAction G N] [ContinuousSMul G N]
+    (i : M →+[G] N) (r : N →+[G] M) (hi : Continuous i) (hr : Continuous r)
+    (h : Function.LeftInverse r i) (hN : H1Cyc G N = ⊥) : H1Cyc G M = ⊥ := by
+  refine (AddSubgroup.eq_bot_iff_forall _).2 fun x hx ↦ ?_
+  have hx' : explicitCoeff1 G M i hi x = 0 :=
+    (AddSubgroup.eq_bot_iff_forall _).1 hN _ (i.explicitCoeff1_mem_H1Cyc hi hx)
+  have hid : r.comp i = DistribMulActionHom.id G := DistribMulActionHom.ext h
+  have hcomp := DFunLike.congr_fun (explicitCoeff1_comp G M i r hi hr) x
+  rw [AddMonoidHom.comp_apply, hx', map_zero] at hcomp
+  simpa [hid, explicitCoeff1_id] using hcomp
 
 variable (G M)
 
