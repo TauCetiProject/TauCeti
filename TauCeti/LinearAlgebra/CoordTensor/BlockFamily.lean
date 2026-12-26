@@ -23,13 +23,13 @@ vanishes only when every member does (`TauCeti.CoordTensor.IsBlockFamily.sum_eq_
 
 Block families are the families on which a price of tensors over a valued field is asked to obey
 an exact direct-sum law, the value of the sum being a soft maximum of the values of the members.
-For the flattening rank across a cut `S` this law reads as follows.
+With finitely many sites, this law reads as follows for the flattening rank across a cut `S`.
 
-* If `S` contains some site and misses another, the members have disjoint rows and disjoint
-  columns in the flattening at `S`, so the flattening rank of the sum is the sum of the flattening
-  ranks of the members (`TauCeti.CoordTensor.IsBlockFamily.flatRank_sum`).
-* If every site lies on one side of `S`, all these ranks are at most `1`, and the flattening rank
-  of the sum is the largest flattening rank of a member
+* If `S` contains some site and misses another, the members have disjoint nonzero rows and disjoint
+  nonzero columns in the flattening at `S`, so the flattening rank of the sum is the sum of the
+  flattening ranks of the members (`TauCeti.CoordTensor.IsBlockFamily.flatRank_sum`).
+* With at least one site, if every site lies on one side of `S`, all these ranks are at most `1`,
+  and the flattening rank of the sum is the largest flattening rank of a member
   (`TauCeti.CoordTensor.IsBlockFamily.flatRank_sum_eq_sup`).
 
 The terms `c j · ⊗_s e_j` of a diagonal tensor form a block family
@@ -122,8 +122,8 @@ theorem IsBlockFamily.apply_eq_zero [Nonempty ι] (h : IsBlockFamily f) {i j : �
   by_contra hy
   exact h.apply_ne hij hx hy (Classical.arbitrary ι) rfl
 
-/-- At a site of dimension at most `1`, which carries a single index, at most one member of a
-block family is nonzero. -/
+/-- At a site of dimension at most `1`, which carries at most one index, at most one member of
+a block family is nonzero. -/
 theorem IsBlockFamily.eq_zero_of_dim_le_one (h : IsBlockFamily f) {s : ι} (hs : d s ≤ 1)
     {i j : κ} (hij : i ≠ j) (hi : f i ≠ 0) : f j = 0 := by
   obtain ⟨x, hx⟩ := Function.ne_iff.1 hi
@@ -196,9 +196,9 @@ section Field
 variable [Field K] [Finite ι] [Fintype κ] {f : κ → (∀ s, Fin (d s)) → K} {S : Finset ι}
   [DecidablePred (· ∈ S)]
 
-/-- **Flattening ranks add on block families.** If the cut `S` contains a site and misses
-another, the flattening rank at `S` of the sum of a block family is the sum of the flattening
-ranks of its members. -/
+/-- **Flattening ranks add on block families.** With finitely many sites, if the cut `S` contains
+a site and misses another, the flattening rank at `S` of the sum of a block family is the sum of
+the flattening ranks of its members. -/
 theorem IsBlockFamily.flatRank_sum (h : IsBlockFamily f) {a b : ι} (ha : a ∈ S) (hb : b ∉ S) :
     (⟨d, ∑ i, f i⟩ : CoordTensor K ι).flatRank S =
       ∑ i, (⟨d, f i⟩ : CoordTensor K ι).flatRank S := by
@@ -230,9 +230,9 @@ theorem IsBlockFamily.flatRank_sum (h : IsBlockFamily f) {a b : ι} (ha : a ∈ 
     rw [Matrix.col_apply, hM, Pi.zero_apply] at hx hx'
     exact h.apply_ne hij hx hx' b (by simp [hb])
 
-/-- **Flattening ranks on one side of a cut.** With at least one site, if every site lies in `S`
-or none does, the flattening rank at `S` of the sum of a block family is the largest flattening
-rank of a member; all these ranks are at most `1`. -/
+/-- **Flattening ranks on one side of a cut.** With finitely many sites and at least one, if every
+site lies in `S` or none does, the flattening rank at `S` of the sum of a block family is the
+largest flattening rank of a member; all these ranks are at most `1`. -/
 theorem IsBlockFamily.flatRank_sum_eq_sup [Nonempty ι] (h : IsBlockFamily f)
     (hS : (∀ s, s ∈ S) ∨ ∀ s, s ∉ S) :
     (⟨d, ∑ i, f i⟩ : CoordTensor K ι).flatRank S =

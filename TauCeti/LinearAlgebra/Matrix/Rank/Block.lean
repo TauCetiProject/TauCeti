@@ -24,7 +24,8 @@ A permutation of the column blocks gives the off-diagonal formula
 
 More generally, over a field, a sum of finitely many matrices with pairwise disjoint sets of
 nonzero rows and pairwise disjoint sets of nonzero columns is block diagonal up to permutations of
-the rows and of the columns, and its rank is the sum of their ranks.
+the rows and of the columns. When the matrices have finitely many columns, the rank of the sum is
+the sum of their ranks.
 
 ## Main statements
 
@@ -37,8 +38,9 @@ the rows and of the columns, and its rank is the sum of their ranks.
   when `L A = C`.
 * `Matrix.rank_fromBlocks_zero₁₂_of_mul_eq`: `rank [[A, 0], [C, D]] = rank A + rank D` when
   `L A = C`.
-* `Matrix.rank_sum_of_pairwise_disjoint`: over a field, the rank of a sum of matrices with
-  pairwise disjoint nonzero rows and pairwise disjoint nonzero columns is the sum of their ranks.
+* `Matrix.rank_sum_of_pairwise_disjoint`: over a field, the rank of a sum of finitely many
+  matrices with finitely many columns, pairwise disjoint nonzero rows and pairwise disjoint nonzero
+  columns is the sum of their ranks.
 -/
 
 public section
@@ -127,9 +129,9 @@ theorem rank_fromBlocks_zero₁₂_of_mul_eq [IsDomain R] [Fintype m] [Finite q]
 
 open Function in
 /-- **Rank of a sum of matrices with disjoint supports.** Over a field, if the members of a finite
-family of matrices have pairwise disjoint sets of nonzero rows and pairwise disjoint sets of
-nonzero columns, the rank of their sum is the sum of their ranks: up to permutations of the rows
-and of the columns, the sum is block diagonal with the members as blocks. -/
+family of matrices with finitely many columns have pairwise disjoint sets of nonzero rows and
+pairwise disjoint sets of nonzero columns, the rank of their sum is the sum of their ranks: up to
+permutations of the rows and of the columns, the sum is block diagonal with the members as blocks. -/
 theorem rank_sum_of_pairwise_disjoint {K ι : Type*} [Field K] [Finite n] [Fintype ι]
     {M : ι → Matrix m n K} (hrow : Pairwise (Disjoint on fun i => Function.support (M i).row))
     (hcol : Pairwise (Disjoint on fun i => Function.support (M i).col)) :

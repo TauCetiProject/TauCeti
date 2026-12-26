@@ -19,10 +19,10 @@ semiring is `t.flatRank S`.
 `TauCeti.CoordTensor.submatrix_flattening` describes the square submatrix selected by a
 family of full index tuples. Each tuple selects a row on `S` and a column off `S`.
 
-Over a field, the flattening rank vanishes exactly at tensors with zero coordinates
-(`TauCeti.CoordTensor.flatRank_eq_zero_iff`). When every party lies in `S`, or none does, the
-flattening has a single column or a single row, so the flattening rank is at most `1`
-(`TauCeti.CoordTensor.flatRank_le_one_of_forall_mem`,
+Over a field and with finitely many parties, the flattening rank vanishes exactly at tensors
+with zero coordinates (`TauCeti.CoordTensor.flatRank_eq_zero_iff`). When every party lies in `S`,
+or none does, the flattening has a single column or a single row, so the flattening rank is at
+most `1` (`TauCeti.CoordTensor.flatRank_le_one_of_forall_mem`,
 `TauCeti.CoordTensor.flatRank_le_one_of_forall_notMem`).
 -/
 
@@ -72,6 +72,7 @@ theorem flatRank_def [Semiring F] (t : CoordTensor F ι) (S : Finset ι)
 
 /-- Over a field and with finitely many parties, the flattening rank of `t` at `S` is `0` exactly
 when all the coordinates of `t` vanish. -/
+@[simp]
 theorem flatRank_eq_zero_iff [Field F] [Finite ι] {t : CoordTensor F ι} {S : Finset ι}
     [DecidablePred (· ∈ S)] : t.flatRank S = 0 ↔ t.coeff = 0 := by
   rw [flatRank_def, Matrix.rank_eq_zero_iff]
