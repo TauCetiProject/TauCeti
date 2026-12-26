@@ -21,8 +21,9 @@ one of three shapes, according as `X² - r` has two distinct roots, none, or a d
   `Fact (¬ IsSquare r)`);
 * if `r = 0`, then `A ≃ₐ[K] K[ε]` (`algEquivDualNumber`), which is not reduced.
 
-These shapes are exhaustive (`trichotomy`). When `2 ≠ 0`, this file characterizes each of
-them by a condition on `r` (`nonempty_algEquiv_prod_iff`, `isField_iff_not_isSquare` and
+These shapes are exhaustive, as they are for every algebra `QuadraticAlgebra K a b`
+(`trichotomy`). When `2 ≠ 0`, this file characterizes each of them by a
+condition on `r` (`nonempty_algEquiv_prod_iff`, `isField_iff_not_isSquare` and
 `nonempty_algEquiv_dualNumber_iff`). Since these conditions are mutually exclusive, so are the
 shapes. The invariants separating them are being a field and being reduced.
 
@@ -44,6 +45,24 @@ theorem natCard_eq {R : Type*} (a b : R) :
   rw [Nat.card_congr (equivProd a b), Nat.card_prod, sq]
 
 variable {K : Type*} [Field K] {r : K}
+
+/-- **The trichotomy.** A quadratic algebra `K[X]/(X² - bX - a)` over a field `K` is a product of
+two copies of `K`, a field, or the ring of dual numbers: the polynomial has two distinct roots in
+`K`, none, or a double root. For `b = 0`, the lemmas `nonempty_algEquiv_prod_iff`,
+`isField_iff_not_isSquare` and `nonempty_algEquiv_dualNumber_iff` say which case occurs. -/
+theorem trichotomy (a b : K) :
+    Nonempty (QuadraticAlgebra K a b ≃ₐ[K] K × K) ∨ IsField (QuadraticAlgebra K a b) ∨
+      Nonempty (QuadraticAlgebra K a b ≃ₐ[K] K[ε]) := by
+  by_cases h : ∃ u, u ^ 2 = a + b * u
+  · obtain ⟨u, hu⟩ := h
+    -- The other root is `b - u`.
+    by_cases hd : u - (b - u) = 0
+    · exact .inr <| .inr ⟨algEquivDualNumberOfDoubleRoot u (by linear_combination -hu + u * hd)
+        (by linear_combination -hd)⟩
+    · exact .inl ⟨algEquivProdOfRoots u (b - u) (Units.mk0 _ hd) rfl (by linear_combination -hu)
+        (by ring)⟩
+  · have : Fact (∀ r, r ^ 2 ≠ a + b * r) := ⟨not_exists.1 h⟩
+    exact .inr <| .inl <| Field.toIsField _
 
 /-- `K[X]/(X² - r)` is a field exactly when `r` is not a square in `K`. Unlike the
 discriminant criterion `isField_iff_not_isSquare_discr`, this needs no assumption on the
@@ -90,23 +109,6 @@ theorem nonempty_algEquiv_dualNumber_of_isSquare_of_char_two [CharP K 2] (hr : I
   obtain ⟨u, hu⟩ := hr
   exact ⟨algEquivDualNumberOfDoubleRoot u
     (by rw [hu, CharTwo.neg_eq, sq]) (by rw [CharTwo.two_eq_zero, zero_mul])⟩
-
-/-- Over a field, `K[X]/(X² - r)` is a product of two copies of `K`, a field, or the ring of dual
-numbers. When `2 ≠ 0`, exactly one case occurs, by `nonempty_algEquiv_prod_iff`,
-`isField_iff_not_isSquare` and `nonempty_algEquiv_dualNumber_iff`. In characteristic two the first
-case does not occur, by `isEmpty_algEquiv_prod_of_char_two`. -/
-theorem trichotomy (r : K) :
-    Nonempty (QuadraticAlgebra K r 0 ≃ₐ[K] K × K) ∨ IsField (QuadraticAlgebra K r 0) ∨
-      Nonempty (QuadraticAlgebra K r 0 ≃ₐ[K] K[ε]) := by
-  rw [isField_iff_not_isSquare]
-  by_cases hr : IsSquare r
-  · by_cases h2 : (2 : K) = 0
-    · have : CharP K 2 := CharTwo.of_one_ne_zero_of_two_eq_zero one_ne_zero h2
-      exact .inr <| .inr <| nonempty_algEquiv_dualNumber_of_isSquare_of_char_two hr
-    · have : NeZero (2 : K) := ⟨h2⟩
-      rw [nonempty_algEquiv_prod_iff, nonempty_algEquiv_dualNumber_iff]
-      tauto
-  · exact .inr <| .inl hr
 
 /-- In characteristic two, `K[X]/(X² - r)` is never `K × K`: it is the ring of dual numbers,
 which is not reduced, when `r` is a square, and a field otherwise. -/
