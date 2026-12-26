@@ -133,13 +133,10 @@ private theorem IsGalerkinLevel.posSemidef_mul_smoother_pow_mul_sub_mul_twoGridM
         (α • 1 + ((1 - α) * C) • (1 - H.smoother (ℓ + 1))) -
       H.A (ℓ + 1) * H.twoGridMatrix m m ℓ).PosSemidef := by
   have hA := hG.posDef_fine
-  have hP := hW.conjTranspose_smoother_pow_mul m
   rw [hW.mul_twoGridMatrix m]
   set A := H.A (ℓ + 1)
-  set S := H.smoother (ℓ + 1) with hS
+  set S := H.smoother (ℓ + 1)
   set T := α • (1 : Matrix _ _ 𝕜) + ((1 - α) * C) • (1 - S) with hT
-  have hAS : A * (W (ℓ + 1))⁻¹ * A = A * (1 - S) := by
-    rw [hS, smoother_def, hW.N_eq, sub_sub_cancel, Matrix.mul_assoc]
   -- `A K ≤ A T`, a convex combination of `A K ≤ A` and `A K ≤ C A W⁻¹ A`.
   have hK : (A * T - A * H.coarseCorrection ℓ).PosSemidef := by
     have h1 : (A - A * H.coarseCorrection ℓ).PosSemidef := by
@@ -147,17 +144,15 @@ private theorem IsGalerkinLevel.posSemidef_mul_smoother_pow_mul_sub_mul_twoGridM
       exact hG.posDef_coarse.posSemidef.conjTranspose_mul_mul_same _
     have h2 := posSemidef_smul_sub_mul_coarseCorrection hA.isHermitian hA.isUnit hC
     convert (h1.smul hα0).add (h2.smul (sub_nonneg.2 hα1)) using 1
-    rw [hAS, hT, Matrix.mul_add, Matrix.mul_smul, Matrix.mul_smul, Matrix.mul_one]
+    rw [hW.mul_inv_weight_mul, hT, Matrix.mul_add, Matrix.mul_smul, Matrix.mul_smul,
+      Matrix.mul_one]
     module
   -- Conjugate by `S ^ m`, which commutes with `T`.
-  have hcomm : Commute T (S ^ m) :=
+  have hcomm : Commute T S :=
     ((Commute.one_left _).smul_left α).add_left
-      (((Commute.one_left _).sub_left (Commute.self_pow S m)).smul_left _)
-  have h : (S ^ m)ᴴ * (A * T) * S ^ m = A * S ^ (2 * m) * T := by
-    rw [← Matrix.mul_assoc, hP, Matrix.mul_assoc _ T, hcomm.eq, two_mul, pow_add]
-    simp only [Matrix.mul_assoc]
+      (((Commute.one_left _).sub_left (Commute.refl S)).smul_left _)
   convert hK.conjTranspose_mul_mul_same (S ^ m) using 1
-  rw [Matrix.mul_sub, Matrix.sub_mul, h]
+  rw [Matrix.mul_sub, Matrix.sub_mul, hW.conjTranspose_smoother_pow_mul_mul hcomm m]
 
 /-- **The symmetric two-grid bound in the Loewner order.** At a Galerkin level with a symmetric
 smoother, if `A⁻¹ - p A_c⁻¹ r ≤ C W⁻¹`, then `A M^TG(m, m) ≤ ρ A` for the two-grid matrix with `m`
