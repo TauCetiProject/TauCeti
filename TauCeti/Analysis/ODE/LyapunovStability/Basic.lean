@@ -88,10 +88,8 @@ theorem eqOn_of_mem_forwardSolutions_of_lipschitzOnWith {δ : ℝ → E}
     Set.EqOn γ δ (Set.Ici 0) := by
   obtain ⟨hγ₀, hγc⟩ := mem_forwardSolutions_iff.mp hγ
   obtain ⟨hδ₀, hδc⟩ := mem_forwardSolutions_iff.mp hδ
-  refine isPreconnected_Ici.ode_eqOn (V := fun p ↦ f p.2) (fun t ht ↦ ?_) Set.self_mem_Ici
-    (hγ₀.trans hδ₀.symm) hγc hδc
-  obtain ⟨K, U, hU, hK⟩ := hf t (Set.mem_Ici.mp ht)
-  exact ⟨K, Set.univ ×ˢ U, prod_mem_nhds Filter.univ_mem hU, fun _ ↦ hK.mono fun _ hy ↦ hy.2⟩
+  exact hγc.eqOn_of_lipschitzOnWith hδc isPreconnected_Ici hf
+    Set.self_mem_Ici (hγ₀.trans hδ₀.symm)
 
 /-- Two forward solutions of `x′ = f x` from the same point agree at every nonnegative time,
 provided `f` is continuously differentiable at each point the first one passes through then;

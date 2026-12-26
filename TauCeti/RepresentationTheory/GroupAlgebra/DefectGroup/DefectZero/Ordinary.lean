@@ -238,6 +238,7 @@ theorem
   rw [hbc', hblock.isDefectGroup_bot_iff, Subalgebra.coe_smul, characterSumCenter_coe]
   exact ⟨_, hr'.sum_conjRepresentation_eq_smul_characterSum ⟨0, hpos⟩⟩
 
+omit [Module.Finite O L] in
 /-- **Characters of blocks of defect zero have degree divisible by `|G|_p`.** Let `O` be a
 Henselian local ring and `b` a block idempotent of `O[G]` whose reduction has defect group `1`. If
 `b` acts nontrivially on an `O`-form of an absolutely irreducible representation of character `χ`,
@@ -251,34 +252,14 @@ theorem
     (hD : IsDefectGroup (ResidueField O) p
       (centerMapRingHom G (residue O) b : MonoidAlgebra (ResidueField O) G) ⊥) :
     ordProj[p] (Nat.card G) ∣ finrank O L := by
-  let _ := Fintype.ofFinite G
-  obtain ⟨a, ha⟩ := (hb.isDefectGroup_centerMapRingHom_bot_iff (maximalIdeal O) residue_surjective
-    ker_residue).1 hD
   have hone : ρ.asAlgebraHom b = 1 :=
     (Representation.asAlgebraHom_eq_zero_or_eq_one_of_isAbsolutelyIrreducible_baseChange K hρ
       hb.isIdempotentElem_val b.property).resolve_left hbρ
-  have hsum : ∑ g, ρ g * ρ.asAlgebraHom a * ρ g⁻¹ = 1 := by
-    rw [← hone, ← ha, map_sum]
-    refine Finset.sum_congr rfl fun g _ ↦ ?_
-    rw [conjRepresentation_apply_eq_mul, map_mul, map_mul, Representation.asAlgebraHom_of,
-      Representation.asAlgebraHom_of]
-  have key := hρ.finrank_smul_sum_conj ((ρ.asAlgebraHom a).baseChange K)
-  have hsum' : ∑ g, Representation.baseChange K ρ g *
-      (ρ.asAlgebraHom a).baseChange K *
-        Representation.baseChange K ρ g⁻¹ = 1 := by
-    have h' := congrArg (LinearMap.baseChangeHom O K L L) hsum
-    rw [map_sum] at h'
-    simpa only [LinearMap.baseChangeHom_apply, LinearMap.baseChange_mul, LinearMap.baseChange_one,
-      Representation.baseChange_apply] using h'
-  have := hρ.isIrreducible.nontrivial
-  rw [hsum', finrank_baseChange, LinearMap.trace_baseChange] at key
-  have hK := smul_left_injective K (M := End K (TensorProduct O K L)) one_ne_zero key
-  have := (FaithfulSMul.algebraMap_injective O K).isDomain
   have : CharZero O := (algebraMap O K).charZero
-  refine (natCast_dvd_natCast_iff_ordProj_dvd (R := O) p Nat.card_pos.ne').1
-    ⟨LinearMap.trace O L (ρ.asAlgebraHom a), FaithfulSMul.algebraMap_injective O K ?_⟩
-  rw [map_mul, map_natCast, map_natCast]
-  exact hK
+  obtain ⟨a, ha⟩ := hb.exists_finrank_eq_index_mul_trace (maximalIdeal O) residue_surjective
+    ker_residue hD (A := O) (ρ := ρ) (by simpa using hone)
+  rw [Subgroup.index_bot] at ha
+  exact (natCast_dvd_natCast_iff_ordProj_dvd p Nat.card_pos.ne').1 ⟨_, ha⟩
 
 /-- **Defect zero is read off from character degrees**, for a representation given by a lattice.
 Let `O` be a Henselian local ring with residue field of characteristic `p`, and `χ` the character

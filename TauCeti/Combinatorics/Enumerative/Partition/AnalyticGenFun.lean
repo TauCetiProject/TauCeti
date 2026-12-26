@@ -126,6 +126,13 @@ theorem differentiableOn_partitionGenFun : DifferentiableOn ℂ partitionGenFun 
 theorem partitionGenFun_zero : partitionGenFun 0 = 1 := by
   simpa using partitionGenFun_mul_eulerFunction (q := 0) (by simp)
 
+open scoped Topology in
+/-- The partition generating function tends to one as its argument tends to zero. -/
+theorem tendsto_partitionGenFun_zero : Tendsto partitionGenFun (𝓝 0) (𝓝 1) := by
+  simpa only [partitionGenFun_zero] using
+    (differentiableOn_partitionGenFun.differentiableAt
+      (ball_mem_nhds 0 one_pos)).continuousAt.tendsto
+
 /-- Outside the open unit disc the series `∑ p(n) qⁿ` diverges, and the partition generating
 function has the value `0`. -/
 theorem partitionGenFun_eq_zero_of_one_le_norm {q : ℂ} (hq : 1 ≤ ‖q‖) : partitionGenFun q = 0 := by

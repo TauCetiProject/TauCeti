@@ -8,7 +8,9 @@ module
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Contraction
 public import Mathlib.LinearAlgebra.QuadraticForm.Radical
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Even
+public import Mathlib.Algebra.Module.Projective
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
+import TauCeti.LinearAlgebra.QuadraticForm.Projective
 import Mathlib.LinearAlgebra.BilinearForm.Properties
 import Mathlib.Tactic.NoncommRing
 import Mathlib.LinearAlgebra.QuadraticForm.Basis
@@ -29,12 +31,14 @@ Rescaling the factors of a product of vectors pulls the scalars out in front
 
 For a free module, in every characteristic, `-Q` is the quadratic form of a bilinear form
 (Mathlib's `LinearMap.BilinMap.toQuadraticMap_surjective`), so `CliffordAlgebra.changeForm`
-compares `C(Q)` with the exterior algebra. This gives linear left inverses of `ι` and of the
-scalars (`CliffordAlgebra.exists_leftInverse_ι_of_free`,
-`CliffordAlgebra.exists_leftInverse_algebraMap_of_free`), hence injectivity of `ι` and of the
-scalars (`CliffordAlgebra.ι_injective_of_free`, `CliffordAlgebra.algebraMap_injective_of_free`),
-and invertibility of `Q(m)` for an invertible vector `ι(m)`
-(`CliffordAlgebra.isUnit_of_isUnit_ι_of_free`).
+compares `C(Q)` with the exterior algebra. A form on a projective module `M` is a retract of a form
+on the free module `M →₀ R` (`QuadraticMap.exists_isometry_comp_eq_id_of_projective`). For a
+projective module, in every characteristic, this gives linear left inverses of `ι` and of the
+scalars (`CliffordAlgebra.exists_leftInverse_ι_of_projective`,
+`CliffordAlgebra.exists_leftInverse_algebraMap_of_projective`), hence injectivity of `ι` and of the
+scalars (`CliffordAlgebra.ι_injective_of_projective`,
+`CliffordAlgebra.algebraMap_injective_of_projective`), and invertibility of `Q(m)` for an
+invertible vector `ι(m)` (`CliffordAlgebra.isUnit_of_isUnit_ι_of_projective`).
 
 Twisted conjugation `ι m ↦ involute x * ι m * x⁻¹` by a unit preserves the square of a vector
 (`CliffordAlgebra.algebraMap_apply_eq_of_ι_eq_involute_mul_ι_mul_inv`), in every characteristic.
@@ -248,7 +252,7 @@ theorem algebraMap_apply_eq_of_ι_eq_involute_mul_ι_mul_inv {Q : QuadraticForm 
         -- The scalar `Q m` commutes past `involute x`, which then cancels `involute x⁻¹`.
         rw [← Algebra.commutes, mul_assoc, ← map_mul, Units.mul_inv, map_one, mul_one]
 
-/-! ### Free modules in every characteristic -/
+/-! ### Projective modules in every characteristic -/
 
 section Free
 
@@ -257,20 +261,16 @@ variable [Module.Free R M]
 /-- **`ι` has a linear left inverse for a free module**, in every characteristic:
 `ExteriorAlgebra.ιInv` after `CliffordAlgebra.changeForm` to the exterior algebra. It is the
 counterpart of `CliffordAlgebra.ιInv`, which needs `2` to be invertible. -/
-theorem exists_leftInverse_ι_of_free (Q : QuadraticForm R M) :
+private theorem exists_leftInverse_ι_of_free (Q : QuadraticForm R M) :
     ∃ f : CliffordAlgebra Q →ₗ[R] M, Function.LeftInverse f (ι Q) := by
   obtain ⟨B, hB⟩ := LinearMap.BilinMap.toQuadraticMap_surjective (0 - Q)
   refine ⟨ExteriorAlgebra.ιInv ∘ₗ changeForm hB, fun m => ?_⟩
   rw [LinearMap.comp_apply, changeForm_ι]
   exact ExteriorAlgebra.ι_leftInverse m
 
-/-- **`ι` is injective for a free module**, in every characteristic. -/
-theorem ι_injective_of_free (Q : QuadraticForm R M) : Function.Injective (ι Q) :=
-  (exists_leftInverse_ι_of_free Q).choose_spec.injective
-
 /-- **The scalars have a linear left inverse for a free module**, in every characteristic:
 `ExteriorAlgebra.algebraMapInv` after `CliffordAlgebra.changeForm` to the exterior algebra. -/
-theorem exists_leftInverse_algebraMap_of_free (Q : QuadraticForm R M) :
+private theorem exists_leftInverse_algebraMap_of_free (Q : QuadraticForm R M) :
     ∃ f : CliffordAlgebra Q →ₗ[R] R,
       Function.LeftInverse f (algebraMap R (CliffordAlgebra Q)) := by
   obtain ⟨B, hB⟩ := LinearMap.BilinMap.toQuadraticMap_surjective (0 - Q)
@@ -279,23 +279,55 @@ theorem exists_leftInverse_algebraMap_of_free (Q : QuadraticForm R M) :
   rw [LinearMap.comp_apply, changeForm_algebraMap, AlgHom.toLinearMap_apply]
   exact ExteriorAlgebra.algebraMap_leftInverse M r
 
-/-- **The scalars embed in the Clifford algebra of a free module**, in every characteristic. -/
-theorem algebraMap_injective_of_free (Q : QuadraticForm R M) :
-    Function.Injective (algebraMap R (CliffordAlgebra Q)) :=
-  (exists_leftInverse_algebraMap_of_free Q).choose_spec.injective
+end Free
 
-/-- **An invertible vector has invertible square** for a free module, in every characteristic:
-if `ι(m)` is a unit then so is `Q(m)`. -/
-theorem isUnit_of_isUnit_ι_of_free {Q : QuadraticForm R M} {m : M} (h : IsUnit (ι Q m)) :
+section Projective
+
+variable [Module.Projective R M]
+
+/-- **`ι` has a linear left inverse for a projective module**, in every characteristic. -/
+theorem exists_leftInverse_ι_of_projective (Q : QuadraticForm R M) :
+    ∃ f : CliffordAlgebra Q →ₗ[R] M, Function.LeftInverse f (ι Q) := by
+  -- `Q` is a retract, by isometries `i` and `s`, of a form `Q'` on a free module.
+  obtain ⟨Q', i, s, h⟩ := Q.exists_isometry_comp_eq_id_of_projective
+  obtain ⟨φ, hφ⟩ := exists_leftInverse_ι_of_free Q'
+  refine ⟨s.toLinearMap ∘ₗ φ ∘ₗ (map i).toLinearMap, fun m ↦ ?_⟩
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, AlgHom.toLinearMap_apply, map_apply_ι, hφ,
+    QuadraticMap.Isometry.coe_toLinearMap, ← QuadraticMap.Isometry.comp_apply, h,
+    QuadraticMap.Isometry.id_apply]
+
+/-- **`ι` is injective for a projective module**, in every characteristic. -/
+theorem ι_injective_of_projective (Q : QuadraticForm R M) : Function.Injective (ι Q) :=
+  (exists_leftInverse_ι_of_projective Q).choose_spec.injective
+
+/-- For a form `Q` on a projective module, the structure map `R → C(Q)` has an `R`-linear left
+inverse, in every characteristic. -/
+theorem exists_leftInverse_algebraMap_of_projective (Q : QuadraticForm R M) :
+    ∃ f : CliffordAlgebra Q →ₗ[R] R,
+      Function.LeftInverse f (algebraMap R (CliffordAlgebra Q)) := by
+  -- Restrict a left inverse for the Clifford algebra of a form on a free module.
+  obtain ⟨Q', i, -, -⟩ := Q.exists_isometry_comp_eq_id_of_projective
+  obtain ⟨φ, hφ⟩ := exists_leftInverse_algebraMap_of_free Q'
+  exact ⟨φ ∘ₗ (map i).toLinearMap, fun r ↦ by simpa using hφ r⟩
+
+/-- **The scalars embed in the Clifford algebra of a projective module**, in every
+characteristic. -/
+theorem algebraMap_injective_of_projective (Q : QuadraticForm R M) :
+    Function.Injective (algebraMap R (CliffordAlgebra Q)) :=
+  (exists_leftInverse_algebraMap_of_projective Q).choose_spec.injective
+
+/-- **An invertible vector has invertible square** for a projective module, in every
+characteristic: if `ι(m)` is a unit then so is `Q(m)`. -/
+theorem isUnit_of_isUnit_ι_of_projective {Q : QuadraticForm R M} {m : M} (h : IsUnit (ι Q m)) :
     IsUnit (Q m) := by
   have hsq : IsUnit (algebraMap R (CliffordAlgebra Q) (Q m)) := by
     rw [← ι_sq_scalar]
     exact h.mul h
-  obtain ⟨f, hf⟩ := exists_leftInverse_algebraMap_of_free Q
+  obtain ⟨f, hf⟩ := exists_leftInverse_algebraMap_of_projective Q
   simpa only [Algebra.algebraMap_self, RingHom.id_apply] using
     hsq.algebraMap_of_algebraMap f (by simpa only [map_one] using hf 1)
 
-end Free
+end Projective
 
 /-- A Clifford element annihilated by every left contraction is a scalar. -/
 theorem exists_eq_algebraMap_of_contractLeft_eq_zero [Module.Free R M]
