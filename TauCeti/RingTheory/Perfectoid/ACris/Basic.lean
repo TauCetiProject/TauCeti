@@ -415,52 +415,22 @@ theorem map_comp (hξ : RingHom.ker (θ R) = span {ξ}) (hη : RingHom.ker (θ S
   simp only [PreTilt.map_comp, _root_.WittVector.map_comp]
 
 /-- The extension of Fontaine's map to `ACris.Principal p ξ`. -/
-def theta (hξ : RingHom.ker (θ R) = span {ξ}) (hp : IsRegular (p : R)) :
+def theta (hξ : (θ R) ξ = 0) (hp : IsRegular (p : R)) :
     ACris.Principal p ξ →+* R :=
-  (θ R).augmentPeriodPDEnvelopeCompletion (theta_eq_zero_of_ker_eq p hξ) hp
+  (θ R).augmentPeriodPDEnvelopeCompletion hξ hp
 
 /-- The crystalline augmentation is the completed augmentation of the envelope along Fontaine's
 map, for any proof that `θ` kills `ξ`. -/
-theorem theta_eq_augmentPeriodPDEnvelopeCompletion (hξ : RingHom.ker (θ R) = span {ξ})
-    (hp : IsRegular (p : R)) (hξ0 : (θ R) ξ = 0) :
-    theta p hξ hp = (θ R).augmentPeriodPDEnvelopeCompletion hξ0 hp := by
+theorem theta_eq_augmentPeriodPDEnvelopeCompletion (hξ : (θ R) ξ = 0)
+    (hp : IsRegular (p : R)) :
+    theta p hξ hp = (θ R).augmentPeriodPDEnvelopeCompletion hξ hp := by
   rw [theta]
 
 @[simp]
-theorem theta_algebraMap (hξ : RingHom.ker (θ R) = span {ξ}) (hp : IsRegular (p : R))
+theorem theta_algebraMap (hξ : (θ R) ξ = 0) (hp : IsRegular (p : R))
     (x : W R) : theta p hξ hp (algebraMap (W R) (ACris.Principal p ξ) x) = (θ R) x := by
   rw [IsScalarTower.algebraMap_apply (W R) (D ξ), theta,
     RingHom.augmentPeriodPDEnvelopeCompletion_of, RingHom.augmentPeriodPDEnvelope_algebraMap]
-
-/-- The crystalline augmentation is natural in the untilt. -/
-theorem theta_map (hξ : RingHom.ker (θ R) = span {ξ}) (hη : RingHom.ker (θ S) = span {η})
-    (hp : IsRegular (p : R)) (hq : IsRegular (p : S)) (f : R →+* S) (x : ACris.Principal p ξ) :
-    theta p hη hq (map p hξ hη f x) = f (theta p hξ hp x) := by
-  have hξ0 := theta_eq_zero_of_ker_eq p hξ
-  have hη0 := theta_eq_zero_of_ker_eq p hη
-  let g := (Wmap f).mapPeriodPDEnvelope (p := p)
-    (dvd_map_of_ker_fontaineTheta_eq_span p (theta_eq_zero_of_ker_eq p hξ) hη f)
-  have hD : ((θ S).augmentPeriodPDEnvelope hη0 hq).comp g =
-      f.comp ((θ R).augmentPeriodPDEnvelope hξ0 hp) := by
-    apply periodPDEnvelope.ringHom_ext' p (W R) ξ
-    · intro w
-      simp [g, _root_.WittVector.theta_natural]
-    intro n
-    by_cases hn : n = 0
-    · simp [hn, periodPDEnvelope.dp_zero]
-    obtain ⟨a, ha⟩ :=
-      dvd_map_of_ker_fontaineTheta_eq_span p (theta_eq_zero_of_ker_eq p hξ) hη f
-    simp [g, RingHom.mapPeriodPDEnvelope_dp_of_eq_mul _ _ ha,
-      RingHom.augmentPeriodPDEnvelope_dp _ _ _ hn]
-  have h : (theta p hη hq).comp (map p hξ hη f) = f.comp (theta p hξ hp) := by
-    apply AdicCompletion.ringHom_ext (J := span {(p : S)}) (Submodule.fg_span_singleton _)
-    · simp
-    · simp
-    ext y
-    simpa only [RingHom.comp_apply, map, RingHom.mapPeriodPDEnvelopeCompletion_of,
-      theta, RingHom.augmentPeriodPDEnvelopeCompletion_of]
-      using DFunLike.congr_fun hD y
-  exact DFunLike.congr_fun h x
 
 /-- Crystalline maps fix the canonical p-adic integer scalars. -/
 @[simp]
@@ -473,25 +443,114 @@ theorem map_algebraMap_padicInt (hξ : RingHom.ker (θ R) = span {ξ})
   rw [TauCeti.WittVector.algebraMap_eq_padicConstants, TauCeti.WittVector.map_padicConstants,
     TauCeti.WittVector.algebraMap_eq_padicConstants]
 
+end ACris.Principal
+
+/-- Integral presentations intertwine the maps induced by an untilt homomorphism. -/
+theorem ACris.presentation_map (hξ : (fontaineKernel R) = span {ξ})
+    (hη : (fontaineKernel S) = span {η}) (f : R →+* S) (x : ACris p R) :
+    presentation p hη (map p f x) = Principal.map p hξ hη f (presentation p hξ x) :=
+  periodPDEnvelopeOfIdeal.Completion.presentation_map p (Wmap f)
+    (ker_fontaineTheta_le_comap (p := p) f) hξ hη x
+
+namespace ACris
+
+/-- Fontaine's map extended to the completed envelope of its kernel. -/
+def theta (hp : IsRegular (p : R)) : ACris p R →+* R :=
+  periodPDEnvelopeOfIdeal.Completion.augment p (θ R) le_rfl hp
+
+@[simp]
+theorem theta_algebraMap (hp : IsRegular (p : R)) (x : W R) :
+    theta p hp (algebraMap (W R) (ACris p R) x) = (θ R) x :=
+  periodPDEnvelopeOfIdeal.Completion.augment_algebraMap p (θ R) le_rfl hp x
+
+local notation "Env" A => periodPDEnvelopeOfIdeal p (fontaineKernel A)
+
+/-- Crystalline theta kills positive divided powers of elements of Fontaine's kernel. -/
+@[simp]
+theorem theta_algebraMap_inclusion_dp (hp : IsRegular (p : R)) (x : fontaineKernel R)
+    {n : ℕ} (hn : n ≠ 0) :
+    theta p hp (algebraMap (Env R) (ACris p R)
+      (periodPDEnvelopeOfIdeal.inclusion p (fontaineKernel R) x
+        (periodPDEnvelope.dp p (W R) x n))) = 0 :=
+  periodPDEnvelopeOfIdeal.Completion.augment_algebraMap_inclusion_dp p (θ R) le_rfl hp x hn
+
+/-- Crystalline theta vanishes on the image of the augmentation ideal. -/
+theorem theta_algebraMap_eq_zero_of_mem_augmentationIdeal (hp : IsRegular (p : R)) {y : Env R}
+    (hy : y ∈ periodPDEnvelopeOfIdeal.augmentationIdeal p (fontaineKernel R)) :
+    theta p hp (algebraMap (Env R) (ACris p R) y) = 0 :=
+  periodPDEnvelopeOfIdeal.Completion.augment_algebraMap_eq_zero_of_mem_augmentationIdeal
+    p (θ R) le_rfl hp hy
+
+/-- Fontaine's map determines its extension to the crystalline ring. -/
+theorem theta_unique (hp : IsRegular (p : R)) (g : ACris p R →+* R)
+    (hg : ∀ a, g (algebraMap (W R) (ACris p R) a) = (θ R) a) : g = theta p hp :=
+  periodPDEnvelopeOfIdeal.Completion.augment_unique p (θ R) le_rfl hp g hg
+
+/-- Surjectivity of Fontaine's map passes to the crystalline ring. -/
+theorem theta_surjective (hp : IsRegular (p : R)) (hs : Function.Surjective (θ R)) :
+    Function.Surjective (theta p hp) :=
+  periodPDEnvelopeOfIdeal.Completion.augment_surjective p (θ R) le_rfl hp hs
+
+local notation "J₀" => Ideal.map (algebraMap (Env R) (ACris p R))
+  (periodPDEnvelopeOfIdeal.augmentationIdeal p (fontaineKernel R))
+
+/-- For surjective Fontaine theta with principal kernel, crystalline theta has kernel
+the closure of the extended augmentation ideal. -/
+theorem ker_theta (hp : IsRegular (p : R)) (hs : Function.Surjective (θ R))
+    (h : (fontaineKernel R).IsPrincipal) :
+    RingHom.ker (theta p hp) = (J₀).topologicalClosure := by
+  obtain ⟨ξ, hξ⟩ := h.principal
+  rw [Ideal.submodule_span_eq] at hξ
+  exact periodPDEnvelopeOfIdeal.Completion.ker_augment p (θ R) hp hs rfl hξ
+
+/-- The quotient by the closed augmentation ideal recovers the untilt. -/
+def quotientThetaEquiv (hp : IsRegular (p : R)) (hs : Function.Surjective (θ R))
+    (h : (fontaineKernel R).IsPrincipal) : (ACris p R ⧸ (J₀).topologicalClosure) ≃+* R :=
+  (Ideal.quotEquivOfEq (ker_theta p hp hs h).symm).trans
+    (RingHom.quotientKerEquivOfSurjective (theta_surjective p hp hs))
+
+@[simp]
+theorem quotientThetaEquiv_mk (hp : IsRegular (p : R)) (hs : Function.Surjective (θ R))
+    (h : (fontaineKernel R).IsPrincipal) (x : ACris p R) :
+    quotientThetaEquiv p hp hs h (Ideal.Quotient.mk _ x) = theta p hp x := by
+  simp [quotientThetaEquiv]
+
+/-- The canonical augmentation agrees with every principal presentation. -/
+@[simp]
+theorem theta_presentation (hξ : (fontaineKernel R) = span {ξ}) (hp : IsRegular (p : R))
+    (x : ACris p R) :
+    Principal.theta p (RingHom.mem_ker.mp (hξ ▸ mem_span_singleton_self ξ)) hp
+      (presentation p hξ x) =
+      theta p hp x :=
+  periodPDEnvelopeOfIdeal.Completion.augment_presentation p (θ R) le_rfl hp hξ x
+
+/-- The crystalline augmentation commutes with maps of untilts. -/
+theorem theta_map (hp : IsRegular (p : R)) (hq : IsRegular (p : S))
+    (f : R →+* S) (x : ACris p R) : theta p hq (map p f x) = f (theta p hp x) :=
+  periodPDEnvelopeOfIdeal.Completion.augment_map p (θ R) le_rfl hp (θ S) le_rfl hq (Wmap f)
+    (ker_fontaineTheta_le_comap (p := p) f) f (_root_.WittVector.theta_natural_comp f) x
+
+end ACris
+
+namespace ACris.Principal
+
+/-- The crystalline augmentation is natural in the untilt. -/
+theorem theta_map (hξ : RingHom.ker (θ R) = span {ξ}) (hη : RingHom.ker (θ S) = span {η})
+    (hp : IsRegular (p : R)) (hq : IsRegular (p : S)) (f : R →+* S) (x : ACris.Principal p ξ) :
+    theta p (RingHom.mem_ker.mp (hη ▸ mem_span_singleton_self η)) hq (map p hξ hη f x) =
+      f (theta p (RingHom.mem_ker.mp (hξ ▸ mem_span_singleton_self ξ)) hp x) := by
+  obtain ⟨y, rfl⟩ := (ACris.presentation p hξ).surjective x
+  rw [← ACris.presentation_map, ACris.theta_presentation, ACris.theta_presentation,
+    ACris.theta_map]
+
 /-- The integral map intertwines the completed Witt Frobenius. -/
 theorem map_wittFrobenius (hξ : RingHom.ker (θ R) = span {ξ})
     (hη : RingHom.ker (θ S) = span {η}) (f : R →+* S) (x : ACris.Principal p ξ) :
     map p hξ hη f (periodPDEnvelopeCompletion.wittFrobenius p (PreTilt R p) ξ x) =
       periodPDEnvelopeCompletion.wittFrobenius p (PreTilt S p) η (map p hξ hη f x) := by
-  have h : (map p hξ hη f).comp (periodPDEnvelopeCompletion.wittFrobenius p (PreTilt R p) ξ) =
-      (periodPDEnvelopeCompletion.wittFrobenius p (PreTilt S p) η).comp (map p hξ hη f) := by
-    unfold map
-    rw [RingHom.mapPeriodPDEnvelopeCompletion_unique _ _
-        (periodPDEnvelopeCompletion.wittFrobenius_of p (PreTilt R p) ξ),
-      RingHom.mapPeriodPDEnvelopeCompletion_unique _ _
-        (periodPDEnvelopeCompletion.wittFrobenius_of p (PreTilt S p) η),
-      ← RingHom.mapPeriodPDEnvelopeCompletion_comp, ← RingHom.mapPeriodPDEnvelopeCompletion_comp]
-    congr 1
-    apply RingHom.ext
-    intro y
-    exact (periodPDEnvelope.wittFrobenius_map p (PreTilt R p) ξ (PreTilt.map p f) η
-      (dvd_map_of_ker_fontaineTheta_eq_span p (theta_eq_zero_of_ker_eq p hξ) hη f) y).symm
-  exact DFunLike.congr_fun h x
+  obtain ⟨y, rfl⟩ := (ACris.presentation p hξ).surjective x
+  rw [← ACris.presentation_wittFrobenius, ← ACris.presentation_map, ACris.map_wittFrobenius,
+    ACris.presentation_wittFrobenius, ACris.presentation_map]
 
 end ACris.Principal
 
@@ -560,66 +619,6 @@ theorem map_algebraMap_padic (hξ : RingHom.ker (θ R) = span {ξ})
 
 end BCrisPlus.Principal
 
-/-- Integral presentations intertwine the maps induced by an untilt homomorphism. -/
-theorem ACris.presentation_map (hξ : (fontaineKernel R) = span {ξ})
-    (hη : (fontaineKernel S) = span {η}) (f : R →+* S) (x : ACris p R) :
-    presentation p hη (map p f x) = Principal.map p hξ hη f (presentation p hξ x) :=
-  periodPDEnvelopeOfIdeal.Completion.presentation_map p (Wmap f)
-    (ker_fontaineTheta_le_comap (p := p) f) hξ hη x
-
-namespace ACris
-
-/-- Fontaine's map extended to the completed envelope of its kernel. -/
-def theta (hp : IsRegular (p : R)) : ACris p R →+* R :=
-  periodPDEnvelopeOfIdeal.Completion.augment p (θ R) le_rfl hp
-
-@[simp]
-theorem theta_algebraMap (hp : IsRegular (p : R)) (x : W R) :
-    theta p hp (algebraMap (W R) (ACris p R) x) = (θ R) x :=
-  periodPDEnvelopeOfIdeal.Completion.augment_algebraMap p (θ R) le_rfl hp x
-
-local notation "Env" A => periodPDEnvelopeOfIdeal p (fontaineKernel A)
-
-/-- Crystalline theta kills positive divided powers of elements of Fontaine's kernel. -/
-@[simp]
-theorem theta_algebraMap_inclusion_dp (hp : IsRegular (p : R)) (x : fontaineKernel R)
-    {n : ℕ} (hn : n ≠ 0) :
-    theta p hp (algebraMap (Env R) (ACris p R)
-      (periodPDEnvelopeOfIdeal.inclusion p (fontaineKernel R) x
-        (periodPDEnvelope.dp p (W R) x n))) = 0 :=
-  periodPDEnvelopeOfIdeal.Completion.augment_algebraMap_inclusion_dp p (θ R) le_rfl hp x hn
-
-/-- Crystalline theta vanishes on the image of the augmentation ideal. -/
-theorem theta_algebraMap_eq_zero_of_mem_augmentationIdeal (hp : IsRegular (p : R)) {y : Env R}
-    (hy : y ∈ periodPDEnvelopeOfIdeal.augmentationIdeal p (fontaineKernel R)) :
-    theta p hp (algebraMap (Env R) (ACris p R) y) = 0 :=
-  periodPDEnvelopeOfIdeal.Completion.augment_algebraMap_eq_zero_of_mem_augmentationIdeal
-    p (θ R) le_rfl hp hy
-
-/-- Fontaine's map determines its extension to the crystalline ring. -/
-theorem theta_unique (hp : IsRegular (p : R)) (g : ACris p R →+* R)
-    (hg : ∀ a, g (algebraMap (W R) (ACris p R) a) = (θ R) a) : g = theta p hp :=
-  periodPDEnvelopeOfIdeal.Completion.augment_unique p (θ R) le_rfl hp g hg
-
-/-- Surjectivity of Fontaine's map passes to the crystalline ring. -/
-theorem theta_surjective (hp : IsRegular (p : R)) (hs : Function.Surjective (θ R)) :
-    Function.Surjective (theta p hp) :=
-  periodPDEnvelopeOfIdeal.Completion.augment_surjective p (θ R) le_rfl hp hs
-
-/-- The canonical augmentation agrees with every principal presentation. -/
-@[simp]
-theorem theta_presentation (hξ : (fontaineKernel R) = span {ξ}) (hp : IsRegular (p : R))
-    (x : ACris p R) : Principal.theta p hξ hp (presentation p hξ x) = theta p hp x :=
-  periodPDEnvelopeOfIdeal.Completion.augment_presentation p (θ R) le_rfl hp hξ x
-
-/-- The crystalline augmentation commutes with maps of untilts. -/
-theorem theta_map (hp : IsRegular (p : R)) (hq : IsRegular (p : S))
-    (f : R →+* S) (x : ACris p R) : theta p hq (map p f x) = f (theta p hp x) :=
-  periodPDEnvelopeOfIdeal.Completion.augment_map p (θ R) le_rfl hp (θ S) le_rfl hq (Wmap f)
-    (ker_fontaineTheta_le_comap (p := p) f) f (_root_.WittVector.theta_natural_comp f) x
-
-end ACris
-
 @[simp]
 theorem BCrisPlus.presentation_algebraMap_padic (hξ : (fontaineKernel R) = span {ξ}) (a : ℚ_[p]) :
     presentation p hξ (algebraMap ℚ_[p] (BCrisPlus p R) a) =
@@ -635,5 +634,19 @@ theorem BCrisPlus.presentation_map (hξ : (fontaineKernel R) = span {ξ})
   rw [presentation_apply, presentation_apply]
   apply Localization.awayNatCastMap_apply_eq_of_comp_eq
   exact RingHom.ext (ACris.presentation_map p hξ hη f)
+
+namespace BCrisPlus
+
+/-- Fontaine's augmentation on the crystalline plus ring after inverting p. -/
+def theta (hp : IsRegular (p : R)) : BCrisPlus p R →+* Localization.Away (p : R) :=
+  Localization.awayNatCastMap p (ACris.theta p hp)
+
+@[simp]
+theorem theta_algebraMap (hp : IsRegular (p : R)) (x : ACris p R) :
+    theta p hp (algebraMap (ACris p R) (BCrisPlus p R) x) =
+      algebraMap R _ (ACris.theta p hp x) :=
+  Localization.awayNatCastMap_algebraMap p _ x
+
+end BCrisPlus
 
 end TauCeti.Perfectoid

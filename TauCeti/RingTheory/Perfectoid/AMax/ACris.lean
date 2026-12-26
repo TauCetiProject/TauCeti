@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Perfectoid.AMax
 import TauCeti.NumberTheory.Padics.FractionField
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.AdicCompletion.Algebra
+import TauCeti.RingTheory.AdicCompletion.Localization.Subalgebra
 
 /-!
 # Comparison between `A_cris` and `A_max`
@@ -47,7 +48,7 @@ the Frobenius-image inclusions `φ(A_max) ⊆ ι(A_cris)` and `φ(B⁺_max) ⊆ 
   factorization of `AMaxPre.frobenius` through `toAMaxPre` and Frobenius compatibility.
 * `TauCeti.Perfectoid.toAMax`, `TauCeti.Perfectoid.toAMax_of`, `TauCeti.Perfectoid.toAMax_dp`,
   `TauCeti.Perfectoid.toAMax_unique`: the completed `W(S)`-algebra comparison map
-  `A_cris →ₐ[W(S)] A_max` and its uniqueness from the dense image of the uncompleted envelope.
+  `A_cris →ₐ[W(S)] A_max` and its uniqueness on Witt vectors.
 * `TauCeti.Perfectoid.frobeniusToACrisPrincipal`, `TauCeti.Perfectoid.frobeniusToACrisPrincipal_of`,
   `TauCeti.Perfectoid.frobeniusToACrisPrincipal_unique`,
   `TauCeti.Perfectoid.toAMax_frobeniusToACrisPrincipal`,
@@ -247,19 +248,13 @@ theorem toAMax_dp (n : ℕ) :
   rw [toAMax_of, toAMaxPre_dp, map_mul, map_pow, AMax.algebraMap_xiDivP,
     ← IsScalarTower.algebraMap_apply ℤ_[p] (AMaxPre p ε) (AMax p ε)]
 
-/-- Uniqueness of `toAMax` among ring homomorphisms extending `toAMaxPre` from the dense image of
-the uncompleted envelope. -/
+/-- The comparison is determined by its restriction to Witt vectors. -/
 theorem toAMax_unique (g : Dhat →+* AMax p ε)
-    (hg : ∀ x : D,
-      g (algebraMap D Dhat x) = algebraMap (AMaxPre p ε) (AMax p ε) (toAMaxPre p ε x)) :
+    (hg : ∀ a : W, g (algebraMap W Dhat a) = algebraMap W (AMax p ε) a) :
     g = (toAMax p ε).toRingHom := by
-  have hle (f : Dhat →+* AMax p ε) :
-      (Ideal.span {(p : D)}).map (algebraMap D Dhat) ≤
-        (Ideal.span {(p : AMax p ε)}).comap f :=
-    (Ideal.map_span_natCast _ p).le.trans Ideal.span_natCast_le_comap
-  exact AdicCompletion.ringHom_ext (J := Ideal.span {(p : AMax p ε)})
-    (Submodule.fg_span_singleton _) (hle g) (hle (toAMax p ε).toRingHom)
-    (RingHom.ext fun x ↦ by simp [hg])
+  apply Subalgebra.ringHom_ext_adicCompletion_of_isLocalizationAway D p
+    (AMax.isSMulRegular_natCast p ε)
+  exact fun a ↦ (hg a).trans ((toAMax p ε).commutes a).symm
 
 /-- Completed factorization of `AMax.frobenius` through the principal crystalline ring. -/
 noncomputable def frobeniusToACrisPrincipal : AMax p ε →+* Dhat :=
@@ -273,18 +268,6 @@ theorem frobeniusToACrisPrincipal_of (y : AMaxPre p ε) :
     frobeniusToACrisPrincipal p ε (algebraMap (AMaxPre p ε) (AMax p ε) y) =
       algebraMap D Dhat (frobeniusToACrisPre p ε y) :=
   AdicCompletion.liftOfComplete_algebraMap _ _ y
-
-/-- Uniqueness of `frobeniusToACrisPrincipal` among ring homomorphisms extending
-`frobeniusToACrisPre` from `AMaxPre p ε`. -/
-theorem frobeniusToACrisPrincipal_unique (g : AMax p ε →+* Dhat)
-    (hg : ∀ y : AMaxPre p ε,
-      g (algebraMap (AMaxPre p ε) (AMax p ε) y) =
-        algebraMap D Dhat (frobeniusToACrisPre p ε y)) :
-    g = frobeniusToACrisPrincipal p ε := by
-  apply AMax.ringHom_ext
-  · intro a
-    rw [IsScalarTower.algebraMap_apply W (AMaxPre p ε) (AMax p ε), hg, frobeniusToACrisPrincipal_of]
-  · rw [← AMax.algebraMap_xiDivP, hg, frobeniusToACrisPrincipal_of]
 
 /-- `toAMax ∘ frobeniusToACrisPrincipal = AMax.frobenius`. -/
 @[simp]
@@ -308,6 +291,16 @@ theorem frobeniusToACrisPrincipal_toAMax (x : Dhat) :
     intro y
     simp
   exact RingHom.congr_fun h x
+
+/-- The Frobenius factorization is determined on Witt vectors. -/
+theorem frobeniusToACrisPrincipal_unique (g : AMax p ε →+* Dhat)
+    (hg : ∀ a : W, g (algebraMap W (AMax p ε) a) = algebraMap W Dhat (WittVector.frobenius a)) :
+    g = frobeniusToACrisPrincipal p ε := by
+  apply Subalgebra.ringHom_ext_adicCompletion_of_isLocalizationAway (AMaxPre p ε) p
+    (periodPDEnvelopeCompletion.isSMulRegular_natCast p W (xi p ε))
+  intro a
+  rw [hg, ← (toAMax p ε).commutes, frobeniusToACrisPrincipal_toAMax]
+  simp
 
 /-- `toAMax` intertwines `periodPDEnvelopeCompletion.wittFrobenius` with `AMax.frobenius`. -/
 theorem frobenius_toAMax (x : Dhat) :
@@ -477,16 +470,30 @@ theorem ACris.toAMax_of (x : periodPDEnvelopeOfIdeal p (RingHom.ker (fontaineThe
         (toAMaxPre p e (periodPDEnvelopeOfIdeal.presentation p he x)) := by
   rw [ACris.toAMax_def, ACris.presentation_of, Perfectoid.toAMax_of]
 
-/-- The comparison is determined by its values on the uncompleted envelope. -/
+/-- The comparison sends the divided powers of the chart generator to
+`(p^n / n!) * (ξ / p)^n`. -/
+theorem ACris.toAMax_dp (n : ℕ) :
+    ACris.toAMax p he (algebraMap (periodPDEnvelopeOfIdeal p (RingHom.ker (fontaineTheta R p)))
+      (ACris p R) (periodPDEnvelopeOfIdeal.inclusion p _
+        ⟨xi p e, RingHom.mem_ker.mpr (PreTilt.fontaineTheta_xi_eq_zero_of_ker he)⟩
+        (periodPDEnvelope.dp p _ (xi p e) n))) =
+      algebraMap ℤ_[p] (AMax p e) ((PadicInt.dividedPowers p).dpow n (p : ℤ_[p])) *
+        AMax.xiDivP p e ^ n := by
+  rw [ACris.toAMax_def, ACris.presentation_of]
+  rw [← Perfectoid.toAMax_dp]
+  congr 2
+  exact Subtype.ext ((periodPDEnvelopeOfIdeal.coe_presentation p he _).trans
+    (periodPDEnvelopeOfIdeal.coe_inclusion p _
+      ⟨xi p e, RingHom.mem_ker.mpr (PreTilt.fontaineTheta_xi_eq_zero_of_ker he)⟩ _))
+
+/-- The comparison is determined by its restriction to Witt vectors. -/
 theorem ACris.toAMax_unique (g : ACris p R →+* AMax p e)
-    (hg : ∀ x, g (algebraMap (periodPDEnvelopeOfIdeal p (RingHom.ker (fontaineTheta R p)))
-      (ACris p R) x) = algebraMap (AMaxPre p e) (AMax p e)
-        (toAMaxPre p e (periodPDEnvelopeOfIdeal.presentation p he x))) :
+    (hg : ∀ a : WittVector p (PreTilt R p),
+      g (algebraMap _ (ACris p R) a) = algebraMap _ (AMax p e) a) :
     g = (ACris.toAMax p he).toRingHom := by
-  apply AdicCompletion.ringHom_ext (J := span {(p : AMax p e)}) (Submodule.fg_span_singleton _)
-  · simp
-  · simp
-  exact RingHom.ext fun x ↦ (hg x).trans (ACris.toAMax_of p he x).symm
+  apply Subalgebra.ringHom_ext_adicCompletion_of_isLocalizationAway
+    (periodPDEnvelopeOfIdeal p (RingHom.ker (fontaineTheta R p))) p (AMax.isSMulRegular_natCast p e)
+  exact fun a ↦ (hg a).trans ((ACris.toAMax p he).commutes a).symm
 
 /-- The comparison from the canonical rational crystalline plus ring to the maximal plus ring. -/
 noncomputable def BCrisPlus.toBMaxPlus : BCrisPlus p R →+* BMaxPlus p e :=
@@ -504,6 +511,32 @@ theorem BCrisPlus.toBMaxPlus_algebraMap (x : ACris p R) :
       algebraMap (AMax p e) (BMaxPlus p e) (ACris.toAMax p he x) := by
   rw [BCrisPlus.toBMaxPlus_def, BCrisPlus.presentation_algebraMap,
     Perfectoid.toBMaxPlus_algebraMap, ACris.toAMax_def]
+
+section Theta
+
+variable (hp : IsRegular (p : R))
+  (hreg : IsSMulRegular (WittVector p (PreTilt R p) ⧸
+    Ideal.span {(p : WittVector p (PreTilt R p))}) (xi p e))
+
+/-- The integral comparison preserves Fontaine's augmentation. -/
+theorem ACris.theta_toAMax (x : ACris p R) :
+    AMax.theta p e hreg (PreTilt.fontaineTheta_xi_eq_zero_of_ker he) (ACris.toAMax p he x) =
+      ACris.theta p hp x :=
+  RingHom.congr_fun (ACris.theta_unique p hp
+    ((AMax.theta p e hreg (PreTilt.fontaineTheta_xi_eq_zero_of_ker he)).comp
+      (ACris.toAMax p he).toRingHom) (fun a ↦ by simp)) x
+
+/-- The rational comparison preserves Fontaine's augmentation. -/
+theorem BCrisPlus.theta_toBMaxPlus (x : BCrisPlus p R) :
+    BMaxPlus.theta p e hreg (PreTilt.fontaineTheta_xi_eq_zero_of_ker he)
+      (BCrisPlus.toBMaxPlus p he x) = BCrisPlus.theta p hp x :=
+  RingHom.congr_fun
+    (f := (BMaxPlus.theta p e hreg (PreTilt.fontaineTheta_xi_eq_zero_of_ker he)).comp
+      (BCrisPlus.toBMaxPlus p he)) (g := BCrisPlus.theta p hp)
+    (IsLocalization.ringHom_ext (Submonoid.powers (p : ACris p R))
+      (RingHom.ext fun a ↦ by simp [ACris.theta_toAMax p he hp])) x
+
+end Theta
 
 @[simp]
 theorem BCrisPlus.toBMaxPlus_invSelf :
@@ -527,15 +560,16 @@ theorem frobeniusToACris_of (y : AMaxPre p e) :
   rw [frobeniusToACris, RingHom.comp_apply, frobeniusToACrisPrincipal_of]
   exact ACris.presentation_symm_of p he _
 
-/-- The values on the maximal pre-ring determine the crystalline Frobenius factorization. -/
+/-- The Frobenius factorization is determined on Witt vectors. -/
 theorem frobeniusToACris_unique (g : AMax p e →+* ACris p R)
-    (hg : ∀ y : AMaxPre p e, g (algebraMap (AMaxPre p e) (AMax p e) y) =
-      algebraMap (periodPDEnvelopeOfIdeal p (RingHom.ker (fontaineTheta R p))) (ACris p R)
-        ((periodPDEnvelopeOfIdeal.presentation p he).symm (frobeniusToACrisPre p e y))) :
+    (hg : ∀ a : WittVector p (PreTilt R p),
+      g (algebraMap _ (AMax p e) a) = algebraMap _ (ACris p R) (WittVector.frobenius a)) :
     g = frobeniusToACris p he := by
-  apply AdicCompletion.ringHom_ext (J := span {(p : ACris p R)}) (Submodule.fg_span_singleton _)
-    (AMax.map_span_natCast_le_comap p e g) (AMax.map_span_natCast_le_comap p e _)
-  exact RingHom.ext fun y ↦ (hg y).trans (frobeniusToACris_of p he y).symm
+  have h := frobeniusToACrisPrincipal_unique p e ((ACris.presentation p he).toRingHom.comp g)
+    (fun a ↦ by simp [hg])
+  apply RingHom.ext
+  intro x
+  exact (ACris.presentation p he).eq_symm_apply.mpr (RingHom.congr_fun h x)
 
 /-- When `xi p e` generates `ker θ`, localizing `frobeniusToACris` at p gives the map from
 `BMaxPlus p e` to `BCrisPlus p R` factoring `BMaxPlus.frobenius`. -/
@@ -711,18 +745,11 @@ variable {R T : Type*} [CommRing R] [CommRing T]
   (he : RingHom.ker (fontaineTheta R p) = span {xi p e})
   (he' : RingHom.ker (fontaineTheta T p) = span {xi p e'}) (f : R →+* T)
 
-include he he' in
-/-- A map of untilts sends the source chart generator into the target chart ideal. -/
-theorem map_xi_mem_span_pair :
-    WittVector.map (PreTilt.map p f) (xi p e) ∈ span {(p : WittVector p (PreTilt T p)), xi p e'} :=
-  Ideal.span_mono (Set.subset_insert _ _) (Ideal.mem_span_singleton.mpr
-    (dvd_map_of_ker_fontaineTheta_eq_span p
-      (RingHom.mem_ker.mp (he ▸ mem_span_singleton_self _)) he' f))
-
 /-- The integral comparison is natural in the untilt and the choice of chart. -/
 theorem ACris.toAMax_map (x : ACris p R) :
     ACris.toAMax p he' (ACris.map p f x) =
-      AMax.map (WittVector.map (PreTilt.map p f)) (map_xi_mem_span_pair p he he' f)
+      AMax.map (WittVector.map (PreTilt.map p f))
+        (map_xi_mem_span_pair p (PreTilt.fontaineTheta_xi_eq_zero_of_ker he) he' f)
         (ACris.toAMax p he x) := by
   rw [ACris.toAMax_def, ACris.presentation_map p he he', ACris.Principal.map_def,
     toAMax_mapPeriodPDEnvelopeCompletion, ACris.toAMax_def]
@@ -730,12 +757,14 @@ theorem ACris.toAMax_map (x : ACris p R) :
 /-- The rational comparison is natural in the untilt and the choice of chart. -/
 theorem BCrisPlus.toBMaxPlus_map (x : BCrisPlus p R) :
     BCrisPlus.toBMaxPlus p he' (BCrisPlus.map p f x) =
-      BMaxPlus.map (WittVector.map (PreTilt.map p f)) (map_xi_mem_span_pair p he he' f)
+      BMaxPlus.map (WittVector.map (PreTilt.map p f))
+        (map_xi_mem_span_pair p (PreTilt.fontaineTheta_xi_eq_zero_of_ker he) he' f)
         (BCrisPlus.toBMaxPlus p he x) := by
   refine RingHom.congr_fun
     (f := (BCrisPlus.toBMaxPlus p he').comp (BCrisPlus.map p f))
     (g := (BMaxPlus.map (WittVector.map (PreTilt.map p f))
-      (map_xi_mem_span_pair p he he' f)).comp (BCrisPlus.toBMaxPlus p he)) ?_ x
+      (map_xi_mem_span_pair p (PreTilt.fontaineTheta_xi_eq_zero_of_ker he) he' f)).comp
+        (BCrisPlus.toBMaxPlus p he)) ?_ x
   exact IsLocalization.ringHom_ext (Submonoid.powers (p : ACris p R))
     (RingHom.ext fun a ↦ by simp only [RingHom.comp_apply, BCrisPlus.map_algebraMap,
       BCrisPlus.toBMaxPlus_algebraMap, BMaxPlus.map_algebraMap, ACris.toAMax_map p he he'])

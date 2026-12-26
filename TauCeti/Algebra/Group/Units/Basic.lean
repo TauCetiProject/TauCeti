@@ -99,6 +99,11 @@ theorem funext_units {M : Type*} [Monoid M] {X : M → Sort*} {f g : ∀ x, X x}
     (h : ∀ u : Mˣ, f u = g u) (h₀ : ∀ x, ¬IsUnit x → f x = g x) : f = g :=
   funext fun x ↦ (em (IsUnit x)).elim (fun ⟨u, hu⟩ ↦ hu ▸ h u) (h₀ x)
 
+/-- A monoid containing a nonunit is nontrivial. -/
+theorem nontrivial_of_not_isUnit {M : Type*} [Monoid M] {x : M} (hx : ¬IsUnit x) :
+    Nontrivial M :=
+  not_subsingleton_iff_nontrivial.mp fun _ ↦ hx (isUnit_of_subsingleton _)
+
 end TauCeti
 
 namespace Units

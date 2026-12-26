@@ -6,7 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.RingTheory.Perfectoid.ACris.Constants
-public import TauCeti.RingTheory.Perfectoid.ACris.TateModule
+public import TauCeti.RingTheory.Perfectoid.ACris.RationalLogarithm
 public import TauCeti.RingTheory.Perfectoid.AMax.CyclotomicLogarithm
 import TauCeti.RingTheory.Perfectoid.Cyclotomic.Regular
 
@@ -46,7 +46,7 @@ variable (p : ℕ) [Fact p.Prime] {O : Type*} [CommRing O] [Fact ¬IsUnit (p : O
 local notation "comparison" => RingHom.comp (TauCeti.Perfectoid.toBMaxPlus p ε)
   (map p hξ (hε.ker_fontaineTheta_eq_span_xi_of_ker_eq_span hξ) (RingHom.id O))
 local notation "periods" =>
-  Set.ofPred (fun x ↦ x ∈ LinearMap.range (rationalTateLogarithm p hξ) ∧ x ≠ 0)
+  Set.ofPred (fun x ↦ x ∈ LinearMap.range (Perfectoid.rationalTateLogarithm p hξ) ∧ x ≠ 0)
 
 /-- Over a `p`-adically complete domain with primitive root system `ε`, for any generator `ξ`
 of the Fontaine kernel, every product of nonzero rational Tate periods maps to a
@@ -99,3 +99,69 @@ theorem algebraMap_comp_unramifiedConstants_injective
   exact RingHom.injective _
 
 end TauCeti.Perfectoid.BCrisPlus.Principal
+
+namespace TauCeti.Perfectoid.BCrisPlus
+
+open scoped ACris
+open _root_.WittVector
+
+variable (p : ℕ) [Fact p.Prime] {O : Type*} [CommRing O] [Fact ¬IsUnit (p : O)]
+  [IsAdicComplete (Ideal.span {(p : O)}) O] {ξ : _root_.WittVector p (PreTilt O p)}
+  (hξ : RingHom.ker (fontaineTheta O p) = Ideal.span {ξ})
+
+local notation "periods" =>
+  Set.ofPred (fun x ↦ x ∈ LinearMap.range (rationalTateLogarithm p O) ∧ x ≠ 0)
+
+/-- Every presentation carries products of nonzero Tate periods to products of nonzero
+Tate periods in the principal ring. -/
+theorem presentation_mem_closure_nonzero_rationalTateLogarithm {x : BCrisPlus p O}
+    (hx : x ∈ Submonoid.closure periods) :
+    presentation p hξ x ∈ Submonoid.closure
+      {y | y ∈ LinearMap.range (Perfectoid.rationalTateLogarithm p hξ) ∧ y ≠ 0} := by
+  have h : Submonoid.closure periods ≤ (Submonoid.closure
+      {y | y ∈ LinearMap.range (Perfectoid.rationalTateLogarithm p hξ) ∧ y ≠ 0}).comap
+        (presentation p hξ).toRingHom := by
+    apply Submonoid.closure_le.mpr
+    rintro _ ⟨⟨a, rfl⟩, ha⟩
+    exact Submonoid.subset_closure ⟨⟨a, (presentation_rationalTateLogarithm p hξ a).symm⟩,
+      (map_ne_zero_iff (presentation p hξ) (presentation p hξ).injective).mpr ha⟩
+  exact h hx
+
+variable [IsDomain O] {ε : PreTilt O p} (hε : PreTilt.IsPrimitiveRootSystem ε)
+
+include hε in
+/-- The maximal comparison sends products of nonzero rational Tate periods to
+nonzerodivisors. -/
+theorem closure_nonzero_rationalTateLogarithm_le_comap_nonZeroDivisors
+    (he : RingHom.ker (fontaineTheta O p) = Ideal.span {xi p ε}) :
+    Submonoid.closure periods ≤ (nonZeroDivisors (BMaxPlus p ε)).comap (toBMaxPlus p he) := by
+  intro x hx
+  have hm := Principal.closure_nonzero_rationalTateLogarithm_le_comap_nonZeroDivisors p he hε
+    (presentation_mem_closure_nonzero_rationalTateLogarithm p he hx)
+  rw [Submonoid.mem_comap, RingHom.comp_apply, Principal.map_id, RingHom.id_apply] at hm
+  rwa [Submonoid.mem_comap, toBMaxPlus_def]
+
+include hε in
+/-- In the presence of a primitive root system, products of nonzero Tate periods stay nonzero. -/
+theorem zero_notMem_closure_nonzero_rationalTateLogarithm
+    (h : (RingHom.ker (fontaineTheta O p)).IsPrincipal) :
+    (0 : BCrisPlus p O) ∉ Submonoid.closure periods := by
+  obtain ⟨ξ, hξ⟩ := h.principal
+  rw [Ideal.submodule_span_eq] at hξ
+  intro hz
+  apply Principal.zero_notMem_closure_nonzero_rationalTateLogarithm p hξ hε
+  simpa only [map_zero] using presentation_mem_closure_nonzero_rationalTateLogarithm p hξ hz
+
+include hε in
+/-- The unramified coefficient field embeds after localization at nonzero Tate periods. -/
+theorem algebraMap_comp_unramifiedConstants_injective
+    (h : (RingHom.ker (fontaineTheta O p)).IsPrincipal)
+    {k : Type*} [Field k] [CharP k p] [PerfectRing k p] (ι : _root_.WittVector p k →+* O)
+    (B : Type*) [CommRing B] [Algebra (BCrisPlus p O) B]
+    [IsLocalization (Submonoid.closure periods) B] :
+    Function.Injective ((algebraMap (BCrisPlus p O) B).comp (unramifiedConstants p ι)) := by
+  have : Nontrivial B := (IsLocalization.toLocalizationMap (Submonoid.closure periods) B).nontrivial
+    (zero_notMem_closure_nonzero_rationalTateLogarithm p hε h)
+  exact RingHom.injective _
+
+end TauCeti.Perfectoid.BCrisPlus

@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Perfectoid.ACris.Basic
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Lift
 public import TauCeti.RingTheory.WittVector.FractionRing.Lift
+import TauCeti.Algebra.Group.Units.Basic
 
 /-!
 # Unramified constants in crystalline plus periods
@@ -82,7 +83,8 @@ variable {ξ} {η : _root_.WittVector p (PreTilt S p)}
 
 /-- Fontaine's map recovers the given coefficient homomorphism. -/
 @[simp]
-theorem theta_unramifiedConstants (hp : IsRegular (p : R)) (x : _root_.WittVector p k) :
+theorem theta_unramifiedConstants (hξ : _root_.WittVector.fontaineTheta R p ξ = 0)
+    (hp : IsRegular (p : R)) (x : _root_.WittVector p k) :
     theta p hξ hp (unramifiedConstants p ξ ι x) = ι x := by
   rw [unramifiedConstants_apply, theta_algebraMap, ← RingHom.comp_apply,
     ← PreTilt.wittVectorHomEquiv_apply, Equiv.apply_symm_apply]
@@ -157,12 +159,6 @@ end ACris
 
 open TauCeti.WittVector.FractionRing
 
-omit [Fact p.Prime] in
-private theorem nontrivial_of_p_nonunit (R : Type*) [CommRing R] [Fact ¬IsUnit (p : R)] :
-    Nontrivial R :=
-  not_subsingleton_iff_nontrivial.mp fun _ ↦
-    (Fact.out : ¬IsUnit (p : R)) (isUnit_of_subsingleton _)
-
 namespace BCrisPlus.Principal
 
 variable {k : Type*} [Field k] [CharP k p] [PerfectRing k p]
@@ -211,7 +207,7 @@ for any element of Fontaine's kernel. -/
 theorem unramifiedConstants_injective (hξ : _root_.WittVector.fontaineTheta R p ξ = 0)
     (hp : IsRegular (p : R)) :
     Function.Injective (unramifiedConstants p ξ ι) := by
-  have := nontrivial_of_p_nonunit p R
+  have := nontrivial_of_not_isUnit (Fact.out : ¬IsUnit (p : R))
   exact liftConstants_injective p _
     ((_root_.WittVector.fontaineTheta R p).augmentPeriodPDEnvelopeCompletion hξ hp) hp
 
@@ -269,7 +265,7 @@ theorem presentation_unramifiedConstants {ξ : _root_.WittVector p (PreTilt R p)
 /-- Over a p-torsion-free untilt the canonical unramified coefficient map is an embedding. -/
 theorem unramifiedConstants_injective (hp : IsRegular (p : R)) :
     Function.Injective (unramifiedConstants p ι) := by
-  have := nontrivial_of_p_nonunit p R
+  have := nontrivial_of_not_isUnit (Fact.out : ¬IsUnit (p : R))
   exact liftConstants_injective p _ (ACris.theta p hp) hp
 
 end BCrisPlus

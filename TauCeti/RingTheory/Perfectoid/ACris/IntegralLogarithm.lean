@@ -177,16 +177,11 @@ theorem presentation_tateLogarithm (hξ : kerθ = span {ξ}) (x : T) :
 /-- Over a domain with principal Fontaine kernel the integral Tate logarithm is injective. -/
 theorem tateLogarithm_injective [IsDomain O] (h : (kerθ).IsPrincipal) :
     Function.Injective (tateLogarithm p O) := by
-  by_cases he : ∃ ε : PreTilt O p, PreTilt.IsPrimitiveRootSystem ε
-  · obtain ⟨ε, hε⟩ := he
-    obtain ⟨g, hg⟩ := h.principal
-    rw [submodule_span_eq] at hg
-    have hker := hε.ker_fontaineTheta_eq_span_xi_of_ker_eq_span hg
-    intro x y hxy
-    apply Perfectoid.tateLogarithm_injective p hker hε hker
-    rw [← presentation_tateLogarithm p hker, ← presentation_tateLogarithm p hker, hxy]
-  · have := subsingleton_tateModule_of_not_exists_isPrimitiveRootSystem he
-    exact fun _ _ _ ↦ Subsingleton.elim _ _
+  obtain ⟨g, hg⟩ := h.principal
+  rw [submodule_span_eq] at hg
+  intro x y hxy
+  apply Perfectoid.tateLogarithm_injective p hg
+  rw [← presentation_tateLogarithm p hg, ← presentation_tateLogarithm p hg, hxy]
 
 /-- Witt Frobenius sends the logarithm of a system of roots to that of its
 termwise `p`-th power, even without assuming the kernel is principal. -/

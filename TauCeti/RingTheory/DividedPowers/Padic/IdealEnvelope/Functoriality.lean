@@ -221,6 +221,39 @@ theorem augment_map {U : Type*} [CommRing U] [IsAdicComplete (span {(p : U)}) U]
       fun a ↦ RingHom.congr_fun h a
   exact RingHom.congr_fun he x
 
+/-- For a surjection with principal kernel, the completed augmentation has kernel
+the closure of the extended augmentation ideal. -/
+theorem ker_augment (hs : Function.Surjective f) (hker : RingHom.ker f = I)
+    {ξ : A} (h : I = span {ξ}) :
+    RingHom.ker (augment p f hker.ge hp) =
+      ((augmentationIdeal p I).map (algebraMap D Dhat)).topologicalClosure := by
+  let e : Dhat ≃ₜ periodPDEnvelopeCompletion p A ξ :=
+    ⟨(presentation p h).toEquiv, continuous_presentation p h, continuous_presentation_symm p h⟩
+  let u := (periodPDEnvelopeOfIdeal.presentation p h).toRingHom
+  have he : (presentation p h).toRingHom.comp (algebraMap D Dhat) =
+      (algebraMap (periodPDEnvelope p A ξ) (periodPDEnvelopeCompletion p A ξ)).comp u :=
+    RingHom.ext (presentation_algebraMap p h)
+  have hm : (((augmentationIdeal p I).map (algebraMap D Dhat)).map (presentation p h).toRingHom) =
+      (periodPDEnvelope.xiIdeal p A ξ).map
+        (algebraMap (periodPDEnvelope p A ξ) (periodPDEnvelopeCompletion p A ξ)) := by
+    rw [Ideal.map_map, he, ← Ideal.map_map, ← map_presentation_augmentationIdeal p I h]
+    rfl
+  have hi : e '' (↑((augmentationIdeal p I).map (algebraMap D Dhat)) : Set Dhat) =
+      ↑((periodPDEnvelope.xiIdeal p A ξ).map
+        (algebraMap (periodPDEnvelope p A ξ) (periodPDEnvelopeCompletion p A ξ))) := by
+    rw [← hm]
+    exact (Ideal.map_eq_image_of_surjective (presentation p h).toRingHom
+      (presentation p h).surjective).symm
+  ext x
+  rw [RingHom.mem_ker, ← augment_presentation p f hker.ge hp h, ← RingHom.mem_ker,
+    f.ker_augmentPeriodPDEnvelopeCompletion _ hp hs (hker.trans h)]
+  -- Membership in an ideal closure reduces to closure of the underlying additive submonoid.
+  -- Spell out the ideal carriers so the image equality above rewrites directly.
+  change e x ∈ closure (↑((periodPDEnvelope.xiIdeal p A ξ).map
+    (algebraMap (periodPDEnvelope p A ξ) (periodPDEnvelopeCompletion p A ξ))) : Set _) ↔
+    x ∈ closure (↑((augmentationIdeal p I).map (algebraMap D Dhat)) : Set _)
+  rw [← hi, ← e.image_closure, e.injective.mem_set_image]
+
 end Augmentation
 
 /-- The map induced by a map of pairs preserves the completed divided powers. -/

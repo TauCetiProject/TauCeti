@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Perfectoid.ShiftedFontaineTheta
 public import TauCeti.RingTheory.Perfectoid.Pair
+public import TauCeti.RingTheory.Perfectoid.PreTilt.Map
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.RingTheory.Huber.Normed
 public import Mathlib.Topology.Algebra.Valued.NormedValued
@@ -242,6 +243,17 @@ theorem map_xi (f : S →+* T) (ε : S) : WittVector.map f (xi p ε) = xi p (f �
   simp [xi_eq, map_sum, map_teichmuller, RingHom.map_frobeniusEquiv_symm]
 
 end Naturality
+
+open Ideal in
+/-- A map of untilts sends a cyclotomic element killed by theta into the target chart ideal. -/
+theorem map_xi_mem_span_pair (p : ℕ) [Fact p.Prime] {R T : Type*} [CommRing R] [CommRing T]
+    [Fact ¬IsUnit (p : R)] [IsAdicComplete (span {(p : R)}) R]
+    [Fact ¬IsUnit (p : T)] [IsAdicComplete (span {(p : T)}) T]
+    {e : PreTilt R p} {e' : PreTilt T p} (he : fontaineTheta R p (xi p e) = 0)
+    (he' : RingHom.ker (fontaineTheta T p) = span {xi p e'}) (f : R →+* T) :
+    WittVector.map (PreTilt.map p f) (xi p e) ∈ span {(p : WittVector p (PreTilt T p)), xi p e'} :=
+  Ideal.span_mono (Set.subset_insert _ _) (Ideal.mem_span_singleton.mpr
+    (dvd_map_of_ker_fontaineTheta_eq_span p he he' f))
 
 end TauCeti.Perfectoid
 

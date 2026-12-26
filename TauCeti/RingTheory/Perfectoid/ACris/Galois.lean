@@ -84,8 +84,8 @@ theorem galoisAction_algebraMap (g : G)
 /-- Fontaine's augmentation is equivariant for the action on the completed envelope. -/
 @[simp]
 theorem theta_galoisAction (hp : IsRegular (p : O)) (g : G) (a : ACris.Principal p ξ) :
-    theta p hξ hp (galoisAction hξ g a) =
-      g • (theta p hξ hp a) := by
+    theta p (RingHom.mem_ker.mp (hξ ▸ Ideal.mem_span_singleton_self ξ)) hp (galoisAction hξ g a) =
+      g • (theta p (RingHom.mem_ker.mp (hξ ▸ Ideal.mem_span_singleton_self ξ)) hp a) := by
   rw [galoisAction_apply, theta_map p hξ hξ hp hp, _root_.MulSemiringAction.toRingHom_apply]
 
 /-- The integral Galois action commutes with the completed Witt Frobenius. -/
