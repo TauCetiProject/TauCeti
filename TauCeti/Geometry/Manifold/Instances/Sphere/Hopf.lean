@@ -225,7 +225,7 @@ theorem dotProduct_cross_mvfderiv_coe_mfderiv_hopfMap (z : S³) (v w : TangentSp
   ring
 
 /-- On `S³`, `|z₀|² + |z₁|² = 1`. -/
-private theorem normSq_add_normSq (z : S³) :
+theorem normSq_add_normSq_sphere (z : S³) :
     Complex.normSq ((z : ℂ²) 0) + Complex.normSq ((z : ℂ²) 1) = 1 := by
   have h2 : ‖(z : ℂ²)‖ ^ 2 = 1 := by rw [norm_eq_of_mem_sphere z, one_pow]
   rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two] at h2
@@ -241,8 +241,8 @@ private theorem exists_coe_eq_smul_of_hopfMap_eq {z w : S³} (h : hopfMap z = ho
   have h2 := hc 2
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
     Matrix.head_cons, Matrix.tail_cons] at h0 h1 h2
-  have hz := normSq_add_normSq z
-  have hw := normSq_add_normSq w
+  have hz := normSq_add_normSq_sphere z
+  have hw := normSq_add_normSq_sphere w
   set a := (z : ℂ²) 0
   set b := (z : ℂ²) 1
   set a' := (w : ℂ²) 0
