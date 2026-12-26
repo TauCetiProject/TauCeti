@@ -55,9 +55,7 @@ theorem addHaar_image_eq_zero_of_oscillation_pow (ν : Measure F) [ν.IsAddHaarM
     exact (Set.Subsingleton.image f (fun a _ b _ ↦ Subsingleton.elim a b)).measure_zero ν
   -- Cutting `A` with the balls of integer radius reduces to a bounded set.
   wlog hA : Bornology.IsBounded A generalizing A with hbdd
-  · have hU : A = ⋃ n : ℕ, A ∩ Metric.closedBall 0 n := by
-      rw [← inter_iUnion, Metric.iUnion_closedBall_nat, inter_univ]
-    rw [hU, image_iUnion, measure_iUnion_null_iff]
+  · rw [← Metric.iUnion_inter_closedBall_nat A 0, image_iUnion, measure_iUnion_null_iff]
     exact fun n ↦ hbdd (fun ε hε ↦ (hosc ε hε).imp fun δ hδ ↦
       ⟨hδ.1, fun x hx y hy ↦ hδ.2 x hx.1 y hy.1⟩)
       (Metric.isBounded_closedBall.subset inter_subset_right)
