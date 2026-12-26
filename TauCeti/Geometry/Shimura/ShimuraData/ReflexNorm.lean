@@ -131,7 +131,7 @@ theorem mapDomain_reflexNorm_of_eq_baseChangeCocharacter {l : T.obj.obj →ₐc[
 theorem reflexNorm_eq_convOne
     (hμ : μ = (1 : WithConv (ℂ ⊗[ℚ] T.obj.obj →ₐc[ℂ] ℂ[T;T⁻¹])).ofConv) :
     reflexNorm T h = (1 : WithConv (T.obj.obj →ₐc[ℚ] WeilRestriction ℚ E (E)[T;T⁻¹])).ofConv := by
-  rw [← cocharacterNorm_convOne (L := ℂ) (E).val, eq_cocharacterNorm_iff,
+  rw [← cocharacterNorm_trivialCocharacter (L := ℂ) (E).val, eq_cocharacterNorm_iff,
     multiplicativeGroupCocharacter_comp_map_reflexNorm, hμ]
 
 /-! ### Rational points and finite ideles -/

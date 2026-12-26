@@ -259,9 +259,9 @@ theorem cocharacterNorm_multiplicativeGroupCocharacter :
 
 /-- The norm of the trivial cocharacter is the trivial homomorphism. -/
 @[simp]
-theorem cocharacterNorm_convOne :
-    cocharacterNorm τ₀ (1 : WithConv (L ⊗[K] H →ₐc[L] L[T;T⁻¹])).ofConv
-        (fun σ _ ↦ BialgHom.scalarConjCocharacter_convOne σ) =
+theorem cocharacterNorm_trivialCocharacter :
+    cocharacterNorm τ₀ (trivialCocharacter L (L ⊗[K] H))
+        (fun σ _ ↦ BialgHom.scalarConjCocharacter_trivialCocharacter σ) =
       (1 : WithConv (H →ₐc[K] WeilRestriction K B B[T;T⁻¹])).ofConv := by
   rw [eq_comm, eq_cocharacterNorm_iff]
   apply WithConv.toConv_injective
