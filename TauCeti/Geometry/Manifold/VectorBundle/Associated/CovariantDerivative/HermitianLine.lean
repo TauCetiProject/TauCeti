@@ -13,7 +13,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivat
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.LinearMap
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.Metric
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine.SurfaceIntegral
-public import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Analysis.Complex.Inner
 
 /-!
@@ -138,41 +137,13 @@ theorem curvatureTensor_covariantDerivative_eq_smul
       (hA.curvaturePairing hβ hL).val x ![a, b] • continuousLinearMap (P := P) J₀ hJ₀ x w := by
   have := contMDiffCovariantDerivative_covariantDerivative (F := F) hA ⊤
   have := fun b ↦ nonempty_fiber_of_nonempty G P b
-  have : ContMDiffSMul IG 𝓘(ℝ, F) (minSmoothness ℝ 2) G F :=
-    ContMDiffSMul.of_le (by rw [minSmoothness_of_isRCLikeNormedField])
-  -- Evaluate the curvature operator on smooth fields and a smooth section through `a`, `b`, `w`.
-  obtain ⟨X, hX, rfl⟩ := FiberBundle.exists_contMDiff_section_eq IB EB ∞ a
-  obtain ⟨Y, hY, rfl⟩ := FiberBundle.exists_contMDiff_section_eq IB EB ∞ b
-  obtain ⟨σ, hσ, rfl⟩ := FiberBundle.exists_contMDiff_section_eq IB F ∞ w
-  rw [CovariantDerivative.curvatureTensor_apply _ x hX hY hσ]
-  -- Read `σ` in the preferred frame of `P` at `x`.
-  have hs : ContMDiffAt IB (IB.prod IG) 2 (fun y ↦ ManifoldTotalSpace.homeomorph G P
-      ⟨y, (trivializationAt G P x).symm y 1⟩) x :=
-    PrincipalBundle.preferredSection_def (G := G) (P := P) x ▸
-      PrincipalBundle.contMDiffAt_preferredSection (IB := IB) (IG := IG) x
-  have hu : ContMDiffAt IB 𝓘(ℝ, F) 2
-      (fun y ↦ (trivializationAt F (AssociatedBundle G P F) x ⟨y, σ y⟩).2) x :=
-    ((contMDiffAt_section_iff x).1 (hσ x)).of_le ENat.LEInfty.out
-  have hσ' := eventually_eq_mk_symm_one_trivializationAt_snd
-    (mem_baseSet_trivializationAt G P x) σ
-  rw [curvatureOperator_covariantDerivative_of_eventuallyEq_mk β hβ hA hs hu
-    ((hX x).mdifferentiableAt (by simp)) ((hY x).mdifferentiableAt (by simp)) hσ',
-    hLJ, mk_smul_scalar]
-  conv_rhs => rw [hσ'.self_of_nhds, continuousLinearMap_mk]
-  congr 1
-  -- The scalar is `L` applied to the curvature of `A` on the lifts of `X x` and `Y x` along the
-  -- preferred section, which the projection carries back to `X x` and `Y x`.
-  have hpt : ∀ (y : B), y = x → ∀ v : Fin 2 → EB,
-      (hA.curvaturePairing hβ hL).val y v = (hA.curvaturePairing hβ hL).val x v := by
-    rintro _ rfl v
-    rfl
-  rw [mpullback_apply_pair,
-    ← PrincipalBundle.IsConnectionForm.curvaturePairing_apply_mfderiv (hβ := hβ) (hL := hL) hA]
-  refine (hpt _ (ManifoldTotalSpace.proj_homeomorph G x _) _).trans ?_
-  congr 1
-  funext i
-  fin_cases i <;> simpa using
-    ManifoldTotalSpace.mfderiv_proj_mfderiv_homeomorph_mk (hs.mdifferentiableAt (by simp)) _
+  have hs := PrincipalBundle.mdifferentiableAt_preferredSection (G := G) (P := P) (IB := IB)
+    (IG := IG) x
+  rw [PrincipalBundle.preferredSection_def] at hs
+  -- Read `w` in the preferred frame of `P` at `x`.
+  obtain ⟨w, rfl⟩ := (mk_bijective (G := G) (F := F) ((trivializationAt G P x).symm x 1)).2 w
+  rw [curvatureTensor_covariantDerivative_mk hβ hA, hLJ, mk_smul_scalar, continuousLinearMap_mk,
+    PrincipalBundle.preferredSection_def, hA.curvaturePairing_apply_eq_mpullback hs]
 
 end Curvature
 

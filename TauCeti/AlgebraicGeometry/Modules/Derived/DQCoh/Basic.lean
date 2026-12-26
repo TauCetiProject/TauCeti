@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.DerivedCategory.Coproduct
-public import TauCeti.Algebra.Homology.DerivedCategory.HomologyIn
+public import TauCeti.Algebra.Homology.DerivedCategory.Homology.In
 public import TauCeti.Algebra.Homology.ModelCategory.KInjective.Resolution
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.WeakSerre
 public import TauCeti.AlgebraicGeometry.Modules.Derived.Restrict

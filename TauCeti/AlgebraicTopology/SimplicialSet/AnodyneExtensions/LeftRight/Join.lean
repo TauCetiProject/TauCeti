@@ -50,7 +50,8 @@ universal property of the slice, the join `i ⋆ K` of a right anodyne extension
 simplicial set `K` is therefore right anodyne
 (`SSet.join.rightAnodyneExtensions_map_id_of_rightAnodyneExtensions`). The inclusion of the last
 vertex `Δ[0] ⟶ A ⋆ Δ[0]` is right anodyne too (`SSet.join.rightAnodyneExtensions_inr`), and so is
-the inclusion of the last vertex of a standard simplex (`SSet.rightAnodyneExtensions_last`). The
+the inclusion of the last vertex of a standard simplex (`SSet.rightAnodyneExtensions_last`; for
+`Δ[1]`, in terms of the face map, `SSet.rightAnodyneExtensions.δ_one_zero`). The
 dual statements concern coslices, left anodyne extensions and the first vertex.
 
 ## References
@@ -420,6 +421,13 @@ lemma rightAnodyneExtensions_last (n : ℕ) : rightAnodyneExtensions.{u}
     rfl
   rw [← e, cancel_right_of_respectsIso rightAnodyneExtensions.{u}]
   exact join.rightAnodyneExtensions_inr _
+
+/-- The inclusion of the vertex `1` of `Δ[1]`, the face opposite to the vertex `0`, is right
+anodyne. -/
+lemma rightAnodyneExtensions.δ_one_zero :
+    rightAnodyneExtensions (stdSimplex.{u}.δ (0 : Fin 2)) := by
+  rw [CosimplicialObject.δ, SimplexCategory.δ_zero_eq_const]
+  exact rightAnodyneExtensions_last.{u} 0
 
 /-- The inclusion of the first vertex of `Δ[n + 1]` is left anodyne. -/
 lemma leftAnodyneExtensions_zero (n : ℕ) : leftAnodyneExtensions.{u}

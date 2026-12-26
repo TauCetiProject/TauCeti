@@ -47,6 +47,8 @@ finite-generation hypothesis.
   simple module is a prime ring.
 * `TauCeti.smul_eq_zero_of_forall_commutator_smul_eq_zero`: in a simple module, an element of `R`
   that commutes with `R` modulo the annihilator and kills one nonzero element kills every element.
+* `IsSimpleModule.of_lsmul_surjective`: a nonzero module on which a `k`-algebra `A` acts through
+  all of `End_k(M)` is simple.
 * `TauCeti.exists_linearEquiv_of_forall_isMaximal`: a family containing every quotient of `R` by a
   maximal left ideal contains every simple module, up to isomorphism.
 * `IsSemisimpleModule.prod`: a product of two semisimple modules is semisimple.
@@ -119,6 +121,17 @@ theorem exists_linearEquiv_of_forall_isMaximal {ι : Type*} {T : ι → Type*}
   obtain ⟨I, hI, ⟨e⟩⟩ := isSimpleModule_iff_quot_maximal.mp ‹IsSimpleModule R M›
   obtain ⟨i, ⟨f⟩⟩ := hT I hI
   exact ⟨i, ⟨e.trans f⟩⟩
+
+/-- A nonzero module on which `A` acts through all of `End_k(M)` is simple: every nonzero vector
+is sent to every vector by some `k`-linear endomorphism, hence by some element of `A`. -/
+theorem _root_.IsSimpleModule.of_lsmul_surjective {k A M : Type*} [Field k] [Ring A] [Algebra k A]
+    [AddCommGroup M] [Module k M] [Module A M] [IsScalarTower k A M] [Nontrivial M]
+    (hs : Function.Surjective (Algebra.lsmul k k M : A →ₐ[k] Module.End k M)) :
+    IsSimpleModule A M :=
+  isSimpleModule_iff_toSpanSingleton_surjective.mpr ⟨inferInstance, fun x hx z => by
+    obtain ⟨f, rfl⟩ := IsSimpleModule.toSpanSingleton_surjective (Module.End k M) hx z
+    obtain ⟨a, ha⟩ := hs f
+    exact ⟨a, by simp [← ha]⟩⟩
 
 end SimpleModule
 

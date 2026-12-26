@@ -7,7 +7,10 @@ module
 
 public import Mathlib.CategoryTheory.Preadditive.Projective.Basic
 public import Mathlib.Condensed.Epi
+public import Mathlib.Condensed.Module
 public import TauCeti.Condensed.Functors
+
+import TauCeti.CategoryTheory.Sites.Projective
 
 /-!
 # Extremally disconnected spaces give projective condensed sets
@@ -19,6 +22,9 @@ sections over `S`, so lifting a morphism is lifting a section
 on sections over every extremally disconnected space (Mathlib's
 `CondensedSet.epi_iff_surjective_on_stonean`). In particular every morphism from the one-point
 condensed set lifts along an epimorphism.
+
+Consequently the free condensed `R`-module `R[S]` on an extremally disconnected `S` is a projective
+condensed module (`Stonean.projective_free_toCondensed`).
 
 ## References
 
@@ -38,3 +44,10 @@ instance Stonean.projective_toCondensed (S : Stonean.{u}) : Projective S.toConde
       ((coherentTopology CompHaus.{u}).uliftYonedaEquiv.{u + 1} f)
     -- `S.toCondensed` is by definition the condensed set of the compact Hausdorff space `S`.
     exact (CompHaus.exists_comp_eq_iff_exists_app_eq (S := S.compHaus) f p).2 ⟨z, hz⟩
+
+/-- The free condensed module on an extremally disconnected compact Hausdorff space is
+projective. -/
+instance Stonean.projective_free_toCondensed (R : Type (u + 1)) [Ring R] (S : Stonean.{u}) :
+    Projective ((Condensed.free R).obj S.toCondensed) :=
+  -- `Condensed.free R` is by definition `Sheaf.composeAndSheafify _ (ModuleCat.free R)`.
+  Sheaf.projective_composeAndSheafify_obj (ModuleCat.adj R) S.toCondensed
