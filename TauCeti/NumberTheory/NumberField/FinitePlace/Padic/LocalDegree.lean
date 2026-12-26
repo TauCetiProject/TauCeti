@@ -55,14 +55,8 @@ attribute [local instance] IsDedekindDomain.HeightOneSpectrum.finitePadicExtensi
 theorem ncard_setOf_padicPrime_eq_natCard_algHom [hv : v.asIdeal.LiesOver
     ((Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm ⟨p, Fact.out⟩).asIdeal] :
     {σ : K →+* Ω | σ.padicPrime p = v}.ncard = Nat.card (v.adicCompletion K →ₐ[ℚ_[p]] Ω) := by
-  obtain ⟨e, he⟩ := exists_equiv_sigma_adicCompletion K p Ω
-  let w : {w : HeightOneSpectrum (𝓞 K) // w.asIdeal.LiesOver
-    ((Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm ⟨p, Fact.out⟩).asIdeal} := ⟨v, hv⟩
-  have key (σ : K →+* Ω) : σ.padicPrime p = v ↔ (e σ).1 = w := by
-    rw [← (he σ).1]
-    exact ⟨fun h ↦ Subtype.ext h, fun h ↦ congrArg Subtype.val h⟩
   rw [← Nat.card_coe_set_eq]
-  exact Nat.card_congr ((e.subtypeEquiv (q := fun z ↦ z.1 = w) key).trans (Equiv.sigmaSubtype w))
+  exact Nat.card_congr (adicCompletionEmbeddingEquiv (p := p) Ω v).symm
 
 variable [IsAlgClosed Ω] {v}
 

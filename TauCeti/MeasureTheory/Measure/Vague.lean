@@ -12,6 +12,7 @@ public import Mathlib.Topology.UrysohnsLemma
 public import Mathlib.Topology.ContinuousMap.CompactlySupported
 import TauCeti.MeasureTheory.Integral.CompactlySupported
 import TauCeti.MeasureTheory.Measure.WithDensity
+import TauCeti.MeasureTheory.Measure.LowerSemicontinuousLintegral
 
 /-!
 # Continuity sets and compact sets under vague convergence
@@ -31,7 +32,10 @@ supported continuous function `χ` turns vague convergence into weak convergence
 measures `χ μs i`
 (`MeasureTheory.Measure.tendsto_withDensity_ofReal_of_tendsto_integral_compactlySupported`), and
 these agree with `μs i` on the set when `χ` is a cutoff equal to one there
-(`MeasureTheory.withDensity_apply_eq_self_of_eqOn_one`).
+(`MeasureTheory.withDensity_apply_eq_self_of_eqOn_one`). The same localization, followed by
+exhaustion by closures of a compact covering, proves Fatou's lemma for a lower semicontinuous
+kernel with a converging parameter
+(`TauCeti.le_liminf_lintegral_prodMk_of_tendsto_integral_compactlySupported`).
 
 In the other direction, a mass bound on an open neighbourhood `V` of a compact set `K` passes to
 the limit measure of `K` (`IsCompact.measure_le_of_tendsto_integral`). This holds on a locally
@@ -122,6 +126,54 @@ theorem limsup_measure_le_of_tendsto_integral_compactlySupported
         fun x ↦ (hχrange x).1) hK.isClosed
 
 end MeasureTheory.Measure
+
+namespace TauCeti
+
+open _root_.MeasureTheory
+
+/-- **Fatou's lemma for vague convergence with a varying parameter.** On a locally compact
+σ-compact metric space, if locally finite measures `μs i` converge vaguely to `μ`, `xs i` tends
+to `x`, and `F` is lower semicontinuous on the product, then the integral of `F (x, ·)` against
+`μ` is at most the lower limit of the integrals of `F (xs i, ·)` against `μs i`. -/
+theorem le_liminf_lintegral_prodMk_of_tendsto_integral_compactlySupported {X Ω ι : Type*}
+    [PseudoMetricSpace X] [PseudoMetricSpace Ω] [LocallyCompactSpace Ω] [SigmaCompactSpace Ω]
+    [MeasurableSpace Ω] [BorelSpace Ω] {l : Filter ι} {μs : ι → Measure Ω} {μ : Measure Ω}
+    [∀ i, IsLocallyFiniteMeasure (μs i)] [IsLocallyFiniteMeasure μ] {F : X × Ω → ℝ≥0∞}
+    (hF : LowerSemicontinuous F)
+    (hμ : ∀ f : C_c(Ω, ℝ), Tendsto (fun i ↦ ∫ y, f y ∂μs i) l (𝓝 (∫ y, f y ∂μ)))
+    {xs : ι → X} {x : X} (hx : Tendsto xs l (𝓝 x)) :
+    ∫⁻ y, F (x, y) ∂μ ≤ liminf (fun i ↦ ∫⁻ y, F (xs i, y) ∂μs i) l := by
+  classical
+  have hcut (χ : C(Ω, ℝ)) (hχcomp : HasCompactSupport χ) (hχ0 : ∀ y, 0 ≤ χ y)
+      (hχ1 : ∀ y, χ y ≤ 1) :
+      ∫⁻ y, ENNReal.ofReal (χ y) * F (x, y) ∂μ ≤
+        liminf (fun i ↦ ∫⁻ y, F (xs i, y) ∂μs i) l := by
+    have hlim := Measure.tendsto_withDensity_ofReal_of_tendsto_integral_compactlySupported
+      hμ χ hχcomp hχ0
+    have h := le_liminf_lintegral_prodMk_of_tendsto_finiteMeasure hF hlim hx
+    have hdens (z : X) (ρ : Measure Ω) :
+        ∫⁻ y, F (z, y) ∂ρ.withDensity (fun y ↦ ENNReal.ofReal (χ y)) =
+          ∫⁻ y, ENNReal.ofReal (χ y) * F (z, y) ∂ρ :=
+      lintegral_withDensity_eq_lintegral_mul _ χ.continuous.measurable.ennreal_ofReal
+        (hF.comp (continuous_const.prodMk continuous_id)).measurable
+    simp only [FiniteMeasure.toMeasure_mk, hdens] at h
+    refine h.trans (liminf_le_liminf (.of_forall fun i ↦ lintegral_mono fun y ↦ ?_))
+    exact (mul_le_mul_left (ENNReal.ofReal_le_one.2 (hχ1 y)) _).trans_eq (one_mul _)
+  rw [← setLIntegral_univ, ← iUnion_closure_compactCovering Ω,
+    setLIntegral_iUnion_of_directed _ (Monotone.directed_le fun m n hmn ↦
+      closure_mono (compactCovering_subset Ω hmn))]
+  refine iSup_le fun n ↦ ?_
+  obtain ⟨χ, hχone, hχcomp, -, hχrange⟩ := exists_continuousMap_one_of_isCompact_subset_isOpen
+    (isCompact_compactCovering Ω n).closure isOpen_univ (Set.subset_univ _)
+  calc
+    ∫⁻ y in closure (compactCovering Ω n), F (x, y) ∂μ
+        = ∫⁻ y in closure (compactCovering Ω n), ENNReal.ofReal (χ y) * F (x, y) ∂μ := by
+      refine setLIntegral_congr_fun isClosed_closure.measurableSet fun y hy ↦ ?_
+      simp [hχone hy]
+    _ ≤ ∫⁻ y, ENNReal.ofReal (χ y) * F (x, y) ∂μ := setLIntegral_le_lintegral _ _
+    _ ≤ _ := hcut χ hχcomp (fun y ↦ (hχrange y).1) (fun y ↦ (hχrange y).2)
+
+end TauCeti
 
 section CompactMassBound
 

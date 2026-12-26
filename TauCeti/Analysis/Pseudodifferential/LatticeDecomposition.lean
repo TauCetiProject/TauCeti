@@ -26,14 +26,20 @@ composition symbol `TauCeti.Symbol.sharp` or the left symbol `TauCeti.Symbol.ofR
 quantization, do not apply to it directly. Cutting `a` by the integer translates of a bump
 function gives pieces `aⱼ(x, ξ) = χ(x - j) a(x, ξ)`, `j ∈ ℤⁿ`, which vanish outside the balls of a
 fixed radius about the lattice points and whose estimates do not depend on `j`
-(`TauCeti.Symbol.isBallFamily_smulLeft_latticeBump`). This file develops the two ends of this
-argument: such families of pieces, and sums of series of symbols.
+(`TauCeti.Symbol.latticePiece`, `TauCeti.Symbol.isBallFamily_latticePiece`). This file develops the
+two ends of this argument: such families of pieces, and sums of series of symbols.
 
 * `TauCeti.Symbol.IsBallFamily`: families of symbols supported in balls of a fixed radius, with
   estimates independent of the member. They are stable under position and frequency derivatives
   and under multiplication by a coordinate of the displacement from the centre, and the Fourier
   transforms of their position slices decay faster than every power, uniformly in the family
   (`TauCeti.Symbol.IsBallFamily.exists_norm_fourier_le_rpow`).
+* `TauCeti.Symbol.exists_norm_le_mul_one_add_sq_pow_inv_of_lt`: the remainders of an asymptotic
+  expansion of the members of a ball family decay away from the centres, by the geometric mean of a
+  bound of lower order and a decay estimate.
+* `TauCeti.Symbol.latticePiece`: the piece `χ(x - j) a(x, ξ)` of a symbol `a` at a lattice point
+  `j`, and `TauCeti.Symbol.hasSum_mixedDeriv_latticePiece`: the derivatives of the lattice pieces of
+  a symbol sum to the derivatives of the symbol.
 * `TauCeti.Symbol.exists_isUniform_hasSum_coefficient`: a series of symbols whose derivatives are
   bounded by summable weights in the position sums to a symbol with uniform estimates, and
   `TauCeti.Symbol.hasSum_quantizeSchwartzValue_of_hasSum_coefficient`: its quantization is the sum
@@ -215,7 +221,7 @@ variable {ι : Type*}
 /-- A family of symbols `c i` of order `m`, each vanishing at the positions outside the closed
 ball of radius `r` about `z i`, whose symbol estimates hold with constants independent of the
 position and of `i`. Cutting a uniform symbol by the lattice translates of a bump function gives
-such a family (`TauCeti.Symbol.isBallFamily_smulLeft_latticeBump`). -/
+such a family (`TauCeti.Symbol.isBallFamily_latticePiece`). -/
 structure IsBallFamily (z : ι → CoordinateSpace n) (r : ℝ) (c : ι → Symbol n V W m) :
     Prop where
   /-- Each member vanishes at the positions at distance more than `r` from its centre. -/
@@ -265,6 +271,54 @@ theorem IsBallFamily.map_frequencyDeriv (hc : IsBallFamily z r c) (j : Fin n) :
     refine ⟨C, fun i x ξ ↦ ?_⟩
     rw [mixedDeriv_frequencyDeriv, order_sub_one_sub_length]
     exact hC i x ξ
+
+/-- Applying a continuous real-linear map to the values of the members of a ball family gives a ball
+family. -/
+theorem IsBallFamily.map {V' W' : Type*} [NormedAddCommGroup V'] [NormedSpace ℂ V']
+    [NormedAddCommGroup W'] [NormedSpace ℂ W'] (hc : IsBallFamily z r c)
+    (Φ : (V →L[ℂ] W) →L[ℝ] (V' →L[ℂ] W')) : IsBallFamily z r fun i ↦ (c i).map Φ := by
+  refine ⟨fun i x ξ hx ↦ by simp [hc.coefficient_eq_zero i x ξ hx], fun α β ↦ ?_⟩
+  obtain ⟨C, hC⟩ := hc.exists_norm_mixedDeriv_le α β
+  refine ⟨‖Φ‖ * C, fun i x ξ ↦ ?_⟩
+  rw [mixedDeriv_map, mul_assoc]
+  exact Φ.le_opNorm_of_le (hC i x ξ)
+
+/-- **Trading order for decay away from the centres.** Let `F i` and `S i` be functions of the
+position and the frequency which agree at distance more than `r` from the centre `zᵢ`. If `F` is
+bounded uniformly in `i` and the position with order `μ - N - k`, and at distance more than `r` from
+`zᵢ` the function `S i` decays like `‖x - zᵢ‖ ^ (-4n)` with order `μ - k` and is bounded with order
+`μ - 2N - k`, then `‖F i x ξ‖ ≤ C (1 + ‖x - zᵢ‖²) ^ (-n) ⟨ξ⟩ ^ (μ - N - k)`: away from the centre
+this is the geometric mean of the two bounds of `S`. If `F` is the remainder after `N` terms of an
+asymptotic expansion of `S` whose terms are local in the position, the bound of order `μ - 2N - k`
+is that of the remainder after `2N` terms, and this makes the remainders of a ball family summable
+over a lattice of centres. -/
+theorem exists_norm_le_mul_one_add_sq_pow_inv_of_lt {A : Type*} [SeminormedAddCommGroup A] {μ : ℝ}
+    {F S : ι → CoordinateSpace n → CoordinateSpace n → A} (N k : ℕ)
+    (hF : ∃ B, 0 ≤ B ∧ ∀ i x ξ, ‖F i x ξ‖ ≤ B * (1 + ‖ξ‖ ^ 2) ^ ((μ - N - k) / 2))
+    (hS : ∃ D, ∀ i x ξ, r < dist x (z i) →
+      ‖x - z i‖ ^ (2 * (2 * n)) * ‖S i x ξ‖ ≤ D * (1 + ‖ξ‖ ^ 2) ^ ((μ - k) / 2))
+    (hS' : ∃ B', ∀ i x ξ, r < dist x (z i) →
+      ‖S i x ξ‖ ≤ B' * (1 + ‖ξ‖ ^ 2) ^ ((μ - ((2 * N : ℕ) : ℝ) - k) / 2))
+    (hFS : ∀ i x ξ, r < dist x (z i) → F i x ξ = S i x ξ) :
+    ∃ C, 0 ≤ C ∧ ∀ i x ξ, ‖F i x ξ‖ ≤
+      C * ((1 + ‖x - z i‖ ^ 2) ^ n)⁻¹ * (1 + ‖ξ‖ ^ 2) ^ ((μ - N - k) / 2) := by
+  obtain ⟨B, hB0, hB⟩ := hF
+  obtain ⟨D, hD⟩ := hS
+  obtain ⟨B', hB'⟩ := hS'
+  refine ⟨2 ^ (n - 1) * (B + (|r| ^ (2 * n) * B + √(D * B'))), by positivity, fun i x ξ ↦ ?_⟩
+  have hw : (1 + ‖ξ‖ ^ 2) ^ ((μ - k) / 2) * (1 + ‖ξ‖ ^ 2) ^ ((μ - ((2 * N : ℕ) : ℝ) - k) / 2) =
+      ((1 + ‖ξ‖ ^ 2) ^ ((μ - N - k) / 2)) ^ 2 := by
+    rw [← Real.rpow_add (by positivity), ← Real.rpow_mul_natCast (by positivity)]
+    congr 1
+    push_cast
+    ring
+  refine (Real.le_mul_one_add_sq_pow_inv_of_lt (norm_nonneg (x - z i)) (norm_nonneg _) hB0
+    (by positivity) hw (hB i x ξ) (fun hx ↦ ?_) fun hx ↦ ?_).trans_eq (mul_right_comm _ _ _)
+  all_goals rw [← dist_eq_norm] at hx
+  · rw [hFS i x ξ hx]
+    exact hD i x ξ hx
+  · rw [hFS i x ξ hx]
+    exact hB' i x ξ hx
 
 private theorem hasFDerivAt_coordSub (z : CoordinateSpace n) (j : Fin n) (y : CoordinateSpace n) :
     HasFDerivAt (fun y' : CoordinateSpace n ↦ (y' - z) j • ContinuousLinearMap.id ℂ W)
@@ -488,15 +542,69 @@ end Decay
 
 /-! ### The lattice decomposition of a uniform symbol -/
 
-/-- The cut-off pieces `χ(x - j) a(x, ξ)` of a uniform symbol `a` form a ball family centred at
+/-- The lattice piece `χ(x - j) a(x, ξ)` of a symbol `a`, cut off by the integer translate of the
+bump `χ = TauCeti.latticeBump n` centred at the lattice point `j ∈ ℤⁿ`. -/
+def latticePiece (a : Symbol n V W m) (j : Fin n → ℤ) : Symbol n V W m :=
+  smulLeft (Complex.ofRealCLM.contDiff.comp (contDiff_latticeBump_sub j)) a
+
+/-- The lattice piece `χ(x - j) a(x, ξ)` is the product `TauCeti.Symbol.smulLeft` of `a` with the
+translated bump. -/
+theorem latticePiece_def (a : Symbol n V W m) (j : Fin n → ℤ) : a.latticePiece j =
+    smulLeft (Complex.ofRealCLM.contDiff.comp (contDiff_latticeBump_sub j)) a :=
+  (rfl)
+
+@[simp]
+theorem coefficient_latticePiece (a : Symbol n V W m) (j : Fin n → ℤ)
+    (p : CoordinateSpace n × CoordinateSpace n) : (a.latticePiece j).coefficient p =
+      latticeBump n (p.1 - latticePoint j) • a.coefficient p :=
+  coefficient_smulLeft_ofReal _ a p
+
+/-- Applying a continuous real-linear map `Φ` to the values of a symbol commutes with taking its
+lattice piece at `j`, since the cutoff `χ(x - j)` is real. -/
+@[simp]
+theorem map_latticePiece {V' W' : Type*} [NormedAddCommGroup V'] [NormedSpace ℂ V']
+    [NormedAddCommGroup W'] [NormedSpace ℂ W'] (Φ : (V →L[ℂ] W) →L[ℝ] (V' →L[ℂ] W'))
+    (a : Symbol n V W m) (j : Fin n → ℤ) : (a.latticePiece j).map Φ = (a.map Φ).latticePiece j := by
+  ext1
+  funext p
+  simp only [coefficient_map, coefficient_latticePiece, map_smul]
+
+/-- The lattice pieces `χ(x - j) a(x, ξ)` of a uniform symbol `a` form a ball family centred at
 the lattice points, with radius `√n`. -/
-theorem isBallFamily_smulLeft_latticeBump {a : Symbol n V W m} (ha : a.IsUniform) :
-    IsBallFamily (fun j : Fin n → ℤ ↦ latticePoint j) √n fun j ↦
-      smulLeft (Complex.ofRealCLM.contDiff.comp (contDiff_latticeBump_sub j)) a :=
+theorem isBallFamily_latticePiece {a : Symbol n V W m} (ha : a.IsUniform) :
+    IsBallFamily (fun j : Fin n → ℤ ↦ latticePoint j) √n a.latticePiece :=
   isBallFamily_smulLeft _ _ (fun j y ↦ latticeBump n (y - latticePoint j))
     contDiff_latticeBump_sub exists_norm_iteratedFDeriv_latticeBump_sub_le
     (fun _ _ hx ↦ by_contra fun h ↦ (mem_closedBall.1
       (mem_closedBall_of_latticeBump_sub_ne_zero h)).not_gt hx) ha
+
+/-- **The derivatives of the lattice pieces sum to those of the symbol.** The pieces
+`χ(x - j) a(x, ξ)` of any symbol `a`, `j ∈ ℤⁿ`, satisfy
+`∑ⱼ ∂ₓ^α ∂_ξ^β (χ(· - j) a)(x, ξ) = ∂ₓ^α ∂_ξ^β a(x, ξ)`: near each position only finitely many
+pieces are nonzero, and they sum to `a` there. -/
+theorem hasSum_mixedDeriv_latticePiece (a : Symbol n V W m) (α β : List (Fin n))
+    (x ξ : CoordinateSpace n) :
+    HasSum (fun j ↦ mixedDeriv α β (a.latticePiece j).coefficient x ξ)
+      (mixedDeriv α β a.coefficient x ξ) := by
+  set R := ‖x‖ + √n + 1
+  have hfin := finite_setOf_norm_latticePoint_le (ι := Fin n) R
+  have hs : ∀ j, ‖latticePoint j‖ < R → j ∈ hfin.toFinset := fun j hj ↦ hfin.mem_toFinset.2 hj.le
+  have hnear : ∀ᶠ y in nhds x, ‖y‖ + √n < R :=
+    (isOpen_lt (continuous_norm.add continuous_const) continuous_const).mem_nhds (by simp [R])
+  -- Near `x`, the pieces centred at the lattice points of `hfin.toFinset` sum to `a`.
+  have hsum : mixedDeriv α β a.coefficient x ξ = ∑ j ∈ hfin.toFinset,
+      mixedDeriv α β (a.latticePiece j).coefficient x ξ := by
+    rw [← mixedDeriv_sum fun j _ ↦ Symbol.contDiff_coefficient _]
+    refine mixedDeriv_congr_of_eventually ?_ α β ξ
+    filter_upwards [hnear] with y hy η
+    simp only [Finset.sum_apply, coefficient_latticePiece]
+    rw [← Finset.sum_smul, sum_latticeBump_sub_eq_one hs hy, one_smul]
+  rw [hsum]
+  -- The other pieces vanish near `x`.
+  refine hasSum_sum_of_ne_finset_zero fun j hj ↦ mixedDeriv_eq_zero_of_eventually ?_ α β ξ
+  filter_upwards [hnear] with y hy η
+  rw [coefficient_latticePiece,
+    latticeBump_sub_eq_zero_of_notMem (s := (hfin.toFinset : Set (Fin n → ℤ))) hs hy hj, zero_smul]
 
 end Symbol
 

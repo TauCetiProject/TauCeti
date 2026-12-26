@@ -60,7 +60,7 @@ map again, while multiplying by an arbitrary scalar from `L` does not. So the mo
 
 * L. Fargues and J.-M. Fontaine, *Courbes et fibrés vectoriels en théorie de Hodge p-adique*,
   Astérisque 406 (2018), §8.2.3, Definition 8.2.5.
-* K. S. Kedlaya, *A p-adic local monodromy theorem*, Ann. of Math. 160 (2004), Definition 4.1.1.
+* K. S. Kedlaya, *Slope filtrations revisited*, Doc. Math. 10 (2005), Definition 4.1.1.
 -/
 
 public section

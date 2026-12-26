@@ -16,6 +16,7 @@ import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Algebra.FreeAlgebra
 import TauCeti.Algebra.Algebra.Basic
 import TauCeti.Algebra.Star.Free
+import TauCeti.LinearAlgebra.Span.GroupAction
 
 /-!
 # The quantized enveloping algebra of a Cartan datum
@@ -44,6 +45,7 @@ The quotient is defined for every `q : K` (forcing `Eᵢ = Fᵢ = 0` at `q = 0`)
 
 * `TauCeti.QuantizedEnvelopingAlgebra`: the quantized enveloping algebra, on the generator
   alphabet `TauCeti.QuantizedEnvelopingAlgebra.Generator`.
+* `TauCeti.IsGenericQuantumParameter.pow_symmetrizer_sq_ne_one`: `qᵢ² ≠ 1` for generic `q`.
 * `TauCeti.QuantizedEnvelopingAlgebra.e`, `f`, `k`, `simpleK`, `simpleKInv`, `normalizedE`,
   `normalizedF`, `kUnitsHom`: generators, normalized root operators, and toral units.
 * `TauCeti.QuantizedEnvelopingAlgebra.positiveHalf`, `negativeHalf`, `torusAlgHom`: the algebra
@@ -88,6 +90,12 @@ public section
 open Finset
 
 namespace TauCeti
+
+/-- For generic `q`, no `qᵢ²` is `1`. -/
+theorem IsGenericQuantumParameter.pow_symmetrizer_sq_ne_one {ι X Y K : Type*} [AddCommGroup X]
+    [AddCommGroup Y] [Field K] {D : CartanDatum ι X Y} {q : K} (hq : IsGenericQuantumParameter q)
+    (i : ι) : (q ^ D.symmetrizer i) ^ 2 ≠ 1 :=
+  (hq.pow (D.symmetrizer_pos i)).pow_ne_one two_pos
 
 /-- The quantized enveloping algebra `U_q(D)` of a symmetrizable Cartan datum
 `D : CartanDatum ι X Y` at the parameter `q : K`: the quotient of the free algebra on the `Eᵢ`,
@@ -861,14 +869,11 @@ theorem smul_mem_span_of_generators {s : Set M}
     (he : ∀ i, ∀ x ∈ s, e D q i • x ∈ Submodule.span K s)
     (hf : ∀ i, ∀ x ∈ s, f D q i • x ∈ Submodule.span K s)
     (hk : ∀ y, ∀ x ∈ s, k D q y • x ∈ Submodule.span K s) (u : QuantizedEnvelopingAlgebra D q)
-    {x : M} (hx : x ∈ Submodule.span K s) : u • x ∈ Submodule.span K s := by
-  have key (g : QuantizedEnvelopingAlgebra D q) (hg : ∀ x ∈ s, g • x ∈ Submodule.span K s) :
-      ∀ x ∈ Submodule.span K s, g • x ∈ Submodule.span K s := fun x hx => by
-    rw [← Algebra.lsmul_apply K K M]
-    exact (Submodule.map_span_le _ s _).mpr (by simpa only [Algebra.lsmul_apply] using hg)
-      (Submodule.mem_map_of_mem hx)
-  exact (Submodule.span K s).smul_mem_of_quantizedEnvelopingAlgebra_generators
-    (fun i => key _ (he i)) (fun i => key _ (hf i)) (fun y => key _ (hk y)) u hx
+    {x : M} (hx : x ∈ Submodule.span K s) : u • x ∈ Submodule.span K s :=
+  (Submodule.span K s).smul_mem_of_quantizedEnvelopingAlgebra_generators
+    (fun i _ => smul_mem_span_of_forall_smul_mem (he i))
+    (fun i _ => smul_mem_span_of_forall_smul_mem (hf i))
+    (fun y _ => smul_mem_span_of_forall_smul_mem (hk y)) u hx
 
 end Stable
 

@@ -17,6 +17,8 @@ over it (`measureReal_gaussianReal_eq_setIntegral`), and shows that a weighted g
 two Gaussian densities of a common variance is a multiple of a Gaussian density
 (`gaussianPDFReal_rpow_mul_rpow_one_sub`, `gaussianPDF_rpow_mul_rpow_one_sub`), as is the geometric
 mean of two Gaussian densities of arbitrary variances (`sqrt_gaussianPDFReal_mul_gaussianPDFReal`).
+The product `p_v(a, x) p_w(x, b)` of two transition densities is `p_{v+w}(a, b)` times a Gaussian
+density in `x` (`gaussianPDFReal_mul_gaussianPDFReal`).
 For `w ≠ 0` it also shows that the law `N(m, v)` weighted by `p_w(x, y) / p_{v+w}(m, y)`, with
 `p_t(x, y)` the Gaussian density of mean `x` and variance `t` at `y`, is the Gaussian law of mean
 `(w m + v y) / (v + w)` and variance `v w / (v + w)`
@@ -146,6 +148,35 @@ theorem sqrt_gaussianPDFReal_mul_gaussianPDFReal (a b : ℝ) (v w : ℝ≥0) (x 
   linear_combination rexp (-(x - a) ^ 2 / (2 * V)) * rexp (-(x - b) ^ 2 / (2 * W)) * hconst +
     (√(2 * √(V * W) / (V + W)) * (√(2 * π * U))⁻¹) ^ 2 * hexp
 
+/-- **Completing the square in a product of transition densities**: with `p_t(x, y)` the Gaussian
+density of mean `x` and variance `t` at `y`, the product `p_v(a, x) p_w(x, b)` is `p_{v+w}(a, b)`
+times the Gaussian density of mean `(w a + v b) / (v + w)` and variance `v w / (v + w)` at `x`. If
+`v = 0` or `w = 0`, both sides are `0`. -/
+theorem gaussianPDFReal_mul_gaussianPDFReal (a b x : ℝ) (v w : ℝ≥0) :
+    gaussianPDFReal a v x * gaussianPDFReal x w b =
+      gaussianPDFReal a (v + w) b *
+        gaussianPDFReal ((w * a + v * b) / (v + w)) (v * w / (v + w)) x := by
+  rcases eq_or_ne v 0 with rfl | hv
+  · simp
+  rcases eq_or_ne w 0 with rfl | hw
+  · simp
+  simp only [gaussianPDFReal, NNReal.coe_div, NNReal.coe_mul, NNReal.coe_add]
+  -- The normalizing constants match.
+  have hconst : (√(2 * π * v))⁻¹ * (√(2 * π * w))⁻¹ =
+      (√(2 * π * (v + w)))⁻¹ * (√(2 * π * (v * w / (v + w))))⁻¹ := by
+    rw [← mul_inv, ← mul_inv, ← Real.sqrt_mul (by positivity), ← Real.sqrt_mul (by positivity)]
+    congr 2
+    field_simp
+  -- The exponents match after completing the square.
+  have hexp : rexp (-(x - a) ^ 2 / (2 * v)) * rexp (-(b - x) ^ 2 / (2 * w)) =
+      rexp (-(b - a) ^ 2 / (2 * (v + w))) *
+        rexp (-(x - (w * a + v * b) / (v + w)) ^ 2 / (2 * (v * w / (v + w)))) := by
+    rw [← Real.exp_add, ← Real.exp_add]
+    congr 1
+    field_simp
+    ring
+  rw [mul_mul_mul_comm, hconst, hexp, mul_mul_mul_comm]
+
 /-- **Completing the square for Gaussian laws.** For `w ≠ 0`, the Gaussian law `N(m, v)` with
 density `x ↦ p_w(x, y) / p_{v+w}(m, y)` is `N((w m + v y) / (v + w), v w / (v + w))`, where
 `p_t(x, y)` is `gaussianPDFReal x t y`. This is the law of a Gaussian variable `X` of law `N(m, v)`
@@ -171,21 +202,6 @@ theorem withDensity_gaussianPDFReal_div_gaussianReal (m y : ℝ) (v : ℝ≥0) {
     ← ENNReal.ofReal_mul (gaussianPDFReal_nonneg _ _ _)]
   congr 1
   rw [mul_div_assoc', div_eq_iff (gaussianPDFReal_pos _ _ _ (by positivity)).ne']
-  simp only [gaussianPDFReal, NNReal.coe_div, NNReal.coe_mul, NNReal.coe_add]
-  -- The normalizing constants match.
-  have hconst : (√(2 * π * v))⁻¹ * (√(2 * π * w))⁻¹ =
-      (√(2 * π * (v * w / (v + w))))⁻¹ * (√(2 * π * (v + w)))⁻¹ := by
-    rw [← mul_inv, ← mul_inv, ← Real.sqrt_mul (by positivity), ← Real.sqrt_mul (by positivity)]
-    congr 2
-    field_simp
-  -- The exponents match after completing the square.
-  have hexp : rexp (-(x - m) ^ 2 / (2 * v)) * rexp (-(y - x) ^ 2 / (2 * w)) =
-      rexp (-(x - (w * m + v * y) / (v + w)) ^ 2 / (2 * (v * w / (v + w)))) *
-        rexp (-(y - m) ^ 2 / (2 * (v + w))) := by
-    rw [← Real.exp_add, ← Real.exp_add]
-    congr 1
-    field_simp
-    ring
-  rw [mul_mul_mul_comm, hconst, hexp, mul_mul_mul_comm]
+  rw [gaussianPDFReal_mul_gaussianPDFReal, mul_comm]
 
 end TauCeti.Probability

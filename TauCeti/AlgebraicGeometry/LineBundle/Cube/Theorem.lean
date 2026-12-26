@@ -11,6 +11,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
 import TauCeti.AlgebraicGeometry.Cohomology.Pullback.UnionOfSlices
 import TauCeti.AlgebraicGeometry.Geometrically.Integral
+import TauCeti.AlgebraicGeometry.Geometrically.Integral.Over
 import TauCeti.AlgebraicGeometry.IdealSheaf.Flat
 import TauCeti.AlgebraicGeometry.IdealSheaf.MayerVietoris
 import TauCeti.AlgebraicGeometry.IdealSheaf.Pullback
@@ -22,6 +23,7 @@ import TauCeti.AlgebraicGeometry.LineBundle.Fiber.ClosedSubscheme
 import TauCeti.AlgebraicGeometry.LineBundle.GeometricPushout
 import TauCeti.AlgebraicGeometry.LineBundle.Limit.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
+import TauCeti.AlgebraicGeometry.Morphisms.Proper.Over
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.ResidueField
 import TauCeti.AlgebraicGeometry.Scheme.Basic
@@ -406,13 +408,6 @@ theorem eq_one_of_pullback_slices_eq_one {U V W : Over (Spec (.of K))} [IsProper
     · rw [← Over.comp_left, lift_snd, Over.comp_left, Over.toUnit_left]
   -- `pullback_fiberι_pullback_eq_one_iff` below needs `(U ⊗ V) ⊗ W ⟶ W` to be proper and
   -- geometrically integral, which it is as a base change of `U ⊗ V ⟶ Spec K`.
-  have : IsProper (fst U V).left := MorphismProperty.of_isPullback H.flip inferInstance
-  have : IsProper (U ⊗ V).hom := by
-    rw [← Over.w (fst U V)]
-    infer_instance
-  have : GeometricallyIntegral (U ⊗ V).hom := by
-    rw [← Over.w (fst U V)]
-    exact GeometricallyIntegral.comp_of_isPullback H
   have : IsProper (snd (U ⊗ V) W).left := MorphismProperty.of_isPullback HQ inferInstance
   have : GeometricallyIntegral (snd (U ⊗ V) W).left :=
     MorphismProperty.of_isPullback HQ inferInstance
@@ -430,10 +425,11 @@ theorem eq_one_of_pullback_slices_eq_one {U V W : Over (Spec (.of K))} [IsProper
   · rw [hw, pullback_one]
 
 open scoped CategoryTheory.MonObj in
--- Rewrite before `Over.tensorObj_left` unfolds the triple product in the type of `cubeClass`.
+-- Not a simp lemma: `cubeClass_eq_one_of_isReduced` (`Cube/ReducedBase.lean`) is the `@[simp↓]`
+-- form, and covers this case since a field is reduced and Noetherian and every scheme over it is
+-- flat.
 /-- **The cube class of a line bundle is trivial** on every proper geometrically integral monoid
 scheme over a field, in particular on every abelian variety. -/
-@[simp↓]
 theorem cubeClass_eq_one {G : Over (Spec (.of K))} [MonObj G] [IsProper G.hom]
     [GeometricallyIntegral G.hom] (c : LineBundleClass G.left) : cubeClass c = 1 := by
   have : IsIntegral G.left := GeometricallyIntegral.isIntegral_of_subsingleton G.hom

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Connected.CommHopfAlgCat
 import Mathlib.RingTheory.Spectrum.Prime.Homeomorph
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Connected.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Basic
 import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
 import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Reduction
@@ -36,7 +37,9 @@ quotient geometrically reduced. It holds in particular over an algebraically clo
 
 Over an arbitrary field, geometric connectedness suffices: a geometrically connected
 finite-type commutative Hopf algebra has irreducible prime spectrum, with no perfectness
-hypothesis.
+hypothesis. Since geometric connectedness survives extension of the base field, the spectrum
+stays irreducible after every field extension: a geometrically connected affine group of finite
+type is geometrically irreducible.
 
 ## Main declarations
 
@@ -44,6 +47,8 @@ hypothesis.
   Hopf algebra over a perfect field with connected prime spectrum has irreducible prime spectrum.
 * `TauCeti.geometricallyConnectedCommHopfAlgProperty.irreducibleSpace`: a geometrically connected
   finite-type commutative Hopf algebra over any field has irreducible prime spectrum.
+* `TauCeti.geometricallyConnectedCommHopfAlgProperty.irreducibleSpace_tensorProduct`: it keeps
+  irreducible prime spectrum after every extension of the base field.
 
 ## References
 
@@ -55,7 +60,7 @@ public section
 
 open scoped TensorProduct
 
-universe u v
+universe u v w
 
 namespace CommHopfAlgCat
 
@@ -104,5 +109,18 @@ theorem geometricallyConnectedCommHopfAlgProperty.irreducibleSpace (k : Type u) 
   have : IrreducibleSpace (PrimeSpectrum (H ⊗[k] K)) := e.irreducibleSpace_iff.mpr this
   exact PrimeSpectrum.comap_surjective_of_faithfullyFlat.irreducibleSpace
     (PrimeSpectrum.continuous_comap (algebraMap H (H ⊗[k] K)))
+
+/-- **A geometrically connected affine group of finite type is geometrically irreducible**: for
+a geometrically connected finite-type commutative Hopf algebra `H` over any field `k`, the prime
+spectrum of `H ⊗[k] K` is irreducible for every field extension `K / k`, in any universe. -/
+theorem geometricallyConnectedCommHopfAlgProperty.irreducibleSpace_tensorProduct (k : Type u)
+    (K : Type w) [Field k] [Field K] [Algebra k K] (H : CommHopfAlgCat.{v} k)
+    [Algebra.FiniteType k H] (hH : geometricallyConnectedCommHopfAlgProperty k H) :
+    IrreducibleSpace (PrimeSpectrum ((H : Type v) ⊗[k] K)) := by
+  -- `K ⊗[k] H` is a geometrically connected finite-type Hopf algebra over `K`.
+  have : IrreducibleSpace (PrimeSpectrum (K ⊗[k] (H : Type v))) :=
+    (hH.baseChange k K H).irreducibleSpace K (CommHopfAlgCat.baseChange (K := K) H)
+  exact (PrimeSpectrum.homeomorphOfRingEquiv
+    (Algebra.TensorProduct.comm k H K).toRingEquiv).irreducibleSpace_iff.mpr this
 
 end TauCeti

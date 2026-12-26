@@ -60,6 +60,8 @@ The finite-cylinder formula gives positivity on nonempty open sets and the Haar 
   coordinate `a` and a family of disjoint blocks of coordinates that miss `a`.
 * `TauCeti.MeasureTheory.Measure.infinitePi_map_none_some`: splitting off `none` in `Option ι`.
 * `TauCeti.MeasureTheory.Measure.infinitePi_map_zero_succ`: splitting off `0` in `ℕ`.
+* `MeasureTheory.Measure.infinitePi_setOf_forall_lt_add_sum_succ`: the first-step
+  decomposition of the survival of a walk with i.i.d. `ℕ`-valued steps.
 * `TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure`: the product is `0`
   unless every factor is a probability measure. So it is always zero or a probability measure
   (`TauCeti.MeasureTheory.Measure.instIsZeroOrProbabilityMeasureInfinitePi`).
@@ -327,6 +329,17 @@ theorem measurePreserving_infinitePi_comp_of_injective {α ι : Type*} {X : ι �
     MeasurePreserving (fun (ω : ∀ i, X i) a => ω (f a)) (Measure.infinitePi P)
       (Measure.infinitePi fun a => P (f a)) :=
   ⟨by fun_prop, Measure.map_infinitePi_infinitePi_of_inj hf⟩
+
+/-- **Reading finitely many coordinates of a product measure.** For probability measures `P i` and
+an injective `f : α → ι` from a finite type, the map `ω ↦ (a ↦ ω (f a))` sends `∏ i, P i` to the
+finite product measure `Measure.pi fun a ↦ P (f a)`. -/
+theorem measurePreserving_infinitePi_pi_comp_of_injective {α ι : Type*} [Fintype α]
+    {X : ι → Type*} [∀ i, MeasurableSpace (X i)] (P : ∀ i, Measure (X i))
+    [∀ i, IsProbabilityMeasure (P i)] {f : α → ι} (hf : Function.Injective f) :
+    MeasurePreserving (fun (ω : ∀ i, X i) a => ω (f a)) (Measure.infinitePi P)
+      (Measure.pi fun a => P (f a)) :=
+  Measure.infinitePi_eq_pi (μ := fun a ↦ P (f a)) ▸
+    measurePreserving_infinitePi_comp_of_injective P hf
 
 /-- Let `f` be an injective map from a finite type to the index set. For a countable set `S` of
 families, the probability that the coordinates read along `f` form a family in `S` is the total mass
@@ -636,5 +649,38 @@ theorem infinitePi_wordCylinder_inter_setOf_sum_range_add_eq {α : Type*} [AddCo
     rw [Finset.sum_range, ← Fin.sum_univ_getElem]
     exact Finset.sum_congr rfl fun i _ ↦ PiNat.mem_wordCylinder_iff.1 hx i i.isLt
   rw [Finset.sum_range_add, hsum, add_comm w.sum, add_assoc]
+
+open Finset in
+/-- **First-step analysis of a walk with i.i.d. `ℕ`-valued steps.** For the walk
+`a + x₀ + ⋯ + x_{t-1} - t` with independent steps of law `ν`, started at `a ≥ 1`, staying
+positive for `j + 1` steps means making a first step `r` and then staying positive for `j` steps
+from `a - 1 + r`. -/
+theorem infinitePi_setOf_forall_lt_add_sum_succ (ν : Measure ℕ) [IsProbabilityMeasure ν]
+    {a : ℕ} (ha : a ≠ 0) (j : ℕ) :
+    infinitePi (fun _ : ℕ ↦ ν) {x | ∀ t < j + 1, t < a + ∑ i ∈ range t, x i} =
+      ∫⁻ r, infinitePi (fun _ : ℕ ↦ ν) {x | ∀ t < j, t < a - 1 + r + ∑ i ∈ range t, x i} ∂ν := by
+  set F : Set (ℕ × (ℕ → ℕ)) := {z | ∀ t < j, t < a - 1 + z.1 + ∑ i ∈ range t, z.2 i}
+  have hF : MeasurableSet F := by
+    simp only [F, Set.ofPred_forall]
+    exact .iInter fun t ↦ .iInter fun _ ↦ measurableSet_lt measurable_const (by fun_prop)
+  have hpre : {x : ℕ → ℕ | ∀ t < j + 1, t < a + ∑ i ∈ range t, x i} =
+      (fun x ↦ (x 0, fun n ↦ x (n + 1))) ⁻¹' F := by
+    ext x
+    simp only [Set.mem_ofPred_eq, Set.mem_preimage, F]
+    constructor
+    · intro h t ht
+      have := h (t + 1) (by omega)
+      rw [sum_range_succ'] at this
+      omega
+    · intro h t ht
+      cases t with
+      | zero => simp only [range_zero, sum_empty]; omega
+      | succ t =>
+        have := h t (by omega)
+        rw [sum_range_succ']
+        omega
+  rw [hpre, ← map_apply (by fun_prop) hF, TauCeti.MeasureTheory.Measure.infinitePi_map_zero_succ,
+    prod_apply hF]
+  simp only [F, Set.preimage_ofPred_eq]
 
 end MeasureTheory.Measure

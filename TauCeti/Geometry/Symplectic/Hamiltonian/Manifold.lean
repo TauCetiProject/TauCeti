@@ -100,7 +100,9 @@ first variation of action functionals are in
   Hamiltonian periodic in time
   (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_forall_norm_mvfderiv_hamiltonianVectorField_le`),
   and for a family of Hamiltonians over a compact set of parameters
-  (`exists_forall_norm_mvfderiv_hamiltonianVectorField_le_of_isCompact` in the same namespace).
+  (`exists_forall_norm_mvfderiv_hamiltonianVectorField_le_of_isCompact` in the same namespace), and
+  over a compact subset of any manifold
+  (`exists_forall_mem_norm_mvfderiv_hamiltonianVectorField_le_of_isCompact` in the same namespace).
 * `TauCeti.SmoothTwoForm.IsNondegenerate.eq_of_isMIntegralCurve_hamiltonianVectorField`: an integral
   curve of `X_f` along which `f` is `C²` is determined by its value at one time.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.hamiltonianVectorField_smul`: `X^{cσ}_f = c⁻¹ X^σ_f`.
@@ -655,6 +657,24 @@ theorem continuous_mvfderiv_hamiltonianVectorField {F : Type*} [NormedAddCommGro
   (he.contMDiff_mvfderiv_apply (m := 0) (by simp)).continuous.comp
     (h.contMDiff_hamiltonianVectorField_uncurry (n := 0) (by simp) (by simpa using hH)).continuous
 
+/-- Let `f : N → M → ℝ` be a family of Hamiltonians which is jointly `C¹` at every point of `K × Q`,
+for compact sets `K` of parameters and `Q ⊆ M`. Then the pushforwards `d e (X_{f r})` by a `C¹` map
+`e` into a normed space are bounded, uniformly in `r ∈ K` and in the point of `Q`. -/
+theorem exists_forall_mem_norm_mvfderiv_hamiltonianVectorField_le_of_isCompact
+    {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+    {J : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J 1 N]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {e : M → F} {f : N → M → ℝ} {K : Set N}
+    {Q : Set M} (hK : IsCompact K) (hQ : IsCompact Q) (he : ContMDiff I 𝓘(ℝ, F) 1 e)
+    (hf : ∀ r ∈ K, ∀ x ∈ Q, ContMDiffAt (J.prod I) 𝓘(ℝ) 1 (Function.uncurry f) (r, x)) :
+    ∃ L, ∀ r ∈ K, ∀ x ∈ Q, ‖mvfderiv I e x (σ.hamiltonianVectorField (f r) x)‖ ≤ L := by
+  have hcont : ContinuousOn (fun q : N × M ↦ mvfderiv I e q.2
+      (σ.hamiltonianVectorField (f q.1) q.2)) (K ×ˢ Q) := fun q hq ↦
+    ((he.contMDiff_mvfderiv_apply (m := 0) (by simp)).contMDiffAt.comp q
+      (h.contMDiffAt_hamiltonianVectorField_uncurry (n := 0) (by simp)
+        (by simpa using hf q.1 hq.1 q.2 hq.2))).continuousAt.continuousWithinAt
+  obtain ⟨L, hL⟩ := (hK.prod hQ).exists_bound_of_continuousOn hcont
+  exact ⟨L, fun r hr x hx ↦ hL (r, x) ⟨hr, hx⟩⟩
+
 /-- On a compact manifold, let `f : N → M → ℝ` be a family of Hamiltonians which is jointly `C¹` at
 every point of `K × M`, for a compact set `K` of parameters. Then the pushforwards `d e (X_{f r})`
 by a `C¹` map `e` into a normed space are bounded, uniformly in `r ∈ K` and in the point of `M`. -/
@@ -665,13 +685,8 @@ theorem exists_forall_norm_mvfderiv_hamiltonianVectorField_le_of_isCompact [Comp
     (hK : IsCompact K) (he : ContMDiff I 𝓘(ℝ, F) 1 e)
     (hf : ∀ r ∈ K, ∀ x, ContMDiffAt (J.prod I) 𝓘(ℝ) 1 (Function.uncurry f) (r, x)) :
     ∃ L, ∀ r ∈ K, ∀ x, ‖mvfderiv I e x (σ.hamiltonianVectorField (f r) x)‖ ≤ L := by
-  have hcont : ContinuousOn (fun q : N × M ↦ mvfderiv I e q.2
-      (σ.hamiltonianVectorField (f q.1) q.2)) (K ×ˢ Set.univ) := fun q hq ↦
-    ((he.contMDiff_mvfderiv_apply (m := 0) (by simp)).contMDiffAt.comp q
-      (h.contMDiffAt_hamiltonianVectorField_uncurry (n := 0) (by simp)
-        (by simpa using hf q.1 hq.1 q.2))).continuousAt.continuousWithinAt
-  obtain ⟨L, hL⟩ := (hK.prod isCompact_univ).exists_bound_of_continuousOn hcont
-  exact ⟨L, fun r hr x ↦ hL (r, x) ⟨hr, Set.mem_univ x⟩⟩
+  simpa using h.exists_forall_mem_norm_mvfderiv_hamiltonianVectorField_le_of_isCompact hK
+    isCompact_univ he fun r hr x _ ↦ hf r hr x
 
 /-- On a compact manifold, the pushforwards `d e (X_{H_t})` of the Hamiltonian vector fields of a
 `C¹` Hamiltonian `H`, `1`-periodic in time, by a `C¹` map `e` into a normed space are uniformly

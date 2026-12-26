@@ -16,7 +16,7 @@ import TauCeti.Topology.Covering.TwoSheeted
 import TauCeti.Topology.Maps.Proper.Basic
 import TauCeti.Topology.Maps.Proper.Paracompact
 import TauCeti.Topology.SeparatedMap
-import TauCeti.Topology.VectorBundle.Section
+import TauCeti.Topology.VectorBundle.Section.Basic
 
 /-!
 # The time-orientation double cover of a Lorentzian manifold

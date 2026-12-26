@@ -255,7 +255,7 @@ theorem dirichletEigenvalue_zero :
 /-- The Dirichlet eigenvalues are positive. -/
 theorem dirichletEigenvalue_pos (k : ℕ) : 0 < dirichletEigenvalue mu Omega a b c k :=
   (dirichletEigenvalue_zero hcoeff hcoercive hOmega hsymm hOmega_nonempty ▸
-    firstDirichletEigenvalue_pos hcoeff hcoercive hOmega hsymm hOmega_nonempty).trans_le
+    firstDirichletEigenvalue_pos hcoeff hcoercive hOmega_nonempty).trans_le
       (monotone_dirichletEigenvalue hcoeff hcoercive hOmega hsymm hOmega_nonempty k.zero_le)
 
 /-- The Dirichlet eigenvalues `λₖ(Ω)` are exactly the Dirichlet spectrum. -/

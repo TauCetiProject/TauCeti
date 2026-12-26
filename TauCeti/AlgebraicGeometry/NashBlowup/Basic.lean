@@ -55,9 +55,12 @@ by the instances `TauCeti.AlgebraicGeometry.isReduced_smoothLocusOfDim` and
   `TauCeti.AlgebraicGeometry.isIso_nashCotangentπ`: a scheme smooth of relative dimension `d` is its
   own Nash blowup, with Nash cotangent bundle `Ω_{X/R}`.
 * `TauCeti.AlgebraicGeometry.isEmpty_nashBlowup`: in any other dimension its Nash blowup is empty.
-* `TauCeti.AlgebraicGeometry.witness_nashBlowupHom` and
-  `TauCeti.AlgebraicGeometry.isModification_nashBlowupHom`: over a field, for `X` pure of dimension
-  `d` with dense smooth locus, `ν` is a modification with witness `X_sm`.
+* `TauCeti.AlgebraicGeometry.isModification_nashBlowupHom`: over a Noetherian ring, `ν` is a
+  modification when `X_sm^{(d)}` is dense in `X`.
+* `TauCeti.AlgebraicGeometry.preimage_smoothLocusOfDim_le_smoothLocusOfDim_nashBlowup`: the
+  preimage of `X_sm^{(d)}` lies in the smooth locus of dimension `d` of `X*`.
+* `TauCeti.AlgebraicGeometry.witness_nashBlowupHom`: over a field, for `X` pure of dimension `d`
+  with dense smooth locus, `X_sm` is a witness for the modification `ν`.
 * `TauCeti.AlgebraicGeometry.bijOn_image_irreducibleComponents_nashBlowupHom`: under the same
   hypotheses, `ν` maps the irreducible components of `X*` bijectively onto those of `X`.
 
@@ -208,6 +211,49 @@ theorem isEmpty_nashBlowup {e : ℕ} [SmoothOfRelativeDimension e (X ↘ Spec (.
 
 end Smooth
 
+section Noetherian
+
+/-- The Nash blowup is locally of finite type over the base, being proper over `X`. -/
+instance locallyOfFiniteType_nashBlowup :
+    LocallyOfFiniteType (nashBlowup R X d ↘ Spec (.of R)) := by
+  rw [← HomIsOver.comp_over (f := nashBlowupHom R X d) (S := Spec (.of R))]
+  infer_instance
+
+variable [IsNoetherianRing R]
+
+/-- The smooth locus of dimension `d` of `X` maps dominantly to the Nash blowup: `X` is
+locally Noetherian, so the inclusion of `X_sm^{(d)}` into `X` is quasi-compact. -/
+instance isDominant_toNashModification_smoothLocusOfDim :
+    IsDominant (Scheme.Modules.toNashModification (X.relativeDifferentials R) d
+      (smoothLocusOfDim R X d) (isFiniteLocallyFree_pullback_relativeDifferentials R _)
+      (rank_mk_pullback_relativeDifferentials_smoothLocusOfDim R X d _)) :=
+  have := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of R))
+  inferInstance
+
+variable {R X d} in
+/-- **The Nash blowup is a modification** of `X` when the smooth locus of dimension `d` is dense in
+`X`. Over a field this means that `X` is pure of dimension `d` with dense smooth locus
+(`TauCeti.AlgebraicGeometry.dense_smoothLocusOfDim_iff`). -/
+theorem isModification_nashBlowupHom (h : Dense (smoothLocusOfDim R X d : Set X)) :
+    IsModification (nashBlowupHom R X d) :=
+  Scheme.Modules.isModification_nashModificationToBase _ _ _ _ _ h
+
+/-- The preimage of `X_sm^{(d)}` in the Nash blowup lies in the smooth locus of dimension `d` of the
+Nash blowup over `Spec R`. -/
+theorem preimage_smoothLocusOfDim_le_smoothLocusOfDim_nashBlowup :
+    nashBlowupHom R X d ⁻¹ᵁ smoothLocusOfDim R X d ≤
+      smoothLocusOfDim R (nashBlowup R X d) d := by
+  let V := smoothLocusOfDim R X d
+  have h : (nashBlowupHom R X d ∣_ V) ≫ (V.toScheme ↘ Spec (.of R)) =
+      (nashBlowupHom R X d ⁻¹ᵁ V).toScheme ↘ Spec (.of R) := by
+    rw [← Scheme.Opens.ι_comp_over, ← Scheme.Opens.ι_comp_over, morphismRestrict_ι_assoc,
+      HomIsOver.comp_over]
+  rw [← smoothOfRelativeDimension_iff_le_smoothLocusOfDim, ← h,
+    MorphismProperty.cancel_left_of_respectsIso (@SmoothOfRelativeDimension d)]
+  infer_instance
+
+end Noetherian
+
 section Field
 
 variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
@@ -224,17 +270,12 @@ theorem witness_nashBlowupHom :
   rw [← smoothLocusOfDim_eq_smoothLocus hd] at hX ⊢
   exact Scheme.Modules.witness_nashModificationToBase _ _ _ _ _ hX
 
-/-- **The Nash blowup is a modification** for `X` pure of dimension `d` over a field with dense
-smooth locus. -/
-theorem isModification_nashBlowupHom : IsModification (nashBlowupHom k X d) :=
-  .of_witness _ (witness_nashBlowupHom k hd hX)
-
 /-- For `X` pure of dimension `d` over a field with dense smooth locus, the projection `ν` maps the
 irreducible components of the Nash blowup bijectively onto those of `X`. -/
 theorem bijOn_image_irreducibleComponents_nashBlowupHom :
     Set.BijOn (fun Z ↦ nashBlowupHom k X d '' Z) (irreducibleComponents (nashBlowup k X d))
       (irreducibleComponents X) :=
-  have := isModification_nashBlowupHom k hd hX
+  have := isModification_nashBlowupHom (dense_smoothLocusOfDim_iff.mpr ⟨hd, hX⟩)
   have := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
   IsModification.bijOn_image_irreducibleComponents _
 

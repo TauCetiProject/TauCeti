@@ -13,17 +13,20 @@ import TauCeti.AlgebraicGeometry.VectorBundle.Dual.Length
 /-!
 # The degree of the dual of a vector bundle on a curve
 
-On a proper integral curve `X` over a field `k`, possibly singular, the dual
-`E^∨ = 𝓗om(E, 𝒪_X)` of a vector bundle `E` of constant rank `r` has degree
+On a proper scheme `X` of dimension at most one over a field `k`, possibly singular, reducible or
+nonreduced, the dual `E^∨ = 𝓗om(E, 𝒪_X)` of a vector bundle `E` of constant rank `r` has degree
 
   `deg E^∨ = -deg E`,
 
 where `deg E = χ(X, E) - r · χ(X, 𝒪_X)` is `FiniteLocallyFreeSheaf.FixedRank.vectorBundleDegree`.
 
-The proof compares both sides along monomorphisms. Let `φ : E ⟶ F` be a monomorphism of vector
-bundles of the same rank. Its dual `φ^∨ : F^∨ ⟶ E^∨` is again a monomorphism
-(`FiniteLocallyFreeSheaf.mono_pre_hom_app`), and when the cokernel of `φ` has finite support the
-cokernels of `φ` and `φ^∨` have the same Euler characteristic
+The dual commutes with restriction to a closed subscheme (`FiniteLocallyFreeSheaf.pullbackDualIso`),
+and degrees on `X` are determined on its integral closed curves
+(`FiniteLocallyFreeSheaf.FixedRank.vectorBundleDegree_eq_mul_of_forall_isCurveOver`), so it suffices
+to treat a proper integral curve `X`. There the proof compares both sides along monomorphisms.
+Let `φ : E ⟶ F` be a monomorphism of vector bundles of the same rank. Its dual
+`φ^∨ : F^∨ ⟶ E^∨` is again a monomorphism (`FiniteLocallyFreeSheaf.mono_pre_hom_app`), and when the
+cokernel of `φ` has finite support the cokernels of `φ` and `φ^∨` have the same Euler characteristic
 (`FiniteLocallyFreeSheaf.eulerCharBelow_cokernel_pre_hom_app`, proved in
 `TauCeti.AlgebraicGeometry.VectorBundle.Dual.Length` by comparing the stalk of `φ^∨` with the
 transpose of the stalk of `φ`). So along `φ` the degree of `E` rises by as much as the degree of
@@ -39,7 +42,9 @@ degree zero.
   proper integral curve, `deg E^∨ = deg F^∨ + χ(X, F ⧸ E)` for a monomorphism `E ⟶ F` of vector
   bundles of the same rank;
 * `FiniteLocallyFreeSheaf.FixedRank.vectorBundleDegree_dual`: `deg E^∨ = -deg E` on a proper
-  integral curve.
+  integral curve;
+* `FiniteLocallyFreeSheaf.FixedRank.vectorBundleDegree_dual_of_topologicalKrullDim_le_one`:
+  `deg E^∨ = -deg E` on a proper scheme of dimension at most one.
 
 ## References
 
@@ -118,6 +123,20 @@ theorem vectorBundleDegree_dual [X.IsCurveOver k] (E : FixedRank X r) :
   rw [vectorBundleDegree_free, vectorBundleDegree_congr k e, vectorBundleDegree_free,
     add_zero] at h
   linear_combination h
+
+/-- **The degree of the dual of a vector bundle** on a proper scheme `X` of dimension at most one
+over `k`, possibly reducible or nonreduced: `deg E^∨ = -deg E` for a vector bundle `E` of constant
+rank. -/
+theorem vectorBundleDegree_dual_of_topologicalKrullDim_le_one [IsProper (X ↘ Spec (.of k))]
+    (hX : topologicalKrullDim X ≤ 1) (E : FixedRank X r) :
+    vectorBundleDegree k E.dual = -vectorBundleDegree k E := by
+  rw [neg_eq_neg_one_mul]
+  refine vectorBundleDegree_eq_mul_of_forall_isCurveOver k hX E.dual E (-1) fun C _ _ i _ _ ↦ ?_
+  rw [← neg_eq_neg_one_mul, ← vectorBundleDegree_dual k ((pullback i).obj E)]
+  -- `i^* (E^∨) ≅ (i^* E)^∨`.
+  exact vectorBundleDegree_congr k (eqToIso (by simp) ≪≫
+    (Scheme.Modules.isFiniteLocallyFree C).ι.mapIso
+      (FiniteLocallyFreeSheaf.pullbackDualIso i E.obj) ≪≫ eqToIso (by simp))
 
 end FiniteLocallyFreeSheaf.FixedRank
 

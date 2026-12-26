@@ -81,6 +81,12 @@ theorem initialSegment_def (x : ℕ → A) (n : ℕ) :
 @[simp] lemma length_initialSegment (x : ℕ → A) (n : ℕ) : (initialSegment x n).length = n := by
   simp [initialSegment]
 
+/-- Indexing into an initial segment returns the corresponding coordinate of the sequence. -/
+@[simp]
+theorem getElem_initialSegment (x : ℕ → A) (n : ℕ) {i : ℕ} (h : i < (initialSegment x n).length) :
+    (initialSegment x n)[i] = x i := by
+  simp [initialSegment]
+
 /-- Passing from length `n` to length `n + 1` appends the next coordinate. -/
 lemma initialSegment_succ (x : ℕ → A) (n : ℕ) :
     initialSegment x (n + 1) = initialSegment x n ++ [x n] := by
@@ -105,6 +111,13 @@ def IsBranch (T : tree A) (x : ℕ → A) : Prop :=
 /-- Unfolding lemma for `Descriptive.Tree.IsBranch`. -/
 theorem isBranch_iff {x : ℕ → A} : IsBranch T x ↔ ∀ n, initialSegment x n ∈ T :=
   Iff.rfl
+
+/-- A tree with an infinite branch is infinite. -/
+theorem IsBranch.infinite {x : ℕ → A} (hx : IsBranch T x) : (T : Set (List A)).Infinite :=
+  Set.infinite_of_injective_forall_mem
+    (f := initialSegment x)
+    (fun _ _ h => by simpa using congrArg List.length h)
+    hx
 
 /-- The body of a tree is the set of all its infinite branches. -/
 def body (T : tree A) : Set (ℕ → A) :=

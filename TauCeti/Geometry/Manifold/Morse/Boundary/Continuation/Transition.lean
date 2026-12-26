@@ -93,7 +93,8 @@ this form the transversality condition for continuations is the transversality o
 * `TauCeti.IsContinuationField.eventually_morseContinuationCoeff_eq_ncard_inter_preimage`: the
   continuation coefficients count the points of `W^u(p) ∩ φ_{a, b}⁻¹ (W^s(q))` modulo two.
 * `TauCeti.continuationTransition`: the transition map `φ_{a, b}` of a smooth field on `M × ℝ`,
-  as a smooth diffeomorphism of `M`.
+  as a smooth diffeomorphism of `M`; `TauCeti.contMDiff_continuationTransition` states that it is
+  jointly smooth in `a`, `b` and the point.
 * `TauCeti.IsContinuationField.eventually_continuationTransition_apply_eq_flow`: moving the
   endpoints `a` and `b` further out composes the transition map with the flows of `X₀` and `X₁`.
 * `TauCeti.contMDiff_uncurry_timeDependentFlowOf_continuationSpaceField`: on a compact manifold
@@ -561,6 +562,25 @@ theorem continuationTransition_symm_apply (a b : ℝ) (x : M) :
     (continuationTransition C hVs a b).symm x =
       timeDependentFlowOf (continuationSpaceField C V) b a x :=
   timeDependentFlowDiffeomorph_symm_apply _ _ _ a b x
+
+/-- The transition diffeomorphism from a time to itself is the identity. -/
+@[simp]
+theorem continuationTransition_self (a : ℝ) :
+    continuationTransition C hVs a a = Diffeomorph.refl 𝓘(ℝ, E) M ∞ :=
+  Diffeomorph.ext fun x ↦ by
+    rw [coe_continuationTransition, timeDependentFlowOf_self, Diffeomorph.coe_refl, id]
+
+variable (C) in
+/-- **The transition diffeomorphisms depend smoothly on their endpoints**: the point `φ_{a, b} x` is
+jointly smooth in the times `a` and `b` and the point `x`. -/
+theorem contMDiff_continuationTransition :
+    ContMDiff ((𝓘(ℝ).prod 𝓘(ℝ)).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) ∞
+      fun p : (ℝ × ℝ) × M ↦ continuationTransition C hVs p.1.1 p.1.2 p.2 := by
+  simp only [coe_continuationTransition]
+  have hY := contMDiff_continuationSpaceField (C := C) hVs
+  exact contMDiff_timeDependentFlowOf (n := ⊤)
+    (isCompleteVectorField_timeDependentSuspensionField_of_compactSpace (hY.of_le (by simp)))
+    le_top hY
 
 end TransitionDiffeomorph
 

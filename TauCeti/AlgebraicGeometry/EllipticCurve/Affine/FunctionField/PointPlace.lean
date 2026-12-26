@@ -52,6 +52,9 @@ the normalized adic place of the maximal ideal `(X - x, Y - y)`.
 * `WeierstrassCurve.Affine.setOf_exists_notMem_integers_eq_singleton_infinity`: the same fact as an
   equality of sets.
 * `TauCeti.Place.degree_infinity`: the place at infinity has degree one.
+* `WeierstrassCurve.Affine.valuation_pointEquivDegreeOnePlace_some_sub_lt_one`: the value at a
+  rational point of a quotient of polynomials in `x` and `y` whose denominator does not vanish
+  there.
 * `WeierstrassCurve.Affine.coeff_ofPoint_pointEquivDegreeOnePlace`: the coefficient of the divisor
   `(P)` at the place of `R`, for points `P` and `R`.
 
@@ -362,6 +365,19 @@ theorem coe_pointEquivDegreeOnePlace_some {x y : F} (h : W.Nonsingular x y) :
     (pointEquivDegreeOnePlace W (.some x y h)).val =
       Place.ofPrime F W.FunctionField (CoordinateRing.pointPlace h.left) :=
   coe_pointEquivDegreeOnePlace_mk W h.left
+
+/-- **The value of a function at a rational point.** If `z = p(x, y) / q(x, y)` and `q` does not
+vanish at the point `(a, b)`, then `z` takes there the value `c` with `p(a, b) = c q(a, b)`:
+`z - c` vanishes at the place of `(a, b)`. -/
+theorem valuation_pointEquivDegreeOnePlace_some_sub_lt_one {a b : F} (h : W.Nonsingular a b)
+    {z : W.FunctionField} (p q : F[X][Y])
+    (hz : z = algebraMap W.CoordinateRing W.FunctionField (CoordinateRing.mk W p) /
+      algebraMap W.CoordinateRing W.FunctionField (CoordinateRing.mk W q))
+    (hq : q.evalEval a b ≠ 0) {c : F} (hc : p.evalEval a b = c * q.evalEval a b) :
+    (pointEquivDegreeOnePlace W (.some a b h)).val.valuation
+      (z - algebraMap F W.FunctionField c) < 1 := by
+  rw [coe_pointEquivDegreeOnePlace_some, Place.valuation_ofPrime, hz, ← (div_eq_iff hq).2 hc]
+  exact CoordinateRing.valuation_pointPlace_div_sub_lt_one _ h.left hq
 
 /-- The coefficient of the divisor `(P)` at the place of a point `R` is `1` if `R = P` and `0`
 otherwise. -/

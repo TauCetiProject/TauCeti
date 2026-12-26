@@ -1,0 +1,124 @@
+/-
+Copyright (c) 2026 Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Probability.PointProcess.Poisson.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.Analysis.SpecialFunctions.Exp
+import TauCeti.Probability.PointProcess.Poisson.ComplexMGF
+import TauCeti.Probability.PointProcess.Poisson.Dichotomy
+import TauCeti.MeasureTheory.Integral.Exp.TruncatedIntegrand
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.TruncatedIntegral
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.DominatedApproximation
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
+
+/-!
+# The characteristic functional of a Poisson random measure
+
+Let `N` be a Poisson random measure with intensity `Λ` on a measurable space `X`, and let
+`f : X → ℝ` satisfy `∫ min (|f|, 1) dΛ < ∞`, the condition under which `f` is almost surely
+integrable against `N`. Then
+
+`𝔼 exp (i ∫ f dN) = exp (∫ (exp (i f) - 1) dΛ)`,
+
+where the integrand on the right is integrable because `|exp (i y) - 1| ≤ 2 min (|y|, 1)`. No
+σ-finiteness of `Λ` is assumed. Applied to `u f` for real `u`, this is the characteristic
+function of `∫ f dN`. When `f` is also `Λ`-integrable, multiplying by `exp (-i ∫ f dΛ)` gives the
+characteristic function of the compensated integral `∫ f dN - ∫ f dΛ`. For the jumps of a Lévy
+process this covers jumps of size in `(ε, 1]` for each `ε > 0`; the full compensated sum of the
+small jumps needs a further limit `ε → 0`.
+
+## Main results
+
+* `TauCeti.Probability.IsPoissonRandomMeasure.integral_cexp_integral`: the characteristic
+  functional `𝔼 exp (i ∫ f dN) = exp (∫ (exp (i f) - 1) dΛ)`.
+
+## Implementation notes
+
+A strongly measurable `f` with `∫ min (|f|, 1) dΛ < ∞` is finitely strongly measurable for `Λ`
+(`MeasureTheory.StronglyMeasurable.finStronglyMeasurable_of_lintegral_min_eNorm_one_lt_top`), so
+it has simple approximants `sₖ` with support of finite intensity, converging pointwise to `f` with
+`|sₖ| ≤ |f|` (`MeasureTheory.FinStronglyMeasurable.exists_simpleFunc_norm_le`). Being simple,
+they are bounded, so the finite-window formula `IsPoissonRandomMeasure.complexMGF_integral`
+applies to them. Since `f` is almost surely integrable against `N`
+(`IsPoissonRandomMeasure.integrable_dichotomy`), the left sides converge by dominated convergence
+twice, and the exponents on the right converge with the integrable bound `2 min (|f|, 1)`.
+
+## References
+
+* G. Last and M. Penrose, *Lectures on the Poisson Process*, Cambridge University Press, 2018,
+  Theorem 3.9 (the nonnegative analogue, the Laplace functional) and Proposition 12.1 (the
+  integrability condition).
+-/
+
+public section
+
+open Function MeasureTheory ProbabilityTheory Filter Complex
+open scoped ENNReal Topology
+
+namespace TauCeti.Probability
+
+variable {Ω X : Type*} [MeasurableSpace Ω] [MeasurableSpace X] {P : Measure Ω} {N : Ω → Measure X}
+  {Λ : Measure X} {f : X → ℝ}
+
+/-- The characteristic functional for a strongly measurable integrand. -/
+private theorem IsPoissonRandomMeasure.integral_cexp_integral_of_stronglyMeasurable
+    (h : IsPoissonRandomMeasure P N Λ) (hf : StronglyMeasurable f)
+    (hfin : ∫⁻ x, min ‖f x‖ₑ 1 ∂Λ < ∞) :
+    ∫ ω, cexp (I * ∫ x, f x ∂N ω) ∂P = cexp (∫ x, (cexp (I * f x) - 1) ∂Λ) := by
+  have := h.isProbabilityMeasure
+  -- Simple approximants of `f` with support of finite intensity, dominated by `|f|`.
+  obtain ⟨s, hsupp, hnorm, hlim⟩ :=
+    (hf.finStronglyMeasurable_of_lintegral_min_eNorm_one_lt_top hfin).exists_simpleFunc_norm_le
+  -- The finite-window formula holds for each approximant.
+  have hk (k : ℕ) : ∫ ω, cexp (I * ∫ x, s k x ∂N ω) ∂P =
+      cexp (∫ x, (cexp (I * s k x) - 1) ∂Λ) := by
+    obtain ⟨C, hC⟩ := (s k).exists_forall_norm_le
+    have := h.complexMGF_integral (s k).measurable hC (hsupp k) I
+    rwa [complexMGF] at this
+  -- The left sides converge: almost surely `f` is integrable against `N ω`, and then
+  -- `∫ sₖ dN → ∫ f dN` by dominated convergence against `N ω`.
+  have hleft : Tendsto (fun k ↦ ∫ ω, cexp (I * ∫ x, s k x ∂N ω) ∂P) atTop
+      (𝓝 (∫ ω, cexp (I * ∫ x, f x ∂N ω) ∂P)) := by
+    refine tendsto_integral_of_dominated_convergence (fun _ ↦ 1)
+      (fun k ↦ h.aestronglyMeasurable_cexp_mul_integral (s k).measurable I)
+      (integrable_const 1) (fun k ↦ .of_forall fun ω ↦ (norm_exp_I_mul_ofReal _).le) ?_
+    filter_upwards [(h.integrable_dichotomy hf.aestronglyMeasurable).1 hfin] with ω hω
+    exact ((continuous_ofReal.tendsto _).const_mul I).cexp.comp
+      (tendsto_integral_of_dominated_convergence (fun x ↦ ‖f x‖)
+        (fun k ↦ (s k).aestronglyMeasurable) hω.norm
+        (fun k ↦ .of_forall (hnorm k)) (.of_forall hlim))
+  refine tendsto_nhds_unique hleft ?_
+  simp_rw [hk]
+  exact (continuous_exp.tendsto _).comp
+    (MeasureTheory.tendsto_integral_cexp_I_mul_sub_one (fun k ↦ (s k).aestronglyMeasurable)
+      hfin (fun k ↦ .of_forall (hnorm k)) (.of_forall hlim))
+
+/-- **The characteristic functional of a Poisson random measure.** For a Poisson random measure
+`N` with intensity `Λ` and an almost everywhere strongly measurable `f : X → ℝ` with
+`∫ min (‖f‖, 1) dΛ < ∞`, `𝔼 exp (i ∫ f dN) = exp (∫ (exp (i f) - 1) dΛ)`. The integrand on the
+right is integrable (`MeasureTheory.AEStronglyMeasurable.integrable_cexp_I_mul_sub_one`). No
+σ-finiteness of `Λ` is needed. -/
+theorem IsPoissonRandomMeasure.integral_cexp_integral (h : IsPoissonRandomMeasure P N Λ)
+    (hf : AEStronglyMeasurable f Λ) (hfin : ∫⁻ x, min ‖f x‖ₑ 1 ∂Λ < ∞) :
+    ∫ ω, cexp (I * ∫ x, f x ∂N ω) ∂P = cexp (∫ x, (cexp (I * f x) - 1) ∂Λ) := by
+  obtain ⟨g, hg, hfg⟩ := hf
+  have hfin' : ∫⁻ x, min ‖g x‖ₑ 1 ∂Λ < ∞ :=
+    (lintegral_congr_ae (hfg.mono fun x (hx : f x = g x) ↦ by simp only [hx])).symm.trans_lt hfin
+  -- Almost surely `f` and its strongly measurable modification `g` agree `N ω`-almost
+  -- everywhere, as `Λ` is the intensity of `N`.
+  have hN : ∀ᵐ ω ∂P, ∫ x, f x ∂N ω = ∫ x, g x ∂N ω :=
+    (h.ae_eq_zero (ae_iff.mp hfg)).mono fun ω hω ↦ integral_congr_ae (ae_iff.mpr hω)
+  calc ∫ ω, cexp (I * ∫ x, f x ∂N ω) ∂P = ∫ ω, cexp (I * ∫ x, g x ∂N ω) ∂P :=
+        integral_congr_ae (hN.mono fun ω hω ↦ by simp only [hω])
+    _ = cexp (∫ x, (cexp (I * g x) - 1) ∂Λ) :=
+        h.integral_cexp_integral_of_stronglyMeasurable hg hfin'
+    _ = cexp (∫ x, (cexp (I * f x) - 1) ∂Λ) := by
+        congr 1
+        exact integral_congr_ae (hfg.mono fun x (hx : f x = g x) ↦ by simp only [hx])
+
+end TauCeti.Probability

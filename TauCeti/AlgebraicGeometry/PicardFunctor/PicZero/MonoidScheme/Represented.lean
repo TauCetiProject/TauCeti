@@ -175,6 +175,21 @@ theorem mk_pullback_rigidifiedPicardZeroUniversalBundle_of_pointed {X : Scheme.{
   rw [← rigidifiedPicardFunctorPullback_app_mk hx₀ (η[G].w.trans Over.tensorUnit_hom)
     g hg (op P), hP.mk_rigidifiedPicardZeroUniversalBundle]
 
+/-- If pulling the universal bundle back along `a` recovers `L` as a rigidified line bundle,
+then a parameter `d` recovers `L` exactly when `d = a`. -/
+theorem eq_iff_nonempty_rigidifiedIso_pullback_rigidifiedPicardZeroUniversalBundle
+    {T : Over S} {L : RigidifiedLineBundle (baseChangeSection G.hom η[G].left
+      (η[G].w.trans Over.tensorUnit_hom) T)} {a : T ⟶ P}
+    (ha : Nonempty (RigidifiedIso (RigidifiedLineBundle.pullback
+      (baseChangeSection_comp_pullback_map G.hom η[G].left _ a)
+      hP.rigidifiedPicardZeroUniversalBundle) L)) (d : T ⟶ P) :
+    d = a ↔ Nonempty (RigidifiedIso (RigidifiedLineBundle.pullback
+      (baseChangeSection_comp_pullback_map G.hom η[G].left _ d)
+      hP.rigidifiedPicardZeroUniversalBundle) L) :=
+  hP.eq_iff_nonempty_rigidifiedIso_pullback_universalRigidifiedLineBundle
+    (Functor.whiskerRight (rigidifiedPicardZeroFunctorι G) (forget CommGrpCat))
+    (rigidifiedPicardZeroFunctorι_app_injective G (op T)) ha d
+
 variable (hQ : (rigidifiedPicardZeroFunctor H ⋙ forget CommGrpCat).RepresentableBy Q)
   (f : G ⟶ H) [IsMonHom f]
 

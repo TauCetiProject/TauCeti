@@ -9,7 +9,11 @@ public import TauCeti.Combinatorics.Young.Interlacing
 public import TauCeti.Combinatorics.Young.SkewTableau.Basic
 
 /-!
-# Skew tableaux in one letter
+# Skew tableaux in one letter and horizontal strips
+
+In a skew tableau the cells carrying a given letter `d` form a horizontal strip: they lie between
+the split shapes at `d` and at `d + 1`, and the first interlaces the second
+(`TauCeti.SkewSemistandardYoungTableau.interlacedBy_splitShape`).
 
 A skew tableau of shape `outer / inner` in the single letter `0` exists exactly when
 `outer / inner` is a horizontal strip, that is when `inner` interlaces `outer`
@@ -22,6 +26,8 @@ strip.
 
 ## Main results
 
+* `TauCeti.SkewSemistandardYoungTableau.interlacedBy_splitShape`: consecutive split shapes of a
+  skew tableau interlace.
 * `TauCeti.BoundedSkewSSYT.nonempty_one_iff`, `TauCeti.BoundedSkewSSYT.card_one`: the skew
   tableaux in one letter are the horizontal strips, each with exactly one filling.
 
@@ -36,9 +42,24 @@ public section
 
 namespace TauCeti
 
-namespace BoundedSkewSSYT
-
 variable {inner outer : YoungDiagram}
+
+/-- **The cells carrying one letter form a horizontal strip**: the split shape at `d` of a skew
+tableau interlaces the split shape at `d + 1`, because the entries increase strictly down each
+column. -/
+theorem SkewSemistandardYoungTableau.interlacedBy_splitShape
+    (T : SkewSemistandardYoungTableau inner outer) (d : ℕ) :
+    (T.splitShape (d + 1)).InterlacedBy (T.splitShape d) := by
+  refine YoungDiagram.interlacedBy_iff_le_and_forall_mem.mpr
+    ⟨T.monotone_splitShape d.le_succ, fun i j hc => ?_⟩
+  obtain ⟨hout, h⟩ := mem_splitShape.mp hc
+  refine mem_splitShape.mpr ⟨outer.up_left_mem i.le_succ le_rfl hout,
+    or_iff_not_imp_left.mpr fun hin => ?_⟩
+  have hlt := T.col_strict (Nat.lt_add_one i) hin hout
+  have := h.resolve_left fun h' => hin (inner.up_left_mem i.le_succ le_rfl h')
+  omega
+
+namespace BoundedSkewSSYT
 
 /-- In a single letter every entry of a skew tableau is `0`. -/
 @[simp]
@@ -57,21 +78,15 @@ strictness forbids two skew cells in one column, and conversely the all-zero fil
 horizontal strip is a tableau. -/
 theorem nonempty_one_iff :
     Nonempty (BoundedSkewSSYT 1 inner outer) ↔ YoungDiagram.InterlacedBy outer inner := by
-  refine ⟨fun ⟨T⟩ => YoungDiagram.interlacedBy_iff.mpr fun i =>
-    ⟨_root_.YoungDiagram.le_rowLen_iff_forall_mem.mpr fun j hj => ?_,
-      _root_.YoungDiagram.rowLen_le_of_le T.val.le i⟩, fun h => ⟨⟨{
-        entry := fun _ _ => 0
-        le := h.le
-        row_weak' := fun _ _ _ => le_rfl
-        col_strict' := fun hi hn hc => absurd (h.mem_of_lt hi hc) hn
-        zeros_inner' := fun _ => rfl
-        zeros' := fun _ => rfl }, fun _ _ _ => Nat.zero_lt_one⟩⟩⟩
-  -- A skew cell above a cell of `outer` would make the column strictly increase from `0` to `0`.
-  by_contra hi
-  have hlt := T.val.col_strict (Nat.lt_succ_self i) hi
-    (_root_.YoungDiagram.mem_iff_lt_rowLen.mpr hj)
-  rw [val_apply_eq_zero, val_apply_eq_zero] at hlt
-  exact lt_irrefl 0 hlt
+  refine ⟨fun ⟨T⟩ => ?_, fun h => ⟨⟨{
+    entry := fun _ _ => 0
+    le := h.le
+    row_weak' := fun _ _ _ => le_rfl
+    col_strict' := fun hi hn hc => absurd (h.mem_of_lt hi hc) hn
+    zeros_inner' := fun _ => rfl
+    zeros' := fun _ => rfl }, fun _ _ _ => Nat.zero_lt_one⟩⟩⟩
+  simpa only [zero_add, T.splitShape_eq_outer le_rfl, T.val.splitShape_zero]
+    using T.val.interlacedBy_splitShape 0
 
 open scoped Classical in
 /-- **Counting skew tableaux in one letter**: there is exactly one when `inner` interlaces

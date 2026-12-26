@@ -21,7 +21,9 @@ under lower or upper bounds on `(-∞, t]` or `(-∞, T]`. All these identities 
 the fallback cases match and no càdlàg hypothesis is required. Precomposition by an order
 isomorphism also preserves both one-sided limits, without any separation hypothesis on the target.
 The file also computes limits from the left of functions stopped at a constant and the left limit of
-a step function at its jump, when the jump time is not isolated on the left.
+a step function at its jump, when the jump time is not isolated on the left, and shows that `f ∘ g`
+has a left limit at `t` when `g` is monotone, tends to `a` at `t` from the left with `g s ≤ a` for
+`s < t`, and `f` has a left limit at `a`.
 
 ## Main results
 
@@ -41,6 +43,8 @@ a step function at its jump, when the jump time is not isolated on the left.
   strict left limit also converges from the right to the same limit.
 * `Filter.Tendsto.comp_min_const_nhdsLT`: the limit from the left of a function stopped at a
   constant.
+* `Monotone.exists_tendsto_comp_nhdsLT`: if `g` is monotone with `g s → a` as `s ↑ t` and
+  `g s ≤ a` for `s < t`, and `f` has a left limit at `a`, then `f ∘ g` has a left limit at `t`.
 * `TauCeti.leftLim_ite_le`: the left limit of a step function at its jump is the value before it.
 * `TauCeti.leftLim_congr`: the strict left limit at `t` reads the function on `(-∞, t]` only.
 * `TauCeti.le_leftLim_of_eventually_le`: a lower bound on `(-∞, t]` near `t` is preserved by
@@ -245,6 +249,24 @@ theorem Filter.Tendsto.comp_min_const_nhdsLT {X Y : Type*} [LinearOrder X] [Topo
   · refine tendsto_const_nhds.congr' ?_
     filter_upwards [Ioo_mem_nhdsLT (lt_of_not_ge htu)] with s hs
     rw [min_eq_right hs.1.le]
+
+/-- Let `g` be monotone with `g s → a` as `s ↑ t` and `g s ≤ a` for `s < t`. If `f` has a left limit
+at `a`, then `f ∘ g` has a left limit at `t`. -/
+theorem Monotone.exists_tendsto_comp_nhdsLT {α β Y : Type*} [LinearOrder α] [TopologicalSpace α]
+    [ClosedIicTopology α] [PartialOrder β] [TopologicalSpace β] [TopologicalSpace Y]
+    {f : β → Y} {g : α → β} (hg : Monotone g) {t : α} {a : β} (hga : Tendsto g (𝓝[<] t) (𝓝 a))
+    (hle : ∀ s < t, g s ≤ a) (hf : ∃ l, Tendsto f (𝓝[<] a) (𝓝 l)) :
+    ∃ l, Tendsto (f ∘ g) (𝓝[<] t) (𝓝 l) := by
+  by_cases h : ∃ s < t, g s = a
+  · -- `g` is constant just before `t`.
+    obtain ⟨s, hst, hs⟩ := h
+    refine ⟨f a, tendsto_const_nhds.congr' ?_⟩
+    filter_upwards [Ioo_mem_nhdsLT hst] with u hu
+    exact congrArg f ((hs ▸ hg hu.1.le).antisymm (hle u hu.2))
+  · push Not at h
+    obtain ⟨l, hl⟩ := hf
+    exact ⟨l, hl.comp (tendsto_nhdsWithin_iff.2 ⟨hga, eventually_nhdsWithin_of_forall fun s hs ↦
+      (hle s hs).lt_of_ne (h s hs)⟩)⟩
 
 /-- The left limit of a single step at its jump time is the value before the step. -/
 @[simp] theorem TauCeti.leftLim_ite_le {ι E : Type*} [LinearOrder ι] [TopologicalSpace ι]

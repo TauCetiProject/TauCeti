@@ -148,8 +148,7 @@ theorem map_resCoindToHom_comp_coindIso_hom {B : Rep.{u} k G} (f : res S.subtype
   rw [coindIso_hom, ← map_comp]
   -- The adjunct followed by the counit is `f` again.
   congr 1
-  exact ((resCoindAdjunction k S.subtype).homEquiv_counit _ _ _).symm.trans
-    ((resCoindHomEquiv.{u} S.subtype B A).toEquiv.symm_apply_apply f)
+  exact resMap_resCoindToHom_comp_counit S.subtype B A f
 
 /-- **Restriction through Shapiro's lemma.** For a `G`-representation `B`, the map induced by the
 unit `B ⟶ Coind_S^G Res_S B` of restriction–coinduction, followed by Shapiro's isomorphism, is

@@ -58,6 +58,8 @@ Grassmannians formalization.
   the ideal sheaf cut out by the transition conditions and its closed subscheme.
 * `TauCeti.AlgebraicGeometry.flagIncidence`, `TauCeti.AlgebraicGeometry.flagScheme`: the flag
   incidence ideal sheaf and the flag scheme.
+  `TauCeti.AlgebraicGeometry.flagSchemeIsoTransitionScheme` identifies it with the transition
+  scheme of the identity transitions.
 * `TauCeti.AlgebraicGeometry.GrassmannianFlag`: flags of Grassmannian points of an arbitrary
   module, that is, nested kernels whose finite projective quotients have prescribed ranks.
 * `TauCeti.AlgebraicGeometry.GrassmannianFlag.restrict`: select the steps indexed by a monotone
@@ -456,6 +458,13 @@ theorem flagScheme_def :
       (fun p ↦ p.val.2) (fun _ ↦ 1) := by
   rfl
 
+/-- The flag scheme over the base, identified with the transition scheme of the identity transitions
+from step `i` to step `j` for all `i < j`. -/
+noncomputable def flagSchemeIsoTransitionScheme :
+    flagScheme R M q ≅ transitionScheme R M q
+      (fun p : {p : Fin n × Fin n // p.1 < p.2} ↦ p.val.1) (fun p ↦ p.val.2) (fun _ ↦ 1) :=
+  Iso.refl _
+
 /-- The closed immersion of the flag scheme into the product of its Grassmannians. -/
 noncomputable def flagSchemeι : flagScheme R M q ⟶ flagGrassmannianProduct R M q :=
   transitionSchemeι R M q (fun p : {p : Fin n × Fin n // p.1 < p.2} ↦ p.val.1) (fun p ↦ p.val.2)
@@ -479,6 +488,24 @@ noncomputable def flagSchemeπ (i : Fin n) :
 theorem flagSchemeι_comp_flagGrassmannianProductπ (i : Fin n) :
     (flagSchemeι R M q).left ≫ flagGrassmannianProductπ R M q i = flagSchemeπ R M q i :=
   (rfl)
+
+/-- The identification with a transition scheme respects the steps. -/
+@[reassoc (attr := simp)]
+theorem flagSchemeIsoTransitionScheme_hom_left_π (i : Fin n) :
+    (flagSchemeIsoTransitionScheme R M q).hom.left ≫ transitionSchemeπ R M q _ _ _ i =
+      flagSchemeπ R M q i :=
+  -- By definition, `flagScheme` is this transition scheme (`flagScheme_def`), `flagSchemeι` is its
+  -- closed immersion, and the identification is `Iso.refl`. So the two projections are the same
+  -- composite, and the equation is `𝟙 _ ≫ _ = _`.
+  Category.id_comp _
+
+/-- The inverse of the identification with a transition scheme respects the steps. -/
+@[reassoc (attr := simp)]
+theorem flagSchemeIsoTransitionScheme_inv_left_π (i : Fin n) :
+    (flagSchemeIsoTransitionScheme R M q).inv.left ≫ flagSchemeπ R M q i =
+      transitionSchemeπ R M q _ _ _ i := by
+  rw [← flagSchemeIsoTransitionScheme_hom_left_π, ← Over.comp_left_assoc, Iso.inv_hom_id,
+    Over.id_left, Category.id_comp]
 
 @[reassoc (attr := simp)]
 theorem flagSchemeπ_toSpec (i : Fin n) :
