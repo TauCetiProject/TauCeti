@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Stable.LevyMeasure.Basic
+import TauCeti.Topology.Algebra.Order.Field
 
 /-!
 # Tail constants of stable Lévy measures
@@ -27,6 +28,10 @@ The constant `Gamma α * sin (π * α / 2) / π` is `TauCeti.Probability.stableT
 `1 / π` for `α = 1`. For the image of the intensity under `x ↦ s x`, `s > 0`, both tail masses are
 multiplied by `s ^ α`.
 
+These constants determine the range of the skewness: if `x ^ α P(A x)` and `x ^ α P(B x)` tend to
+`stableTailConstant α * s ^ α * (1 + β)` and `stableTailConstant α * s ^ α * (1 - β)`, with `s > 0`,
+then `|β| ≤ 1` (`TauCeti.Probability.abs_le_one_of_tendsto_tails`).
+
 ## References
 
 * J. P. Nolan, *Univariate Stable Distributions: Models for Heavy Tailed Data*, Springer,
@@ -38,7 +43,7 @@ public section
 noncomputable section
 
 open Filter MeasureTheory Real Set
-open scoped ENNReal Topology
+open scoped ENNReal NNReal Topology
 
 namespace TauCeti.Probability
 
@@ -64,6 +69,22 @@ theorem stableTailConstant_pos (hα : α ∈ Ioo 0 2) : 0 < stableTailConstant �
 @[simp]
 theorem stableTailConstant_one : stableTailConstant 1 = π⁻¹ := by
   simp [stableTailConstant_def]
+
+/-- If `x ^ α P(A x) → C_α s ^ α (1 + β)` and `x ^ α P(B x) → C_α s ^ α (1 - β)` as `x → ∞`, where
+`0 < α < 2`, `s > 0` and `C_α = stableTailConstant α`, then `|β| ≤ 1`. In the applications `A x` and
+`B x` are the events `x < Y` and `Y < -x` for a random variable `Y`. -/
+theorem abs_le_one_of_tendsto_tails {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    {A B : ℝ → Set Ω} {s : ℝ≥0} (hα : α ∈ Ioo 0 2) (hs : 0 < s)
+    (hright : Tendsto (fun x : ℝ ↦ x ^ α * P.real (A x)) atTop
+      (𝓝 (stableTailConstant α * (s : ℝ) ^ α * (1 + β))))
+    (hleft : Tendsto (fun x : ℝ ↦ x ^ α * P.real (B x)) atTop
+      (𝓝 (stableTailConstant α * (s : ℝ) ^ α * (1 - β)))) : |β| ≤ 1 := by
+  have hnonneg (A : ℝ → Set Ω) : ∀ᶠ x : ℝ in atTop, 0 ≤ x ^ α * P.real (A x) := by
+    filter_upwards [eventually_ge_atTop 0] with x hx
+    positivity
+  exact abs_le_one_of_tendsto_mul_one_add_of_tendsto_mul_one_sub
+    (mul_pos (stableTailConstant_pos hα) (rpow_pos_of_pos (NNReal.coe_pos.2 hs) α))
+    (hnonneg A) (hnonneg B) hright hleft
 
 /-- The normalized right-tail mass of a stable Lévy measure is constant. -/
 theorem rpow_mul_toReal_stableLevyMeasure_Ioi (hα : α ∈ Ioo 0 2) (hβ : |β| ≤ 1)

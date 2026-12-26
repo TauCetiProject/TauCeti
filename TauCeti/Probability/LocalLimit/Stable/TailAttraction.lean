@@ -16,7 +16,6 @@ import TauCeti.Probability.Distributions.Stable.TailAttraction
 import TauCeti.Probability.LocalLimit.CharFun
 import TauCeti.Probability.LocalLimit.Norming
 import TauCeti.Probability.LocalLimit.Stable.CharFun
-import TauCeti.Topology.Algebra.Order.Field
 
 /-!
 # The lattice local limit theorem for power tails
@@ -74,19 +73,6 @@ open scoped NNReal Topology
 namespace ProbabilityTheory
 
 variable {α β m κ : ℝ} {s : ℝ≥0} {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-
-/-- The tail hypotheses of the local limit theorem force `|β| ≤ 1`. -/
-private theorem abs_le_one_of_tendsto_tails {A B : ℝ → Set Ω} (hα : α ∈ Ioo 0 2) (hs : 0 < s)
-    (hright : Tendsto (fun x : ℝ ↦ x ^ α * P.real (A x)) atTop
-      (𝓝 (stableTailConstant α * (s : ℝ) ^ α * (1 + β))))
-    (hleft : Tendsto (fun x : ℝ ↦ x ^ α * P.real (B x)) atTop
-      (𝓝 (stableTailConstant α * (s : ℝ) ^ α * (1 - β)))) : |β| ≤ 1 := by
-  have hnonneg (A : ℝ → Set Ω) : ∀ᶠ x : ℝ in atTop, 0 ≤ x ^ α * P.real (A x) := by
-    filter_upwards [eventually_ge_atTop 0] with x hx
-    positivity
-  exact abs_le_one_of_tendsto_mul_one_add_of_tendsto_mul_one_sub
-    (mul_pos (stableTailConstant_pos hα) (rpow_pos_of_pos (NNReal.coe_pos.2 hs) α))
-    (hnonneg A) (hnonneg B) hright hleft
 
 /-- **The lattice local limit theorem for power tails.** Let `X 0, X 1, …` be independent
 identically distributed integer random variables whose law has maximal span `d` on `c + dℤ`, with

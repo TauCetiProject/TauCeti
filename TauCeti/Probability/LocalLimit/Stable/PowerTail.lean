@@ -94,14 +94,7 @@ private theorem abs_le_one_and_tendsto_map_tails {Y : Ω → ℝ} (hY : AEMeasur
         (𝓝 (stableTailConstant α * (s : ℝ) ^ α * (1 + β))) ∧
       Tendsto (fun x : ℝ ↦ x ^ α * (P.map Y).real (Iio (-x))) atTop
         (𝓝 (stableTailConstant α * (s : ℝ) ^ α * (1 - β))) := by
-  have hK : 0 < stableTailConstant α * (s : ℝ) ^ α :=
-    mul_pos (stableTailConstant_pos hα) (rpow_pos_of_pos (NNReal.coe_pos.2 hs) α)
-  have hnn {A : ℝ → Set Ω} : ∀ᶠ x : ℝ in atTop, 0 ≤ x ^ α * P.real (A x) := by
-    filter_upwards [eventually_ge_atTop 0] with x hx
-    positivity
-  have h1 := nonneg_of_mul_nonneg_right (ge_of_tendsto hright hnn) hK
-  have h2 := nonneg_of_mul_nonneg_right (ge_of_tendsto hleft hnn) hK
-  refine ⟨abs_le.2 ⟨by linarith, by linarith⟩, ?_, ?_⟩
+  refine ⟨abs_le_one_of_tendsto_tails hα hs hright hleft, ?_, ?_⟩
   · simpa only [measureReal_lt_eq_map_real_Ioi hY] using hright
   · refine hleft.congr fun x ↦ ?_
     congr 1
