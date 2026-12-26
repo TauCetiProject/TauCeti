@@ -179,6 +179,13 @@ theorem strip_apply (α : ℝ≥0) (p : stripDomain) (v w : ℝ × ℝ) :
     strip α p v w = -(v.1 * w.1) + (1 + mulAbsRpow α (p : ℝ × ℝ).1) * (v.2 * w.2) :=
   (ofContDiffOn_apply ..).trans (stripForm_apply α p v w)
 
+/-- In the chart at any point, the metric `−dt² + (1 + t |t|^α) dx²` is `stripForm α` on the
+strip. -/
+@[simp]
+theorem chartMetric_strip (α : ℝ≥0) (a : stripDomain) {z : ℝ × ℝ} (hz : z ∈ stripDomain) :
+    (strip α).chartMetric a z = stripForm α z :=
+  chartMetric_ofContDiffOn _ _ _ _ _ a hz
+
 /-- **Check.** The metric `−dt² + (1 + t |t|^α) dx²` is Lorentzian. -/
 theorem isLorentzian_strip (α : ℝ≥0) : (strip α).IsLorentzian := by
   refine (isLorentzian_iff_signature _).2 fun p ↦ ?_

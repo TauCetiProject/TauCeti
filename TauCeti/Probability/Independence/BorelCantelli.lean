@@ -10,14 +10,26 @@ public import Mathlib.MeasureTheory.Measure.Real
 import Mathlib.Probability.BorelCantelli
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 import TauCeti.Probability.Independence.Basic
+import TauCeti.Probability.Independence.Process.PartialSums
 
 /-!
 # Borel–Cantelli for independent observations
 
 For independent observations, visits to prescribed measurable sets almost surely stop exactly
 when the visit probabilities are summable. The sets can vary with the index, as happens when
-truncating a series at a growing threshold. Almost everywhere measurable observations suffice
+truncating a series at a growing threshold. When the visit probabilities are not summable,
+almost surely infinitely many visits occur. Almost everywhere measurable observations suffice
 even on a probability space that is not complete.
+
+## Main results
+
+* `ProbabilityTheory.iIndepFun.ae_frequently_mem_of_not_summable`: the second Borel–Cantelli
+  lemma for independent, almost everywhere measurable observations;
+* `ProbabilityTheory.iIndepFun.ae_frequently_sum_sub_mem_of_not_summable`: the second
+  Borel–Cantelli lemma for the block sums of an independent family between consecutive members
+  of an increasing sequence of finite sets;
+* `ProbabilityTheory.iIndepFun.summable_measureReal_preimage_iff`: the visit probabilities are
+  summable if and only if almost surely only finitely many visits occur.
 -/
 
 public section
@@ -27,6 +39,45 @@ open scoped ENNReal
 
 namespace ProbabilityTheory
 
+/-- **The second Borel–Cantelli lemma for independent observations.** If the probabilities of
+the events `X i ∈ s i` are not summable, then almost surely infinitely many of them occur. -/
+theorem iIndepFun.ae_frequently_mem_of_not_summable {Ω : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} {β : ℕ → Type*} [∀ i, MeasurableSpace (β i)] {X : ∀ i, Ω → β i}
+    (hind : iIndepFun X μ) (hX : ∀ i, AEMeasurable (X i) μ)
+    {s : ∀ i, Set (β i)} (hs : ∀ i, MeasurableSet (s i))
+    (hsum : ¬Summable fun i ↦ μ.real (X i ⁻¹' s i)) :
+    ∀ᵐ ω ∂μ, ∃ᶠ i in atTop, X i ω ∈ s i := by
+  have := hind.isProbabilityMeasure
+  -- Apply the second lemma to genuine measurable events on the original space.
+  let Y (i : ℕ) := (hX i).mk (X i)
+  have heq (i : ℕ) : X i =ᵐ[μ] Y i := (hX i).ae_eq_mk
+  let A (i : ℕ) := Y i ⁻¹' s i
+  have hA (i : ℕ) : MeasurableSet (A i) := (hX i).measurable_mk (hs i)
+  have htop : ∑' i, μ (A i) = ∞ := by
+    by_contra hfin
+    exact hsum ((ENNReal.summable_toReal hfin).congr fun i ↦
+      measureReal_congr ((heq i).symm.preimage (s i)))
+  filter_upwards [(prob_compl_eq_zero_iff (MeasurableSet.measurableSet_limsup hA)).2
+      (measure_limsup_eq_one hA ((hind.congr heq).iIndepSet_preimage hs) htop) |> mem_ae_iff.2,
+    ae_all_iff.2 heq] with ω hω hxy
+  simpa only [A, Set.mem_preimage, hxy] using mem_limsup_iff_frequently_mem.1 hω
+
+/-- **The second Borel–Cantelli lemma for block sums.** Let `X` be an independent family and
+`S 0 ⊆ S 1 ⊆ …` finite sets of indices. If the probabilities that the block sums
+`∑ i ∈ S (j + 1), X i - ∑ i ∈ S j, X i` lie in `s j` are not summable, then almost surely
+infinitely many of these events occur. -/
+theorem iIndepFun.ae_frequently_sum_sub_mem_of_not_summable {ι Ω E : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace E] [AddCommGroup E] [MeasurableAdd₂ E] {μ : Measure Ω} {X : ι → Ω → E}
+    (hind : iIndepFun X μ) (hX : ∀ i, AEMeasurable (X i) μ) {S : ℕ → Finset ι} (hS : Monotone S)
+    {s : ℕ → Set E} (hs : ∀ j, MeasurableSet (s j))
+    (hsum : ¬Summable fun j ↦ μ.real {ω | ∑ i ∈ S (j + 1), X i ω - ∑ i ∈ S j, X i ω ∈ s j}) :
+    ∀ᵐ ω ∂μ, ∃ᶠ j in atTop, ∑ i ∈ S (j + 1), X i ω - ∑ i ∈ S j, X i ω ∈ s j := by
+  classical
+  refine ((hind.hasIndepIncrements_finsetSum hX hS).nat
+    monotone_id).ae_frequently_mem_of_not_summable (fun j ↦ ?_) hs hsum
+  simp_rw [id, ← Finset.sum_sdiff_eq_sub (hS j.le_succ)]
+  exact Finset.aemeasurable_fun_sum _ fun i _ ↦ hX i
+
 /-- **Borel–Cantelli for independent observations.** The probabilities of the events
 `X i ∈ s i` are summable if and only if almost surely only finitely many of them occur. -/
 theorem iIndepFun.summable_measureReal_preimage_iff {Ω : Type*} [MeasurableSpace Ω]
@@ -35,26 +86,11 @@ theorem iIndepFun.summable_measureReal_preimage_iff {Ω : Type*} [MeasurableSpac
     {s : ∀ i, Set (β i)} (hs : ∀ i, MeasurableSet (s i)) :
     (Summable fun i ↦ μ.real (X i ⁻¹' s i)) ↔ ∀ᵐ ω ∂μ, ∀ᶠ i in atTop, X i ω ∉ s i := by
   have := hind.isProbabilityMeasure
-  constructor
-  · intro h
-    exact TauCeti.MeasureTheory.ae_eventually_notMem_of_eventually_measureReal_le
-      (s := fun i ↦ X i ⁻¹' s i) h (Eventually.of_forall fun _ ↦ le_rfl)
-  intro h
-  -- Apply the second lemma to genuine measurable events on the original space.
-  let Y (i : ℕ) := (hX i).mk (X i)
-  have heq (i : ℕ) : X i =ᵐ[μ] Y i := (hX i).ae_eq_mk
-  let A (i : ℕ) := Y i ⁻¹' s i
-  have hA (i : ℕ) : MeasurableSet (A i) := (hX i).measurable_mk (hs i)
-  have hnull : μ (limsup A atTop) = 0 := by
-    apply measure_eq_zero_iff_ae_notMem.mpr
-    filter_upwards [h, ae_all_iff.2 heq] with ω hω hxy
-    rw [mem_limsup_iff_frequently_mem, not_frequently]
-    simpa only [A, Set.mem_preimage, hxy] using hω
-  have hfin : ∑' i, μ (A i) ≠ ∞ := by
-    intro htop
-    exact zero_ne_one (hnull.symm.trans
-      (measure_limsup_eq_one hA ((hind.congr heq).iIndepSet_preimage hs) htop))
-  refine (ENNReal.summable_toReal hfin).congr fun i ↦ ?_
-  exact measureReal_congr ((heq i).symm.preimage (s i))
+  refine ⟨fun h ↦ TauCeti.MeasureTheory.ae_eventually_notMem_of_eventually_measureReal_le
+    (s := fun i ↦ X i ⁻¹' s i) h (Eventually.of_forall fun _ ↦ le_rfl), fun h ↦ ?_⟩
+  by_contra hsum
+  obtain ⟨ω, hω, hω'⟩ := (h.and (hind.ae_frequently_mem_of_not_summable hX hs hsum)).exists
+  obtain ⟨i, hi, hi'⟩ := (hω.and_frequently hω').exists
+  exact hi hi'
 
 end ProbabilityTheory

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Set.Card
 public import Mathlib.Topology.Algebra.ConstMulAction
 public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 import Mathlib.Topology.Algebra.InfiniteSum.Basic
@@ -21,13 +22,37 @@ translates of a compact set meet the compact set `tsupport h`. Near each point o
 translates are nonzero, so the orbit sum `x ↦ ∑' g, h (g • x)` is locally a finite sum; this is
 how a compactly supported function on `T` is periodized to a `G`-invariant one.
 
+For the same reason a compact set contains boundedly many points of each orbit, counted with
+multiplicity (`MulAction.exists_forall_encard_smul_mem_le`).
+
 ## Main results
 
+* `MulAction.exists_forall_encard_smul_mem_le`: at most `N` elements of `G` carry a given point
+  into a compact set, with `N` independent of the point.
 * `TauCeti.exists_finset_eventually_tsum_eq_sum_comp_smul`: near each point, the orbit sum of a
   compactly supported function is a finite sum over a fixed finite set of group elements.
 -/
 
 public section
+
+open Set in
+/-- Under a properly discontinuous action, at most `N` group elements carry a given point into a
+compact set `K`, where `N` does not depend on the point. -/
+@[to_additive
+/-- Under a properly discontinuous additive action, at most `N` group elements carry a given point
+into a compact set `K`, where `N` does not depend on the point. -/]
+theorem MulAction.exists_forall_encard_smul_mem_le {G X : Type*} [Group G] [MulAction G X]
+    [TopologicalSpace X] [ProperlyDiscontinuousSMul G X] {K : Set X} (hK : IsCompact K) :
+    ∃ N : ℕ, ∀ x : X, {g : G | g • x ∈ K}.encard ≤ N := by
+  have hfin := ProperlyDiscontinuousSMul.finite_disjoint_inter_image (Γ := G) hK hK
+  refine ⟨hfin.toFinset.card, fun x ↦ ?_⟩
+  rw [← encard_coe_eq_coe_finsetCard, hfin.coe_toFinset]
+  rcases {g : G | g • x ∈ K}.eq_empty_or_nonempty with h | ⟨g₀, hg₀⟩
+  · simp [h]
+  -- `g ↦ g * g₀⁻¹` maps the set injectively into the elements moving `K` to meet itself.
+  · refine encard_le_encard_of_injOn (f := fun g ↦ g * g₀⁻¹) (fun g hg ↦ ?_)
+      (mul_left_injective _).injOn
+    exact ⟨g • x, ⟨g₀ • x, hg₀, by simp [mul_smul]⟩, hg⟩
 
 namespace TauCeti
 

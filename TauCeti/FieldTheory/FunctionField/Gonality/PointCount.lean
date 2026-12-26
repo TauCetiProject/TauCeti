@@ -230,8 +230,8 @@ theorem card_degree_eq_one_le_of_constantCompositum_eq_top [Finite k] [Algebra.I
   have hzero : ∀ P, 0 < (ℓ P).ord (τ w - w ^ Fintype.card k) := fun P ↦ by
     -- `τ` fixes the place `ℓ P`, so it preserves the valuation there.
     have hτℓ := Place.valuation_apply_of_equivOfRingEquiv_eq_self
-      (Place.equivOfRingEquiv_eq_self_of_degree_eq_one_of_integers_comap_eq H h hτσ hτF
-        P.property (hℓ P))
+      (Place.equivOfRingEquiv_eq_self_of_degree_eq_one_of_integers_comap_eq H h hτσ
+        (u := .refl F) (by simpa using hτF) (by simp) P.property (hℓ P))
     have hlt := valuation_apply_sub_pow_lt_one
       (Place.degree_eq_one_of_degree_eq_one_of_integers_comap_eq H h P.property (hℓ P)) hτℓ hτq
       (hreg P (ℓ P) P.property (hℓ P))

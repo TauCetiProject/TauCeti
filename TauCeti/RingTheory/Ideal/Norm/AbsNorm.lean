@@ -104,6 +104,8 @@ nonzero `s`, so the index `Submodule.cardQuot` is multiplicative along this chai
   of a height-one prime, stays nonzero when cast into characteristic zero.
 * `Ideal.natCast_notMem_of_coprime_absNorm`: a natural number prime to the absolute norm of a
   proper ideal does not lie in it.
+* `IsDedekindDomain.HeightOneSpectrum.coprime_absNorm_sub_one_of_natCast_mem`: a rational prime in
+  a height-one prime `P` is prime to `N P - 1`.
 * `Finset.disjoint_setOf_natCast_mem_of_coprime_prod_absNorm`: prime support whose norm product
   is coprime to a natural number is disjoint from the primes containing that number.
 * `Ideal.finprod_pow_count_eq_absNorm`: for a nonzero ideal `J` of a Dedekind domain `R`, the
@@ -665,6 +667,20 @@ theorem natCast_absNorm_ne_zero {R : Type*} [CommRing R] [IsDedekindDomain R]
     [Ring.HasFiniteQuotients R] {α : Type*} [AddMonoidWithOne α] [CharZero α]
     (P : HeightOneSpectrum R) : (Ideal.absNorm P.asIdeal : α) ≠ 0 :=
   Ideal.natCast_absNorm_ne_zero P.ne_bot
+
+/-- A rational prime `p` in a height-one prime `P` of a Dedekind domain with finite quotients is
+prime to `N P - 1`: it divides the norm `N P`, which is not zero. -/
+theorem coprime_absNorm_sub_one_of_natCast_mem {R : Type*} [CommRing R] [IsDedekindDomain R]
+    [Ring.HasFiniteQuotients R] (P : HeightOneSpectrum R) {p : ℕ} (hp : p.Prime)
+    (hpP : (p : R) ∈ P.asIdeal) : p.Coprime (Ideal.absNorm P.asIdeal - 1) := by
+  have hdvd : p ∣ Ideal.absNorm P.asIdeal := by
+    by_contra hnd
+    exact Ideal.natCast_notMem_of_coprime_absNorm P.isPrime.ne_top
+      (hp.coprime_iff_not_dvd.mpr hnd) hpP
+  have h0 : Ideal.absNorm P.asIdeal ≠ 0 := by simpa using P.natCast_absNorm_ne_zero (α := ℕ)
+  refine Nat.Coprime.of_dvd_left hdvd ?_
+  simpa using (Nat.coprime_self_sub_right (Nat.one_le_iff_ne_zero.mpr h0)).mpr
+    (Nat.coprime_one_right _)
 
 end IsDedekindDomain.HeightOneSpectrum
 

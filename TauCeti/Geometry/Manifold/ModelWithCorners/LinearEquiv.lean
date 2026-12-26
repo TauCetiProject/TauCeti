@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.Diffeomorph
+public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 
 /-!
 # Linear changes of model coordinates
@@ -34,6 +35,8 @@ derivative is simply followed by the linear equivalence
 (`ModelWithCorners.mfderiv_transContinuousLinearEquiv_right`).
 Mathlib's `ContinuousLinearEquiv.toTransContinuousLinearEquiv` supplies the identity comparison
 diffeomorphism on any charted manifold, with underlying map `id` in both directions.
+A linear change of model coordinates also keeps a boundaryless manifold boundaryless
+(`ModelWithCorners.instBoundarylessManifoldTransContinuousLinearEquiv`).
 
 ## References
 
@@ -298,6 +301,17 @@ theorem maximalAtlas_transContinuousLinearEquiv {M : Type*} [TopologicalSpace M]
     IsManifold.maximalAtlas (I.transContinuousLinearEquiv e) n M =
       IsManifold.maximalAtlas I n M := by
   simp only [IsManifold.maximalAtlas, contDiffGroupoid_transContinuousLinearEquiv]
+
+/-- Composing the model with a linear isomorphism keeps a manifold boundaryless. -/
+instance instBoundarylessManifoldTransContinuousLinearEquiv {M : Type*} [TopologicalSpace M]
+    [ChartedSpace H M] [BoundarylessManifold I M] (e : E ≃L[𝕜] F) :
+    BoundarylessManifold (I.transContinuousLinearEquiv e) M where
+  isInteriorPoint' x := by
+    have h := BoundarylessManifold.isInteriorPoint (I := I) (x := x)
+    rw [ModelWithCorners.IsInteriorPoint, I.coe_extChartAt_transContinuousLinearEquiv e,
+      I.transContinuousLinearEquiv_range e, ← e.coe_toHomeomorph,
+      ← e.toHomeomorph.image_interior]
+    exact ⟨_, h, rfl⟩
 
 end ModelWithCorners
 

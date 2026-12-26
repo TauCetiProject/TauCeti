@@ -40,6 +40,8 @@ When `s = a ≫ σ` for a section `σ` of `π`, `pullbackSection π a s hs` is t
   of the kernel pair, for arbitrary pullback squares.
 * `CategoryTheory.Limits.pullbackSection_comp_mapSnd`: `pullbackSection` is natural across
   `pullback.mapSnd`.
+* `CategoryTheory.IsPullback.comp_slice_eq_comp_slice`: in a product `X ×_S B` with sections `x₀`
+  and `b₀` of the factors, the slices through `b₀` and through `x₀` meet at `(x₀, b₀)`.
 
 ## Provenance
 
@@ -158,3 +160,19 @@ theorem pullbackSection_comp_mapSnd (π : Y ⟶ S) (a : T ⟶ S) (a' : T' ⟶ S)
   ext <;> simp
 
 end CategoryTheory.Limits
+
+namespace CategoryTheory.IsPullback
+
+variable {C : Type*} [Category C] {X B P S : C} {pX : P ⟶ X} {π : P ⟶ B} {f : X ⟶ S}
+  {b : B ⟶ S}
+
+/-- In a product `P = X ×_S B` with sections `x₀` of `X` and `b₀` of `B`, the slices
+`sX : x ↦ (x, b₀)` and `sB : b ↦ (x₀, b)` pass through the same base point `(x₀, b₀)`. -/
+theorem comp_slice_eq_comp_slice (H : IsPullback pX π f b) {sX : X ⟶ P} (hsX : sX ≫ pX = 𝟙 X)
+    {b₀ : S ⟶ B} (hsXb : sX ≫ π = f ≫ b₀) {sB : B ⟶ P} (hsB : sB ≫ π = 𝟙 B) {x₀ : S ⟶ X}
+    (hsBx : sB ≫ pX = b ≫ x₀) (hx₀ : x₀ ≫ f = 𝟙 _) (hb₀ : b₀ ≫ b = 𝟙 _) :
+    x₀ ≫ sX = b₀ ≫ sB := H.hom_ext
+  (by rw [Category.assoc, Category.assoc, hsX, hsBx, reassoc_of% hb₀, Category.comp_id])
+  (by rw [Category.assoc, Category.assoc, hsXb, hsB, reassoc_of% hx₀, Category.comp_id])
+
+end CategoryTheory.IsPullback

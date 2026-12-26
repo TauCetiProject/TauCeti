@@ -13,8 +13,8 @@ public import Mathlib.Topology.MetricSpace.Thickening
 /-!
 # Stability of maximal totally real subspaces
 
-If `range A` is maximal totally real and both `A` and `J ∘ A` are injective, the doubled
-frame `(x, y) ↦ A x + J (A y)` is invertible. Openness of invertible operators makes maximal total
+If `range A` is maximal totally real and `J ∘ A` is injective, the doubled frame
+`(x, y) ↦ A x + J (A y)` is invertible. Openness of invertible operators makes maximal total
 reality stable under simultaneous operator-norm perturbations of `A` and `J`. Compact
 families admit a single positive perturbation radius.
 
@@ -39,11 +39,10 @@ variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] [FiniteDimensional 𝕜 F]
 
 /-- A compact set of maximal totally real frames has a uniform positive perturbation radius.
-Both the parametrization and the endomorphism may vary. Injectivity of the two original
-halves is essential: complementarity alone does not make a doubled frame invertible. -/
+Both the parametrization and the endomorphism may vary. Injectivity of `J ∘ A` for each original
+pair `(A, J)` is essential: complementarity alone does not make a doubled frame invertible. -/
 theorem exists_pos_isMaximalTotallyReal_range_of_isCompact
     {s : Set ((F →L[𝕜] E) × (E →L[𝕜] E))} (hs : IsCompact s)
-    (hA : ∀ p ∈ s, Function.Injective p.1)
     (hJA : ∀ p ∈ s, Function.Injective (p.2.comp p.1))
     (hL : ∀ p ∈ s, IsMaximalTotallyReal p.2.toLinearMap p.1.range) :
     ∃ ε > 0, ∀ p ∈ s, ∀ (B : F →L[𝕜] E) (K : E →L[𝕜] E),
@@ -60,7 +59,7 @@ theorem exists_pos_isMaximalTotallyReal_range_of_isCompact
     ContinuousLinearMap.isOpen_setOfPred_isInvertible.preimage hD
   have hsub : s ⊆ {p | (D p).IsInvertible} := by
     intro p hp
-    have hb := (hL p hp).bijective_coprod (hA p hp) (hJA p hp)
+    have hb := (hL p hp).bijective_coprod (hJA p hp)
     refine ⟨(LinearEquiv.ofBijective (D p).toLinearMap hb).toContinuousLinearEquiv, ?_⟩
     exact ContinuousLinearMap.ext fun x => LinearEquiv.ofBijective_apply _ (hf := hb) x
   obtain ⟨ε, hε, he⟩ := hs.exists_thickening_subset_open ho hsub
@@ -72,14 +71,13 @@ theorem exists_pos_isMaximalTotallyReal_range_of_isCompact
   have hi : (D (B, K)).IsInvertible := he (Metric.mem_thickening_iff.mpr ⟨p, hp, hd⟩)
   exact isMaximalTotallyReal_range_of_bijective_coprod hi.bijective
 
-/-- Along a continuous family of injective frames `A x` with maximal totally real image and
-injective `J x ∘ A x` on a compact parameter set, one radius works at every parameter.
+/-- Along a continuous family of frames `A x` with maximal totally real image and injective
+`J x ∘ A x` on a compact parameter set, one radius works at every parameter.
 No continuity of the perturbed family is required. -/
 theorem exists_pos_isMaximalTotallyReal_range_of_continuousOn
     {X : Type*} [TopologicalSpace X] {s : Set X} (hs : IsCompact s)
     {A : X → F →L[𝕜] E} {J : X → E →L[𝕜] E}
     (hAc : ContinuousOn A s) (hJc : ContinuousOn J s)
-    (hA : ∀ x ∈ s, Function.Injective (A x))
     (hJA : ∀ x ∈ s, Function.Injective ((J x).comp (A x)))
     (hL : ∀ x ∈ s, IsMaximalTotallyReal (J x).toLinearMap (A x).range) :
     ∃ ε > 0, ∀ x ∈ s, ∀ (B : F →L[𝕜] E) (K : E →L[𝕜] E),
@@ -87,7 +85,6 @@ theorem exists_pos_isMaximalTotallyReal_range_of_continuousOn
         IsMaximalTotallyReal K.toLinearMap B.range := by
   obtain ⟨ε, hε, he⟩ := exists_pos_isMaximalTotallyReal_range_of_isCompact
     (hs.image_of_continuousOn (hAc.prodMk hJc))
-    (by rintro _ ⟨x, hx, rfl⟩; exact hA x hx)
     (by rintro _ ⟨x, hx, rfl⟩; exact hJA x hx)
     (by rintro _ ⟨x, hx, rfl⟩; exact hL x hx)
   exact ⟨ε, hε, fun x hx => he (A x, J x) ⟨x, hx, rfl⟩⟩
@@ -104,7 +101,6 @@ theorem IsMaximalTotallyReal.exists_pos_of_injective_domRestrict
     simpa only [Submodule.toLinearMap_subtypeL, Submodule.range_subtype] using hL
   obtain ⟨ε, hε, he⟩ := exists_pos_isMaximalTotallyReal_range_of_isCompact
     (isCompact_singleton (x := (L.subtypeL, J)))
-    (by rintro _ rfl; exact Subtype.val_injective)
     (by rintro _ rfl; exact hJ) (by simpa using hLs)
   refine ⟨ε, hε, fun K hK => ?_⟩
   simpa only [Submodule.toLinearMap_subtypeL, Submodule.range_subtype] using

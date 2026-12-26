@@ -142,10 +142,10 @@ theorem finrank_semilinearCentralizer_frobeniusIterate_eq_finrank_centralizer_li
   let := Module.addCommMonoidToAddCommGroup L (M := V)
   have := FiniteDimensional.trans K L V
   have := FiniteDimensional.right K M L
-  let u : Module.End K V :=
-    { toFun := φ, map_add' := φ.map_add,
-      map_smul' := φ.map_smul_of_tower_of_map_algebraMap (σ₀).commutes }
-  have hb : Bijective φ := ⟨(LinearMap.injective_iff_surjective (f := u)).mpr hφ, hφ⟩
+  let u : Module.End K V := φ.toLinearMapOfMapAlgebraMap (σ₀).commutes
+  have hu : ⇑u = φ := LinearMap.coe_toLinearMapOfMapAlgebraMap φ (σ₀).commutes
+  have hb : Bijective φ :=
+    ⟨hu ▸ (LinearMap.injective_iff_surjective (f := u)).mpr (hu ▸ hφ), hφ⟩
   have hM (x : L) : (τ₀) x = x → x ∈ (algebraMap M L).range :=
     (frobeniusAlgEquivOver_apply_eq_self_iff K M x).mp
   apply congrArg Cardinal.toNat

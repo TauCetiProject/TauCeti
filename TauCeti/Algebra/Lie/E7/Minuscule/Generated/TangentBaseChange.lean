@@ -102,20 +102,6 @@ theorem tangentMatrix_generatedTangentRestriction
   exact congrArg (fun x ↦ Bialgebra.CounitAlgebra.algEquivSelf S
     (generatedCoordinateHopfAlgebra S) S (d x)) h
 
-private theorem derivationComp_generatedCoordinateMap_mapValue
-    (d : Derivation R (generatedCoordinateHopfAlgebra R)
-      (Bialgebra.CounitAlgebra R (generatedCoordinateHopfAlgebra R) R)) :
-    derivationComp (B := S) (generatedCoordinateMap R).hom
-        (Derivation.mapValue (Algebra.ofId R S) d) =
-      Derivation.mapValue (Algebra.ofId R S)
-        (derivationComp (B := R) (generatedCoordinateMap R).hom d) := by
-  ext x
-  apply (Bialgebra.CounitAlgebra.algEquivSelf R
-    (GeneralLinear.coordinateHopfAlgebra R 56) S).injective
-  rw [algEquivSelf_derivationComp_apply, Derivation.mapValue_apply,
-    Bialgebra.CounitAlgebra.algEquivSelf_map, Derivation.mapValue_apply,
-    Bialgebra.CounitAlgebra.algEquivSelf_map, algEquivSelf_derivationComp_apply]
-
 /-- A numbered root vector restricts to the coefficient extension of the original normalized
 root vector. This includes integral reduction in characteristics two and three. -/
 @[simp]
@@ -130,7 +116,7 @@ theorem generatedTangentRestriction_generatedRootVector (k : Fin 7 ⊕ Fin 7) :
       Derivation.mapValue (Algebra.ofId R S) (generatedRootVector R k) :=
     DFunLike.congr_fun (Derivation.lieMapValue_toLinearMap (Algebra.ofId R S)) _
   rw [tangentMatrix_generatedTangentRestriction, hvalue,
-    derivationComp_generatedCoordinateMap_mapValue, GeneralLinear.tangentMatrix_mapValue,
+    ← Derivation.mapValue_derivationComp, GeneralLinear.tangentMatrix_mapValue,
     tangentMatrix_generatedRootVector, tangentMatrix_generatedRootVector]
   ext i j
   simp only [Matrix.map_apply, map_intCast]

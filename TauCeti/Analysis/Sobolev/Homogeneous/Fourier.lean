@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Sobolev.Homogeneous.H1
+public import TauCeti.Analysis.Sobolev.Homogeneous.H1.Basic
 public import TauCeti.Analysis.Distribution.TestFunction.Schwartz
 public import TauCeti.Analysis.Fourier.RieszDerivative.L2
 public import TauCeti.Analysis.Distribution.TemperedDistribution.Lp

@@ -246,5 +246,14 @@ lemma pullbackAlong_iso_hom (q : T ⟶ S) (φ : D.ModuleDatum M) :
         (D.pullbackAlong_act_fst q).symm (pullbackAlongActionComparison_snd q X) :=
   (rfl)
 
+/-- The base change `φ.pullbackAlong q` of a module datum is its pullback `comap` along the
+morphism of action spaces from `D.pullbackAlong q` to `D`. -/
+lemma pullbackAlong_eq_comap (q : T ⟶ S) (φ : D.ModuleDatum M) :
+    φ.pullbackAlong q =
+      comap (D₁ := D.pullbackAlong q) (pullback.snd q p) q pullback.condition.symm
+        (pullback.fst X.hom (pullback.snd q p)) pullback.condition
+        (pullbackAlongActionComparison q X) (pullbackAlongActionComparison_fst q X)
+        (pullbackAlongActionComparison_snd q X) (D.pullbackAlong_act_fst q) φ :=
+  (rfl)
 
 end TauCeti.DescentDatum.ModuleDatum

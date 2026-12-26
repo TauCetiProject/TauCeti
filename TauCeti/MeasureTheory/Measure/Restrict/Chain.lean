@@ -107,17 +107,18 @@ theorem ae_ae_le_pow_mul_of_chain (S : ℕ → Set X) (hC : 0 ≤ C) {m : ℕ}
       simpa only [pow_succ] using this
 
 /-- **Harnack chains of balls.** Let `μ` be positive on nonempty open subsets of a proper real
-normed space, and let `0 < ρ` and `r < m ρ`. If for every `z ∈ closedBall x₀ r` almost every
+normed space, and let `r < m ρ`. If for every `z ∈ closedBall x₀ r` almost every
 `x, y ∈ B(z, ρ)` satisfy `f y ≤ C * f x`, with `C ≥ 0`, then almost every `x, y ∈ B(x₀, r)`
 satisfy `f y ≤ C ^ (2 * m + 2) * f x`. -/
 theorem ae_ae_le_pow_mul_of_forall_mem_closedBall {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [ProperSpace E] [MeasurableSpace E] {μ : Measure E} [μ.IsOpenPosMeasure]
-    {f : E → ℝ} {x₀ : E} {r ρ : ℝ} {m : ℕ} (hC : 0 ≤ C) (hρ : 0 < ρ) (hmρ : r < m * ρ)
+    {f : E → ℝ} {x₀ : E} {r ρ : ℝ} {m : ℕ} (hC : 0 ≤ C) (hmρ : r < m * ρ)
     (h : ∀ z ∈ closedBall x₀ r, ∀ᵐ x ∂μ.restrict (ball z ρ), ∀ᵐ y ∂μ.restrict (ball z ρ),
       f y ≤ C * f x) :
     ∀ᵐ x ∂μ.restrict (ball x₀ r), ∀ᵐ y ∂μ.restrict (ball x₀ r), f y ≤ C ^ (2 * m + 2) * f x := by
   rcases le_or_gt r 0 with hr | hr
   · simp [ball_eq_empty.2 hr]
+  have hρ : 0 < ρ := pos_of_mul_pos_right (hr.trans hmρ) m.cast_nonneg
   have hm : (0 : ℝ) < m := pos_of_mul_pos_left (hr.trans hmρ) hρ.le
   have hmρ' : 1 / m * r < ρ := by rwa [one_div_mul_eq_div, div_lt_iff₀' hm]
   -- Each `y ∈ closedBall x₀ r` is joined to `x₀` by the chain of the `m + 1` balls of radius `ρ`
@@ -361,7 +362,7 @@ theorem exists_ae_setAverage_rpow_rpow_inv_le_mul_add_of_forall_mem_closedBall {
           rw [mul_assoc]
           gcongr
           nlinarith
-  refine (setAverage_rpow_rpow_inv_le_of_subset_biUnion hs hR (by positivity) (by positivity) hcovU
+  refine (setAverage_rpow_rpow_inv_le_of_subset_biUnion hs hR hcovU
     (fun z hz => hv0 z (hZsub hz)) (fun z hz => (hloc z (hZsub hz)).1) hAz).trans ?_
   have h2ρ : 2 * ρ / R = 2 / N := by rw [hρ]; field_simp
   rw [h2ρ, ← mul_assoc, hM]

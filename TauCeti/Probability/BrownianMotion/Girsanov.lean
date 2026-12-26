@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.BrownianMotion.Tilted
+public import TauCeti.Probability.BrownianMotion.WienerMeasure
 import Mathlib.Probability.Independence.Integration
 import TauCeti.Probability.Independence.Filtration
 
@@ -34,6 +35,8 @@ almost surely continuous paths of `W^Q`, which is then a Brownian motion under `
   theorem** for a constant drift.
 * `TauCeti.Probability.IsFilteredPreBrownianReal.isBrownianReal_sub_mul_min_tilted_mul_eval`:
   the same statement for a Brownian motion with continuous paths.
+* `TauCeti.tilted_mul_eval_wienerMeasure`: on path space, tilting Wiener measure by `θ ω_T` is
+  translating it by the path `t ↦ θ min(t, T)` (`TauCeti.stoppedDrift`).
 
 ## References
 
@@ -184,3 +187,42 @@ theorem isBrownianReal_sub_mul_min_tilted_mul_eval (hW : IsFilteredPreBrownianRe
     fun_prop
 
 end TauCeti.Probability.IsFilteredPreBrownianReal
+
+namespace TauCeti
+
+/-- The path `t ↦ θ min(t, T)`: a drift of slope `θ` that stops at time `T`. -/
+noncomputable def stoppedDrift (θ : ℝ) (T : ℝ≥0) : C(ℝ≥0, ℝ) where
+  toFun t := θ * (min t T : ℝ≥0)
+  continuous_toFun := by fun_prop
+
+@[simp]
+theorem stoppedDrift_apply (θ : ℝ) (T t : ℝ≥0) : stoppedDrift θ T t = θ * (min t T : ℝ≥0) := (rfl)
+
+/-- A drift of slope `0` is the zero path. -/
+@[simp]
+theorem stoppedDrift_zero_left (T : ℝ≥0) : stoppedDrift 0 T = 0 := by
+  ext t
+  simp
+
+/-- A drift that stops at time `0` is the zero path. -/
+@[simp]
+theorem stoppedDrift_zero_right (θ : ℝ) : stoppedDrift θ 0 = 0 := by
+  ext t
+  simp
+
+/-- **Girsanov's theorem on path space.** Tilting Wiener measure by `θ ω_T` gives the law of
+Brownian motion with the drift `θ min(t, T)`. -/
+theorem tilted_mul_eval_wienerMeasure (θ : ℝ) (T : ℝ≥0) :
+    wienerMeasure.tilted (fun ω ↦ θ * ω T) = wienerMeasure.map (· + stoppedDrift θ T) := by
+  have hW := isPreBrownianReal_eval_wienerMeasure.isFilteredPreBrownianReal_natural
+    fun t ↦ (ContinuousMap.measurable_eval t).stronglyMeasurable
+  have hB : IsPreBrownianReal (fun t (ω : C(ℝ≥0, ℝ)) ↦ (ω - stoppedDrift θ T) t)
+      (wienerMeasure.tilted fun ω ↦ θ * ω T) := by
+    simpa only [sub_apply, stoppedDrift_apply] using
+      (hW.sub_mul_min_tilted_mul_eval θ T).toIsPreBrownianReal
+  have hsub : (wienerMeasure.tilted fun ω ↦ θ * ω T).map (· - stoppedDrift θ T) = wienerMeasure :=
+    hB.map_eq_wienerMeasure
+  conv_rhs => rw [← hsub, Measure.map_map (by fun_prop) (by fun_prop)]
+  simp [Function.comp_def]
+
+end TauCeti

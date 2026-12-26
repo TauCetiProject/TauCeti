@@ -17,12 +17,30 @@ conjugate subgroup `k⁻¹ Γ k` to `Γ`, so it identifies `k⁻¹ Γ k \ G` wit
 invariant measure `μ` on `G` and a measurable left `Γ`-invariant `F`, the function `g ↦ F (k g)`
 over `k⁻¹ Γ k \ G` has the same distribution as `F` over `Γ \ G`
 (`Subgroup.identDistrib_cutoffMeasure_map_conj`). The orbit cutoff of the conjugate subgroup is
-transported from that of `Γ`.
+transported from that of `Γ` (`MeasureTheory.IsOrbitCutoff.comp_inv_mul_left`).
 -/
 
 public section
 
 open MeasureTheory Measure ProbabilityTheory
+open scoped ENNReal
+
+namespace MeasureTheory
+
+variable {G : Type*} [Group G] [MeasurableSpace G] [MeasurableSingletonClass G]
+
+/-- **Translation of an orbit cutoff.** If `β` is an orbit cutoff on `G` for the counting measure of
+the subgroup `Γ`, then `x ↦ β (k⁻¹ x)` is an orbit cutoff for the counting measure of `k Γ k⁻¹`. -/
+theorem IsOrbitCutoff.comp_inv_mul_left [MeasurableMul G] (k : G) {Γ : Subgroup G}
+    {β : G → ℝ≥0∞} (hβ : IsOrbitCutoff (count : Measure Γ) β) :
+    IsOrbitCutoff (count : Measure (Γ.map (MulAut.conj k).toMonoidHom)) fun x ↦ β (k⁻¹ * x) := by
+  refine isOrbitCutoff_count_iff.2 ⟨hβ.measurable.comp (measurable_const_mul _), fun x ↦ ?_⟩
+  rw [← (isOrbitCutoff_count_iff.1 hβ).2 (k⁻¹ * x)]
+  simp only [Subgroup.smul_def, smul_eq_mul]
+  refine (tsum_image (fun t ↦ β (k⁻¹ * (t * x))) (MulAut.conj k).injective.injOn).trans ?_
+  simp [mul_assoc]
+
+end MeasureTheory
 
 namespace Subgroup
 
@@ -55,12 +73,8 @@ theorem identDistrib_cutoffMeasure_map_conj (Γ : Subgroup G) [Countable Γ]
     simp only [L, σm, σ, MeasurableEquiv.coe_mulLeft, MeasurableEquiv.coe_mk,
       Equiv.subtypeEquiv_apply, MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, MulAut.conj_apply,
       Subgroup.smul_def, smul_eq_mul, mul_assoc, inv_mul_cancel_left]
-  have hL' (γ : Γ) (g : G) : L.symm (γ • g) = σm.symm γ • L.symm g := by
-    rw [MeasurableEquiv.symm_apply_eq, hL, MeasurableEquiv.apply_symm_apply,
-      MeasurableEquiv.apply_symm_apply]
   have : HasOrbitCutoff (count : Measure (Γ.map (MulAut.conj k⁻¹).toMonoidHom)) G :=
-    hσ.symm.map_eq ▸ ((isOrbitCutoff_orbitCutoff _).map σm.symm.measurable L.symm
-      hL').hasOrbitCutoff
+    ((isOrbitCutoff_orbitCutoff _).comp_inv_mul_left k⁻¹).hasOrbitCutoff
   exact identDistrib_cutoffMeasure_comp hσ (measurePreserving_mul_left μ k) hL hF
     fun γ g ↦ hF_inv γ γ.property g
 

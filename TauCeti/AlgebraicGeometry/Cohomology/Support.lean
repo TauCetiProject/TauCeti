@@ -170,7 +170,8 @@ def _root_.AlgebraicGeometry.Scheme.Modules.cohomologyWithSupportZeroLinearEquiv
   map_smul' r x := by
     ext
     simp only [RingHom.id_apply, SetLike.val_smul, cohomologyWithSupport_smul_def,
-      Sheaf.coe_supportedHZeroEquiv_apply, Sheaf.relativeH'.coe_zeroEquiv_naturality_right]
+      Sheaf.coe_supportedHZeroEquiv_apply,
+      TauCeti.CategoryTheory.FreeSheafSections.coe_relativeExtZeroEquiv_naturality_right]
     exact M.globalSectionsSmul_app_top_apply r _
 
 @[simp]

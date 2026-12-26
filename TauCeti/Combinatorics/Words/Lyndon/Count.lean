@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Words.Lyndon.Basic
-public import Mathlib.NumberTheory.Divisors
+public import Mathlib.NumberTheory.ArithmeticFunction.Moebius
 public import Mathlib.SetTheory.Cardinal.Finite
 import TauCeti.Combinatorics.Words.Lyndon.Extension
 import TauCeti.Combinatorics.Words.Necklace
@@ -23,13 +23,21 @@ positions `0 ≤ i < |ℓ|`, each word arising once. Counting both sides gives
 
 `∑_{d ∣ n} d · L(d) = |α| ^ n`,
 
-where `L(d)` is the number of Lyndon words of length `d`.
+where `L(d)` is the number of Lyndon words of length `d`. The same count restricts to the words
+with any property that is invariant under rotation and under taking nonzero powers, such as a
+cyclic chain condition.
 
 ## Main results
 
 * `List.lyndonRotationEquiv`: the bijection between pairs of a Lyndon word whose length divides
   `n` and a position in it, and the words of length `n`.
+* `List.sum_divisors_mul_card_isLyndon_and`: for such a property `P`, `∑_{d ∣ n} d · L_P(d)` is
+  the number of words of length `n` with `P`, where `L_P(d)` counts the Lyndon words of length `d`
+  with `P`.
 * `List.sum_divisors_mul_card_isLyndon`: `∑_{d ∣ n} d · L(d) = |α| ^ n` for `n ≥ 1`.
+* `List.natCast_mul_card_isLyndon_eq_sum_moebius`: `n · L(n) = ∑_{d ∣ n} μ(d) |α| ^ (n / d)`.
+* `Int.sum_divisors_moebius_mul_natCast_pow_nonneg`: `0 ≤ ∑_{d ∣ n} μ(d) a ^ (n / d)` for
+  natural `a`.
 
 ## References
 
@@ -38,6 +46,8 @@ where `L(d)` is the number of Lyndon words of length `d`.
 -/
 
 public section
+
+open scoped ArithmeticFunction.Moebius
 
 namespace List
 
@@ -170,9 +180,48 @@ theorem infinite_lyndonOfLength [Infinite α] {d : ℕ} (hd : 0 < d) :
         (⟨replicate m a ++ [b.val], by simp, hA b.property m⟩ : LyndonOfLength α (m + 1)))
       fun b b' h ↦ Subtype.ext (by simpa using congrArg Subtype.val h)
 
+/-- **Lyndon words with a cyclic property.** Let `P` be a property of words that is invariant
+under rotation and under taking nonzero powers, such as a cyclic chain condition. For `n ≥ 1`, over
+a finite linearly ordered alphabet `α`, the numbers `L_P(d)` of Lyndon words of length `d` with
+property `P` satisfy `∑_{d ∣ n} d · L_P(d) = A_P(n)`, where `A_P(n)` is the number of words of
+length `n` with property `P`. Since Lyndon words represent the rotation classes of primitive
+words, `L_P(d)` is the number of necklaces of length and period `d` with property `P`. -/
+theorem sum_divisors_mul_card_isLyndon_and [Finite α] (P : List α → Prop)
+    (hrot : ∀ l k, P (l.rotate k) ↔ P l)
+    (hpow : ∀ l k, k ≠ 0 → (P (replicate k l).flatten ↔ P l)) {n : ℕ} (hn : 0 < n) :
+    ∑ d ∈ n.divisors, d * Nat.card {w : Fin d → α // (ofFn w).IsLyndon ∧ P (ofFn w)} =
+      Nat.card {w : Fin n → α // P (ofFn w)} := by
+  -- pairs of a Lyndon word with `P` and a position, as functions and as lists
+  let e₁ : (Σ d : n.divisors, {w : Fin d → α // (ofFn w).IsLyndon ∧ P (ofFn w)} × Fin d) ≃
+      {p : Σ d : n.divisors, LyndonOfLength α d × Fin d // P p.2.1.val} :=
+    (Equiv.sigmaCongrRight fun d : n.divisors ↦
+      ((Equiv.subtypeSubtypeEquivSubtypeInter (fun w : Fin d → α ↦ (ofFn w).IsLyndon)
+        (fun w ↦ P (ofFn w))).symm.trans
+        ((lyndonOfLengthEquivFun (α := α) d).subtypeEquiv (q := fun l ↦ P l.val)
+          fun _ ↦ Iff.rfl)).prodCongr (Equiv.refl (Fin d))).trans
+    { toFun p := ⟨⟨p.1, p.2.1.val, p.2.2⟩, p.2.1.property⟩
+      invFun p := ⟨p.val.1, ⟨p.val.2.1, p.property⟩, p.val.2.2⟩ }
+  -- the rotated power `(ℓ ^ (n / d)).rotate i` has `P` exactly when `ℓ` has
+  let e₂ : {p : Σ d : n.divisors, LyndonOfLength α d × Fin d // P p.2.1.val} ≃
+      {w : {w : List α // w.length = n} // P w.val} :=
+    (lyndonRotationEquiv hn.ne').subtypeEquiv fun p ↦ by
+      obtain ⟨⟨d, hd⟩, ⟨l, hl, -⟩, i⟩ := p
+      rw [lyndonRotationEquiv_apply, coe_lyndonRotation, hrot,
+        hpow _ _ (Nat.div_pos (Nat.divisor_le hd) (Nat.pos_of_mem_divisors hd)).ne']
+  -- a word of length `n` with `P` is the word of its tuple of letters
+  -- (`List.Vector α n` is by definition the subtype of the lists of length `n`)
+  let e₃ : {w : {w : List α // w.length = n} // P w.val} ≃ {w : Fin n → α // P (ofFn w)} :=
+    ((Equiv.vectorEquivFin α n).symm.subtypeEquiv
+      (q := fun w : {w : List α // w.length = n} ↦ P w.val) fun w ↦
+        iff_of_eq (congrArg P (List.Vector.toList_ofFn w).symm)).symm
+  rw [← Finset.sum_coe_sort n.divisors, ← Nat.card_congr (e₁.trans (e₂.trans e₃)),
+    Nat.card_sigma]
+  refine Finset.sum_congr rfl fun d _ ↦ ?_
+  rw [Nat.card_prod, Nat.card_eq_fintype_card (α := Fin _), Fintype.card_fin, mul_comm]
+
 /-- **The number of Lyndon words.** For `n ≥ 1`, over a linearly ordered alphabet `α`,
 the numbers `L(d)` of Lyndon words of length `d` satisfy `∑_{d ∣ n} d · L(d) = |α| ^ n`.
-By Möbius inversion this is equivalent to `n · L(n) = ∑_{d ∣ n} μ(d) |α| ^ (n / d)`.
+See `natCast_mul_card_isLyndon_eq_sum_moebius` for the formula for `L(n)`.
 For an infinite alphabet both sides are `0`, as `Nat.card` is `0` on infinite types. -/
 theorem sum_divisors_mul_card_isLyndon {n : ℕ} (hn : 0 < n) :
     ∑ d ∈ n.divisors, d * Nat.card {w : Fin d → α // (ofFn w).IsLyndon} =
@@ -184,16 +233,23 @@ theorem sum_divisors_mul_card_isLyndon {n : ℕ} (hn : 0 < n) :
     have := infinite_lyndonOfLength (α := α) (Nat.pos_of_mem_divisors hd)
     have := (lyndonOfLengthEquivFun (α := α) d).infinite_iff.mpr this
     rw [Nat.card_eq_zero_of_infinite, mul_zero]
-  have := Fintype.ofFinite α
-  let e : (Σ d : n.divisors, {w : Fin d → α // (ofFn w).IsLyndon} × Fin d) ≃
-      List.Vector α n :=
-    (Equiv.sigmaCongrRight fun d : n.divisors ↦
-      (lyndonOfLengthEquivFun (α := α) d).prodCongr (Equiv.refl (Fin d))).trans
-      (lyndonRotationEquiv hn.ne')
-  rw [← Finset.sum_coe_sort n.divisors, Nat.card_eq_fintype_card (α := α), ← card_vector,
-    ← Nat.card_eq_fintype_card, ← Nat.card_congr e, Nat.card_sigma]
-  refine Finset.sum_congr rfl fun d _ ↦ ?_
-  rw [Nat.card_prod, Nat.card_eq_fintype_card (α := Fin _), Fintype.card_fin, mul_comm]
+  simpa [Nat.card_fun] using
+    sum_divisors_mul_card_isLyndon_and (α := α) (fun _ ↦ True) (by simp) (by simp) hn
+
+/-- **Möbius formula for the number of Lyndon words.** Over a linearly ordered alphabet `α`,
+`n · L(n) = ∑_{d ∣ n} μ(d) |α| ^ (n / d)`, where `L(n)` is the number of Lyndon words of
+length `n`. -/
+theorem natCast_mul_card_isLyndon_eq_sum_moebius (n : ℕ) :
+    (n : ℤ) * Nat.card {w : Fin n → α // (ofFn w).IsLyndon} =
+      ∑ d ∈ n.divisors, μ d * (Nat.card α : ℤ) ^ (n / d) := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp
+  have := (ArithmeticFunction.sum_eq_iff_sum_mul_moebius_eq (R := ℤ)
+    (f := fun d ↦ (d : ℤ) * Nat.card {w : Fin d → α // (ofFn w).IsLyndon})
+    (g := fun m ↦ (Nat.card α : ℤ) ^ m)).1
+    (fun m hm ↦ by exact_mod_cast sum_divisors_mul_card_isLyndon (α := α) hm) n hn
+  simp only [Int.cast_id] at this
+  rw [← this, Nat.sum_divisorsAntidiagonal (fun a b ↦ μ a * (Nat.card α : ℤ) ^ b)]
 
 /-- The roadmap form, over the alphabet `Fin k`: `∑_{d ∣ n} d · L(k, d) = kⁿ`. -/
 example (k n : ℕ) (hn : 0 < n) :
@@ -201,3 +257,12 @@ example (k n : ℕ) (hn : 0 < n) :
   simpa using sum_divisors_mul_card_isLyndon (α := Fin k) hn
 
 end List
+
+/-- The necklace sum `∑_{d ∣ n} μ(d) a ^ (n / d)` is nonnegative for every natural number `a`,
+since it is `n` times the number of Lyndon words of length `n` over `a` letters. -/
+theorem Int.sum_divisors_moebius_mul_natCast_pow_nonneg (a n : ℕ) :
+    0 ≤ ∑ d ∈ n.divisors, μ d * (a : ℤ) ^ (n / d) := by
+  have h := List.natCast_mul_card_isLyndon_eq_sum_moebius (α := Fin a) n
+  rw [Nat.card_fin] at h
+  rw [← h]
+  positivity

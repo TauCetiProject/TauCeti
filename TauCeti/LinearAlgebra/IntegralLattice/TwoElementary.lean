@@ -210,9 +210,9 @@ theorem twoElementaryAdmissible_sigPos_sigNeg {a : ℕ}
       Fintype.card_fin]
   have hmil := L.gaussSign_discriminantQuadraticModule_eq_sigPos_sub_sigNeg hL
   have hrank : L.sigPos + L.sigNeg = finrank ℚ V := by
-    have hnull : L.sigNull = 0 := Nat.eq_zero_of_not_pos fun h ↦
-      L.isDegenerate_iff_not_nondegenerate.mp (L.isDegenerate_iff_sigNull_pos.mpr h)
-        L.form_nondegenerate
+    have hnull : L.sigNull = 0 :=
+      L.sigNull_eq_zero_iff_determinant_ne_zero.mpr
+        (L.determinant_ne_zero_iff.mpr L.form_nondegenerate)
     have := L.signature_sum_eq_finrank
     omega
   have hle : a ≤ L.sigPos + L.sigNeg := by

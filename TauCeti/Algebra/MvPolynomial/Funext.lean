@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Module.Defs
 public import Mathlib.Algebra.MvPolynomial.Funext
 public import Mathlib.SetTheory.Cardinal.Order
 public import Mathlib.Algebra.MvPolynomial.Degrees
+public import Mathlib.Data.Set.Card
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.Combinatorics.Nullstellensatz
 
@@ -24,6 +25,9 @@ of the polynomial, in finitely many variables, the same holds
 (`MvPolynomial.exists_eval_ne_zero_of_totalDegree_lt_card`). In characteristic zero, a nonzero
 polynomial whose degree in each variable `i` is at most `B i` takes a nonzero value at a natural
 point of the box `∏ᵢ {0, …, B i}` (`MvPolynomial.exists_natCast_eval_ne_zero_of_degreeOf_le`).
+Conversely, a nonzero polynomial whose degree in each variable is at most `D` vanishes at every
+point with coordinates in a subset `U` of the integral domain only if `U` has at most `D` elements
+(`MvPolynomial.finite_and_ncard_le_of_eval_eq_zero`).
 
 A polynomial map `z ↦ ∑ α ∈ s, (∏ i, z i ^ α i) • c α` from `ι → K` to a `K`-vector space `V`,
 over an infinite field `K`, determines its coefficients: if it vanishes everywhere, every
@@ -82,6 +86,40 @@ theorem exists_natCast_eval_ne_zero_of_degreeOf_le {R σ : Type*} [CommRing R] [
   · choose y hy hyx using fun i ↦ Finset.mem_image.1 (hx i)
     rw [← _root_.funext hyx]
     exact h y fun i ↦ Nat.lt_succ_iff.1 (Finset.mem_range.1 (hy i))
+
+/-- Over an integral domain, a nonzero polynomial whose degree in each variable is at most `D`
+vanishes at every point with coordinates in `U` only if `U` is finite with at most `D`
+elements. -/
+theorem finite_and_ncard_le_of_eval_eq_zero {σ R : Type*} [CommRing R] [IsDomain R]
+    {P : MvPolynomial σ R} (hP : P ≠ 0) {D : ℕ} (hdeg : ∀ i, P.degreeOf i ≤ D) {U : Set R}
+    (hU : ∀ x : σ → R, (∀ i, x i ∈ U) → eval x P = 0) : U.Finite ∧ U.ncard ≤ D := by
+  rcases U.eq_empty_or_nonempty with rfl | ⟨u₀, hu₀⟩
+  · simp
+  -- `P` is renamed from a polynomial `Q` in finitely many variables.
+  obtain ⟨n, f, hf, Q, rfl⟩ := exists_fin_rename P
+  have hQ : Q ≠ 0 := by
+    rintro rfl
+    exact hP (map_zero _)
+  -- A finite subset `V ⊆ U` with more than `D` elements would make `Q` vanish on the grid `V ^ n`.
+  have key (V : Finset R) (hV : ↑V ⊆ U) : V.card ≤ D := by
+    by_contra! h
+    refine hQ (eq_zero_of_eval_zero_at_prod_finset Q (fun _ ↦ V) (fun i ↦ ?_) fun y hy ↦ ?_)
+    · rw [← degreeOf_rename_of_injective hf]
+      exact (hdeg (f i)).trans_lt h
+    · have hx (i : σ) : Function.extend f y (fun _ ↦ u₀) i ∈ U := by
+        by_cases hi : ∃ j, f j = i
+        · obtain ⟨j, rfl⟩ := hi
+          rw [hf.extend_apply]
+          exact hV (hy j)
+        · rw [Function.extend_apply' _ _ _ hi]
+          exact hu₀
+      simpa [eval_rename, Function.extend_comp hf] using hU _ hx
+  have hfin : U.Finite := by
+    by_contra hinf
+    obtain ⟨V, hVU, hV⟩ := Set.Infinite.exists_subset_card_eq hinf (D + 1)
+    have := key V hVU
+    omega
+  exact ⟨hfin, (Set.ncard_eq_toFinset_card U hfin).trans_le (key _ (by simp))⟩
 
 end MvPolynomial
 

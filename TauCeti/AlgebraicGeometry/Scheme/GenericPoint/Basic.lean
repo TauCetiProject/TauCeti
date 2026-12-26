@@ -17,6 +17,7 @@ import Mathlib.Topology.JacobsonSpace
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 import TauCeti.Topology.KrullDimension.Basic
+import TauCeti.Topology.Sober
 
 /-!
 # Generic points of schemes and the specialization order
@@ -29,8 +30,12 @@ irreducible scheme the generic point generizes every point, so it is maximal for
 it is the only maximal point: a point with no proper generization is generized by the generic
 point and generizes it, hence equals it because the underlying space of a scheme is T₀. Since the
 points of coheight zero are the maximal ones, this identifies the points of coheight zero of an
-irreducible scheme with its generic point. On an irreducible scheme of dimension at most one,
-every other point then has codimension exactly one.
+irreducible scheme with its generic point. More generally, on any scheme the maximal points for
+this order are exactly the generic points of the irreducible components
+(`TauCeti.isMax_iff_mem_genericPoints`, for any quasi-sober space), so on a scheme of dimension
+at most one every other point has codimension exactly one
+(`TauCeti.coheight_eq_one_iff_notMem_genericPoints`). On an irreducible scheme
+of dimension at most one, every point other than the generic point has codimension exactly one.
 Every nondominant morphism from an irreducible scheme to an irreducible scheme of dimension
 at most one is constant at the image of the source generic point.
 
@@ -73,6 +78,8 @@ fibre of `X ×_S T` over `T` maps to that of `X` over `S`, in a unique way over 
   an open subset which does not vanish at the generic point is closed in the whole scheme.
 * `TauCeti.AlgebraicGeometry.Scheme.finite_of_isClosed_of_genericPoint_notMem`: on such a scheme,
   a closed set missing the generic point is finite.
+* `TauCeti.AlgebraicGeometry.Scheme.isOpen_insert_of_genericPoint_mem`: on such a scheme, adding a
+  point to a nonempty open set gives an open set.
 * `TauCeti.AlgebraicGeometry.Scheme.eq_bot_of_genericPoint_notMem`: on an irreducible scheme, an
   open missing the generic point is empty.
 * `TauCeti.AlgebraicGeometry.Scheme.subsingleton_of_genericPoint_notMem` and
@@ -181,9 +188,7 @@ theorem two_le_coheight_of_notMem {U : X.Opens} (hU : (U : Set X).Nonempty)
 the points other than the generic point. -/
 theorem coheight_eq_one_iff_ne_genericPoint
     (hX : topologicalKrullDim X ≤ 1) {y : X} : Order.coheight y = 1 ↔ y ≠ genericPoint X := by
-  have hle : Order.coheight y ≤ 1 := by
-    exact_mod_cast (TauCeti.coheight_le_topologicalKrullDim y).trans hX
-  rw [← hle.ge_iff_eq, Order.one_le_iff_pos, Order.coheight_pos, not_iff_not,
+  rw [TauCeti.coheight_eq_one_iff_notMem_genericPoints hX, ← TauCeti.isMax_iff_mem_genericPoints,
     isMax_iff_eq_genericPoint]
 
 /-- On an irreducible scheme of dimension at most one, every point other than the generic point
@@ -245,6 +250,31 @@ theorem finite_of_isClosed_of_genericPoint_notMem [TopologicalSpace.NoetherianSp
       ⟨hx, (coheight_eq_one_iff_ne_genericPoint hX).mpr fun h ↦ hgs (h ▸ hx)⟩
   rw [hs.closure_eq]
   exact fun h ↦ hgs (h ▸ Set.mem_univ _)
+
+/-- On a Noetherian irreducible scheme of dimension at most one, adding a point to an open set
+containing the generic point gives an open set, since the complement is a finite set of closed
+points. -/
+theorem isOpen_insert_of_genericPoint_mem [TopologicalSpace.NoetherianSpace X]
+    (hX : topologicalKrullDim X ≤ 1) {W : X.Opens} (hW : genericPoint X ∈ W) (x : X) :
+    IsOpen (insert x (W : Set X)) := by
+  have hfin := finite_of_isClosed_of_genericPoint_notMem hX W.isOpen.isClosed_compl fun h ↦ h hW
+  have h : (insert x (W : Set X))ᶜ = ⋃ t ∈ (insert x (W : Set X))ᶜ, {t} :=
+    (Set.biUnion_of_singleton _).symm
+  rw [← isClosed_compl_iff, h]
+  exact (hfin.subset (Set.compl_subset_compl.2 (Set.subset_insert _ _))).isClosed_biUnion
+    fun t ht ↦ isClosed_singleton_of_ne_genericPoint hX fun h ↦ ht (.inr (h ▸ hW))
+
+open CategoryTheory in
+/-- For a closed map to an irreducible Noetherian curve, the complement of an open
+containing the generic fibre maps to a finite set. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.finite_image_compl_of_preimage_genericPoint_subset
+    {Y : Scheme.{u}} (f : Y ⟶ X) [TopologicalSpace.NoetherianSpace X]
+    (hcl : IsClosedMap f) (hd : topologicalKrullDim X ≤ 1) {U : Y.Opens}
+    (h : f ⁻¹' {genericPoint X} ⊆ U) : (f '' (U : Set Y)ᶜ).Finite := by
+  apply TauCeti.AlgebraicGeometry.Scheme.finite_of_isClosed_of_genericPoint_notMem hd
+    (hcl _ U.isOpen.isClosed_compl)
+  rintro ⟨x, hx, e⟩
+  exact hx (h (Set.mem_preimage.mpr (Set.mem_singleton_iff.mpr e)))
 
 /-- On an irreducible scheme, an open which does not contain the generic point is empty: the
 generic point generizes every point, so it lies in every nonempty open. -/

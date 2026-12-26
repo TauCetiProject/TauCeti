@@ -79,6 +79,14 @@ lemma vertex_decomposeFin'Symm_succ (j : Fin (n + 2)) (π : Perm (Fin (n + 1)))
   rw [← Fin.map_succEmb_Ici, Finset.map_map, Finset.map_map]
   congr 1
 
+/-- Permuting the vertices of the standard simplex carries the subdivision cell of `π` to that of
+`τ * π`. -/
+lemma vertex_mul (τ π : Perm (Fin (n + 1))) (k : Fin (n + 1)) :
+    vertex (τ * π) k = (vertex π k).map τ := by
+  rw [vertex_def, vertex_def, ← Equiv.coe_toEmbedding τ, StdSimplex.map_subBarycenter]
+  congr 1
+  rw [Finset.map_map, Perm.mul_def, Equiv.trans_toEmbedding]
+
 /-- Exchanging the entries `k` and `k + 1` of `π` does not change the vertices of the
 subdivision simplex other than the `(k + 1)`-st one. -/
 lemma vertex_mul_swap (π : Perm (Fin (n + 2))) (k : Fin (n + 1)) {t : Fin (n + 2)}

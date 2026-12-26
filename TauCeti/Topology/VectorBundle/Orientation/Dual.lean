@@ -10,7 +10,7 @@ import Mathlib.Topology.VectorBundle.FiniteDimensional
 public import TauCeti.Topology.VectorBundle.Orientation.PositiveSection
 import TauCeti.LinearAlgebra.Orientation.Basis
 import TauCeti.Topology.Algebra.Module.FiniteDimension
-import TauCeti.Topology.VectorBundle.Section
+import TauCeti.Topology.VectorBundle.Section.Basic
 import TauCeti.Topology.VectorBundle.Trivialization
 import TauCeti.LinearAlgebra.Dimension.FinrankOne
 

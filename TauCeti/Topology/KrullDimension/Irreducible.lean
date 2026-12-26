@@ -60,6 +60,9 @@ subset, hence the whole space, and in a `T₀` space two points with the same cl
   `topologicalKrullDim Z + 1 ≤ topologicalKrullDim Y`.
 * `TauCeti.topologicalKrullDim_eq_zero_iff_subsingleton`: an irreducible `T₀` space has Krull
   dimension zero if and only if it is a subsingleton.
+* `TauCeti.isClosed_singleton_of_topologicalKrullDim_le_one_of_notMem_genericPoints`: in a `T₀`
+  space of dimension at most one, every point other than the generic points of the irreducible
+  components is closed.
 
 ## References
 
@@ -206,5 +209,34 @@ theorem topologicalKrullDim_eq_zero_iff_subsingleton [T0Space X] :
     have : Nonempty (IrreducibleCloseds X) := ⟨top⟩
     -- A subsingleton space is discrete, so its Krull dimension is at most zero.
     exact (topologicalKrullDim_zero_of_discreteTopology X).antisymm krullDim_nonneg
+
+omit [IrreducibleSpace X] in
+/-- In a `T₀` space of dimension at most one, a point `x` that is not the generic point of an
+irreducible component is closed. Otherwise `closure {x}` would lie strictly between the closure of
+a proper specialization of `x` and an irreducible set strictly containing it, a chain of length
+two. -/
+theorem isClosed_singleton_of_topologicalKrullDim_le_one_of_notMem_genericPoints [T0Space X]
+    (hdim : topologicalKrullDim X ≤ 1) {x : X} (hx : x ∉ genericPoints X) :
+    IsClosed ({x} : Set X) := by
+  have hirr : IsIrreducible (closure {x}) := isIrreducible_singleton.closure
+  -- As `closure {x}` is not an irreducible component, an irreducible set strictly contains it.
+  obtain ⟨T, hT, hxT, hTx⟩ : ∃ T, IsIrreducible T ∧ closure {x} ⊆ T ∧ ¬ T ⊆ closure {x} := by
+    by_contra! h
+    exact hx ⟨hirr, fun T hT hxT ↦ h T hT hxT⟩
+  refine closure_subset_iff_isClosed.mp fun y hy ↦ ?_
+  by_contra hyx
+  have hyx' : closure {y} ⊂ closure {x} := by
+    refine ssubset_of_subset_of_ne (closure_minimal (singleton_subset_iff.mpr hy) isClosed_closure)
+      fun h ↦ hyx (inseparable_iff_closure_eq.mpr h).eq
+  have h₀ : 0 ≤ topologicalKrullDim (closure {y}) :=
+    topologicalKrullDim_nonneg_iff.mpr ⟨⟨y, subset_closure rfl⟩⟩
+  have h₁ := hirr.topologicalKrullDim_add_one_le isClosed_closure hyx'
+  have h₂ := hT.topologicalKrullDim_add_one_le isClosed_closure
+    (ssubset_of_subset_not_subset hxT hTx)
+  have h : (0 : WithBot ℕ∞) + 1 + 1 ≤ 1 := calc
+    (0 : WithBot ℕ∞) + 1 + 1 ≤ topologicalKrullDim (closure {y}) + 1 + 1 := by gcongr
+    _ ≤ topologicalKrullDim (closure {x}) + 1 := by gcongr
+    _ ≤ 1 := h₂.trans ((topologicalKrullDim_subspace_le X T).trans hdim)
+  exact absurd h (by decide)
 
 end TauCeti

@@ -92,14 +92,18 @@ theorem restrictRealizationHomeomorph_symm_val
   rw [← h]
   exact (Finsupp.comapDomain_mapDomain _ Subtype.val_injective _).symm
 
+/-- The points supported on a set of vertices form a closed subpolyhedron, the realization of
+the full subcomplex on those vertices. -/
+theorem isClosed_setOf_support_subset :
+    IsClosed {x : Realization K | (x.val.support : Set ι) ⊆ s} := by
+  simpa only [Function.Embedding.coe_subtype, mem_map_restrict_iff, support_mem, true_and] using
+    isClosed_setOf_support_mem (L := K) ((K.restrict s).toPreAbstractSimplicialComplex.map
+      (Function.Embedding.subtype (· ∈ s)))
+
 /-- The realized vertex inclusion is a closed embedding, for arbitrary vertex subsets. -/
 theorem isClosedEmbedding_restrictInclusion_realizationMap :
     IsClosedEmbedding (K.restrictInclusion s).realizationMap := by
-  have hclosed : IsClosed {x : Realization K | (x.val.support : Set ι) ⊆ s} := by
-    simpa only [Function.Embedding.coe_subtype, mem_map_restrict_iff, support_mem, true_and] using
-      isClosed_setOf_support_mem (L := K) ((K.restrict s).toPreAbstractSimplicialComplex.map
-        (Function.Embedding.subtype (· ∈ s)))
-  have he := hclosed.isClosedEmbedding_subtypeVal.comp
+  have he := (isClosed_setOf_support_subset K s).isClosedEmbedding_subtypeVal.comp
     (K.restrictRealizationHomeomorph s).isClosedEmbedding
   convert he using 1
   funext x

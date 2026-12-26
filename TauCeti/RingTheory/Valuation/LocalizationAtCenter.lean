@@ -57,6 +57,8 @@ and its equivariance `ValuationSubring.IsCenteredAt.smul` are in
 
 * `ValuationSubring.IsCenteredAt.eq_valuationSubringAtPrime`: a valuation subring centred at `P`
   is `B_P`.
+* `ValuationSubring.IsCenteredAt.residueFieldEquiv`: the residue field of a valuation subring
+  centred at `P` is the residue field of `P`.
 * `Ideal.valuationSubringAtPrime_le_valuationSubringAtPrime_iff`: `B_Q ≤ B_P` exactly when
   `P ≤ Q`.
 * `Ideal.smul_valuationSubringAtPrime` and `ValuationSubring.coe_equivPrimeSpectrum_symm_smul`:
@@ -257,6 +259,44 @@ theorem eq_valuationSubringAtPrime (h : A.IsCenteredAt P) [P.IsPrime]
   rw [← valuation_le_one_iff, map_mul, map_inv₀, (h.valuation_algebraMap_eq_one_iff s).mpr hs,
     inv_one, mul_one]
   exact h.valuation_algebraMap_le_one a
+
+/-- **The residue field of a valuation subring centred at `P` is the residue field of `P`**, when
+the localization at `P` is a valuation ring. -/
+theorem residueFieldMap_bijective [P.IsPrime] [PreValuationRing (Localization.AtPrime P)]
+    (h : A.IsCenteredAt P) :
+    Function.Bijective h.residueFieldMap := by
+  refine ⟨h.residueFieldMap.injective, fun y ↦ ?_⟩
+  obtain ⟨⟨x, hx⟩, rfl⟩ := IsLocalRing.residue_surjective y
+  obtain ⟨a, s, hs, rfl⟩ := h.exists_eq_mul_inv hx
+  have hs' : algebraMap B P.ResidueField s ≠ 0 := by simpa using hs
+  have hsK : algebraMap B L s ≠ 0 := Ideal.algebraMap_ne_zero_of_notMem hs
+  refine ⟨algebraMap B P.ResidueField a / algebraMap B P.ResidueField s, ?_⟩
+  rw [map_div₀, div_eq_iff ((map_ne_zero _).2 hs'), residueFieldMap_algebraMap,
+    residueFieldMap_algebraMap, ← map_mul]
+  exact congrArg _ (Subtype.ext (inv_mul_cancel_right₀ hsK _).symm)
+
+/-- **The residue field of a valuation subring centred at `P`**, as the residue field of `P`, when
+the localization at `P` is a valuation ring. -/
+noncomputable def residueFieldEquiv [P.IsPrime] [PreValuationRing (Localization.AtPrime P)]
+    (h : A.IsCenteredAt P) :
+    P.ResidueField ≃+* IsLocalRing.ResidueField A :=
+  .ofBijective h.residueFieldMap h.residueFieldMap_bijective
+
+/-- The isomorphism of residue fields is `ValuationSubring.IsCenteredAt.residueFieldMap`. -/
+@[simp]
+theorem residueFieldEquiv_apply [P.IsPrime] [PreValuationRing (Localization.AtPrime P)]
+    (h : A.IsCenteredAt P) (x : P.ResidueField) :
+    h.residueFieldEquiv x = h.residueFieldMap x :=
+  (rfl)
+
+/-- The residue in `κ(A)` of an element of `B` corresponds to its residue in `κ(P)`. -/
+@[simp]
+theorem residueFieldEquiv_symm_residue_algebraMap [P.IsPrime]
+    [PreValuationRing (Localization.AtPrime P)]
+    (h : A.IsCenteredAt P) (a : B) :
+    h.residueFieldEquiv.symm (IsLocalRing.residue A ⟨algebraMap B L a, h.algebraMap_mem a⟩) =
+      algebraMap B P.ResidueField a := by
+  rw [RingEquiv.symm_apply_eq, residueFieldEquiv_apply, residueFieldMap_algebraMap]
 
 /-- **Two valuation subrings with the same centre `P` are equal**, when `B_P` is a valuation
 ring. -/

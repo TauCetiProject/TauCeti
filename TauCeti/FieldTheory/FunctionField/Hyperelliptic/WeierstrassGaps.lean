@@ -46,6 +46,8 @@ hyperelliptic.
 * `TauCeti.Place.weierstrassWeight_eq_genus_choose_two_iff_one_lt_ramificationIdx` and
   `TauCeti.Place.weierstrassWeight_eq_zero_of_ramificationIdx_eq_one`: ramified rational places
   have weight `g (g - 1) / 2`, unramified ones weight `0`.
+* `TauCeti.Place.weierstrassWeight_eq_zero_iff_ramificationIdx_eq_one`: for `g ≥ 2`, a rational
+  place has weight `0` exactly when it is unramified.
 * `TauCeti.weierstrassWeight_eq_genus_choose_two_of_isHyperellipticFunctionField`: the rational
   Weierstrass points of a hyperelliptic function field all have weight `g (g - 1) / 2`.
 * `TauCeti.isHyperellipticFunctionField_of_isPoleNumber_two` and
@@ -292,6 +294,17 @@ theorem weierstrassWeight_eq_zero_of_ramificationIdx_eq_one {P : Place k F} (hP 
     (hram : ramificationIdx k⟮x⟯ P = 1) : P.weierstrassWeight = 0 :=
   (weierstrassWeight_eq_zero_iff hF hP).mpr
     (weierstrassGaps_eq_Icc_of_ramificationIdx_eq_one hF hex hx hdeg hP hram)
+
+/-- **A rational place has Weierstrass weight zero exactly when it is unramified over `k(x)`**,
+for `g ≥ 2`: a ramified rational place has the positive weight `g (g - 1) / 2`. -/
+theorem weierstrassWeight_eq_zero_iff_ramificationIdx_eq_one (hg : 2 ≤ genus k F)
+    {P : Place k F} (hP : P.degree = 1) :
+    P.weierstrassWeight = 0 ↔ ramificationIdx k⟮x⟯ P = 1 := by
+  refine ⟨fun hw ↦ ?_, weierstrassWeight_eq_zero_of_ramificationIdx_eq_one hF hex hx hdeg hP⟩
+  have hram := mt (weierstrassWeight_eq_genus_choose_two_iff_one_lt_ramificationIdx hF hex hx hdeg
+    hg hP).mpr (by rw [hw]; exact (Nat.choose_pos hg).ne)
+  have := ramificationIdx_pos k⟮x⟯ P
+  omega
 
 end Place
 

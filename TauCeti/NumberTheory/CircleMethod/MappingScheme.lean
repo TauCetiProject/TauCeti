@@ -13,7 +13,7 @@ import Mathlib.Algebra.Polynomial.OfFn
 import TauCeti.Algebra.Polynomial.Bivariate.Basic
 import TauCeti.RingTheory.Ideal.Quotient.Operations
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
-import TauCeti.RingTheory.MvPolynomial.LineRestriction
+import TauCeti.RingTheory.MvPolynomial.Line.Restriction
 
 /-!
 # Polynomial maps to a hypersurface with fixed leading vector
