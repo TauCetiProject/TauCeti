@@ -10,10 +10,10 @@ public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Simplex
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Measure
 import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Trace
+import TauCeti.Geometry.Euclidean.Volume.SurfaceArea
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
-import TauCeti.NumericalAnalysis.FiniteElement.Cell
 
 /-!
 # Green's formula on a simplex for Sobolev functions
@@ -128,10 +128,17 @@ theorem setIntegral_trace_fderiv_mul_eq_sum_facetTrace_sub (K : Simplex ℝ F (n
   have hW : MemLp w p.conjExponent (volume.restrict K.cellOpen) :=
     hwc.memLp_restrict_of_subset_isCompact hK hmeas hsub _
   have hN (i : Fin (n + 2)) : MemLp (fun x ↦ ⟪w x, K.facetNormal i⟫) p.conjExponent
-      ((μHE[n] : Measure F).restrict (K.faceOpposite i).closedInterior) :=
-    (K.faceOpposite i).memLp_euclideanHausdorffMeasure_of_continuousOn_closedInterior
-      ((hwc.inner continuousOn_const).mono
-        (K.closedInterior_faceOpposite_subset_closedInterior i)) _
+      ((μHE[n] : Measure F).restrict (K.faceOpposite i).closedInterior) := by
+    -- A closed facet lies in the frontier of the convex cell, of finite surface measure.
+    have : IsFiniteMeasure ((μHE[n] : Measure F).restrict (K.faceOpposite i).closedInterior) :=
+      ⟨(Measure.le_iff'.1 (K.restrict_euclideanHausdorffMeasure_faceOpposite_le_frontier hF i)
+        univ).trans_lt <| by
+          rw [Measure.restrict_apply_univ, coe_cellOpen]
+          exact K.convex_closedInterior.interior.euclideanHausdorffMeasure_frontier_lt_top
+            K.isBounded_interior_closedInterior⟩
+    exact ((hwc.inner continuousOn_const).memLp_top_restrict_of_subset_isCompact hK
+      (K.faceOpposite i).isClosed_closedInterior.measurableSet
+      (K.closedInterior_faceOpposite_subset_closedInterior i)).mono_exponent le_top
   -- Both sides are continuous in `v`.
   have hcL : Continuous fun v : W1p volume K.cellOpen p ↦
       ∫ x in K.closedInterior, LinearMap.trace ℝ F (fderiv ℝ w x : F →ₗ[ℝ] F) * W1p.value v x := by
