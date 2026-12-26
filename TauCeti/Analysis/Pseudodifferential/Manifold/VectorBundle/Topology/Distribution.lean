@@ -12,6 +12,7 @@ import TauCeti.Topology.Algebra.Group.Baire
 import TauCeti.Topology.Algebra.Module.RealAdditive
 import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Frechet
+import TauCeti.Topology.Algebra.Module.Spaces.CompactConvergenceCLM
 
 /-!
 # The action on bundle tests and distributional sections depends continuously on the operator
@@ -29,8 +30,9 @@ an operator acts on
   `∫ (Pᵗ φ) (u) = ∫ φ (P u)` (`ContinuousLinearMap.densityTranspose`);
 * the distributional sections, by `u ↦ u ∘ Pᵗ` (`ContinuousLinearMap.extendBundleDistributionCLM`).
 
-This file proves that all these actions depend continuously on `P`, uniformly on bounded sets of
-tests.
+This file proves that the actions on bundle tests and on dual-density tests depend continuously on
+`P`, uniformly on bounded sets of tests; for a fixed functional `T` and a fixed distributional
+section `u`, `T ∘ P` and `P u` depend continuously on `P`, uniformly on compact sets of tests.
 
 ## The argument
 
@@ -92,24 +94,6 @@ variable {n : ℕ} [NeZero n] {M : Type*} [TopologicalSpace M] [ChartedSpace (Co
   [∀ x, Module ℝ (F x)] [∀ x, Module ℂ (F x)] [∀ x, TopologicalSpace (F x)] [FiberBundle W F]
   [VectorBundle ℝ W F] [VectorBundle ℂ W F] [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
   {m : ℝ}
-
-/-- If the operators `L a : X → Y` depend continuously on `a`, uniformly on bounded sets, then so
-does `T ∘ L a`, uniformly on compact sets, for a fixed continuous linear map `T : Y → G`. -/
-private theorem continuous_precompCompactConvergenceCLM_apply
-    {A X Y G : Type*} [TopologicalSpace A]
-    [AddCommGroup X] [Module ℝ X] [TopologicalSpace X] [IsTopologicalAddGroup X]
-    [ContinuousSMul ℝ X]
-    [AddCommGroup Y] [Module ℝ Y] [TopologicalSpace Y] [IsTopologicalAddGroup Y]
-    [ContinuousSMul ℝ Y]
-    [AddCommGroup G] [Module ℝ G] [TopologicalSpace G] [IsTopologicalAddGroup G]
-    [ContinuousConstSMul ℝ G] {L : A → X →L[ℝ] Y} (hL : Continuous L) (T : Y →L_c[ℝ] G) :
-    Continuous fun a ↦ (L a).precompCompactConvergenceCLM G T := by
-  have h : Continuous fun a ↦ (T : Y →L[ℝ] G) ∘L L a :=
-    (ContinuousLinearMap.postcomp X (T : Y →L[ℝ] G)).continuous.comp hL
-  -- Compact sets are bounded, so bounded convergence is finer than compact convergence.
-  exact continuous_le_rng (UniformConvergenceCLM.topologicalSpace_mono (RingHom.id ℝ) G
-    (𝔖₁ := {S | Bornology.IsVonNBounded ℝ S}) (𝔖₂ := {S | IsCompact S})
-    fun _ hs ↦ IsCompact.isVonNBounded ℝ hs) h
 
 /-- **The values of an operator between bundles depend continuously on it.** Over a compact manifold
 modelled on `ℝⁿ`, `n ≠ 0`, for a smooth section `u` of `E` and a point `x`, the value `(P u)(x)` in
@@ -187,7 +171,7 @@ theorem continuous_sectionPseudodifferentialDualCLM_apply {G : Type*} [AddCommGr
     (T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] G) :
     Continuous fun P : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E)
         (W := W) (F := F) m ↦ sectionPseudodifferentialDualCLM P.val P.property T :=
-  (continuous_precompCompactConvergenceCLM_apply
+  (ContinuousLinearMap.continuous_precompCompactConvergenceCLM_apply
     continuous_sectionPseudodifferentialCLM T).congr fun P ↦ by
       ext Φ
       rw [ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply,
@@ -268,7 +252,7 @@ theorem continuous_extendBundleDistributionCLM_sectionPseudodifferentialCLM_appl
     Continuous fun P : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E)
         (W := W) (F := F) m ↦
       (sectionPseudodifferentialCLM P.val P.property).extendBundleDistributionCLM u :=
-  (continuous_precompCompactConvergenceCLM_apply
+  (ContinuousLinearMap.continuous_precompCompactConvergenceCLM_apply
     continuous_densityTranspose_sectionPseudodifferentialCLM u).congr fun P ↦ by
       ext φ
       rw [ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply,

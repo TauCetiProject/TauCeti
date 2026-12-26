@@ -495,12 +495,10 @@ theorem densityTranspose_sectionPseudodifferentialCLM_add {m' m'' : ℝ}
     (sectionPseudodifferentialCLM (P + P') hPP').densityTranspose =
       (sectionPseudodifferentialCLM P hP).densityTranspose +
         (sectionPseudodifferentialCLM P' hP').densityTranspose := by
-  -- Apply the formula for differences to `P = (P + P') - P'`.
-  have h := ContinuousLinearMap.densityTranspose_sub
-    ⟨_, isDensityTranspose_densityTranspose_sectionPseudodifferentialCLM hPP'⟩
+  rw [sectionPseudodifferentialCLM_add hP hP' hPP']
+  exact ContinuousLinearMap.densityTranspose_add
+    ⟨_, isDensityTranspose_densityTranspose_sectionPseudodifferentialCLM hP⟩
     ⟨_, isDensityTranspose_densityTranspose_sectionPseudodifferentialCLM hP'⟩
-  rw [sectionPseudodifferentialCLM_add hP hP' hPP', add_sub_cancel_right] at h
-  rw [sectionPseudodifferentialCLM_add hP hP' hPP', h, sub_add_cancel]
 
 /-- **The action on distributional sections of a sum** of classical pseudodifferential operators
 `P, P' : Γ(E) → Γ(F)`, of any orders, is the sum of their actions. -/
@@ -512,8 +510,10 @@ theorem extendBundleDistributionCLM_sectionPseudodifferentialCLM_add {m' m'' : �
     (sectionPseudodifferentialCLM (P + P') hPP').extendBundleDistributionCLM =
       (sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM +
         (sectionPseudodifferentialCLM P' hP').extendBundleDistributionCLM := by
-  ext u φ
-  simp [densityTranspose_sectionPseudodifferentialCLM_add hP hP' hPP']
+  rw [sectionPseudodifferentialCLM_add hP hP' hPP']
+  exact ContinuousLinearMap.extendBundleDistributionCLM_add
+    ⟨_, isDensityTranspose_densityTranspose_sectionPseudodifferentialCLM hP⟩
+    ⟨_, isDensityTranspose_densityTranspose_sectionPseudodifferentialCLM hP'⟩
 
 /-- **The parametrix identity on distributional sections.** For classical pseudodifferential
 operators `P : Γ(E) → Γ(F)` and `Q : Γ(F) → Γ(E)`, the actions on a distributional section `u` of

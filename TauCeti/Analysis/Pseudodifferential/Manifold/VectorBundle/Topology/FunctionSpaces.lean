@@ -100,34 +100,6 @@ variable {n : ℕ} [NeZero n] {M : Type*} [TopologicalSpace M] [ChartedSpace (Co
   [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
   {m : ℝ} {ι κ : Type*} [Fintype ι] [Fintype κ]
 
-omit [∀ x, IsScalarTower ℝ ℂ (E x)] [∀ x, IsScalarTower ℝ ℂ (F x)] in
-/-- **Operator-norm continuity, tested on distributions.** Let `j` be an injective linear map from a
-Banach space `Y` to functionals on a space `D` of tests, with `v ↦ j v φ` continuous for every test
-`φ`. A family `P ↦ L P` of bounded operators `X → Y`, additive in the classical pseudodifferential
-operator `P` of order `m`, is continuous in the operator norm as soon as the functional `j (L P u)`
-depends continuously on `P` for every `u`. -/
-private theorem continuous_of_forall_continuous_apply_apply {X Y D : Type*}
-    [NormedAddCommGroup X] [NormedSpace ℝ X]
-    [NormedAddCommGroup Y] [NormedSpace ℝ Y] [CompleteSpace Y]
-    [AddCommGroup D] [Module ℝ D] [TopologicalSpace D]
-    {j : Y →ₗ[ℝ] (D →L_c[ℝ] ℝ)} (hj : Function.Injective j) (hj' : ∀ φ, Continuous fun v ↦ j v φ)
-    {L : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F)
-      m → X →L[ℝ] Y}
-    (hadd : ∀ P Q u, j (L (P + Q) u) = j (L P u) + j (L Q u))
-    (hL : ∀ u, Continuous fun P ↦ j (L P u)) : Continuous L := by
-  let e : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F)
-      m →+ X →L[ℝ] Y :=
-    AddMonoidHom.mk' L fun P Q ↦ ContinuousLinearMap.ext fun u ↦ hj <| by
-      rw [hadd, _root_.add_apply, map_add]
-  let g : (X →L[ℝ] Y) →+ X × D → ℝ :=
-    AddMonoidHom.mk' (fun S z ↦ j (S z.1) z.2) fun S S' ↦ funext fun z ↦ by
-      simp
-  refine e.continuous_of_injective_comp g
-    (continuous_pi fun z ↦ (hj' z.2).comp (ContinuousLinearMap.apply ℝ Y z.1).continuous)
-    (fun S S' h ↦ ContinuousLinearMap.ext fun u ↦ hj <| DFunLike.ext _ _ fun φ ↦
-      congrFun h (u, φ)) (continuous_pi fun z ↦ ?_)
-  exact (ContinuousEvalConst.continuous_eval_const z.2).comp (hL z.1)
-
 /-! ### Transposes, on functionals on bundle tests -/
 
 section Transpose

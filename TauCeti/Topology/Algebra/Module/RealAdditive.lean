@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.LocallyConvex.Barrelled
+public import Mathlib.Analysis.Normed.Operator.Completeness
+public import Mathlib.Topology.Algebra.Module.Spaces.CompactConvergenceCLM
 public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
+import Mathlib.Analysis.Normed.Operator.Bilinear
 import Mathlib.Topology.Instances.RealVectorSpace
 import TauCeti.Analysis.LocallyConvex.Barrelled
 import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
@@ -28,6 +31,11 @@ composites of the map, hold for additive maps:
   uniform convergence on bounded sets as soon as it is continuous pointwise
   (`AddMonoidHom.continuous_of_barrelledSpace`).
 
+In particular, a family `x ↦ L x` of bounded operators into a Banach space `Y`, additive in `x`, is
+continuous in the operator norm as soon as each `L x u` is continuous in `x` when tested against
+an injective family of functionals on `Y`
+(`TauCeti.continuous_of_forall_continuous_apply_apply`).
+
 This saves checking homogeneity for maps, such as the passage from an operator to its action on a
 space of distributions, whose compatibility with sums is known.
 
@@ -39,6 +47,7 @@ space of distributions, whose compatibility with sums is known.
 public section
 
 open Topology
+open scoped CompactConvergenceCLM
 
 namespace AddMonoidHom
 
@@ -79,3 +88,33 @@ theorem continuous_of_barrelledSpace {E F G : Type*}
   exact B'.continuous_of_barrelledSpace hB
 
 end AddMonoidHom
+
+namespace TauCeti
+
+/-- **Operator-norm continuity, tested on functionals.** Let `j` be an injective linear map from a
+Banach space `Y` to functionals on a space `D` of tests, with `v ↦ j v φ` continuous for every test
+`φ`. A family `x ↦ L x` of bounded operators `X → Y`, additive in `x` from a real F-space `E`, is
+continuous in the operator norm as soon as the functional `j (L x u)` depends continuously on `x`
+for every `u`. -/
+theorem continuous_of_forall_continuous_apply_apply {E X Y D : Type*}
+    [AddCommGroup E] [Module ℝ E] [UniformSpace E] [IsUniformAddGroup E] [CompleteSpace E]
+    [(𝓝 (0 : E)).IsCountablyGenerated] [T0Space E] [ContinuousSMul ℝ E]
+    [NormedAddCommGroup X] [NormedSpace ℝ X]
+    [NormedAddCommGroup Y] [NormedSpace ℝ Y] [CompleteSpace Y]
+    [AddCommGroup D] [Module ℝ D] [TopologicalSpace D]
+    {j : Y →ₗ[ℝ] (D →L_c[ℝ] ℝ)} (hj : Function.Injective j) (hj' : ∀ φ, Continuous fun v ↦ j v φ)
+    {L : E → X →L[ℝ] Y} (hadd : ∀ x x' u, j (L (x + x') u) = j (L x u) + j (L x' u))
+    (hL : ∀ u, Continuous fun x ↦ j (L x u)) : Continuous L := by
+  let e : E →+ X →L[ℝ] Y :=
+    AddMonoidHom.mk' L fun x x' ↦ ContinuousLinearMap.ext fun u ↦ hj <| by
+      rw [hadd, _root_.add_apply, map_add]
+  let g : (X →L[ℝ] Y) →+ X × D → ℝ :=
+    AddMonoidHom.mk' (fun S z ↦ j (S z.1) z.2) fun S S' ↦ funext fun z ↦ by
+      simp
+  refine e.continuous_of_injective_comp g
+    (continuous_pi fun z ↦ (hj' z.2).comp (ContinuousLinearMap.apply ℝ Y z.1).continuous)
+    (fun S S' h ↦ ContinuousLinearMap.ext fun u ↦ hj <| DFunLike.ext _ _ fun φ ↦
+      congrFun h (u, φ)) (continuous_pi fun z ↦ ?_)
+  exact (ContinuousEvalConst.continuous_eval_const z.2).comp (hL z.1)
+
+end TauCeti

@@ -56,11 +56,13 @@ support to distributional sections of compact support
   characterizes the density transpose.
 * `ContinuousLinearMap.IsDensityTranspose.comp`, `ContinuousLinearMap.densityTranspose_comp`:
   density transposition reverses composition.
-* `ContinuousLinearMap.IsDensityTranspose.sub`, `ContinuousLinearMap.densityTranspose_sub`:
-  density transposition is compatible with differences.
+* `ContinuousLinearMap.IsDensityTranspose.add`, `ContinuousLinearMap.densityTranspose_add`,
+  `ContinuousLinearMap.IsDensityTranspose.sub`, `ContinuousLinearMap.densityTranspose_sub`:
+  density transposition is compatible with sums and differences.
 * `ContinuousLinearMap.extendBundleDistributionCLM`: the action `T ↦ T ∘ Aᵗ` of `A` on
-  distributional sections, compatible with composition and differences
+  distributional sections, compatible with composition, sums and differences
   (`ContinuousLinearMap.extendBundleDistributionCLM_comp`,
+  `ContinuousLinearMap.extendBundleDistributionCLM_add`,
   `ContinuousLinearMap.extendBundleDistributionCLM_sub`).
 * `ContinuousLinearMap.IsDensityTranspose.extendBundleDistributionCLM_ofSection`: when `A` has a
   density transpose, this action extends `A` from tests to distributional sections.
@@ -291,6 +293,31 @@ theorem IsDensityTranspose.sub {A' : BundleTest J F' W →L[ℝ] BundleTest I F 
       ((A' t).contMDiff.continuous.locallyIntegrableSection I |>.integrableDensity φ),
     hA φ t, hA' φ t]
 
+/-- **Density transposition is compatible with sums.** If `B` is a density transpose of `A` and
+`B'` one of `A'`, then `B + B'` is a density transpose of `A + A'`. -/
+theorem IsDensityTranspose.add {A' : BundleTest J F' W →L[ℝ] BundleTest I F V}
+    {B' : DualDensityTest I M F V →L[ℝ] DualDensityTest J N F' W}
+    (hA : A.IsDensityTranspose B) (hA' : A'.IsDensityTranspose B') :
+    (A + A').IsDensityTranspose (B + B') := fun φ t ↦ by
+  borelize E
+  borelize E'
+  have hl : (fun y ↦ (B + B') φ y (t y) : RoughDensity J N (Module.finrank ℝ E')) =
+      (fun y ↦ B φ y (t y)) + fun y ↦ B' φ y (t y) := by
+    funext y
+    rw [_root_.add_apply, BundleTest.add_apply, _root_.add_apply, Pi.add_apply]
+  have hr : (fun x ↦ φ x ((A + A') t x) : RoughDensity I M (Module.finrank ℝ E)) =
+      (fun x ↦ φ x (A t x)) + fun x ↦ φ x (A' t x) := by
+    funext x
+    rw [_root_.add_apply, BundleTest.add_apply, map_add, Pi.add_apply]
+  -- The pairings of dual-density tests with bundle tests are integrable, so the defining
+  -- identity of a density transpose is additive.
+  have ht := t.contMDiff.continuous.locallyIntegrableSection J
+  rw [hl, hr, integralDensity_add (ht.integrableDensity _) (ht.integrableDensity _),
+    integralDensity_add
+      ((A t).contMDiff.continuous.locallyIntegrableSection I |>.integrableDensity φ)
+      ((A' t).contMDiff.continuous.locallyIntegrableSection I |>.integrableDensity φ),
+    hA φ t, hA' φ t]
+
 end
 
 section Uniqueness
@@ -357,7 +384,7 @@ theorem extendBundleDistributionCLM_id :
   ext T φ
   simp
 
-section Sub
+section AddSub
 
 omit [MeasurableSpace E'] [BorelSpace E']
 
@@ -381,7 +408,25 @@ theorem extendBundleDistributionCLM_sub (hA : ∃ B, A.IsDensityTranspose B)
   ext T φ
   simp [densityTranspose_sub hA hA']
 
-end Sub
+/-- **The density transpose of a sum** of operators with density transposes is the sum of their
+density transposes. -/
+theorem densityTranspose_add (hA : ∃ B, A.IsDensityTranspose B)
+    (hA' : ∃ B, A'.IsDensityTranspose B) :
+    (A + A').densityTranspose = A.densityTranspose + A'.densityTranspose := by
+  borelize E'
+  exact (hA.choose_spec.isDensityTranspose_densityTranspose.add
+    hA'.choose_spec.isDensityTranspose_densityTranspose).densityTranspose_eq
+
+/-- **The action on distributional sections of a sum** is the sum of the actions, when both
+operators have density transposes. -/
+theorem extendBundleDistributionCLM_add (hA : ∃ B, A.IsDensityTranspose B)
+    (hA' : ∃ B, A'.IsDensityTranspose B) :
+    (A + A').extendBundleDistributionCLM =
+      A.extendBundleDistributionCLM + A'.extendBundleDistributionCLM := by
+  ext T φ
+  simp [densityTranspose_add hA hA']
+
+end AddSub
 
 variable {E'' H'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E''] [FiniteDimensional ℝ E'']
   [TopologicalSpace H''] {K : ModelWithCorners ℝ E'' H''} {L : Type*} [TopologicalSpace L]
