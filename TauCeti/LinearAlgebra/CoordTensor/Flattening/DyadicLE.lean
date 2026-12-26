@@ -8,9 +8,11 @@ module
 public import TauCeti.LinearAlgebra.CoordTensor.DyadicLE
 public import TauCeti.LinearAlgebra.CoordTensor.Flattening.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.Base
+import Mathlib.Data.Nat.Prime.Int
 import TauCeti.Analysis.Matrix.DeterminantBound.L2OpNorm
 import TauCeti.Analysis.Matrix.EntrywiseOpNorm
-import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
+import TauCeti.Data.Int.Factorization.Basic
+import TauCeti.LinearAlgebra.Matrix.Integer
 import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
@@ -20,23 +22,25 @@ If `DyadicLE X Y` (`TauCeti.CoordTensor.DyadicLE`), then across every cut `S` th
 rank of `X` is at most that of `Y` (`TauCeti.CoordTensor.flatRank_le_of_dyadicLE`).
 
 Suppose that `s = Y.flatRank S < X.flatRank S = r`. Choose an invertible `r × r` block `B` of the
-flattening of `X`, an integer `D ≠ 0` with `D • B` integral and `det (D • B) = 2 ^ e u` with `u`
-odd, an `ε > 0` with `2 ^ ε s < r` and an integer `c > e` with `r |D| < 2 ^ c`. For large `n`, the
-power `X ^ n` is `(c n)`-close to a sum `P` of at most `2 ^ (ε n)` restrictions of `Y ^ n` by
-matrices of height at most `C n`, so the block `B ^ {⊗ n}` of the flattening of `X ^ n` is
-`B ^ {⊗ n} = P' + G + L` with `P'` the corresponding block of `P`, `G` in `2 ^ (c n) ℤ` and the
-entries of `L` at most `2 ^ (-c n)`. The block `P'` has rank at most `2 ^ (ε n) s ^ n`, by the
-submultiplicativity of flattening ranks, and entries at most exponential in `n`.
+flattening of `X`, with denominator `D = B.den`, so that `D • B = B.num` is integral, and write
+`det (D • B) = 2 ^ e u` with `u` odd. Choose an `ε > 0` with `2 ^ ε s < r` and an integer `c > e`
+with `r D < 2 ^ c`. For large `n`, the power `X ^ n` is `(c n)`-close to a sum `P` of at most
+`2 ^ (ε n)` restrictions of `Y ^ n` by matrices of height at most `C n`, so the block `B ^ {⊗ n}`
+of the flattening of `X ^ n` is `B ^ {⊗ n} = P' + G + L` with `P'` the corresponding block of `P`,
+`G` in `2 ^ (c n) ℤ` and the entries of `L` at most `2 ^ (-c n)`. The block `P'` has rank at most
+`2 ^ (ε n) s ^ n`, by the submultiplicativity of flattening ranks, and entries at most exponential
+in `n`.
 
 The integral matrix `M = D ^ n (B ^ {⊗ n} - G) = D ^ n (P' + L)` has nonzero determinant: after
 multiplication by the Kronecker power of the adjugate of `D • B` it is `2 ^ (e n)` times a matrix
-congruent to the identity modulo `2`. So `1 ≤ ‖det M‖ ≤ ‖M‖ ^ k ‖D ^ n L‖ ^ (r ^ n - k)` with
-`k = rank P'` (`Matrix.norm_det_le_l2_opNorm_pow_mul_l2_opNorm_sub_pow`), with
-`‖M‖ ≤ K ^ n` and `‖D ^ n L‖ ≤ ρ ^ n` for constants `K` and `ρ = r |D| / 2 ^ c < 1`. Taking
+congruent to the identity modulo `2` (`Matrix.det_kroneckerPi_sub_ne_zero`). So
+`1 ≤ ‖det M‖ ≤ ‖M‖ ^ k ‖D ^ n L‖ ^ (r ^ n - k)` with `k = rank P'`
+(`Matrix.norm_det_le_l2_opNorm_pow_mul_l2_opNorm_sub_pow`), with
+`‖M‖ ≤ K ^ n` and `‖D ^ n L‖ ≤ ρ ^ n` for constants `K` and `ρ = r D / 2 ^ c < 1`. Taking
 logarithms gives `r ^ n ≤ Λ k ≤ Λ (2 ^ ε s) ^ n` for a constant `Λ`, which fails for large `n`.
 
-The theorem needs neither dyadic entries of `X` and `Y` (the
-denominator `D` of the block may be any nonzero integer) nor a nonempty proper cut.
+The theorem needs neither dyadic entries of `X` and `Y` (the denominator `D` of the block need not
+be a power of `2`) nor a nonempty proper cut.
 
 ## Main results
 
@@ -53,42 +57,6 @@ open Filter Matrix
 open scoped Kronecker Matrix.Norms.L2Operator
 
 namespace TauCeti.CoordTensor
-
-/-- If `det B = 2 ^ e u` with `u` odd, the Kronecker power `B ^ {⊗ n}` minus an integral matrix
-whose entries are divisible by `2 ^ (e n + 1)` has nonzero determinant: multiplied by the
-Kronecker power of the adjugate of `B`, it is `2 ^ (e n)` times a matrix congruent to `1`
-modulo `2`. -/
-private theorem det_kroneckerPi_sub_ne_zero {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {B : Matrix ι ι ℤ} {e : ℕ} {u : ℤ} (hu : Odd u) (hB : B.det = 2 ^ e * u) (n : ℕ)
-    {G : Matrix (Fin n → ι) (Fin n → ι) ℤ} (hG : ∀ k l, 2 ^ (e * n + 1) ∣ G k l) :
-    (kroneckerPi (fun _ : Fin n => B) - G).det ≠ 0 := by
-  set adj := kroneckerPi fun _ : Fin n => B.adjugate
-  have hadj : adj * kroneckerPi (fun _ : Fin n => B) = (2 ^ (e * n) * u ^ n) • 1 := by
-    rw [← kroneckerPi_mul]
-    simp only [adjugate_mul, hB, kroneckerPi_smul, kroneckerPi_one, Finset.prod_const,
-      Finset.card_univ, Fintype.card_fin, mul_pow, pow_mul]
-  have hdvd (k l : Fin n → ι) : 2 ^ (e * n) * 2 ∣ (adj * G) k l := by
-    rw [← pow_succ, Matrix.mul_apply]
-    exact Finset.dvd_sum fun j _ => dvd_mul_of_dvd_right (hG j l) _
-  choose W hW using hdvd
-  have hmul : adj * (kroneckerPi (fun _ : Fin n => B) - G) =
-      (2 ^ (e * n) : ℤ) • (u ^ n • (1 : Matrix (Fin n → ι) (Fin n → ι) ℤ) - 2 • of W) := by
-    rw [mul_sub, hadj]
-    ext k l
-    simp only [Matrix.sub_apply, Matrix.smul_apply, of_apply, hW, smul_eq_mul]
-    ring
-  -- The matrix `u ^ n • 1 - 2 • W` is congruent to `1` modulo `2`, as `u ^ n` is odd.
-  have hdet : (u ^ n • (1 : Matrix (Fin n → ι) (Fin n → ι) ℤ) - 2 • of W).det ≠ 0 := by
-    obtain ⟨t, ht⟩ := hu.pow (n := n)
-    refine det_ne_zero_of_sub_one_mem (I := Ideal.span {2})
-      (Ideal.span_singleton_ne_top (by decide)) fun k l => Ideal.mem_span_singleton.2
-        ⟨(if k = l then t else 0) - W k l, ?_⟩
-    simp only [Matrix.sub_apply, Matrix.smul_apply, Matrix.one_apply, of_apply, smul_eq_mul, ht]
-    split_ifs <;> ring
-  intro h0
-  have h := congrArg det hmul
-  rw [det_mul, h0, mul_zero, det_smul] at h
-  exact mul_ne_zero (pow_ne_zero _ (pow_ne_zero _ two_ne_zero)) hdet h.symm
 
 /-- The counting step: if `1 ≤ (K ^ n) ^ k (ρ ^ n) ^ (N - k)` with `n ≥ 1` and `0 < ρ < 1`, then
 `N ≤ (1 + log K / (-log ρ)) k`. -/
@@ -110,29 +78,33 @@ private theorem le_mul_of_one_le_pow_mul_pow {K ρ : ℝ} (hρ0 : 0 < ρ) (hρ1 
   rw [add_mul, one_mul, div_mul_eq_mul_div]
   linarith
 
-/-- The integral approximation at a power `n`. Let `D • B` be integral with determinant `2 ^ e u`,
-`u` odd, and `e n < c n`. If `B ^ {⊗ n}` is entrywise `(c n)`-close to `P`, some integral matrix
-with nonzero determinant lies entrywise within `|D| ^ n 2 ^ (-c n)` of `D ^ n P`. -/
+/-- The integral approximation at a power `n`. Let `D` be the denominator of `B`, so that the
+numerator `D • B` is integral, with determinant `2 ^ e u`, `u` odd, and let `e n < c n`. If
+`B ^ {⊗ n}` is entrywise `(c n)`-close to `P`, some integral matrix with nonzero determinant lies
+entrywise within `D ^ n 2 ^ (-c n)` of `D ^ n P`. -/
 private theorem exists_det_ne_zero_abs_sub_le {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {B : Matrix ι ι ℚ} {B' : Matrix ι ι ℤ} {D : ℤ} (hB' : ∀ i j, (B' i j : ℚ) = D * B i j)
-    {e c n : ℕ} {u : ℤ} (hu : Odd u) (hdet : B'.det = 2 ^ e * u) (hecn : e * n < c * n)
+    {B : Matrix ι ι ℚ} {e c n : ℕ} {u : ℤ} (hu : Odd u) (hdet : B.num.det = 2 ^ e * u)
+    (hecn : e * n < c * n)
     {P : Matrix (Fin n → ι) (Fin n → ι) ℚ}
     (hclose : ∀ k l,
       IsPClose (c * n) ((kroneckerPi (fun _ : Fin n => B) k l : ℚ) : ℂ) ((P k l : ℚ) : ℂ)) :
     ∃ M : Matrix (Fin n → ι) (Fin n → ι) ℤ, M.det ≠ 0 ∧
-      ∀ k l, |(M k l : ℝ) - D ^ n * P k l| ≤ |(D : ℝ)| ^ n * ((2 : ℝ) ^ (c * n))⁻¹ := by
+      ∀ k l, |(M k l : ℝ) - (B.den : ℝ) ^ n * P k l| ≤
+        (B.den : ℝ) ^ n * ((2 : ℝ) ^ (c * n))⁻¹ := by
   -- The large error: `B ^ {⊗ n} - P - 2 ^ (c n) g` has entries at most `2 ^ (-c n)`.
   have hg (k l : Fin n → ι) : ∃ g : ℤ, |((kroneckerPi (fun _ : Fin n => B) k l : ℚ) : ℝ) -
       P k l - 2 ^ (c * n) * g| ≤ ((2 : ℝ) ^ (c * n))⁻¹ :=
     isPClose_ofReal_iff.1 (by simpa only [Complex.ofReal_ratCast] using hclose k l)
   choose g hg using hg
-  -- The matrix `M = D ^ n (B ^ {⊗ n} - 2 ^ (c n) g)` is integral.
-  refine ⟨kroneckerPi (fun _ : Fin n => B') - (D ^ n * 2 ^ (c * n)) • of g,
-    det_kroneckerPi_sub_ne_zero hu hdet n fun k l => ?_, fun k l => ?_⟩
-  · rw [Matrix.smul_apply, of_apply, smul_eq_mul]
+  -- With `D = B.den`, the matrix `M = D ^ n (B ^ {⊗ n} - 2 ^ (c n) g)` is integral.
+  refine ⟨kroneckerPi (fun _ : Fin n => B.num) - ((B.den : ℤ) ^ n * 2 ^ (c * n)) • of g,
+    det_kroneckerPi_sub_ne_zero Int.prime_two (fun _ => Int.two_dvd_ne_zero.2 (Int.odd_iff.1 hu))
+      (fun _ => hdet) fun k l => ?_, fun k l => ?_⟩
+  · rw [Matrix.smul_apply, of_apply, smul_eq_mul, Finset.sum_const, Finset.card_univ,
+      Fintype.card_fin, smul_eq_mul, mul_comm n]
     exact dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (pow_dvd_pow 2 hecn) _) _
-  · have hB'r (i j : ι) : (B' i j : ℝ) = D * (B i j : ℝ) := by
-      have h := congrArg (Rat.cast : ℚ → ℝ) (hB' i j)
+  · have hB'r (i j : ι) : (B.num i j : ℝ) = B.den * (B i j : ℝ) := by
+      have h := congrArg (Rat.cast : ℚ → ℝ) (B.num_apply_eq_den_mul i j)
       push_cast at h
       exact h
     have hgkl := hg k l
@@ -141,20 +113,20 @@ private theorem exists_det_ne_zero_abs_sub_le {ι : Type*} [Fintype ι] [Decidab
     push_cast at hgkl ⊢
     rw [Finset.prod_congr rfl fun i _ => hB'r _ _, Finset.prod_mul_distrib, Finset.prod_const,
       Finset.card_univ, Fintype.card_fin]
-    calc _ = |(D : ℝ) ^ n * ((∏ i, (B (k i) (l i) : ℝ)) - P k l - 2 ^ (c * n) * g k l)| := by
+    calc _ = |(B.den : ℝ) ^ n * ((∏ i, (B (k i) (l i) : ℝ)) - P k l - 2 ^ (c * n) * g k l)| := by
           ring_nf
-      _ ≤ |(D : ℝ)| ^ n * ((2 : ℝ) ^ (c * n))⁻¹ := by
-          rw [abs_mul, abs_pow]
+      _ ≤ (B.den : ℝ) ^ n * ((2 : ℝ) ^ (c * n))⁻¹ := by
+          rw [abs_mul, abs_pow, Nat.abs_cast]
           exact mul_le_mul_of_nonneg_left hgkl (by positivity)
 
 /-- The estimate at the powers `n ≥ 1`. Let `B` be a square matrix over `ℚ`
-with `r` rows, such that `D • B` is integral of determinant `2 ^ e u` with `u` odd, and let `c > e`
-with `r |D| < 2 ^ c`. There is a constant `Λ` such that, whenever `B ^ {⊗ n}` is entrywise
-`(c n)`-close to a matrix `P` with entries at most `a ^ n`, `r ^ n ≤ Λ rank P`. -/
+with `r` rows and denominator `D`, such that the numerator `D • B` has determinant `2 ^ e u` with
+`u` odd, and let `c > e` with `r D < 2 ^ c`. There is a constant `Λ` such that, whenever
+`B ^ {⊗ n}` is entrywise `(c n)`-close to a matrix `P` with entries at most `a ^ n`,
+`r ^ n ≤ Λ rank P`. -/
 private theorem exists_pow_le_mul_rank {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {B : Matrix ι ι ℚ} {B' : Matrix ι ι ℤ} {D : ℤ} (hD : D ≠ 0)
-    (hB' : ∀ i j, (B' i j : ℚ) = D * B i j) {e c : ℕ} {u : ℤ} (hu : Odd u)
-    (hdet : B'.det = 2 ^ e * u) (hec : e < c) (hc : (Fintype.card ι : ℝ) * |(D : ℝ)| < 2 ^ c)
+    {B : Matrix ι ι ℚ} {e c : ℕ} {u : ℤ} (hu : Odd u) (hdet : B.num.det = 2 ^ e * u)
+    (hec : e < c) (hc : (Fintype.card ι : ℝ) * B.den < 2 ^ c)
     {a : ℝ} (ha : 0 ≤ a) :
     ∃ Λ : ℝ, 0 ≤ Λ ∧ ∀ n, 0 < n → ∀ P : Matrix (Fin n → ι) (Fin n → ι) ℚ,
       (∀ k l, |(P k l : ℝ)| ≤ a ^ n) →
@@ -163,39 +135,39 @@ private theorem exists_pow_le_mul_rank {ι : Type*} [Fintype ι] [DecidableEq ι
   set r := Fintype.card ι
   rcases Nat.eq_zero_or_pos r with hr | hr
   · exact ⟨0, le_rfl, fun n hn _ _ _ => by simp [hr, zero_pow hn.ne']⟩
-  have hD' : 1 ≤ |(D : ℝ)| := by exact_mod_cast Int.one_le_abs hD
+  have hD : (1 : ℝ) ≤ B.den := by exact_mod_cast Nat.one_le_iff_ne_zero.2 B.den_ne_zero
   have hr' : (1 : ℝ) ≤ r := by exact_mod_cast hr
-  have hK : 1 ≤ (r : ℝ) * |(D : ℝ)| * (a + 1) := by
-    nlinarith [mul_le_mul hr' hD' zero_le_one (by positivity)]
-  have hρ0 : 0 < (r : ℝ) * |(D : ℝ)| / 2 ^ c := by positivity
-  have hρ1 : (r : ℝ) * |(D : ℝ)| / 2 ^ c < 1 := (div_lt_one (by positivity)).2 hc
+  have hK : 1 ≤ (r : ℝ) * B.den * (a + 1) := by
+    nlinarith [mul_le_mul hr' hD zero_le_one (by positivity)]
+  have hρ0 : 0 < (r : ℝ) * B.den / 2 ^ c := by positivity
+  have hρ1 : (r : ℝ) * B.den / 2 ^ c < 1 := (div_lt_one (by positivity)).2 hc
   refine ⟨_, add_nonneg zero_le_one (div_nonneg (Real.log_nonneg hK)
     (neg_pos.2 (Real.log_neg hρ0 hρ1)).le), fun n hn P hP hclose => ?_⟩
   obtain ⟨M, hM, hMP⟩ :=
-    exists_det_ne_zero_abs_sub_le hB' hu hdet (Nat.mul_lt_mul_of_pos_right hec hn) hclose
-  -- In the `ℓ²` operator norm, `‖M‖ ≤ K ^ n` and `‖M - D ^ n P‖ ≤ ρ ^ n`.
+    exists_det_ne_zero_abs_sub_le hu hdet (Nat.mul_lt_mul_of_pos_right hec hn) hclose
+  -- In the `ℓ²` operator norm, `‖M‖ ≤ K ^ n` and `‖M - D ^ n P‖ ≤ ρ ^ n`, `D = B.den`.
   set Mr := M.map (Int.cast : ℤ → ℝ)
-  set Z := ((D : ℝ) ^ n) • P.map (Rat.cast : ℚ → ℝ)
-  have hsub (k l : Fin n → ι) : ‖(Mr - Z) k l‖ ≤ |(D : ℝ)| ^ n * ((2 : ℝ) ^ (c * n))⁻¹ := by
+  set Z := ((B.den : ℝ) ^ n) • P.map (Rat.cast : ℚ → ℝ)
+  have hsub (k l : Fin n → ι) : ‖(Mr - Z) k l‖ ≤ (B.den : ℝ) ^ n * ((2 : ℝ) ^ (c * n))⁻¹ := by
     simpa [Mr, Z] using hMP k l
-  have hMle (k l : Fin n → ι) : ‖Mr k l‖ ≤ |(D : ℝ)| ^ n * (a + 1) ^ n := by
-    have hZ : ‖Z k l‖ ≤ |(D : ℝ)| ^ n * a ^ n := by
-      simp only [Z, Matrix.smul_apply, map_apply, smul_eq_mul, Real.norm_eq_abs, abs_mul, abs_pow]
+  have hMle (k l : Fin n → ι) : ‖Mr k l‖ ≤ (B.den : ℝ) ^ n * (a + 1) ^ n := by
+    have hZ : ‖Z k l‖ ≤ (B.den : ℝ) ^ n * a ^ n := by
+      simp only [Z, Matrix.smul_apply, map_apply, smul_eq_mul, Real.norm_eq_abs, abs_mul, abs_pow,
+        Nat.abs_cast]
       exact mul_le_mul_of_nonneg_left (hP k l) (by positivity)
     have h2 : ((2 : ℝ) ^ (c * n))⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (one_le_pow₀ one_le_two)
     calc ‖Mr k l‖ ≤ ‖Z k l‖ + ‖(Mr - Z) k l‖ := by
           simpa [Matrix.sub_apply] using norm_add_le (Z k l) ((Mr - Z) k l)
-      _ ≤ |(D : ℝ)| ^ n * a ^ n + |(D : ℝ)| ^ n * 1 :=
+      _ ≤ (B.den : ℝ) ^ n * a ^ n + (B.den : ℝ) ^ n * 1 :=
         add_le_add hZ ((hsub k l).trans (by gcongr))
-      _ ≤ |(D : ℝ)| ^ n * (a + 1) ^ n := by
+      _ ≤ (B.den : ℝ) ^ n * (a + 1) ^ n := by
         rw [← mul_add]
         refine mul_le_mul_of_nonneg_left ?_ (by positivity)
         simpa only [one_pow] using pow_add_pow_le ha zero_le_one hn.ne'
-  have hcard : (Fintype.card (Fin n → ι) : ℝ) = (r : ℝ) ^ n := by
-    rw [Fintype.card_fun, Fintype.card_fin, Nat.cast_pow]
-  have hnormM : ‖Mr‖ ≤ ((r : ℝ) * |(D : ℝ)| * (a + 1)) ^ n :=
+  have hcard : (Fintype.card (Fin n → ι) : ℝ) = (r : ℝ) ^ n := by simp [r]
+  have hnormM : ‖Mr‖ ≤ ((r : ℝ) * B.den * (a + 1)) ^ n :=
     (l2_opNorm_le_card_mul_of_norm_apply_le hMle).trans_eq (by rw [hcard, mul_pow, mul_pow]; ring)
-  have hnormE : ‖Mr - Z‖ ≤ ((r : ℝ) * |(D : ℝ)| / 2 ^ c) ^ n :=
+  have hnormE : ‖Mr - Z‖ ≤ ((r : ℝ) * B.den / 2 ^ c) ^ n :=
     (l2_opNorm_le_card_mul_of_norm_apply_le hsub).trans_eq (by rw [hcard, pow_mul]; ring)
   -- The determinant bound with `k = rank Z = rank P`, then the counting step.
   have hrank : Z.rank = P.rank := by
@@ -282,31 +254,6 @@ private theorem exists_isPClose_kroneckerPi_submatrix_flattening {J : Type*} [Fi
         rw [Fintype.card_fin]
         exact Nat.mul_le_mul le_rfl (flatRank_npowRec_le S Y n)
 
-/-- Clearing the denominators of a square matrix `B` over `ℚ` with nonzero determinant: some
-`D • B`, `D ≠ 0`, is integral, with determinant `2 ^ e u` for some odd `u`. -/
-private theorem exists_intCast_eq_mul_det_eq_two_pow_mul_odd {ι : Type*} [Fintype ι]
-    [DecidableEq ι] {B : Matrix ι ι ℚ} (hB : B.det ≠ 0) :
-    ∃ (D : ℤ) (B' : Matrix ι ι ℤ) (e : ℕ) (u : ℤ), D ≠ 0 ∧ (∀ i j, (B' i j : ℚ) = D * B i j) ∧
-      Odd u ∧ B'.det = 2 ^ e * u := by
-  obtain ⟨⟨D, hD⟩, hDB⟩ := IsLocalization.exist_integer_multiples (nonZeroDivisors ℤ)
-    (Finset.univ : Finset (ι × ι)) fun ij => B ij.1 ij.2
-  have hD0 : D ≠ 0 := nonZeroDivisors.ne_zero hD
-  choose B' hB' using fun i j => hDB (i, j) (Finset.mem_univ _)
-  have hB'q (i j : ι) : (B' i j : ℚ) = D * B i j := by
-    simpa [zsmul_eq_mul] using hB' i j
-  have hdet0 : (of B').det ≠ 0 := by
-    have h := Int.cast_det (R := ℚ) (of B')
-    have hmap : (of B').map (Int.cast : ℤ → ℚ) = (D : ℚ) • B := by
-      ext i j
-      simp [hB'q]
-    rw [hmap, det_smul] at h
-    exact_mod_cast h ▸ mul_ne_zero (pow_ne_zero _ (Int.cast_ne_zero.2 hD0)) hB
-  obtain ⟨e, u₀, hu₀, he⟩ := Nat.exists_eq_two_pow_mul_odd (Int.natAbs_ne_zero.2 hdet0)
-  have hu₀' : Odd (u₀ : ℤ) := by exact_mod_cast hu₀
-  rcases Int.natAbs_eq (of B').det with h | h
-  · exact ⟨D, of B', e, u₀, hD0, hB'q, hu₀', by rw [h, he]; push_cast; ring⟩
-  · exact ⟨D, of B', e, -u₀, hD0, hB'q, hu₀'.neg, by rw [h, he]; push_cast; ring⟩
-
 /-- **Modularity of flattening ranks**: if `DyadicLE X Y`, then across every cut `S`
 the flattening rank of `X` is at most that of `Y`. -/
 theorem flatRank_le_of_dyadicLE {J : Type*} [Fintype J] [DecidableEq J]
@@ -316,14 +263,15 @@ theorem flatRank_le_of_dyadicLE {J : Type*} [Fintype J] [DecidableEq J]
   set r := X.flatRank S
   set s := Y.flatRank S
   have hr : 0 < r := hlt.trans_le' (Nat.zero_le s)
-  -- An invertible `r × r` block `B` of the flattening of `X`, and `D ≠ 0` with `D • B` integral.
+  -- An invertible `r × r` block `B` of the flattening of `X`; `B.den • B = B.num` is integral.
   obtain ⟨f, g, hB⟩ := le_rank_iff_exists_det_submatrix_ne_zero.1 (flatRank_def X S).le
-  obtain ⟨D, B', e, u, hD0, hB', hu, hdet⟩ := exists_intCast_eq_mul_det_eq_two_pow_mul_odd hB
+  set B := (X.flattening S).submatrix f g
+  obtain ⟨e, u, hu, hdet⟩ := Int.exists_eq_two_pow_mul_odd (mt det_num_eq_zero_iff.1 hB)
   -- The constants `c`, `ε` and `C`.
-  set c := e + r * D.natAbs + 1
-  have hc : (Fintype.card (Fin r) : ℝ) * |(D : ℝ)| < 2 ^ c := by
-    rw [Fintype.card_fin, ← Int.cast_abs, Int.abs_eq_natAbs]
-    exact_mod_cast (show r * D.natAbs < c by omega).trans c.lt_two_pow_self
+  set c := e + r * B.den + 1
+  have hc : (Fintype.card (Fin r) : ℝ) * B.den < 2 ^ c := by
+    rw [Fintype.card_fin]
+    exact_mod_cast (show r * B.den < c by omega).trans c.lt_two_pow_self
   set ε := Real.logb 2 (2 * r / (2 * s + 1))
   have hrs : (2 * s + 1 : ℝ) < 2 * r := by exact_mod_cast (by omega : 2 * s + 1 < 2 * r)
   have hε0 : 0 < ε := Real.logb_pos one_lt_two ((one_lt_div (by positivity)).2 hrs)
@@ -332,7 +280,7 @@ theorem flatRank_le_of_dyadicLE {J : Type*} [Fintype J] [DecidableEq J]
   obtain ⟨C, hC⟩ := dyadicLE_iff.1 hXY ε hε0 c (by omega)
   -- The constant `Λ`, uniform in `n`, and `q = 2 ^ ε s / r < 1`.
   set a := (2 : ℝ) ^ ε * ((2 : ℝ) ^ C) ^ Fintype.card J * ∑ y, |(Y.coeff y : ℝ)|
-  obtain ⟨Λ, hΛ, hpow⟩ := exists_pow_le_mul_rank hD0 hB' hu hdet (by omega) hc
+  obtain ⟨Λ, hΛ, hpow⟩ := exists_pow_le_mul_rank hu hdet (by omega) hc
     (a := a) (by positivity)
   set q := (2 : ℝ) ^ ε * s / r
   have hq1 : q < 1 := by
@@ -340,8 +288,7 @@ theorem flatRank_le_of_dyadicLE {J : Type*} [Fintype J] [DecidableEq J]
     nlinarith [show (0 : ℝ) < r by exact_mod_cast hr]
   have hev : ∀ᶠ n : ℕ in atTop, Λ * q ^ n < 1 := by
     have h := (tendsto_pow_atTop_nhds_zero_of_lt_one (by positivity) hq1).const_mul Λ
-    rw [mul_zero] at h
-    exact (tendsto_order.1 h).2 1 one_pos
+    exact h.eventually_lt_const (by simp)
   obtain ⟨n, ⟨m, A, hm, hA, hclose⟩, hΛn, hn⟩ :=
     (hC.and (hev.and (eventually_gt_atTop 0))).exists
   -- At the power `n`: `r ^ n ≤ Λ rank P ≤ Λ m s ^ n ≤ Λ (2 ^ ε s) ^ n`, against `Λ q ^ n < 1`.

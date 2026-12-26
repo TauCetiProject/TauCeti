@@ -9,6 +9,8 @@ public import Mathlib.LinearAlgebra.Matrix.Rank
 public import TauCeti.LinearAlgebra.CoordTensor.Basic
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.Rank.Kronecker
+import TauCeti.Logic.Equiv.Fin.Basic
+import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
 # Flattenings of coordinate tensors
@@ -139,18 +141,15 @@ theorem exists_submatrix_flattening_npowRec_eq_kroneckerPi [CommMonoid F] (t : C
   | succ n ih =>
     -- Split off the last factor: `npowRec (n + 1) t = npowRec n t * t`.
     obtain ⟨ρ, γ, h⟩ := ih
-    rw [show npowRec (n + 1) t = npowRec n t * t from rfl]
+    rw [npowRec]
     refine ⟨fun x p => finProdFinEquiv (ρ (Fin.init x) p, x (Fin.last n) p),
       fun y p => finProdFinEquiv (γ (Fin.init y) p, y (Fin.last n) p), ?_⟩
     ext x y
     have hxy := congrFun (congrFun h (Fin.init x)) (Fin.init y)
     simp only [submatrix_apply, kroneckerPi_apply, Fin.init_def] at hxy
-    have hpair {a b : ℕ} (i : Fin a) (j : Fin b) :
-        (finProdFinEquiv (i, j)).divNat = i ∧ (finProdFinEquiv (i, j)).modNat = j := by
-      have hij := finProdFinEquiv.symm_apply_apply (i, j)
-      rwa [finProdFinEquiv_symm_apply, Prod.mk.injEq] at hij
-    simp only [flattening_mul, submatrix_apply, kroneckerMap_apply, hpair, kroneckerPi_apply,
-      Fin.prod_univ_castSucc, hxy, Fin.init_def]
+    simp only [flattening_mul, submatrix_apply, kroneckerMap_apply, kroneckerPi_apply,
+      Fin.divNat_finProdFinEquiv, Fin.modNat_finProdFinEquiv, Fin.prod_univ_castSucc, hxy,
+      Fin.init_def]
 
 end Mul
 
@@ -183,16 +182,17 @@ theorem flattening_eq_kroneckerPi_mul_mul_transpose [CommSemiring F] {s t : Coor
     simp [e, Equiv.piEquivPiSubtypeProd_symm_apply, q.property]
 
 /-- The flattening rank does not increase under restriction. -/
-theorem flatRank_le_of_coeff_eq_kroneckerPi_mulVec [Field F] {s t : CoordTensor F ι}
-    {A : ∀ p, Matrix (Fin (s.dim p)) (Fin (t.dim p)) F} (h : s.coeff = kroneckerPi A *ᵥ t.coeff) :
+theorem flatRank_le_of_coeff_eq_kroneckerPi_mulVec [CommSemiring F] [StrongRankCondition F]
+    {s t : CoordTensor F ι} {A : ∀ p, Matrix (Fin (s.dim p)) (Fin (t.dim p)) F}
+    (h : s.coeff = kroneckerPi A *ᵥ t.coeff) :
     s.flatRank S ≤ t.flatRank S := by
   rw [flatRank_def, flatRank_def, flattening_eq_kroneckerPi_mul_mul_transpose S h]
   exact (rank_mul_le_left _ _).trans (rank_mul_le_right _ _)
 
 /-- **Flattening is monotone**: the flattening rank of a restriction of `t` is at most that of
 `t`. -/
-theorem restrictLE.flatRank_le [Field F] {s t : CoordTensor F ι} (h : s.restrictLE t) :
-    s.flatRank S ≤ t.flatRank S :=
+theorem restrictLE.flatRank_le [CommSemiring F] [StrongRankCondition F] {s t : CoordTensor F ι}
+    (h : s.restrictLE t) : s.flatRank S ≤ t.flatRank S :=
   flatRank_le_of_coeff_eq_kroneckerPi_mulVec S (restrictLE_iff.1 h).choose_spec
 
 /-- A tensor whose coordinates are a sum of `|κ|` restrictions of `t` has flattening rank at most

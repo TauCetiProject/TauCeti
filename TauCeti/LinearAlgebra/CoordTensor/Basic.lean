@@ -246,7 +246,7 @@ end Operations
 
 section Abs
 
-variable [Ring F] [LinearOrder F] [IsStrictOrderedRing F] [Fintype ι] [DecidableEq ι]
+variable [Ring F] [LinearOrder F] [IsOrderedRing F] [Fintype ι] [DecidableEq ι]
 
 /-- The sum of the absolute values of the coordinates of a Kronecker product is the product of
 those of the factors. -/
