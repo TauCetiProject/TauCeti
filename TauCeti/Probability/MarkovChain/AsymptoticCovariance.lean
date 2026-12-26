@@ -13,13 +13,14 @@ import TauCeti.Algebra.BigOperators.Finset.SumComm
 /-!
 # The asymptotic covariance matrix of a finite Markov chain
 
-For a function `f` on the states of a finite Markov chain with values in `ℝ^ι`, the asymptotic
-covariance matrix `ProbabilityTheory.Kernel.asymptoticCovariance κ π f` is the polarisation of the
+For a function `f` with values in `ℝ^ι` on the states of a finite Markov chain with transition
+kernel `κ`, and a law `π` on the states, usually the stationary one, the asymptotic covariance
+matrix `ProbabilityTheory.Kernel.asymptoticCovariance κ π f` is the polarisation of the
 asymptotic variance `σ²` of the coordinates of `f`: its entries are
 `(σ²(f_i + f_j) - σ²(f_i) - σ²(f_j)) / 2`. As `σ²` is the quadratic form of a symmetric bilinear
 form in the centred functions, the quadratic form of this matrix at `t` is `σ²(⟪f, t⟫)`. In
-particular the matrix is positive semidefinite for an irreducible chain. It is the covariance matrix
-of the limit in the multivariate central limit theorem
+particular the matrix is positive semidefinite for an irreducible chain with stationary law `π`. It
+is then the covariance matrix of the limit in the multivariate central limit theorem
 `ProbabilityTheory.Kernel.Invariant.tendstoInDistribution_markovChainLaw_euclidean`.
 
 ## Main definitions
@@ -37,7 +38,9 @@ of the limit in the multivariate central limit theorem
   in the centred coordinates.
 * `ProbabilityTheory.Kernel.dotProduct_asymptoticCovariance_mulVec`: its quadratic form at `t` is
   the asymptotic variance of `⟪f, t⟫`.
-* `ProbabilityTheory.Kernel.posSemidef_asymptoticCovariance`: it is positive semidefinite.
+* `ProbabilityTheory.Kernel.posSemidef_asymptoticCovariance`: it is positive semidefinite if `π`
+  is stationary and `1 - P + Π` is invertible, where `P` is the transition matrix and `Π` the matrix
+  with all rows `π`. This holds for the stationary law of an irreducible chain.
 
 ## References
 
@@ -60,8 +63,9 @@ variable {S ι : Type*} [Fintype S] [DecidableEq S] [MeasurableSpace S]
 
 /-- The **asymptotic covariance matrix** of a vector-valued function `f` on the states of a finite
 Markov chain: the polarisation `(σ²(f_i + f_j) - σ²(f_i) - σ²(f_j)) / 2` of the asymptotic variance
-of the coordinates of `f`. It is the covariance matrix of the Gaussian limit in the multivariate
-central limit theorem for an irreducible chain. -/
+of the coordinates of `f` with respect to a law `π`. If `π` is the stationary law of an irreducible
+chain, it is the covariance matrix of the Gaussian limit in the multivariate central limit theorem.
+-/
 def asymptoticCovariance (κ : Kernel S S) (π : Measure S) (f : S → EuclideanSpace ℝ ι) :
     Matrix ι ι ℝ :=
   Matrix.of fun i j ↦ (κ.asymptoticVariance π (fun x ↦ f x i + f x j) -
@@ -173,8 +177,9 @@ theorem dotProduct_asymptoticCovariance_mulVec (κ : Kernel S S) (π : Measure S
   ring
 
 omit [Fintype ι] in
-/-- The asymptotic covariance matrix of a chain with invertible matrix `1 - P + Π`, such as every
-irreducible chain, is positive semidefinite. -/
+/-- Let `π` be a stationary probability measure of a Markov kernel with transition matrix `P`, and
+`Π` the matrix with all rows `π`. If `1 - P + Π` is invertible, for instance for an irreducible
+kernel, the asymptotic covariance matrix is positive semidefinite. -/
 theorem posSemidef_asymptoticCovariance [Finite ι] {κ : Kernel S S} [IsMarkovKernel κ]
     {π : Measure S} [IsProbabilityMeasure π] (hπ : κ.Invariant π)
     (hA : IsUnit (1 - κ.transitionMatrix + π.stationaryMatrix)) (f : S → EuclideanSpace ℝ ι) :
