@@ -86,6 +86,14 @@ namespace MvPolynomial
 
 variable {ι A : Type*} [CommSemiring A]
 
+/-- Evaluation of a monomial whose variables are given by a multiset. The product counts
+repeated occurrences of a variable according to its multiplicity. -/
+theorem aeval_monomial_toFinsupp {R : Type*} [CommSemiring R] [Algebra A R] [DecidableEq ι]
+    (x : ι → R) (m : Multiset ι) (c : A) :
+    aeval x (monomial m.toFinsupp c) = algebraMap A R c * (m.map x).prod := by
+  simp only [aeval_monomial, Finsupp.prod, Finset.prod_multiset_map_count,
+    Multiset.toFinsupp_support, Multiset.toFinsupp_apply]
+
 /-- The binomial theorem for a linear form in two variables, as a sum of monomials:
 `(x Xᵢ + y Xⱼ)ⁿ = ∑ₗ C(n, l) xˡ yⁿ⁻ˡ Xᵢˡ Xⱼⁿ⁻ˡ`. -/
 theorem C_mul_X_add_C_mul_X_pow (x y : A) (i j : ι) (n : ℕ) :
