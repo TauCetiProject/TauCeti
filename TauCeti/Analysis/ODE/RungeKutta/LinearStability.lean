@@ -9,7 +9,7 @@ public import Mathlib.Topology.MetricSpace.Bounded
 public import TauCeti.Analysis.ODE.RungeKutta.Implicit.Euler
 public import TauCeti.Analysis.ODE.RungeKutta.Implicit.Midpoint
 public import TauCeti.Analysis.ODE.RungeKutta.Implicit.Trapezoid
-public import TauCeti.Analysis.ODE.RungeKutta.StabilityFunction
+public import TauCeti.Analysis.ODE.RungeKutta.Stability.Function
 import Mathlib.Analysis.Normed.Field.Lemmas
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Topology.Bornology.BoundedOperation

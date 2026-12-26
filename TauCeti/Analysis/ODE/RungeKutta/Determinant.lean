@@ -13,9 +13,11 @@ import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Analysis.Analytic.DilationEquation.Linear
+import TauCeti.Analysis.ODE.RungeKutta.Stability.Polynomial
 import TauCeti.Analysis.SpecialFunctions.Exp.ExponentialPolynomial
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Reverse
+import TauCeti.LinearAlgebra.Matrix.Determinant.RankOne
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
@@ -61,9 +63,11 @@ variable {s : ℕ} (T : ButcherTableau s)
 private noncomputable def realStabAux : ℝ[X] :=
   (C ∘ T.b) ⬝ᵥ (1 - (X : ℝ[X]) • T.A.map C).adjugate *ᵥ 1
 
-/-- The numerator `P = Q + X bᵀ adj (1 - X A) 𝟙` of the stability function, whose denominator is
-`Q = A.charpolyRev`. -/
-private noncomputable def realStabNum : ℝ[X] := T.A.charpolyRev + X * T.realStabAux
+/-- The numerator `P = det (1 - X A + X 𝟙 bᵀ)` of the stability function equals
+`Q + X bᵀ adj (1 - X A) 𝟙`, where `Q = A.charpolyRev` is the denominator. -/
+private theorem realStabNum_eq_add : T.realStabNum = T.A.charpolyRev + X * T.realStabAux := by
+  rw [realStabNum_def, charpolyRev, map_sub_vecMulVec_one, smul_sub, ← sub_add, ← smul_vecMulVec,
+    det_add_vecMulVec, mulVec_smul, dotProduct_smul, smul_eq_mul, charpolyRev, realStabAux]
 
 /-- `bᵀ adj (1 - X A) 𝟙` evaluated at `x`. -/
 private theorem eval_realStabAux (x : ℝ) :
@@ -76,7 +80,7 @@ private theorem eval_realStabAux (x : ℝ) :
 /-- `P(x) = det (1 - x A) + x bᵀ adj (1 - x A) 𝟙`. -/
 private theorem eval_realStabNum (x : ℝ) : T.realStabNum.eval x = (1 - x • T.A).det +
     x * (T.b ⬝ᵥ (1 - x • T.A).adjugate *ᵥ 1) := by
-  rw [realStabNum, eval_add, eval_mul, eval_X, eval_realStabAux,
+  rw [realStabNum_eq_add, eval_add, eval_mul, eval_X, eval_realStabAux,
     eval_charpolyRev_eq_det_one_sub_smul]
 
 /-- Where `Q(x) ≠ 0`, the vector `u = (1 - x A)⁻¹ 𝟙` solves `u = 𝟙 + x A u`, and
@@ -100,10 +104,6 @@ private theorem stage_and_eq_div {x : ℝ} (hx : T.A.charpolyRev.eval x ≠ 0) :
     rw [← dotProduct, hw]
     field_simp
 
-/-- `P(0) = 1`. -/
-private theorem eval_zero_realStabNum : T.realStabNum.eval 0 = 1 := by
-  rw [eval_realStabNum, zero_smul, sub_zero, det_one, zero_mul, add_zero]
-
 /-- The stability function `R = P / Q`. -/
 private noncomputable def realStab (x : ℝ) : ℝ := T.realStabNum.eval x / T.A.charpolyRev.eval x
 
@@ -114,7 +114,7 @@ private theorem hasDerivAt_realStab : HasDerivAt T.realStab (∑ i, T.b i) 0 := 
   convert h using 1
   · ext x
     rw [realStab, Pi.div_apply]
-  simp [realStabNum, eval_realStabAux, dotProduct_one]
+  simp [realStabNum_eq_add, eval_realStabAux, dotProduct_one]
 
 /-- For `A₀ = diag d` with `Q(d r) ≠ 0` for every `r`, the stage equations of `Y' = A₀ Y` with
 `h = 1` and `Y₀ = 1` have a solution whose step has determinant `∏ r, R(d r)`. -/
