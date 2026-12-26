@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.BranchingRandomWalk.BranchingProperty
 public import TauCeti.Probability.BranchingRandomWalk.Intensity
+import TauCeti.Topology.Algebra.InfiniteSum.List
 
 /-!
 # Harmonic path weights of a branching random walk and the conditional sum rule
@@ -25,21 +26,22 @@ The exponential weights `wₙ(x) = e^{-tx} / m(t)ⁿ` at an admissible parameter
 (`TauCeti.BranchingRandomWalk.isHarmonicWeight_weight`).
 
 The main result is the *conditional sum rule*
-(`TauCeti.BranchingRandomWalk.setLIntegral_tsum_weight_append`): for an address `u` and a depth
-`m ≥ |u|`, on every event `A` of the families strictly below depth `|u|`, the expected total
-weight of the descendants of `u` at depth `m` is the expected weight of `u`,
+(`TauCeti.BranchingRandomWalk.IsHarmonicWeight.setLIntegral_tsum_generation_append`): for an
+address `u` and a depth `m ≥ |u|`, on every event `A` of the families strictly below depth `|u|`,
+the expected total weight of the descendants of `u` at depth `m` is the expected weight of `u`,
 
 `∫_A ∑_{|uv| = m, uv present} H(uv) dP = ∫_{A ∩ {u present}} H(u) dP`.
 
-It follows from one step (`TauCeti.BranchingRandomWalk.setLIntegral_tsum_weight_append_singleton`),
+It follows from one step
+(`TauCeti.BranchingRandomWalk.IsHarmonicWeight.setLIntegral_tsum_generation_append_singleton`),
 which combines the branching property at a generation with Campbell's formula for the family at
 `u`, by induction on the depth. Summing over `u` shows that the total weights
 `Mₙ = ∫ H n dπₙ` of the generations, where `πₙ` is the path measure, have the same integral on
 every event of the families below depth `n` at every later depth
-(`TauCeti.BranchingRandomWalk.setLIntegral_lintegral_pathMeasure_weight`); in particular
-`E[Mₙ] = H 0 0` for every `n`. These identities are what make the weighted generation sums a
-martingale and what give the measure change along a distinguished ray (the spine) unit mass and
-consistency.
+(`TauCeti.BranchingRandomWalk.IsHarmonicWeight.setLIntegral_lintegral_pathMeasure`); in
+particular `E[Mₙ] = H 0 0` for every `n`. These identities are what make the weighted generation
+sums a martingale and what give the measure change along a distinguished ray (the spine) unit mass
+and consistency.
 
 ## Main definitions
 
@@ -50,13 +52,13 @@ consistency.
 
 * `TauCeti.BranchingRandomWalk.isHarmonicWeight_weight`: the exponential weights are harmonic at
   an admissible parameter.
-* `TauCeti.BranchingRandomWalk.setLIntegral_tsum_weight_append_singleton`: the children of a
-  particle carry, on average, its weight.
-* `TauCeti.BranchingRandomWalk.setLIntegral_tsum_weight_append`: the conditional sum rule for the
-  descendants of a particle at any later depth.
-* `TauCeti.BranchingRandomWalk.setLIntegral_lintegral_pathMeasure_weight`,
-  `TauCeti.BranchingRandomWalk.lintegral_lintegral_pathMeasure_weight`: the total weights of the
-  generations have the same integrals on the events of the past, and mean `H 0 0`.
+* `TauCeti.BranchingRandomWalk.IsHarmonicWeight.setLIntegral_tsum_generation_append_singleton`:
+  the children of a particle carry, on average, its weight.
+* `TauCeti.BranchingRandomWalk.IsHarmonicWeight.setLIntegral_tsum_generation_append`: the
+  conditional sum rule for the descendants of a particle at any later depth.
+* `TauCeti.BranchingRandomWalk.IsHarmonicWeight.setLIntegral_lintegral_pathMeasure`,
+  `TauCeti.BranchingRandomWalk.IsHarmonicWeight.lintegral_lintegral_pathMeasure`: the total
+  weights of the generations have the same integrals on the events of the past, and mean `H 0 0`.
 
 ## References
 
@@ -112,20 +114,6 @@ theorem isHarmonicWeight_weight {t : ℝ} (ht : Admissible L t) :
 
 /-! ### The conditional sum rule -/
 
-/-- A weighted sum over the occupied slots of a family, measurable jointly in a parameter and the
-family. -/
-private theorem measurable_tsum_elim {α : Type*} [MeasurableSpace α] {G : α → ℝ → ℝ≥0∞}
-    (hG : Measurable (uncurry G)) :
-    Measurable fun p : α × Family ↦ ∑' i, (p.2 i).elim 0 (G p.1) := by
-  refine Measurable.tsum fun i ↦ ?_
-  have h (p : α × Family) : (p.2 i).elim 0 (G p.1) =
-      if p.2 i ≠ none then G p.1 ((p.2 i).getD 0) else 0 := by
-    cases p.2 i <;> simp
-  simp only [h]
-  exact Measurable.ite ((measurableSet_slot i).preimage measurable_snd)
-    (hG.comp (measurable_fst.prodMk ((measurable_getD_slot i).comp measurable_snd)))
-    measurable_const
-
 /-- The sum over the children of `w` of their weights, as a sum over the slots of the family at
 `w`, when `w` is present at depth `n`. -/
 private theorem tsum_indicator_generation_append_singleton {n : ℕ} (ω : Environment)
@@ -146,14 +134,12 @@ private theorem tsum_indicator_generation_append_singleton {n : ℕ} (ω : Envir
     refine tsum_eq_zero_iff.2 fun i ↦ ?_
     simp [hp]
 
-variable (L)
-
 /-- **One step of the conditional sum rule.** For a particle `w` of depth `n` and an event `A` of
 the families strictly below depth `n`, the expected total weight on `A` of the children of `w` is
 the expected weight of `w` on `A`. -/
-theorem setLIntegral_tsum_weight_append_singleton (hH : IsHarmonicWeight L H) {n : ℕ}
-    (hHm : Measurable (H (n + 1))) {w : Address} (hw : w.length = n) {A : Set Environment}
-    (hA : MeasurableSet[familyFiltration n] A) :
+theorem IsHarmonicWeight.setLIntegral_tsum_generation_append_singleton
+    (hH : IsHarmonicWeight L H) {n : ℕ} (hHm : Measurable (H (n + 1))) {w : Address}
+    (hw : w.length = n) {A : Set Environment} (hA : MeasurableSet[familyFiltration n] A) :
     ∫⁻ ω in A, ∑' i, (generation (n + 1) ω).indicator
         (fun v ↦ H (n + 1) (path (n + 1) ω v)) (w ++ [i]) ∂fieldLaw L =
       ∫⁻ ω in A ∩ {ω | Present ω w}, H n (path n ω w) ∂fieldLaw L := by
@@ -183,8 +169,6 @@ theorem setLIntegral_tsum_weight_append_singleton (hH : IsHarmonicWeight L H) {n
   rw [setLIntegral_indicator (measurableSet_present w), inter_comm]
   exact hcomp.trans (setLIntegral_congr_fun hAp fun ω _ ↦ hinner _ (path_apply_zero n ω w))
 
-variable {L}
-
 /-- The weight of a fixed address, counted when it belongs to generation `n`, is a measurable
 function of the field. -/
 private theorem measurable_indicator_generation {n : ℕ} (hHm : Measurable (H n)) (w : Address) :
@@ -202,26 +186,11 @@ private theorem indicator_generation_eq_indicator_present {n : ℕ} (ω : Enviro
       {ω | Present ω w}.indicator (fun ω ↦ H n (path n ω w)) ω := by
   by_cases hp : Present ω w <;> simp [hw, hp]
 
-/-- A sum over the descendants `uv` of `u` of a function vanishing at `u` is a sum over the
-descendants `uv` of `u` of the sums over the children of `uv`. -/
-private theorem tsum_append_eq_tsum_tsum_append_singleton (u : Address) {f : Address → ℝ≥0∞}
-    (hf : f u = 0) : ∑' v, f (u ++ v) = ∑' v, ∑' i, f ((u ++ v) ++ [i]) := by
-  have hinj : Injective fun p : Address × ℕ ↦ p.1 ++ [p.2] := fun p q h ↦ by
-    obtain ⟨h₁, h₂⟩ := List.append_inj' h rfl
-    exact Prod.ext h₁ (by simpa using h₂)
-  rw [← tsum_prod (f := fun v i ↦ f ((u ++ v) ++ [i]))]
-  simp_rw [List.append_assoc]
-  refine (hinj.tsum_eq (f := fun v ↦ f (u ++ v)) fun v hv ↦ ?_).symm
-  rcases List.eq_nil_or_concat' v with rfl | ⟨v, i, rfl⟩
-  · exact absurd (by simpa using hf) hv
-  · exact ⟨(v, i), rfl⟩
-
-variable (L)
-
 /-- **The conditional sum rule.** For an address `u`, a depth `m ≥ |u|` and an event `A` of the
 families strictly below depth `|u|`, the expected total weight on `A` of the descendants `uv` of
 `u` in generation `m` is the expected weight of `u` on `A`. -/
-theorem setLIntegral_tsum_weight_append (hH : IsHarmonicWeight L H) (hHm : ∀ n, Measurable (H n))
+theorem IsHarmonicWeight.setLIntegral_tsum_generation_append (hH : IsHarmonicWeight L H)
+    (hHm : ∀ n, Measurable (H n))
     {u : Address} {m : ℕ} (hm : u.length ≤ m) {A : Set Environment}
     (hA : MeasurableSet[familyFiltration u.length] A) :
     ∫⁻ ω in A, ∑' v, (generation m ω).indicator (fun v ↦ H m (path m ω v)) (u ++ v) ∂fieldLaw L =
@@ -254,7 +223,7 @@ theorem setLIntegral_tsum_weight_append (hH : IsHarmonicWeight L H) (hHm : ∀ n
       lintegral_tsum fun v ↦ (measurable_indicator_generation (hHm _) _).aemeasurable]
     refine tsum_congr fun v ↦ ?_
     by_cases hv : (u ++ v).length = u.length + k
-    · rw [setLIntegral_tsum_weight_append_singleton L hH (hHm _) hv (hle _ hA)]
+    · rw [hH.setLIntegral_tsum_generation_append_singleton (hHm _) hv (hle _ hA)]
       simp_rw [indicator_generation_eq_indicator_present _ hv]
       rw [setLIntegral_indicator (measurableSet_present _), inter_comm]
     · have h₁ (ω : Environment) (i : ℕ) : (generation (u.length + k + 1) ω).indicator
@@ -270,7 +239,7 @@ theorem setLIntegral_tsum_weight_append (hH : IsHarmonicWeight L H) (hHm : ∀ n
 /-- **Total weights of the generations.** For depths `n ≤ m` and an event `A` of the families
 strictly below depth `n`, the total weight `∫ H m dπₘ` of generation `m` has the same integral on
 `A` as the total weight of generation `n`. -/
-theorem setLIntegral_lintegral_pathMeasure_weight (hH : IsHarmonicWeight L H)
+theorem IsHarmonicWeight.setLIntegral_lintegral_pathMeasure (hH : IsHarmonicWeight L H)
     (hHm : ∀ n, Measurable (H n)) {n m : ℕ} (hnm : n ≤ m) {A : Set Environment}
     (hA : MeasurableSet[familyFiltration n] A) :
     ∫⁻ ω in A, ∫⁻ x, H m x ∂pathMeasure m ω ∂fieldLaw L =
@@ -303,15 +272,15 @@ theorem setLIntegral_lintegral_pathMeasure_weight (hH : IsHarmonicWeight L H)
       (((hHm n).comp (measurable_path n _)).indicator (measurableSet_present _)).aemeasurable]
   refine tsum_congr fun u ↦ ?_
   obtain ⟨u, rfl⟩ := u
-  rw [setLIntegral_tsum_weight_append L hH hHm hnm hA, setLIntegral_indicator
+  rw [hH.setLIntegral_tsum_generation_append hHm hnm hA, setLIntegral_indicator
     (measurableSet_present u), inter_comm]
 
 /-- **Mean total weight.** The expected total weight `∫ H n dπₙ` of every generation is the weight
 `H 0 0` of the root. -/
-theorem lintegral_lintegral_pathMeasure_weight [IsProbabilityMeasure L] (hH : IsHarmonicWeight L H)
-    (hHm : ∀ n, Measurable (H n)) (n : ℕ) :
+theorem IsHarmonicWeight.lintegral_lintegral_pathMeasure [IsProbabilityMeasure L]
+    (hH : IsHarmonicWeight L H) (hHm : ∀ n, Measurable (H n)) (n : ℕ) :
     ∫⁻ ω, ∫⁻ x, H n x ∂pathMeasure n ω ∂fieldLaw L = H 0 0 := by
-  have h := setLIntegral_lintegral_pathMeasure_weight L hH hHm (Nat.zero_le n)
+  have h := hH.setLIntegral_lintegral_pathMeasure hHm (Nat.zero_le n)
     (A := univ) MeasurableSet.univ
   simp only [Measure.restrict_univ] at h
   rw [h]
