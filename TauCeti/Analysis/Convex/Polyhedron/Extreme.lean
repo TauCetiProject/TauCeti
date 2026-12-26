@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.Order.Filter.Extr
 
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Data.Set.Finite.Lemmas
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
@@ -60,6 +61,8 @@ the face to it would be one of these.
   `s` that are active somewhere on it.
 * `TauCeti.exists_pos_forall_add_smul_mem_polyhedron`: the inactive constraints leave room to move
   a little from a point in any direction that does not decrease the active ones.
+* `TauCeti.exists_lineMap_mem_polyhedron_mem_activeSet`: a segment that leaves the polyhedron does
+  so through the wall of a constraint violated at its end.
 * `TauCeti.mem_span_image_activeSet_of_isMinOn`: a linear functional minimized over the
   polyhedron at `x` is a linear combination of the functionals active at `x`.
 * `TauCeti.mem_extremePoints_polyhedron_iff`: the vertices are the points of the polyhedron at
@@ -235,45 +238,46 @@ theorem finite_extremePoints_polyhedron [Finite ι] : (extremePoints 𝕜 (polyh
   Set.Finite.of_finite_image (Set.toFinite _) injOn_activeSet_extremePoints_polyhedron
 
 
+/-- The segment from a point `x` of a polyhedron to a point `y` outside it leaves the polyhedron
+through the wall of a constraint that `y` violates. -/
+theorem exists_lineMap_mem_polyhedron_mem_activeSet [Finite ι] {y : E} (hx : x ∈ polyhedron f c)
+    (hy : y ∉ polyhedron f c) :
+    ∃ k, f k y < c k ∧ ∃ t : 𝕜, 0 ≤ t ∧ t ≤ 1 ∧
+      AffineMap.lineMap x y t ∈ polyhedron f c ∧ k ∈ activeSet f c (AffineMap.lineMap x y t) := by
+  rw [mem_polyhedron] at hx hy
+  push Not at hy
+  -- Stop at the first of the violated constraints.
+  obtain ⟨k, hk, hkmin⟩ := exists_min_image {k | f k y < c k}
+    (fun k ↦ (f k x - c k) / (f k x - f k y)) (toFinite _) hy
+  have hk0 : f k y < c k := hk
+  have hden : 0 < f k x - f k y := by linarith [hx k]
+  set t := (f k x - c k) / (f k x - f k y) with ht
+  have ht0 : 0 ≤ t := div_nonneg (sub_nonneg.mpr (hx k)) hden.le
+  have ht1 : t ≤ 1 := (div_le_one hden).mpr (by linarith)
+  have hval (l : ι) : f l (AffineMap.lineMap x y t) = f l x - t * (f l x - f l y) := by
+    simp only [AffineMap.lineMap_apply_module', map_add, map_smul, map_sub, smul_eq_mul]
+    ring
+  refine ⟨k, hk0, t, ht0, ht1, mem_polyhedron.mpr fun l ↦ ?_, mem_activeSet.mpr ?_⟩
+  · rw [hval]
+    rcases lt_or_ge (f l y) (c l) with hl | hl
+    · have hl' : 0 < f l x - f l y := by linarith [hx l]
+      linarith [(le_div_iff₀ hl').mp (hkmin l hl)]
+    · nlinarith [mul_nonneg ht0 (sub_nonneg.mpr hl),
+        mul_nonneg (sub_nonneg.mpr ht1) (sub_nonneg.mpr (hx l))]
+  · rw [hval, ht, div_mul_cancel₀ _ hden.ne', sub_sub_cancel]
+
 /-- If a point `x` makes every constraint in `s` active but violates some constraint, and the face
 cut out by `s` is nonempty, then `x` violates a constraint `m ∉ s` that is active somewhere on that
-face: following the segment from a point of the face towards `x`, the first constraint to become
-active is one. -/
+face: the segment from a point of the face to `x` leaves the polyhedron through one. -/
 private theorem exists_notMem_lt_of_lt [Finite ι] {s : Set ι}
     (hs : (polyhedron f c ∩ {x | s ⊆ activeSet f c x}).Nonempty)
     (hxs : ∀ j ∈ s, f j x = c j) {k : ι} (hk : f k x < c k) :
     ∃ m ∉ s, (polyhedron f c ∩ {x | insert m s ⊆ activeSet f c x}).Nonempty ∧ f m x < c m := by
-  classical
   obtain ⟨z, hzP, hzs⟩ := hs
-  -- A violated constraint active at `z` will do.
-  by_cases hzB : ∃ m, f m x < c m ∧ f m z = c m
-  · obtain ⟨m, hmx, hmz⟩ := hzB
-    exact ⟨m, fun hm ↦ hmx.ne (hxs m hm), ⟨z, hzP, insert_subset hmz hzs⟩, hmx⟩
-  push Not at hzB
-  -- Otherwise every violated constraint has slack at `z`; stop at the first one hit from `z`.
-  have := Fintype.ofFinite ι
-  set B := Finset.univ.filter fun m ↦ f m x < c m
-  set t : ι → 𝕜 := fun m ↦ (f m z - c m) / (f m z - f m x)
-  obtain ⟨m, hmB, hmin⟩ := B.exists_min_image t ⟨k, by simpa [B] using hk⟩
-  have hmx : f m x < c m := (Finset.mem_filter.1 hmB).2
-  have hmz : c m < f m z := (hzP m).lt_of_ne fun h ↦ hzB m hmx h.symm
-  have ht₀ : 0 ≤ t m := div_nonneg (by linarith) (by linarith)
-  have ht₁ : t m ≤ 1 := (div_le_one (by linarith)).2 (by linarith)
-  set w := z + t m • (x - z)
-  have hw (k : ι) : f k w = f k z + t m * (f k x - f k z) := by simp [w]
-  refine ⟨m, fun hm ↦ hmx.ne (hxs m hm),
-    ⟨w, fun k ↦ ?_, insert_subset (mem_activeSet.2 ?_) fun j hj ↦ mem_activeSet.2 ?_⟩, hmx⟩
-  · rw [hw]
-    by_cases hkB : f k x < c k
-    · -- `t m ≤ t k`: the constraint `k` is not crossed before time `t k`.
-      have hk := (le_div_iff₀ (by linarith [hzP k])).1 (hmin k (by simpa [B] using hkB))
-      linarith
-    · linarith [mul_nonneg ht₀ (sub_nonneg.2 (not_lt.1 hkB)),
-        mul_nonneg (sub_nonneg.2 ht₁) (sub_nonneg.2 (hzP k))]
-  · have key : t m * (f m z - f m x) = f m z - c m := div_mul_cancel₀ _ (by linarith)
-    rw [hw]
-    linear_combination -key
-  · rw [hw, mem_activeSet.1 (hzs hj), hxs j hj, sub_self, mul_zero, add_zero]
+  obtain ⟨m, hmx, t, -, -, htP, htm⟩ := exists_lineMap_mem_polyhedron_mem_activeSet hzP
+    fun hx ↦ (mem_polyhedron.mp hx k).not_gt hk
+  refine ⟨m, fun hm ↦ hmx.ne (hxs m hm), ⟨_, htP, insert_subset htm fun j hj ↦ ?_⟩, hmx⟩
+  simp [AffineMap.lineMap_apply_module', mem_activeSet.mp (hzs hj), hxs j hj]
 
 /-- **Faces are cut out by the constraints meeting them.** Within the affine subspace where the
 constraints in `s` are active, a nonempty face of a polyhedron cut out by finitely many

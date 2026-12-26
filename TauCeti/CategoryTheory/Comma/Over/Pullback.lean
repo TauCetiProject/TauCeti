@@ -81,7 +81,9 @@ forgetful functor is a left adjoint
 (`CategoryTheory.Over.isLeftAdjoint_pullback_comp_forget_of_monoidalClosed`).
 
 A morphism over `S'` to the base change of an object over `S` is determined by its composite with
-the projection (`CategoryTheory.Over.hom_ext_of_isPullback`).
+the projection (`CategoryTheory.Over.hom_ext_of_isPullback`). A morphism `t : T ⟶ S'` lifts to the
+base change of `X` along `p : S' ⟶ S` exactly when `t ≫ p` lifts to `X`
+(`CategoryTheory.Over.exists_comp_pullback_obj_hom_eq_iff`).
 
 Finally, `CategoryTheory.IsPullback.overPullbackCompMapIso` is the Beck–Chevalley isomorphism of a
 pullback square `fst ≫ f = snd ≫ g`: `Over.pullback fst ⋙ Over.map snd ≅ Over.map f ⋙
@@ -112,6 +114,17 @@ namespace CategoryTheory
 namespace Over
 
 variable {C : Type u} [Category.{v} C]
+
+/-- A morphism `t : T ⟶ S'` lifts to the base change of `X` along `p : S' ⟶ S` if and only if
+`t ≫ p` lifts to `X`. For `t = 𝟙 S'`, the base change of `X` along `p` has a section if and only if
+`p` lifts to `X`. -/
+theorem exists_comp_pullback_obj_hom_eq_iff {S S' T : C} (p : S' ⟶ S) [HasPullbacksAlong p]
+    (X : Over S) (t : T ⟶ S') :
+    (∃ s, s ≫ ((Over.pullback p).obj X).hom = t) ↔ ∃ s : T ⟶ X.left, s ≫ X.hom = t ≫ p := by
+  simp only [pullback_obj_hom]
+  refine ⟨fun ⟨s, hs⟩ ↦ ⟨s ≫ pullback.fst _ _, ?_⟩, fun ⟨s, hs⟩ ↦
+    ⟨pullback.lift s t hs, pullback.lift_snd ..⟩⟩
+  rw [Category.assoc, pullback.condition, reassoc_of% hs]
 
 /-- A morphism over `S'` to a base change is determined by its composite with the projection. -/
 theorem hom_ext_of_isPullback {S S' : C} {f : S' ⟶ S} {G : Over S} {G' : Over S'}

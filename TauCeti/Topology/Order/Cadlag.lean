@@ -21,7 +21,8 @@ import TauCeti.Topology.Order.ProjIcc
 A step function taking its right-hand value at its jump time is càdlàg
 (`TauCeti.isCadlag_ite_le`), and stopping any càdlàg path at a deterministic horizon preserves the
 càdlàg property (`IsCadlag.comp_min_const`), as does precomposition with any continuous monotone
-map (`IsCadlag.comp_monotone`) and, for preorders, with a continuous strictly increasing one
+map (`IsCadlag.comp_monotone`), with any càdlàg monotone map
+(`IsCadlag.comp_isCadlag_of_monotone`) and, for preorders, with a continuous strictly increasing one
 (`IsCadlag.comp_strictMono`). A càdlàg path on a closed interval stays càdlàg when extended by its
 endpoint values (`IsCadlag.IccExtend`). Two càdlàg functions on a canonically ordered
 domain with continuous truncated subtraction, such as the half-line `ℝ≥0`, can be concatenated at
@@ -265,17 +266,23 @@ theorem comp_monotone {α β Y : Type*} [LinearOrder α] [TopologicalSpace α] [
     {f : β → Y} {g : α → β} (hf : IsCadlag f) (hg : Monotone g) (hgc : Continuous g) :
     IsCadlag (f ∘ g) where
   isRightContinuous := hf.isRightContinuous.comp_monotone hg hgc.isRightContinuous
+  tendsto_nhdsLT t := hg.exists_tendsto_comp_nhdsLT hgc.continuousWithinAt.tendsto
+    (fun _ hs ↦ hg hs.le) (hf.tendsto_nhdsLT (g t))
+
+/-- Precomposing a càdlàg function with a càdlàg monotone map gives a càdlàg function. The map may
+jump, but it must be monotone: a continuous map oscillating around a jump time of the function can
+destroy the left limits. -/
+theorem comp_isCadlag_of_monotone {α β Y : Type*} [LinearOrder α] [TopologicalSpace α]
+    [ClosedIicTopology α] [PartialOrder β] [TopologicalSpace β] [ClosedIciTopology β]
+    [TopologicalSpace Y] {f : β → Y} {g : α → β} (hf : IsCadlag f) (hg : Monotone g)
+    (hgc : IsCadlag g) : IsCadlag (f ∘ g) where
+  isRightContinuous := hf.isRightContinuous.comp_monotone hg hgc.isRightContinuous
   tendsto_nhdsLT t := by
-    by_cases h : ∃ s < t, g s = g t
-    · -- `g` is constant just before `t`.
-      obtain ⟨s, hst, hs⟩ := h
-      refine ⟨f (g t), tendsto_const_nhds.congr' ?_⟩
-      filter_upwards [Ioo_mem_nhdsLT hst] with u hu
-      exact congrArg f (((hg hu.2.le).antisymm (hs ▸ hg hu.1.le)).symm)
-    · push Not at h
-      obtain ⟨a, ha⟩ := hf.tendsto_nhdsLT (g t)
-      exact ⟨a, ha.comp (hgc.continuousWithinAt.tendsto_nhdsWithin fun s hs ↦
-        lt_of_le_of_ne (hg (le_of_lt hs)) (h s hs))⟩
+    obtain ⟨a, ha⟩ := hgc.tendsto_nhdsLT t
+    rcases (𝓝[<] t).eq_or_neBot with ht | _
+    · exact ⟨f a, by simp [ht]⟩
+    refine hg.exists_tendsto_comp_nhdsLT ha (fun s hs ↦ ?_) (hf.tendsto_nhdsLT a)
+    exact ge_of_tendsto ha (by filter_upwards [Ioo_mem_nhdsLT hs] with u hu using hg hu.1.le)
 
 /-- Stopping a càdlàg path at a deterministic horizon preserves the càdlàg property. -/
 theorem comp_min_const {X Y : Type*} [LinearOrder X] [TopologicalSpace X] [OrderClosedTopology X]
