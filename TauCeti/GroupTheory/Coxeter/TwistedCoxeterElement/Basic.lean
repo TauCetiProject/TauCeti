@@ -37,7 +37,7 @@ affine Deligne–Lusztig varieties for basic `σ`-conjugacy classes.
   number of orbits.
 * `CoxeterSystem.isTwistedCoxeterElement_diagramAut_iff`: the automorphism of `W` induced by `e`
   preserves the `e`-twisted Coxeter elements.
-* `CoxeterSystem.IsTwistedCoxeterElement.inv`: the inverse is again a twisted Coxeter element.
+* `CoxeterSystem.isTwistedCoxeterElement_inv_iff`: inversion preserves the twisted Coxeter elements.
 
 ## References
 
@@ -110,6 +110,12 @@ theorem inv (h : cs.IsTwistedCoxeterElement e w) : cs.IsTwistedCoxeterElement e 
     cs.wordProd_reverse l⟩
 
 end IsTwistedCoxeterElement
+
+/-- An element is a twisted Coxeter element exactly when its inverse is one. -/
+@[simp]
+theorem isTwistedCoxeterElement_inv_iff :
+    cs.IsTwistedCoxeterElement e w⁻¹ ↔ cs.IsTwistedCoxeterElement e w :=
+  ⟨fun h ↦ inv_inv w ▸ h.inv, .inv⟩
 
 /-- The automorphism of `W` induced by a diagram automorphism `e` preserves the `e`-twisted Coxeter
 elements. -/

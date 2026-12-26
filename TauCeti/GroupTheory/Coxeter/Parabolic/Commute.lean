@@ -92,7 +92,7 @@ theorem commute_simple_of_commute_mul_simple_mul (hIJ : Disjoint I J) {j : B}
   have hrJ : v * s j * v⁻¹ ∈ cs.parabolic (insert j J) := by
     have hv' := cs.parabolic_mono (Set.subset_insert j J) hv
     exact mul_mem (mul_mem hv' (cs.simple_mem_parabolic (Set.mem_insert j J))) (inv_mem hv')
-  have hmem := (cs.parabolic_inf _ _).le ⟨hrI, hrJ⟩
+  have hmem := (cs.parabolic_inf_parabolic _ _).le ⟨hrI, hrJ⟩
   rw [← Set.insert_inter_distrib, hIJ.inter_eq, insert_empty_eq,
     cs.mem_parabolic_singleton_iff, conj_eq_one_iff] at hmem
   exact mul_inv_eq_iff_eq_mul.mp (hmem.resolve_left (cs.simple_ne_one j))

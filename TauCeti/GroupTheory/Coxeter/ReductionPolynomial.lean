@@ -69,6 +69,8 @@ Neither statement is proved or used here.
   `CoxeterSystem.exists_hasReductionPolynomials_add`: the monomials `z ^ n` of `f_x` come from
   reduction paths `MonoidHom.HasReductionPath` from `w` to `x` with `n` steps `w ↦ s w`, and every
   such path occurs in some family `f`.
+* `CoxeterSystem.hasReductionPath_zero_iff_twistedReduces`: the reduction paths without steps
+  `w ↦ s w` are the reductions `MonoidHom.TwistedReduces`.
 * `CoxeterSystem.isTwistedTerminal_id_of_length_le_two`: for `φ = id`, the elements of length at
   most two are terminal.
 * `CoxeterSystem.hasReductionPolynomials_simple_mul_simple_mul_simple`: for `φ = id` and a reduced
@@ -223,6 +225,25 @@ at `x`, then `ℓ(w) - ℓ(x) - n` is even and nonnegative. -/
 theorem exists_add_length_add_two_mul_eq (h : cs.HasReductionPolynomials φ w f) {n : ℕ}
     (hn : (f x).coeff n ≠ 0) : ∃ k, n + ℓ x + 2 * k = ℓ w :=
   (h.hasReductionPath hn).exists_length_add_eq.imp fun _ _ ↦ by omega
+
+/-- **Reduction paths without steps `w ↦ s w` are reductions**, if `φ` maps simple reflections to
+simple reflections. -/
+theorem _root_.CoxeterSystem.hasReductionPath_zero_iff_twistedReduces
+    (hφ : ∀ i, ∃ j, φ (cs.simple i) = cs.simple j) :
+    φ.HasReductionPath cs.length cs.simple 0 w x ↔ φ.TwistedReduces cs.length cs.simple w x := by
+  refine ⟨MonoidHom.HasReductionPath.twistedReduces, fun h ↦ ?_⟩
+  rw [MonoidHom.twistedReduces_iff_reflTransGen] at h
+  induction h using Relation.ReflTransGen.head_induction_on with
+  | refl => exact .refl _
+  | @head w _ hstep _ ih =>
+    obtain ⟨i, rfl, hle⟩ := MonoidHom.twistedReductionStep_iff.mp hstep
+    -- Both factors of the conjugation change the length by one.
+    have h₁ := cs.length_simple_mul w i
+    have h₂ := cs.length_mul_simple (cs.simple i * w) (hφ i).choose
+    rw [← (hφ i).choose_spec, ← cs.inv_simple i, map_inv, cs.inv_simple] at h₂
+    obtain h | h := hle.eq_or_lt
+    · exact .conj i h ih
+    · exact .conj_of_lt i (by omega) (by omega) ih
 
 /-- **Every reduction path occurs in reduction polynomials.** If there is a reduction path from `w`
 to `x` with `n` steps `w ↦ s w`, and `x` has the reduction polynomials `g`, then `w` has reduction

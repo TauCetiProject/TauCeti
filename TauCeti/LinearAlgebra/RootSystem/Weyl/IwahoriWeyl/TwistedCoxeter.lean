@@ -124,10 +124,10 @@ theorem exists_hasReductionPath_isTwistedCoxeterElement (σ : b.basedAut) {lam :
 as in `RootPairing.Base.exists_hasReductionPath_isTwistedCoxeterElement`, and write `a t_λ = v ω`
 with `v` in the affine Weyl group and `ω` in the length-zero subgroup `Ω`. Let `e` be the diagram
 automorphism by which `Ad(ω) ∘ σ` acts on the affine Weyl group. Then there is a `σ`-twisted Coxeter
-element `c` of the finite Weyl group with `t_λ c = x ω` for some `x` in the affine Weyl group, such
-that `T_v` is congruent to the sum of `z ^ (ℓ(a) - ℓ(c)) T_x` and of a combination of the `T_w`
-whose coefficients are polynomials in `z` with coefficients in `ℕ`, modulo twisted commutators for
-`e`.
+element `c` of the finite Weyl group with `ℓ(c) ≤ ℓ(a)`, such that `t_λ c` has minimal length in
+`W t_λ c` and is of the form `x ω` with `x` in the affine Weyl group, and such that `T_v` is
+congruent to the sum of `z ^ (ℓ(a) - ℓ(c)) T_x` and of a combination of the `T_w` whose coefficients
+are polynomials in `z` with coefficients in `ℕ`, modulo twisted commutators for `e`.
 Here `T_s ^ 2 = z T_s + 1` for the simple reflections `s`. -/
 theorem exists_Tw_sModEq_isTwistedCoxeterElement {R : Type*} [CommRing R] (z : R) (σ : b.basedAut)
     {lam : N} (hlam : lam ∈ dominantChamber P.flip b.flip)
@@ -149,6 +149,9 @@ theorem exists_Tw_sModEq_isTwistedCoxeterElement {R : Type*} [CommRing R] (z : R
           (Subgroup.inclusion (P.componentAlcoveStabilizer_le_extendedAffineWeylGroup b) ω)⁻¹) :
     ∃ c x, ∃ p : P.affineWeylGroup →₀ ℕ[X],
       (weylCoxeterSystem P b).IsTwistedCoxeterElement (b.basedAutSupportPerm σ) c ∧
+      b.IsMinimalInFiniteCoset
+        (P.cocharacterTranslation (.ofAdd lam) * P.weylGroupToExtendedAffine c) ∧
+      (weylCoxeterSystem P b).length c ≤ (weylCoxeterSystem P b).length a ∧
       Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup x *
           Subgroup.inclusion (P.componentAlcoveStabilizer_le_extendedAffineWeylGroup b) ω =
         P.cocharacterTranslation (.ofAdd lam) * P.weylGroupToExtendedAffine c ∧
@@ -157,7 +160,7 @@ theorem exists_Tw_sModEq_isTwistedCoxeterElement {R : Type*} [CommRing R] (z : R
             Tw z b.componentAffineWeylCoxeterSystem x +
           p.sum fun w q ↦ aeval z q • Tw z b.componentAffineWeylCoxeterSystem w
         [SMOD twistedCommutatorSubmodule R (RingHomClass.toRingHom (diagramAut z e he))] := by
-  obtain ⟨c, n, hc, -, hn, hpath⟩ :=
+  obtain ⟨c, n, hc, hcmin, hn, hpath⟩ :=
     exists_hasReductionPath_isTwistedCoxeterElement σ hlam hσ ha
   -- The simple reflections of the finite Weyl group are among those of the affine Weyl group.
   have hsimple (i : b.support) : ∃ s, Subgroup.inclusion
@@ -173,6 +176,6 @@ theorem exists_Tw_sModEq_isTwistedCoxeterElement {R : Type*} [CommRing R] (z : R
       rw [iwahoriWeylLength_mul_inclusion_componentAlcoveStabilizer,
         iwahoriWeylLength_inclusion_affineWeylGroup]) fun _ ↦ rfl
   obtain ⟨p, hp⟩ := exists_Tw_sModEq_of_hasReductionPath z _ e he hpath
-  exact ⟨c, x, p, hc, hx, by rwa [← hn, Nat.add_sub_cancel]⟩
+  exact ⟨c, x, p, hc, hcmin, hn ▸ Nat.le_add_left _ _, hx, by rwa [← hn, Nat.add_sub_cancel]⟩
 
 end RootPairing.Base

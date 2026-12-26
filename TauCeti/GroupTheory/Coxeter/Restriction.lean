@@ -47,8 +47,8 @@ even when `B` is infinite. They form the finset `CoxeterSystem.leftDescents`.
 
 * `CoxeterSystem.simple_mem_parabolic_iff`: a simple reflection lies in the standard parabolic
   subgroup of `J` exactly when its index lies in `J`.
-* `CoxeterSystem.parabolic_inf`: the intersection of two standard parabolic subgroups is the one of
-  the intersection of the sets of indices.
+* `CoxeterSystem.parabolic_inf_parabolic`: the intersection of two standard parabolic subgroups is
+  the one of the intersection of the sets of indices.
 * `CoxeterSystem.isReduced_of_nodup`: a word without repeated letters is reduced.
 * `CoxeterSystem.range_parabolicHom`: the image of `CoxeterSystem.parabolicHom` is the standard
   parabolic subgroup of `Set.range f`.
@@ -89,7 +89,8 @@ theorem simple_mem_parabolic_iff (cs : CoxeterSystem M W) {J : Set B} {i : B} :
 
 /-- **The intersection of two standard parabolic subgroups is standard parabolic**, attached to the
 intersection of the two sets of indices. -/
-theorem parabolic_inf (cs : CoxeterSystem M W) (I J : Set B) :
+@[simp]
+theorem parabolic_inf_parabolic (cs : CoxeterSystem M W) (I J : Set B) :
     cs.parabolic I ⊓ cs.parabolic J = cs.parabolic (I ∩ J) := by
   refine le_antisymm (fun w ⟨hI, hJ⟩ ↦ ?_) (le_inf (cs.parabolic_mono Set.inter_subset_left)
     (cs.parabolic_mono Set.inter_subset_right))

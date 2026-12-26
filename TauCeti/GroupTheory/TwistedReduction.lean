@@ -54,6 +54,8 @@ and Yu, which record the reduction method of Deligne and Lusztig. The number `n`
   element of minimal length in its class has minimal length.
 * `MonoidHom.HasReductionPath.exists_length_add_eq`: along a reduction path the length drops by the
   number of steps `f ↦ s k * f` plus an even number.
+* `MonoidHom.HasReductionPath.twistedReduces`: a reduction path without steps `f ↦ s k * f` is a
+  reduction.
 * `MonoidHom.HasReductionPath.exists_of_mul_right`: reduction paths descend along
   `x ↦ ι x * c`, for a homomorphism `ι` and an element `c` with `ι (τ' x) = c * τ (ι x) * c⁻¹`.
 
@@ -290,6 +292,15 @@ theorem exists_length_add_eq (hfg : τ.HasReductionPath ℓ s n f g) :
   | conj_of_lt k hk hk' _ ih =>
     obtain ⟨j, hj⟩ := ih
     exact ⟨j + 1, by omega⟩
+
+/-- A reduction path without steps `x ↦ s k * x` is a reduction. -/
+theorem twistedReduces (hfg : τ.HasReductionPath ℓ s 0 f g) : τ.TwistedReduces ℓ s f g := by
+  generalize hn : 0 = n at hfg
+  induction hfg with
+  | refl => rfl
+  | conj k hk _ ih => exact ((TwistedReduces.refl _).conj k hk.le).trans (ih hn)
+  | mul => simp at hn
+  | conj_of_lt k hk hk' _ ih => exact ((TwistedReduces.refl _).conj k (by omega)).trans (ih hn)
 
 /-- **Reduction paths descend along `x ↦ ι x * c`.** Let `ι : H →* G` be a homomorphism and `c` an
 element of `G` such that `ι (τ' x) = c * τ (ι x) * c⁻¹`. If `ι` carries the elements `t k` to `s k`,
