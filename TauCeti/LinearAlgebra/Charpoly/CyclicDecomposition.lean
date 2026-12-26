@@ -29,6 +29,14 @@ every commutative ring `R`: on the factor `R[X] ⧸ (q j)`, which is `AdjoinRoot
 * `Module.AEval'.charpoly_eq_prod_of_linearEquiv`: if `Module.AEval' g` is a finite product
   of modules `R[X] ⧸ (q j)` with `q j` monic, then the characteristic polynomial of `g` is
   `∏ j, q j`.
+
+## References
+
+* C. Defant, Axiom's formalization of Stanley's *Enumerative Combinatorics* in Lean 4,
+  <https://github.com/AxiomMath/EnumerativeCombinatorics>, Apache-2.0, commit
+  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`: `FiniteFieldMatrix/OrbitType.lean` also proves,
+  for matrices over a field, the formula from such a decomposition
+  (`charpoly_eq_prod_of_linearEquiv`).
 -/
 
 public section

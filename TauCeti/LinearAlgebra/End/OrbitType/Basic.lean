@@ -54,6 +54,11 @@ positive.
 * R. P. Stanley, *Enumerative Combinatorics, Volume 1*, 2nd ed., §1.10.
 * J. Fulman, *Random matrix theory over finite fields*, §2.1.
 * I. G. Macdonald, *Symmetric Functions and Hall Polynomials*, 2nd ed., Chapter IV, §2.
+* C. Defant, Axiom's formalization of Stanley's *Enumerative Combinatorics* in Lean 4,
+  <https://github.com/AxiomMath/EnumerativeCombinatorics>, Apache-2.0, commit
+  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`: `FiniteFieldMatrix/OrbitType.lean` also proves,
+  for matrices over a field, the decomposition by orbit types (`orbitType_moduleDecomposition`)
+  and that any such decomposition computes the parts (`orbitType_parts_of_linearEquiv`).
 -/
 
 public section

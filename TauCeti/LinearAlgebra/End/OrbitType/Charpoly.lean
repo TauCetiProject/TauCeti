@@ -49,6 +49,11 @@ No assumption is made on the field, so the statements cover endomorphisms withou
 
 * R. P. Stanley, *Enumerative Combinatorics, Volume 1*, 2nd ed., §1.10.
 * J. Fulman, *Random matrix theory over finite fields*, §2.1.
+* C. Defant, Axiom's formalization of Stanley's *Enumerative Combinatorics* in Lean 4,
+  <https://github.com/AxiomMath/EnumerativeCombinatorics>, Apache-2.0, commit
+  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`: `FiniteFieldMatrix/OrbitType.lean` also proves,
+  for matrices over a field, the formula for the characteristic polynomial
+  (`charpoly_eq_finprod_orbitType`).
 -/
 
 public section
