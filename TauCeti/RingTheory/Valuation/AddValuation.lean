@@ -334,6 +334,22 @@ theorem inv_pow_smul_mem_of_le {Γ E : Type*} [LinearOrderedAddCommGroupWithTop 
   rw [this]
   exact smul_mem_of_nonneg (by rw [v.map_pow]; exact nsmul_nonneg hϖ _) hz
 
+/-- An automorphism preserving an additive valuation preserves every subring containing
+the valuation ring. For a nonzero element, both ratios with its image are integral. -/
+theorem mem_iff_map_mem_of_nonneg {Γ : Type*} [LinearOrderedAddCommGroupWithTop Γ]
+    (v : AddValuation K Γ) {S : Subring K} (hs : ∀ z : K, 0 ≤ v z → z ∈ S)
+    (σ : K ≃+* K) (hσ : ∀ z, v (σ z) = v z) (z : K) : z ∈ S ↔ σ z ∈ S := by
+  by_cases hz : z = 0
+  · simp [hz]
+  have hd : 0 ≤ v z - v z := LinearOrderedAddCommGroupWithTop.sub_self_nonneg
+  constructor
+  · intro h
+    simpa only [div_mul_cancel₀ _ hz] using
+      S.mul_mem (hs (σ z / z) (by rwa [AddValuation.map_div, hσ])) h
+  · intro h
+    simpa only [div_mul_cancel₀ _ ((map_ne_zero σ).mpr hz)] using
+      S.mul_mem (hs (z / σ z) (by rwa [AddValuation.map_div, hσ])) h
+
 end DivisionRing
 
 /-- Two additive valuations are equivalent exactly when they order the elements of the ring in the

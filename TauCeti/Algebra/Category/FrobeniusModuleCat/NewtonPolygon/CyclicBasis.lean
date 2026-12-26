@@ -143,22 +143,6 @@ theorem slopeMultiplicity_zero_eq_iff_valuation_det_systemMatrix_eq_zero_and_for
       ∀ i j, 0 ≤ v.val (h.basis.repr (M.frobenius (h.basis j)) i) := by
   simpa using slopeMultiplicity_eq_iff_valuation_det_systemMatrix_eq_and_forall_le v h 0
 
-/-- A subring containing the valuation ring is stable under the shift:
-the ratio of an element and its translate is a unit of the valuation ring. -/
-private theorem mem_iff_shift_mem_of_nonneg {S : Subring K}
-    (hs : ∀ z : K, 0 ≤ v.val z → z ∈ S) (z : K) : z ∈ S ↔ σ z ∈ S := by
-  have he : v.val (σ z) = v.val z := v.prop (ofAdd (1 : ℤ)) z
-  by_cases hz : z = 0
-  · simp [hz]
-  have hd : 0 ≤ v.val z - v.val z := LinearOrderedAddCommGroupWithTop.sub_self_nonneg
-  constructor
-  · intro h
-    simpa only [div_mul_cancel₀ _ hz] using
-      S.mul_mem (hs (σ z / z) (by rwa [AddValuation.map_div, he])) h
-  · intro h
-    simpa only [div_mul_cancel₀ _ ((map_ne_zero σ).mpr hz)] using
-      S.mul_mem (hs (z / σ z) (by rwa [AddValuation.map_div, he])) h
-
 /-- If all slopes are zero, the cyclic basis generates an invariant lattice over any
 coefficient ring whose image contains the valuation ring. -/
 theorem invariant_span_of_slopeMultiplicity_zero_eq
@@ -181,7 +165,7 @@ theorem invariant_span_of_slopeMultiplicity_zero_eq
     (Matrix.GeneralLinearGroup.mem_range_map_val_iff_inv_det_mem S A⁻¹).mpr
       ⟨he, by rw [map_inv, inv_inv]; exact hR _ hd.ge⟩
   let ρ := RingEquiv.restrict σ S.toSubring S.toSubring
-    (mem_iff_shift_mem_of_nonneg v (S := S.toSubring) hR)
+    (v.val.mem_iff_map_mem_of_nonneg (S := S.toSubring) hR σ (v.prop (ofAdd (1 : ℤ))))
   have hs : Function.Surjective (algebraMap R S) := by
     rintro ⟨z, r, rfl⟩
     exact ⟨r, rfl⟩

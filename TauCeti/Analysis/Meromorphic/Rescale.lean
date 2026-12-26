@@ -20,6 +20,8 @@ public import TauCeti.Topology.ContinuousOn.PuncturedNhds
 Pullback by `z ↦ q z` acts on the field of meromorphic germs for each unit `q`.
 Laurent expansion intertwines this action with formal rescaling, including on germs
 with a pole. Thus the fixed germs for a unit of infinite order are precisely the scalars.
+The powers of `q` define a `Multiplicative ℤ` action on germs via `rescaleAction`.
+The order of a germ defines a real additive valuation `orderValuation` invariant under this action.
 
 For the complex coefficient fields see Ramis, Sauloy and Zhang,
 *Local analytic classification of q-difference equations*, §2.1.1.
