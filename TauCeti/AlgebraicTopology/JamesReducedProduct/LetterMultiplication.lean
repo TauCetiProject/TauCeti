@@ -83,7 +83,7 @@ private theorem epi_singularHomologyπ_prodLeft_filtrationProdPair_of_filtration
   have key := TopPair.epi_singularHomologyπ_prodLeft_prodSubspace (ModuleCat.of k k)
     (P := filtrationPair X x₀ r) hr
     (hrange ▸ (isClosed_filtration h r).preimage continuous_subtypeVal)
-    (hrange ▸ filtrationNeighborhoodDeformation h hN.some r) ih Z
+    (hrange ▸ filtrationNeighborhoodDeformation h hN.some r) Z (ih _)
   rwa [TopPair.prodSubspace_ofSubset] at key
 
 /-- The induction step from the pair `(J_(r+1) X, J_r X)` to its compactly generated product with
@@ -104,6 +104,8 @@ private theorem epi_singularHomologyπ_prodLeft_filtrationProdLetterPair_of_filt
       (WithGeneratedByTopology.counit_apply (X := filtration X x₀ (r + 1) × X)
         (fun K : CompHaus.{u} ↦ K) z).symm
   rw [filtrationProdLetterPair, hcounit]
+  -- the carrier of a product `⊗` of spaces is by definition the product of the carriers, so both
+  -- pairs have the same ambient space
   exact key
 
 /-- **The homology of `J_(r+1) X` maps onto its homology relative to `J_r X`**, and this remains
@@ -156,6 +158,7 @@ private theorem exists_singularHomologyπ_filtrationMulLetter_eq (r n : ℕ)
   | succ r =>
     let e : (filtrationProdLetterPair X x₀ r).prodLeft (.of PUnit.{u + 1}) ≅
         filtrationProdLetterPair X x₀ r :=
+      -- `Homeomorph.punitProd` is by definition the second projection (`Homeomorph.coe_punitProd`)
       TopPair.isoOfHomeo (Homeomorph.punitProd _) fun _ ↦ TopPair.mem_range_prodLeft_map
     have h₁ := (TopPair.epi_singularHomologyπ_iff_of_iso (ModuleCat.of k k) e).1
       (epi_singularHomologyπ_prodLeft_filtrationProdLetterPair_of_filtrationPair k h hN r n

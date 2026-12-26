@@ -41,10 +41,11 @@ hypothesis of the Künneth theorem for a product of pairs.
 
 If moreover `A` is a retract of `X`, the map
 `Hₙ(X × Y, X × B) ⟶ Hₙ(X × Y, A × Y ∪ X × B)` is an epimorphism
-(`TopPair.epi_singularHomologyMap_prodLeftToProdSubspace`). So if the homology of `Z × Y` maps onto
-that of `Z × (Y, B)` for every space `Z`, the homology of `Z × (Y × X)` maps onto that of
-`Z × (Y × X, B × X ∪ Y × A)` (`TopPair.epi_singularHomologyπ_prodLeft_prodSubspace`): the property
-passes to the products of `(Y, B)` with `(X, A)`.
+(`TopPair.epi_singularHomologyMap_prodLeftToProdSubspace`). So if the homology of `(X × Z) × Y`
+maps onto that of `(X × Z) × (Y, B)`, the homology of `Z × (Y × X)` maps onto that of
+`Z × (Y × X, B × X ∪ Y × A)` (`TopPair.epi_singularHomologyπ_prodLeft_prodSubspace`). When the
+hypothesis holds for every space `Z`, it therefore passes from `(Y, B)` to its product with
+`(X, A)`.
 
 ## References
 
@@ -238,9 +239,12 @@ theorem epi_singularHomologyMap_prodLeftToProdSubspace {P Q : TopPair.{w}} {r : 
   let i : TauCeti.TopTriple.totalPair.obj T ⟶ Q.prodLeft P.fst :=
     TopPair.ofHom (𝟙 _) (𝟙 _) ((Category.id_comp _).trans
       ((P.prodSubspaceInr_comp_map Q).symm.trans (Category.comp_id _).symm))
+  -- by definition of `TopPair.ofHom`, `i` is the identity on the ambient spaces
+  have hi₁ : Hom.fst i = 𝟙 _ := rfl
   have hi : i ≫ P.prodLeftToProdSubspace Q = TauCeti.TopTriple.totalToOuter.app T :=
     hom_ext_of_fst _ (by
-      rw [Hom.fst_comp, prodLeftToProdSubspace_fst, TauCeti.TopTriple.totalToOuter_app_fst]
+      rw [Hom.fst_comp, prodLeftToProdSubspace_fst, TauCeti.TopTriple.totalToOuter_app_fst, hi₁]
+      -- the ambient spaces of these pairs are by definition all `X × Y`
       exact Category.comp_id _)
   suffices Epi (TopPair.singularHomologyMap (TauCeti.TopTriple.totalToOuter.app T) R n) by
     rw [← hi, singularHomologyMap_comp] at this
@@ -256,7 +260,9 @@ theorem epi_singularHomologyMap_prodLeftToProdSubspace {P Q : TopPair.{w}} {r : 
       have := isIso_singularHomologyMap_prodExcisionMap_of_neighborhoodDeformation R P Q hQ N m
       have hinner : TauCeti.TopTriple.innerToTotal.app T ≫ i = P.prodExcisionPairToProdLeft Q :=
         hom_ext_of_fst _ (by
-          rw [Hom.fst_comp, TauCeti.TopTriple.innerToTotal_app_fst, prodExcisionPairToProdLeft_fst]
+          rw [Hom.fst_comp, TauCeti.TopTriple.innerToTotal_app_fst, prodExcisionPairToProdLeft_fst,
+            hi₁, TauCeti.TopTriple.of_outerMap]
+          -- the ambient spaces of the last two pairs are by definition both `X × Y`
           exact Category.comp_id _)
       have hret : (P.prodExcisionMap Q ≫ TauCeti.TopTriple.innerToTotal.app T) ≫
           i ≫ prodLeftMap (𝟙 Q) r = 𝟙 _ := by
@@ -270,12 +276,13 @@ theorem epi_singularHomologyMap_prodLeftToProdSubspace {P Q : TopPair.{w}} {r : 
 
 /-- **Products of pairs whose homology comes from the ambient space.** Let `P = (Y, B)` and
 `Q = (X, A)` be pairs such that `B` is closed in `Y` with a neighbourhood deforming into it, and `A`
-is a retract of `X`. If the homology of `Z × Y` maps onto that of `Z × (Y, B)` for every space `Z`,
-then the homology of `Z × (Y × X)` maps onto that of `Z × (Y × X, B × X ∪ Y × A)` for every `Z`. -/
+is a retract of `X`, and let `Z` be a space. If the homology of `(X × Z) × Y` maps onto that of
+`(X × Z) × (Y, B)`, then the homology of `Z × (Y × X)` maps onto that of
+`Z × (Y × X, B × X ∪ Y × A)`. -/
 theorem epi_singularHomologyπ_prodLeft_prodSubspace {P Q : TopPair.{w}} {r : Q.fst ⟶ Q.snd}
     (hr : Q.map ≫ r = 𝟙 _) (hP : IsClosed (range P.map))
     (N : TauCeti.NeighborhoodDeformation (range P.map))
-    {n : ℕ} (h : ∀ Z : TopCat.{w}, Epi ((P.prodLeft Z).singularHomologyπ R n)) (Z : TopCat.{w}) :
+    (Z : TopCat.{w}) {n : ℕ} (h : Epi ((P.prodLeft (Q.fst ⊗ Z)).singularHomologyπ R n)) :
     Epi (((ofSubset (P.prodSubspace Q)).prodLeft Z).singularHomologyπ R n) := by
   have hrange : range (P.prodLeft Z).map = Prod.snd ⁻¹' range P.map :=
     Set.ext fun _ ↦ mem_range_prodLeft_map
@@ -297,7 +304,7 @@ theorem epi_singularHomologyπ_prodLeft_prodSubspace {P Q : TopPair.{w}} {r : Q.
         exact (or_congr_right (mem_range_prodLeft_map (P := P) (x := x.2))).trans or_comm
   refine (epi_singularHomologyπ_iff_of_iso R e').1 <|
     epi_singularHomologyπ_of_epi_singularHomologyMap (Q.prodLeftToProdSubspace (P.prodLeft Z)) R
-      ((epi_singularHomologyπ_iff_of_iso R e).1 (h (Q.fst ⊗ Z))) ?_
+      ((epi_singularHomologyπ_iff_of_iso R e).1 h) ?_
   exact epi_singularHomologyMap_prodLeftToProdSubspace R hr
     (hrange ▸ hP.preimage continuous_snd) (hrange ▸ N.preimageSnd Z) n
 

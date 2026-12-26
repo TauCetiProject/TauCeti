@@ -112,7 +112,7 @@ private theorem bijective_singularHomologyMap_jamesMap (k : Type u) [CommRing k]
   | _ n ih =>
   cases n with
   | zero =>
-    -- both spaces are path-connected
+    -- both spaces are path-connected; the carrier of `TopCat.of Y` is by definition `Y`
     have := ReducedSuspension.simplyConnectedSpace h hx₀
     have : PathConnectedSpace (TopCat.of (JamesReducedProduct X x₀)) :=
       inferInstanceAs (PathConnectedSpace (JamesReducedProduct X x₀))

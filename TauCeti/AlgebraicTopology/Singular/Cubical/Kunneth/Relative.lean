@@ -494,8 +494,9 @@ theorem bijOn_singularHomologyMap_prodMap_id_ker_fst [NoZeroDivisors k] [IsPrinc
   have hfst (c) (hc : singularHomologyMap k (n + 1) (.fst : C(A × X, A)) c = 0) :
       singularHomologyMap k (n + 1) .fst
         (singularHomologyMap k (n + 1) (g.prodMap (.id X)) c) = 0 := by
-    rw [← singularHomologyMap_comp, show ContinuousMap.fst.comp (g.prodMap (.id X)) = g.comp .fst
-      from rfl, singularHomologyMap_comp, hc, map_zero]
+    have hfst' : ContinuousMap.fst.comp (g.prodMap (.id X)) = g.comp .fst :=
+      ContinuousMap.ext fun z ↦ congrArg Prod.fst (ContinuousMap.prodMap_apply g (.id X) z)
+    rw [← singularHomologyMap_comp, hfst', singularHomologyMap_comp, hc, map_zero]
   have hA := bijOn_singularHomologyπ_ker_singularHomologyMap_fst k A x₀ (n + 1)
   have hB := bijOn_singularHomologyπ_ker_singularHomologyMap_fst k B x₀ (n + 1)
   refine ⟨hfst, fun c hc c' hc' h ↦ ?_, fun d hd ↦ ?_⟩
