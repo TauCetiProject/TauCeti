@@ -74,11 +74,12 @@ theorem ofArcPositions_succ {n : ℕ} (s : (k : Fin (n + 1)) → Fin (k + 1)) :
 `i` and `i + 1` for the last position `i`, and removing that arc leaves the matching built from
 the other positions. -/
 theorem ofArcPositions_succ_eq_iff {n : ℕ} {s : (k : Fin (n + 1)) → Fin (k + 1)}
-    {y : PlanarMatching (n + 1 + (n + 1))} (h : (s (Fin.last n) : ℕ) < n + n + 1) :
+    {y : PlanarMatching (n + 1 + (n + 1))} :
     ofArcPositions (n + 1) s = y ↔
       (y.val.val ⟨s (Fin.last n), by omega⟩ : ℕ) = s (Fin.last n) + 1 ∧
         ofArcPositions n (fun k => s k.castSucc) =
-          (y.cast (Nat.add_add_add_comm n 1 n 1)).contract ⟨s (Fin.last n), h⟩ := by
+          (y.cast (Nat.add_add_add_comm n 1 n 1)).contract ⟨s (Fin.last n), by
+            have := (s (Fin.last n)).isLt; simp only [Fin.val_last] at this; omega⟩ := by
   rw [ofArcPositions_succ, ← Equiv.eq_symm_apply, cast_symm, insertArc_eq_iff, Fin.ext_iff,
     Fin.castSucc_mk, coe_cast_val_apply_mk, Fin.val_succ, eq_comm (b := ofArcPositions n _)]
 
@@ -113,9 +114,9 @@ private theorem coeff_jonesWenzlHom_aux (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (q
             ofArcPositions n s =
               (x.cast (Nat.add_add_add_comm n 1 n 1)).contract ⟨i, hi⟩ := by
       have := ofArcPositions_succ_eq_iff (y := x)
-        (s := Fin.snoc (α := fun k : Fin (n + 1) => Fin (k + 1)) s i) (by simpa using hi)
+        (s := Fin.snoc (α := fun k : Fin (n + 1) => Fin (k + 1)) s i)
       simpa only [Fin.snoc_last, Fin.snoc_castSucc] using this
-    rw [ih (fun k hk => h k (Finset.Icc_subset_Icc_right (by omega) hk)), Finset.sum_filter]
+    rw [ih (isUnit_qInt_of_le n.le_succ h), Finset.sum_filter]
     simp only [Fin.snocEquiv_apply, key, ite_and]
     split_ifs with hx
     · rw [Finset.mul_sum]
