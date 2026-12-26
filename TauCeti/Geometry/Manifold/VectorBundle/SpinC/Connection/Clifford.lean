@@ -159,20 +159,12 @@ theorem mpullback_fiberwiseMap_frameFiber_eq_mapCoeff_connectionForm :
           (SmoothForm.mpullback _ FiberProd.contMDiff_fiberwiseMap_fst A) := by
     exact (congrArg _ (s.connectionForm_eq_liftForm hs A A')).trans
       (FiberProd.mapCoeff_fst_comp_liftForm hf _ A A')
-  have h₂ : SmoothForm.mpullback _ hs A =
-      SmoothForm.mpullback _ hf
-        (SmoothForm.mpullback _ FiberProd.contMDiff_fiberwiseMap_fst A) := by
-    rw [SmoothForm.mpullback_mpullback]
-    refine SmoothForm.mpullback_congr _ _ ?_ _
-    rw [← ManifoldTotalSpace.fiberwiseMap_comp]
-    exact congrArg fiberwiseMap (funext fun b ↦ funext fun p ↦
-      (fst_spinCToProdDetCircle n hQ s.frameFiber b p).symm)
   -- `dπ` is the first component of `e` (`rw [h₁]` fails: the coefficient map `pr₁ ∘ e` lands in
   -- `o(n)` read as a factor of the Lie algebra of `O(n) × U(1)`, which is the model space only up
   -- to unfolding).
-  exact h₂.trans (h₁.symm.trans (congrArg (fun L ↦ SmoothForm.mapCoeff L
-    (s.connectionForm hs A A')) (groupLieAlgebraMap_realCliffordSpecialOrthogonalToOrthogonal_comp
-      n hQ).symm))
+  exact (s.mpullback_fiberwiseMap_frameFiber_eq_mpullback_mpullback hs A).trans
+    (h₁.symm.trans (congrArg (fun L ↦ SmoothForm.mapCoeff L (s.connectionForm hs A A'))
+      (groupLieAlgebraMap_realCliffordSpecialOrthogonalToOrthogonal_comp n hQ).symm))
 
 section Representation
 
