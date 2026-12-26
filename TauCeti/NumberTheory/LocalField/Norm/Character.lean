@@ -7,7 +7,9 @@ module
 
 public import TauCeti.NumberTheory.LocalField.Norm.Unramified.Basic
 public import TauCeti.NumberTheory.LocalField.NormalizedValuation
+public import TauCeti.NumberTheory.LocalField.Unramified.Character
 public import TauCeti.RingTheory.Norm.Character
+import TauCeti.NumberTheory.LocalField.Henselian
 import TauCeti.NumberTheory.LocalField.Norm.Open
 
 /-!
@@ -24,6 +26,9 @@ alone, without local class field theory.
   even valuation (`TauCeti.mem_normGroup_iff_dvd_normalizedValuation`), so
   `η_{L/K}(a) = (-1) ^ v(a)` for the normalized valuation `v` of `K`
   (`TauCeti.normCharacter_eq_neg_one_zpow_normalizedValuation`).
+* **Restriction from an unramified extension.** If `L/K` is an unramified quadratic extension, the
+  valuation sign `unramifiedCharacter L (-1 : ℤˣ)` on `Lˣ` restricts to `η_{L/K}` on `Kˣ`
+  (`TauCeti.unramifiedCharacter_neg_one_algebraMap_eq_normCharacter`).
 
 ## References
 
@@ -50,7 +55,7 @@ theorem continuous_normCharacter_of_isSeparable (L : Type*) [Field L] [Algebra K
 section Unramified
 
 variable (L : Type*) [Field L] [ValuativeRel L] [TopologicalSpace L]
-  [IsNonarchimedeanLocalField L] [Algebra K L] [ValuativeExtension K L]
+  [IsNonarchimedeanLocalField L] [Algebra K L]
   [Algebra.IsQuadraticExtension K L] [IsUnramified K L]
 
 /-- **The norm character of an unramified quadratic extension** is `a ↦ (-1) ^ v(a)` for the
@@ -59,6 +64,7 @@ normalized valuation `v` of `K`: the norms are exactly the elements of even valu
 uniformizer. -/
 theorem normCharacter_eq_neg_one_zpow_normalizedValuation (a : Kˣ) :
     normCharacter K L a = (-1) ^ (normalizedValuation K a).toAdd := by
+  have := ValuativeExtension.of_isNonarchimedeanLocalField K L
   -- the norm group is the kernel of `a ↦ (-1) ^ v(a)`, whose index divides `#ℤˣ = 2`
   let χ : Kˣ →* ℤˣ := (zpowersHom ℤˣ (-1)).comp (normalizedValuation K)
   have hmem (b : Kˣ) : b ∈ normGroup K L ↔ χ b = 1 := by
@@ -80,6 +86,13 @@ theorem normCharacter_eq_neg_one_zpow_normalizedValuation (a : Kˣ) :
   · rw [h, normCharacter_eq_one_iff hindex, hmem, h]
   · rw [h, normCharacter_eq_neg_one_iff hindex, hmem, h]
     decide
+
+/-- For an unramified quadratic extension the valuation sign on `Lˣ` restricts to `η_{L/K}`. -/
+@[simp↓]
+theorem unramifiedCharacter_neg_one_algebraMap_eq_normCharacter (a : Kˣ) :
+    unramifiedCharacter L (-1 : ℤˣ) (Units.map (algebraMap K L) a) = normCharacter K L a := by
+  rw [unramifiedCharacter_algebraMap, IsUnramified.ramificationIndex_eq_one, pow_one,
+    unramifiedCharacter_apply, normCharacter_eq_neg_one_zpow_normalizedValuation]
 
 end Unramified
 
