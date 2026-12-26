@@ -113,6 +113,15 @@ theorem reductiveCentralCharacter_reductiveCenterEquiv_symm_tmul (ζ : Module.Du
     centerCongr_reductiveCenterEquiv_symm_apply]
   exact productCentralCharacter_productCenterEquiv_symm_tmul ζ lam a c
 
+/-- The central character is invariant under the dot action on the weight of the derived
+Lie algebra, with the central functional fixed. -/
+@[simp]
+theorem reductiveCentralCharacter_dotAction (ζ : Module.Dual K (center K L))
+    (w : (IsKilling.rootSystem H).weylGroup) (lam : Module.Dual K H) :
+    reductiveCentralCharacter b ζ (dotAction (IsKilling.rootSystem H) b w lam) =
+      reductiveCentralCharacter b ζ lam := by
+  rw [reductiveCentralCharacter, productCentralCharacter_dotAction, reductiveCentralCharacter]
+
 variable [IsAlgClosed K]
 
 /-! ### The isomorphisms -/

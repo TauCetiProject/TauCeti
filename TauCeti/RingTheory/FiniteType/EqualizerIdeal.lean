@@ -21,6 +21,8 @@ finitely-indexed difference ideals, and finite presentation of `B` passes to the
 * `AlgHom.span_range_sub_eq_of_adjoin_eq_top`, `AlgHom.fg_span_range_sub`,
   `AlgHom.fg_ker_of_finiteType`, `AlgHom.finitePresentation_quotient_span_range_sub`: single pair
   `f g : A →ₐ[R] B` and augmentation kernels.
+* `AlgHom.ker_eq_span_image_sub_algebraMap_of_adjoin_eq_top`: generators of the kernel of an
+  augmentation.
 * `TauCeti.fg_iSup_span_range_sub`, `TauCeti.finitePresentation_quotient_iSup_span_range_sub`:
   finitely indexed families `f g : ∀ i, A i →ₐ[R] B`.
 -/
@@ -56,17 +58,27 @@ theorem fg_span_range_sub [Algebra.FiniteType R A] (f g : A →ₐ[R] B) :
 
 end FiniteType
 
+/-- If `s` generates the `R`-algebra `A`, the kernel of an augmentation `x : A →ₐ[R] R` is generated
+by the elements `a - x a` for `a ∈ s`. -/
+theorem ker_eq_span_image_sub_algebraMap_of_adjoin_eq_top {R A : Type*} [CommSemiring R]
+    [CommRing A] [Algebra R A] (x : A →ₐ[R] R) {s : Set A} (hs : Algebra.adjoin R s = ⊤) :
+    RingHom.ker (x : A →+* R) = Ideal.span ((fun a ↦ a - algebraMap R A (x a)) '' s) := by
+  have h := span_range_sub_eq_of_adjoin_eq_top (AlgHom.id R A) ((Algebra.ofId R A).comp x) hs
+  simp only [coe_id, id_eq, comp_apply, Algebra.ofId_apply] at h
+  rw [← h]
+  refine le_antisymm (fun a ha ↦ Ideal.subset_span ?_)
+    (Ideal.span_le.mpr <| Set.range_subset_iff.mpr x.sub_algebraMap_apply_mem_ker)
+  simp only [RingHom.mem_ker, coe_toRingHom] at ha
+  exact ⟨a, by simp [ha]⟩
+
 /-- If `A` is of finite type over `R`, the kernel of any `R`-algebra augmentation `x : A →ₐ[R] R`
 is finitely generated. -/
 theorem fg_ker_of_finiteType {R A : Type*} [CommSemiring R] [CommRing A] [Algebra R A]
     [Algebra.FiniteType R A] (x : A →ₐ[R] R) : (RingHom.ker (x : A →+* R)).FG := by
-  have hker : RingHom.ker (x : A →+* R) =
-      Ideal.span (Set.range fun s : A ↦ AlgHom.id R A s - ((Algebra.ofId R A).comp x) s) := by
-    refine le_antisymm ?_ (Ideal.span_le.mpr (Set.range_subset_iff.mpr fun s ↦ ?_))
-    · exact fun s hs ↦ Ideal.subset_span ⟨s, by simp [show x s = 0 from RingHom.mem_ker.mp hs]⟩
-    · simpa using x.sub_algebraMap_apply_mem_ker s
-  rw [hker]
-  exact (AlgHom.id R A).fg_span_range_sub ((Algebra.ofId R A).comp x)
+  classical
+  obtain ⟨s, hs⟩ := (Algebra.FiniteType.out : (⊤ : Subalgebra R A).FG)
+  exact ⟨s.image fun a ↦ a - algebraMap R A (x a), by
+    rw [Finset.coe_image, x.ker_eq_span_image_sub_algebraMap_of_adjoin_eq_top hs]⟩
 
 section FinitePresentation
 

@@ -39,6 +39,8 @@ polygon of `det (1 - X A)` in `TauCeti.NumberTheory.NewtonPolygon.Lattice`.
 
 ## Main results
 
+* `Matrix.valuation_det_submatrix_mul_le`: an upper bound for the multiplicative valuation of a
+  minor of `A * B`, from the valuations of the entries of `A` and of the minors of `B`.
 * `Matrix.le_valuation_det_submatrix_mul_mul`: a lower bound for the valuations of the minors of
   `A` of a given size persists for those of `P * A * Q`, for a nonnegative valuation.
 * `Matrix.prod_dvd_det_submatrix_of_mul_mul_eq_diagonal`,
@@ -70,6 +72,25 @@ namespace Matrix
 
 section Valuation
 
+/-- **The valuation of a minor of a product.** A minor of `A * B` is a combination of minors of `B`
+whose coefficients are products of entries of `A`, one from each of the rows in question. So its
+valuation is at most every common bound of the valuations of the terms. Only injective choices `r`
+of rows of `B` contribute, the other minors being zero. -/
+theorem valuation_det_submatrix_mul_le {ι l m n R Γ₀ : Type*} [CommRing R]
+    [LinearOrderedCommMonoidWithZero Γ₀] {v : Valuation R Γ₀} [Fintype ι] [DecidableEq ι]
+    [Fintype m] {A : Matrix l m R} {B : Matrix m n R} {f : ι → l} {g : ι → n} {c : Γ₀}
+    (h : ∀ r : ι → m, Function.Injective r →
+      (∏ i, v (A (f i) (r i))) * v (B.submatrix r g).det ≤ c) :
+    v ((A * B).submatrix f g).det ≤ c := by
+  rw [submatrix_mul A B f id g Function.bijective_id, det_mul_eq_sum_prod_mul_det_submatrix]
+  refine v.map_sum_le fun r _ ↦ ?_
+  rw [v.map_mul, map_prod]
+  by_cases hr : Function.Injective r
+  · exact h r hr
+  · -- a repeated row makes the minor vanish
+    rw [not_imp_comm.1 injective_row_indices_of_det_submatrix_ne_zero hr, v.map_zero, mul_zero]
+    exact zero_le
+
 variable {ι l m n o R Γ₀ : Type*} [CommRing R] [LinearOrderedAddCommMonoidWithTop Γ₀]
   {v : AddValuation R Γ₀}
 
@@ -80,10 +101,14 @@ theorem le_valuation_det_submatrix_mul_left [Fintype ι] [DecidableEq ι] [Finty
     (hv : ∀ x, 0 ≤ v x) {B : Matrix m n R} {c : Γ₀}
     (hc : ∀ (f : ι → m) (g : ι → n), c ≤ v (B.submatrix f g).det)
     (A : Matrix l m R) (f : ι → l) (g : ι → n) : c ≤ v ((A * B).submatrix f g).det := by
-  rw [submatrix_mul A B f id g Function.bijective_id, det_mul_eq_sum_prod_mul_det_submatrix]
-  refine AddValuation.map_le_sum v fun r _ ↦ ?_
-  rw [v.map_mul]
-  exact le_add_of_nonneg_of_le (hv _) (hc r g)
+  -- in the multiplicative form of `v` the order is reversed
+  have hle {x : R} {d : Γ₀} : v.toValuation x ≤ .ofAdd (.toDual d) ↔ d ≤ v x := by
+    rw [AddValuation.toValuation_apply, Multiplicative.ofAdd_le, OrderDual.toDual_le_toDual]
+  have hone (x : R) : v.toValuation x ≤ 1 := by
+    rw [← ofAdd_zero, ← toDual_zero, hle]
+    exact hv x
+  exact hle.1 <| valuation_det_submatrix_mul_le fun r _ ↦
+    mul_le_of_le_one_of_le (prod_le_one fun _ _ ↦ hone _) (hle.2 (hc r g))
 
 /-- **A lower bound for the valuations of the minors survives two-sided multiplication.** For a
 valuation which is nonnegative on the whole ring, if every `ι`-minor of `A` has valuation at least

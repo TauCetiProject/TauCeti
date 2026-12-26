@@ -35,8 +35,12 @@ the wedge of complex-valued forms given by complex multiplication.
 ## Main declarations
 
 * `TauCeti.RoughForm.mapCoeff`, `TauCeti.SmoothForm.mapCoeff`: coefficient maps of forms.
+* `TauCeti.RoughForm.tsupport_mapCoeff_subset`: a coefficient map does not enlarge the support.
 * `TauCeti.IsSmoothForm.mapCoeff`, `ContMDiffWithinAt.compContinuousAlternatingMap_sectionAlong`:
   coefficient maps preserve regularity, also for forms along a map.
+* `ContMDiffWithinAt.clm_compContinuousAlternatingMap_sectionAlong`,
+  `ContMDiffAt.clm_compContinuousAlternatingMap`: applying a `C^n` family of linear maps to the
+  values of a `C^n` form, also along a map, gives a `C^n` form.
 * `TauCeti.SmoothForm.mapCoeff_add_left`, `TauCeti.SmoothForm.mapCoeff_smul_left`,
   `TauCeti.SmoothForm.mapCoeff_sum_left`: the coefficient map is linear in the map of
   coefficient spaces.
@@ -46,6 +50,8 @@ the wedge of complex-valued forms given by complex multiplication.
   derivative in the coefficient space.
 * `TauCeti.mpullbackWithin_mapCoeff`, `TauCeti.mpullback_mapCoeff`: coefficient maps commute
   with pullback.
+* `TauCeti.SmoothForm.mpullback_comp_apply_of_mpullback_eq_mapCoeff`: if `f^* θ = L ∘ φ`, then
+  `(f ∘ u)^* θ = L ∘ u^* φ` pointwise.
 * `TauCeti.SmoothForm.instModule`: the action of scalars on the coefficients, for instance
   complex scalars on complex-valued forms, with `TauCeti.SmoothForm.smul_toRoughForm` and
   `TauCeti.SmoothForm.smul_eq_mapCoeff`.
@@ -125,6 +131,12 @@ theorem mapCoeff_mapCoeff (L' : G →L[ℝ] G') (L : F →L[ℝ] G) (φ : RoughF
     mapCoeff L' (mapCoeff L φ) = mapCoeff (L'.comp L) φ :=
   (rfl)
 
+/-- The support of a coefficient map of a form is contained in the support of the form. -/
+theorem tsupport_mapCoeff_subset (L : F →L[ℝ] G) (φ : RoughForm I M F k) :
+    tsupport (α := E [⋀^Fin k]→L[ℝ] G) (mapCoeff L φ) ⊆ tsupport (α := E [⋀^Fin k]→L[ℝ] F) φ :=
+  tsupport_comp_subset (g := ContinuousLinearMap.compContinuousAlternatingMapCLM ℝ E F G (Fin k) L)
+    (map_zero _) φ
+
 /-- Scalar multiplication of the coefficients is the coefficient map given by multiplication by
 the scalar. -/
 theorem smul_eq_mapCoeff {S : Type*} [Monoid S] [DistribMulAction S F]
@@ -161,6 +173,29 @@ theorem IsSmoothForm.mapCoeff [IsManifold I 1 M] {n : WithTop ℕ∞} {φ : Roug
     exact (ContinuousLinearMap.compContinuousAlternatingMapCLM ℝ E F G (Fin k) L).contDiff
       |>.comp_contDiffWithinAt (hφ.contDiffWithinAt_inChartAt_self x)
 
+/-- Applying a `C^n` family of linear maps `L z` to the values of forms along a map `b : N → M`
+preserves `C^n` regularity. -/
+theorem _root_.ContMDiffWithinAt.clm_compContinuousAlternatingMap_sectionAlong [IsManifold I 1 M]
+    {EN HN N : Type*} [NormedAddCommGroup EN] [NormedSpace ℝ EN] [TopologicalSpace HN]
+    {IN : ModelWithCorners ℝ EN HN} [TopologicalSpace N] [ChartedSpace HN N] {n : WithTop ℕ∞}
+    {b : N → M} {s : Set N} {z₀ : N} {L : N → F →L[ℝ] G}
+    {φ : ∀ z, TangentSpace I (b z) [⋀^Fin k]→L[ℝ] Bundle.Trivial M F (b z)}
+    (hL : ContMDiffWithinAt IN 𝓘(ℝ, F →L[ℝ] G) n L s z₀)
+    (hφ : ContMDiffWithinAt IN (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F)) n
+      (fun z ↦ Bundle.TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F)
+        (E := fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] Bundle.Trivial M F x) (b z) (φ z))
+      s z₀) :
+    ContMDiffWithinAt IN (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] G)) n
+      (fun z ↦ Bundle.TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] G)
+        (E := fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] Bundle.Trivial M G x) (b z)
+        ((L z).compContinuousAlternatingMap (φ z))) s z₀ := by
+  rw [contMDiffWithinAt_continuousAlternatingMap_bundle] at hφ ⊢
+  refine ⟨hφ.1, (hL.compContinuousAlternatingMapCLM.clm_apply hφ.2).congr
+    (fun z _ ↦ ?_) ?_⟩ <;>
+  · ext v
+    simp [ContinuousAlternatingMap.inCoordinates, Bundle.Trivial.fiberBundle_trivializationAt',
+      Bundle.Trivial.continuousLinearMapAt_trivialization]
+
 /-- Applying a fixed linear map to the values of forms along a map `b : N → M` preserves `C^n`
 regularity. For `b` the projection of the bundle of forms, this is the coefficient map as a map of
 total spaces. -/
@@ -176,13 +211,21 @@ theorem _root_.ContMDiffWithinAt.compContinuousAlternatingMap_sectionAlong [IsMa
     ContMDiffWithinAt IN (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] G)) n
       (fun z ↦ Bundle.TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] G)
         (E := fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] Bundle.Trivial M G x) (b z)
-        (L.compContinuousAlternatingMap (φ z))) s z₀ := by
-  rw [contMDiffWithinAt_continuousAlternatingMap_bundle] at hφ ⊢
-  refine ⟨hφ.1, ((ContinuousLinearMap.compContinuousAlternatingMapCLM ℝ E F G (Fin k)
-    L).contDiff.comp_contMDiffWithinAt hφ.2).congr (fun z _ ↦ ?_) ?_⟩ <;>
-  · ext v
-    simp [ContinuousAlternatingMap.inCoordinates, Bundle.Trivial.fiberBundle_trivializationAt',
-      Bundle.Trivial.continuousLinearMapAt_trivialization]
+        (L.compContinuousAlternatingMap (φ z))) s z₀ :=
+  contMDiffWithinAt_const.clm_compContinuousAlternatingMap_sectionAlong hφ
+
+/-- Applying a `C^n` family of linear maps `L x` to the values of a `C^n` form gives a `C^n`
+form. -/
+theorem _root_.ContMDiffAt.clm_compContinuousAlternatingMap [IsManifold I 1 M] {n : WithTop ℕ∞}
+    {L : M → F →L[ℝ] G} {φ : RoughForm I M F k} {x : M}
+    (hL : ContMDiffAt I 𝓘(ℝ, F →L[ℝ] G) n L x)
+    (hφ : ContMDiffAt I (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F)) n
+      (fun y ↦ Bundle.TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F) y (φ y)) x) :
+    ContMDiffAt I (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] G)) n
+      (fun y ↦ Bundle.TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] G)
+        (E := fun z : M ↦ TangentSpace I z [⋀^Fin k]→L[ℝ] Bundle.Trivial M G z) y
+        ((L y).compContinuousAlternatingMap (φ y))) x :=
+  ContMDiffWithinAt.clm_compContinuousAlternatingMap_sectionAlong (b := id) hL hφ
 
 /-- The exterior derivative is natural in the coefficient space, at a point where the
 coordinate expression of the form is differentiable within the set. -/
@@ -331,6 +374,20 @@ theorem mpullback_mapCoeff (L : F →L[ℝ] G) (f : M → M') (hf : ContMDiff I 
     (φ : SmoothForm I' M' F k) :
     mpullback f hf (mapCoeff L φ) = mapCoeff L (mpullback f hf φ) :=
   Subtype.ext <| by simp only [coe_mpullback, coe_mapCoeff, TauCeti.mpullback_mapCoeff]
+
+/-- If the pullback of a form `θ` along `f` is the image of a form `φ` under a coefficient map `L`,
+then the values of the pullback of `θ` along `f ∘ u` are the images under `L` of those of the
+pullback of `φ` along `u`. -/
+theorem mpullback_comp_apply_of_mpullback_eq_mapCoeff
+    {E'' H'' M'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E''] [TopologicalSpace H'']
+    [TopologicalSpace M''] [ChartedSpace H'' M''] {I'' : ModelWithCorners ℝ E'' H''}
+    {f : M → M'} {hf : ContMDiff I I' ∞ f} {θ : SmoothForm I' M' G k} {φ : SmoothForm I M F k}
+    {L : F →L[ℝ] G} (h : mpullback f hf θ = mapCoeff L φ)
+    {u : M'' → M} {x : M''} (hu : MDifferentiableAt I'' I u x) (v : Fin k → TangentSpace I'' x) :
+    TauCeti.mpullback (F := G) I'' I' (f ∘ u) θ.val x v =
+      L (TauCeti.mpullback (F := F) I'' I u φ.val x v) := by
+  rw [mpullback_comp_at hu (hf.mdifferentiable (by simp) _), ← coe_mpullback f hf, h,
+    coe_mapCoeff, TauCeti.mpullback_mapCoeff, RoughForm.mapCoeff_apply]
 
 /-! ### Scalars acting on the coefficients -/
 

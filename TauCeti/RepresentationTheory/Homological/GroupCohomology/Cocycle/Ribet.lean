@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Noetherian.Defs
 public import TauCeti.Algebra.Module.FunctionModule
 public import TauCeti.Algebra.MonoidAlgebra.RelationModule.TiedRows
+public import TauCeti.LinearAlgebra.Finsupp.LinearCombination.RelationSolutions
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.Selmer.Basic
 public import TauCeti.RingTheory.DiscreteValuationRing.BlockSolutions
 
@@ -99,8 +100,8 @@ Ribet cocycles also arise from the rows of Ribet's method. Let `G` be a monoid, 
   `(O / a)^d`.
 * `TauCeti.mem_ribetCocycles_of_mem_blockSolutions_tiedRows`: a solution of the tied rows
   through `f` defines a Ribet cocycle for `g ↦ f(g)`.
-* `TauCeti.sum_smul_eq_of_mem_blockSolutions_tiedRows`: that cocycle takes the value `v i` at
-  `gen i`.
+* `TauCeti.sum_smul_eq_of_mem_blockSolutions_tiedRows`: a solution `v` of the tied rows pairs with
+  every coordinate row of `gen i - 1` to `v i`; so that cocycle takes the value `v i` at `gen i`.
 * `TauCeti.length_blockSolutions_tiedRows_le_length_ribetCocycles`: the solution module of the
   tied rows is no longer than the module of Ribet cocycles.
 
@@ -158,19 +159,18 @@ def ribetCocycles (z : G → M) (ρ : G → A) (T : Set G) : Submodule O (G → 
     · simp only [Pi.add_apply, hcoc, hcoc', smul_add]
       abel
     · simp [hT g hg, hT' g hg]
-    · have h₁ := hrel θ hθ
-      have h₂ := hrel' θ hθ
-      rw [Finsupp.linearCombination_apply] at h₁ h₂ ⊢
-      simp only [Pi.add_apply, smul_add, Finsupp.sum_add, h₁, h₂, add_zero]
+    · exact mem_relationSolutions_iff.1 ((relationSolutions O V
+        {θ : G →₀ O | Finsupp.linearCombination O z θ = 0}).add_mem
+        (mem_relationSolutions_iff.2 hrel) (mem_relationSolutions_iff.2 hrel')) θ hθ
   zero_mem' := ⟨by simp, by simp, fun θ _ ↦ by simp⟩
   smul_mem' := by
     rintro r c ⟨hcoc, hT, hrel⟩
     refine ⟨fun g h ↦ ?_, fun g hg ↦ ?_, fun θ hθ ↦ ?_⟩
     · simp only [Pi.smul_apply, hcoc, smul_add, smul_comm r (ρ g)]
     · simp [hT g hg]
-    · have h := hrel θ hθ
-      rw [Finsupp.linearCombination_apply] at h ⊢
-      simp only [Pi.smul_apply, smul_comm _ r, ← Finsupp.smul_sum, h, smul_zero]
+    · exact mem_relationSolutions_iff.1 ((relationSolutions O V
+        {θ : G →₀ O | Finsupp.linearCombination O z θ = 0}).smul_mem r
+        (mem_relationSolutions_iff.2 hrel)) θ hθ
 
 variable {O V} {z : G → M} {ρ : G → A} {T : Set G} {c : G → V}
 
@@ -229,22 +229,21 @@ variable {W : Type*} [AddCommMonoid W] [Module A W] [Module O W] [IsScalarTower 
 theorem comp_mem_ribetCocycles (hc : c ∈ ribetCocycles O V z ρ T) :
     f ∘ c ∈ ribetCocycles O W z ρ T := by
   obtain ⟨hcoc, hT, hrel⟩ := hc
-  refine ⟨fun g h ↦ by simp [hcoc], fun g hg ↦ by simp [hT g hg], fun θ hθ ↦ ?_⟩
-  have h := Finsupp.apply_linearCombination O (f.restrictScalars O) c θ
-  rw [hrel θ hθ, map_zero] at h
-  simpa using h.symm
+  exact ⟨fun g h ↦ by simp [hcoc], fun g hg ↦ by simp [hT g hg], fun θ hθ ↦
+    mem_relationSolutions_iff.1 (comp_mem_relationSolutions (O := O)
+      (L := {θ | Finsupp.linearCombination O z θ = 0}) (f.restrictScalars O)
+      (mem_relationSolutions_iff.2 hrel)) θ hθ⟩
 
 /-- **An injective map of coefficients preserves and reflects Ribet cocycles**: for `f`
 injective, `f ∘ c` is a Ribet cocycle exactly when `c` is. -/
 theorem comp_mem_ribetCocycles_iff (hf : Function.Injective f) :
     f ∘ c ∈ ribetCocycles O W z ρ T ↔ c ∈ ribetCocycles O V z ρ T := by
-  refine ⟨fun ⟨hcoc, hT, hrel⟩ ↦ ⟨fun g h ↦ hf ?_, fun g hg ↦ hf ?_, fun θ hθ ↦ hf ?_⟩,
-    comp_mem_ribetCocycles⟩
+  refine ⟨fun ⟨hcoc, hT, hrel⟩ ↦ ⟨fun g h ↦ hf ?_, fun g hg ↦ hf ?_,
+    fun θ hθ ↦ mem_relationSolutions_iff.1 ((comp_mem_relationSolutions_iff (O := O)
+      (L := {θ | Finsupp.linearCombination O z θ = 0}) (f.restrictScalars O) hf).1
+      (mem_relationSolutions_iff.2 hrel)) θ hθ⟩, comp_mem_ribetCocycles⟩
   · simpa using hcoc g h
   · simpa using hT g hg
-  · have h := Finsupp.apply_linearCombination O (f.restrictScalars O) c θ
-    simp only [LinearMap.coe_restrictScalars] at h
-    rw [h, hrel θ hθ, map_zero]
 
 end Map
 
@@ -551,16 +550,16 @@ private theorem pairing_eq_zero (hv : v ∈ blockSolutions f (MonoidAlgebra.tied
   rw [pairing_apply]
   exact (mem_blockSolutions_iff_sum_smul_eq_zero f _).mp hv s hs
 
-/-- **A solution of the tied rows takes its own values at the generators.** If the rows `z g` are
-coordinates of the `g - 1` in the `gen i - 1` modulo `𝔞` and `v` is a solution of the rows tied
-modulo `𝔞` through `f`, then `∑ j, f (z (gen i) j) • v j = v i`. -/
-theorem sum_smul_eq_of_mem_blockSolutions_tiedRows
-    (hz : ∀ g, ∑ i, z g i * (single (gen i) 1 - 1) - (single g 1 - 1) ∈ 𝔞)
-    (hv : v ∈ blockSolutions f (MonoidAlgebra.tiedRows gen 𝔞) E) (i : ι) :
-    ∑ j, f (z (gen i) j) • v j = v i := by
+/-- **A solution of the tied rows takes its own values at the generators.** If the row `s` consists
+of coordinates of `gen i - 1` in the `gen j - 1` modulo `𝔞`, and `v` is a solution of the rows
+tied modulo `𝔞` through `f`, then `∑ j, f (s j) • v j = v i`. -/
+theorem sum_smul_eq_of_mem_blockSolutions_tiedRows {s : ι → R[G]} {i : ι}
+    (hs : ∑ j, s j * (single (gen j) 1 - 1) - (single (gen i) 1 - 1) ∈ 𝔞)
+    (hv : v ∈ blockSolutions f (MonoidAlgebra.tiedRows gen 𝔞) E) :
+    ∑ j, f (s j) • v j = v i := by
   classical
-  -- The generator row `z (gen i) - e_i` is tied, and `e_i` pairs to `v i`.
-  have h := pairing_eq_zero f hv (MonoidAlgebra.sub_single_mem_tiedRows_iff.mpr (hz (gen i)))
+  -- The row `s - e_i` is tied, and `e_i` pairs to `v i`.
+  have h := pairing_eq_zero f hv (MonoidAlgebra.sub_single_mem_tiedRows_iff.mpr hs)
   rw [map_sub, sub_eq_zero, pairing_apply, pairing_apply] at h
   rw [h, Finset.sum_eq_single i (fun j _ hj ↦ by simp [hj]) (by simp)]
   simp
@@ -617,8 +616,8 @@ theorem length_blockSolutions_tiedRows_le_length_ribetCocycles
   -- The cocycle of `v` takes the value `v i` at `gen i`.
   refine Module.length_le_of_injective L fun v v' h ↦ Subtype.ext (funext fun i ↦ ?_)
   have h := congrFun (congrArg Subtype.val h) (gen i)
-  rwa [← sum_smul_eq_of_mem_blockSolutions_tiedRows f hz v.property,
-    ← sum_smul_eq_of_mem_blockSolutions_tiedRows f hz v'.property]
+  rwa [← sum_smul_eq_of_mem_blockSolutions_tiedRows f (hz (gen i)) v.property,
+    ← sum_smul_eq_of_mem_blockSolutions_tiedRows f (hz (gen i)) v'.property]
 
 end TiedRows
 

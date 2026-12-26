@@ -55,6 +55,8 @@ commutativity is assumed.
 * `TauCeti.BalancedExtension.basis`: the induced basis `1 ⊗ b i` from a basis `b` of `P`.
 * `TauCeti.BalancedExtension.piEquiv`: extension of a finite product of modules,
   `S ⊗_R (Π i, M i) ≃ Π i, (S ⊗_R M i)`.
+* `TauCeti.BalancedExtension.piEvalEquiv`: a module `M` over a finite product of rings
+  `Π j, B j` is the product of its extensions along the evaluations, `M ≃ Π j, (B j ⊗ M)`.
 * `TauCeti.BalancedExtension.rangeVecMulLinearEquiv`: extension of the image of an idempotent
   matrix on row vectors, `S ⊗_R (Rⁿ e) ≃ Sⁿ f(e)`.
 * `TauCeti.BalancedExtension.rangeMulVecBilinEquiv`: extension of the column range of an
@@ -896,6 +898,84 @@ theorem rangeMulVecBilinEquiv_symm_apply (he : IsIdempotentElem e)
   simpa [mulVec, dotProduct] using (congrFun hw i).symm
 
 end Idempotent
+
+section ProductRing
+
+variable {J : Type*} {B : J → Type*} [∀ j, Ring (B j)] (M : Type*) [AddCommGroup M]
+  [Module (∀ j, B j) M]
+
+/-- The additive map `B j ⊗_{Π B} M → M`, `s ⊗ m ↦ e_j(s) • m`, for `e_j(s)` the element of
+`Π j, B j` supported at `j` with value `s`. It is the inclusion of the `j`-th factor of `M`. -/
+private noncomputable def piEvalSingle [DecidableEq J] (j : J) :
+    BalancedExtension (Pi.evalRingHom B j) M →+ M :=
+  LinearMap.toAddMonoidHom <| BalancedTensorProduct.lift
+    (LinearMap.mk₂ ℤ
+      (fun s m ↦ (Pi.single j ((Scalars.of (Pi.evalRingHom B j)).symm s) : ∀ j, B j) • m)
+      (fun _ _ _ ↦ by rw [_root_.map_add, Pi.single_add, add_smul])
+      (fun _ _ _ ↦ by rw [map_zsmul, Pi.single_zsmul, smul_assoc])
+      (fun _ _ _ ↦ smul_add _ _ _) (fun _ _ _ ↦ smul_comm _ _ _))
+    (fun r s m ↦ by
+      obtain ⟨s, rfl⟩ := (Scalars.of (Pi.evalRingHom B j)).surjective s
+      simp only [Scalars.op_smul_of, LinearMap.mk₂_apply, AddEquiv.symm_apply_apply, smul_smul,
+        Pi.evalRingHom_apply, Pi.single_mul_left])
+
+private theorem piEvalSingle_tmul [DecidableEq J] (j : J) (s : B j) (m : M) :
+    piEvalSingle M j (tmul (Pi.evalRingHom B j) s m) = (Pi.single j s : ∀ j, B j) • m := by
+  rw [tmul_def]
+  exact (BalancedTensorProduct.lift_tmul _ _ _ _).trans <| by
+    rw [LinearMap.mk₂_apply, AddEquiv.symm_apply_apply]
+
+private theorem tmul_one_piEvalSingle [DecidableEq J] (i j : J)
+    (x : BalancedExtension (Pi.evalRingHom B j) M) :
+    tmul (Pi.evalRingHom B i) 1 (piEvalSingle M j x) =
+      (Pi.single j x : ∀ j, BalancedExtension (Pi.evalRingHom B j) M) i := by
+  induction x using induction_on with
+  | tmul s m =>
+    rw [piEvalSingle_tmul, one_tmul_smul, Pi.evalRingHom_apply]
+    obtain rfl | h := eq_or_ne i j
+    · rw [Pi.single_eq_same, Pi.single_eq_same, smul_tmul, mul_one]
+    · rw [Pi.single_eq_of_ne h, Pi.single_eq_of_ne h, zero_smul]
+  | add x y hx hy => rw [_root_.map_add, tmul_add, hx, hy, Pi.single_add, Pi.add_apply]
+
+private theorem sum_piEvalSingle_tmul_one [Fintype J] [DecidableEq J] (m : M) :
+    ∑ j, piEvalSingle M j (tmul (Pi.evalRingHom B j) 1 m) = m := by
+  simp only [piEvalSingle_tmul, ← Finset.sum_smul]
+  exact (congrArg (· • m) (Finset.univ_sum_single (1 : ∀ j, B j))).trans (one_smul _ m)
+
+variable [Finite J]
+
+/-- **Modules over a finite product of rings.** A module `M` over `Π j, B j` is the product of its
+extensions of scalars `B j ⊗ M` along the evaluations `Π j, B j → B j`, through
+`m ↦ (1 ⊗ m)ⱼ`. -/
+noncomputable def piEvalEquiv : M ≃ₗ[∀ j, B j] ∀ j, BalancedExtension (Pi.evalRingHom B j) M := by
+  classical
+  let := Fintype.ofFinite J
+  exact
+    { toFun := fun m j ↦ tmul (Pi.evalRingHom B j) 1 m
+      map_add' := fun _ _ ↦ funext fun _ ↦ tmul_add _ _ _
+      map_smul' := fun r m ↦ funext fun _ ↦ one_tmul_smul r m
+      invFun := fun x ↦ ∑ j, piEvalSingle M j (x j)
+      left_inv := sum_piEvalSingle_tmul_one M
+      right_inv := fun x ↦ funext fun i ↦ by
+        simp only [← includeRight_apply, map_sum]
+        simp only [includeRight_apply, tmul_one_piEvalSingle]
+        exact (Finset.sum_apply i _ _).symm.trans (congrFun (Finset.univ_sum_single x) i) }
+
+@[simp]
+theorem piEvalEquiv_apply (m : M) (j : J) :
+    piEvalEquiv M m j = tmul (Pi.evalRingHom B j) 1 m := (rfl)
+
+/-- The inverse of `piEvalEquiv` places `s ⊗ m` in the factor `j` as `e_j(s) • m`, for `e_j(s)` the
+element of `Π j, B j` supported at `j` with value `s`. -/
+@[simp]
+theorem piEvalEquiv_symm_single_tmul [DecidableEq J] (j : J) (s : B j) (m : M) :
+    (piEvalEquiv M).symm (Pi.single j (tmul (Pi.evalRingHom B j) s m)) =
+      (Pi.single j s : ∀ j, B j) • m := by
+  rw [LinearEquiv.symm_apply_eq]
+  ext i
+  rw [piEvalEquiv_apply, ← piEvalSingle_tmul, tmul_one_piEvalSingle]
+
+end ProductRing
 
 section TensorProduct
 

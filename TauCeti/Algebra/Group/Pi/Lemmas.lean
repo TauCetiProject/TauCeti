@@ -42,6 +42,8 @@ range of `f`.
 * `Function.update_mul_mulSingle_self`, `Function.update_mul_mulSingle_of_ne`,
   `Function.update_mul_mulSingle_eq_update_mul` and their additive versions: how `Function.update`
   interacts with multiplying by a one-point family.
+* `Function.uncurry_one`, `Function.uncurry_div` and their additive versions: uncurrying
+  `α → β → M` commutes with the pointwise `1` and `/`.
 * `Function.Involutive.add_self_comp_apply_eq`, `Function.Involutive.sub_self_comp_apply_eq_neg`:
   for an involution `σ`, `c + c ∘ σ` is `σ`-even and `c - c ∘ σ` is `σ`-odd.
 -/
@@ -184,6 +186,23 @@ theorem update_mul_mulSingle_eq_update_mul (f : ι → M) (i : ι) (x b : M) :
     update f i x * Pi.mulSingle i b = update f i (x * b) := by
   funext j
   rcases eq_or_ne j i with rfl | h <;> simp [*]
+
+end Function
+
+namespace Function
+
+variable {α β M : Type*}
+
+/-- Uncurrying the constant family `1` gives the constant family `1`. -/
+@[to_additive (attr := simp) /-- Uncurrying the constant family `0` gives the constant family
+`0`. -/]
+theorem uncurry_one [One M] : uncurry (1 : α → β → M) = 1 :=
+  (rfl)
+
+/-- Uncurrying commutes with pointwise division. -/
+@[to_additive (attr := simp) /-- Uncurrying commutes with pointwise subtraction. -/]
+theorem uncurry_div [Div M] (f g : α → β → M) : uncurry (f / g) = uncurry f / uncurry g :=
+  (rfl)
 
 end Function
 

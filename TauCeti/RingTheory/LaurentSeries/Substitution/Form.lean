@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.LaurentSeries.Lattice
 public import TauCeti.RingTheory.LaurentSeries.Substitution.Coordinate
 public import TauCeti.RingTheory.PowerSeries.Coordinate.Infinitesimal
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Ring.SquareZero
+import TauCeti.RingTheory.LaurentSeries.Substitution.Lattice
 
 /-!
 # Coordinate changes acting on `n`-forms on the punctured formal disc
@@ -54,10 +56,17 @@ coordinate, its pullback on `n`-forms is `f ↦ f + e L_a f`
 ## Main results
 
 * `TauCeti.FormalCoordinate.derivativeUnit_mul`: the chain rule `(φ ∘ ψ)' = φ' (ψ) ψ'`.
+* `TauCeti.FormalCoordinate.laurentSeriesAlgebraDerivation_substAlgEquiv`: the chain rule
+  `(f (φ))' = φ' f'(φ)`, and
+  `TauCeti.FormalCoordinate.relativeLaurentSeriesDerivation_substAlgEquivRestrictScalars`, the same
+  over a base ring of the coefficients.
 * `TauCeti.LaurentSeries.substFormEquiv_mul`: the pullback along `φ ∘ ψ` is the pullback along `φ`
   followed by the pullback along `ψ`.
 * `TauCeti.LaurentSeries.substFormEquiv_add_apply_mul`: compatibility with products of forms,
   and its case `TauCeti.LaurentSeries.substFormEquiv_apply_mul`, semilinearity over `f ↦ f (φ)`.
+* `TauCeti.LaurentSeries.substFormEquiv_mem_lattice_iff`: pullbacks preserve the order of a pole.
+* `TauCeti.LaurentSeries.coeff_neg_one_substFormEquiv_mul_substFormEquiv`: invariance of the
+  residue of the product of an `m`-form and a `(1 - m)`-form.
 * `TauCeti.LaurentSeries.mapRingHom_substFormEquiv`: naturality in the coefficient ring.
 * `TauCeti.LaurentSeries.lieDerivForm_commutator`: `[L_a, L_b] = L_(a b' - b a')`.
 * `TauCeti.LaurentSeries.substAlgEquiv_infinitesimal_apply`: the substitution `X ↦ X + e a` acts on
@@ -82,15 +91,11 @@ namespace FormalCoordinate
 
 variable {R : Type*} [CommRing R]
 
-/-- The derivative of a formal coordinate is a unit of the ring of Laurent series: it is the
-image of a power series whose constant coefficient is the unit linear coefficient. -/
+/-- The derivative of a formal coordinate is a unit of the ring of Laurent series. -/
 theorem isUnit_derivative_coe_toPowerSeries (φ : FormalCoordinate R) :
     IsUnit (_root_.LaurentSeries.derivative R (φ.toPowerSeries : R⸨X⸩)) := by
   rw [← PowerSeries.coe_derivative]
-  refine IsUnit.map (HahnSeries.ofPowerSeries ℤ R) ?_
-  rw [PowerSeries.isUnit_iff_constantCoeff, ← coeff_zero_eq_constantCoeff_apply,
-    PowerSeries.coeff_derivative]
-  simpa using φ.isUnit_coeff_one
+  exact φ.isUnit_derivative_toPowerSeries.map (HahnSeries.ofPowerSeries ℤ R)
 
 /-- The derivative `φ'` of a formal coordinate `φ`, as a unit of `R⸨X⸩`. The pullback of
 `(dX) ^ n` along `φ` is `(φ') ^ n (dX) ^ n`. -/
@@ -109,6 +114,20 @@ theorem derivativeUnit_one : (1 : FormalCoordinate R).derivativeUnit = 1 :=
     rw [val_derivativeUnit, toPowerSeries_one, ← PowerSeries.coe_derivative, derivative_X,
       PowerSeries.coe_one, Units.val_one]
 
+/-- The derivative of the coordinate `a X` is the constant `a`. -/
+@[simp]
+theorem derivativeUnit_homothety (a : Rˣ) :
+    (homothety a).derivativeUnit = Units.map (HahnSeries.C : R →+* R⸨X⸩) a :=
+  Units.ext <| by
+    rw [val_derivativeUnit, ← PowerSeries.coe_derivative, toPowerSeries_homothety]
+    simp [← HahnSeries.C_mul_eq_smul]
+
+/-- The derivative of the coordinate `a X` as a Laurent series. This is not a `simp` lemma: the
+`simp` lemma `TauCeti.FormalCoordinate.val_derivativeUnit` rewrites its left side. -/
+theorem val_derivativeUnit_homothety (a : Rˣ) :
+    ((homothety a).derivativeUnit : R⸨X⸩) = HahnSeries.C (a : R) := by
+  rw [derivativeUnit_homothety, Units.coe_map, MonoidHom.coe_ofClass]
+
 /-- **The chain rule for formal coordinates.** The derivative of `φ ∘ ψ = φ * ψ` is
 `φ' (ψ) ψ'`. -/
 theorem derivativeUnit_mul (φ ψ : FormalCoordinate R) :
@@ -119,6 +138,32 @@ theorem derivativeUnit_mul (φ ψ : FormalCoordinate R) :
     rw [val_derivativeUnit, toPowerSeries_mul, ← substAlgEquiv_apply,
       ← LaurentSeries.substAlgEquiv_coe, LaurentSeries.derivative_substAlgEquiv]
     simp
+
+/-- **Chain rule for substitution of a formal coordinate**, for the derivation `d/dX` of `R⸨X⸩`:
+the derivative of `f (φ)` is `φ' f'(φ)`. -/
+theorem laurentSeriesAlgebraDerivation_substAlgEquiv (φ : FormalCoordinate R) (f : R⸨X⸩) :
+    laurentSeriesAlgebraDerivation R (LaurentSeries.substAlgEquiv φ f) =
+      φ.derivativeUnit * LaurentSeries.substAlgEquiv φ (laurentSeriesAlgebraDerivation R f) := by
+  rw [laurentSeriesAlgebraDerivation_apply, laurentSeriesAlgebraDerivation_apply,
+    LaurentSeries.derivative_substAlgEquiv, val_derivativeUnit, mul_comm]
+
+section RestrictScalars
+
+-- The coefficientwise `k`-algebra structure on Laurent series, as in `CommAlgCat.laurentSeries`.
+attribute [local instance 1100] HahnSeries.instAlgebra
+
+variable (k : Type*) [CommRing k] [Algebra k R]
+
+/-- **Chain rule for substitution of a formal coordinate**, for the relative derivation `d/dX` over
+a base ring `k` of the coefficients: the derivative of `f (φ)` is `φ' f'(φ)`. -/
+theorem relativeLaurentSeriesDerivation_substAlgEquivRestrictScalars (φ : FormalCoordinate R)
+    (f : R⸨X⸩) :
+    relativeLaurentSeriesDerivation k R (LaurentSeries.substAlgEquivRestrictScalars k φ f) =
+      φ.derivativeUnit *
+        LaurentSeries.substAlgEquivRestrictScalars k φ (relativeLaurentSeriesDerivation k R f) := by
+  simpa using φ.laurentSeriesAlgebraDerivation_substAlgEquiv f
+
+end RestrictScalars
 
 /-- Derivatives of formal coordinates are natural in the coefficient ring. -/
 theorem map_derivativeUnit {S : Type*} [CommRing S] (σ : R →+* S) (φ : FormalCoordinate R) :
@@ -224,6 +269,31 @@ the product of a function `g` and an `n`-form `f` is `g (φ)` times the pullback
 theorem substFormEquiv_apply_mul (n : ℤ) (φ : FormalCoordinate R) (g f : R⸨X⸩) :
     substFormEquiv n φ (g * f) = substAlgEquiv φ g * substFormEquiv n φ f := by
   simpa using substFormEquiv_add_apply_mul 0 n φ g f
+
+/-- The pullback of `n`-forms along a formal coordinate preserves and reflects every lattice
+`Xᵃ R⟦X⟧`: it does not change the order of a zero or of a pole. -/
+@[simp]
+theorem substFormEquiv_mem_lattice_iff (n : ℤ) (φ : FormalCoordinate R) {a : ℤ} {f : R⸨X⸩} :
+    substFormEquiv n φ f ∈ lattice R R a ↔ f ∈ lattice R R a := by
+  have key (φ : FormalCoordinate R) {f : R⸨X⸩} (hf : f ∈ lattice R R a) :
+      substFormEquiv n φ f ∈ lattice R R a := by
+    obtain ⟨u, hu⟩ := φ.isUnit_derivative_toPowerSeries
+    have h : φ.derivativeUnit = Units.map (ofPowerSeries ℤ R : R⟦X⟧ →* R⸨X⸩) u :=
+      Units.ext <| by simp [hu, PowerSeries.coe_derivative]
+    rw [substFormEquiv_apply, h, ← map_zpow, ← add_zero a]
+    exact mul_mem_lattice ((substAlgEquiv_mem_lattice_iff φ).2 hf)
+      (mem_lattice_zero_iff.2 ⟨_, rfl⟩)
+  refine ⟨fun h ↦ ?_, key φ⟩
+  simpa [← substFormEquiv_symm] using key φ⁻¹ h
+
+/-- **Invariance of the residue of a product of forms.** If `m + n = 1`, the product of an `m`-form
+and an `n`-form is a differential, and its residue does not change when both forms are pulled back
+along a formal coordinate. -/
+theorem coeff_neg_one_substFormEquiv_mul_substFormEquiv {m n : ℤ} (h : m + n = 1)
+    (φ : FormalCoordinate R) (f g : R⸨X⸩) :
+    (substFormEquiv m φ f * substFormEquiv n φ g).coeff (-1) = (f * g).coeff (-1) := by
+  rw [← substFormEquiv_add_apply_mul, h, substFormEquiv_one_apply,
+    coeff_neg_one_substAlgEquiv_mul_derivative]
 
 /-- Pullbacks of `n`-forms are natural in the coefficient ring: applying a ring homomorphism
 `σ : R →+* S` to the coefficients intertwines the pullbacks along `φ` and along its base change. -/

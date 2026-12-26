@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.Charted
 public import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.Glued.Fppf
 
 /-!
@@ -26,6 +27,9 @@ or etale.
   trivial group.
 * `TauCeti.SchemeAction.isGaloisCovering_projection_of_free`: the quotient projection of a free
   action of a finite group is a Galois covering.
+* `TauCeti.SchemeAction.IsGaloisCovering.existsUnique_pointsAlong_map_app_eq`: for a Galois
+  covering of schemes over `R`, two points along `f : R → k`, `k` a field of characteristic zero,
+  with the same image differ by a unique element of the group.
 
 ## Attribution
 
@@ -109,3 +113,27 @@ theorem isGaloisCovering_projection_of_free (hσ : HasInvariantAffineCover σ)
     exact (Sigma.mk.inj hpt).1
 
 end TauCeti.SchemeAction
+
+namespace TauCeti
+
+/-- **Points of a Galois covering.** Let `c : W ⟶ Z` be a morphism of schemes over `R` that is a
+Galois covering with the group `Δ` acting through `a`. Two points of `W` along `f : R → k`, for a
+field `k` of characteristic zero, with the same image under `c` differ by a unique `δ ∈ Δ`. -/
+theorem SchemeAction.IsGaloisCovering.existsUnique_pointsAlong_map_app_eq {R k : Type u}
+    [CommRing R] [Field k] [CharZero k] (f : R →+* k) {W Z : Over (Spec (CommRingCat.of R))}
+    {c : W ⟶ Z} {Δ : Type*} [Group Δ] [Finite Δ] {a : Δ →* Aut W}
+    (hc : SchemeAction.IsGaloisCovering c.left (((Over.forget _).mapAut W).comp a))
+    {x y : (f.pointsAlong.obj W).obj (.of k k)}
+    (h : (f.pointsAlong.map c).app _ x = (f.pointsAlong.map c).app _ y) :
+    ∃! δ : Δ, (f.pointsAlong.map (a δ).asIso.hom).app _ x = y := by
+  let _ := f.toAlgebra
+  -- a point along `f` is a morphism from `Spec k` over `Spec R`
+  let x' : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R k))) ⟶ W := x
+  let y' : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R k))) ⟶ W := y
+  rw [RingHom.pointsAlong_map_app_apply, RingHom.pointsAlong_map_app_apply] at h
+  simp only [RingHom.pointsAlong_map_app_apply]
+  obtain ⟨δ, hδ, hδ'⟩ := hc.existsUnique_comp_eq_of_comp_eq k x'.left y'.left
+    (congrArg Over.Hom.left h)
+  exact ⟨δ, Over.OverMorphism.ext hδ, fun ε hε ↦ hδ' ε (congrArg Over.Hom.left hε)⟩
+
+end TauCeti

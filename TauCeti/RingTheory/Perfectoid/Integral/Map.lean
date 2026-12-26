@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Perfectoid.Integral.Torsion
+public import TauCeti.RingTheory.Perfectoid.Integral.Torsion.Basic
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Map
 
 /-!

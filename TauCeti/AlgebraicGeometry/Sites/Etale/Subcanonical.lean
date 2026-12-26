@@ -8,8 +8,8 @@ module
 public import Mathlib.AlgebraicGeometry.Sites.Proetale
 public import Mathlib.CategoryTheory.Sites.Subcanonical
 public import Mathlib.CategoryTheory.Sites.SubcanonicalOver
+public import TauCeti.AlgebraicGeometry.Sites.Etale.Over.Basic
 import TauCeti.AlgebraicGeometry.Sites.Etale.Localization
-import TauCeti.AlgebraicGeometry.Sites.Etale.Over.Basic
 import TauCeti.CategoryTheory.Sites.Subcanonical
 
 /-!
@@ -63,7 +63,6 @@ instance : etaleTopology.{u}.Subcanonical :=
 small étale topology and the étale topology localized at `S`. -/
 instance (S : Scheme.{u}) :
     (Etale.forget S).IsContinuous (smallEtaleTopology S) (etaleTopology.over S) := by
-  have : RepresentablyFlat (Etale.forget S) := flat_of_preservesFiniteLimits _
   rw [Functor.isContinuous_iff_coverPreserving]
   -- The small étale topology is the topology restricted along `Etale.forget S`. Instance search
   -- does not unify the morphism property `@Etale` with the bound variables of the generic

@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Linear
 public import Mathlib.CategoryTheory.Linear.FunctorCategory
 public import Mathlib.CategoryTheory.Sites.Abelian
-import TauCeti.Algebra.Homology.Ext.Basic
+public import TauCeti.Algebra.Homology.Ext.Relative
 import TauCeti.CategoryTheory.Yoneda
 
 /-!
@@ -45,13 +45,17 @@ supports in `S` for sheaves of `R`-modules; this is developed in
 * `TauCeti.CategoryTheory.relativeFreeModuleYonedaSheaf J R i`: the relative free sheaf
   `R_{V,U}`, with `relativeFreeModuleYonedaSheafHomEquiv`, the `R`-linear equivalence between
   morphisms `R_{V,U} ⟶ F` and sections of `F` over `V` restricting to zero along `i`;
-* `TauCeti.CategoryTheory.relativeFreeModuleYonedaSequence_shortExact`: the sequence
-  `0 ⟶ R_U ⟶ R_V ⟶ R_{V,U} ⟶ 0` is short exact for a monomorphism `i`;
-* `TauCeti.CategoryTheory.relativeFreeModuleYonedaSheafMap`: the map `R_{V',U'} ⟶ R_{V,U}` induced
-  by a commutative square, and `TauCeti.CategoryTheory.isIso_relativeFreeModuleYonedaSheafMap_iff`,
-  its Yoneda criterion for being an isomorphism in terms of sections restricting to zero;
+* `TauCeti.CategoryTheory.isIso_relativeCokernelMap_freeModuleYonedaSheafFunctor_iff`: the Yoneda
+  criterion, in terms of sections restricting to zero, for the map `R_{V',U'} ⟶ R_{V,U}` induced by
+  a commutative square to be an isomorphism;
 * `TauCeti.CategoryTheory.relativeFreeModuleYonedaExtZeroEquiv`: the `R`-linear identification of
   `Ext⁰(R_{V,U}, F)` with the sections of `F` over `V` restricting to zero along `i`.
+
+The relative free sheaf is the cokernel `TauCeti.relativeCokernel` for the functor
+`freeModuleYonedaSheafFunctor J R`, so the results of `TauCeti.Algebra.Homology.Ext.Relative` apply
+to it: `TauCeti.relativeCokernelMap` is the map `R_{V',U'} ⟶ R_{V,U}` induced by a commutative
+square, and for a monomorphism `i` the sequence `0 ⟶ R_U ⟶ R_V ⟶ R_{V,U} ⟶ 0` is short exact by
+`TauCeti.cokernelSequence_shortExact` and gives the long exact sequence of `TauCeti.RelativeExt`.
 
 ## Implementation notes
 
@@ -152,7 +156,7 @@ instance mono_freeModuleYonedaSheafFunctor_map {U V : C} (i : U ⟶ V) [Mono i] 
 /-- The free sheaf of `R`-modules on `V` relative to `U`: the cokernel of the map `R_U ⟶ R_V`
 induced by `i : U ⟶ V`. -/
 abbrev relativeFreeModuleYonedaSheaf {U V : C} (i : U ⟶ V) : Sheaf J (ModuleCat.{v} R) :=
-  cokernel ((freeModuleYonedaSheafFunctor J R).map i)
+  relativeCokernel (freeModuleYonedaSheafFunctor J R) i
 
 /-- Morphisms from the relative free sheaf of `i : U ⟶ V` to a sheaf of `R`-modules `F` are
 `R`-linearly equivalent to the sections of `F` over `V` whose restriction along `i` vanishes. -/
@@ -201,72 +205,29 @@ lemma relativeFreeModuleYonedaSheafHomEquiv_naturality_right {U V : C} (i : U �
       f.hom.app (op V) (relativeFreeModuleYonedaSheafHomEquiv J R i F g) := by
   simp
 
-/-- The sequence `R_U ⟶ R_V ⟶ R_{V,U}` of free sheaves of `R`-modules attached to
-`i : U ⟶ V`. -/
-abbrev relativeFreeModuleYonedaSequence {U V : C} (i : U ⟶ V) :
-    ShortComplex (Sheaf J (ModuleCat.{v} R)) :=
-  ShortComplex.cokernelSequence ((freeModuleYonedaSheafFunctor J R).map i)
-
-/-- For a monomorphism `i : U ⟶ V`, the sequence `0 ⟶ R_U ⟶ R_V ⟶ R_{V,U} ⟶ 0` is short
-exact. -/
-lemma relativeFreeModuleYonedaSequence_shortExact {U V : C} (i : U ⟶ V) [Mono i] :
-    (relativeFreeModuleYonedaSequence J R i).ShortExact where
-  exact := ShortComplex.cokernelSequence_exact _
-  mono_f := inferInstanceAs (Mono ((freeModuleYonedaSheafFunctor J R).map i))
-
-/-- If `i` is an isomorphism, the relative free sheaf of `i` is zero. -/
-lemma isZero_relativeFreeModuleYonedaSheaf {U V : C} (i : U ⟶ V) [IsIso i] :
-    IsZero (relativeFreeModuleYonedaSheaf J R i) :=
-  isZero_cokernel_of_epi _
-
 section map
 
 variable {U' V' U V : C} (i' : U' ⟶ V') (i : U ⟶ V) (a : U' ⟶ U) (b : V' ⟶ V)
   (w : i' ≫ b = a ≫ i)
 
-/-- The map of relative free sheaves `R_{V',U'} ⟶ R_{V,U}` induced by a commutative square
-`i' ≫ b = a ≫ i` from `i' : U' ⟶ V'` to `i : U ⟶ V`. -/
-def relativeFreeModuleYonedaSheafMap :
-    relativeFreeModuleYonedaSheaf J R i' ⟶ relativeFreeModuleYonedaSheaf J R i :=
-  cokernel.map _ _ ((freeModuleYonedaSheafFunctor J R).map a)
-    ((freeModuleYonedaSheafFunctor J R).map b) (by rw [← Functor.map_comp, ← Functor.map_comp, w])
-
-@[reassoc (attr := simp)]
-lemma cokernel_π_relativeFreeModuleYonedaSheafMap :
-    cokernel.π _ ≫ relativeFreeModuleYonedaSheafMap J R i' i a b w =
-      (freeModuleYonedaSheafFunctor J R).map b ≫ cokernel.π _ :=
-  cokernel.π_desc _ _ _
-
-@[simp]
-lemma relativeFreeModuleYonedaSheafMap_id :
-    relativeFreeModuleYonedaSheafMap J R i i (𝟙 U) (𝟙 V) (by simp) = 𝟙 _ :=
-  (cancel_epi (cokernel.π _)).1 (by simp)
-
-lemma relativeFreeModuleYonedaSheafMap_comp {U'' V'' : C} (i'' : U'' ⟶ V'') (a' : U'' ⟶ U')
-    (b' : V'' ⟶ V') (w' : i'' ≫ b' = a' ≫ i') :
-    relativeFreeModuleYonedaSheafMap J R i'' i' a' b' w' ≫
-        relativeFreeModuleYonedaSheafMap J R i' i a b w =
-      relativeFreeModuleYonedaSheafMap J R i'' i (a' ≫ a) (b' ≫ b)
-        (by rw [reassoc_of% w', w, Category.assoc]) :=
-  (cancel_epi (cokernel.π _)).1 (by simp)
-
 /-- Under `relativeFreeModuleYonedaSheafHomEquiv`, precomposition with
-`relativeFreeModuleYonedaSheafMap` is the restriction of sections along `b`. -/
+`TauCeti.relativeCokernelMap` is the restriction of sections along `b`. -/
 lemma coe_relativeFreeModuleYonedaSheafHomEquiv_map_comp (F : Sheaf J (ModuleCat.{v} R))
     (g : relativeFreeModuleYonedaSheaf J R i ⟶ F) :
     (relativeFreeModuleYonedaSheafHomEquiv J R i' F
-        (relativeFreeModuleYonedaSheafMap J R i' i a b w ≫ g) : F.obj.obj (op V')) =
+        (relativeCokernelMap (freeModuleYonedaSheafFunctor J R) i' i a b w ≫ g) :
+        F.obj.obj (op V')) =
       F.obj.map b.op (relativeFreeModuleYonedaSheafHomEquiv J R i F g) := by
   rw [coe_relativeFreeModuleYonedaSheafHomEquiv_apply,
     coe_relativeFreeModuleYonedaSheafHomEquiv_apply,
-    cokernel_π_relativeFreeModuleYonedaSheafMap_assoc,
+    cokernel_π_relativeCokernelMap_assoc,
     freeModuleYonedaSheafSectionsEquiv_naturality_left]
 
 /-- The map of relative free sheaves induced by a commutative square is an isomorphism if and only
 if, for every sheaf of `R`-modules `F`, restriction along `b` is a bijection from the sections over
 `V` vanishing along `i` to the sections over `V'` vanishing along `i'`. -/
-theorem isIso_relativeFreeModuleYonedaSheafMap_iff :
-    IsIso (relativeFreeModuleYonedaSheafMap J R i' i a b w) ↔
+theorem isIso_relativeCokernelMap_freeModuleYonedaSheafFunctor_iff :
+    IsIso (relativeCokernelMap (freeModuleYonedaSheafFunctor J R) i' i a b w) ↔
       ∀ (F : Sheaf J (ModuleCat.{v} R)) (s : F.obj.obj (op V')),
         s ∈ LinearMap.ker (F.obj.map i'.op).hom →
           ∃! t : F.obj.obj (op V),
@@ -314,8 +275,8 @@ lemma coe_relativeFreeModuleYonedaExtZeroEquiv_mk₀_comp {U' V' U V : C} (i' : 
     (i : U ⟶ V) (a : U' ⟶ U) (b : V' ⟶ V) (w : i' ≫ b = a ≫ i) (F : Sheaf J (ModuleCat.{v} R))
     (x : Ext.{w} (relativeFreeModuleYonedaSheaf J R i) F 0) :
     (relativeFreeModuleYonedaExtZeroEquiv J R i' F
-        ((Ext.mk₀ (relativeFreeModuleYonedaSheafMap J R i' i a b w)).comp x (zero_add 0)) :
-        F.obj.obj (op V')) =
+        ((Ext.mk₀ (relativeCokernelMap (freeModuleYonedaSheafFunctor J R) i' i a b w)).comp x
+          (zero_add 0)) : F.obj.obj (op V')) =
       F.obj.map b.op (relativeFreeModuleYonedaExtZeroEquiv J R i F x) := by
   rw [coe_relativeFreeModuleYonedaExtZeroEquiv_apply, TauCeti.ext_addEquiv₀_mk₀_comp,
     ← coe_relativeFreeModuleYonedaSheafHomEquiv_apply,
