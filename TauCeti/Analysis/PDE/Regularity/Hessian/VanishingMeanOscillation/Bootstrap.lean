@@ -11,7 +11,7 @@ public import TauCeti.MeasureTheory.Function.PreciseRepresentative
 import TauCeti.Analysis.PDE.Regularity.Hessian.Bootstrap
 import TauCeti.Analysis.Sobolev.Wkp.Classical
 import TauCeti.Analysis.Sobolev.Wkp.InteriorMorrey
-import TauCeti.Analysis.Sobolev.Wkp.Restriction
+import TauCeti.Analysis.Sobolev.Wkp.Restriction.Comparison
 import TauCeti.Topology.Sets.Opens
 
 /-!
@@ -39,8 +39,9 @@ that the regularity of a strong solution of `L u = f` is governed by `f` alone:
   `exists_holderOnWith_fderiv_preciseRepresentative_of_memVMO`).
 
 The interior theorem of `Hessian/VanishingMeanOscillation/Regularity.lean` assumes in addition that
-`u` and `∇u` lie in `L^q(Ω)`; the bootstrap
-`TauCeti.PDE.exists_wkp_value_ae_eq_and_ae_eq_of_forall_interior_gain` removes that assumption.
+`u` and `∇u` lie in `L^q(Ω)`; the bootstrap (in the `TauCeti.PDE` namespace,
+`exists_wkp_value_ae_eq_and_ae_traceCLM_comp_add_inner_add_mul_eq_of_forall_interior_gain`) removes
+that assumption.
 
 Vanishing mean oscillation cannot be dropped in dimension `n ≥ 2`. For `0 < γ < 1` the function
 `‖x‖ ^ γ` is a strong solution of a homogeneous equation with bounded, measurable, uniformly
@@ -90,8 +91,8 @@ theorem exists_wkp_value_ae_eq_and_ae_traceCLM_comp_add_inner_add_mul_eq_of_memV
       Wkp.value 2 v =ᵐ[volume.restrict (U : Set F)] u ∧
       ∀ᵐ y ∂volume.restrict (U : Set F), traceCLM ℝ F (A y ∘L Wkp.iteratedGradient 1 v y) +
         ⟪b y, Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 v) y⟫_ℝ + c y * Wkp.value 2 v y = f y := by
-  refine exists_wkp_value_ae_eq_and_ae_eq_of_forall_interior_gain hq_top
-    (fun t _ hpt htq V _ w g hg hw hgw heq x hx => ?_) hb hc hf hu hUc hUΩ
+  refine exists_wkp_value_ae_eq_and_ae_traceCLM_comp_add_inner_add_mul_eq_of_forall_interior_gain
+    hq_top (fun t _ hpt htq V _ _ w g hg hw hgw heq x hx => ?_) hb hc hf hu hUc hUΩ
   obtain ⟨B, hxB, hBV, hBc⟩ := Opens.exists_mem_and_isCompact_closure hx
   rcases subsingleton_or_nontrivial F with hF | hF
   · -- In dimension zero every function is constant.
@@ -126,55 +127,57 @@ theorem exists_wkp_value_ae_eq_of_traceCLM_comp_add_inner_add_mul_eq_of_memVMO_o
   obtain ⟨v, hv, -⟩ :=
     exists_wkp_value_ae_eq_and_ae_traceCLM_comp_add_inner_add_mul_eq_of_memVMO hp hq_top hvmo
       hlam hell hbdd hb hc hf (fun x hx => ⟨Omega, hx, u, .rfl, heq⟩) hUc hUΩ
-  exact ⟨v, hv, (Wkp.iteratedGradient_restrictL_ae le_rfl 1 v).symm.trans
-    (Wkp.iteratedGradient_restrictL_ae_eq_of_value_ae_eq le_rfl (subset_closure.trans hUΩ) 1 hv)⟩
+  exact ⟨v, hv,
+    Wkp.iteratedGradient_ae_eq_of_value_ae_eq_of_le le_rfl (subset_closure.trans hUΩ) 1 hv⟩
 
 /-! ### Hölder continuity of the gradient -/
 
 /-- **Strong solutions for VMO coefficients are `C¹`.** Under the hypotheses of
-`TauCeti.PDE.exists_wkp_value_ae_eq_of_traceCLM_comp_add_inner_add_mul_eq_of_memVMO_of_memLpLoc`,
-if `q` exceeds the dimension, then the precise representative of the strong solution
-`u ∈ W^{2,p}(Ω)`, which agrees with `u` almost everywhere on `Ω`
-(`TauCeti.Wkp.ae_eq_preciseRepresentative`), is continuously differentiable on `Ω`, however small
-`p > 1` is. -/
+`TauCeti.PDE.exists_wkp_value_ae_eq_and_ae_traceCLM_comp_add_inner_add_mul_eq_of_memVMO`,
+if `q` exceeds the dimension, then the precise representative of the local strong solution `u`,
+which agrees with `u` almost everywhere on `Ω`
+(`TauCeti.MeasureTheory.ae_eq_restrict_preciseRepresentative`), is continuously differentiable on
+`Ω`, however small `p > 1` is. -/
 theorem contDiffOn_preciseRepresentative_of_memVMO (hp : 1 < p)
     (hq : (finrank ℝ F : ℝ≥0∞) < q) (hq_top : q ≠ ⊤) (hvmo : MemVMO A volume) (hlam : 0 < lam)
     (hell : ∀ x ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ) (hbdd : ∀ x, ‖A x‖ ≤ Lam)
     (hb : MemLpLoc ∞ (Omega : Set F) b) (hc : MemLpLoc ∞ (Omega : Set F) c)
-    (hf : MemLpLoc q (Omega : Set F) f) (u : Wkp (volume : Measure F) Omega p 2)
-    (heq : ∀ᵐ x ∂volume.restrict (Omega : Set F),
-      traceCLM ℝ F (A x ∘L Wkp.iteratedGradient 1 u x) +
-        ⟪b x, Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) x⟫_ℝ + c x * Wkp.value 2 u x = f x) :
-    ContDiffOn ℝ 1 (preciseRepresentative volume (Wkp.value 2 u)) Omega := by
+    (hf : MemLpLoc q (Omega : Set F) f) {u : F → ℝ}
+    (hu : ∀ x ∈ Omega, ∃ V : Opens F, x ∈ V ∧ ∃ v : Wkp (volume : Measure F) V p 2,
+      Wkp.value 2 v =ᵐ[volume.restrict (V : Set F)] u ∧
+      ∀ᵐ y ∂volume.restrict (V : Set F), traceCLM ℝ F (A y ∘L Wkp.iteratedGradient 1 v y) +
+        ⟪b y, Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 v) y⟫_ℝ + c y * Wkp.value 2 v y = f y) :
+    ContDiffOn ℝ 1 (preciseRepresentative volume u) Omega := by
   intro x hx
   obtain ⟨V, hxV, hVΩ, hVc⟩ := Opens.exists_mem_and_isCompact_closure hx
   obtain ⟨v, hv, -⟩ :=
-    exists_wkp_value_ae_eq_of_traceCLM_comp_add_inner_add_mul_eq_of_memVMO_of_memLpLoc hp hq_top
-      hvmo hlam hell hbdd hb hc hf u heq hVc hVΩ
+    exists_wkp_value_ae_eq_and_ae_traceCLM_comp_add_inner_add_mul_eq_of_memVMO hp hq_top hvmo
+      hlam hell hbdd hb hc hf hu hVc hVΩ
   exact (((Wkp.contDiffOn_preciseRepresentative hq 1 v).congr fun z hz =>
     (preciseRepresentative_congr_ae_nhds (V.isOpen.mem_nhds hz) hv).symm).contDiffAt
       (V.isOpen.mem_nhds hxV)).contDiffWithinAt
 
 /-- **Interior `C^{1,1-n/q}` regularity for VMO coefficients.** Under the hypotheses of
-`TauCeti.PDE.exists_wkp_value_ae_eq_of_traceCLM_comp_add_inner_add_mul_eq_of_memVMO_of_memLpLoc`,
-if `q` exceeds the dimension `n`, then the derivative of the precise representative of the strong
-solution `u ∈ W^{2,p}(Ω)` is Hölder continuous with exponent `1 - n / q` on every compact subset
+`TauCeti.PDE.exists_wkp_value_ae_eq_and_ae_traceCLM_comp_add_inner_add_mul_eq_of_memVMO`,
+if `q` exceeds the dimension `n`, then the derivative of the precise representative of the local
+strong solution `u` is Hölder continuous with exponent `1 - n / q` on every compact subset
 of `Ω`. -/
 theorem exists_holderOnWith_fderiv_preciseRepresentative_of_memVMO (hp : 1 < p)
     (hq : (finrank ℝ F : ℝ≥0∞) < q) (hq_top : q ≠ ⊤) (hvmo : MemVMO A volume) (hlam : 0 < lam)
     (hell : ∀ x ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ) (hbdd : ∀ x, ‖A x‖ ≤ Lam)
     (hb : MemLpLoc ∞ (Omega : Set F) b) (hc : MemLpLoc ∞ (Omega : Set F) c)
-    (hf : MemLpLoc q (Omega : Set F) f) (u : Wkp (volume : Measure F) Omega p 2)
-    (heq : ∀ᵐ x ∂volume.restrict (Omega : Set F),
-      traceCLM ℝ F (A x ∘L Wkp.iteratedGradient 1 u x) +
-        ⟪b x, Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) x⟫_ℝ + c x * Wkp.value 2 u x = f x)
+    (hf : MemLpLoc q (Omega : Set F) f) {u : F → ℝ}
+    (hu : ∀ x ∈ Omega, ∃ V : Opens F, x ∈ V ∧ ∃ v : Wkp (volume : Measure F) V p 2,
+      Wkp.value 2 v =ᵐ[volume.restrict (V : Set F)] u ∧
+      ∀ᵐ y ∂volume.restrict (V : Set F), traceCLM ℝ F (A y ∘L Wkp.iteratedGradient 1 v y) +
+        ⟪b y, Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 v) y⟫_ℝ + c y * Wkp.value 2 v y = f y)
     {K : Set F} (hK : IsCompact K) (hKΩ : K ⊆ Omega) :
     ∃ C : ℝ≥0, HolderOnWith C ((1 : ℝ≥0∞) - finrank ℝ F / q).toNNReal
-      (fderiv ℝ (preciseRepresentative volume (Wkp.value 2 u))) K := by
+      (fderiv ℝ (preciseRepresentative volume u)) K := by
   obtain ⟨V, hKV, hVΩ, hVc⟩ := Opens.exists_between_and_isCompact_closure hK hKΩ
   obtain ⟨v, hv, -⟩ :=
-    exists_wkp_value_ae_eq_of_traceCLM_comp_add_inner_add_mul_eq_of_memVMO_of_memLpLoc hp hq_top
-      hvmo hlam hell hbdd hb hc hf u heq hVc hVΩ
+    exists_wkp_value_ae_eq_and_ae_traceCLM_comp_add_inner_add_mul_eq_of_memVMO hp hq_top hvmo
+      hlam hell hbdd hb hc hf hu hVc hVΩ
   obtain ⟨C, hC⟩ := Wkp.exists_holderOnWith_fderiv_preciseRepresentative_of_isCompact hq v hK hKV
   refine ⟨C, hC.congr fun x hx => (Filter.EventuallyEq.fderiv_eq ?_).symm⟩
   filter_upwards [V.isOpen.mem_nhds (hKV hx)] with z hz
