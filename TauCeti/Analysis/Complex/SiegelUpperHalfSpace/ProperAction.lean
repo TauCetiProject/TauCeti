@@ -106,8 +106,8 @@ theorem inv_map_im_smul_basePoint (γ : GLSymplectic (Fin g) ℝ) :
       ext i j
       by_cases h : i = j <;> simp [h, Matrix.one_apply]
     rw [coe_GLSymplectic_smul, coe_basePoint,
-      siegelAction_map_im_map_ofReal hM one_ne_zero I_smul_one_mem, him, Complex.ofReal_one,
-      one_smul, Matrix.mul_one]
+      siegelAction_map_im_map_ofReal hM (SiegelUpperHalfSpace.transpose_eq I_smul_one_mem), him,
+      Complex.ofReal_one, one_smul, Matrix.mul_one]
   -- `Q Qᴴ = C Cᵀ + D Dᵀ`, by `Q = C i + D` and `C Dᵀ = D Cᵀ`.
   have hQQ : Q * Qᴴ = (C * Cᵀ + D * Dᵀ).map ((↑) : ℝ → ℂ) := by
     -- The image of `C Dᵀ = D Cᵀ` in complex matrices.

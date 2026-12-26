@@ -29,6 +29,9 @@ Tau Ceti's almost-everywhere `L¹` Fourier inversion
 exponential, which carries Lebesgue null sets to null sets.
 
 * `MellinConvergent.mellinInv_mellin_ae_eq`: Mellin inversion almost everywhere on `(0, ∞)`.
+* `MellinConvergent.exists_continuousOn_ae_eq_of_support_inter_Ioi_subset`: under the same
+  hypotheses, a function vanishing on the positive ray off a closed set `S` has a continuous
+  representative there vanishing off the interior of `S`.
 
 ## References
 
@@ -37,7 +40,8 @@ exponential, which carries Lebesgue null sets to null sets.
 * R. B. Paris, D. Kaminski, *Asymptotics and Mellin–Barnes Integrals*, Cambridge University Press,
   2001, (3.1.3)–(3.1.4), p. 80.
 
-The proof is adapted from B. Braams, `lean-SFIT`, `SFIT/Mellin/Inversion.lean`
+The proof of `MellinConvergent.mellinInv_mellin_ae_eq` is adapted from
+B. Braams, `lean-SFIT`, `SFIT/Mellin/Inversion.lean`
 (`SFIT.Mellin.mellinInv_mellin_ae_eq`), <https://github.com/bjbraams/lean-SFIT>.
 -/
 
@@ -73,3 +77,25 @@ theorem MellinConvergent.mellinInv_mellin_ae_eq [CompleteSpace E] {f : ℝ → E
   -- The prefactor `(e^{-u})^{-c} = e^{cu}` cancels the weight `e^{-cu}`.
   rw [← ofReal_neg, TauCeti.ofReal_exp_cpow_smul, smul_smul, ← Real.exp_add]
   simp
+
+/-- If a function vanishes on the positive ray off a closed set `S` and its Mellin transform
+converges absolutely and is integrable along a vertical line, it agrees almost everywhere
+on the positive ray with a continuous function there vanishing off the interior of `S`. -/
+theorem MellinConvergent.exists_continuousOn_ae_eq_of_support_inter_Ioi_subset
+    [CompleteSpace E] {f : ℝ → E} {S : Set ℝ} {c : ℝ} (hf : MellinConvergent f c)
+    (hF : VerticalIntegrable (mellin f) c) (hS : IsClosed S) (hs : Function.support f ∩ Ioi 0 ⊆ S) :
+    ∃ g : ℝ → E, ContinuousOn g (Ioi 0) ∧ Function.support g ∩ Ioi 0 ⊆ interior S ∧
+      g =ᵐ[volume.restrict (Ioi 0)] f := by
+  let g := mellinInv c (mellin f)
+  have hg : ContinuousOn g (Ioi 0) := TauCeti.continuousOn_mellinInv hF
+  refine ⟨g, hg, interior_maximal ?_ (by
+    rw [inter_comm]
+    exact hg.isOpen_inter_preimage isOpen_Ioi isClosed_singleton.isOpen_compl),
+    hf.mellinInv_mellin_ae_eq hF⟩
+  rintro x ⟨hx, hx₀⟩
+  by_contra h
+  have hz : f =ᶠ[nhds x] 0 := by
+    filter_upwards [Ioi_mem_nhds hx₀, hS.isOpen_compl.mem_nhds h] with t ht ht'
+    exact Function.notMem_support.mp fun hft ↦ ht' (hs ⟨hft, ht⟩)
+  exact hx ((mellinInv_mellin_eq c f hx₀ hf hF
+    (continuousAt_const.congr hz.symm)).trans hz.eq_of_nhds)

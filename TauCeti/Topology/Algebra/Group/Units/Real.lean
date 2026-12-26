@@ -17,7 +17,8 @@ public import TauCeti.Topology.Algebra.Group.Units
 
 The positive units of `ℝ` form the identity component of the real unit group. This file provides
 their openness and preconnectedness and identifies `Subgroup.connectedComponentOfOne ℝˣ` with
-`Units.posSubgroup ℝ`.
+`Units.posSubgroup ℝ`; so two real units lie in the same connected component exactly when they
+have the same sign (`Units.mem_connectedComponent_iff_mul_pos_real`).
 -/
 
 public section
@@ -44,5 +45,15 @@ theorem connectedComponentOfOne_real :
   · exact Subgroup.connectedComponentOfOne_le_of_isOpen isOpen_posSubgroup_real
   · intro u hu
     exact isPreconnected_posSubgroup_real.subset_connectedComponent (by simp) hu
+
+/-- **The connected components of the real unit group**: two real units lie in the same connected
+component exactly when they have the same sign. -/
+theorem mem_connectedComponent_iff_mul_pos_real {u v : ℝˣ} :
+    v ∈ connectedComponent u ↔ 0 < (u : ℝ) * v := by
+  -- The carrier of `Subgroup.connectedComponentOfOne ℝˣ` is `connectedComponent 1` by definition.
+  have h1 : connectedComponent (1 : ℝˣ) = Units.posSubgroup ℝ :=
+    congrArg SetLike.coe connectedComponentOfOne_real
+  rw [← mul_one u, ← smul_connectedComponent, Set.mem_smul_set_iff_inv_smul_mem, h1]
+  simp [mul_pos_iff]
 
 end Units
