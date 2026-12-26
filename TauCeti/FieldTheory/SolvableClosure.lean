@@ -56,10 +56,10 @@ are solvable but need not be radical.
   solvable closure.
 * `TauCeti.solvableClosure_solvableClosure_eq_bot`: in a normal extension `E/F`, the solvable
   closure has no nontrivial finite solvable Galois extension inside `E`.
-* `TauCeti.map_solvableClosure_le`, `TauCeti.map_solvableClosure_algEquiv`: embeddings of
-  extensions map the solvable closure into the solvable closure, and isomorphisms map it onto the
-  solvable closure.
-* `TauCeti.map_solvableClosure`: the solvable closure in a solvably closed
+* `TauCeti.solvableClosure.map_le_of_algHom`, `TauCeti.solvableClosure.map_eq_of_algEquiv`:
+  embeddings of extensions map the solvable closure into the solvable closure, and isomorphisms map
+  it onto the solvable closure.
+* `TauCeti.solvableClosure.map_eq_of_isSolvablyClosed`: the solvable closure in a solvably closed
   extension does not depend on that extension.
 * `TauCeti.isSolvablyClosed_solvableClosure`, `TauCeti.isLeast_solvableClosure`: the solvable
   closure in a solvably closed extension is the smallest solvably closed intermediate field.
@@ -179,7 +179,7 @@ theorem mem_solvableClosure_iff_isSolvable_gal_minpoly [IsGalois F E] {x : E} :
 
 /-- An `F`-embedding of `E` into `K` maps the solvable closure of `F` in `E` into the solvable
 closure of `F` in `K`. -/
-theorem map_solvableClosure_le {K : Type*} [Field K] [Algebra F K] (i : E →ₐ[F] K) :
+theorem solvableClosure.map_le_of_algHom {K : Type*} [Field K] [Algebra F K] (i : E →ₐ[F] K) :
     (solvableClosure F E).map i ≤ solvableClosure F K := by
   rintro _ ⟨x, hx, rfl⟩
   obtain ⟨L, _, hxL⟩ := mem_solvableClosure_iff.mp hx
@@ -187,10 +187,11 @@ theorem map_solvableClosure_le {K : Type*} [Field K] [Algebra F K] (i : E →ₐ
 
 /-- An `F`-isomorphism from `E` to `K` maps the solvable closure of `F` in `E` onto the solvable
 closure of `F` in `K`. -/
-theorem map_solvableClosure_algEquiv {K : Type*} [Field K] [Algebra F K] (i : E ≃ₐ[F] K) :
+theorem solvableClosure.map_eq_of_algEquiv {K : Type*} [Field K] [Algebra F K] (i : E ≃ₐ[F] K) :
     (solvableClosure F E).map (i : E →ₐ[F] K) = solvableClosure F K :=
-  (map_solvableClosure_le _).antisymm fun x hx ↦
-    ⟨i.symm x, map_solvableClosure_le (i.symm : K →ₐ[F] E) ⟨x, hx, rfl⟩, i.apply_symm_apply x⟩
+  (solvableClosure.map_le_of_algHom _).antisymm fun x hx ↦
+    ⟨i.symm x, solvableClosure.map_le_of_algHom (i.symm : K →ₐ[F] E) ⟨x, hx, rfl⟩,
+      i.apply_symm_apply x⟩
 
 /-! ### The solvable closure is solvably closed -/
 
@@ -284,10 +285,10 @@ theorem solvableClosure_solvableClosure_eq_bot [Normal F E] :
 /-- **The solvable closure in a solvably closed field does not depend on the field**: an embedding
 of a solvably closed extension `E` of `F` into any extension `K` of `F` maps the solvable closure
 of `F` in `E` onto the solvable closure of `F` in `K`. -/
-theorem map_solvableClosure {K : Type*} [Field K] [Algebra F K] [IsSolvablyClosed E]
-    (i : E →ₐ[F] K) :
+theorem solvableClosure.map_eq_of_isSolvablyClosed {K : Type*} [Field K] [Algebra F K]
+    [IsSolvablyClosed E] (i : E →ₐ[F] K) :
     (solvableClosure F E).map i = solvableClosure F K := by
-  refine (map_solvableClosure_le i).antisymm fun x hx ↦ ?_
+  refine (solvableClosure.map_le_of_algHom i).antisymm fun x hx ↦ ?_
   obtain ⟨L, _, hxL⟩ := mem_solvableClosure_iff.mp hx
   -- `L` embeds in `E`, and its image `f(L)` is mapped to `L` because `L/F` is normal.
   obtain ⟨f⟩ := IsSolvablyClosed.nonempty_algHom F L E
@@ -305,7 +306,8 @@ instance isSolvablyClosed_solvableClosure [IsSolvablyClosed E] :
   let j : Ω →ₐ[F] AlgebraicClosure E := IsAlgClosed.lift
   let e : solvableClosure F Ω ≃ₐ[F] solvableClosure F E :=
     ((solvableClosure F Ω).equivMap j).trans <|
-      (equivOfEq ((map_solvableClosure j).trans (map_solvableClosure i).symm)).trans
+      (equivOfEq ((solvableClosure.map_eq_of_isSolvablyClosed j).trans
+        (solvableClosure.map_eq_of_isSolvablyClosed i).symm)).trans
         ((solvableClosure F E).equivMap i).symm
   suffices IsSolvablyClosed (solvableClosure F Ω) from .of_ringEquiv e.toRingEquiv
   refine ⟨fun p hp hsol ↦ ?_⟩
