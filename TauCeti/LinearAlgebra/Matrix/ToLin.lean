@@ -45,6 +45,7 @@ computation every matrix model of a Lie algebra performs on its root vectors.
   `Module.End R M` with `Matrix (Fin n) (Fin n) R` as `R`-algebras.
 * `TauCeti.Algebra.endAlgEquivMatrix_apply`: its evaluation as `LinearMap.toMatrix` in that basis.
 * `TauCeti.Algebra.det_endAlgEquivMatrix`: its matrices compute determinants of endomorphisms.
+* `Module.Basis.endMatrix` represents the endomorphism basis `b.end` by matrices.
 * `Module.Basis.toLinAlgEquiv_single_apply_basis`: the endomorphism of a matrix unit sends a basis
   vector to a single coordinate.
 * `TauCeti.matrixGeneralLinearEquiv`: matrix `GL` and the linear automorphisms of coordinate
@@ -168,6 +169,29 @@ noncomputable abbrev matrixLinearEquiv {R : Type*} [CommSemiring R] {n : Type*} 
 end TauCeti
 
 namespace Module.Basis
+
+section
+
+variable {R ι : Type*} [CommSemiring R] [Fintype ι] [DecidableEq ι]
+
+/-- The basis of matrices obtained by representing the endomorphisms in `b.end` as matrices
+in the standard coordinates. -/
+noncomputable def endMatrix (b : Module.Basis ι R (ι → R)) :
+    Module.Basis (ι × ι) R (Matrix ι ι R) :=
+  b.end.map Matrix.toLin'.symm
+
+/-- The matrix at index `a` represents the corresponding endomorphism in `b.end`. -/
+theorem endMatrix_apply (b : Module.Basis ι R (ι → R)) (a : ι × ι) :
+    b.endMatrix a = Matrix.toLin'.symm (b.end a) := by
+  rw [endMatrix, Module.Basis.map_apply]
+
+/-- In `b`-coordinates, the endomorphism at index `(i, j)` has matrix `Matrix.single i j 1`. -/
+@[simp] theorem toMatrix_mulVecLin_endMatrix (b : Module.Basis ι R (ι → R)) (i j : ι) :
+    LinearMap.toMatrix b b (b.endMatrix (i, j)).mulVecLin = Matrix.single i j 1 := by
+  rw [endMatrix_apply, ← Matrix.toLin'_apply', LinearEquiv.apply_symm_apply,
+    Module.Basis.end_apply, LinearMap.toMatrix_toLin, Matrix.stdBasis_eq_single]
+
+end
 
 /-- A finite basis identifies invertible matrices with linear automorphisms of its module. -/
 noncomputable def matrixLinearEquiv {R M ι : Type*} [CommSemiring R] [AddCommMonoid M]
