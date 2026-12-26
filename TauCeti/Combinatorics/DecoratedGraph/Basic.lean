@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.DecoratedGraph.LogLabel
 import TauCeti.Data.ZMod.Cast
+import TauCeti.Data.ZMod.Two
 
 /-!
 # Decorated graphs and their isomorphisms
@@ -22,6 +23,13 @@ whole graph is infinite.
   Equality of canonical representatives compares labels across dependent moduli.
   The cast lemmas and `TauCeti.DecoratedGraph.Iso.ofCast` express preservation in the
   residue rings at the source levels.
+* `TauCeti.DecoratedGraph.IsReciprocity` is the reciprocity law modulo `2`
+  (Definition 3.2); `TauCeti.DecoratedGraph.isReciprocity_iff` restates it at `ℓ = 2`:
+  for distinct finite vertices `v` and `w`, `λ(v, w) + λ(w, v)` is odd exactly when
+  `f(v) = f(w) = 1`.
+* `TauCeti.DecoratedGraph.scale` scales the labels out of each finite vertex by a unit; it is a
+  group action of `∏_v (ℤ/ℓ^{f(v)})ˣ`, and at `ℓ = 2` it preserves the reciprocity law
+  (`TauCeti.DecoratedGraph.IsReciprocity.scale`).
 -/
 
 public section
@@ -273,6 +281,128 @@ theorem iso_equivalence :
   refl Φ := ⟨Iso.refl Φ⟩
   symm h := h.map Iso.symm
   trans h k := h.elim fun e => k.map e.trans
+
+/-! ### The reciprocity law -/
+
+/-- The **reciprocity law** of Koymans–Pagano, Definition 3.2, read modulo `2`:
+`λ(v, w) ≡ λ(w, v) + λ(v₂(2), v) λ(v₂(2), w)` for all distinct finite vertices `v`, `w`. It is
+meaningful, and imposed, only at `ℓ = 2`; at `v = w` of level `1` it would fail, so it is not asked
+there. -/
+def IsReciprocity (Φ : DecoratedGraph ℓ L V level) : Prop :=
+  ∀ v w, v ≠ w → ((Φ.label v w).cast : ZMod 2) =
+    (Φ.label w v).cast + ((Φ.labelTwo v).cast : ZMod 2) * (Φ.labelTwo w).cast
+
+/-- The defining property of `TauCeti.DecoratedGraph.IsReciprocity`, at every prime `ℓ`. -/
+theorem isReciprocity_def (Φ : DecoratedGraph ℓ L V level) :
+    Φ.IsReciprocity ↔ ∀ v w, v ≠ w → ((Φ.label v w).cast : ZMod 2) =
+      (Φ.label w v).cast + ((Φ.labelTwo v).cast : ZMod 2) * (Φ.labelTwo w).cast :=
+  Iff.rfl
+
+/-- At `ℓ = 2` the parity of `λ(v₂(2), w)` is the indicator of `f(w) = 1`. -/
+theorem cast_labelTwo_of_eq_two (Φ : DecoratedGraph ℓ L V level) (h2 : ℓ = 2) (w : V) :
+    ((Φ.labelTwo w).cast : ZMod 2) = if level w = 1 then 1 else 0 := by
+  rw [ZMod.cast_eq_val, ← ZMod.natCast_mod]
+  rcases Nat.mod_two_eq_zero_or_one (Φ.labelTwo w).val with h | h
+  · rw [ite_eq_right fun hw ↦ by simp [(Φ.labelTwo_odd_iff h2 w).2 hw] at h, h, Nat.cast_zero]
+  · rw [ite_eq_left ((Φ.labelTwo_odd_iff h2 w).1 h), h, Nat.cast_one]
+
+/-- At `ℓ = 2` the **reciprocity law** says that, for all distinct finite vertices `v` and `w`,
+`λ(v, w) + λ(w, v)` is odd exactly when both `v` and `w` have level `1`. -/
+theorem isReciprocity_iff (Φ : DecoratedGraph ℓ L V level) (h2 : ℓ = 2) :
+    Φ.IsReciprocity ↔ ∀ v w, v ≠ w →
+      ((Φ.label v w).cast : ZMod 2) + (Φ.label w v).cast =
+        if level v = 1 ∧ level w = 1 then 1 else 0 := by
+  refine forall₂_congr fun v w ↦ imp_congr_right fun _ ↦ ?_
+  rw [Φ.cast_labelTwo_of_eq_two h2, Φ.cast_labelTwo_of_eq_two h2, ite_zero_mul_ite_zero, one_mul,
+    add_comm, CharTwo.eq_add_iff_add_eq]
+
+/-! ### Scaling -/
+
+/-- **Scaling** a decorated graph by `γ ∈ ∏_v (ℤ/ℓ^{f(v)})ˣ`: the label `λ(v, w)` out of each
+finite vertex `v` is multiplied by `γ_v`. The units and the labels out of `v_ℓ(1)` and `v_ℓ(2)`
+are unchanged. -/
+def scale (Φ : DecoratedGraph ℓ L V level) (γ : (v : V) → (ZMod (ℓ ^ level v))ˣ) :
+    DecoratedGraph ℓ L V level where
+  gen := Φ.gen
+  label v w := ((γ v : ZMod (ℓ ^ level v)).cast : ZMod (ℓ ^ min (level v) (level w))) * Φ.label v w
+  labelOne := Φ.labelOne
+  labelTwo := Φ.labelTwo
+  level_pos := Φ.level_pos
+  label_self v := by rw [Φ.label_self, mul_zero]
+  labelOne_eq := Φ.labelOne_eq
+  labelTwo_odd_iff := Φ.labelTwo_odd_iff
+
+section scale
+
+variable (Φ : DecoratedGraph ℓ L V level) (γ : (v : V) → (ZMod (ℓ ^ level v))ˣ)
+
+@[simp]
+theorem scale_gen : (Φ.scale γ).gen = Φ.gen :=
+  (rfl)
+
+@[simp]
+theorem scale_label (v w : V) :
+    (Φ.scale γ).label v w =
+      ((γ v : ZMod (ℓ ^ level v)).cast : ZMod (ℓ ^ min (level v) (level w))) * Φ.label v w :=
+  (rfl)
+
+@[simp]
+theorem scale_labelOne : (Φ.scale γ).labelOne = Φ.labelOne :=
+  (rfl)
+
+@[simp]
+theorem scale_labelTwo : (Φ.scale γ).labelTwo = Φ.labelTwo :=
+  (rfl)
+
+end scale
+
+@[simp]
+theorem scale_one (Φ : DecoratedGraph ℓ L V level) : Φ.scale 1 = Φ := by
+  refine DecoratedGraph.ext (scale_gen _ _) (funext₂ fun v w ↦ ?_) (scale_labelOne _ _)
+    (scale_labelTwo _ _)
+  simp [ZMod.cast_one (pow_dvd_pow ℓ (min_le_left (level v) (level w)))]
+
+@[simp]
+theorem scale_scale (Φ : DecoratedGraph ℓ L V level) (γ δ : (v : V) → (ZMod (ℓ ^ level v))ˣ) :
+    (Φ.scale δ).scale γ = Φ.scale (γ * δ) := by
+  refine DecoratedGraph.ext rfl (funext₂ fun v w ↦ ?_) rfl rfl
+  simp [ZMod.cast_mul (pow_dvd_pow ℓ (min_le_left (level v) (level w))), mul_assoc]
+
+/-- Scaling is an action of `∏_v (ℤ/ℓ^{f(v)})ˣ` on decorated graphs, `γ • Φ = Φ.scale γ`. -/
+instance : MulAction ((v : V) → (ZMod (ℓ ^ level v))ˣ) (DecoratedGraph ℓ L V level) where
+  smul γ Φ := Φ.scale γ
+  one_smul := scale_one
+  mul_smul γ δ Φ := (scale_scale Φ γ δ).symm
+
+@[simp]
+theorem smul_eq_scale (γ : (v : V) → (ZMod (ℓ ^ level v))ˣ) (Φ : DecoratedGraph ℓ L V level) :
+    γ • Φ = Φ.scale γ :=
+  rfl
+
+/-- At `ℓ = 2`, scaling does not change the parity of a label. -/
+theorem cast_scale_label_of_eq_two (Φ : DecoratedGraph ℓ L V level) (h2 : ℓ = 2)
+    (γ : (v : V) → (ZMod (ℓ ^ level v))ˣ) (v w : V) :
+    (((Φ.scale γ).label v w).cast : ZMod 2) = (Φ.label v w).cast := by
+  have hmin := lt_min (Φ.level_pos v) (Φ.level_pos w)
+  have h : 2 ∣ ℓ ^ min (level v) (level w) := by
+    subst h2
+    exact dvd_pow_self 2 (by omega)
+  exact ZMod.cast_mul_eq_cast_right_of_two_dvd_of_isUnit h
+    (ZMod.isUnit_cast_of_dvd (pow_dvd_pow ℓ (min_le_left _ _)) _) _
+
+/-- At `ℓ = 2`, **scaling preserves the reciprocity law**, since units of `ℤ/2^m`, `m ≥ 1`, are
+odd. At odd `ℓ` the law is not preserved. -/
+theorem IsReciprocity.scale (h2 : ℓ = 2) {Φ : DecoratedGraph ℓ L V level} (hΦ : Φ.IsReciprocity)
+    (γ : (v : V) → (ZMod (ℓ ^ level v))ˣ) : (Φ.scale γ).IsReciprocity := by
+  intro v w hvw
+  simpa only [cast_scale_label_of_eq_two Φ h2, scale_labelTwo] using hΦ v w hvw
+
+/-- At `ℓ = 2`, a decorated graph satisfies the reciprocity law exactly when its scalings do. -/
+@[simp]
+theorem isReciprocity_scale_iff (h2 : ℓ = 2) {Φ : DecoratedGraph ℓ L V level}
+    (γ : (v : V) → (ZMod (ℓ ^ level v))ˣ) : (Φ.scale γ).IsReciprocity ↔ Φ.IsReciprocity := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.scale h2 γ⟩
+  simpa using h.scale h2 γ⁻¹
 
 end DecoratedGraph
 

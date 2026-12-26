@@ -59,6 +59,7 @@ of `A` run over the whole basis without splitting off the kernel.
 * `LinearMap.sq_singularValues_antitone`: the squared singular values are nonincreasing.
 * `LinearMap.prod_singularValues_le_prod_range`: a product `σ_{f 0} ⋯ σ_{f (k-1)}` of singular
   values at indices `f j ≥ j` is at most the product `σ₀ ⋯ σ_{k-1}` of the `k` largest ones.
+* `LinearMap.prod_range_singularValues_le_pow`: `σ₀ ⋯ σ_{k-1} ≤ σ₀ᵏ`.
 * `LinearMap.sq_singularValues_eq_of_adjoint_comp_self_eigenbasis`: any sorted orthonormal
   Gram eigenbasis recovers the squared singular values, with a zero tail.
 * `LinearMap.IsPositive.eigenvalues_eq_singularValues`: the sorted eigenvalues of a positive
@@ -294,6 +295,12 @@ theorem prod_singularValues_le_prod_range {k : ℕ} {f : Fin k → ℕ}
   rw [← Fin.prod_univ_eq_prod_range]
   exact Finset.prod_le_prod₀ (fun j _ ↦ A.singularValues_nonneg _)
     fun j _ ↦ A.singularValues_antitone (hf j)
+
+/-- The product `σ₀ ⋯ σ_{k-1}` of the `k` largest singular values is at most `σ₀ᵏ`. -/
+theorem prod_range_singularValues_le_pow (k : ℕ) :
+    ∏ i ∈ Finset.range k, A.singularValues i ≤ A.singularValues 0 ^ k :=
+  (Finset.prod_le_prod₀ (fun i _ ↦ A.singularValues_nonneg i)
+    fun i _ ↦ A.singularValues_antitone (Nat.zero_le i)).trans_eq (by simp)
 
 /-- The **right singular basis** of `A`: the orthonormal eigenbasis `(vᵢ)` of the source Gram
 operator `A† A`, ordered so that `A† A vᵢ = σᵢ² vᵢ` for the singular values
@@ -783,6 +790,20 @@ theorem singularValues_smul (c : 𝕜) (A : E →ₗ[𝕜] F) :
   have h := singularValues_le_mul_of_norm_apply_le (A := c • A) (B := A) (c := ‖c‖⁻¹)
     (fun x ↦ by simp [norm_smul, inv_mul_cancel_left₀ hc'.ne']) i
   rwa [le_inv_mul_iff₀ hc'] at h
+
+/-- Scaling a map by `r⁻¹` for a real `r ≥ 0` divides its singular values by `r`. -/
+theorem singularValues_ofReal_inv_smul {r : ℝ} (hr : 0 ≤ r) (A : E →ₗ[𝕜] F) (i : ℕ) :
+    (((r⁻¹ : ℝ) : 𝕜) • A).singularValues i = A.singularValues i / r := by
+  rw [singularValues_smul, smul_apply, smul_eq_mul, RCLike.norm_ofReal,
+    abs_of_nonneg (inv_nonneg.2 hr), inv_mul_eq_div]
+
+/-- If every singular value of `A` is at most `r`, then the singular values of `r⁻¹ A` are at
+most `1`. -/
+theorem singularValues_ofReal_inv_smul_le_one {r : ℝ} {A : E →ₗ[𝕜] F}
+    (hr : ∀ i, A.singularValues i ≤ r) (i : ℕ) :
+    (((r⁻¹ : ℝ) : 𝕜) • A).singularValues i ≤ 1 := by
+  rw [singularValues_ofReal_inv_smul ((A.singularValues_nonneg 0).trans (hr 0))]
+  exact div_le_one_of_le₀ (hr i) ((A.singularValues_nonneg 0).trans (hr 0))
 
 /-- Lifting a pointwise singular-value bound `σᵢ(A) ≤ c * σᵢ(B)` (with `0 ≤ c`) to the rooted
 singular-value `Lᵖ` sums for any `0 < p` (including `0 < p < 1`). -/

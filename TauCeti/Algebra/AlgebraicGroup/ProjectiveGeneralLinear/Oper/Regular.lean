@@ -35,7 +35,8 @@ first connection to the second. So an oper is not determined by its connection.
   `X = 0`.
 * `TauCeti.ProjectiveGeneralLinear.pointGauge_operGaugeZeroOne`: the image of `g` in `PGL₂` is an
   isomorphism between the two connections. Without a formula for `g`, any two `PGL₂`-connections on
-  the disc are isomorphic by `TauCeti.ProjectiveGeneralLinear.isIsomorphic_objEquiv_powerSeries`.
+  the disc are isomorphic by `TauCeti.HopfAlgebra.isIsomorphic_objEquiv_powerSeries` with `k = R`,
+  where `Derivation.restrictScalars_self` rewrites `d⁄dX.restrictScalars R` to `d⁄dX`.
 * `TauCeti.ProjectiveGeneralLinear.pointGauge_operTangent_zero_ne_operTangent_one`: they are not
   isomorphic as opers.
 -/

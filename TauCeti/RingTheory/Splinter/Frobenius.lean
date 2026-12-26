@@ -14,6 +14,7 @@ import Mathlib.Algebra.Algebra.ZMod
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.Tactic.Algebraize
 import TauCeti.Algebra.CharP.Lemmas
+import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.LinearAlgebra.Dual.DoubleDual
 import TauCeti.RingTheory.AdicCompletion.LocalRing
 import TauCeti.RingTheory.KrullDimension.Basic
@@ -122,7 +123,6 @@ private theorem Splinter.of_isAdicComplete [IsRegularLocalRing R]
   let := ZMod.algebra R p
   obtain ⟨-, -, φ, hφ, -, -⟩ := exists_surjective_mvPowerSeries_spanFinrank (ZMod p) R
     (maximalIdeal R).fg_of_isNoetherianRing
-  have : CharP (ResidueField R) p := charP_of_ringHom_of_prime (residue R) p
   -- The Cohen presentation `φ` is injective: a nonzero kernel would make the dimension of `R`
   -- smaller than that of the power series ring, which is `spanFinrank 𝔪 = dim R`.
   have hinj : Function.Injective φ :=

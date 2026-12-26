@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Matrix.Basis
 public import Mathlib.Data.Matrix.Mul
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.Fin.Tuple.Basic
+import Mathlib.Data.List.ChainOfFn
 import Mathlib.Data.Matrix.Basic
+import TauCeti.Algebra.BigOperators.GroupWithZero.List
 
 /-!
 # Entries of products of matrices as sums over paths
@@ -20,10 +23,18 @@ multiplied by the ordered product `(List.ofFn F).prod`. It is the form in which 
 evaluated along the paths of generators of a type `D` structure, as in
 `TauCeti.UngradedAInfinityRightModule.matrixAct`, become matrix products.
 
+A product of matrices with a single nonzero entry sees only one path. Over a semiring, not
+necessarily commutative, it vanishes unless the column of each factor is the row of the next one,
+and along a path `p₀ → ⋯ → p_d` its `(p₀, p_d)` entry is the product of the given entries.
+
 ## Main results
 
 * `Matrix.vecMul_prod_ofFn_apply_eq_sum`: the `z`-entry of `φ ᵥ* (F₀ * ⋯ * Fₙ₋₁)` is the sum, over
   the paths `x₀ → ⋯ → xₙ = z`, of `φ x₀ * F₀ x₀ x₁ * ⋯ * Fₙ₋₁ xₙ₋₁ xₙ`.
+* `Matrix.prod_ofFn_single_path_apply`: the `(p₀, p_d)` entry of a product of single-entry
+  matrices along the path `p₀ → ⋯ → p_d`.
+* `Matrix.col_eq_row_of_prod_ofFn_single_ne_zero`: consecutive factors of a nonzero product of
+  single-entry matrices have matching column and row.
 -/
 
 public section
@@ -31,6 +42,8 @@ public section
 open scoped Matrix
 
 namespace Matrix
+
+section Path
 
 variable {R X : Type*} [CommSemiring R] [Fintype X] [DecidableEq X]
 
@@ -56,5 +69,32 @@ theorem vecMul_prod_ofFn_apply_eq_sum {n : ℕ} (F : Fin n → Matrix X X R) (φ
     simp only [Finset.sum_ite_eq, Finset.mem_univ, ite_true, Fin.prod_univ_castSucc,
       Fin.succ_castSucc, Fin.snoc_castSucc, Fin.succ_last, Fin.snoc_last]
     rw [← Fin.castSucc_zero (n := n + 1), Fin.snoc_castSucc, mul_assoc]
+
+end Path
+
+section Single
+
+variable {n A : Type*} [Fintype n] [DecidableEq n] [Semiring A] {d : ℕ}
+
+/-- **A product of single-entry matrices along a path.** The `(p₀, p_d)` entry of the product of
+the matrices with single entry `c i` at `(p i, p (i + 1))` is the product of the `c i`. For `d = 0`
+the matrix product is the identity matrix, and both sides are `1`. -/
+theorem prod_ofFn_single_path_apply (p : Fin (d + 1) → n) (c : Fin d → A) :
+    (List.ofFn fun i ↦ single (p i.castSucc) (p i.succ) (c i)).prod (p 0) (p (Fin.last d)) =
+      (List.ofFn c).prod := by
+  induction d with
+  | zero => simp
+  | succ d ih =>
+    simpa [List.ofFn_succ] using congrArg (c 0 * ·) (ih (fun i ↦ p i.succ) fun i ↦ c i.succ)
+
+/-- If a product of single-entry matrices is nonzero, then the column of the entry of each factor
+is the row of the entry of the next factor. -/
+theorem col_eq_row_of_prod_ofFn_single_ne_zero {r s : Fin d → n} {c : Fin d → A}
+    (h : (List.ofFn fun i ↦ single (r i) (s i) (c i)).prod ≠ 0) {i : ℕ} (hi : i + 1 < d) :
+    s ⟨i, by omega⟩ = r ⟨i + 1, hi⟩ :=
+  of_not_not fun hne ↦ List.isChain_ofFn.1 (List.isChain_mul_ne_zero_of_prod_ne_zero h) i hi
+    (single_mul_single_of_ne _ _ _ _ hne _)
+
+end Single
 
 end Matrix

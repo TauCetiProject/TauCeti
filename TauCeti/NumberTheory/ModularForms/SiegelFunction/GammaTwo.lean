@@ -166,16 +166,14 @@ theorem gammaTwo_eq_siegelFunction_zero_half (τ : ℍ) :
     gammaTwo τ = (siegelFunction ![0, 1 / 2] τ ^ 12 + 16) / siegelFunction ![0, 1 / 2] τ ^ 4 :=
   (rfl)
 
-/-- The fourth powers of `g₀, g₁, g₂` do not vanish, since their product is `-16`. -/
+/-- The fourth powers of `g₀, g₁, g₂` do not vanish, since each of these Siegel functions has a
+coordinate `1/2`. -/
 private theorem siegelFunction_pow_four_ne_zero (τ : ℍ) :
     siegelFunction ![0, 1 / 2] τ ^ 4 ≠ 0 ∧ siegelFunction ![1 / 2, 0] τ ^ 4 ≠ 0 ∧
-      siegelFunction ![1 / 2, 1 / 2] τ ^ 4 ≠ 0 := by
-  have h : siegelFunction ![0, 1 / 2] τ ^ 4 * siegelFunction ![1 / 2, 0] τ ^ 4 *
-      siegelFunction ![1 / 2, 1 / 2] τ ^ 4 ≠ 0 := by
-    rw [siegelFunction_pow_four_mul_mul τ]
-    norm_num
-  exact ⟨left_ne_zero_of_mul (left_ne_zero_of_mul h), right_ne_zero_of_mul (left_ne_zero_of_mul h),
-    right_ne_zero_of_mul h⟩
+      siegelFunction ![1 / 2, 1 / 2] τ ^ 4 ≠ 0 :=
+  ⟨pow_ne_zero 4 (siegelFunction_ne_zero_of_apply_eq_half (i := 1) (by simp) τ.im_pos),
+    pow_ne_zero 4 (siegelFunction_ne_zero_of_apply_eq_half (i := 0) (by simp) τ.im_pos),
+    pow_ne_zero 4 (siegelFunction_ne_zero_of_apply_eq_half (i := 0) (by simp) τ.im_pos)⟩
 
 /-- `γ₂ = (g₁¹² + 16) / g₁⁴` for `g₁ = g_{(1/2, 0)}`. -/
 theorem gammaTwo_eq_siegelFunction_half_zero (τ : ℍ) :

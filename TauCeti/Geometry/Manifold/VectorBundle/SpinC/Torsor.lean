@@ -226,6 +226,19 @@ section Torsor
 
 variable [ContinuousFiberNorm F V] (o : Orientation ℝ (EuclideanSpace ℝ (Fin n)) (Fin n))
 
+/-- **`Spinᶜ` structures inducing the same orientation differ by a smooth twist.** If `s` and `t`
+induce the same orientation, then `t` is isomorphic to the twist of `s` by a smooth principal circle
+bundle. -/
+theorem exists_contMDiff_twist_equiv_of_fiberOrientation_eq (s t : SpinCStructure F V n)
+    (h : ∀ x, s.fiberOrientation o x = t.fiberOrientation o x) :
+    ∃ (Q : M → Type) (_ : TopologicalSpace (TotalSpace Circle Q))
+      (_ : ∀ x, TopologicalSpace (Q x)) (_ : FiberBundle Circle Q)
+      (_ : ∀ x, MulAction Circleᵐᵒᵖ (Q x)) (_ : PrincipalBundle Circle Q)
+      (_ : ContMDiffFiberBundle ∞ Circle Q IM (𝓡 1)), Nonempty ((s.twist Q).Equiv t) := by
+  obtain ⟨L, _, _, _, _, _, ⟨φ⟩⟩ := (exists_twist_equiv_iff_fiberOrientation_eq s t o).2 h
+  obtain ⟨Q, i₁, i₂, i₃, i₄, i₅, i₆, ⟨ψ⟩⟩ := exists_contMDiffFiberBundle_equiv IM L
+  exact ⟨Q, i₁, i₂, i₃, i₄, i₅, i₆, ⟨(twistEquiv (.refl s) ψ.symm).trans φ⟩⟩
+
 /-- **Two classes of `Spinᶜ` structures inducing the same orientation differ by a unique class of
 `H²(M; ℤ)`.** -/
 theorem existsUnique_vadd_eq {c d : IsoClass F V n}
@@ -236,13 +249,12 @@ theorem existsUnique_vadd_eq {c d : IsoClass F V n}
   obtain ⟨s, rfl⟩ := IsoClass.exists_mk_eq c
   obtain ⟨t, rfl⟩ := IsoClass.exists_mk_eq d
   rw [fiberOrientation_mk, fiberOrientation_mk] at h
-  obtain ⟨L, _, _, _, _, _, ⟨φ⟩⟩ :=
-    (exists_twist_equiv_iff_fiberOrientation_eq s t o).2 (congrFun h)
-  obtain ⟨Q, _, _, _, _, _, _, ⟨ψ⟩⟩ := exists_contMDiffFiberBundle_equiv IM L
+  obtain ⟨Q, _, _, _, _, _, _, hQ⟩ :=
+    exists_contMDiff_twist_equiv_of_fiberOrientation_eq IM o s t (congrFun h)
   refine existsUnique_of_exists_of_unique ⟨circleBundleTransitionClass Q IM, ?_⟩
     fun a b ha hb ↦ vadd_left_injective IM (.mk s) (ha.trans hb.symm)
   rw [circleBundleTransitionClass_vadd_mk]
-  exact mk_eq_mk_iff.2 ⟨(twistEquiv (.refl s) ψ.symm).trans φ⟩
+  exact mk_eq_mk_iff.2 hQ
 
 /-- **The `H²(M; ℤ)` torsor of `Spinᶜ` structures.** Over a Hausdorff, second countable,
 finite-dimensional manifold without boundary, the isomorphism classes of `Spinᶜ` structures on `V`

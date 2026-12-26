@@ -72,6 +72,18 @@ theorem unitaryHeckeCoeff_one (h1 : (qExpansion 1 f).coeff 1 ≠ 0) :
     f.unitaryHeckeCoeff 1 = 1 := by
   simp [unitaryHeckeCoeff_def, h1]
 
+/-- The Fourier coefficients are recovered from the unitary ones as
+`a(n) = a(1) n^((k-1)/2) λ(n)` whenever `a(1) ≠ 0`. -/
+theorem qExpansion_coeff_eq_mul_unitaryHeckeCoeff (h1 : (qExpansion 1 f).coeff 1 ≠ 0) (n : ℕ) :
+    (qExpansion 1 f).coeff n = (qExpansion 1 f).coeff 1 *
+      ((n : ℝ) ^ (((k - 1 : ℤ) : ℝ) / 2) : ℝ) * f.unitaryHeckeCoeff n := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp [CuspFormClass.qExpansion_coeff_zero f one_pos one_mem_strictPeriods_SL]
+  have hw : (((n : ℝ) ^ (((k - 1 : ℤ) : ℝ) / 2) : ℝ) : ℂ) ≠ 0 :=
+    Complex.ofReal_ne_zero.mpr (Real.rpow_pos_of_pos (by positivity) _).ne'
+  rw [unitaryHeckeCoeff_def]
+  field_simp
+
 /-- Nonzero scalar multiples give the same unitary coefficients. -/
 @[simp]
 theorem unitaryHeckeCoeff_smul {c : ℂ} (hc : c ≠ 0) (n : ℕ) :

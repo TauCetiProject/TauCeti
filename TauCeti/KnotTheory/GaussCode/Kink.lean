@@ -88,13 +88,7 @@ theorem kinkVisitEquiv_apply_inr_val (k : Fin (2 * n + 1)) (t : Fin 2) :
 /-- The matching of visits of a code with a kink inserted, before the visits are renumbered: the
 old matching on the old visits, and the two new visits matched with each other. -/
 private def kinkPartner (D : BasedOrientedGaussCode n) : PerfectMatching (Fin (2 * n) ⊕ Fin 2) :=
-  PerfectMatching.mk (Equiv.sumCongr D.partner.val (Equiv.swap 0 1))
-    (by rintro (j | t) <;> simp)
-    (by
-      rintro (j | t)
-      · simp [D.partner.apply_ne]
-      · simp only [Equiv.sumCongr_apply, Sum.map_inr, ne_eq, Sum.inr.injEq]
-        fin_cases t <;> decide)
+  D.partner.sumCongr (.mk (Equiv.swap 0 1) (by decide) (by decide))
 
 /-- Insert a **kink** into a based oriented Gauss code: two consecutive visits `k` and `k + 1` of a
 new crossing, the last one, `Fin.last n`, of sign `s`. The first of the two visits is over exactly
@@ -119,7 +113,8 @@ noncomputable def insertKink (D : BasedOrientedGaussCode n) (k : Fin (2 * n + 1)
     · simp [kinkPartner, Fin.castSucc_inj, D.visit_eq_iff, eq_comm]
     · simp [kinkPartner, Fin.castSucc_ne_last]
     · simp [kinkPartner, (Fin.castSucc_ne_last _).symm]
-    · simp only [kinkPartner, PerfectMatching.val_mk, Equiv.sumCongr_apply, Sum.map_inr,
+    · simp only [kinkPartner, PerfectMatching.sumCongr_val, PerfectMatching.val_mk,
+        Equiv.Perm.sumCongr_apply, Sum.map_inr,
         Sum.elim_inr, Sum.inr.injEq, true_iff]
       fin_cases t <;> fin_cases t' <;> decide
   over_partner i := by
@@ -127,7 +122,8 @@ noncomputable def insertKink (D : BasedOrientedGaussCode n) (k : Fin (2 * n + 1)
     rw [PerfectMatching.congr_val_apply_apply, Equiv.symm_apply_apply]
     rcases x with x | t
     · simp [kinkPartner]
-    · simp only [kinkPartner, PerfectMatching.val_mk, Equiv.sumCongr_apply, Sum.map_inr,
+    · simp only [kinkPartner, PerfectMatching.sumCongr_val, PerfectMatching.val_mk,
+        Equiv.Perm.sumCongr_apply, Sum.map_inr,
         Sum.elim_inr]
       fin_cases t <;> simp
 
@@ -187,7 +183,7 @@ theorem partner_insertKink_inr (t : Fin 2) :
     (D.insertKink k o s).partner.val (kinkVisitEquiv n k (.inr t)) =
       kinkVisitEquiv n k (.inr (t + 1)) := by
   simp only [insertKink, kinkPartner, PerfectMatching.congr_val_apply_apply,
-    PerfectMatching.val_mk, Equiv.sumCongr_apply, Sum.map_inr]
+    PerfectMatching.sumCongr_val, PerfectMatching.val_mk, Equiv.Perm.sumCongr_apply, Sum.map_inr]
   congr 2
   fin_cases t <;> rfl
 

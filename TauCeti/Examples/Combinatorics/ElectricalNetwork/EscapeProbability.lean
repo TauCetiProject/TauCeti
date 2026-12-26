@@ -44,7 +44,7 @@ open ElectricalNetworkCommuteTime (unitPath unitPath_preconnected effResistance_
 /-- On the unit path, the walk started at `0` reaches `2` before it returns to `0` with
 probability `1/2`. -/
 theorem escapeProb_unitPath : unitPath.escapeProb {0} {2} 0 = 1 / 2 := by
-  rw [escapeProb_eq unitPath_preconnected (by decide), effResistance_unitPath, weight_def,
+  rw [escapeProb_eq unitPath_preconnected (by decide), effResistance_unitPath, weight_eq_sum,
     Fin.sum_univ_three]
   norm_num [unitPath_cond]
 
@@ -57,7 +57,7 @@ open ElectricalNetworkCommuteTime (unitTriangle unitTriangle_preconnected
 probability `3/4`. -/
 theorem escapeProb_unitTriangle : unitTriangle.escapeProb {0} {2} 0 = 3 / 4 := by
   rw [escapeProb_eq unitTriangle_preconnected (by decide), effResistance_unitTriangle,
-    weight_def, Fin.sum_univ_three]
+    weight_eq_sum, Fin.sum_univ_three]
   norm_num [unitTriangle_cond]
 
 /-! ### An edge with a loop -/
@@ -92,7 +92,7 @@ theorem effResistance_loopEdge : loopEdge.effResistance 0 1 = 1 := by
 /-- On the unit edge with a loop at `0`, the walk started at `0` reaches `1` before it returns to
 `0` with probability `1/2`: the loop counts in the weight `c 0 = 2`. -/
 theorem escapeProb_loopEdge : loopEdge.escapeProb {0} {1} 0 = 1 / 2 := by
-  rw [escapeProb_eq preconnected_loopEdge (by decide), effResistance_loopEdge, weight_def,
+  rw [escapeProb_eq preconnected_loopEdge (by decide), effResistance_loopEdge, weight_eq_sum,
     Fin.sum_univ_two]
   norm_num [loopEdge]
 

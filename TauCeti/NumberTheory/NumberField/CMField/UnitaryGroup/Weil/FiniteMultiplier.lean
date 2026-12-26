@@ -17,7 +17,6 @@ import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Matrix
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Determinant
 import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Splitting.Restriction
-import TauCeti.NumberTheory.NumberField.Global.Ideles.FiniteIdeal
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place

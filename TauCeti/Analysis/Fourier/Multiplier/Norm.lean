@@ -206,4 +206,18 @@ theorem fourierMultiplierNorm_smul_id_congr {X' : Type*} [NormedAddCommGroup X']
   refine congrArg (fourierMultiplierNorm p) (funext fun ξ ↦ ContinuousLinearMap.ext fun x ↦ ?_)
   simp
 
+/-- **Scalar symbols on complemented subspaces.** If `R ∘ J = id_X` for bounded operators
+`J : X → X'` and `R : X' → X`, then the multiplier norm of a scalar symbol `m • id` on the fibre
+`X` is at most `‖R‖ ‖J‖` times its multiplier norm on the fibre `X'`. In particular a scalar
+multiplier norm does not increase on passing to a contractively complemented subspace. -/
+theorem fourierMultiplierNorm_smul_id_le_of_comp_eq_id {X' : Type*} [NormedAddCommGroup X']
+    [NormedSpace ℂ X'] [CompleteSpace X'] (J : X →L[ℂ] X') (R : X' →L[ℂ] X)
+    (hRJ : R ∘L J = ContinuousLinearMap.id ℂ X) (m : V → ℂ) :
+    fourierMultiplierNorm p (fun ξ ↦ m ξ • ContinuousLinearMap.id ℂ X) ≤
+      ‖R‖ₑ * fourierMultiplierNorm p (fun ξ ↦ m ξ • ContinuousLinearMap.id ℂ X') * ‖J‖ₑ := by
+  convert fourierMultiplierNorm_comp_comp_le (p := p) J R
+    (fun ξ ↦ m ξ • ContinuousLinearMap.id ℂ X') using 3 with ξ
+  rw [ContinuousLinearMap.smul_comp, ContinuousLinearMap.id_comp, ContinuousLinearMap.comp_smul,
+    hRJ]
+
 end TauCeti

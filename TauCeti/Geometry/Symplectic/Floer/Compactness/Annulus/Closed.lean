@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Annulus.Energy
-public import TauCeti.Geometry.Symplectic.Floer.Compactness.Closed
+public import TauCeti.Geometry.Symplectic.Floer.Compactness.CompactSet
 import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Geometry.Manifold.ExtChartAt.Image
@@ -28,9 +28,9 @@ into one chart, and from there the neck estimates in a closed manifold, for solu
 Floer equation `(du - X_K)^{0,1} = 0` for perturbations `K = K_s ds + K_t dt` and domain-dependent
 structures `J(z, x)`, with the Floer energy density `ρ = ω(∂ₛu - X_{K_s}, ∂ₜu - X_{K_t})`.
 
-As in `TauCeti.Geometry.Symplectic.Floer.Compactness.Closed`, sizes in `M` are measured through an
-injective differentiable map `e : M → F`, such as a Whitney embedding, with the structures uniformly
-tame with respect to `e`, `c ‖d e v‖² ≤ ω(v, J v)` with `c > 0`, and the pushforwards
+As in `TauCeti.Geometry.Symplectic.Floer.Compactness.CompactSet`, sizes in `M` are measured through
+an injective differentiable map `e : M → F`, such as a Whitney embedding, with the structures
+uniformly tame with respect to `e`, `c ‖d e v‖² ≤ ω(v, J v)` with `c > 0`, and the pushforwards
 `d e (X_{K_s})`, `d e (X_{K_t})` at most `B`, on a compact window `D` of the domain. In the first
 two results the data may also depend on a parameter in a compact window.
 
@@ -110,9 +110,11 @@ variable [I.Boundaryless] [CompactSpace M] {P : Type*} [NormedAddCommGroup P] [N
   {J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
 
 /-- **Small energy on an annulus bounds the scaled energy density of Floer solutions in its
-middle.** Under the hypotheses of
+middle.** Let `M` be compact. Under the hypotheses of
 `IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_lt_of_sq_add_setIntegral_lt` in the
-namespace `TauCeti.SmoothTwoForm`, for every `η > 0` there is `δ > 0` with the following property.
+namespace `TauCeti.SmoothTwoForm` with `Q = M`, so that `e` is differentiable and injective on all
+of `M` and the tameness and the bounds hold at every point, for every `η > 0` there is `δ > 0` with
+the following property.
 Let `u` be a `C³` solution of the Floer equation `(du - X_{K_p})^{0,1} = 0` for `J_p(z, u)` on an
 open set `Ω ⊆ D`, for a parameter `p ∈ C`, and let `Ω` contain the annulus
 `a / 4 ≤ |w - w₀| ≤ 2b`, read in the complex coordinate `w`. If the energy of the annulus is less
@@ -144,9 +146,14 @@ theorem IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_lt_annulus
         ω.floerEnergyDensity (Ks p) (Kt p) u (equivRealProdCLM w) < δ → b ^ 2 < δ →
       ∀ w ∈ {w : ℂ | a / 2 ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ 3 * b / 2},
         ‖w - w₀‖ ^ 2 * ω.floerEnergyDensity (Ks p) (Kt p) u (equivRealProdCLM w) < η := by
+  have : T2Space M := .of_injective_continuous he_inj
+    (continuous_iff_continuousAt.2 fun x ↦ (he x).continuousAt)
   obtain ⟨δ, hδ, hsmall⟩ :=
-    hω.exists_pos_forall_sq_mul_floerEnergyDensity_lt_of_sq_add_setIntegral_lt he he_inj hW hC
-      hD hCDW hJ hXs hXt hJt hc hJc hBs hBt (by positivity : 0 < η / 64)
+    hω.exists_pos_forall_sq_mul_floerEnergyDensity_lt_of_sq_add_setIntegral_lt isCompact_univ
+      (fun x _ ↦ he x) he_inj.injOn hW hC hD hCDW hJ hXs hXt
+      (fun p hp z hz x _ ↦ hJt p hp z hz x) hc (fun p hp z hz x _ ↦ hJc p hp z hz x)
+      (fun p hp z hz x _ ↦ hBs p hp z hz x) (fun p hp z hz x _ ↦ hBt p hp z hz x)
+      (by positivity : 0 < η / 64)
   refine ⟨δ / 2, by positivity, fun p u Ω w₀ a b hp hΩ hΩD hu hfl hAU hE hb w hw ↦ ?_⟩
   set L' : ℂ ≃L[ℝ] ℝ × ℝ := equivRealProdCLM
   set A := {w : ℂ | a / 4 ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ 2 * b}
@@ -175,7 +182,7 @@ theorem IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_lt_annulus
       floerEnergyDensity_nonneg hω (hJt p hp _ (hΩD (hAΩ hz)) _) (hfl z (hAΩ hz))).trans_lt hE
   have ht8 : (t / 8) ^ 2 < δ / 2 := by
     nlinarith [mul_self_le_mul_self ht.le hw.2]
-  have h := hsmall hp hΩ hΩD hu hfl (by positivity) hcU (by linarith)
+  have h := hsmall hp hΩ hΩD (mapsTo_univ _ _) hu hfl (by positivity) hcU (by linarith)
   calc t ^ 2 * ρ (L' w) = 64 * ((t / 8) ^ 2 * ρ (L' w)) := by ring
     _ < 64 * (η / 64) := by gcongr
     _ = η := by ring

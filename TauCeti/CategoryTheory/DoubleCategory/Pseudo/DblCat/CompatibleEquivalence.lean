@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.DblCat.Doctrinal
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.DblCat.Equivalence
+public import TauCeti.CategoryTheory.FiberedCategory.Fibered.Equivalence.Basic
 import TauCeti.CategoryTheory.Adjunction.HEq
 import TauCeti.CategoryTheory.Bicategory.Adjunction.Basic
 import TauCeti.CategoryTheory.Bicategory.Functor.Cat
@@ -28,6 +29,13 @@ categories in the strict `2`-category `DblCat` [Sh, Theorem 7.8]:
   `TauCeti.DblCat.exists_equivalence_hom_eq_iff_nonempty_compatibleEquivalences`: round-trip
   equivalence `{ e : Bicategory.Equivalence D E // e.hom = F } ≃ CompatibleEquivalences F` and
   characterization of equivalences in `DblCat`.
+* `TauCeti.DblCat.CompatibleEquivalences.toSrcTgtCompatibleEquivalence` and
+  `TauCeti.DblCat.CompatibleEquivalences.ofSrcTgtCompatibleEquivalence`: conversions between
+  compatible equivalences for `F` and compatible equivalences
+  (`CategoryTheory.Functor.CompatibleEquivalence`) between the source–target functors `srcTgt D`
+  and `srcTgt E` over the square of a tight equivalence, with forward functor `F.mapLooseArrow`.
+  This lets the fiberwise criteria for functors of fibered categories be applied to double
+  functors.
 
 ## References
 
@@ -216,6 +224,30 @@ theorem ofCounit_looseArrow {F : D ⟶ E} (tight : CategoryTheory.Equivalence D 
       hcounit_left hcounit_right).looseArrow = looseArrow :=
   (rfl)
 
+/-- An endpoint of the loose-arrow round trip
+`C.looseArrow.inverse.obj (C.looseArrow.functor.obj X)` is the tight round trip of the
+corresponding endpoint of `X`. -/
+private theorem proj_inverse_obj_functor_obj {F : D ⟶ E} (C : CompatibleEquivalences F)
+    (P : LooseArrow D ⥤ D) (Q : LooseArrow E ⥤ E)
+    (hF : F.toPrelaxDoubleFunctor.mapLooseArrow ⋙ Q = P ⋙ F.toFunctor)
+    (hinv : C.looseArrow.inverse ⋙ P = Q ⋙ C.tight.inverse) (X : LooseArrow D) :
+    P.obj (C.looseArrow.inverse.obj (C.looseArrow.functor.obj X)) =
+      C.tight.inverse.obj (C.tight.functor.obj (P.obj X)) :=
+  (Functor.congr_obj hinv _).trans
+    (congrArg C.tight.inverse.obj (Functor.congr_obj (C.looseArrow_functor_comp_proj P Q hF) X))
+
+/-- An endpoint of the loose-arrow round trip
+`C.looseArrow.functor.obj (C.looseArrow.inverse.obj Y)` is the tight round trip of the
+corresponding endpoint of `Y`. -/
+private theorem proj_functor_obj_inverse_obj {F : D ⟶ E} (C : CompatibleEquivalences F)
+    (P : LooseArrow D ⥤ D) (Q : LooseArrow E ⥤ E)
+    (hF : F.toPrelaxDoubleFunctor.mapLooseArrow ⋙ Q = P ⋙ F.toFunctor)
+    (hinv : C.looseArrow.inverse ⋙ P = Q ⋙ C.tight.inverse) (Y : LooseArrow E) :
+    Q.obj (C.looseArrow.functor.obj (C.looseArrow.inverse.obj Y)) =
+      C.tight.functor.obj (C.tight.inverse.obj (Q.obj Y)) :=
+  (Functor.congr_obj (C.looseArrow_functor_comp_proj P Q hF) _).trans
+    (congrArg C.tight.functor.obj (Functor.congr_obj hinv Y))
+
 private theorem symmPrelaxAdj_unit_app_proj {F : D ⟶ E} (C : CompatibleEquivalences F)
     (P : LooseArrow D ⥤ D) (Q : LooseArrow E ⥤ E)
     (hF : F.toPrelaxDoubleFunctor.mapLooseArrow ⋙ Q = P ⋙ F.toFunctor)
@@ -229,10 +261,7 @@ private theorem symmPrelaxAdj_unit_app_proj {F : D ⟶ E} (C : CompatibleEquival
   simp only [CategoryTheory.Adjunction.ofNatIsoRight_unit, NatTrans.comp_app,
     Functor.whiskerLeft_app, CategoryTheory.Equivalence.toAdjunction_unit,
     CategoryTheory.Equivalence.symm_unit, Q.map_comp, eqToIso.hom]
-  have hx : Q.obj (C.looseArrow.functor.obj (C.looseArrow.inverse.obj Y)) =
-      C.tight.functor.obj (C.tight.inverse.obj (Q.obj Y)) :=
-    (Functor.congr_obj (C.looseArrow_functor_comp_proj P Q hF) _).trans
-      (congrArg C.tight.functor.obj (Functor.congr_obj hinv Y))
+  have hx := C.proj_functor_obj_inverse_obj P Q hF hinv Y
   have hc : Q.map (C.looseArrow.counitIso.inv.app Y) ≫ eqToHom hx =
       C.tight.counitIso.inv.app (Q.obj Y) := by
     have h' := (conj_eqToHom_iff_heq' _ _ rfl hx.symm).mpr (hcounit Y)
@@ -667,5 +696,101 @@ theorem exists_equivalence_hom_eq_iff_nonempty_compatibleEquivalences (F : D ⟶
     (∃ e : Bicategory.Equivalence D E, e.hom = F) ↔ Nonempty (CompatibleEquivalences F) :=
   ⟨fun ⟨e, he⟩ => ⟨he ▸ e.toCompatibleEquivalences⟩,
     fun ⟨C⟩ => ⟨C.toEquivalence, C.toEquivalence_hom⟩⟩
+
+/-! ### Compatible equivalences of the source–target functors -/
+
+namespace CompatibleEquivalences
+
+/-- Compatible equivalences for `F` as a compatible equivalence between the source–target
+functors `srcTgt D` and `srcTgt E` over the square of the tight equivalence. -/
+def toSrcTgtCompatibleEquivalence {F : D ⟶ E} (C : CompatibleEquivalences F) :
+    Functor.CompatibleEquivalence (PseudoDoubleCategory.srcTgt D)
+      (PseudoDoubleCategory.srcTgt E) (C.tight.prod C.tight) where
+  equiv := C.looseArrow
+  functor_comp := by
+    rw [CategoryTheory.Equivalence.prod_functor, C.looseArrow_functor, C.tight_functor]
+    exact F.toPrelaxDoubleFunctor.mapLooseArrow_comp_srcTgt
+  -- Both sides are `Functor.prod'` of their composites with the source and target functors.
+  inverse_comp := congrArg₂ Functor.prod' C.inverse_src C.inverse_tgt
+  unit_isHomLift X :=
+    (LooseArrow.isHomLift_srcTgt_iff_heq _ _ _ rfl rfl
+      (C.proj_inverse_obj_functor_obj _ _ F.toPrelaxDoubleFunctor.mapLooseArrow_comp_src
+        C.inverse_src X)
+      (C.proj_inverse_obj_functor_obj _ _ F.toPrelaxDoubleFunctor.mapLooseArrow_comp_tgt
+        C.inverse_tgt X)).mpr
+      ⟨C.unitIso_hom_left X, C.unitIso_hom_right X⟩
+  counit_isHomLift Y :=
+    (LooseArrow.isHomLift_srcTgt_iff_heq _ _ _
+      (C.proj_functor_obj_inverse_obj _ _ F.toPrelaxDoubleFunctor.mapLooseArrow_comp_src
+        C.inverse_src Y)
+      (C.proj_functor_obj_inverse_obj _ _ F.toPrelaxDoubleFunctor.mapLooseArrow_comp_tgt
+        C.inverse_tgt Y)
+      rfl rfl).mpr
+      ⟨C.counitIso_hom_left Y, C.counitIso_hom_right Y⟩
+
+/-- The equivalence of loose-arrow categories underlying `C.toSrcTgtCompatibleEquivalence` is
+`C.looseArrow`. -/
+@[simp]
+theorem toSrcTgtCompatibleEquivalence_equiv {F : D ⟶ E} (C : CompatibleEquivalences F) :
+    C.toSrcTgtCompatibleEquivalence.equiv = C.looseArrow :=
+  (rfl)
+
+/-- The frames of the unit of a compatible equivalence between the source–target functors over
+`e₀.prod e₀` are the components of the unit of `e₀`. -/
+private theorem unit_heq_of_srcTgtCompatibleEquivalence (e₀ : CategoryTheory.Equivalence D E)
+    (e : Functor.CompatibleEquivalence (PseudoDoubleCategory.srcTgt D)
+      (PseudoDoubleCategory.srcTgt E) (e₀.prod e₀)) (X : LooseArrow D) :
+    (e.equiv.unit.app X).left ≍ e₀.unit.app X.src ∧
+      (e.equiv.unit.app X).right ≍ e₀.unit.app X.tgt :=
+  (LooseArrow.isHomLift_srcTgt_iff_heq _ _ _ rfl rfl
+    ((congrArg Prod.fst (Functor.congr_obj e.inverse_comp (e.equiv.functor.obj X))).trans
+      (congrArg (fun z : E × E => e₀.inverse.obj z.1) (Functor.congr_obj e.functor_comp X)))
+    ((congrArg Prod.snd (Functor.congr_obj e.inverse_comp (e.equiv.functor.obj X))).trans
+      (congrArg (fun z : E × E => e₀.inverse.obj z.2) (Functor.congr_obj e.functor_comp X)))).mp
+    (e.unit_isHomLift X)
+
+/-- Compatible equivalences for `F` from a compatible equivalence between the source–target
+functors `srcTgt D` and `srcTgt E` over the square of an equivalence `e₀` whose functor is
+`F.toFunctor`, with forward functor `F.mapLooseArrow`. -/
+def ofSrcTgtCompatibleEquivalence {F : D ⟶ E} (e₀ : CategoryTheory.Equivalence D E)
+    (h₀ : e₀.functor = F.toFunctor)
+    (e : Functor.CompatibleEquivalence (PseudoDoubleCategory.srcTgt D)
+      (PseudoDoubleCategory.srcTgt E) (e₀.prod e₀))
+    (h : e.equiv.functor = F.toPrelaxDoubleFunctor.mapLooseArrow) :
+    CompatibleEquivalences F where
+  tight := e₀
+  looseArrow := e.equiv
+  tight_functor := h₀
+  looseArrow_functor := h
+  -- Composing with the projections `Prod.fst` and `Prod.snd` recovers `src` and `tgt`.
+  inverse_src := congrArg (· ⋙ CategoryTheory.Prod.fst D D) e.inverse_comp
+  inverse_tgt := congrArg (· ⋙ CategoryTheory.Prod.snd D D) e.inverse_comp
+  unitIso_hom_left X := (unit_heq_of_srcTgtCompatibleEquivalence e₀ e X).1
+  unitIso_hom_right X := (unit_heq_of_srcTgtCompatibleEquivalence e₀ e X).2
+
+/-- The tight equivalence of `CompatibleEquivalences.ofSrcTgtCompatibleEquivalence` is the supplied
+equivalence. -/
+@[simp]
+theorem ofSrcTgtCompatibleEquivalence_tight {F : D ⟶ E} (e₀ : CategoryTheory.Equivalence D E)
+    (h₀ : e₀.functor = F.toFunctor)
+    (e : Functor.CompatibleEquivalence (PseudoDoubleCategory.srcTgt D)
+      (PseudoDoubleCategory.srcTgt E) (e₀.prod e₀))
+    (h : e.equiv.functor = F.toPrelaxDoubleFunctor.mapLooseArrow) :
+    (ofSrcTgtCompatibleEquivalence e₀ h₀ e h).tight = e₀ :=
+  (rfl)
+
+/-- The loose-arrow equivalence of `CompatibleEquivalences.ofSrcTgtCompatibleEquivalence` is the
+supplied equivalence of the source–target functors. -/
+@[simp]
+theorem ofSrcTgtCompatibleEquivalence_looseArrow {F : D ⟶ E}
+    (e₀ : CategoryTheory.Equivalence D E)
+    (h₀ : e₀.functor = F.toFunctor)
+    (e : Functor.CompatibleEquivalence (PseudoDoubleCategory.srcTgt D)
+      (PseudoDoubleCategory.srcTgt E) (e₀.prod e₀))
+    (h : e.equiv.functor = F.toPrelaxDoubleFunctor.mapLooseArrow) :
+    (ofSrcTgtCompatibleEquivalence e₀ h₀ e h).looseArrow = e.equiv :=
+  (rfl)
+
+end CompatibleEquivalences
 
 end TauCeti.DblCat

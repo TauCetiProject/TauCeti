@@ -127,6 +127,9 @@ An exponential upper bound on a nonnegative base passes to its nonnegative real 
 `0 ≤ A ≤ e^{-t}` and `0 ≤ c`, then `A ^ c ≤ e^{-c t}`. This is how a bound `|q| ≤ e^{-t}` on a
 nome is turned into bounds on the fractional powers `|q| ^ c` in a product estimate.
 
+For every real `p`, `(1 - 1/p) ^ (-p) = (p / (p - 1)) ^ p`, the two forms of the constant in Hardy's
+inequality.
+
 A nonnegative factor splits off a real power of any real number, including a negative one:
 `(a t) ^ z = a ^ z t ^ z` for `0 ≤ a`. For `t < 0` both sides carry the factor `cos (z π)`. This is
 the form in which a positive rescaling is pulled out of a power without a sign hypothesis.
@@ -517,6 +520,17 @@ theorem rpow_mul_mul_rpow_neg_mul_le_one {b : ℝ} (hb : 1 ≤ b) {s : ℝ} (hs 
   rw [← rpow_add (by linarith)]
   refine rpow_le_one_of_one_le_of_nonpos hb ?_
   nlinarith
+
+/-- Real powers of an absolute value are multiplicative: `|x * y| ^ z = |x| ^ z * |y| ^ z`. -/
+theorem abs_mul_rpow (x y z : ℝ) : |x * y| ^ z = |x| ^ z * |y| ^ z := by
+  rw [abs_mul, mul_rpow (abs_nonneg x) (abs_nonneg y)]
+
+/-- Scaling by `c ^ (1 / α)` multiplies `|t| ^ α` by `c`: for `c > 0` and `α ≠ 0`,
+`c * |t / c ^ (1 / α)| ^ α = |t| ^ α`. -/
+theorem mul_abs_div_rpow_inv_rpow {c α : ℝ} (hc : 0 < c) (hα : α ≠ 0) (t : ℝ) :
+    c * |t / c ^ α⁻¹| ^ α = |t| ^ α := by
+  rw [abs_div, abs_of_pos (rpow_pos_of_pos hc _), div_rpow (abs_nonneg t) (by positivity),
+    rpow_inv_rpow hc.le hα, mul_div_cancel₀ _ hc.ne']
 
 /-- For `0 < b`, the dyadic weights `b ^ (-s x)` and `b ^ (s x)` cancel. -/
 theorem rpow_neg_mul_mul_rpow_mul {b : ℝ} (hb : 0 < b) (s x : ℝ) :
@@ -1078,6 +1092,13 @@ theorem mul_rpow_sub_two_mul_sq (s t : ℝ) : s * (t ^ (s - 2) * t ^ 2) = s * t 
   rcases eq_or_ne t 0 with rfl | ht
   · simp [Real.zero_rpow hs]
   rw [← Real.rpow_add_natCast ht, Nat.cast_ofNat, sub_add_cancel]
+
+/-- For every real `p`, `(1 - 1/p) ^ (-p) = (p / (p - 1)) ^ p`. These are the two usual forms of the
+constant in Hardy's inequality. -/
+theorem one_sub_inv_rpow_neg (p : ℝ) : (1 - p⁻¹) ^ (-p) = (p / (p - 1)) ^ p := by
+  rcases eq_or_ne p 0 with rfl | hp
+  · simp
+  · rw [rpow_neg_eq_inv_rpow, ← one_div p, one_sub_div hp, inv_div]
 
 end Real
 

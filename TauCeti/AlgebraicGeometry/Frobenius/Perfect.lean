@@ -10,6 +10,10 @@ public import Mathlib.AlgebraicGeometry.Morphisms.IsIso
 public import Mathlib.AlgebraicGeometry.Properties
 public import Mathlib.FieldTheory.PerfectClosure
 public import TauCeti.AlgebraicGeometry.Frobenius.Etale
+public import TauCeti.AlgebraicGeometry.Frobenius.Iterate
+import Mathlib.RingTheory.Finiteness.Small
+import TauCeti.RingTheory.Etale.Basic
+import TauCeti.RingTheory.Perfect.Basic
 
 /-!
 # Perfect schemes
@@ -40,9 +44,12 @@ of `R` to be bijective and so applies to every ring of sections, including the z
   scheme over every open is a perfect ring.
 * `AlgebraicGeometry.Scheme.isPerfect_Spec_iff`: `Spec R` is perfect if and only if `p = 0` in `R`
   and `R` is a perfect ring.
+* `AlgebraicGeometry.Scheme.IsPerfect.comp_iterateFrobenius_inj`: morphisms out of a perfect scheme
+  are determined by their composites with an iterate of the absolute Frobenius of the target.
 * `AlgebraicGeometry.Scheme.IsPerfect.isReduced`: a perfect scheme is reduced.
 * `AlgebraicGeometry.Scheme.IsPerfect.of_etale`: a scheme étale over a perfect scheme is perfect;
   in particular open subschemes of a perfect scheme are perfect.
+* `Algebra.Etale.perfectRing`: an étale algebra over a perfect ring in which `p = 0` is perfect.
 * `AlgebraicGeometry.Scheme.IsPerfect.of_openCover`: a scheme covered by perfect open subschemes
   is perfect.
 * `AlgebraicGeometry.Scheme.IsPerfect.pullback`: a fibre product of perfect schemes over a perfect
@@ -62,7 +69,7 @@ public section
 
 open CategoryTheory Limits MorphismProperty Polynomial
 
-universe u
+universe u v
 
 namespace AlgebraicGeometry.Scheme
 
@@ -131,6 +138,22 @@ instance perfectRing_sections [h : IsPerfect X p] (U : X.Opens) : PerfectRing Γ
 /-- Every local ring of a perfect scheme is a perfect ring. -/
 instance perfectRing_stalk [IsPerfect X p] (x : X) : PerfectRing (X.presheaf.stalk x) p :=
   (isPerfect_iff_perfectRing_stalk.1 ‹_›).2 x
+
+/-- Every iterate of the absolute Frobenius of a perfect scheme is an isomorphism. -/
+instance isIso_iterateFrobenius [IsPerfect X p] (hX : (p : Γ(X, ⊤)) = 0) (n : ℕ) :
+    IsIso (X.iterateFrobenius p hX n) := by
+  induction n with
+  | zero => rw [iterateFrobenius_zero]; infer_instance
+  | succ n ih => rw [iterateFrobenius_succ]; infer_instance
+
+/-- **Morphisms out of a perfect scheme have at most one `p ^ n`-th root**: two morphisms from a
+perfect scheme to `X` agree once they agree after composing with an iterate of the absolute
+Frobenius of `X`. -/
+theorem comp_iterateFrobenius_inj [IsPerfect Y p] (hX : (p : Γ(X, ⊤)) = 0) (n : ℕ)
+    {a b : Y ⟶ X} :
+    a ≫ X.iterateFrobenius p hX n = b ≫ X.iterateFrobenius p hX n ↔ a = b := by
+  have hY := natCast_eq_zero (X := Y) (p := p)
+  rw [← iterateFrobenius_naturality hY hX, ← iterateFrobenius_naturality hY hX, cancel_epi]
 
 variable (p) in
 /-- A perfect scheme is reduced: a section `s` with `s ^ p = 0` vanishes by injectivity of the
@@ -206,6 +229,19 @@ theorem isPerfect_Spec_iff (R : Type u) [CommRing R] :
 instance isPerfect_Spec (R : Type u) [CommRing R] [CharP R p] [PerfectRing R p] :
     IsPerfect (Spec (.of R)) p :=
   (isPerfect_Spec_iff R).2 ⟨CharP.cast_eq_zero R p, inferInstance⟩
+
+/-- **An étale algebra over a perfect ring in which `p = 0` is perfect.** This is
+`AlgebraicGeometry.Scheme.IsPerfect.of_etale` for affine schemes, with the algebra in any
+universe. -/
+theorem _root_.Algebra.Etale.perfectRing {R : Type u} (S : Type v) [CommRing R] [CommRing S]
+    [Algebra R S] [Algebra.Etale R S] (hR : (p : R) = 0) [PerfectRing R p] : PerfectRing S p := by
+  -- `S` is of finite type over `R`, so it is isomorphic to an algebra in the universe of `R`
+  have : Small.{u} S := Algebra.FiniteType.small (R := R)
+  have := (isPerfect_Spec_iff (p := p) R).2 ⟨hR, ‹_›⟩
+  let f := Spec.map (CommRingCat.ofHom (algebraMap R (Shrink.{u} S)))
+  have : Etale f := HasRingHomProperty.Spec_iff.2 (RingHom.etale_algebraMap.2 inferInstance)
+  have := ((isPerfect_Spec_iff (p := p) (Shrink.{u} S)).1 (.of_etale f)).2
+  exact (Shrink.ringEquiv S).toMulEquiv.perfectRing p
 
 /-- **The affine line `Spec R[X]` over a nonzero ring `R` is not perfect**: if `X = q ^ p` with
 `p = 0`, differentiating gives `1 = p • q ^ (p - 1) * q' = 0`. -/

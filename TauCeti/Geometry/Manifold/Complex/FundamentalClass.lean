@@ -197,22 +197,9 @@ theorem localHomologyMap_complexHomologicalOrientation_of_mem_maximalAtlas {k : 
         ((e.open_source.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨z, hz⟩
           (1 + 1)).symm (complexHomologicalOrientation M z)).val =
       (Complex.orientation.localOrientation Complex.finrank_real_complex).val := by
-  set φ := e
   rw [complexHomologicalOrientation_apply_of_mem_maximalAtlas he hz]
-  have hσ : ((ContinuousMap.ofClass (ContinuousLinearEquiv.refl ℝ ℂ : ℂ →L[ℝ] ℂ)).comp
-      ((⟨fun y ↦ y - φ z, by fun_prop⟩ : C(ℂ, ℂ)).comp φ.sourceRestrict)) =
-      (⟨fun y : φ.source ↦ φ y - φ z,
-        φ.continuousOn.domRestrict.sub continuous_const⟩ : C(φ.source, ℂ)) :=
-    ContinuousMap.ext fun y ↦ congrArg (fun w ↦ w - φ z) (φ.sourceRestrict_apply y)
-  have hφ := φ.localHomologyMap_chart_localOrientationOfOrientedChart hz
-    (ContinuousLinearEquiv.refl ℝ ℂ) Complex.orientation
-    Complex.finrank_real_complex Complex.finrank_real_complex (by
-      rw [hσ]
-      exact fun y hy ↦ Subtype.ext (φ.injOn y.property hz (sub_eq_zero.1 hy)))
-  simp only [hσ] at hφ
-  -- `Orientation.map` uses the underlying linear identity, rather than the continuous structure.
-  have hid : (ContinuousLinearEquiv.refl ℝ ℂ).toLinearEquiv = LinearEquiv.refl ℝ ℂ := (rfl)
-  simpa only [hid, Orientation.map_refl, Equiv.refl_apply] using hφ
+  exact e.localHomologyMap_chart_sub_localOrientationOfOrientedChart hz Complex.orientation
+    Complex.finrank_real_complex
 
 variable {N : Type} [TopologicalSpace N] [T2Space N] [ChartedSpace ℂ N] [IsManifold 𝓘(ℂ, ℂ) 1 N]
 

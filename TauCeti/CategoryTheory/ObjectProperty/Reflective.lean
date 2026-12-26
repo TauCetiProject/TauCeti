@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Adjunction.PartialAdjoint
 public import Mathlib.CategoryTheory.Adjunction.Reflective
+public import Mathlib.CategoryTheory.Adjunction.Restrict
 public import Mathlib.CategoryTheory.Adjunction.Unique
 public import Mathlib.CategoryTheory.Limits.Shapes.ZeroMorphisms
 public import Mathlib.CategoryTheory.Localization.Bousfield
 public import Mathlib.CategoryTheory.ObjectProperty.Orthogonal
+import Mathlib.CategoryTheory.RepresentedBy
 
 /-!
 # Reflective object properties
@@ -34,6 +37,12 @@ A `P`-local morphism `f : X ⟶ Y` to an object satisfying `P`, that is, one thr
 morphism from `X` to an object satisfying `P` factors uniquely, exhibits `Y` as the reflection of
 `X` (`CategoryTheory.Adjunction.isoOfIsLocal`), compatibly with the units and naturally in `f`.
 
+Without assuming an adjoint, a partial left adjoint of the inclusion is defined at `X` exactly when
+some morphism from `X` to an object satisfying `P` has this universal property, which is Mathlib's
+`CategoryTheory.ObjectProperty.isLocal`
+(`CategoryTheory.ObjectProperty.leftAdjointObjIsDefined_ι_iff`). The dual statement for partial
+right adjoints is `CategoryTheory.ObjectProperty.rightAdjointObjIsDefined_ι_iff`.
+
 If `P` and `Q` are reflective and the reflection onto `Q` sends objects satisfying `P` to objects
 satisfying `P`, then `P ⊓ Q` is reflective
 (`CategoryTheory.ObjectProperty.infReflectorAdjunction`,
@@ -41,6 +50,13 @@ satisfying `P`, then `P ⊓ Q` is reflective
 (`CategoryTheory.ObjectProperty.infReflector`) is the reflection onto `Q` of the reflection of `X`
 onto `P`. This builds reflections onto intersections one property at a time, for instance derived
 completion along a finitely generated ideal from derived completions along its generators.
+
+Let `F ⊣ G` be an adjunction between `C` and `D` such that `G` sends objects satisfying `Q` to
+objects satisfying `P`. If `Q` is reflective, then `F` followed by the reflection onto `Q` is left
+adjoint to the restriction of `G` to the objects satisfying `Q`
+(`CategoryTheory.Adjunction.restrictReflective`). If `P` is reflective too, then `F` followed
+by the reflection onto `Q` does not change when an object is replaced by its reflection onto `P`
+(`CategoryTheory.Adjunction.reflectorCompIso`).
 -/
 
 public section
@@ -135,6 +151,44 @@ theorem adjunctionOfBijectiveComp_unit_app {G : C ⥤ C} (η : 𝟭 C ⟶ G) (hG
 
 end Unit
 
+section Partial
+
+variable {C : Type*} [Category* C] (P : ObjectProperty C) {X : C}
+
+/-- The partial left adjoint of the inclusion of `P` is defined at `X` if and only if there is a
+`P`-local morphism from `X` to an object satisfying `P`: every morphism from `X` to an object
+satisfying `P` factors uniquely through it. -/
+theorem leftAdjointObjIsDefined_ι_iff :
+    P.ι.leftAdjointObjIsDefined X ↔ ∃ (Y : C) (f : X ⟶ Y), P Y ∧ P.isLocal f := by
+  rw [Functor.leftAdjointObjIsDefined_iff]
+  refine ⟨fun ⟨Y, ⟨h⟩⟩ ↦ ⟨Y.obj, h.homEquiv (𝟙 Y), Y.property, fun K hK ↦ ?_⟩,
+    fun ⟨Y, f, hY, hf⟩ ↦ ⟨⟨Y, hY⟩, ⟨⟨fun {K} ↦ P.fullyFaithfulι.homEquiv.trans
+      (hf.homEquiv K.obj K.property), fun a b ↦ ?_⟩⟩⟩⟩
+  · have hg (g : Y.obj ⟶ K) : (h.homEquiv (𝟙 Y) : X ⟶ Y.obj) ≫ g =
+        P.fullyFaithfulι.homEquiv.symm.trans (h.homEquiv (Y := ⟨K, hK⟩)) g :=
+      (h.homEquiv_eq (homMk (Y := ⟨K, hK⟩) g)).symm
+    simpa only [hg] using Equiv.bijective _
+  · exact (Category.assoc f b.hom a.hom).symm
+
+/-- The partial right adjoint of the inclusion of `P` is defined at `X` if and only if there is a
+`P`-colocal morphism to `X` from an object satisfying `P`: every morphism to `X` from an object
+satisfying `P` factors uniquely through it. -/
+theorem rightAdjointObjIsDefined_ι_iff :
+    P.ι.rightAdjointObjIsDefined X ↔ ∃ (Y : C) (f : Y ⟶ X), P Y ∧ P.isColocal f := by
+  rw [Functor.rightAdjointObjIsDefined_iff, Functor.IsRepresentable.iff_exists_isRepresentedBy]
+  -- The represented functor sends `g : K ⟶ Y` and `f` to `g.hom ≫ f`, and `g ↦ g.hom` is bijective.
+  have hcolocal (Y : P.FullSubcategory) (f : Y.obj ⟶ X) :
+      (P.ι.op ⋙ yoneda.obj X).IsRepresentedBy (X := Y) f ↔ P.isColocal f := by
+    rw [Functor.isRepresentedBy_iff]
+    exact ⟨fun h K hK ↦ (Function.Bijective.of_comp_iff _
+        (P.fullyFaithfulι.map_bijective ⟨K, hK⟩ Y)).1 h,
+      fun h K ↦ (Function.Bijective.of_comp_iff _
+        (P.fullyFaithfulι.map_bijective K Y)).2 (h K.obj K.property)⟩
+  exact ⟨fun ⟨Y, f, h⟩ ↦ ⟨Y.obj, f, Y.property, (hcolocal Y f).1 h⟩,
+    fun ⟨Y, f, hY, h⟩ ↦ ⟨⟨Y, hY⟩, f, (hcolocal ⟨Y, hY⟩ f).2 h⟩⟩
+
+end Partial
+
 section Inf
 
 variable {C : Type*} [Category* C] (P Q : ObjectProperty C) [Reflective P.ι] [Reflective Q.ι]
@@ -200,6 +254,60 @@ end Inf
 end CategoryTheory.ObjectProperty
 
 namespace CategoryTheory.Adjunction
+
+section Restrict
+
+variable {C D : Type*} [Category* C] [Category* D] {P : ObjectProperty C} {Q : ObjectProperty D}
+  {F : C ⥤ D} {G : D ⥤ C} {L : C ⥤ P.FullSubcategory} {L' : D ⥤ Q.FullSubcategory}
+  (adj : F ⊣ G) (adjP : L ⊣ P.ι) (adjQ : L' ⊣ Q.ι) (h : ∀ Y, Q Y → P (G.obj Y))
+
+/-- **Adjunctions between reflective subcategories.** Let `F ⊣ G` be an adjunction such that `G`
+sends objects satisfying `Q` to objects satisfying `P`, and let `L'` be a reflection onto `Q`. Then
+`F` followed by `L'`, on the objects satisfying `P`, is left adjoint to the restriction of `G`. -/
+noncomputable def restrictReflective :
+    P.ι ⋙ F ⋙ L' ⊣ P.lift (Q.ι ⋙ G) fun Y ↦ h Y.obj Y.property :=
+  (adj.comp adjQ).restrictFullyFaithful P.fullyFaithfulι (Functor.FullyFaithful.id _)
+    (Functor.rightUnitor _).symm (Iso.refl _)
+
+/-- The unit of `restrictReflective` is the unit of `F ⊣ G` followed by the image under `G` of the
+unit of the reflection onto `Q`. -/
+@[simp]
+theorem restrictReflective_unit_app_hom (X : P.FullSubcategory) :
+    ((adj.restrictReflective adjQ h).unit.app X).hom =
+      adj.unit.app X.obj ≫ G.map (adjQ.unit.app (F.obj X.obj)) := by
+  simpa [restrictReflective] using (adj.comp adjQ).map_restrictFullyFaithful_unit_app
+    P.fullyFaithfulι (Functor.FullyFaithful.id _) (L := P.ι ⋙ F ⋙ L')
+    (R := P.lift (Q.ι ⋙ G) fun Y ↦ h Y.obj Y.property) (Functor.rightUnitor _).symm (Iso.refl _) X
+
+/-- The counit of `restrictReflective` is the image under `L'` of the counit of `F ⊣ G`, followed
+by the counit of the reflection onto `Q`. -/
+@[simp]
+theorem restrictReflective_counit_app (Y : Q.FullSubcategory) :
+    (adj.restrictReflective adjQ h).counit.app Y =
+      L'.map (adj.counit.app Y.obj) ≫ adjQ.counit.app Y := by
+  simpa [restrictReflective] using (adj.comp adjQ).map_restrictFullyFaithful_counit_app
+    P.fullyFaithfulι (Functor.FullyFaithful.id _) (L := P.ι ⋙ F ⋙ L')
+    (R := P.lift (Q.ι ⋙ G) fun Y ↦ h Y.obj Y.property) (Functor.rightUnitor _).symm (Iso.refl _) Y
+
+/-- Let `F ⊣ G` be an adjunction such that `G` sends objects satisfying `Q` to objects satisfying
+`P`. Then `F` followed by the reflection `L'` onto `Q` takes the same value on `X` and on the
+reflection of `X` onto `P`, naturally in `X`. -/
+noncomputable def reflectorCompIso : F ⋙ L' ≅ L ⋙ P.ι ⋙ F ⋙ L' :=
+  -- `F ⋙ L'` is left adjoint to a functor that factors through the objects satisfying `P`.
+  haveI (X : C) : IsIso (L'.map (F.map (adjP.unit.app X))) :=
+    adjP.isIso_map_unit_of_isLeftAdjoint_comp
+      ((adj.comp adjQ).ofNatIsoRight (P.liftCompιIso (Q.ι ⋙ G) fun Y ↦ h Y.obj Y.property).symm)
+  NatIso.ofComponents (fun X ↦ asIso (L'.map (F.map (adjP.unit.app X)))) fun f ↦ by
+    simp only [Functor.comp_map, asIso_hom, ← Functor.map_comp]
+    exact congrArg (fun g ↦ L'.map (F.map g)) (adjP.unit.naturality f)
+
+/-- The comparison `reflectorCompIso` is the image of the unit of the reflection onto `P`. -/
+@[simp]
+theorem reflectorCompIso_hom_app (X : C) :
+    (adj.reflectorCompIso adjP adjQ h).hom.app X = L'.map (F.map (adjP.unit.app X)) :=
+  (rfl)
+
+end Restrict
 
 variable {C : Type*} [Category* C] {P : ObjectProperty C} {L : C ⥤ P.FullSubcategory} {X Y : C}
 

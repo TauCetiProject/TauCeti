@@ -104,6 +104,8 @@ coefficients of the coproduct of a Schur function in the Schur basis:
   variables is the skew Schur polynomial.
 * `TauCeti.SymmetricFunction.comul_of_stableSchur_shapePartition`: **the coproduct formula**
   `Δ s_λ = ∑_(μ ≤ λ) s_μ ⊗ s_(λ/μ)`.
+* `TauCeti.SymmetricFunction.comul_of_stableSchur`: the coproduct formula with
+  Littlewood–Richardson coefficients, `Δ s_λ = ∑_(μ, ν) c^λ_(μν) s_μ ⊗ s_ν`.
 
 ## References
 
@@ -242,23 +244,16 @@ theorem skew_comp_mulLeft_eq_sum {inner₁ inner₂ : YoungDiagram} :
         LinearMap.mulLeft R (skewSchur R (ofPartition τ) inner₂) ∘ₗ
           skew R (skewSchur R (ofPartition τ) inner₁) := by
   have hskew (j : ℕ) (τ : j.Partition) (x : YoungDiagram) :
-      skew R (schurBasis R ⟨j, τ⟩) (of _ x.card (stableSchur R (shapePartition x))) =
+      skew R (of _ j (stableSchur R τ)) (of _ x.card (stableSchur R (shapePartition x))) =
         skewSchur R (ofPartition τ) x := by
-    rw [schurBasis_apply, skewSchur_def, of_stableSchur_shapePartition_ofPartition]
-  -- Only the partitions `τ` with `|τ| ≤ |λ|` have `s_τ^⊥ s_λ ≠ 0`.
-  let S : Finset (Σ n : ℕ, n.Partition) := (Finset.range (inner₁.card + 1)).sigma fun _ =>
-    Finset.univ
-  have hS : ∀ τ ∉ S, skew R (schurBasis R τ)
-      (of _ inner₁.card (stableSchur R (shapePartition inner₁))) = 0 := fun ⟨j, τ⟩ hτ => by
-    rw [hskew, skewSchur_eq_zero_of_card_lt]
-    simp only [S, Finset.mem_sigma, Finset.mem_range, Finset.mem_univ, and_true, not_lt] at hτ
-    rw [card_ofPartition]
-    omega
+    rw [skewSchur_def, of_stableSchur_shapePartition_ofPartition]
+  -- The coproduct `Δ s_λ`, as a sum over the partitions `τ` with `|τ| ≤ |λ|`
   rw [skew_comp_mulLeft
-    { index := S
-      left := schurBasis R
-      right := fun τ => skew R (schurBasis R τ) _
-      eq := (comul_eq_sum_tmul_skew hallInner_schurBasis _ hS).symm }, Finset.sum_sigma]
+    { index := (Finset.range (inner₁.card + 1)).sigma fun _ => Finset.univ
+      left := fun τ => of _ τ.1 (stableSchur R τ.2)
+      right := fun τ => skew R (of _ τ.1 (stableSchur R τ.2))
+        (of _ inner₁.card (stableSchur R (shapePartition inner₁)))
+      eq := by rw [comul_of_eq_sum_stableSchur_tmul_skew, Finset.sum_sigma] }, Finset.sum_sigma]
   simp only [hskew]
 
 /-- **Skewing by the empty diagram**: `s_(λ/∅) = s_λ`. -/
@@ -503,5 +498,22 @@ theorem comul_of_stableSchur_shapePartition (outer : YoungDiagram) :
     rw [schurBasis_apply, ← skewSchur_def]
     exact skewSchur_eq_zero_of_not_le fun hle =>
       hν (Finset.mem_image_of_mem _ ((Set.Finite.mem_toFinset _).mpr hle))
+
+variable (R) in
+/-- **The coproduct formula for Schur functions, with Littlewood–Richardson coefficients**: for a
+partition `λ` of `n`, `Δ s_λ = ∑_(μ, ν) c^λ_(μν) s_μ ⊗ s_ν`, the sum running over the pairs of
+partitions `μ` of `i` and `ν` of `j` with `i + j = n`, with the Littlewood–Richardson coefficient
+`c^λ_(μν) = Nat.card (LRTableau μ λ ν)`. -/
+theorem comul_of_stableSchur {n : ℕ} (κ : n.Partition) :
+    Coalgebra.comul (R := R) (of _ n (stableSchur R κ) : SymmetricFunction R) =
+      ∑ p ∈ Finset.antidiagonal n, ∑ μ : p.1.Partition, ∑ ν : p.2.Partition,
+        Nat.card (LRTableau (ofPartition μ) (ofPartition κ) (ofPartition ν)) •
+          (of _ p.1 (stableSchur R μ) ⊗ₜ[R] of _ p.2 (stableSchur R ν)) := by
+  rw [comul_of_eq_sum_stableSchur_tmul_skew, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
+  refine Finset.sum_congr rfl fun i hi => Finset.sum_congr rfl fun μ _ => ?_
+  have h : n - i + (ofPartition μ).card = (ofPartition κ).card := by
+    rw [card_ofPartition, card_ofPartition]
+    exact Nat.sub_add_cancel (Finset.mem_range_succ_iff.mp hi)
+  simp only [← skewSchur_ofPartition, skewSchur_eq_sum_natCard_lrTableau h, tmul_sum, tmul_smul]
 
 end TauCeti.SymmetricFunction

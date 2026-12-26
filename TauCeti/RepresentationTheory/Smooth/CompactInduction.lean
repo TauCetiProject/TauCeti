@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.Coset.InvPreimage
 public import TauCeti.RepresentationTheory.Coinduced
+public import TauCeti.RepresentationTheory.Smooth.Abelian
 public import TauCeti.RepresentationTheory.Smooth.Category
 public import TauCeti.Topology.Algebra.Group.Quotient.RightRel
 public import TauCeti.Topology.LocallyConstant.CompactSupport
@@ -675,5 +676,14 @@ instance linear_cIndFunctor (A : Type u) [CommRing A] (H : Subgroup G) :
     apply Subtype.ext
     funext g
     simp [h, Rep.smul_hom]
+
+/-- **Compact induction preserves monomorphisms**, since it acts by postcomposition. Here `H` is
+any subgroup of any topological group. -/
+instance preservesMonomorphisms_cIndFunctor (A : Type u) [Ring A] (H : Subgroup G) :
+    (cIndFunctor.{u, v, w} A H).PreservesMonomorphisms where
+  preserves f _ := (mono_iff_injective _).2 fun x y h ↦ cIndFunctor_obj_ext fun g ↦
+    (mono_iff_injective f).1 inferInstance <|
+      (cIndFunctor_map_hom_hom_apply_val_val f x g).symm.trans <|
+        congr(($h).val.val g).trans (cIndFunctor_map_hom_hom_apply_val_val f y g)
 
 end TauCeti.SmoothRep

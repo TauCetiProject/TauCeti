@@ -29,7 +29,10 @@ every DG local system `𝓕`,
 on DG Morse homology, and the composite is chain homotopic to `d · Id` (in the namespace
 `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`, like the lemmas named below without a namespace,
 `homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_eq_smul`). This is Proposition
-10.6.1 of Barraud, Damian, Humilière and Oancea over `𝔽₂`, with no orientation hypothesis.
+10.6.1 of Barraud, Damian, Humilière and Oancea over `𝔽₂`, with no orientation hypothesis. For
+oriented manifolds and any commutative ring, the formula with the integral degree is
+`homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_eq_continuousDegree_smul`, in the
+same namespace.
 
 The identity `φ_* φ_! = r · Id` is known once the chains of `T`, `T'` and `Γ` satisfy, at every
 critical point `z` of index `0` of `-f₁`, a maximum of `f₁`,
@@ -155,7 +158,7 @@ theorem sum_augment_chain_eq_of_isRepresenting {r : criticalPoints 𝓘(ℝ, E')
   rw [Finset.sum_congr rfl fun p _ ↦
       h.augment_chain_eq_natCard_of_isRepresenting h₀ h₁ hf₀ hφ R hT (hle p) fun heq ↦
         hμT p r (by exact_mod_cast heq.ge),
-    ← Nat.cast_sum, h.sum_natCard_morseContinuationSpace_eq_natCard_preimage_singleton h₀ h₁ hf₀ hφ
+    ← Nat.cast_sum, h.sum_natCard_morseContinuationSpace_eq_natCard_preimage_singleton h₀ h₁ hf₀
       hdim hind, Nat.card_coe_set_eq]
   -- The maximum `r` is a regular value of `φ`, so the number of its preimages is the degree.
   refine (IsFundamentalClass.existsUnique_eq_smul hdim.symm hν _).unique ?_ hd
@@ -321,34 +324,15 @@ theorem sum_augment_mul_augment_mul_augment_chain_eq_mul
       finrank ℝ E' :=
     (hf₁.manifoldMorseIndex_neg_eq_iff (Set.equivOfEq criticalPoints_neg z).property
       (zero_add _)).mp hz
+  -- From a maximum of `f₀`, the chains of `T'` followed by those of `Γ` have augmentation `1`.
   rw [(h₁.neg hf₁).augment_chain_eq_one_of_isRepresenting hf₁.neg
-    (neg_apply_ne_of_forall_criticalPoints_ne hc₁) hμΓ hΓ hz, mul_one]
-  simp_rw [Finset.sum_mul, mul_assoc]
-  rw [Finset.sum_comm]
-  simp_rw [← Finset.mul_sum]
-  -- From a maximum of `f₀`, the chains of `T'` followed by those of `Γ` have augmentation `1`;
-  -- from the other critical points of `f₀` there is no configuration into the maximum `z`.
-  have hx (x : criticalPoints 𝓘(ℝ, E) (-f₀)) :
-      NormalizedCubicalChain.augment _ R
-          (T.chain (Set.equivOfEq criticalPoints_neg x) (Set.equivOfEq criticalPoints_neg z) 0) *
-        ∑ w, NormalizedCubicalChain.augment _ R (T'.chain x w 0) *
-          NormalizedCubicalChain.augment _ R (Γ.chain w 0) =
-      NormalizedCubicalChain.augment _ R
-          (T.chain (Set.equivOfEq criticalPoints_neg x) (Set.equivOfEq criticalPoints_neg z)
-            0) := by
-    by_cases hx₀ : manifoldMorseIndex 𝓘(ℝ, E) (-f₀) x = 0
-    · rw [h'.sum_augment_chain_mul_augment_chain_eq_one_of_isRepresenting (h₀.neg hf₀) (h₁.neg hf₁)
-        hf₀.neg hf₁.neg (neg_apply_ne_of_forall_criticalPoints_ne hc₀)
-        (neg_apply_ne_of_forall_criticalPoints_ne hc₁) T' Γ hT' hμT' hμΓ hΓ hx₀, mul_one]
-    · have hlt : manifoldMorseIndex 𝓘(ℝ, E) f₀ (Set.equivOfEq criticalPoints_neg x) <
-          manifoldMorseIndex 𝓘(ℝ, E') f₁ (Set.equivOfEq criticalPoints_neg z) := by
-        have := hf₀.natCast_manifoldMorseIndex_neg_eq_neg_add_finrank x
-        omega
-      have := h.isEmpty_morseContinuationSpace h₀ h₁ hf₀ (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁) hlt
-      rw [Subsingleton.elim (T.chain (Set.equivOfEq criticalPoints_neg x)
-        (Set.equivOfEq criticalPoints_neg z)) 0]
-      simp
-  rw [Finset.sum_congr rfl fun x _ ↦ hx x]
+      (neg_apply_ne_of_forall_criticalPoints_ne hc₁) hμΓ hΓ hz, mul_one,
+    h.sum_augment_mul_augment_mul_augment_chain_eq_sum h₀ h₁ hf₀ hf₁ hc₀ hc₁ T T' Γ hdim
+      (s := fun _ ↦ 1) (fun x hx ↦
+        h'.sum_augment_chain_mul_augment_chain_eq_one_of_isRepresenting (h₀.neg hf₀) (h₁.neg hf₁)
+          hf₀.neg hf₁.neg (neg_apply_ne_of_forall_criticalPoints_ne hc₀)
+          (neg_apply_ne_of_forall_criticalPoints_ne hc₁) T' Γ hT' hμT' hμΓ hΓ hx) hz]
+  simp_rw [mul_one]
   -- The sum over the critical points of `-f₀` is the sum over those of `f₀`.
   refine Eq.trans ?_
     (h.sum_augment_chain_eq_of_isRepresenting h₀ h₁ hf₀ hφ hT hμT hdim hμ hν hz' hd)

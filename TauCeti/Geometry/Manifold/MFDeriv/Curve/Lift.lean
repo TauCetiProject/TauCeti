@@ -6,15 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve
-import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 
 /-!
 # Velocity lifts of manifold-valued curves
 
-A curve and its velocity determine a curve in the tangent bundle. The regularity of this lift
-characterizes the next order of differentiability of the original curve.
+A curve and its velocity determine a curve in the tangent bundle. On a set `s` satisfying
+`UniqueDiffOn 𝕜 s`, regularity of this lift characterizes the next order of differentiability of
+the original differentiable curve. A regular lift by prescribed velocities suffices on any set.
+
+The argument uses only a `C¹` atlas, even at smooth and analytic orders. Regularity above
+the order of the atlas is understood in the preferred charts in the definition of
+`ContMDiffWithinAt`. No change of charts of that higher order is needed.
 
 ## Main results
 
@@ -38,10 +42,11 @@ characterizes the next order of differentiability of the original curve.
   unrestricted forms for `curveVelocityLift`.
 * `ContMDiffWithinAt.contMDiffWithinAt_curveVelocityLiftWithin` and
   `ContMDiffAt.contMDiffAt_curveVelocityLift`: regularity of the velocity lift at a parameter.
-* `TauCeti.Manifold.contMDiffOn_succ_iff_contMDiffOn_curveVelocityLiftWithin`: conversely, a
-  differentiable curve whose velocity lift is `C^n` is `C^(n + 1)`, so that a curve is `C^(n + 1)`
-  exactly when it is differentiable with `C^n` velocity lift. This is the bootstrapping step for
-  curves solving a first-order equation on the tangent bundle, such as geodesics.
+* `ContMDiffWithinAt.succ_of_eventually_hasMFDerivWithinAt`: a curve is `C^(n + 1)`
+  where a lift by locally prescribed velocities is `C^n`.
+* `UniqueDiffOn.contMDiffOn_succ_iff_contMDiffOn_curveVelocityLiftWithin`: under
+  `UniqueDiffOn 𝕜 s`, a curve is `C^(n + 1)` on `s` exactly when it is differentiable there
+  with `C^n` velocity lift. Only the implication from curve to lift needs uniqueness.
 * `TauCeti.Manifold.extChartAt_tangent_curveVelocityLift`: the velocity lift of a curve has
   coordinates `(ψ ∘ c, (ψ ∘ c)')` in a tangent-bundle chart.
 * `TauCeti.Manifold.curveVelocityLift_mem_extChartAt_tangent_source`: the velocity lift of a curve
@@ -312,64 +317,60 @@ theorem _root_.ContMDiff.continuous_curveVelocityLift
   rw [← continuousOn_univ, ← curveVelocityLiftWithin_univ]
   exact ContMDiffOn.continuousOn_curveVelocityLiftWithin hγ.contMDiffOn uniqueMDiffOn_univ
 
-/-- **A curve gains one derivative over its velocity lift.**  A curve which is differentiable on
-a parameter set with unique derivatives, and whose velocity lift within that set is `C^n` there,
-is `C^(n + 1)` there. -/
-theorem contMDiffOn_succ_of_contMDiffOn_curveVelocityLiftWithin {n : ℕ}
-    [IsManifold I (n + 1) M] (hs : UniqueDiffOn 𝕜 s) (hγ : MDifferentiableOn 𝓘(𝕜, 𝕜) I γ s)
-    (hlift : ContMDiffOn 𝓘(𝕜, 𝕜) I.tangent n (curveVelocityLiftWithin I γ s) s) :
-    ContMDiffOn 𝓘(𝕜, 𝕜) I (n + 1) γ s := by
-  -- In the chart at `γ t₀`, the derivative of the chart reading of the curve is the fibre
-  -- coordinate of its velocity lift in the tangent-bundle trivialization at `γ t₀`.
-  intro t₀ ht₀
-  let c := chartAt H (γ t₀)
-  let e := trivializationAt E (TangentSpace I) (γ t₀)
-  let f := extChartAt I (γ t₀) ∘ γ
-  -- the parameters of `s` at which the curve is still in the chart at `γ t₀`
-  let s' := s ∩ γ ⁻¹' c.source
-  have hnhds : ∀ r ∈ s', γ ⁻¹' c.source ∈ 𝓝[s] r := fun r hr ↦
-    (hγ r hr.1).continuousWithinAt.preimage_mem_nhdsWithin (c.open_source.mem_nhds hr.2)
-  have hs' : UniqueDiffOn 𝕜 s' := fun r hr ↦ (hs r hr.1).inter' (hnhds r hr)
-  have hbase : ∀ r ∈ s', γ r ∈ e.baseSet := fun r hr ↦ by
-    rw [TangentBundle.trivializationAt_baseSet]
-    exact hr.2
-  -- the derivative of the chart reading is the fibre coordinate of the velocity lift
-  have hderiv : ∀ r ∈ s',
-      HasDerivWithinAt f (e (curveVelocityLiftWithin I γ s r)).2 s' r := by
-    intro r hr
-    rw [curveVelocityLiftWithin_apply,
-      ← Trivialization.continuousLinearMapAt_apply_of_mem (R := 𝕜) e (hbase r hr),
-      TangentBundle.continuousLinearMapAt_trivializationAt hr.2]
-    exact (hasDerivWithinAt_comp_curve (mdifferentiableAt_extChartAt hr.2)
-      (hasMFDerivWithinAt_curveVelocityWithin (hγ r hr.1))).mono Set.inter_subset_left
-  have hfibre : ContDiffOn 𝕜 n (fun r ↦ (e (curveVelocityLiftWithin I γ s r)).2) s' := by
-    have : ContMDiffVectorBundle n E (TangentSpace I : M → Type _) I :=
-      TangentBundle.contMDiffVectorBundle
-    intro r hr
-    have hsource : curveVelocityLiftWithin I γ s r ∈ e.source :=
-      e.mem_source.2 (hbase r hr)
-    exact ((e.contMDiffWithinAt_iff hsource).1 (hlift r hr.1)).2.contDiffWithinAt.mono
-      Set.inter_subset_left
-  have hf : ContDiffOn 𝕜 (n + 1) f s' :=
-    (contDiffOn_succ_iff_derivWithin hs').2 ⟨fun r hr ↦ (hderiv r hr).differentiableWithinAt,
-      by simp, hfibre.congr fun r hr ↦ (hderiv r hr).derivWithin (hs' r hr)⟩
-  rw [contMDiffWithinAt_iff_target_of_mem_source (mem_chart_source H (γ t₀))]
-  refine ⟨(hγ t₀ ht₀).continuousWithinAt, ?_⟩
-  rw [contMDiffWithinAt_iff_contDiffWithinAt]
-  exact (contDiffWithinAt_inter' (hnhds t₀ ⟨ht₀, mem_chart_source H (γ t₀)⟩)).1
-    (hf t₀ ⟨ht₀, mem_chart_source H (γ t₀)⟩)
+open Filter in
+/-- A curve is `C^(n + 1)` within `s` at `t` if a lift by prescribed velocities is `C^n` there.
+Only velocities at `t` and nearby parameters in `s` must be derivatives within `s`. They need
+not be unique, and `t` need not belong to `s`. -/
+theorem _root_.ContMDiffWithinAt.succ_of_eventually_hasMFDerivWithinAt {n : ℕ∞ω}
+    {V : ∀ t, TangentSpace I (γ t)}
+    (hlift : ContMDiffWithinAt 𝓘(𝕜, 𝕜) I.tangent n
+      (fun t ↦ (⟨γ t, V t⟩ : TangentBundle I M)) s t)
+    (hγ : ∀ᶠ r in 𝓝[insert t s] t,
+      HasMFDerivWithinAt 𝓘(𝕜, 𝕜) I γ s r ((1 : 𝕜 →L[𝕜] 𝕜).smulRight (V r))) :
+    ContMDiffWithinAt 𝓘(𝕜, 𝕜) I (n + 1) γ s t := by
+  obtain ⟨hbase, hfibre⟩ := Bundle.contMDiffWithinAt_totalSpace_iff.mp hlift
+  -- At smooth and analytic orders adding one leaves the order unchanged.
+  by_cases hn : n = ∞ ∨ n = ω
+  · rcases hn with rfl | rfl <;> exact hbase
+  have hc : ContinuousWithinAt γ s t := hbase.continuousWithinAt
+  rw [contMDiffWithinAt_iff_target]
+  refine ⟨hc, contMDiffWithinAt_iff_contDiffWithinAt.mpr ?_⟩
+  -- The fibre component gives a derivative of the curve in the chart at γ t.
+  let v := fun r ↦ tangentCoordChange I (γ r) (γ t) (γ r) (V r)
+  have hv : ContDiffWithinAt 𝕜 n v s t := by
+    simpa only [v, TangentBundle.trivializationAt_snd_eq_tangentCoordChange]
+      using hfibre.contDiffWithinAt
+  have hd : ∀ᶠ r in 𝓝[insert t s] t, HasDerivWithinAt (extChartAt I (γ t) ∘ γ) (v r) s r := by
+    filter_upwards [hγ, hc.insert.preimage_mem_nhdsWithin
+      (extChartAt_source_mem_nhds (I := I) _)] with r hr hsrc
+    exact hr.hasDerivWithinAt_extChartAt_comp hsrc
+  rw [contDiffWithinAt_succ_iff_hasFDerivWithinAt' (mt Or.inl hn)]
+  exact ⟨_, inter_mem self_mem_nhdsWithin hd, Set.inter_subset_left,
+    fun h ↦ (hn (.inr h)).elim, fun r ↦ (1 : 𝕜 →L[𝕜] 𝕜).smulRight (v r),
+    fun r hr ↦ hasDerivWithinAt_iff_hasFDerivWithinAt.mp hr.2, contDiffWithinAt_const.smulRight hv⟩
 
-/-- **Regularity of a curve through its velocity lift.**  On a parameter set with unique
+/-- **A curve gains one derivative over its velocity lift.** A differentiable curve whose
+velocity lift within a parameter set is `C^n` there is `C^(n + 1)` there. -/
+theorem _root_.MDifferentiableOn.contMDiffOn_succ_of_contMDiffOn_curveVelocityLiftWithin {n : ℕ∞ω}
+    (hγ : MDifferentiableOn 𝓘(𝕜, 𝕜) I γ s)
+    (hlift : ContMDiffOn 𝓘(𝕜, 𝕜) I.tangent n (curveVelocityLiftWithin I γ s) s) :
+    ContMDiffOn 𝓘(𝕜, 𝕜) I (n + 1) γ s :=
+  fun t ht ↦ (hlift t ht).succ_of_eventually_hasMFDerivWithinAt (by
+    rw [Set.insert_eq_of_mem ht]
+    exact eventually_nhdsWithin_of_forall fun r hr ↦
+      hasMFDerivWithinAt_curveVelocityWithin (hγ r hr))
+
+/-- **Regularity of a curve through its velocity lift.** On a parameter set with unique
 derivatives, a curve is `C^(n + 1)` exactly when it is differentiable and its velocity lift is
 `C^n`. -/
-theorem contMDiffOn_succ_iff_contMDiffOn_curveVelocityLiftWithin {n : ℕ}
-    [IsManifold I (n + 1) M] (hs : UniqueDiffOn 𝕜 s) :
+theorem _root_.UniqueDiffOn.contMDiffOn_succ_iff_contMDiffOn_curveVelocityLiftWithin {n : ℕ∞ω}
+    (hs : UniqueDiffOn 𝕜 s) :
     ContMDiffOn 𝓘(𝕜, 𝕜) I (n + 1) γ s ↔
       MDifferentiableOn 𝓘(𝕜, 𝕜) I γ s ∧
         ContMDiffOn 𝓘(𝕜, 𝕜) I.tangent n (curveVelocityLiftWithin I γ s) s :=
   ⟨fun hγ ↦ ⟨hγ.mdifferentiableOn (by simp),
       hγ.contMDiffOn_curveVelocityLiftWithin le_rfl hs.uniqueMDiffOn⟩,
-    fun h ↦ contMDiffOn_succ_of_contMDiffOn_curveVelocityLiftWithin hs h.1 h.2⟩
+    fun h ↦ h.1.contMDiffOn_succ_of_contMDiffOn_curveVelocityLiftWithin h.2⟩
 
 /-- **The velocity lift in a tangent-bundle chart.** A curve `c` differentiable at `t`, with `c t`
 in the source of the extended chart `ψ` at `w₀.proj`, has velocity lift with coordinates

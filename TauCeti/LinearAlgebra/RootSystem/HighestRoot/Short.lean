@@ -91,7 +91,10 @@ to that of the highest short root `θ_s`, measured with Mathlib's canonical root
 (Bourbaki), so the ratio is the integer `1`, `2` or `3` (types `ADE`, types `BCF`, type `G₂`),
 which the integer division reads off; it is then the lacing number
 `TauCeti.DynkinType.lacingNumber` of the Cartan type of `b`. Of these facts this file proves
-`1 ≤ m` (`RootPairing.Base.one_le_lacingNumber`) and `m = 1` in rank one. -/
+`1 ≤ m` (`RootPairing.Base.one_le_lacingNumber`) and `m = 1` in rank one. That `θ_s` is short and
+that `m` is `1`, `2` or `3` is proved in `HighestRoot/Symmetrizer.lean`, as
+`RootPairing.Base.rootLength_highestShortRoot_le_rootLength` and
+`RootPairing.Base.lacingNumber_eq_one_or_two_or_three`. -/
 noncomputable def lacingNumber [Fintype ι] [P.IsCrystallographic] : ℤ :=
   (P.posRootForm ℤ).rootLength b.highestRoot / (P.posRootForm ℤ).rootLength b.highestShortRoot
 

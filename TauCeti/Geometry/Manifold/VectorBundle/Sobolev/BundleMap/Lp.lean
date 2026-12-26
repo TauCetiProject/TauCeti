@@ -18,7 +18,8 @@ sections of `V` (`TauCeti.BundleDistribution.mapCLM`), and this file shows that 
 Bessel-potential space `H^{s,p}(V)` continuously into `H^{s,p}(W)` for every real `s`
 (`TauCeti.SquareChartPartition.besselPotentialMapCLM`). Here `H^{s,p}` is the space
 `TauCeti.SquareChartPartition.besselPotentialSpace` of a square chart partition of the dual
-density bundle, which does not depend on the partition up to isomorphism. The integer-order
+density bundle, which does not depend on the partition up to isomorphism. For `p = 2` this is the
+action on the Hilbert spaces `H^s` (`TauCeti.SquareChartPartition.sobolevMapCLM`). The integer-order
 action on the finite-atlas Sobolev spaces `W^{k,p}` is `TauCeti.SobolevSection.bundleMapL`, in
 `TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleMap`.
 
@@ -62,6 +63,8 @@ the spaces of two partitions (`TauCeti.SquareChartPartition.besselPotentialSpace
   `H^{s,p}` distributional sections of `V` to `H^{s,p}` distributional sections of `W`.
 * `TauCeti.SquareChartPartition.besselPotentialMapCLM`: its action `H^{s,p}(V) →L[ℝ] H^{s,p}(W)`,
   with `TauCeti.SquareChartPartition.besselPotentialToDistribution_besselPotentialMapCLM`.
+* `TauCeti.SquareChartPartition.sobolevMapCLM`: its action `H^s(V) →L[ℝ] H^s(W)` on the Hilbert
+  spaces, with `TauCeti.SquareChartPartition.toDistribution_sobolevMapCLM`.
 
 ## References
 
@@ -301,6 +304,25 @@ theorem besselPotentialMapCLM_ofMemBesselPotential (hp : 1 < p) (hp_top : p ≠ 
     A.besselPotentialMapCLM B hΦ s hp hp_top (A.ofMemBesselPotential hT) =
       B.ofMemBesselPotential (hT.mapCLM B hΦ hp hp_top) :=
   B.besselPotentialToDistribution_injective (by simp)
+
+/-- **A smooth bundle map acting on the Hilbert spaces `H^s`.** A smooth section `Φ` of the hom
+bundle `Hom(V, W)` acts on distributional sections (`TauCeti.BundleDistribution.mapCLM`) as a
+continuous linear map `H^s(V) → H^s(W)` between the Sobolev spaces of square chart partitions `A`
+and `B` of the dual density bundles of `V` and `W`. It is the case `p = 2` of
+`TauCeti.SquareChartPartition.besselPotentialMapCLM`, read through the isomorphisms
+`H^{s,2} ≃ H^s` (`TauCeti.SquareChartPartition.besselPotentialSpaceTwoEquivSobolevSpace`). -/
+def sobolevMapCLM (s : ℝ) : A.sobolevSpace s →L[ℝ] B.sobolevSpace s :=
+  (B.besselPotentialSpaceTwoEquivSobolevSpace s).toContinuousLinearMap ∘L
+    A.besselPotentialMapCLM B hΦ s ENNReal.one_lt_two ENNReal.ofNat_ne_top ∘L
+      (A.besselPotentialSpaceTwoEquivSobolevSpace s).symm.toContinuousLinearMap
+
+/-- The action of `Φ` on the Sobolev spaces `H^s` represents the action of `Φ` on distributional
+sections. -/
+@[simp]
+theorem toDistribution_sobolevMapCLM (u : A.sobolevSpace s) :
+    B.toDistribution s (A.sobolevMapCLM B hΦ s u) =
+      BundleDistribution.mapCLM hΦ (A.toDistribution s u) := by
+  simp [sobolevMapCLM]
 
 end SquareChartPartition
 
