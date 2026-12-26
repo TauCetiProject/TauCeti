@@ -27,7 +27,7 @@ which are invariant under `G`. They form a subalgebra of `A`. For the action of 
 on the ambient group by right translation, the analogous constructions are the coinvariants
 `TauCeti.HopfIdeal.coinvariants` of a Hopf ideal and its canonical map
 `TauCeti.HopfIdeal.canonicalMap`. For the Galois map and Hopf–Galois descent, see
-`TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Galois`.
+`TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Galois.Basic`.
 
 ## Main definitions
 

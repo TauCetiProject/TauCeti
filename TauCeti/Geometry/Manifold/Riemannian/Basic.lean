@@ -77,6 +77,8 @@ differentiability criterion for maps whose tangent maps preserve inner products.
   `TauCeti.Manifold.inner_mfderiv_eq_inner_mvfderiv`: the canonical identification of a tangent
   space of a real inner-product space with the model space preserves inner products, and rewrites
   inner products of `mfderiv` into `mvfderiv`.
+* `TauCeti.Manifold.norm_mvfderiv_eq_norm_mfderiv`: for a map into an inner product space, the
+  differentials `mvfderiv` and `mfderiv` have the same operator norm.
 * `TauCeti.Manifold.fromTangentSpace_normalize`: the same identification commutes with
   normalizing a vector.
 * `ContinuousLinearMap.norm_mfderiv_iterate_apply`: for a continuous linear map `A` of a real
@@ -591,6 +593,18 @@ theorem inner_mfderiv_eq_inner_mvfderiv
     inner ℝ (mfderiv I 𝓘(ℝ, F) f x v) (mfderiv I 𝓘(ℝ, F) f x w) =
       inner ℝ (mvfderiv I f x v) (mvfderiv I f x w) := by
   simp [inner_tangentSpace_vectorSpace, mvfderiv]
+
+/-- For a map into an inner product space `F`, the differential with values in `F` and the
+differential with values in the tangent space of `F`, with its Riemannian norm, have the same
+operator norm. -/
+theorem norm_mvfderiv_eq_norm_mfderiv
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+    {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+    [RiemannianBundle fun x : M ↦ TangentSpace I x]
+    {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] (f : M → F) (x : M) :
+    ‖mvfderiv I f x‖ = ‖mfderiv I 𝓘(ℝ, F) f x‖ :=
+  ContinuousLinearMap.opNorm_ext _ _ fun v ↦ by simp [norm_tangentSpace_vectorSpace, mvfderiv]
 
 end TauCeti.Manifold
 

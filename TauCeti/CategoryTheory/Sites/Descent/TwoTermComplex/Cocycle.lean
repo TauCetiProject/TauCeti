@@ -70,6 +70,13 @@ def transition (A : Obj.{v} J (quotientGroupoid K) U) ⦃T : C⦄ ⦃i j : A.ι�
 
 variable (A : Obj.{v} J (quotientGroupoid K) U)
 
+/-- The object of the quotient groupoid over the member `A.X i` of the covering family of `A`
+corresponds to the section `sec A i` of `E¹`. -/
+@[simp]
+lemma objEquiv_symm_D_obj (i : A.ι) :
+    (objEquiv (.mk (op (A.X i)))).symm (A.D.obj i) = sec A i :=
+  (rfl)
+
 /-- The descent isomorphisms of `A` are labelled by its transition sections. -/
 @[simp]
 lemma label_D_hom ⦃T : C⦄ ⦃i j : A.ι⦄ (q : T ⟶ U) (a : T ⟶ A.X i) (b : T ⟶ A.X j)
@@ -205,6 +212,23 @@ lemma transition_ofCocycle ⦃T : C⦄ ⦃i j : ι⦄ (a : T ⟶ X i) (b : T ⟶
   quotientGroupoid.label_homMk _ _
 
 end OfCocycle
+
+/-- The section of the object of `h¹/h⁰(K)` given by a section `x` of `E¹` over `U`, on the covering
+family consisting of the identity of `U`, is `x`. -/
+lemma sec_toObjFunctor_obj [HasPullbacks C] [(quotientGroupoid K).IsPrestack J]
+    (x : (K.obj (op U)).right) (i : PUnit) :
+    sec ((Obj.toObjFunctor.{v} J (quotientGroupoid K) U).obj (objEquiv (.mk (op U)) x)) i = x :=
+  (quotientGroupoid.objEquiv_symm_map_obj _ _).trans (by simp)
+
+/-- The transition sections of the object of `h¹/h⁰(K)` given by a section of `E¹` over `U` are
+zero. -/
+lemma transition_toObjFunctor_obj [HasPullbacks C] [(quotientGroupoid K).IsPrestack J]
+    (x : (K.obj (op U)).right) ⦃T : C⦄ ⦃i j : PUnit⦄ (a b : T ⟶ U) (h : a ≫ 𝟙 U = b ≫ 𝟙 U) :
+    transition ((Obj.toObjFunctor.{v} J (quotientGroupoid K) U).obj (objEquiv (.mk (op U)) x))
+      (i := i) (j := j) a b h = 0 := by
+  obtain rfl : a = b := by simpa using h
+  exact transition_self
+    ((Obj.toObjFunctor.{v} J (quotientGroupoid K) U).obj (objEquiv (.mk (op U)) x)) a h
 
 section Hom
 

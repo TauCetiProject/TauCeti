@@ -11,7 +11,9 @@ import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.Bochner.CharFun.Basic
+import TauCeti.Analysis.RCLike.Basic
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.ConvergenceOfTypes
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Map
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Wiener
 
 /-!
@@ -51,11 +53,19 @@ summands with an infinite second moment. If `μ` is only assumed not to be a poi
 `t ≠ 0`. The **doubling inequality**
 `1 - ‖charFun μ (2 * t)‖ ^ 2 ≤ 4 * (1 - ‖charFun μ t‖ ^ 2)` holds for every probability measure
 `μ` on `ℝ`
-(`MeasureTheory.Measure.one_sub_norm_charFun_two_mul_sq_le`).
+(`MeasureTheory.Measure.one_sub_norm_charFun_two_mul_sq_le`). It is the doubling inequality
+`1 - Re φ(2 t) ≤ 4 (1 - Re φ(t))` for the real part of the characteristic function `φ` of a
+probability measure on a real inner product space
+(`MeasureTheory.Measure.one_sub_re_charFun_two_smul_le`), applied to the symmetrized law. Iterated,
+the latter gives `‖1 - φ(2 ^ n t)‖ ^ 2 ≤ 2 * 4 ^ n * ‖1 - φ(t)‖`
+(`MeasureTheory.Measure.norm_one_sub_charFun_two_pow_smul_sq_le`), so probability measures whose
+characteristic functions converge to `1` near the origin have characteristic functions converging
+to `1` everywhere.
 A translation does not change the modulus of the characteristic function
 (`MeasureTheory.Measure.norm_charFun_map_add_const`, and
-`MeasureTheory.Measure.norm_charFun_map_sub_const` for a random variable `X - m`), and on `ℝ` the
-modulus is an even function (`MeasureTheory.Measure.norm_charFun_abs`).
+`MeasureTheory.Measure.norm_charFun_map_sub_const` for a random variable `X - m`), since it only
+multiplies it by a phase (`AEMeasurable.charFun_map_sub_const`), and on `ℝ` the modulus is an even
+function (`MeasureTheory.Measure.norm_charFun_abs`).
 
 ## References
 
@@ -102,10 +112,7 @@ theorem _root_.MeasureTheory.Measure.norm_charFun_map_sub_const {Ω E : Type*}
     · simp
     rw [Measure.map_of_not_aemeasurable_of_ne_zero hX hP,
       Measure.map_of_not_aemeasurable_of_ne_zero hXm hP]
-  have h : (P.map fun ω ↦ X ω - m) = (P.map X).map (· + -m) := by
-    rw [AEMeasurable.map_map_of_aemeasurable (by fun_prop) hX]
-    simp only [Function.comp_def, sub_eq_add_neg]
-  rw [h, Measure.norm_charFun_map_add_const]
+  simp [hX.charFun_map_sub_const, Complex.norm_exp]
 
 /-- The modulus of the characteristic function of a measure on `ℝ` is an even function. -/
 @[simp]
@@ -336,18 +343,57 @@ theorem _root_.Finset.prod_norm_charFun_le_setAverage_exp {ι : Type*} [IsProbab
             (Real.norm_of_nonneg (Real.exp_pos _).le).trans_le
               (s.exp_neg_mul_sum_one_sub_cos_le_one _ (by positivity)))).integrableOn
 
-/-- **The doubling inequality.** For a probability measure `μ` on `ℝ`,
+section Doubling
+
+variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
+  [OpensMeasurableSpace E]
+
+/-- **The doubling inequality** for the real part: `1 - Re φ(2 t) ≤ 4 (1 - Re φ(t))` for the
+characteristic function `φ` of a probability measure on a real inner product space. -/
+theorem _root_.MeasureTheory.Measure.one_sub_re_charFun_two_smul_le (μ : Measure E)
+    [IsProbabilityMeasure μ] (t : E) :
+    1 - (charFun μ ((2 : ℝ) • t)).re ≤ 4 * (1 - (charFun μ t).re) := by
+  have hint (u : E) : Integrable (fun x : E ↦ Real.cos ⟪x, u⟫) μ :=
+    Integrable.of_bound (by fun_prop) 1 (ae_of_all _ fun x ↦ Real.abs_cos_le_one _)
+  have h (u : E) : 1 - (charFun μ u).re = ∫ x, (1 - Real.cos ⟪x, u⟫) ∂μ := by
+    rw [integral_sub (integrable_const _) (hint u), integral_cos_inner_eq_re_charFun]
+    simp
+  rw [h, h, ← integral_const_mul]
+  refine integral_mono ((integrable_const _).sub (hint _))
+    (((integrable_const _).sub (hint t)).const_mul 4) fun x ↦ ?_
+  -- `1 - cos (2 u) = 2 (1 - cos u) (1 + cos u) ≤ 4 (1 - cos u)`
+  simp only [inner_smul_right, Real.cos_two_mul]
+  nlinarith [sq_nonneg (Real.cos ⟪x, t⟫ - 1)]
+
+/-- **Propagation from small frequencies.** For the characteristic function `φ` of a probability
+measure on a real inner product space, `‖1 - φ(2 ^ n t)‖ ^ 2 ≤ 2 * 4 ^ n * ‖1 - φ(t)‖`. -/
+theorem _root_.MeasureTheory.Measure.norm_one_sub_charFun_two_pow_smul_sq_le (μ : Measure E)
+    [IsProbabilityMeasure μ] (n : ℕ) (t : E) :
+    ‖1 - charFun μ ((2 ^ n : ℝ) • t)‖ ^ 2 ≤ 2 * 4 ^ n * ‖1 - charFun μ t‖ := by
+  have hdouble : 1 - (charFun μ ((2 ^ n : ℝ) • t)).re ≤ 4 ^ n * (1 - (charFun μ t).re) := by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      rw [pow_succ', mul_smul, pow_succ', mul_assoc]
+      exact (μ.one_sub_re_charFun_two_smul_le _).trans (by gcongr)
+  calc ‖1 - charFun μ ((2 ^ n : ℝ) • t)‖ ^ 2
+      ≤ 2 * (1 - (charFun μ ((2 ^ n : ℝ) • t)).re) :=
+        RCLike.norm_one_sub_sq_le (norm_charFun_le_one _)
+    _ ≤ 2 * (4 ^ n * (1 - (charFun μ t).re)) := by gcongr
+    _ ≤ 2 * 4 ^ n * ‖1 - charFun μ t‖ := by
+        rw [mul_assoc, norm_sub_rev]
+        gcongr
+        exact RCLike.one_sub_re_le_norm_sub_one (charFun μ t)
+
+end Doubling
+
+/-- **The doubling inequality** for the squared modulus. For a probability measure `μ` on `ℝ`,
 `1 - ‖charFun μ (2 * t)‖ ^ 2 ≤ 4 * (1 - ‖charFun μ t‖ ^ 2)`. -/
 theorem _root_.MeasureTheory.Measure.one_sub_norm_charFun_two_mul_sq_le (μ : Measure ℝ)
     [IsProbabilityMeasure μ] (t : ℝ) :
     1 - ‖charFun μ (2 * t)‖ ^ 2 ≤ 4 * (1 - ‖charFun μ t‖ ^ 2) := by
-  rw [one_sub_norm_charFun_sq_eq_integral, one_sub_norm_charFun_sq_eq_integral,
-    ← integral_const_mul]
-  -- `1 - cos (2 u) = 2 (1 - cos u) (1 + cos u) ≤ 4 (1 - cos u)`.
-  refine integral_mono (integrable_one_sub_cos_mul _) ((integrable_one_sub_cos_mul t).const_mul 4)
-    fun w ↦ ?_
-  have h2 : 2 * t * w = 2 * (t * w) := by ring
-  simp only [h2, Real.cos_two_mul]
-  nlinarith [sq_nonneg (Real.cos (t * w) - 1)]
+  -- apply the doubling inequality for the real part to the symmetrized law
+  simpa only [charFun_map_sub_prod, mul_conj, ofReal_re, normSq_eq_norm_sq, smul_eq_mul] using
+    ((μ.prod μ).map fun p ↦ p.1 - p.2).one_sub_re_charFun_two_smul_le t
 
 end TauCeti

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Convolution
 public import TauCeti.MeasureTheory.Integral.MaximalFunction
 -- Proof-only: `TauCeti.lintegral_eNorm_dilation_mul_le_lintegral_mul_maximalFunction`.
 import TauCeti.MeasureTheory.Integral.MaximalFunction.RadialKernel
@@ -26,6 +27,14 @@ nontangential cone `dist y x ≤ α * ε`:
 
 (`TauCeti.lintegral_eNorm_dilation_mul_le_lintegral_mul_maximalFunction_of_dist_le`),
 where `M f` is the centred maximal function `TauCeti.maximalFunction`.
+
+For a continuous bilinear map `L`, the convolution `k_ε ⋆[L, μ] f` satisfies the corresponding bound
+
+`‖(k_ε ⋆[L, μ] f) y‖ₑ ≤ ‖L‖ₑ * ((∫⁻ z, ρ (max (‖z‖ - α) 0) ∂μ) * M f x)`
+
+(`TauCeti.eNorm_convolution_dilation_le_eNorm_mul_lintegral_mul_maximalFunction_of_dist_le`).
+Here `‖k ·‖ₑ` is assumed `μ`-a.e. measurable, while `f` is arbitrary.
+
 When `ρ 0 ≠ ∞` and `∫⁻ z, ρ ‖z‖ ∂μ ≠ ∞`, finiteness of
 the shifted-profile constant `∫⁻ z, ρ (max (‖z‖ - α) 0) ∂μ` is established in
 `TauCeti.MeasureTheory.Integral.Radial.Shift`.
@@ -34,6 +43,8 @@ the shifted-profile constant `∫⁻ z, ρ (max (‖z‖ - α) 0) ∂μ` is esta
 
 * `TauCeti.lintegral_eNorm_dilation_mul_le_lintegral_mul_maximalFunction_of_dist_le`:
   nontangential `lintegral` bound for dilated kernels in the cone `dist y x ≤ α * ε`.
+* `TauCeti.eNorm_convolution_dilation_le_eNorm_mul_lintegral_mul_maximalFunction_of_dist_le`:
+  the same bound for the convolution of a dilated kernel with an arbitrary function.
 
 ## References
 
@@ -44,7 +55,7 @@ the shifted-profile constant `∫⁻ z, ρ (max (‖z‖ - α) 0) ∂μ` is esta
 public section
 
 open MeasureTheory Metric Set Module
-open scoped ENNReal
+open scoped Convolution ENNReal
 
 namespace TauCeti
 
@@ -107,5 +118,58 @@ theorem lintegral_eNorm_dilation_mul_le_lintegral_mul_maximalFunction_of_dist_le
   rw [hshift]
   exact lintegral_eNorm_dilation_mul_le_lintegral_mul_maximalFunction
     (hρ'_anti.antitoneOn _) hk₀ hf x hε
+
+/-- **Nontangential bound for convolutions with dilated kernels.** Let `L` be a continuous bilinear
+map and let `k` be a kernel such that `z ↦ ‖k z‖ₑ` is `μ`-a.e. measurable. If `ρ` is nonincreasing
+on `[0, ∞)` and `‖k z‖ₑ ≤ ρ ‖z‖` almost everywhere, then for every function `f`, every `ε > 0`,
+every `α : ℝ`, and every `y` with `dist y x ≤ α * ε`,
+
+`‖(k_ε ⋆[L, μ] f) y‖ₑ ≤ ‖L‖ₑ * ((∫⁻ z, ρ (max (‖z‖ - α) 0) ∂μ) * M f x)`,
+
+where `k_ε z = (ε ^ n)⁻¹ • k (ε⁻¹ • z)` and `n = finrank ℝ E`. No measurability of `f` is needed. -/
+theorem eNorm_convolution_dilation_le_eNorm_mul_lintegral_mul_maximalFunction_of_dist_le
+    {𝕜 E' V W : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E'] [NormedSpace ℝ E'] [NormedSpace 𝕜 E']
+    [NormedAddCommGroup V] [NormedSpace 𝕜 V]
+    [NormedAddCommGroup W] [NormedSpace ℝ W] [NormedSpace 𝕜 W]
+    (L : E' →L[𝕜] V →L[𝕜] W) {k : E → E'} {f : E → V} (hρ : AntitoneOn ρ (Ici 0))
+    (hk_meas : AEMeasurable (fun z => ‖k z‖ₑ) μ) (hk : ∀ᵐ z ∂μ, ‖k z‖ₑ ≤ ρ ‖z‖)
+    {x y : E} {α ε : ℝ} (hε : 0 < ε) (hdist : dist y x ≤ α * ε) :
+    ‖((fun z => (ε ^ finrank ℝ E)⁻¹ • k (ε⁻¹ • z)) ⋆[L, μ] f) y‖ₑ ≤
+      ‖L‖ₑ * ((∫⁻ z, ρ (max (‖z‖ - α) 0) ∂μ) * maximalFunction μ f x) := by
+  set kε : E → E' := fun z => (ε ^ finrank ℝ E)⁻¹ • k (ε⁻¹ • z) with hkε_def
+  rw [convolution_def]
+  by_cases hh : AEStronglyMeasurable (fun t => L (kε t) (f (y - t))) μ
+  swap
+  · simp [integral_undef fun h : Integrable _ μ => hh h.aestronglyMeasurable]
+  have hkε : AEMeasurable (fun z => ‖kε z‖ₑ) μ := by
+    simp only [hkε_def, eNorm_smul]
+    exact (hk_meas.comp_quasiMeasurePreserving
+      (Measure.quasiMeasurePreserving_smul μ (inv_ne_zero hε.ne'))).const_mul _
+  -- Replace `‖f ·‖ₑ` by an a.e. measurable minorant that gives the same norm of the integrand.
+  set g : E → ℝ≥0∞ := fun z => ‖L (kε (y - z)) (f z)‖ₑ / (‖L‖ₑ * ‖kε (y - z)‖ₑ) with hg_def
+  have hg_meas : AEMeasurable g μ := by
+    simpa only [Function.comp_def, Pi.div_apply, sub_sub_cancel] using
+      (hh.eNorm.div (hkε.const_mul ‖L‖ₑ)).comp_quasiMeasurePreserving
+        (Measure.measurePreserving_sub_left μ y).quasiMeasurePreserving
+  have hg_le (z : E) : ‖g z‖ₑ ≤ ‖f z‖ₑ := ENNReal.div_le_of_le_mul' (L.le_opENorm₂ _ _)
+  have hg_eq (t : E) : ‖L (kε t) (f (y - t))‖ₑ = ‖L‖ₑ * (‖kε t‖ₑ * ‖g (y - t)‖ₑ) := by
+    rw [eNorm_eq_self, hg_def, ← mul_assoc]
+    simp only [sub_sub_cancel]
+    refine (ENNReal.mul_div_cancel' (fun h0 => ?_) fun htop => ?_).symm
+    · exact le_antisymm ((L.le_opENorm₂ _ _).trans_eq (by rw [h0, zero_mul])) zero_le
+    · exact absurd htop (ENNReal.mul_ne_top eNorm_ne_top eNorm_ne_top)
+  calc ‖∫ t, L (kε t) (f (y - t)) ∂μ‖ₑ
+      ≤ ∫⁻ t, ‖L (kε t) (f (y - t))‖ₑ ∂μ := eNorm_integral_le_lintegral_eNorm _
+    _ = ‖L‖ₑ * ∫⁻ t, ‖kε t‖ₑ * ‖g (y - t)‖ₑ ∂μ := by
+        simp_rw [hg_eq]
+        exact lintegral_const_mul' _ _ eNorm_ne_top
+    _ ≤ ‖L‖ₑ * ((∫⁻ z, ρ (max (‖z‖ - α) 0) ∂μ) * maximalFunction μ g x) := by
+        gcongr
+        exact lintegral_eNorm_dilation_mul_le_lintegral_mul_maximalFunction_of_dist_le
+          hρ hk hg_meas.eNorm hε hdist
+    _ ≤ ‖L‖ₑ * ((∫⁻ z, ρ (max (‖z‖ - α) 0) ∂μ) * maximalFunction μ f x) := by
+        gcongr
+        exact maximalFunction_mono_ae (.of_forall hg_le)
 
 end TauCeti

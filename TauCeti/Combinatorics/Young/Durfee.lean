@@ -22,7 +22,8 @@ The equivalence computes both the area and the difference of the first row and c
 * `YoungDiagram.durfeeSize_eq_card_filter_fst_eq_snd`,
   `YoungDiagram.durfeeSize_eq_card_lt_rowLen`: the Durfee size is the number of diagonal cells,
   and the number of rows `i` of length greater than `i`.
-* `YoungDiagram.durfeeSize_sq_le_card`: the Durfee square fits in the diagram.
+* `YoungDiagram.durfeeSize_sq_le_card`: the Durfee square fits in the diagram, so its side is at
+  most the number of cells (`YoungDiagram.durfeeSize_le_card`).
 * `YoungDiagram.durfeeDissection`: the square and the two bounded diagrams.
 * `YoungDiagram.card_cells_eq_durfeeDissection` and
   `YoungDiagram.rowLen_zero_sub_colLen_zero_eq_durfeeDissection`: transport of the area and rank
@@ -114,6 +115,10 @@ theorem durfeeSize_sq_le_card (μ : YoungDiagram) : μ.durfeeSize ^ 2 ≤ μ.car
     rw [mem_product, mem_range, mem_range] at hc
     exact mk_mem_of_lt_durfeeSize hc.1 hc.2
   simpa [sq] using card_le_card h
+
+/-- The side of the Durfee square is at most the number of cells. -/
+theorem durfeeSize_le_card (μ : YoungDiagram) : μ.durfeeSize ≤ μ.card :=
+  (Nat.le_self_pow two_ne_zero _).trans μ.durfeeSize_sq_le_card
 
 private def rowShift (d : ℕ) : (ℕ × ℕ) ↪ (ℕ × ℕ) :=
   ⟨fun c ↦ (d + c.1, c.2), by

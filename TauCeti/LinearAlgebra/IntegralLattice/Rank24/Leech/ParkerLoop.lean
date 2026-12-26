@@ -8,6 +8,7 @@ module
 public import TauCeti.InformationTheory.Coding.Binary.Golay.ParkerLoop
 public import TauCeti.InformationTheory.Coding.DotProductDual
 public import TauCeti.LinearAlgebra.IntegralLattice.Rank24.Leech.Arf
+public import TauCeti.LinearAlgebra.IntegralLattice.Rank24.Leech.Frame
 public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Basic
 public import Mathlib.GroupTheory.GroupExtension.Defs
 import TauCeti.GroupTheory.SpecificGroups.Heisenberg.CentralExtension
@@ -63,6 +64,13 @@ homomorphism of Conway, Theorem 2, which uses `(2 on d, 0 elsewhere)` for every 
   Golay cocode embeds in `Λ / 2Λ` as a totally singular subspace.
 * `TauCeti.mk_leechGolayVector_add`: the classes of the `λ_d` are additive up to the image of the
   associator form of the Golay code.
+* `TauCeti.mk_leechGolayVector_eq_leechFrameClass`,
+  `TauCeti.BinaryGolay.leechModTwoHom_ofLoop_eq_leechFrameClass`: the class of `λ_Ω`, for the
+  all-ones codeword `Ω`, is the frame class of `Λ / 2Λ`, so the elements `x_{±Ω}` of `Q_x` map to
+  the frame class.
+* `TauCeti.mk_eq_mk_leechGolayVector_add_of_forall_apply_eq_ite`,
+  `TauCeti.mk_eq_mk_leechCoordinateVector_add_of_forall_apply_eq_ite`: the classes of the vectors
+  obtained from `λ_e` and `λ_i` by negating the coordinates in a Golay codeword `d`.
 * `TauCeti.BinaryGolay.ker_leechModTwoHom` and `TauCeti.BinaryGolay.leechModTwoHom_surjective`:
   the homomorphism is onto, and its kernel is the centre `{1, x_{-1}}`.
 * `TauCeti.BinaryGolay.ker_leechModTwoAutHom`: the automorphisms of `Q_x` acting trivially on
@@ -71,6 +79,8 @@ homomorphism of Conway, Theorem 2, which uses `(2 on d, 0 elsewhere)` for every 
   `x_{-1} ^ q(v)` for the quadratic form `q` of `Λ / 2Λ` and the image `v` of `x`.
 * `TauCeti.BinaryGolay.mul_eq_ofLoop_ofSign_polar_mul_swap`: the commutator of `x` and `y` is
   `x_{-1} ^ b(v, w)` for the polar form `b` of `q` and the images `v`, `w` of `x`, `y`.
+* `TauCeti.BinaryGolay.commute_iff_polar_reduceModTwo_leechModTwoHom_eq_zero`: so `x` and `y`
+  commute exactly when `b(v, w) = 0`.
 * `TauCeti.BinaryGolay.exists_mulAut_leechModTwoHom_eq_iff_mem_orthogonalGroup`: a linear
   automorphism of `Λ / 2Λ` is induced by an automorphism of `Q_x` exactly when it preserves `q`.
 
@@ -439,6 +449,17 @@ theorem leechCocodeMap_injective : Function.Injective leechCocodeMap := by
   rw [← polar_reduceModTwo_mk_leechGolayVector_leechCocodeMap, hχ, LinearMap.zero_apply]
   exact QuadraticMap.polar_zero_right _ _
 
+/-- The image of the associator form of two Golay codewords, the linear form
+`f ↦ |d ∩ e ∩ f| mod 2`, is the class of the sum of the vectors `λ_i` over the intersection of
+their supports. -/
+private theorem leechCocodeMap_associatorForm_eq_mk (d e : BinaryGolay.code) :
+    leechCocodeMap (associatorForm BinaryGolay.code d e) = Submodule.Quotient.mk
+      (∑ i, (((d : Fin 24 → ZMod 2) * (e : Fin 24 → ZMod 2)) i).val • leechCoordinateVector i) := by
+  have hform : associatorForm BinaryGolay.code d e = Submodule.dotProductDual BinaryGolay.code
+      ((d : Fin 24 → ZMod 2) * (e : Fin 24 → ZMod 2)) :=
+    LinearMap.ext fun f ↦ by rw [associatorForm_apply, Submodule.dotProductDual_apply]
+  rw [hform, leechCocodeMap_dotProductDual_eq_coordinateMap, coordinateMap_eq_mk]
+
 /-- **The classes of the vectors `λ_d` are additive up to the Golay cocode**: the class of
 `λ_{d + e}` in `Λ / 2Λ` is the sum of the classes of `λ_d` and `λ_e` and of the image of the
 linear form `f ↦ |d ∩ e ∩ f| mod 2`, the associator form of the Golay code. -/
@@ -446,9 +467,6 @@ theorem mk_leechGolayVector_add (d e : BinaryGolay.code) :
     (Submodule.Quotient.mk (leechGolayVector (d + e)) : QuotSMulTop (2 : ℤ) leechLattice) =
       Submodule.Quotient.mk (leechGolayVector d) + Submodule.Quotient.mk (leechGolayVector e) +
         leechCocodeMap (associatorForm BinaryGolay.code d e) := by
-  have hform : associatorForm BinaryGolay.code d e = Submodule.dotProductDual BinaryGolay.code
-      ((d : Fin 24 → ZMod 2) * (e : Fin 24 → ZMod 2)) :=
-    LinearMap.ext fun f ↦ by rw [associatorForm_apply, Submodule.dotProductDual_apply]
   obtain ⟨a, ha, ha'⟩ := exists_hammingNorm_eq_four_mul d
   obtain ⟨b, hb, hb'⟩ := exists_hammingNorm_eq_four_mul e
   obtain ⟨c, hc, hc'⟩ := exists_hammingNorm_eq_four_mul (d + e)
@@ -464,8 +482,8 @@ theorem mk_leechGolayVector_add (d e : BinaryGolay.code) :
       hammingNorm ((d : Fin 24 → ZMod 2) * (e : Fin 24 → ZMod 2)) = 2 * m ∧ a + b = c + m :=
     ⟨a + b - c, by omega, by omega⟩
   have habc' : (a : ℚ) + b = c + m := mod_cast habc
-  rw [hform, leechCocodeMap_dotProductDual_eq_coordinateMap, coordinateMap_eq_mk,
-    ← Submodule.Quotient.mk_add, ← Submodule.Quotient.mk_add]
+  rw [leechCocodeMap_associatorForm_eq_mk, ← Submodule.Quotient.mk_add,
+    ← Submodule.Quotient.mk_add]
   -- The two sides differ by twice the constant vector `-m (1, …, 1)`.
   refine mk_eq_mk_of_sub_eq (fun _ ↦ -(m : ℤ)) ?_ ?_ fun k ↦ ?_
   · exact intCast_mem_code_of_eq_add BinaryGolay.code.zero_mem (-(m : ZMod 2)) _ fun k ↦ by simp
@@ -498,6 +516,126 @@ theorem polar_reduceModTwo_mk_leechGolayVector (d e : BinaryGolay.code) :
   simp only [reduceModTwo_mk_leechGolayVector,
     isDoublyEven_code.natCast_hammingNorm_add_div_four d.property e.property]
   linear_combination CharTwo.add_self_eq_zero ((d : Fin 24 → ZMod 2) ⬝ᵥ (e : Fin 24 → ZMod 2))
+
+/-! ### The frame class and sign changes on Golay codewords -/
+
+/-- The all-ones vector `4 e₀ + 2 λ₀` lies in the Leech lattice, and its class in `Λ / 2Λ` is the
+frame class. -/
+private theorem exists_forall_apply_eq_one_and_mk_eq_leechFrameClass :
+    ∃ u : leechLattice, (∀ k, (u : Fin 24 → ℚ) k = 1) ∧
+      (Submodule.Quotient.mk u : QuotSMulTop (2 : ℤ) leechLattice) = leechFrameClass := by
+  refine ⟨leechFrameVector 0 + (leechCoordinateVector 0 + leechCoordinateVector 0),
+    fun k ↦ ?_, ?_⟩
+  · simp only [Submodule.coe_add, Pi.add_apply, coe_leechFrameVector, Pi.single_apply,
+      leechCoordinateVector_apply]
+    split_ifs <;> norm_num
+  · simp [ZModModule.add_self]
+
+/-- **The class of `λ_Ω` is the frame class**: for the all-ones codeword `Ω` of the extended
+binary Golay code, the vector `λ_Ω = (7, …, 7)` is congruent modulo `2Λ` to the frame vector
+`4 e₀`, because it differs from the all-ones vector `4 e₀ + 2 λ₀` by twice the constant vector
+`(3, …, 3)` of the Leech lattice. -/
+theorem mk_leechGolayVector_eq_leechFrameClass {d : BinaryGolay.code}
+    (hd : (d : Fin 24 → ZMod 2) = 1) :
+    (Submodule.Quotient.mk (leechGolayVector d) : QuotSMulTop (2 : ℤ) leechLattice) =
+      leechFrameClass := by
+  obtain ⟨u, hu, hmk⟩ := exists_forall_apply_eq_one_and_mk_eq_leechFrameClass
+  rw [← hmk]
+  refine mk_eq_mk_of_sub_eq (fun _ ↦ 3) ?_ (by decide) fun k ↦ ?_
+  · convert one_mem_of_isSelfDual BinaryGolay.isSelfDual_code using 1
+    exact funext fun _ ↦ (by decide : ((3 : ℤ) : ZMod 2) = 1)
+  · have hn : hammingNorm (1 : Fin 24 → ZMod 2) = 24 := by simp [hammingNorm]
+    rw [leechGolayVector_apply, hd, hn, hu]
+    norm_num [ZMod.val_one]
+
+open Finset in
+/-- **The sign change of `λ_e` on a Golay codeword `d`, modulo `2Λ`**: a vector of the Leech
+lattice whose coordinates are those of `λ_e`, negated on the support of `d`, is congruent modulo
+`2Λ` to `λ_e` plus the image of the linear form `f ↦ |d ∩ e ∩ f| mod 2` plus `|d ∩ e| / 2` times
+the frame class. -/
+theorem mk_eq_mk_leechGolayVector_add_of_forall_apply_eq_ite (d e : BinaryGolay.code)
+    {y : leechLattice}
+    (hy : ∀ k, (y : Fin 24 → ℚ) k = if (d : Fin 24 → ZMod 2) k = 0 then
+      (leechGolayVector e : Fin 24 → ℚ) k else -(leechGolayVector e : Fin 24 → ℚ) k) :
+    (Submodule.Quotient.mk y : QuotSMulTop (2 : ℤ) leechLattice) =
+      Submodule.Quotient.mk (leechGolayVector e) +
+        leechCocodeMap (associatorForm BinaryGolay.code d e) +
+        ((#{i | (d : Fin 24 → ZMod 2) i ≠ 0 ∧ (e : Fin 24 → ZMod 2) i ≠ 0} / 2 : ℕ) : ZMod 2) •
+          leechFrameClass := by
+  obtain ⟨u, hu, hmk⟩ := exists_forall_apply_eq_one_and_mk_eq_leechFrameClass
+  obtain ⟨a, ha, -⟩ := exists_hammingNorm_eq_four_mul d
+  obtain ⟨n, -, hn'⟩ := exists_hammingNorm_eq_four_mul e
+  -- The supports of `d` and `e` meet in `2 m` coordinates, because the Golay code is
+  -- self-orthogonal.
+  obtain ⟨m, hm⟩ : 2 ∣ #{i | (d : Fin 24 → ZMod 2) i ≠ 0 ∧ (e : Fin 24 → ZMod 2) i ≠ 0} := by
+    rw [← ZMod.natCast_eq_zero_iff, ← dotProduct_eq_card_support_inter]
+    exact Submodule.isSelfOrthogonal_iff.mp isDoublyEven_code.isSelfOrthogonal d d.property
+      e e.property
+  have hmul : hammingNorm ((d : Fin 24 → ZMod 2) * (e : Fin 24 → ZMod 2)) = 2 * m := by
+    rw [← hm]
+    simp [hammingNorm]
+  -- The right-hand side is the class of `λ_e`, plus the sum of the `λ_i` over the intersection
+  -- of the supports, plus `m (1, …, 1)`.
+  suffices h : (Submodule.Quotient.mk y : QuotSMulTop (2 : ℤ) leechLattice) =
+      Submodule.Quotient.mk (leechGolayVector e + ∑ i, (((d : Fin 24 → ZMod 2) *
+        (e : Fin 24 → ZMod 2)) i).val • leechCoordinateVector i + m • u) by
+    simp [h, leechCocodeMap_associatorForm_eq_mk, hm, ← hmk, Nat.cast_smul_eq_nsmul]
+  -- The two vectors differ by twice the integer vector `-(m (1, …, 1) + (|e| / 4) d)`.
+  refine mk_eq_mk_of_sub_eq (fun k ↦ -((m : ℤ) + n * ((d : Fin 24 → ZMod 2) k).val)) ?_ ?_
+    fun k ↦ ?_
+  · exact intCast_mem_code_of_eq_add (BinaryGolay.code.smul_mem (n : ZMod 2) d.property) m _
+      fun k ↦ by simp [CharTwo.neg_eq, add_comm]
+  · simp only [Finset.sum_neg_distrib, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ,
+      Fintype.card_fin, ← Finset.mul_sum, ← Nat.cast_sum, sum_val_eq_hammingNorm, ha,
+      nsmul_eq_mul]
+    exact ⟨-(6 * (m : ℤ) + n * a), by push_cast; ring⟩
+  · rw [hy]
+    simp only [Submodule.coe_add, Pi.add_apply, leechGolayVector_apply, hn',
+      sum_val_smul_leechCoordinateVector_apply, hmul, Submodule.coe_smul_of_tower, Pi.smul_apply,
+      hu]
+    rcases ((d : Fin 24 → ZMod 2) k).eq_zero_or_eq_one with h | h <;>
+      rcases ((e : Fin 24 → ZMod 2) k).eq_zero_or_eq_one with h' | h' <;>
+      simp [h, h', ZMod.val_one] <;> ring
+
+/-- **The sign change of `λ_i` on a Golay codeword `d`, modulo `2Λ`**: a vector of the Leech
+lattice whose coordinates are those of `λ_i`, negated on the support of `d`, is congruent modulo
+`2Λ` to `λ_i + λ_d`, plus the frame class if exactly one of the conditions `i ∈ d` and
+`|d| / 4` odd holds. -/
+theorem mk_eq_mk_leechCoordinateVector_add_of_forall_apply_eq_ite (d : BinaryGolay.code)
+    (i : Fin 24) {y : leechLattice}
+    (hy : ∀ k, (y : Fin 24 → ℚ) k = if (d : Fin 24 → ZMod 2) k = 0 then
+      (leechCoordinateVector i : Fin 24 → ℚ) k else -(leechCoordinateVector i : Fin 24 → ℚ) k) :
+    (Submodule.Quotient.mk y : QuotSMulTop (2 : ℤ) leechLattice) =
+      Submodule.Quotient.mk (leechCoordinateVector i) +
+        Submodule.Quotient.mk (leechGolayVector d) +
+        ((d : Fin 24 → ZMod 2) i + ((hammingNorm (d : Fin 24 → ZMod 2) / 4 : ℕ) : ZMod 2)) •
+          leechFrameClass := by
+  obtain ⟨u, hu, hmk⟩ := exists_forall_apply_eq_one_and_mk_eq_leechFrameClass
+  -- The vector is `λ_i - λ_d + (|d| / 4) (1, …, 1)`, plus `4 eᵢ` if `i` is in `d`.
+  have hyeq : y = leechCoordinateVector i - leechGolayVector d +
+      (hammingNorm (d : Fin 24 → ZMod 2) / 4) • u +
+        ((d : Fin 24 → ZMod 2) i).val • leechFrameVector i := by
+    refine Subtype.ext (funext fun k ↦ ?_)
+    rw [hy]
+    simp only [Submodule.coe_add, Submodule.coe_sub, Pi.add_apply, Pi.sub_apply,
+      leechGolayVector_apply, leechCoordinateVector_apply, Submodule.coe_smul_of_tower,
+      Pi.smul_apply, hu, coe_leechFrameVector, Pi.single_apply]
+    obtain rfl | hk := eq_or_ne k i
+    · rcases ((d : Fin 24 → ZMod 2) k).eq_zero_or_eq_one with h | h
+      · simp [h]
+      · simp [h, ZMod.val_one]
+        ring
+    · rcases ((d : Fin 24 → ZMod 2) k).eq_zero_or_eq_one with h | h
+      · simp [h, hk]
+      · simp [h, hk, ZMod.val_one]
+        ring
+  have hval : ((d : Fin 24 → ZMod 2) i).val • leechFrameClass =
+      (d : Fin 24 → ZMod 2) i • leechFrameClass := by
+    rw [← Nat.cast_smul_eq_nsmul (ZMod 2), ZMod.natCast_zmod_val]
+  simp only [hyeq, Submodule.Quotient.mk_add, Submodule.Quotient.mk_sub,
+    Submodule.Quotient.mk_smul, hmk, mk_leechFrameVector, hval, ZModModule.sub_eq_add, add_smul,
+    Nat.cast_smul_eq_nsmul]
+  abel
 
 namespace BinaryGolay
 
@@ -545,6 +683,13 @@ theorem leechModTwoHom_ofLoop (x : CodeLoop θ) :
     leechModTwoHom θ (DiagonalExtension.ofLoop x) =
       .ofAdd (Submodule.Quotient.mk (leechGolayVector x.word)) := by
   simp [leechModTwoHom_apply]
+
+/-- **The image of `x_Ω` in `Λ / 2Λ` is the frame class**: an element `x_d` of `Q_x` above the
+all-ones codeword `Ω` maps to the class of the frame vectors `±4 eᵢ`. -/
+theorem leechModTwoHom_ofLoop_eq_leechFrameClass {x : CodeLoop θ}
+    (hx : (x.word : Fin 24 → ZMod 2) = 1) :
+    leechModTwoHom θ (DiagonalExtension.ofLoop x) = .ofAdd leechFrameClass := by
+  rw [leechModTwoHom_ofLoop, mk_leechGolayVector_eq_leechFrameClass hx]
 
 /-- The image of `x_δ` in `Λ / 2Λ` is the image of `δ` under `TauCeti.leechCocodeMap`. -/
 @[simp]
@@ -672,6 +817,16 @@ theorem mul_eq_ofLoop_ofSign_polar_mul_swap (x y : DiagonalExtension θ) :
       (QuadraticMap.polar (leechLattice.quadraticForm isEven_leechLattice).reduceModTwo
         (leechModTwoHom θ x).toAdd (leechModTwoHom θ y).toAdd)) * (y * x) := by
   rw [polar_reduceModTwo_leechModTwoHom, ← DiagonalExtension.mul_eq_ofLoop_ofSign_mul_swap]
+
+/-- **Two elements of `Q_x` commute exactly when their images in `Λ / 2Λ` are orthogonal** for
+the inner product modulo two. -/
+theorem commute_iff_polar_reduceModTwo_leechModTwoHom_eq_zero (x y : DiagonalExtension θ) :
+    Commute x y ↔
+      QuadraticMap.polar (leechLattice.quadraticForm isEven_leechLattice).reduceModTwo
+        (leechModTwoHom θ x).toAdd (leechModTwoHom θ y).toAdd = 0 := by
+  rw [commute_iff_eq, mul_eq_ofLoop_ofSign_polar_mul_swap θ x y, mul_eq_right]
+  exact (DiagonalExtension.ofLoop_injective.eq_iff' DiagonalExtension.ofLoop_one).trans
+    (ofSign_injective.eq_iff' ofSign_zero)
 
 /-! ### `Q_x` as an extension of `Λ / 2Λ`, and its automorphisms -/
 

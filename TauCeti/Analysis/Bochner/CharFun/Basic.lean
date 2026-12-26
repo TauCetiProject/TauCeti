@@ -6,12 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
+import TauCeti.MeasureTheory.Function.L1Space.CenteredMoment
+import TauCeti.MeasureTheory.Group.Convolution.LIntegral
 
 /-!
 # Characteristic functions: kernel integrability, linearity, vanishing and continuity
 
 The complex exponential kernel of a characteristic function is integrable against every finite
-measure (`TauCeti.integrable_exp_inner_mul_I`), and its conjugate is the kernel at the opposite
+measure (`TauCeti.integrable_exp_inner_mul_I`, and `TauCeti.integrable_exp_mul_mul_I` for the kernel
+`exp (t x i)` on the real line), and its conjugate is the kernel at the opposite
 frequency (`TauCeti.conj_exp_inner_mul_I`), so a kernel times the conjugate of another is the
 kernel at the difference of the frequencies (`TauCeti.exp_mul_conj_exp_inner`). The
 characteristic function of a measure that is not finite is zero
@@ -21,12 +24,16 @@ space). The characteristic function is linear in the measure:
 it scales with the measure (`TauCeti.charFun_smul_measure`,
 `TauCeti.charFun_smul_nnreal_measure`) and is additive on finite measures
 (`TauCeti.charFun_add_measure`), so the characteristic function of a mixture is the mixture of
-the characteristic functions. On a real inner product space whose open sets are measurable
-(`[OpensMeasurableSpace E]`), the characteristic function of every measure is continuous
-(`TauCeti.continuous_charFun_of_opensMeasurableSpace`), so the product of one characteristic
-function with the conjugate of another, and the squared distance between two characteristic
-functions, are integrable against every finite measure
-(`TauCeti.integrable_charFun_mul_conj_charFun`, `TauCeti.integrable_norm_charFun_sub_sq`).
+the characteristic functions. The characteristic function of a convolution `μ ∗ ν` is the product
+of the characteristic functions, for arbitrary measures `μ` and `ν`
+(`MeasureTheory.Measure.charFun_conv`). On a real inner product space whose open sets are
+measurable (`[OpensMeasurableSpace E]`), the characteristic function of every measure is
+continuous (`TauCeti.continuous_charFun_of_opensMeasurableSpace`), so the product of one
+characteristic function with the conjugate of another, and the squared distance between two
+characteristic functions, are integrable against every finite measure
+(`TauCeti.integrable_charFun_mul_conj_charFun`, `TauCeti.integrable_norm_charFun_sub_sq`), and a
+characteristic function `φ` is integrable against a locally finite measure as soon as
+`t ↦ ‖t‖ * ‖φ t‖` is (`MeasureTheory.Integrable.integrable_charFun_of_norm_mul`).
 There, the integral of `cos ⟪x, t⟫` against a finite measure is the real part of its
 characteristic function at `t` (`TauCeti.integral_cos_inner_eq_re_charFun`). On the real line,
 this reads `∫ x, cos (t * x) ∂μ = Re (charFun μ t)` (`TauCeti.integral_cos_mul_eq_re_charFun`),
@@ -157,6 +164,16 @@ theorem continuous_charFun_of_opensMeasurableSpace : Continuous (charFun μ) := 
   · rw [charFun_of_not_isFiniteMeasure hμ]
     exact continuous_zero
 
+/-- A characteristic function `φ` is integrable against a locally finite measure `ρ` as soon as
+`t ↦ ‖t‖ * ‖φ t‖` is: it is continuous, so integrable near the origin. The measure `μ` with
+characteristic function `φ` need not be finite. -/
+theorem _root_.MeasureTheory.Integrable.integrable_charFun_of_norm_mul {ρ : Measure E}
+    [IsLocallyFiniteMeasure ρ] (h : Integrable (fun t ↦ ‖t‖ * ‖charFun μ t‖) ρ) :
+    Integrable (charFun μ) ρ :=
+  have hφ : Continuous (charFun μ) := continuous_charFun_of_opensMeasurableSpace
+  (hφ.locallyIntegrable 0).integrable_of_integrable_dist_mul_norm hφ.aestronglyMeasurable
+    (by simpa using h)
+
 /-- The product of a characteristic function with the conjugate of another is integrable against
 every finite measure: it is continuous and bounded by `μ(E) ν(E)`. Neither `μ` nor `ν` needs to
 be finite. -/
@@ -189,6 +206,38 @@ theorem integrable_exp_inner_mul_I (a : E) :
     Integrable (fun y => exp (⟪y, a⟫ * I)) μ :=
   ((innerProbChar a).integrable μ).congr (.of_forall (innerProbChar_apply a))
 
+omit [IsFiniteMeasure μ] in
+/-- The characteristic function of a convolution is the product of the characteristic functions,
+for arbitrary measures. Mathlib's `MeasureTheory.charFun_conv` asks for two finite measures on a
+normed, second-countable Borel space; here the space need only be seminormed, with measurable
+addition and measurable open sets. If one of the measures is not finite, both sides are zero. -/
+@[simp]
+protected theorem _root_.MeasureTheory.Measure.charFun_conv [MeasurableAdd₂ E] (μ ν : Measure E)
+    (t : E) : charFun (μ ∗ ν) t = charFun μ t * charFun ν t := by
+  by_cases hν : SFinite ν
+  swap
+  · have hν' : ¬ IsFiniteMeasure ν := fun _ ↦ hν inferInstance
+    simp [Measure.conv_eq_zero_of_not_sfinite_right μ hν, charFun_of_not_isFiniteMeasure hν']
+  by_cases hfin : IsFiniteMeasure μ ∧ IsFiniteMeasure ν
+  · obtain ⟨_, _⟩ := hfin
+    simp only [charFun_apply]
+    rw [integral_conv (integrable_exp_inner_mul_I t)]
+    simp only [inner_add_left, ofReal_add, add_mul, Complex.exp_add, integral_const_mul,
+      integral_mul_const]
+  rcases eq_or_ne μ 0 with rfl | hμ₀
+  · simp
+  rcases eq_or_ne ν 0 with rfl | hν₀
+  · simp
+  -- Both measures are nonzero and one of them is infinite, so the convolution is infinite.
+  have hconv : ¬ IsFiniteMeasure (μ ∗ ν) := by
+    rw [not_and_or, not_isFiniteMeasure_iff, not_isFiniteMeasure_iff] at hfin
+    rw [not_isFiniteMeasure_iff, Measure.conv_apply_univ]
+    rcases hfin with h | h
+    · rw [h, ENNReal.top_mul (Measure.measure_univ_ne_zero.2 hν₀)]
+    · rw [h, ENNReal.mul_top (Measure.measure_univ_ne_zero.2 hμ₀)]
+  rw [charFun_of_not_isFiniteMeasure hconv]
+  rcases not_and_or.1 hfin with h | h <;> simp [charFun_of_not_isFiniteMeasure h]
+
 /-- The characteristic function is additive in the measure: the characteristic function of the
 sum of two finite measures is the sum of their characteristic functions. -/
 @[simp]
@@ -217,6 +266,11 @@ theorem _root_.MeasureTheory.Measure.charFun_mul_exp_neg_eq_charFun_map_add_cons
   simp
 
 variable {μ : Measure ℝ} [IsFiniteMeasure μ]
+
+/-- The characteristic-function kernel `x ↦ exp (t x i)` on `ℝ` is integrable against every finite
+measure: the real-line form of `TauCeti.integrable_exp_inner_mul_I`. -/
+theorem integrable_exp_mul_mul_I (t : ℝ) : Integrable (fun x : ℝ ↦ cexp (t * x * I)) μ := by
+  simpa [mul_comm] using integrable_exp_inner_mul_I (μ := μ) t
 
 /-- The integral of `cos (t * x)` against a finite measure `μ` on `ℝ` is the real part of the
 characteristic function of `μ` at `t`. -/
