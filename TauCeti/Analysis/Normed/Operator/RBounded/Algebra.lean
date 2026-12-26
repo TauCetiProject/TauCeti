@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Pointwise.Set.Scalar
 public import TauCeti.Analysis.Normed.Operator.RBounded.Basic
 public import TauCeti.Probability.RandomSums.Norm.Sign
+import TauCeti.Probability.RandomSums.Norm.Map
 
 /-!
 # Algebra of operator-family bounds
@@ -19,6 +20,9 @@ family `S` of bounded operators, with output moment `p` and input moment `q`.
   the two bounds, for every coefficient law and `1 ≤ p`.
 * `TauCeti.RBounded.familyBound_smul`: scaling a family by `c` multiplies its bound by `‖c‖ₑ`,
   for every coefficient law and pair of moments.
+* `TauCeti.RBounded.familyBound_image_comp_right_le`: composing every member on the right with a
+  fixed operator `L` multiplies the bound by at most `‖L‖ₑ`, for every coefficient law and pair
+  of moments.
 * `TauCeti.RBounded.familyBound_union_le`: over `ℝ` or `ℂ`, a union has bound at most the sum of
   the two bounds, for a σ-finite coefficient law invariant under negation and `1 ≤ p`.
 * `TauCeti.RBounded.lawNorm_le_familyBound_mul_of_memLp`: for a probability law invariant under
@@ -98,6 +102,28 @@ theorem familyBound_smul (c : 𝕜) :
   have h := familyBound_smul_le (ν := ν) (p := p) (q := q) (S := c • S) c⁻¹
   rw [smul_smul, inv_mul_cancel₀ hc, one_smul, eNorm_inv hc] at h
   exact (ENNReal.mul_le_iff_le_inv (eNorm_ne_zero.2 hc) eNorm_ne_top).2 h
+
+/-- Composing every operator of a family on the right with a fixed bounded operator `L`
+multiplies its bound by at most `‖L‖ₑ`, for every coefficient law and pair of moments, including
+infinite bounds. In particular a contraction does not increase the bound. -/
+theorem familyBound_image_comp_right_le [OpensMeasurableSpace 𝕜] [SecondCountableTopology 𝕜]
+    {W : Type*} [NormedAddCommGroup W] [NormedSpace 𝕜 W] (L : W →L[𝕜] X) :
+    familyBound ν p q ((fun T ↦ T ∘L L) '' S) ≤ ‖L‖ₑ * familyBound ν p q S := by
+  rw [familyBound_def]
+  refine iSup_le fun k ↦ iSup_le fun F ↦ iSup_le fun hF ↦ iSup_le fun x ↦ ?_
+  choose T hT hTF using hF
+  obtain rfl : (fun i ↦ T i ∘L L) = F := funext hTF
+  rcases eq_or_ne L 0 with rfl | hL
+  · simp [← Pi.zero_def]
+  have hL0 : ‖L‖ₑ ≠ 0 := by simp [hL]
+  have hin : lawNorm ν q (fun i ↦ L (x i)) ≤ ‖L‖ₑ * lawNorm ν q x := by
+    simpa using L.toLinearMap.lawNorm_comp_le (ν := ν) (s := q) L.le_opNorm x
+  calc
+    _ = ‖L‖ₑ * (lawNorm ν p (fun i ↦ T i (L (x i))) / (‖L‖ₑ * lawNorm ν q x)) := by
+      rw [← mul_div_assoc, ENNReal.mul_div_mul_left _ _ hL0 eNorm_ne_top]
+      simp only [ContinuousLinearMap.comp_apply]
+    _ ≤ ‖L‖ₑ * (lawNorm ν p (fun i ↦ T i (L (x i))) / lawNorm ν q fun i ↦ L (x i)) := by gcongr
+    _ ≤ _ := by gcongr; exact div_le_familyBound hT _
 
 end NontriviallyNormedField
 
