@@ -29,7 +29,10 @@ the grid restriction of `F(t, ·)`.
 * `friedrichsStep h k a b g v = P v + k (g − b v)` is one step `Q` of the scheme;
 * `friedrichsIter h k a b g u₀ m` is the iterate `u^m`, with `u⁰ = u₀` and
   `u^{m+1} = Q_{t_m} u^m`, using the coefficients `a m`, `b m` and the source `g m` at step `m`.
-  It is linear in the pair `(g, u₀)` (`friedrichsIterₗ`);
+  It is linear in the pair `(g, u₀)` (`friedrichsIterₗ`). For `k = μ h` one step reads
+  `u^{m+1}(j) − u^m(j) = k [(2nμ)⁻¹ Σᵢ (D₊ᵢu^m(j) − D₊ᵢu^m(j − eᵢ))
+    − Σᵢ aᵢ ½ (D₊ᵢu^m(j) + D₊ᵢu^m(j − eᵢ)) − b u^m(j) + g^m(j)]`
+  in forward difference quotients only (`friedrichsIter_succ_apply_sub`);
 * support: if `u₀` and every `g l` vanish outside the box `|jᵢ| ≤ J`, then `u^m` vanishes
   outside the box `|jᵢ| ≤ J + m` (`abs_le_of_mem_support_friedrichsIter`); at the grid points
   this is the numerical domain of dependence `‖x_j‖_∞ ≤ R + m h`
@@ -202,6 +205,39 @@ noncomputable def friedrichsIterₗ (m : ℕ) : ((ℕ → State n N) × State n 
 @[simp] theorem friedrichsIterₗ_apply (m : ℕ) (g : ℕ → State n N) (u₀ : State n N) :
     friedrichsIterₗ h k a b m (g, u₀) = friedrichsIter h k a b g u₀ m := by
   rw [friedrichsIterₗ, LinearMap.coe_mk, AddHom.coe_mk]
+
+/-- **One step of Friedrichs' scheme at a lattice point**, for `n ≥ 1`, `h ≠ 0` and `k = μ h`,
+`μ ≠ 0`, in terms of forward difference quotients:
+`u^{m+1}(j) − u^m(j) = k [(2nμ)⁻¹ ∑ᵢ (D₊ᵢu^m(j) − D₊ᵢu^m(j − eᵢ))
+  − ∑ᵢ aᵢ ½ (D₊ᵢu^m(j) + D₊ᵢu^m(j − eᵢ)) − b u^m(j) + g^m(j)]`. -/
+theorem friedrichsIter_succ_apply_sub (hn : n ≠ 0) {h μ : ℝ} (hh : h ≠ 0) (hμ : μ ≠ 0)
+    (a : ℕ → Fin n → (Fin n → ℤ) → Matrix (Fin N) (Fin N) ℝ)
+    (b : ℕ → (Fin n → ℤ) → Matrix (Fin N) (Fin N) ℝ) (g : ℕ → State n N) (v₀ : State n N)
+    (m : ℕ) (j : Fin n → ℤ) :
+    friedrichsIter h (μ * h) a b g v₀ (m + 1) j - friedrichsIter h (μ * h) a b g v₀ m j =
+      (μ * h) • ((2 * n * μ)⁻¹ • ∑ i, (fwdQuotFun h (Pi.single i 1)
+          ⇑(friedrichsIter h (μ * h) a b g v₀ m) j - fwdQuotFun h (Pi.single i 1)
+          ⇑(friedrichsIter h (μ * h) a b g v₀ m) (j - Pi.single i 1)) -
+        ∑ i, a m i j *ᵥ ((1 / 2 : ℝ) • (fwdQuotFun h (Pi.single i 1)
+          ⇑(friedrichsIter h (μ * h) a b g v₀ m) j + fwdQuotFun h (Pi.single i 1)
+          ⇑(friedrichsIter h (μ * h) a b g v₀ m) (j - Pi.single i 1))) -
+        b m j *ᵥ friedrichsIter h (μ * h) a b g v₀ m j + g m j) := by
+  rw [friedrichsIter_succ, friedrichsStep_def, friedrichsOp_eq hn hh]
+  set v := friedrichsIter h (μ * h) a b g v₀ m
+  have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn
+  -- `D₊ᵢD₋ᵢv(j) = h⁻¹ (D₊ᵢv(j) − D₊ᵢv(j − eᵢ))` and `D₀ᵢv(j) = ½ (D₊ᵢv(j) + D₊ᵢv(j − eᵢ))`.
+  have hD (i : Fin n) : fwdQuot h (Pi.single i 1) (bwdQuot h (Pi.single i 1) v) j = h⁻¹ •
+      (fwdQuotFun h (Pi.single i 1) v j - fwdQuotFun h (Pi.single i 1) v (j - Pi.single i 1)) := by
+    rw [fwdQuot_bwdQuot_comm, bwdQuot_apply, ← coe_fwdQuot]
+  have hC (i : Fin n) : ctrQuot h (Pi.single i 1) v j = (1 / 2 : ℝ) •
+      (fwdQuotFun h (Pi.single i 1) v j + fwdQuotFun h (Pi.single i 1) v (j - Pi.single i 1)) := by
+    simp only [ctrQuot_eq_smul_add, smul_apply, add_apply, fwdQuot_apply,
+      bwdQuot_apply, fwdQuotFun_apply, sub_add_cancel]
+  simp only [add_apply, sub_apply, smul_apply, sum_apply,
+    fieldMulVec_apply, hD, hC, ← Finset.smul_sum, smul_smul]
+  have hs : μ * h * (2 * n * μ)⁻¹ = h ^ 2 / (2 * n) * h⁻¹ := by field_simp
+  rw [← hs]
+  module
 
 /-! ### Supports -/
 

@@ -16,6 +16,8 @@ In a normed space over an `RCLike` field:
 
 * `TauCeti.norm_two_inv_smul_add_le`: half the sum of two vectors of norm at most `B` has norm
   at most `B`, so the closed ball of radius `B` contains the midpoint of any two of its points;
+* `TauCeti.norm_two_inv_smul_add_sub_lt`: half the sum of two vectors within `δ` of `c` is within
+  `δ` of `c`, so the open ball of radius `δ` contains the midpoint of any two of its points;
 * `TauCeti.norm_sum_smul_le_norm_sum_re_add_norm_sum_im`: splitting the scalar coefficients of a
   finite combination `∑ i ∈ s, a i • v i` into real and imaginary parts bounds its norm by the
   sum of the norms of the two combinations with real coefficients.
@@ -32,6 +34,15 @@ theorem norm_two_inv_smul_add_le {a b : E} {B : ℝ} (ha : ‖a‖ ≤ B) (hb : 
     ‖(2 : 𝕜)⁻¹ • (a + b)‖ ≤ B := by
   rw [norm_smul, norm_inv, RCLike.norm_two]
   linarith [norm_add_le a b]
+
+/-- Half the sum of two vectors within `δ` of `c` is within `δ` of `c`. -/
+theorem norm_two_inv_smul_add_sub_lt {a b c : E} {δ : ℝ} (ha : ‖a - c‖ < δ) (hb : ‖b - c‖ < δ) :
+    ‖(2 : 𝕜)⁻¹ • (a + b) - c‖ < δ := by
+  have h : (2 : 𝕜)⁻¹ • (a + b) - c = (2 : 𝕜)⁻¹ • (a - c + (b - c)) := by
+    rw [sub_add_sub_comm, ← two_smul 𝕜 c, smul_sub, smul_smul, inv_mul_cancel₀ two_ne_zero,
+      one_smul]
+  rw [h, norm_smul, norm_inv, RCLike.norm_two]
+  linarith [norm_add_le (a - c) (b - c)]
 
 /-- Splitting scalar coefficients into real and imaginary parts: the norm of a combination of the
 `v i` with coefficients `a i` is at most the sum of the norms of the combinations with real
