@@ -46,7 +46,9 @@ the image of a framed torus has the default label `0`, hence the series `f_(-, 0
   `TauCeti.embeddedCurveWeight_of_notMem_of_two_le`). So only square-zero tori carry nonzero
   weight in multiplicity at least two
   (`TauCeti.mem_squareZeroTorusImages_of_embeddedCurveWeight_ne_zero`), and a torus taken once
-  contributes its untwisted determinant sign (`TauCeti.embeddedCurveWeight_one_of_mem`).
+  contributes its untwisted determinant sign (`TauCeti.embeddedCurveWeight_one_of_mem`). The
+  weights do not depend on the metric used to define the normal operators
+  (`TauCeti.embeddedCurveWeight_congr_riemannianBundle`).
 
 The signs `ε` of the ordinary components are a parameter: every statement below holds for all of
 them. With these weights the hypotheses on the weights in the general theorems about the count
@@ -284,6 +286,28 @@ theorem hasProd_ofPowerSeries_configurationCountSeries_embeddedCurveSeries
     (fun S _ m ↦ embeddedCurveWeight_def J hE B ε S m) fun S _ ↦ constantCoeff_embeddedCurveSeries S
 
 end Weight
+
+section Metric
+
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless] {X : Type}
+  [TopologicalSpace X] [ChartedSpace H X] [IsManifold I ∞ X]
+  (J : SmoothAlmostComplexStructure I X) (hE : finrank ℝ E = 4) (B : IntersectionForm X)
+  (ε : Set X → ℤ)
+
+/-- **The weight of an embedded image does not depend on the metric**, for given signs `ε` of the
+ordinary components. -/
+theorem embeddedCurveWeight_congr_riemannianBundle
+    (g g' : RiemannianBundle (fun y : X ↦ TangentSpace I y))
+    (hg : letI := g; IsContMDiffRiemannianBundle I ∞ E (fun y : X ↦ TangentSpace I y))
+    (hg' : letI := g'; IsContMDiffRiemannianBundle I ∞ E (fun y : X ↦ TangentSpace I y))
+    (S : Set X) (m : ℕ) :
+    (letI := g; embeddedCurveWeight J hE B ε S m) =
+      (letI := g'; embeddedCurveWeight J hE B ε S m) := by
+  simp only [embeddedCurveWeight, embeddedCurveSeries,
+    embeddedTorusLabel_congr_riemannianBundle J hE g g' hg hg']
+
+end Metric
 
 section Orientation
 
