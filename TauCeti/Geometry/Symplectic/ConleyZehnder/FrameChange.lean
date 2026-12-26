@@ -101,8 +101,8 @@ theorem maslovIndex_matrixPath_eq {ι : Type*} [Fintype ι] [DecidableEq ι]
 finite-dimensional symplectic vector space `(V, ω)` preserving `ω`, this is minus the Maslov index
 of the loop of its matrices in a symplectic basis indexed by `Fin m ⊕ Fin m`, one in which `ω` has
 the matrix `Matrix.J`. By `TauCeti.SymplecticForm.maslovIndex_eq` it does not depend on the basis.
-Since `ω (eᵢ, fᵢ) = -1` in such a basis, the sign makes the index of a full positive turn `1`, for a
-complex structure compatible with `ω`
+Since `ω (eᵢ, fᵢ) = -1` in such a basis, the sign makes the index of a full positive turn of a
+complex line `1`, for a complex structure compatible with `ω`
 (`TauCeti.SymplecticForm.maslovIndex_imInnerSymplecticForm_windingRotationLoop`). -/
 def maslovIndex {A : V →L[ℝ] V} (g : Path A A) (hg : ∀ t u v, ω (g t u) (g t v) = ω u v) : ℤ :=
   -GLSymplectic.maslovIndex
