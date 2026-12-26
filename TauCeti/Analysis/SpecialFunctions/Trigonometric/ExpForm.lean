@@ -23,6 +23,7 @@ It also gives a signed exponential form of the sine addition formula, and writes
 
 * `Complex.exp_mul_sin_add_exp_mul_sin`:
   `e^{-επia} sin(π(b − a)) + e^{επi(b−a)} sin(πa) = sin(πb)` for `ε = ±1`.
+* `Complex.neg_two_mul_I_mul_sin`: `−2i sin x = e^{−ix} − e^{ix}`.
 * `Complex.one_sub_exp_mul_I`: `1 − e^{iθ} = −2i e^{iθ/2} sin(θ/2)`.
 * `Complex.one_sub_exp_two_mul_I_mul`, `Complex.one_add_exp_two_mul_I_mul`:
   `1 − e^{2iθ} = −2i e^{iθ} sin θ` and `1 + e^{2iθ} = 2 e^{iθ} cos θ`.
@@ -89,6 +90,11 @@ end Complex
 open scoped Real
 
 namespace Complex
+
+/-- `−2i sin x = e^{−ix} − e^{ix}`. -/
+theorem neg_two_mul_I_mul_sin (x : ℂ) : -2 * I * sin x = exp (-(x * I)) - exp (x * I) := by
+  rw [← neg_mul]
+  linear_combination -I * two_sin x - (exp (-x * I) - exp (x * I)) * I_sq
 
 /-- `1 − e^{iθ} = −2i e^{iθ/2} sin(θ/2)`. -/
 theorem one_sub_exp_mul_I (θ : ℂ) :
