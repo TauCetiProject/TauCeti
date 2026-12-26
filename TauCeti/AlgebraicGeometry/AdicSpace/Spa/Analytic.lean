@@ -193,7 +193,8 @@ section TopologicalRing
 variable [IsTopologicalRing A]
 
 /-- A point is analytic exactly when some element of the extended ideal of definition is outside
-its support. This is Wedhorn Proposition 7.49(2)(i), expressed using Lemma 6.6. -/
+its support. This is Wedhorn Remark 7.40(1) with the extended ideal of definition in place of the
+topologically nilpotent elements, by Lemma 6.6. -/
 theorem isAnalyticPoint_iff_exists_mem_extendedIdealOfDefinition_notMem_supp
     (P : PairOfDefinition A) (v : Spv A) :
     IsAnalyticPoint v ↔ ∃ a ∈ P.extendedIdealOfDefinition, a ∉ v.supp := by
