@@ -65,6 +65,8 @@ variable {A B E : Type*} [Monoid A] [Monoid B] [Monoid E]
 
 /-- A map on a product comes from its restriction to the first factor precisely when
 it kills the second factor. -/
+@[to_additive /-- A continuous additive map factors through the first projection exactly
+when it vanishes on the second factor. -/]
 theorem comp_inl_comp_fst_eq_iff (f : A × B →ₜ* E) :
     (f.comp (inl A B)).comp (fst A B) = f ↔ ∀ b : B, f (1, b) = 1 := by
   constructor
@@ -78,6 +80,8 @@ theorem comp_inl_comp_fst_eq_iff (f : A × B →ₜ* E) :
 variable (A B E) in
 /-- Extension by the first projection identifies maps on the first factor with maps
 on the product trivial on the second factor. The inverse restricts along the inclusion. -/
+@[to_additive /-- Continuous additive maps on the first factor correspond to continuous
+additive maps on the product vanishing on the second factor. -/]
 def compFstEquiv : (A →ₜ* E) ≃ {f : A × B →ₜ* E // ∀ b : B, f (1, b) = 1} where
   toFun g := ⟨g.comp (fst A B), fun b ↦ by
     rw [coe_comp, Function.comp_apply, fst_toFun, map_one]⟩
@@ -87,11 +91,11 @@ def compFstEquiv : (A →ₜ* E) ≃ {f : A × B →ₜ* E // ∀ b : B, f (1, b
     simp only [coe_comp, Function.comp_apply, inl_toFun, fst_toFun]
   right_inv f := Subtype.ext ((comp_inl_comp_fst_eq_iff f.val).mpr f.property)
 
-@[simp]
+@[to_additive (attr := simp)]
 theorem coe_compFstEquiv_apply (g : A →ₜ* E) :
     (compFstEquiv A B E g).val = g.comp (fst A B) := (rfl)
 
-@[simp]
+@[to_additive (attr := simp)]
 theorem compFstEquiv_symm_apply (f : {f : A × B →ₜ* E // ∀ b : B, f (1, b) = 1}) :
     (compFstEquiv A B E).symm f = f.val.comp (inl A B) := (rfl)
 
