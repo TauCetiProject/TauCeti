@@ -190,16 +190,16 @@ theorem isMetastableSet_conditions_univ {V : Type*} [Fintype V] [MeasurableSpace
 open ElectricalNetworkEdgeResistance in
 /-- With `b ≤ 1`, the set of all vertices of a complete graph with at least two vertices is
 metastable only with ratio `ε ≥ 1/2`. -/
-theorem le_of_isMetastableSet_complete_univ {V : Type*} [Fintype V] [DecidableEq V] [Nontrivial V]
-    [MeasurableSpace V] [MeasurableSingletonClass V] {ε a b : ℝ}
-    (h : (complete V).IsMetastableSet Finset.univ ε a b) : 1 / 2 ≤ ε := by
+theorem le_of_isMetastableSet_unitNetwork_top_univ {V : Type*} [Fintype V] [DecidableEq V]
+    [Nontrivial V] [MeasurableSpace V] [MeasurableSingletonClass V] {ε a b : ℝ}
+    (h : (⊤ : SimpleGraph V).unitNetwork.IsMetastableSet Finset.univ ε a b) : 1 / 2 ≤ ε := by
   obtain ⟨x, y, hxy⟩ := exists_pair_ne V
   have hn : (1 : ℝ) < Fintype.card V := by exact_mod_cast Fintype.one_lt_card
   have h1 := (h.rare x (Finset.mem_univ _) y (Finset.mem_univ _) hxy).trans h.ratio
   have h2 : 1 / 2 ≤ (Fintype.card V : ℝ) / (2 * (Fintype.card V - 1)) := by
     rw [div_le_div_iff₀ two_pos (by linarith)]
     linarith
-  rw [escapeProb_complete hxy] at h1
+  rw [escapeProb_unitNetwork_top hxy] at h1
   nlinarith [h.b_pos, h.b_le_one]
 
 end TauCeti.Examples.ElectricalNetworkMetastableSet

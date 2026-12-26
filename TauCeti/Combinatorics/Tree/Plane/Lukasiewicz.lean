@@ -37,6 +37,8 @@ when it is the word of numbers of children of a unique unlabelled plane forest o
 decoder inverts the coding on both sides (`TauCeti.PlaneForest.toPlaneForest_degrees` and
 `List.IsForestCode.degrees_toPlaneForest`), so `TauCeti.PlaneTree.degrees` is injective on
 unlabelled trees, with image the forest codes for `1` (`TauCeti.PlaneTree.range_degrees`).
+For fixed numbers of trees and vertices, the coding is a bijection onto the forest codes of the
+corresponding length (`TauCeti.PlaneForest.bijOn_degrees`).
 Moreover, for `i ≤ f.length`, the path of a forest `f` first reaches `-i` at the time
 `(f.take i).size`, the number of vertices of its first `i` trees, and the forest codes for `r + s`
 are the concatenations of a forest code for `r` and one for `s` (`List.IsForestCode.append` and
@@ -270,6 +272,20 @@ theorem lukasiewiczPath_add_eq_drop (w : List ℕ) (m j : ℕ) :
     w.lukasiewiczPath (m + j) = w.lukasiewiczPath m + (w.drop m).lukasiewiczPath j := by
   simp only [lukasiewiczPath_def, List.take_add, List.map_append, List.sum_append]
 
+/-- Lower bounds for the paths of `u` and `v` at all times add up to a lower bound for the path of
+`u ++ v`. -/
+theorem add_le_lukasiewiczPath_append {u v : List ℕ} {a b : ℤ}
+    (hu : ∀ j, a ≤ u.lukasiewiczPath j) (hv : ∀ j, b ≤ v.lukasiewiczPath j) (j : ℕ) :
+    a + b ≤ (u ++ v).lukasiewiczPath j := by
+  obtain hj | hj := le_total j u.length
+  · have hb := hv 0
+    rw [lukasiewiczPath_zero] at hb
+    rw [lukasiewiczPath_append_of_le_length hj]
+    exact (add_le_of_nonpos_right hb).trans (hu j)
+  · obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le hj
+    rw [lukasiewiczPath_length_add_append]
+    exact add_le_add (hu _) (hv i)
+
 /-! ### Forest codes -/
 
 /-- A word `w` is a forest code for `r` when its Łukasiewicz path stays above `-r` before time
@@ -314,6 +330,14 @@ forest code for `r + k`: the first root contributes `k` trees to the remaining f
       have := hlt j (by omega)
       rw [lukasiewiczPath_cons_succ]
       omega
+
+/-- The path of a forest code for `r` never goes below `-r`. -/
+theorem IsForestCode.neg_le_lukasiewiczPath {w : List ℕ} {r : ℕ} (h : w.IsForestCode r) (j : ℕ) :
+    -(r : ℤ) ≤ w.lukasiewiczPath j := by
+  obtain ⟨hlt, heq⟩ := isForestCode_iff.1 h
+  obtain hj | hj := lt_or_ge j w.length
+  · exact (hlt j hj).le
+  · rw [lukasiewiczPath_of_length_le hj, heq]
 
 /-- In a forest code for `r`, the letters add up to the length of the word minus `r`. -/
 theorem IsForestCode.sum_add_eq_length {w : List ℕ} {r : ℕ} (h : w.IsForestCode r) :
@@ -753,6 +777,18 @@ theorem _root_.List.isForestCode_iff_existsUnique {w : List ℕ} {r : ℕ} :
     exact (PlaneForest.toPlaneForest_degrees f).symm
   · rintro ⟨f, ⟨rfl, rfl⟩, -⟩
     exact f.isForestCode_degrees
+
+/-- The degree word is a bijection from the unlabelled plane forests of `r` trees with `n` vertices
+onto the words of length `n` that are forest codes for `r`. -/
+theorem PlaneForest.bijOn_degrees (r n : ℕ) :
+    Set.BijOn (PlaneForest.degrees : PlaneForest Unit → List ℕ) {f | f.length = r ∧ f.size = n}
+      {w | w.length = n ∧ w.IsForestCode r} := by
+  refine ⟨?_, PlaneForest.degrees_injective.injOn, ?_⟩
+  · rintro f ⟨rfl, rfl⟩
+    exact ⟨f.length_degrees, f.isForestCode_degrees⟩
+  · rintro w ⟨rfl, hw⟩
+    refine ⟨w.toPlaneForest, ⟨hw.length_toPlaneForest, ?_⟩, hw.degrees_toPlaneForest⟩
+    rw [← PlaneForest.length_degrees, hw.degrees_toPlaneForest]
 
 namespace PlaneTree
 

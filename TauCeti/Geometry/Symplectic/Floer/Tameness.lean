@@ -53,11 +53,11 @@ read in the charts as a family over the strip, as the end structures of the Floe
 and for smooth structures `J_t` which are jointly smooth in `t` and `x`, continuity in the charts
 is automatic
 (`IsNondegenerate.exists_pos_forall_mul_norm_mvfderiv_sq_le_almostComplexStructureAt_of_periodic`).
-On a compact manifold `M`, the constant of uniform tameness over a compact set of parameters comes
-with a bound on the pushforwards through `e` of the Hamiltonian vector fields of the two components
-of a perturbation datum, as the compactness theorems for Floer solutions in a closed manifold take
-them (`IsNondegenerate.exists_pos_forall_mul_norm_mvfderiv_sq_le_and_norm_le`, in the same
-namespace).
+Over a compact set of parameters and a compact set `Q ⊆ M`, such as `M` itself when it is compact,
+the constant of uniform tameness at the points of `Q` comes with a bound there on the pushforwards
+through `e` of the Hamiltonian vector fields of the two components of a perturbation datum, as the
+compactness theorems for Floer solutions with values in `Q` take them
+(`IsNondegenerate.exists_pos_forall_mul_norm_mvfderiv_sq_le_and_norm_le`, in the same namespace).
 Conversely, when `d e` is injective at `x`, uniform tameness through `e` at `x` implies tameness
 (`TauCeti.SmoothTwoForm.IsNondegenerate.tames_of_mul_norm_sq_le`).
 
@@ -275,35 +275,38 @@ theorem IsNondegenerate.exists_pos_forall_mul_norm_mvfderiv_sq_le_almostComplexS
       (prod_mono (subset_univ _) subset_rfl)) (fun _ _ x hx ↦ hJ₀ x hx) he
   exact ⟨c, hc, fun x hx v ↦ h 0 rfl x hx v⟩
 
-/-- **Uniform tameness and bounded Hamiltonian vector fields on a compact manifold.** Let `ω` be a
-nondegenerate two-form on a compact manifold `M`, let `D` be a compact set of parameters in a
-manifold `P`, such as domain points of `ℝ × ℝ`, let the structures `J(z, x)` be continuous in the
-chart at every point of `M` and tamed by `ω_x` for `z ∈ D`, and let `K_s, K_t : P → M → ℝ` be
-jointly `C¹` at the points of `D × M`, such as the components of a perturbation datum
-`K = K_s ds + K_t dt` of the Floer equation. For every `C¹` map `e : M → F` into a normed space
-there are constants `c > 0` and `B` with `c ‖d e v‖² ≤ ω(v, J(z, x) v)` and with
-`‖d e (X_{K_s z})‖ ≤ B` and `‖d e (X_{K_t z})‖ ≤ B` at every `z ∈ D` and `x ∈ M`. -/
-theorem IsNondegenerate.exists_pos_forall_mul_norm_mvfderiv_sq_le_and_norm_le [CompactSpace M]
+/-- **Uniform tameness and bounded Hamiltonian vector fields on a compact set.** Let `ω` be a
+nondegenerate two-form on a manifold `M`, let `Q ⊆ M` be compact, such as `M` itself for a closed
+manifold, let `D` be a compact set of parameters in a manifold `P`, such as domain points of
+`ℝ × ℝ`, let the structures `J(z, x)` be continuous in the chart at every point of `Q` and tamed by
+`ω_x` for `z ∈ D` and `x ∈ Q`, and let `K_s, K_t : P → M → ℝ` be jointly `C¹` at the points of
+`D × Q`, such as the components of a perturbation datum `K = K_s ds + K_t dt` of the Floer equation.
+For every `C¹` map `e : M → F` into a normed space there are constants `c > 0` and `B` with
+`c ‖d e v‖² ≤ ω(v, J(z, x) v)` and with `‖d e (X_{K_s z})‖ ≤ B` and `‖d e (X_{K_t z})‖ ≤ B` at every
+`z ∈ D` and `x ∈ Q`. -/
+theorem IsNondegenerate.exists_pos_forall_mul_norm_mvfderiv_sq_le_and_norm_le
     {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
     {I' : ModelWithCorners ℝ E' H'} [ChartedSpace H' P] [IsManifold I' 1 P]
-    (hω : ω.IsNondegenerate) {Ks Kt : P → M → ℝ} {D : Set P} (hD : IsCompact D)
-    (hJ : ∀ α, ContinuousOn (Floer.almostComplexInChartAt I α J) (D ×ˢ (extChartAt I α).target))
-    (hJt : ∀ z ∈ D, ∀ x, (hω.symplecticFormAt x).Tames (J z x))
-    (hKs : ∀ z ∈ D, ∀ x, ContMDiffAt (I'.prod I) 𝓘(ℝ) 1 (Function.uncurry Ks) (z, x))
-    (hKt : ∀ z ∈ D, ∀ x, ContMDiffAt (I'.prod I) 𝓘(ℝ) 1 (Function.uncurry Kt) (z, x))
+    (hω : ω.IsNondegenerate) {Ks Kt : P → M → ℝ} {D : Set P} {Q : Set M} (hD : IsCompact D)
+    (hQ : IsCompact Q)
+    (hJ : ∀ α ∈ Q, ContinuousOn (Floer.almostComplexInChartAt I α J)
+      (D ×ˢ (extChartAt I α).target))
+    (hJt : ∀ z ∈ D, ∀ x ∈ Q, (hω.symplecticFormAt x).Tames (J z x))
+    (hKs : ∀ z ∈ D, ∀ x ∈ Q, ContMDiffAt (I'.prod I) 𝓘(ℝ) 1 (Function.uncurry Ks) (z, x))
+    (hKt : ∀ z ∈ D, ∀ x ∈ Q, ContMDiffAt (I'.prod I) 𝓘(ℝ) 1 (Function.uncurry Kt) (z, x))
     (he : ContMDiff I 𝓘(ℝ, F) 1 e) :
     ∃ c > 0, ∃ B,
-      (∀ z ∈ D, ∀ x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J z x v)) ∧
-      ∀ z ∈ D, ∀ x, ‖mvfderiv I e x (ω.hamiltonianVectorField (Ks z) x)‖ ≤ B ∧
+      (∀ z ∈ D, ∀ x ∈ Q, ∀ v,
+        c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J z x v)) ∧
+      ∀ z ∈ D, ∀ x ∈ Q, ‖mvfderiv I e x (ω.hamiltonianVectorField (Ks z) x)‖ ≤ B ∧
         ‖mvfderiv I e x (ω.hamiltonianVectorField (Kt z) x)‖ ≤ B := by
-  obtain ⟨c, hc, hJc⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le hD isCompact_univ
-    (fun α _ ↦ hJ α) (fun z hz x _ ↦ hJt z hz x) he
+  obtain ⟨c, hc, hJc⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le hD hQ hJ hJt he
   obtain ⟨Bs, hBs⟩ :=
-    hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_le_of_isCompact hD he hKs
+    hω.exists_forall_mem_norm_mvfderiv_hamiltonianVectorField_le_of_isCompact hD hQ he hKs
   obtain ⟨Bt, hBt⟩ :=
-    hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_le_of_isCompact hD he hKt
-  exact ⟨c, hc, max Bs Bt, fun z hz x ↦ hJc z hz x (mem_univ x), fun z hz x ↦
-    ⟨(hBs z hz x).trans (le_max_left _ _), (hBt z hz x).trans (le_max_right _ _)⟩⟩
+    hω.exists_forall_mem_norm_mvfderiv_hamiltonianVectorField_le_of_isCompact hD hQ he hKt
+  exact ⟨c, hc, max Bs Bt, hJc, fun z hz x hx ↦
+    ⟨(hBs z hz x hx).trans (le_max_left _ _), (hBt z hz x hx).trans (le_max_right _ _)⟩⟩
 
 omit [FiniteDimensional ℝ E] in
 /-- Conversely, a structure `J` on `T_x M` with `c ‖d e v‖² ≤ ω(v, J v)` for some `c > 0`, where

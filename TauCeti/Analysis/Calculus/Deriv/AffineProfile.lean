@@ -18,6 +18,9 @@ For a profile `φ`, the function `τ ↦ φ ((A - τ) / D)` has derivative `φ' 
 is the derivative of `φ` at `(A - τ) / D` (`HasDerivAt.comp_sub_div`). If `φ` vanishes on the
 negative half-line, then `φ ((A - τ) / D) = 0` for `τ > A` when `D > 0`
 (`TauCeti.comp_sub_div_eq_zero_of_lt`).
+
+For a vector-valued `f`, the function `s ↦ f (a + b * s)` has derivative `b • f'`, where `f'` is the
+derivative of `f` at `a + b * s` (`HasDerivAt.comp_const_add_mul`).
 -/
 
 public section
@@ -30,6 +33,13 @@ theorem _root_.HasDerivAt.comp_sub_div {𝕜 : Type*} [NontriviallyNormedField �
   have h1 : HasDerivAt (fun τ : 𝕜 => (A - τ) / D) (-1 / D) τ := by
     simpa using ((hasDerivAt_id τ).const_sub A).div_const D
   exact hφ.comp τ h1
+
+/-- The derivative of `s ↦ f (a + b * s)` at `x` is `b` times the derivative of `f` at
+`a + b * x`. -/
+theorem HasDerivAt.comp_const_add_mul {𝕜 F : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] {f : 𝕜 → F} {f' : F} {a b x : 𝕜}
+    (hf : HasDerivAt f f' (a + b * x)) : HasDerivAt (fun s ↦ f (a + b * s)) (b • f') x := by
+  simpa [Function.comp_def] using hf.scomp x (((hasDerivAt_id x).const_mul b).const_add a)
 
 namespace TauCeti
 

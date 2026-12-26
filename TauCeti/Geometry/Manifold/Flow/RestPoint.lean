@@ -218,12 +218,9 @@ theorem hasDerivAt_mfderiv_flowOf_of_eq_zero_of_finiteDimensional [FiniteDimensi
   -- there, so the chart reading of `dφ_t(p)` is `dφ_t(p)` itself.
   have hread (t : ℝ) : (mfderiv I 𝓘(ℝ, E) (extChartAt I p ∘ flowOf v t) p : E →L[ℝ] E) =
       mfderiv I I (flowOf v t) p := by
-    have hchart : HasMFDerivAt I 𝓘(ℝ, E) (extChartAt I p) (flowOf v t p)
-        (ContinuousLinearMap.id ℝ E) := by
-      rw [hv.contMDiffAt.flowOf_eq_self_of_eq_zero hp t]
-      exact hasMFDerivAt_extChartAt_self p
-    rw [(hchart.comp p (mdifferentiableAt_flowOf_of_eq_zero hv hp t).hasMFDerivAt).mfderiv]
-    exact ContinuousLinearMap.id_comp _
+    have h := mfderiv_extChartAt_comp_self (I := I) (I' := I)
+      (mdifferentiableAt_flowOf_of_eq_zero hv hp t).continuousAt
+    rwa [hv.contMDiffAt.flowOf_eq_self_of_eq_zero hp t] at h
   have h := hasDerivAt_mfderiv_extChartAt_comp_flowOf hv (mem_flowDomain_of_eq_zero hp 0)
     (z := p) (by rw [flowOf_zero]; exact mem_extChartAt_source p)
   simp only [hread, flowOf_zero] at h
