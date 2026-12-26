@@ -39,7 +39,8 @@ after transport to the source, over the divisor.
   that come from automorphisms of an object of `F ⊡ G`, as a subgroup.
 * `CategoryTheory.Limits.CategoricalPullback.autEquivOfFaithfulLeft`,
   `CategoryTheory.Limits.CategoricalPullback.autEquivOfFaithfulRight`: for `F`, respectively `G`,
-  faithful, the automorphism group of an object is this subgroup.
+  faithful, the automorphism group of an object is this subgroup. Membership in it is described by
+  `CategoryTheory.Functor.mem_comap_range_mapAut_iff`.
 
 ## References
 
@@ -86,22 +87,6 @@ theorem mem_range_π₁_map_iff {x y : F ⊡ G} {f : x.fst ⟶ y.fst} :
   · rintro ⟨g, hg⟩
     exact ⟨⟨f, g, by simp [hg]⟩, rfl⟩
 
-/-- Membership in the range of `Functor.mapAut`, in terms of morphisms. -/
-private theorem mem_range_mapAut_iff (F : A ⥤ B) {a : A} {g : Aut (F.obj a)} :
-    g ∈ (F.mapAut a).range ↔ ∃ f : Aut a, F.map f.asIso.hom = g.asIso.hom := by
-  simp only [MonoidHom.mem_range, Aut.ext_iff, Iso.ext_iff, Functor.mapAut_apply_asIso,
-    Functor.mapIso_hom]
-
-/-- Membership in the subgroups of `range_mapAut_π₂` and `range_mapAut_π₁`, in terms of morphisms:
-the transport of `G g` along `e` is the image under `F` of an automorphism. -/
-private theorem mem_comap_range_mapAut_iff {a : A} {c : C} (e : G.obj c ≅ F.obj a) {g : Aut c} :
-    g ∈ (F.mapAut a).range.comap
-      ((e.conjAut : Aut (G.obj c) →* Aut (F.obj a)).comp (G.mapAut c)) ↔
-      ∃ f : Aut a, F.map f.asIso.hom = e.inv ≫ G.map g.asIso.hom ≫ e.hom := by
-  simp only [Subgroup.mem_comap, mem_range_mapAut_iff, MonoidHom.comp_apply,
-    MonoidHom.coe_ofClass, Functor.mapAut_apply_asIso, Iso.conjAut_apply, Iso.trans_hom,
-    Iso.symm_hom, Functor.mapIso_hom]
-
 /-- The automorphisms of the second component of `x : F ⊡ G` which come from automorphisms of `x`
 are those whose transport to `F.obj x.fst` is the image under `F` of an automorphism of `x.fst`. -/
 theorem range_mapAut_π₂ (x : F ⊡ G) :
@@ -109,8 +94,8 @@ theorem range_mapAut_π₂ (x : F ⊡ G) :
       (F.mapAut x.fst).range.comap
       ((x.iso.symm.conjAut : Aut (G.obj x.snd) →* Aut (F.obj x.fst)).comp (G.mapAut x.snd)) := by
   ext (g : Aut x.snd)
-  refine (mem_range_mapAut_iff (π₂ F G)).trans
-    (Iff.trans ?_ (mem_comap_range_mapAut_iff x.iso.symm).symm)
+  refine (Functor.mem_range_mapAut_iff (π₂ F G)).trans
+    (Iff.trans ?_ (Functor.mem_comap_range_mapAut_iff x.iso.symm).symm)
   constructor
   · rintro ⟨e, (he : e.asIso.hom.snd = g.asIso.hom)⟩
     have h : F.map e.asIso.hom.fst = x.iso.hom ≫ G.map e.asIso.hom.snd ≫ x.iso.inv := by
@@ -129,8 +114,8 @@ theorem range_mapAut_π₁ (x : F ⊡ G) :
       (G.mapAut x.snd).range.comap
       ((x.iso.conjAut : Aut (F.obj x.fst) →* Aut (G.obj x.snd)).comp (F.mapAut x.fst)) := by
   ext (f : Aut x.fst)
-  refine (mem_range_mapAut_iff (π₁ F G)).trans
-    (Iff.trans ?_ (mem_comap_range_mapAut_iff x.iso).symm)
+  refine (Functor.mem_range_mapAut_iff (π₁ F G)).trans
+    (Iff.trans ?_ (Functor.mem_comap_range_mapAut_iff x.iso).symm)
   constructor
   · rintro ⟨e, (he : e.asIso.hom.fst = f.asIso.hom)⟩
     have h : G.map e.asIso.hom.snd = x.iso.inv ≫ F.map e.asIso.hom.fst ≫ x.iso.hom := by
