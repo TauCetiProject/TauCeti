@@ -46,8 +46,9 @@ are solvable but need not be radical.
 * `TauCeti.isGalois_solvableClosure`: the solvable closure is Galois over `F`.
 * `TauCeti.mem_solvableClosure_iff`, `TauCeti.mem_solvableClosure_iff_isSolvable_gal_minpoly`:
   an element lies in the solvable closure exactly when it lies in a finite solvable Galois
-  subextension, or, for `E/F` Galois, when its minimal polynomial has solvable Galois group. In
-  every extension, `TauCeti.isSolvable_gal_minpoly_of_mem_solvableClosure` gives one direction.
+  subextension, or, for a separable element whose minimal polynomial splits in `E`, when this
+  polynomial has solvable Galois group. For every element of `E`,
+  `TauCeti.isSolvable_gal_minpoly_of_mem_solvableClosure` gives one direction.
 * `IntermediateField.le_solvableClosure`: every Galois subextension with solvable Galois group,
   finite or not, lies in the solvable closure.
 * `TauCeti.le_solvableClosure_iff`: a finite Galois subextension lies in the solvable closure
@@ -167,15 +168,16 @@ theorem isSolvable_gal_minpoly_of_mem_solvableClosure {x : E} (hx : x ∈ solvab
     ⟨minpoly_eq (⟨x, hL⟩ : L.toIntermediateField) ▸ Normal.splits inferInstance _⟩
   exact Group.isSolvable_of_surjective (Gal.restrict_surjective (minpoly F x) L)
 
-/-- **For `E/F` Galois, an element lies in the solvable closure exactly when its minimal polynomial
-has solvable Galois group.** -/
-theorem mem_solvableClosure_iff_isSolvable_gal_minpoly [IsGalois F E] {x : E} :
+/-- **A separable element whose minimal polynomial splits in `E` lies in the solvable closure
+exactly when its minimal polynomial has solvable Galois group.** For `E/F` Galois, the two
+hypotheses are `IsGalois.separable F x` and `IsGalois.splits F x`. -/
+theorem mem_solvableClosure_iff_isSolvable_gal_minpoly {x : E} (hsep : IsSeparable F x)
+    (hsplits : ((minpoly F x).map (algebraMap F E)).Splits) :
     x ∈ solvableClosure F E ↔ Group.IsSolvable (minpoly F x).Gal := by
   refine ⟨isSolvable_gal_minpoly_of_mem_solvableClosure, fun h ↦ ?_⟩
-  obtain ⟨L, hL, hroots⟩ :=
-    exists_isSolvable_rootSet_subset (IsGalois.separable F x) h (IsGalois.splits F x)
+  obtain ⟨L, hL, hroots⟩ := exists_isSolvable_rootSet_subset hsep h hsplits
   exact mem_solvableClosure_iff.mpr ⟨L, hL, hroots <| mem_rootSet.mpr
-    ⟨minpoly.ne_zero (IsGalois.integral F x), minpoly.aeval F x⟩⟩
+    ⟨minpoly.ne_zero hsep.isIntegral, minpoly.aeval F x⟩⟩
 
 /-- An `F`-embedding of `E` into `K` maps the solvable closure of `F` in `E` into the solvable
 closure of `F` in `K`. -/
@@ -349,13 +351,10 @@ theorem solvableClosure_eq_solvableByRad [CharZero F] [IsSolvablyClosed E] :
     have : NeZero (finrank F L) := ⟨finrank_pos.ne'⟩
     obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot E (finrank F L)
     exact L.val.fieldRange_le_solvableByRad hζ dvd_rfl ⟨⟨x, hxL⟩, rfl⟩
-  · have hint := isIntegral_of_mem_solvableByRad hx
-    have hsep := (minpoly.irreducible hint).separable
+  · have hsep : IsSeparable F x :=
+      (minpoly.irreducible (isIntegral_of_mem_solvableByRad hx)).separable
     have hsol := isSolvable_gal_minpoly hx
-    obtain ⟨L, _, hroots⟩ :=
-      exists_isSolvable_rootSet_subset hsep hsol
-        (IsSolvablyClosed.splits_codomain (f := algebraMap F E) _ hsep)
-    exact L.toIntermediateField.le_solvableClosure <| hroots <| mem_rootSet.mpr
-      ⟨minpoly.ne_zero hint, minpoly.aeval F x⟩
+    exact (mem_solvableClosure_iff_isSolvable_gal_minpoly hsep
+      (IsSolvablyClosed.splits_codomain _ hsep)).mpr hsol
 
 end TauCeti
