@@ -61,7 +61,7 @@ theorem IsDPDerivation.compDer {N : Type*} [AddCommMonoid N] [Module A N] [Modul
 
 variable (A M) in
 /-- The `B`-submodule of `Derivation A B M` consisting of divided power derivations. -/
-def dpDerivation [IsScalarTower A B M] : Submodule B (Derivation A B M) where
+def dpDerivation [SMulCommClass A B M] : Submodule B (Derivation A B M) where
   carrier := {θ | δ.IsDPDerivation θ}
   add_mem' h₁ h₂ x _ n := by simp [h₁.map_dpow_succ x n, h₂.map_dpow_succ x n]
   zero_mem' _ _ _ := by simp
@@ -70,7 +70,7 @@ def dpDerivation [IsScalarTower A B M] : Submodule B (Derivation A B M) where
 
 variable {δ} in
 @[simp]
-theorem mem_dpDerivation [IsScalarTower A B M] {θ : Derivation A B M} :
+theorem mem_dpDerivation [SMulCommClass A B M] {θ : Derivation A B M} :
     θ ∈ δ.dpDerivation A M ↔ δ.IsDPDerivation θ :=
   Iff.rfl
 
@@ -123,7 +123,7 @@ theorem kaehlerD_dpow_succ (x : B) (n : ℕ) :
 
 variable {δ} in
 /-- Linear maps out of the divided power differentials agree if they agree on differentials. -/
-@[ext]
+@[ext high + 1]
 theorem kaehlerLinearMap_ext {M : Type*} [AddCommGroup M] [Module B M]
     {f g : δ.DPKaehlerDifferential A →ₗ[B] M}
     (h : ∀ b, f (δ.kaehlerD A b) = g (δ.kaehlerD A b)) : f = g := by
@@ -143,11 +143,18 @@ def IsDPDerivation.lift {θ : Derivation A B M} (hθ : δ.IsDPDerivation θ) :
     simp [hθ.map_dpow_succ x n]
 
 variable {δ} in
+/-- On a quotient class of a Kähler differential, `IsDPDerivation.lift` evaluates
+`Derivation.liftKaehlerDifferential`. -/
+@[simp]
+theorem IsDPDerivation.lift_mk {θ : Derivation A B M} (hθ : δ.IsDPDerivation θ) (ω : Ω[B⁄A]) :
+    hθ.lift (Submodule.Quotient.mk ω) = θ.liftKaehlerDifferential ω := (rfl)
+
+variable {δ} in
 /-- The induced linear map recovers the divided power derivation. -/
 @[simp]
 theorem IsDPDerivation.lift_kaehlerD {θ : Derivation A B M} (hθ : δ.IsDPDerivation θ) (b : B) :
     hθ.lift (δ.kaehlerD A b) = θ b := by
-  rw [kaehlerD_apply, lift, Submodule.liftQ_apply, Derivation.liftKaehlerDifferential_comp_D]
+  rw [kaehlerD_apply, lift_mk, Derivation.liftKaehlerDifferential_comp_D]
 
 variable (M) in
 /-- **Universal property of divided power differentials**: `B`-linear maps out of
