@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Kernel.Matrix.AcceptReject
 public import TauCeti.Probability.Kernel.Matrix.Invariance
 import TauCeti.Basic.ENNReal.Real
+import TauCeti.Probability.Kernel.Matrix.Transition
 
 /-!
 # The Metropolis–Hastings kernel on a finite state space
@@ -39,6 +40,9 @@ Invariance of the weight measure then follows from Mathlib's `Kernel.IsReversibl
 * `TauCeti.isMarkovKernel_metropolisHastingsKernel`: the Metropolis–Hastings kernel is Markov.
 * `TauCeti.isReversible_metropolisHastingsKernel`: the kernel is reversible for the weight
   measure.
+* `ProbabilityTheory.Kernel.IsReversible.real_singleton_le_metropolisHastingsKernel`: a kernel
+  that is reversible with respect to `π` and moves at most as often as the proposal moves at most as
+  often as the Metropolis–Hastings kernel.
 
 The definitions and the matrix computations are adapted from the lean-CKSD project
 (<https://github.com/bjbraams/lean-CKSD>), files `CKSD/Bayes/Basic.lean` and
@@ -48,6 +52,8 @@ The definitions and the matrix computations are adapted from the lean-CKSD proje
 
 * C. P. Robert and G. Casella, *Monte Carlo Statistical Methods*, 2nd ed., Springer (2004),
   Theorem 7.2.
+* D. Aldous and J. A. Fill, *Reversible Markov chains and random walks on graphs*, Chapter 11,
+  Section 11.4.1, proof of Lemma 11.1, for the comparison with other reversible kernels.
 -/
 
 public section
@@ -217,5 +223,40 @@ theorem isReversible_metropolisHastingsKernel {π : ι → ℝ} {q : Matrix ι �
   simp only [Matrix.diagonal_mul, toMatrix_acceptRejectKernel_apply, hw,
     ENNReal.toNNReal_ofReal]
   exact toNNReal_mul_toNNReal_metropolisHastingsMatrix_comm hq b a
+
+/-- The Metropolis–Hastings kernel for the point masses of a finite measure `π` is reversible with
+respect to `π`. -/
+theorem isReversible_metropolisHastingsKernel_measureReal (π : Measure ι) [IsFiniteMeasure π]
+    {q : Matrix ι ι ℝ} (hq : ∀ x y, 0 ≤ q x y) :
+    (metropolisHastingsKernel (fun x ↦ π.real {x}) q).IsReversible π := by
+  have h := isReversible_metropolisHastingsKernel (π := fun x ↦ π.real {x}) hq
+  rwa [Finset.sum_congr rfl fun x _ ↦ by rw [ofReal_measureReal], ← Measure.sum_fintype,
+    Measure.sum_smul_dirac] at h
+
+/-- If a kernel `κ` is reversible with respect to `π` and moves from `x` to `y` and back at most as
+often as the proposal `q`, then it moves from `x` to `y` at most as often as the
+Metropolis–Hastings kernel for `π` and `q`. -/
+theorem _root_.ProbabilityTheory.Kernel.IsReversible.real_singleton_le_metropolisHastingsKernel
+    {κ : Kernel ι ι} {π : Measure ι} {q : Matrix ι ι ℝ}
+    (hκ : κ.IsReversible π) {x y : ι} (hxy : x ≠ y) (h : (κ x).real {y} ≤ q x y)
+    (h' : (κ y).real {x} ≤ q y x) :
+    (κ x).real {y} ≤ (metropolisHastingsKernel (fun x ↦ π.real {x}) q x).real {y} := by
+  have hq : 0 ≤ q x y := measureReal_nonneg.trans h
+  have hq' : 0 ≤ q y x := measureReal_nonneg.trans h'
+  rw [measureReal_def (metropolisHastingsKernel _ q x), acceptRejectKernel_apply_singleton,
+    acceptRejectMatrix_apply_of_ne _ _ hxy, ENNReal.toReal_ofReal (mul_nonneg hq
+      (metropolisAcceptance_nonneg (π := fun x ↦ π.real {x}) measureReal_nonneg measureReal_nonneg
+        hq hq'))]
+  rcases (measureReal_nonneg (μ := π) (s := {x})).eq_or_lt with hx | hx
+  · -- a state of mass `0` accepts every proposal
+    rwa [metropolisAcceptance_of_mul_eq_zero (by rw [← hx, zero_mul]), mul_one]
+  · refine le_of_mul_le_mul_left ?_ hx
+    rw [← mul_assoc, mul_mul_metropolisAcceptance_eq_min (π := fun x ↦ π.real {x})
+      measureReal_nonneg measureReal_nonneg hq hq']
+    refine le_min (mul_le_mul_of_nonneg_left h hx.le) ?_
+    have hbal := hκ.measureReal_mul_transitionMatrix x y
+    simp only [Kernel.transitionMatrix_apply] at hbal
+    rw [hbal]
+    exact mul_le_mul_of_nonneg_left h' measureReal_nonneg
 
 end TauCeti
