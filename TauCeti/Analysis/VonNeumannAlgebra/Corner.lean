@@ -10,6 +10,8 @@ public import TauCeti.Analysis.InnerProductSpace.Projection.ExtendByZero
 public import TauCeti.Analysis.VonNeumannAlgebra.Kaplansky
 public import TauCeti.Analysis.VonNeumannAlgebra.Projection.CentralSupport
 import Mathlib.Analysis.CStarAlgebra.Hom
+import TauCeti.Analysis.CStarAlgebra.Ideal
+import TauCeti.Analysis.VonNeumannAlgebra.Ideal
 
 /-!
 # Corners and induced von Neumann algebras
@@ -33,9 +35,10 @@ The two constructions are commutants of each other:
 
 Restriction to `U` multiplies norms by the central support `z` of `p` in `M'`, in the sense that
 `‖x|_U‖ = ‖x z‖` (`VonNeumannAlgebra.norm_inducedHom_apply`), so it is faithful on `M` exactly when
-`z = 1` (`VonNeumannAlgebra.inducedHom_injective_iff`). Consequently corners and induced algebras
-of a factor at nonzero subspaces are factors (`VonNeumannAlgebra.IsFactor.corner`,
-`VonNeumannAlgebra.IsFactor.induced`).
+`z = 1` (`VonNeumannAlgebra.inducedHom_injective_iff`). Consequently restriction of a factor to a
+nonzero subspace is faithful (`VonNeumannAlgebra.IsFactor.inducedHom_injective`), and corners and
+induced algebras of a factor at nonzero subspaces are factors
+(`VonNeumannAlgebra.IsFactor.corner`, `VonNeumannAlgebra.IsFactor.induced`).
 
 These are the basic tools for comparing projections: they reduce statements about a projection of
 `M` to statements about the von Neumann algebra it cuts out.
@@ -211,30 +214,20 @@ theorem norm_inducedHom_apply (hU : U.starProjection ∈ M.commutant) (x : M.toS
   set z := M.commutant.centralSupport U.starProjection with hz_def
   have hzM : z ∈ M := M.centralSupport_commutant_mem U.starProjection
   have hzc : z ∈ M.commutant := M.commutant.centralSupport_mem _
-  have hzz : z * z = z := (M.commutant.isStarProjection_centralSupport _).isIdempotentElem.eq
-  have hzsa : star z = z := (M.commutant.isStarProjection_centralSupport _).isSelfAdjoint.star_eq
-  -- The closed nonunital star subalgebra `Mz = {y ∈ M | y z = y}` of the C⋆-algebra `M`.
-  let B : NonUnitalStarSubalgebra ℂ M.toStarSubalgebra :=
-    { carrier := {y | (y : H →L[ℂ] H) * z = y}
-      add_mem' := fun {a b} ha hb ↦ by
-        simp only [Set.mem_ofPred_eq, AddMemClass.coe_add, add_mul] at ha hb ⊢
-        rw [ha, hb]
-      zero_mem' := by simp
-      mul_mem' := fun {a b} _ hb ↦ by
-        simp only [Set.mem_ofPred_eq, MulMemClass.coe_mul, mul_assoc] at hb ⊢
-        rw [hb]
-      smul_mem' := fun c {a} ha ↦ by
-        simp only [Set.mem_ofPred_eq, SetLike.val_smul, smul_mul_assoc] at ha ⊢
-        rw [ha]
-      star_mem' := fun {a} ha ↦ by
-        simp only [Set.mem_ofPred_eq, StarMemClass.coe_star] at ha ⊢
-        calc star (a : H →L[ℂ] H) * z = z * star (a : H →L[ℂ] H) :=
-              mem_commutant_iff.1 hzc _ (star_mem a.property)
-          _ = star ((a : H →L[ℂ] H) * z) := by rw [star_mul, hzsa]
-          _ = star (a : H →L[ℂ] H) := by rw [ha] }
-  -- This instance makes `B` a nonunital C⋆-algebra, as `NonUnitalStarAlgHom.norm_map` needs.
-  have : IsClosed (B : Set M.toStarSubalgebra) :=
-    isClosed_eq (by fun_prop) continuous_subtypeVal
+  have hzp : IsStarProjection z := M.commutant.isStarProjection_centralSupport _
+  -- The closed two-sided ideal `Mz = {y ∈ M | y z = y}` of the C⋆-algebra `M`.
+  let q : M.Projection := ⟨z, hzp, hzM⟩
+  let I : Ideal M.toStarSubalgebra := q.leftIdeal
+  have hI {y : M.toStarSubalgebra} : y ∈ I ↔ (y : H →L[ℂ] H) * z = y := Projection.mem_leftIdeal
+  have : I.IsTwoSided := Projection.isTwoSided_leftIdeal_iff.2 <|
+    (M.isCentralProjection_iff_mem_inf_commutant z).2 ⟨hzp, mem_inf.2 ⟨hzM, hzc⟩⟩
+  have : IsClosed (I : Set M.toStarSubalgebra) := by
+    have hIz : (I : Set M.toStarSubalgebra) = {y : M.toStarSubalgebra | (y : H →L[ℂ] H) * z = y} :=
+      Set.ext fun _ ↦ hI
+    exact hIz ▸ isClosed_eq (by fun_prop) continuous_subtypeVal
+  let B := I.toNonUnitalStarSubalgebra
+  have hB {y : M.toStarSubalgebra} : y ∈ B ↔ (y : H →L[ℂ] H) * z = y :=
+    I.mem_toNonUnitalStarSubalgebra.trans hI
   let ψ : B →⋆ₙₐ[ℂ] (U →L[ℂ] U) :=
     (M.inducedHom U hU).toNonUnitalStarAlgHom.comp
       (NonUnitalStarSubalgebraClass.subtype B)
@@ -244,12 +237,11 @@ theorem norm_inducedHom_apply (hU : U.starProjection ∈ M.commutant) (x : M.toS
       (inducedHom_apply_eq_zero_iff hU _).1 hy
     have hyM : ((y : M.toStarSubalgebra) : H →L[ℂ] H) ∈ M.commutant.commutant := by
       simp
-    rw [commutant_mul_eq_zero_iff_mul_centralSupport_eq_zero hU hyM, ← hz_def, y.property] at hyp
+    rw [commutant_mul_eq_zero_iff_mul_centralSupport_eq_zero hU hyM, ← hz_def,
+      hB.1 y.property] at hyp
     exact Subtype.ext (Subtype.ext hyp)
   have hxz : x * ⟨z, hzM⟩ ∈ B := by
-    -- Membership in the local structure `B` is, by definition, its defining equation.
-    change (x : H →L[ℂ] H) * z * z = x * z
-    rw [mul_assoc, hzz]
+    rw [hB, MulMemClass.coe_mul, mul_assoc, hzp.isIdempotentElem.eq]
   calc ‖M.inducedHom U hU x‖ = ‖ψ ⟨x * ⟨z, hzM⟩, hxz⟩‖ :=
         congrArg norm (inducedHom_mul_centralSupport hU x).symm
     _ = ‖(⟨x * ⟨z, hzM⟩, hxz⟩ : B)‖ := NonUnitalStarAlgHom.norm_map ψ hψ _
@@ -319,6 +311,11 @@ def induced (hU : U.starProjection ∈ M.commutant) : VonNeumannAlgebra U where
 
 variable {M} {U}
 
+/-- The star subalgebra underlying the induced algebra is the range of the restriction map. -/
+theorem toStarSubalgebra_induced (hU : U.starProjection ∈ M.commutant) :
+    (M.induced U hU).toStarSubalgebra = (M.inducedHom U hU).range :=
+  (rfl)
+
 /-- The induced algebra consists of the compressions to `U` of the elements of `M`. -/
 @[simp]
 theorem mem_induced_iff (hU : U.starProjection ∈ M.commutant) {S : U →L[ℂ] U} :
@@ -360,21 +357,25 @@ theorem commutant_corner (hU : U.starProjection ∈ M) :
 
 /-! ### Factors -/
 
+/-- Restriction of a factor to a nonzero subspace whose projection lies in the commutant is
+faithful. -/
+theorem IsFactor.inducedHom_injective (hM : M.IsFactor) (hU : U.starProjection ∈ M.commutant)
+    (hU0 : U ≠ ⊥) : Function.Injective (M.inducedHom U hU) :=
+  (inducedHom_injective_iff hU).2 <| hM.commutant.centralSupport_eq_one fun h ↦
+    hU0 (Submodule.starProjection_inj.1 (h.trans Submodule.starProjection_bot.symm))
+
 /-- The induced algebra of a factor at a nonzero subspace whose projection lies in the commutant is
 a factor. -/
 theorem IsFactor.induced (hM : M.IsFactor) (hU : U.starProjection ∈ M.commutant) (hU0 : U ≠ ⊥) :
     (M.induced U hU).IsFactor := by
   have : Nontrivial U := Submodule.nontrivial_iff_ne_bot.2 hU0
-  have hp : U.starProjection ≠ 0 := fun h ↦
-    hU0 (Submodule.starProjection_inj.1 (h.trans Submodule.starProjection_bot.symm))
-  have hinj := (inducedHom_injective_iff hU).2 (hM.commutant.centralSupport_eq_one hp)
   refine (isFactor_def _).2 ⟨_root_.one_ne_zero, fun S hS hS' ↦ ?_⟩
   obtain ⟨x, hx, rfl⟩ := (mem_induced_iff hU).1 hS
   rw [← inducedHom_apply hU ⟨x, hx⟩] at hS'
   have hxc : x ∈ M.commutant := mem_commutant_iff.2 fun y hy ↦ by
     have h := mem_commutant_iff.1 hS' _ (inducedHom_apply_mem_induced hU ⟨y, hy⟩)
     rw [← map_mul, ← map_mul] at h
-    exact congrArg Subtype.val (hinj h)
+    exact congrArg Subtype.val (hM.inducedHom_injective hU hU0 h)
   obtain ⟨c, rfl⟩ := hM.exists_eq_smul_one hx hxc
   refine ⟨c, ?_⟩
   ext u
