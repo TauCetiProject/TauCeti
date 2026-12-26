@@ -352,12 +352,14 @@ theorem expGauge_smul_one_tmul (δ : Derivation K B B) {x f : 𝔤} (hxf : ⁅�
   have h2 : algebraMap ℚ K ((1 + 1).factorial : ℚ)⁻¹ * 2 = 1 := by
     rw [← map_ofNat (algebraMap ℚ K) 2, ← map_mul]
     simp
-  rw [LieDerivation.expGauge_eq_sum_of_pow_apply_eq_zero _ (N := 2) hnil
-    (by rw [hu, pow_two, mul_apply_eq_comp, ad_apply, ad_apply, hu']; simp), hu,
-    Finset.sum_range_succ, Finset.sum_range_one, pow_zero, pow_one, ad_apply, hu', smul_smul, h2,
-    one_smul]
-  simp only [zero_add, Nat.factorial_one, Nat.cast_one, inv_one, map_one, one_smul,
-    one_apply_eq_self]
+  have hpow : (ad K (B ⊗[K] 𝔤) (s • 1 ⊗ₜ x) ^ 2) (⁅s • (1 : B) ⊗ₜ[K] x, 1 ⊗ₜ f + w⁆ -
+      Lie.Derivation.ofDerivation 𝔤 δ (s • 1 ⊗ₜ x)) = 0 := by
+    rw [hu, pow_two, mul_apply_eq_comp, ad_apply, ad_apply, hu']
+    simp
+  rw [LieDerivation.expGauge_eq_sum_of_pow_apply_eq_zero _ hnil hpow, hu]
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, pow_zero, pow_one,
+    Nat.factorial_one, Nat.cast_one, inv_one, map_one, one_smul, one_apply_eq_self, ad_apply, hu',
+    smul_smul, h2]
   module
 
 end ExtendScalars

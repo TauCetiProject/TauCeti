@@ -141,9 +141,11 @@ theorem killingCartanProjection_lie {χ : Dual K H} {x : L} (hx : ∀ h : H, ⁅
     (z : L) : killingCartanProjection H ⁅x, z⁆ =
       killingForm K L x z • (cartanEquivDual H).symm χ := by
   refine ((eq_killingCartanProjection_iff H).mpr fun h ↦ ?_).symm
-  rw [← cartanEquivDual_apply_apply_eq_killingForm, map_smul, LinearEquiv.apply_symm_apply,
-    LinearMap.smul_apply, traceForm_comm K L L ⁅x, z⁆, ← traceForm_apply_lie_apply, hx, map_smul,
-    LinearMap.smul_apply, smul_eq_mul, smul_eq_mul, mul_comm]
+  have hz : killingForm K L ⁅x, z⁆ h = χ h * killingForm K L x z := by
+    rw [traceForm_comm, ← traceForm_apply_lie_apply, hx, map_smul, LinearMap.smul_apply,
+      smul_eq_mul]
+  rw [hz, ← cartanEquivDual_apply_apply_eq_killingForm]
+  simp [mul_comm]
 
 /-- The projection is a retraction of the inclusion `H → L`. -/
 @[simp]

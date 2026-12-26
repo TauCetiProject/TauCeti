@@ -63,13 +63,14 @@ theorem scalarOperator_eq_mul_scalarOperator_submatrix_succ
     {A : Matrix (Fin (m + 2)) (Fin (m + 2)) B}
     (hA : ∀ j : Fin (m + 1), A 0 j.succ = 0) :
     D.scalarOperator A = (X + C (A 0 0)) * D.scalarOperator (A.submatrix Fin.succ Fin.succ) := by
-  have hc : Commute ((-1 : D.OperatorRing) ^ (m + 1)) (X + C (A 0 0)) :=
+  have hc : Commute ((-1 : D.OperatorRing) ^ m) (X + C (A 0 0)) :=
     (Commute.neg_one_left _).pow_left _
   rw [scalarOperator_def, scalarOperator_def, matrixConnection_apply, Fin.sum_univ_succ,
     eliminationVector_eq_cons]
   simp only [hA, map_zero, Fin.cons_zero, Fin.cons_succ, smul_eq_mul, zero_mul,
     Finset.sum_const_zero, add_zero]
-  rw [← add_mul, ← mul_assoc, hc.eq, mul_assoc, pow_succ, mul_assoc, neg_one_mul, neg_neg]
+  rw [← hc.left_comm]
+  simp [pow_succ, add_mul, mul_add]
 
 /-- **Factorization of the scalar operator.** If the entries of `A` above the diagonal vanish, then
 the scalar operator of `A` is the product `(X + a₀) (X + a₁) ⋯ (X + aₘ)` over the diagonal entries
@@ -92,7 +93,7 @@ theorem scalarOperator_eq_prod_of_isLowerTriangular {A : Matrix (Fin (m + 1)) (F
 system with matrix `[[-v, 0], [1, v]]`. -/
 theorem X_sub_C_mul_X_add_C (v : B) :
     (X - C v) * (X + C v) = (X ^ 2 - C (v ^ 2 - D v) : D.OperatorRing) := by
-  rw [mul_add, sub_mul, sub_mul, OperatorRing.X_mul_C, ← C_mul, map_sub, pow_two, pow_two]
+  simp only [mul_add, sub_mul, OperatorRing.X_mul_C, C_mul, map_sub, pow_two]
   abel
 
 /-- **The Miura transformation in type `A`.** Let `A` have zeros above the diagonal, ones on the

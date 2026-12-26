@@ -12,6 +12,7 @@ import TauCeti.LinearAlgebra.Eigenspace.Smul
 import TauCeti.LinearAlgebra.TensorProduct.Kernel
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Submodule
 import TauCeti.LinearAlgebra.TensorProduct.Separation
+import TauCeti.RingTheory.Derivation.LogDeriv
 
 /-!
 # Miura opers and the Miura transformation
@@ -90,14 +91,6 @@ public section
 open LieAlgebra TauCeti
 open scoped TensorProduct
 
-/-- If `s` solves `δ s = -c s` and `ε` is horizontal with `ε ^ 2 = 0`, then `ε s` solves the Riccati
-equation. -/
-private theorem riccati_mul_of_sq_eq_zero {K B : Type*} [CommRing K] [CommRing B] [Algebra K B]
-    (δ : Derivation K B B) {c ε s : B} (hε : ε ^ 2 = 0) (hδε : δ ε = 0) (hs : δ s = -(c * s)) :
-    δ (ε * s) + c * (ε * s) + (ε * s) ^ 2 = 0 := by
-  rw [Derivation.leibniz, hδε, hs, smul_zero, add_zero, smul_eq_mul]
-  linear_combination s ^ 2 * hε
-
 namespace IsSl2Triple
 
 variable {K 𝔤 : Type*} [Field K] [CharZero K] [LieRing 𝔤] [LieAlgebra K 𝔤]
@@ -143,9 +136,12 @@ theorem miura_neg_smul_one_tmul_h (s : B) :
     t.miura δ (-(s • 1 ⊗ₜ h)) = (s ^ 2 - δ s) • 1 ⊗ₜ e := by
   have he : (1 : B) ⊗ₜ[K] e ∈ (ad K 𝔤 e).ker.baseChange B :=
     Submodule.tmul_mem_baseChange_of_mem 1 (by simp)
-  have hexp := t.expGauge_smul_one_tmul_e δ s (zero_mem _)
-  rw [add_zero, sub_eq_add_neg, sub_eq_add_neg _ ((δ s - s ^ 2) • _), ← neg_smul (δ s - s ^ 2),
-    neg_sub] at hexp
+  have hexp : (Lie.Derivation.ofDerivation 𝔤 δ).expGauge (s • 1 ⊗ₜ e)
+      (1 ⊗ₜ f + -(s • 1 ⊗ₜ h)) = 1 ⊗ₜ f + (s ^ 2 - δ s) • 1 ⊗ₜ e := by
+    have hs := t.expGauge_smul_one_tmul_e δ s (zero_mem _)
+    rw [add_zero] at hs
+    rw [← sub_eq_add_neg, hs]
+    module
   have hx := t.normalForm_expGauge δ (a := 1 ⊗ₜ f + -(s • 1 ⊗ₜ h)) (x := s • 1 ⊗ₜ e)
     (by
       rw [add_sub_cancel_left]
@@ -338,9 +334,9 @@ theorem expGauge_smul_one_tmul_sub_mem_eigenspace_zero_iff {x : 𝔤} (hx0 : x �
   have hmem := Submodule.mem_inf.2 ⟨h0, Submodule.smul_mem _ _
     (Submodule.tmul_mem_baseChange_of_mem (1 : B) hxE)⟩
   rw [← Submodule.baseChange_inf_of_flat, hdisj.eq_bot, Submodule.baseChange_bot,
-    Submodule.mem_bot, TensorProduct.smul_tmul', smul_eq_mul, mul_one] at hmem
+    Submodule.mem_bot] at hmem
   by_contra hs
-  exact tmul_ne_zero hs hx0 hmem
+  exact tmul_ne_zero hs hx0 (by simpa [TensorProduct.smul_tmul'] using hmem)
 
 /-- **The infinitesimal transformation along a root.** In the situation of
 `IsSl2Triple.miura_add_smul_one_tmul_lie`, let `ε` be a horizontal element with `ε ^ 2 = 0` and let
@@ -353,7 +349,8 @@ theorem miura_add_mul_smul_one_tmul_lie {x : 𝔤}
     (hux : ⁅u, (1 : B) ⊗ₜ[K] x⁆ = c • 1 ⊗ₜ x) {ε s : B} (hε : ε ^ 2 = 0) (hδε : δ ε = 0)
     (hs : δ s = -(c * s)) :
     t.miura δ (u + (ε * s) • 1 ⊗ₜ ⁅x, f⁆) = t.miura δ u :=
-  t.miura_add_smul_one_tmul_lie δ hx hxf hu hux (riccati_mul_of_sq_eq_zero δ hε hδε hs)
+  t.miura_add_smul_one_tmul_lie δ hx hxf hu hux (δ.riccati_mul_of_sq_eq_zero hε hδε
+    (add_eq_zero_iff_eq_neg.2 hs))
 
 end IsSl2Triple
 
@@ -405,6 +402,7 @@ theorem miura_add_mul_smul_one_tmul_coroot (i : b.support) (u : B ⊗[K] H) {ε 
     t.miura δ (H.toSubmodule.subtype.baseChange B u +
         (ε * s) • 1 ⊗ₜ (((rootSystem H).coroot i : H) : 𝔤)) =
       t.miura δ (H.toSubmodule.subtype.baseChange B u) :=
-  t.miura_add_smul_one_tmul_coroot δ i u (riccati_mul_of_sq_eq_zero δ hε hδε hs)
+  t.miura_add_smul_one_tmul_coroot δ i u (δ.riccati_mul_of_sq_eq_zero hε hδε
+    (add_eq_zero_iff_eq_neg.2 hs))
 
 end IsSl2Triple
