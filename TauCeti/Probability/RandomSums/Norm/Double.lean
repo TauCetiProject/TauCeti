@@ -233,6 +233,41 @@ theorem doubleNorm_eq_zero_iff_of_ae_norm_eq_one (hν : ∀ᵐ z ∂ν, ‖z‖ 
 
 end Lower
 
+section RowNorms
+
+open ProbabilityTheory TauCeti
+
+variable {𝕜 E ι κ : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [Fintype ι] [Fintype κ] {ν : Measure 𝕜} [SigmaFinite ν] {s : ℝ≥0∞}
+
+/-- The norms of the rows `∑ j, (εᵢ ωⱼ) • y (i, j)`, randomized by independent fair real signs,
+depend a.e. strongly measurably on the row coefficients `ε`, for every sigma-finite coefficient
+law. -/
+theorem _root_.MeasureTheory.aestronglyMeasurable_rademacherELpNorm_sum_mul_smul
+    (y : ι × κ → E) :
+    AEStronglyMeasurable (fun ε : ι → 𝕜 ↦ rademacherELpNorm
+        (fun i (ω : κ → 𝕜) ↦ ∑ j, (ε i * ω j) • y (i, j)) s (Measure.pi fun _ ↦ ν))
+      (Measure.pi fun _ ↦ ν) := by
+  -- For fixed signs, the section norms depend measurably on the row coefficients.
+  have hsec (r : ι → ℤˣ) : Measurable fun ε : ι → 𝕜 ↦
+      eLpNorm (fun ω : κ → 𝕜 ↦ ∑ i, r i • ∑ j, (ε i * ω j) • y (i, j)) s
+        (Measure.pi fun _ ↦ ν) := by
+    have hc : Continuous fun z : (ι → 𝕜) × (κ → 𝕜) ↦
+        ∑ i, r i • ∑ j, (z.1 i * z.2 j) • y (i, j) := by fun_prop
+    -- The section seminorm of a function is that of its pointwise extended norm.
+    convert hc.eNorm.measurable.eLpNorm_prod_right (p := s) (ν := Measure.pi fun _ ↦ ν)
+      using 2 with ε
+    exact (eLpNorm_eNorm _ (Continuous.aestronglyMeasurable (by fun_prop))).symm
+  -- There are only finitely many sign vectors, so the section norms are jointly measurable.
+  have hjoint : Measurable fun q : (ι → 𝕜) × (ι → ℤˣ) ↦
+      eLpNorm (fun ω : κ → 𝕜 ↦ ∑ i, q.2 i • ∑ j, (q.1 i * ω j) • y (i, j)) s
+        (Measure.pi fun _ ↦ ν) :=
+    measurable_from_prod_countable_left hsec
+  simp only [rademacherELpNorm_def]
+  exact (hjoint.eLpNorm_prod_right (p := s) (ν := uniformOn Set.univ)).aestronglyMeasurable
+
+end RowNorms
+
 section RowSigns
 
 open ProbabilityTheory TauCeti
@@ -240,14 +275,11 @@ open ProbabilityTheory TauCeti
 variable {𝕜 E ι κ : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
   [Fintype ι] [Fintype κ] {ν : Measure 𝕜} [SigmaFinite ν] [ν.IsNegInvariant] {s : ℝ≥0∞}
 
-/-- For a law invariant under negation, the row coefficients of the double random sum can be
-multiplied by independent signs: the double norm is the `Lˢ` norm over the row coefficients of the
-randomized norms of the rows, and that function of the row coefficients is a.e. strongly
-measurable. -/
-private theorem doubleNorm_eq_eLpNorm_rademacherELpNorm_aux (y : ι × κ → E) :
-    AEStronglyMeasurable (fun ε : ι → 𝕜 ↦ rademacherELpNorm
-        (fun i (ω : κ → 𝕜) ↦ ∑ j, (ε i * ω j) • y (i, j)) s (Measure.pi fun _ ↦ ν))
-      (Measure.pi fun _ ↦ ν) ∧
+/-- **Row randomization of double random sums.** For a law invariant under negation, the double
+random norm of an array is the `Lˢ` norm, over the row coefficients `ε`, of the norms of the rows
+`∑ j, (εᵢ ωⱼ) • y (i, j)` randomized by independent fair real signs. This holds at every exponent,
+including infinity. -/
+theorem doubleNorm_eq_eLpNorm_rademacherELpNorm (y : ι × κ → E) :
     doubleNorm ν s y = eLpNorm (fun ε : ι → 𝕜 ↦ rademacherELpNorm
       (fun i (ω : κ → 𝕜) ↦ ∑ j, (ε i * ω j) • y (i, j)) s (Measure.pi fun _ ↦ ν)) s
       (Measure.pi fun _ ↦ ν) := by
@@ -282,7 +314,6 @@ private theorem doubleNorm_eq_eLpNorm_rademacherELpNorm_aux (y : ι × κ → E)
     simp only [S, Finset.smul_sum, Units.smul_def, ← Int.cast_smul_eq_zsmul 𝕜, smul_smul,
       smul_eq_mul, mul_assoc]
   simp_rw [hrad]
-  refine ⟨hGσ.eLpNorm_prod_left, ?_⟩
   calc doubleNorm ν s y = eLpNorm G s P₁ := by
         rw [hGdef, doubleNorm_def]
         exact TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm
@@ -292,26 +323,6 @@ private theorem doubleNorm_eq_eLpNorm_rademacherELpNorm_aux (y : ι × κ → E)
     _ = eLpNorm (fun z : (ι → ℤˣ) × (ι → 𝕜) ↦ G fun i ↦ z.1 i • z.2 i) s (U.prod P₁) :=
         (eLpNorm_comp_measurePreserving hGsnd hskew).symm
     _ = _ := TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm_left hGσ
-
-/-- For a law invariant under negation, the norms of the rows `∑ j, (εᵢ ωⱼ) • y (i, j)`,
-randomized by independent fair real signs, depend a.e. strongly measurably on the row
-coefficients `ε`. -/
-theorem _root_.MeasureTheory.aestronglyMeasurable_rademacherELpNorm_sum_mul_smul
-    (y : ι × κ → E) :
-    AEStronglyMeasurable (fun ε : ι → 𝕜 ↦ rademacherELpNorm
-        (fun i (ω : κ → 𝕜) ↦ ∑ j, (ε i * ω j) • y (i, j)) s (Measure.pi fun _ ↦ ν))
-      (Measure.pi fun _ ↦ ν) :=
-  (doubleNorm_eq_eLpNorm_rademacherELpNorm_aux y).1
-
-/-- **Row randomization of double random sums.** For a law invariant under negation, the double
-random norm of an array is the `Lˢ` norm, over the row coefficients `ε`, of the norms of the rows
-`∑ j, (εᵢ ωⱼ) • y (i, j)` randomized by independent fair real signs. This holds at every exponent,
-including infinity. -/
-theorem doubleNorm_eq_eLpNorm_rademacherELpNorm (y : ι × κ → E) :
-    doubleNorm ν s y = eLpNorm (fun ε : ι → 𝕜 ↦ rademacherELpNorm
-      (fun i (ω : κ → 𝕜) ↦ ∑ j, (ε i * ω j) • y (i, j)) s (Measure.pi fun _ ↦ ν)) s
-      (Measure.pi fun _ ↦ ν) :=
-  (doubleNorm_eq_eLpNorm_rademacherELpNorm_aux y).2
 
 end RowSigns
 
