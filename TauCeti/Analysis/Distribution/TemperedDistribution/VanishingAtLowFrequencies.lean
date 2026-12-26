@@ -40,6 +40,8 @@ truncations are all equal to itself, does not lie in `𝓢'_h`.
 * `TemperedDistribution.vanishingAtLowFrequencies F φ`: the subspace `𝓢'_h`.
 * `TemperedDistribution.mem_vanishingAtLowFrequencies_iff_tendsto_sum`: the elements of `𝓢'_h`
   are the sums of their homogeneous blocks.
+* `TemperedDistribution.fourierMultiplierCLM_two_zpow_eq_of_hasSum`: for `u ∈ 𝓢'_h` the low-pass
+  truncation at frequency `2^a` is the sum of the blocks `Pⱼ u`, `j ≤ a`.
 * `TemperedDistribution.fourierMultiplierCLM_mem_vanishingAtLowFrequencies`: Fourier multipliers
   preserve `𝓢'_h`.
 * `TemperedDistribution.eq_zero_of_mem_vanishingAtLowFrequencies`: an element of `𝓢'_h` with
@@ -59,7 +61,7 @@ truncations are all equal to itself, does not lie in `𝓢'_h`.
 * `TemperedDistribution.mem_vanishingAtLowFrequencies_of_tendsto_Lp`: if the low-pass truncations
   tend to `0` in `Lᵖ`, `1 ≤ p ≤ ∞`, then `u` lies in `𝓢'_h` for every bump function. For `p = ∞`
   this is the convergence that Bahouri, Chemin and Danchin ask for.
-* `TemperedDistribution.mem_vanishingAtLowFrequencies_of_summable_norm`: an element of `𝓢'_h`
+* `TemperedDistribution.mem_vanishingAtLowFrequencies_of_summable`: an element of `𝓢'_h`
   whose low-frequency blocks are summable in `Lᵖ` lies in `𝓢'_h` for every bump function.
 * `TemperedDistribution.toTemperedDistribution_mem_vanishingAtLowFrequencies_of_ae_eq_fourierInv`:
   on a nontrivial space, an `Lᵖ` function, `p ≤ ∞`, that is the inverse Fourier transform of an
@@ -116,6 +118,22 @@ theorem mem_vanishingAtLowFrequencies_iff_tendsto_sum {u : 𝓢'(E, F)} :
       ∑ j ∈ Finset.Ioc ab.1 ab.2, homogeneousLittlewoodPaleyBlock F φ j u)
         (atBot ×ˢ atTop) (𝓝 u) :=
   (tendsto_sum_homogeneousLittlewoodPaleyBlock_iff φ u).symm
+
+/-- **Low-pass truncations as sums of blocks.** For `u ∈ 𝓢'_h`, if the blocks `Pⱼ u`, `j ≤ a`, sum
+to `w`, then `w` is the low-pass truncation of `u` at frequency `2^a`. -/
+theorem fourierMultiplierCLM_two_zpow_eq_of_hasSum {u w : 𝓢'(E, F)}
+    (hu : u ∈ vanishingAtLowFrequencies F φ) {a : ℤ}
+    (h : HasSum (fun k : ℕ ↦ homogeneousLittlewoodPaleyBlock F φ (a - k) u) w) :
+    fourierMultiplierCLM F (fun ξ ↦ (φ (((2 : ℝ) ^ a)⁻¹ • ξ) : ℂ)) u = w := by
+  -- Both sides are the limit of `∑_{b < j ≤ a} Pⱼ u = S_a u - S_b u` as `b → -∞`.
+  have h' : Tendsto
+      (fun b : ℤ ↦ ∑ j ∈ Finset.Ioc b a, homogeneousLittlewoodPaleyBlock F φ j u) atBot
+      (𝓝 (fourierMultiplierCLM F (fun ξ ↦ (φ (((2 : ℝ) ^ a)⁻¹ • ξ) : ℂ)) u - 0)) := by
+    refine (((mem_vanishingAtLowFrequencies_iff φ).1 hu).const_sub _).congr' ?_
+    filter_upwards [eventually_le_atBot a] with b hb
+    rw [← _root_.sum_apply, sum_homogeneousLittlewoodPaleyBlock_Ioc φ hb, _root_.sub_apply]
+  rw [← sub_zero (fourierMultiplierCLM F _ u)]
+  exact tendsto_nhds_unique h' h.tendsto_sum_Ioc_atBot
 
 /-- **Fourier multipliers preserve `𝓢'_h`.** If `u ∈ 𝓢'_h`, then `T_g u ∈ 𝓢'_h` for every
 symbol `g`: the multiplier commutes with the homogeneous blocks. Without temperate growth of `g`,
@@ -319,20 +337,24 @@ theorem vanishingAtLowFrequencies_eq_of_subsingleton [Subsingleton E]
   simp only [mem_vanishingAtLowFrequencies_iff, h]
 
 /-- **Low-pass truncations tending to `0` in `Lᵖ`.** If the low-pass truncations of `u` built from
-`φ` are `Lᵖ` functions `w a`, `1 ≤ p ≤ ∞`, tending to `0` in `Lᵖ` as `a → -∞`, then `u` lies in the
-space `𝓢'_h` of every bump function `φ'`. -/
+`φ` at low enough frequencies `2^a` are `Lᵖ` functions `w a`, `1 ≤ p ≤ ∞`, tending to `0` in `Lᵖ` as
+`a → -∞`, then `u` lies in the space `𝓢'_h` of every bump function `φ'`. -/
 theorem mem_vanishingAtLowFrequencies_of_tendsto_Lp [CompleteSpace F]
     {φ : ContDiffBump (0 : E)} {p : ℝ≥0∞} [Fact (1 ≤ p)] {u : 𝓢'(E, F)}
     {w : ℤ → Lp F p (volume : Measure E)}
-    (hw : ∀ a : ℤ, fourierMultiplierCLM F (fun ξ ↦ (φ (((2 : ℝ) ^ a)⁻¹ • ξ) : ℂ)) u = w a)
+    (hw : ∀ᶠ a : ℤ in atBot,
+      fourierMultiplierCLM F (fun ξ ↦ (φ (((2 : ℝ) ^ a)⁻¹ • ξ) : ℂ)) u = w a)
     (hlim : Tendsto w atBot (𝓝 0)) (φ' : ContDiffBump (0 : E)) :
     u ∈ vanishingAtLowFrequencies F φ' := by
   obtain ⟨L, hL⟩ := φ.exists_le_two_pow_mul_rIn φ'.rOut
   -- The truncation built from `φ'` at frequency `2^a` factors through the one of `φ` at `2^(a+L)`.
-  have hfac (a : ℤ) : fourierMultiplierCLM F (fun ξ ↦ (φ' (((2 : ℝ) ^ a)⁻¹ • ξ) : ℂ)) u =
-      fourierMultiplierCLM F (fun ξ ↦ (φ' (((2 : ℝ) ^ a)⁻¹ • ξ) : ℂ))
-        (w (a + L) : 𝓢'(E, F)) := by
-    rw [← hw, ← φ'.coe_lowPassSchwartz (zpow_ne_zero a two_ne_zero),
+  have hfac : ∀ᶠ a : ℤ in atBot, fourierMultiplierCLM F
+      (fun ξ ↦ (φ' (((2 : ℝ) ^ a)⁻¹ • ξ) : ℂ)) u =
+        fourierMultiplierCLM F (fun ξ ↦ (φ' (((2 : ℝ) ^ a)⁻¹ • ξ) : ℂ))
+          (w (a + L) : 𝓢'(E, F)) := by
+    filter_upwards [(tendsto_atBot_add_const_right _ (L : ℤ) tendsto_id).eventually hw] with a ha
+    dsimp only [id_eq] at ha
+    rw [← ha, ← φ'.coe_lowPassSchwartz (zpow_ne_zero a two_ne_zero),
       ← φ.coe_lowPassSchwartz (zpow_ne_zero (a + L) two_ne_zero),
       fourierMultiplierCLM_fourierMultiplierCLM_apply (SchwartzMap.hasTemperateGrowth _)
         (SchwartzMap.hasTemperateGrowth _), mul_comm,
@@ -351,54 +373,31 @@ theorem mem_vanishingAtLowFrequencies_of_tendsto_Lp [CompleteSpace F]
     simpa using ((hlim.comp (tendsto_atBot_add_const_right _ (L : ℤ) tendsto_id)).norm).const_mul
       (∫ x, ‖𝓕⁻ (fun ξ ↦ (φ' ξ : ℂ)) x‖)
   rw [mem_vanishingAtLowFrequencies_iff]
-  simp only [hfac, hg]
+  refine Tendsto.congr' (hfac.mono fun a ha ↦ (ha.trans (hg a)).symm) ?_
   simpa [Function.comp_def] using
     ((Lp.toTemperedDistributionCLM F (volume : Measure E) p).continuous.tendsto 0).comp hg0
 
 /-- **Low-frequency blocks summable in `Lᵖ`.** If `u` lies in the space `𝓢'_h` of `φ` and its
-homogeneous blocks `Pⱼ u` built from `φ` are `Lᵖ` functions `g j`, `1 ≤ p ≤ ∞`, with
-`∑_{k ≥ 0} ‖g (-k)‖_p < ∞`, then `u` lies in the space `𝓢'_h` of every bump function `φ'`: the
-low-pass truncations of `u` are the sums `∑_{j ≤ a} g j`, which tend to `0` in `Lᵖ`. -/
-theorem mem_vanishingAtLowFrequencies_of_summable_norm [CompleteSpace F]
+homogeneous blocks `P₋ₖ u`, `k ∈ ℕ`, built from `φ` are `Lᵖ` functions `g k`, `1 ≤ p ≤ ∞`, forming a
+summable family, then `u` lies in the space `𝓢'_h` of every bump function `φ'`: the low-pass
+truncation of `u` at frequency `2^{-n}` is the tail `∑_{k ≥ n} g k`, which tends to `0` in `Lᵖ`. -/
+theorem mem_vanishingAtLowFrequencies_of_summable [CompleteSpace F]
     {φ : ContDiffBump (0 : E)} {p : ℝ≥0∞} [Fact (1 ≤ p)] {u : 𝓢'(E, F)}
-    (hu : u ∈ vanishingAtLowFrequencies F φ) {g : ℤ → Lp F p (volume : Measure E)}
-    (hg : ∀ j, homogeneousLittlewoodPaleyBlock F φ j u = g j)
-    (hsum : Summable fun k : ℕ ↦ ‖g (-k)‖) (φ' : ContDiffBump (0 : E)) :
-    u ∈ vanishingAtLowFrequencies F φ' := by
-  have hs (a : ℤ) : Summable fun k : ℕ ↦ ‖g (a - k)‖ := by
-    refine (summable_nat_add_iff a.toNat).1 (((summable_nat_add_iff (-a).toNat).2 hsum).congr
-      fun k ↦ ?_)
-    congr 2
-    push_cast
-    omega
-  refine mem_vanishingAtLowFrequencies_of_tendsto_Lp (φ := φ) (w := fun a ↦ ∑' k : ℕ, g (a - k))
-    (fun a ↦ ?_) ?_ φ'
-  · -- Both sides are the limit of `∑_{b < j ≤ a} Pⱼ u = S_a u - S_b u` as `b → -∞`.
-    have h₁ : HasSum (fun k : ℕ ↦ homogeneousLittlewoodPaleyBlock F φ (a - k) u)
-        ((∑' k : ℕ, g (a - k) : Lp F p (volume : Measure E)) : 𝓢'(E, F)) := by
-      simpa only [Function.comp_def, Lp.toTemperedDistributionCLM_apply, hg] using
-        (hs a).of_norm.hasSum.map (Lp.toTemperedDistributionCLM F volume p)
-          (Lp.toTemperedDistributionCLM F volume p).continuous
-    have h₂ : Tendsto
-        (fun b : ℤ ↦ ∑ j ∈ Finset.Ioc b a, homogeneousLittlewoodPaleyBlock F φ j u) atBot
-        (𝓝 (fourierMultiplierCLM F (fun ξ ↦ (φ (((2 : ℝ) ^ a)⁻¹ • ξ) : ℂ)) u - 0)) := by
-      refine (((mem_vanishingAtLowFrequencies_iff φ).1 hu).const_sub _).congr' ?_
-      filter_upwards [eventually_le_atBot a] with b hb
-      rw [← _root_.sum_apply, sum_homogeneousLittlewoodPaleyBlock_Ioc φ hb, _root_.sub_apply]
-    rw [← sub_zero (fourierMultiplierCLM F _ u)]
-    exact tendsto_nhds_unique h₂ h₁.tendsto_sum_Ioc_atBot
-  · -- The norms are at most the tails `∑_{k ≥ -a} ‖g₋ₖ‖` of a convergent series.
-    refine squeeze_zero_norm (fun a ↦ norm_tsum_le_tsum_norm (hs a)) ?_
-    have h := (tendsto_sum_nat_add fun k : ℕ ↦ ‖g (-k)‖).comp
-      ((tendsto_natCast_atTop_iff (R := ℤ)).1
-        (tendsto_atTop_mono (fun a : ℤ ↦ Int.self_le_toNat (-a)) tendsto_neg_atBot_atTop))
-    refine h.congr' ?_
-    filter_upwards [eventually_le_atBot 0] with a ha
-    refine tsum_congr fun k ↦ ?_
-    dsimp only
-    congr 2
-    push_cast
-    omega
+    (hu : u ∈ vanishingAtLowFrequencies F φ) {g : ℕ → Lp F p (volume : Measure E)}
+    (hg : ∀ k : ℕ, homogeneousLittlewoodPaleyBlock F φ (-k) u = g k) (hsum : Summable g)
+    (φ' : ContDiffBump (0 : E)) : u ∈ vanishingAtLowFrequencies F φ' := by
+  refine mem_vanishingAtLowFrequencies_of_tendsto_Lp (φ := φ)
+    (w := fun a ↦ ∑' k : ℕ, g (k + (-a).toNat)) ?_ ?_ φ'
+  · filter_upwards [eventually_le_atBot 0] with a ha
+    refine fourierMultiplierCLM_two_zpow_eq_of_hasSum φ hu ?_
+    have hk (k : ℕ) : a - k = -((k + (-a).toNat : ℕ) : ℤ) := by
+      push_cast
+      omega
+    simpa only [Function.comp_def, Lp.toTemperedDistributionCLM_apply, hk, hg] using
+      ((summable_nat_add_iff _).2 hsum).hasSum.map (Lp.toTemperedDistributionCLM F volume p)
+        (Lp.toTemperedDistributionCLM F volume p).continuous
+  · exact (tendsto_sum_nat_add g).comp ((tendsto_natCast_atTop_iff (R := ℤ)).1
+      (tendsto_atTop_mono (fun a : ℤ ↦ Int.self_le_toNat (-a)) tendsto_neg_atBot_atTop))
 
 end ChangeBump
 

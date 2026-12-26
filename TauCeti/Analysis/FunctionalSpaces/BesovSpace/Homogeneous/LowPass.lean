@@ -6,9 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.Realization
-import Mathlib.Order.Filter.AtTopBot.Archimedean
-import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
-import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
 # Low-frequency parts in homogeneous Besov spaces
@@ -26,8 +23,7 @@ are the blocks of an element of `\dot B^{s - n/p}_{∞,q}`. Their norms in `L^�
 
 If `u` lies in the space `𝓢'_h` of `φ` (`TemperedDistribution.vanishingAtLowFrequencies`), then
 `∑_{j ≤ a} Pⱼ u` is the low-pass truncation `Sₐ u` of `u` at frequency `2^a`. For `s < n / p` the
-bound shows that `Sₐ u → 0` uniformly as `a → -∞`, and hence that `u` lies in the space `𝓢'_h` of
-every bump function.
+bound shows that `Sₐ u → 0` uniformly as `a → -∞`.
 
 ## Main declarations
 
@@ -43,8 +39,6 @@ every bump function.
 * `TauCeti.HomogeneousBesovSpace.exists_fourierMultiplierCLM_toDistr_eq_and_norm_le`: for
   `s < n / p` the low-pass truncations of `u ∈ 𝓢'_h` are bounded, by `C 2^{a (n/p - s)} ‖u‖`, with
   `C` independent of `q`.
-* `TemperedDistribution.MemHomogeneousBesov.mem_vanishingAtLowFrequencies_of_lt`: `u` vanishes at
-  low frequencies for every bump function once it does for one.
 
 ## References
 
@@ -231,16 +225,8 @@ theorem coe_lowPass_of_mem_vanishingAtLowFrequencies (hs : RealizationCondition 
     {u : HomogeneousBesovSpace F φ s p q} (hu : u.toDistr ∈ vanishingAtLowFrequencies F φ)
     (m : ℤ) : (u.lowPass m : 𝓢'(E, F)) =
       fourierMultiplierCLM F (fun ξ ↦ (φ (((2 : ℝ) ^ (m - 1))⁻¹ • ξ) : ℂ)) u.toDistr := by
-  have h := (hasSum_lowPass hs u m).tendsto_sum_Ioc_atBot (f := fun j ↦ (u.block j : 𝓢'(E, F)))
-  have h' := (tendsto_const_nhds (x := fourierMultiplierCLM F
-    (fun ξ ↦ (φ (((2 : ℝ) ^ (m - 1))⁻¹ • ξ) : ℂ)) u.toDistr)).sub
-      ((mem_vanishingAtLowFrequencies_iff φ).1 hu)
-  rw [sub_zero] at h'
-  refine tendsto_nhds_unique h (h'.congr' ?_)
-  filter_upwards [eventually_le_atBot (m - 1)] with a ha
-  have hsum := congr($(sum_homogeneousLittlewoodPaleyBlock_Ioc (F := F) φ ha) u.toDistr)
-  simp only [coe_block]
-  simpa only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_sub, Pi.sub_apply] using hsum.symm
+  exact (fourierMultiplierCLM_two_zpow_eq_of_hasSum φ hu
+    (by simpa only [coe_block] using hasSum_lowPass hs u m)).symm
 
 end TauCeti.HomogeneousBesovSpace
 
@@ -273,23 +259,3 @@ theorem TauCeti.HomogeneousBesovSpace.exists_fourierMultiplierCLM_toDistr_eq_and
       _ = _ := by
           rw [Int.cast_add, Int.cast_one, mul_add, mul_one, Real.rpow_add two_pos]
           ring
-
-/-- **Below the critical order, membership of a Besov distribution in `𝓢'_h` does not depend on the
-bump function.** Let `s < n/p`, where `n` is the dimension of `E` and `n/∞ = 0`. If
-`u ∈ \dot B^s_{p,q}` lies in the space `𝓢'_h` of the bump function `φ`, then it lies in the space
-`𝓢'_h` of every bump function `φ'`. -/
-theorem TemperedDistribution.MemHomogeneousBesov.mem_vanishingAtLowFrequencies_of_lt
-    {φ : ContDiffBump (0 : E)} {q : ℝ≥0∞} {u : 𝓢'(E, F)} (hu : u.MemHomogeneousBesov φ s p q)
-    (hs : s < finrank ℝ E * p.toReal⁻¹) (hφ : u ∈ vanishingAtLowFrequencies F φ)
-    (φ' : ContDiffBump (0 : E)) : u ∈ vanishingAtLowFrequencies F φ' := by
-  obtain ⟨C, -, hC⟩ :=
-    TauCeti.HomogeneousBesovSpace.exists_fourierMultiplierCLM_toDistr_eq_and_norm_le (F := F) φ hs
-  have hv := (hu.mono (le_top : q ≤ ∞)).toDistr_toHomogeneousBesovSpace
-  choose w hw hwn using hC (hu.mono (le_top : q ≤ ∞)).toHomogeneousBesovSpace (hv.symm ▸ hφ)
-  rw [hv] at hw
-  refine mem_vanishingAtLowFrequencies_of_tendsto_Lp hw (squeeze_zero_norm hwn ?_) φ'
-  have h : Tendsto (fun a : ℤ ↦ (2 : ℝ) ^ ((finrank ℝ E * p.toReal⁻¹ - s) * a)) atBot (𝓝 0) :=
-    (tendsto_rpow_atBot_of_base_gt_one 2 one_lt_two).comp
-      (Tendsto.const_mul_atBot (sub_pos.2 hs)
-        (tendsto_intCast_atBot_iff.2 tendsto_id))
-  simpa using (h.const_mul C).mul_const _

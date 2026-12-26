@@ -89,7 +89,7 @@ theorem MemHomogeneousBesov.mem_vanishingAtLowFrequencies_of_bump {u : 𝓢'(E, 
     (hu' : u ∈ vanishingAtLowFrequencies F φ) (φ' : ContDiffBump (0 : E)) :
     u ∈ vanishingAtLowFrequencies F φ' :=
   let ⟨_, hg, hsum⟩ := hu.exists_eq_and_summable_norm hs
-  mem_vanishingAtLowFrequencies_of_summable_norm hu' hg hsum φ'
+  mem_vanishingAtLowFrequencies_of_summable hu' (fun k ↦ hg (-k)) hsum.of_norm φ'
 
 end TemperedDistribution
 
