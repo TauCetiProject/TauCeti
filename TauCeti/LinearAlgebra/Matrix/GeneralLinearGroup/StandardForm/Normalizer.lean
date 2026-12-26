@@ -28,12 +28,13 @@ Following Bass, Milnor and Serre, this file studies two subgroups attached to `f
 The first part of the file shows that, for `n ≥ 2`, `N` contains the elementary matrices
 `e_{i,j}(c)` off the first column and the last row, that is with `j ≠ 0` and `i ≠ n`, for any
 `c ∈ A`. These include the elementary generators used by Bass, Milnor and Serre in the proof of
-their Lemma 9.4; its diagonal generators are not treated here. Except at the corner `e_{0,n}(c)`,
-an explicit formula carries a standard form to a standard form of the conjugate with the same value.
-The corner is a commutator of two others, and its case follows by composing their conjugations. For
-the first-row and last-column elementary matrices the formulas use that `κ` kills the elementary
-matrices at level `I`, which follows from the hypotheses on `κ`
-(`Ideal.map_eq_one_of_coe_eq_transvectionUnit`).
+their Lemma 9.4. Except at the corner `e_{0,n}(c)`, an explicit formula carries a standard form to
+a standard form of the conjugate with the same value. The corner is a commutator of two others, and
+its case follows by composing their conjugations. For the first-row and last-column elementary
+matrices the formulas use that `κ` kills the elementary matrices at level `I`, which follows from
+the hypotheses on `κ` (`Ideal.map_eq_one_of_coe_eq_transvectionUnit`). If moreover `κ` is
+invariant under conjugation by the diagonal matrices of size `n`, then `N` contains every diagonal
+matrix of size `n + 1`, the diagonal generators of Lemma 9.4.
 
 The second part concerns `H`. The value function is multiplicative on `GL_{n+1}(A, I)` exactly
 when `H` is the whole group. `N` normalizes `H`, and a left corner matrix `L(a, y)` of
@@ -56,8 +57,12 @@ lie in `H`, so `H` is the whole group.
 
 ## Main results
 
+* `Ideal.mem_conjStabilizer_standardFormValue_iff`: membership in `N` need only be checked on
+  `GL_{n+1}(A, I)`.
 * `Ideal.transvectionUnit_mem_conjStabilizer`: for `n ≥ 2`, the elementary matrices off the first
   column and the last row lie in `N` (cases of Lemma 9.4).
+* `Ideal.diagGL_mem_conjStabilizer`: if `κ` is invariant under conjugation by diagonal matrices,
+  the diagonal matrices lie in `N` (a case of Lemma 9.4).
 * `Ideal.leftCornerGL_mem_leftMultipliers`, `Ideal.mem_leftMultipliers_of_forall_apply_last`,
   `Ideal.leftCornerGL_mem_leftMultipliers_of_map_eq_one`: the left corner matrices at level `I`
   are left multipliers (Lemma 9.1 a)), when every matrix of `GL_{n+1}(A, I)` has a standard form
@@ -68,6 +73,11 @@ lie in `H`, so `H` is the whole group.
 * `Ideal.leftMultipliers_standardFormValueOneHom_eq_top`: if every matrix of `GL_{n+1}(A, I)`
   has a standard form and `N` contains the signed cyclic permutation matrix, then `H` is the whole
   group (Lemma 9.2).
+* `Ideal.standardFormValueHom_eq_of_coe_eq_leftCornerGL`,
+  `Ideal.standardFormValueHom_eq_of_coe_eq_rightCornerGL`,
+  `Ideal.standardFormValueHom_conj_of_mem_conjStabilizer`: the extended homomorphism takes the value
+  `κ a` at `L(a, y)` and `κ b` at `R(b, p)`, and is invariant under conjugation by the matrices of
+  `N`.
 
 ## References
 
@@ -123,6 +133,19 @@ theorem standardFormValueOneHom_eq_comp :
 variable {I κ}
 
 /-! ### Matrices preserving the values -/
+
+/-- Whether a matrix preserves the values of the value function under conjugation need only be
+checked on `GL_{n+1}(A, I)`: the other matrices, and their conjugates, have no standard form at
+level `I`. -/
+theorem mem_conjStabilizer_standardFormValue_iff {g : GL (Fin (n + 1)) A} :
+    g ∈ conjStabilizer (I.standardFormValue κ) ↔
+      ∀ x ∈ (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker,
+        I.standardFormValue κ (g * x * g⁻¹) = I.standardFormValue κ x := by
+  refine mem_conjStabilizer_iff.trans ⟨fun h x _ ↦ h x, fun h x ↦ ?_⟩
+  by_cases hx : x ∈ (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker
+  · exact h x hx
+  · rw [standardFormValue_of_isEmpty κ ⟨fun s ↦ hx s.mem_ker⟩, standardFormValue_of_isEmpty κ
+      ⟨fun s ↦ hx (by simpa [mul_assoc] using (MonoidHom.normal_ker _).conj_mem _ s.mem_ker g⁻¹)⟩]
 
 include hrel hconj in
 /-- A subgroup of `GL_{n+1}(A)` lies in the conjugation stabilizer of the value function as soon as
@@ -348,6 +371,38 @@ theorem transvectionUnit_mem_conjStabilizer (hn : 2 ≤ n) {i j : Fin (n + 1)} (
   rw [← hcomm, commutatorElement_def]
   exact mul_mem (mul_mem (mul_mem ha hb) (inv_mem ha)) (inv_mem hb)
 
+include hrel hconj in
+/-- **Diagonal matrices preserve the values** (a case of Bass–Milnor–Serre, Lemma 9.4): if `κ` is
+invariant under conjugation by the diagonal matrices of size `n`, conjugation by a diagonal matrix
+`d = diag(u₀, …, uₙ)` preserves the values of the value function. It carries a standard form
+`L(a, y) e_{n,0}(t) R(b, p)` to the standard form `L(d' a d'⁻¹, d' y uₙ⁻¹) e_{n,0}(uₙ t u₀⁻¹)
+R(d'' b d''⁻¹, u₀ p d''⁻¹)`, for `d'` and `d''` the restrictions of `d` to the first and to the
+last `n` coordinates, and `κ` takes the same values on the new corners. -/
+theorem diagGL_mem_conjStabilizer
+    (hdiag : ∀ (v : Fin n → Aˣ) (x x' : (GeneralLinearGroup.map (n := Fin n)
+      (Ideal.Quotient.mk I)).ker), (x' : GL (Fin n) A) =
+        GeneralLinearGroup.diagonal v * x * (GeneralLinearGroup.diagonal v)⁻¹ → κ x' = κ x)
+    (u : Fin (n + 1) → Aˣ) :
+    GeneralLinearGroup.diagonal u ∈ conjStabilizer (I.standardFormValue κ) := by
+  refine le_conjStabilizer_of_exists_value_eq hrel hconj
+    (K := (GeneralLinearGroup.diagonal (n := Fin (n + 1)) (R := A)).range) ?_ ⟨u, rfl⟩
+  rintro _ ⟨v, rfl⟩ x s
+  refine ⟨⟨⟨_, (MonoidHom.normal_ker _).conj_mem _ s.a.property
+      (GeneralLinearGroup.diagonal (v ∘ Fin.castSucc))⟩,
+    fun i ↦ (v i.castSucc : A) * s.y i * ((v (Fin.last n))⁻¹ : Aˣ),
+    (v (Fin.last n) : A) * s.t * ((v 0)⁻¹ : Aˣ),
+    ⟨_, (MonoidHom.normal_ker _).conj_mem _ s.b.property
+      (GeneralLinearGroup.diagonal (v ∘ Fin.succ))⟩,
+    fun j ↦ (v 0 : A) * s.p j * ((v j.succ)⁻¹ : Aˣ),
+    fun i ↦ I.mul_mem_right _ (I.mul_mem_left _ (s.y_mem i)),
+    I.mul_mem_right _ (I.mul_mem_left _ s.t_mem),
+    fun j ↦ I.mul_mem_right _ (I.mul_mem_left _ (s.p_mem j)), ?_⟩, ?_⟩
+  · conv_rhs => rw [← s.mul_eq]
+    rw [← conj_mul, ← conj_mul, diagGL_mul_leftCornerGL_mul_inv,
+      diagGL_mul_transvectionUnit_mul_inv, diagGL_mul_rightCornerGL_mul_inv]
+  · rw [StandardForm.value_def, StandardForm.value_def]
+    exact congr_arg₂ (· * ·) (hdiag _ _ _ rfl) (hdiag _ _ _ rfl)
+
 end Stabilizer
 
 section Multipliers
@@ -557,6 +612,47 @@ theorem standardFormValueHom_apply
     (g : (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker) :
     I.standardFormValueHom κ hrel hconj hex hσ g = I.standardFormValue κ g :=
   (rfl)
+
+/-- **The extended homomorphism restricts to `κ`** on the upper left corner: its value at
+`L(a, y)` is `κ a`. -/
+theorem standardFormValueHom_eq_of_coe_eq_leftCornerGL
+    (hex : ∀ g ∈ (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker,
+      Nonempty (I.StandardForm g))
+    (hσ : signedCycleGL n ∈ conjStabilizer (I.standardFormValue κ))
+    (a : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker) {y : Fin n → A}
+    (x : (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker)
+    (hx : (x : GL (Fin (n + 1)) A) = leftCornerGL (a : GL (Fin n) A) y) :
+    I.standardFormValueHom κ hrel hconj hex hσ x = κ a := by
+  have hy := ((leftCornerGL_mem_ker_map_quotientMk_iff I _ _).1 (hx ▸ x.property)).2
+  rw [standardFormValueHom_apply, hx, standardFormValue_leftCornerGL κ hrel hconj a hy]
+
+/-- **The extended homomorphism restricts to `κ`** on the lower right corner: its value at
+`R(b, p)` is `κ b`. -/
+theorem standardFormValueHom_eq_of_coe_eq_rightCornerGL
+    (hex : ∀ g ∈ (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker,
+      Nonempty (I.StandardForm g))
+    (hσ : signedCycleGL n ∈ conjStabilizer (I.standardFormValue κ))
+    (b : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker) {p : Fin n → A}
+    (x : (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker)
+    (hx : (x : GL (Fin (n + 1)) A) = rightCornerGL (b : GL (Fin n) A) p) :
+    I.standardFormValueHom κ hrel hconj hex hσ x = κ b := by
+  have hp := ((rightCornerGL_mem_ker_map_quotientMk_iff I _ _).1 (hx ▸ x.property)).2
+  rw [standardFormValueHom_apply, hx, standardFormValue_rightCornerGL κ hrel hconj b hp]
+
+/-- The extended homomorphism is invariant under conjugation by the matrices that preserve the
+values of the value function. -/
+theorem standardFormValueHom_conj_of_mem_conjStabilizer
+    (hex : ∀ g ∈ (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker,
+      Nonempty (I.StandardForm g))
+    (hσ : signedCycleGL n ∈ conjStabilizer (I.standardFormValue κ))
+    {g : GL (Fin (n + 1)) A}
+    (hg : g ∈ conjStabilizer (I.standardFormValue κ))
+    (x x' : (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker)
+    (hx' : (x' : GL (Fin (n + 1)) A) = g * x * g⁻¹) :
+    I.standardFormValueHom κ hrel hconj hex hσ x' =
+      I.standardFormValueHom κ hrel hconj hex hσ x := by
+  rw [standardFormValueHom_apply, standardFormValueHom_apply, hx',
+    map_conj_of_mem_conjStabilizer hg]
 
 end Multipliers
 

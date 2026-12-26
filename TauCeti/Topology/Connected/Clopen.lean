@@ -19,6 +19,14 @@ nearby points of `s` into one that holds on the whole component.
 This is the form in which the frontier condition of a decomposition is globalized: if the closure
 of a piece contains every point of another piece near each of their common points, then a
 connected component of the second piece meeting that closure lies in it.
+
+The points of a set `v` in a set `u` form a clopen subset of `v` as soon as the frontier of `u`
+misses `v` (`TauCeti.isClopen_preimage_val_of_disjoint_frontier`), with no openness assumption on
+`u`, unlike Mathlib's `isClopen_preimage_val`.
+
+A continuous closed map that is open on a set maps each open component contained in that set onto
+a component (`IsClosedMap.image_connectedComponent_of_subset`), since the image is clopen and
+preconnected.
 -/
 
 public section
@@ -52,3 +60,36 @@ theorem IsClosed.connectedComponentIn_subset_of_mem_nhdsWithin {x : α} (ht : Is
       s x hy.1, hy.2⟩)
   · rw [connectedComponentIn_eq_empty hxs]
     exact empty_subset t
+
+/-- A continuous closed map that is open on a set containing the open component of `x` maps
+that component onto the connected component of `i x`. -/
+theorem IsClosedMap.image_connectedComponent_of_subset
+    {β : Type*} [TopologicalSpace β] {i : α → β}
+    (hi : IsClosedMap i) (hic : Continuous i) (hs : IsOpenMap (s.domRestrict i)) (x : α)
+    (hopen : IsOpen (connectedComponent x))
+    (hx : connectedComponent x ⊆ s) : i '' connectedComponent x = connectedComponent (i x) := by
+  have hOpen : IsOpen (i '' connectedComponent x) := by
+    have h := hs _ (hopen.preimage continuous_subtypeVal)
+    rwa [Set.image_domRestrict, inter_eq_left.2 hx] at h
+  have hmem : i x ∈ i '' connectedComponent x := mem_image_of_mem _ mem_connectedComponent
+  exact ((isPreconnected_connectedComponent.image i hic.continuousOn).subset_connectedComponent
+    hmem).antisymm (IsClopen.connectedComponent_subset
+      ⟨hi _ isClosed_connectedComponent, hOpen⟩ hmem)
+
+namespace TauCeti
+
+open Set.Notation in
+/-- When the frontier of `u` misses `v`, the points of `v` in `u` are those in the interior of `u`,
+so they form a clopen subset of `v`. This is `isClopen_preimage_val` without the assumption that
+`u` is open. -/
+theorem isClopen_preimage_val_of_disjoint_frontier {u v : Set α} (h : Disjoint (frontier u) v) :
+    IsClopen (v ↓∩ u) := by
+  have hu : v ↓∩ u = v ↓∩ interior u := by
+    ext x
+    refine ⟨fun hx ↦ ?_, fun hx ↦ interior_subset (s := u) hx⟩
+    by_contra hx'
+    exact h.notMem_of_mem_right x.property ⟨subset_closure hx, hx'⟩
+  rw [hu]
+  exact isClopen_preimage_val isOpen_interior (h.mono_left frontier_interior_subset)
+
+end TauCeti

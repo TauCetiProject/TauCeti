@@ -10,13 +10,20 @@ public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
+import Mathlib.Analysis.Complex.Polynomial.Basic
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
+import Mathlib.LinearAlgebra.Matrix.Gershgorin
+import TauCeti.Algebra.Order.BigOperators.GroupWithZero.Multiset
 import TauCeti.Analysis.InnerProductSpace.Spectral.Eigenbasis
+import TauCeti.Analysis.Matrix.Charpoly.Roots
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Matrix.Stochastic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.RankOne
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.LinearAlgebra.Matrix.DetailedBalance
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Positive
+import TauCeti.LinearAlgebra.Matrix.Stochastic
 
 /-!
 # The spectral decomposition of a reversible transition matrix
@@ -50,9 +57,20 @@ This expansion is the source of the spectral bounds on the distance to stationar
 mixing time of reversible chains: the term of index `j` is governed by `(l j)^t`, so it decays
 when `|l j| < 1`.
 
+A chain is lazy when it stays at every state with probability at least `1 / 2`. By Gershgorin's
+circle theorem the real eigenvalues of its transition matrix are nonnegative
+(`Kernel.nonneg_of_mem_spectrum_transitionMatrix`), so for a lazy reversible chain every term
+`(l j)^t · (f j x)²` of the expansion of `κ^t(x, {x})`, and with it the return probability, is
+nonincreasing in `t` (`Kernel.IsReversible.antitone_measureReal_pow_apply_singleton_self`).
+
 Without reversibility, every complex eigenvalue of the transition matrix of a Markov kernel has
-modulus at most `1` (`Kernel.norm_le_one_of_mem_spectrum`), by the Perron–Frobenius comparison
-with the positive eigenvector `1`.
+modulus at most `1` (`Kernel.norm_le_one_of_mem_spectrum`,
+`Kernel.norm_le_one_of_mem_aroots_charpoly_transitionMatrix`), by the Perron–Frobenius comparison
+with the positive eigenvector `1`. All of them lie on the unit circle exactly when the chain moves
+deterministically along a permutation of the states
+(`Kernel.forall_mem_aroots_charpoly_transitionMatrix_norm_eq_one_iff`): the product of their
+moduli is `|det P|`, and a row-stochastic matrix has a determinant of absolute value `1` exactly
+when it is a permutation matrix (`Matrix.abs_det_eq_one_iff_of_mem_rowStochastic`).
 
 Also without reversibility, for a Markov kernel and any probability measure `π`, invariant or
 not, the characteristic polynomials of `P` and of `P - Π`, where `Π` is the stationary matrix of
@@ -68,7 +86,8 @@ is invertible exactly when `1` is a simple root of `χ_P`
 ## References
 
 * D. A. Levin and Y. Peres, *Markov Chains and Mixing Times*, second edition, American
-  Mathematical Society, 2017, Lemma 12.2 and its proof.
+  Mathematical Society, 2017, Lemma 12.2 and its proof, and Proposition 10.25 (ii) for the return
+  probabilities of a lazy reversible chain, proved there by enlarging the state space.
 -/
 
 public section
@@ -306,6 +325,71 @@ theorem norm_le_one_of_mem_spectrum [DecidableEq S] {κ : Kernel S S} [IsMarkovK
   rw [Complex.coe_algebraMap] at hzv
   exact Matrix.norm_le_of_mulVec_le_smul (transitionMatrix_nonneg κ) (v := fun _ ↦ 1)
     (fun _ ↦ one_pos) (by simp) hv hzv
+
+/-- The real eigenvalues of the transition matrix of a lazy Markov kernel, one that stays at every
+state with probability at least `1 / 2`, are nonnegative. -/
+theorem nonneg_of_mem_spectrum_transitionMatrix [DecidableEq S] {κ : Kernel S S}
+    [IsMarkovKernel κ] (hlazy : ∀ x, 2⁻¹ ≤ κ x {x}) {r : ℝ}
+    (hr : r ∈ spectrum ℝ κ.transitionMatrix) : 0 ≤ r := by
+  rw [← Matrix.spectrum_mulVecLin, ← Module.End.hasEigenvalue_iff_mem_spectrum] at hr
+  obtain ⟨k, hk⟩ := eigenvalue_mem_ball hr
+  have hsum : ∑ j ∈ Finset.univ.erase k, ‖κ.transitionMatrix k j‖ =
+      1 - κ.transitionMatrix k k := by
+    simp_rw [Real.norm_of_nonneg (transitionMatrix_nonneg κ k _)]
+    rw [eq_sub_iff_add_eq, Finset.sum_erase_add _ _ (Finset.mem_univ k),
+      sum_transitionMatrix_apply]
+  have hkk : 2⁻¹ ≤ κ.transitionMatrix k k := by
+    simpa [transitionMatrix_apply, measureReal_def] using
+      ENNReal.toReal_mono (measure_ne_top _ _) (hlazy k)
+  rw [hsum, Metric.mem_closedBall, Real.dist_eq] at hk
+  linarith [(abs_le.1 hk).1]
+
+omit [Fintype S] in
+/-- **Return probabilities of a lazy reversible chain are nonincreasing.** If a Markov kernel on a
+finite state space is reversible with respect to a probability measure that charges every state,
+and stays at every state with probability at least `1 / 2`, then `t ↦ κ^t(x, {x})` is antitone. For
+the exchange chain on two states, which is not lazy, it alternates between `1` and `0`. -/
+theorem IsReversible.antitone_measureReal_pow_apply_singleton_self [Finite S] {κ : Kernel S S}
+    [IsMarkovKernel κ] {π : Measure S} [IsProbabilityMeasure π] (hrev : κ.IsReversible π)
+    (hpos : ∀ x, 0 < π {x}) (hlazy : ∀ x, 2⁻¹ ≤ κ x {x}) (x : S) :
+    Antitone fun t : ℕ => ((κ ^ t) x).real {x} := by
+  classical
+  have := Fintype.ofFinite S
+  obtain ⟨l, f, hl, horth, heig, hdec, -⟩ := exists_orthonormal_eigenbasis κ π hrev hpos
+  have hl0 (j : S) : 0 ≤ l j :=
+    nonneg_of_mem_spectrum_transitionMatrix hlazy
+      (Matrix.mem_spectrum_iff_exists_mulVec_eq_smul.2
+        ⟨f j, fun h => by simpa [h] using horth j j, heig j⟩)
+  intro s t hst
+  simp only [hdec, mul_assoc]
+  exact mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun j _ => mul_le_mul_of_nonneg_right
+    (pow_le_pow_of_le_one (hl0 j) (hl j).2 hst) (mul_self_nonneg _)) measureReal_nonneg
+
+/-- Every complex characteristic root of the transition matrix of a Markov kernel has modulus at
+most `1`. -/
+theorem norm_le_one_of_mem_aroots_charpoly_transitionMatrix [DecidableEq S] {κ : Kernel S S}
+    [IsMarkovKernel κ] {z : ℂ} (hz : z ∈ κ.transitionMatrix.charpoly.aroots ℂ) : ‖z‖ ≤ 1 := by
+  refine norm_le_one_of_mem_spectrum
+    ((Matrix.mem_spectrum_iff_isRoot_charpoly (A := κ.transitionMatrix.map (algebraMap ℝ ℂ))).2 ?_)
+  rw [Matrix.charpoly_map]
+  exact Polynomial.isRoot_of_mem_roots hz
+
+/-- **Markov kernels with all eigenvalues on the unit circle.** Every complex characteristic root
+of the transition matrix of a Markov kernel has modulus `1` exactly when the chain moves
+deterministically along a permutation `σ` of the states. -/
+theorem forall_mem_aroots_charpoly_transitionMatrix_norm_eq_one_iff [DecidableEq S]
+    {κ : Kernel S S} [IsMarkovKernel κ] :
+    (∀ z ∈ κ.transitionMatrix.charpoly.aroots ℂ, ‖z‖ = 1) ↔
+      ∃ σ : Equiv.Perm S, ∀ x, κ x {σ x} = 1 := by
+  -- By the equality case of Hadamard's bound, `|det P| = 1` exactly when `P` is a permutation
+  -- matrix.
+  have hperm : (∃ σ : Equiv.Perm S, ∀ x, κ x {σ x} = 1) ↔ |κ.transitionMatrix.det| = 1 := by
+    rw [Matrix.abs_det_eq_one_iff_of_mem_rowStochastic κ.transitionMatrix_mem_rowStochastic]
+    simp_rw [eq_comm (a := Equiv.Perm.permMatrix ℝ _), transitionMatrix_eq_permMatrix_iff]
+  rw [hperm, ← Real.norm_eq_abs, Matrix.norm_det_eq_prod_map_norm_aroots_charpoly (Ω := ℂ)]
+  refine ⟨fun h ↦ Multiset.prod_eq_one (by simpa using h), fun h ↦ ?_⟩
+  simpa using Multiset.forall_mem_eq_one_of_prod_map_eq_one (fun _ _ ↦ norm_nonneg _)
+    (fun _ ↦ norm_le_one_of_mem_aroots_charpoly_transitionMatrix) h
 
 /-! ### Brauer's identity -/
 

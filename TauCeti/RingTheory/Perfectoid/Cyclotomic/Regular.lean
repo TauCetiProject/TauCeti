@@ -41,6 +41,8 @@ it is not a unit.
   if `ξ` is regular modulo `p` in `W(S)`, then `[p, ξ]` is a weakly regular sequence on `W(S)`.
 * `TauCeti.Perfectoid.isSMulRegular_xi`: `ξ` is regular modulo `p` when `ε ^ (1 / p) - 1` is a
   nonzerodivisor of `S`.
+* `PreTilt.isSMulRegular_xi_of_ker`: `ξ` is regular modulo `p` when it generates the kernel of `θ`
+  and `p ≠ 0` in the base ring.
 * `PreTilt.isRegular_natCast_mu`, `PreTilt.isRegular_natCast_xi`,
   `PreTilt.isRegular_natCast_xiTilde`, `PreTilt.isRegular_natCast_xiLevel`,
   `PreTilt.isRegular_natCast_xiTildeLevel`: the regular pairs.
@@ -160,6 +162,14 @@ theorem isSMulRegular_xi_of_untilt_ne_one (ε : PreTilt A p)
       (xi p ε) :=
   isSMulRegular_xi p ε (mem_nonZeroDivisors_of_ne_zero
     (sub_ne_zero.mpr fun h ↦ hε (by rw [h, map_one])))
+
+/-- If `ξ = xi p ε` generates the kernel of `θ : W(A♭) → A` and `p ≠ 0` in `A`, then `ξ` is regular
+modulo `p`. -/
+theorem isSMulRegular_xi_of_ker {ε : PreTilt A p} (hp : (p : A) ≠ 0)
+    (hker : RingHom.ker (fontaineTheta A p) = Ideal.span {xi p ε}) :
+    IsSMulRegular (WittVector p (PreTilt A p) ⧸ Ideal.span {(p : WittVector p (PreTilt A p))})
+      (xi p ε) :=
+  ε.isSMulRegular_xi_of_untilt_ne_one (untilt_frobeniusEquiv_symm_ne_one_of_ker hp hker)
 
 /-- **The regular pair `(p, μ)`.** -/
 theorem isRegular_natCast_mu (ε : PreTilt A p)

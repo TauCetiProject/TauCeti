@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Transvection
 public import TauCeti.LinearAlgebra.Matrix.LDU
 import TauCeti.Data.Matrix.Mul
+import TauCeti.LinearAlgebra.Matrix.Triangular.Factor
 
 /-!
 # The LU factorization
@@ -298,28 +299,17 @@ theorem IsLU.unique [NoZeroDivisors R] (h : IsLU A L U) (h' : IsLU A L' U')
   have hMU : L'⁻¹ * L * U = U' := by
     rw [Matrix.mul_assoc, h.mul_eq, ← h'.mul_eq,
       nonsing_inv_mul_cancel_left _ _ h'.blockUnitriangular.isUnit_det]
-  -- Column by column, `M` vanishes below the diagonal: in `(M * U) i j = 0` for `j < i`, the
-  -- earlier columns of `M` and the entries of `U` below the diagonal leave `M i j * U j j`.
-  have hlow : ∀ j i : Fin n, j < i → (L'⁻¹ * L) i j = 0 := by
-    intro j
-    induction j using WellFoundedLT.induction with
-    | _ j ih =>
-      intro i hji
-      have hsum : (L'⁻¹ * L * U) i j = 0 := hMU ▸ h'.isUpperTriangular hji
-      rw [Matrix.mul_apply, Finset.sum_eq_single j] at hsum
-      · exact (mul_eq_zero.mp hsum).resolve_right
-          (h.right_apply_self_ne_zero j (hA (j + 1) (by have := i.isLt; omega)))
-      · intro k _ hkj
-        rcases lt_or_gt_of_ne hkj with hk | hk
-        · rw [ih k hk i (hk.trans hji), zero_mul]
-        · rw [h.isUpperTriangular hk, mul_zero]
-      · simp
+  -- So `M` is upper triangular as well, since only the last diagonal entry of `U` may vanish.
+  have hup : (L'⁻¹ * L).IsUpperTriangular :=
+    (hMU ▸ h'.isUpperTriangular).of_mul_left h.isUpperTriangular fun j hj ↦ by
+      obtain ⟨i, hji⟩ := not_isMax_iff.mp hj
+      exact h.right_apply_self_ne_zero j (hA (j + 1) (by have := i.isLt; omega))
   have hM1 : L'⁻¹ * L = 1 := by
     ext i j
     rcases lt_trichotomy i j with hij | rfl | hij
     · rw [hM.blockTriangular (toDual_lt_toDual.mpr hij), one_apply_ne hij.ne]
     · exact hM.apply_of_eq rfl
-    · rw [hlow j i hij, one_apply_ne hij.ne']
+    · rw [hup hij, one_apply_ne hij.ne']
   refine ⟨?_, ?_⟩
   · rw [← mul_nonsing_inv_cancel_left L' L h'.blockUnitriangular.isUnit_det, hM1, Matrix.mul_one]
   · rw [← hMU, hM1, Matrix.one_mul]

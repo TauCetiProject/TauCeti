@@ -24,6 +24,8 @@ the `(p)`-adic completion (`AdicCompletion.ker_of_span_singleton`).
 
 ## Main results
 
+* `TauCeti.bijective_nsmul_of_bijective_nsmul_prime`: an additive commutative monoid on which `p`
+  and every natural number prime to `p` act bijectively is uniquely divisible.
 * `TauCeti.bijective_nsmul_of_bijective_smul_prime`: over a `ℤ_(p)`-algebra, a module on which `p`
   acts bijectively is uniquely divisible.
 * `TauCeti.AddCommGroup.maxDivisible_eq_toAddSubgroup_iInf_pow_smul_top`: over a `ℤ_(p)`-algebra,
@@ -45,6 +47,18 @@ variable {R : Type*} [CommRing R] {M : Type*} [AddCommGroup M] [Module R M] {p :
 
 namespace TauCeti
 
+/-- If multiplication by the prime `p`, and by every natural number prime to `p`, is bijective on
+an additive commutative monoid `A`, then so is multiplication by every `n ≠ 0`. -/
+theorem bijective_nsmul_of_bijective_nsmul_prime {A : Type*} [AddCommMonoid A] {p : ℕ}
+    (hp : p.Prime) (h : Bijective fun x : A ↦ p • x)
+    (hcop : ∀ n : ℕ, n.Coprime p → Bijective fun x : A ↦ n • x) {n : ℕ} (hn : n ≠ 0) :
+    Bijective fun x : A ↦ n • x := by
+  obtain ⟨a, m, hm, rfl⟩ := Nat.exists_eq_pow_mul_and_not_dvd hn p hp.ne_one
+  have hpa : Bijective fun x : A ↦ p ^ a • x := by simpa only [smul_iterate] using h.iterate a
+  convert hpa.comp (hcop m ((Nat.Prime.coprime_iff_not_dvd hp).mpr hm).symm) using 1
+  ext x
+  exact mul_smul ..
+
 /-- **Unique divisibility over `ℤ_(p)`.** Let `R` be a ring in which the integers prime to the
 prime `p` are units, and `Q` an `R`-module on which multiplication by `p` is bijective. Then
 multiplication by every nonzero integer is bijective on `Q`: `Q` is uniquely divisible, i.e. a
@@ -52,14 +66,9 @@ multiplication by every nonzero integer is bijective on `Q`: `Q` is uniquely div
 theorem bijective_nsmul_of_bijective_smul_prime (hp : p.Prime)
     (hR : ∀ n : ℕ, n.Coprime p → IsUnit (n : R)) {Q : Type*} [AddCommGroup Q] [Module R Q]
     (hQ : Bijective fun x : Q ↦ (p : R) • x) {n : ℕ} (hn : n ≠ 0) :
-    Bijective fun x : Q ↦ n • x := by
-  obtain ⟨a, m, hm, rfl⟩ := Nat.exists_eq_pow_mul_and_not_dvd hn p hp.ne_one
-  have hu : IsUnit (m : R) := hR m ((Nat.Prime.coprime_iff_not_dvd hp).mpr hm).symm
-  have hpa : Bijective fun x : Q ↦ (p : R) ^ a • x := by
-    simpa only [smul_iterate] using hQ.iterate a
-  convert hpa.comp hu.smul_bijective using 1
-  ext x
-  simp [← Nat.cast_smul_eq_nsmul R, mul_smul]
+    Bijective fun x : Q ↦ n • x :=
+  bijective_nsmul_of_bijective_nsmul_prime hp (by simpa only [Nat.cast_smul_eq_nsmul] using hQ)
+    (fun m hm ↦ by simpa only [Nat.cast_smul_eq_nsmul] using (hR m hm).smul_bijective (β := Q)) hn
 
 /-- For a module over a `ℤ_(p)`-algebra, bijectivity of multiplication by `p` gives a rational
 vector-space structure. -/

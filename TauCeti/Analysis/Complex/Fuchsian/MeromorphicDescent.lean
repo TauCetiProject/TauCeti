@@ -81,10 +81,10 @@ theorem meromorphicAt_of_meromorphicAt_comp_quotientMk {F : orbitRel.Quotient Γ
       zero_pow (NeZero.ne _)]
   rw [RiemannSurface.meromorphicAt_iff_of_mem_maximalAtlas he hsource, hez]
   -- The explicit inverse `ψ` of the disc coordinate at `z`, analytic at `0` with `ψ 0 = z`.
-  set ψ : ℂ → ℂ := fun w ↦ ((z : ℂ) - conj (z : ℂ) * w) / (1 - w) with hψ
-  have hψ0 : ψ 0 = z := by simp [hψ]
+  let ψ := discCoordinateInv z
+  have hψ0 : ψ 0 = z := discCoordinateInv_zero z
   have hψa : AnalyticAt ℂ ψ 0 :=
-    analyticOnNhd_discCoordinateHomeomorph_symm z 0 (mem_ball_self one_pos)
+    analyticOnNhd_discCoordinateInv z 0 (mem_ball_self one_pos)
   have hr : 0 < Real.tanh (ε / 2) := by
     rw [← Real.tanh_zero]
     exact Real.tanh_strictMono (by linarith)
@@ -97,7 +97,7 @@ theorem meromorphicAt_of_meromorphicAt_comp_quotientMk {F : orbitRel.Quotient Γ
     simp only [Function.comp_apply]
     rw [hm, stabilizerBallQuotientChart_symm_pow hε hopen hw',
       ← ofComplex_apply ((discCoordinateHomeomorph z).symm _),
-      coe_discCoordinateHomeomorph_symm_apply, Complex.UnitDisc.coe_mk]
+      ← discCoordinateInv_eq_symm, Complex.UnitDisc.coe_mk]
   rw [TauCeti.UpperHalfPlane.meromorphicAt_iff_meromorphicAt_comp_ofComplex, ← hψ0] at hF
   have hmero : _root_.MeromorphicAt (fun w ↦ (F ∘ e.symm) (w ^ m)) 0 :=
     (hF.comp_analyticAt hψa).congr (hpull.symm.filter_mono nhdsWithin_le_nhds)

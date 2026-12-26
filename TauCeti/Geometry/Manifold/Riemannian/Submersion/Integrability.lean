@@ -109,20 +109,6 @@ section Fields
 
 variable {x : M}
 
-private theorem mdifferentiableAt_starProjection_orthogonal_ker_apply
-    {Y : Π x : M, TangentSpace I x} (hY : MDiffAt (T% Y) x) :
-    MDiffAt (T% (fun y ↦ (mfderiv I J f y).kerᗮ.starProjection (Y y))) x := by
-  let : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
-  exact ((h.contMDiff_starProjection_orthogonal_ker (n := ∞) (by simp)).mdifferentiableAt
-    (by simp)).clm_bundle_apply hY
-
-private theorem mdifferentiableAt_starProjection_ker_apply
-    {Y : Π x : M, TangentSpace I x} (hY : MDiffAt (T% Y) x) :
-    MDiffAt (T% (fun y ↦ (mfderiv I J f y).ker.starProjection (Y y))) x := by
-  let : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
-  exact ((h.contMDiff_starProjection_ker (n := ∞) (by simp)).mdifferentiableAt
-    (by simp)).clm_bundle_apply hY
-
 /-- Differentiating the horizontal part of a field which is horizontal near `x`. -/
 private theorem leviCivitaConnection_starProjection_orthogonal_ker_of_eventually_mem
     {Y : Π x : M, TangentSpace I x} (hY : MDiffAt (T% Y) x)
@@ -223,34 +209,11 @@ theorem oneillT_apply_of_eventually_mem_ker {V : Π x : M, TangentSpace I x}
     h.leviCivitaConnection_starProjection_orthogonal_ker_of_eventually_mem_ker hV hVv]
   simp
 
-/-- A horizontal vector extends to a field which is horizontal everywhere and differentiable at
-the base point: the horizontal part of `FiberBundle.extend`. -/
-private theorem exists_horizontal_extension {w : TangentSpace I x}
-    (hw : w ∈ (mfderiv I J f x).kerᗮ) :
-    ∃ Y : Π y : M, TangentSpace I y, MDiffAt (T% Y) x ∧ Y x = w ∧
-      ∀ y, Y y ∈ (mfderiv I J f y).kerᗮ :=
-  ⟨fun y ↦ (mfderiv I J f y).kerᗮ.starProjection (FiberBundle.extend E w y),
-    h.mdifferentiableAt_starProjection_orthogonal_ker_apply
-      (FiberBundle.mdifferentiableAt_extend I E w),
-    by simp [Submodule.starProjection_eq_self_iff.mpr hw],
-    fun _ ↦ Submodule.starProjection_apply_mem _ _⟩
-
-/-- A vertical vector extends to a field which is vertical everywhere and differentiable at the
-base point: the vertical part of `FiberBundle.extend`. -/
-private theorem exists_vertical_extension {w : TangentSpace I x}
-    (hw : w ∈ (mfderiv I J f x).ker) :
-    ∃ V : Π y : M, TangentSpace I y, MDiffAt (T% V) x ∧ V x = w ∧
-      ∀ y, V y ∈ (mfderiv I J f y).ker :=
-  ⟨fun y ↦ (mfderiv I J f y).ker.starProjection (FiberBundle.extend E w y),
-    h.mdifferentiableAt_starProjection_ker_apply (FiberBundle.mdifferentiableAt_extend I E w),
-    by simp [Submodule.starProjection_eq_self_iff.mpr hw],
-    fun _ ↦ Submodule.starProjection_apply_mem _ _⟩
-
 /-- `A_X` maps horizontal vectors to vertical vectors. -/
 theorem oneillA_apply_mem_ker (u : TangentSpace I x) {v : TangentSpace I x}
     (hv : v ∈ (mfderiv I J f x).kerᗮ) :
     h.oneillA x u v ∈ (mfderiv I J f x).ker := by
-  obtain ⟨Y, hYd, rfl, hYh⟩ := h.exists_horizontal_extension hv
+  obtain ⟨Y, hYd, rfl, hYh⟩ := h.exists_mdifferentiableAt_mem_orthogonal_ker hv
   rw [h.oneillA_apply_of_eventually_mem_orthogonal_ker hYd (.of_forall hYh)]
   exact Submodule.starProjection_apply_mem _ _
 
@@ -258,7 +221,7 @@ theorem oneillA_apply_mem_ker (u : TangentSpace I x) {v : TangentSpace I x}
 theorem oneillA_apply_mem_orthogonal_ker (u : TangentSpace I x) {v : TangentSpace I x}
     (hv : v ∈ (mfderiv I J f x).ker) :
     h.oneillA x u v ∈ (mfderiv I J f x).kerᗮ := by
-  obtain ⟨V, hVd, rfl, hVv⟩ := h.exists_vertical_extension hv
+  obtain ⟨V, hVd, rfl, hVv⟩ := h.exists_mdifferentiableAt_mem_ker hv
   rw [h.oneillA_apply_of_eventually_mem_ker hVd (.of_forall hVv)]
   exact Submodule.starProjection_apply_mem _ _
 
@@ -266,7 +229,7 @@ theorem oneillA_apply_mem_orthogonal_ker (u : TangentSpace I x) {v : TangentSpac
 theorem oneillT_apply_mem_ker (u : TangentSpace I x) {v : TangentSpace I x}
     (hv : v ∈ (mfderiv I J f x).kerᗮ) :
     h.oneillT x u v ∈ (mfderiv I J f x).ker := by
-  obtain ⟨Y, hYd, rfl, hYh⟩ := h.exists_horizontal_extension hv
+  obtain ⟨Y, hYd, rfl, hYh⟩ := h.exists_mdifferentiableAt_mem_orthogonal_ker hv
   rw [h.oneillT_apply_of_eventually_mem_orthogonal_ker hYd (.of_forall hYh)]
   exact Submodule.starProjection_apply_mem _ _
 
@@ -274,7 +237,7 @@ theorem oneillT_apply_mem_ker (u : TangentSpace I x) {v : TangentSpace I x}
 theorem oneillT_apply_mem_orthogonal_ker (u : TangentSpace I x) {v : TangentSpace I x}
     (hv : v ∈ (mfderiv I J f x).ker) :
     h.oneillT x u v ∈ (mfderiv I J f x).kerᗮ := by
-  obtain ⟨V, hVd, rfl, hVv⟩ := h.exists_vertical_extension hv
+  obtain ⟨V, hVd, rfl, hVv⟩ := h.exists_mdifferentiableAt_mem_ker hv
   rw [h.oneillT_apply_of_eventually_mem_ker hVd (.of_forall hVv)]
   exact Submodule.starProjection_apply_mem _ _
 
@@ -299,7 +262,7 @@ private theorem inner_leviCivitaConnection_horizontalLift_self {B : Π y : N, Ta
   set X : Π y : M, TangentSpace I y := fun y ↦ h.horizontalLift y (B (f y))
   have hXd : MDiffAt (T% X) x := h.mdifferentiableAt_horizontalLift hB
   have hXh (y : M) : X y ∈ (mfderiv I J f y).kerᗮ := h.horizontalLift_mem_orthogonal_ker y _
-  obtain ⟨V, hVd, rfl, hVv⟩ := h.exists_vertical_extension hw
+  obtain ⟨V, hVd, rfl, hVv⟩ := h.exists_mdifferentiableAt_mem_ker hw
   -- `⟨X, V⟩ = 0`, so `⟨∇_X X, V⟩ = -⟨X, ∇_X V⟩`.
   have hXV : (fun y ↦ ⟪X y, V y⟫_ℝ) = fun _ ↦ 0 := funext fun y ↦
     Submodule.inner_right_of_mem_orthogonal (hVv y) (hXh y) |> (real_inner_comm _ _).trans
@@ -384,8 +347,8 @@ of the vertical distribution. -/
 theorem oneillT_comm {u w : TangentSpace I x} (hu : u ∈ (mfderiv I J f x).ker)
     (hw : w ∈ (mfderiv I J f x).ker) :
     h.oneillT x u w = h.oneillT x w u := by
-  obtain ⟨U, hUd, hUx, hUv⟩ := h.exists_vertical_extension hu
-  obtain ⟨W, hWd, hWx, hWv⟩ := h.exists_vertical_extension hw
+  obtain ⟨U, hUd, hUx, hUv⟩ := h.exists_mdifferentiableAt_mem_ker hu
+  obtain ⟨W, hWd, hWx, hWv⟩ := h.exists_mdifferentiableAt_mem_ker hw
   have hUW := h.oneillT_apply_of_eventually_mem_ker hWd (.of_forall hWv) u
   have hWU := h.oneillT_apply_of_eventually_mem_ker hUd (.of_forall hUv) w
   rw [Submodule.starProjection_eq_self_iff.mpr hu, ← hUx] at hUW
@@ -525,7 +488,7 @@ theorem starProjection_orthogonal_ker_leviCivitaConnection_horizontalLift_of_mem
       h.oneillA x (h.horizontalLift x (Y (f x))) u := by
   set X : Π y : M, TangentSpace I y := fun y ↦ h.horizontalLift y (Y (f y))
   have hXd : MDiffAt (T% X) x := h.mdifferentiableAt_horizontalLift hY
-  obtain ⟨V, hVd, rfl, hVv⟩ := h.exists_vertical_extension hu
+  obtain ⟨V, hVd, rfl, hVv⟩ := h.exists_mdifferentiableAt_mem_ker hu
   have hT := ((CovariantDerivative.torsion_eq_zero_iff _).mp
     (CovariantDerivative.torsion_leviCivitaConnection_eq_zero I)) hXd hVd
   -- Since `X` is `f`-related to `Y` and `V` is vertical, `[X, V]` is vertical.

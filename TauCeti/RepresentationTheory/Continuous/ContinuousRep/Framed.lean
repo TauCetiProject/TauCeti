@@ -9,6 +9,9 @@ public import TauCeti.RepresentationTheory.Continuous.Determinant.Basic
 public import TauCeti.RepresentationTheory.OfGL
 public import Mathlib.LinearAlgebra.Matrix.Basis
 public import Mathlib.Topology.Algebra.Group.Matrix
+public import Mathlib.LinearAlgebra.Charpoly.Basic
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 
 /-!
 # Framed continuous representations
@@ -49,6 +52,8 @@ in `TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic`).
 * `TauCeti.ContinuousRep.nonempty_iso_ofFramed_iff`: isomorphism classes of framed
   representations are `GL_n(A)`-conjugacy classes.
 * `TauCeti.ContinuousRep.det_ofFramed`: `det (ofFramed ρ) = det ∘ ρ`.
+* `TauCeti.ContinuousRep.charpoly_ofFramed_apply`: the characteristic polynomial of
+  `ofFramed ρ g` is that of the matrix `ρ g`.
 
 ## References
 
@@ -115,6 +120,12 @@ theorem nonempty_iso_ofFramed_iff (ρ σ : Γ →ₜ* GL n A) :
     have := congr_arg (fun M => M *ᵥ v) hg
     simpa [L, ofFramed_apply, Matrix.mulVec_mulVec] using this.symm
 
+/-- **The characteristic polynomials of a framed representation** are those of its matrices. -/
+@[simp]
+theorem charpoly_ofFramed_apply (ρ : Γ →ₜ* GL n A) (g : Γ) :
+    (ofFramed ρ g).charpoly = (ρ g : Matrix n n A).charpoly := by
+  rw [ofFramed_apply_eq_toLin', Matrix.toLin'_apply', Matrix.charpoly_mulVecLin]
+
 section Group
 
 variable {Γ : Type*} [Group Γ] [TopologicalSpace Γ]
@@ -152,6 +163,15 @@ theorem frame_pi_basisFun_ofFramed (ρ : Γ →ₜ* GL n A) : frame (Pi.basisFun
   ContinuousMonoidHom.ext fun g => Units.ext <| by
     rw [coe_frame_apply, LinearMap.toMatrix_eq_toMatrix', ofFramed_apply_eq_toLin',
       Matrix.toLin'_apply', Matrix.toMatrix'_mulVecLin]
+
+/-- **A continuous representation on `n → A` is the framed representation of its frame** in the
+standard basis. -/
+@[simp]
+theorem ofFramed_frame_pi_basisFun (ρ : ContinuousRep Γ A (n → A)) :
+    ofFramed (frame (Pi.basisFun A n) ρ) = ρ :=
+  ContinuousRep.ext fun g v => by
+    rw [ofFramed_apply, coe_frame_apply, LinearMap.toMatrix_eq_toMatrix',
+      LinearMap.toMatrix'_mulVec]
 
 /-- **Change of basis for frames**: `frame b' ρ = (b'.toMatrix b) (frame b ρ) (b.toMatrix b')`,
 where `b'.toMatrix b` and `b.toMatrix b'` are inverse matrices. -/

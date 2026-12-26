@@ -10,7 +10,9 @@ public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 public import Mathlib.Combinatorics.SimpleGraph.Hamiltonian
 public import Mathlib.Combinatorics.SimpleGraph.Hasse
 public import Mathlib.Combinatorics.SimpleGraph.Maps
+public import Mathlib.Data.Nat.Dist
 import TauCeti.Combinatorics.SimpleGraph.Paths
+import TauCeti.Combinatorics.SimpleGraph.WalkFrom
 
 /-!
 # A finite tree of maximum degree two is a path graph
@@ -36,6 +38,11 @@ of `p`. The subgraph spanned by `p` is therefore all of `G`, and Mathlib's
 * `SimpleGraph.neighborFinset_pathGraph`, `SimpleGraph.prod_neighborFinset_pathGraph`,
   `SimpleGraph.sum_neighborFinset_pathGraph`, `SimpleGraph.degree_pathGraph`: the neighbour finset
   of a vertex of `pathGraph n`, products or sums over it, and its degree.
+* `SimpleGraph.degree_pathGraph_last`: the last vertex of `pathGraph (n + 2)` has degree `1`.
+* `SimpleGraph.dist_pathGraph`: graph distance is the absolute difference of the vertex labels.
+* `SimpleGraph.edgeFinset_pathGraph_add_one`, `SimpleGraph.prod_edgeFinset_pathGraph_add_one`,
+  `SimpleGraph.sum_edgeFinset_pathGraph_add_one`: the edges of `pathGraph (m + 1)` as an image of
+  `Fin m`, and products or sums over them.
 * `SimpleGraph.reachable_induce_pathGraph`: two vertices of an induced subgraph of a path graph
   are reachable when the whole interval between them lies in the vertex set.
 * `SimpleGraph.IsTree.nonempty_iso_pathGraph_of_degree_le_two`: a finite tree of maximum degree two
@@ -108,6 +115,68 @@ theorem degree_pathGraph {n : ℕ} (v : Fin n) [Fintype ((pathGraph n).neighborS
       (if 0 < (v : ℕ) then 1 else 0) + (if (v : ℕ) + 1 < n then 1 else 0) := by
   rw [← card_neighborFinset_eq_degree, Finset.card_eq_sum_ones, sum_neighborFinset_pathGraph]
   split_ifs <;> rfl
+
+/-- The last vertex of the path on `n + 2` vertices has degree `1`. -/
+theorem degree_pathGraph_last (n : ℕ)
+    [Fintype ((pathGraph (n + 2)).neighborSet (Fin.last (n + 1)))] :
+    (pathGraph (n + 2)).degree (Fin.last (n + 1)) = 1 := by
+  rw [degree_pathGraph]
+  simp
+
+/-! ## Distance in a path graph -/
+
+/-- The distance between two vertices of a path graph is the absolute difference of their
+labels. -/
+@[simp]
+theorem dist_pathGraph {n : ℕ} (i j : Fin n) : (pathGraph n).dist i j = Nat.dist i j := by
+  wlog hij : i ≤ j generalizing i j
+  · rw [dist_comm, Nat.dist_comm]
+    exact this j i (le_of_not_ge hij)
+  rw [Nat.dist_eq_sub_of_le hij]
+  apply le_antisymm
+  · -- The consecutive labels from i to j give a walk of the required length.
+    let s : Fin (j.val - i.val + 1) → Fin n := fun k ↦ ⟨i.val + k.val, by omega⟩
+    have hs : (pathGraph n).IsWalkFrom i s := by
+      refine (isWalkFrom_iff _).2 ⟨Fin.ext (by simp [s]), fun k ↦ ?_⟩
+      exact pathGraph_adj.mpr (Or.inl (by simp [s, Nat.add_assoc]))
+    obtain ⟨p, hp, -⟩ := hs.exists_walk
+    have hlast : s (Fin.last _) = j := Fin.ext (Nat.add_sub_of_le hij)
+    simpa only [hlast, hp] using dist_le p
+  · -- No walk increases the label by more than one per step.
+    obtain ⟨p, hp⟩ := (preconnected_pathGraph n i j).exists_walk_length_eq_dist
+    have hs : (pathGraph n).IsWalkFrom i (fun k : Fin (p.length + 1) ↦ p.getVert k) :=
+      (isWalkFrom_iff _).2 ⟨by simp, fun k ↦ p.adj_getVert_succ k.isLt⟩
+    rw [Nat.sub_le_iff_le_add', ← hp]
+    simpa using hs.le_add_nsmul_of_adj_le_add Fin.val 1
+      (fun u v huv ↦ by have := pathGraph_adj.mp huv; omega) (Fin.last _)
+
+/-! ## Edges of a path graph -/
+
+/-- **Edges of a path graph**: the edges of `pathGraph (m + 1)` are the pairs of consecutive
+vertices `k` and `k + 1`, for `k : Fin m`. -/
+theorem edgeFinset_pathGraph_add_one (m : ℕ) [Fintype (pathGraph (m + 1)).edgeSet] :
+    (pathGraph (m + 1)).edgeFinset = Finset.univ.image fun k : Fin m ↦ s(k.castSucc, k.succ) := by
+  ext e
+  induction e using Sym2.ind with | _ x y => ?_
+  simp only [mem_edgeFinset, mem_edgeSet, pathGraph_adj, Finset.mem_image, Finset.mem_univ,
+    true_and, Sym2.eq_iff, Fin.ext_iff, Fin.val_castSucc, Fin.val_succ]
+  refine ⟨fun h ↦ ?_, by grind⟩
+  rcases h with h | h
+  · exact ⟨⟨x, by omega⟩, .inl ⟨rfl, h⟩⟩
+  · exact ⟨⟨y, by omega⟩, .inr ⟨rfl, h⟩⟩
+
+/-- **Product over the edges of a path graph**: a product over the edges of `pathGraph (m + 1)` is
+the product over `k : Fin m` of the factors at the edges joining `k` and `k + 1`. -/
+@[to_additive sum_edgeFinset_pathGraph_add_one
+/-- **Sum over the edges of a path graph**: a sum over the edges of `pathGraph (m + 1)` is the sum
+over `k : Fin m` of the terms at the edges joining `k` and `k + 1`. -/]
+theorem prod_edgeFinset_pathGraph_add_one {M : Type*} [CommMonoid M] {m : ℕ}
+    [Fintype (pathGraph (m + 1)).edgeSet] (f : Sym2 (Fin (m + 1)) → M) :
+    ∏ e ∈ (pathGraph (m + 1)).edgeFinset, f e = ∏ k : Fin m, f s(k.castSucc, k.succ) := by
+  rw [edgeFinset_pathGraph_add_one, Finset.prod_image]
+  intro k _ l _ h
+  simp only [Sym2.eq_iff, Fin.ext_iff, Fin.val_castSucc, Fin.val_succ] at h
+  omega
 
 /-! ## Reachability in induced subgraphs of a path graph -/
 

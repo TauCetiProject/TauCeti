@@ -35,6 +35,7 @@ injective homomorphism `χ : ι →* Rˣ`, `ι` is cyclic and the projectors
 
 ## Main definitions
 
+* `Module.End.kerPowSubOne`: the subspace fixed by a power of an endomorphism.
 * `Module.End.cyclicEigenProj`: the averaging operator `(n : R)⁻¹ • ∑ k < n, (↑ζ⁻¹ • T) ^ k`.
 
 ## Main results
@@ -72,6 +73,32 @@ public section
 namespace Module.End
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+
+/-- The subspace of vectors fixed by the `m`th power of an endomorphism. -/
+def kerPowSubOne (T : Module.End R M) (m : ℕ) : Submodule R M :=
+  (T ^ m).eigenspace 1
+
+/-- Membership in the fixed subspace is the pointwise equation `(T ^ m) x = x`. -/
+@[simp]
+theorem mem_kerPowSubOne_iff {T : Module.End R M} {m : ℕ} {x : M} :
+    x ∈ T.kerPowSubOne m ↔ (T ^ m) x = x := by
+  simp only [kerPowSubOne, mem_eigenspace_iff, one_smul]
+
+/-- The original endomorphism preserves the subspace fixed by its power. -/
+theorem apply_mem_kerPowSubOne {T : Module.End R M} {m : ℕ} {x : M}
+    (hx : x ∈ T.kerPowSubOne m) : T x ∈ T.kerPowSubOne m := by
+  rw [mem_kerPowSubOne_iff] at hx ⊢
+  calc
+    (T ^ m) (T x) = T ((T ^ m) x) :=
+      LinearMap.congr_fun ((Commute.refl T).pow_left m).eq x
+    _ = T x := by rw [hx]
+
+/-- If `ξ ^ m = 1`, every vector with eigenvalue `ξ ^ n` is fixed by `T ^ m`. -/
+theorem mem_kerPowSubOne_of_apply_eq_smul {T : Module.End R M} {ξ : R} {m n : ℕ} {x : M}
+    (hξ : ξ ^ m = 1) (hx : T x = ξ ^ n • x) :
+    x ∈ T.kerPowSubOne m := by
+  rw [mem_kerPowSubOne_iff, pow_apply_of_eq_smul hx m, ← pow_mul, mul_comm n m, pow_mul,
+    hξ, one_pow, one_smul]
 
 /-- The averaging operator `(n : R)⁻¹ • ∑ k < n, (↑ζ⁻¹ • T) ^ k` associated to a natural
 number `n` invertible in `R` and a unit `ζ : Rˣ`. When `T ^ n = 1` and `ζ ^ n = 1`, this projects
@@ -126,13 +153,28 @@ theorem cyclicEigenProj_apply_of_mem_eigenspace {T : Module.End R M} {n : ℕ} [
   simp only [cyclicEigenProj_def, LinearMap.smul_apply, LinearMap.sum_apply, hpow,
     Finset.sum_const, Finset.card_range, ← Nat.cast_smul_eq_nsmul R, invOf_smul_smul]
 
+/-- Among vectors fixed by `T ^ n`, the projector fixes exactly the vectors in its eigenspace. -/
+theorem cyclicEigenProj_apply_eq_self_iff_of_pow_apply_eq_self
+    {T : Module.End R M} {n : ℕ} [Invertible (n : R)] {ζ : Rˣ} {x : M}
+    (hx : (T ^ n) x = x) (hζ : ζ ^ n = 1) :
+    T.cyclicEigenProj n ζ x = x ↔ x ∈ T.eigenspace (ζ : R) :=
+  ⟨fun hfix ↦ hfix ▸ cyclicEigenProj_apply_mem_eigenspace_of_pow_apply_eq_self hx hζ,
+    cyclicEigenProj_apply_of_mem_eigenspace⟩
+
+/-- The cyclic projector is pointwise idempotent on vectors fixed by `T ^ n`. -/
+theorem cyclicEigenProj_apply_idem_of_pow_apply_eq_self
+    {T : Module.End R M} {n : ℕ} [Invertible (n : R)] {ζ : Rˣ} {x : M}
+    (hx : (T ^ n) x = x) (hζ : ζ ^ n = 1) :
+    T.cyclicEigenProj n ζ (T.cyclicEigenProj n ζ x) = T.cyclicEigenProj n ζ x :=
+  cyclicEigenProj_apply_of_mem_eigenspace
+    (cyclicEigenProj_apply_mem_eigenspace_of_pow_apply_eq_self hx hζ)
+
 /-- When `T ^ n = 1` and `ζ ^ n = 1`, `T.cyclicEigenProj n ζ x = x` iff
 `x ∈ T.eigenspace (ζ : R)`. -/
 theorem cyclicEigenProj_apply_eq_self_iff {T : Module.End R M} {n : ℕ} [Invertible (n : R)]
     {ζ : Rˣ} (hT : T ^ n = 1) (hζ : ζ ^ n = 1) {x : M} :
     T.cyclicEigenProj n ζ x = x ↔ x ∈ T.eigenspace (ζ : R) :=
-  ⟨fun hfix ↦ hfix ▸ cyclicEigenProj_apply_mem_eigenspace hT hζ x,
-    cyclicEigenProj_apply_of_mem_eigenspace⟩
+  cyclicEigenProj_apply_eq_self_iff_of_pow_apply_eq_self (by rw [hT, one_apply_eq_self]) hζ
 
 /-- When `T ^ n = 1` and `ζ ^ n = 1`, the range of `T.cyclicEigenProj n ζ` is
 `T.eigenspace (ζ : R)`. -/
@@ -147,7 +189,8 @@ theorem range_cyclicEigenProj {T : Module.End R M} {n : ℕ} [Invertible (n : R)
 theorem isIdempotentElem_cyclicEigenProj {T : Module.End R M} {n : ℕ} [Invertible (n : R)]
     {ζ : Rˣ} (hT : T ^ n = 1) (hζ : ζ ^ n = 1) :
     IsIdempotentElem (T.cyclicEigenProj n ζ) :=
-  TauCeti.isIdempotentElem_invOf_smul_geom_sum R (inv_smul_pow_eq_one hT hζ)
+  LinearMap.ext fun x ↦
+    cyclicEigenProj_apply_idem_of_pow_apply_eq_self (by rw [hT, one_apply_eq_self]) hζ
 
 /-- When `T ^ n = 1` and `ζ ^ n = 1`, `T.cyclicEigenProj n ζ` satisfies `e * e = e`. -/
 @[simp]

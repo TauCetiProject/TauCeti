@@ -7,17 +7,28 @@ module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.RingTheory.AdicCompletion.Functoriality
+public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
+public import Mathlib.RingTheory.QuotSMulTop
 public import Mathlib.RingTheory.WittVector.Complete
+public import TauCeti.Algebra.Regular.SMul
+public import TauCeti.RingTheory.WittVector.MapEquiv
 import Mathlib.LinearAlgebra.TensorProduct.Map
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+import Mathlib.RingTheory.Flat.Equalizer
+import Mathlib.RingTheory.Flat.TorsionFree
+import Mathlib.FieldTheory.IsPerfectClosure
+import Mathlib.RingTheory.RingHom.FaithfullyFlat
 import TauCeti.Algebra.CharP.Frobenius.TensorProduct
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.LinearAlgebra.TensorProduct.Basic
-import TauCeti.LinearAlgebra.TensorProduct.Torsion
+import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.AdicCompletion.Regular.Reduction
+import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.QuotSMulTop
 import TauCeti.RingTheory.WittVector.Defs
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
+import TauCeti.RingTheory.WittVector.Quotient
+import TauCeti.RingTheory.WittVector.Units
 
 /-!
 # Base change of Witt vectors along tensor products of rings with surjective Frobenius
@@ -34,12 +45,20 @@ Witt coordinate identifies source and target via `WittVector.tensorModPEquiv`, s
 `tensorBaseChange` preserves reductions modulo `p` and, when the target is `p`-torsion-free,
 induces a bijection on `(p)`-adic completions.
 
+For `R`-algebras `A` and `B`, all with surjective Frobenius, the same reduction to the zeroth Witt
+coordinate shows that `W(A) ⊗[W(R)] W(B) → W(A ⊗[R] B)` is bijective modulo `p`, and that `W(A)` is
+flat, respectively faithfully flat, over `W(R)` modulo `p` if `A` is so over `R`.
+
 ## Main definitions and results
 
-* `WittVector.coeff_zero_smul_of_algebraMap_eq_coeff_zero`: compatibility of the zeroth Witt
-  coordinate with scalar multiplication in a tower `W₀ → W(R) → R`.
+* `WittVector.coeff_zero_smul_of_algebraMap_eq_coeff_zero`: the zeroth Witt coordinate
+  `W(A) → A` is linear over a ring acting on `A` through `W(A) → A`.
+* `WittVector.coeff_zero_smul_of_algebraMap_eq_map`: in particular, for an `R`-algebra `A`, it is
+  linear over `W(R)` acting on `A` through `W(R) → R`.
 * `WittVector.constantCoeffLinearMap`, `WittVector.constantCoeffLinearMap_apply`:
   zeroth Witt coordinate as an `R`-linear map `W(A) →ₗ[R] A`.
+* `WittVector.isSMulReductionMod_constantCoeffLinearMap`: the zeroth coordinate is a reduction
+  modulo `p` when `A` has characteristic `p` and surjective Frobenius.
 * `WittVector.lTensor_constantCoeff_surjective`,
   `WittVector.lTensor_constantCoeff_exact`,
   `WittVector.rTensor_constantCoeff_bijective`: exactness and bijectivity of tensoring
@@ -55,6 +74,14 @@ induces a bijection on `(p)`-adic completions.
 * `WittVector.bijective_adicCompletion_map_tensorBaseChange`: when
   `S ⊗[W(R)] W(R ⊗[k] B)` is `p`-torsion-free, `tensorBaseChange` induces a bijection on
   `(p)`-adic completions.
+* `WittVector.flat_quotient_span_natCast`, `WittVector.faithfullyFlat_quotient_span_natCast`: for a
+  flat, respectively faithfully flat, algebra `A` over `R`, both of characteristic `p` with
+  surjective Frobenius, `W(A) ⧸ p W(A)` is flat, respectively faithfully flat, over `W(R) ⧸ (p)`.
+* `WittVector.bijective_quotSMulTop_map_productMap`: for `R`-algebras `A` and `B` of characteristic
+  `p` with surjective Frobenius, the map `W(A) ⊗[W(R)] W(B) → W(A ⊗[R] B)` is bijective modulo `p`.
+* `WittVector.rTensor_injective_of_eq_map`: for an injective map `S → T` of algebras over a field
+  `k`, with `S` perfect of characteristic `p`, the map
+  `W(S) ⊗[W(k)] Q → W(T) ⊗[W(k)] Q` is injective for every `W(k)`-module `Q`.
 
 ## Provenance
 
@@ -74,16 +101,24 @@ open scoped Pointwise
 
 namespace WittVector
 
-/-- If `algebraMap (WittVector p R) R` is the zeroth Witt coordinate in a scalar tower
-`W₀ → W(R) → R`, then the zeroth Witt coordinate commutes with `W₀`-scalar multiplication. -/
+/-- If `W₀ → A` is the composite of `W₀ → W(A)` with the zeroth Witt coordinate, then the zeroth
+Witt coordinate `W(A) → A` commutes with `W₀`-scalar multiplication. -/
 theorem coeff_zero_smul_of_algebraMap_eq_coeff_zero (p : ℕ) [Fact p.Prime]
-    {W₀ R : Type*} [CommRing W₀] [CommRing R] [Algebra W₀ R] [Algebra W₀ (WittVector p R)]
-    [Algebra (WittVector p R) R] [IsScalarTower W₀ (WittVector p R) R]
-    (hR' : ∀ x : WittVector p R, algebraMap (WittVector p R) R x = x.coeff 0)
-    (w : W₀) (x : WittVector p R) :
-    (w • x).coeff 0 = w • x.coeff 0 := by
-  simpa only [← hR', LinearMap.coe_restrictScalars, Algebra.linearMap_apply] using
-    map_smul ((Algebra.linearMap (WittVector p R) R).restrictScalars W₀) w x
+    {W₀ A : Type*} [CommSemiring W₀] [CommRing A] [Algebra W₀ A] [Algebra W₀ (WittVector p A)]
+    (h : ∀ w : W₀, algebraMap W₀ A w = (algebraMap W₀ (WittVector p A) w).coeff 0)
+    (w : W₀) (x : WittVector p A) : (w • x).coeff 0 = w • x.coeff 0 := by
+  rw [Algebra.smul_def, Algebra.smul_def, mul_coeff_zero, h]
+
+/-- Let `A` be an `R`-algebra. If `W(R)` acts on `W(A)` by functoriality and on `A` through the
+zeroth coordinate `W(R) → R`, then the zeroth coordinate `W(A) → A` is `W(R)`-linear. -/
+theorem coeff_zero_smul_of_algebraMap_eq_map (p : ℕ) [Fact p.Prime] {R A : Type*} [CommRing R]
+    [CommRing A] [Algebra R A] [Algebra (WittVector p R) (WittVector p A)]
+    [Algebra (WittVector p R) A]
+    (hW : ∀ r, algebraMap (WittVector p R) (WittVector p A) r = map (algebraMap R A) r)
+    (hA : algebraMap (WittVector p R) A = (algebraMap R A).comp constantCoeff)
+    (r : WittVector p R) (x : WittVector p A) : (r • x).coeff 0 = r • x.coeff 0 :=
+  coeff_zero_smul_of_algebraMap_eq_coeff_zero p
+    (fun r ↦ by rw [hA, hW, map_coeff, RingHom.comp_apply, constantCoeff_apply]) r x
 
 section ConstantCoeff
 
@@ -109,23 +144,30 @@ theorem lTensor_constantCoeff_surjective (M : Type*) [AddCommGroup M] [Module R 
 variable [CharP A p] (hfrob : Function.Surjective (_root_.frobenius A p))
 
 include hfrob in
+/-- For `A` of characteristic `p` with surjective Frobenius, the zeroth Witt coordinate
+`W(A) → A` is a reduction modulo `p`. -/
+theorem isSMulReductionMod_constantCoeffLinearMap :
+    TauCeti.IsSMulReductionMod (p : R) (constantCoeffLinearMap p h) := by
+  refine (TauCeti.isSMulReductionMod_iff _ _).2
+    ⟨fun a ↦ ⟨teichmuller p a, teichmuller_coeff_zero p a⟩, ?_⟩
+  have hp : (fun x : WittVector p A ↦ (p : R) • x) = (p • ·) :=
+    funext fun x ↦ Nat.cast_smul_eq_nsmul R p x
+  have hcoeff : ⇑(constantCoeffLinearMap p h) = (constantCoeff : WittVector p A →+* A) :=
+    funext fun x ↦ by rw [constantCoeffLinearMap_apply, constantCoeff_apply]
+  rw [hp, hcoeff]
+  exact exact_nsmul_constantCoeff p hfrob
+
+include hfrob in
 /-- For `A` of characteristic `p` with surjective Frobenius,
 `ker (id_M ⊗ constantCoeff) = p • (M ⊗[R] W(A))`. -/
 theorem lTensor_constantCoeff_exact (M : Type*) [AddCommGroup M] [Module R M] :
     Function.Exact (fun x : M ⊗[R] WittVector p A ↦ p • x)
       ((constantCoeffLinearMap p h).lTensor M) := by
-  have hexact : Function.Exact ((p : R) • LinearMap.id : WittVector p A →ₗ[R] WittVector p A)
-      (constantCoeffLinearMap p h) := fun x ↦ by
-    simpa [dvd_iff_exists_eq_mul_right, eq_comm, Nat.cast_smul_eq_nsmul, nsmul_eq_mul] using
-      coeff_zero_eq_zero_iff_p_dvd p hfrob x
-  have heq : ⇑(LinearMap.lTensor M ((p : R) • (LinearMap.id : WittVector p A →ₗ[R] _))) =
-      fun z : M ⊗[R] WittVector p A ↦ p • z := by
-    rw [LinearMap.lTensor_smul, LinearMap.lTensor_id]
-    ext z
-    simp [Nat.cast_smul_eq_nsmul]
+  obtain ⟨hs, he⟩ := (TauCeti.isSMulReductionMod_iff _ _).1
+    (isSMulReductionMod_constantCoeffLinearMap p h hfrob)
   intro x
-  simpa only [heq] using
-    lTensor_exact M hexact (fun a ↦ ⟨teichmuller p a, teichmuller_coeff_zero p a⟩) x
+  simpa only [Nat.cast_smul_eq_nsmul] using
+    (constantCoeffLinearMap p h).exact_smul_lTensor M he hs x
 
 include hfrob in
 /-- For `A` of characteristic `p` with surjective Frobenius and `B` killed by `p`,
@@ -133,13 +175,11 @@ include hfrob in
 theorem rTensor_constantCoeff_bijective (B : Type*) [AddCommGroup B] [Module R B]
     (hpB : ∀ b : B, p • b = 0) :
     Function.Bijective ((constantCoeffLinearMap p h).rTensor B) := by
-  have hbij : Function.Bijective ((constantCoeffLinearMap p h).lTensor B) :=
-    ⟨(injective_iff_map_eq_zero _).mpr fun z hz ↦ by
-      obtain ⟨y, rfl⟩ := (lTensor_constantCoeff_exact p h hfrob B z).mp hz
-      exact TauCeti.isTorsionBy_tensorProduct_left (R := R) (N := WittVector p A) (S := ℕ)
-        (fun {x} ↦ hpB x) (x := y),
-     lTensor_constantCoeff_surjective p h B⟩
-  rwa [← LinearMap.lTensor_bij_iff_rTensor_bij]
+  obtain ⟨hs, he⟩ := (TauCeti.isSMulReductionMod_iff _ _).1
+    (isSMulReductionMod_constantCoeffLinearMap p h hfrob)
+  exact LinearMap.rTensor_bijective_of_exact_smul he hs fun b ↦ by
+    rw [Nat.cast_smul_eq_nsmul]
+    exact hpB b
 
 end ConstantCoeff
 
@@ -160,7 +200,8 @@ include hfrobR hR' in
 private theorem rTensor_algebraLinearMap_bijective :
     Function.Bijective (TensorProduct.AlgebraTensorModule.rTensor (R := W₀)
       (A := WittVector p R) B (Algebra.linearMap (WittVector p R) R)) := by
-  have hR := coeff_zero_smul_of_algebraMap_eq_coeff_zero (W₀ := W₀) p hR'
+  have hR := coeff_zero_smul_of_algebraMap_eq_coeff_zero (W₀ := W₀) (A := R) p fun w ↦ by
+    rw [IsScalarTower.algebraMap_apply W₀ (WittVector p R) R, hR']
   have h1 := rTensor_constantCoeff_bijective (R := W₀) p hR hfrobR B fun b ↦ by
     rw [← Nat.cast_smul_eq_nsmul B, CharP.cast_eq_zero, zero_smul]
   have hf_eq : constantCoeffLinearMap p hR =
@@ -318,5 +359,297 @@ theorem bijective_adicCompletion_map_tensorBaseChange
       LinearMap.toAddMonoidHom_coe, Submodule.mkQ_apply] using hx⟩
 
 end TensorBaseChange
+
+section FlatModP
+
+variable (p : ℕ) [Fact p.Prime] {R A B : Type*} [CommRing R] [CommRing A] [CommRing B]
+  [Algebra R A] [Algebra R B] [Algebra (WittVector p R) (WittVector p A)]
+  [Algebra (WittVector p R) (WittVector p B)] [CharP A p] [CharP B p]
+  (hA : ∀ x, algebraMap (WittVector p R) (WittVector p A) x = map (algebraMap R A) x)
+  (hB : ∀ x, algebraMap (WittVector p R) (WittVector p B) x = map (algebraMap R B) x)
+  (hfrobA : Function.Surjective (_root_.frobenius A p))
+  (hfrobB : Function.Surjective (_root_.frobenius B p))
+
+include hA hfrobA in
+/-- If `R` and `A` have characteristic `p` and surjective Frobenius, the zeroth coordinate
+identifies the module `W(A) ⧸ p W(A)` over `W(R) ⧸ (p)` with the module `A` over `R`. So flatness
+and faithful flatness of `A` pass to `W(A) ⧸ p W(A)`. -/
+private theorem flat_and_faithfullyFlat_quotient_span_natCast [CharP R p]
+    (hfrobR : Function.Surjective (_root_.frobenius R p)) :
+    (Module.Flat R A → Module.Flat (WittVector p R ⧸ Ideal.span {(p : WittVector p R)})
+      (WittVector p A ⧸ Ideal.span {(p : WittVector p R)} •
+        (⊤ : Submodule (WittVector p R) (WittVector p A)))) ∧
+    (Module.FaithfullyFlat R A →
+      Module.FaithfullyFlat (WittVector p R ⧸ Ideal.span {(p : WittVector p R)})
+        (WittVector p A ⧸ Ideal.span {(p : WittVector p R)} •
+          (⊤ : Submodule (WittVector p R) (WittVector p A)))) := by
+  let W := WittVector p R
+  let I := Ideal.span {(p : W)}
+  -- `W(R) ⧸ (p) ≃ R` and `W(A) ⧸ p W(A) ≃ A` by the zeroth coordinate
+  have hI : RingHom.ker (constantCoeff : W →+* R) = I := by
+    ext x
+    rw [RingHom.mem_ker, constantCoeff_apply, coeff_zero_eq_zero_iff_p_dvd p hfrobR,
+      Ideal.mem_span_singleton]
+  let e : W ⧸ I ≃+* R := (Ideal.quotEquivOfEq hI.symm).trans
+    (RingHom.quotientKerEquivOfSurjective (constantCoeff_surjective p))
+  have he (x : W) : e (Ideal.Quotient.mk I x) = constantCoeff x := by
+    simp only [e, RingEquiv.trans_apply, Ideal.quotEquivOfEq_mk,
+      RingHom.quotientKerEquivOfSurjective_apply_mk]
+  let := e.toRingHom.toAlgebra
+  let := ((algebraMap R A).comp e.toRingHom).toAlgebra
+  let := ((algebraMap R A).comp (constantCoeff : W →+* R)).toAlgebra
+  have : IsScalarTower W (W ⧸ I) A := .of_algebraMap_eq fun x ↦ by
+    simp only [RingHom.algebraMap_toAlgebra, Ideal.Quotient.algebraMap_eq, RingHom.comp_apply,
+      RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, he]
+  have : IsScalarTower (W ⧸ I) R A := .of_algebraMap_eq fun x ↦ by
+    simp [RingHom.algebraMap_toAlgebra]
+  have : Module.FaithfullyFlat (W ⧸ I) R :=
+    RingHom.faithfullyFlat_algebraMap_iff.mp (.of_bijective e.bijective)
+  let l : WittVector p A →ₗ[W] A :=
+    constantCoeffLinearMap p
+      (coeff_zero_smul_of_algebraMap_eq_map p hA (RingHom.algebraMap_toAlgebra _))
+  have hl : LinearMap.ker l = I • ⊤ := by
+    ext x
+    rw [LinearMap.mem_ker, constantCoeffLinearMap_apply, coeff_zero_eq_zero_iff_p_dvd p hfrobA,
+      Submodule.ideal_span_singleton_smul, Submodule.mem_smul_pointwise_iff_exists]
+    simp [Algebra.smul_def, dvd_iff_exists_eq_mul_right, eq_comm]
+  have hl' : Function.Surjective l := fun a ↦ ⟨teichmuller p a, teichmuller_coeff_zero p a⟩
+  let E := ((Submodule.quotEquivOfEq _ _ hl.symm).trans
+    (l.quotKerEquivOfSurjective hl')).extendScalarsOfSurjective (S := W ⧸ I)
+      Ideal.Quotient.mk_surjective
+  refine ⟨fun _ ↦ ?_, fun _ ↦ ?_⟩
+  · have : Module.Flat (W ⧸ I) A := .trans (W ⧸ I) R A
+    exact .of_linearEquiv E
+  · have : Module.FaithfullyFlat (W ⧸ I) A := .trans (W ⧸ I) R A
+    exact .of_linearEquiv _ _ E
+
+include hA hfrobA in
+/-- **Witt vectors of a flat algebra are flat modulo `p`.** Let `R → A` be flat, where `R` and `A`
+have characteristic `p` and surjective Frobenius. Then `W(A) ⧸ p W(A)` is flat over
+`W(R) ⧸ (p)`. -/
+theorem flat_quotient_span_natCast [CharP R p]
+    (hfrobR : Function.Surjective (_root_.frobenius R p)) [Module.Flat R A] :
+    Module.Flat (WittVector p R ⧸ Ideal.span {(p : WittVector p R)})
+      (WittVector p A ⧸ Ideal.span {(p : WittVector p R)} •
+        (⊤ : Submodule (WittVector p R) (WittVector p A))) :=
+  (flat_and_faithfullyFlat_quotient_span_natCast p hA hfrobA hfrobR).1 inferInstance
+
+include hA hfrobA in
+/-- **Witt vectors of a faithfully flat algebra are faithfully flat modulo `p`.** Let `R → A` be
+faithfully flat, where `R` and `A` have characteristic `p` and surjective Frobenius. Then
+`W(A) ⧸ p W(A)` is faithfully flat over `W(R) ⧸ (p)`. -/
+theorem faithfullyFlat_quotient_span_natCast [CharP R p]
+    (hfrobR : Function.Surjective (_root_.frobenius R p)) [Module.FaithfullyFlat R A] :
+    Module.FaithfullyFlat (WittVector p R ⧸ Ideal.span {(p : WittVector p R)})
+      (WittVector p A ⧸ Ideal.span {(p : WittVector p R)} •
+        (⊤ : Submodule (WittVector p R) (WittVector p A))) :=
+  (flat_and_faithfullyFlat_quotient_span_natCast p hA hfrobA hfrobR).2 inferInstance
+
+omit [Algebra (WittVector p R) (WittVector p A)] [Algebra (WittVector p R) (WittVector p B)] in
+include hfrobA hfrobB in
+/-- A Witt vector over `A ⊗[R] B` is divisible by `p` exactly when its zeroth coordinate vanishes,
+also when `A ⊗[R] B` is the zero ring. -/
+private theorem coeff_zero_eq_zero_iff_p_dvd_tensorProduct (y : WittVector p (A ⊗[R] B)) :
+    y.coeff 0 = 0 ↔ (p : WittVector p (A ⊗[R] B)) ∣ y := by
+  rcases subsingleton_or_nontrivial (A ⊗[R] B) with _ | _
+  · have : y = 0 := Subsingleton.elim _ _
+    simp [this]
+  have : CharP (A ⊗[R] B) p := TauCeti.charP_of_ringHom_of_prime (algebraMap A (A ⊗[R] B)) p
+  exact coeff_zero_eq_zero_iff_p_dvd p
+    (TauCeti.frobenius_surjective_tensorProduct hfrobA hfrobB) y
+
+variable [Algebra (WittVector p R) (WittVector p (A ⊗[R] B))]
+  {i₁ : WittVector p A →ₐ[WittVector p R] WittVector p (A ⊗[R] B)}
+  {i₂ : WittVector p B →ₐ[WittVector p R] WittVector p (A ⊗[R] B)}
+  (h₁ : ∀ x, i₁ x = map (algebraMap A (A ⊗[R] B)) x)
+  (h₂ : ∀ x, i₂ x = map (Algebra.TensorProduct.includeRight (R := R) (A := A)).toRingHom x)
+
+include hA hB hfrobA hfrobB h₁ h₂ in
+/-- **Witt vectors commute with tensor products modulo `p`.** Let `A` and `B` be `R`-algebras of
+characteristic `p` with surjective Frobenius. Then the ring map
+`W(A) ⊗[W(R)] W(B) → W(A ⊗[R] B)`, given on the factors by functoriality of Witt vectors, is
+bijective modulo `p`. -/
+theorem bijective_quotSMulTop_map_productMap :
+    Function.Bijective (QuotSMulTop.map (p : WittVector p R)
+      (Algebra.TensorProduct.productMap i₁ i₂).toLinearMap) := by
+  let := (constantCoeff : WittVector p R →+* R).toAlgebra
+  let := ((algebraMap R A).comp (constantCoeff : WittVector p R →+* R)).toAlgebra
+  let := ((algebraMap R B).comp (constantCoeff : WittVector p R →+* R)).toAlgebra
+  have : IsScalarTower (WittVector p R) R A := .of_algebraMap_eq' rfl
+  have : IsScalarTower (WittVector p R) R B := .of_algebraMap_eq' rfl
+  have hcA := coeff_zero_smul_of_algebraMap_eq_map p hA (RingHom.algebraMap_toAlgebra _)
+  have hcB := coeff_zero_smul_of_algebraMap_eq_map p hB (RingHom.algebraMap_toAlgebra _)
+  have : CompatibleSMul (WittVector p R) R A B :=
+    .of_algebraMap_surjective A B (constantCoeff_surjective p)
+  let e : A ⊗[WittVector p R] B ≃ₗ[WittVector p R] A ⊗[R] B :=
+    equivOfCompatibleSMul R (WittVector p R) (WittVector p R) A B
+  let θ := Algebra.TensorProduct.productMap i₁ i₂
+  -- The zeroth coordinate of `θ` is the zeroth coordinate on `W(B)`, followed by that on `W(A)`.
+  have hθ (x : WittVector p A ⊗[WittVector p R] WittVector p B) : (θ x).coeff 0 =
+      e ((constantCoeffLinearMap p hcA).rTensor B
+        ((constantCoeffLinearMap p hcB).lTensor (WittVector p A) x)) := by
+    induction x using TensorProduct.inductionOn with
+    | add x y hx hy => rw [map_add, add_coeff_zero, hx, hy, map_add, map_add, map_add]
+    | tmul a b => simp [θ, e, h₁, h₂, mul_coeff_zero, map_coeff]
+  have hbij := rTensor_constantCoeff_bijective (R := WittVector p R) p hcA hfrobA B fun b ↦ by
+    rw [← Nat.cast_smul_eq_nsmul B, CharP.cast_eq_zero, zero_smul]
+  refine ⟨QuotSMulTop.map_injective_iff_comap_smul_top_le.mpr fun x hx ↦ ?_,
+    QuotSMulTop.map_surjective_iff_range_sup_smul_top_eq_top.mpr
+      (Submodule.eq_top_iff'.mpr fun y ↦ ?_)⟩
+  · obtain ⟨y, -, hy⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp hx
+    have h0 : (θ x).coeff 0 = 0 :=
+      (coeff_zero_eq_zero_iff_p_dvd_tensorProduct p hfrobA hfrobB _).mpr
+        ⟨y, by rw [← nsmul_eq_mul, ← Nat.cast_smul_eq_nsmul (WittVector p R)]; exact hy.symm⟩
+    rw [hθ, LinearEquiv.map_eq_zero_iff, _root_.map_eq_zero_iff _ hbij.injective] at h0
+    obtain ⟨z, hz⟩ := (lTensor_constantCoeff_exact p hcB hfrobB _ x).mp h0
+    exact (Submodule.mem_smul_pointwise_iff_exists _ _ _).mpr
+      ⟨z, trivial, by simpa only [Nat.cast_smul_eq_nsmul] using hz⟩
+  · obtain ⟨x, hx⟩ := ((e.surjective.comp hbij.surjective).comp
+      (lTensor_constantCoeff_surjective p hcB (WittVector p A))) (y.coeff 0)
+    have h0 : (y - θ x).coeff 0 = 0 := by
+      rw [← constantCoeff_apply, map_sub, constantCoeff_apply, constantCoeff_apply, hθ, ← hx]
+      exact sub_self _
+    obtain ⟨z, hz⟩ := (coeff_zero_eq_zero_iff_p_dvd_tensorProduct p hfrobA hfrobB _).mp h0
+    rw [← nsmul_eq_mul, ← Nat.cast_smul_eq_nsmul (WittVector p R)] at hz
+    exact Submodule.mem_sup.mpr ⟨_, ⟨x, rfl⟩, _, Submodule.smul_mem_pointwise_smul z _ _ trivial,
+      by rw [← hz]; exact add_sub_cancel _ _⟩
+
+end FlatModP
+
+section Injective
+
+variable {p : ℕ} [Fact p.Prime] {S T : Type*} [CommRing S] [CommRing T] [PerfectRing S p]
+  [IsReduced T] {f : S →+* T}
+
+/-- Multiplication by `p` is injective on the cokernel of `W(S) → W(T)`, for a map `S → T` in
+characteristic `p` with `S` perfect and `T` reduced. -/
+private theorem eq_zero_of_natCast_smul_eq_zero_quotient_range {O : Type*} [CommRing O]
+    [Algebra O (WittVector p S)] [Algebra O (WittVector p T)]
+    {g : WittVector p S →ₗ[O] WittVector p T} (hS : (p : S) = 0) (hg : ∀ x, g x = map f x)
+    (q : WittVector p T ⧸ LinearMap.range g) (hq : (p : O) • q = 0) : q = 0 := by
+  obtain ⟨y, rfl⟩ := Submodule.mkQ_surjective _ q
+  rw [← map_smul, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] at hq
+  obtain ⟨x, hx⟩ := hq
+  rw [hg, Algebra.smul_def, map_natCast] at hx
+  -- The zeroth coordinate of `W(f) x` vanishes because that of `p * y` does.
+  have hx₀ : f (x.coeff 0) = 0 := by
+    rw [← map_coeff, hx, ← constantCoeff_apply, map_mul, map_natCast, ← map_natCast f, hS, map_zero,
+      zero_mul]
+  -- So `x` can be replaced by `x - [x₀]`, which is divisible by `p`.
+  have hx' : x - teichmuller p (x.coeff 0) ∈ Ideal.span {(p : WittVector p S)} := by
+    rw [← ker_constantCoeff_of_natCast_eq_zero hS, RingHom.mem_ker, map_sub, constantCoeff_apply,
+      constantCoeff_apply, teichmuller_coeff_zero, sub_self]
+  obtain ⟨z, hz⟩ := Ideal.mem_span_singleton.1 hx'
+  have hz' : (p : WittVector p T) * map f z = p * y := by
+    rw [← hx, ← map_natCast (map f), ← map_mul, ← hz, map_sub, map_teichmuller, hx₀,
+      teichmuller_zero, sub_zero]
+  rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
+  exact ⟨z, (hg z).trans ((mul_cancel_left_mem_nonZeroDivisors
+    p_mem_nonZeroDivisors_of_isReduced).1 hz')⟩
+
+/-- For a field `k` of characteristic `p` with perfect closure `K`, the cokernel of `W(S) → W(T)` is
+flat over `W(K)`, for a map `S → T` in characteristic `p` with `S` perfect and `T` reduced. -/
+private theorem flat_quotient_range {k : Type*} [Field k] [CharP k p]
+    [Algebra (WittVector p (PerfectClosure k p)) (WittVector p S)]
+    [Algebra (WittVector p (PerfectClosure k p)) (WittVector p T)]
+    {g : WittVector p S →ₗ[WittVector p (PerfectClosure k p)] WittVector p T} (hS : (p : S) = 0)
+    (hg : ∀ x, g x = map f x) :
+    Module.Flat (WittVector p (PerfectClosure k p)) (WittVector p T ⧸ LinearMap.range g) := by
+  have : IsBezout (WittVector p (PerfectClosure k p)) := inferInstance
+  rw [Module.Flat.flat_iff_torsion_eq_bot_of_isBezout, Submodule.eq_bot_iff]
+  rintro q ⟨⟨a, ha⟩, hq⟩
+  -- Up to a unit, `a` is a power of `p`.
+  obtain ⟨m, b, rfl⟩ := exists_eq_pow_p_mul' a (nonZeroDivisors.ne_zero ha)
+  replace hq : (p ^ m * b : WittVector p (PerfectClosure k p)) • q = 0 := hq
+  clear ha
+  induction m with
+  | zero => simpa [Units.smul_def] using congrArg (b⁻¹ • ·) hq
+  | succ m ih =>
+    refine ih (eq_zero_of_natCast_smul_eq_zero_quotient_range hS hg _ ?_)
+    rwa [smul_smul, ← mul_assoc, ← pow_succ']
+
+attribute [local instance] mapAlgebra in
+/-- The case of a reduced ring `T` of `WittVector.rTensor_injective_of_eq_map`. -/
+private theorem rTensor_injective_of_eq_map_of_isReduced {k : Type*} [Field k] [Algebra k S]
+    [Algebra k T]
+    (hS : (p : S) = 0) (hf : Function.Injective f)
+    {g : WittVector p S →ₗ[WittVector p k] WittVector p T} (hg : ∀ x, g x = map f x) (Q : Type*)
+    [AddCommGroup Q] [Module (WittVector p k) Q] : Function.Injective (g.rTensor Q) := by
+  rcases subsingleton_or_nontrivial S with _ | _
+  · have : Subsingleton (WittVector p S ⊗[WittVector p k] Q) :=
+      Module.subsingleton (WittVector p S) _
+    exact Function.injective_of_subsingleton _
+  have : CharP S p := (CharP.charP_iff_prime_eq_zero Fact.out).2 hS
+  have : CharP k p := (algebraMap k S).charP_iff_charP p |>.2 this
+  -- The perfect closure `K` of `k` maps to `S`, because `S` is perfect, and hence to `T`.
+  let K := PerfectClosure k p
+  let j : K →+* S := PerfectRing.lift (PerfectClosure.of k p) (algebraMap k S) p
+  let _ : Algebra k K := (PerfectClosure.of k p).toAlgebra
+  let _ : Algebra K S := j.toAlgebra
+  let _ : Algebra K T := (f.comp j).toAlgebra
+  have hj (a : k) : algebraMap k S a = j (algebraMap k K a) :=
+    (PerfectRing.lift_comp_apply (PerfectClosure.of k p) (algebraMap k S) p a).symm
+  -- The map `f` is `k`-linear, because `g` is `W(k)`-linear.
+  have hf' (a : k) : algebraMap k T a = f (algebraMap k S a) := by
+    have h : algebraMap (WittVector p k) (WittVector p T) (teichmuller p a) =
+        map f (algebraMap (WittVector p k) (WittVector p S) (teichmuller p a)) := by
+      rw [← hg, Algebra.algebraMap_eq_smul_one, Algebra.algebraMap_eq_smul_one, map_smul, hg,
+        map_one]
+    simpa [algebraMap_mapAlgebra, map_coeff] using congr(($h).coeff 0)
+  have : IsScalarTower k K S := .of_algebraMap_eq hj
+  have : IsScalarTower k K T := .of_algebraMap_eq fun a ↦ (hf' a).trans (congrArg f (hj a))
+  have : IsScalarTower (WittVector p k) (WittVector p K) (WittVector p S) :=
+    isScalarTower_mapAlgebra
+  have : IsScalarTower (WittVector p k) (WittVector p K) (WittVector p T) :=
+    isScalarTower_mapAlgebra
+  -- Regard `W(f)` as a `W(K)`-linear map `g'`, whose cokernel is flat over `W(K)`.
+  let g' : WittVector p S →ₗ[WittVector p K] WittVector p T :=
+    (f.wittVectorMapAlgHom fun w ↦ (RingHom.congr_fun (map_comp j f) w).symm).toLinearMap
+  have hgf (x) : g' x = map f x := RingHom.wittVectorMapAlgHom_apply f _ x
+  have := flat_quotient_range hS hgf
+  have hg' : Function.Injective (g'.rTensor (WittVector p K ⊗[WittVector p k] Q)) := by
+    rw [← LinearMap.lTensor_inj_iff_rTensor_inj]
+    exact LinearMap.lTensor_injective_of_exact_of_flat (LinearMap.range g').mkQ
+      (Submodule.mkQ_surjective _) g' ((funext hgf : ⇑g' = _) ▸ map_injective f hf)
+      (LinearMap.exact_map_mkQ_range g') _
+  -- Tensoring `g` over `W(k)` with `Q` is tensoring `g'` over `W(K)` with `W(K) ⊗ Q`.
+  obtain rfl : g = g'.restrictScalars (WittVector p k) :=
+    LinearMap.ext fun x ↦ (hg x).trans (hgf x).symm
+  let e := AlgebraTensorModule.cancelBaseChange (WittVector p k) (WittVector p K) (WittVector p K)
+    (WittVector p S) Q
+  let e' := AlgebraTensorModule.cancelBaseChange (WittVector p k) (WittVector p K) (WittVector p K)
+    (WittVector p T) Q
+  have h : ⇑((g'.restrictScalars (WittVector p k)).rTensor Q) =
+      e' ∘ g'.rTensor (WittVector p K ⊗[WittVector p k] Q) ∘ e.symm := funext fun z ↦ by
+    simpa [e, e'] using (AlgebraTensorModule.cancelBaseChange_rTensor (P := Q) g' (e.symm z)).symm
+  exact h ▸ e'.injective.comp (hg'.comp e.symm.injective)
+
+omit [IsReduced T] in
+attribute [local instance] mapAlgebra in
+/-- **Injective maps stay injective on Witt vectors after tensoring over `W(k)`, for a field `k`.**
+Let `f : S → T` be an injective map of algebras over a field `k`, with `S` perfect of characteristic
+`p`, and let `g : W(S) → W(T)` be `W(f)`, as a `W(k)`-linear map. Then
+`W(S) ⊗[W(k)] Q → W(T) ⊗[W(k)] Q` is injective for every `W(k)`-module `Q`. -/
+theorem rTensor_injective_of_eq_map {k : Type*} [Field k] [Algebra k S] [Algebra k T]
+    (hS : (p : S) = 0) (hf : Function.Injective f)
+    {g : WittVector p S →ₗ[WittVector p k] WittVector p T} (hg : ∀ x, g x = map f x) (Q : Type*)
+    [AddCommGroup Q] [Module (WittVector p k) Q] : Function.Injective (g.rTensor Q) := by
+  -- The map from `S` to the reduced quotient of `T` is still injective, because `S` is reduced.
+  let π : T →+* T ⧸ nilradical T := Ideal.Quotient.mk _
+  have : IsReduced (T ⧸ nilradical T) :=
+    (Ideal.isRadical_iff_quotient_reduced _).1 (Ideal.radical_isRadical _)
+  have : IsReduced S := TauCeti.isReduced_of_perfectRing S p
+  have hπf : Function.Injective (π.comp f) := (injective_iff_map_eq_zero _).2 fun s hs ↦
+    ((IsNilpotent.map_iff hf).1 (mem_nilradical.1 (Ideal.Quotient.eq_zero_iff_mem.1 hs))).eq_zero
+  let q : WittVector p T →ₗ[WittVector p k] WittVector p (T ⧸ nilradical T) :=
+    (π.wittVectorMapAlgHom fun w ↦ (RingHom.congr_fun (map_comp (algebraMap k T) π) w).symm)
+      |>.toLinearMap
+  have h := rTensor_injective_of_eq_map_of_isReduced hS hπf (g := q ∘ₗ g) (fun x ↦ by
+    rw [LinearMap.comp_apply, hg, map_comp]
+    exact RingHom.wittVectorMapAlgHom_apply π _ (map f x)) Q
+  rw [LinearMap.rTensor_comp, LinearMap.coe_comp] at h
+  exact h.of_comp
+
+end Injective
 
 end WittVector

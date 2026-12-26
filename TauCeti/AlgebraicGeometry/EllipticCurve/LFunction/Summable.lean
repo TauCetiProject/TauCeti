@@ -29,7 +29,7 @@ over `ℂ` as `(1 - α T)(1 - β T)` with `|α|, |β| ≤ √q`: at good reducti
 complex-conjugate roots of `T² - a T + q`, and the Hasse bound `a² ≤ 4q` gives `|α| = |β| = √q`;
 at bad reduction the polynomial is `1 - T`, `1 + T` or `1`. The `m`-th coefficient of the inverse
 `1 / f(T)` is `∑_{i + j = m} αⁱ βʲ`, of modulus at most `(m + 1) q^{m/2}`. These local
-inputs are proved in `TauCeti.AlgebraicGeometry.EllipticCurve.LocalPolynomial` and
+inputs are proved in `TauCeti.AlgebraicGeometry.EllipticCurve.LocalPolynomial.Basic` and
 `TauCeti.AlgebraicGeometry.EllipticCurve.LFunction.LocalBounds`.
 
 *Global bound.* The coefficient `(m + 1)` at `q^m` is that of the local factor of `ζ_K(s)²` at

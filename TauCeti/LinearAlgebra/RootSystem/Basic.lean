@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Group.Unbundled.Abs
 public import Mathlib.LinearAlgebra.RootSystem.Defs
 import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.RingTheory.Finiteness.Basic
@@ -29,6 +30,8 @@ theory.
 * `RootPairing.not_isOfFinAddOrder_root`: in characteristic zero, a root has infinite additive
   order.
 * `RootPairing.ne_of_pairing_eq_neg_one`: roots with `⟨αᵢ, αⱼ^∨⟩ = -1` are distinct when `3 ≠ 0`.
+* `RootPairing.abs_map_coroot_le` and `RootPairing.forall_abs_map_coroot_le_iff`: an upper bound for
+  the values of an additive map on all coroots bounds their absolute values.
 * `RootPairing.eq_reflectionPerm_self_of_equiv_fin_two`: if there are exactly two roots, they are
   opposite.
 * `RootPairing.reflection_apply_eq_self_of_mem_corootKer`: every root reflection fixes `P.corootKer`
@@ -80,6 +83,26 @@ theorem ne_of_pairing_eq_neg_one [NeZero (3 : R)] {P : RootPairing ι R M N} {i 
   rintro rfl
   rw [pairing_same] at h
   exact NeZero.ne (3 : R) (by linear_combination h)
+
+section AbsCoroot
+
+variable {G : Type*} [AddGroup G] [Lattice G] (P : RootPairing ι R M N) (f : N →+ G) {c : G}
+
+/-- An upper bound for the values of an additive map on all coroots is a bound for their absolute
+values, since the negative of a coroot is a coroot. -/
+theorem abs_map_coroot_le (h : ∀ i, f (P.coroot i) ≤ c) (i : ι) : |f (P.coroot i)| ≤ c := by
+  obtain ⟨j, hj⟩ := P.neg_coroot_mem i
+  have h' := h j
+  rw [hj, map_neg] at h'
+  exact abs_le'.mpr ⟨h i, h'⟩
+
+/-- If an additive map takes its largest value on the coroots at `i₀`, then this value decides
+whether a bound for the absolute values on all coroots holds. -/
+theorem forall_abs_map_coroot_le_iff {i₀ : ι} (h₀ : ∀ i, f (P.coroot i) ≤ f (P.coroot i₀)) :
+    (∀ i, |f (P.coroot i)| ≤ c) ↔ f (P.coroot i₀) ≤ c :=
+  ⟨fun h ↦ (le_abs_self _).trans (h i₀), fun h ↦ P.abs_map_coroot_le f fun i ↦ (h₀ i).trans h⟩
+
+end AbsCoroot
 
 section CorootKer
 

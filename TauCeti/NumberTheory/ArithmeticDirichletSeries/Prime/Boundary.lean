@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.LSeries.Convergence
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Prime.Psi
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Transfer
 public import TauCeti.NumberTheory.LSeries.WienerIkehara.SharpCutoff

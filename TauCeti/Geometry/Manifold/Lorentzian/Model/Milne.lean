@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Cone
-public import TauCeti.Geometry.Manifold.Lorentzian.Minkowski
+public import TauCeti.Geometry.Manifold.Lorentzian.Model.Minkowski
 public import TauCeti.Geometry.Manifold.Lorentzian.RobertsonWalker.Interval
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Extension
 import Mathlib.Analysis.SpecialFunctions.Arsinh

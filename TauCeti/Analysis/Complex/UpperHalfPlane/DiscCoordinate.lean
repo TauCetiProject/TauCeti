@@ -41,10 +41,12 @@ hyperbolic discs about `z` are precisely the preimages of the Euclidean discs ab
 * `UpperHalfPlane.discCoordinate_eq_zero_iff` and `UpperHalfPlane.discCoordinate_injective`.
 * `UpperHalfPlane.norm_discCoordinate`: the modulus of the disc coordinate is
   `tanh (dist τ z / 2)`, so the coordinate takes values in the unit disc.
+* `UpperHalfPlane.discCoordinateInv`: the total rational inverse, which agrees with
+  `(discCoordinateHomeomorph z).symm` on the open unit disc.
 * `UpperHalfPlane.mdifferentiable_discCoordinate` and
-  `UpperHalfPlane.analyticOnNhd_discCoordinateHomeomorph_symm`: the coordinate and its explicit
+  `UpperHalfPlane.analyticOnNhd_discCoordinateInv`: the coordinate and its explicit
   inverse are holomorphic.
-* `UpperHalfPlane.hasDerivAt_discCoordinateHomeomorph_symm`: the derivative of the explicit
+* `UpperHalfPlane.hasDerivAt_discCoordinateInv`: the derivative of the explicit
   inverse.
 * `UpperHalfPlane.continuousWithinAt_log_discCoordinateHomeomorph_symm`: continuity of the
   logarithm from inside the disc, including the negative-real branch via
@@ -129,19 +131,28 @@ theorem norm_discCoordinate_lt_one (z τ : ℍ) : ‖discCoordinate z τ‖ < 1 
   rw [norm_discCoordinate]
   exact Real.tanh_lt_one _
 
+/-- The rational inverse of the disc coordinate, as a complex-valued function. -/
+noncomputable def discCoordinateInv (z : ℍ) (t : ℂ) : ℂ :=
+  ((z : ℂ) - conj (z : ℂ) * t) / (1 - t)
+
+/-- The rational formula for the inverse disc coordinate. -/
+theorem discCoordinateInv_apply (z : ℍ) (t : ℂ) :
+    discCoordinateInv z t = ((z : ℂ) - conj (z : ℂ) * t) / (1 - t) := by
+  simp only [discCoordinateInv]
+
 /-- The imaginary part of the inverse disc coordinate `(z - conj z * w) / (1 - w)` is
 `im z * (1 - |w| ^ 2) / |1 - w| ^ 2`. -/
 private theorem im_discCoordinateInv (z : ℍ) (w : 𝔻) :
-    (((z : ℂ) - conj (z : ℂ) * w) / (1 - w)).im =
+    (discCoordinateInv z w).im =
       z.im * (1 - Complex.normSq (w : ℂ)) / Complex.normSq (1 - w) := by
-  rw [Complex.div_im]
+  rw [discCoordinateInv_apply, Complex.div_im]
   simp only [Complex.sub_im, Complex.mul_im, Complex.conj_re, Complex.conj_im, Complex.one_im,
     Complex.sub_re, Complex.mul_re, Complex.one_re, coe_im, coe_re, Complex.normSq_apply]
   ring
 
 /-- The inverse disc coordinate takes values in the upper half-plane. -/
 theorem im_discCoordinateInv_pos (z : ℍ) (w : 𝔻) :
-    0 < (((z : ℂ) - conj (z : ℂ) * w) / (1 - w)).im := by
+    0 < (discCoordinateInv z w).im := by
   rw [im_discCoordinateInv]
   exact div_pos (mul_pos z.im_pos (sub_pos.mpr w.normSq_lt_one))
     (Complex.normSq_pos.mpr (sub_ne_zero.mpr w.coe_ne_one.symm))
@@ -157,9 +168,9 @@ theorem mdifferentiable_discCoordinate (z : ℍ) : MDiff (discCoordinate z) := b
     (mdifferentiable_coe.sub mdifferentiable_const) (coe_sub_conj_ne_zero z)
 
 /-- The explicit inverse of the disc coordinate is holomorphic on the open unit disc. -/
-theorem analyticOnNhd_discCoordinateHomeomorph_symm (z : ℍ) :
-    AnalyticOnNhd ℂ (fun w : ℂ ↦ ((z : ℂ) - conj (z : ℂ) * w) / (1 - w))
-      (Metric.ball 0 1) := by
+theorem analyticOnNhd_discCoordinateInv (z : ℍ) :
+    AnalyticOnNhd ℂ (discCoordinateInv z) (Metric.ball 0 1) := by
+  rw [funext (discCoordinateInv_apply z)]
   apply DifferentiableOn.analyticOnNhd _ Metric.isOpen_ball
   intro w hw
   have hw1 : w ≠ 1 := by
@@ -173,9 +184,10 @@ theorem analyticOnNhd_discCoordinateHomeomorph_symm (z : ℍ) :
 
 /-- The explicit inverse `w ↦ (z - conj z * w) / (1 - w)` of the disc coordinate has derivative
 `(z - conj z) / (1 - w) ^ 2` at every `w ≠ 1`. -/
-theorem hasDerivAt_discCoordinateHomeomorph_symm (z : ℍ) {w : ℂ} (hw : w ≠ 1) :
-    HasDerivAt (fun w : ℂ ↦ ((z : ℂ) - conj (z : ℂ) * w) / (1 - w))
+theorem hasDerivAt_discCoordinateInv (z : ℍ) {w : ℂ} (hw : w ≠ 1) :
+    HasDerivAt (discCoordinateInv z)
       (((z : ℂ) - conj (z : ℂ)) / (1 - w) ^ 2) w := by
+  rw [funext (discCoordinateInv_apply z)]
   have h := (((hasDerivAt_id' w).const_mul (conj (z : ℂ))).const_sub (z : ℂ)).div
     ((hasDerivAt_id' w).const_sub 1) (sub_ne_zero.mpr hw.symm)
   convert h using 1
@@ -193,24 +205,26 @@ theorem continuousWithinAt_log_discCoordinateHomeomorph_symm (z : ℍ) {w : ℂ}
     intro h
     apply hw₀
     exact (eq_div_iff hz).2 (by simpa [mul_comm] using (sub_eq_zero.mp h).symm)
-  have hc := (hasDerivAt_discCoordinateHomeomorph_symm z hw₁).continuousAt
+  have hc := (hasDerivAt_discCoordinateInv z hw₁).continuousAt
+  rw [funext (discCoordinateInv_apply z)] at hc
   apply hc.continuousWithinAt.tendsto.clog_of_im_nonneg _
     (div_ne_zero hnum (sub_ne_zero.mpr hw₁.symm))
-  exact eventually_nhdsWithin_of_forall fun v hv ↦
+  refine eventually_nhdsWithin_of_forall fun v hv ↦ ?_
+  simpa only [discCoordinateInv_apply, Complex.UnitDisc.coe_mk] using
     (z.im_discCoordinateInv_pos (Complex.UnitDisc.mk v (mem_ball_zero_iff.1 hv))).le
 
 /-- The disc coordinate centred at `z` as a homeomorphism between the upper half-plane and the
 open unit disc `𝔻`, with inverse `w ↦ (z - conj z * w) / (1 - w)`. Both directions are
 holomorphic, by `UpperHalfPlane.mdifferentiable_discCoordinate` and
-`UpperHalfPlane.analyticOnNhd_discCoordinateHomeomorph_symm`. -/
+`UpperHalfPlane.analyticOnNhd_discCoordinateInv`. -/
 def discCoordinateHomeomorph (z : ℍ) : ℍ ≃ₜ 𝔻 where
   toFun τ := .mk (discCoordinate z τ) (norm_discCoordinate_lt_one z τ)
-  invFun w := ⟨((z : ℂ) - conj (z : ℂ) * w) / (1 - w), im_discCoordinateInv_pos z w⟩
+  invFun w := ⟨discCoordinateInv z w, im_discCoordinateInv_pos z w⟩
   left_inv τ := by
     have hτ := coe_sub_conj_ne_zero z τ
     have hz := coe_sub_conj_ne_zero z z
     ext
-    simp only [Complex.UnitDisc.coe_mk, discCoordinate_def]
+    simp only [Complex.UnitDisc.coe_mk, discCoordinate_def, discCoordinateInv_apply]
     rw [div_eq_iff]
     · field_simp
       ring
@@ -220,7 +234,7 @@ def discCoordinateHomeomorph (z : ℍ) : ℍ ≃ₜ 𝔻 where
     have h1 : (1 : ℂ) - w ≠ 0 := sub_ne_zero.mpr w.coe_ne_one.symm
     have hz := coe_sub_conj_ne_zero z z
     ext
-    simp only [Complex.UnitDisc.coe_mk, discCoordinate_def]
+    simp only [Complex.UnitDisc.coe_mk, discCoordinate_def, discCoordinateInv_apply]
     rw [div_sub' h1, div_sub' h1, div_div_div_cancel_right₀ h1, div_eq_iff]
     · ring
     · convert hz using 1
@@ -229,8 +243,11 @@ def discCoordinateHomeomorph (z : ℍ) : ℍ ≃ₜ 𝔻 where
     Complex.UnitDisc.isEmbedding_coe.continuous_iff.mpr (continuous_discCoordinate z)
   continuous_invFun :=
     Continuous.upperHalfPlaneMk
-      (Continuous.div (by fun_prop) (by fun_prop)
-        fun w ↦ sub_ne_zero.mpr w.coe_ne_one.symm) _
+      (by
+        have h := funext (discCoordinateInv_apply z)
+        simp only [h]
+        exact Continuous.div (by fun_prop) (by fun_prop)
+          (fun w ↦ sub_ne_zero.mpr w.coe_ne_one.symm)) _
 
 @[simp]
 theorem coe_discCoordinateHomeomorph_apply (z τ : ℍ) :
@@ -241,15 +258,6 @@ theorem coe_discCoordinateHomeomorph_apply (z τ : ℍ) :
 theorem coe_discCoordinateHomeomorph_symm_apply (z : ℍ) (w : 𝔻) :
     ((discCoordinateHomeomorph z).symm w : ℂ) = ((z : ℂ) - conj (z : ℂ) * w) / (1 - w) :=
   (rfl)
-
-/-- The rational inverse of the disc coordinate, as a complex-valued function. -/
-noncomputable def discCoordinateInv (z : ℍ) (t : ℂ) : ℂ :=
-  ((z : ℂ) - conj (z : ℂ) * t) / (1 - t)
-
-/-- The rational formula for the inverse disc coordinate. -/
-theorem discCoordinateInv_apply (z : ℍ) (t : ℂ) :
-    discCoordinateInv z t = ((z : ℂ) - conj (z : ℂ) * t) / (1 - t) := by
-  simp only [discCoordinateInv]
 
 /-- The rational inverse agrees with the inverse of the disc homeomorphism on its domain. -/
 theorem discCoordinateInv_eq_symm (z : ℍ) (t : Complex.UnitDisc) :
@@ -268,22 +276,10 @@ theorem discCoordinateInv_eq_symm_mk (z : ℍ) {t : ℂ} (ht : ‖t‖ < 1) :
     discCoordinateInv z t = ((discCoordinateHomeomorph z).symm (.mk t ht) : ℂ) := by
   simpa only [Complex.UnitDisc.coe_mk] using discCoordinateInv_eq_symm z (.mk t ht)
 
-/-- The inverse coordinate is holomorphic on the open unit disc. -/
-theorem analyticOnNhd_discCoordinateInv (z : ℍ) :
-    AnalyticOnNhd ℂ (discCoordinateInv z) (Metric.ball 0 1) := by
-  rw [funext (discCoordinateInv_apply z)]
-  exact analyticOnNhd_discCoordinateHomeomorph_symm z
-
 /-- The inverse coordinate is analytic at every point of the open unit disc. -/
 theorem analyticAt_discCoordinateInv (z : ℍ) {t : ℂ} (ht : ‖t‖ < 1) :
     AnalyticAt ℂ (discCoordinateInv z) t :=
   analyticOnNhd_discCoordinateInv z t (by simpa using ht)
-
-/-- The derivative of the inverse coordinate away from its pole at one. -/
-theorem hasDerivAt_discCoordinateInv (z : ℍ) {t : ℂ} (ht : t ≠ 1) :
-    HasDerivAt (discCoordinateInv z) (((z : ℂ) - conj (z : ℂ)) / (1 - t) ^ 2) t := by
-  rw [funext (discCoordinateInv_apply z)]
-  exact hasDerivAt_discCoordinateHomeomorph_symm z ht
 
 /-- The inverse chart takes the disc origin to its center. -/
 @[simp]

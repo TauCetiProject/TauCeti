@@ -53,6 +53,7 @@ theorem mapsTo_log_discCoordinateHomeomorph_symm_div_pi_mul_I (z : ℍ) :
   intro v hv
   have him := z.im_discCoordinateInv_pos
     (Complex.UnitDisc.mk v (mem_ball_zero_iff.1 hv))
+  simp only [discCoordinateInv_apply, Complex.UnitDisc.coe_mk] at him
   have hlog := TauCeti.bijOn_log_upperHalfPlaneSet.mapsTo him
   rw [TauCeti.Complex.HadamardThreeLines.mem_verticalStrip_iff]
   have hre (a : ℂ) : (a / ((π : ℂ) * I)).re = a.im / π := by

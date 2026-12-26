@@ -41,7 +41,8 @@ star isomorphisms (`TauCeti.MinTensorProduct.congr`).
 `A ⊗[ℂ] B` extends to the canonical star homomorphism
 `TauCeti.MaxTensorProduct.toMin : TauCeti.MaxTensorProduct A B → TauCeti.MinTensorProduct A B`,
 which is surjective (`TauCeti.MaxTensorProduct.toMin_surjective`): its range is closed, as for
-every star homomorphism of C*-algebras, and dense.
+every star homomorphism of C*-algebras, and dense. It is injective exactly when the two norms agree
+on `A ⊗[ℂ] B` (`TauCeti.MaxTensorProduct.toMin_injective_iff`).
 
 ## Main declarations
 
@@ -63,6 +64,8 @@ every star homomorphism of C*-algebras, and dense.
 * `TauCeti.MinTensorProduct.map_surjective`: `map φ ψ` is surjective for surjective `φ`, `ψ`.
 * `TauCeti.MinTensorProduct.range_map`: the range of `map φ ψ` is the closure of the image of
   the algebraic tensor product.
+* `TauCeti.MaxTensorProduct.toMin_injective_iff`: `A ⊗max B → A ⊗min B` is injective exactly
+  when the minimal and maximal norms agree.
 * `TauCeti.MinTensorProduct.dense_iUnion_range_map_of_directed`: maps `φ i : C i → A` whose
   ranges have dense union induce maps `C i ⊗min B → A ⊗min B` whose directed ranges have dense
   union.
@@ -391,6 +394,15 @@ theorem toMin_of (x : A ⊗[ℂ] B) :
 /-- **The canonical map `A ⊗max B → A ⊗min B` is surjective.** -/
 theorem toMin_surjective : Function.Surjective (toMin (A := A) (B := B)) :=
   extend_surjective _ _ denseRange_of
+
+/-- The canonical map `A ⊗max B → A ⊗min B` is injective exactly when the minimal and maximal
+norms agree on `A ⊗[ℂ] B`. -/
+theorem toMin_injective_iff : Function.Injective (toMin (A := A) (B := B)) ↔
+    ∀ x : A ⊗[ℂ] B, minTensorNorm A B x = maxTensorNorm A B x := by
+  refine ⟨fun h x ↦ ?_, fun h ↦ extend_injective _ fun y ↦ by
+    rw [norm_of, minCStarTensorNorm_apply, maxCStarTensorNorm_apply, h]⟩
+  have := NonUnitalStarAlgHom.norm_map toMin h (of (maxCStarTensorNorm A B) x)
+  rwa [toMin_of, norm_of, norm_of, minCStarTensorNorm_apply, maxCStarTensorNorm_apply] at this
 
 end MaxTensorProduct
 

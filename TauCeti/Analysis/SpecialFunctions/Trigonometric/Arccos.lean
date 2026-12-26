@@ -43,6 +43,8 @@ sides: they have the shape `arccos x ≤ y ↔ cos y ≤ x` where the `arcsin` f
 * `Real.lt_iff_lt_cos_arccos`, `Real.lt_iff_cos_arccos_lt` — `arccos` clamps its argument to
   `[-1, 1]`: for `t ∈ [-1, 1]` other than `cos (arccos x)`, comparing `t` with `x` is comparing it
   with `cos (arccos x)`.
+* `Real.abs_sub_cos_arccos_le` — in the same sense, every `t ∈ [-1, 1]` is at least as close to
+  `cos (arccos x)` as to `x`.
 * `Real.lt_cos_of_mem_Icc` — the unimodality corollary: `cos` has no interior minimum on
   `[-π, π]`. For `-π ≤ a`, `b ≤ π` and `θ ∈ [a, b]`, if `k < cos a` and `k < cos b` then
   `k < cos θ`; nothing is assumed of `k`.
@@ -59,6 +61,9 @@ sides: they have the shape `arccos x ≤ y ↔ cos y ≤ x` where the `arcsin` f
   `arccos`.
 * `TauCeti.cosIccHomeomorph` — the cosine as a homeomorphism from `[0, π]` onto `[-1, 1]`, with
   inverse the arccosine.
+* `Real.mul_cos_arccos_div` — `r cos (arccos (x / r)) = x` for real `x` and `r` with `|x| ≤ r`.
+  `Complex.eq_mul_cos_arccos` is the form for a self-conjugate `z : ℂ` with `‖z‖ ≤ r`, which is
+  `r cos θ` for `θ = arccos (Re z / r)`.
 -/
 
 public section
@@ -194,6 +199,20 @@ theorem lt_iff_cos_arccos_lt {x t : ℝ} (ht : t ∈ Icc (-1) 1) (hne : t ≠ co
     exact hne (cos_arccos ht.1 ht.2).symm
   rw [← not_le, ← not_le, htx.le_iff_lt, hne.le_iff_lt, lt_iff_lt_cos_arccos ht hne]
 
+/-- **`arccos` clamps its argument to `[-1, 1]`.** Every `t ∈ [-1, 1]` is at least as close to
+`cos (arccos x)`, the value `x` clamped to `[-1, 1]`, as it is to `x`. -/
+theorem abs_sub_cos_arccos_le {x t : ℝ} (ht : t ∈ Icc (-1) 1) :
+    |t - cos (arccos x)| ≤ |t - x| := by
+  rcases lt_or_ge x (-1) with h | h
+  · rw [arccos_of_le_neg_one h.le, cos_pi, abs_of_nonneg (by linarith [ht.1]),
+      abs_of_nonneg (by linarith [ht.1])]
+    linarith
+  rcases le_or_gt x 1 with h' | h'
+  · rw [cos_arccos h h']
+  · rw [arccos_of_one_le h'.le, cos_zero, abs_of_nonpos (by linarith [ht.2]),
+      abs_of_nonpos (by linarith [ht.2])]
+    linarith
+
 /-- **The cosine has no interior minimum on `[-π, π]`.** If `k < cos a` and `k < cos b`, with
 `-π ≤ a` and `b ≤ π`, then `k < cos θ` for every `θ ∈ [a, b]`.
 
@@ -264,6 +283,15 @@ hypothesis on `x` is needed: for `|x| > 1` both sides are `0`. -/
 theorem cot_arccos (x : ℝ) : cot (arccos x) = x / √(1 - x ^ 2) := by
   rw [← inv_inv (cot _), cot_inv_eq_tan, tan_arccos, inv_div]
 
+/-- For real `x` and `r` with `|x| ≤ r`, `r cos (arccos (x / r)) = x`. For `r = 0` both sides
+are `0`. -/
+theorem mul_cos_arccos_div {x r : ℝ} (h : |x| ≤ r) : r * cos (arccos (x / r)) = x := by
+  obtain ⟨hl, hu⟩ := abs_le.mp h
+  rcases ((abs_nonneg x).trans h).eq_or_lt with rfl | hr
+  · rw [zero_mul, abs_nonpos_iff.mp h]
+  · rw [cos_arccos ((le_div_iff₀ hr).mpr (by linarith)) ((div_le_one hr).mpr hu),
+      mul_div_cancel₀ _ hr.ne']
+
 /-- Mathlib's `Real.cosPartialHomeomorph` is the cosine. -/
 theorem cosPartialHomeomorph_apply (δ : ℝ) : cosPartialHomeomorph δ = cos δ :=
   (rfl)
@@ -273,6 +301,18 @@ theorem cosPartialHomeomorph_symm_apply (v : ℝ) : cosPartialHomeomorph.symm v 
   (rfl)
 
 end Real
+
+namespace Complex
+
+open scoped ComplexConjugate
+
+/-- A self-conjugate complex number `z` with `‖z‖ ≤ r` is `r cos θ` for
+`θ = arccos (Re z / r)`. For `r = 0` both sides are `0`. -/
+theorem eq_mul_cos_arccos {z : ℂ} {r : ℝ} (hz : conj z = z) (h : ‖z‖ ≤ r) :
+    z = ↑(r * Real.cos (Real.arccos (z.re / r))) := by
+  rw [Real.mul_cos_arccos_div ((abs_re_le_norm z).trans h), conj_eq_iff_re.mp hz]
+
+end Complex
 
 namespace TauCeti
 

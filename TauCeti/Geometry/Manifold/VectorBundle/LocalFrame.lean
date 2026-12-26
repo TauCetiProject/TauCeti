@@ -61,6 +61,8 @@ normed space on pairs of frame vectors, as for a fibre metric or a fibrewise sym
   sections.
 * `Bundle.Trivialization.contMDiff_mul_localFrameCoeff`: the local-frame coefficients of a `C^n`
   section, multiplied by a `C^n` function supported in the base set, are globally `C^n`.
+* `IsLocalFrameOn.of_linearEquiv`: `C^n` sections whose values at each point are the images of a
+  fixed basis under a linear equivalence with the fibre form a `C^n` local frame.
 -/
 
 public section
@@ -316,3 +318,30 @@ theorem contMDiff_mul_localFrameCoeff
     (contMDiffAt_localFrameCoeff b hy (hs.contMDiffAt hnhds) i)
 
 end Bundle.Trivialization
+
+namespace IsLocalFrameOn
+
+/-- Sections `s i` that are `C^n` on `u` and, at every point `x ∈ u`, are the images of a basis
+`b` of a fixed module `W` under a linear equivalence `φ x : W ≃ₗ[𝕜] V x`, form a `C^n` local
+frame on `u`. On a Lie group, translating a basis of the Lie algebra gives such a family. -/
+theorem of_linearEquiv
+    {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+    {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+    [∀ x, AddCommGroup (V x)] [∀ x, Module 𝕜 (V x)] [∀ x, TopologicalSpace (V x)]
+    [FiberBundle F V] {n : ℕ∞ω} {ι : Type*} {s : ι → Π x : M, V x} {u : Set M}
+    {W : Type*} [AddCommGroup W] [Module 𝕜 W] (b : Basis ι 𝕜 W) (φ : Π x : M, W ≃ₗ[𝕜] V x)
+    (hφ : ∀ x ∈ u, ∀ i, φ x (b i) = s i x) (hs : ∀ i, CMDiff[u] n (T% (s i))) :
+    IsLocalFrameOn I F n s u := by
+  have hb {x : M} (hx : x ∈ u) : (s · x) = b.map (φ x) := by
+    funext i
+    simp [hφ x hx]
+  exact
+    { linearIndependent := fun hx ↦ by rw [hb hx]; exact (b.map _).linearIndependent
+      generating := fun hx ↦ by rw [hb hx, Basis.span_eq]
+      contMDiffOn := hs }
+
+end IsLocalFrameOn

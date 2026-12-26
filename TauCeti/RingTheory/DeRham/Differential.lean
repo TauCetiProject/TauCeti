@@ -196,7 +196,6 @@ theorem coe_d (ω : Forms A B n) :
         KaehlerDeRham.extDeriv_ι_D, zero_mul, zero_add]
       simp [Matrix.vecTail, Function.comp_def, ih]
   induction ω using induction_elementary with
-  | zero => simp
   | add ω₁ ω₂ h₁ h₂ => simp [h₁, h₂]
   | elem c v =>
     rw [d_elementary, exteriorPower.ιMulti_apply_coe, ExteriorAlgebra.ιMulti_succ_apply,
@@ -234,10 +233,8 @@ theorem d_smul (b : B) (ω : Forms A B n) :
 /-- The de Rham differential commutes with multiplication by a scalar whose Kähler
 differential vanishes. -/
 theorem d_smul_of_D_eq_zero {b : B} (hb : D A B b = 0) (ω : Forms A B n) :
-    d A B n (b • ω) = b • d A B n ω := by
-  have hw : TauCeti.ExteriorAlgebra.wedgeLeft (D A B b) n ω = 0 :=
-    Subtype.ext (by simp [hb])
-  rw [d_smul, hw, zero_add]
+    d A B n (b • ω) = b • d A B n ω :=
+  Subtype.ext (by simpa using KaehlerDeRham.extDeriv_smul_of_D_eq_zero hb ω)
 
 section Dlog
 

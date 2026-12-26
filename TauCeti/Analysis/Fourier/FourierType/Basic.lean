@@ -6,13 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.FourierTransform
+public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import TauCeti.MeasureTheory.Function.Lp.Operator.TensorExtension.Basic
-import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Function.LpSeminorm.Count
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.HausdorffYoung
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
 import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
+import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.MeasureTheory.Function.Lp.Operator.Extension
 import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
@@ -149,6 +151,107 @@ theorem eq_of_forall_ae_eq_fourier (hp : p ≠ ∞)
   Lp.continuousLinearMap_ext_of_memLp hp (r := 1) fun f hf =>
     Lp.ext ((hU f (memLp_one_iff_integrable.1 hf)).trans
       (hU' f (memLp_one_iff_integrable.1 hf)).symm)
+
+section Cutoff
+
+variable [CompleteSpace X] {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℂ Y] [CompleteSpace Y]
+
+/-- Given a bounded Fourier extension on `Lᵖ` with finite `p`, the Fourier integrals of
+finite-measure cutoffs converge in measure to the extension, also after mapping the fibre
+into a common Banach space by `J`. The sets need only eventually contain almost every point. -/
+theorem _root_.ContinuousLinearMap.tendstoInMeasure_fourier_indicator_compLp
+    (U : Lp X p (volume : Measure V) →L[ℂ] Lp X q (volume : Measure V))
+    (hU : ∀ f : Lp X p (volume : Measure V), Integrable (f : V → X) →
+      (U f : V → X) =ᵐ[volume] 𝓕 (f : V → X))
+    (hp : p ≠ ∞) (J : X →L[ℂ] Y) (f : Lp X p (volume : Measure V))
+    {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated] {s : ι → Set V}
+    (hs : ∀ i, MeasurableSet (s i)) (hfin : ∀ i, volume (s i) ≠ ∞)
+    (hex : ∀ᵐ x, ∀ᶠ i in l, x ∈ s i) :
+    TendstoInMeasure volume (fun i ↦ 𝓕 ((s i).indicator (J.compLp f : V → Y))) l
+      (J.compLp (U f)) := by
+  have hm (i : ι) := (Lp.memLp f).indicator (hs i).nullMeasurableSet
+  have ht := TauCeti.tendsto_toLp_of_ae_tendsto_of_norm_le (v := f) (l := l) hp hm
+    EventuallyEq.rfl (fun i ↦ .of_forall fun x ↦ norm_indicator_le_norm_self _ _)
+    (hex.mono fun x hx ↦ tendsto_const_nhds.congr' (hx.mono fun i hi ↦
+      (indicator_of_mem hi _).symm))
+  have h := tendstoInMeasure_of_tendsto_Lp ((U.continuous.tendsto f).comp ht)
+  refine (h.uniformContinuous_comp J.uniformContinuous).congr (fun i ↦ ?_)
+    (J.coeFn_compLp' (U f)).symm
+  have hi := (integrableOn_Lp_of_measure_ne_top f Fact.out (hfin i)).integrable_indicator (hs i)
+  have he := (hm i).coeFn_toLp
+  have hJ : (fun x ↦ J (((hm i).toLp _ : V → X) x)) =ᵐ[volume]
+      (s i).indicator (J.compLp f : V → Y) := by
+    filter_upwards [he, J.coeFn_compLp f] with x hx hJx
+    rw [hx]
+    by_cases hxi : x ∈ s i <;> simp [hxi, hJx]
+  have hint := hi.congr he.symm
+  filter_upwards [hU _ hint] with ξ hξ
+  exact (congrArg J hξ).trans ((J.fourier_comp hint ξ).symm.trans (Real.fourier_congr_ae hJ ξ))
+
+end Cutoff
+
+section Compatibility
+
+variable {X₀ X₁ : Type*}
+  [NormedAddCommGroup X₀] [NormedSpace ℂ X₀] [CompleteSpace X₀]
+  [NormedAddCommGroup X₁] [NormedSpace ℂ X₁] [CompleteSpace X₁]
+  {p₀ p₁ q₀ q₁ : ℝ≥0∞} [Fact (1 ≤ p₀)] [Fact (1 ≤ p₁)] [Fact (1 ≤ q₀)] [Fact (1 ≤ q₁)]
+  {U₀ : Lp X₀ p₀ (volume : Measure V) →L[ℂ] Lp X₀ q₀ (volume : Measure V)}
+  {U₁ : Lp X₁ p₁ (volume : Measure V) →L[ℂ] Lp X₁ q₁ (volume : Measure V)}
+  (hU₀ : ∀ f : Lp X₀ p₀ (volume : Measure V), Integrable (f : V → X₀) →
+    (U₀ f : V → X₀) =ᵐ[volume] 𝓕 (f : V → X₀))
+  (hU₁ : ∀ f : Lp X₁ p₁ (volume : Measure V), Integrable (f : V → X₁) →
+    (U₁ f : V → X₁) =ᵐ[volume] 𝓕 (f : V → X₁))
+  (hp₀ : p₀ ≠ ∞) (hp₁ : p₁ ≠ ∞)
+
+variable {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℂ Y] [CompleteSpace Y]
+  (J₀ : X₀ →L[ℂ] Y) (J₁ : X₁ →L[ℂ] Y)
+  {f₀ : Lp X₀ p₀ (volume : Measure V)} {f₁ : Lp X₁ p₁ (volume : Measure V)}
+
+include hU₀ hU₁ hp₀ hp₁
+
+/-- If the sum in a common Banach space is integrable, the sum of the two Fourier
+extensions represents its Fourier integral, even for nonintegrable summands. -/
+theorem compLp_fourier_add_ae_eq_fourier {g : V → Y} (hg : Integrable g)
+    (he : ⇑(J₀.compLp f₀) + ⇑(J₁.compLp f₁) =ᵐ[volume] g) :
+    ⇑(J₀.compLp (U₀ f₀)) + ⇑(J₁.compLp (U₁ f₁)) =ᵐ[volume] 𝓕 g := by
+  have hex : ∀ᵐ x : V, ∀ᶠ n in atTop, x ∈ spanningSets volume n :=
+    .of_forall (eventually_mem_spanningSets volume)
+  have hs := measurableSet_spanningSets (volume : Measure V)
+  have hfin (n : ℕ) := (measure_spanningSets_lt_top (volume : Measure V) n).ne
+  have ht := (U₀.tendstoInMeasure_fourier_indicator_compLp hU₀ hp₀ J₀ f₀ hs hfin hex).add
+    (U₁.tendstoInMeasure_fourier_indicator_compLp hU₁ hp₁ J₁ f₁ hs hfin hex)
+  have heq (n : ℕ) : 𝓕 ((spanningSets volume n).indicator g) =
+      𝓕 ((spanningSets volume n).indicator ⇑(J₀.compLp f₀)) +
+      𝓕 ((spanningSets volume n).indicator ⇑(J₁.compLp f₁)) := by
+    rw [funext (Real.fourier_congr_ae
+      ((ae_eq_restrict_iff_indicator_ae_eq (hs n)).1 (ae_restrict_of_ae he.symm))),
+      Set.indicator_add']
+    exact Integrable.fourier_add
+      ((integrableOn_Lp_of_measure_ne_top _ Fact.out (hfin n)).integrable_indicator (hs n))
+      ((integrableOn_Lp_of_measure_ne_top _ Fact.out (hfin n)).integrable_indicator (hs n))
+  obtain ⟨k, hk, hlim⟩ := ht.exists_seq_tendsto_ae
+  have hu := hg.tendstoUniformly_fourier_indicator hs hex
+  filter_upwards [hlim] with ξ hξ
+  exact tendsto_nhds_unique hξ (((hu.tendsto_at ξ).comp hk.tendsto_atTop).congr
+    fun n ↦ congrFun (heq (k n)) ξ)
+
+/-- **Compatibility of Fourier extensions.** When two functions agree in a common Banach
+space, their Fourier extensions agree there too. Neither function has to be integrable. -/
+theorem compLp_fourier_ae_eq_of_compLp_ae_eq
+    (he : ⇑(J₀.compLp f₀) =ᵐ[volume] ⇑(J₁.compLp f₁)) :
+    ⇑(J₀.compLp (U₀ f₀)) =ᵐ[volume] ⇑(J₁.compLp (U₁ f₁)) := by
+  have hzero : ⇑(J₀.compLp f₀) + ⇑(J₁.compLp (-f₁)) =ᵐ[volume] (0 : V → Y) := by
+    rw [← J₁.compLpₗ_apply, map_neg, compLpₗ_apply]
+    filter_upwards [he, Lp.coeFn_neg (J₁.compLp f₁)] with x hx hneg
+    rw [Pi.add_apply, hx, hneg, Pi.neg_apply, add_neg_cancel, Pi.zero_apply]
+  have h := compLp_fourier_add_ae_eq_fourier hU₀ hU₁ hp₀ hp₁ J₀ J₁ (integrable_zero _ _ _) hzero
+  rw [map_neg, ← J₁.compLpₗ_apply, map_neg, compLpₗ_apply] at h
+  filter_upwards [h, Lp.coeFn_neg (J₁.compLp (U₁ f₁))] with x hx hneg
+  rw [Pi.add_apply, hneg, Pi.neg_apply, ← sub_eq_add_neg] at hx
+  exact sub_eq_zero.mp (hx.trans (by simp [Real.fourier_eq]))
+
+end Compatibility
 
 /-- For `p < ∞`, a bound `‖𝓕 f‖_q ≤ A ‖f‖_p` on `L¹ ∩ Lᵖ(V; X)` extends to a bounded operator, so
 it is a Fourier bound. -/

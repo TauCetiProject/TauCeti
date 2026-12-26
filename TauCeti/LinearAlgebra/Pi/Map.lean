@@ -275,6 +275,32 @@ theorem cokerPiMapEquiv_symm_apply (y : ∀ i, N i) :
     (cokerPiMapEquiv f).symm (fun i ↦ Submodule.Quotient.mk (y i)) = Submodule.Quotient.mk y := by
   rw [LinearEquiv.symm_apply_eq, cokerPiMapEquiv_mk]
 
+section Quotient
+
+variable {V : Type*} [AddCommGroup V] [Module R V] (D : Submodule R V)
+  (P : V →ₗ[R] ∀ i, N i)
+  (hk : D = ker ((piMap f).range.mkQ.comp P))
+  (hf : Function.Surjective ((piMap f).range.mkQ.comp P))
+
+/-- A linear map inducing a surjection onto the cokernel of a coordinatewise map
+identifies the quotient by its kernel modulo the image with the product of cokernels. -/
+noncomputable def quotEquivPiCoker : (V ⧸ D) ≃ₗ[R] ∀ i, N i ⧸ range (f i) :=
+  ((Submodule.quotEquivOfEq _ _ hk).trans
+    (((piMap f).range.mkQ.comp P).quotKerEquivOfSurjective hf)).trans (cokerPiMapEquiv f)
+
+@[simp] theorem quotEquivPiCoker_mk (x : V) (i : ι) :
+    quotEquivPiCoker f D P hk hf (Submodule.Quotient.mk x) i =
+      Submodule.Quotient.mk (P x i) := by
+  simp [quotEquivPiCoker]
+
+@[simp] theorem quotEquivPiCoker_symm_apply (x : V) :
+    (quotEquivPiCoker f D P hk hf).symm (fun i ↦ Submodule.Quotient.mk (P x i)) =
+      Submodule.Quotient.mk x := by
+  rw [LinearEquiv.symm_apply_eq]
+  exact funext fun i ↦ (quotEquivPiCoker_mk f D P hk hf x i).symm
+
+end Quotient
+
 instance [Finite ι] [∀ i, Module.Finite R (N i ⧸ range (f i))] :
     Module.Finite R ((∀ i, N i) ⧸ range (piMap f)) :=
   Module.Finite.equiv (cokerPiMapEquiv f).symm

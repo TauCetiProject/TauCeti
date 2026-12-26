@@ -41,7 +41,9 @@ Let `R` be a commutative ring and `a ∈ nonZeroDivisors R`.
    without requiring `R` to be a Dedekind domain.
 
 3. **Regularity on a quotient.** The class of `x` is a nonzerodivisor on `R ⧸ I` exactly when
-   `x * a ∈ I` implies `a ∈ I` (`Ideal.Quotient.isLeftRegular_mk_iff`).
+   `x * a ∈ I` implies `a ∈ I` (`Ideal.Quotient.isLeftRegular_mk_iff`). For `a` a nonzerodivisor of
+   `R`, the class of `a` on `R ⧸ (a * b)` kills exactly the multiples of `b`
+   (`Ideal.Quotient.mk_mul_eq_zero_iff_dvd`).
 
 ## Main results
 
@@ -56,6 +58,8 @@ Let `R` be a commutative ring and `a ∈ nonZeroDivisors R`.
   multiplicativity of `Nat.card` of quotients by products with regular principal ideals.
 * `Ideal.Quotient.isLeftRegular_mk_iff`: the class of `x` is a nonzerodivisor on `R ⧸ I` exactly
   when `x * a ∈ I` implies `a ∈ I`.
+* `Ideal.Quotient.mk_mul_eq_zero_iff_dvd`: in `R ⧸ (a * b)`, for `a ∈ nonZeroDivisors R`, a class is
+  killed by `a` exactly when it is a multiple of `b`.
 -/
 
 public section
@@ -207,6 +211,20 @@ theorem isLeftRegular_mk_iff {I : Ideal R} {x : R} :
     IsLeftRegular (Ideal.Quotient.mk I x) ↔ ∀ a, x * a ∈ I → a ∈ I := by
   rw [isLeftRegular_iff_right_eq_zero_of_mul, Ideal.Quotient.mk_surjective.forall]
   simp only [← map_mul, Ideal.Quotient.eq_zero_iff_mem]
+
+/-- In the quotient of `R` by `(a * b)`, for a nonzerodivisor `a` of `R`, a class is killed by `a`
+exactly when it is a multiple of `b`. The ideal is a variable so that the lemma applies to other
+forms of `(a * b)`, such as `(t) ^ (n + 1)` with `a = t ^ n` and `b = t`. -/
+theorem mk_mul_eq_zero_iff_dvd {I : Ideal R} {a b : R} (hI : I = Ideal.span {a * b})
+    (ha : a ∈ nonZeroDivisors R) {x : R ⧸ I} :
+    Ideal.Quotient.mk I a * x = 0 ↔ Ideal.Quotient.mk I b ∣ x := by
+  subst hI
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
+    rw [← map_mul, Ideal.Quotient.eq_zero_iff_dvd, dvd_cancel_left_mem_nonZeroDivisors ha] at h
+    exact _root_.map_dvd _ h
+  · rintro ⟨c, rfl⟩
+    rw [← mul_assoc, ← map_mul, Ideal.Quotient.mk_singleton_self, zero_mul]
 
 end Quotient
 

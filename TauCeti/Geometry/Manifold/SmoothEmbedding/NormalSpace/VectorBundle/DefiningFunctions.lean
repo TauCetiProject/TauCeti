@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.Level
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.VectorBundle.Equiv
 import TauCeti.Geometry.Manifold.ContMDiff.LeftInverse
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
-import TauCeti.Geometry.Manifold.Immersion.Basic
+import TauCeti.Geometry.Manifold.Immersion.DefiningFunction
 import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 
 /-!
@@ -399,49 +399,14 @@ section Existence
 
 variable [CompleteSpace 𝕜] [FiniteDimensional 𝕜 V]
 
-/-- Near every point an embedding of positive regularity into a finite-dimensional manifold has
-a defining function with values in a space `P` of the codimension: the second coordinate, read
-in `P`, of a chart of the target in which the embedding is the inclusion `u ↦ (u, 0)`. -/
-theorem exists_definingFunction [FiniteDimensional 𝕜 P] (f : SmoothEmbedding I J n M N)
-    (hn : n ≠ 0) (hdim : finrank 𝕜 E + finrank 𝕜 P = finrank 𝕜 V) (x : M) :
-    ∃ U : Set M, IsOpen U ∧ x ∈ U ∧ ∃ g : N → P,
-      (∀ y ∈ U, ContMDiffAt J 𝓘(𝕜, P) n g (f y)) ∧
-      (∀ y ∈ U, ∀ᶠ z in 𝓝 y, g (f z) = g (f y)) ∧
-      (∀ y ∈ U, IsRegularPoint J 𝓘(𝕜, P) g (f y)) := by
-  have h := f.isImmersion.isImmersionAt x
-  obtain ⟨c⟩ := h.nonempty_complement_continuousLinearEquiv (Nat.eq_sub_of_add_eq' hdim)
-  -- The second coordinate of the chart `h.codChart`, identified with `P`.
-  let T : V →L[𝕜] P := c.toContinuousLinearMap ∘L
-    ContinuousLinearMap.snd 𝕜 E h.complement ∘L h.equiv.symm.toContinuousLinearMap
-  have hT : Surjective T :=
-    c.surjective.comp (Prod.snd_surjective.comp h.equiv.symm.surjective)
-  have hzero (y : M) (hy : y ∈ h.domChart.source) : (T ∘ h.codChart.extend J) (f y) = 0 := by
-    have hw := h.writtenInCharts ((h.domChart.extend I).map_source (by simpa using hy))
-    simp only [Function.comp_apply, (h.domChart.extend I).left_inv (by simpa using hy)] at hw
-    simp only [T, ContinuousLinearMap.coe_comp, Function.comp_apply, hw]
-    simp
-  have hmax : h.codChart ∈ IsManifold.maximalAtlas J 1 N :=
-    IsManifold.maximalAtlas_subset_of_le (ENat.one_le_iff_ne_zero_withTop.mpr hn)
-      h.codChart_mem_maximalAtlas
-  refine ⟨h.domChart.source, h.domChart.open_source, h.mem_domChart_source,
-    T ∘ h.codChart.extend J, fun y hy ↦ ?_, fun y hy ↦ ?_, fun y hy ↦ ?_⟩
-  · exact T.contDiff.comp_contMDiffAt (h.codChart.contMDiffAt_extend h.codChart_mem_maximalAtlas
-      (h.source_subset_preimage_source hy))
-  · filter_upwards [h.domChart.open_source.mem_nhds hy] with z hz
-    rw [hzero z hz, hzero y hy]
-  · have hfy := h.source_subset_preimage_source hy
-    obtain ⟨D, hD⟩ := isInvertible_mfderiv_extend hmax hfy
-    rw [isRegularPoint_iff, mfderiv_comp (f y) T.mdifferentiableAt
-      (h.codChart.mdifferentiableAt_extend hmax hfy), T.mfderiv_eq, ← hD]
-    exact hT.comp D.surjective
-
 /-- **Every embedding has local defining functions.** An embedding of positive regularity into a
 finite-dimensional manifold admits local defining functions with values in any space `P` of the
-codimension (`exists_definingFunction`). -/
+codimension (`Manifold.IsImmersionAt.exists_definingFunction`). -/
 theorem nonempty_definingFunctions [FiniteDimensional 𝕜 P] (f : SmoothEmbedding I J n M N)
     (hn : n ≠ 0) (hdim : finrank 𝕜 E + finrank 𝕜 P = finrank 𝕜 V) :
     Nonempty (f.DefiningFunctions P) := by
-  choose U hU hxU g hg hgf hreg using f.exists_definingFunction hn hdim
+  choose U hU hxU g hg hgf hreg using
+    fun x ↦ (f.isImmersion.isImmersionAt x).exists_definingFunction hn hdim
   exact ⟨⟨U, hU, hxU, g, hg, hgf, hreg⟩⟩
 
 end Existence

@@ -45,6 +45,8 @@ These are used to count the principal minors of an adjacency matrix.
   vertex are adjacent.
 * `SimpleGraph.IsIndepSet.sum_degree_le_card_edgeFinset`: the degrees of the vertices of an
   independent set sum to at most the number of edges.
+* `SimpleGraph.IsIndepSet.degree_le_card_of_compl`: a vertex outside a finite set `s` whose
+  complement is independent has degree at most `#s`.
 * `SimpleGraph.IsNClique.map_copy`: a copy of a graph, for instance a graph isomorphism, maps
   `n`-cliques to `n`-cliques.
 * `SimpleGraph.Hom.isIndepSet_preimage`: a graph homomorphism pulls cocliques (independent sets)
@@ -55,17 +57,26 @@ These are used to count the principal minors of an adjacency matrix.
   `n`-clique to the vertices lying in an `n`-clique.
 * `SimpleGraph.cliqueNum_congr`, `SimpleGraph.indepNum_congr`: isomorphic graphs have the same
   clique number and the same independence number.
-* `SimpleGraph.indepNum_pos`: a nonempty finite graph has positive independence number.
+* `SimpleGraph.indepNum_pos`: a nonempty finite graph has positive independence number, and
+  `SimpleGraph.indepNum_of_isEmpty`: the graph on the empty vertex type has independence number `0`.
 * `SimpleGraph.Hom.injOn_of_isClique`, `SimpleGraph.Hom.isClique_image`: a graph homomorphism is
   injective on each clique and maps it to a clique.
+* `SimpleGraph.Hom.isNClique_image`: a graph homomorphism maps an `n`-clique to an `n`-clique.
+* `SimpleGraph.CliqueFree.of_hom`: a graph homomorphism pulls back the absence of `n`-cliques.
 * `SimpleGraph.Hom.cliqueNum_le`: a graph homomorphism to a graph with bounded cliques does not
   lower the clique number.
+* `SimpleGraph.cliqueNum_eq_of_hom_of_hom`: homomorphically equivalent graphs have the same clique
+  number.
+* `SimpleGraph.IsClique.card_sub_one_le_degree`: a vertex of a finite clique `s` has degree at
+  least `#s - 1`.
 * `SimpleGraph.IsIndepSet.encard_le_indepNum`: on a finite vertex type, the extended cardinality
   of an independent set is at most the independence number.
 * `SimpleGraph.IsIndepSet.card_add_one_le_indepNum`: an independent finset of vertices, together
   with a vertex outside it and adjacent to none of its vertices, bounds the independence number.
 * `SimpleGraph.isIndepSet_iff_disjoint_edgeFinset_sym2`: a finset of vertices is independent
   exactly when no edge has both ends in it.
+* `SimpleGraph.isClique_iff_filter_sym2_subset_edgeSet`: a finset of vertices is a clique exactly
+  when every pair of distinct vertices of it is an edge.
 * `SimpleGraph.exists_adj_of_not_isIndepSet`: a set of vertices that is not independent contains
   two adjacent vertices.
 * `SimpleGraph.CliqueFree.cliqueNum_lt`: a graph without `n`-cliques has clique number less than
@@ -149,6 +160,20 @@ theorem Hom.isClique_image (f : G →g G') {s : Set V} (hs : G.IsClique s) :
     G'.IsClique (f '' s) :=
   Set.Pairwise.image fun _ hu _ hv huv ↦ f.map_adj (hs hu hv huv)
 
+/-- A graph homomorphism maps an `n`-clique to an `n`-clique: it is injective on the clique. -/
+theorem Hom.isNClique_image [DecidableEq W] (f : G →g G') {n : ℕ} {s : Finset V}
+    (hs : G.IsNClique n s) : G'.IsNClique n (s.image f) := by
+  refine ⟨?_, ?_⟩
+  · rw [Finset.coe_image]
+    exact f.isClique_image hs.isClique
+  · rw [Finset.card_image_of_injOn (f.injOn_of_isClique hs.isClique), hs.card_eq]
+
+/-- A graph homomorphism pulls back the absence of `n`-cliques: it maps an `n`-clique to an
+`n`-clique. -/
+theorem CliqueFree.of_hom {n : ℕ} (f : G →g G') (h : G'.CliqueFree n) : G.CliqueFree n := by
+  classical
+  exact fun t ht ↦ h _ (f.isNClique_image ht)
+
 /-- A graph homomorphism into a graph with bounded cliques does not lower the clique number: it
 maps a maximum clique to a clique of the same size. A finite graph on `n` vertices has no clique
 with `n + 1` vertices (`SimpleGraph.cliqueFree_of_card_lt`). -/
@@ -157,11 +182,21 @@ theorem Hom.cliqueNum_le (f : G →g G') (h : ∃ n, G'.CliqueFree n) :
   classical
   obtain ⟨n, hn⟩ := h
   obtain ⟨s, hs⟩ := G.exists_isNClique_cliqueNum
-  have hc : G'.IsClique (s.image f : Set W) := by
-    rw [Finset.coe_image]
-    exact f.isClique_image hs.isClique
-  rw [← hs.card_eq, ← Finset.card_image_of_injOn (f.injOn_of_isClique hs.isClique)]
-  exact le_csSup ⟨n, fun m ⟨t, ht⟩ ↦ le_of_not_gt fun hlt ↦ hn.mono hlt.le t ht⟩ ⟨_, hc, rfl⟩
+  exact le_csSup ⟨n, fun m ⟨t, ht⟩ ↦ le_of_not_gt fun hlt ↦ hn.mono hlt.le t ht⟩
+    ⟨_, f.isNClique_image hs⟩
+
+/-- Homomorphically equivalent graphs have the same clique number. When their clique sizes are
+unbounded, both clique numbers are `0`. -/
+theorem cliqueNum_eq_of_hom_of_hom (f : G →g G') (g : G' →g G) : G.cliqueNum = G'.cliqueNum := by
+  by_cases h : ∃ n, G'.CliqueFree n
+  · obtain ⟨n, hn⟩ := h
+    exact le_antisymm (f.cliqueNum_le ⟨n, hn⟩) (g.cliqueNum_le ⟨n, hn.of_hom f⟩)
+  -- otherwise neither graph has bounded clique sizes, as `g` pulls back a bound from `G` to `G'`
+  have hG : ¬BddAbove {n | ∃ s, G.IsNClique n s} := fun ⟨b, hb⟩ =>
+    h ⟨b + 1, CliqueFree.of_hom g fun t ht => absurd (hb ⟨t, ht⟩) (by omega)⟩
+  have hG' : ¬BddAbove {n | ∃ s, G'.IsNClique n s} := fun ⟨b, hb⟩ =>
+    h ⟨b + 1, fun t ht => absurd (hb ⟨t, ht⟩) (by omega)⟩
+  rw [cliqueNum, cliqueNum, Nat.sSup_of_not_bddAbove hG, Nat.sSup_of_not_bddAbove hG']
 
 /-- A copy of `G` in `G'`, that is an injective graph homomorphism, maps `n`-cliques to
 `n`-cliques. -/
@@ -216,6 +251,11 @@ theorem indepNum_pos [Finite V] [Nonempty V] (G : SimpleGraph V) : 0 < G.indepNu
   rw [← cliqueNum_compl]
   exact Nat.pos_of_ne_zero Gᶜ.cliqueNum_ne_zero_of_finite
 
+/-- The graph on the empty vertex type has independence number `0`. -/
+@[simp]
+theorem indepNum_of_isEmpty [IsEmpty V] : G.indepNum = 0 := by
+  rw [← cliqueNum_compl, cliqueNum_of_isEmpty]
+
 /-- The extended cardinality of an independent set on a finite vertex type is at most
 `G.indepNum`. -/
 theorem IsIndepSet.encard_le_indepNum [Finite V] {s : Set V} (hs : G.IsIndepSet s) :
@@ -255,6 +295,18 @@ theorem isIndepSet_iff_disjoint_edgeFinset_sym2 [Fintype G.edgeSet] {s : Finset 
   rw [Finset.mk_mem_sym2_iff] at hes
   exact h hes.1 hes.2 hadj.ne hadj
 
+/-- A finset of vertices is a clique exactly when every pair of distinct vertices of it is an edge
+of `G`. -/
+theorem isClique_iff_filter_sym2_subset_edgeSet [DecidableEq V] {s : Finset V} :
+    G.IsClique (s : Set V) ↔ (({e ∈ s.sym2 | ¬e.IsDiag} : Finset (Sym2 V)) : Set (Sym2 V)) ⊆
+      G.edgeSet := by
+  refine ⟨fun h e he ↦ ?_, fun h a ha b hb hab ↦ (G.mem_edgeSet).1 (h ?_)⟩
+  · induction e using Sym2.ind with | _ a b =>
+    simp only [Finset.coe_filter, Finset.mk_mem_sym2_iff, Sym2.mk_isDiag_iff,
+      Set.mem_ofPred_eq] at he
+    exact h he.1.1 he.1.2 he.2
+  · simpa [Finset.mk_mem_sym2_iff] using ⟨⟨ha, hb⟩, hab⟩
+
 /-- The degrees of the vertices of an independent set sum to at most the number of edges: no
 edge meets two vertices of an independent set. -/
 theorem IsIndepSet.sum_degree_le_card_edgeFinset [G.LocallyFinite] [Fintype G.edgeSet]
@@ -267,6 +319,24 @@ theorem IsIndepSet.sum_degree_le_card_edgeFinset [G.LocallyFinite] [Fintype G.ed
     simpa only [Function.onFun, ← Finset.disjoint_coe, coe_incidenceFinset,
       Set.disjoint_iff_inter_eq_empty] using
       G.incidenceSet_inter_incidenceSet_of_not_adj (hs ha hb hab) hab
+
+/-- A vertex outside a finite set `s` whose complement is independent has degree at most `#s`, since
+all its neighbours lie in `s`. -/
+theorem IsIndepSet.degree_le_card_of_compl {s : Finset V} (hs : G.IsIndepSet (s : Set V)ᶜ) {v : V}
+    (hv : v ∉ s) [Fintype (G.neighborSet v)] : G.degree v ≤ #s := by
+  rw [← card_neighborFinset_eq_degree]
+  refine Finset.card_le_card fun w hw ↦ by_contra fun hws ↦ ?_
+  have hvw := (G.mem_neighborFinset v w).1 hw
+  exact hs (by simpa using hv) (by simpa using hws) hvw.ne hvw
+
+/-- A vertex of a finite clique `s` is adjacent to the other vertices of `s`, so its degree is at
+least `#s - 1`. -/
+theorem IsClique.card_sub_one_le_degree {s : Finset V} (hs : G.IsClique (s : Set V)) {v : V}
+    (hv : v ∈ s) [Fintype (G.neighborSet v)] : #s - 1 ≤ G.degree v := by
+  classical
+  rw [← card_neighborFinset_eq_degree, ← Finset.card_erase_of_mem hv]
+  exact Finset.card_le_card fun w hw ↦ (G.mem_neighborFinset v w).2
+    (hs hv (Finset.mem_of_mem_erase hw) (Finset.ne_of_mem_erase hw).symm)
 
 /-- A graph without `n`-cliques has clique number less than `n`. -/
 theorem CliqueFree.cliqueNum_lt {n : ℕ} (h : G.CliqueFree n) : G.cliqueNum < n := by

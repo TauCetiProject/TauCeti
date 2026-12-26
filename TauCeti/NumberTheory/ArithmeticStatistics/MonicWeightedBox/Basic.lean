@@ -26,8 +26,8 @@ coefficient of `x^i` is bounded by `X^(n-i)`; `TauCeti.mem_monicWeightedBox_iff_
 lists the coefficients from `x^(n-1)` down instead.
 
 Removing the constant term, `Polynomial.divX` maps the degree `n + 1` box into the degree `n`
-box. The box lies in the coefficient box of `TauCeti.Polynomial.ncard_natDegree_le_coeff_mem_pi`,
-so it is finite, with at most `3^n X^(n(n+1)/2)` elements once `X ≥ 1`.
+box. By the monic coefficient count `TauCeti.Polynomial.ncard_monic_natDegree_eq_coeff_mem_pi`,
+it is finite, with at most `3^n X^(n(n+1)/2)` elements once `X ≥ 1`.
 -/
 
 public section
@@ -81,47 +81,32 @@ theorem divX_mem_monicWeightedBox {n : ℕ} {X : ℝ} {f : ℤ[X]}
   · rw [coeff_divX]
     simpa using hc (i + 1) (by omega)
 
-/-- The allowed values of the coefficient of `x^i` in the degree `n` box: the integers in
-`(-⌈X^(n-i)⌉, ⌈X^(n-i)⌉)` for `i < n`, and `1` for the leading coefficient. -/
-private noncomputable def coeffBox (n : ℕ) (X : ℝ) (i : Fin (n + 1)) : Finset ℤ :=
-  if (i : ℕ) < n then Finset.Ioo (-⌈X ^ (n - i)⌉) ⌈X ^ (n - i)⌉ else {1}
+/-- The allowed values of the coefficient of `x^i` for `i < n`. -/
+private noncomputable def coeffBox (n : ℕ) (X : ℝ) (i : Fin n) : Finset ℤ :=
+  Finset.Ioo (-⌈X ^ (n - i)⌉) ⌈X ^ (n - i)⌉
 
-/-- The weighted box lies among the polynomials of degree at most `n` whose coefficient of `x^i`
-lies in `coeffBox n X i`, the family counted by
-`TauCeti.Polynomial.ncard_natDegree_le_coeff_mem_pi`. -/
-private theorem monicWeightedBox_subset (n : ℕ) (X : ℝ) :
-    monicWeightedBox n X ⊆
-      {f : ℤ[X] | f.natDegree ≤ n ∧ ∀ i : Fin (n + 1), f.coeff i ∈ coeffBox n X i} := by
-  rintro f ⟨hm, hd, hc⟩
-  refine ⟨hd.le, fun i ↦ ?_⟩
-  rw [coeffBox]
-  split_ifs with hi
-  · rw [← Finset.mem_coe, ← setOf_abs_intCast_lt_eq_Ioo]
-    exact hc i hi
-  · rw [Finset.mem_singleton, show (i : ℕ) = n by omega, ← hd]
-    exact hm.coeff_natDegree
+private theorem monicWeightedBox_eq (n : ℕ) (X : ℝ) :
+    monicWeightedBox n X =
+      {f : ℤ[X] | f.Monic ∧ f.natDegree = n ∧ ∀ i : Fin n, f.coeff i ∈ coeffBox n X i} := by
+  ext f
+  simp only [mem_monicWeightedBox, Set.mem_ofPred, coeffBox, ← Finset.mem_coe,
+    ← setOf_abs_intCast_lt_eq_Ioo, Fin.forall_iff]
 
 /-- The weighted box is finite. -/
-theorem finite_monicWeightedBox (n : ℕ) (X : ℝ) : (monicWeightedBox n X).Finite :=
-  (TauCeti.Polynomial.finite_setOf_natDegree_le_coeff_mem_pi n
-    fun i ↦ (coeffBox n X i).finite_toSet).subset (monicWeightedBox_subset n X)
+theorem finite_monicWeightedBox (n : ℕ) (X : ℝ) : (monicWeightedBox n X).Finite := by
+  rw [monicWeightedBox_eq]
+  exact Polynomial.finite_setOf_monic_natDegree_eq_coeff_mem_pi n
+    fun i ↦ (coeffBox n X i).finite_toSet
 
 /-- For `X ≥ 1`, the degree `n` weighted box has at most `3^n X^(n(n+1)/2)` elements. -/
 theorem ncard_monicWeightedBox_le (n : ℕ) {X : ℝ} (hX : 1 ≤ X) :
     ((monicWeightedBox n X).ncard : ℝ) ≤ 3 ^ n * X ^ (n * (n + 1) / 2) := by
-  have hcard (i : Fin n) : ((coeffBox n X i.castSucc).card : ℝ) ≤ 3 * X ^ (n - i) := by
-    simp only [coeffBox, Fin.val_castSucc, i.isLt, ↓reduceIte]
-    rw [← Set.ncard_coe_finset, ← setOf_abs_intCast_lt_eq_Ioo]
+  have hcard (i : Fin n) : ((coeffBox n X i).card : ℝ) ≤ 3 * X ^ (n - i) := by
+    rw [coeffBox, ← Set.ncard_coe_finset, ← setOf_abs_intCast_lt_eq_Ioo]
     exact ncard_setOf_abs_intCast_lt_le (one_le_pow₀ hX)
   calc ((monicWeightedBox n X).ncard : ℝ)
-      ≤ (∏ i, (coeffBox n X i).card : ℕ) := by
-        exact_mod_cast (Set.ncard_le_ncard (monicWeightedBox_subset n X)
-          (TauCeti.Polynomial.finite_setOf_natDegree_le_coeff_mem_pi n
-            fun i ↦ (coeffBox n X i).finite_toSet)).trans_eq
-          (TauCeti.Polynomial.ncard_natDegree_le_coeff_mem_pi n _)
-    _ = ∏ i : Fin n, ((coeffBox n X i.castSucc).card : ℝ) := by
-        rw [Nat.cast_prod, Fin.prod_univ_castSucc]
-        simp [coeffBox]
+      = ∏ i : Fin n, ((coeffBox n X i).card : ℝ) := by
+        rw [monicWeightedBox_eq, Polynomial.ncard_monic_natDegree_eq_coeff_mem_pi, Nat.cast_prod]
     _ ≤ ∏ i : Fin n, (3 * X ^ (n - (i : ℕ))) :=
         Finset.prod_le_prod₀ (fun _ _ ↦ by positivity) fun i _ ↦ hcard i
     _ = 3 ^ n * X ^ (n * (n + 1) / 2) := by

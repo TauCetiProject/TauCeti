@@ -6,12 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.PowSubstitution
-public import Mathlib.Analysis.Analytic.Uniqueness
 public import Mathlib.Analysis.SumOverResidueClass
 public import TauCeti.Analysis.Calculus.FormalMultilinearSeries
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.RingTheory.RootsOfUnity.Complex
 import TauCeti.Analysis.Normed.Operator.CyclicEigenProj
+import TauCeti.LinearAlgebra.End.Basic
 
 /-!
 # Residue-class power series
@@ -58,61 +58,66 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 V]
 noncomputable def residueQuotientPowerSeries (v : ℕ → V) (m a : ℕ) :
     FormalMultilinearSeries 𝕜 𝕜 V :=
   mkPiRingSeries 𝕜 (residueCoefficients v m a)
+/-- The residue quotient series is the one-variable series of its residue coefficients. -/
+theorem residueQuotientPowerSeries_def (v : ℕ → V) (m a : ℕ) :
+    residueQuotientPowerSeries (𝕜 := 𝕜) v m a =
+      mkPiRingSeries 𝕜 (residueCoefficients v m a) := (rfl)
+
 /-- Evaluate one coefficient of the residue series on the constant tuple. -/
 theorem residueQuotientPowerSeries_apply_diag (v : ℕ → V) (m a n : ℕ) (w : 𝕜) :
     residueQuotientPowerSeries v m a n (fun _ ↦ w) = w ^ n • residueCoefficients v m a n := by
-  simp only [residueQuotientPowerSeries, mkPiRingSeries_apply]
+  simp only [residueQuotientPowerSeries_def, mkPiRingSeries_apply]
 
 /-- The sum of the series for one residue class, evaluated in the quotient variable. -/
-noncomputable def residueQuotientGerm (v : ℕ → V) (m a : ℕ) (w : 𝕜) : V :=
+noncomputable def residueQuotientSum (v : ℕ → V) (m a : ℕ) (w : 𝕜) : V :=
   (residueQuotientPowerSeries v m a).sum w
 /-- The residue-quotient germ is the sum of its canonical formal series. -/
-theorem residueQuotientGerm_eq_sum (v : ℕ → V) (m a : ℕ) :
-    residueQuotientGerm (𝕜 := 𝕜) v m a = (residueQuotientPowerSeries v m a).sum := by
+theorem residueQuotientSum_eq_sum (v : ℕ → V) (m a : ℕ) :
+    residueQuotientSum (𝕜 := 𝕜) v m a = (residueQuotientPowerSeries v m a).sum := by
   funext w
-  simp only [residueQuotientGerm]
+  simp only [residueQuotientSum]
 
 /-- Evaluation is the series of the residue subsequence. -/
-theorem residueQuotientGerm_eq_tsum (v : ℕ → V) (m a : ℕ) (w : 𝕜) :
-    residueQuotientGerm v m a w = ∑' q, w ^ q • residueCoefficients v m a q := by
-  simp only [residueQuotientGerm_eq_sum, residueQuotientPowerSeries,
+theorem residueQuotientSum_eq_tsum (v : ℕ → V) (m a : ℕ) (w : 𝕜) :
+    residueQuotientSum v m a w = ∑' q, w ^ q • residueCoefficients v m a q := by
+  simp only [residueQuotientSum_eq_sum, residueQuotientPowerSeries_def,
     FormalMultilinearSeries.sum, mkPiRingSeries_apply]
 
 /-- The diagonal coefficient of the quotient series is the residue subsequence. -/
 @[simp]
 theorem residueQuotientPowerSeries_coeff (v : ℕ → V) (m a q : ℕ) :
     (residueQuotientPowerSeries (𝕜 := 𝕜) v m a).coeff q = residueCoefficients v m a q := by
-  simp [residueQuotientPowerSeries]
+  simp [residueQuotientPowerSeries_def]
 /-- A normally convergent coefficient majorant gives each quotient germ a genuinely positive
 analytic radius. -/
-theorem hasFPowerSeriesAt_residueQuotientGerm [CompleteSpace V] (v : ℕ → V) (m a : ℕ)
+theorem hasFPowerSeriesAt_residueQuotientSum [CompleteSpace V] (v : ℕ → V) (m a : ℕ)
     (r : NNReal) (hr : 0 < r)
     (hs : Summable fun q : ℕ ↦ ‖residueCoefficients v m a q‖ * (r : ℝ) ^ q) :
-    HasFPowerSeriesAt (residueQuotientGerm (𝕜 := 𝕜) v m a)
+    HasFPowerSeriesAt (residueQuotientSum (𝕜 := 𝕜) v m a)
       (residueQuotientPowerSeries v m a) 0 := by
   let p := residueQuotientPowerSeries (𝕜 := 𝕜) v m a
   have hs' : Summable fun q : ℕ ↦ ‖p q‖ * (r : ℝ) ^ q := by
-    simpa [p, residueQuotientPowerSeries, norm_mkPiRingSeries] using hs
+    simpa [p, residueQuotientPowerSeries_def, norm_mkPiRingSeries] using hs
   have hle : (r : ENNReal) ≤ p.radius := p.le_radius_of_summable hs'
   have hpos : 0 < p.radius := lt_of_lt_of_le (by exact_mod_cast hr) hle
-  rw [residueQuotientGerm_eq_sum]
+  rw [residueQuotientSum_eq_sum]
   exact (p.hasFPowerSeriesOnBall hpos).hasFPowerSeriesAt
 /-- A continuous linear map commutes with evaluation of a summable residue quotient. -/
-theorem map_residueQuotientGerm {W : Type*} [NormedAddCommGroup W] [NormedSpace 𝕜 W]
+theorem map_residueQuotientSum {W : Type*} [NormedAddCommGroup W] [NormedSpace 𝕜 W]
     (L : V →L[𝕜] W) (v : ℕ → V) (m a : ℕ) (w : 𝕜)
     (hv : Summable fun q : ℕ ↦ w ^ q • residueCoefficients v m a q) :
-    L (residueQuotientGerm v m a w) = residueQuotientGerm (fun n ↦ L (v n)) m a w := by
-  rw [residueQuotientGerm_eq_tsum, residueQuotientGerm_eq_tsum, L.map_tsum hv]
+    L (residueQuotientSum v m a w) = residueQuotientSum (fun n ↦ L (v n)) m a w := by
+  rw [residueQuotientSum_eq_tsum, residueQuotientSum_eq_tsum, L.map_tsum hv]
   exact tsum_congr fun q ↦ by simp only [map_smul, residueCoefficients_apply]
 /-- A convergent vector power series is the finite sum of its residue-class germs. -/
-theorem tsum_eq_sum_residueQuotientGerm [CompleteSpace V] (v : ℕ → V) (z : 𝕜) (m : ℕ)
+theorem tsum_eq_sum_residueQuotientSum [CompleteSpace V] (v : ℕ → V) (z : 𝕜) (m : ℕ)
     [NeZero m] (hv : Summable fun n : ℕ ↦ z ^ n • v n) :
     ∑' n : ℕ, z ^ n • v n =
-      ∑ a : ZMod m, z ^ a.val • residueQuotientGerm v m a.val (z ^ m) := by
+      ∑ a : ZMod m, z ^ a.val • residueQuotientSum v m a.val (z ^ m) := by
   rw [Nat.sumByResidueClasses hv m]
   apply Finset.sum_congr rfl
   intro a _
-  rw [residueQuotientGerm, residueQuotientPowerSeries, FormalMultilinearSeries.sum,
+  rw [residueQuotientSum, residueQuotientPowerSeries_def, FormalMultilinearSeries.sum,
     ← tsum_const_smul'']
   apply tsum_congr
   intro q
@@ -120,7 +125,7 @@ theorem tsum_eq_sum_residueQuotientGerm [CompleteSpace V] (v : ℕ → V) (z : �
   rw [pow_add, pow_mul, mul_smul]
 omit [NormedSpace 𝕜 V] in
 /-- Normal convergence of a power series passes to each residue-class germ. -/
-theorem summable_residue_norm (v : ℕ → V) (r : ℝ) {m : ℕ} (hm : 0 < m) (a : ℕ)
+theorem summable_mul_norm_residueCoefficients (v : ℕ → V) (r : ℝ) {m : ℕ} (hm : 0 < m) (a : ℕ)
     (hv : Summable fun n : ℕ ↦ r ^ n * ‖v n‖) :
     Summable fun q : ℕ ↦ r ^ a * (r ^ m) ^ q * ‖residueCoefficients v m a q‖ := by
   have hi : Function.Injective (fun q : ℕ ↦ a + m * q) := by
@@ -133,13 +138,14 @@ theorem summable_residue_norm (v : ℕ → V) (r : ℝ) {m : ℕ} (hm : 0 < m) (
     simp only [Function.comp_apply, residueCoefficients, pow_add, pow_mul]
   rw [hfun]
   exact hv.comp_injective hi
-/-- The same majorant identifies the canonical formal power series of the residue quotient. -/
-theorem hasFPowerSeriesAt_residueQuotientGerm_of_summable_norm [CompleteSpace V]
+/-- If the weighted norms of the coefficients are summable at a positive radius, the residue
+quotient sum has the corresponding formal power series at zero. -/
+theorem hasFPowerSeriesAt_residueQuotientSum_of_summable_norm [CompleteSpace V]
     (v : ℕ → V) (r : ℝ) (hr : 0 < r) {m : ℕ} (hm : 0 < m) (a : ℕ)
     (hv : Summable fun n : ℕ ↦ r ^ n * ‖v n‖) :
-    HasFPowerSeriesAt (residueQuotientGerm (𝕜 := 𝕜) v m a)
+    HasFPowerSeriesAt (residueQuotientSum (𝕜 := 𝕜) v m a)
       (residueQuotientPowerSeries v m a) 0 := by
-  have hs := summable_residue_norm v r hm a hv
+  have hs := summable_mul_norm_residueCoefficients v r hm a hv
   have hra : r ^ a ≠ 0 := pow_ne_zero a hr.ne'
   have hs' : Summable fun q : ℕ ↦ (r ^ m) ^ q * ‖residueCoefficients v m a q‖ := by
     apply (summable_mul_left_iff hra).mp
@@ -148,16 +154,15 @@ theorem hasFPowerSeriesAt_residueQuotientGerm_of_summable_norm [CompleteSpace V]
     ring
   let R : NNReal := (r ^ m).toNNReal
   have hR : 0 < R := Real.toNNReal_pos.mpr (pow_pos hr m)
-  apply hasFPowerSeriesAt_residueQuotientGerm v m a R hR
+  apply hasFPowerSeriesAt_residueQuotientSum v m a R hR
   simpa only [R, Real.coe_toNNReal (r ^ m) (pow_nonneg hr.le m), mul_comm] using hs'
 /-- A positive normal-convergence radius for the original Taylor series automatically gives a
-positive analytic radius for every residue quotient.  No separate residue summability assumption
-is needed. -/
-theorem analyticAt_residueQuotientGerm_of_summable_norm [CompleteSpace V]
+positive analytic radius for every residue quotient. -/
+theorem analyticAt_residueQuotientSum_of_summable_norm [CompleteSpace V]
     (v : ℕ → V) (r : ℝ) (hr : 0 < r) {m : ℕ} (hm : 0 < m) (a : ℕ)
     (hv : Summable fun n : ℕ ↦ r ^ n * ‖v n‖) :
-    AnalyticAt 𝕜 (residueQuotientGerm (𝕜 := 𝕜) v m a) 0 :=
-  (hasFPowerSeriesAt_residueQuotientGerm_of_summable_norm (𝕜 := 𝕜) v r hr hm a hv).analyticAt
+    AnalyticAt 𝕜 (residueQuotientSum (𝕜 := 𝕜) v m a) 0 :=
+  (hasFPowerSeriesAt_residueQuotientSum_of_summable_norm (𝕜 := 𝕜) v r hr hm a hv).analyticAt
 end NormedField
 
 section Complex
@@ -189,14 +194,15 @@ private theorem fourier_sum_rotated_residue_terms {ξ : ℂ} {m : ℕ} [NeZero m
     simpa only [← ContinuousLinearMap.toLinearMap_pow, ContinuousLinearMap.coe_coe] using
       (Module.End.pow_apply_of_eq_smul
         (S := (L b).toLinearMap) (show L b (w b) = ξ ^ b.val • w b by simp [L]) j).symm
+  have hm : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne m)
   have hisolate (b : ZMod m) : ContinuousLinearMap.cyclicEigenProj (L b) ξ m a.val (w b) =
       if b = a then w a else 0 := by
     by_cases hba : b = a
     · subst b; rw [ite_eq_left rfl]
-      exact ContinuousLinearMap.cyclicEigenProj_apply_of_apply_eq_smul (NeZero.pos m)
+      exact ContinuousLinearMap.cyclicEigenProj_apply_of_apply_eq_smul hm
         (hξ.ne_zero (NeZero.ne m)) (by simp [L])
     · rw [ite_eq_right hba]
-      exact ContinuousLinearMap.cyclicEigenProj_apply_eq_zero_of_apply_eq_smul_of_ne hξ
+      exact ContinuousLinearMap.cyclicEigenProj_apply_eq_zero_of_apply_eq_smul_of_ne hξ hm
         (ZMod.val_lt a) (ZMod.val_lt b) (fun h ↦ hba ((ZMod.val_injective m) h.symm)) (by simp [L])
   simp_rw [hterm, Finset.smul_sum]
   rw [Finset.sum_comm]
@@ -238,16 +244,17 @@ theorem residueNormalForm_unique_of_eventuallyEq {m : ℕ} [NeZero m]
     filter_upwards [hIsolated.filter_mono nhdsWithin_le_nhds,
       self_mem_nhdsWithin] with z hz hzne
     exact smul_right_injective V (pow_ne_zero a.val hzne) hz
-  exact eventuallyEq_of_eventuallyEq_comp_pow (hG a) (hG' a) hPunctured
+  exact eventuallyEq_of_eventuallyEq_comp_add_pow (NeZero.ne m) (hG a) (hG' a)
+    (by simpa only [zero_add] using hPunctured)
 /-- A continuous residue decomposition agrees with the canonical analytic quotients. -/
 theorem residueNormalForm_unique_of_summable_norm [CompleteSpace V] {m : ℕ} [NeZero m]
     (v : ℕ → V) (r : ℝ) (hr : 0 < r) (hs : Summable fun n : ℕ ↦ r ^ n * ‖v n‖)
     (G : ZMod m → ℂ → V) (hG : ∀ a, ContinuousAt (G a) 0)
     (heq : ∀ᶠ z in 𝓝 (0 : ℂ), (∑ a : ZMod m, z ^ a.val • G a (z ^ m)) =
-      ∑ a : ZMod m, z ^ a.val • residueQuotientGerm v m a.val (z ^ m)) :
-    ∀ a, G a =ᶠ[𝓝 0] residueQuotientGerm v m a.val :=
+      ∑ a : ZMod m, z ^ a.val • residueQuotientSum v m a.val (z ^ m)) :
+    ∀ a, G a =ᶠ[𝓝 0] residueQuotientSum v m a.val :=
   residueNormalForm_unique_of_eventuallyEq G _ hG
-    (fun a ↦ (analyticAt_residueQuotientGerm_of_summable_norm (𝕜 := ℂ) v r hr
+    (fun a ↦ (analyticAt_residueQuotientSum_of_summable_norm (𝕜 := ℂ) v r hr
       (NeZero.pos m) a.val hs).continuousAt) heq
 
 end Complex
@@ -261,9 +268,9 @@ theorem exists_residueNormalForm_of_hasFPowerSeriesOnBall [CompleteSpace V]
     (hH : HasFPowerSeriesOnBall H (mkPiRingSeries 𝕜 v) 0 R) :
     ∃ r : NNReal, 0 < r ∧ (r : ENNReal) < R ∧
       Summable (fun n : ℕ ↦ (r : ℝ) ^ n * ‖v n‖) ∧
-      (∀ a : ZMod m, AnalyticAt 𝕜 (residueQuotientGerm (𝕜 := 𝕜) v m a.val) 0) ∧
+      (∀ a : ZMod m, AnalyticAt 𝕜 (residueQuotientSum (𝕜 := 𝕜) v m a.val) 0) ∧
       ∀ {z : 𝕜}, ‖z‖ < r →
-        H z = ∑ a : ZMod m, z ^ a.val • residueQuotientGerm v m a.val (z ^ m) := by
+        H z = ∑ a : ZMod m, z ^ a.val • residueQuotientSum v m a.val (z ^ m) := by
   rcases ENNReal.lt_iff_exists_nnreal_btwn.mp hH.r_pos with ⟨r, hr, hrR⟩
   have hrNN : 0 < r := ENNReal.coe_pos.mp hr
   have hm : 0 < m := NeZero.pos m
@@ -271,7 +278,7 @@ theorem exists_residueNormalForm_of_hasFPowerSeriesOnBall [CompleteSpace V]
     have hs := (mkPiRingSeries 𝕜 v).summable_norm_mul_pow (hrR.trans_le hH.r_le)
     simpa [norm_mkPiRingSeries, mul_comm] using hs
   refine ⟨r, hrNN, hrR, hv, fun a ↦
-    analyticAt_residueQuotientGerm_of_summable_norm (𝕜 := 𝕜) v r (by exact_mod_cast hrNN) hm a.val
+    analyticAt_residueQuotientSum_of_summable_norm (𝕜 := 𝕜) v r (by exact_mod_cast hrNN) hm a.val
       hv, ?_⟩
   intro z hz
   have hzR : z ∈ Metric.eball (0 : 𝕜) R := by
@@ -282,7 +289,7 @@ theorem exists_residueNormalForm_of_hasFPowerSeriesOnBall [CompleteSpace V]
     simpa only [mkPiRingSeries_apply, zero_add] using hH.hasSum hzR
   calc
     H z = ∑' n : ℕ, z ^ n • v n := hsum.tsum_eq.symm
-    _ = ∑ a : ZMod m, z ^ a.val • residueQuotientGerm v m a.val (z ^ m) :=
-      tsum_eq_sum_residueQuotientGerm v z m hsum.summable
+    _ = ∑ a : ZMod m, z ^ a.val • residueQuotientSum v m a.val (z ^ m) :=
+      tsum_eq_sum_residueQuotientSum v z m hsum.summable
 
 end TauCeti

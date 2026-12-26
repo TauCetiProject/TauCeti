@@ -14,6 +14,7 @@ import TauCeti.FieldTheory.IntermediateField.Adjoin.Transcendental
 import Mathlib.FieldTheory.AlgebraicClosure
 import Mathlib.FieldTheory.RatFunc.IntermediateField
 import Mathlib.RingTheory.Adjoin.Polynomial.Bivariate
+import Mathlib.RingTheory.Finiteness.Small
 
 /-!
 # Algebraic function fields of one variable
@@ -21,7 +22,10 @@ import Mathlib.RingTheory.Adjoin.Polynomial.Bivariate
 This file defines an algebraic function field intrinsically: no rational parameter is chosen.
 It proves that every transcendental element is a valid parameter and generates a function field
 of its own, compares the intrinsic notion with Mathlib's chosen-parameter `FunctionField`, and
-characterizes it by finite generation and transcendence degree one.
+characterizes it by finite generation and transcendence degree one. The notion is invariant under
+`k`-algebra isomorphisms (`TauCeti.IsFunctionField.of_algEquiv`), and a function field over
+`k : Type u` is `u`-small (`TauCeti.IsFunctionField.small`), so it has a copy in the universe of
+`k`.
 
 It then records how the notion behaves along a change of the field on either side: a finite
 extension of `F` is again a function field over `k`, an algebraic descent `F / E` preserves
@@ -186,6 +190,24 @@ theorem isFunctionField_iff_trdeg_eq_one [Algebra.EssFiniteType k F] :
   let : Algebra.EssFiniteType k⟮x⟯ F := Algebra.EssFiniteType.of_comp k k⟮x⟯ F
   let : Algebra.IsAlgebraic k⟮x⟯ F := trdeg_eq_zero_iff.mp hzero
   exact ⟨x, hx, Algebra.finite_of_essFiniteType_of_isAlgebraic⟩
+
+/-- Being an algebraic function field is invariant under a `k`-algebra isomorphism, which may
+change the universe of the field. -/
+theorem IsFunctionField.of_algEquiv {F₁ : Type w} [Field F₁] [Algebra k F₁]
+    (hF : IsFunctionField k F) (e : F ≃ₐ[k] F₁) : IsFunctionField k F₁ := by
+  have : Algebra.EssFiniteType k F₁ := (Algebra.EssFiniteType.iff_of_algEquiv e).1 hF.essFiniteType
+  rw [isFunctionField_iff_trdeg_eq_one]
+  apply Cardinal.lift_injective.{v}
+  rw [← e.lift_trdeg_eq, hF.trdeg_eq_one, Cardinal.lift_one, Cardinal.lift_one]
+
+/-- An algebraic function field over `k : Type u` is `u`-small, being finite over a copy of the
+rational function field over `k`. So it can be replaced by its copy `Shrink.{u} F` in the
+universe of `k`. -/
+theorem IsFunctionField.small (hF : IsFunctionField k F) : Small.{u} F := by
+  obtain ⟨x, hx⟩ := hF.exists_transcendental
+  have := hF.finiteDimensional_adjoin hx
+  have : Small.{u} k⟮x⟯ := small_of_surjective (RatFunc.algEquivOfTranscendental x hx).surjective
+  exact Module.Finite.small k⟮x⟯ F
 
 /-- A finitely generated field extension `F / k` with a transcendental element is an algebraic
 function field as soon as it maps into a nontrivial `k`-algebra of transcendence degree at most

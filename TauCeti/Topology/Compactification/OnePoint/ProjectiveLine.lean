@@ -306,10 +306,7 @@ lemma pslMk_smul (g : SL(2, K)) (c : OnePoint K) :
 `OnePoint K` as its class in `PSL(2, K)`. -/
 lemma mapGL_smul (g : SL(2, K)) (c : OnePoint K) :
     Matrix.SpecialLinearGroup.mapGL K g • c = (g : PSL(2, K)) • c := by
-  have h : Matrix.SpecialLinearGroup.mapGL K g = (g : GL (Fin 2) K) := by
-    ext i j
-    simp [Matrix.SpecialLinearGroup.mapGL_coe_matrix]
-  rw [pslMk_smul, h]
+  rw [pslMk_smul, Matrix.SpecialLinearGroup.mapGL_self_eq_toGL]
 
 /-- The central element `-I` of `SL(2, S)` fixes every point of `OnePoint K`.
 Not `@[simp]`: simp proves it from `mapGL_neg`, `map_one` and `OnePoint.neg_smul` (`simpNF`). -/

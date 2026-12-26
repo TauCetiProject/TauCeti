@@ -73,7 +73,8 @@ for instance, `Y_φ` is path-connected when `M` is
   `C^n` local diffeomorphism.
 * `TauCeti.SmoothMappingTorus.mk_eq_mk_iff`, `TauCeti.SmoothMappingTorus.mk_add_intCast`: when two
   points of `ℝ × M` have the same class.
-* `TauCeti.SmoothMappingTorus.uncurry_mk_image_Icc_prod_univ`: every point is the class of a point
+* `TauCeti.SmoothMappingTorus.uncurry_mk_image_Icc_prod_univ`,
+  `TauCeti.SmoothMappingTorus.exists_mem_Icc_mk_eq`: every point is the class of a point
   of `[0, 1] × M`, so the mapping torus of a diffeomorphism of a compact manifold is compact.
 * `TauCeti.SmoothMappingTorus.contMDiff_proj`, `TauCeti.SmoothMappingTorus.range_mk`: the
   projection is `C^n`, and its fibres are the images of the fibre inclusions. It is continuous
@@ -373,6 +374,12 @@ theorem uncurry_mk_image_Icc_prod_univ :
   refine ⟨(Int.fract t, (φ ^ ⌊t⌋) x), ⟨⟨Int.fract_nonneg t, (Int.fract_lt_one t).le⟩, trivial⟩, ?_⟩
   simp only [Function.uncurry_apply_pair]
   rw [← mk_add_intCast, Int.fract_add_floor]
+
+/-- Every point of the mapping torus is `[t, x]` for some `t ∈ [0, 1]`. -/
+theorem exists_mem_Icc_mk_eq (y : SmoothMappingTorus φ) :
+    ∃ t ∈ Icc (0 : ℝ) 1, ∃ x, mk φ t x = y := by
+  obtain ⟨⟨t, x⟩, ⟨ht, -⟩, h⟩ := (uncurry_mk_image_Icc_prod_univ φ).symm.subset (mem_univ y)
+  exact ⟨t, ht, x, h⟩
 
 /-- The mapping torus of a diffeomorphism of a compact manifold is compact. -/
 instance instCompactSpace [CompactSpace M] : CompactSpace (SmoothMappingTorus φ) :=

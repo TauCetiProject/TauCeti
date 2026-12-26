@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Product.Label
+public import TauCeti.Geometry.Manifold.SmoothGoodCover.CircleBundle.FirstChernClass
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine.AddCircleProd
 public import TauCeti.Topology.VectorBundle.SpinStructure.Twist.FirstChernClass
 public import TauCeti.Topology.VectorBundle.SpinStructure.Twist.Transitive
@@ -42,6 +43,14 @@ class of `s₀ ⊗ L` is pulled back from `Y` if and only if `c₁(E)` is, every
   pulled-back first Chern class if and only if the real first Chern class of `s₀ ⊗ L` is pulled
   back. So when `c₁(E)` is not pulled back from `Y`, neither is the real first Chern class of
   `s₀ ⊗ L`.
+* **The line isomorphism**
+  (`TauCeti.SpinCStructure.`
+  `firstChernClass_twist_mem_range_singularCohomologyMap_snd_iff_exists_equivariant_pullback`):
+  when `Y` is a compact manifold and `L` is smooth, `s₀ ⊗ L` has a pulled-back first Chern class if
+  and only if `L` is isomorphic, by a smooth `U(1)`-equivariant isomorphism, to `pr₂^* L_Y` for the
+  restriction `L_Y` of `L` to a slice `{s} × Y`, two-torsion included. This is the classification
+  of circle bundles over a compact manifold by the first Chern classes of their lines
+  (`TauCeti.lineFirstChernClass_mem_range_snd_iff_exists_equivariant_pullback`).
 * **Every `Spinᶜ` structure**
   (`TauCeti.SpinCStructure.`
   `firstChernClass_mem_range_singularCohomologyMap_snd_iff_exists_twist`): a `Spinᶜ` structure
@@ -67,6 +76,10 @@ class of `s₀ ⊗ L` is pulled back from `Y` if and only if `c₁(E)` is, every
 * `TauCeti.SpinCStructure.`
   `homologyMap_firstChernClass_twist_mem_range_singularCohomologyMap_snd_iff`: the same through
   an injective change of coefficients.
+* `TauCeti.SpinCStructure.`
+  `firstChernClass_twist_mem_range_singularCohomologyMap_snd_iff_exists_equivariant_pullback`:
+  the twisting bundle of a twist with pulled-back first Chern class is the pullback of its
+  restriction to a slice.
 * `TauCeti.SpinCStructure.firstChernClass_mem_range_singularCohomologyMap_snd_iff_exists_twist`:
   up to equivalence, the `Spinᶜ` structures with pulled-back first Chern classes are the twists
   of `s₀` by principal `U(1)`-bundles whose lines have pulled-back first Chern classes.
@@ -203,6 +216,52 @@ theorem firstChernClass_mem_range_singularCohomologyMap_snd_iff_exists_twist
   · rintro ⟨L, _, _, _, _, _, ⟨φ⟩, hL⟩
     rwa [← φ.firstChernClass_eq,
       firstChernClass_twist_mem_range_singularCohomologyMap_snd_iff L s hs]
+
+section LineIsomorphism
+
+open TauCeti.ManifoldTotalSpace
+
+variable {E H : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  [ChartedSpace H Y] [T2Space Y] [SecondCountableTopology Y] [CompactSpace Y] [IsManifold I ∞ Y]
+  [ContMDiffFiberBundle ∞ Circle L (𝓘(ℝ).prod I) (𝓡 1)]
+
+/-- **The twisting bundle of a twist with pulled-back first Chern class is pulled back.** Let `Y`
+be a compact manifold, `s` a `Spinᶜ` structure on `(ℝ / pℤ) × Y` whose first Chern class is pulled
+back from `Y`, `L` a smooth principal `U(1)`-bundle, `s₀` a point of the circle and
+`ι : Y → (ℝ / pℤ) × Y`, `y ↦ (s₀, y)`. Then the first Chern class of the twist `s ⊗ L` is pulled
+back from `Y` if and only if `L` is isomorphic, by a smooth `U(1)`-equivariant isomorphism over
+`(ℝ / pℤ) × Y`, to `pr₂ *ᵖ (ι *ᵖ L)`, the pullback of its restriction to the slice `{s₀} × Y`.
+Two-torsion is included: no condition beyond the pullback of the integral class is needed. -/
+theorem firstChernClass_twist_mem_range_singularCohomologyMap_snd_iff_exists_equivariant_pullback
+    (s : SpinCStructure F V n)
+    (hs : (TopCat.of (AddCircle p × Y)).uliftIntegralCohomologyEquiv 2 s.firstChernClass ∈
+      LinearMap.range (TopCat.singularCohomologyMap (R := 𝟙_ (ModuleCat.{0} ℤ))
+      (k := ℤ) (M := 𝟙_ (ModuleCat.{0} ℤ))
+      (CartesianMonoidalCategory.snd (TopCat.of (AddCircle p)) (TopCat.of Y)) 2).hom)
+    (s₀ : AddCircle p) :
+    letI (x : AddCircle p × Y) := nonempty_fiber_of_nonempty Circle L x
+    letI ι : C^∞⟮I, Y; 𝓘(ℝ).prod I, AddCircle p × Y⟯ := .prodMk (.const s₀) .id
+    letI (y : Y) := nonempty_fiber_of_nonempty Circle ((ι : Y → AddCircle p × Y) *ᵖ L) y
+    letI pr₂ : C^∞⟮𝓘(ℝ).prod I, AddCircle p × Y; I, Y⟯ := .snd
+    (TopCat.of (AddCircle p × Y)).uliftIntegralCohomologyEquiv 2 (s.twist L).firstChernClass ∈
+        LinearMap.range (TopCat.singularCohomologyMap (R := 𝟙_ (ModuleCat.{0} ℤ))
+        (k := ℤ) (M := 𝟙_ (ModuleCat.{0} ℤ))
+        (CartesianMonoidalCategory.snd (TopCat.of (AddCircle p)) (TopCat.of Y)) 2).hom ↔
+      ∃ φ : ∀ x, L x ≃ ((pr₂ : AddCircle p × Y → Y) *ᵖ ((ι : Y → AddCircle p × Y) *ᵖ L)) x,
+        (∀ x (a : Circle) q, φ x (MulOpposite.op a • q) = MulOpposite.op a • φ x q) ∧
+          ContMDiff ((𝓘(ℝ).prod I).prod (𝓡 1)) ((𝓘(ℝ).prod I).prod (𝓡 1)) ∞
+            (fiberwiseMap (F := Circle) (F' := Circle) fun x ↦ φ x) := by
+  -- The projection `snd` of the cartesian product in `TopCat` is the smooth projection `pr₂`, by
+  -- definition of the cartesian monoidal structure on `TopCat`.
+  have hsnd : CartesianMonoidalCategory.snd (TopCat.of (AddCircle p)) (TopCat.of Y) =
+      TopCat.ofHom ⟨Prod.snd, continuous_snd⟩ := rfl
+  rw [firstChernClass_twist_mem_range_singularCohomologyMap_snd_iff L s hs, hsnd]
+  exact (TopCat.uliftIntegralCohomologyEquiv_mem_range_singularCohomologyMap_iff _ _ 2 _).trans
+    (lineFirstChernClass_mem_range_snd_iff_exists_equivariant_pullback (P := L) (IS := 𝓘(ℝ))
+      (IN := I) s₀)
+
+end LineIsomorphism
 
 section Connection
 

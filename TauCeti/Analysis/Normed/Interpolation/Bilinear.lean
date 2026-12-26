@@ -54,8 +54,10 @@ for `s ∈ [2 ^ j, 2 ^ (j + 1))` and `r ∈ [2 ^ k, 2 ^ (k + 1))`. Integrating a
 with the kernel `κ(s, r) = s ^ θ₀ r ^ θ₁ min s⁻¹ r⁻¹ ^ (θ₀ + θ₁)`. It depends only on `s / r`
 and has integral `θ₀⁻¹ + θ₁⁻¹` in each variable
 (`TauCeti.lintegral_multHaar_rpow_mul_rpow_mul_min_inv_rpow_right` and `_left`), so Schur's test
-and Hölder's inequality (`TauCeti.lintegral_lintegral_mul_mul_le`) bound the double integral by
-`(θ₀⁻¹ + θ₁⁻¹) ‖f‖_{L^p(ds / s)} ‖g‖_{L^q(dr / r)}`, which are the two `K`-method norms.
+and Hölder's inequality (`AEMeasurable.lintegral_lintegral_mul_mul_le_mul_eLpNorm_mul_eLpNorm`)
+bound
+the double integral by `(θ₀⁻¹ + θ₁⁻¹) ‖f‖_{L^p(ds / s)} ‖g‖_{L^q(dr / r)}`, which are the two
+`K`-method norms.
 
 ## References
 
@@ -465,18 +467,14 @@ theorem kMethodENorm_apply_apply_le [T1Space V] [T1Space W]
           -- Schur's test: `κ` has integral `θ₀⁻¹ + θ₁⁻¹` in each variable
           gcongr
           set c := ENNReal.ofReal (θ₀⁻¹ + θ₁⁻¹)
-          have hc0 : c ≠ 0 := by
-            simp only [c, ne_eq, ENNReal.ofReal_eq_zero, not_le]
-            positivity
           have hrow : ∀ᵐ s ∂multHaar, ∫⁻ r, κ s r ∂multHaar ≤ c := by
             filter_upwards [ae_pos_multHaar] with s hs using
               (lintegral_multHaar_rpow_mul_rpow_mul_min_inv_rpow_right hθ₀ hθ₁ hs).le
           have hcol : ∀ᵐ r ∂multHaar, ∫⁻ s, κ s r ∂multHaar ≤ c := by
             filter_upwards [ae_pos_multHaar] with r hr using
               (lintegral_multHaar_rpow_mul_rpow_mul_min_inv_rpow_left hθ₀ hθ₁ hr).le
-          refine (lintegral_lintegral_mul_mul_le (p := p) (q := p') hκ.aemeasurable
-            hf.aemeasurable hg.aemeasurable hrow hcol).trans_eq ?_
-          rw [← ENNReal.rpow_add _ _ hc0 ENNReal.ofReal_ne_top, sub_add_cancel, ENNReal.rpow_one]
+          exact hκ.aemeasurable.lintegral_lintegral_mul_mul_le_mul_eLpNorm_mul_eLpNorm
+            (p := p) (q := p') hrow hcol
   -- divide by `(log 2)²` and identify the two `L^p(dt / t)` norms as `K`-method norms
   calc C.kMethodENorm θ 1 (T a b) = L⁻¹ * (L⁻¹ * (L * (L * C.kMethodENorm θ 1 (T a b)))) := by
         rw [← mul_assoc L⁻¹ L, ENNReal.inv_mul_cancel hL ENNReal.ofReal_ne_top, one_mul,

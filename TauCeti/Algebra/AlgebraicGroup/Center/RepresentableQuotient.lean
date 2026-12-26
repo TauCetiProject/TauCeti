@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Coinvariants
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.ShortExact
 import TauCeti.Algebra.AlgebraicGroup.Center.Functoriality
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Preimage
 
 /-!
@@ -38,6 +39,8 @@ The functor of points of the represented quotient is identified with the fppf ce
   the center-quotient projection.
 * `TauCeti.FiniteTypeCommHopfAlgCat.kernelHopfIdeal_centerQuotientι_eq`: the kernel of the
   center-quotient projection is the scheme-theoretic center.
+* `TauCeti.FiniteTypeCommHopfAlgCat.mapDomain_centerQuotientι_eq_one_iff`: the points killed by the
+  projection are the central points.
 * `TauCeti.FiniteTypeCommHopfAlgCat.isCentralIsogeny_centerQuotientι_of_moduleFinite`: the
   projection is a central isogeny when the center is finite.
 * `TauCeti.FiniteTypeCommHopfAlgCat.liftCenterQuotient`: the universal factorization through
@@ -46,6 +49,8 @@ The functor of points of the represented quotient is identified with the fppf ce
   of the quotient by its kernel and faithful flatness.
 * `TauCeti.FiniteTypeCommHopfAlgCat.centerQuotientIsoOfIsCentralIsogeny`: the target of a
   central isogeny onto a group with trivial center is the represented center quotient.
+* `TauCeti.FiniteTypeCommHopfAlgCat.isIso_centerQuotientι_iff`: the projection is an
+  isomorphism exactly when the center is trivial.
 * `TauCeti.FiniteTypeCommHopfAlgCat.centerQuotientFppfIso`: representability of the fppf
   center quotient by `centerQuotient`.
 
@@ -80,6 +85,13 @@ projection from a finite-type affine group to its represented center quotient. -
 noncomputable def centerQuotientι : H.centerQuotient.obj ⟶ H.obj :=
   CommHopfAlgCat.coinvariantsι (CommHopfAlgCat.isCentral_centerDefiningIdeal H.obj).isNormal
 
+/-- The functions pulled back from the center quotient are the center-coinvariant functions. -/
+theorem mem_range_centerQuotientι_iff {x : H.obj} :
+    x ∈ Set.range H.centerQuotientι.hom ↔
+      x ∈ (CommHopfAlgCat.centerDefiningIdeal H.obj).coinvariants :=
+  SetLike.ext_iff.1 (CommHopfAlgCat.range_hopfSubalgebraι
+    (CommHopfAlgCat.isCentral_centerDefiningIdeal H.obj).isNormal.isHopfSubalgebra_coinvariants) x
+
 /-- The represented center-quotient projection is faithfully flat. -/
 theorem faithfullyFlat_centerQuotientι :
     H.centerQuotientι.hom.toAlgHom.toRingHom.FaithfullyFlat :=
@@ -94,6 +106,16 @@ theorem kernelHopfIdeal_centerQuotientι_eq :
       CommHopfAlgCat.centerDefiningIdeal H.obj :=
   CommHopfAlgCat.kernelHopfIdeal_coinvariantsι
     (CommHopfAlgCat.isCentral_centerDefiningIdeal H.obj).isNormal
+
+/-- A point is killed by the represented center-quotient projection exactly when it is central. -/
+theorem mapDomain_centerQuotientι_eq_one_iff {A : Type*} [CommRing A] [Algebra k A]
+    {g : WithConv (H.obj →ₐ[k] A)} :
+    BialgHom.mapDomain H.centerQuotientι.hom g = 1 ↔ HopfAlgebra.IsCentralPoint g := by
+  rw [BialgHom.mapDomain_apply]
+  refine (CommHopfAlgCat.mapPointsFunctor_app_eq_one_iff H.centerQuotientι
+    (CommAlgCat.of k A) g).trans ?_
+  rw [H.kernelHopfIdeal_centerQuotientι_eq]
+  exact CommHopfAlgCat.mem_centerPointsSubgroup_iff ..
 
 /-- The center quotient of a commutative affine group of finite type is trivial. -/
 theorem augmentation_centerQuotient_eq_bot_of_isCocomm [Coalgebra.IsCocomm k H.obj] :
@@ -220,6 +242,19 @@ theorem centerQuotientIsoOfIsCentralIsogeny_hom_unique {K : _root_.CommHopfAlgCa
     liftCenterQuotient_unique f
       (CommHopfAlgCat.kernelHopfIdeal_eq_centerDefiningIdeal_of_injective f hf.injective
         hf.isCentral_kernelHopfIdeal hK).le g hg
+
+/-- The projection to the represented center quotient is an isomorphism exactly when the
+scheme-theoretic center is trivial. -/
+theorem isIso_centerQuotientι_iff :
+    IsIso H.centerQuotientι ↔
+      CommHopfAlgCat.centerDefiningIdeal H.obj = HopfIdeal.augmentation k H.obj := by
+  refine ⟨fun _ ↦ ?_, fun hH ↦ ?_⟩
+  · rw [← kernelHopfIdeal_centerQuotientι_eq]
+    exact CommHopfAlgCat.kernelHopfIdeal_eq_augmentation_of_surjective _
+      (ConcreteCategory.bijective_of_isIso H.centerQuotientι).2
+  · rw [← centerQuotientIsoOfIsCentralIsogeny_inv_comp (𝟙 H.obj)
+      (CommHopfAlgCat.isCentralIsogeny_of_bijective _ Function.bijective_id) hH]
+    infer_instance
 
 end FiniteTypeCommHopfAlgCat
 

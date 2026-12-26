@@ -49,6 +49,8 @@ preserves them and acts without inversion with two orbits on vertices, while the
   constant.
 * `TauCeti.LatticeClass.type_smul`: a linear automorphism `g` shifts types by `v(det g)`.
 * `TauCeti.LatticeClass.type_smul_mk_self`: the class of `g L₀` has type `v(det g)`.
+* `TauCeti.LatticeClass.smul_mk_eq_self_iff`: an automorphism whose determinant has valuation zero
+  fixes a lattice class exactly when it fixes its representatives.
 * `TauCeti.LatticeClass.type_ne_of_adj`: adjacent classes have different types.
 * `TauCeti.LatticeClass.not_adj_smul_of_det_eq_one`: an automorphism of determinant one moves no
   class to an adjacent class, so it acts without inversion.
@@ -169,6 +171,33 @@ theorem type_ne_of_adj (L₀ : fullLattices O K V) {x y : LatticeClass O K V}
   rw [← type_mk_add_type L₀ L (mk M), left_ne_add, type_mk, ne_eq,
     ZMod.intCast_zmod_eq_zero_iff_dvd]
   exact fun hdvd => (Int.le_of_dvd hLM hdvd).not_gt (by omega)
+
+/-- **The stabilizer of a lattice class.** A linear automorphism whose determinant has valuation
+zero, for instance one of determinant one, fixes the class of a full lattice exactly when it fixes
+the lattice. -/
+theorem smul_mk_eq_self_iff {g : V ≃ₗ[K] V}
+    (hg : WithZero.log (Ring.ordFrac O (LinearMap.det (g : V →ₗ[K] V))) = 0)
+    (L : fullLattices O K V) : g • mk L = mk L ↔ g • L = L := by
+  refine ⟨fun h => ?_, fun h => by rw [smul_mk, h]⟩
+  rw [smul_mk, mk_eq_mk_iff] at h
+  obtain ⟨a, ha⟩ := h
+  have hidx : lengthIndex (L : Submodule O V) (a • (L : Submodule O V)) = 0 := by
+    rw [← SubMulAction.val_smul, ha, fullLattices.val_linearEquiv_smul_eq_map,
+      lengthIndex_map_right_self_eq_log_ordFrac_det K (L : Submodule O V) g.isUnit_det'.ne_zero, hg]
+  obtain ⟨ϖ, π, hϖ, hπ, -⟩ := Submodule.exists_units_maximalIdeal_smul_eq O K V
+  obtain ⟨n, hn⟩ := Submodule.exists_smul_eq_zpow_smul (V' := V) hϖ hπ a
+  rw [← ha]
+  refine Subtype.ext ?_
+  rw [SubMulAction.val_smul]
+  -- `a L` and `L` are comparable, and have index zero.
+  rcases le_total 0 n with h0 | h0
+  · refine eq_of_le_of_not_lt ?_ fun hlt =>
+      (lengthIndex_pos_of_lt K (IsLattice.fg K (L : Submodule O V)) hlt).ne' hidx
+    simpa [hn] using Submodule.zpow_smul_le_zpow_smul hπ h0 (L : Submodule O V)
+  · refine (eq_of_le_of_not_lt ?_ fun hlt =>
+      (lengthIndex_pos_of_lt K (IsLattice.fg K (a • (L : Submodule O V))) hlt).ne' ?_).symm
+    · simpa [hn] using Submodule.zpow_smul_le_zpow_smul hπ h0 (L : Submodule O V)
+    · rw [← neg_lengthIndex, hidx, neg_zero]
 
 /-- **An automorphism whose determinant has valuation divisible by `dim V` moves no class to an
 adjacent class.** In particular it acts on the graph of lattice classes without inversion: it

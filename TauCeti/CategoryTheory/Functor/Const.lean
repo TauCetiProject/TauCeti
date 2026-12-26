@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Adjunction.Basic
 public import Mathlib.CategoryTheory.Functor.Const
+public import Mathlib.CategoryTheory.Limits.Shapes.IsTerminal
 public import Mathlib.CategoryTheory.Products.Basic
 public import Mathlib.CategoryTheory.Whiskering
 
@@ -19,6 +21,11 @@ This file supplements `Mathlib.CategoryTheory.Functor.Const` with:
   `Functor.constComp J X F` in `F : C ⥤ D`.
 * `CategoryTheory.Functor.prod'_const`: pairing a functor with a constant functor factors
   through the functor.
+* `CategoryTheory.Limits.IsInitial.constEvaluationAdj`: if `i` is an initial object of `J`, the
+  constant functor functor `C ⥤ (J ⥤ C)` is left adjoint to evaluation at `i`, so a natural
+  transformation from a constant functor `X` to `F` is the same as a morphism `X ⟶ F.obj i`.
+  Mathlib's `CategoryTheory.constantPresheafAdj`, evaluation of presheaves at a terminal object,
+  is the case `J = Cᵒᵖ`.
 -/
 
 public section
@@ -60,3 +67,58 @@ lemma prod'_const {C : Type u₁} [Category.{v₁} C] {D : Type u₂} [Category.
   refine Functor.ext (fun _ ↦ rfl) fun _ _ _ ↦ by simp
 
 end CategoryTheory.Functor
+
+namespace CategoryTheory.Limits.IsInitial
+
+universe v₁ v₂ u₁ u₂
+
+variable {J : Type u₁} [Category.{v₁} J] (C : Type u₂) [Category.{v₂} C] {i : J}
+  (h : IsInitial i)
+
+/-- If `i` is an initial object of `J`, the constant functor functor `C ⥤ (J ⥤ C)` is left
+adjoint to evaluation at `i`. The counit at `F : J ⥤ C` is the natural transformation from the
+constant functor at `F.obj i` to `F` whose component at `j` is `F.map` of the unique morphism
+`i ⟶ j`. -/
+def constEvaluationAdj : Functor.const J ⊣ (evaluation J C).obj i where
+  unit := (Functor.constCompEvaluationObj C i).hom
+  counit :=
+    { app F :=
+        { app j := F.map (h.to j)
+          naturality j j' u := by
+            dsimp
+            rw [Category.id_comp, ← Functor.map_comp, h.hom_ext (h.to j ≫ u) (h.to j')] }
+      naturality F G α := by ext j; simp }
+  left_triangle_components X := by ext j; simp [Functor.constCompEvaluationObj]
+  right_triangle_components F := by simp
+
+/-- The unit of `IsInitial.constEvaluationAdj` is the identity. -/
+@[simp]
+theorem constEvaluationAdj_unit_app (X : C) :
+    dsimp% (h.constEvaluationAdj C).unit.app X = 𝟙 X := by
+  simp [constEvaluationAdj]
+
+/-- The counit of `IsInitial.constEvaluationAdj` at `F` has component `F.map (h.to j)` at `j`. -/
+@[simp]
+theorem constEvaluationAdj_counit_app_app (F : J ⥤ C) (j : J) :
+    dsimp% ((h.constEvaluationAdj C).counit.app F).app j = F.map (h.to j) := by
+  simp [constEvaluationAdj]
+
+variable {C}
+
+/-- The bijection of `IsInitial.constEvaluationAdj` takes a natural transformation out of a
+constant functor to its component at the initial object. -/
+@[simp]
+theorem constEvaluationAdj_homEquiv_apply {X : C} {F : J ⥤ C}
+    (f : (Functor.const J).obj X ⟶ F) :
+    dsimp% (h.constEvaluationAdj C).homEquiv X F f = f.app i := by
+  simp [Adjunction.homEquiv_unit]
+
+/-- The inverse bijection of `IsInitial.constEvaluationAdj` extends `g : X ⟶ F.obj i` to the
+natural transformation with component `g ≫ F.map (h.to j)` at `j`. -/
+@[simp]
+theorem constEvaluationAdj_homEquiv_symm_apply_app {X : C} {F : J ⥤ C} (g : X ⟶ F.obj i)
+    (j : J) :
+    dsimp% (((h.constEvaluationAdj C).homEquiv X F).symm g).app j = g ≫ F.map (h.to j) := by
+  simp [Adjunction.homEquiv_counit]
+
+end CategoryTheory.Limits.IsInitial

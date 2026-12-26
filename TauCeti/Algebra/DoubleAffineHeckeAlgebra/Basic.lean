@@ -129,6 +129,18 @@ theorem CyclicData.val_inv_T {B : Type*} [Ring B] [Algebra k B]
   apply Units.inv_eq_of_mul_eq_one_left
   rw [mul_assoc, sub_mul, d.quadratic, add_sub_cancel_left, ← map_mul, t.inv_mul, map_one]
 
+/-- A finite crossing commutes with the product of the two coordinates it crosses. -/
+theorem CyclicData.commute_T_X_mul_X (d : CyclicData k A q t n) (i : Fin n) :
+    Commute (d.T i) (d.X i.castSucc * d.X i.succ) := by
+  rw [← Commute.units_val_iff, Units.val_mul, commute_iff_eq]
+  apply (t.isUnit.map (algebraMap k A)).mul_left_cancel
+  calc
+    _ = (d.T i : A) * d.X i.castSucc * (algebraMap k A t * d.X i.succ) := by
+      simp only [mul_assoc, (Algebra.commute_algebraMap_left (t : k) (_ : A)).left_comm]
+    _ = algebraMap k A t * d.X i.succ * ((d.X i.castSucc : A) * d.T i) := by
+      rw [← d.cross]; simp only [mul_assoc]
+    _ = _ := by rw [mul_assoc, (d.commute_X _ _).units_val.left_comm, mul_assoc]
+
 private def image (F : Words k n →ₐ[k] A) (a : Letter n) : Aˣ :=
   ((F : Words k n →* A).comp (MonoidAlgebra.of k _)).toHomUnits (FreeGroup.of a)
 

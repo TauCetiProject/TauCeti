@@ -13,10 +13,11 @@ public import TauCeti.LinearAlgebra.JordanChevalley.Multiplicative
 
 Let `R` be a commutative semiring, let `K` and `L` be `R`-algebras that are fields, and let
 `f : K →ₐ[R] L`. An automorphism of `K ⊗[R] V` extends canonically to an automorphism of
-`L ⊗[R] V`. If `K` is perfect, scalar extension preserves semisimplicity: the squarefree
-minimal polynomial of the original endomorphism maps to a squarefree annihilating polynomial over
-`L`. Scalar extension also preserves unipotence directly, so uniqueness of the multiplicative
-Jordan–Chevalley decomposition identifies the extended factors.
+`L ⊗[R] V`. Scalar extension is a ring homomorphism between endomorphism rings carrying scalars to
+scalars along `f`, so it preserves unipotence and, if `K` is perfect, semisimplicity
+(`LinearMap.GeneralLinearGroup.IsUnipotent.unitsMap`,
+`LinearMap.GeneralLinearGroup.IsSemisimple.unitsMap`). Uniqueness of the multiplicative
+Jordan–Chevalley decomposition then identifies the extended factors.
 
 ## Main declarations
 
@@ -57,10 +58,8 @@ theorem IsUnipotent.mapValue
     {g : GeneralLinearGroup K (K ⊗[R] V)} (hg : IsUnipotent g)
     (f : K →ₐ[R] L) :
     IsUnipotent (Module.End.mapValueGL f g) := by
-  rw [isUnipotent_def] at hg ⊢
-  rw [Module.End.mapValueGL_coe, ← Module.End.mapValueRingHom_apply]
-  simpa only [map_sub (Module.End.mapValueRingHom (M := V) f), map_one] using
-    hg.map (Module.End.mapValueRingHom (M := V) f)
+  convert hg.unitsMap (Module.End.mapValueRingHom f) using 1
+  exact Units.ext (by simp)
 
 end Ring
 
@@ -75,24 +74,8 @@ theorem IsSemisimple.mapValue [PerfectField K]
     {g : GeneralLinearGroup K (K ⊗[R] V)} (hg : IsSemisimple g)
     (f : K →ₐ[R] L) :
     IsSemisimple (Module.End.mapValueGL f g) := by
-  rw [isSemisimple_def, Module.End.mapValueGL_coe]
-  let p : K[X] := minpoly K (g : Module.End K (K ⊗[R] V))
-  apply Module.End.isSemisimple_of_squarefree_aeval_eq_zero
-    (p := p.map f.toRingHom)
-  · have hp : p.Separable := PerfectField.separable_iff_squarefree.mpr
-      ((isSemisimple_def g).mp hg).minpoly_squarefree
-    exact hp.map.squarefree
-  · calc
-      aeval (Module.End.mapValue f (g : Module.End K (K ⊗[R] V)))
-          (p.map f.toRingHom) =
-          Module.End.mapValue f (aeval (g : Module.End K (K ⊗[R] V)) p) :=
-        (Module.End.mapValue_aeval f _ p).symm
-      _ = 0 := by
-        dsimp only [p]
-        have hmin : aeval (g : Module.End K (K ⊗[R] V))
-            (minpoly K (g : Module.End K (K ⊗[R] V))) = 0 :=
-          minpoly.aeval K (g : Module.End K (K ⊗[R] V))
-        rw [hmin, Module.End.mapValue_zero]
+  convert hg.unitsMap f.toRingHom (Module.End.mapValueRingHom f) (by ext; simp) using 1
+  exact Units.ext (by simp)
 
 section PerfectFields
 
@@ -106,13 +89,8 @@ theorem jordanDecomposition_mapValue (f : K →ₐ[R] L)
     (g : GeneralLinearGroup K (K ⊗[R] V)) :
     jordanDecomposition (Module.End.mapValueGL f g) =
       (Module.End.mapValueGL f (semisimplePart g),
-        Module.End.mapValueGL f (unipotentPart g)) := by
-  symm
-  apply (eq_jordanDecomposition_iff (Module.End.mapValueGL f g) _ _).2
-  refine ⟨(isSemisimple_semisimplePart g).mapValue f,
-    (isUnipotent_unipotentPart g).mapValue f, ?_, ?_⟩
-  · exact (commute_semisimplePart_unipotentPart g).map (Module.End.mapValueGL f)
-  · rw [← map_mul, semisimplePart_mul_unipotentPart]
+        Module.End.mapValueGL f (unipotentPart g)) :=
+  jordanDecomposition_map _ (fun h ↦ h.mapValue f) (fun h ↦ h.mapValue f) g
 
 /-- The semisimple factor of an automorphism commutes with extension between perfect value
 fields. -/
@@ -120,9 +98,8 @@ fields. -/
 theorem semisimplePart_mapValue (f : K →ₐ[R] L)
     (g : GeneralLinearGroup K (K ⊗[R] V)) :
     semisimplePart (Module.End.mapValueGL f g) =
-      Module.End.mapValueGL f (semisimplePart g) := by
-  simpa only [semisimplePart_def] using
-    congrArg Prod.fst (jordanDecomposition_mapValue f g)
+      Module.End.mapValueGL f (semisimplePart g) :=
+  semisimplePart_map _ (fun h ↦ h.mapValue f) (fun h ↦ h.mapValue f) g
 
 /-- The unipotent factor of an automorphism commutes with extension between perfect value
 fields. -/
@@ -130,9 +107,8 @@ fields. -/
 theorem unipotentPart_mapValue (f : K →ₐ[R] L)
     (g : GeneralLinearGroup K (K ⊗[R] V)) :
     unipotentPart (Module.End.mapValueGL f g) =
-      Module.End.mapValueGL f (unipotentPart g) := by
-  simpa only [unipotentPart_def] using
-    congrArg Prod.snd (jordanDecomposition_mapValue f g)
+      Module.End.mapValueGL f (unipotentPart g) :=
+  unipotentPart_map _ (fun h ↦ h.mapValue f) (fun h ↦ h.mapValue f) g
 
 end PerfectFields
 

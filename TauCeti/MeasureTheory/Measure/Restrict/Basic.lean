@@ -18,7 +18,8 @@ assumption on `s` or `f`.
 The file also records that almost every point under `μ.restrict s` belongs to `closure s` whether
 or not `s` is measurable, the total mass of a rescaled restriction, and that normalized
 restrictions to sets of positive mass, scaled by the smallest mass over their number, sum to at
-most the measure.
+most the measure. On a linear order, a property of almost every point of `[a, ∞)` holds almost
+everywhere on `Ι a b` for `a ≤ b`, the form of hypothesis that interval integrals use.
 
 ## Main results
 
@@ -30,12 +31,14 @@ most the measure.
   measure.
 * `MeasureTheory.ae_restrict_compl_eq_zero_of_tsupport_subset`: if `tsupport f ⊆ s`, then
   `f =ᵐ[μ.restrict sᶜ] 0`.
+* `MeasureTheory.ae_uIoc_of_ae_restrict_Ici`: a property of almost every point of `[a, ∞)` holds
+  for almost every point of `Ι a b` when `a ≤ b`.
 -/
 
 public section
 
 open Set
-open scoped ENNReal
+open scoped ENNReal Interval
 
 namespace MeasureTheory
 
@@ -54,6 +57,13 @@ theorem ae_restrict_compl_eq_zero_of_tsupport_subset {α β : Type*} [Measurable
   ae_restrict_of_ae_restrict_of_subset (compl_subset_compl.2 hf) <|
     ae_restrict_of_forall_mem (isClosed_tsupport f).isOpen_compl.measurableSet fun _ hx ↦
       image_eq_zero_of_notMem_tsupport hx
+
+/-- A property of almost every point of `[a, ∞)` holds for almost every point of `Ι a b` when
+`a ≤ b`, whether or not `[a, ∞)` is measurable. -/
+theorem ae_uIoc_of_ae_restrict_Ici {α : Type*} [MeasurableSpace α] [LinearOrder α]
+    {μ : Measure α} {a b : α} {P : α → Prop} (h : ∀ᵐ x ∂μ.restrict (Ici a), P x) (hab : a ≤ b) :
+    ∀ᵐ x ∂μ, x ∈ Ι a b → P x :=
+  (ae_imp_of_ae_restrict h).mono fun _ hx hxab ↦ hx (uIoc_of_le hab ▸ hxab).1.le
 
 namespace Measure
 

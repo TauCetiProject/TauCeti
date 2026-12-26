@@ -8,10 +8,15 @@ module
 public import TauCeti.MeasureTheory.Integral.PrekopaLeindler.Basic
 public import TauCeti.MeasureTheory.Measure.Prod.WithDensity
 public import TauCeti.MeasureTheory.Measure.WithDensity
+import Mathlib.Probability.Moments.IntegrableExpMul
 import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
+import TauCeti.Analysis.Convex.Measure
+import TauCeti.MeasureTheory.Integral.Exp.Decay
+import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
+import TauCeti.Probability.Moments.IntegrableExpMul
 
 /-!
-# Stability of measures with log-concave densities
+# Measures with log-concave densities: stability, decay and moments
 
 `MeasureTheory.Measure.HasLogConcaveDensity` records the existence of a measurable,
 pointwise log-concave density relative to a reference measure. For Haar reference measures
@@ -20,8 +25,39 @@ lower-dimensional marginals. Probability normalization is independent of these d
 statements. In particular they apply to unnormalized densities as well.
 
 The marginal theorem of Prékopa is the key input for both convolution and projection.
-See Brazitikos, Giannopoulos, Valettas and Vritsiou, *Geometry of Isotropic Convex Bodies*,
-Chapter 2.
+
+A log-concave function `f` on a finite-dimensional real normed space whose Haar integral is finite
+and nonzero decays exponentially: `f x ≤ A * exp (-(b * ‖x‖))` for some `A, b > 0`
+(`TauCeti.LogConcave.exists_le_mul_exp_neg_mul_norm`). Since the integral is nonzero, some strict
+superlevel set `{t < f}`, `t > 0`, has positive measure; being convex, it contains a ball. The
+midpoints of a point `y` and that ball fill a ball of half the radius on which `f ≥ √(f y * t)`,
+so `f` is bounded. The set `{t < f}` has finite measure, hence is bounded, and along each ray
+from the centre `x₀` of the ball, log-concavity turns the drop from `f x₀ > t` to at most `t`
+over a fixed distance into geometric decay. Consequently a finite measure with a log-concave Haar
+density integrates `exp (c * ‖x‖)` for some `c > 0`
+(`MeasureTheory.Measure.HasLogConcaveDensity.exists_integrable_exp_mul_norm`) and has moments of
+every order (`MeasureTheory.Measure.HasLogConcaveDensity.memLp_id`). These moments are what
+make the barycenter and the covariance of a log-concave probability measure defined.
+
+## Main results
+
+* `MeasureTheory.Measure.HasLogConcaveDensity.conv`,
+  `MeasureTheory.Measure.HasLogConcaveDensity.prod`,
+  `MeasureTheory.Measure.HasLogConcaveDensity.map_linearMap`,
+  `MeasureTheory.Measure.HasLogConcaveDensity.map_affineMap`: stability under convolution,
+  products, marginals and surjective affine maps.
+* `TauCeti.LogConcave.exists_le_mul_exp_neg_mul_norm`: an integrable log-concave function with
+  nonzero integral is bounded by `A * exp (-(b * ‖x‖))` everywhere.
+* `MeasureTheory.Measure.HasLogConcaveDensity.exists_integrable_exp_mul_norm`: a finite measure
+  with a log-concave Haar density has an exponential moment.
+* `MeasureTheory.Measure.HasLogConcaveDensity.memLp_id`: such a measure has moments of every
+  finite order.
+
+## References
+
+* S. Brazitikos, A. Giannopoulos, P. Valettas and B.-H. Vritsiou, *Geometry of Isotropic Convex
+  Bodies*, Mathematical Surveys and Monographs 196, American Mathematical Society, 2014,
+  Chapter 2.
 -/
 
 public section
@@ -53,6 +89,185 @@ theorem LogConcave.lconvolution {E : Type*} [AddCommGroup E] [Module ℝ E]
       Measurable fun y ↦ g (-y + x))).symm
   rw [heq]
   exact h'
+
+section Decay
+
+open Metric
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : E → ℝ≥0∞}
+
+namespace LogConcave
+
+/-- Along each ray from `x₀`, a log-concave function decays exponentially beyond a radius `R₁` at
+which it has dropped from `f x₀` to at most `t`: if `f ≤ t` at distance `R₁` from `x₀`, then
+`f y ≤ f x₀ * (t / f x₀) ^ (dist y x₀ / R₁)` for `dist y x₀ ≥ R₁`. -/
+private theorem le_ofReal_mul_exp_of_le_dist (hf : LogConcave f) {x₀ : E} {t : ℝ≥0∞}
+    (ht : t ≠ 0) (htx : t < f x₀) (hfx : f x₀ ≠ ∞) {R₁ : ℝ} (hR₁ : 0 < R₁)
+    (hout : ∀ z, dist z x₀ = R₁ → f z ≤ t) {y : E} (hy : R₁ ≤ dist y x₀) (hfy : f y ≠ ∞) :
+    f y ≤ ENNReal.ofReal ((f x₀).toReal * Real.exp
+      (-(Real.log ((f x₀).toReal / t.toReal) / R₁ * dist y x₀))) := by
+  have ht' : t ≠ ∞ := ne_top_of_lt (htx.trans_le le_top)
+  rcases eq_or_ne (f y) 0 with hy0 | hy0
+  · simp [hy0]
+  set ρ := dist y x₀
+  have hρ : 0 < ρ := hR₁.trans_le hy
+  set a := R₁ / ρ
+  have ha : 0 < a := div_pos hR₁ hρ
+  have ha1 : a ≤ 1 := (div_le_one hρ).2 hy
+  -- The point `z` at distance `R₁` from `x₀` on the segment towards `y`.
+  have hz : dist ((1 - a) • x₀ + a • y) x₀ = R₁ := by
+    rw [dist_eq_norm, show (1 - a) • x₀ + a • y - x₀ = a • (y - x₀) by module, norm_smul,
+      ← dist_eq_norm, Real.norm_of_nonneg ha.le, div_mul_cancel₀ _ hρ.ne']
+  have hle := (hf.rpow_mul_rpow_le (sub_nonneg.2 ha1) ha.le (by ring)).trans (hout _ hz)
+  -- Pass to real numbers and take logarithms.
+  have hF : 0 < (f x₀).toReal := ENNReal.toReal_pos (pos_iff_ne_zero.1 (pos_of_gt htx)) hfx
+  have ht0 : 0 < t.toReal := ENNReal.toReal_pos ht ht'
+  have hu : 0 < (f y).toReal := ENNReal.toReal_pos hy0 hfy
+  have hreal := ENNReal.toReal_mono ht' hle
+  rw [ENNReal.toReal_mul, ← ENNReal.toReal_rpow, ← ENNReal.toReal_rpow] at hreal
+  have hlog := Real.log_le_log (by positivity) hreal
+  rw [Real.log_mul (by positivity) (by positivity), Real.log_rpow hF, Real.log_rpow hu] at hlog
+  -- Multiplying by `ρ / R₁ = a⁻¹` isolates `log (f y)`.
+  have hkey : Real.log (f y).toReal ≤ Real.log (f x₀).toReal -
+      Real.log ((f x₀).toReal / t.toReal) / R₁ * ρ := by
+    rw [Real.log_div hF.ne' ht0.ne']
+    set LF := Real.log (f x₀).toReal
+    set Lu := Real.log (f y).toReal
+    have hwa : ρ / R₁ * a = 1 := by
+      simp only [a]
+      field_simp
+    have h := mul_le_mul_of_nonneg_left hlog (by positivity : 0 ≤ ρ / R₁)
+    rw [show ρ / R₁ * ((1 - a) * LF + a * Lu) = ρ / R₁ * LF - ρ / R₁ * a * LF + ρ / R₁ * a * Lu
+      by ring, hwa] at h
+    rw [show (LF - Real.log t.toReal) / R₁ * ρ = ρ / R₁ * (LF - Real.log t.toReal) by ring]
+    linarith
+  rw [← ENNReal.ofReal_toReal hfy]
+  refine ENNReal.ofReal_le_ofReal ?_
+  calc (f y).toReal = Real.exp (Real.log (f y).toReal) := (Real.exp_log hu).symm
+    _ ≤ Real.exp (Real.log (f x₀).toReal - Real.log ((f x₀).toReal / t.toReal) / R₁ * ρ) :=
+        Real.exp_le_exp.2 hkey
+    _ = _ := by rw [Real.exp_sub, Real.exp_log hF, Real.exp_neg, div_eq_mul_inv]
+
+variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
+  [μ.IsAddHaarMeasure]
+
+
+/-- A log-concave function with nonzero integral exceeds a positive value on a ball: some strict
+superlevel set `{t < f}` with `t ≠ 0` has positive measure, hence nonempty interior. -/
+private theorem exists_ball_subset_setOf_lt (hf : LogConcave f) (h0 : ∫⁻ x, f x ∂μ ≠ 0) :
+    ∃ x₀ : E, ∃ r : ℝ, 0 < r ∧ ∃ t : ℝ≥0∞, t ≠ 0 ∧ ball x₀ r ⊆ {x | t < f x} := by
+  obtain ⟨n, hn⟩ : ∃ n : ℕ, μ {x | (n : ℝ≥0∞)⁻¹ < f x} ≠ 0 := by
+    by_contra! h
+    have hae : f =ᵐ[μ] 0 := ae_iff.2 (measure_mono_null (fun x hx ↦
+      Set.mem_iUnion.2 (ENNReal.exists_inv_nat_lt (by simpa using hx))) (measure_iUnion_null h))
+    exact h0 (by simp [lintegral_congr_ae hae])
+  obtain ⟨x₀, hx₀⟩ := ((hf.convex_gt _).addHaar_pos_iff_interior_nonempty (μ := μ)).1
+    (pos_iff_ne_zero.2 hn)
+  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.1 (mem_interior_iff_mem_nhds.1 hx₀)
+  exact ⟨x₀, r, hr, _, ENNReal.inv_ne_zero.2 (ENNReal.natCast_ne_top n), hball⟩
+
+omit [FiniteDimensional ℝ E] in
+/-- A log-concave function with finite integral which exceeds `t ≠ 0` on a ball is bounded: the
+midpoints of `y` and the ball fill a ball of half the radius, on which `f ≥ √(f y * t)`. -/
+private theorem exists_forall_le_of_ball_subset (hf : LogConcave f)
+    (htop : ∫⁻ x, f x ∂μ ≠ ∞) {x₀ : E} {r : ℝ} (hr : 0 < r) {t : ℝ≥0∞} (ht : t ≠ 0)
+    (hball : ball x₀ r ⊆ {x | t < f x}) : ∃ M : ℝ≥0∞, M ≠ ∞ ∧ ∀ y, f y ≤ M := by
+  have ht' : t ≠ ∞ := ne_top_of_lt (hball (mem_ball_self hr))
+  set B := μ (ball (0 : E) (r / 2))
+  have hB : B ≠ 0 := (measure_ball_pos μ 0 (half_pos hr)).ne'
+  have hc : t ^ (2⁻¹ : ℝ) * B ≠ 0 :=
+    mul_ne_zero (ENNReal.rpow_pos (pos_iff_ne_zero.2 ht) ht').ne' hB
+  refine ⟨((∫⁻ x, f x ∂μ) / (t ^ (2⁻¹ : ℝ) * B)) ^ 2,
+    ENNReal.pow_ne_top (ENNReal.div_lt_top htop hc).ne, fun y ↦ ?_⟩
+  have hmid : f y ^ (2⁻¹ : ℝ) * t ^ (2⁻¹ : ℝ) * B ≤ ∫⁻ x, f x ∂μ := by
+    rw [show B = μ (ball ((2⁻¹ : ℝ) • y + (2⁻¹ : ℝ) • x₀) (r / 2)) from
+      (Measure.addHaar_ball_center μ _ _).symm]
+    refine (mul_measure_le_setLIntegral₀ measurableSet_ball.nullMeasurableSet fun z hz ↦ ?_).trans
+      (setLIntegral_le_lintegral _ _)
+    -- `z` is the midpoint of `y` and `x = 2 z - y`, which lies in the ball around `x₀`.
+    have hx : (2 : ℝ) • z - y ∈ ball x₀ r := by
+      rw [mem_ball, dist_eq_norm] at hz ⊢
+      rw [show (2 : ℝ) • z - y - x₀ = (2 : ℝ) • (z - ((2⁻¹ : ℝ) • y + (2⁻¹ : ℝ) • x₀)) by
+        module, norm_smul, Real.norm_two]
+      linarith
+    calc f y ^ (2⁻¹ : ℝ) * t ^ (2⁻¹ : ℝ)
+        ≤ f y ^ (2⁻¹ : ℝ) * f ((2 : ℝ) • z - y) ^ (2⁻¹ : ℝ) := by
+          gcongr
+          exact (hball hx).le
+      _ ≤ f ((2⁻¹ : ℝ) • y + (2⁻¹ : ℝ) • ((2 : ℝ) • z - y)) :=
+          hf.rpow_mul_rpow_le (by norm_num) (by norm_num) (by norm_num)
+      _ = f z := by congr 1; module
+  have hroot : f y ^ (2⁻¹ : ℝ) ≤ (∫⁻ x, f x ∂μ) / (t ^ (2⁻¹ : ℝ) * B) := by
+    rw [ENNReal.le_div_iff_mul_le (.inl hc) (.inr htop), ← mul_assoc]
+    exact hmid
+  calc f y = (f y ^ (2⁻¹ : ℝ)) ^ 2 := by
+        exact_mod_cast (ENNReal.rpow_inv_natCast_pow two_ne_zero (f y)).symm
+    _ ≤ _ := by gcongr
+
+/-- A strict superlevel set `{t < f}`, `t ≠ 0`, of a log-concave function with finite integral is
+bounded once it contains a ball: it is convex, with nonempty interior and finite measure. -/
+private theorem exists_setOf_lt_subset_closedBall (hf : LogConcave f)
+    (htop : ∫⁻ x, f x ∂μ ≠ ∞) {x₀ : E} {r : ℝ} (hr : 0 < r) {t : ℝ≥0∞} (ht : t ≠ 0)
+    (hball : ball x₀ r ⊆ {x | t < f x}) : ∃ R, {x | t < f x} ⊆ closedBall x₀ R := by
+  have hS := hf.convex_gt t
+  have hfin : μ {x | t < f x} ≠ ∞ := by
+    have h := (mul_measure_le_setLIntegral₀ (hS.nullMeasurableSet μ)
+      fun x (hx : t < f x) ↦ hx.le).trans (setLIntegral_le_lintegral _ f)
+    exact (ENNReal.lt_top_of_mul_ne_top_right (ne_top_of_le_ne_top htop h) ht).ne
+  have hint : (interior {x | t < f x}).Nonempty :=
+    ⟨x₀, interior_mono hball (by rw [isOpen_ball.interior_eq]; exact mem_ball_self hr)⟩
+  exact (isBounded_iff_subset_closedBall x₀).1
+    ((Measure.isBounded_iff_measure_ne_top_of_convex μ hS hint).2 hfin)
+
+/-- **Exponential decay of integrable log-concave functions.** A log-concave function `f` on a
+finite-dimensional real normed space whose integral against an additive Haar measure is finite and
+nonzero satisfies `f x ≤ A * exp (-(b * ‖x‖))` for all `x`, for some constants `A, b > 0`.
+
+The bound holds at every point, not only almost everywhere. Both integral hypotheses are needed:
+a positive constant function has infinite integral, and the indicator of a line in the plane has
+integral zero; neither decays. -/
+theorem exists_le_mul_exp_neg_mul_norm (hf : LogConcave f) (h0 : ∫⁻ x, f x ∂μ ≠ 0)
+    (htop : ∫⁻ x, f x ∂μ ≠ ∞) :
+    ∃ A b : ℝ, 0 < A ∧ 0 < b ∧ ∀ x, f x ≤ ENNReal.ofReal (A * Real.exp (-(b * ‖x‖))) := by
+  obtain ⟨x₀, r, hr, t, ht, hball⟩ := hf.exists_ball_subset_setOf_lt h0
+  obtain ⟨M, hM, hfM⟩ := hf.exists_forall_le_of_ball_subset htop hr ht hball
+  obtain ⟨R, hR⟩ := hf.exists_setOf_lt_subset_closedBall htop hr ht hball
+  have htx : t < f x₀ := hball (mem_ball_self hr)
+  have hfx : f x₀ ≠ ∞ := ne_top_of_le_ne_top hM (hfM x₀)
+  have hR0 : 0 ≤ R := by simpa using hR htx
+  set R₁ := R + 1
+  have hR₁ : 0 < R₁ := by positivity
+  set F := (f x₀).toReal
+  set b := Real.log (F / t.toReal) / R₁
+  have hb : 0 < b := by
+    refine div_pos (Real.log_pos ?_) hR₁
+    rw [one_lt_div (ENNReal.toReal_pos ht (ne_top_of_lt htx))]
+    exact ENNReal.toReal_strict_mono hfx htx
+  have hFM : F ≤ M.toReal := ENNReal.toReal_mono hM (hfM x₀)
+  refine ⟨(M.toReal + 1) * Real.exp (b * (‖x₀‖ + R₁)), b, by positivity, hb, fun y ↦ ?_⟩
+  -- The bound to prove dominates `(M.toReal + 1) * exp (b * (‖x₀‖ + R₁ - ‖y‖))`.
+  rw [mul_assoc, ← Real.exp_add]
+  have hy : ‖y‖ ≤ ‖x₀‖ + dist y x₀ := by
+    rw [dist_eq_norm]
+    linarith [norm_sub_norm_le y x₀]
+  rcases lt_or_ge (dist y x₀) R₁ with hyR | hyR
+  · -- Near `x₀`, use the bound `f ≤ M`.
+    refine (hfM y).trans ((ENNReal.ofReal_toReal hM).symm.le.trans (ENNReal.ofReal_le_ofReal ?_))
+    have : 1 ≤ Real.exp (b * (‖x₀‖ + R₁) + -(b * ‖y‖)) :=
+      Real.one_le_exp (by nlinarith)
+    nlinarith [ENNReal.toReal_nonneg (a := M)]
+  · -- Far from `x₀`, use exponential decay along the ray from `x₀` through `y`.
+    have hout : ∀ z, dist z x₀ = R₁ → f z ≤ t := fun z hz ↦
+      not_lt.1 fun h ↦ by linarith [mem_closedBall.1 (hR h)]
+    refine (le_ofReal_mul_exp_of_le_dist hf ht htx hfx hR₁ hout hyR
+      (ne_top_of_le_ne_top hM (hfM y))).trans (ENNReal.ofReal_le_ofReal ?_)
+    gcongr
+    · linarith
+    · nlinarith
+
+end LogConcave
+
+end Decay
 
 end TauCeti
 
@@ -109,6 +324,15 @@ theorem HasLogConcaveDensity.fst [SFinite σ] {η : Measure (E × F)}
   obtain ⟨f, hf, hfc, rfl⟩ := hη
   exact ⟨_, hf.lintegral_prod_right', hfc.lintegral_prod_right hσ hf,
     fst_withDensity_prod hf.aemeasurable⟩
+
+/-- A measure with a log-concave density relative to `ρ` has the Prékopa–Leindler property at
+each weight in `[0, 1]` at which `ρ` has it. For a Haar measure `ρ` this is every such weight, by
+`hasPrekopaLeindler_of_isAddHaarMeasure`, so the consequences of Prékopa–Leindler, such as Borell's
+lemma, are available for log-concave measures. -/
+theorem HasLogConcaveDensity.hasPrekopaLeindler (hμ : μ.HasLogConcaveDensity ρ) {θ : ℝ}
+    (hθ₀ : 0 ≤ θ) (hθ₁ : θ ≤ 1) (hρ : ρ.HasPrekopaLeindler θ) : μ.HasPrekopaLeindler θ := by
+  obtain ⟨f, hf, hfc, rfl⟩ := hμ
+  exact hρ.withDensity hθ₀ hθ₁ hf hfc
 
 /-- Translation preserves the existence of a log-concave density over a
 translation-invariant reference measure. -/
@@ -182,5 +406,43 @@ theorem HasLogConcaveDensity.map_affineMap (hμ : μ.HasLogConcaveDensity ρ)
   rw [map_map (by fun_prop) A.linear.continuous_of_finiteDimensional.measurable] at h
   rw [A.decomp]
   simpa only [Pi.add_def, Function.comp_def] using h
+
+/-- **A finite measure with a log-concave Haar density has an exponential moment**: there is
+`c > 0` such that `x ↦ exp (c * ‖x‖)` is integrable. -/
+theorem HasLogConcaveDensity.exists_integrable_exp_mul_norm [IsFiniteMeasure μ]
+    (hμ : μ.HasLogConcaveDensity ρ) : ∃ c, 0 < c ∧ Integrable (fun x ↦ Real.exp (c * ‖x‖)) μ := by
+  obtain ⟨f, hf, hfc, rfl⟩ := hμ
+  have htop : ∫⁻ x, f x ∂ρ ≠ ∞ := isFiniteMeasure_withDensity_iff.1 inferInstance
+  rcases eq_or_ne (∫⁻ x, f x ∂ρ) 0 with h0 | h0
+  · rw [lintegral_eq_zero_iff hf] at h0
+    rw [withDensity_congr_ae h0, withDensity_zero]
+    exact ⟨1, one_pos, integrable_zero_measure⟩
+  obtain ⟨A, b, hA, hb, hfb⟩ := hfc.exists_le_mul_exp_neg_mul_norm h0 htop
+  refine ⟨b / 2, half_pos hb, (by fun_prop : Continuous fun x : E ↦ Real.exp (b / 2 * ‖x‖))
+    |>.aestronglyMeasurable, ?_⟩
+  rw [hasFiniteIntegral_iff_ofReal (.of_forall fun _ ↦ (Real.exp_pos _).le),
+    lintegral_withDensity_eq_lintegral_mul _ hf (by fun_prop)]
+  calc _ ≤ ∫⁻ x, ENNReal.ofReal (A * Real.exp (-(b / 2 * ‖x‖))) ∂ρ := by
+        refine lintegral_mono fun x ↦ ?_
+        rw [Pi.mul_apply]
+        grw [hfb x, ← ENNReal.ofReal_mul (by positivity), mul_assoc, ← Real.exp_add]
+        exact ENNReal.ofReal_le_ofReal (le_of_eq (by ring_nf))
+    _ < ∞ := ((integrable_exp_neg_mul_norm ρ (half_pos hb)).const_mul A).lintegral_lt_top
+
+/-- **A finite measure with a log-concave Haar density has moments of every order**: the identity
+is in `Lᵖ` for every finite `p`.
+
+The proof adapts Mathlib's `ProbabilityTheory.IsGaussian.memLp_id`
+(`Mathlib/Probability/Distributions/Gaussian/Fernique.lean`), with the exponential moment of `‖x‖`
+in place of that of `‖x‖ ^ 2`. -/
+theorem HasLogConcaveDensity.memLp_id [IsFiniteMeasure μ] (hμ : μ.HasLogConcaveDensity ρ)
+    (p : ℝ≥0∞) (hp : p ≠ ∞) : MemLp id p μ := by
+  obtain ⟨c, hc, hint⟩ := hμ.exists_integrable_exp_mul_norm
+  have hneg := integrable_exp_mul_of_ge (μ := μ) (X := fun x : E ↦ ‖x‖) (-c) 0 (by linarith)
+    (by fun_prop) (.of_forall fun x ↦ norm_nonneg x)
+  have h0 := hneg.Ioo_subset_interior_integrableExpSet hint ⟨neg_lt_zero.2 hc, hc⟩
+  lift p to NNReal using hp
+  exact (memLp_norm_iff aestronglyMeasurable_id).1
+    (ProbabilityTheory.memLp_of_mem_interior_integrableExpSet h0 p)
 
 end MeasureTheory.Measure

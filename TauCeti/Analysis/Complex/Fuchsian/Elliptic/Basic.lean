@@ -183,12 +183,12 @@ theorem differentiableAt_comp_stabilizerBallQuotientChart_symm_pow
     DifferentiableAt ℂ (fun w ↦ F
       ((stabilizerBallQuotientChart hε hopen).symm (w ^ Nat.card (stabilizer Γ z)))) w₀ := by
   -- The explicit inverse of the disc coordinate at `z`, as a function on `ℂ`.
-  set ψ : ℂ → ℂ := fun w ↦ ((z : ℂ) - conj (z : ℂ) * w) / (1 - w) with hψ
+  let ψ := discCoordinateInv z
   have hψτ : ∀ w (hw : ‖w‖ < Real.tanh (ε / 2)),
       (discCoordinateHomeomorph z).symm (.mk w (hw.trans (Real.tanh_lt_one _))) =
         ofComplex (ψ w) := fun w hw ↦ by
     rw [← ofComplex_apply ((discCoordinateHomeomorph z).symm _),
-      coe_discCoordinateHomeomorph_symm_apply, Complex.UnitDisc.coe_mk]
+      ← discCoordinateInv_eq_symm, Complex.UnitDisc.coe_mk]
   have heq : (fun w ↦ F ((stabilizerBallQuotientChart hε hopen).symm
       (w ^ Nat.card (stabilizer Γ z)))) =ᶠ[𝓝 w₀] fun w ↦ F (Quotient.mk _ (ofComplex (ψ w))) := by
     filter_upwards [isOpen_ball.mem_nhds (mem_ball_zero_iff.2 hw₀)] with w hw
@@ -198,11 +198,11 @@ theorem differentiableAt_comp_stabilizerBallQuotientChart_symm_pow
   have him : 0 < (ψ w₀).im := by
     have hcoe : (((discCoordinateHomeomorph z).symm
         (.mk w₀ (hw₀.trans (Real.tanh_lt_one _))) : ℍ) : ℂ) = ψ w₀ := by
-      rw [coe_discCoordinateHomeomorph_symm_apply, Complex.UnitDisc.coe_mk]
+      rw [← discCoordinateInv_eq_symm, Complex.UnitDisc.coe_mk]
     rw [← hcoe, coe_im]
     exact im_pos _
   have hψd : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) ψ w₀ :=
-    mdifferentiableAt_iff_differentiableAt.2 ((analyticOnNhd_discCoordinateHomeomorph_symm z w₀
+    mdifferentiableAt_iff_differentiableAt.2 ((analyticOnNhd_discCoordinateInv z w₀
       (mem_ball_zero_iff.2 (hw₀.trans (Real.tanh_lt_one _)))).differentiableAt)
   exact (mdifferentiableAt_iff_differentiableAt.1
     ((hF.comp (ψ w₀)

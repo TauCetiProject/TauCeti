@@ -37,6 +37,11 @@ and the *good forms* `e₀ · 𝒜(V)` cut out by the good idempotent
   is good exactly when `e₀` fixes it.
 * `TauCeti.FramedHermitianSpace.principalRep_apply_mem_goodForms`: the good forms are stable under
   `G`, since `e₀` is central.
+* `TauCeti.FramedHermitianSpace.asAlgebraHom_piTensor_apply_eq_zero_of_mem_goodForms`: for `T i`
+  injective on the relevant roots of unity, a pure tensor whose factor at `i` is a hyperplane
+  character sum `∑_h χ⁻¹(det h) h` with `χ ^ M = 1` annihilates the good forms.
+* `TauCeti.FramedHermitianSpace.range_tupleIdempotent_le_goodForms`: the image of the tuple
+  element of a good tuple consists of good forms.
 
 Specializing the good forms to the space `Y₀` gives the target space for chains of theta lifts.
 
@@ -49,6 +54,11 @@ Apache 2.0, Copyright 2026 Anthropic, PBC). There `𝒜(V)` is built for the spe
 admissible data; here `V`, the kernel `e` and the places `w` are arbitrary, and the action is
 `Representation.residueLevelRepresentation`. The target forms `New.Data.targetForms` and their
 dimension `New.Data.targetDim` are the good forms of the specific space `Y_0`, not defined here.
+
+`range_tupleIdempotent_le_goodForms` is adapted from `New.Data.range_tupleIdem_le` in
+`src/New/Determinant/Chain/NormOfChain.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0),
+which descends from grh-lean.
 -/
 
 public section
@@ -204,5 +214,50 @@ theorem principalRep_apply_mem_goodForms (T : ∀ i, MulChar (K i) ℂ) (π : σ
     principalRep V μ e hsurj x F ∈ V.goodForms μ e hsurj T π M :=
   (IntertwiningMap.centralAlgebraMul (principalRep V μ e hsurj)
     (SecondMoment.goodIdempotent_mem_center T ι π M)).range.apply_mem_toSubmodule x hF
+
+/-- **Hyperplane sums annihilate the good forms.** Let `i` be a place with `K i` algebraically
+closed and `T i` injective on the `(|k_i| ^ deg P - 1)`-th roots of unity for irreducible `P` of
+degree at most `|ι|`. If the factor `y i` of a pure tensor `⊗_j y j` is the hyperplane character
+sum `∑_h χ⁻¹(det h) h` over the invertible `h = 1 + u lᵀ` (`l ≠ 0`), with `χ ^ M = 1`, then
+`⊗_j y j` acts as zero on every good form, since it already kills the good idempotent. -/
+theorem asAlgebraHom_piTensor_apply_eq_zero_of_mem_goodForms {i : σ} [IsAlgClosed (K i)]
+    {T : ∀ i, MulChar (K i) ℂ}
+    (hT : ∀ P : (ResidueField ((w i).adicCompletionIntegers E))[X], Irreducible P →
+      P.natDegree ≤ Fintype.card ι →
+      Set.InjOn (T i) {x | x ^ (Nat.card (ResidueField ((w i).adicCompletionIntegers E)) ^
+        P.natDegree - 1) = 1})
+    {π : σ → J} {M : ℕ} {χ : MulChar (ResidueField ((w i).adicCompletionIntegers E)) ℂ}
+    (hχ : χ ^ M = 1)
+    {l : ι → ResidueField ((w i).adicCompletionIntegers E)} (hl : l ≠ 0)
+    [Fintype (TauCeti.Matrix.GeneralLinearGroup.hyperplaneFixingSubgroup l)]
+    {y : ∀ j, MonoidAlgebra ℂ (GL ι (ResidueField ((w j).adicCompletionIntegers E)))}
+    (hy : y i = TauCeti.subgroupCharSum
+        ((χ⁻¹ : MulChar (ResidueField ((w i).adicCompletionIntegers E)) ℂ).toMonoidHom.comp
+          ((Units.coeHom (ResidueField ((w i).adicCompletionIntegers E))).comp
+            _root_.Matrix.GeneralLinearGroup.det))
+        (TauCeti.Matrix.GeneralLinearGroup.hyperplaneFixingSubgroup l))
+    {F : V.principalForms μ e w}
+    (hF : F ∈ V.goodForms μ e hsurj T π M) :
+    (principalRep V μ e hsurj).asAlgebraHom (MonoidAlgebra.piTensor y) F = 0 := by
+  rw [goodForms_def] at hF
+  obtain ⟨F', rfl⟩ := hF
+  rw [← mul_apply_eq_comp, ← map_mul,
+    SecondMoment.piTensor_mul_goodIdempotent_eq_zero T hT π hχ hl hy, map_zero,
+    LinearMap.zero_apply]
+
+/-- Let each `K i` be algebraically closed and each `T i` injective on the relevant roots of unity
+(as in `TauCeti.SecondMoment.isIdempotentElem_goodIdempotent`). The forms of principal level in
+the range of the tuple idempotent `e_c` of a good tuple `c` are good forms. -/
+theorem range_tupleIdempotent_le_goodForms [∀ i, IsAlgClosed (K i)] (T : ∀ i, MulChar (K i) ℂ)
+    (hT : ∀ i (P : (ResidueField ((w i).adicCompletionIntegers E))[X]), Irreducible P →
+      P.natDegree ≤ Fintype.card ι →
+      Set.InjOn (T i) {x | x ^ (Nat.card (ResidueField ((w i).adicCompletionIntegers E)) ^
+        P.natDegree - 1) = 1})
+    {π : σ → J} {M : ℕ} {c : ∀ i, (ResidueField ((w i).adicCompletionIntegers E))[X]}
+    (hc : ∀ i, SecondMoment.IsGoodTuple M fun v : {v // π v = π i} ↦ c v) :
+    LinearMap.range ((principalRep V μ e hsurj).asAlgebraHom (HallAlgebra.tupleIdempotent T ι c)) ≤
+      V.goodForms μ e hsurj T π M := by
+  rw [goodForms_def]
+  exact SecondMoment.range_tupleIdempotent_le_range_goodIdempotent T hT hc _
 
 end TauCeti.FramedHermitianSpace

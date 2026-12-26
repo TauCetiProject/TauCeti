@@ -78,6 +78,13 @@ theorem isRadical_topologicallyNilpotentIdeal : (topologicallyNilpotentIdeal A).
   rw [mem_topologicallyNilpotentIdeal] at ha ⊢
   exact (isTopologicallyNilpotent_pow_iff two_ne_zero).mp ha
 
+variable {A} in
+/-- A natural number that is topologically nilpotent in `A`, such as a prime `p` in a perfectoid
+ring, lies in `A°°`. -/
+theorem natCast_mem_topologicallyNilpotentIdeal {n : ℕ} (hn : IsTopologicallyNilpotent (n : A)) :
+    (n : powerBoundedSubring A) ∈ topologicallyNilpotentIdeal A :=
+  mem_topologicallyNilpotentIdeal.mpr (by rwa [SubringClass.coe_natCast])
+
 /-- The canonical reduction `A° / A°°` of a nonarchimedean topological ring. -/
 abbrev CanonicalReduction := powerBoundedSubring A ⧸ topologicallyNilpotentIdeal A
 

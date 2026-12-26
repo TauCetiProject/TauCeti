@@ -74,7 +74,7 @@ not claimed here.
 
 public section
 
-open Finset Real
+open Finset
 open scoped ArithmeticFunction.omega
 
 namespace TauCeti

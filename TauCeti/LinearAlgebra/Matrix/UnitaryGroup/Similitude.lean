@@ -63,6 +63,10 @@ nondegenerate.
 * `Matrix.mk_scalar_mem_similitudeGroupOf`: a scalar matrix `a` is a similitude with multiplier
   `σ(a) a`.
 * `Matrix.mem_similitudeGroupOf_id_iff`: for `σ` the identity, membership is `gᵀ Q g = c Q`.
+* `Matrix.similitudeGroupOf.mem_range_toGL_id_iff`: for `σ` the identity, the matrices of the
+  similitudes are the `g` with `gᵀ Q g = c Q` for some unit `c`.
+* `Matrix.pos_of_transpose_mul_self_eq_smul_one`: over an ordered semiring, the nonzero multiplier
+  `c` of `hᵀ h = c • 1` is positive.
 * `Matrix.mem_similitudeGroupOf_transpose_mul_mul_iff`,
   `Matrix.natCard_similitudeGroupOf_transpose_mul_mul`, `Matrix.natCard_similitudeGroupOf_reindex`:
   for `σ` the identity, congruence by an invertible `P` conjugates the similitudes by `P`, and the
@@ -71,11 +75,17 @@ nondegenerate.
   fixing `Q`, the defining equation may equally be written `gᵀ Q σ(g) = c Q`.
 * `Matrix.mem_similitudeGroupOf_iff_sesqTraceForm`: over a finite separable field extension,
   similitudes are detected by the trace form.
+* `Matrix.sesqTraceForm_injective`: over a finite separable field extension, the trace form
+  determines the matrix `Q`.
 
 ## References
 
 * A. Caraiani and P. Scholze, *On the generic part of the cohomology of non-compact unitary
   Shimura varieties*, Ann. of Math. 199 (2024), §2.1.
+* `Matrix.sesqTraceForm_injective` generalizes `New.Variety.eq_of_polarisationForm_eq` in
+  `src/Lib/Shimura/IntegralModel/UniversalFamily.lean` of
+  https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+  descended from https://github.com/lsernau/grh-lean).
 -/
 
 public section
@@ -218,6 +228,14 @@ theorem mem_similitudeGroupOf_id_iff {p : GL n A × Aˣ} :
       (p.1 : Matrix n n A)ᵀ * Q * p.1 = (p.2 : A) • Q := by
   rw [mem_similitudeGroupOf_iff, RingHom.coe_id, map_id]
 
+/-- For the identity in place of the conjugation, the matrices of the similitudes of `Q` are the
+invertible `g` with `gᵀ Q g = c Q` for some unit `c`. -/
+theorem similitudeGroupOf.mem_range_toGL_id_iff {g : GL n A} :
+    g ∈ (toGL A (RingHom.id A) Q).range ↔ ∃ c : Aˣ, (g : Matrix n n A)ᵀ * Q * g = (c : A) • Q := by
+  refine ⟨?_, fun ⟨c, hc⟩ ↦ ⟨⟨(g, c), mem_similitudeGroupOf_id_iff.2 hc⟩, rfl⟩⟩
+  rintro ⟨p, rfl⟩
+  exact ⟨multiplier A (RingHom.id A) Q p, mem_similitudeGroupOf_id_iff.1 p.property⟩
+
 /-- **Congruence transports similitudes.** For an invertible `P`, `(g, c)` is a similitude of
 `Pᵀ Q P` exactly when `(P g P⁻¹, c)` is a similitude of `Q`. -/
 theorem mem_similitudeGroupOf_transpose_mul_mul_iff (P : GL n A) {p : GL n A × Aˣ} :
@@ -270,6 +288,16 @@ theorem natCard_similitudeGroupOf_reindex {m : Type*} [Fintype m] [DecidableEq m
   rw [mem_similitudeGroupOf_id_iff, mem_similitudeGroupOf_id_iff, ← (reindex e e).apply_eq_iff_eq,
     hf₁, hf₂]
   simp [submatrix_smul]
+
+/-- **The multiplier of an orthogonal similitude is positive.** Over an ordered semiring, if
+`hᵀ h = c • 1` for a nonzero `c`, then `c > 0`: it is the squared length of a column of `h`. -/
+theorem pos_of_transpose_mul_self_eq_smul_one {R : Type*} [Semiring R] [LinearOrder R]
+    [IsOrderedRing R] [ExistsAddOfLE R] [Nonempty n] {h : Matrix n n R} {c : R}
+    (hc : hᵀ * h = c • 1) (hc0 : c ≠ 0) : 0 < c := by
+  obtain ⟨i⟩ := ‹Nonempty n›
+  have hii := congrFun (congrFun hc i) i
+  rw [Matrix.mul_apply, Matrix.smul_apply, Matrix.one_apply_eq, smul_eq_mul, mul_one] at hii
+  exact lt_of_le_of_ne (hii ▸ Finset.sum_nonneg fun j _ ↦ mul_self_nonneg _) hc0.symm
 
 end Identity
 
@@ -389,6 +417,27 @@ theorem mem_similitudeGroupOf_iff_sesqTraceForm {K F : Type*} [Field K] [Field F
   simp only [mulVec_smul, dotProduct_smul, smul_eq_mul] at ha
   rw [Algebra.traceForm_apply, sub_mul, map_sub, sub_eq_zero, mul_comm _ a, ha, mul_assoc,
     ← Algebra.smul_def, map_smul, smul_eq_mul, mul_comm a]
+
+omit [DecidableEq n] in
+/-- **The trace form determines the matrix.** For a finite separable extension of fields `F / K`
+and a `K`-algebra endomorphism `σ` of `F`, matrices `Q`, `Q'` over `F` with
+`Tr_{F/K}(σ(x)ᵀ Q y) = Tr_{F/K}(σ(x)ᵀ Q' y)` for all `x, y` are equal, since the trace form of
+`F / K` is nondegenerate. -/
+theorem sesqTraceForm_injective {K F : Type*} [Field K] [Field F] [Algebra K F]
+    [FiniteDimensional K F] [Algebra.IsSeparable K F] (σ : F →ₐ[K] F) :
+    Function.Injective (sesqTraceForm K σ : Matrix n n F → LinearMap.BilinForm K (n → F)) := by
+  classical
+  intro Q Q' h
+  ext i j
+  refine sub_eq_zero.1 ((traceForm_nondegenerate K F).1 _ fun c ↦ ?_)
+  -- the entry `Q i j` is read off the values at `x = e_i`, `y = c e_j`
+  have key (P : Matrix n n F) : sesqTraceForm K σ P (Pi.single i 1) (Pi.single j c) =
+      Algebra.trace K F (P i j * c) := by
+    have hσ : σ ∘ (Pi.single i 1 : n → F) = Pi.single i 1 := by
+      simpa [Function.comp_def] using funext (Pi.apply_single (fun _ ↦ σ) (fun _ ↦ map_zero σ) i 1)
+    rw [sesqTraceForm_apply, hσ, single_one_dotProduct, mulVec_single, Pi.smul_apply,
+      op_smul_eq_mul, col_apply]
+  rw [Algebra.traceForm_apply, sub_mul, map_sub, sub_eq_zero, ← key, ← key, h]
 
 end Trace
 

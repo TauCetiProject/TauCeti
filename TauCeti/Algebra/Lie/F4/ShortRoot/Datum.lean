@@ -357,10 +357,6 @@ abbrev chevalleyDatum : DynkinType.ChevalleyDatum .F4 (by trivial) where
   rw [chevalleyDatum, Module.Basis.map_apply]
   simp only [LinearEquiv.coe_ofTop_symm_apply, Pi.basisFun_apply]
 
-/-- The weights of the short-root datum span the full weight lattice. -/
-@[simp] theorem chevalleyDatum_weightLattice : chevalleyDatum.weightLattice = ⊤ :=
-  chevalleyDatum.weightLattice_def.trans span_range_pinnedWeight_eq_top
-
 /-- The actual torus coordinates of the datum are the native fundamental-weight coordinates. -/
 @[simp] theorem chevalleyDatum_coordinateWeight :
     chevalleyDatum.coordinateWeight = fun a i => f4ShortRootWeight a (Fin.cast rank_F4 i) := by

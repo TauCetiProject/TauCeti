@@ -68,13 +68,9 @@ private noncomputable def geometricKernelCoordinateIsoAux
       eqToIso (congrArg (CommHopfAlgCat.quotient _)
         (CommHopfAlgCat.baseChangeHopfIdeal_kernelHopfIdeal f)) ≪≫
       DiagonalizableGroup.kernelGroupLikeCoordinateIso.{u, u}
-        ((Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top).mp
-          ((DiagonalizableGroup.groupLikeSpannedProperty_iff _ _).mp
-            ((multiplicativeTypeCommHopfAlgProperty_iff k H).mp hH)))
+        hH.span_groupLike_algebraicClosure_eq_top
         linearIndep_groupLikeVal
-        ((Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top).mp
-          ((DiagonalizableGroup.groupLikeSpannedProperty_iff _ _).mp
-            ((multiplicativeTypeCommHopfAlgProperty_iff k K).mp hK)))
+        hK.span_groupLike_algebraicClosure_eq_top
         (CommHopfAlgCat.baseChangeMap (K := AlgebraicClosure k) f)
 
 private theorem geometricKernelCoordinateIsoAux_comp
@@ -86,9 +82,7 @@ private theorem geometricKernelCoordinateIsoAux_comp
         (CommHopfAlgCat.mkQuotient K.obj (CommHopfAlgCat.kernelHopfIdeal f)) ≫
         (geometricKernelCoordinateIsoAux hH hK f p hp).hom =
       (CommHopfAlgCat.evaluationIso.{u, u} linearIndep_groupLikeVal
-        ((Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top).mp
-          ((DiagonalizableGroup.groupLikeSpannedProperty_iff _ _).mp
-            ((multiplicativeTypeCommHopfAlgProperty_iff k K).mp hK)))).inv ≫
+        hK.span_groupLike_algebraicClosure_eq_top).inv ≫
         CommHopfAlgCat.ofHom (MonoidAlgebra.mapDomainBialgHom (AlgebraicClosure k)
           (QuotientGroup.mk' p.range)) := by
   subst p
@@ -120,9 +114,7 @@ theorem baseChangeMap_mkQuotient_comp_geometricKernelCoordinateIso_hom :
         (CommHopfAlgCat.mkQuotient K.obj (CommHopfAlgCat.kernelHopfIdeal f)) ≫
         (geometricKernelCoordinateIso hH hK f).hom =
       (CommHopfAlgCat.evaluationIso.{u, u} linearIndep_groupLikeVal
-        ((Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top).mp
-          ((DiagonalizableGroup.groupLikeSpannedProperty_iff _ _).mp
-            ((multiplicativeTypeCommHopfAlgProperty_iff k K).mp hK)))).inv ≫
+        hK.span_groupLike_algebraicClosure_eq_top).inv ≫
         CommHopfAlgCat.ofHom (MonoidAlgebra.mapDomainBialgHom (AlgebraicClosure k)
           (QuotientGroup.mk' (CommHopfAlgCat.geometricCharacterMap f).range)) :=
   geometricKernelCoordinateIsoAux_comp hH hK f (CommHopfAlgCat.geometricCharacterMap f)

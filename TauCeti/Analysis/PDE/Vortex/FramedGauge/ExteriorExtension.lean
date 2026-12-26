@@ -93,8 +93,7 @@ theorem norm_realSubRef_sub_le (x y : SobolevFieldSpace f m k) (hyx : ContDiff �
   have hN := semiclassicalSobolevNorm_nonneg k zero_le_one (⇑y - ⇑x)
   refine (pi_norm_le_iff_of_nonneg (by positivity)).2 fun j ↦ ?_
   set L : EuclideanSpace ℝ (Fin 4) →L[ℝ] ℝ := EuclideanSpace.proj j
-  have hL : ‖L‖ ≤ 1 := L.opNorm_le_bound zero_le_one fun v ↦ by
-    simpa [L] using PiLp.norm_apply_le v j
+  have hL : ‖L‖ ≤ 1 := PiLp.norm_proj_le_one j
   have hc : ContDiff ℝ k (L ∘ (⇑y - ⇑x)) := L.contDiff.comp hyx
   have hm (i : ℕ) (hi : i ≤ k) : MemLp (iteratedFDeriv ℝ i (L ∘ (⇑y - ⇑x))) 2 :=
     L.memLp_iteratedFDeriv_comp_left hyx (by exact_mod_cast hi) (hmem i hi)

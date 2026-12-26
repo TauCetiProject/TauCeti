@@ -33,7 +33,9 @@ essential right limits refines `ae (μ.restrict (Ioo a b))`
 (`TauCeti.nhdsGT_inf_ae_le_ae_restrict_Ioo`).
 
 On a finite type, the restriction of a measure to its points of finite mass is a finite measure
-(`MeasureTheory.Measure.isFiniteMeasure_restrict_setOf_measure_singleton_ne_top`).
+(`MeasureTheory.Measure.isFiniteMeasure_restrict_setOf_measure_singleton_ne_top`). So is the
+restriction of a measure finite on compact sets to a set with compact closure
+(`MeasureTheory.isFiniteMeasure_restrict_of_compactSpace_closure`).
 
 Two functions agree almost everywhere on a null-measurable set `s` exactly when their indicators
 of `s` agree almost everywhere (`MeasureTheory.ae_eq_restrict_iff_indicator_ae_eq₀`, the
@@ -218,6 +220,14 @@ theorem tsum_measure_preimage_singleton_eq_measure_univ {α ι : Type*} [Measura
     [MeasurableSpace ι] [MeasurableSingletonClass ι] [Countable ι] {μ : Measure α} {a : α → ι}
     (ha : Measurable a) : ∑' i, μ (a ⁻¹' {i}) = μ univ := by
   simpa using tsum_measure_inter_preimage_singleton (μ := μ) ha univ
+
+/-- The restriction of a measure finite on compact sets to a set with compact closure is a finite
+measure. -/
+instance isFiniteMeasure_restrict_of_compactSpace_closure {X : Type*} [TopologicalSpace X]
+    [MeasurableSpace X] {μ : Measure X} [IsFiniteMeasureOnCompacts μ] {s : Set X}
+    [CompactSpace (closure s)] : IsFiniteMeasure (μ.restrict s) :=
+  isFiniteMeasure_restrict.2 (ne_top_of_le_ne_top
+    (isCompact_iff_compactSpace.2 ‹_›).measure_lt_top.ne (measure_mono subset_closure))
 
 end MeasureTheory
 

@@ -81,7 +81,8 @@ theorem _root_.TauCeti.Manifold.hasDerivAt_movingMetric_speed_sq_comp
     letI : IsContMDiffRiemannianBundle I 1 E (TangentSpace I : M → Type _) :=
       IsContMDiffRiemannianBundle.of_le hn
     HasDerivAt (fun r ↦ (g (τ r)).inner (γ r) (curveVelocity I γ r) (curveVelocity I γ r))
-      (d + 2 * ⟪acceleration (leviCivitaConnection I M) γ t, curveVelocity I γ t⟫_ℝ) t := by
+      (d + 2 * ⟪acceleration (CovariantDerivative.leviCivitaConnection I M) γ t,
+        curveVelocity I γ t⟫_ℝ) t := by
   let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨(g (τ t)).toRiemannianMetric⟩
   let : IsContMDiffRiemannianBundle I 1 E (TangentSpace I : M → Type _) :=
     IsContMDiffRiemannianBundle.of_le hn
@@ -97,7 +98,8 @@ theorem _root_.TauCeti.Manifold.hasDerivAt_movingMetric_speed_sq_comp
       (s := fun p : ℝ × ℝ ↦ τ p.1) (q := id) (z := (t, t)) hτ' contDiffAt_id hg).differentiableAt
         one_ne_zero
   have hfrozen : HasDerivAt (fun r ↦ G (t, r))
-      (2 * ⟪acceleration (leviCivitaConnection I M) γ t, curveVelocity I γ t⟫_ℝ) t :=
+      (2 * ⟪acceleration (CovariantDerivative.leviCivitaConnection I M) γ t,
+        curveVelocity I γ t⟫_ℝ) t :=
     hγ.hasDerivAt_norm_sq_curveVelocity.congr_of_eventuallyEq
       (Filter.Eventually.of_forall fun r ↦ ((g (τ t)).norm_sq (γ r) (curveVelocity I γ r)).symm)
   exact hG.hasDerivAt_comp_diag hd hfrozen

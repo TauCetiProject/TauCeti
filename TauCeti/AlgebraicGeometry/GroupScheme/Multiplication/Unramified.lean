@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.FormallySmooth.Lift.Torsor
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.AlgebraicGeometry.GroupScheme.Infinitesimal.Derivation
+import TauCeti.AlgebraicGeometry.Scheme.CoefficientInvertibility
 import TauCeti.CategoryTheory.Comma.Over
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
 
@@ -73,9 +74,7 @@ private theorem existsUnique_root_over_of_thickeningLift {T T' S : Scheme.{u}} (
   let e := ThickeningLift.equivOverHom i (y ≫ G.hom) z
   have hy : j[i, y ≫ G.hom] ≫ y' = z ^ n :=
     Over.OverMorphism.ext (w.symm.trans (z.left_comp_zpow_left n))
-  have hn' : IsUnit (n : Γ(T', ⊤)) := by
-    simpa only [map_intCast] using hn.map (y ≫ G.hom).appTop.hom
-  exact existsUnique_root_over i (y ≫ G.hom) G hn' (e b).property hy
+  exact existsUnique_root_over i (y ≫ G.hom) G ((y ≫ G.hom).isUnit_intCast hn) (e b).property hy
 
 /-- A lift over the base gives existence and uniqueness of lifts through the power map at an
 invertible integer. -/

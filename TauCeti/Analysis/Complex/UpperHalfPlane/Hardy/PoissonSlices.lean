@@ -37,35 +37,12 @@ theorem MemUpperHalfPlaneHardy.eq_upperHalfPlanePoissonIntegralFun_slice
     (hF : MemUpperHalfPlaneHardy (ENNReal.ofReal p) F) (hp : 0 < p)
     {s : ℝ} (hs : 0 < s) {z : ℂ} (hz : z ∈ upperHalfPlaneSet) :
     F (z + s * I) = upperHalfPlanePoissonIntegralFun (fun x : ℝ ↦ F (x + s * I)) z := by
-  let G (w : ℂ) := F (w + s * I)
-  have hshift (w : ℂ) : (w + s * I).im = w.im + s := by
-    rw [add_im, mul_I_im, ofReal_re]
-  have hd : DifferentiableOn ℂ G {w | 0 ≤ w.im} := by
-    refine hF.differentiableOn.comp (differentiableOn_id.add_const _) fun w hw ↦ ?_
-    -- Membership in the upper half-plane means positivity of the imaginary part.
-    change 0 < (w + s * I).im
-    rw [hshift]
-    exact add_pos_of_nonneg_of_pos hw hs
-  let C := 2 * (upperHalfPlaneHardyNorm (ENNReal.ofReal p) F).toReal ^ p
-  have hC : 0 ≤ C := by dsimp only [C]; positivity
-  have hnorm : ∀ w ∈ upperHalfPlaneSet, ‖G w‖ ≤ (C / (π * s)) ^ p⁻¹ := by
-    intro w hw
-    have hw' : 0 < w.im := by simpa only [UpperHalfPlane.upperHalfPlaneSet, mem_ofPred_eq] using hw
-    have hs' : s ≤ (w + s * I).im := by rw [hshift]; exact le_add_of_nonneg_left hw'.le
-    have hb := hF.rpow_norm_le hp (hs.trans_le hs')
-    have hr := hb.trans (div_le_div_of_nonneg_left hC (mul_pos Real.pi_pos hs)
-      (mul_le_mul_of_nonneg_left hs' Real.pi_pos.le))
-    calc
-      ‖G w‖ = (‖G w‖ ^ p) ^ p⁻¹ := (Real.rpow_rpow_inv (norm_nonneg _) hp.ne').symm
-      _ ≤ _ := Real.rpow_le_rpow (Real.rpow_nonneg (norm_nonneg _) _) hr (inv_nonneg.mpr hp.le)
-  have hbd : upperHalfPlaneBoundaryFun G = fun x : ℝ ↦ F (x + s * I) :=
-    funext (upperHalfPlaneBoundaryFun_eq_of_continuousOn hd.continuousOn)
-  have hsub : upperHalfPlaneSet ⊆ {w : ℂ | 0 ≤ w.im} := by
-    intro w hw
-    exact (by simpa only [UpperHalfPlane.upperHalfPlaneSet, mem_ofPred_eq] using hw : 0 < w.im).le
+  have hd := hF.differentiableOn_add_mul_I hs
   have hG := eq_upperHalfPlanePoissonIntegralFun_upperHalfPlaneBoundaryFun
-    (hd.mono hsub) hnorm hz
-  rwa [hbd] at hG
+    (hd.mono fun w (hw : 0 < w.im) ↦ hw.le)
+    (fun w hw ↦ hF.norm_add_mul_I_le (ENNReal.ofReal_pos.2 hp) ENNReal.ofReal_ne_top hs
+      (le_of_lt hw)) hz
+  rwa [funext (upperHalfPlaneBoundaryFun_eq_of_continuousOn hd.continuousOn)] at hG
 
 /-- For a half-plane Hardy function, horizontal `L^p` norms are nonincreasing in
 the positive height. -/

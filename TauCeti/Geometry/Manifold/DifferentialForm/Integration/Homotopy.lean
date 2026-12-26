@@ -107,6 +107,8 @@ contracts with `∂ₜ` first.
   containing a rectangle into whose first factor `σ` maps `[[a.1, b.1]]`.
 * `TauCeti.rectangleIntegral_mextDeriv`: Stokes' formula for the integral of an exact form, in
   terms of line integrals along the edges.
+* `TauCeti.pathIntegral_eq_of_mextDeriv_eq_zero`: a closed one-form has the same line integral
+  along all the loops `u(s, ·)` of a cylinder.
 * `TauCeti.rectangleIntegral_sub_rectangleIntegral_eq_sides`: Stokes' formula for a homotopy of
   maps of a rectangle, for a closed form.
 * `TauCeti.rectangleIntegral_eq_of_seamedHomotopy`: homotopy invariance of the integral of a
@@ -782,5 +784,19 @@ theorem rectangleIntegral_mextDeriv {α : RoughForm I M F 1} (hα : IsSmoothForm
   rw [hv, hv, hh, hh, rectangleIntegral_def]
   simp only [hdψ]
   exact integral2_extDeriv fun z _ ↦ hψ.contDiffAt
+
+omit [CompleteSpace F] in
+/-- **Closed one-forms have the same line integral along the loops of a cylinder.** For a `C¹`
+one-form `α` with `dα = 0` and a `C²` map `u` whose maps `u(s, ·)` are loops on `[t₀, t₁]`, the
+line integral of `α` along the loop `u(s, ·)` does not depend on `s`. By Stokes' formula
+(`TauCeti.rectangleIntegral_mextDeriv`), the difference of two of them is the difference of the
+line integrals along the edges `t = t₁` and `t = t₀`, which are the same path. -/
+theorem pathIntegral_eq_of_mextDeriv_eq_zero {α : RoughForm I M F 1} (hα : IsSmoothForm I 1 α)
+    (hdα : mextDeriv α = 0) {u : ℝ × ℝ → M} (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 u) {t₀ t₁ : ℝ}
+    (hper : ∀ s, u (s, t₁) = u (s, t₀)) (s s' : ℝ) :
+    pathIntegral α (fun t ↦ u (s, t)) t₀ t₁ = pathIntegral α (fun t ↦ u (s', t)) t₀ t₁ := by
+  have h := rectangleIntegral_mextDeriv hα hu (s, t₀) (s', t₁)
+  simp only [hdα, rectangleIntegral_zero, hper, sub_self, sub_zero] at h
+  exact (sub_eq_zero.1 h.symm).symm
 
 end TauCeti

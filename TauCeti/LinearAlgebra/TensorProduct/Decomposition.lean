@@ -8,8 +8,13 @@ module
 public import Mathlib.LinearAlgebra.TensorProduct.Decomposition
 public import TauCeti.Algebra.DirectSum.Component
 
+import TauCeti.Algebra.DirectSum.Internal
+
 /-!
 # Tensor products of internal decompositions
+
+An ambient scalar-extension equivalence restricts to a linear equivalence on each internal
+summand whose scalar extension maps onto a specified target submodule.
 
 If `M` and `N` are internal direct sums of families of submodules `A i` and `B j`, then
 `M ⊗ N` is the internal direct sum of the images `A i ⊗ B j`. Mathlib supplies the external
@@ -21,6 +26,9 @@ this file records the symmetric two-factor consequence for internal decompositio
 * `TauCeti.DirectSum.map_homogeneousProj_comp_mapIncl` and `TauCeti.DirectSum.mapIncl_injective`:
   for decompositions of both factors, the tensor product of the homogeneous projections is a left
   inverse of the inclusion of `𝒜 i ⊗ ℬ k`, which is therefore injective.
+* `TauCeti.DirectSum.exists_eq_sum_lTensor_homogeneousComponent` and
+  `TauCeti.DirectSum.eq_sum_lTensor_homogeneousComponent`: for a decomposition of the second factor
+  indexed by `ℕ`, a tensor is the sum of its components of bounded degree in the second factor.
 * `DirectSum.IsInternal.tensorProduct`: the images of the tensor products of the summands form an
   internal decomposition of the ambient tensor product.
 -/
@@ -51,9 +59,75 @@ theorem mapIncl_injective (i : ι) (k : κ) :
   Function.LeftInverse.injective (g := TensorProduct.map (homogeneousProj 𝒜 i)
     (homogeneousProj ℬ k)) (LinearMap.congr_fun (map_homogeneousProj_comp_mapIncl 𝒜 ℬ i k))
 
+section Nat
+
+variable (𝒞 : ℕ → Submodule R N) [DirectSum.Decomposition 𝒞]
+
+/-- For a decomposition of `N` indexed by `ℕ`, the components of a tensor in `M ⊗[R] N` of large
+degree in the second factor vanish, and the components of smaller degree sum to the tensor. -/
+theorem exists_eq_sum_lTensor_homogeneousComponent (t : M ⊗[R] N) :
+    ∃ m, ∀ n ≥ m, (homogeneousComponent 𝒞 n).lTensor M t = 0 ∧
+      t = ∑ i ∈ Finset.range n, (homogeneousComponent 𝒞 i).lTensor M t := by
+  classical
+  induction t using TensorProduct.inductionOn with
+  | add s t hs ht =>
+    obtain ⟨m₁, h₁⟩ := hs
+    obtain ⟨m₂, h₂⟩ := ht
+    refine ⟨max m₁ m₂, fun n hn ↦ ?_⟩
+    obtain ⟨a₁, b₁⟩ := h₁ n (le_trans (le_max_left _ _) hn)
+    obtain ⟨a₂, b₂⟩ := h₂ n (le_trans (le_max_right _ _) hn)
+    simp only [map_add, Finset.sum_add_distrib]
+    exact ⟨by rw [a₁, a₂, add_zero], by rw [← b₁, ← b₂]⟩
+  | tmul x y =>
+    obtain ⟨m, hm⟩ := (DirectSum.decompose 𝒞 y).support.exists_nat_subset_range
+    refine ⟨m, fun n hn ↦ ?_⟩
+    have hsub := hm.trans (Finset.range_mono hn)
+    simp only [LinearMap.lTensor_tmul, homogeneousComponent_apply]
+    constructor
+    · have h0 : DirectSum.decompose 𝒞 y n = 0 :=
+        DFinsupp.notMem_support_iff.1 fun h ↦ Finset.notMem_range_self (hsub h)
+      rw [h0, ZeroMemClass.coe_zero, tmul_zero]
+    · rw [← tmul_sum, DirectSum.sum_decompose_of_support_subset 𝒞 y hsub]
+
+/-- For a decomposition of `N` indexed by `ℕ`, if the components of a tensor in `M ⊗[R] N` of degree
+at least `m` in the second factor vanish, then the components of smaller degree sum to the
+tensor. -/
+theorem eq_sum_lTensor_homogeneousComponent {m : ℕ} {t : M ⊗[R] N}
+    (h : ∀ n ≥ m, (homogeneousComponent 𝒞 n).lTensor M t = 0) :
+    t = ∑ i ∈ Finset.range m, (homogeneousComponent 𝒞 i).lTensor M t := by
+  obtain ⟨m', h'⟩ := exists_eq_sum_lTensor_homogeneousComponent 𝒞 t
+  rw [Finset.sum_subset (Finset.range_mono (le_max_left m m'))
+    fun i _ hi ↦ h i (by simpa using hi)]
+  exact (h' _ (le_max_right m m')).2
+
+end Nat
+
 end TauCeti.DirectSum
 
 namespace DirectSum.IsInternal
+
+section BaseChange
+
+variable {ι R S M N : Type*} [DecidableEq ι] [CommSemiring R] [CommSemiring S] [Algebra R S]
+  [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module S N] {A : ι → Submodule R M}
+  {i : ι} {q : Submodule S N}
+
+/-- An ambient scalar-extension equivalence restricts to the scalar extension of an internal
+summand when its image is the specified target submodule. -/
+noncomputable def summandBaseChangeEquiv (hA : IsInternal A) (e : S ⊗[R] M ≃ₗ[S] N)
+    (h : ((A i).baseChange S).map e.toLinearMap = q) : S ⊗[R] A i ≃ₗ[S] q :=
+  (LinearEquiv.ofBijective ((A i).toBaseChange S) (toBaseChange_bijective A hA i)).trans
+    (e.ofSubmodules _ _ h)
+
+/-- On pure tensors the summand comparison is the ambient scalar-extension equivalence. -/
+@[simp]
+theorem coe_summandBaseChangeEquiv_tmul (hA : IsInternal A) (e : S ⊗[R] M ≃ₗ[S] N)
+    (h : ((A i).baseChange S).map e.toLinearMap = q) (s : S) (x : A i) :
+    (hA.summandBaseChangeEquiv e h (s ⊗ₜ[R] x) : N) = e (s ⊗ₜ[R] (x : M)) := by
+  simp only [summandBaseChangeEquiv, LinearEquiv.trans_apply, LinearEquiv.ofBijective_apply,
+    LinearEquiv.ofSubmodules_apply, Submodule.coe_toBaseChange_tmul]
+
+end BaseChange
 
 universe u v w x y
 

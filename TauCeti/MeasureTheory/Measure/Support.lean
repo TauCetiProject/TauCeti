@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.MeasureTheory.Constructions.Pi
+public import Mathlib.MeasureTheory.Measure.Prod
 public import Mathlib.Order.Monotone.Monovary
 
 /-!
@@ -20,8 +21,8 @@ support of a pushforward by a continuous map. It also
 shows that pushing a measure forward along an inducing map with closed range, such as a closed
 embedding or a homeomorphism, transports its topological support onto the image of the original
 support.
-Finite sums have the union of their summands' supports, and finite products have the product
-of the supports of their factors. A measurable map that is
+Finite sums have the union of their summands' supports, and finite products, as well as products
+of two measures, have the product of the supports of their factors. A measurable map that is
 continuous at a source support point sends that point into the support of the pushforward;
 global continuity is unnecessary for this inclusion. Two continuous functions that agree almost
 everywhere agree on the support, and in a hereditarily Lindelöf space the converse holds.
@@ -38,6 +39,8 @@ contains two distinct points.
   consists exactly of the points with nonzero singleton mass.
 * `Set.Nontrivial.lt_of_ae_mem_Icc` — strict order of the endpoints of an interval carrying a
   measure with nontrivial support in a partially ordered T₁ space.
+* `MeasureTheory.Measure.support_pi`, `MeasureTheory.Measure.support_prod` — the support of a
+  finite product, or of a product of two measures, is the product of the supports.
 * `MeasureTheory.Measure.support_smul_measure` — multiplying a measure by a nonzero scalar
   preserves its support.
 * `MeasureTheory.Measure.support_restrict_of_isOpen` — restricting a measure positive on
@@ -61,6 +64,9 @@ contains two distinct points.
   everywhere agree on the support.
 * `MeasureTheory.Measure.ae_eq_iff_eqOn_support` — in a hereditarily Lindelöf space, continuous
   functions agree almost everywhere exactly when they agree on the support.
+* `MeasureTheory.Measure.instCompactSpaceSupport`, `MeasureTheory.Measure.instNonemptySupport` —
+  the support is compact in a compact space, and nonempty for a nonzero measure on a Lindelöf
+  space.
 * `MeasureTheory.Measure.monovaryOn_support_map` — continuous observables whose compositions with
   a measurable map vary together almost everywhere vary together on the support of its law.
 -/
@@ -80,6 +86,18 @@ theorem support_finset_sum {X I : Type*} [TopologicalSpace X] [MeasurableSpace X
   induction s using Finset.induction_on with
   | empty => simp
   | @insert i s hi ih => simp [Finset.sum_insert hi, support_add, ih]
+
+/-- The support of a measure on a compact space is compact. -/
+instance instCompactSpaceSupport {X : Type*} [TopologicalSpace X] [CompactSpace X]
+    [MeasurableSpace X] (μ : Measure X) : CompactSpace μ.support :=
+  isCompact_iff_compactSpace.1 isClosed_support.isCompact
+
+/-- The support of a nonzero measure on a Lindelöf space is nonempty. -/
+instance instNonemptySupport {X : Type*} [TopologicalSpace X] [LindelofSpace X]
+    [MeasurableSpace X] (μ : Measure X) [NeZero μ] : Nonempty μ.support := by
+  refine nonempty_iff_ne_empty'.2 fun h ↦ ?_
+  have hae := support_mem_ae_of_isLindelof (μ := μ) (by simpa [h] using isLindelof_univ)
+  simp [h] at hae
 
 /-- An isolated point (one whose singleton is open), for instance any point of a discrete space,
 belongs to the support exactly when its singleton has positive mass. No compatibility between the
@@ -132,6 +150,26 @@ theorem support_pi {ι : Type*} [Fintype ι] {α : ι → Type*}
       exact pos_iff_ne_zero.mpr <| Finset.prod_ne_zero_iff.mpr fun i _ ↦
         ((mem_support_iff_forall _).1 (hx i (Set.mem_univ i)) (V i) (hV i)).ne'
     exact hpos.trans_le (measure_mono fun y hy ↦ hsub fun i _ ↦ hy i (Set.mem_univ i))
+
+/-- The support of the product of two measures, the second of them s-finite, is the product of
+their supports. No compatibility between the topologies and measurable structures is needed. -/
+@[simp]
+theorem support_prod {X Y : Type*} [TopologicalSpace X] [MeasurableSpace X] [TopologicalSpace Y]
+    [MeasurableSpace Y] (μ : Measure X) (ν : Measure Y) [SFinite ν] :
+    (μ.prod ν).support = μ.support ×ˢ ν.support := by
+  ext ⟨x, y⟩
+  simp only [mem_prod, mem_support_iff_forall]
+  refine ⟨fun h ↦ ⟨fun U hU ↦ ?_, fun V hV ↦ ?_⟩, fun ⟨hx, hy⟩ W hW ↦ ?_⟩
+  · have hpos := h _ (prod_mem_nhds hU Filter.univ_mem)
+    rw [prod_prod] at hpos
+    exact (CanonicallyOrderedAdd.mul_pos.1 hpos).1
+  · have hpos := h _ (prod_mem_nhds Filter.univ_mem hV)
+    rw [prod_prod] at hpos
+    exact (CanonicallyOrderedAdd.mul_pos.1 hpos).2
+  · obtain ⟨U, hU, V, hV, hUV⟩ := mem_nhds_prod_iff.1 hW
+    refine lt_of_lt_of_le ?_ (measure_mono hUV)
+    rw [prod_prod]
+    exact CanonicallyOrderedAdd.mul_pos.2 ⟨hx U hU, hy V hV⟩
 
 /-- A measurable map continuous at a source support point sends it into the support of the
 pushforward, even if the map is discontinuous elsewhere. -/

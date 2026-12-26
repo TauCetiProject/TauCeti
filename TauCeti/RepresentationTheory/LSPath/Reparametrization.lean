@@ -265,6 +265,13 @@ theorem evalTimed_cons_of_nonpos (ht : t ≤ 0) :
   rw [evalTimed_cons, max_eq_left ((min_le_left t d).trans ht), zero_div, zero_smul, zero_add]
 
 omit [IsStrictOrderedRing 𝕜] in
+/-- A first segment of nonpositive duration only shifts the time. -/
+theorem evalTimed_cons_of_duration_nonpos {x : 𝕜 × V} (hx : x.1 ≤ 0) (p : List (𝕜 × V)) (t : 𝕜) :
+    evalTimed (x :: p) t = evalTimed p (t - x.1) := by
+  obtain ⟨d, v⟩ := x
+  rw [evalTimed_cons, max_eq_left ((min_le_right _ _).trans hx), zero_div, zero_smul, zero_add]
+
+omit [IsStrictOrderedRing 𝕜] in
 /-- From time `d` on, the first segment, of duration `d`, has been run entirely. -/
 theorem evalTimed_cons_of_le (hd : 0 < d) (ht : d ≤ t) :
     evalTimed ((d, v) :: p) t = v + evalTimed p (t - d) := by
@@ -295,6 +302,20 @@ theorem evalTimed_of_duration_le (hp : IsTimed p) (ht : duration p ≤ t) :
     simp only [duration_cons] at ht
     rw [evalTimed_cons_of_le hp.1 (by linarith), ih hp.2 (by linarith), List.map_cons,
       List.sum_cons]
+
+/-- If every segment `v` of duration `d` is replaced by `(d, v)`, then the parametrized path is the
+graph of the original one: its first coordinate is the time, stopped at `0` and at the total
+duration. -/
+theorem evalTimed_map_prodMk_fst (hp : ∀ x ∈ p, 0 ≤ x.1) (t : 𝕜) :
+    evalTimed (p.map fun x ↦ (x.1, x)) t = (max 0 (min t (duration p)), evalTimed p t) := by
+  induction p generalizing t with
+  | nil => simp [← Prod.mk_zero_zero]
+  | cons x p ih =>
+    obtain ⟨d, v⟩ := x
+    obtain ⟨hd, hp⟩ := List.forall_mem_cons.1 hp
+    rw [List.map_cons, evalTimed_cons, ih hp, evalTimed_cons, duration_cons, Prod.smul_mk,
+      Prod.mk_add_mk, smul_eq_mul, div_mul_cancel_of_imp fun h ↦ by simp [show d = 0 from h],
+      max_zero_min_add hd (duration_nonneg hp)]
 
 /-- The parametrized path of a timed presentation ends, at its total duration, at the endpoint of
 the path it presents. -/

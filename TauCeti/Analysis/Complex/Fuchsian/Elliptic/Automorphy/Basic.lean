@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Complex.Fuchsian.Elliptic.Linearizing
 public import TauCeti.Analysis.Complex.RootsOfUnity.TwistedDescent
 public import TauCeti.Analysis.Complex.UpperHalfPlane.AutomorphyExtension
 import Mathlib.Analysis.Calculus.Deriv.Pow
-import TauCeti.Analysis.Complex.UpperHalfPlane.Elliptic.WeightGauge
+public import TauCeti.Analysis.Complex.UpperHalfPlane.Elliptic.WeightGauge
 import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.Algebra.GroupWithZero.Units.Basic
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
@@ -316,9 +316,7 @@ private def pointOf (u : ℂ) : ℂ :=
   discCoordinateInv z (ψ.toEquiv.invFun u)
 
 private theorem pointOf_eq :
-    ψ.pointOf = (fun w : ℂ ↦ ((z : ℂ) - conj (z : ℂ) * w) / (1 - w)) ∘ ψ.toEquiv.invFun := by
-  funext u
-  rw [pointOf, Function.comp_apply, discCoordinateInv_apply]
+    ψ.pointOf = discCoordinateInv z ∘ ψ.toEquiv.invFun := (rfl)
 
 private theorem pointOf_coordinate (τ : stabilizerBall Γ z ε) :
     ψ.pointOf (ψ.coordinate τ) = ((τ : ℍ) : ℂ) := by
@@ -332,7 +330,7 @@ private theorem pointOf_coordinate (τ : stabilizerBall Γ z ε) :
 private theorem differentiableAt_pointOf {u : ℂ} (hu : u ∈ ψ.toEquiv.target) :
     DifferentiableAt ℂ ψ.pointOf u := by
   rw [pointOf_eq]
-  exact (analyticOnNhd_discCoordinateHomeomorph_symm z _
+  exact (analyticOnNhd_discCoordinateInv z _
     (ball_subset_ball (Real.tanh_lt_one _).le (ψ.mem_ball_invFun hu))).differentiableAt.comp _
       (ψ.differentiableOn_invFun.differentiableAt (ψ.isOpen_target.mem_nhds hu))
 
@@ -350,12 +348,18 @@ weight `k` it transforms under the rotations by a character
 def automorphyUntwist (k : ℤ) (f : ℍ → ℂ) (u : ℂ) : ℂ :=
   ellipticWeightGauge z k f (ψ.toEquiv.invFun u)
 
+/-- The untwisted section is the disc gauge pulled back by the inverse reparametrization. -/
+theorem automorphyUntwist_def (k : ℤ) (f : ℍ → ℂ) :
+    ψ.automorphyUntwist k f = fun u ↦ ellipticWeightGauge z k f (ψ.toEquiv.invFun u) :=
+  (rfl)
+
 /-- At the coordinate `u` of a point `τ` of the invariant disc, the untwisted function is
 `(τ - conj z) ^ k * f τ`. -/
 @[simp]
 theorem automorphyUntwist_coordinate (k : ℤ) (f : ℍ → ℂ) (τ : stabilizerBall Γ z ε) :
     ψ.automorphyUntwist k f (ψ.coordinate τ) = (((τ : ℍ) : ℂ) - conj (z : ℂ)) ^ k * f τ := by
-  rw [automorphyUntwist, ellipticWeightGauge_apply,
+  simp only [automorphyUntwist_def]
+  rw [ellipticWeightGauge_apply,
     show discCoordinateInv z (ψ.toEquiv.invFun (ψ.coordinate τ)) =
       ψ.pointOf (ψ.coordinate τ) by rw [pointOf],
     pointOf_coordinate, ofComplex_apply, smul_eq_mul]
@@ -388,9 +392,11 @@ theorem differentiableAt_automorphyUntwist_coordinate {τ : stabilizerBall Γ z 
   have hu := (ψ.mem_target_iff _).mpr ⟨τ, rfl⟩
   have ht : ‖ψ.toEquiv.invFun (ψ.coordinate τ)‖ < 1 :=
     mem_ball_zero_iff.mp (ball_subset_ball (Real.tanh_lt_one _).le (ψ.mem_ball_invFun hu))
-  have hF : DifferentiableAt ℂ (f ∘ ofComplex) (ψ.pointOf (ψ.coordinate τ)) := by
-    rw [pointOf_coordinate]
+  have hF : DifferentiableAt ℂ (f ∘ ofComplex)
+      (discCoordinateInv z (ψ.toEquiv.invFun (ψ.coordinate τ))) := by
+    rw [← pointOf, pointOf_coordinate]
     exact mdifferentiableAt_iff.mp hfd
+  rw [automorphyUntwist_def, ← Function.comp_def]
   exact (differentiableAt_ellipticWeightGauge z k f ht hF).comp _
     (ψ.differentiableOn_invFun.differentiableAt (ψ.isOpen_target.mem_nhds hu))
 
@@ -716,7 +722,7 @@ private theorem deriv_pointOf_zero_ne_zero : deriv ψ.pointOf 0 ≠ 0 := by
     rwa [ψ.map_zero] at h
   have hd : DifferentiableAt ℂ ψ.toEquiv.invFun 0 :=
     ψ.differentiableOn_invFun.differentiableAt (ψ.isOpen_target.mem_nhds h0t)
-  have hM := hasDerivAt_discCoordinateHomeomorph_symm z (zero_ne_one (α := ℂ))
+  have hM := hasDerivAt_discCoordinateInv z (zero_ne_one (α := ℂ))
   rw [sub_zero, one_pow, div_one, ← hinv0] at hM
   have hP : HasDerivAt ψ.pointOf (((z : ℂ) - conj (z : ℂ)) * deriv ψ.toEquiv.invFun 0) 0 :=
     by rw [pointOf_eq]

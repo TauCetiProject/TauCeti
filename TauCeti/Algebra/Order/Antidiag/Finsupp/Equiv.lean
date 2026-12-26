@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Order.Antidiag.FinsuppEquiv
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Data.Set.Card
+public import Mathlib.Order.Filter.Cofinite
+import Mathlib.Order.Northcott
 import TauCeti.Data.Nat.Choose.Bounds
 
 /-!
@@ -28,6 +30,8 @@ In addition, `Finset.card_finsuppAntidiag_le_pow` bounds `#(s.finsuppAntidiag n)
 
 * `Finset.card_finsuppAntidiag_le_pow`: `#(s.finsuppAntidiag n) ≤ (#s) ^ n`.
 * `TauCeti.finite_setOf_sum_le`: the tuples with `∑ a, c a ≤ N` form a finite set.
+* `TauCeti.tendsto_sum_cofinite_atTop`: the total degree `∑ a, c a` tends to infinity along the
+  cofinite filter on the tuples.
 * `TauCeti.ncard_setOf_sum_le`: there are `(N + card A).choose (card A)` of them.
 -/
 
@@ -70,6 +74,12 @@ theorem finite_setOf_sum_le (A : Type*) [Fintype A] (N : ℕ) :
   simp only [Finset.mem_coe, Fintype.mem_piFinset, Finset.mem_range]
   exact fun a ↦ Nat.lt_succ_of_le
     ((Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ a)).trans hc)
+
+/-- The total degree `∑ a, c a` of the tuples `c : A → ℕ` over a finite type `A` tends to infinity
+along the cofinite filter: only finitely many tuples have bounded total degree. -/
+theorem tendsto_sum_cofinite_atTop {A : Type*} [Fintype A] :
+    Filter.Tendsto (fun c : A → ℕ ↦ ∑ a, c a) Filter.cofinite Filter.atTop :=
+  (northcott_iff_tendsto _).mp ⟨finite_setOf_sum_le A⟩
 
 /-- There are `(N + card A).choose (card A)` tuples `c : A → ℕ` with `∑ a, c a ≤ N`: the slack
 `N - ∑ a, c a` as an extra coordinate makes them the tuples on `Option A` summing to `N`. -/

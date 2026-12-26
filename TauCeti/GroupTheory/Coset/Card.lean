@@ -29,6 +29,12 @@ sets in a locally profinite group, which are finite unions of cosets of a compac
 * `Subgroup.ncard_image_mk_eq_relIndex`: a subgroup `U ≥ W` meets `[U : W]` left cosets of `W`.
 * `Subgroup.relIndex_eq_ncard_orbit`: the relative index of `W` in any subgroup `U` is the number
   of left cosets of `W` in the orbit of the coset `W` under `U`.
+* `Subgroup.relIndex_eq_natCard_of_surjective`: if the fibres of a surjection `f : K → T` from a
+  subgroup `K` are the left cosets of `L ∩ K`, then `[K : L ∩ K]` is the number of elements of `T`.
+* `Subgroup.ncard_setOf_exists_inv_mul_out_mem`: for subgroups `J ≤ K`, `[J : L ∩ J]` of the left
+  cosets of `L ∩ K` in `K` meet `J`.
+* `Subgroup.relIndex_eq_relIndex_of_subset_mul`: for subgroups `J ≤ K` with `K ⊆ J L`, all of them
+  do, so `[K : L ∩ K] = [J : L ∩ J]`.
 * `Subgroup.finite_of_relIndex_ne_zero` and `Subgroup.natCard_le_of_relIndex_le`: one step of a
   tower of subgroups. A subgroup `U` in which a finite subgroup `W` has nonzero relative index is
   finite, and for `W ≤ U` a bound `n` on the relative index gives `|U| ≤ n * |W|`.
@@ -138,6 +144,54 @@ theorem card_quotient_lt_card_of_ne_bot [Finite G] (H : Subgroup G) (hH : H ≠ 
   have hcard : 1 < Nat.card H := H.one_lt_card_iff_ne_bot.mpr hH
   rw [H.card_eq_card_quotient_mul_card_subgroup]
   exact lt_mul_of_one_lt_right Nat.card_pos hcard
+
+end Subgroup
+
+namespace Subgroup
+
+open scoped Pointwise
+
+variable {G : Type*} [Group G] {J K L : Subgroup G}
+
+/-- **Counting cosets through a function.** If `f : K → T` is surjective and takes the same value at
+`a` and `b` exactly when `a⁻¹ * b ∈ L`, then `[K : L ∩ K]` is the number of elements of `T`. -/
+@[to_additive /-- If `f : K → T` is surjective and takes the same value at `a` and `b` exactly when
+`-a + b ∈ L`, then `[K : L ∩ K]` is the number of elements of `T`. -/]
+theorem relIndex_eq_natCard_of_surjective {T : Type*} {f : K → T} (hf : Function.Surjective f)
+    (h : ∀ a b : K, f a = f b ↔ (a : G)⁻¹ * b ∈ L) : L.relIndex K = Nat.card T := by
+  rw [relIndex, index_eq_card]
+  refine Nat.card_congr ((Quotient.congrRight fun a b ↦ ?_).trans
+    (Setoid.quotientKerEquivOfSurjective f hf))
+  rw [QuotientGroup.leftRel_apply, mem_subgroupOf]
+  exact (h a b).symm
+
+/-- **The cosets that meet a subgroup.** For `J ≤ K`, the number of left cosets of `L ∩ K` in `K`
+that contain an element of `J` is `[J : L ∩ J]`. -/
+@[to_additive /-- For `J ≤ K`, the number of cosets of `L ∩ K` in `K` that contain an element of `J`
+is `[J : L ∩ J]`. -/]
+theorem ncard_setOf_exists_inv_mul_out_mem (hJK : J ≤ K) :
+    {q : K ⧸ L.subgroupOf K | ∃ b ∈ J, b⁻¹ * (q.out : G) ∈ L}.ncard = L.relIndex J := by
+  rw [← relIndex_subgroupOf hJK, relIndex_eq_ncard_orbit]
+  congr 1
+  ext q
+  simp only [Set.mem_ofPred_eq, MulAction.mem_orbit_iff]
+  constructor
+  · rintro ⟨b, hb, hq⟩
+    refine ⟨⟨⟨b, hJK hb⟩, mem_subgroupOf.2 hb⟩, ?_⟩
+    rw [← QuotientGroup.out_eq' q]
+    exact QuotientGroup.eq.2 (mem_subgroupOf.2 (by simpa using hq))
+  · rintro ⟨b, rfl⟩
+    refine ⟨b, mem_subgroupOf.1 b.property, ?_⟩
+    have h := QuotientGroup.eq.1 (QuotientGroup.out_eq' (b • ((1 : K) : K ⧸ L.subgroupOf K))).symm
+    simpa using mem_subgroupOf.1 h
+
+/-- **The index in a factor.** If `J ≤ K` and `K ⊆ J L`, then `[K : L ∩ K] = [J : L ∩ J]`. -/
+@[to_additive /-- If `J ≤ K` and `K ⊆ J + L`, then `[K : L ∩ K] = [J : L ∩ J]`. -/]
+theorem relIndex_eq_relIndex_of_subset_mul (hJK : J ≤ K) (h : (K : Set G) ⊆ (J : Set G) * L) :
+    L.relIndex K = L.relIndex J :=
+  (Nat.card_eq_of_bijective (quotientSubgroupOfEmbeddingOfLE L hJK)
+    ⟨(quotientSubgroupOfEmbeddingOfLE L hJK).injective,
+      quotientSubgroupOfEmbeddingOfLE_surjective_of_subset_mul L hJK h⟩).symm
 
 end Subgroup
 

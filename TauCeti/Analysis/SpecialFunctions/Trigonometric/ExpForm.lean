@@ -16,7 +16,8 @@ of `1 ± e^{2iθ}`, and the resulting expressions of `sin(a + z) sin(a − z) / 
 `cos(a + z) cos(a − z) / cos² a` through `e^{2ia}` and `e^{2iz}`. It also factors
 `1 − 2x cos 2z + x²` as `(1 − x e^{2iz}) (1 − x e^{−2iz})`, bounds it from below and expands
 `4x sin 2z / (1 − 2x cos 2z + x²)` in its Fourier series in `sin 2mz`.
-It also gives a signed exponential form of the sine addition formula.
+It also gives a signed exponential form of the sine addition formula, and writes
+`cos(x + kπ/2)`, `sin(x + kπ/2)` through `iᵏ e^{ix}` and `(-i)ᵏ e^{-ix}`.
 
 ## Main results
 
@@ -37,6 +38,10 @@ It also gives a signed exponential form of the sine addition formula.
 * `Complex.hasSum_four_mul_pow_mul_sin`: for `‖x‖ e^{2|Im z|} < 1`, the Fourier series
   `4x sin 2z / (1 − 2x cos 2z + x²) = 4 ∑_{m ≥ 1} xᵐ sin 2mz`, from the geometric series in
   `x e^{±2iz}`.
+* `Complex.I_pow_mul_exp_mul_I`, `Complex.neg_I_pow_mul_exp_neg_mul_I`:
+  `iᵏ e^{ix} = e^{i(x + kπ/2)}` and `(-i)ᵏ e^{-ix} = e^{-i(x + kπ/2)}`.
+* `Complex.I_pow_mul_exp_add_neg_I_pow_mul_exp`, `Complex.I_pow_mul_exp_sub_neg_I_pow_mul_exp`:
+  `iᵏ e^{ix} + (-i)ᵏ e^{-ix} = 2 cos(x + kπ/2)` and `iᵏ e^{ix} - (-i)ᵏ e^{-ix} = 2i sin(x + kπ/2)`.
 
 ## References
 
@@ -221,5 +226,33 @@ theorem hasSum_four_mul_pow_mul_sin {x z : ℂ} (h : ‖x‖ * Real.exp (2 * |z.
     generalize exp (-(2 * I * z)) = v at n₂ ⊢
     field_simp
     ring
+
+/-- `iᵏ e^{ix} = e^{i(x + kπ/2)}`. -/
+theorem I_pow_mul_exp_mul_I (x : ℂ) (k : ℕ) :
+    I ^ k * exp (x * I) = exp ((x + k * π / 2) * I) := by
+  rw [← congrArg (· ^ k) exp_pi_div_two_mul_I, ← exp_natCast_mul, ← exp_add]
+  congr 1
+  ring
+
+/-- `(-i)ᵏ e^{-ix} = e^{-i(x + kπ/2)}`. -/
+theorem neg_I_pow_mul_exp_neg_mul_I (x : ℂ) (k : ℕ) :
+    (-I) ^ k * exp (-x * I) = exp (-(x + k * π / 2) * I) := by
+  rw [← inv_I, inv_pow, ← congrArg (· ^ k) exp_pi_div_two_mul_I, ← exp_natCast_mul, ← exp_neg,
+    ← exp_add]
+  congr 1
+  ring
+
+/-- `iᵏ e^{ix} + (-i)ᵏ e^{-ix} = 2 cos(x + kπ/2)`: up to the factor `2`, the `k`-th derivative
+of `cos` at `x`, written through its two exponentials. -/
+theorem I_pow_mul_exp_add_neg_I_pow_mul_exp (x : ℂ) (k : ℕ) :
+    I ^ k * exp (x * I) + (-I) ^ k * exp (-x * I) = 2 * cos (x + k * π / 2) := by
+  rw [I_pow_mul_exp_mul_I, neg_I_pow_mul_exp_neg_mul_I, two_cos]
+
+/-- `iᵏ e^{ix} - (-i)ᵏ e^{-ix} = 2i sin(x + kπ/2)`: up to the factor `2i`, the `k`-th
+derivative of `sin` at `x`, written through its two exponentials. -/
+theorem I_pow_mul_exp_sub_neg_I_pow_mul_exp (x : ℂ) (k : ℕ) :
+    I ^ k * exp (x * I) - (-I) ^ k * exp (-x * I) = 2 * I * sin (x + k * π / 2) := by
+  rw [I_pow_mul_exp_mul_I, neg_I_pow_mul_exp_neg_mul_I, mul_right_comm, two_sin]
+  linear_combination (exp ((x + k * π / 2) * I) - exp (-(x + k * π / 2) * I)) * I_sq
 
 end Complex

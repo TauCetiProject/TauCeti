@@ -11,6 +11,7 @@ public import TauCeti.CategoryTheory.Preadditive.Compact.Basic
 
 import Mathlib.CategoryTheory.ObjectProperty.FunctorCategory.PreservesLimits
 import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Products
+import TauCeti.CategoryTheory.ObjectProperty.Coyoneda
 import TauCeti.CategoryTheory.Triangulated.HomExact
 
 /-!
@@ -27,7 +28,9 @@ summand by summand.
 For the identity functor these are the objects compact for coproducts
 (`TauCeti.compactAlong_id_iff`), so compact objects satisfy two out of three in distinguished
 triangles. For the inclusion `ι` of a full subcategory that has coproducts, the condition
-concerns the coproducts of the subcategory, whether or not the inclusion preserves them.
+concerns the coproducts of the subcategory, whether or not the inclusion preserves them; for a
+full subcategory stable under shifts, an object of the subcategory lies in `compactAlong ι` if and
+only if it is compact for coproducts there (`CategoryTheory.ObjectProperty.compactAlong_ι_iff`).
 
 ## Main definitions
 
@@ -40,6 +43,8 @@ concerns the coproducts of the subcategory, whether or not the inclusion preserv
   the compact objects.
 * `TauCeti.IsCompactForCoproducts.compactAlong_of_preservesColimitsOfShape`: if `ι` preserves
   coproducts, then compact objects lie in `TauCeti.compactAlong ι`.
+* `CategoryTheory.ObjectProperty.compactAlong_ι_iff`: for the inclusion of a full subcategory
+  stable under shifts, these are the objects compact for coproducts in the subcategory.
 * `TauCeti.compactAlong.instIsTriangulated` and
   `TauCeti.compactAlong.instIsStableUnderRetracts`: they form a triangulated subcategory closed
   under direct summands; `TauCeti.compactAlong.of_distTriang₁`,
@@ -160,7 +165,7 @@ end compactAlong
 
 /-- For the identity functor, `compactAlong` consists of the objects compact for coproducts. -/
 @[simp]
-lemma compactAlong_id_iff [∀ n : ℤ, (shiftFunctor T n).Additive] (L : T) :
+lemma compactAlong_id_iff (L : T) :
     compactAlong (𝟭 T) L ↔ IsCompactForCoproducts L := by
   rw [isCompactForCoproducts_iff_preservesColimitsOfShape]
   refine ⟨fun h J ↦ ?_, fun h n J ↦ ?_⟩
@@ -173,18 +178,35 @@ lemma compactAlong_id_iff [∀ n : ℤ, (shiftFunctor T n).Additive] (L : T) :
 
 variable (T) in
 /-- For the identity functor, `compactAlong` is the class of the objects compact for coproducts. -/
-lemma compactAlong_id [∀ n : ℤ, (shiftFunctor T n).Additive] :
-    compactAlong (𝟭 T) = IsCompactForCoproducts :=
+lemma compactAlong_id : compactAlong (𝟭 T) = IsCompactForCoproducts :=
   funext fun L ↦ propext (compactAlong_id_iff L)
 
 variable {ι} in
 /-- If `ι` preserves coproducts, then each object compact for coproducts lies in
 `TauCeti.compactAlong ι`. -/
 lemma IsCompactForCoproducts.compactAlong_of_preservesColimitsOfShape
-    [∀ n : ℤ, (shiftFunctor T n).Additive] [∀ J : Type v, PreservesColimitsOfShape (Discrete J) ι]
+    [∀ J : Type v, PreservesColimitsOfShape (Discrete J) ι]
     {L : T} (hL : IsCompactForCoproducts L) : compactAlong ι L := fun n J ↦
   have := (isCompactForCoproducts_iff_preservesColimitsOfShape _).1 (hL.shift n) J
   inferInstance
+
+/-- For the inclusion of a full subcategory stable under shifts, an object of the subcategory lies
+in `TauCeti.compactAlong` exactly when it is compact for the coproducts of the subcategory. -/
+@[simp]
+lemma _root_.CategoryTheory.ObjectProperty.compactAlong_ι_iff
+    (P : ObjectProperty T) [P.IsStableUnderShift ℤ]
+    (X : P.FullSubcategory) :
+    compactAlong P.ι X.obj ↔ IsCompactForCoproducts X := by
+  refine ⟨fun h ↦ (isCompactForCoproducts_iff_preservesColimitsOfShape X).2 fun J ↦ ?_,
+    fun h n J ↦ ?_⟩
+  · have := h.preservesColimitsOfShape J
+    exact preservesColimitsOfShape_of_natIso (P.ιCompPreadditiveCoyonedaObjIso X)
+  · have := (isCompactForCoproducts_iff_preservesColimitsOfShape _).1 (h.shift n) J
+    -- The shift of `X` in the subcategory has underlying object `X.obj⟦n⟧`, up to isomorphism.
+    let e : X.obj⟦n⟧ ≅ (X⟦n⟧).obj := ((P.ι.commShiftIso n).app X).symm
+    exact preservesColimitsOfShape_of_natIso
+      ((P.ιCompPreadditiveCoyonedaObjIso (X⟦n⟧)).symm ≪≫
+        Functor.isoWhiskerLeft P.ι (preadditiveCoyoneda.mapIso e.op))
 
 end Preadditive
 

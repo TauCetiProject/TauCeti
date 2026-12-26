@@ -9,6 +9,8 @@ public import TauCeti.Analysis.Fourier.Integrable
 public import TauCeti.MeasureTheory.Integral.Exp.Damped
 public import TauCeti.NumberTheory.LSeries.WienerIkehara.Fourier
 
+import TauCeti.NumberTheory.LSeries.Continuity
+
 /-!
 # The limiting Fourier identity for Wiener--Ikehara
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
+import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 
 /-!
@@ -25,11 +26,14 @@ This is the step that transports a derivative computation from smooth functions 
 Sobolev function: the smooth approximations have classical derivatives, and the limit inherits
 them weakly.  It is stated for an arbitrary filter of approximations, and with the `L¹` distance
 written as a lower Lebesgue integral so that no integrability of the differences is needed.
+On a set of finite measure, convergence in `Lᵖ(Ω)` for some `1 ≤ p` implies it.
 
 ## Main declarations
 
 * `TauCeti.hasWeakLineDerivOn_of_tendsto_lintegral_enorm_sub`: the directional statement.
 * `TauCeti.hasWeakFDerivOn_of_tendsto_lintegral_enorm_sub`: the Fréchet statement.
+* `TauCeti.hasWeakFDerivOn_of_tendsto_eLpNorm`: the Fréchet statement for `Lᵖ(Ω)` limits,
+  `1 ≤ p`, on a set `Ω` of finite measure.
 -/
 
 public section
@@ -112,5 +116,36 @@ theorem hasWeakFDerivOn_of_tendsto_lintegral_enorm_sub [OpensMeasurableSpace E] 
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ?_
     (fun _ => zero_le) hbound
   simpa using ENNReal.Tendsto.const_mul (a := ‖v‖ₑ) hU (Or.inr eNorm_ne_top)
+
+
+/-- **Weak Fréchet derivatives pass to `Lᵖ(Ω)` limits.**  On an open `Ω` of finite measure, if
+each `uᵢ` has `Uᵢ` as a weak derivative on `Ω`, and `uᵢ → w` and `Uᵢ → W` in `Lᵖ(Ω)` for some
+`1 ≤ p`, then `W` is a weak derivative of `w` on `Ω`. -/
+theorem hasWeakFDerivOn_of_tendsto_eLpNorm [OpensMeasurableSpace E] [l.NeBot]
+    [IsFiniteMeasure (μ.restrict Ω)] {p : ℝ≥0∞} (hp : 1 ≤ p)
+    {u : ι → E → F} {U : ι → E → E →L[ℝ] F} {w : E → F} {W : E → E →L[ℝ] F}
+    (h : ∀ i, HasWeakFDerivOn μ Ω (u i) (U i))
+    (hu : Tendsto (fun i => eLpNorm (u i - w) p (μ.restrict Ω)) l (𝓝 0))
+    (hU : Tendsto (fun i => eLpNorm (U i - W) p (μ.restrict Ω)) l (𝓝 0)) :
+    HasWeakFDerivOn μ Ω w W := by
+  -- Some `uᵢ - w` and `Uᵢ - W` lie in `Lᵖ(Ω) ⊆ L¹(Ω)`, so `w` and `W` are locally integrable.
+  obtain ⟨i, hi, hi'⟩ := ((hu.eventually (gt_mem_nhds ENNReal.zero_lt_top)).and
+    (hU.eventually (gt_mem_nhds ENNReal.zero_lt_top))).exists
+  have hp0 : 0 < p := zero_lt_one.trans_le hp
+  have hw : MemLp (u i - w) p (μ.restrict Ω) := (memLp_iff_eLpNorm_of_pos hp0).2 hi
+  have hW : MemLp (U i - W) p (μ.restrict Ω) := (memLp_iff_eLpNorm_of_pos hp0).2 hi'
+  refine hasWeakFDerivOn_of_tendsto_lintegral_enorm_sub ?_ (fun v => ?_) h
+    (tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+      (MeasureTheory.tendsto_eLpNorm_one_of_tendsto_eLpNorm hp hu) (fun _ => zero_le)
+      fun _ => lintegral_eNorm_le_eLpNorm_one)
+    (tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+      (MeasureTheory.tendsto_eLpNorm_one_of_tendsto_eLpNorm hp hU) (fun _ => zero_le)
+      fun _ => lintegral_eNorm_le_eLpNorm_one)
+  · simpa using (h i).locallyIntegrableOn.sub
+      (IntegrableOn.locallyIntegrableOn (hw.integrable hp))
+  · convert ((h i).hasWeakLineDerivOn v).locallyIntegrableOn_deriv.sub
+      (IntegrableOn.locallyIntegrableOn ((hW.integrable hp).apply_continuousLinearMap v)) using 1
+    ext x
+    simp
 
 end TauCeti

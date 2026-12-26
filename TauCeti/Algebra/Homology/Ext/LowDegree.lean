@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.Ext.Basic
 public import TauCeti.LinearAlgebra.Exact
+import TauCeti.CategoryTheory.Limits.Shapes.Kernels
 
 /-!
 # Low-degree finiteness and the Ext dimension difference
@@ -19,6 +20,11 @@ In degrees zero and one, the dimension difference `dim Hom - dim Ext¹` is addit
 This is the algebraic input for the point-twist induction in analytic Riemann–Roch: Q is a
 skyscraper sheaf, its H⁰ is one-dimensional and its H¹ vanishes. It does not prove analytic
 cohomology finiteness; that argument must first establish finiteness for the structure sheaf.
+
+For the contravariant functor `Hom(-,Y)` the dimension is additive on the sequence when `Ext¹(Q,Y)`
+vanishes (`TauCeti.rank_hom_eq_add_of_ext_one_eq_zero`). This is an equality of cardinals and needs
+no finiteness. It gives the formula for `dim Hom(X,Y)` in terms of the factors of a finite flag of
+`X`.
 
 ## References
 
@@ -83,5 +89,17 @@ theorem finrank_ext_zero_sub_finrank_ext_one_add
   have hdimf₁ := f₁.finrank_range_add_finrank_ker
   rw [LinearMap.range_eq_top.2 hf₁, finrank_top] at hdimf₁
   omega
+
+/-- The dimension of `Hom(-, Y)` is additive on a short exact sequence whose third term has no
+first extensions by `Y`. -/
+theorem rank_hom_eq_add_of_ext_one_eq_zero {Y : C} (h : ∀ x : Ext.{w} S.X₃ Y 1, x = 0) :
+    Module.rank k (S.X₂ ⟶ Y) = Module.rank k (S.X₁ ⟶ Y) + Module.rank k (S.X₃ ⟶ Y) := by
+  have hex : Function.Exact (Linear.leftComp k Y S.g) (Linear.leftComp k Y S.f) :=
+    hS.gIsCokernel.exact_precomp Y
+  have hf : Function.Surjective (Linear.leftComp k Y S.f) := fun a => by
+    simpa only [Linear.leftComp_apply] using hS.exists_f_comp_eq_of_ext_eq_zero h a
+  rw [← LinearMap.rank_range_add_rank_ker (Linear.leftComp k Y S.f), rank_range_of_surjective _ hf,
+    hex.linearMap_ker_eq, rank_range_of_injective (Linear.leftComp k Y S.g)
+      ((epi_iff_forall_injective S.g).mp hS.epi_g Y)]
 
 end TauCeti

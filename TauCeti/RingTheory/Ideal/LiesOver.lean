@@ -56,8 +56,10 @@ modulo `Q` once the residue of `x` generates `C ⧸ Q` over `A ⧸ p`, and `Q` i
   prime.
 * `Ideal.prime_of_isMaximal_of_liesOver`: a maximal ideal over `(p)` of a ring integral over `ℤ`
   forces `p` to be prime.
+* `Ideal.mem_primesOver_of_map_le`: a prime ideal containing `p S` lies over the maximal ideal `p`.
 * `Ideal.Quotient.isScalarTower_quotient_of_liesOver`: `A ⧸ p → B ⧸ Q → C ⧸ P` is a tower of
   algebras.
+* `Ideal.le_of_liesOver_quotient`: an ideal of `R` below an ideal of `R ⧸ I` contains `I`.
 * `Ideal.liesOver_map_quotientMk`, `Ideal.liesOver_map_quotientMk_map`: lying over passes to
   quotients of `S`, and of both `R` and `S`.
 * `Ideal.map_quotientMk_mem_minimalPrimes_map`, `Ideal.map_quotientMk_map_mem_minimalPrimes_map`:
@@ -66,6 +68,7 @@ modulo `Q` once the residue of `x` generates `C ⧸ Q` over `A ⧸ p`, and `Q` i
 * `Ideal.exists_mem_adjoin_sub_mem`: `A[x]` meets every residue class modulo `Q` when the residue
   of `x` generates the residue extension.
 * `Ideal.le_map_comap_adjoin`: `Q = (g(x)) + p C` is extended from `Q ∩ A[x]`.
+* `Ideal.under_self`: the contraction of an ideal to its own ring is the ideal.
 * `Ideal.comap_inclusion_under`: pulling back `I.under B` along `Subalgebra.inclusion hAB` gives
   `I.under A`.
 -/
@@ -75,6 +78,11 @@ public section
 open Ideal
 
 namespace Ideal
+
+/-- The contraction of an ideal of `B` to `B` itself is the ideal. -/
+@[simp]
+theorem under_self {B : Type*} [CommSemiring B] (I : Ideal B) : I.under B = I := by
+  rw [under_def, Algebra.algebraMap_self, comap_id]
 
 /-- Pulling back the contraction `I.under B` to a smaller subalgebra `A ≤ B` recovers
 `I.under A`. -/
@@ -171,9 +179,20 @@ theorem Quotient.isScalarTower_quotient_of_liesOver {A B C : Type*} [CommRing A]
     rintro ⟨x⟩
     exact congrArg (Ideal.Quotient.mk P) (IsScalarTower.algebraMap_apply A B C x)
 
+/-- A prime ideal `P` containing the extension `p S` of a maximal ideal `p` lies over `p`. -/
+theorem mem_primesOver_of_map_le {R S : Type*} [CommSemiring R] [Semiring S] [Algebra R S]
+    {p : Ideal R} [p.IsMaximal] {P : Ideal S} [hP : P.IsPrime]
+    (hle : p.map (algebraMap R S) ≤ P) : P ∈ p.primesOver S :=
+  ⟨hP, ⟨IsMaximal.eq_of_le ‹_› (comap_ne_top _ hP.ne_top) (map_le_iff_le_comap.mp hle)⟩⟩
+
 section Quotient
 
 variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+
+/-- An ideal `p` of `R` lying under an ideal of `R ⧸ I` contains `I`. -/
+theorem le_of_liesOver_quotient {I p : Ideal R} (Q : Ideal (R ⧸ I)) [Q.LiesOver p] : I ≤ p := by
+  rw [over_def Q p, under_def, ← map_le_iff_le_comap, Quotient.algebraMap_eq, map_quotient_self]
+  exact bot_le
 
 /-- The image of an ideal `P` lying over `p` in the quotient by an ideal `K ≤ P` still lies over
 `p`. -/

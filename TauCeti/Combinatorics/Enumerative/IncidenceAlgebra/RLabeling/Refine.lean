@@ -8,8 +8,8 @@ module
 public import Mathlib.Order.Interval.Finset.Nat
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.RLabeling.Basic
 public import TauCeti.Order.Grade.FlagVector
-import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Finset
-import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Inversion
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Data.Finset.Max
 import TauCeti.Order.Chain
 import TauCeti.Order.Grade
 import TauCeti.Order.LTSeries
@@ -25,8 +25,8 @@ whose label word has shifted descent set `S`.
 The proof builds a bijection between chains of grade set `T` and maximal chains whose shifted
 descent set is contained in `T`, via `refineChain` (inserting the unique increasing saturated chain
 on each interval between consecutive nodes) and `restrictChain` (keeping the nodes of grades in
-`T`), giving `flagF_eq_sum_numChainsWithDescents`, and then applies Möbius inversion on the Boolean
-lattice (`IncidenceAlgebra.sum_Iic_eq_iff` and `Finset.mu_eq_neg_one_pow_card_sdiff`).
+`T`), giving `flagF_eq_sum_numChainsWithDescents`, and then inverts this relation over the subsets
+of `S` (`TauCeti.flagH_eq_of_forall_flagF_eq_sum`).
 
 See `TauCeti.Order.Grade.FlagVector` for flag vectors,
 `TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.RLabeling.Basic` for the R-labeling definitions,
@@ -49,7 +49,7 @@ public section
 
 namespace TauCeti
 
-open Finset IncidenceAlgebra
+open Finset
 
 namespace RLabeling
 
@@ -687,12 +687,12 @@ private theorem label_refineChain_le_of_notMem (hlab : IsRLabeling P lab) {C : F
 
 /-- The descent set (counted from `1`) of the label word of the refinement of `C` is contained in
 the grade set `T` of `C`. -/
-private theorem image_descentSet_refineSeries_subset (hlab : IsRLabeling P lab) {C : Finset P}
+private theorem descentSubset_refineSeries_subset (hlab : IsRLabeling P lab) {C : Finset P}
     (hC : IsChain (· ≤ ·) (C : Set P)) {T : Finset ℕ}
     (hT : T ⊆ Ioo 0 (grade ℕ (⊤ : P))) (hCT : C.image (grade ℕ) = T) :
-    (descentSet (chainLabels lab (refineSeries hlab hC hT hCT))).image (· + 1) ⊆ T := by
+    descentSubset (chainLabels lab (refineSeries hlab hC hT hCT)) ⊆ T := by
   intro a ha
-  obtain ⟨i, hi, rfl⟩ := mem_image.1 ha
+  obtain ⟨i, hi, rfl⟩ := mem_descentSubset.1 ha
   obtain ⟨h1, hlt⟩ := mem_descentSet.1 hi
   dsimp only [refineSeries] at h1
   have hmid : i + 1 ∈ anchors (grade ℕ (⊤ : P)) T := by
@@ -791,13 +791,13 @@ private theorem chainNode_restrictChain_anchor {T : Finset ℕ} (hT : T ⊆ Ioo 
 the labels of `c` weakly increase between positions whose upper end is not an anchor. -/
 private theorem label_le_of_descent_subset {T : Finset ℕ}
     {c : RelSeries {(a, b) : P × P | a ⋖ b}}
-    (hD : (descentSet (chainLabels lab c)).image (· + 1) ⊆ T) {k : ℕ}
+    (hD : descentSubset (chainLabels lab c) ⊆ T) {k : ℕ}
     (hk : k + 1 < c.length) (h : k + 1 ∉ anchors (grade ℕ (⊤ : P)) T) :
     chainLabels lab c ⟨k, by omega⟩ ≤ chainLabels lab c ⟨k + 1, hk⟩ := by
   by_contra hlt
   push Not at hlt
   have hd : k ∈ descentSet (chainLabels lab c) := mem_descentSet.2 ⟨by omega, hlt⟩
-  have : k + 1 ∈ T := hD (mem_image.2 ⟨k, hd, rfl⟩)
+  have : k + 1 ∈ T := hD (add_one_mem_descentSubset.2 hd)
   exact h (mem_anchors_of_mem this)
 
 /-- No anchor lies strictly between the anchors surrounding `k`, for `k ≤ n`. -/
@@ -812,7 +812,7 @@ private theorem notMem_anchors_of_between {n : ℕ} {T : Finset ℕ} {k a : ℕ}
 in `T` weakly increase. -/
 private theorem label_mono_of_descent_subset {T : Finset ℕ}
     {c : RelSeries {(a, b) : P × P | a ⋖ b}} (hc : IsMaxSeries c)
-    (hD : (descentSet (chainLabels lab c)).image (· + 1) ⊆ T) {k : ℕ}
+    (hD : descentSubset (chainLabels lab c) ⊆ T) {k : ℕ}
     (hk : k ≤ grade ℕ (⊤ : P)) {i j : ℕ} (hij : i ≤ j)
     (hlo : loAnchor (grade ℕ (⊤ : P)) T k ≤ i)
     (hj : j < hiAnchor (grade ℕ (⊤ : P)) T k) :
@@ -838,7 +838,7 @@ private theorem label_mono_of_descent_subset {T : Finset ℕ}
 shifted descent set contained in `T` agrees with the unique increasing chain of that interval. -/
 private theorem segment_eq_rChain (hlab : IsRLabeling P lab) {T : Finset ℕ}
     (hT : T ⊆ Ioo 0 (grade ℕ (⊤ : P))) {cc : RelSeries {(a, b) : P × P | a ⋖ b}}
-    (hc : IsMaxSeries cc) (hD : (descentSet (chainLabels lab cc)).image (· + 1) ⊆ T)
+    (hc : IsMaxSeries cc) (hD : descentSubset (chainLabels lab cc) ⊆ T)
     {k : ℕ} (hk : k ≤ grade ℕ (⊤ : P)) :
     (cc.take ⟨hiAnchor (grade ℕ (⊤ : P)) T k, by
         have := hiAnchor_le_right (grade ℕ (⊤ : P)) T hk
@@ -873,7 +873,7 @@ private theorem segment_eq_rChain (hlab : IsRLabeling P lab) {T : Finset ℕ}
 restriction to the grades in `T`. -/
 private theorem refineSeries_restrictChain (hlab : IsRLabeling P lab) {T : Finset ℕ}
     (hT : T ⊆ Ioo 0 (grade ℕ (⊤ : P))) {cc : RelSeries {(a, b) : P × P | a ⋖ b}}
-    (hc : IsMaxSeries cc) (hD : (descentSet (chainLabels lab cc)).image (· + 1) ⊆ T) :
+    (hc : IsMaxSeries cc) (hD : descentSubset (chainLabels lab cc) ⊆ T) :
     refineSeries hlab (isChain_restrictChain (T := T) cc) hT
       (image_grade_restrictChain hT hc) = cc := by
   refine RelSeries.ext hc.length_eq.symm (funext fun k => ?_)
@@ -947,16 +947,16 @@ private theorem isMaxSeries_refineSeries (hlab : IsRLabeling P lab) {C : Finset 
 open scoped Classical in
 /-- The flag f-vector `α(T)` counts the maximal chains whose shifted descent set is contained in
 `T`, for an R-labeling and `T ⊆ {1, …, n - 1}`. -/
-private theorem flagF_eq_card_image_descentSet_subset (hlab : IsRLabeling P lab) {T : Finset ℕ}
+private theorem flagF_eq_card_descentSubset_subset (hlab : IsRLabeling P lab) {T : Finset ℕ}
     (hT : T ⊆ Ioo 0 (grade ℕ (⊤ : P))) :
     flagF P T = Nat.card ({cc : RelSeries {(a, b) : P × P | a ⋖ b} | IsMaxSeries cc ∧
-      (descentSet (chainLabels lab cc)).image (· + 1) ⊆ T} : Set _) := by
+      descentSubset (chainLabels lab cc) ⊆ T} : Set _) := by
   rw [flagF_eq_natCard]
   refine Nat.card_congr ?_
   refine
     { toFun := fun C => ⟨refineSeries hlab C.property.1 hT C.property.2,
         isMaxSeries_refineSeries hlab C.property.1 hT C.property.2,
-        image_descentSet_refineSeries_subset hlab C.property.1 hT C.property.2⟩
+        descentSubset_refineSeries_subset hlab C.property.1 hT C.property.2⟩
       invFun := fun cc => ⟨restrictChain T cc.val, isChain_restrictChain cc.val,
         image_grade_restrictChain hT cc.property.1⟩
       left_inv := fun C => ?_
@@ -968,17 +968,17 @@ omit [GradeMinOrder ℕ P] in
 open scoped Classical in
 /-- Grouping the maximal chains whose shifted descent set is contained in `T` by that descent
 set. -/
-private theorem card_image_descentSet_subset_eq_sum_numChainsWithDescents [Finite P]
+private theorem card_descentSubset_subset_eq_sum_numChainsWithDescents [Finite P]
     (lab : P → P → ℤ) {T : Finset ℕ} :
     Nat.card ({cc : RelSeries {(a, b) : P × P | a ⋖ b} | IsMaxSeries cc ∧
-      (descentSet (chainLabels lab cc)).image (· + 1) ⊆ T} : Set _) =
+      descentSubset (chainLabels lab cc) ⊆ T} : Set _) =
       ∑ U ∈ T.powerset, numChainsWithDescents P lab U := by
   classical
   have : Fintype (RelSeries {(a, b) : P × P | a ⋖ b}) := Fintype.ofFinite _
   rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
   rw [card_eq_sum_card_fiberwise
     (f := fun cc : RelSeries {(a, b) : P × P | a ⋖ b} =>
-      (descentSet (chainLabels lab cc)).image (· + 1))
+      descentSubset (chainLabels lab cc))
     (t := T.powerset) ?_]
   · refine sum_congr rfl fun U hU => ?_
     rw [numChainsWithDescents_eq_natCard, Nat.card_eq_fintype_card, Fintype.card_subtype]
@@ -1010,8 +1010,8 @@ number of maximal chains with shifted descent set `U`. -/
 theorem flagF_eq_sum_numChainsWithDescents [Finite P] (hlab : IsRLabeling P lab) {T : Finset ℕ}
     (hT : T ⊆ Ioo 0 (grade ℕ (⊤ : P))) :
     (flagF P T : ℤ) = ∑ U ∈ T.powerset, (numChainsWithDescents P lab U : ℤ) := by
-  rw [flagF_eq_card_image_descentSet_subset hlab hT,
-    card_image_descentSet_subset_eq_sum_numChainsWithDescents lab]
+  rw [flagF_eq_card_descentSubset_subset hlab hT,
+    card_descentSubset_subset_eq_sum_numChainsWithDescents lab]
   simp only [Nat.cast_sum]
 
 end RLabelingResults
@@ -1025,25 +1025,9 @@ variable (P : Type*) [PartialOrder P] [Finite P] [BoundedOrder P] [GradeMinOrder
 word has (shifted) descent set `S`. -/
 theorem flagH_eq_numChainsWithDescents {lab : P → P → ℤ} (hlab : IsRLabeling P lab)
     {S : Finset ℕ} (hS : S ⊆ Ioo 0 (grade ℕ (⊤ : P))) :
-    flagH P S = numChainsWithDescents P lab S := by
-  classical
-  let f : Finset ℕ → ℤ := fun U =>
-    if U ⊆ S then (numChainsWithDescents P lab U : ℤ) else 0
-  let g : Finset ℕ → ℤ := fun T => ∑ U ∈ Iic T, f U
-  have hg : ∀ T ⊆ S, g T = flagF P T := fun T hT => by
-    rw [flagF_eq_sum_numChainsWithDescents hlab (hT.trans hS)]
-    simpa [g, f, Finset.Iic_eq_powerset] using
-      Finset.sum_congr rfl fun U hU => ite_eq_left ((mem_powerset.1 hU).trans hT)
-  have hinv := ((IncidenceAlgebra.sum_Iic_eq_iff f g).1 (fun _ => rfl) S).symm
-  rw [Finset.Iic_eq_powerset] at hinv
-  rw [flagH_def]
-  calc
-    ∑ T ∈ S.powerset, (-1 : ℤ) ^ (S \ T).card * (flagF P T : ℤ)
-      = ∑ T ∈ S.powerset, IncidenceAlgebra.mu ℤ T S * g T := by
-        refine Finset.sum_congr rfl fun T hT => ?_
-        rw [Finset.mu_eq_neg_one_pow_card_sdiff (mem_powerset.1 hT), hg T (mem_powerset.1 hT)]
-    _ = f S := hinv
-    _ = numChainsWithDescents P lab S := ite_eq_left Subset.rfl
+    flagH P S = numChainsWithDescents P lab S :=
+  flagH_eq_of_forall_flagF_eq_sum P _ fun _ hT =>
+    flagF_eq_sum_numChainsWithDescents hlab (hT.trans hS)
 
 end RLabelingTheorem
 

@@ -12,6 +12,7 @@ public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Lift.Orientation
 public import TauCeti.Topology.VectorBundle.SpinStructure.Basic
 
 import TauCeti.Topology.Covering.BundleMap
+import TauCeti.Topology.VectorBundle.OrthonormalFrame.Lift.Orientation.Continuous
 
 /-!
 # The orientation and double-cover geometry of a Spin structure
@@ -40,9 +41,9 @@ From this equivariance three structural consequences follow:
    orientation `s.fiberOrientation o x` of `E x`
    (`TauCeti.OrthonormalFrameLift.fiberOrientation_eq_map_frameAt`, proved for any lift of the
    orthonormal frame bundle), compatible with negation, equivalences, pullbacks
-   (`TauCeti.SpinStructure.fiberOrientation_pullback`) and transport along fibrewise isometries
-   (`TauCeti.SpinStructure.fiberOrientation_map`). When `E` is a vector bundle, the quotient
-   property of `π : P → X` descends `OrthonormalFrameBundle.toOrientationCover o ∘
+   (`TauCeti.OrthonormalFrameLift.fiberOrientation_pullback`) and transport along fibrewise
+   isometries (`TauCeti.SpinStructure.fiberOrientation_map`). When `E` is a vector bundle, the
+   quotient property of `π : P → X` descends `OrthonormalFrameBundle.toOrientationCover o ∘
    s.toFrame` to a bundle orientation `s.orientation o : TauCeti.VectorBundleOrientation F E
    (Fin n)`. In particular, any vector bundle admitting a Spin structure is orientable
    (`TauCeti.SpinStructure.nonempty_vectorBundleOrientation`).
@@ -74,7 +75,8 @@ From this equivariance three structural consequences follow:
 * `TauCeti.OrthonormalFrameLift.Equiv.eq_refl_or_eq_negOne`,
   `TauCeti.OrthonormalFrameLift.Equiv.eq_or_eq_negOne_trans`: classification of equivalences over a
   preconnected base.
-* `TauCeti.SpinStructure.fiberOrientation_pullback`, `TauCeti.SpinStructure.fiberOrientation_map`,
+* `TauCeti.OrthonormalFrameLift.fiberOrientation_pullback`,
+  `TauCeti.SpinStructure.fiberOrientation_map`,
   `TauCeti.SpinStructure.nonempty_vectorBundleOrientation`,
   `TauCeti.OrthonormalFrameLift.Equiv.orientation_eq`: orientability and functoriality of the
   induced orientation.
@@ -472,23 +474,6 @@ theorem map_frame_toFrame (s : SpinStructure F E n)
     VectorBundleOrientationCover.mk_eq_mk_iff] at h
   exact h
 
-/-- Pulling back a Spin structure along a continuous map pulls back its induced fibre
-orientations. -/
-@[simp]
-theorem fiberOrientation_pullback {Y : Type*} [TopologicalSpace Y] {K : Type*} [FunLike K Y X]
-    [ContinuousMapClass K Y X] (s : SpinStructure F E n) (f : K)
-    (o : Orientation ℝ (EuclideanSpace ℝ (Fin n)) (Fin n)) (y : Y) :
-    fiberOrientation (s.pullback f) o y = s.fiberOrientation o (f y) := by
-  obtain ⟨p⟩ := s.nonempty_P (f y)
-  obtain ⟨φ₁, hfr⟩ := s.exists_toFrame_eq_mk ⟨f y, p⟩
-  have h₁ := toOrientationCover_toFrame (s.pullback f) o ⟨y, p⟩
-  rw [s.toFrame_pullback_mk f y p hfr, OrthonormalFrameBundle.toOrientationCover_eq_mk,
-    VectorBundleOrientationCover.mk_eq_mk_iff] at h₁
-  have h₂ := s.toOrientationCover_toFrame o ⟨f y, p⟩
-  rw [hfr, OrthonormalFrameBundle.toOrientationCover_eq_mk,
-    VectorBundleOrientationCover.mk_eq_mk_iff] at h₂
-  exact h₁.symm.trans h₂
-
 /-- Transporting a Spin structure along fibrewise isometries `Φ x : E x ≃ₗᵢ[ℝ] E' x` transports
 its induced fibre orientations along `Φ`. -/
 @[simp]
@@ -527,21 +512,18 @@ variable {X : Type*} [TopologicalSpace X]
 
 /-- The **orientation of a vector bundle induced by a Spin structure** `s` and a model orientation
 `o` of `EuclideanSpace ℝ (Fin n)`: at each base point `x`, every point of `s.P x` transports `o`
-along its orthonormal frame to the orientation `s.fiberOrientation o x` of `E x`. -/
+along its orthonormal frame to the orientation `s.fiberOrientation o x` of `E x`. This is the
+case of the action of `Spin(n)` in `TauCeti.OrthonormalFrameLift.orientation`. -/
 def orientation (s : SpinStructure F E n)
     (o : Orientation ℝ (EuclideanSpace ℝ (Fin n)) (Fin n)) :
     VectorBundleOrientation F E (Fin n) :=
-  VectorBundleOrientation.ofContinuous (s.fiberOrientation o) <| by
-    rw [(FiberBundle.isQuotientMap_proj
-      (F := realCliffordSpinGroupZero n) (E := s.P)).continuous_iff]
-    exact ((OrthonormalFrameBundle.continuous_toOrientationCover Fact.out o).comp
-      s.continuous_toFrame).congr fun p ↦ s.toOrientationCover_toFrame o p
+  OrthonormalFrameLift.orientation s det_spinToSpecialOrthogonal_pos o
 
 @[simp]
 theorem orientation_apply (s : SpinStructure F E n)
     (o : Orientation ℝ (EuclideanSpace ℝ (Fin n)) (Fin n)) (x : X) :
-    s.orientation o x = s.fiberOrientation o x := by
-  rw [orientation, VectorBundleOrientation.coe_ofContinuous]
+    s.orientation o x = s.fiberOrientation o x :=
+  OrthonormalFrameLift.orientation_apply s det_spinToSpecialOrthogonal_pos o x
 
 /-- Every frame in the image of `s.toFrame` is positively oriented for `s.orientation o`. -/
 theorem toFrame_mem_orientedFrames (s : SpinStructure F E n)
@@ -587,7 +569,8 @@ the fibre orientation of the pulled-back Spin structure `s.pullback f`. -/
 theorem pullback_orientation_apply {Y : Type*} [TopologicalSpace Y] (s : SpinStructure F E n)
     (f : C(Y, X)) (o : Orientation ℝ (EuclideanSpace ℝ (Fin n)) (Fin n)) (y : Y) :
     (s.orientation o).pullback f y = fiberOrientation (s.pullback f) o y := by
-  rw [VectorBundleOrientation.pullback_apply, s.orientation_apply, s.fiberOrientation_pullback]
+  rw [VectorBundleOrientation.pullback_apply, s.orientation_apply,
+    OrthonormalFrameLift.fiberOrientation_pullback s det_spinToSpecialOrthogonal_pos]
 
 /-- Transporting a Spin structure along fibrewise isometries of vector bundles transports its
 induced bundle orientation along them. -/

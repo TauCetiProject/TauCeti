@@ -115,7 +115,7 @@ theorem sum_filter_mul_prod_pow_div_eq_zero_of_relIndex_eq
     {s : Finset (ι → ℕ)} {c : (ι → ℕ) → K} (hsum : ∑ e ∈ s, c e • ∏ j, β j ^ e j = 0)
     (r : ι → Fin q) :
     ∑ e ∈ s with ∀ j, e j % q = r j, c e * ∏ j, (α j : K) ^ (e j / q) = 0 :=
-  sum_filter_mul_prod_pow_div_eq_zero (NeZero.ne q) (fun j ↦ (hβ j).symm)
+  sum_filter_mul_prod_pow_div_eq_zero (fun j ↦ (hβ j).symm)
     (linearIndependent_prod_pow_of_relIndex_eq hβ hidx) hsum r
 
 end TauCeti

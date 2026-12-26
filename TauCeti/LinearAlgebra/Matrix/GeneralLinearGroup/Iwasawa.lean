@@ -40,7 +40,7 @@ The three factors are the subgroups `unitarySubgroup (GL (Fin n) 𝕜)`,
 `Matrix.GeneralLinearGroup.map (algebraMap ℝ 𝕜)`; for `𝕜 = ℝ` this map is the identity. The
 homeomorphism `TauCeti.iwasawaHomeomorph 𝕜 n : K × A × N ≃ₜ GL n 𝕜` is given by multiplication. The
 statement here is topological; the real smooth diffeomorphism is supplied in
-`TauCeti/Geometry/Lie/Iwasawa.lean`.
+`TauCeti/Geometry/Lie/Iwasawa/Basic.lean`.
 
 ## The construction
 

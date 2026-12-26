@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Submersion.EhresmannConnection.Basic
 import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
+import Mathlib.Geometry.Manifold.VectorBundle.LocalFrame
 import TauCeti.Geometry.Manifold.ContMDiff.ContinuousLinearEquiv
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
 
@@ -35,6 +36,12 @@ basis of `D y` and `df_y` maps `D y` isomorphically onto `T_(f y) B`. Solving
 `∑ i, c i • u_i y = X (f y)` by the inverse of this family, which is `C^n` as inversion of linear
 isomorphisms is smooth, gives `C^n` coefficients with `X^h y = ∑ i, c_i y • Y_i y`.
 
+Differentiability needs less: along a `C¹` connection on a map `C²` at `x`, the lift of a field
+differentiable at `f x` is differentiable at `x`
+(`TauCeti.IsEhresmannConnection.mdifferentiableAt_horizontalLiftField`). Expanding `X` in a local
+frame of the tangent bundle of `B` writes `X^h` as a combination of the `C¹` lifts of the frame
+fields, with coefficients differentiable at `x`.
+
 Horizontal lifts of vector fields are the infinitesimal form of the transport of the fibres of
 `f` by a connection: over a proper submersion, the flows of the lifts move fibres onto fibres
 (`TauCeti.Geometry.Manifold.Submersion.EhresmannConnection.Flow`).
@@ -52,6 +59,8 @@ Horizontal lifts of vector fields are the infinitesimal form of the transport of
 * `TauCeti.IsEhresmannConnection.contMDiffAt_horizontalLiftField`,
   `TauCeti.IsEhresmannConnection.contMDiff_horizontalLiftField`: the lift of a `C^n` field
   along a `C^n` connection on a `C^(n+1)` map is `C^n`.
+* `TauCeti.IsEhresmannConnection.mdifferentiableAt_horizontalLiftField`: the lift of a field
+  differentiable at `f x`, along a `C¹` connection on a map `C²` at `x`, is differentiable at `x`.
 
 ## References
 
@@ -109,6 +118,14 @@ theorem eq_horizontalLiftField_iff {X : Π b : B, TangentSpace J b} {Y : Π x : 
   · rintro rfl x
     exact ⟨hD.horizontalLiftField_mem X x, hD.mfderiv_horizontalLiftField X x⟩
   · exact congrArg Subtype.val ((hD.eq_horizontalLift_iff (w := ⟨Y x, (h x).1⟩)).2 (h x).2)
+
+/-- Lowering the regularity certificate does not change the horizontal lift of a field. -/
+theorem horizontalLiftField_of_le {m : ℕ∞ω} (hmn : m ≤ n)
+    (X : Π b : B, TangentSpace J b) :
+    (hD.of_le hmn).horizontalLiftField X = hD.horizontalLiftField X :=
+  hD.eq_horizontalLiftField_iff.2 fun x ↦
+    ⟨(hD.of_le hmn).horizontalLiftField_mem X x,
+      (hD.of_le hmn).mfderiv_horizontalLiftField X x⟩
 
 @[simp]
 theorem horizontalLiftField_zero : hD.horizontalLiftField (0 : Π b : B, TangentSpace J b) = 0 := by
@@ -250,5 +267,42 @@ theorem contMDiff_horizontalLiftField {m : ℕ∞ω} {X : Π b : B, TangentSpace
   hD.contMDiffAt_horizontalLiftField (hf x) hnm (hX (f x))
 
 end Regularity
+
+section Differentiability
+
+variable [CompleteSpace 𝕜] [IsManifold J 2 B]
+
+/-- **Differentiability of horizontal lifts.** Along a connection of class at least `C¹` on a map
+`C²` at `x`, the horizontal lift of a vector field differentiable at `f x` is differentiable
+at `x`. -/
+theorem mdifferentiableAt_horizontalLiftField {x : P} {X : Π b : B, TangentSpace J b}
+    (hf : ContMDiffAt I J 2 f x) (hn : 1 ≤ n) (hX : MDiffAt (T% X) (f x)) :
+    MDiffAt (T% (hD.horizontalLiftField X)) x := by
+  have := hD.finiteDimensional_model x
+  have : IsManifold J 1 B := .of_le (by norm_num : (1 : ℕ∞ω) ≤ 2)
+  have : IsManifold J (1 + 1) B := by rw [one_add_one_eq_two]; infer_instance
+  have : ContMDiffVectorBundle 1 F (TangentSpace J : B → Type _) J :=
+    TangentBundle.contMDiffVectorBundle
+  -- Expand `X` near `f x` in the local frame induced by a trivialization `e`.
+  set e := trivializationAt F (TangentSpace J) (f x)
+  have hx : f x ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' (f x)
+  let b := Module.Basis.ofVectorSpace 𝕜 F
+  have hs (i) : CMDiffAt 1 (T% (hD.horizontalLiftField (e.localFrame b i))) x := by
+    have := (hD.of_le hn).contMDiffAt_horizontalLiftField hf (by norm_num)
+      (contMDiffAt_localFrame_of_mem 1 e b i hx)
+    rwa [hD.horizontalLiftField_of_le hn] at this
+  have hc (i) : MDiffAt (LinearMap.piApply (e.localFrameCoeff J b i) X) (f x) :=
+    mdifferentiableAt_localFrameCoeff b hx hX i
+  have hsum : MDiffAt (T% (fun y ↦ ∑ i, LinearMap.piApply (e.localFrameCoeff J b i) X (f y) •
+      hD.horizontalLiftField (e.localFrame b i) y)) x :=
+    MDifferentiableAt.sum_section fun i _ ↦
+      ((hc i).comp x (hD.mdifferentiable x)).smul_section ((hs i).mdifferentiableAt one_ne_zero)
+  refine hsum.congr_of_eventuallyEq ?_
+  filter_upwards [hf.continuousAt.preimage_mem_nhds (e.open_baseSet.mem_nhds hx)] with y hy
+  simp only [horizontalLiftField_apply]
+  rw [e.eq_sum_localFrameCoeff_smul (I := J) (s := X) (b := b) hy]
+  simp [map_sum, map_smul]
+
+end Differentiability
 
 end TauCeti.IsEhresmannConnection

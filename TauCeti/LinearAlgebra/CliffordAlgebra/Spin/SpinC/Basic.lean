@@ -98,6 +98,8 @@ Taubes's identification `conj (s_ω ⊗ E) ≃ s_ω ⊗ (K ⊗ E⁻¹)` at the l
   `QuadraticMap.Isometry.toSpecialOrthogonal_spinCGroupMap_apply`: the induced map preserves the
   determinant character, and its rotations extend the rotations of the source along `f`;
   `QuadraticMap.Isometry.spinCGroupMap_chargeConj`: it commutes with charge conjugation.
+* `QuadraticMap.IsometryEquiv.toSpecialOrthogonal_spinCGroupMap`: the rotation homomorphism is
+  natural under isometric equivalences.
 
 ## References
 
@@ -719,3 +721,25 @@ theorem spinCGroupMap_chargeConj (x : spinCGroup Q hQ) :
   simp
 
 end QuadraticMap.Isometry
+
+namespace QuadraticMap.IsometryEquiv
+
+open CliffordAlgebra
+
+variable {M N : Type*} [AddCommGroup M] [Module ℝ M] [AddCommGroup N] [Module ℝ N]
+  {Q : QuadraticForm ℝ M} {P : QuadraticForm ℝ N}
+
+/-- **The rotation homomorphism `Spinᶜ(Q) → SO(Q)` is natural under isometric equivalences** `e` of
+quadratic forms: the rotation of the image of `x` in `Spinᶜ(P)` is the rotation of `x` transported
+along `e`. -/
+@[simp]
+theorem toSpecialOrthogonal_spinCGroupMap (e : Q.IsometryEquiv P) (hQ : Q ≠ 0) (hP : P ≠ 0)
+    (x : spinCGroup Q hQ) :
+    spinCGroup.toSpecialOrthogonal P hP (e.toIsometry.spinCGroupMap hQ hP x) =
+      e.specialOrthogonalGroupCongr (spinCGroup.toSpecialOrthogonal Q hQ x) := by
+  obtain ⟨p, rfl⟩ := spinCGroup.mk_surjective Q hQ x
+  rw [Isometry.spinCGroupMap_mk, spinCGroup.toSpecialOrthogonal_mk,
+    spinCGroup.toSpecialOrthogonal_mk, specialOrthogonalGroupCongr_spinToSpecialOrthogonal,
+    spinGroupEquiv_apply]
+
+end QuadraticMap.IsometryEquiv

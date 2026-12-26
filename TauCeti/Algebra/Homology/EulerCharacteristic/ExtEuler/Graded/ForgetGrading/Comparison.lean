@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.FiveLemma
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughProjectives
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Map
-public import Mathlib.Algebra.Category.ModuleCat.Projective
 public import TauCeti.Algebra.Category.GradedModuleCat.Projective
 public import TauCeti.Algebra.DirectSum.Exact
 public import TauCeti.Algebra.Homology.EulerCharacteristic.ExtEuler.Graded.ForgetGrading.Basic
@@ -59,6 +58,8 @@ to the ordinary Ext-Euler characteristic.
   connecting-map compatibilities for the whole direct-sum comparison.
 * `TauCeti.GradedModuleCat.gradedExtForget_zero`: in degree zero the comparison is the
   homogeneous decomposition of module maps.
+* `TauCeti.GradedModuleCat.gradedExtForget_bijective_of_shortExact`: dimension shifting for the
+  bijectivity of the comparison, along a short exact sequence with projective middle term.
 * `TauCeti.GradedModuleCat.gradedExtForget_bijective`: the comparison is bijective for a finitely
   generated source over a left Noetherian graded algebra.
 * `TauCeti.GradedModuleCat.isGradedExtComparison_toModuleCat`: such a pair of graded modules is a
@@ -199,7 +200,7 @@ theorem gradedExtForget_zero (X Y : GradedModuleCat.{uA} 𝒜) [GradedAlgebra �
   simp only [DirectSum.lof_eq_of, LinearMap.coe_comp, Function.comp_apply,
       LinearEquiv.coe_toLinearMap,
     gradedExtZeroForgetEquiv_of, gradedExtForget_of, Ext.mapExactFunctor_mk₀, Ext.mk₀_comp_mk₀,
-    hf, homShiftPowEquiv_apply]
+    gradedExtZeroEquivHom_apply, hf]
   congr 1
   ext y
   rw [ModuleCat.hom_comp, LinearMap.comp_apply, shiftPowCompToModuleCatIso_hom_app_hom]
@@ -264,6 +265,54 @@ theorem gradedExtForget_comp_lmap_postcomp_extClass {S : ShortComplex (GradedMod
     coe_postcompOfLinear]
   exact gradedExtForgetComponent_comp_extClass hS X rfl x
 
+/-- **Dimension shifting for the comparison.** Let `0 → X₁ → X₂ → X₃ → 0` be a short exact sequence
+of graded modules with `X₂` projective. If the comparison in degree `n` is bijective for `X₁` and
+surjective for `X₂`, then the comparison in degree `n + 1` is bijective for `X₃`. -/
+theorem gradedExtForget_bijective_of_shortExact [DirectSum.Decomposition 𝒜]
+    {S : ShortComplex (GradedModuleCat.{uA} 𝒜)} (hS : S.ShortExact) [Module.Projective A S.X₂]
+    (Y : GradedModuleCat.{uA} 𝒜) (n : ℕ)
+    (h₁ : Function.Bijective (gradedExtForget.{w, w'} 𝒜 S.X₁ Y n))
+    (h₂ : Function.Surjective (gradedExtForget.{w, w'} 𝒜 S.X₂ Y n)) :
+    Function.Bijective (gradedExtForget.{w, w'} 𝒜 S.X₃ Y (n + 1)) := by
+  -- By definition `(S.map toModuleCat).X₂` is `toModuleCat.obj S.X₂`; instance search does not see
+  -- this.
+  have : Projective (S.map toModuleCat).X₂ :=
+    inferInstanceAs (Projective (toModuleCat.obj S.X₂))
+  have hS' := hS.map_of_exact toModuleCat
+  refine LinearMap.bijective_of_surjective_of_bijective_of_right_exact
+    (DirectSum.lmap fun j ↦ (Ext.mk₀ S.f).precompOfLinear k
+      (((shift 𝒜) ^ j).functor.obj Y) (zero_add n))
+    (DirectSum.lmap fun j ↦ hS.extClass.precompOfLinear k
+      (((shift 𝒜) ^ j).functor.obj Y) (add_comm 1 n))
+    ((Ext.mk₀ (toModuleCat.map S.f)).precompOfLinear k _ (zero_add n))
+    (hS'.extClass.precompOfLinear k _ (add_comm 1 n))
+    (gradedExtForget 𝒜 S.X₂ Y n) (gradedExtForget 𝒜 S.X₁ Y n)
+    (gradedExtForget 𝒜 S.X₃ Y (n + 1))
+    (gradedExtForget_comp_lmap_precomp_mk₀ S.f n).symm
+    (gradedExtForget_comp_lmap_precomp_extClass hS Y n).symm
+    (DirectSum.exact_lmap_iff.mpr fun j ↦ exact_precompOfLinear₁ k hS _ n (n + 1) (add_comm 1 n))
+    (exact_precompOfLinear₁ k hS' _ n (n + 1) (add_comm 1 n))
+    h₂ h₁
+    ((DirectSum.lmap_surjective _).2 fun j x₃ ↦
+      Ext.contravariant_sequence_exact₃ hS _ x₃
+        (Ext.subsingleton_of_projective _ _ _ |>.elim _ _) (add_comm 1 n))
+    (fun x₃ ↦ Ext.contravariant_sequence_exact₃ hS' _ x₃
+        (Ext.subsingleton_of_projective _ _ _ |>.elim _ _) (add_comm 1 n))
+
+/-- The comparison is bijective in every degree for a finitely generated projective source. -/
+theorem gradedExtForget_bijective_of_projective [GradedAlgebra 𝒜] (P Y : GradedModuleCat.{uA} 𝒜)
+    [Module.Finite A P] [Module.Projective A P] (n : ℕ) :
+    Function.Bijective (gradedExtForget.{w, w'} 𝒜 P Y n) := by
+  cases n with
+  | zero =>
+    rw [gradedExtForget_zero]
+    exact (gradedExtZeroForgetEquiv 𝒜 P Y).bijective
+  | succ n =>
+    have (j : ℤ) : Subsingleton (GradedExt.{w} (shift 𝒜) P Y (n + 1) j) :=
+      Ext.subsingleton_of_projective _ _ _
+    have := Ext.subsingleton_of_projective.{w'} (toModuleCat.obj P) (toModuleCat.obj Y) n
+    exact ⟨Function.injective_of_subsingleton _, Function.surjective_to_subsingleton _⟩
+
 /-- **Graded and ungraded `Ext` agree after summing over internal degrees.** Over a left
 Noetherian graded algebra, for a finitely generated graded module `X` and any graded module `Y`,
 the comparison `⨁ⱼ Extⁿ(X, Y{j}) → Extⁿ(X, Y)` forgetting the grading is bijective in every
@@ -283,32 +332,7 @@ theorem gradedExtForget_bijective [GradedAlgebra 𝒜] [IsNoetherianRing A]
     let S := ShortComplex.mk (kernelι π) π (kernelι_comp π)
     have hS : S.ShortExact := shortExact_kernelι π hπ
     have : Module.Projective A (free 𝒜 d) := inferInstanceAs (Module.Projective A (⨁ _ : I, A))
-    have : Projective S.X₂ := projective_of_module_projective _
-    have : Projective (S.map toModuleCat).X₂ :=
-      have : Module.Projective A (S.map toModuleCat).X₂ := ‹Module.Projective A (free 𝒜 d)›
-      ModuleCat.projective_of_categoryTheory_projective _
-    have hS' := hS.map_of_exact toModuleCat
-    refine LinearMap.bijective_of_surjective_of_bijective_of_right_exact
-      (DirectSum.lmap fun j ↦ (Ext.mk₀ S.f).precompOfLinear k
-        (((shift 𝒜) ^ j).functor.obj Y) (zero_add n))
-      (DirectSum.lmap fun j ↦ hS.extClass.precompOfLinear k
-        (((shift 𝒜) ^ j).functor.obj Y) (add_comm 1 n))
-      ((Ext.mk₀ (toModuleCat.map S.f)).precompOfLinear k _ (zero_add n))
-      (hS'.extClass.precompOfLinear k _ (add_comm 1 n))
-      (gradedExtForget 𝒜 S.X₂ Y n) (gradedExtForget 𝒜 S.X₁ Y n)
-      (gradedExtForget 𝒜 S.X₃ Y (n + 1))
-      (gradedExtForget_comp_lmap_precomp_mk₀ S.f n).symm
-      (gradedExtForget_comp_lmap_precomp_extClass hS Y n).symm
-      (DirectSum.exact_lmap_iff.mpr fun j ↦ (ShortComplex.ab_exact_iff_function_exact _).1
-        (Ext.contravariant_sequence_exact₁' hS _ n (n + 1) (add_comm 1 n)))
-      ((ShortComplex.ab_exact_iff_function_exact _).1
-        (Ext.contravariant_sequence_exact₁' hS' _ n (n + 1) (add_comm 1 n)))
-      (ih S.X₂).2 (ih S.X₁)
-      ((DirectSum.lmap_surjective _).2 fun j x₃ ↦
-        Ext.contravariant_sequence_exact₃ hS _ x₃
-          (Ext.subsingleton_of_projective _ _ _ |>.elim _ _) (add_comm 1 n))
-      (fun x₃ ↦ Ext.contravariant_sequence_exact₃ hS' _ x₃
-          (Ext.subsingleton_of_projective _ _ _ |>.elim _ _) (add_comm 1 n))
+    exact gradedExtForget_bijective_of_shortExact hS Y n (ih S.X₁) (ih S.X₂).2
 
 /-- **The natural comparison of graded and ungraded `Ext`**, as a linear equivalence: over a
 left Noetherian graded algebra, for a finitely generated graded module `X`, the direct sum over

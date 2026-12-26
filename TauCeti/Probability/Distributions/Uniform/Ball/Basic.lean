@@ -234,9 +234,9 @@ theorem map_const_add_uniformBallMeasure (a c : E) (r : ℝ) :
   have hpre : (a + ·) ⁻¹' ball (a + c) r = ball c r := by
     ext x
     simp [dist_eq_norm]
-  rw [uniformBallMeasure_of_ne_zero hr, uniformBallMeasure_of_ne_zero hr, ← hpre]
-  exact map_cond_preimage (measurable_const_add a) one_ne_zero ENNReal.one_ne_top
-    (fun A _ ↦ by rw [one_mul, measure_preimage_add]) measurableSet_ball
+  rw [uniformBallMeasure_of_ne_zero hr, uniformBallMeasure_of_ne_zero hr, ← hpre,
+    map_cond_preimage (measurable_const_add a).aemeasurable measurableSet_ball.nullMeasurableSet,
+    map_add_left_eq_self]
 
 /-- The uniform law on a ball is the translate by the center of the uniform law on the ball of
 the same radius centered at the origin. -/
@@ -254,9 +254,9 @@ theorem map_const_smul_uniformBallMeasure {s : ℝ} (hs : s ≠ 0) (c : E) (r : 
     ext x
     simp [dist_eq_norm, ← smul_sub, norm_smul, abs_pos.2 hs]
   rw [uniformBallMeasure_of_ne_zero hr,
-    uniformBallMeasure_of_ne_zero (mul_ne_zero (abs_ne_zero.2 hs) hr), ← hpre]
-  refine map_cond_preimage (measurable_const_smul s) ?_ ENNReal.ofReal_ne_top
-    (fun A _ ↦ Measure.addHaar_preimage_smul volume hs A) measurableSet_ball
+    uniformBallMeasure_of_ne_zero (mul_ne_zero (abs_ne_zero.2 hs) hr), ← hpre,
+    map_cond_preimage (measurable_const_smul s).aemeasurable measurableSet_ball.nullMeasurableSet,
+    Measure.map_addHaar_smul volume hs, cond_smul _ ENNReal.ofReal_ne_top]
   exact (ENNReal.ofReal_pos.2 (abs_pos.2 (inv_ne_zero (pow_ne_zero _ hs)))).ne'
 
 /-- Every uniform ball law of nonnegative radius is an affine image of the centered unit-ball
@@ -293,10 +293,9 @@ theorem map_uniformBallMeasure (f : E ≃ₗᵢ[ℝ] F) (c : E) (r : ℝ) :
   · simp [Measure.map_dirac' f.continuous.measurable]
   have hpre : f ⁻¹' ball (f c) r = ball c r := by
     rw [f.preimage_ball, f.symm_apply_apply]
-  rw [uniformBallMeasure_of_ne_zero hr, uniformBallMeasure_of_ne_zero hr, ← hpre]
-  exact map_cond_preimage f.continuous.measurable one_ne_zero ENNReal.one_ne_top
-    (fun A hA ↦ by rw [one_mul, f.measurePreserving.measure_preimage hA.nullMeasurableSet])
-    measurableSet_ball
+  rw [uniformBallMeasure_of_ne_zero hr, uniformBallMeasure_of_ne_zero hr, ← hpre,
+    map_cond_preimage f.continuous.measurable.aemeasurable measurableSet_ball.nullMeasurableSet,
+    f.measurePreserving.map_eq]
 
 end LinearIsometryEquiv
 

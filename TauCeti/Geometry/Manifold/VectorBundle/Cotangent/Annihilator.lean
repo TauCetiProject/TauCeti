@@ -10,7 +10,7 @@ public import Mathlib.Geometry.Manifold.VectorBundle.Hom
 public import TauCeti.Geometry.Manifold.Distribution.VectorBundle
 public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.ZeroSection
-import TauCeti.Analysis.LocallyConvex.Polar
+import TauCeti.Analysis.LocallyConvex.Polar.Basic
 import TauCeti.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Geometry.Manifold.ContMDiff.QuotientRange
 import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.SmulRight

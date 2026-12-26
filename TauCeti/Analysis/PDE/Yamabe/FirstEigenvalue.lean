@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Yamabe.Subcritical
+public import TauCeti.Geometry.Manifold.Riemannian.PositiveScalarCurvature.Basic
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import TauCeti.Geometry.Manifold.Riemannian.MaximumPrinciple.Strong.Elliptic
 import TauCeti.Geometry.Manifold.Riemannian.Schrodinger.GroundState
@@ -66,6 +67,14 @@ properties of `λ₁(L_g)`:
   identically (`pos_of_conformalLaplacian_nonneg`). If `t` is the least value of `u / φ` and
   `t < 0`, then `u - t φ ≥ 0` vanishes somewhere while `L_g (u - t φ) > 0`, which the strong
   maximum principle `TauCeti.Manifold.pos_of_laplaceBeltrami_le_mul` excludes.
+* **The positive case of the Yamabe trichotomy.** On a connected closed manifold of dimension
+  `n > 2`, the Yamabe invariant `Y(M, [g])` of a smooth metric `g` is positive if and only if
+  `[g]` contains a metric of positive scalar curvature
+  (`sInf_weakYamabeQuotient_pos_iff_exists_mem_conformalClass_hasPositiveScalarCurvature`); the
+  implication from positive scalar curvature needs only `M` nonempty
+  (`sInf_weakYamabeQuotient_pos_of_exists_mem_conformalClass_hasPositiveScalarCurvature`). If
+  `Y(M, [g]) > 0`, then `λ₁ > 0`, and for the positive first eigenfunction `φ` the metric
+  `φ ^ (4 / (n - 2)) g` has scalar curvature `λ₁ φ ^ (-4 / (n - 2)) > 0`.
 
 ## References
 
@@ -498,5 +507,77 @@ theorem pos_of_conformalLaplacian_nonneg [ConnectedSpace M] (hn : 2 < finrank �
     ((CovariantDerivative.leviCivitaConnection I M).continuous_scalarCurvature.div_const _) hnonneg
     (fun y ↦ laplaceBeltrami_le_of_conformalLaplacian_nonneg hn (hLu y))
     ((hnonneg p).lt_of_ne' hp) x
+
+end TauCeti.Yamabe
+
+namespace TauCeti.Yamabe
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [CompactSpace M]
+  [IsManifold I ∞ M]
+
+/-! ### Positive Yamabe invariant and positive scalar curvature
+
+Here the metric `g` is an ordinary (implicit) argument rather than a `RiemannianBundle` instance,
+acting through the copy `TauCeti.WithMetric g` of `M`, so no Riemannian metric instance is fixed
+on `M` itself. -/
+
+/-- **A positive scalar curvature metric in the conformal class makes the Yamabe invariant
+positive.** On a nonempty closed manifold of dimension `n > 2`, if the conformal class of a smooth
+metric `g` contains a metric of positive scalar curvature, then `Y(M, [g]) > 0`. -/
+theorem sInf_weakYamabeQuotient_pos_of_exists_mem_conformalClass_hasPositiveScalarCurvature
+    [Nonempty M] (hn : 2 < finrank ℝ E)
+    {g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x)}
+    (h : ∃ g' ∈ g.conformalClass, g'.HasPositiveScalarCurvature) :
+    0 < sInf (weakYamabeQuotient I '' {w : SobolevH1 I (WithMetric g) | w ≠ 0}) := by
+  let _ : MeasurableSpace M := borel M
+  have _ : BorelSpace M := ⟨rfl⟩
+  obtain ⟨g', hg', hS⟩ := h
+  let _ : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g'.toRiemannianMetric⟩
+  let _ : IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x) :=
+    instIsContMDiffRiemannianBundle g'
+  let _ : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+    instIsContinuousRiemannianBundle g'.toContinuousRiemannianMetric
+  rw [← sInf_weakYamabeQuotient_eq_of_mem_conformalClass (by omega) hg',
+    sInf_weakYamabeQuotient_eq_of_riemannianIsometry (WithMetric.riemannianIsometry g')]
+  exact sInf_weakYamabeQuotient_pos_of_scalarCurvature_pos hn fun x ↦ by
+    rw [← g'.scalarCurvature_def x]
+    exact (ContMDiffRiemannianMetric.hasPositiveScalarCurvature_iff g').1 hS x
+
+/-- **The positive case of the Yamabe trichotomy.** On a connected closed manifold of dimension
+`n > 2`, the Yamabe invariant `Y(M, [g])` of a smooth metric `g` is positive if and only if the
+conformal class of `g` contains a metric of positive scalar curvature. -/
+theorem sInf_weakYamabeQuotient_pos_iff_exists_mem_conformalClass_hasPositiveScalarCurvature
+    [ConnectedSpace M] (hn : 2 < finrank ℝ E)
+    {g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x)} :
+    0 < sInf (weakYamabeQuotient I '' {w : SobolevH1 I (WithMetric g) | w ≠ 0}) ↔
+      ∃ g' ∈ g.conformalClass, g'.HasPositiveScalarCurvature := by
+  let _ : MeasurableSpace M := borel M
+  have _ : BorelSpace M := ⟨rfl⟩
+  constructor
+  · intro hY
+    -- Install `g` on `M`, where the Yamabe invariant is the one of `WithMetric g`.
+    let _ : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
+    let _ : IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x) :=
+      instIsContMDiffRiemannianBundle g
+    let _ : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+      instIsContinuousRiemannianBundle g.toContinuousRiemannianMetric
+    rw [sInf_weakYamabeQuotient_eq_of_riemannianIsometry (WithMetric.riemannianIsometry g)] at hY
+    -- The first eigenvalue of `L_g` has the sign of the Yamabe invariant.
+    have hlam : 0 < firstEigenvalue I M := by
+      have hsign := sign_sInf_weakYamabeQuotient_eq (I := I) (M := M) hn
+      rw [sign_pos hY] at hsign
+      exact sign_eq_one_iff.1 hsign.symm
+    obtain ⟨φ, hφ_pos, hφ, -⟩ := exists_pos_conformalLaplacian_eq_firstEigenvalue_mul (I := I)
+      (M := M) hn
+    let p := 4 / ((finrank ℝ E : ℝ) - 2)
+    refine ⟨g.rescale (fun x ↦ φ x ^ p)
+      (φ.contMDiff.rpow_const_of_ne (fun x ↦ (hφ_pos x).ne') p)
+      (fun x ↦ Real.rpow_pos_of_pos (hφ_pos x) p), g.rescale_mem_conformalClass,
+      (ContMDiffRiemannianMetric.hasPositiveScalarCurvature_iff _).2 fun x ↦ ?_⟩
+    rw [g.scalarCurvature_rescale_of_conformalLaplacian_eq_mul hφ_pos (hφ x)]
+    exact mul_pos hlam (Real.rpow_pos_of_pos (hφ_pos x) _)
+  · exact sInf_weakYamabeQuotient_pos_of_exists_mem_conformalClass_hasPositiveScalarCurvature hn
 
 end TauCeti.Yamabe

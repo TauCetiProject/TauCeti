@@ -249,9 +249,8 @@ private theorem densityDerivative_planeRarefaction (hdom : ∀ ρ, 0 < ρ → (�
     e.densityDerivative ((planeRarefaction k γ c_r v_r s₀ ν q).1, s₀) =
       planeRarefactionSoundSpeed γ c_r v_r ν q ^ 2 := by
   obtain ⟨h1, -⟩ := ne_of_planeRarefactionSoundSpeed_ne_zero hc
-  have hkγ := e.mul_pos_of_pressure_eq hdom hP
-  rw [e.densityDerivative_of_pressure_eq hP (planeRarefaction_fst_pos hkγ hc),
-    planeRarefaction_fst, Real.rpow_inv_rpow (by positivity) h1, mul_div_cancel₀ _ hkγ.ne']
+  rw [planeRarefaction_fst]
+  exact e.densityDerivative_eq_sq_of_pressure_eq hdom hP (sub_ne_zero.1 h1) hc
 
 /-- **The sound speed of the plane rarefaction wave.** For a pressure law `k ρ ^ γ` at entropy
 `s₀` with every positive density admissible, at every point where `c` does not vanish the sound
@@ -276,21 +275,17 @@ private theorem fderivWithin_pressure_planeRarefaction (hdom : ∀ ρ, 0 < ρ �
       (fderivWithin ℝ (planeRarefaction k γ c_r v_r s₀ ν) D q y).1 *
         planeRarefactionSoundSpeed γ c_r v_r ν q ^ 2 := by
   have hkγ := e.mul_pos_of_pressure_eq hdom hP
-  have hz : ((planeRarefaction k γ c_r v_r s₀ ν q).1, s₀) ∈ e.domain :=
-    hdom _ (planeRarefaction_fst_pos hkγ hc)
   have hU := ((contDiffAt_planeRarefaction (s₀ := s₀) hkγ ht hc).differentiableAt
-    one_ne_zero).hasFDerivAt
-  have hPd := ((e.contDiffOn_pressure.contDiffAt (e.isOpen_domain.mem_nhds hz)).differentiableAt
-    (by simp)).hasFDerivAt
-  have hPU : HasFDerivAt (fun r ↦ e.pressure ((planeRarefaction k γ c_r v_r s₀ ν r).1,
-      (planeRarefaction k γ c_r v_r s₀ ν r).2.2)) _ q :=
-    hPd.comp q (hU.fst.prodMk (hasFDerivAt_const s₀ q))
-  have hpair (a : ℝ) : ((a, 0) : ℝ × ℝ) = a • (1, 0) := by simp
-  rw [hPU.hasFDerivWithinAt.fderivWithin hD, hU.hasFDerivWithinAt.fderivWithin hD]
-  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.prod_apply,
-    ContinuousLinearMap.coe_fst', zero_apply]
-  rw [hpair, map_smul, ← e.densityDerivative_eq_fderiv hz,
-    densityDerivative_planeRarefaction hdom hP hc, smul_eq_mul]
+    one_ne_zero).differentiableWithinAt (s := D)
+  have hz : ((planeRarefaction k γ c_r v_r s₀ ν q).1,
+      (planeRarefaction k γ c_r v_r s₀ ν q).2.2) ∈ e.domain := by
+    rw [planeRarefaction_snd_snd]
+    exact hdom _ (planeRarefaction_fst_pos hkγ hc)
+  rw [fderivWithin_pressure_apply hD hU hz, pressureVariation_def, planeRarefaction_snd_snd,
+    densityDerivative_planeRarefaction hdom hP hc, fderivWithin_planeRarefaction hkγ hD ht hc]
+  -- The wave is isentropic, so its variation has no entropy component.
+  simp only [Prod.smul_snd, smul_zero, mul_zero, add_zero]
+  exact mul_comm _ _
 
 /-- **The plane rarefaction wave is a classical solution.** For a pressure law `k ρ ^ γ` at
 entropy `s₀` with every positive density admissible and a unit direction `ν`, the plane-symmetric

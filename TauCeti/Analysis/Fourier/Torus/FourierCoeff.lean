@@ -65,6 +65,10 @@ each Fourier coefficient is a continuous linear functional of norm at most one.
 * `TauCeti.UnitAddTorus.hasSum_sq_mFourierCoeff_of_memLp`: Parseval's identity for a
   square-integrable function, and `MeasureTheory.MemLp.eLpNorm_mFourierCoeff_two_eq`, its form
   `‖f̂‖_{ℓ²(ℤᵈ)} = ‖f‖_{L²}` for the counting measure on `ℤᵈ`.
+* `TauCeti.UnitAddTorus.mFourierCoeff_eq_zero_of_infinite`: by Parseval, a Fourier coefficient of a
+  square-integrable function shared by infinitely many frequencies is zero.
+* `TauCeti.UnitAddTorus.not_sum_mul_mFourier_ae_eq_const`: a trigonometric polynomial with a
+  nonzero coefficient at a nonzero frequency is not almost everywhere constant.
 * `TauCeti.UnitAddTorus.eNorm_mFourierCoeff_le_eLpNorm_one`,
   `TauCeti.UnitAddTorus.eLpNorm_mFourierCoeff_top_le`: `‖f̂‖_{ℓ^∞(ℤᵈ)} ≤ ‖f‖_{L¹}`.
 * `TauCeti.UnitAddTorus.eLpNorm_sum_mFourier_smul_top_le`: a trigonometric polynomial is bounded
@@ -459,6 +463,31 @@ theorem _root_.MeasureTheory.MemLp.eLpNorm_mFourierCoeff_two_eq {f : UnitAddToru
   -- Mathlib's `L²(UnitAddTorus d)` is built with its file-local volume on the circle, the Haar
   -- probability measure, so its volume is this product measure by definition.
   rfl
+
+/-- **Square-summable Fourier coefficients vanish on infinite level sets.** If `f` is square
+integrable on the torus and its Fourier coefficient at `n` is also its coefficient at every
+frequency of an infinite set `S`, that coefficient is zero. -/
+theorem mFourierCoeff_eq_zero_of_infinite {f : UnitAddTorus d → ℂ} (hf : MemLp f 2 volume)
+    {S : Set (d → ℤ)} (hS : S.Infinite) {n : d → ℤ}
+    (h : ∀ m ∈ S, mFourierCoeff f m = mFourierCoeff f n) : mFourierCoeff f n = 0 := by
+  by_contra hc
+  have hfin := (hasSum_sq_mFourierCoeff_of_memLp hf).summable.tendsto_cofinite_zero
+    |>.eventually (gt_mem_nhds (pow_pos (norm_pos_iff.2 hc) 2))
+  rw [Filter.eventually_cofinite] at hfin
+  exact hS (hfin.subset fun m hm ↦ by simp [h m hm])
+
+/-- **Trigonometric polynomials with a nonzero frequency are not constant.** A trigonometric
+polynomial `∑ m ∈ O, a m * eₘ` whose coefficient `a n` at a frequency `n ≠ 0` is nonzero is not
+almost everywhere equal to a constant. -/
+theorem not_sum_mul_mFourier_ae_eq_const {O : Finset (d → ℤ)} {a : (d → ℤ) → ℂ} {n : d → ℤ}
+    (hn : n ≠ 0) (hnO : n ∈ O) (ha : a n ≠ 0) (c : ℂ) :
+    ¬ (fun x ↦ ∑ m ∈ O, a m * mFourier m x) =ᵐ[volume] fun _ ↦ c := by
+  intro hc
+  rw [volume_eq_pi_haarAddCircle] at hc
+  have h := congrFun (mFourierCoeff_congr_ae hc) n
+  simp only [mFourierCoeff_sum_mul_mFourier, mFourierCoeff_const, Pi.single_eq_of_ne hn, hnO,
+    ↓reduceIte] at h
+  exact ha h
 
 omit [CompleteSpace E] in
 /-- Every Fourier coefficient of a function on the torus is bounded by its `L¹` norm. -/

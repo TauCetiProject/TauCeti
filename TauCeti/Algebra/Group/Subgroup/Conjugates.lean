@@ -32,6 +32,10 @@ that multiplicity.
 ## Main results
 
 * `TauCeti.mem_orbit_conjAct_iff`: orbit membership is subgroup conjugation.
+* `Subgroup.toConjAct_smul_eq_mulAut_conj_smul`: the two ways to write a conjugate of a subgroup,
+  through `ConjAct` and through `MulAut.conj`, agree.
+* `Subgroup.conj_smul_prod`, `Subgroup.conj_smul_pi`: a conjugate of a product of subgroups is the
+  product of the conjugates of the factors.
 * `Subgroup.index_normalizer_eq_ncard_orbit`: the number of conjugates is the index of the
   normalizer.
 * `Subgroup.ncard_orbit_mul_relIndex_normalizer`: multiplying the number of conjugates by
@@ -41,6 +45,8 @@ that multiplicity.
 * `Subgroup.exists_map_conj_comap_eq_iff_of_surjective`, `Subgroup.exists_map_conj_comap_eq_iff`:
   the preimages of two subgroups under a surjective group homomorphism, in particular under a
   group isomorphism, are conjugate exactly when the subgroups are.
+* `Subgroup.map_inf_conj_of_mem`: conjugation by an element of `L` commutes with intersecting
+  with `L`.
 * `Subgroup.exists_map_conj_mem_of_forall_covBy`: descent through maximal subgroups. In a finite
   group, let `P` be a property of subgroups that is inherited by larger subgroups and by
   conjugates. If a family of subgroups contains `⊤` and contains a conjugate of every maximal
@@ -69,6 +75,31 @@ end TauCeti
 open scoped Pointwise
 
 namespace Subgroup
+
+/-- **The conjugate `g H g⁻¹` written through `ConjAct` and through `MulAut.conj`**: the two
+pointwise actions on subgroups agree. -/
+theorem toConjAct_smul_eq_mulAut_conj_smul {G : Type*} [Group G] (g : G) (H : Subgroup G) :
+    ConjAct.toConjAct g • H = MulAut.conj g • H := by
+  ext x
+  simp [mem_pointwise_smul_iff_inv_smul_mem, ConjAct.smul_def, MulAut.inv_def]
+
+/-- **Conjugating a product of two subgroups** conjugates each factor by the corresponding
+coordinate. -/
+@[simp]
+theorem conj_smul_prod {G G' : Type*} [Group G] [Group G'] (g : G × G') (H : Subgroup G)
+    (H' : Subgroup G') :
+    MulAut.conj g • H.prod H' = (MulAut.conj g.1 • H).prod (MulAut.conj g.2 • H') := by
+  ext x
+  simp [mem_pointwise_smul_iff_inv_smul_mem, mem_prod, MulAut.inv_def]
+
+/-- **Conjugating a product of a family of subgroups** conjugates each factor by the corresponding
+coordinate. The index type may be infinite, and only the coordinates in `I` are constrained. -/
+@[simp]
+theorem conj_smul_pi {ι : Type*} {X : ι → Type*} [∀ i, Group (X i)] (g : ∀ i, X i) (I : Set ι)
+    (H : ∀ i, Subgroup (X i)) :
+    MulAut.conj g • Subgroup.pi I H = Subgroup.pi I fun i ↦ MulAut.conj (g i) • H i := by
+  ext x
+  simp [mem_pointwise_smul_iff_inv_smul_mem, mem_pi, MulAut.inv_def]
 
 /-- The number of conjugates of a subgroup is the index of its normalizer. -/
 theorem index_normalizer_eq_ncard_orbit {G : Type*} [Group G] (H : Subgroup G) :
@@ -212,6 +243,13 @@ theorem exists_map_conj_comap_eq_iff (e : G ≃* Γ) (H K : Subgroup Γ) :
     (∃ σ : G, (H.comap (e : G →* Γ)).map (MulAut.conj σ : G →* G) = K.comap (e : G →* Γ)) ↔
       ∃ τ : Γ, H.map (MulAut.conj τ : Γ →* Γ) = K :=
   exists_map_conj_comap_eq_iff_of_surjective (f := (e : G →* Γ)) e.surjective H K
+
+/-- **Conjugation by an element of `L` commutes with intersecting with `L`.** For `g ∈ L`, the
+conjugate `g (H ∩ L) g⁻¹` is `g H g⁻¹ ∩ L`. -/
+theorem map_inf_conj_of_mem {H L : Subgroup G} {g : G} (hg : g ∈ L) :
+    (H ⊓ L).map (MulAut.conj g).toMonoidHom = H.map (MulAut.conj g).toMonoidHom ⊓ L := by
+  rw [map_inf_eq _ _ _ (MulAut.conj g).injective, MulEquiv.toMonoidHom_eq_coe,
+    mem_normalizer_iff_map_conj_eq.mp (le_normalizer hg)]
 
 /-- **Descent through maximal subgroups.** Let `P` be a property of subgroups of a finite group
 `G` that passes to larger subgroups and to conjugates, and let `𝓡` be a family of subgroups

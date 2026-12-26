@@ -41,6 +41,12 @@ theorem ellipticWeightGauge_discCoordinate (z : ℍ) (k : ℤ) (F : ℍ → V) (
       ((w : ℂ) - conj (z : ℂ)) ^ k • F w := by
   rw [ellipticWeightGauge, discCoordinateInv_discCoordinate, ofComplex_apply]
 
+/-- At the disc origin, the gauge multiplies the section value at the elliptic point. -/
+@[simp]
+theorem ellipticWeightGauge_zero (z : ℍ) (k : ℤ) (F : ℍ → V) :
+    ellipticWeightGauge z k F 0 = ((z : ℂ) - conj (z : ℂ)) ^ k • F z := by
+  rw [ellipticWeightGauge_apply, discCoordinateInv_zero, ofComplex_apply]
+
 /-- The gauge is holomorphic where the original section is holomorphic in the inverse chart. -/
 theorem differentiableAt_ellipticWeightGauge (z : ℍ) (k : ℤ) (F : ℍ → V) {t : ℂ}
     (ht : ‖t‖ < 1)
@@ -103,22 +109,23 @@ theorem analyticAt_ellipticWeightGauge (z : ℍ) {k : ℤ} {F : ℍ → V} {t : 
   exact ((hinv.fun_sub analyticAt_const).fun_zpow hne).fun_smul (hF.comp hinv)
 
 /-- An analytic disc germ reconstructs an analytic upper-half-plane germ in the same chart. -/
-theorem analyticAt_inverseEllipticWeightGauge (τ₀ : ℍ) {k : ℤ} {H : ℂ → V}
-    (hH : AnalyticAt ℂ H 0) :
-    AnalyticAt ℂ (inverseEllipticWeightGauge τ₀ k H ∘ UpperHalfPlane.ofComplex) (τ₀ : ℂ) := by
-  have hn := UpperHalfPlane.coe_sub_conj_ne_zero τ₀ τ₀
-  have hd : AnalyticAt ℂ (fun z : ℂ ↦ (z - (τ₀ : ℂ)) / (z - (starRingEnd ℂ) (τ₀ : ℂ))) (τ₀ : ℂ) :=
+theorem analyticAt_inverseEllipticWeightGauge (τ₀ w : ℍ) {k : ℤ} {H : ℂ → V}
+    (hH : AnalyticAt ℂ H (discCoordinate τ₀ w)) :
+    AnalyticAt ℂ (inverseEllipticWeightGauge τ₀ k H ∘ ofComplex) (w : ℂ) := by
+  have hn := coe_sub_conj_ne_zero τ₀ w
+  have hd : AnalyticAt ℂ (fun z : ℂ ↦ (z - (τ₀ : ℂ)) / (z - conj (τ₀ : ℂ))) (w : ℂ) :=
     (analyticAt_id.fun_sub analyticAt_const).fun_div
       (analyticAt_id.fun_sub analyticAt_const) hn
-  have ha : AnalyticAt ℂ (fun z : ℂ ↦ (z - (starRingEnd ℂ) (τ₀ : ℂ)) ^ (-k) •
-      H ((z - (τ₀ : ℂ)) / (z - (starRingEnd ℂ) (τ₀ : ℂ)))) (τ₀ : ℂ) :=
+  have ha : AnalyticAt ℂ (fun z : ℂ ↦ (z - conj (τ₀ : ℂ)) ^ (-k) •
+      H ((z - (τ₀ : ℂ)) / (z - conj (τ₀ : ℂ)))) (w : ℂ) :=
     ((analyticAt_id.fun_sub analyticAt_const).fun_zpow hn).fun_smul
-      (hH.comp_of_eq hd (by simp))
+      (hH.comp_of_eq hd (discCoordinate_def τ₀ w).symm)
   apply ha.congr
-  filter_upwards [UpperHalfPlane.eventuallyEq_coe_comp_ofComplex τ₀.im_pos] with z hz
-  simp only [Function.comp_apply, inverseEllipticWeightGauge,
-    UpperHalfPlane.discCoordinate_def, Function.comp_apply, id_eq] at hz ⊢
+  filter_upwards [eventuallyEq_coe_comp_ofComplex w.im_pos] with z hz
+  simp only [Function.comp_apply, inverseEllipticWeightGauge_apply, discCoordinate_def,
+    Function.comp_apply, id_eq] at hz ⊢
   rw [hz]
+
 /-- A single automorphy equation becomes constant equivariance in the disc coordinate at `τ₀`. -/
 theorem ellipticWeightGauge_equivariant (γ : SL(2, ℝ)) (τ₀ : ℍ) {k : ℤ}
     (ρ : V →ₗ[ℂ] V) (F : ℍ → V) (hfix : γ • τ₀ = τ₀) {t : ℂ} (ht : ‖t‖ < 1)
@@ -173,14 +180,14 @@ theorem ellipticWeightGauge_eventually_equivariant (γ : SL(2, ℝ)) (τ₀ : �
   have hof : ContinuousAt ofComplex (discCoordinateInv τ₀ 0) := by
     rw [discCoordinateInv_zero]
     exact (contMDiffAt_ofComplex (n := 0) τ₀.im_pos).continuousAt
-  have htend : Tendsto (fun t ↦ ofComplex (discCoordinateInv τ₀ t)) (𝓝 0) (𝓝 τ₀) := by
-    change Tendsto (ofComplex ∘ discCoordinateInv τ₀) (𝓝 0) (𝓝 τ₀)
+  have htend : Tendsto (ofComplex ∘ discCoordinateInv τ₀) (𝓝 0) (𝓝 τ₀) := by
     simpa only [Function.comp_apply, discCoordinateInv_zero, ofComplex_apply] using
       (hof.comp hinv).tendsto
   filter_upwards [Metric.ball_mem_nhds (0 : ℂ) zero_lt_one, htend.eventually hF] with t ht hf
   have ht' : ‖t‖ < 1 := by simpa using ht
   apply ellipticWeightGauge_equivariant γ τ₀ ρ F hfix ht'
-  simpa only [discCoordinateInv_eq_symm_mk τ₀ ht', ofComplex_apply] using hf
+  simpa only [Function.comp_apply, discCoordinateInv_eq_symm_mk τ₀ ht', ofComplex_apply]
+    using hf
 /-- An equivariant disc germ reconstructs an automorphic upper-half-plane germ. -/
 theorem inverseEllipticWeightGauge_eventually_automorphic (γ : SL(2, ℝ)) (τ₀ : ℍ) {k : ℤ}
     (ρ : V →ₗ[ℂ] V) (H : ℂ → V) (hfix : γ • τ₀ = τ₀)

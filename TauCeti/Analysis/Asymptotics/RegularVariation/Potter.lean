@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Asymptotics.RegularVariation.Basic
+import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 
 /-!
@@ -128,5 +129,17 @@ theorem IsRegularlyVarying.eventually_rpow_le_and_le_rpow (h : IsRegularlyVaryin
   rw [← log_le_log_iff (by positivity) hUx, ← log_le_log_iff hUx (by positivity),
     log_rpow hx, log_rpow hx]
   constructor <;> linarith [abs_le.mp hbound]
+
+/-- A measurable function regularly varying with positive index tends to `∞`. -/
+theorem IsRegularlyVarying.tendsto_atTop (h : IsRegularlyVarying ρ U) (hU : Measurable U)
+    (hρ : 0 < ρ) : Tendsto U atTop atTop := by
+  refine tendsto_atTop_mono' atTop ?_ (tendsto_rpow_atTop (half_pos hρ))
+  filter_upwards [h.eventually_rpow_le_and_le_rpow hU (half_pos hρ)] with x hx
+  simpa only [sub_half] using hx.1
+
+/-- A measurable function regularly varying with negative index tends to `0`. -/
+theorem IsRegularlyVarying.tendsto_nhds_zero (h : IsRegularlyVarying ρ U) (hU : Measurable U)
+    (hρ : ρ < 0) : Tendsto U atTop (𝓝 0) := by
+  simpa [Pi.inv_def] using (h.inv.tendsto_atTop hU.inv (neg_pos.2 hρ)).inv_tendsto_atTop
 
 end TauCeti

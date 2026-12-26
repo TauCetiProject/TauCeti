@@ -256,8 +256,7 @@ theorem integral_cutoffMeasure_tsum_unitEmbedding_mul_smul_inv {F : Type*}
   -- The Galois action and inversion preserve the principal ideles.
   have hj (x : IdeleGroup (𝓞 K) K) : (τ • x)⁻¹ ∈ IdeleGroup.principalSubgroup (𝓞 K) K ↔
       x ∈ IdeleGroup.principalSubgroup (𝓞 K) K := by
-    rw [inv_mem_iff]
-    exact ⟨fun h ↦ by simpa using smul_mem_principalSubgroup τ⁻¹ h, smul_mem_principalSubgroup τ⟩
+    rw [inv_mem_iff, smul_mem_principalSubgroup_iff]
   -- Apply the general unfolding to `j = (a ↦ (τ • a)⁻¹)`; `j a` is `(τ • a)⁻¹` by definition of
   -- `MulDistribMulAction.toMulEquiv` and `MulEquiv.inv`.
   exact integral_cutoffMeasure_tsum_unitEmbedding_mul

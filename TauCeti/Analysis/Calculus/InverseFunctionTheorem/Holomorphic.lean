@@ -92,8 +92,7 @@ theorem exists_bounded_analytic_inverse_chart {R : ℝ} (hR : 0 < R) (M : ℝ) :
       (fun x hx ↦ by exact_mod_cast hclose x hx)
   -- `I` is the identity equivalence, so its inverse is the identity map, of norm one.
   have hI : ‖(I.symm : E →L[ℂ] E)‖₊ = 1 := ContinuousLinearMap.nnNorm_id
-  have hc : Subsingleton E ∨ (1 / 2 : NNReal) < ‖(I.symm : E →L[ℂ] E)‖₊⁻¹ :=
-    Or.inr (by rw [hI]; norm_num)
+  have hc := subsingleton_or_lt_inv_nnNorm_refl_symm (𝕜 := ℂ) (E := E) (c := 1 / 2) (by norm_num)
   let e := happ.toOpenPartialHomeomorph f (ball 0 ρ) hc isOpen_ball
   have htarget : ball 0 (ρ / 4) ⊆ e.target := by
     have ha := happ.closedBall_subset_target hc isOpen_ball (b := 0)

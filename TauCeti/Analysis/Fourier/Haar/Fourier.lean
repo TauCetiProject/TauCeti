@@ -123,6 +123,17 @@ theorem fourier_shiftCorrelation_haarStep (ξ : ℝ) :
           ring
     _ = _ := by rw [hphase]; simp
 
+/-- The Fourier transform of the even Haar correlation is unchanged by taking the absolute
+value of the frequency. -/
+@[simp]
+theorem fourier_shiftCorrelation_haarStep_abs (ξ : ℝ) :
+    𝓕 (fun t ↦ ((shiftCorrelation (E := ℝ) haarStep t : ℝ) : ℂ)) |ξ| =
+      𝓕 (fun t ↦ ((shiftCorrelation (E := ℝ) haarStep t : ℝ) : ℂ)) ξ := by
+  rcases le_or_gt 0 ξ with hξ | hξ
+  · rw [abs_of_nonneg hξ]
+  · simp only [abs_of_neg hξ, fourier_shiftCorrelation_haarStep, mul_neg, neg_div,
+      Real.sin_neg, Real.sinc_neg, neg_sq]
+
 /-- The Fourier transform of the even Haar correlation is bounded below by `4 / π²`
 on the reference band `[1/2, 1]`. In particular it has no zeros there. -/
 theorem le_norm_fourier_shiftCorrelation_haarStep {ξ : ℝ} (hξ : ξ ∈ Icc (1 / 2) 1) :
