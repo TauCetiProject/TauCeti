@@ -23,6 +23,8 @@ proportional to `exp (ε u(D, r) / (2 Δu))` for a utility `u`.
 
 ## Main results
 
+* `TauCeti.laplaceMechanism_le_smul`: the output laws of the Laplace mechanism at two data sets
+  differ by at most the factor `exp ((∑ j, |f D j - f D' j|) / b)`.
 * `TauCeti.isDifferentiallyPrivate_laplaceMechanism`: for `ε ≥ 0` and a query whose `ℓ¹`
   sensitivity over neighbouring data sets is at most `Δ`, the Laplace mechanism with scale `Δ / ε`
   is `ε`-differentially private (Dwork–Roth, *The algorithmic foundations of differential
@@ -98,6 +100,21 @@ theorem laplaceMechanism_eq_withDensity (f : α → ι → ℝ) (b : ℝ) (D : �
     (f := fun j ↦ Probability.laplacePDF (f D j) b) fun j ↦ Probability.measurable_laplacePDF _ _,
     volume_pi]
 
+/-- The output laws of the Laplace mechanism at two data sets `D` and `D'` differ by at most the
+factor `exp ((∑ j, |f D j - f D' j|) / b)`. -/
+theorem laplaceMechanism_le_smul (f : α → ι → ℝ) (b : ℝ) (D D' : α) :
+    laplaceMechanism f b D ≤
+      ENNReal.ofReal (Real.exp ((∑ j, |f D j - f D' j|) / b)) • laplaceMechanism f b D' := by
+  rw [laplaceMechanism_def, laplaceMechanism_def]
+  calc Measure.pi (fun j ↦ Probability.laplaceMeasure (f D j) b)
+      ≤ Measure.pi fun j ↦ (Real.exp (|f D j - f D' j| / b)).toNNReal •
+          Probability.laplaceMeasure (f D' j) b :=
+        Measure.pi_mono fun j ↦ Probability.laplaceMeasure_le_smul (f D j) (f D' j) b
+    _ = ENNReal.ofReal (Real.exp ((∑ j, |f D j - f D' j|) / b)) •
+          Measure.pi fun j ↦ Probability.laplaceMeasure (f D' j) b := by
+        rw [Measure.pi_smul, ← Real.toNNReal_prod_of_nonneg fun _ _ ↦ (Real.exp_pos _).le,
+          ← Real.exp_sum, ← Finset.sum_div, ENNReal.smul_def, ENNReal.ofReal]
+
 /-- **Laplace mechanism**, general form. The Laplace mechanism with scale `b` is
 `ε`-differentially private as soon as `(∑ j, |f D j - f D' j|) / b ≤ ε` for neighbouring data
 sets; for `b ≤ 0` and `ε ≥ 0` this condition always holds. -/
@@ -106,22 +123,12 @@ theorem isDifferentiallyPrivate_laplaceMechanism_of_le [DecidableEq X]
     (hsens : ∀ D D', hammingDist D D' ≤ 1 → (∑ j, |f D j - f D' j|) / b ≤ ε) :
     IsDifferentiallyPrivate (laplaceMechanism f b) ε 0 := by
   refine (isDifferentiallyPrivate_iff_measure_le (fun _ ↦ inferInstance) le_rfl).2
-    fun D D' hD A hA ↦ ?_
-  rw [ENNReal.ofReal_zero, add_zero, laplaceMechanism_eq_withDensity,
-    laplaceMechanism_eq_withDensity, withDensity_apply _ hA, withDensity_apply _ hA,
-    ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-  refine lintegral_mono fun y ↦ ?_
-  calc ∏ j, Probability.laplacePDF (f D j) b (y j)
-      ≤ ∏ j, ENNReal.ofReal (Real.exp (|f D j - f D' j| / b)) *
-          Probability.laplacePDF (f D' j) b (y j) :=
-        Finset.prod_le_prod fun j _ ↦ Probability.laplacePDF_le_exp_mul_laplacePDF _ _ _ _
-    _ = ENNReal.ofReal (Real.exp ((∑ j, |f D j - f D' j|) / b)) *
-          ∏ j, Probability.laplacePDF (f D' j) b (y j) := by
-        rw [Finset.prod_mul_distrib, ← ENNReal.ofReal_prod_of_nonneg fun _ _ ↦ (Real.exp_pos _).le,
-          ← Real.exp_sum, Finset.sum_div]
-    _ ≤ ENNReal.ofReal (Real.exp ε) * ∏ j, Probability.laplacePDF (f D' j) b (y j) := by
-        gcongr
-        exact hsens D D' hD
+    fun D D' hD A _ ↦ ?_
+  rw [ENNReal.ofReal_zero, add_zero]
+  refine (laplaceMechanism_le_smul f b D D' A).trans ?_
+  rw [smul_apply, smul_eq_mul]
+  gcongr
+  exact hsens D D' hD
 
 /-- **Laplace mechanism** (Dwork–Roth, Thm 3.6). For `ε ≥ 0` and a query whose `ℓ¹` sensitivity
 over neighbouring data sets is at most `Δ`, the Laplace mechanism with scale `Δ / ε` is

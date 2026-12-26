@@ -8,6 +8,8 @@ public import TauCeti.Algebra.TemperleyLieb.PathModel
 public import TauCeti.Algebra.TemperleyLieb.Trace.Radical
 public import TauCeti.Combinatorics.SimpleGraph.EndpointWalk
 public import TauCeti.Data.Matrix.Block
+import TauCeti.Algebra.GroupWithZero.Pi
+import TauCeti.LinearAlgebra.Matrix.Trace.Pi
 /-! # Endpoint-graded path algebras of locally finite graphs
 
 Restricting `TauCeti.Algebra.TemperleyLieb.PathModel` to genuine `n`-step walks from `v₀` and
@@ -50,6 +52,8 @@ variable [Semiring K] {n : ℕ}
 /-- A matrix entry supported on a single endpoint block `t` at `(p, q)`. -/
 def blockSingle (t : G.walkEndpoints v₀ n) (p q : G.EndpointWalk v₀ n t.val) (c : K) :
     PathAlgebra K G v₀ n := Pi.single t (Matrix.single p q c)
+theorem blockSingle_eq_piSingle (t : G.walkEndpoints v₀ n) (p q : G.EndpointWalk v₀ n t.val)
+    (c : K) : blockSingle t p q c = Pi.single t (Matrix.single p q c) := (rfl)
 @[simp] theorem blockSingle_apply_same (t : G.walkEndpoints v₀ n) (p q : G.EndpointWalk v₀ n t.val)
     (c : K) : blockSingle t p q c t = Matrix.single p q c := Pi.single_eq_same t _
 theorem blockSingle_apply_of_ne {t s : G.walkEndpoints v₀ n} (hts : s ≠ t)
@@ -75,6 +79,34 @@ theorem one_eq_sum_blockSingle : (1 : PathAlgebra K G v₀ n) =
   simp only [blockSingle, ← LinearMap.single_apply (R := ℕ)
     (φ := fun t : G.walkEndpoints v₀ n ↦
       Matrix (G.EndpointWalk v₀ n t.val) (G.EndpointWalk v₀ n t.val) K), map_sum]
+/-- The adjoint of a matrix entry swaps its indices and stars its coefficient. -/
+@[simp] theorem star_blockSingle [StarRing K] (t : G.walkEndpoints v₀ n)
+    (p q : G.EndpointWalk v₀ n t.val) (c : K) :
+    star (blockSingle t p q c) = blockSingle t q p (star c) := by
+  simp only [blockSingle_eq_piSingle, Pi.star_single, Matrix.star_eq_conjTranspose,
+    Matrix.conjTranspose_single]
+/-- Matrix entries of the same block with matching middle index multiply like matrix units. -/
+@[simp] theorem blockSingle_mul_blockSingle_same (t : G.walkEndpoints v₀ n)
+    (p q s : G.EndpointWalk v₀ n t.val) (a b : K) :
+    blockSingle t p q a * blockSingle t q s b = blockSingle t p s (a * b) := by
+  simp only [blockSingle_eq_piSingle, ← Pi.single_mul, Matrix.single_mul_single_same]
+/-- Matrix entries of the same block with different middle indices have product `0`. -/
+theorem blockSingle_mul_blockSingle_of_ne (t : G.walkEndpoints v₀ n)
+    (p : G.EndpointWalk v₀ n t.val) {q q' : G.EndpointWalk v₀ n t.val} (hq : q ≠ q')
+    (s : G.EndpointWalk v₀ n t.val) (a b : K) :
+    blockSingle t p q a * blockSingle t q' s b = 0 := by
+  rw [blockSingle_eq_piSingle, blockSingle_eq_piSingle, ← Pi.single_mul,
+    Matrix.single_mul_single_of_ne _ _ _ _ hq, Pi.single_zero]
+/-- Matrix entries of different blocks have product `0`. -/
+theorem blockSingle_mul_blockSingle_of_block_ne {t t' : G.walkEndpoints v₀ n} (ht : t ≠ t')
+    (p q : G.EndpointWalk v₀ n t.val) (p' q' : G.EndpointWalk v₀ n t'.val) (a b : K) :
+    blockSingle t p q a * blockSingle t' p' q' b = 0 := by
+  rw [blockSingle_eq_piSingle, blockSingle_eq_piSingle, Pi.single_mul_single_of_ne ht]
+/-- A diagonal matrix unit `blockSingle t p p 1` is a projection: `star P * P = P`. -/
+theorem star_blockSingle_mul_self [StarRing K] (t : G.walkEndpoints v₀ n)
+    (p : G.EndpointWalk v₀ n t.val) :
+    star (blockSingle t p p (1 : K)) * blockSingle t p p 1 = blockSingle t p p 1 := by
+  rw [star_blockSingle, star_one, blockSingle_mul_blockSingle_same, mul_one]
 end Semiring
 section CommSemiring
 variable [CommSemiring K] {n : ℕ}
@@ -99,6 +131,29 @@ theorem blockAt_of_notMem {u : V} (hu : u ∉ G.walkEndpoints v₀ n) (X : PathA
     (blockAt u X)ᴴ = blockAt u (star X) := by
   by_cases hu : u ∈ G.walkEndpoints v₀ n <;>
     simp [blockAt_of_mem, blockAt_of_notMem, hu, Matrix.star_eq_conjTranspose]
+/-- The block traces of a diagonal matrix entry: `c` in its own block and `0` elsewhere. -/
+@[simp] theorem trace_blockAt_blockSingle {u : V} (hu : u ∈ G.walkEndpoints v₀ n)
+    (p : G.EndpointWalk v₀ n u) (c : K) (v : V) :
+    (blockAt v (blockSingle ⟨u, hu⟩ p p c)).trace = if v = u then c else 0 := by
+  by_cases hvu : v = u
+  · subst hvu; simp [blockAt_of_mem hu]
+  by_cases hv : v ∈ G.walkEndpoints v₀ n
+  · rw [blockAt_of_mem hv, blockSingle_apply_of_ne (fun h ↦ hvu (congrArg Subtype.val h)),
+      ite_eq_right hvu, Matrix.trace_zero]
+  · rw [blockAt_of_notMem hv, ite_eq_right hvu, Matrix.trace_zero]
+/-- **Tracial linear forms on a path algebra.** A tracial linear form on `PathAlgebra K G v₀ n` is a
+combination of the block traces, with coefficient `c v` its value on any diagonal matrix unit of
+the block `v`. -/
+theorem exists_eq_sum_mul_trace_blockAt (τ : PathAlgebra K G v₀ n →ₗ[K] K)
+    (hcomm : ∀ X Y, τ (X * Y) = τ (Y * X)) :
+    ∃ c : V → K, (∀ v (hv : v ∈ G.walkEndpoints v₀ n) (p : G.EndpointWalk v₀ n v),
+        τ (blockSingle ⟨v, hv⟩ p p 1) = c v) ∧
+      ∀ X, τ X = ∑ v ∈ G.walkEndpoints v₀ n, c v * (blockAt v X).trace := by
+  obtain ⟨c, h1, h2⟩ := τ.exists_apply_eq_sum_mul_trace_of_map_mul_comm hcomm
+  refine ⟨fun v ↦ if hv : v ∈ G.walkEndpoints v₀ n then c ⟨v, hv⟩ else 0,
+    fun v hv p ↦ by rw [blockSingle_eq_piSingle, h1]; simp [hv], fun X ↦ ?_⟩
+  rw [h2, ← (G.walkEndpoints v₀ n).sum_attach, Finset.univ_eq_attach]
+  exact Finset.sum_congr rfl fun v _ ↦ by simp [v.property]
 end CommSemiring
 end PathAlgebra
 section Finrank
@@ -187,6 +242,19 @@ adjoint. -/
 @[simp] theorem pathAlgebraExtend_star [StarRing K] (X : PathAlgebra K G v₀ n) :
     pathAlgebraExtend G v₀ (star X) = star (pathAlgebraExtend G v₀ X) := funext fun _ ↦ by
   simp [pathAlgebraExtend_apply, Matrix.star_eq_conjTranspose, Matrix.blockDiagonal'_conjTranspose]
+variable {G v₀} in
+/-- The trace of the `v`-block of `pathAlgebraExtend G v₀ X` is the sum of the traces of the blocks
+of `X` at the neighbours of `v`. -/
+theorem trace_blockAt_pathAlgebraExtend {v : V} (hv : v ∈ G.walkEndpoints v₀ (n + 1))
+    (X : PathAlgebra K G v₀ n) :
+    (PathAlgebra.blockAt v (pathAlgebraExtend G v₀ X)).trace =
+      ∑ u ∈ G.neighborFinset v, (PathAlgebra.blockAt u X).trace := by
+  rw [PathAlgebra.blockAt_of_mem hv, Matrix.trace, G.sum_endpointWalk_succ v₀ n v,
+    ← (G.neighborFinset v).sum_attach fun u ↦ (PathAlgebra.blockAt u X).trace]
+  refine Finset.sum_congr rfl fun u _ ↦ ?_
+  by_cases hu : u.val ∈ G.walkEndpoints v₀ n; · simp [hu, Matrix.trace]
+  have := G.isEmpty_endpointWalk_of_notMem v₀ hu
+  simp [PathAlgebra.blockAt_of_notMem hu]
 /-- One-step `⋆`-algebra extension homomorphism (injective without reachable dead ends). -/
 def pathAlgebraStarExtend [StarRing K] : PathAlgebra K G v₀ n →⋆ₐ[K] PathAlgebra K G v₀ (n + 1) :=
   { pathAlgebraExtend G v₀ with map_star' := pathAlgebraExtend_star G v₀ }
@@ -234,16 +302,7 @@ theorem pathAlgebraTrace_pathAlgebraExtend {δ : K} {n : ℕ}
     (X : PathAlgebra K G v₀ n) :
     pathAlgebraTrace G v₀ r (pathAlgebraExtend G v₀ X) = δ * pathAlgebraTrace G v₀ r X := by
   rw [pathAlgebraTrace_eq_sum_walkEndpoints, pathAlgebraTrace_eq_sum_walkEndpoints, Finset.mul_sum]
-  have htr {v : V} (hv : v ∈ G.walkEndpoints v₀ (n + 1)) :
-      (PathAlgebra.blockAt v (pathAlgebraExtend G v₀ X)).trace =
-        ∑ u ∈ G.neighborFinset v, (PathAlgebra.blockAt u X).trace := by
-    rw [PathAlgebra.blockAt_of_mem hv, Matrix.trace, G.sum_endpointWalk_succ v₀ n v,
-      ← (G.neighborFinset v).sum_attach fun u ↦ (PathAlgebra.blockAt u X).trace]
-    refine Finset.sum_congr rfl fun u _ ↦ ?_
-    by_cases hu : u.val ∈ G.walkEndpoints v₀ n; · simp [hu, Matrix.trace]
-    have := G.isEmpty_endpointWalk_of_notMem v₀ hu
-    simp [PathAlgebra.blockAt_of_notMem hu]
-  rw [Finset.sum_congr rfl fun _ hv ↦ by rw [htr hv, Finset.mul_sum],
+  rw [Finset.sum_congr rfl fun _ hv ↦ by rw [trace_blockAt_pathAlgebraExtend hv, Finset.mul_sum],
     G.sum_walkEndpoints_succ v₀ n (fun v u ↦ (r v / r v₀) ^ 2 * (PathAlgebra.blockAt u X).trace)
       fun _ _ hu ↦ by rw [PathAlgebra.blockAt_of_notMem hu, Matrix.trace_zero, mul_zero]]
   refine Finset.sum_congr rfl fun u hu ↦ ?_

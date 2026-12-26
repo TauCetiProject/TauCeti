@@ -117,6 +117,16 @@ theorem TauCeti.reProdIm_univ_Ioi_zero :
     (univ : Set ℝ) ×ℂ Ioi (0 : ℝ) = upperHalfPlaneSet := by
   ext; simp [upperHalfPlaneSet, mem_reProdIm]
 
+/-- A closed ball whose radius is smaller than the height of its centre lies in the upper
+half-plane. -/
+theorem TauCeti.UpperHalfPlane.closedBall_subset_upperHalfPlaneSet {z : ℂ} {r : ℝ}
+    (hr : r < z.im) : closedBall z r ⊆ upperHalfPlaneSet := by
+  intro y hy
+  have hdelta : |y.im - z.im| ≤ r :=
+    (abs_im_le_norm (y - z)).trans (by simpa [dist_eq_norm] using hy)
+  rw [upperHalfPlaneSet, mem_ofPred_eq]
+  linarith [abs_le.mp hdelta |>.1]
+
 /-- Restrict a continuous function on the upper half-plane to a horizontal line of positive
 height. -/
 theorem ContinuousOn.comp_ofReal_add_mul_I_upperHalfPlane {Y : Type*} [TopologicalSpace Y]

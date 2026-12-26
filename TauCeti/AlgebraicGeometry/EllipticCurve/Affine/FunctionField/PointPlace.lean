@@ -41,6 +41,9 @@ the normalized adic place of the maximal ideal `(X - x, Y - y)`.
 
 ## Main results
 
+* `TauCeti.Place.ord_infinity_genericX_sub_algebraMap` and
+  `TauCeti.Place.ord_infinity_genericY_sub_algebraMap`: the orders `-2` of `x - c` and `-3` of
+  `y - c` at infinity, for every constant `c`.
 * `TauCeti.Place.exists_eq_ofPrime_iff_valuation_X_le_one`: a place is on the affine chart
   exactly when `x` has no pole there.
 * `TauCeti.Place.eq_infinity_or_existsUnique_eq_ofPrime`: every place is either the place at
@@ -52,6 +55,9 @@ the normalized adic place of the maximal ideal `(X - x, Y - y)`.
 * `WeierstrassCurve.Affine.setOf_exists_notMem_integers_eq_singleton_infinity`: the same fact as an
   equality of sets.
 * `TauCeti.Place.degree_infinity`: the place at infinity has degree one.
+* `WeierstrassCurve.Affine.valuation_pointEquivDegreeOnePlace_some_sub_lt_one`: the value at a
+  rational point of a quotient of polynomials in `x` and `y` whose denominator does not vanish
+  there.
 * `WeierstrassCurve.Affine.coeff_ofPoint_pointEquivDegreeOnePlace`: the coefficient of the divisor
   `(P)` at the place of `R`, for points `P` and `R`.
 
@@ -95,6 +101,20 @@ noncomputable def infinity : Place F W.FunctionField where
 @[simp]
 theorem valuation_infinity : (infinity W).valuation = W.infinityPlace := by
   rw [infinity]
+
+/-- The function `x - c`, for a constant `c`, has order `-2` at infinity. -/
+@[simp]
+theorem ord_infinity_genericX_sub_algebraMap (c : F) :
+    (infinity W).ord (W.genericX - algebraMap F W.FunctionField c) = -2 := by
+  rw [ord_def, valuation_infinity,
+    WeierstrassCurve.Affine.infinityPlace_genericX_sub_algebraMap, WithZero.log_exp]
+
+/-- The function `y - c`, for a constant `c`, has order `-3` at infinity. -/
+@[simp]
+theorem ord_infinity_genericY_sub_algebraMap (c : F) :
+    (infinity W).ord (W.genericY - algebraMap F W.FunctionField c) = -3 := by
+  rw [ord_def, valuation_infinity,
+    WeierstrassCurve.Affine.infinityPlace_genericY_sub_algebraMap, WithZero.log_exp]
 
 /-- Subtracting a suitable constant takes a rational function of non-positive `intDegree` to one
 of strictly negative `intDegree` — or to `0`, whose `intDegree` is `0` rather than `-∞`, which is
@@ -362,6 +382,19 @@ theorem coe_pointEquivDegreeOnePlace_some {x y : F} (h : W.Nonsingular x y) :
     (pointEquivDegreeOnePlace W (.some x y h)).val =
       Place.ofPrime F W.FunctionField (CoordinateRing.pointPlace h.left) :=
   coe_pointEquivDegreeOnePlace_mk W h.left
+
+/-- **The value of a function at a rational point.** If `z = p(x, y) / q(x, y)` and `q` does not
+vanish at the point `(a, b)`, then `z` takes there the value `c` with `p(a, b) = c q(a, b)`:
+`z - c` vanishes at the place of `(a, b)`. -/
+theorem valuation_pointEquivDegreeOnePlace_some_sub_lt_one {a b : F} (h : W.Nonsingular a b)
+    {z : W.FunctionField} (p q : F[X][Y])
+    (hz : z = algebraMap W.CoordinateRing W.FunctionField (CoordinateRing.mk W p) /
+      algebraMap W.CoordinateRing W.FunctionField (CoordinateRing.mk W q))
+    (hq : q.evalEval a b ≠ 0) {c : F} (hc : p.evalEval a b = c * q.evalEval a b) :
+    (pointEquivDegreeOnePlace W (.some a b h)).val.valuation
+      (z - algebraMap F W.FunctionField c) < 1 := by
+  rw [coe_pointEquivDegreeOnePlace_some, Place.valuation_ofPrime, hz, ← (div_eq_iff hq).2 hc]
+  exact CoordinateRing.valuation_pointPlace_div_sub_lt_one _ h.left hq
 
 /-- The coefficient of the divisor `(P)` at the place of a point `R` is `1` if `R = P` and `0`
 otherwise. -/

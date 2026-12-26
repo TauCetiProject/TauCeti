@@ -17,6 +17,9 @@ the coefficient-matrix construction.
 
 ## Main declarations
 
+* `Matrix.map_tensorMap_comp_comulAlgHom`: if the coproduct of a square matrix `x` over a bialgebra
+  is its matrix coproduct `Δ(x_ij) = ∑ k, x_ik ⊗ x_kj`, then following it by `f ⊗ f`, for an
+  algebra morphism `f`, gives the matrix coproduct of `x.map f`.
 * `TauCeti.Comodule.matrixCoact`: the candidate coaction given by the matrix columns.
 * `TauCeti.Comodule.matrixComodule`: the resulting comodule for a multiplicative matrix.
 * `TauCeti.Comodule.coefficientMatrix_matrixComodule`: its coefficient matrix is the input.
@@ -26,6 +29,25 @@ public section
 
 open Module WithConv
 open scoped TensorProduct
+
+namespace Matrix
+
+/-- If the coproduct of a square matrix `x` over an `R`-bialgebra is its matrix coproduct
+`Δ(x_ij) = ∑ k, x_ik ⊗ x_kj`, then following the coproduct by `f ⊗ f`, for an `R`-algebra morphism
+`f`, gives the matrix coproduct of the image `x.map f`. -/
+theorem map_tensorMap_comp_comulAlgHom {R A B n : Type*} [CommSemiring R] [Semiring A]
+    [Bialgebra R A] [Semiring B] [Algebra R B] [Fintype n] (f : A →ₐ[R] B) {x : Matrix n n A}
+    (hx : x.map (Bialgebra.comulAlgHom R A) =
+      x.map (Algebra.TensorProduct.includeLeft (S := R)) *
+        x.map Algebra.TensorProduct.includeRight) :
+    x.map ((Algebra.TensorProduct.map f f).comp (Bialgebra.comulAlgHom R A)) =
+      (x.map f).map (Algebra.TensorProduct.includeLeft (S := R)) *
+        (x.map f).map Algebra.TensorProduct.includeRight := by
+  ext i j
+  simpa [Matrix.mul_apply] using
+    congrArg (Algebra.TensorProduct.map f f) (congrFun (congrFun hx i) j)
+
+end Matrix
 
 namespace TauCeti.Comodule
 
@@ -121,21 +143,8 @@ theorem map_comul_map
     (Y.map f).map (Bialgebra.comulAlgHom R T) =
       (Y.map f).map (Algebra.TensorProduct.includeLeft (R := R) (S := R)) *
         (Y.map f).map (Algebra.TensorProduct.includeRight (R := R)) := by
-  rw [map_comul_iff]
-  intro i j
-  have hentry := (map_comul_iff R Y).mp hcomul i j
-  calc
-    Coalgebra.comul (R := R) ((Y.map f) i j) =
-        Algebra.TensorProduct.map f.toAlgHom f.toAlgHom
-          (Coalgebra.comul (R := R) (Y i j)) := by
-      rw [Matrix.map_apply]
-      exact (CoalgHomClass.map_comp_comul_apply f _).symm
-    _ = Algebra.TensorProduct.map f.toAlgHom f.toAlgHom
-          (∑ k, Y i k ⊗ₜ[R] Y k j) := by rw [hentry]
-    _ = ∑ k, (Y.map f) i k ⊗ₜ[R] (Y.map f) k j := by
-      rw [map_sum]
-      refine Finset.sum_congr rfl fun k _ => ?_
-      simp only [Algebra.TensorProduct.map_tmul, Matrix.map_apply, BialgHom.coe_toAlgHom]
+  have h := Matrix.map_tensorMap_comp_comulAlgHom (f : S →ₐ[R] T) hcomul
+  rwa [BialgHom.map_comp_comulAlgHom, AlgHom.coe_comp, ← Matrix.map_map] at h
 
 omit [Fintype ι] in
 /-- A morphism of bialgebras carries the matrix counit condition to the entrywise image of the

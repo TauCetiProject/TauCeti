@@ -11,6 +11,9 @@ public import Mathlib.Algebra.QuadraticAlgebra.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.Dual
 public import TauCeti.LinearAlgebra.QuadraticForm.RegularFormClass.Basic
 import Mathlib.NumberTheory.SumFourSquares
+import TauCeti.Algebra.Field.Basic
+import TauCeti.Algebra.Quaternion.SplittingCriterion
+import TauCeti.LinearAlgebra.QuadraticForm.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Basic
 
 /-!
@@ -28,11 +31,23 @@ property that every represented unit is a similarity factor. For such a `ρ` tha
 nonzero, finite-dimensional and nonsingular, and for a unit `a`, `ρ ⊥ -a ρ` is isotropic exactly
 when it is hyperbolic, exactly when `ρ` represents `a`.
 These are the base case and the inductive step of the proof that quadratic Pfister forms of every
-fold are round.
+fold are round. Over any field, the inductive step also gives the roundness of the diagonal Pfister
+forms of every fold, `TauCeti.presentedForm_pfisterForm_smul_equivalent_iff` in
+`TauCeti.LinearAlgebra.QuadraticForm.Witt.Pfister.Round`.
 
 The file then specializes the two-fold result to the sum of four squares `⟨1, 1, 1, 1⟩`, and
 deduces that `4 • ⟨c⟩ = 4 • ⟨1⟩` in `TauCeti.RegularFormClass` over a field when `c` is a sum of
 four squares, in particular when `c` is the image of a natural number.
+
+Finally, let `ρ` be a diagonal form in `n` variables with unit weights whose represented units are
+similarity factors, over a field `K` in which `2` is invertible, and let `i` be the formal generator
+of the quadratic algebra `K[T]/(T² + 1)`. If for all `r` and `s` in `K` the form `⟨r + i s⟩ ⊥ ρ` in
+`n + 1` variables over this algebra has a nontrivial zero, then `ρ` represents every sum of two
+squares `x ^ 2 + y ^ 2`.
+
+This criterion is the step for two squares in Pfister's theorem on sums of squares. It is applied to
+`m`-fold Pfister forms over the field of rational functions in at most `m` variables over a real
+closed field, where the Tsen–Lang theorem supplies the zeros.
 
 ## Main results
 
@@ -52,9 +67,18 @@ four squares, in particular when `c` is the image of a natural number.
   factor `1 - b` whenever `1 - b` is a unit.
 * `TauCeti.smul_prod_neg_smul_equivalent_of_represents`: the roundness step, from `ρ` to
   `ρ ⊥ -a ρ`.
+* `TauCeti.represents_of_apply_eq_apply_mul`: a form `ρ` whose represented units are similarity
+  factors represents `c` if `ρ w = ρ v * c` for some `v` and `w`, not both in the radical of `ρ`.
 * `TauCeti.prod_neg_smul_tfae`: for a nonzero, finite-dimensional, nonsingular `ρ` whose
   represented units are similarity factors, and for a unit `a`, `ρ ⊥ -a ρ` is isotropic, exactly
   when it is hyperbolic, exactly when `ρ` represents `a`.
+* `TauCeti.represents_sq_add_sq_of_apply_sub_apply_eq`: a form `ρ` whose represented units are
+  similarity factors represents `x ^ 2 + y ^ 2` if `ρ u - ρ v = x * m` and `polar ρ u v = y * m` for
+  some `u`, `v`, `m` with `u` or `v` outside the radical or `m ≠ 0`.
+* `TauCeti.represents_presentedForm_sq_add_sq_of_forall`: a diagonal form `ρ` with unit weights
+  whose represented units are similarity factors represents every sum of two squares, if `2` is
+  invertible and all forms `⟨r + i s⟩ ⊥ ρ` with `r` and `s` in `K` have a nontrivial zero over the
+  quadratic algebra `K[T]/(T² + 1)` with formal generator `i`.
 
 ## References
 
@@ -62,6 +86,10 @@ four squares, in particular when `c` is the image of a natural number.
 * R. Elman, N. Karpenko, and A. Merkurjev, *The Algebraic and Geometric Theory of Quadratic Forms*,
   American Mathematical Society Colloquium Publications 56 (2008), Chapter II, §9
   (Example 9.3 and Proposition 9.8).
+* J. Bochnak, M. Coste, M.-F. Roy, *Real Algebraic Geometry*, Springer, 1998, proof of
+  Theorem 6.4.17 (pp. 120–121), for sums of two squares. There `ρ` is a Pfister form, and for `-1`
+  not a square the zero is written in the basis `1`, `x + i y` of `K(i)`, with `x y ≠ 0`. Here it is
+  written in the basis `1`, `i`, which allows all `x` and `y`.
 -/
 
 public section
@@ -304,6 +332,27 @@ theorem smul_prod_neg_smul_equivalent_of_represents {ρ : QuadraticForm K V}
     (isUnit_iff_ne_zero.mpr (right_ne_zero_of_mul (hcb ▸ c.ne_zero)))).smul (ρ u)).trans
     (smul_prod_neg_smul_equivalent_of_represents_self hρ b (d := Units.mk0 _ hx) (hrep u))
 
+/-- Let `ρ` be a quadratic form, every represented unit of which is a similarity factor. If
+`ρ w = ρ v * c`, where `v` or `w` lies outside the radical of `ρ`, then `ρ` represents `c`. The
+value `ρ v` may be zero. -/
+theorem represents_of_apply_eq_apply_mul {ρ : QuadraticForm K V}
+    (hρ : ∀ c : Kˣ, ρ.Represents (c : K) → ((c : K) • ρ).Equivalent ρ)
+    {v w : V} (hvw : v ∉ ρ.radical ∨ w ∉ ρ.radical) {c : K} (h : ρ w = ρ v * c) :
+    ρ.Represents c := by
+  by_cases hv0 : ρ v = 0
+  · -- `v` or `w` is isotropic and pairs nontrivially with some `t`, so `ρ` represents every scalar.
+    obtain ⟨z, hz0, hz⟩ : ∃ z, ρ z = 0 ∧ z ∉ ρ.radical :=
+      hvw.elim (⟨v, hv0, ·⟩) (⟨w, by rw [h, hv0, zero_mul], ·⟩)
+    obtain ⟨t, ht⟩ := DFunLike.ne_iff.mp fun hp ↦ hz (mem_radical_iff.mpr ⟨hz0, hp⟩)
+    rw [polarBilin_apply_apply, LinearMap.zero_apply] at ht
+    exact represents_of_apply_eq_zero_of_isUnit_polar ρ hz0 ht.isUnit c
+  · -- `ρ v • ρ ≅ ρ` represents `ρ w = ρ v * c`, so `ρ` represents `c`.
+    obtain ⟨f⟩ := hρ (Units.mk0 _ hv0) (by rw [Units.val_mk0, represents_iff]; exact ⟨v, rfl⟩)
+    rw [Units.val_mk0] at f
+    refine (represents_smul_same_iff (isUnit_iff_ne_zero.mpr hv0) ρ c).mp
+      ((f.represents_iff _).mpr ((represents_iff _ _).mpr ⟨w, ?_⟩))
+    rw [h, smul_eq_mul]
+
 /-- **Isotropy of `⟨⟨a⟩⟩_b ⊗ ρ`** (Elman–Karpenko–Merkurjev, Proposition 9.8): let `ρ` be a nonzero
 finite-dimensional quadratic form with nondegenerate polar form, every represented unit of which
 is a similarity factor (for instance a round form). For a unit `a`, the following are equivalent:
@@ -329,21 +378,116 @@ theorem prod_neg_smul_tfae [FiniteDimensional K V] [Nontrivial V] {ρ : Quadrati
     obtain ⟨v, hv⟩ := exists_ne (0 : V)
     exact fun h' => hv (congrArg Prod.snd (h' (0, v) (by simp)))
   tfae_have 1 → 3 := fun h => by
-    by_cases hani : ρ.Anisotropic
-    · obtain ⟨⟨u, v⟩, hne, h0⟩ := (not_anisotropic_iff_exists _).mp h
-      simp only [QuadraticMap.prod_apply, smul_apply, smul_eq_mul] at h0
-      -- `ρ u = a ρ v` with `ρ v ≠ 0`, so `a = ρ u / ρ v` is represented by `(ρ v)⁻¹ ρ ≅ ρ`.
-      have hv : ρ v ≠ 0 := by
-        intro hv
-        refine hne (Prod.ext (hani u (by simpa [hv] using h0)) (hani v hv))
-      obtain ⟨e⟩ := inv_smul_equivalent_of_represents hρ hv ((represents_iff _ _).mpr ⟨v, rfl⟩)
-      refine (e.represents_iff _).mp ((represents_iff _ _).mpr ⟨u, ?_⟩)
-      rw [smul_apply, smul_eq_mul, inv_mul_eq_iff_eq_mul₀ hv]
-      linear_combination h0
-    · have hrad : ρ.radical = ⊥ := eq_bot_mono ρ.radical_le_ker_polarBilin
-        (LinearMap.BilinForm.Nondegenerate.ker_eq_bot hρn)
-      exact represents_of_radical_eq_bot_of_not_anisotropic ρ hrad hani a
+    obtain ⟨⟨u, v⟩, hne, h0⟩ := (not_anisotropic_iff_exists _).mp h
+    simp only [QuadraticMap.prod_apply, smul_apply, smul_eq_mul] at h0
+    -- `ρ u = ρ v * a` with `u` and `v` not both zero, and the radical of `ρ` is trivial.
+    refine represents_of_apply_eq_apply_mul hρ (v := v) (w := u) ?_ (by linear_combination h0)
+    rw [(nondegenerate_of_nondegenerate_polarBilin hρn).radical_eq_bot, Submodule.mem_bot,
+      Submodule.mem_bot]
+    exact not_and_or.mp fun ⟨hv, hu⟩ ↦ hne (Prod.ext hu hv)
   tfae_finish
+
+/-! ### Sums of two squares -/
+
+/-- Let `ρ` be a quadratic form, every represented unit of which is a similarity factor. If
+`ρ u - ρ v = x * m` and `polar ρ u v = y * m`, where `u` or `v` lies outside the radical of `ρ` or
+`m ≠ 0`, then `ρ` represents `x ^ 2 + y ^ 2`.
+
+The two equations say that `ρ (u + i v) = (x + i y) m` over the quadratic algebra `K[T]/(T² + 1)`
+with formal generator `i`. -/
+theorem represents_sq_add_sq_of_apply_sub_apply_eq {ρ : QuadraticForm K V}
+    (hρ : ∀ c : Kˣ, ρ.Represents (c : K) → ((c : K) • ρ).Equivalent ρ)
+    {x y m : K} {u v : V} (h0 : u ∉ ρ.radical ∨ v ∉ ρ.radical ∨ m ≠ 0)
+    (hre : ρ u - ρ v = x * m) (him : polar ρ u v = y * m) : ρ.Represents (x ^ 2 + y ^ 2) := by
+  by_cases hu : u ∈ ρ.radical
+  · by_cases hv : v ∈ ρ.radical
+    · -- Both values and the polar term vanish and `m ≠ 0`, so `x = y = 0`.
+      have hm : m ≠ 0 := (h0.resolve_left (not_not.mpr hu)).resolve_left (not_not.mpr hv)
+      obtain ⟨hu0, hup⟩ := mem_radical_iff.mp hu
+      have hx : x = 0 := by simpa [hu0, (mem_radical_iff.mp hv).1, hm] using hre
+      have hy : y = 0 := by simpa [← polarBilin_apply_apply, hup, hm] using him
+      simp [hx, hy]
+    · -- `ρ (y u - x v) = ρ v (x ^ 2 + y ^ 2)`
+      refine represents_of_apply_eq_apply_mul hρ (w := y • u + (-x) • v) (.inl hv) ?_
+      simp only [ρ.apply_smul_add_smul, smul_eq_mul]
+      linear_combination y ^ 2 * hre - x * y * him
+  · -- `ρ (x u + y v) = ρ u (x ^ 2 + y ^ 2)`
+    refine represents_of_apply_eq_apply_mul hρ (w := x • u + y • v) (.inl hu) ?_
+    simp only [ρ.apply_smul_add_smul, smul_eq_mul]
+    linear_combination -y ^ 2 * hre + x * y * him
+
+/-- Let `-1` be a nonsquare in `K`, and let `ρ` be a quadratic form, every represented unit of which
+is a similarity factor. If `ρ (u + i v) = (x + i y) (s + i t) ^ 2` over `K(i)`, stated as two
+equations over `K`, where `u` or `v` lies outside the radical of `ρ` or `s` or `t` is nonzero, then
+`ρ` represents `x ^ 2 + y ^ 2`. -/
+private theorem represents_sq_add_sq_of_not_isSquare_neg_one {ρ : QuadraticForm K V}
+    (hρ : ∀ c : Kˣ, ρ.Represents (c : K) → ((c : K) • ρ).Equivalent ρ)
+    (hi : ¬IsSquare (-1 : K)) {x y s t : K} {u v : V}
+    (h0 : u ∉ ρ.radical ∨ v ∉ ρ.radical ∨ s ≠ 0 ∨ t ≠ 0)
+    (hre : ρ u - ρ v = x * (s ^ 2 - t ^ 2) - 2 * y * s * t)
+    (him : polar ρ u v = y * (s ^ 2 - t ^ 2) + 2 * x * s * t) :
+    ρ.Represents (x ^ 2 + y ^ 2) := by
+  by_cases hN : s ^ 2 + t ^ 2 = 0
+  · obtain ⟨hs, ht⟩ := (sq_sub_mul_sq_eq_zero_iff hi (p := s) (q := t)).mp (by simpa using hN)
+    exact represents_sq_add_sq_of_apply_sub_apply_eq hρ (u := u) (v := v) (m := 0)
+      (by simpa [hs, ht] using h0) (by simpa [hs, ht] using hre) (by simpa [hs, ht] using him)
+  · -- Multiply `u + i v` by `s - i t`, which turns `(s + i t) ^ 2` into `(s ^ 2 + t ^ 2) ^ 2`.
+    refine represents_sq_add_sq_of_apply_sub_apply_eq hρ (u := s • u + t • v)
+      (v := s • v + (-t) • u) (m := (s ^ 2 + t ^ 2) ^ 2) (.inr (.inr (pow_ne_zero 2 hN))) ?_ ?_
+    · simp only [ρ.apply_smul_add_smul, polar_comm _ v u, smul_eq_mul]
+      linear_combination (s ^ 2 - t ^ 2) * hre + 2 * s * t * him
+    · simp only [polar_add_left, polar_add_right, polar_smul_left, polar_smul_right, polar_self,
+        polar_comm _ v u, smul_eq_mul, nsmul_eq_mul, Nat.cast_ofNat]
+      linear_combination -2 * s * t * hre + (s ^ 2 - t ^ 2) * him
+
+/-- **Sums of two squares and round forms**: let `2` be invertible in `K`, and let
+`ρ = ⟨w 0, …, w (n - 1)⟩` be a diagonal form over `K` with unit weights, every represented unit of
+which is a similarity factor. Let `i` be the formal generator of the quadratic algebra
+`K[T]/(T² + 1)`, and suppose that for all `r` and `s` in `K` the diagonal form `⟨r + i s⟩ ⊥ ρ` in
+`n + 1` variables over this algebra has a zero `z = u + i v` other than the origin, that is, the
+coefficients of `1` and of `i` in its value at `u + i v` both vanish. Then `ρ` represents
+`x ^ 2 + y ^ 2` for all `x` and `y` in `K`. -/
+theorem represents_presentedForm_sq_add_sq_of_forall [Invertible (2 : K)] {n : ℕ} {w : Fin n → Kˣ}
+    (hw : ∀ c : Kˣ, (presentedForm ⟨n, w⟩).Represents (c : K) →
+      ((c : K) • presentedForm ⟨n, w⟩).Equivalent (presentedForm ⟨n, w⟩))
+    (hz : ∀ r s : K, ∃ u v : Fin (n + 1) → K, (u ≠ 0 ∨ v ≠ 0) ∧
+      ∑ j, ((Fin.cons r (fun j ↦ (w j : K)) : Fin (n + 1) → K) j * (u j ^ 2 - v j ^ 2) -
+        2 * (Fin.cons s 0 : Fin (n + 1) → K) j * u j * v j) = 0 ∧
+      ∑ j, ((Fin.cons s 0 : Fin (n + 1) → K) j * (u j ^ 2 - v j ^ 2) +
+        2 * (Fin.cons r (fun j ↦ (w j : K)) : Fin (n + 1) → K) j * u j * v j) = 0) (x y : K) :
+    (presentedForm ⟨n, w⟩).Represents (x ^ 2 + y ^ 2) := by
+  by_cases hi : IsSquare (-1 : K)
+  · -- The form `⟨-(x ^ 2 + y ^ 2)⟩ ⊥ ρ` is isotropic.
+    by_cases hc : x ^ 2 + y ^ 2 = 0
+    · rw [hc]
+      exact represents_zero _
+    let w' : Fin (n + 1) → Kˣ := Fin.cons (-Units.mk0 _ hc) w
+    obtain ⟨u, v, h0, hre, him⟩ := hz (-(x ^ 2 + y ^ 2)) 0
+    have h := (not_anisotropic_presentedForm_succ_iff w').mp
+      ((presentedForm ⟨n + 1, w'⟩).not_anisotropic_of_isSquare_neg_one
+        ((isUnit_of_invertible (2 : K)).isSMulRegular _) hi h0
+        (by
+          rw [← sub_eq_zero, presentedForm_apply_sub_apply]
+          simpa [Fin.sum_univ_succ, w'] using hre)
+        (by
+          rw [polar_presentedForm]
+          simpa [Fin.sum_univ_succ, w'] using him))
+    have hw' : (fun j : Fin n ↦ w' j.succ) = w := funext fun j ↦ by simp [w']
+    rw [hw', mem_unitValueSet] at h
+    simpa [w'] using h
+  · -- The form `⟨-(x + i y)⟩ ⊥ ρ` has a zero over `K(i)`.
+    obtain ⟨u, v, h0, hre, him⟩ := hz (-x) (-y)
+    simp only [Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ, Pi.zero_apply, mul_zero, zero_mul,
+      sub_zero, zero_add] at hre him
+    rw [← presentedForm_apply_sub_apply ⟨n, w⟩ (fun j ↦ u j.succ)] at hre
+    rw [← polar_presentedForm ⟨n, w⟩ (fun j ↦ u j.succ)] at him
+    refine represents_sq_add_sq_of_not_isSquare_neg_one hw hi (s := u 0) (t := v 0)
+      (u := fun j ↦ u j.succ) (v := fun j ↦ v j.succ) ?_
+      (by linear_combination hre) (by linear_combination him)
+    rw [(nondegenerate_presentedForm ⟨n, w⟩).radical_eq_bot, Submodule.mem_bot, Submodule.mem_bot]
+    contrapose! h0
+    exact ⟨funext (Fin.cases h0.2.2.1 (congrFun h0.1)),
+      funext (Fin.cases h0.2.2.2 (congrFun h0.2.1))⟩
 
 end Field
 

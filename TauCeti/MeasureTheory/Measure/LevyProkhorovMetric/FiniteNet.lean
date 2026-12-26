@@ -30,11 +30,9 @@ the subtype of net points without any measurability assumption on open sets.
 The first construction uses a nearest-point map, obtained from
 `TauCeti.exists_measurable_edist_eq_infEDist`, which is built on Mathlib's
 `MeasureTheory.SimpleFunc.nearestPt`. The probability construction uses measurable hulls of the
-closed `ε`-balls `Metric.closedEBall` about the net points.
-
-The second Lévy–Prokhorov inequality of the corollary adapts the complement argument of Mathlib's
-`MeasureTheory.levyProkhorovEDist_le_of_forall_le`, with measurable hulls in place of measurable
-open sets.
+closed `ε`-balls `Metric.closedEBall` about the net points. Only one of the two Lévy–Prokhorov
+inequalities is checked, by
+`MeasureTheory.Measure.levyProkhorovEDist_le_of_forall_le_of_measure_univ_le`.
 
 ## References
 
@@ -131,21 +129,8 @@ theorem exists_probabilityMeasure_levyProkhorovEDist_map_le
     simpa only [q, Function.comp_apply, Equiv.apply_symm_apply] using hac x
   refine ⟨(μ.map q).toProbabilityMeasure, ?_⟩
   rw [Measure.coe_toProbabilityMeasure, Measure.map_map measurable_subtypeVal hqm]
-  apply MeasureTheory.levyProkhorovEDist_le_of_forall _ _ ε
-  intro r A hεr hr hA
-  refine ⟨le_add_right (map_apply_le_thickening_of_net μ hqm hq hεr hr hA), ?_⟩
-  let ρ := μ.map (((↑) : s → X) ∘ q)
-  let C := toMeasurable ρ (Metric.thickening r.toReal A)
-  have hCm : MeasurableSet C := measurableSet_toMeasurable _ _
-  have hρC : ρ Cᶜ ≤ μ Aᶜ := by
-    refine (map_apply_le_thickening_of_net μ hqm hq hεr hr hCm.compl).trans ?_
-    apply measure_mono
-    exact (Metric.thickening_subset_of_subset r.toReal
-      (Set.compl_subset_compl.2 (subset_toMeasurable ρ _))).trans
-      (Metric.thickening_compl_thickening_self_subset_compl _ _)
-  have hμρ : μ A ≤ ρ C := by
-    simpa only [← prob_compl_eq_one_sub (μ := ρ) hCm.compl, compl_compl] using
-      prob_compl_le_one_sub_of_le_prob hρC hA.compl
-  exact le_add_right (hμρ.trans_eq (measure_toMeasurable _))
+  exact levyProkhorovEDist_le_of_forall_le_of_measure_univ_le _ μ
+    (map_apply (measurable_subtypeVal.comp hqm) .univ).ge ε
+    fun r A hεr hr hA ↦ le_add_right (map_apply_le_thickening_of_net μ hqm hq hεr hr hA)
 
 end MeasureTheory.Measure

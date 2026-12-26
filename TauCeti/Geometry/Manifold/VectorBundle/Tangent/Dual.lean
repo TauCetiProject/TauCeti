@@ -17,7 +17,8 @@ separated by continuous linear forms when those of `E` are. These instances let 
 inference see the cotangent space `TangentSpace I x →L[𝕜] 𝕜` without unfolding `TangentSpace`: it
 contains a nonzero covector in positive dimension over `ℝ` or `ℂ`
 (`SeparatingDual.instNontrivialContinuousLinearMapIdOfContinuousSMul`), and it is the zero space in
-dimension zero.
+dimension zero. So a nonzero covector exists only on a manifold modelled on a nontrivial space
+(`TauCeti.nontrivial_of_covector_ne_zero`).
 -/
 
 public section
@@ -41,5 +42,10 @@ instance [Subsingleton E] (x : M) : Subsingleton (TangentSpace I x) :=
 points of the model space, as they do over `ℝ` and `ℂ` by the Hahn–Banach theorem. -/
 instance [SeparatingDual 𝕜 E] (x : M) : SeparatingDual 𝕜 (TangentSpace I x) :=
   inferInstanceAs (SeparatingDual 𝕜 E)
+
+/-- A manifold with a nonzero covector is modelled on a nontrivial space. -/
+theorem nontrivial_of_covector_ne_zero {x : M} {ξ : TangentSpace I x →L[𝕜] 𝕜} (hξ : ξ ≠ 0) :
+    Nontrivial E :=
+  not_subsingleton_iff_nontrivial.1 fun _ ↦ hξ (Subsingleton.elim ξ 0)
 
 end TauCeti
