@@ -126,13 +126,24 @@ def isoMk {C D : ModificationChain n U} (e : ∀ j, C.bundle j ≅ D.bundle j)
 
 /-- Two chains with the same bundles and the same modifications are isomorphic, by the identities of
 the bundles. -/
-@[expose]
 def isoOfModificationEq (B : Fin (k + 1) → FiniteLocallyFreeSheaf X)
     (r r' : ∀ j x, (B j).rank x = n)
     (m m' : ∀ j : Fin k, (pullback (ι (U j))).obj (B j.castSucc) ≅
       (pullback (ι (U j))).obj (B j.succ)) (h : ∀ j, (m j).hom = (m' j).hom) :
     (⟨B, r, m⟩ : ModificationChain n U) ≅ ⟨B, r', m'⟩ :=
   isoMk (fun j ↦ Iso.refl (B j)) fun j ↦ by simp [h j]
+
+@[simp] lemma isoOfModificationEq_hom_app (B : Fin (k + 1) → FiniteLocallyFreeSheaf X)
+    (r r' : ∀ j x, (B j).rank x = n)
+    (m m' : ∀ j : Fin k, (pullback (ι (U j))).obj (B j.castSucc) ≅
+      (pullback (ι (U j))).obj (B j.succ)) (h : ∀ j, (m j).hom = (m' j).hom) (j : Fin (k + 1)) :
+    (isoOfModificationEq (U := U) B r r' m m' h).hom.app j = 𝟙 (B j) := (rfl)
+
+@[simp] lemma isoOfModificationEq_inv_app (B : Fin (k + 1) → FiniteLocallyFreeSheaf X)
+    (r r' : ∀ j x, (B j).rank x = n)
+    (m m' : ∀ j : Fin k, (pullback (ι (U j))).obj (B j.castSucc) ≅
+      (pullback (ι (U j))).obj (B j.succ)) (h : ∀ j, (m j).hom = (m' j).hom) (j : Fin (k + 1)) :
+    (isoOfModificationEq (U := U) B r r' m m' h).inv.app j = 𝟙 (B j) := (rfl)
 
 variable (n U) in
 /-- The functor sending a chain of modifications to its `j`-th bundle. -/
@@ -166,6 +177,26 @@ def trivial : ModificationChain n U where
   rank_bundle := by simp
   modification _ := Iso.refl _
 
+/-- Trivializations of all the bundles of a chain, carried to each other by the modifications, give
+an isomorphism from the trivial chain. -/
+def trivialIsoMk {C : ModificationChain n U} (e : ∀ j, free X (ULift.{u} (Fin n)) ≅ C.bundle j)
+    (h : ∀ j, (pullback (ι (U j))).map (e j.castSucc).hom ≫ (C.modification j).hom =
+      (pullback (ι (U j))).map (e j.succ).hom) : trivial n U ≅ C :=
+  -- By definition the bundles of the trivial chain are `𝒪_X^n` and its modifications identities.
+  isoMk e fun j ↦ (Category.id_comp _).trans (h j).symm
+
+@[simp] lemma trivialIsoMk_hom_app {C : ModificationChain n U}
+    (e : ∀ j, free X (ULift.{u} (Fin n)) ≅ C.bundle j)
+    (h : ∀ j, (pullback (ι (U j))).map (e j.castSucc).hom ≫ (C.modification j).hom =
+      (pullback (ι (U j))).map (e j.succ).hom) (j : Fin (k + 1)) :
+    (trivialIsoMk e h).hom.app j = (e j).hom := (rfl)
+
+@[simp] lemma trivialIsoMk_inv_app {C : ModificationChain n U}
+    (e : ∀ j, free X (ULift.{u} (Fin n)) ≅ C.bundle j)
+    (h : ∀ j, (pullback (ι (U j))).map (e j.castSucc).hom ≫ (C.modification j).hom =
+      (pullback (ι (U j))).map (e j.succ).hom) (j : Fin (k + 1)) :
+    (trivialIsoMk e h).inv.app j = (e j).inv := (rfl)
+
 section Restrict
 
 /-- Restriction of the modifications to smaller opens `V_j ≤ U_j`. The bundles are unchanged. -/
@@ -186,7 +217,6 @@ def restrict (h : ∀ j, V j ≤ U j) : ModificationChain n U ⥤ ModificationCh
       restrictOpenHom (h j) (C.modification j).hom := (rfl)
 
 /-- Restricting the modifications to the same opens does nothing. -/
-@[expose]
 def restrictRefl : restrict (n := n) (fun j ↦ le_refl (U j)) ≅ 𝟭 _ :=
   NatIso.ofComponents (fun C ↦ isoOfModificationEq _ _ C.rank_bundle _ C.modification
     fun j ↦ restrictOpenHom_rfl _)
@@ -198,7 +228,6 @@ def restrictRefl : restrict (n := n) (fun j ↦ le_refl (U j)) ≅ 𝟭 _ :=
     (restrictRefl.inv.app C).app j = 𝟙 (C.bundle j) := (rfl)
 
 /-- Restricting the modifications twice is restricting them once. -/
-@[expose]
 def restrictTrans {W : Fin k → X.Opens} (h : ∀ j, V j ≤ U j) (h' : ∀ j, W j ≤ V j) :
     restrict (n := n) h ⋙ restrict h' ≅ restrict fun j ↦ (h' j).trans (h j) :=
   NatIso.ofComponents fun C ↦ isoOfModificationEq _ _ _ _ _
@@ -239,7 +268,6 @@ def pullback (h : ∀ j, W j ≤ g ⁻¹ᵁ U j) : ModificationChain n U ⥤ Mod
       pullbackOpenHom g (h j) (C.modification j).hom := (rfl)
 
 /-- Restricting the modifications of a pulled-back chain is pulling back to the smaller opens. -/
-@[expose]
 def pullbackRestrict {W' : Fin k → Y.Opens} (h : ∀ j, W j ≤ g ⁻¹ᵁ U j)
     (h' : ∀ j, W' j ≤ W j) :
     pullback (n := n) g h ⋙ restrict h' ≅ pullback g fun j ↦ (h' j).trans (h j) :=
@@ -257,7 +285,6 @@ def pullbackRestrict {W' : Fin k → Y.Opens} (h : ∀ j, W j ≤ g ⁻¹ᵁ U j
       𝟙 ((FiniteLocallyFreeSheaf.pullback g).obj (C.bundle j)) := (rfl)
 
 /-- Pulling back a chain with restricted modifications is pulling back the original chain. -/
-@[expose]
 def restrictPullback {V : Fin k → X.Opens} (h : ∀ j, V j ≤ U j) (h' : ∀ j, W j ≤ g ⁻¹ᵁ V j) :
     restrict (n := n) h ⋙ pullback g h' ≅
       pullback g fun j ↦ (h' j).trans (g.preimage_mono (h j)) :=
@@ -275,7 +302,6 @@ def restrictPullback {V : Fin k → X.Opens} (h : ∀ j, V j ≤ U j) (h' : ∀ 
       𝟙 ((FiniteLocallyFreeSheaf.pullback g).obj (C.bundle j)) := (rfl)
 
 /-- Pulling back along the identity is restricting the modifications. -/
-@[expose]
 def pullbackId (h : ∀ j, V j ≤ U j) :
     pullback (n := n) (𝟙 X) (W := V) (U := U) h ≅ restrict h :=
   NatIso.ofComponents (fun C ↦ isoMk
@@ -294,7 +320,6 @@ def pullbackId (h : ∀ j, V j ≤ U j) :
       (FiniteLocallyFreeSheaf.pullbackId X).inv.app (C.bundle j) := (rfl)
 
 /-- Pulling back along `g` and then along `f` is pulling back along `f ≫ g`. -/
-@[expose]
 def pullbackComp (f : Z ⟶ Y) {W' : Fin k → Z.Opens} (h : ∀ j, W j ≤ g ⁻¹ᵁ U j)
     (h' : ∀ j, W' j ≤ f ⁻¹ᵁ W j) :
     pullback (n := n) g h ⋙ pullback f h' ≅

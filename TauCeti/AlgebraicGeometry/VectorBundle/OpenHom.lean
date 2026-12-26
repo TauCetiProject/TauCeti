@@ -343,8 +343,7 @@ lemma pullbackOpenHom_id_comp_pullbackId_hom_app {V : X.Opens} (h : V ≤ U) (h'
   have hf := congrArg (restrictOpenHom h) (pullbackOpenHom_id_base f)
   simp only [restrictOpenHom_pullbackOpenHom, restrictOpenHom_comp, restrictOpenHom_map] at hf
   rw [hf, Category.assoc, Category.assoc, ← Functor.map_comp, Iso.inv_hom_id_app]
-  exact congrArg (_ ≫ ·) ((congrArg (restrictOpenHom h f ≫ ·)
-    ((pullback (ι V)).map_id F)).trans (Category.comp_id _))
+  simp
 
 /-- Iterated pullback on opens commutes with the comparison for a square of schemes. -/
 lemma _root_.CategoryTheory.CommSq.pullbackOpenHom_pullbackOpenHom {Y Z W : Scheme.{u}}

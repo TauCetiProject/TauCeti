@@ -112,11 +112,13 @@ lemma pullbackComp_hom_app_app_pullbackSection (f : Z ⟶ Y) (g : Y ⟶ X)
 `𝒪_X^{(ι)} ⟶ E` is an isomorphism, then the pulled-back sections freely generate `g^* E`. -/
 theorem isIso_sectionEvaluation_pullbackSection (g : Y ⟶ X) {E : FiniteLocallyFreeSheaf X}
     {ι : Type u} {s : ι → Γ(E.obj, ⊤)} (hs : IsIso (E.obj.sectionEvaluation s)) :
-    IsIso (((pullback g).obj E).obj.sectionEvaluation fun i ↦ pullbackSection g E (s i)) :=
-  Scheme.Modules.sectionEvaluation_comp _ (fun i ↦ g.pullbackSections E.obj ⊤ (s i))
-    (eqToHom (pullback_obj_obj g E).symm) ▸
-    IsIso.comp_isIso' (Scheme.Modules.isIso_sectionEvaluation_pullbackSections g hs)
-      (eqToIso (pullback_obj_obj g E).symm).isIso_hom
+    IsIso (((pullback g).obj E).obj.sectionEvaluation fun i ↦ pullbackSection g E (s i)) := by
+  have h := Scheme.Modules.isIso_sectionEvaluation_pullbackSections g hs
+  have h' : IsIso (eqToHom (pullback_obj_obj g E).symm) := inferInstance
+  simp only [pullbackSection_def]
+  rw [← Scheme.Modules.sectionEvaluation_comp _ (fun i ↦ g.pullbackSections E.obj ⊤ (s i))
+    (eqToHom (pullback_obj_obj g E).symm)]
+  exact IsIso.comp_isIso' h h'
 
 end
 

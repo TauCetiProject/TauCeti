@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Graph
+public import TauCeti.AlgebraicGeometry.Limits.FiberPower
 public import TauCeti.AlgebraicGeometry.VectorBundle.ModificationChain.Framed
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.SchematicDensity
 
@@ -77,16 +78,25 @@ def legsCompl (p : I → Fin k) {T : Over B} (x : I → (T ⟶ Over.mk f)) (j : 
     (pullback T.hom f).Opens :=
   (∏ i with p i = j, (graphSection (x i)).ker).support.compl
 
-/-- A point lies in `legsCompl p x j` if and only if it lies on no graph of an `x_i` with `p i = j`.
--/
+/-- A point lies in `legsCompl p x j` if and only if it lies outside the support of the ideal sheaf
+of the graph of every `x_i` with `p i = j`. If `f` is separated this support is the graph itself,
+see `mem_legsCompl_iff`. -/
+lemma mem_legsCompl_iff_notMem_support {p : I → Fin k} {T : Over B} {x : I → (T ⟶ Over.mk f)}
+    {j : Fin k} {z : ↥(pullback T.hom f)} :
+    z ∈ legsCompl p x j ↔ ∀ i, p i = j → z ∉ (graphSection (x i)).ker.support := by
+  rw [legsCompl, ← SetLike.mem_coe, TopologicalSpace.Closeds.coe_compl]
+  simp
+
+/-- If `f` is separated, a point lies in `legsCompl p x j` if and only if it lies on no graph of an
+`x_i` with `p i = j`. -/
+@[simp]
 lemma mem_legsCompl_iff [IsSeparated f] {p : I → Fin k} {T : Over B} {x : I → (T ⟶ Over.mk f)}
     {j : Fin k} {z : ↥(pullback T.hom f)} :
     z ∈ legsCompl p x j ↔ ∀ i, p i = j → z ∉ Set.range (graphSection (x i)) := by
   have h (i : I) : z ∈ (graphSection (x i)).ker.support ↔ z ∈ Set.range (graphSection (x i)) := by
     rw [← SetLike.mem_coe, Scheme.Hom.support_ker,
       (graphSection (x i)).isClosedEmbedding.isClosed_range.closure_eq]
-  rw [legsCompl, ← SetLike.mem_coe, TopologicalSpace.Closeds.coe_compl]
-  simp [h]
+  simp only [mem_legsCompl_iff_notMem_support, h]
 
 /-- The complement of the graphs commutes with base change in `T`. -/
 lemma legsCompl_comp [IsSeparated f] (p : I → Fin k) {T T' : Over B} (φ : T' ⟶ T)
@@ -96,22 +106,22 @@ lemma legsCompl_comp [IsSeparated f] (p : I → Fin k) {T T' : Over B} (φ : T' 
     Scheme.IdealSheafData.compl_support_comap]
 
 /-- Repeating legs does not change the complement of their graphs. -/
-lemma legsCompl_comp_surjective [IsSeparated f] {ζ : I → J} (hζ : ζ.Surjective) (q : J → Fin k)
+lemma legsCompl_comp_surjective {ζ : I → J} (hζ : ζ.Surjective) (q : J → Fin k)
     {T : Over B} (y : J → (T ⟶ Over.mk f)) (j : Fin k) :
     legsCompl (q ∘ ζ) (y ∘ ζ) j = legsCompl q y j := by
   ext z
-  simp only [SetLike.mem_coe, mem_legsCompl_iff, Function.comp_apply]
-  exact (hζ.forall (p := fun i ↦ q i = j → z ∉ Set.range (graphSection (y i)))).symm
+  simp only [SetLike.mem_coe, mem_legsCompl_iff_notMem_support, Function.comp_apply]
+  exact (hζ.forall (p := fun i ↦ q i = j → z ∉ (graphSection (y i)).ker.support)).symm
 
 /-- The complement of the graphs of an empty family of legs is everything. -/
-lemma legsCompl_eq_top [IsSeparated f] {p : I → Fin k} {T : Over B} (x : I → (T ⟶ Over.mk f))
+lemma legsCompl_eq_top {p : I → Fin k} {T : Over B} (x : I → (T ⟶ Over.mk f))
     {j : Fin k} (hj : ∀ i, p i ≠ j) : legsCompl p x j = ⊤ :=
-  top_le_iff.mp fun _ _ ↦ mem_legsCompl_iff.mpr fun i hi ↦ (hj i hi).elim
+  top_le_iff.mp fun _ _ ↦ mem_legsCompl_iff_notMem_support.mpr fun i hi ↦ (hj i hi).elim
 
 /-- If `f` is separated and smooth of relative dimension one, restriction of vector bundles on
 `T ×_B X` to the complement of the graphs of finitely many legs is faithful, because the graphs are
 relative effective Cartier divisors. -/
-theorem pullback_legsCompl_faithful [IsSeparated f] [SmoothOfRelativeDimension 1 f]
+instance pullback_legsCompl_faithful [IsSeparated f] [SmoothOfRelativeDimension 1 f]
     (p : I → Fin k) {T : Over B} (x : I → (T ⟶ Over.mk f)) (j : Fin k) :
     (FiniteLocallyFreeSheaf.pullback (legsCompl p x j).ι).Faithful := by
   classical
@@ -128,13 +138,6 @@ end LegsCompl
 section Functor
 
 variable (p : I → Fin k) (n : ℕ)
-
-/-- The functor of points of the `I`-fold fibre power of `f : X ⟶ B`: it sends `T` to the families
-of `T`-points of `X` over `B` indexed by `I`. -/
-@[expose, simps]
-def legTuples (f : X ⟶ B) (I : Type w) : (Over B)ᵒᵖ ⥤ Type (max w u) where
-  obj T := I → (T.unop ⟶ Over.mk f)
-  map φ := TypeCat.ofHom fun x i ↦ φ.unop ≫ x i
 
 namespace BDGrassmannian
 
@@ -189,7 +192,7 @@ theorem Point.mk_eq_mk_iff {x y : I → (T ⟶ Over.mk f)}
 
 /-- Two framed chains with the same legs give the same point if and only if they are isomorphic. -/
 @[simp]
-theorem Point.mk_right_inj {x : I → (T ⟶ Over.mk f)}
+theorem Point.mk_eq_mk_iff_nonempty_iso {x : I → (T ⟶ Over.mk f)}
     {C D : FramedModificationChain n (legsCompl p x)} :
     Point.mk x C = Point.mk x D ↔ Nonempty (C ≅ D) :=
   mk_eq_mk_iff.trans ⟨fun ⟨_, ⟨e⟩⟩ ↦ ⟨(FramedModificationChain.restrictRefl.app C).symm ≪≫ e⟩,
@@ -203,28 +206,104 @@ def Point.unit (p : I → Fin k) (n : ℕ) (x : I → (T ⟶ Over.mk f)) : Point
 
 lemma Point.unit_eq_mk (x : I → (T ⟶ Over.mk f)) : Point.unit p n x = .mk x (.trivial n _) := (rfl)
 
-variable [IsSeparated f]
-
 /-- Without legs, every point is the unit point. -/
 theorem Point.eq_unit [IsEmpty I] (a : Point f p n T) (x : I → (T ⟶ Over.mk f)) :
     a = Point.unit p n x := by
   obtain ⟨y, C, rfl⟩ := a.exists_mk_eq
   obtain rfl := Subsingleton.elim x y
   obtain ⟨e⟩ := C.nonempty_iso_trivial fun j ↦ legsCompl_eq_top x fun i ↦ isEmptyElim i
-  exact mk_right_inj.mpr ⟨e.symm⟩
+  exact mk_eq_mk_iff_nonempty_iso.mpr ⟨e.symm⟩
 
 /-- Without legs, the Beilinson–Drinfeld Grassmannian has exactly one `T`-point. -/
 instance [IsEmpty I] : Unique (Point f p n T) where
   default := Point.unit p n isEmptyElim
   uniq a := a.eq_unit _
 
+section Reindex
+
+variable {ζ : I → J} (hζ : ζ.Surjective) {q : J → Fin k}
+
+/-- Repeating legs along a surjection `ζ : I → J`: a point with legs `(y_j)_{j ∈ J}` is also a point
+with legs `(y_{ζ i})_{i ∈ I}`. -/
+def Point.reindex (a : Point f q n T) : Point f (q ∘ ζ) n T :=
+  ⟨a.1 ∘ ζ, Quotient.map
+    (FramedModificationChain.restrict fun j ↦ (legsCompl_comp_surjective hζ q a.1 j).le).obj
+    (fun _ _ ↦ Nonempty.map (FramedModificationChain.restrict _).mapIso) a.2⟩
+
+@[simp] lemma Point.reindex_mk (y : J → (T ⟶ Over.mk f))
+    (C : FramedModificationChain n (legsCompl q y)) :
+    (Point.mk y C).reindex hζ = Point.mk (y ∘ ζ) ((FramedModificationChain.restrict fun j ↦
+      (legsCompl_comp_surjective hζ q y j).le).obj C) := (rfl)
+
+@[simp] lemma Point.legs_reindex (a : Point f q n T) : (a.reindex hζ).legs = a.legs ∘ ζ := (rfl)
+
+/-- Repeating legs carries the unit point to the unit point. -/
+@[simp] lemma Point.reindex_unit (y : J → (T ⟶ Over.mk f)) :
+    (Point.unit q n y).reindex hζ = Point.unit (q ∘ ζ) n (y ∘ ζ) := by
+  rw [unit_eq_mk, reindex_mk, unit_eq_mk]
+  exact (mk_eq_mk_iff_nonempty_iso.mpr ⟨FramedModificationChain.trivialIsoRestrict _⟩).symm
+
+/-- A point is determined by the point obtained from it by repeating legs. -/
+theorem Point.reindex_injective :
+    Function.Injective (Point.reindex hζ : Point f q n T → Point f (q ∘ ζ) n T) := by
+  intro a b h
+  obtain ⟨y, C, rfl⟩ := a.exists_mk_eq
+  obtain ⟨z, D, rfl⟩ := b.exists_mk_eq
+  obtain ⟨hyz, ⟨e⟩⟩ := mk_eq_mk_iff.mp h
+  obtain rfl : y = z := hζ.injective_comp_right hyz
+  let R := FramedModificationChain.restrict (n := n) fun j ↦ (legsCompl_comp_surjective hζ q y j).ge
+  exact mk_eq_mk_iff_nonempty_iso.mpr ⟨
+    (FramedModificationChain.restrictRefl.app C).symm ≪≫
+    ((FramedModificationChain.restrictTrans _ _).app C).symm ≪≫
+    R.mapIso ((FramedModificationChain.restrictRefl.app _).symm ≪≫ e) ≪≫
+    (FramedModificationChain.restrictTrans _ _).app D ≪≫
+    FramedModificationChain.restrictRefl.app D⟩
+
+/-- A point of the Grassmannian for `I` comes from a point of the Grassmannian for `J` with legs `y`
+if and only if its legs are `(y_{ζ i})_{i ∈ I}`. -/
+theorem Point.exists_reindex_eq_iff (a : Point f (q ∘ ζ) n T) (y : J → (T ⟶ Over.mk f)) :
+    (∃ b : Point f q n T, b.reindex hζ = a ∧ b.legs = y) ↔ a.legs = y ∘ ζ := by
+  constructor
+  · rintro ⟨b, rfl, rfl⟩
+    exact b.legs_reindex hζ
+  · obtain ⟨x, C, rfl⟩ := a.exists_mk_eq
+    rintro (rfl : x = y ∘ ζ)
+    refine ⟨.mk y ((FramedModificationChain.restrict fun j ↦
+      (legsCompl_comp_surjective hζ q y j).ge).obj C), mk_eq_mk_iff_nonempty_iso.mpr ?_, rfl⟩
+    exact ⟨(FramedModificationChain.restrictTrans _ _).app C ≪≫
+      FramedModificationChain.restrictRefl.app C⟩
+
+/-- Repeating legs along the identity does nothing. -/
+@[simp] lemma Point.reindex_id (a : Point f q n T) :
+    (a.reindex Function.surjective_id : Point f (q ∘ id) n T) = a := by
+  obtain ⟨y, C, rfl⟩ := a.exists_mk_eq
+  exact mk_eq_mk_iff_nonempty_iso.mpr ⟨FramedModificationChain.restrictRefl.app C⟩
+
+/-- Repeating legs along two surjections is repeating them along the composite. -/
+lemma Point.reindex_reindex {I' : Type*} [Fintype I'] {ξ : I' → I} (hξ : ξ.Surjective)
+    (a : Point f q n T) :
+    (a.reindex hζ).reindex hξ = (a.reindex (hζ.comp hξ) : Point f (q ∘ ζ ∘ ξ) n T) := by
+  obtain ⟨y, C, rfl⟩ := a.exists_mk_eq
+  exact mk_eq_mk_iff_nonempty_iso.mpr ⟨(FramedModificationChain.restrictTrans _ _).app C⟩
+
+end Reindex
+
+section BaseChange
+
+variable [IsSeparated f]
+
 /-- Pullback of framed chains modified at the legs `x_i` along `T' ×_B X ⟶ T ×_B X`. -/
-@[expose]
 def baseChange (φ : T' ⟶ T) (x : I → (T ⟶ Over.mk f)) :
     FramedModificationChain n (legsCompl p x) ⥤
       FramedModificationChain n (legsCompl p fun i ↦ φ ≫ x i) :=
   FramedModificationChain.pullback ((Over.pullback f).map φ).left
     fun j ↦ (legsCompl_comp p φ x j).le
+
+/-- `baseChange φ x` is the pullback of framed chains along `T' ×_B X ⟶ T ×_B X`. -/
+lemma baseChange_def (φ : T' ⟶ T) (x : I → (T ⟶ Over.mk f)) :
+    baseChange (n := n) (p := p) φ x =
+      FramedModificationChain.pullback ((Over.pullback f).map φ).left
+        fun j ↦ (legsCompl_comp p φ x j).le := (rfl)
 
 /-- Pullback of points of the Beilinson–Drinfeld Grassmannian along `φ : T' ⟶ T`. -/
 def Point.map (φ : T' ⟶ T) (a : Point f p n T) : Point f p n T' :=
@@ -253,83 +332,23 @@ lemma Point.map_comp (φ : T' ⟶ T) (ψ : T'' ⟶ T') (a : Point f p n T) :
 @[simp] lemma Point.map_unit (φ : T' ⟶ T) (x : I → (T ⟶ Over.mk f)) :
     (Point.unit p n x).map φ = Point.unit p n fun i ↦ φ ≫ x i := by
   rw [unit_eq_mk, map_mk, unit_eq_mk]
-  exact (mk_right_inj.mpr ⟨FramedModificationChain.trivialIsoPullback _ _⟩).symm
+  exact (mk_eq_mk_iff_nonempty_iso.mpr ⟨FramedModificationChain.trivialIsoPullback _ _⟩).symm
+
+/-- Repeating legs commutes with pullback of points. -/
+lemma Point.map_reindex {ζ : I → J} (hζ : ζ.Surjective) {q : J → Fin k} (φ : T' ⟶ T)
+    (a : Point f q n T) : (a.reindex hζ).map φ = (a.map φ).reindex hζ := by
+  obtain ⟨y, C, rfl⟩ := a.exists_mk_eq
+  exact mk_eq_mk_iff_nonempty_iso.mpr ⟨(FramedModificationChain.restrictPullback _ _ _).app C ≪≫
+    ((FramedModificationChain.pullbackRestrict _ _ _).app C).symm⟩
 
 /-- **Rigidity.** If `f` is separated and smooth of relative dimension one, there is at most one
 morphism between two framed chains modified at the same legs. Thus the framed chain of a point of
 the Beilinson–Drinfeld Grassmannian is determined up to unique isomorphism. -/
-theorem subsingleton_hom [SmoothOfRelativeDimension 1 f] {x : I → (T ⟶ Over.mk f)}
+instance subsingleton_hom [SmoothOfRelativeDimension 1 f] {x : I → (T ⟶ Over.mk f)}
     (C D : FramedModificationChain n (legsCompl p x)) : Subsingleton (C ⟶ D) :=
-  FramedModificationChain.subsingleton_hom (pullback_legsCompl_faithful p x) C D
+  FramedModificationChain.subsingleton_hom (fun _ ↦ inferInstance) C D
 
-section Reindex
-
-variable {ζ : I → J} (hζ : ζ.Surjective) {q : J → Fin k}
-
-/-- Repeating legs along a surjection `ζ : I → J`: a point with legs `(y_j)_{j ∈ J}` is also a point
-with legs `(y_{ζ i})_{i ∈ I}`. -/
-def Point.reindex (a : Point f q n T) : Point f (q ∘ ζ) n T :=
-  ⟨a.1 ∘ ζ, Quotient.map
-    (FramedModificationChain.restrict fun j ↦ (legsCompl_comp_surjective hζ q a.1 j).le).obj
-    (fun _ _ ↦ Nonempty.map (FramedModificationChain.restrict _).mapIso) a.2⟩
-
-@[simp] lemma Point.reindex_mk (y : J → (T ⟶ Over.mk f))
-    (C : FramedModificationChain n (legsCompl q y)) :
-    (Point.mk y C).reindex hζ = Point.mk (y ∘ ζ) ((FramedModificationChain.restrict fun j ↦
-      (legsCompl_comp_surjective hζ q y j).le).obj C) := (rfl)
-
-@[simp] lemma Point.legs_reindex (a : Point f q n T) : (a.reindex hζ).legs = a.legs ∘ ζ := (rfl)
-
-lemma Point.map_reindex (φ : T' ⟶ T) (a : Point f q n T) :
-    (a.reindex hζ).map φ = (a.map φ).reindex hζ := by
-  obtain ⟨y, C, rfl⟩ := a.exists_mk_eq
-  exact mk_right_inj.mpr ⟨(FramedModificationChain.restrictPullback _ _ _).app C ≪≫
-    ((FramedModificationChain.pullbackRestrict _ _ _).app C).symm⟩
-
-/-- A point is determined by the point obtained from it by repeating legs. -/
-theorem Point.reindex_injective :
-    Function.Injective (Point.reindex hζ : Point f q n T → Point f (q ∘ ζ) n T) := by
-  intro a b h
-  obtain ⟨y, C, rfl⟩ := a.exists_mk_eq
-  obtain ⟨z, D, rfl⟩ := b.exists_mk_eq
-  obtain ⟨hyz, ⟨e⟩⟩ := mk_eq_mk_iff.mp h
-  obtain rfl : y = z := hζ.injective_comp_right hyz
-  let R := FramedModificationChain.restrict (n := n) fun j ↦ (legsCompl_comp_surjective hζ q y j).ge
-  exact mk_right_inj.mpr ⟨
-    (FramedModificationChain.restrictRefl.app C).symm ≪≫
-    ((FramedModificationChain.restrictTrans _ _).app C).symm ≪≫
-    R.mapIso ((FramedModificationChain.restrictRefl.app _).symm ≪≫ e) ≪≫
-    (FramedModificationChain.restrictTrans _ _).app D ≪≫
-    FramedModificationChain.restrictRefl.app D⟩
-
-/-- A point of the Grassmannian for `I` comes from a point of the Grassmannian for `J` with legs `y`
-if and only if its legs are `(y_{ζ i})_{i ∈ I}`. -/
-theorem Point.exists_reindex_eq_iff (a : Point f (q ∘ ζ) n T) (y : J → (T ⟶ Over.mk f)) :
-    (∃ b : Point f q n T, b.reindex hζ = a ∧ b.legs = y) ↔ a.legs = y ∘ ζ := by
-  constructor
-  · rintro ⟨b, rfl, rfl⟩
-    exact b.legs_reindex hζ
-  · obtain ⟨x, C, rfl⟩ := a.exists_mk_eq
-    rintro (rfl : x = y ∘ ζ)
-    refine ⟨.mk y ((FramedModificationChain.restrict fun j ↦
-      (legsCompl_comp_surjective hζ q y j).ge).obj C), mk_right_inj.mpr ?_, rfl⟩
-    exact ⟨(FramedModificationChain.restrictTrans _ _).app C ≪≫
-      FramedModificationChain.restrictRefl.app C⟩
-
-/-- Repeating legs along the identity does nothing. -/
-@[simp] lemma Point.reindex_id (a : Point f q n T) :
-    (a.reindex Function.surjective_id : Point f (q ∘ id) n T) = a := by
-  obtain ⟨y, C, rfl⟩ := a.exists_mk_eq
-  exact mk_right_inj.mpr ⟨FramedModificationChain.restrictRefl.app C⟩
-
-/-- Repeating legs along two surjections is repeating them along the composite. -/
-lemma Point.reindex_reindex {I' : Type*} [Fintype I'] {ξ : I' → I} (hξ : ξ.Surjective)
-    (a : Point f q n T) :
-    (a.reindex hζ).reindex hξ = (a.reindex (hζ.comp hξ) : Point f (q ∘ ζ ∘ ξ) n T) := by
-  obtain ⟨y, C, rfl⟩ := a.exists_mk_eq
-  exact mk_right_inj.mpr ⟨(FramedModificationChain.restrictTrans _ _).app C⟩
-
-end Reindex
+end BaseChange
 
 end BDGrassmannian
 
@@ -354,18 +373,18 @@ def bdGrassmannian : (Over B)ᵒᵖ ⥤ Type (max w (u + 1)) where
 /-- The projection of the Beilinson–Drinfeld Grassmannian to the fibre power of `X`, recording the
 legs. -/
 @[expose, simps]
-def bdGrassmannianLegs : bdGrassmannian f p n ⟶ legTuples f I ⋙ uliftFunctor.{u + 1} where
+def bdGrassmannianLegs : bdGrassmannian f p n ⟶ fiberPowerPoints f I ⋙ uliftFunctor.{u + 1} where
   app T := TypeCat.ofHom fun a ↦ ULift.up a.legs
 
 /-- The unit section of the Beilinson–Drinfeld Grassmannian over the fibre power of `X`, given by
 the trivial chain. -/
 @[expose, simps]
-def bdGrassmannianUnit : legTuples f I ⋙ uliftFunctor.{u + 1} ⟶ bdGrassmannian f p n where
+def bdGrassmannianUnit : fiberPowerPoints f I ⋙ uliftFunctor.{u + 1} ⟶ bdGrassmannian f p n where
   app T := TypeCat.ofHom fun x ↦ Point.unit p n x.down
   naturality T T' φ := by ext x; exact (Point.map_unit φ.unop x.down).symm
 
 @[reassoc (attr := simp)]
-lemma bdGrassmannianUnit_comp_legs :
+lemma bdGrassmannianUnit_comp_bdGrassmannianLegs :
     bdGrassmannianUnit f p n ≫ bdGrassmannianLegs f p n = 𝟙 _ := by
   ext T x
   rfl
@@ -376,15 +395,8 @@ section Reindex
 
 open BDGrassmannian
 
-variable {I J : Type w} [Fintype I] [Fintype J] (f) [IsSeparated f] (ζ : I → J)
+variable {I J : Type w} [Fintype I] [Fintype J] (f) [IsSeparated f] {ζ : I → J}
   (q : J → Fin k) (n : ℕ)
-
-/-- The diagonal morphism `X^J ⟶ X^I` of fibre powers given by a map `ζ : I → J`, on points. -/
-@[expose, simps]
-def legTuplesReindex (f : X ⟶ B) (ζ : I → J) : legTuples f J ⟶ legTuples f I where
-  app T := TypeCat.ofHom fun y i ↦ y (ζ i)
-
-variable {ζ}
 
 /-- The morphism of Beilinson–Drinfeld Grassmannians which repeats legs along a surjection
 `ζ : I → J`. -/
@@ -394,6 +406,15 @@ def bdGrassmannianReindex (hζ : ζ.Surjective) :
   app T := TypeCat.ofHom (Point.reindex hζ)
   naturality T T' φ := by ext a; exact (a.map_reindex hζ φ.unop).symm
 
+/-- Repeating legs carries the unit section to the unit section, over the diagonal `X^J ⟶ X^I`. -/
+@[reassoc (attr := simp)]
+lemma bdGrassmannianUnit_comp_bdGrassmannianReindex (hζ : ζ.Surjective) :
+    bdGrassmannianUnit f q n ≫ bdGrassmannianReindex f q n hζ =
+      Functor.whiskerRight (fiberPowerPointsMap f ζ) uliftFunctor.{u + 1} ≫
+        bdGrassmannianUnit f (q ∘ ζ) n := by
+  ext T y
+  exact Point.reindex_unit hζ y.down
+
 /-- **Beilinson–Drinfeld Grassmannians restrict to each other along diagonals.** For a surjection
 `ζ : I → J`, the Grassmannian for `J` is the pullback of the Grassmannian for `I` along the
 diagonal `X^J ⟶ X^I`: when legs in the same block collide, modifications at the distinct legs become
@@ -401,7 +422,7 @@ modifications at the common one. -/
 theorem isPullback_bdGrassmannianReindex (hζ : ζ.Surjective) :
     IsPullback (bdGrassmannianReindex f q n hζ) (bdGrassmannianLegs f q n)
       (bdGrassmannianLegs f (q ∘ ζ) n)
-      (Functor.whiskerRight (legTuplesReindex f ζ) uliftFunctor.{u + 1}) := by
+      (Functor.whiskerRight (fiberPowerPointsMap f ζ) uliftFunctor.{u + 1}) := by
   refine .of_forall_isPullback_app fun T ↦ (Types.isPullback_iff _ _ _ _).mpr
     ⟨rfl, fun a b h ↦ Point.reindex_injective hζ h.1, fun a y h ↦ ?_⟩
   obtain ⟨b, hb, hb'⟩ := (Point.exists_reindex_eq_iff hζ a y.down).mpr (congrArg ULift.down h)

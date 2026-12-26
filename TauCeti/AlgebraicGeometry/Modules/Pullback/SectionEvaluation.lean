@@ -60,7 +60,7 @@ theorem isIso_sectionEvaluation_pullbackSections {s : ι → Γ(M, ⊤)}
   -- category `X.Modules` of the functor `pullback f` has to be supplied by its explicit form.
   have : IsIso ((pullback f).map (M.sectionEvaluation s)) :=
     @Functor.map_isIso _ _ _ _ _ _ (pullback f) _ hs
-  exact (Iso.inv_comp_eq _).mpr (pullback_map_sectionEvaluation f M s) ▸
-    IsIso.comp_isIso' (Iso.isIso_inv _) this
+  rw [← (Iso.inv_comp_eq _).mpr (pullback_map_sectionEvaluation f M s)]
+  exact IsIso.comp_isIso' (Iso.isIso_inv _) this
 
 end AlgebraicGeometry.Scheme.Modules

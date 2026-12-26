@@ -26,6 +26,10 @@ Over a locally Noetherian base, fibre powers of a locally finite type morphism a
 Noetherian. Fibre powers of a smooth morphism over a reduced base are reduced. They are integral
 if the base is integral and the morphism is also flat and
 geometrically integral.
+
+For an arbitrary index type `I`, possibly infinite, `fiberPowerPoints f I` is the functor sending a
+scheme over `S` to the `I`-indexed families of its points in `X`. For `I = Fin n` it is represented
+by the `n`-fold fibre power (`fiberPowerPointsRepresentableBy`).
 -/
 
 public section
@@ -34,7 +38,7 @@ open AlgebraicGeometry CategoryTheory Limits MonoidalCategory CartesianMonoidalC
 
 namespace TauCeti.AlgebraicGeometry
 
-universe u
+universe w u
 
 /-- A multiplicative morphism property stable under base change passes to fibre powers. -/
 theorem tensorPow_hom_of_hom {P : MorphismProperty Scheme.{u}} [P.IsStableUnderBaseChange]
@@ -156,5 +160,46 @@ instance geometricallyIntegral_tensorPow_hom {S : Scheme.{u}} {X : Over S}
   | succ n ih =>
     rw [tensorPow_succ]
     infer_instance
+
+section Points
+
+variable {X S : Scheme.{u}} (f : X ⟶ S)
+
+/-- The functor of points of the `I`-fold fibre power of `f : X ⟶ S`: it sends `T` to the families
+of `T`-points of `X` over `S` indexed by `I`. -/
+@[expose, simps]
+def fiberPowerPoints (I : Type w) : (Over S)ᵒᵖ ⥤ Type (max w u) where
+  obj T := I → (T.unop ⟶ Over.mk f)
+  map φ := TypeCat.ofHom fun x i ↦ φ.unop ≫ x i
+
+/-- The `n`-fold fibre power of `f` represents the functor of families of points indexed by
+`Fin n`. -/
+noncomputable def fiberPowerPointsRepresentableBy (n : ℕ) :
+    (fiberPowerPoints f (Fin n)).RepresentableBy (tensorPow (Over.mk f) n) where
+  homEquiv := tensorPow.homEquiv n
+  homEquiv_comp φ a := by
+    have h : tensorPow.homEquiv n (φ ≫ a) = fun i ↦ φ ≫ tensorPow.homEquiv n a i := by ext1 i; simp
+    -- By `fiberPowerPoints_map` the right-hand side is this family. `rw` cannot use that lemma
+    -- here, because `homEquiv n a` is not syntactically an element of the value of the functor.
+    exact h
+
+@[simp] lemma fiberPowerPointsRepresentableBy_homEquiv (n : ℕ) {T : Over S} :
+    (fiberPowerPointsRepresentableBy f n).homEquiv (X := T) = tensorPow.homEquiv n := (rfl)
+
+/-- The diagonal morphism `X^J ⟶ X^I` of fibre powers given by a map `ζ : I → J`, on points. The
+universes of `I` and `J` agree so that both functors have the same target. -/
+@[expose, simps]
+def fiberPowerPointsMap {I J : Type w} (ζ : I → J) :
+    fiberPowerPoints f J ⟶ fiberPowerPoints f I where
+  app T := TypeCat.ofHom fun y i ↦ y (ζ i)
+
+@[simp] lemma fiberPowerPointsMap_id (I : Type w) :
+    fiberPowerPointsMap f (id : I → I) = 𝟙 _ := (rfl)
+
+@[reassoc]
+lemma fiberPowerPointsMap_comp {I J K : Type w} (ξ : I → J) (ζ : J → K) :
+    fiberPowerPointsMap f ζ ≫ fiberPowerPointsMap f ξ = fiberPowerPointsMap f (ζ ∘ ξ) := (rfl)
+
+end Points
 
 end TauCeti.AlgebraicGeometry
