@@ -253,10 +253,9 @@ theorem pointConfigurationCount_lineHomologyClass {R : Type*} [CommSemiring R]
     (hij : y i ≠ y j) :
     pointConfigurationCount Disjoint (embeddedCurveClass J₂) pts w
         {S | IsEmbeddedPseudoholomorphicImage J₂ S} (lineHomologyClass 1) =
-      w (range (line A hA)) 1 := by
-  rw [pointConfigurationCount_def, pointConfigurations_lineHomologyClass hA hpts hy hij,
-    finsum_mem_singleton]
-  simp [Finsupp.prod]
+      w (range (line A hA)) 1 :=
+  pointConfigurationCount_eq_of_pointConfigurations_eq_singleton
+    (pointConfigurations_lineHomologyClass hA hpts hy hij) one_ne_zero
 
 /-- **The weighted count of `CP²` in the line class through two distinct points.** Through two
 distinct points `y 0 ≠ y 1` of `CP²` there is a line, and the weighted count through the two points

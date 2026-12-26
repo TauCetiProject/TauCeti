@@ -57,12 +57,12 @@ theorem eq_single_of_mem_compatibleConfigurations_nsmul (hpos : ∀ c ∈ s, 0 <
   have hl' : l.erase S ∈ compatibleConfigurations r cls s
       (Finsupp.linearCombination ℕ cls (l.erase S)) :=
     mem_compatibleConfigurations.2 ⟨fun c hc ↦ hl.1 (hsub hc), hl.2.1.mono (mod_cast hsub), rfl⟩
-  have hsum : k • cls S + Finsupp.linearCombination ℕ cls (l.erase S) = k • cls S := by
-    rw [← hlS, ← Finsupp.linearCombination_single, ← map_add, Finsupp.single_add_erase, hl.2.2,
-      hlS, Finsupp.linearCombination_single]
+  have harea : ω (Finsupp.linearCombination ℕ cls (l.erase S)) = 0 := by
+    have h := congrArg ω hl.2.2
+    rw [← Finsupp.single_add_erase S l, map_add, Finsupp.linearCombination_single, hlS] at h
+    simpa using h
   have hzero : l.erase S = 0 :=
-    eq_zero_of_mem_compatibleConfigurations_of_area_nonpos hpos hl' <|
-      (left_eq_add.1 ((map_add ω _ _).symm.trans (congrArg ω hsum)).symm).le
+    eq_zero_of_mem_compatibleConfigurations_of_area_nonpos hpos hl' harea.le
   rw [← Finsupp.single_add_erase S l, hzero, hlS, add_zero]
 
 /-- **Configurations in the multiples of a rigid class.** Suppose that the candidates have positive

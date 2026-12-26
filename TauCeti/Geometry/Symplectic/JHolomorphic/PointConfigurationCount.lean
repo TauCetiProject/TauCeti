@@ -255,6 +255,14 @@ theorem pointConfigurationCount_eq_sum (h : (pointConfigurations r cls pts s A).
     pointConfigurationCount r cls pts w s A = ∑ l ∈ h.toFinset, l.prod w := by
   rw [pointConfigurationCount_def, finsum_mem_eq_finite_toFinset_sum _ h]
 
+/-- If the only point configuration is a single candidate `S` with multiplicity `k ≠ 0`, then the
+count is the weight `w S k`. -/
+theorem pointConfigurationCount_eq_of_pointConfigurations_eq_singleton {S : ι} {k : ℕ}
+    (h : pointConfigurations r cls pts s A = {Finsupp.single S k}) (hk : k ≠ 0) :
+    pointConfigurationCount r cls pts w s A = w S k := by
+  rw [pointConfigurationCount_def, h, finsum_mem_singleton, Finsupp.prod,
+    Finsupp.support_single S hk, Finset.prod_singleton, Finsupp.single_eq_same]
+
 /-- Without points, the count through the points is the configuration count. -/
 @[simp]
 theorem pointConfigurationCount_of_isEmpty [IsEmpty P] :

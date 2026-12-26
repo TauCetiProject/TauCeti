@@ -77,9 +77,8 @@ theorem pointConfigurationCount_eq_of_lt_card [CommSemiring R] {w : ι → ℕ �
     (hpos : ∀ c ∈ s, 0 < ω (cls c)) (hS : S ∈ s) (hSpts : ∀ p, p ∈ pts S)
     (hfS : f (cls S) < Fintype.card P)
     (hf : ∀ c ∈ s, c ≠ S → ((pts c).card : ℤ) ≤ f (cls c)) :
-    pointConfigurationCount r cls pts w s (cls S) = w S 1 := by
-  rw [pointConfigurationCount_def, pointConfigurations_eq_singleton hpos hS hSpts hfS hf,
-    finsum_mem_singleton, Finsupp.prod, Finsupp.support_single S one_ne_zero,
-    Finset.prod_singleton, Finsupp.single_eq_same]
+    pointConfigurationCount r cls pts w s (cls S) = w S 1 :=
+  pointConfigurationCount_eq_of_pointConfigurations_eq_singleton
+    (pointConfigurations_eq_singleton hpos hS hSpts hfS hf) one_ne_zero
 
 end TauCeti
