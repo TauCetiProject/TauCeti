@@ -446,22 +446,16 @@ theorem exists_pos_riemannCurvatureNorm_einsteinFlow_le [CompactSpace M]
 theorem hasNonnegativeCurvatureOperatorAt_einsteinFlow
     (h : g₀.HasNonnegativeCurvatureOperatorAt x) (ht : 2 * c * t < 1) :
     (g₀.einsteinFlow c t).HasNonnegativeCurvatureOperatorAt x := by
-  rw [einsteinFlow_of_lt (g₀ := g₀) ht, hasNonnegativeCurvatureOperatorAt_iff_curvatureOperatorForm]
-  have hscale := g₀.curvatureOperatorForm_lowerBound_rescale_const_iff (sub_pos.2 ht) x 0
-  simp only [zero_div, zero_mul] at hscale
-  exact hscale.2 ((hasNonnegativeCurvatureOperatorAt_iff_curvatureOperatorForm g₀ x).1 h)
+  rw [einsteinFlow_of_lt ht]
+  exact (g₀.hasNonnegativeCurvatureOperatorAt_rescale_const_iff (sub_pos.2 ht) x).2 h
 
 /-- A constant-curvature metric with nonnegative curvature has nonnegative curvature operator
 on every regular Einstein slice. -/
 theorem hasNonnegativeCurvatureOperatorAt_einsteinFlow_of_isConstantCurvatureTensor {k : ℝ}
     (hk : g₀.IsConstantCurvatureTensor k) (hk₀ : 0 ≤ k) (ht : 2 * c * t < 1) (x : M) :
-    (g₀.einsteinFlow c t).HasNonnegativeCurvatureOperatorAt x := by
-  apply hasNonnegativeCurvatureOperatorAt_einsteinFlow _ ht
-  rw [hasNonnegativeCurvatureOperatorAt_iff_curvatureOperatorForm,
-    curvatureOperatorForm_eq_smul_bivectorInner_of_isConstantCurvatureTensor hk]
-  intro z
-  simp only [LinearMap.smul_apply, smul_eq_mul]
-  exact mul_nonneg hk₀ (g₀.bivectorInner_self_nonneg x z)
+    (g₀.einsteinFlow c t).HasNonnegativeCurvatureOperatorAt x :=
+  hasNonnegativeCurvatureOperatorAt_einsteinFlow
+    (hasNonnegativeCurvatureOperatorAt_of_isConstantCurvatureTensor hk hk₀ x) ht
 
 end EinsteinFlow
 

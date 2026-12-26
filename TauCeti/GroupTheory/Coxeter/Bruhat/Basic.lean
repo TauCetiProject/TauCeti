@@ -51,6 +51,8 @@ comparisons change when both endpoints are multiplied by the same simple reflect
 
 * `CoxeterSystem.BruhatLE.length_le` and `CoxeterSystem.BruhatLE.length_lt_of_ne`: the length is
   monotone along the order, and strictly monotone below the top.
+* `CoxeterSystem.BruhatLE.eq_of_length_le`: comparable elements are equal if the larger one is
+  not longer; `CoxeterSystem.simple_bruhatLE_simple_iff` is the case of simple reflections.
 * `CoxeterSystem.BruhatLE.antisymm`: **the Bruhat order is antisymmetric**, so together with
   reflexivity and transitivity it is a partial order.
 * `CoxeterSystem.bruhatPartialOrder_wellFoundedLT`: the Bruhat order is well-founded.
@@ -237,16 +239,26 @@ theorem BruhatLE.length_lt_of_ne (h : cs.BruhatLE u w) (hne : u ≠ w) : ℓ u <
   · exact absurd rfl hne
   · exact hs.length_lt.trans_le (BruhatLE.length_le hv)
 
-/-- **The Bruhat order is antisymmetric**: a two-way chain cannot increase the length. -/
-theorem BruhatLE.antisymm (h₁ : cs.BruhatLE u w) (h₂ : cs.BruhatLE w u) : u = w := by
+/-- Elements comparable in Bruhat order are equal if the larger one is not longer. -/
+theorem BruhatLE.eq_of_length_le (h : cs.BruhatLE u w) (hlen : ℓ w ≤ ℓ u) : u = w := by
   by_contra hne
-  exact absurd ((h₁.length_lt_of_ne hne).trans (h₂.length_lt_of_ne (Ne.symm hne))) (lt_irrefl _)
+  exact hlen.not_gt (h.length_lt_of_ne hne)
+
+/-- **The Bruhat order is antisymmetric**: a two-way chain cannot increase the length. -/
+theorem BruhatLE.antisymm (h₁ : cs.BruhatLE u w) (h₂ : cs.BruhatLE w u) : u = w :=
+  h₁.eq_of_length_le h₂.length_le
 
 /-- The Bruhat order is invariant under inversion. -/
 theorem BruhatLE.inv (h : cs.BruhatLE u w) : cs.BruhatLE u⁻¹ w⁻¹ :=
   Relation.ReflTransGen.lift (fun x : W => x⁻¹) (fun _ _ hs => BruhatStep.inv hs) u w h
 
 end
+
+/-- Simple reflections are comparable in Bruhat order only when they are equal. -/
+@[simp]
+theorem simple_bruhatLE_simple_iff {i j : B} :
+    cs.BruhatLE (cs.simple i) (cs.simple j) ↔ cs.simple i = cs.simple j :=
+  ⟨fun h => h.eq_of_length_le (by simp), fun h => h ▸ cs.bruhatLE_refl _⟩
 
 /-- **The Bruhat order is invariant under inversion**: `u⁻¹ ≤ w⁻¹` exactly when `u ≤ w`, since
 inverting a chain of edges term by term is an involution on chains. -/
@@ -528,6 +540,12 @@ theorem bruhatLE_iff_exists_sublist_wordProd_eq {u : W} {ω : List B} (hω : cs.
   · exact fun h => h.exists_sublist_wordProd_eq ω rfl
   · rintro ⟨σ, hσ, rfl⟩
     exact cs.bruhatLE_wordProd_of_sublist hω hσ
+
+/-- The subword criterion as membership in the list of products of subwords. -/
+theorem bruhatLE_wordProd_iff_mem {w : W} {ω : List B} (hω : cs.IsReduced ω) :
+    cs.BruhatLE w (cs.wordProd ω) ↔ w ∈ ω.sublists.map cs.wordProd := by
+  rw [cs.bruhatLE_iff_exists_sublist_wordProd_eq hω]
+  simp only [List.mem_map, List.mem_sublists]
 
 variable {cs} in
 /-- **A standard parabolic subgroup is a lower set for the Bruhat order**: an element below an

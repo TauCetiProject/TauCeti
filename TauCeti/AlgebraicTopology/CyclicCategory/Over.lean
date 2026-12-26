@@ -29,6 +29,7 @@ namespace TauCeti.CyclicCategory
 /-- Lift the inclusion `Δ ⥤ Λ` to the slice over the one-element cyclic ordinal. -/
 @[expose, simps! obj_left obj_hom map_left]
 def fromSimplexOver : SimplexCategory ⥤ Over (mk 0) :=
+  -- Unfolding `fromSimplex` and `mk` identifies the target `fromSimplex.obj ⦋0⦌` with `mk 0`.
   Over.lift fromSimplex (X := fromSimplex.obj ⦋0⦌)
     { app m := fromSimplex.map (m.const ⦋0⦌ 0)
       naturality m n f := by
@@ -39,33 +40,46 @@ def fromSimplexOver : SimplexCategory ⥤ Over (mk 0) :=
 @[simp]
 lemma fromSimplexOver_comp_forget : fromSimplexOver ⋙ Over.forget (mk 0) = fromSimplex := rfl
 
-/-- A cyclic map respects the standard arrows to the one-element cyclic ordinal precisely
-when it comes from a simplicial map. -/
-lemma comp_const_eq_iff {m n : ℕ} (f : mk m ⟶ mk n) :
-    f ≫ ofSimplex (⦋n⦌.const ⦋0⦌ 0) = ofSimplex (⦋m⦌.const ⦋0⦌ 0) ↔
+/-- Postcomposition with a simplicial map preserves and reflects the property of
+coming from the simplex category. -/
+lemma exists_ofSimplex_eq_comp_iff {m n p : ℕ} (f : mk m ⟶ mk n) (ψ : ⦋n⦌ ⟶ ⦋p⦌) :
+    (∃ χ : ⦋m⦌ ⟶ ⦋p⦌, ofSimplex χ = f ≫ ofSimplex ψ) ↔
       ∃ φ : ⦋m⦌ ⟶ ⦋n⦌, ofSimplex φ = f := by
   constructor
   · obtain ⟨⟨k, φ⟩, rfl⟩ := (homEquiv m n).symm.surjective f
     rw [homEquiv_symm_apply, Category.assoc, ← ofSimplex_comp]
-    intro h
-    have hk := homEquiv_τZModPow_comp 0 (⦋m⦌.const ⦋0⦌ 0)
-    rw [τZModPow_zero, Category.id_comp, ← h, homEquiv_τZModPow_comp] at hk
+    rintro ⟨χ, hχ⟩
+    -- Postcomposition only changes the simplicial part of the factorization.
+    have hk := homEquiv_τZModPow_comp 0 χ
+    rw [τZModPow_zero, Category.id_comp, hχ, homEquiv_τZModPow_comp] at hk
     have : k = 0 := congrArg Prod.fst hk
     exact ⟨φ, by simp [this]⟩
   · rintro ⟨φ, rfl⟩
-    rw [← ofSimplex_comp, SimplexCategory.eq_const_to_zero (φ ≫ _)]
+    exact ⟨φ ≫ ψ, ofSimplex_comp _ _⟩
 
 /-- **Nikolaus–Scholze, Corollary B.2**. The simplex category is equivalent to the slice
 of the cyclic category over the one-element cyclic ordinal. -/
 instance isEquivalence_fromSimplexOver : fromSimplexOver.IsEquivalence where
-  faithful := ⟨fun h ↦ fromSimplex.map_injective (congrArg Over.Hom.left h)⟩
+  faithful := by
+    constructor
+    intro m n f g h
+    have hleft := congrArg Over.Hom.left h
+    simp only [fromSimplexOver_map_left] at hleft
+    -- The left objects of the lift reduce to the corresponding objects of `fromSimplex`.
+    exact fromSimplex.map_injective hleft
   full := by
     constructor
     intro m n f
-    have h := comp_const_eq_iff (m := m.len) (n := n.len) f.left
+    -- The left object of the lift at `m` is `fromSimplex.obj m`, definitionally `mk m.len`.
+    have h := exists_ofSimplex_eq_comp_iff (m := m.len) (n := n.len)
+      f.left (⦋n.len⦌.const ⦋0⦌ 0)
     simp only [ofSimplex_eq] at h
-    obtain ⟨φ, hφ⟩ := h.mp (Over.w f)
-    exact ⟨φ, Over.OverMorphism.ext hφ⟩
+    have hw := Over.w f
+    simp only [fromSimplexOver_obj_hom] at hw
+    obtain ⟨φ, hφ⟩ := h.mp ⟨m.const ⦋0⦌ 0, hw.symm⟩
+    refine ⟨φ, Over.OverMorphism.ext ?_⟩
+    simp only [fromSimplexOver_map_left]
+    exact hφ
   essSurj := by
     constructor
     intro X
@@ -73,6 +87,8 @@ instance isEquivalence_fromSimplexOver : fromSimplexOver.IsEquivalence where
     let e := asIso (τZModPow X.left.len k)
     refine ⟨⦋X.left.len⦌, ⟨(Over.isoMk (f := X) (g := fromSimplexOver.obj ⦋X.left.len⦌) e ?_).symm⟩⟩
     rw [homEquiv_symm_apply, SimplexCategory.eq_const_to_zero φ, ofSimplex_eq] at h
+    simp only [e, asIso_hom, fromSimplexOver_obj_hom]
+    -- Every object of the cyclic category is definitionally `mk` of its length.
     exact h
 
 end TauCeti.CyclicCategory

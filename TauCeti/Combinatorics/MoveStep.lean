@@ -28,6 +28,7 @@ uses no matrix and no polynomial. Markov bases of an integer matrix
 * `Set.isMoveStep_iff`: the unfolded form of `Set.IsMoveStep`.
 * `Set.IsMoveStep.symm`: the relation `Set.IsMoveStep M` is symmetric.
 * `Set.IsMoveStep.add_right`: adding `w` to both ends of a step of `M` gives a step of `M`.
+* `Set.IsMoveStep.of_forall_mem_or_neg_mem`: steps of `N` are steps of `M` if `N ⊆ M` up to sign.
 
 ## References
 
@@ -64,5 +65,12 @@ theorem IsMoveStep.add_right (h : M.IsMoveStep x y) (w : ι → ℕ) :
   obtain ⟨m, hm, h⟩ := isMoveStep_iff.1 h
   refine isMoveStep_iff.2 ⟨m, hm, h.imp (fun h j => ?_) fun h j => ?_⟩ <;>
     rw [Pi.add_apply, Pi.add_apply, Nat.cast_add, Nat.cast_add, h j, add_right_comm]
+
+/-- If `M` contains every vector of `N` up to sign, then a step of `N` is a step of `M`. -/
+theorem IsMoveStep.of_forall_mem_or_neg_mem {N : Set (ι → ℤ)} (h : N.IsMoveStep x y)
+    (hNM : ∀ m ∈ N, m ∈ M ∨ -m ∈ M) : M.IsMoveStep x y := by
+  obtain ⟨m, hm, h⟩ := isMoveStep_iff.1 h
+  exact isMoveStep_iff.2 <| (hNM m hm).elim (⟨m, ·, h⟩) (⟨-m, ·, h.symm.imp
+    (fun h j => by simp [h j]) fun h j => by simp [h j]⟩)
 
 end Set
