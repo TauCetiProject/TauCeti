@@ -41,6 +41,11 @@ polynomial ring, scaled by `r`, the Taylor exponential is the Taylor shift `p �
 
 * `Derivation.taylorExpPolynomial`: the Taylor expansion `a ↦ ∑ (Dⁿ a / n!) Xⁿ` of a locally
   nilpotent derivation, as an algebra homomorphism into `A[X]`.
+* `Derivation.natDegree_taylorExpPolynomial_le_iff` identifies the natural degree as the least
+  `n` such that `D^[n + 1]` kills the input.
+* `Derivation.natDegree_taylorExpPolynomial_eq_one_iff` characterizes elements of degree one
+  by their first two derivatives. `Derivation.exists_natDegree_taylorExpPolynomial_eq_one`
+  gives such an element for every nonzero locally nilpotent derivation.
 * `Derivation.taylorExp`: the Taylor exponential of a locally nilpotent derivation, as an algebra
   homomorphism.
 * `Derivation.taylorExp_apply_eq_sum`: any iterate killing `a` gives a finite expansion of
@@ -166,6 +171,49 @@ theorem support_taylorExpPolynomial_subset_range {a : A} {n : ℕ} (hn : D^[n] a
   rw [← coeFn_coe, ← pow_apply_eq_iterate, Module.End.pow_map_zero_of_le h hn',
     smul_zero] at hi
   exact hi rfl
+
+/- The order of an orbit in OpenAI's Lean formalization (openai/math, commit
+25d68c071b4859f800ddbe07a3d51f37830104d2, lean/OAI/Algebra/AffineCancellation/Order.lean,
+lines 18–44) is the statement reference for Taylor degree. We use the coefficient formula
+to handle all degree bounds at once. -/
+
+/-- The Taylor expansion has natural degree at most `n` precisely when the next iterate
+vanishes. This includes the zero polynomial, whose natural degree is zero. -/
+theorem natDegree_taylorExpPolynomial_le_iff (a : A) (n : ℕ) :
+    (D.taylorExpPolynomial hD a).natDegree ≤ n ↔ D^[n + 1] a = 0 := by
+  rw [natDegree_le_iff_coeff_eq_zero]
+  constructor
+  · intro h
+    have hc := h (n + 1) (Nat.lt_succ_self n)
+    rw [coeff_taylorExpPolynomial, smul_eq_zero_iff_right (by positivity)] at hc
+    exact hc
+  · intro hn i hi
+    apply Polynomial.notMem_support_iff.mp
+    exact fun h => (Nat.not_lt_of_ge hi)
+      (mem_range.mp (D.support_taylorExpPolynomial_subset_range hD hn h))
+
+/-- The Taylor expansion has degree one exactly when the first derivative is a nonzero
+element of the kernel of `D`. -/
+theorem natDegree_taylorExpPolynomial_eq_one_iff (a : A) :
+    (D.taylorExpPolynomial hD a).natDegree = 1 ↔ D a ≠ 0 ∧ D (D a) = 0 := by
+  have h : ∀ m : ℕ, m = 1 ↔ ¬m ≤ 0 ∧ m ≤ 1 := by omega
+  rw [h, natDegree_taylorExpPolynomial_le_iff, natDegree_taylorExpPolynomial_le_iff]
+  simp [Function.iterate_succ_apply]
+
+/- Adapted from the last-nonzero-iterate argument of OpenAI's `last_nonzero` and
+`exists_slice` (openai/math, commit 25d68c071b4859f800ddbe07a3d51f37830104d2,
+lean/OAI/Algebra/AffineCancellation/RationalSlice.lean, lines 17–45). Here Mathlib’s natural-number
+lemma selects the last nonzero iterate. -/
+
+/-- A nonzero locally nilpotent derivation admits an element of Taylor degree one. -/
+theorem exists_natDegree_taylorExpPolynomial_eq_one (hne : D ≠ 0) :
+    ∃ a : A, (D.taylorExpPolynomial hD a).natDegree = 1 := by
+  obtain ⟨a, ha⟩ : ∃ a, D a ≠ 0 := DFunLike.ne_iff.mp hne
+  obtain ⟨n, hn, hn'⟩ := Nat.exists_not_and_succ_of_not_zero_of_exists
+    (p := fun n => D^[n] (D a) = 0) ha (hD (D a))
+  refine ⟨D^[n] a, (D.natDegree_taylorExpPolynomial_eq_one_iff hD _).mpr ?_⟩
+  rw [← Function.iterate_succ_apply' D n a, Function.iterate_succ_apply]
+  exact ⟨hn, (Function.iterate_succ_apply' D n (D a)).symm.trans hn'⟩
 
 /-- Evaluating a Taylor expansion at any point gives a finite sum whenever an iterate
 kills the input. -/

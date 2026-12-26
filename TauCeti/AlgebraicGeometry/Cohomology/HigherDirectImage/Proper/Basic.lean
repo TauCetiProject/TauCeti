@@ -17,7 +17,9 @@ import TauCeti.AlgebraicGeometry.Modules.Restriction.FinitePresentation
 
 The affine-base cohomology finiteness theorem implies that the higher direct images of
 a coherent module under a proper morphism to a locally Noetherian scheme are coherent
-(`AlgebraicGeometry.Scheme.Hom.isFinitePresentation_higherDirectImage_of_isProper`).
+(`AlgebraicGeometry.Scheme.Hom.isFinitePresentation_higherDirectImage_of_isProper`). In degree
+zero this says that the pushforward of a coherent module is coherent
+(`AlgebraicGeometry.Scheme.Hom.isFinitePresentation_pushforward_of_isProper`).
 
 ## References
 
@@ -65,5 +67,15 @@ theorem isFinitePresentation_higherDirectImage_of_isProper
         ((g.higherDirectImageRestrictInvIso e q).app N).symm h)
   exact (SheafOfModules.isFinitePresentation U.val.toScheme.ringCatSheaf).prop_of_iso
     ((f.higherDirectImageRestrictIso U.val q).app M).symm hN
+
+/-- The pushforward of a coherent module along a proper morphism to a locally Noetherian scheme is
+coherent. -/
+@[stacks 02O5]
+theorem isFinitePresentation_pushforward_of_isProper
+    {X Y : Scheme.{u}} (f : X ⟶ Y) [IsProper f] [IsLocallyNoetherian Y]
+    (M : X.Modules) [M.IsFinitePresentation] :
+    ((Scheme.Modules.pushforward f).obj M).IsFinitePresentation :=
+  (SheafOfModules.isFinitePresentation Y.ringCatSheaf).prop_of_iso
+    (f.higherDirectImageZeroIso.app M) (f.isFinitePresentation_higherDirectImage_of_isProper M 0)
 
 end AlgebraicGeometry.Scheme.Hom

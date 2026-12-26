@@ -443,7 +443,7 @@ theorem exists_isDualFeasibleBasis_mem_liftChamber [Finite ι] (hM : ∀ v, M *�
     rw [row_transpose, ← mulVec_injective_iff]
     intro u v huv
     exact sub_eq_zero.1 (hM _ (by rw [mulVec_sub, huv, sub_self]))
-  obtain ⟨e, hse, hdet⟩ := exists_det_submatrix_ne_zero_of_linearIndepOn hcols
+  obtain ⟨e, hse, hdet⟩ := hcols.exists_subset_range_det_submatrix_ne_zero
     (s := Function.support y') (by simpa [col_transpose] using hli)
   have hunit : IsUnit (M.submatrix e id).det := by
     rw [isUnit_iff_ne_zero, ← det_transpose, transpose_submatrix]

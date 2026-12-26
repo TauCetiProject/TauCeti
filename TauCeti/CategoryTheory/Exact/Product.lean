@@ -42,6 +42,8 @@ This also supplies the exact structure used to compare stable categories with th
   conflations.
 * `TauCeti.ExactStructure.IsConflationExact.prod`: the product of two conflation-exact functors
   is conflation-exact for the product structures.
+* `TauCeti.ExactStructure.IsConflationExact.prod'`: a functor into a product category with two
+  conflation-exact components is conflation-exact.
 * `TauCeti.ExactStructure.prod_isProjective_iff` and `.prod_isInjective_iff`: relative
   projectivity and injectivity are componentwise.
 * `TauCeti.ExactStructure.IsFrobenius.prod`: a product of Frobenius exact categories is Frobenius.
@@ -292,6 +294,14 @@ theorem prod (hF : E₁.IsConflationExact E₂ F) (hG : E₁'.IsConflationExact 
     simpa [ShortComplex.map, CategoryTheory.Functor.prod, CategoryTheory.Prod.fst] using h
   · have h := hG.map_conflation ((prod_conflation_iff E₁ E₁' S).1 hS |>.2)
     simpa [ShortComplex.map, CategoryTheory.Functor.prod, CategoryTheory.Prod.snd] using h
+
+/-- A functor into a product category whose two components are conflation-exact is conflation-exact
+for the componentwise exact structure. -/
+theorem prod' {F : C₁ ⥤ C₂} {G : C₁ ⥤ D₂} [F.Additive] [G.Additive]
+    (hF : E₁.IsConflationExact E₂ F) (hG : E₁.IsConflationExact E₂' G) :
+    E₁.IsConflationExact (E₂.prod E₂') (F.prod' G) :=
+  -- The composites of `F.prod' G` with the two projections are `F` and `G` by definition.
+  ⟨fun hS ↦ (prod_conflation_iff E₂ E₂' _).2 ⟨hF.map_conflation hS, hG.map_conflation hS⟩⟩
 
 end IsConflationExact
 

@@ -10,6 +10,7 @@ public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.GeometricInverse
 import Mathlib.Order.RelSeries
 import Mathlib.Data.List.ChainOfFn
+import TauCeti.Order.Interval.Finset.Basic
 
 /-!
 # Powers of a zero-diagonal incidence function as sums over strict chains
@@ -129,6 +130,37 @@ theorem le_of_mem_strictChains {a b : α} {m : ℕ} {l : List α}
   | succ m ih =>
     obtain ⟨c, hc, l', hl', -⟩ := mem_strictChains_succ.1 hl
     exact (mem_Ioc.1 hc).1.le.trans (ih hl')
+
+/-- A strict chain with `m` steps from `a` to `b` has `m + 1` elements in `[a, b]`, so there is
+none when `#[a, b] ≤ m`. -/
+theorem strictChains_eq_empty_of_card_le {a b : α} {m : ℕ} (hm : #(Icc a b) ≤ m) :
+    strictChains a b m = ∅ := by
+  induction m generalizing a with
+  | zero =>
+    have hab : a ≠ b := by
+      rintro rfl
+      simp at hm
+    rw [strictChains_zero, ite_eq_right hab]
+  | succ m ih =>
+    refine eq_empty_of_forall_notMem fun l hl => ?_
+    obtain ⟨c, hc, l', hl', -⟩ := mem_strictChains_succ.1 hl
+    obtain ⟨hac, hcb⟩ := mem_Ioc.1 hc
+    have := card_Icc_lt_card_Icc_left (hac.le.trans hcb) hac le_rfl
+    simp [ih (a := c) (by omega)] at hl'
+
+/-- The elements of a strict chain from `a` to `b` lie in the interval `[a, b]`. -/
+theorem mem_Icc_of_mem_strictChains {a b x : α} {m : ℕ} {l : List α}
+    (hl : l ∈ strictChains a b m) (hx : x ∈ l) : x ∈ Icc a b := by
+  induction m generalizing a l with
+  | zero =>
+    obtain ⟨rfl, rfl⟩ := mem_strictChains_zero.1 hl
+    simpa using hx
+  | succ m ih =>
+    have hab := le_of_mem_strictChains hl
+    obtain ⟨c, hc, l', hl', rfl⟩ := mem_strictChains_succ.1 hl
+    rcases List.mem_cons.1 hx with rfl | hx
+    · exact left_mem_Icc.2 hab
+    · exact Icc_subset_Icc_left (mem_Ioc.1 hc).1.le (ih hl' hx)
 
 /-- A list is a strict chain with `m` steps from `a` to `b` exactly when it has `m + 1`
 entries, starts at `a`, ends at `b`, and is strictly increasing. -/

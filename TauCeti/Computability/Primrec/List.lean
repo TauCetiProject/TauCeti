@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Computability.Primrec.List
 public import Mathlib.Data.List.Rotate
-public import Mathlib.Data.List.Sections
+public import TauCeti.Data.List.Sections
 
 /-!
 # Primitive-recursive list operations
@@ -25,11 +25,12 @@ up to the length of a primitive-recursively computed list stays primitive recurs
 Repeating an element and enumerating the sections of a list of lists (`List.sections`, all
 ways of choosing one entry from each list) are primitive recursive. Together they enumerate
 the tuples of a given length over a finite list of choices, which is the search space of
-bounded exhaustive searches. The product of two lists (`l₁ ×ˢ l₂`) and, when addition is
+bounded exhaustive searches; in particular, `List.allBoolLists` is primitive recursive
+(`Primrec.list_allBoolLists`). The product of two lists (`l₁ ×ˢ l₂`) and, when addition is
 primitive recursive, the sum of a list are primitive recursive as well.
 
-Extracting `Fin n`-indexed tuples from lists with a default entry (`List.getD`), and `Fin.cons` /
-`Fin.tail` on tuples are also primitive recursive.
+Extracting `Fin n`-indexed tuples from lists with a default entry (`List.getD`), and `Fin.cons`,
+`Fin.snoc`, and `Fin.tail` on tuples are also primitive recursive.
 -/
 
 public section
@@ -68,6 +69,11 @@ theorem list_sections : Primrec (List.sections : List (List α) → List (List �
   exact (list_foldr .id (const [[]]) step).of_eq fun L => by
     induction L <;> simp_all [List.sections]
 
+/-- Enumerating all Boolean lists of length `n` is primitive recursive. -/
+theorem list_allBoolLists : Primrec List.allBoolLists :=
+  (list_sections.comp (list_replicate.comp .id (const [false, true]))).of_eq fun n =>
+    (List.allBoolLists_def n).symm
+
 /-- The product `l₁ ×ˢ l₂` of two lists, all pairs of an entry of `l₁` and an entry of `l₂`, is
 primitive recursive. -/
 theorem list_product {β : Type*} [Primcodable β] :
@@ -94,6 +100,17 @@ theorem list_getD_fin {n : ℕ} :
 theorem fin_cons {n : ℕ} : Primrec₂ (@Fin.cons n (fun _ => α)) :=
   (vector_get'.comp (vector_cons.comp fst (vector_ofFn'.comp snd))).to₂.of_eq fun _ _ =>
     funext fun i => Fin.cases (by simp) (by simp) i
+
+/-- Appending an element to a finite tuple `Fin n → α` via `Fin.snoc` is primitive recursive. -/
+theorem fin_snoc {n : ℕ} : Primrec₂ (@Fin.snoc n (fun _ => α)) := by
+  have h : ∀ i : Fin (n + 1),
+      Primrec fun p : (Fin n → α) × α => Fin.snoc (α := fun _ => α) p.1 p.2 i := fun i => by
+    induction i using Fin.lastCases with
+    | last => exact snd.of_eq fun p => (Fin.snoc_last (α := fun _ => α) p.2 p.1).symm
+    | cast j =>
+      exact (fin_app.comp fst (const j)).of_eq fun p =>
+        (Fin.snoc_castSucc (α := fun _ => α) p.2 p.1 j).symm
+  exact fin_curry.2 ((fin_curry₁.2 h).comp snd fst)
 
 /-- Dropping the first element of a finite tuple `Fin (n + 1) → α` via `Fin.tail` is primitive
 recursive. -/

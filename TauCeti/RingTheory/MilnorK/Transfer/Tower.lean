@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Norm.Defs
 public import TauCeti.RingTheory.MilnorK.Transfer.Splits
+public import TauCeti.RingTheory.Norm.Units
 import Mathlib.FieldTheory.PurelyInseparable.Tower
 import Mathlib.RingTheory.Norm.Transitivity
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
@@ -59,7 +60,8 @@ The tower transfer is defined by recursion on the list, the base field changing 
 * `TauCeti.MilnorK.towerTransfer_degreeZeroEquiv`, `TauCeti.MilnorK.towerTransfer_degreeOneEquiv`:
   `N_l` is multiplication by `[E : F]` in degree zero and the field norm in degree one.
 * `TauCeti.MilnorK.coe_towerTransfer_map_algebraMap_mul`: the projection formula
-  `N_l(res x · y) = x · N_l(y)`.
+  `N_l(res x · y) = x · N_l(y)`; `TauCeti.MilnorK.coe_towerTransfer_map_algebraMap_mul_ofUnit` is
+  the case `N_l(res x · {u}) = x · {N(u)}` of a class of degree one.
 * `TauCeti.MilnorK.degreeMap_algebraMap_towerTransfer_of_splits`:
   `res_{M/F} ∘ N_l = [E : F]_i · Σ_σ σ_*` if the minimal polynomials over `F` of the elements of `E`
   split over `M`.
@@ -228,6 +230,18 @@ theorem coe_towerTransfer_map_algebraMap_mul (h : adjoin F {b | b ∈ l} = ⊤) 
     rw [← coe_degreeMap]
     refine ih h' _ ?_
     rw [hz, coe_degreeMap, map_map, ← IsScalarTower.algebraMap_eq]
+
+/-- **The projection formula with a class of degree one**: `N_l(res x · {u}) = x · {N(u)}` for
+`x ∈ K_iᴹ(F)` and a unit `u` of `E`, where `N` is the norm of `E` over `F`; here `z` is
+`res x · {u}`, as an element of degree `i + 1`. -/
+theorem coe_towerTransfer_map_algebraMap_mul_ofUnit (h : adjoin F {b | b ∈ l} = ⊤) {i : ℕ}
+    (x : degree F i) (u : Eˣ) (z : degree E (i + 1))
+    (hz : (z : MilnorK E) = map (algebraMap F E) (x : MilnorK F) * ofUnit u) :
+    (towerTransfer h (i + 1) z : MilnorK F) =
+      x * ofUnit (Algebra.normUnits F u) := by
+  rw [coe_towerTransfer_map_algebraMap_mul h x (degreeOneEquiv (Additive.ofMul u)) z (by simp [hz]),
+    towerTransfer_degreeOneEquiv, Algebra.unitsMap_norm_eq_normUnits]
+  simp
 
 /-! ### Restriction to a splitting field, and the comparison of two towers -/
 

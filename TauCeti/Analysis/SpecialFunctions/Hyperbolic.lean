@@ -50,6 +50,7 @@ derivative. These facts support changes of variable in hypergeometric differenti
   `Real.tanh` is `1 / cosh x ^ 2 = 1 - tanh x ^ 2`.
 * `Real.lipschitzWith_tanh` and `Real.abs_tanh_sub_tanh_le`: `Real.tanh` is `1`-Lipschitz,
   because that derivative is at most `1`.
+* `Real.tanh_half` — `tanh (x / 2) = (exp x - 1) / (exp x + 1)`.
 * `Real.tendsto_tanh_atTop` and `Real.tendsto_tanh_atBot` — `Real.tanh` tends to `±1` at `±∞`.
 * `Real.hasDerivAt_inv_cosh` — the derivative of `(cosh x)⁻¹` is `-tanh x * (cosh x)⁻¹`.
 * `Real.one_add_exp_two_mul`, `Real.one_add_tanh`, `Real.one_sub_tanh`,
@@ -80,6 +81,11 @@ derivative. These facts support changes of variable in hypergeometric differenti
   is `tanh x` and its second derivative is `1 / cosh² x`.
 * `Real.tendsto_cosh_sub_div_cosh_add_atTop` — `cosh (x - a) / cosh (x + a) → exp (-(2 * a))` as
   `x → ∞`.
+* `Real.tendsto_cosh_mul_div_cosh_mul_atTop` — `cosh (a * x) / cosh (b * x)` tends to infinity
+  as `x → ∞` when `|b| < |a|`.
+* `Real.tendsto_two_mul_cosh_div_exp_sub_one_atTop` — `2 cosh x / (exp x - 1) → 1` as `x → ∞`,
+  the limiting ratio in the sharpness example for the trapezoidal rule (Trefethen and Weideman,
+  *The exponentially convergent trapezoidal rule*, example following Theorem 2.2).
 * `Complex.norm_inv_ofReal_cosh_sq_lt_one` and `Complex.hasDerivAt_inv_ofReal_cosh_sq` —
   `cosh⁻² s` lies in the complex unit disc for real `s ≠ 0`, and its derivative is
   `-2 cosh⁻² s tanh s`.
@@ -245,6 +251,14 @@ theorem hasDerivAt_inv_cosh (x : ℝ) :
   have hc := (cosh_pos x).ne'
   convert (hasDerivAt_cosh x).inv hc using 1
   rw [tanh_eq_sinh_div_cosh]
+  field_simp
+
+/-- The hyperbolic tangent of half a number in terms of the exponential:
+`tanh (x / 2) = (exp x - 1) / (exp x + 1)`. -/
+theorem tanh_half (x : ℝ) : tanh (x / 2) = (exp x - 1) / (exp x + 1) := by
+  have h : exp x = exp (x / 2) * exp (x / 2) := by rw [← exp_add, add_halves]
+  have := exp_pos (x / 2)
+  rw [tanh_eq, exp_neg, h]
   field_simp
 
 /-- The hyperbolic tangent tends to `1` at `+∞`. -/
@@ -545,6 +559,35 @@ theorem tendsto_cosh_sub_div_cosh_add_atTop (a : ℝ) :
     field_simp
   rw [heq, ← hg0]
   exact hg.tendsto.comp tendsto_exp_neg_atTop_nhds_zero
+
+open Filter in
+/-- The quotient of hyperbolic cosines tends to infinity for a larger numerator scale in
+absolute value. -/
+theorem tendsto_cosh_mul_div_cosh_mul_atTop {a b : ℝ} (h : |b| < |a|) :
+    Tendsto (fun x ↦ cosh (a * x) / cosh (b * x)) atTop atTop := by
+  refine tendsto_atTop_mono' _ ?_
+    (tendsto_cosh_atTop.comp (tendsto_id.const_mul_atTop (sub_pos.mpr h)))
+  filter_upwards [eventually_ge_atTop (0 : ℝ)] with x hx
+  have habs (t : ℝ) : cosh (t * x) = cosh (|t| * x) := by
+    rw [← cosh_abs, abs_mul, abs_of_nonneg hx]
+  rw [habs a, habs b, le_div_iff₀ (cosh_pos _)]
+  conv_rhs => rw [← sub_add_cancel |a| |b|, add_mul, cosh_add]
+  exact le_add_of_nonneg_right (mul_nonneg
+    (sinh_nonneg_iff.mpr (mul_nonneg (sub_nonneg.mpr h.le) hx))
+    (sinh_nonneg_iff.mpr (mul_nonneg (abs_nonneg _) hx)))
+
+open Filter Topology in
+/-- The ratio `2 cosh a / (exp a - 1)` tends to one as `a` tends to infinity. -/
+theorem tendsto_two_mul_cosh_div_exp_sub_one_atTop :
+    Tendsto (fun a ↦ 2 * Real.cosh a / (Real.exp a - 1)) atTop (𝓝 1) := by
+  have hden : Tendsto (fun a ↦ Real.exp a - 1) atTop atTop := by
+    simpa only [sub_eq_add_neg] using tendsto_atTop_add_const_right atTop (-1) tendsto_exp_atTop
+  have h := ((tendsto_exp_neg_atTop_nhds_zero.add_const 1).div_atTop hden).const_add 1
+  rw [add_zero] at h
+  refine h.congr' ?_
+  filter_upwards [eventually_gt_atTop (0 : ℝ)] with a ha
+  rw [one_add_div (sub_pos.mpr (one_lt_exp_iff.mpr ha)).ne', cosh_eq]
+  ring
 
 end Real
 

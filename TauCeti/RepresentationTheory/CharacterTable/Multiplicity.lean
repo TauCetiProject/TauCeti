@@ -8,6 +8,9 @@ module
 public import TauCeti.RepresentationTheory.CharacterTable.Table
 import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.CharacterTable.IrreducibleClassification
+import TauCeti.RepresentationTheory.FDRep.Basic
+import TauCeti.RepresentationTheory.Intertwining
+import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Rep.DirectSum.Basic
 import TauCeti.RingTheory.Semisimple.Multiplicity
 import TauCeti.RepresentationTheory.Maschke
@@ -50,6 +53,9 @@ non-isomorphic.
   than as a pairing.
 * `FDRep.intrinsicMultiplicity_ρ_eq_finrank_hom`: in `FDRep`, `m_V(i)` is the dimension of the
   space of morphisms `Zᵢ ⟶ V`.
+* `FDRep.finsum_character_mul_inv_ne_zero_iff_exists_eq_add`: in characteristic zero, an
+  irreducible character `θ` pairs to a nonzero number with the character of `V` exactly when that
+  character is `θ` plus a character.
 * `Representation.intrinsicMultiplicity_congr`: the multiplicities are invariant under
   equivalences of representations, across carriers in different universes.
 * `Representation.intrinsicMultiplicity_prod`, `Representation.intrinsicMultiplicity_directSum`:
@@ -370,5 +376,52 @@ theorem exists_pairing_eq_ite_add_mul (V W : FDRep k G) {θ : G → k}
     rw [hij]
     split_ifs with h <;> simp_all only [↓reduceIte, mul_one, mul_zero, sub_zero]
     all_goals exact Int.cast_injective (α := k) (by push_cast; linear_combination hpair)
+
+section Splitting
+
+variable {k G : Type*} [Field k] [CharZero k] [Group G] [Finite G]
+
+/-- **Splitting off an irreducible constituent**: over any field of characteristic zero, an
+irreducible character `θ` pairs to a nonzero number with the character of `V` exactly when `χ_V`
+is `θ` plus a character (which may be zero). -/
+theorem finsum_character_mul_inv_ne_zero_iff_exists_eq_add (V : FDRep k G) {θ : G → k}
+    (hθ : θ ∈ irreducibleCharacters k G) :
+    ∑ᶠ t : G, V.character t * θ t⁻¹ ≠ 0 ↔
+      ∃ W : FDRep k G, V.character = θ + W.character := by
+  let : Fintype G := Fintype.ofFinite G
+  have hG : (Nat.card G : k) ≠ 0 := Nat.cast_ne_zero.2 Nat.card_pos.ne'
+  have : NeZero (Nat.card G : k) := ⟨hG⟩
+  let : Invertible (Nat.card G : k) := invertibleOfNonzero hG
+  obtain ⟨n, σ, hσ, rfl⟩ := mem_irreducibleCharacters_iff.1 hθ
+  -- The sum is `|G|` times the dimension of the space of intertwining maps.
+  have hpair (U : FDRep k G) : ∑ t : G, U.character t * σ.character t⁻¹ =
+      (Nat.card G : k) * finrank k (IntertwiningMap σ U.ρ) := by
+    rw [← card_inv_mul_sum_char_mul_char_eq_finrank σ U.ρ, mul_inv_cancel_left₀ hG]
+    simp only [FDRep.character_ρ]
+  rw [finsum_eq_sum_of_fintype]
+  constructor
+  · intro h
+    rw [hpair] at h
+    -- A nonzero intertwining map from `σ` is injective, and its image has a complement.
+    have : Nontrivial (IntertwiningMap σ V.ρ) :=
+      nontrivial_of_finrank_pos (Nat.pos_of_ne_zero (Nat.cast_ne_zero.1 (right_ne_zero_of_mul h)))
+    obtain ⟨φ, hφ⟩ := exists_ne (0 : IntertwiningMap σ V.ρ)
+    have hinj : Function.Injective φ := (IsIrreducible.injective_or_eq_zero φ).resolve_right hφ
+    obtain ⟨C, hC⟩ := exists_isCompl φ.range
+    refine ⟨FDRep.of C.toRepresentation, funext fun g ↦ ?_⟩
+    rw [← V.character_ρ, ← Subrepresentation.char_add_eq_of_isCompl hC,
+      ← Representation.char_iso (φ.equivOfRange hinj (P := φ.range) rfl), FDRep.character_of]
+  · rintro ⟨W, hW⟩
+    have hσσ := hpair (FDRep.of σ)
+    rw [FDRep.character_of, FDRep.of_ρ'] at hσσ
+    have : Nontrivial (IntertwiningMap σ σ) := by
+      have := hσ.nontrivial
+      obtain ⟨v, hv⟩ := exists_ne (0 : Fin n → k)
+      exact ⟨.id σ, 0, fun h ↦ hv (by simpa using congrArg (fun f : IntertwiningMap σ σ ↦ f v) h)⟩
+    simp only [hW, Pi.add_apply, add_mul, Finset.sum_add_distrib, hσσ, hpair W]
+    rw [← mul_add]
+    exact mul_ne_zero hG (by exact_mod_cast (Nat.add_pos_left finrank_pos _).ne')
+
+end Splitting
 
 end FDRep

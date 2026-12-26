@@ -8,7 +8,7 @@ module
 public import TauCeti.Combinatorics.CombinatorialMap.Graph
 public import TauCeti.Dynamics.Ergodic.InducedMap.PeriodicPts
 import TauCeti.Combinatorics.SimpleGraph.Metric
-import TauCeti.GroupTheory.Perm.Basic
+import TauCeti.GroupTheory.Perm.Cycle.PeriodicOrbit
 import TauCeti.Logic.Equiv.Set
 
 /-!
@@ -163,10 +163,7 @@ variable {D : Type*} (M : LocallyFiniteMap D)
 /-- **A vertex of a locally finite map has finitely many darts.** -/
 theorem finite_preimage_vertexOf (v : M.Vertex) : (M.vertexOf ⁻¹' {v}).Finite := by
   obtain ⟨d, rfl⟩ := M.vertexOf_surjective v
-  have hd : {d' | M.σ.SameCycle d d'}.ncard ≠ 0 := by
-    rw [Perm.ncard_setOf_sameCycle]
-    exact (minimalPeriod_pos_of_mem_periodicPts (M.σ_periodic d)).ne'
-  refine (finite_of_ncard_ne_zero hd).subset fun d' hd' ↦ ?_
+  refine (Perm.finite_setOf_sameCycle_of_mem_periodicPts (M.σ_periodic d)).subset fun d' hd' ↦ ?_
   exact (M.vertexOf_eq_vertexOf_iff.1 hd').symm
 
 /-- A vertex of a locally finite map has finitely many neighbours in its graph. -/

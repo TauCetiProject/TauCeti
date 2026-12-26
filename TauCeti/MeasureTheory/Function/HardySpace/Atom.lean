@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.MeasureTheory.Function.LpSeminorm.Const
 import TauCeti.MeasureTheory.Function.LpSeminorm.Support
 
 /-!
@@ -152,10 +153,8 @@ theorem IsHardyAtom.mono_exponent {q₁ q₂ : ℝ≥0∞}
 theorem IsHardyAtom.eLpNorm_one_le_one (ha : IsHardyAtom a q μ) : eLpNorm a 1 μ ≤ 1 := by
   rcases ha.mono_exponent le_rfl ha.one_le with ⟨_, _, _, hnorm, _⟩ | ⟨_, _, hae⟩
   · simpa using hnorm
-  · rw [eLpNorm_congr_ae hae, eLpNorm_const' (c := _) one_ne_zero ENNReal.one_ne_top]
-    simp only [ENNReal.toReal_one, div_one, ENNReal.rpow_one, ← ofReal_norm, RCLike.norm_ofReal,
-      ← ENNReal.toReal_inv, abs_of_nonneg ENNReal.toReal_nonneg]
-    exact (mul_le_mul_left ENNReal.ofReal_toReal_le _).trans (ENNReal.inv_mul_le_one (μ univ))
+  · rw [eLpNorm_congr_ae hae]
+    exact eLpNorm_const_inv_measure_univ_le.trans_eq (by simp)
 
 /-- Every `(1, q)`-atom is integrable. -/
 @[fun_prop]

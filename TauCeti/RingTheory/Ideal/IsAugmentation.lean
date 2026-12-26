@@ -368,3 +368,30 @@ theorem smul_sub_smul_mem_smul_top {N : Type*} [AddCommGroup N] [Module A N] [Mo
 end CommRing
 
 end AlgHom
+
+namespace AlgHom
+
+variable {R A B : Type*} [CommRing R] [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
+
+/-- An algebra homomorphism sends powers of the pulled-back augmentation ideal into the
+corresponding powers of the augmentation ideal. -/
+theorem ker_comp_pow_le_comap_ker_pow (f : A →ₐ[R] B) (ε : B →ₐ[R] R) (n : ℕ) :
+    RingHom.ker (ε.comp f : A →+* R) ^ n ≤ (RingHom.ker (ε : B →+* R) ^ n).comap f := by
+  rw [AlgHom.comp_toRingHom, ← RingHom.comap_ker]
+  exact Ideal.le_comap_pow (f : A →+* B) n
+
+/-- The map on jets at compatible augmentations, induced by an algebra homomorphism. -/
+def quotientKerPowMap (f : A →ₐ[R] B) (ε : B →ₐ[R] R) (n : ℕ) :
+    A ⧸ (RingHom.ker (ε.comp f : A →+* R) ^ (n + 1)) →ₐ[R]
+      B ⧸ (RingHom.ker (ε : B →+* R) ^ (n + 1)) :=
+  Ideal.quotientMapₐ _ f (f.ker_comp_pow_le_comap_ker_pow ε (n + 1))
+
+/-- The jet map sends the class of an element to the class of its image. -/
+@[simp]
+theorem quotientKerPowMap_mk (f : A →ₐ[R] B) (ε : B →ₐ[R] R) (n : ℕ) (x : A) :
+    f.quotientKerPowMap ε n (Ideal.Quotient.mk (RingHom.ker (ε.comp f : A →+* R) ^ (n + 1)) x) =
+      Ideal.Quotient.mk (RingHom.ker (ε : B →+* R) ^ (n + 1)) (f x) :=
+  (Ideal.quotient_map_mkₐ _ f (f.ker_comp_pow_le_comap_ker_pow ε (n + 1))).trans
+    (congrFun (Ideal.Quotient.mkₐ_eq_mk _ _) _)
+
+end AlgHom

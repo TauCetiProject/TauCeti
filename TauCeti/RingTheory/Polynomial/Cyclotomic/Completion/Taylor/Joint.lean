@@ -52,6 +52,7 @@ coefficients, whatever the topologies on the `A_m(R)`.
   coefficients of the remainders of the `(-q) ^ k D_k g` modulo the `Φ_m`.
 * `TauCeti.CycloCompletion.coord_iota_fromPoly_of_cyclotomic_eq`: if `Φ_m = q - a`, they are the
   values `(-a) ^ k D_k g(a)`.
+* `TauCeti.CycloCompletion.coord_iota_fromPoly_X_pow`: the reduced coordinates of `ι(q ^ d)`.
 * `TauCeti.CycloCompletion.coeff_iota_of_proj_factorialIndex_eq_mk`: compatibility with the
   factorial projections.
 * `TauCeti.CycloCompletion.iota_map`: naturality in the coefficient ring.
@@ -145,6 +146,20 @@ theorem coord_iota_fromPoly_of_cyclotomic_eq {m : ℕ+} {a : R}
     TaylorProduct.coord m k 0 (iota R (fromPoly R _ g)) = (-a) ^ k * (hasseDeriv k g).eval a := by
   rw [coord_iota_fromPoly, hm, modByMonic_X_sub_C_eq_C_eval, coeff_C_zero, eval_mul, eval_pow,
     eval_neg, eval_X]
+
+/-- The reduced coordinates of `ι(q ^ d)`: as `ι(q ^ d) = z_m ^ d (1 - u) ^ d` in order `m`, the
+coefficient of `u ^ k` is `(-1) ^ k (d choose k) z_m ^ d`. -/
+theorem coord_iota_fromPoly_X_pow (d : ℕ) (m : ℕ+) (k j : ℕ) :
+    TaylorProduct.coord m k j (iota R (fromPoly R _ (X ^ d))) =
+      (-1) ^ k * d.choose k * (X ^ d %ₘ cyclotomic (m : ℕ) R).coeff j := by
+  have h : (-X) ^ k * hasseDeriv k (X ^ d) = C ((-1) ^ k * d.choose k : R) * X ^ d := by
+    rw [← monomial_one_right_eq_X_pow, hasseDeriv_monomial, mul_one, neg_pow]
+    rcases le_or_gt k d with hk | hk
+    · rw [← C_mul_X_pow_eq_monomial, ← C_mul_X_pow_eq_monomial, ← Nat.sub_add_cancel hk]
+      simp [pow_add]
+      ring
+    · simp [Nat.choose_eq_zero_of_lt hk]
+  rw [coord_iota_fromPoly, h, ← smul_eq_C_mul, smul_modByMonic, smul_eq_C_mul, coeff_C_mul]
 
 /-- **Compatibility with the factorial projections.** If `g` represents `x` modulo `P_N`, the
 coefficients of `ι(x)` and `ι(g)` of weight `m (k + 1) ≤ N` agree. -/

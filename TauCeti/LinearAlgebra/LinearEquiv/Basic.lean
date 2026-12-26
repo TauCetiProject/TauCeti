@@ -236,6 +236,19 @@ theorem conjAlgEquiv_toAlgHom_comp_eq_iff {R S A M₁ M₂ : Type*}
     simp [LinearEquiv.conjAlgEquiv_apply, h]
 
 /-- If two linear maps are intertwined by linear equivalences, `eR ∘ₗ g = f ∘ₗ eL`, then `f` is
+injective if and only if `g` is injective. -/
+theorem injective_iff_of_comp_eq {R M₁ M₂ M₃ M₄ : Type*} [Semiring R]
+    [AddCommMonoid M₁] [AddCommMonoid M₂] [AddCommMonoid M₃] [AddCommMonoid M₄]
+    [Module R M₁] [Module R M₂] [Module R M₃] [Module R M₄]
+    {f : M₁ →ₗ[R] M₃} {g : M₂ →ₗ[R] M₄} (eL : M₂ ≃ₗ[R] M₁) (eR : M₄ ≃ₗ[R] M₃)
+    (h : eR.toLinearMap.comp g = f.comp eL.toLinearMap) :
+    Function.Injective f ↔ Function.Injective g := by
+  have hfn : ⇑eR ∘ ⇑g = ⇑f ∘ ⇑eL := by
+    rw [← coe_toLinearMap, ← coe_toLinearMap, ← LinearMap.coe_comp, ← LinearMap.coe_comp, h]
+  rw [← Function.Injective.of_comp_iff eR.injective g, hfn,
+    Function.Injective.of_comp_iff' f eL.bijective]
+
+/-- If two linear maps are intertwined by linear equivalences, `eR ∘ₗ g = f ∘ₗ eL`, then `f` is
 bijective if and only if `g` is bijective. -/
 theorem bijective_iff_of_comp_eq {R M₁ M₂ M₃ M₄ : Type*} [Semiring R]
     [AddCommMonoid M₁] [AddCommMonoid M₂] [AddCommMonoid M₃] [AddCommMonoid M₄]
@@ -271,11 +284,11 @@ end Submodule
 
 namespace LinearMap
 
-section Conjugate
+section ConjugateKernel
 
-variable {R M N M' N' : Type*} [Ring R]
-variable [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
-variable [AddCommGroup M'] [Module R M'] [AddCommGroup N'] [Module R N']
+variable {R M N M' N' : Type*} [Semiring R]
+variable [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+variable [AddCommMonoid M'] [Module R M'] [AddCommMonoid N'] [Module R N']
 variable {f : M →ₗ[R] N} {g : M' →ₗ[R] N'}
 
 /-- Linear maps conjugate under linear equivalences, `e' ∘ f = g ∘ e`, have linearly equivalent
@@ -291,6 +304,15 @@ lemma coe_kerEquivOfComp_apply (e : M ≃ₗ[R] M') (e' : N ≃ₗ[R] N')
     (h : (e' : N →ₗ[R] N') ∘ₗ f = g ∘ₗ (e : M →ₗ[R] M')) (x : f.ker) :
     (kerEquivOfComp e e' h x : M') = e x := by
   rfl
+
+end ConjugateKernel
+
+section Conjugate
+
+variable {R M N M' N' : Type*} [Ring R]
+variable [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+variable [AddCommGroup M'] [Module R M'] [AddCommGroup N'] [Module R N']
+variable {f : M →ₗ[R] N} {g : M' →ₗ[R] N'}
 
 /-- Linear maps conjugate under linear equivalences, `e' ∘ f = g ∘ e`, have linearly equivalent
 cokernels, through `e'`. -/

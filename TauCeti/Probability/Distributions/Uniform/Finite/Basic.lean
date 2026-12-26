@@ -10,6 +10,7 @@ public import Mathlib.Probability.UniformOn
 public import Mathlib.MeasureTheory.Measure.Prod
 public import Mathlib.MeasureTheory.Measure.Support
 public import TauCeti.Probability.Cdf
+import TauCeti.Probability.ConditionalProbability
 
 /-!
 # Uniform measures on finite types
@@ -29,6 +30,9 @@ are in `TauCeti.Probability.Distributions.Uniform.Quantile`.
 * `Finset.support_uniformOn_coe_finset`: in a T₁ space, the topological support of a finite
   uniform law is its finite set.
 * `Finset.uniformOn_univ_real_finset`: finite-type uniform masses are normalized cardinalities.
+* `TauCeti.Probability.uniformOn_univ_singleton_ne_zero`: the uniform law on a finite type charges
+  every point.
+* `TauCeti.Probability.uniformOn_univ_real_singleton`: in particular each point has mass `1 / n`.
 * `Finset.integral_uniformOn_finset`: integration against a finite uniform law is a
   normalized finite sum.
 * `TauCeti.Probability.integral_uniformOn_univ_eq_expect`: on a finite type it is the average
@@ -39,6 +43,8 @@ are in `TauCeti.Probability.Distributions.Uniform.Quantile`.
   label masses and cumulative masses are proportions of inputs.
 * `Set.integrable_map_uniformOn` and `Finset.integral_map_uniformOn_finset`:
   every labelled observable is integrable, with expectation given by its average over inputs.
+* `Set.Finite.cond_uniformOn`: conditioning the uniform law on a finite set `s` on a set `t` gives
+  the uniform law on `s ∩ t`.
 * `Set.BijOn.map_uniformOn`: a bijection between sets pushes a uniform law to
   the uniform law on its target, with no finiteness restriction.
 * `Equiv.measurePreserving_uniformOn_univ`: a measurable bijection is measure preserving
@@ -62,6 +68,8 @@ are in `TauCeti.Probability.Distributions.Uniform.Quantile`.
   with the product of the uniform laws on its factors.
 * `TauCeti.Probability.uniformOn_univ_prod`: the uniform law on a product `α × β` is the
   product of the uniform laws on `α` and on `β`.
+* `Set.uniformOn_prod`: the uniform law on a rectangle `s ×ˢ t` is the product of the uniform laws
+  on `s` and on `t`, with no finiteness restriction.
 * `TauCeti.Probability.uniformOfFinset_univ_fin_two_prod_offDiagonal`: two independent uniform
   samples from `Fin 2` differ with probability `1 / 2`.
 -/
@@ -151,9 +159,36 @@ theorem aemeasurable_uniformOn [MeasurableSpace β] (s : Set α) (f : α → β)
     exact aemeasurable_sum_measure_iff.2 fun _ ↦ aemeasurable_dirac.smul_measure _
   · simp [(uniformOn_eq_zero).2 (Or.inl hs)]
 
+/-- The uniform law on a finite set `s`, conditioned on a set `t`, is the uniform law on `s ∩ t`.
+Both sides are the zero measure when `s ∩ t` is empty. No measurability of `t` is needed. -/
+theorem Finite.cond_uniformOn {s : Set α} (hs : s.Finite) (t : Set α) :
+    (uniformOn s)[|t] = uniformOn (s ∩ t) := by
+  have hst : MeasurableSet (s ∩ t) := (hs.inter_of_left t).measurableSet
+  -- Almost every point is in `s`, so conditioning on `t` is conditioning on `s ∩ t`.
+  have hae : t =ᵐ[uniformOn s] (s ∩ t : Set α) := by
+    filter_upwards [ae_cond_mem (μ := Measure.count) hs.measurableSet] with x hx
+    simp [hx]
+  rw [cond_congr_ae hae, uniformOn, cond_cond_eq_cond_inter' hs.measurableSet hst
+    (Measure.count_apply_lt_top.2 hs).ne, Set.inter_eq_right.2 Set.inter_subset_left, uniformOn]
+
 end Set
 
 namespace TauCeti.Probability
+
+omit [MeasurableSingletonClass α] in
+/-- The uniform law on a finite type charges every point, for an arbitrary σ-algebra on the type. -/
+theorem uniformOn_univ_singleton_ne_zero [Finite α] (a : α) :
+    uniformOn (Set.univ : Set α) {a} ≠ 0 := by
+  let _ : Fintype α := Fintype.ofFinite α
+  rw [uniformOn_univ]
+  exact ENNReal.div_ne_zero.2
+    ⟨Measure.count_ne_zero (Set.singleton_nonempty a), ENNReal.natCast_ne_top _⟩
+
+/-- The uniform measure on a finite type gives each point mass `1 / n`, `n` the number of points. -/
+@[simp]
+theorem uniformOn_univ_real_singleton [Fintype α] (x : α) :
+    (uniformOn (Set.univ : Set α)).real {x} = (Fintype.card α : ℝ)⁻¹ := by
+  simpa using Finset.uniformOn_univ_real_finset {x}
 
 /-- Integration against the uniform law on a finite type is the average over the type. -/
 theorem integral_uniformOn_univ [Fintype α] [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -329,6 +364,32 @@ theorem uniformOn_univ_prod {α β : Type*} [MeasurableSpace α] [MeasurableSpac
     Fintype.card_prod, Nat.cast_mul]
   exact ENNReal.mul_div_mul_comm (Or.inr (ENNReal.natCast_ne_top _))
     (Or.inl (ENNReal.natCast_ne_top _))
+
+end TauCeti.Probability
+
+namespace Set
+
+variable [MeasurableSpace β] [MeasurableSingletonClass β]
+
+/-- The uniform law on a rectangle is the product of the uniform laws on its sides. If a side is
+empty or infinite, both measures are zero. -/
+theorem uniformOn_prod (s : Set α) (t : Set β) :
+    uniformOn (s ×ˢ t) = (uniformOn s).prod (uniformOn t) := by
+  -- Transport the uniform law on the product of the types `s` and `t` along the inclusions.
+  have hs : BijOn (Subtype.val : s → α) univ s :=
+    ⟨fun x _ ↦ x.property, Subtype.val_injective.injOn, by simp [SurjOn]⟩
+  have ht : BijOn (Subtype.val : t → β) univ t :=
+    ⟨fun x _ ↦ x.property, Subtype.val_injective.injOn, by simp [SurjOn]⟩
+  have hprod : BijOn (Prod.map (Subtype.val : s → α) (Subtype.val : t → β)) univ (s ×ˢ t) := by
+    rw [← univ_prod_univ]
+    exact hs.prodMap ht
+  rw [← hs.map_uniformOn, ← ht.map_uniformOn,
+    Measure.map_prod_map _ _ measurable_subtypeVal measurable_subtypeVal,
+    ← TauCeti.Probability.uniformOn_univ_prod, hprod.map_uniformOn]
+
+end Set
+
+namespace TauCeti.Probability
 
 /-- If every element of a group maps a set onto itself, the uniform law on the set is invariant
 under the group. -/

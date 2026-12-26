@@ -100,6 +100,8 @@ have temperate growth.
 * `Function.HasTemperateGrowth.basis_repr_fderiv_apply`: so do the coordinates of `Df(x) v` in a
   basis.
 * `Function.HasTemperateGrowth.prod`: finite products of functions of temperate growth.
+* `Function.HasTemperateGrowth.polynomial_eval`: a polynomial in one function of temperate growth
+  has temperate growth.
 * `Function.HasTemperateGrowth.mvPolynomial_eval`: a polynomial expression in functions of
   temperate growth has temperate growth.
 * `Function.HasTemperateGrowth.aeval`: so does a polynomial in one function of temperate growth
@@ -285,6 +287,13 @@ theorem prod {ι R : Type*} [NormedCommRing R] [NormedAlgebra ℝ R] {f : ι →
   | insert a s ha ih =>
     simp only [Finset.prod_insert ha]
     exact (hf a (by simp)).mul (ih fun i hi ↦ hf i (by simp [hi]))
+
+/-- A polynomial `x ↦ p (f x)` in a function `f` of temperate growth has temperate growth. -/
+theorem polynomial_eval {R : Type*} [NormedRing R] [NormedAlgebra ℝ R] {f : E → R}
+    (hf : f.HasTemperateGrowth) (p : Polynomial R) :
+    (fun x ↦ p.eval (f x)).HasTemperateGrowth := by
+  simp_rw [Polynomial.eval_eq_sum_range]
+  exact .sum fun i _ ↦ (HasTemperateGrowth.const _).fun_mul (hf.fun_pow i)
 
 /-- **Polynomials in functions of temperate growth have temperate growth.** If each `f i` has
 temperate growth, so does `x ↦ P(f₁ x, …, fₙ x)` for every polynomial `P` with coefficients in the

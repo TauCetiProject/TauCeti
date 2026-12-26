@@ -12,6 +12,7 @@ public import Mathlib.Analysis.Normed.Module.Normalize
 public import TauCeti.Geometry.Manifold.RegularValue.Level.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.ChainRule
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.RegularValue
+import TauCeti.Geometry.Manifold.Riemannian.Gradient.Unit
 
 /-!
 # The second fundamental form of an immersion into a level set
@@ -46,7 +47,9 @@ For a regular value `a` of a smooth function `ρ`, the unit gradient `grad ρ / 
 (`TauCeti.Manifold.contMDiff_normalize_mgradient_of_forall_eq`) unit
 (`TauCeti.IsRegularValue.norm_normalize_mgradient`) normal field
 (`TauCeti.eventually_normalize_mgradient_mem_orthogonalNormalSpace`) along every smooth map with
-values in the level set `ρ⁻¹(a)`, in particular along the inclusion of `ρ⁻¹(a)`.
+values in the level set `ρ⁻¹(a)`, in particular along the inclusion of `ρ⁻¹(a)`. The opposite field
+`-grad ρ / |grad ρ|` points into the sublevel `{ρ ≤ a}`
+(`TauCeti.mvfderiv_neg_normalize_mgradient_neg`).
 
 For a regular sublevel `D = {ρ ≤ a}` the inclusion carries the inward unit normal to
 `-grad ρ / |grad ρ|` (`TauCeti.mfderiv_inwardUnitNormal_scalarRegularSublevel`) and the boundary
@@ -70,6 +73,8 @@ values in the level set `{ρ = a}` these formulas read `⟪B, ν_in⟫ = II` and
 * `TauCeti.contMDiff_normalize_mgradient_regularLevel` and
   `TauCeti.normalize_mgradient_regularLevel_mem_orthogonalNormalSpace`: the unit gradient is a
   smooth normal field along a regular level set.
+* `TauCeti.mvfderiv_neg_normalize_mgradient_neg`: `ρ` decreases along the opposite of its unit
+  gradient at the points of a regular level set.
 * `TauCeti.norm_immersionShapeOperatorAt_normalize_mgradient_add_smul_le`: the shape operator of
   an isometric immersion into a level set of a function whose Hessian is close to a multiple of
   the metric is close to a multiple of the identity.
@@ -260,6 +265,15 @@ theorem contMDiff_normalize_mgradient_regularLevel
   exact contMDiff_normalize_mgradient_of_forall_eq
     (isSmoothEmbedding_coe_regularLevel (by simp) (fun x _ ↦ hρ x) hreg hn).contMDiff
     (by simpa using hρ) hreg Subtype.property
+
+omit [IsManifold J ∞ N] [J.Boundaryless] in
+/-- The unit normal `-grad ρ / |grad ρ|` of the regular level set `ρ⁻¹(a)` points into the sublevel
+`{ρ ≤ a}`: `ρ` decreases along it. -/
+theorem mvfderiv_neg_normalize_mgradient_neg [IsManifold J 1 N]
+    (hreg : IsRegularValue J 𝓘(ℝ) ρ a) (q : {x : N // ρ x = a}) :
+    mvfderiv J ρ (q : N) (-NormedSpace.normalize (mgradient J ρ q)) < 0 := by
+  rw [map_neg, mvfderiv_normalize_mgradient, neg_lt_zero, norm_pos_iff]
+  exact (hreg.isRegularPoint q.property).mgradient_ne_zero
 
 /-- The unit gradient of `ρ` is a normal vector of a regular level set of `ρ`. -/
 theorem normalize_mgradient_regularLevel_mem_orthogonalNormalSpace {n : ℕ}

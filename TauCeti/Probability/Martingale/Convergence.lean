@@ -8,8 +8,9 @@ module
 public import Mathlib.Probability.Martingale.Convergence
 -- Non-public: `AntitoneLimit` supplies the a.e.-limit-existence lemma, and the generic
 -- `AEStronglyMeasurable` / `ConditionalExpectation` helpers the `⨅`-measurability and L¹-continuity
--- steps, `DominatedConvergence` the cut-off step on a σ-finite tail, and `AtTopBot.Group` the
--- passage from `ℤ` to `ℕ` time — all used only in proofs, so they are not re-exported through the
+-- steps, `DominatedConvergence` the cut-off step on a σ-finite tail, `AtTopBot.Group` the passage
+-- from `ℤ` to `ℕ` time, and `Filtration.RightCont` and `Order.LeftRight` the sequences of times
+-- decreasing to a given time — all used only in proofs, so they are not re-exported through the
 -- flagship path.
 import TauCeti.Probability.Martingale.AntitoneLimit
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
@@ -19,6 +20,8 @@ import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.Order.Filter.AtTopBot.Group
 import TauCeti.Order.Filter.AtTopBot.MonotoneSeq
 import TauCeti.Probability.Process.Filtration.Comp
+import TauCeti.Probability.Process.Filtration.RightCont
+import TauCeti.Topology.Order.LeftRight
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
 
 /-!
@@ -46,6 +49,12 @@ result (`Martingale/AntitoneLimit.lean`) all feed into `tendsto_ae_condExp_iInf`
 - `MemLp.tendsto_eLpNorm_condExp_iInf`: the `Lᵖ` form — for `f ∈ Lᵖ` with values in a real
   Banach space and `1 ≤ p < ∞`, the convergence holds in `Lᵖ`, again under σ-finiteness of the
   tail σ-algebra only.
+- `MemLp.exists_seq_tendsto_eLpNorm_condExp_rightCont`: let `T` be a set of times accumulating at
+  `t` from the right, such that the neighbourhoods of `t` from the right along `T` are countably
+  generated (e.g. `T` countable). If `μ` is σ-finite on the right-continuation at `t` of the
+  filtration, then along some strictly decreasing sequence of times of `T` tending to `t`, the
+  conditional expectations of `f ∈ Lᵖ` with values in a real Banach space, `1 ≤ p < ∞`, converge in
+  `Lᵖ` to its conditional expectation on this right-continuation.
 - `Martingale.ae_tendsto_condExp_iInf` and `Martingale.tendsto_eLpNorm_sub_condExp_iInf`: the
   backward convergence of a martingale indexed by `ℤ` as time tends to `-∞`, almost everywhere for
   real martingales and in `Lᵖ`, `1 ≤ p < ∞`, for martingales with values in a real Banach space.
@@ -480,6 +489,43 @@ theorem tendsto_eLpNorm_condExp_iInf {𝔽 : ℕ → MeasurableSpace Ω} (h_filt
   · exact (memLp_one_iff_integrable.2 hfi).tendsto_eLpNorm_condExp_iInf h_filtration h_le0
       le_rfl ENNReal.one_ne_top
   · simp [condExp_of_not_integrable hfi]
+
+/-- **Lévy's downward theorem along times decreasing to `t`.** Let `ℱ` be a filtration indexed by a
+linear order and let `T` be a set of times which accumulates at `t` from the right, with countably
+generated neighbourhoods of `t` from the right along `T`; this holds if `T` is countable. Let `μ` be
+σ-finite on `ℱ.rightCont t`. For `f ∈ Lᵖ` with values in a real Banach space, `1 ≤ p < ∞` and
+`u > t`, there are times `w n` of `T` between `t` and `u`, strictly decreasing to `t`, such that
+`μ[f | ℱ (w n)]` converges in `Lᵖ` to `μ[f | ℱ.rightCont t]`. -/
+theorem MemLp.exists_seq_tendsto_eLpNorm_condExp_rightCont {ι : Type*} [LinearOrder ι]
+    [TopologicalSpace ι] [OrderTopology ι] {ℱ : Filtration ι mΩ} {T : Set ι} {t u : ι}
+    [ht : (𝓝[T ∩ Set.Ioi t] t).NeBot] [(𝓝[T ∩ Set.Ioi t] t).IsCountablyGenerated]
+    [SigmaFinite (μ.trim (ℱ.rightCont.le t))] (htu : t < u)
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    {p : ℝ≥0∞} (hp1 : 1 ≤ p) (hp : p ≠ ∞) {f : Ω → E} (hf : MemLp f p μ) :
+    ∃ w : ℕ → ι, StrictAnti w ∧ (∀ n, w n ∈ T ∩ Set.Ioo t u) ∧ Tendsto w atTop (𝓝 t) ∧
+      Tendsto (fun n => eLpNorm (μ[f | ℱ (w n)] - μ[f | ℱ.rightCont t]) p μ) atTop (𝓝 0) := by
+  have hle : 𝓝[T ∩ Set.Ioi t] t ≤ 𝓝[>] t := nhdsWithin_mono t Set.inter_subset_right
+  have hmem : ∀ᶠ s in 𝓝[T ∩ Set.Ioi t] t, s ∈ T ∩ Set.Ioo t u := by
+    filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds htu)]
+      with s hs hsu using ⟨hs.1, hs.2, hsu⟩
+  obtain ⟨w, hanti, hw, hwT⟩ := TauCeti.exists_seq_strictAnti_tendsto_of_le_nhdsGT hle hmem
+  have hlim : Tendsto w atTop (𝓝 t) := hw.mono_right nhdsWithin_le_nhds
+  -- The σ-algebras at the times `w n` decrease to the right-continuation at `t`.
+  have hinf : ⨅ n, ℱ (w n) = ℱ.rightCont t := by
+    refine le_antisymm ?_ (le_iInf fun n => ℱ.rightCont_le_of_lt (hwT n).2.1)
+    have : (𝓝[>] t).NeBot := ht.mono hle
+    rw [ℱ.rightCont_eq_of_neBot_nhdsGT]
+    refine le_iInf₂ fun v hv => ?_
+    obtain ⟨n, hn⟩ := (hlim.eventually (Iio_mem_nhds hv)).exists
+    exact (iInf_le _ n).trans (ℱ.mono (Set.mem_Iio.1 hn).le)
+  have hσ {m : MeasurableSpace Ω} (hm : m ≤ mΩ) (h : m = ℱ.rightCont t) :
+      SigmaFinite (μ.trim hm) := by
+    subst h
+    infer_instance
+  have := hσ ((iInf_le (fun n => ℱ (w n)) 0).trans (ℱ.le (w 0))) hinf
+  refine ⟨w, hanti, hwT, hlim, ?_⟩
+  simpa only [hinf] using hf.tendsto_eLpNorm_condExp_iInf
+    (fun _ _ h => ℱ.mono (hanti.antitone h)) (ℱ.le (w 0)) hp1 hp
 
 /-- Running the time of a filtration `F` indexed by `ℤ` backwards from `n`, the levels `F (n - i)`
 decrease in `i : ℕ` to the same tail `⨅ j, F j`, so `μ` stays σ-finite on their tail. -/

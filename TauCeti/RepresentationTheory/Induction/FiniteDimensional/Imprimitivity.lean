@@ -110,7 +110,7 @@ theorem Equiv.exists_iSup_map_eq_top [H.FiniteIndex] {U : Type*} [AddCommGroup U
   -- `W` is the image in `V` of the generators `⟦1 ⊗ u⟧` of the induced representation.
   let f : U →ₗ[k] V := e.symm.toLinearMap ∘ₗ IndV.mk H.subtype σ 1
   have hf : Function.Injective f :=
-    e.symm.injective.comp (IndV.mk_one_injective H.subtype_injective σ)
+    e.symm.injective.comp (IndV.mk_injective H.subtype_injective σ 1)
   -- The translate of `⟦1 ⊗ u⟧` by `g` is the generator `⟦g⁻¹ ⊗ u⟧`.
   have hρf (g : G) (u : U) : ρ g (f u) = e.symm (IndV.mk H.subtype σ g⁻¹ u) := by
     have := e.symm.toIntertwiningMap.isIntertwining (g := g) (v := IndV.mk H.subtype σ 1 u)

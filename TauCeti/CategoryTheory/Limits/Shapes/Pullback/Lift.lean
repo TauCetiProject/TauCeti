@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
+public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
+
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 
 /-!
 # Lifts into a pullback
@@ -17,6 +19,14 @@ lifting problem into a pullback in one step.
 
 For a pullback square, `CategoryTheory.IsPullback.isIso_pullbackLift` shows that the canonical
 lift from its vertex to the chosen pullback is an isomorphism.
+
+For `α : U ⟶ T`, the induced map `U ×_S S' ⟶ T ×_S S'` is the base change of `α` along the
+projection `T ×_S S' ⟶ T` (`CategoryTheory.IsPullback.pullbackLift_fst_comp`).
+If `U' = U ×_T T'` and `T'` maps to `T ×_S S'`, then `U'` is also the base change along `U ⟶ T` of
+this map, with target `U ×_S S'` (`CategoryTheory.IsPullback.pullbackLift_pullbackLift`).
+The same holds with the factors of the targets swapped, for the induced maps `S' ×_S U ⟶ T ×_S S'`
+(`CategoryTheory.IsPullback.pullbackLift_snd_comp`) and `U' ⟶ S' ×_S U`
+(`CategoryTheory.IsPullback.pullbackLift_pullbackLift_snd`).
 -/
 
 public section
@@ -53,5 +63,52 @@ theorem _root_.CategoryTheory.IsPullback.isIso_pullbackLift {P X Y Z : C}
     apply pullback.hom_ext <;> simp
   rw [← hh]
   infer_instance
+
+/-- For `α : U ⟶ T`, the induced map `U ×_S S' ⟶ T ×_S S'` is the base change of `α` along the
+projection `T ×_S S' ⟶ T`. -/
+theorem _root_.CategoryTheory.IsPullback.pullbackLift_fst_comp {S S' T U : C} (α : U ⟶ T)
+    (g : T ⟶ S) (p : S' ⟶ S) [HasPullback g p] [HasPullback (α ≫ g) p] :
+    IsPullback (pullback.lift (pullback.fst (α ≫ g) p ≫ α) (pullback.snd _ _)
+      (by rw [Category.assoc, pullback.condition])) (pullback.fst _ _) (pullback.fst g p) α := by
+  simpa only [pullback.map, Category.comp_id] using
+    IsPullback.pullback_map_fst (pX := g) (Category.comp_id (α ≫ g)) (.of_id_snd (f := p))
+
+/-- **Base change of a map into a pullback.** Let `t : T' ⟶ S'` and `i : T' ⟶ T` define a map
+`T' ⟶ T ×_S S'`, and let `U'` be the base change of `T'` along `α : U ⟶ T`. Then the induced map
+`U' ⟶ U ×_S S'` is the base change of `T' ⟶ T ×_S S'` along `U ×_S S' ⟶ T ×_S S'`. -/
+theorem _root_.CategoryTheory.IsPullback.pullbackLift_pullbackLift {S S' T T' U U' : C}
+    {p : S' ⟶ S} {g : T ⟶ S} {i : T' ⟶ T} {t : T' ⟶ S'} {α : U ⟶ T} {i' : U' ⟶ U} {β : U' ⟶ T'}
+    [HasPullback g p] [HasPullback (α ≫ g) p] (h : IsPullback β i' i α) (ht : t ≫ p = i ≫ g) :
+    IsPullback β (pullback.lift i' (β ≫ t) (by rw [Category.assoc, ht, h.w_assoc]))
+      (pullback.lift i t ht.symm)
+      (pullback.lift (pullback.fst (α ≫ g) p ≫ α) (pullback.snd _ _)
+        (by rw [Category.assoc, pullback.condition])) :=
+  .of_bot (by simpa using h) (by apply pullback.hom_ext <;> simp [h.w])
+    (.pullbackLift_fst_comp α g p)
+
+/-- For `α : U ⟶ T`, the induced map `S' ×_S U ⟶ T ×_S S'` is the base change of `α` along the
+projection `T ×_S S' ⟶ T`. This is `CategoryTheory.IsPullback.pullbackLift_fst_comp` with the
+factors of the source swapped. -/
+theorem _root_.CategoryTheory.IsPullback.pullbackLift_snd_comp {S S' T U : C} (α : U ⟶ T)
+    (g : T ⟶ S) (p : S' ⟶ S) [HasPullback g p] [HasPullback p (α ≫ g)] :
+    IsPullback (pullback.lift (pullback.snd p (α ≫ g) ≫ α) (pullback.fst _ _)
+      (by rw [Category.assoc, ← pullback.condition])) (pullback.snd _ _) (pullback.fst g p) α := by
+  refine .of_right ?_ (pullback.lift_fst _ _ _) (IsPullback.of_hasPullback g p).flip
+  rw [pullback.lift_snd]
+  exact IsPullback.of_hasPullback _ _
+
+/-- **Base change of a map into a pullback, with the factors swapped.** Let `i : T' ⟶ T ×_S S'`,
+and let `U'` be the base change of `T'` along `α : U ⟶ T`. Then the induced map
+`U' ⟶ S' ×_S U` is the base change of `i` along `S' ×_S U ⟶ T ×_S S'`. -/
+theorem _root_.CategoryTheory.IsPullback.pullbackLift_pullbackLift_snd {S S' T T' U U' : C}
+    {p : S' ⟶ S} {g : T ⟶ S} {α : U ⟶ T} [HasPullback g p] [HasPullback p (α ≫ g)]
+    {i : T' ⟶ pullback g p} {i' : U' ⟶ U} {β : U' ⟶ T'}
+    (h : IsPullback β i' (i ≫ pullback.fst g p) α) :
+    IsPullback (pullback.lift (β ≫ i ≫ pullback.snd g p) i'
+        (by simpa [← pullback.condition] using h.w =≫ g))
+      β (pullback.lift (pullback.snd p (α ≫ g) ≫ α) (pullback.fst _ _)
+        (by rw [Category.assoc, ← pullback.condition])) i := by
+  refine .of_right (by simpa using h.flip) (by apply pullback.hom_ext <;> simp [h.w])
+    (IsPullback.pullbackLift_snd_comp α g p).flip
 
 end CategoryTheory.Limits

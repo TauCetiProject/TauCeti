@@ -14,6 +14,8 @@ import TauCeti.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Complex.RealDeriv
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
 public import Mathlib.Analysis.Calculus.Gradient.Basic
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import TauCeti.Topology.Instances.RealVectorSpace
 import TauCeti.Analysis.Calculus.ContDiff.Indicator
@@ -53,6 +55,9 @@ indices; the statements about `lineDerivCLM`, the classical derivatives and the 
   `∂_{v} φ` are bounded by `‖v‖` times a bound on those of order at most `r + 1` of `φ`.
 * `TestFunction.lineDerivOp_one_apply_eq_deriv`: on the real line, `∂_{1} φ` is the derivative
   of `φ`.
+* `TestFunction.intervalIntegral_lineDerivOp_one_eq_sub`,
+  `TestFunction.intervalIntegral_eq_sub_of_ae_eq_lineDerivOp_one`: the fundamental theorem of
+  calculus for a test function on the real line, `∫ s in a..b, ∂_{1} φ s = φ b - φ a`.
 * `TestFunction.coe_iterate_lineDerivOp_one`: repeated derivatives on the real line agree with
   the iterates of the ordinary derivative.
 * `TestFunction.im_lineDerivOp_ofReal_apply_ofReal`: in the plane, a derivative along a real
@@ -168,6 +173,22 @@ derivative. -/
 theorem lineDerivOp_one_apply_eq_deriv {Ω : Opens ℝ} (φ : 𝓓(Ω, F)) (x : ℝ) :
     ∂_{(1 : ℝ)} φ x = deriv φ x := by
   rw [lineDerivOp_apply_eq_fderiv, fderiv_apply_one_eq_deriv]
+
+/-- **The fundamental theorem of calculus for a test function on the real line.** -/
+theorem intervalIntegral_lineDerivOp_one_eq_sub [CompleteSpace F] {Ω : Opens ℝ} (φ : 𝓓(Ω, F))
+    (a b : ℝ) : ∫ s in a..b, ∂_{(1 : ℝ)} φ s = φ b - φ a :=
+  intervalIntegral.integral_eq_sub_of_hasDerivAt (fun s _ ↦ by
+    rw [lineDerivOp_one_apply_eq_deriv]
+    exact (φ.contDiff.differentiable (by simp) s).hasDerivAt)
+    ((∂_{(1 : ℝ)} φ : 𝓓(Ω, F)).continuous.intervalIntegrable a b)
+
+/-- **The fundamental theorem of calculus for a test function on the real line**, for a function
+almost everywhere equal to the derivative `∂_{1} φ`. -/
+theorem intervalIntegral_eq_sub_of_ae_eq_lineDerivOp_one [CompleteSpace F] {Ω : Opens ℝ}
+    {g : ℝ → F} {φ : 𝓓(Ω, F)} (h : g =ᵐ[MeasureTheory.volume] ⇑(∂_{(1 : ℝ)} φ : 𝓓(Ω, F)))
+    (a b : ℝ) : ∫ s in a..b, g s = φ b - φ a := by
+  rw [intervalIntegral.integral_congr_ae (h.mono fun s hs _ ↦ hs)]
+  exact intervalIntegral_lineDerivOp_one_eq_sub φ a b
 
 /-- Iterating the directional derivative in direction `1` on a real-line test function
 agrees with iterating its ordinary derivative. -/

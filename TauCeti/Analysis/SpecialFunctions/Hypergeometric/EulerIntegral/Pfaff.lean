@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Barnes.Continuati
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.EulerIntegral.Basic
 import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.Complex.RealIdentity
+import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
 
 /-!
@@ -18,6 +19,8 @@ import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
 `Complex.eulerIntegral_pfaff` gives the normalized identity.
 `Complex.regularizedGaussHGFun_pfaff` transfers this identity to the Gauss series using
 analyticity in its parameters.
+`Complex.ordinaryHypergeometric_pfaff` and `Real.ordinaryHypergeometric_pfaff` give the ordinary
+forms for complex and real arguments when the lower parameter is not a nonpositive integer.
 `Complex.mellinBarnesRegularizedGaussHGFun_eq_pfaff` continues the identity to the left half-plane.
 
 The right side `(1 - z)^(-a) 𝐅(a, c - b; c; z / (z - 1))` is holomorphic on the half-plane
@@ -178,6 +181,35 @@ theorem regularizedGaussHGFun_pfaff_of_re_lt_half (a b c : ℂ) {z : ℂ} (hz : 
     rw [Real.norm_eq_abs, abs_lt]
     constructor <;> linarith [hx.1, hx.2]
   exact regularizedGaussHGFun_pfaff a b c hx₁ (Real.norm_div_sub_one_lt_one_of_lt_half hx.2)
+
+/-- Pfaff's transformation (DLMF 15.8.1) for `₂F₁` on the part `re z < 1/2` of the unit disc, for
+`c ∉ −ℕ`. -/
+theorem ordinaryHypergeometric_pfaff (a b : ℂ) {c : ℂ} (hc : ∀ k : ℕ, c ≠ -k) {z : ℂ}
+    (hz : ‖z‖ < 1) (hre : z.re < 1 / 2) :
+    ₂F₁ a b c z = (1 - z) ^ (-a) * ₂F₁ a (c - b) c (z / (z - 1)) := by
+  simp only [← Gamma_mul_regularizedGaussHGFun hc]
+  rw [regularizedGaussHGFun_pfaff_of_re_lt_half a b c hz hre]
+  ring
+
+end Complex
+
+namespace Real
+
+/-- Pfaff's transformation (DLMF 15.8.1) for the real `₂F₁` on `-1 < x < 1/2`, for `c ∉ −ℕ`. -/
+theorem ordinaryHypergeometric_pfaff (a b : ℝ) {c : ℝ} (hc : ∀ k : ℕ, c ≠ -k) {x : ℝ}
+    (hx : -1 < x) (hx' : x < 1 / 2) :
+    ₂F₁ a b c x = (1 - x) ^ (-a) * ₂F₁ a (c - b) c (x / (x - 1)) := by
+  have h := Complex.ordinaryHypergeometric_pfaff a b (c := c) (fun k => mod_cast hc k) (z := x)
+    (by rw [Complex.norm_real, norm_eq_abs]; exact abs_lt.2 ⟨hx, by linarith⟩)
+    (by rwa [Complex.ofReal_re])
+  have h1 : 0 ≤ 1 - x := by linarith
+  apply Complex.ofReal_injective
+  push_cast [Complex.ofReal_cpow h1]
+  exact h
+
+end Real
+
+namespace Complex
 
 /-- Near each point `z` of the open unit disc with `re z < 1/2`, the right side of Pfaff’s
 transformation, `(1 - w)^(-a) 𝐅(a, c - b; c; w / (w - 1))`, agrees with `𝐅(a, b; c; w)`. -/

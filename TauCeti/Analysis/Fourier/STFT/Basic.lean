@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Fourier.FourierTransform
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+public import TauCeti.RepresentationTheory.Heisenberg.Schroedinger.Lp
 import TauCeti.RepresentationTheory.Heisenberg.Schroedinger.Continuous
 import TauCeti.Analysis.Fourier.FourierCharDeriv
 
@@ -79,14 +80,18 @@ def centeredShift (z : E × E) : H ≃ₗᵢ[ℂ] H where
       ⟨1, Multiplicative.ofAdd (-z.1, z.2)⟩)
   norm_map' := LinearMap.norm_schroedingerLp_apply (B := innerₗ E) (ψ := χ) _ _ _
 
-private theorem centeredShift_apply_eq_model (z : E × E) (f : H) :
+/-- The centered shift is the `L²` Schrödinger operator of `innerₗ E` at the point
+`⟨1, ofAdd (-z.1, z.2)⟩` of its Heisenberg group. -/
+theorem centeredShift_eq_schroedingerLp (z : E × E) (f : H) :
     centeredShift z f = (innerₗ E).schroedingerLp χ ℂ volume 2 χ_unit
-      aestronglyMeasurable_modulation ⟨1, Multiplicative.ofAdd (-z.1, z.2)⟩ f := rfl
+      (fun _ ↦ ((continuous_subtypeVal.comp Real.continuous_fourierChar).comp
+        (continuous_id.inner continuous_const)).aestronglyMeasurable)
+      ⟨1, Multiplicative.ofAdd (-z.1, z.2)⟩ f := (rfl)
 
 /-- Passing from polarized to symmetric coordinates contributes half the phase. -/
 theorem centeredShift_apply (z : E × E) (f : H) :
     centeredShift z f = (Real.fourierChar (-⟪z.1, z.2⟫_ℝ / 2) : ℂ) • shift z f := by
-  rw [centeredShift_apply_eq_model, shift_apply_eq_model]
+  rw [centeredShift_eq_schroedingerLp, shift_apply_eq_model]
   unfold model
   rw [LinearMap.schroedingerLp_eq_polarizedSchroedingerLp (B := innerₗ E) (ψ := χ)
     χ_unit aestronglyMeasurable_modulation]

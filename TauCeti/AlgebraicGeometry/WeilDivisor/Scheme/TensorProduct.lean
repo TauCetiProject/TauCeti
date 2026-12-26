@@ -36,8 +36,8 @@ is cut out by a single rational function `g`, multiplying by `g` and by `g⁻¹`
 * `SchemeWeilDivisor.toLineBundleClass_add` and
   `SchemeWeilDivisor.classGroupToLineBundleClassHom`, saying that `D ↦ [𝒪_X(D)]` carries
   addition of divisors, and of divisor classes, to tensor product of line bundles;
-* `SchemeWeilDivisor.isUnit_toLineBundleClass`: the class of `𝒪_X(D)` is invertible, with inverse
-  the class of `𝒪_X(-D)`.
+* `SchemeWeilDivisor.isUnit_toLineBundleClass` and `SchemeWeilDivisor.toLineBundleClass_neg`: the
+  class of `𝒪_X(D)` is invertible, with inverse the class of `𝒪_X(-D)`.
 
 The construction follows Hartshorne, *Algebraic Geometry*, II.6.13, and the Stacks Project,
 *Divisors*, Tag 0BE0.
@@ -345,13 +345,7 @@ theorem isIso_sheafification_map_tensorPresheafHom :
       (𝟙 X.ringCatSheaf.obj)).map (tensorPresheafHom D E)) := by
   have := isLocallySurjective_tensorPresheafHom hX D E
   have := isLocallyInjective_tensorPresheafHom hX D E
-  -- `IsIso` after sheafification is the inverse image of the isomorphisms under sheafification,
-  -- which Mathlib identifies with local bijectivity of the underlying morphism of presheaves.
-  change ((MorphismProperty.isomorphisms _).inverseImage
-    (PresheafOfModules.sheafification (R := X.ringCatSheaf) (𝟙 X.ringCatSheaf.obj)))
-      (tensorPresheafHom D E)
-  rw [← PresheafOfModules.inverseImage_W_toPresheaf_eq_inverseImage_isomorphisms]
-  exact (Opens.grothendieckTopology X).W_of_isLocallyBijective _
+  exact PresheafOfModules.isIso_sheafification_map_of_isLocallyBijective _ _
 
 /-- **The sheaf of a sum of Weil divisors is the tensor product of their sheaves.** On a curve
 whose codimension-one local rings are discrete valuation rings, multiplication inside `𝒦_X`
@@ -396,6 +390,12 @@ theorem isUnit_toLineBundleClass : IsUnit (toLineBundleClass hX D) :=
   ⟨⟨toLineBundleClass hX D, toLineBundleClass hX (-D),
     by rw [← toLineBundleClass_add, add_neg_cancel, toLineBundleClass_zero],
     by rw [← toLineBundleClass_add, neg_add_cancel, toLineBundleClass_zero]⟩, rfl⟩
+
+/-- The class of `𝒪_X(-D)` is the inverse of the class of `𝒪_X(D)`. -/
+@[simp]
+theorem toLineBundleClass_neg : toLineBundleClass hX (-D) = (toLineBundleClass hX D)⁻¹ :=
+  eq_inv_of_mul_eq_one_left <| by
+    rw [← toLineBundleClass_add, neg_add_cancel, toLineBundleClass_zero]
 
 /-- The comparison from the divisor class group to line-bundle classes turns addition of divisor
 classes into tensor product of line bundles. -/

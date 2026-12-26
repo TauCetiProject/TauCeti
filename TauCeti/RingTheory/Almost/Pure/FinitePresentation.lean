@@ -30,6 +30,8 @@ the extension in `Ext¹(Q, M)` is killed by `m`.
 
 * `TauCeti.Almost.BasicSetup.IsAlmostPure.exists_comp_eq_smul_of_comp_eq`: solution of linear
   equations in the source of an almost pure map, up to `ε ∈ m`.
+* `TauCeti.Almost.BasicSetup.IsAlmostPure.exists_rTensor_eq_zero_and_lTensor_eq_smul`: the
+  equational form of almost purity for the cokernel, with respect to any linear map `d : A → B`.
 * `TauCeti.Almost.BasicSetup.IsAlmostPure.exists_comp_eq_smul`: lifting of maps from a finitely
   presented module, up to `ε ∈ m`.
 * `TauCeti.Almost.BasicSetup.IsAlmostPure.isAlmostZero_quotient_range_compRight`: the map
@@ -89,6 +91,37 @@ theorem IsAlmostPure.exists_comp_eq_smul_of_comp_eq (hf : S.IsAlmostPure f) {F G
   refine ⟨dualTensorHom V G M ξ, ?_⟩
   rw [← map_smul, ← hξ]
   exact (LinearMap.congr_fun (dualTensorHom_comp_rTensor_dualMap D) ξ).symm
+
+/-- **The equational form of almost purity.** Let `M → N → Q → 0` be exact with `M → N` almost
+pure, and let `d : A → B` be any linear map. Then for every `ε ∈ m`, each element `z` of `A ⊗ Q`
+killed by `d ⊗ Q` is, after multiplication by `ε`, the image of an element of `A ⊗ N` killed by
+`d ⊗ N`. -/
+theorem IsAlmostPure.exists_rTensor_eq_zero_and_lTensor_eq_smul (hf : S.IsAlmostPure f)
+    (hfg : Function.Exact f g) (hg : Function.Surjective g) {A B : Type*} [AddCommGroup A]
+    [Module V A] [AddCommGroup B] [Module V B] (d : A →ₗ[V] B) {z : A ⊗[V] Q}
+    (hz : d.rTensor Q z = 0) (hε : ε ∈ S.ideal) :
+    ∃ y : A ⊗[V] N, d.rTensor N y = 0 ∧ g.lTensor A y = ε • z := by
+  -- Lift `z` to `y ∈ A ⊗ N`. The image of `y` in `B ⊗ N` dies in `B ⊗ Q`, so it is the image
+  -- of some `w ∈ B ⊗ M`.
+  obtain ⟨y, rfl⟩ := LinearMap.lTensor_surjective A hg z
+  obtain ⟨w, hw⟩ : d.rTensor N y ∈ LinearMap.range (f.lTensor B) := by
+    rw [← (lTensor_exact B hfg hg).linearMap_ker_eq, LinearMap.mem_ker,
+      LinearMap.lTensor_rTensor_comm, hz]
+  -- In `(B ⧸ d(A)) ⊗ M` the image of `w` is killed by `f`, so by `ε`; so `ε • w` comes from
+  -- some `v ∈ A ⊗ M`.
+  set C := LinearMap.range d
+  have hwC : C.mkQ.rTensor M w ∈ LinearMap.ker (f.lTensor (B ⧸ C)) := by
+    rw [LinearMap.mem_ker, LinearMap.lTensor_rTensor_comm, hw, ← LinearMap.rTensor_comp_apply,
+      LinearMap.range_mkQ_comp, LinearMap.rTensor_zero, LinearMap.zero_apply]
+  obtain ⟨v, hv⟩ : ε • w ∈ LinearMap.range (d.rTensor M) := by
+    rw [← (rTensor_exact M (LinearMap.exact_map_mkQ_range d) C.mkQ_surjective).linearMap_ker_eq,
+      LinearMap.mem_ker, map_smul]
+    exact congrArg Subtype.val ((hf.isAlmostZero_ker_lTensor (B ⧸ C)).smul_eq_zero hε ⟨_, hwC⟩)
+  -- Then `ε • y - f(v)` is killed by `d ⊗ N` and maps to `ε • z`.
+  refine ⟨ε • y - f.lTensor A v, ?_, ?_⟩
+  · rw [map_sub, map_smul, ← LinearMap.lTensor_rTensor_comm, hv, ← hw, map_smul, sub_self]
+  · rw [map_sub, map_smul, ← LinearMap.lTensor_comp_apply, hfg.linearMap_comp_eq_zero,
+      LinearMap.lTensor_zero, LinearMap.zero_apply, sub_zero]
 
 section Lift
 

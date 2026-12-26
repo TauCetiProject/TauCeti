@@ -171,17 +171,9 @@ lemma functorNatIso_comp {d : LocallyDiscrete Cᵒᵖ} (f : a ⟶ b) (g : b ⟶ 
 
 /-- The strong transformation from the pseudofunctor of `G` given by a cocone `(h, β)`: it sends an
 object `x` to `h x` and an arrow `r` to `β r`. -/
-@[expose] def toStrongTrans : toPseudofunctor.{w'} G ⟶ H where
-  app a := (c.functor a).toCatHom
-  naturality f := Cat.Hom.isoMk (c.functorNatIso f)
-  naturality_naturality η := naturality_naturality_of_locallyDiscrete (toPseudofunctor.{w'} G) H
-    (fun _ ↦ (c.functor _).toCatHom) (fun f ↦ Cat.Hom.isoMk (c.functorNatIso f)) η
-  naturality_id _ :=
-    Cat.comp_whiskerLeft_eq_whiskerRight_comp_leftUnitor_hom_comp_rightUnitor_inv _ _ _
-      fun x ↦ c.functorNatIso_id x
-  naturality_comp f g :=
-    Cat.comp_whiskerLeft_eq_whiskerRight_comp_associators _ _ _ _ _
-      fun x ↦ c.functorNatIso_comp f g x
+@[expose] def toStrongTrans : toPseudofunctor.{w'} G ⟶ H :=
+  StrongTrans.ofComponents c.functor (fun f ↦ c.functorNatIso f) (fun _ x ↦ c.functorNatIso_id x)
+    (fun f g x ↦ c.functorNatIso_comp f g x)
 
 /-- The components of `toStrongTrans` on objects. -/
 @[simp]

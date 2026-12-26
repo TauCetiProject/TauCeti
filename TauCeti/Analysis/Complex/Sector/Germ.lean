@@ -323,10 +323,10 @@ theorem isSectorAt_or_isSectorAt_neg (hK : IsClosed K) (hc : c ∈ closure (inte
     rw [Circle.coe_neg, angle_neg_right]
   -- The two open sectors miss the frontier.
   have h₁ := (isPreconnected_ball_inter_angle_lt c r m.coe_ne_zero δ)
-    |>.subset_interior_or_subset_compl_of_isClosed hK (Set.disjoint_left.2
+    |>.subset_interior_or_subset_compl (Set.disjoint_left.2
       fun z ⟨hz, hzc, hlt⟩ hzf => hlt.ne ((hrf z hz hzc).1 hzf))
   have h₂ := (isPreconnected_ball_inter_angle_lt c r (-m).coe_ne_zero (π - δ))
-    |>.subset_interior_or_subset_compl_of_isClosed hK (Set.disjoint_left.2
+    |>.subset_interior_or_subset_compl (Set.disjoint_left.2
       fun z ⟨hz, hzc, hlt⟩ hzf => by
         rw [hneg, (hrf z hz hzc).1 hzf] at hlt
         exact lt_irrefl _ hlt)

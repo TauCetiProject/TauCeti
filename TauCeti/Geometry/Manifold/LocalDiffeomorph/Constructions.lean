@@ -32,6 +32,7 @@ records the source, target, forward map and inverse map of Mathlib's composition
 ## Main definitions
 
 * `PartialDiffeomorph.ofLE`: a `C^n` partial diffeomorphism as a `C^m` one, for `m ≤ n`.
+* `PartialDiffeomorph.ofIsEmpty`: the partial diffeomorphism between two empty manifolds.
 * `OpenPartialHomeomorph.toPartialDiffeomorphOfContMDiffOn`: an open partial homeomorphism between
   manifolds which is `C^n` in both directions, as a partial diffeomorphism. The model-space case is
   `TauCeti.PartialDiffeomorph.ofOpenPartialHomeomorph`.
@@ -53,6 +54,8 @@ records the source, target, forward map and inverse map of Mathlib's composition
 * `PartialDiffeomorph.contDiffOn_comp_of_contMDiffOn`: the coordinate map `Φ ∘ u` of a `Cᵏ` map
   `u` from a normed space into the source of a `Cⁿ` partial diffeomorphism `Φ` into a normed
   space is `Cᵏ`, for `k ≤ n`.
+* `PartialDiffeomorph.contDiffWithinAt_comp_of_contMDiffWithinAt`: its pointwise form, for a map
+  `u` which is `Cᵏ` within a set at a point that it sends into the source of `Φ`.
 * `PartialDiffeomorph.toPartialEquiv_injective` and `PartialDiffeomorph.ext`: extensionality for
   `PartialDiffeomorph` through its underlying `PartialEquiv`.
 * `PartialDiffeomorph.coe_toPartialEquiv_symm`: the inverse of the underlying `PartialEquiv` is
@@ -117,6 +120,29 @@ theorem ofLE_toPartialEquiv (Φ : PartialDiffeomorph I J M N n) (hmn : m ≤ n) 
     (Φ.ofLE hmn).toPartialEquiv = Φ.toPartialEquiv :=
   (rfl)
 
+section OfIsEmpty
+
+variable [IsEmpty M] [IsEmpty N]
+
+variable (I J M N n) in
+/-- The partial diffeomorphism between two empty manifolds, defined everywhere. -/
+def ofIsEmpty : PartialDiffeomorph I J M N n where
+  toPartialEquiv := (Equiv.equivOfIsEmpty M N).toPartialEquiv
+  open_source := isOpen_univ
+  open_target := isOpen_univ
+  contMDiffOn_toFun x := isEmptyElim x
+  contMDiffOn_invFun y := isEmptyElim y
+
+@[simp]
+theorem ofIsEmpty_source : (ofIsEmpty I J M N n).source = Set.univ :=
+  (rfl)
+
+@[simp]
+theorem ofIsEmpty_target : (ofIsEmpty I J M N n).target = Set.univ :=
+  (rfl)
+
+end OfIsEmpty
+
 section ContDiffOn
 
 variable {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G]
@@ -129,6 +155,18 @@ theorem contDiffOn_comp_of_contMDiffOn {k : WithTop ℕ∞} (Φ : PartialDiffeom
     (huΦ : ∀ z ∈ U, u z ∈ Φ.source) :
     ContDiffOn 𝕜 k (Φ ∘ u) U :=
   contMDiffOn_iff_contDiffOn.1 <| (Φ.contMDiffOn.of_le hk).comp hu huΦ
+
+/-- **The coordinate map in a chart is `Cᵏ` at a point.** The coordinate map `Φ ∘ u` of a map `u`
+from a normed space, `Cᵏ` within `U` at a point `z` that `u` sends into the source of a `Cⁿ` partial
+diffeomorphism `Φ` into a normed space, is `Cᵏ` within `U` at `z` when `k ≤ n`. This is the
+pointwise form of `PartialDiffeomorph.contDiffOn_comp_of_contMDiffOn`: only `u z` needs to lie in
+the source of `Φ`. -/
+theorem contDiffWithinAt_comp_of_contMDiffWithinAt {k : WithTop ℕ∞}
+    (Φ : PartialDiffeomorph I 𝓘(𝕜, F) M F n) (hk : k ≤ n) {u : G → M} {U : Set G} {z : G}
+    (hu : ContMDiffWithinAt 𝓘(𝕜, G) I k u U z) (hz : u z ∈ Φ.source) :
+    ContDiffWithinAt 𝕜 k (Φ ∘ u) U z :=
+  contMDiffWithinAt_iff_contDiffWithinAt.1 <|
+    ((Φ.contMDiffOn.contMDiffAt (Φ.open_source.mem_nhds hz)).of_le hk).comp_contMDiffWithinAt z hu
 
 end ContDiffOn
 

@@ -20,7 +20,7 @@ minimizers. `TauCeti.ClosedProperConvex` bundles the four conditions.
 
 The two basic examples are the indicator `ι_C` of a set, which is closed proper convex exactly
 when `C` is nonempty, closed and convex (`TauCeti.closedProperConvex_constraintIndicator_iff`, in
-`TauCeti.Analysis.Convex.NormalCone`), and the lower semicontinuous convex real functions
+`TauCeti.Analysis.Convex.NormalCone.Basic`), and the lower semicontinuous convex real functions
 (`ConvexOn.closedProperConvex_coe`).
 
 ## References

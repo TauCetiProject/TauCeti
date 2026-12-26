@@ -129,6 +129,6 @@ theorem properCostandardMap_eq_zero_iff_not_isIso [Simple (L j)] [Injective (E i
     by_contra hf
     have hne : f ≠ 0 := fun h ↦ hf (by simp [h])
     exact hn (isIso_of_costandardLift_comp_ne_zero hi ej f ei
-      (le_of_costandard_hom_ne_zero E hne) hf)
+      (fun _ hk ↦ hk.trans (le_of_costandard_hom_ne_zero E hne)) hf)
 
 end TauCeti.StratifiedAlgebras

@@ -18,7 +18,8 @@ chosen reduced word `ω` of `w`.
 
 For an arbitrary colour set, `ContentQuiverHeckeAlgebra P ν` is defined using the finite
 support of `ν`. Its basis is indexed by permutations, exponent vectors and `Seq ν`,
-so the basis theorem holds without a finiteness assumption on the colour set.
+so the basis theorem holds without a finiteness assumption on the colour set. Passing to any
+finite colour set containing the support preserves normal forms.
 
 Grouping this basis by crossing word,
 `TauCeti.KLR.ContentQuiverHeckeAlgebra.crossingPolynomialFamilyEquiv` writes every element of
@@ -144,6 +145,23 @@ theorem val_basisOfReducedWords_apply
           e x.2.2.toSupport := by
   simp [basisOfReducedWords]
 
+variable {P ν} in
+/-- The finite-colour realization sends the normal form with source sequence `i` to the normal
+form with the same crossing word and dot exponents, and source sequence `j` with `f ∘ j = i`. -/
+theorem algEquivOfEmbedding_contentNormalForm {J : Type*} [Fintype J] [DecidableEq J]
+    {A' : SymmetrizableDatum J} {P' : Parameters A' k} {μ : J →₀ ℕ} (f : J ↪ I)
+    (hQ : ∀ i j, P.Q (f i) (f j) = P'.Q i j) (hμ : μ.embDomain f = ν)
+    (τ : List (Fin (ν.degree - 1))) (a : Fin ν.degree →₀ ℕ)
+    (i : {i : Fin ν.degree → ν.support // content i = ν.subtypeDomain (· ∈ ν.support)})
+    (j : {j : Fin ν.degree → J // content j = μ}) (hij : f ∘ j.val = Subtype.val ∘ i.val) :
+    algEquivOfEmbedding f hQ hμ (contentNormalForm _ τ a i) = contentNormalForm μ τ a j := by
+  have hj := Finsupp.supportEmbeddingOfEmbDomain_comp_eq_of_comp_eq hμ hij
+  rw [← AlgEquiv.eq_symm_apply]
+  apply Subtype.ext
+  rw [val_algEquivOfEmbedding_symm_apply, val_contentNormalForm, val_contentNormalForm, ← hj,
+    map_mul, restrictColors_e_comp]
+  simp [map_list_prod, Function.comp_def]
+
 variable {P ν}
 
 /-- The map sending a family `f` of fixed-content polynomial families indexed by permutations
@@ -170,6 +188,24 @@ private theorem crossingPolynomialFamilyMap_apply
           polynomialFamilyMap P ν (f w) := by
   simp [crossingPolynomialFamilyMap, LinearMap.sum_apply]
 
+private theorem crossingPolynomialFamilyMap_single_single_monomial
+    (ω : Equiv.Perm (Fin ν.degree) → List (Fin (ν.degree - 1)))
+    (hω : ∀ w, (permCoxeterSystem ν.degree).IsReduced (ω w))
+    (hprod : ∀ w, (permCoxeterSystem ν.degree).wordProd (ω w) = w)
+    (w : Equiv.Perm (Fin ν.degree)) (j : Seq ν) (a : Fin ν.degree →₀ ℕ) :
+    crossingPolynomialFamilyMap (P := P) ω
+        (Pi.single w (Pi.single j (MvPolynomial.monomial a 1))) =
+      basisOfReducedWords P ν ω hω hprod (w, a, j) := by
+  classical
+  refine Subtype.ext ?_
+  rw [val_basisOfReducedWords_apply, crossingPolynomialFamilyMap, LinearMap.lsum_piSingle]
+  -- The central idempotent `e(ν)` commutes past the crossing word, where it is absorbed by
+  -- the sequence idempotent.
+  have hcomm := fun a b => ((isMulCentral_contentIdempotent (P := P.restrict
+    (Function.Embedding.subtype (· ∈ ν.support))) (n := ν.degree)
+    (ν.subtypeDomain (· ∈ ν.support))).comm a).left_comm b
+  simp [contentIdempotent_mul_e, Seq.content_toSupport, mul_assoc, hcomm]
+
 private theorem crossingPolynomialFamilyMap_bijective
     (ω : Equiv.Perm (Fin ν.degree) → List (Fin (ν.degree - 1)))
     (hω : ∀ w, (permCoxeterSystem ν.degree).IsReduced (ω w))
@@ -177,16 +213,8 @@ private theorem crossingPolynomialFamilyMap_bijective
     Function.Bijective (crossingPolynomialFamilyMap (P := P) ω) := by
   classical
   rw [← LinearMap.coe_restrictScalars k]
-  refine MvPolynomial.bijective_of_apply_single_monomial (basisOfReducedWords P ν ω hω hprod) _
-    fun w a i => Subtype.ext ?_
-  rw [val_basisOfReducedWords_apply, LinearMap.restrictScalars_apply,
-    crossingPolynomialFamilyMap, LinearMap.lsum_piSingle]
-  -- The central idempotent `e(ν)` commutes past the crossing word, where it is absorbed by
-  -- the sequence idempotent.
-  have hcomm := fun a b => ((isMulCentral_contentIdempotent (P := P.restrict
-    (Function.Embedding.subtype (· ∈ ν.support))) (n := ν.degree)
-    (ν.subtypeDomain (· ∈ ν.support))).comm a).left_comm b
-  simp [contentIdempotent_mul_e, Seq.content_toSupport, mul_assoc, hcomm]
+  exact MvPolynomial.bijective_of_apply_single_monomial (basisOfReducedWords P ν ω hω hprod) _
+    fun w a j => crossingPolynomialFamilyMap_single_single_monomial ω hω hprod w j a
 
 variable (P) in
 /-- **Expansion of `R(ν)` along crossings with fixed-content polynomial coefficients**, for an
@@ -215,6 +243,70 @@ theorem crossingPolynomialFamilyEquiv_apply
         (isMulCentral_contentIdempotent _) ((ω w).map psi).prod *
           polynomialFamilyMap P ν (f w) :=
   crossingPolynomialFamilyMap_apply ω f
+
+/-- The family consisting of one dot monomial `y ^ a` on one sequence `j`, at one permutation
+`w`, corresponds to the normal form `ψ_(ω w) y ^ a e(j)`, a vector of the fixed-content quiver
+Hecke basis. -/
+@[simp high]
+theorem crossingPolynomialFamilyEquiv_single_single_monomial
+    (ω : Equiv.Perm (Fin ν.degree) → List (Fin (ν.degree - 1)))
+    (hω : ∀ w, (permCoxeterSystem ν.degree).IsReduced (ω w))
+    (hprod : ∀ w, (permCoxeterSystem ν.degree).wordProd (ω w) = w)
+    (w : Equiv.Perm (Fin ν.degree)) (j : Seq ν) (a : Fin ν.degree →₀ ℕ) :
+    crossingPolynomialFamilyEquiv P ω hω hprod
+        (Pi.single w (Pi.single j (MvPolynomial.monomial a 1))) =
+      basisOfReducedWords P ν ω hω hprod (w, a, j) :=
+  crossingPolynomialFamilyMap_single_single_monomial ω hω hprod w j a
+
+variable (P ν) [Fintype I]
+
+/-- For finitely many colours, the comparison `R(ν) ≃ e(ν) Rₙ e(ν)` sends the basis vector
+`ψ_(ω w) y ^ a e(i)` to the corresponding vector of the fixed-content quiver Hecke basis of the
+corner. -/
+@[simp]
+theorem algEquivCorner_basisOfReducedWords
+    (ω : Equiv.Perm (Fin ν.degree) → List (Fin (ν.degree - 1)))
+    (hω : ∀ w, (permCoxeterSystem ν.degree).IsReduced (ω w))
+    (hprod : ∀ w, (permCoxeterSystem ν.degree).wordProd (ω w) = w)
+    (x : Equiv.Perm (Fin ν.degree) × (Fin ν.degree →₀ ℕ) × Seq ν) :
+    algEquivCorner P ν (basisOfReducedWords P ν ω hω hprod x) =
+      contentBasisOfReducedWords P ν.degree ν ω hω hprod
+        (x.1, x.2.1, Seq.equivSubtypeContent x.2.2) := by
+  -- Both sides compress the same word in crossings, dots and an idempotent, and the comparison
+  -- composed with the compression agrees with the compression on each generator.
+  let h := (isIdempotentElem_contentIdempotent (P := P) (n := ν.degree) ν).compressAlgHom k
+    (isMulCentral_contentIdempotent ν)
+  let g := (algEquivCorner P ν).toAlgHom.comp
+    ((isIdempotentElem_contentIdempotent _).compressAlgHom k (isMulCentral_contentIdempotent _))
+  have hy : g ∘ y = h ∘ y := funext fun r => by
+    simp only [g, h, Function.comp_apply, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply,
+      IsIdempotentElem.compressAlgHom_apply, algEquivCorner_compress_y]
+  have hψ (τ : List (Fin (ν.degree - 1))) : g (τ.map psi).prod = h (τ.map psi).prod := by
+    simp only [map_list_prod, List.map_map]
+    refine congrArg _ (List.map_congr_left fun r _ => ?_)
+    simp only [g, h, Function.comp_apply, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply,
+      IsIdempotentElem.compressAlgHom_apply, algEquivCorner_compress_psi]
+  have he : g (e x.2.2.toSupport) = h (e x.2.2) := by
+    simp only [g, h, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply,
+      IsIdempotentElem.compressAlgHom_apply, algEquivCorner_compress_e]
+    exact congrArg _ (congrArg e (funext (Seq.coe_toSupport_apply x.2.2)))
+  have hb : basisOfReducedWords P ν ω hω hprod x =
+      (isIdempotentElem_contentIdempotent _).compressAlgHom k (isMulCentral_contentIdempotent _)
+        (((ω x.1).map psi).prod * orderedProdEval y (MvPolynomial.monomial x.2.1 (1 : k)) *
+          e x.2.2.toSupport) := by
+    rw [basisOfReducedWords, Module.Basis.reindex_apply, contentBasisOfReducedWords_apply]
+    refine Subtype.ext ?_
+    rw [val_contentNormalForm, IsIdempotentElem.compressAlgHom_apply,
+      val_compress_psi_prod_mul_orderedProdEval_mul_e]
+    simp [Seq.content_toSupport]
+  rw [hb]
+  change g _ = _
+  rw [map_mul, map_mul, hψ, g.map_orderedProdEval, hy, he, ← AlgHom.map_orderedProdEval,
+    ← map_mul, ← map_mul, contentBasisOfReducedWords_apply]
+  refine Subtype.ext ?_
+  rw [val_contentNormalForm, IsIdempotentElem.compressAlgHom_apply,
+    val_compress_psi_prod_mul_orderedProdEval_mul_e]
+  simp [Seq.content_coe]
 
 end ContentQuiverHeckeAlgebra
 

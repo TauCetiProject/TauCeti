@@ -277,13 +277,16 @@ private theorem measure_abs_sum_mul_sub_energyCutoff_ge_le
 
 /-- **The elementary energy-to-probability estimate.** For heights known at the left
 endpoints, large Brownian gains require either large energy or a fluctuation with probability
-at most `δ / ε²`. No moment hypothesis on the original heights is imposed. -/
+at most `δ / ε²`. No moment hypothesis on the original heights is imposed. For `δ < 0` the energy
+always exceeds `δ`, and the bound is trivial. -/
 theorem IsFilteredPreBrownianReal.measure_abs_sum_mul_sub_ge_le
     (hW : IsFilteredPreBrownianReal ℱ W P) (hτ : MonotoneOn τ (Iic n))
     (ha : ∀ i < n, StronglyMeasurable[ℱ (τ i)] (a i))
-    {ε δ : ℝ} (hε : 0 < ε) (hδ : 0 ≤ δ) :
+    {ε : ℝ} (hε : 0 < ε) (δ : ℝ) :
     P {ω | ε ≤ |∑ i ∈ range n, a i ω * (W (τ (i + 1)) ω - W (τ i) ω)|} ≤
       ENNReal.ofReal (δ / ε ^ 2) + P {ω | δ < elementaryEnergy τ a n ω} := by
+  rcases lt_or_ge δ 0 with hδ | hδ
+  · exact (measure_mono fun ω _ ↦ hδ.trans_le (elementaryEnergy_nonneg hτ ω)).trans le_add_self
   let b := energyCutoff τ a δ
   have hevent : {ω | ε ≤ |∑ i ∈ range n, a i ω * (W (τ (i + 1)) ω - W (τ i) ω)|} ⊆
       {ω | ε ≤ |∑ i ∈ range n, b i ω * (W (τ (i + 1)) ω - W (τ i) ω)|} ∪
@@ -321,8 +324,8 @@ theorem IsFilteredPreBrownianReal.tendstoInMeasure_sum_mul_sub_of_energy
   refine tendstoInMeasure_iff_norm.2 fun ε hε ↦ ?_
   simp only [sub_zero, Real.norm_eq_abs]
   exact tendsto_measure_of_le_ofReal_div_sq_add
-    (fun δ hδ ↦ tendsto_measure_lt_of_tendstoInMeasure henergy hδ) fun δ hδ k ↦
-      hW.measure_abs_sum_mul_sub_ge_le (hgrid k) (hheight k) hε hδ.le
+    (fun δ hδ ↦ tendsto_measure_lt_of_tendstoInMeasure henergy hδ) fun δ _ k ↦
+      hW.measure_abs_sum_mul_sub_ge_le (hgrid k) (hheight k) hε δ
 
 /-- Clipping a grid at `t` and discarding the intervals starting after `t` turns the
 elementary energy into the lower square energy of the holding on `(0,t]`. -/
@@ -377,7 +380,7 @@ theorem IsFilteredPreBrownianReal.measure_abs_simpleGains_ge_le
     _ ≤ ENNReal.ofReal (δ / ε ^ 2) + P {ω | δ < elementaryEnergy (fun i ↦ min (τ i) t)
           (fun i ↦ if τ i ≤ t then a i else 0) n ω} :=
       hW.measure_abs_sum_mul_sub_ge_le hτ'
-        (fun i hi ↦ Finance.stronglyMeasurable_ite_le_min ha t hi) hε hδ
+        (fun i hi ↦ Finance.stronglyMeasurable_ite_le_min ha t hi) hε δ
     _ ≤ _ := add_le_add le_rfl (measure_mono fun ω hω ↦ by
       simp only [mem_ofPred_eq] at hω ⊢
       rw [← ofReal_elementaryEnergy_min_ite hτ t ω]
@@ -477,15 +480,18 @@ private theorem measure_exists_abs_simpleGains_energyCutoff_gt_le
 
 /-- **Uniform elementary energy estimate.** Large gains at any observation time require
 large total energy, or a fluctuation of outer probability at most `δ / ε²`. Neither moments
-of the original heights nor completeness or right continuity of the filtration are required. -/
+of the original heights nor completeness or right continuity of the filtration are required. For
+`δ < 0` the energy always exceeds `δ`, and the bound is trivial. -/
 theorem IsFilteredPreBrownianReal.measure_exists_abs_simpleGains_gt_le
     (hW : IsFilteredPreBrownianReal ℱ W P)
     (hcont : ∀ᵐ ω ∂P, Continuous (fun t ↦ W t ω))
     (hτ : MonotoneOn τ (Iic n))
     (ha : ∀ i < n, StronglyMeasurable[ℱ (τ i)] (a i))
-    {ε δ : ℝ} (hε : 0 < ε) (hδ : 0 ≤ δ) :
+    {ε : ℝ} (hε : 0 < ε) (δ : ℝ) :
     P {ω | ∃ t, ε < |Finance.simpleGains τ n a W t ω|} ≤
       ENNReal.ofReal (δ / ε ^ 2) + P {ω | δ < elementaryEnergy τ a n ω} := by
+  rcases lt_or_ge δ 0 with hδ | hδ
+  · exact (measure_mono fun ω _ ↦ hδ.trans_le (elementaryEnergy_nonneg hτ ω)).trans le_add_self
   let b := energyCutoff τ a δ
   let X := Finance.simpleGains τ n b W
   have hcut := measure_exists_abs_simpleGains_energyCutoff_gt_le hW hcont hτ ha hε hδ
@@ -520,7 +526,7 @@ theorem IsFilteredPreBrownianReal.tendsto_measure_exists_abs_simpleGains_gt_of_e
     Filter.Tendsto (fun k ↦ P {ω | ∃ t,
       ε < |Finance.simpleGains (grid k) (N k) (height k) W t ω|}) l (nhds 0) := by
   exact tendsto_measure_of_le_ofReal_div_sq_add
-    (fun δ hδ ↦ tendsto_measure_lt_of_tendstoInMeasure henergy hδ) fun δ hδ k ↦
-      hW.measure_exists_abs_simpleGains_gt_le hcont (hgrid k) (hheight k) hε hδ.le
+    (fun δ hδ ↦ tendsto_measure_lt_of_tendstoInMeasure henergy hδ) fun δ _ k ↦
+      hW.measure_exists_abs_simpleGains_gt_le hcont (hgrid k) (hheight k) hε δ
 
 end TauCeti.Probability

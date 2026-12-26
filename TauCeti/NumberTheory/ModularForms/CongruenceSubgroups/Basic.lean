@@ -799,6 +799,23 @@ theorem dvd_apply_one_zero_of_conj_mem_Gamma {γ g : SL(2, ℤ)} (h : γ * g * �
   have hg : g ∈ Gamma N := by simpa [mul_assoc] using (Gamma_normal N).conj_mem _ h γ⁻¹
   exact (ZMod.intCast_zmod_eq_zero_iff_dvd _ N).mp (Gamma_mem.mp hg).2.2.1
 
+/-- No conjugate of `S` lies in `Γ(N)` away from level one. Its image in the effective
+projective action is the order-two elliptic generator. -/
+theorem conj_S_notMem_Gamma (hN : N ≠ 1) (γ : SL(2, ℤ)) :
+    γ * ModularGroup.S * γ⁻¹ ∉ Gamma N := by
+  intro h
+  apply hN ∘ Nat.dvd_one.mp
+  exact_mod_cast (by simpa [ModularGroup.coe_S] using
+    dvd_apply_one_zero_of_conj_mem_Gamma h : (N : ℤ) ∣ 1)
+
+/-- No conjugate of the order-three elliptic generator lies in `Γ(N)` away from level one. -/
+theorem conj_T_inv_mul_S_notMem_Gamma (hN : N ≠ 1) (γ : SL(2, ℤ)) :
+    γ * (ModularGroup.T⁻¹ * ModularGroup.S) * γ⁻¹ ∉ Gamma N := by
+  intro h
+  apply hN ∘ Nat.dvd_one.mp
+  exact_mod_cast (by simpa [coe_mul, ModularGroup.coe_T_inv, ModularGroup.coe_S, Matrix.mul_fin_two]
+    using dvd_apply_one_zero_of_conj_mem_Gamma h : (N : ℤ) ∣ 1)
+
 /-- **Every power of the translation matrix lies in `Γ₁(N)`, at every level.** `Tⁿ` has diagonal
 `(1, 1)` and vanishing lower-left entry, so the three congruences of `Gamma1_mem` hold with no
 condition on `n` or `N`. (In particular the width of the cusp `∞` for `Γ₁(N)` is `1`.) -/

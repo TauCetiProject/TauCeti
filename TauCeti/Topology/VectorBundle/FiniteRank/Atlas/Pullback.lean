@@ -31,8 +31,11 @@ zero atlas and Whitney sums, which are the biproducts of the atlas category. Pul
 composite is literally the iterated pullback (`pullback_comp`, `pullbackFunctor_comp`), pullback
 along the identity is naturally isomorphic to the identity (`pullbackIdIso`,
 `pullbackFunctorIdIso`), and trivial atlases pull back to trivial atlases (`pullback_trivial`).
-Pullback along the inclusion of a subset is restriction (`restrictFunctor`), which is fully
-faithful for the whole space (`fullyFaithfulRestrictFunctorUniv`).
+Pullback along the inclusion of a subset is restriction (`restrictFunctor`), which is fully faithful
+for the whole space (`fullyFaithfulRestrictFunctorUniv`). Restriction is compatible with pullback
+along maps of pairs (`restrictFunctorCompPullbackIso`), and along a map with a left inverse, such as
+the inclusion of a retract, every atlas is a pullback up to isomorphism
+(`essSurj_pullbackFunctor_of_leftInverse`).
 These are the bundle-level inputs for the contravariant functoriality of the Grothendieck group of
 finite-rank bundles.
 -/
@@ -210,6 +213,10 @@ data. -/
 @[simp] theorem pullback_comp (g : C(Y, Z)) (B : FiniteRankAtlas 𝕜 Z) :
     (B.pullback g).pullback f = B.pullback (g.comp f) := (rfl)
 
+/-- Pulling a bundle map back along `g` and then along `f` is pulling it back along `g.comp f`. -/
+@[simp] theorem pullbackMap_pullbackMap (g : C(Y, Z)) {B B' : FiniteRankAtlas 𝕜 Z} (h : B ⟶ B') :
+    pullbackMap f (pullbackMap g h) = pullbackMap (g.comp f) h := (rfl)
+
 /-- The canonical lift of a composite pullback factors through the two individual lifts. -/
 theorem pullbackLift_comp (g : C(Y, Z)) (B : FiniteRankAtlas 𝕜 Z)
     (p : TotalSpace Unit (B.pullback (g.comp f)).Fiber) :
@@ -249,6 +256,40 @@ def pullbackFunctorIdIso : pullbackFunctor 𝕜 (ContinuousMap.id Y) ≅ 𝟭 (F
 @[simp] theorem pullbackFunctorIdIso_inv_app :
     (pullbackFunctorIdIso 𝕜 Y).inv.app A = (pullbackIdIso A).inv := (rfl)
 
+section Section
+
+variable {i : C(X, Y)} {r : C(Y, X)}
+
+variable (𝕜) in
+/-- If `r` is a left inverse of `i`, for instance a retraction onto a subspace with inclusion `i`,
+then pulling back along `r` and then along `i` is naturally isomorphic to the identity. -/
+def pullbackFunctorCompIsoOfLeftInverse (h : r.comp i = .id X) :
+    pullbackFunctor 𝕜 r ⋙ pullbackFunctor 𝕜 i ≅ 𝟭 (FiniteRankAtlas 𝕜 X) :=
+  eqToIso ((pullbackFunctor_comp i r).trans (congrArg (pullbackFunctor 𝕜) h)) ≪≫
+    pullbackFunctorIdIso 𝕜 X
+
+@[simp] theorem pullbackFunctorCompIsoOfLeftInverse_hom_app (h : r.comp i = .id X)
+    (A : FiniteRankAtlas 𝕜 X) :
+    (pullbackFunctorCompIsoOfLeftInverse 𝕜 h).hom.app A =
+      eqToHom ((pullback_comp i r A).trans (congrArg A.pullback h)) ≫ (pullbackIdIso A).hom :=
+  congrArg (· ≫ (pullbackIdIso A).hom) <|
+    eqToHom_app ((pullbackFunctor_comp i r).trans (congrArg (pullbackFunctor 𝕜) h)) A
+
+@[simp] theorem pullbackFunctorCompIsoOfLeftInverse_inv_app (h : r.comp i = .id X)
+    (A : FiniteRankAtlas 𝕜 X) :
+    (pullbackFunctorCompIsoOfLeftInverse 𝕜 h).inv.app A = (pullbackIdIso A).inv ≫
+      eqToHom ((pullback_comp i r A).trans (congrArg A.pullback h)).symm :=
+  congrArg ((pullbackIdIso A).inv ≫ ·) <|
+    eqToHom_app ((pullbackFunctor_comp i r).trans (congrArg (pullbackFunctor 𝕜) h)).symm A
+
+/-- If `i` has a continuous left inverse, then every atlas over its source is isomorphic to a
+pullback along `i`. -/
+theorem essSurj_pullbackFunctor_of_leftInverse (h : r.comp i = .id X) :
+    (pullbackFunctor 𝕜 i).EssSurj where
+  mem_essImage A := ⟨A.pullback r, ⟨(pullbackFunctorCompIsoOfLeftInverse 𝕜 h).app A⟩⟩
+
+end Section
+
 section Restrict
 
 variable (𝕜 X) in
@@ -256,6 +297,28 @@ variable (𝕜 X) in
 `S → X`. -/
 abbrev restrictFunctor (S : Set X) : FiniteRankAtlas 𝕜 X ⥤ FiniteRankAtlas 𝕜 S :=
   pullbackFunctor 𝕜 (ContinuousMap.subtypeVal S)
+
+variable (𝕜) in
+/-- For a map of pairs `f : (X, S) → (Y, T)`, restricting to `T` and pulling back along `f|_S` is
+pulling back along `f` and restricting to `S`: both are pullback along `S → Y`. -/
+def restrictFunctorCompPullbackIso (f : C(X, Y)) {S : Set X} {T : Set Y} (hf : Set.MapsTo f S T) :
+    restrictFunctor 𝕜 Y T ⋙ pullbackFunctor 𝕜 ⟨hf.restrict f S T, f.continuous.restrict hf⟩ ≅
+      pullbackFunctor 𝕜 f ⋙ restrictFunctor 𝕜 X S :=
+  NatIso.ofComponents (fun A ↦ Iso.refl (A.pullback (f.comp (.subtypeVal S)))) fun g ↦
+    -- The two objects are literally equal (`pullback_comp`), so the identity laws are applied by
+    -- unification.
+    (Category.comp_id _).trans <| (pullbackMap_pullbackMap _ _ g).trans <|
+      (pullbackMap_pullbackMap (.subtypeVal S) f g).symm.trans (Category.id_comp _).symm
+
+@[simp] theorem restrictFunctorCompPullbackIso_hom_app (f : C(X, Y)) {S : Set X} {T : Set Y}
+    (hf : Set.MapsTo f S T) (A : FiniteRankAtlas 𝕜 Y) :
+    (restrictFunctorCompPullbackIso 𝕜 f hf).hom.app A =
+      𝟙 (A.pullback (f.comp (.subtypeVal S))) := (rfl)
+
+@[simp] theorem restrictFunctorCompPullbackIso_inv_app (f : C(X, Y)) {S : Set X} {T : Set Y}
+    (hf : Set.MapsTo f S T) (A : FiniteRankAtlas 𝕜 Y) :
+    (restrictFunctorCompPullbackIso 𝕜 f hf).inv.app A =
+      𝟙 (A.pullback (f.comp (.subtypeVal S))) := (rfl)
 
 variable (𝕜 X) in
 /-- Restriction to all of `X` is fully faithful: a bundle morphism over `Set.univ` is the

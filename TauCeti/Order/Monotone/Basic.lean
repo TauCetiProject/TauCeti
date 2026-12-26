@@ -12,6 +12,7 @@ public import Mathlib.Logic.Pairwise
 public import Mathlib.Order.Bounds.Basic
 public import Mathlib.Order.Interval.Set.Basic
 public import Mathlib.Order.Monotone.Defs
+public import Mathlib.Order.SuccPred.Basic
 import Mathlib.Order.SuccPred.IntervalSucc
 import Mathlib.Order.SuccPred.Nat
 
@@ -44,7 +45,8 @@ A decreasing surjection of a closed interval `[a, b]` onto itself exchanges its 
 (`Antitone.coe_apply_eq_left_of_surjective`, `Antitone.coe_apply_eq_right_of_surjective`).
 
 A strictly increasing family indexed by an order without a maximum lies strictly below exactly
-its upper bounds (`StrictMono.forall_lt_iff_mem_upperBounds_range`).
+its upper bounds (`StrictMono.forall_lt_iff_mem_upperBounds_range`), so it attains none of them
+(`StrictMono.notMem_range_of_mem_upperBounds`).
 
 An injective function is weakly increasing on every level set of a map `f` exactly when it is
 strictly increasing on every level set of `f`
@@ -71,6 +73,10 @@ the same value at both, since every value lies between those two
 Composing a function monotone or antitone on `[c, ∞)` with `x ↦ x ⊔ c` yields a globally monotone
 or antitone function (`MonotoneOn.comp_sup_right`, `AntitoneOn.comp_sup_right`), and dually for
 `(-∞, c]` and `x ↦ x ⊓ c` (`MonotoneOn.comp_inf_right`, `AntitoneOn.comp_inf_right`).
+
+When elements have predecessors, as in `ℕ`, a function monotone or antitone on `(-∞, c)` agrees
+there with a globally monotone or antitone function (`MonotoneOn.exists_monotone_eqOn_Iio`,
+`AntitoneOn.exists_antitone_eqOn_Iio`).
 
 A function on a linearly ordered domain that decreases on `s ∩ (-∞, a]` and increases
 on `s ∩ [a, ∞)` attains its global minimum on `s` at `a` (`TauCeti.le_of_antitoneOn_monotoneOn`),
@@ -100,6 +106,8 @@ A function on a linearly ordered domain that takes one value on `(-∞, a]` and 
   antitone surjection of `[a, b]` onto itself sends `b` to `a` and `a` to `b`.
 * `StrictMono.forall_lt_iff_mem_upperBounds_range`: for `f` strictly monotone on an index order
   without a maximum, `f i < a` for all `i` exactly when `a` is an upper bound of `range f`.
+* `StrictMono.notMem_range_of_mem_upperBounds`: for such `f`, no upper bound of `range f` is a value
+  of `f`.
 * `IsCofinal.forall_of_antitone`: an antitone predicate true on a cofinal set is true everywhere.
 * `Monotone.comp_left`: a monotone map applied coordinatewise, `g ↦ f ∘ g`, is monotone.
 * `Monotone.inf_ne_bot_of_exists_le_le`: a monotone map into nonzero elements sends two points
@@ -112,6 +120,8 @@ A function on a linearly ordered domain that takes one value on `(-∞, a]` and 
   `Ici c`, then `x ↦ f (x ⊔ c)` is monotone (antitone).
 * `MonotoneOn.comp_inf_right`, `AntitoneOn.comp_inf_right`: if `f` is monotone (antitone) on
   `Iic c`, then `x ↦ f (x ⊓ c)` is monotone (antitone).
+* `MonotoneOn.exists_monotone_eqOn_Iio`, `AntitoneOn.exists_antitone_eqOn_Iio`: a function monotone
+  (antitone) on `Iio c` agrees there with a monotone (antitone) function.
 * `TauCeti.le_of_antitoneOn_monotoneOn`: if `f` is antitone on `s ∩ Iic a` and monotone on
   `s ∩ Ici a` with `a ∈ s`, then `f a ≤ f x` for all `x ∈ s`.
 * `TauCeti.lt_of_strictAntiOn_strictMonoOn`: if `f` is strictly antitone on `s ∩ Iic a` and
@@ -275,6 +285,13 @@ theorem StrictMono.forall_lt_iff_mem_upperBounds_range {α ι : Type*} [Preorder
   rw [mem_upperBounds, Set.forall_mem_range]
   exact ⟨fun h i => (h i).le, fun h i => let ⟨j, hj⟩ := exists_gt i; (hf hj).trans_le (h j)⟩
 
+/-- A strictly increasing family indexed by an order without a maximum attains none of its upper
+bounds. -/
+theorem StrictMono.notMem_range_of_mem_upperBounds {α ι : Type*} [Preorder α] [Preorder ι]
+    [NoMaxOrder ι] {f : ι → α} (hf : StrictMono f) {a : α} (ha : a ∈ upperBounds (Set.range f)) :
+    a ∉ Set.range f :=
+  fun ⟨i, hi⟩ => (hf.forall_lt_iff_mem_upperBounds_range.2 ha i).ne hi
+
 /-- A monotone map applied coordinatewise is monotone: `g ↦ f ∘ g` is monotone for the pointwise
 order on functions. -/
 theorem Monotone.comp_left {ι α β : Type*} [Preorder α] [Preorder β] {f : α → β}
@@ -323,6 +340,28 @@ theorem MonotoneOn.comp_inf_right {α β : Type*} [SemilatticeInf α] [Preorder 
 theorem AntitoneOn.comp_inf_right {α β : Type*} [SemilatticeInf α] [Preorder β] {f : α → β}
     {c : α} (hf : AntitoneOn f (Iic c)) : Antitone (fun x => f (x ⊓ c)) :=
   fun _ _ h => hf inf_le_right inf_le_right (inf_le_inf_right c h)
+
+/-- A function that is monotone on `(-∞, c)`, in an order with predecessors, agrees there with a
+monotone function. No boundedness is needed, unlike in `MonotoneOn.exists_monotone_extension`. -/
+theorem MonotoneOn.exists_monotone_eqOn_Iio {α β : Type*} [Preorder α] [PredOrder α] [Preorder β]
+    {f : α → β} {c : α} (hf : MonotoneOn f (Iio c)) :
+    ∃ g : α → β, Monotone g ∧ EqOn f g (Iio c) := by
+  classical
+  refine ⟨fun x ↦ if x < c then f x else f (Order.pred c), fun x y hxy ↦ ?_,
+    fun x hx ↦ (ite_eq_left hx).symm⟩
+  dsimp only
+  split_ifs with hx hy hy
+  · exact hf hx hy hxy
+  · exact hf hx (Order.pred_lt_of_not_isMin hx.not_isMin) (Order.le_pred_of_lt hx)
+  · exact (hx (hxy.trans_lt hy)).elim
+  · exact le_rfl
+
+/-- A function that is antitone on `(-∞, c)`, in an order with predecessors, agrees there with an
+antitone function. No boundedness is needed, unlike in `AntitoneOn.exists_antitone_extension`. -/
+theorem AntitoneOn.exists_antitone_eqOn_Iio {α β : Type*} [Preorder α] [PredOrder α] [Preorder β]
+    {f : α → β} {c : α} (hf : AntitoneOn f (Iio c)) :
+    ∃ g : α → β, Antitone g ∧ EqOn f g (Iio c) :=
+  hf.dual_right.exists_monotone_eqOn_Iio
 
 namespace TauCeti
 

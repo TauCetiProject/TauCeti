@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 public import TauCeti.Analysis.Calculus.ParametricFDeriv
 public import TauCeti.Geometry.Manifold.MFDeriv.FixedPoint
 import Mathlib.Analysis.Calculus.Deriv.Shift
+import Mathlib.Analysis.ODE.ExistUnique
 import Mathlib.Geometry.Manifold.MFDeriv.FDeriv
 import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.Calculus.ContDiff.Prod
@@ -38,6 +39,9 @@ the autonomous Hamiltonian vector field.
 * `TauCeti.SymplecticForm.timeDependentHamiltonianFlow`: its global two-time evolution.
 * `TauCeti.SymplecticForm.hasDerivAt_timeDependentHamiltonianFlow`: the evolution equation.
 * `TauCeti.SymplecticForm.eq_timeDependentHamiltonianFlow`: uniqueness of solutions.
+* `TauCeti.SymplecticForm.eq_of_hasDerivAt_hamiltonianVectorField_of_apply_eq`: if the suspended
+  Hamiltonian vector field is globally Lipschitz, two solutions that agree at one time agree
+  everywhere.
 * `TauCeti.SymplecticForm.hamiltonianVectorField_eq_inverse_spatialFDeriv`: the fixed-time
   Hamiltonian field in terms of the spatial Jacobian of `H`.
 * `TauCeti.SymplecticForm.contDiff_timeDependentHamiltonianSuspension`: smoothness of the
@@ -250,6 +254,17 @@ theorem eq_timeDependentHamiltonianFlow (omega : SymplecticForm V) (H : ℝ → 
     (hy : ∀ t, HasDerivAt y (omega.hamiltonianVectorField (H t) (y t)) t) (s t : ℝ) :
     y t = omega.timeDependentHamiltonianFlow H hX s t (y s) :=
   eq_timeDependentFlow _ hX hy s t
+
+/-- If the suspended Hamiltonian vector field of `H` is globally Lipschitz, two solutions of
+`x' = X_{H_t}(x)` that agree at one time agree everywhere. -/
+theorem eq_of_hasDerivAt_hamiltonianVectorField_of_apply_eq (omega : SymplecticForm V)
+    (H : ℝ → V → ℝ) {K : ℝ≥0} (hX : LipschitzWith K (omega.timeDependentHamiltonianSuspension H))
+    {x y : ℝ → V} (hx : ∀ t, HasDerivAt x (omega.hamiltonianVectorField (H t) (x t)) t)
+    (hy : ∀ t, HasDerivAt y (omega.hamiltonianVectorField (H t) (y t)) t) {s : ℝ}
+    (h : y s = x s) : y = x :=
+  ODE_solution_unique_univ (s := fun _ ↦ Set.univ)
+    (fun t ↦ (lipschitzWith_of_lipschitzWith_timeDependentSuspension _ hX t).lipschitzOnWith)
+    (fun t ↦ ⟨hy t, Set.mem_univ _⟩) (fun t ↦ ⟨hx t, Set.mem_univ _⟩) h
 
 /-- Each evolution map of a jointly `C²` time-dependent Hamiltonian is differentiable. -/
 theorem differentiable_timeDependentHamiltonianFlow (omega : SymplecticForm V)

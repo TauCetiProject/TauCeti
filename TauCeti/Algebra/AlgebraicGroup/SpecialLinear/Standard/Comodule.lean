@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Basic
+import TauCeti.Algebra.Coalgebra.Subcomodule.Finrank
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroVectors
 
 /-!
@@ -33,6 +34,7 @@ theory.
   and `antipode_coefficientMatrix_zero_zero` and its siblings spell this out for `SL₂`.
 * `TauCeti.SpecialLinear.ofConv_coefficientMatrix`: a point evaluates the coefficient matrix to
   its matrix.
+* `TauCeti.SpecialLinear.endOfPoint_eq_smul_id`: a point with scalar matrix acts by this scalar.
 * `TauCeti.SpecialLinear.isFaithful_standardComodule`: the standard representation is faithful.
 * `TauCeti.SpecialLinear.mulVec_mem`: a standard subcomodule is stable under every determinant-one
   matrix.
@@ -192,6 +194,21 @@ theorem piScalarRight_comp_endOfPoint
   exact GeneralLinear.piScalarRight_comp_endOfPoint R n q
 
 variable {R n} in
+/-- A point of `SL_n` whose matrix is the scalar matrix `c` acts on the standard comodule by `c`. -/
+theorem endOfPoint_eq_smul_id {g : WithConv (coordinateHopfAlgebra R n →ₐ[R] A)} {c : A}
+    (hg : (pointsMulEquiv (R := R) (A := A) n g : Matrix (Fin n) (Fin n) A) =
+      Matrix.scalar (Fin n) c) :
+    Comodule.endOfPoint (Fin n → R) g.ofConv = c • LinearMap.id := by
+  have hc : (Matrix.scalar (Fin n) c).mulVecLin = c • LinearMap.id :=
+    LinearMap.ext fun v ↦ funext fun i ↦ by simp [Matrix.mulVec_diagonal]
+  have h := piScalarRight_comp_endOfPoint R n g
+  rw [Matrix.GeneralLinearGroup.coe_toLin, Matrix.SpecialLinearGroup.coe_GL_coe_matrix, hg, hc] at h
+  refine (LinearMap.cancel_left (LinearEquiv.injective
+    (TensorProduct.piScalarRight R A A (Fin n)))).mp ?_
+  simpa only [LinearMap.smul_comp, LinearMap.id_comp, LinearMap.comp_smul, LinearMap.comp_id]
+    using h
+
+variable {R n} in
 /-- A point of `SL_n` takes the coefficient matrix of the standard comodule to its matrix. -/
 theorem ofConv_coefficientMatrix (g : WithConv (coordinateHopfAlgebra R n →ₐ[R] A))
     (i j : Fin n) :
@@ -271,27 +288,7 @@ instance instIsSimpleOrderSubcomodule :
   by_cases hm : m = 1
   · have hfin : Module.finrank k (Fin m → k) = 1 := by
       rw [Module.finrank_pi k, Fintype.card_fin, hm]
-    let hsimple : IsSimpleOrder (Submodule k (Fin m → k)) :=
-      is_simple_module_of_finrank_eq_one hfin
-    refine { exists_pair_ne := ?_, eq_bot_or_eq_top := ?_ }
-    · refine ⟨⊥, ⊤, fun h ↦ ?_⟩
-      have hone : (Pi.single (0 : Fin m) (1 : k) : Fin m → k) ∈
-          (⊥ : Subcomodule k (coordinateHopfAlgebra k m) (Fin m → k)) :=
-        h ▸ Subcomodule.mem_top _
-      rw [Subcomodule.mem_bot] at hone
-      simpa using congrFun hone (0 : Fin m)
-    · intro N
-      rcases hsimple.eq_bot_or_eq_top N.toSubmodule with hN | hN
-      · left
-        exact Subcomodule.ext fun x ↦ by
-          have hx : x ∈ N.toSubmodule ↔ x ∈ (⊥ : Submodule k (Fin m → k)) :=
-            SetLike.ext_iff.mp hN x
-          exact hx
-      · right
-        exact Subcomodule.ext fun x ↦ by
-          have hx : x ∈ N.toSubmodule ↔ x ∈ (⊤ : Submodule k (Fin m → k)) :=
-            SetLike.ext_iff.mp hN x
-          exact hx
+    exact Subcomodule.isSimpleOrder_of_finrank_eq_one hfin
   · refine Subcomodule.isSimpleOrder_of_transitive
       (Pi.single (0 : Fin m) (1 : k) : Fin m → k) ?_
       (fun (g : Matrix.SpecialLinearGroup (Fin m) k) w ↦

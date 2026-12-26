@@ -7,12 +7,20 @@ module
 
 public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import Mathlib.GroupTheory.FixedPointFree
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.Algebra.Ring.Frobenius.Lift
 import TauCeti.Dynamics.PeriodicPts.Basic
+import TauCeti.FieldTheory.IsAlgClosed.FrobeniusFixedPoints
+import TauCeti.LinearAlgebra.Matrix.Defs
+import TauCeti.LinearAlgebra.Matrix.Residue.Basic
+import TauCeti.LinearAlgebra.Matrix.SemilinearMap
+import TauCeti.RingTheory.AdicCompletion.Pi
 import TauCeti.RingTheory.AdicCompletion.SemilinearFixedPoints
+import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.LocalRing.ResidueField.Map
 import TauCeti.RingTheory.RootsOfUnity.MinimalPeriod
 import TauCeti.RingTheory.Teichmuller
@@ -27,18 +35,35 @@ let `φ` be an endomorphism of `O` which lifts the `p ^ f`-power Frobenius of th
 The Teichmüller lift of an element of the residue field whose period under `x ↦ x ^ (p ^ f)` is `n`
 has period `n` under `φ`. The equation `φ x = u x`, for a unit `u`, says that `x` is fixed by the
 semilinear map `u⁻¹ φ` of the module `O`. If the maximal ideal of `O` is finitely generated, it
-has a unit solution by Lang's lemma and successive approximation.
+has a unit solution by Lang's lemma and successive approximation. More generally the equation
+`φ x = u x` for `u ∈ GLₙ(O)` has a solution `x ∈ GLₙ(O)`, whose columns are fixed vectors of the
+semilinear map `u⁻¹ φ` of `Oⁿ` lifting a basis of fixed vectors over the residue field.
 
 ## Main results
 
 * `TauCeti.IsLocalRing.exists_minimalPeriod_eq`: `φ` has elements of every minimal period `n ≥ 1`.
+* `TauCeti.IsLocalRing.exists_minimalPeriod_eq_of_injective`: so does every extension of `φ` to a
+  ring containing `O`.
+* `TauCeti.IsLocalRing.exists_generalLinearGroup_map_eq_mul`: if the maximal ideal is finitely
+  generated, every `u ∈ GLₙ(O)` is of the form `φ x * x⁻¹` for some `x ∈ GLₙ(O)`.
+* `TauCeti.IsLocalRing.surjective_commutatorMap_generalLinearGroup_map`: equivalently, the Lang map
+  `x ↦ x / φ x` of `GLₙ(O)` is surjective.
 * `TauCeti.IsLocalRing.exists_units_map_eq_mul`: if the maximal ideal is finitely generated, every
   unit is of the form `φ x / x` for a unit `x`.
+
+## References
+
+* S. Lang, *Algebraic groups over finite fields*, Amer. J. Math. 78 (1956), 555–563, for Lang's
+  theorem over the residue field.
+* N. M. Katz, *p-adic properties of modular schemes and modular forms*, in *Modular functions of
+  one variable III*, Lecture Notes in Math. 350, Springer, 1973, §4.1, for bases of fixed vectors of
+  unit-root Frobenius modules.
 -/
 
 public section
 
-open Function IsLocalRing
+open Function IsLocalRing Matrix
+open scoped MatrixGroups
 
 namespace TauCeti.IsLocalRing
 
@@ -86,23 +111,90 @@ theorem exists_minimalPeriod_eq (hf : f ≠ 0)
   rw [← hξ, ← hT]
   exact hsemi.minimalPeriod_dvd _
 
+/-- **Elements of every period in an extension.** Let `φ` be an endomorphism of a complete local
+ring `O` as in `TauCeti.IsLocalRing.exists_minimalPeriod_eq`, and let `σ` extend `φ` along an
+injective ring homomorphism `i : O → L`, for instance to the fraction field. Then `σ` has an element
+of minimal period `n` for every `n ≠ 0`. -/
+theorem exists_minimalPeriod_eq_of_injective {L : Type*} [Semiring L] {i : O →+* L}
+    (hi : Injective i) {σ : L → L} (hσ : ∀ x, σ (i x) = i (φ x)) (hf : f ≠ 0)
+    (hφ : ∀ x, residue O (φ x) = residue O x ^ p ^ f) {n : ℕ} (hn : n ≠ 0) :
+    ∃ y, minimalPeriod σ y = n := by
+  obtain ⟨x, hx⟩ := exists_minimalPeriod_eq hf hφ hn
+  have h : Semiconj i φ σ := fun x ↦ (hσ x).symm
+  exact ⟨i x, (h.minimalPeriod_eq_of_injective hi x).trans hx⟩
+
+omit [Fact p.Prime] in
+/-- **Lang's theorem for `GLₙ` over a complete local ring.** Let `O` be a complete local ring with
+finitely generated maximal ideal and algebraically closed residue field of characteristic `p`, and
+let `φ` be an endomorphism of `O` which lifts the `p ^ f`-power Frobenius, with `f ≠ 0`, acting
+entrywise on matrices. For every `u ∈ GLₙ(O)` there is `x ∈ GLₙ(O)` with `φ x = u x`. -/
+theorem exists_generalLinearGroup_map_eq_mul {n : Type*} [Fintype n] [DecidableEq n]
+    (h𝔪 : (maximalIdeal O).FG) (hf : f ≠ 0) (hφ : ∀ x, residue O (φ x) = residue O x ^ p ^ f)
+    (u : GL n O) : ∃ x : GL n O, GeneralLinearGroup.map φ x = u * x := by
+  -- `p ≠ 0`, since otherwise `φ 0` would reduce to `0 ^ 0 = 1`
+  have hp : p ≠ 0 := by
+    rintro rfl
+    simpa [hf] using hφ 0
+  have : Fact p.Prime := ⟨(CharP.char_is_prime_or_zero (ResidueField O) p).resolve_right hp⟩
+  -- the semilinear map `x ↦ u⁻¹ φ(x)` of `Oⁿ`, whose fixed vectors are the columns of a solution
+  let Ψ : (n → O) →ₛₗ[φ] (n → O) := (↑u⁻¹ : Matrix n n O).mulVecSemilinear φ
+  have hΨ (B : Matrix n n O) (i j : n) : Ψ (B.col j) i = ((↑u⁻¹ : Matrix n n O) * B.map φ) i j := by
+    simp [Ψ, Matrix.mulVecSemilinear_apply, Matrix.mulVec, dotProduct, Matrix.mul_apply]
+  have hred (B : Matrix n n O) : (B.map φ).map (residue O) =
+      (B.map (residue O)).map (iterateFrobenius (ResidueField O) p f) := by
+    ext i j
+    simp [hφ, iterateFrobenius_def]
+  -- a solution modulo `𝔪`, by Lang's theorem over the residue field
+  obtain ⟨B, hB, hAB⟩ := Matrix.exists_isUnit_mul_map_iterateFrobenius_eq (p := p) hf
+    (GeneralLinearGroup.map (residue O) u⁻¹).isUnit
+  obtain ⟨B, rfl⟩ := Matrix.map_surjective (residue_surjective (R := O)) B
+  dsimp only at hB hAB
+  rw [← hred, GeneralLinearGroup.val_map_apply, ← Matrix.map_mul] at hAB
+  -- its columns lift to fixed vectors
+  have hcol (j : n) : ∃ x, IsFixedPt Ψ x ∧ x - B.col j ∈ (maximalIdeal O • ⊤ : Submodule O _) := by
+    refine Ψ.exists_isFixedPt_sub_mem_of_sub_mem h𝔪 hf hφ ?_
+    rw [Ideal.mem_smul_top_pi_self_iff]
+    intro i
+    rw [← residue_eq_zero_iff, Pi.sub_apply, map_sub, sub_eq_zero, hΨ, Matrix.col_apply]
+    simpa only [Matrix.map_apply] using congrFun₂ hAB i j
+  choose x hx hxB using hcol
+  let X : Matrix n n O := Matrix.of fun i j ↦ x j i
+  have hX (j : n) : X.col j = x j := by
+    ext i
+    simp [X]
+  have hXB : X.map (residue O) = B.map (residue O) := by
+    ext i j
+    rw [← sub_eq_zero, Matrix.map_apply, Matrix.map_apply, ← map_sub, residue_eq_zero_iff]
+    simpa only [← hX, Pi.sub_apply, Matrix.col_apply] using
+      (Ideal.mem_smul_top_pi_self_iff _).mp (hxB j) i
+  have hdet : IsUnit X.det := by
+    rwa [← Matrix.isUnit_det_map_residue_iff, hXB, ← Matrix.isUnit_iff_isUnit_det]
+  refine ⟨GeneralLinearGroup.mk'' X hdet, eq_mul_of_inv_mul_eq ?_⟩
+  refine Units.ext (Matrix.ext fun i j ↦ ?_)
+  rw [Units.val_mul, GeneralLinearGroup.val_map_apply, GeneralLinearGroup.val_mk'', ← hΨ, hX,
+    (hx j).eq, ← hX, Matrix.col_apply]
+
+omit [Fact p.Prime] in
+/-- **Surjectivity of the Lang map of `GLₙ`.** Under the hypotheses of
+`TauCeti.IsLocalRing.exists_generalLinearGroup_map_eq_mul`, every element of `GLₙ(O)` is of the form
+`x / φ x`. -/
+theorem surjective_commutatorMap_generalLinearGroup_map (n : Type*) [Fintype n] [DecidableEq n]
+    (h𝔪 : (maximalIdeal O).FG) (hf : f ≠ 0) (hφ : ∀ x, residue O (φ x) = residue O x ^ p ^ f) :
+    Surjective (MonoidHom.commutatorMap (GeneralLinearGroup.map (n := n) φ)) := fun u ↦ by
+  obtain ⟨x, hx⟩ := exists_generalLinearGroup_map_eq_mul h𝔪 hf hφ u⁻¹
+  exact ⟨x, by simp [MonoidHom.commutatorMap_apply, hx, div_eq_mul_inv]⟩
+
+omit [Fact p.Prime] in
 /-- **Lang's theorem for units.** Let `O` be a complete local ring with finitely generated maximal
 ideal and algebraically closed residue field of characteristic `p`, and let `φ` be an endomorphism
 of `O` which lifts the `p ^ f`-power Frobenius, with `f ≠ 0`. For every unit `u` there is a unit `x`
 with `φ x = u x`. -/
 theorem exists_units_map_eq_mul (h𝔪 : (maximalIdeal O).FG) (hf : f ≠ 0)
     (hφ : ∀ x, residue O (φ x) = residue O x ^ p ^ f) (u : Oˣ) : ∃ x : Oˣ, φ x = u * x := by
-  let Ψ : O →ₛₗ[φ] O := (↑u⁻¹ : O) • φ.toSemilinearMap
-  have hΨ (x : O) : Ψ x = ↑u⁻¹ * φ x := by simp [Ψ]
-  have hunit (n : ℕ) : IsUnit (Ψ^[n] 1) := by
-    induction n with
-    | zero => exact isUnit_one
-    | succ n ih =>
-      rw [iterate_succ_apply', hΨ]
-      exact u⁻¹.isUnit.mul (ih.map φ)
-  obtain ⟨x, hx, hxΨ⟩ := Ψ.exists_isFixedPt_notMem_of_iterate_notMem h𝔪 hf hφ (v := 1) fun n ↦ by
-    simpa using hunit n
-  obtain ⟨x, rfl⟩ : IsUnit x := by simpa using hx
-  exact ⟨x, (u.inv_mul_eq_iff_eq_mul).1 ((hΨ x).symm.trans hxΨ)⟩
+  -- the determinant of a solution for `1 × 1` matrices
+  obtain ⟨x, hx⟩ := exists_generalLinearGroup_map_eq_mul (n := Unit) h𝔪 hf hφ
+    (GeneralLinearGroup.scalar Unit u)
+  exact ⟨GeneralLinearGroup.det x,
+    by simpa using congrArg (fun y ↦ (GeneralLinearGroup.det y : O)) hx⟩
 
 end TauCeti.IsLocalRing

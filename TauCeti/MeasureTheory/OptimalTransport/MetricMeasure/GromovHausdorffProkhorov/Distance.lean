@@ -8,7 +8,9 @@ module
 public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Realization
 public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.MeasuredIsometric
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
+import TauCeti.MeasureTheory.MeasurableSpace.Selection.MetricCoupling
 import TauCeti.MeasureTheory.Measure.LevyProkhorovMetric
+import TauCeti.Topology.MetricSpace.GromovHausdorff.MetricCoupling.Distance
 
 /-!
 # The Gromov–Hausdorff–Prokhorov distance
@@ -35,6 +37,12 @@ Lévy–Prokhorov edistance between the two measures, in the disjoint union `X �
   diameters (`TauCeti.ghpEDist_le_max_ediam`, `TauCeti.ghpEDist_le_max_diam`), so it is finite when
   both spaces are moreover bounded (`TauCeti.ghpEDist_ne_top`), and it vanishes between one-point
   spaces (`TauCeti.ghpEDist_eq_zero_of_subsingleton`).
+* If two nonempty compact metric spaces are at Gromov–Hausdorff distance less than `δ`, and the open
+  sets of the first are measurable, one measurable map between them moves every measure on the first
+  by at most `2 * δ` (`TauCeti.exists_measurable_forall_ghpEDist_map_le`).
+* On a space with measurable singletons, the point mass at `p` and the measure that moves a mass
+  `t ≤ 1 / 2` from `p` to a point at distance at least `2 * t` are at distance exactly `t`
+  (`TauCeti.ghpEDist_dirac_smul_dirac_add_smul_dirac`).
 * Measured-isometric metric spaces are at distance `0`
   (`TauCeti.AreMeasuredIsometric.ghpEDist_eq_zero`). Hence, by the triangle inequality, the distance
   between metric spaces only depends on their measured-isometry classes, when the open sets of the
@@ -144,6 +152,12 @@ theorem _root_.MeasureTheory.Measure.ghpEDist_map_le_of_edist_le (μ : Measure X
   simpa only [Measure.map_id] using
     μ.levyProkhorovEDist_map_le_of_edist_le aemeasurable_id hg h
 
+/-- On a single space, the real distance is at most the real Lévy–Prokhorov distance, when the
+Lévy–Prokhorov edistance is finite, for instance for finite measures. -/
+theorem ghpDist_le_levyProkhorovDist {μ ν : Measure X} (h : levyProkhorovEDist μ ν ≠ ∞) :
+    ghpDist μ ν ≤ levyProkhorovDist μ ν :=
+  ENNReal.toReal_mono h (ghpEDist_le_levyProkhorovEDist μ ν)
+
 /-- The distance from a measure to itself vanishes. -/
 @[simp]
 theorem ghpEDist_self (μ : Measure X) : ghpEDist μ μ = 0 :=
@@ -153,6 +167,43 @@ theorem ghpEDist_self (μ : Measure X) : ghpEDist μ μ = 0 :=
 @[simp]
 theorem ghpDist_self (μ : Measure X) : ghpDist μ μ = 0 := by
   rw [ghpDist_def, ghpEDist_self, ENNReal.toReal_zero]
+
+/-- **Moving a small mass far away.** On a space with measurable singletons, if `s + t = 1` with
+`t ≤ s`, and `q` is at distance at least `2 * t` from `p`, then the point mass at `p` and the
+measure with masses `s` at `p` and `t` at `q` are at distance exactly `t`. The value does not depend
+on the distance of `p` and `q`. -/
+theorem ghpEDist_dirac_smul_dirac_add_smul_dirac [MeasurableSingletonClass X] {p q : X}
+    {s t : ℝ≥0∞} (hst : s + t = 1) (hts : t ≤ s) (hpq : 2 * t ≤ edist p q) :
+    ghpEDist (Measure.dirac p) (s • Measure.dirac p + t • Measure.dirac q) = t := by
+  have hs : s ≠ ∞ := ne_top_of_le_ne_top ENNReal.one_ne_top (le_self_add.trans_eq hst)
+  apply le_antisymm
+  · -- On one carrier, the masses of every set differ by at most `t`.
+    refine (ghpEDist_le_levyProkhorovEDist _ _).trans
+      (levyProkhorovEDist_le_of_forall _ _ _ fun ε B hε hεtop hB ↦ ?_)
+    have hsub : B ⊆ thickening ε.toReal B :=
+      self_subset_thickening (ENNReal.toReal_pos (bot_le.trans_lt hε).ne' hεtop.ne) B
+    have hs1 : s ≤ 1 + t := (le_self_add.trans_eq hst).trans le_self_add
+    constructor <;> refine le_trans ?_ (add_le_add (measure_mono hsub) hε.le)
+    · by_cases hp : p ∈ B <;> simp [hB, hp, add_right_comm, hst]
+    · by_cases hp : p ∈ B <;> by_cases hq : q ∈ B <;> simp [hB, hp, hq, hst, hs1]
+  · refine le_of_not_gt fun hlt ↦ ?_
+    obtain ⟨r, hr, hrt⟩ := exists_between hlt
+    obtain ⟨f, hf, hcost⟩ := ghpEDist_lt_iff.1 hr
+    -- The points close to `p` have mass more than `s`, so they include both `p` and `q`.
+    have hmass := (measure_le_of_levyProkhorovEDist_map_inl_inr_lt hf
+      ((le_add_self.trans_eq (ghpCost_def hf _ _).symm).trans_lt hcost)).1 {p}
+      (measurableSet_singleton p)
+    rw [Measure.dirac_apply_of_mem (mem_singleton p)] at hmass
+    have hr1 : s + r < 1 := hst ▸ ENNReal.add_lt_add_left hs hrt
+    have hp : f p p < r := by
+      by_contra hp
+      refine (hmass.trans (add_le_add_left ?_ r)).not_gt hr1
+      by_cases hq : f p q < r <;> simp [hp, hq, hts]
+    have hq : f p q < r := by
+      by_contra hq
+      exact (hmass.trans_eq (by simp [hp, hq])).not_gt hr1
+    exact (hpq.trans (hf.edist_right_le p p q)).not_gt
+      ((ENNReal.add_lt_add (hp.trans hrt) (hq.trans hrt)).trans_eq (two_mul t).symm)
 
 /-- **The diameter bound.** Two nonempty spaces carrying measures of equal total mass are at
 distance at most the larger of their extended diameters: place them at the constant distance
@@ -227,6 +278,22 @@ theorem exists_isometry_of_ghpEDist_lt [CompactSpace X] [OpensMeasurableSpace X]
     hcost.trans_lt hlt⟩
 
 end PseudoMetric
+
+/-- If `X` and `Y` are nonempty compact metric spaces at Gromov–Hausdorff distance less than `δ`,
+and the open sets of `X` are measurable, then one measurable map `X → Y` moves every measure on `X`
+by at most `2 * δ` for the Gromov–Hausdorff–Prokhorov distance. -/
+theorem exists_measurable_forall_ghpEDist_map_le [MetricSpace X] [CompactSpace X] [Nonempty X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] [MetricSpace Y] [CompactSpace Y] [Nonempty Y]
+    [MeasurableSpace Y] {δ : ℝ≥0∞} (h : ENNReal.ofReal (GromovHausdorff.ghDist X Y) < δ) :
+    ∃ T : X → Y, Measurable T ∧ ∀ μ : Measure X, ghpEDist μ (μ.map T) ≤ 2 * δ := by
+  rw [ofReal_ghDist_eq_iInf_hausdorffEDist] at h
+  obtain ⟨f, hf, hlt⟩ := by simpa only [iInf_lt_iff] using h
+  have hC := (isCorrespondence_and_distortion_le_two_mul_of_hausdorffEDist_lt hf hlt).1
+  obtain ⟨T, hT, hTlt⟩ := hf.exists_measurable_forall_lt (isCorrespondence_iff.1 hC).1
+  refine ⟨T, hT, fun μ ↦ (ghpEDist_le_ghpCost hf _ _).trans ?_⟩
+  refine (hf.ghpCost_map_le hT.aemeasurable (.of_forall fun x ↦ (hTlt x).le)).trans ?_
+  rw [two_mul]
+  gcongr
 
 section Invariance
 

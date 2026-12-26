@@ -11,7 +11,7 @@ public import Mathlib.Topology.Order.LeftRightNhds
 import TauCeti.Topology.Closure
 
 /-!
-# Right-continuous functions on dense subsets
+# One-sided neighbourhoods and right-continuous functions on dense subsets
 
 A function `g` that is right-continuous at every point before `T` exceeds a level `a` at some
 time `t ≤ T` only if it already exceeds `a` at `T`, at some point of a given dense set `D` below
@@ -32,8 +32,22 @@ right-continuous on `[a, t)` visits an open set `U` somewhere in `[a, t]` if and
 into a preorder with closed rays is monotone if it is monotone on `D`. A second countable linear
 order has a countable such `D`.
 
+The file also describes the one-sided neighbourhoods `𝓝[s ∩ Iio a] a` and `𝓝[s ∩ Ioi a] a` along a
+set `s`: they are nontrivial when `s` is dense and `a` is not isolated on that side, and countably
+generated when `s` is countable, even if the space is not first countable.
+
 ## Main declarations
 
+* `Dense.nhdsWithin_inter_Iio_neBot` and `Dense.nhdsWithin_inter_Ioi_neBot`: a dense set accumulates
+  at `a` from each side on which `a` is not isolated.
+* `Set.Countable.isCountablyGenerated_nhdsWithin_inter_Iio` and
+  `Set.Countable.isCountablyGenerated_nhdsWithin_inter_Ioi`: the one-sided neighbourhoods along a
+  countable set are countably generated.
+* `TauCeti.exists_seq_strictAnti_tendsto_of_le_nhdsGT`: a strictly decreasing sequence tending to
+  `a` along a countably generated filter finer than `𝓝[>] a`.
+* `Filter.Tendsto.nhdsWithin_inter_Iio_of_forall_isClosed` and
+  `Filter.Tendsto.nhdsWithin_inter_Ioi_of_forall_isClosed`: transfer of a one-sided limit from `f`
+  to a function `g` whose values lie in every closed set containing the nearby values of `f`.
 * `Dense.exists_mem_insert_inter_Iic_lt`: a value of `g` above `a` at a time `t ≤ T` is matched
   by a value above `a` at `T` or at a point of `(D ∪ C) ∩ (-∞, T]`.
 * `TopologicalSpace.exists_countable_subset_Iic_exists_mem_lt`: in a second countable space,
@@ -71,6 +85,90 @@ order has a countable such `D`.
 public section
 
 open Set
+
+section OneSidedNeighbourhoods
+
+open Filter
+open scoped Topology
+
+/-- A point which is not isolated on the left is an accumulation point from the left of every dense
+set. -/
+@[to_dual /-- A point which is not isolated on the right is an accumulation point from the right of
+every dense set. -/]
+theorem Dense.nhdsWithin_inter_Iio_neBot {X : Type*} [Preorder X] [TopologicalSpace X]
+    [OrderTopology X] {s : Set X} {a : X} (hs : Dense s) [(𝓝[<] a).NeBot] :
+    (𝓝[s ∩ Iio a] a).NeBot := by
+  rw [inter_comm, nhdsWithin_inter', ← frequently_mem_iff_neBot]
+  exact hs.frequently_mem_nhdsWithin (isOpen_Iio' a)
+
+/-- The neighbourhoods of a point from the left along a countable set are countably generated. The
+space need not be first countable. -/
+@[to_dual /-- The neighbourhoods of a point from the right along a countable set are countably
+generated. The space need not be first countable. -/]
+theorem Set.Countable.isCountablyGenerated_nhdsWithin_inter_Iio {X : Type*} [LinearOrder X]
+    [TopologicalSpace X] [OrderTopology X] {s : Set X} (hs : s.Countable) (a : X) :
+    (𝓝[s ∩ Iio a] a).IsCountablyGenerated := by
+  rcases eq_or_neBot (𝓝[s ∩ Iio a] a) with h | h
+  · rw [h]
+    exact isCountablyGenerated_bot
+  -- The sets `s ∩ (v, a)`, for `v ∈ s` with `v < a`, form a basis.
+  refine HasCountableBasis.isCountablyGenerated (p := (· ∈ s ∩ Iio a))
+    (s := fun v ↦ s ∩ Iio a ∩ Ioi v) ⟨⟨fun U ↦ ⟨fun hU ↦ ?_, ?_⟩⟩, hs.mono inter_subset_left⟩
+  · obtain ⟨W, hW, hWU⟩ := mem_nhdsWithin_iff_exists_mem_nhds_inter.1 hU
+    obtain ⟨b, hb⟩ := h.nonempty_of_mem self_mem_nhdsWithin
+    obtain ⟨u, hua, huW⟩ := exists_Ioc_subset_of_mem_nhds hW ⟨b, hb.2⟩
+    obtain ⟨v, hv, huv⟩ := h.nonempty_of_mem
+      (inter_mem self_mem_nhdsWithin (mem_nhdsWithin_of_mem_nhds (Ioi_mem_nhds hua)))
+    exact ⟨v, hv, fun x hx ↦ hWU ⟨huW ⟨lt_trans huv hx.2, le_of_lt hx.1.2⟩, hx.1⟩⟩
+  · rintro ⟨v, hv, hvU⟩
+    exact mem_of_superset
+      (inter_mem self_mem_nhdsWithin (mem_nhdsWithin_of_mem_nhds (Ioi_mem_nhds hv.2))) hvU
+
+/-- Along a nontrivial countably generated filter finer than the right neighbourhoods of `a`, there
+is a strictly decreasing sequence, which can be chosen with any property that holds eventually. -/
+theorem TauCeti.exists_seq_strictAnti_tendsto_of_le_nhdsGT {X : Type*} [LinearOrder X]
+    [TopologicalSpace X] [ClosedIciTopology X] {a : X} {l : Filter X} [l.NeBot]
+    [l.IsCountablyGenerated] (hl : l ≤ 𝓝[>] a) {p : X → Prop} (hp : ∀ᶠ x in l, p x) :
+    ∃ w : ℕ → X, StrictAnti w ∧ Tendsto w atTop l ∧ ∀ n, p (w n) := by
+  obtain ⟨v, hv, hvp⟩ :=
+    exists_seq_forall_of_frequently (hp.and (hl self_mem_nhdsWithin)).frequently
+  have hlt (k : ℕ) : ∀ᶠ n in atTop, v n < v k :=
+    (hv.mono_right (hl.trans nhdsWithin_le_nhds)).eventually (Iio_mem_nhds (hvp k).2)
+  obtain ⟨φ, hφ | hφ⟩ := exists_increasing_or_nonincreasing_subseq (· > ·) v
+  · exact ⟨v ∘ φ, fun m n hmn ↦ hφ m n hmn, hv.comp φ.strictMono.tendsto_atTop, fun n ↦ (hvp _).1⟩
+  · obtain ⟨n, hn, h0n⟩ :=
+      ((φ.strictMono.tendsto_atTop.eventually (hlt (φ 0))).and (eventually_gt_atTop 0)).exists
+    exact absurd hn (hφ 0 n h0n)
+
+/-- **Transfer of a one-sided limit.** Let `f` tend to `y` on the left of `a` along `s`. Let `g` be
+a function such that, for each point `c < a` with the property `P` and each `u < c`, the value `g c`
+lies in every closed set which contains the values of `f` at the points of `s` in `(u, a)`. If `P`
+holds on the left of `a` along `t`, close to `a`, then `g` tends to `y` on the left of `a` along
+`t`. -/
+@[to_dual /-- **Transfer of a one-sided limit.** Let `f` tend to `y` on the right of `a` along `s`.
+Let `g` be a function such that, for each point `c > a` with the property `P` and each `u > c`, the
+value `g c` lies in every closed set which contains the values of `f` at the points of `s` in
+`(a, u)`. If `P` holds on the right of `a` along `t`, close to `a`, then `g` tends to `y` on the
+right of `a` along `t`. -/]
+theorem Filter.Tendsto.nhdsWithin_inter_Iio_of_forall_isClosed {X Y : Type*} [LinearOrder X]
+    [TopologicalSpace X] [OrderTopology X] [TopologicalSpace Y] [RegularSpace Y] {f g : X → Y}
+    {s t : Set X} {a : X} {y : Y} {P : X → Prop} (h : Tendsto f (𝓝[s ∩ Iio a] a) (𝓝 y))
+    (hg : ∀ ⦃V : Set Y⦄, IsClosed V → ∀ ⦃u c⦄, u < c → c < a →
+      (∀ x ∈ s, u < x → x < a → f x ∈ V) → P c → g c ∈ V)
+    (ht : ∀ᶠ c in 𝓝[t ∩ Iio a] a, P c) :
+    Tendsto g (𝓝[t ∩ Iio a] a) (𝓝 y) := by
+  refine (closed_nhds_basis y).tendsto_right_iff.2 fun V hV ↦ ?_
+  by_cases ha : ∃ b, b < a
+  swap
+  · have hempty : Iio a = ∅ := eq_empty_iff_forall_notMem.2 fun b hb ↦ ha ⟨b, hb⟩
+    simp [hempty]
+  obtain ⟨W, hW, hWV⟩ := mem_nhdsWithin_iff_exists_mem_nhds_inter.1 (h hV.1)
+  obtain ⟨u, hua, huW⟩ := exists_Ioc_subset_of_mem_nhds hW ha
+  filter_upwards [ht, self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds (Ioi_mem_nhds hua)]
+    with c hPc hc huc
+  exact hg hV.2 huc hc.2 (fun x hxs hux hxa ↦ hWV ⟨huW ⟨hux, hxa.le⟩, hxs, hxa⟩) hPc
+
+end OneSidedNeighbourhoods
 
 section OrderTopology
 
@@ -149,30 +247,17 @@ theorem Dense.tendsto_nhdsGT_iff {E : Type*} [TopologicalSpace E] [RegularSpace 
     Tendsto g (𝓝[>] a) (𝓝 c) ↔
       Tendsto g (𝓝[(D ∪ {x | ∃ y, x ⋖ y}) ∩ Ioi a] a) (𝓝 c) := by
   refine ⟨fun h ↦ h.mono_left (nhdsWithin_mono a inter_subset_right), fun h ↦ ?_⟩
-  obtain hbot | hne := eq_or_neBot (𝓝[>] a)
-  · simp [hbot]
-  obtain ⟨b₀, hb₀⟩ := Filter.nonempty_of_mem (self_mem_nhdsWithin (a := a) (s := Ioi a))
-  obtain ⟨b, hb, hrc⟩ := (mem_nhdsGT_iff_exists_Ioo_subset' hb₀).1 hg
-  refine (closed_nhds_basis c).tendsto_right_iff.2 ?_
-  rintro V ⟨hVc, hVclosed⟩
-  obtain ⟨W, hW, hWV⟩ := mem_nhdsWithin_iff_exists_mem_nhds_inter.1 (h hVc)
-  obtain ⟨u, hu, huW⟩ := (mem_nhdsGT_iff_exists_Ioo_subset' hb).1 (mem_nhdsWithin_of_mem_nhds hW)
-  set m : ι := min u b
-  refine mem_of_superset (Ioo_mem_nhdsGT (lt_min hu hb)) fun r hr ↦ ?_
-  by_contra hrV
-  have hr_rc : ContinuousWithinAt g (Ioi r) r :=
-    hrc ⟨hr.1, hr.2.trans_le (min_le_right u b)⟩
-  obtain ⟨v, hv, hvV⟩ := (mem_nhdsGT_iff_exists_Ioo_subset' hr.2).1
-    (hr_rc.preimage_mem_nhdsWithin (hVclosed.isOpen_compl.mem_nhds hrV))
-  by_cases hne_Ioo : (Ioo r (min v m)).Nonempty
-  · obtain ⟨d, hd, hdD⟩ := hD.inter_open_nonempty _ isOpen_Ioo hne_Ioo
-    have hd_u : d ∈ Ioo a u :=
-      ⟨hr.1.trans hd.1, (hd.2.trans_le (min_le_right v m)).trans_le (min_le_left u b)⟩
-    exact hvV ⟨hd.1, hd.2.trans_le (min_le_left v m)⟩ (hWV ⟨huW hd_u, Or.inl hdD, hd_u.1⟩)
-  · have hcov : r ⋖ min v m :=
-      covBy_iff_Ioo_eq.2 ⟨lt_min hv hr.2, not_nonempty_iff_eq_empty.1 hne_Ioo⟩
-    have hr_u : r ∈ Ioo a u := ⟨hr.1, hr.2.trans_le (min_le_left u b)⟩
-    exact hrV (hWV ⟨huW hr_u, Or.inr ⟨_, hcov⟩, hr.1⟩)
+  rw [← univ_inter (Ioi a)] at hg ⊢
+  refine h.nhdsWithin_inter_Ioi_of_forall_isClosed (fun V hV u r hru har hgV hr ↦ ?_) hg
+  by_cases hcov : ∃ y, r ⋖ y
+  · exact hgV r (.inr hcov) hru har
+  -- Otherwise `D` accumulates at `r` from the right, and `g r` is a limit of values of `g` on `D`.
+  have : (𝓝[>] r).NeBot := ⟨fun hbot ↦
+    (nhdsGT_eq_bot_iff.1 hbot).elim (fun htop ↦ (htop u).not_gt hru) hcov⟩
+  have : (𝓝[D ∩ Ioi r] r).NeBot := hD.nhdsWithin_inter_Ioi_neBot
+  refine hV.mem_of_tendsto (hr.mono (inter_subset_right (s := D))) ?_
+  filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds hru)] with x hx hxu
+  exact hgV x (.inl hx.1) hxu (lt_trans har hx.2)
 
 /-- In a second countable linear order with the order topology, every set `s ∈ 𝓝[>] a` contains a
 countable subset `S ⊆ s ∩ Ioi a` such that `(𝓝[S] a).NeBot ↔ (𝓝[>] a).NeBot` and, for every

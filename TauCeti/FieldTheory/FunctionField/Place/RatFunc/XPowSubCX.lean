@@ -20,8 +20,9 @@ import TauCeti.RingTheory.Polynomial.Monic.Factorization
 
 For `n ≠ 0`, the polynomial `Y ^ n - t` is irreducible over the rational function field `k(t)`,
 since `t` has order one at the place `t = 0`. So `k(t)[Y] / (Y ^ n - t)` is a field extension of
-`k(t)` of degree `n`, and it is separable when `n` is invertible in `k`. It is the function field
-of the source of the power map `u ↦ u ^ n` of the projective line.
+`k(t)` of degree `n`, and it is separable when `n` is invertible in `k`. This extension is the
+function field of the source of the power map `u ↦ u ^ n` of the projective line. For `n` the
+characteristic `p > 0` it is inseparable, so `k(t)` is not perfect.
 
 The same valuative argument at the place at infinity, where a polynomial `f` has order
 `-deg f`, shows that `Y ^ n - f` is irreducible over `k[t]` when `n ≠ 0` is coprime to `deg f`:
@@ -36,6 +37,8 @@ it is irreducible over `k(t)`, and Gauss's lemma descends irreducibility to `k[t
 * `TauCeti.finrank_adjoinRoot_X_pow_sub_C_X`: `k(t)[Y] / (Y ^ n - t)` has degree `n` over `k(t)`.
 * `TauCeti.isSeparable_adjoinRoot_X_pow_sub_C_X`: it is separable over `k(t)` when `n` is
   invertible in `k`.
+* `TauCeti.not_perfectField_ratFunc`: in characteristic `p > 0`, `Y ^ p - t` is irreducible and
+  inseparable, so `k(t)` is not perfect.
 * `TauCeti.isTotallyRamified_adjoinRoot_X_pow_sub_C_X` and
   `TauCeti.ramificationIdx_adjoinRoot_X_pow_sub_C_X_eq_one`: when `n` is invertible in `k`, it is
   totally ramified over `t = 0` and `t = ∞` and unramified elsewhere.
@@ -108,6 +111,18 @@ theorem isSeparable_adjoinRoot_X_pow_sub_C_X (hn : (n : k) ≠ 0) :
   exact isSeparable_of_pow_eq_of_adjoin_eq_top hn'
     (by simpa [AdjoinRoot.algebraMap_eq] using root_X_pow_sub_C_pow n (RatFunc.X : RatFunc k))
     (IntermediateField.adjoin_root_eq_top _)
+
+/-- **`k(t)` is not perfect in positive characteristic.** In characteristic `p` the polynomial
+`Y ^ p - t` is irreducible over `k(t)` (`TauCeti.irreducible_X_pow_sub_C_X`) but not separable,
+since its derivative `p Y ^ (p - 1)` vanishes. -/
+theorem not_perfectField_ratFunc (p : ℕ) [hp : Fact p.Prime] [CharP k p] :
+    ¬PerfectField (RatFunc k) := by
+  intro _
+  have : NeZero p := ⟨hp.out.ne_zero⟩
+  have : CharP (RatFunc k) p := charP_of_injective_algebraMap' k p
+  exact (X_pow_sub_C_separable_iff hp.out.pos RatFunc.X_ne_zero).mp
+    (PerfectField.separable_of_irreducible (irreducible_X_pow_sub_C_X k p))
+    (CharP.cast_eq_zero _ p)
 
 /-- The root of `Y ^ n - t` is an `n`-th root of `t`, written in the form
 `y ^ n = c t ^ a (t - 1) ^ b` with `c = 1`, `a = 1` and `b = 0`. -/

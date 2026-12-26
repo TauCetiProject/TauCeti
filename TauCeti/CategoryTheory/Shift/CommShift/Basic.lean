@@ -10,6 +10,10 @@ public import Mathlib.CategoryTheory.Triangulated.Functor
 /-!
 # Shift compatibility of natural transformations and of shift functors
 
+A family of shift comparisons satisfies the addition law if it corresponds under a natural
+isomorphism to the comparisons of a functor commuting with shifts
+(`CategoryTheory.Functor.commShiftIso_add_of_iso`).
+
 For integral shifts, a natural transformation between functors commuting with shifts is
 compatible with every shift as soon as it is compatible with the shift by one. Compatibility
 is closed under addition by Mathlib's `NatTrans.CommShiftCore.add`; cancellation of a shift
@@ -31,6 +35,27 @@ shifts compatibly with its projection to the source of `φ`.
 -/
 
 public section
+
+namespace CategoryTheory.Functor
+
+/-- A family of shift comparisons inherits the addition law from a naturally isomorphic
+functor if the isomorphism intertwines the comparisons. -/
+lemma commShiftIso_add_of_iso {C D : Type*} [Category* C] [Category* D]
+    {A : Type*} [AddMonoid A] [HasShift C A] [HasShift D A]
+    (G : C ⥤ D) {F : C ⥤ D} [F.CommShift A] (e : F ≅ G)
+    (σ : ∀ a : A, shiftFunctor C a ⋙ G ≅ G ⋙ shiftFunctor D a)
+    (h : ∀ a X, (F.commShiftIso a).hom.app X ≫ (e.hom.app X)⟦a⟧' =
+      e.hom.app (X⟦a⟧) ≫ (σ a).hom.app X) (a b : A) :
+    σ (a + b) = CommShift.isoAdd (σ a) (σ b) := by
+  let := CommShift.ofIso e A
+  have := CommShift.ofIso_compatibility e A
+  have he (c : A) : σ c = G.commShiftIso c := by
+    ext X
+    rw [← cancel_epi (e.hom.app (X⟦c⟧)), ← h]
+    exact NatTrans.shift_app_comm e.hom c X
+  simp only [he, commShiftIso_add]
+
+end CategoryTheory.Functor
 
 namespace TauCeti
 

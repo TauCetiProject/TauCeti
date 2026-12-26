@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.Morse.Boundary.Basic
 public import TauCeti.Geometry.Manifold.Morse.Stable.ChartChange
 public import TauCeti.LinearAlgebra.Orientation.LinearMapSign
 public import TauCeti.LinearAlgebra.Orientation.Prod
-import TauCeti.Analysis.Normed.Module.Orientation
+import TauCeti.Analysis.Normed.Module.Orientation.LinearMapSign
 import TauCeti.Data.Set.Card
 import TauCeti.LinearAlgebra.Determinant.Prod
 import TauCeti.LinearAlgebra.Ray
@@ -557,32 +557,11 @@ theorem eventually_trajectorySign_eq (hf : IsMorse 𝓘(ℝ, E) f) {y₀ : M}
     (hC : Bijective (hX.trajectoryComparison φp φq y₀)) :
     ∀ᶠ y in 𝓝[hX.flow.unstableSet p ∩ hX.flow.stableSet q] y₀,
       hX.trajectorySign φp φq op oq hpq y = hX.trajectorySign φp φq op oq hpq y₀ := by
-  set f₀ := (LinearEquiv.ofBijective (hX.trajectoryComparison φp φq y₀).toLinearMap
-    hC).toContinuousLinearEquiv
-  have hcard : Fintype.card (Fin (manifoldMorseIndex 𝓘(ℝ, E) f p)) =
-      Module.finrank ℝ ({i // φp.weight i < 0} → ℝ) := by
-    rw [Fintype.card_fin, φp.finrank_negativeWeight_fun]
-  -- On the subtype `W^u(p) ∩ W^s(q)`, the comparison maps form a family continuous at `y₀`.
-  have hL := (continuousWithinAt_iff_continuousAt_domRestrict _ hy₀).1
-    (continuousWithinAt_trajectoryComparison hφp hφq hf hy₀)
-  -- Both sides are the comparison map at `y₀`: `domRestrict` evaluates at `y₀`, and `f₀` is
-  -- that map, made an equivalence.
-  have hL₀ : (hX.flow.unstableSet p ∩ hX.flow.stableSet q).domRestrict
-      (hX.trajectoryComparison φp φq) ⟨y₀, hy₀⟩ = f₀ :=
-    ContinuousLinearMap.ext fun v ↦ by simp [f₀, Set.domRestrict_apply]
-  rw [← eventually_nhds_subtype_iff _ ⟨y₀, hy₀⟩]
-  -- Near `y₀` the comparison maps stay isomorphisms, and transport `op` as at `y₀`.
-  filter_upwards [op.eventually_map_eq_map_of_continuousAt hcard (fun _ ↦ hL) hL₀,
-    hL.preimage_mem_nhds (hL₀ ▸ ContinuousLinearEquiv.nhds f₀)] with y hy ⟨g, hg⟩
-  have hgy : (g : _ →L[ℝ] _) = hX.trajectoryComparison φp φq y := by
-    rw [hg, Set.domRestrict_apply]
-  have hCb : Bijective (hX.trajectoryComparison φp φq y) := by
-    rw [← hgy, ContinuousLinearEquiv.coe_coe]
-    exact g.bijective
-  have hge : LinearEquiv.ofBijective _ hCb = g.toLinearEquiv :=
-    LinearEquiv.ext fun v ↦ by simp [← hgy]
-  rw [trajectorySign_of_bijective hCb, trajectorySign_of_bijective hC, hge, hy g hg,
-    LinearEquiv.toLinearEquiv_toContinuousLinearEquiv]
+  simp only [trajectorySign_def]
+  -- Near `y₀` the comparison maps are isomorphisms with the sign of the one at `y₀`.
+  exact ((continuousWithinAt_trajectoryComparison hφp hφq hf hy₀).eventually
+    (Orientation.eventually_bijective_and_linearMapSign_eq
+      (by rw [Fintype.card_fin, φp.finrank_negativeWeight_fun]) op _ hC)).mono fun _ h ↦ h.2
 
 /-- **The signed count reduces to the trajectory count modulo two.** -/
 theorem intCast_signedTrajectoryCount (hMS : hX.IsMorseSmale)
