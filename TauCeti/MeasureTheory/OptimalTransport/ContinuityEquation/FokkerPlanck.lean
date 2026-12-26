@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.RowDivergence
+public import TauCeti.Analysis.InnerProductSpace.DiffusionTerm
 public import TauCeti.MeasureTheory.OptimalTransport.ContinuityEquation.Basic
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Integrable.Basic
@@ -121,7 +121,7 @@ private theorem integral_fderiv_withDensity_eq {p : E → ℝ} {f w : E → E} {
       (continuous_rowDivergence hpA) (hψ.continuous_fderiv two_ne_zero)
       fun x hx ↦ fderiv_of_notMem_tsupport ℝ hx
   have h₃ : Integrable fun x ↦ diffusionTerm (p x • A x) ψ x :=
-    integrable_diffusionTerm hpA.continuous hψ hψc
+    integrable_diffusionTerm hpA.continuous.continuousOn hψ hψc
   calc ∫ x, fderiv ℝ φ (t, x) (1, w x) ∂volume.withDensity (fun x ↦ ENNReal.ofReal (p x))
       = ∫ x, p x * fderiv ℝ φ (t, x) (1, w x) := by
         rw [integral_withDensity_eq_integral_toReal_smul₀ hpm.ennreal_ofReal.aemeasurable
@@ -143,7 +143,8 @@ private theorem integral_fderiv_withDensity_eq {p : E → ℝ} {f w : E → E} {
     _ = ∫ x, (fderiv ℝ φ (t, x) (1, f x) * p x + 1 / 2 * diffusionTerm (p x • A x) ψ x) := by
         rw [integral_sub h₁ (h₂.const_mul _), integral_add h₁ (h₃.const_mul _),
           integral_const_mul, integral_const_mul,
-          integral_diffusionTerm_eq_neg_integral_fderiv_rowDivergence hpA hψ hψc]
+          integral_diffusionTerm_eq_neg_integral_fderiv_rowDivergence (fun _ _ ↦ hpA.contDiffAt) hψ
+            hψc]
         ring
     _ = _ := by
         refine integral_congr_ae (.of_forall fun x ↦ ?_)
@@ -192,8 +193,9 @@ theorem isContinuityEquation_of_fokkerPlanck (hp0 : ∀ᵐ t, t ∈ Ioo a b → 
             ← lintegral_add_left hm]
           refine lintegral_mono_ae ?_
           filter_upwards [ht htI, hp0t htI] with x hx hp0x
-          rw [Pi.mul_apply, ← Real.eNorm_of_nonneg hp0x, ← eNorm_smul, hx, mul_comm,
-            ← eNorm_smul]
+          have hnorm (v : E) : ENNReal.ofReal (p t x) * ‖v‖ₑ = ‖p t x • v‖ₑ := by
+            rw [eNorm_smul, Real.eNorm_of_nonneg hp0x]
+          rw [Pi.mul_apply, hnorm, hx, mul_comm ‖f t x‖ₑ, hnorm]
           refine eNorm_sub_le.trans ?_
           gcongr
           rw [eNorm_smul]

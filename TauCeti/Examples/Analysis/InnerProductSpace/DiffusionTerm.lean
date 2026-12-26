@@ -5,18 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.RowDivergence
+public import TauCeti.Analysis.InnerProductSpace.DiffusionTerm
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Tactic.Module
 
 /-!
-# Checks of the row divergence and of the second-order part of a diffusion generator
+# Checks of the row divergence and of the contraction with a second derivative
 
 * On the plane, the field `M x y = ⟪e₀, y⟫ x` has row divergence `e₀`: the sum runs over the
   columns `M eⱼ`, each differentiated in its own direction. The transposed contraction
   `∑ⱼ ∂ⱼ Mⱼᵢ`, in which the rows are differentiated, gives `2 e₀`.
-* For `ψ x = x₀ x₁` and the matrix unit `A = e₀ ⊗ e₁`, the second-order part is `1`, although
+* For `ψ x = x₀ x₁` and the matrix unit `A = e₀ ⊗ e₁`, `diffusionTerm A ψ` is `1`, although
   `Δψ = 0`.
 * For the drift `-x` and a constant diffusion matrix `A`, a centred Gaussian solution of the
   Fokker–Planck equation has covariance `Σ` with `Σ' = -2 Σ + (A + Aᵀ) / 2`. The probability-flow
@@ -29,7 +29,7 @@ public section
 open InnerProductSpace
 open scoped Gradient Laplacian RealInnerProductSpace
 
-namespace TauCeti.Examples.RowDivergence
+namespace TauCeti.Examples.DiffusionTerm
 
 /-- The plane. -/
 abbrev Plane : Type := EuclideanSpace ℝ (Fin 2)
@@ -70,7 +70,7 @@ example (x : Plane) (i : Fin 2) :
   fin_cases i <;> norm_num
 
 /-- The derivative of `x ↦ x₀ x₁`. -/
-theorem fderiv_mul_coord (x : Plane) : fderiv ℝ (fun x : Plane ↦ x 0 * x 1) x =
+private theorem fderiv_mul_coord (x : Plane) : fderiv ℝ (fun x : Plane ↦ x 0 * x 1) x =
     x 0 • EuclideanSpace.proj 1 + x 1 • EuclideanSpace.proj 0 := by
   have h (i : Fin 2) :
       HasFDerivAt (fun x : Plane ↦ x i) (EuclideanSpace.proj i : Plane →L[ℝ] ℝ) x :=
@@ -78,7 +78,7 @@ theorem fderiv_mul_coord (x : Plane) : fderiv ℝ (fun x : Plane ↦ x 0 * x 1) 
   exact ((h 0).mul (h 1)).fderiv
 
 /-- The second derivative of `x ↦ x₀ x₁`. -/
-theorem fderiv_fderiv_mul_coord (x v w : Plane) :
+private theorem fderiv_fderiv_mul_coord (x v w : Plane) :
     fderiv ℝ (fderiv ℝ fun x : Plane ↦ x 0 * x 1) x v w = v 0 * w 1 + v 1 * w 0 := by
   let L : Plane →L[ℝ] Plane →L[ℝ] ℝ :=
     (EuclideanSpace.proj 0 : Plane →L[ℝ] ℝ).smulRight (EuclideanSpace.proj 1) +
@@ -90,7 +90,7 @@ theorem fderiv_fderiv_mul_coord (x v w : Plane) :
   rw [h, L.fderiv]
   simp [L]
 
-/-- For `ψ x = x₀ x₁` and the matrix unit `e₀ ⊗ e₁` the second-order part is `1`. -/
+/-- For `ψ x = x₀ x₁` and the matrix unit `e₀ ⊗ e₁`, `diffusionTerm` is `1`. -/
 example (x : Plane) :
     diffusionTerm ((innerSL ℝ (e 1)).smulRight (e 0)) (fun x : Plane ↦ x 0 * x 1) x = 1 := by
   rw [diffusionTerm_eq_sum e, Fin.sum_univ_two, fderiv_fderiv_mul_coord, fderiv_fderiv_mul_coord]
@@ -117,9 +117,9 @@ example {n : Type*} [Fintype n] [DecidableEq n] (A C : Matrix n n ℝ) (hC : C.I
   have h₁ : A * C⁻¹ * C = A := by rw [Matrix.mul_assoc, Matrix.nonsing_inv_mul _ hdet, mul_one]
   have h₂ : C * (A * C⁻¹).transpose = A.transpose := by
     rw [← hC.eq, ← Matrix.transpose_mul, hC.eq, h₁]
-  rw [Matrix.transpose_add, Matrix.transpose_smul, Matrix.transpose_neg, Matrix.transpose_one,
-    add_mul, mul_add, Matrix.smul_mul, Matrix.mul_smul, h₁, h₂,
-    neg_mul, one_mul, mul_neg, mul_one]
+  simp only [Matrix.transpose_add, Matrix.transpose_smul, Matrix.transpose_neg,
+    Matrix.transpose_one, add_mul, mul_add, Matrix.smul_mul, Matrix.mul_smul, h₁, h₂, neg_mul,
+    one_mul, mul_neg, mul_one]
   module
 
-end TauCeti.Examples.RowDivergence
+end TauCeti.Examples.DiffusionTerm
