@@ -44,6 +44,8 @@ the total complex of this bicomplex for the shape `c₁₂.symm`. Its signs are 
 * `HomologicalComplex₂.totalProduct`: the product total complex, with the projections
   `HomologicalComplex₂.πTotalProduct`, the constructor `HomologicalComplex₂.totalProductLift`
   and the extensionality lemma `HomologicalComplex₂.totalProduct.hom_ext`.
+* `HomologicalComplex₂.totalProductIsoUnop`: its comparison with the opposite of the total complex
+  of the bicomplex in `Cᵒᵖ`.
 * `HomologicalComplex₂.totalProduct_d_πTotalProduct`: the components of its differential.
 * `HomologicalComplex₂.totalProductFunctor`: the product total complex as an additive functor.
 * `HomologicalComplex₂.totalProductFlipIso`: the isomorphism between the product total complexes
@@ -132,6 +134,22 @@ degrees do not match. -/
 noncomputable def πTotalProductOrZero (i₁ : I₁) (i₂ : I₂) (i₁₂ : I₁₂) :
     (K.totalProduct c₁₂).X i₁₂ ⟶ (K.X i₁).X i₂ :=
   (((opFunctor C c₁ c₂).obj (op K)).ιTotalOrZero c₁₂.symm i₁ i₂ i₁₂).unop
+
+/-- The product total complex of `K` is canonically isomorphic to the opposite of the total complex
+of the bicomplex in `Cᵒᵖ` with the opposite differentials. -/
+noncomputable def totalProductIsoUnop :
+    K.totalProduct c₁₂ ≅ (((opFunctor C c₁ c₂).obj (op K)).total c₁₂.symm).unop :=
+  Iso.refl _
+
+/-- Under `totalProductIsoUnop`, the opposites of the inclusions of the summands are the projections
+onto the factors. -/
+@[reassoc (attr := simp)]
+lemma totalProductIsoUnop_hom_f_ιTotal_unop (i₁ : I₁) (i₂ : I₂) (i₁₂ : I₁₂)
+    (h : ComplexShape.π c₁.symm c₂.symm c₁₂.symm (i₁, i₂) = i₁₂) :
+    (K.totalProductIsoUnop c₁₂).hom.f i₁₂ ≫
+        (((opFunctor C c₁ c₂).obj (op K)).ιTotal c₁₂.symm i₁ i₂ i₁₂ h).unop =
+      K.πTotalProduct c₁₂ i₁ i₂ i₁₂ h :=
+  Category.id_comp _
 
 lemma πTotalProductOrZero_eq (i₁ : I₁) (i₂ : I₂) (i₁₂ : I₁₂)
     (h : ComplexShape.π c₁.symm c₂.symm c₁₂.symm (i₁, i₂) = i₁₂) :
