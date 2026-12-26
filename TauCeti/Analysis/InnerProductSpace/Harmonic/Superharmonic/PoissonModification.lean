@@ -51,6 +51,8 @@ ball.
 * `TauCeti.IsSuperharmonicOn.poissonModification_mono`: it is monotone in `s`.
 * `TauCeti.poissonModification_neg`: it commutes with negation. Hence the subharmonic versions
   `TauCeti.ESubharmonicOn.le_poissonModification` and `TauCeti.ESubharmonicOn.poissonModification`.
+* `TauCeti.ESubharmonicOn.poissonModification_le_poissonModification`: it preserves `u ≤ s` for
+  `u` subharmonic and `s` superharmonic.
 
 ## References
 
@@ -298,5 +300,32 @@ theorem ESubharmonicOn.poissonModification (hn : n ≠ 0) (hu : ESubharmonicOn u
   have h := (hu.isSuperharmonicOn_neg hfin).poissonModification hn hΩ hsub
   rw [poissonModification_neg] at h
   exact (isSuperharmonicOn_neg_iff.1 h).1
+
+/-- **Poisson modification preserves comparison of a subharmonic and a superharmonic function.**
+If `u` is subharmonic and `s` superharmonic on an open set `Ω` of `ℝⁿ` containing
+`closedBall c R`, `u` is finite somewhere on each connected component of `Ω`, and `u ≤ s` on `Ω`,
+then their Poisson modifications on `ball c R` satisfy the same inequality on `Ω`. -/
+theorem ESubharmonicOn.poissonModification_le_poissonModification (hu : ESubharmonicOn u Ω)
+    (hfin : ∀ x ∈ Ω, ∃ y ∈ connectedComponentIn Ω x, u y ≠ ⊥) (hs : IsSuperharmonicOn s Ω)
+    (hΩ : IsOpen Ω) (hsub : closedBall c R ⊆ Ω) (hus : ∀ x ∈ Ω, u x ≤ s x) :
+    ∀ x ∈ Ω, TauCeti.poissonModification u c R x ≤ TauCeti.poissonModification s c R x := by
+  intro x hx
+  by_cases hxB : x ∈ ball c R
+  · have hR : 0 < R := pos_of_mem_ball hxB
+    have hneg := hu.isSuperharmonicOn_neg hfin
+    have hui : Integrable (fun θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦
+        (u (c + R • (θ : _))).toReal) volume.toSphere := by
+      simpa [EReal.toReal_neg_eq] using
+        (hneg.integrable_toReal_sphere_comp_add_smul_of_isOpen hΩ hR hsub).neg
+    have hsi := hs.integrable_toReal_sphere_comp_add_smul_of_isOpen hΩ hR hsub
+    have hue := hneg.ae_ne_top_sphere_comp_add_smul_of_isOpen hΩ hR hsub
+    have hse := hs.ae_ne_top_sphere_comp_add_smul_of_isOpen hΩ hR hsub
+    rw [poissonModification_of_mem hxB, poissonModification_of_mem hxB, EReal.coe_le_coe_iff]
+    refine rescaledBallPoissonIntegral_mono_ae hui hsi ((hue.and hse).mono fun θ hθ ↦ ?_) hxB
+    have hθΩ := hsub (sphere_subset_closedBall (add_smul_mem_sphere_one hR.le θ.property))
+    refine EReal.toReal_le_toReal (hus _ hθΩ) ?_ hθ.2
+    simpa [EReal.neg_eq_top_iff] using hθ.1
+  · rw [poissonModification_of_notMem hxB, poissonModification_of_notMem hxB]
+    exact hus x hx
 
 end TauCeti
