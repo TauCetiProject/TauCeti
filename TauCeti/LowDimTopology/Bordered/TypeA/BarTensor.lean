@@ -80,6 +80,13 @@ noncomputable def barTensorDifferential :
     (Mm.isUngradedDGRightModule_normalizedBarDifferential ι hd).map_smul
     (inducedDifferential_smul hd hι)
 
+/-- The differential of the bar tensor product as a tensor differential. -/
+theorem barTensorDifferential_def : N.barTensorDifferential Mm hd hι =
+    BalancedTensorProduct.ungradedDifferential
+      (Mm.isUngradedDGRightModule_normalizedBarDifferential ι hd).map_smul
+      (inducedDifferential_smul hd hι) :=
+  (rfl)
+
 /-- The differential of the bar tensor product on pure tensors. -/
 @[simp]
 theorem barTensorDifferential_tmul (x : Mm.NormalizedBarCarrier ι) (ψ : N.inducedModule) :
@@ -107,6 +114,15 @@ noncomputable def typeABoxTensorToBarTensor :
       (Mm.isUngradedDGRightModule_normalizedBarDifferential ι hd) hidem).toLinearMap ∘ₗ
     N.typeABoxTensorMapOfHom hMm (Mm.isStrictlyUnital_normalizedBarResolution hd ι) hι
       (Mm.isStrictlyUnital_normalizedBarSection hd)
+
+/-- The comparison map is the map induced by the section followed by the identification of `B M ⊠ N`
+with `B M ⊗_A (A ⊠ N)`. -/
+theorem typeABoxTensorToBarTensor_def : N.typeABoxTensorToBarTensor hd hidem hι hMm =
+    (N.typeABoxTensorEquivBalancedTensor
+      (Mm.isUngradedDGRightModule_normalizedBarDifferential ι hd) hidem).toLinearMap ∘ₗ
+    N.typeABoxTensorMapOfHom hMm (Mm.isStrictlyUnital_normalizedBarResolution hd ι) hι
+      (Mm.isStrictlyUnital_normalizedBarSection hd) :=
+  (rfl)
 
 /-- The comparison map sends `φ` to `∑ x, (T_s φ) x ⊗ (1 ⊗ x)`, for the section `s`. -/
 theorem typeABoxTensorToBarTensor_apply (φ : N.typeABoxTensor Mm) :

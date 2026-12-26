@@ -249,6 +249,71 @@ theorem mem_characterSummand_zero_iff {x : RootStage σ n ϖ} :
     obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective a
     exact ⟨expand n f, isWeightedHomogeneous_expand n f, by rw [rootMap_mk]⟩
 
+section Component
+
+variable (n) {b : R}
+
+local notation "B" => PolystableBlock R σ
+
+/-- Projection onto character `χ` in block coordinates, linear over the coefficient ring. -/
+noncomputable def characterComponent (b : R) (χ : Character σ n) : B b →ₗ[R] B b := by
+  letI := Classical.typeDecidableEq (Character σ n)
+  let p := homogeneousComponent (characterSummand n b) χ
+  let e := toRootStage (σ := σ) n b
+  exact {
+    toFun := fun x ↦ e.symm (p (e x))
+    map_add' := by intros; rw [map_add, map_add, map_add]
+    map_smul' := fun r x ↦ by
+      have he (z : B b) : e (r • z) = algebraMap R (B (b ^ n)) r • e z := by
+        rw [Algebra.smul_def r z, smul_toRootStage, AlgHom.commutes]
+      rw [RingHom.id_apply, he, map_smul, AddEquiv.symm_apply_eq, he, AddEquiv.apply_symm_apply] }
+
+/-- Each component in block coordinates agrees with the root-stage projection. -/
+@[simp]
+theorem toRootStage_characterComponent [dec : DecidableEq (Character σ n)]
+    (χ : Character σ n) (x : B b) :
+    toRootStage n b (characterComponent n b χ x) =
+      (DirectSum.decompose (characterSummand n b) (toRootStage n b x) χ : RootStage σ n b) := by
+  cases Subsingleton.elim dec (Classical.typeDecidableEq _)
+  simp only [characterComponent, LinearMap.coe_mk, AddHom.coe_mk, AddEquiv.apply_symm_apply,
+    homogeneousComponent_apply]
+
+/-- The projection lands in the specified character summand. -/
+theorem toRootStage_characterComponent_mem (χ : Character σ n) (x : B b) :
+    toRootStage n b (characterComponent n b χ x) ∈ characterSummand n b χ := by
+  classical
+  rw [toRootStage_characterComponent]
+  exact Subtype.property _
+
+/-- Projection fixes elements of the corresponding character summand. -/
+@[simp]
+theorem characterComponent_apply_of_mem {χ : Character σ n} {z : B b}
+    (hz : toRootStage n b z ∈ characterSummand n b χ) : characterComponent n b χ z = z := by
+  classical
+  apply (toRootStage n b).injective
+  rw [toRootStage_characterComponent, DirectSum.decompose_of_mem_same _ hz]
+
+/-- Projections onto distinct characters are orthogonal. -/
+@[simp]
+theorem characterComponent_characterComponent_of_ne {χ ψ : Character σ n} (h : χ ≠ ψ)
+    (z : B b) :
+    characterComponent n b χ (characterComponent n b ψ z) = 0 := by
+  classical
+  apply (toRootStage n b).injective
+  rw [toRootStage_characterComponent, _root_.map_zero,
+    DirectSum.decompose_of_mem_ne _ (toRootStage_characterComponent_mem n ψ z) h.symm]
+
+/-- For a finite character group the character projections sum to the identity. -/
+@[simp]
+theorem sum_characterComponent [Fintype (Character σ n)] (z : B b) :
+    ∑ χ, characterComponent n b χ z = z := by
+  classical
+  apply (toRootStage n b).injective
+  simp only [map_sum, toRootStage_characterComponent]
+  exact DirectSum.sum_decompose_of_support_subset _ _ (Finset.subset_univ _)
+
+end Component
+
 section Trace
 
 variable [NeZero n]

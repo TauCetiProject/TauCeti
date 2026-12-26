@@ -60,6 +60,8 @@ coefficients of `C`.
 * `PowerSeries.coeff_eq_add_sum_antidiagonal_of_mul_one_sub_eq`: the renewal recurrence: if
   `C * (1 - B) = A`, then `cₙ = aₙ + ∑_{i + j = n} cᵢ bⱼ`.
 * `PowerSeries.mk_one_sq`: `(∑ Xⁿ) ^ 2 = ∑ (n + 1) Xⁿ`.
+* `PowerSeries.mk_pow_pow_succ`: `(∑ cⁿ Xⁿ) ^ (m + 1) = ∑ (m + n).choose m cⁿ Xⁿ`, over a
+  commutative ring.
 * `Polynomial.coeff_coe_mul_mk_one_sq_eq_sum_range`: the `a`-th coefficient of `p / (1 - X) ^ 2`
   is `∑ pᵢ (a + 1 - i)₊`.
 * `Polynomial.coeff_coe_mul_mk_one_sq`: the `a`-th coefficient of `p / (1 - X) ^ 2` is
@@ -192,6 +194,14 @@ theorem _root_.PowerSeries.mk_one_sq (R : Type*) [CommRing R] :
   rw [← one_add_one_eq_two, PowerSeries.mk_one_pow_eq_mk_choose_add]
   ext n
   simp [add_comm]
+
+/-- The powers of the geometric series in `c X`: `(∑ cⁿ Xⁿ) ^ (m + 1) = ∑ (m + n).choose m cⁿ Xⁿ`,
+the expansion of `(1 - c X)⁻⁽ᵐ⁺¹⁾`. -/
+theorem _root_.PowerSeries.mk_pow_pow_succ {R : Type*} [CommRing R] (c : R) (m : ℕ) :
+    PowerSeries.mk (c ^ ·) ^ (m + 1) =
+      PowerSeries.mk fun n ↦ ((m + n).choose m : R) * c ^ n := by
+  have h := congrArg (PowerSeries.rescale c) (PowerSeries.mk_one_pow_eq_mk_choose_add R m)
+  simpa [PowerSeries.rescale_mk, mul_comm] using h
 
 open Polynomial in
 /-- The `a`-th coefficient of `p / (1 - X) ^ 2 = p * (∑ Xⁿ) ^ 2` is `∑ pᵢ (a + 1 - i)₊`, the sum
