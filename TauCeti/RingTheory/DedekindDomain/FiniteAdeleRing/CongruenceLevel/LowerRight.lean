@@ -121,7 +121,8 @@ theorem ker_lowerRightZMod :
     (lowerRightZMod N).ker =
       (level1 ℚ (Ideal.span {(N : ℤ)})).subgroupOf (level0 ℚ (Ideal.span {(N : ℤ)})) := by
   rw [← ker_lowerRight]
-  exact MonoidHom.ker_mulEquiv_comp (lowerRight ℚ _) _
+  exact (lowerRight ℚ (Ideal.span {(N : ℤ)})).ker_mulEquiv_comp
+    (Units.mapEquiv (quotientCompletedIdealEquivZMod N).toMulEquiv)
 
 variable {N} in
 /-- The character `lowerRightZMod N` of `K₀(N)` is trivial exactly on `K₁(N)`. -/
