@@ -34,7 +34,7 @@ namespace TauCeti.Examples
 /-! ### The random-phase cosine -/
 
 /-- Each of the two spectral lines of the random-phase cosine has mass `1/2`. -/
-theorem spectralMeasure_randomPhaseCosine_real_singleton {ν : ℝ} (hν : ν ≠ 0) :
+theorem measureReal_spectralMeasure_randomPhaseCosine_singleton {ν : ℝ} (hν : ν ≠ 0) :
     (spectralMeasure (randomPhaseCosine ν)).real {ν} = 1 / 2 := by
   have h : -ν ≠ ν := fun h ↦ hν (by linarith)
   simp [measureReal_def, h]
@@ -55,7 +55,7 @@ theorem tendsto_average_randomPhaseCosine {ν : ℝ} (hν : ν ≠ 0) :
   have hq : 2 * π * ν * (1 / (4 * ν)) = π / 2 := by field_simp; norm_num
   have hq' : 2 * (π : ℂ) * ν * ((1 / (4 * ν) : ℝ) : ℂ) * I = π / 2 * I := by
     rw [← ofReal_ofNat 2, ← ofReal_mul, ← ofReal_mul, ← ofReal_mul, hq]; push_cast; ring
-  rw [spectralMeasure_randomPhaseCosine_real_singleton hν, randomPhaseCosine_apply] at h0 h1
+  rw [measureReal_spectralMeasure_randomPhaseCosine_singleton hν, randomPhaseCosine_apply] at h0 h1
   rw [hq, hq', Complex.exp_pi_div_two_mul_I, Real.cos_pi_div_two, Real.sin_pi_div_two] at h1
   simp only [PiLp.inner_apply, Fin.sum_univ_two, RCLike.inner_apply] at h0 h1
   convert hlim using 2
