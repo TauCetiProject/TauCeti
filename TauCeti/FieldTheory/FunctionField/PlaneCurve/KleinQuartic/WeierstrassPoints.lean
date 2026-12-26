@@ -11,25 +11,23 @@ public import TauCeti.FieldTheory.FunctionField.PlaneCurve.KleinQuartic.Basic
 import Mathlib.Algebra.Polynomial.SpecificDegree
 import Mathlib.Data.Set.Card.Arithmetic
 import Mathlib.RingTheory.Polynomial.RationalRoot
-import TauCeti.FieldTheory.IsAlgClosed.Factor
 import TauCeti.FieldTheory.FunctionField.Differential.Weierstrass.TotalWeight
-import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Degree
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Norm
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
 import TauCeti.FieldTheory.RatFunc.Transcendental
-import TauCeti.RingTheory.Algebraic.Basic
 import TauCeti.RingTheory.Norm.Minpoly
 
 /-!
 # The Weierstrass points of the Klein quartic
 
-Let `F = k(x, y)` be the function field of the Klein quartic, with `x` transcendental over an
-algebraically closed field `k` and `x³ y + y³ + x = 0`. Away from characteristic `7` it has genus
-`3` (`TauCeti.genus_eq_three_of_pow_three_mul_add_pow_three_add_eq_zero`). This file proves that
-every place has Weierstrass weight at most `1` when moreover `2, 3 ≠ 0` in `k`, and deduces that
-in characteristic `0` or at least `5`, other than `7`, exactly `24 = 3³ - 3` places are
-Weierstrass points, each of weight `1`. Classically these are the `24` inflection points of the
-plane quartic.
+Let `F = k(x, y)` be the function field of the Klein quartic, with `x` transcendental over a
+field `k` and `x³ y + y³ + x = 0`. Away from characteristic `7` it has genus `3`
+(`TauCeti.genus_eq_three_of_pow_three_mul_add_pow_three_add_eq_zero`). This file proves that
+every rational place has Weierstrass weight at most `1` when moreover `3 ≠ 0` in `k`, and deduces
+that over an algebraically closed field of characteristic `0` or at least `5`, other than `7`,
+exactly `24 = 3³ - 3` places are Weierstrass points, each of weight `1`. Classically these are the
+`24` inflection points of the plane quartic.
 
 In genus `3`, a rational place has weight at most `1` exactly when `5` is not a gap
 (`TauCeti.Place.weierstrassWeight_le_one_iff_not_isGap_five`). Each place lies on one of the affine
@@ -47,7 +45,7 @@ up to sign, `u³ (m u + n) + (m u + n)³ + u`, and the norm of `α + β u` is `(
 of a norm at a place of `k(u)` bounds the order at each place above it, and neither polynomial has
 a root of multiplicity `4`: for the cube this is a matter of degree, and for the line it is
 `TauCeti.not_X_sub_C_pow_four_dvd_kleinQuartic_line`, a computation with the coefficients which
-reduces to `7 a² = 0`. So the Klein quartic has no hyperflexes.
+reduces to `7 a² = 0` once `3 ≠ 0`. So the Klein quartic has no hyperflexes.
 
 The count then follows from the total weight `g³ - g = 24`
 (`TauCeti.finsum_weierstrassWeight`), which needs the gaps to stay distinct in `k`.
@@ -56,8 +54,8 @@ The count then follows from the total weight `g³ - g = 24`
 
 * `TauCeti.not_X_sub_C_pow_four_dvd_kleinQuartic_line`: no line `y = m x + n` meets the affine
   Klein quartic in a single point with multiplicity four.
-* `TauCeti.Place.weierstrassWeight_le_one_of_pow_three_mul_add_pow_three_add_eq_zero`: every place
-  of the Klein quartic has Weierstrass weight at most `1`.
+* `TauCeti.Place.weierstrassWeight_le_one_of_pow_three_mul_add_pow_three_add_eq_zero`: every
+  rational place of the Klein quartic has Weierstrass weight at most `1`.
 * `TauCeti.Place.ncard_setOf_weierstrassWeight_ne_zero_of_pow_three_mul_add_pow_three_add_eq_zero`:
   **the Klein quartic has `24` Weierstrass points**.
 
@@ -100,11 +98,11 @@ private theorem X_sub_C_pow_four_mul_C_eq (a c : k) :
   simp only [C_mul, C_pow, C_neg, C_ofNat]
   ring
 
-/-- **No line meets the Klein quartic in a single point with multiplicity four**: away from
-characteristics `2`, `3` and `7`, the restriction `x³ (m x + n) + (m x + n)³ + x` of the affine
-Klein quartic to a line `y = m x + n` is not divisible by `(x - a)⁴`. -/
-theorem not_X_sub_C_pow_four_dvd_kleinQuartic_line (h2 : (2 : k) ≠ 0) (h3 : (3 : k) ≠ 0)
-    (h7 : (7 : k) ≠ 0) (m n a : k) :
+/-- **No line `y = m x + n` meets the affine Klein quartic in a single point with multiplicity
+four**: away from characteristics `3` and `7`, the restriction `x³ (m x + n) + (m x + n)³ + x` of
+the affine Klein quartic to a line `y = m x + n` is not divisible by `(x - a)⁴`. -/
+theorem not_X_sub_C_pow_four_dvd_kleinQuartic_line (h3 : (3 : k) ≠ 0) (h7 : (7 : k) ≠ 0)
+    (m n a : k) :
     ¬ (X - C a) ^ 4 ∣ (X ^ 3 * (C m * X + C n) + (C m * X + C n) ^ 3 + X : k[X]) := by
   rintro ⟨q, hq⟩
   -- The quotient is a constant, by degrees.
@@ -138,6 +136,10 @@ theorem not_X_sub_C_pow_four_dvd_kleinQuartic_line (h2 : (2 : k) ≠ 0) (h3 : (3
   have hcn : c * n = 2 * a ^ 2 := by
     have h : (3 * c) * (c * n - 2 * a ^ 2) = 0 := by linear_combination e2
     linear_combination (mul_eq_zero.mp h).resolve_left (mul_ne_zero h3 hc)
+  rcases eq_or_ne (2 : k) 0 with h2 | h2
+  · -- In characteristic `2`, `n = 0` and the coefficient of `x` reads `1 = 0`.
+    obtain rfl : n = 0 := by simpa [hc, h2] using hcn
+    exact one_ne_zero (by linear_combination e1 - (2 * a ^ 3 * c : k) * h2)
   rcases eq_or_ne a 0 with rfl | ha
   · obtain rfl : n = 0 := by simpa [hc] using hcn
     norm_num at e1
@@ -191,21 +193,13 @@ variable {k : Type*} [Field k] {F : Type*} [Field F] [Algebra k F]
 /-- On the affine Klein quartic `x³ y + y³ + x = 0`, `y` is regular wherever `x` is. -/
 private theorem ord_nonneg_of_pow_three_mul_add_pow_three_add_eq_zero {x y : F}
     (h : x ^ 3 * y + y ^ 3 + x = 0) (P : Place k F) (hx : 0 ≤ P.ord x) : 0 ≤ P.ord y := by
-  by_contra! hy
-  have hy0 : y ≠ 0 := by
-    rintro rfl
-    simp at hy
-  have hsum : x ^ 3 * y + x ≠ 0 := by
-    rw [show x ^ 3 * y + x = -y ^ 3 by linear_combination h]
-    exact neg_ne_zero.mpr (pow_ne_zero 3 hy0)
-  -- `ord (y³) = 3 ord y`, while `ord (x³ y + x) ≥ min (ord y) 0 = ord y`.
-  have hmin := P.min_ord_le_ord_add hsum
-  rw [show x ^ 3 * y + x = -y ^ 3 by linear_combination h, P.ord_neg, P.ord_pow] at hmin
-  rcases eq_or_ne x 0 with rfl | hx0
-  · simp at hmin
-    omega
-  rw [P.ord_mul (pow_ne_zero 3 hx0) hy0, P.ord_pow] at hmin
-  omega
+  rw [← P.mem_integers_iff_ord_nonneg] at hx ⊢
+  -- `y` is a root of the monic `Y³ + x³ Y + x` over the valuation ring.
+  refine P.mem_integers_of_isIntegral (R := P.integers) (fun r ↦ r.property)
+    ⟨X ^ 3 + C (⟨x, hx⟩ ^ 3) * X + C ⟨x, hx⟩, by monicity!, ?_⟩
+  simp only [eval₂_add, eval₂_mul, eval₂_pow, eval₂_C, eval₂_X, map_pow,
+    ValuationSubring.algebraMap_apply]
+  linear_combination h
 
 /-- On the affine Klein quartic, every `α + β x + γ y` is regular wherever `x` is. -/
 private theorem ord_smul_add_smul_add_smul_nonneg {x y : F} (h : x ^ 3 * y + y ^ 3 + x = 0)
@@ -216,42 +210,6 @@ private theorem ord_smul_add_smul_add_smul_nonneg {x y : F} (h : x ^ 3 * y + y ^
   rw [← P.mem_integers_iff_ord_nonneg] at hx hy ⊢
   simp only [Algebra.smul_def, mul_one]
   exact add_mem (add_mem (hc α) (mul_mem (hc β) hx)) (mul_mem (hc γ) hy)
-
-/-- A place of `k(X)` at which `X` is regular is the place of some `X - a`, when `k` is
-algebraically closed. -/
-private theorem exists_eq_adicOfIrreducible_of_ord_X_nonneg [IsAlgClosed k]
-    {P : Place k (RatFunc k)} (hP : 0 ≤ P.ord RatFunc.X) :
-    ∃ a : k, P = adicOfIrreducible (irreducible_X_sub_C a) := by
-  refine (eq_infty_or_exists_eq_adicOfIrreducible_X_sub_C
-    (degree_eq_one_of_isAlgClosed_of_isFunctionField _ (IsFunctionField.ratFunc k))).resolve_left
-    fun hinf ↦ ?_
-  rw [hinf, ord_infty, RatFunc.intDegree_X] at hP
-  omega
-
-variable [Algebra (RatFunc k) F] [IsScalarTower k (RatFunc k) F] [FiniteDimensional (RatFunc k) F]
-
-/-- The order of `z` at `P` is at most the order of its norm to `k(X)` at the place below, when
-`z` is regular at every place over that place. -/
-private theorem ord_le_ord_norm (P : Place k F) {z : F}
-    (hz : ∀ Q : Place k F, Q.restrict k (RatFunc k) = P.restrict k (RatFunc k) → 0 ≤ Q.ord z) :
-    P.ord z ≤ (P.restrict k (RatFunc k)).ord (Algebra.norm (RatFunc k) z) := by
-  set s := (finite_setOf_restrict_eq k (RatFunc k) (P.restrict k (RatFunc k)) :
-    {Q : Place k F | Q.restrict k (RatFunc k) = P.restrict k (RatFunc k)}.Finite).toFinset
-  have hs : ∀ Q : Place k F, Q ∈ s ↔ Q.restrict k (RatFunc k) = P.restrict k (RatFunc k) :=
-    fun Q ↦ by simp [s]
-  rw [ord_norm_of_isFunctionField (IsFunctionField.ratFunc k) _ hs z]
-  have hf : (1 : ℤ) ≤ relativeDegree k (RatFunc k) P := by
-    exact_mod_cast one_le_relativeDegree k (RatFunc k) P
-  refine le_trans ?_ (Finset.single_le_sum (fun Q hQ ↦
-    mul_nonneg (Nat.cast_nonneg _) (hz Q ((hs Q).mp hQ))) ((hs P).mpr rfl))
-  nlinarith [hz P rfl]
-
-/-- If `X` acts as `u`, then `u` is regular at `P` exactly when `X` is regular at the place
-below `P`. -/
-private theorem ord_restrict_X_nonneg_iff {u : F} (hX : algebraMap (RatFunc k) F RatFunc.X = u)
-    (P : Place k F) : 0 ≤ (P.restrict k (RatFunc k)).ord RatFunc.X ↔ 0 ≤ P.ord u := by
-  rw [← hX, ord_algebraMap_restrict k (RatFunc k) P]
-  exact (mul_nonneg_iff_of_pos_left (by exact_mod_cast ramificationIdx_pos (RatFunc k) P)).symm
 
 end Place
 
@@ -296,20 +254,6 @@ private theorem norm_sub_algebraMap_of_pow_three_mul_add_pow_three_add_eq_zero
   simp only [eval_add, eval_mul, eval_pow, eval_X, eval_C, zero_add]
   ring
 
-omit [Algebra (RatFunc k) F] in
-/-- `k(u, v)` with `u` transcendental and `u³ v + v³ + u = 0` is an algebraic function field. -/
-private theorem isFunctionField_of_pow_three_mul_add_pow_three_add_eq_zero [Algebra k F]
-    (hu : Transcendental k u) (hgen : k⟮u, v⟯ = ⊤) (h : u ^ 3 * v + v ^ 3 + u = 0) :
-    IsFunctionField k F := by
-  let _ := ratFuncAlgebraOfTranscendental hu
-  have := isScalarTower_ratFuncAlgebraOfTranscendental hu
-  have : FiniteDimensional (RatFunc k) F := Module.finite_of_finrank_pos (by
-    rw [finrank_eq_three_of_pow_three_mul_add_pow_three_add_eq_zero
-      (algebraMap_ratFuncAlgebraOfTranscendental_X hu)
-      (adjoin_eq_top_ratFunc_of_adjoin_pair_eq_top hu (by rwa [Set.pair_comm])) h]
-    omega)
-  exact (IsFunctionField.ratFunc k).finite_extension
-
 end Norm
 
 namespace Place
@@ -317,31 +261,32 @@ namespace Place
 variable {k : Type*} [Field k] {F : Type*} [Field F] [Algebra k F]
 
 /-- **No element of `L(H)` vanishes to order four on the Klein quartic**: let `X` act on `F` as
-`u`, with `v` generating `F` over `k(X)` and `u³ v + v³ + u = 0`. At a place where `u` is regular,
-no nonzero `α + β u + γ v` has order at least `4`. The norm of such an element to `k(X)` is,
-up to a constant, either a polynomial of degree at most `3` in `X` or the restriction of the
-affine Klein quartic to a line, and by
-`TauCeti.not_X_sub_C_pow_four_dvd_kleinQuartic_line` neither has a root of multiplicity four. -/
-private theorem ord_lt_four_of_pow_three_mul_add_pow_three_add_eq_zero [IsAlgClosed k]
-    [Algebra (RatFunc k) F] [IsScalarTower k (RatFunc k) F] (h2 : (2 : k) ≠ 0)
-    (h3 : (3 : k) ≠ 0) (h7 : (7 : k) ≠ 0) {u v : F}
+`u`, with `v` generating `F` over `k(X)` and `u³ v + v³ + u = 0`. At a rational place where `u`
+is regular, no nonzero `α + β u + γ v` has order at least `4`. -/
+private theorem ord_lt_four_of_pow_three_mul_add_pow_three_add_eq_zero
+    [Algebra (RatFunc k) F] [IsScalarTower k (RatFunc k) F] (h3 : (3 : k) ≠ 0)
+    (h7 : (7 : k) ≠ 0) {u v : F}
     (hX : algebraMap (RatFunc k) F RatFunc.X = u) (hgen : (RatFunc k)⟮v⟯ = ⊤)
-    (h : u ^ 3 * v + v ^ 3 + u = 0) {P : Place k F} (hu : 0 ≤ P.ord u) {α β γ : k}
-    (hf : α • (1 : F) + β • u + γ • v ≠ 0) : P.ord (α • (1 : F) + β • u + γ • v) < 4 := by
+    (h : u ^ 3 * v + v ^ 3 + u = 0) {P : Place k F} (hP : P.degree = 1) (hu : 0 ≤ P.ord u)
+    {α β γ : k} (hf : α • (1 : F) + β • u + γ • v ≠ 0) :
+    P.ord (α • (1 : F) + β • u + γ • v) < 4 := by
   have hfin := finrank_eq_three_of_pow_three_mul_add_pow_three_add_eq_zero hX hgen h
   have : FiniteDimensional (RatFunc k) F := Module.finite_of_finrank_pos (by omega)
   set f := α • (1 : F) + β • u + γ • v with hfdef
-  -- The place below `P` is the place of some `X - a`, and `f` is regular over it.
-  have hX₀ := (ord_restrict_X_nonneg_iff hX P).mpr hu
-  obtain ⟨a, ha⟩ := exists_eq_adicOfIrreducible_of_ord_X_nonneg hX₀
+  -- The rational place below `P` is the place of some `X - a`, and `f` is regular over it.
+  have hX₀ := (ord_algebraMap_nonneg_iff k (RatFunc k) P RatFunc.X).mp (by rwa [hX])
+  obtain ⟨a, ha⟩ := exists_eq_adicOfIrreducible_X_sub_C_of_X_mem_integers
+    (Nat.eq_one_of_mul_eq_one_right
+      ((degree_eq_degree_restrict_mul_relativeDegree k (RatFunc k) P).symm.trans hP))
+    ((P.restrict k (RatFunc k)).mem_integers_iff_ord_nonneg.mpr hX₀)
   have hreg : ∀ Q : Place k F, Q.restrict k (RatFunc k) = P.restrict k (RatFunc k) →
-      0 ≤ Q.ord f := fun Q hQ ↦
-    ord_smul_add_smul_add_smul_nonneg h Q ((ord_restrict_X_nonneg_iff hX Q).mp (hQ ▸ hX₀)) α β γ
+      0 ≤ Q.ord f := fun Q hQ ↦ ord_smul_add_smul_add_smul_nonneg h Q
+    (by rw [← hX, ord_algebraMap_nonneg_iff k (RatFunc k) Q, hQ]; exact hX₀) α β γ
   -- It suffices to write the norm of `f` as a polynomial without a root of multiplicity four.
   suffices ∃ ψ : k[X], Algebra.norm (RatFunc k) f = algebraMap k[X] (RatFunc k) ψ ∧
       ¬ (X - C a) ^ 4 ∣ ψ by
     obtain ⟨ψ, hN, hψ⟩ := this
-    have hle := ord_le_ord_norm P hreg
+    have hle := ord_le_ord_norm_of_isFunctionField (IsFunctionField.ratFunc k) P hreg
     rw [hN, ha, ord_adicOfIrreducible_algebraMap] at hle
     by_contra! h4
     exact hψ (pow_dvd_of_le_multiplicity (by omega))
@@ -351,11 +296,9 @@ private theorem ord_lt_four_of_pow_three_mul_add_pow_three_add_eq_zero [IsAlgClo
   · -- If `γ = 0`, then `f` lies in `k(X)` and its norm is its cube.
     have hfX : f = algebraMap (RatFunc k) F (algebraMap k[X] (RatFunc k) (C β * X + C α)) := by
       simp [hfdef, Algebra.smul_def, halg, RatFunc.algebraMap_X, ← hX, add_comm]
-    refine ⟨(C β * X + C α) ^ 3, by rw [hfX, Algebra.norm_algebraMap, hfin, map_pow], ?_⟩
-    have hψ0 : (C β * X + C α : k[X]) ^ 3 ≠ 0 := by
-      refine pow_ne_zero 3 fun h0 ↦ hf ?_
-      rw [hfX, h0, map_zero, map_zero]
-    intro hd
+    refine ⟨(C β * X + C α) ^ 3, by rw [hfX, Algebra.norm_algebraMap, hfin, map_pow], fun hd ↦ ?_⟩
+    have hψ0 : (C β * X + C α : k[X]) ^ 3 ≠ 0 :=
+      pow_ne_zero 3 fun h0 ↦ hf (by rw [hfX, h0, map_zero, map_zero])
     have hdeg := natDegree_le_of_dvd hd hψ0
     have : ((C β * X + C α : k[X]) ^ 3).natDegree ≤ 3 := by compute_degree
     rw [natDegree_pow, natDegree_X_sub_C] at hdeg
@@ -376,7 +319,7 @@ private theorem ord_lt_four_of_pow_three_mul_add_pow_three_add_eq_zero [IsAlgClo
       simp only [c, map_add, map_mul, map_neg, map_pow, RatFunc.algebraMap_C, RatFunc.algebraMap_X]
       ring
     · rw [(((isUnit_C.mpr (Ne.isUnit hγ)).pow 3).neg).dvd_mul_left]
-      exact not_X_sub_C_pow_four_dvd_kleinQuartic_line h2 h3 h7 m n a
+      exact not_X_sub_C_pow_four_dvd_kleinQuartic_line h3 h7 m n a
 
 /-- The monomials `u ^ i v ^ j` with `i + j ≤ 1` are `1`, `u` and `v`. -/
 private theorem span_pow_mul_pow_add_three_le_four_le (u v : F) :
@@ -390,14 +333,15 @@ private theorem span_pow_mul_pow_add_three_le_four_le (u v : F) :
   all_goals exact Submodule.subset_span (by simp)
 
 /-- **Five is not a gap on an affine chart of the Klein quartic**: let `F / k` be generated by a
-transcendental `u` and an element `v` with `u³ v + v³ + u = 0`. At a place where `u` is regular,
-`5` is not a gap. The divisor `H = (u)_∞ ⊔ (v)_∞` of the line at infinity is canonical, with
-`L(H)` spanned by `1, u, v`, and since `H` vanishes at `P`, the space `L(H - 4P)` is zero by
-`ord_lt_four_of_pow_three_mul_add_pow_three_add_eq_zero`. -/
+transcendental `u` and an element `v` with `u³ v + v³ + u = 0`. At a rational place where `u` is
+regular, `5` is not a gap. The divisor `H = (u)_∞ ⊔ (v)_∞` of the line at infinity is canonical,
+with `L(H)` spanned by `1, u, v`, and it vanishes at `P`. So a gap `5` would be the order of a
+nonzero `α + β u + γ v` at `P` plus one, which
+`ord_lt_four_of_pow_three_mul_add_pow_three_add_eq_zero` rules out. -/
 private theorem not_isGap_five_of_ord_nonneg_of_pow_three_mul_add_pow_three_add_eq_zero
-    [IsAlgClosed k] (h2 : (2 : k) ≠ 0) (h3 : (3 : k) ≠ 0) (h7 : (7 : k) ≠ 0) {u v : F}
+    (h3 : (3 : k) ≠ 0) (h7 : (7 : k) ≠ 0) {u v : F}
     (hu : Transcendental k u) (hgen : k⟮u, v⟯ = ⊤) (h : u ^ 3 * v + v ^ 3 + u = 0)
-    {P : Place k F} (hPu : 0 ≤ P.ord u) : ¬ P.IsGap 5 := by
+    {P : Place k F} (hP : P.degree = 1) (hPu : 0 ≤ P.ord u) : ¬ P.IsGap 5 := by
   let _ := ratFuncAlgebraOfTranscendental hu
   have := isScalarTower_ratFuncAlgebraOfTranscendental hu
   have hX := algebraMap_ratFuncAlgebraOfTranscendental_X hu
@@ -422,47 +366,31 @@ private theorem not_isGap_five_of_ord_nonneg_of_pow_three_mul_add_pow_three_add_
     Divisor.poles hF (Units.mk0 v hv0))
   have hWP : W.coeff P = 0 := by
     have hPv := ord_nonneg_of_pow_three_mul_add_pow_three_add_eq_zero h P hPu
-    rw [WeilDivisor.coeff_zsmul, WeilDivisor.coeff_eq_apply,
-      Finsupp.sup_apply, ← WeilDivisor.coeff_eq_apply,
-      ← WeilDivisor.coeff_eq_apply, Divisor.coeff_poles, Divisor.coeff_poles,
-      Units.val_mk0, Units.val_mk0]
+    rw [WeilDivisor.coeff_zsmul, WeilDivisor.coeff_sup, Divisor.coeff_poles,
+      Divisor.coeff_poles, Units.val_mk0, Units.val_mk0]
     omega
-  rw [isGap_iff_dim_sub_lt hF hW (P.degree_eq_one_of_isAlgClosed_of_isFunctionField hF),
-    not_lt]
-  refine le_of_eq_of_le ?_ (Nat.zero_le _)
-  suffices hbot : riemannRochSpace
-      (W - ((5 - 1 : ℕ) : ℤ) • WeilDivisor.ofPoint P) = ⊥ by
-    rw [Divisor.dim_def, hbot, finrank_bot]
-  -- A nonzero `f ∈ L(H - 4P)` is some `α + β u + γ v` of order at least `4` at `P`.
-  refine eq_bot_iff.mpr fun f hf ↦ ?_
-  rw [Submodule.mem_bot]
-  by_contra hf0
-  have hfW : f ∈ riemannRochSpace W := riemannRochSpace_mono (sub_le_self _ (zsmul_nonneg
-    (WeilDivisor.ofPoint_nonneg P) (by omega))) hf
+  -- A gap `5` gives a nonzero `f = α + β u + γ v ∈ L(H)` of order `4` at `P`.
+  rw [isGap_iff_exists_mem_riemannRochSpace_ord_eq hF hW hP]
+  rintro ⟨f, hfW, hf0, hord⟩
   obtain ⟨α, w, hw, rfl⟩ := Submodule.mem_span_insert.mp
     (span_pow_mul_pow_add_three_le_four_le u v (hspan ▸ hfW))
   obtain ⟨β, γ, rfl⟩ := Submodule.mem_span_pair.mp hw
-  have hord := (mem_riemannRochSpace_iff_neg_le_ord hf0).mp hf P
-  rw [WeilDivisor.coeff_sub, hWP, WeilDivisor.coeff_zsmul,
-    WeilDivisor.coeff_ofPoint_self, ← add_assoc] at hord
-  have hlt := ord_lt_four_of_pow_three_mul_add_pow_three_add_eq_zero h2 h3 h7 hX hgenK h hPu
+  rw [hWP, ← add_assoc] at hord
+  have hlt := ord_lt_four_of_pow_three_mul_add_pow_three_add_eq_zero h3 h7 hX hgenK h hP hPu
     (α := α) (β := β) (γ := γ) (by rwa [← add_assoc] at hf0)
   omega
 
-/-- Over an algebraically closed field, an algebraic element is a constant. -/
-private theorem exists_algebraMap_eq_of_isAlgebraic [IsAlgClosed k] {z : F}
-    (hz : IsAlgebraic k z) : ∃ c : k, algebraMap k F c = z :=
-  IsAlgClosed.isIntegral_iff_mem_range.mp hz.isIntegral
-
 /-- **Five is not a gap on the Klein quartic**: let `F / k` be generated by a transcendental `x`
-and an element `y` with `x³ y + y³ + x = 0`, over an algebraically closed field `k` in which
-`2`, `3` and `7` are nonzero. Then `5` is a pole number at every place. Each place lies in one of
-the affine charts `(x, y)`, `(y / x, 1 / x)` and `(1 / y, x / y)` with regular first coordinate,
-all three of which satisfy the same equation by the cyclic symmetry of the Klein quartic. -/
-private theorem not_isGap_five_of_pow_three_mul_add_pow_three_add_eq_zero [IsAlgClosed k]
-    (h2 : (2 : k) ≠ 0) (h3 : (3 : k) ≠ 0) (h7 : (7 : k) ≠ 0) {x y : F}
+and an element `y` with `x³ y + y³ + x = 0`, over a field `k` in which `3` and `7` are nonzero.
+Then `5` is a pole number at every rational place. Each place lies in one of the affine charts
+`(x, y)`, `(y / x, 1 / x)` and `(1 / y, x / y)` with regular first coordinate, all three of which
+satisfy the same equation by the cyclic symmetry of the Klein quartic. -/
+private theorem not_isGap_five_of_pow_three_mul_add_pow_three_add_eq_zero
+    (h3 : (3 : k) ≠ 0) (h7 : (7 : k) ≠ 0) {x y : F}
     (hx : Transcendental k x) (hgen : k⟮x, y⟯ = ⊤) (h : x ^ 3 * y + y ^ 3 + x = 0)
-    (P : Place k F) : ¬ P.IsGap 5 := by
+    {P : Place k F} (hP : P.degree = 1) : ¬ P.IsGap 5 := by
+  -- `k` is the exact constant field, so an element algebraic over `k` is a constant.
+  have := isIntegrallyClosedIn_of_pow_three_mul_add_pow_three_add_eq_zero h7 hx hgen h
   have hx0 := hx.ne_zero
   have hy0 : y ≠ 0 := by
     rintro rfl
@@ -478,16 +406,16 @@ private theorem not_isGap_five_of_pow_three_mul_add_pow_three_add_eq_zero [IsAlg
   have hu : ∀ u v : F, u ∈ k⟮u, v⟯ ∧ v ∈ k⟮u, v⟯ := fun u v ↦
     ⟨IntermediateField.subset_adjoin k _ (by simp), IntermediateField.subset_adjoin k _ (by simp)⟩
   rcases le_or_gt 0 (P.ord x) with hPx | hPx
-  · exact not_isGap_five_of_ord_nonneg_of_pow_three_mul_add_pow_three_add_eq_zero h2 h3 h7 hx hgen
-      h hPx
+  · exact not_isGap_five_of_ord_nonneg_of_pow_three_mul_add_pow_three_add_eq_zero h3 h7 hx hgen
+      h hP hPx
   rcases le_or_gt (P.ord x) (P.ord y) with hPy | hPy
   · -- The chart `(y / x, 1 / x)`.
     have hxm : x ∈ k⟮y / x, 1 / x⟯ := by simpa using inv_mem (hu (y / x) (1 / x)).2
     refine not_isGap_five_of_ord_nonneg_of_pow_three_mul_add_pow_three_add_eq_zero
-      (u := y / x) (v := 1 / x) h2 h3 h7 (fun hyx ↦ ?_) (hgen' _ _ hxm ?_)
-      (by field_simp; linear_combination h)
+      (u := y / x) (v := 1 / x) h3 h7 (fun hyx ↦ ?_) (hgen' _ _ hxm ?_)
+      (by field_simp; linear_combination h) hP
       (by rw [P.ord_div hy0 hx0]; omega)
-    · obtain ⟨c, hc⟩ := exists_algebraMap_eq_of_isAlgebraic hyx
+    · obtain ⟨c, hc⟩ := IsIntegrallyClosedIn.isIntegral_iff.mp hyx.isIntegral
       refine hcoeff (C c * X ^ 3 + C (c ^ 3) * X ^ 2 + 1) (Or.inl (by simp)) ?_
       have hy : y = algebraMap k F c * x := by rw [hc, div_mul_cancel₀ y hx0]
       have hx3 : x * (algebraMap k F c * x ^ 3 + algebraMap k F c ^ 3 * x ^ 2 + 1) = 0 := by
@@ -498,11 +426,11 @@ private theorem not_isGap_five_of_pow_three_mul_add_pow_three_add_eq_zero [IsAlg
   · -- The chart `(1 / y, x / y)`.
     have hym : y ∈ k⟮1 / y, x / y⟯ := by simpa using inv_mem (hu (1 / y) (x / y)).1
     refine not_isGap_five_of_ord_nonneg_of_pow_three_mul_add_pow_three_add_eq_zero
-      (u := 1 / y) (v := x / y) h2 h3 h7 (fun hy ↦ ?_) (hgen' _ _ ?_ hym)
-      (by field_simp; linear_combination h)
+      (u := 1 / y) (v := x / y) h3 h7 (fun hy ↦ ?_) (hgen' _ _ ?_ hym)
+      (by field_simp; linear_combination h) hP
       (by rw [one_div, P.ord_inv]; omega)
-    · obtain ⟨c, hc⟩ := exists_algebraMap_eq_of_isAlgebraic
-        (IsAlgebraic.inv_iff.mp (by simpa only [one_div] using hy))
+    · obtain ⟨c, hc⟩ := IsIntegrallyClosedIn.isIntegral_iff.mp
+        (IsAlgebraic.inv_iff.mp (by simpa only [one_div] using hy)).isIntegral
       refine hcoeff (C c * X ^ 3 + X + C (c ^ 3)) (Or.inr ?_) ?_
       · rw [coeff_add, coeff_add, coeff_C_mul, coeff_X_pow, coeff_X_one, coeff_C]
         norm_num
@@ -512,18 +440,17 @@ private theorem not_isGap_five_of_pow_three_mul_add_pow_three_add_eq_zero [IsAlg
     · simpa [div_mul_cancel₀ x hy0] using mul_mem (hu (1 / y) (x / y)).2 hym
 
 /-- **The Klein quartic has no Weierstrass points of weight more than one**: let `F / k` be
-generated by a transcendental `x` and an element `y` with `x³ y + y³ + x = 0`, over an
-algebraically closed field `k` in which `2`, `3` and `7` are nonzero. Then every place of `F` has
-Weierstrass weight at most `1`: its gaps are `1, 2, 3` or `1, 2, 4`. -/
-theorem weierstrassWeight_le_one_of_pow_three_mul_add_pow_three_add_eq_zero [IsAlgClosed k]
-    (h2 : (2 : k) ≠ 0) (h3 : (3 : k) ≠ 0) (h7 : (7 : k) ≠ 0) {x y : F}
+generated by a transcendental `x` and an element `y` with `x³ y + y³ + x = 0`, over a field `k`
+in which `3` and `7` are nonzero. Then every rational place of `F` has Weierstrass weight at most
+`1`: its gaps are `1, 2, 3` or `1, 2, 4`. -/
+theorem weierstrassWeight_le_one_of_pow_three_mul_add_pow_three_add_eq_zero
+    (h3 : (3 : k) ≠ 0) (h7 : (7 : k) ≠ 0) {x y : F}
     (hx : Transcendental k x) (hgen : k⟮x, y⟯ = ⊤) (h : x ^ 3 * y + y ^ 3 + x = 0)
-    (P : Place k F) : P.weierstrassWeight ≤ 1 := by
-  have hF := isFunctionField_of_pow_three_mul_add_pow_three_add_eq_zero hx hgen h
-  exact (weierstrassWeight_le_one_iff_not_isGap_five hF
-    (genus_eq_three_of_pow_three_mul_add_pow_three_add_eq_zero h7 hx hgen h)
-    (P.degree_eq_one_of_isAlgClosed_of_isFunctionField hF)).mpr
-    (not_isGap_five_of_pow_three_mul_add_pow_three_add_eq_zero h2 h3 h7 hx hgen h P)
+    {P : Place k F} (hP : P.degree = 1) : P.weierstrassWeight ≤ 1 :=
+  (weierstrassWeight_le_one_iff_not_isGap_five
+    (isFunctionField_of_pow_three_mul_add_pow_three_add_eq_zero hx hgen h)
+    (genus_eq_three_of_pow_three_mul_add_pow_three_add_eq_zero h7 hx hgen h) hP).mpr
+    (not_isGap_five_of_pow_three_mul_add_pow_three_add_eq_zero h3 h7 hx hgen h hP)
 
 /-- **The Klein quartic has `24` Weierstrass points**: let `F / k` be generated by a
 transcendental `x` and an element `y` with `x³ y + y³ + x = 0`, over an algebraically closed
@@ -538,7 +465,7 @@ theorem ncard_setOf_weierstrassWeight_ne_zero_of_pow_three_mul_add_pow_three_add
   have hF := isFunctionField_of_pow_three_mul_add_pow_three_add_eq_zero hx hgen h
   have hex := isIntegrallyClosedIn_of_pow_three_mul_add_pow_three_add_eq_zero h7 hx hgen h
   have hg := genus_eq_three_of_pow_three_mul_add_pow_three_add_eq_zero h7 hx hgen h
-  -- Neither `2` nor `3` vanishes in `k`.
+  -- In particular `3` does not vanish in `k`, and every place is rational.
   have hn : ∀ n : ℕ, 0 < n → n < 5 → (n : k) ≠ 0 := fun n hn0 hn5 hn ↦ by
     have hdvd := (CharP.cast_eq_zero_iff k (ringChar k) n).mp hn
     rcases hk with hk | hk
@@ -546,9 +473,10 @@ theorem ncard_setOf_weierstrassWeight_ne_zero_of_pow_three_mul_add_pow_three_add
       omega
     · have := Nat.le_of_dvd hn0 hdvd
       omega
-  have hw := weierstrassWeight_le_one_of_pow_three_mul_add_pow_three_add_eq_zero
-    (by exact_mod_cast hn 2 (by norm_num) (by norm_num))
-    (by exact_mod_cast hn 3 (by norm_num) (by norm_num)) h7 hx hgen h
+  have hw : ∀ P : Place k F, P.weierstrassWeight ≤ 1 := fun P ↦
+    weierstrassWeight_le_one_of_pow_three_mul_add_pow_three_add_eq_zero
+      (by exact_mod_cast hn 3 (by norm_num) (by norm_num)) h7 hx hgen h
+      (P.degree_eq_one_of_isAlgClosed_of_isFunctionField hF)
   have hsum := finsum_weierstrassWeight hF hex fun P ↦
     P.natCast_injOn_weierstrassGaps (by rw [hg]; omega)
   rw [hg] at hsum
