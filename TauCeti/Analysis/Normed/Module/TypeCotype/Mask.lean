@@ -69,8 +69,8 @@ multipliers, for both mask classes:
 
 * `TauCeti.TypeCotype.maskConst_le_sq_mul_of_momentBounds`: for a unimodular probability law,
   single-sum moment multipliers `K` and `L` in the two directions give the factor `(K * L)²`;
-* `TauCeti.TypeCotype.maskConst_lt_top_iff_of_momentBounds`: finiteness of either mask constant is
-  then the same at both moments.
+* `TauCeti.TypeCotype.maskConst_lt_top_iff_of_momentBounds`: for every probability law with such
+  multipliers, finiteness of either mask constant is the same at both moments.
 
 Real signs use Kahane's multipliers; uniform complex phases use the complex Kahane estimate
 through moment one. Moments below one are included, and no completeness assumption is needed.
@@ -453,25 +453,26 @@ end Bochner
 section MomentChange
 
 variable {𝕜 E : Type*} [NormedField 𝕜] [MeasurableSpace 𝕜] [SeminormedAddCommGroup E]
-  [NormedSpace 𝕜 E] {ν : Measure 𝕜} {M : Mask} {p q A B : ℝ≥0∞}
+  [NormedSpace 𝕜 E] {μ ν : Measure 𝕜} {M : Mask} {p q A B : ℝ≥0∞}
 
-/-- For every coefficient law, comparisons of double random norms in both directions transport
-either mask constant with the product of the two comparison multipliers. The multiplier `A` may be
-infinite. The multiplier `B` may not, since a law can have infinite double norms at `p` only. -/
+/-- For any two coefficient laws `μ` and `ν`, each with its own moment, comparisons of double
+random norms in both directions transport either mask constant with the product of the two
+comparison multipliers. The multiplier `A` may be infinite. The multiplier `B` may not, since the
+double norms of `ν` at `p` can be infinite while those of `μ` at `q` are finite. -/
 theorem maskConst_le_mul_of_doubleNorm_le (hB : B ≠ ∞)
-    (hpq : ∀ (n : ℕ) (x : Fin n × Fin n → E), doubleNorm ν q x ≤ A * doubleNorm ν p x)
-    (hqp : ∀ (n : ℕ) (x : Fin n × Fin n → E), doubleNorm ν p x ≤ B * doubleNorm ν q x) :
-    maskConst E M ν q ≤ A * B * maskConst E M ν p := by
+    (hpq : ∀ (n : ℕ) (x : Fin n × Fin n → E), doubleNorm μ q x ≤ A * doubleNorm ν p x)
+    (hqp : ∀ (n : ℕ) (x : Fin n × Fin n → E), doubleNorm ν p x ≤ B * doubleNorm μ q x) :
+    maskConst E M μ q ≤ A * B * maskConst E M ν p := by
   rw [maskConst_def]
   refine iSup_le fun n ↦ iSup_le fun x ↦ iSup_le fun a ↦ iSup_le fun ha ↦ ?_
   rcases eq_or_ne B 0 with rfl | hB₀
   · -- With `B = 0` all double norms vanish.
     have hp : doubleNorm ν p (a • x) = 0 := by simpa using hqp n (a • x)
-    have hq : doubleNorm ν q (a • x) = 0 := by simpa [hp] using hpq n (a • x)
+    have hq : doubleNorm μ q (a • x) = 0 := by simpa [hp] using hpq n (a • x)
     simp [hq]
-  calc doubleNorm ν q (a • x) / doubleNorm ν q x
-      ≤ A * doubleNorm ν p (a • x) / doubleNorm ν q x := ENNReal.div_le_div_right (hpq n _) _
-    _ = A * B * (doubleNorm ν p (a • x) / (B * doubleNorm ν q x)) := by
+  calc doubleNorm μ q (a • x) / doubleNorm μ q x
+      ≤ A * doubleNorm ν p (a • x) / doubleNorm μ q x := ENNReal.div_le_div_right (hpq n _) _
+    _ = A * B * (doubleNorm ν p (a • x) / (B * doubleNorm μ q x)) := by
         rw [mul_div_assoc, ← ENNReal.mul_div_mul_left _ _ hB₀ hB, mul_div_assoc, mul_assoc]
     _ ≤ A * B * (doubleNorm ν p (a • x) / doubleNorm ν p x) := by
         gcongr
@@ -497,14 +498,20 @@ theorem maskConst_le_sq_mul_of_momentBounds (hν : ∀ᵐ z ∂ν, ‖z‖ = 1)
     (fun _ x ↦ hpq.doubleNorm_le_of_ae_norm_eq_one hν x)
     (fun _ x ↦ hqp.doubleNorm_le_of_ae_norm_eq_one hν x)
 
-/-- For a unimodular probability law with single-sum moment multipliers in both directions, the
-full or triangular mask constant is finite at one moment exactly when it is at the other. -/
-theorem maskConst_lt_top_iff_of_momentBounds (hν : ∀ᵐ z ∂ν, ‖z‖ = 1)
+/-- For a probability law with single-sum moment multipliers in both directions, the full or
+triangular mask constant is finite at one moment exactly when it is at the other. The law need not
+be unimodular. -/
+theorem maskConst_lt_top_iff_of_momentBounds
     (hpq : MomentBound ν E q p K) (hqp : MomentBound ν E p q L) :
-    maskConst E M ν p < ∞ ↔ maskConst E M ν q < ∞ :=
-  ⟨fun h ↦ (maskConst_le_sq_mul_of_momentBounds hν hpq hqp).trans_lt
+    maskConst E M ν p < ∞ ↔ maskConst E M ν q < ∞ := by
+  -- Multipliers at least one compare the double norms in both directions.
+  have hq (n : ℕ) (x : Fin n × Fin n → E) :=
+    (hpq.mono (le_max_left K 1)).doubleNorm_le_of_one_le (le_max_right K 1) x
+  have hp (n : ℕ) (x : Fin n × Fin n → E) :=
+    (hqp.mono (le_max_left L 1)).doubleNorm_le_of_one_le (le_max_right L 1) x
+  exact ⟨fun h ↦ (maskConst_le_mul_of_doubleNorm_le (by finiteness) hq hp).trans_lt
       (ENNReal.mul_lt_top (by finiteness) h),
-    fun h ↦ (maskConst_le_sq_mul_of_momentBounds hν hqp hpq).trans_lt
+    fun h ↦ (maskConst_le_mul_of_doubleNorm_le (by finiteness) hp hq).trans_lt
       (ENNReal.mul_lt_top (by finiteness) h)⟩
 
 end MomentBound
@@ -528,7 +535,7 @@ positive finite random moment. -/
 theorem maskConst_rademacherMeasure_lt_top_iff (hp : 0 < p) (hq : 0 < q) :
     maskConst E M Probability.rademacherMeasure (.ofReal p) < ∞ ↔
       maskConst E M Probability.rademacherMeasure (.ofReal q) < ∞ :=
-  maskConst_lt_top_iff_of_momentBounds isUnitLaw_rademacherMeasure.ae_norm_eq_one
+  maskConst_lt_top_iff_of_momentBounds
     (momentBound_rademacherMeasure hp hq) (momentBound_rademacherMeasure hq hp)
 
 end Rademacher
@@ -554,7 +561,7 @@ positive finite random moment. -/
 theorem maskConst_phaseLaw_lt_top_iff (hp : 0 < p) (hq : 0 < q) :
     maskConst E M (phaseLaw : Measure ℂ) (.ofReal p) < ∞ ↔
       maskConst E M (phaseLaw : Measure ℂ) (.ofReal q) < ∞ :=
-  maskConst_lt_top_iff_of_momentBounds isUnitLaw_phaseLaw.ae_norm_eq_one
+  maskConst_lt_top_iff_of_momentBounds
     (momentBound_of_isUnitLaw_or_isStandardGaussianLaw (.inl isUnitLaw_phaseLaw) hp le_rfl)
     (momentBound_of_isUnitLaw_or_isStandardGaussianLaw (.inl isUnitLaw_phaseLaw) hq le_rfl)
 
