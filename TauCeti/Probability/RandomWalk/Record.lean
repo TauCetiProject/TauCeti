@@ -53,8 +53,8 @@ it has no separate definition.
   `MeasureTheory.Measure.recordMeasure_eq_sum_killedWalk`, its reversal form.
 * `MeasureTheory.Measure.recordMeasure_apply_eq_tsum_ladderDepth`: for any increment law, `U A`
   is the sum over `k` of the probabilities that the `k`-th epoch is finite with depth in `A`.
-* `MeasureTheory.Measure.hasLaw_ladderDepth`: the `k`-th depth has law `F^{∗k}`.
-* `MeasureTheory.Measure.recordMeasure_eq_renewalMeasure`: `U` is the renewal measure of `F`.
+* `MeasureTheory.Measure.recordMeasure_eq_renewalMeasure`: `U` is the renewal measure of `F`,
+  by `TauCeti.Probability.RandomWalk.hasLaw_ladderDepth`, the law `F^{∗k}` of the `k`-th depth.
 * `MeasureTheory.Measure.CenteredFiniteVariance.isLocallyFiniteMeasure_recordMeasure`: for
   centered increments of finite positive variance, `U` is locally finite.
 
@@ -119,16 +119,6 @@ theorem reversePrefix_mem_record_iff :
   · intro h j hj
     rw [key j hj.le]
     exact h (n - j) ⟨by omega, Nat.sub_le n j⟩
-
-/-- Negating the increments, the walk survives `n` steps from zero under the other test exactly
-when the original walk is outside the allowed half-line at each of the times `1, …, n`. -/
-theorem neg_mem_survives_not_iff :
-    (fun i ↦ -w i) ∈ survives (!weak) 0 n ↔ ∀ j ∈ Icc 1 n, position 0 j w ∉ allowed weak := by
-  simp only [mem_survives]
-  refine forall₂_congr fun j _ ↦ ?_
-  have h := position_neg 0 j w
-  rw [neg_zero] at h
-  rw [h, neg_mem_allowed_not]
 
 /-- A finite ladder epoch is a record time. -/
 theorem mem_record_of_ladderTime_eq (h : ladderTime weak k w = n) : w ∈ record weak n := by
@@ -332,65 +322,6 @@ theorem recordMeasure_apply_eq_tsum_ladderDepth (weak : Bool) {A : Set ℝ≥0}
         exact hnm (by exact_mod_cast hn.symm.trans hm)
 
 /-! ### The record measure as a renewal measure -/
-
-/-- If negative increments have positive probability, the first descending ladder depth is not
-almost surely zero: a negative first increment is a ladder epoch of positive depth. -/
-theorem map_ladderDepth_one_singleton_zero_lt_one (h : 0 < μ (Iio 0)) :
-    (infinitePi fun _ : ℕ ↦ μ).map (ladderDepth weak 1) {0} < 1 := by
-  by_cases hμ : IsProbabilityMeasure μ
-  swap
-  · simp [TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure
-      (μ := fun _ : ℕ ↦ μ) fun h ↦ hμ (h 0)]
-  have hsub : ladderDepth weak 1 ⁻¹' {0} ⊆ ((fun w : ℕ → ℝ ↦ w 0) ⁻¹' Iio 0)ᶜ := by
-    intro w hw hneg
-    have hneg : w 0 < 0 := hneg
-    have hpos : position 0 1 w = w 0 := by simp [position_succ]
-    have hout : w 0 ∉ allowed weak := by cases weak <;> simp [hneg.le, hneg.not_ge]
-    have h1 : ladderTime weak 1 w = (1 : ℕ) :=
-      ladderTime_succ_eq_natCast_iff.2 ⟨0, by simp, zero_lt_one, by simpa [hpos] using hout,
-        fun j hj ↦ absurd hj.2 (by have := hj.1; omega)⟩
-    have hdepth := ladderDepth_of_eq_natCast h1
-    rw [show ladderDepth weak 1 w = 0 from hw, hpos, eq_comm, Real.toNNReal_eq_zero] at hdepth
-    linarith
-  have hneg : infinitePi (fun _ : ℕ ↦ μ) ((fun w : ℕ → ℝ ↦ w 0) ⁻¹' Iio 0) = μ (Iio 0) :=
-    (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ μ) 0).measure_preimage
-      measurableSet_Iio.nullMeasurableSet
-  rw [map_apply (measurable_ladderDepth weak 1) (measurableSet_singleton 0)]
-  calc infinitePi (fun _ : ℕ ↦ μ) (ladderDepth weak 1 ⁻¹' {0})
-      _ ≤ infinitePi (fun _ : ℕ ↦ μ) ((fun w : ℕ → ℝ ↦ w 0) ⁻¹' Iio 0)ᶜ := measure_mono hsub
-      _ = 1 - μ (Iio 0) := by
-        rw [prob_compl_eq_one_sub (measurable_pi_apply 0 measurableSet_Iio), hneg]
-      _ < 1 := ENNReal.sub_lt_self ENNReal.one_ne_top one_ne_zero h.ne'
-
-/-- Almost surely, the `k`-th ladder depth is the sum of the first `k` depth increments. -/
-private theorem ladderDepth_ae_eq_arrival [IsProbabilityMeasure μ]
-    (hfin : ∀ᵐ w ∂infinitePi fun _ : ℕ ↦ μ, ladderTime weak 1 w ≠ ⊤) (k : ℕ) :
-    ladderDepth weak k =ᵐ[infinitePi fun _ : ℕ ↦ μ]
-      TauCeti.Probability.arrival (fun i w ↦ (ladderIncrement weak i w).2) k := by
-  filter_upwards [ae_forall_ladderTime_ne_top hfin] with w hw
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [TauCeti.Probability.arrival_succ, ← ih, ladderDepth_add_snd_ladderIncrement (hw (k + 1))]
-
-/-- **The ladder depths form a renewal process.** If the first descending ladder epoch is almost
-surely finite, the `k`-th ladder depth has the law of the sum of `k` independent copies of the
-first depth: the `k`-th convolution power of the law of the first depth. -/
-theorem hasLaw_ladderDepth [IsProbabilityMeasure μ]
-    (hfin : ∀ᵐ w ∂infinitePi fun _ : ℕ ↦ μ, ladderTime weak 1 w ≠ ⊤) (k : ℕ) :
-    HasLaw (ladderDepth weak k)
-      (((infinitePi fun _ : ℕ ↦ μ).map (ladderDepth weak 1)).convolutionPower k)
-      (infinitePi fun _ : ℕ ↦ μ) := by
-  have hindep : iIndepFun (fun i w ↦ (ladderIncrement weak i w).2)
-      (infinitePi fun _ : ℕ ↦ μ) :=
-    (iIndepFun_ladderIncrement hfin).comp (fun _ ↦ Prod.snd) fun _ ↦ measurable_snd
-  have hid (i : ℕ) : IdentDistrib (fun w ↦ (ladderIncrement weak i w).2)
-      (fun w ↦ (ladderIncrement weak 0 w).2) (infinitePi fun _ : ℕ ↦ μ)
-      (infinitePi fun _ : ℕ ↦ μ) :=
-    (identDistrib_ladderIncrement hfin i).comp measurable_snd
-  have h := TauCeti.Probability.hasLaw_arrival hindep hid k
-  simp only [ladderIncrement_zero] at h
-  exact h.congr (ladderDepth_ae_eq_arrival hfin k)
 
 /-- **The record measure is a renewal measure.** If the first descending ladder epoch is almost
 surely finite, the record measure is the renewal measure `∑ k, F^{∗k}` of the law `F` of the first

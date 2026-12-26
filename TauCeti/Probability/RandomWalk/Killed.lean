@@ -66,6 +66,8 @@ fluctuation identities for ladder variables.
   `TauCeti.Probability.RandomWalk.position_neg`: the walk after reversing the first increments
   (`Nat.reversePrefix`, which preserves their law by `TauCeti.measurePreserving_reversePrefix`)
   and after reflecting them.
+* `TauCeti.Probability.RandomWalk.neg_mem_survives_not_iff`: the reflected walk survives under
+  the other test exactly when the original walk stays outside the allowed half-line.
 * `MeasureTheory.Measure.infinitePi_map_position`: the position process is the Markov chain of
   the additive walk.
 * `MeasureTheory.Measure.survivalProb_pos`: from a nonnegative start, every finite horizon is
@@ -279,6 +281,16 @@ theorem position_neg (x : ℝ) (n : ℕ) (w : ℕ → ℝ) :
     position (-x) n (fun i ↦ -w i) = -position x n w := by
   simp only [position_eq_add_sum, Finset.sum_neg_distrib]
   abel
+
+/-- Negating the increments, the walk survives `n` steps from zero under the other test exactly
+when the original walk is outside the allowed half-line at each of the times `1, …, n`. -/
+theorem neg_mem_survives_not_iff {strict : Bool} {n : ℕ} {w : ℕ → ℝ} :
+    (fun i ↦ -w i) ∈ survives (!strict) 0 n ↔ ∀ j ∈ Icc 1 n, position 0 j w ∉ allowed strict := by
+  simp only [mem_survives]
+  refine forall₂_congr fun j _ ↦ ?_
+  have h := position_neg 0 j w
+  rw [neg_zero] at h
+  rw [h, neg_mem_allowed_not]
 
 end TauCeti.Probability.RandomWalk
 
