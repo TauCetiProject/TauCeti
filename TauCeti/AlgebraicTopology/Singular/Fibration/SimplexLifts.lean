@@ -28,6 +28,8 @@ simplices of this simplicial space.
 
 * `TopCat.Hom.simplexLifts`: the simplicial space of lifts of singular simplices.
 * `TopCat.Hom.simplexLiftsι`: the inclusion of the space of lifts of one singular simplex.
+* `TopCat.Hom.constLift`: a singular simplex of `E`, as a singular `0`-simplex of the simplicial
+  space of lifts.
 
 ## Main results
 
@@ -46,6 +48,8 @@ public section
 noncomputable section
 
 open CategoryTheory TauCeti Opposite
+
+open scoped Simplicial
 
 universe u
 
@@ -133,5 +137,20 @@ lemma simplexLiftsι_comp_map {m n : SimplexCategoryᵒᵖ} (α : m ⟶ n)
       p.liftPrecomp (SimplexCategory.toTop.map α.unop) (TopCat.simplexMap σ)
         (TopCat.simplexMap_map α σ).symm ≫ p.simplexLiftsι ((TopCat.toSSet.obj B).map α σ) :=
   (rfl)
+
+/-- A singular simplex `σ` of `E` is a lift of the singular simplex `p ∘ σ` of `B`, that is, a point
+of the simplicial space of lifts. This is the corresponding singular `0`-simplex. -/
+def constLift {s : SimplexCategoryᵒᵖ} (σ : (TopCat.toSSet.obj E).obj s) :
+    (TopCat.toSSet.obj (p.simplexLifts.obj s)).obj (op ⦋0⦌) :=
+  TopCat.toSSetObj₀Equiv.symm ⟨(TopCat.toSSet.map p).app s σ, ⟨TopCat.simplexMap σ, rfl⟩⟩
+
+/-- At every point, the singular `0`-simplex `TopCat.Hom.constLift σ` is the lift `σ`. -/
+@[simp]
+lemma coe_simplexMap_constLift {s : SimplexCategoryᵒᵖ} (σ : (TopCat.toSSet.obj E).obj s)
+    (x : SimplexCategory.toTop.{u}.obj ⦋0⦌) :
+    dsimp% (TopCat.simplexMap (p.constLift σ) x).2.val = TopCat.simplexMap σ :=
+  -- `rw` cannot rewrite under the dependent projection `.2`, so the projection is applied by hand
+  congrArg (fun z : p.simplexLiftsObj s ↦ z.2.val)
+    (TopCat.simplexMap_toSSetObj₀Equiv_symm_apply _ x)
 
 end TopCat.Hom

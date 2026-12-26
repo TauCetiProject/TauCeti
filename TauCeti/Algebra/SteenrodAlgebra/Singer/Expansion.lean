@@ -115,7 +115,9 @@ theorem expansion_single_sub_sub (hc : c ≠ 0) (e : ℤ) (j n : ℕ) (a : M) :
     have := mul_left_cancel₀ (by exact_mod_cast hc) this
     lia
 
-/-- The expansion of a sum with the coefficients of Singer's formula. -/
+/-- The coefficient of `t_(e - c n)` in the expansion of a sum with the coefficients of Singer's
+formula, `∑_{j ≤ s / p} (r - (p - 1) j choose s - p j) t_(e - c j) ⊗ S j`. It is the sum of the terms
+`(-1)^i (r - (p - 1) j choose s - p j) T_i (S j)` with `i + j = n` and `p j ≤ s`. -/
 theorem expansion_sum_choose_smul_single {p : ℕ} (hp : 0 < p) (hc : c ≠ 0) (S : ℕ → M) (r e : ℤ)
     (s n : ℕ) :
     expansion c T (∑ j ∈ range (s / p + 1),
@@ -220,11 +222,12 @@ theorem singerHom_single (s : ℕ) (d : ℤ) (a : M) :
         single (d + (k * (p - 1) : ℕ) * s - (k * (p - 1) : ℕ) * j) (T j a) := by
   simp [singerHom]
 
-/-- The class `y` of degree `k` raises `⌊d / k⌋` by `p - 1` when `P^1` is applied to it. -/
+/-- Raising the degree by `k (p - 1) i` raises the exponent `⌊e / k⌋` of `y` by `(p - 1) i`. -/
 private theorem add_mul_ediv (hp : 0 < p) (hk : k ≠ 0) (e i : ℤ) :
     (e + (k * (p - 1) : ℕ) * i) / k = e / k + (p - 1) * i := by
   rw [Nat.cast_mul, Nat.cast_pred hp, mul_assoc, Int.add_mul_ediv_left _ _ (by exact_mod_cast hk)]
 
+/-- Lowering the degree by `k (p - 1) i` lowers the exponent `⌊e / k⌋` of `y` by `(p - 1) i`. -/
 private theorem sub_mul_ediv (hp : 0 < p) (hk : k ≠ 0) (e i : ℤ) :
     (e - (k * (p - 1) : ℕ) * i) / k = e / k - (p - 1) * i := by
   simpa [sub_eq_add_neg] using add_mul_ediv hp hk e (-i)
@@ -236,8 +239,11 @@ theorem cartanHom_congr {s : ℕ} {F G : ℤ → M} {m : ℤ}
     cartanHom p k T s F m = cartanHom p k T s G m := by
   simp only [cartanHom_apply, h]
 
-/-- The Cartan formula for the product of a series with a class of degree `e`, in the degrees `m` in
-which this product raises the exponent of `y` by one. -/
+/-- Let `F` be a series and let `m` be a degree such that the exponent `⌊m / k⌋` of `y` is one more
+than `⌊(m - e) / k⌋`. The coefficient of `t_m` in the operator of degree `s + 1`, given by the Cartan
+formula, on the series `F` shifted by the degree `e` is the sum of two coefficients for `F` itself:
+the one of `t_(m - e)` in the operator of degree `s + 1`, and the one of `t_(m - e - k (p - 1))` in
+the operator of degree `s`. -/
 theorem cartanHom_succ_sub (hp : 0 < p) {e m : ℤ} (hm : m / k = (m - e) / k + 1)
     (s : ℕ) (F : ℤ → M) :
     cartanHom p k T (s + 1) (fun m ↦ F (m - e)) m = cartanHom p k T (s + 1) F (m - e) +
@@ -274,8 +280,11 @@ theorem coeff_singerHom (hp : 0 < p) (hk : k ≠ 0) (s : ℕ) (t : ℤ) (v : Sin
     · rw [ite_eq_right h, ite_eq_right fun h' ↦ h (by linear_combination h'), map_zero,
         smul_zero, smul_zero]
 
-/-- The Cartan formula for a series `∑_l (-1)^l t_(e - k (p - 1) l) ⊗ S l`, evaluated at the
-degrees which occur in the result. -/
+/-- The Cartan formula for a series such as `∑_l (-1)^l t_(e - k (p - 1) l) ⊗ S l`: the coefficient
+of `t_(e - k (p - 1) l)` is `(-1)^l S l` for `l ≥ 0`, and the one of `t_(e + k (p - 1) l)` is zero
+for `l > 0`. In the operator of degree `s`, the coefficient of `t_(e + k (p - 1) s - k (p - 1) n)` is
+the sum of the terms `(-1)^l (⌊e / k⌋ - (p - 1) l choose s - j) T_j (S l)` with `j + l = n` and
+`j ≤ s`. -/
 theorem cartanHom_apply_add_sub {F : ℤ → M} {S : ℕ → M} {e : ℤ}
     (hF : ∀ l : ℕ, F (e - (k * (p - 1) : ℕ) * l) = (-1 : ℤ) ^ l • S l)
     (hF' : ∀ l : ℕ, 0 < l → F (e + (k * (p - 1) : ℕ) * l) = 0) (s n : ℕ) :
@@ -327,8 +336,9 @@ theorem cartanHom_apply_add_sub {F : ℤ → M} {S : ℕ → M} {e : ℤ}
       e + (k * (p - 1) : ℕ) * (j - n : ℕ) by rw [← hij, Nat.cast_sub (by lia)]; push_cast; ring,
       hF' _ (by lia), map_zero, smul_zero]
 
-/-- The Cartan formula for a series vanishing outside the degrees `e - k (p - 1) l`, evaluated at
-the other degrees. -/
+/-- If a series vanishes outside the degrees `e - k (p - 1) l` with `l ≥ 0`, its image under the
+operator of degree `s` given by the Cartan formula vanishes outside the degrees
+`e + k (p - 1) s - k (p - 1) n` with `n ≥ 0`. -/
 theorem cartanHom_apply_eq_zero {F : ℤ → M} {e m : ℤ} {s : ℕ}
     (hF : ∀ m, (∀ l : ℕ, m ≠ e - (k * (p - 1) : ℕ) * l) → F m = 0)
     (hm : ∀ n : ℕ, m ≠ e + (k * (p - 1) : ℕ) * s - (k * (p - 1) : ℕ) * n) :
@@ -341,8 +351,8 @@ theorem cartanHom_apply_eq_zero {F : ℤ → M} {e m : ℤ} {s : ℕ}
   rw [← mem_antidiagonal.1 hij, Nat.cast_add, Nat.cast_add]
   linear_combination hl
 
-/-- The coefficient of `t_m` for `⌊m / k⌋ = -1` commutes with the operators given by the Cartan
-formula. This is the property of the residue which makes the augmentation of the Singer construction
+/-- If `N` is killed by `p`, then taking the coefficient of `t_m` for `⌊m / k⌋ = -1` commutes with
+the operators given by the Cartan formula. This is the property of the residue which makes the augmentation of the Singer construction
 linear. -/
 theorem cartanHom_apply_of_ediv_eq_neg_one {m : ℤ} (hm : m / k = -1) (s : ℕ)
     (hN : ∀ x : N, p • x = 0) (F : ℤ → M) : cartanHom p k T s F m = T s (F m) := by

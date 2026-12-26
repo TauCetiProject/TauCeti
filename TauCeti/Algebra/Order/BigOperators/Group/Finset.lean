@@ -37,6 +37,7 @@ disjoint block sums.
 * `Finset.abs_sum_inf_abs_sum_eq_zero`: finite sums of crosswise disjoint terms are disjoint.
 * `Finset.sum_inf_le_sum_inf_of_nonneg` and `Finset.abs_sum_le_sum_abs_lattice`: subadditivity
   for taking the infimum on the positive cone and for absolute value.
+* `Finset.abs_sum_le_sum_of_abs_le`: sum separate entrywise absolute-value bounds.
 * `Finset.abs_sum_le_card_nsmul`: `|∑ i ∈ s, f i| ≤ #s • B` when `|f i| ≤ B` for every `i ∈ s`.
 * `Finset.abs_sub_le_sum_abs`: two terms of a finite family differ by at most `∑ k ∈ s, |f k|`.
 * `Finset.card_nsmul_le_sum_sum_of_exists_le`: the total of a finite family of nonnegative
@@ -97,6 +98,11 @@ variable {E : Type*} [AddCommGroup E] [Lattice E] [IsOrderedAddMonoid E]
 theorem abs_sum_le_sum_abs_lattice {ι : Type*} (u : ι → E) (s : Finset ι) :
     |∑ i ∈ s, u i| ≤ ∑ i ∈ s, |u i| :=
   le_sum_of_subadditive abs abs_zero.le abs_add_le s u
+
+/-- The absolute value of a finite sum is bounded by the sum of any entrywise bounds. -/
+theorem abs_sum_le_sum_of_abs_le {ι : Type*} {s : Finset ι} {f g : ι → E}
+    (h : ∀ i ∈ s, |f i| ≤ g i) : |∑ i ∈ s, f i| ≤ ∑ i ∈ s, g i :=
+  (abs_sum_le_sum_abs_lattice f s).trans (sum_le_sum h)
 
 /-- The infimum of a nonnegative sum with a nonnegative element is at most the sum of infima. -/
 theorem sum_inf_le_sum_inf_of_nonneg {ι : Type*} (S : Finset ι) (u : ι → E)

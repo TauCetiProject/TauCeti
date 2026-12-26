@@ -8,7 +8,10 @@ module
 public import TauCeti.Probability.Distributions.Stable.PDF
 public import TauCeti.Probability.Distributions.Stable.Laplace
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
+import TauCeti.Analysis.SpecialFunctions.Pow.NhdsZero
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.NegInvariant
+import TauCeti.Probability.Distributions.Affine
+import TauCeti.Probability.Distributions.Stable.Operations
 
 /-!
 # The spectrally positive stable law with Laplace exponent `λ ^ α`
@@ -17,14 +20,15 @@ For `1 < α ≤ 2`, the spectrally positive `α`-stable law with Laplace exponen
 that is `log E e^{-λ X} = λ ^ α` for `λ ≥ 0`, is Nolan's `S₀(α, 1, s_α, m_α)` with
 `s_α = (-cos (π α / 2)) ^ (1 / α)` (`stableScale`) and `m_α = s_α tan (π α / 2)`
 (`stableLocation`); its `S₁` location is `0`. This file proves the law-level statements: the
-Laplace exponent, the characteristic function `E e^{itX} = exp ((-it) ^ α)` for `t ≥ 0`, and
-the value of the density at the origin,
+Laplace exponent, the characteristic function `E e^{itX} = exp ((-it) ^ α)`, and the value of the
+density at the origin,
 
 `p₁(0) = Γ(1 + 1/α) sin (π / α) / π = 1 / (α Γ(1 - 1/α))`,
 
 computed from Fourier inversion with the stretched-exponential integral at a complex rate. The
 density `p_t(y) = t^{-1/α} p₁(t^{-1/α} y)` (`stableDensity`) is the scaled density of the law at
-time `t` of a spectrally positive `α`-stable Lévy process.
+time `t` of a spectrally positive `α`-stable Lévy process, whose characteristic function is
+`u ↦ exp (t (-iu) ^ α)`.
 
 For `α = 2`, `s_2 = 1`, `m_2 = 0`, the law is the centred normal law of variance `2`, and
 `p₁(0) = 1 / (2 √π)`. The definitions are meant for `1 < α ≤ 2`; outside this range they carry
@@ -40,10 +44,18 @@ no meaning (`Real.toNNReal` clips a negative power to `0`).
 * `TauCeti.Probability.stableS1Location_stableScale_stableLocation`: the `S₁` location is `0`.
 * `TauCeti.Probability.cgf_id_stableMeasure_stableScale`: `log E e^{-λ X} = λ ^ α` for `λ ≥ 0`.
 * `TauCeti.Probability.charFun_stableMeasure_stableScale`: `E e^{itX} = exp ((-it) ^ α)` for
-  `t ≥ 0`, written `exp (t ^ α e^{-iπα/2})`.
+  `t ≥ 0`, written `exp (t ^ α e^{-iπα/2})`;
+  `TauCeti.Probability.charFun_stableMeasure_stableScale_eq_exp_cpow` is the formula with the
+  principal power, for all real `t`.
+* `TauCeti.Probability.charFun_stableMeasure_rpow_inv_mul_stableScale` and
+  `TauCeti.Probability.stablePDFReal_rpow_inv_mul_stableScale`: the characteristic function and the
+  density of `m + t ^ (1 / α) X`.
 * `TauCeti.Probability.stablePDFReal_stableScale_stableLocation_zero`:
   `p₁(0) = Γ(1 + 1/α) sin (π / α) / π`.
-* `TauCeti.Probability.stableDensity_one_zero`: `p₁(0) = 1 / (α Γ(1 - 1/α))`.
+* `TauCeti.Probability.stableDensity_one_zero`: `p₁(0) = 1 / (α Γ(1 - 1/α))`, and
+  `TauCeti.Probability.stableDensity_zero_right` and `TauCeti.Probability.stableDensity_zero_pos`:
+  the value of `p_t(0)` and its positivity.
+* `TauCeti.Probability.continuous_stableDensity`: `p_t` is continuous.
 
 ## References
 
@@ -183,6 +195,44 @@ theorem charFun_stableMeasure_stableScale (hα : α ∈ Ioc 1 2) {t : ℝ} (ht :
   field_simp
   ring
 
+/-- **The characteristic function**, on the whole line. For `1 < α ≤ 2`, the law
+`S₀(α, 1, s_α, m_α)` has `E e^{itX} = exp ((-it) ^ α)`, with the principal power. -/
+theorem charFun_stableMeasure_stableScale_eq_exp_cpow (hα : α ∈ Ioc 1 2) (t : ℝ) :
+    charFun (stableMeasure α 1 (stableScale α) (stableLocation α)) t =
+      cexp ((-(t * I)) ^ (α : ℂ)) := by
+  rcases le_total 0 t with ht | ht
+  · rw [charFun_stableMeasure_stableScale hα ht, neg_ofReal_mul_I_cpow ht]
+  · -- For `t ≤ 0` both sides are the conjugates of their values at `-t`.
+    have h := congrArg (starRingEnd ℂ)
+      (charFun_stableMeasure_stableScale hα (t := -t) (neg_nonneg.2 ht))
+    rw [charFun_neg, conj_conj, ← neg_ofReal_mul_I_cpow (neg_nonneg.2 ht), ← exp_conj] at h
+    have harg : (-(((-t : ℝ) : ℂ) * I)).arg ≠ π := by simp [arg_eq_pi_iff]
+    rw [h, ← conj_ofReal α, ← conj_cpow _ _ harg]
+    simp
+
+/-- For `1 < α ≤ 2`, `t ≥ 0` and `m : ℝ`, the law of `m + t ^ (1 / α) X`, where `X` has law
+`S₀(α, 1, s_α, m_α)`, has characteristic function `u ↦ exp (i m u) exp (t (-iu) ^ α)`. For `m = 0`
+this is the law at time `t` of the spectrally positive Lévy process with Laplace exponent
+`λ ^ α`. -/
+theorem charFun_stableMeasure_rpow_inv_mul_stableScale (hα : α ∈ Ioc 1 2) {t : ℝ} (ht : 0 ≤ t)
+    (m u : ℝ) :
+    charFun (stableMeasure α 1 (Real.toNNReal (t ^ α⁻¹) * stableScale α)
+      (m + t ^ α⁻¹ * stableLocation α)) u = cexp (m * u * I) * cexp (t * (-(u * I)) ^ (α : ℂ)) := by
+  have hα0 : 0 < α := zero_lt_one.trans hα.1
+  rcases ht.eq_or_lt with rfl | ht
+  · simp [Real.zero_rpow (inv_ne_zero hα0.ne'), charFun_dirac,
+      stableMeasure_zero_scale ⟨hα0, hα.2⟩, mul_comm (u : ℂ)]
+  have hr : 0 < t ^ α⁻¹ := Real.rpow_pos_of_pos ht _
+  have h := stableMeasure_map_affine (α := α) (β := 1) (s := stableScale α)
+    (m := stableLocation α) (a := m) (.inl hr.ne')
+  rw [Real.sign_of_pos hr, one_mul, ← Real.toNNReal_eq_nnNorm_of_nonneg hr.le] at h
+  have hz : (-((t ^ α⁻¹ * u : ℝ) * I) : ℂ) = (t ^ α⁻¹ : ℝ) * -(u * I) := by
+    push_cast
+    ring
+  have hpow : ((t ^ α⁻¹ : ℝ) * -(u * I) : ℂ) ^ (α : ℂ) = t * (-(u * I)) ^ (α : ℂ) := by
+    rw [ofReal_mul_cpow hr.le, ← ofReal_cpow hr.le, Real.rpow_inv_rpow ht.le hα0.ne']
+  rw [← h, charFun_map_affine, charFun_stableMeasure_stableScale_eq_exp_cpow hα, hz, hpow]
+
 /-- For `1 < α ≤ 2`, the rate `b = -e^{-iπα/2}` of the characteristic function on `t ≥ 0` has
 `Re b = -cos (π α / 2) > 0`. -/
 private theorem re_neg_exp_pos (hα : α ∈ Ioc 1 2) :
@@ -253,5 +303,40 @@ theorem stableDensity_one_zero (hα : α ∈ Ioc 1 2) :
     Real.Gamma_add_one (one_div_ne_zero hα0.ne'), eq_div_iff (by positivity)]
   field_simp at hrefl ⊢
   linear_combination hrefl
+
+/-! ### The density at time `t` -/
+
+/-- For `t ≥ 0`, `stableDensity α t (y - m)` is the density at `y` of the law of
+`m + t ^ (1 / α) X`, where `X` has law `S₀(α, 1, s_α, m_α)`. At `t = 0` and `α ≠ 0` this law is a
+point mass or zero, and both sides are `0` by convention. -/
+theorem stablePDFReal_rpow_inv_mul_stableScale {t : ℝ} (ht : 0 ≤ t) (α m y : ℝ) :
+    stablePDFReal α 1 (Real.toNNReal (t ^ α⁻¹) * stableScale α) (m + t ^ α⁻¹ * stableLocation α) y =
+      stableDensity α t (y - m) := by
+  rcases (Real.rpow_nonneg ht α⁻¹).eq_or_lt with hr | hr
+  · rw [stableDensity_def, neg_div, one_div, Real.rpow_neg ht, ← hr]
+    simp
+  have h := stablePDFReal_affine α 1 (stableScale α) (stableLocation α) m (t ^ α⁻¹) y
+  rw [Real.sign_of_pos hr, one_mul, ← Real.toNNReal_eq_nnNorm_of_nonneg hr.le, abs_of_pos hr] at h
+  rw [h, stableDensity_def, neg_div, one_div, Real.rpow_neg ht, div_eq_inv_mul (y - m)]
+
+/-- The density `stableDensity α t` is continuous, for all `α` and `t`. -/
+@[fun_prop]
+theorem continuous_stableDensity (α t : ℝ) : Continuous (stableDensity α t) := by
+  simp_rw [funext (stableDensity_def α t)]
+  exact ((continuous_stablePDFReal _ _ _ _).comp (continuous_const_mul _)).const_mul _
+
+/-- For `1 < α ≤ 2`, `p_t(0) = t^{-1/α} / (α Γ(1 - 1/α))`. -/
+theorem stableDensity_zero_right (hα : α ∈ Ioc 1 2) (t : ℝ) :
+    stableDensity α t 0 = t ^ (-1 / α) / (α * Real.Gamma (1 - 1 / α)) := by
+  rw [stableDensity_def, mul_zero, ← stableDensity_one, stableDensity_one_zero hα, mul_one_div]
+
+/-- For `1 < α ≤ 2` and `t > 0`, `p_t(0) > 0`. -/
+theorem stableDensity_zero_pos (hα : α ∈ Ioc 1 2) {t : ℝ} (ht : 0 < t) :
+    0 < stableDensity α t 0 := by
+  have hα0 : 0 < α := zero_lt_one.trans hα.1
+  have hG : 0 < Real.Gamma (1 - 1 / α) :=
+    Real.Gamma_pos_of_pos (sub_pos.2 ((div_lt_one hα0).2 hα.1))
+  rw [stableDensity_zero_right hα]
+  positivity
 
 end TauCeti.Probability

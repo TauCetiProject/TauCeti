@@ -25,7 +25,7 @@ It is functorial and exact in the abelian group `M`, and a grading of `M` induce
 which `t_r ⊗ a` has degree `r + 1 + |a|`; the summand `1` is the suspension.
 
 The twisted actions of the Steenrod algebras are constructed in
-`TauCeti.Algebra.SteenrodAlgebra.ModTwo.Singer` and
+`TauCeti.Algebra.SteenrodAlgebra.ModTwo.Singer.Basic` and
 `TauCeti.Algebra.SteenrodAlgebra.OddPrime.Singer`.
 
 ## Main definitions

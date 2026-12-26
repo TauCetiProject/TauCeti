@@ -28,7 +28,8 @@ residue degree is positive and when it is one, and show that a morphism surjecti
 as a closed immersion, has residue degree one everywhere, so that the two other sides of a
 commutative square of such maps have equal residue degrees (`residueDegree_eq_of_comp_eq`), and
 that a morphism has residue degree one over any open of its target over which it is an
-isomorphism. The comparison
+isomorphism. The residue degree of the morphism `Spec L ⟶ Spec K` of a field extension is
+`[L : K]` (`residueDegree_SpecMap_algebraMap`). The comparison
 `finrank_residueField_stalk` computes this degree from the residue field of the local ring with
 any compatible base-field algebra structure, and `residueDegree_eq_finrank_residueField` computes
 it through any local ring isomorphic to the source stalk compatibly with the stalk map. These facts
@@ -226,6 +227,23 @@ theorem finrank_residueField_stalk {K : Type u} [Field K] {X : Scheme.{u}}
   exact (congrArg (fun g : Γ(X, ⊤) ⟶ CommRingCat.of
     (IsLocalRing.ResidueField (X.presheaf.stalk x)) ↦
       g (((Scheme.ΓSpecIso (.of K)).inv ≫ f.appTop).hom c)) hc).symm
+
+/-- The residue degree of the morphism `Spec L ⟶ Spec K` of a field extension is the degree
+`[L : K]` of the extension (both are `0` when the extension is infinite). -/
+@[simp]
+theorem residueDegree_SpecMap_algebraMap (K L : Type u) [Field K] [Field L] [Algebra K L]
+    (x : Spec (.of L)) :
+    (Spec.map (CommRingCat.ofHom (algebraMap K L))).residueDegree x = Module.finrank K L := by
+  let _ : Algebra K ((Spec (.of L)).residueField x) := Algebra.compHom _
+    (((Spec (.of L)).Γevaluation x).hom.comp ((Scheme.ΓSpecIso (.of K)).inv ≫
+      (Spec.map (CommRingCat.ofHom (algebraMap K L))).appTop).hom)
+  rw [residueDegree_eq_finrank]
+  -- `κ(x) ≅ L` through `Γ(Spec L) ≅ L`, compatibly with `K` by naturality of `Γ(Spec -) ≅ -`.
+  refine (Algebra.finrank_eq_of_equiv_equiv (RingEquiv.refl K)
+    (Spec.residueFieldIsoOfField x).symm.commRingCatIsoToRingEquiv ?_).symm
+  ext c
+  simp [RingHom.algebraMap_toAlgebra, Iso.commRingCatIsoToRingEquiv,
+    Spec.residueFieldIsoOfField_inv, ← Scheme.ΓSpecIso_inv_naturality]
 
 /-- The natural-number truncation of the length of `κ(x)` over `𝒪_{Y,y}` is the residue
 degree `[κ(x) : κ(y)]` (both truncations are `0` when the extension is infinite). -/

@@ -37,7 +37,7 @@ sums of terms `t_d ⊗ a = TauCeti.SingerModule.single d a`, where `t_d` is the 
 grading `TauCeti.SingerModule.grading`, in which `t_d ⊗ a` has degree `d + 1 + |a|`. The modules
 here need neither a grading nor an instability or finiteness condition: the sums above are finite
 for every `M`. Nothing in this file needs `p` to be odd, but the Singer construction at the prime 2
-is a module over a different algebra; see `TauCeti.Algebra.SteenrodAlgebra.ModTwo.Singer`.
+is a module over a different algebra; see `TauCeti.Algebra.SteenrodAlgebra.ModTwo.Singer.Basic`.
 
 ## Main definitions
 
@@ -55,6 +55,8 @@ is a module over a different algebra; see `TauCeti.Algebra.SteenrodAlgebra.ModTw
 * `TauCeti.SingerModule.OddPrime.map_exact`: the Singer construction preserves exact sequences.
 * `TauCeti.SingerModule.OddPrime.augmentation_map`: the augmentation is natural.
 * `TauCeti.SingerModule.OddPrime.augmentation_surjective`: the augmentation is surjective.
+* `TauCeti.SingerModule.OddPrime.map_augmentation_grading`: the augmentation is surjective in every
+  degree.
 
 ## The proof
 
@@ -275,7 +277,8 @@ private theorem expansion_powerBocksteinHom_of_even {d m : ℤ} (hm : Even m) (s
     exact (by simpa [hn, Int.even_sub, Int.even_add] using hm : ¬Even d) hd
   · simp
 
-/-- The Cartan formula preserves the parity of the degrees which occur in a series. -/
+/-- If a series has no terms in degrees of the parity of `m`, the operators given by the Cartan
+formula take it to a series with no term in degree `m`. -/
 private theorem cartanHom_eq_zero_of_parity (s : ℕ) {F : ℤ → M} {m : ℤ}
     (hF : ∀ m', (Even m' ↔ Even m) → F m' = 0) :
     cartanHom p 2 (powerAddHom p M) s F m = 0 :=
@@ -846,6 +849,17 @@ theorem augmentation_mem_of_mem_grading
   · push Not at h₀ h₁
     rw [augmentation_single_eq_zero h₀ h₁]
     exact zero_mem _
+
+/-- If `β` raises degrees in `M` by one and `P^i` raises them by `2 (p - 1) i`, the augmentation
+maps the elements of degree `d` of the Singer construction onto those of `M`. -/
+theorem map_augmentation_grading
+    (hβ : ∀ e, ∀ a ∈ ℳ e, (bockstein : OddPrimeSteenrodAlgebra p) • a ∈ ℳ (e + 1))
+    (hP : ∀ (i : ℕ) (e : ℤ), ∀ a ∈ ℳ e,
+      (reducedPower i : OddPrimeSteenrodAlgebra p) • a ∈ ℳ (e + 2 * ((p - 1) * i))) (d : ℤ) :
+    (grading ℳ d).map (augmentation p (M := M)).toAddMonoidHom = ℳ d := by
+  refine le_antisymm ?_ fun a ha ↦ ⟨single (-1) a, by simpa using ha, by simp⟩
+  rintro _ ⟨v, hv, rfl⟩
+  exact augmentation_mem_of_mem_grading hβ hP hv
 
 /-- The map induced by a degree-preserving linear map preserves degrees. -/
 theorem map_mem_grading {𝒩 : ℤ → AddSubgroup N} {f : M →ₗ[OddPrimeSteenrodAlgebra p] N}
