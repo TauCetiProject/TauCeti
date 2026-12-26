@@ -186,6 +186,19 @@ def serreSpectralSequencePageXIsoGraded (hpK : range p ⊆ K) (r : ℤ) (hr : 2 
   preimageSkeletonSpectralSequencePageXIsoGraded (ModuleCat.of R R) p.hom.continuous hpK
     (fun i n hn ↦ isZero_singularHomology_preimageSkeleton_succ hp R i n hn) r hr pq hra hrb
 
+/-- `TauCeti.TopCat.serreSpectralSequencePageXIsoGraded` is the strong convergence isomorphism
+`TauCeti.filteredSpaceSpectralSequencePageXIsoGradedOfExhaustive` of the filtration of `E` by the
+preimages of the skeleta. -/
+lemma serreSpectralSequencePageXIsoGraded_eq (hpK : range p ⊆ K) (r : ℤ) (hr : 2 ≤ r) (pq : ℤ × ℤ)
+    (hra : pq.2 + 3 ≤ r) (hrb : 2 - pq.1 - 2 * pq.2 ≤ r) :
+    serreSpectralSequencePageXIsoGraded hp R hpK r hr pq hra hrb =
+      filteredSpaceSpectralSequencePageXIsoGradedOfExhaustive (ModuleCat.of R R)
+        (monotone_preimageSkeleton p)
+        (fun _ hS ↦ exists_subset_preimageSkeleton_of_isCompact p.hom.continuous hpK hS)
+        (preimageSkeleton_eq_empty p (by lia : (-1 : ℤ) < 0)) r hr pq (by lia)
+        fun i hi n hn ↦ isZero_singularHomology_preimageSkeleton_succ hp _ i n (by lia) :=
+  preimageSkeletonSpectralSequencePageXIsoGraded_eq ..
+
 end Absolute
 
 end TopCat

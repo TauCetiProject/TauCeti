@@ -20,7 +20,8 @@ induces a morphism from the cohomological Serre spectral sequence of `p'` to tha
 cohomology spectral sequences of filtered spaces
 `TauCeti.filteredSpaceCohomologySpectralSequenceMap`, so it is functorial
 (`TauCeti.filteredSpaceCohomologySpectralSequenceMap_id`,
-`TauCeti.filteredSpaceCohomologySpectralSequenceMap_comp`).
+`TauCeti.filteredSpaceCohomologySpectralSequenceMap_comp`). The same pullback of cochains induces a
+morphism of the spectral objects (`TauCeti.TopCat.serreCohomologySpectralObjectMap`).
 
 A map `f` over the identity of `B`, that is `f ≫ p' = p`, induces the morphism
 `TauCeti.TopCat.serreCohomologySpectralSequenceMapOver`. Between Serre fibrations, its first page
@@ -52,11 +53,14 @@ the relative cohomology of the stages of the filtration
 ## Main definitions
 
 * `TauCeti.TopCat.serreCohomologySpectralSequenceMap`: the morphism of cohomological Serre
-  spectral sequences induced by a map of fibrations over a cellular map of the bases.
+  spectral sequences induced by a map of fibrations over a cellular map of the bases, with
+  `TauCeti.TopCat.serreCohomologySpectralObjectMap` for the spectral objects.
 * `TauCeti.TopCat.serreCohomologySpectralSequenceMapOver`: its special case for a map of fibrations
-  over the identity of `B`.
+  over the identity of `B`, with `TauCeti.TopCat.serreCohomologySpectralObjectMapOver` for the
+  spectral objects.
 * `TauCeti.TopCat.serreCohomologySpectralSequenceCoefficientMap`: the morphism of cohomological
-  Serre spectral sequences induced by a change of coefficients.
+  Serre spectral sequences induced by a change of coefficients, with
+  `TauCeti.TopCat.serreCohomologySpectralObjectCoefficientMap` for the spectral objects.
 * `TauCeti.TopCat.serreCohomologySpectralSequenceSubcomplexMap`: its special case for the inclusion
   of a subcomplex of the base, which maps the spectral sequence over the complex to the one over
   the subcomplex.
@@ -78,6 +82,13 @@ the relative cohomology of the stages of the filtration
 * `TauCeti.TopCat.isIso_serreCohomologySpectralSequenceCoefficientMap_hom_f`: a change of
   coefficients that is a cohomology isomorphism on the fibres induces an isomorphism of
   cohomological Serre spectral sequences from the first page on.
+
+* `TauCeti.TopCat.serreCohomologySpectralSequencePageXIsoGraded_hom_naturality`: strong convergence
+  is natural in maps of fibrations over cellular maps.
+* `TauCeti.TopCat.serreCohomologySpectralSequencePageXIsoGraded_hom_naturality_over`: the case of
+  maps over a fixed base.
+* `TauCeti.TopCat.serreCohomologySpectralSequencePageXIsoGraded_hom_coefficient_naturality`: strong
+  convergence is natural in the coefficients.
 
 ## References
 
@@ -122,6 +133,24 @@ abbrev serreCohomologySpectralSequenceMap (R : Type u) [Ring R] (k : Type*) [Rin
       (by rw [← TopCat.coe_comp, hfg, TopCat.coe_comp]) hg)
     (monotone_preimageSkeleton p) (monotone_preimageSkeleton p')
 
+variable (C C') in
+/-- **The morphism of spectral objects of cohomological Serre spectral sequences induced by a map
+of fibrations.** For a map `f : E ⟶ E'` over a map `g : B ⟶ B'` that carries each skeleton of `C`
+into the skeleton of `C'` of the same dimension, this is the morphism of spectral objects of the
+filtrations of the singular cochains of `E'` and `E` by vanishing on the preimages of the skeleta,
+induced by pulling back cochains along `f`. It is built from the same morphism of filtered cochain
+complexes as `TauCeti.TopCat.serreCohomologySpectralSequenceMap`
+(`TauCeti.filteredSpaceCohomologySpectralSequenceMap_hom_f_comp_pageXIso_hom`), and on the abutments
+it is the map `Hⁿ(f)` (`TauCeti.filteredSpaceCohomologyAbutmentIso_hom_naturality`). -/
+abbrev serreCohomologySpectralObjectMap (R : Type u) [Ring R] (k : Type*) [Ring k]
+    [Linear k (ModuleCat.{u} R)] (M : ModuleCat.{u} R) (hfg : f ≫ p' = p ≫ g)
+    (hg : ∀ n : ℕ, MapsTo g (skeletonLT C n) (skeletonLT C' n)) :
+    serreCohomologySpectralObject C' p' R k M ⟶ serreCohomologySpectralObject C p R k M :=
+  filteredSpaceCohomologySpectralObjectMap (ModuleCat.of R R) k M f
+    (mapsTo_preimageSkeleton_of_mapsTo_skeletonLT
+      (by rw [← TopCat.coe_comp, hfg, TopCat.coe_comp]) hg)
+    (monotone_preimageSkeleton p) (monotone_preimageSkeleton p')
+
 end Map
 
 section Subcomplex
@@ -155,6 +184,16 @@ abbrev serreCohomologySpectralSequenceMapOver (R : Type u) [Ring R] (k : Type*) 
     [Linear k (ModuleCat.{u} R)] (M : ModuleCat.{u} R) (hf : f ≫ p' = p) :
     serreCohomologySpectralSequence C p' R k M ⟶ serreCohomologySpectralSequence C p R k M :=
   serreCohomologySpectralSequenceMap C C R k M (g := 𝟙 B) (hf.trans (Category.comp_id p).symm)
+    fun _ ↦ by rw [TopCat.coe_id]; exact mapsTo_id _
+
+variable (C) in
+/-- **The morphism of spectral objects of cohomological Serre spectral sequences induced by a map
+over `B`**: the morphism `TauCeti.TopCat.serreCohomologySpectralObjectMap` over the identity of
+`B`. -/
+abbrev serreCohomologySpectralObjectMapOver (R : Type u) [Ring R] (k : Type*) [Ring k]
+    [Linear k (ModuleCat.{u} R)] (M : ModuleCat.{u} R) (hf : f ≫ p' = p) :
+    serreCohomologySpectralObject C p' R k M ⟶ serreCohomologySpectralObject C p R k M :=
+  serreCohomologySpectralObjectMap C C R k M (g := 𝟙 B) (hf.trans (Category.comp_id p).symm)
     fun _ ↦ by rw [TopCat.coe_id]; exact mapsTo_id _
 
 variable (R : Type u) [Ring R] (k : Type*) [Ring k] [Linear k (ModuleCat.{u} R)]
@@ -300,6 +339,20 @@ abbrev serreCohomologySpectralSequenceCoefficientMap :
   filteredSpaceCohomologySpectralSequenceCoefficientMap (ModuleCat.of R R) k g
     (monotone_preimageSkeleton p)
 
+variable (C p) in
+/-- **The morphism of spectral objects of cohomological Serre spectral sequences induced by a change
+of coefficients**: the morphism from the spectral object of the filtration of the singular cochains
+of `E` with values in `M` to the one with values in `M'`, induced by postcomposition of cochains
+with `g : M ⟶ M'`. It is built from the same morphism of filtered cochain complexes as
+`TauCeti.TopCat.serreCohomologySpectralSequenceCoefficientMap`
+(`TauCeti.filteredSpaceCohomologySpectralSequenceCoefficientMap_hom_f_comp_pageXIso_hom`), and on
+the abutments it is the change of coefficients `Hⁿ(E; M) ⟶ Hⁿ(E; M')`
+(`TauCeti.filteredSpaceCohomologyAbutmentIso_hom_coefficient_naturality`). -/
+abbrev serreCohomologySpectralObjectCoefficientMap :
+    serreCohomologySpectralObject C p R k M ⟶ serreCohomologySpectralObject C p R k M' :=
+  filteredSpaceCohomologySpectralObjectCoefficientMap (ModuleCat.of R R) k g
+    (monotone_preimageSkeleton p)
+
 /-- **The first page of the morphism of cohomological Serre spectral sequences induced by a change
 of coefficients.** For a Serre fibration `p`, the identifications
 `E₁^{n,q} ≅ ∏ⱼ Hq(p⁻¹(χⱼ(0)); M)` of `TauCeti.TopCat.serreCohomologySpectralSequenceFirstPageXIsoPi`
@@ -384,6 +437,97 @@ theorem isIso_serreCohomologySpectralSequenceCoefficientMap_hom_f (hp : serreFib
   have := isIso_homologyMap_linearYonedaObjMap_preimageSkeletonPair C R k g hp n q fun j ↦
     hfib _ (closedCell_subset_complex n j ⟨0, Metric.mem_closedBall_self zero_le_one, rfl⟩) q
   exact IsIso.of_isIso_fac_right e
+
+end Coefficients
+
+/-! ### Naturality of convergence over CW complexes -/
+
+open Abelian.SpectralObject
+
+section Map
+
+variable {E B E' B' : _root_.TopCat.{u}} [T2Space B] [T2Space B'] {p : E ⟶ B} {p' : E' ⟶ B'}
+  {f : E ⟶ E'} {g : B ⟶ B'}
+
+/-- **Strong convergence of the cohomological Serre spectral sequence is natural.** Let
+`f : E ⟶ E'` be a map between Serre fibrations with values in CW complexes `K` and `K'`, over a map
+`g` that carries each skeleton of `K` into the skeleton of `K'` of the same dimension. On every page
+`r ≥ 1` with `s < r` and `t + 1 < r`, the isomorphisms
+`TauCeti.TopCat.serreCohomologySpectralSequencePageXIsoGraded` of the objects at `(s, t)` with the
+graded pieces `F^s H^{s+t} / F^{s+1} H^{s+t}` of the cohomology of `E'` and `E` carry the morphism
+of cohomological Serre spectral sequences induced by `f` to the map of graded pieces induced by
+`f`. -/
+@[reassoc]
+theorem serreCohomologySpectralSequencePageXIsoGraded_hom_naturality {K : Set B} [CWComplex K]
+    {K' : Set B'} [CWComplex K'] (R : Type u) [Ring R] (k : Type*) [Ring k]
+    [Linear k (ModuleCat.{u} R)] (M : ModuleCat.{u} R) (hp : serreFibrations p)
+    (hp' : serreFibrations p') (hfg : f ≫ p' = p ≫ g)
+    (hg : ∀ n : ℕ, MapsTo g (skeletonLT K n) (skeletonLT K' n)) (hpK : range p ⊆ K)
+    (hpK' : range p' ⊆ K') (r : ℤ) (hr : 1 ≤ r) (s t : ℤ) (hs : s < r) (ht : t + 1 < r) :
+    ((serreCohomologySpectralSequenceMap K K' R k M hfg hg).hom r hr).f (s, t) ≫
+        (serreCohomologySpectralSequencePageXIsoGraded hp R k M hpK r hr s t hs ht).hom =
+      (serreCohomologySpectralSequencePageXIsoGraded hp' R k M hpK' r hr s t hs ht).hom ≫
+        abutmentGradedMap (serreCohomologySpectralObjectMap K K' R k M hfg hg) (-s - 1)
+          (s + t) := by
+  rw [serreCohomologySpectralSequencePageXIsoGraded_eq,
+    serreCohomologySpectralSequencePageXIsoGraded_eq]
+  exact filteredSpaceCohomologySpectralSequencePageXIsoGradedOfFirstQuadrant_hom_naturality ..
+
+end Map
+
+section MapOver
+
+variable {E B E' : _root_.TopCat.{u}} [T2Space B] {p : E ⟶ B} {p' : E' ⟶ B} {f : E ⟶ E'}
+
+/-- **Strong convergence of the cohomological Serre spectral sequence is natural in maps over the
+base.** Let `f : E ⟶ E'` be a map over `B` between Serre fibrations `p` and `p'` with values in a CW
+complex `K ⊆ B`. On every page `r ≥ 1` with `s < r` and `t + 1 < r`, the isomorphisms
+`TauCeti.TopCat.serreCohomologySpectralSequencePageXIsoGraded` carry the morphism of cohomological
+Serre spectral sequences induced by `f` on the objects at `(s, t)` to the map induced by `f` on the
+graded pieces `F^s H^{s+t} / F^{s+1} H^{s+t}` of the cohomology of `E'` and `E`. That `p` takes
+values in `K` follows from the same property of `p'`. -/
+@[reassoc]
+theorem serreCohomologySpectralSequencePageXIsoGraded_hom_naturality_over {K : Set B}
+    [CWComplex K] (R : Type u) [Ring R] (k : Type*) [Ring k] [Linear k (ModuleCat.{u} R)]
+    (M : ModuleCat.{u} R) (hp : serreFibrations p) (hp' : serreFibrations p') (hf : f ≫ p' = p)
+    (hpK' : range p' ⊆ K) (r : ℤ) (hr : 1 ≤ r) (s t : ℤ) (hs : s < r) (ht : t + 1 < r) :
+    ((serreCohomologySpectralSequenceMapOver K R k M hf).hom r hr).f (s, t) ≫
+        (serreCohomologySpectralSequencePageXIsoGraded hp R k M
+          (by rw [← hf, TopCat.coe_comp]; exact (range_comp_subset_range f p').trans hpK') r hr s t
+          hs ht).hom =
+      (serreCohomologySpectralSequencePageXIsoGraded hp' R k M hpK' r hr s t hs ht).hom ≫
+        abutmentGradedMap (serreCohomologySpectralObjectMapOver K R k M hf) (-s - 1) (s + t) :=
+  serreCohomologySpectralSequencePageXIsoGraded_hom_naturality ..
+
+end MapOver
+
+section Coefficients
+
+variable {E B : _root_.TopCat.{u}} [T2Space B] {p : E ⟶ B}
+  (R : Type u) [Ring R] (k : Type*) [Ring k] [Linear k (ModuleCat.{u} R)]
+  {M M' : ModuleCat.{u} R} (φ : M ⟶ M')
+
+/-- **Strong convergence of the cohomological Serre spectral sequence is natural in the
+coefficients.** Let `p : E ⟶ B` be a Serre fibration with values in a CW complex `K ⊆ B`. On every
+page `r ≥ 1` with `s < r` and `t + 1 < r`, the isomorphisms
+`TauCeti.TopCat.serreCohomologySpectralSequencePageXIsoGraded` for the coefficients `M` and `M'`
+carry the morphism of cohomological Serre spectral sequences induced by `φ : M ⟶ M'` on the objects
+at `(s, t)` to the map induced by `φ` on the graded pieces `F^s H^{s+t} / F^{s+1} H^{s+t}` of the
+cohomology of `E`. -/
+@[reassoc]
+theorem serreCohomologySpectralSequencePageXIsoGraded_hom_coefficient_naturality {K : Set B}
+    [CWComplex K] (hp : serreFibrations p) (hpK : range p ⊆ K) (r : ℤ) (hr : 1 ≤ r) (s t : ℤ)
+    (hs : s < r) (ht : t + 1 < r) :
+    ((serreCohomologySpectralSequenceCoefficientMap K p R k φ).hom r hr).f (s, t) ≫
+        (serreCohomologySpectralSequencePageXIsoGraded hp R k M' hpK r hr s t hs ht).hom =
+      (serreCohomologySpectralSequencePageXIsoGraded hp R k M hpK r hr s t hs ht).hom ≫
+        abutmentGradedMap (serreCohomologySpectralObjectCoefficientMap K p R k φ) (-s - 1)
+          (s + t) := by
+  rw [serreCohomologySpectralSequencePageXIsoGraded_eq,
+    serreCohomologySpectralSequencePageXIsoGraded_eq]
+  exact
+    filteredSpaceCohomologySpectralSequencePageXIsoGradedOfFirstQuadrant_hom_coefficient_naturality
+      ..
 
 end Coefficients
 
