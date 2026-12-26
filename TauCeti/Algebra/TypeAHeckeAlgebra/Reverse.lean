@@ -25,7 +25,7 @@ identification is not needed here.
 
 This anti-automorphism exchanges left and right multiplication, so it transports statements about
 left modules over the stages into statements about right modules. Unlike the real-parameter
-involution of `TauCeti.Algebra.TypeAHeckeAlgebra.Star`, it is linear over the coefficients and
+involution of `TauCeti.Algebra.TypeAHeckeAlgebra.Star.Basic`, it is linear over the coefficients and
 needs no star structure or hypothesis on `q`.
 
 The finite type-A Hecke algebra on `n` strands carries the same anti-involution

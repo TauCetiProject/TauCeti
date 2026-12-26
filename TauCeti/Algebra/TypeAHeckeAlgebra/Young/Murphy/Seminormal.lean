@@ -47,6 +47,8 @@ point down is the identity.
 
 * `TauCeti.TypeAHeckeAlgebra.seminormalBlockRep_T_single_rowSuperstandard`: the generators of the
   Young subgroup of `p` act on the seminormal vector of the row-reading tableau by `q`.
+* `TauCeti.TypeAHeckeAlgebra.seminormalBlockRep_indiscrete_eq_indexCharacter`: the seminormal module
+  of the one-row partition affords the index character.
 * `TauCeti.TypeAHeckeAlgebra.seminormalBlockRep_youngRowSymmetrizer_single_rowSuperstandard`: the
   Young symmetrizer `x_p` acts on it by `∏_i [p_i]_Q!`.
 * `TauCeti.TypeAHeckeAlgebra.exists_linearEquiv_cellModule_murphyCellularBasis_seminormal`: the
@@ -110,6 +112,49 @@ theorem seminormalBlockRep_T_single_rowSuperstandard
     seminormalRep_T_single_of_abs_eq_one _ _ (by simp only [Fin.val_cast, hax, abs_one])]
   simp only [Fin.val_cast, hax, seminormalDiag_one, Units.val_inv_eq_inv_val]
   rw [inv_mul_eq_div, pow_two, mul_div_cancel_left₀ _ q.ne_zero]
+
+/-- The one-row seminormal block affords the index character. -/
+theorem seminormalBlockRep_indiscrete_eq_indexCharacter {K : Type*} [Field K] (q : Kˣ)
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0) :
+    seminormalBlockRep hn (Nat.Partition.indiscrete n) =
+      (Algebra.ofId K _).comp ((InfiniteTypeAHeckeAlgebra.indexCharacter K q).comp
+        (toInfinite K q n)) := by
+  classical
+  let p := Nat.Partition.indiscrete n
+  let t := StandardYoungTableau.rowSuperstandard (ofPartition p)
+  let : Subsingleton (StandardYoungTableau (ofPartition p)) :=
+    StandardYoungTableau.subsingleton_of_colLen_le_one
+      (YoungDiagram.colLen_ofPartition_indiscrete_le_one n)
+  apply hom_ext
+  intro i
+  rw [AlgHom.comp_apply, AlgHom.comp_apply, toInfinite_T,
+    InfiniteTypeAHeckeAlgebra.indexCharacter_T, Algebra.ofId_apply,
+    Module.algebraMap_end_eq_smul_id]
+  apply LinearMap.ext
+  intro f
+  have hf : f = f t • Pi.single t 1 := by
+    funext u
+    rw [Subsingleton.elim u t]
+    simp
+  rw [hf, map_smul, map_smul, seminormalBlockRep_T_single_rowSuperstandard hn p
+    (by simp [p]), LinearMap.smul_apply, LinearMap.id_apply]
+
+open scoped Classical in
+/-- The index character is `1` on the central Young idempotent of the one-row partition and
+vanishes on the others. -/
+@[simp]
+theorem indexCharacter_toInfinite_seminormalCentralIdempotent {K : Type*} [Field K] (q : Kˣ)
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0) (Λ : n.Partition) :
+    InfiniteTypeAHeckeAlgebra.indexCharacter K q
+        (toInfinite K q n (seminormalCentralIdempotent hn Λ)) =
+      if Λ = Nat.Partition.indiscrete n then 1 else 0 := by
+  have h := DFunLike.congr_fun (seminormalBlockRep_indiscrete_eq_indexCharacter q hn)
+    (seminormalCentralIdempotent hn Λ)
+  rw [seminormalBlockRep_seminormalCentralIdempotent] at h
+  have h' := congrFun (LinearMap.congr_fun h (fun _ => 1))
+    (StandardYoungTableau.rowSuperstandard _)
+  by_cases hΛ : Λ = Nat.Partition.indiscrete n <;>
+    simpa [AlgHom.comp_apply, Module.algebraMap_end_eq_smul_id, hΛ] using h'.symm
 
 /-- **The Young symmetrizer on the row-reading vector.** In the seminormal module of a partition
 `p`, the Young `q`-symmetrizer `x_p` acts on the vector of the row-reading tableau by
