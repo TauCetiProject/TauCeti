@@ -15,16 +15,18 @@ import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.SpecialFunctions.Integrability.Log
 import TauCeti.Analysis.SpecialFunctions.Integrals.Log.Interval
 import TauCeti.Analysis.SpecialFunctions.Integrals.Log.OneAddDivOneSub
+import TauCeti.MeasureTheory.Measure.PolynomialZeroLocus
 
 /-!
 # The quotient `p(-x) / p(x)` of a polynomial and its reflection
 
 A polynomial `p` of degree at most `n` cannot make `p(-x) / p(x)` very small on a whole interval
 `[δ, 1]` with `0 < δ < 1`. The precise statement is a lower bound for the logarithmic mean of the
-quotient: the integral of `log |p(-t) / p(t)|` against `dt / t` over any interval contained in
-`(0, ∞)` is greater than `-n π² / 2`. Each zero of `p` contributes more than `-π² / 2`, because a
-zero `ξ` is no better than the real zero `|Re ξ|`, and the contribution of a real zero is a part of
-the integral of `log |(1 + t) / (1 - t)| / t` over the half-line.
+quotient: for `p ≠ 0` and `n ≥ 1`, the integral of `log |p(-t) / p(t)|` against `dt / t` over any
+compact interval `[a, b]` with `0 < a ≤ b` is greater than `-n π² / 2`. Each zero of `p` contributes
+more than `-π² / 2`, because a zero `ξ` is no better than the real zero `-|Re ξ|`, and the
+contribution of that zero is, after scaling, minus a part of the integral of
+`log |(1 + t) / (1 - t)| / t` over the half-line.
 
 It follows that `|x ^ k * p(-x) / p(x)|` exceeds `exp (-π √(n / k)) ^ k` somewhere on
 `[exp (-π √(n / k)), 1]`. The case `k = 1` is Braess's lemma. Rational approximations of `|x|` lead
@@ -32,6 +34,8 @@ to quotients of this kind, and the lemma bounds their errors from below.
 
 ## Main statements
 
+* `TauCeti.intervalIntegrable_log_norm_eval_sub_div`: the logarithm of `‖p(-t) / p(t)‖` is
+  integrable against `dt / t` on `[a, b]` for `0 < a ≤ b`.
 * `TauCeti.neg_mul_pi_sq_div_two_lt_integral_log_norm_eval`: the bound for the logarithmic mean of
   `p(-t) / p(t)`, for complex polynomials.
 * `TauCeti.exists_exp_neg_pi_sqrt_div_pow_lt_abs`: a large value of `x ^ k * p(-x) / p(x)`.
@@ -89,14 +93,14 @@ section Integral
 
 variable {a b : ℝ} {p q : ℂ[X]}
 
-private theorem ae_eval_ne_zero (hp : p ≠ 0) :
-    ∀ᵐ t : ℝ, p.eval (t : ℂ) ≠ 0 ∧ p.eval (-t : ℂ) ≠ 0 := by
-  have h (e : ℝ → ℂ) (he : Function.Injective e) : ∀ᵐ t : ℝ, p.eval (e t) ≠ 0 :=
-    ((finite_setOfPred_isRoot hp).preimage he.injOn).countable.ae_notMem volume
-  exact (h (fun t ↦ (t : ℂ)) Complex.ofReal_injective).and
-    (h (fun t ↦ (-t : ℂ)) (neg_injective.comp Complex.ofReal_injective))
+private theorem ae_eval_ne_zero_and_eval_neg_ne_zero (hp : p ≠ 0) :
+    ∀ᵐ t : ℝ, p.eval (t : ℂ) ≠ 0 ∧ p.eval (-t : ℂ) ≠ 0 :=
+  (ae_eval_ne_zero hp Complex.ofReal_injective).and
+    (ae_eval_ne_zero hp (neg_injective.comp Complex.ofReal_injective))
 
-private theorem intervalIntegrable_log_norm_eval_sub_div (ha : 0 < a) (hab : a ≤ b) (p : ℂ[X]) :
+/-- For a complex polynomial `p`, the function `log ‖p(-t) / p(t)‖ / t`, written as a difference of
+logarithms, is integrable on `[a, b]` for `0 < a ≤ b`. -/
+theorem intervalIntegrable_log_norm_eval_sub_div (ha : 0 < a) (hab : a ≤ b) (p : ℂ[X]) :
     IntervalIntegrable
       (fun t : ℝ ↦ (log ‖p.eval (-t : ℂ)‖ - log ‖p.eval (t : ℂ)‖) / t) volume a b := by
   have h1 (t : ℝ) : AnalyticAt ℝ (fun t : ℝ ↦ (t : ℂ)) t := Complex.ofRealCLM.analyticAt t
@@ -117,7 +121,8 @@ private theorem integral_log_norm_eval_mul (ha : 0 < a) (hab : a ≤ b) (hp : p 
   rw [← intervalIntegral.integral_add (intervalIntegrable_log_norm_eval_sub_div ha hab p)
     (intervalIntegrable_log_norm_eval_sub_div ha hab q)]
   refine intervalIntegral.integral_congr_ae ?_
-  filter_upwards [ae_eval_ne_zero hp, ae_eval_ne_zero hq] with t hpt hqt _
+  filter_upwards [ae_eval_ne_zero_and_eval_neg_ne_zero hp,
+    ae_eval_ne_zero_and_eval_neg_ne_zero hq] with t hpt hqt _
   rw [eval_mul, eval_mul, norm_mul, norm_mul, log_mul (norm_ne_zero_iff.2 hpt.1)
     (norm_ne_zero_iff.2 hqt.1), log_mul (norm_ne_zero_iff.2 hpt.2) (norm_ne_zero_iff.2 hqt.2)]
   ring
@@ -126,17 +131,10 @@ private theorem integral_log_norm_eval_mul (ha : 0 < a) (hab : a ≤ b) (hp : p 
 private theorem neg_pi_sq_div_two_lt_integral_X_sub_C (ha : 0 < a) (hab : a ≤ b) (ξ : ℂ) :
     -(π ^ 2 / 2) <
       ∫ t in a..b, (log ‖(X - C ξ).eval (-t : ℂ)‖ - log ‖(X - C ξ).eval (t : ℂ)‖) / t := by
-  have hreal :
-      IntervalIntegrable (fun t : ℝ ↦ log ((t + |ξ.re|) / (t - |ξ.re|)) / t) volume a b := by
-    refine (IntervalIntegrable.mul_continuousOn (f := fun t : ℝ ↦ log ((t + |ξ.re|) / (t - |ξ.re|)))
-      ?_ (continuousOn_inv₀.mono fun t ht ↦ ?_))
-    · refine MeromorphicOn.intervalIntegrable_log fun t _ ↦ ?_
-      fun_prop
-    · rw [uIcc_of_le hab] at ht
-      exact (ha.trans_le ht.1).ne'
-  refine (neg_lt_neg (integral_log_add_div_sub_div_lt ha hab (abs_nonneg ξ.re))).trans_le ?_
+  refine (neg_lt_neg (integral_log_add_div_sub_div_lt ha hab |ξ.re|)).trans_le ?_
   rw [← intervalIntegral.integral_neg]
-  refine intervalIntegral.integral_mono_ae_restrict hab hreal.neg
+  refine intervalIntegral.integral_mono_ae_restrict hab
+    (integrable_log_add_div_sub_div |ξ.re|).intervalIntegrable.neg
     (intervalIntegrable_log_norm_eval_sub_div ha hab _) ?_
   filter_upwards [ae_restrict_mem measurableSet_Icc,
     ae_restrict_of_ae (Measure.ae_ne volume |ξ.re|)] with t ht hne
@@ -211,8 +209,9 @@ private theorem integral_log_norm_eval_le_of_abs_le {k : ℕ} {L : ℝ} (hL : 0 
   calc _ ≤ ∫ t in exp (-L)..1, (-(k * L) * (1 / t) - k * (log t ^ 1 / t)) := by
         refine intervalIntegral.integral_mono_ae_restrict hδ1
           (intervalIntegrable_log_norm_eval_sub_div hδ hδ1 _) (hint1.sub hint2) ?_
-        filter_upwards [ae_restrict_mem measurableSet_Icc, ae_restrict_of_ae (ae_eval_ne_zero
-          ((Polynomial.map_ne_zero_iff Complex.ofRealHom.injective).2 hp))] with t ht hne
+        filter_upwards [ae_restrict_mem measurableSet_Icc,
+          ae_restrict_of_ae (ae_eval_ne_zero_and_eval_neg_ne_zero
+            ((Polynomial.map_ne_zero_iff Complex.ofRealHom.injective).2 hp))] with t ht hne
         have ht0 : 0 < t := hδ.trans_le ht.1
         simp only [← Complex.ofReal_neg, ← norm_ne_zero_iff (a := eval _ (p.map _)), heval,
           abs_ne_zero] at hne
