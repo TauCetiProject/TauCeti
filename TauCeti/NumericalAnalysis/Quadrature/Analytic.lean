@@ -50,7 +50,8 @@ degree `2n + 1` gives `(64/15) M ρ^{-2n} / (ρ² - 1)`. This includes the one-p
 * `TauCeti.abs_integral_chebyshevT_sub_sum_le`: the error of a positive rule on `T_k`, `k ≥ 4`, is
   at most `32/15`.
 * `TauCeti.norm_integral_sub_sum_smul_le_of_differentiableOn_bernsteinEllipse`: the geometric
-  bound for a positive rule vanishing on odd `T_k` with `|E(T_2)| ≤ 32/15`.
+  bound for a positive rule exact through degree `d` and vanishing on odd `T_k`.
+  Only when `d < 2` is the additional bound `|E(T_2)| ≤ 32/15` required.
 * `TauCeti.norm_integral_sub_sum_ccWeight_smul_le_of_differentiableOn_bernsteinEllipse`: the
   geometric rate of Clenshaw–Curtis quadrature for analytic integrands.
 * `TauCeti.norm_integral_sub_gaussLegendre_le_of_differentiableOn_bernsteinEllipse`:
@@ -210,7 +211,7 @@ theorem norm_integral_sub_sum_smul_le_of_differentiableOn_bernsteinEllipse [Norm
     · exact abs_integral_chebyshevT_sub_sum_le hx hw hsum h
     simp only [hg] at h
     rw [show g j = 2 by simp only [hg]; omega]
-    exact h₂ (by omega)
+    simpa only [he, Nat.cast_ofNat] using h₂ (by omega)
   simp only [Function.comp_apply, norm_smul, Real.norm_eq_abs]
   calc |e (g j)| * ‖a (g j)‖ ≤ 32 / 15 * (2 * M / ρ ^ g j) :=
         mul_le_mul hE hcoeff (norm_nonneg _) (by norm_num)
@@ -245,9 +246,7 @@ theorem norm_integral_sub_gaussLegendre_le_of_differentiableOn_bernsteinEllipse
     (hM : ∀ z ∈ bernsteinEllipse ρ, ‖f z‖ ≤ M) (n : ℕ) :
     ‖(∫ t in (-1 : ℝ)..1, f t) - ∑ i, christoffelNumber legendreMeasure (n + 1) i •
       f (zeros legendreMeasure (n + 1) i)‖ ≤ 64 / 15 * M / (ρ ^ (2 * n) * (ρ ^ 2 - 1)) := by
-  have hμ : IsOrthogonalityMeasure legendreMeasure := by
-    rw [legendreMeasure_def]
-    exact isOrthogonalityMeasure_volume_restrict_Icc (by norm_num)
+  have hμ := isOrthogonalityMeasure_legendreMeasure
   refine norm_integral_sub_sum_smul_le_of_differentiableOn_bernsteinEllipse hρ hf hM
     (d := 2 * n + 1) (fun i ↦ Set.Ioo_subset_Icc_self
       (hμ.zeros_mem_Ioo ae_mem_Icc_legendreMeasure (n + 1) i))

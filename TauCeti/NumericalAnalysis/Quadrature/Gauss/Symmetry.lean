@@ -8,11 +8,12 @@ module
 public import Mathlib.RingTheory.Polynomial.Chebyshev
 public import TauCeti.Analysis.OrthogonalPolynomials.GaussQuadrature
 public import TauCeti.Analysis.SpecialFunctions.Legendre.Measure
+import Mathlib.MeasureTheory.Group.Integral
 
 /-!
 # Symmetry of Gauss quadrature
 
-Exactness through degree `2m - 1` on a symmetric interval forces any `m`-node rule to vanish
+Exactness through degree `2m - 1` for a symmetric measure forces any `m`-node rule to vanish
 on *all* odd functions. Interpolating on the union of the nodes and their reflections
 allows one to compare the rule with its reflection without having to pair the nodes.
 
@@ -22,17 +23,19 @@ error of a function with an absolutely convergent Chebyshev expansion.
 
 public section
 
-open Polynomial Finset
+open Polynomial Finset MeasureTheory
 
 namespace TauCeti
 
 open OrthogonalPolynomials
 
-/-- A rule on `[-a, a]` with `m` nodes exact on polynomials of degree below `2m` vanishes
-on every odd function, without any regularity assumption on the function. -/
-theorem sum_mul_eq_zero_of_odd_of_exact {ι : Type*} [Fintype ι] {w x : ι → ℝ} {a : ℝ}
+variable {μ : Measure ℝ} [μ.IsNegInvariant]
+
+/-- For a measure invariant under negation, an `m`-node rule exact on polynomials of degree
+below `2m` vanishes on every odd function, without any regularity assumption on the function. -/
+theorem sum_mul_eq_zero_of_exact_of_odd {ι : Type*} [Fintype ι] {w x : ι → ℝ}
     (hexact : ∀ p : ℝ[X], p.natDegree < 2 * Fintype.card ι →
-      ∫ t in -a..a, p.eval t = ∑ i, w i * p.eval (x i))
+      ∫ t, p.eval t ∂μ = ∑ i, w i * p.eval (x i))
     {f : ℝ → ℝ} (hf : ∀ t, f (-t) = -f t) :
     ∑ i, w i * f (x i) = 0 := by
   classical
@@ -56,20 +59,24 @@ theorem sum_mul_eq_zero_of_odd_of_exact {ι : Type*} [Fintype ι] {w x : ι → 
       (heval _ (mem_union_right _ (mem_image_of_mem (fun j ↦ -x j) (mem_univ i)))).trans (hf _)
     have hneg := hexact (p.comp (-X)) (by simpa [natDegree_comp] using hp)
     simp only [eval_comp, eval_neg, eval_X, h₂, mul_neg, sum_neg_distrib] at hneg
-    rw [intervalIntegral.integral_comp_neg (fun t ↦ p.eval t), neg_neg, hexact p hp] at hneg
+    rw [integral_neg_eq_self (fun t ↦ p.eval t) μ, hexact p hp] at hneg
     simp only [h₁] at hneg
     linarith
+
+/-- Gauss quadrature for a symmetric orthogonality measure vanishes on every odd function. -/
+theorem OrthogonalPolynomials.IsOrthogonalityMeasure.sum_christoffelNumber_mul_of_odd
+    (hμ : IsOrthogonalityMeasure μ) (n : ℕ) {f : ℝ → ℝ} (hf : ∀ t, f (-t) = -f t) :
+    ∑ i, christoffelNumber μ n i * f (zeros μ n i) = 0 :=
+  sum_mul_eq_zero_of_exact_of_odd (μ := μ)
+    (fun p hp ↦ hμ.integral_eq_sum_christoffelNumber (by simpa using hp)) hf
 
 /-- Gauss–Legendre quadrature vanishes on every odd Chebyshev polynomial, even above
 the degree of exactness. -/
 theorem sum_christoffelNumber_legendreMeasure_mul_eval_T_of_odd (n : ℕ) {k : ℕ} (hk : Odd k) :
     ∑ i, christoffelNumber legendreMeasure n i *
       (Chebyshev.T ℝ k).eval (zeros legendreMeasure n i) = 0 := by
-  refine sum_mul_eq_zero_of_odd_of_exact (a := 1) (f := fun t ↦ (Chebyshev.T ℝ k).eval t)
-    (fun p hp ↦ ?_) (fun t ↦ ?_)
-  · rw [← integral_legendreMeasure, legendreMeasure_def]
-    have hμ := isOrthogonalityMeasure_volume_restrict_Icc (by norm_num : (-1 : ℝ) < 1)
-    exact hμ.integral_eq_sum_christoffelNumber (by simpa using hp)
-  · simp [Chebyshev.T_eval_neg, Int.negOnePow_odd _ (by exact_mod_cast hk.natCast)]
+  refine isOrthogonalityMeasure_legendreMeasure.sum_christoffelNumber_mul_of_odd n
+    (f := fun t ↦ (Chebyshev.T ℝ k).eval t) fun t ↦ ?_
+  simp [Chebyshev.T_eval_neg, Int.negOnePow_odd _ (by exact_mod_cast hk.natCast)]
 
 end TauCeti
