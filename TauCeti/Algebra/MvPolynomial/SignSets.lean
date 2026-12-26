@@ -26,7 +26,8 @@ three sets and of the sign classes; their topology is in
   (`MvPolynomial.posSet_union_negSet_union_zeroSet`), so the complement of the zero set is the
   union of the two sign sets (`MvPolynomial.compl_zeroSet`);
 * negation swaps the sign sets, a positive scalar preserves them and a negative one swaps them;
-  the zero set of a product is the union of the zero sets;
+  the zero set of a product is the union of the zero sets, and the zero set of a divisor lies in
+  that of the multiple (`MvPolynomial.zeroSet_subset_of_dvd`);
 * over an infinite domain the zero set is everything exactly for the zero polynomial
   (`MvPolynomial.zeroSet_eq_univ_iff`);
 * the sign classes of a family are pairwise disjoint (`MvPolynomial.pairwise_disjoint_signClass`);
@@ -111,6 +112,10 @@ theorem zeroSet_zero : zeroSet (0 : MvPolynomial σ R) = univ := by
 theorem zeroSet_mul [NoZeroDivisors R] (f g : MvPolynomial σ R) :
     zeroSet (f * g) = zeroSet f ∪ zeroSet g := by
   ext; simp
+
+/-- The zero set of a divisor of `g` lies in the zero set of `g`. -/
+theorem zeroSet_subset_of_dvd {f g : MvPolynomial σ R} (h : f ∣ g) : zeroSet f ⊆ zeroSet g :=
+  fun x hx => mem_zeroSet.2 (zero_dvd_iff.1 (mem_zeroSet.1 hx ▸ map_dvd (eval x) h))
 
 theorem zeroSet_smul [NoZeroDivisors R] {c : R} (hc : c ≠ 0) (f : MvPolynomial σ R) :
     zeroSet (c • f) = zeroSet f := by

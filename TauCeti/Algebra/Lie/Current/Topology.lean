@@ -27,8 +27,8 @@ algebra `L` the bracket is jointly continuous, because brackets of currents of o
 `M` and `N` have order at least `M + N` and every current has a finite lower order. Truncations
 of a current converge to it, so polynomial currents are dense.
 
-When `L` is a free `R`-module, the topology is Hausdorff. When `L` is finitely generated, it is
-complete: a Cauchy sequence has eventually constant coefficients below every order and a common
+When `L` is a projective `R`-module, the topology is Hausdorff. When `L` is finitely generated, it
+is complete: a Cauchy sequence has eventually constant coefficients below every order and a common
 lower order, and every such coefficient family is the coefficient family of a formal current. The
 finiteness assumption cannot be dropped: for infinitely many basis vectors `bᵢ`, the partial sums
 of `∑ᵢ Xⁱ ⊗ bᵢ` form a Cauchy sequence without a limit in the tensor product.
@@ -46,7 +46,7 @@ of `∑ᵢ Xⁱ ⊗ bᵢ` form a Cauchy sequence without a limit in the tensor p
   continuous when the source has finitely generated coefficients.
 * `TauCeti.CurrentAlgebra.continuous_lie`: the bracket of formal currents is continuous.
 * `TauCeti.CurrentAlgebra.instT2Space`, `TauCeti.CurrentAlgebra.instCompleteSpace`: the topology is
-  Hausdorff over a free coefficient module, and complete over a finitely generated one.
+  Hausdorff over a projective coefficient module, and complete over a finitely generated one.
 * `TauCeti.CurrentAlgebra.denseRange_ofLoop`: polynomial currents are dense.
 
 ## References
@@ -199,8 +199,8 @@ theorem continuous_linearMap [Module.Finite R L] {L' : Type*} [AddCommGroup L'] 
     (F : currentAlgebra R L →ₗ[R⸨X⸩] currentAlgebra R L') : Continuous F :=
   continuous_of_exists_forall_map_mem_orderSubmodule F (exists_forall_map_mem_orderSubmodule F)
 
-/-- The order topology is Hausdorff over a free coefficient module. -/
-instance instT2Space [Module.Free R L] : T2Space (currentAlgebra R L) := by
+/-- The order topology is Hausdorff over a projective coefficient module. -/
+instance instT2Space [Module.Projective R L] : T2Space (currentAlgebra R L) := by
   refine IsTopologicalAddGroup.t2Space_of_zero_sep fun u hu ↦ ?_
   have hu' : u ∉ ⨅ N, orderSubmodule R L N := by simpa using hu
   obtain ⟨N, hN⟩ : ∃ N, u ∉ orderSubmodule R L N := by

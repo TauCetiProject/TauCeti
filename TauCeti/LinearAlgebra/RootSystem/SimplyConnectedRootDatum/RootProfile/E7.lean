@@ -37,6 +37,14 @@ public noncomputable section
 
 namespace TauCeti.DynkinType
 
+/-- A root-counting formula for the profile using the explicit E₇ coroot table, which lists the
+simple-root coefficients since the type is simply laced. -/
+theorem adjointRootProfile_E7_apply (ht : E7.Valid) (a : Fin 7 → ℤ) (m : ℤ) :
+    E7.adjointRootProfile ht a m = (if m = 0 then 7 else 0) +
+      (Finset.univ.filter fun k : Fin 126 ↦ ∑ i, e7Coroot k i * a i = m).card := by
+  simpa +instances only [rank, numRoots, simpleRootCoefficients_E7] using
+    E7.adjointRootProfile_apply ht a m
+
 /-- The absolute-value weighting of the highest-root coefficients bounds the support,
 including for negative integral labels. -/
 theorem adjointRootProfile_E7_eq_zero_of_bound_lt_abs (ht : E7.Valid)

@@ -20,6 +20,9 @@ Let `f : M → M'` be `R`-linear. If `f` maps `P` into `Q`, then `A ⊗ f` maps 
 acts on `P` by a scalar `a`, then `A ⊗ f` acts on the scalar extension of `P` by the image of `a` in
 `A` (`Submodule.baseChange_apply_eq_smul`).
 
+Along a surjection `A → B` of `R`-algebras, the elements of `P.baseChange B` lift to elements of
+`P.baseChange A` (`Submodule.exists_mem_baseChange_rTensor_eq`).
+
 If `A` is flat over `R`, then `A ⊗ P → A ⊗ M` is injective, so a basis `p` of `P` gives coordinates
 on the scalar extension of `P`: each of its elements is `∑ i, q i ⊗ p i` for a unique family `q` of
 elements of `A` (`Submodule.existsUnique_eq_sum_tmul_of_mem_baseChange`).
@@ -51,6 +54,16 @@ theorem baseChange_apply_eq_smul [Semiring A] [Algebra R A] {f : M →ₗ[R] M} 
   have hle : P.baseChange A ≤ LinearMap.eqLocus (f.baseChange A) (a • LinearMap.id) :=
     baseChange_le_iff_le_comap.mpr fun w hw => by simp [h w hw, TensorProduct.tmul_smul]
   exact (hle hm).trans (algebraMap_smul A a m).symm
+
+/-- **Lifting inside a scalar extension.** Let `φ : A → B` be a surjection of `R`-algebras. Every
+element of the image of `B ⊗ P` in `B ⊗ M` is the image under `φ ⊗ M` of an element of the image of
+`A ⊗ P` in `A ⊗ M`. -/
+theorem exists_mem_baseChange_rTensor_eq {B : Type*} [Semiring A] [Algebra R A] [Semiring B]
+    [Algebra R B] {φ : A →ₐ[R] B} (hφ : Function.Surjective φ) {y : B ⊗[R] M}
+    (hy : y ∈ P.baseChange B) : ∃ x ∈ P.baseChange A, φ.toLinearMap.rTensor M x = y := by
+  obtain ⟨z, rfl⟩ := hy
+  obtain ⟨z, rfl⟩ := φ.toLinearMap.rTensor_surjective P hφ z
+  exact ⟨_, ⟨z, rfl⟩, LinearMap.rTensor_baseChange φ z P.subtype⟩
 
 /-- **Coordinates on the scalar extension of a free submodule.** Let `A` be flat over `R` and let
 `p` be a basis of `P`. Every element of the scalar extension of `P` in `A ⊗ M` is `∑ i, q i ⊗ p i`

@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors, Richard Eager
 module
 
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
+public import Mathlib.AlgebraicGeometry.Morphisms.Flat
+public import TauCeti.AlgebraicGeometry.Fibers
 public import TauCeti.AlgebraicGeometry.Grassmannian.Points
 public import TauCeti.RingTheory.Grassmannian.Incidence
 
 import Mathlib.CategoryTheory.Limits.Constructions.Over.Basic
+import TauCeti.AlgebraicGeometry.Fibers.SchematicDensity
 import TauCeti.AlgebraicGeometry.IdealSheaf.PointIdeals
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
@@ -71,6 +74,8 @@ Grassmannians formalization.
   list, consecutive identity transitions define the same ideal sheaf as all pairs `i < j`.
 * `TauCeti.AlgebraicGeometry.transitionSchemeHomEquiv`: affine points of the transition scheme
   are families of Grassmannian points compatible with every transition.
+* `TauCeti.AlgebraicGeometry.ker_genericFiberι_comp_transitionSchemeι`: a flat transition scheme is
+  the schematic closure of its generic fibre in the product of the Grassmannians.
 * `TauCeti.AlgebraicGeometry.isIso_transitionSchemeι_left_of_eq_smul_one`: transitions that are
   scalar self-maps impose no condition.
 * `TauCeti.AlgebraicGeometry.flagSchemeHomEquiv`: affine points of the flag scheme are nested
@@ -296,6 +301,17 @@ noncomputable def transitionSchemeι :
 theorem ker_transitionSchemeι :
     (transitionSchemeι R M q s t α).left.ker = transitionIncidence R M q s t α :=
   Scheme.IdealSheafData.ker_subschemeι _
+
+/-- **A flat transition scheme is the schematic closure of its generic fibre.** Let `K` be an
+algebra that contains `R`, for instance the fraction field of a domain `R`. If the transition scheme
+is flat over `R`, then the ideal sheaf of the schematic image of its base change to `K` in the
+product of the Grassmannians over `R` is the transition incidence. -/
+theorem ker_genericFiberι_comp_transitionSchemeι (K : Type u) [CommRing K] [Algebra R K]
+    (hRK : Function.Injective (algebraMap R K)) [Flat (transitionScheme R M q s t α).hom] :
+    (genericFiberι R K (transitionScheme R M q s t α).hom ≫
+      (transitionSchemeι R M q s t α).left).ker = transitionIncidence R M q s t α := by
+  have := isSchemeTheoreticallyDominant_genericFiberι R K hRK (transitionScheme R M q s t α).hom
+  rw [Scheme.Hom.ker_comp_of_isSchemeTheoreticallyDominant, ker_transitionSchemeι]
 
 instance : IsClosedImmersion (transitionSchemeι R M q s t α).left :=
   inferInstanceAs (IsClosedImmersion (transitionIncidence R M q s t α).subschemeι)
