@@ -44,6 +44,8 @@ canonical compactification of `Spa(C', O_{C'})` over `Spa(C, O_C)`; this is how 
 
 ## Main results
 
+* `TauCeti.ValuationSpectrum.zariskiRiemann_eq_of_surjective`: `ZR(K/A)` depends only on the image
+  of `A` in `K`.
 * `TauCeti.ValuationSpectrum.zariskiRiemann.isClosed_singleton_iff_minimal`: the closed points of
   `ZR(K/A)` are the points whose valuation subring is minimal among those containing the image
   of `A`.
@@ -92,6 +94,14 @@ image of `A`. -/
 theorem ofValuation_valuation_mem_zariskiRiemann_iff {V : ValuationSubring K} :
     ofValuation V.valuation ∈ zariskiRiemann A K ↔ ∀ a : A, algebraMap A K a ∈ V := by
   rw [mem_zariskiRiemann_iff, ValuationSubring.valuationSubring_valuation_ofValuation]
+
+/-- The space `ZR(K/A)` depends only on the image of `A` in `K`: if `A → B` is surjective and
+`A → K` factors through it, then `ZR(K/A) = ZR(K/B)`. -/
+theorem zariskiRiemann_eq_of_surjective {B : Type*} [CommSemiring B] [Algebra A B] [Algebra B K]
+    [IsScalarTower A B K] (h : Function.Surjective (algebraMap A B)) :
+    zariskiRiemann A K = zariskiRiemann B K := by
+  ext w
+  simp_rw [mem_zariskiRiemann_iff, h.forall, ← IsScalarTower.algebraMap_apply A B K]
 
 namespace zariskiRiemann
 
