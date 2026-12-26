@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.RankOne.PowerComodule
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.Exact
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Hom
 import TauCeti.Algebra.Coalgebra.Comodule.Schur
 import TauCeti.LinearAlgebra.TensorProduct.Prod
@@ -80,6 +81,15 @@ section Coaction
 variable {V : Type v} [AddCommGroup V] [Module k V] [Comodule k (torusNormalizer k) V]
   {n : ℤ} {v : V}
 
+/-- **The Weyl point acts by inversion on the weights of the torus**: it sends a vector of weight
+`n` to a vector of weight `-n`. -/
+theorem basePointsRepresentation_torusNormalizerWeylPoint_mem
+    (hv : v ∈ (torusNormalizerCocharacter k).cocharacterWeightSpace V n) :
+    Comodule.basePointsRepresentation V (torusNormalizerWeylPoint k) v ∈
+      (torusNormalizerCocharacter k).cocharacterWeightSpace V (-n) := by
+  simpa using BialgHom.basePointsRepresentation_mem_cocharacterWeightSpace_conjCocharacter _
+    (torusNormalizerWeylPoint k) hv
+
 /-- The generic antidiagonal point `diag(T, T⁻¹) w` acts on a vector `v` of weight `n` by
 `v ↦ T⁻ⁿ w v`. -/
 theorem endOfPoint_torusNormalizerAntidiagonal
@@ -87,24 +97,10 @@ theorem endOfPoint_torusNormalizerAntidiagonal
     Comodule.endOfPoint V (torusNormalizerAntidiagonal k).ofConv (1 ⊗ₜ[k] v) =
       LaurentPolynomial.T (-n) ⊗ₜ[k]
         Comodule.basePointsRepresentation V (torusNormalizerWeylPoint k) v := by
-  have h := torusNormalizerWeylPoint_mul_pointsHom (k := k) (LaurentPolynomial.genericUnit k)⁻¹
-  rw [inv_inv] at h
-  rw [torusNormalizerAntidiagonal_eq_mul, Cocharacter.genericPoint_eq_pointsHom, ← h,
-    Comodule.endOfPoint_convMul, LinearMap.comp_apply,
-    BialgHom.endOfPoint_pointsHom_tmul_of_mem_cocharacterWeightSpace _ _ _ hv,
-    Comodule.endOfPoint_mapValue_algebraOfId_tmul, one_mul, _root_.inv_zpow',
-    LaurentPolynomial.genericUnit_zpow_val]
-
-/-- **The Weyl point acts by inversion on the weights of the torus**: it sends a vector of weight
-`n` to a vector of weight `-n`. -/
-theorem basePointsRepresentation_torusNormalizerWeylPoint_mem
-    (hv : v ∈ (torusNormalizerCocharacter k).cocharacterWeightSpace V n) :
-    Comodule.basePointsRepresentation V (torusNormalizerWeylPoint k) v ∈
-      (torusNormalizerCocharacter k).cocharacterWeightSpace V (-n) := by
-  rw [BialgHom.mem_cocharacterWeightSpace_iff_endOfPoint,
-    ← endOfPoint_torusNormalizerAntidiagonal hv, torusNormalizerAntidiagonal_eq_mul,
-    Comodule.endOfPoint_convMul, LinearMap.comp_apply,
+  rw [torusNormalizerAntidiagonal_eq_mul, Comodule.endOfPoint_convMul, LinearMap.comp_apply,
     Comodule.endOfPoint_mapValue_algebraOfId_tmul, BialgHom.genericPoint_self, ofConv_toConv]
+  exact (BialgHom.mem_cocharacterWeightSpace_iff_endOfPoint _).mp
+    (basePointsRepresentation_torusNormalizerWeylPoint_mem hv)
 
 /-- The square of the Weyl point acts on a vector of weight `n` by `(-1)ⁿ`. -/
 theorem basePointsRepresentation_torusNormalizerWeylPoint_apply_apply
@@ -121,14 +117,9 @@ theorem map_torusNormalizerWeylPoint_cocharacterWeightSpace :
     ((torusNormalizerCocharacter k).cocharacterWeightSpace V n).map
         (Comodule.basePointsRepresentation V (torusNormalizerWeylPoint k)) =
       (torusNormalizerCocharacter k).cocharacterWeightSpace V (-n) := by
-  refine le_antisymm (Submodule.map_le_iff_le_comap.mpr fun v hv ↦
-    basePointsRepresentation_torusNormalizerWeylPoint_mem hv) fun v hv ↦ ?_
-  have hw := basePointsRepresentation_torusNormalizerWeylPoint_mem hv
-  rw [neg_neg] at hw
-  refine ⟨((-1 : kˣ) ^ n : kˣ) • Comodule.basePointsRepresentation V (torusNormalizerWeylPoint k) v,
-    Submodule.smul_mem _ _ hw, ?_⟩
-  rw [Units.smul_def, map_smul, basePointsRepresentation_torusNormalizerWeylPoint_apply_apply hv]
-  simp [smul_smul]
+  rw [BialgHom.map_cocharacterWeightSpace_basePointsRepresentation,
+    conjCocharacter_torusNormalizerCocharacter_torusNormalizerWeylPoint,
+    BialgHom.cocharacterWeightSpace_oppositeCocharacter]
 
 variable (k V) in
 /-- Every nonzero representation of the normalizer of the diagonal torus has a nonzero vector of

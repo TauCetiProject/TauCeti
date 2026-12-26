@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normalizer
 public import TauCeti.Algebra.AlgebraicGroup.Smooth.CommHopfAlgCat
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.Coroot
@@ -58,8 +59,9 @@ about the equations of `N(T)` and does not follow from the rational points.
 * `TauCeti.SpecialLinear.torusNormalizerCocharacter`,
   `TauCeti.SpecialLinear.torusNormalizerWeylPoint`: the cocharacter `t ↦ diag(t, t⁻¹)` and the Weyl
   point of `N(T)`.
-* `TauCeti.SpecialLinear.torusNormalizerWeylPoint_mul_pointsHom`: the Weyl point acts on `T` by
-  inversion.
+* `TauCeti.SpecialLinear.torusNormalizerWeylPoint_mul_pointsHom`,
+  `TauCeti.SpecialLinear.conjCocharacter_torusNormalizerCocharacter_torusNormalizerWeylPoint`: the
+  Weyl point acts on `T` by inversion.
 * `TauCeti.SpecialLinear.
     eq_of_torusNormalizerCocharacter_eq_of_torusNormalizerAntidiagonal_eq`:
   functions on `N(T)` are determined by two generic points.
@@ -373,13 +375,9 @@ theorem torusNormalizer_point_ext {A : Type w} [CommRing A] [Algebra k A]
     {g h : WithConv (torusNormalizer k →ₐ[k] A)}
     (hgh : ∀ i j, g.ofConv (torusNormalizerMatrix k i j) = h.ofConv (torusNormalizerMatrix k i j)) :
     g = h := by
-  have hmap : BialgHom.mapDomain (torusNormalizerRestrict k) g =
-      BialgHom.mapDomain (torusNormalizerRestrict k) h :=
-    (pointsMulEquiv (R := k) (A := A) 2).injective <| SpecialLinearGroup.ext _ _ fun i j ↦ by
-      rw [← apply_torusNormalizerMatrix, hgh, apply_torusNormalizerMatrix]
-  refine WithConv.ofConv_injective (AlgHom.ext fun x ↦ ?_)
-  obtain ⟨y, rfl⟩ := torusNormalizerRestrict_surjective k x
-  rw [← BialgHom.mapDomain_apply_apply, hmap, BialgHom.mapDomain_apply_apply]
+  refine BialgHom.mapDomain_injective_of_surjective _ (torusNormalizerRestrict_surjective k) <|
+    (pointsMulEquiv (R := k) (A := A) 2).injective <| SpecialLinearGroup.ext _ _ fun i j ↦ ?_
+  rw [← apply_torusNormalizerMatrix, hgh, apply_torusNormalizerMatrix]
 
 /-- The matrix of a product of two points of the normalizer is the product of their matrices. -/
 theorem mul_apply_torusNormalizerMatrix {A : Type w} [CommRing A] [Algebra k A]
@@ -593,6 +591,16 @@ theorem torusNormalizerWeylPoint_mul_pointsHom (s : Aˣ) :
   fin_cases i <;> fin_cases j <;> simp
 
 end Points
+
+/-- **The Weyl point conjugates the cocharacter `t ↦ diag(t, t⁻¹)` to its opposite.** -/
+@[simp]
+theorem conjCocharacter_torusNormalizerCocharacter_torusNormalizerWeylPoint :
+    (torusNormalizerCocharacter k).conjCocharacter (torusNormalizerWeylPoint k) =
+      (torusNormalizerCocharacter k).oppositeCocharacter := by
+  apply Cocharacter.genericPoint_injective
+  rw [Cocharacter.genericPoint_eq_pointsHom, Cocharacter.genericPoint_eq_pointsHom,
+    BialgHom.pointsHom_conjCocharacter, torusNormalizerWeylPoint_mul_pointsHom,
+    mul_inv_cancel_right, Cocharacter.pointsHom_oppositeCocharacter]
 
 /-- The square of the Weyl point is `diag(-1, -1)`. -/
 theorem torusNormalizerWeylPoint_mul_self :
