@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Finsupp.LSum
 public import Mathlib.MeasureTheory.Measure.SeparableMeasure
 public import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.MeasureTheory.Function.Lp.Basic
@@ -41,6 +42,10 @@ classes already have dense span, in the form needed to identify continuous linea
   dense range on `Lᵖ` (`ContinuousLinearMap.denseRange_compLpL`); the images of simple functions
   with support of finite measure are then already dense
   (`ContinuousLinearMap.dense_compLp_simpleFunc`).
+* For `1 ≤ p < ∞`, if the finite sums of the images of a family of operators are dense in the
+  target, the same holds for the postcompositions by these operators on `Lᵖ`
+  (`ContinuousLinearMap.denseRange_lsum_compLpL`). This allows one to extend maps on finite sums
+  to all functions with values in a closed span, even when the family is linearly dependent.
 
 Restricting the constants to a set of dense span lets the results be iterated: for instance, when
 also `1 ≤ q < ∞`, the classes `𝟙_A (𝟙_B x)` of rectangle tensors, with `A` and `B` measurable sets
@@ -274,6 +279,25 @@ theorem denseRange_compLpL (L : E →SL[σ] F) (hL : DenseRange L) (hp : p ≠ �
   · refine map_mem_closure₂ continuous_add hf hg ?_
     rintro _ ⟨g₁, rfl⟩ _ ⟨g₂, rfl⟩
     exact ⟨g₁ + g₂, map_add _ _ _⟩
+
+/-- If finite sums of vectors of the form `L i x` are dense in `G`, then finite sums of
+postcompositions by the `L i` are dense in `Lᵖ(μ; G)` for `1 ≤ p < ∞`. -/
+theorem denseRange_lsum_compLpL {ι G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+    (L : ι → E →L[𝕜] G) (hL : DenseRange (Finsupp.lsum 𝕜 fun i ↦ (L i).toLinearMap))
+    (hp : p ≠ ∞) :
+    DenseRange (Finsupp.lsum 𝕜 fun i ↦ ((L i).compLpL p μ).toLinearMap) := by
+  let R := Finsupp.lsum 𝕜 fun i ↦ ((L i).compLpL p μ).toLinearMap
+  have htop : R.range.topologicalClosure = ⊤ := by
+    refine Lp.eq_top_of_forall_indicatorConstLp_mem hp
+      (Submodule.dense_iff_topologicalClosure_eq_top.mp (hL.mono Submodule.subset_span))
+      (Submodule.isClosed_topologicalClosure _) ?_
+    rintro A hA hμA _ ⟨b, rfl⟩
+    rw [← TauCeti.indicatorConstLpL_apply (𝕜 := 𝕜), Finsupp.lsum_apply, Finsupp.sum, map_sum]
+    refine Submodule.le_topologicalClosure _ (Submodule.sum_mem _ fun i _ ↦ ?_)
+    exact ⟨Finsupp.single i (indicatorConstLp p hA hμA (b i)), by
+      simp [R, compLp_indicatorConstLp]⟩
+  have hR := Submodule.dense_iff_topologicalClosure_eq_top.mpr htop
+  rwa [LinearMap.coe_range] at hR
 
 /-- For a continuous semilinear map `L : E → F` with dense range and `1 ≤ p < ∞`, the images
 under postcomposition by `L` of the `E`-valued simple functions with support of finite measure

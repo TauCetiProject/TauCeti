@@ -95,7 +95,7 @@ theorem exists_sigmaFinite_restrict_mixedNorm_eq [Fact (1 ≤ r)] {ξ : ι → �
       eLpNorm (fun i ↦ eLpNorm (f i) r (μ.restrict A)) p Measure.count =
         eLpNorm f p Measure.count := by
   classical
-  obtain ⟨A, hA, hσ, hsum⟩ := Lp.exists_sigmaFinite_restrict_sum_smul_eq (𝕜 := 𝕜) f hr
+  obtain ⟨A, hA, hσ, -, hsum⟩ := Lp.exists_sigmaFinite_restrict_sum_smul_eq (𝕜 := 𝕜) f hr
   have hcoord (i : ι) : eLpNorm (f i) r (μ.restrict A) = ‖f i‖ₑ := by
     simpa using hsum (Pi.single i 1)
   have hm : AEStronglyMeasurable (fun ω ↦ ∑ i, ξ i ω • f i) P :=

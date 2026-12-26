@@ -11,7 +11,15 @@ import TauCeti.Analysis.Normed.Operator.Dense
 import TauCeti.Topology.Algebra.InfiniteSum.Finsupp
 
 /-!
-# Unconditional expansions from bounded finite truncations
+# Closed spans of finite syntheses
+
+A family of continuous linear maps corestricts to the closed span of its images, where the
+finite sums of the corestrictions are dense
+(`ContinuousLinearMap.exists_denseRange_lsum_codRestrict`). This allows one to extend maps from
+finite sums to the closed span, even when the family is linearly dependent. The statement is
+purely topological and involves no norms.
+
+## Unconditional expansions from bounded finite truncations
 
 Let `T i : E →ₗ[𝕜] F` synthesize one coordinate, each with complete range. Suppose all finite
 truncations of a finite synthesis are bounded by one common multiple of its norm. Then every
@@ -93,11 +101,11 @@ theorem mem_closure_range_lsum_iff (T : ι → E →ₗ[𝕜] F)
 
 end LinearMap
 
-/-- A family of bounded operators can be corestricted to the closed span of its
-images. The finite sums of the resulting operators have dense range in that subspace. -/
+/-- A family of continuous linear maps can be corestricted to the closed span of its
+images. The finite sums of the resulting maps have dense range in that submodule. -/
 theorem ContinuousLinearMap.exists_denseRange_lsum_codRestrict
-    {ι 𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-    [NormedAddCommGroup F] [NormedSpace 𝕜 F] (B : ι → E →L[𝕜] F)
+    {ι 𝕜 E F : Type*} [CommSemiring 𝕜] [AddCommMonoid E] [Module 𝕜 E] [TopologicalSpace E]
+    [AddCommMonoid F] [Module 𝕜 F] [TopologicalSpace F] (B : ι → E →L[𝕜] F)
     {C : Submodule 𝕜 F} (hC : (C : Set F) = closure (Set.range fun b : ι →₀ E ↦
       b.sum fun i x ↦ B i x)) :
     ∃ L : ι → E →L[𝕜] C, (∀ i x, (L i x : F) = B i x) ∧

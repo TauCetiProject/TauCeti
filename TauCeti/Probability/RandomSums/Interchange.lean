@@ -5,27 +5,26 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Function.Lp.Synthesis
-import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
-import Mathlib.MeasureTheory.SpecificCodomains.Pi
+public import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.Analysis.Normed.Group.Submodule
 import TauCeti.Analysis.Normed.Operator.RangeClosure.Synthesis
+import TauCeti.MeasureTheory.Function.Lp.DenseSpan
 import TauCeti.MeasureTheory.Function.Lp.Iterated
-import TauCeti.MeasureTheory.Function.Lp.MixedNorm.Interchange
-import TauCeti.MeasureTheory.Function.LpSeminorm.Support
+import TauCeti.Probability.RandomSums.Bochner
 
 /-!
 # Interchanging closed spans of random sums with Bochner spaces
 
-Write `C(X)` for the closed span in `Lᵖ(P; X)` of the elementary tensors `a i ⊗ x`.
-If the moments at `min p s` and `max p s` of finite sums are comparable with constant
-`K`, then `C(Lˢ(μ; X))` is isomorphic to `Lˢ(μ; C(X))`. The forward map is contractive
-when `p ≤ s`, the inverse when `s ≤ p`, and the other direction costs at most `K`.
-In particular the interchange is isometric at equal exponents.
+Let `1 ≤ p ≤ ∞` and `1 ≤ s < ∞`, and write `C(X)` for the closed span in `Lᵖ(P; X)` of the
+elementary tensors `a i ⊗ x`. If the moments at `min p s` and `max p s` of finite sums are
+comparable with constant `K`, then `C(Lˢ(μ; X))` is isomorphic to `Lˢ(μ; C(X))`. The forward
+map is contractive when `p ≤ s`, the inverse when `s ≤ p`, and the other direction costs at
+most `K`. In particular the interchange is isometric at equal exponents.
 
 The coefficients are scalar classes on a common probability space. No independence
 or uniqueness of expansions is required. The index set and the spatial measure are
-arbitrary. Only the finite sums need simultaneous representatives.
+arbitrary, but the spatial exponent `s` must be finite. Only the finite sums need
+simultaneous representatives.
 
 ## References
 
@@ -43,47 +42,6 @@ namespace TauCeti
 variable {ι Ω T 𝕜 E : Type*} [MeasurableSpace Ω] [MeasurableSpace T]
   [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   {P : Measure Ω} {μ : Measure T} {p s : ℝ≥0∞}
-
-/-- The random norm of a finite sum in a Bochner space lies between the spatial
-norms of its pointwise random sums at the smaller and larger exponents. -/
-theorem eLpNorm_finsetSum_smul_Lp_mem_Icc [IsProbabilityMeasure P] [Fact (1 ≤ s)]
-    {a : ι → Ω → 𝕜} (ha : ∀ i, AEStronglyMeasurable (a i) P)
-    (hs : s ≠ ∞) (t : Finset ι) (f : ι → Lp E s μ) :
-    eLpNorm (fun ω ↦ ∑ i ∈ t, a i ω • f i) p P ∈ Set.Icc
-      (eLpNorm (fun x ↦ eLpNorm (fun ω ↦ ∑ i ∈ t, a i ω • f i x) (min p s) P) s μ)
-      (eLpNorm (fun x ↦ eLpNorm (fun ω ↦ ∑ i ∈ t, a i ω • f i x) (max p s) P) s μ) := by
-  classical
-  have hf : MemLp (fun x (i : t) ↦ f i x) s μ :=
-    memLp_pi_iff.mpr fun i ↦ Lp.memLp (f i)
-  obtain ⟨B, hB, hz, hσ⟩ := (hf.aefinStronglyMeasurable hs).exists_set_sigmaFinite
-  let F : Ω × T → E := fun z ↦ ∑ i ∈ t, a i z.1 • f i z.2
-  have hF : AEStronglyMeasurable F (P.prod (μ.restrict B)) :=
-    Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
-      (ha i).comp_fst.smul (Lp.aestronglyMeasurable (f i)).restrict.comp_snd
-  have hzero : ∀ᵐ x ∂μ, x ∉ B → ∀ ω, F (ω, x) = 0 := by
-    filter_upwards [(ae_restrict_iff' hB.compl).mp hz] with x hx hxB ω
-    refine Finset.sum_eq_zero fun i hi ↦ ?_
-    have hi0 : f i x = 0 := congrFun (hx hxB) ⟨i, hi⟩
-    rw [hi0, smul_zero]
-  have hspatial (r : ℝ≥0∞) :
-      eLpNorm (fun x ↦ eLpNorm (fun ω ↦ F (ω, x)) r P) s (μ.restrict B) =
-      eLpNorm (fun x ↦ eLpNorm (fun ω ↦ ∑ i ∈ t, a i ω • f i x) r P) s μ := by
-    refine eLpNorm_restrict_eq_of_ae_compl_eq_zero ?_
-    filter_upwards [hzero] with x hx hxB
-    simp only [hx hxB, eLpNorm_fun_zero]
-  have hrandom : eLpNorm (fun ω ↦ ∑ i ∈ t, a i ω • f i) p P =
-      eLpNorm (fun ω ↦ eLpNorm (fun x ↦ F (ω, x)) s (μ.restrict B)) p P := by
-    rw [← eLpNorm_eNorm _ (Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
-      (ha i).smul_const (f i))]
-    refine eLpNorm_congr_ae (.of_forall fun ω ↦ ?_)
-    refine (Lp.eNorm_sum_smul_eq_eLpNorm f t (fun i ↦ a i ω)).trans ?_
-    exact (eLpNorm_restrict_eq_of_ae_compl_eq_zero (f := fun x ↦ F (ω, x))
-      (hzero.mono fun x hx hxB ↦ hx hxB ω)).symm
-  rw [hrandom, ← hspatial, ← hspatial]
-  exact ⟨(eLpNorm_eLpNorm_swap_le hF (min_le_right p s)).trans
-      (eLpNorm_le_eLpNorm_of_exponent_le (min_le_left _ _)),
-    (eLpNorm_le_eLpNorm_of_exponent_le (le_max_left p s)).trans
-      (eLpNorm_eLpNorm_swap_le hF.prod_swap (le_max_right _ _))⟩
 
 variable [Fact (1 ≤ p)] [Fact (1 ≤ s)] {a : ι → Lp 𝕜 p P}
   {C : Submodule 𝕜 (Lp E p P)} {D : Submodule 𝕜 (Lp (Lp E s μ) p P)}
@@ -159,8 +117,9 @@ private theorem norm_synthesis_bounds
   · simpa [ENNReal.toReal_mul, apply_ite ENNReal.toReal] using
       ENNReal.toReal_mono (by split_ifs <;> finiteness) h₂
 
-/-- **Bochner interchange for closed spans of random sums.** Let `C` and `D` be the
-closed spans of the sums with coefficients in `E` and `Lˢ(μ; E)`, respectively.
+/-- **Bochner interchange for closed spans of random sums.** Let `1 ≤ p ≤ ∞` and
+`1 ≤ s < ∞`, and let `C` and `D` be the closed spans in `Lᵖ` of the sums with coefficients
+in `E` and `Lˢ(μ; E)`, respectively.
 A uniform comparison of the two moments on finite sums in `E` gives an isomorphism
 from `D` onto `Lˢ(μ; C)` taking `a i ⊗ f` to `x ↦ a i ⊗ f x`. The pointwise identity
 is an equality in `Lᵖ(P; E)` for almost every `x`, separately for each generator.

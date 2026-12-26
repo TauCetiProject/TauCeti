@@ -32,6 +32,10 @@ column coefficients `doubleNorm ν s f = ‖t ↦ doubleNorm ν s (fun ij ↦ f 
 strongly measurable functions depend measurably on the point, an estimate for the random norms
 of the values at almost every point integrates to an estimate in `Lˢ(μ; E)`.
 
+On a probability space, for all `p` and `1 ≤ s < ∞`, the `p`-moment of a finite sum in
+`Lˢ(μ; E)` lies between the `Lˢ(μ)` norms of the pointwise moments at the exponents `min p s` and
+`max p s` (`TauCeti.eLpNorm_finsetSum_smul_Lp_mem_Icc`), with no comparison of moments assumed.
+
 The coefficients may have any joint law. The spatial measure is arbitrary, and the fibre
 need not be complete. Localizing the finitely many Bochner functions to their common
 σ-finite support permits both applications of mixed-norm Minkowski, and of Fubini's theorem.
@@ -187,6 +191,51 @@ theorem eLpNorm_sum_smul_Lp_eq_eLpNorm_eLpNorm (ha : ∀ i, AEStronglyMeasurable
         eLpNorm_prod_eq_eLpNorm_eLpNorm hF
     _ = _ := eLpNorm_restrict_eq_of_ae_compl_eq_zero (.of_forall fun t ht ↦ by
         simp only [F, hB t ht, smul_zero, Finset.sum_const_zero, eLpNorm_fun_zero])
+
+end TauCeti
+
+namespace TauCeti
+
+variable {Ω T ι 𝕜 E : Type*} [MeasurableSpace Ω] [MeasurableSpace T]
+  [NormedRing 𝕜] [NormedAddCommGroup E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
+  {P : Measure Ω} {μ : Measure T} {p s : ℝ≥0∞}
+
+/-- **Mixed-norm bounds for random sums in a Bochner space.** Over a probability space and for
+`1 ≤ s < ∞`, the `Lᵖ(P)` norm of a finite coefficient sum in `Lˢ(μ; E)` lies between the `Lˢ(μ)`
+norms of its pointwise random norms at the exponents `min p s` and `max p s`. The coefficients
+need not be independent, and the spatial measure need not be σ-finite. -/
+theorem eLpNorm_finsetSum_smul_Lp_mem_Icc [IsProbabilityMeasure P] [Fact (1 ≤ s)]
+    {a : ι → Ω → 𝕜} (ha : ∀ i, AEStronglyMeasurable (a i) P)
+    (hs : s ≠ ∞) (t : Finset ι) (f : ι → Lp E s μ) :
+    eLpNorm (fun ω ↦ ∑ i ∈ t, a i ω • f i) p P ∈ Set.Icc
+      (eLpNorm (fun x ↦ eLpNorm (fun ω ↦ ∑ i ∈ t, a i ω • f i x) (min p s) P) s μ)
+      (eLpNorm (fun x ↦ eLpNorm (fun ω ↦ ∑ i ∈ t, a i ω • f i x) (max p s) P) s μ) := by
+  obtain ⟨B, -, hσ, hzero, hsum⟩ :=
+    Lp.exists_sigmaFinite_restrict_sum_smul_eq (𝕜 := 𝕜) (fun i : t ↦ f i) hs
+  let F : Ω × T → E := fun z ↦ ∑ i ∈ t, a i z.1 • f i z.2
+  have hF : AEStronglyMeasurable F (P.prod (μ.restrict B)) :=
+    Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
+      (ha i).comp_fst.smul (Lp.aestronglyMeasurable (f i)).restrict.comp_snd
+  have hspatial (r : ℝ≥0∞) :
+      eLpNorm (fun x ↦ eLpNorm (fun ω ↦ F (ω, x)) r P) s (μ.restrict B) =
+      eLpNorm (fun x ↦ eLpNorm (fun ω ↦ ∑ i ∈ t, a i ω • f i x) r P) s μ := by
+    refine eLpNorm_restrict_eq_of_ae_compl_eq_zero ?_
+    filter_upwards [hzero] with x hx hxB
+    have hF0 (ω : Ω) : F (ω, x) = 0 :=
+      Finset.sum_eq_zero fun i hi ↦ by rw [hx hxB ⟨i, hi⟩, smul_zero]
+    simp only [hF0, eLpNorm_fun_zero]
+  have hrandom : eLpNorm (fun ω ↦ ∑ i ∈ t, a i ω • f i) p P =
+      eLpNorm (fun ω ↦ eLpNorm (fun x ↦ F (ω, x)) s (μ.restrict B)) p P := by
+    rw [← eLpNorm_eNorm _ (Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
+      (ha i).smul_const (f i))]
+    refine congrArg (eLpNorm · p P) (funext fun ω ↦ ?_)
+    simpa only [F, Finset.sum_coe_sort t fun i ↦ a i ω • f i,
+      fun x ↦ Finset.sum_coe_sort t fun i ↦ a i ω • f i x] using (hsum fun i ↦ a i ω).symm
+  rw [hrandom, ← hspatial, ← hspatial]
+  exact ⟨(eLpNorm_eLpNorm_swap_le hF (min_le_right p s)).trans
+      (eLpNorm_le_eLpNorm_of_exponent_le (min_le_left _ _)),
+    (eLpNorm_le_eLpNorm_of_exponent_le (le_max_left p s)).trans
+      (eLpNorm_eLpNorm_swap_le hF.prod_swap (le_max_right _ _))⟩
 
 end TauCeti
 
