@@ -104,10 +104,8 @@ theorem rotationWeightSpace_gl2DiscreteSeries_eq_comap (ℓ : ℤ) :
       LinearEquiv.coe_toLinearMap, inducedEquivProd_apply, Submodule.mem_prod]
 
 /-- The weight spaces of `D_n(μ)` under the rotations are finite-dimensional. -/
-theorem finite_rotationWeightSpace_gl2DiscreteSeries (ℓ : ℤ) :
+instance finite_rotationWeightSpace_gl2DiscreteSeries (ℓ : ℤ) :
     Module.Finite ℂ (((gl2DiscreteSeries n μ).restrict (mapGL ℝ)).rotationWeightSpace ℓ) := by
-  have := finite_rotationWeightSpace_holomorphicDiscreteSeries (n := n) ℓ
-  have := finite_rotationWeightSpace_holomorphicDiscreteSeries (n := n) (-ℓ)
   rw [rotationWeightSpace_gl2DiscreteSeries_eq_comap]
   have : Module.Finite ℂ
       (((holomorphicDiscreteSeriesContRepresentation n).rotationWeightSpace ℓ).prod
@@ -123,8 +121,6 @@ otherwise. In the second case it is zero, since it is finite-dimensional by
 theorem finrank_rotationWeightSpace_gl2DiscreteSeries (hn : 2 ≤ n) (ℓ : ℤ) :
     Module.finrank ℂ (((gl2DiscreteSeries n μ).restrict (mapGL ℝ)).rotationWeightSpace ℓ) =
       if ℓ ∈ discreteSeriesWeights n then 1 else 0 := by
-  have := finite_rotationWeightSpace_holomorphicDiscreteSeries (n := n) ℓ
-  have := finite_rotationWeightSpace_holomorphicDiscreteSeries (n := n) (-ℓ)
   have := Module.Free.of_divisionRing ℂ
     ((holomorphicDiscreteSeriesContRepresentation n).rotationWeightSpace ℓ)
   have := Module.Free.of_divisionRing ℂ

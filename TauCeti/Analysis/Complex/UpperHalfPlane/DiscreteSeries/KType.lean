@@ -277,7 +277,7 @@ theorem rotationWeightSpace_holomorphicDiscreteSeries_eq_span (hn : 2 ≤ n) (j 
     ((Submodule.span_singleton_le_iff_mem _ _).2 he)
 
 /-- The weight spaces of `A²_n` are finite-dimensional. -/
-theorem finite_rotationWeightSpace_holomorphicDiscreteSeries (m : ℤ) :
+instance finite_rotationWeightSpace_holomorphicDiscreteSeries (m : ℤ) :
     Module.Finite ℂ
       ((holomorphicDiscreteSeriesContRepresentation n).rotationWeightSpace m) := by
   by_cases hbot : (holomorphicDiscreteSeriesContRepresentation n).rotationWeightSpace m = ⊥
