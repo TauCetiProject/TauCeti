@@ -22,7 +22,7 @@ instead of the column-major order of `Matrix.vecLinearEquiv`.
 * `TauCeti.curryMatrixLinearEquiv`: the linear equivalence `(ι × κ → V) ≃ₗ[S] Matrix ι κ V`.
 
 * `Subring.mem_matrix`: membership in the matrix subring `S.matrix` is entrywise membership.
-* `Matrix.map_smul_one`: entrywise maps preserve scalar matrices on arbitrary index types.
+* `Matrix.map_smul_one`: zero-preserving maps preserve scalar matrices on any index type.
 * `RingHom.mapMatrix_smul_one`: `f.mapMatrix` sends the scalar matrix `a • 1` to `f a • 1`.
 * `Matrix.map_sub_smul_one`: the entrywise image of `A - c • 1` under a ring homomorphism `φ` is
   `A.map φ - φ c • 1`.
@@ -54,7 +54,7 @@ instance (priority := 100) Matrix.distribSMul {S m n α : Type*}
 
 /-- A zero-preserving map sends a scalar matrix to the scalar matrix of the image,
 even on an infinite index type. -/
-theorem Matrix.map_smul_one {m α β F : Type*} [DecidableEq m]
+@[simp] theorem Matrix.map_smul_one {m α β F : Type*} [DecidableEq m]
     [MulZeroOneClass α] [MulZeroOneClass β] [FunLike F α β] [ZeroHomClass F α β]
     (f : F) (a : α) : (a • (1 : Matrix m m α)).map f = f a • (1 : Matrix m m β) := by
   ext i j

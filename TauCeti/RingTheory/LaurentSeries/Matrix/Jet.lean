@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.HahnSeries.Map
 public import TauCeti.RingTheory.PowerSeries.Matrix.Jet
 import TauCeti.Data.Matrix.Basic
 import TauCeti.RingTheory.LaurentSeries.Basic
+import TauCeti.RingTheory.LaurentSeries.Lattice
 import TauCeti.RingTheory.LaurentSeries.Multiplication
 
 /-!
@@ -65,24 +66,9 @@ theorem exists_mul_eq_one_and_le_orderTop_iff_jet
     let B := single (a - d) (1 : R) • Q.map (ofPowerSeries ℤ R)
     refine ⟨B, (h B Q ?_).mp hQ, fun i j ↦ ?_⟩
     · simp [B, smul_smul, sub_add_sub_cancel]
-    · refine le_orderTop_iff_forall.mpr fun k hk ↦ ?_
-      have hk' : k < a - d := by exact_mod_cast hk
-      simp only [B, Matrix.smul_apply, smul_eq_mul, Matrix.map_apply, coeff_single_mul]
-      rw [PowerSeries.coeff_coe, ite_eq_left (sub_neg.mpr hk'), mul_zero]
+    · exact (mem_lattice_iff_le_orderTop (R := R)).mp
+        (mem_lattice_iff_exists.mpr ⟨Q i j, rfl⟩)
 end
-
-/-- A regularization by a power of the variable remains one after any coefficient map. -/
-theorem map_ofPowerSeries_map_eq_single_smul {R S : Type*} [Semiring R] [Semiring S]
-    (φ : R →+* S)
-    {A : Matrix m n R⸨X⸩} {P : Matrix m n R⟦X⟧} {a : ℤ}
-    (hP : P.map (ofPowerSeries ℤ R) = single a (1 : R) • A) :
-    (P.map (PowerSeries.map φ)).map (ofPowerSeries ℤ S) =
-      single a (1 : S) • A.map (mapRingHom φ) := by
-  have he := congrArg (fun M ↦ M.map (mapRingHom (Γ := ℤ) φ)) hP
-  rw [Matrix.map_smul' _ _ _ (map_mul (mapRingHom φ)), mapRingHom_single, map_one] at he
-  refine Eq.trans ?_ he
-  ext i j : 1
-  simp only [Matrix.map_apply, mapRingHom_apply, map_ofPowerSeries]
 
 variable {R S : Type*} [CommRing R] [CommRing S]
 

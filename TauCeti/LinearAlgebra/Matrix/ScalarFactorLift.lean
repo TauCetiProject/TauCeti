@@ -12,7 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 public import TauCeti.LinearAlgebra.Matrix.Defs
 public import TauCeti.LinearAlgebra.Matrix.IdealEntries
 
-import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
+import TauCeti.Data.Matrix.Basic
 
 /-!
 # Lifting factorizations of a scalar matrix modulo `ϖ ^ 2`

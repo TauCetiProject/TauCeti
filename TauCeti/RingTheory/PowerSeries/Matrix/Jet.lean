@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.Data.Matrix.Basic
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
+import TauCeti.LinearAlgebra.Matrix.Defs
+import TauCeti.LinearAlgebra.Matrix.IdealEntries
 public import TauCeti.RingTheory.PowerSeries.Jet.Rescale
 public import TauCeti.RingTheory.PowerSeries.Matrix.Basic
 
@@ -164,21 +167,13 @@ variable {m n : Type*}
 is `X ^ N` times a matrix of power series. -/
 theorem matrix_map_jet_eq_iff {A B : Matrix m n R⟦X⟧} {N : ℕ} :
     A.map (jet R N) = B.map (jet R N) ↔ ∃ C, A - B = (X ^ N : R⟦X⟧) • C := by
-  have h (i : m) (j : n) :
-      jet R N (A i j) = jet R N (B i j) ↔ X ^ N ∣ (A - B) i j := by
-    rw [← jet_eq_zero_iff, Matrix.sub_apply, map_sub, sub_eq_zero]
-  constructor
-  · intro he
-    choose C hC using fun i j ↦ (h i j).mp (congrArg (fun M ↦ M i j) he)
-    exact ⟨Matrix.of C, Matrix.ext hC⟩
-  · rintro ⟨C, hC⟩
-    exact Matrix.ext fun i j ↦ (h i j).mpr ⟨C i j, congrArg (fun M ↦ M i j) hC⟩
+  rw [← Matrix.map_eq_zero_iff_exists_eq_smul (f := jet R N) ker_jet,
+    Matrix.map_sub _ (map_sub (jet R N)), sub_eq_zero]
 
 variable [DecidableEq m] [Fintype n]
 
 /-- If `A * B = X ^ d • 1` modulo `X ^ N` and `d < N`, then there is an exact solution
-agreeing with `B` modulo `X ^ (N - d)`. The normalized error is divisible by `X`,
-so the correction factor is invertible over the power series ring. -/
+agreeing with `B` modulo `X ^ (N - d)`. -/
 theorem exists_mul_eq_X_pow_smul_one_of_map_jet_eq
     {A : Matrix m n R⟦X⟧} {B : Matrix n m R⟦X⟧} {d N : ℕ} (hd : d < N)
     (h : (A * B).map (jet R N) = ((X ^ d : R⟦X⟧) • (1 : Matrix m m R⟦X⟧)).map (jet R N)) :
@@ -217,11 +212,10 @@ theorem exists_mul_eq_X_pow_smul_one_iff_jet (A : Matrix m n R⟦X⟧) {d N : �
       ∃ B, A.map (jet R N) * B = jet R N (X ^ d) • (1 : Matrix m m _) := by
   constructor
   · rintro ⟨B, h⟩
-    exact ⟨B.map (jet R N), by rw [← Matrix.map_mul, h, Matrix.map_smul_one]⟩
+    exact ⟨B.map (jet R N), Matrix.map_mul_eq_smul_one (jet R N).toRingHom h⟩
   · rintro ⟨Y, hY⟩
-    choose b hb using fun i j ↦ jet_surjective (R := R) (N := N) (Y i j)
-    have hB : (Matrix.of b).map (jet R N) = Y := Matrix.ext hb
-    rw [← hB, ← Matrix.map_mul, ← Matrix.map_smul_one] at hY
+    obtain ⟨B, rfl⟩ := Matrix.map_surjective jet_surjective Y
+    rw [← Matrix.map_mul, ← Matrix.map_smul_one] at hY
     obtain ⟨D, hD, -⟩ := exists_mul_eq_X_pow_smul_one_of_map_jet_eq hd hY
     exact ⟨D, hD⟩
 
