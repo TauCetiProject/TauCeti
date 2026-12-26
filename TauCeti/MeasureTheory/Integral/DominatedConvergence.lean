@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
+import TauCeti.Topology.Algebra.Indicator
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 
 /-!
@@ -18,7 +19,8 @@ measure zero, the pointwise hypotheses supply the almost-everywhere hypotheses o
 convergence theorem. It also records the convergence of integrals against cutoffs
 which equal one on a closed ball and are supported in shrinking larger balls, and against cutoffs
 which equal one on balls exhausting a normed space, the vanishing of the integral of an
-integrable function outside growing balls or over growing superlevel sets, as well as
+integrable function outside growing balls or over growing superlevel sets, the convergence of
+integrals over sets converging pointwise almost everywhere, as well as
 convergence after removing a shrinking neighbourhood of zero from an integrable function
 vanishing at zero, and the convergence
 of interval integrals `∫ Φ(t, y_i(t)) dt` of a continuous function along maps `y_i` which converge
@@ -49,6 +51,9 @@ the integral of the paired sum.
   `h → 0⁺`.
 * `TauCeti.tendsto_integral_smul_of_eq_one_ball`: integrals against `[0, 1]`-valued cutoffs equal
   to one on `ball 0 (R i)` with `R i → ∞` tend to the integral over the whole space.
+* `MeasureTheory.IntegrableOn.tendsto_setIntegral_of_eventually_mem_iff`: if measurable sets `S u`
+  converge pointwise almost everywhere to `S₀` inside a set on which `f` is integrable, then the
+  integrals of `f` over `S u` converge to the one over `S₀`.
 * `TauCeti.tendsto_setIntegral_compl_ball`: the integral of an integrable function outside
   `ball x R` tends to zero as `R → ∞`.
 * `TauCeti.exists_pos_eventually_setIntegral_compl_ball_lt`: if integrals converge in total and on
@@ -58,6 +63,9 @@ the integral of the paired sum.
   superlevel set `{R ≤ ν}` of a measurable function `ν` tends to zero as `R → ∞`.
 * `TauCeti.tendsto_integral_abs_gt`: removing a shrinking neighbourhood of zero recovers the
   integral of an integrable function vanishing at zero.
+* `MeasureTheory.tendsto_setIntegral_of_eventually_mem_iff`: if the sets `S u` eventually lie in
+  a measurable set on which `g` is integrable, and almost every point eventually lies in `S u`
+  exactly when it lies in `S₀`, the integrals of `g` over `S u` tend to the integral over `S₀`.
 * `TauCeti.tendsto_integral_min_one_abs_div_mul_atTop`: the integrals of `min 1 (|t| / L) * f t`
   over the real line tend to `0` as `L → ∞`.
 * `TauCeti.tendsto_intervalIntegral_comp_of_tendsto_of_norm_le`,
@@ -498,6 +506,31 @@ theorem tendsto_integral_smul_of_eq_one_ball {E F : Type*} [NormedAddCommGroup E
     filter_upwards [hR.eventually_gt_atTop ‖x‖] with i hi
     rw [hχ1 i x hi, one_smul]
 
+/-- **Dominated convergence for integrals over varying sets.** If almost every point is eventually
+in `S u` exactly when it is in `S₀`, and `S u` is eventually measurable and contained in a
+measurable set on which `f` is integrable, then the integrals of `f` over `S u` tend to its integral
+over `S₀`. -/
+theorem _root_.MeasureTheory.IntegrableOn.tendsto_setIntegral_of_eventually_mem_iff
+    {ι F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {l : Filter ι} [l.IsCountablyGenerated]
+    {f : α → F} {S : ι → Set α} {S₀ B : Set α} (hf : IntegrableOn f B μ) (hB : MeasurableSet B)
+    (hSm : ∀ᶠ u in l, MeasurableSet (S u)) (hS₀ : MeasurableSet S₀)
+    (hS : ∀ᵐ x ∂μ, ∀ᶠ u in l, x ∈ S u ↔ x ∈ S₀) (hSB : ∀ᶠ u in l, S u ⊆ B) :
+    Tendsto (fun u ↦ ∫ x in S u, f x ∂μ) l (𝓝 (∫ x in S₀, f x ∂μ)) := by
+  rw [← integral_indicator hS₀]
+  refine Tendsto.congr' (hSm.mono fun u hu ↦ integral_indicator hu) ?_
+  refine tendsto_integral_filter_of_dominated_convergence (B.indicator fun x ↦ ‖f x‖) ?_ ?_
+    (IntegrableOn.integrable_indicator (f := fun x ↦ ‖f x‖) hf.norm hB) ?_
+  · filter_upwards [hSm, hSB] with u hum hu
+    exact ((hf.mono_set hu).integrable_indicator hum).aestronglyMeasurable
+  · filter_upwards [hSB] with u hu
+    refine ae_of_all _ fun x ↦ ?_
+    rw [norm_indicator_eq_indicator_norm]
+    exact indicator_le_indicator_of_subset hu (fun _ ↦ norm_nonneg _) x
+  · filter_upwards [hS] with x hx
+    refine tendsto_const_nhds.congr' ?_
+    filter_upwards [hx] with u hu
+    by_cases hx₀ : x ∈ S₀ <;> simp [hx₀, hu]
+
 /-- **Tails of an integral over superlevel sets vanish.** For integrable `g` and measurable
 `ν : X → ℝ`, the integral of `g` over `{y | R ≤ ν y}` tends to `0` as `R → ∞`. -/
 theorem tendsto_setIntegral_setOf_le {X F : Type*} [MeasurableSpace X] [NormedAddCommGroup F]
@@ -522,6 +555,26 @@ theorem tendsto_setIntegral_compl_ball {X F : Type*} [PseudoMetricSpace X] [Meas
     simp
   simpa only [hset] using tendsto_setIntegral_setOf_le (ν := fun y ↦ dist y x) hg
     (continuous_id.dist continuous_const).measurable
+
+/-- **Set integrals over pointwise converging sets.** If the sets `S u` are eventually measurable
+and lie in a measurable set `T` on which `g` is integrable, and almost every point eventually lies
+in `S u` exactly when it lies in `S₀`, then the integrals of `g` over `S u` tend to the integral
+over `S₀`. -/
+theorem _root_.MeasureTheory.tendsto_setIntegral_of_eventually_mem_iff {ι X F : Type*}
+    [MeasurableSpace X] [NormedAddCommGroup F] [NormedSpace ℝ F] {μ : Measure X} {l : Filter ι}
+    [l.IsCountablyGenerated] {S : ι → Set X} {S₀ T : Set X} {g : X → F}
+    (hS : ∀ᶠ u in l, MeasurableSet (S u)) (hS₀ : MeasurableSet S₀) (hT : MeasurableSet T)
+    (hg : IntegrableOn g T μ) (hST : ∀ᶠ u in l, S u ⊆ T)
+    (h : ∀ᵐ p ∂μ, ∀ᶠ u in l, (p ∈ S u ↔ p ∈ S₀)) :
+    Tendsto (fun u ↦ ∫ p in S u, g p ∂μ) l (𝓝 (∫ p in S₀, g p ∂μ)) := by
+  rw [← integral_indicator hS₀]
+  refine (tendsto_integral_filter_of_dominated_convergence (fun p ↦ ‖T.indicator g p‖)
+    ((hS.and hST).mono fun u hu ↦
+      ((hg.mono_set hu.2).integrable_indicator hu.1).aestronglyMeasurable)
+    (hST.mono fun u hu ↦ .of_forall fun p ↦ norm_indicator_le_of_subset hu g p)
+    (hg.integrable_indicator hT).norm
+    (h.mono fun p hp ↦ tendsto_indicator_apply_of_eventually_mem_iff hp)).congr' ?_
+  filter_upwards [hS] with u hu using integral_indicator hu
 
 /-- **Integrals outside a large ball.** Let `f i` be integrable real functions whose integrals tend
 to that of an integrable `ρ`, and whose integrals over every ball `ball x R` tend to that of `ρ`.
