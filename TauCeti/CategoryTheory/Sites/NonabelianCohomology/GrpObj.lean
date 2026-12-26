@@ -12,6 +12,7 @@ public import TauCeti.CategoryTheory.Monoidal.Cartesian.Mod
 public import TauCeti.CategoryTheory.Sites.Canonical
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Map
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Cocycle
+import TauCeti.CategoryTheory.Sites.Over.Basic
 
 /-!
 # Torsors under a group object of a site
@@ -45,12 +46,16 @@ this is what the functoriality `NonabelianH1.map` along homomorphisms requires.
   sheaf of points, whose underlying sheaf of sets is represented by the group object
   (`uliftYonedaGrpObjRepresentableBy`). Its sections over `U`, and those of its restriction to
   the slice over `T` (`uliftYonedaGrpOverObjEquiv`), are the morphisms `U ⟶ G`.
+* `CategoryTheory.GrothendieckTopology.uliftYonedaGrpObjIsoYonedaGrp`: the isomorphism from the
+  sheaf of points to the presheaf of points without the universe lift.
 * `CategoryTheory.GrothendieckTopology.isMulCommutative_uliftYonedaGrp_obj_obj`: the sheaf of
   points of a commutative group object has commutative groups of sections.
 * `CategoryTheory.GrothendieckTopology.uliftYonedaMulActionSheaf`: the sheaf of points of an
   object with an action of `G`, with the action of the sheaf of points of `G`, represented by the
   object (`uliftYonedaMulActionSheafRepresentableBy`).
 * `CategoryTheory.GrothendieckTopology.IsTorsor`: a torsor of `C` under a group object.
+* `CategoryTheory.GrothendieckTopology.IsTorsor.ofArrows_hom_mem`: the structure morphism of a
+  torsor over `S` is a covering.
 * `CategoryTheory.GrothendieckTopology.IsTorsor.toTorsor`: its functor of points, a torsor under
   the sheaf of points.
 * `CategoryTheory.GrothendieckTopology.IsTorsor.toTorsorSectionEquiv`: its sections are the
@@ -72,6 +77,12 @@ this is what the functoriality `NonabelianH1.map` along homomorphisms requires.
   corresponding sections of the sheaf torsor. The identity of `X` is its tautological point, and
   the cocycles of all points are pullbacks of that of the tautological point
   (`IsTorsor.oneCocycle_ev_eq_oneCocycle_id_ev`).
+* `CategoryTheory.GrothendieckTopology.IsTorsor.tautologicalCocycle`: the cocycle of the
+  tautological point of a torsor, with values in the presheaf of points without the universe lift.
+* `CategoryTheory.GrothendieckTopology.IsTorsor.sectionDifference`: for a global section `x` of a
+  torsor `X`, the morphism `X ⟶ G` sending `p` to the point of `G` taking `x` to `p`. It makes the
+  trivial cocycle cohomologous to the tautological cocycle
+  (`IsTorsor.oneCohomologyRelation_one_tautologicalCocycle`).
 * `CategoryTheory.GrothendieckTopology.IsTorsor.map_mk_toTorsor_eq_mk_toTorsor_iff`: the map on
   torsor classes induced by a homomorphism `φ` of group objects, computed by `φ`-equivariant
   morphisms.
@@ -158,6 +169,39 @@ lemma uliftYonedaGrpObjEquiv_map_hom_app {G H : Grp C} (φ : G ⟶ H) (T : Cᵒ�
     uliftYonedaGrpObjEquiv H T ((J.uliftYonedaGrp.{w}.map φ).hom.app T g) =
       uliftYonedaGrpObjEquiv G T g ≫ φ.hom.hom :=
   (rfl)
+
+variable (J) in
+/-- For the sheaf of points of a group object `G`, taken in the universe of the morphisms of `C`,
+the underlying presheaf of groups is isomorphic to `yonedaGrp.obj G`. On sections the isomorphism is
+`uliftYonedaGrpObjEquiv`. This is `uliftYonedaIsoYoneda` for group objects. -/
+noncomputable def uliftYonedaGrpObjIsoYonedaGrp (G : Grp C) :
+    (J.uliftYonedaGrp.{v}.obj G).obj ≅ yonedaGrp.obj G :=
+  NatIso.ofComponents (fun T ↦ (uliftYonedaGrpObjEquiv (J := J) G T).toGrpIso) fun f ↦ by
+    ext g
+    exact uliftYonedaGrpObjEquiv_map G f g
+
+variable (J) in
+@[simp]
+lemma uliftYonedaGrpObjIsoYonedaGrp_hom_app_apply (G : Grp C) (T : Cᵒᵖ)
+    (g : (J.uliftYonedaGrp.{v}.obj G).obj.obj T) :
+    (J.uliftYonedaGrpObjIsoYonedaGrp G).hom.app T g = uliftYonedaGrpObjEquiv G T g :=
+  (rfl)
+
+variable (J) in
+@[simp]
+lemma uliftYonedaGrpObjIsoYonedaGrp_inv_app_apply (G : Grp C) (T : Cᵒᵖ)
+    (g : (yonedaGrp.obj G).obj T) :
+    (J.uliftYonedaGrpObjIsoYonedaGrp G).inv.app T g = (uliftYonedaGrpObjEquiv G T).symm g :=
+  (rfl)
+
+variable (J) in
+/-- The isomorphism `uliftYonedaGrpObjIsoYonedaGrp` is natural in the group object. -/
+@[reassoc (attr := simp)]
+lemma uliftYonedaGrpObjIsoYonedaGrp_hom_naturality {G H : Grp C} (φ : G ⟶ H) :
+    (J.uliftYonedaGrp.{v}.map φ).hom ≫ (J.uliftYonedaGrpObjIsoYonedaGrp H).hom =
+      (J.uliftYonedaGrpObjIsoYonedaGrp G).hom ≫ yonedaGrp.map φ := by
+  ext T g
+  exact uliftYonedaGrpObjEquiv_map_hom_app φ T g
 
 /-- The group of sections over `U` of the restriction `(J.uliftYonedaGrp.obj G).over T` of the
 sheaf of points of `G` to the slice over `T` is the group of morphisms `U.left ⟶ G`. -/
@@ -279,6 +323,15 @@ omit [J.Subcanonical] in
 lemma existsUnique_smul_eq (h : J.IsTorsor G X) {T : C} (x y : T ⟶ X) :
     ∃! g : T ⟶ G.X, g • x = y :=
   (ModObj.isIso_leftSMul_iff (M := G.X) (X := X)).1 h.isIso_leftSMul T x y
+
+omit [CartesianMonoidalCategory C] [J.Subcanonical] in
+/-- The structure morphism of a torsor over `S`, for the topology on `Over S` induced by `J`, is a
+covering for `J`. -/
+lemma ofArrows_hom_mem {S : C} [CartesianMonoidalCategory (Over S)] {G : Grp (Over S)}
+    {P : Over S} [ModObj G.X P] (h : (J.over S).IsTorsor G P) :
+    Sieve.ofArrows _ (fun _ : Unit ↦ P.hom) ∈ J S := by
+  rw [Sieve.ofArrows, Presieve.ofArrows_of_unique]
+  exact (J.coversTop_over_iff P).1 h.coversTop
 
 /-- The functor of points of a torsor `X` under `G`, a torsor under the sheaf of points of `G`:
 the sections over `T` are the morphisms `T ⟶ X`, on which `T ⟶ G` acts through the action of
@@ -541,7 +594,119 @@ lemma oneCocycle_ev_eq_oneCocycle_id_ev {i j : I} {T : C} (a : T ⟶ U i) (b : T
   exact h.toTorsor.oneCocycle_map_ev (fun _ : Unit ↦ (h.toTorsorSectionEquiv (op X)).symm (𝟙 X))
     (fun _ ↦ ()) x a b
 
+/-- The cocycle of the tautological point `𝟙 X` of a torsor `X` under `G`, with values in the
+presheaf of points `yonedaGrp.obj G` instead of the sheaf of points with its universe lift. Its
+value on `a b : T ⟶ X` is the point of `G` taking `b` to `a` (`tautologicalCocycle_ev_smul`,
+`eq_tautologicalCocycle_ev_iff`). -/
+noncomputable def tautologicalCocycle :
+    PresheafOfGroups.OneCocycle (yonedaGrp.obj G) fun _ : Unit ↦ X :=
+  (oneCocycle.{0, v} h fun _ ↦ 𝟙 X).map (J.uliftYonedaGrpObjIsoYonedaGrp G).hom
+
+/-- The tautological cocycle is the image of the cocycle `oneCocycle` of the point `𝟙 X` under the
+isomorphism `uliftYonedaGrpObjIsoYonedaGrp`. -/
+lemma tautologicalCocycle_def :
+    h.tautologicalCocycle =
+      (oneCocycle.{0, v} h fun _ ↦ 𝟙 X).map (J.uliftYonedaGrpObjIsoYonedaGrp G).hom :=
+  (rfl)
+
+/-- A point `g : T ⟶ G` is the value of the tautological cocycle on `a b : T ⟶ X` if and only if it
+takes `b` to `a`. -/
+lemma eq_tautologicalCocycle_ev_iff {T : C} {a b : T ⟶ X} {g : T ⟶ G.X} :
+    g = h.tautologicalCocycle.ev () () a b ↔ g • b = a := by
+  rw [tautologicalCocycle_def, PresheafOfGroups.OneCocycle.map_ev,
+    uliftYonedaGrpObjIsoYonedaGrp_hom_app_apply]
+  simpa only [Category.comp_id] using
+    h.eq_oneCocycle_ev_iff.{0, v} (fun _ : Unit ↦ 𝟙 X) (i := ()) (j := ()) (a := a) (b := b)
+
+/-- The value of the tautological cocycle on `a b : T ⟶ X` takes `b` to `a`. -/
+-- The type `T ⟶ G.X` of the acting point is given explicitly, since the action on `T ⟶ X` is not
+-- found for the type `(yonedaGrp.obj G).obj (op T)` of the values of the cocycle.
+@[simp]
+lemma tautologicalCocycle_ev_smul {T : C} (a b : T ⟶ X) :
+    HSMul.hSMul (α := T ⟶ G.X) (h.tautologicalCocycle.ev () () a b) b = a :=
+  h.eq_tautologicalCocycle_ev_iff.1 rfl
+
 end Cocycle
+
+section Section
+
+variable (x : 𝟙_ C ⟶ X)
+
+/-- The difference between a global section `x` of a torsor `X` under `G` and the tautological point
+of `X`: the morphism `X ⟶ G` sending a point `p` of `X` to the point of `G` taking `x` to `p`
+(`comp_sectionDifference_smul`, `eq_comp_sectionDifference_iff`). It is the inverse of the orbit
+morphism `g ↦ g • x` (`sectionDifference_eq_inv_orbitMap`). -/
+noncomputable def sectionDifference : X ⟶ G.X :=
+  haveI := h.isIso_leftSMul
+  inv (TauCeti.orbitMap G.X x)
+
+omit [J.Subcanonical] in
+/-- The difference between a section `x` and the tautological point is the inverse of the orbit
+morphism of `x`. -/
+lemma sectionDifference_eq_inv_orbitMap :
+    haveI := h.isIso_leftSMul
+    h.sectionDifference x = inv (TauCeti.orbitMap G.X x) :=
+  (rfl)
+
+omit [J.Subcanonical] in
+/-- The orbit morphism `g ↦ g • x` of a global section `x`, followed by the difference between `x`
+and the tautological point, is the identity of `G`. -/
+@[reassoc (attr := simp)]
+lemma orbitMap_comp_sectionDifference :
+    TauCeti.orbitMap G.X x ≫ h.sectionDifference x = 𝟙 G.X := by
+  have := h.isIso_leftSMul
+  rw [sectionDifference_eq_inv_orbitMap, IsIso.hom_inv_id]
+
+omit [J.Subcanonical] in
+/-- A point `g : T ⟶ G` is the difference between the section `x` and a point `p : T ⟶ X` if and
+only if it takes `x` to `p`. -/
+lemma eq_comp_sectionDifference_iff {T : C} {p : T ⟶ X} {g : T ⟶ G.X} :
+    g = p ≫ h.sectionDifference x ↔ g • (toUnit T ≫ x) = p := by
+  have := h.isIso_leftSMul
+  rw [sectionDifference_eq_inv_orbitMap, IsIso.eq_comp_inv, TauCeti.comp_orbitMap]
+
+omit [J.Subcanonical] in
+/-- The difference between the section `x` and a point `p : T ⟶ X` takes `x` to `p`. -/
+@[simp]
+lemma comp_sectionDifference_smul {T : C} (p : T ⟶ X) :
+    (p ≫ h.sectionDifference x) • (toUnit T ≫ x) = p :=
+  (h.eq_comp_sectionDifference_iff x).1 rfl
+
+omit [J.Subcanonical] in
+/-- The difference between the section `x` and the tautological point takes `x` to the tautological
+point. This is `comp_sectionDifference_smul` for `p = 𝟙 X`. -/
+@[simp]
+lemma sectionDifference_smul : h.sectionDifference x • (toUnit X ≫ x) = 𝟙 X := by
+  simpa only [Category.id_comp] using h.comp_sectionDifference_smul x (𝟙 X)
+
+omit [J.Subcanonical] in
+/-- The difference between the section `x` and itself is the unit of `G`. -/
+@[reassoc (attr := simp)]
+lemma comp_sectionDifference_self : x ≫ h.sectionDifference x = 1 := by
+  rw [eq_comm, eq_comp_sectionDifference_iff, one_smul, toUnit_unit, Category.id_comp]
+
+omit [J.Subcanonical] in
+/-- The morphism `sectionDifference h x : X ⟶ G` is equivariant for the action of `G` on itself by
+left multiplication. -/
+@[reassoc (attr := simp)]
+lemma smul_comp_sectionDifference {T : C} (g : T ⟶ G.X) (p : T ⟶ X) :
+    (g • p) ≫ h.sectionDifference x = g * (p ≫ h.sectionDifference x) := by
+  rw [eq_comm, eq_comp_sectionDifference_iff, mul_smul, comp_sectionDifference_smul]
+
+/-- A global section `x` of a torsor makes the trivial cocycle cohomologous to the tautological
+cocycle, through the difference `sectionDifference` between `x` and the tautological point. -/
+lemma oneCohomologyRelation_one_tautologicalCocycle :
+    PresheafOfGroups.OneCohomologyRelation
+      (1 : PresheafOfGroups.OneCocycle (yonedaGrp.obj G) fun _ : Unit ↦ X).toOneCochain
+      h.tautologicalCocycle.toOneCochain fun _ ↦ (h.sectionDifference x : X ⟶ G.X) :=
+  fun _ _ T a b ↦ by
+    -- The trivial cocycle has value `1`, and restriction in `yonedaGrp.obj G` along `a` is
+    -- composition with `a`, both by definition.
+    refine (mul_one (a ≫ h.sectionDifference x)).trans ?_
+    exact (congrArg (· ≫ h.sectionDifference x) (h.tautologicalCocycle_ev_smul a b)).symm.trans
+      (h.smul_comp_sectionDifference x _ b)
+
+end Section
 
 section Functoriality
 
