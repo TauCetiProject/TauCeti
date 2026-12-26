@@ -85,7 +85,8 @@ private theorem map_universalAbelClass {T : Over (Spec (.of k))} (a : T ⟶ D) :
   rw [universalAbelClass, relativePicardPresheaf_map_abelMap_app, ← rD.homEquiv_comp_val,
     Category.comp_id]
 
-/-- The open subset of the divisor scheme where the universal divisor is nonspecial. -/
+/-- The open subset of the divisor scheme where the universal divisor is rank-one
+nonspecial. -/
 private def rankOneNonspecialDivisorOpens : D.left.Opens :=
   ⟨relativePicardRankOneNonspecialLocus f (universalAbelClass rD),
     isOpen_relativePicardRankOneNonspecialLocus _⟩

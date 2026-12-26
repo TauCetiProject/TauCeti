@@ -88,8 +88,9 @@ private theorem bijective_appTop (T : Over (Spec (.of k))) :
   exact (π).appTop_pullback_fst_bijective_of_geometricallyReduced_of_geometricallyConnected T.hom
 
 include hd in
-/-- In degree the genus, the restriction of the Abel map to the open scheme of effective divisors
-`E` with `h⁰(𝒪(E)) = 1` and `h¹(𝒪(E)) = 0` is an open immersion. -/
+/-- For a smooth proper geometrically connected curve over a field, in degree the genus, the
+restriction of the Abel map to the open scheme of effective divisors `E` with `h⁰(𝒪(E)) = 1` and
+`h¹(𝒪(E)) = 0` is an open immersion. -/
 theorem isOpenImmersion_rankOneNonspecialDivisorSchemeι_comp_abelMorphismOfDegree :
     IsOpenImmersion (rankOneNonspecialDivisorSchemeι rD ≫ abelMorphismOfDegree π rD rP).left := by
   have := smoothOfRelativeDimension_rankOneNonspecialDivisorScheme rD
@@ -161,7 +162,9 @@ theorem exists_isIso_morphismRestrict_abelMorphismOfDegree_of_genus_eq :
 include rD rP hd in
 /-- Let `C` be a smooth proper geometrically connected curve of genus `g` over a field. Any scheme
 representing the effective divisors of degree `g` on `C` and any scheme representing the degree-`g`
-part of the Picard functor of `C` are birational over the ground field, through the Abel map. -/
+part of the Picard functor of `C` are birational over the ground field. The Abel map itself is an
+isomorphism over a dense open by `exists_isIso_morphismRestrict_abelMorphismOfDegree_of_genus_eq`.
+-/
 theorem birationalOver_of_representableBy_of_genus_eq : Scheme.BirationalOver D.hom P.hom := by
   obtain ⟨V, hV, hV', _⟩ := exists_isIso_morphismRestrict_abelMorphismOfDegree_of_genus_eq rD rP hd
   have h := (abelMorphismOfDegree π rD rP).left.birationalOver_of_isIso_morphismRestrict P.hom
@@ -169,12 +172,15 @@ theorem birationalOver_of_representableBy_of_genus_eq : Scheme.BirationalOver D.
   rwa [Over.w] at h
 
 include hd in
-/-- **The Abel map of a curve is a modification in degree the genus**: it is proper, and an
-isomorphism over a dense open with dense preimage. It is proper because `Divᵍ` is proper over the
-field and `Picᵍ`, being isomorphic to the projective scheme `picardComponent`, is separated. -/
+/-- **The Abel map of a curve is a modification in degree the genus.** Let `C` be a smooth proper
+geometrically connected curve of genus `g` over a field. The Abel map `Divᵍ ⟶ Picᵍ` is proper, and
+an isomorphism over a dense open of `Picᵍ` with dense preimage. No rational point of `C` is
+assumed. -/
 theorem isModification_abelMorphismOfDegree_of_genus_eq :
     IsModification (abelMorphismOfDegree π rD rP).left where
   toIsProper := by
+    -- `Divᵍ` is proper over the field, and `Picᵍ` is separated, being isomorphic to the projective
+    -- scheme `picardComponent`.
     have : IsProper (picardComponent π d).hom := isProper_picardComponent_of_field π d
     have : IsSeparated P.hom := by
       rw [← Over.w (rP.uniqueUpToIso (picardComponentRepresentableBy π d)).hom]
