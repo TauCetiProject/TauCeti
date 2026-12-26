@@ -232,7 +232,7 @@ theorem carrier_eq_empty_iff_one_mem_presentationIdeal :
 /-- A basic condition presented by a family of generators of its equations and its inequation.
 For a finite family this is the finite data from which certificates are built. -/
 @[ext]
-structure Presentation (A : Type*) [CommRing A] (ι : Type*) where
+structure Presentation (A : Type*) (ι : Type*) where
   /-- The generators of the ideal of equations. -/
   equations : ι → A
   /-- The element that does not vanish on the condition. -/
@@ -268,16 +268,19 @@ theorem presentationIdeal_toBasicCondition :
   simp only [presentationIdeal_def, toBasicCondition_equations, toBasicCondition_inequation,
     Ideal.map_span, ← Set.range_comp, Function.comp_def, Ideal.span_insert, sup_comm]
 
+omit [CommRing A] in
 /-- Mathlib's data `(f, g₁, …, gₙ)` of a basic constructible set, as the presentation of the
 condition `(span {gᵢ}, f)`, so that certificates apply to it. -/
 def _root_.PrimeSpectrum.BasicConstructibleSetData.toPresentation
     (C : BasicConstructibleSetData A) : Presentation A (Fin C.n) :=
   ⟨C.g, C.f⟩
 
+omit [CommRing A] in
 @[simp]
 theorem _root_.PrimeSpectrum.BasicConstructibleSetData.toPresentation_equations
     (C : BasicConstructibleSetData A) : C.toPresentation.equations = C.g := (rfl)
 
+omit [CommRing A] in
 @[simp]
 theorem _root_.PrimeSpectrum.BasicConstructibleSetData.toPresentation_inequation
     (C : BasicConstructibleSetData A) : C.toPresentation.inequation = C.f := (rfl)
