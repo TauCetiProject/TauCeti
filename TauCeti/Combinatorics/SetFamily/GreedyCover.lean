@@ -153,10 +153,10 @@ theorem isGreedy_append_singleton_iff : IsGreedy c S (l ++ [i]) ↔
     (P := fun l i ↦ 0 < gain S l i ∧ ∀ j, c i * gain S l j ≤ c j * gain S l i)
 
 /-- An initial segment of a greedy list is greedy. -/
-theorem IsGreedy.take (hl : IsGreedy c S l) (n : ℕ) : IsGreedy c S (l.take n) := by
-  intro k hk
-  simp only [List.length_take, lt_min_iff] at hk
-  simpa only [List.take_take, min_eq_left hk.1.le, List.getElem_take] using hl k hk.2
+theorem IsGreedy.take (hl : IsGreedy c S l) (n : ℕ) : IsGreedy c S (l.take n) :=
+  isGreedy_iff.2 <| List.forall_take_getElem_take
+    (P := fun p i ↦ 0 < gain S p i ∧ ∀ j, c i * gain S p j ≤ c j * gain S p i)
+    (isGreedy_iff.1 hl) n
 
 /-- A greedy list has no repeated entry: an entry has no new element after its first
 occurrence. -/
