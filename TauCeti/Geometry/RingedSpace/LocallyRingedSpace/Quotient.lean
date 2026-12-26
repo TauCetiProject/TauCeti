@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.RingedSpace.LocallyRingedSpace
 public import Mathlib.Geometry.RingedSpace.OpenImmersion
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Ideal.Quotient
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Ideal.Stalk
 public import TauCeti.Geometry.RingedSpace.PresheafedSpace.Stalks
 public import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Basic
 
@@ -400,5 +401,25 @@ theorem isIso_quotientLift (g : T ⟶ X)
   isIso_of_comp_eq_of_isHomeomorph _ (X.quotientι 𝒥 h𝒥) g (quotientLift_quotientι _ _)
     (fun _ _ ↦ (quotientι_c_app_eq_zero_iff X 𝒥 h𝒥).mpr) (quotientι_stalkMap_surjective X 𝒥 h𝒥)
     (fun U s ↦ (hg U s).mpr) hb.isInducing hs hb
+
+/-- A morphism to the quotient is an open immersion if its composite with the projection
+is an open embedding on points and induces the prescribed quotients on stalks. -/
+theorem isOpenImmersion_of_comp_quotientι_eq (g : T ⟶ X)
+    (hb : Topology.IsOpenEmbedding g.base) (hs : ∀ y, Function.Surjective (g.stalkMap y))
+    (hk : ∀ y, RingHom.ker (g.stalkMap y).hom = 𝒥.stalkIdeal (R := X.sheaf) (g.base y))
+    (φ : T ⟶ X.quotient 𝒥 h𝒥) (e : φ ≫ X.quotientι 𝒥 h𝒥 = g) :
+    IsOpenImmersion φ := by
+  subst g
+  let ι := X.quotientι 𝒥 h𝒥
+  -- The quotient projection is the identity on points.
+  refine IsOpenImmersion.of_stalk_iso φ hb (stalk_iso := fun y ↦
+    (ConcreteCategory.isIso_iff_bijective _).mpr
+      (stalkMap_bijective_of_comp φ ι y
+        (quotientι_stalkMap_surjective _ _ _ _) (hs y) ?_))
+  intro b hb
+  obtain ⟨U, hy, s, hs, rfl⟩ :=
+    SheafOfModules.Submodule.mem_stalkIdeal_iff.mp ((hk y).le (RingHom.mem_ker.mpr hb))
+  refine (stalkMap_germ_apply ι U (φ.base y) hy s).trans ?_
+  rw [(quotientι_c_app_eq_zero_iff _ _ _).mpr hs, map_zero]
 
 end AlgebraicGeometry.LocallyRingedSpace
