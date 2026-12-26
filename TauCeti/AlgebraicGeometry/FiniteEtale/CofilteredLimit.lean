@@ -61,7 +61,8 @@ theorem exists_isPullback_of_isLimit {A : Scheme.{u}} (α : A ⟶ c.pt) [IsFinit
     ∃ (j : I) (B : Scheme.{u}) (β : B ⟶ D.obj j) (_ : IsFinite β) (_ : Etale β) (a : A ⟶ B),
       IsPullback a α β (c.π.app j) := by
   -- Descend `A` as a finite scheme of finite presentation.
-  obtain ⟨j₁, B, β, _, _, b, sq⟩ := hc.exists_isPullback_isFinite α
+  obtain ⟨i₀⟩ : Nonempty I := IsCofiltered.nonempty
+  obtain ⟨j₁, _, B, β, _, _, b, sq⟩ := hc.exists_isPullback_isFinite i₀ α
   -- It is étale over a later stage.
   have : Etale (pullback.snd β (c.π.app j₁)) := by
     rw [← sq.isoPullback_inv_snd]

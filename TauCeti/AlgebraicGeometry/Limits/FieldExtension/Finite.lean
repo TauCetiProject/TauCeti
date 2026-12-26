@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.Limits.FieldExtension.DirectedUnion
 public import TauCeti.AlgebraicGeometry.Limits.Finite.Descent
-import TauCeti.AlgebraicGeometry.Limits.BaseChange
 import TauCeti.CategoryTheory.MorphismProperty.Limits
 import TauCeti.FieldTheory.IntermediateField.FG
 
@@ -20,32 +19,33 @@ quasi-compact, for instance the inclusion of the complement of finitely many rat
 finite morphism of finite presentation `f : X ⟶ Y_L` to the base change of `Y` to `L`, étale over
 `U_L`, is the base change of a finite morphism of finite presentation `X' ⟶ Y_E`, étale over
 `U_E`, for an intermediate field `E ⊇ E₀` finitely generated over `K`
-(`AlgebraicGeometry.Scheme.Hom.exists_fg_isPullback_isFinite_etale`), and then also for every
-intermediate field containing `E`
-(`CategoryTheory.IsPullback.exists_isPullback_isFinite_etale_of_le`).
+(`AlgebraicGeometry.Scheme.Hom.exists_fg_isPullback_isFinite_etale_pullback_snd`), and then also for
+every intermediate field containing `E`
+(`CategoryTheory.IsPullback.exists_isPullback_isFinite_etale_pullback_snd_of_le`).
 The finitely generated intermediate fields form a directed family exhausting `L`, so `Spec L` is the
 cofiltered limit of their spectra. As `Y` lies over the member `Spec E₀`, the descent theorem for
 finite morphisms along cofiltered limits applies
-(`CategoryTheory.Limits.IsLimit.exists_isPullback_isFinite_etale`).
+(`CategoryTheory.Limits.IsLimit.exists_isPullback_isFinite_etale_pullback_snd`).
 
 With `K = ℚ`, `E₀ = ⊥`, `Y` the projective line over `E₀` and `U` the complement of `0`, `1` and
 `∞`, this defines a finite cover of the projective line over an algebraically closed field `L` of
 characteristic zero, étale away from three points, over the relative algebraic closure in `L` of a
 finitely generated extension of `ℚ`, which is again algebraically closed. Finitely many such covers
-are defined over one such field (`AlgebraicGeometry.exists_fg_forall_le_isPullback_isFinite_etale`).
+are defined over one such field
+(`AlgebraicGeometry.exists_fg_forall_le_isPullback_isFinite_etale_pullback_snd`).
 Whether the source of the cover is geometrically integral is the same over that field and over `L`:
 geometric integrality is stable under base change and descends along the surjection
 `Spec L ⟶ Spec E` (`AlgebraicGeometry.GeometricallyIntegral.descendsAlong_surjective`).
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.Hom.exists_fg_isPullback_isFinite_etale`: a finite morphism of finite
-  presentation to `Y_L`, étale over `U_L`, is the base change of one over a finitely generated
-  intermediate field.
-* `CategoryTheory.IsPullback.exists_isPullback_isFinite_etale_of_le`: such a model over an
-  intermediate field gives one over every larger intermediate field.
-* `AlgebraicGeometry.exists_fg_forall_le_isPullback_isFinite_etale`: finitely many such morphisms
-  have models over one finitely generated intermediate field and over every larger one.
+* `AlgebraicGeometry.Scheme.Hom.exists_fg_isPullback_isFinite_etale_pullback_snd`: a finite morphism
+  of finite presentation to `Y_L`, étale over `U_L`, is the base change of one over a finitely
+  generated intermediate field.
+* `CategoryTheory.IsPullback.exists_isPullback_isFinite_etale_pullback_snd_of_le`: such a model over
+  an intermediate field gives one over every larger intermediate field.
+* `AlgebraicGeometry.exists_fg_forall_le_isPullback_isFinite_etale_pullback_snd`: finitely many such
+  morphisms have models over one finitely generated intermediate field and over every larger one.
 
 ## References
 
@@ -69,7 +69,7 @@ variable {K : Type*} {L : Type u} [Field K] [Field L] [Algebra K L]
 `E₀`, and `u : U ⟶ Y` quasi-compact. A finite morphism of finite presentation `f : X ⟶ Y_L`, étale
 over `U_L`, is the base change of a finite morphism of finite presentation `X' ⟶ Y_E`, étale over
 `U_E`, for some intermediate field `E ⊇ E₀` finitely generated over `K`. -/
-theorem Scheme.Hom.exists_fg_isPullback_isFinite_etale {E₀ : IntermediateField K L}
+theorem Scheme.Hom.exists_fg_isPullback_isFinite_etale_pullback_snd {E₀ : IntermediateField K L}
     (hE₀ : E₀.FG) {X Y U : Scheme.{u}} (q : Y ⟶ Spec (.of E₀)) [QuasiCompact q] [QuasiSeparated q]
     (u : U ⟶ Y) [QuasiCompact u] (f : X ⟶ pullback (Spec.algebraMap E₀ L) q) [IsFinite f]
     [LocallyOfFinitePresentation f]
@@ -98,19 +98,19 @@ theorem Scheme.Hom.exists_fg_isPullback_isFinite_etale {E₀ : IntermediateField
   -- Read `q` and `f` as morphisms to the member at `i₀` and to its base change to the cone point,
   -- which are `Spec E₀` and `Y_L` by definition.
   let q' : Y ⟶ (intermediateFieldSpecDiagram F).obj i₀ := q
-  let : QuasiCompact q' := ‹QuasiCompact q›
-  let : QuasiSeparated q' := ‹QuasiSeparated q›
+  have : CompactSpace Y := QuasiCompact.compactSpace_of_compactSpace q
+  have : QuasiSeparatedSpace Y := quasiSeparatedSpace_of_quasiSeparated q
   let f' : X ⟶ pullback (c.π.app i₀) q' := f
   let : IsFinite f' := ‹IsFinite f›
   let : LocallyOfFinitePresentation f' := ‹LocallyOfFinitePresentation f›
   obtain ⟨j, a, X', g, _, _, hg, b, sq⟩ :=
-    (isLimitIntermediateFieldSpecCone F hF).exists_isPullback_isFinite_etale q' u f' hf
+    (isLimitIntermediateFieldSpecCone F hF).exists_isPullback_isFinite_etale_pullback_snd q' u f' hf
   exact ⟨j.unop.val, a.unop.le, j.unop.property, X', g, ‹_›, ‹_›, hg, b, sq⟩
 
-/-- A model over an intermediate field `E₁ ⊇ E₀` of `L / K` of a finite morphism `X ⟶ Y_L`, finite
-of finite presentation and étale over `U_E₁`, gives such a model over every intermediate field
-`E₂ ⊇ E₁`, by base change along `Y_E₂ ⟶ Y_E₁`. -/
-theorem _root_.CategoryTheory.IsPullback.exists_isPullback_isFinite_etale_of_le
+/-- Let `E₀ ≤ E₁ ≤ E₂` be intermediate fields of `L / K`. If `X ⟶ Y_L` is the base change of a
+finite morphism of finite presentation `X₁ ⟶ Y_E₁` that is étale over `U_E₁`, then it is also the
+base change of a finite morphism of finite presentation `X₂ ⟶ Y_E₂` that is étale over `U_E₂`. -/
+theorem _root_.CategoryTheory.IsPullback.exists_isPullback_isFinite_etale_pullback_snd_of_le
     {E₀ E₁ E₂ : IntermediateField K L} {h₁ : E₀ ≤ E₁} {X Y U X₁ : Scheme.{u}}
     {q : Y ⟶ Spec (.of E₀)} (u : U ⟶ Y) {f : X ⟶ pullback (Spec.algebraMap E₀ L) q}
     {g : X₁ ⟶ pullback (Spec.map (CommRingCat.ofHom (IntermediateField.inclusion h₁).toRingHom)) q}
@@ -175,7 +175,7 @@ finite morphisms of finite presentation `X j ⟶ (Y j)_L`, étale over `(U j)_L`
 intermediate field `E ⊇ E₀`, finitely generated over `K`, such that over every intermediate field
 `E' ⊇ E` each of them is the base change of a finite morphism of finite presentation
 `X' ⟶ (Y j)_E'`, étale over `(U j)_E'`. -/
-theorem exists_fg_forall_le_isPullback_isFinite_etale {κ : Type*} [Finite κ]
+theorem exists_fg_forall_le_isPullback_isFinite_etale_pullback_snd {κ : Type*} [Finite κ]
     {E₀ : IntermediateField K L} (hE₀ : E₀.FG) {X Y U : κ → Scheme.{u}}
     (q : ∀ j, Y j ⟶ Spec (.of E₀)) [∀ j, QuasiCompact (q j)] [∀ j, QuasiSeparated (q j)]
     (u : ∀ j, U j ⟶ Y j) [∀ j, QuasiCompact (u j)]
@@ -198,10 +198,10 @@ theorem exists_fg_forall_le_isPullback_isFinite_etale {κ : Type*} [Finite κ]
           (Spec.algebraMap E' L) (𝟙 (Y j)) (𝟙 _)
           (by rw [Category.comp_id, Spec.algebraMap_comp_map_inclusion]) (by simp)) := by
   choose E hE hFG X' g _ _ hg a sq using
-    fun j ↦ Scheme.Hom.exists_fg_isPullback_isFinite_etale hE₀ (q j) (u j) (f j) (hf j)
+    fun j ↦ Scheme.Hom.exists_fg_isPullback_isFinite_etale_pullback_snd hE₀ (q j) (u j) (f j) (hf j)
   refine ⟨E₀ ⊔ ⨆ j, E j, le_sup_left, IntermediateField.fg_sup hE₀ (IntermediateField.fg_iSup hFG),
     fun E' h j ↦ ?_⟩
-  exact (sq j).exists_isPullback_isFinite_etale_of_le (u j) (hg j)
+  exact (sq j).exists_isPullback_isFinite_etale_pullback_snd_of_le (u j) (hg j)
     ((le_iSup E j).trans (le_sup_right.trans h))
 
 end AlgebraicGeometry
