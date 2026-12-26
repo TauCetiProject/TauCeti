@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Lorentzian.Model.Minkowski
 public import TauCeti.Geometry.Manifold.Lorentzian.Null.DoubleFoliation
 import TauCeti.Analysis.InnerProductSpace.NormPow
+import TauCeti.Geometry.Manifold.Immersion.Differential
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
@@ -21,7 +22,8 @@ differential `(s, y) ↦ a s + ⟪b, y⟫` is `(-a, b)`, and `g⁻¹(du, du) = -
   `{t = c}` and `{⟪e, x⟫ = c}` are not null: `g⁻¹(dt, dt) = -1`, and the differential of `⟪e, x⟫`
   has square `1`.
 * The retarded time `t - ‖x‖` is optical on `{x ≠ 0}`. Its levels, translates in time of the future
-  light cone `{t = ‖x‖, x ≠ 0}`, have the future-directed null normal `(1, x / ‖x‖)`.
+  light cone `{t = ‖x‖, x ≠ 0}`, have the future-directed null normal `(1, x / ‖x‖)`. The cone with
+  vertex `(c, 0)` is parametrized by `x ↦ (c + ‖x‖, x)` for `x ≠ 0`.
 * With the advanced time `t + ‖x‖` it forms a double null foliation of `{x ≠ 0}`, with
   `g⁻¹(du, dw) = -2`. The common levels are the round spheres
   `{(t, x) | t = (a + b) / 2, ‖x‖ = (b - a) / 2}`.
@@ -33,6 +35,8 @@ differential `(s, y) ↦ a s + ⟪b, y⟫` is `(-a, b)`, and `g⁻¹(du, du) = -
   of `f` has norm one.
 * `TauCeti.Manifold.isOpticalFunctionOn_fst_sub_inner` and
   `TauCeti.Manifold.isOpticalFunctionOn_fst_sub_norm`: null planes and light cones.
+* `TauCeti.Manifold.lightCone` and `TauCeti.Manifold.isNullHypersurface_lightCone`: the parametrized
+  light cone without its vertex is a null hypersurface.
 * `TauCeti.Manifold.isDoubleNullFoliationOn_fst_sub_norm_fst_add_norm`: the double null foliation
   of the complement of the time axis.
 -/
@@ -41,7 +45,7 @@ public section
 
 noncomputable section
 
-open Set
+open Module Set TopologicalSpace
 open scoped ContDiff InnerProductSpace Manifold
 
 namespace TauCeti.Manifold
@@ -203,6 +207,53 @@ theorem isFutureCausal_neg_gradient_fst_sub_norm {p : ℝ × E} (hp : p.2 ≠ 0)
       (-(minkowskiMetric E k).val.gradient (fun q : ℝ × E ↦ q.1 - ‖q.2‖) p) :=
   isFutureCausal_neg_gradient_fst_sub (f := fun x ↦ ‖x‖)
     ((hasFDerivAt_norm_of_ne hp).congr_fderiv (map_smul _ _ _).symm) (norm_smul_inv_norm hp)
+
+/-! ### The parametrized light cone -/
+
+variable (E) in
+/-- The parametrization `x ↦ (c + ‖x‖, x)`, for `x ≠ 0`, of the future light cone with vertex
+`(c, 0)` in Minkowski space `ℝ × E`, without its vertex. -/
+def lightCone (c : ℝ) (x : (⟨{0}ᶜ, isOpen_compl_singleton⟩ : Opens E)) : ℝ × E :=
+  (c + ‖(x : E)‖, x)
+
+omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
+@[simp]
+theorem lightCone_apply (c : ℝ) (x : (⟨{0}ᶜ, isOpen_compl_singleton⟩ : Opens E)) :
+    lightCone E c x = (c + ‖(x : E)‖, (x : E)) := (rfl)
+
+omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
+/-- The parametrized light cone does not meet the time axis. -/
+theorem snd_lightCone_ne_zero (c : ℝ) (x : (⟨{0}ᶜ, isOpen_compl_singleton⟩ : Opens E)) :
+    (lightCone E c x).2 ≠ 0 :=
+  x.property
+
+omit [FiniteDimensional ℝ E] in
+/-- The parametrization of the light cone is smooth. -/
+theorem contMDiff_lightCone (c : ℝ) : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, ℝ × E) ∞ (lightCone E c) := by
+  intro x
+  have h : ContDiffAt ℝ ∞ (fun x : E ↦ ((c + ‖x‖, x) : ℝ × E)) x :=
+    (contDiffAt_const.add (contDiffAt_norm ℝ x.property)).prodMk contDiffAt_id
+  exact h.contMDiffAt.comp x contMDiff_subtypeVal.contMDiffAt
+
+/-- The null normal `-grad (t - ‖x‖)` of the light cone at the point `(c + ‖x‖, x)` is
+`(1, x / ‖x‖)`. -/
+theorem neg_gradient_fst_sub_norm_lightCone (c : ℝ)
+    (x : (⟨{0}ᶜ, isOpen_compl_singleton⟩ : Opens E)) :
+    -(minkowskiMetric E k).val.gradient (fun q : ℝ × E ↦ q.1 - ‖q.2‖) (lightCone E c x) =
+      ((1, ‖(x : E)‖⁻¹ • (x : E)) : ℝ × E) := by
+  rw [gradient_fst_sub_norm (snd_lightCone_ne_zero c x), lightCone_apply]
+  exact (Prod.neg_mk _ _).trans (by rw [neg_neg, neg_neg])
+
+/-- **The light cone without its vertex is a null hypersurface** of Minkowski space. -/
+theorem isNullHypersurface_lightCone (c : ℝ) :
+    (minkowskiMetric E k).val.IsNullHypersurface 𝓘(ℝ, E) (lightCone E c) := by
+  refine isOpticalFunctionOn_fst_sub_norm.isNullHypersurface (snd_lightCone_ne_zero c)
+    (fun x ↦ .of_forall fun z ↦ by simp) ?_ (by rw [finrank_prod, finrank_self, add_comm])
+  -- The projection to `E` recovers the inclusion of the complement of the origin.
+  exact ((contMDiff_lightCone c).of_le (by simp)).isImmersion_of_isImmersion_comp le_rfl
+    (fun _ ↦ differentiableAt_snd.mdifferentiableAt) (.of_opens _)
+
+/-! ### The double null foliation -/
 
 /-- For the retarded time `u = t - ‖x‖` and the advanced time `w = t + ‖x‖`,
 `g⁻¹(du, dw) = -2`. -/
