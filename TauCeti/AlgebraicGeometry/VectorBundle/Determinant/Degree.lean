@@ -7,13 +7,15 @@ module
 
 public import TauCeti.AlgebraicGeometry.VectorBundle.Degree
 public import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.Basic
+import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.Pullback
 import TauCeti.AlgebraicGeometry.VectorBundle.ExteriorPower.Length
 
 /-!
 # The degree of the determinant of a vector bundle on a curve
 
-On a proper integral curve `X` over a field `k`, possibly singular, the degree of a vector bundle
-`E` of constant rank `r` is the degree of its determinant `det E = ⋀ʳ E`:
+On a proper scheme `X` of dimension at most one over a field `k`, possibly singular, reducible or
+nonreduced, the degree of a vector bundle `E` of constant rank `r` is the degree of its determinant
+`det E = ⋀ʳ E`:
 
   `deg E = deg det E`
 
@@ -21,7 +23,11 @@ On a proper integral curve `X` over a field `k`, possibly singular, the degree o
 `FiniteLocallyFreeSheaf.FixedRank.vectorBundleDegree` and the degree of the line bundle `det E` is
 `InvertibleSheaf.eulerDegree`.
 
-The proof compares both sides along monomorphisms. A monomorphism `φ : E ⟶ F` of vector bundles of
+The determinant commutes with restriction to a closed subscheme
+(`FiniteLocallyFreeSheaf.pullbackDeterminantIso`), and degrees on `X` are determined on its integral
+closed curves (`FiniteLocallyFreeSheaf.FixedRank.vectorBundleDegree_eq_mul_of_forall_isCurveOver`),
+so it suffices to treat a proper integral curve `X`. There the proof compares both sides along
+monomorphisms. A monomorphism `φ : E ⟶ F` of vector bundles of
 the same rank on a Noetherian integral scheme of dimension at most one is an isomorphism at the
 generic point, so its cokernel is supported on finitely many points
 (`FiniteLocallyFreeSheaf.finite_setOf_nontrivial_stalk_cokernel`). Its top exterior power
@@ -44,7 +50,9 @@ the trivial bundle `𝒪_X^r`.
   on a proper integral curve, `deg det F = deg det E + χ(X, F ⧸ E)` for a monomorphism `E ⟶ F` of
   vector bundles of constant rank `r`;
 * `FiniteLocallyFreeSheaf.FixedRank.vectorBundleDegree_eq_eulerDegree_determinant_obj`:
-  `deg E = deg det E` on a proper integral curve.
+  `deg E = deg det E` on a proper integral curve;
+* `FixedRank.vectorBundleDegree_eq_eulerDegree_determinant_obj_of_topologicalKrullDim_le_one`:
+  `deg E = deg det E` on a proper scheme of dimension at most one.
 
 ## References
 
@@ -137,6 +145,22 @@ theorem vectorBundleDegree_eq_eulerDegree_determinant_obj [X.IsCurveOver k] (E :
     ((InvertibleSheaf.toFiniteLocallyFree X ⋙ (Scheme.Modules.isFiniteLocallyFree X).ι).mapIso
       (determinantFreeIso X r)), InvertibleSheaf.eulerDegree_trivial, sub_zero] at h
   linear_combination -h
+
+/-- **The degree of a vector bundle is the degree of its determinant** (Stacks, Lemma 0DJ5). On a
+proper scheme `X` of dimension at most one over `k`, possibly reducible or nonreduced, a vector
+bundle `E` of constant rank `r` and its determinant `det E = ⋀ʳ E` have the same degree. -/
+theorem vectorBundleDegree_eq_eulerDegree_determinant_obj_of_topologicalKrullDim_le_one
+    [IsProper (X ↘ Spec (.of k))] (hX : topologicalKrullDim X ≤ 1) (E : FixedRank X r) :
+    vectorBundleDegree k E = ((determinant X r).obj E).eulerDegree k := by
+  rw [← vectorBundleDegree_toFixedRankOne_obj]
+  refine (vectorBundleDegree_eq_mul_of_forall_isCurveOver k hX E _ 1 fun C _ _ i _ _ ↦ ?_).trans
+    (one_mul _)
+  rw [one_mul, vectorBundleDegree_eq_eulerDegree_determinant_obj k ((pullback i).obj E),
+    ← vectorBundleDegree_toFixedRankOne_obj]
+  -- `det (i^* E) ≅ i^* (det E)`.
+  exact vectorBundleDegree_congr k
+    (((SheafOfModules.isInvertible C).ι.mapIso ((pullbackDeterminantIso i r).app E)).symm ≪≫
+      eqToIso (by simp))
 
 end FixedRank
 

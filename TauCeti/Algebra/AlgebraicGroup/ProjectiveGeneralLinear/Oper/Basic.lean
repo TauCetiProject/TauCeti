@@ -439,9 +439,7 @@ theorem pointGauge_smul_operMatrix (v : Bˣ) (q : B) :
   rw [pointGauge_pointOfMatrix_tangentOfMatrix,
     tangentOfMatrix_matrixGauge_GL2Borel_mk_eq_operTangent_iff]
   refine ⟨by simp, by simp, ?_⟩
-  have h2 : D ⅟(2 : B) = 0 := by
-    rw [D.leibniz_invOf, D.map_ofNat, smul_zero]
-  rw [D.schwarzian_def, D.leibniz, h2]
+  rw [D.schwarzian_def, D.leibniz, D.map_invOf_ofNat]
   simp only [Matrix.smul_apply, operMatrix_apply_zero_one, smul_eq_mul]
   ring
 

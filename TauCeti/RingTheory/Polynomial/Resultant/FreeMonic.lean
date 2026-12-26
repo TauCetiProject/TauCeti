@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.MvPolynomial.Symmetric.FundamentalTheorem
 public import Mathlib.RingTheory.Polynomial.UniversalFactorizationRing
 public import Mathlib.RingTheory.Polynomial.Vieta
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Discriminant
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Vieta
 public import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 
 import TauCeti.LinearAlgebra.Matrix.LeibnizPart
@@ -46,6 +47,8 @@ the product of the two parts descend to the coefficients via Mathlib's
   polynomial `p` of degree `n` at `cᵢ = p.coeff i`.
 * `Polynomial.map_aeval_esymm_freeMonic`: the free monic polynomial specializes to
   `∏ j, (X + X j)` at `cᵢ = eₙ₋ᵢ`.
+* `MvPolynomial.map_vietaAlgHom_freeMonic`: `MvPolynomial.vietaAlgHom` sends the free monic
+  polynomial to `∏ j, (X - X j)`.
 * `Polynomial.coe_freeMonicSymmetricEquiv_discr`: at `cᵢ = eₙ₋ᵢ` the discriminant of the free
   monic polynomial is the square of the Vandermonde determinant.
 * `Polynomial.prime_discr_freeMonic`: the discriminant of the free monic polynomial is prime.
@@ -88,6 +91,21 @@ theorem map_aeval_esymm_freeMonic (n : ℕ) :
   convert map_aeval_coeff_freeMonic hmonic hdeg using 4
   ext i : 1
   rw [prod_X_add_C_coeff _ _ _ (by simp [i.isLt.le]), Fintype.card_fin]
+
+variable (R) in
+/-- `MvPolynomial.vietaAlgHom`, sending `cᵢ` to the coefficient of `Xⁱ` in `∏ j, (X - X j)`, sends
+the free monic polynomial of degree `n` to `∏ j, (X - X j)`. -/
+theorem _root_.MvPolynomial.map_vietaAlgHom_freeMonic (n : ℕ) :
+    (freeMonic R n).map (vietaAlgHom R n : MvPolynomial (Fin n) R →+* MvPolynomial (Fin n) R) =
+      ∏ j : Fin n, (X - C (MvPolynomial.X j : MvPolynomial (Fin n) R)) := by
+  nontriviality R
+  have hdeg : (∏ j : Fin n, (X - C (MvPolynomial.X j : MvPolynomial (Fin n) R))).natDegree = n := by
+    rw [natDegree_finsetProd_X_sub_C_eq_card, Finset.card_univ, Fintype.card_fin]
+  have hv : vietaAlgHom R n = MvPolynomial.aeval fun i : Fin n ↦
+      (∏ j : Fin n, (X - C (MvPolynomial.X j : MvPolynomial (Fin n) R))).coeff i :=
+    MvPolynomial.algHom_ext fun i ↦ by rw [vietaAlgHom_X, MvPolynomial.aeval_X]
+  rw [hv]
+  exact map_aeval_coeff_freeMonic (monic_prod_X_sub_C _ _) hdeg
 
 /-- **The coefficients of the free monic polynomial as symmetric polynomials.** Substituting the
 elementary symmetric polynomial `eₙ₋ᵢ` for the coefficient `cᵢ` of the free monic polynomial of

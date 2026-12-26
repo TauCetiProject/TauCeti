@@ -143,8 +143,9 @@ private theorem logBranch_exp {a w : ℂ} (h₁ : -Real.pi < (w - a).im) (h₂ :
 /-- Near any point of an open set, a continuous branch `L` of `log ∘ g` coincides with the
 branch of the logarithm based at `L z₀`, composed with `g`: continuity confines `L z - L z₀` to
 the strip on which that branch inverts `Complex.exp`. -/
-private theorem eventuallyEq_logBranch_comp {U : Set ℂ} (hU : IsOpen U) {L g : ℂ → ℂ}
-    (hL : ContinuousOn L U) (hEq : EqOn (Complex.exp ∘ L) g U) {z₀ : ℂ} (hz₀ : z₀ ∈ U) :
+private theorem eventuallyEq_logBranch_comp {X : Type*} [TopologicalSpace X] {U : Set X}
+    (hU : IsOpen U) {L g : X → ℂ} (hL : ContinuousOn L U) (hEq : EqOn (Complex.exp ∘ L) g U)
+    {z₀ : X} (hz₀ : z₀ ∈ U) :
     L =ᶠ[nhds z₀] logBranch (L z₀) ∘ g := by
   set w₀ : ℂ := L z₀ with hw₀
   -- `L` is continuous at `z₀` in the ambient sense, `U` being open.
@@ -164,8 +165,8 @@ private theorem eventuallyEq_logBranch_comp {U : Set ℂ} (hU : IsOpen U) {L g :
 
 /-- The value of `g` at `z₀`, translated by the branch based at `L z₀`, is `1`, which lies in the
 slit plane. -/
-private theorem div_exp_mem_slitPlane {U : Set ℂ} {L g : ℂ → ℂ}
-    (hEq : EqOn (Complex.exp ∘ L) g U) {z₀ : ℂ} (hz₀ : z₀ ∈ U) :
+private theorem div_exp_mem_slitPlane {X : Type*} {U : Set X} {L g : X → ℂ}
+    (hEq : EqOn (Complex.exp ∘ L) g U) {z₀ : X} (hz₀ : z₀ ∈ U) :
     g z₀ / Complex.exp (L z₀) ∈ Complex.slitPlane := by
   rw [← hEq hz₀, Function.comp_apply, div_self (Complex.exp_ne_zero _)]
   exact Complex.one_mem_slitPlane
@@ -237,13 +238,13 @@ theorem _root_.Convex.exists_continuousOn_differentiableOn_eqOn_exp_comp {S : Se
   exact (hS.isSimplyConnected hne).exists_continuousOn_differentiableOn_eqOn_exp_comp hgc hgd hS₀
 
 /-- **A real-smooth branch of `log ∘ g` on a simply connected domain.** If `g` is real `Cⁿ` and
-nowhere zero on a simply connected open `U ⊆ ℂ`, there is a real `Cⁿ` function `f` on `U` with
-`exp ∘ f = g`. Mathlib's `Complex.exists_continuousOn_eqOn_exp_comp` supplies the branch; only its
-smoothness is added here. -/
-theorem exists_contDiffOn_eqOn_exp_comp {U : Set ℂ} (hUc : IsSimplyConnected U)
-    (hUo : IsOpen U) {n : WithTop ℕ∞} {g : ℂ → ℂ} (hg : ContDiffOn ℝ n g U)
-    (hU₀ : 0 ∉ g '' U) :
-    ∃ f : ℂ → ℂ, ContDiffOn ℝ n f U ∧ EqOn (Complex.exp ∘ f) g U := by
+nowhere zero on a simply connected open set `U` of a real normed space, there is a real `Cⁿ`
+function `f` on `U` with `exp ∘ f = g`. Mathlib's `Complex.exists_continuousOn_eqOn_exp_comp`
+supplies the branch; only its smoothness is added here. -/
+theorem exists_contDiffOn_eqOn_exp_comp {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {U : Set E} (hUc : IsSimplyConnected U) (hUo : IsOpen U) {n : WithTop ℕ∞} {g : E → ℂ}
+    (hg : ContDiffOn ℝ n g U) (hU₀ : 0 ∉ g '' U) :
+    ∃ f : E → ℂ, ContDiffOn ℝ n f U ∧ EqOn (Complex.exp ∘ f) g U := by
   obtain ⟨L, hLc, hLeq⟩ :=
     Complex.exists_continuousOn_eqOn_exp_comp hUc hUo hg.continuousOn hU₀
   refine ⟨L, fun z hz => ?_, hLeq⟩
