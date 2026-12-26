@@ -113,13 +113,12 @@ private theorem X_mul_pderiv_subst_polylog_two [DecidableEq ι] (A : Matrix ι �
   -- Both sides agree after multiplication by `1 - z j`, which is not a zero divisor.
   have hreg := one_sub_deformedNahmSolution_mem_nonZeroDivisors (R := R) A j
   rw [← mul_cancel_left_mem_nonZeroDivisors hreg]
-  have h := mul_pderiv_subst_rationalPolylogSeries 2 (w := 1 -
-    (deformedNahmSolution R A j : MvPowerSeries ι R)) (.of_constantCoeff_zero (by simp)) k
-  rw [show (2 : ℤ) - 1 = 1 by norm_num,
-    subst_one_sub_rationalPolylogSeries_one (constantCoeff_deformedNahmSolution A j)] at h
+  have h := one_sub_mul_pderiv_subst_rationalPolylogSeries_two
+    (constantCoeff_deformedNahmSolution (R := R) A j) k
   have h' := X_mul_pderiv_one_sub_deformedNahmSolution (R := R) A j k
   simp only [PowerSeries.smul_pderiv_logDeriv_ofMul _ (constantCoeff_deformedNahmSolution A _)]
     at h'
+  rw [map_sub, Derivation.map_one_eq_zero, zero_sub] at h'
   linear_combination X k * h - (PowerSeries.log R).subst
     ((deformedNahmSolution R A j : MvPowerSeries ι R) - 1) * h'
 
@@ -260,8 +259,7 @@ private theorem coeff_single_add_single_subst_log [DecidableEq ι] (A : Matrix �
     Finsupp.degree_single, Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_one, hsq,
     pow_zero, pow_one, map_sub, coeff_single_add_single_deformedNahmSolution, coeff_one,
     ite_eq_right hd]
-  norm_num [PowerSeries.coeff_log]
-  split_ifs <;> simp [← sub_eq_add_neg]
+  split_ifs <;> norm_num [PowerSeries.coeff_log, ← sub_eq_add_neg]
 
 /-- The coefficient of `t j` in the residue potential is `-(-1) ^ A j j`. -/
 theorem coeff_single_nahmResiduePotential (A : Matrix ι ι ℤ) (j : ι) :
@@ -418,14 +416,16 @@ private theorem rename_nahmResiduePotential (e : ι → κ) [Filter.TendstoCofin
       (2⁻¹ : ℚ) • ∑ i, ∑ j, (A i j : MvPowerSeries κ R) * ((PowerSeries.log R).subst
           (rename e (deformedNahmSolution R A i : MvPowerSeries ι R) - 1) *
         (PowerSeries.log R).subst
-          (rename e (deformedNahmSolution R A j : MvPowerSeries ι R) - 1)) :=
-  ringHom_nahmResiduePotential (rename (R := R) e).toRingHom
-    (fun w hw ↦ by
-      simpa only [rename_eq_subst, AlgHom.toRingHom_eq_coe, RingHom.coe_coe] using
-        subst_powerSeriesSubst (HasSubst.X_comp e) (.of_constantCoeff_zero hw) _)
-    (fun w hw ↦ by
-      simpa only [rename_eq_subst, AlgHom.toRingHom_eq_coe, RingHom.coe_coe] using
-        subst_powerSeriesSubst (HasSubst.X_comp e) (.of_constantCoeff_zero hw) _) A
+          (rename e (deformedNahmSolution R A j : MvPowerSeries ι R) - 1)) := by
+  let Φ : MvPowerSeries ι R →+* MvPowerSeries κ R := (rename (R := R) e).toRingHom
+  -- A renaming is a substitution, which commutes with the composites of one-variable series.
+  have h (w : MvPowerSeries ι R) (hw : constantCoeff w = 0) :
+      Φ ((rationalPolylogSeries 2).subst w) = (rationalPolylogSeries 2).subst (Φ w) ∧
+        Φ ((PowerSeries.log R).subst w) = (PowerSeries.log R).subst (Φ w) := by
+    constructor <;>
+      simpa only [Φ, rename_eq_subst, AlgHom.toRingHom_eq_coe, RingHom.coe_coe] using
+        subst_powerSeriesSubst (HasSubst.X_comp e) (.of_constantCoeff_zero hw) _
+  exact ringHom_nahmResiduePotential Φ (fun w hw ↦ (h w hw).1) (fun w hw ↦ (h w hw).2) A
 
 /-- Permuting the coordinates of `A` renames the variables of the residue potential. -/
 theorem nahmResiduePotential_submatrix (A : Matrix ι ι ℤ) (e : ι ≃ κ) :
@@ -472,14 +472,10 @@ private theorem subst_polylog_two_one_sub_inv (A : Matrix ι ι ℤ) (j : ι) :
     have hreg := one_sub_deformedNahmSolution_mem_nonZeroDivisors (R := R) A j
     rw [← hz] at hreg
     rw [← mul_cancel_left_mem_nonZeroDivisors hreg]
-    have h := mul_pderiv_subst_rationalPolylogSeries 2 (w := 1 - (z : MvPowerSeries ι R))
-      (.of_constantCoeff_zero (by simp [hz1])) i
-    have h' := mul_pderiv_subst_rationalPolylogSeries 2 (w := 1 - (z⁻¹ : (MvPowerSeries ι R)ˣ).val)
-      (.of_constantCoeff_zero (by simp [hz1'])) i
-    rw [show (2 : ℤ) - 1 = 1 by norm_num, subst_one_sub_rationalPolylogSeries_one hz1, map_sub,
-      Derivation.map_one_eq_zero, ← PowerSeries.pderiv_subst_log_sub_one_mul hz1 i] at h
-    rw [show (2 : ℤ) - 1 = 1 by norm_num, subst_one_sub_rationalPolylogSeries_one hz1', map_sub,
-      Derivation.map_one_eq_zero, ← PowerSeries.pderiv_subst_log_sub_one_mul hz1' i,
+    have h := one_sub_mul_pderiv_subst_rationalPolylogSeries_two hz1 i
+    have h' := one_sub_mul_pderiv_subst_rationalPolylogSeries_two hz1' i
+    rw [← PowerSeries.pderiv_subst_log_sub_one_mul hz1 i] at h
+    rw [← PowerSeries.pderiv_subst_log_sub_one_mul hz1' i,
       PowerSeries.subst_log_val_inv_sub_one hz1, map_neg] at h'
     have hsq : pderiv i ((2⁻¹ : ℚ) •
         ((PowerSeries.log R).subst ((z : MvPowerSeries ι R) - 1)) ^ 2) =

@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Derivation.LogDeriv
 public import TauCeti.RingTheory.MvPowerSeries.Derivative
 public import TauCeti.RingTheory.PowerSeries.Exp.Subst
 public import TauCeti.RingTheory.PowerSeries.Substitution
+import TauCeti.RingTheory.MvPowerSeries.Units
 
 /-!
 # Formal logarithms of power series
@@ -153,10 +154,7 @@ theorem subst_log_val_inv_sub_one {σ : Type*} {u : (MvPowerSeries σ A)ˣ}
     (log A).subst (((u⁻¹ : (MvPowerSeries σ A)ˣ) : MvPowerSeries σ A) - 1) =
       -(log A).subst ((u : MvPowerSeries σ A) - 1) := by
   have : HasUniqueDiv A := .of_module_rat A
-  have hu' :
-      MvPowerSeries.constantCoeff ((u⁻¹ : (MvPowerSeries σ A)ˣ) : MvPowerSeries σ A) = 1 := by
-    have h := congrArg MvPowerSeries.constantCoeff u.mul_inv
-    rwa [map_mul, hu, one_mul, map_one] at h
+  have hu' := MvPowerSeries.constantCoeff_val_inv_eq_one hu
   refine MvPowerSeries.pderiv.ext (fun i ↦ ?_) ?_
   · have h := smul_pderiv_logDeriv_ofMul 1 hu' i
     rwa [ofMul_inv, map_neg, smul_pderiv_logDeriv_ofMul 1 hu, one_mul, one_mul, ← map_neg,

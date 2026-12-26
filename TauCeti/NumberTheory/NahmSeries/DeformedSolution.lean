@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.NahmSeries.Equations
 public import TauCeti.RingTheory.Derivation.LogDeriv
 import TauCeti.RingTheory.MvPowerSeries.Inverse
 import TauCeti.RingTheory.MvPowerSeries.Lagrange.Solution
+import TauCeti.RingTheory.MvPowerSeries.Units
 
 /-!
 # The deformed solution of the signed Nahm equations
@@ -108,20 +109,14 @@ theorem constantCoeff_deformedNahmSolution (A : Matrix ι ι ℤ) (i : ι) :
 @[simp]
 theorem constantCoeff_inv_deformedNahmSolution (A : Matrix ι ι ℤ) (i : ι) :
     constantCoeff (((deformedNahmSolution R A i)⁻¹ : (MvPowerSeries ι R)ˣ) : MvPowerSeries ι R) =
-      1 := by
-  have h := congrArg constantCoeff (deformedNahmSolution R A i).mul_inv
-  rwa [map_mul, constantCoeff_deformedNahmSolution, one_mul, map_one] at h
+      1 :=
+  constantCoeff_val_inv_eq_one (constantCoeff_deformedNahmSolution A i)
 
 /-- Products of integer powers of the coordinates have constant coefficient `1`. -/
 theorem constantCoeff_prod_deformedNahmSolution_zpow (A : Matrix ι ι ℤ) (a : ι → ℤ) :
     constantCoeff ((∏ i, deformedNahmSolution R A i ^ a i : (MvPowerSeries ι R)ˣ) :
-      MvPowerSeries ι R) = 1 := by
-  have h (i : ι) : Units.map ((constantCoeff : MvPowerSeries ι R →+* R) : MvPowerSeries ι R →* R)
-      (deformedNahmSolution R A i) = 1 := by
-    ext
-    simp
-  rw [← MonoidHom.coe_ofClass, ← Units.coe_map, map_prod]
-  simp [h]
+      MvPowerSeries ι R) = 1 :=
+  constantCoeff_val_prod_zpow_eq_one (fun i _ ↦ constantCoeff_deformedNahmSolution A i) a
 
 /-- Substituting `z - 1` into the family `deformedNahmKernel`. -/
 private theorem subst_deformedNahmKernel [Algebra R S] (A : Matrix ι ι ℤ)
@@ -374,6 +369,7 @@ theorem deformedNahmSolution_zero (i : ι) :
   rw [← h, sub_sub_cancel]
 
 /-- **Duality.** The deformed Nahm solution for `1 - A` is the inverse of the one for `A`. -/
+@[simp]
 theorem deformedNahmSolution_one_sub [DecidableEq ι] (A : Matrix ι ι ℤ) (i : ι) :
     deformedNahmSolution R (1 - A) i = (deformedNahmSolution R A i)⁻¹ := by
   refine congrFun (eq_deformedNahmSolution_iff (z := fun i ↦ (deformedNahmSolution R A i)⁻¹).2
