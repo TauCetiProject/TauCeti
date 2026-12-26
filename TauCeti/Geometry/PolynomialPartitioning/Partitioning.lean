@@ -9,6 +9,7 @@ public import Mathlib.Algebra.MvPolynomial.Degrees
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import TauCeti.Algebra.MvPolynomial.SignSets
+import TauCeti.Analysis.SpecialFunctions.Log.Base
 import TauCeti.Analysis.SpecialFunctions.Pow.NthRoot
 import TauCeti.Data.Nat.Choose.Bounds
 import TauCeti.Geometry.PolynomialPartitioning.HamSandwich
@@ -25,7 +26,13 @@ is then one polynomial of degree at most `3/2 * n ^ 2 * 2 ^ (J / n)` whose zero 
 into the sign classes, each with a small share of `μ`. For a finite set `S` in the place of `μ`,
 each sign class contains at most `#S / 2 ^ J` points of `S`. This is the tool of incidence
 geometry by which a configuration of points is cut into cells with few points each, while a line
-or a curve of bounded degree meets few cells.
+or a curve of bounded degree meets few cells. Choosing `J` in terms of a prescribed bound `D` on
+the sum of the degrees, each sign class carries at most `2 * (2 * n ^ 2) ^ n * D⁻¹ ^ n` times the
+total mass of `μ`.
+
+In dimension `1` the bound on the sum of the degrees is sharp up to a constant factor: for Lebesgue
+measure on `[0, 1]` all `2 ^ J` classes must be nonempty, while polynomials whose degrees sum to `D`
+cut the line into at most `D + 1` intervals.
 
 The variables form any finite type `σ`, and `n` is its cardinality.
 
@@ -40,6 +47,8 @@ The variables form any finite type `σ`, and `n` is its cardinality.
 * `Finset.exists_partitioning_polynomials_finset_of_lt_choose` and
   `Finset.exists_partitioning_polynomials_finset`: the same two statements for a finite set
   of points.
+* `MeasureTheory.Measure.exists_partitioning_polynomials_of_degree`: partitioning with a prescribed
+  bound on the sum of the degrees.
 
 ## Implementation notes
 
@@ -74,6 +83,9 @@ The statements for a finite set are those for the counting measure on it, by
   connected components of the complement of the zero set in the place of the sign classes. Each
   such component lies in one sign class, by `IsPreconnected.exists_subset_signClass`, so the
   bound for the sign classes gives the bound for the components.
+* Larry Guth, *The polynomial method*, lecture notes for MIT 18.S997 (Fall 2012), lecture
+  *Polynomial cell decompositions*, Theorems 1.1 and 5.1, for partitioning with a prescribed
+  bound on the degree.
 -/
 
 public section
@@ -137,6 +149,8 @@ theorem _root_.Finset.exists_partitioning_polynomials_finset_of_lt_choose
   exact ⟨f, hf0, hfD, fun ε =>
     Measure.mul_ncard_inter_le_of_mul_restrict_count_le (by exact_mod_cast hf ε)⟩
 
+section Nonempty
+
 variable [Nonempty σ]
 
 /-- **The polynomial partitioning theorem** of Guth and Katz. Let `σ` be a nonempty finite type
@@ -175,5 +189,69 @@ theorem _root_.Finset.exists_partitioning_polynomials_finset (S : Finset (σ →
     Measure.exists_partitioning_polynomials (Measure.count.restrict (S : Set (σ → ℝ))) J
   exact ⟨f, hf0, hfD, fun ε =>
     Measure.mul_ncard_inter_le_of_mul_restrict_count_le (by exact_mod_cast hf ε)⟩
+
+end Nonempty
+
+/-- For `x > 0` and `J = ⌊n log₂ x⌋ ≥ 1`, `2^(J/n) ≤ x`. -/
+private theorem two_rpow_floor_mul_logb_div_le {n : ℕ} {x : ℝ} (hx : 0 < x)
+    (hJ : ⌊n * Real.logb 2 x⌋₊ ≠ 0) : (2 : ℝ) ^ ((⌊n * Real.logb 2 x⌋₊ : ℝ) / n) ≤ x := by
+  have hn : (0 : ℝ) < n := Nat.cast_pos.2 <| Nat.pos_of_ne_zero fun h => hJ (by simp [h])
+  calc (2 : ℝ) ^ ((⌊n * Real.logb 2 x⌋₊ : ℝ) / n) ≤ 2 ^ Real.logb 2 x := by
+        refine Real.rpow_le_rpow_of_exponent_le one_le_two ?_
+        rw [div_le_iff₀ hn, mul_comm (Real.logb 2 x)]
+        exact Nat.floor_le (zero_le_one.trans (Nat.floor_pos.1 (Nat.pos_of_ne_zero hJ)))
+    _ = x := Real.rpow_logb two_pos (by norm_num) hx
+
+/-- For `x > 0` and `J = ⌊n log₂ x⌋`, `2^(-J) ≤ 2 / xⁿ`, since `xⁿ = 2^(n log₂ x) < 2^(J + 1)`. -/
+private theorem inv_two_pow_floor_mul_logb_le {n : ℕ} {x : ℝ} (hx : 0 < x) :
+    ((2 : ℝ) ^ ⌊n * Real.logb 2 x⌋₊)⁻¹ ≤ 2 / x ^ n := by
+  set J := ⌊n * Real.logb 2 x⌋₊
+  have hxn : x ^ n < 2 ^ (J + 1) := by
+    simpa only [J, Real.logb_pow] using Real.lt_pow_natFloor_logb_add_one one_lt_two (pow_pos hx n)
+  rw [inv_le_iff_one_le_mul₀ (by positivity), div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
+  linarith [pow_succ' (2 : ℝ) J]
+
+/-- **Polynomial partitioning with a prescribed degree.** Let `σ` be a finite type with `n`
+elements, `μ` a measure on `σ → ℝ` and `D > 0` a real number. There are nonzero polynomials
+`f₁, …, f_J` whose total degrees sum to at most `D` such that each sign class of the family has
+measure at most `2 (2n²)ⁿ D⁻ⁿ μ(univ)`. The statement has content only when `n ≥ 1` and
+`D > 2n² 2^(1/n)`; otherwise the bound is at least `μ(univ)`. -/
+theorem _root_.MeasureTheory.Measure.exists_partitioning_polynomials_of_degree
+    (μ : Measure (σ → ℝ)) {D : ℝ} (hD : 0 < D) :
+    ∃ (J : ℕ) (f : Fin J → MvPolynomial σ ℝ), (∀ j, f j ≠ 0) ∧
+      (∑ j, ((f j).totalDegree : ℝ)) ≤ D ∧
+      ∀ ε, μ (signClass f ε) ≤
+        ENNReal.ofReal (2 * (2 * Fintype.card σ ^ 2) ^ Fintype.card σ * D⁻¹ ^ Fintype.card σ) *
+          μ univ := by
+  rcases isEmpty_or_nonempty σ with hσ | hσ
+  · -- In dimension `0` the bound is `2 μ(univ)`, and the empty family works.
+    refine ⟨0, Fin.elim0, fun j => j.elim0, by simpa using hD.le, fun ε => ?_⟩
+    simpa [Fintype.card_eq_zero] using le_mul_of_one_le_left zero_le one_le_two
+  set n := Fintype.card σ
+  have hn : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
+  set x : ℝ := D / (2 * n ^ 2)
+  have hx : 0 < x := by positivity
+  -- Take `J = ⌊n log₂ x⌋`, the largest `J` with `2 n² 2^(J/n) ≤ D` when `x ≥ 1`.
+  set J := ⌊n * Real.logb 2 x⌋₊
+  obtain ⟨f, hf0, hfD, hf⟩ := Measure.exists_partitioning_polynomials μ J
+  refine ⟨J, f, hf0, ?_, fun ε => ?_⟩
+  · rcases eq_or_ne J 0 with hJ | hJ
+    · have : IsEmpty (Fin J) := hJ ▸ Fin.isEmpty'
+      simpa using hD.le
+    refine hfD.trans ?_
+    calc 3 / 2 * (n : ℝ) ^ 2 * 2 ^ ((J : ℝ) / n) ≤ 2 * n ^ 2 * x := by
+          gcongr
+          · norm_num
+          · exact two_rpow_floor_mul_logb_div_le hx hJ
+      _ = D := by simp only [x]; field_simp
+  have hc : ((2 : ℝ) ^ J)⁻¹ ≤ 2 * (2 * n ^ 2) ^ n * D⁻¹ ^ n :=
+    (inv_two_pow_floor_mul_logb_le hx).trans_eq (by simp only [x, div_pow, inv_pow]; field_simp)
+  calc μ (signClass f ε) = (2 ^ J)⁻¹ * (2 ^ J * μ (signClass f ε)) :=
+        (ENNReal.inv_mul_cancel_left (by simp) (by simp)).symm
+    _ ≤ (2 ^ J)⁻¹ * μ univ := by gcongr; exact hf ε
+    _ = ENNReal.ofReal ((2 : ℝ) ^ J)⁻¹ * μ univ := by
+        rw [ENNReal.ofReal_inv_of_pos (by positivity), ENNReal.ofReal_pow zero_le_two,
+          ENNReal.ofReal_ofNat]
+    _ ≤ _ := by gcongr
 
 end MvPolynomial
