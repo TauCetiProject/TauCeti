@@ -10,6 +10,8 @@ public import TauCeti.Probability.Process.RightLimit
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.Probability.Martingale.Convergence
 import TauCeti.Probability.Martingale.MaximalInequality.Basic
+import TauCeti.Probability.Martingale.Quasimartingale
+import TauCeti.Probability.Process.Alternation
 import TauCeti.Probability.Process.Filtration.RightCont
 import TauCeti.Topology.Order.LeftRight
 
@@ -27,7 +29,9 @@ the space.
 If `ℱ` is right-continuous, the right limit is almost surely `X t` in both cases: the process of the
 right limits of `X` along `T` is a modification of `X`. Under the usual conditions, if `T` is dense
 and contains every time isolated on the right, and if almost every path of `X` has one-sided limits
-along `T` at all times simultaneously, this gives a càdlàg modification.
+along `T` at all times simultaneously, this gives a càdlàg modification. For a real martingale these
+limits exist by the upcrossing inequality, so every real martingale indexed by a second countable
+linear order has a càdlàg modification.
 
 ## Main results
 
@@ -37,6 +41,8 @@ along `T` at all times simultaneously, this gives a càdlàg modification.
   limit at `t` is almost surely `X t`.
 * `MeasureTheory.Martingale.exists_isCadlag_ae_eq`: the càdlàg modification, under the conditions
   above.
+* `MeasureTheory.Martingale.exists_isCadlag_ae_eq_real`: the càdlàg modification of a real
+  martingale, without any assumption on the paths.
 
 ## References
 
@@ -152,5 +158,39 @@ theorem exists_isCadlag_ae_eq [ℱ.IsRightContinuous] [ℱ.IsComplete μ] (hX : 
   have hmod (t : ι) : Y t =ᵐ[μ] X t :=
     EventuallyEq.trans (hYX.mono fun ω hω ↦ hω t) (hX.rightLimWithin_ae_eq hT t)
   exact ⟨Y, hX.congr hY fun t ↦ (hmod t).symm, hcad, hmod⟩
+
+/-- **Càdlàg modification of a real martingale.** Under the usual conditions, every real martingale
+indexed by a second countable linear order has a modification which is a martingale and all of whose
+paths are càdlàg. -/
+theorem exists_isCadlag_ae_eq_real [SecondCountableTopology ι] [ℱ.IsRightContinuous]
+    [ℱ.IsComplete μ] {X : ι → Ω → ℝ} (hX : Martingale X ℱ μ) :
+    ∃ Y : ι → Ω → ℝ, Martingale Y ℱ μ ∧ (∀ ω, IsCadlag (Y · ω)) ∧ ∀ t, Y t =ᵐ[μ] X t := by
+  obtain ⟨D, hDc, hD, hDi⟩ := TopologicalSpace.exists_countable_dense_forall_nhdsGT_eq_bot_mem ι
+  -- the times of `D`, completed by the least time if there is one, are lower bounds for all times
+  let S : Set ι := D ∪ {t | IsBot t}
+  have hS : S.Countable := hDc.union (subsingleton_isBot ι).countable
+  have hSle (t : ι) : ∃ r ∈ S, r ≤ t := by
+    by_cases ht : IsBot t
+    · exact ⟨t, .inr ht, le_rfl⟩
+    · obtain ⟨r, hrD, hr⟩ := hD.exists_mem_open isOpen_Iio (by simpa [IsBot] using ht)
+      exact ⟨r, .inl hrD, hr.le⟩
+  -- almost every path is regular along `D` between any two times of `S` and `D`
+  have hreg : ∀ᵐ ω ∂μ, ∀ r ∈ S, ∀ d ∈ D, ω ∈ TauCeti.regularitySet (D ∩ Ici r) X d :=
+    (ae_ball_iff hS).2 fun r _ ↦ (ae_ball_iff hDc).2 fun d _ ↦
+      hX.submartingale.ae_mem_regularitySet (hDc.mono inter_subset_left) inter_subset_right d
+  have hfam (r : ι) := TauCeti.isRegularityFamily_regularitySet (D ∩ Ici r) X
+  refine hX.exists_isCadlag_ae_eq hDc hD hDi ?_ ?_ <;> filter_upwards [hreg] with ω hω t
+  · rcases (D ∩ Ioi t).eq_empty_or_nonempty with h | ⟨d, hd, htd⟩
+    · exact ⟨0, by simp [h]⟩
+    · obtain ⟨r, hr, hrt⟩ := hSle t
+      have h := (hfam r).exists_tendsto_nhdsGT htd (hω r hr d hd)
+      rwa [inter_assoc, inter_eq_right.2 (Ioi_subset_Ici hrt)] at h
+  · rcases eq_or_neBot (𝓝[D ∩ Iio t] t) with h | h
+    · exact ⟨0, by simp [h]⟩
+    · obtain ⟨r, hr, hrt⟩ := h.nonempty_of_mem self_mem_nhdsWithin
+      obtain ⟨d, hd, htd⟩ := hD.exists_ge' (fun x hx ↦ hDi x (by simp [hx.isMax.Ioi_eq])) t
+      have h := (hfam r).exists_tendsto_nhdsLT htd (hω r (.inl hr) d hd)
+      rwa [inter_right_comm, nhdsWithin_inter_of_mem'
+        (mem_nhdsWithin_of_mem_nhds (Ici_mem_nhds hrt))] at h
 
 end MeasureTheory.Martingale

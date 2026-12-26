@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Prod
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
+import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
 import TauCeti.Probability.Process.StoppedValue
 
 /-!
@@ -529,35 +530,19 @@ theorem exists_isProjection_of_integrable [CompleteSpace E] (hS : S.IsCompatible
     (hXi : ∀ τ ∈ S.times, Integrable ({ω | τ ω ≠ ⊤}.indicator (stoppedValue X τ)) P) :
     ∃ Y, IsProjection S P X Y := by
   -- the truncations `X 1_{‖X‖ ≤ n}` are bounded, and dominated by `X` at the times of `S`
-  let B (n : ℕ) : Set (ι × Ω) := {p | ‖uncurry X p‖ ≤ n}
-  have hB (n : ℕ) : MeasurableSet (B n) := measurableSet_le hX.norm.measurable measurable_const
-  let Z (n : ℕ) : ι → Ω → E := curry ((B n).indicator (uncurry X))
-  have hZ_of_le {n : ℕ} {t : ι} {ω : Ω} (h : ‖X t ω‖ ≤ n) : Z n t ω = X t ω :=
-    indicator_of_mem (s := B n) (a := (t, ω)) h _
-  have hZ_of_lt {n : ℕ} {t : ι} {ω : Ω} (h : ¬‖X t ω‖ ≤ n) : Z n t ω = 0 :=
-    indicator_of_notMem (s := B n) (a := (t, ω)) h _
-  have hZ (n : ℕ) : StronglyMeasurable (uncurry (Z n)) := by
-    simpa only [Z, uncurry_curry] using hX.indicator (hB n)
-  have hZn (n : ℕ) (t : ι) (ω : Ω) : ‖Z n t ω‖ ≤ n := by
-    by_cases h : ‖X t ω‖ ≤ n
-    · rwa [hZ_of_le h]
-    · simp [hZ_of_lt h]
-  have hZX (n : ℕ) (t : ι) (ω : Ω) : ‖Z n t ω‖ ≤ ‖X t ω‖ :=
-    norm_indicator_le_norm_self (uncurry X) (t, ω)
-  have hlim (t : ι) (ω : Ω) : Tendsto (Z · t ω) atTop (𝓝 (X t ω)) := by
-    refine tendsto_const_nhds.congr' ?_
-    filter_upwards [eventually_ge_atTop ⌈‖X t ω‖⌉₊] with n hn
-    exact (hZ_of_le (Nat.ceil_le.1 hn)).symm
-  choose Y hY using fun n ↦ hS.exists_isProjection hτ h_Icc (hZ n) (hZn n)
-  refine ⟨_, .limUnder hY (fun n τ h ↦ (integrable_indicator_stoppedValue_of_norm_le (hZ n) (hZn n)
-    (hτ τ h)).aestronglyMeasurable) (fun τ h ↦ ⟨_, (hXi τ h).norm, fun n ↦ ae_of_all _ fun ω ↦ ?_⟩)
+  obtain ⟨Z, hZ, -, hZn, hZX, hlim⟩ := hX.exists_seq_tendsto_norm_le
+  have hZn' (n : ℕ) (t : ι) (ω : Ω) : ‖curry (Z n) t ω‖ ≤ n := hZn n (t, ω)
+  choose Y hY using fun n ↦ hS.exists_isProjection (X := curry (Z n)) hτ h_Icc (hZ n) (hZn' n)
+  refine ⟨_, .limUnder hY (fun n τ h ↦ (integrable_indicator_stoppedValue_of_norm_le
+    (X := curry (Z n)) (hZ n) (hZn' n) (hτ τ h)).aestronglyMeasurable)
+    (fun τ h ↦ ⟨_, (hXi τ h).norm, fun n ↦ ae_of_all _ fun ω ↦ ?_⟩)
     fun τ _ ↦ ae_of_all _ fun ω ↦ ?_⟩
   · by_cases hω : τ ω = ⊤
     · simp [hω]
-    · simpa [hω, stoppedValue] using hZX n _ ω
+    · simpa [hω, stoppedValue] using hZX n (_, ω)
   · by_cases hω : τ ω = ⊤
     · simp [hω]
-    · simpa [hω, stoppedValue] using hlim _ ω
+    · simpa [hω, stoppedValue] using hlim (_, ω)
 
 end ProjectionSetting.IsCompatible
 

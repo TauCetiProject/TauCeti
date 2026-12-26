@@ -7,14 +7,11 @@ module
 
 public import TauCeti.Probability.Process.Optional
 public import TauCeti.Probability.Process.Projection.Optional
+import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
 import TauCeti.Probability.Martingale.ContinuousStopping
-import TauCeti.Probability.Martingale.Quasimartingale
 import TauCeti.Probability.Martingale.RightLimit
-import TauCeti.Probability.Process.Alternation
-import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Probability.Process.SectionTheorem.Optional
 import TauCeti.Probability.Process.StoppedValue
-import TauCeti.Topology.Order.LeftRight
 
 /-!
 # Existence of the optional projection
@@ -66,8 +63,7 @@ and bounded real processes.
 
 public section
 
-open Filter Function ProbabilityTheory Set
-open scoped Topology
+open Function ProbabilityTheory Set
 
 namespace MeasureTheory
 
@@ -102,12 +98,12 @@ theorem IsStronglyOptional.isOptionalProjection_const [Nonempty ι] (hM : IsStro
 be an integrable variable and `M` an optional process with almost surely right-continuous paths,
 such that `M_t = E[ξ | 𝓕_t]` almost surely for every `t`. For every Borel set `S` of times, `1_S M`
 is an optional projection of `1_S ξ`. -/
-theorem IsStronglyOptional.isOptionalProjection_indicator [OrderBot ι] [MeasurableSpace ι]
+theorem IsStronglyOptional.isOptionalProjection_indicator [Nonempty ι] [MeasurableSpace ι]
     [BorelSpace ι] (hM : IsStronglyOptional 𝓕 M) (hcont : ∀ᵐ ω ∂P, IsRightContinuous (M · ω))
     (hξ : Integrable ξ P) (hMξ : ∀ t, M t =ᵐ[P] P[ξ | 𝓕 t]) {S : Set ι} (hS : MeasurableSet S) :
     IsOptionalProjection 𝓕 P (S.indicator fun _ ↦ ξ) (S.indicator M) := by
   have hS' : MeasurableSet[𝓕.optional] (Prod.fst ⁻¹' S : Set (ι × Ω)) :=
-    𝓕.predictable_le_optional _ (𝓕.measurable_fst_predictable hS)
+    𝓕.measurable_fst_optional hS
   have hZ : StronglyMeasurable[𝓕.optional] (uncurry (S.indicator (1 : ι → Ω → ℝ))) := by
     convert (stronglyMeasurable_const (b := (1 : ℝ))).indicator hS' using 1
     ext ⟨t, ω⟩
@@ -126,7 +122,7 @@ theorem IsStronglyOptional.isOptionalProjection_indicator [OrderBot ι] [Measura
 optional process with almost surely right-continuous paths, such that `M_t = P(G | 𝓕_t)` almost
 surely for every `t`. For every Borel set `S` of times, `1_S M` is an optional projection of the
 indicator of `S × G`. -/
-theorem IsStronglyOptional.isOptionalProjection_indicator_prod [OrderBot ι] [MeasurableSpace ι]
+theorem IsStronglyOptional.isOptionalProjection_indicator_prod [Nonempty ι] [MeasurableSpace ι]
     [BorelSpace ι] {M : ι → Ω → ℝ} (hM : IsStronglyOptional 𝓕 M)
     (hcont : ∀ᵐ ω ∂P, IsRightContinuous (M · ω)) {G : Set Ω} (hG : MeasurableSet G)
     (hMG : ∀ t, M t =ᵐ[P] P[G.indicator fun _ ↦ (1 : ℝ) | 𝓕 t]) {S : Set ι}
@@ -182,36 +178,6 @@ section Existence
 variable [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
   [SecondCountableTopology ι] {𝓕 : Filtration ι mΩ} [𝓕.IsRightContinuous] [𝓕.IsComplete P]
 
-/-- Under the usual conditions, the martingale closed by a real integrable variable has a version
-which is a strongly adapted process with càdlàg paths. -/
-private theorem exists_isCadlag_ae_eq_condExp (ξ : Ω → ℝ) :
-    ∃ M : ι → Ω → ℝ, StronglyAdapted 𝓕 M ∧ (∀ ω, IsCadlag (M · ω)) ∧
-      ∀ t, M t =ᵐ[P] P[ξ | 𝓕 t] := by
-  have hN := martingale_condExp ξ 𝓕 P
-  obtain ⟨D, hDc, hD, hDi⟩ := TopologicalSpace.exists_countable_dense_forall_nhdsGT_eq_bot_mem ι
-  -- almost every path is regular along `D` up to every time of `D`
-  have hreg := (ae_ball_iff hDc).2 fun d _ ↦
-    hN.submartingale.ae_mem_regularitySet hDc (fun t _ ↦ bot_le (a := t)) d
-  have hfam := TauCeti.isRegularityFamily_regularitySet D fun t ↦ P[ξ | 𝓕 t]
-  have hgt (t : ι) : 𝓝[>] t = ⊥ ∨ ∃ d ∈ D, t < d := by
-    rcases (Ioi t).eq_empty_or_nonempty with h | h
-    · exact .inl (by rw [h, nhdsWithin_empty])
-    · exact .inr (hD.exists_mem_open isOpen_Ioi h)
-  have hright : ∀ᵐ ω ∂P, ∀ t, ∃ y,
-      Tendsto (fun s ↦ (P[ξ | 𝓕 s]) ω) (𝓝[D ∩ Ioi t] t) (𝓝 y) := by
-    filter_upwards [hreg] with ω hω t
-    rcases hgt t with h | ⟨d, hd, htd⟩
-    · exact ⟨0, by simp [eq_bot_mono (nhdsWithin_mono t inter_subset_right) h]⟩
-    · exact hfam.exists_tendsto_nhdsGT htd (hω d hd)
-  have hleft : ∀ᵐ ω ∂P, ∀ t, ∃ y,
-      Tendsto (fun s ↦ (P[ξ | 𝓕 s]) ω) (𝓝[D ∩ Iio t] t) (𝓝 y) := by
-    filter_upwards [hreg] with ω hω t
-    rcases hgt t with h | ⟨d, hd, htd⟩
-    · exact hfam.exists_tendsto_nhdsLT le_rfl (hω t (hDi t h))
-    · exact hfam.exists_tendsto_nhdsLT htd.le (hω d hd)
-  obtain ⟨M, hM, hMc, hMN⟩ := hN.exists_isCadlag_ae_eq hDc hD hDi hright hleft
-  exact ⟨M, hM.stronglyAdapted, hMc, hMN⟩
-
 variable [MeasurableSpace ι] [BorelSpace ι] {X : ι → Ω → E}
 
 /-- **Existence of the optional projection.** For a finite measure and a filtration satisfying the
@@ -225,8 +191,9 @@ theorem exists_isOptionalProjection (hX : StronglyMeasurable (uncurry X))
   -- the projection of the indicator of `[a, b] × G` is `1_{[a, b]} M`, where `M` is the càdlàg
   -- version of the martingale `E[1_G | 𝓕_t]`
   obtain ⟨M, hM, hMc, hMG⟩ :=
-    exists_isCadlag_ae_eq_condExp (P := P) (𝓕 := 𝓕) (G.indicator fun _ ↦ (1 : ℝ))
-  exact ⟨_, (hM.isStronglyOptional_of_isCadlag hMc).isOptionalProjection_indicator_prod
+    (martingale_condExp (G.indicator fun _ ↦ (1 : ℝ)) 𝓕 P).exists_isCadlag_ae_eq_real
+  have hMo := hM.stronglyAdapted.isStronglyOptional_of_isCadlag hMc
+  exact ⟨_, hMo.isOptionalProjection_indicator_prod
     (ae_of_all P fun ω ↦ (hMc ω).isRightContinuous) hG hMG measurableSet_Icc⟩
 
 /-- **Existence of the optional projection of a bounded process.** For a finite measure and a
@@ -240,21 +207,13 @@ theorem exists_isOptionalProjection_of_norm_le (hX : StronglyMeasurable (uncurry
   have hC₀ : 0 ≤ C := (norm_nonneg _).trans (hC ⊥ ω₀)
   obtain ⟨Y, hY⟩ := exists_isOptionalProjection (𝓕 := 𝓕) (P := P) hX fun τ hτ ↦
     integrable_indicator_stoppedValue_of_norm_le hX hC hτ.measurable'
-  have hA : MeasurableSet[𝓕.optional] {p : ι × Ω | ‖uncurry Y p‖ ≤ C} :=
-    hY.stronglyMeasurable.norm.measurable measurableSet_Iic
   -- set `Y` to zero where it exceeds the bound, which happens on an evanescent set
-  let Z : ι → Ω → E := curry ({p | ‖uncurry Y p‖ ≤ C}.indicator (uncurry Y))
-  have hZ_of_le {t : ι} {ω : Ω} (h : ‖Y t ω‖ ≤ C) : Z t ω = Y t ω :=
-    indicator_of_mem (s := {p | ‖uncurry Y p‖ ≤ C}) (a := (t, ω)) h _
-  have hZ_of_lt {t : ι} {ω : Ω} (h : ¬‖Y t ω‖ ≤ C) : Z t ω = 0 :=
-    indicator_of_notMem (s := {p | ‖uncurry Y p‖ ≤ C}) (a := (t, ω)) h _
-  refine ⟨Z, hY.congr_right ?_ ?_, fun t ω ↦ ?_⟩
-  · simpa only [Z, uncurry_curry] using hY.stronglyMeasurable.indicator hA
+  refine ⟨fun t ω ↦ if ‖Y t ω‖ ≤ C then Y t ω else 0,
+    hY.congr_right (hY.stronglyMeasurable.ite_norm_le C) ?_, fun t ω ↦ ?_⟩
   · filter_upwards [hY.ae_forall_norm_le fun τ _ ↦ ae_of_all _ fun ω _ ↦ hC _ ω] with ω hω t
-    exact (hZ_of_le (hω t)).symm
-  · by_cases h : ‖Y t ω‖ ≤ C
-    · rwa [hZ_of_le h]
-    · simpa [hZ_of_lt h] using hC₀
+    exact (ite_eq_left (hω t)).symm
+  · simpa only [indicator_apply, mem_ofPred_eq] using
+      TauCeti.norm_indicator_setOf_norm_le_le (Y t) hC₀ ω
 
 end Existence
 
