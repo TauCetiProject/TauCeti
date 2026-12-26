@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.TensorZeroDivisor
-public import TauCeti.CategoryTheory.Triangulated.ThickTensor.Prime
+public import TauCeti.CategoryTheory.Triangulated.ThickTensor.Prime.Basic
 
 /-!
 # Prime kernels and tensor zero-divisors
@@ -15,6 +15,11 @@ Primality of the zero ideal detects three conditions. Closure under tensoring fo
 tensoring to preserve zero morphisms, properness excludes a zero unit, and the prime property
 excludes tensor zero-divisors. Pulling back this ideal gives prime kernels of monoidal
 triangle functors.
+
+## References
+
+* A. Vishik, *Isotropic and numerical equivalence for Chow groups and Morava K-theories*,
+  Theorem 5.13 (the prime-kernel argument).
 -/
 
 public section
