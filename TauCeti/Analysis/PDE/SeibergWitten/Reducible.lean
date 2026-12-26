@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DeRham.Harmonic.PrescribedSelfDualPart
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Central
+import TauCeti.Analysis.PDE.SeibergWitten.WallCoordinate
 import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Pairing
 
 /-!
@@ -24,12 +25,13 @@ on the Lie algebra (`TauCeti.PrincipalBundle.IsConnectionForm.curvaturePairing`)
 determinant line, `P` is a `Spinᶜ` structure or its determinant circle bundle and `L` the real
 weight of the determinant character.
 
-* **The wall.** Let `A₀` be a reference connection with curvature form `F₀`. There is a connection
-  with `F⁺ = η` exactly when `∫_M ⟨η - F₀, γ⟩ vol = 0` for every closed self-dual form `γ`
+* **The wall.** Let `L ξ = 1` for some `ξ` fixed by the adjoint action, let `A₀` be a reference
+  connection with curvature form `F₀`, and let `η` be self-dual. There is a connection with
+  `F⁺ = η` exactly when `∫_M ⟨η - F₀, γ⟩ vol = 0` for every closed self-dual form `γ`
   (`TauCeti.SeibergWitten.exists_selfDualPart_curvaturePairing_eq_iff`). In other words, the
   self-dual harmonic part of `η - F₀` vanishes, and this condition does not depend on `A₀`. When
-  `b₂⁺ = 1`, it is the vanishing of the single number `w(g, η) = ∫_M ⟨η - F₀, ω_g⟩ vol`, for any
-  nonzero closed self-dual form `ω_g`
+  `b₂⁺ = 1`, for the same `L` and self-dual `η`, it is the vanishing of the single number
+  `w(g, η) = ∫_M ⟨η - F₀, ω_g⟩ vol`, for any nonzero closed self-dual form `ω_g`
   (`TauCeti.SeibergWitten.exists_selfDualPart_curvaturePairing_eq_iff_of_finrank_eq_one`).
 * **The zero perturbation.** Suppose that the class `[F₀]` is nonzero with `∫_M F₀ ∧ F₀ ≥ 0`. Then
   the self-dual energy `∫_M |F⁺|² vol` of all connections on `P` is bounded below by a positive
@@ -167,12 +169,12 @@ theorem exists_selfDualPart_curvaturePairing_eq_iff (hA : IsConnectionForm A)
           (η.val x) (γ.val.val x) • riemannianVolumeForm o x) =
         deRhamCohomology.intersectionForm o (deRhamCohomology.mk _ 2 φ)
           (deRhamCohomology.mk _ 2 γ) := by
-    have h := SmoothForm.integralTopForm_inner_add_left o rfl (η - φ.val) φ.val γ.val
-      (.inr (by simp [compactlySupportedForms_eq_top]))
-    rw [sub_add_cancel] at h
-    rw [h, deRhamCohomology.intersectionForm_mk,
-      ← RoughForm.inner_smul_riemannianVolumeForm_eq_wedge_of_mem_selfDualForms o _
-        (SmoothForm.coe_mem_selfDualForms_iff.2 hγ), add_eq_right]
+    have hγc : γ.val ∈ compactlySupportedClosedForms 𝓘(ℝ, CoordinateSpace n) M 2 :=
+      (mem_compactlySupportedClosedForms _).2
+        ⟨by simp [compactlySupportedForms_eq_top], γ.property⟩
+    rw [integralTopForm_inner_sub_eq_sub_poincarePairing o hγc hγ φ.property η,
+      ← deRhamCohomology.intersectionForm_toDeRhamCohomology,
+      compactlySupportedDeRhamCohomology.toDeRhamCohomology_mk, sub_eq_zero]
   refine Iff.trans ⟨?_, ?_⟩ (key.trans ⟨fun h γ hγ hγ' ↦ (hpair ⟨γ, hγ⟩ hγ').2 (h ⟨γ, hγ⟩ hγ'),
     fun h γ hγ ↦ (hpair γ hγ).1 (h γ.val γ.property hγ)⟩)
   · rintro ⟨A', hA', h⟩

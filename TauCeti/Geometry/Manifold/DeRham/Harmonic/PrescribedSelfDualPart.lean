@@ -131,8 +131,8 @@ theorem sq_intersectionForm_mk_le (ψ ζ : closedForms I M k) :
   open compactlySupportedForms in
   simp only [← integralTopForm_inner_smul_riemannianVolumeForm_eq_inner_toL2Form o,
     coe_ofCompactSpace] at hCS
-  rw [hw, hξ, ← sq, mul_pow, ← pow_mul, mul_comm (k * k) 2, pow_mul, neg_one_sq, one_pow, one_mul]
-    at hCS
+  have hs : ((-1 : ℝ) ^ (k * k)) ^ 2 = 1 := by simp [← pow_mul]
+  rw [hw, hξ, ← sq, mul_pow, hs, one_mul] at hCS
   refine hCS.trans_eq ?_
   rw [hψ, hQ]
   ring

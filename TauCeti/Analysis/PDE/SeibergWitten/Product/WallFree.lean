@@ -31,12 +31,13 @@ perturbation `η` is a connection with `F⁺ = η`.
   `curvaturePairing_notMem_exactForms_of_notMem_range_singularCohomologyMap`).
 * Also `∫_X F ∧ F = 16 π² d(e) ≥ 0`. A nonzero class of nonnegative square is off the wall of every
   metric: `∫_X |F⁺|² vol` is bounded below by a positive constant for all connections `A`
-  (`TauCeti.SeibergWitten.exists_pos_forall_le_integralTopForm_inner_selfDualPart_addCircle_prod`),
+  (in the namespace `TauCeti.SeibergWitten`,
+  `exists_pos_forall_le_integralTopForm_inner_selfDualPart_curvaturePairing_addCircle_prod`),
   and perturbations of smaller energy have no reducible solutions
   (`TauCeti.SeibergWitten.exists_pos_forall_selfDualPart_curvaturePairing_ne_addCircle_prod`).
 * When `d(e) > 0` the constant can be chosen independently of the metric:
-  `16 π² d(e) ≤ ∫_X |F⁺|² vol`
-  (`TauCeti.SeibergWitten.mul_le_integralTopForm_inner_selfDualPart_addCircle_prod`).
+  `16 π² d(e) ≤ ∫_X |F⁺|² vol` (in the namespace `TauCeti.SeibergWitten`,
+  `mul_le_integralTopForm_inner_selfDualPart_curvaturePairing_addCircle_prod`).
 
 ## References
 
@@ -122,7 +123,7 @@ a closed connected oriented three-manifold, let `κ ∈ H²(X; ℤ)` be pulled b
 `X = (ℝ / pℤ) × Y` has any Riemannian metric, and let the line `P ×_χ ℂ` have first Chern class
 `2e - κ`. The real curvature form `F` of every connection on `P` satisfies
 `16 π² d(e) ≤ ∫_X |F⁺|² vol`, where `d(e) = ⟨e ⌣ e - κ ⌣ e, [X]⟩`. -/
-theorem mul_le_integralTopForm_inner_selfDualPart_addCircle_prod
+theorem mul_le_integralTopForm_inner_selfDualPart_curvaturePairing_addCircle_prod
     (hE : finrank ℝ (ℝ × E) = 3 + 1) (o : Manifold.Orientation I Y (Fin 3))
     (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A)
     (χ : G →ₜ* Circle)
@@ -159,7 +160,7 @@ connected three-manifold oriented by `o`, let `X = (ℝ / pℤ) × Y` have any R
 `κ ∈ H²(X; ℤ)` be pulled back from `Y`, and let the line `P ×_χ ℂ` have first Chern class `2e - κ`.
 If `e` is not pulled back from `Y` and `d(e) = ⟨e ⌣ e - κ ⌣ e, [X]⟩ ≥ 0`, then there is an `ε > 0`
 such that `ε ≤ ∫_X |F⁺|² vol` for the real curvature form `F` of every connection on `P`. -/
-theorem exists_pos_forall_le_integralTopForm_inner_selfDualPart_addCircle_prod
+theorem exists_pos_forall_le_integralTopForm_inner_selfDualPart_curvaturePairing_addCircle_prod
     (hE : finrank ℝ (ℝ × E) = 3 + 1) (o : Manifold.Orientation I Y (Fin 3))
     (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
     (χ : G →ₜ* Circle)
@@ -197,9 +198,9 @@ theorem exists_pos_forall_le_integralTopForm_inner_selfDualPart_addCircle_prod
 
 /-- **A neighbourhood of the zero perturbation without reducible solutions on `(ℝ / pℤ) × Y`.** In
 the situation of
-`TauCeti.SeibergWitten.exists_pos_forall_le_integralTopForm_inner_selfDualPart_addCircle_prod`, let
-`e` be a label with `d(e) ≥ 0` that is not pulled back from `Y`. There is an `ε > 0` such that for
-every perturbation `η` with `∫_X |η|² vol < ε` no connection on `P` has `F⁺ = η`. For `η = 0`, the
+`exists_pos_forall_le_integralTopForm_inner_selfDualPart_curvaturePairing_addCircle_prod`, let `e`
+be a label with `d(e) ≥ 0` that is not pulled back from `Y`. There is an `ε > 0` such that for every
+perturbation `η` with `∫_X |η|² vol < ε` no connection on `P` has `F⁺ = η`. For `η = 0`, the
 unperturbed equations have no reducible solution. -/
 theorem exists_pos_forall_selfDualPart_curvaturePairing_ne_addCircle_prod
     (hE : finrank ℝ (ℝ × E) = 3 + 1) (o : Manifold.Orientation I Y (Fin 3))
