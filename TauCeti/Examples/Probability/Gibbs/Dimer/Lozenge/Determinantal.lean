@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Gibbs.Dimer.Lozenge.Determinantal
-import TauCeti.Examples.Combinatorics.Tiling.Lozenge.CharacteristicFunction
+public import TauCeti.Examples.Combinatorics.Tiling.Lozenge.CharacteristicFunction
 import TauCeti.Examples.Combinatorics.Tiling.Lozenge.KernelAngles
 
 /-!
@@ -29,20 +29,23 @@ open scoped Real
 namespace TauCeti.Examples.LozengeDeterminantal
 
 /-- **The slope of the uniform measure is `(1/3, 1/3)`.** -/
-theorem lozengeSlope_lozengeLiquidMeasure_one (hw : IsLiquidWeights 1 1 1) :
-    lozengeSlope (lozengeLiquidMeasure (fun _ => 1) hw) = (1 / 3, 1 / 3) := by
+theorem lozengeSlope_lozengeLiquidMeasure_one :
+    lozengeSlope (lozengeLiquidMeasure (fun _ => 1) LozengeCharFun.isLiquidWeights_one_one_one) =
+      (1 / 3, 1 / 3) := by
   rw [lozengeSlope_lozengeLiquidMeasure, LozengeKernelAngles.lozengeTriangleAngle_one_one_one]
   have := Real.pi_ne_zero
   ext <;> field_simp
 
 /-- **Two vertically adjacent type-1 lozenges.** Under the uniform measure the edges `⟨(0, 0), 0⟩`
 and `⟨(0, 1), 0⟩` both occur with probability `2/9 − √3 / (6π)`. -/
-theorem lozengeLiquidMeasure_one_real_setOf_vertical_pair (hw : IsLiquidWeights 1 1 1) :
-    (lozengeLiquidMeasure (fun _ => 1) hw : Measure (TriEdge → Bool)).real
+theorem lozengeLiquidMeasure_one_real_setOf_vertical_pair :
+    (lozengeLiquidMeasure (fun _ => 1) LozengeCharFun.isLiquidWeights_one_one_one :
+      Measure (TriEdge → Bool)).real
         {ω | ω ⟨(0, 0), 0⟩ = true ∧ ω ⟨(0, 1), 0⟩ = true} = 2 / 9 - √3 / (6 * π) := by
   have he : Function.Injective ![(⟨(0, 0), 0⟩ : TriEdge), ⟨(0, 1), 0⟩] := by
     simp [Function.Injective, Fin.forall_fin_two]
-  have h := lozengeLiquidMeasure_real_setOf_forall_eq (w := fun _ => 1) hw he
+  have h := lozengeLiquidMeasure_real_setOf_forall_eq (w := fun _ => 1)
+    LozengeCharFun.isLiquidWeights_one_one_one he
   simp only [Fin.forall_fin_two, Fin.prod_univ_two, Matrix.det_fin_two, Matrix.of_apply,
     Matrix.cons_val_zero, Matrix.cons_val_one, TriEdge.blackFace_mk, TriEdge.whiteFace_mk,
     ↓reduceIte, zero_ne_one, Prod.mk_sub_mk, Int.reduceSub, Int.reduceNeg, Complex.ofReal_one,

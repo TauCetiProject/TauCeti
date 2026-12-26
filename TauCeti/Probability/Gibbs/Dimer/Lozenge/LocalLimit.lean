@@ -155,16 +155,6 @@ theorem _root_.MeasureTheory.Measure.map_neg_vadd_setOf_forall_mem_eq
   ext ω
   simp
 
-/-- Under a translation-invariant measure, a family of edges and its translates have the same joint
-statistics. -/
-theorem _root_.MeasureTheory.Measure.setOf_forall_vadd_eq (μ : Measure (TriEdge → Bool))
-    [VAddInvariantMeasure (ℤ × ℤ) (TriEdge → Bool) μ] (c : ℤ × ℤ) {κ : Sort*} (e : κ → TriEdge)
-    (σ : κ → Bool) : μ {ω | ∀ i, ω (c +ᵥ e i) = σ i} = μ {ω | ∀ i, ω (e i) = σ i} := by
-  rw [← measure_preimage_vadd μ (-c) {ω | ∀ i, ω (e i) = σ i}]
-  congr 1
-  ext ω
-  simp
-
 /-- **Local convergence is convergence of the cylinder masses of the translated measures**
 `τ_{−v k *} μ k`. -/
 theorem localConvergence_iff_map :

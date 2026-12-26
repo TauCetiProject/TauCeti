@@ -59,8 +59,8 @@ determinant.
 * `TauCeti.eq_lozengeLiquidMeasure`,
   `TauCeti.IsLiquidWeights.existsUnique_probabilityMeasure`: these correlations determine `μ^w`.
 * `TauCeti.localConvergence_lozengeLiquidMeasure`, `TauCeti.tendsto_lozengeLiquidMeasure`: `μ^w` is
-  the local limit, equivalently the weak limit, of the torus Boltzmann measures along good torus
-  sizes.
+  the local limit, equivalently the weak limit, of the torus Boltzmann measures `μ^w_{n₁,n₂}` as
+  `n₁ → ∞` in the good torus sizes of the zero angle with `n₁ / n₂` bounded.
 * `TauCeti.lozengeLiquidMeasure_mem_lozengeGibbsInvariant`: `μ^w` is a translation-invariant
   lozenge Gibbs measure.
 * `TauCeti.lozengeEdgeDensity_lozengeLiquidMeasure`, `TauCeti.lozengeSlope_lozengeLiquidMeasure`:
@@ -97,18 +97,16 @@ private theorem exists_vadd_eventually_mem_torusDomain {ι α : Type*} [Finite �
     ∃ c : ℤ × ℤ, ∀ᶠ k in l, ∀ i, (c +ᵥ e i).whiteFace.v ∈ torusDomain (n₁ k) (n₂ k) ∧
       (c +ᵥ e i).blackFace.v ∈ torusDomain (n₁ k) (n₂ k) ∧
         (c +ᵥ e i).whiteFace.v.2 ≠ 0 ∧ (c +ᵥ e i).whiteFace.v.1 + 1 ≠ n₁ k := by
+  classical
   have := Fintype.ofFinite ι
-  -- A bound `R` on the coordinates of the initial vertices.
-  let R : ℕ := Finset.univ.sup fun i => (e i).v.1.natAbs + (e i).v.2.natAbs
-  have hR (i : ι) : (e i).v.1.natAbs + (e i).v.2.natAbs ≤ R :=
-    Finset.le_sup (f := fun i => (e i).v.1.natAbs + (e i).v.2.natAbs) (Finset.mem_univ i)
-  refine ⟨(R + 1, R + 1), ?_⟩
-  filter_upwards [hn₁.eventually_ge_atTop (2 * R + 3), hn₂.eventually_ge_atTop (2 * R + 3)]
-    with k h₁ h₂ i
-  have hi := hR i
+  -- Leave room for one more column, since the white faces must also avoid the last one.
+  obtain ⟨c, d, hbox⟩ := exists_eventually_mem_box ((tendsto_sub_atTop_nat 1).comp hn₁) hn₂
+    (Finset.univ.image e)
+  refine ⟨(1 - c, 1 - d), hbox.mono fun k hk i => ?_⟩
+  have hi := hk (e i) (Finset.mem_image_of_mem e (Finset.mem_univ i))
   generalize e i = e' at hi ⊢
-  obtain ⟨⟨x, y⟩, k⟩ := e'
-  dsimp only at hi
+  obtain ⟨⟨x, y⟩, j⟩ := e'
+  simp only [Function.comp_apply] at hi
   simp only [TriEdge.vadd_mk, TriEdge.whiteFace_mk, TriEdge.blackFace_mk, mem_torusDomain]
   split_ifs <;> simp only [Prod.mk_add_mk, Prod.mk_sub_mk] <;> omega
 
@@ -166,7 +164,7 @@ theorem IsLiquidWeights.tendsto_torusBoltzmannMeasure_real_setOf_forall_eq
   refine hlim.congr' ?_
   filter_upwards [hdom, hgood] with k hk hgk
   -- Translate the lozenges into the fundamental domain.
-  rw [measureReal_def, ← Measure.setOf_forall_vadd_eq _ c, ← measureReal_def,
+  rw [measureReal_def, ← measure_setOf_forall_vadd_eq _ c, ← measureReal_def,
     torusBoltzmannMeasure_real_setOf_forall_eq_sum_det_inv_of_mem_torusDomain (hper k)
     (fun e => (hw.pos e.k).le) (fun a b => det_twistedKasteleyn_ne_zero_of_mem_goodTorusSizes
       hw.pos_snd.ne' hw.pos_thd.ne' hgk a b) (e := fun i => c +ᵥ e i)
@@ -201,8 +199,9 @@ private theorem IsLiquidWeights.exists_probabilityMeasure
 configurations under which pairwise distinct edges `e i`, with white faces `W(u_i)` and black faces
 `B(v_i)`, all occur with probability `(∏ i, w(e i)) * det [G_w(v_i − u_j)]`
 (`TauCeti.lozengeLiquidMeasure_real_setOf_forall_eq`). It is the only such measure
-(`TauCeti.eq_lozengeLiquidMeasure`), and the limit of the torus Boltzmann measures of `w` along good
-torus sizes (`TauCeti.localConvergence_lozengeLiquidMeasure`). -/
+(`TauCeti.eq_lozengeLiquidMeasure`), and the limit of the torus Boltzmann measures `μ^w_{n₁,n₂}` as
+`n₁ → ∞` in the good torus sizes of the zero angle with `n₁ / n₂` bounded
+(`TauCeti.localConvergence_lozengeLiquidMeasure`). -/
 def lozengeLiquidMeasure (w : Fin 3 → ℝ) (hw : IsLiquidWeights (w 0) (w 1) (w 2)) :
     ProbabilityMeasure (TriEdge → Bool) :=
   hw.exists_probabilityMeasure.choose
@@ -219,9 +218,10 @@ theorem lozengeLiquidMeasure_real_setOf_forall_eq (hw : IsLiquidWeights (w 0) (w
   have h := hw.exists_probabilityMeasure.choose_spec _ (e ∘ f) (he.comp f.injective)
   simp only [Function.comp_apply, f.forall_congr_left, Equiv.apply_symm_apply] at h
   rw [f.prod_comp fun i => (w (e i).k : ℂ)] at h
-  rw [lozengeLiquidMeasure, h, ← Matrix.det_submatrix_equiv_self f]
-  -- Both sides are the determinant of the matrix with entries `G_w(v_{f i} − u_{f j})`.
-  rfl
+  rw [lozengeLiquidMeasure, h, ← Matrix.det_submatrix_equiv_self f (Matrix.of fun i j =>
+    lozengeKernel (w 0) (w 1) (w 2) ((e i).blackFace.v - (e j).whiteFace.v))]
+  refine congrArg (_ * Matrix.det ·) (Matrix.ext fun i j => ?_)
+  simp only [Matrix.submatrix_apply, Matrix.of_apply]
 
 /-- **The correlations of `μ^w` as real numbers.** The probability that the pairwise distinct edges
 `e i` all occur is `(∏ i, w(e i)) * det [G_w(v_i − u_j)]`, a real determinant because `G_w` is
@@ -238,7 +238,7 @@ theorem lozengeLiquidMeasure_real_setOf_forall_eq_re (hw : IsLiquidWeights (w 0)
     rw [← Complex.ofRealHom_eq_coe, Complex.ofRealHom.map_det]
     congr 1
     ext i j
-    simp [ofReal_re_lozengeKernel]
+    simp
   rw [← hdet] at h
   exact_mod_cast h
 

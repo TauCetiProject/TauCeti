@@ -218,6 +218,7 @@ theorem lozengeKernel_im (w₁ w₂ w₃ : ℝ) (d : ℤ × ℤ) : (lozengeKerne
   conj_eq_iff_im.1 (conj_lozengeKernel w₁ w₂ w₃ d)
 
 /-- The kernel `G_w` is the coercion of its real part. -/
+@[simp]
 theorem ofReal_re_lozengeKernel (w₁ w₂ w₃ : ℝ) (d : ℤ × ℤ) :
     ((lozengeKernel w₁ w₂ w₃ d).re : ℂ) = lozengeKernel w₁ w₂ w₃ d :=
   conj_eq_iff_re.1 (conj_lozengeKernel w₁ w₂ w₃ d)
