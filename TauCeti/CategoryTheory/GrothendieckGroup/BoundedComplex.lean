@@ -63,6 +63,7 @@ on distinguished triangles. The comparison itself is proved in
   complex.
 * `TauCeti.SplitK0.eulerChar_Icc_add_one`: splitting off the top term, through the brutal
   truncation below it.
+* `TauCeti.SplitK0.map_eulerChar`: compatibility with functors preserving binary biproducts.
 
 ## References
 
@@ -77,7 +78,7 @@ namespace TauCeti
 
 open CategoryTheory CategoryTheory.Limits ZeroObject HomologicalComplex
 
-universe w v u
+universe w w' v v' u u'
 
 variable {C : Type u} [Category.{v} C]
 
@@ -255,6 +256,15 @@ theorem eulerChar_Icc_add_one [HasZeroObject C] {a b : ℤ} (hab : a ≤ b + 1) 
     (i := (b - n).natAbs) (i' := n)
     (by simp [Int.natAbs_of_nonneg (sub_nonneg.mpr hn')])
   rw [of_congr (asIso ((K.πStupidTrunc (ComplexShape.embeddingUpIntLE b)).f n))]
+
+/-- A functor preserving binary biproducts sends the Euler characteristic of a complex to the Euler
+characteristic of its termwise image. -/
+@[simp]
+theorem map_eulerChar {D : Type u'} [Category.{v'} D] [HasZeroMorphisms D] [HasBinaryBiproducts D]
+    [EssentiallySmall.{w'} D] (F : C ⥤ D) [F.PreservesZeroMorphisms]
+    [PreservesBiproductsOfShape WalkingPair F] (s : Finset ℤ) :
+    map F (eulerChar K s) = eulerChar ((F.mapHomologicalComplex (.up ℤ)).obj K) s := by
+  simp [eulerChar_def]
 
 end Range
 

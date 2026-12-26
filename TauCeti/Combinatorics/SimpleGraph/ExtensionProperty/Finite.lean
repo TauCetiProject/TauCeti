@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.SimpleGraph.Maps
 public import TauCeti.Combinatorics.SimpleGraph.ExtensionProperty
+import Mathlib.SetTheory.Cardinal.NatCard
 
 /-!
 # Bounded extension properties of simple graphs
@@ -21,6 +23,14 @@ Over a family of at most `d` vertices, a graph with the extension property up to
 outside the family realising any adjacency pattern compatible with the repetitions in the family
 (`SimpleGraph.HasExtensionPropertyUpTo.exists_adj_iff`); with full extension the family may be any
 finite family (`SimpleGraph.HasExtensionProperty.exists_adj_iff`).
+
+Consequently every graph on at most `d + 1` vertices embeds as an induced subgraph of a graph
+with extension up to `d` (`SimpleGraph.HasExtensionPropertyUpTo.nonempty_embedding`).
+
+## References
+
+* A. Bonato, *The search for n-e.c. graphs*, Contributions to Discrete Mathematics 4 (2009),
+  Theorem 2 (4), p. 4 (induced subgraphs).
 -/
 
 public section
@@ -120,5 +130,31 @@ theorem HasExtensionProperty.exists_adj_iff {G : SimpleGraph V} (hG : G.HasExten
     {ι : Type*} [Finite ι] (a : ι → V) (p : ι → Prop) (hp : ∀ i j, a i = a j → (p i ↔ p j)) :
     ∃ x, (∀ i, x ≠ a i) ∧ ∀ i, G.Adj x (a i) ↔ p i :=
   (hG.hasExtensionPropertyUpTo _).exists_adj_iff a p hp le_rfl
+
+/-- A graph with extension up to `d` contains every finite graph on at most `d + 1` vertices
+as an induced subgraph. -/
+theorem HasExtensionPropertyUpTo.nonempty_embedding {G : SimpleGraph V} {d : ℕ}
+    (hG : G.HasExtensionPropertyUpTo d) {W : Type*} [Finite W] (H : SimpleGraph W)
+    (hW : Nat.card W ≤ d + 1) : Nonempty (H ↪g G) := by
+  induction W using Finite.induction_empty_option with
+  | of_equiv e ih =>
+    obtain ⟨f⟩ := ih (H.comap e) (by rwa [Nat.card_congr e])
+    exact ⟨(Iso.comap e H).symm.toEmbedding.trans f⟩
+  | h_empty => exact ⟨RelEmbedding.ofIsEmpty _ _⟩
+  | h_option ih =>
+    rw [Finite.card_option, Nat.add_le_add_iff_right] at hW
+    -- Embed the old vertices first, then prescribe the neighbours of the new vertex `none`.
+    obtain ⟨f⟩ := ih (H.comap some) (hW.trans (Nat.le_succ _))
+    obtain ⟨x, hx, hadj⟩ := hG.exists_adj_iff f (fun i ↦ H.Adj none (some i))
+      (fun i j hij ↦ by rw [f.injective hij]) hW
+    refine ⟨⟨f.toEmbedding.optionElim x ?_, ?_⟩⟩
+    · rw [RelEmbedding.coe_toEmbedding]
+      rintro ⟨i, hi⟩
+      exact hx i hi.symm
+    · rintro (_ | i) (_ | j)
+      · simp
+      · simpa using hadj j
+      · simpa [adj_comm] using hadj i
+      · simp
 
 end SimpleGraph

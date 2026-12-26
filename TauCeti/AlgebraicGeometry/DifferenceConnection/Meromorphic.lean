@@ -140,7 +140,7 @@ lemma comap_mapSnd_mem_relativeOnPullback {B S S' X : Scheme.{u}}
     I.comap (Limits.pullback.mapSnd f s s' g hs) ∈ relativeOnPullback f s' σ hσ := by
   subst s'
   rw [mem_relativeOnPullback_iff] at hI ⊢
-  exact hI.comap_of_isPullback (isPullback_mapSnd_snd g s f)
+  exact hI.comap_of_isPullback (isPullback_mapSnd_snd g s rfl f)
 
 /-- Pullback by the identity preserves the pole class. -/
 lemma comap_id_mem (𝒟 : PoleClass σ) {I : X.IdealSheafData} (hI : I ∈ 𝒟) : I.comap (𝟙 X) ∈ 𝒟 := by

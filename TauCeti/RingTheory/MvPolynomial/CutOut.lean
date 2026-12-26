@@ -13,6 +13,7 @@ public import TauCeti.Data.Finsupp.UpperSet
 public import TauCeti.RingTheory.MvPolynomial.Evaluation.CofactorForm
 public import TauCeti.RingTheory.MvPolynomial.Groebner.ReducedNormalForm
 import Mathlib.LinearAlgebra.Dimension.Finite
+import TauCeti.Data.Finsupp.MonomialOrder.Basic
 import TauCeti.LinearAlgebra.LinearIndependent.Evaluation
 import TauCeti.RingTheory.MvPolynomial.Finrank
 import TauCeti.RingTheory.MvPolynomial.Quotient.Flat
@@ -267,9 +268,7 @@ theorem IsCutOut.eq_map_and_flat [Finite σ] [Field K] {φ : A →+* k} [IsLocal
   -- `T₀ = T ⊓ φ⁻¹ I₀`, else standard. In degrees `r ^ j` the standard monomials span modulo `T₀`
   -- (division) and number at most `n j` (determinants), so are independent modulo `I₀` and `T`;
   -- both claims follow.
-  obtain ⟨o⟩ : Nonempty (MonomialOrder σ) := by
-    obtain ⟨_, -⟩ := exists_wellFoundedLT (α := σ)
-    exact ⟨MonomialOrder.lex⟩
+  obtain ⟨o⟩ : Nonempty (MonomialOrder.{_, 0} σ) := MonomialOrder.nonempty_of_small
   let T₀ : Ideal (MvPolynomial σ A) := T ⊓ I₀.comap (MvPolynomial.map φ)
   have hT₀_le : T₀ ≤ T := inf_le_left
   have h_chart : X c - 1 ∈ T₀ := by

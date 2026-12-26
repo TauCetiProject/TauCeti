@@ -11,7 +11,8 @@ import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 
 `SimpleGraph.EndpointWalk G v₀ m v` records an `m`-step walk in `G` from `v₀` to `v`. On locally
 finite `G`, `walkEndpoints G v₀ m` is the `Finset` of `m`-step endpoints, `EndpointWalk.succEquiv`
-decomposes `(m + 1)`-step walks along `neighborSet v`, and `forall_apply_eq_val_or_nonempty`
+decomposes `(m + 1)`-step walks along `neighborSet v`, walk endpoints concatenate
+(`walkEndpoints_subset_walkEndpoints_add`), and `forall_apply_eq_val_or_nonempty`
 gives the step-back dichotomy under an injective unit-step height function. -/
 public section
 open Function
@@ -202,6 +203,10 @@ theorem card_endpointWalk_succ (m : ℕ) (v : V) : Fintype.card (G.EndpointWalk 
 @[simp] theorem walkEndpoints_zero : G.walkEndpoints v₀ 0 = {v₀} := (rfl)
 theorem walkEndpoints_succ (m : ℕ) :
     G.walkEndpoints v₀ (m + 1) = (G.walkEndpoints v₀ m).biUnion fun u ↦ G.neighborFinset u := (rfl)
+/-- The `(m + 1)`-step endpoints are the neighbours of the `m`-step endpoints. -/
+theorem mem_walkEndpoints_succ_iff {m : ℕ} {v : V} :
+    v ∈ G.walkEndpoints v₀ (m + 1) ↔ ∃ u ∈ G.walkEndpoints v₀ m, v ∈ G.neighborFinset u := by
+  rw [walkEndpoints_succ, Finset.mem_biUnion]
 /-- A vertex lies in `walkEndpoints G v₀ m` iff it is reachable by an `m`-step walk from `v₀`. -/
 @[simp] theorem mem_walkEndpoints_iff {m : ℕ} {v : V} :
     v ∈ G.walkEndpoints v₀ m ↔ Nonempty (G.EndpointWalk v₀ m v) := by
@@ -209,7 +214,7 @@ theorem walkEndpoints_succ (m : ℕ) :
   | zero => exact ⟨fun h ↦ Finset.mem_singleton.1 h ▸ ⟨EndpointWalk.zero G _⟩,
       fun ⟨w⟩ ↦ Finset.mem_singleton.2 w.eq_of_zero.symm⟩
   | succ m ih =>
-    simp only [walkEndpoints_succ, Finset.mem_biUnion, mem_neighborFinset]
+    simp only [mem_walkEndpoints_succ_iff, mem_neighborFinset]
     exact ⟨fun ⟨u, hu, huv⟩ ↦ let ⟨p⟩ := ih.1 hu; ⟨p.snoc huv⟩,
       fun ⟨w⟩ ↦ ⟨w (Fin.last m).castSucc, ih.2 ⟨w.init⟩, w.adj_init_last⟩⟩
 instance instNonemptyEndpointWalk (m : ℕ) (u : G.walkEndpoints v₀ m) :
@@ -235,6 +240,18 @@ theorem sum_walkEndpoints_succ (m : ℕ) {M : Type*} [AddCommMonoid M] (g : V �
     (fun q hq ↦ ⟨⟨q.2, q.1⟩, by
       simp_all only [Finset.mem_sigma, Finset.mem_inter, walkEndpoints_succ, Finset.mem_biUnion,
         mem_neighborFinset]; exact ⟨⟨q.1, hq.1, hq.2⟩, hq.2.symm, trivial⟩, rfl⟩) fun _ _ ↦ rfl
+/-- Pushing a function of the endpoint one level down along walk counts: weighting `g` by the
+numbers of `(n + 1)`-step walks is weighting the neighbour sums of `g` by the `n`-step walk
+counts. -/
+theorem sum_card_endpointWalk_succ_mul {R : Type*} [Semiring R] (n : ℕ) (g : V → R) :
+    ∑ x ∈ G.walkEndpoints v₀ (n + 1), (Fintype.card (G.EndpointWalk v₀ (n + 1) x) : R) * g x =
+      ∑ u ∈ G.walkEndpoints v₀ n,
+        (Fintype.card (G.EndpointWalk v₀ n u) : R) * ∑ v ∈ G.neighborFinset u, g v := by
+  simp_rw [card_endpointWalk_succ, Nat.cast_sum, Finset.sum_mul, Finset.mul_sum]
+  exact G.sum_walkEndpoints_succ v₀ n (fun x u ↦ (Fintype.card (G.EndpointWalk v₀ n u) : R) * g x)
+    fun _ _ hu ↦ by
+      have := G.isEmpty_endpointWalk_of_notMem v₀ hu
+      simp
 /-- Under an injective unit-step height from `v₀`, at most one vertex is reachable in one step. -/
 theorem card_walkEndpoints_one_le_one {f : V → ℕ} (hf : Function.Injective f) (hf₀ : f v₀ = 0)
     (hadj : ∀ {x y}, G.Adj x y → f x + 1 = f y ∨ f y + 1 = f x) :
@@ -244,5 +261,19 @@ theorem card_walkEndpoints_one_le_one {f : V → ℕ} (hf : Function.Injective f
     have h := hadj w.adj_init_last; simp only [Fin.last_zero, Fin.castSucc_zero, w.apply_zero,
       hf₀] at h; omega
   exact Finset.card_le_one.2 fun _ hu _ hv ↦ hf ((h1 hu).trans (h1 hv).symm)
+variable {G v₀}
+/-- Every neighbour of an `n`-step endpoint is an `(n + 1)`-step endpoint. -/
+theorem neighborFinset_subset_walkEndpoints_succ {n : ℕ} {u : V} (hu : u ∈ G.walkEndpoints v₀ n) :
+    G.neighborFinset u ⊆ G.walkEndpoints v₀ (n + 1) :=
+  fun _ hv ↦ (G.mem_walkEndpoints_succ_iff v₀).2 ⟨u, hu, hv⟩
+/-- **Concatenation of walks.** The `k`-step endpoints from an `n`-step endpoint `x` are
+`(n + k)`-step endpoints. -/
+theorem walkEndpoints_subset_walkEndpoints_add {n : ℕ} {x : V} (hx : x ∈ G.walkEndpoints v₀ n)
+    (k : ℕ) : G.walkEndpoints x k ⊆ G.walkEndpoints v₀ (n + k) := by
+  induction k with
+  | zero => simpa using hx
+  | succ k ih =>
+    rw [walkEndpoints_succ, ← add_assoc, walkEndpoints_succ]
+    exact Finset.biUnion_subset_biUnion_of_subset_left _ ih
 end LocallyFinite
 end SimpleGraph

@@ -26,7 +26,7 @@ with exactly `r` factors on the left. In the semidirect product `G(L) ⋊ ⟨σ�
 
 If `L` is a field, then on every finite-dimensional representation the weights of `l` divided by `r`
 form a tuple of Newton slopes of `b σ` (`TauCeti.IsDecentPoint.exists_hasNewtonSlopes`, in
-`TauCeti.Algebra.AlgebraicGroup.DecentPoint.NewtonSlopes`). In the motivating case the slopes are
+`TauCeti.Algebra.AlgebraicGroup.DecentPoint.Newton.Slopes`). In the motivating case the slopes are
 determined by `b`, and `l` is `r` times the Newton point `ν` of `b`. So there the existence of `l`
 contains the integrality of `r ν`. For arbitrary `σ` and `π` the slopes need not be unique, and `l`
 is only the cocharacter that occurs in the equation.
