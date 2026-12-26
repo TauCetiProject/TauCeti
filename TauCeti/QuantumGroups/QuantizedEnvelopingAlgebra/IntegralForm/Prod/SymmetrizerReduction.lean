@@ -165,18 +165,28 @@ noncomputable def integralFormPositiveProdRescaleEquiv :
       (by rw [RingEquiv.refl_apply, Nat.cast_one]))
     (fun r => by simp)
 
+private theorem integralFormPositiveProdRescaleEquiv_tmul_tmul (r : R₁)
+    (x : integralFormPositive D₁ K₀) (s : R₂) (y : integralFormPositive D₂ K₀) :
+    integralFormPositiveProdRescaleEquiv K₀ K hcartan h₁ h₂ e₁ he₁ e₂ he₂
+        ((r ⊗ₜ x) ⊗ₜ (s ⊗ₜ y)) =
+      (e₁ r * e₂ s) ⊗ₜ integralFormPositiveRescale K₀ K (cartan_eq_prod_restrict hcartan)
+        (symmetrizer_eq_prod_restrict D) (integralFormPositiveProdHom _ _ K₀
+          (integralFormPositiveRescale K₀ K₀ (cartan_restrict_inl hcartan)
+              (symmetrizer_restrict_inl h₁) x ⊗ₜ
+            integralFormPositiveRescale K₀ K₀ (cartan_restrict_inr hcartan)
+              (symmetrizer_restrict_inr h₂) y)) := by
+  simp [integralFormPositiveProdRescaleEquiv, tensorTrans_tmul]
+
 /-- The isomorphism sends `r ⊗ Eᵢ^(n)` in the first factor to `e₁(r) ⊗ Eᵢ^(n)`. -/
 @[simp]
 theorem integralFormPositiveProdRescaleEquiv_quantumDividedPower_tmul_one (r : R₁) (i : ι) (n : ℕ) :
     integralFormPositiveProdRescaleEquiv K₀ K hcartan h₁ h₂ e₁ he₁ e₂ he₂
         ((r ⊗ₜ ⟨_, quantumDividedPower_e_mem_integralFormPositive i n⟩) ⊗ₜ 1) =
       e₁ r ⊗ₜ ⟨_, quantumDividedPower_e_mem_integralFormPositive (.inl i) n⟩ := by
-  rw [integralFormPositiveProdRescaleEquiv, tensorTrans_tmul, map_one,
-    integralFormPositiveRescaleEquiv_tmul, integralFormPositiveRescale_quantumDividedPower,
-    Algebra.TensorProduct.one_def, baseChangeIntegralFormPositiveProdEquiv_tmul,
-    integralFormPositiveProdHom_quantumDividedPower_tmul_one,
-    integralFormPositiveRescaleEquiv_tmul, integralFormPositiveRescale_quantumDividedPower]
-  simp
+  rw [Algebra.TensorProduct.one_def]
+  simp only [integralFormPositiveProdRescaleEquiv_tmul_tmul, map_one, mul_one,
+    integralFormPositiveRescale_quantumDividedPower,
+    integralFormPositiveProdHom_quantumDividedPower_tmul_one]
 
 /-- The isomorphism sends `r ⊗ Eⱼ^(n)` in the second factor to `e₂(r) ⊗ Eⱼ^(n)`. -/
 @[simp]
@@ -184,12 +194,30 @@ theorem integralFormPositiveProdRescaleEquiv_one_tmul_quantumDividedPower (r : R
     integralFormPositiveProdRescaleEquiv K₀ K hcartan h₁ h₂ e₁ he₁ e₂ he₂
         (1 ⊗ₜ (r ⊗ₜ ⟨_, quantumDividedPower_e_mem_integralFormPositive j n⟩)) =
       e₂ r ⊗ₜ ⟨_, quantumDividedPower_e_mem_integralFormPositive (.inr j) n⟩ := by
-  rw [integralFormPositiveProdRescaleEquiv, tensorTrans_tmul, map_one,
-    integralFormPositiveRescaleEquiv_tmul, integralFormPositiveRescale_quantumDividedPower,
-    Algebra.TensorProduct.one_def, baseChangeIntegralFormPositiveProdEquiv_tmul,
-    integralFormPositiveProdHom_one_tmul_quantumDividedPower,
-    integralFormPositiveRescaleEquiv_tmul, integralFormPositiveRescale_quantumDividedPower]
-  simp
+  rw [Algebra.TensorProduct.one_def]
+  simp only [integralFormPositiveProdRescaleEquiv_tmul_tmul, map_one, one_mul,
+    integralFormPositiveRescale_quantumDividedPower,
+    integralFormPositiveProdHom_one_tmul_quantumDividedPower]
+
+/-- The inverse sends `r ⊗ Eᵢ^(n)`, for `i` in the first part, to `e₁⁻¹(r) ⊗ Eᵢ^(n)` in the first
+factor. -/
+theorem integralFormPositiveProdRescaleEquiv_symm_tmul_quantumDividedPower_inl (r : R) (i : ι)
+    (n : ℕ) :
+    (integralFormPositiveProdRescaleEquiv K₀ K hcartan h₁ h₂ e₁ he₁ e₂ he₂).symm
+        (r ⊗ₜ ⟨_, quantumDividedPower_e_mem_integralFormPositive (.inl i) n⟩) =
+      (e₁.symm r ⊗ₜ ⟨_, quantumDividedPower_e_mem_integralFormPositive i n⟩) ⊗ₜ 1 := by
+  rw [AlgEquiv.symm_apply_eq, integralFormPositiveProdRescaleEquiv_quantumDividedPower_tmul_one,
+    AlgEquiv.apply_symm_apply]
+
+/-- The inverse sends `r ⊗ Eⱼ^(n)`, for `j` in the second part, to `e₂⁻¹(r) ⊗ Eⱼ^(n)` in the second
+factor. -/
+theorem integralFormPositiveProdRescaleEquiv_symm_tmul_quantumDividedPower_inr (r : R) (j : κ)
+    (n : ℕ) :
+    (integralFormPositiveProdRescaleEquiv K₀ K hcartan h₁ h₂ e₁ he₁ e₂ he₂).symm
+        (r ⊗ₜ ⟨_, quantumDividedPower_e_mem_integralFormPositive (.inr j) n⟩) =
+      1 ⊗ₜ (e₂.symm r ⊗ₜ ⟨_, quantumDividedPower_e_mem_integralFormPositive j n⟩) := by
+  rw [AlgEquiv.symm_apply_eq, integralFormPositiveProdRescaleEquiv_one_tmul_quantumDividedPower,
+    AlgEquiv.apply_symm_apply]
 
 end Positive
 
@@ -226,18 +254,28 @@ noncomputable def integralFormNegativeProdRescaleEquiv :
       (by rw [RingEquiv.refl_apply, Nat.cast_one]))
     (fun r => by simp)
 
+private theorem integralFormNegativeProdRescaleEquiv_tmul_tmul (r : R₁)
+    (x : integralFormNegative D₁ K₀) (s : R₂) (y : integralFormNegative D₂ K₀) :
+    integralFormNegativeProdRescaleEquiv K₀ K hcartan h₁ h₂ e₁ he₁ e₂ he₂
+        ((r ⊗ₜ x) ⊗ₜ (s ⊗ₜ y)) =
+      (e₁ r * e₂ s) ⊗ₜ integralFormNegativeRescale K₀ K (cartan_eq_prod_restrict hcartan)
+        (symmetrizer_eq_prod_restrict D) (integralFormNegativeProdHom _ _ K₀
+          (integralFormNegativeRescale K₀ K₀ (cartan_restrict_inl hcartan)
+              (symmetrizer_restrict_inl h₁) x ⊗ₜ
+            integralFormNegativeRescale K₀ K₀ (cartan_restrict_inr hcartan)
+              (symmetrizer_restrict_inr h₂) y)) := by
+  simp [integralFormNegativeProdRescaleEquiv, tensorTrans_tmul]
+
 /-- The isomorphism sends `r ⊗ Fᵢ^(n)` in the first factor to `e₁(r) ⊗ Fᵢ^(n)`. -/
 @[simp]
 theorem integralFormNegativeProdRescaleEquiv_quantumDividedPower_tmul_one (r : R₁) (i : ι) (n : ℕ) :
     integralFormNegativeProdRescaleEquiv K₀ K hcartan h₁ h₂ e₁ he₁ e₂ he₂
         ((r ⊗ₜ ⟨_, quantumDividedPower_f_mem_integralFormNegative i n⟩) ⊗ₜ 1) =
       e₁ r ⊗ₜ ⟨_, quantumDividedPower_f_mem_integralFormNegative (.inl i) n⟩ := by
-  rw [integralFormNegativeProdRescaleEquiv, tensorTrans_tmul, map_one,
-    integralFormNegativeRescaleEquiv_tmul, integralFormNegativeRescale_quantumDividedPower,
-    Algebra.TensorProduct.one_def, baseChangeIntegralFormNegativeProdEquiv_tmul,
-    integralFormNegativeProdHom_quantumDividedPower_tmul_one,
-    integralFormNegativeRescaleEquiv_tmul, integralFormNegativeRescale_quantumDividedPower]
-  simp
+  rw [Algebra.TensorProduct.one_def]
+  simp only [integralFormNegativeProdRescaleEquiv_tmul_tmul, map_one, mul_one,
+    integralFormNegativeRescale_quantumDividedPower,
+    integralFormNegativeProdHom_quantumDividedPower_tmul_one]
 
 /-- The isomorphism sends `r ⊗ Fⱼ^(n)` in the second factor to `e₂(r) ⊗ Fⱼ^(n)`. -/
 @[simp]
@@ -245,12 +283,30 @@ theorem integralFormNegativeProdRescaleEquiv_one_tmul_quantumDividedPower (r : R
     integralFormNegativeProdRescaleEquiv K₀ K hcartan h₁ h₂ e₁ he₁ e₂ he₂
         (1 ⊗ₜ (r ⊗ₜ ⟨_, quantumDividedPower_f_mem_integralFormNegative j n⟩)) =
       e₂ r ⊗ₜ ⟨_, quantumDividedPower_f_mem_integralFormNegative (.inr j) n⟩ := by
-  rw [integralFormNegativeProdRescaleEquiv, tensorTrans_tmul, map_one,
-    integralFormNegativeRescaleEquiv_tmul, integralFormNegativeRescale_quantumDividedPower,
-    Algebra.TensorProduct.one_def, baseChangeIntegralFormNegativeProdEquiv_tmul,
-    integralFormNegativeProdHom_one_tmul_quantumDividedPower,
-    integralFormNegativeRescaleEquiv_tmul, integralFormNegativeRescale_quantumDividedPower]
-  simp
+  rw [Algebra.TensorProduct.one_def]
+  simp only [integralFormNegativeProdRescaleEquiv_tmul_tmul, map_one, one_mul,
+    integralFormNegativeRescale_quantumDividedPower,
+    integralFormNegativeProdHom_one_tmul_quantumDividedPower]
+
+/-- The inverse sends `r ⊗ Fᵢ^(n)`, for `i` in the first part, to `e₁⁻¹(r) ⊗ Fᵢ^(n)` in the first
+factor. -/
+theorem integralFormNegativeProdRescaleEquiv_symm_tmul_quantumDividedPower_inl (r : R) (i : ι)
+    (n : ℕ) :
+    (integralFormNegativeProdRescaleEquiv K₀ K hcartan h₁ h₂ e₁ he₁ e₂ he₂).symm
+        (r ⊗ₜ ⟨_, quantumDividedPower_f_mem_integralFormNegative (.inl i) n⟩) =
+      (e₁.symm r ⊗ₜ ⟨_, quantumDividedPower_f_mem_integralFormNegative i n⟩) ⊗ₜ 1 := by
+  rw [AlgEquiv.symm_apply_eq, integralFormNegativeProdRescaleEquiv_quantumDividedPower_tmul_one,
+    AlgEquiv.apply_symm_apply]
+
+/-- The inverse sends `r ⊗ Fⱼ^(n)`, for `j` in the second part, to `e₂⁻¹(r) ⊗ Fⱼ^(n)` in the second
+factor. -/
+theorem integralFormNegativeProdRescaleEquiv_symm_tmul_quantumDividedPower_inr (r : R) (j : κ)
+    (n : ℕ) :
+    (integralFormNegativeProdRescaleEquiv K₀ K hcartan h₁ h₂ e₁ he₁ e₂ he₂).symm
+        (r ⊗ₜ ⟨_, quantumDividedPower_f_mem_integralFormNegative (.inr j) n⟩) =
+      1 ⊗ₜ (e₂.symm r ⊗ₜ ⟨_, quantumDividedPower_f_mem_integralFormNegative j n⟩) := by
+  rw [AlgEquiv.symm_apply_eq, integralFormNegativeProdRescaleEquiv_one_tmul_quantumDividedPower,
+    AlgEquiv.apply_symm_apply]
 
 end Negative
 

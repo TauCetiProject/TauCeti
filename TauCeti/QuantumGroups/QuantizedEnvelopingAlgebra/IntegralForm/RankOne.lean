@@ -15,17 +15,20 @@ import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
 Let `A = ℤ[v, v⁻¹]`, and let `D` be a Cartan datum with at most one simple root. If there is one,
 `i`, then the divided powers `Eᵢ^(n)`, `n ≥ 0`, are a basis of the positive half `U_A⁺` of Lusztig's
 integral form over `A`: they are independent, and `Eᵢ^(a) Eᵢ^(b) = [a + b choose a] Eᵢ^(a + b)`.
-Without simple roots `U_A⁺ = A`. So `U_A⁺` is free over `A`, and by the Chevalley involution `U_A⁻`
-is free too.
+Without simple roots `U_A⁺ = A`. So `U_A⁺` is free over `A`. The Chevalley involution carries this
+to the negative half `U_A⁻` and the `Fᵢ^(n)`.
 
 ## Main definitions
 
-* `TauCeti.QuantizedEnvelopingAlgebra.integralFormPositiveBasis`: the basis of the `Eᵢ^(n)`.
+* `TauCeti.QuantizedEnvelopingAlgebra.integralFormPositiveBasis`,
+  `TauCeti.QuantizedEnvelopingAlgebra.integralFormNegativeBasis`: the bases of the `Eᵢ^(n)` and of
+  the `Fᵢ^(n)`.
 
 ## Main results
 
-* `TauCeti.QuantizedEnvelopingAlgebra.linearIndependent_quantumDividedPower_e`: for every Cartan
-  datum and every `i`, the `Eᵢ^(n)` are linearly independent over `A`.
+* `TauCeti.QuantizedEnvelopingAlgebra.linearIndependent_quantumDividedPower_e`,
+  `TauCeti.QuantizedEnvelopingAlgebra.linearIndependent_quantumDividedPower_f`: for every Cartan
+  datum and every `i`, the `Eᵢ^(n)` are linearly independent over `A`, and so are the `Fᵢ^(n)`.
 * The instances `Module.Free ℤ[T;T⁻¹] (integralFormPositive D K)` and
   `Module.Free ℤ[T;T⁻¹] (integralFormNegative D K)` for a datum with at most one simple root.
 
@@ -42,6 +45,8 @@ namespace TauCeti.QuantizedEnvelopingAlgebra
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι]
   {D : CartanDatum ι X Y} {K : Type*} [Field K] [Algebra ℤ[T;T⁻¹] K] [FaithfulSMul ℤ[T;T⁻¹] K]
+
+/-! ### The positive half -/
 
 variable (D K) in
 /-- The divided powers `Eᵢ^(n)`, `n ≥ 0`, are linearly independent over `A` in `U_A⁺`. -/
@@ -117,11 +122,56 @@ instance free_integralFormPositive_of_subsingleton [Subsingleton ι] :
       (Subalgebra.equivOfEq _ _ h.symm)).toLinearEquiv
   · exact .of_basis (integralFormPositiveBasis D K i)
 
+/-! ### The negative half -/
+
+variable (D K) in
+/-- The Chevalley involution, from `U_A⁺` to `U_A⁻`. -/
+private noncomputable def chevalleyHalfEquiv :
+    integralFormPositive D K ≃ₐ[ℤ[T;T⁻¹]] integralFormNegative D K :=
+  ((integralFormPositive D K).equivMapOfInjective
+    ((chevalleyInvolution D (laurentParameter K)).toAlgHom.restrictScalars ℤ[T;T⁻¹])
+    (chevalleyInvolution D _).injective).trans
+      (Subalgebra.equivOfEq _ _ (map_chevalleyInvolution_integralFormPositive D K))
+
+omit [FaithfulSMul ℤ[T;T⁻¹] K] in
+private theorem coe_chevalleyHalfEquiv (x : integralFormPositive D K) :
+    (chevalleyHalfEquiv D K x : QuantizedEnvelopingAlgebra D (laurentParameter K)) =
+      chevalleyInvolution D (laurentParameter K) x :=
+  -- `Subalgebra.equivOfEq` does not change the underlying element.
+  Subalgebra.coe_equivMapOfInjective_apply _ _ (chevalleyInvolution D _).injective x
+
+omit [FaithfulSMul ℤ[T;T⁻¹] K] in
+private theorem chevalleyHalfEquiv_quantumDividedPower (i : ι) (n : ℕ) :
+    chevalleyHalfEquiv D K ⟨_, quantumDividedPower_e_mem_integralFormPositive i n⟩ =
+      ⟨_, quantumDividedPower_f_mem_integralFormNegative i n⟩ :=
+  Subtype.ext ((coe_chevalleyHalfEquiv _).trans (by simp))
+
+variable (D K) in
+/-- The divided powers `Fᵢ^(n)`, `n ≥ 0`, are linearly independent over `A` in `U_A⁻`. -/
+theorem linearIndependent_quantumDividedPower_f (i : ι) :
+    LinearIndependent ℤ[T;T⁻¹] fun n : ℕ => (⟨_, quantumDividedPower_f_mem_integralFormNegative i n⟩
+      : integralFormNegative D K) := by
+  simpa only [Function.comp_def, AlgEquiv.toLinearMap_apply,
+    chevalleyHalfEquiv_quantumDividedPower] using
+      (linearIndependent_quantumDividedPower_e D K i).map' (chevalleyHalfEquiv D K).toLinearMap
+        (LinearMap.ker_eq_bot.2 (chevalleyHalfEquiv D K).injective)
+
+variable (D K) in
+/-- The basis `Fᵢ^(n)`, `n ≥ 0`, of `U_A⁻` over `A`, if `i` is the only simple root. -/
+noncomputable def integralFormNegativeBasis [Subsingleton ι] (i : ι) :
+    Module.Basis ℕ ℤ[T;T⁻¹] (integralFormNegative D K) :=
+  (integralFormPositiveBasis D K i).map (chevalleyHalfEquiv D K).toLinearEquiv
+
+@[simp]
+theorem integralFormNegativeBasis_apply [Subsingleton ι] (i : ι) (n : ℕ) :
+    integralFormNegativeBasis D K i n =
+      ⟨_, quantumDividedPower_f_mem_integralFormNegative i n⟩ := by
+  rw [integralFormNegativeBasis, Module.Basis.map_apply, integralFormPositiveBasis_apply,
+    AlgEquiv.toLinearEquiv_apply, chevalleyHalfEquiv_quantumDividedPower]
+
 /-- `U_A⁻` is free over `A` for a datum with at most one simple root. -/
 instance free_integralFormNegative_of_subsingleton [Subsingleton ι] :
-    Module.Free ℤ[T;T⁻¹] (integralFormNegative D K) := by
-  rw [← map_chevalleyInvolution_integralFormPositive]
-  exact .of_equiv ((integralFormPositive D K).equivMapOfInjective _
-    (chevalleyInvolution D _).injective).toLinearEquiv
+    Module.Free ℤ[T;T⁻¹] (integralFormNegative D K) :=
+  .of_equiv (chevalleyHalfEquiv D K).toLinearEquiv
 
 end TauCeti.QuantizedEnvelopingAlgebra
