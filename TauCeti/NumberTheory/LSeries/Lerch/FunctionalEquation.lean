@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.LSeries.Lerch.Series
 import Mathlib.Analysis.PSeries
 import Mathlib.NumberTheory.LSeries.MellinEqDirichlet
 import TauCeti.Algebra.Order.Field.Basic
+import TauCeti.Analysis.MellinTransform.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 
 /-!
@@ -593,19 +594,6 @@ theorem differentiable_completedLerchZetaOdd (a c : ℝ) :
   rw [h]
   exact (isStrongFEPair_lerchOddFEPair a c).differentiable_Λ.comp
     ((differentiable_id.add_const 1).div_const 2)
-
-/-- Substituting `t ↦ 1 / t` in a Mellin transform: if `f (1 / t) = ε t^k g(t)` for `0 < t`,
-then `mellin f (k - z) = ε mellin g z`. No convergence hypothesis is needed. -/
-private theorem mellin_sub_eq_of_one_div {f g : ℝ → ℂ} {ε : ℂ} {k : ℝ}
-    (h : ∀ t : ℝ, 0 < t → f (1 / t) = ε * ↑(t ^ k) * g t) (z : ℂ) :
-    mellin f (k - z) = ε * mellin g z := by
-  have h' : mellin (fun t ↦ f t⁻¹) (-(k - z)) =
-      mellin (fun t ↦ ε • ((t : ℂ) ^ (k : ℂ) • g t)) (-(k - z)) :=
-    MeasureTheory.setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ by
-      simp only [smul_eq_mul]
-      rw [← one_div, h t ht, ofReal_cpow (le_of_lt ht), mul_assoc]
-  rw [← neg_neg (k - z : ℂ), ← mellin_comp_inv, h', mellin_const_smul, mellin_cpow_smul,
-    smul_eq_mul, neg_sub, sub_add_cancel]
 
 /-- The even Lerch functional equation in the form produced by the dual kernel:
 `Λ₊(1 - s, a, c) = e^{-2πiac} Λ₊(s, c, -a)`, for all real `a` and `c`. -/
