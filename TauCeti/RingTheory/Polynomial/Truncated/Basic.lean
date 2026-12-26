@@ -129,8 +129,7 @@ theorem gradedCoeff_apply {S R : Type*} [CommSemiring S] [CommRing R] [Algebra S
       (Ideal.Quotient.mk (Ideal.span {(X : R[X]) ^ (n + 1)}))} {p : R[X]}
     (h : (z : R[X] ⧸ Ideal.span {(X : R[X]) ^ (n + 1)}) = Ideal.Quotient.mk _ p) :
     gradedCoeff S R n z = p.coeff n := by
-  change lastCoeff (monic_X_pow (n + 1))
-    (Polynomial.quotientSpanAlgEquivAdjoinRoot _ (z : R[X] ⧸ Ideal.span {(X : R[X]) ^ (n + 1)})) = _
+  simp only [gradedCoeff, LinearMap.coe_mk, AddHom.coe_mk]
   rw [h, Polynomial.quotientSpanAlgEquivAdjoinRoot_mk]
   exact lastCoeff_X_pow_mk n.succ_pos p
 

@@ -195,6 +195,8 @@ at `g` of the `n`-th coefficient of universal conjugation. -/
 theorem toAdd_unipotentFiltrationCotangentHom_cotangentMap (g : unipotentFiltration A l n) (h : H) :
     (unipotentFiltrationCotangentHom l hn g).toAdd (cotangentMap R H h) =
       g.val.ofConv (conjugationCoeff l n h) := by
+  -- By the definition of `unipotentFiltrationCotangentHom`, the left side is `gradedCoeff` of the
+  -- value of `congruenceCotangentHom` at the extension of `g`.
   refine (AdjoinRoot.gradedCoeff_apply (S := R)
     (HopfAlgebra.coe_congruenceCotangentHom_apply_cotangentMap
       (AdjoinRoot.span_X_pow_mul_self_le (R := A) hn) _ h)).trans ?_

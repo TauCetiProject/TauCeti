@@ -11,7 +11,6 @@ public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Reynolds
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Filtration
 import TauCeti.Algebra.AlgebraicGroup.Hopf.LeftTranslation
 import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
-import TauCeti.RingTheory.FiniteType.PointSeparation
 
 /-!
 # The image of a linearly reductive group is completely reducible
@@ -184,6 +183,7 @@ theorem isGCompletelyReducible_range_of_invariant_mean {M C : Type*} [Group M] [
   have hP (m : M) : ρ m ∈ parabolic k l := hΓ ⟨m, rfl⟩
   let μ : M →* WithConv (H →ₐ[k] k) := (limit k l).comp (ρ.codRestrict _ hP)
   have hμ (m : M) : μ m ∈ levi k l := limit_mem_levi ⟨ρ m, hP m⟩
+  -- By the definition of `μ` as a composite, its value at `m` is the limit of `ρ m`.
   have hμ_apply (m : M) : μ m = limit k l ⟨ρ m, hP m⟩ := rfl
   have hreg : HasCoordinatesIn e ρ := ⟨γ, hγ⟩
   have hregμ : HasCoordinatesIn e μ := HasCoordinatesIn.limit hreg hP
@@ -248,25 +248,6 @@ variable {k : Type u} {H : Type*} {C : Type v} [Field k] [IsAlgClosed k] [CommRi
   [HopfAlgebra k H] [Algebra.FiniteType k H] [CommRing C] [HopfAlgebra k C]
   [Algebra.FiniteType k C] [IsReduced C]
 
-/-- If the left translate of `a` by `r` is `z + b` on points, with `z` constant, then a normalized
-left invariant integral `I` satisfies `I a = z + I b`. -/
-private theorem apply_eq_add_of_forall_mul_apply_eq {I : C →ₗ[k] k}
-    (hI : I.IsLeftInvariantIntegral) (hone : I 1 = 1) {a b : C} {r : WithConv (C →ₐ[k] k)} {z : k}
-    (h : ∀ s : C →ₐ[k] k, (r * toConv s).ofConv a = z + s b) : I a = z + I b := by
-  -- Points separate the elements of the reduced algebra `C`.
-  have hab : HopfAlgebra.leftTranslationAlgEquiv r a = algebraMap k C z + b := by
-    refine eq_of_forall_algHom_apply_eq (k := k) (K := k) fun s ↦ ?_
-    have hr : AlgHom.mapValue (Algebra.ofId k k) r = r := by
-      ext x
-      simp
-    have hs := HopfAlgebra.toConv_comp_leftTranslationAlgEquiv r (toConv s)
-    rw [hr] at hs
-    have hsa := congr(($hs).ofConv a)
-    rw [h] at hsa
-    simpa using hsa
-  rw [← hI.apply_leftTranslationAlgEquiv r a, hab, map_add, Algebra.algebraMap_eq_smul_one,
-    map_smul, hone, smul_eq_mul, mul_one]
-
 /-- **The image of a linearly reductive group is completely reducible.** Let `f` be the
 comorphism of a homomorphism `R → G` of affine groups of finite type over an algebraically closed
 field `k`, with `R` reduced and linearly reductive. Then the image of `R(k)` in `G(k)` is
@@ -278,9 +259,10 @@ theorem isGCompletelyReducible_range_mapDomain_of_isLinearlyReductive
   let I := sweedlerIntegral hC.sSup_simpleCoefficientSubmodules_eq_top
   have hI : I.IsLeftInvariantIntegral := isLeftInvariantIntegral_sweedlerIntegral _
   have hone : I 1 = 1 := sweedlerIntegral_one _
-  refine isGCompletelyReducible_range_of_invariant_mean e I
-    (fun a b r z h ↦ apply_eq_add_of_forall_mul_apply_eq hI hone fun s ↦ by
-      simpa [e] using h (toConv s)) _ (f : H →ₐ[k] C).toLinearMap fun s x ↦ ?_
-  simp [e, BialgHom.mapDomain_apply]
+  refine isGCompletelyReducible_range_of_invariant_mean e I (fun a b r z h ↦ ?_) _
+    (f : H →ₐ[k] C).toLinearMap fun s x ↦ by simp [e, BialgHom.mapDomain_apply]
+  have hab := hI.apply_eq_add_of_forall_mul_apply_eq (K := k) (a := a) (b := b) (r := r) (z := z)
+    fun s ↦ by simpa [e, Algebra.ofId_self, AlgHom.mapValue_id] using h s
+  rwa [hone, mul_one] at hab
 
 end Subgroup
