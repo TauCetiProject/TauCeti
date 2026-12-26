@@ -225,9 +225,7 @@ instance preservesMonomorphisms_ι (R : Type u) [Ring R] :
     (ModuleCat.mono_iff_injective _).2 ((FGModuleCat.mono_iff_injective f).1 inferInstance)
 
 /-- **Limits of finitely generated modules are computed in all modules**: over any ring `R`, the
-inclusion `FGModuleCat R ⥤ ModuleCat R` preserves every limit that exists in `FGModuleCat R`. An
-element of a module amounts to a compatible family of maps from the cyclic submodules containing it,
-and cyclic modules are finitely generated. -/
+inclusion `FGModuleCat R ⥤ ModuleCat R` preserves every limit that exists in `FGModuleCat R`. -/
 instance preservesLimitsOfSize_ι (R : Type u) [Ring R] :
     PreservesLimitsOfSize.{w', w} (ModuleCat.isFG.{v} R).ι where
   preservesLimitsOfShape := { preservesLimit {K} := ⟨fun {c} hc ↦ by
@@ -238,6 +236,7 @@ instance preservesLimitsOfSize_ι (R : Type u) [Ring R] :
           a = b := sub_eq_zero.1 <| hzero _ fun j ↦ by rw [map_sub, hab, sub_self]
       have hex (s : Cone (K ⋙ (ModuleCat.isFG.{v} R).ι)) (x : s.pt) :
           ∃ a : c.pt.obj, ∀ j, (c.π.app j).hom.hom a = (s.π.app j).hom x := by
+        -- The cone `s` restricts to the finitely generated submodule `R ∙ x`; lift it there.
         let N := Submodule.span R {x}
         let t : Cone K :=
           { pt := FGModuleCat.of R N

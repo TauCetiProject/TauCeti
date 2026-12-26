@@ -37,12 +37,13 @@ filtrations of length two.
 
 ## Implementation notes
 
-Both statements are reduced to the cokernel `Q` of the composite inflation from the top left
-corner to the centre of the diagram, using the Noether conflations through `Q` with `Q` prescribed
-in advance (`TauCeti.ExactStructure.exists_conflation_of_conflation_comp`). The bottom row is
-then obtained by exchanging two quotients of `Q`, and the middle row as a base change of the bottom
-row along a bicartesian square, followed by the converse of the Noether conflation. The statement
-for the top row follows from the one for the bottom row in the opposite exact category.
+Both statements of the `3 × 3` lemma for exact categories are reduced to the cokernel `Q` of the
+composite inflation from the top left corner to the centre of the diagram, using the Noether
+conflations through `Q` with `Q` prescribed in advance
+(`TauCeti.ExactStructure.exists_conflation_of_conflation_comp`). The bottom row is then obtained by
+exchanging two quotients of `Q`, and the middle row as a base change of the bottom row along a
+bicartesian square, followed by the converse of the Noether conflation. The statement for the top
+row follows from the one for the bottom row in the opposite exact category.
 
 The proofs read the columns of a `3 × 3` diagram through two families of `rfl` lemmas. The
 column `D.map ShortComplex.πᵢ` is the short complex `ShortComplex.mk D.f.τᵢ D.g.τᵢ _`

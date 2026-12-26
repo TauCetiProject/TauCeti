@@ -15,7 +15,11 @@ import Mathlib.RingTheory.Ideal.IdempotentFG
 import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 
 /-!
-# Modules annihilated by an idempotent ideal
+# Modules annihilated by an ideal
+
+The modules annihilated by any ideal are closed under submodules and quotients. If `I` is the
+kernel of a surjective ring homomorphism `f : R →+* S`, they are the modules isomorphic to an
+`S`-module with scalars restricted along `f` (`RingHom.essImage_restrictScalars`).
 
 For an idempotent ideal `I` of a ring `R`, modules annihilated by `I` form a
 Serre class. This supplies the Serre class of almost zero modules used to construct the
@@ -35,10 +39,6 @@ extension of `ℤ/dᵐ` by itself), whereas the groups killed by some power of `
 A natural number `e` kills a module in the categorical sense of
 `CategoryTheory.ObjectProperty.isKilledBy`, `e • 𝟙 M = 0`, exactly when it annihilates every
 element (`ModuleCat.prop_isKilledBy_iff`).
-
-The modules annihilated by any ideal are closed under submodules and quotients. If `I` is the
-kernel of a surjective ring homomorphism `f : R →+* S`, they are the modules isomorphic to an
-`S`-module with scalars restricted along `f` (`RingHom.essImage_restrictScalars`).
 
 ## References
 

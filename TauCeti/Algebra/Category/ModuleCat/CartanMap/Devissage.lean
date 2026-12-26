@@ -141,7 +141,7 @@ theorem finiteModulesK0PowTorsionEquiv_of (M : FGModuleCat.{u} S) :
         f.isPowTorsion_finiteModulesRestrictScalars_obj _ M⟩ := by
   have := isNoetherianRing_of_surjective R S f hs
   rw [finiteModulesK0PowTorsionEquiv, AddEquiv.trans_apply, finiteModulesK0EquivAbelianK0_of,
-    AbelianK0.devissageEquivFullSubcategory_of]
+    AbelianK0.devissageEquivFullSubcategory_apply, AbelianK0.map_of]
   -- The lift of a functor to a full subcategory has these objects by definition.
   rfl
 

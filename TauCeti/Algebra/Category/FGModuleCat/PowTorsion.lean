@@ -156,8 +156,7 @@ theorem hasFiniteFlag_essImage_finiteModulesRestrictScalars_iff [IsNoetherianRin
         apply Submodule.map_injective_of_injective N.injective_subtype
         rwa [Submodule.map_smul'', Submodule.map_subtype_top, Submodule.map_bot]
       · rw [f.essImage_finiteModulesRestrictScalars_iff hs]
-        exact (Module.isTorsionBySet_quotient_iff N _).mpr fun x r hr ↦
-          Submodule.smul_mem_smul hr Submodule.mem_top
+        exact Module.isTorsionBySet_quotient_ideal_smul M (RingHom.ker f)
 
 /-- The restriction of scalars of an `S`-module along `f : R →+* S` is killed by the kernel of `f`,
 and so by a power of it. -/

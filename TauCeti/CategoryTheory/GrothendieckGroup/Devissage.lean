@@ -161,25 +161,23 @@ functor. Let `Q` be closed under subobjects, quotients and finite products, cont
 induces an isomorphism from `K₀(B)` to the `K₀` of the abelian category of objects with `Q`. -/
 noncomputable def devissageEquivFullSubcategory :
     AbelianK0.{w'} B ≃+ AbelianK0.{w''} Q.FullSubcategory :=
-  have : PreservesFiniteLimits (Q.lift F hF) := ⟨fun _ _ _ ↦ inferInstance⟩
-  have : PreservesFiniteColimits (Q.lift F hF) := ⟨fun _ _ _ ↦ inferInstance⟩
   devissageEquiv (Q.lift F hF) fun X ↦ by
     rw [Q.essImage_lift]
     exact hasFiniteFlag_inverseImage_ι (hQ _ X.property)
 
 omit [EssentiallySmall.{w} A] in
 @[simp]
-theorem devissageEquivFullSubcategory_of (Y : B) :
-    devissageEquivFullSubcategory F Q hF hQ (of Y : AbelianK0.{w'} B) =
-      (of ((Q.lift F hF).obj Y) : AbelianK0.{w''} Q.FullSubcategory) := by
-  rw [devissageEquivFullSubcategory, devissageEquiv_apply, map_of]
+theorem devissageEquivFullSubcategory_apply (x : AbelianK0.{w'} B) :
+    (devissageEquivFullSubcategory F Q hF hQ x : AbelianK0.{w''} Q.FullSubcategory) =
+      map (Q.lift F hF) x := by
+  rw [devissageEquivFullSubcategory, devissageEquiv_apply]
 
 omit [EssentiallySmall.{w} A] in
 @[simp]
 theorem devissageEquivFullSubcategory_symm_of_lift_obj (Y : B) :
     (devissageEquivFullSubcategory F Q hF hQ).symm (of ((Q.lift F hF).obj Y)) =
       (of Y : AbelianK0.{w'} B) := by
-  rw [AddEquiv.symm_apply_eq, devissageEquivFullSubcategory_of]
+  rw [AddEquiv.symm_apply_eq, devissageEquivFullSubcategory_apply, map_of]
 
 omit [EssentiallySmall.{w} A] in
 /-- The inverse of the dévissage isomorphism of a full subcategory sends the class of `X` to the sum
@@ -190,8 +188,6 @@ theorem devissageEquivFullSubcategory_symm_of_eq_sum {X : Q.FullSubcategory} {P 
     (e : ∀ i, F.obj (Y i) ≅ f.piece i) :
     (devissageEquivFullSubcategory F Q hF hQ).symm (of X) =
       (∑ i, of (Y i) : AbelianK0.{w'} B) := by
-  have : PreservesFiniteLimits (Q.lift F hF) := ⟨fun _ _ _ ↦ inferInstance⟩
-  have : PreservesFiniteColimits (Q.lift F hF) := ⟨fun _ _ _ ↦ inferInstance⟩
   obtain ⟨g, hg⟩ := f.exists_inverseImage_ι
   rw [devissageEquivFullSubcategory]
   exact devissageEquiv_symm_of_eq_sum _ _ g Y fun i ↦ Q.isoMk (e i ≪≫ eqToIso (hg i).symm)
