@@ -25,11 +25,11 @@ through `pt` shows that `rightFun` is a chart of that level set at `pt`
 
 * `ImplicitFunctionData.levelSetChart`: on a level set of the left function of implicit-function
   data, the right function as an open partial homeomorphism whose source contains the base point.
-* `ImplicitFunctionData.exists_mem_nhds_injOn_implicitFunction` gives an injective local
-  parametrization of the central level by the right coordinate.
+* `ImplicitFunctionData.exists_mem_nhds_injOn_implicitFunction` gives local injectivity of
+  the implicit function in the right coordinate at the central level.
 * `HasStrictFDerivAt.exists_mem_nhds_injOn_implicitFunctionOfComplemented` and
-  `HasStrictFDerivAt.exists_mem_nhds_injOn_implicitFunction` give injective local
-  parametrizations of the central level by the kernel of the derivative.
+  `HasStrictFDerivAt.exists_mem_nhds_injOn_implicitFunction` specialize this to the
+  kernel of the derivative.
 -/
 
 public section
@@ -104,16 +104,13 @@ theorem mem_levelSetChart_source : ⟨φ.pt, hc⟩ ∈ (φ.levelSetChart hc).sou
 
 open scoped Topology
 
-/-- Near the right coordinate of the base point, the implicit function parametrizes
-the level set of `φ.leftFun` through that point injectively. -/
+/-- With the left coordinate fixed at its base value, the implicit function is
+injective near the right coordinate of the base point. -/
 theorem exists_mem_nhds_injOn_implicitFunction :
-    ∃ t ∈ 𝓝 (φ.rightFun φ.pt), Set.InjOn (φ.implicitFunction (φ.leftFun φ.pt)) t ∧
-      ∀ y ∈ t, φ.leftFun (φ.implicitFunction (φ.leftFun φ.pt) y) = φ.leftFun φ.pt := by
-  obtain ⟨t, ht, h⟩ :=
-    (φ.rightFun_implicitFunction.and φ.leftFun_implicitFunction).curry_nhds.self_of_nhds.exists_mem
-  have hinv : Set.LeftInvOn φ.rightFun (φ.implicitFunction (φ.leftFun φ.pt)) t :=
-    fun y hy ↦ (h y hy).1
-  exact ⟨t, ht, hinv.injOn, fun y hy ↦ (h y hy).2⟩
+    ∃ t ∈ 𝓝 (φ.rightFun φ.pt), Set.InjOn (φ.implicitFunction (φ.leftFun φ.pt)) t := by
+  obtain ⟨t, ht, h⟩ := φ.rightFun_implicitFunction.curry_nhds.self_of_nhds.exists_mem
+  have hinv : Set.LeftInvOn φ.rightFun (φ.implicitFunction (φ.leftFun φ.pt)) t := h
+  exact ⟨t, ht, hinv.injOn⟩
 
 end ImplicitFunctionData
 
@@ -140,10 +137,9 @@ theorem implicitFunctionOfComplemented_def :
   rfl
 
 /-- For a surjective derivative with complemented kernel, the implicit function
-parametrizes the central level injectively near zero. -/
+at the central level is injective near zero. -/
 theorem exists_mem_nhds_injOn_implicitFunctionOfComplemented :
-    ∃ t ∈ 𝓝 (0 : D.ker), InjOn (hd.implicitFunctionOfComplemented f D hr hker (f a)) t ∧
-      ∀ y ∈ t, f (hd.implicitFunctionOfComplemented f D hr hker (f a) y) = f a := by
+    ∃ t ∈ 𝓝 (0 : D.ker), InjOn (hd.implicitFunctionOfComplemented f D hr hker (f a)) t := by
   rw [hd.implicitFunctionOfComplemented_def]
   simpa only [implicitFunctionDataOfComplemented, sub_self, map_zero] using
     (hd.implicitFunctionDataOfComplemented f D hr hker).exists_mem_nhds_injOn_implicitFunction
@@ -162,12 +158,11 @@ theorem implicitFunction_eq_implicitFunctionOfComplemented (hd : HasStrictFDeriv
          D.ker_closedComplemented_of_finiteDimensional_range) := by
   rfl
 
-/-- Near zero, the implicit function at the central level gives an injective
-parametrization with values in the level set. -/
+/-- For a finite-dimensional target, the implicit function at the central level
+is injective near zero. -/
 theorem exists_mem_nhds_injOn_implicitFunction (hd : HasStrictFDerivAt f D a)
     (hr : D.range = ⊤) :
-    ∃ t ∈ 𝓝 (0 : D.ker), InjOn (hd.implicitFunction f D hr (f a)) t ∧
-      ∀ y ∈ t, f (hd.implicitFunction f D hr (f a) y) = f a := by
+    ∃ t ∈ 𝓝 (0 : D.ker), InjOn (hd.implicitFunction f D hr (f a)) t := by
   have := FiniteDimensional.completeSpace 𝕜 F
   rw [hd.implicitFunction_eq_implicitFunctionOfComplemented]
   exact hd.exists_mem_nhds_injOn_implicitFunctionOfComplemented hr

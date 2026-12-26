@@ -72,7 +72,8 @@ private theorem injective_fderiv_of_positive_rank
   have ha : AnalyticAt ℂ ψ 0 :=
     (hg.analyticAt_implicitFunction hsurj ((L.analyticAt _).comp hf)).comp₂
       analyticAt_const analyticAt_id
-  obtain ⟨t, ht, hit, hlevel⟩ := hg.exists_mem_nhds_injOn_implicitFunction hsurj
+  obtain ⟨t, ht, hit⟩ := hg.exists_mem_nhds_injOn_implicitFunction hsurj
+  obtain ⟨u, hu, hlevel⟩ := (hg.map_implicitFunction_eq hsurj).curry_nhds.self_of_nhds.exists_mem
   have hr : L.range = ⊤ := LinearMap.range_eq_top.mpr
     (ContinuousLinearMap.surjective_iff_ne_zero.mpr hL')
   let e := L.implicitCoordEquiv hr L.ker_closedComplemented_of_finiteDimensional_range
@@ -81,12 +82,13 @@ private theorem injective_fderiv_of_positive_rank
     (ContinuousLinearMap.toLinearMap_eq_zero.not.mpr hD)
   have hT := Dual.finrank_ker_add_one_of_ne_zero
     (ContinuousLinearMap.toLinearMap_eq_zero.not.mpr hL')
-  have hm : t ∩ ψ ⁻¹' s ∈ 𝓝 0 := inter_mem ht (ha.continuousAt.preimage_mem_nhds (he.symm ▸ hs))
-  have hinj : InjOn (P ∘ f ∘ ψ) (t ∩ ψ ⁻¹' s) := by
+  have hm : (t ∩ u) ∩ ψ ⁻¹' s ∈ 𝓝 0 :=
+    inter_mem (inter_mem ht hu) (ha.continuousAt.preimage_mem_nhds (he.symm ▸ hs))
+  have hinj : InjOn (P ∘ f ∘ ψ) ((t ∩ u) ∩ ψ ⁻¹' s) := by
     intro x hx y hy hxy
-    refine hit hx.1 hy.1 (hi hx.2 hy.2 (e.injective (Prod.ext ?_ hxy)))
+    refine hit hx.1.1 hy.1.1 (hi hx.2 hy.2 (e.injective (Prod.ext ?_ hxy)))
     simpa only [ψ, e, ContinuousLinearMap.implicitCoordEquiv_apply, comp_apply] using
-      (hlevel x hx.1).trans (hlevel y hy.1).symm
+      (hlevel x hx.1.2).trans (hlevel y hy.1.2).symm
   have hh := ih (V := D.ker) (W := L.ker) (by omega) (by omega)
     ((P.analyticAt _).comp (hf.comp_of_eq ha he)) hm hinj
   have hdf := hf.differentiableAt.hasFDerivAt

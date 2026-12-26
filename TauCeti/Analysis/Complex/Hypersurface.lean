@@ -112,7 +112,7 @@ private theorem eventually_zero_in_implicit_chart [CompleteSpace E] {g : E → �
   have ha := hd.analyticAt_implicitFunction hr hg
   have he := hd.implicitFunction_apply_image hr
   have hm := hd.map_implicitFunction_eq hr
-  obtain ⟨s, hs, hi, -⟩ := hd.exists_mem_nhds_injOn_implicitFunction hr
+  obtain ⟨s, hs, hi⟩ := hd.exists_mem_nhds_injOn_implicitFunction hr
   rw [hga] at ha he hm hi
   refine ⟨_, s, he, ha.comp₂ analyticAt_const analyticAt_id, hs, hi, ?_⟩
   apply (hf.comp_of_eq ha he).eventually_eq_zero_of_eq_zero_imp_fst_eq
