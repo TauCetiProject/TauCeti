@@ -194,19 +194,10 @@ variable {Δ Δ' : Type*} [Group Δ] [Group Δ'] {η : Δ →* Q} {η' : Δ' →
     (fun R ↦ (φ R).comp η') fun ⦃_ _⦄ b δ g ↦ hφ b (η' δ) g).CorepresentableBy D')
   (f : Δ →* Δ') (hf : η'.comp f = η)
 
-/-- The restriction of crossed cocycles along a homomorphism `f` over `Q`. -/
-private def pull {R : CommAlgCat.{u} k} (c : CrossedCocycle ((φ R).comp η')) :
-    CrossedCocycle ((φ R).comp η) :=
-  (c.comap f).map (MonoidHom.id _) fun δ g ↦ by simp [← hf]
-
-private theorem pull_apply {R : CommAlgCat.{u} k} (c : CrossedCocycle ((φ R).comp η')) (δ : Δ) :
-    pull φ f hf c δ = c (f δ) := by
-  simp [pull]
-
 /-- The homomorphism of representing rings that classifies the restriction along `f` of the
 universal crossed cocycle. -/
 private def restriction : D ⟶ D' :=
-  classify φ hφ E (pull φ f hf (universal φ hφ E'))
+  classify φ hφ E (restrictCrossedCocycle _ φ f hf (universal φ hφ E'))
 
 private theorem restriction_comp_classify {R : CommAlgCat.{u} k}
     (c : CrossedCocycle ((φ R).comp η')) (c' : CrossedCocycle ((φ R).comp η))
@@ -216,12 +207,12 @@ private theorem restriction_comp_classify {R : CommAlgCat.{u} k}
   refine congrArg (classify φ hφ E) (CrossedCocycle.ext fun δ ↦ ?_)
   have h := DFunLike.congr_fun (change_universal φ hφ E' c) (f δ)
   rw [change_apply] at h
-  rw [change_apply, pull_apply, hc]
+  rw [change_apply, restrictCrossedCocycle_apply, hc]
   exact h
 
 private theorem restriction_coordinate (δ : Δ) (h : H) :
     (restriction φ hφ E E' f hf).hom (coordinate φ hφ E δ h) = coordinate φ hφ E' (f δ) h := by
-  rw [restriction, classify_coordinate, pull_apply, coordinate]
+  rw [restriction, classify_coordinate, restrictCrossedCocycle_apply, coordinate]
 
 /-- The gauge actions commute with the restriction homomorphism. -/
 private theorem act_comp_restriction {S : CommAlgCat.{u} k} (p : D' →ₐ[k] S)
@@ -234,19 +225,19 @@ private theorem act_comp_restriction {S : CommAlgCat.{u} k} (p : D' →ₐ[k] S)
   -- A point of `Spec H` is a value of the group functor, which acts on the crossed cocycles.
   let m : (HopfAlgebra.pointsFunctor (R := k) (H := H)).obj S := g
   have hp : (classify φ hφ E' c).hom.comp (restriction φ hφ E E' f hf).hom =
-      (classify φ hφ E (pull φ f hf c)).hom :=
+      (classify φ hφ E (restrictCrossedCocycle _ φ f hf c)).hom :=
     congrArg CommAlgCat.Hom.hom
-      (restriction_comp_classify φ hφ E E' f hf c _ (pull_apply φ f hf c))
+      (restriction_comp_classify φ hφ E E' f hf c _ (restrictCrossedCocycle_apply _ φ f hf c))
   have h' : (gauge φ hφ E').act (classify φ hφ E' c).hom g = (classify φ hφ E' (m⁻¹ • c)).hom :=
     gaugeAction_act_homEquiv_symm _ φ hφ (𝟙 _) η' E' c g
-  have h : (gauge φ hφ E).act (classify φ hφ E (pull φ f hf c)).hom g =
-      (classify φ hφ E (m⁻¹ • pull φ f hf c)).hom :=
-    gaugeAction_act_homEquiv_symm _ φ hφ (𝟙 _) η E (pull φ f hf c) g
+  have h : (gauge φ hφ E).act (classify φ hφ E (restrictCrossedCocycle _ φ f hf c)).hom g =
+      (classify φ hφ E (m⁻¹ • restrictCrossedCocycle _ φ f hf c)).hom :=
+    gaugeAction_act_homEquiv_symm _ φ hφ (𝟙 _) η E (restrictCrossedCocycle _ φ f hf c) g
   rw [hp, h, h']
   refine congrArg CommAlgCat.Hom.hom
     (restriction_comp_classify φ hφ E E' f hf (m⁻¹ • c) _ fun δ ↦ ?_)
-  subst hf
-  simp [CrossedCocycle.smul_apply, pull_apply]
+  rw [← restrictCrossedCocycle_smul]
+  exact restrictCrossedCocycle_apply _ φ f hf _ δ
 
 variable {l : Module.Dual k H} (hl : IsLeftCointegral l)
 
@@ -277,9 +268,10 @@ private theorem cocycleInvariantsMap_averageInvariant (d : D) :
     have h := (ComoduleAlgebra.toComoduleHom r hr).map_coactComponent l d
     rwa [ComoduleAlgebra.toComoduleHom_apply, ComoduleAlgebra.toComoduleHom_apply] at h
   refine Subtype.ext (funext fun R ↦ funext fun c ↦ ?_)
-  rw [cocycleInvariantsMap_apply_eq _ φ hφ f hf _ c (pull φ f hf c) (pull_apply φ f hf c),
+  rw [cocycleInvariantsMap_apply_eq _ φ hφ f hf _ c (restrictCrossedCocycle _ φ f hf c)
+    (restrictCrossedCocycle_apply _ φ f hf c),
     averageInvariant_val, averageInvariant_val, ← restriction_comp_classify φ hφ E E' f hf c _
-      (pull_apply φ f hf c), CommAlgCat.hom_comp, AlgHom.comp_apply]
+      (restrictCrossedCocycle_apply _ φ f hf c), CommAlgCat.hom_comp, AlgHom.comp_apply]
   exact congrArg (classify φ hφ E' c).hom hm
 
 end Restriction
@@ -328,9 +320,10 @@ private theorem averageClass_mul_coordinate (d : D) (h : H) {δ : FreeGroup (Fin
         ιCocycle _ φ hφ q ν (averageInvariant φ hφ E' hl x) := by
     have hr : (q.comp μ).comp (w γ) = q.comp ν := by rw [MonoidHom.comp_assoc, hw]
     have hsr : s ≫ restriction φ hφ E' E (w γ) hr = 𝟙 D := by
-      refine (restriction_comp_classify φ hφ E E' i hi (pull φ (w γ) hr (universal φ hφ E))
+      refine (restriction_comp_classify φ hφ E E' i hi
+        (restrictCrossedCocycle _ φ (w γ) hr (universal φ hφ E))
         (universal φ hφ E) fun δ ↦ ?_).trans (E.homEquiv.symm_apply_apply _)
-      rw [pull_apply, ← MonoidHom.comp_apply, hwi, MonoidHom.id_apply]
+      rw [restrictCrossedCocycle_apply, ← MonoidHom.comp_apply, hwi, MonoidHom.id_apply]
     have hx : (restriction φ hφ E' E (w γ) hr).hom x = d * coordinate φ hφ E γ h := by
       rw [map_mul, restriction_coordinate]
       refine congrArg₂ (· * ·) (congrArg (fun p : D ⟶ D ↦ p.hom d) hsr) ?_
@@ -405,7 +398,8 @@ private theorem surjective_of_surjective (hμ : Function.Surjective μ) (hl1 : l
       (fun ⦃_ _⦄ b γ x ↦ hφ b (q γ) x) E hμ (universal φ hφ Eq')
     rw [universal_eq, Equiv.symm_apply_apply, Category.comp_id] at h
     exact (h.trans (congrArg E.homEquiv.symm (CrossedCocycle.ext fun δ ↦
-      (CrossedCocycle.comap_apply _ μ δ).trans (pull_apply φ μ rfl _ δ).symm))).symm
+      (CrossedCocycle.comap_apply _ μ δ).trans
+        (restrictCrossedCocycle_apply _ φ μ rfl _ δ).symm))).symm
   refine ⟨averageClass φ hφ q E hl d, ?_⟩
   rw [averageClass_apply, cocycleComparison_ιCocycle,
     cocycleInvariantsMap_averageInvariant φ hφ E Eq' μ rfl hl d, hmk, CommAlgCat.hom_ofHom,
