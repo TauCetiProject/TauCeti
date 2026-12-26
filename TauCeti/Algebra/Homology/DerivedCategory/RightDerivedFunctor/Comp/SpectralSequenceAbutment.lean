@@ -41,8 +41,8 @@ the relative Leray spectral sequence `Rᵖg_* Rᵠf_* F ⇒ R^{p+q}(g ∘ f)_* F
 ## References
 
 * C. A. Weibel, *An Introduction to Homological Algebra*, Cambridge University Press, 1994,
-  Section 5.7, for the hypercohomology and Grothendieck spectral sequences of a bounded below
-  complex.
+  Sections 5.7 (hyperhomology) and 5.8 (Grothendieck spectral sequences), for the
+  hypercohomology and Grothendieck spectral sequences of a bounded below complex.
 * [Stacks Project, Lemma 21.14.7 (Tag 0734)](https://stacks.math.columbia.edu/tag/0734), the
   relative Leray spectral sequence.
 -/
