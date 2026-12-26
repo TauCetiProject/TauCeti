@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Process.NthDebut
 public import TauCeti.Probability.Process.Predictable.Time
-public import TauCeti.Probability.Process.SingleJump
+public import TauCeti.Probability.Process.SingleJump.Basic
 public import TauCeti.Topology.Order.Cadlag.LargeJumps
 import Mathlib.Topology.Order.AtTopBotIxx
 import TauCeti.Probability.Process.Predictable.Basic
