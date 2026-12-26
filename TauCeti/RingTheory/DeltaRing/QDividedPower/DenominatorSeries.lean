@@ -161,7 +161,7 @@ theorem mem_denominatorSeriesSubalgebra_iff {f : K⟦X⟧} : f ∈ denominatorSe
 theorem coeff_mem_range_of_mem_denominatorSeriesSubalgebra {f : K⟦X⟧}
     (hf : f ∈ denominatorSeriesSubalgebra p D K) {n : ℕ} (hn : n + 2 ≤ p) :
     coeff n f ∈ (algebraMap D K).range := by
-  simpa [Nat.sub_eq_zero_of_le hn] using hf n
+  simpa [Nat.sub_eq_zero_of_le hn] using mem_denominatorSeriesSubalgebra_iff.1 hf n
 
 /-- The constant coefficient of an element of `B` lies in `D`. -/
 theorem constantCoeff_mem_range_of_mem_denominatorSeriesSubalgebra {f : K⟦X⟧}
@@ -174,7 +174,7 @@ theorem constantCoeff_mem_range_of_mem_denominatorSeriesSubalgebra {f : K⟦X⟧
 theorem monomial_mem_denominatorSeriesSubalgebra_iff {n : ℕ} {z : K} :
     monomial n z ∈ denominatorSeriesSubalgebra p D K ↔
       (p : K) ^ denominatorExponent p (n + 2 - p) * z ∈ (algebraMap D K).range := by
-  refine ⟨fun h ↦ by simpa using h n, fun h m ↦ ?_⟩
+  refine ⟨fun h ↦ by simpa using mem_denominatorSeriesSubalgebra_iff.1 h n, fun h ↦ mem_denominatorSeriesSubalgebra_iff.2 fun m ↦ ?_⟩
   rw [coeff_monomial]
   split_ifs with hm
   · exact hm ▸ h
@@ -182,7 +182,8 @@ theorem monomial_mem_denominatorSeriesSubalgebra_iff {n : ℕ} {z : K} :
 
 /-- Power series over `D` lie in `B`. -/
 theorem map_algebraMap_mem_denominatorSeriesSubalgebra (g : D⟦X⟧) :
-    PowerSeries.map (algebraMap D K) g ∈ denominatorSeriesSubalgebra p D K := fun n ↦ by
+    PowerSeries.map (algebraMap D K) g ∈ denominatorSeriesSubalgebra p D K := by
+  refine mem_denominatorSeriesSubalgebra_iff.2 fun n ↦ ?_
   rw [coeff_map]
   exact mul_mem (pow_mem (natCast_mem _ p) _) ⟨_, rfl⟩
 
@@ -200,12 +201,12 @@ theorem qInteger_mem_denominatorSeriesSubalgebra :
 is congruent modulo `X ^ n` to an element of `B`. -/
 theorem mem_denominatorSeriesSubalgebra_of_forall_exists {f : K⟦X⟧}
     (h : ∀ n, ∃ g ∈ denominatorSeriesSubalgebra p D K, X ^ n ∣ f - g) :
-    f ∈ denominatorSeriesSubalgebra p D K :=
-  fun n ↦ by
-    obtain ⟨g, hg, hfg⟩ := h (n + 1)
-    have := X_pow_dvd_iff.1 hfg n n.lt_succ_self
-    rw [map_sub, sub_eq_zero] at this
-    exact this ▸ hg n
+    f ∈ denominatorSeriesSubalgebra p D K := by
+  refine mem_denominatorSeriesSubalgebra_iff.2 fun n ↦ ?_
+  obtain ⟨g, hg, hfg⟩ := h (n + 1)
+  have := X_pow_dvd_iff.1 hfg n n.lt_succ_self
+  rw [map_sub, sub_eq_zero] at this
+  exact this ▸ mem_denominatorSeriesSubalgebra_iff.1 hg n
 
 /-- An additive endomorphism `ψ` of `K⟦X⟧` preserving the ideals `(X ^ n)` maps `f` into `B` if it
 maps every monomial of `f` into `B`. -/
@@ -244,7 +245,7 @@ private theorem pow_mul_coeff_pow_mem_range {t : K⟦X⟧} (ht : t ∈ denominat
     (p : K) ^ ((k + 1) * denominatorExponent p (n - k + 2 - p)) * coeff n (t ^ (k + 1)) ∈
       (algebraMap D K).range := by
   induction k generalizing n with
-  | zero => simpa using ht n
+  | zero => simpa using mem_denominatorSeriesSubalgebra_iff.1 ht n
   | succ k ih =>
     rw [pow_succ, coeff_mul, mul_sum]
     refine sum_mem fun x hx ↦ ?_
@@ -259,14 +260,15 @@ private theorem pow_mul_coeff_pow_mem_range {t : K⟦X⟧} (ht : t ∈ denominat
       exact add_le_add (Nat.mul_le_mul_left _ (denominatorExponent_mono p (by omega)))
         (denominatorExponent_mono p (by omega))
     · rw [pow_add, mul_mul_mul_comm]
-      exact mul_mem (ih _) (ht _)
+      exact mul_mem (ih _) (mem_denominatorSeriesSubalgebra_iff.1 ht _)
 
 variable [Algebra ℚ K]
 
 /-- If `t ∈ B` has no constant term, then `t ^ p / p ∈ B`. -/
 private theorem inv_smul_pow_mem_of_constantCoeff_eq_zero {t : K⟦X⟧}
     (ht : t ∈ denominatorSeriesSubalgebra p D K) (h0 : constantCoeff t = 0) :
-    (p : ℚ)⁻¹ • t ^ p ∈ denominatorSeriesSubalgebra p D K := fun n ↦ by
+    (p : ℚ)⁻¹ • t ^ p ∈ denominatorSeriesSubalgebra p D K := by
+  refine mem_denominatorSeriesSubalgebra_iff.2 fun n ↦ ?_
   obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_le' hp.out.one_le
   rw [map_rat_smul]
   rcases lt_or_ge n p with hn | hn
@@ -380,7 +382,7 @@ theorem exists_natCast_pow_mul_eq_add_of_mem_denominatorSeriesSubalgebra {f : K�
       (p : K) ^ denominatorExponent p (n + 1 - p) * coeff i f := by
     by_cases hi : i < n
     · obtain ⟨d, hd⟩ := pow_mul_mem_range p (denominatorExponent_mono p
-        (show i + 2 - p ≤ n + 1 - p by omega)) (hf i)
+        (show i + 2 - p ≤ n + 1 - p by omega)) (mem_denominatorSeriesSubalgebra_iff.1 hf i)
       exact ⟨d, fun _ ↦ hd⟩
     · exact ⟨0, fun h ↦ absurd h hi⟩
   choose d hd using h
@@ -432,7 +434,8 @@ theorem frobenius_mem_denominatorSeriesSubalgebra {f : K⟦X⟧}
     frobenius p K⟦X⟧ f ∈ denominatorSeriesSubalgebra p D K := by
   refine apply_mem_denominatorSeriesSubalgebra (ψ := (frobenius p K⟦X⟧).toAddMonoidHom)
     (fun _ _ ↦ X_pow_dvd_frobenius_of_delta_one_add_X_eq_zero hq) fun n ↦ ?_
-  have hw := frobenius_C_mul_X_pow_mem hE (monomial_mem_denominatorSeriesSubalgebra_iff.2 (hf n))
+  have hw := frobenius_C_mul_X_pow_mem hE
+    (monomial_mem_denominatorSeriesSubalgebra_iff.2 (mem_denominatorSeriesSubalgebra_iff.1 hf n))
   simpa [frobenius_monomial_of_delta_one_add_X_eq_zero hq] using
     mul_mem hw (pow_mem qInteger_mem_denominatorSeriesSubalgebra n)
 
@@ -447,7 +450,7 @@ theorem inv_smul_frobenius_mem_denominatorSeriesSubalgebra {f : K⟦X⟧}
   rcases n with - | n
   · simp [h0]
   have hw := frobenius_C_mul_X_pow_mem hE
-    (monomial_mem_denominatorSeriesSubalgebra_iff.2 (hf (n + 1)))
+    (monomial_mem_denominatorSeriesSubalgebra_iff.2 (mem_denominatorSeriesSubalgebra_iff.1 hf (n + 1)))
   have h : (p : ℚ)⁻¹ • frobenius p K⟦X⟧ (monomial (n + 1) (coeff (n + 1) f)) =
       frobenius p K⟦X⟧ (C (coeff (n + 1) f)) * X ^ (n + 1) * qInteger (1 + X) p ^ n *
         ((p : ℚ)⁻¹ • qInteger (1 + X) p) := by
