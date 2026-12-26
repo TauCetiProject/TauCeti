@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.EssentiallySmall
+public import TauCeti.AlgebraicTopology.Quasicategory.FullSubcategory.Representatives
 public import TauCeti.AlgebraicTopology.Quasicategory.Presentable
 import Mathlib.CategoryTheory.ObjectProperty.Retract
 import TauCeti.AlgebraicTopology.Quasicategory.FullyFaithful
@@ -86,5 +87,32 @@ theorem exists_small_representatives (C : SSet.{u}) [C.Quasicategory]
   let s := fun y ↦ objEquiv (E.inverse.obj y)
   refine ⟨Set.range s, inferInstance, fun x ↦ ⟨_, ⟨E.functor.obj (mk x), rfl⟩, ?_⟩⟩
   exact nonempty_iso_mk_iff.1 ⟨E.unitIso.app (mk x)⟩
+
+/-- A locally small quasicategory with essentially small homotopy category is
+categorically equivalent to a locally small quasicategory with a small set of vertices.
+This reduction does not yet shrink the higher simplices. -/
+theorem exists_equivalence_small_vertices (C : SSet.{u}) [C.Quasicategory]
+    [IsLocallySmall.{w} C] [EssentiallySmall.{w} C.HomotopyCategory] :
+    ∃ D : QCat.{u}, Small.{w} (D.obj _⦋0⦌) ∧ IsLocallySmall.{w} D.obj ∧
+      Nonempty (Bicategory.Equivalence D (⟨C, inferInstance⟩ : QCat.{u})) := by
+  obtain ⟨S, hS, h⟩ := exists_small_representatives.{w} C
+  obtain ⟨e, _⟩ := (QCat.isCategoricalEquivalence_iff_exists_equivalence _).1
+    (QCat.isCategoricalEquivalence_fullEnhancedSubcategory_ι (· ∈ S) h)
+  exact ⟨⟨C.fullEnhancedSubcategory (· ∈ S), inferInstance⟩,
+    small_of_injective (fullEnhancedSubcategory.verticesEquiv (· ∈ S)).injective,
+    isLocallySmall_fullEnhancedSubcategory C (· ∈ S), ⟨e⟩⟩
+
+/-- Compact objects at an accessibility cardinal admit a categorically equivalent
+model with a small set of vertices and small mapping spaces. -/
+theorem IsCardinalAccessible.exists_equivalence_compactObjects (C : SSet.{u}) [C.Quasicategory]
+    (κ : Cardinal.{w}) [IsCardinalAccessible C κ] :
+    ∃ D : QCat.{u}, Small.{w} (D.obj _⦋0⦌) ∧ IsLocallySmall.{w} D.obj ∧
+      Nonempty (Bicategory.Equivalence D (⟨C.compactObjects κ, inferInstance⟩ : QCat.{u})) := by
+  have := IsCardinalAccessible.isLocallySmall (C := C) (κ := κ)
+  have := essentiallySmall_compactObjects C κ
+  have : IsLocallySmall.{w} (C.compactObjects κ : SSet) := by
+    rw [compactObjects_eq]
+    infer_instance
+  exact exists_equivalence_small_vertices _
 
 end SSet
