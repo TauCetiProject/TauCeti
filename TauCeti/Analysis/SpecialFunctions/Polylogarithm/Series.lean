@@ -59,7 +59,7 @@ converges on the unit circle for `k ≥ 2`.
 * `TauCeti.hasSum_polylogSer`: `Li_k(z) = ∑_{n ≥ 0} z ^ (n + 1) / (n + 1) ^ k` for `‖z‖ < 1`.
 * `TauCeti.hasFPowerSeriesOnBall_polylogSer`: `Li_k` has the power series `q_k` on the open unit
   disc.
-* `TauCeti.hasDerivAt_polylogSer`, `TauCeti.mul_deriv_polylogSer` and
+* `TauCeti.hasDerivAt_polylogSer_add_one`, `TauCeti.mul_deriv_polylogSer_add_one` and
   `TauCeti.hasDerivAt_polylogSer_zero`: `Li_{k+1}' = Li_k / z` on the punctured disc,
   `z Li_{k+1}' = Li_k` on the disc, and `Li_k'(0) = 1`.
 * `TauCeti.polylogSer_weight_zero`, `TauCeti.polylogSer_weight_one`: `Li_0(z) = z / (1 - z)` and
@@ -298,7 +298,7 @@ private theorem hasDerivAt_polylogSer_evalAt (k : ℤ) {z : K} (hz : ‖z‖ < 1
 
 /-- **The differential recursion** `z Li_{k+1}'(z) = Li_k(z)` on the open unit disc, in every
 integer weight `k`: the value of the formal recursion `X q_{k+1}' = q_k`. -/
-theorem mul_deriv_polylogSer (k : ℤ) {z : K} (hz : ‖z‖ < 1) :
+theorem mul_deriv_polylogSer_add_one (k : ℤ) {z : K} (hz : ‖z‖ < 1) :
     z * deriv (polylogSer (k + 1)) z = polylogSer k z := by
   rw [(hasDerivAt_polylogSer_evalAt (k + 1) hz).deriv]
   set f := (rationalPolylogSeries (k + 1)).map (algebraMap ℚ K) with hf
@@ -312,9 +312,9 @@ theorem mul_deriv_polylogSer (k : ℤ) {z : K} (hz : ‖z‖ < 1) :
     X_mul_derivative_rationalPolylogSeries, add_sub_cancel_right]
 
 /-- On the punctured open unit disc, `Li_{k+1}` has derivative `Li_k(z) / z`. -/
-theorem hasDerivAt_polylogSer (k : ℤ) {z : K} (hz : ‖z‖ < 1) (hz₀ : z ≠ 0) :
+theorem hasDerivAt_polylogSer_add_one (k : ℤ) {z : K} (hz : ‖z‖ < 1) (hz₀ : z ≠ 0) :
     HasDerivAt (polylogSer (k + 1)) (polylogSer k z / z) z := by
-  rw [← mul_deriv_polylogSer k hz, mul_div_cancel_left₀ _ hz₀]
+  rw [← mul_deriv_polylogSer_add_one k hz, mul_div_cancel_left₀ _ hz₀]
   exact (hasDerivAt_polylogSer_evalAt (k + 1) hz).differentiableAt.hasDerivAt
 
 /-- Every polylogarithm has derivative `1` at `0`. -/
