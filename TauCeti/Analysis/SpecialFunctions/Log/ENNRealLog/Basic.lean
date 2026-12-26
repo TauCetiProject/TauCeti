@@ -25,6 +25,9 @@ eventually positive; if moreover `ε i → 0`, it forces `u i → 0` at an expon
 The file starts with the extended logarithm of an extended norm `‖x‖ₑ`: off zero it is the real
 logarithm `Real.log ‖x‖`, which turns logarithms of distances in `EReal` into real ones.
 
+For finite samples, bounds on the prefactor in a type class probability give two-sided
+bounds on its extended logarithm.
+
 ## Main results
 
 * `TauCeti.ENNReal.log_enorm_of_ne_zero`: off zero, the extended logarithm of the extended norm
@@ -51,6 +54,8 @@ logarithm `Real.log ‖x‖`, which turns logarithms of distances in `EReal` int
   below `c` gives the eventual bounds `u i ≤ exp (c / ε i)`.
 * `TauCeti.ENNReal.tendsto_zero_of_limsup_coe_mul_log_lt_zero`: at multipliers tending to `0`, a
   negative limsup of scaled logarithms forces the sequence to tend to `0`.
+* `TauCeti.ENNReal.log_bounds_of_eq_mul_exp`: if `p = F * exp (-(N * D)) ≤ 1`, `N ≥ 0` and
+  `exp (-L) ≤ F ≤ 1`, then `log p` lies between `-N * max D 0 - L` and `-N * max D 0`.
 -/
 
 public section
@@ -209,5 +214,26 @@ theorem tendsto_zero_of_limsup_coe_mul_log_lt_zero (hε : Tendsto ε l (𝓝 0))
     simpa using ENNReal.tendsto_ofReal (Real.tendsto_exp_atBot.comp hdiv)
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hexp
     (.of_forall fun _ => bot_le) (eventually_le_ofReal_exp_div_of_limsup_lt hc hpos)
+
+/-- If `p = F * exp (-(N * D)) ≤ 1` with `N ≥ 0` and `exp (-L) ≤ F ≤ 1`, then the
+extended logarithm of `p` lies between `-N * max D 0 - L` and `-N * max D 0`. -/
+theorem log_bounds_of_eq_mul_exp {p F D L N : ℝ} (hN : 0 ≤ N) (hF0 : 0 < F)
+    (hF1 : F ≤ 1) (hFL : -L ≤ Real.log F) (hp1 : p ≤ 1) (hp : p = F * Real.exp (-(N * D))) :
+    ENNReal.log (ENNReal.ofReal p) ≤ -(N : EReal) * (ENNReal.ofReal D : EReal) ∧
+      -(N : EReal) * (ENNReal.ofReal D : EReal) - (L : EReal) ≤
+        ENNReal.log (ENNReal.ofReal p) := by
+  have hp0 : 0 < p := hp ▸ mul_pos hF0 (Real.exp_pos _)
+  have hlog : Real.log p = Real.log F - N * D := by
+    rw [hp, Real.log_mul hF0.ne' (Real.exp_pos _).ne', Real.log_exp]
+    ring
+  have hlp : Real.log p ≤ 0 := Real.log_nonpos hp0.le hp1
+  have hlF : Real.log F ≤ 0 := Real.log_nonpos hF0.le hF1
+  rw [ENNReal.log_ofReal_of_pos hp0, EReal.coe_ennreal_ofReal]
+  norm_cast
+  rcases le_total D 0 with h | h
+  · rw [max_eq_right h]
+    constructor <;> nlinarith [mul_nonneg hN (neg_nonneg.2 h)]
+  · rw [max_eq_left h]
+    constructor <;> linarith
 
 end TauCeti.ENNReal

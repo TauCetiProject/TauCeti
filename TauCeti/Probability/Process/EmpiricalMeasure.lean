@@ -496,6 +496,31 @@ theorem map_empiricalMeasureOfFintype_of_measurableSingletonClass [MeasurableSin
   rw [Measure.map_smul (R := ℝ≥0∞) _ aemeasurable_dirac, Measure.map_congr (ae_eq_dirac f)]
   simp [← Function.const_def]
 
+
+/-- With measurable singletons, a finite empirical population gives each value its frequency in
+the population. -/
+theorem empiricalMeasureOfFintype_singleton [MeasurableSingletonClass α] [DecidableEq α]
+    (x : κ → α) (a : α) :
+    (empiricalMeasureOfFintype x : Measure α) {a} =
+      ((Fintype.card κ : ℕ) : ℝ≥0∞)⁻¹ * (Finset.univ.filter fun i ↦ x i = a).card := by
+  rw [empiricalMeasureOfFintype_toMeasure_eq_empiricalFiniteMeasure,
+    empiricalFiniteMeasure_apply_eq_card_filter (measurableSet_singleton a)]
+  simp only [Set.mem_singleton_iff]
+
+/-- With measurable singletons, two finite populations indexed by the same type have the same
+empirical measure exactly when every value occurs equally often in both. -/
+theorem empiricalMeasureOfFintype_eq_iff [MeasurableSingletonClass α] [DecidableEq α]
+    {x y : κ → α} :
+    empiricalMeasureOfFintype x = empiricalMeasureOfFintype y ↔
+      ∀ a, (Finset.univ.filter fun i ↦ x i = a).card =
+        (Finset.univ.filter fun i ↦ y i = a).card := by
+  refine ⟨fun h a ↦ ?_, fun h ↦ empiricalMeasureOfFintype_eq_of_map_univ_val_eq
+    (Multiset.ext.2 fun a ↦ ?_)⟩
+  · have h1 := congrArg (fun P : ProbabilityMeasure α ↦ (P : Measure α) {a}) h
+    simp only [empiricalMeasureOfFintype_singleton] at h1
+    exact_mod_cast (ENNReal.mul_right_inj (by simp) (by simp)).1 h1
+  · simpa [Multiset.count_map, Finset.card_def, Finset.filter_val, eq_comm] using h a
+
 end FinitePopulation
 
 /-- The empirical probability measure of the first `n + 1` terms of a sequence.
