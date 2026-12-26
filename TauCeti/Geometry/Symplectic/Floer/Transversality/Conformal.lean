@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.Finiteness.Cofinite
 public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal
 public import TauCeti.Geometry.Symplectic.Floer.Transversality.WeakCokernel
-import TauCeti.Analysis.Sobolev.Conformal.UniqueContinuation
+import TauCeti.Analysis.Sobolev.Conformal.Orthogonal
 import TauCeti.LinearAlgebra.Submodule.Quotient
 
 /-!
