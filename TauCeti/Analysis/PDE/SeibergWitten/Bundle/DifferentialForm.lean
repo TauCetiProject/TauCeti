@@ -66,8 +66,6 @@ pointwise statements: they involve neither the smoothness of the frames of `s` n
   `TauCeti.SpinCStructure.twoFormBundleEquivAlternatingForm_mem_selfDualSubspace_iff`: on the
   tangent bundle of an oriented Riemannian four-manifold, the Hodge star, the self-dual part and
   the self-dual vectors of `Λ²_s` are those of the two-forms of the manifold.
-* `TauCeti.SpinCStructure.selfDualProjCLM_alternatingFormEquiv`: the self-dual part of the form of
-  a two-vector `α` is the form of `(α + ⋆α) / 2`.
 * `TauCeti.SpinCStructure.hodgeStar_twoFormBundleEquivAlternatingForm`,
   `TauCeti.SpinCStructure.selfDualPart_twoFormBundleEquivAlternatingForm`: the same for families
   of two-vectors and rough two-forms.
@@ -231,19 +229,6 @@ theorem selfDualProjCLM_twoFormBundleEquivAlternatingForm {x : M}
       s.twoFormBundleEquivAlternatingForm hQ b x (s.selfDualPartTwoFormBundle o hQ b x α) := by
   rw [selfDualProjCLM_apply, formHodgeStarCLM_twoFormBundleEquivAlternatingForm hs,
     selfDualPartTwoFormBundle_apply, map_smul, map_add]
-
-omit [Fact (finrank ℝ V = 4)] in
-/-- **The self-dual part of the form of a two-vector**: when `s` induces the orientation of `M` at
-`x`, the self-dual part of the form of a two-vector `α` of `T_x M` is the form of
-`(α + ⋆α) / 2`. -/
-theorem selfDualProjCLM_alternatingFormEquiv [∀ y : M, Fact (finrank ℝ (TangentSpace I y) = 4)]
-    {x : M} (hs : o[s, x] = om.orientationAt x) (α : ⋀[ℝ]^2 (TangentSpace I x)) :
-    selfDualProjCLM om x (alternatingFormEquiv (TangentSpace I x) 2 α) =
-      alternatingFormEquiv (TangentSpace I x) 2 ((2 : ℝ)⁻¹ • (α + (o[s, x]).hodgeStar
-        (Eq.symm (Fact.out : finrank ℝ (TangentSpace I x) = 4) :
-          2 + 2 = finrank ℝ (TangentSpace I x)) α)) := by
-  rw [selfDualProjCLM_apply, formHodgeStarCLM_apply, ← hs,
-    Orientation.formHodgeStar_alternatingFormEquiv, map_smul, map_add]
 
 /-- **The self-dual vectors of `Λ²_s` are the self-dual two-forms**: when `s` induces the
 orientation of `M` at `x`, the form of `α ∈ Λ²_s x` lies in `Λ⁺_x` exactly when `⋆α = α`. -/

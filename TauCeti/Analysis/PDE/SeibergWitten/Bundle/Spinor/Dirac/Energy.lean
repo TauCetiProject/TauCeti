@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Weitzenbock
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.ChernNumber
 import TauCeti.Analysis.InnerProductSpace.Complex.Basic
-import TauCeti.Analysis.PDE.SeibergWitten.Bundle.DifferentialForm
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Adjoint
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Metric
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.DifferentialOperator
@@ -224,7 +223,8 @@ theorem integral_norm_halfSpinorDiracOperator_sq_of_selfDualPart_eq
   congr 1
   refine integral_congr_ae (.of_forall fun x ↦ ?_)
   have hself : (⟪ψ x, ψ x⟫_ℂ).re = ‖ψ x‖ ^ 2 := inner_self_eq_norm_sq (𝕜 := ℂ) (ψ x)
-  have hcoe : ((‖ψ x‖ : ℂ) ^ 2 / 2) = ((‖ψ x‖ ^ 2 / 2 : ℝ) : ℂ) := by push_cast; rfl
+  have hcoe : ((‖ψ x‖ : ℂ) ^ 2 / 2) = ((‖ψ x‖ ^ 2 / 2 : ℝ) : ℂ) := by
+    rw [Complex.ofReal_div, Complex.ofReal_pow, Complex.ofReal_ofNat]
   simp only [s.cliffordRestriction_apply_of_selfDualPart_eq h₂ (hF x), inner_add_left,
     Complex.add_re, hcoe, inner_smul_left, Complex.conj_ofReal, Complex.re_ofReal_mul, hself]
   ring
@@ -292,6 +292,11 @@ variable {EB HB : Type} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDime
 attribute [local instance] instIsContinuousRiemannianBundleTangentSpaceDiracEnergy
   fact_finrank_tangentSpace_diracEnergy
 
+/-- The dimension of the model space of `B`, from the `Fact` assumption of the section. -/
+local notation "hEB" => (Eq.trans
+  (Eq.symm (Fact.out : finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ EB))
+  finrank_euclideanSpace_fin : finrank ℝ EB = 3 + 1)
+
 -- The notations of the previous section, for the variables of this one.
 /-- The Hodge star of two-vectors of the tangent space at `x`, for the orientation induced by
 `s`. -/
@@ -316,7 +321,7 @@ everywhere, then the curvature `F_A = i F` satisfies
 
 The right side does not depend on the solution. -/
 theorem integral_inner_circleCurvature_self_le_of_halfSpinorDiracOperator_eq_zero
-    (hE : finrank ℝ EB = 3 + 1) (om : Manifold.Orientation IB B (Fin (2 + 2)))
+    (om : Manifold.Orientation IB B (Fin (2 + 2)))
     (hom : ∀ x, OrthonormalFrameLift.fiberOrientation s
       (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x = om.orientationAt x)
     (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2) (hA' : IsConnectionForm A')
@@ -334,7 +339,7 @@ theorem integral_inner_circleCurvature_self_le_of_halfSpinorDiracOperator_eq_zer
         (hA'.circleCurvature.val x) ∂riemannianVolume IB B ≤
       2 * ((max 0 C / (2 * √2) + N) ^ 2 * riemannianTotalVolume IB B) -
       4 * π ^ 2 * ((TopCat.of B).singularCupPairing ℤ (p := 2) (q := 2) (n := 4) rfl
-        ((om.toHomologicalOrientation hE).intFundamentalClass hE)
+        ((om.toHomologicalOrientation hEB).intFundamentalClass hEB)
         ((TopCat.of B).uliftIntegralCohomologyEquiv 2 s.firstChernClass)
         ((TopCat.of B).uliftIntegralCohomologyEquiv 2 s.firstChernClass) : ℤ) := by
   -- `|F⁺|²` is the square norm of the two-vector `(F♯ + ⋆F♯) / 2` of the curvature equation.
@@ -342,13 +347,11 @@ theorem integral_inner_circleCurvature_self_le_of_halfSpinorDiracOperator_eq_zer
       ((SmoothForm.selfDualPart om hA'.circleCurvature).val x)
       ((SmoothForm.selfDualPart om hA'.circleCurvature).val x) =
         ‖(2 : ℝ)⁻¹ • (F♯[hA', x] + ⋆[s, x] F♯[hA', x])‖ ^ 2 := by
-    have h := selfDualProjCLM_alternatingFormEquiv (hom x) F♯[hA', x]
-    rw [LinearEquiv.apply_symm_apply] at h
-    rw [← real_inner_self_eq_norm_sq, ← alternatingFormInner_alternatingFormEquiv, ← h,
-      SmoothForm.coe_selfDualPart, RoughForm.selfDualPart_apply, selfDualProjCLM_apply,
-      formHodgeStarCLM_apply]
-    simp only [Pi.smul_apply, Pi.add_apply, RoughForm.hodgeStar_apply]
-  rw [s.integral_inner_circleCurvature_self hE om hA']
+    rw [← (alternatingFormEquiv (TangentSpace IB x) 2).apply_symm_apply
+        ((SmoothForm.selfDualPart om hA'.circleCurvature).val x),
+      alternatingFormInner_alternatingFormEquiv, real_inner_self_eq_norm_sq,
+      SmoothForm.alternatingFormEquiv_symm_selfDualPart, ← hom x]
+  rw [s.integral_inner_circleCurvature_self hEB om hA']
   gcongr
   refine integral_le_mul_riemannianTotalVolume (fun x ↦ ?_) fun x ↦ ?_ <;> rw [hsd x]
   · positivity
