@@ -57,6 +57,10 @@ structure (`TauCeti.IsLieGroupoid.isotropyChartedSpace`, `TauCeti.IsLieGroupoid.
   `Z_ξ / Γ_ξ ≃ Z_η / Γ_η` (`TauCeti.IsLieGroupoidAction.isotropyQuotientDiffeomorph`). It does not
   depend on the arrow (`TauCeti.IsLieGroupoidAction.isotropyQuotientDiffeomorph_eq`), and it
   respects identities, composites and inverses.
+* **Equivariant maps.** A smooth equivariant map `φ : X → Y` between two actions induces a smooth
+  map `[x] ↦ [φ x]` of the isotropy quotients at a common regular value
+  (`TauCeti.GroupoidAction.IsEquivariant.contMDiff_isotropyQuotientMap`), which is a diffeomorphism
+  when `φ` is (`TauCeti.GroupoidAction.IsEquivariant.isotropyQuotientDiffeomorph`).
 
 Reduction by a symplectic groupoid action takes place on these manifolds: when the anchor is the
 moment map of a symplectic action, the restriction of the symplectic form to a regular level
@@ -71,6 +75,8 @@ this file.
 * `TauCeti.IsLieGroupoidAction.isotropyQuotientChartedSpace`: the slice charts on `Z_ξ / Γ_ξ`.
 * `TauCeti.IsLieGroupoidAction.isotropyQuotientDiffeomorph`: the diffeomorphism
   `Z_ξ / Γ_ξ ≃ Z_η / Γ_η` induced by an arrow `ξ ⟶ η`.
+* `TauCeti.GroupoidAction.IsEquivariant.isotropyQuotientDiffeomorph`: the diffeomorphism of
+  isotropy quotients induced by an equivariant diffeomorphism.
 
 ## Main results
 
@@ -85,6 +91,8 @@ this file.
   submersion whose kernel is the orbit tangent space.
 * `TauCeti.IsLieGroupoidAction.contMDiff_isotropyQuotientLift_iff`: smooth descent of invariant
   functions.
+* `TauCeti.GroupoidAction.IsEquivariant.contMDiff_isotropyQuotientMap`: a smooth equivariant map
+  induces smooth maps of isotropy quotients.
 
 ## References
 
@@ -170,6 +178,20 @@ theorem contMDiffSMul_isotropy :
   exact ((IsLieGroupoid.contMDiff_isotropyArrow I J ξ).comp contMDiff_fst).groupoidAct I J le_rfl
     (hemb.contMDiff.comp contMDiff_snd) _
 
+/-- The orbit map `h ↦ h · z` of the isotropy group on a regular fibre is differentiable at the
+unit. -/
+private theorem mdifferentiableAt_smul_const_isotropy (z : {x : X // p x = ξ}) :
+    letI := IsLieGroupoid.isotropyChartedSpace I J ξ
+    letI := fiberChartedSpace I J hξ
+    MDifferentiableAt
+      𝓘(ℝ, Fin (finrank ℝ (Fin (finrank ℝ E' - finrank ℝ E) → ℝ) -
+        IsLieGroupoid.anchorRank I J ξ) → ℝ)
+      𝓘(ℝ, Fin (finrank ℝ EX - finrank ℝ E) → ℝ) (fun h : Isotropy C ξ ↦ h • z) 1 := by
+  let := IsLieGroupoid.isotropyChartedSpace I J ξ
+  let := fiberChartedSpace I J hξ
+  have := contMDiffSMul_isotropy I J hξ
+  exact (ContMDiffSMul.contMDiff_smul_const (n := ∞) z).mdifferentiableAt (by simp)
+
 /-- **The orbit directions of the isotropy group.** At the point `x` of the regular fibre
 `p⁻¹(p x)`, the differential at the unit of the orbit map `h ↦ h · x` of the isotropy group,
 followed by the inclusion of the fibre, is the infinitesimal action of the tangent vectors of the
@@ -202,17 +224,7 @@ theorem mfderiv_coe_mfderiv_smul_isotropy (x : X) (hx : IsRegularValue K I p (p 
   have := contMDiffSMul_isotropy I J hx
   have hval := ((isSmoothEmbedding_coe_fiber I J hx).contMDiff
     ((1 : Isotropy C (p x)) • (⟨x, rfl⟩ : {y : X // p y = p x}))).mdifferentiableAt (by simp)
-  have hsmul : MDifferentiableAt
-      𝓘(ℝ, Fin (finrank ℝ (Fin (finrank ℝ E' - finrank ℝ E) → ℝ) -
-        IsLieGroupoid.anchorRank I J (p x)) → ℝ)
-      𝓘(ℝ, Fin (finrank ℝ EX - finrank ℝ E) → ℝ)
-      (fun h : Isotropy C (p x) ↦ h • (⟨x, rfl⟩ : {y : X // p y = p x})) 1 :=
-    ((contMDiff_smul.comp (contMDiff_id.prodMk contMDiff_const) : ContMDiff
-      𝓘(ℝ, Fin (finrank ℝ (Fin (finrank ℝ E' - finrank ℝ E) → ℝ) -
-        IsLieGroupoid.anchorRank I J (p x)) → ℝ)
-      𝓘(ℝ, Fin (finrank ℝ EX - finrank ℝ E) → ℝ) ∞
-      (fun h : Isotropy C (p x) ↦ h • (⟨x, rfl⟩ : {y : X // p y = p x}))) 1).mdifferentiableAt
-      (by simp)
+  have hsmul := mdifferentiableAt_smul_const_isotropy I J hx (⟨x, rfl⟩ : {y : X // p y = p x})
   -- The chain rule at the unit, read at `1 · x = x`.
   have hcomp := mfderiv_comp_apply (1 : Isotropy C (p x)) hval hsmul u
   rw [one_smul] at hcomp
@@ -535,5 +547,141 @@ theorem isotropyQuotientDiffeomorph_comp {ζ : C} (hζ : IsRegularValue K I p ζ
   simp [GroupoidAction.isotropyQuotientEquiv_comp]
 
 end IsLieGroupoidAction
+
+/-! ### Equivariant maps -/
+
+namespace GroupoidAction.IsEquivariant
+
+open IsLieGroupoidAction
+
+variable {EY HY Y : Type*} [NormedAddCommGroup EY] [NormedSpace ℝ EY] [FiniteDimensional ℝ EY]
+  [TopologicalSpace HY] {L : ModelWithCorners ℝ EY HY} [L.Boundaryless] [TopologicalSpace Y]
+  [ChartedSpace HY Y] [IsManifold L ∞ Y] {p : X → C} {p' : Y → C} [GroupoidAction C p]
+  [GroupoidAction C p'] [IsLieGroupoidAction I J K p] [IsLieGroupoidAction I J L p'] {ξ : C}
+
+/-- **Equivariant maps carry orbit directions to orbit directions.** For an equivariant map `φ`
+differentiable at a point `z` over a common regular value `ξ` of the two anchors, the differential
+at `z` of the restriction of `φ` to the fibres over `ξ` carries the orbit direction
+`d(h ↦ h · z)_1 u` of the isotropy group to the orbit direction `d(h ↦ h · φ z)_1 u`. -/
+theorem mfderiv_fiberRestrict_mfderiv_smul {φ : X → Y} (hφ : IsEquivariant p p' φ)
+    (hξ : IsRegularValue K I p ξ) (hξ' : IsRegularValue L I p' ξ) (z : {x : X // p x = ξ})
+    (hφz : MDifferentiableAt K L φ z)
+    (u : letI := IsLieGroupoid.isotropyChartedSpace I J ξ
+      TangentSpace
+        𝓘(ℝ, Fin (finrank ℝ (Fin (finrank ℝ E' - finrank ℝ E) → ℝ) -
+          IsLieGroupoid.anchorRank I J ξ) → ℝ) (1 : Isotropy C ξ)) :
+    letI := IsLieGroupoid.isotropyChartedSpace I J ξ
+    letI := fiberChartedSpace I J hξ
+    letI := fiberChartedSpace I J hξ'
+    mfderiv 𝓘(ℝ, Fin (finrank ℝ EX - finrank ℝ E) → ℝ)
+        𝓘(ℝ, Fin (finrank ℝ EY - finrank ℝ E) → ℝ) (hφ.fiberRestrict ξ) z
+        (mfderiv
+          𝓘(ℝ, Fin (finrank ℝ (Fin (finrank ℝ E' - finrank ℝ E) → ℝ) -
+            IsLieGroupoid.anchorRank I J ξ) → ℝ)
+          𝓘(ℝ, Fin (finrank ℝ EX - finrank ℝ E) → ℝ) (fun h : Isotropy C ξ ↦ h • z) 1 u) =
+      mfderiv
+        𝓘(ℝ, Fin (finrank ℝ (Fin (finrank ℝ E' - finrank ℝ E) → ℝ) -
+          IsLieGroupoid.anchorRank I J ξ) → ℝ)
+        𝓘(ℝ, Fin (finrank ℝ EY - finrank ℝ E) → ℝ)
+        (fun h : Isotropy C ξ ↦ h • hφ.fiberRestrict ξ z) 1 u := by
+  let := IsLieGroupoid.isotropyChartedSpace I J ξ
+  let := fiberChartedSpace I J hξ
+  let := fiberChartedSpace I J hξ'
+  -- The orbit directions are the values of the fundamental vector field of `u`.
+  have h := mfderiv_fundamentalVectorField_of_map_smul
+    (hφ.mdifferentiableAt_fiberRestrict I J hξ hξ' hφz)
+    (mdifferentiableAt_smul_const_isotropy I J hξ z) (fun h ↦ hφ.fiberRestrict_smul h z) u
+  rwa [fundamentalVectorField_apply, fundamentalVectorField_apply] at h
+
+variable [ProperSMul (Isotropy C ξ) {x : X // p x = ξ}]
+  [IsCancelSMul (Isotropy C ξ) {x : X // p x = ξ}]
+  [ProperSMul (Isotropy C ξ) {y : Y // p' y = ξ}]
+  [IsCancelSMul (Isotropy C ξ) {y : Y // p' y = ξ}]
+
+/-- **Equivariant maps are smooth between isotropy quotients.** Let `φ : X → Y` be equivariant for
+smooth actions of a Lie groupoid on `p : X → C` and `p' : Y → C`, and let `ξ` be a regular value of
+both anchors at which the isotropy group `Γ_ξ` acts freely and properly on both fibres. If `φ` is
+`C^n`, for `n ≤ ∞`, then so is the induced map `[x] ↦ [φ x]` from `p⁻¹(ξ) / Γ_ξ` to
+`p'⁻¹(ξ) / Γ_ξ`. -/
+theorem contMDiff_isotropyQuotientMap {φ : X → Y} (hφ : IsEquivariant p p' φ) {n : ℕ∞ω}
+    (hn : n ≤ ∞) (hφn : ContMDiff K L n φ) (hξ : IsRegularValue K I p ξ)
+    (hξ' : IsRegularValue L I p' ξ) :
+    letI := isotropyQuotientChartedSpace I J hξ
+    letI := isotropyQuotientChartedSpace I J hξ'
+    ContMDiff
+      𝓘(ℝ, ProperSMul.QuotientModelSpace
+        (Fin (finrank ℝ (Fin (finrank ℝ E' - finrank ℝ E) → ℝ) -
+          IsLieGroupoid.anchorRank I J ξ) → ℝ)
+        (Fin (finrank ℝ EX - finrank ℝ E) → ℝ))
+      𝓘(ℝ, ProperSMul.QuotientModelSpace
+        (Fin (finrank ℝ (Fin (finrank ℝ E' - finrank ℝ E) → ℝ) -
+          IsLieGroupoid.anchorRank I J ξ) → ℝ)
+        (Fin (finrank ℝ EY - finrank ℝ E) → ℝ)) n
+      (hφ.isotropyQuotientMap ξ) := by
+  let := fiberChartedSpace I J hξ
+  let := fiberChartedSpace I J hξ'
+  let := isotropyQuotientChartedSpace I J hξ
+  let := isotropyQuotientChartedSpace I J hξ'
+  rw [← (isSubmersion_quotientMk_isotropy I J hξ).contMDiff_comp_iff Quotient.mk''_surjective hn,
+    hφ.isotropyQuotientMap_comp_quotientMk]
+  exact ((isSubmersion_quotientMk_isotropy I J hξ').contMDiff.of_le hn).comp
+    (hφ.contMDiff_fiberRestrict I J hn hφn hξ hξ')
+
+variable {e : X ≃ₘ⟮K, L⟯ Y}
+
+/-- **Equivariant diffeomorphisms induce diffeomorphisms of isotropy quotients.** Let `e` be a
+diffeomorphism equivariant for smooth actions of a Lie groupoid on `p : X → C` and `p' : Y → C`, and
+let `ξ` be a regular value of both anchors at which the isotropy group `Γ_ξ` acts freely and
+properly on both fibres. Then `[x] ↦ [e x]` is a diffeomorphism from `p⁻¹(ξ) / Γ_ξ` to
+`p'⁻¹(ξ) / Γ_ξ`, with inverse induced by `e⁻¹`. -/
+def isotropyQuotientDiffeomorph (he : IsEquivariant p p' e) (hξ : IsRegularValue K I p ξ)
+    (hξ' : IsRegularValue L I p' ξ) :
+    letI := isotropyQuotientChartedSpace I J hξ
+    letI := isotropyQuotientChartedSpace I J hξ'
+    IsotropyQuotient C p ξ ≃ₘ⟮
+      𝓘(ℝ, ProperSMul.QuotientModelSpace
+        (Fin (finrank ℝ (Fin (finrank ℝ E' - finrank ℝ E) → ℝ) -
+          IsLieGroupoid.anchorRank I J ξ) → ℝ)
+        (Fin (finrank ℝ EX - finrank ℝ E) → ℝ)),
+      𝓘(ℝ, ProperSMul.QuotientModelSpace
+        (Fin (finrank ℝ (Fin (finrank ℝ E' - finrank ℝ E) → ℝ) -
+          IsLieGroupoid.anchorRank I J ξ) → ℝ)
+        (Fin (finrank ℝ EY - finrank ℝ E) → ℝ))⟯
+      IsotropyQuotient C p' ξ :=
+  letI := isotropyQuotientChartedSpace I J hξ
+  letI := isotropyQuotientChartedSpace I J hξ'
+  { toEquiv := isotropyQuotientCongr (e := e.toEquiv) he ξ
+    contMDiff_toFun := by
+      rw [coe_isotropyQuotientCongr]
+      exact he.contMDiff_isotropyQuotientMap I J le_rfl e.contMDiff hξ hξ'
+    contMDiff_invFun := by
+      rw [isotropyQuotientCongr_symm, coe_isotropyQuotientCongr]
+      exact contMDiff_isotropyQuotientMap I J _ le_rfl e.symm.contMDiff hξ' hξ }
+
+/-- The diffeomorphism of isotropy quotients induced by an equivariant diffeomorphism `e` is the
+map `[x] ↦ [e x]`. -/
+@[simp]
+theorem coe_isotropyQuotientDiffeomorph (he : IsEquivariant p p' e)
+    (hξ : IsRegularValue K I p ξ) (hξ' : IsRegularValue L I p' ξ) :
+    letI := isotropyQuotientChartedSpace I J hξ
+    letI := isotropyQuotientChartedSpace I J hξ'
+    ⇑(he.isotropyQuotientDiffeomorph I J hξ hξ') = he.isotropyQuotientMap ξ :=
+  coe_isotropyQuotientCongr (e := e.toEquiv) he ξ
+
+/-- The inverse of the diffeomorphism of isotropy quotients induced by an equivariant
+diffeomorphism `e` is induced by `e⁻¹`. -/
+@[simp]
+theorem isotropyQuotientDiffeomorph_symm (he : IsEquivariant p p' e)
+    (hξ : IsRegularValue K I p ξ) (hξ' : IsRegularValue L I p' ξ) :
+    letI := isotropyQuotientChartedSpace I J hξ
+    letI := isotropyQuotientChartedSpace I J hξ'
+    (he.isotropyQuotientDiffeomorph I J hξ hξ').symm =
+      isotropyQuotientDiffeomorph I J (e := e.symm)
+        (IsEquivariant.symm (e := e.toEquiv) he) hξ' hξ := by
+  let := isotropyQuotientChartedSpace I J hξ
+  let := isotropyQuotientChartedSpace I J hξ'
+  exact Diffeomorph.toEquiv_injective (isotropyQuotientCongr_symm (e := e.toEquiv) he ξ)
+
+end GroupoidAction.IsEquivariant
 
 end TauCeti

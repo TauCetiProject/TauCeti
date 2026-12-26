@@ -360,6 +360,11 @@ theorem tensorSign_zero_right (n : ℕ) : tensorSign n 0 = 1 := by simp [tensorS
 theorem tensorSign_of_even {n : ℕ} (hn : Even n) (k : ℕ) : tensorSign n k = 1 := by
   rw [tensorSign_def, (hn.mul_right _).neg_one_pow]
 
+/-- `tensorSign n k` depends on `n` only through its parity. -/
+theorem tensorSign_congr_left {n m : ℕ} (h : Even (n + m)) (k : ℕ) :
+    tensorSign n k = tensorSign m k := by
+  rw [tensorSign_def, tensorSign_def, pow_mul, pow_mul, neg_one_pow_congr (Nat.even_add.mp h)]
+
 /-- **The coboundary of `tensorSign`** is the 3-cocycle `(-1) ^ (a * b * c)`. -/
 theorem tensorSign_mul_tensorSign (a b c : ℕ) :
     tensorSign b c * tensorSign a (b + c) =
@@ -398,9 +403,7 @@ points. -/
 @[simp]
 theorem sign_tensor_of_endo (f : TLDiagram n m) (g : TLDiagram n' n') :
     (f.tensor g).sign = f.sign * g.sign := by
-  have hf : Even (n + m) := nonempty_iff.mp ⟨f⟩
-  have h : tensorSign n n' = tensorSign m n' := by
-    rw [tensorSign_def, tensorSign_def, pow_mul, pow_mul, neg_one_pow_congr (Nat.even_add.mp hf)]
+  have h := tensorSign_congr_left (nonempty_iff.mp ⟨f⟩) n'
   exact mul_right_cancel ((sign_tensor f g).trans (by rw [h]))
 
 end TLDiagram

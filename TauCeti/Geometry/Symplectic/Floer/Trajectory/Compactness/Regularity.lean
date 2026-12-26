@@ -304,7 +304,7 @@ theorem
       (fun _ ↦ mapsTo_univ _ _) hv (mapsTo_univ _ _) hconv fun α _ ↦ hdconv α
   obtain ⟨ψ, m, hψ, hvint, hδm, hm, hmE⟩ :=
     exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le_of_periodic (e := f) hZ
-      (fun n ↦ indicator_floerEnergyDensity_nonneg hω hJt (hfl (φ n)))
+      (fun n ↦ indicator_floerEnergyDensity_nonneg hω (fun z _ ↦ hJt z _) (hfl (φ n)))
       (fun n ↦ (hf n).1) (ω.floerEnergyDensity_add_one_of_periodic hKsper hKtper hvper)
       (fun n ↦ (hf n).2.1) (fun n ↦ (hf n).2.2) hflim fun z hz ε hε ↦ by
         filter_upwards [hconc z hz ε hε, heq z ε] with n hn hn'
@@ -383,8 +383,9 @@ theorem
       hω hKs hKt hJ hJt hKsper hKtper hJper hKsa hKta hJa hKsb hKtb hJb he he_inj
   refine ⟨δ, hδ, fun σ u E₀ hσ hu hper hfl hint hE ↦ ?_⟩
   -- Solutions on the half-cylinders `s ≥ σₖ` are solutions on the bands `σₖ ≤ s ≤ k`.
-  have hband (k : ℕ) := integrableOn_and_setIntegral_prod_le_of_subset hω hJt measurableSet_Ici
-    (Icc_subset_Ici_self : Icc (σ k) k ⊆ Ici (σ k)) (hfl k) (hint k) (hE k)
+  have hband (k : ℕ) := integrableOn_and_setIntegral_prod_le_of_subset hω
+    (fun z _ ↦ hJt z _) measurableSet_Ici (Icc_subset_Ici_self : Icc (σ k) k ⊆ Ici (σ k))
+    (hfl k) (hint k) (hE k)
   exact h1 hσ tendsto_natCast_atTop_atTop hu hper (fun k z hz ↦ hfl k z hz.1)
     (fun k ↦ (hband k).1) fun k ↦ (hband k).2
 
@@ -449,8 +450,9 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_subseq_off_finset_tra
       hKs hKt hJ hJt hKsper hKtper hJper hKsa hKta hJa hKsb hKtb hJb he he_inj
   refine ⟨δ, hδ, fun u E₀ hu hper hfl hint hE ↦ ?_⟩
   -- Solutions on the whole cylinder are solutions on the bands `-k ≤ s ≤ k`.
-  have hband (k : ℕ) := integrableOn_and_setIntegral_prod_le_of_subset hω hJt MeasurableSet.univ
-    (subset_univ (Icc (-(k : ℝ)) k)) (fun z _ ↦ hfl k z) (hint k) (hE k)
+  have hband (k : ℕ) := integrableOn_and_setIntegral_prod_le_of_subset hω
+    (fun z _ ↦ hJt z _) MeasurableSet.univ (subset_univ (Icc (-(k : ℝ)) k))
+    (fun z _ ↦ hfl k z) (hint k) (hE k)
   exact h1 (tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop) tendsto_natCast_atTop_atTop
     hu hper (fun k z _ ↦ hfl k z) (fun k ↦ (hband k).1) fun k ↦ (hband k).2
 
@@ -518,8 +520,9 @@ theorem exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset
       hω hKs hKt hJ hJt hKsper hKtper hJper hKsa hKta hJa hKsb hKtb hJb he he_inj
   refine ⟨δ, hδ, fun u E₀ hu hper hfl hint hE ↦ ?_⟩
   -- Solutions on the whole cylinder are solutions on the bands `-k ≤ s ≤ k`.
-  have hband (k : ℕ) := integrableOn_and_setIntegral_prod_le_of_subset hω hJt MeasurableSet.univ
-    (subset_univ (Icc (-(k : ℝ)) k)) (fun z _ ↦ hfl k z) (hint k) (hE k)
+  have hband (k : ℕ) := integrableOn_and_setIntegral_prod_le_of_subset hω
+    (fun z _ ↦ hJt z _) MeasurableSet.univ (subset_univ (Icc (-(k : ℝ)) k))
+    (fun z _ ↦ hfl k z) (hint k) (hE k)
   exact h1 (tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop) tendsto_natCast_atTop_atTop
     hu hper (fun k z _ ↦ hfl k z) (fun k ↦ (hband k).1) fun k ↦ (hband k).2
 

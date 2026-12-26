@@ -7,7 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
-import TauCeti.LinearAlgebra.Eigenspace.Involution
+import Mathlib.Tactic.LinearCombination
+import TauCeti.LinearAlgebra.Eigenspace.Quadratic
 
 /-!
 # Separating eigenspace summands
@@ -87,25 +88,10 @@ which `2` is a unit are complementary. -/
 theorem isCompl_eigenspace_one_neg_one (h2 : IsUnit (2 : K)) {T : Module.End K V}
     (hT : Function.Involutive T) :
     IsCompl (T.eigenspace 1) (T.eigenspace (-1)) := by
-  constructor
-  · rw [Submodule.disjoint_def]
-    intro x hx hx'
-    rw [Module.End.mem_eigenspace_iff, one_smul] at hx
-    rw [Module.End.mem_eigenspace_iff, neg_one_smul] at hx'
-    have hxx : x = -x := hx.symm.trans hx'
-    have h2x : (2 : K) • x = 0 := by
-      rw [two_smul]
-      calc x + x = x + -x := by rw [← hxx]
-        _ = 0 := add_neg_cancel x
-    exact h2.smul_eq_zero.mp h2x
-  · rw [codisjoint_iff, eq_top_iff]
-    intro x _
-    let := h2.invertible
-    exact Submodule.mem_sup.mpr
-      ⟨_, (Module.End.eigenProjOfInvolutive hT (one_mul 1) x).property, _,
-        (Module.End.eigenProjOfInvolutive hT ((neg_mul_neg (1 : K) 1).trans
-            (one_mul 1)) x).property,
-        Module.End.eigenProjOfInvolutive_add_eigenProjOfInvolutive_neg hT _ _ x⟩
+  refine Module.End.isCompl_eigenspace_of_sub_smul_one_mul_eq_zero ?_
+    (by rwa [sub_neg_eq_add, one_add_one_eq_two])
+  ext x
+  simp [hT x, add_comm]
 
 /-- Over any commutative ring, twice every vector lies in the sum of the `±1` eigenspaces of an
 involutive endomorphism `T`: `2 x = (x + T x) + (x - T x)`. So the quotient by the sum of the two
