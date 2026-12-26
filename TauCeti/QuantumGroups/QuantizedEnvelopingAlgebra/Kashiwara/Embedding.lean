@@ -7,7 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.HalfAlgebra.InverseBraiding
 public import TauCeti.QuantumGroups.HalfAlgebra.Serre.Antipode
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Grading
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.InverseHalves
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Kashiwara.Basic
 
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
@@ -38,6 +38,10 @@ which fixes every `θᵢ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.kashiwaraEquiv_negativeHalf_of_mem_halfGradedPiece`,
   `TauCeti.QuantizedEnvelopingAlgebra.kashiwaraEquiv_positiveHalf_of_mem_halfGradedPiece`: the
   automorphism `Eᵢ ↦ Kᵢ⁻¹ Eᵢ`, `Fᵢ ↦ Fᵢ Kᵢ` on the homogeneous elements of the two halves.
+* `TauCeti.QuantizedEnvelopingAlgebra.kashiwaraEquiv_negativeHalfInv`: this automorphism sends `x⁻`
+  to `κ(x)`, where `x⁻` is written with `negativeHalfInv` on the source of `κ`.
+* `TauCeti.QuantizedEnvelopingAlgebra.kashiwaraEquiv_mem_range_kashiwaraEmbedding_iff`: this
+  automorphism sends exactly the elements of `U⁻` into the image of `κ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.kashiwaraEmbedding_of_mem_halfGradedPiece`: the degree
   formula.
 * `TauCeti.QuantizedEnvelopingAlgebra.kashiwaraEmbedding_injective`: `κ` is injective.
@@ -252,6 +256,28 @@ theorem kashiwaraEmbedding_apply (hq : q ≠ 0)
     kashiwaraEmbedding D hq x = kashiwaraEquiv D q (negativeHalf D q
       ((halfEquivInv (cartanBraiding_symm D q) (cartanBraiding_symm D q⁻¹)
         (cartanBraiding_inv_mul_cancel D hq)).symm x)) := (rfl)
+
+/-- The automorphism `Eᵢ ↦ Kᵢ⁻¹ Eᵢ`, `Fᵢ ↦ Fᵢ Kᵢ` sends `x⁻` to `κ(x)`, where `x ↦ x⁻` is the map
+`θᵢ ↦ Fᵢ` on the half algebra of the bicharacter `q^(-(αᵢ, αⱼ))`. -/
+@[simp]
+theorem kashiwaraEquiv_negativeHalfInv (hq : q ≠ 0)
+    (x : Half (cartanBraiding D q⁻¹) (cartanBraiding_symm D q⁻¹)) :
+    kashiwaraEquiv D q (negativeHalfInv D hq x) = kashiwaraEmbedding D hq x := by
+  rw [kashiwaraEmbedding_apply, negativeHalfInv_apply]
+
+/-- The automorphism `Eᵢ ↦ Kᵢ⁻¹ Eᵢ`, `Fᵢ ↦ Fᵢ Kᵢ` sends `u` into the image of `κ` if and only if
+`u` is in the image `U⁻` of the half algebra under `θᵢ ↦ Fᵢ`. -/
+theorem kashiwaraEquiv_mem_range_kashiwaraEmbedding_iff (hq : q ≠ 0)
+    {u : QuantizedEnvelopingAlgebra D q} :
+    kashiwaraEquiv D q u ∈ (kashiwaraEmbedding D hq).range ↔ u ∈ (negativeHalf D q).range := by
+  rw [AlgHom.mem_range, AlgHom.mem_range]
+  constructor
+  · rintro ⟨x, hx⟩
+    exact ⟨_, (kashiwaraEquiv D q).injective ((kashiwaraEmbedding_apply D hq x).symm.trans hx)⟩
+  · rintro ⟨x, rfl⟩
+    exact ⟨halfEquivInv (cartanBraiding_symm D q) (cartanBraiding_symm D q⁻¹)
+      (cartanBraiding_inv_mul_cancel D hq) x, by
+        rw [kashiwaraEmbedding_apply, AlgEquiv.symm_apply_apply]⟩
 
 @[simp]
 theorem kashiwaraEmbedding_generator (hq : q ≠ 0) (i : ι) :

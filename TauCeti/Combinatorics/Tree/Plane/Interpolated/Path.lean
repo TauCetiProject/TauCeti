@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Tree.Plane.Vervaat
 public import TauCeti.Topology.ContinuousMap.Vervaat
+import TauCeti.Topology.UnitInterval
 
 /-!
 # The Vervaat transform of an interpolated Łukasiewicz path
@@ -33,6 +34,8 @@ limits of the interpolated paths of words with `w.sum + 1 = w.length` to limits 
   grid point given by the Vervaat index modulo `n`.
 * `TauCeti.vervaat_interpolate_lukasiewiczPath`: the identity between the two transforms, if
   `w.sum + 1 = w.length` and `0 ≤ c`.
+* `TauCeti.dist_interpolate_lukasiewiczPath_rotate_vervaatIndex_vervaat`: their uniform distance
+  is then `c⁻¹`.
 
 ## References
 
@@ -95,7 +98,7 @@ private theorem lukasiewiczPath_add_div_vervaatIndex_mod_length (hsum : w.sum + 
   have hw : w ≠ [] := by rintro rfl; simp at hsum
   have hn : (0 : ℝ) < w.length := by exact_mod_cast List.length_pos_iff.2 hw
   have hend := List.lukasiewiczPath_length_eq_neg_one hsum
-  obtain ⟨-, hMn, hlt, hle⟩ := (List.vervaatIndex_eq_iff hw).1 rfl
+  obtain ⟨-, hMn, -, hle⟩ := (List.vervaatIndex_eq_iff hw).1 rfl
   have hdiv (k : ℕ) : 0 ≤ (k : ℝ) / w.length := by positivity
   rcases hMn.eq_or_lt with hM | hM
   · -- `W` stays nonnegative before the end point, where the drift-corrected path returns to `0`.
@@ -112,12 +115,8 @@ private theorem lukasiewiczPath_add_div_vervaatIndex_mod_length (hsum : w.sum + 
   · rw [Nat.mod_eq_of_lt hM]
     refine ⟨fun k hk ↦ ?_, fun k hkM hk ↦ ?_⟩
     · -- `W` takes integer values and `w.vervaatIndex / w.length < 1`.
-      have hk' : w.lukasiewiczPath w.vervaatIndex + 1 ≤ w.lukasiewiczPath k := by
-        rcases k.eq_zero_or_pos with rfl | hk₀
-        · have := hle w.length hMn le_rfl
-          rw [List.lukasiewiczPath_zero]
-          omega
-        · exact hlt k hk₀ hk
+      have hk' : w.lukasiewiczPath w.vervaatIndex + 1 ≤ w.lukasiewiczPath k :=
+        List.lukasiewiczPath_vervaatIndex_lt (by omega) hk
       have h₁ : (w.lukasiewiczPath w.vervaatIndex : ℝ) + 1 ≤ w.lukasiewiczPath k := by
         exact_mod_cast hk'
       have h₂ : (w.vervaatIndex : ℝ) / w.length < 1 := (div_lt_one hn).2 (by exact_mod_cast hM)
@@ -167,5 +166,18 @@ theorem vervaat_interpolate_lukasiewiczPath (hsum : w.sum + 1 = w.length) (hc : 
   rw [vervaat_def, cyclicShift_interpolate_lukasiewiczPath
     (natCast_mul_firstArgmin_driftCorrected_interpolate_lukasiewiczPath hsum hc)]
   simpa only [List.length_rotate] using driftCorrected_interpolate_lukasiewiczPath hsum'
+
+/-- If `w.sum + 1 = w.length` and `0 ≤ c`, the interpolated Łukasiewicz path of `w` rotated at its
+Vervaat index, divided by `c`, is at uniform distance `c⁻¹` from the continuous Vervaat transform of
+the interpolated path of `w`, divided by `c`. For `c = 0` both paths are zero and `c⁻¹ = 0`. -/
+theorem dist_interpolate_lukasiewiczPath_rotate_vervaatIndex_vervaat
+    (hsum : w.sum + 1 = w.length) (hc : 0 ≤ c) :
+    dist (interpolate w.length fun k ↦ ((w.rotate w.vervaatIndex).lukasiewiczPath k : ℝ) / c)
+      (vervaat (interpolate w.length fun k ↦ (w.lukasiewiczPath k : ℝ) / c)) = c⁻¹ := by
+  have hid : ‖ContinuousMap.subtypeVal I‖ = 1 :=
+    le_antisymm ((ContinuousMap.norm_le _ zero_le_one).2 abs_coe_le_one)
+      (by simpa using (ContinuousMap.subtypeVal I).norm_coe_le_norm 1)
+  rw [vervaat_interpolate_lukasiewiczPath hsum hc, List.rotate_mod, dist_self_add_right, norm_smul,
+    hid, mul_one, Real.norm_of_nonneg (inv_nonneg.2 hc)]
 
 end TauCeti

@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Group.Submonoid.NSMulSaturation
 public import TauCeti.LinearAlgebra.RootSystem.Dominance
+import TauCeti.Data.Rat.NumDenDvd
+import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
 # Rational dominance
@@ -34,6 +36,11 @@ coefficient ring, so over `ℤ` it is integral dominance and not this relation.
 * `RootPairing.Base.ratLE_zero_left_iff`: `0 ≤_ℚ x` exactly when `x` lies in the saturation of `Q⁺`.
 * `RootPairing.Base.RatLE.toLinearMap_apply_lt`: a coweight positive on the simple roots is strictly
   monotone for it.
+* `RootPairing.Base.rootLE_iff_ratLE_and_sub_mem_rootSpan`: integral dominance is rational dominance
+  inside one class modulo the root lattice; the two agree if the quotient by the root lattice has no
+  torsion (`RootPairing.Base.rootLE_iff_ratLE`).
+* `RootPairing.Base.ratLE_iff_exists_nonneg`: for a root pairing over `ℤ`, rational dominance
+  through nonnegative rational coefficients and the pairings with the coweights.
 
 ## References
 
@@ -133,5 +140,65 @@ theorem toLinearMap_apply_lt [LinearOrder R] [IsStrictOrderedRing R] {x y : M} (
   simpa [smul_eq_mul, mul_pos_iff_of_pos_left hn', sub_pos] using this
 
 end RatLE
+
+section RootLattice
+
+variable [CharZero R]
+
+/-- **Integral dominance is rational dominance inside one class modulo the root lattice.** -/
+theorem rootLE_iff_ratLE_and_sub_mem_rootSpan {x y : M} :
+    P.rootLE b x y ↔ b.RatLE x y ∧ y - x ∈ P.rootSpan ℤ := by
+  refine ⟨fun h ↦ ⟨b.ratLE_of_rootLE h, P.sub_mem_rootSpan_of_rootLE b h⟩, fun ⟨h, hs⟩ ↦ ?_⟩
+  obtain ⟨n, hn, h⟩ := b.ratLE_iff.mp h
+  rw [rootSpan, ← b.span_int_root_support, Set.image_eq_range,
+    Submodule.mem_span_range_iff_exists_fun] at hs
+  -- The difference has integral simple-root coordinates `c`, and the `n * c i` are nonnegative.
+  obtain ⟨c, hc⟩ := hs
+  have hnc : n • (y - x) - 0 = ∑ i, ((n : ℤ) * c i) • P.root i := by
+    simp only [sub_zero, ← hc, Finset.smul_sum, mul_smul, natCast_zsmul]
+  refine (P.rootLE_iff_forall_nonneg_of_sub_eq b hc.symm).mpr fun i ↦ ?_
+  exact nonneg_of_mul_nonneg_right ((P.rootLE_iff_forall_nonneg_of_sub_eq b hnc).mp
+    ((P.rootLE_zero_left_iff b _).mpr h) i) (Nat.cast_pos.mpr hn)
+
+/-- **Integral and rational dominance agree when the root lattice is saturated**, that is, when the
+weights modulo the root lattice have no torsion. -/
+theorem rootLE_iff_ratLE [Module.IsTorsionFree ℤ (M ⧸ P.rootSpan ℤ)] {x y : M} :
+    P.rootLE b x y ↔ b.RatLE x y := by
+  refine b.rootLE_iff_ratLE_and_sub_mem_rootSpan.trans (and_iff_left_of_imp fun h ↦ ?_)
+  obtain ⟨n, hn, h⟩ := b.ratLE_iff.mp h
+  have h' := P.sub_mem_rootSpan_of_rootLE (S := ℤ) b ((P.rootLE_zero_left_iff b _).mpr h)
+  exact Submodule.isTorsionFree_quotient_iff.mp ‹_› (n : ℤ) (y - x)
+    (isRegular_iff_ne_zero.mpr (Nat.cast_ne_zero.mpr hn.ne')) (by simpa using h')
+
+end RootLattice
+
+/-- **Rational dominance in terms of the pairings with coweights**: `x ≤_ℚ y` exactly when `y`, as
+an additive map on the coweights, is the sum of `x` and a nonnegative rational combination of the
+simple roots. -/
+theorem ratLE_iff_exists_nonneg {M N : Type*} [AddCommGroup M] [AddCommGroup N]
+    {P : RootPairing ι ℤ M N} (b : P.Base) {x y : M} :
+    b.RatLE x y ↔ ∃ c : ι → ℚ, (∀ i ∈ b.support, 0 ≤ c i) ∧
+      ∀ n, (P.toLinearMap y n : ℚ) = P.toLinearMap x n + ∑ i ∈ b.support, P.root' i n • c i := by
+  rw [b.ratLE_iff]
+  constructor
+  · rintro ⟨n, hn, h⟩
+    obtain ⟨d, hd⟩ := (mem_posRootCone P b).mp h
+    refine ⟨fun i ↦ d i / n, fun i _ ↦ by positivity, fun z ↦ ?_⟩
+    have hz : (n : ℚ) * (P.toLinearMap y z - P.toLinearMap x z) =
+        ∑ i ∈ b.support, (d i : ℚ) * P.root' i z := by
+      have := congrArg (fun m ↦ (P.toLinearMap m z : ℚ)) hd
+      simpa [LinearMap.sum_apply, RootPairing.root'] using this
+    have hn' : (n : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
+    rw [← sub_eq_iff_eq_add', ← mul_right_inj' hn', hz, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun i _ ↦ by rw [zsmul_eq_mul]; field_simp
+  · rintro ⟨c, hc, h⟩
+    obtain ⟨n, d, hn, hd⟩ := b.support.exists_nat_mul_eq_natCast hc
+    refine ⟨n, hn, (mem_posRootCone P b).mpr ⟨d, ?_⟩⟩
+    refine P.toLinearMap.toPerfPair.injective (LinearMap.ext fun z ↦ Int.cast_injective (α := ℚ) ?_)
+    simp only [LinearMap.toPerfPair_apply, map_nsmul, map_sub, map_sum, LinearMap.smul_apply,
+      LinearMap.sub_apply, LinearMap.sum_apply, nsmul_eq_mul, Int.cast_mul, Int.cast_sub,
+      Int.cast_sum, Int.cast_natCast, h, add_sub_cancel_left, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun i hi ↦ by
+      rw [← hd i hi, zsmul_eq_mul, RootPairing.root']; ring
 
 end RootPairing.Base

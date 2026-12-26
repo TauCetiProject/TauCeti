@@ -21,7 +21,9 @@ under lower or upper bounds on `(-∞, t]` or `(-∞, T]`. All these identities 
 the fallback cases match and no càdlàg hypothesis is required. Precomposition by an order
 isomorphism also preserves both one-sided limits, without any separation hypothesis on the target.
 The file also computes limits from the left of functions stopped at a constant and the left limit of
-a step function at its jump, when the jump time is not isolated on the left.
+a step function at its jump, when the jump time is not isolated on the left, and shows that `f ∘ g`
+has a left limit at `t` when `g` is monotone, tends to `a` at `t` from the left with `g s ≤ a` for
+`s < t`, and `f` has a left limit at `a`.
 
 ## Main results
 
@@ -41,8 +43,13 @@ a step function at its jump, when the jump time is not isolated on the left.
   strict left limit also converges from the right to the same limit.
 * `Filter.Tendsto.comp_min_const_nhdsLT`: the limit from the left of a function stopped at a
   constant.
+* `Monotone.exists_tendsto_comp_nhdsLT`: if `g` is monotone with `g s → a` as `s ↑ t` and
+  `g s ≤ a` for `s < t`, and `f` has a left limit at `a`, then `f ∘ g` has a left limit at `t`.
 * `TauCeti.leftLim_ite_le`: the left limit of a step function at its jump is the value before it.
 * `TauCeti.leftLim_congr`: the strict left limit at `t` reads the function on `(-∞, t]` only.
+* `TauCeti.leftLim_congr_of_lt`: when it is a limit, it reads the function on `(-∞, t)` only.
+* `CovBy.tendsto_coe_Iio_atTop`: if `t` covers `s`, every function tends to its value at `s` along
+  the points strictly before `t`.
 * `TauCeti.le_leftLim_of_eventually_le`: a lower bound on `(-∞, t]` near `t` is preserved by
   `Function.leftLim`, in any preorder with closed upper rays.
 * `TauCeti.leftLim_le_of_forall_le` and `TauCeti.upperBounds_image_Iic_subset_leftLim`: upper bounds
@@ -55,6 +62,14 @@ public section
 open Filter Topology Function
 
 variable {α β γ : Type*}
+
+/-- If `t` covers `s`, then `s` is the greatest point strictly before `t`, so every function tends
+to its value at `s` along the points strictly before `t`. -/
+theorem CovBy.tendsto_coe_Iio_atTop [LinearOrder α] [TopologicalSpace β] {s t : α} (h : s ⋖ t)
+    (f : α → β) : Tendsto (fun x : Set.Iio t ↦ f x) atTop (𝓝 (f s)) := by
+  have hs : IsTop (⟨s, h.lt⟩ : Set.Iio t) := fun x ↦ h.le_of_lt x.property
+  rw [atTop_eq_pure_of_isTop hs]
+  exact tendsto_pure_nhds (fun x : Set.Iio t ↦ f x) _
 
 /-- The strict left limit at a point depends only on the value there and on the image filter of the
 left neighbourhoods, even for functions on different orders and in the fallback cases. -/
@@ -210,6 +225,20 @@ theorem le_leftLim_of_eventually_le {X α : Type*} [LinearOrder X] [TopologicalS
     {g : X → α} {t : X} {c : α} (hg : ∀ᶠ s in 𝓝[≤] t, c ≤ g s) : c ≤ g.leftLim t :=
   isClosed_Ici.mem_of_mapClusterPt (mapClusterPt_leftLim g t) hg
 
+/-- At a point `t` which is not isolated on the left, two functions which agree strictly before `t`
+and have a limit from the left at `t` have the same strict left limit at `t`. No separation
+hypothesis is needed on the target. -/
+theorem leftLim_congr_of_lt {X Y : Type*} [LinearOrder X] [TopologicalSpace X] [OrderTopology X]
+    [TopologicalSpace Y] {f g : X → Y} {t : X} [ht : (𝓝[<] t).NeBot]
+    (hf : ∃ l, Tendsto f (𝓝[<] t) (𝓝 l)) (h : EqOn f g (Iio t)) : f.leftLim t = g.leftLim t := by
+  have hmap : map f (𝓝[<] t) = map g (𝓝[<] t) :=
+    map_congr (eventuallyEq_of_mem self_mem_nhdsWithin h)
+  have hg : ∃ l, Tendsto g (𝓝[<] t) (𝓝 l) := by simpa only [Tendsto, hmap] using hf
+  -- `Function.leftLim` is defined through the order topology `Preorder.topology X`.
+  rw [‹OrderTopology X›.topology_eq_generate_intervals] at ht hf hg hmap
+  simp only [leftLim, neBot_iff.1 ht, hf, hg, not_true_eq_false, or_self, ↓reduceIte, limUnder,
+    hmap]
+
 /-- An upper bound on `g` over `(-∞, t]` is preserved by its strict left limit at `t`, in any
 preorder with closed lower rays. No càdlàg hypothesis is required. -/
 theorem leftLim_le_of_forall_le {X α : Type*} [LinearOrder X] [TopologicalSpace X]
@@ -245,6 +274,24 @@ theorem Filter.Tendsto.comp_min_const_nhdsLT {X Y : Type*} [LinearOrder X] [Topo
   · refine tendsto_const_nhds.congr' ?_
     filter_upwards [Ioo_mem_nhdsLT (lt_of_not_ge htu)] with s hs
     rw [min_eq_right hs.1.le]
+
+/-- Let `g` be monotone with `g s → a` as `s ↑ t` and `g s ≤ a` for `s < t`. If `f` has a left limit
+at `a`, then `f ∘ g` has a left limit at `t`. -/
+theorem Monotone.exists_tendsto_comp_nhdsLT {α β Y : Type*} [LinearOrder α] [TopologicalSpace α]
+    [ClosedIicTopology α] [PartialOrder β] [TopologicalSpace β] [TopologicalSpace Y]
+    {f : β → Y} {g : α → β} (hg : Monotone g) {t : α} {a : β} (hga : Tendsto g (𝓝[<] t) (𝓝 a))
+    (hle : ∀ s < t, g s ≤ a) (hf : ∃ l, Tendsto f (𝓝[<] a) (𝓝 l)) :
+    ∃ l, Tendsto (f ∘ g) (𝓝[<] t) (𝓝 l) := by
+  by_cases h : ∃ s < t, g s = a
+  · -- `g` is constant just before `t`.
+    obtain ⟨s, hst, hs⟩ := h
+    refine ⟨f a, tendsto_const_nhds.congr' ?_⟩
+    filter_upwards [Ioo_mem_nhdsLT hst] with u hu
+    exact congrArg f ((hs ▸ hg hu.1.le).antisymm (hle u hu.2))
+  · push Not at h
+    obtain ⟨l, hl⟩ := hf
+    exact ⟨l, hl.comp (tendsto_nhdsWithin_iff.2 ⟨hga, eventually_nhdsWithin_of_forall fun s hs ↦
+      (hle s hs).lt_of_ne (h s hs)⟩)⟩
 
 /-- The left limit of a single step at its jump time is the value before the step. -/
 @[simp] theorem TauCeti.leftLim_ite_le {ι E : Type*} [LinearOrder ι] [TopologicalSpace ι]

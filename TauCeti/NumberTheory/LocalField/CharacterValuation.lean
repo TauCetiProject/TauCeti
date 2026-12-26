@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CharacterValue
 public import TauCeti.NumberTheory.LocalField.RamificationIndex
+import TauCeti.NumberTheory.LocalField.RingHom.Basic
 import TauCeti.NumberTheory.LocalField.Units.ContinuousHom
+import TauCeti.Topology.Algebra.ValuativeRel.ContinuousRingHom
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
@@ -84,16 +86,19 @@ theorem _root_.BialgHom.characterValuation_mapDomain {H' : Type*} [Semiring H'] 
     _root_.GroupLike.characterValue_mapDomain]
 
 variable {M : Type*} [Field M] [ValuativeRel M] [TopologicalSpace M] [IsNonarchimedeanLocalField M]
-  [Algebra k M] [Algebra L M] [ValuativeExtension L M] [IsScalarTower k L M]
+  [Algebra k M] [Algebra L M] [IsScalarTower k L M]
 
 /-- On the original characters, extending the field of values raises the multiplicatively
-written functional to the ramification index. -/
+written functional to the ramification index. Continuity of the embedding of local fields
+ensures that their valuations are compatible. -/
 theorem characterValuation_mapValue (x : WithConv (H →ₐ[k] L)) :
     characterValuation k H M (_root_.AlgHom.mapValue (IsScalarTower.toAlgHom k L M) x) =
       characterValuation k H L x ^ ramificationIndex L M := by
   ext χ
   rw [characterValuation_apply, pow_apply, characterValuation_apply,
     _root_.GroupLike.characterValue_mapValue]
+  have : ValuativeExtension L M :=
+    .of_continuous_algebraMap (algebraMap L M).continuous_of_isNonarchimedeanLocalField
   exact normalizedValuation_algebraMap _
 
 end TauCeti

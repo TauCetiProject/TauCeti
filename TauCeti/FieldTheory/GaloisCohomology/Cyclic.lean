@@ -92,10 +92,10 @@ include hg in
 private theorem isCyclic_of_forall_mem_zpowers : IsCyclic (L ≃ₐ[K] L) :=
   ⟨g, fun σ ↦ Subgroup.mem_zpowers_iff.1 (hg σ)⟩
 
-include hg in
 /-- **A unit fixed by a generator comes from the base field**: if `g` generates `Gal(L/K)`, a unit
 of `L` fixed by `g` is the image of a unit of `K`. -/
-theorem exists_unitsMap_eq_of_smul_eq [IsGalois K L] {x : Lˣ} (hx : g • x = x) :
+theorem exists_unitsMap_eq_of_smul_eq {K L : Type*} [Field K] [Field L] [Algebra K L]
+    [IsGalois K L] {g : L ≃ₐ[K] L} (hg : ∀ σ, σ ∈ Subgroup.zpowers g) {x : Lˣ} (hx : g • x = x) :
     ∃ a : Kˣ, Units.map (algebraMap K L : K →* L) a = x :=
   Algebra.IsInvariant.exists_unitsMap_eq (G := L ≃ₐ[K] L) fun σ ↦ by
     obtain ⟨k, rfl⟩ := Subgroup.mem_zpowers_iff.1 (hg σ)
