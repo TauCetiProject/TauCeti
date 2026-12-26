@@ -235,17 +235,13 @@ private theorem braidMonomial_smul {lam : X} {u : M} {a b c d m : ℕ}
   have hE := quantumDividedPower_e_smul_quantumDividedPower_f_add_smul_of_pairing_eq i
     (a := c) (b := d) (k := c + m) (quantumFactorial_ne_zero hgen _) hu he
     (by rw [hp]; push_cast; ring)
-  have hF : quantumDividedPower (q ^ D.symmetrizer i) (f D q i) b •
-      quantumDividedPower (q ^ D.symmetrizer i) (f D q i) d • u =
-        quantumBinomial (q ^ D.symmetrizer i) (a + m) d •
-          quantumDividedPower (q ^ D.symmetrizer i) (f D q i) (m + a) • u := by
-    rw [← mul_smul, quantumDividedPower_mul_quantumDividedPower _ (quantumFactorial_ne_zero hgen _),
-      smul_assoc, hb, add_comm a m, ← quantumBinomial_symm _ (show d ≤ m + a by omega),
-      show m + a - d = b by omega]
-  have hE' := quantumDividedPower_e_smul_quantumDividedPower_f_add_smul_of_pairing_eq i
-    (a := a) (b := m) (k := d + c) (quantumFactorial_ne_zero hgen _) hu he (by rw [hp]; ring)
-  simp only [hE, hF, hE', smul_comm (M := QuantizedEnvelopingAlgebra D q) (N := K),
-    smul_smul (M := K), mul_assoc]
+  have hbinom : quantumBinomial (q ^ D.symmetrizer i) (b + d) b =
+      quantumBinomial (q ^ D.symmetrizer i) (a + m) d := by
+    rw [← quantumBinomial_symm _ (show d ≤ a + m by omega), show a + m - d = b by omega, hb]
+  rw [hE, smul_comm _ (quantumBinomial _ (c + m) c), smul_comm _ (quantumBinomial _ (c + m) c),
+    quantumDividedPower_e_smul_quantumDividedPower_f_smul_quantumDividedPower_f_smul i (n := m)
+      (k := d + c) (quantumFactorial_ne_zero hgen _) hu he (by rw [hp]; ring) (by omega),
+    hbinom, smul_smul, mul_assoc]
 
 include hgen in
 /-- The term `(a, c)` of `moduleBraidOperator_eq_sum` on a string vector `Fᵢ^(n) u` is a multiple of

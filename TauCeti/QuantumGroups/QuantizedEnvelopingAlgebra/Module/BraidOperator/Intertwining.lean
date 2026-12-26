@@ -11,6 +11,7 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.ChevalleyT
 import TauCeti.Algebra.GroupWithZero.Power
 import TauCeti.Algebra.Ring.Parity
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Serre.Basic
+import TauCeti.QuantumGroups.QuantumInteger.Semilinear
 
 /-!
 # Lusztig's operators intertwine the braid automorphisms
@@ -142,14 +143,14 @@ theorem moduleBraidOperator_e_smul_self (m : M) :
 /-- The coefficient identity behind `moduleBraidOperator_e_smul_of_e_smul_eq_zero`. -/
 private theorem sum_top_scalar {t : K} (ht : t ≠ 0) {N l s m : ℕ} (hs : s ≤ N)
     (hm : m + N = l + s) :
-    ∑ r ∈ Finset.range (N + 1), (if r ≤ l ∧ N ≤ r + s then
+    ∑ r ∈ Finset.range (N + 1), (if r ≤ l then
       (-1 : K) ^ l * t ^ l * ((-1) ^ r * t ^ (-(r : ℤ))) *
         (quantumBinomial t (l - r + s) (l - r) * quantumBinomial t s (N - r)) else 0) =
       (-1) ^ m * t ^ (m * (s + 1)) := by
   have key := sum_neg_one_pow_mul_zpow_mul_quantumBinomial_mul_quantumBinomial_add ht s s m
   rw [ite_eq_left le_rfl, Nat.sub_self, quantumBinomial_zero_right, mul_one] at key
   have hterm (a : ℕ) (ha : a ∈ Finset.range (N + 1)) :
-      (if N - a ≤ l ∧ N ≤ N - a + s then
+      (if N - a ≤ l then
         (-1 : K) ^ l * t ^ l * ((-1) ^ (N - a) * t ^ (-((N - a : ℕ) : ℤ))) *
           (quantumBinomial t (l - (N - a) + s) (l - (N - a)) *
             quantumBinomial t s (N - (N - a))) else 0) =
@@ -157,7 +158,7 @@ private theorem sum_top_scalar {t : K} (ht : t ≠ 0) {N l s m : ℕ} (hs : s �
           quantumBinomial t s a * quantumBinomial t (a + m) s) := by
     have ha : a ≤ N := Nat.lt_succ_iff.mp (Finset.mem_range.mp ha)
     split_ifs with h
-    · obtain ⟨b, hb⟩ : ∃ b, l = N - a + b := Nat.exists_eq_add_of_le h.1
+    · obtain ⟨b, hb⟩ : ∃ b, l = N - a + b := Nat.exists_eq_add_of_le h
       have hbinom : quantumBinomial t (b + s) b = quantumBinomial t (a + m) s := by
         rw [← quantumBinomial_symm t (Nat.le_add_right b s), Nat.add_sub_cancel_left]
         congr 1
@@ -173,9 +174,7 @@ private theorem sum_top_scalar {t : K} (ht : t ≠ 0) {N l s m : ℕ} (hs : s �
       rw [show l - (N - a) = b by omega, Nat.sub_sub_self ha, hbinom]
       linear_combination (quantumBinomial t (a + m) s * quantumBinomial t s a) *
         (t ^ l * t ^ (-((N - a : ℕ) : ℤ)) * hsign + (-1) ^ (m + s) * (-1) ^ a * hpow)
-    · rcases lt_or_ge s a with h1 | h1
-      · simp [quantumBinomial_eq_zero_of_lt t h1]
-      · simp [quantumBinomial_eq_zero_of_lt t (show a + m < s by omega)]
+    · rw [quantumBinomial_eq_zero_of_lt t (show a + m < s by omega), mul_zero, mul_zero]
   rw [← Finset.sum_range_reflect]
   simp only [Nat.add_sub_cancel]
   rw [Finset.sum_congr rfl hterm, ← Finset.mul_sum,
@@ -185,26 +184,6 @@ private theorem sum_top_scalar {t : K} (ht : t ≠ 0) {N l s m : ℕ} (hs : s �
     simpa only [add_comm s m] using neg_one_pow_add_mul_neg_one_pow (α := K) s m
   rw [← hsign, ← zpow_sub_mul_pow_mul_add_one ht m s]
   ring
-
-include hM hgen in
-/-- A term of `Tᵢ(Eⱼ) Tᵢ u`, for `Eᵢ u = 0`, on a string vector `Fᵢ^(s) w`. -/
-private theorem top_term_smul {mu : X} {w : M} {N l s m r : ℕ} (hw : w ∈ weightSpace D q M mu)
-    (he : e D q i • w = 0) (hsm : D.pairing mu (D.coroot i) = s + m) (hm : m + N = l + s)
-    (hr : r ≤ N) (hl : r ≤ l) :
-    quantumDividedPower (q ^ D.symmetrizer i) (e D q i) (N - r) •
-      quantumDividedPower (q ^ D.symmetrizer i) (f D q i) (l - r) •
-        quantumDividedPower (q ^ D.symmetrizer i) (f D q i) s • w =
-      (if N ≤ r + s then quantumBinomial (q ^ D.symmetrizer i) (l - r + s) (l - r) *
-        quantumBinomial (q ^ D.symmetrizer i) s (N - r) else 0) •
-        quantumDividedPower (q ^ D.symmetrizer i) (f D q i) m • w := by
-  rw [← mul_smul (quantumDividedPower _ (f D q i) (l - r)),
-    quantumDividedPower_mul_quantumDividedPower _ (quantumFactorial_ne_zero hgen _), smul_assoc,
-    show l - r + s = m + (N - r) by omega]
-  split_ifs with h
-  · rw [smul_comm, quantumDividedPower_e_smul_quantumDividedPower_f_add_smul_of_pairing_eq i
-      (quantumFactorial_ne_zero hgen _) hw he (k := s) (by rw [hsm]; ring), smul_smul]
-  · rw [quantumDividedPower_f_smul_eq_zero_of_e_smul_eq_zero i hgen hw he
-      (hM.exists_pow_f_smul_eq_zero rfl w) (by omega), smul_zero, smul_zero, zero_smul]
 
 include hgen in
 /-- For `u ∈ M_λ` with `Eᵢ u = 0` and `l = ⟨λ, hᵢ⟩`, `Eⱼ Eᵢ^(r) Fᵢ^(l) u` is `Fᵢ^(l-r) Eⱼ u` for
@@ -242,16 +221,8 @@ private theorem moduleBraidOperator_e_smul_of_e_smul_eq_zero {j : ι} (hij : i �
   simp only [smul_assoc, mul_smul, smul_comm (quantumDividedPower _ (e D q i) _) (_ : K),
     smul_comm (e D q j) (_ : K),
     e_smul_dividedPower_smul_dividedPower_smul hgen hij hu he hl]
-  conv_lhs => rw [hws.eq_sum, map_finsuppSum]
-  have hexp (r : ℕ) : (if r ≤ l then quantumDividedPower (q ^ D.symmetrizer i) (f D q i) (l - r) •
-      e D q j • u else 0) = ∑ s ∈ ws.support, if r ≤ l then
-        quantumDividedPower (q ^ D.symmetrizer i) (f D q i) (l - r) •
-          quantumDividedPower (q ^ D.symmetrizer i) (f D q i) s • ws s else 0 := by
-    split_ifs
-    · conv_lhs => rw [hws.eq_sum]
-      rw [Finsupp.sum, Finset.smul_sum]
-    · exact Finset.sum_const_zero.symm
-  simp only [hexp, Finset.smul_sum]
+  rw [hws.eq_sum, map_finsuppSum]
+  simp only [Finsupp.sum, Finset.smul_sum, Finset.ite_sum_zero]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun s hs => ?_
   have hs := Finsupp.mem_support_iff.mp hs
@@ -266,19 +237,19 @@ private theorem moduleBraidOperator_e_smul_of_e_smul_eq_zero {j : ι} (hij : i �
     rw [D.pairing_add_nsmul_root_coroot_self, map_add, LinearMap.add_apply, hl,
       D.pairing_root_coroot] at h
     omega
-  dsimp only
   rw [moduleBraidOperator_quantumDividedPower_f_smul hM hgen (hws.mem_weightSpace s)
     (hws.e_smul_eq_zero s) hm.symm, ← sum_top_scalar hgen.ne_zero hsN hmN, Finset.sum_smul]
   refine Finset.sum_congr rfl fun r hr => ?_
   have hr : r ≤ N := Nat.lt_succ_iff.mp (Finset.mem_range.mp hr)
   by_cases hrl : r ≤ l
-  · rw [ite_eq_left hrl, top_term_smul hM hgen (hws.mem_weightSpace s) (hws.e_smul_eq_zero s)
-      hm.symm hmN hr hrl]
+  · rw [ite_eq_left hrl, ite_eq_left hrl,
+      quantumDividedPower_e_smul_quantumDividedPower_f_smul_quantumDividedPower_f_smul i (n := m)
+        (k := s) (quantumFactorial_ne_zero hgen _) (hws.mem_weightSpace s) (hws.e_smul_eq_zero s)
+        (by rw [← hm, add_comm]) (by omega)]
     simp only [smul_smul]
     congr 1
-    have hexp : (r : ℤ) * (D.cartan i j + N - 1) = -r := by rw [hNc]; ring
-    simp only [hrl, true_and, hexp]
-    split_ifs <;> ring
+    rw [show (r : ℤ) * (D.cartan i j + N - 1) = -r by rw [hNc]; ring]
+    ring
   · simp [hrl]
 
 /-- **`Tᵢ (Eⱼ m) = Tᵢ(Eⱼ) Tᵢ m`** for `j ≠ i`, where `Tᵢ(Eⱼ)` is the top raising string,
@@ -287,18 +258,15 @@ theorem moduleBraidOperator_e_smul_of_ne {j : ι} (hij : i ≠ j) (m : M) :
     moduleBraidOperator D q M i hM hgen (e D q j • m) =
       adStringE D q i j (-D.cartan i j).toNat • moduleBraidOperator D q M i hM hgen m := by
   refine moduleBraidOperator_smul_eq_of_forall_string hM hgen (fun lam u n m hu he hnm => ?_) m
-  rw [quantumDividedPower_def, smul_assoc, smul_comm (e D q j), LinearEquiv.map_smul,
-    LinearEquiv.map_smul, smul_comm (adStringE D q i j _)]
-  congr 1
-  induction n generalizing m with
-  | zero =>
-    simpa using moduleBraidOperator_e_smul_of_e_smul_eq_zero hM hgen hij hu he (l := m)
-      (by rw [hnm]; simp)
-  | succ n ih =>
-    rw [pow_succ', mul_smul, ← mul_smul (e D q j), (commute_e_f D q hij.symm).eq, mul_smul,
-      moduleBraidOperator_f_smul_self, ih (m := m + 1) (by rw [hnm]; push_cast; ring),
-      moduleBraidOperator_f_smul_self, neg_smul, neg_smul, smul_neg, ← mul_smul, ← mul_smul,
-      (commute_simpleKInv_mul_e_adStringE_top hij (quantumFactorial_ne_zero hgen _)).eq]
+  have hF := (moduleBraidOperator D q M i hM hgen).toLinearMap.map_quantumDividedPower_smul
+    (moduleBraidOperator_f_smul_self hM hgen) (q ^ D.symmetrizer i) n
+  simp only [LinearEquiv.coe_toLinearMap, RingHom.id_apply] at hF
+  -- `Fᵢ^(n)` commutes with `Eⱼ`, and its image `(-Kᵢ⁻¹Eᵢ)^(n)` with the top string
+  rw [← mul_smul, ← ((commute_e_f D q hij.symm).symm.quantumDividedPower_left _ n).eq, mul_smul, hF,
+    moduleBraidOperator_e_smul_of_e_smul_eq_zero hM hgen hij hu he (l := n + m)
+      (by rw [hnm, Nat.cast_add]), hF, ← mul_smul, ← mul_smul,
+    ((commute_simpleKInv_mul_e_adStringE_top hij
+      (quantumFactorial_ne_zero hgen _)).neg_left.quantumDividedPower_left _ n).eq]
 
 end RankOne
 

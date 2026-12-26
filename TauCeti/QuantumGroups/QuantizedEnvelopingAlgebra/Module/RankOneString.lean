@@ -47,7 +47,9 @@ integrable modules behind Lusztig's braid operators on them.
   `Eᵢm = 0`; `quantumDividedPower_e_smul_quantumDividedPower_f_smul_eq_zero`: `Eᵢ^(a) Fᵢ^(b) m = 0`
   for such a vector and `b < a`; and
   `quantumDividedPower_e_smul_quantumDividedPower_f_add_smul_of_pairing_eq`:
-  `Eᵢ^(a) Fᵢ^(b + a)` in terms of quantum binomial coefficients.
+  `Eᵢ^(a) Fᵢ^(b + a)` in terms of quantum binomial coefficients, and
+  `quantumDividedPower_e_smul_quantumDividedPower_f_smul_quantumDividedPower_f_smul` for
+  `Eᵢ^(a) Fᵢ^(b) Fᵢ^(c)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_e_smul_quantumDividedPower_f_add_smul`:
   `Eᵢ^(r) Fᵢ^(j+r) m = [⟨λ, hᵢ⟩ - j choose r]_(qᵢ) Fᵢ^(j) m` for `m ∈ M_λ` with `Eᵢm = 0`, when
   `[j+r]_(qᵢ)! ≠ 0`; `e_smul_quantumDividedPower_f_succ_smul_of_e_smul_eq_zero` is the case `r = 1`,
@@ -357,6 +359,24 @@ theorem quantumDividedPower_e_smul_quantumDividedPower_f_add_smul_of_pairing_eq
   rw [quantumDividedPower_e_smul_quantumDividedPower_f_add_smul i (Units.val_mk0 hq0) hm he hfac,
     hp, add_sub_cancel_left, signedLaurentQuantumBinomial_natCast,
     laurentEval_laurentQuantumBinomial, Units.val_pow_eq_pow_val, Units.val_mk0]
+
+/-- On a vector `m ∈ M_λ` with `Eᵢm = 0` and `⟨λ, hᵢ⟩ = n + k`, if `b + c = n + a` and
+`[b + c]ᵢ! ≠ 0`, then `Eᵢ^(a) Fᵢ^(b) Fᵢ^(c) m = [b + c choose b] [k choose a] Fᵢ^(n) m`. For `k < a`
+both sides are zero. -/
+theorem quantumDividedPower_e_smul_quantumDividedPower_f_smul_quantumDividedPower_f_smul
+    {a b c n k : ℕ} (hfac : quantumFactorial (q ^ D.symmetrizer i) (b + c) ≠ 0)
+    (hm : m ∈ weightSpace D q M lam) (he : e D q i • m = 0)
+    (hp : D.pairing lam (D.coroot i) = n + k) (hbc : b + c = n + a) :
+    quantumDividedPower (q ^ D.symmetrizer i) (e D q i) a •
+        quantumDividedPower (q ^ D.symmetrizer i) (f D q i) b •
+          quantumDividedPower (q ^ D.symmetrizer i) (f D q i) c • m =
+      (quantumBinomial (q ^ D.symmetrizer i) (b + c) b *
+          quantumBinomial (q ^ D.symmetrizer i) k a) •
+        quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n • m := by
+  rw [← mul_smul (quantumDividedPower _ (f D q i) b), quantumDividedPower_mul_quantumDividedPower _
+    hfac, smul_assoc, smul_comm, hbc,
+    quantumDividedPower_e_smul_quantumDividedPower_f_add_smul_of_pairing_eq i (hbc ▸ hfac) hm he hp,
+    smul_smul]
 
 /-- For generic `qᵢ`, a nonzero vector of weight `λ` killed by `Eᵢ` on which `Fᵢ` is nilpotent
 has nonnegative coweight `⟨λ, hᵢ⟩`. -/
