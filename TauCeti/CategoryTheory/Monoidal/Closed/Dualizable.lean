@@ -19,7 +19,8 @@ In a monoidal category there is a natural morphism `[A, X] ⊗ Y ⟶ [A, X ⊗ Y
 `A`. For `X = 𝟙_ C` it is the dual-tensor comparison `TauCeti.dualTensorIhom`, up to the left
 unitor, so its invertibility makes `[A, 𝟙_ C]` a left dual of `A`.
 
-It is an isomorphism when `A` has a left dual.
+It is an isomorphism when `A` or `Y` has a left dual; for `X = 𝟙_ C` the second case says that
+dualizable objects are nuclear.
 
 In a preadditive monoidal category, a finite decomposition `∑ i, u i ≫ v i` of an endomorphism of
 `A` through the unit gives a morphism in the opposite direction whose composites with the
@@ -30,6 +31,15 @@ comparison are induced by that endomorphism.
 * `CategoryTheory.MonoidalClosed.ihomTensorStrength`: the tensor strength `[A, X] ⊗ Y ⟶ [A, X ⊗ Y]`.
 * `CategoryTheory.MonoidalClosed.ihomTensorToTensorIhom`: the morphism
   `[A, X ⊗ Y] ⟶ [A, X] ⊗ Y` given by maps `u i : A ⟶ 𝟙_ C` and `v i : 𝟙_ C ⟶ A`.
+
+## Main results
+
+* `CategoryTheory.MonoidalClosed.isIso_ihomTensorStrength_of_exactPairing`: the strength is an
+  isomorphism when `A` has a left dual.
+* `CategoryTheory.MonoidalClosed.isIso_ihomTensorStrength_of_exactPairing_right`: it is an
+  isomorphism when `Y` has a left dual.
+* `CategoryTheory.MonoidalClosed.isIso_dualTensorIhom_app_of_exactPairing`: when `Y` has a left
+  dual, the dual-tensor comparison `[A, 𝟙_ C] ⊗ Y ⟶ [A, Y]` is an isomorphism.
 -/
 
 public section
@@ -121,6 +131,20 @@ instance isIso_ihomTensorStrength_of_hasLeftDual [HasLeftDual A] (X Y : C) :
     IsIso (ihomTensorStrength A X Y) :=
   isIso_ihomTensorStrength_of_exactPairing A (ᘁA) X Y
 
+/-- The tensor strength `[A, X] ⊗ Y ⟶ [A, X ⊗ Y]` is an isomorphism when `Y` has a left dual
+`D`. -/
+theorem isIso_ihomTensorStrength_of_exactPairing_right (D X Y : C) [ExactPairing D Y] :
+    IsIso (ihomTensorStrength A X Y) := by
+  have := MonoidalLeftAction.internalHomTensorStrength_isIso_of_exactPairing
+    (actionRightAdjunction A) (mop Y) (mop D) X
+  exact inferInstanceAs (IsIso (MonoidalLeftAction.internalHomTensorStrength
+    (actionRightAdjunction A) (mop Y) X).unmop)
+
+/-- The tensor strength `[A, X] ⊗ Y ⟶ [A, X ⊗ Y]` is an isomorphism when `Y` has a left dual. -/
+instance isIso_ihomTensorStrength_of_hasLeftDual_right (X Y : C) [HasLeftDual Y] :
+    IsIso (ihomTensorStrength A X Y) :=
+  isIso_ihomTensorStrength_of_exactPairing_right A (ᘁY) X Y
+
 /-- The tensor strength `[A, X] ⊗ Y ⟶ [A, X ⊗ Y]` is natural in the closed object. -/
 @[reassoc]
 theorem pre_app_whiskerRight_comp_ihomTensorStrength {B : C} [Closed B] (f : B ⟶ A) (X Y : C) :
@@ -159,6 +183,20 @@ theorem dualTensorIhom_app_eq_ihomTensorStrength_comp (Z : C) :
   apply uncurry_injective
   rw [TauCeti.dualTensorIhom_app, uncurry_curry, uncurry_natural_right,
     uncurry_ihomTensorStrength, Category.assoc]
+
+/-- The dual-tensor comparison `[A, 𝟙] ⊗ Y ⟶ [A, Y]` is an isomorphism when `Y` has a left dual
+`D`: dualizable objects are nuclear. -/
+theorem isIso_dualTensorIhom_app_of_exactPairing (D Y : C) [ExactPairing D Y] :
+    IsIso ((TauCeti.dualTensorIhom A).app Y) := by
+  have := isIso_ihomTensorStrength_of_exactPairing_right A D (𝟙_ C) Y
+  rw [dualTensorIhom_app_eq_ihomTensorStrength_comp]
+  infer_instance
+
+/-- The dual-tensor comparison `[A, 𝟙] ⊗ Y ⟶ [A, Y]` is an isomorphism when `Y` has a left
+dual. -/
+instance isIso_dualTensorIhom_app_of_hasLeftDual (Y : C) [HasLeftDual Y] :
+    IsIso ((TauCeti.dualTensorIhom A).app Y) :=
+  isIso_dualTensorIhom_app_of_exactPairing A (ᘁY) Y
 
 end TensorStrength
 
