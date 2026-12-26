@@ -20,7 +20,7 @@ morphism of smooth projective models. The two actions agree.
 
 * `TauCeti.Isogeny.projModelPointsEquiv_symm_comp_toProjModelHom`: the morphism of projective
   models sends the section of a point `P` to the section of its image under `φ`.
-* `TauCeti.Isogeny.mem_ker_iff_projModelSection_comp_eq_zero`: `P` lies in the kernel of `φ`
+* `TauCeti.Isogeny.mem_ker_iff_comp_toProjModelHom_eq_projModelZero`: `P` lies in the kernel of `φ`
   exactly when the morphism sends its section to the zero section.
 -/
 
@@ -39,6 +39,7 @@ variable {K : Type u} [Field K] [DecidableEq K] {W V : WeierstrassCurve K} [W.Is
 
 /-- The morphism of projective models sends the codimension-one point of a Weierstrass point
 to the codimension-one point of its image under the algebraic isogeny. -/
+@[simp]
 theorem toProjModelHom_apply_projModelDegreeOnePoint (φ : Isogeny W.toAffine V.toAffine)
     (P : W.toAffine.Point) :
     φ.toProjModelHom.hom ((W.projModelDegreeOnePoint P).val : W.projModel) =
@@ -52,10 +53,8 @@ theorem toProjModelHom_apply_projModelDegreeOnePoint (φ : Isogeny W.toAffine V.
     (V.projModelFunctionFieldEquiv : V.projModel.functionField →+* _)
   convert h using 1
   ext z
-  simp only [Valuation.comap_apply, RingHom.coe_coe, AlgHom.toRingHom_eq_coe]
-  change (W.toAffine.pointEquivDegreeOnePlace P).val.valuation
-      (W.projModelFunctionFieldEquiv (φ.toProjModelHom.hom.functionFieldAlgHom K z)) = _
-  rw [Scheme.Hom.functionFieldAlgHom_apply]
+  simp only [Valuation.comap_apply, RingHom.coe_coe, AlgHom.toRingHom_eq_coe,
+    Scheme.Hom.functionFieldAlgHom_apply]
   simpa only [RingEquiv.symm_apply_apply] using congrArg
     (fun a ↦ (W.toAffine.pointEquivDegreeOnePlace P).val.valuation a)
     (φ.projModelFunctionFieldEquiv_functionFieldMap_toProjModelHom
@@ -63,6 +62,7 @@ theorem toProjModelHom_apply_projModelDegreeOnePoint (φ : Isogeny W.toAffine V.
 
 /-- Evaluation on rational sections commutes with passing from an algebraic isogeny to its
 morphism of smooth projective Weierstrass models. -/
+@[reassoc (attr := simp)]
 theorem projModelPointsEquiv_symm_comp_toProjModelHom (φ : Isogeny W.toAffine V.toAffine)
     (P : W.toAffine.Point) :
     (W.projModelPointsEquiv.symm P).val ≫ φ.toProjModelHom.hom =
@@ -83,7 +83,7 @@ theorem projModelPointsEquiv_symm_comp_toProjModelHom (φ : Isogeny W.toAffine V
 
 /-- The algebraic kernel of an isogeny consists of the rational points whose sections are sent to
 the zero section by the morphism of projective models. -/
-theorem mem_ker_iff_projModelSection_comp_eq_zero (φ : Isogeny W.toAffine V.toAffine)
+theorem mem_ker_iff_comp_toProjModelHom_eq_projModelZero (φ : Isogeny W.toAffine V.toAffine)
     (P : W.toAffine.Point) :
     Point.equivBaseChangeSelf _ P ∈ φ.ker ↔
       (W.projModelPointsEquiv.symm P).val ≫ φ.toProjModelHom.hom = V.projModelZero := by
