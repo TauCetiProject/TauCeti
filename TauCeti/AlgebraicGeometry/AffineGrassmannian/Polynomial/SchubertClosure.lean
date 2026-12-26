@@ -399,10 +399,10 @@ instance isClosedImmersion_polynomialSchubertClosureToChart [Nontrivial R] :
 
 end Closure
 
-section BaseChange
+section WindowBaseChange
 
-variable {R : Type u} [CommRing R] {ι : Type*} [Fintype ι] {n : ℕ} (a : ι → R) {N : ℕ}
-  {ν : ι → Fin n → ℤ} (hν : ∀ i j, |ν i j| ≤ N) (R' : Type u) [CommRing R'] [Algebra R R']
+variable {R : Type*} [CommRing R] {ι : Type*} [Fintype ι] {n : ℕ} (a : ι → R) {N : ℕ}
+  {ν : ι → Fin n → ℤ} (hν : ∀ i j, |ν i j| ≤ N) (R' : Type*) [CommRing R'] [Algebra R R']
 
 private theorem map_splitPole_mul :
     (splitPole a N * splitPole a N).map (algebraMap R R') =
@@ -416,7 +416,7 @@ noncomputable def splitWindowAlgebra :
     Algebra (SplitWindowRing a N) (SplitWindowRing (algebraMap R R' ∘ a) N) :=
   AdjoinRoot.algebraOfMapEq (map_splitPole_mul a R')
 
-attribute [local instance] splitWindowAlgebra Algebra.WeilRestriction.standardComodule
+attribute [local instance] splitWindowAlgebra
 
 /-- The map `R[X] ⧸ S² → R'[X] ⧸ S²` sends the class of a polynomial to the class of its image. -/
 @[simp]
@@ -454,6 +454,16 @@ private theorem algebraMap_comp_mem_splitWindowPoint (m : Fin n → SplitWindowR
   rw [mk_mem_splitWindowPoint_iff] at hm
   exact fun j ↦ map_splitDivisor a N ν (algebraMap R R') j ▸ Polynomial.map_dvd _ (hm j)
 
+end WindowBaseChange
+
+section BaseChange
+
+variable {R : Type u} [CommRing R] {ι : Type*} [Fintype ι] {n : ℕ} (a : ι → R) {N : ℕ}
+  {ν : ι → Fin n → ℤ} (hν : ∀ i j, |ν i j| ≤ N) (R' : Type u) [CommRing R'] [Algebra R R']
+
+attribute [local instance] splitWindowAlgebra isScalarTower_splitWindowRing
+  isPushout_splitWindowRing Algebra.WeilRestriction.standardComodule
+
 /-- For an `R`-algebra `R'`, the morphism from the polynomial Schubert closure of `ν` at the images
 of the points `a` in `R'` to the polynomial Schubert closure of `ν` at the points `a`. -/
 noncomputable def polynomialSchubertClosureBaseChange :
@@ -468,8 +478,9 @@ Grassmannians of the windows. -/
 theorem polynomialSchubertClosureBaseChange_comp_ι :
     polynomialSchubertClosureBaseChange a hν R' ≫ polynomialSchubertClosureι a hν =
       polynomialSchubertClosureι (algebraMap R R' ∘ a) hν ≫
-        (Algebra.WeilRestriction.isBaseChange_compLeft R (SplitWindowRing a N) R'
-          (SplitWindowRing (algebraMap R R' ∘ a) N) n).grassmannianSchemeHom (splitRank N ν) :=
+        (Algebra.IsPushout.isBaseChange_compLeft R (SplitWindowRing a N) R'
+          (SplitWindowRing (algebraMap R R' ∘ a) N) (Fin n)).grassmannianSchemeHom
+            (splitRank N ν) :=
   Comodule.grassmannianOrbitClosureMap_comp_ι _ _
 
 /-- **The generic fibre of the polynomial Schubert closure.** The formation of the polynomial

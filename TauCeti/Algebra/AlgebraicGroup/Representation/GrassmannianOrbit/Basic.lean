@@ -76,15 +76,15 @@ theorem toSubmodule_grassmannianOrbitPoint (W : G(k, M; R)) (g : WithConv (H →
 @[simp]
 theorem grassmannianOrbitPoint_one (W : G(k, M; R)) :
     grassmannianOrbitPoint W (1 : WithConv (H →ₐ[R] A)) = W.baseChange A := by
-  rw [grassmannianOrbitPoint, map_one]
-  exact Equiv.congr_fun LinearEquiv.grassmannianCongr_refl _
+  rw [grassmannianOrbitPoint, map_one, LinearEquiv.one_eq_refl, LinearEquiv.grassmannianCongr_refl,
+    Equiv.refl_apply]
 
 /-- The translate of `W` by `g * h` is the translate by `g` of the translate by `h`. -/
 theorem grassmannianOrbitPoint_mul (W : G(k, M; R)) (g h : WithConv (H →ₐ[R] A)) :
     grassmannianOrbitPoint W (g * h) =
       (pointsAction M g).grassmannianCongr (grassmannianOrbitPoint W h) := by
-  rw [grassmannianOrbitPoint, map_mul]
-  exact Equiv.congr_fun (LinearEquiv.grassmannianCongr_trans _ _) _
+  rw [grassmannianOrbitPoint, grassmannianOrbitPoint, map_mul, LinearEquiv.mul_eq_trans,
+    LinearEquiv.grassmannianCongr_trans, Equiv.trans_apply]
 
 /-- The translate of `W` by `g` is contained in `N` exactly when `N` contains `g (1 ⊗ m)` for all
 `m ∈ W`. -/
@@ -129,7 +129,8 @@ theorem grassmannianOrbitPoint_mem_invtSubmodule {W : G(k, M; R)} (t : Hom R H M
   have h := LinearMap.congr_fun (baseChange_comp_endOfPoint t g.ofConv) (1 ⊗ₜ m)
   rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.baseChange_tmul] at h
   rw [Submodule.mem_comap, h]
-  exact (toSubmodule_grassmannianOrbitPoint_le_iff W g _).1 le_rfl _ (hW hm)
+  exact (toSubmodule_grassmannianOrbitPoint_le_iff W g _).1 le_rfl _
+    ((Module.End.mem_invtSubmodule_iff_forall_mem_of_mem _).1 hW m hm)
 
 section BaseChange
 

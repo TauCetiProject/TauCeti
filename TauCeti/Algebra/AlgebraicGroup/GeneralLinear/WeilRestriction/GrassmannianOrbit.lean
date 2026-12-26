@@ -68,7 +68,7 @@ theorem grassmannianOrbitMap_comp_grassmannianSchemeHom {k : ℕ} {W : G(k, Fin 
     (hW : ∀ m ∈ W.toSubmodule, algebraMap B B' ∘ m ∈ W'.toSubmodule) :
     Comodule.grassmannianOrbitMap
         (WeilRestriction R' B' (GeneralLinear.coordinateHopfAlgebra B' n)) W' ≫
-        (isBaseChange_compLeft R B R' B' n).grassmannianSchemeHom k =
+        (Algebra.IsPushout.isBaseChange_compLeft R B R' B' (Fin n)).grassmannianSchemeHom k =
       generalLinearBaseChange R B R' B' n ≫ Comodule.grassmannianOrbitMap
         (WeilRestriction R B (GeneralLinear.coordinateHopfAlgebra B n)) W := by
   let H' := WeilRestriction R' B' (GeneralLinear.coordinateHopfAlgebra B' n)
@@ -76,21 +76,23 @@ theorem grassmannianOrbitMap_comp_grassmannianSchemeHom {k : ℕ} {W : G(k, Fin 
   have : IsScalarTower R R' H' := .of_algebraMap_eq' rfl
   have h := specMap_comp_generalLinearBaseChange (R := R) (B := B) (.id R' H')
   rw [AlgHom.id_toRingHom, CommRingCat.ofHom_id, Spec.map_id, Category.id_comp] at h
+  have hf := Algebra.IsPushout.isBaseChange_compLeft R B R' B' (Fin n)
   rw [Comodule.grassmannianOrbitMap_eq_toSchemeHom,
     IsBaseChange.toSchemeHom_comp_grassmannianSchemeHom,
-    (isBaseChange_compLeft R B R' B' n).grassmannianEquiv_grassmannianOrbitPoint hW
+    hf.grassmannianEquiv_grassmannianOrbitPoint hW
       ((generalLinearPoints R B n H').symm (Matrix.GeneralLinearGroup.map
         (Algebra.IsPushout.cancelBaseChangeAlg R B R' B' H' : _ →+* _)
           (generalLinearPoints R' B' n H' (toConv (.id R' H'))))) _ fun m ↦ ?_]
   · -- the universal point of `Res_{B'/R'} GLₙ` is the point classified by the identity
     rw [h, Comodule.specMap_comp_grassmannianOrbitMap]
   · -- in coordinates both points act through the same matrix
-    apply (coordinatesEquiv R B n H').injective
+    apply (TensorProduct.piRightComm R H' fun _ ↦ B).injective
     ext i
-    rw [coordinatesEquiv_cancelBaseChange, coordinatesEquiv_endOfPoint, coordinatesEquiv_endOfPoint,
-      MulEquiv.apply_symm_apply,
-      ← (isBaseChange_compLeft R B R' B' n).cancelBaseChange_tmul H' (1 : H') m,
-      funext (coordinatesEquiv_cancelBaseChange (R := R) (B := B) (1 ⊗ₜ _))]
+    rw [Algebra.IsPushout.piRightComm_cancelBaseChange, piRightComm_endOfPoint,
+      piRightComm_endOfPoint, MulEquiv.apply_symm_apply, ← hf.cancelBaseChange_tmul H' (1 : H') m,
+      funext (Algebra.IsPushout.piRightComm_cancelBaseChange (R := R) (B := B) (1 ⊗ₜ _)),
+      Matrix.GeneralLinearGroup.val_map_apply]
+    -- the isomorphism of coefficient rings acts on vectors and matrices as a ring homomorphism
     exact RingHom.map_mulVec
       (Algebra.IsPushout.cancelBaseChangeAlg R B R' B' H' : B' ⊗[R'] H' →+* B ⊗[R] H') _ _ i
 
@@ -123,7 +125,7 @@ theorem schemeStableLocus_lsmul_le_ker_grassmannianOrbitClosureι (W : G(k, Fin 
   rw [Comodule.ker_grassmannianOrbitClosureι]
   have h := Comodule.schemeStableLocus_le_ker_grassmannianOrbitMap W
     (lsmulHom R (GeneralLinear.coordinateHopfAlgebra B n) (Fin n → B) b)
-  rw [lsmulHom_toLinearMap] at h
+  rw [lsmulHom_toLinearMap, Module.End.mem_invtSubmodule_iff_forall_mem_of_mem] at h
   exact h hW
 
 /-- The orbit closure of a submodule of the form `c Bⁿ` with `c : B` is the base `Spec R`, since
@@ -144,7 +146,9 @@ theorem isIso_grassmannianOrbitClosureToSpec_of_mem_iff (W : G(k, Fin n → B; R
   generalize Comodule.endOfPoint (Fin n → B) (AlgHom.id R H) (1 ⊗ₜ m) = z
   induction z using TensorProduct.inductionOn with
   | add x y hx hy => rw [map_add]; exact add_mem hx hy
-  | tmul a x => exact Submodule.tmul_mem_baseChange_of_mem a ((hW _).2 ⟨x, rfl⟩)
+  | tmul a x =>
+    rw [LinearMap.baseChange_tmul, Algebra.lsmul_coe]
+    exact Submodule.tmul_mem_baseChange_of_mem a ((hW _).2 ⟨x, rfl⟩)
 
 end OrbitClosure
 

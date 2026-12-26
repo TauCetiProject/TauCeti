@@ -9,6 +9,8 @@ public import Mathlib.LinearAlgebra.TensorProduct.Pi
 import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Parabolic.BlockWeight
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Basic
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule
+public import TauCeti.Algebra.AlgebraicGroup.Representation.GrassmannianOrbit.Basic
 public import TauCeti.AlgebraicGeometry.Grassmannian.Points
 public import TauCeti.Algebra.Category.CommAlgCat.Fppf
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
@@ -37,9 +39,11 @@ stabilizer of the span of `e₀, …, e_a`, is the Grassmannian of direct summan
 
 The isomorphism comes from the recognition criterion
 `TauCeti.CommHopfAlgCat.isIso_fppfHomogeneousQuotientHomEquiv_symm`, not from a bijection on
-points over a field. Over an `R`-algebra `A`, the orbit point `g · F_S` is the kernel of
-`v ↦ (g⁻¹ v)|_(Sᶜ)` (`TauCeti.GeneralLinear.grassmannianOrbitPoint`). Two matrices give the same
-point exactly when they differ by a point of the stabilizer
+points over a field. Over an `R`-algebra `A`, the orbit point `g · F_S`
+(`TauCeti.GeneralLinear.grassmannianOrbitPoint`) is the translate of `F_S` by `g` for the standard
+representation of `GL_N`, in the sense of `TauCeti.Comodule.grassmannianOrbitPoint`. It is the
+kernel of `v ↦ (g⁻¹ v)|_(Sᶜ)` (`TauCeti.GeneralLinear.mem_grassmannianOrbitPoint_iff`). Two
+matrices give the same point exactly when they differ by a point of the stabilizer
 (`TauCeti.GeneralLinear.grassmannianOrbitPoint_eq_iff`). The orbit map is not surjective on points:
 a point of the Grassmannian is an orbit point only when its kernel is free with a free complement.
 It is so on each standard chart, the open where the images of `#Sᶜ` standard basis vectors form a
@@ -59,6 +63,7 @@ used are those at the vectors `g e_(σ i)` with `σ i ∉ U`.
 
 Unless qualified, the declarations below are in the `TauCeti.GeneralLinear` namespace.
 
+* `coordinateSubspacePoint R S`: the coordinate subspace `F_S`, as an `R`-point of the Grassmannian.
 * `grassmannianOrbitPoint R S g`: the point `g · F_S` of the Grassmannian over `A`.
 * `grassmannianOrbitPoint_eq_iff`: `g · F_S = g' · F_S` exactly when `g⁻¹ g'` stabilizes `F_S`.
 * `map_grassmannianOrbitPoint`: naturality in the value algebra.
@@ -100,36 +105,62 @@ section OrbitPoint
 variable (R : Type u) [CommRing R] {N : ℕ} (S : Finset (Fin N)) {A B : Type v} [CommRing A]
   [Algebra R A] [CommRing B] [Algebra R B]
 
-/-- The surjection `A ⊗[R] Rᴺ ≅ Aᴺ → A^(Sᶜ)`, `v ↦ (g⁻¹ v)|_(Sᶜ)`, whose kernel is the image under
-`g` of the coordinate subspace of the vectors supported on `S`. -/
-private noncomputable def orbitQuotientMap (g : GL (Fin N) A) :
-    A ⊗[R] (Fin N → R) →ₗ[A] ({i // i ∉ S} → A) :=
-  LinearMap.funLeft A A Subtype.val ∘ₗ (↑g⁻¹ : Matrix (Fin N) (Fin N) A).mulVecLin ∘ₗ
-    (TensorProduct.piScalarRight R A A (Fin N)).toLinearMap
-
-private theorem orbitQuotientMap_surjective (g : GL (Fin N) A) :
-    Function.Surjective (orbitQuotientMap R S g) := by
-  refine (LinearMap.funLeft_surjective_of_injective A A _ Subtype.val_injective).comp
-    (Function.Surjective.comp ((fun v ↦ ⟨(↑g : Matrix (Fin N) (Fin N) A) *ᵥ v, ?_⟩ :
-      Function.Surjective (↑g⁻¹ : Matrix (Fin N) (Fin N) A).mulVecLin))
-      (TensorProduct.piScalarRight R A A (Fin N)).surjective)
-  rw [Matrix.mulVecLin_apply, Matrix.mulVec_mulVec, ← Matrix.GeneralLinearGroup.coe_mul,
-    inv_mul_cancel, Matrix.GeneralLinearGroup.coe_one, Matrix.one_mulVec]
-
-private theorem rankAtStalk_fun_compl (p : PrimeSpectrum A) :
-    rankAtStalk (R := A) ({i // i ∉ S} → A) p = Sᶜ.card := by
-  have : Nontrivial A := PrimeSpectrum.nonempty_iff_nontrivial.mp ⟨p⟩
+private theorem rankAtStalk_fun_compl (p : PrimeSpectrum R) :
+    rankAtStalk (R := R) ({i // i ∉ S} → R) p = Sᶜ.card := by
+  have : Nontrivial R := PrimeSpectrum.nonempty_iff_nontrivial.mp ⟨p⟩
   rw [rankAtStalk_eq_finrank_of_free, Pi.natCast_apply, Module.finrank_fintype_fun_eq_card,
     Fintype.card_subtype_compl, Fintype.card_coe, Finset.card_compl, Nat.cast_id]
+
+/-- The coordinate subspace `F_S ⊆ Rᴺ` of the vectors supported on `S`, as a point of the
+Grassmannian of quotients of rank `#Sᶜ` of `Rᴺ`: the kernel of the restriction to `Sᶜ`. -/
+noncomputable def coordinateSubspacePoint : G(Sᶜ.card, Fin N → R; R) :=
+  ofSurjective (LinearMap.funLeft R R (Subtype.val : {i // i ∉ S} → Fin N))
+    (LinearMap.funLeft_surjective_of_injective R R _ Subtype.val_injective)
+    (rankAtStalk_fun_compl R S)
+
+variable {R S} in
+/-- A vector lies in `F_S` exactly when it is supported on `S`. -/
+@[simp]
+theorem mem_coordinateSubspacePoint_iff (v : Fin N → R) :
+    v ∈ (coordinateSubspacePoint R S).toSubmodule ↔ ∀ i ∉ S, v i = 0 := by
+  simp [coordinateSubspacePoint, funext_iff]
+
+variable {R S} in
+/-- A vector of `A ⊗[R] Rᴺ ≅ Aᴺ` lies in the base change of `F_S` exactly when it is supported on
+`S`. -/
+theorem mem_baseChange_coordinateSubspacePoint_iff (x : A ⊗[R] (Fin N → R)) :
+    x ∈ (coordinateSubspacePoint R S).toSubmodule.baseChange A ↔
+      ∀ i ∉ S, TensorProduct.piScalarRight R A A (Fin N) x i = 0 := by
+  -- restriction to `Sᶜ` commutes with the identifications of `A ⊗[R] Rᴺ` and
+  -- `A ⊗[R] R^(Sᶜ)` with `Aᴺ` and `A^(Sᶜ)`
+  have h (i : {i // i ∉ S}) : TensorProduct.piScalarRight R A A _
+      ((LinearMap.funLeft R R (Subtype.val : {i // i ∉ S} → Fin N)).baseChange A x) i =
+        TensorProduct.piScalarRight R A A (Fin N) x i := by
+    induction x with
+    | tmul a v => simp
+    | add x y hx hy => simp only [map_add, Pi.add_apply, hx, hy]
+  rw [coordinateSubspacePoint, toSubmodule_ofSurjective,
+    ← LinearMap.ker_baseChange_of_surjective A _
+      (LinearMap.funLeft_surjective_of_injective R R _ Subtype.val_injective), LinearMap.mem_ker,
+    ← (TensorProduct.piScalarRight R A A {i // i ∉ S}).map_eq_zero_iff, funext_iff, Subtype.forall]
+  exact forall₂_congr fun i hi ↦ by rw [h, Pi.zero_apply]
 
 /-- **The orbit point `g · F_S`.** For an invertible matrix `g` over `A` and a set `S` of
 coordinates, the image under `g` of the coordinate subspace `F_S ⊆ Aᴺ` of the vectors supported on
 `S`, as a point of the Grassmannian of quotients of rank `#Sᶜ` of `A ⊗[R] Rᴺ ≅ Aᴺ`. It is the
+translate of `coordinateSubspacePoint R S` by `g` for the standard representation of `GL_N`, and the
 kernel of `v ↦ (g⁻¹ v)|_(Sᶜ)` (`mem_grassmannianOrbitPoint_iff`). -/
 noncomputable def grassmannianOrbitPoint (g : GL (Fin N) A) :
     G(Sᶜ.card, A ⊗[R] (Fin N → R); A) :=
-  ofSurjective (orbitQuotientMap R S g) (orbitQuotientMap_surjective R S g)
-    (rankAtStalk_fun_compl S)
+  letI := standardComodule R N
+  Comodule.grassmannianOrbitPoint (coordinateSubspacePoint R S) ((pointsMulEquiv N).symm g)
+
+/-- The orbit point `g · F_S` is the translate of `F_S` by `g` for the standard representation. -/
+theorem grassmannianOrbitPoint_def (g : GL (Fin N) A) :
+    letI := standardComodule R N
+    grassmannianOrbitPoint R S g =
+      Comodule.grassmannianOrbitPoint (coordinateSubspacePoint R S) ((pointsMulEquiv N).symm g) :=
+  (rfl)
 
 variable {R S}
 
@@ -138,7 +169,22 @@ theorem mem_grassmannianOrbitPoint_iff (g : GL (Fin N) A) (x : A ⊗[R] (Fin N �
     x ∈ (grassmannianOrbitPoint R S g).toSubmodule ↔
       ∀ i ∉ S, ((↑g⁻¹ : Matrix (Fin N) (Fin N) A) *ᵥ
         TensorProduct.piScalarRight R A A (Fin N) x) i = 0 := by
-  simp [grassmannianOrbitPoint, orbitQuotientMap, funext_iff]
+  let := standardComodule R N
+  let e := TensorProduct.piScalarRight R A A (Fin N)
+  -- in coordinates, the point of `GL_N` given by `g` acts through `g`
+  have hg (y : A ⊗[R] (Fin N → R)) :
+      e (Comodule.endOfPoint (Fin N → R) ((pointsMulEquiv N).symm g).ofConv y) =
+        (↑g : Matrix (Fin N) (Fin N) A) *ᵥ e y := by
+    have h := LinearMap.congr_fun (piScalarRight_comp_endOfPoint R N ((pointsMulEquiv N).symm g)) y
+    rwa [← pointsMulEquiv_apply, MulEquiv.apply_symm_apply, LinearMap.comp_apply,
+      LinearMap.comp_apply, Matrix.GeneralLinearGroup.toLin_apply, Matrix.mulVecLin_apply] at h
+  rw [grassmannianOrbitPoint, Comodule.toSubmodule_grassmannianOrbitPoint, Submodule.mem_map]
+  refine ⟨?_, fun hx ↦ ⟨e.symm ((↑g⁻¹ : Matrix (Fin N) (Fin N) A) *ᵥ e x), ?_, e.injective ?_⟩⟩
+  · rintro ⟨y, hy, rfl⟩
+    rw [hg, GeneralLinearGroup.inv_mulVec_mulVec]
+    exact (mem_baseChange_coordinateSubspacePoint_iff y).1 hy
+  · rwa [mem_baseChange_coordinateSubspacePoint_iff, LinearEquiv.apply_symm_apply]
+  · rw [hg, LinearEquiv.apply_symm_apply, GeneralLinearGroup.mulVec_inv_mulVec]
 
 /-- The vector `g eⱼ` lies in `g · F_S` for `j ∈ S`. -/
 theorem piScalarRight_symm_mulVec_single_mem_grassmannianOrbitPoint (g : GL (Fin N) A) {j : Fin N}
@@ -183,21 +229,9 @@ theorem grassmannianOrbitPoint_eq_iff (g g' : GL (Fin N) A) :
 theorem map_grassmannianOrbitPoint (f : A →ₐ[R] B) (g : GL (Fin N) A) :
     map f (grassmannianOrbitPoint R S g) =
       grassmannianOrbitPoint R S (Matrix.GeneralLinearGroup.map (f : A →+* B) g) := by
-  refine Grassmannian.eq_of_le ?_
-  rw [map_toSubmodule_eq_span, Submodule.span_le]
-  rintro _ ⟨x, hx, rfl⟩
-  rw [SetLike.mem_coe, mem_grassmannianOrbitPoint_iff] at hx ⊢
-  intro i hi
-  have hg : (↑(GeneralLinearGroup.map (f : A →+* B) g)⁻¹ : Matrix (Fin N) (Fin N) B) =
-      (↑g⁻¹ : Matrix (Fin N) (Fin N) A).map f := by
-    rw [← map_inv]
-    ext i j
-    exact GeneralLinearGroup.map_apply _ _ _ _
-  have h := RingHom.map_mulVec (f : A →+* B) (↑g⁻¹ : Matrix (Fin N) (Fin N) A)
-    (TensorProduct.piScalarRight R A A (Fin N) x) i
-  rw [hx i hi, map_zero] at h
-  rw [TensorProduct.piScalarRight_rTensor A, hg]
-  exact h.symm
+  let := standardComodule R N
+  rw [grassmannianOrbitPoint, grassmannianOrbitPoint, Comodule.map_grassmannianOrbitPoint,
+    mapValue_pointsMulEquiv_symm_apply]
 
 /-- **Orbit points are monotone in the coordinate set.** For `S ⊆ T`, `g · F_S ⊆ g · F_T`. -/
 theorem grassmannianOrbitPoint_mono {T : Finset (Fin N)} (hST : S ⊆ T) (g : GL (Fin N) A) :

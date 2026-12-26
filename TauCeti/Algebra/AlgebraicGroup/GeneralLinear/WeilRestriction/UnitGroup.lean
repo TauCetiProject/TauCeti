@@ -69,9 +69,10 @@ private theorem coe_generalLinearPoints_unitPoints {T : Type*} [CommRing T] [Alg
     (f : WeilRestriction A B (GeneralLinear.coordinateHopfAlgebra B n) →ₐ[A] T) :
     (generalLinearPoints A B n T (toConv f) : Matrix (Fin n) (Fin n) (B ⊗[A] T)) =
       matrixCoeffTensorAlgEquiv A T (Fin n) B (UnitGroup.pointsEquiv b T (unitPoints b T f)) := by
-  rw [unitPoints, Equiv.trans_apply, Equiv.trans_apply, Equiv.trans_apply, Equiv.apply_symm_apply]
-  exact (congrArg Units.val ((Units.mapEquiv
-    (matrixCoeffTensorAlgEquiv A T (Fin n) B).toMulEquiv).apply_symm_apply _)).symm
+  rw [unitPoints, Equiv.trans_apply, Equiv.trans_apply, Equiv.trans_apply, Equiv.apply_symm_apply,
+    MulEquiv.toEquiv_eq_coe, MulEquiv.toEquiv_eq_coe, EquivLike.coe_coe, EquivLike.coe_coe,
+    Units.mapEquiv_symm, Units.coe_mapEquiv]
+  exact ((matrixCoeffTensorAlgEquiv A T (Fin n) B).apply_symm_apply _).symm
 
 private theorem unitPoints_comp {T T' : Type*} [CommRing T] [Algebra A T] [CommRing T']
     [Algebra A T'] (g : T →ₐ[A] T')
