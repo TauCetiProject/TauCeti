@@ -136,6 +136,7 @@ theorem restrictCrossedCocycle_map {R S : CommAlgCat.{a} k} (a : R ⟶ S) (f : �
   exact c.comap_map f _ _
 
 /-- Restriction of crossed cocycles commutes with gauge transformations. -/
+@[simp]
 theorem restrictCrossedCocycle_smul {R : CommAlgCat.{a} k} (f : Δ →* Δ') (h : η'.comp f = η)
     (g : N.obj R) (c : CrossedCocycle ((φ R).comp η')) :
     restrictCrossedCocycle N φ f h (g • c) = g • restrictCrossedCocycle N φ f h c := by
