@@ -209,7 +209,7 @@ theorem isBasic_of_isCocomm [Coalgebra.IsCocomm k H] (x : AlgebraicH1 S H) : x.I
   exact isBasic_mk_iff.mpr (HopfAlgebra.isCentralPoint_of_isCocomm (R := L) (H := L ⊗[k] H) _)
 
 /-- A class with trivial Newton point is basic. -/
-theorem isBasic_of_newtonPoint_eq_mk_trivialCocharacter {x : AlgebraicH1 S H}
+theorem isBasic_of_newtonPoint_eq_quotientMk_trivialCocharacter {x : AlgebraicH1 S H}
     (hx : x.newtonPoint = Quotient.mk _ (trivialCocharacter L (L ⊗[k] H))) : x.IsBasic := by
   obtain ⟨b, rfl⟩ := mk_surjective x
   rw [newtonPoint_mk, quotientMk_eq_quotientMk_trivialCocharacter_iff] at hx
@@ -220,7 +220,7 @@ variable (S H) in
 /-- The base point is basic. -/
 @[simp]
 theorem isBasic_one : (1 : AlgebraicH1 S H).IsBasic :=
-  isBasic_of_newtonPoint_eq_mk_trivialCocharacter newtonPoint_one
+  isBasic_of_newtonPoint_eq_quotientMk_trivialCocharacter newtonPoint_one
 
 end Basic
 
@@ -265,7 +265,7 @@ theorem newtonPoint_ofNonabelianH1 (x : NonabelianH1 (L ≃ₐ[k] L) (GaloisPoin
 @[simp]
 theorem isBasic_ofNonabelianH1 (x : NonabelianH1 (L ≃ₐ[k] L) (GaloisPoints k H L)) :
     (ofNonabelianH1 x : AlgebraicH1 S H).IsBasic :=
-  isBasic_of_newtonPoint_eq_mk_trivialCocharacter (newtonPoint_ofNonabelianH1 x)
+  isBasic_of_newtonPoint_eq_quotientMk_trivialCocharacter (newtonPoint_ofNonabelianH1 x)
 
 variable (S H) in
 /-- **Galois cohomology embeds in the classes of algebraic 1-cocycles.** -/
