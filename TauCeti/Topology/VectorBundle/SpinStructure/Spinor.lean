@@ -152,7 +152,7 @@ pullback, as for a product `S¹ × Y` with a `Spinᶜ` structure pulled back fro
   model Clifford module (`TauCeti.SpinCStructure.halfSpinorFrame`), `c(v)` is model Clifford
   multiplication by `κ_p v`.
 * `TauCeti.SpinCStructure.fundamentalLinearMap_determinantModel_apply`: the infinitesimal action of
-  `Spinᶜ(4)` on the determinant model.
+  `Spinᶜ(n)` on the determinant model.
 * `TauCeti.SpinCStructure.trace_fundamentalEnd_halfSpinModel`: the trace of the infinitesimal
   action of `Spinᶜ(4)` on the half-spinors.
 * `TauCeti.SpinCStructure.exteriorPowerHalfSpinorEquiv_ιMulti`: the isomorphism `⋀² W^ε_x ≃ L_x`
@@ -911,11 +911,21 @@ local notation "IC" => ModelWithCorners.prod 𝓘(ℝ, realSpinLieModel 4) (𝓡
 local notation "detWeight" => ContinuousMonoidHom.groupLieAlgebraWeight IC
   (spinCGroup.detContinuousMonoidHom (realCliffordForm 4 0) hpos)
 
-/-- **The infinitesimal action on the determinant model**: `ξ` acts by multiplication by `i` times
-the real weight `Im (ι_* (d det ξ))` of the determinant character. -/
-theorem fundamentalLinearMap_determinantModel_apply (ξ : GroupLieAlgebra IC SpinC)
-    (z : DeterminantModel 4) :
-    fundamentalLinearMap IC SpinC (DeterminantModel 4) ξ z = detWeight ξ • Complex.I • z :=
+/-- **The infinitesimal action on the determinant model**: `ξ` in the Lie algebra of `Spinᶜ(n)` acts
+by multiplication by `i` times the real weight `Im (ι_* (d det ξ))` of the determinant character. -/
+theorem fundamentalLinearMap_determinantModel_apply {n : ℕ} [NeZero n]
+    (ξ : GroupLieAlgebra (ModelWithCorners.prod 𝓘(ℝ, realSpinLieModel n) (𝓡 1))
+      (spinCGroup (realCliffordForm n 0)
+        (QuadraticMap.Nondegenerate.ne_zero (nondegenerate_realCliffordForm n 0))))
+    (z : DeterminantModel n) :
+    fundamentalLinearMap (ModelWithCorners.prod 𝓘(ℝ, realSpinLieModel n) (𝓡 1))
+        (spinCGroup (realCliffordForm n 0)
+          (QuadraticMap.Nondegenerate.ne_zero (nondegenerate_realCliffordForm n 0)))
+        (DeterminantModel n) ξ z =
+      (spinCGroup.detContinuousMonoidHom (realCliffordForm n 0)
+        (QuadraticMap.Nondegenerate.ne_zero
+          (nondegenerate_realCliffordForm n 0))).groupLieAlgebraWeight
+        (ModelWithCorners.prod 𝓘(ℝ, realSpinLieModel n) (𝓡 1)) ξ • Complex.I • z :=
   ContinuousMonoidHom.fundamentalLinearMap_apply_eq_groupLieAlgebraWeight_smul _
     (fun g w ↦ by
       rw [DeterminantModel.smul_eq_det_smul, spinCGroup.detContinuousMonoidHom_apply]) ξ z
