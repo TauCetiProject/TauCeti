@@ -37,28 +37,6 @@ namespace TauCeti
 
 open Finset Function
 
-/-- The restarted height at time `t` after a cut at `i` uses only the offspring numbers
-strictly before `i + t`. -/
-theorem dependsOn_restartedForestHeight (i t : ℕ) :
-    DependsOn (fun x ↦ restartedForestHeight x i t) (Set.Iio (i + t)) := by
-  intro x y h
-  simp only [restartedForestHeight_eq]
-  exact dependsOn_forestHeight t fun j hj ↦ h (i + j) (by simpa using hj)
-
-/-- The restarted height rises by at most one generation per step. -/
-theorem restartedForestHeight_succ_le (x : ℕ → ℕ) (i t : ℕ) :
-    restartedForestHeight x i (t + 1) ≤ restartedForestHeight x i t + 1 := by
-  simpa only [restartedForestHeight_eq] using forestHeight_succ_le _ t
-
-/-- After a cut at `i`, the height at `i + t` exceeds the height at any intermediate time
-by at most the restarted height. -/
-theorem forestHeight_le_add_restartedForestHeight (x : ℕ → ℕ) {i k t : ℕ} (hik : i ≤ k)
-    (hkt : k ≤ i + t) :
-    forestHeight x (i + t) ≤ forestHeight x k + restartedForestHeight x i t := by
-  rw [restartedForestHeight_def]
-  have := inf'_le (forestHeight x) (mem_Icc.mpr ⟨hik, hkt⟩)
-  omega
-
 /-- The rise times of the forest height above threshold `m`: `forestRiseTime m x 0 = 0`, and
 `forestRiseTime m x (j + 1)` is the first time `k ≥ σⱼ` at which the height exceeds `m` plus
 its minimum over `[σⱼ, k]`, where `σⱼ = forestRiseTime m x j`. It is `⊤` when there is no such

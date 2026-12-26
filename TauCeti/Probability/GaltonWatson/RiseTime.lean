@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Combinatorics.Tree.Plane.RiseTime
 public import TauCeti.Probability.GaltonWatson.Regeneration
-import TauCeti.MeasureTheory.Constructions.Cylinder.Events
 
 /-!
 # Regeneration at the rise times of the forest height
@@ -32,13 +31,6 @@ open MeasureTheory ProbabilityTheory Set Function
 namespace TauCeti
 
 open Probability
-
-/-- The restarted height at time `t` after a cut at `i` is known from the walk history at
-time `i + t`. -/
-theorem measurable_restartedForestHeight (i t : ℕ) :
-    Measurable[forestWalkFiltration (i + t)] fun x ↦ restartedForestHeight x i t := by
-  rw [forestWalkFiltration_apply, drawFiltration_apply]
-  exact (dependsOn_restartedForestHeight i t).measurable_cylinderEvents (finite_Iio _)
 
 /-- The rise times of the height process are stopping times of the Łukasiewicz walk. -/
 theorem isStoppingTime_forestRiseTime (m j : ℕ) :
@@ -112,7 +104,7 @@ theorem measure_inter_forestRiseTime_succ_lt_add {m j : ℕ} {A : Set (ℕ → �
   exact forestRiseTime_one_lt_iff.symm
 
 /-- **The regeneration bound for successive rises.** The probability that the rise time
-`σⱼ` comes before `T` and is followed by the next one within `d` steps factors as
+`σⱼ` comes before `T` and is followed by the next one fewer than `d` steps later factors as
 `P(σⱼ < T) P(σ₁ < d)`. -/
 theorem measure_forestRiseTime_lt_and_succ_lt_add (m j T d : ℕ) :
     Measure.infinitePi (fun _ ↦ ν)
@@ -128,8 +120,8 @@ theorem measure_forestRiseTime_lt_and_succ_lt_add (m j T d : ℕ) :
     inter_eq_left.mpr fun _ hx ↦ ne_top_of_lt hx
   rw [ofPred_and, measure_inter_forestRiseTime_succ_lt_add hT, hfin]
 
-/-- The probability that a rise time before `T` is followed by the next one within `d` steps
-is at most the probability that the first rise time is below `d`. -/
+/-- The probability that a rise time before `T` is followed by the next one fewer than `d`
+steps later is at most the probability that the first rise time is below `d`. -/
 theorem measure_forestRiseTime_lt_and_succ_lt_add_le (m j T d : ℕ) :
     Measure.infinitePi (fun _ ↦ ν)
         {x | forestRiseTime m x j < T ∧ forestRiseTime m x (j + 1) < forestRiseTime m x j + d} ≤
