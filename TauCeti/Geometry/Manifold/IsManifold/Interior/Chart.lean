@@ -38,7 +38,9 @@ when the model `I` itself has a boundary.
   `I.interiorChart`, is a chart of the `C^n` maximal atlas.
 * `OpenPartialHomeomorph.trans_interiorChart_trans_trans_interiorChart_symm_mem_maximalAtlas`: a
   chart of the maximal atlas read in `E`, followed by a chart of the maximal atlas of `E` and by the
-  inverse of `I.interiorChart`, is a chart of the `C^n` maximal atlas.
+  inverse of `I.interiorChart`, is a chart of the `C^n` maximal atlas; for a boundaryless model its
+  extension along `I` is the extension of the first chart followed by the second
+  (`OpenPartialHomeomorph.extend_trans_interiorChart_trans_trans_interiorChart_symm_apply`).
 * `OpenPartialHomeomorph.transHomeomorph_toHomeomorph_symm_mem_maximalAtlas`: for a boundaryless
   model, an open partial homeomorphism from a manifold to `E` that is `C^n` with `C^n` inverse,
   read in `H` through `I.toHomeomorph.symm`, is a chart of the `C^n` maximal atlas; extending it
@@ -195,6 +197,18 @@ theorem extend_transHomeomorph_toHomeomorph_symm (φ : OpenPartialHomeomorph M E
   · intro v
     simp [hI]
   · simp
+
+omit [ChartedSpace H M] in
+/-- For a boundaryless model, extending the chart
+`((e.trans I.interiorChart).trans σ).trans I.interiorChart.symm` along `I` gives the extension of
+`e` followed by `σ`. -/
+theorem extend_trans_interiorChart_trans_trans_interiorChart_symm_apply
+    (e : OpenPartialHomeomorph M H) (σ : OpenPartialHomeomorph E E) (y : M) :
+    (((e.trans I.interiorChart).trans σ).trans I.interiorChart.symm).extend I y =
+      σ (e.extend I y) := by
+  simp only [extend_coe, coe_trans, ModelWithCorners.interiorChart_coe,
+    ModelWithCorners.interiorChart_coe_symm, Function.comp_apply]
+  exact I.right_inv (I.range_eq_univ ▸ mem_univ _)
 
 /-- A vector-space-valued chart of a manifold with boundaryless model, `C^n` with `C^n` inverse,
 read in the model space `H`, is a chart of the `C^n` maximal atlas. -/

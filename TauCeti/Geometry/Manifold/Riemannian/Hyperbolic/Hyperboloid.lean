@@ -114,7 +114,7 @@ def hyperboloidGraphMetric (k : ℕ∞ω := ∞) :
     ContMDiffRiemannianMetric 𝓘(ℝ, E) k E (fun x : E ↦ TangentSpace 𝓘(ℝ, E) x) :=
   let b : BilinearSection 𝓘(ℝ, E) E (fun x : E ↦ TangentSpace 𝓘(ℝ, E) x) ℝ k :=
     ⟨hyperboloidGraphForm E,
-      contMDiff_section_model_space_iff.mpr (contDiff_hyperboloidGraphForm E k)⟩
+      contMDiff_section_model_space_iff.mpr (contDiff_hyperboloidGraphForm E k).contMDiff⟩
   .ofPositiveDefiniteSection b ((mem_positiveDefiniteBilinearSections b).mpr
     ⟨(mem_symmetricBilinearSections b).mpr hyperboloidGraphForm_comm,
       fun x _ hv ↦ hyperboloidGraphForm_self_pos x hv⟩)
