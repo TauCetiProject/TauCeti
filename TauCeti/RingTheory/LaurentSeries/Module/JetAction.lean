@@ -173,9 +173,14 @@ theorem latticeQuotientRescale_mul (u v : Rˣ) {a b : ℤ} (x : latticeQuotient 
 /-! ### Expansion -/
 
 /-- Expansion `X ↦ Xᵈ` on scalar Laurent series, read in the Hahn module. -/
-def _root_.HahnModule.expandHahn (d : ℕ+) : HahnModule ℤ R R →ₗ[R] HahnModule ℤ R R :=
-  (ofLinearEquiv R).toLinearMap ∘ₗ (_root_.LaurentSeries.expand R d).toLinearMap ∘ₗ
-    (ofLinearEquiv R).symm.toLinearMap
+def _root_.HahnModule.expandHahn (d : ℕ+) : HahnModule ℤ R R →ₗ[R] HahnModule ℤ R R where
+  toFun f := of R (_root_.LaurentSeries.expand R d ((of R).symm f))
+  map_add' f g := by simp only [of_symm_add, map_add, of_add]
+  map_smul' r f := by
+    change of R (_root_.LaurentSeries.expand R d (r • (of R).symm f)) = _
+    rw [← HahnSeries.C_mul_eq_smul, map_mul, HahnSeries.C_apply,
+      _root_.LaurentSeries.expand_single, mul_zero, ← HahnSeries.C_apply, HahnSeries.C_mul_eq_smul]
+    rfl
 
 theorem _root_.HahnModule.of_symm_expandHahn (d : ℕ+) (f : HahnModule ℤ R R) :
     (of R).symm (expandHahn d f) = _root_.LaurentSeries.expand R d ((of R).symm f) := by
