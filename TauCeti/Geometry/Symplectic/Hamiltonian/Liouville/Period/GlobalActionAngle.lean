@@ -200,8 +200,8 @@ theorem apply_fiberAction_of_actionAngle (b : B) (c : ι → ℝ) {α : F →L[�
   -- On `M`, the function `g ∘ π` is the function `L ∘ I` of the actions read through `Φ`.
   have hcomp : (L ∘ a) ∘ π = (L ∘ torusActions p) ∘ Φ :=
     congrArg (L ∘ ·) (torusActions_comp_eq_of_actionAngle p hΦa).symm
-  have hX := h.isCompleteVectorField_hamiltonianVectorField_comp h.isProperMap hg
-  rw [h.coe_fiberAction_eq_flowOf hσc b hg hgα x]
+  have hX := h.isCompleteVectorField_hamiltonianVectorField_comp hg
+  rw [h.coe_fiberAction_eq_flowOf hσc b hgα x]
   rw [hcomp] at hX ⊢
   have hω := (isSymplectic_symplecticForm (I := ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
     (M := ι → AddCircle p)).isNondegenerate
