@@ -79,8 +79,9 @@ theorem exists_map_genericTuple_eq {R : CommAlgCat.{a} k} {s : ι → Q}
       (points (pointsFunctor (H := H)) φ hφ).map f ∘ genericTuple φ hφ s = x := by
   have := Fintype.ofFinite ι
   refine ⟨CommAlgCat.ofHom ((tupleEval fun i ↦ (x i).left).comp
-    (Shrink.algEquiv k _).toAlgHom), funext fun i ↦ SemidirectProduct.ext ?_
-      ((points_map_right _ _ _ _ _).trans ((genericTuple_right s i).trans (hx i).symm))⟩
+    (Shrink.algEquiv k _).toAlgHom), funext fun i ↦ SemidirectProduct.ext ?_ ?_⟩
+  swap
+  · exact (points_map_right _ _ _ _ _).trans ((genericTuple_right s i).trans (hx i).symm)
   refine (points_map_left _ _ _ _ _).trans <|
     (HopfAlgebra.pointsFunctor_map_eq_mapValue _ _).trans <|
       (AlgHom.mapValue_mapValue _ _ _).trans ?_
