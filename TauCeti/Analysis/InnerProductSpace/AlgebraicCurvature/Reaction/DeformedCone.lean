@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Cone
 public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Reaction.Discrepancy
 public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Reaction.ODE
+import TauCeti.Analysis.Calculus.TangentCone.Convex
 
 /-!
 # Böhm–Wilking deformations of invariant cones
@@ -33,7 +34,7 @@ discrepancy, it suffices that `Q(r) + 2 D_(a,b)(r)` is a positive tangent vector
 `r ∈ C`. Here `Q(r)` is tangent because `C` is invariant, and `D_(a,b)(r)` lies in `C`, because it
 is a nonnegative combination of plane curvature tensors
 (`TauCeti.FourTensor.exists_boehmWilkingDiscrepancy_eq_sum_planeCurvature`); adding an element of
-a convex cone preserves positive tangency (`Convex.add_sub_mem_posTangentConeAt`).
+a convex cone preserves positive tangency (`Convex.add_mem_posTangentConeAt`).
 
 ## Main statements
 
@@ -148,7 +149,8 @@ theorem isReactionInvariant_image_boehmWilkingDeformation
     ⟨_, C.add_mem hρC (C.smul_mem hD zero_le_two), rfl⟩
   have hQ := (isReactionInvariant_iff_forall_mem_posTangentConeAt hSconv hScl).mp hCinv ρ.val
     ⟨ρ, hρC, rfl⟩
-  have := hSconv.add_sub_mem_posTangentConeAt ⟨ρ, hρC, rfl⟩ hy hQ
+  have := hSconv.add_mem_posTangentConeAt hQ
+    (sub_mem_posTangentConeAt_of_segment_subset (hSconv.segment_subset ⟨ρ, hρC, rfl⟩ hy))
   rw [add_sub_cancel_left, ← boehmWilkingDeformationEquiv_symm_reactionTensor ha hb0,
     ← boehmWilkingDeformationEquiv_apply ha hb0] at this
   rw [← e.apply_symm_apply (reactionTensor _)]

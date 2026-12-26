@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.MvPolynomial.Symmetric.Coinvariant.Basic
 public import Mathlib.RingTheory.SimpleModule.Basic
 import TauCeti.Algebra.Algebra.Subalgebra.LinearMap
 import TauCeti.Algebra.Algebra.Tower
+import TauCeti.RingTheory.SimpleModule.Basic
 
 /-!
 # The nilHecke action on polynomial coinvariants
@@ -58,7 +59,7 @@ noncomputable section
 
 namespace TauCeti.NilHeckeAlgebra
 
-open MvPolynomial Module PolynomialCoinvariant
+open MvPolynomial _root_.Module PolynomialCoinvariant
 
 variable {R : Type*} [CommRing R] {n : ℕ}
 
@@ -222,15 +223,8 @@ theorem coinvariant_lsmul_surjective (n : ℕ) :
 coinvariants through all of their linear endomorphisms, so the only invariant subspaces are
 zero and everything. -/
 instance instIsSimpleModulePolynomialCoinvariant {K : Type*} [Field K] :
-    IsSimpleModule (NilHeckeAlgebra K n) (PolynomialCoinvariant K (Fin n)) := by
-  have : RingHomSurjective (coinvariantRepresentation K n).toRingHom :=
-    ⟨coinvariantRepresentation_surjective⟩
-  let l : PolynomialCoinvariant K (Fin n) →ₛₗ[(coinvariantRepresentation K n).toRingHom]
-      PolynomialCoinvariant K (Fin n) :=
-    { toFun := id
-      map_add' := fun _ _ ↦ rfl
-      map_smul' := fun a q ↦ by simp [Module.End.smul_def] }
-  exact (l.isSimpleModule_iff_of_bijective Function.bijective_id).2 inferInstance
+    IsSimpleModule (NilHeckeAlgebra K n) (PolynomialCoinvariant K (Fin n)) :=
+  IsSimpleModule.of_lsmul_surjective (coinvariant_lsmul_surjective n)
 
 /-! ### Maps out of the polynomial and coinvariant modules -/
 

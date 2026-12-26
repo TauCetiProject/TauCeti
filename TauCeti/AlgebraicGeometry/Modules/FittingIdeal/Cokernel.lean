@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.FittingIdeal.Basic
 public import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Basic
+public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Cokernels
 
 /-!
 # Fitting ideal sheaves of cokernels

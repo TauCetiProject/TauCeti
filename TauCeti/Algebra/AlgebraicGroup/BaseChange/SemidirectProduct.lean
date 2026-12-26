@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Action
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.PointConjugation
 public import TauCeti.Algebra.Bialgebra.BaseChange
 public import TauCeti.GroupTheory.SemidirectProduct
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Basic
 
 /-!
 # Algebraic conjugation in a semidirect product after base change
@@ -95,11 +96,8 @@ theorem semidirectConjugationBialgEquiv_toBialgHom :
         ((ρ (η g.right))⁻¹).asIso.hom.hom).comp
         (TauCeti.HopfAlgebra.pointConjugationBialgEquiv
           (AlgHom.baseChangePointsMulEquiv (K := K) g.left)).toBialgHom := by
-  -- The group and the base ring may live in different universes here.
-  have he (e : H ≅ H) : (_root_.CommHopfAlgCat.ofIso e).toBialgHom = e.hom.hom :=
-    DFunLike.ext _ _ (_root_.CommHopfAlgCat.ofIso_apply e)
   rw [semidirectConjugationBialgEquiv, BialgEquiv.trans_toBialgHom,
-    BialgEquiv.toBialgHom_baseChange, he]
+    BialgEquiv.toBialgHom_baseChange, coe_ofIso]
 
 /-- The same coordinate automorphism over `K` induces conjugation by the image of `g`
 on points over every `K`-algebra `R`. -/

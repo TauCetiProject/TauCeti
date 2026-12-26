@@ -120,6 +120,16 @@ theorem WeaklyAdmissible.bijective_blockEliminationPivot_twisted_fingerMove
   exact bijective_blockEliminationPivot_twistedHatDifferential (H.fingerMoveTipEquiv hP 1 0)
     (fun g => ⟨_, hW.hatDomains_fingerMoveTipEquiv χ e g⟩) (hs _)
 
+/-- When `R` contains a basepoint, the twisted coefficients from the generators using the second new
+point to the old generators vanish. -/
+private theorem twistedHatCoefficient_fingerMoveGenerator_eq_zero (χ : Region → ℤ) (e : ℤ)
+    (hR : H.alphaLeft P.alphaStart ∈ Set.range H.basepoint) {g : (H.fingerMove hP).Generator}
+    (hg : g ∈ H.fingerMoveTipGenerators hP 1) (y : H.Generator) :
+    (H.fingerMove hP).twistedHatCoefficient r' (H.fingerMoveEuler P χ e) g
+      (H.fingerMoveGenerator hP y) = 0 :=
+  twistedHatCoefficient_eq_zero_of_hatDomains_eq_empty
+    (hatDomains_fingerMoveGenerator_eq_empty_of_mem_fingerMoveTipGenerators hR _ hg y)
+
 /-- **Cancelling the new generators of a finger move out of a basepoint region leaves the twisted
 hat complex of the original diagram.** The original diagram is weakly admissible, and the reference
 domains of the new diagram at the old generators are the transports of the old ones. -/
@@ -133,10 +143,9 @@ theorem WeaklyAdmissible.isTwistedCancellation_fingerMove (hW : H.WeaklyAdmissib
   compl_union_eq_range := by
     rw [fingerMoveDomainTransport_generator, compl_union_fingerMoveTipGenerators]
   bijective_pivot := hW.bijective_blockEliminationPivot_twisted_fingerMove hP χ e
-  coefficient_eq_zero hg y := by
+  coefficient_eq_zero_or_coefficient_eq_zero := .inl fun _ hg y => by
     rw [fingerMoveDomainTransport_generator]
-    exact twistedHatCoefficient_eq_zero_of_hatDomains_eq_empty
-      (hatDomains_fingerMoveGenerator_eq_empty_of_mem_fingerMoveTipGenerators hR _ hg y)
+    exact twistedHatCoefficient_fingerMoveGenerator_eq_zero hP χ e hR hg y
   coefficient_generator x y := by
     rw [fingerMoveDomainTransport_generator]
     exact twistedHatCoefficient_fingerMove_of_mem_range_basepoint hP hr e hR x y
@@ -173,6 +182,8 @@ theorem WeaklyAdmissible.fingerMoveTwistedHomologyEquiv_mk_eq_mk
     hW.fingerMoveTwistedHomologyEquiv hP hr χ e hR hd' (Submodule.Quotient.mk c) =
       Submodule.Quotient.mk z :=
   (hW.isTwistedCancellation_fingerMove hP hr χ e hR).twistedHomologyEquiv_mk_eq_mk hd'
+    (by simpa only [fingerMoveDomainTransport_generator] using
+      fun _ => twistedHatCoefficient_fingerMoveGenerator_eq_zero hP χ e hR)
     (by simpa only [fingerMoveDomainTransport_generator] using hcz)
 
 end Right
@@ -195,29 +206,28 @@ theorem WeaklyAdmissible.bijective_blockEliminationPivot_twisted_leftFingerMove
         (H.leftFingerMoveGeneratorEquiv hP '' H.reverseBeta.fingerMoveTipGenerators hP 0)) := by
   have hW' := (weaklyAdmissible_reverseBeta H).mpr hW
   obtain ⟨s, _, hs⟩ := hW'.exists_isStrictOrder_fingerMoveTipGenerators hP
-  let φ (k : Fin 2) := (H.leftFingerMoveGeneratorEquiv hP).image
-    (H.reverseBeta.fingerMoveTipGenerators hP k)
-  have : IsStrictOrder _ ((φ 1).symm ⁻¹'o s) :=
-    (RelIso.preimage (φ 1).symm s).toRelEmbedding.isStrictOrder
-  let J := ((φ 1).symm.trans (H.reverseBeta.fingerMoveTipEquiv hP 1 0)).trans (φ 0)
-  -- The domains counted between images of generators are those of the reversed diagram.
-  have hJ (g g' : H.reverseBeta.fingerMoveTipGenerators hP 1) :
-      (H.leftFingerMove hP).hatDomains (H.fingerMoveEuler P χ e) (φ 1 g) (J (φ 1 g')) =
-        (H.reverseBeta.fingerMove hP).hatDomains (H.fingerMoveEuler P χ e) g
-          (H.reverseBeta.fingerMoveTipEquiv hP 1 0 g') := by
-    rw [Equiv.trans_apply, Equiv.trans_apply, Equiv.symm_apply_apply, Equiv.image_apply_coe,
-      Equiv.image_apply_coe, hatDomains_leftFingerMove_leftFingerMoveGeneratorEquiv]
-  refine bijective_blockEliminationPivot_twistedHatDifferential J (s := (φ 1).symm ⁻¹'o s)
-    (fun k => ?_) (fun k k' hkk' h => ?_)
-  · obtain ⟨g, rfl⟩ := (φ 1).surjective k
-    refine ⟨Pi.single (Sum.inr 1) 1, ?_⟩
-    rw [hJ, ← fingerMoveEuler_reverseBeta]
-    exact hW'.hatDomains_fingerMoveTipEquiv χ e g
-  · obtain ⟨g, rfl⟩ := (φ 1).surjective k
-    obtain ⟨g', rfl⟩ := (φ 1).surjective k'
-    rw [hJ] at h
-    rw [Order.Preimage, Equiv.symm_apply_apply, Equiv.symm_apply_apply]
-    exact hs _ g g' (fun h => hkk' (by rw [h])) h
+  refine bijective_blockEliminationPivot_twistedHatDifferential_image
+    (H.leftFingerMoveGeneratorEquiv hP)
+    (hatDomains_leftFingerMove_leftFingerMoveGeneratorEquiv hP (H.fingerMoveEuler P χ e))
+    (H.reverseBeta.fingerMoveTipEquiv hP 1 0) (fun g => ⟨Pi.single (Sum.inr 1) 1, ?_⟩) (hs _)
+  rw [← fingerMoveEuler_reverseBeta]
+  exact hW'.hatDomains_fingerMoveTipEquiv χ e g
+
+/-- When `R` contains a basepoint, the twisted coefficients from the generators using the second new
+point to the old generators vanish. -/
+private theorem twistedHatCoefficient_leftFingerMoveGenerator_eq_zero (χ : Region → ℤ) (e : ℤ)
+    (hR : H.alphaLeft P.alphaStart ∈ Set.range H.basepoint) {g : (H.leftFingerMove hP).Generator}
+    (hg : g ∈ H.leftFingerMoveGeneratorEquiv hP '' H.reverseBeta.fingerMoveTipGenerators hP 1)
+    (y : H.Generator) :
+    (H.leftFingerMove hP).twistedHatCoefficient r' (H.fingerMoveEuler P χ e) g
+      (H.leftFingerMoveGenerator hP y) = 0 := by
+  obtain ⟨g, hg, rfl⟩ := hg
+  obtain ⟨y, rfl⟩ := H.reverseBetaGeneratorEquiv.symm.surjective y
+  rw [← leftFingerMoveGeneratorEquiv_fingerMoveGenerator]
+  refine twistedHatCoefficient_eq_zero_of_hatDomains_eq_empty ?_
+  exact (hatDomains_leftFingerMove_leftFingerMoveGeneratorEquiv hP _ g _).trans
+    (hatDomains_fingerMoveGenerator_eq_empty_of_mem_fingerMoveTipGenerators (H := H.reverseBeta)
+      (by simpa using hR) _ hg _)
 
 /-- **Cancelling the new generators of a finger move across a `β`-arc having the finger on its left,
 out of a basepoint region, leaves the twisted hat complex of the original diagram.** -/
@@ -238,15 +248,9 @@ theorem WeaklyAdmissible.isTwistedCancellation_leftFingerMove (hW : H.WeaklyAdmi
       ← H.reverseBetaGeneratorEquiv.symm.surjective.range_comp (H.leftFingerMoveGenerator hP)]
     exact congrArg _ (funext (H.leftFingerMoveGeneratorEquiv_fingerMoveGenerator hP))
   bijective_pivot := hW.bijective_blockEliminationPivot_twisted_leftFingerMove hP χ e
-  coefficient_eq_zero := by
-    rintro _ ⟨g, hg, rfl⟩ y
-    obtain ⟨y, rfl⟩ := H.reverseBetaGeneratorEquiv.symm.surjective y
-    rw [leftFingerMoveDomainTransport_generator,
-      ← leftFingerMoveGeneratorEquiv_fingerMoveGenerator]
-    refine twistedHatCoefficient_eq_zero_of_hatDomains_eq_empty ?_
-    exact (hatDomains_leftFingerMove_leftFingerMoveGeneratorEquiv hP _ g _).trans
-      (hatDomains_fingerMoveGenerator_eq_empty_of_mem_fingerMoveTipGenerators (H := H.reverseBeta)
-        (by simpa using hR) _ hg _)
+  coefficient_eq_zero_or_coefficient_eq_zero := .inl fun _ hg y => by
+    rw [leftFingerMoveDomainTransport_generator]
+    exact twistedHatCoefficient_leftFingerMoveGenerator_eq_zero hP χ e hR hg y
   coefficient_generator x y := by
     rw [leftFingerMoveDomainTransport_generator]
     exact twistedHatCoefficient_leftFingerMove_of_mem_range_basepoint hP hr e hR x y
@@ -282,6 +286,8 @@ theorem WeaklyAdmissible.leftFingerMoveTwistedHomologyEquiv_mk_eq_mk
     hW.leftFingerMoveTwistedHomologyEquiv hP hr χ e hR hd' (Submodule.Quotient.mk c) =
       Submodule.Quotient.mk z :=
   (hW.isTwistedCancellation_leftFingerMove hP hr χ e hR).twistedHomologyEquiv_mk_eq_mk hd'
+    (by simpa only [leftFingerMoveDomainTransport_generator] using
+      fun _ => twistedHatCoefficient_leftFingerMoveGenerator_eq_zero hP χ e hR)
     (by simpa only [leftFingerMoveDomainTransport_generator] using hcz)
 
 end Left

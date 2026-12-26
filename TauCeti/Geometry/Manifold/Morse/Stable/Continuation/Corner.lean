@@ -29,8 +29,8 @@ continuation chain systems of fundamental classes
 (`TauCeti.ContinuationChainSystem.exists_isRepresenting_of_subsingleton_units`) asks for the
 boundary `∂N(x, r)` to be a manifold of dimension `ind x - ind r - 1`. Away from the corners this
 is `IsMorseSmale.nonempty_chartedSpace_morseContinuationSpaceFaceInterior`. This file charts the
-corners in dimension two, as `TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Corner` does for
-the trajectory spaces.
+corners in dimension two. For the trajectory spaces the charts of the boundary at the corners are in
+`TauCeti.Geometry.Manifold.Morse.Stable.Broken.Corner.Chart`, in every dimension.
 
 Let `ind x = ind r + 2`. A configuration of `∂N(x, r)` that is not broken exactly once is a corner
 broken exactly twice, in one of three ways, each break lowering the index by one through rigid

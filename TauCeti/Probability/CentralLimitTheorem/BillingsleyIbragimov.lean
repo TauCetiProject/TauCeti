@@ -81,16 +81,6 @@ private lemma sup_nnnorm_inv_sqrt_mul_le {x : ℕ → ℝ} {n : ℕ} {B : ℝ}
       exact div_le_div_of_nonneg_right (hB j (mem_range.1 hj)) (Nat.cast_nonneg n)
   exact (NNReal.coe_le_coe.2 hsup).trans_eq (Real.coe_toNNReal _ (Real.sqrt_nonneg _))
 
-/-- The square of the maximum of `|x j| / √n` over `j < n` is at most the average
-`n⁻¹ ∑_{j < n} (x j) ^ 2`. -/
-private lemma sq_sup_nnnorm_inv_sqrt_mul_le (x : ℕ → ℝ) (n : ℕ) :
-    (((range n).sup fun j ↦ ‖(√n)⁻¹ * x j‖₊ : ℝ≥0) : ℝ) ^ 2 ≤
-      (n : ℝ)⁻¹ * ∑ j ∈ range n, x j ^ 2 := by
-  have h := sup_nnnorm_inv_sqrt_mul_le fun j (hj : j < n) ↦
-    single_le_sum (f := fun j ↦ x j ^ 2) (fun _ _ ↦ sq_nonneg _) (mem_range.2 hj)
-  rw [← inv_mul_eq_div] at h
-  exact (pow_le_pow_left₀ (NNReal.coe_nonneg _) h 2).trans_eq (Real.sq_sqrt (by positivity))
-
 /-- If the averages `n⁻¹ ∑_{j < n} (x j) ^ 2` converge, the maximum of `|x j| / √n` over `j < n`
 tends to `0`: the terms of a Cesàro convergent sequence, and hence their running maxima, are
 `o(n)`. -/
@@ -129,32 +119,6 @@ private lemma ae_tendsto_inv_mul_sum_sq [IsProbabilityMeasure μ] {X : ℕ → �
   simpa only [birkhoffAverage_shift_comp_eval (fun t : ℝ ↦ t ^ 2) 0, zero_add, smul_eq_mul,
     hlim] using h
 
-/-- For identically distributed `X j` with `X 0` square integrable, the row maxima of the array
-`X j / √n`, `j < n`, have second moments at most `E[(X 0) ^ 2]`. -/
-private lemma lintegral_sq_sup_nnnorm_inv_sqrt_mul_le {X : ℕ → Ω → ℝ}
-    (hid : ∀ j, IdentDistrib (X j) (X 0) μ μ) (hL2 : MemLp (X 0) 2 μ) (n : ℕ) :
-    ∫⁻ ω, (((range n).sup fun j ↦ ‖(√n)⁻¹ * X j ω‖₊ : ℝ≥0) : ℝ≥0∞) ^ 2 ∂μ ≤
-      ENNReal.ofReal (∫ ω, X 0 ω ^ 2 ∂μ) := by
-  have hL2' (j : ℕ) : MemLp (X j) 2 μ := (hid j).symm.memLp_snd hL2
-  have hsq (j : ℕ) : ∫ ω, X j ω ^ 2 ∂μ = ∫ ω, X 0 ω ^ 2 ∂μ :=
-    ((hid j).comp (measurable_id.pow_const 2)).integral_eq
-  have hint : Integrable (fun ω ↦ (n : ℝ)⁻¹ * ∑ j ∈ range n, X j ω ^ 2) μ :=
-    (integrable_finsetSum _ fun j _ ↦ (hL2' j).integrable_sq).const_mul _
-  -- The mean of `n⁻¹ ∑_{j < n} (X j) ^ 2` is `E[(X 0) ^ 2]`, or `0` when `n = 0`.
-  have hmean : ∫ ω, (n : ℝ)⁻¹ * ∑ j ∈ range n, X j ω ^ 2 ∂μ ≤ ∫ ω, X 0 ω ^ 2 ∂μ := by
-    simp only [integral_const_mul, integral_finsetSum _ fun j _ ↦ (hL2' j).integrable_sq, hsq,
-      sum_const, card_range, nsmul_eq_mul]
-    rcases eq_or_ne n 0 with rfl | hn
-    · simpa using integral_nonneg fun ω ↦ sq_nonneg (X 0 ω)
-    · rw [inv_mul_cancel_left₀ (Nat.cast_ne_zero.2 hn)]
-  calc _ ≤ ∫⁻ ω, ENNReal.ofReal ((n : ℝ)⁻¹ * ∑ j ∈ range n, X j ω ^ 2) ∂μ :=
-        lintegral_mono fun ω ↦ by
-          rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_pow (NNReal.coe_nonneg _)]
-          exact ENNReal.ofReal_le_ofReal (sq_sup_nnnorm_inv_sqrt_mul_le (X · ω) n)
-    _ = ENNReal.ofReal (∫ ω, (n : ℝ)⁻¹ * ∑ j ∈ range n, X j ω ^ 2 ∂μ) :=
-        (ofReal_integral_eq_lintegral_ofReal hint (ae_of_all _ fun ω ↦ by positivity)).symm
-    _ ≤ _ := ENNReal.ofReal_le_ofReal hmean
-
 /-! ### The Billingsley–Ibragimov theorem -/
 
 /-- **The Billingsley–Ibragimov central limit theorem.** Let `X j` be `ℱ (j + 1)`-measurable with
@@ -191,8 +155,11 @@ theorem tendstoInDistribution_inv_sqrt_mul_sum_of_ergodic [IsProbabilityMeasure 
       Real.coe_toNNReal _ (integral_nonneg fun ω ↦ sq_nonneg (X 0 ω))]
     exact tendstoInMeasure_of_tendsto_ae (fun n ↦ ((Finset.measurable_sum _ fun j _ ↦
       (hmeas j).pow_const 2).const_mul _).aestronglyMeasurable) hV
+  have hsq (j : ℕ) : ∫ ω, X j ω ^ 2 ∂μ ≤ (∫ ω, X 0 ω ^ 2 ∂μ).toNNReal :=
+    ((hid j).comp (measurable_id.pow_const 2)).integral_eq.le.trans (Real.le_coe_toNNReal _)
   simpa only [← mul_sum] using hY.tendstoInDistribution_sum_of_sum_sq
-    ⟨_, lintegral_sq_sup_nnnorm_inv_sqrt_mul_le hid hL2⟩ hmax0 _ hsum hZ
+    ⟨_, fun n ↦ lintegral_sq_sup_nnnorm_inv_sqrt_mul_le (T := 1)
+      (fun j _ ↦ (hid j).symm.memLp_snd hL2) (fun j _ ↦ hsq j) (by simp)⟩ hmax0 _ hsum hZ
 
 end MeasureTheory
 

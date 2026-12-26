@@ -13,7 +13,7 @@ import TauCeti.AlgebraicGeometry.Cohomology.Fiber.Restrict
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Spec
 
 /-!
-# Degree-zero base change from fibre vanishing for proper families
+# Base change from fibre vanishing for proper families
 
 For a proper morphism to a locally Noetherian base and finitely presented coefficients flat
 over the base, vanishing of first cohomology over points closed in each affine chart of a cover
@@ -23,7 +23,14 @@ is an isomorphism, and its rank at each point is the dimension of zeroth fibre c
 The closed-point test is defined in `Cohomology.Fiber.BaseChange`.
 The affine inputs in `Cohomology.FiberVanishing` are
 `projective_cohomology_zero_of_forall_subsingleton_cohomology_one_fiber` and
-`bijective_cohomologyBaseChange_zero_of_forall_subsingleton_cohomology_one_fiber`.
+`Scheme.Modules.bijective_cohomologyBaseChange_of_forall_subsingleton_cohomology_succ_fiber`.
+
+The comparison is an isomorphism in every degree: by
+`Scheme.Hom.isIso_higherDirectImageBaseChange_app_of_subsingletonCohomologyAtChartClosedPoints_succ`
+vanishing of `Hⁿ⁺¹` over the points closed in each chart makes the comparison for the `n`-th higher
+direct image an isomorphism for every base change `g` whose image is covered by the charts. The
+charts need not cover the base, and the coefficients need only be flat at the points over them. The
+statements on the zeroth direct image use it for `n = 0`.
 
 ## References
 
@@ -54,6 +61,10 @@ variable {ι : Type*} (U : ι → S.Opens) (hU : ∀ i, IsAffineOpen (U i))
     letI : Module (S.presheaf.stalk (f x)) (M.presheaf.stalk x) :=
       Module.compHom _ (f.stalkMap x).hom
     Module.Flat (S.presheaf.stalk (f x)) (M.presheaf.stalk x))
+  (hMU : ∀ i (x : X), f x ∈ U i →
+    letI : Module (S.presheaf.stalk (f x)) (M.presheaf.stalk x) :=
+      Module.compHom _ (f.stalkMap x).hom
+    Module.Flat (S.presheaf.stalk (f x)) (M.presheaf.stalk x))
   (h₁ : ∀ i, f.SubsingletonCohomologyAtChartClosedPoints M (hU i) 1)
 
 include hcov hM h₁ in
@@ -68,7 +79,7 @@ theorem
   let := f.preimageOverAffineOpen (hU i)
   obtain ⟨_, _, _, hN, hfin⟩ :=
     f.isNoetherianRing_compactSpace_isSeparated_flat_finite_cohomology_preimageOverAffineOpen
-      M (hU i) hM
+      M (hU i) fun x _ ↦ hM x
   exact ⟨hfin 0, projective_cohomology_zero_of_forall_subsingleton_cohomology_one_fiber
     _ hN hfin (fun I _ ↦
       (f.subsingleton_cohomology_fiber_iff_subsingleton_cohomology_pullback_residueField
@@ -83,41 +94,45 @@ theorem isFiniteLocallyFree_pushforward_of_subsingletonCohomologyAtChartClosedPo
     (f.isFiniteLocallyFree_higherDirectImage_zero_of_subsingletonCohomologyAtChartClosedPoints
       M U hU hcov hM h₁)
 
-include hcov hM h₁ in
-/-- Under the properness, finiteness, flatness and vanishing hypotheses of the degree-zero
-local-freeness criterion, the zeroth higher direct image commutes with arbitrary base change. -/
-theorem
-    isIso_higherDirectImageBaseChange_zero_app_of_subsingletonCohomologyAtChartClosedPoints
+include hMU in
+/-- **Base change below fibrewise vanishing.** Let `f : X ⟶ S` be a proper morphism to a locally
+Noetherian base, not necessarily reduced, `U i` affine opens of `S`, which need not cover `S`, and
+`M` finitely presented coefficients whose stalks at the points over the `U i` are base-flat, such
+that `Hⁿ⁺¹` vanishes on the fibres over the points closed in each `U i`. Then the `n`-th higher
+direct image commutes with base change along every `g : S' ⟶ S` whose image is covered by the `U i`:
+for every cartesian square `g' ≫ f = f' ≫ g`, the comparison `g^* Rⁿ f_* M ⟶ Rⁿ f'_* g'^* M` is an
+isomorphism. -/
+theorem isIso_higherDirectImageBaseChange_app_of_subsingletonCohomologyAtChartClosedPoints_succ
+    (n : ℕ) (h : ∀ i, f.SubsingletonCohomologyAtChartClosedPoints M (hU i) (n + 1))
     {S' X' : Scheme.{u}} {g : S' ⟶ S} {f' : X' ⟶ S'} {g' : X' ⟶ X}
-    (H : IsPullback g' f' f g) : IsIso ((higherDirectImageBaseChange H.w 0).app M) := by
-  refine H.isIso_higherDirectImageBaseChange_app_of_forall_affineOpens 0 M U hU
-    (g.iSup_preimage_eq_top hcov) fun i V hV hVU ↦ ?_
-  let U₀ := U i
-  let hU₀ := hU i
-  let := (g.appLE U₀ V hVU).hom.toAlgebra
-  let := f.preimageOverAffineOpen hU₀
+    (hg : ⨆ i, g ⁻¹ᵁ U i = ⊤) (H : IsPullback g' f' f g) :
+    IsIso ((higherDirectImageBaseChange H.w n).app M) := by
+  refine H.isIso_higherDirectImageBaseChange_app_of_forall_affineOpens n M U hU hg
+    fun i V hV hVU ↦ ?_
+  let := (g.appLE (U i) V hVU).hom.toAlgebra
+  let := f.preimageOverAffineOpen (hU i)
   let := f'.preimageOverAffineOpen hV
-  let W := f ⁻¹ᵁ U₀
-  let N := (Scheme.Modules.pullback W.ι).obj M
   obtain ⟨_, _, _, hN, hfin⟩ :=
     f.isNoetherianRing_compactSpace_isSeparated_flat_finite_cohomology_preimageOverAffineOpen
-      M hU₀ hM
-  exact bijective_cohomologyBaseChange_zero_of_forall_subsingleton_cohomology_one_fiber
-    N hN hfin (fun I _ ↦
+      M (hU i) (hMU i)
+  exact bijective_cohomologyBaseChange_of_forall_subsingleton_cohomology_succ_fiber
+    _ hN hfin (fun I _ ↦
       (f.subsingleton_cohomology_fiber_iff_subsingleton_cohomology_pullback_residueField
-        M hU₀ 1 I).mp (h₁ i I))
-    (H.isPullback_resLE_preimage hU₀ hV hVU)
+        M (hU i) (n + 1) I).mp (h i I))
+    (H.isPullback_resLE_preimage (hU i) hV hVU)
 
-include hcov hM h₁ in
-/-- Under the same properness, finiteness, flatness and first-cohomology vanishing over points
-closed in each affine chart `U i`, ordinary pushforward commutes with arbitrary base change. -/
+include hMU h₁ in
+/-- Under the same properness and finiteness, base-flatness of the stalks at the points over the
+affine charts `U i` and first-cohomology vanishing over the points closed in each `U i`, ordinary
+pushforward commutes with base change along every `g : S' ⟶ S` whose image is covered by the
+`U i`. -/
 theorem isIso_pushforwardBaseChange_app_of_subsingletonCohomologyAtChartClosedPoints
     {S' X' : Scheme.{u}} {g : S' ⟶ S} {f' : X' ⟶ S'} {g' : X' ⟶ X}
-    (H : IsPullback g' f' f g) :
+    (hg : ⨆ i, g ⁻¹ᵁ U i = ⊤) (H : IsPullback g' f' f g) :
     IsIso ((Scheme.Modules.pushforwardBaseChange H.toCommSq).app M) := by
   have :=
-    isIso_higherDirectImageBaseChange_zero_app_of_subsingletonCohomologyAtChartClosedPoints
-      f M U hU hcov hM h₁ H
+    f.isIso_higherDirectImageBaseChange_app_of_subsingletonCohomologyAtChartClosedPoints_succ
+      M U hU hMU 0 h₁ hg H
   refine (isIso_comp_left_iff ((Scheme.Modules.pullback g).map
     (f.higherDirectImageZeroIso.hom.app M)) _).mp ?_
   rw [← H.toCommSq.higherDirectImageBaseChange_zero_app_comp_higherDirectImageZeroIso_hom]
@@ -132,8 +147,9 @@ theorem
       f.isFiniteLocallyFree_higherDirectImage_zero_of_subsingletonCohomologyAtChartClosedPoints
         M U hU hcov hM h₁⟩ s = fiberCohomologyFinrank M f 0 s :=
   f.rank_higherDirectImage_eq_fiberCohomologyFinrank M 0 s _
-    (f.isIso_higherDirectImageBaseChange_zero_app_of_subsingletonCohomologyAtChartClosedPoints
-      M U hU hcov hM h₁ (IsPullback.of_hasPullback f (S.fromSpecResidueField s)))
+    (f.isIso_higherDirectImageBaseChange_app_of_subsingletonCohomologyAtChartClosedPoints_succ
+      M U hU (fun _ x _ ↦ hM x) 0 h₁ ((S.fromSpecResidueField s).iSup_preimage_eq_top hcov)
+      (IsPullback.of_hasPullback f (S.fromSpecResidueField s)))
 
 /-- Under the degree-zero local-freeness criterion, the rank of the ordinary pushforward
 at a point equals the dimension of zeroth cohomology on the residue-field fibre. -/

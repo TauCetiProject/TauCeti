@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.Galois.Basic
 import Mathlib.RingTheory.Jacobson.Ring
 import TauCeti.RingTheory.Invariant.Etale
 import TauCeti.RingTheory.Invariant.FiniteType
+import TauCeti.RingTheory.Invariant.Free
 
 /-!
 # Finiteness for the fixed subalgebra of a semilinear action
