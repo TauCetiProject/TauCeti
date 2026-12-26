@@ -8,7 +8,9 @@ module
 public import TauCeti.RingTheory.AdicCompletion.AlgHom
 
 import Mathlib.RingTheory.Ideal.Quotient.Operations
+import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.Jacobson.Basic
 
 /-!
 # Adic completion along pairwise coprime ideals
@@ -19,12 +21,18 @@ Chinese remainder theorem (`Ideal.quotientInfRingEquivPiQuotient`) at each level
 `AdicCompletion (⨅ i, I i) R` as an `R`-algebra with `∀ i, AdicCompletion (I i) R` without
 Noetherian or finite-generation hypotheses (including empty index types and unit ideals).
 
+By the same theorem, congruences modulo a positive integer `n` can be prescribed independently in
+the `p`-adic completions of `R` for all primes `p`, as only the prime factors of `n` impose a
+condition.
+
 ## Main definitions and results
 
 * `AdicCompletion.coprimeEquiv`: `AdicCompletion (⨅ i, I i) R ≃ₐ[R] ∀ i, AdicCompletion (I i) R`,
   with `AdicCompletion.coprimeEquiv_apply` and `AdicCompletion.coprimeEquiv_of`.
 * `AdicCompletion.pi_mapₐ_id_bijective_of_pairwise_isCoprime`: bijectivity of the product map into
   `∀ i, AdicCompletion (I i) R`.
+* `AdicCompletion.exists_forall_natCast_dvd_sub_algebraMap`: simultaneous approximation modulo `n`
+  of elements of the `p`-adic completions by an element of `R`.
 
 ## References
 
@@ -145,5 +153,37 @@ theorem pi_mapₐ_id_bijective_of_pairwise_isCoprime {A : Type*} [CommRing A] [A
     funext fun x ↦ funext fun i ↦ by
       rw [AlgHom.pi_apply, coprimeEquiv_apply]; apply mapₐ_congr; intro; rfl
   exact hcoe ▸ (coprimeEquiv I hI).bijective
+
+/-- **Simultaneous approximation.** Given an element of the `p`-adic completion of `R` for every
+prime `p`, and an integer `n ≠ 0`, some element of `R` is congruent to all of them modulo `n`. -/
+theorem exists_forall_natCast_dvd_sub_algebraMap {n : ℕ} (hn : n ≠ 0)
+    (x : ∀ p : Nat.Primes, AdicCompletion (Ideal.span {((p : ℕ) : R)}) R) :
+    ∃ r : R, ∀ p : Nat.Primes,
+      (n : AdicCompletion (Ideal.span {((p : ℕ) : R)}) R) ∣ x p - algebraMap R _ r := by
+  choose y hy using fun p : Nat.Primes ↦ exists_sub_algebraMap_mem_map_pow
+    (Submodule.fg_span_singleton ((p : ℕ) : R)) (n.factorization p) (x p)
+  obtain ⟨r, hr⟩ := Ideal.exists_forall_sub_mem_ideal (ι := n.primeFactors)
+    (I := fun p ↦ Ideal.span {((p : ℕ) : R)} ^ n.factorization p)
+    (fun p q hpq ↦ ((Ideal.isCoprime_span_singleton_iff _ _).2 (Nat.Coprime.cast
+      ((Nat.coprime_primes (Nat.prime_of_mem_primeFactors p.property)
+        (Nat.prime_of_mem_primeFactors q.property)).2 (Subtype.coe_injective.ne hpq)))).pow)
+    fun p ↦ y ⟨p, Nat.prime_of_mem_primeFactors p.property⟩
+  refine ⟨r, fun p ↦ ?_⟩
+  -- The prime-to-`p` part of `n` is a unit of the `p`-adic completion.
+  have hu : IsUnit ((n / (p : ℕ) ^ n.factorization p : ℕ) :
+      AdicCompletion (Ideal.span {((p : ℕ) : R)}) R) :=
+    TauCeti.Ring.isUnit_natCast_of_coprime_of_mem_jacobson
+      (IsAdicComplete.le_jacobson _ (Ideal.mem_span_singleton_self _))
+      (Nat.coprime_ordCompl p.property hn)
+  have hr' : r - y p ∈ Ideal.span {((p : ℕ) : R)} ^ n.factorization p := by
+    by_cases hp : (p : ℕ) ∈ n.primeFactors
+    · exact hr ⟨p, hp⟩
+    · rw [Finsupp.notMem_support_iff.1 (by rwa [Nat.support_factorization]), pow_zero,
+        Ideal.one_eq_top]
+      exact Submodule.mem_top
+  have h := sub_mem (hy p) (Ideal.mem_map_of_mem (algebraMap R _) hr')
+  simp only [map_sub, sub_sub_sub_cancel_right, Ideal.map_span, Set.image_singleton, map_pow,
+    map_natCast, Ideal.span_singleton_pow, Ideal.mem_span_singleton] at h
+  rwa [← Nat.ordProj_mul_ordCompl_eq_self n p, Nat.cast_mul, hu.mul_right_dvd, Nat.cast_pow]
 
 end AdicCompletion

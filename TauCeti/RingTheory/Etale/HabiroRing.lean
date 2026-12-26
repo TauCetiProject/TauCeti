@@ -75,6 +75,8 @@ completing: `ℤ[1/Δ][q]^ℕ` is in general not the localization `ℤ[q]^ℕ[1/
   epi over `ℤ`.
 * `TauCeti.arithmeticHabiroRing.cycloCompletionEquiv R`: Taylor expansion as an isomorphism
   `R[q]^ℕ ≃+* H_R`, for `R` epi over `ℤ`.
+* `TauCeti.arithmeticHabiroRing.q R`: the element `q` of `H_R`, with component `ζ_m + x` in order
+  `m`.
 
 ## Main results
 
@@ -489,6 +491,30 @@ instance isDomain_int : IsDomain (arithmeticHabiroRing ℤ) :=
   (cycloCompletionEquiv ℤ).symm.toMulEquiv.isDomain _
 
 end CycloCompletionEquiv
+
+variable (R) in
+/-- The element `q` of the arithmetic Habiro ring, the image of the variable of `ℤ[q]`. Its
+component of order `m` is `ζ_m + x`. -/
+noncomputable def q : arithmeticHabiroRing R :=
+  ofCycloCompletion R ℤ (CycloCompletion.fromPoly ℤ _ X)
+
+variable (R) in
+/-- The element `q` of `H_R` is the image of the variable of `A[q]`, for every `A` epi over `ℤ`. -/
+@[simp]
+theorem ofCycloCompletion_fromPoly_X (A : Type*) [CommRing A] [Algebra.IsEpi ℤ A] [Algebra A R] :
+    ofCycloCompletion R A (CycloCompletion.fromPoly A _ X) = q R := by
+  rw [q, ← ofCycloCompletion_map (Int.castRingHom A), CycloCompletion.map_fromPoly, map_X]
+
+@[simp]
+theorem coe_q_apply (m : ℕ+) : (q R : TaylorProduct R) m =
+    PowerSeries.X + PowerSeries.C (AdjoinRoot.root (cyclotomic (m : ℕ) R)) := by
+  rw [q, coe_ofCycloCompletion_apply, CycloCompletion.taylorAt_fromPoly]
+  simp
+
+@[simp]
+theorem map_q {S : Type*} [CommRing S] [Algebra.FormallyEtale ℤ S] (g : R →+* S) :
+    map g (q R) = q S :=
+  map_ofCycloCompletion g _
 
 end arithmeticHabiroRing
 
