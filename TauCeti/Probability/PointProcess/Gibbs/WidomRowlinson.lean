@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.PointProcess.Finite.Gibbs
+public import TauCeti.Probability.PointProcess.Finite.Gibbs.Basic
 import TauCeti.MeasureTheory.Measure.ClosedBallUnion
 import TauCeti.Topology.MetricSpace.Pseudo.Lemmas
 

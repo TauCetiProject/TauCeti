@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.PointProcess.Finite.Papangelou
-public import TauCeti.Probability.PointProcess.Finite.Poisson.ConfigLaw
+public import TauCeti.Probability.PointProcess.Finite.ConfigLaw
+public import Mathlib.MeasureTheory.MeasurableSpace.CountablyGenerated
+import TauCeti.MeasureTheory.MeasurableSpace.Graph
+import TauCeti.Probability.PointProcess.Finite.ConfigurationBorel
 
 import Mathlib.MeasureTheory.Constructions.Pi
 import TauCeti.Data.ENNReal.Factorial
@@ -25,6 +28,13 @@ Its special case `f = 1` is the Mecke equation of the Poisson reference law, pro
 splitting one coordinate off a tuple of independent points. A hereditary density is determined,
 up to its total mass, by its Papangelou intensity, so the intensity determines the law.
 
+Conversely, in a space with measurable diagonal the formula determines a measure on finite
+configurations from its mass at the empty configuration: if two measures `Q` and `Q'` satisfy it
+with the same intensity, for all test functions measurable on every tuple space, and
+`Q{∅} = Q'{∅}`, then `Q = Q'`. Indeed the formula with a test function
+of `X ∪ {ξ}` expresses the part of the measure on the configurations with `n + 1` points through
+the part on those with `n` points.
+
 ## Main definitions
 
 * `TauCeti.HasConfigDensity P X μ W f`: `X` is measurable and its law under `P` is
@@ -36,6 +46,14 @@ up to its total mass, by its Papangelou intensity, so the intensity determines t
   measurable in the configuration.
 * `TauCeti.lintegral_sum_erase_poissonConfigLaw`: the Mecke equation of the Poisson reference
   law on a window without atoms.
+* `TauCeti.lintegral_sum_erase_withDensity_poissonConfigLaw`: the Georgii–Nguyen–Zessin formula
+  for a measure `f · poissonConfigLaw μ W` and an intensity `l` with `l x ξ * f x = f (x ∪ {ξ})`
+  for `ξ ∉ x`.
+* `TauCeti.map_eq_configLaw_iff_gnz`: on a countably separated space, the formula characterises
+  the normalised configuration law for a weight positive at the empty configuration on a finite
+  atomless window.
+* `TauCeti.eq_of_gnz`: measures satisfying the same formula agree if their masses at `∅` agree.
+* `TauCeti.gnz_smul`: finite scaling preserves the formula.
 * `TauCeti.gnz_of_hasConfigDensity`: the Georgii–Nguyen–Zessin formula.
 * `TauCeti.ae_eq_of_papangelou_ae_eq`: hereditary densities of the same finite mass with
   almost everywhere equal Papangelou intensities agree almost everywhere.
@@ -120,7 +138,215 @@ theorem lintegral_sum_erase_poissonConfigLaw (μ : Measure S) {W : Set S}
   rw [lintegral_pi_sum_erase hg, ← mul_assoc, ENNReal.div_factorial_succ_mul,
     lintegral_const_mul _ (hg n).lintegral_prod_right']
 
+/-- **The Georgii–Nguyen–Zessin formula for a density.** Let `f` be a density against the Poisson
+reference law on a window `W` without atoms, and let the intensity `l` satisfy
+`l x ξ * f x = f (x ∪ {ξ})` at every configuration `x` and every point `ξ ∉ x`. Then the measure
+`f · poissonConfigLaw μ W` satisfies
+`∫ ∑_{ξ ∈ x} g(ξ, x ∖ {ξ}) = ∫_W ∫ g(ξ, x) l(x, ξ) dμ(ξ)`, for `g` and `l` measurable on every
+tuple space. -/
+theorem lintegral_sum_erase_withDensity_poissonConfigLaw (μ : Measure S) {W : Set S}
+    [NullSingletonClass (μ.restrict W)] {f : Finset S → ℝ≥0∞} {l : Finset S → S → ℝ≥0∞}
+    (hl : ∀ n, Measurable fun z : S × (Fin n → S) ↦ l (toConfig z.2) z.1)
+    (hlf : ∀ x ξ, ξ ∉ x → l x ξ * f x = f (insert ξ x)) {g : S → Finset S → ℝ≥0∞}
+    (hg : ∀ n, Measurable fun z : S × (Fin n → S) ↦ g z.1 (toConfig z.2)) :
+    ∫⁻ x, ∑ ξ ∈ x, g ξ (x.erase ξ) ∂(poissonConfigLaw μ W).withDensity f =
+      ∫⁻ ξ in W, ∫⁻ x, g ξ x * l x ξ ∂(poissonConfigLaw μ W).withDensity f ∂μ := by
+  have hf : Measurable f := measurable_of_forall_notMem_mul_eq hl hlf
+  have hlg (ξ : S) : Measurable fun x ↦ g ξ x * l x ξ :=
+    (measurable_iff_measurable_comp_toConfig _).2 fun n ↦
+      ((hg n).mul (hl n)).comp (measurable_const.prodMk measurable_id)
+  -- the test function weighted by the density of the configuration with the point added
+  have he (x : Finset S) : f x * ∑ ξ ∈ x, g ξ (x.erase ξ) =
+      ∑ ξ ∈ x, f (x.erase ξ) * (g ξ (x.erase ξ) * l (x.erase ξ) ξ) := by
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun ξ hξ ↦ ?_
+    nth_rw 1 [← Finset.insert_erase hξ]
+    rw [← hlf _ _ (Finset.notMem_erase ξ x)]
+    ring
+  rw [lintegral_withDensity_eq_lintegral_mul _ hf
+    (measurable_sum_erase_of_measurable_comp_toConfig hg)]
+  simp_rw [lintegral_withDensity_eq_lintegral_mul _ hf (hlg _), Pi.mul_apply, he]
+  exact lintegral_sum_erase_poissonConfigLaw μ (g := fun ξ x ↦ f x * (g ξ x * l x ξ)) fun n ↦
+    ((hf.comp (measurable_toConfig n)).comp measurable_snd).mul ((hg n).mul (hl n))
+
 end Mecke
+
+section Uniqueness
+
+variable [MeasurableSpace S] [DecidableEq S] [MeasurableEq S]
+
+/-- For a measure that satisfies the Georgii–Nguyen–Zessin formula, the mass of the configurations
+with `n + 1` points in a set `E` is an integral against the part of the measure on the
+configurations with `n` points. -/
+private theorem succ_mul_apply_inter_card_of_gnz {Q : Measure (Finset S)} {ν : Measure S}
+    {l : Finset S → S → ℝ≥0∞}
+    (hQ : ∀ g : S → Finset S → ℝ≥0∞,
+      (∀ n, Measurable fun z : S × (Fin n → S) ↦ g z.1 (toConfig z.2)) →
+        ∫⁻ x, ∑ ξ ∈ x, g ξ (x.erase ξ) ∂Q = ∫⁻ ξ, ∫⁻ x, g ξ x * l x ξ ∂Q ∂ν)
+    {E : Set (Finset S)} (hE : MeasurableSet E) (n : ℕ) :
+    (n + 1 : ℝ≥0∞) * Q (E ∩ {x | x.card = n + 1}) =
+      ∫⁻ ξ, ∫⁻ x, E.indicator 1 (insert ξ x) * l x ξ ∂Q.restrict {x | x.card = n} ∂ν := by
+  have hcard (m : ℕ) : MeasurableSet {x : Finset S | x.card = m} :=
+    measurable_card (measurableSet_singleton m)
+  have hFE : Measurable (E.indicator (1 : Finset S → ℝ≥0∞)) := measurable_one.indicator hE
+  -- the test function `1_E(x ∪ {ξ})` on the configurations with `n` points
+  let g : S → Finset S → ℝ≥0∞ := fun ξ ↦
+    {x | x.card = n}.indicator fun x ↦ E.indicator 1 (insert ξ x)
+  have hg (m : ℕ) : Measurable fun z : S × (Fin m → S) ↦ g z.1 (toConfig z.2) := by
+    simp only [g, Set.indicator_apply (s := {x : Finset S | x.card = n})]
+    exact Measurable.ite ((hcard n).preimage ((measurable_toConfig m).comp measurable_snd))
+      (measurable_insert_toConfig hFE m) measurable_const
+  have hsum (x : Finset S) : ∑ ξ ∈ x, g ξ (x.erase ξ) =
+      (n + 1 : ℝ≥0∞) * (E ∩ {x | x.card = n + 1}).indicator 1 x := by
+    have hterm : ∀ ξ ∈ x, g ξ (x.erase ξ) = (E ∩ {x | x.card = n + 1}).indicator 1 x := by
+      intro ξ hξ
+      have hc := Finset.card_erase_add_one hξ
+      by_cases hx : x.card = n + 1
+      · have hn : (x.erase ξ).card = n := by omega
+        by_cases hxE : x ∈ E <;> simp [g, hn, Finset.insert_erase hξ, hxE, hx]
+      · have hn : (x.erase ξ).card ≠ n := by omega
+        simp [g, hn, hx]
+    rw [Finset.sum_congr rfl hterm, Finset.sum_const, nsmul_eq_mul]
+    by_cases hx : x.card = n + 1 <;> simp [hx]
+  have hgl (ξ : S) (x : Finset S) : g ξ x * l x ξ =
+      {x | x.card = n}.indicator (fun x ↦ E.indicator 1 (insert ξ x) * l x ξ) x :=
+    (Set.indicator_mul_left {x | x.card = n} (fun x ↦ E.indicator 1 (insert ξ x))
+      fun x ↦ l x ξ).symm
+  have h := hQ g hg
+  simp_rw [hsum, hgl, lintegral_indicator (hcard n)] at h
+  rw [lintegral_const_mul _ (measurable_one.indicator (hE.inter (hcard _))),
+    lintegral_indicator_one (hE.inter (hcard _))] at h
+  exact h
+
+/-- Two measures satisfying the same GNZ formula agree if they give the same mass to the
+empty configuration. -/
+theorem eq_of_gnz {Q Q' : Measure (Finset S)} {ν : Measure S}
+    {l : Finset S → S → ℝ≥0∞}
+    (hQ : ∀ g : S → Finset S → ℝ≥0∞,
+      (∀ n, Measurable fun z : S × (Fin n → S) ↦ g z.1 (toConfig z.2)) →
+        ∫⁻ x, ∑ ξ ∈ x, g ξ (x.erase ξ) ∂Q = ∫⁻ ξ, ∫⁻ x, g ξ x * l x ξ ∂Q ∂ν)
+    (hQ' : ∀ g : S → Finset S → ℝ≥0∞,
+      (∀ n, Measurable fun z : S × (Fin n → S) ↦ g z.1 (toConfig z.2)) →
+        ∫⁻ x, ∑ ξ ∈ x, g ξ (x.erase ξ) ∂Q' = ∫⁻ ξ, ∫⁻ x, g ξ x * l x ξ ∂Q' ∂ν)
+    (hempty : Q {∅} = Q' {∅}) : Q = Q' := by
+  refine (Measure.ext_iff_of_iUnion_eq_univ (s := fun n : ℕ ↦ {x : Finset S | x.card = n})
+    (Set.iUnion_eq_univ_iff.2 fun x ↦ ⟨x.card, rfl⟩)).2 fun n ↦ ?_
+  induction n with
+  | zero =>
+    simp only [Finset.card_eq_zero, Set.ofPred_eq_eq_singleton, Measure.restrict_singleton,
+      hempty]
+  | succ n ih =>
+    ext E hE
+    rw [Measure.restrict_apply hE, Measure.restrict_apply hE]
+    have h := succ_mul_apply_inter_card_of_gnz hQ hE n
+    rw [ih, ← succ_mul_apply_inter_card_of_gnz hQ' hE n] at h
+    exact (ENNReal.mul_right_inj (by simp) (by finiteness)).1 h
+
+omit [MeasurableEq S] in
+/-- The GNZ identity is preserved by finite scaling, even without measurability of the
+outer integrand. -/
+theorem gnz_smul {Q : Measure (Finset S)} {ν : Measure S}
+    {l : Finset S → S → ℝ≥0∞}
+    (hQ : ∀ g : S → Finset S → ℝ≥0∞,
+      (∀ n, Measurable fun z : S × (Fin n → S) ↦ g z.1 (toConfig z.2)) →
+        ∫⁻ x, ∑ ξ ∈ x, g ξ (x.erase ξ) ∂Q = ∫⁻ ξ, ∫⁻ x, g ξ x * l x ξ ∂Q ∂ν)
+    {a : ℝ≥0∞} (ha : a ≠ ∞) (g : S → Finset S → ℝ≥0∞)
+    (hg : ∀ n, Measurable fun z : S × (Fin n → S) ↦ g z.1 (toConfig z.2)) :
+    ∫⁻ x, ∑ ξ ∈ x, g ξ (x.erase ξ) ∂(a • Q) = ∫⁻ ξ, ∫⁻ x, g ξ x * l x ξ ∂(a • Q) ∂ν := by
+  simp_rw [lintegral_smul_measure, smul_eq_mul]
+  rw [lintegral_const_mul' _ _ ha, hQ g hg]
+
+end Uniqueness
+
+section Normalisation
+
+variable [MeasurableSpace S] [DecidableEq S] {μ : Measure S} {W : Set S}
+  [NullSingletonClass (μ.restrict W)] {h : Finset S → ℝ≥0} {l : Finset S → S → ℝ≥0∞}
+
+/-- The GNZ formula for a normalised configuration law whose weight satisfies the insertion
+identity with intensity `l`. The normalising constant may be zero or infinite. -/
+theorem lintegral_sum_erase_configLaw [MeasurableEq S] (μ : Measure S)
+    [NullSingletonClass (μ.restrict W)]
+    (hl : ∀ n, Measurable fun z : S × (Fin n → S) ↦ l (toConfig z.2) z.1)
+    (hlh : ∀ x ξ, ξ ∉ x → l x ξ * h x = h (insert ξ x)) {g : S → Finset S → ℝ≥0∞}
+    (hg : ∀ n, Measurable fun z : S × (Fin n → S) ↦ g z.1 (toConfig z.2)) :
+    ∫⁻ x, ∑ ξ ∈ x, g ξ (x.erase ξ) ∂configLaw μ W h =
+      ∫⁻ ξ in W, ∫⁻ x, g ξ x * l x ξ ∂configLaw μ W h ∂μ := by
+  by_cases hZ : ∫⁻ x, (h x : ℝ≥0∞) ∂poissonConfigLaw μ W = 0
+  · have hh : Measurable h := by
+      simpa [Function.comp_def] using ENNReal.measurable_toNNReal.comp
+        (measurable_of_forall_notMem_mul_eq (f := fun x ↦ (h x : ℝ≥0∞)) hl hlh)
+    simp [configLaw_eq_zero_of_lintegral_eq_zero hh.aemeasurable hZ]
+  rw [configLaw_eq_smul hZ]
+  exact gnz_smul (ν := μ.restrict W)
+    (fun _ hg ↦ lintegral_sum_erase_withDensity_poissonConfigLaw μ
+      (f := fun x ↦ (h x : ℝ≥0∞)) hl hlh hg) (ENNReal.inv_ne_top.2 hZ) g hg
+
+/-- On a finite atomless window, a probability measure satisfying the GNZ formula for an
+intensity compatible with a weight positive at `∅` is the corresponding configuration law. -/
+theorem eq_configLaw_of_gnz [MeasurableEq S] (hW : μ W ≠ ∞) (h0 : h ∅ ≠ 0)
+    (hl : ∀ n, Measurable fun z : S × (Fin n → S) ↦ l (toConfig z.2) z.1)
+    (hlh : ∀ x ξ, ξ ∉ x → l x ξ * h x = h (insert ξ x))
+    {Q : Measure (Finset S)} [IsProbabilityMeasure Q]
+    (hQ : ∀ g : S → Finset S → ℝ≥0∞,
+      (∀ n, Measurable fun p : S × (Fin n → S) ↦ g p.1 (toConfig p.2)) →
+        ∫⁻ x, ∑ ξ ∈ x, g ξ (x.erase ξ) ∂Q =
+          ∫⁻ ξ in W, ∫⁻ x, g ξ x * l x ξ ∂Q ∂μ) :
+    Q = configLaw μ W h := by
+  have hf := measurable_of_forall_notMem_mul_eq (f := fun x ↦ (h x : ℝ≥0∞)) hl hlh
+  set R := (poissonConfigLaw μ W).withDensity fun x ↦ (h x : ℝ≥0∞) with hR
+  have hRempty : R {∅} = h ∅ * ENNReal.expNeg (μ W) := by
+    rw [hR, withDensity_apply _ measurableSet_singleton_empty, lintegral_singleton' hf,
+      poissonConfigLaw_singleton_empty]
+  have hR0 : R {∅} ≠ 0 := by simp [hRempty, hW, h0]
+  have hRtop : R {∅} ≠ ∞ := by
+    rw [hRempty]
+    finiteness
+  have heq : Q = (Q {∅} / R {∅}) • R := by
+    refine eq_of_gnz hQ (gnz_smul
+      (fun _ hg ↦ lintegral_sum_erase_withDensity_poissonConfigLaw μ
+        (f := fun x ↦ (h x : ℝ≥0∞)) hl hlh hg)
+      (ENNReal.div_ne_top (measure_ne_top _ _) hR0)) ?_
+    rw [smul_apply, smul_eq_mul, ENNReal.div_mul_cancel hR0 hRtop]
+  -- Total mass one identifies the factor as the reciprocal of the normalising constant.
+  have hmass : Q {∅} / R {∅} * (∫⁻ x, (h x : ℝ≥0∞) ∂poissonConfigLaw μ W) = 1 := by
+    rw [← setLIntegral_univ, ← withDensity_apply _ .univ, ← hR, ← smul_eq_mul,
+      ← smul_apply, ← heq, measure_univ]
+  rw [configLaw_eq_smul (right_ne_zero_of_mul_eq_one hmass),
+    ← ENNReal.eq_inv_of_mul_eq_one_left hmass]
+  exact heq
+
+/-- On a countably separated space, the GNZ formula for measurable tests characterises the
+law of a random configuration on a finite atomless window when the weight is positive at `∅`. -/
+theorem map_eq_configLaw_iff_gnz [MeasurableSpace.CountablySeparated S] {Ω : Type*}
+    [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] {X : Ω → Finset S}
+    (hX : AEMeasurable X P) (hW : μ W ≠ ∞) (h0 : h ∅ ≠ 0)
+    (hl : ∀ n, Measurable fun z : S × (Fin n → S) ↦ l (toConfig z.2) z.1)
+    (hlh : ∀ x ξ, ξ ∉ x → l x ξ * h x = h (insert ξ x)) :
+    P.map X = configLaw μ W h ↔
+      ∀ g : S → Finset S → ℝ≥0∞, Measurable (uncurry g) →
+        ∫⁻ ω, ∑ ξ ∈ X ω, g ξ ((X ω).erase ξ) ∂P =
+          ∫⁻ ξ in W, ∫⁻ ω, g ξ (X ω) * l (X ω) ξ ∂P ∂μ := by
+  have hmeas := (measurable_uncurry_iff_comp_toConfig (g := fun ξ x ↦ l x ξ)).2 hl
+  -- both sides of the formula are integrals against the law of `X`
+  have lhs {g : S → Finset S → ℝ≥0∞} (hg : Measurable (uncurry g)) :
+      ∫⁻ ω, ∑ ξ ∈ X ω, g ξ ((X ω).erase ξ) ∂P = ∫⁻ x, ∑ ξ ∈ x, g ξ (x.erase ξ) ∂P.map X :=
+    (lintegral_map' (measurable_sum_erase hg).aemeasurable hX).symm
+  have rhs {g : S → Finset S → ℝ≥0∞} (hg : Measurable (uncurry g)) (ξ : S) :
+      ∫⁻ ω, g ξ (X ω) * l (X ω) ξ ∂P =
+        ∫⁻ x, g ξ x * l x ξ ∂P.map X :=
+    (lintegral_map' (hg.of_uncurry_left.mul
+      hmeas.of_uncurry_left).aemeasurable hX).symm
+  refine ⟨fun h g hg ↦ ?_, fun h ↦ ?_⟩
+  · simp_rw [lhs hg, rhs hg, h]
+    exact lintegral_sum_erase_configLaw μ hl hlh hg.comp_toConfig_snd
+  · have : IsProbabilityMeasure (P.map X) :=
+      (Measure.isProbabilityMeasure_map_iff hX).2 inferInstance
+    refine eq_configLaw_of_gnz hW h0 hl hlh fun g hg ↦ ?_
+    have hg' := measurable_uncurry_iff_comp_toConfig.2 hg
+    simpa only [lhs hg', rhs hg'] using h g hg'
+
+end Normalisation
 
 section Density
 
@@ -237,23 +463,17 @@ theorem gnz_of_hasConfigDensity {P : Measure Ω} {X : Ω → Finset S} {μ : Mea
     {g : S → Finset S → ℝ≥0∞} (hg : Measurable (uncurry g)) :
     ∫⁻ ω, ∑ ξ ∈ X ω, g ξ ((X ω).erase ξ) ∂P =
       ∫⁻ ξ in W, ∫⁻ ω, g ξ (X ω) * papangelou f (X ω) ξ ∂P ∂μ := by
-  -- the test function weighted by the density of the configuration with the point added
-  set g' : S → Finset S → ℝ≥0∞ := fun ξ y ↦ (f (insert ξ y) : ℝ≥0∞) * g ξ y with hg'
-  have hg'n (n : ℕ) : Measurable fun z : S × (Fin n → S) ↦ g' z.1 (toConfig z.2) :=
-    (measurable_insert_toConfig hf.coe_nnreal_ennreal n).mul (hg.comp_toConfig_snd n)
-  have he (x : Finset S) :
-      (f x : ℝ≥0∞) * ∑ ξ ∈ x, g ξ (x.erase ξ) = ∑ ξ ∈ x, g' ξ (x.erase ξ) := by
-    rw [Finset.mul_sum]
-    exact Finset.sum_congr rfl fun ξ hξ ↦ by simp only [hg', Finset.insert_erase hξ]
-  rw [hX.lintegral_comp hf (measurable_sum_erase hg)]
-  simp_rw [he]
-  rw [lintegral_sum_erase_poissonConfigLaw μ hg'n]
-  refine lintegral_congr fun ξ ↦ ?_
-  rw [hX.lintegral_comp hf (F := fun x ↦ g ξ x * papangelou f x ξ)
-    (hg.of_uncurry_left.mul (measurable_papangelou hf ξ).coe_nnreal_ennreal)]
-  refine lintegral_congr fun x ↦ ?_
-  simp only [hg', ← hher.papangelou_mul x ξ, ENNReal.coe_mul]
-  ring
+  have hG (ξ : S) : Measurable fun x ↦ g ξ x * papangelou f x ξ :=
+    hg.of_uncurry_left.mul (measurable_papangelou hf ξ).coe_nnreal_ennreal
+  rw [← lintegral_map (measurable_sum_erase hg) hX.1]
+  simp_rw [← lintegral_map (hG _) hX.1, hX.2]
+  refine lintegral_sum_erase_withDensity_poissonConfigLaw μ
+    (f := fun x ↦ (f x : ℝ≥0∞))
+    (l := fun x ξ ↦ (papangelou f x ξ : ℝ≥0)) (fun n ↦ ?_) (fun x ξ _ ↦ ?_) hg.comp_toConfig_snd
+  · simp_rw [papangelou_def]
+    exact ((measurable_insert_toConfig hf n).div
+      ((hf.comp (measurable_toConfig n)).comp measurable_snd)).coe_nnreal_ennreal
+  · rw [← ENNReal.coe_mul, hher.papangelou_mul]
 
 end Density
 

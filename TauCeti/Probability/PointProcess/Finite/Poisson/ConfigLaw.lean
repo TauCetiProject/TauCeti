@@ -45,6 +45,10 @@ multiplicities; for `μ W = ∞`, the measure is zero.
 * `TauCeti.measurable_sum_erase`: for a jointly measurable `g`, the sum
   `x ↦ ∑ ξ ∈ x, g ξ (x.erase ξ)` over the points of a configuration is measurable.
 * `TauCeti.poissonConfigLaw_toMeasurable`: a window can be replaced by a measurable hull.
+* `TauCeti.measurable_of_forall_notMem_mul_eq`, `TauCeti.measurable_of_forall_notMem_add_eq`: a
+  function `f` of a configuration with `l x ξ * f x = f (x ∪ {ξ})`, respectively
+  `l x ξ + f x = f (x ∪ {ξ})`, for `ξ ∉ x` is measurable when the diagonal is measurable
+  and `l` is measurable on every tuple space.
 * `TauCeti.measurable_prod_config`, `TauCeti.measurable_sum_config`: for a measurable diagonal
   and a measurable `g`, the product `x ↦ ∏_{u ∈ x} g(u)` and the sum `x ↦ ∑_{u ∈ x} g(u)` over
   the points of a configuration are measurable.
@@ -267,11 +271,11 @@ theorem measurable_card_filter_mem [MeasurableEq S] {A : Set S} (hA : Measurable
   classical
   simpa using measurable_card_filter_mem (S := S) MeasurableSet.univ
 
-/-- A jointly measurable function of a point and a configuration is measurable on every tuple
-space, as a function of a point and a tuple. -/
-theorem _root_.Measurable.comp_toConfig_snd {β : Type*} [MeasurableSpace β]
-    {g : S → Finset S → β} (hg : Measurable (uncurry g)) (n : ℕ) :
-    Measurable fun z : S × (Fin n → S) ↦ g z.1 (toConfig z.2) :=
+/-- A jointly measurable function of a parameter and a configuration remains measurable
+when the configuration is obtained from a tuple. -/
+theorem _root_.Measurable.comp_toConfig_snd {T β : Type*} [MeasurableSpace T] [MeasurableSpace β]
+    {g : T → Finset S → β} (hg : Measurable (uncurry g)) (n : ℕ) :
+    Measurable fun z : T × (Fin n → S) ↦ g z.1 (toConfig z.2) :=
   hg.comp (measurable_fst.prodMk ((measurable_toConfig n).comp measurable_snd))
 
 /-- Inserting a point into the configuration of a tuple is measurable in the point and the
@@ -381,6 +385,37 @@ theorem measurable_sum_erase [DecidableEq S] [MeasurableEq S] {g : S → Finset 
     Measurable fun x : Finset S ↦ ∑ ξ ∈ x, g ξ (x.erase ξ) :=
   measurable_sum_erase_of_measurable_comp_toConfig hg.comp_toConfig_snd
 
+/-- On a space with measurable diagonal, a function `f` on finite configurations
+with `l x ξ * f x = f (x ∪ {ξ})` for `ξ ∉ x` is measurable if `l` is measurable on each tuple space.
+The values of `f` are built up from `f ∅` one point at a time. -/
+@[to_additive /-- On a space with measurable diagonal, a function `f` on finite configurations
+with `l x ξ + f x = f (x ∪ {ξ})` for `ξ ∉ x` is measurable if `l` is measurable on each tuple space.
+The values of `f` are built up from `f ∅` one point at a time. -/]
+theorem measurable_of_forall_notMem_mul_eq [DecidableEq S] [MeasurableEq S] {M : Type*} [Mul M]
+    [MeasurableSpace M] [MeasurableMul₂ M] {f : Finset S → M} {l : Finset S → S → M}
+    (hl : ∀ n, Measurable fun z : S × (Fin n → S) ↦ l (toConfig z.2) z.1)
+    (hlf : ∀ x ξ, ξ ∉ x → l x ξ * f x = f (insert ξ x)) : Measurable f := by
+  refine (measurable_iff_measurable_comp_toConfig _).2 fun n ↦ ?_
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have htail : Measurable fun x : Fin (n + 1) → S ↦ (Fin.tail x : Fin n → S) :=
+      Measurable.of_eval fun i ↦ measurable_pi_apply i.succ
+    have hmem : MeasurableSet {x : Fin (n + 1) → S | x 0 ∈ toConfig (Fin.tail x)} := by
+      simp only [mem_toConfig, Fin.tail]
+      exact measurableSet_setOfPred.2 <| Measurable.exists fun i ↦
+        (measurable_pi_apply i.succ).eq (measurable_pi_apply 0)
+    have h (x : Fin (n + 1) → S) : f (toConfig x) =
+        if x 0 ∈ toConfig (Fin.tail x) then f (toConfig (Fin.tail x))
+        else l (toConfig (Fin.tail x)) (x 0) * f (toConfig (Fin.tail x)) := by
+      conv_lhs => rw [← Fin.cons_self_tail x, toConfig_cons]
+      split_ifs with hx
+      · rw [insert_eq_of_mem hx]
+      · exact (hlf _ _ hx).symm
+    simp_rw [h]
+    exact Measurable.ite hmem (ih.comp htail)
+      (((hl n).comp ((measurable_pi_apply 0).prodMk htail)).mul (ih.comp htail))
+
 /-- For a measurable diagonal and a measurable `g`, the product `x ↦ ∏_{u ∈ x} g(u)` over the
 points of a configuration is measurable. -/
 @[to_additive /-- For a measurable diagonal and a measurable `g`, the sum `x ↦ ∑_{u ∈ x} g(u)` over
@@ -389,25 +424,8 @@ theorem measurable_prod_config [MeasurableEq S] {M : Type*} [CommMonoid M] [Meas
     [MeasurableMul₂ M] {g : S → M} (hg : Measurable g) :
     Measurable fun x : Finset S ↦ ∏ u ∈ x, g u := by
   classical
-  refine (measurable_iff_measurable_comp_toConfig _).2 fun n ↦ ?_
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    have htail : Measurable fun x : Fin (n + 1) → S ↦ ∏ u ∈ toConfig (Fin.tail x), g u :=
-      ih.comp (Measurable.of_eval fun i : Fin n ↦ measurable_pi_apply i.succ)
-    have hmem : MeasurableSet {x : Fin (n + 1) → S | x 0 ∈ toConfig (Fin.tail x)} := by
-      simp only [mem_toConfig, Fin.tail]
-      exact measurableSet_setOfPred.2 <| Measurable.exists fun i ↦ measurableSet_setOfPred.1 <|
-        measurableSet_eq_fun (measurable_pi_apply i.succ) (measurable_pi_apply 0)
-    have h (x : Fin (n + 1) → S) : ∏ u ∈ toConfig x, g u =
-        if x 0 ∈ toConfig (Fin.tail x) then ∏ u ∈ toConfig (Fin.tail x), g u
-        else g (x 0) * ∏ u ∈ toConfig (Fin.tail x), g u := by
-      conv_lhs => rw [← Fin.cons_self_tail x, toConfig_cons]
-      split_ifs with hx
-      · rw [insert_eq_of_mem hx]
-      · rw [prod_insert hx]
-    simp_rw [h]
-    exact Measurable.ite hmem htail ((hg.comp (measurable_pi_apply 0)).mul htail)
+  exact measurable_of_forall_notMem_mul_eq (l := fun _ ξ ↦ g ξ) (fun _ ↦ hg.comp measurable_fst)
+    fun _ _ hξ ↦ (prod_insert hξ).symm
 
 /-- For a measurable diagonal and a strongly measurable `f`, the sum `x ↦ ∑_{u ∈ x} f(u)` over the
 points of a configuration is strongly measurable. -/
