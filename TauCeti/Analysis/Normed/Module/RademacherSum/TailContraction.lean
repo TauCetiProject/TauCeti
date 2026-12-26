@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Data.Set.Card
-import TauCeti.Analysis.Normed.Module.Abel
+import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.Normed.Module.RademacherSum.Levy
 import TauCeti.Data.Fintype.Sort
 
