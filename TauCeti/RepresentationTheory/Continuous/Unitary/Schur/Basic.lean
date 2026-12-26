@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
 public import TauCeti.RepresentationTheory.Continuous.Unitary.UnitarilyEquivalent
 import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
 import TauCeti.Analysis.VonNeumannAlgebra.BorelCalculus
+import TauCeti.RepresentationTheory.Continuous.InvariantComplement
 import TauCeti.RepresentationTheory.Continuous.Unitary.VonNeumann
 
 /-!
@@ -29,6 +30,10 @@ projections of the commutant are `0` or `1`
 A von Neumann algebra whose only star projections are `0` and `1` consists of the scalars
 (`VonNeumannAlgebra.eq_bot_iff_forall_isStarProjection`), so the commutant is `ℂ • 1`.
 
+Conversely, a unitary representation on a nonzero real or complex Hilbert space whose commutant
+consists of scalars is topologically irreducible, because the orthogonal projection onto a closed
+invariant subspace lies in the commutant.
+
 ## Main statements
 
 * `ContRepresentation.IsTopologicallyIrreducible.exists_eq_smul_one`: **Schur's lemma**, an
@@ -42,6 +47,8 @@ A von Neumann algebra whose only star projections are `0` and `1` consists of th
 * `ContRepresentation.IsTopologicallyIrreducible.exists_unitarilyEquivalent_subrepresentation`: an
   irreducible unitary representation with a nonzero bounded intertwining map to a unitary
   representation `σ` is unitarily equivalent to a closed subrepresentation of `σ`.
+* `ContRepresentation.IsUnitary.isTopologicallyIrreducible_of_forall_exists_eq_smul_one`: the
+  converse of Schur's lemma, over `ℝ` or `ℂ`.
 -/
 
 public section
@@ -147,5 +154,26 @@ theorem exists_unitarilyEquivalent_subrepresentation (hirr : π.IsTopologicallyI
 end Intertwining
 
 end IsTopologicallyIrreducible
+
+/-- **Converse of Schur's lemma**: a unitary representation on a nonzero real or complex Hilbert
+space is topologically irreducible if every bounded operator commuting with it is a scalar multiple
+of the identity. -/
+theorem IsUnitary.isTopologicallyIrreducible_of_forall_exists_eq_smul_one {𝕜 G H : Type*}
+    [RCLike 𝕜] [Group G] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H]
+    [Nontrivial H] {π : ContRepresentation 𝕜 G H} (hπ : π.IsUnitary)
+    (h : ∀ T : H →L[𝕜] H, (∀ g, π g * T = T * π g) → ∃ c : 𝕜, T = c • 1) :
+    π.IsTopologicallyIrreducible := by
+  refine π.isTopologicallyIrreducible_iff_forall_closed_invariant.2 ⟨inferInstance,
+    fun W hW hinv ↦ ?_⟩
+  have : CompleteSpace W := hW.completeSpace_coe
+  obtain ⟨c, hc⟩ := h W.starProjection fun g ↦
+    ContinuousLinearMap.ext fun v ↦ (hπ.starProjection_apply_comm hinv g v).symm
+  have hcv (v : H) : c • v ∈ W := by
+    simpa [hc] using W.starProjection_apply_mem v
+  rcases eq_or_ne c 0 with rfl | hc0
+  · left
+    rw [← W.range_starProjection, hc]
+    simp
+  · exact .inr <| Submodule.eq_top_iff'.2 fun v ↦ (W.smul_mem_iff hc0).1 (hcv v)
 
 end ContRepresentation
