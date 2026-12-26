@@ -607,9 +607,9 @@ lemma section_ext_of_genericFiber (F : FiniteLocallyFreeSheaf X) (U : X.Opens)
   exact sectionsToGenericFiber_injective F U (h hU)
 
 /-- Maps of restrictions agree if they induce the same generic values on all local sections. -/
-theorem overHom_ext_of_genericFiber (E F : FiniteLocallyFreeSheaf X) {U : X.Opens}
-    {φ ψ : E.obj.over U ⟶ F.obj.over U}
-    (h : ∀ (V : X.Opens) [Nonempty V] (i : V ⟶ U) (m : Γ(E.obj, V)),
+theorem overHom_ext_of_genericFiber (M : X.Modules) (F : FiniteLocallyFreeSheaf X) {U : X.Opens}
+    {φ ψ : M.over U ⟶ F.obj.over U}
+    (h : ∀ (V : X.Opens) [Nonempty V] (i : V ⟶ U) (m : Γ(M, V)),
       F.sectionsToGenericFiber V (φ.val.app (op (Over.mk i)) m) =
         F.sectionsToGenericFiber V (ψ.val.app (op (Over.mk i)) m)) : φ = ψ := by
   ext V m

@@ -203,7 +203,7 @@ private theorem overHom_comp_eq_id {U : X.Opens} (φ : E.obj.over U ⟶ F.obj.ov
     (hψ : ∀ (V : X.Opens) [Nonempty V] (i : V ⟶ U) (m : Γ(F.obj, V)),
       E.sectionsToGenericFiber V (ψ.val.app (op (Over.mk i)) m) =
         e.symm (F.sectionsToGenericFiber V m)) : φ ≫ ψ = 𝟙 _ := by
-  apply E.overHom_ext_of_genericFiber E
+  apply overHom_ext_of_genericFiber E.obj E
   intro V _ i m
   -- The component of a composite acts by successive application.
   exact (hψ V i _).trans ((congrArg e.symm (hφ V i m)).trans (e.symm_apply_apply _))
@@ -221,7 +221,7 @@ theorem existsUnique_overIso_iff_forall_mem (U : X.Opens) :
   simp_rw [Set.image_eq_iff_surjOn_mapsTo]
   constructor
   · rintro ⟨φ, hφ, _⟩
-    have h := hf.mp ⟨φ.hom, hφ, fun ψ hψ ↦ E.overHom_ext_of_genericFiber F
+    have h := hf.mp ⟨φ.hom, hφ, fun ψ hψ ↦ overHom_ext_of_genericFiber E.obj F
       fun V _ i m ↦ (hψ V i m).trans (hφ V i m).symm⟩
     have hi (V : X.Opens) [Nonempty V] (i : V ⟶ U) (m : Γ(F.obj, V)) :
         E.sectionsToGenericFiber V (φ.inv.val.app (op (Over.mk i)) m) =
@@ -231,7 +231,7 @@ theorem existsUnique_overIso_iff_forall_mem (U : X.Opens) :
       exact congrArg (F.sectionsToGenericFiber V)
         (congrArg (fun g : F.obj.over U ⟶ F.obj.over U ↦ g.val.app (op (Over.mk i)) m)
           φ.inv_hom_id)
-    have h' := hg.mp ⟨φ.inv, hi, fun ψ hψ ↦ F.overHom_ext_of_genericFiber E
+    have h' := hg.mp ⟨φ.inv, hi, fun ψ hψ ↦ overHom_ext_of_genericFiber F.obj E
       fun V _ i m ↦ (hψ V i m).trans (hi V i m).symm⟩
     exact fun x hx ↦ ⟨Set.RightInvOn.surjOn (fun y _ ↦ e.apply_symm_apply y) (h' x hx), h x hx⟩
   · intro h
