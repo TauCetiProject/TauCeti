@@ -58,6 +58,9 @@ own tests at every conjugate exponent pair (Hytönen–van Neerven–Veraar–We
 Banach Spaces II*, Proposition 6.3.4 and Remark 6.3.6).
 The integral of a measurable function of two independent variables is the iterated integral
 against their laws (`ProbabilityTheory.IndepFun.lintegral_comp_prodMk_eq_lintegral_lintegral`).
+If the sections of an event of two independent variables have probability at most `b`, restricting
+to this event multiplies the integral of a nonnegative function of the first variable by at most `b`
+(`ProbabilityTheory.IndepFun.setLIntegral_comp_le_mul_lintegral`).
 Independent sections also transfer probability bounds to an independent random parameter
 (`ProbabilityTheory.IndepFun.measureReal_preimage_le`).
 
@@ -356,6 +359,36 @@ theorem lintegral_comp_prodMk_eq_lintegral_lintegral {Ω α β : Type*}
     ∫⁻ ω, G (X ω, Y ω) ∂P = ∫⁻ x, ∫⁻ y, G (x, y) ∂P.map Y ∂P.map X := by
   rw [← lintegral_map' hG.aemeasurable (hX.prodMk hY), hXY.map_prod_eq_prod_map_map hX hY,
     lintegral_prod _ hG.aemeasurable]
+
+/-- Let `X` and `Y` be independent. If almost every section `{y | (x, y) ∈ s}` has probability at
+most `b` under the law of `Y`, then the integral of `f (X)` on the event `(X, Y) ∈ s` is at most `b`
+times its integral on the whole space. -/
+theorem setLIntegral_comp_le_mul_lintegral {Ω α β : Type*}
+    [MeasurableSpace Ω] [MeasurableSpace α] [MeasurableSpace β]
+    {P : Measure Ω} [IsFiniteMeasure P] {X : Ω → α} {Y : Ω → β}
+    (hXY : IndepFun X Y P) (hX : AEMeasurable X P) (hY : AEMeasurable Y P)
+    {s : Set (α × β)} (hs : MeasurableSet s) {f : α → ℝ≥0∞} (hf : Measurable f) {b : ℝ≥0∞}
+    (h : ∀ᵐ x ∂P.map X, P.map Y (Prod.mk x ⁻¹' s) ≤ b) :
+    ∫⁻ ω in (fun ω ↦ (X ω, Y ω)) ⁻¹' s, f (X ω) ∂P ≤ b * ∫⁻ ω, f (X ω) ∂P := by
+  have hsection (x : α) : ∫⁻ y, s.indicator (fun p ↦ f p.1) (x, y) ∂P.map Y =
+      P.map Y (Prod.mk x ⁻¹' s) * f x := by
+    rw [mul_comm, ← lintegral_indicator_const (measurable_prodMk_left hs)]
+    exact lintegral_congr fun y ↦
+      (Set.indicator_comp_right (Prod.mk x) (g := fun p : α × β ↦ f p.1)).symm
+  calc ∫⁻ ω in (fun ω ↦ (X ω, Y ω)) ⁻¹' s, f (X ω) ∂P
+      = ∫⁻ ω, s.indicator (fun p ↦ f p.1) (X ω, Y ω) ∂P := by
+        rw [← lintegral_indicator₀ ((hX.prodMk hY).nullMeasurable hs)]
+        exact lintegral_congr fun ω ↦
+          Set.indicator_comp_right (fun ω ↦ (X ω, Y ω)) (g := fun p : α × β ↦ f p.1)
+    _ = ∫⁻ x, P.map Y (Prod.mk x ⁻¹' s) * f x ∂P.map X := by
+        rw [hXY.lintegral_comp_prodMk_eq_lintegral_lintegral hX hY
+          (G := s.indicator fun p ↦ f p.1) ((hf.comp measurable_fst).indicator hs)]
+        simp only [hsection]
+    _ ≤ ∫⁻ x, b * f x ∂P.map X := by
+        refine lintegral_mono_ae (h.mono fun x hx ↦ ?_)
+        gcongr
+    _ = b * ∫⁻ ω, f (X ω) ∂P := by
+        rw [lintegral_const_mul _ hf, lintegral_map' hf.aemeasurable hX]
 
 /-- Bound an event of two independent random variables by an almost-everywhere bound on its
 sections. The section is measured under the law of the second variable. -/

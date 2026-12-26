@@ -36,6 +36,7 @@ generalizing `SymmetricAlgebra.lift` and its inverse (`SymmetricAlgebra.lift_sym
 
 Over a `ℚ`-algebra the symmetric algebra has unique divisibility
 (`SymmetricAlgebra.instHasUniqueDiv`), being a `ℚ`-vector space through its scalars.
+The scalars always act faithfully on it (`SymmetricAlgebra.instFaithfulSMul`).
 -/
 
 public section
@@ -163,6 +164,10 @@ instance instHasUniqueDiv {R M : Type*} [CommRing R] [Algebra ℚ R] [AddCommMon
     [Module R M] : HasUniqueDiv (SymmetricAlgebra R M) :=
   letI : Module ℚ (SymmetricAlgebra R M) := Module.compHom _ (algebraMap ℚ R)
   HasUniqueDiv.of_module_rat _
+
+/-- The scalars act faithfully on the symmetric algebra: they are a retract of it. -/
+instance instFaithfulSMul : FaithfulSMul R (SymmetricAlgebra R M) :=
+  (faithfulSMul_iff_algebraMap_injective R _).2 (algebraMap_leftInverse M).injective
 
 end SymmetricAlgebra
 

@@ -9,7 +9,7 @@ public import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.Data.DFinsupp.Sigma
 
 /-!
-# Refining an internal direct sum by decompositions of its summands
+# Regrouping and refining direct sums
 
 If a module `M` is identified with an external direct sum `⨁ i, N i`, and each summand `N i` is
 in turn the internal direct sum of a family of submodules `B i j`, then `M` is the internal direct
@@ -19,7 +19,8 @@ link at a time.
 
 ## Main results
 
-* `DirectSum.sigmaLcurryEquiv_symm_apply`: componentwise evaluation of the inverse of
+* `DirectSum.sigmaFiberLinearEquiv`: regroup a direct sum by the fibres of an index map.
+* `DirectSum.sigmaLcurryEquiv_apply` and its inverse counterpart evaluate
   `DirectSum.sigmaLcurryEquiv`.
 * `LinearEquiv.isInternal_sigma_map`: the images of the `B i j` form an internal direct sum.
 -/
@@ -27,6 +28,16 @@ link at a time.
 public section
 
 open scoped DirectSum
+
+/-- Componentwise evaluation of the linear currying equivalence. -/
+@[simp]
+theorem DirectSum.sigmaLcurryEquiv_apply (A : Type*) {ι : Type*} {α : ι → Type*}
+    {δ : ∀ i, α i → Type*} [Semiring A] [DecidableEq ι]
+    [∀ i j, AddCommMonoid (δ i j)] [∀ i j, Module A (δ i j)]
+    (f : ⨁ p : Σ i, α i, δ p.1 p.2) (i : ι) (j : α i) :
+    DirectSum.sigmaLcurryEquiv A (δ := δ) f i j = f ⟨i, j⟩ := by
+  rw [sigmaLcurryEquiv, DFinsupp.sigmaCurryLEquiv_apply, DFinsupp.sigmaCurryEquiv_apply,
+    DFinsupp.sigmaCurry_apply]
 
 /-- Componentwise evaluation of the inverse of `DirectSum.sigmaLcurryEquiv`. -/
 @[simp]
@@ -38,6 +49,41 @@ theorem DirectSum.sigmaLcurryEquiv_symm_apply (A : Type*) {ι : Type*} {α : ι 
   rcases p with ⟨i, j⟩
   rw [sigmaLcurryEquiv, DFinsupp.sigmaCurryLEquiv_symm_apply, DFinsupp.sigmaCurryEquiv_symm_apply,
     DFinsupp.sigmaUncurry_apply]
+
+namespace DirectSum
+
+variable (R : Type*) [Semiring R] {ι κ : Type*} [DecidableEq κ] {β : ι → Type*}
+  [∀ i, AddCommMonoid (β i)] [∀ i, Module R (β i)] (f : ι → κ)
+
+/-- Regroup a direct sum into the fibres of an arbitrary index map. This is the linear
+analogue of Mathlib’s `DirectSum.sigmaFiberAddEquiv`, allowing distinct index universes. -/
+noncomputable def sigmaFiberLinearEquiv :
+    (⨁ i, β i) ≃ₗ[R] ⨁ (k : κ) (i : {i // f i = k}), β i :=
+  (lequivCongrLeft R (Equiv.sigmaFiberEquiv f).symm).trans
+    (sigmaLcurryEquiv R (δ := fun k (i : {i // f i = k}) ↦ β i))
+
+/-- Regrouping preserves each component at its index in the fibre. -/
+@[simp]
+theorem sigmaFiberLinearEquiv_apply_apply (x : ⨁ i, β i) (k : κ) (i : {i // f i = k}) :
+    sigmaFiberLinearEquiv R f x k i = x i := by
+  -- At a pair p, reindexing uses (sigmaFiberEquiv f).symm.symm p and currying uses p.2.val.
+  erw [sigmaFiberLinearEquiv, LinearEquiv.trans_apply, sigmaLcurryEquiv_apply,
+    lequivCongrLeft_apply]
+
+/-- Regrouping sends a summand inclusion to the two successive inclusions. -/
+@[simp]
+theorem sigmaFiberLinearEquiv_lof [DecidableEq ι] (i : ι) (x : β i) :
+    sigmaFiberLinearEquiv R f (lof R ι β i x) =
+      lof R _ _ (f i) (lof R _ (fun j : {j // f j = f i} ↦ β j) ⟨i, rfl⟩ x) := by
+  -- At a pair p, reindexing uses (sigmaFiberEquiv f).symm.symm p and currying uses p.2.val.
+  erw [sigmaFiberLinearEquiv, LinearEquiv.trans_apply]
+  let k : Σ k, {j // f j = k} := ⟨f i, ⟨i, rfl⟩⟩
+  -- Reduce the same index projection in the argument of the inclusion.
+  erw [lequivCongrLeft_lof R (M := β) (e := (Equiv.sigmaFiberEquiv f).symm) (k := k) rfl x x rfl]
+  -- The underlying additive map of the linear currying equivalence is sigmaCurry.
+  exact sigmaCurry_of (δ := fun k (j : {j // f j = k}) ↦ β j) k x
+
+end DirectSum
 
 /-- **Refining a decomposition by decompositions of its summands.** If `E` identifies the
 external direct sum `⨁ i, N i` with `M`, and each `N i` is the internal direct sum of a family

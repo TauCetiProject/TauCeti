@@ -52,12 +52,6 @@ local instance instVectorBundleRealOnePointTangentCauchyRiemann :
     VectorBundle ℝ ℂ (TangentSpace 𝓘(ℂ, ℂ) : OnePoint ℂ → Type) :=
   VectorBundle.restrictScalars ℝ ℂ ℂ _
 
-local instance instContMDiffVectorBundleRealOnePointTangentCauchyRiemann :
-    ContMDiffVectorBundle ∞ ℂ (TangentSpace 𝓘(ℂ, ℂ) : OnePoint ℂ → Type) 𝓘(ℝ, ℂ) :=
-  ContMDiffVectorBundle.restrictScalars_modelWithCornersSelf ℝ
-    (inferInstance :
-      ContMDiffVectorBundle ∞ ℂ (TangentSpace 𝓘(ℂ, ℂ) : OnePoint ℂ → Type) 𝓘(ℂ, ℂ))
-
 variable (A : FiniteBundleAtlas ℂ (OnePoint ℂ) ℂ (TangentSpace 𝓘(ℂ, ℂ) : OnePoint ℂ → Type))
   {p : ℝ≥0∞} [Fact (1 ≤ p)]
 

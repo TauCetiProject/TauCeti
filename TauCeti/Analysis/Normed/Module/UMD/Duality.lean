@@ -116,8 +116,6 @@ theorem cubeBound_iff_norm_scalarTransformLpCLM_le
 
 end Operators
 
-variable [IsScalarTower ℝ 𝕜 E]
-
 /-- At conjugate exponents, a Banach space and its continuous dual admit exactly the same
 finite cube constants. This includes the endpoints and requires no reflexivity. -/
 theorem cubeBound_dual_iff [q.HolderConjugate p] :

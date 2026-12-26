@@ -31,6 +31,9 @@ homotopies of C⋆-algebras).
   among non-unital `⋆`-algebras over `ℂ`.
 * `TauCeti.CStarPullback.map`, `map_id`, `map_comp`: functoriality for commuting diagrams.
 * `TauCeti.CStarPullback.swap`: the `⋆`-isomorphism exchanging the two legs.
+* `TauCeti.CStarPullback.inl`, `inl_injective`, `exact_inl_sndHom`, `map_comp_inl`: the map
+  `a ↦ (ι a, 0)` for `ι : D → A` with `φ ∘ ι = 0`; when `ι` is the inclusion of the kernel of `φ`,
+  its image is the kernel of the second projection.
 * `TauCeti.CStarPullback.inr`, `mem_range_inr_iff`, `equivKerFstHom`: the kernel of the first
   projection is `ker ψ`, embedded by `b ↦ (0, b)`.
 * `TauCeti.CStarPullback.fstHom_surjective`, `quotientKerFstHomEquiv`: when `ψ` is surjective, the
@@ -311,6 +314,55 @@ def swap : CStarPullback φ ψ ≃⋆ₐ[ℂ] CStarPullback ψ φ where
     (sndHom ψ φ).comp (swap φ ψ).toNonUnitalStarAlgHom = fstHom φ ψ := (rfl)
 
 end Swap
+
+section Inl
+
+variable {D : Type*} [NonUnitalNonAssocSemiring D] [Module ℂ D] [StarAddMonoid D]
+variable {φ : A →⋆ₙₐ[ℂ] C} (ψ : B →⋆ₙₐ[ℂ] C) (ι : D →⋆ₙₐ[ℂ] A) (h : φ.comp ι = 0)
+
+/-- The `⋆`-homomorphism `a ↦ (ι a, 0)` into the pullback of `φ` and `ψ` given by a
+`⋆`-homomorphism `ι : D →⋆ₙₐ[ℂ] A` with `φ ∘ ι = 0`, for instance the inclusion of the kernel of
+`φ`. -/
+def inl : D →⋆ₙₐ[ℂ] CStarPullback φ ψ :=
+  lift φ ψ ι 0 (h.trans (NonUnitalStarAlgHom.ext fun _ ↦ by simp))
+
+@[simp] theorem fst_inl_apply (a : D) : (inl ψ ι h a).fst = ι a := by simp [inl]
+
+@[simp] theorem snd_inl_apply (a : D) : (inl ψ ι h a).snd = 0 := by simp [inl]
+
+@[simp] theorem fstHom_comp_inl : (fstHom φ ψ).comp (inl ψ ι h) = ι :=
+  NonUnitalStarAlgHom.ext fun _ ↦ by simp
+
+@[simp] theorem sndHom_comp_inl : (sndHom φ ψ).comp (inl ψ ι h) = 0 :=
+  NonUnitalStarAlgHom.ext fun _ ↦ by simp
+
+variable {ι} in
+theorem inl_injective (hι : Function.Injective ι) : Function.Injective (inl ψ ι h) :=
+  fun _ _ hab ↦ hι (by simpa using congrArg fst hab)
+
+variable {ι} in
+/-- If `ι` has image the kernel of `φ`, the image of `inl` is the kernel of the second
+projection. -/
+theorem exact_inl_sndHom (hι : Function.Exact ι φ) :
+    Function.Exact (inl ψ ι h) (sndHom φ ψ) := fun x ↦ by
+  refine ⟨fun hx ↦ ?_, ?_⟩
+  · obtain ⟨a, ha⟩ := (hι x.fst).1 (by rw [x.condition, ← sndHom_apply, hx, map_zero])
+    exact ⟨a, ext (by simpa using ha) (by simpa using hx.symm)⟩
+  · rintro ⟨a, rfl⟩
+    simp
+
+/-- Naturality of `inl` for a morphism `(α, β, γ)` of pullback diagrams and a commuting square
+`α ∘ ι = ι' ∘ δ`. -/
+theorem map_comp_inl {A' B' C' D' : Type*} [NonUnitalCStarAlgebra A'] [NonUnitalCStarAlgebra B']
+    [NonUnitalCStarAlgebra C'] [NonUnitalNonAssocSemiring D'] [Module ℂ D'] [StarAddMonoid D']
+    {φ' : A' →⋆ₙₐ[ℂ] C'} {ψ' : B' →⋆ₙₐ[ℂ] C'} (α : A →⋆ₙₐ[ℂ] A') (β : B →⋆ₙₐ[ℂ] B')
+    (γ : C →⋆ₙₐ[ℂ] C') (hφ : φ'.comp α = γ.comp φ) (hψ : ψ'.comp β = γ.comp ψ)
+    {ι' : D' →⋆ₙₐ[ℂ] A'} (h' : φ'.comp ι' = 0) {δ : D →⋆ₙₐ[ℂ] D'} (hδ : α.comp ι = ι'.comp δ) :
+    (map α β γ hφ hψ).comp (inl ψ ι h) = (inl ψ' ι' h').comp δ :=
+  NonUnitalStarAlgHom.ext fun a ↦
+    ext (by simpa using DFunLike.congr_fun hδ a) (by simp)
+
+end Inl
 
 section Extension
 
